@@ -39,7 +39,7 @@ public class BodyStanceTests
         world.RegisterComponent<PreviousCapabilities>();
         StanceComponentRegistry.RegisterAll(world);
         ITkbDatabase tkb = HrotEnvironment.CreateTkb();
-        Assert.True(tkb.TryGetByType(UrbanCombatTkbCatalog.TkbInfantrySoldier, out var template));
+        Assert.True(tkb.TryGetByType(TkbEntityTypes.Urban_InfantrySoldier, out var template));
         var soldier = world.CreateEntity();
         new BehaviorTkbTranslator().Inject(world, soldier, template!);
         new AnimationTkbTranslator(null).Inject(world, soldier, template!);

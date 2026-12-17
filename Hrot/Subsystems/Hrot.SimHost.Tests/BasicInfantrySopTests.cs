@@ -11,6 +11,7 @@ using Fdp.Toolkit.Perception.Events;
 using Hrot.AI.Behaviors.Brains;
 using Hrot.CGF.Configuration;
 using Xunit;
+using Hrot.Map.Common;
 
 namespace Hrot.SimHost.Tests
 {
@@ -668,8 +669,8 @@ namespace Hrot.SimHost.Tests
             Hrot.Core.Tkb.UrbanCombatTkbCatalog.RegisterAll(db);
             Hrot.Core.Tkb.CivilianTkbCatalog.RegisterAll(db);
             string? SopOf(long type) => db.GetByType(type)?.GetDescriptor<Fdp.Toolkit.Tkb.Domain.BehaviorProfileDto>()?.DefaultSop;
-            Assert.Equal("BasicInfantrySop", SopOf(Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbInfantrySoldier));
-            Assert.Equal("BasicInfantrySop", SopOf(Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbInsurgent));
+            Assert.Equal("BasicInfantrySop", SopOf(TkbEntityTypes.Urban_InfantrySoldier));
+            Assert.Equal("BasicInfantrySop", SopOf(TkbEntityTypes.Urban_Insurgent));
             foreach (long civ in new long[] { 1101, 1102, 1103, 1104 })
                 Assert.Equal("CivilianSop", SopOf(civ));
         }

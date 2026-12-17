@@ -6,6 +6,7 @@ using Fdp.Toolkit.Tkb.Domain;
 using Hrot.Map.Common.Replication.Egress;
 using Hrot.NED.Descriptors;
 using Xunit;
+using Hrot.Map.Common;
 
 namespace Hrot.SimHost.Tests
 {
@@ -31,10 +32,10 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(8, (int)ENavigationMode.NAV_AIR_COMBAT);
             Assert.Equal(409L, Hrot.Map.Common.TkbEntityTypes.Jet_MiG29);
             Assert.Equal(13, (int)WeaponCategory.AirToAir);
-            Assert.Equal(new[] { 6060, 6061, 6062, 6063, 6064, 6065 }, new[]
+            Assert.Equal(new long[] { 6060, 6061, 6062, 6063, 6064, 6065 }, new[]
             {
-                Hrot.Core.Tkb.MunitionTkbCatalog.TkbAim9x, Hrot.Core.Tkb.MunitionTkbCatalog.TkbAim120, Hrot.Core.Tkb.MunitionTkbCatalog.TkbR73,
-                Hrot.Core.Tkb.MunitionTkbCatalog.TkbR77, Hrot.Core.Tkb.MunitionTkbCatalog.TkbM61Hei, Hrot.Core.Tkb.MunitionTkbCatalog.TkbGsh30Hei,
+                TkbEntityTypes.Munition_Aim9x, TkbEntityTypes.Munition_Aim120, TkbEntityTypes.Munition_R73,
+                TkbEntityTypes.Munition_R77, TkbEntityTypes.Munition_M61Hei, TkbEntityTypes.Munition_Gsh30Hei,
             });
         }
 

@@ -21,6 +21,7 @@ using Hrot.AI.Behaviors.Brains;
 using Hrot.CGF.Configuration;
 using Hrot.Map.Definitions.Behavior;
 using Xunit;
+using Hrot.Map.Common;
 
 namespace Hrot.SimHost.Tests
 {
@@ -5957,10 +5958,10 @@ namespace Hrot.SimHost.Tests
             if (!s.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.WeaponMountInfo>()) s.Repo.RegisterComponent<Fdp.Toolkit.Combat.Components.WeaponMountInfo>();
             if (!s.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Replication.Components.PartMetadata>()) s.Repo.RegisterComponent<Fdp.Toolkit.Replication.Components.PartMetadata>();
             if (!s.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.WeaponState>()) s.Repo.RegisterComponent<Fdp.Toolkit.Combat.Components.WeaponState>();
-            db.TryGetByType(Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbAssaultRifleman, out var t);
+            db.TryGetByType(TkbEntityTypes.Urban_AssaultRifleman, out var t);
             foreach (var m in s.Members)
             {
-                s.Repo.AddComponent(m, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbAssaultRifleman) });
+                s.Repo.AddComponent(m, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Urban_AssaultRifleman) });
                 new Fdp.Toolkit.Combat.Translators.CombatTkbTranslator().Inject(s.Repo, m, t!);
             }
             s.Tick();
@@ -6007,8 +6008,8 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(RoomGrenadeKind.Stun, GrenadeCheck.Choose(ClearIntensity.Precision, in withCivilians));
 
             var db = Hrot.Map.Common.HrotEnvironment.CreateTkb();
-            var stun = Fdp.Toolkit.Tkb.Parameters.ParameterResolver.Warhead(db, Hrot.Core.Tkb.MunitionTkbCatalog.TkbStunGrenade).Warhead!;
-            var m67 = Fdp.Toolkit.Tkb.Parameters.ParameterResolver.Warhead(db, Hrot.Core.Tkb.MunitionTkbCatalog.TkbM67Grenade).Warhead!;
+            var stun = Fdp.Toolkit.Tkb.Parameters.ParameterResolver.Warhead(db, TkbEntityTypes.Munition_StunGrenade).Warhead!;
+            var m67 = Fdp.Toolkit.Tkb.Parameters.ParameterResolver.Warhead(db, TkbEntityTypes.Munition_M67Grenade).Warhead!;
             Assert.Equal(RoomGrenadeKind.Stun, GrenadeCheck.KindOf(stun));
             Assert.Equal(RoomGrenadeKind.Fragmentation, GrenadeCheck.KindOf(m67));
             var scratch = new List<Fdp.Toolkit.World.TraceCrossing>();

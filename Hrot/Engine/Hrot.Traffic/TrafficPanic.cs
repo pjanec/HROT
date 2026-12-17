@@ -8,6 +8,7 @@ using Fdp.Toolkit.NetworkSpawning.Events;
 using Fdp.Toolkit.Replication.Components;
 using Fdp.Toolkit.Traffic;
 using Hrot.Core.Tkb;
+using Hrot.Map.Common;
 
 namespace Hrot.Traffic;
 
@@ -210,7 +211,7 @@ public sealed class TrafficPanicSystem : IEcsModuleSystem
         if (!int.TryParse(c.Name, NumberStyles.Integer, CultureInfo.InvariantCulture, out var netId) || netId <= 0) return;
         _replicas()?.Release(netId);
         Fdp.Core.Logging.FdpLog<TrafficPanicSystem>.Info("[Traffic] SUMO gave up {0} {1}: requesting our {2}", c.IsVehicle ? "car" : "pedestrian", netId,
-            c.IsVehicle ? "car type " + (c.ExternalType > 0 ? c.ExternalType : UrbanCombatTkbCatalog.TkbCivilianCar) + (double.IsNaN(c.X) ? " (no pose: skipped)" : "") : "civilian");
+            c.IsVehicle ? "car type " + (c.ExternalType > 0 ? c.ExternalType : TkbEntityTypes.Urban_CivilianCar) + (double.IsNaN(c.X) ? " (no pose: skipped)" : "") : "civilian");
         if (c.IsVehicle) { RequestCar(world, placement, c, netId); return; }
         var (x, y) = placement.ToLocal(c.X, c.Y);
         var (ax, ay) = placement.ToLocal(c.X + Math.Cos(c.Heading), c.Y + Math.Sin(c.Heading));   // the heading through the placement
@@ -251,7 +252,7 @@ public sealed class TrafficPanicSystem : IEcsModuleSystem
         {
             RequestId = Guid.NewGuid(),
             OwnerAppInstanceId = 0,
-            TkbType = (Fdp.Core.TkbTypeId)(c.ExternalType > 0 ? c.ExternalType : UrbanCombatTkbCatalog.TkbCivilianCar),
+            TkbType = (Fdp.Core.TkbTypeId)(c.ExternalType > 0 ? c.ExternalType : TkbEntityTypes.Urban_CivilianCar),
             PreAllocatedNetworkId = netId,
             InitType = Fdp.Toolkit.Replication.ReliableInitType.None,
             IsTransient = true,
@@ -282,12 +283,12 @@ public sealed class TrafficPanicSystem : IEcsModuleSystem
 
     /// <summary>⭐ K5 — the civilian type for a pedestrian (SUMO's carry no age or sex): four in ten men, four in ten women, one child, one
     /// elderly, by the id — the same on every node.</summary>
-    public static int TypeOf(int networkId) => (int)(networkId % 10) switch
+    public static long TypeOf(int networkId) => (int)(networkId % 10) switch
     {
-        < 4 => CivilianTkbCatalog.TkbCivilianAdultMale,
-        < 8 => CivilianTkbCatalog.TkbCivilianAdultFemale,
-        8 => CivilianTkbCatalog.TkbCivilianChild,
-        _ => CivilianTkbCatalog.TkbCivilianElderly,
+        < 4 => TkbEntityTypes.Civilian_AdultMale,
+        < 8 => TkbEntityTypes.Civilian_AdultFemale,
+        8 => TkbEntityTypes.Civilian_Child,
+        _ => TkbEntityTypes.Civilian_Elderly,
     };
 
     private static bool TryDemand(EntityRepository world, out TrafficDemand demand)

@@ -8,6 +8,7 @@ using Fdp.Toolkit.Creatures;
 using Fdp.Toolkit.Terrain;
 using Fdp.Toolkit.Tkb.Domain;
 using Hrot.Core.Tkb;
+using Hrot.Map.Common;
 
 namespace Hrot.UI.Common.Audio
 {
@@ -171,7 +172,7 @@ namespace Hrot.UI.Common.Audio
             bool mine = IsOwn(w, s.Shooter, own);
             float d = mine ? 0f : Vector3.Distance(s.At, ear.Position);
             float range = Acoustic(tkb, s.ShooterType)?.FiringAudibleRange is > 0f and var r ? r
-                : near is SoundTkbCatalog.ShotLarge or SoundTkbCatalog.ShotHowitzer ? ShotRangeLarge : near == SoundTkbCatalog.ShotMedium ? ShotRangeMedium : ShotRangeSmall;
+                : near is TkbEntityTypes.Sound_ShotLarge or TkbEntityTypes.Sound_ShotHowitzer ? ShotRangeLarge : near == TkbEntityTypes.Sound_ShotMedium ? ShotRangeMedium : ShotRangeSmall;
             if (d >= range) { _rumble = MathF.Min(1f, _rumble + 0.04f); return; }   // out of earshot: it feeds the distant battle
             ShotsHeard++;
             _recentNear = MathF.Min(1f, _recentNear + 0.3f);
@@ -255,26 +256,26 @@ namespace Hrot.UI.Common.Audio
         /// <summary>⭐ CE-4600 (B-3b, V-17) — a barrier broken by a vehicle: the crash, by distance (a bump open a little quieter).</summary>
         private void Crash(ITkbDatabase? tkb, in Ear ear, double now, in SoundEvents.Crash c)
         {
-            if (SoundTkbCatalog.SoundOf(tkb, SoundTkbCatalog.Crash) is not { } s) return;
+            if (SoundTkbCatalog.SoundOf(tkb, TkbEntityTypes.Sound_Crash) is not { } s) return;
             float d = Vector3.Distance(c.At, ear.Position);
             if (s.RangeM > 0f && d >= s.RangeM) return;
             CrashesHeard++;
             float g = Spatializer.Gain(d, s.ReferenceM, s.RangeM) * Volume(s) * (c.Heavy ? 1f : 0.6f), pitch = Jitter(s);
             double delay = Spatializer.Delay(d);
             // ⭐ PM-E — two clips started together: the wall's roar a little low, and the rubble at 0.6 of its level
-            _mixer.Request(SoundTkbCatalog.Crash, c.At, true, g, SoundTkbCatalog.CrashPitch * pitch, s.Priority, now, delay);
-            if (d < SoundTkbCatalog.RubbleRangeM && SoundTkbCatalog.SoundOf(tkb, SoundTkbCatalog.CrashRubble) is { } r)   // the client plays the rattle only within 60 m of the view
-                _mixer.Request(SoundTkbCatalog.CrashRubble, c.At, true, g * SoundTkbCatalog.RubbleGain, pitch, r.Priority, now, delay);
+            _mixer.Request(TkbEntityTypes.Sound_Crash, c.At, true, g, SoundTkbCatalog.CrashPitch * pitch, s.Priority, now, delay);
+            if (d < SoundTkbCatalog.RubbleRangeM && SoundTkbCatalog.SoundOf(tkb, TkbEntityTypes.Sound_CrashRubble) is { } r)   // the client plays the rattle only within 60 m of the view
+                _mixer.Request(TkbEntityTypes.Sound_CrashRubble, c.At, true, g * SoundTkbCatalog.RubbleGain, pitch, r.Priority, now, delay);
         }
 
         /// <summary>⭐ CE-5034 (glass windows GW-3, D-8) — a pane shattered: the breaking glass, by distance.</summary>
         private void Glass(ITkbDatabase? tkb, in Ear ear, double now, in SoundEvents.Glass g)
         {
-            if (SoundTkbCatalog.SoundOf(tkb, SoundTkbCatalog.Glass) is not { } s) return;
+            if (SoundTkbCatalog.SoundOf(tkb, TkbEntityTypes.Sound_Glass) is not { } s) return;
             float d = Vector3.Distance(g.At, ear.Position);
             if (s.RangeM > 0f && d >= s.RangeM) return;
             GlassHeard++;
-            _mixer.Request(SoundTkbCatalog.Glass, g.At, true, Spatializer.Gain(d, s.ReferenceM, s.RangeM) * Volume(s), Jitter(s), s.Priority, now, Spatializer.Delay(d));
+            _mixer.Request(TkbEntityTypes.Sound_Glass, g.At, true, Spatializer.Gain(d, s.ReferenceM, s.RangeM) * Volume(s), Jitter(s), s.Priority, now, Spatializer.Delay(d));
         }
 
         /// <summary>⭐ CE-5034 — panes heard shattering (a rail).</summary>
@@ -289,8 +290,8 @@ namespace Hrot.UI.Common.Audio
             float d = Vector3.Distance(b.At, ear.Position);
             if (bang != 0 && SoundTkbCatalog.SoundOf(tkb, bang) is { } s)
             {
-                float range = bang == SoundTkbCatalog.ExplosionHuge ? BurstRangeHuge : bang == SoundTkbCatalog.ExplosionLarge ? BurstRangeLarge
-                            : bang == SoundTkbCatalog.ExplosionMedium ? BurstRangeMedium : BurstRangeSmall;
+                float range = bang == TkbEntityTypes.Sound_ExplosionHuge ? BurstRangeHuge : bang == TkbEntityTypes.Sound_ExplosionLarge ? BurstRangeLarge
+                            : bang == TkbEntityTypes.Sound_ExplosionMedium ? BurstRangeMedium : BurstRangeSmall;
                 if (d >= range) { _rumble = MathF.Min(1f, _rumble + 0.08f); return; }
                 BurstsHeard++;
                 _recentNear = MathF.Min(1f, _recentNear + 0.5f);
@@ -298,7 +299,7 @@ namespace Hrot.UI.Common.Audio
                 return;
             }
             // a bullet's strike (no blast): a thud on a body, a ricochet off the world
-            long hit = b.HitBody ? SoundTkbCatalog.ImpactSoft : SoundTkbCatalog.ImpactHard;
+            long hit = b.HitBody ? TkbEntityTypes.Sound_ImpactSoft : TkbEntityTypes.Sound_ImpactHard;
             if (SoundTkbCatalog.SoundOf(tkb, hit) is { } h)
                 _mixer.Request(hit, b.At, true, Spatializer.Gain(d, h.ReferenceM, h.RangeM) * Volume(h), Jitter(h), h.Priority, now, Spatializer.Delay(d));
         }
@@ -400,20 +401,20 @@ namespace Hrot.UI.Common.Audio
                 // ⭐ CE-4635 (flame weapons §8) — a flamer whose JET is lit (FlameJets.TryGet, the one reader the picture uses too) is HELD as a roar loop — one roar for the burst, not a sample per
                 //   fuel shot — under its own mixer key beside the engine's (the flail's precedent), heard standing still and out to the type's FLAME range (200 m), past his steps' 60 m
                 if (FlameRangeOf(AcousticCached(tkb, type)) is > 0f and var flameRange && d < flameRange
-                    && Fdp.Toolkit.Combat.FlameJets.TryGet(w, e, simNow, out _) && SoundTkbCatalog.SoundOf(tkb, SoundTkbCatalog.FlameRoar) is { } rs)
+                    && Fdp.Toolkit.Combat.FlameJets.TryGet(w, e, simNow, out _) && SoundTkbCatalog.SoundOf(tkb, TkbEntityTypes.Sound_FlameRoar) is { } rs)
                 {
                     float rg = Spatializer.Gain(d, rs.ReferenceM, flameRange) * Volume(rs) * (e == own ? OwnMoverShare : 1f);
-                    if (rg > 1e-3f) _movers.Add((e, SoundTkbCatalog.FlameRoar, rg, at, vel, rs.Priority, LoopFlame, 0f));
+                    if (rg > 1e-3f) _movers.Add((e, TkbEntityTypes.Sound_FlameRoar, rg, at, vel, rs.Priority, LoopFlame, 0f));
                 }
                 if (a == null) continue;
                 if (d >= a.MovingAudibleRange) continue;
                 // ⭐ CE-4624 (MS-U4) — a mine clearer's FLAIL is a loop of its own while the flail is ON (FlailActivity, the one reader — the drum spins on the same answer), heard even standing,
                 //   louder than the engine and at FlailPitch; the engine below is held beside it. ⚠ No sound asset of its own yet: it is the tracked-engine loop, pitched up (a finding).
-                if (Hrot.UI.Common.Map3D.FlailActivity.IsOn(w, e) && SoundTkbCatalog.SoundOf(tkb, SoundTkbCatalog.TrackedEngine) is { } fs)
+                if (Hrot.UI.Common.Map3D.FlailActivity.IsOn(w, e) && SoundTkbCatalog.SoundOf(tkb, TkbEntityTypes.Sound_TrackedEngine) is { } fs)
                 {
                     float fg = Spatializer.Gain(d, fs.ReferenceM, a.MovingAudibleRange) * Volume(fs) * FlailLoudness * (e == own ? OwnMoverShare : 1f);
                     if (fg > 1e-3f)
-                        _movers.Add((e, SoundTkbCatalog.TrackedEngine, fg, at, vel, fs.Priority, LoopFlail, 0f));
+                        _movers.Add((e, TkbEntityTypes.Sound_TrackedEngine, fg, at, vel, fs.Priority, LoopFlail, 0f));
                 }
                 float speed = vel.Length();
                 bool airborne = flight && w.HasComponent<Fdp.Toolkit.Motion.FlightState>(e) && w.GetComponentRO<Fdp.Toolkit.Motion.FlightState>(e).Airborne != 0;
@@ -427,7 +428,7 @@ namespace Hrot.UI.Common.Audio
                 bool layered = !animalMover && SoundTkbCatalog.LayersOf(clip) != null;
                 float g = Spatializer.Gain(d, s.ReferenceM, a.MovingAudibleRange) * (layered ? 1f : 0.35f + 0.65f * level) * Volume(s) * (e == own ? OwnMoverShare : 1f);
                 if (g <= 1e-3f) continue;
-                bool stepper = !animalMover && clip == SoundTkbCatalog.Footsteps && s.Model.Length > 0 && !s.Loop;   // ⭐ PM-F — a footfall per step, not a loop
+                bool stepper = !animalMover && clip == TkbEntityTypes.Sound_Footsteps && s.Model.Length > 0 && !s.Loop;   // ⭐ PM-F — a footfall per step, not a loop
                 _movers.Add((e, clip, g, at, vel, e == own ? SoundTkbCatalog.PriorityOwn : s.Priority, stepper ? LoopSteps : LoopEngine, layered ? (airborne ? -1f : reference) : 0f));
             }
             // forget the gone
@@ -497,9 +498,9 @@ namespace Hrot.UI.Common.Audio
         /// <summary>⭐ PM-F — the footsteps sound of the ground under a point: the road is street, water mud, the rest dirt. ⚠ The surface-class grid knows no sand, metal or glass ground, so those three sounds exist but nothing selects them yet.</summary>
         public static long StepClipOf(Fdp.Toolkit.Terrain.GroundClass ground) => ground switch
         {
-            Fdp.Toolkit.Terrain.GroundClass.Road => SoundTkbCatalog.FootStreet,
-            Fdp.Toolkit.Terrain.GroundClass.Water => SoundTkbCatalog.FootMud,
-            _ => SoundTkbCatalog.Footsteps,
+            Fdp.Toolkit.Terrain.GroundClass.Road => TkbEntityTypes.Sound_FootStreet,
+            Fdp.Toolkit.Terrain.GroundClass.Water => TkbEntityTypes.Sound_FootMud,
+            _ => TkbEntityTypes.Sound_Footsteps,
         };
 
         /// <summary>Footfalls played (a rail).</summary>
@@ -537,7 +538,7 @@ namespace Hrot.UI.Common.Audio
             {
                 f = new FlameVoice(burstStartedAt, m.At, m.Gain, _stamp);
                 if (simNow - burstStartedAt < SoundTkbCatalog.FlameHoldDelayS + SoundTkbCatalog.FlameHoldFadeS)   // a jet seen already burning (a late join, a seek) has missed its ignition
-                    _mixer.Request(SoundTkbCatalog.FlameIgnition, m.At, true, m.Gain, 1f, m.Priority, _now, 0.0);
+                    _mixer.Request(TkbEntityTypes.Sound_FlameIgnition, m.At, true, m.Gain, 1f, m.Priority, _now, 0.0);
             }
             else f = new FlameVoice(f.LitAt, m.At, m.Gain, _stamp);
             _flames[m.E] = f;
@@ -554,7 +555,7 @@ namespace Hrot.UI.Common.Audio
             foreach (var e in _flameEnded)
             {
                 var f = _flames[e];
-                _mixer.Request(SoundTkbCatalog.FlameCutoff, f.At, true, f.Gain, 1f, SoundTkbCatalog.PriorityMoving, _now, 0.0);
+                _mixer.Request(TkbEntityTypes.Sound_FlameCutoff, f.At, true, f.Gain, 1f, SoundTkbCatalog.PriorityMoving, _now, 0.0);
                 _flames.Remove(e);
             }
         }
@@ -570,7 +571,7 @@ namespace Hrot.UI.Common.Audio
         {
             FiresHeard = 0;
             var tkb = _tkb();
-            if (SoundTkbCatalog.SoundOf(tkb, SoundTkbCatalog.FireBurning) is not { } s) return;
+            if (SoundTkbCatalog.SoundOf(tkb, TkbEntityTypes.Sound_FireBurning) is not { } s) return;
             _fireSpecs.Clear();
             _fireRule.Resolve(w, Fdp.Toolkit.Time.SimClock.TotalTimeOf(w), _fireSpecs, null, null, 1 << (int)Hrot.Look.Effects.FlameKind.Spot);
             if (_fireSpecs.Count == 0) return;
@@ -587,7 +588,7 @@ namespace Hrot.UI.Common.Audio
                 float d = MathF.Sqrt(_fireOrder[k].D2);
                 float g = Spatializer.Gain(d, s.ReferenceM + f.Size, s.RangeM) * Volume(s) * MathF.Max(0.3f, f.Intensity);
                 if (g <= 1e-3f) continue;
-                _mixer.Hold(output, FireKey(k), SoundTkbCatalog.FireBurning, g, Spatializer.Pan(ear, f.At), 1f, s.Priority);
+                _mixer.Hold(output, FireKey(k), TkbEntityTypes.Sound_FireBurning, g, Spatializer.Pan(ear, f.At), 1f, s.Priority);
                 FiresHeard++;
             }
         }
@@ -648,8 +649,8 @@ namespace Hrot.UI.Common.Audio
             _roundsNow = now;
             _onPass ??= (point, d) =>   // one delegate for the layer's life (a lambda capturing `now` was one allocation per frame)
             {
-                if (SoundTkbCatalog.SoundOf(_tkb(), SoundTkbCatalog.BulletPass) is not { } s) return;
-                _mixer.Request(SoundTkbCatalog.BulletPass, point, true, Spatializer.Gain(d, s.ReferenceM, PassDistance * 6f) * Volume(s), Jitter(s), s.Priority, _roundsNow, 0.0);
+                if (SoundTkbCatalog.SoundOf(_tkb(), TkbEntityTypes.Sound_BulletPass) is not { } s) return;
+                _mixer.Request(TkbEntityTypes.Sound_BulletPass, point, true, Spatializer.Gain(d, s.ReferenceM, PassDistance * 6f) * Volume(s), Jitter(s), s.Priority, _roundsNow, 0.0);
                 Cracks++;
             };
             _passes.Scan(w, own, ear.Position, _onPass);
@@ -664,8 +665,8 @@ namespace Hrot.UI.Common.Audio
             {
                 ref readonly var a = ref w.GetComponentRO<Fdp.Toolkit.Combat.Components.WeaponAmmo>(own);
                 int mags = a.Mag0 + a.Mag1 + a.Mag2 + a.Mag3;
-                if (_ownMagazines >= 0 && mags > _ownMagazines && SoundTkbCatalog.SoundOf(tkb, SoundTkbCatalog.Reload) is { } r)
-                    _mixer.Request(SoundTkbCatalog.Reload, Vector3.Zero, false, Volume(r), Jitter(r), r.Priority, now, 0.0);
+                if (_ownMagazines >= 0 && mags > _ownMagazines && SoundTkbCatalog.SoundOf(tkb, TkbEntityTypes.Sound_Reload) is { } r)
+                    _mixer.Request(TkbEntityTypes.Sound_Reload, Vector3.Zero, false, Volume(r), Jitter(r), r.Priority, now, 0.0);
                 _ownMagazines = mags;
             }
             // breathing when he runs or is hurt
@@ -673,8 +674,8 @@ namespace Hrot.UI.Common.Audio
             bool hurt = Fdp.Toolkit.Combat.Injury.IsInTheFight(w, own) && w.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.Health>()
                         && w.HasComponent<Fdp.Toolkit.Combat.Components.Health>(own)
                         && w.GetComponentRO<Fdp.Toolkit.Combat.Components.Health>(own).Current < 0.5f * w.GetComponentRO<Fdp.Toolkit.Combat.Components.Health>(own).Max;
-            if ((speed > 3.5f || hurt) && SoundTkbCatalog.SoundOf(tkb, SoundTkbCatalog.Breathing) is { } b)
-                _mixer.Hold(output, -10, SoundTkbCatalog.Breathing, Volume(b) * (hurt ? 1.3f : 1f), 0f, 1f, b.Priority);
+            if ((speed > 3.5f || hurt) && SoundTkbCatalog.SoundOf(tkb, TkbEntityTypes.Sound_Breathing) is { } b)
+                _mixer.Hold(output, -10, TkbEntityTypes.Sound_Breathing, Volume(b) * (hurt ? 1.3f : 1f), 0f, 1f, b.Priority);
         }
 
         private readonly Dictionary<Entity, Vector3> _speedPos = new();
@@ -694,11 +695,11 @@ namespace Hrot.UI.Common.Audio
             _recentNear *= 1f - MathF.Min(1f, dt / 6f);
             if (!Ambient) return;
             var tkb = _tkb();
-            Bed(tkb, output, -1, SoundTkbCatalog.Wind, 1f);
+            Bed(tkb, output, -1, TkbEntityTypes.Sound_Wind, 1f);
             // ⭐ CE-4623 (AU-8, AN-19) — the birdsong bed grows where birds PERCH (an orchard, a park, a lone tree: flocks and birds perched near the ear) and, like before, falls SILENT after shooting
-            Bed(tkb, output, -2, SoundTkbCatalog.Birds, MathF.Max(0f, 1f + 0.6f * MathF.Min(1f, PerchedNear / 3f) - 2f * _recentNear));
-            Bed(tkb, output, -3, SoundTkbCatalog.BattleRumble, _rumble);
-            Bed(tkb, output, -4, SoundTkbCatalog.Town, TownLevel * MathF.Max(0.3f, 1f - _recentNear));   // a town goes quieter under fire, never silent
+            Bed(tkb, output, -2, TkbEntityTypes.Sound_Birds, MathF.Max(0f, 1f + 0.6f * MathF.Min(1f, PerchedNear / 3f) - 2f * _recentNear));
+            Bed(tkb, output, -3, TkbEntityTypes.Sound_BattleRumble, _rumble);
+            Bed(tkb, output, -4, TkbEntityTypes.Sound_Town, TownLevel * MathF.Max(0.3f, 1f - _recentNear));   // a town goes quieter under fire, never silent
         }
 
         /// <summary>A door whose state changed (DESIGN_Building_Interiors.md §3j's <see cref="DoorState"/>, as this view sees it): a door
@@ -715,7 +716,7 @@ namespace Hrot.UI.Common.Audio
                 _doorWorld = terrain;
                 return;
             }
-            var s = SoundTkbCatalog.SoundOf(_tkb(), SoundTkbCatalog.Door);
+            var s = SoundTkbCatalog.SoundOf(_tkb(), TkbEntityTypes.Sound_Door);
             for (int i = 0; i < _doors.Length; i++)
             {
                 var now_ = states[i];
@@ -729,7 +730,7 @@ namespace Hrot.UI.Common.Audio
                 float level = (was == TerrainDoorState.Open) != (now_ == TerrainDoorState.Open) ? 1f : 0.5f;
                 float g = Spatializer.Gain(d, s.ReferenceM, s.RangeM > 0f ? s.RangeM : 60f) * Volume(s) * level;
                 if (g <= 1e-3f) continue;
-                _mixer.Request(SoundTkbCatalog.Door, at, true, g, Jitter(s), s.Priority, now, Spatializer.Delay(d));
+                _mixer.Request(TkbEntityTypes.Sound_Door, at, true, g, Jitter(s), s.Priority, now, Spatializer.Delay(d));
                 DoorsHeard++;
             }
         }
@@ -743,7 +744,7 @@ namespace Hrot.UI.Common.Audio
             foreach (var e in w.Query().With<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>().Build()) aboard.Add(e);
             if (_aboardKnown)
             {
-                var s = SoundTkbCatalog.SoundOf(_tkb(), SoundTkbCatalog.Door);
+                var s = SoundTkbCatalog.SoundOf(_tkb(), TkbEntityTypes.Sound_Door);
                 foreach (var e in aboard) if (!_aboard.Contains(e)) Board(w, e, own, ear, now, s);
                 foreach (var e in _aboard) if (!aboard.Contains(e) && w.IsAlive(e)) Board(w, e, own, ear, now, s);
             }
@@ -761,7 +762,7 @@ namespace Hrot.UI.Common.Audio
             if (d >= BoardingHearing) return;
             float g = Spatializer.Gain(d, s.ReferenceM, BoardingHearing) * Volume(s);
             if (g <= 1e-3f) return;
-            _mixer.Request(SoundTkbCatalog.Door, at, !mine, g, Jitter(s), mine ? SoundTkbCatalog.PriorityOwn : s.Priority, now, mine ? 0.0 : Spatializer.Delay(d));
+            _mixer.Request(TkbEntityTypes.Sound_Door, at, !mine, g, Jitter(s), mine ? SoundTkbCatalog.PriorityOwn : s.Priority, now, mine ? 0.0 : Spatializer.Delay(d));
             BoardingsHeard++;
         }
 
@@ -876,16 +877,16 @@ namespace Hrot.UI.Common.Audio
                 if (known && !seen.Dead)
                 {
                     float d = Vector3.Distance(at, ear.Position);
-                    if (dead) { if (DragonSound(tkb, SoundTkbCatalog.DragonDeathRoar, at, d, now)) DragonDeathRoars++; }
+                    if (dead) { if (DragonSound(tkb, TkbEntityTypes.Sound_DragonDeathRoar, at, d, now)) DragonDeathRoars++; }
                     else
                     {
                         bool roar = (airborne && seen.Airborne == 0)                         // a take-off
                                     || hp < seen.Health - 0.5f                               // hit
                                     || burst > seen.Burst + 0.5                              // a new breath
                                     || (airborne && calls > seen.Calls);                     // now and then in flight
-                        if (roar && sim - seen.LastRoar >= RoarQuietSeconds && DragonSound(tkb, SoundTkbCatalog.DragonRoar, at, d, now)) { DragonRoars++; next.LastRoar = sim; }
+                        if (roar && sim - seen.LastRoar >= RoarQuietSeconds && DragonSound(tkb, TkbEntityTypes.Sound_DragonRoar, at, d, now)) { DragonRoars++; next.LastRoar = sim; }
                         if (airborne && strokes > seen.Strokes && Hrot.UI.Common.Map3D.DragonPoses.BeatTarget(speed, fs.VerticalSpeed) > 0f
-                            && DragonSound(tkb, SoundTkbCatalog.DragonWhoosh, at, d, now)) DragonWhooshes++;
+                            && DragonSound(tkb, TkbEntityTypes.Sound_DragonWhoosh, at, d, now)) DragonWhooshes++;
                     }
                 }
                 _dragonSeen[e] = next;

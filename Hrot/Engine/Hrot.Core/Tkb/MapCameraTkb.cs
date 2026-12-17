@@ -2,6 +2,7 @@ using System;
 using Fdp.Interfaces;
 using Fdp.Core;
 using Fdp.Toolkit.Tkb.Domain;
+using Hrot.Map.Common;
 
 namespace Hrot.Core.Tkb
 {
@@ -12,18 +13,16 @@ namespace Hrot.Core.Tkb
     /// </summary>
     public static class MapCameraTkb
     {
-        /// <summary>The camera entity's TKB type (next to the effect types, 7101–7131).</summary>
-        public const long Type = 7201;
 
         public const string Name = "Map Camera";
 
-        public static bool Is(long tkbType) => tkbType == Type;
+        public static bool Is(long tkbType) => tkbType == TkbEntityTypes.MapCamera;
 
         /// <summary>Registers the type. ⚠ Once per database (<c>TkbDatabase.Register</c> throws on a duplicate).</summary>
         public static void RegisterAll(ITkbDatabase tkb)
         {
             if (tkb == null) throw new ArgumentNullException(nameof(tkb));
-            var t = new TkbTemplate(Name, Type);
+            var t = new TkbTemplate(Name, TkbEntityTypes.MapCamera);
             t.AddDescriptor(new TkbMasterDto { CustomName = Name, HideFromPalette = true });
             tkb.Register(t);
         }

@@ -390,5 +390,386 @@ namespace Hrot.Map.Common
         public const long MilitaryApc = 503;
         public const long InfantrySoldier = 504;
         public const long Insurgent = 505;
+    
+
+        // ⭐⭐ CE-6559 (user 2026-12-17: "Shouldn't it be one file for easier maintenance?") — the type ids the catalogues used to declare beside their
+        //   templates (MunitionTkbCatalog, UrbanCombatTkbCatalog, CivilianTkbCatalog, FunTkbCatalog). ⛔ PERMANENT WIRE VALUES, as every id above.
+
+        // ── from MunitionTkbCatalog ──
+        /// <summary>The M67 hand grenade (fragmentation, time fuze).</summary>
+        public const long Munition_M67Grenade = 6001;
+        /// <summary>An 81 mm mortar HE bomb (impact fuze, indirect).</summary>
+        public const long Munition_81mmMortarHe = 6002;
+        /// <summary>5.56 mm ball (the rifles' round) — an ordinary bullet: no look, never replicated (R-271).</summary>
+        public const long Munition_556Ball = 6003;
+        /// <summary>5.56 mm tracer — mixed one in five into the rifles' magazines; drawn and replicated.</summary>
+        public const long Munition_556Tracer = 6004;
+        /// <summary>25 mm APDS-T (the Bradley's cannon) — every round traces.</summary>
+        public const long Munition_25mmApdsT = 6005;
+        /// <summary>120 mm APFSDS-T (the M1).</summary>
+        public const long Munition_120mmApfsds = 6006;
+        /// <summary>125 mm APFSDS-T (the T-72).</summary>
+        public const long Munition_125mmApfsds = 6007;
+        /// <summary>The TOW anti-tank missile (the Bradley).</summary>
+        public const long Munition_TowMissile = 6008;
+        /// <summary>The RPG-7 rocket (the insurgents).</summary>
+        public const long Munition_Rpg7Rocket = 6009;
+        /// <summary>PG-7VL — the RPG-7's bigger single shaped charge.</summary>
+        public const long Munition_Pg7vlRocket = 6010;
+        /// <summary>PG-7VR — the RPG-7's tandem round (defeats ERA).</summary>
+        public const long Munition_Pg7vrRocket = 6011;
+        /// <summary>An M72-class disposable light anti-tank weapon.</summary>
+        public const long Munition_LawRocket = 6012;
+        /// <summary>NLAW — fire-and-forget; ⚠ flies DIRECT here (its overfly top attack needs a downward fuze the model lacks — CE-3198).</summary>
+        public const long Munition_NlawMissile = 6013;
+        /// <summary>Javelin — fire-and-forget, tandem, top attack beyond 150 m.</summary>
+        public const long Munition_JavelinMissile = 6014;
+        /// <summary>A Kornet-class command-guided tandem ATGM (the technical's, M9).</summary>
+        public const long Munition_KornetMissile = 6015;
+        /// <summary>An FPV drone's shaped-charge warhead (the drone flies it, M7) — no flight of its own.</summary>
+        public const long Munition_FpvWarhead = 6016;
+        /// <summary>120 mm HEAT-MP — the tank guns' multi-purpose shaped charge (the M1's and, approximated, the T-72's).</summary>
+        public const long Munition_TankHeatMp = 6017;
+        /// <summary>120 / 125 mm HE-FRAG — the tank guns' high-explosive round: against men and soft targets.</summary>
+        public const long Munition_TankHeFrag = 6018;
+        /// <summary>12.7 / 14.5 mm AP — the heavy machine gun's round (the technicals', M9).</summary>
+        public const long Munition_HmgAp = 6019;
+        /// <summary>⭐ M5 — 7.62 mm ball: the tanks' coaxial machine gun.</summary>
+        public const long Munition_762Ball = 6020;
+        /// <summary>⭐ M5 — 7.62 mm tracer, one in five in the coax belt.</summary>
+        public const long Munition_762Tracer = 6021;
+        /// <summary>⭐ Air Ops slice 4 (DESIGN_Air_Operations §8) — a Mk-82-class 500 lb free-fall bomb: an indirect area warhead (the
+        /// library's own <c>"Mk-82 bomb"</c> entry, CE-3201: 94 kg TNT-equivalent in a 227 kg case), dropped by the Release profile.</summary>
+        public const long Munition_Mk82Bomb = 6022;
+        /// <summary>⭐ Air Ops slice 6a (AW-2, DESIGN_Air_Operations §7a) — the A-10's GAU-8 30 mm HEI: the library's <c>"30mm HE"</c> warhead
+        /// (an area burst against men and soft vehicles).</summary>
+        public const long Munition_Gau8Hei = 6023;
+        /// <summary>⭐ Air Ops 6a (AW-2) — the GAU-8's armour-piercing round: the library's nearest penetrator, <c>"30mm APFSDS"</c>.</summary>
+        public const long Munition_Gau8Api = 6024;
+        /// <summary>⭐ Air Ops 6a (AW-4) — a Hydra-70-class UNGUIDED 70 mm rocket with an HE warhead (the library's <c>"70mm rocket HE"</c>,
+        /// public M151 figures): fast and flat, scattered by its pod's dispersion.</summary>
+        public const long Munition_Hydra70Rocket = 6025;
+        /// <summary>⭐ Indirect fire IF-1 (I7, IF-A; DESIGN_Indirect_Fire §4) — the 60 mm mortar's HE bomb (the library's <c>"60mm mortar HE"</c>, BY
+        /// NAME like the 81 mm), with its charges.</summary>
+        public const long Munition_60mmMortarHe = 6026;
+        /// <summary>⭐ IF-1 (I7) — the 120 mm mortar's HE bomb (library <c>"120mm mortar HE"</c>, by name), with its charges.</summary>
+        public const long Munition_120mmMortarHe = 6027;
+        /// <summary>⭐ IF-1 (I7) — the 105 mm howitzer's HE shell (library <c>"105mm howitzer HE"</c>, by name), with its charges.</summary>
+        public const long Munition_105mmHowitzerHe = 6028;
+        /// <summary>⭐ IF-1 (I7) — the 155 mm howitzer's HE shell (library <c>"155mm howitzer HE"</c>, by name), with its charges.</summary>
+        public const long Munition_155mmHowitzerHe = 6029;
+        /// <summary>⭐ <c>CE-2187</c> (DESIGN_Missiles_And_Ammo §3c, Weapon Systems §5c) — a Stinger-class MANPADS missile: an IR seeker
+        /// (cone, flare rejection), air targets only, a proximity-fused fragmentation warhead (the library's <c>"Stinger warhead"</c>).</summary>
+        public const long Munition_StingerMissile = 6030;
+        /// <summary>⭐ <c>CE-2187</c> — an Igla-class MANPADS missile: slower, a smaller warhead, an older seeker (more easily decoyed).</summary>
+        public const long Munition_IglaMissile = 6031;
+        /// <summary>⭐ <c>CE-2190</c> (Weapon Systems §5c) — the ZU-23-2's 23 mm HE-I (the library's <c>"23mm HEI"</c>): no proximity fuze.</summary>
+        public const long Munition_23mmHei = 6032;
+        /// <summary>⭐ <c>CE-2190</c> — the ZU-23-2's 23 mm API (the library's <c>"23mm API"</c>).</summary>
+        public const long Munition_23mmApi = 6033;
+        /// <summary>⭐ <c>CE-2188</c> / <c>CE-1111</c> (BS-1-DESIGN §5.4c) — an aircraft's IR decoy FLARE: an expendable (DIS 8.2.2), one
+        /// round of the dispenser mount's loadout; it fools an <c>InfraRed</c> seeker.</summary>
+        public const long Munition_Flare = 6034;
+        /// <summary>⭐ <c>CE-2188</c> / <c>CE-1111</c> — a CHAFF bundle: an expendable (DIS 8.2.1); it fools a <c>Radar</c> seeker.</summary>
+        public const long Munition_Chaff = 6035;
+        /// <summary>⭐ <c>CE-3223</c> (civilians B-5, CV-9, R-3013) — a 40 mm BATON round (a less-lethal launcher's): a blunt hit that knocks
+        /// a man down.</summary>
+        public const long Munition_BatonRound = 6036;
+        /// <summary>⭐ <c>CE-3223</c> — a STUN grenade (thrown, time fuze): stuns everyone its flash-bang reaches, no fragments.</summary>
+        public const long Munition_StunGrenade = 6037;
+        /// <summary>⭐ <c>CE-3223</c> — a thrown STONE (a rioter's): a blunt hit.</summary>
+        public const long Munition_Stone = 6038;
+        /// <summary>⭐ <c>CE-3219</c> part 3 (civilians B-5, CV-9) — a TEAR-GAS grenade (thrown, time fuze): leaves an irritant cloud that
+        /// drifts on the wind (<c>AreaEffectCloud</c>, docs/DESIGN_Civilians_And_Crowd_Control.md §7.3b).</summary>
+        public const long Munition_TearGasGrenade = 6039;
+        /// <summary>⭐ <c>CE-3219</c> part 3 — a 40 mm TEAR-GAS canister (a less-lethal launcher's, impact): a larger irritant cloud.</summary>
+        public const long Munition_TearGasCanister = 6040;
+        /// <summary>⭐ <c>CE-3219</c> part 3 — a SMOKE grenade (thrown, time fuze): a cloud that blocks sight and hurts nobody.</summary>
+        public const long Munition_SmokeGrenade = 6041;
+        /// <summary>⭐ <c>CE-3231</c> (civilians B-9, AW-4; docs/DESIGN_Civilians_And_Crowd_Control.md §7.12 PI-3) — the soldier's PISTOL
+        /// round, 9×19 ball: 18 per hit, 2 mm (a vest stops it).</summary>
+        public const long Munition_Pistol9mm = 6042;
+        /// <summary>⭐ <c>CE-3233</c> (civilians B-11b, AW-12; §7.13 ST-8) — an EXPLOSIVE CHARGE (a suicide vest, an IED, a car bomb's load): 8 kg
+        /// and its shrapnel; its warhead is the reference library's entry of the same name (one formula for blast and fragments).</summary>
+        public const long Munition_ExplosiveCharge = 6043;
+        /// <summary>⭐⭐ <c>CE-3247</c> (civilians B-17, TC-1…TC-5, R-3016; docs/DESIGN_Civilians_And_Crowd_Control.md §7.17) — a THROWING HATCHET: a
+        /// <c>Kinetic</c> round on the throw's arc (the stone's path), struck by the first body on its line; it lies where it lands and is
+        /// picked up again. ⛔ No throwing knife: a knife is melee (R-3016).</summary>
+        public const long Munition_ThrowingHatchet = 6044;
+        /// <summary>⭐ <c>CE-3247</c> — a thrown SPEAR (a javelin — not the missile).</summary>
+        public const long Munition_ThrowingSpear = 6045;
+        /// <summary>⭐ <c>CE-3247</c> — a THROWING STAR.</summary>
+        public const long Munition_ThrowingStar = 6046;
+        /// <summary>⭐ <c>CE-7025</c> (City Battle §5, Indirect Fire IF-5) — the mortars' SMOKE bombs (60 / 81 / 120 mm): no blast, a screen where
+        /// they land (an <c>AreaEffectCloud</c>, as the smoke grenade's, larger and longer), the HE bomb's charges. ⛔ Permanent wire values.</summary>
+        public const long Munition_60mmMortarSmoke = 6047;
+        public const long Munition_81mmMortarSmoke = 6048;
+        public const long Munition_120mmMortarSmoke = 6049;
+        /// <summary>⭐ <c>CE-4617</c> (B-2, RS-3; docs/designs/air-attack/DESIGN_Radar_SAM.md) — the RADAR SAM vehicle's missile: a radar seeker
+        /// (wide cone, chaff only in its end-game), air targets only, a proximity-fused fragmentation warhead (the library's
+        /// <c>"Radar SAM warhead"</c>). ⚠ The ids note named 6047 — taken by the mortar smoke on every lane (CE-7025) — so 6050. ⛔ Permanent wire value.</summary>
+        public const long Munition_RadarSamMissile = 6050;
+        /// <summary>⭐ CE-4624 (minefields §3a, MR-17) — the mines' bursts: anti-personnel, anti-tank, the line charge (registered in MS-T1 / MS-T4). ⛔ Permanent wire values.</summary>
+        public const long Munition_MineAntiPersonnel = 6051;
+        public const long Munition_MineAntiTank = 6052;
+        public const long Munition_LineCharge = 6053;
+        /// <summary>⭐⭐ <c>CE-10000</c> (air lane, AC-6 / AC-8; docs/designs/air-attack/DESIGN_Air_Combat.md §5b, §7) — the air-to-air missiles and the
+        /// fighter guns: AIM-9X class (IR), AIM-120 class (radar), R-73 class (IR), R-77 class (radar), the M61's 20 mm HEI, the GSh-30-1's 30 mm HEI.
+        /// A motor (boost then coast), a g limit that falls with speed², a 0.4 s steering lag — dodgeable by drag and a timely break. ⛔ Permanent wire values.</summary>
+        public const long Munition_Aim9x = 6060;
+        public const long Munition_Aim120 = 6061;
+        public const long Munition_R73 = 6062;
+        public const long Munition_R77 = 6063;
+        public const long Munition_M61Hei = 6064;
+        public const long Munition_Gsh30Hei = 6065;
+        /// <summary>⭐⭐ <c>CE-4649</c> (bows, docs/designs/weapons/DESIGN_Bows_And_Crossbows.md BW-2…BW-6, BW-9, BW-12; R-4289) — an ARROW (6066) and a crossbow BOLT (6067): a
+        /// <c>Kinetic</c> round on the arc (the hatchet's <c>Indirect</c> path, launched on the LOW solution), SILENT (<c>WarheadDto.Silent</c>, R-3100), STICKING where it
+        /// stops (<c>MunitionVisualDto.Sticks</c>) and lying as a hand item for <see cref="ArrowLiesSeconds"/>. ⛔ Permanent wire values.</summary>
+        public const long Munition_Arrow = 6066;
+        public const long Munition_CrossbowBolt = 6067;
+        /// <summary>⭐ <c>CE-4670</c> (VA-S5) — a vehicle's smoke DISCHARGER grenade (6068 free on every lane, <c>2026-11-19</c>).</summary>
+        public const long Munition_VehicleSmokeGrenade = 6068;
+        /// <summary>⭐ <c>CE-4635</c> FL-1 (R-3111; DESIGN_Flame_Weapons F-6) — a flamethrower's thickened FUEL (6069 free on every lane, <c>2026-11-19</c>): an
+        /// incendiary jet <see cref="FlameReachM"/> long, 6° wide (half-angle), full intensity; what it lights burns 60 s. ⛔ A permanent wire value.</summary>
+        public const long Munition_FlameFuel = 6069;
+        /// <summary>⭐ <c>CE-3486</c> FL-2 (DESIGN_Flame_Weapons F-6, F-11) — a flame TANK's fuel (6070 free on every lane, <c>2026-11-19</c>): the same
+        /// jet thrown <see cref="TankFlameReachM"/> by a pump, a little narrower; what it lights burns 60 s. ⛔ A permanent wire value.</summary>
+        public const long Munition_TankFlameFuel = 6070;
+        /// <summary>⭐ <c>CE-3487</c> FL-3 (DESIGN_Flame_Weapons F-5, §7b) — the Mk 77 FIREBOMB (napalm; 6071 free on every lane, <c>2026-11-19</c>): a free-fall
+        /// incendiary canister that lays its fire in an ellipse <see cref="NapalmLengthM"/> × <see cref="NapalmWidthM"/> along the flight line, burning
+        /// <see cref="NapalmBurnSeconds"/>, under a smoke cloud. No blast, no fragments. ⛔ A permanent wire value.</summary>
+        public const long Munition_Mk77Firebomb = 6071;
+        /// <summary>⭐ <c>CE-4634</c> D-1 (DESIGN_Dragon DR-4) — a DRAGON's FIRE: its breath as the flame's fuel (6072 free on every lane, <c>2026-11-19</c>) — a jet
+        /// <see cref="DragonFireReachM"/> long, wider than a pump's (9°), burning what it lights 60 s. ⛔ A permanent wire value.</summary>
+        public const long Munition_DragonFire = 6072;
+        /// <summary>SD-S4b (DESIGN_Simulated_Devices sec 3.13b D-97) - the 9M14 MALYUTKA (AT-3 Sagger): a wire-guided MCLOS anti-tank missile (<c>GuidanceKind.Manual</c>, ~115 m/s, ~26 s). Permanent wire value.</summary>
+        public const long Munition_MalyutkaMissile = 6073;
+        /// <summary>SD-S6b (DESIGN_Simulated_Devices sec 3.13d D-118) - the GBU-12 Paveway II 500 lb laser-guided bomb: Mk-82 warhead + laser seeker (PRF 1688, cone 30 deg, 2 g). Permanent wire value.</summary>
+        public const long Munition_Gbu12Bomb = 6074;
+        /// <summary>SD-S4d (DESIGN_Simulated_Devices sec 3.13g D-176) - a Spike-LR class fire-and-forget ATGM with a wire data link (<c>GuidanceLink.Wire</c>): accepts Guide switches and retargeting in flight. Permanent wire value.</summary>
+        public const long Munition_SpikeMissile = 6075;
+
+        // ── from UrbanCombatTkbCatalog ──
+        /// <summary>TKB type code for the CivilianCar template.</summary>
+        public const long Urban_CivilianCar = 1002;
+        /// <summary>⭐ AQ93 §12 T1 — the TRAFFIC car block 1050–1059 (SUMO drives these; kept clear of the sequential run): a hatchback.</summary>
+        public const long Urban_TrafficHatchback = 1050;
+        /// <summary>⭐ AQ93 T1 — a delivery van.</summary>
+        public const long Urban_TrafficVan = 1051;
+        /// <summary>⭐ AQ93 T1 — a city bus.</summary>
+        public const long Urban_TrafficBus = 1052;
+        /// <summary>⭐ AQ93 T1 — a box truck.</summary>
+        public const long Urban_TrafficTruck = 1053;
+        /// <summary>⭐ CE-1457 (§6ad-3 TC3) — a sedan, an estate and an SUV: the passenger mix's own body styles.</summary>
+        public const long Urban_TrafficSedan = 1054;
+        public const long Urban_TrafficEstate = 1055;
+        public const long Urban_TrafficSuv = 1056;
+        /// <summary>TKB type code for the MilitaryAPC template.</summary>
+        public const long Urban_MilitaryApc = 2001;
+        /// <summary>TKB type code for the InfantrySoldier template.</summary>
+        public const long Urban_InfantrySoldier = 2002;
+        /// <summary>TKB type code for the Insurgent template.</summary>
+        public const long Urban_Insurgent = 2003;
+        /// <summary>⭐ <c>CE-1032</c> — an infantry soldier who also carries hand grenades (mount 1).</summary>
+        public const long Urban_Grenadier = 2004;
+        /// <summary>⭐ <c>CE-1032</c> — an 81 mm mortar team (one mount, indirect).</summary>
+        public const long Urban_MortarTeam = 2005;
+        /// <summary>⭐ M5 (DESIGN_Missiles_And_Ammo §5) — an anti-tank team with a Javelin (fire-and-forget, top attack) and a rifle.</summary>
+        public const long Urban_JavelinTeam = 2006;
+        /// <summary>⭐ M5 — an anti-tank gunner with NLAWs (fire-and-forget, short range) and a rifle.</summary>
+        public const long Urban_NlawGunner = 2007;
+        /// <summary>⭐ <c>CE-3220</c> part 2 (Civilians §7.2b) — an UNARMED FIGHTER: an Infantry-class person (3.1.*.1, a combatant by STATUS —
+        /// AW-21) with no weapon and no brain. The stand-in the retired 1001 used to play by accident (an unclassed LandPerson), now explicit.</summary>
+        public const long Urban_UnarmedFighter = 2008;
+        /// <summary>⭐ <c>CE-2260</c> BC-4 (CB-71) — an ASSAULT RIFLEMAN: the InfantrySoldier plus stun grenades (mount 1) and M67 (mount 2) — what
+        /// the clearing demos field, so the room drill can bang a room out. 📄 docs/designs/group-maneuvers/DESIGN_Building_Clearing.md §7.3.</summary>
+        public const long Urban_AssaultRifleman = 2009;
+        /// <summary>⭐ CE-3510 (training §22 RW-1 / RW-5, R-3122) — a TRAINEE BODY: the InfantrySoldier's body, senses, injury and brain tier with NO weapon of his
+        /// own — the replica's weapon is a separate weapon entity carried in his HANDS (seat 1), made in his deploy batch. 2017 measured free on every lane 2026-12-01.</summary>
+        public const long Urban_TraineeBody = 2017;
+        /// <summary>⭐ <c>CE-4648</c> (OF-10, docs/designs/person-looks/DESIGN_Person_Outfits.md) — a Middle-East FIGHTER with a rifle: the Insurgent's body,
+        /// senses, temperament and brain in the local dress of <see cref="OutfitCatalog.MiddleEastFighter"/>.</summary>
+        public const long Urban_MiddleEastFighter = 2010;
+        /// <summary>⭐ <c>CE-4648</c> — a Middle-East machine gunner: a man-portable machine gun (the PKM class) as his mount 0.</summary>
+        public const long Urban_MiddleEastMachineGunner = 2012;
+        /// <summary>⭐ <c>CE-4648</c> (R-1066) — the Afghan fighters (the insurgent template in <see cref="OutfitCatalog.AfghanFighter"/>): a rifleman, an RPG + rifle, a machine gunner (PKM class).</summary>
+        public const long Urban_AfghanFighter = 2019;
+        public const long Urban_AfghanFighterRpg = 2020;
+        public const long Urban_AfghanMachineGunner = 2021;
+        /// <summary>⭐ <c>CE-4649</c> (bows BW-12, docs/designs/weapons/DESIGN_Bows_And_Crossbows.md) — an ARCHER (a bow, 20 arrows) and a CROSSBOWMAN (15 bolts): the insurgent
+        /// template (a soldier brain, no armour) in everyday clothes, with the weapon of <see cref="Bow"/> / <see cref="Crossbow"/>. Silent: no shot sound (BW-9).</summary>
+        public const long Urban_Archer = 2013;
+        public const long Urban_Crossbowman = 2014;
+        /// <summary>⭐ <c>CE-4635</c> FL-1 (R-3111) — the man-portable flamethrower man (2022 free on every lane, <c>2026-11-19</c>). ⛔ A permanent wire value.</summary>
+        public const long Urban_FlamethrowerSoldier = 2022;
+        /// <summary>⭐ <c>CE-2562</c> — the regular infantry machine gunner: the InfantrySoldier with the squad's machine gun (2028 measured free repo-wide, 2026-12-14; ⛔ a permanent wire value).</summary>
+        public const long Urban_InfantryMachineGunner = 2028;
+        /// <summary>⭐ <c>CE-4649</c> (BW-11) — the ARCHERY TARGET prop: a straw boss on a stand (a thin box with an <see cref="ArcheryTargetDto"/> scoring face).</summary>
+        public const long Urban_ArcheryTarget = 2015;
+        /// <summary>⭐ B-2 (CE-4798; marksmanship §15 B2-5) — the SCORING-FACE targets, beside 2015 (2023…2027 measured free on every lane's catalogue, repo-wide, <c>2026-12-02</c>; ⛔ permanent wire values): a round 10-ring face, a full and a half silhouette, a head target, a no-shoot silhouette.</summary>
+        public const long Urban_RoundTenRing = 2023;
+        public const long Urban_FullSilhouette = 2024;
+        public const long Urban_HalfSilhouette = 2025;
+        public const long Urban_HeadTarget = 2026;
+        public const long Urban_NoShootSilhouette = 2027;
+
+        // ── from CivilianTkbCatalog ──
+        public const long Civilian_AdultMale = 1101;
+        public const long Civilian_AdultFemale = 1102;
+        public const long Civilian_Child = 1103;
+        public const long Civilian_Elderly = 1104;
+        /// <summary>⭐ <c>CE-4648</c> (R-1066) — Afghan civilians: man, woman, boy, girl, elderly man, elderly woman (<see cref="OutfitCatalog.AfghanMan"/> …).</summary>
+        public const long Civilian_AfghanMan = 1111;
+        public const long Civilian_AfghanWoman = 1112;
+        public const long Civilian_AfghanBoy = 1113;
+        public const long Civilian_AfghanGirl = 1114;
+        public const long Civilian_AfghanElderlyMan = 1115;
+        public const long Civilian_AfghanElderlyWoman = 1116;
+        public const long Civilian_MiddleEastMan = 1105;
+        public const long Civilian_MiddleEastWoman = 1106;
+        public const long Civilian_MiddleEastBoy = 1107;
+        public const long Civilian_MiddleEastGirl = 1108;
+        public const long Civilian_MiddleEastElderlyMan = 1109;
+        public const long Civilian_MiddleEastElderlyWoman = 1110;
+        public const long Security_Shield = 1201;
+        public const long Security_Baton = 1202;
+        public const long Security_Launcher = 1203;
+
+        // ⭐ CE-6559 — and the presentation types: effects (71xx), sounds (73xx), the map camera (7201).
+
+        // ── from EffectTkbCatalog ──
+        public const long Effect_MuzzleFlashSmall = 7101;
+        public const long Effect_MuzzleFlashMedium = 7102;
+        public const long Effect_MuzzleFlashLarge = 7103;
+        public const long Effect_ExplosionSmall = 7111;
+        public const long Effect_ExplosionMedium = 7112;
+        public const long Effect_ExplosionLarge = 7113;
+        /// <summary>⭐ CE-1231 (docs/DESIGN_Visual_Effects.md §11 CH-1, R-1016) — the burst of 5 kg of explosive and more: an IED, a suicide vest, a
+        /// car bomb, a 155 mm shell, a bomb.</summary>
+        public const long Effect_ExplosionHuge = 7114;
+        /// <summary>⭐ CE-4145 (docs/DESIGN_Visual_Effects.md §12 K-2) — the dust puff of an INERT (kinetic) round: a 12.7 mm / 25 mm AP (medium), an
+        /// APFSDS (large). Not an explosion — dust.</summary>
+        public const long Effect_ImpactPuffMedium = 7115;
+        public const long Effect_ImpactPuffLarge = 7116;
+        public const long Effect_DecalSmall = 7121;
+        public const long Effect_DecalMedium = 7122;
+        public const long Effect_DecalLarge = 7123;
+        /// <summary>⭐ CE-4145 (§12 K-2) — the mark of an inert round: a bullet hole (8 cm for a 12.7 mm) and a gouge (30 cm for an APFSDS).</summary>
+        public const long Effect_DecalHoleMedium = 7124;
+        public const long Effect_DecalGouge = 7125;
+        public const long Effect_Tracer = 7131;
+        /// <summary>⭐ W3 (docs/DESIGN_Visual_Effects.md §7 VE-P) — what a destroyed vehicle burns with: flames ≈ 60 s, smoke ≈ 180 s
+        /// fading (U6: "Durations ok").</summary>
+        public const long Effect_Fire = 7141;
+        public const long Effect_Smoke = 7151;
+        /// <summary>⭐ CE-1090 (docs/DESIGN_Map_3D_Mode.md §6n N-4) — the dust thrown BEHIND a recoilless launcher, and the ground blast round a
+        /// howitzer when it fires.</summary>
+        public const long Effect_Backblast = 7161;
+        public const long Effect_GunBlast = 7162;
+        /// <summary>⭐ CE-1115 (docs/DESIGN_Visual_Effects.md §9) — a decoy flare burning as it falls, and a chaff cloud.</summary>
+        public const long Effect_Flare = 7171;
+        public const long Effect_ChaffCloud = 7172;
+        /// <summary>⭐ CE-4618 (radar SAM U-2, docs/designs/air-attack/DESIGN_Radar_SAM.md §5) — a SAM's LAUNCH: the booster's flash at the canister's mouth (the round's
+        /// <c>Effect.Set.MuzzleFlash</c>, anchored to the muzzle like every flash) and the puff of smoke it leaves there (<c>FiringBlast.Launch</c>, ui).</summary>
+        public const long Effect_MissileLaunchFlash = 7173;
+        public const long Effect_MissileLaunchSmoke = 7174;
+        /// <summary>⭐ CE-4635 (docs/designs/weapons/DESIGN_Flame_Weapons.md §8 U-5) — a flamethrower's JET: drawn from STATE (<c>FlameJets.TryGet</c>), never spawned
+        /// as an effect entity; this type only carries its look (colour, the muzzle-end size in metres).</summary>
+        public const long Effect_FlameJet = 7175;
+
+        // ── from SoundTkbCatalog ──
+        public const long Sound_ShotSmall = 7301;
+        public const long Sound_ShotMedium = 7302;
+        public const long Sound_ShotLarge = 7303;
+        public const long Sound_ShotFarSmall = 7304;
+        public const long Sound_ShotFarMedium = 7305;
+        public const long Sound_ShotFarLarge = 7306;
+        public const long Sound_Burst = 7307;
+        public const long Sound_ExplosionSmall = 7311;
+        public const long Sound_ExplosionMedium = 7312;
+        public const long Sound_ExplosionLarge = 7313;
+        /// <summary>⭐ CE-1231 (DESIGN_Visual_Effects §11 CH-1) — the bang of the huge burst (<see cref="Effect_ExplosionHuge"/>).</summary>
+        public const long Sound_ExplosionHuge = 7314;
+        public const long Sound_BulletPass = 7321;
+        public const long Sound_ImpactSoft = 7331;
+        public const long Sound_ImpactHard = 7332;
+        public const long Sound_Footsteps = 7341;
+        public const long Sound_WheeledEngine = 7342;
+        public const long Sound_TrackedEngine = 7343;
+        public const long Sound_Rotor = 7344;
+        public const long Sound_Jet = 7345;
+        public const long Sound_Reload = 7351;
+        public const long Sound_EmptyClick = 7352;
+        public const long Sound_Breathing = 7353;
+        public const long Sound_Door = 7354;
+        /// <summary>⭐ CE-4600 (B-3b, V-17) — a wall / fence broken by a vehicle (heard as far as the AI hears it, 300 m).</summary>
+        public const long Sound_Crash = 7355;
+        /// <summary>⭐ PM-E — the RUBBLE that falls with a <see cref="Sound_Crash"/> (the second clip of the pair; id 7376 checked free on every branch `2026-12-12`). The crash itself plays at <see cref="CrashPitch"/>, the rubble at <see cref="RubbleGain"/> of its level — as the Unreal client mixes them.</summary>
+        public const long Sound_CrashRubble = 7376;
+        /// <summary>⭐ PM-F — the footsteps by the ground under the mover (<see cref="Sound_Footsteps"/> is the dirt's): street, mud, sand, metal, glass; ids 7377…7381 checked free on every branch `2026-12-12`. Each sound is the four takes of its ground, one footfall a play.</summary>
+        public const long Sound_FootStreet = 7377;
+        public const long Sound_FootMud = 7378;
+        public const long Sound_FootSand = 7379;
+        public const long Sound_FootMetal = 7380;
+        public const long Sound_FootGlass = 7381;
+        /// <summary>⭐ PM-F — the flamethrower's ignition (when the jet lights) and cut-off (when it goes out); the hold is <see cref="Sound_FlameRoar"/>. Ids 7382, 7383. The ignition's own length (the model's <c>ign_s</c> less <c>xfade_s</c>) is when the hold fades in.</summary>
+        public const long Sound_FlameIgnition = 7382;
+        public const long Sound_FlameCutoff = 7383;
+        /// <summary>⭐ PM-F — a burning wreck / building / ground-fire spot's crackle, a loop held per spot near the ear (id 7384 checked free).</summary>
+        public const long Sound_FireBurning = 7384;
+        /// <summary>⭐ CE-5034 (glass windows GW-3, D-8) — a pane shattering (the AI hears it at 150 m, <c>SoundEmissionSystem</c>).</summary>
+        public const long Sound_Glass = 7356;
+        /// <summary>⭐ CE-4635 (flame weapons §8) — a flamethrower's roar, a LOOP held while its jet is lit (<c>SoundSources.Movers</c>); id checked free on every lane's catalogue.</summary>
+        public const long Sound_FlameRoar = 7357;
+        /// <summary>⭐ CE-4634 (DESIGN_Dragon §8.2 S) — a dragon's wingbeat whoosh, its roar, its dying roar (one-shots, <c>SoundSources.Dragons</c>); ids checked free on every lane's catalogue `2026-11-19`.</summary>
+        public const long Sound_DragonWhoosh = 7358;
+        public const long Sound_DragonRoar = 7359;
+        public const long Sound_DragonDeathRoar = 7360;
+        /// <summary>⭐ PM-B (R-1065 design §2) — the automatic weapons' ROUND + TAIL sounds, each a measured model (rounds played per shot event, the tail when the rounds stop): a weapon's <c>SoundSetDto.Burst</c> names one;
+        /// ids 7366…7370 checked free on every branch's catalogue `2026-12-12`. 7307 (<see cref="Sound_Burst"/>) is the default (the M4).</summary>
+        public const long Sound_BurstRifleAk = 7366;
+        public const long Sound_BurstMgM240 = 7367;
+        public const long Sound_BurstMgHeavy = 7368;
+        public const long Sound_BurstSmg = 7369;
+        public const long Sound_BurstAutocannon = 7370;
+        /// <summary>⭐ PM-C (PM-6, PM-7) — the RUN loops of the movers (a mover holds its idle loop and its run loop, gains by speed): wheeled, tracked, rotor; and the jet's cruise and full-power loops
+        /// (the jet's idle is <see cref="Sound_Jet"/>). Ids 7371…7375 checked free on every branch `2026-12-12`.</summary>
+        public const long Sound_WheeledRun = 7371;
+        public const long Sound_TrackedRun = 7372;
+        public const long Sound_RotorRun = 7373;
+        public const long Sound_JetCruise = 7374;
+        public const long Sound_JetFull = 7375;
+        /// <summary>⭐ R-1066 (§2a) — the single SHOTS of the weapons that have their own model: a pistol, an AK-class rifle, a howitzer (a sniper's is <see cref="Sound_ShotMedium"/>, already <c>single_sniper</c>). Ids 7385…7387 checked free on every branch `2026-12-13`.</summary>
+        public const long Sound_ShotPistol = 7385;
+        public const long Sound_ShotRifleAk = 7386;
+        public const long Sound_ShotHowitzer = 7387;
+        /// <summary>⭐ R-1066 (§2a) — the WEAPON sound types: a hidden TKB type per weapon class, each carrying the <see cref="SoundSetDto"/> (its shot and its burst) of the weapons of that class; a mount names one by
+        /// <c>WeaponGuid</c> or, for the built-in weapons, by its <c>WeaponType</c> name (<see cref="WeaponTypeOf(WeaponMountDto?)"/>). Ids 7388…7395 checked free on every branch `2026-12-13`.</summary>
+        public const long Sound_WeaponAk = 7388;
+        public const long Sound_WeaponMgM240 = 7389;
+        public const long Sound_WeaponMgHeavy = 7390;
+        public const long Sound_WeaponSmg = 7391;
+        public const long Sound_WeaponAutocannon = 7392;
+        public const long Sound_WeaponPistol = 7393;
+        public const long Sound_WeaponSniper = 7394;
+        public const long Sound_WeaponHowitzer = 7395;
+        public const long Sound_Wind = 7361;
+        public const long Sound_Birds = 7362;
+        public const long Sound_Insects = 7363;
+        public const long Sound_Town = 7364;
+        public const long Sound_BattleRumble = 7365;
+
+        // ── from MapCameraTkb ──
+        /// <summary>The camera entity's TKB type (next to the effect types, 7101–7131).</summary>
+        public const long MapCamera = 7201;
+
+        // ── a computed BLOCK (no constant per member) ──
+        /// <summary>The first voice-line id: voice <c>v</c>, line <c>l</c> is <c>Voice_First + v·VoiceTkbCatalog.Lines + l</c> (<c>VoiceTkbCatalog.ClipOf</c>) — the lines are made by the
+        /// catalogue from its voices × spoken kinds, so the block, not each line, is named here.</summary>
+        public const long Voice_First = 7400;
+
+        // ── from FunTkbCatalog ──
+        /// <summary>The Native American warrior — the next free person type after the archer (2013), crossbowman (2014) and archery target (2015), measured free on every lane 2026-11-17.</summary>
+        public const long Fun_NativeWarrior = 2016;
     }
 }

@@ -201,11 +201,11 @@ public sealed class ModelRendererTests
     public void TheLayer_DefinesModelTypesFromTheirModel_AndEveryOtherTypeFromItsSynth()
     {
         // the shipped catalogue: the single-shot types name a model, the rest do not (R-1064: the sound IS its model, else its Synth sound)
-        long[] models = { SoundTkbCatalog.ShotSmall, SoundTkbCatalog.ShotMedium, SoundTkbCatalog.ShotLarge, SoundTkbCatalog.ExplosionSmall, SoundTkbCatalog.ExplosionMedium, SoundTkbCatalog.ExplosionLarge, SoundTkbCatalog.ExplosionHuge,
-            SoundTkbCatalog.ShotPistol, SoundTkbCatalog.ShotRifleAk, SoundTkbCatalog.ShotHowitzer, SoundTkbCatalog.Burst, SoundTkbCatalog.BurstRifleAk, SoundTkbCatalog.BurstMgM240, SoundTkbCatalog.BurstMgHeavy, SoundTkbCatalog.BurstSmg, SoundTkbCatalog.BurstAutocannon,
-            SoundTkbCatalog.WheeledEngine, SoundTkbCatalog.TrackedEngine, SoundTkbCatalog.Rotor, SoundTkbCatalog.Jet, SoundTkbCatalog.WheeledRun, SoundTkbCatalog.TrackedRun, SoundTkbCatalog.RotorRun, SoundTkbCatalog.JetCruise, SoundTkbCatalog.JetFull, SoundTkbCatalog.Crash, SoundTkbCatalog.CrashRubble,
-            SoundTkbCatalog.Footsteps, SoundTkbCatalog.FootStreet, SoundTkbCatalog.FootMud, SoundTkbCatalog.FootSand, SoundTkbCatalog.FootMetal, SoundTkbCatalog.FootGlass, SoundTkbCatalog.Glass,
-            SoundTkbCatalog.FlameRoar, SoundTkbCatalog.FlameIgnition, SoundTkbCatalog.FlameCutoff, SoundTkbCatalog.FireBurning };
+        long[] models = { TkbEntityTypes.Sound_ShotSmall, TkbEntityTypes.Sound_ShotMedium, TkbEntityTypes.Sound_ShotLarge, TkbEntityTypes.Sound_ExplosionSmall, TkbEntityTypes.Sound_ExplosionMedium, TkbEntityTypes.Sound_ExplosionLarge, TkbEntityTypes.Sound_ExplosionHuge,
+            TkbEntityTypes.Sound_ShotPistol, TkbEntityTypes.Sound_ShotRifleAk, TkbEntityTypes.Sound_ShotHowitzer, TkbEntityTypes.Sound_Burst, TkbEntityTypes.Sound_BurstRifleAk, TkbEntityTypes.Sound_BurstMgM240, TkbEntityTypes.Sound_BurstMgHeavy, TkbEntityTypes.Sound_BurstSmg, TkbEntityTypes.Sound_BurstAutocannon,
+            TkbEntityTypes.Sound_WheeledEngine, TkbEntityTypes.Sound_TrackedEngine, TkbEntityTypes.Sound_Rotor, TkbEntityTypes.Sound_Jet, TkbEntityTypes.Sound_WheeledRun, TkbEntityTypes.Sound_TrackedRun, TkbEntityTypes.Sound_RotorRun, TkbEntityTypes.Sound_JetCruise, TkbEntityTypes.Sound_JetFull, TkbEntityTypes.Sound_Crash, TkbEntityTypes.Sound_CrashRubble,
+            TkbEntityTypes.Sound_Footsteps, TkbEntityTypes.Sound_FootStreet, TkbEntityTypes.Sound_FootMud, TkbEntityTypes.Sound_FootSand, TkbEntityTypes.Sound_FootMetal, TkbEntityTypes.Sound_FootGlass, TkbEntityTypes.Sound_Glass,
+            TkbEntityTypes.Sound_FlameRoar, TkbEntityTypes.Sound_FlameIgnition, TkbEntityTypes.Sound_FlameCutoff, TkbEntityTypes.Sound_FireBurning };
         foreach (var (type, (_, sound)) in SoundTkbCatalog.BuiltIn)
             Assert.Equal(models.Contains(type), sound.Model.Length > 0);
         foreach (var t in models)
@@ -530,14 +530,14 @@ public sealed class ModelRendererTests
     private static void FireAuto(Fdp.Core.EntityRepository world, Fdp.Core.Entity shooter) =>
         SoundEvents.Of(world)!.Add(new SoundEvents.Shot(shooter, 0, System.Numerics.Vector3.UnitX * 20f, 0, 25f, true, 0));
 
-    private static bool IsRound(NullAudioOutput.Voice v) => SoundClipLibrary.TypeOf(v.Clip) == SoundTkbCatalog.Burst && v.Clip != SoundClipLibrary.TailKey(SoundTkbCatalog.Burst);
-    private static bool IsTail(NullAudioOutput.Voice v) => v.Clip == SoundClipLibrary.TailKey(SoundTkbCatalog.Burst);
+    private static bool IsRound(NullAudioOutput.Voice v) => SoundClipLibrary.TypeOf(v.Clip) == TkbEntityTypes.Sound_Burst && v.Clip != SoundClipLibrary.TailKey(TkbEntityTypes.Sound_Burst);
+    private static bool IsTail(NullAudioOutput.Voice v) => v.Clip == SoundClipLibrary.TailKey(TkbEntityTypes.Sound_Burst);
 
     [Fact]
     public void TenShotEvents_PlayTenRounds_AndOneTailAfterTheGap()
     {
         var (layer, output, world, guns) = Gunnery(1);
-        Assert.True(layer.Models.SpacingOf(SoundTkbCatalog.Burst) > 0f, "the burst sound is a model with a spacing");
+        Assert.True(layer.Models.SpacingOf(TkbEntityTypes.Sound_Burst) > 0f, "the burst sound is a model with a spacing");
         for (int k = 0; k < 10; k++) { FireAuto(world, guns[0]); layer.Update(0.12f); }
         layer.Update(0.1f);                                                 // the last round's sound is still travelling (20 m: 58 ms)
         Assert.Equal(10, output.Played.Count(IsRound));
@@ -584,7 +584,7 @@ public sealed class ModelRendererTests
                 for (int i = 0; i < 10; i++)
                 {
                     now += 0.12;
-                    if (i < 3) foreach (var g in guns) SoundEvents.Of(world)!.Add(new SoundEvents.Shot(g, 0, System.Numerics.Vector3.UnitX * 20f, MunitionTkbCatalog.Tkb762Ball, 25f, auto, 0, auto ? SoundTkbCatalog.WeaponMgM240 : SoundTkbCatalog.WeaponAk));   // ⭐ R-1066 — with a weapon and a round: the weapon lookup is in the measurement
+                    if (i < 3) foreach (var g in guns) SoundEvents.Of(world)!.Add(new SoundEvents.Shot(g, 0, System.Numerics.Vector3.UnitX * 20f, TkbEntityTypes.Munition_762Ball, 25f, auto, 0, auto ? TkbEntityTypes.Sound_WeaponMgM240 : TkbEntityTypes.Sound_WeaponAk));   // ⭐ R-1066 — with a weapon and a round: the weapon lookup is in the measurement
                     layer.Sources.Collect(world, Fdp.Core.Entity.Null, ear, now, 0.12f, quiet);
                     layer.Mixer.Clear(quiet);                               // no voice is started: only what the SOURCES allocate is measured
                 }
@@ -673,9 +673,9 @@ public sealed class ModelRendererTests
     [Fact]
     public void TheLayers_AreCrossFadedByTheSpeedShare_WithEqualPower_AnEngineIdleThenRun_AJetIdleCruiseFull()
     {
-        Assert.Equal(new[] { SoundTkbCatalog.TrackedEngine, SoundTkbCatalog.TrackedRun }, SoundTkbCatalog.LayersOf(SoundTkbCatalog.TrackedEngine));
-        Assert.Equal(new[] { SoundTkbCatalog.Jet, SoundTkbCatalog.JetCruise, SoundTkbCatalog.JetFull }, SoundTkbCatalog.LayersOf(SoundTkbCatalog.Jet));
-        Assert.Null(SoundTkbCatalog.LayersOf(SoundTkbCatalog.Footsteps));
+        Assert.Equal(new[] { TkbEntityTypes.Sound_TrackedEngine, TkbEntityTypes.Sound_TrackedRun }, SoundTkbCatalog.LayersOf(TkbEntityTypes.Sound_TrackedEngine));
+        Assert.Equal(new[] { TkbEntityTypes.Sound_Jet, TkbEntityTypes.Sound_JetCruise, TkbEntityTypes.Sound_JetFull }, SoundTkbCatalog.LayersOf(TkbEntityTypes.Sound_Jet));
+        Assert.Null(SoundTkbCatalog.LayersOf(TkbEntityTypes.Sound_Footsteps));
         foreach (int layers in new[] { 2, 3 })
             for (float level = 0f; level <= 1.0001f; level += 0.05f)
             {
@@ -699,14 +699,14 @@ public sealed class ModelRendererTests
         var (layer, output) = AudioTests.Listening(world, tkb, me);
         float Gain(long clip) => output.Looping.Where(v => v.Clip == clip).Select(v => v.Gain).DefaultIfEmpty(0f).Max();
         for (int i = 0; i < 40; i++) { AudioTests.Move(world, tank, new System.Numerics.Vector3(0.016f, 0f, 0f)); layer.Update(0.016f); }   // 1 m/s
-        float idleSlow = Gain(SoundTkbCatalog.TrackedEngine), runSlow = Gain(SoundTkbCatalog.TrackedRun);
+        float idleSlow = Gain(TkbEntityTypes.Sound_TrackedEngine), runSlow = Gain(TkbEntityTypes.Sound_TrackedRun);
         for (int i = 0; i < 40; i++) { AudioTests.Move(world, tank, new System.Numerics.Vector3(0.16f, 0f, 0f)); layer.Update(0.016f); }    // 10 m/s
-        float idleFast = Gain(SoundTkbCatalog.TrackedEngine), runFast = Gain(SoundTkbCatalog.TrackedRun);
+        float idleFast = Gain(TkbEntityTypes.Sound_TrackedEngine), runFast = Gain(TkbEntityTypes.Sound_TrackedRun);
         _out.WriteLine($"tracked: 1 m/s idle {idleSlow:0.000} run {runSlow:0.000}; 10 m/s idle {idleFast:0.000} run {runFast:0.000}");
         Assert.True(idleSlow > runSlow && runSlow > 0f, "at a crawl the idle loop dominates, the run loop is just coming in");
         Assert.True(runFast > idleFast * 5f, "flat out the run loop dominates");
         Assert.True(idleFast < idleSlow && runFast > runSlow);
-        Assert.Equal(2, output.Looping.Count(v => v.Clip is SoundTkbCatalog.TrackedEngine or SoundTkbCatalog.TrackedRun));   // one voice per layer
+        Assert.Equal(2, output.Looping.Count(v => v.Clip is TkbEntityTypes.Sound_TrackedEngine or TkbEntityTypes.Sound_TrackedRun));   // one voice per layer
     }
 
     private sealed class QuietOutput : IAudioOutput
@@ -817,7 +817,7 @@ public sealed class ModelRendererTests
                 AudioTests.Move(world, tank, new System.Numerics.Vector3((frame / 60) % 2 == 0 ? 0.16f : -0.16f, 0f, 0f));   // 10 m/s, back and forth
                 var ev = SoundEvents.Of(world)!;
                 for (int g = 0; g < guns.Length; g++)
-                    if (frame % 7 == g) ev.Add(new SoundEvents.Shot(guns[g], 0, System.Numerics.Vector3.UnitX * 25f, MunitionTkbCatalog.Tkb762Ball, 25f, g % 2 == 0, 0, g % 2 == 0 ? SoundTkbCatalog.WeaponMgM240 : SoundTkbCatalog.WeaponAk));   // ⭐ R-1066 — a weapon and a round each   // two automatic guns, two semi-automatic: rounds, tails, shots
+                    if (frame % 7 == g) ev.Add(new SoundEvents.Shot(guns[g], 0, System.Numerics.Vector3.UnitX * 25f, TkbEntityTypes.Munition_762Ball, 25f, g % 2 == 0, 0, g % 2 == 0 ? TkbEntityTypes.Sound_WeaponMgM240 : TkbEntityTypes.Sound_WeaponAk));   // ⭐ R-1066 — a weapon and a round each   // two automatic guns, two semi-automatic: rounds, tails, shots
                 layer.Update(0.016f);
             }
             return GC.GetAllocatedBytesForCurrentThread() - before;
@@ -1000,8 +1000,8 @@ public sealed class ModelRendererTests
         layer.Update(0.016f);
         layer.Update(0.2f);
         var started = output.Played.Skip(before).ToList();
-        var wall = Assert.Single(started, v => v.Clip % 1_000_000 == SoundTkbCatalog.Crash);
-        var rubble = Assert.Single(started, v => v.Clip % 1_000_000 == SoundTkbCatalog.CrashRubble);
+        var wall = Assert.Single(started, v => v.Clip % 1_000_000 == TkbEntityTypes.Sound_Crash);
+        var rubble = Assert.Single(started, v => v.Clip % 1_000_000 == TkbEntityTypes.Sound_CrashRubble);
         _out.WriteLine($"wall pitch {wall.Pitch:0.000} gain {wall.Gain:0.000}; rubble pitch {rubble.Pitch:0.000} gain {rubble.Gain:0.000}");
         Assert.Equal(0.92, wall.Pitch / rubble.Pitch, 3);   // the mixer's own factor (distance, rate) is common to both
         Assert.Equal(0.6, rubble.Gain / wall.Gain, 2);
@@ -1026,8 +1026,8 @@ public sealed class ModelRendererTests
         layer.Update(0.016f);
         layer.Update(0.5f);   // 100 m of sound travel is 0.3 s
         var started = output.Played.Skip(before).ToList();
-        Assert.Single(started, v => v.Clip % 1_000_000 == SoundTkbCatalog.Crash);
-        Assert.Equal(rubbleHeard ? 1 : 0, started.Count(v => v.Clip % 1_000_000 == SoundTkbCatalog.CrashRubble));   // the client plays the rattle only within 60 m of the view
+        Assert.Single(started, v => v.Clip % 1_000_000 == TkbEntityTypes.Sound_Crash);
+        Assert.Equal(rubbleHeard ? 1 : 0, started.Count(v => v.Clip % 1_000_000 == TkbEntityTypes.Sound_CrashRubble));   // the client plays the rattle only within 60 m of the view
     }
 
     // ── PM-F: footsteps, glass (rings), fire, the flamethrower ─────────────────────────────────────────────────────────────────
@@ -1121,11 +1121,11 @@ public sealed class ModelRendererTests
         Assert.InRange(SoundSources.StepRate(5f), 3.2f, 3.8f);         // a run
         Assert.Equal(4f, SoundSources.StepRate(40f));                  // never more than 4 a second
         Assert.True(SoundSources.StepRate(1f) < SoundSources.StepRate(3f));
-        Assert.Equal(SoundTkbCatalog.FootStreet, SoundSources.StepClipOf(Fdp.Toolkit.Terrain.GroundClass.Road));
-        Assert.Equal(SoundTkbCatalog.FootMud, SoundSources.StepClipOf(Fdp.Toolkit.Terrain.GroundClass.Water));
-        Assert.Equal(SoundTkbCatalog.Footsteps, SoundSources.StepClipOf(Fdp.Toolkit.Terrain.GroundClass.Open));
-        Assert.Equal(SoundTkbCatalog.Footsteps, SoundSources.StepClipOf(Fdp.Toolkit.Terrain.GroundClass.Forest));
-        Assert.True(SoundTkbCatalog.SoundOf(null, SoundTkbCatalog.Footsteps) is { Loop: false } s && s.Model.Split(',').Length == 4);   // four takes, no longer a loop
+        Assert.Equal(TkbEntityTypes.Sound_FootStreet, SoundSources.StepClipOf(Fdp.Toolkit.Terrain.GroundClass.Road));
+        Assert.Equal(TkbEntityTypes.Sound_FootMud, SoundSources.StepClipOf(Fdp.Toolkit.Terrain.GroundClass.Water));
+        Assert.Equal(TkbEntityTypes.Sound_Footsteps, SoundSources.StepClipOf(Fdp.Toolkit.Terrain.GroundClass.Open));
+        Assert.Equal(TkbEntityTypes.Sound_Footsteps, SoundSources.StepClipOf(Fdp.Toolkit.Terrain.GroundClass.Forest));
+        Assert.True(SoundTkbCatalog.SoundOf(null, TkbEntityTypes.Sound_Footsteps) is { Loop: false } s && s.Model.Split(',').Length == 4);   // four takes, no longer a loop
     }
 
     private static (AudioLayer Layer, NullAudioOutput Output, Entity Man) WalkingMan(EntityRepository world, Fdp.Interfaces.ITkbDatabase tkb, Entity me, System.Numerics.Vector3 at)
@@ -1150,16 +1150,16 @@ public sealed class ModelRendererTests
         var (world, tkb) = AudioTests.World();
         var me = AudioTests.Unit(world, TkbEntityTypes.Infantry_Rifleman, System.Numerics.Vector3.Zero);
         var (layer, output, man) = WalkingMan(world, tkb, me, new System.Numerics.Vector3(6f, 0f, 0f));
-        int before = output.Played.Count(v => v.Clip % 1_000_000 == SoundTkbCatalog.Footsteps);
+        int before = output.Played.Count(v => v.Clip % 1_000_000 == TkbEntityTypes.Sound_Footsteps);
         const float Seconds = 12f; int frames = (int)(Seconds / 0.016f);
         for (int i = 0; i < frames; i++) { float dir = (i / 100) % 2 == 0 ? 1f : -1f; AudioTests.Move(world, man, new System.Numerics.Vector3(0f, dir * speed * 0.016f, 0f)); layer.Update(0.016f); }   // back and forth, 1.6 s each way: he stays within earshot (a footstep is a quiet sound: ≈ 20 m)
-        var steps = output.Played.Skip(0).Where(v => v.Clip % 1_000_000 == SoundTkbCatalog.Footsteps).ToList();
+        var steps = output.Played.Skip(0).Where(v => v.Clip % 1_000_000 == TkbEntityTypes.Sound_Footsteps).ToList();
         int n = steps.Count - before;
         double expected = (1.2 + 0.45 * speed) * Seconds;   // the gait's rate, written out here: not read back from the code under test
         _out.WriteLine($"{speed} m/s: {n} footfalls in {Seconds} s, the rate says {expected:0.0}");
         Assert.InRange(n, expected - 4, expected + 3);
         Assert.Equal(4, steps.Select(v => v.Clip).Distinct().Count());   // the four takes take turns
-        Assert.DoesNotContain(output.Looping, v => v.Clip % 1_000_000 == SoundTkbCatalog.Footsteps);   // no longer a held loop
+        Assert.DoesNotContain(output.Looping, v => v.Clip % 1_000_000 == TkbEntityTypes.Sound_Footsteps);   // no longer a held loop
     }
 
     [Fact]
@@ -1169,7 +1169,7 @@ public sealed class ModelRendererTests
         var me = AudioTests.Unit(world, TkbEntityTypes.Infantry_Rifleman, System.Numerics.Vector3.Zero);
         var (layer, output, _) = WalkingMan(world, tkb, me, new System.Numerics.Vector3(6f, 0f, 0f));
         for (int i = 0; i < 300; i++) layer.Update(0.016f);
-        Assert.DoesNotContain(output.Played, v => v.Clip % 1_000_000 is >= SoundTkbCatalog.FootStreet and <= SoundTkbCatalog.FootGlass || v.Clip % 1_000_000 == SoundTkbCatalog.Footsteps);
+        Assert.DoesNotContain(output.Played, v => v.Clip % 1_000_000 is >= TkbEntityTypes.Sound_FootStreet and <= TkbEntityTypes.Sound_FootGlass || v.Clip % 1_000_000 == TkbEntityTypes.Sound_Footsteps);
     }
 
     [Fact]
@@ -1188,11 +1188,11 @@ public sealed class ModelRendererTests
         var (layer, output, man) = WalkingMan(world, tkb, me, new System.Numerics.Vector3(4f, -3f, 0f));
         int Count(long type) => output.Played.Count(v => v.Clip % 1_000_000 == type);
         for (int i = 0; i < 250; i++) { AudioTests.Move(world, man, new System.Numerics.Vector3(0f, 2f * 0.016f, 0f)); layer.Update(0.016f); }   // y −3 → 5: on the dry ground
-        _out.WriteLine($"dry: dirt {Count(SoundTkbCatalog.Footsteps)}, mud {Count(SoundTkbCatalog.FootMud)}");
-        Assert.True(Count(SoundTkbCatalog.Footsteps) > 3); Assert.Equal(0, Count(SoundTkbCatalog.FootMud));
+        _out.WriteLine($"dry: dirt {Count(TkbEntityTypes.Sound_Footsteps)}, mud {Count(TkbEntityTypes.Sound_FootMud)}");
+        Assert.True(Count(TkbEntityTypes.Sound_Footsteps) > 3); Assert.Equal(0, Count(TkbEntityTypes.Sound_FootMud));
         for (int i = 0; i < 250; i++) { AudioTests.Move(world, man, new System.Numerics.Vector3(0f, 2f * 0.016f, 0f)); layer.Update(0.016f); }   // y 5 → 13: in the pond
-        _out.WriteLine($"dirt {Count(SoundTkbCatalog.Footsteps)}, mud {Count(SoundTkbCatalog.FootMud)}");
-        Assert.True(Count(SoundTkbCatalog.FootMud) > 3, "in the water he steps in mud");
+        _out.WriteLine($"dirt {Count(TkbEntityTypes.Sound_Footsteps)}, mud {Count(TkbEntityTypes.Sound_FootMud)}");
+        Assert.True(Count(TkbEntityTypes.Sound_FootMud) > 3, "in the water he steps in mud");
     }
 
     [Fact]
@@ -1214,12 +1214,12 @@ public sealed class ModelRendererTests
         Wreck(300f, 5.0, 600f);                                                                       // one out of earshot
         var (layer, output) = AudioTests.Listening(world, tkb, me);
         for (int i = 0; i < 20; i++) layer.Update(0.016f);
-        var loops = output.Looping.Where(v => v.Clip % 1_000_000 == SoundTkbCatalog.FireBurning).ToList();
+        var loops = output.Looping.Where(v => v.Clip % 1_000_000 == TkbEntityTypes.Sound_FireBurning).ToList();
         Assert.Equal(SoundSources.MaxFires, loops.Count);                       // the nearest three
         Assert.Equal(SoundSources.MaxFires, layer.Sources.FiresHeard);
         world.SetSingletonUnmanaged(new GlobalTime { TotalTime = 700.0 });      // everything has burnt out
         for (int i = 0; i < 4; i++) layer.Update(0.016f);
-        Assert.DoesNotContain(output.Looping, v => v.Clip % 1_000_000 == SoundTkbCatalog.FireBurning);
+        Assert.DoesNotContain(output.Looping, v => v.Clip % 1_000_000 == TkbEntityTypes.Sound_FireBurning);
     }
 
     [Fact]
@@ -1233,7 +1233,7 @@ public sealed class ModelRendererTests
         fs.TryAdd(new Fdp.Toolkit.Perception.Signatures.FireSpot(0f, 0f, 1f, 3f, (Fdp.Core.SimInstant)5.0, 6000f, 1f), 5.0);
         world.AddComponent(wreck, fs);
         var flamer = AudioTests.Flamer(world, new System.Numerics.Vector3(40f, 0f, 0f), lastShot: 10.0);
-        world.SetComponent(flamer, new Fdp.Toolkit.Combat.Components.WeaponAmmo { Count = 1, Load0 = MunitionTkbCatalog.TkbFlameFuel, LastShotAt0 = 10.0, BurstStartedAt0 = 9.0 });
+        world.SetComponent(flamer, new Fdp.Toolkit.Combat.Components.WeaponAmmo { Count = 1, Load0 = TkbEntityTypes.Munition_FlameFuel, LastShotAt0 = 10.0, BurstStartedAt0 = 9.0 });
         if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Motion.Locomotion>()) world.RegisterComponent<Fdp.Toolkit.Motion.Locomotion>();
         var man = AudioTests.Unit(world, TkbEntityTypes.Infantry_Rifleman, new System.Numerics.Vector3(8f, -4f, 0f));
         world.AddComponent(man, new Fdp.Toolkit.Motion.Locomotion { Class = LocomotionClass.Pedestrian });

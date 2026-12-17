@@ -16,6 +16,7 @@ using Raylib_cs;
 using PostureBlend = Hrot.Look.People.PostureBlend;
 using UpperBody = Hrot.Look.People.UpperBody;
 using Hrot.Common.Orders;
+using Hrot.Map.Common;
 
 namespace Hrot.UI.Common.Map3D;
 
@@ -966,7 +967,7 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // тн
     /// </summary>
     public static KitPart[] PoliceKit(EntityRepository world, Entity e, long type, in FigureCarriage carriage, KitPart[] parts)
     {
-        bool baton = type == Hrot.Core.Tkb.CivilianTkbCatalog.TkbSecurityBaton, shield = type == Hrot.Core.Tkb.CivilianTkbCatalog.TkbSecurityShield;
+        bool baton = type == TkbEntityTypes.Security_Baton, shield = type == TkbEntityTypes.Security_Shield;
         if ((!baton && !shield) || carriage.Kind != CarriageKind.Free || Fdp.Toolkit.Combat.CombatLife.IsDestroyed(world, e)) return parts;
         var stance = LogicalStance.Of(world, e);
         if (stance is not (StanceId.Standing or StanceId.Crouched)) return parts;

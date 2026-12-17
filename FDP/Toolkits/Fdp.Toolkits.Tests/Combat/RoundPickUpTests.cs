@@ -391,7 +391,7 @@ namespace Fdp.Toolkit.Tests.Combat
             Assert.Equal((HitEffect.Irritant, man, thrower), (hit.Effect, hit.Source, hit.OriginalSource));
         }
 
-        // ⭐ CE-3247 — a thrown hatchet as the built-in catalogue declares it (MunitionTkbCatalog.TkbThrowingHatchet): Kinetic, on the arc
+        // ⭐ CE-3247 — a thrown hatchet as the built-in catalogue declares it (Hrot.Map.Common.TkbEntityTypes.Munition_ThrowingHatchet): Kinetic, on the arc
         private static readonly WarheadDto Hatchet = new() { Kind = WarheadKind.Kinetic, Indirect = true };
         private static readonly HandItemDto HatchetLies = new() { LiesSeconds = 300f };
 

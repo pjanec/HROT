@@ -162,7 +162,7 @@ public sealed class TheOfferedBehavioursFitTheEntityTests : IDisposable
     [Fact]
     public void CE4350_ACivilianIsOfferedTheCivilianBrain_AndASoldierIsNot()
     {
-        Assert.Contains("CivilianHsm", OfferedByTkb(CivilianTkbCatalog.TkbCivilianAdultMale));
+        Assert.Contains("CivilianHsm", OfferedByTkb(TkbEntityTypes.Civilian_AdultMale));
         Assert.DoesNotContain("CivilianHsm", OfferedByTkb(TkbEntityTypes.Infantry_Rifleman));
     }
 

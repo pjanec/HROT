@@ -24,12 +24,12 @@ namespace Hrot.Map.Common.Tests
         [Fact]
         public void CE4650_TheWarrior_CarriesABowAndAThrownTomahawk_AndWearsNoArmour()
         {
-            var t = BuiltIn().GetByType(FunTkbCatalog.TkbNativeWarrior);
+            var t = BuiltIn().GetByType(TkbEntityTypes.Fun_NativeWarrior);
             Assert.Equal("Native American warrior", t.Name);
             var mounts = t.GetDescriptor<WeaponSuiteDto>()!.Mounts;
             Assert.True(mounts.Count >= 2);
             Assert.Contains(mounts, m => m.Category == WeaponCategory.Bow);
-            Assert.Contains(mounts, m => m.AmmoGuid == (ulong)MunitionTkbCatalog.TkbThrowingHatchet);
+            Assert.Contains(mounts, m => m.AmmoGuid == (ulong)TkbEntityTypes.Munition_ThrowingHatchet);
             var zones = t.GetDescriptor<BodyZonesDto>()!.Zones;
             Assert.All(zones.Where(z => z.Zone == "Head"), z => Assert.Equal(0f, z.ArmourSide));
             Assert.All(zones.Where(z => z.Zone == "Torso"), z => Assert.Equal(0f, z.ArmourFront));
@@ -39,7 +39,7 @@ namespace Hrot.Map.Common.Tests
         [Fact]
         public void CE4650_TheWarriorsKit_IsSilent_NoGunshotIsHeard()
         {
-            var t = BuiltIn().GetByType(FunTkbCatalog.TkbNativeWarrior);
+            var t = BuiltIn().GetByType(TkbEntityTypes.Fun_NativeWarrior);
             var ac = t.GetDescriptor<SignaturesDto>()!.Acoustic!;
             Assert.Equal(0f, ac.FiringAudibleRange);
             Assert.True(ac.MovingAudibleRange > 0f);
@@ -48,7 +48,7 @@ namespace Hrot.Map.Common.Tests
         [Fact]
         public void CE4650_TheWardrobe_IsBuckskin_WithHeadbandsFeathersAndBraids()
         {
-            var o = BuiltIn().GetByType(FunTkbCatalog.TkbNativeWarrior).GetDescriptor<OutfitDto>()!;
+            var o = BuiltIn().GetByType(TkbEntityTypes.Fun_NativeWarrior).GetDescriptor<OutfitDto>()!;
                         Assert.Contains(o.Top.Options, x => x.Kind == nameof(OutfitTop.Buckskin));
             Assert.Contains(o.Legs.Options, x => x.Kind == nameof(OutfitLegs.Breechcloth));   // ⭐ the ONE wardrobe (ui's drawn kinds; merge of 2026-11-17)
             Assert.Contains(o.Head.Options, x => x.Kind == nameof(OutfitHead.Headband));

@@ -5,6 +5,7 @@ using Fdp.Toolkit.Replication.Extensions;
 using Fdp.Toolkit.Vis2D.Abstractions;
 using Fdp.Toolkit.Vis3D;
 using Hrot.Core.Tkb;
+using Hrot.Map.Common;
 
 namespace Hrot.UI.Common.Map3D;
 
@@ -235,7 +236,7 @@ public sealed class MapCameraLayer : IMapLayer
         {
             RequestId = Guid.NewGuid(),
             OwnerAppInstanceId = Hrot.Core.Network.EntityCreationRouting.DefaultEntityCreationRequestProcessor,
-            TkbType = (Fdp.Core.TkbTypeId)(MapCameraTkb.Type),
+            TkbType = (Fdp.Core.TkbTypeId)(TkbEntityTypes.MapCamera),
             InitialComponents = new List<object> { tf },
             InitType = Fdp.Toolkit.Replication.ReliableInitType.None,
         });

@@ -35,13 +35,13 @@ public sealed class Map3DFrameRail
     {
         (TkbEntityTypes.Tank_M1Abrams, StanceId.Standing, -24f, 0f),
         (TkbEntityTypes.IFV_Bradley, StanceId.Standing, -12f, 0f),
-        (UrbanCombatTkbCatalog.TkbMilitaryApc, StanceId.Standing, 18f, 0f),
+        (TkbEntityTypes.Urban_MilitaryApc, StanceId.Standing, 18f, 0f),
         (TkbEntityTypes.Truck_HMMWV, StanceId.Standing, 0f, 0f),
-        (UrbanCombatTkbCatalog.TkbCivilianCar, StanceId.Standing, 9f, 0f),
+        (TkbEntityTypes.Urban_CivilianCar, StanceId.Standing, 9f, 0f),
         (TkbEntityTypes.Infantry_Rifleman, StanceId.Standing, -6f, -9f),
         (TkbEntityTypes.Infantry_Rifleman, StanceId.Crouched, -3f, -9f),
         (TkbEntityTypes.Infantry_Rifleman, StanceId.Prone, 0f, -9f),
-        (CivilianTkbCatalog.TkbCivilianAdultMale, StanceId.Standing, 3f, -9f),
+        (TkbEntityTypes.Civilian_AdultMale, StanceId.Standing, 3f, -9f),
         (TkbEntityTypes.Unit_TankPlatoon, StanceId.Standing, 6f, -9f),   // a unit: no body
     };
 
@@ -152,7 +152,7 @@ public sealed class Map3DFrameRail
             var e = world.CreateEntity();
             float x = spot.X, y = spot.Y + dy;
             world.AddComponent(e, new SimTransform { Position = new Vector3(x, y, query.GroundHeightAt(x, y)), Rotation = Quaternion.Identity });   // facing +x (east)
-            world.AddComponent(e, new TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)(UrbanCombatTkbCatalog.TkbInfantrySoldier) });
+            world.AddComponent(e, new TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Urban_InfantrySoldier) });
             world.AddComponent(e, new StanceIntent { TargetStance = StanceId.Standing });
             world.AddComponent(e, new Fdp.Toolkit.Combat.Components.WeaponPosture { Kind = kind, ActiveMount = 1, Point = new Vector3(x + 30f, y, 1.5f) });
         }
@@ -201,7 +201,7 @@ public sealed class Map3DFrameRail
         {
             var e = world.CreateEntity();
             world.AddComponent(e, new SimTransform { Position = new Vector3(x, y, query.GroundHeightAt(x, y)), Rotation = Quaternion.Identity });
-            world.AddComponent(e, new TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)(UrbanCombatTkbCatalog.TkbInfantrySoldier) });
+            world.AddComponent(e, new TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Urban_InfantrySoldier) });
             return e;
         }
         Soldier(spot.X, spot.Y);
@@ -493,13 +493,13 @@ public sealed class Map3DFrameRail
             }
             var blast = new Vector2(spot.X + 25f, spot.Y + 25f);
             float bz = query.GroundHeightAt(blast.X, blast.Y);
-            Fx(Hrot.Core.Tkb.EffectTkbCatalog.ExplosionLarge, new Vector3(blast, bz + 1f), 0.5f);
-            Fx(Hrot.Core.Tkb.EffectTkbCatalog.DecalLarge, new Vector3(blast.X - 9f, blast.Y - 4f, query.GroundHeightAt(blast.X - 9f, blast.Y - 4f)), 5f);
-            Fx(Hrot.Core.Tkb.EffectTkbCatalog.ExplosionMedium, new Vector3(blast.X - 15f, blast.Y + 8f, bz + 0.5f), 0.3f);
+            Fx(TkbEntityTypes.Effect_ExplosionLarge, new Vector3(blast, bz + 1f), 0.5f);
+            Fx(TkbEntityTypes.Effect_DecalLarge, new Vector3(blast.X - 9f, blast.Y - 4f, query.GroundHeightAt(blast.X - 9f, blast.Y - 4f)), 5f);
+            Fx(TkbEntityTypes.Effect_ExplosionMedium, new Vector3(blast.X - 15f, blast.Y + 8f, bz + 0.5f), 0.3f);
             Entity t72 = default;
             foreach (var e in world.Query().With<TkbIdentity>().Build())
                 if (world.GetComponentRO<TkbIdentity>(e).TkbType == TkbEntityTypes.Tank_T72) t72 = e;
-            Fx(Hrot.Core.Tkb.EffectTkbCatalog.MuzzleFlashLarge, Vector3.Zero, 0.02f, t72);
+            Fx(TkbEntityTypes.Effect_MuzzleFlashLarge, Vector3.Zero, 0.02f, t72);
 
             sw.Camera3D.Pose = new CameraPose(new Vector3(blast.X - 15f, blast.Y - 5f, bz), 70f, MathF.PI * 0.8f, -0.35f);
             frame.Step(canvas.Draw);
@@ -691,7 +691,7 @@ public sealed class Map3DFrameRail
         void Kill(Entity e) => world.SetComponent(e, new Fdp.Toolkit.Combat.Components.Health { Current = 0f, Max = 100f });
         var m1 = Put(TkbEntityTypes.Tank_M1Abrams, -22f, 0f, 100f);
         var bradley = Put(TkbEntityTypes.IFV_Bradley, -10f, 1f, 100f, yaw: 1.2f);
-        var car = Put(UrbanCombatTkbCatalog.TkbCivilianCar, 2f, 0f, 100f, yaw: -0.4f);
+        var car = Put(TkbEntityTypes.Urban_CivilianCar, 2f, 0f, 100f, yaw: -0.4f);
         Put(TkbEntityTypes.Tank_T72, 14f, 0f, 100f);                                       // alive, for comparison
         Put(TkbEntityTypes.Infantry_Rifleman, -6f, -9f, 0f, StanceId.Standing, 0.9f);      // found dead: lying
         var falling = Put(TkbEntityTypes.Infantry_Rifleman, -3f, -9f, 100f, StanceId.Crouched, 0.9f);
@@ -844,10 +844,10 @@ public sealed class Map3DFrameRail
         Soldier(-8f, 0f, StanceId.Standing, 0f);       // the thrower
         Soldier(6f, 2f, StanceId.Crouched, MathF.PI);   // the one the grenade landed by
         var throwPoint = new Vector3(spot.X - 2f, spot.Y + 0.3f, G(spot.X - 2f, spot.Y) + 3.4f);
-        Round(MunitionTkbCatalog.TkbM67Grenade, throwPoint, new Vector3(9f, 0.5f, 1.5f), Grenade, 3.6f);
-        Round(MunitionTkbCatalog.TkbM67Grenade, new Vector3(spot.X + 4.5f, spot.Y + 0.5f, G(spot.X + 4.5f, spot.Y + 0.5f)), Vector3.Zero,
+        Round(TkbEntityTypes.Munition_M67Grenade, throwPoint, new Vector3(9f, 0.5f, 1.5f), Grenade, 3.6f);
+        Round(TkbEntityTypes.Munition_M67Grenade, new Vector3(spot.X + 4.5f, spot.Y + 0.5f, G(spot.X + 4.5f, spot.Y + 0.5f)), Vector3.Zero,
               (byte)(Grenade | Fdp.Toolkit.Combat.Components.WarheadRound.Landed), 2.7f);
-        Round(MunitionTkbCatalog.Tkb81mmMortarHe, new Vector3(spot.X + 10f, spot.Y + 12f, G(spot.X, spot.Y) + 14f), new Vector3(20f, 4f, -45f),
+        Round(TkbEntityTypes.Munition_81mmMortarHe, new Vector3(spot.X + 10f, spot.Y + 12f, G(spot.X, spot.Y) + 14f), new Vector3(20f, 4f, -45f),
               Fdp.Toolkit.Combat.Components.WarheadRound.Arc | Fdp.Toolkit.Combat.Components.WarheadRound.Area);
         // a machine-gun burst of tracers from the thrower toward the north-east, three rounds in the air, one slightly off (a miss)
         var mg = new Vector3(spot.X - 8f, spot.Y, G(spot.X - 8f, spot.Y) + 1.4f);
@@ -950,7 +950,7 @@ public sealed class Map3DFrameRail
         Person(1.5f, -9f, Rifleman, StanceId.Prone, Fdp.Toolkit.Combat.Components.WeaponPostureKind.Aimed);
         var runner = Person(-5f, 1.5f, Rifleman, StanceId.Standing, Fdp.Toolkit.Combat.Components.WeaponPostureKind.Ready);
         var glider = Person(-5f, -1.5f, Rifleman, StanceId.Standing, Fdp.Toolkit.Combat.Components.WeaponPostureKind.Aimed);   // ⭐ WL-6c — the glide
-        var walker = Person(-5f, -4.5f, CivilianTkbCatalog.TkbCivilianAdultMale, StanceId.Standing, Fdp.Toolkit.Combat.Components.WeaponPostureKind.AtEase);
+        var walker = Person(-5f, -4.5f, TkbEntityTypes.Civilian_AdultMale, StanceId.Standing, Fdp.Toolkit.Combat.Components.WeaponPostureKind.AtEase);
 
         using var frame = UiFrameHarness.Begin(1280, 800);
         LitShader.Reset();
@@ -1241,14 +1241,14 @@ public sealed class Map3DFrameRail
         foreach (var range in new[] { 40f, 75f, 110f })
         {
             var dir = Vector3.Normalize(new Vector3(0.55f, 1f, 0.02f));
-            Replicated(MunitionTkbCatalog.Tkb556Tracer, mg + dir * range, dir * 900f);
+            Replicated(TkbEntityTypes.Munition_556Tracer, mg + dir * range, dir * 900f);
         }
-        Replicated(MunitionTkbCatalog.Tkb120mmApfsds, new Vector3(spot.X - 30f, spot.Y + 30f, G(spot.X, spot.Y) + 2.5f), new Vector3(1650f, 0f, 0f));
-        Replicated(MunitionTkbCatalog.TkbRpg7Rocket, new Vector3(spot.X + 2f, spot.Y + 16f, G(spot.X, spot.Y) + 3f), new Vector3(-110f, 8f, 1f));
-        Replicated(MunitionTkbCatalog.TkbTowMissile, new Vector3(spot.X - 8f, spot.Y + 24f, G(spot.X, spot.Y) + 6f), new Vector3(180f, -6f, 0f));
-        Replicated(MunitionTkbCatalog.Tkb81mmMortarHe, new Vector3(spot.X + 10f, spot.Y + 12f, G(spot.X, spot.Y) + 14f), new Vector3(20f, 4f, -45f));
-        Replicated(MunitionTkbCatalog.TkbM67Grenade, new Vector3(spot.X + 4.5f, spot.Y + 0.5f, G(spot.X + 4.5f, spot.Y + 0.5f)), Vector3.Zero);
-        Replicated(MunitionTkbCatalog.Tkb556Ball, mg + new Vector3(0, 30, 0), new Vector3(0, 900, 0));   // never sent for real; drawn as nothing
+        Replicated(TkbEntityTypes.Munition_120mmApfsds, new Vector3(spot.X - 30f, spot.Y + 30f, G(spot.X, spot.Y) + 2.5f), new Vector3(1650f, 0f, 0f));
+        Replicated(TkbEntityTypes.Munition_Rpg7Rocket, new Vector3(spot.X + 2f, spot.Y + 16f, G(spot.X, spot.Y) + 3f), new Vector3(-110f, 8f, 1f));
+        Replicated(TkbEntityTypes.Munition_TowMissile, new Vector3(spot.X - 8f, spot.Y + 24f, G(spot.X, spot.Y) + 6f), new Vector3(180f, -6f, 0f));
+        Replicated(TkbEntityTypes.Munition_81mmMortarHe, new Vector3(spot.X + 10f, spot.Y + 12f, G(spot.X, spot.Y) + 14f), new Vector3(20f, 4f, -45f));
+        Replicated(TkbEntityTypes.Munition_M67Grenade, new Vector3(spot.X + 4.5f, spot.Y + 0.5f, G(spot.X + 4.5f, spot.Y + 0.5f)), Vector3.Zero);
+        Replicated(TkbEntityTypes.Munition_556Ball, mg + new Vector3(0, 30, 0), new Vector3(0, 900, 0));   // never sent for real; drawn as nothing
 
         using var frame = UiFrameHarness.Begin(1280, 800);
         LitShader.Reset();
@@ -1316,9 +1316,9 @@ public sealed class Map3DFrameRail
             world.AddComponent(e, new StanceIntent { TargetStance = StanceId.Standing });
         }
         float g = query.GroundHeightAt(200f, 150f);
-        Put(UrbanCombatTkbCatalog.TkbCivilianCar, 200f, 147f, query.SurfaceZ(200f, 147f, g + 6f), MathF.PI / 2f);   // on the deck
+        Put(TkbEntityTypes.Urban_CivilianCar, 200f, 147f, query.SurfaceZ(200f, 147f, g + 6f), MathF.PI / 2f);   // on the deck
         Put(TkbEntityTypes.Truck_HMMWV, 196f, 152f, g, 0f);                                                          // under it, on the highway
-        Put(UrbanCombatTkbCatalog.TkbCivilianCar, 200f, 115f, query.SurfaceZ(200f, 115f, g + 3f), MathF.PI / 2f);   // half-way up the ramp
+        Put(TkbEntityTypes.Urban_CivilianCar, 200f, 115f, query.SurfaceZ(200f, 115f, g + 3f), MathF.PI / 2f);   // half-way up the ramp
 
         using var frame = UiFrameHarness.Begin(1280, 800);
         LitShader.Reset();   // a new window: the shared shader compiles in THIS context
@@ -2211,7 +2211,7 @@ public sealed class Map3DFrameRail
         Person(0f, 1.5f, Rifleman, Fdp.Toolkit.Combat.Components.WeaponPostureKind.Ready);
         Person(0f, 0f, Rifleman, Fdp.Toolkit.Combat.Components.WeaponPostureKind.Aimed);
         var runner = Person(-4f, -1.5f, Rifleman, Fdp.Toolkit.Combat.Components.WeaponPostureKind.Ready);
-        var civilian = Person(-4f, -3f, CivilianTkbCatalog.TkbCivilianAdultMale, Fdp.Toolkit.Combat.Components.WeaponPostureKind.AtEase);
+        var civilian = Person(-4f, -3f, TkbEntityTypes.Civilian_AdultMale, Fdp.Toolkit.Combat.Components.WeaponPostureKind.AtEase);
 
         using var frame = UiFrameHarness.Begin(1280, 800);
         LitShader.Reset();
@@ -2390,16 +2390,16 @@ public sealed class Map3DFrameRail
             var at = world.GetComponentRO<SimTransform>(shooter).Position;
             world.AddComponent(e, new Hrot.Map.Common.Components.EffectAnchor { Shooter = shooter, Toward = at + new Vector3(200f, 0f, 0f) });
         }
-        Flash(Hrot.Core.Tkb.EffectTkbCatalog.MuzzleFlashLarge, Unit(TkbEntityTypes.Tank_M1Abrams, -14f, 10f));
-        Flash(Hrot.Core.Tkb.EffectTkbCatalog.MuzzleFlashLarge, Unit(TkbEntityTypes.Tank_T72, -14f, 0f));
-        Flash(Hrot.Core.Tkb.EffectTkbCatalog.MuzzleFlashMedium, Unit(TkbEntityTypes.IFV_Bradley, -14f, -10f));
+        Flash(TkbEntityTypes.Effect_MuzzleFlashLarge, Unit(TkbEntityTypes.Tank_M1Abrams, -14f, 10f));
+        Flash(TkbEntityTypes.Effect_MuzzleFlashLarge, Unit(TkbEntityTypes.Tank_T72, -14f, 0f));
+        Flash(TkbEntityTypes.Effect_MuzzleFlashMedium, Unit(TkbEntityTypes.IFV_Bradley, -14f, -10f));
         var riflemen = new[]
         {
             Unit(TkbEntityTypes.Infantry_Rifleman, 4f, 3f),
             Unit(TkbEntityTypes.Infantry_Rifleman, 4f, 0f, StanceId.Standing, Fdp.Toolkit.Combat.Components.WeaponPostureKind.Aimed),
             Unit(TkbEntityTypes.Infantry_Rifleman, 4f, -3f, StanceId.Crouched, Fdp.Toolkit.Combat.Components.WeaponPostureKind.Aimed),
         };
-        foreach (var r in riflemen) Flash(Hrot.Core.Tkb.EffectTkbCatalog.MuzzleFlashSmall, r);
+        foreach (var r in riflemen) Flash(TkbEntityTypes.Effect_MuzzleFlashSmall, r);
 
         using var frame = UiFrameHarness.Begin(1280, 800);
         LitShader.Reset();
@@ -2471,7 +2471,7 @@ public sealed class Map3DFrameRail
         Unit(TkbEntityTypes.Infantry_Rifleman, 1.6f);
         Unit(TkbEntityTypes.Infantry_Rifleman, 0.6f, StanceId.Standing, Fdp.Toolkit.Combat.Components.WeaponPostureKind.Aimed);
         Unit(TkbEntityTypes.Infantry_Rifleman, -0.4f, StanceId.Crouched);
-        Unit(Hrot.Core.Tkb.CivilianTkbCatalog.TkbCivilianAdultMale, -1.4f);   // a PERSON (TkbEntityTypes.CivilianPedestrian is drawn as a box)
+        Unit(TkbEntityTypes.Civilian_AdultMale, -1.4f);   // a PERSON (TkbEntityTypes.CivilianPedestrian is drawn as a box)
         var dead = Unit(TkbEntityTypes.Infantry_Rifleman, 0f, dx: -2.4f);
         world.SetComponent(dead, new Fdp.Toolkit.Combat.Components.Health { Current = 0f, Max = 100f });   // first seen dead: he lies there
 
@@ -3478,7 +3478,7 @@ public sealed class Map3DFrameRail
             world.AddComponent(e, new StanceIntent { TargetStance = StanceId.Standing });
             world.AddComponent(e, new EntityInfo { ForceId = side });
         }
-        long civilian = Hrot.Core.Tkb.CivilianTkbCatalog.TkbCivilianAdultMale, child = Hrot.Core.Tkb.CivilianTkbCatalog.TkbCivilianChild;
+        long civilian = TkbEntityTypes.Civilian_AdultMale, child = TkbEntityTypes.Civilian_Child;
         for (int i = 0; i < 10; i++) Person(civilian, 0f, 4.5f - i * 0.9f);
         Person(child, 1.0f, 2.2f); Person(child, 1.0f, 1.3f); Person(child, 1.0f, 0.4f);
         Person(TkbEntityTypes.Infantry_Rifleman, 2.6f, 2.0f, ForceId.Friend);    // in front of the civilians (the camera is east)
@@ -3486,7 +3486,7 @@ public sealed class Map3DFrameRail
         Person(TkbEntityTypes.Infantry_Rifleman, 2.6f, -0.5f, ForceId.Hostile);
         Person(TkbEntityTypes.Infantry_Rifleman, 2.6f, -1.5f, ForceId.Hostile);
         Person(TkbEntityTypes.Infantry_Rifleman, 2.6f, -3.0f);
-        long car = Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbCivilianCar;   // ⭐ CE-1100 — three cars behind them, each its own paint
+        long car = TkbEntityTypes.Urban_CivilianCar;   // ⭐ CE-1100 — three cars behind them, each its own paint
         Person(car, -7.0f, 4.0f); Person(car, -7.0f, 0.0f); Person(car, -7.0f, -4.0f);
 
         using var frame = UiFrameHarness.Begin(1280, 800);
@@ -3559,8 +3559,8 @@ public sealed class Map3DFrameRail
         long[] cast = [1105, 1106, 1107, 1108, 1109, 1110];
         for (int row = 0; row < cast.Length; row++)
             for (int i = 0; i < 6; i++) Person(cast[row], 0.9f * (row % 2), 4.5f - (row * 6 + i) * 0.26f);
-        long[] fighters = [Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbInsurgent, Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbMiddleEastFighter,
-                           Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbMiddleEastMachineGunner];
+        long[] fighters = [TkbEntityTypes.Urban_Insurgent, TkbEntityTypes.Urban_MiddleEastFighter,
+                           TkbEntityTypes.Urban_MiddleEastMachineGunner];
         for (int i = 0; i < 8; i++) Person(fighters[i % fighters.Length], 3.0f, 2.6f - i * 0.7f, ForceId.Hostile);
 
         using var frame = UiFrameHarness.Begin(1280, 800);
@@ -3833,7 +3833,7 @@ public sealed class Map3DFrameRail
             world.AddComponent(e, new Fdp.Toolkit.Combat.Components.WeaponPosture { Kind = posture, HeldItem = held, Point = new Vector3(x + 50f, y, G(x, y) + 1.4f) });
             return e;
         }
-        long civ = Hrot.Core.Tkb.CivilianTkbCatalog.TkbCivilianAdultMale;
+        long civ = TkbEntityTypes.Civilian_AdultMale;
         Person(civ, -6.0f, Fdp.Toolkit.Combat.Components.HeldItemKind.Phone);
         Person(civ, -4.0f, Fdp.Toolkit.Combat.Components.HeldItemKind.Binoculars);
         var thrower = Person(civ, -2.0f, Fdp.Toolkit.Combat.Components.HeldItemKind.Throwable);
@@ -3843,18 +3843,18 @@ public sealed class Map3DFrameRail
         var ammo = new Fdp.Toolkit.Combat.Components.WeaponAmmo { Count = (byte)(hands + 1) };   // the stone in his hand, as a viewer node reads it
         switch (hands)
         {
-            case 0: ammo.Load0 = Hrot.Core.Tkb.MunitionTkbCatalog.TkbStone; ammo.LoadRounds0 = 3; break;
-            case 1: ammo.Load1 = Hrot.Core.Tkb.MunitionTkbCatalog.TkbStone; ammo.LoadRounds1 = 3; break;
-            case 2: ammo.Load2 = Hrot.Core.Tkb.MunitionTkbCatalog.TkbStone; ammo.LoadRounds2 = 3; break;
+            case 0: ammo.Load0 = TkbEntityTypes.Munition_Stone; ammo.LoadRounds0 = 3; break;
+            case 1: ammo.Load1 = TkbEntityTypes.Munition_Stone; ammo.LoadRounds1 = 3; break;
+            case 2: ammo.Load2 = TkbEntityTypes.Munition_Stone; ammo.LoadRounds2 = 3; break;
         }
         world.AddComponent(thrower, ammo);
         Assert.NotNull(EntityBodyLayer3D.ThrowableDetail(world, thrower, tkb, BlockFigure.Parts(StanceId.Standing, false)));
-        Person(Hrot.Core.Tkb.CivilianTkbCatalog.TkbSecurityBaton, 0.5f);
-        Person(Hrot.Core.Tkb.CivilianTkbCatalog.TkbSecurityShield, 2.5f);
-        Person(Hrot.Core.Tkb.CivilianTkbCatalog.TkbSecurityLauncher, 4.5f, posture: Fdp.Toolkit.Combat.Components.WeaponPostureKind.Ready);
+        Person(TkbEntityTypes.Security_Baton, 0.5f);
+        Person(TkbEntityTypes.Security_Shield, 2.5f);
+        Person(TkbEntityTypes.Security_Launcher, 4.5f, posture: Fdp.Toolkit.Combat.Components.WeaponPostureKind.Ready);
         // ⭐ CE-1179 (U18) — a surrendered soldier, his rifle laid at his feet, hands up; a placed charge beside the toy, its light on
         world.RegisterComponent<Fdp.Toolkit.Creatures.Demeanour>();
-        var surrendered = Person(Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbInfantrySoldier, 8.5f, posture: Fdp.Toolkit.Combat.Components.WeaponPostureKind.AtEase);
+        var surrendered = Person(TkbEntityTypes.Urban_InfantrySoldier, 8.5f, posture: Fdp.Toolkit.Combat.Components.WeaponPostureKind.AtEase);
         Fdp.Toolkit.Combat.WeaponLaying.LayDown(world, surrendered, 0);
         world.AddComponent(surrendered, new Fdp.Toolkit.Creatures.Demeanour { Kind = Fdp.Toolkit.Combat.GestureKind.HandsUp });
         var placed = world.CreateEntity();
@@ -3958,16 +3958,16 @@ public sealed class Map3DFrameRail
             world.AddComponent(e, new Fdp.Toolkit.Combat.Components.WeaponPosture { Kind = posture, ActiveMount = mount,
                 Point = new Vector3(x + 50f, y, G(x, y) + 1.4f) });
         }
-        long soldier = Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbInfantrySoldier, insurgent = Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbInsurgent;
+        long soldier = TkbEntityTypes.Urban_InfantrySoldier, insurgent = TkbEntityTypes.Urban_Insurgent;
         Soldier(soldier, -12.0f, Fdp.Toolkit.Combat.Components.WeaponPostureKind.Aimed);                                  // the rifle
         Soldier(soldier, -9.5f, Fdp.Toolkit.Combat.Components.WeaponPostureKind.Aimed, mount: 1);                        // his pistol
         Soldier(TkbEntityTypes.Infantry_MachineGunnerPkm, -7.0f, Fdp.Toolkit.Combat.Components.WeaponPostureKind.Ready);
         Soldier(TkbEntityTypes.Infantry_Sniper, -4.5f, Fdp.Toolkit.Combat.Components.WeaponPostureKind.Aimed);
         Soldier(insurgent, -2.0f, Fdp.Toolkit.Combat.Components.WeaponPostureKind.Aimed);                                // the RPG
         Soldier(insurgent, 1.0f, Fdp.Toolkit.Combat.Components.WeaponPostureKind.AtEase, mount: 1);                   // on his rifle, the RPG on his back
-        Soldier(Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbJavelinTeam, 3.5f, Fdp.Toolkit.Combat.Components.WeaponPostureKind.AtEase);
-        Soldier(Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbMortarTeam, 6.5f, Fdp.Toolkit.Combat.Components.WeaponPostureKind.Ready);   // firing
-        Soldier(Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbMortarTeam, 9.5f, Fdp.Toolkit.Combat.Components.WeaponPostureKind.AtEase);  // carrying it
+        Soldier(TkbEntityTypes.Urban_JavelinTeam, 3.5f, Fdp.Toolkit.Combat.Components.WeaponPostureKind.AtEase);
+        Soldier(TkbEntityTypes.Urban_MortarTeam, 6.5f, Fdp.Toolkit.Combat.Components.WeaponPostureKind.Ready);   // firing
+        Soldier(TkbEntityTypes.Urban_MortarTeam, 9.5f, Fdp.Toolkit.Combat.Components.WeaponPostureKind.AtEase);  // carrying it
 
         using var frame = UiFrameHarness.Begin(1280, 800);
         LitShader.Reset();
@@ -4035,8 +4035,8 @@ public sealed class Map3DFrameRail
                 Shooter = heli, WeaponIndex = 1, AmmoGuid = ammo, Quantity = 1, FiredAt = (SimInstant)(now - ago),
                 Origin = heliAt - velocity * (float)ago + new Vector3(0f, 0f, -1f), Velocity = velocity,
             });
-        for (int i = 0; i < 4; i++) Release(Hrot.Core.Tkb.MunitionTkbCatalog.TkbFlare, 1.2 - i * 0.3);
-        Release(Hrot.Core.Tkb.MunitionTkbCatalog.TkbChaff, 1.5);
+        for (int i = 0; i < 4; i++) Release(TkbEntityTypes.Munition_Flare, 1.2 - i * 0.3);
+        Release(TkbEntityTypes.Munition_Chaff, 1.5);
         world.Bus.SwapBuffers();
         new Hrot.UI.Common.Effects.EffectSpawnSystem().Execute(world, 0.016f);
         ((Fdp.Core.EntityCommandBuffer)((Fdp.ModuleHost.Abstractions.ISimulationView)world).GetCommandBuffer()).Playback(world);
@@ -4107,12 +4107,12 @@ public sealed class Map3DFrameRail
             men.Add(e);
             return e;
         }
-        long civ = Hrot.Core.Tkb.CivilianTkbCatalog.TkbCivilianAdultMale;
+        long civ = TkbEntityTypes.Civilian_AdultMale;
         Man(civ, -4f, Fdp.Toolkit.Combat.GestureKind.HandsUp, "Civilian");
         Man(civ, -2f, Fdp.Toolkit.Combat.GestureKind.FistRaised, "Civilian");
         Man(civ, 0f, Fdp.Toolkit.Combat.GestureKind.HoldSign, "Civilian");
         Man(civ, 2f, Fdp.Toolkit.Combat.GestureKind.Waving, "Civilian");
-        Man(Hrot.Core.Tkb.CivilianTkbCatalog.TkbSecurityBaton, 4.5f, Fdp.Toolkit.Combat.GestureKind.Warning, "Police");
+        Man(TkbEntityTypes.Security_Baton, 4.5f, Fdp.Toolkit.Combat.GestureKind.Warning, "Police");
 
         using var frame = UiFrameHarness.Begin(1280, 800);
         LitShader.Reset();
@@ -4384,7 +4384,7 @@ Assert.True(differing > 4000 && differing > 10 * (noise + 1), $"the cloud change
             Kind = Fdp.Toolkit.Combat.CloudKind.Smoke, Radius = 8f, Height = 4f, SightTransmittance = 0.1f, BornAtSimSeconds = (SimInstant)95.0, Seconds = 75f,
         });
         foreach (var off in new[] { new Vector2(-1.5f, 0.5f), new Vector2(1f, -1f), new Vector2(7.5f, 1f) })
-            Place(Hrot.Core.Tkb.CivilianTkbCatalog.TkbCivilianAdultMale,
+            Place(TkbEntityTypes.Civilian_AdultMale,
                   new Vector3(spot.X + off.X, spot.Y + off.Y, query.GroundHeightAt(spot.X + off.X, spot.Y + off.Y)));
 
         using var frame = UiFrameHarness.Begin(1280, 800);
@@ -4678,12 +4678,12 @@ Assert.True(differing > 4000 && differing > 10 * (noise + 1), $"the cloud change
         list.Passengers[1] = javelin;
         world.AddComponent(bearer, list);
         world.AddComponent(javelin, new Fdp.Toolkit.Behavior.Components.IsEmbarkedTag { VehicleEntity = bearer, Exposed = 1, Seat = 1 });
-        var shooter = Soldier(-3f, -7f, UrbanCombatTkbCatalog.TkbJavelinTeam);
+        var shooter = Soldier(-3f, -7f, TkbEntityTypes.Urban_JavelinTeam);
         world.SetComponent(shooter, new Fdp.Toolkit.Combat.Components.WeaponPosture
         {
             Kind = Fdp.Toolkit.Combat.Components.WeaponPostureKind.Aimed, Point = new Vector3(spot.X - 3f, spot.Y + 60f, G(spot.X, spot.Y) + 1.5f),
         });
-        var suite = tkb.GetByType(UrbanCombatTkbCatalog.TkbJavelinTeam)!.GetDescriptor<WeaponSuiteDto>()!;
+        var suite = tkb.GetByType(TkbEntityTypes.Urban_JavelinTeam)!.GetDescriptor<WeaponSuiteDto>()!;
         int launcher = suite.Mounts.FindIndex(m => m.Category == WeaponCategory.Atgm);
         Hrot.UI.Common.Effects.RecentShots.In(world).Record(shooter, launcher, now - 0.5);
         Put(TkbEntityTypes.Drone_Fpv, -4.5f, -5f, up: 2.5f);
@@ -5129,8 +5129,8 @@ Assert.True(differing > 4000 && differing > 10 * (noise + 1), $"the cloud change
         var query = WorldQuery.Of(world)!;
         var spot = FindOpenGround(terrain, query);
         float Z(float x, float y) => query.GroundHeightAt(x, y);
-        long[] types = { UrbanCombatTkbCatalog.TkbTrafficSedan, UrbanCombatTkbCatalog.TkbTrafficEstate, UrbanCombatTkbCatalog.TkbTrafficHatchback,
-                         UrbanCombatTkbCatalog.TkbTrafficSuv, UrbanCombatTkbCatalog.TkbTrafficVan, UrbanCombatTkbCatalog.TkbTrafficBus, UrbanCombatTkbCatalog.TkbTrafficTruck };
+        long[] types = { TkbEntityTypes.Urban_TrafficSedan, TkbEntityTypes.Urban_TrafficEstate, TkbEntityTypes.Urban_TrafficHatchback,
+                         TkbEntityTypes.Urban_TrafficSuv, TkbEntityTypes.Urban_TrafficVan, TkbEntityTypes.Urban_TrafficBus, TkbEntityTypes.Urban_TrafficTruck };
         var cars = new List<Hrot.Traffic.TrafficCarPose>();
         float x0 = spot.X - 20f;
         for (int i = 0; i < types.Length; i++)
@@ -5196,7 +5196,7 @@ Assert.True(differing > 4000 && differing > 10 * (noise + 1), $"the cloud change
                 peds.Add(new Hrot.Traffic.TrafficPedPose(1, 1001 + i, (1001 + i).ToString(), x, y, Z(x, y), 0f));
             }
             var cars = new List<Hrot.Traffic.TrafficCarPose>();
-            long[] types = { UrbanCombatTkbCatalog.TkbTrafficHatchback, UrbanCombatTkbCatalog.TkbTrafficVan, UrbanCombatTkbCatalog.TkbTrafficTruck, UrbanCombatTkbCatalog.TkbTrafficHatchback };
+            long[] types = { TkbEntityTypes.Urban_TrafficHatchback, TkbEntityTypes.Urban_TrafficVan, TkbEntityTypes.Urban_TrafficTruck, TkbEntityTypes.Urban_TrafficHatchback };
             uint[] paint = { 0, 0xC03028, 0, 0x2A5BA8 };
             for (int i = 0; i < 4; i++)
             {

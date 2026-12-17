@@ -28,7 +28,7 @@ public sealed class PlayableBirthTests
         Assert.All(air, t => Assert.True(PlayableBirth.IsPlayableType(_tkb, t.TkbType.Value), t.Name));
 
         foreach (long type in new[] { TkbEntityTypes.WeaponSystem_M2Hmg, TkbEntityTypes.Animal_Cattle, TkbEntityTypes.Animal_Bird, TkbEntityTypes.AirArena, TkbEntityTypes.DeployRole,
-                                      Hrot.Core.Tkb.MunitionTkbCatalog.Tkb120mmApfsds })
+                                      TkbEntityTypes.Munition_120mmApfsds })
             Assert.False(PlayableBirth.IsPlayableType(_tkb, type), $"type {type}");
         Assert.False(PlayableBirth.IsPlayableType(null, TkbEntityTypes.Infantry_Rifleman));   // no catalogue: nothing is guessed
     }

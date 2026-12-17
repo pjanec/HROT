@@ -83,8 +83,8 @@ namespace Hrot.Map.Common.Tests
             var db = BuildDatabase();
             foreach (var (type, health, top, frontCe, apfsds, eye) in new[]
                      {
-                         (TkbEntityTypes.Tank_M1Abrams, 3000f, 60f, 900f, (long)Hrot.Core.Tkb.MunitionTkbCatalog.Tkb120mmApfsds, 2.5f),
-                         (TkbEntityTypes.Tank_T72, 2500f, 40f, 700f, (long)Hrot.Core.Tkb.MunitionTkbCatalog.Tkb125mmApfsds, 2.2f),
+                         (TkbEntityTypes.Tank_M1Abrams, 3000f, 60f, 900f, (long)TkbEntityTypes.Munition_120mmApfsds, 2.5f),
+                         (TkbEntityTypes.Tank_T72, 2500f, 40f, 700f, (long)TkbEntityTypes.Munition_125mmApfsds, 2.2f),
                      })
             {
                 var t = db.GetByType(type)!;
@@ -97,17 +97,17 @@ namespace Hrot.Map.Common.Tests
                 var mounts = t.GetDescriptor<WeaponSuiteDto>()!.Mounts;
                 Assert.Equal(3, mounts.Count);   // ⭐ CE-4670 (VA-S5) — the gun, the coax, the smoke dischargers (last)
                 Assert.Equal(WeaponCategory.SmokeDischarger, mounts[2].Category);
-                Assert.Equal(unchecked((ulong)Hrot.Core.Tkb.MunitionTkbCatalog.TkbVehicleSmokeGrenade), mounts[2].AmmoGuid);
+                Assert.Equal(unchecked((ulong)TkbEntityTypes.Munition_VehicleSmokeGrenade), mounts[2].AmmoGuid);
                 var gun = mounts[0];
                 Assert.Equal(unchecked((ulong)apfsds), gun.AmmoGuid);
                 Assert.Equal(gun.InitialAmmunition, System.Linq.Enumerable.Sum(gun.Loadout, l => l.Rounds));   // the same rounds, now sorted
-                Assert.Equal(new[] { unchecked((ulong)apfsds), (ulong)Hrot.Core.Tkb.MunitionTkbCatalog.TkbTankHeatMp, (ulong)Hrot.Core.Tkb.MunitionTkbCatalog.TkbTankHeFrag },
+                Assert.Equal(new[] { unchecked((ulong)apfsds), (ulong)TkbEntityTypes.Munition_TankHeatMp, (ulong)TkbEntityTypes.Munition_TankHeFrag },
                              System.Linq.Enumerable.Select(gun.Loadout, l => l.AmmoGuid));
 
                 var coax = mounts[1];
                 Assert.Equal(WeaponCategory.MachineGun, coax.Category);
                 Assert.Equal(0, coax.TurretIndex);
-                Assert.Equal((ulong)Hrot.Core.Tkb.MunitionTkbCatalog.Tkb762Ball, coax.AmmoGuid);
+                Assert.Equal((ulong)TkbEntityTypes.Munition_762Ball, coax.AmmoGuid);
                 Assert.Equal(200, coax.MagazineSize);
             }
 
@@ -124,8 +124,8 @@ namespace Hrot.Map.Common.Tests
             var db = BuildDatabase();
             foreach (var (type, ammo, belt, faction, country) in new[]
                      {
-                         (TkbEntityTypes.Infantry_AutomaticRifleman, (ulong)Hrot.Core.Tkb.MunitionTkbCatalog.Tkb556Ball, 200, (byte)1, NedTkbCatalog.UnitedStates),
-                         (TkbEntityTypes.Infantry_MachineGunnerPkm, (ulong)Hrot.Core.Tkb.MunitionTkbCatalog.Tkb762Ball, 100, (byte)2, NedTkbCatalog.Russia),
+                         (TkbEntityTypes.Infantry_AutomaticRifleman, (ulong)TkbEntityTypes.Munition_556Ball, 200, (byte)1, NedTkbCatalog.UnitedStates),
+                         (TkbEntityTypes.Infantry_MachineGunnerPkm, (ulong)TkbEntityTypes.Munition_762Ball, 100, (byte)2, NedTkbCatalog.Russia),
                      })
             {
                 var t = db.GetByType(type)!;
@@ -181,11 +181,11 @@ namespace Hrot.Map.Common.Tests
             var db = BuildDatabase();
             foreach (var (type, elevMax, traverse, category, onTheMove, ammo, pen) in new[]
                      {
-                         (TkbEntityTypes.Technical_Hmg, 70f, 180f, WeaponCategory.MachineGun, true, (ulong)Hrot.Core.Tkb.MunitionTkbCatalog.TkbHmgAp, 0f),
-                         (TkbEntityTypes.Technical_Atgm, 20f, 120f, WeaponCategory.Atgm, false, (ulong)Hrot.Core.Tkb.MunitionTkbCatalog.TkbKornetMissile, 0f),
+                         (TkbEntityTypes.Technical_Hmg, 70f, 180f, WeaponCategory.MachineGun, true, (ulong)TkbEntityTypes.Munition_HmgAp, 0f),
+                         (TkbEntityTypes.Technical_Atgm, 20f, 120f, WeaponCategory.Atgm, false, (ulong)TkbEntityTypes.Munition_KornetMissile, 0f),
                          // ⭐ ui handoff P1 (DESIGN_Weapon_Systems §5a) — the other two bed weapons, presets of the same pickup
-                         (TkbEntityTypes.Technical_Dshk, 70f, 180f, WeaponCategory.MachineGun, true, (ulong)Hrot.Core.Tkb.MunitionTkbCatalog.TkbHmgAp, 0f),
-                         (TkbEntityTypes.Technical_Minigun, 30f, 180f, WeaponCategory.MachineGun, true, (ulong)Hrot.Core.Tkb.MunitionTkbCatalog.Tkb762Ball, 8f),   // the M134 states its own 8 mm (the door gun's)
+                         (TkbEntityTypes.Technical_Dshk, 70f, 180f, WeaponCategory.MachineGun, true, (ulong)TkbEntityTypes.Munition_HmgAp, 0f),
+                         (TkbEntityTypes.Technical_Minigun, 30f, 180f, WeaponCategory.MachineGun, true, (ulong)TkbEntityTypes.Munition_762Ball, 8f),   // the M134 states its own 8 mm (the door gun's)
                      })
             {
                 var t = db.GetByType(type)!;
@@ -295,8 +295,8 @@ namespace Hrot.Map.Common.Tests
         public void CE4146_EveryBulletMount_NamesItsCategory_AndTheAssaultRiflesBarrelLasts150Rounds()
         {
             var tkb = Hrot.Map.Common.HrotEnvironment.CreateTkb();
-            var bullets = new HashSet<long> { Hrot.Core.Tkb.MunitionTkbCatalog.Tkb556Ball, Hrot.Core.Tkb.MunitionTkbCatalog.Tkb762Ball,
-                                              Hrot.Core.Tkb.MunitionTkbCatalog.TkbPistol9mm };
+            var bullets = new HashSet<long> { TkbEntityTypes.Munition_556Ball, TkbEntityTypes.Munition_762Ball,
+                                              TkbEntityTypes.Munition_Pistol9mm };
             var bad = new List<string>();
             foreach (var t in tkb.GetAll())
             {
@@ -308,7 +308,7 @@ namespace Hrot.Map.Common.Tests
             }
             Assert.Empty(bad);
 
-            var assault = tkb.GetAll().Single(t => t.TkbType == Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbAssaultRifleman);
+            var assault = tkb.GetAll().Single(t => t.TkbType == TkbEntityTypes.Urban_AssaultRifleman);
             var (perRound, cool) = Fdp.Toolkit.Combat.BarrelHeat.For(assault.GetDescriptor<WeaponSuiteDto>()!.Mounts[0]);
             Assert.Equal(150, (int)System.MathF.Round(1f / perRound));
             Assert.Equal(Fdp.Toolkit.Combat.BarrelHeat.SmallArmsCoolSeconds, cool);
@@ -326,9 +326,9 @@ namespace Hrot.Map.Common.Tests
         {
             var full = new TkbDatabase();
             Hrot.Map.Common.HrotEnvironment.RegisterBuiltInTkb(full);
-            foreach (var type in new long[] { Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbCivilianCar, Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbTrafficHatchback,
-                                              Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbTrafficVan, Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbTrafficBus,
-                                              Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbTrafficTruck })
+            foreach (var type in new long[] { TkbEntityTypes.Urban_CivilianCar, TkbEntityTypes.Urban_TrafficHatchback,
+                                              TkbEntityTypes.Urban_TrafficVan, TkbEntityTypes.Urban_TrafficBus,
+                                              TkbEntityTypes.Urban_TrafficTruck })
             {
                 var p = full.GetByType(type)!.GetDescriptor<CombatPlatformDefDto>();
                 Assert.NotNull(p);
@@ -343,17 +343,17 @@ namespace Hrot.Map.Common.Tests
             var ws = db.GetByType(TkbEntityTypes.WeaponSystem_ExplosiveCharge)!.GetDescriptor<WeaponSystemDto>()!;
             Assert.True(ws.Charge);
             Assert.Equal(MountKinds.Ground | MountKinds.Carried | MountKinds.Cargo, ws.MountKinds);
-            Assert.Equal((ulong)Hrot.Core.Tkb.MunitionTkbCatalog.TkbExplosiveCharge,
+            Assert.Equal((ulong)TkbEntityTypes.Munition_ExplosiveCharge,
                 db.GetByType(TkbEntityTypes.WeaponSystem_ExplosiveCharge)!.GetDescriptor<WeaponSuiteDto>()!.Mounts[0].AmmoGuid);
 
             var full = new TkbDatabase();
             Hrot.Map.Common.HrotEnvironment.RegisterBuiltInTkb(full);
-            var charge = Fdp.Toolkit.Tkb.Parameters.ParameterResolver.Warhead(full, Hrot.Core.Tkb.MunitionTkbCatalog.TkbExplosiveCharge).Warhead;
-            var grenade = Fdp.Toolkit.Tkb.Parameters.ParameterResolver.Warhead(full, Hrot.Core.Tkb.MunitionTkbCatalog.TkbM67Grenade).Warhead;
+            var charge = Fdp.Toolkit.Tkb.Parameters.ParameterResolver.Warhead(full, TkbEntityTypes.Munition_ExplosiveCharge).Warhead;
+            var grenade = Fdp.Toolkit.Tkb.Parameters.ParameterResolver.Warhead(full, TkbEntityTypes.Munition_M67Grenade).Warhead;
             Assert.NotNull(charge);
             Assert.True(charge!.BlastLethalRadiusM > grenade!.BlastLethalRadiusM);
 
-            var car = full.GetByType(Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbCivilianCar)!.GetDescriptor<CarrierDefDto>()!;
+            var car = full.GetByType(TkbEntityTypes.Urban_CivilianCar)!.GetDescriptor<CarrierDefDto>()!;
             var boot = car.Seats[^1];
             Assert.Equal((Fdp.Toolkit.Behavior.Components.SeatRole.Station, MountKinds.Cargo, true, true, (bool?)false),
                          (boot.Role, boot.Accepts, boot.Stowed, boot.Concealed, boot.Exposed));
@@ -372,8 +372,8 @@ namespace Hrot.Map.Common.Tests
             var db = BuildDatabase();
             var rifle = db.GetByType(TkbEntityTypes.WeaponSystem_PickUpRifle)!.GetDescriptor<WeaponSuiteDto>()!.Mounts[0];
             var pistol = db.GetByType(TkbEntityTypes.WeaponSystem_PickUpPistol)!.GetDescriptor<WeaponSuiteDto>()!.Mounts[0];
-            Assert.Equal((800f, (ulong)Hrot.Core.Tkb.MunitionTkbCatalog.Tkb556Ball), (rifle.MuzzleVelocity, rifle.AmmoGuid));
-            Assert.Equal((360f, (ulong)Hrot.Core.Tkb.MunitionTkbCatalog.TkbPistol9mm), (pistol.MuzzleVelocity, pistol.AmmoGuid));
+            Assert.Equal((800f, (ulong)TkbEntityTypes.Munition_556Ball), (rifle.MuzzleVelocity, rifle.AmmoGuid));
+            Assert.Equal((360f, (ulong)TkbEntityTypes.Munition_Pistol9mm), (pistol.MuzzleVelocity, pistol.AmmoGuid));
             Assert.Null(rifle.Appearance);
             Assert.Equal(ItemLook.Pistol, pistol.Appearance!.Look);
             Assert.True(db.GetByType(TkbEntityTypes.WeaponSystem_PickUpPistol)!.GetDescriptor<WeaponSystemDto>()!.FireWhileCarried);
@@ -473,7 +473,7 @@ namespace Hrot.Map.Common.Tests
             Assert.Null(t.GetDescriptor<VehicleParametersDto>());
             Assert.Equal(10f, t.GetDescriptor<CombatPlatformDefDto>()!.MaxHealth);
             var warhead = System.Linq.Enumerable.Single(t.GetDescriptor<WeaponSuiteDto>()!.Mounts);
-            Assert.Equal((ulong)Hrot.Core.Tkb.MunitionTkbCatalog.TkbFpvWarhead, warhead.AmmoGuid);
+            Assert.Equal((ulong)TkbEntityTypes.Munition_FpvWarhead, warhead.AmmoGuid);
             Assert.Equal(t.GetDescriptor<FlightParamsDto>()!.ContactRadiusM, warhead.Range);
             Assert.Equal(SoundSourceClass.Rotor, t.GetDescriptor<SignaturesDto>()!.Acoustic!.MovingClass);
             Assert.Equal(1500f, t.GetDescriptor<SensorCapabilitiesDto>()!.VisionRange);
@@ -513,11 +513,11 @@ namespace Hrot.Map.Common.Tests
             Assert.Equal((150f, 60f, 60f, 300f), (flight.CruiseSpeedMps, flight.StallSpeedMps, flight.MaxBankDeg, flight.HoverHeightM));
             Assert.Null(t.GetDescriptor<VehicleParametersDto>());
             var bombs = t.GetDescriptor<WeaponSuiteDto>()!.Mounts[0];   // ⭐ Air Ops 6a — the rack stays mount 0; the GAU-8 is mount 1 (F1)
-            Assert.Equal((WeaponCategory.Bomb, 4, (ulong)Hrot.Core.Tkb.MunitionTkbCatalog.TkbMk82Bomb),
+            Assert.Equal((WeaponCategory.Bomb, 4, (ulong)TkbEntityTypes.Munition_Mk82Bomb),
                 (bombs.Category, bombs.InitialAmmunition, bombs.AmmoGuid));
             var munitions = new TkbDatabase();
             Hrot.Core.Tkb.MunitionTkbCatalog.RegisterAll(munitions);
-            var mk82 = munitions.GetByType(Hrot.Core.Tkb.MunitionTkbCatalog.TkbMk82Bomb)!.GetDescriptor<WarheadDto>()!;
+            var mk82 = munitions.GetByType(TkbEntityTypes.Munition_Mk82Bomb)!.GetDescriptor<WarheadDto>()!;
             Assert.True(mk82.Indirect && mk82.HasAreaEffect);
         }
 
@@ -562,20 +562,20 @@ namespace Hrot.Map.Common.Tests
             Assert.Equal(WeaponCategory.Bomb, mounts[0].Category);
             var gun = mounts[1];
             Assert.Equal((WeaponCategory.Autocannon, -1, 5f, 1150), (gun.Category, gun.TurretIndex, gun.FixedConeDeg, gun.InitialAmmunition));
-            Assert.Equal((ulong)Hrot.Core.Tkb.MunitionTkbCatalog.TkbGau8Hei, gun.AmmoGuid);
-            Assert.Equal(new[] { (ulong)Hrot.Core.Tkb.MunitionTkbCatalog.TkbGau8Hei, (ulong)Hrot.Core.Tkb.MunitionTkbCatalog.TkbGau8Api },
+            Assert.Equal((ulong)TkbEntityTypes.Munition_Gau8Hei, gun.AmmoGuid);
+            Assert.Equal(new[] { (ulong)TkbEntityTypes.Munition_Gau8Hei, (ulong)TkbEntityTypes.Munition_Gau8Api },
                 System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(gun.Loadout, l => l.AmmoGuid)));
 
             var munitions = new TkbDatabase();
             Hrot.Core.Tkb.MunitionTkbCatalog.RegisterAll(munitions);
-            var hei = munitions.GetByType(Hrot.Core.Tkb.MunitionTkbCatalog.TkbGau8Hei)!;
-            var api = munitions.GetByType(Hrot.Core.Tkb.MunitionTkbCatalog.TkbGau8Api)!;
+            var hei = munitions.GetByType(TkbEntityTypes.Munition_Gau8Hei)!;
+            var api = munitions.GetByType(TkbEntityTypes.Munition_Gau8Api)!;
             Assert.True(hei.GetDescriptor<WarheadDto>()!.HasAreaEffect);
             Assert.Null(api.GetDescriptor<WarheadDto>());
             float heiPen = hei.GetDescriptor<AmmoWeaponBallisticsDto>()!.PenetrationMm, apiPen = api.GetDescriptor<AmmoWeaponBallisticsDto>()!.PenetrationMm;
             Assert.True(apiPen > 10f * heiPen, $"the penetrator out-penetrates the HEI: {apiPen} vs {heiPen} mm");
             Assert.Equal((heiPen, hei.GetDescriptor<AmmoWeaponBallisticsDto>()!.Damage), (gun.Penetration, gun.DamagePerHit));
-            Assert.True(Hrot.Core.Tkb.MunitionTkbCatalog.IsBuiltIn(Hrot.Core.Tkb.MunitionTkbCatalog.TkbHydra70Rocket));
+            Assert.True(Hrot.Core.Tkb.MunitionTkbCatalog.IsBuiltIn(TkbEntityTypes.Munition_Hydra70Rocket));
         }
 
         /// <summary>
@@ -598,11 +598,11 @@ namespace Hrot.Map.Common.Tests
             var mounts = t.GetDescriptor<WeaponSuiteDto>()!.Mounts;
             Assert.Equal((WeaponCategory.MachineGun, 0, 0f), (mounts[0].Category, mounts[0].TurretIndex, mounts[0].FixedConeDeg));
             Assert.Equal((WeaponCategory.Rocket, -1, 8f, 38), (mounts[1].Category, mounts[1].TurretIndex, mounts[1].FixedConeDeg, mounts[1].InitialAmmunition));
-            Assert.Equal((ulong)Hrot.Core.Tkb.MunitionTkbCatalog.TkbHydra70Rocket, mounts[1].AmmoGuid);
+            Assert.Equal((ulong)TkbEntityTypes.Munition_Hydra70Rocket, mounts[1].AmmoGuid);
 
             var munitions = new TkbDatabase();
             Hrot.Core.Tkb.MunitionTkbCatalog.RegisterAll(munitions);
-            var hydra = munitions.GetByType(Hrot.Core.Tkb.MunitionTkbCatalog.TkbHydra70Rocket)!;
+            var hydra = munitions.GetByType(TkbEntityTypes.Munition_Hydra70Rocket)!;
             var flight = hydra.GetDescriptor<MissileDto>()!;
             Assert.Equal((GuidanceKind.Unguided, 700f), (flight.Guidance, flight.SpeedMps));
             var warhead = hydra.GetDescriptor<WarheadDto>()!;
@@ -628,9 +628,9 @@ namespace Hrot.Map.Common.Tests
             var mounts = flame.GetDescriptor<WeaponSuiteDto>()!.Mounts;
             Assert.Equal(gun.GetDescriptor<WeaponSuiteDto>()!.Mounts.Count, mounts.Count);
             Assert.Equal((WeaponCategory.Flamethrower, 0), (mounts[0].Category, mounts[0].TurretIndex));
-            Assert.Equal((ulong)Hrot.Core.Tkb.MunitionTkbCatalog.TkbTankFlameFuel, mounts[0].AmmoGuid);
+            Assert.Equal((ulong)TkbEntityTypes.Munition_TankFlameFuel, mounts[0].AmmoGuid);
             Assert.True(mounts[0].MuzzleOffsetX > 0f, "the jet leaves the nozzle, not the crew's eye");
-            Assert.Equal((WeaponCategory.Rocket, (ulong)Hrot.Core.Tkb.MunitionTkbCatalog.TkbHydra70Rocket), (mounts[1].Category, mounts[1].AmmoGuid));
+            Assert.Equal((WeaponCategory.Rocket, (ulong)TkbEntityTypes.Munition_Hydra70Rocket), (mounts[1].Category, mounts[1].AmmoGuid));
             Assert.Equal(WeaponCategory.MachineGun, gun.GetDescriptor<WeaponSuiteDto>()!.Mounts[0].Category);   // the gun ship keeps its M134
         }
 
@@ -705,10 +705,10 @@ namespace Hrot.Map.Common.Tests
             var db = BuildDatabase();
             foreach (var (type, cat, sub, portable, seats, category, arc, minEl, maxEl, ammo) in new[]
                      {
-                         (TkbEntityTypes.WeaponSystem_Mortar60, 10, 2, WeaponPortability.OneMan, 1, WeaponCategory.Mortar, IndirectArc.HighOnly, 45f, 85f, Hrot.Core.Tkb.MunitionTkbCatalog.Tkb60mmMortarHe),
-                         (TkbEntityTypes.WeaponSystem_Mortar81, 10, 8, WeaponPortability.TwoMan, 2, WeaponCategory.Mortar, IndirectArc.HighOnly, 45f, 85f, Hrot.Core.Tkb.MunitionTkbCatalog.Tkb81mmMortarHe),
-                         (TkbEntityTypes.WeaponSystem_Mortar120, 10, 9, WeaponPortability.TwoMan, 2, WeaponCategory.Mortar, IndirectArc.HighOnly, 45f, 85f, Hrot.Core.Tkb.MunitionTkbCatalog.Tkb120mmMortarHe),
-                         (TkbEntityTypes.WeaponSystem_Howitzer105, 5, 4, WeaponPortability.Static, 1, WeaponCategory.Howitzer, IndirectArc.Both, -5f, 70f, Hrot.Core.Tkb.MunitionTkbCatalog.Tkb105mmHowitzerHe),
+                         (TkbEntityTypes.WeaponSystem_Mortar60, 10, 2, WeaponPortability.OneMan, 1, WeaponCategory.Mortar, IndirectArc.HighOnly, 45f, 85f, TkbEntityTypes.Munition_60mmMortarHe),
+                         (TkbEntityTypes.WeaponSystem_Mortar81, 10, 8, WeaponPortability.TwoMan, 2, WeaponCategory.Mortar, IndirectArc.HighOnly, 45f, 85f, TkbEntityTypes.Munition_81mmMortarHe),
+                         (TkbEntityTypes.WeaponSystem_Mortar120, 10, 9, WeaponPortability.TwoMan, 2, WeaponCategory.Mortar, IndirectArc.HighOnly, 45f, 85f, TkbEntityTypes.Munition_120mmMortarHe),
+                         (TkbEntityTypes.WeaponSystem_Howitzer105, 5, 4, WeaponPortability.Static, 1, WeaponCategory.Howitzer, IndirectArc.Both, -5f, 70f, TkbEntityTypes.Munition_105mmHowitzerHe),
                      })
             {
                 var t = db.GetByType(type)!;
@@ -732,7 +732,7 @@ namespace Hrot.Map.Common.Tests
             var m109 = db.GetByType(TkbEntityTypes.Sph_M109)!;
             Assert.Equal((1, 1, 225, 4), (m109.DisType.Kind, m109.DisType.Domain, (int)m109.DisType.Country, m109.DisType.Category));
             var gun = Assert.Single(m109.GetDescriptor<WeaponSuiteDto>()!.Mounts);
-            Assert.Equal((WeaponCategory.Howitzer, IndirectArc.Both, 0, (ulong)Hrot.Core.Tkb.MunitionTkbCatalog.Tkb155mmHowitzerHe),
+            Assert.Equal((WeaponCategory.Howitzer, IndirectArc.Both, 0, (ulong)TkbEntityTypes.Munition_155mmHowitzerHe),
                          (gun.Category, gun.Arc, gun.TurretIndex, gun.AmmoGuid));
             Assert.NotNull(m109.GetDescriptor<TurretSuiteDto>());
             Assert.Equal(5, System.Linq.Enumerable.Count(m109.GetDescriptor<CarrierDefDto>()!.Seats, s => s.StartWith != 0));   // the preset crew (W-I)
@@ -812,7 +812,7 @@ namespace Hrot.Map.Common.Tests
             var mount = Assert.Single(bomber.GetDescriptor<Fdp.Toolkit.Tkb.Domain.WeaponSuiteDto>()!.Mounts);
             Assert.Equal(Fdp.Toolkit.Tkb.Domain.WeaponCategory.Bomb, mount.Category);
             Assert.Equal(2, mount.InitialAmmunition);
-            Assert.Equal(Hrot.Core.Tkb.MunitionTkbCatalog.TkbM67Grenade, (long)mount.AmmoGuid);
+            Assert.Equal(TkbEntityTypes.Munition_M67Grenade, (long)mount.AmmoGuid);
             var flight = bomber.GetDescriptor<Fdp.Toolkit.Tkb.Domain.FlightParamsDto>()!;
             Assert.False(flight.DetonatesOnImpact);
             Assert.Equal(1200f, flight.EnduranceSeconds);
@@ -855,7 +855,7 @@ namespace Hrot.Map.Common.Tests
             var mount = Assert.Single(sam.GetDescriptor<WeaponSuiteDto>()!.Mounts);
             Assert.Equal((WeaponCategory.Sam, 0, 4, 2, 2f), (mount.Category, mount.TurretIndex, mount.InitialAmmunition, mount.RoundsInFlight, mount.SalvoIntervalS));
             Assert.Equal(0, mount.MagazineSize);   // no reload
-            Assert.Equal(Hrot.Core.Tkb.MunitionTkbCatalog.TkbRadarSamMissile, unchecked((long)mount.AmmoGuid));
+            Assert.Equal(TkbEntityTypes.Munition_RadarSamMissile, unchecked((long)mount.AmmoGuid));
             var turret = Assert.Single(sam.GetDescriptor<TurretSuiteDto>()!.Turrets);
             Assert.Equal((0f, 85f), (turret.ElevationMinDeg, turret.ElevationMaxDeg));
 
@@ -865,10 +865,10 @@ namespace Hrot.Map.Common.Tests
             Assert.Equal(8000f, radar.Radar!.Range);
             Assert.Contains(sensors.Sensors, e => e.Kind == Fdp.Toolkit.Perception.Components.SensorModality.Visual);
 
-            Assert.Equal(6050L, Hrot.Core.Tkb.MunitionTkbCatalog.TkbRadarSamMissile);   // ⚠ the note's 6047 is the 60 mm smoke (CE-7025)
+            Assert.Equal(6050L, TkbEntityTypes.Munition_RadarSamMissile);   // ⚠ the note's 6047 is the 60 mm smoke (CE-7025)
             var rounds = new TkbDatabase();
             Hrot.Core.Tkb.MunitionTkbCatalog.RegisterAll(rounds);
-            var missileType = rounds.GetByType(Hrot.Core.Tkb.MunitionTkbCatalog.TkbRadarSamMissile)!;
+            var missileType = rounds.GetByType(TkbEntityTypes.Munition_RadarSamMissile)!;
             Assert.Equal("2.1.222.1.200.0.0", missileType.DisType.ToString());   // anti-air, guided; HROT 200 = the generic radar SAM's missile (R-1067)
             var m = missileType.GetDescriptor<MissileDto>()!;
             Assert.Equal((GuidanceKind.Radar, 800f, 18f, 500f, TargetDomain.Air, 60f, 0.9f),
@@ -955,7 +955,7 @@ namespace Hrot.Map.Common.Tests
             Assert.Equal(0f, S(TkbEntityTypes.Tank_T72));
             Assert.Equal(0.1f, S(TkbEntityTypes.IFV_Bradley));
             Assert.Equal(0.25f, S(TkbEntityTypes.Sph_M109));
-            Assert.Equal(0.3f, S(Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbMilitaryApc));
+            Assert.Equal(0.3f, S(TkbEntityTypes.Urban_MilitaryApc));
             Assert.Equal(0.8f, S(TkbEntityTypes.Heli_AH64));
             Assert.Equal(0.9f, S(TkbEntityTypes.Truck_HMMWV));   // ⭐ BR-15
             Assert.Equal(-1f, new CombatPlatformDefDto().BlastSusceptibility);   // a TKB file that states none falls back to the side armour
@@ -1140,13 +1140,13 @@ namespace Hrot.Map.Common.Tests
             Assert.NotNull(hmmwv);
             Assert.True(hmmwv!.MaxHealth > 0f);
 
-            var rifle = db.GetByType(Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbInfantrySoldier)!.GetDescriptor<WeaponSuiteDto>()!.Mounts[0];
+            var rifle = db.GetByType(TkbEntityTypes.Urban_InfantrySoldier)!.GetDescriptor<WeaponSuiteDto>()!.Mounts[0];
             float side = Fdp.Toolkit.Combat.ArmorModel.HitDamage(rifle.Penetration, rifle.DamagePerHit,
                 Fdp.Toolkit.Combat.ArmorModel.ArmourFor(hmmwv, Fdp.Toolkit.Combat.Facing.Side));
             Assert.InRange(side, 0.01f, rifle.DamagePerHit - 0.01f);   // armour-scaled: some, not all
 
-            var rpg = db.GetByType(Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbInsurgent)!.GetDescriptor<WeaponSuiteDto>()!.Mounts
-                .Single(m => m.AmmoGuid == Hrot.Core.Tkb.MunitionTkbCatalog.TkbRpg7Rocket);
+            var rpg = db.GetByType(TkbEntityTypes.Urban_Insurgent)!.GetDescriptor<WeaponSuiteDto>()!.Mounts
+                .Single(m => m.AmmoGuid == TkbEntityTypes.Munition_Rpg7Rocket);
             foreach (var face in new[] { Fdp.Toolkit.Combat.Facing.Front, Fdp.Toolkit.Combat.Facing.Side, Fdp.Toolkit.Combat.Facing.Rear, Fdp.Toolkit.Combat.Facing.Top })
                 Assert.True(Fdp.Toolkit.Combat.ArmorModel.HitDamage(rpg.Penetration, rpg.DamagePerHit,
                     Fdp.Toolkit.Combat.ArmorModel.ArmourFor(hmmwv, face, Fdp.Toolkit.Combat.Penetrator.ShapedCharge)) >= hmmwv.MaxHealth,
@@ -1233,7 +1233,7 @@ namespace Hrot.Map.Common.Tests
             var platform = BuildDatabase().GetByType(type)!.GetDescriptor<Fdp.Toolkit.Tkb.Domain.CombatPlatformDefDto>()!;
             Assert.Equal((front, side, rear, top), (platform.ArmorFront, platform.ArmorSide, platform.ArmorRear, platform.ArmorTop));
 
-            const float rifle = 5f, hmgAp = 25f;   // 5.56 mm ball · the 12.7 mm AP round (MunitionTkbCatalog.TkbHmgAp)
+            const float rifle = 5f, hmgAp = 25f;   // 5.56 mm ball · the 12.7 mm AP round (Hrot.Map.Common.TkbEntityTypes.Munition_HmgAp)
             float Chance(float pen, Fdp.Toolkit.Combat.Facing f)
                 => Fdp.Toolkit.Combat.ArmorModel.PenetrationChance(pen, Fdp.Toolkit.Combat.ArmorModel.ArmourFor(platform, f));
             Assert.Equal(0f, Chance(rifle, Fdp.Toolkit.Combat.Facing.Front));
@@ -1263,13 +1263,13 @@ namespace Hrot.Map.Common.Tests
             Assert.Equal(WeaponCategory.Countermeasure, dispenser.Category);
             Assert.Equal(1, mounts.Count(m => m.Category == WeaponCategory.Countermeasure));
             Assert.True(dispenser.RateOfFire > 0f);
-            Assert.Equal(new[] { ((ulong)Hrot.Core.Tkb.MunitionTkbCatalog.TkbFlare, flares), ((ulong)Hrot.Core.Tkb.MunitionTkbCatalog.TkbChaff, chaff) },
+            Assert.Equal(new[] { ((ulong)TkbEntityTypes.Munition_Flare, flares), ((ulong)TkbEntityTypes.Munition_Chaff, chaff) },
                 dispenser.Loadout.Select(l => (l.AmmoGuid, l.Rounds)).ToArray());
 
             var munitions = new TkbDatabase();
             Hrot.Core.Tkb.MunitionTkbCatalog.RegisterAll(munitions);
-            Assert.Equal(Fdp.Toolkit.Combat.Components.DecoyKind.Flare, Fdp.Toolkit.Combat.Munitions.DecoyOf(munitions, Hrot.Core.Tkb.MunitionTkbCatalog.TkbFlare));
-            Assert.Equal(Fdp.Toolkit.Combat.Components.DecoyKind.Chaff, Fdp.Toolkit.Combat.Munitions.DecoyOf(munitions, Hrot.Core.Tkb.MunitionTkbCatalog.TkbChaff));
+            Assert.Equal(Fdp.Toolkit.Combat.Components.DecoyKind.Flare, Fdp.Toolkit.Combat.Munitions.DecoyOf(munitions, TkbEntityTypes.Munition_Flare));
+            Assert.Equal(Fdp.Toolkit.Combat.Components.DecoyKind.Chaff, Fdp.Toolkit.Combat.Munitions.DecoyOf(munitions, TkbEntityTypes.Munition_Chaff));
 
             if (mounts.Count != 1) return;
             using var w = new Fdp.Core.EntityRepository();
@@ -1298,10 +1298,10 @@ namespace Hrot.Map.Common.Tests
             Assert.NotEmpty(munitions);
             Assert.All(munitions, t => Assert.True((t.GetDescriptor<MunitionCostDto>()?.RelativeCost ?? 0f) > 0f, $"{t.Name} has no cost"));
             float Cost(long type) => db.GetByType(type)!.GetDescriptor<MunitionCostDto>()!.RelativeCost;
-            Assert.Equal(1f, Cost(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb556Ball));
-            Assert.True(Cost(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb25mmApdsT) < Cost(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb120mmApfsds));
-            Assert.True(Cost(Hrot.Core.Tkb.MunitionTkbCatalog.TkbJavelinMissile) >= 100f);
-            Assert.True(Cost(Hrot.Core.Tkb.MunitionTkbCatalog.TkbMk82Bomb) >= 100f);
+            Assert.Equal(1f, Cost(TkbEntityTypes.Munition_556Ball));
+            Assert.True(Cost(TkbEntityTypes.Munition_25mmApdsT) < Cost(TkbEntityTypes.Munition_120mmApfsds));
+            Assert.True(Cost(TkbEntityTypes.Munition_JavelinMissile) >= 100f);
+            Assert.True(Cost(TkbEntityTypes.Munition_Mk82Bomb) >= 100f);
         }
 
         /// <summary>⭐ <c>CE-3198</c> (DESIGN_Missiles_And_Ammo §3b) — the NLAW flies the OVERFLY top attack (1 m over the roof, the charge
@@ -1311,10 +1311,10 @@ namespace Hrot.Map.Common.Tests
         {
             var db = new TkbDatabase();
             Hrot.Core.Tkb.MunitionTkbCatalog.RegisterAll(db);
-            var nlaw = db.GetByType(Hrot.Core.Tkb.MunitionTkbCatalog.TkbNlawMissile)!.GetDescriptor<MissileDto>()!;
+            var nlaw = db.GetByType(TkbEntityTypes.Munition_NlawMissile)!.GetDescriptor<MissileDto>()!;
             Assert.True(nlaw.Overfly);
             Assert.Equal(1f, nlaw.OverflyHeightM);
-            var javelin = db.GetByType(Hrot.Core.Tkb.MunitionTkbCatalog.TkbJavelinMissile)!.GetDescriptor<MissileDto>()!;
+            var javelin = db.GetByType(TkbEntityTypes.Munition_JavelinMissile)!.GetDescriptor<MissileDto>()!;
             Assert.False(javelin.Overfly);
             Assert.True(javelin.TopAttack);
         }
@@ -1331,7 +1331,7 @@ namespace Hrot.Map.Common.Tests
             var munitions = new TkbDatabase();
             Hrot.Core.Tkb.MunitionTkbCatalog.RegisterAll(munitions);
             MissileDto M(long t) => munitions.GetByType(t)!.GetDescriptor<MissileDto>()!;
-            foreach (var sam in new long[] { Hrot.Core.Tkb.MunitionTkbCatalog.TkbStingerMissile, Hrot.Core.Tkb.MunitionTkbCatalog.TkbIglaMissile })
+            foreach (var sam in new long[] { TkbEntityTypes.Munition_StingerMissile, TkbEntityTypes.Munition_IglaMissile })
             {
                 Assert.Equal((GuidanceKind.InfraRed, TargetDomain.Air), (M(sam).Guidance, M(sam).TargetDomain));
                 Assert.True(M(sam).SeekerConeDeg > 0f);
@@ -1339,9 +1339,9 @@ namespace Hrot.Map.Common.Tests
                 Assert.Equal(FuzeKind.Proximity, w.Fuze);
                 Assert.True(w.ProximityFuzeM > 0f && w.FragmentRadiusM > w.ProximityFuzeM, "the fragments reach past the fuze");
             }
-            Assert.True(M(Hrot.Core.Tkb.MunitionTkbCatalog.TkbIglaMissile).FlareRejection < M(Hrot.Core.Tkb.MunitionTkbCatalog.TkbStingerMissile).FlareRejection);
-            foreach (var atgm in new long[] { Hrot.Core.Tkb.MunitionTkbCatalog.TkbTowMissile, Hrot.Core.Tkb.MunitionTkbCatalog.TkbNlawMissile,
-                                              Hrot.Core.Tkb.MunitionTkbCatalog.TkbJavelinMissile, Hrot.Core.Tkb.MunitionTkbCatalog.TkbKornetMissile })
+            Assert.True(M(TkbEntityTypes.Munition_IglaMissile).FlareRejection < M(TkbEntityTypes.Munition_StingerMissile).FlareRejection);
+            foreach (var atgm in new long[] { TkbEntityTypes.Munition_TowMissile, TkbEntityTypes.Munition_NlawMissile,
+                                              TkbEntityTypes.Munition_JavelinMissile, TkbEntityTypes.Munition_KornetMissile })
                 Assert.Equal(TargetDomain.Ground, M(atgm).TargetDomain);
 
             var db = BuildDatabase();
@@ -1451,14 +1451,14 @@ namespace Hrot.Map.Common.Tests
             }
             Assert.True(rounds >= 30, $"only {rounds} rounds");
             string Code(long type) => db.GetByType(type).DisType.ToString();
-            Assert.Equal("2.2.225.1.1.3.0", Code(Hrot.Core.Tkb.MunitionTkbCatalog.TkbTowMissile));        // BGM-71D TOW 2
-            Assert.Equal("2.2.225.1.8.0.0", Code(Hrot.Core.Tkb.MunitionTkbCatalog.TkbJavelinMissile));    // Javelin
-            Assert.Equal("2.2.205.1.2.0.0", Code(Hrot.Core.Tkb.MunitionTkbCatalog.TkbNlawMissile));       // NLAW/MBT-LAW
-            Assert.Equal("2.1.225.1.15.0.0", Code(Hrot.Core.Tkb.MunitionTkbCatalog.TkbStingerMissile));   // Stinger — anti-AIR
-            Assert.Equal("2.9.225.2.85.1.0", Code(Hrot.Core.Tkb.MunitionTkbCatalog.TkbM67Grenade));        // Fragmentation M67
-            Assert.Equal("2.8.225.2.1.5.0", Code(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb556Ball));            // M855 (R-1067)
-            Assert.Equal("2.2.225.2.3.2.0", Code(Hrot.Core.Tkb.MunitionTkbCatalog.Tkb25mmApdsT));          // M791 APDS-T
-            Assert.Equal("8.2.225.2.0.0.0", Code(Hrot.Core.Tkb.MunitionTkbCatalog.TkbFlare));              // an expendable, a flare (SISO, R-1067)
+            Assert.Equal("2.2.225.1.1.3.0", Code(TkbEntityTypes.Munition_TowMissile));        // BGM-71D TOW 2
+            Assert.Equal("2.2.225.1.8.0.0", Code(TkbEntityTypes.Munition_JavelinMissile));    // Javelin
+            Assert.Equal("2.2.205.1.2.0.0", Code(TkbEntityTypes.Munition_NlawMissile));       // NLAW/MBT-LAW
+            Assert.Equal("2.1.225.1.15.0.0", Code(TkbEntityTypes.Munition_StingerMissile));   // Stinger — anti-AIR
+            Assert.Equal("2.9.225.2.85.1.0", Code(TkbEntityTypes.Munition_M67Grenade));        // Fragmentation M67
+            Assert.Equal("2.8.225.2.1.5.0", Code(TkbEntityTypes.Munition_556Ball));            // M855 (R-1067)
+            Assert.Equal("2.2.225.2.3.2.0", Code(TkbEntityTypes.Munition_25mmApdsT));          // M791 APDS-T
+            Assert.Equal("8.2.225.2.0.0.0", Code(TkbEntityTypes.Munition_Flare));              // an expendable, a flare (SISO, R-1067)
         }
 }
 }

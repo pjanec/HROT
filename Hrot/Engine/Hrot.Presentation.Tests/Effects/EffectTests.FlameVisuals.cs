@@ -13,6 +13,7 @@ using Fdp.Toolkit.Tkb.Domain;
 using Hrot.Core.Tkb;
 using Hrot.UI.Common.Effects;
 using Xunit;
+using Hrot.Map.Common;
 
 namespace Hrot.Presentation.Tests.Effects;
 
@@ -78,7 +79,7 @@ public sealed partial class EffectTests
     [Fact]
     public void Flame_U5_TheJetHasItsDefaultVisual_InTheCatalogue()
     {
-        var look = EffectTkbCatalog.VisualOf(null, EffectTkbCatalog.FlameJet);
+        var look = EffectTkbCatalog.VisualOf(null, TkbEntityTypes.Effect_FlameJet);
         Assert.NotNull(look);
         Assert.Equal(EffectKind.FlameJet, look!.Kind);
         Assert.True(look.Size > 0f);
@@ -215,7 +216,7 @@ public sealed partial class EffectTests
         Assert.Equal(new Vector2(120f, 80f) + f + l, a); Assert.Equal(new Vector2(120f, 80f) - f - l, c);
         Assert.Equal(30f, Vector2.Distance(a, b), 3); Assert.Equal(12f, Vector2.Distance(b, c), 3);
 
-        var round = new EffectLayer.Resolved(EffectTkbCatalog.VisualOf(null, EffectTkbCatalog.DecalMedium)!, Vector3.Zero, Vector3.Zero, 0f, 1f, default);
+        var round = new EffectLayer.Resolved(EffectTkbCatalog.VisualOf(null, TkbEntityTypes.Effect_DecalMedium)!, Vector3.Zero, Vector3.Zero, 0f, 1f, default);
         var list = new List<EffectLayer.Resolved> { round, scorch };
         EffectLayer.SortForDraw(list);
         Assert.Equal(new Vector2(30f, 12f), list[0].Rect);               // the scorch first: the impact decal lies over it

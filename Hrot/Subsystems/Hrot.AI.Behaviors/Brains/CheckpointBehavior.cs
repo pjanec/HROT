@@ -13,6 +13,7 @@ using Fdp.Toolkit.Squad;
 using Fdp.Toolkit.Squad.Maneuvers;
 using Fdp.Toolkit.Squad.Primitives;
 using Hrot.Map.Definitions.Behavior;
+using Hrot.Map.Common;
 
 namespace Hrot.AI.Behaviors.Brains
 {
@@ -119,7 +120,7 @@ namespace Hrot.AI.Behaviors.Brains
         {
             if (authored > 0f) return authored;
             var db = world.HasSingleton<Fdp.Interfaces.ITkbDatabase>() ? world.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>() : null;
-            var w = Fdp.Toolkit.Tkb.Parameters.ParameterResolver.WarheadOnly(db, charge != 0 ? charge : Hrot.Core.Tkb.MunitionTkbCatalog.TkbExplosiveCharge);
+            var w = Fdp.Toolkit.Tkb.Parameters.ParameterResolver.WarheadOnly(db, charge != 0 ? charge : TkbEntityTypes.Munition_ExplosiveCharge);
             if (w == null || w.BlastLethalRadiusM <= 0f) return DefaultStandOffM;
             return Math.Clamp(w.BlastLethalRadiusM * StandOffPerLethalRadius, MinStandOffM, MaxStandOffM);
         }

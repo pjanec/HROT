@@ -509,7 +509,7 @@ public sealed class AirDefenceVehicleModelRail
 
         // the shot, as the sim raises it: mount 0 fires the SAM missile from the muzzle (the canister's mouth) — round 1 of 4: ammunition 4 → 3
         Assert.True(Fdp.Toolkit.Combat.Muzzle.TryOf(world, scene.Sam, 0, out var mouth, out var forward));
-        const long Missile = Hrot.Core.Tkb.MunitionTkbCatalog.TkbRadarSamMissile;
+        const long Missile = TkbEntityTypes.Munition_RadarSamMissile;
         world.Bus.Publish(new Fdp.Toolkit.Combat.Events.WeaponFireNotification
         {
             Shooter = scene.Sam, WeaponIndex = 0, AmmoGuid = Missile, Quantity = 1, FiredAt = (SimInstant)scene.Now,
@@ -531,7 +531,7 @@ public sealed class AirDefenceVehicleModelRail
         var effects = scene.Effects.Resolve();
         var flash = Assert.Single(effects, r => r.Look.Kind == EffectKind.MuzzleFlash);
         var smoke = Assert.Single(effects, r => r.Look.Kind == EffectKind.Smoke);
-        Assert.Equal(Hrot.Core.Tkb.EffectTkbCatalog.VisualOf(tkb, Hrot.Core.Tkb.EffectTkbCatalog.MissileLaunchFlash)!.ColorHex, flash.Look.ColorHex);   // the SAM's own flash, not a calibre default
+        Assert.Equal(Hrot.Core.Tkb.EffectTkbCatalog.VisualOf(tkb, TkbEntityTypes.Effect_MissileLaunchFlash)!.ColorHex, flash.Look.ColorHex);   // the SAM's own flash, not a calibre default
         Assert.True(Vector3.Distance(flash.At, mouth) < 0.5f, $"the flash is at the canister's mouth: {flash.At} vs {mouth}");
         Assert.True(Vector3.Distance(smoke.At, mouth) < 0.5f, $"and so is the smoke it leaves: {smoke.At} vs {mouth}");
         // ⭐ the mouth is where a COVER sits: the muzzle is on the top-left canister's front (the TKB's offset = the kit's cover)

@@ -70,8 +70,8 @@ namespace Hrot.Map.Common.Tests
         [Fact]
         public void TheRpgRocket_DoesItsFullStatedDamage_OnEveryFace_AndTheThirdHitKills_TheFirstTwoDoNot()
         {
-            var rpg = MountOf(UrbanCombatTkbCatalog.TkbInsurgent, 0);   // the RPG man's launcher
-            Assert.Equal(MunitionTkbCatalog.TkbRpg7Rocket, unchecked((long)rpg.AmmoGuid));
+            var rpg = MountOf(TkbEntityTypes.Urban_Insurgent, 0);   // the RPG man's launcher
+            Assert.Equal(TkbEntityTypes.Munition_Rpg7Rocket, unchecked((long)rpg.AmmoGuid));
             foreach (var face in Faces)
                 Assert.Equal(rpg.DamagePerHit, HitOn(rpg, face));
 
@@ -88,7 +88,7 @@ namespace Hrot.Map.Common.Tests
         /// <summary>The rocket's blast on the hull at the burst point (distance 0) — an UPPER bound: no barrier, no shadow, full falloff.</summary>
         private static float WorstBlastOnTheHull()
         {
-            var w = Fdp.Toolkit.Tkb.Parameters.ParameterResolver.WarheadOnly(Db, MunitionTkbCatalog.TkbRpg7Rocket)!;
+            var w = Fdp.Toolkit.Tkb.Parameters.ParameterResolver.WarheadOnly(Db, TkbEntityTypes.Munition_Rpg7Rocket)!;
             float susceptibility = ArmorModel.BlastSusceptibility(Dozer(), 4f);
             return w.BlastLethalDamage * AreaEffect.BlastFalloff(0f, w.BlastLethalRadiusM, w.BlastInjuryRadiusM) * susceptibility;
         }

@@ -228,7 +228,7 @@ namespace Hrot.Core.Tkb
             Beard = S(Dark(nameof(OutfitBeard.Beard), 70f), Dark(nameof(OutfitBeard.Moustache), 15f), Dark(nameof(OutfitBeard.None), 15f)),
         };
 
-        // ── ⭐ CE-4648 (R-1065) — the Native American warrior's look, one wardrobe (backend's type 2016, FunTkbCatalog.TkbNativeWarrior, wears it — CE-4650 NA-2's stand-in wardrobe folded into this one at the merge of 2026-11-17: shared, never two) ──
+        // ── ⭐ CE-4648 (R-1065) — the Native American warrior's look, one wardrobe (backend's type 2016, Hrot.Map.Common.TkbEntityTypes.Fun_NativeWarrior, wears it — CE-4650 NA-2's stand-in wardrobe folded into this one at the merge of 2026-11-17: shared, never two) ──
 
         private static readonly string BuckskinTan = C(201, 160, 106), BuckskinWarm = C(184, 140, 88), BuckskinPale = C(214, 180, 128), LeggingBrown = C(156, 118, 70), LeggingDark = C(130, 96, 58),
             BandRed = C(140, 42, 36), BandBlack = C(24, 24, 26), BandBlue = C(40, 70, 130), BlackHair = C(20, 18, 18);

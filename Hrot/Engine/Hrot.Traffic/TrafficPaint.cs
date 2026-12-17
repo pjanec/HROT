@@ -1,5 +1,6 @@
 using System.Text;
 using Hrot.Core.Tkb;
+using Hrot.Map.Common;
 
 namespace Hrot.Traffic;
 
@@ -26,8 +27,8 @@ public static class TrafficPaint
     /// <summary>The paint of vehicle <paramref name="vehicleId"/> of TKB type <paramref name="tkbType"/>.</summary>
     public static uint Of(string vehicleId, long tkbType)
     {
-        var palette = tkbType == UrbanCombatTkbCatalog.TkbTrafficBus ? BusPalette
-                    : tkbType == UrbanCombatTkbCatalog.TkbTrafficTruck ? TruckPalette
+        var palette = tkbType == TkbEntityTypes.Urban_TrafficBus ? BusPalette
+                    : tkbType == TkbEntityTypes.Urban_TrafficTruck ? TruckPalette
                     : CarPalette;
         uint h = 2166136261u;                       // FNV-1a, 32 bit
         foreach (byte b in Encoding.UTF8.GetBytes(vehicleId ?? string.Empty)) { h ^= b; h *= 16777619u; }

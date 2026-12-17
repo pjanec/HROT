@@ -18,8 +18,8 @@ public static class EntityKinds
         if (world.IsComponentTypeRegistered<TkbIdentity>() && world.HasComponent<TkbIdentity>(e))
         {
             long tkb = world.GetComponentRO<TkbIdentity>(e).TkbType;
-            if (tkb == AuthoredRules.TkbObjective) return new EntityKind("Objective", "thing/objective");
-            if (tkb == AuthoredRules.TkbTrigger) return new EntityKind("Trigger", "thing/trigger");
+            if (tkb == Hrot.Map.Common.TkbEntityTypes.Objective) return new EntityKind("Objective", "thing/objective");
+            if (tkb == Hrot.Map.Common.TkbEntityTypes.Trigger) return new EntityKind("Trigger", "thing/trigger");
         }
         var chain = EntityClassTable.Default.Chain(world.GetDisType(e));
         return chain.Count == 0 ? null : new EntityKind(chain[chain.Count - 1].ShownName, "thing/entity");   // ⭐ CE-4973 (LC-47) — never the table's " (HROT)" tag (the Attack target list read "Infantry (HROT)")

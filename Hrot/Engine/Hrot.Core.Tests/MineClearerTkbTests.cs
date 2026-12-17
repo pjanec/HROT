@@ -46,7 +46,7 @@ namespace Hrot.Map.Common.Tests
                 float belly = Fdp.Toolkit.Combat.ArmorModel.ArmourFor(platform, Fdp.Toolkit.Combat.Facing.Bottom, Fdp.Toolkit.Combat.Penetrator.Kinetic);
                 Assert.True(belly > 0f && belly < MunitionTkbCatalog.AntiTankMinePenetrationMm, $"type {type}: belly {belly} mm vs the mine's {MunitionTkbCatalog.AntiTankMinePenetrationMm} mm");
             }
-            foreach (int mine in new[] { MunitionTkbCatalog.TkbMineAntiPersonnel, MunitionTkbCatalog.TkbMineAntiTank, MunitionTkbCatalog.TkbLineCharge })
+            foreach (int mine in new[] { TkbEntityTypes.Munition_MineAntiPersonnel, TkbEntityTypes.Munition_MineAntiTank, TkbEntityTypes.Munition_LineCharge })
             {
                 var warhead = Db.GetByType(mine)!.GetDescriptor<WarheadDto>();
                 Assert.NotNull(warhead);

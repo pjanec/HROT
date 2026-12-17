@@ -34,11 +34,11 @@ public sealed class CrouchBesideOwnMortarTests
     {
         var db = BuiltIn();
         WeaponMountDto Mount(long type, int i) => db.GetByType(type)!.GetDescriptor<WeaponSuiteDto>()!.Mounts[i];
-        Assert.True(MunitionTkbCatalog.IsMortar(db, Mount(UrbanCombatTkbCatalog.TkbMortarTeam, 0)), "the MortarTeam's 81 mm (a bomb, no category)");
+        Assert.True(MunitionTkbCatalog.IsMortar(db, Mount(TkbEntityTypes.Urban_MortarTeam, 0)), "the MortarTeam's 81 mm (a bomb, no category)");
         Assert.True(MunitionTkbCatalog.IsMortar(db, Mount(TkbEntityTypes.WeaponSystem_Mortar81, 0)), "the crewed 81 mm tube (category Mortar)");
-        Assert.False(MunitionTkbCatalog.IsMortar(db, Mount(UrbanCombatTkbCatalog.TkbInfantrySoldier, 0)), "a rifle");
-        Assert.False(MunitionTkbCatalog.IsMortar(db, Mount(UrbanCombatTkbCatalog.TkbInfantrySoldier, 1)), "a pistol");
-        Assert.False(MunitionTkbCatalog.IsMortar(db, Mount(UrbanCombatTkbCatalog.TkbGrenadier, 1)), "a hand grenade");
+        Assert.False(MunitionTkbCatalog.IsMortar(db, Mount(TkbEntityTypes.Urban_InfantrySoldier, 0)), "a rifle");
+        Assert.False(MunitionTkbCatalog.IsMortar(db, Mount(TkbEntityTypes.Urban_InfantrySoldier, 1)), "a pistol");
+        Assert.False(MunitionTkbCatalog.IsMortar(db, Mount(TkbEntityTypes.Urban_Grenadier, 1)), "a hand grenade");
         Assert.False(MunitionTkbCatalog.IsMortar(db, null));
     }
 
@@ -62,9 +62,9 @@ public sealed class CrouchBesideOwnMortarTests
             return world.GetComponentRO<StanceIntent>(man).TargetStance;
         }
 
-        Assert.Equal(StanceId.Crouched, Fire(Man(UrbanCombatTkbCatalog.TkbMortarTeam), 0));
-        Assert.Equal(StanceId.Standing, Fire(Man(UrbanCombatTkbCatalog.TkbInfantrySoldier), 0));   // his rifle
-        Assert.Equal(StanceId.Standing, Fire(Man(UrbanCombatTkbCatalog.TkbInfantrySoldier),
+        Assert.Equal(StanceId.Crouched, Fire(Man(TkbEntityTypes.Urban_MortarTeam), 0));
+        Assert.Equal(StanceId.Standing, Fire(Man(TkbEntityTypes.Urban_InfantrySoldier), 0));   // his rifle
+        Assert.Equal(StanceId.Standing, Fire(Man(TkbEntityTypes.Urban_InfantrySoldier),
                                              (byte)WeaponSystems.ControlledMountBase));             // a crewed tube: he kneels in its seat
     }
 }

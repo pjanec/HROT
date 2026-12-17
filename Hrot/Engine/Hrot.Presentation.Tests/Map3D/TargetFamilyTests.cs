@@ -7,6 +7,7 @@ using Hrot.UI.Common.AddEntity;
 using Hrot.UI.Common.Map3D;
 using Raylib_cs;
 using Xunit;
+using Hrot.Map.Common;
 
 namespace Hrot.Presentation.Tests.Map3D;
 
@@ -18,8 +19,8 @@ namespace Hrot.Presentation.Tests.Map3D;
 /// </summary>
 public sealed class TargetFamilyTests
 {
-    private static readonly int[] Six = { UrbanCombatTkbCatalog.TkbArcheryTarget, UrbanCombatTkbCatalog.TkbRoundTenRing, UrbanCombatTkbCatalog.TkbFullSilhouette, UrbanCombatTkbCatalog.TkbHalfSilhouette,
-                                          UrbanCombatTkbCatalog.TkbHeadTarget, UrbanCombatTkbCatalog.TkbNoShootSilhouette };
+    private static readonly int[] Six = { (int)TkbEntityTypes.Urban_ArcheryTarget, (int)TkbEntityTypes.Urban_RoundTenRing, (int)TkbEntityTypes.Urban_FullSilhouette, (int)TkbEntityTypes.Urban_HalfSilhouette,
+                                          (int)TkbEntityTypes.Urban_HeadTarget, (int)TkbEntityTypes.Urban_NoShootSilhouette };
 
     [Fact]
     public void U1b_TheSixTargetTypes_AreTheTargetFamily_FromTheFaceReadersOwnRule()
@@ -70,7 +71,7 @@ public sealed class TargetFamilyTests
     public void U1b_ThePictureOfTheTenRing_IsDrawnFromItsZones()
     {
         var db = Map3DTests.BuiltIn();
-        int type = UrbanCombatTkbCatalog.TkbRoundTenRing;
+        int type = (int)TkbEntityTypes.Urban_RoundTenRing;
         var face = TargetScoring.FaceOf(db.GetByType(type), out _)!;
         var img = TargetFacePictures.PictureOf(type, face);
         Assert.Equal((int)(face.Width * TargetFacePictures.PixelsPerMetre), img.Width); Assert.Equal((int)(face.Height * TargetFacePictures.PixelsPerMetre), img.Height);

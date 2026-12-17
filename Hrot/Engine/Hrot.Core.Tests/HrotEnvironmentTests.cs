@@ -70,7 +70,7 @@ namespace Hrot.Map.Common.Tests
         public void CreateTkb_TheMunitionTypes_ResolveTheirWarheadsByName_AndAreHiddenFromThePalette()
         {
             var tkb = HrotEnvironment.CreateTkb();
-            foreach (var type in new long[] { Hrot.Core.Tkb.MunitionTkbCatalog.TkbM67Grenade, Hrot.Core.Tkb.MunitionTkbCatalog.Tkb81mmMortarHe })
+            foreach (var type in new long[] { TkbEntityTypes.Munition_M67Grenade, TkbEntityTypes.Munition_81mmMortarHe })
             {
                 Assert.True(tkb.TryGetByType(type, out var t), $"munition type {type} is missing");
                 Assert.Equal(2, t.DisType.Kind);
@@ -93,11 +93,11 @@ namespace Hrot.Map.Common.Tests
             var tkb = HrotEnvironment.CreateTkb();
             foreach (var (gunType, ammo) in new (long, long)[]
                      {
-                         (TkbEntityTypes.WeaponSystem_Mortar60, Hrot.Core.Tkb.MunitionTkbCatalog.Tkb60mmMortarHe),
-                         (TkbEntityTypes.WeaponSystem_Mortar81, Hrot.Core.Tkb.MunitionTkbCatalog.Tkb81mmMortarHe),
-                         (TkbEntityTypes.WeaponSystem_Mortar120, Hrot.Core.Tkb.MunitionTkbCatalog.Tkb120mmMortarHe),
-                         (TkbEntityTypes.WeaponSystem_Howitzer105, Hrot.Core.Tkb.MunitionTkbCatalog.Tkb105mmHowitzerHe),
-                         (TkbEntityTypes.Sph_M109, Hrot.Core.Tkb.MunitionTkbCatalog.Tkb155mmHowitzerHe),
+                         (TkbEntityTypes.WeaponSystem_Mortar60, TkbEntityTypes.Munition_60mmMortarHe),
+                         (TkbEntityTypes.WeaponSystem_Mortar81, TkbEntityTypes.Munition_81mmMortarHe),
+                         (TkbEntityTypes.WeaponSystem_Mortar120, TkbEntityTypes.Munition_120mmMortarHe),
+                         (TkbEntityTypes.WeaponSystem_Howitzer105, TkbEntityTypes.Munition_105mmHowitzerHe),
+                         (TkbEntityTypes.Sph_M109, TkbEntityTypes.Munition_155mmHowitzerHe),
                      })
             {
                 Assert.True(tkb.TryGetByType(ammo, out var round), $"munition type {ammo} is missing");

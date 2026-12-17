@@ -8,6 +8,7 @@ using Fdp.Toolkit.Replication.Components;
 using Hrot.Core.Tkb;
 using Hrot.Look.Effects;
 using Hrot.Map.Common.Components;
+using Hrot.Map.Common;
 
 namespace Hrot.Look.Tests;
 
@@ -85,28 +86,28 @@ public sealed class EffectRulesTests
         var specs = new List<EffectSpec>();
         EffectRules.ForFrame(world, tkb, specs);
 
-        var flash = Assert.Single(specs, s => s.EffectType == EffectTkbCatalog.MuzzleFlashLarge);
+        var flash = Assert.Single(specs, s => s.EffectType == TkbEntityTypes.Effect_MuzzleFlashLarge);
         Assert.NotNull(flash.Anchor);
         Assert.Equal(tank, flash.Anchor!.Value.Shooter);
         Assert.Equal(new Vector3(800, 0, 5), (Vector3)flash.Anchor.Value.Toward);
         Assert.Equal((Fdp.Toolkit.Tkb.Domain.EffectKind.MuzzleFlash, EffectSurface.Air), (flash.Kind, flash.Surface));
-        Assert.Equal(EffectTkbCatalog.VisualOf(tkb, EffectTkbCatalog.MuzzleFlashLarge)!.Duration, flash.Lifetime);
-        Assert.DoesNotContain(specs, s => s.EffectType == EffectTkbCatalog.Tracer);   // ⛔ LR-4
+        Assert.Equal(EffectTkbCatalog.VisualOf(tkb, TkbEntityTypes.Effect_MuzzleFlashLarge)!.Duration, flash.Lifetime);
+        Assert.DoesNotContain(specs, s => s.EffectType == TkbEntityTypes.Effect_Tracer);   // ⛔ LR-4
 
-        var big = Assert.Single(specs, s => s.EffectType == EffectTkbCatalog.ExplosionLarge);
+        var big = Assert.Single(specs, s => s.EffectType == TkbEntityTypes.Effect_ExplosionLarge);
         Assert.Equal((EffectTkbCatalog.CalibreClass.Large, EffectSurface.Ground), (big.SizeClass, big.Surface));
-        var mark = Assert.Single(specs, s => s.EffectType == EffectTkbCatalog.DecalLarge);
+        var mark = Assert.Single(specs, s => s.EffectType == TkbEntityTypes.Effect_DecalLarge);
         Assert.Equal(new Vector3(50, 20, 0), mark.At);                                 // on the ground under the burst (no terrain here: z 0)
-        var onTank = Assert.Single(specs, s => s.EffectType == EffectTkbCatalog.ExplosionSmall);
+        var onTank = Assert.Single(specs, s => s.EffectType == TkbEntityTypes.Effect_ExplosionSmall);
         Assert.Equal(EffectSurface.Vehicle, onTank.Surface);
-        Assert.DoesNotContain(specs, s => s.EffectType == EffectTkbCatalog.DecalSmall);   // VE-M: no mark on a body
+        Assert.DoesNotContain(specs, s => s.EffectType == TkbEntityTypes.Effect_DecalSmall);   // VE-M: no mark on a body
         // ⭐ CE-11010 (RR-10) — each effect a HIT made says what it struck (the explosion on the tank names the tank; the ground burst names none); a shot's flash says nothing
         Assert.Equal((tank, (byte)EffectSurface.Vehicle, 25f), (onTank.Cause!.Value.Target, onTank.Cause.Value.Surface, onTank.Cause.Value.Damage));
         Assert.Equal((Entity.Null, (byte)EffectSurface.Ground, 1100f), (big.Cause!.Value.Target, big.Cause.Value.Surface, big.Cause.Value.Damage));
         Assert.Equal(Entity.Null, mark.Cause!.Value.Target);
         Assert.Null(flash.Cause);
         // ⭐ the order the map makes them: the shot's flash, then each detonation's explosion and its mark
-        Assert.Equal([EffectTkbCatalog.MuzzleFlashLarge, EffectTkbCatalog.ExplosionLarge, EffectTkbCatalog.DecalLarge, EffectTkbCatalog.ExplosionSmall],
+        Assert.Equal([TkbEntityTypes.Effect_MuzzleFlashLarge, TkbEntityTypes.Effect_ExplosionLarge, TkbEntityTypes.Effect_DecalLarge, TkbEntityTypes.Effect_ExplosionSmall],
                      specs.Select(s => s.EffectType).ToArray());
     }
 
