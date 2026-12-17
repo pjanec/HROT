@@ -1,5 +1,5 @@
 <!--STATUS
-state: LIVE
+state: WITHDRAWN
 build-state: READY-TO-BUILD
 updated: 2026-10-28
 current-answer: §13.8 (CE-209 slice S9 AS BUILT, 2026-09-09) -- THE SELF-CONTAINED MODE IS
@@ -41,6 +41,12 @@ related-designs:
     IDebugDrawSink3D) into shared code — Stride keeps its sink, the map adds a Raylib one. Stride stays untouched otherwise
     (user, 2026-10-10). DESIGN_Godot_3D_Viewer.md is the DEFERRED Godot alternative.
 -->
+
+> ⛔⛔ **RETIRED `2026-12-17` (ui, CE-6561, R-1070) — Stride is deleted from the repository.** 🔒 User: *"go ahead and retire Stride as laid out, keeping
+> StrideRenderModelDefDto and the general interfaces"*. Basis: R-250 (*"Stride was a step toward a full replacement, not the final engine"*) and the later
+> "leave Stride out" rulings; 3-D went to the Unreal image generator and the 3-D map. The code lives on in git history only. **Read everything below as
+> history.** Kept from it: the general seams (`ISceneGeometrySource`, `ILosService`, the crowd provider, `IWorldQuery`) and the collision-shape descriptor
+> (`CollisionShapeDto`, was `StrideRenderModelDefDto`, CE-6562).
 
 > ⛔ **SUPERSEDED `2026-10-28` (R-4095, CE-4077):** `BdcReplicationModule.cs:87` (the third `DeadReckoningSyncSystem` registration) was removed with the BDC stack; two registrations remain. The reasoning below is kept as the record of that stack; do not read it as a live host.
 

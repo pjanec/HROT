@@ -2,7 +2,7 @@
 # (directly or through a nested struct). Used by docs/UX/DESIGN_Review_Perspective.md §6 (M1 / M2). Usage: python3 scripts/probe-recorded-components.py out.json
 # ⚠ a source parse, not reflection: "recorded" = no NoReplay / Transient policy; a type registered without [ComponentId] is missed.
 import os,re,json,sys
-roots=['FDP','Hrot','Stride']
+roots=['FDP','Hrot']
 decl=re.compile(r'((?:\[[^\]\n]*\]\s*)+)(?:public|internal)\s+(?:sealed\s+|readonly\s+|partial\s+|unsafe\s+|ref\s+)*(record\s+struct|record\s+class|record|struct|class)\s+(\w+)')
 anytype=re.compile(r'(?:public|internal|private)?\s*(?:sealed\s+|readonly\s+|partial\s+|unsafe\s+)*(record\s+struct|struct|record|class)\s+(\w+)[^{;]*\{')
 def body(src,i):

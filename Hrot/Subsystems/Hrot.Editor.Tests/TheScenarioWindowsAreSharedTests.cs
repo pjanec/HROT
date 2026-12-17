@@ -314,7 +314,6 @@ public sealed class TheScenarioWindowsAreSharedTests
     [InlineData("Hrot/Subsystems/Hrot.SimHost/SimHostSubsystem.cs",             false)]
     [InlineData("Hrot/Subsystems/Hrot.Player/PlayerSubsystem.cs",                       false)]
     [InlineData("Hrot/Subsystems/Hrot.ReplayBrowser/ReplayBrowserSubsystem.cs", true)]
-    [InlineData("Stride/HrotStrideApp.Game/StrideNodeShell.cs",                 false)]
     public void EveryEcsHostComposesTheSharedDetailsPanel(string file, bool buildsItsMapHere)
     {
         var text = HostSource.ReadRelative(file.Split('/'));

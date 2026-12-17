@@ -14,6 +14,5 @@ namespace Fdp.Examples.Common.Constants
         public const string TerrainClamping    = "terrainclamping";
         public const string ParallelEpisodes    = "parallelepisodes";
         public const string DistributedTank    = "distributedtank";
-        public const string UrbanCombat        = "urbancombat";
     }
 }

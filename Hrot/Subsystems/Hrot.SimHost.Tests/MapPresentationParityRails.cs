@@ -374,7 +374,6 @@ namespace Hrot.SimHost.Tests
         // ⭐ CE-140 step 3 host (a) — the Stride NODE was missing from this list. It obtains the set
         //   through EntityCreationPack.Build, and adding it makes the rail cover every host that has a
         //   TKB spawn path rather than the five that happened to be here first.
-        [InlineData("Hrot/Subsystems/Hrot.NodeComposition/StrideNodeBootstrapper.cs")]
         public void EveryTkbSpawningHost_ObtainsTheSharedTranslatorSet(string relativePath)
         {
             var src = CompositionRootSource.ReadEffectiveRoot(relativePath);   // ⭐ macros debt A7 — the root + the bootstrapper it delegates to (CE-1446)
@@ -411,17 +410,6 @@ namespace Hrot.SimHost.Tests
               + "(TkbTranslatorSet.Base) nor through EntityCreationPack.Build. A composition root that "
               + "hand-rolls its own list is how CE-137/138/139 happened. "
               + "⚠ Comments are stripped before this check, so documenting the call does not satisfy it.");
-        }
-
-        /// <summary>⭐ CE-518 ① — the Stride editor hosts an <c>EditorSubsystem</c> (CE-209) and builds no
-        /// translator list of its own, so the editor's pack is its set.</summary>
-        [Fact]
-        public void TheStrideEditorObtainsItsSetThroughTheHostedEditor()
-        {
-            var code = StripComments(ReadRepoSource("Stride/HrotStrideApp.Game/EditorStrideSubsystem.cs"));
-            Assert.Contains("new EditorSubsystem(", code, System.StringComparison.Ordinal);
-            Assert.DoesNotContain("new List<ITkbEntityTranslator>", code, System.StringComparison.Ordinal);
-            Assert.DoesNotContain("new System.Collections.Generic.List<Fdp.Toolkit.Tkb.ITkbEntityTranslator>", code, System.StringComparison.Ordinal);
         }
 
         // ⭐ CE-160: these two helpers were PRIVATE here and a second rail family needed them.

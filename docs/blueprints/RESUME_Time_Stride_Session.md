@@ -9,6 +9,13 @@ stale-below: §0's "head at write time", §2's "next task" (the MCP harness — 
   and §3's batch list. Read RESUME_Mcp_Lane_Session.md instead.
 known-conflict: none.
 -->
+
+> ⛔⛔ **RETIRED `2026-12-17` (ui, CE-6561, R-1070) — Stride is deleted from the repository.** 🔒 User: *"go ahead and retire Stride as laid out, keeping
+> StrideRenderModelDefDto and the general interfaces"*. Basis: R-250 (*"Stride was a step toward a full replacement, not the final engine"*) and the later
+> "leave Stride out" rulings; 3-D went to the Unreal image generator and the 3-D map. The code lives on in git history only. **Read everything below as
+> history.** Kept from it: the general seams (`ISceneGeometrySource`, `ILosService`, the crowd provider, `IWorldQuery`) and the collision-shape descriptor
+> (`CollisionShapeDto`, was `StrideRenderModelDefDto`, CE-6562).
+
 # RESUME — the **TIME → STRIDE** implementation session
 
 > ⛔ **Self-contained. Assumes no prior conversation.** ⭐ You are an **implementation** session, not

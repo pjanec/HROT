@@ -2387,10 +2387,10 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // тн
             var kin = t.GetDescriptor<VehicleParametersDto>();
             float length = Positive(sim?.Length, kin?.Length) ?? size.X;
             float width = Positive(sim?.Width, kin?.Width) ?? size.Y;
-            float height = Positive(sim?.Height, t.GetDescriptor<StrideRenderModelDefDto>()?.ShapeHeight) ?? size.Z;
+            float height = Positive(sim?.Height, t.GetDescriptor<CollisionShapeDto>()?.ShapeHeight) ?? size.Z;
             size = new Vector3(length, width, height);
         }
-        else if (family == VisualFamily.Person && Positive(t.GetDescriptor<StrideRenderModelDefDto>()?.ShapeHeight) is { } tall)
+        else if (family == VisualFamily.Person && Positive(t.GetDescriptor<CollisionShapeDto>()?.ShapeHeight) is { } tall)
         {
             size *= tall / size.Z;
         }

@@ -36,7 +36,7 @@ public sealed class NoWorldBusReadOutsideTheFrameworkTests
         var root = new DirectoryInfo(TestRepo.Root);
         var hits = new List<string>();
         int scanned = 0;
-        foreach (var top in new[] { "FDP", "Hrot", "Stride" })
+        foreach (var top in new[] { "FDP", "Hrot" })
         {
             var dir = Path.Combine(root.FullName, top);
             if (!Directory.Exists(dir)) continue;

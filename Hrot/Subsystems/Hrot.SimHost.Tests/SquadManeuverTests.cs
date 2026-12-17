@@ -2544,8 +2544,7 @@ namespace Hrot.SimHost.Tests
                             File.ReadAllText(Path.Combine(root!, "Hrot/Subsystems/Hrot.SimHost/RoleCapabilityTable.cs")));
             Assert.Equal(1, Declarations("Hrot/Subsystems/Hrot.Player/PlayerNodeBootstrapper.cs"));
             foreach (string brainPlan in new[] { "Hrot/Subsystems/Hrot.CGF/CgfSubsystem.cs", "Hrot/Subsystems/Hrot.CGF/CgfNodeBootstrapper.cs",
-                                                 "Hrot/Subsystems/Hrot.SimHost/SimHostNodeBootstrapper.cs", "Hrot/Subsystems/Hrot.Editor/EditorNodeBootstrapper.cs",
-                                                 "Stride/HrotStrideApp.Game/StrideCapabilities.cs" })
+                                                 "Hrot/Subsystems/Hrot.SimHost/SimHostNodeBootstrapper.cs", "Hrot/Subsystems/Hrot.Editor/EditorNodeBootstrapper.cs" })
                 Assert.Equal(0, Declarations(brainPlan));
             Assert.Contains("StaffInboxSystem(", File.ReadAllText(Path.Combine(root!, "Hrot/Subsystems/Hrot.CGF/CgfLogicPack.cs")));
         }

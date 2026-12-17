@@ -1,3 +1,15 @@
+<!--STATUS
+state: WITHDRAWN
+updated: 2026-12-17
+current-answer: nothing — the project is RETIRED and deleted
+stale-below: the whole document (history)
+superseded-by: scenarios/ (the HROT feature-test scenarios, checked by scripts/scenario-regression.sh)
+-->
+
+> ⛔ **RETIRED `2026-12-17` (ui, CE-6560).** 🔒 User: *"retire the old demo"*. The project and its tests were deleted; DEM1 had marked it legacy "until
+> explicitly deprecated" ([DEM1-DESIGN.md](../../../designs/demos-1/DEM1-DESIGN.md)). Its successor `UrbanCombatNewScenario` was retired the same day.
+> What it demonstrated is covered by the HROT scenarios under `scenarios/`, checked by the scenario regression suite.
+
 # Fdp.Examples.UrbanCombat
 
 | Field | Value |

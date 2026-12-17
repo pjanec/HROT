@@ -65,7 +65,7 @@ public static class PersonLook
     /// <summary>A person type's height (m): its engine-neutral geometry, else its model's shape height, else the default (as the map sizes his box).</summary>
     public static float HeightOf(TkbTemplate t)
         => t.GetDescriptor<BodyGeometryDto>() is { Length: > 0f, Width: > 0f, Height: > 0f } g ? g.Height
-         : t.GetDescriptor<StrideRenderModelDefDto>()?.ShapeHeight is > 0f and var tall ? tall : DefaultSize.Z;
+         : t.GetDescriptor<CollisionShapeDto>()?.ShapeHeight is > 0f and var tall ? tall : DefaultSize.Z;
 
     /// <summary>⭐ CE-4635 (flame weapons §8 U-3) — is this man ON FIRE at <paramref name="now"/> (sim s)? The replicated <c>EffectState.BurningUntil</c>
     /// (<see cref="Fdp.Toolkit.Combat.Effects.IsBurning(ISimulationView, Entity, double)"/>), exposed beside his other looks: the same answer on every node and

@@ -15,7 +15,7 @@ public sealed class PickReferencesAreWiredOnEveryHostTests
     public void EveryProductionCanvasMapPickAdapter_IsBuiltOverTheHostsRepository()
     {
         var found = new List<string>();
-        foreach (var tree in new[] { "Hrot", "Stride" })
+        foreach (var tree in new[] { "Hrot" })
         {
             var dir = Path.Combine(TestRepo.Root, tree);
             if (!Directory.Exists(dir)) continue;

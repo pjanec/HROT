@@ -35,7 +35,7 @@ namespace Hrot.UI.Common
         public static void Change(DeveloperSettings settings)
         {
             Current = settings;
-            SafeTextFile.TryWrite(UserFiles.TryPathOf(FileName), JsonSerializer.Serialize(settings, new JsonSerializerOptions { WriteIndented = true }));
+            SafeTextFile.TryWrite(UserFiles.TryPathOf(FileName), JsonSerializer.Serialize(settings, Fdp.Core.Serialization.FdpJsonOptionsRegistry.Indented));
         }
 
         /// <summary>The file at <paramref name="path"/>; <see cref="Default"/> when it is missing or unreadable (never throws).</summary>
@@ -43,7 +43,7 @@ namespace Hrot.UI.Common
         {
             var text = SafeTextFile.TryRead(path);
             if (string.IsNullOrWhiteSpace(text)) return Default;
-            try { return JsonSerializer.Deserialize<DeveloperSettings>(text!) ?? Default; }
+            try { return JsonSerializer.Deserialize<DeveloperSettings>(text!, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed) ?? Default; }
             catch (Exception) { return Default; }
         }
     }

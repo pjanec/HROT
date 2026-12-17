@@ -108,7 +108,6 @@ def measure(path, start, end, label=None):
 ROOTS = [
     ("Hrot/Subsystems/Hrot.CGF/CgfSubsystem.cs",          509,  1192, "CGF (inline)"),
     ("Hrot/Subsystems/Hrot.Editor/EditorSubsystem.cs",    949,  1884, "Editor (inline)"),
-    ("Stride/HrotStrideApp.Game/EditorStrideSubsystem.cs", 509,  718, "Stride editor (inline)"),
 ]
 
 if __name__ == "__main__":

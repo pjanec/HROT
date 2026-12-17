@@ -1828,7 +1828,7 @@ public sealed class TheOneTimeFacadeTests
         Assert.NotNull(dir);
         var allowed = new[] { "NodeRunControls.cs", "OrchestratorSubsystem.cs", "ClusterPanelRunControls.cs" };
         var offenders = new List<string>();
-        foreach (var top in new[] { "Hrot", "Stride", "FDP" })
+        foreach (var top in new[] { "Hrot", "FDP" })
             foreach (var f in Directory.EnumerateFiles(Path.Combine(dir!.FullName, top), "*.cs", SearchOption.AllDirectories))
             {
                 string rel = Path.GetRelativePath(dir.FullName, f).Replace('\\', '/');
@@ -1837,6 +1837,5 @@ public sealed class TheOneTimeFacadeTests
                 if (text.Contains("new ClusterTimeTransportAdapter(") || text.Contains("new Hrot.UI.Common.Adapters.ClusterTimeTransportAdapter(")) offenders.Add(rel);
             }
         Assert.True(offenders.Count == 0, "built by hand instead of NodeRunControls.For: " + string.Join(", ", offenders));
-        Assert.True(File.Exists(Path.Combine(dir.FullName, "Stride", "HrotStrideApp.Game", "StrideNodeShell.cs")), "the scan reaches Stride/");
     }
 }

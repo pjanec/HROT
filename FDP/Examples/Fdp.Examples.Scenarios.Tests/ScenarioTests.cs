@@ -1,7 +1,6 @@
 using Fdp.Examples.Common;
 using Fdp.Examples.Common.Constants;
 using Fdp.Examples.Scenarios.Cognitive;
-using Fdp.Examples.Scenarios.Integrated;
 using Fdp.Examples.Scenarios.Kinematics;
 using Fdp.Examples.Scenarios.Network;
 using Fdp.Examples.Scenarios.Perception;
@@ -1044,119 +1043,6 @@ namespace Fdp.Examples.Scenarios.Tests
             Assert.True(scenario.SplitAuthorityActive,
                 "At tick 50 the Brain turret weapon channel must be active AND " +
                 "the Muscle ghost hull must still be moving (split-authority).");
-        }
-    }
-
-    // ── DEM1-D010: UrbanCombatNewScenario tests ───────────────────────────────
-
-    /// <summary>
-    /// Integration tests for <see cref="UrbanCombatNewScenario"/> covering all five
-    /// sequential latches of the Grand Integration Demo (all toolkits).
-    ///
-    /// <para><b>Scenario narrative:</b> Insurgent fires RPG at northbound APC
-    /// → APC takes non-lethal hit, ApcMobilityTrigger strips CanMove
-    /// → HsmDamageBridgeSystem injects MobilityLost → APC transitions to Disabled state
-    /// → soldiers eject from APC → soldiers engage and kill insurgent → scenario exits 0.</para>
-    /// </summary>
-    public class UrbanCombatNewScenarioTests
-    {
-        /// <summary>
-        /// Full scenario run — all five sequential latches must fire within the 600-tick
-        /// budget. Exit code must be 0 (CI SUCCESS).
-        /// </summary>
-        [Fact]
-        public void UrbanCombatNew_RunToCompletion_ExitsZero()
-        {
-            var scenario = new UrbanCombatNewScenario();
-            int code = ScenarioTestHarness.Run(scenario, maxTicks: 600);
-            Assert.True(code == 0,
-                $"Exit code {code}. " +
-                $"ambush={scenario.LatchAmbushFired} " +
-                $"halt={scenario.LatchApcHalted} " +
-                $"hit={scenario.LatchInsurgentHit} " +
-                $"killed={scenario.LatchInsurgentKilled}");
-        }
-
-        /// <summary>
-        /// Within 100 ticks the Insurgent must have set its WeaponChannel.ActiveAction to
-        /// <c>ActionIdAimAndFire</c> (Latch 1: AmbushFired).
-        /// Confirms that BehaviorIngressSystem, BTreeTickSystem and the Ambush BTree's
-        /// Condition_HasTarget → Action_AimAndFire branch are all wired correctly, and
-        /// that the Insurgent's TargetMemory was pre-seeded with the APC.
-        /// </summary>
-        [Fact]
-        public void UrbanCombatNew_Latch1_InsurgentFiresWithin100Ticks()
-        {
-            var scenario = new UrbanCombatNewScenario();
-            // Run to at least 100 ticks (or success, whichever comes first).
-            ScenarioTestHarness.Run(scenario, maxTicks: 600);
-
-            Assert.True(scenario.LatchAmbushFired,
-                "Latch 1 (AmbushFired) must be set: Insurgent WeaponChannel.ActiveAction " +
-                "== ActionIdAimAndFire before tick 600.");
-        }
-
-        /// <summary>
-        /// After the RPG hits the APC (Latch 1 → Latch 2), the APC's
-        /// <c>LocomotionChannel.ActiveAction</c> must become 0.
-        /// Confirms: ApcMobilityTriggerSystem strips CanMove on non-lethal hit →
-        /// HsmDamageBridgeSystem fires MobilityLost → HsmTickSystem transitions APC to
-        /// Disabled → OnEnter_Disabled clears the locomotion channel.
-        /// </summary>
-        [Fact]
-        public void UrbanCombatNew_Latch2_ApcHaltsAfterAmbush()
-        {
-            var scenario = new UrbanCombatNewScenario();
-            ScenarioTestHarness.Run(scenario, maxTicks: 600);
-
-            Assert.True(scenario.LatchApcHalted,
-                "Latch 2 (ApcHalted) must be set: APC LocomotionChannel.ActiveAction == 0 " +
-                "after MobilityLost event is processed by HSM.");
-        }
-
-        /// <summary>
-        /// After soldiers disembark (Latch 2 → Latch 3) the Insurgent must take damage.
-        /// Confirms: EjectPassengersExecutor restores CanShoot on soldiers → soldiers'
-        /// InfantryCombat BTree fires via Action_AimAndFire → WeaponFireIntent →
-        /// FireProcessingSystem → bullet → HitResolutionSystem → DamageSystem reduces
-        /// Insurgent health below maximum.
-        /// </summary>
-        [Fact]
-        public void UrbanCombatNew_Latch4_InsurgentDies()
-        {
-            var scenario = new UrbanCombatNewScenario();
-            int code = ScenarioTestHarness.Run(scenario, maxTicks: 600);
-
-            Assert.True(scenario.LatchInsurgentKilled,
-                "Latch 4 (InsurgentKilled) must be set: Insurgent combat-dead (Health <= 0; the body stays, CE-267 revert) " +
-                "by combined soldier fire within tick budget.");
-            // Exit code 0 is sufficient to prove latch 4 since EvaluateTick returns true
-            // only after _latchInsurgentKilled is set.
-            Assert.Equal(0, code);
-        }
-
-        /// <summary>
-        /// After the Insurgent is killed (Latch 4), EvaluateTick must return true and
-        /// the log must contain "Mission Resumed" — confirming the scenario narrative
-        /// completed and the log line was emitted.
-        /// Exit code 0 proves EvaluateTick returned true (harness exits 0 on success).
-        /// </summary>
-        [Fact]
-        public void UrbanCombatNew_Latch5_MissionResumes()
-        {
-            var mem = new NLog.Targets.MemoryTarget("uc-test-mem") { Layout = "${message}" };
-            var cfg = new NLog.Config.LoggingConfiguration();
-            cfg.AddRuleForAllLevels(mem);
-            NLog.LogManager.Configuration = cfg;
-
-            var scenario = new UrbanCombatNewScenario();
-            int code = ScenarioTestHarness.Run(scenario, maxTicks: 600);
-
-            NLog.LogManager.Flush();
-            NLog.LogManager.Configuration = null;
-
-            Assert.Equal(0, code);
-            Assert.Contains(mem.Logs, l => l.Contains("Mission Resumed"));
         }
     }
 }

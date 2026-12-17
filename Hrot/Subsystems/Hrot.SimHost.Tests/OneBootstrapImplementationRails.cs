@@ -65,20 +65,13 @@ public class OneBootstrapImplementationRails
             ["Hrot.TrafficNode"]      = "Hrot/Subsystems/Hrot.TrafficNode/Hrot.TrafficNode.csproj",
             ["Hrot.Orchestrator"]     = "Hrot/Subsystems/Hrot.Orchestrator/Hrot.Orchestrator.csproj",
             ["Hrot.ReplayBrowser"]    = "Hrot/Subsystems/Hrot.ReplayBrowser/Hrot.ReplayBrowser.csproj",
-            // ⭐ the Stride host's own bootstrapper (StrideNodeBootstrapper, its only type), split from the net8.0-windows game so it
-            //   builds and tests off Windows — HALF of the Stride host, not a shared library (DESIGN_Stride_Port.md §271).
-            ["Hrot.NodeComposition"]  = "Hrot/Subsystems/Hrot.NodeComposition/Hrot.NodeComposition.csproj",
-            ["HrotStrideApp.Game"]    = "Stride/HrotStrideApp.Game/HrotStrideApp.Game.csproj",
         };
         // ⛔ CE-4015 — the debt, as it stood on 2026-10-17. Remove a line in the commit that removes the reference.
         var debt = new HashSet<string>
         {
             "Hrot.CGF -> Hrot.SimHost",
             "Hrot.Editor -> Hrot.SimHost", "Hrot.Editor -> Hrot.CGF", "Hrot.Editor -> Hrot.Orchestrator", "Hrot.Editor -> Hrot.Player",
-            "Hrot.NodeComposition -> Hrot.SimHost", "Hrot.NodeComposition -> Hrot.Player",
             "Hrot.ReplayBrowser -> Hrot.CGF", "Hrot.ReplayBrowser -> Hrot.SimHost",
-            "HrotStrideApp.Game -> Hrot.NodeComposition", "HrotStrideApp.Game -> Hrot.Editor", "HrotStrideApp.Game -> Hrot.Orchestrator",
-            "HrotStrideApp.Game -> Hrot.CGF", "HrotStrideApp.Game -> Hrot.SimHost",
         };
 
         var edges = new HashSet<string>();
@@ -104,7 +97,7 @@ public class OneBootstrapImplementationRails
         string? root = TestRepo.Root;
         Assert.NotNull(root);
         var hits = new List<string>();
-        foreach (string top in new[] { "Hrot", "Stride" })
+        foreach (string top in new[] { "Hrot" })
         {
             string dir = Path.Combine(root!, top);
             if (!Directory.Exists(dir)) continue;

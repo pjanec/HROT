@@ -1,5 +1,5 @@
 <!--STATUS
-state: LIVE
+state: WITHDRAWN
 build-state: DESIGN
 updated: 2026-09-06
 current-answer: §3's four sub-questions, each with a recommended lean. §4 holds the relayed
@@ -11,6 +11,12 @@ design-basis: docs/DESIGN_Stride_Node_Modes.md §4, §7.3, §11, §13 (the ownin
 known-rot: none yet.
 known-conflict: none.
 -->
+
+> ⛔⛔ **RETIRED `2026-12-17` (ui, CE-6561, R-1070) — Stride is deleted from the repository.** 🔒 User: *"go ahead and retire Stride as laid out, keeping
+> StrideRenderModelDefDto and the general interfaces"*. Basis: R-250 (*"Stride was a step toward a full replacement, not the final engine"*) and the later
+> "leave Stride out" rulings; 3-D went to the Unreal image generator and the 3-D map. The code lives on in git history only. **Read everything below as
+> history.** Kept from it: the general seams (`ISceneGeometrySource`, `ILosService`, the crowd provider, `IWorldQuery`) and the collision-shape descriptor
+> (`CollisionShapeDto`, was `StrideRenderModelDefDto`, CE-6562).
 
 # Q66 — **`CE-207`: Stride as a networked node replacing SimHost. What does the design record already decide?**
 

@@ -42,9 +42,7 @@ namespace Hrot.Core.Tests
         [Fact]
         public void R1067_TheUnrealHeader_IsGeneratedFromDisCodes()
         {
-            var root = new DirectoryInfo(AppContext.BaseDirectory);
-            while (root != null && !File.Exists(Path.Combine(root.FullName, "HROT.sln"))) root = root.Parent;
-            Assert.NotNull(root);
+            var root = new DirectoryInfo(Fdp.Testing.TestRepo.Root);   // CE-3343 — the ONE test-side repository-root walk-up
             string path = Path.Combine(root!.FullName, HeaderPath);
             string text = Render();
             if (Environment.GetEnvironmentVariable("HROT_GOLDEN_UPDATE") == "1") { File.WriteAllText(path, text); return; }

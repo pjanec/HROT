@@ -8,6 +8,12 @@
 - [DEM1-design-talk.md](./DEM1-design-talk.md) — the originating design talk  
 - [FDP-demos-all.md](./FDP-demos-all.md) — legacy document (superseded)
 
+
+> ⛔ **`2026-12-17` (ui, CE-6560) — both urban-combat demos RETIRED and deleted.** 🔒 User: *"retire the old demo, Retire UrbanCombatNew after measuring
+> each place that uses it."* `Fdp.Examples.UrbanCombat` (+ Tests) — the legacy project below — and **DEM1-D010 `UrbanCombatNewScenario`** (+ its
+> validator, tests, the runner's `urbancombat` entry, the editor's registration of its four behaviours). D010 had been red since the civilian types
+> moved out of its TKB (type 1101 missing) and nothing noticed. The **`UrbanCombatTkbCatalog`** in Hrot.Core is NOT retired: it defines the live
+> soldier / insurgent / traffic types 351 scenarios use. Read D010 below as history.
 ---
 
 ## 1. Vision & Goals

@@ -118,7 +118,7 @@ namespace Fdp.Tests.Determinism
 
         private static IEnumerable<(string Rel, string Source)> ProductionSources(string root)
         {
-            foreach (var top in new[] { "FDP", "Hrot", "Stride" })
+            foreach (var top in new[] { "FDP", "Hrot" })
             {
                 var dir = Path.Combine(root, top);
                 if (!Directory.Exists(dir)) continue;

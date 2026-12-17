@@ -260,6 +260,11 @@ lines across 17 `Stride/` files)*:
 | `Stride/HrotStrideApp.Game/…csproj` | ✅ true | **20 refs** — engine + ⭐ **all 12 Stride Game sites**, ⛔ no `Game.Tests` |
 | `Stride/HrotStrideApp.Game.Tests/…csproj` | ✅ true | ⛔ **`Symbol not found`** — ⭐ **CAUSE FOUND: the project was never RESTORED.** After `dotnet restore` *(9.5 s)* the same query returns **49 refs, 29 of them in `Game.Tests`** |
 
+⛔⛔⛔ **`2026-12-17` — STRIDE IS RETIRED AND DELETED (R-1070, CE-6561).** ⇒ the Stride rows below are HISTORY; ⭐ **`HROT.sln` now holds
+every C# project of the repo except the FDP-only `FDP/FDP.sln` view and out-of-solution tools** — the union rule's Stride target is gone.
+⚠ **The MECHANISM still holds** (a workspace is the solution found walking UP from the project — `FDP/…` finds `FDP/FDP.sln`), so the
+"sanity-check a reference count against grep" rule stands.
+
 ⛔⛔ **SUPERSEDED `2026-09-13` — `Stride/` IS IN THE ROOT SOLUTION NOW.** 📐 Measured during the `CE-212`
 rename: `HROT.sln` holds **156** projects and **six** Stride entries — `Hrot.Stride.Core(.Tests)`,
 `Hrot.Stride.Animation(.Tests)`, `HrotStrideApp.Game(.Tests)`. ⇒ ⭐ **one workspace opened from any

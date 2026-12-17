@@ -30,7 +30,7 @@ namespace Fdp.Toolkit.Physics.Components
         /// <summary>
         /// Height of the collider above the entity's Z (metres). ⭐ <c>0 = unknown</c>, which a 3-D sight line
         /// treats as blocking at EVERY height — exactly the 2-D behaviour from before this field existed, so an
-        /// unset value never makes something see-through. Filled from <c>StrideRenderModelDefDto.ShapeHeight</c>
+        /// unset value never makes something see-through. Filled from <c>CollisionShapeDto.ShapeHeight</c>
         /// by the TKB translators that stamp the collider. 📄 docs/DESIGN_Terrain_World.md §4.3.
         /// </summary>
         public float Height;

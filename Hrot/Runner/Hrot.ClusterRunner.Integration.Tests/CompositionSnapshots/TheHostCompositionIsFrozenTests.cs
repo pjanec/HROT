@@ -9,7 +9,6 @@ using Hrot.Common.Infrastructure;
 using Hrot.Core.Network;
 using Hrot.Editor;
 using Hrot.Network.NED.Factory;
-using Hrot.NodeComposition;
 using Xunit;
 
 namespace Hrot.ClusterRunner.Integration.Tests.CompositionSnapshots;
@@ -60,22 +59,6 @@ public sealed class TheHostCompositionIsFrozenTests
             AssertNoDifferences(Check("editor", CompositionSnapshot.Describe("editor", editor.NodeForTest!, bootstrapper)));
         }
         finally { editor.Shutdown(); }
-    }
-
-    [Fact(Timeout = 120_000)]
-    public void TheStrideNodeComposesWhatItComposedBefore()
-    {
-        var bootstrapper = new StrideNodeBootstrapper();
-        try
-        {
-            bootstrapper.BootstrapNode(new HrotNodeConfig
-            {
-                Headless = true, SkipAllocatorRouting = true, SubsystemName = "Stride", NodeId = (Fdp.Core.NodeId)1,
-                LocalTempRoot = Path.Combine(Path.GetTempPath(), "hrot-composition-stride"),
-            }, StrideNodeBootstrapper.Role, new OfflineNetworkFactory());
-            AssertNoDifferences(Check("stride", CompositionSnapshot.Describe("stride", bootstrapper.Context, bootstrapper)));
-        }
-        finally { bootstrapper.Dispose(); }
     }
 
     /// <summary>The nodes the runner builds for <c>--mode all</c>, in its order, each on its own factory and participant (Program.cs).</summary>

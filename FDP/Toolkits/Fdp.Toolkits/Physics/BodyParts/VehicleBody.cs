@@ -180,7 +180,7 @@ namespace Fdp.Toolkit.Physics.BodyParts
             var kin = t.GetDescriptor<VehicleParametersDto>();
             float length = kin is { Length: > 0f } ? kin.Length : size.X;
             float width = kin is { Width: > 0f } ? kin.Width : size.Y;
-            float height = t.GetDescriptor<StrideRenderModelDefDto>() is { ShapeHeight: > 0f } r ? r.ShapeHeight : size.Z;
+            float height = t.GetDescriptor<CollisionShapeDto>() is { ShapeHeight: > 0f } r ? r.ShapeHeight : size.Z;
             return new Vector3(length, width, height);
         }
 

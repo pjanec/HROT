@@ -130,7 +130,7 @@ public sealed class TheWalkUpHasOneImplementationTests
         var offenders = new List<string>();
         var scanned = 0;
 
-        foreach (var top in new[] { "Hrot", "FDP", "Stride" })
+        foreach (var top in new[] { "Hrot", "FDP" })
             foreach (var file in EnumerateSources(Path.Combine(repoRoot, top)))
             {
                 scanned++;

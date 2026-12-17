@@ -48,7 +48,6 @@ namespace Fdp.Tests.Serialization
             ["Hrot/Subsystems/Blueprints/Hrot.Blueprints.Compiler/Compiler/Transform/GraphFragmentCloner.cs"] = (1, "netstandard2.0 build; an in-memory deep copy"),
             // Published contracts the shared converters would break.
             ["Hrot/Subsystems/Hrot.Editor/DebugApi/DebugApiService.cs"] = (1, "SpawnTransformJsonOptions: the documented spawn body writes vectors as {x,y,z} objects"),
-            ["Stride/HrotStrideApp.Game/CameraBookmarkStore.cs"] = (1, "per-user bookmark files store vectors as objects; switching drops them until a legacy reader exists"),
         };
 
         private static readonly Regex Construction =
@@ -173,7 +172,7 @@ namespace Fdp.Tests.Serialization
 
         private static IEnumerable<(string Rel, string Source)> ProductionSources(string root)
         {
-            foreach (var top in new[] { "FDP", "Hrot", "Stride" })
+            foreach (var top in new[] { "FDP", "Hrot" })
             {
                 var dir = Path.Combine(root, top);
                 if (!Directory.Exists(dir)) continue;
@@ -207,7 +206,7 @@ namespace Fdp.Tests.Serialization
         private static Dictionary<string, int> Scan(string root)
         {
             var found = new Dictionary<string, int>();
-            foreach (var top in new[] { "FDP", "Hrot", "Stride" })
+            foreach (var top in new[] { "FDP", "Hrot" })
             {
                 var dir = Path.Combine(root, top);
                 if (!Directory.Exists(dir)) continue;

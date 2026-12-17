@@ -61,9 +61,7 @@ namespace Hrot.Core.Tests
         [Fact]
         public void R1067_NoDisNumberLiteral_OutsideTheOneFile()
         {
-            var root = new DirectoryInfo(System.AppContext.BaseDirectory);
-            while (root != null && !File.Exists(Path.Combine(root.FullName, "HROT.sln"))) root = root.Parent;
-            Assert.NotNull(root);
+            var root = new DirectoryInfo(Fdp.Testing.TestRepo.Root);   // CE-3343 — the ONE test-side repository-root walk-up
             var offenders = new List<string>();
             foreach (var top in new[] { "FDP", "Hrot" })
                 foreach (var f in Directory.EnumerateFiles(Path.Combine(root!.FullName, top), "*.cs", SearchOption.AllDirectories))

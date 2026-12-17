@@ -145,8 +145,7 @@ namespace Hrot.Core.Tkb
         /// its distance), <see cref="VehicleParametersDto.CloseOrderAvoidanceRadius"/> for the security forces (a line, shoulder to shoulder).</param>
         private static void Person(TkbTemplate t, float height, float radius, float runSpeed, float avoidance = 0f)
         {
-            t.AddDescriptor(new StrideRenderModelDefDto { ModelAssetRef = "Models/mannequinModel", SkeletonAssetRef = "Models/mannequinModel Skeleton",
-                                                         ShapeKind = CollisionShapeKind.Capsule, ShapeRadius = radius, ShapeHeight = height });
+            t.AddDescriptor(new CollisionShapeDto { ShapeKind = CollisionShapeKind.Capsule, ShapeRadius = radius, ShapeHeight = height });
             t.AddDescriptor(new VehicleParametersDto { VehicleClass = VehicleClass.Pedestrian, Length = radius * 2f, Width = radius * 1.4f,
                                                       MaxSpeedFwd = runSpeed, MaxAccel = 2.5f, AvoidanceRadius = avoidance });
             t.AddDescriptor(new CombatPlatformDefDto { MaxHealth = CivilianMaxHealth });

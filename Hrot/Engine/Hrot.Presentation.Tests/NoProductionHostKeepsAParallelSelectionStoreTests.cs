@@ -32,7 +32,7 @@ public sealed class NoProductionHostKeepsAParallelSelectionStoreTests
     /// Trees searched. ⚠ <c>FDP/Examples</c> is excluded deliberately — <c>CarKinem</c> is a
     /// world-less sample and its adapter is a correct non-ECS implementation.
     /// </summary>
-    private static readonly string[] ProductionTrees = { "Hrot", "Stride" };
+    private static readonly string[] ProductionTrees = { "Hrot" };
 
     private static bool IsProductionFile(string path)
     {

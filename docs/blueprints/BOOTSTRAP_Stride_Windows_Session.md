@@ -1,5 +1,5 @@
 <!--STATUS
-state: LIVE
+state: WITHDRAWN
 updated: 2026-09-08
 current-answer: §S (SESSION STATE, at the END of this file) - read it FIRST after a compaction.
   §2's verification is DONE and CE-221 is fixed; §3 (S4 / mode 2) has NOT started. §1 is standing context.
@@ -9,6 +9,12 @@ design-basis: docs/DESIGN_Stride_Node_Modes.md (the owning design; §13 is the s
 stale-below: nothing yet.
 known-rot: none yet — this document is new.
 -->
+
+> ⛔⛔ **RETIRED `2026-12-17` (ui, CE-6561, R-1070) — Stride is deleted from the repository.** 🔒 User: *"go ahead and retire Stride as laid out, keeping
+> StrideRenderModelDefDto and the general interfaces"*. Basis: R-250 (*"Stride was a step toward a full replacement, not the final engine"*) and the later
+> "leave Stride out" rulings; 3-D went to the Unreal image generator and the 3-D map. The code lives on in git history only. **Read everything below as
+> history.** Kept from it: the general seams (`ISceneGeometrySource`, `ILosService`, the crowd provider, `IWorldQuery`) and the collision-shape descriptor
+> (`CollisionShapeDto`, was `StrideRenderModelDefDto`, CE-6562).
 
 # BOOTSTRAP — the Stride Windows session
 

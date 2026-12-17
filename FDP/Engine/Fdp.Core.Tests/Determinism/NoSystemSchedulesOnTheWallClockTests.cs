@@ -32,7 +32,6 @@ namespace Fdp.Tests.Determinism
                 "a frame budget on DRAWING gizmos (the draw builder); writes no world state",
             ["FDP/Toolkits/Fdp.Toolkits/Diagnostics/Gizmos/Systems/DataDrivenGizmoSystem.cs"] =
                 "a frame budget on DRAWING gizmos and routing the editor's input focus; decides no simulation state",
-            ["Stride/Hrot.Stride.Core/PhysicsBodyLifecycleSystem.cs"] = "throttles its own log lines; decides nothing",
             ["Hrot/Engine/Hrot.Core/Services/StaticObstacleBake.cs"] =
                 "R-244 (approved): the obstacle rebuild's quiet-period debounce only schedules background work; WHEN an obstacle enters the simulation is the lifecycle gate's",
             ["Hrot/Subsystems/Hrot.CGF/Commander/CommanderActionSystem.cs"] =
@@ -80,7 +79,7 @@ namespace Fdp.Tests.Determinism
 
         private static IEnumerable<(string Rel, string Source)> ProductionSources(string root)
         {
-            foreach (var top in new[] { "FDP", "Hrot", "Stride" })
+            foreach (var top in new[] { "FDP", "Hrot" })
             {
                 var dir = Path.Combine(root, top);
                 if (!Directory.Exists(dir)) continue;
