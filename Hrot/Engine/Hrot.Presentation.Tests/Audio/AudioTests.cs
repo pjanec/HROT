@@ -145,8 +145,8 @@ public sealed partial class AudioTests
     [Fact]
     public void CE1141_FootstepsAreWellUnderARifleShot()
     {
-        var steps = SoundTkbCatalog.SoundOf(null, SoundTkbCatalog.Footsteps)!;
-        var shot = SoundTkbCatalog.SoundOf(null, SoundTkbCatalog.ShotSmall)!;
+        var steps = SoundTkbCatalog.SoundOf(null, TkbEntityTypes.Sound_Footsteps)!;
+        var shot = SoundTkbCatalog.SoundOf(null, TkbEntityTypes.Sound_ShotSmall)!;
         Assert.True(shot.VolumeDb - steps.VolumeDb >= 15f, $"footsteps {steps.VolumeDb} dB vs the shot {shot.VolumeDb} dB");
         Assert.True(SoundSources.OwnMoverShare <= 0.5f);
     }
@@ -155,15 +155,15 @@ public sealed partial class AudioTests
     public void CE1120_AShotsSoundFollowsItsFlash_ABurstsItsFireball_AMoversItsClass()
     {
         var tkb = HrotEnvironment.CreateTkb();
-        Assert.Equal((SoundTkbCatalog.ShotSmall, SoundTkbCatalog.ShotFarSmall, SoundTkbCatalog.Burst), SoundTkbCatalog.ShotFor(tkb, 0, 25f));
-        Assert.Equal(SoundTkbCatalog.ShotLarge, SoundTkbCatalog.ShotFor(tkb, 0, 1200f).Near);
-        Assert.Equal(SoundTkbCatalog.ExplosionLarge, SoundTkbCatalog.DetonationFor(tkb, MunitionTkbCatalog.Tkb81mmMortarHe, 0f));
-        Assert.Equal(SoundTkbCatalog.ExplosionMedium, SoundTkbCatalog.DetonationFor(tkb, MunitionTkbCatalog.TkbM67Grenade, 0f));
+        Assert.Equal((TkbEntityTypes.Sound_ShotSmall, TkbEntityTypes.Sound_ShotFarSmall, TkbEntityTypes.Sound_Burst), SoundTkbCatalog.ShotFor(tkb, 0, 25f));
+        Assert.Equal(TkbEntityTypes.Sound_ShotLarge, SoundTkbCatalog.ShotFor(tkb, 0, 1200f).Near);
+        Assert.Equal(TkbEntityTypes.Sound_ExplosionLarge, SoundTkbCatalog.DetonationFor(tkb, TkbEntityTypes.Munition_81mmMortarHe, 0f));
+        Assert.Equal(TkbEntityTypes.Sound_ExplosionMedium, SoundTkbCatalog.DetonationFor(tkb, TkbEntityTypes.Munition_M67Grenade, 0f));
         // ⭐ CE-1231 (VE §11 CH-1) — the charge's bang follows its huge burst (8 kg), heard further than a large one
-        Assert.Equal(SoundTkbCatalog.ExplosionHuge, SoundTkbCatalog.DetonationFor(tkb, MunitionTkbCatalog.TkbExplosiveCharge, 0f));
+        Assert.Equal(TkbEntityTypes.Sound_ExplosionHuge, SoundTkbCatalog.DetonationFor(tkb, TkbEntityTypes.Munition_ExplosiveCharge, 0f));
         Assert.True(SoundSources.BurstRangeHuge > SoundSources.BurstRangeLarge);
-        Assert.Equal(SoundTkbCatalog.TrackedEngine, SoundTkbCatalog.MovingFor(tkb, 0, SoundSourceClass.TrackedEngine, fixedWing: false));
-        Assert.Equal(SoundTkbCatalog.Jet, SoundTkbCatalog.MovingFor(tkb, 0, SoundSourceClass.Rotor, fixedWing: true));
+        Assert.Equal(TkbEntityTypes.Sound_TrackedEngine, SoundTkbCatalog.MovingFor(tkb, 0, SoundSourceClass.TrackedEngine, fixedWing: false));
+        Assert.Equal(TkbEntityTypes.Sound_Jet, SoundTkbCatalog.MovingFor(tkb, 0, SoundSourceClass.Rotor, fixedWing: true));
         Assert.Null(SoundSources.MovingDefault(LocomotionClass.Unknown));
         Assert.Equal(SoundSourceClass.Footsteps, SoundSources.MovingDefault(LocomotionClass.Pedestrian)!.MovingClass);
         foreach (var type in SoundTkbCatalog.BuiltIn.Keys)
@@ -195,7 +195,7 @@ public sealed partial class AudioTests
         Assert.All(SoundTkbCatalog.BuiltIn.Keys, k => Assert.True(output.Has(k)));
         layer.Update(0.016f);   // ⭐ R-1065 — every clip is made on a worker; the beds ask for their loops again once they are defined
         Assert.NotNull(SoundEvents.Of(world));
-        Assert.Contains(output.Looping, v => v.Clip == SoundTkbCatalog.Wind);
+        Assert.Contains(output.Looping, v => v.Clip == TkbEntityTypes.Sound_Wind);
 
         held = Entity.Null;
         layer.Update(0.016f);
@@ -261,7 +261,7 @@ public sealed partial class AudioTests
             noDevice.Update(0.016f);
             Assert.Equal(AudioState.Active, noDevice.State);               // recording, though nothing can be heard here
             Assert.IsType<RecordingAudioOutput>(noDevice.Output);
-            Assert.Contains(track.Cues, c => c.Clip == SoundTkbCatalog.Wind && c.Loop);
+            Assert.Contains(track.Cues, c => c.Clip == TkbEntityTypes.Sound_Wind && c.Loop);
             AudioDirector.Recorder = null;
             noDevice.Update(0.016f);
             Assert.IsNotType<RecordingAudioOutput>(noDevice.Output);
@@ -292,7 +292,7 @@ public sealed partial class AudioTests
             var output = (NullAudioOutput)layer.Output!;
             Assert.True(layer.Models.WaitIdle(output), "the sounds rendered");   // ⭐ R-1065 — a clip is silent until its worker has made it
             layer.Update(0.016f);
-            bool WindHeard() => output.Looping.Any(v => v.Clip == SoundTkbCatalog.Wind && v.Gain > 1e-4f);
+            bool WindHeard() => output.Looping.Any(v => v.Clip == TkbEntityTypes.Sound_Wind && v.Gain > 1e-4f);
             Assert.True(WindHeard());
 
             AudioDirector.Rate = 0.5d;
@@ -342,18 +342,18 @@ public sealed partial class AudioTests
         Fire(world, far);
         Fire(world, near);
         layer.Update(0.016f);
-        Assert.DoesNotContain(output.Played, v => v.Clip is SoundTkbCatalog.ShotFarSmall);
+        Assert.DoesNotContain(output.Played, v => v.Clip is TkbEntityTypes.Sound_ShotFarSmall);
         layer.Update(0.2f);   // 0.15 s: the near one arrives
-        var heard = Assert.Single(output.Played, v => SoundClipLibrary.TypeOf(v.Clip) == SoundTkbCatalog.ShotSmall);
+        var heard = Assert.Single(output.Played, v => SoundClipLibrary.TypeOf(v.Clip) == TkbEntityTypes.Sound_ShotSmall);
         Assert.True(heard.Pan < -0.5f, "50 m to his left");
         layer.Update(1.0f);   // 1 s: the far one
-        var distant = Assert.Single(output.Played, v => v.Clip == SoundTkbCatalog.ShotFarSmall);
+        var distant = Assert.Single(output.Played, v => v.Clip == TkbEntityTypes.Sound_ShotFarSmall);
         Assert.True(distant.Pan > 0.5f && distant.Gain < heard.Gain, "343 m to his right, quieter");
 
         int before = output.Played.Count;
         Fire(world, me);
         layer.Update(0.016f);
-        var own = output.Played.Skip(before).Single(v => SoundClipLibrary.TypeOf(v.Clip) == SoundTkbCatalog.ShotSmall);
+        var own = output.Played.Skip(before).Single(v => SoundClipLibrary.TypeOf(v.Clip) == TkbEntityTypes.Sound_ShotSmall);
         Assert.Equal(0f, own.Pan);   // his own: centred, though it is 4 m to his right
         Assert.Equal(3, layer.Sources.ShotsHeard);
     }
@@ -454,7 +454,7 @@ public sealed partial class AudioTests
         layer.Update(0.016f);
         Move(world, round, new Vector3(60f, 0f, 0f));
         layer.Update(0.016f);
-        Assert.Single(output.Played, v => v.Clip == SoundTkbCatalog.BulletPass);
+        Assert.Single(output.Played, v => v.Clip == TkbEntityTypes.Sound_BulletPass);
 
         var distant = Unit(world, TkbEntityTypes.Infantry_Rifleman, new Vector3(5000f, 0f, 0f));
         int heard = layer.Sources.ShotsHeard;
@@ -462,7 +462,7 @@ public sealed partial class AudioTests
         layer.Update(0.016f);
         Assert.Equal(heard, layer.Sources.ShotsHeard);   // out of earshot: not heard as shots …
         Assert.True(layer.Sources.RumbleLevel > 0.2f);   // … but as the distant battle
-        Assert.Contains(output.Looping, v => v.Clip == SoundTkbCatalog.BattleRumble);
+        Assert.Contains(output.Looping, v => v.Clip == TkbEntityTypes.Sound_BattleRumble);
     }
 
     /// <summary>
@@ -518,12 +518,12 @@ public sealed partial class AudioTests
         layer.Update(0.016f);   // the first frame learns the doors and who is aboard
         var output = (NullAudioOutput)layer.Output!;
         Assert.True(layer.Models.WaitIdle(output), "the sounds rendered");   // ⭐ R-1065 — a clip is silent until its worker has made it
-        Assert.DoesNotContain(output.Played, v => v.Clip == SoundTkbCatalog.Door);
+        Assert.DoesNotContain(output.Played, v => v.Clip == TkbEntityTypes.Sound_Door);
 
         world.SetComponent(door, new Fdp.Toolkit.Terrain.DoorState { State = Fdp.Toolkit.Terrain.TerrainDoorState.Open });
         layer.Update(0.016f);
         layer.Update(0.1f);     // 5 m: 15 ms of sound travel
-        var opened = Assert.Single(output.Played, v => v.Clip == SoundTkbCatalog.Door);
+        var opened = Assert.Single(output.Played, v => v.Clip == TkbEntityTypes.Sound_Door);
         Assert.True(opened.Pan < -0.5f, "the door is west of a man looking north: on his left");
         Assert.Equal(1, layer.Sources.DoorsHeard);
 
@@ -531,10 +531,10 @@ public sealed partial class AudioTests
         layer.Update(0.016f);
         layer.Update(0.1f);
         Assert.Equal(1, layer.Sources.BoardingsHeard);
-        Assert.True(output.Played.Last(v => v.Clip == SoundTkbCatalog.Door).Pan > 0.5f, "he boarded 10 m to the east");
+        Assert.True(output.Played.Last(v => v.Clip == TkbEntityTypes.Sound_Door).Pan > 0.5f, "he boarded 10 m to the east");
 
         Assert.True(layer.Sources.TownLevel > 0f, "bt-range's buildings are around its doors");
-        Assert.Contains(output.Looping, v => v.Clip == SoundTkbCatalog.Town);
+        Assert.Contains(output.Looping, v => v.Clip == TkbEntityTypes.Sound_Town);
         Assert.Equal(0f, SoundSources.Built(terrain, def.Center + new Vector2(5000f, 0f)));
     }
 
@@ -636,13 +636,13 @@ public sealed partial class AudioTests
         void At(double t) { world.SetSingletonUnmanaged(new GlobalTime { TotalTime = t }); for (int i = 0; i < 8; i++) layer.Update(0.016f); }
         At(10.0);
         Assert.True(layer.Sources.PerchedNear >= 1f, "a perched flock within 80 m");
-        Assert.Contains(output.Looping, v => v.Clip == SoundTkbCatalog.Birds);
-        float perched = output.Looping.First(v => v.Clip == SoundTkbCatalog.Birds).Gain;
+        Assert.Contains(output.Looping, v => v.Clip == TkbEntityTypes.Sound_Birds);
+        float perched = output.Looping.First(v => v.Clip == TkbEntityTypes.Sound_Birds).Gain;
         // a flock somewhere else: no lift
         world.SetComponent(flock, new SimTransform { Position = North.Position + new Vector3(500f, 0f, 6f), Rotation = Quaternion.Identity });
         for (int i = 0; i < 4; i++) At(10.2 + i * 0.1);
         Assert.Equal(0f, layer.Sources.PerchedNear);
-        float lone = output.Looping.First(v => v.Clip == SoundTkbCatalog.Birds).Gain;
+        float lone = output.Looping.First(v => v.Clip == TkbEntityTypes.Sound_Birds).Gain;
         Assert.True(perched > lone, $"the bed is louder where birds perch: {perched} vs {lone}");
         // it takes off: the wings, once
         world.SetComponent(flock, new SimTransform { Position = North.Position + new Vector3(20f, 0f, 6f), Rotation = Quaternion.Identity });
@@ -654,7 +654,7 @@ public sealed partial class AudioTests
         // shooting silences the song
         var shooter = Unit(world, TkbEntityTypes.Infantry_Rifleman, North.Position + new Vector3(0f, 5f, 0f));
         for (int i = 0; i < 3; i++) { Fire(world, shooter); At(12.0 + i * 0.1); }
-        Assert.Equal(0f, output.Looping.FirstOrDefault(v => v.Clip == SoundTkbCatalog.Birds)?.Gain ?? 0f, 3);
+        Assert.Equal(0f, output.Looping.FirstOrDefault(v => v.Clip == TkbEntityTypes.Sound_Birds)?.Gain ?? 0f, 3);
     }
 
     /// <summary>⭐ CE-2372 (AQ105 F, R-2080) — what a man SAYS is heard: a new utterance plays its line ONCE, at his mouth, in his side's
@@ -847,8 +847,8 @@ public sealed partial class AudioTests
         foreach (var (type, (_, sound)) in SoundTkbCatalog.BuiltIn)
             output.Define(type, SoundSynthesizer.Make(sound.Synth), SoundSynthesizer.SampleRate);
         Assert.All(SoundTkbCatalog.BuiltIn.Keys, k => Assert.True(output.Has(k)));
-        int shot = output.Play(SoundTkbCatalog.EmptyClick, 0.1f, -0.5f, 1f);
-        int loop = output.Loop(SoundTkbCatalog.Wind, 0.1f, 0.5f, 1f);
+        int shot = output.Play(TkbEntityTypes.Sound_EmptyClick, 0.1f, -0.5f, 1f);
+        int loop = output.Loop(TkbEntityTypes.Sound_Wind, 0.1f, 0.5f, 1f);
         Assert.True(shot > 0 && loop > 0);
         var until = DateTime.UtcNow.AddSeconds(1.5);
         while (DateTime.UtcNow < until) { output.Tick(); System.Threading.Thread.Sleep(20); }
@@ -911,9 +911,9 @@ public sealed partial class AudioTests
         Assert.True(second.Open());
         Assert.Equal(2, RaylibAudioDevice.Users);
         foreach (var o in new[] { first, second })
-            o.Define(SoundTkbCatalog.Wind, SoundSynthesizer.Make(SoundTkbCatalog.BuiltIn[SoundTkbCatalog.Wind].Sound.Synth), SoundSynthesizer.SampleRate);
-        int a = first.Loop(SoundTkbCatalog.Wind, 0.1f, 0f, 1f);
-        int b = second.Loop(SoundTkbCatalog.Wind, 0.1f, 0f, 1f);
+            o.Define(TkbEntityTypes.Sound_Wind, SoundSynthesizer.Make(SoundTkbCatalog.BuiltIn[TkbEntityTypes.Sound_Wind].Sound.Synth), SoundSynthesizer.SampleRate);
+        int a = first.Loop(TkbEntityTypes.Sound_Wind, 0.1f, 0f, 1f);
+        int b = second.Loop(TkbEntityTypes.Sound_Wind, 0.1f, 0f, 1f);
         Assert.True(a > 0 && b > 0);
 
         second.Dispose();                                // map host 2 goes away
@@ -922,7 +922,7 @@ public sealed partial class AudioTests
         var until = DateTime.UtcNow.AddSeconds(1);
         while (DateTime.UtcNow < until) { first.Tick(); System.Threading.Thread.Sleep(20); }
         Assert.True(first.IsPlaying(a), "the first host's loop stopped");
-        Assert.Equal(1, first.Play(SoundTkbCatalog.Wind, 0.1f, 0f, 1f) > 0 ? 1 : 0);
+        Assert.Equal(1, first.Play(TkbEntityTypes.Sound_Wind, 0.1f, 0f, 1f) > 0 ? 1 : 0);
     }
 
     // ── helpers ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -959,23 +959,23 @@ public sealed partial class AudioTests
 
         Contact(Fdp.Toolkit.Terrain.ContactBreachKind.TooStrong);
         Assert.Equal(ContactCues.TooStrongText, ContactCues.Of(world)!.For(tank, 10.0)!.Value.Text);
-        Assert.Equal(0, Puffs(EffectTkbCatalog.ImpactPuffLarge));
+        Assert.Equal(0, Puffs(TkbEntityTypes.Effect_ImpactPuffLarge));
 
         Contact(Fdp.Toolkit.Terrain.ContactBreachKind.Broke);
-        Assert.Equal(1, Puffs(EffectTkbCatalog.ImpactPuffLarge));
+        Assert.Equal(1, Puffs(TkbEntityTypes.Effect_ImpactPuffLarge));
         Assert.Equal(ContactCues.BreachedText, ContactCues.Of(world)!.For(tank, 11.9)!.Value.Text);
         Assert.Null(ContactCues.Of(world)!.For(tank, 12.1));                     // gone after 2 s
         Assert.Null(ContactCues.Of(world)!.For(me, 10.0));                       // only the hull that met the wall
         layer.Update(0.016f);
         layer.Update(0.2f);                                                      // 30 m: ~0.09 s of travel
-        var crash = Assert.Single(output.Played, v => v.Clip == SoundTkbCatalog.Crash);
+        var crash = Assert.Single(output.Played, v => v.Clip == TkbEntityTypes.Sound_Crash);
         Assert.True(crash.Pan > 0.5f, "30 m to his right");
 
         Contact(Fdp.Toolkit.Terrain.ContactBreachKind.Pushing, 0.4f);
         var cue = ContactCues.Of(world)!.For(tank, 10.2)!.Value;
         Assert.Equal(ContactCues.BreakingText, cue.Text); Assert.Equal(0.4f, cue.Progress);
         Assert.Null(ContactCues.Of(world)!.For(tank, 10.4));                     // the push stopped
-        Assert.Equal(1, Puffs(EffectTkbCatalog.ImpactPuffLarge));                // a push makes no dust
+        Assert.Equal(1, Puffs(TkbEntityTypes.Effect_ImpactPuffLarge));                // a push makes no dust
     }
 
     /// <summary>
@@ -996,12 +996,12 @@ public sealed partial class AudioTests
         Assert.Equal(1, spawner.WindowsBroken);
         layer.Update(0.016f);
         layer.Update(0.2f);   // 20 m: ~0.06 s of travel
-        var glass = Assert.Single(output.Played, v => v.Clip == SoundTkbCatalog.Glass);
+        var glass = Assert.Single(output.Played, v => v.Clip == TkbEntityTypes.Sound_Glass);
         Assert.True(glass.Pan < -0.5f, "20 m to his left");
         world.Bus.SwapBuffers();
         spawner.Execute(world, 0.016f);
         layer.Update(0.2f);
-        Assert.Single(output.Played, v => v.Clip == SoundTkbCatalog.Glass);   // once
+        Assert.Single(output.Played, v => v.Clip == TkbEntityTypes.Sound_Glass);   // once
         Assert.NotEmpty(SoundSynthesizer.Make(SoundSynth.Glass));
     }
 
@@ -1026,7 +1026,7 @@ public sealed partial class AudioTests
     }
 
     /// <summary>⭐ PM-6 — a tracked engine is two loops (idle + run, cross-faded by speed): either one is "the engine".</summary>
-    internal static bool TrackedLoop(NullAudioOutput.Voice v) => v.Clip is SoundTkbCatalog.TrackedEngine or SoundTkbCatalog.TrackedRun;
+    internal static bool TrackedLoop(NullAudioOutput.Voice v) => v.Clip is TkbEntityTypes.Sound_TrackedEngine or TkbEntityTypes.Sound_TrackedRun;
 
     internal static void Move(EntityRepository world, Entity e, Vector3 by)
     {

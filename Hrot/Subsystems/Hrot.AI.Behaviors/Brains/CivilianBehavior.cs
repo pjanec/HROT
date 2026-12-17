@@ -221,7 +221,7 @@ namespace Hrot.AI.Behaviors.Brains
         /// enter) or Cower (none); Shelter ⇒ Inside on arrival (or Cower when the way fails); Cower ⇒ Alarmed once his fear falls below
         /// panic. Wounded ⇒ Casualty from every state but Inside, first (priority) — a frightened wounded man lies down. Casualty and
         /// Inside have no way out (Inside ends in his deletion).</summary>
-        [Behavior(BehaviorNames.CivilianHsm, Params = typeof(CivilianParamsJsonDto), Categories = BehaviorCategory.Civilian)]
+        [Behavior(BehaviorNames.CivilianHsm, Classes = new[] { "Civilian" } /* CE-6558 */, Params = typeof(CivilianParamsJsonDto), Categories = BehaviorCategory.Civilian)]
         [HsmDefinition(BehaviorNames.CivilianHsm, Curated = true, Group = "Library/Crowd and surrender", ParamsType = typeof(CivilianBlackboard))]
         public static StateMachineGraph BuildCivilianMachine()
         {
@@ -301,7 +301,7 @@ namespace Hrot.AI.Behaviors.Brains
         /// every activity and guard is the HSM's; only the edges are drawn again, and a rail holds them to the HSM's
         /// (<c>CE2322_TheReaction_HasTheHsmsFearEdges</c>).
         /// </summary>
-        [Behavior(BehaviorNames.CivilianReact, Params = typeof(NoParams), Categories = BehaviorCategory.Civilian)]
+        [Behavior(BehaviorNames.CivilianReact, Classes = new[] { "Civilian" } /* CE-6558 */, Params = typeof(NoParams), Categories = BehaviorCategory.Civilian)]
         [HsmDefinition(BehaviorNames.CivilianReact, Curated = true, Group = "Library/Crowd and surrender", ParamsType = typeof(CivilianReactBlackboard))]
         public static StateMachineGraph BuildCivilianReact()
         {

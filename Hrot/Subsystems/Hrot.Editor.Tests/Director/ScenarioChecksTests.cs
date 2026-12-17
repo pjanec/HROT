@@ -10,6 +10,7 @@ using Fdp.Toolkit.Replication.Components;
 using Hrot.Editor.Director;
 using Hrot.UI.Common.Map3D.Director;
 using Xunit;
+using Hrot.Map.Common;
 
 namespace Hrot.Editor.Tests.Director;
 
@@ -1903,8 +1904,8 @@ public sealed class ScenarioChecksTests
         Assert.True(ok.Count == 0, string.Join(" | ", ok));
         Assert.Equal(new System.Numerics.Vector3(1, 2, 3), c.Listener);
         Assert.True(Hrot.Editor.Director.AudioCue.TryParse("7313", out long t) && t == 7313);
-        Assert.True(Hrot.Editor.Director.AudioCue.TryParse("shot large", out t) && t == Hrot.Core.Tkb.SoundTkbCatalog.ShotLarge);
-        Assert.True(Hrot.Editor.Director.AudioCue.TryParse("Sound: crash", out t) && t == Hrot.Core.Tkb.SoundTkbCatalog.Crash);
+        Assert.True(Hrot.Editor.Director.AudioCue.TryParse("shot large", out t) && t == TkbEntityTypes.Sound_ShotLarge);
+        Assert.True(Hrot.Editor.Director.AudioCue.TryParse("Sound: crash", out t) && t == TkbEntityTypes.Sound_Crash);
         Assert.True(Hrot.Editor.Director.AudioCue.TryParse("Animal s5 l2", out t) && t == Hrot.Core.Tkb.AnimalSoundCatalog.TypeOf(5, 2));
         Assert.False(Hrot.Editor.Director.AudioCue.TryParse("no such sound", out _));
         Parse("""{"runFor":10,"expect":[{"name":"a","on":"audio","path":"no such sound","count":["==",1]},{"name":"b","on":"audio","path":"7313"},{"name":"c","on":"audio","path":"7313","source":"recorded","count":["==",1]}]}""", out var bad);

@@ -74,7 +74,7 @@ namespace Hrot.AI.Behaviors.Brains
             block.State = default;
         }
 
-        [Behavior(BehaviorNames.CircleRaid, Params = typeof(CircleRaidParamsJsonDto), Fulfils = nameof(Hrot.AI.Behaviors.Orders.OrderKind.Dash), Categories = BehaviorCategory.Commander,
+        [Behavior(BehaviorNames.CircleRaid, Classes = new[] { "InfantrySquad", "InfantryPlatoon" } /* CE-6558 */, Params = typeof(CircleRaidParamsJsonDto), Fulfils = nameof(Hrot.AI.Behaviors.Orders.OrderKind.Dash), Categories = BehaviorCategory.Commander,
             Description = "A mounted group circles its objective at a gallop at 40-80 m, each rider shooting inward while riding; a hit rider breaks off and rejoins.")]
         [BTreeDefinition(BehaviorNames.CircleRaid, Curated = true, Group = "Library/Combat", ParamsType = typeof(CircleRaidBlackboard))]
         public static BTreeBuilder<CircleRaidBlackboard, BTreeContext> BuildTree()

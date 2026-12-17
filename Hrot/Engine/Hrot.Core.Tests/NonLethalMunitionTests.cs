@@ -49,8 +49,8 @@ namespace Hrot.Map.Common.Tests
                     $"{t.Name}: the hands at index {mounts.Count - 1} — dtWeaponAmmo carries mounts 0…{Fdp.Toolkit.Combat.Components.WeaponAmmo.MaxMounts - 1} only");
             }
             Assert.True(persons > 10, $"only {persons} person types found");
-            Assert.True(ParameterResolver.Warhead(db, MunitionTkbCatalog.TkbStone).Warhead!.Indirect);
-            Assert.True(ParameterResolver.Warhead(db, MunitionTkbCatalog.TkbStunGrenade).Warhead!.Indirect);
+            Assert.True(ParameterResolver.Warhead(db, TkbEntityTypes.Munition_Stone).Warhead!.Indirect);
+            Assert.True(ParameterResolver.Warhead(db, TkbEntityTypes.Munition_StunGrenade).Warhead!.Indirect);
         }
 
         /// <summary>⭐ <c>CE-2238</c> part 2 (behaviors; DESIGN_Civilians_And_Crowd_Control §5i.2a) — every built-in person with a BRAIN may act
@@ -80,15 +80,15 @@ namespace Hrot.Map.Common.Tests
         public void CE3235_TheHandItems_AreSeen_AndAStoneLiesAMinute()
         {
             var db = BuiltIn();
-            foreach (var ammo in new long[] { MunitionTkbCatalog.TkbStone, MunitionTkbCatalog.TkbM67Grenade, MunitionTkbCatalog.TkbStunGrenade,
-                                              MunitionTkbCatalog.TkbTearGasGrenade, MunitionTkbCatalog.TkbTearGasCanister, MunitionTkbCatalog.TkbSmokeGrenade })
+            foreach (var ammo in new long[] { TkbEntityTypes.Munition_Stone, TkbEntityTypes.Munition_M67Grenade, TkbEntityTypes.Munition_StunGrenade,
+                                              TkbEntityTypes.Munition_TearGasGrenade, TkbEntityTypes.Munition_TearGasCanister, TkbEntityTypes.Munition_SmokeGrenade })
             {
                 Assert.True(db.TryGetByType(ammo, out var t), $"{ammo}");
                 Assert.True(t!.GetDescriptor<HandItemDto>() != null, $"{t.Name}: a hand may pick it up");
                 Assert.True(t.GetDescriptor<MunitionVisualDto>() != null, $"{t.Name}: it must be SEEN to be picked up on another node");
             }
-            Assert.Equal(60f, db.GetByType(MunitionTkbCatalog.TkbStone)!.GetDescriptor<HandItemDto>()!.LiesSeconds);
-            Assert.Null(db.GetByType(MunitionTkbCatalog.TkbBatonRound)!.GetDescriptor<HandItemDto>());   // a fired baton round is not picked up
+            Assert.Equal(60f, db.GetByType(TkbEntityTypes.Munition_Stone)!.GetDescriptor<HandItemDto>()!.LiesSeconds);
+            Assert.Null(db.GetByType(TkbEntityTypes.Munition_BatonRound)!.GetDescriptor<HandItemDto>());   // a fired baton round is not picked up
         }
 
         /// <summary>
@@ -118,17 +118,17 @@ namespace Hrot.Map.Common.Tests
             {
                 var e = world.CreateEntity();
                 world.AddComponent(e, new SimTransform { Position = new System.Numerics.Vector3(x, y, 0), Rotation = System.Numerics.Quaternion.Identity });
-                world.AddComponent(e, new TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)(CivilianTkbCatalog.TkbCivilianAdultMale) });
-                new Fdp.Toolkit.Combat.Translators.CombatTkbTranslator().Inject(world, e, db.GetByType(CivilianTkbCatalog.TkbCivilianAdultMale)!);
+                world.AddComponent(e, new TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Civilian_AdultMale) });
+                new Fdp.Toolkit.Combat.Translators.CombatTkbTranslator().Inject(world, e, db.GetByType(TkbEntityTypes.Civilian_AdultMale)!);
                 return e;
             }
             var inside = Man(102, 99);
             var outside = Man(120, 100);
             Assert.Equal(5, Fdp.Toolkit.Combat.ItemSources.Refill(world, inside));
-            Assert.Equal(5, Fdp.Toolkit.Combat.PersonHands.Rounds(world, inside, MunitionTkbCatalog.TkbStone));
+            Assert.Equal(5, Fdp.Toolkit.Combat.PersonHands.Rounds(world, inside, TkbEntityTypes.Munition_Stone));
             Assert.Equal(0, Fdp.Toolkit.Combat.ItemSources.Refill(world, inside));   // already full
             Assert.Equal(0, Fdp.Toolkit.Combat.ItemSources.Refill(world, outside));
-            Assert.Equal(0, Fdp.Toolkit.Combat.PersonHands.Rounds(world, outside, MunitionTkbCatalog.TkbStone));
+            Assert.Equal(0, Fdp.Toolkit.Combat.PersonHands.Rounds(world, outside, TkbEntityTypes.Munition_Stone));
         }
 
         [Fact]
@@ -137,9 +137,9 @@ namespace Hrot.Map.Common.Tests
             var db = BuiltIn();
             foreach (var (ammo, kind) in new[]
             {
-                ((long)MunitionTkbCatalog.TkbBatonRound, WarheadKind.Blunt),
-                ((long)MunitionTkbCatalog.TkbStunGrenade, WarheadKind.Stun),
-                ((long)MunitionTkbCatalog.TkbStone, WarheadKind.Blunt),
+                ((long)TkbEntityTypes.Munition_BatonRound, WarheadKind.Blunt),
+                ((long)TkbEntityTypes.Munition_StunGrenade, WarheadKind.Stun),
+                ((long)TkbEntityTypes.Munition_Stone, WarheadKind.Blunt),
             })
             {
                 var w = ParameterResolver.Warhead(db, ammo).Warhead;
@@ -167,13 +167,13 @@ namespace Hrot.Map.Common.Tests
             world.AddComponent(man, new Fdp.Toolkit.Combat.Components.Health { Current = 100f, Max = 100f });
             world.AddComponent(man, new SimTransform { Position = new System.Numerics.Vector3(2, 0, 0), Rotation = System.Numerics.Quaternion.Identity });
 
-            world.Bus.Publish(new DetonationNotification { Target = man, Damage = 5f, Ammo = MunitionTkbCatalog.TkbBatonRound });
+            world.Bus.Publish(new DetonationNotification { Target = man, Damage = 5f, Ammo = TkbEntityTypes.Munition_BatonRound });
             world.Bus.SwapBuffers();
             new DamageCalculationSystem().Execute(world, 0.016f);
             world.Bus.SwapBuffers();
             Assert.Contains(world.Bus.Read<DamageAssessedEvent>().ToArray(), d => d.HitEntity == man && d.Effect == HitEffect.Blunt);
 
-            world.Bus.Publish(new DetonationNotification { HitX = 0, HitY = 0, HitZ = 0.1f, Ammo = MunitionTkbCatalog.TkbStunGrenade });
+            world.Bus.Publish(new DetonationNotification { HitX = 0, HitY = 0, HitZ = 0.1f, Ammo = TkbEntityTypes.Munition_StunGrenade });
             world.Bus.SwapBuffers();
             new AreaEffectSystem().Execute(world, 0.016f);
             world.Bus.SwapBuffers();
@@ -184,12 +184,12 @@ namespace Hrot.Map.Common.Tests
         public void CE3223_TheSecurityForces_LoadTheNonLethalRounds()
         {
             var db = BuiltIn();
-            ulong Ammo(int type, int mount) => db.GetByType(type)!.GetDescriptor<WeaponSuiteDto>()!.Mounts[mount].AmmoGuid;
-            Assert.Equal((ulong)MunitionTkbCatalog.TkbStunGrenade, Ammo(CivilianTkbCatalog.TkbSecurityShield, 0));
-            Assert.Equal((ulong)MunitionTkbCatalog.TkbStunGrenade, Ammo(CivilianTkbCatalog.TkbSecurityBaton, 0));
-            Assert.Equal((ulong)MunitionTkbCatalog.TkbBatonRound, Ammo(CivilianTkbCatalog.TkbSecurityLauncher, 0));
-            Assert.Equal((ulong)MunitionTkbCatalog.TkbStunGrenade, Ammo(CivilianTkbCatalog.TkbSecurityLauncher, 1));
-            Assert.Equal((ulong)MunitionTkbCatalog.TkbTearGasGrenade, Ammo(CivilianTkbCatalog.TkbSecurityLauncher, 2));   // ⭐ CE-3219 part 3
+            ulong Ammo(long type, int mount) => db.GetByType(type)!.GetDescriptor<WeaponSuiteDto>()!.Mounts[mount].AmmoGuid;
+            Assert.Equal((ulong)TkbEntityTypes.Munition_StunGrenade, Ammo(TkbEntityTypes.Security_Shield, 0));
+            Assert.Equal((ulong)TkbEntityTypes.Munition_StunGrenade, Ammo(TkbEntityTypes.Security_Baton, 0));
+            Assert.Equal((ulong)TkbEntityTypes.Munition_BatonRound, Ammo(TkbEntityTypes.Security_Launcher, 0));
+            Assert.Equal((ulong)TkbEntityTypes.Munition_StunGrenade, Ammo(TkbEntityTypes.Security_Launcher, 1));
+            Assert.Equal((ulong)TkbEntityTypes.Munition_TearGasGrenade, Ammo(TkbEntityTypes.Security_Launcher, 2));   // ⭐ CE-3219 part 3
         }
 
         /// <summary>⭐ <c>CE-2239</c> part 1 (CV-8, §5j FL-1) — the security types use NON-LETHAL force by default (their ROE's force level);
@@ -198,7 +198,7 @@ namespace Hrot.Map.Common.Tests
         public void CE2239_TheSecurityForces_DefaultToNonLethalForce_ASoldierToNone()
         {
             var db = BuiltIn();
-            foreach (var type in new[] { CivilianTkbCatalog.TkbSecurityShield, CivilianTkbCatalog.TkbSecurityBaton, CivilianTkbCatalog.TkbSecurityLauncher })
+            foreach (var type in new[] { TkbEntityTypes.Security_Shield, TkbEntityTypes.Security_Baton, TkbEntityTypes.Security_Launcher })
             {
                 Assert.Equal(Fdp.Toolkit.Behavior.Components.RoeForceLevel.NonLethal, db.GetByType(type)!.GetDescriptor<BehaviorProfileDto>()!.DefaultRoeForceLevel);
                 // ⭐ CE-2239 part 2 (FL-5) — placed with no task, a policeman holds the line
@@ -246,11 +246,11 @@ namespace Hrot.Map.Common.Tests
 
             foreach (var (ammo, blocks) in new[]
             {
-                ((long)MunitionTkbCatalog.Tkb60mmMortarSmoke, (byte)1),
-                ((long)MunitionTkbCatalog.Tkb81mmMortarSmoke, (byte)1),
-                ((long)MunitionTkbCatalog.Tkb120mmMortarSmoke, (byte)1),
-                ((long)MunitionTkbCatalog.TkbSmokeGrenade, (byte)0),
-                ((long)MunitionTkbCatalog.TkbTearGasGrenade, (byte)0),
+                ((long)TkbEntityTypes.Munition_60mmMortarSmoke, (byte)1),
+                ((long)TkbEntityTypes.Munition_81mmMortarSmoke, (byte)1),
+                ((long)TkbEntityTypes.Munition_120mmMortarSmoke, (byte)1),
+                ((long)TkbEntityTypes.Munition_SmokeGrenade, (byte)0),
+                ((long)TkbEntityTypes.Munition_TearGasGrenade, (byte)0),
             })
             {
                 world.Bus.Publish(new DetonationNotification { HitX = 0, HitY = 0, HitZ = 0.1f, Ammo = ammo });
@@ -278,9 +278,9 @@ namespace Hrot.Map.Common.Tests
 
             foreach (var (ammo, kind) in new[]
             {
-                ((long)MunitionTkbCatalog.TkbTearGasGrenade, Fdp.Toolkit.Combat.CloudKind.TearGas),
-                ((long)MunitionTkbCatalog.TkbTearGasCanister, Fdp.Toolkit.Combat.CloudKind.TearGas),
-                ((long)MunitionTkbCatalog.TkbSmokeGrenade, Fdp.Toolkit.Combat.CloudKind.Smoke),
+                ((long)TkbEntityTypes.Munition_TearGasGrenade, Fdp.Toolkit.Combat.CloudKind.TearGas),
+                ((long)TkbEntityTypes.Munition_TearGasCanister, Fdp.Toolkit.Combat.CloudKind.TearGas),
+                ((long)TkbEntityTypes.Munition_SmokeGrenade, Fdp.Toolkit.Combat.CloudKind.Smoke),
             })
             {
                 world.Bus.Publish(new DetonationNotification { HitX = 0, HitY = 0, HitZ = 0.1f, Ammo = ammo });
@@ -304,11 +304,11 @@ namespace Hrot.Map.Common.Tests
         {
             var db = BuiltIn();
             PocketItemsDto? Pockets(long type) => db.GetByType(type)!.GetDescriptor<PocketItemsDto>();
-            foreach (var civ in new long[] { CivilianTkbCatalog.TkbCivilianAdultMale, CivilianTkbCatalog.TkbCivilianAdultFemale,
-                                             CivilianTkbCatalog.TkbCivilianChild, CivilianTkbCatalog.TkbCivilianElderly, UrbanCombatTkbCatalog.TkbInsurgent })
+            foreach (var civ in new long[] { TkbEntityTypes.Civilian_AdultMale, TkbEntityTypes.Civilian_AdultFemale,
+                                             TkbEntityTypes.Civilian_Child, TkbEntityTypes.Civilian_Elderly, TkbEntityTypes.Urban_Insurgent })
                 Assert.Equal((true, false), (Pockets(civ)!.Phone, Pockets(civ)!.Binoculars));
-            Assert.Equal((false, true), (Pockets(UrbanCombatTkbCatalog.TkbMortarTeam)!.Phone, Pockets(UrbanCombatTkbCatalog.TkbMortarTeam)!.Binoculars));
-            foreach (var soldier in new long[] { UrbanCombatTkbCatalog.TkbInfantrySoldier, UrbanCombatTkbCatalog.TkbGrenadier })
+            Assert.Equal((false, true), (Pockets(TkbEntityTypes.Urban_MortarTeam)!.Phone, Pockets(TkbEntityTypes.Urban_MortarTeam)!.Binoculars));
+            foreach (var soldier in new long[] { TkbEntityTypes.Urban_InfantrySoldier, TkbEntityTypes.Urban_Grenadier })
                 Assert.Null(Pockets(soldier));
         }
 
@@ -327,23 +327,23 @@ namespace Hrot.Map.Common.Tests
                 var mounts = db.GetByType(type)!.GetDescriptor<WeaponSuiteDto>()!.Mounts;
                 int at = -1;
                 for (int i = 0; i < mounts.Count; i++)
-                    if (mounts[i].AmmoGuid == (ulong)MunitionTkbCatalog.TkbPistol9mm) { Assert.Equal(-1, at); at = i; }
+                    if (mounts[i].AmmoGuid == (ulong)TkbEntityTypes.Munition_Pistol9mm) { Assert.Equal(-1, at); at = i; }
                 return at;
             }
-            Assert.Equal(1, PistolAt(UrbanCombatTkbCatalog.TkbInfantrySoldier));
-            Assert.Equal(2, PistolAt(UrbanCombatTkbCatalog.TkbGrenadier));
-            Assert.Equal(WeaponCategory.Grenade, db.GetByType(UrbanCombatTkbCatalog.TkbGrenadier)!.GetDescriptor<WeaponSuiteDto>()!.Mounts[1].Category);
-            foreach (var other in new long[] { UrbanCombatTkbCatalog.TkbInsurgent, UrbanCombatTkbCatalog.TkbMortarTeam,
-                                               UrbanCombatTkbCatalog.TkbJavelinTeam, UrbanCombatTkbCatalog.TkbNlawGunner })
+            Assert.Equal(1, PistolAt(TkbEntityTypes.Urban_InfantrySoldier));
+            Assert.Equal(2, PistolAt(TkbEntityTypes.Urban_Grenadier));
+            Assert.Equal(WeaponCategory.Grenade, db.GetByType(TkbEntityTypes.Urban_Grenadier)!.GetDescriptor<WeaponSuiteDto>()!.Mounts[1].Category);
+            foreach (var other in new long[] { TkbEntityTypes.Urban_Insurgent, TkbEntityTypes.Urban_MortarTeam,
+                                               TkbEntityTypes.Urban_JavelinTeam, TkbEntityTypes.Urban_NlawGunner })
                 Assert.Equal(-1, PistolAt(other));
 
-            var soldier = db.GetByType(UrbanCombatTkbCatalog.TkbInfantrySoldier)!.GetDescriptor<WeaponSuiteDto>()!.Mounts;
+            var soldier = db.GetByType(TkbEntityTypes.Urban_InfantrySoldier)!.GetDescriptor<WeaponSuiteDto>()!.Mounts;
             var pistol = soldier[1];
             Assert.Equal(ItemLook.Pistol, pistol.Appearance!.Look);
             Assert.True(pistol.Range > 0f && pistol.Range < soldier[0].Range);
             Assert.True(pistol.DamagePerHit < soldier[0].DamagePerHit && pistol.Penetration < soldier[0].Penetration);
             Assert.True(soldier[^1].Hands);   // the hands still last (CE-3230's rail keeps them ≤ 3)
-            Assert.NotNull(db.GetByType(MunitionTkbCatalog.TkbPistol9mm));
+            Assert.NotNull(db.GetByType(TkbEntityTypes.Munition_Pistol9mm));
         }
 
         /// <summary>
@@ -376,9 +376,9 @@ namespace Hrot.Map.Common.Tests
                 new Fdp.Toolkit.Combat.Translators.CombatTkbTranslator().Inject(world, e, db.GetByType(type)!);
                 return e;
             }
-            var soldier = Spawn(UrbanCombatTkbCatalog.TkbInfantrySoldier, 0f);
-            var near = Spawn(UrbanCombatTkbCatalog.TkbInsurgent, 20f);
-            var far = Spawn(UrbanCombatTkbCatalog.TkbInsurgent, 150f);
+            var soldier = Spawn(TkbEntityTypes.Urban_InfantrySoldier, 0f);
+            var near = Spawn(TkbEntityTypes.Urban_Insurgent, 20f);
+            var far = Spawn(TkbEntityTypes.Urban_Insurgent, 150f);
 
             Assert.Equal(0, WeaponChoice.Choose(world, soldier, near, out var rifle));
             Assert.Equal(soldier, rifle);

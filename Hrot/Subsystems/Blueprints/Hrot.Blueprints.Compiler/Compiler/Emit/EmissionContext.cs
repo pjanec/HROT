@@ -38,6 +38,9 @@ internal sealed class EmissionContext
     /// <summary>⭐ CE-3164 (R-268) — the picker group a behaviour registration declares (<c>CompileOptions.BehaviorGroup</c>).</summary>
     public string? BehaviorGroup { get; init; }
 
+    /// <summary>⭐ CE-6558 — the behaviour registration's <c>Classes = …</c> C# (<c>CompileOptions.BehaviorClassesLiteral</c>); null ⇒ no line.</summary>
+    public string? BehaviorClassesLiteral { get; init; }
+
     public EmissionContext(
         IrAsset asset, CompilerMode mode,
         IReadOnlyList<BlueprintSignature>? siblingSignatures = null)

@@ -132,7 +132,7 @@ namespace Hrot.AI.Behaviors.Brains
             if (DozerCutSystem.NearestPanel(terrain, at, pick, near) >= 0) p.Target = BladeCutTarget.Wall;
         }
 
-        [Behavior(BehaviorNames.ClearObstacle, Params = typeof(ClearObstacleOrder), Categories = BehaviorCategory.MilitaryApc,
+        [Behavior(BehaviorNames.ClearObstacle, Classes = new[] { "Bulldozer" } /* CE-6558 */, Params = typeof(ClearObstacleOrder), Categories = BehaviorCategory.MilitaryApc,
                   Description = "Drives to an obstacle and pushes it away with the blade (a bulldozer).")]
         [BTreeDefinition(BehaviorNames.ClearObstacle, Curated = true, Group = "Library/Casualties and engineering", ParamsType = typeof(ClearObstacleBlackboard))]
         public static BTreeBuilder<ClearObstacleBlackboard, BTreeContext> BuildTree()

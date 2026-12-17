@@ -13,6 +13,7 @@ using Fdp.Toolkit.Squad;
 using Fdp.Toolkit.Squad.Maneuvers;
 using Fdp.Toolkit.Squad.Primitives;
 using Hrot.Map.Definitions.Behavior;
+using Hrot.Map.Common;
 
 namespace Hrot.AI.Behaviors.Brains
 {
@@ -70,7 +71,7 @@ namespace Hrot.AI.Behaviors.Brains
             block.State = default;
         }
 
-        [Behavior(BehaviorNames.Checkpoint, Params = typeof(CheckpointParamsJsonDto), Categories = BehaviorCategory.Commander,
+        [Behavior(BehaviorNames.Checkpoint, Classes = new[] { "InfantrySquad" } /* CE-6558 */, Params = typeof(CheckpointParamsJsonDto), Categories = BehaviorCategory.Commander,
             Description = "A squad mans a vehicle checkpoint at the end of an approach route: a stopper, two searchers, the machine gun and the reaction, watching who comes in.")]
         [BTreeDefinition(BehaviorNames.Checkpoint, Curated = true, Group = "Library/Combat", ParamsType = typeof(CheckpointBlackboard))]
         public static BTreeBuilder<CheckpointBlackboard, BTreeContext> BuildTree()
@@ -119,7 +120,7 @@ namespace Hrot.AI.Behaviors.Brains
         {
             if (authored > 0f) return authored;
             var db = world.HasSingleton<Fdp.Interfaces.ITkbDatabase>() ? world.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>() : null;
-            var w = Fdp.Toolkit.Tkb.Parameters.ParameterResolver.WarheadOnly(db, charge != 0 ? charge : Hrot.Core.Tkb.MunitionTkbCatalog.TkbExplosiveCharge);
+            var w = Fdp.Toolkit.Tkb.Parameters.ParameterResolver.WarheadOnly(db, charge != 0 ? charge : TkbEntityTypes.Munition_ExplosiveCharge);
             if (w == null || w.BlastLethalRadiusM <= 0f) return DefaultStandOffM;
             return Math.Clamp(w.BlastLethalRadiusM * StandOffPerLethalRadius, MinStandOffM, MaxStandOffM);
         }

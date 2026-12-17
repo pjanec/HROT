@@ -12,7 +12,7 @@ public class DefendAreaIntentDtoTests
     [Fact]
     public void BehaviorCatalog_MilitaryApc_ContainsDefendArea()
     {
-        var behaviors = BehaviorCatalog.GetValidBehaviors(Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbMilitaryApc);
+        var behaviors = BehaviorCatalog.GetValidBehaviors(TkbEntityTypes.Urban_MilitaryApc);
         Assert.Contains("DefendArea", behaviors);
     }
 
@@ -20,7 +20,7 @@ public class DefendAreaIntentDtoTests
     [Fact]
     public void BehaviorCatalog_CivilianCar_DoesNotContainDefendArea()
     {
-        var behaviors = BehaviorCatalog.GetValidBehaviors(Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbCivilianCar);
+        var behaviors = BehaviorCatalog.GetValidBehaviors(TkbEntityTypes.Urban_CivilianCar);
         Assert.DoesNotContain("DefendArea", behaviors);
     }
 }

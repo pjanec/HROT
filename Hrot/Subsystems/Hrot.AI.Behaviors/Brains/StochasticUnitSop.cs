@@ -67,7 +67,7 @@ namespace Hrot.AI.Behaviors.Brains
         [SharedAiCondition]
         public static bool IsSuppressed(Entity self, EntityRepository world) => Suppressed(self, world);
 
-        [Behavior(Hrot.Core.Tkb.ResolutionRoutingTable.Plays.Sop, Params = typeof(NoParams))]
+        [Behavior(Hrot.Core.Tkb.ResolutionRoutingTable.Plays.Sop, Classes = new[] { "Unit" } /* CE-6558 */, Params = typeof(NoParams))]
         [BTreeDefinition(Hrot.Core.Tkb.ResolutionRoutingTable.Plays.Sop, AssetId = "a8310000-0000-0000-0000-000000000001", Curated = true, Group = "Library/Sop")]
         public static BTreeBuilder<byte, BTreeContext> Build()
             => new BTreeBuilder<byte, BTreeContext>()

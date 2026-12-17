@@ -1215,14 +1215,14 @@ namespace Hrot.SimHost.Tests
         {
             _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(HrotEnvironment.CreateTkb());
             _w.RegisterComponent<IsEmbarkedTag>();
-            RoleEntity(300, ForceId.Friend, Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbTraineeBody, "Trainee", 0);
+            RoleEntity(300, ForceId.Friend, TkbEntityTypes.Urban_TraineeBody, "Trainee", 0);
             Area(ForceId.Friend, 0f, new Vector3(100f, 200f, 0f), netId: 400);
             string ci = CheckIn("CZ-1", "lane-1");
             string id = Guid.NewGuid().ToString("N");
             _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = id, StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = 300, Trainee = "7f3c", CheckIn = ci,
                 Devices = new List<DeployDeviceWire> { new() { TkbType = TkbEntityTypes.Device_Rifle, Replica = "R-V01", Seat = -1, WeaponTkbType = TkbEntityTypes.WeaponSystem_M4A1 } } });
             PumpUntil(() => _spawnCalls.Count == 3, "the man, his device and his weapon");
-            Assert.Equal(((long)Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbTraineeBody, TkbEntityTypes.Device_Rifle, TkbEntityTypes.WeaponSystem_M4A1),
+            Assert.Equal(((long)TkbEntityTypes.Urban_TraineeBody, TkbEntityTypes.Device_Rifle, TkbEntityTypes.WeaponSystem_M4A1),
                          (_spawnCalls[0].Tkb, _spawnCalls[1].Tkb, _spawnCalls[2].Tkb));
             int manNet = _spawnCalls[0].NetId;
             var deviceSeat = (PresetSeatIntent)_spawnCalls[1].Components.First(c => c is PresetSeatIntent);
@@ -1255,7 +1255,7 @@ namespace Hrot.SimHost.Tests
         public void AReplicasWeaponsFireModes_AreWrittenIntoTheDevicesParams(long weapon, string authored, int modes, bool keepsSight)
         {
             _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(HrotEnvironment.CreateTkb());
-            RoleEntity(300, ForceId.Friend, Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbTraineeBody, "Trainee", 0);
+            RoleEntity(300, ForceId.Friend, TkbEntityTypes.Urban_TraineeBody, "Trainee", 0);
             Area(ForceId.Friend, 0f, new Vector3(100f, 200f, 0f), netId: 400);
             string ci = CheckIn("CZ-1", "lane-1");
             _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = Guid.NewGuid().ToString("N"), StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = 300, Trainee = "7f3c", CheckIn = ci,
@@ -1273,7 +1273,7 @@ namespace Hrot.SimHost.Tests
         public void AReplicasWeapon_ThatCannotBeCarried_RefusesTheWholeRequest_BeforeTheManIsMade()
         {
             _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(HrotEnvironment.CreateTkb());
-            RoleEntity(300, ForceId.Friend, Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbTraineeBody, "Trainee", 0);
+            RoleEntity(300, ForceId.Friend, TkbEntityTypes.Urban_TraineeBody, "Trainee", 0);
             Area(ForceId.Friend, 0f, new Vector3(100f, 200f, 0f), netId: 400);
             string ci = CheckIn("CZ-1", "lane-1");
             DeployStatusTopic Ask(long weapon)
@@ -1355,7 +1355,7 @@ namespace Hrot.SimHost.Tests
         public void AReplicasWeapon_PicksTheRolesUnarmedKitWithFreeHands_OrIsRefused()
         {
             _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(HrotEnvironment.CreateTkb());
-            RoleEntity(300, ForceId.Friend, TkbEntityTypes.Infantry_Rifleman, "Trainee", 0, kit1: Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbTraineeBody, kit1Name: "Body");
+            RoleEntity(300, ForceId.Friend, TkbEntityTypes.Infantry_Rifleman, "Trainee", 0, kit1: TkbEntityTypes.Urban_TraineeBody, kit1Name: "Body");
             RoleEntity(301, ForceId.Friend, TkbEntityTypes.Infantry_Rifleman, "Armed", 0, kit1: TkbEntityTypes.Infantry_AutomaticRifleman, kit1Name: "AR");
             Area(ForceId.Friend, 0f, new Vector3(100f, 200f, 0f), netId: 400);
             string ci = CheckIn("CZ-1", "lane-1");
@@ -1375,7 +1375,7 @@ namespace Hrot.SimHost.Tests
             _station.RequestWriter!.Write(new DeployRequestTopic { RequestId = Guid.NewGuid().ToString("N"), StationNodeId = StationA, Side = (byte)ForceId.Friend, UnitNetId = 300, Kit = 0,
                 Trainee = "7f3c", CheckIn = ci, Devices = new List<DeployDeviceWire> { new() { TkbType = TkbEntityTypes.Device_Rifle, Replica = "R-1", Seat = -1, WeaponTkbType = TkbEntityTypes.WeaponSystem_M4A1 } } });
             PumpUntil(() => _spawnCalls.Count == 3, "the trainee body, his device and his M4A1");
-            Assert.Equal(Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbTraineeBody, _spawnCalls[0].Tkb);   // kit 1, though the request said kit 0
+            Assert.Equal(TkbEntityTypes.Urban_TraineeBody, _spawnCalls[0].Tkb);   // kit 1, though the request said kit 0
         }
 
         /// <summary>⭐ CE-3513 (RW-5) — a device entry WITHOUT a weapon on an armed role: the kit logic does not touch it, the request's kit stands (today's behaviour).

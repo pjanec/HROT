@@ -48,6 +48,7 @@ using Fdp.Core.Logging;
 using Fdp.Toolkit.Vis2D;
 using Fdp.ModuleHost;
 using Fdp.ModuleHost.Abstractions;
+using Hrot.Map.Common;
 
 namespace Fdp.Examples.Scenarios.Integrated
 {
@@ -160,11 +161,11 @@ namespace Fdp.Examples.Scenarios.Integrated
 
         // ── TKB type IDs (DEM1-D010 §9.2) ────────────────────────────────────
         // ⭐ DERIVED from the shared catalogue — one source of the type codes (2026-08-31).
-        private const int TkbCivilianPedestrian = Hrot.Core.Tkb.CivilianTkbCatalog.TkbCivilianAdultMale;
-        private const int TkbCivilianCar        = Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbCivilianCar;
-        private const int TkbMilitaryApc        = Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbMilitaryApc;
-        private const int TkbInfantrySoldier    = Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbInfantrySoldier;
-        private const int TkbInsurgent          = Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbInsurgent;
+        private const int TkbCivilianPedestrian = (int)TkbEntityTypes.Civilian_AdultMale;
+        private const int TkbCivilianCar        = (int)TkbEntityTypes.Urban_CivilianCar;
+        private const int TkbMilitaryApc        = (int)TkbEntityTypes.Urban_MilitaryApc;
+        private const int TkbInfantrySoldier    = (int)TkbEntityTypes.Urban_InfantrySoldier;
+        private const int TkbInsurgent          = (int)TkbEntityTypes.Urban_Insurgent;
 
         // ── Behavior IDs (must match BehaviorIds in FDP.Toolkit.Behavior) ────
         private const int BehaviorWanderCivil   = 1001;

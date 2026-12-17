@@ -60,7 +60,7 @@ namespace Hrot.AI.Behaviors.Brains
             };
         }
 
-        [Behavior(BehaviorNames.SpotForFire, Params = typeof(SpotForFireOrder), Categories = BehaviorCategory.Infantry, Description = "Observes a target and calls indirect fire on it.")]
+        [Behavior(BehaviorNames.SpotForFire, Classes = new[] { "Infantry" } /* CE-6558 */, Params = typeof(SpotForFireOrder), Categories = BehaviorCategory.Infantry, Description = "Observes a target and calls indirect fire on it.")]
         [BTreeDefinition(BehaviorNames.SpotForFire, Curated = true, Group = "Library/Combat", ParamsType = typeof(SpotForFireBlackboard))]
         public static BTreeBuilder<SpotForFireBlackboard, BTreeContext> BuildTree()
             => new BTreeBuilder<SpotForFireBlackboard, BTreeContext>()

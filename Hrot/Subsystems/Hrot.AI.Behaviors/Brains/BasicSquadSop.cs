@@ -56,7 +56,7 @@ namespace Hrot.AI.Behaviors.Brains
             "the hunter) — ReactToContact would pause SquadDefend and take the men out of the house (measured live, rf-wall-hugger: two defenders " +
             "50-60 m out).";
 
-        [Behavior(BehaviorNames.BasicSquadSop, Params = typeof(NoParams))]
+        [Behavior(BehaviorNames.BasicSquadSop, Classes = new[] { "InfantrySquad" } /* CE-6558 */, Params = typeof(NoParams))]
         [BTreeDefinition(BehaviorNames.BasicSquadSop, AssetId = "a2123000-0000-0000-0000-000000000001", Curated = true, Group = "Library/Sop",
             ParamsType = typeof(Blackboard))]
         public static BTreeBuilder<Blackboard, BTreeContext> Build()

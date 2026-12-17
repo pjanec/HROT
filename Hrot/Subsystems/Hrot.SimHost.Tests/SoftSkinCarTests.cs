@@ -7,6 +7,7 @@ using Fdp.Toolkit.Replication.Components;
 using Fdp.Toolkit.Tkb;
 using Fdp.Toolkit.Tkb.Domain;
 using Xunit;
+using Hrot.Map.Common;
 
 namespace Hrot.SimHost.Tests
 {
@@ -26,7 +27,7 @@ namespace Hrot.SimHost.Tests
             var db = new TkbDatabase();
             Hrot.Map.Definitions.Tkb.NedTkbCatalog.RegisterAll(db);
             Hrot.Core.Tkb.UrbanCombatTkbCatalog.RegisterAll(db);
-            Assert.True(db.TryGetByType(Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbCivilianCar, out var car));
+            Assert.True(db.TryGetByType(TkbEntityTypes.Urban_CivilianCar, out var car));
             var body = BodyZones.Of(car);
             Assert.NotNull(body);
             Assert.Equal(EngineEnd.Front, body!.EngineEnd);
@@ -41,7 +42,7 @@ namespace Hrot.SimHost.Tests
             w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
             var e = w.CreateEntity();
             w.AddComponent(e, new SimTransform { Position = new Vector3(100f, 50f, 0f), Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, System.MathF.PI / 2f) });   // facing north
-            w.AddComponent(e, new TkbIdentity { TkbType = (TkbTypeId)Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbCivilianCar });
+            w.AddComponent(e, new TkbIdentity { TkbType = (TkbTypeId)TkbEntityTypes.Urban_CivilianCar });
             var at = AimPoint.Engine(w, e);
             Assert.NotNull(at);
             Assert.InRange(at!.Value.X, 99.5f, 100.5f);                    // on the car's axis

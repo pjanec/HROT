@@ -39,6 +39,7 @@ public static class BehaviorTreeAssetMapper
             // ⭐ CE-428 — the bound resolver asset.
             Resolver = asset.Resolver is { } r ? new BehaviorResolverRefDto { AssetId = r.AssetId, Name = r.Name, ShapeHash = r.ShapeHash } : null,
             ParamsDtoTypeId = asset.ParamsDtoTypeId,   // ⭐ CE-2133
+            Classes = asset.Classes is { Count: > 0 } c ? new System.Collections.Generic.List<string>(c) : null,   // ⭐ CE-6558 — round-trips
             // ⭐ CE-2135 — the reserved Params' default lives on its editor entry while open; on disk it is this asset field.
             ParamsDefaultJson = Hrot.Editor.AiShared.Blackboard.ReservedParamsVariable.Find(asset.BlackboardVariables)?.DefaultValueJson
                                 ?? asset.ParamsDefaultJson,
@@ -159,6 +160,7 @@ public static class BehaviorTreeAssetMapper
 
         if (dto.Resolver is { } rr) asset.Resolver = new BehaviorResolverRef(rr.AssetId, rr.Name, rr.ShapeHash);   // ⭐ CE-428/434
         asset.ParamsDtoTypeId = dto.ParamsDtoTypeId;   // ⭐ CE-2133
+        asset.Classes = dto.Classes is { Count: > 0 } cls ? new System.Collections.Generic.List<string>(cls) : null;   // ⭐ CE-6558
         asset.ParamsDefaultJson = dto.ParamsDefaultJson;   // ⭐ CE-2135
         asset.CanvasPanOffset = new Vector2(dto.Canvas.PanX, dto.Canvas.PanY);
         asset.CanvasZoomLevel = dto.Canvas.Zoom;

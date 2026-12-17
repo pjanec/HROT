@@ -684,6 +684,64 @@ instances indexed; HROT felled ONE trunk (334.67, 34.01) — the other craters l
 `"fell"`, the same path a sample takes): standing → ~45° at 0.3 s → down with dust at 0.6 s, westward as given; the cratered tree's stump down in the bowl.
 ⏳ not seen: a tank or dozer felling (player hulls only, B-D1), a seek back standing a tree up, a saved scenario's `HasFall` false.
 
+## ⭐ U-28 Foxholes on `city-battle`, and HROT's small drones drawn as drones *(unreal-ig, `2026-12-17`; build-state: BUILT)*
+
+Asked by [NOTE_UiIntegration_To_UnrealIg_Foxholes_And_City_Battle](../../blueprints/batches/NOTE_UiIntegration_To_UnrealIg_Foxholes_And_City_Battle.md)
+(the modern-front programme, CE-13000): import `city-battle`, run `front-foxhole-vs-rifle` / `front-foxhole-vs-fpv`, report each terrain's landscape spacing.
+Nothing new on the wire — a foxhole is a scenario ground shape and arrives as U-21's `HeightPatch`.
+
+```mermaid
+graph TD
+  SC["scenario TerrainFeature Kind 13, Template foxhole (620, 60)"] -->|HROT bakes the cut| HP["HeightPatch 7 x 7 posts of 1 m + Soil (gateway DD-036)"]
+  HP --> GC["UHrotGroundChange (U-21): R = height change, G = soil, one texel per landscape vertex"]
+  GC --> L["city_battle_look Landscape, 1 m vertices: the material lowers them (WPO)"]
+  D["DIS 1.2.x.50.200-202 (FPV / recon / bomber drone)"] -->|"KitFor: no kit (was the Air default F-16)"| Q["quadcopter from engine shapes, HrotDpsDrone::SpanM 0.35 / 0.5 / 1.2 m"]
+```
+*Caption: what the picture shows that prose hid — the foxhole is drawn by the SAME vertex path as U-21's ditch, so its fidelity is the landscape's
+vertex spacing; a terrain whose vertices are coarser than the hole needs U-21's crater path (cut + own mesh) instead, see the table.*
+
+**The import** (`scripts/terrain-to-unreal.py --look --panels` from HROT-live's `assets/terrain/city-battle`, `hrot-building-panels`, `hrot-roadscene`,
+`scripts/unreal/look.py`): `/Game/Maps/city_battle_look` — a 1525 × 1525 landscape at **1 m** (HROT's grid), 474 buildings and 194 wall lines (7656 panels),
+HROT's road scene (21 tiles), the river, lone trees, meadow grass. (The older `/Game/Maps/city_battle` was the 2026-11-17 Landscape Combinator
+measurement, bare ground.)
+
+✅ **Live `2026-12-17`** (HROT `unreal-ig` `f9f0e18916` Release + gateway `07e43aa`; `hrot_ground_check.py`, probes and `atEntity` views):
+- **the hole is real:** one patch arrives (7 × 7 posts of 1 m at (617, 57), soil 49 texels); drawn change at the centre −1.0 m, 1 m along the hole −1.0,
+  1 m across −0.93, 2 m out −0.26, 4 m out 0; soil 1.0 on the floor. The walls slope over ~1 m — HROT's own heights on its 1 m grid (a 2 × 1.5 m
+  hole is 2–3 posts), not a client approximation.
+- **nobody floats:** the man in the foxhole at Z 1.9 = the drawn floor 1.0 + his 0.9 m origin; the men in the open 2.9 = 2.0 + 0.9. Pictured: standing
+  in the hole with the floor brown, later prone in it (rifle run), and from Red's position the hole with nobody showing above the rim.
+- ⚠ a cosmetic: the hole wall's shadow on the floor is near-black at a low sun (no sky light reaches it) — left as is.
+- **the drone run:** both Blue men leave their spots and are killed (the man in the foxhole 26 m away — HROT's open CE-13009, the row this
+  scenario holds red); both stand on the drawn ground (2.0 m).
+
+**U-28a — the drones were jets.** HROT's FPV drone (TKB 403, DIS Air 50.200) fell to `KitsByDomain["Air"]` — a full-size F-16 diving on a
+rifleman (and, wrecked, a burning F-16 over him; the ground trace under the men hit its wing 4–5 m up). ⭐ `HrotDpsDrone::SpanM` (`HrotDps/Public/HrotDpsDrone.h`,
+keyed on `HrotDisCodes`): kind Platform, domain Air, category Unmanned, sub 200 / 201 / 202 ⇒ 0.35 / 0.5 / 1.2 m; `KitFor` returns no kit for it
+(a job's own kit by type or DIS still wins), and the box branch builds a quadcopter (hub, two crossed arms, four rotor discs, dark grey, no
+collision) on an unscaled empty root (a rotated part under a stretched parent shears). A weapon system (land category 50) is no longer confused
+with an air drone. Rail `Hrot.Dps.LiveFix.Drone`. ✅ live: the quadcopter with its label card at 62 m on the dive.
+⚠ **HROT's data, reported, not masked:** the drone that detonated stays as a body 1.3 m above the ground with a fire spot of r 1.8 m for 900 s
+(`BurnSystem` ignites any platform whose TKB type has burn seconds at the death crossing) — a 3.6 m fire burning 15 min where an FPV drone blew up.
+
+| terrain | landscape vertices | a 2 × 1.5 m foxhole |
+|---|---|---|
+| city-battle, Stechovice (HROT's 1 m grid); bt-range, farm, test-town (flat in HROT, exported at 1 m) | 1 m | drawn as HROT has it (measured above on city-battle) |
+| demo-city (flat in HROT) | 2 m | a dip ~1 vertex wide — shallow, the wrong shape |
+| demo-city-green, cqb-village-green (flat in HROT) · solid-yard (flat) | 4 m · 5 m | mostly lost between vertices |
+| basic-desert (HROT's 10 m grid) | 10 m | lost |
+
+*Measured `2026-12-17`: each `/Game/Maps/<terrain>_look` Landscape's scale (an editor pass over the ten levels).*
+
+⭐ **Coarse terrains — the lean:** a `HeightPatch` that LOWERS the ground goes U-21's crater way: cut the landscape out where the patch is below it
+(the field texture the crater cut already reads, so the edge is exact at any spacing) and draw the patch's own surface as a mesh at HROT's post
+spacing, soil-coloured by its `Soil`. ⏳ not built — no modern-front scenario is on a coarse terrain yet. ⚠ HROT's own patch on a 10 m terrain is
+itself on a 10 m grid (DD-036: "on the terrain's grid"), so there HROT's foxhole is as coarse as ours — asked of HROT in the NOTE.
+**Base shapes:** the importer exports the terrain's stored height grid (`<name>.heights` / `.asc`) and the `world.geojson` features it knows
+(buildings, walls, prisms, surfaces, trees, roads). ⇒ a ditch already baked into the stored heights comes along; a ground shape kept as its OWN
+feature in the base terrain does not — the exporter has no reader for one. Searched: no terrain in `assets/terrain` has such a feature today
+(city-battle: buildings, prisms, ramps, slabs, surfaces, walls), so nothing is lost now; ⏳ asked of HROT where a base foxhole / trench would live.
+
 ## ⭐ Filming terrains — `demo-city-green`: parks, paths and greenery as HROT data *(unreal-ig, `2026-12-11`; build-state: BUILT)*
 
 🔒 User, `2026-12-11`: *"the test ones use little minimalistic terrain, which looks ugly and empty as there is no vegetation, no grass, lots of flat

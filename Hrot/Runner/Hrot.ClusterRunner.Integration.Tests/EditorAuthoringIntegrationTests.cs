@@ -317,7 +317,7 @@ public sealed class EditorAuthoringIntegrationTests : IDisposable
     [Fact]
     public void BehaviorCatalog_Insurgent_ReturnsInsurgentBehaviors()
     {
-        var behaviors = BehaviorCatalog.GetValidBehaviors(Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbInsurgent);
+        var behaviors = BehaviorCatalog.GetValidBehaviors(Hrot.Map.Common.TkbEntityTypes.Urban_Insurgent);
 
         Assert.Contains("Ambush",        behaviors);
         Assert.DoesNotContain("WanderCivil", behaviors);
@@ -326,7 +326,7 @@ public sealed class EditorAuthoringIntegrationTests : IDisposable
     [Fact]
     public void BehaviorCatalog_Civilian_ReturnsCivilianBehaviors()
     {
-        var behaviors = BehaviorCatalog.GetValidBehaviors(Hrot.Core.Tkb.CivilianTkbCatalog.TkbCivilianAdultMale);
+        var behaviors = BehaviorCatalog.GetValidBehaviors(Hrot.Map.Common.TkbEntityTypes.Civilian_AdultMale);
 
         Assert.Contains("WanderCivil", behaviors);
         Assert.DoesNotContain("Ambush",    behaviors);

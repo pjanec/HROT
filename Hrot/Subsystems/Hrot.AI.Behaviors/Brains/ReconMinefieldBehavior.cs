@@ -80,7 +80,7 @@ namespace Hrot.AI.Behaviors.Brains
             block.State = default;
         }
 
-        [Behavior(BehaviorNames.ReconMinefield, Params = typeof(ReconMinefieldParamsJsonDto), Categories = BehaviorCategory.Infantry,
+        [Behavior(BehaviorNames.ReconMinefield, Classes = new[] { "Infantry" } /* CE-6558 */, Params = typeof(ReconMinefieldParamsJsonDto), Categories = BehaviorCategory.Infantry,
             Description = "Sweeps toward a suspected point at detector pace, traces the minefield's edge on swept-clear cells and marks it.")]
         [BTreeDefinition(BehaviorNames.ReconMinefield, Curated = true, Group = "Library/Casualties and engineering", ParamsType = typeof(ReconMinefieldBlackboard))]
         public static BTreeBuilder<ReconMinefieldBlackboard, BTreeContext> BuildTree()

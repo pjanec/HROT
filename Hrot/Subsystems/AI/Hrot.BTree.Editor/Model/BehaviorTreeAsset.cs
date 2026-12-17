@@ -238,6 +238,10 @@ public sealed class BehaviorTreeAsset : IEditableAsset, IBlackboardManagedAsset,
 
     /// <summary>⭐ <c>CE-2133</c> — the behaviour's NAMED params DTO (type id), or <c>null</c> (derived). ⚠ Must round-trip through
     /// the mapper: an editor save that dropped it would silently change the behaviour's published contract.</summary>
+    /// <summary>⭐ CE-6558 (docs/DESIGN_Orders_Params_Entity_Classes.md §14.7 D3) — the entity classes this behaviour fits; saved as the asset's
+    /// <c>Classes</c> and emitted into its registration. Null ⇒ offered to every entity. Round-trips through the mapper so a save never drops it.</summary>
+    public System.Collections.Generic.List<string>? Classes { get; set; }
+
     public string? ParamsDtoTypeId { get; set; }
 
     /// <summary>⭐ <c>CE-2135</c> — the reserved Params' default as last loaded; the open document edits it on the reserved

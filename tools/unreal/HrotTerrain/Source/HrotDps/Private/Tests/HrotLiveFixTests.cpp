@@ -6,6 +6,7 @@
 #include "Misc/Paths.h"
 #include "HrotDpsCamera.h"
 #include "HrotDpsTrafficKit.h"
+#include "HrotDpsDrone.h"
 #include "HrotDpsWorld.h"
 #include "HrotVehicle.h"
 
@@ -190,3 +191,17 @@ bool FHrotLiveFixFalloffTest::RunTest(const FString&)
 	return true;
 }
 #endif
+
+// U-28 (live 2026-12-17, front-foxhole-vs-fpv): HROT's small drones were drawn as the "any other aircraft" F-16
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FHrotLiveFixDroneTest, "Hrot.Dps.LiveFix.Drone", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FHrotLiveFixDroneTest::RunTest(const FString&)
+{
+	TestEqual(TEXT("FPV 1.2.225.50.200 -> 0.35 m"), HrotDpsDrone::SpanM(TEXT("1.2.225.50.200.0.0")), 0.35f);
+	TestEqual(TEXT("recon 1.2.222.50.201 -> 0.5 m"), HrotDpsDrone::SpanM(TEXT("1.2.222.50.201.0.0")), 0.5f);
+	TestEqual(TEXT("bomber 1.2.0.50.202 -> 1.2 m"), HrotDpsDrone::SpanM(TEXT("1.2.0.50.202")), 1.2f);
+	TestEqual(TEXT("the F-16 is not a drone"), HrotDpsDrone::SpanM(TEXT("1.2.225.1.1.0.0")), 0.f);
+	TestEqual(TEXT("a land weapon system (cat 50) is not a drone"), HrotDpsDrone::SpanM(TEXT("1.1.225.50.1.0.0")), 0.f);
+	TestEqual(TEXT("another unmanned air type is not one of HROT's drones"), HrotDpsDrone::SpanM(TEXT("1.2.225.50.1")), 0.f);
+	TestEqual(TEXT("too short"), HrotDpsDrone::SpanM(TEXT("1.2.225.50")), 0.f);
+	return true;
+}

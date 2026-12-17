@@ -41,7 +41,7 @@ namespace Hrot.AI.Behaviors.Brains
         /// cycle's named one (resolved from its network id; 0 when it has not replicated yet — the cycle then fights the top threat),
         /// one round, one exposure, reverse. An empty payload keeps the asset's bake.
         /// </summary>
-        [Hrot.Map.Definitions.Behavior.Behavior("HullDownAttackRun", Params = typeof(HullDownAttackParams),
+        [Hrot.Map.Definitions.Behavior.Behavior("HullDownAttackRun", Classes = new[] { "Armor" } /* CE-6558 */, Params = typeof(HullDownAttackParams),
             Categories = Hrot.Map.Definitions.Behavior.BehaviorCategory.MilitaryApc)]
         [BehaviorResolver("HullDownAttackRun")]
         public static void ResolveHullDownAttackRun(in HullDownAttackParams authored, ref HullDownRunConfig block, EntityRepository world, Entity self)

@@ -56,7 +56,7 @@ namespace Hrot.AI.Behaviors.Brains
             };
         }
 
-        [Behavior(BehaviorNames.DroneRecon, Params = typeof(DroneReconOrder), Categories = BehaviorCategory.MilitaryApc,
+        [Behavior(BehaviorNames.DroneRecon, Classes = new[] { "Uav" } /* CE-6558 */, Params = typeof(DroneReconOrder), Categories = BehaviorCategory.MilitaryApc,
                   Description = "Circles an area and watches it (a recon drone).")]
         [BTreeDefinition(BehaviorNames.DroneRecon, Curated = true, Group = "Library/Orders", ParamsType = typeof(Blackboard))]
         public static BTreeBuilder<Blackboard, BTreeContext> BuildTree()

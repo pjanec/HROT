@@ -28,7 +28,7 @@ namespace Hrot.AI.Behaviors.Brains
         public static void Resolve(in global::Hrot.Map.Definitions.Behavior.NoParams authored, ref ComplyBlackboard block, EntityRepository world, Entity self)
             => block.Leave = default;
 
-        [Behavior(BehaviorNames.ComplyAtCheckpoint, Params = typeof(global::Hrot.Map.Definitions.Behavior.NoParams), Categories = BehaviorCategory.Civilian | BehaviorCategory.Insurgent,
+        [Behavior(BehaviorNames.ComplyAtCheckpoint, Classes = new[] { "Civilian" } /* CE-6558 */, Params = typeof(global::Hrot.Map.Definitions.Behavior.NoParams), Categories = BehaviorCategory.Civilian | BehaviorCategory.Insurgent,
             Description = "A stopped driver or passenger answers the checkpoint: gets out and stands with his hands up.")]
         [BTreeDefinition(BehaviorNames.ComplyAtCheckpoint, Curated = true, Group = "Library/Crowd and surrender", ParamsType = typeof(ComplyBlackboard))]
         public static BTreeBuilder<ComplyBlackboard, BTreeContext> BuildTree()

@@ -154,6 +154,11 @@ namespace Fdp.Toolkit.Behavior
         /// one (📄 DESIGN_Behavior_Self_Registration.md §10c). <c>null</c> ⇒ the picker's <c>Other</c>. Display only — never a key.</summary>
         public string? Group { get; init; }
 
+        /// <summary>⭐ <c>CE-6558</c> (docs/DESIGN_Orders_Params_Entity_Classes.md §14.7 D3) — the entity classes an AUTHORED asset says it fits
+        /// (its JSON <c>Classes</c>, emitted into the registrar). <c>null</c> / empty ⇒ it names none and fits every entity (§14 rule 2). A curated
+        /// behaviour names its classes on <c>[Behavior(Classes = …)]</c> instead — this field is the authored half.</summary>
+        public System.Collections.Generic.IReadOnlyList<string>? Classes { get; init; }
+
         /// <summary>
         /// Brain tier for entities assigned this behavior.
         /// Use <see cref="BehaviorConstants.BrainTierBTree"/>, <see cref="BehaviorConstants.BrainTierHsm"/> or
@@ -418,6 +423,13 @@ namespace Fdp.Toolkit.Behavior
         /// (kept across a hot-reload <see cref="MergeFrom"/> whose staging registration declares none), or <c>null</c> ⇒ the picker's "Other".</summary>
         public string? GroupOf(string name) => _groupByName.TryGetValue(name, out var g) ? g : null;
 
+        /// <summary>⭐ <c>CE-6558</c> — the last class list a registration of each name carried (see <see cref="ClassesOf"/>).</summary>
+        private readonly Dictionary<string, IReadOnlyList<string>> _classesByName = new(StringComparer.Ordinal);
+
+        /// <summary>⭐ <c>CE-6558</c> (§14.7 D3) — the entity classes an authored asset <paramref name="name"/> declared, or empty (it fits every
+        /// entity). Kept across a hot-reload <see cref="MergeFrom"/> exactly as <see cref="GroupOf"/>.</summary>
+        public IReadOnlyList<string> ClassesOf(string name) => _classesByName.TryGetValue(name, out var c) ? c : System.Array.Empty<string>();
+
         /// <summary>
         /// Register a behavior <b>by name</b> — the preferred, name-as-identity entry point.
         /// The integer id is derived from the name via <see cref="BehaviorHash.FromName"/>, so
@@ -437,6 +449,7 @@ namespace Fdp.Toolkit.Behavior
             Bump();   // ⭐ CE-4099 — a worker extraction can tell its read raced a change
             // ⭐ CE-3164 (R-268) — remember the picker group (see MergeFrom: a hot reload's staging registration carries none).
             if (!string.IsNullOrEmpty(definition.Group)) _groupByName[name] = definition.Group!;
+            if (definition.Classes is { Count: > 0 } classes) _classesByName[name] = classes;   // ⭐ CE-6558 — an authored asset's classes
             // Startup-time firewall: ensure the params DTO can actually be STORED.
             // ⭐ CE-235: this guard is about the params REGION, so it reads the layout type, never the
             //   authored JSON contract — a JSON DTO is a heap class whose Marshal size means nothing here.
@@ -920,6 +933,7 @@ namespace Fdp.Toolkit.Behavior
             // O7b-3: a stale demand outliving its behaviour would size the NEXT one's tier.
             _hostedDemandByName.Clear();
             _groupByName.Clear();
+            _classesByName.Clear();
         }
 
         /// <summary>
@@ -988,6 +1002,8 @@ namespace Fdp.Toolkit.Behavior
             //   reload compiles from a DTO with no file path) keeps the live group, so a save never moves a behaviour to "Other".
             foreach (var (name, group) in source._groupByName)
                 _groupByName[name] = group;
+            foreach (var (name, classes) in source._classesByName)   // ⭐ CE-6558 — as the group
+                _classesByName[name] = classes;
 
             foreach (var (name, id) in source._nameToId)
             {

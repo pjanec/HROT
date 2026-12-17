@@ -67,8 +67,8 @@ namespace Hrot.SimHost.Tests
                     // ⭐ CE-3511 (training §22 RW-1 / RW-6) — the unarmed TRAINEE BODY (2017: his seats and stations, as the sim stamps them) with the M4A1 (625) in his HANDS
                     if (!W.IsComponentTypeRegistered<CarrierStations>()) W.RegisterComponent<CarrierStations>();
                     if (!W.IsComponentTypeRegistered<CarrierSeats>()) W.RegisterComponent<CarrierSeats>();
-                    W.AddComponent(Man, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (TkbTypeId)Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbTraineeBody });
-                    new Fdp.Toolkit.Behavior.Translators.CarrierTkbTranslator().Inject(W, Man, tkb.GetByType(Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbTraineeBody)!);
+                    W.AddComponent(Man, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (TkbTypeId)TkbEntityTypes.Urban_TraineeBody });
+                    new Fdp.Toolkit.Behavior.Translators.CarrierTkbTranslator().Inject(W, Man, tkb.GetByType(TkbEntityTypes.Urban_TraineeBody)!);
                     Weapon = W.CreateEntity();
                     W.AddComponent(Weapon, new SimTransform { Position = new Vector3(0f, 0f, 0f), Rotation = Quaternion.Identity });
                     W.AddComponent(Weapon, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (TkbTypeId)weaponType });

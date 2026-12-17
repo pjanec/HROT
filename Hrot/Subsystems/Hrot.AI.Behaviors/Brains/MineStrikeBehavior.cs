@@ -66,7 +66,7 @@ namespace Hrot.AI.Behaviors.Brains
             block.State = default;
         }
 
-        [Behavior(BehaviorNames.MineStrike, Conduct = Fdp.Toolkit.Behavior.Conduct.Halts | Fdp.Toolkit.Behavior.Conduct.LeavesRoute,
+        [Behavior(BehaviorNames.MineStrike, Classes = new[] { "Infantry", "SecurityForce", "InfantrySquad", "LandPlatform" } /* CE-6558 */, Conduct = Fdp.Toolkit.Behavior.Conduct.Halts | Fdp.Toolkit.Behavior.Conduct.LeavesRoute,
             Params = typeof(MineStrikeParamsJsonDto), Categories = BehaviorCategory.AllMilitary | BehaviorCategory.Commander,
             Description = "A unit that set off a mine halts, cares for the casualty where he lies and holds for the engineers.")]
         [BTreeDefinition(BehaviorNames.MineStrike, Curated = true, Group = "Library/Reactions", ParamsType = typeof(MineStrikeBlackboard))]
@@ -188,7 +188,7 @@ namespace Hrot.AI.Behaviors.Brains
             block.Walk = default;
         }
 
-        [Behavior(BehaviorNames.BackOut, Conduct = Fdp.Toolkit.Behavior.Conduct.LeavesRoute, Params = typeof(BackOutParamsJsonDto),
+        [Behavior(BehaviorNames.BackOut, Classes = new[] { "Infantry", "SecurityForce", "LandPlatform" } /* CE-6558 */, Conduct = Fdp.Toolkit.Behavior.Conduct.LeavesRoute, Params = typeof(BackOutParamsJsonDto),
             Categories = BehaviorCategory.AllMilitary, Description = "Walks back out of a minefield along its own track, then holds.")]
         [BTreeDefinition(BehaviorNames.BackOut, Curated = true, Group = "Library/Reactions", ParamsType = typeof(BackOutBlackboard))]
         public static BTreeBuilder<BackOutBlackboard, BTreeContext> BuildTree()
@@ -249,7 +249,7 @@ namespace Hrot.AI.Behaviors.Brains
             block.State = default;
         }
 
-        [Behavior(BehaviorNames.MinefieldAhead, Conduct = Fdp.Toolkit.Behavior.Conduct.Halts, Params = typeof(NoParams), Categories = BehaviorCategory.Commander,
+        [Behavior(BehaviorNames.MinefieldAhead, Classes = new[] { "InfantrySquad" } /* CE-6558 */, Conduct = Fdp.Toolkit.Behavior.Conduct.Halts, Params = typeof(NoParams), Categories = BehaviorCategory.Commander,
             Description = "A squad whose route reaches a minefield halts short of it and calls the engineers.")]
         [BTreeDefinition(BehaviorNames.MinefieldAhead, Curated = true, Group = "Library/Reactions", ParamsType = typeof(MinefieldAheadBlackboard))]
         public static BTreeBuilder<MinefieldAheadBlackboard, BTreeContext> BuildTree()
@@ -322,7 +322,7 @@ namespace Hrot.AI.Behaviors.Brains
             block.State = default;
         }
 
-        [Behavior(BehaviorNames.CoveredByFireAhead, Conduct = Fdp.Toolkit.Behavior.Conduct.Halts, Params = typeof(NoParams), Categories = BehaviorCategory.Commander,
+        [Behavior(BehaviorNames.CoveredByFireAhead, Classes = new[] { "InfantrySquad" } /* CE-6558 */, Conduct = Fdp.Toolkit.Behavior.Conduct.Halts, Params = typeof(NoParams), Categories = BehaviorCategory.Commander,
             Description = "A squad whose route reaches ground a known enemy covers holds short of it; after a while it asks for fire support and reports the task failed.")]
         [BTreeDefinition(BehaviorNames.CoveredByFireAhead, Curated = true, Group = "Library/Reactions", ParamsType = typeof(CoveredByFireAheadBlackboard))]
         public static BTreeBuilder<CoveredByFireAheadBlackboard, BTreeContext> BuildTree()

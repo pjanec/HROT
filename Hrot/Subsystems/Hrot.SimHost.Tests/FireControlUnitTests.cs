@@ -762,7 +762,7 @@ namespace Hrot.SimHost.Tests
         public void SDS4b_TheMalyutkaBox_HasNoSelfTest_WritesStickOnLiveFramesOnly_FreezesInPause_AndTogglesViewInPause()
         {
             var tkb = HrotEnvironment.CreateTkb();
-            var mun = tkb.GetByType(Hrot.Core.Tkb.MunitionTkbCatalog.TkbMalyutkaMissile)!.GetDescriptor<MissileDto>()!;
+            var mun = tkb.GetByType(TkbEntityTypes.Munition_MalyutkaMissile)!.GetDescriptor<MissileDto>()!;
             Assert.Equal(GuidanceKind.Manual, mun.Guidance);
             Assert.Equal(115f, mun.SpeedMps);
             var launcherDto = tkb.GetByType(TkbEntityTypes.WeaponSystem_Malyutka)!.GetDescriptor<WeaponSystemDto>()!;
@@ -859,14 +859,14 @@ namespace Hrot.SimHost.Tests
         public void SDS4d_TheLockMissileUnit_RequiresLock_AutoViews_RetargetsInMissileView_GreysNoLink_AndAllocatesZeroBytes()
         {
             var tkb = HrotEnvironment.CreateTkb();
-            var gbu = tkb.GetByType(Hrot.Core.Tkb.MunitionTkbCatalog.TkbGbu12Bomb)!.GetDescriptor<MissileDto>()!;
+            var gbu = tkb.GetByType(TkbEntityTypes.Munition_Gbu12Bomb)!.GetDescriptor<MissileDto>()!;
             Assert.Equal(GuidanceKind.Laser, gbu.Guidance);
             Assert.Equal((ushort)1688, gbu.LaserCode);
             Assert.Equal(30f, gbu.SeekerConeDeg);
             Assert.Equal(2f, gbu.MaxG);
             Assert.NotNull(tkb.GetByType(TkbEntityTypes.Jet_AttackA10Gbu12));
 
-            var spike = tkb.GetByType(Hrot.Core.Tkb.MunitionTkbCatalog.TkbSpikeMissile)!.GetDescriptor<MissileDto>()!;
+            var spike = tkb.GetByType(TkbEntityTypes.Munition_SpikeMissile)!.GetDescriptor<MissileDto>()!;
             Assert.Equal(GuidanceKind.FireAndForget, spike.Guidance);
             Assert.Equal(GuidanceLink.Wire, spike.Link);
 

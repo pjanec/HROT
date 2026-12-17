@@ -717,7 +717,7 @@ public sealed class EntityOrdersAcrossNodesTests : IDisposable
         if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Replication.Components.LightweightRound>()) return Entity.Null;
         foreach (var e in world.Query().With<Fdp.Toolkit.Replication.Components.LightweightRound>()
                      .With<Fdp.Toolkit.Replication.Components.TkbIdentity>().Build())
-            if (world.GetComponentRO<Fdp.Toolkit.Replication.Components.TkbIdentity>(e).TkbType == Hrot.Core.Tkb.MunitionTkbCatalog.TkbStone) return e;
+            if (world.GetComponentRO<Fdp.Toolkit.Replication.Components.TkbIdentity>(e).TkbType == Hrot.Map.Common.TkbEntityTypes.Munition_Stone) return e;
         return Entity.Null;
     }
 
@@ -749,7 +749,7 @@ public sealed class EntityOrdersAcrossNodesTests : IDisposable
         Assert.True(harness.PumpUntil(() => !ByName(cgf, "Rifleman").IsNull && !ByName(sim, "Rifleman").IsNull, timeoutFrames: 2000),
             "the Rifleman must exist on CGF and SimHost");
         var onBrain = ByName(cgf, "Rifleman");
-        Assert.Equal(0, Fdp.Toolkit.Combat.PersonHands.Rounds(cgf, onBrain, Hrot.Core.Tkb.MunitionTkbCatalog.TkbStone));
+        Assert.Equal(0, Fdp.Toolkit.Combat.PersonHands.Rounds(cgf, onBrain, Hrot.Map.Common.TkbEntityTypes.Munition_Stone));
 
         // a stone lying at his feet, as the flight leaves one (Landed, lingering) — on SimHost, which flies it; seen because it has a look
         var at = sim.GetComponentRO<SimTransform>(ByName(sim, "Rifleman")).Position;
@@ -758,12 +758,12 @@ public sealed class EntityOrdersAcrossNodesTests : IDisposable
         sim.AddComponent(stone, new SimVelocity());
         sim.AddComponent(stone, new Fdp.Toolkit.Combat.Components.BallisticProjectile
         {
-            PreviousPosition = at, Muzzle = at, SpawnTick = 1, StoppedTick = 1, TerrainFlags = 1, Ammo = Hrot.Core.Tkb.MunitionTkbCatalog.TkbStone,
+            PreviousPosition = at, Muzzle = at, SpawnTick = 1, StoppedTick = 1, TerrainFlags = 1, Ammo = Hrot.Map.Common.TkbEntityTypes.Munition_Stone,
             Warhead = (byte)(Fdp.Toolkit.Combat.Components.WarheadRound.Arc | Fdp.Toolkit.Combat.Components.WarheadRound.Lingers
                              | Fdp.Toolkit.Combat.Components.WarheadRound.Landed),
             FuzeRemaining = 60f,
         });
-        Assert.True(Fdp.Toolkit.Combat.Systems.FireProcessingSystem.MarkIfVisible(sim, stone, Hrot.Core.Tkb.MunitionTkbCatalog.TkbStone),
+        Assert.True(Fdp.Toolkit.Combat.Systems.FireProcessingSystem.MarkIfVisible(sim, stone, Hrot.Map.Common.TkbEntityTypes.Munition_Stone),
             "the stone has a look ⇒ it replicates");
         Assert.True(harness.PumpUntil(() => !Stone(cgf).IsNull, timeoutFrames: 600), "the lying stone must be seen on the brain's node");
 
@@ -773,12 +773,12 @@ public sealed class EntityOrdersAcrossNodesTests : IDisposable
         var replica = Stone(cgf);
         Assert.True(Fdp.Toolkit.Combat.RoundPickUp.Ask(cgf, onBrain, replica));
         Assert.True(Fdp.Toolkit.Combat.RoundPickUp.Ask(cgf, onBrain, replica));
-        Assert.True(harness.PumpUntil(() => Fdp.Toolkit.Combat.PersonHands.Rounds(cgf, onBrain, Hrot.Core.Tkb.MunitionTkbCatalog.TkbStone) > 0,
+        Assert.True(harness.PumpUntil(() => Fdp.Toolkit.Combat.PersonHands.Rounds(cgf, onBrain, Hrot.Map.Common.TkbEntityTypes.Munition_Stone) > 0,
             timeoutFrames: 600), "the grant must reach his hands on CGF");
         Assert.True(harness.PumpUntil(() => Stone(sim).IsNull && Stone(cgf).IsNull && Stone(player).IsNull, timeoutFrames: 600),
             "the stone is gone on every node");
         harness.PumpFrames(30);
-        Assert.Equal(1, Fdp.Toolkit.Combat.PersonHands.Rounds(cgf, onBrain, Hrot.Core.Tkb.MunitionTkbCatalog.TkbStone));   // ⭐ ONE winner
+        Assert.Equal(1, Fdp.Toolkit.Combat.PersonHands.Rounds(cgf, onBrain, Hrot.Map.Common.TkbEntityTypes.Munition_Stone));   // ⭐ ONE winner
     }
 
     /// <summary>⭐⭐ <c>CE-1148</c> S2 (docs/DESIGN_Node_Roles_And_Policies.md §3.5, R-3015) — a burst simulated on SimHost reaches the

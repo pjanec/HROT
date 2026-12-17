@@ -36,7 +36,7 @@ namespace Fdp.Examples.Scenarios.Integrated
     public class UrbanCombatValidator
     {
         // ── TKB type constants (DEM1-D010 §9.2) ──────────────────────────────
-        private const int TkbMilitaryApc = 2001;
+        private const int TkbMilitaryApc = (int)Hrot.Map.Common.TkbEntityTypes.Urban_MilitaryApc;   // ⭐ CE-6559 — the one id file, never a bare 2001
         private const int TkbInsurgent   = 2003;
 
         // ── Sequential latch flags ────────────────────────────────────────────

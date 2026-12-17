@@ -154,7 +154,7 @@ namespace Hrot.AI.Behaviors.Brains
         /// written — the objective into the sensor's route and the walk, the walking speed into the walk and the hold, the rush
         /// speed into the crossing, <c>CrossWithin</c> into the "rush across" test. An empty params string (a null DTO) keeps the bake.
         /// </summary>
-        [Hrot.Map.Definitions.Behavior.Behavior(Hrot.Map.Definitions.Behavior.BehaviorNames.DangerCrossing, Params = typeof(DangerCrossingParams),
+        [Hrot.Map.Definitions.Behavior.Behavior(Hrot.Map.Definitions.Behavior.BehaviorNames.DangerCrossing, Classes = new[] { "Infantry", "SecurityForce" } /* CE-6558 */, Params = typeof(DangerCrossingParams),
             Categories = Hrot.Map.Definitions.Behavior.BehaviorCategory.Infantry, Description = "Crosses an exposed area quickly after checking it, then resumes.")]   // ⭐ CE-2132 — outranks the generated contract (CE-2134)
         [BehaviorResolver(Hrot.Map.Definitions.Behavior.BehaviorNames.DangerCrossing)]
         public static void ResolveDangerCrossing(in DangerCrossingParams authored, ref DangerCrossingConfig block, EntityRepository world, Entity self)

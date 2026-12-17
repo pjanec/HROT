@@ -432,10 +432,10 @@ public sealed class PersonOutfitsRail
             return e;
         }
         var target = Spawn(TkbEntityTypes.Infantry_Rifleman, 30f, 0f);
-        var archer = Spawn(UrbanCombatTkbCatalog.TkbArcher, 0f, 0f);
-        var crossbow = Spawn(UrbanCombatTkbCatalog.TkbCrossbowman, -3f, 3f);
+        var archer = Spawn(TkbEntityTypes.Urban_Archer, 0f, 0f);
+        var crossbow = Spawn(TkbEntityTypes.Urban_Crossbowman, -3f, 3f);
         var horse = Spawn(703, -6f, 7f);
-        var warrior = Spawn(FunTkbCatalog.TkbNativeWarrior, -6f, 7f);
+        var warrior = Spawn(TkbEntityTypes.Fun_NativeWarrior, -6f, 7f);
         world.AddComponent(warrior, new Fdp.Toolkit.Behavior.Components.IsEmbarkedTag { VehicleEntity = horse, Exposed = 1, Seat = 0 });
         foreach (var m in new[] { archer, crossbow, warrior }) world.AddComponent(m, new Fdp.Toolkit.Combat.Components.WeaponPosture { Kind = Fdp.Toolkit.Combat.Components.WeaponPostureKind.AtEase });
         // an arrow in flight (nose along its velocity, pitched over its arc), and arrows stuck at their angle
@@ -454,12 +454,12 @@ public sealed class PersonOutfitsRail
             });
         }
         float gz = G(spot.X + 4f, spot.Y + 5f);
-        Arrow(MunitionTkbCatalog.TkbArrow, new Vector3(spot.X + 4f, spot.Y + 5f, gz + 1.6f), new Vector3(40f, 0f, 3f), false);
-        Arrow(MunitionTkbCatalog.TkbCrossbowBolt, new Vector3(spot.X + 4f, spot.Y + 5.6f, gz + 1.5f), new Vector3(60f, 0f, -2f), false);
+        Arrow(TkbEntityTypes.Munition_Arrow, new Vector3(spot.X + 4f, spot.Y + 5f, gz + 1.6f), new Vector3(40f, 0f, 3f), false);
+        Arrow(TkbEntityTypes.Munition_CrossbowBolt, new Vector3(spot.X + 4f, spot.Y + 5.6f, gz + 1.5f), new Vector3(60f, 0f, -2f), false);
         for (int i = 0; i < 4; i++)
         {
             float x = spot.X + 8f + i * 0.5f, y = spot.Y + 1.0f;
-            Arrow(i == 3 ? MunitionTkbCatalog.TkbCrossbowBolt : MunitionTkbCatalog.TkbArrow, new Vector3(x, y, G(x, y) + 0.1f), new Vector3(0.9f, 0.1f * i, -0.35f - 0.1f * i), true);
+            Arrow(i == 3 ? TkbEntityTypes.Munition_CrossbowBolt : TkbEntityTypes.Munition_Arrow, new Vector3(x, y, G(x, y) + 0.1f), new Vector3(0.9f, 0.1f * i, -0.35f - 0.1f * i), true);
         }
 
         using var frame = UiFrameHarness.Begin(1280, 800);

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Fdp.Core;
 using Fdp.Interfaces;
 using Fdp.Toolkit.Tkb.Domain;
+using Hrot.Map.Common;
 
 namespace Hrot.Core.Tkb
 {
@@ -13,46 +14,8 @@ namespace Hrot.Core.Tkb
     /// </summary>
     public static class SoundTkbCatalog
     {
-        public const long ShotSmall = 7301, ShotMedium = 7302, ShotLarge = 7303;
-        public const long ShotFarSmall = 7304, ShotFarMedium = 7305, ShotFarLarge = 7306;
-        public const long Burst = 7307;
-        public const long ExplosionSmall = 7311, ExplosionMedium = 7312, ExplosionLarge = 7313;
-        /// <summary>⭐ CE-1231 (DESIGN_Visual_Effects §11 CH-1) — the bang of the huge burst (<see cref="EffectTkbCatalog.ExplosionHuge"/>).</summary>
-        public const long ExplosionHuge = 7314;
-        public const long BulletPass = 7321;
-        public const long ImpactSoft = 7331, ImpactHard = 7332;
-        public const long Footsteps = 7341, WheeledEngine = 7342, TrackedEngine = 7343, Rotor = 7344, Jet = 7345;
-        public const long Reload = 7351, EmptyClick = 7352, Breathing = 7353, Door = 7354;
-        /// <summary>⭐ CE-4600 (B-3b, V-17) — a wall / fence broken by a vehicle (heard as far as the AI hears it, 300 m).</summary>
-        public const long Crash = 7355;
-        /// <summary>⭐ PM-E — the RUBBLE that falls with a <see cref="Crash"/> (the second clip of the pair; id 7376 checked free on every branch `2026-12-12`). The crash itself plays at <see cref="CrashPitch"/>, the rubble at <see cref="RubbleGain"/> of its level — as the Unreal client mixes them.</summary>
-        public const long CrashRubble = 7376;
         public const float CrashPitch = 0.92f, RubbleGain = 0.6f, RubbleRangeM = 60f;
-        /// <summary>⭐ PM-F — the footsteps by the ground under the mover (<see cref="Footsteps"/> is the dirt's): street, mud, sand, metal, glass; ids 7377…7381 checked free on every branch `2026-12-12`. Each sound is the four takes of its ground, one footfall a play.</summary>
-        public const long FootStreet = 7377, FootMud = 7378, FootSand = 7379, FootMetal = 7380, FootGlass = 7381;
-        /// <summary>⭐ PM-F — the flamethrower's ignition (when the jet lights) and cut-off (when it goes out); the hold is <see cref="FlameRoar"/>. Ids 7382, 7383. The ignition's own length (the model's <c>ign_s</c> less <c>xfade_s</c>) is when the hold fades in.</summary>
-        public const long FlameIgnition = 7382, FlameCutoff = 7383;
         public const float FlameHoldDelayS = 0.45f, FlameHoldFadeS = 0.15f;
-        /// <summary>⭐ PM-F — a burning wreck / building / ground-fire spot's crackle, a loop held per spot near the ear (id 7384 checked free).</summary>
-        public const long FireBurning = 7384;
-        /// <summary>⭐ CE-5034 (glass windows GW-3, D-8) — a pane shattering (the AI hears it at 150 m, <c>SoundEmissionSystem</c>).</summary>
-        public const long Glass = 7356;
-        /// <summary>⭐ CE-4635 (flame weapons §8) — a flamethrower's roar, a LOOP held while its jet is lit (<c>SoundSources.Movers</c>); id checked free on every lane's catalogue.</summary>
-        public const long FlameRoar = 7357;
-        /// <summary>⭐ CE-4634 (DESIGN_Dragon §8.2 S) — a dragon's wingbeat whoosh, its roar, its dying roar (one-shots, <c>SoundSources.Dragons</c>); ids checked free on every lane's catalogue `2026-11-19`.</summary>
-        public const long DragonWhoosh = 7358, DragonRoar = 7359, DragonDeathRoar = 7360;
-        /// <summary>⭐ PM-B (R-1065 design §2) — the automatic weapons' ROUND + TAIL sounds, each a measured model (rounds played per shot event, the tail when the rounds stop): a weapon's <c>SoundSetDto.Burst</c> names one;
-        /// ids 7366…7370 checked free on every branch's catalogue `2026-12-12`. 7307 (<see cref="Burst"/>) is the default (the M4).</summary>
-        public const long BurstRifleAk = 7366, BurstMgM240 = 7367, BurstMgHeavy = 7368, BurstSmg = 7369, BurstAutocannon = 7370;
-        /// <summary>⭐ PM-C (PM-6, PM-7) — the RUN loops of the movers (a mover holds its idle loop and its run loop, gains by speed): wheeled, tracked, rotor; and the jet's cruise and full-power loops
-        /// (the jet's idle is <see cref="Jet"/>). Ids 7371…7375 checked free on every branch `2026-12-12`.</summary>
-        public const long WheeledRun = 7371, TrackedRun = 7372, RotorRun = 7373, JetCruise = 7374, JetFull = 7375;
-        /// <summary>⭐ R-1066 (§2a) — the single SHOTS of the weapons that have their own model: a pistol, an AK-class rifle, a howitzer (a sniper's is <see cref="ShotMedium"/>, already <c>single_sniper</c>). Ids 7385…7387 checked free on every branch `2026-12-13`.</summary>
-        public const long ShotPistol = 7385, ShotRifleAk = 7386, ShotHowitzer = 7387;
-        /// <summary>⭐ R-1066 (§2a) — the WEAPON sound types: a hidden TKB type per weapon class, each carrying the <see cref="SoundSetDto"/> (its shot and its burst) of the weapons of that class; a mount names one by
-        /// <c>WeaponGuid</c> or, for the built-in weapons, by its <c>WeaponType</c> name (<see cref="WeaponTypeOf(WeaponMountDto?)"/>). Ids 7388…7395 checked free on every branch `2026-12-13`.</summary>
-        public const long WeaponAk = 7388, WeaponMgM240 = 7389, WeaponMgHeavy = 7390, WeaponSmg = 7391, WeaponAutocannon = 7392, WeaponPistol = 7393, WeaponSniper = 7394, WeaponHowitzer = 7395;
-        public const long Wind = 7361, Birds = 7362, Insects = 7363, Town = 7364, BattleRumble = 7365;
 
         /// <summary>The voice priorities (AU-7): higher keeps playing when the voices run out.</summary>
         public const byte PriorityOwn = 7, PriorityShotNear = 6, PriorityExplosion = 5, PriorityBulletPass = 4, PriorityShotFar = 3,
@@ -62,62 +25,62 @@ namespace Hrot.Core.Tkb
         public static readonly IReadOnlyDictionary<long, (string Name, SoundDto Sound)> BuiltIn =
             new Dictionary<long, (string, SoundDto)>
             {
-                [ShotSmall]       = ("Sound: shot small",       S(SoundSynth.ShotSmall,       15f, SoundCategory.Weapons,    PriorityShotNear, 0f, model: "single_rifle_m4")),   // ⭐ PM-A (§2)
-                [ShotMedium]      = ("Sound: shot medium",      S(SoundSynth.ShotMedium,      25f, SoundCategory.Weapons,    PriorityShotNear, 2f, model: "single_sniper")),
-                [ShotLarge]       = ("Sound: shot large",       S(SoundSynth.ShotLarge,       40f, SoundCategory.Weapons,    PriorityShotNear, 4f, model: "single_tank_gun")),
-                [ShotFarSmall]    = ("Sound: shot far small",   S(SoundSynth.ShotFarSmall,   120f, SoundCategory.Weapons,    PriorityShotFar, -4f)),
-                [ShotFarMedium]   = ("Sound: shot far medium",  S(SoundSynth.ShotFarMedium,  150f, SoundCategory.Weapons,    PriorityShotFar, -2f)),
-                [ShotFarLarge]    = ("Sound: shot far large",   S(SoundSynth.ShotFarLarge,   200f, SoundCategory.Weapons,    PriorityShotFar, 0f)),
-                [ShotPistol]      = ("Sound: shot pistol",      S(SoundSynth.ShotSmall,        8f, SoundCategory.Weapons,    PriorityShotNear, -2f, model: "single_pistol")),   // ⭐ R-1066
-                [ShotRifleAk]     = ("Sound: shot AK",          S(SoundSynth.ShotSmall,       15f, SoundCategory.Weapons,    PriorityShotNear, 0f, model: "single_rifle_ak")),
-                [ShotHowitzer]    = ("Sound: shot howitzer",    S(SoundSynth.ShotLarge,       60f, SoundCategory.Weapons,    PriorityShotNear, 6f, model: "single_howitzer")),
-                [Burst]           = ("Sound: burst",            S(SoundSynth.Burst,           15f, SoundCategory.Weapons,    PriorityShotNear, 0f, model: "auto_rifle_m4")),   // ⭐ PM-B
-                [BurstRifleAk]    = ("Sound: burst AK",         S(SoundSynth.Burst,           15f, SoundCategory.Weapons,    PriorityShotNear, 0f, model: "auto_rifle_ak")),
-                [BurstMgM240]     = ("Sound: burst MG M240",    S(SoundSynth.Burst,           20f, SoundCategory.Weapons,    PriorityShotNear, 2f, model: "auto_mg_m240")),
-                [BurstMgHeavy]    = ("Sound: burst heavy MG",   S(SoundSynth.Burst,           30f, SoundCategory.Weapons,    PriorityShotNear, 3f, model: "auto_mg_heavy")),
-                [BurstSmg]        = ("Sound: burst SMG",        S(SoundSynth.Burst,           10f, SoundCategory.Weapons,    PriorityShotNear, -2f, model: "auto_smg_mac10")),
-                [BurstAutocannon] = ("Sound: burst autocannon", S(SoundSynth.Burst,           40f, SoundCategory.Weapons,    PriorityShotNear, 4f, model: "auto_autocannon")),
-                [ExplosionSmall]  = ("Sound: explosion small",  S(SoundSynth.ExplosionSmall,  25f, SoundCategory.Explosions, PriorityExplosion, 2f, model: "single_grenade")),
-                [ExplosionMedium] = ("Sound: explosion medium", S(SoundSynth.ExplosionMedium, 40f, SoundCategory.Explosions, PriorityExplosion, 4f, model: "single_expl_close")),
-                [ExplosionLarge]  = ("Sound: explosion large",  S(SoundSynth.ExplosionLarge,  60f, SoundCategory.Explosions, PriorityExplosion, 6f, model: "single_expl_c4")),
-                [ExplosionHuge]   = ("Sound: explosion huge",   S(SoundSynth.ExplosionHuge,   90f, SoundCategory.Explosions, PriorityExplosion, 8f, model: "single_expl_massive")),   // ⭐ CE-1231
-                [BulletPass]      = ("Sound: bullet pass",      S(SoundSynth.BulletPass,       3f, SoundCategory.Impacts,    PriorityBulletPass, -2f, range: 30f)),
-                [ImpactSoft]      = ("Sound: impact soft",      S(SoundSynth.ImpactSoft,       5f, SoundCategory.Impacts,    PriorityImpact, -6f, range: 120f)),
-                [ImpactHard]      = ("Sound: impact hard",      S(SoundSynth.ImpactHard,       5f, SoundCategory.Impacts,    PriorityImpact, -4f, range: 200f)),
-                [Footsteps]       = ("Sound: footsteps",        S(SoundSynth.Footsteps,        4f, SoundCategory.Vehicles,   PriorityMoving, -18f, jitter: 0.04f, model: Takes("dirt"))),   // ⭐ PM-F: one clip per FOOTFALL (the four takes of the ground), no longer a loop
-                [FootStreet]      = ("Sound: footsteps street", S(SoundSynth.Footsteps,        4f, SoundCategory.Vehicles,   PriorityMoving, -18f, jitter: 0.04f, model: Takes("street"))),
-                [FootMud]         = ("Sound: footsteps mud",    S(SoundSynth.Footsteps,        4f, SoundCategory.Vehicles,   PriorityMoving, -18f, jitter: 0.04f, model: Takes("mud"))),
-                [FootSand]        = ("Sound: footsteps sand",   S(SoundSynth.Footsteps,        4f, SoundCategory.Vehicles,   PriorityMoving, -18f, jitter: 0.04f, model: Takes("sand"))),
-                [FootMetal]       = ("Sound: footsteps metal",  S(SoundSynth.Footsteps,        4f, SoundCategory.Vehicles,   PriorityMoving, -18f, jitter: 0.04f, model: Takes("metal"))),
-                [FootGlass]       = ("Sound: footsteps glass",  S(SoundSynth.Footsteps,        4f, SoundCategory.Vehicles,   PriorityMoving, -18f, jitter: 0.04f, model: Takes("glass"))),   // ⭐ CE-1141 — was -6 dB: "way less loud … too close to the rifle shot"
-                [WheeledEngine]   = ("Sound: wheeled engine",   S(SoundSynth.WheeledEngine,   10f, SoundCategory.Vehicles,   PriorityMoving, -2f, loop: true, model: "engine_car_idle")),   // ⭐ PM-C: the idle loop; the run loop is WheeledRun
-                [TrackedEngine]   = ("Sound: tracked engine",   S(SoundSynth.TrackedEngine,   15f, SoundCategory.Vehicles,   PriorityMoving, 0f, loop: true, model: "engine_tank_idle")),
-                [Rotor]           = ("Sound: rotor",            S(SoundSynth.Rotor,           25f, SoundCategory.Vehicles,   PriorityMoving, 2f, loop: true, model: "engine_heli_idle")),
-                [Jet]             = ("Sound: jet",              S(SoundSynth.Jet,             40f, SoundCategory.Vehicles,   PriorityMoving, 2f, loop: true, model: "jet_idle")),
-                [WheeledRun]      = ("Sound: wheeled engine run", S(SoundSynth.WheeledEngine, 10f, SoundCategory.Vehicles, PriorityMoving, -2f, loop: true, model: "engine_car_run")),
-                [TrackedRun]      = ("Sound: tracked engine run", S(SoundSynth.TrackedEngine, 15f, SoundCategory.Vehicles, PriorityMoving, 0f, loop: true, model: "engine_tank_run")),
-                [RotorRun]        = ("Sound: rotor run",        S(SoundSynth.Rotor,           25f, SoundCategory.Vehicles,   PriorityMoving, 2f, loop: true, model: "engine_heli_run")),
-                [JetCruise]       = ("Sound: jet cruise",       S(SoundSynth.Jet,             40f, SoundCategory.Vehicles,   PriorityMoving, 2f, loop: true, model: "jet_cruise")),
-                [JetFull]         = ("Sound: jet full power",   S(SoundSynth.Jet,             40f, SoundCategory.Vehicles,   PriorityMoving, 2f, loop: true, model: "jet_full")),
-                [Reload]          = ("Sound: reload",           S(SoundSynth.Reload,           1f, SoundCategory.Own,        PriorityOwn, -4f)),
-                [EmptyClick]      = ("Sound: empty click",      S(SoundSynth.EmptyClick,       1f, SoundCategory.Own,        PriorityOwn, -6f)),
-                [Breathing]       = ("Sound: breathing",        S(SoundSynth.Breathing,        1f, SoundCategory.Own,        PriorityOwn, -12f, loop: true)),
-                [Door]            = ("Sound: door",             S(SoundSynth.Door,             4f, SoundCategory.Impacts,    PriorityImpact, -4f, range: 60f)),
-                [Crash]           = ("Sound: crash",            S(SoundSynth.Crash,           12f, SoundCategory.Impacts,    PriorityImpact, 0f, range: 300f, model: "single_wall_large")),   // ⭐ CE-4600 (B-3b); PM-E: the roar
-                [CrashRubble]     = ("Sound: crash rubble",     S(SoundSynth.Crash,           12f, SoundCategory.Impacts,    PriorityImpact, 0f, range: 300f, model: "rubble_rattle_1")),     // ⭐ PM-E: the rubble falling
-                [Glass]           = ("Sound: glass",            S(SoundSynth.Glass,            8f, SoundCategory.Impacts,    PriorityImpact, -2f, range: 150f, model: "single_glass_break_01,single_glass_break_02,single_glass_break_03")),   // ⭐ PM-F: the three recorded breaks, rings and all   // ⭐ CE-5034
-                [FlameRoar]       = ("Sound: flame roar",       S(SoundSynth.FlameRoar,       15f, SoundCategory.Weapons,    PriorityMoving, 0f, loop: true, model: "burst_flamethrower:hold")),   // ⭐ PM-F: the held jet (ignition and cut-off are their own clips)
-                [FlameIgnition]   = ("Sound: flame ignition",   S(SoundSynth.FlameRoar,       15f, SoundCategory.Weapons,    PriorityMoving, 0f, model: "burst_flamethrower:ignition")),
-                [FlameCutoff]     = ("Sound: flame cut-off",    S(SoundSynth.FlameRoar,       15f, SoundCategory.Weapons,    PriorityMoving, 0f, model: "burst_flamethrower:cutoff")),
-                [FireBurning]     = ("Sound: fire burning",     S(SoundSynth.FlameRoar,        8f, SoundCategory.Ambient,    PriorityMoving, -6f, loop: true, range: 80f, model: "engine_fire_crackle")),   // ⭐ CE-4635 — like a heavy engine: 15 m reference
-                [DragonWhoosh]    = ("Sound: dragon wingbeat",  S(SoundSynth.DragonWhoosh,    20f, SoundCategory.Vehicles,   PriorityMoving, 0f, range: 400f)),       // ⭐ CE-4634
-                [DragonRoar]      = ("Sound: dragon roar",      S(SoundSynth.DragonRoar,      40f, SoundCategory.Vehicles,   PriorityExplosion, 4f, range: 1500f)),   // ⭐ CE-4634 — heard as far as the TKB's 1.5 km
-                [DragonDeathRoar] = ("Sound: dragon dying",     S(SoundSynth.DragonDeathRoar, 40f, SoundCategory.Vehicles,   PriorityExplosion, 4f, range: 1500f)),   // ⭐ CE-4634
-                [Wind]            = ("Sound: wind",             S(SoundSynth.Wind,             1f, SoundCategory.Ambient,    PriorityAmbient, -14f, loop: true)),
-                [Birds]           = ("Sound: birds",            S(SoundSynth.Birds,            1f, SoundCategory.Ambient,    PriorityAmbient, -16f, loop: true)),
-                [Insects]         = ("Sound: insects",          S(SoundSynth.Insects,          1f, SoundCategory.Ambient,    PriorityAmbient, -20f, loop: true)),
-                [Town]            = ("Sound: town",             S(SoundSynth.Town,             1f, SoundCategory.Ambient,    PriorityAmbient, -18f, loop: true)),
-                [BattleRumble]    = ("Sound: battle rumble",    S(SoundSynth.BattleRumble,     1f, SoundCategory.Ambient,    PriorityAmbient, -8f, loop: true)),
+                [TkbEntityTypes.Sound_ShotSmall]       = ("Sound: shot small",       S(SoundSynth.ShotSmall,       15f, SoundCategory.Weapons,    PriorityShotNear, 0f, model: "single_rifle_m4")),   // ⭐ PM-A (§2)
+                [TkbEntityTypes.Sound_ShotMedium]      = ("Sound: shot medium",      S(SoundSynth.ShotMedium,      25f, SoundCategory.Weapons,    PriorityShotNear, 2f, model: "single_sniper")),
+                [TkbEntityTypes.Sound_ShotLarge]       = ("Sound: shot large",       S(SoundSynth.ShotLarge,       40f, SoundCategory.Weapons,    PriorityShotNear, 4f, model: "single_tank_gun")),
+                [TkbEntityTypes.Sound_ShotFarSmall]    = ("Sound: shot far small",   S(SoundSynth.ShotFarSmall,   120f, SoundCategory.Weapons,    PriorityShotFar, -4f)),
+                [TkbEntityTypes.Sound_ShotFarMedium]   = ("Sound: shot far medium",  S(SoundSynth.ShotFarMedium,  150f, SoundCategory.Weapons,    PriorityShotFar, -2f)),
+                [TkbEntityTypes.Sound_ShotFarLarge]    = ("Sound: shot far large",   S(SoundSynth.ShotFarLarge,   200f, SoundCategory.Weapons,    PriorityShotFar, 0f)),
+                [TkbEntityTypes.Sound_ShotPistol]      = ("Sound: shot pistol",      S(SoundSynth.ShotSmall,        8f, SoundCategory.Weapons,    PriorityShotNear, -2f, model: "single_pistol")),   // ⭐ R-1066
+                [TkbEntityTypes.Sound_ShotRifleAk]     = ("Sound: shot AK",          S(SoundSynth.ShotSmall,       15f, SoundCategory.Weapons,    PriorityShotNear, 0f, model: "single_rifle_ak")),
+                [TkbEntityTypes.Sound_ShotHowitzer]    = ("Sound: shot howitzer",    S(SoundSynth.ShotLarge,       60f, SoundCategory.Weapons,    PriorityShotNear, 6f, model: "single_howitzer")),
+                [TkbEntityTypes.Sound_Burst]           = ("Sound: burst",            S(SoundSynth.Burst,           15f, SoundCategory.Weapons,    PriorityShotNear, 0f, model: "auto_rifle_m4")),   // ⭐ PM-B
+                [TkbEntityTypes.Sound_BurstRifleAk]    = ("Sound: burst AK",         S(SoundSynth.Burst,           15f, SoundCategory.Weapons,    PriorityShotNear, 0f, model: "auto_rifle_ak")),
+                [TkbEntityTypes.Sound_BurstMgM240]     = ("Sound: burst MG M240",    S(SoundSynth.Burst,           20f, SoundCategory.Weapons,    PriorityShotNear, 2f, model: "auto_mg_m240")),
+                [TkbEntityTypes.Sound_BurstMgHeavy]    = ("Sound: burst heavy MG",   S(SoundSynth.Burst,           30f, SoundCategory.Weapons,    PriorityShotNear, 3f, model: "auto_mg_heavy")),
+                [TkbEntityTypes.Sound_BurstSmg]        = ("Sound: burst SMG",        S(SoundSynth.Burst,           10f, SoundCategory.Weapons,    PriorityShotNear, -2f, model: "auto_smg_mac10")),
+                [TkbEntityTypes.Sound_BurstAutocannon] = ("Sound: burst autocannon", S(SoundSynth.Burst,           40f, SoundCategory.Weapons,    PriorityShotNear, 4f, model: "auto_autocannon")),
+                [TkbEntityTypes.Sound_ExplosionSmall]  = ("Sound: explosion small",  S(SoundSynth.ExplosionSmall,  25f, SoundCategory.Explosions, PriorityExplosion, 2f, model: "single_grenade")),
+                [TkbEntityTypes.Sound_ExplosionMedium] = ("Sound: explosion medium", S(SoundSynth.ExplosionMedium, 40f, SoundCategory.Explosions, PriorityExplosion, 4f, model: "single_expl_close")),
+                [TkbEntityTypes.Sound_ExplosionLarge]  = ("Sound: explosion large",  S(SoundSynth.ExplosionLarge,  60f, SoundCategory.Explosions, PriorityExplosion, 6f, model: "single_expl_c4")),
+                [TkbEntityTypes.Sound_ExplosionHuge]   = ("Sound: explosion huge",   S(SoundSynth.ExplosionHuge,   90f, SoundCategory.Explosions, PriorityExplosion, 8f, model: "single_expl_massive")),   // ⭐ CE-1231
+                [TkbEntityTypes.Sound_BulletPass]      = ("Sound: bullet pass",      S(SoundSynth.BulletPass,       3f, SoundCategory.Impacts,    PriorityBulletPass, -2f, range: 30f)),
+                [TkbEntityTypes.Sound_ImpactSoft]      = ("Sound: impact soft",      S(SoundSynth.ImpactSoft,       5f, SoundCategory.Impacts,    PriorityImpact, -6f, range: 120f)),
+                [TkbEntityTypes.Sound_ImpactHard]      = ("Sound: impact hard",      S(SoundSynth.ImpactHard,       5f, SoundCategory.Impacts,    PriorityImpact, -4f, range: 200f)),
+                [TkbEntityTypes.Sound_Footsteps]       = ("Sound: footsteps",        S(SoundSynth.Footsteps,        4f, SoundCategory.Vehicles,   PriorityMoving, -18f, jitter: 0.04f, model: Takes("dirt"))),   // ⭐ PM-F: one clip per FOOTFALL (the four takes of the ground), no longer a loop
+                [TkbEntityTypes.Sound_FootStreet]      = ("Sound: footsteps street", S(SoundSynth.Footsteps,        4f, SoundCategory.Vehicles,   PriorityMoving, -18f, jitter: 0.04f, model: Takes("street"))),
+                [TkbEntityTypes.Sound_FootMud]         = ("Sound: footsteps mud",    S(SoundSynth.Footsteps,        4f, SoundCategory.Vehicles,   PriorityMoving, -18f, jitter: 0.04f, model: Takes("mud"))),
+                [TkbEntityTypes.Sound_FootSand]        = ("Sound: footsteps sand",   S(SoundSynth.Footsteps,        4f, SoundCategory.Vehicles,   PriorityMoving, -18f, jitter: 0.04f, model: Takes("sand"))),
+                [TkbEntityTypes.Sound_FootMetal]       = ("Sound: footsteps metal",  S(SoundSynth.Footsteps,        4f, SoundCategory.Vehicles,   PriorityMoving, -18f, jitter: 0.04f, model: Takes("metal"))),
+                [TkbEntityTypes.Sound_FootGlass]       = ("Sound: footsteps glass",  S(SoundSynth.Footsteps,        4f, SoundCategory.Vehicles,   PriorityMoving, -18f, jitter: 0.04f, model: Takes("glass"))),   // ⭐ CE-1141 — was -6 dB: "way less loud … too close to the rifle shot"
+                [TkbEntityTypes.Sound_WheeledEngine]   = ("Sound: wheeled engine",   S(SoundSynth.WheeledEngine,   10f, SoundCategory.Vehicles,   PriorityMoving, -2f, loop: true, model: "engine_car_idle")),   // ⭐ PM-C: the idle loop; the run loop is WheeledRun
+                [TkbEntityTypes.Sound_TrackedEngine]   = ("Sound: tracked engine",   S(SoundSynth.TrackedEngine,   15f, SoundCategory.Vehicles,   PriorityMoving, 0f, loop: true, model: "engine_tank_idle")),
+                [TkbEntityTypes.Sound_Rotor]           = ("Sound: rotor",            S(SoundSynth.Rotor,           25f, SoundCategory.Vehicles,   PriorityMoving, 2f, loop: true, model: "engine_heli_idle")),
+                [TkbEntityTypes.Sound_Jet]             = ("Sound: jet",              S(SoundSynth.Jet,             40f, SoundCategory.Vehicles,   PriorityMoving, 2f, loop: true, model: "jet_idle")),
+                [TkbEntityTypes.Sound_WheeledRun]      = ("Sound: wheeled engine run", S(SoundSynth.WheeledEngine, 10f, SoundCategory.Vehicles, PriorityMoving, -2f, loop: true, model: "engine_car_run")),
+                [TkbEntityTypes.Sound_TrackedRun]      = ("Sound: tracked engine run", S(SoundSynth.TrackedEngine, 15f, SoundCategory.Vehicles, PriorityMoving, 0f, loop: true, model: "engine_tank_run")),
+                [TkbEntityTypes.Sound_RotorRun]        = ("Sound: rotor run",        S(SoundSynth.Rotor,           25f, SoundCategory.Vehicles,   PriorityMoving, 2f, loop: true, model: "engine_heli_run")),
+                [TkbEntityTypes.Sound_JetCruise]       = ("Sound: jet cruise",       S(SoundSynth.Jet,             40f, SoundCategory.Vehicles,   PriorityMoving, 2f, loop: true, model: "jet_cruise")),
+                [TkbEntityTypes.Sound_JetFull]         = ("Sound: jet full power",   S(SoundSynth.Jet,             40f, SoundCategory.Vehicles,   PriorityMoving, 2f, loop: true, model: "jet_full")),
+                [TkbEntityTypes.Sound_Reload]          = ("Sound: reload",           S(SoundSynth.Reload,           1f, SoundCategory.Own,        PriorityOwn, -4f)),
+                [TkbEntityTypes.Sound_EmptyClick]      = ("Sound: empty click",      S(SoundSynth.EmptyClick,       1f, SoundCategory.Own,        PriorityOwn, -6f)),
+                [TkbEntityTypes.Sound_Breathing]       = ("Sound: breathing",        S(SoundSynth.Breathing,        1f, SoundCategory.Own,        PriorityOwn, -12f, loop: true)),
+                [TkbEntityTypes.Sound_Door]            = ("Sound: door",             S(SoundSynth.Door,             4f, SoundCategory.Impacts,    PriorityImpact, -4f, range: 60f)),
+                [TkbEntityTypes.Sound_Crash]           = ("Sound: crash",            S(SoundSynth.Crash,           12f, SoundCategory.Impacts,    PriorityImpact, 0f, range: 300f, model: "single_wall_large")),   // ⭐ CE-4600 (B-3b); PM-E: the roar
+                [TkbEntityTypes.Sound_CrashRubble]     = ("Sound: crash rubble",     S(SoundSynth.Crash,           12f, SoundCategory.Impacts,    PriorityImpact, 0f, range: 300f, model: "rubble_rattle_1")),     // ⭐ PM-E: the rubble falling
+                [TkbEntityTypes.Sound_Glass]           = ("Sound: glass",            S(SoundSynth.Glass,            8f, SoundCategory.Impacts,    PriorityImpact, -2f, range: 150f, model: "single_glass_break_01,single_glass_break_02,single_glass_break_03")),   // ⭐ PM-F: the three recorded breaks, rings and all   // ⭐ CE-5034
+                [TkbEntityTypes.Sound_FlameRoar]       = ("Sound: flame roar",       S(SoundSynth.FlameRoar,       15f, SoundCategory.Weapons,    PriorityMoving, 0f, loop: true, model: "burst_flamethrower:hold")),   // ⭐ PM-F: the held jet (ignition and cut-off are their own clips)
+                [TkbEntityTypes.Sound_FlameIgnition]   = ("Sound: flame ignition",   S(SoundSynth.FlameRoar,       15f, SoundCategory.Weapons,    PriorityMoving, 0f, model: "burst_flamethrower:ignition")),
+                [TkbEntityTypes.Sound_FlameCutoff]     = ("Sound: flame cut-off",    S(SoundSynth.FlameRoar,       15f, SoundCategory.Weapons,    PriorityMoving, 0f, model: "burst_flamethrower:cutoff")),
+                [TkbEntityTypes.Sound_FireBurning]     = ("Sound: fire burning",     S(SoundSynth.FlameRoar,        8f, SoundCategory.Ambient,    PriorityMoving, -6f, loop: true, range: 80f, model: "engine_fire_crackle")),   // ⭐ CE-4635 — like a heavy engine: 15 m reference
+                [TkbEntityTypes.Sound_DragonWhoosh]    = ("Sound: dragon wingbeat",  S(SoundSynth.DragonWhoosh,    20f, SoundCategory.Vehicles,   PriorityMoving, 0f, range: 400f)),       // ⭐ CE-4634
+                [TkbEntityTypes.Sound_DragonRoar]      = ("Sound: dragon roar",      S(SoundSynth.DragonRoar,      40f, SoundCategory.Vehicles,   PriorityExplosion, 4f, range: 1500f)),   // ⭐ CE-4634 — heard as far as the TKB's 1.5 km
+                [TkbEntityTypes.Sound_DragonDeathRoar] = ("Sound: dragon dying",     S(SoundSynth.DragonDeathRoar, 40f, SoundCategory.Vehicles,   PriorityExplosion, 4f, range: 1500f)),   // ⭐ CE-4634
+                [TkbEntityTypes.Sound_Wind]            = ("Sound: wind",             S(SoundSynth.Wind,             1f, SoundCategory.Ambient,    PriorityAmbient, -14f, loop: true)),
+                [TkbEntityTypes.Sound_Birds]           = ("Sound: birds",            S(SoundSynth.Birds,            1f, SoundCategory.Ambient,    PriorityAmbient, -16f, loop: true)),
+                [TkbEntityTypes.Sound_Insects]         = ("Sound: insects",          S(SoundSynth.Insects,          1f, SoundCategory.Ambient,    PriorityAmbient, -20f, loop: true)),
+                [TkbEntityTypes.Sound_Town]            = ("Sound: town",             S(SoundSynth.Town,             1f, SoundCategory.Ambient,    PriorityAmbient, -18f, loop: true)),
+                [TkbEntityTypes.Sound_BattleRumble]    = ("Sound: battle rumble",    S(SoundSynth.BattleRumble,     1f, SoundCategory.Ambient,    PriorityAmbient, -8f, loop: true)),
             };
 
         /// <summary>⭐ R-1066 (§2a) — the weapon sound types: a name and the sounds of the weapons of that class (a zero field takes the ammunition's, the shooter's, then the size default). The two weapons a class
@@ -125,26 +88,26 @@ namespace Hrot.Core.Tkb
         public static readonly IReadOnlyDictionary<long, (string Name, SoundSetDto Set)> WeaponSounds =
             new Dictionary<long, (string, SoundSetDto)>
             {
-                [WeaponAk]         = ("Weapon sound: AK-class rifle",       new() { Shot = ShotRifleAk,  Burst = BurstRifleAk }),
-                [WeaponMgM240]     = ("Weapon sound: M240 / PKM machine gun", new() { Burst = BurstMgM240 }),
-                [WeaponMgHeavy]    = ("Weapon sound: heavy machine gun",    new() { Burst = BurstMgHeavy }),
-                [WeaponSmg]        = ("Weapon sound: submachine gun",       new() { Burst = BurstSmg }),
-                [WeaponAutocannon] = ("Weapon sound: autocannon",           new() { Burst = BurstAutocannon }),
-                [WeaponPistol]     = ("Weapon sound: pistol",               new() { Shot = ShotPistol }),
-                [WeaponSniper]     = ("Weapon sound: sniper / marksman rifle", new() { Shot = ShotMedium }),
-                [WeaponHowitzer]   = ("Weapon sound: howitzer",             new() { Shot = ShotHowitzer }),
+                [TkbEntityTypes.Sound_WeaponAk]         = ("Weapon sound: AK-class rifle",       new() { Shot = TkbEntityTypes.Sound_ShotRifleAk,  Burst = TkbEntityTypes.Sound_BurstRifleAk }),
+                [TkbEntityTypes.Sound_WeaponMgM240]     = ("Weapon sound: M240 / PKM machine gun", new() { Burst = TkbEntityTypes.Sound_BurstMgM240 }),
+                [TkbEntityTypes.Sound_WeaponMgHeavy]    = ("Weapon sound: heavy machine gun",    new() { Burst = TkbEntityTypes.Sound_BurstMgHeavy }),
+                [TkbEntityTypes.Sound_WeaponSmg]        = ("Weapon sound: submachine gun",       new() { Burst = TkbEntityTypes.Sound_BurstSmg }),
+                [TkbEntityTypes.Sound_WeaponAutocannon] = ("Weapon sound: autocannon",           new() { Burst = TkbEntityTypes.Sound_BurstAutocannon }),
+                [TkbEntityTypes.Sound_WeaponPistol]     = ("Weapon sound: pistol",               new() { Shot = TkbEntityTypes.Sound_ShotPistol }),
+                [TkbEntityTypes.Sound_WeaponSniper]     = ("Weapon sound: sniper / marksman rifle", new() { Shot = TkbEntityTypes.Sound_ShotMedium }),
+                [TkbEntityTypes.Sound_WeaponHowitzer]   = ("Weapon sound: howitzer",             new() { Shot = TkbEntityTypes.Sound_ShotHowitzer }),
             };
 
         /// <summary>⭐ R-1066 — the built-in weapons by their <c>WeaponMountDto.WeaponType</c> name → their weapon sound type (a weapon not listed sounds as the default does).</summary>
         private static readonly Dictionary<string, long> WeaponByName = new(StringComparer.Ordinal)
         {
-            ["AK_Rifle"] = WeaponAk,
-            ["7.62mm_RWS"] = WeaponMgM240, ["7.62mm_coax"] = WeaponMgM240, ["PKM_LMG"] = WeaponMgM240,
-            ["12.7mm_M2"] = WeaponMgHeavy, ["12.7mm_DShK"] = WeaponMgHeavy,
-            ["2A14_23mm"] = WeaponAutocannon, ["25mm_M242"] = WeaponAutocannon, ["GSh-30-1 30mm"] = WeaponAutocannon, ["M61A1 Vulcan 20mm"] = WeaponAutocannon, ["GAU-8 Avenger"] = WeaponAutocannon,
-            ["Glock17_9mm"] = WeaponPistol, ["9mm_pistol"] = WeaponPistol,
-            ["M24_Sniper"] = WeaponSniper, ["M110_DMR"] = WeaponSniper, ["SVD_DMR"] = WeaponSniper,
-            ["105mm_M119"] = WeaponHowitzer, ["155mm_M284"] = WeaponHowitzer,
+            ["AK_Rifle"] = TkbEntityTypes.Sound_WeaponAk,
+            ["7.62mm_RWS"] = TkbEntityTypes.Sound_WeaponMgM240, ["7.62mm_coax"] = TkbEntityTypes.Sound_WeaponMgM240, ["PKM_LMG"] = TkbEntityTypes.Sound_WeaponMgM240,
+            ["12.7mm_M2"] = TkbEntityTypes.Sound_WeaponMgHeavy, ["12.7mm_DShK"] = TkbEntityTypes.Sound_WeaponMgHeavy,
+            ["2A14_23mm"] = TkbEntityTypes.Sound_WeaponAutocannon, ["25mm_M242"] = TkbEntityTypes.Sound_WeaponAutocannon, ["GSh-30-1 30mm"] = TkbEntityTypes.Sound_WeaponAutocannon, ["M61A1 Vulcan 20mm"] = TkbEntityTypes.Sound_WeaponAutocannon, ["GAU-8 Avenger"] = TkbEntityTypes.Sound_WeaponAutocannon,
+            ["Glock17_9mm"] = TkbEntityTypes.Sound_WeaponPistol, ["9mm_pistol"] = TkbEntityTypes.Sound_WeaponPistol,
+            ["M24_Sniper"] = TkbEntityTypes.Sound_WeaponSniper, ["M110_DMR"] = TkbEntityTypes.Sound_WeaponSniper, ["SVD_DMR"] = TkbEntityTypes.Sound_WeaponSniper,
+            ["105mm_M119"] = TkbEntityTypes.Sound_WeaponHowitzer, ["155mm_M284"] = TkbEntityTypes.Sound_WeaponHowitzer,
         };
 
         /// <summary>⭐ R-1066 — the weapon sound type of a mount: its own <c>WeaponGuid</c> (a weapon TKB type a person authored) when it names one, else the built-in weapon of its <c>WeaponType</c> name, else 0. Allocation-free; resolved
@@ -184,14 +147,14 @@ namespace Hrot.Core.Tkb
             var flash = EffectTkbCatalog.EffectsFor(tkb, ammoType, damagePerHit).MuzzleFlash;
             var (near, far) = flash switch
             {
-                EffectTkbCatalog.MuzzleFlashSmall => (ShotSmall, ShotFarSmall),
-                EffectTkbCatalog.MuzzleFlashMedium => (ShotMedium, ShotFarMedium),
-                EffectTkbCatalog.MuzzleFlashLarge => (ShotLarge, ShotFarLarge),
+                TkbEntityTypes.Effect_MuzzleFlashSmall => (TkbEntityTypes.Sound_ShotSmall, TkbEntityTypes.Sound_ShotFarSmall),
+                TkbEntityTypes.Effect_MuzzleFlashMedium => (TkbEntityTypes.Sound_ShotMedium, TkbEntityTypes.Sound_ShotFarMedium),
+                TkbEntityTypes.Effect_MuzzleFlashLarge => (TkbEntityTypes.Sound_ShotLarge, TkbEntityTypes.Sound_ShotFarLarge),
                 _ => (0L, 0L),
             };
             return (First(pair?.Shot, weapon?.Shot, ammo?.Shot, shooter?.Shot, near),
                     First(pair?.ShotFar, weapon?.ShotFar, ammo?.ShotFar, shooter?.ShotFar, far),
-                    First(pair?.Burst, weapon?.Burst, ammo?.Burst, shooter?.Burst, near != 0 ? Burst : 0));
+                    First(pair?.Burst, weapon?.Burst, ammo?.Burst, shooter?.Burst, near != 0 ? TkbEntityTypes.Sound_Burst : 0));
         }
 
         /// <summary>⭐ R-1066 — the weapon set's entry for this round, or null. An index loop: no enumerator.</summary>
@@ -212,10 +175,10 @@ namespace Hrot.Core.Tkb
             var own = SetOf(tkb, ammoType);
             long bang = EffectTkbCatalog.EffectsFor(tkb, ammoType, damage).Explosion switch
             {
-                EffectTkbCatalog.ExplosionSmall or EffectTkbCatalog.ImpactPuffMedium or EffectTkbCatalog.ImpactPuffLarge => ExplosionSmall,   // ⭐ CE-4145 — an inert round's impact sounds like a rifle's, not a burst
-                EffectTkbCatalog.ExplosionMedium => ExplosionMedium,
-                EffectTkbCatalog.ExplosionLarge => ExplosionLarge,
-                EffectTkbCatalog.ExplosionHuge => ExplosionHuge,   // ⭐ CE-1231
+                TkbEntityTypes.Effect_ExplosionSmall or TkbEntityTypes.Effect_ImpactPuffMedium or TkbEntityTypes.Effect_ImpactPuffLarge => TkbEntityTypes.Sound_ExplosionSmall,   // ⭐ CE-4145 — an inert round's impact sounds like a rifle's, not a burst
+                TkbEntityTypes.Effect_ExplosionMedium => TkbEntityTypes.Sound_ExplosionMedium,
+                TkbEntityTypes.Effect_ExplosionLarge => TkbEntityTypes.Sound_ExplosionLarge,
+                TkbEntityTypes.Effect_ExplosionHuge => TkbEntityTypes.Sound_ExplosionHuge,   // ⭐ CE-1231
                 _ => 0L,
             };
             return Pick(own?.Detonation, bang);
@@ -227,9 +190,9 @@ namespace Hrot.Core.Tkb
         /// </summary>
         public static long[]? LayersOf(long idleType) => idleType switch
         {
-            WheeledEngine => WheeledLayers, TrackedEngine => TrackedLayers, Rotor => RotorLayers, Jet => JetLayers, _ => null,
+            TkbEntityTypes.Sound_WheeledEngine => WheeledLayers, TkbEntityTypes.Sound_TrackedEngine => TrackedLayers, TkbEntityTypes.Sound_Rotor => RotorLayers, TkbEntityTypes.Sound_Jet => JetLayers, _ => null,
         };
-        private static readonly long[] WheeledLayers = { WheeledEngine, WheeledRun }, TrackedLayers = { TrackedEngine, TrackedRun }, RotorLayers = { Rotor, RotorRun }, JetLayers = { Jet, JetCruise, JetFull };
+        private static readonly long[] WheeledLayers = { TkbEntityTypes.Sound_WheeledEngine, TkbEntityTypes.Sound_WheeledRun }, TrackedLayers = { TkbEntityTypes.Sound_TrackedEngine, TkbEntityTypes.Sound_TrackedRun }, RotorLayers = { TkbEntityTypes.Sound_Rotor, TkbEntityTypes.Sound_RotorRun }, JetLayers = { TkbEntityTypes.Sound_Jet, TkbEntityTypes.Sound_JetCruise, TkbEntityTypes.Sound_JetFull };
 
         /// <summary>The share (0…1 of amplitude, equal power) of layer <paramref name="i"/> of <paramref name="layers"/> at speed share <paramref name="level"/> (0 = idle … 1 = flat out).</summary>
         public static float LayerWeight(int layers, int i, float level)
@@ -243,12 +206,12 @@ namespace Hrot.Core.Tkb
         public static long MovingFor(ITkbDatabase? tkb, long type, SoundSourceClass cls, bool fixedWing)
         {
             var own = SetOf(tkb, type);
-            long byClass = fixedWing ? Jet : cls switch
+            long byClass = fixedWing ? TkbEntityTypes.Sound_Jet : cls switch
             {
-                SoundSourceClass.Footsteps => Footsteps,
-                SoundSourceClass.WheeledEngine => WheeledEngine,
-                SoundSourceClass.TrackedEngine => TrackedEngine,
-                SoundSourceClass.Rotor => Rotor,
+                SoundSourceClass.Footsteps => TkbEntityTypes.Sound_Footsteps,
+                SoundSourceClass.WheeledEngine => TkbEntityTypes.Sound_WheeledEngine,
+                SoundSourceClass.TrackedEngine => TkbEntityTypes.Sound_TrackedEngine,
+                SoundSourceClass.Rotor => TkbEntityTypes.Sound_Rotor,
                 _ => 0L,
             };
             return Pick(own?.Moving, byClass);

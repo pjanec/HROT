@@ -62,7 +62,7 @@ public sealed class PedestriansPanicIntoCiviliansTests
         {
             Assert.Equal(0, r.OwnerAppInstanceId);   // the system picks the brain node (R-4029)
             Assert.True(r.IsTransient);
-            Assert.InRange((long)r.TkbType, CivilianTkbCatalog.TkbCivilianAdultMale, CivilianTkbCatalog.TkbCivilianElderly);
+            Assert.InRange((long)r.TkbType, Hrot.Map.Common.TkbEntityTypes.Civilian_AdultMale, Hrot.Map.Common.TkbEntityTypes.Civilian_Elderly);
             Assert.Equal(TrafficPanicSystem.TypeOf(r.PreAllocatedNetworkId), (long)r.TkbType);
             var tf = Assert.IsType<SimTransform>(Assert.Single(r.InitialComponents!));
             Assert.True(Vector2.Distance(new(tf.Position.X, tf.Position.Y), new(at.X, at.Y)) <= TrafficDemand.DefaultShotPanicRadius + 5f);
@@ -177,12 +177,12 @@ public sealed class PedestriansPanicIntoCiviliansTests
         var requests = h.RunCollecting(1.0);
 
         var ours = Assert.Single(requests, r => r.PreAllocatedNetworkId == car.NetworkId);
-        Assert.Equal(Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbCivilianCar, (long)ours.TkbType);   // no TKB car types here (T1): our civilian car
+        Assert.Equal(Hrot.Map.Common.TkbEntityTypes.Urban_CivilianCar, (long)ours.TkbType);   // no TKB car types here (T1): our civilian car
         Assert.True(ours.IsTransient);
         var at = Assert.IsType<SimTransform>(Assert.Single(ours.InitialComponents!)).Position;
         Assert.True(Vector2.Distance(new(at.X, at.Y), new(car.X, car.Y)) < 15f, "our car stands where SUMO's was");
         var driver = Assert.Single(requests, r => r.PreAllocatedNetworkId == 0);
-        Assert.InRange((long)driver.TkbType, CivilianTkbCatalog.TkbCivilianAdultMale, CivilianTkbCatalog.TkbCivilianElderly);
+        Assert.InRange((long)driver.TkbType, Hrot.Map.Common.TkbEntityTypes.Civilian_AdultMale, Hrot.Map.Common.TkbEntityTypes.Civilian_Elderly);
         Assert.Contains("\"Fear\":1", driver.InitialAttributesJson);
         // ⭐ the user, 2026-12-02 (Player Join D-9): the given-up car and its driver are PLAYABLE, Neutral, through the creation attributes
         //   (never InitialComponents: a forwarded request drops it). Both JSONs must parse; the Playable.* attribute path itself is TheFourRoutingTablesAgreeTests'.
@@ -248,7 +248,7 @@ public sealed class PedestriansPanicIntoCiviliansTests
         h.Shoot(at + new Vector3(10f, 0f, 0f));
         var requests = h.RunCollecting(1.0);
         var ours = Assert.Single(requests, r => r.PreAllocatedNetworkId == car.NetworkId);
-        Assert.Equal(Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbCivilianCar, (long)ours.TkbType);
+        Assert.Equal(Hrot.Map.Common.TkbEntityTypes.Urban_CivilianCar, (long)ours.TkbType);
         var driver = Assert.Single(requests, r => r.PreAllocatedNetworkId == 0);
         Assert.Contains("\"Fear\":1", driver.InitialAttributesJson);
         Assert.Empty(h.Panic.HeldHits);                                                  // noise: no hit to deliver
@@ -257,7 +257,7 @@ public sealed class PedestriansPanicIntoCiviliansTests
         h.Shoot(at + new Vector3(10f, 0f, 0f));
         Assert.DoesNotContain(h.RunCollecting(1.0), r => r.PreAllocatedNetworkId == car.NetworkId);   // once
         // ⭐ every car given up by this noise stood within DriverPanicMetres of the shot (the replica's pose when it was given up)
-        Assert.All(requests.Where(r => r.TkbType == (Fdp.Core.TkbTypeId)Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbCivilianCar),
+        Assert.All(requests.Where(r => r.TkbType == (Fdp.Core.TkbTypeId)Hrot.Map.Common.TkbEntityTypes.Urban_CivilianCar),
                    r => Assert.True(Vector2.Distance(new(((SimTransform)r.InitialComponents![0]).Position.X, ((SimTransform)r.InitialComponents![0]).Position.Y), new(at.X + 10f, at.Y))
                                     <= TrafficPanicSystem.DriverPanicMetres + 15f));
     }
@@ -294,8 +294,8 @@ public sealed class PedestriansPanicIntoCiviliansTests
     {
         Assert.Equal("{\"Heading\":90,\"Fear\":1,\"FrightFrom\":{\"X\":1.5,\"Y\":-2,\"Z\":0}}",
             TrafficPanicSystem.FrightJson(0.0, new Vector3(1.5f, -2f, 0f)));
-        Assert.Equal(CivilianTkbCatalog.TkbCivilianChild, TrafficPanicSystem.TypeOf(18));
-        Assert.Equal(CivilianTkbCatalog.TkbCivilianElderly, TrafficPanicSystem.TypeOf(29));
+        Assert.Equal(Hrot.Map.Common.TkbEntityTypes.Civilian_Child, TrafficPanicSystem.TypeOf(18));
+        Assert.Equal(Hrot.Map.Common.TkbEntityTypes.Civilian_Elderly, TrafficPanicSystem.TypeOf(29));
     }
 
     private sealed class Harness : IDisposable

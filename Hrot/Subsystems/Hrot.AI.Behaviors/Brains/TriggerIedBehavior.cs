@@ -62,7 +62,7 @@ namespace Hrot.AI.Behaviors.Brains
             block.State = default;
         }
 
-        [Behavior(BehaviorNames.TriggerIed, Params = typeof(TriggerIedParamsJsonDto), Categories = BehaviorCategory.AllMilitary | BehaviorCategory.Civilian, Description = "Triggers an improvised explosive device.")]
+        [Behavior(BehaviorNames.TriggerIed, Classes = new[] { "Infantry", "Civilian" } /* CE-6558 */, Params = typeof(TriggerIedParamsJsonDto), Categories = BehaviorCategory.AllMilitary | BehaviorCategory.Civilian, Description = "Triggers an improvised explosive device.")]
         [BTreeDefinition(BehaviorNames.TriggerIed, Curated = true, Group = "Library/Casualties and engineering", ParamsType = typeof(TriggerIedBlackboard))]
         public static BTreeBuilder<TriggerIedBlackboard, BTreeContext> BuildTree()
             => new BTreeBuilder<TriggerIedBlackboard, BTreeContext>()

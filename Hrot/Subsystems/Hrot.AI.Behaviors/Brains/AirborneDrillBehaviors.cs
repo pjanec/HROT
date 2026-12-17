@@ -190,7 +190,7 @@ namespace Hrot.AI.Behaviors.Brains
             block.State = default;
         }
 
-        [Behavior(BehaviorNames.SquadFastRope, Conduct = Fdp.Toolkit.Behavior.Conduct.Dismounts,   /* CE-4621 M-3 (CD-1) */ Params = typeof(SquadFastRopeParamsJsonDto), Categories = BehaviorCategory.Commander)]
+        [Behavior(BehaviorNames.SquadFastRope, Classes = new[] { "InfantrySquad", "InfantryPlatoon" } /* CE-6558 */, Conduct = Fdp.Toolkit.Behavior.Conduct.Dismounts,   /* CE-4621 M-3 (CD-1) */ Params = typeof(SquadFastRopeParamsJsonDto), Categories = BehaviorCategory.Commander)]
         [BTreeDefinition(BehaviorNames.SquadFastRope, Curated = true, Group = "Library/Weapons and vehicles", ParamsType = typeof(SquadFastRopeBlackboard))]
         public static BTreeBuilder<SquadFastRopeBlackboard, BTreeContext> BuildTree()
             => new BTreeBuilder<SquadFastRopeBlackboard, BTreeContext>()
@@ -381,7 +381,7 @@ namespace Hrot.AI.Behaviors.Brains
             block.State = default;
         }
 
-        [Behavior(BehaviorNames.SquadAirborneExit, Conduct = Fdp.Toolkit.Behavior.Conduct.Dismounts,   /* CE-4621 M-3 (CD-1) */ Params = typeof(SquadAirborneExitParamsJsonDto), Categories = BehaviorCategory.Commander)]
+        [Behavior(BehaviorNames.SquadAirborneExit, Classes = new[] { "InfantrySquad", "InfantryPlatoon" } /* CE-6558 */, Conduct = Fdp.Toolkit.Behavior.Conduct.Dismounts,   /* CE-4621 M-3 (CD-1) */ Params = typeof(SquadAirborneExitParamsJsonDto), Categories = BehaviorCategory.Commander)]
         [BTreeDefinition(BehaviorNames.SquadAirborneExit, Curated = true, Group = "Library/Weapons and vehicles", ParamsType = typeof(SquadAirborneExitBlackboard))]
         public static BTreeBuilder<SquadAirborneExitBlackboard, BTreeContext> BuildTree()
             => new BTreeBuilder<SquadAirborneExitBlackboard, BTreeContext>()
@@ -604,7 +604,7 @@ namespace Hrot.AI.Behaviors.Brains
             block.State = default;
         }
 
-        [Behavior(BehaviorNames.AssembleAfterDrop, Params = typeof(AssembleAfterDropParamsJsonDto), Categories = BehaviorCategory.Commander)]
+        [Behavior(BehaviorNames.AssembleAfterDrop, Classes = new[] { "InfantrySquad", "InfantryPlatoon" } /* CE-6558 */, Params = typeof(AssembleAfterDropParamsJsonDto), Categories = BehaviorCategory.Commander)]
         [BTreeDefinition(BehaviorNames.AssembleAfterDrop, Curated = true, Group = "Library/Weapons and vehicles", ParamsType = typeof(AssembleAfterDropBlackboard))]
         public static BTreeBuilder<AssembleAfterDropBlackboard, BTreeContext> BuildTree()
             => new BTreeBuilder<AssembleAfterDropBlackboard, BTreeContext>()

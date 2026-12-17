@@ -35,7 +35,7 @@ namespace Hrot.Map.Common.Tests
             foreach (var type in Retired)
                 Assert.False(db.TryGetByType(type, out _), $"TKB type {type} is retired (CE-3220) and must not be registered");
             Assert.DoesNotContain(db.GetAll(), t => t.Name is "CivilianPedestrian" or "CivilianChild");
-            Assert.True(db.TryGetByType(CivilianTkbCatalog.TkbCivilianAdultMale, out _), "the civilian family replaces them");
+            Assert.True(db.TryGetByType(TkbEntityTypes.Civilian_AdultMale, out _), "the civilian family replaces them");
         }
 
         /// <summary>

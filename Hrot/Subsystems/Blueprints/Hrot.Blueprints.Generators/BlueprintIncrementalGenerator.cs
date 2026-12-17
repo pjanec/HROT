@@ -131,6 +131,8 @@ public sealed class BlueprintIncrementalGenerator : IIncrementalGenerator
             StructSizeOracle: generated.SizeResolver(compilation, fieldSizes: true),
             // ⭐ CE-3164 (R-268) — the picker group is the asset's FOLDER.
             BehaviorGroup: Hrot.AiEditor.Persistence.BehaviorGroups.FromAssetPath(path),
+            // ⭐ CE-6558 (§14.7 D3) — the entity classes the asset fits, through the one formatter the BTree / HSM emitters use.
+            BehaviorClassesLiteral: Hrot.AiEditor.Persistence.BehaviorGroups.ClassesLiteral(asset.Classes),
             // ⭐ CE-2135 P4 (R-2004) — a named params DTO's fields ARE the Parameters; reflection cannot see this compilation.
             ParamsDtoFields: new RoslynParamsDtoFieldSource(compilation, generated));
 

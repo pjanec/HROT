@@ -9,6 +9,7 @@ using Hrot.Core.Tkb;
 using Hrot.Map.Common.Components;
 using Hrot.UI.Common.Map3D;
 using Raylib_cs;
+using Hrot.Map.Common;
 
 namespace Hrot.UI.Common.Effects;
 
@@ -170,10 +171,10 @@ public sealed class EffectLayer : ISceneLayer   // ⭐ CE-3289 — the world: fi
     {
         if (_looksSet && ReferenceEquals(tkb, _looksTkb)) return;
         _looksSet = true; _looksTkb = tkb;
-        _fireLook = EffectTkbCatalog.VisualOf(tkb, EffectTkbCatalog.Fire);
-        _smokeLook = EffectTkbCatalog.VisualOf(tkb, EffectTkbCatalog.Smoke);
-        _jetLook = EffectTkbCatalog.VisualOf(tkb, EffectTkbCatalog.FlameJet);
-        _scorchLook = EffectTkbCatalog.VisualOf(tkb, EffectTkbCatalog.DecalLarge);
+        _fireLook = EffectTkbCatalog.VisualOf(tkb, TkbEntityTypes.Effect_Fire);
+        _smokeLook = EffectTkbCatalog.VisualOf(tkb, TkbEntityTypes.Effect_Smoke);
+        _jetLook = EffectTkbCatalog.VisualOf(tkb, TkbEntityTypes.Effect_FlameJet);
+        _scorchLook = EffectTkbCatalog.VisualOf(tkb, TkbEntityTypes.Effect_DecalLarge);
         _fireColour = ParseRgba(_fireLook?.ColorHex); _smokeColour = ParseRgba(_smokeLook?.ColorHex);
         _jetColour = ParseRgba(_jetLook?.ColorHex);
         _scorchColour = Fade(ParseRgba(_scorchLook?.ColorHex), 0.8f);   // a charred patch, the ground's grain still showing through

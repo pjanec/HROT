@@ -18,6 +18,7 @@ using Hrot.CGF.Configuration;
 using Hrot.Map.Definitions.Behavior;
 using Hrot.MuscleCharacter.Animation.Components;
 using Xunit;
+using Hrot.Map.Common;
 
 namespace Hrot.SimHost.Tests
 {
@@ -986,8 +987,8 @@ namespace Hrot.SimHost.Tests
             Assert.True(HostileActs.Commit(w.Repo, w.Unit, HostileActKind.NonLethal));
 
             var cop = Policeman(w, new Vector3(140, 230, 0));
-            w.Repo.AddComponent(cop, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)(Hrot.Core.Tkb.CivilianTkbCatalog.TkbSecurityLauncher) });
-            Assert.True(db.TryGetByType(Hrot.Core.Tkb.CivilianTkbCatalog.TkbSecurityLauncher, out var t));
+            w.Repo.AddComponent(cop, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Security_Launcher) });
+            Assert.True(db.TryGetByType(TkbEntityTypes.Security_Launcher, out var t));
             new Fdp.Toolkit.Combat.Translators.CombatTkbTranslator().Inject(w.Repo, cop, t!);
             w.Repo.AddComponent(cop, new WeaponPosture { Kind = WeaponPostureKind.Aimed, Target = w.Unit });
             Assert.False(Fdp.Toolkit.Combat.Armament.LethalInHand(w.Repo, cop));
@@ -1090,8 +1091,8 @@ namespace Hrot.SimHost.Tests
             var tkb = new Fdp.Toolkit.Tkb.TkbDatabase();
             Hrot.Core.Tkb.CivilianTkbCatalog.RegisterAll(tkb);
             int want = BehaviorHash.FromName(BehaviorNames.CivilianHsm);
-            foreach (int type in new[] { Hrot.Core.Tkb.CivilianTkbCatalog.TkbCivilianAdultMale, Hrot.Core.Tkb.CivilianTkbCatalog.TkbCivilianAdultFemale,
-                                         Hrot.Core.Tkb.CivilianTkbCatalog.TkbCivilianChild, Hrot.Core.Tkb.CivilianTkbCatalog.TkbCivilianElderly })
+            foreach (int type in new[] { TkbEntityTypes.Civilian_AdultMale, TkbEntityTypes.Civilian_AdultFemale,
+                                         TkbEntityTypes.Civilian_Child, TkbEntityTypes.Civilian_Elderly })
             {
                 Assert.True(tkb.TryGetByType(type, out var t));
                 Assert.Equal(want, t!.GetDescriptor<BehaviorProfileDto>()!.DefaultBehaviorHash);

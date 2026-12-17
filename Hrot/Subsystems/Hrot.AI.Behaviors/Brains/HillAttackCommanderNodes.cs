@@ -871,7 +871,7 @@ namespace Hrot.AI.Behaviors.Brains
         /// <see cref="ParsePlatoonHillAttackParams"/>. This is what the behavior registers as its
         /// resolver — no registration-time closure over geo/entity-map is needed.
         /// </summary>
-        [Behavior(BehaviorNames.PlatoonHillAttack, Params = typeof(global::Hrot.Map.Definitions.Behavior.PlatoonHillAttackParamsJsonDto), Categories = BehaviorCategory.Commander)]   // ⭐ CE-2134 — the resolver is this behaviour's C#; the asset owns its topology
+        [Behavior(BehaviorNames.PlatoonHillAttack, Classes = new[] { "InfantryPlatoon" } /* CE-6558 */, Params = typeof(global::Hrot.Map.Definitions.Behavior.PlatoonHillAttackParamsJsonDto), Categories = BehaviorCategory.Commander)]   // ⭐ CE-2134 — the resolver is this behaviour's C#; the asset owns its topology
         // ⭐ CE-1410 — no ParamsType: the C#-built tree's block (PlatoonHillAttack.Blackboard: these params at 0, then the shared State)
         //   is the layout; a resolver type would replace it and leave the State no room (CE-437, ApplyResolverOverlay).
         [Fdp.Toolkit.Behavior.BehaviorResolver("PlatoonHillAttack")]

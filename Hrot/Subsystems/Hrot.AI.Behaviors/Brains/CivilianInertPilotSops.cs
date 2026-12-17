@@ -14,7 +14,7 @@ namespace Hrot.AI.Behaviors.Brains
     /// <summary>⭐ <c>CivilianSop</c> — a civilian reacts under ANY task (CE-2322, AQ97 D2, R-2062); idle, he lives his routine.</summary>
     public static class CivilianSop
     {
-        [Behavior(BehaviorNames.CivilianSop, Params = typeof(NoParams))]
+        [Behavior(BehaviorNames.CivilianSop, Classes = new[] { "Civilian" } /* CE-6558 */, Params = typeof(NoParams))]
         [BTreeDefinition(BehaviorNames.CivilianSop, AssetId = "a2322000-0000-0000-0000-000000000002", Curated = true, Group = "Library/Sop")]
         public static BTreeBuilder<byte, BTreeContext> Build()
             => new BTreeBuilder<byte, BTreeContext>()
@@ -40,7 +40,7 @@ namespace Hrot.AI.Behaviors.Brains
     /// <summary>⭐ <c>InertSop</c> — the explicit NONE (CE-2322, AQ97 C): no idle choice and no reactions.</summary>
     public static class InertSop
     {
-        [Behavior(BehaviorNames.InertSop, Params = typeof(NoParams))]
+        [Behavior(BehaviorNames.InertSop, Classes = new[] { "Person", "Platform", "Unit" } /* CE-6558 */, Params = typeof(NoParams))]
         [BTreeDefinition(BehaviorNames.InertSop, AssetId = "a2322000-0000-0000-0000-000000000001", Curated = true, Group = "Library/Sop")]
         public static BTreeBuilder<byte, BTreeContext> Build()
             => new BTreeBuilder<byte, BTreeContext>()
@@ -52,7 +52,7 @@ namespace Hrot.AI.Behaviors.Brains
     /// <summary>⭐ <c>PilotSop</c> — the standing orders of a SPAWNED pilot (CE-1118 H-3, Airborne Insertion §6.5 D-23).</summary>
     public static class PilotSop
     {
-        [Behavior(BehaviorNames.PilotSop, Params = typeof(NoParams))]
+        [Behavior(BehaviorNames.PilotSop, Classes = new[] { "AirForcePersonnel" } /* CE-6558 */, Params = typeof(NoParams))]
         [BTreeDefinition(BehaviorNames.PilotSop, AssetId = "a1118000-0000-0000-0000-000000000001", Curated = true, Group = "Library/Sop")]
         public static BTreeBuilder<byte, BTreeContext> Build()
             => new BTreeBuilder<byte, BTreeContext>()

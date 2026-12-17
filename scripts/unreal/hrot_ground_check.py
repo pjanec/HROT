@@ -3,7 +3,7 @@
     HROT_GROUND_JOB = { "domain", "partition", "map", "out" (result json), "shots" (dir), "ready" (written once joined),
                         "go" (the orchestrator writes it once the scenario plays), "settle" (s to wait after go, default 20), "spec" (a file with probes / acts),
                         "probes": [ {"name", "x", "y"} ]   HROT m - the drawn change / soil there, and the landscape under it,
-                        "acts":   [ {"name", "eye": [x, y, z], "look": [x, y, z], "aboveGround"} ]   HROT m, a picture each (z above the ground with aboveGround)
+                        "acts":   [ {"name", "eye": [x, y, z], "look": [x, y, z], "aboveGround", "atEntity": id} ]   HROT m, a picture each (z above the ground with aboveGround; with atEntity "eye" is the offset from that entity)
                                   or {"name", "holes": true, "dist": m, "max": n}: one picture per vehicle hole drawn (CE-11113), from dist m out along its normal
                                   ("fell": [x, y, yaw rad] first fells the tree nearest x, y as HROT would - U-27; "next": s before the next act) }
 
@@ -92,7 +92,7 @@ def measure():
         loc = a.get_actor_location(); e = w.unreal_to_enu_m(loc)
         cs = g.sample_at(e.x, e.y); lz = landscape_z(e.x, e.y)
         o = {"id": i, "actor": a.get_name(), "x": round(e.x, 2), "y": round(e.y, 2), "actorZm": round(e.z, 3), "changeM": round(cs.x, 3), "soil": round(cs.y, 3)}
-        if lz: o["drawnGroundZm"] = round(w.unreal_to_enu_m(unreal.Vector(0, 0, lz[0])).z + cs.x, 3)
+        if lz: o["drawnGroundZm"] = round(w.unreal_to_enu_m(unreal.Vector(0, 0, lz[0])).z + cs.x, 3); o["hit"] = lz[1]
         R["entities"].append(o); log(json.dumps(o))
 
 
@@ -161,6 +161,12 @@ def aim(act):
         e, l = act["ueEye"], act["ueLook"]
         rot = unreal.MathLibrary.find_look_at_rotation(e, l)
         unreal.GameplayStatics.get_player_pawn(gw(), 0).place_at_rotator(e, rot, 50.0); return
+    if act.get("atEntity") is not None:   # the camera "eye" metres off the entity's actor (east, north, up), looking at it
+        w = S["w"]; act_ = w.actor_of(int(act["atEntity"]))
+        if act_:
+            c = w.unreal_to_enu_m(act_.get_actor_location()); off = act.get("eye", [-4, -4, 2])
+            act = dict(act, eye=[c.x + off[0], c.y + off[1], c.z + off[2]], look=[c.x, c.y, c.z - 0.3])
+            log("%s: at entity %s (%.1f, %.1f, %.2f)" % (act["name"], act["atEntity"], c.x, c.y, c.z))
     e, l = list(act["eye"]), list(act["look"])
     if act.get("aboveGround"):   # z given above the ground at that x, y (a terrain whose heights we do not know by heart)
         for p in (e, l):

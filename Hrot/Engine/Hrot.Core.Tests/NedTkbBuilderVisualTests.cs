@@ -207,8 +207,8 @@ namespace Hrot.Map.Common.Tests
             NedTkbCatalog.RegisterAll(db);
             Hrot.Core.Tkb.UrbanCombatTkbCatalog.RegisterAll(db);
             Hrot.Core.Tkb.CivilianTkbCatalog.RegisterAll(db);   // ⭐ CE-3220 part 2 — the civilian family replaces the retired 1001
-            foreach (var type in new long[] { Hrot.Core.Tkb.CivilianTkbCatalog.TkbCivilianAdultMale, Hrot.Core.Tkb.CivilianTkbCatalog.TkbCivilianChild,
-                                              Hrot.Core.Tkb.UrbanCombatTkbCatalog.TkbUnarmedFighter, 2002, 2003, TkbEntityTypes.Infantry_Rifleman })
+            foreach (var type in new long[] { TkbEntityTypes.Civilian_AdultMale, TkbEntityTypes.Civilian_Child,
+                                              TkbEntityTypes.Urban_UnarmedFighter, 2002, 2003, TkbEntityTypes.Infantry_Rifleman })
             {
                 var t = db.GetByType(type)!;
                 Assert.Equal(CarKinem.Core.VehicleClass.Pedestrian, t.GetDescriptor<VehicleParametersDto>()?.VehicleClass);

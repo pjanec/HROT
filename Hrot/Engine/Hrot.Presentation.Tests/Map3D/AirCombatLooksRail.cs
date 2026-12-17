@@ -33,7 +33,7 @@ public sealed class AirCombatLooksRail
     /// <summary>The MiG-29's type id (the contract: <see cref="TkbEntityTypes.Jet_MiG29"/>).</summary>
     internal const long Mig = TkbEntityTypes.Jet_MiG29;
     private static readonly Vector3 MigSize = new(17.3f, 11.4f, 4.7f);
-    private static readonly ulong Aim9x = (ulong)MunitionTkbCatalog.TkbAim9x, Aim120 = (ulong)MunitionTkbCatalog.TkbAim120;
+    private static readonly ulong Aim9x = (ulong)TkbEntityTypes.Munition_Aim9x, Aim120 = (ulong)TkbEntityTypes.Munition_Aim120;
 
     // ── the scene ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -295,9 +295,9 @@ public sealed class AirCombatLooksRail
     public void TheBurn_IsTheMotorsSeconds_TheTrailIsFullWhileItBurns_FadesAfterIt_AndIsNoneWhileTheMissileCoasts()
     {
         var tkb = HrotEnvironment.CreateTkb();
-        Assert.Equal(5f, ProjectileLayer.BurnOf(tkb, MunitionTkbCatalog.TkbAim9x)); Assert.Equal(5f, ProjectileLayer.BurnOf(tkb, MunitionTkbCatalog.TkbR73));        // IR 5 s: the round's own MissileDto.BurnSeconds
-        Assert.Equal(8f, ProjectileLayer.BurnOf(tkb, MunitionTkbCatalog.TkbAim120)); Assert.Equal(8f, ProjectileLayer.BurnOf(tkb, MunitionTkbCatalog.TkbR77));      // radar 8 s
-        Assert.Equal(0f, ProjectileLayer.BurnOf(tkb, MunitionTkbCatalog.TkbM61Hei)); Assert.Equal(0f, ProjectileLayer.BurnOf(null, MunitionTkbCatalog.TkbAim9x));   // a gun round, no TKB: no limit
+        Assert.Equal(5f, ProjectileLayer.BurnOf(tkb, TkbEntityTypes.Munition_Aim9x)); Assert.Equal(5f, ProjectileLayer.BurnOf(tkb, TkbEntityTypes.Munition_R73));        // IR 5 s: the round's own MissileDto.BurnSeconds
+        Assert.Equal(8f, ProjectileLayer.BurnOf(tkb, TkbEntityTypes.Munition_Aim120)); Assert.Equal(8f, ProjectileLayer.BurnOf(tkb, TkbEntityTypes.Munition_R77));      // radar 8 s
+        Assert.Equal(0f, ProjectileLayer.BurnOf(tkb, TkbEntityTypes.Munition_M61Hei)); Assert.Equal(0f, ProjectileLayer.BurnOf(null, TkbEntityTypes.Munition_Aim9x));   // a gun round, no TKB: no limit
         Assert.Equal(1f, ProjectileLayer.TrailFactor(5f, 0.0));
         Assert.Equal(1f, ProjectileLayer.TrailFactor(5f, 5.0));
         Assert.InRange(ProjectileLayer.TrailFactor(5f, 5.4), 0.45f, 0.55f);
@@ -310,8 +310,8 @@ public sealed class AirCombatLooksRail
     public void TheAirMissiles_GetTheBoosterFlash_FromTheCatalog_AndAJetsShotIsALaunch()
     {
         var db = HrotEnvironment.CreateTkb();
-        var set = EffectTkbCatalog.EffectsFor(db, MunitionTkbCatalog.TkbAim9x, 0f);
-        Assert.Equal(EffectTkbCatalog.MissileLaunchFlash, set.MuzzleFlash);
+        var set = EffectTkbCatalog.EffectsFor(db, TkbEntityTypes.Munition_Aim9x, 0f);
+        Assert.Equal(TkbEntityTypes.Effect_MissileLaunchFlash, set.MuzzleFlash);
         using var world = StoresWorld(out var mig, out var f16, out _);
         var mount = db.GetByType(Mig).GetDescriptor<WeaponSuiteDto>()!.Mounts[MountIndex(db, Mig, IsIrMount)];
         Assert.Equal(FiringBlast.Launch, WeaponKits.BlastOf(world, db, mig, mount));          // the puff left at the rail
@@ -335,16 +335,16 @@ public sealed class AirCombatLooksRail
         var round = scene.World.CreateEntity();
         scene.World.AddComponent(round, new SimTransform { Position = at, Rotation = Quaternion.Identity });
         scene.World.AddComponent(round, new SimVelocity { Linear = new Vector3(300f, 0f, 0f) });
-        scene.World.AddComponent(round, new BallisticProjectile { Ammo = MunitionTkbCatalog.TkbAim9x, PreviousPosition = at - new Vector3(3f, 0f, 0f), Muzzle = at - new Vector3(45f, 0f, 0f) });
+        scene.World.AddComponent(round, new BallisticProjectile { Ammo = TkbEntityTypes.Munition_Aim9x, PreviousPosition = at - new Vector3(3f, 0f, 0f), Muzzle = at - new Vector3(45f, 0f, 0f) });
         void Clock(double t) { scene.Now = t; scene.World.SetSingletonUnmanaged(new GlobalTime { TotalTime = t }); }
         scene.Look(at - new Vector3(20f, 0f, 0f), 60f, MathF.PI * 0.5f + 0.2f, -0.1f);
         Clock(50.0); scene.Render();                                           // the first frame it is seen: its launch
         var path = scene.Projectiles.PathOf(round)!;
         Assert.Equal(50.0, path.FirstSeen);
         Clock(53.0); var burning = ScreenOf(scene); scene.Shot(shots, "aircombat-aam-burning.png");
-        Assert.Equal(1f, ProjectileLayer.TrailFactor(ProjectileLayer.BurnOf(scene.Tkb, MunitionTkbCatalog.TkbAim9x), 53.0 - path.FirstSeen));
+        Assert.Equal(1f, ProjectileLayer.TrailFactor(ProjectileLayer.BurnOf(scene.Tkb, TkbEntityTypes.Munition_Aim9x), 53.0 - path.FirstSeen));
         Clock(56.5); var coasting = ScreenOf(scene); scene.Shot(shots, "aircombat-aam-coasting.png");
-        Assert.Equal(0f, ProjectileLayer.TrailFactor(ProjectileLayer.BurnOf(scene.Tkb, MunitionTkbCatalog.TkbAim9x), 56.5 - path.FirstSeen));
+        Assert.Equal(0f, ProjectileLayer.TrailFactor(ProjectileLayer.BurnOf(scene.Tkb, TkbEntityTypes.Munition_Aim9x), 56.5 - path.FirstSeen));
         Assert.True(Diff(burning, coasting) > 400, $"the smoke is there during the burn and gone while it coasts: {Diff(burning, coasting)} px");
         Assert.Single(scene.Projectiles.Resolve());                            // the missile itself is drawn in both
     }
@@ -364,7 +364,7 @@ public sealed class AirCombatLooksRail
         var rail = at + new Vector3(-1.4f, 4.1f, -0.9f);                      // under the left wing, the outboard IR rail (the shot's origin)
         scene.World.Bus.Publish(new Fdp.Toolkit.Combat.Events.WeaponFireNotification
         {
-            Shooter = mig, WeaponIndex = MountIndex(scene.Tkb, Mig, IsIrMount), AmmoGuid = MunitionTkbCatalog.TkbAim9x, Quantity = 1, FiredAt = (SimInstant)scene.Now, Origin = rail, Velocity = new Vector3(250f, 0f, 0f),
+            Shooter = mig, WeaponIndex = MountIndex(scene.Tkb, Mig, IsIrMount), AmmoGuid = TkbEntityTypes.Munition_Aim9x, Quantity = 1, FiredAt = (SimInstant)scene.Now, Origin = rail, Velocity = new Vector3(250f, 0f, 0f),
         });
         scene.World.Bus.SwapBuffers();
         new Hrot.UI.Common.Effects.EffectSpawnSystem().Execute(scene.World, 0.016f);
@@ -375,7 +375,7 @@ public sealed class AirCombatLooksRail
         var effects = scene.Effects.Resolve();
         var flash = Assert.Single(effects, r => r.Look.Kind == EffectKind.MuzzleFlash);
         var smoke = Assert.Single(effects, r => r.Look.Kind == EffectKind.Smoke);
-        Assert.Equal(EffectTkbCatalog.VisualOf(scene.Tkb, EffectTkbCatalog.MissileLaunchFlash)!.ColorHex, flash.Look.ColorHex);   // the booster's flash, not a calibre default
+        Assert.Equal(EffectTkbCatalog.VisualOf(scene.Tkb, TkbEntityTypes.Effect_MissileLaunchFlash)!.ColorHex, flash.Look.ColorHex);   // the booster's flash, not a calibre default
         Assert.True(Vector3.Distance(smoke.At, rail) < 0.5f, $"the smoke is left at the rail: {smoke.At} vs {rail}");
         Assert.True(Diff(before, after) > 1200, $"the frame of the shot differs from the frame before it: {Diff(before, after)} px");
         Assert.Equal(1, JetStoresLeftIr(scene, mig));

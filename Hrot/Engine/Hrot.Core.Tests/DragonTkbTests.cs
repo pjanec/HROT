@@ -50,8 +50,8 @@ namespace Hrot.Map.Common.Tests
             Assert.Equal(WeaponCategory.Flamethrower, breath.Category);
             Assert.Equal(0, breath.TurretIndex);
             Assert.True(breath.MuzzleOffsetX > 0f, "the mouth is ahead of the neck's trunnion");
-            Assert.Equal((ulong)MunitionTkbCatalog.TkbDragonFire, breath.AmmoGuid);
-            var fire = db.GetByType(MunitionTkbCatalog.TkbDragonFire).GetDescriptor<WarheadDto>()!;
+            Assert.Equal((ulong)TkbEntityTypes.Munition_DragonFire, breath.AmmoGuid);
+            var fire = db.GetByType(TkbEntityTypes.Munition_DragonFire).GetDescriptor<WarheadDto>()!;
             Assert.Equal((WarheadKind.Incendiary, 50f, 9f), (fire.Kind, fire.FlameRangeM, fire.FlameHalfAngleDeg));
         }
 

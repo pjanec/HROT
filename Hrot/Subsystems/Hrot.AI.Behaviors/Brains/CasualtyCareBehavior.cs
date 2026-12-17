@@ -346,7 +346,7 @@ namespace Hrot.AI.Behaviors.Brains
             block.State = default;
         }
 
-        [Behavior(BehaviorNames.CasualtyCare, Conduct = Fdp.Toolkit.Behavior.Conduct.Halts,   /* CE-4621 M-3 (CD-1) */ Params = typeof(CasualtyCareParamsJsonDto), Categories = BehaviorCategory.Commander)]
+        [Behavior(BehaviorNames.CasualtyCare, Classes = new[] { "InfantrySquad" } /* CE-6558 */, Conduct = Fdp.Toolkit.Behavior.Conduct.Halts,   /* CE-4621 M-3 (CD-1) */ Params = typeof(CasualtyCareParamsJsonDto), Categories = BehaviorCategory.Commander)]
         [BTreeDefinition(BehaviorNames.CasualtyCare, Curated = true, Group = "Library/Casualties and engineering", ParamsType = typeof(CasualtyCareBlackboard))]
         public static BTreeBuilder<CasualtyCareBlackboard, BTreeContext> BuildTree()
             => new BTreeBuilder<CasualtyCareBlackboard, BTreeContext>()
@@ -377,7 +377,7 @@ namespace Hrot.AI.Behaviors.Brains
             block.State = default;
         }
 
-        [Behavior(BehaviorNames.SquadRecover, Params = typeof(SquadRecoverParamsJsonDto), Fulfils = nameof(Hrot.AI.Behaviors.Orders.OrderKind.Recover), Categories = BehaviorCategory.Commander)]
+        [Behavior(BehaviorNames.SquadRecover, Classes = new[] { "InfantrySquad" } /* CE-6558 */, Params = typeof(SquadRecoverParamsJsonDto), Fulfils = nameof(Hrot.AI.Behaviors.Orders.OrderKind.Recover), Categories = BehaviorCategory.Commander)]
         [BTreeDefinition(BehaviorNames.SquadRecover, Curated = true, Group = "Library/Casualties and engineering", ParamsType = typeof(CasualtyCareBehavior.CasualtyCareBlackboard))]
         public static BTreeBuilder<CasualtyCareBehavior.CasualtyCareBlackboard, BTreeContext> BuildTree()
             => new BTreeBuilder<CasualtyCareBehavior.CasualtyCareBlackboard, BTreeContext>()

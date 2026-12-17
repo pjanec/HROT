@@ -26,9 +26,9 @@ namespace Hrot.Map.Common.Tests
         }
 
         [Theory]
-        [InlineData(MunitionTkbCatalog.TkbThrowingHatchet, MunitionTkbCatalog.ThrowingHatchetDamage, MunitionShape.Axe)]
-        [InlineData(MunitionTkbCatalog.TkbThrowingSpear, MunitionTkbCatalog.ThrowingSpearDamage, MunitionShape.Spear)]
-        [InlineData(MunitionTkbCatalog.TkbThrowingStar, MunitionTkbCatalog.ThrowingStarDamage, MunitionShape.Star)]
+        [InlineData(TkbEntityTypes.Munition_ThrowingHatchet, MunitionTkbCatalog.ThrowingHatchetDamage, MunitionShape.Axe)]
+        [InlineData(TkbEntityTypes.Munition_ThrowingSpear, MunitionTkbCatalog.ThrowingSpearDamage, MunitionShape.Spear)]
+        [InlineData(TkbEntityTypes.Munition_ThrowingStar, MunitionTkbCatalog.ThrowingStarDamage, MunitionShape.Star)]
         public void CE3247_EachThrownBlade_IsAKineticRoundOnTheArc_ThatLiesAndIsSeenAsABlade(long ammo, float damage, MunitionShape shape)
         {
             var db = BuiltIn();
@@ -50,7 +50,7 @@ namespace Hrot.Map.Common.Tests
             using var world = new EntityRepository();
             world.SetSingletonManaged<ITkbDatabase>(db);
             Assert.True(ItemAppearances.IsLethal(world, ammo), "a blade in a man's hand is lethal");
-            Assert.False(ItemAppearances.IsLethal(world, MunitionTkbCatalog.TkbStone));   // the stone stays non-lethal
+            Assert.False(ItemAppearances.IsLethal(world, TkbEntityTypes.Munition_Stone));   // the stone stays non-lethal
         }
 
         /// <summary>⛔ R-3016 (user, 2026-10-18): <i>"Knife is usually not thrown unless by a circus artist"</i> — no built-in munition is a knife.</summary>

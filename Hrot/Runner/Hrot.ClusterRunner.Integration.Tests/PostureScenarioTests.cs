@@ -744,7 +744,7 @@ public sealed class PostureScenarioTests : IDisposable
         Assert.True(harness.PumpUntil(() => names.All(n => !ByName(cgf, n).IsNull && !ByName(sim, n).IsNull && !ByName(player, n).IsNull),
             timeoutFrames: 2000), "the cast must spawn on CGF, SimHost and Player");
         var inst = ByName(cgf, "Instigator");
-        const long Stone = Hrot.Core.Tkb.MunitionTkbCatalog.TkbStone;
+        const long Stone = Hrot.Map.Common.TkbEntityTypes.Munition_Stone;
         bool riot = false, filled = false;
         int throws = 0, peak = 0, spent = 0;
         var reasons = new System.Collections.Generic.HashSet<string>();
@@ -1285,7 +1285,7 @@ public sealed class PostureScenarioTests : IDisposable
         string State() => $"first cloud {first} (sat {sat}, let go {letGo}, {firstToCop:F1} m from the policeman), held {held} at {pickedAt}, " +
                           $"irritated holding {irritatedHolding}, second cloud {second} ({secondToCop:F1} m), " +
                           $"mode {Fdp.Toolkit.Civilians.CivilianMind.ModeOf(cgf, rioter)}, side {cgf.GetComponentRO<EntityInfo>(rioter).ForceId}, " +
-                          $"hands {PersonHands.Rounds(cgf, rioter, Hrot.Core.Tkb.MunitionTkbCatalog.TkbTearGasGrenade)}";
+                          $"hands {PersonHands.Rounds(cgf, rioter, Hrot.Map.Common.TkbEntityTypes.Munition_TearGasGrenade)}";
 
         harness.PumpUntil(() => { Sample(); return !second.IsNull && cgf.SimulationTime > (pickedAt ?? 0) + 2; }, timeoutFrames: 7200);
         _out.WriteLine(State());

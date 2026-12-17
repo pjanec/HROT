@@ -6,6 +6,7 @@
 #include "HrotDpsTargets.h"
 #include "HrotDpsHitMarks.h"
 #include "HrotDpsTrafficKit.h"
+#include "HrotDpsDrone.h"
 #include "HrotDpsNative.h"
 #include "HrotDpsSubsystem.h"
 #include "HrotVehicle.h"
@@ -1617,6 +1618,7 @@ UHrotVehicleKit* UHrotDpsWorld::KitFor(int32 Id, const FEnt& E) const
 	case HrotDpsTrafficKit::EFamily::Car: { const int32 I = HrotDpsTrafficKit::Pick(Id, CarKits.Num()); if (I >= 0) return CarKits[I].LoadSynchronous(); break; }
 	default: break;
 	}
+	if (HrotDpsDrone::SpanM(E.Dis) > 0.f) return nullptr;   // U-28: a small drone is a drawn quadcopter, never the "any other aircraft" jet
 	if (const TSoftObjectPtr<UHrotVehicleKit>* K = KitsByDomain.Find(DomainName(E.Domain))) return K->LoadSynchronous();
 	return nullptr;
 }
@@ -1715,11 +1717,39 @@ void UHrotDpsWorld::SpawnIfReady(int32 Id, FEnt& E)
 		// ⚠ measured LIVE (U-18g): HROT's WEAPON SYSTEMS (DIS category 50: the M2 HMG, the M134, Kornet — NedTkbCatalog.WeaponSystemType,
 		// a pintle / tripod gun) are their own entities, the M2 standing at the HMMWV: a vehicle-sized box hid the HMMWV ⇒ a gun-sized one
 		TArray<FString> DisParts; E.Dis.ParseIntoArray(DisParts, TEXT("."));
-		const bool bWeaponSystem = DisParts.Num() > 3 && DisParts[3] == TEXT("50");
+		const float DroneSpanM = HrotDpsDrone::SpanM(E.Dis);   // U-28: an air drone's category is 50 too
+		const bool bWeaponSystem = DroneSpanM <= 0.f && DisParts.Num() > 3 && DisParts[3] == TEXT("50");
 		// U-19h 21: a weapon system is drawn with the machine gun CUT out of the French VBL's roof (scripts/unreal/hrot_mesh_cut.py: SM_FR_vbl_Body, the roof MG on its
 		// mount; our asset /Game/Hrot/Weapons/SM_HrotRoofMg, the pack's mesh untouched): barrel along the mesh's +Y, so yaw -90 turns it onto +X; x1.5 makes its 1.08 m a 1.6 m gun.
 		UStaticMesh* Gun = bWeaponSystem ? LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Hrot/Weapons/SM_HrotRoofMg.SM_HrotRoofMg"), nullptr, LOAD_NoWarn | LOAD_Quiet) : nullptr;
-		if (Gun)
+		if (DroneSpanM > 0.f)
+		{
+			// U-28: a quadcopter from engine shapes - a hub, two crossed arms, four rotor discs at the arm tips; dark grey; the entity's point is its centre
+			// of gravity (HROT: "feet 0.07 m below"), so the hub sits on it. Span = rotor tip to rotor tip along a diagonal.
+			const double Span = DroneSpanM * 100.0, Rotor = Span * 0.28, Arm = (Span - Rotor) * 0.5;   // arm: hub centre to a rotor centre (cm)
+			UMaterialInstanceDynamic* Mat = UMaterialInstanceDynamic::Create(LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial")), B);
+			if (Mat) Mat->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.05f, 0.05f, 0.055f));
+			UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
+			UStaticMesh* Disc = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+			UStaticMeshComponent* Root = B->GetStaticMeshComponent();   // the root stays unscaled and empty: a rotated part under a stretched parent would shear
+			Root->SetStaticMesh(nullptr);
+			auto Part = [&](UStaticMesh* Mesh, const FVector& AtCm, const FRotator& Rot, const FVector& SizeCm)   // engine shapes are 100 cm
+			{
+				UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(B);
+				C->SetStaticMesh(Mesh); C->SetMobility(EComponentMobility::Movable); C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+				C->SetupAttachment(Root); C->SetRelativeTransform(FTransform(Rot, AtCm, SizeCm / 100.0));
+				if (Mat) C->SetMaterial(0, Mat);
+				C->RegisterComponent();
+				B->AddInstanceComponent(C);
+			};
+			Part(Cube, FVector::ZeroVector, FRotator::ZeroRotator, FVector(Span * 0.3, Span * 0.18, Span * 0.12));   // the hub (battery, camera, charge)
+			for (const double Yaw : { 45.0, -45.0 })
+				Part(Cube, FVector::ZeroVector, FRotator(0, Yaw, 0), FVector(2 * Arm, Span * 0.05, Span * 0.04));
+			for (const FVector2D D : { FVector2D(1, 1), FVector2D(1, -1), FVector2D(-1, 1), FVector2D(-1, -1) })
+				Part(Disc, FVector(D.X * Arm * 0.7071, D.Y * Arm * 0.7071, Span * 0.06), FRotator::ZeroRotator, FVector(Rotor, Rotor, 1.0));
+			E.DrawnAs = FString::Printf(TEXT("drone quadcopter %.2f m"), DroneSpanM);
+		}
+		else if (Gun)
 		{
 			constexpr double GunScale = 1.5, LiftCm = 120.0;
 			UStaticMeshComponent* C = B->GetStaticMeshComponent();
