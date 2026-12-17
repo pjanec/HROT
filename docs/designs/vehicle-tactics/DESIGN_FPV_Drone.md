@@ -283,6 +283,68 @@ before the commit is on the dive line; the committed one runs into the ground) �
 the window is still hit < 1.5 m; one inside it misses by at most Δv·(commit + delay); at least 3 of the 6 hit). Mutants: no commit · no
 delay ⇒ red.
 
+## 5f. The fibre-optic share — a scenario setting decides which drones a jammer can down *(CE-13022; D-3 / R-4403; backend `2026-12-17`; build-state: READY-TO-BUILD)*
+
+🔒 D-3 (R-4403, user-approved): *"the fibre-optic share becomes a scenario setting, default 100 %"*. It replaces A-6's global switch (R-2109: *"let's consider drones
+be unjammable"*) — 100 % is exactly that ruling, now data. Handoff: `batches/HANDOFF_Coordinator_To_Backend_Modern_Front_Cover_And_Jamming.md` C-3.
+
+**INVENTORY** (`search_graph name_pattern ".*(Jamm|Fibre|Fiber|Jammer).*"` → `DroneJamming` (Fdp.Toolkits/Motion) + this doc's §5a; grep `DronesUnjammable`, `DroneJamming.Jammed(`;
+⚠ coverage cannot be checked through the CLI):
+
+| what | where | role |
+|---|---|---|
+| the global switch `DronesUnjammable = true` (A-6) and `Jammed = !DronesUnjammable && InBubble(...)` | `DroneJamming.cs:72-76` | ⭐ replaced by the share — one place the rule lives stays one place |
+| `InBubble` — a ground-station RADIO link (`RemoteLinkDto`) is cut whatever the switch says | `DroneJamming.cs:83`, `RemotePilot` | unchanged |
+| the two AI callers: the dive (`AirAttackBehaviors.cs:725`) and the recon drone (`DroneReconBehavior.cs:77`), both in the brains' parallel phase | — | read the draw; ⛔ no cross-entity read mid-phase |
+| the jammers are rebuilt once a frame in the brains' SERIAL pre-pass (`BrainPhase.PrepareToolkitFrame` → `DroneJamming.PrepareFrame`) | §5a | ⭐ the share is read there too |
+| `Header.World` = one entry per component of the World Environment entity, by the auto-serializer; load injects the entity | `ScenarioWorldSection.cs:10-95` (SR-71) | ⭐ the setting is a component there — saved, loaded and merged with no new code |
+| every FPV is AUTHORED (no runtime creation, R-7007) ⇒ it carries its `EntityGuid` | §5b, `EntityGuid.cs` | ⭐ the draw's stable key — the same on every node and every run |
+
+```mermaid
+classDiagram
+  class FibreOpticShare { <<component NEW, unmanaged, recorded, brain-owned>> +float Share  (0..1) }
+  class WorldEnvironment { <<entity, existing>> ScenarioClock · WeatherConditions · FibreOpticShare NEW }
+  class DroneJamming { <<Fdp.Toolkits/Motion, existing>> +PrepareFrame(repo) reads the share NEW · +Jammed(repo, drone, at) = InBubble and IsRadio NEW · +IsFibre(repo, drone) NEW · ⛔ DronesUnjammable removed }
+  class AirAttackNodes { <<behaviours, existing>> Dive: Jammed ⇒ BatteryOutJammed }
+  class DroneReconBehavior { <<behaviours, existing>> Jammed ⇒ down }
+  WorldEnvironment *-- FibreOpticShare
+  DroneJamming ..> FibreOpticShare : serial pre-pass
+  AirAttackNodes ..> DroneJamming
+  DroneReconBehavior ..> DroneJamming
+```
+
+*What it shows:* the setting is one more World Environment component (no new file section), read where the jammers already are, so the parallel dive reads
+nothing new; the two callers keep their one call.
+
+```mermaid
+sequenceDiagram
+  participant L as scenario load
+  participant P as BrainPhase serial pre-pass
+  participant J as DroneJamming
+  participant D as an FPV's dive (parallel)
+  L->>L: Header.World.FibreOpticShare → the World Environment entity (absent ⇒ none ⇒ 1.0)
+  P->>J: PrepareFrame — jammers' bubbles + the share
+  D->>J: Jammed(self, at)
+  J-->>D: InBubble(self, at) and not IsFibre(self)  — IsFibre = share ≥ 1, or share > 0 and Hash01(EntityGuid) < share
+  D->>D: jammed ⇒ BatteryOut = BatteryOutJammed (comes down where it is)
+```
+
+| # | decision | why |
+|---|---|---|
+| FS-1 | ⭐⭐ `FibreOpticShare { Share }` — a World Environment component (`Header.World`), clamped 0–1; **absent ⇒ 1.0** (today) | 🔒 D-3; SR-71's one mechanism |
+| FS-2 | ⭐⭐ a drone is FIBRE when `share ≥ 1`, RADIO when `share ≤ 0`, else when `Hash01(EntityGuid) < share` (a fixed integer hash of the GUID's bytes, no `Random`); a drone with no `EntityGuid` is fibre | deterministic on every node and run; the parallel rule's "a random seeded per entity" |
+| FS-3 | ⭐ the share is read in `DroneJamming.PrepareFrame` (serial) and cached; `Jammed` reads only its own entity's GUID | R-4212: no cross-entity read in the parallel phase |
+| FS-4 | ⛔ `DronesUnjammable` is REMOVED (its rails set the share instead) | one place the rule lives — the setting (A-6 becomes D-3's default) |
+| FS-5 | ⭐ the editor: the World Environment form shows the new component's field (ui NOTE if the generic form does not) | the handoff's editor path |
+
+**Rejected:** a per-drone authored flag — D-3 asks for a share, and 100 drones would need 100 edits · a `Random` draw at load — not the same on every node ·
+keeping `DronesUnjammable` beside the share — two places for one rule.
+
+**Done when:** rails `DroneJamming` (share 1 ⇒ never jammed; 0 ⇒ jammed in a bubble only; 0.5 ⇒ the draw is fixed per GUID and splits a set of drones near half;
+no component ⇒ 1.0) red-proved; the feature scenarios `front-fibre-vs-jammer` (no setting: the FPV hits the jammer vehicle) and `front-radio-vs-jammer`
+(share 0: the FPV is jammed — `BatteryOut == 2` — and never bursts within 10 m of it); regression: `scenarios/demos/air/*` incl. `ua-drone-shelter`, the
+motorcycle swerve scenarios, `front-foxhole-vs-fpv`; parallel checks + stepped-hash 1/4/8 on `front-radio-vs-jammer`.
+
 ## 6. As-built `2026-10-14` (backend, handoff B11 — the Muscle half)
 
 The design carries **15 classes** (§2) and **1 sequence** (§3); the Muscle half is built, the Brain half (`FpvAttackNodes`, `FpvAttackParams`,
