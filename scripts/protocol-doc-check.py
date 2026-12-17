@@ -36,7 +36,7 @@ import sys
 REPO = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 DOC = os.path.join(REPO, "docs", "reference", "NED_DDS_Protocol.md")
 ENUM = os.path.join(REPO, "Hrot", "Network", "Hrot.Network.NED", "AllDescriptors.cs")
-ROOTS = ["Hrot", "FDP", "Stride"]
+ROOTS = ["Hrot", "FDP"]
 SKIP_DIRS = {"bin", "obj", ".git", "node_modules", "Examples", "TestShared", "experiments"}
 
 # Types the doc deliberately does not name. Full name -> the reason (keep the reason honest; a type that IS on a production wire

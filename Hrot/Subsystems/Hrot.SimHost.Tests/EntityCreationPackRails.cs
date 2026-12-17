@@ -489,7 +489,6 @@ namespace Hrot.SimHost.Tests
         public static TheoryData<string> RootsThatBuildThePack() => new()
         {
             "Hrot/Subsystems/Hrot.Player/PlayerNodeBootstrapper.cs",
-            "Hrot/Subsystems/Hrot.NodeComposition/StrideNodeBootstrapper.cs",
             "Hrot/Subsystems/Hrot.CGF/CgfNodeBootstrapper.cs",
             "Hrot/Subsystems/Hrot.SimHost/SimHostNodeBootstrapper.cs",
             "Hrot/Subsystems/Hrot.Editor/EditorNodeBootstrapper.cs",
@@ -656,7 +655,6 @@ namespace Hrot.SimHost.Tests
         /// </summary>
         [Theory]
         [InlineData("Hrot/Subsystems/Hrot.Player/PlayerNodeBootstrapper.cs")]
-        [InlineData("Hrot/Subsystems/Hrot.NodeComposition/StrideNodeBootstrapper.cs")]
         [InlineData("Hrot/Subsystems/Hrot.CGF/CgfNodeBootstrapper.cs")]
         [InlineData("Hrot/Subsystems/Hrot.SimHost/SimHostNodeBootstrapper.cs")]
         public void EveryNetworkedRoot_PassesTheAdaptersAndSchedulesTheNetworkSystems(string rootPath)

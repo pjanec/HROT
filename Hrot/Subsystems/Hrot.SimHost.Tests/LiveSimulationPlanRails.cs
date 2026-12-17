@@ -31,7 +31,6 @@ public sealed class LiveSimulationPlanRails
         "Hrot/Subsystems/Hrot.SimHost/SimHostNodeBootstrapper.cs",
         "Hrot/Subsystems/Hrot.Player/PlayerNodeBootstrapper.cs",
         "Hrot/Subsystems/Hrot.Editor/EditorNodeBootstrapper.cs",   // ⭐ CE-4270 B9 — both arms resolve the ONE role table (followed)
-        "Stride/HrotStrideApp.Game/StrideCapabilities.cs",
     };
 
     /// <summary>
@@ -46,7 +45,7 @@ public sealed class LiveSimulationPlanRails
 
         var offenders = new List<string>();
         int scanned = 0;
-        foreach (string top in new[] { "Hrot", "Stride", "FDP" })
+        foreach (string top in new[] { "Hrot", "FDP" })
         {
             foreach (string file in Directory.EnumerateFiles(Path.Combine(root, top), "*.cs", SearchOption.AllDirectories))
             {

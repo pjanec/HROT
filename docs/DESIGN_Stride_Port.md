@@ -1,5 +1,5 @@
 <!--STATUS
-state: LIVE
+state: WITHDRAWN
 build-state: BUILT (S1-S5; no stops remain on this line)
 updated: 2026-08-22
 current-answer: the whole file — how to port the Bullet-based Stride from origin/stride-integ-1 onto the
@@ -9,6 +9,13 @@ design-basis: origin/stride-integ-1 (measured 2026-08-22) · .dev/_DONE/stride-1
   STRANDED_FEATURES_AUDIT.md (user ruling: Bullet, not Bepu; Stride only).
 known-conflict: none.
 -->
+
+> ⛔⛔ **RETIRED `2026-12-17` (ui, CE-6561, R-1070) — Stride is deleted from the repository.** 🔒 User: *"go ahead and retire Stride as laid out, keeping
+> StrideRenderModelDefDto and the general interfaces"*. Basis: R-250 (*"Stride was a step toward a full replacement, not the final engine"*) and the later
+> "leave Stride out" rulings; 3-D went to the Unreal image generator and the 3-D map. The code lives on in git history only. **Read everything below as
+> history.** Kept from it: the general seams (`ISceneGeometrySource`, `ILosService`, the crowd provider, `IWorldQuery`) and the collision-shape descriptor
+> (`CollisionShapeDto`, was `StrideRenderModelDefDto`, CE-6562).
+
 # DESIGN — porting the (Bullet) Stride integration onto the current line
 
 > 🔒 **User ruling:** we want the **branch's Bullet-based Stride**, not trunk's Bepu. This doc answers the

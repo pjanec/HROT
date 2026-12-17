@@ -22,10 +22,8 @@ import re, os, json, collections
 ROOTS = {
  "SimHost(boot)"   : "Hrot/Subsystems/Hrot.SimHost/SimHostNodeBootstrapper.cs",
  "Player(boot)"    : "Hrot/Subsystems/Hrot.Player/PlayerNodeBootstrapper.cs",
- "StrideNode(dorm)": "Hrot/Subsystems/Hrot.NodeComposition/StrideNodeBootstrapper.cs",
  "CGF(inline)"     : "Hrot/Subsystems/Hrot.CGF/CgfSubsystem.cs",
  "Editor(inline)"  : "Hrot/Subsystems/Hrot.Editor/EditorSubsystem.cs",
- "StrideEd(inline)": "Stride/HrotStrideApp.Game/EditorStrideSubsystem.cs",
  "ReplayBrowser"   : "Hrot/Subsystems/Hrot.ReplayBrowser/ReplayBrowserSubsystem.cs",
  "EditorHarness(T)": "Hrot/Runner/Hrot.ClusterRunner.Integration.Tests/EditorHarness.cs",
 }

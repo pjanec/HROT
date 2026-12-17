@@ -14,7 +14,7 @@ namespace Hrot.Presentation.Tests.Map3D;
 /// </summary>
 public sealed class EveryMapHostAttachesTheSharedLayersTests
 {
-    private static readonly string[] ProductionTrees = { "Hrot", "Stride" };
+    private static readonly string[] ProductionTrees = { "Hrot" };
     private const string PackFile = "Hrot/Engine/Hrot.Presentation/ScenarioEditor/Map/MapInteractionPack.cs";
 
     private static IEnumerable<(string Rel, string Text)> ProductionFiles()

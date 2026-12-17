@@ -18,11 +18,6 @@ public sealed class EveryHostSeedsThroughTheOneHostStartRails
     private const string TheHostStart = "FDP/Toolkits/Fdp.Toolkits/Runner/SubsystemOrchestrator.cs";
     private const string TheSeed      = "FDP/Toolkits/Fdp.Toolkits/Orchestration/ContentSeed.cs";
 
-    /// <summary>
-    /// The ONE host start that is not the orchestrator: the Stride desktop app hosts <c>EditorSubsystem</c> itself (its own composition root; its config differs from the
-    /// orchestrator's), so it seeds on its own - named here so a THIRD one cannot appear unnoticed. (Windows-only; not runnable in the cloud - see DESIGN_Content_Layout 5b D-14.)
-    /// </summary>
-    private const string TheStrideHostStart = "Stride/HrotStrideApp.Game/EditorStrideSubsystem.cs";
 
     private static string Root()
         => ContentLayout.TryFindSourceTree() ?? throw new DirectoryNotFoundException("repo root not found above " + AppContext.BaseDirectory);
@@ -30,7 +25,7 @@ public sealed class EveryHostSeedsThroughTheOneHostStartRails
     private static IEnumerable<(string Rel, string Code)> ProductionCode()
     {
         var root = Root();
-        foreach (var top in new[] { "FDP", "Hrot", "Stride" })
+        foreach (var top in new[] { "FDP", "Hrot" })
         {
             var dir = Path.Combine(root, top);
             if (!Directory.Exists(dir)) continue;
@@ -57,7 +52,7 @@ public sealed class EveryHostSeedsThroughTheOneHostStartRails
             .Where(f => Regex.IsMatch(f.Code, @"\b(SeedIntoNas|SeedTreeFrom)\s*\("))
             .Select(f => f.Rel).Where(r => r != TheSeed).OrderBy(r => r).ToArray();
 
-        Assert.Equal(new[] { TheHostStart, TheStrideHostStart }.OrderBy(r => r), callers);
+        Assert.Equal(new[] { TheHostStart }.OrderBy(r => r), callers);
         Assert.Matches(@"SeedIntoNas\(", Source(TheHostStart));
     }
 
@@ -72,7 +67,7 @@ public sealed class EveryHostSeedsThroughTheOneHostStartRails
             .Where(f => Regex.IsMatch(f.Code, @"\.Initialize\(\s*(new SubsystemConfig|cfg|config)\b"))
             .Select(f => f.Rel).OrderBy(r => r).ToArray();
 
-        Assert.Equal(new[] { TheHostStart, "Hrot/Runner/Hrot.ClusterRunner/Scenarios/CiSubsystem.cs", TheStrideHostStart }.OrderBy(r => r), hits);
+        Assert.Equal(new[] { TheHostStart, "Hrot/Runner/Hrot.ClusterRunner/Scenarios/CiSubsystem.cs" }.OrderBy(r => r), hits);
     }
 
     /// <summary>

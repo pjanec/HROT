@@ -874,7 +874,7 @@ namespace Fdp.Toolkits.Tests.Blueprints.Partitioning
             var offenders = new System.Collections.Generic.List<string>();
             var rx = new System.Text.RegularExpressions.Regex(
                 @"\.(TryGetStore|TryGetStoreReadOnly|TryGetStoreInView)\(|BlueprintTierTable\.(Of|OfInView)\(");
-            foreach (var dir in new[] { "FDP", "Hrot", "Stride" })
+            foreach (var dir in new[] { "FDP", "Hrot" })
             {
                 string d = System.IO.Path.Combine(root, dir);
                 if (!System.IO.Directory.Exists(d)) continue;

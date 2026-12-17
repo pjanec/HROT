@@ -29,7 +29,7 @@ import sys
 
 REPO = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 DOC = os.path.join(REPO, "docs", "reference", "NED_DDS_Protocol.md")
-ROOTS = ["Hrot", "FDP", "Stride"]
+ROOTS = ["Hrot", "FDP"]
 EXCLUDED_DIR_NAMES = {"bin", "obj", "node_modules", ".git", "Examples", "ExtDeps", "TestShared", "experiments"}
 
 

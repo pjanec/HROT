@@ -8,7 +8,7 @@ Every type and topic name drawn here is a real one (measured 2026-12-11):
               Tkb/Domain/StanceComponents.cs, Spatial/Eqs/EqsComponents.cs (EqsResult), Combat/Components/WeaponTask.cs
   topics      Hrot/Network/Hrot.Network.NED/AllDescriptors.cs (dtNavigationIntent, dtEqsResult, dtPathRequestBatch ...)
   seams       World/IWorldQuery.cs, Physics/IRaycastBackend.cs, Navigation/INavmeshProvider.cs, Motion/IMotionModel.cs
-  2nd backend Stride/Hrot.Stride.Core/StrideRaycastBackend.cs (the same raycast seam on another engine's physics)
+  2nd backend: StrideRaycastBackend (the same raycast seam on another engine's physics) - built, retired with Stride 2026-12-17 (git history)
 """
 import os
 from html import escape
@@ -251,7 +251,7 @@ def replaceable():
     s.arrow(450, 408, 450, 466, MUSCLE, 3, "arM")
     s.arrow(1150, 408, 1150, 466, CUST, 3, "ar", dash="8 5")
     s.text(800, 450, "either one", MUTED, 18, "middle")
-    s.footer("Proof in code: the raycast seam already has a second backend on another engine's physics (Stride/Hrot.Stride.Core/StrideRaycastBackend.cs)")
+    s.footer("Proof in history: the raycast seam had a second backend on another engine's physics (StrideRaycastBackend, retired 2026-12-17)")
     s.save("04-bring-your-own-muscle.svg")
 
 

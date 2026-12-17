@@ -40,7 +40,6 @@ namespace Hrot.SimHost.Tests
             "Hrot/Subsystems/Hrot.SimHost/SimHostNodeBootstrapper.cs",
             "Hrot/Subsystems/Hrot.CGF/CgfSubsystem.cs",
             "Hrot/Subsystems/Hrot.Editor/EditorSubsystem.cs",
-            "Hrot/Subsystems/Hrot.NodeComposition/StrideNodeBootstrapper.cs",
         };
 
         /// <summary>

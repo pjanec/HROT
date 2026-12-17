@@ -21,7 +21,7 @@ namespace Fdp.Core.Tests;
 /// </summary>
 public sealed class EveryEnvReadIsRegisteredTests
 {
-    private static readonly string[] Roots = { "FDP", "Hrot", "Stride" };
+    private static readonly string[] Roots = { "FDP", "Hrot" };
 
     /// <summary>Path fragments (repo-relative, '/'-separated) whose code cannot reference <c>Fdp.Core</c> — raw reads are allowed there.</summary>
     internal static readonly string[] RawReadAllowed =
