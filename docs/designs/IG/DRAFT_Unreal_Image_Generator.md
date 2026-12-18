@@ -791,6 +791,33 @@ Frame time there: 17.0 / 16.9 ms mean (ground / 60 m up), ~59 fps both — cappe
 feature in the base terrain does not — the exporter has no reader for one. Searched: no terrain in `assets/terrain` has such a feature today
 (city-battle: buildings, prisms, ramps, slabs, surfaces, walls), so nothing is lost now; ⏳ asked of HROT where a base foxhole / trench would live.
 
+### ⭐ U-30 — a terrain's DERIVED parts in the look level: trench boards, thin roofs, nets *(CE-13041, `2026-12-18`; build-state: BUILT offline · ⏳ live)*
+
+🔒 User, `2026-12-18`: *"yes pls draw the boards and show trenches and holes from different angles"*. The parts are HROT's expansion of a terrain's own
+features (the V trench's board floor, a dugout's branch roof, an anti-drone net — DESIGN_Earthworks_V_Trench VT-8: never stored, made on load).
+
+```mermaid
+graph TD
+  W["terrain folder: world.geojson hrot.features (trench / foxhole / net)"] --> RW["TerrainFolderWorld.ReadWorld → BaseFeatures.Expand (HROT, CE-13038)"]
+  RW --> PO["ScenarioTerrain.PartsOf (HROT) — ONE list"]
+  PO --> GW["gateway → DPS_TerrainPart (live, CE-11128)"]
+  PO --> PV["hrot-ig-export parts / all → parts.json (CE-13041)"]
+  PV --> PM["hrot_parts_mesh.py → <name>.parts_tx_ty.bin + parts-mesh.json"]
+  PM --> AP["hrot_add_parts.parts_into ← hrot_look.step_parts (full build) or HROT_PARTS_JOB (existing level)"]
+  GW -.-> LV["HrotDps: no reader of DPS_TerrainPart yet ⏳"]
+  style LV stroke-dasharray: 5 5
+```
+*What the picture shows that prose hid:* the offline level and the live view draw from the SAME list (`PartsOf`, the gateway's source), so a
+board can never be in one and missing from the other by construction; the dashed edge is the half not built — the live client subscribes to
+no `DPS_TerrainPart` reader yet, so a LIVE view of a trench shows the V but not its boards.
+
+| piece | as built |
+|---|---|
+| export | `hrot-ig-export parts <terrain> <out.json>`, and `all` writes `parts.json` (`PartsVerb`); rail `IgExportToolTests.Parts_OfATerrainWithItsOwnTrench_…` (red-proved: `all` without the step ⇒ no file) |
+| mesh | Slab / Ramp: the corners are the TOP (absolute Z), drawn with a thickness under it — boards 5 cm, else 30 cm; Building only WITH a material (a feature's prism — houses come from the panels, never twice): footprint from `baseZ` up `height`. 512 m tiles; slots by material: boards / branches / anti-drone-net / other |
+| Unreal | `/Game/Hrot/Parts/SM_<terrain>_Parts_<tx>_<ty>`, actors `Parts_*`; flat placeholders (weathered wood, branches, net, concrete) — a real plank / branch material is a later look pass |
+| front-line | 3574 board pieces (backend's CE-13056: 2 m pieces that follow the ground + bend joints) in 13 tiles |
+
 ## ⭐ Filming terrains — `demo-city-green`: parks, paths and greenery as HROT data *(unreal-ig, `2026-12-11`; build-state: BUILT)*
 
 🔒 User, `2026-12-11`: *"the test ones use little minimalistic terrain, which looks ugly and empty as there is no vegetation, no grass, lots of flat

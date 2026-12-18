@@ -644,6 +644,15 @@ def step_bridges():
     hrot_add_bridges.bridges_into(JOB["exportDir"], JOB["terrain"], log)
 
 
+def step_parts():
+    """CE-13041 (U-30): the terrain's DERIVED parts - trench boards, thin roofs, nets (hrot_parts_mesh.py from `hrot-ig-export parts`, the list
+    a live image generator receives) - the same code hrot_add_parts.py runs on an existing level."""
+    import sys
+    sys.path.insert(0, os.path.dirname(step_parts.__code__.co_filename))
+    import hrot_add_parts
+    hrot_add_parts.parts_into(JOB["exportDir"], JOB["terrain"], log)
+
+
 def step_furniture():
     """U-24: furniture along the houses' inside walls (scripts/terrain_furniture.py beside the export) - Unreal only; the same code
     hrot_add_furniture.py runs on an existing level."""
@@ -749,7 +758,7 @@ def step_save():
     log(f"saved the map and every new asset ({'ok' if ok else 'some packages FAILED to save'})")
 
 
-STEPS = [step_level, step_ground, step_sky, step_ground_material, step_trees, step_lone_trees, step_buildings, step_furniture, step_bridges, step_roads, step_grass, step_shots, None, step_save]
+STEPS = [step_level, step_ground, step_sky, step_ground_material, step_trees, step_lone_trees, step_buildings, step_furniture, step_bridges, step_parts, step_roads, step_grass, step_shots, None, step_save]
 
 
 def tick(dt):

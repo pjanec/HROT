@@ -124,6 +124,35 @@ public class IgExportToolTests
         finally { Directory.Delete(t, true); Directory.Delete(o, true); }
     }
 
+    /// <summary>
+    /// ⭐ CE-13041 (U-30) — a base terrain that DECLARES a trench (hrot.features, CE-13038) exports its DERIVED parts: `parts` writes the trench's board pieces (material
+    /// <c>boards</c>, their corners 1.5 m under the natural ground) — the list a live image generator receives (ScenarioTerrain.PartsOf) — and `all` writes the same file.
+    /// 🔴 Red-proof: `all` not calling PartsVerb ⇒ no parts.json.
+    /// </summary>
+    [Fact]
+    public void Parts_OfATerrainWithItsOwnTrench_ExportsTheBoards_AloneAndInsideAll()
+    {
+        string t = Fresh("trench"), o = Fresh("trenchout");
+        try
+        {
+            File.WriteAllText(Path.Combine(t, "terrain.json"), "{\"schemaVersion\":2,\"origin\":{\"lat\":52.52,\"lon\":13.405,\"alt\":0.0},\"name\":\"tr\",\"world\":\"tr.world.geojson\"}");
+            File.WriteAllText(Path.Combine(t, "tr.world.geojson"),
+                "{\"type\":\"FeatureCollection\",\"hrot\":{\"schemaVersion\":1,\"bounds\":[0,0,80,80],\"groundZ\":5,\"features\":[{\"key\":\"tr\",\"kind\":\"ground\",\"template\":\"ditch\",\"points\":[[20,40],[40,40]]}]},\"features\":[]}");
+            string alone = Path.Combine(o, "parts.json");
+            Assert.Equal(0, Run("parts", t, alone).Exit);
+            using (var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(alone)))
+            {
+                var boards = doc.RootElement.GetProperty("parts").EnumerateArray().Where(p => p.GetProperty("material").GetString() == "boards").ToList();
+                Assert.NotEmpty(boards);
+                Assert.All(boards, b => Assert.All(b.GetProperty("points").EnumerateArray(), q => Assert.Equal(5.0 - 1.5, q[2].GetDouble(), 2)));
+            }
+            string all = Path.Combine(o, "all");
+            Assert.Equal(0, Run("all", t, all).Exit);
+            Assert.Equal(File.ReadAllText(alone), File.ReadAllText(Path.Combine(all, "parts.json")));
+        }
+        finally { Directory.Delete(t, true); Directory.Delete(o, true); }
+    }
+
     [Fact]
     public void All_WritesPanels_Roads_AndGround_IntoOneFolder_AndASkipsRoadsWhenThereIsNoNet()
     {
