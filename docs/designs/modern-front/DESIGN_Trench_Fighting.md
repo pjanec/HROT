@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-18
-build-state: DESIGN — leans TF-1…TF-10 await the user; not dispatched
-current-answer: §2 module diagram · §3 classes · §4 TrenchClear · §5 TrenchDefend · §6 the hand-held jammer and direction finding · §7 decisions · §8 scenarios
+build-state: DESIGN — TF-3, TF-6…TF-10 and the §8 scenarios APPROVED (R-4412); TF-1, TF-2, TF-4, TF-5 revised in §9 and TF-11…TF-14 added — await the user; not dispatched
+current-answer: §9 the user's review (TF-1 format, trench networks and bunkers, the defender's sixth sense, natural cover) · §2 module diagram · §3 classes · §4 TrenchClear · §5 TrenchDefend · §6 the hand-held jammer and direction finding · §7 decisions · §8 scenarios
 stale-below: nothing
 known-rot: none
 known-conflict: the conversation the user brought (Gemini, unsourced) puts the grenade with man #1; the research (RUSI, sourced) puts it with #2 — TF-3 follows RUSI
@@ -199,3 +199,73 @@ kill chain; switching off early is the soldier's real choice.*
 | `front-jammer-burst` | UseJammer + DroneJamming | an FPV diving at a man with a jammer loses its link and falls short · he switches it off within ~20 s of the last drone · no fix (short burst) |
 | `front-jammer-tracked` | EmitterFix + the kill chain | a man who keeps his jammer on for minutes is fixed and a drone comes for his spot after the strike delay · the man who switched off early is not struck |
 | `front-jammer-vs-fibre` | TF-9 | a fibre FPV flies through the bubble and hits |
+
+## 9. The user's review `2026-12-18` — four points answered
+
+🔒 User: *"'The AI gets each trench's corners and junctions as a ready-made list …' — yes, but how? be more specific please. What format etc."* ·
+*"trenches might have bunkers (we should extend our trenches to support those), there the building clearing would fit. But how would it to a 'trench
+network' where there are no small rooms but possibly long branches?"* · *"TF-4: ok, just we might need something like the 6th sense for entering a
+trench segment … to get the defender a chance to aim the weapon at expected point of arrival of the enemy"* · *"TF-5: ok, check what is missing; also in
+Ukraine tree lines … lots of fallen trees and ground features counting as natural cover - and hrot likely does not remember fallen trees or they do not
+count as cover … also burnt tree instead of those with leaves - much less cover"* · TF-3, TF-6…TF-10, the scenarios: *"OK"*.
+
+### 9.1 TF-1 — the format: an EQS answer, one result per corner, packed like the acquisition bits
+
+📐 **Measured:** the brain already gets fighting positions this way — the cover database (`TerrainCoverProvider`, built from the terrain world on the
+Perception / SimHost node) holds 28-byte `CoverPoint`s (`CoverPoint.cs:14-52`: position, a 2-D direction, quality, stance, `CoverKind` — `Cover`,
+`WindowFiring`, `FightingPosition`), and the brain asks an EQS template (`FindFightingPosition`), whose answer is a list of 32-byte `EqsResult`s
+(`EqsComponents.cs:18-45`: entity, position xyz, score, a 16-bit `Flags` + `FlagsMeaningful`, the stance byte, the cover-kind byte). ⚠ An
+`EqsResult` carries NO direction — and a precedent packs extra data into `Flags`: the sight test writes the clear body points into bits 8–14
+(`Acquisition.Encode`).
+
+| piece | the format (lean) |
+|---|---|
+| the source | `TrenchSections.Of(world)` — ONE derivation from the trench features' lines (as `FightingPositions.Of`), on the node that holds the terrain; a scenario trench and a base-terrain trench alike (VT-8) |
+| new cover kinds | `CoverKind.TrenchCorner` (3) · `TrenchJunction` (4) · `TrenchEnd` (5) · `BunkerDoor` (6, §9.2) |
+| one point per LEG leaving a vertex | a bend gives 2 points (one per leg), a T junction 3, an end 1 — each `CoverPoint` at the vertex ON THE BOARDS, `Direction` = the way that leg goes |
+| the question (two EQS templates) | `TrenchAhead(from, heading, maxM)` — the next vertices ALONG the trench in that heading, nearest first (the attacker's file) · `TrenchCornersNear(radiusM)` — the vertices within N m along the trench of the asker (the defender) |
+| the answer (`EqsResult`, unchanged struct) | `Position` = the vertex on the boards · `Score` = metres ALONG the trench from the asker · `CoverKind` byte = the kind above · ⭐ `Flags` bits 0–9 = the LEG's heading, 0…1023 (0.35° steps), marked in `FlagsMeaningful` — the `Acquisition.Encode` precedent |
+| what the brain then does | walks the trench by asking again from the vertex it reached — **no trench graph is replicated**, nothing is read from the terrain (R-4405) |
+
+### 9.2 TF-2 revised — a trench NETWORK is cleared leg by leg; a BUNKER is a room
+
+The room drill fits a room; a trench network has long legs and branches, not rooms. ⇒ two drills, the corner shared:
+
+| part | how it is cleared |
+|---|---|
+| a **leg** (corner to corner) | #1 covers down the leg — a long straight leg is cleared by FIRE and observation, not grenades; the file moves up behind him to the next corner |
+| a **corner** | the room drill's ENTRY pieces: hold, #2 grenades round it (never with a friend in the radius — CB-6), #1 rounds it and covers the next leg |
+| a **junction** | grenade the branch NOT taken; post ONE man there covering it (rear guard) until the follow-on takes it; the file takes the branch toward the order's objective — ⭐ each junction costs a man ⇒ under three left in the file, the squad stops, holds and reports |
+| a **bunker** on the trench | ⭐ a real room: the file reaches its door (`BunkerDoor` point) ⇒ hand over to the EXISTING `ClearRoom` drill (stack, grenade, entry) |
+
+⭐ **Bunkers need terrain** (TF-11): a bunker = a ONE-ROOM building sunk to the board level with its door on the trench — the building machinery
+(rooms, doors, the survey `ClearRoom` reads) unchanged. ⭐ **The drone team post (R-4409) IS such a bunker** — one bunker model for both.
+
+### 9.3 TF-4 revised — the defender's "sixth sense" at a trench corner
+
+📐 **Measured:** the building defence already has it — a posted defender faces what he HEARS and aims at the expected entry (`bd-sixth-sense-clear`,
+`bd-sixth-sense-clear-known`; the latch with hysteresis, CE-2588, `DESIGN_Defend_And_Attack_Position.md` §as built; `StandardInputs.cs:331`).
+⇒ the trench version, no cheating (he knows his own trench):
+- **WatchCorner**: from his bay he aims at the nearest corner ALONG the trench on the threatened side (`TrenchCornersNear`), crouched with his weapon
+  up — the expected point of arrival;
+- an attacker **heard** in the trench (a grenade, steps, shots) ⇒ he turns to the corner on THAT side (the existing FaceHeard), and the latch keeps
+  him from flipping between two corners.
+
+### 9.4 TF-5 — what is missing for the approach and the tree lines
+
+| need | today (measured) | gap ⇒ item |
+|---|---|---|
+| smoke for the approach | ✅ clouds block sight (`TerrainWorldQuery.cs:188` obscurant crossings); smoke rounds exist (artillery CE-7025, vehicle crews, `FireAtPointExecutor.RoundSmoke`) | ⛔ not measured whether a SQUAD throws its own smoke before a rush — checked when TrenchClear is built |
+| **fallen trees as cover** | ⛔ a felled trunk is REMOVED — *"a felled trunk is gone for this view"* (`TerrainWorld.cs:982`, `:1173`, `StaticObstacles.cs:264`); the fall's direction IS recorded (`FallYaw`, CE-11110) | **TF-12**: a felled trunk becomes a LYING LOG (a low prism along its `FallYaw`, ~0.5 m high) — cover for a prone / crouched man, a small obstacle; and an authored *fallen trunk* feature for the logs a tree line already has |
+| the cover database seeing new logs | ⛔ built ONCE per terrain load (`TerrainCoverProvider.cs:9-18`) | **TF-13**: a cell-local rebuild of the cover points when a solid appears (a log; the same need as rubble) |
+| **burnt / leafless tree lines** | ⛔ no burnt or bare state — a wood's sight loss is fixed | **TF-14**: a FOLIAGE factor per wood / tree line (1 summer … ~0.3 bare … ~0.1 burnt) scaling its sight loss, with a scenario SEASON default — research: *"leaf fall exposes movement to drones"* (L39), burned windbreaks (L153); trunks still stop rounds |
+
+| # | decision (lean) |
+|---|---|
+| **TF-1′** | the corner list = an EQS answer as §9.1 (new cover kinds, one point per leg, the leg's heading in `Flags` bits 0–9) |
+| **TF-2′** | legs by fire, corners by the room drill's entry pieces, junctions with a rear guard (a man per junction), bunkers by `ClearRoom` |
+| **TF-4′** | WatchCorner at the nearest corner on the threatened side + FaceHeard with the existing latch |
+| **TF-11** | bunkers: a one-room building sunk to the board level, its door on the trench; the drone team post is one |
+| **TF-12** | a felled trunk lies as a log (cover, a small obstacle); an authored fallen-trunk feature |
+| **TF-13** | the cover database rebuilt per cell when a solid appears |
+| **TF-14** | a foliage factor per wood (season / burnt) scaling sight loss |
