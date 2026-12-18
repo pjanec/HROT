@@ -263,8 +263,18 @@ def write_look(out, name, feats, z, x0, y0, cell, rows, cols, unreal, de, dn, tr
         layers["B"] = Image.fromarray(np.where(np.asarray(mimg) > 127, 128 + pf * 127, 0).astype("uint8"))
     else:
         layers["B"] = Image.new("L", (mw, mh), 0)
-    Image.merge("RGB", (layers["R"], layers["G"], layers["B"])).save(os.path.join(out, f"{name}.cover.png"))
-    forest = np.asarray(layers["R"]) > 127   # row 0 = north
+    # A = 255 − BURNT (U-31, user 2026-12-18 "burnt wood / tree line"): a forest surface with look "burnt" (HROT's density says how many
+    # dead trees stand; the look says how it is drawn) - 0 = burnt; an RGB cover (A read as 1) is burnt nowhere, so older exports are unchanged
+    bimg = Image.new("L", (mw, mh), 0); bdr = ImageDraw.Draw(bimg)
+    for f in feats:
+        pr = f["properties"]
+        if pr["hrot_kind"] != "surface" or pr.get("class") != "forest" or pr.get("look") != "burnt": continue
+        for k, ring_ in enumerate(f["geometry"]["coordinates"]):
+            px = [((x - de - x0) / mask_cell, (y0 + H - (y - dn)) / mask_cell) for x, y in ring_]
+            if len(px) >= 3: bdr.polygon(px, fill=255 if k == 0 else 0)
+    burnt = np.asarray(bimg) > 127
+    Image.merge("RGBA", (layers["R"], layers["G"], layers["B"], Image.fromarray(np.where(burnt, 0, 255).astype("uint8")))).save(os.path.join(out, f"{name}.cover.png"))
+    forest = (np.asarray(layers["R"]) > 127) & ~burnt   # row 0 = north; a burnt wood gets its own scatter below
 
     rng = np.random.default_rng(seed)
     gx = np.arange(x0 + tree_spacing / 2, x0 + W, tree_spacing); gy = np.arange(y0 + tree_spacing / 2, y0 + H, tree_spacing)
@@ -397,6 +407,36 @@ def write_look(out, name, feats, z, x0, y0, cell, rows, cols, unreal, de, dn, tr
     roads_img = tl.roads_mask(lanes, x0, y0, W, H, 1.0)
     roads_img.save(os.path.join(out, f"{name}.roads.png"))
     roads = np.asarray(roads_img)[..., :2].max(-1) > 127
+
+    # U-31 BURNT woods (user 2026-12-18): standing dead trees at HROT's own density (one per 10000 / density m²) in three kinds with REAL
+    # heights - tall dead trees 50 % (8-14 m), trunks 30 % (3-7 m), stumps 20 % (0.6-1.5 m); hrot_look scales each mesh to them by its bounds -
+    # and lying logs, one per ~180 m². Kept 2 m off every lane (an OSM wood often covers its field track). Records as trees.bin; for the three
+    # standing kinds field 5 is the HEIGHT in metres (as lone trees).
+    for fn_ in (f"{name}.burnt.bin", f"{name}.burnt-tall.bin", f"{name}.burnt-trunk.bin", f"{name}.burnt-stump.bin", f"{name}.burntlogs.bin"):
+        if os.path.exists(os.path.join(out, fn_)): os.remove(os.path.join(out, fn_))
+    if burnt.any():
+        near_road = roads.copy()
+        for dy_ in (-2, -1, 0, 1, 2):
+            for dx_ in (-2, -1, 0, 1, 2): near_road |= np.roll(np.roll(roads, dy_, 0), dx_, 1)
+        def burnt_points(spacing):
+            bx = np.arange(x0 + spacing / 2, x0 + W, spacing); by = np.arange(y0 + spacing / 2, y0 + H, spacing)
+            BX, BY = np.meshgrid(bx, by)
+            BX = BX + rng.uniform(-0.45, 0.45, BX.shape) * spacing; BY = BY + rng.uniform(-0.45, 0.45, BY.shape) * spacing
+            bci = np.clip(((BX - x0) / mask_cell).astype(int), 0, mw - 1); bri = np.clip(((y0 + H - BY) / mask_cell).astype(int), 0, mh - 1)
+            rci = np.clip((BX - x0).astype(int), 0, near_road.shape[1] - 1); rri = np.clip((y0 + H - BY).astype(int), 0, near_road.shape[0] - 1)
+            kb = burnt[bri, bci] & ~near_road[rri, rci]
+            return BX[kb], BY[kb]
+        dens = [float(f["properties"].get("density") or 150.0) for f in feats if f["properties"]["hrot_kind"] == "surface"
+                and f["properties"].get("class") == "forest" and f["properties"].get("look") == "burnt"]
+        BX, BY = burnt_points(math.sqrt(10000.0 / max(min(dens), 1.0)))
+        kind = rng.choice(3, len(BX), p=[0.5, 0.3, 0.2])
+        for k_, fn_, (hlo, hhi) in ((0, f"{name}.burnt-tall.bin", (8.0, 14.0)), (1, f"{name}.burnt-trunk.bin", (3.0, 7.0)), (2, f"{name}.burnt-stump.bin", (0.6, 1.5))):
+            X_, Y_ = BX[kind == k_], BY[kind == k_]; n_ = len(X_)
+            if n_: np.stack([X_ * 100, -Y_ * 100, ground_at(X_, Y_) * 100 - 30, rng.uniform(0, 360, n_), rng.uniform(0.85, 1.15, n_), rng.uniform(hlo, hhi, n_)], 1) \
+                       .astype("<f4").tofile(os.path.join(out, fn_))
+        LX, LY = burnt_points(math.sqrt(180.0)); n_ = len(LX)
+        if n_: np.stack([LX * 100, -LY * 100, ground_at(LX, LY) * 100 - 8, rng.uniform(0, 360, n_), rng.uniform(0.85, 1.15, n_), rng.uniform(0.9, 1.1, n_)], 1) \
+                   .astype("<f4").tofile(os.path.join(out, f"{name}.burntlogs.bin"))
     if lanes and bc is not None:
         tx, ty = views[0]["target"][:2]
         best = None

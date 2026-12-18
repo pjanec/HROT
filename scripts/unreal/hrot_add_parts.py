@@ -36,7 +36,7 @@ def flat(name, rgb, rough, specular=None):
     return m
 
 
-def parts_into(export, terrain, logf=log, floor=None):
+def parts_into(export, terrain, logf=log, floor=None, roof=None):
     """The part tiles of <export>/<terrain>.parts-mesh.json into the CURRENT level (earlier Parts_* actors removed). Returns the count.
     <floor>: the material of the trench floor (the "boards" slot); default a DARK, MATTE, dirty soil (roughness 1, no specular) - the Megascans
     soil surface caught the sun like wet rock (user 2026-12-18: "trenches floor is much more likely a dirty dark matt soil") (user 2026-12-18: "the board could take the color of the
@@ -47,7 +47,7 @@ def parts_into(export, terrain, logf=log, floor=None):
     old = [a for a in eas.get_all_level_actors() if a.get_actor_label().startswith("Parts_")]
     for a in old: eas.destroy_actor(a)
     t = terrain.replace("-", "_")
-    mats = [floor or flat("M_HrotTrenchFloorMatte", (0.075, 0.055, 0.035), 1.0, specular=0.0), flat("M_HrotBranches", (0.16, 0.17, 0.08), 0.95),
+    mats = [floor or flat("M_HrotTrenchFloorMatte", (0.075, 0.055, 0.035), 1.0, specular=0.0), roof or flat("M_HrotBranches", (0.16, 0.17, 0.08), 0.95),
             flat("M_HrotAntiDroneNet", (0.10, 0.11, 0.09), 0.9), flat("M_HrotPartOther", (0.42, 0.41, 0.39), 0.9)]
     spec = json.load(open(fn, encoding="utf-8"))
     n = 0

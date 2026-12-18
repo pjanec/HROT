@@ -23,7 +23,8 @@ public sealed record Building(
     bool Enterable = true);
 
 /// <summary>A polygon of an optional file (water, scrub, woods): a closed counter-clockwise ring and its single property.</summary>
-public sealed record AreaFeature(IReadOnlyList<(double X, double Y)> Ring, string? Kind = null, double? Density = null);
+/// <remarks>⭐ CE-12023 — <paramref name="Look"/>: a LOOK-only mark an image generator draws by (a wood <c>"burnt"</c>, U-31); HROT's simulation ignores it (it reads <paramref name="Density"/>).</remarks>
+public sealed record AreaFeature(IReadOnlyList<(double X, double Y)> Ring, string? Kind = null, double? Density = null, string? Look = null);
 
 /// <summary>⭐ CE-12020 (§10.11) — one authored earthwork: a LINE (<paramref name="Area"/> false: a ditch / at-ditch / foxhole / berm strip) or an AREA's open outer ring
 /// (true: raise / lower / level), the world's <c>ground</c> mode, its value (depth or height, m; null = the preset's), its width (lines; null = the preset's), label and draw order.</summary>

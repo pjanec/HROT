@@ -407,6 +407,10 @@ def textured_ground(m, E, link, op, lerp, c1, c2, c3, ts, steep, wp, noise, road
     sk = JOB.get("steepSurface") or "rock"   # "rock" | "soil" | "forestFloor" (user 2026-12-18: the woods' soil is right for trench walls)
     rk = layer(sk, 350.0, -1800, 100) if sk != "rock" and A.get(sk) else layer("rock", 800.0, -1800, 100)
     soil = layer("soil", 350.0, -1800, 600) if A.get("soil") else None
+    bf = layer("burntFloor", 350.0, -1800, 1100) if A.get("burntFloor") else None
+    burnt_a = None
+    if bf is not None:   # U-31: 1 - cover A (an RGB cover reads A = 1: burnt nowhere)
+        burnt_a = E(unreal.MaterialExpressionOneMinus, -1300, 1100); link(ts, burnt_a, "", "A")
     road = layer("gravel", 250.0, -1800, 1100) if (A.get("gravel") and roads is not None) else None
     dirt = layer("dirt", 300.0, -1800, 1600) if (A.get("dirt") and roads is not None) else None
     # soil patches: a second, larger noise thresholded — bare earth breaking up the meadows (never in forest)
@@ -437,6 +441,7 @@ def textured_ground(m, E, link, op, lerp, c1, c2, c3, ts, steep, wp, noise, road
             v = lerp(v, op(unreal.MaterialExpressionMultiply, v, meadow_patch, -1130, y + 120), meadow_on, -1120, y)
         if soil is not None: v = mix(v, soil, soil_a, ch, -1100, y)
         v = mix(v, ff, ts, ch, -1000, y, out_alpha="R")
+        if bf is not None: v = mix(v, bf, burnt_a, ch, -900, y)   # U-31: a burnt wood's floor (cover A = 255 - burnt)
         v = mix(v, rk, steep, ch, -800, y)
         if dirt is not None:   # tracks, paths: dirt (G)
             v = mix(v, dirt, roads, ch, -700, y, out_alpha="G")
@@ -657,7 +662,23 @@ def step_parts():
     # the floor: the woods' forest-floor surface (user 2026-12-18: "the soil used in woods is exactly right for trench walls and the board floor");
     # else hrot_add_parts' dark matte soil - never a lit surface a soldier stands out on
     floor = two_sided_instance_of(A["forestFloor"]["MI"], "MI_HrotTrenchFloor") if A.get("forestFloor") else None
-    hrot_add_parts.parts_into(JOB["exportDir"], JOB["terrain"], log, floor=floor)
+    # the thin roof (HROT "branches" = branches or a camouflage net, VT-6): the camouflage fabric (user 2026-12-18: "for some camouflage roofs")
+    roof = two_sided_instance_of(A["camoFabric"], "MI_HrotCamoRoof") if A.get("camoFabric") else None
+    hrot_add_parts.parts_into(JOB["exportDir"], JOB["terrain"], log, floor=floor, roof=roof)
+
+
+def step_burnt():
+    """U-31 (user 2026-12-18 "burnt wood / tree line"): a burnt wood's standing dead trees, trunks and stumps at HROT's own density, and lying logs
+    (terrain-to-unreal's <name>.burnt.bin / .burntlogs.bin) - the Megascans burnt set + the Nordic log, round-robin."""
+    A = JOB.get("assets") or {}
+    n = m = 0
+    bt = A.get("burntTrees") or []
+    kinds = (("burntTall", [p for p in bt if "Stump" not in p and "Trunk" not in p]), ("burntTrunk", [p for p in bt if "Trunk" in p]),
+             ("burntStump", [p for p in bt if "Stump" in p]))
+    for key, meshes in kinds:   # each record's field 5 = its HEIGHT (m): every mesh scaled to it by its own bounds
+        if JOB.get(key) and meshes: n += scatter_to_height(JOB[key], meshes, key[0].upper() + key[1:], 800000.0) or 0
+    if JOB.get("burntLogs") and A.get("burntLogs"): m = scatter_split(JOB["burntLogs"], A["burntLogs"], "BurntLogs", 300000.0, scale={})
+    if n or m: log(f"burnt woods: {n} standing dead trees / trunks / stumps, {m} lying logs")
 
 
 def step_furniture():
@@ -765,7 +786,7 @@ def step_save():
     log(f"saved the map and every new asset ({'ok' if ok else 'some packages FAILED to save'})")
 
 
-STEPS = [step_level, step_ground, step_sky, step_ground_material, step_trees, step_lone_trees, step_buildings, step_furniture, step_bridges, step_parts, step_roads, step_grass, step_shots, None, step_save]
+STEPS = [step_level, step_ground, step_sky, step_ground_material, step_trees, step_burnt, step_lone_trees, step_buildings, step_furniture, step_bridges, step_parts, step_roads, step_grass, step_shots, None, step_save]
 
 
 def tick(dt):

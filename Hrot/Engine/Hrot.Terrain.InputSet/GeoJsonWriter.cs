@@ -96,6 +96,7 @@ public static class GeoJsonWriter
                 w.WriteStartObject("properties");
                 if (a.Kind != null) w.WriteString("kind", a.Kind);
                 if (a.Density is double d) w.WriteNumber("density", d);
+                if (a.Look is string lk) w.WriteString("look", lk);   // ⭐ CE-12023
                 w.WriteEndObject();
                 w.WriteEndObject();
             }

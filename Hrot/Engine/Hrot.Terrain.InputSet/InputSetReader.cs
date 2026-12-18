@@ -129,7 +129,7 @@ public sealed class InputSetReader
         {
             var p = f.GetProperty("properties");
             list.Add(new AreaFeature(Ring(f.GetProperty("geometry").GetProperty("coordinates")[0]), Str(p, "kind"),
-                                     p.TryGetProperty("density", out var d) ? d.GetDouble() : null));
+                                     p.TryGetProperty("density", out var d) ? d.GetDouble() : null, Str(p, "look")));   // ⭐ CE-12023 — the look mark
         }
         return list;
     }
