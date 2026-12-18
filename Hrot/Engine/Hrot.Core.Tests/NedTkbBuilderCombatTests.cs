@@ -1436,13 +1436,31 @@ namespace Hrot.Map.Common.Tests
             Assert.Null(db.GetByType(TkbEntityTypes.Truck_HMMWV).GetDescriptor<WreckObstacleDto>());
         }
 
-        /// <summary>⭐ CE-13020 — the dugout's world for the blast rail: a flat 200 m ground with a dugout at (0, −40) heading north, built by the ONE expander (the same compile the editor and the scenario use).</summary>
-        private static Fdp.Toolkit.Terrain.TerrainWorld DugoutWorld()
+        /// <summary>⭐ CE-13036 — a flat 200 m ground (z 0) for the blast rails.</summary>
+        private static Fdp.Toolkit.Terrain.TerrainWorld FlatGround(params Fdp.Toolkit.Terrain.TerrainPrism[] prisms)
         {
             int n = 201;
-            var flat = new Fdp.Toolkit.Terrain.TerrainWorld { Name = "flat", BoundsMin = new System.Numerics.Vector2(-100f), BoundsMax = new System.Numerics.Vector2(100f),
+            return new Fdp.Toolkit.Terrain.TerrainWorld { Name = "flat", BoundsMin = new System.Numerics.Vector2(-100f), BoundsMax = new System.Numerics.Vector2(100f), Prisms = prisms,
                 Height = new Fdp.Toolkit.Terrain.TerrainHeightGrid(new System.Numerics.Vector2(-100f), 1f, n, n, new float[n * n]) };
-            var parts = Fdp.Toolkit.Terrain.FeatureExpander.OfKind(Fdp.Toolkit.Terrain.TerrainFeature.Ground, "dg", "dugout", 0f, 0f, 7, new System.Numerics.Vector2(0f, -40f),
+        }
+
+        /// <summary>⭐ CE-3583 — a HEAVY roof as the drone team post will have one (R-4409): a 0.7 m log-earth prism, 2 m over the floor, labelled <c>dugout-roof/…</c> (a CLOSED barrier by its label).</summary>
+        private static Fdp.Toolkit.Terrain.TerrainWorld HeavyRoofWorld()
+        {
+            var m = Fdp.Toolkit.Terrain.TerrainMaterialLibrary.Shared.Get("log-earth", "test");
+            var min = new System.Numerics.Vector2(-3f, -46f); var max = new System.Numerics.Vector2(3f, -40f);
+            return FlatGround(new Fdp.Toolkit.Terrain.TerrainPrism
+            {
+                Kind = Fdp.Toolkit.Terrain.TerrainPrismKind.Wall, Label = Fdp.Toolkit.Terrain.DitchPresets.DugoutRoofLabel + "/t", Material = m, BaseZ = 2f, TopZ = 2.7f, Min = min, Max = max,
+                Footprint = new[] { min, new System.Numerics.Vector2(max.X, min.Y), max, new System.Numerics.Vector2(min.X, max.Y) },
+            });
+        }
+
+        /// <summary>⭐ CE-13036 — a dugout (a foxhole V + boards + the THIN branch roof) compiled by the ONE expander at (0, −43), heading north, on a flat 200 m ground.</summary>
+        private static Fdp.Toolkit.Terrain.TerrainWorld ThinDugoutWorld()
+        {
+            var flat = FlatGround();
+            var parts = Fdp.Toolkit.Terrain.FeatureExpander.OfKind(Fdp.Toolkit.Terrain.TerrainFeature.Ground, "dg", "dugout", 0f, 0f, 7, new System.Numerics.Vector2(0f, -43f),
                 System.Array.Empty<System.Numerics.Vector2>(), flat, new Fdp.Toolkit.Terrain.TerrainAssets(), System.Array.Empty<string?>());
             var doc = new System.Text.Json.Nodes.JsonObject { ["type"] = "FeatureCollection", ["features"] = new System.Text.Json.Nodes.JsonArray(parts.Select(p => (System.Text.Json.Nodes.JsonNode)p.DeepClone()).ToArray()) };
             return Fdp.Toolkit.Terrain.TerrainWorldMerge.Merge(flat, Fdp.Toolkit.Terrain.TerrainWorldParser.Parse(doc.ToJsonString(), "overlay"));
@@ -1478,30 +1496,42 @@ namespace Hrot.Map.Common.Tests
             return (record.Effects.Single(x => x.Entity == e), damage);
         }
 
+
+
+
         /// <summary>
-        /// ⭐⭐ <c>CE-13020</c> (MF-1c; §4c-2 DG-4) / <c>CE-3583</c> — the dugout roof against the REAL FPV warhead (6016, through the real <c>AreaEffectSystem</c>): a burst on the 0.7 m log-earth roof stops EVERY fragment
-        /// (timber-like resistance), and the roof is a CLOSED barrier with its own BLAST resistance (800 mm RHA per metre, <c>materials.json</c>) so the man on the shelter floor takes under 1 damage where a man in the open
-        /// takes 616. 📐 Measured ladder (this rail's earlier form, a man 1.97 m under the burst, his 25 health): 0.7 m of timber open 45 · closed 65 · 1.2 m 35.5 · 1.6 m 21 — the thin-panel law (120 mm/m) was the problem,
-        /// not the thickness. 🔴 Red-proofs: the roof not a closed barrier ⇒ shadow 0.3 ⇒ 45 · the blast field dropped ⇒ 0.43 ⇒ 65.
+        /// ⭐⭐ <c>CE-3583</c> (kept for the drone team post, R-4409) — a HEAVY log-earth roof (0.7 m, the <c>dugout-roof</c> label): the real FPV warhead (6016), burst on it, stops every fragment and the closed-barrier blast
+        /// (800 mm/m) leaves a man 2 m under it under 1 damage where a man in the open takes 616. 🔴 Red-proofs: the label rule dropped ⇒ the roof is no closed barrier ⇒ shadow 0.3 ⇒ 45 · the blast field dropped ⇒ 65.
         /// </summary>
         [Fact]
-        public void CE13020_AnFpvBurstOnTheDugoutRoof_StopsEveryFragment_AndTheClosedLogEarthRoofLeavesTheManUnderItUnhurt()
+        public void CE3583_AnFpvBurstOnAHeavyLogEarthRoof_StopsEveryFragment_AndLeavesTheManUnderItUnhurt()
         {
-            var t = DugoutWorld();
-            var roof = System.Linq.Enumerable.Single(t.Prisms, p => p.Label.StartsWith(Fdp.Toolkit.Terrain.DitchPresets.DugoutRoofLabel, System.StringComparison.Ordinal));
-            var (under, underDamage) = FpvBurstOn(t, new System.Numerics.Vector3(0f, -43.25f, roof.TopZ + 0.1f), new System.Numerics.Vector3(0f, -43.25f, -2f));
+            var t = HeavyRoofWorld();
+            var (under, underDamage) = FpvBurstOn(t, new System.Numerics.Vector3(0f, -43f, 2.8f), new System.Numerics.Vector3(0f, -43f, 0f));
             var (open, openDamage) = FpvBurstOn(t, new System.Numerics.Vector3(20f, 20f, 0.1f), new System.Numerics.Vector3(21f, 20f, 0f));
-            System.Console.WriteLine($"CE13020 measured: under the 0.7 m log-earth roof: fragExposure {under.FragmentExposure} blastFall {under.BlastFalloff:F3} barrier {under.BlastBarrier:G4} shadow {under.BlastShadow:F2} blastDamage {under.BlastDamage:G4} total {underDamage:G4}; in the open total {openDamage:F1}");
-            Assert.Equal(0f, under.FragmentExposure);                         // the timber-like 84 mm stops every fragment line
+            Assert.Equal(0f, under.FragmentExposure);
             Assert.Equal(0f, under.FragmentDamage);
             Assert.Contains(Fdp.Toolkit.Terrain.DitchPresets.DugoutRoofLabel, under.ShieldedBy);
-            Assert.Equal(1f, under.BlastShadow, 3);                           // a closed barrier is not diffracted round …
-            Assert.True(under.BlastBarrier < 0.01f, $"barrier {under.BlastBarrier}");   // … it takes exp(−R/100), R = 800 mm/m × the path
-            Assert.True(underDamage < 1f, $"the man under the roof took {underDamage}");
+            Assert.Equal(1f, under.BlastShadow, 3);
+            Assert.True(under.BlastBarrier < 0.01f, $"barrier {under.BlastBarrier}");
+            Assert.True(underDamage < 1f, $"the man under the heavy roof took {underDamage}");
             Assert.True(openDamage > 500f * System.Math.Max(underDamage, 0.01f), $"in the open {openDamage}, under the roof {underDamage}");
         }
 
-
+        /// <summary>
+        /// ⭐⭐ <c>CE-13036</c> (VT-6, VT-10; R-3130 realism) — the dugout's THIN roof of branches stops NOTHING: the same FPV warhead burst on it reaches the man on the boards 1.5 m below (fragments through it, no closed barrier,
+        /// the open-obstacle shadow at most) — he is wounded. Survival is the drone not finding him (its sight: <c>TerrainWorldQueryTests</c>), not the roof. 🔴 Red-proof: the roof a log-earth closed barrier ⇒ he takes under 1.
+        /// </summary>
+        [Fact]
+        public void CE13036_AnFpvBurstOnTheThinBranchRoof_WoundsTheManUnderIt()
+        {
+            var t = ThinDugoutWorld();
+            var (under, underDamage) = FpvBurstOn(t, new System.Numerics.Vector3(0f, -43.3f, 0.1f), new System.Numerics.Vector3(0f, -43f, -1.5f));
+            System.Console.WriteLine($"CE13036 measured: on the thin roof: fragExposure {under.FragmentExposure:F2} fragDamage {under.FragmentDamage:F1} barrier {under.BlastBarrier:F3} shadow {under.BlastShadow:F3} blast {under.BlastDamage:F1} total {underDamage:F1}");
+            Assert.True(under.FragmentExposure > 0f, "the roof stops no fragment");
+            Assert.True(under.BlastBarrier > 0.9f, $"the roof is no closed barrier: {under.BlastBarrier}");
+            Assert.True(underDamage >= 25f, $"the man under the thin roof is wounded: {underDamage}");
+        }
 
         private static TkbDatabase BuildDatabase()
         {

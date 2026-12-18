@@ -109,6 +109,23 @@ public static class NavDoorways
         List<Volume>? list = null;
         foreach (var s in world.GroundShapes)
         {
+            if (s.Mode == Fdp.Toolkit.Terrain.GroundShapeMode.V)
+            {
+                // ⭐ CE-13036 (VT-1/VT-9) — a V trench (an obstacle) is closed to vehicles, its board floor cheap ground for infantry: per segment a volume of the V's width, spanning below the V's floor to above the ground
+                if (!s.Obstacle) continue;
+                int vArea = Fdp.Toolkit.Terrain.FightingPositions.IsTrench(s) ? TrenchArea : CraterArea;
+                for (int i = 0; i + 1 < s.Polygon.Length; i++)
+                {
+                    var a0 = s.Polygon[i]; var b0 = s.Polygon[i + 1]; var dir = b0 - a0; float len = dir.Length(); if (len < 1e-3f) continue;
+                    dir /= len; var n = new Vector2(-dir.Y, dir.X) * GroundShapes.VHalfWidth;
+                    var m = (a0 + b0) * 0.5f; float g = world.BareGroundHeightAt(m.X, m.Y);
+                    float vlo = g - MathF.Abs(s.Value) - 2f, vhi = g + 2f;
+                    var q4 = new[] { a0 - dir * 0.5f + n, a0 - dir * 0.5f - n, b0 + dir * 0.5f - n, b0 + dir * 0.5f + n };
+                    foreach (var (pa, pb, pd) in new[] { (q4[0], q4[1], q4[2]), (q4[0], q4[2], q4[3]) })
+                        (list ??= new List<Volume>()).Add(new Volume(-1, new float[] { pa.X, vlo, pa.Y, pb.X, vlo, pb.Y, pd.X, vlo, pd.Y }, vlo, vhi) { Area = vArea });
+                }
+                continue;
+            }
             if (!s.Obstacle || s.Polygon.Length != 4) continue;
             var c = (s.Polygon[0] + s.Polygon[2]) * 0.5f;
             float ground = world.BareGroundHeightAt(c.X, c.Y);

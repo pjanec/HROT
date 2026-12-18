@@ -82,6 +82,7 @@ namespace Fdp.Toolkit.Spatial.Eqs
         {
             foreach (var s in world.GroundShapes)
             {
+                if (s.Mode == GroundShapeMode.V) continue;   // ⭐ CE-13036 (VT-9) — a V's cover IS its fighting positions (AddFightingPositions, on the boards): no second source
                 if (s.Mode != GroundShapeMode.Ditch || s.Polygon.Length != 4) continue;
                 float depth = MathF.Abs(s.Value);
                 byte stance = depth >= 1.5f ? (byte)2 : depth >= 0.9f ? (byte)1 : depth >= 0.45f ? (byte)0 : byte.MaxValue;

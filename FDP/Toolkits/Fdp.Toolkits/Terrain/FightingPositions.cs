@@ -56,13 +56,15 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>⭐ <c>CE-13016</c> (DESIGN_Terrain_Height §10.2 TR-1) — THE trench rule, read by the fighting positions below AND the navmesh bake (its floor is
         /// <c>TrenchArea</c>, cheaper ground for infantry): a Ditch-mode OBSTACLE quad 0.9–1.8 m deep. One definition — never a copy.</summary>
         public static bool IsTrench(GroundShape s)
-            => s.Mode == GroundShapeMode.Ditch && s.Obstacle && s.Polygon.Length == 4 && MathF.Abs(s.Value) >= MinDepth && MathF.Abs(s.Value) <= MaxDepth;
+            => (s.Mode == GroundShapeMode.V && s.Obstacle)   // ⭐ CE-13036 (VT-9) — a V trench: its depth for people is its board floor's 1.5 m (inside 0.9–1.8), not the V's 4 m
+               || s.Mode == GroundShapeMode.Ditch && s.Obstacle && s.Polygon.Length == 4 && MathF.Abs(s.Value) >= MinDepth && MathF.Abs(s.Value) <= MaxDepth;
 
         /// <summary>The fighting positions of <paramref name="world"/>'s earthworks, appended to <paramref name="into"/>.</summary>
         public static void Of(TerrainWorld world, List<FightingPosition> into)
         {
             foreach (var s in world.GroundShapes)
             {
+                if (s.Mode == GroundShapeMode.V) { AddV(world, s, into); continue; }
                 if (s.Mode != GroundShapeMode.Ditch || s.Polygon.Length != 4) continue;
                 float depth = MathF.Abs(s.Value);
                 if (depth < MinDepth || depth > MaxDepth) continue;
@@ -88,6 +90,43 @@ namespace Fdp.Toolkit.Terrain
                 }
             }
         }
+
+        /// <summary>
+        /// ⭐ <c>CE-13036</c> (VT-9) — a V earthwork's positions: the depth for people is its BOARD floor's (<see cref="DitchPresets.BoardDepth"/> = 1.5 m, inside <see cref="MinDepth"/>…<see cref="MaxDepth"/>), each position stands ON the boards
+        /// (their surface), facing a bank: a trench a bay every <see cref="BaySpacing"/> m along its centreline, a foxhole (no obstacle) a pair at the middle of its segment.
+        /// </summary>
+        private static void AddV(TerrainWorld world, GroundShape s, List<FightingPosition> into)
+        {
+            var line = s.Polygon;
+            if (line.Length < 2) return;
+            if (!s.Obstacle)
+            {
+                var d = line[^1] - line[0]; if (d.LengthSquared() < 1e-6f) return;
+                d = Vector2.Normalize(d); var across = new Vector2(-d.Y, d.X);
+                var c = (line[0] + line[^1]) * 0.5f;
+                AddOnBoards(world, into, c, across, FightingPositionKind.Foxhole);
+                AddOnBoards(world, into, c, -across, FightingPositionKind.Foxhole);
+                return;
+            }
+            for (int i = 0; i + 1 < line.Length; i++)
+            {
+                var a = line[i]; var d = line[i + 1] - a; float len = d.Length(); if (len < 1e-3f) continue;
+                d /= len; var across = new Vector2(-d.Y, d.X);
+                int n = Math.Max(1, (int)MathF.Ceiling(len / BaySpacing - 1e-3f));
+                for (int k = 0; k < n; k++)
+                {
+                    var p = a + d * ((k + 0.5f) * len / n);
+                    AddOnBoards(world, into, p, across, FightingPositionKind.Trench);
+                    AddOnBoards(world, into, p, -across, FightingPositionKind.Trench);
+                }
+            }
+        }
+
+        /// <summary>⭐ CE-13036 — the BOARD surface at <paramref name="p"/>: the highest surface within reach of a hint 2.8 m over the V's ground — the boards (1.5 m down), not the V's own floor below them and not a screen overhead.</summary>
+        public static float BoardZ(TerrainWorld world, Vector2 p) => world.SurfaceZ(p.X, p.Y, world.GroundHeightAt(p.X, p.Y) + 2.8f);
+
+        private static void AddOnBoards(TerrainWorld world, List<FightingPosition> into, Vector2 p, Vector2 facing, FightingPositionKind kind)
+            => into.Add(new FightingPosition(new Vector3(p, BoardZ(world, p)), facing, DitchPresets.BoardDepth, kind));
 
         private static void Add(TerrainWorld world, List<FightingPosition> into, Vector2 p, Vector2 facing, float depth, FightingPositionKind kind)
             => into.Add(new FightingPosition(new Vector3(p, world.GroundHeightAt(p.X, p.Y)), facing, depth, kind));

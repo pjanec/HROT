@@ -1,5 +1,5 @@
 {
- "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 the modern-front programme (CE-13000). CE-13020 (docs/DESIGN_Ground_Patches_And_Road_Blockage.md \u00a74c-2): the dugout. R-4402: written BEFORE the feature, red until it lands. Row (1) of the design (OverheadCoverTest at his point) has no scenario cue - it is the TerrainEqsTests rail; here the man's place in the shelter stands in for it. Row (4) is the user's: a drone overhead sees the man in the open foxhole, never the man under the roof (the `exposed` cue: the AI's own sight rule, SightNow.Sees).",
+ "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 the modern-front programme (CE-13000). CE-13020 (docs/DESIGN_Ground_Patches_And_Road_Blockage.md \u00a74c-2): the dugout. R-4402: written BEFORE the feature, red until it lands. Row (1) of the design (OverheadCoverTest at his point) has no scenario cue - it is the TerrainEqsTests rail; here the man's place in the shelter stands in for it. Row (4) is the user's: a drone overhead sees the man in the open foxhole, never the man under the roof (the `exposed` cue: the AI's own sight rule, SightNow.Sees). CE-13036 (VT-6): the dugout is a foxhole V with a thin branch roof - row (2) REPLACES 'never wounded' (CE-3583's heavy roof moves to the drone team post): the FPV that hits the roof wounds him; row (4b) is the survival, the drone not seeing him.",
  "runFor": 40,
  "golden": false,
  "expect": [
@@ -10,7 +10,7 @@
     "who": "Blue Dugout",
     "point": [
      620,
-     56.75
+     60
     ],
     "m": 3,
     "fighting": true
@@ -26,14 +26,12 @@
    "atEnd": true
   },
   {
-   "name": "(2) the dugout man is NEVER wounded (health never below its start, 25): the 0.7 m log-earth roof stops every fragment and, as a closed barrier with its own blast resistance, the FPV's blast (0.55 of 150 measured, CE-3583)",
-   "never": {
-    "on": "field",
-    "who": "Blue Dugout",
-    "path": "Health.Current",
-    "op": "<",
-    "value": 24.5
-   }
+   "name": "(2) an FPV that bursts on the thin branch roof wounds the man under it (health below its start, 25, at some time) - the roof hides and stops nothing (CE-13036 VT-6, R-3130)",
+   "on": "field",
+   "who": "Blue Dugout",
+   "path": "Health.Current",
+   "op": "<",
+   "value": 24.5
   },
   {
    "name": "(3) control: the man in the open foxhole is wounded (health below its start, 25, at some time)",

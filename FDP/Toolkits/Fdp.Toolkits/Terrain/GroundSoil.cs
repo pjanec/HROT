@@ -39,7 +39,7 @@ namespace Fdp.Toolkit.Terrain
             var list = new List<(GroundShape, Vector2, Vector2, float)>();
             foreach (var s in shapes)
             {
-                if (s.Mode != GroundShapeMode.Ditch && s.Mode != GroundShapeMode.Lower) continue;
+                if (s.Mode != GroundShapeMode.Ditch && s.Mode != GroundShapeMode.Lower && s.Mode != GroundShapeMode.V) continue;
                 var (min, max) = GroundShapes.Box(s.Polygon);
                 float skirt = GroundShapes.SkirtOf(s);   // the height's own skirt rule
                 list.Add((s, min, max, skirt));

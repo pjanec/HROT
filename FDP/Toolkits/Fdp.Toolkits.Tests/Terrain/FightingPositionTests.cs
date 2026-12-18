@@ -159,18 +159,51 @@ namespace Fdp.Toolkit.Terrain.Tests
         }
 
 
+    
         /// <summary>
-        /// ⭐ <c>CE-13020</c> (MF-1c; §4c-2 DG-2) — a DUGOUT gives only its FRONT hole's two positions: the shelter (2 m deep, past <c>MaxDepth</c>) is no position — a man under the roof cannot fire over a lip.
-        /// 🔴 Red-proof: the shelter 1 m deep ⇒ more than two positions.
+        /// ⭐⭐ <c>CE-13036</c> (VT-9) — the fighting positions of a V: a trench a bay every 2.5 m along its line facing each bank, a foxhole a pair at its middle, EVERY ONE standing ON THE BOARDS (1.5 m down, depth 1.5 — inside 0.9–1.8 although the V is
+        /// 4 m deep, which alone would give none). 🔴 Red-proof: the V's own depth read (4.0 > MaxDepth) ⇒ no position.
         /// </summary>
         [Fact]
-        public void CE13020_ADugoutGivesOnlyItsFrontHolesTwoPositions_TheShelterIsNone()
+        public void CE13036_AVTrench_GivesBaysOnTheBoards_AFoxholeAPair()
         {
+            var trench = DugoutTestWorld.Trench(0f, new Vector2(-20f, 0f), new Vector2(0f, 0f));
+            Assert.True(trench.GroundShapes.Any(FightingPositions.IsTrench));
             var list = new List<FightingPosition>();
-            FightingPositions.Of(DugoutTestWorld.Merged(), list);
-            Assert.Equal(2, list.Count);
-            Assert.All(list, p => Assert.True(Vector2.Distance(new Vector2(p.At.X, p.At.Y), DugoutTestWorld.At) < 0.2f));
-            Assert.All(list, p => Assert.Equal(-1f, p.At.Z, 2));
+            FightingPositions.Of(trench, list);
+            Assert.Equal(2 * 8, list.Count);                                                   // 20 m / 2.5 m, a pair per bay
+            Assert.All(list, p => { Assert.Equal(FightingPositionKind.Trench, p.Kind); Assert.Equal(-DitchPresets.BoardDepth, p.At.Z, 2); Assert.Equal(DitchPresets.BoardDepth, p.Depth, 2); });
+            var fox = DugoutTestWorld.MergeParts(0f, FeatureExpander.OfKind(TerrainFeature.Ground, "fx", "foxhole", 90f, 0f, 1, new Vector2(30f, 30f), Array.Empty<Vector2>(), DugoutTestWorld.Flat(), new TerrainAssets(), Array.Empty<string?>()));
+            var pair = new List<FightingPosition>();
+            FightingPositions.Of(fox, pair);
+            Assert.Equal(2, pair.Count);
+            Assert.All(pair, p => { Assert.Equal(FightingPositionKind.Foxhole, p.Kind); Assert.Equal(-DitchPresets.BoardDepth, p.At.Z, 2); Assert.True(Vector2.Distance(new Vector2(p.At.X, p.At.Y), new Vector2(30f, 30f)) < 0.2f); });
+            Assert.True(Vector2.Dot(pair[0].LipFacing, pair[1].LipFacing) < -0.99f);
+            // a man on the boards IS in the position (the occupant mark), one on the natural ground is not
+            Assert.True(FightingPositions.TryStandingIn(list, new Vector3(-8.75f, 0.1f, -DitchPresets.BoardDepth), new Vector2(0f, 1f), out _));
+            Assert.False(FightingPositions.TryStandingIn(list, new Vector3(-8.75f, 0.1f, 0f), new Vector2(0f, 1f), out _));
         }
-    }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13036</c> (VT-2, VT-9) — the INFANTRY NAVMESH's floor is the BOARDS, everywhere: a man ordered from one end of a 45° trench to the other walks a route whose every waypoint is on the board level (1.5 m down) and within a
+        /// metre of the trench's line — never the V's 4 m floor, never climbing out. 🔴 Red-proof: the boards not emitted ⇒ no walkable floor ⇒ no route (or one on the open ground).
+        /// </summary>
+        [Fact]
+        public void CE13036_TheInfantryNavmeshFloor_IsTheBoards_AlongADiagonalTrench()
+        {
+            var world = DugoutTestWorld.Trench(0f, new Vector2(-30f, -30f), new Vector2(30f, 30f));
+            var nav = (Fdp.Toolkit.Navigation.Recast.DotRecastNavmeshProvider)new Fdp.Toolkit.Navigation.Recast.RecastNavmeshFactory { TileCache = null }.Build(world)!;
+            Span<Fdp.Toolkit.Navigation.NavWaypoint> w = new Fdp.Toolkit.Navigation.NavWaypoint[256];
+            int n = nav.PlanPath(new Vector3(-27f, -27f, -DitchPresets.BoardDepth), new Vector3(27f, 27f, -DitchPresets.BoardDepth), w, (uint)Fdp.Toolkit.Navigation.NavLayerMask.Infantry);
+            Assert.True(n > 1, "a route exists along the boards");
+            for (int i = 0; i + 1 < n; i++)
+                for (int s = 0; s <= 10; s++)
+                {
+                    var p = Vector3.Lerp(w[i].Position, w[i + 1].Position, s / 10f);
+                    float lateral = MathF.Abs(p.X - p.Y) / MathF.Sqrt(2f);                       // distance to the line y = x
+                    Assert.True(lateral < 1.0f, $"the route stays in the trench: ({p.X:0.0}, {p.Y:0.0}) is {lateral:0.0} m from its line");
+                    Assert.InRange(p.Z, -DitchPresets.BoardDepth - 0.35f, -DitchPresets.BoardDepth + 0.35f);   // on the boards, not the V's floor
+                }
+        }
+}
 }

@@ -337,6 +337,13 @@ namespace Fdp.Toolkit.Terrain
                         float value = props["value"] is JsonNode vn ? ReadFloat(vn, where + ".value") : 0f;
                         uint order = props["order"] is JsonNode on ? on.GetValue<uint>() : 0u;
                         string modeText = (string?)props["mode"] ?? "raise";
+                        if (geomType == "LineString" && mode == GroundShapeMode.V)
+                        {
+                            // ⭐ CE-13036 (V-1, VT-1) — a V earthwork: its CENTRELINE is the shape; "obstacle" closes it to vehicles (a trench; a foxhole's walls close it by their slope)
+                            var cl = ReadPositions(geometry["coordinates"], where).Select(p => new Vector2(p.X, p.Y)).ToArray();
+                            groundShapes.Add(new GroundShape(mode, cl, value, order, (string?)props["label"] ?? "") { Obstacle = props["obstacle"]?.GetValue<bool>() ?? false, Group = (string?)props["group"] });
+                            break;
+                        }
                         if (geomType == "LineString" && DitchPresets.Of(modeText) is { } preset)
                         {
                             // ⭐ CE-4593 (P-6) — a ditch / foxhole: its line widened into quads
@@ -349,10 +356,7 @@ namespace Fdp.Toolkit.Terrain
                         foreach (var ring in OuterRings(geometry, geomType, where))
                         {
                             var flatRing = Flatten(ring);
-                            // ⭐ CE-13020 (MF-1c; PLAN_Modern_Front §11.1) — a four-cornered shape may carry a skirt PER SIDE: "skirts": { "back", "front", "side" } (m) against "heading" (degrees, 0 = north,
-                            //   the direction of "front"); and a "group" its union with the other shapes of that name (the deepest wins). No "skirts" ⇒ the uniform rule, as before.
-                            float[]? sides = props["skirts"] is JsonObject sk ? SideSkirtsOf(flatRing, sk, props["heading"] is JsonNode hn2 ? ReadFloat(hn2, where + ".heading") : 0f, where) : null;
-                            groundShapes.Add(new GroundShape(mode, flatRing, value, order, (string?)props["label"] ?? "") { SideSkirts = sides, Group = (string?)props["group"] });
+                            groundShapes.Add(new GroundShape(mode, flatRing, value, order, (string?)props["label"] ?? "") { Group = (string?)props["group"] });
                         }
                         break;
                     }
@@ -691,28 +695,6 @@ namespace Fdp.Toolkit.Terrain
             => props[name] is JsonNode n
                 ? ReadFloat(n, $"{where}.{name}")
                 : throw new ArgumentException($"Terrain world {where}: '{name}' is required.");
-
-        /// <summary>
-        /// ⭐ CE-13020 — the per-side skirts of a four-cornered ground shape: each polygon edge's outward normal against <paramref name="headingDeg"/> (0 = north) decides its skirt — facing the heading
-        /// ⇒ "front", against it ⇒ "back", else "side".
-        /// </summary>
-        private static float[] SideSkirtsOf(Vector2[] poly, JsonObject skirts, float headingDeg, string where)
-        {
-            if (poly.Length != 4) throw new ArgumentException($"Terrain world {where}: per-side skirts need a four-cornered shape (got {poly.Length} corners).");
-            float Get(string k) => skirts[k] is JsonNode n ? ReadFloat(n, where + ".skirts." + k) : throw new ArgumentException($"Terrain world {where}: skirts needs back, front and side.");
-            float back = Get("back"), front = Get("front"), side = Get("side");
-            float a = headingDeg * MathF.PI / 180f;
-            var u = new Vector2(MathF.Sin(a), MathF.Cos(a));
-            var c = Vector2.Zero; foreach (var v in poly) c += v * 0.25f;
-            var result = new float[4];
-            for (int i = 0; i < 4; i++)
-            {
-                var mid = (poly[i] + poly[(i + 1) % 4]) * 0.5f - c;
-                float k = mid.Length() > 1e-6f ? Vector2.Dot(Vector2.Normalize(mid), u) : 0f;
-                result[i] = k > 0.7f ? front : k < -0.7f ? back : side;
-            }
-            return result;
-        }
 
         private static float ReadFloat(JsonNode node, string where)
         {
