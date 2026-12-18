@@ -28,7 +28,7 @@ stale-below: ## 9. The experiment — as built (local branch `exp/ce5060-origin-
 | ⚠ not run on Stechovice in a cluster | user, `2026-11-26`: *"cant you test the principles … on some small terrain"* — village-street's 13–28 s import is longer than the 5 s ejection window, so every principle above is exercised |
 
 ## ⛔ HISTORY — v1 (the nodes report the origin in a LoadPrepareResult, a LoadGeoAggregator) — SUPERSEDED by the review: do not quote it
-known-rot: none
+known-rot: `2026-12-18` (coordinator, CE-13059) — the heartbeat-by-progress does NOT cover the importer's road-corridor stage: `Corridors.Apply` reports nothing inside and ran 18.6 s on `front-line` ⇒ the editor node was ejected 2 / 2; the fix is per-corridor progress in that stage
 known-conflict: none — v2 keeps DESIGN_Geo_Origin.md §4 ⑨ / ⑩ as they are (the master still reads; the node still reads ahead); only the READ changes, to one that cannot import
 related-designs:
   - DESIGN_Geo_Origin.md — OWNS where the origin comes from and §4 ⑨ (the origin set ahead of the bake on a world boundary, CE-2242) and ⑩ (the master publishes); this changes WHO reads the load's origin for ⑩, and what ⑨ does on a first use
