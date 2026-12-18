@@ -496,7 +496,6 @@
    "properties": {
     "mode": "ditch",
     "label": "trench 1",
-    "value": 1.5,
     "order": 3
    }
   },
@@ -1782,7 +1781,6 @@
    "properties": {
     "mode": "ditch",
     "label": "strongpoint 1 (osm 1263263302)",
-    "value": 1.5,
     "order": 3
    }
   },
@@ -1828,7 +1826,6 @@
    "properties": {
     "mode": "ditch",
     "label": "strongpoint 2 (osm 1263849774)",
-    "value": 1.5,
     "order": 3
    }
   },
@@ -1866,7 +1863,6 @@
    "properties": {
     "mode": "ditch",
     "label": "strongpoint 3 (osm 1263849776)",
-    "value": 1.5,
     "order": 3
    }
   },
@@ -1908,7 +1904,6 @@
    "properties": {
     "mode": "ditch",
     "label": "strongpoint 4 (osm 1263849777)",
-    "value": 1.5,
     "order": 3
    }
   },
@@ -1990,7 +1985,6 @@
    "properties": {
     "mode": "ditch",
     "label": "strongpoint 5 (osm 1263849778)",
-    "value": 1.5,
     "order": 3
    }
   },
@@ -2024,7 +2018,6 @@
    "properties": {
     "mode": "ditch",
     "label": "strongpoint 6 (osm 1263849779)",
-    "value": 1.5,
     "order": 3
    }
   },
@@ -2070,7 +2063,6 @@
    "properties": {
     "mode": "ditch",
     "label": "strongpoint 7 (osm 1263849781)",
-    "value": 1.5,
     "order": 3
    }
   },
@@ -2136,7 +2128,6 @@
    "properties": {
     "mode": "ditch",
     "label": "strongpoint 8 (osm 1263849782)",
-    "value": 1.5,
     "order": 3
    }
   },
@@ -2162,7 +2153,6 @@
    "properties": {
     "mode": "ditch",
     "label": "strongpoint 9 (osm 1263849783)",
-    "value": 1.5,
     "order": 3
    }
   },
@@ -2204,7 +2194,6 @@
    "properties": {
     "mode": "ditch",
     "label": "strongpoint 10 (osm 1263849784)",
-    "value": 1.5,
     "order": 3
    }
   },
@@ -2230,7 +2219,6 @@
    "properties": {
     "mode": "ditch",
     "label": "strongpoint 11 (osm 1263849785)",
-    "value": 1.5,
     "order": 3
    }
   },
@@ -2272,7 +2260,6 @@
    "properties": {
     "mode": "ditch",
     "label": "strongpoint 12 (osm 1263849786)",
-    "value": 1.5,
     "order": 3
    }
   },
@@ -2326,7 +2313,6 @@
    "properties": {
     "mode": "ditch",
     "label": "strongpoint 13 (osm 1263849788)",
-    "value": 1.5,
     "order": 3
    }
   },
@@ -2392,7 +2378,6 @@
    "properties": {
     "mode": "ditch",
     "label": "strongpoint 14 (osm 1263849789)",
-    "value": 1.5,
     "order": 3
    }
   },
@@ -2442,7 +2427,6 @@
    "properties": {
     "mode": "ditch",
     "label": "strongpoint 15 (osm 1263849790)",
-    "value": 1.5,
     "order": 3
    }
   },
@@ -2540,7 +2524,6 @@
    "properties": {
     "mode": "ditch",
     "label": "strongpoint 16 (osm 1263849793)",
-    "value": 1.5,
     "order": 3
    }
   },
@@ -2566,7 +2549,6 @@
    "properties": {
     "mode": "ditch",
     "label": "strongpoint 17 (osm 1263850220)",
-    "value": 1.5,
     "order": 3
    }
   },
@@ -2806,7 +2788,6 @@
    "properties": {
     "mode": "ditch",
     "label": "trench 2",
-    "value": 1.2,
     "order": 3
    }
   }

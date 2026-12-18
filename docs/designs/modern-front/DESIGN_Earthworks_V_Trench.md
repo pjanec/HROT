@@ -16,6 +16,7 @@ related-designs:
   - ../animals/DESIGN_Animals.md — §9a OWNS the off-mesh jump links (AB-6) the climb links reuse
   - DESIGN_Drone_War_Behaviours.md — the soldier who hides in a hole under a drone (§6.1)
   - ../IG/DRAFT_Unreal_Image_Generator.md — U-21 draws the ground; scenario decks / prisms are not drawn yet (asked)
+  - DESIGN_Front_Line_Terrain.md — the first IMPORTED terrain whose trenches and foxholes are V features (its input set's ground layer → hrot.features, CE-12022)
 -->
 # Earthworks for people — the V trench, the board floor, climb links
 

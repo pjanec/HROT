@@ -1845,9 +1845,9 @@
    },
    "SimTransform": {
     "Position": [
-     792.4,
-     1885.2,
-     146.32
+     763.9,
+     1893.5,
+     146.91
     ],
     "Rotation": [
      0,
@@ -2056,7 +2056,7 @@
     "Position": [
      1305.0,
      778.3,
-     129.02
+     128.72
     ],
     "Rotation": [
      0,
@@ -2234,14 +2234,14 @@
      "activeTaskId": "00000000-0000-0000-0000-000000000000",
      "tasks": [
       {
-       "taskId": "ce1a9c97-b499-543c-9ccd-4427ea9a7218",
+       "taskId": "27511cfe-0697-548d-b182-457d5d486b3a",
        "executingEngine": "",
        "behaviorName": "Order.Move",
        "behaviorParams": {
         "Location": [
          2112.6,
          1095.0,
-         0
+         138.39
         ],
         "Speed": 2,
         "ArrivalRadius": 0,

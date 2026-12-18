@@ -113,14 +113,19 @@ for t in squad["MissionPlan"]["PlanData"]["tasks"]:
     if t["behaviorName"] == "Order.Defend":
         t["behaviorParams"]["Position"] = local(sx, sy) + [0]
 
-# ② a man placed IN trench 1 (a bay corner west of the squad), standing on the carved floor
-ix, iy = min(trench1, key=lambda p: abs(p[0] + 1200))
+# ② a man placed IN trench 1 west of the squad, ON A BAY: the V trench's fighting positions sit on the boards at the middle of each ~2.5 m
+#    stretch of a segment (FightingPositions.AddV: n = ceil(len / 2.5), bay k at (k + 0.5) len / n), and a man is in one within 0.8 m
+#    (OccupantRadius) — a zig-zag CORNER is up to ~1.25 m from the nearest bay, so he stands on the first bay of the segment nearest x = -1200
+seg = min(range(len(trench1) - 1), key=lambda i: abs((trench1[i][0] + trench1[i + 1][0]) / 2 + 1200))
+(ax, ay), (bx, by_) = trench1[seg], trench1[seg + 1]
+slen = math.hypot(bx - ax, by_ - ay); nb = max(1, math.ceil(slen / 2.5 - 1e-3))
+ix, iy = ax + (bx - ax) * 0.5 / nb, ay + (by_ - ay) * 0.5 / nb
 lone("Blue Trench", "Friend", ix, iy, dz=-1.5, tasks=[{"behaviorName": "HoldStance", "behaviorParams": {"stance": "Standing"}, "triggers": []}], inert=True)
 
-# ③ a runner ordered from one end of trench 2 to the other, walking speed
+# ③ a runner ordered from one end of trench 2 to the other, walking speed — on the boards (1.5 m under the natural ground) at both ends
 r0, r1 = trench2[1], trench2[-2]
-lone("Blue Runner", "Friend", r0[0], r0[1], dz=-1.2,
-     tasks=[{"behaviorName": "Order.Move", "behaviorParams": {"Location": local(*r1) + [0], "Speed": 2, "ArrivalRadius": 0, "RoadUse": "Unspecified", "Lights": "Unset"}, "triggers": []}])
+lone("Blue Runner", "Friend", r0[0], r0[1], dz=-1.5,
+     tasks=[{"behaviorName": "Order.Move", "behaviorParams": {"Location": pos(r1[0], r1[1], -1.5), "Speed": 2, "ArrivalRadius": 0, "RoadUse": "Unspecified", "Lights": "Unset"}, "triggers": []}])
 t2 = LineString(trench2)
 open_pts = []
 for f in (0.2, 0.4, 0.6, 0.8):

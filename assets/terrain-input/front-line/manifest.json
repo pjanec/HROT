@@ -53,8 +53,8 @@
       "features": 0
     },
     "ground/ground.geojson": {
-      "sha256": "79cea32d136f8b51090c005bc2b826f344c5264825f276d465ed7e9cfcd372a8",
-      "bytes": 35288,
+      "sha256": "18969156e7618abd05938b262d05dfd2fd973cb4deb43494bcda65b977ad66c0",
+      "bytes": 34946,
       "features": 81
     },
     "heights/heights.f32": {

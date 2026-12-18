@@ -10,7 +10,9 @@ features (input set ground/ground.geojson -> the importer -> world `ground` feat
                 joined along the windbreak east of the road); foxholes every 60 m, 7 m in front (north)
   strongpoint   every other OSM barrier=ditch inside the box, kept as mapped (the zig-zag cluster where the line crosses the Orikhiv-Tokmak road)
   at-ditch      an anti-tank ditch 450 m in front of trench 1 (the research's 300-600 m), offset from it and smoothed; a spoil berm 10 m behind it (south)
-  trench 2      the second, older line ~1 km behind: along the diagonal windbreak at y ~ -1100 (where OSM maps a short ditch too), shallower (1.2 m)
+  trench 2      the second, older line ~1 km behind: along the diagonal windbreak at y ~ -1100 (where OSM maps a short ditch too)
+  (every trench and foxhole is written with NO depth: the importer makes it a V-trench feature - the V, a 1 m board floor 1.5 m down, its
+   fighting positions and climb links - DESIGN_Earthworks_V_Trench.md, R-4410; CE-12022)
   windbreaks    every NARROW wood (mean width < 40 m: a planted shelterbelt, OSM natural=wood) gets a shelterbelt density, 1000 trees / ha (3 x 3 m
                 planting) instead of the forest default 115 (OSM gives none) - HROT hides a man in woods by density x depth (TerrainWoods), so at
                 115 / ha a man 16 m inside a belt was seen at 300 m (the scenario's row 5); at 1000 he is hidden and one at its edge is still seen
@@ -36,7 +38,6 @@ from shapely.ops import linemerge, unary_union
 
 TRENCH1_WAYS = ["1208601162", "1263849772"]   # the long mapped line along the ridge windbreak, and its piece east of the road
 TRENCH1_EAST_END = (1450.0, 300.0)            # the windbreak goes on east of the mapped piece (woods.geojson) — the line follows it
-TRENCH_DEPTH, TRENCH2_DEPTH = 1.5, 1.2
 BAY, BAY_SWING = 30.0, 4.0                    # a trench is traversed: 30 m legs, 4 m either side of the line (research: 2023-style zig-zag)
 FOXHOLE_EVERY, FOXHOLE_AHEAD = 60.0, 7.0
 AT_AHEAD, BERM_AHEAD = 450.0, 440.0           # in front (north) of trench 1; the spoil berm on the defender's side of the ditch
@@ -132,7 +133,7 @@ def main():
         east = LineString(list(east.coords)[::-1])
     main_line = LineString(list(west.coords) + list(east.coords) + [TRENCH1_EAST_END]).intersection(inner)
     main_line = max(parts(main_line), key=lambda g: g.length)
-    feats.append(feature(zigzag(main_line, BAY_SWING, BAY), "ditch", "trench 1", TRENCH_DEPTH, order=3))
+    feats.append(feature(zigzag(main_line, BAY_SWING, BAY), "ditch", "trench 1", order=3))
     d, k = FOXHOLE_EVERY / 2, 1
     while d < main_line.length:
         p, q = main_line.interpolate(d - 1), main_line.interpolate(d + 1)
@@ -150,7 +151,7 @@ def main():
             continue
         for g in parts(ditches[i].intersection(inner)):
             if g.length >= 20 and not g.within(Point(TRENCH2_NEAR).buffer(400)):
-                feats.append(feature([(round(x, 2), round(y, 2)) for x, y in g.coords], "ditch", f"strongpoint {k} (osm {i})", TRENCH_DEPTH, order=3))
+                feats.append(feature([(round(x, 2), round(y, 2)) for x, y in g.coords], "ditch", f"strongpoint {k} (osm {i})", order=3))
                 k += 1
 
     # the anti-tank ditch and its spoil berm, in front of trench 1
@@ -175,7 +176,7 @@ def main():
     half = min(math.dist(a0, b1), math.dist(a1, b0)) / 2
     t2 = axis.offset_curve(half + 8).intersection(inner)
     t2 = max(parts(t2), key=lambda g: g.length)
-    feats.append(feature(zigzag(t2, BAY_SWING, BAY), "ditch", "trench 2", TRENCH2_DEPTH, order=3))
+    feats.append(feature(zigzag(t2, BAY_SWING, BAY), "ditch", "trench 2", order=3))
 
     out = os.path.join(a.input, "ground")
     os.makedirs(out, exist_ok=True)
