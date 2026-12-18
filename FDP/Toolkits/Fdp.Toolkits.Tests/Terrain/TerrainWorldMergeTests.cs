@@ -903,6 +903,29 @@ namespace Fdp.Toolkit.Terrain.Tests
         }
 
         /// <summary>
+        /// ⭐ <c>CE-11126</c> — what an image generator receives (<see cref="ScenarioTerrain.PartsOf"/> → DPS <c>TerrainPart</c>) for a net, a dugout's thin roof and a trench's boards: a prism keeps its
+        /// explicit <c>baseZ</c> (a net canopy 4.5 m over the ground, a curtain and the roof from the ground), a board slab carries the material <c>boards</c>.
+        /// 🔴 Red-proofs: <c>PartsOf</c> sends a prism's BaseZ as 0 (the canopy lands on the ground) · the board slab without its material.
+        /// </summary>
+        [Fact]
+        public void CE11126_TheParts_AnImageGeneratorDraws_KeepTheirBaseZ_AndTheBoardsSayBoards()
+        {
+            var net = ScenarioTerrain.PartsOf(ScenarioMerged(DugoutTestWorld.Flat(NetTestWorld.GroundZ), NetTestWorld.Parts().ToArray())).Where(p => p.Label.StartsWith("nt/", StringComparison.Ordinal)).ToList();
+            Assert.Equal(30, net.Count);
+            Assert.All(net, p => { Assert.Equal(ScenarioPartKind.Building, p.Kind); Assert.Equal("anti-drone-net", p.Material); });
+            Assert.All(net.Where(p => p.Label.EndsWith("/canopy", StringComparison.Ordinal)), p => Assert.Equal(NetTestWorld.GroundZ + FeatureExpander.NetHeight, p.BaseZ, 2));
+            Assert.All(net.Where(p => p.Label.Contains("/curtain-", StringComparison.Ordinal)), p => Assert.Equal(NetTestWorld.GroundZ, p.BaseZ, 2));
+
+            const float ground = 3f;
+            var dugout = ScenarioTerrain.PartsOf(ScenarioMerged(DugoutTestWorld.Flat(ground), DugoutTestWorld.Parts(0f, 0f, ground).ToArray()));
+            var roof = Assert.Single(dugout, p => p.Material == "branches");
+            Assert.Equal(ground, roof.BaseZ, 2);
+            var boards = dugout.Where(p => p.Label.Contains("/boards/", StringComparison.Ordinal)).ToList();
+            Assert.NotEmpty(boards);
+            Assert.All(boards, b => { Assert.Equal(ScenarioPartKind.Slab, b.Kind); Assert.Equal(DitchPresets.BoardMaterial, b.Material); Assert.All(b.Points, q => Assert.Equal(ground - DitchPresets.BoardDepth, q.Z, 2)); });
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-13021</c> (NR-1) — the net is DRAWN (a catcher is never a volume effect: a cloud with sight and no blocking movement is not), and every OTHER material of the shared library is as it was:
         /// no <c>catchesFlyers</c>, and the volume-effect test unchanged. 🔴 Red-proof: <c>IsVolumeEffect</c> without the catcher clause ⇒ the net is a cloud and is not drawn.
         /// </summary>

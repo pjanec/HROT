@@ -245,7 +245,7 @@ namespace Fdp.Toolkit.Terrain
                 var ring = new[] { a2 + n, a2 - n, b2 - n, b2 + n };
                 var coords = new JsonArray();
                 foreach (var p in ring.Append(ring[0])) coords.Add(new JsonArray(Round(p.X), Round(p.Y), Round(baseWorld.GroundHeightAt(p.X, p.Y) - DitchPresets.BoardDepth)));
-                var props = new JsonObject { ["kind"] = "slab", ["label"] = key + "/boards/" + i };
+                var props = new JsonObject { ["kind"] = "slab", ["material"] = DitchPresets.BoardMaterial, ["label"] = key + "/boards/" + i };   // ⭐ CE-11126 — named so an image generator draws boards, not a bridge deck
                 yield return Feature(props, new JsonObject { ["type"] = "Polygon", ["coordinates"] = new JsonArray(coords) });
             }
         }

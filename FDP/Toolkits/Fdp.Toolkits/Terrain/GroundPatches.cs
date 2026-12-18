@@ -455,6 +455,8 @@ namespace Fdp.Toolkit.Terrain
         public const string Dugout = "dugout";
         /// <summary>A V's depth at its line (m), the board floor's depth below the natural ground (m) and its width (m) — VT-1 / VT-2.</summary>
         public const float VDepth = 4f, BoardDepth = 1.5f, BoardWidth = 1f;
+        /// <summary>⭐ CE-11126 — the board floor's material name on its slab (sent to an image generator as the part's material; the walkable slab itself ignores it).</summary>
+        public const string BoardMaterial = "boards";
         /// <summary>A foxhole's V is a segment this long along its heading (m): the 2.25…3.75 of the layout.</summary>
         public const float FoxholeVLength = 1.5f;
         /// <summary>The dugout's thin roof, in the foxhole's frame (u along its heading from the centre, v across), m: over most of the hole, the end toward +u left open (the layout's ROOF).</summary>
