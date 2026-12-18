@@ -157,9 +157,19 @@ namespace Fdp.Toolkit.Combat
         {
             float t = 1f;
             for (int i = 0; i < crossings.Count; i++)
-                if (IsClosedBarrier(crossings[i])) t *= BarrierTransmission(crossings[i].Loss);
+                if (IsClosedBarrier(crossings[i])) t *= BarrierTransmission(BlastResistanceOf(crossings[i]));
             return t;
         }
+
+        /// <summary>
+        /// ⭐ <c>CE-3583</c> / <c>CE-13020</c> — what a CLOSED barrier weighs against a BLAST (mm RHA): the material's own <c>blastResistanceMmRhaPerM</c> × the path through it when the library gives one
+        /// (a log-and-earth roof: a metre of fill takes far more of a blast's impulse than its fragment resistance says), else the crossing's fragment resistance — so every material without the field,
+        /// and every building, gives exactly the number it always did.
+        /// </summary>
+        public static float BlastResistanceOf(in TraceCrossing c)
+            => c.Material is { } name && Fdp.Toolkit.Terrain.TerrainMaterialLibrary.Shared.TryGet(name, out var m) && m.BlastResistanceMmRhaPerMetre is float perMetre
+                ? perMetre * c.PathMetres
+                : c.Loss;
 
         /// <summary>
         /// The deepest terrain shadow on the line to the target's HIGHEST body point (<paramref name="horizontalLength"/> m long): an

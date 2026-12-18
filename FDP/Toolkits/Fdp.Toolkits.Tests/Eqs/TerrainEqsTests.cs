@@ -1345,5 +1345,33 @@ namespace Fdp.Toolkit.Spatial.Eqs.Tests
             new OverheadCoverTest().ExecuteBatch(Entity.Null, ref sensor, _repo, c);
             Assert.Equal(new[] { 0L, -1L }, c.Select(p => p.EntityId).ToArray());
         }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13020</c> (the reconcile note's EQS ask; DG-3) — a SHELTER-type query (a grid of points, then <see cref="OverheadCoverTest"/> — <c>FindShelter</c>'s shape, on a 1 m grid as a soldier would ask) over a dugout
+        /// offers points UNDER THE ROOF, on the shelter floor, and none in the open: the grid's placement and the cover test both see the floor 2 m under the roof (<c>TryStandAt</c>'s band, <c>InsideSolid</c>'s Z form).
+        /// 🔴 Red-proof: the XY-only footprint test back in <c>TryStandAt</c> ⇒ no point under the roof.
+        /// </summary>
+        [Fact]
+        public void CE13020_AShelterQuery_OffersTheDugoutsShelterFloor_AndNoOpenGround()
+        {
+            _repo.SetSingletonManaged(Fdp.Toolkit.Terrain.Tests.DugoutTestWorld.Merged());
+            var self = At(0, -30);
+            var sensor = new EqsSensor { SearchRadius = 20f, ContextSlot0 = self };
+            var buf = new EqsResult[2048];
+            int n = new GridGenerator { AnchorSlot = 0, Spacing = 1f }.Generate(Entity.Null, ref sensor, _repo, buf);
+            Assert.True(n > 100, "the grid proposes points");
+            new OverheadCoverTest().ExecuteBatch(Entity.Null, ref sensor, _repo, buf.AsSpan(0, n));
+            var kept = buf.Take(n).Where(r => r.EntityId != -1L).ToList();
+            Assert.NotEmpty(kept);
+            // y of the shelter floor: u 0…2.5 behind the click (0, −40): −44.5 … −42; the roof reaches 1 m past the walls: −46.5 … −42
+            Assert.All(kept, r => { Assert.InRange(r.PositionY, -46.5f, -42f); Assert.InRange(MathF.Abs(r.PositionX), 0f, 3f); });
+            Assert.Contains(kept, r => r.PositionZ < -1.9f && MathF.Abs(r.PositionX) <= 1f && r.PositionY is >= -44.5f and <= -42f);   // a point ON the shelter floor
+            // ⭐ the Z form of InsideSolid: at the floor the roof is overhead (no solid), at the natural ground level it is the solid he would stand IN
+            var world = Fdp.Toolkit.Terrain.Tests.DugoutTestWorld.Merged();
+            var over = Fdp.Toolkit.Terrain.Tests.DugoutTestWorld.ShelterCentre;
+            Assert.False(EqsTerrainSight.InsideSolid(world, over, -2f));
+            Assert.True(EqsTerrainSight.InsideSolid(world, over, 0.2f));
+            Assert.True(EqsTerrainSight.InsideSolid(world, over));   // the XY form, unchanged: the footprint is solid
+        }
     }
 }

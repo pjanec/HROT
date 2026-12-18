@@ -197,13 +197,13 @@ namespace Fdp.Toolkit.Terrain
         }
 
         /// <summary>⭐ CE-4593 (P-6, G-26, G-36) — a ditch's part: its line (a ditch) or a foxhole's rectangle at its click and heading, with its depth and width.</summary>
-        private static JsonObject Ditch(string label, string mode, float depth, float width, uint order, Vector2 at, float headingDeg, IReadOnlyList<Vector2> points, string where, float length = 0f)
+        private static JsonObject Ditch(string label, string mode, float depth, float width, uint order, Vector2 at, float headingDeg, IReadOnlyList<Vector2> points, string where)
         {
             var props = new JsonObject { ["kind"] = "ground", ["mode"] = mode, ["value"] = Round(depth), ["width"] = Round(width), ["order"] = order, ["label"] = label };
             if (mode == "foxhole")
             {
                 float a = headingDeg * MathF.PI / 180f;
-                var d = new Vector2(MathF.Sin(a), MathF.Cos(a)) * ((length > 0f ? length : DitchPresets.FoxholeLength) * 0.5f);   // heading 0 = north
+                var d = new Vector2(MathF.Sin(a), MathF.Cos(a)) * (DitchPresets.FoxholeLength * 0.5f);   // heading 0 = north
                 var line = new[] { at - d, at + d };
                 var coords = new JsonArray(); foreach (var p in line) coords.Add(new JsonArray(Round(p.X), Round(p.Y)));
                 return Feature(props, new JsonObject { ["type"] = "LineString", ["coordinates"] = coords });
@@ -214,10 +214,9 @@ namespace Fdp.Toolkit.Terrain
         }
 
         /// <summary>
-        /// ⭐ <c>CE-13020</c> (MF-1c; §4c-2 DG-1) — a DUGOUT at <paramref name="at"/> and <paramref name="headingDeg"/> (0 = north): ① the fighting hole (the foxhole preset, centred on the click), ② the shelter
-        /// beside it along the heading (starting where ① ends: <see cref="DitchPresets.DugoutShelterLength"/> × <see cref="DitchPresets.DugoutShelterWidth"/> × <see cref="DitchPresets.DugoutShelterDepth"/>, a foxhole-mode part)
-        /// and ③ a timber ROOF prism over ② (+ <see cref="DitchPresets.DugoutRoofMargin"/> on the back and the sides), <c>baseZ</c> the lowest natural ground under it (written explicitly). ① is drawn after ② so its floor is its own where the two skirts meet.
-        /// A pick's <paramref name="pad"/> (the hole's depth override) applies to ① only.
+        /// ⭐ <c>CE-13020</c> (MF-1c; §4c-2, PLAN_Modern_Front §11.1) — a DUGOUT at <paramref name="at"/> (the fighting hole's centre) and <paramref name="headingDeg"/> (0 = north, toward the enemy): ① the fighting hole
+        /// and ② the shelter behind it (floors and per-side skirts: <see cref="DitchPresets"/>), one union <c>group</c> (the deeper wins), and ③ the log-earth ROOF prism over the shelter and 1 m past its walls, resting on the lowest
+        /// natural ground under it. A pick's <paramref name="pad"/> (the hole's depth override) applies to ① only.
         /// </summary>
         private static IReadOnlyList<JsonObject> Dugout(string key, float pad, uint seed, Vector2 at, float headingDeg, TerrainWorld baseWorld, string where)
         {
@@ -225,22 +224,32 @@ namespace Fdp.Toolkit.Terrain
             float a = headingDeg * MathF.PI / 180f;
             var dir = new Vector2(MathF.Sin(a), MathF.Cos(a));   // heading 0 = north
             var side = new Vector2(dir.Y, -dir.X);
-            float start = DitchPresets.FoxholeLength * 0.5f, len = DitchPresets.DugoutShelterLength;
-            var shelterAt = at + dir * (start + len * 0.5f);
-            var front = Ditch(key + "/0", "foxhole", pad > 0f ? pad : fox.Depth, fox.Width, seed + 1u, at, headingDeg, Array.Empty<Vector2>(), where);
-            var shelter = Ditch(key + "/1", "foxhole", DitchPresets.DugoutShelterDepth, DitchPresets.DugoutShelterWidth, seed, shelterAt, headingDeg, Array.Empty<Vector2>(), where, len);
-            float hw = DitchPresets.DugoutShelterWidth * 0.5f + DitchPresets.DugoutRoofMargin, far = start + len + DitchPresets.DugoutRoofMargin;
-            var near0 = at + dir * start;
-            var ring = new[] { near0 - side * hw, near0 + side * hw, at + dir * far + side * hw, at + dir * far - side * hw };
+            var origin = at - dir * DitchPresets.DugoutClickU;
+            Vector2 P(float u, float v) => origin + dir * u + side * v;
+            Vector2[] Rect(float u0, float u1, float halfV) => new[] { P(u0, -halfV), P(u1, -halfV), P(u1, halfV), P(u0, halfV) };
+            JsonObject Pit(string label, Vector2[] floor, float depth, float back, float side_, float front)
+            {
+                var props = new JsonObject
+                {
+                    ["kind"] = "ground", ["mode"] = "foxhole", ["value"] = Round(depth), ["order"] = seed, ["label"] = label, ["group"] = key + "/pits", ["heading"] = Round(headingDeg),
+                    ["skirts"] = new JsonObject { ["back"] = Round(back), ["side"] = Round(side_), ["front"] = Round(front) },
+                };
+                return Feature(props, new JsonObject { ["type"] = "Polygon", ["coordinates"] = new JsonArray(Ring(floor)) });
+            }
+            var hole = Pit(key + "/0", Rect(DitchPresets.DugoutHoleU0, DitchPresets.DugoutHoleU0 + DitchPresets.FoxholeLength, fox.Width * 0.5f), pad > 0f ? pad : fox.Depth,
+                           fox.Depth * 1.5f, fox.Depth * 1.5f, fox.Depth * 1.5f);
+            var shelter = Pit(key + "/1", Rect(0f, DitchPresets.DugoutShelterLength, DitchPresets.DugoutShelterWidth * 0.5f), DitchPresets.DugoutShelterDepth,
+                              DitchPresets.DugoutShelterSkirtBack, DitchPresets.DugoutShelterSkirtSide, DitchPresets.DugoutShelterSkirtFront);
+            var roofRing = Rect(DitchPresets.DugoutRoofU0, DitchPresets.DugoutShelterLength, DitchPresets.DugoutRoofHalfWidth);
             // ⭐ the roof rests on the LOWEST natural ground under it, written EXPLICITLY: an overlay's own parse has no ground, so the parser's default base would be 0 (measured on city-battle, whose ground is 2.0 m:
             //   the roof came out at 0..0.7, buried in the hill beside it) — the base world's ground is known here, as a house's pad (G-33).
             float baseZ = float.PositiveInfinity;
             var centre = Vector2.Zero;
-            foreach (var c in ring) { baseZ = MathF.Min(baseZ, baseWorld.GroundHeightAt(c.X, c.Y)); centre += c * 0.25f; }
+            foreach (var c in roofRing) { baseZ = MathF.Min(baseZ, baseWorld.GroundHeightAt(c.X, c.Y)); centre += c * 0.25f; }
             baseZ = MathF.Min(baseZ, baseWorld.GroundHeightAt(centre.X, centre.Y));
-            var props = new JsonObject { ["kind"] = "prism", ["material"] = DitchPresets.DugoutRoofMaterial, ["height"] = Round(DitchPresets.DugoutRoofHeight), ["baseZ"] = Round(baseZ), ["label"] = DitchPresets.DugoutRoofLabel + "/" + key };
-            var roof = Feature(props, new JsonObject { ["type"] = "Polygon", ["coordinates"] = new JsonArray(Ring(ring)) });
-            return new[] { front, shelter, roof };
+            var props2 = new JsonObject { ["kind"] = "prism", ["material"] = DitchPresets.DugoutRoofMaterial, ["height"] = Round(DitchPresets.DugoutRoofHeight), ["baseZ"] = Round(baseZ), ["label"] = DitchPresets.DugoutRoofLabel + "/" + key };
+            var roof = Feature(props2, new JsonObject { ["type"] = "Polygon", ["coordinates"] = new JsonArray(Ring(roofRing)) });
+            return new[] { hole, shelter, roof };
         }
 
         private static JsonObject Area(string surface, string label, IReadOnlyList<Vector2> points, float? density, string where)

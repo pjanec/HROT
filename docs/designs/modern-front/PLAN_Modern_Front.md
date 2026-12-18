@@ -179,6 +179,8 @@ needs behaviors and waits for their MF-1 / trench batches.
 
 ### 11.1 The dugout's geometry (CE-13020) — ⭐ THE SHAPE, reconciled `2026-12-17`
 
+📄 **As built `2026-12-18`:** [DESIGN_Ground_Patches_And_Road_Blockage §4c-2](../../DESIGN_Ground_Patches_And_Road_Blockage.md) — the per-side skirt (`GroundShape.SideSkirts`), the union of the two holes, the 0.7 m `log-earth` roof and its blast resistance (CE-3583).
+
 🔒 User: *"What the shape of the hole with roofed shelter will be? How can we give it to the Unreal if we don't know the shape? We need to design it.
 We can have some simplified design. … The hole shelter must be usable by AI game players and must provide cover from drones."*
 

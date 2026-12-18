@@ -1,5 +1,5 @@
 {
- "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 the modern-front programme (CE-13000). CE-13020 (docs/DESIGN_Ground_Patches_And_Road_Blockage.md \u00a74c-2): the dugout. R-4402: written BEFORE the feature, red until it lands. Row (1) of the design (OverheadCoverTest at his point) has no scenario cue - it is the TerrainEqsTests rail; here the man's place in the shelter stands in for it. Row (2) reads SURVIVES, not 'never wounded': the FPV's 150-point blast through even 1.6 m of timber leaves ~21 on a 25-point man (Hrot.Core.Tests NedTkbBuilderCombatTests.CE13020_AnFpvBurst...).",
+ "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 the modern-front programme (CE-13000). CE-13020 (docs/DESIGN_Ground_Patches_And_Road_Blockage.md \u00a74c-2): the dugout. R-4402: written BEFORE the feature, red until it lands. Row (1) of the design (OverheadCoverTest at his point) has no scenario cue - it is the TerrainEqsTests rail; here the man's place in the shelter stands in for it. Row (4) is the user's: a drone overhead sees the man in the open foxhole, never the man under the roof (the `exposed` cue: the AI's own sight rule, SightNow.Sees).",
  "runFor": 40,
  "golden": false,
  "expect": [
@@ -10,7 +10,7 @@
     "who": "Blue Dugout",
     "point": [
      620,
-     62.7
+     56.75
     ],
     "m": 3,
     "fighting": true
@@ -26,13 +26,13 @@
    "atEnd": true
   },
   {
-   "name": "(2) the dugout man SURVIVES the burst on his roof (health never at 0): the roof stops every fragment and, as a closed 1.6 m timber barrier, takes the FPV's blast from 150 to ~21 (a man has 25) - measured CE-13020 DG-4. 'Never wounded' is not reachable: the blast is never zero",
+   "name": "(2) the dugout man is NEVER wounded (health never below its start, 25): the 0.7 m log-earth roof stops every fragment and, as a closed barrier with its own blast resistance, the FPV's blast (0.55 of 150 measured, CE-3583)",
    "never": {
     "on": "field",
     "who": "Blue Dugout",
     "path": "Health.Current",
-    "op": "<=",
-    "value": 0
+    "op": "<",
+    "value": 24.5
    }
   },
   {
@@ -42,6 +42,21 @@
    "path": "Health.Current",
    "op": "<",
    "value": 24.5
+  },
+  {
+   "name": "(4) the drone overhead sees the man crouched in the open foxhole ...",
+   "on": "exposed",
+   "who": "Blue Foxhole",
+   "by": "Drone F"
+  },
+  {
+   "name": "(4) ... and, once it is OVERHEAD (the last 0.75 s of its dive, 17.5 s on, the drone within ~25 m of the roof), never the man under the roof - from farther out, low, it can see down the open ramp into the shelter's mouth, as it should",
+   "never": {
+    "on": "exposed",
+    "who": "Blue Dugout",
+    "by": "Drone D"
+   },
+   "after": 17.5
   }
  ]
 }

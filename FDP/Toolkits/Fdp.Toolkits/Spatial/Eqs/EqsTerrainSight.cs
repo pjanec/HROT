@@ -67,6 +67,13 @@ namespace Fdp.Toolkit.Spatial.Eqs
             => world.InsideFootprint(p.X, p.Y);
 
         /// <summary>
+        /// ⭐ <c>CE-13020</c> (DG-3, the reconcile note's EQS ask) — the Z-BAND form of <see cref="InsideSolid(TerrainWorld, Vector2)"/>: is a man standing at <paramref name="standingZ"/> at <paramref name="p"/> inside a solid
+        /// (its band meets <c>standingZ − 0.05 … standingZ + 1.8</c>)? A dugout's roof 2 m over the shelter floor is not one; a block or a building he would stand ON or in is. Same rule as <c>TryStandAt</c>.
+        /// </summary>
+        public static bool InsideSolid(TerrainWorld world, Vector2 p, float standingZ)
+            => world.InsideFootprint(p.X, p.Y, standingZ - TerrainWorldQuery.StandingTolerance, standingZ + TerrainWorldQuery.StandingHeight);
+
+        /// <summary>
         /// Puts a sampled point on the ground: Z from <see cref="TerrainWorld.SurfaceZ"/> (the surface reachable from
         /// <paramref name="zHint"/>), rejected inside a solid. Without a terrain the point keeps <paramref name="zHint"/>.
         /// </summary>

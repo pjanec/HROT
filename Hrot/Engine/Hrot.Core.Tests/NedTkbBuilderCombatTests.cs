@@ -1479,27 +1479,28 @@ namespace Hrot.Map.Common.Tests
         }
 
         /// <summary>
-        /// ⭐⭐ <c>CE-13020</c> (MF-1c; docs/DESIGN_Ground_Patches_And_Road_Blockage.md §4c-2 DG-4) — the dugout roof against the REAL FPV warhead (6016, through the real <c>AreaEffectSystem</c>): a burst on the roof stops EVERY
-        /// fragment (the timber prism's resistance), and the roof is a CLOSED barrier (its label prefix) so the blast takes <c>exp(−R/100)</c> with R the roof's resistance (1.6 m of timber = 192 mm ⇒ 0.147) —
-        /// the man on the shelter floor takes 21 where a man in the open takes 616. 📐 Measured ladder, a man 1.97 m under the burst, blast damage (a man has 25): 0.7 m open (shadow floor 0.3) 45 · 0.7 m closed
-        /// (0.43) 65 · 1.2 m closed (0.237) 35.5 · 1.6 m closed (0.147) 21. 🔴 Red-proofs: the roof not a closed barrier ⇒ barrier 1, shadow 0.3 ⇒ 45 · the roof 0.7 m ⇒ 65 ⇒ both lethal.
+        /// ⭐⭐ <c>CE-13020</c> (MF-1c; §4c-2 DG-4) / <c>CE-3583</c> — the dugout roof against the REAL FPV warhead (6016, through the real <c>AreaEffectSystem</c>): a burst on the 0.7 m log-earth roof stops EVERY fragment
+        /// (timber-like resistance), and the roof is a CLOSED barrier with its own BLAST resistance (800 mm RHA per metre, <c>materials.json</c>) so the man on the shelter floor takes under 1 damage where a man in the open
+        /// takes 616. 📐 Measured ladder (this rail's earlier form, a man 1.97 m under the burst, his 25 health): 0.7 m of timber open 45 · closed 65 · 1.2 m 35.5 · 1.6 m 21 — the thin-panel law (120 mm/m) was the problem,
+        /// not the thickness. 🔴 Red-proofs: the roof not a closed barrier ⇒ shadow 0.3 ⇒ 45 · the blast field dropped ⇒ 0.43 ⇒ 65.
         /// </summary>
         [Fact]
-        public void CE13020_AnFpvBurstOnTheDugoutRoof_StopsEveryFragment_AndTheClosedRoofLeavesTheManUnderItAlive()
+        public void CE13020_AnFpvBurstOnTheDugoutRoof_StopsEveryFragment_AndTheClosedLogEarthRoofLeavesTheManUnderItUnhurt()
         {
             var t = DugoutWorld();
             var roof = System.Linq.Enumerable.Single(t.Prisms, p => p.Label.StartsWith(Fdp.Toolkit.Terrain.DitchPresets.DugoutRoofLabel, System.StringComparison.Ordinal));
-            float top = roof.TopZ;
-            var (under, underDamage) = FpvBurstOn(t, new System.Numerics.Vector3(0f, -37.75f, top + 0.1f), new System.Numerics.Vector3(0f, -37.75f, -1.97f));
+            var (under, underDamage) = FpvBurstOn(t, new System.Numerics.Vector3(0f, -43.25f, roof.TopZ + 0.1f), new System.Numerics.Vector3(0f, -43.25f, -2f));
             var (open, openDamage) = FpvBurstOn(t, new System.Numerics.Vector3(20f, 20f, 0.1f), new System.Numerics.Vector3(21f, 20f, 0f));
-            Assert.Equal(0f, under.FragmentExposure);                         // the 84-192 mm of timber stops every fragment line
+            System.Console.WriteLine($"CE13020 measured: under the 0.7 m log-earth roof: fragExposure {under.FragmentExposure} blastFall {under.BlastFalloff:F3} barrier {under.BlastBarrier:G4} shadow {under.BlastShadow:F2} blastDamage {under.BlastDamage:G4} total {underDamage:G4}; in the open total {openDamage:F1}");
+            Assert.Equal(0f, under.FragmentExposure);                         // the timber-like 84 mm stops every fragment line
             Assert.Equal(0f, under.FragmentDamage);
             Assert.Contains(Fdp.Toolkit.Terrain.DitchPresets.DugoutRoofLabel, under.ShieldedBy);
             Assert.Equal(1f, under.BlastShadow, 3);                           // a closed barrier is not diffracted round …
-            Assert.Equal(System.MathF.Exp(-roof.Material!.ResistanceMmRhaPerMetre * (roof.TopZ - roof.BaseZ) / 100f), under.BlastBarrier, 2);   // … it takes exp(−R/100)
-            Assert.InRange(underDamage, 1f, 24.9f);                           // wounded at worst: a man has 25
-            Assert.True(openDamage > 20f * underDamage, $"in the open {openDamage}, under the roof {underDamage}");
+            Assert.True(under.BlastBarrier < 0.01f, $"barrier {under.BlastBarrier}");   // … it takes exp(−R/100), R = 800 mm/m × the path
+            Assert.True(underDamage < 1f, $"the man under the roof took {underDamage}");
+            Assert.True(openDamage > 500f * System.Math.Max(underDamage, 0.01f), $"in the open {openDamage}, under the roof {underDamage}");
         }
+
 
 
         private static TkbDatabase BuildDatabase()

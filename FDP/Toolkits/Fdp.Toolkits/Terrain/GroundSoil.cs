@@ -18,13 +18,13 @@ namespace Fdp.Toolkit.Terrain
     /// </summary>
     public sealed class GroundSoil
     {
-        private readonly (Vector2[] Poly, Vector2 Min, Vector2 Max, float Skirt)[] _shapes;
+        private readonly (GroundShape Shape, Vector2 Min, Vector2 Max, float Skirt)[] _shapes;
         private readonly CraterTable? _craters;
         private readonly Vector2 _lo = new(float.MaxValue), _hi = new(float.MinValue);
 
         private static readonly ConditionalWeakTable<TerrainWorld, GroundSoil?> Memo = new();
 
-        private GroundSoil((Vector2[], Vector2, Vector2, float)[] shapes, CraterTable? craters)
+        private GroundSoil((GroundShape, Vector2, Vector2, float)[] shapes, CraterTable? craters)
         {
             _shapes = shapes; _craters = craters;
             foreach (var s in shapes) { _lo = Vector2.Min(_lo, s.Item2 - new Vector2(s.Item4)); _hi = Vector2.Max(_hi, s.Item3 + new Vector2(s.Item4)); }
@@ -36,13 +36,13 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>The mask of a set of shapes and craters (a rule rail builds it without a world); null when none digs.</summary>
         public static GroundSoil? Build(IReadOnlyList<GroundShape> shapes, CraterTable? craters)
         {
-            var list = new List<(Vector2[], Vector2, Vector2, float)>();
+            var list = new List<(GroundShape, Vector2, Vector2, float)>();
             foreach (var s in shapes)
             {
                 if (s.Mode != GroundShapeMode.Ditch && s.Mode != GroundShapeMode.Lower) continue;
                 var (min, max) = GroundShapes.Box(s.Polygon);
                 float skirt = GroundShapes.SkirtOf(s);   // the height's own skirt rule
-                list.Add((s.Polygon, min, max, skirt));
+                list.Add((s, min, max, skirt));
             }
             if (list.Count == 0 && (craters == null || craters.Count == 0)) return null;
             return new GroundSoil(list.ToArray(), craters);
@@ -58,7 +58,7 @@ namespace Fdp.Toolkit.Terrain
                 foreach (var s in _shapes)
                 {
                     if (x < s.Min.X - s.Skirt || x > s.Max.X + s.Skirt || y < s.Min.Y - s.Skirt || y > s.Max.Y + s.Skirt) continue;
-                    best = MathF.Max(best, GroundShapes.Weight(s.Poly, p, s.Skirt));
+                    best = MathF.Max(best, GroundShapes.WeightOf(in s.Shape, p, s.Skirt));
                     if (best >= 1f) return 255;
                 }
             }

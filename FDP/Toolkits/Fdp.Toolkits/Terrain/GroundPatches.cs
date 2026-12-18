@@ -417,6 +417,16 @@ namespace Fdp.Toolkit.Terrain
     {
         /// <summary>⭐ CE-4593 (G-28, D-2) — an OBSTACLE-class shape (a ditch): a navmesh area every vehicle keeps out of.</summary>
         public bool Obstacle { get; init; }
+
+        /// <summary>
+        /// ⭐ <c>CE-13020</c> (MF-1c; PLAN_Modern_Front §11.1) — a PER-SIDE skirt for a four-cornered shape: the skirt of each polygon edge <c>i → i+1</c> (m), in the polygon's own order; null = the uniform
+        /// rule (<see cref="GroundShapes.SkirtOf(in GroundShape)"/>), which is every ordinary ditch, foxhole and area. The weight is then the RECTANGULAR contour
+        /// <c>smoothstep(1 − n)</c>, <c>n = max over sides (excess ÷ that side's skirt)</c> — ⛔ not the Euclidean distance to the polygon (which fans a gentle side into the steep ones).
+        /// </summary>
+        public float[]? SideSkirts { get; init; }
+
+        /// <summary>⭐ CE-13020 — shapes sharing a non-null group are ONE union: at a post the DEEPEST of them (depth × weight) wins, instead of the newest overriding (a dugout's two holes).</summary>
+        public string? Group { get; init; }
     }
 
     /// <summary>
@@ -440,23 +450,30 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>The foxhole's length along its heading (m).</summary>
         public const float FoxholeLength = 2f;
 
-        // ⭐ CE-13020 (MF-1c; docs/DESIGN_Ground_Patches_And_Road_Blockage.md §4c-2 DG-1) — the DUGOUT: one Earthworks pick (template "dugout") compiled into THREE parts —
-        //   ① the fighting hole at the click (the foxhole preset), ② the shelter behind it along the heading (a foxhole-mode quad, 2.5 × 2.0 × 2.0 m: deeper than
-        //   FightingPositions.MaxDepth ⇒ no firing position), ③ a timber roof PRISM over ② (+ RoofMargin on the back and the sides). It is not a ditch preset (no `Of` row).
+        // ⭐ CE-13020 (MF-1c; docs/DESIGN_Ground_Patches_And_Road_Blockage.md §4c-2; PLAN_Modern_Front §11.1 — the shape the user approved) — the DUGOUT: one Earthworks pick (template "dugout") compiled into
+        //   THREE parts, in the dugout's own frame (u along the heading toward the enemy, v across; the click is the fighting hole's centre, u = DugoutClickU):
+        //   ① the FIGHTING HOLE, floor u 3.5…5.5 × v ±0.75, 1.0 deep, 1.5 m skirts all round (the foxhole);
+        //   ② the SHELTER, floor u 0…2.5 × v ±1, 2.0 deep, skirts: back 1 m, sides 1 m (steep, ≈63° on a 1 m grid), front 3 m (the ramp up to ①, ≤ 45°);
+        //   ③ a ROOF prism u −2…2.5 × v ±3, 0.7 m of log-and-earth over the NATURAL ground.
+        //   The ground is the DEEPER of ① and ② (a union Group). It is not a ditch preset (no `Of` row).
         /// <summary>The template name of a dugout pick.</summary>
         public const string Dugout = "dugout";
-        /// <summary>The shelter's length along the heading (m).</summary>
-        public const float DugoutShelterLength = 2.5f;
-        /// <summary>The shelter's width (m).</summary>
-        public const float DugoutShelterWidth = 2f;
-        /// <summary>The shelter's depth (m): over the fighting positions' MaxDepth (1.8), so a man in it cannot fire. ⭐ 2.2, not the design's 2.0: on 1 m posts the 2.0 floor measured -1.81 at its centre (the front hole's skirt), under a standing man's 1.8 m of the roof.</summary>
-        public const float DugoutShelterDepth = 2.2f;
-        /// <summary>The roof's thickness above the ground (m): ⭐ 1.6 m of logs and earth, NOT the design's 0.7 — measured with the real FPV warhead (CE-13020 DG-4): the blast takes exp(−R/100) through a CLOSED roof, so a man under 0.7 m takes 65, under 1.2 m 35.5 (a man has 25), under 1.6 m 21.</summary>
-        public const float DugoutRoofHeight = 1.6f;
+        /// <summary>The click's place along the heading from the shelter floor's back edge (m): the fighting hole's centre.</summary>
+        public const float DugoutClickU = 4.5f;
+        /// <summary>The shelter floor: u 0…<see cref="DugoutShelterLength"/>, v ± <see cref="DugoutShelterWidth"/> / 2 (m).</summary>
+        public const float DugoutShelterLength = 2.5f, DugoutShelterWidth = 2f;
+        /// <summary>The shelter's depth (m): over the fighting positions' MaxDepth (1.8), so a man in it cannot fire; the roof is 2.0 m over its floor.</summary>
+        public const float DugoutShelterDepth = 2f;
+        /// <summary>The shelter's skirts (m): the back and the sides are steep (0.5 × depth), the front is the ramp to the fighting hole (1.5 × depth).</summary>
+        public const float DugoutShelterSkirtBack = 1f, DugoutShelterSkirtSide = 1f, DugoutShelterSkirtFront = 3f;
+        /// <summary>The fighting hole's floor starts here along the heading (m); its length, width and depth are the foxhole's.</summary>
+        public const float DugoutHoleU0 = 3.5f;
+        /// <summary>The roof: u from <see cref="DugoutRoofU0"/> to the shelter floor's front, v ± <see cref="DugoutRoofHalfWidth"/> (m) — 1 m past the walls' rim at the back and the sides; 0.7 m thick.</summary>
+        public const float DugoutRoofU0 = -2f, DugoutRoofHalfWidth = 3f;
+        /// <summary>The roof's thickness above the natural ground (m) and its material (⭐ CE-3583: <c>log-earth</c>, fragment resistance like timber, its own BLAST resistance).</summary>
+        public const float DugoutRoofHeight = 0.7f;
         /// <summary>The roof's material.</summary>
-        public const string DugoutRoofMaterial = "timber";
-        /// <summary>How far the roof overhangs the shelter on the back and the two sides (m).</summary>
-        public const float DugoutRoofMargin = 0.4f;
+        public const string DugoutRoofMaterial = "log-earth";
         /// <summary>The label prefix of a dugout's roof part (DG-4: the fire crossing reads it as a CLOSED barrier).</summary>
         public const string DugoutRoofLabel = "dugout-roof";
 
@@ -513,6 +530,7 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>⭐ CE-11111 — the skirt of a shape whose depth is its own value (every mode but <see cref="GroundShapeMode.Level"/>, which needs the ground under it): ONE rule for the height and the soil mask.</summary>
         public static float SkirtOf(in GroundShape s)
         {
+            if (s.SideSkirts is { Length: > 0 } sides) { float m = 0f; foreach (var k in sides) m = MathF.Max(m, k); return m; }   // ⭐ CE-13020 — the widest side bounds the reach
             // ⭐ CE-13002 (MF-1a SL-5; 📄 docs/DESIGN_Terrain_Height.md §10) — a ditch's banks are ≤ 45° like any cut (V-16): a man scrambles them, a vehicle
             //   (≤ 30°) cannot. ⛔ SUPERSEDED CE-4593's 0.6·d + 0.3 — an at-ditch's banks were 63°, above every walker's limit (G-38 says "~45°, walkable").
             if (s.Mode == GroundShapeMode.Ditch) return GroundPatches.SkirtPerMetreOfCut * MathF.Abs(s.Value);
@@ -586,13 +604,21 @@ namespace Fdp.Toolkit.Terrain
                     foreach (var f in near)
                         if (PolygonMath.Contains(f, p) || DistanceToPolygon(f, p) <= IslandMargin) return z;   // an island: the house's ground stays
                 float natural = z, h = z;
+                int unionBest = -1; float unionDepth = 0f, unionW = 0f;   // ⭐ CE-13020 — a Group is ONE union: the deepest (depth × weight) of its shapes
                 foreach (int i in here)
                 {
                     var s = ordered[i];
-                    float w = Weight(s.Polygon, p, skirts[i]);
+                    float w = WeightOf(in s, p, skirts[i]);
                     if (w <= 0f) continue;
+                    if (s.Group != null)
+                    {
+                        float dw = MathF.Abs(s.Value) * w;
+                        if (unionBest < 0 || dw > unionDepth) { unionBest = i; unionDepth = dw; unionW = w; }
+                        continue;
+                    }
                     h = h + (Target(in s, natural) - h) * w;   // newest last: it overrides where it reaches fully
                 }
+                if (unionBest >= 0) { var u = ordered[unionBest]; h = h + (Target(in u, natural) - h) * unionW; }
                 return h;
             });
         }
@@ -615,7 +641,7 @@ namespace Fdp.Toolkit.Terrain
             for (int i = 0; i < shapes.Count; i++)
             {
                 var s = shapes[i];
-                if (s.Mode != GroundShapeMode.Ditch || s.Polygon.Length != 4 || !Reaches(s.Polygon, s, corridors)) { kept?.Add(s); continue; }
+                if (s.Mode != GroundShapeMode.Ditch || s.Polygon.Length != 4 || s.SideSkirts != null || !Reaches(s.Polygon, s, corridors)) { kept?.Add(s); continue; }
                 if (kept == null) { kept = new List<GroundShape>(shapes.Count); for (int k = 0; k < i; k++) kept.Add(shapes[k]); }
                 var q = s.Polygon;
                 float len = Vector2.Distance(q[0], q[3]);
@@ -707,6 +733,35 @@ namespace Fdp.Toolkit.Terrain
                 }
             }
             return steepest;
+        }
+
+        /// <summary>⭐ CE-13020 — the weight of <paramref name="s"/> at <paramref name="p"/>: the uniform rule, or — with <see cref="GroundShape.SideSkirts"/> — the rectangular per-side contour.</summary>
+        internal static float WeightOf(in GroundShape s, Vector2 p, float skirt)
+            => s.SideSkirts is { Length: > 0 } sides ? SideWeight(s.Polygon, sides, p) : Weight(s.Polygon, p, skirt);
+
+        /// <summary>
+        /// ⭐ <c>CE-13020</c> (PLAN_Modern_Front §11.1; DUGOUT_Geometry.py <c>box</c>) — <c>n</c> = the largest of (distance beyond edge i's line ÷ that edge's skirt) over the edges the point is beyond; the weight
+        /// is <c>smoothstep(1 − n)</c> (1 inside, 0 at n ≥ 1). A convex polygon's rectangular contours: a point past a corner takes the larger of its two sides.
+        /// </summary>
+        internal static float SideWeight(Vector2[] poly, float[] skirts, Vector2 p)
+        {
+            bool ccw = PolygonMath.SignedArea2(poly) > 0f;
+            float n = 0f;
+            for (int i = 0; i < poly.Length; i++)
+            {
+                var a = poly[i]; var d = poly[(i + 1) % poly.Length] - a;
+                float len = d.Length();
+                if (len < 1e-6f) continue;
+                d /= len;
+                var outward = ccw ? new Vector2(d.Y, -d.X) : new Vector2(-d.Y, d.X);
+                float excess = Vector2.Dot(p - a, outward);
+                if (excess <= 0f) continue;
+                float k = skirts[Math.Min(i, skirts.Length - 1)];
+                n = MathF.Max(n, k > 1e-6f ? excess / k : float.PositiveInfinity);
+                if (n >= 1f) return 0f;
+            }
+            float t = 1f - n;
+            return t * t * (3f - 2f * t);
         }
 
         /// <summary>1 inside the polygon, a smoothstep down to 0 over <paramref name="skirt"/> outside it.</summary>

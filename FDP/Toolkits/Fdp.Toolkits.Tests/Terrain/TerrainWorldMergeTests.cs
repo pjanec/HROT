@@ -878,24 +878,64 @@ namespace Fdp.Toolkit.Terrain.Tests
         /// and none over the hole. 🔴 Red-proofs: no roof part ⇒ 2 parts · the roof over the fighting hole too ⇒ the hole's centre inside it · the shelter 1 m deep ⇒ floor −1.
         /// </summary>
         [Fact]
-        public void CE13020_ADugout_CompilesToThreeParts_TheTimberRoofOverTheShelter_NotOverTheFightingHole()
+        public void CE13020_ADugout_CompilesToThreeParts_TheRoofOverTheShelterAndItsWalls_NotOverTheFightingHole()
         {
             var parts = DugoutTestWorld.Parts();
             Assert.Equal(3, parts.Count);
             Assert.Equal(new[] { "ground", "ground", "prism" }, parts.Select(p => (string)p["properties"]!["kind"]!).ToArray());
             Assert.Equal(new[] { "foxhole", "foxhole" }, parts.Take(2).Select(p => (string)p["properties"]!["mode"]!).ToArray());
+            Assert.Equal(parts[0]["properties"]!["group"]!.ToString(), parts[1]["properties"]!["group"]!.ToString());   // ONE union: the deeper wins
             var merged = DugoutTestWorld.Merged();
-            Assert.Equal(-1f, merged.GroundHeightAt(DugoutTestWorld.At.X, DugoutTestWorld.At.Y), 2);                       // the fighting hole
-            Assert.InRange(merged.GroundHeightAt(DugoutTestWorld.ShelterCentre.X, DugoutTestWorld.ShelterCentre.Y), -2.3f, -1.9f);   // the shelter: its floor clears a standing man (1.8 m) under the roof (a 2.0 m shelter measured -1.81 on 1 m posts)
+            Assert.Equal(-1f, merged.GroundHeightAt(DugoutTestWorld.At.X, DugoutTestWorld.At.Y), 2);                       // the fighting hole: 1.0 deep
+            Assert.Equal(-2f, merged.GroundHeightAt(DugoutTestWorld.ShelterCentre.X, DugoutTestWorld.ShelterCentre.Y), 2);   // the shelter: 2.0 deep
             var roof = Assert.Single(merged.Prisms, p => p.Label.StartsWith(DitchPresets.DugoutRoofLabel, StringComparison.Ordinal));
-            Assert.Equal("timber", roof.Material!.Name);
+            Assert.Equal("log-earth", roof.Material!.Name);
             Assert.Equal(0f, roof.BaseZ, 2);                                  // on the natural ground, 2 m over the shelter floor
-            Assert.Equal(DitchPresets.DugoutRoofHeight, roof.TopZ - roof.BaseZ, 3);
-            Assert.True(merged.InsideFootprint(DugoutTestWorld.ShelterCentre.X, DugoutTestWorld.ShelterCentre.Y, -0.1f, 0.5f));      // over the shelter
-            Assert.False(merged.InsideFootprint(DugoutTestWorld.At.X, DugoutTestWorld.At.Y, -0.1f, 0.5f));                           // not over the hole
-            Assert.True(merged.InsideFootprint(0f, -36.3f, -0.1f, 0.5f));                                                            // 0.4 m beyond the shelter's back
-            Assert.True(merged.InsideFootprint(1.3f, -37.75f, -0.1f, 0.5f));                                                         // and past its side
-            Assert.False(merged.InsideFootprint(1.6f, -37.75f, -0.1f, 0.5f));
+            Assert.Equal(0.7f, roof.TopZ - roof.BaseZ, 3);
+            float y0 = DugoutTestWorld.At.Y - DugoutTestWorld.ClickU;          // the shelter floor's back edge (u = 0)
+            bool Roof(float u, float v) => merged.InsideFootprint(v, y0 + u, -0.1f, 0.5f);
+            Assert.True(Roof(1.25f, 0f));                                     // over the shelter
+            Assert.True(Roof(-1.9f, 0f) && !Roof(-2.1f, 0f));                 // 2 m past its back edge (§11.1: 1 m past the steep wall's rim)
+            Assert.True(Roof(1f, 2.9f) && !Roof(1f, 3.1f));                   // v ± 3
+            Assert.True(Roof(2.4f, 0f) && !Roof(2.6f, 0f));                   // ends over the shelter floor's front: the ramp and the fighting hole are open
+            Assert.False(Roof(4.5f, 0f));                                     // not over the hole
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13020</c> (PLAN_Modern_Front §11.1; DUGOUT_Geometry.py) — the dugout's walls on a 1 m grid, at four alignments of the click against it: the shelter's back and side walls are STEEP
+        /// (≤ 63.4° between neighbouring posts), the way in from the fighting hole is GENTLE (≤ 45° - the infantry navmesh keeps &lt; 46°), the shelter floor keeps ≥ 2 full-depth rows of 3 posts (2.0 m of headroom under the
+        /// roof's base) and the fighting hole is 1.0 m deep. 🔴 Red-proofs: the uniform 1.5 × depth skirt back ⇒ the back wall is 34° and the floor is 1 row · the front skirt 1 m ⇒ the ramp is 63°.
+        /// </summary>
+        [Fact]
+        public void CE13020_TheDugoutsWalls_AreSteepUnderTheRoof_AndTheWayInIsGentle_OnA1mGrid()
+        {
+            float worstWall = 0f;
+            foreach (var shift in new[] { Vector2.Zero, new Vector2(0.5f, 0f), new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f) })
+            {
+                var at = DugoutTestWorld.At + shift;
+                var merged = DugoutTestWorld.MergedAt(at);
+                float u0y = at.Y - DugoutTestWorld.ClickU;                    // u = y − u0y, v = x − at.X
+                float steepest = 0f, gentlest = 0f; int deepPosts = 0; float hole = 0f;
+                for (int iy = (int)MathF.Floor(u0y - 4f); iy <= (int)MathF.Ceiling(u0y + 8f); iy++)
+                    for (int ix = (int)MathF.Floor(at.X - 4f); ix <= (int)MathF.Ceiling(at.X + 4f); ix++)
+                    {
+                        float u = iy - u0y, v = ix - at.X;
+                        float h = merged.GroundHeightAt(ix, iy);
+                        if (u >= 0f && u <= 2.5f && MathF.Abs(v) <= 1f && h < -1.999f) deepPosts++;
+                        if (MathF.Abs(u - 4.5f) <= 0.75f && MathF.Abs(v) <= 0.5f) hole = MathF.Min(hole, h);
+                        float dAlong = MathF.Abs(merged.GroundHeightAt(ix, iy + 1) - h), dAcross = MathF.Abs(merged.GroundHeightAt(ix + 1, iy) - h);
+                        if (u >= 2.5f && u <= 3.5f && MathF.Abs(v) <= 0.8f) gentlest = MathF.Max(gentlest, dAlong);                        // the way in: along the heading, between the two floors
+                        else if (u >= -1.5f && u < 2.5f && MathF.Abs(v) < 2.5f) steepest = MathF.Max(steepest, MathF.Max(dAlong, dAcross));   // the shelter's walls
+                    }
+                float deg(float slope) => MathF.Atan(slope) * 180f / MathF.PI;
+                Assert.True(deg(steepest) <= 63.5f, $"shift {shift}: steepest wall {deg(steepest):F1}°");
+                worstWall = MathF.Max(worstWall, deg(steepest));
+                Assert.True(deg(gentlest) <= 45f, $"shift {shift}: the way in {deg(gentlest):F1}°");
+                Assert.True(deepPosts >= 6, $"shift {shift}: {deepPosts} full-depth floor posts");
+                Assert.InRange(hole, -1.01f, -0.99f);
+                if (shift == new Vector2(0f, 0.5f)) Assert.True(merged.GroundHeightAt(at.X, u0y + 3f) < -1.6f, "the way in is a RAMP (3 m front skirt): 1.84 deep halfway, not a step");   // 🔴 front skirt 1 m ⇒ 1.0
+            }
+            Assert.True(worstWall >= 60f, $"at its worst alignment the walls are steep: {worstWall:F1}°");
         }
 
         /// <summary>
@@ -911,11 +951,11 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.Equal(2f, roof.BaseZ, 2);
             Assert.Equal(2f + DitchPresets.DugoutRoofHeight, roof.TopZ, 2);
             var c = DugoutTestWorld.ShelterCentre;
-            Assert.InRange(merged.GroundHeightAt(c.X, c.Y), -0.3f, 0.1f);   // the shelter floor, 2.2 m under the natural ground
+            Assert.InRange(merged.GroundHeightAt(c.X, c.Y), -0.05f, 0.05f);   // the shelter floor, 2.0 m under the natural ground
             // a man on the floor stands (hint = his own height), one at the natural level over the shelter is on the roof's top
-            Assert.InRange(merged.SurfaceZ(c.X, c.Y, 0f), -0.3f, 0.1f);
+            Assert.InRange(merged.SurfaceZ(c.X, c.Y, 0f), -0.05f, 0.05f);
             // ⭐ a man who is at the natural level over the shelter (spawned before the carve landed, or fallen in) drops to the floor: the roof is 2 m over it, so the ground stays a place to stand
-            Assert.InRange(merged.SurfaceZ(c.X, c.Y, 2f), -0.3f, 0.1f);
+            Assert.InRange(merged.SurfaceZ(c.X, c.Y, 2f), -0.05f, 0.05f);
             Assert.Equal(2f + DitchPresets.DugoutRoofHeight, merged.SurfaceZ(c.X, c.Y, 2f + DitchPresets.DugoutRoofHeight), 2);   // one standing ON the roof (his hint above its top) stays there
         }
 }

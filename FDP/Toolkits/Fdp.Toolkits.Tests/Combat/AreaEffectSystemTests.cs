@@ -9,6 +9,7 @@ using Fdp.Toolkit.Combat.Events;
 using Fdp.Toolkit.Combat.Systems;
 using Fdp.Toolkit.Physics.Components;
 using Fdp.Toolkit.Terrain;
+using Fdp.Toolkit.World;
 using Fdp.Toolkit.Tkb;
 using Fdp.Toolkit.Tkb.Domain;
 using Hrot.MuscleCharacter.Animation.Components;
@@ -899,6 +900,35 @@ namespace Fdp.Toolkit.Combat.Tests
             Assert.Equal(100f - 0.75f * 30f, his.Sum(d => d.TotalDamage), 3);
             Assert.All(his, d => Assert.True(d.HasBodyPart == 1 && (d.BodyPart == Fdp.Toolkit.Physics.BodyParts.PersonPart.ShinL || d.BodyPart == Fdp.Toolkit.Physics.BodyParts.PersonPart.ShinR), $"part {d.BodyPart}"));
             Assert.DoesNotContain(hits.Where(d => d.HitEntity == nearer), d => d.HasBodyPart == 1 && (d.BodyPart == Fdp.Toolkit.Physics.BodyParts.PersonPart.ShinL || d.BodyPart == Fdp.Toolkit.Physics.BodyParts.PersonPart.ShinR) && d.TotalDamage == 100f - 0.75f * 30f);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3583</c> / <c>CE-13020</c> — what a closed barrier weighs against a BLAST is the crossing's fragment resistance UNLESS its material names a <c>blastResistanceMmRhaPerM</c>: every material of the shared
+        /// library without the field gives the number it always did, bit for bit; <c>log-earth</c> (the dugout roof) gives 800 mm per metre of path, so 0.7 m leaves e^(−5.6) of the blast.
+        /// 🔴 Red-proof: the field ignored ⇒ log-earth = its 84 mm fragment loss ⇒ 0.43 transmitted; the field applied to every material ⇒ a plain one changes.
+        /// </summary>
+        [Fact]
+        public void CE3583_TheBlastResistanceOfAClosedBarrier_IsItsFragmentResistance_UnlessTheMaterialSaysOtherwise()
+        {
+            var lib = TerrainMaterialLibrary.Shared;
+            int plain = 0;
+            foreach (var name in new[] { "concrete", "brick", "timber", "sandbags", "door-wood", "earth-berm", "glass", "steel" })
+            {
+                if (!lib.TryGet(name, out var m)) continue;
+                var c = new TraceCrossing(0.5f, 0.3f, m.ResistanceMmRhaPerMetre * 0.3f, 3f, true, "panel", "x", name, "B", 0);
+                Assert.Null(m.BlastResistanceMmRhaPerMetre);
+                Assert.Equal(c.Loss, AreaEffect.BlastResistanceOf(c));                                            // bit-identical
+                Assert.Equal(AreaEffect.BarrierTransmission(c.Loss), AreaEffect.ClosedBarrierTransmission(new System.Collections.Generic.List<TraceCrossing> { c }));
+                plain++;
+            }
+            Assert.True(plain >= 3, "the library's plain materials were checked");
+            Assert.True(lib.TryGet("log-earth", out var roof));
+            Assert.Equal(120f, roof.ResistanceMmRhaPerMetre);            // fragments: like timber
+            var r = new TraceCrossing(0.5f, 0.7f, 120f * 0.7f, 0.7f, true, "wall", "dugout-roof/x", "log-earth", null, 0);
+            Assert.Equal(800f * 0.7f, AreaEffect.BlastResistanceOf(r), 3);
+            Assert.True(AreaEffect.BarrierTransmission(AreaEffect.BlastResistanceOf(r)) < 0.005f);
+            // an OPEN crossing is never a closed barrier, whatever its material says
+            Assert.Equal(1f, AreaEffect.ClosedBarrierTransmission(new System.Collections.Generic.List<TraceCrossing> { r with { ClosedBarrier = false } }));
         }
 }
 }

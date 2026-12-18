@@ -164,12 +164,13 @@ namespace Fdp.Toolkit.Spatial.Eqs
                 for (int k = 0; k < n; k++)
                 {
                     var p = a + (dir * ((k + 0.5f) * len / n)) + (outward * StandOff);
-                    if (world != null && EqsTerrainSight.InsideSolid(world, p)) continue;
+                    float pz = world?.SurfaceZ(p.X, p.Y, prism.BaseZ) ?? prism.BaseZ;
+                    if (world != null && EqsTerrainSight.InsideSolid(world, p, pz)) continue;   // ⭐ CE-13020 — by his height band, so a roof over a hole is no solid he stands in
                     points.Add(new CoverPoint
                     {
                         PositionX = p.X,
                         PositionY = p.Y,
-                        PositionZ = world?.SurfaceZ(p.X, p.Y, prism.BaseZ) ?? prism.BaseZ,
+                        PositionZ = pz,
                         DirectionX = -outward.X,
                         DirectionY = -outward.Y,
                         Quality = 1f,

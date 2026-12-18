@@ -7,6 +7,7 @@ stale-below: nothing
 known-rot: none
 known-conflict: DESIGN_Terrain_Height.md TH-C ("a building stands on the LOWEST ground under its footprint") — overturned for a building that carries a pad, once G-2 is ruled
 related-designs:
+  - designs/modern-front/PLAN_Modern_Front.md — §11.1 the dugout's geometry the user approved (its generator DUGOUT_Geometry.py); §4c-2 holds the as-built numbers
   - designs/modern-front/DESIGN_Fighting_Position.md — a fighting position is DERIVED from a Ditch-mode ground shape here (foxhole, ditch): its occupant points beside G-36 / V-29 / V-30's cover points
   - designs/vehicle-tactics/DESIGN_Vehicle_Exposure_Cycle.md — OWNS `OverheadCoverTest` (V3 / V8), which judges §4c-2's dugout roof
   - designs/modern-front/PLAN_Modern_Front.md — the modern-front programme; earthworks on a coarse grid and the at-ditch's banks (CE-13001, CE-13002)
@@ -456,7 +457,21 @@ grammar has) · ② `never` the dugout man's health < 100 · ③ control: the op
 (three parts, the roof over the shelter), `TryStandAt` under the roof true / inside a building false, `FightingPositions.Of` = the front hole's two
 only, `OverheadCoverTest` covered at the shelter, the blast through the roof (DG-4) — each red-proved.
 
-**AS BUILT `2026-12-17` (backend, CE-13020 - obligation 5).** Built as DG-1…DG-6 draw it; every deviation below was MEASURED. The numbers the design left open:
+**AS BUILT `2026-12-18` (backend, CE-13020 reshape - obligation 5; 📄 [PLAN_Modern_Front §11.1](designs/modern-front/PLAN_Modern_Front.md), the shape the user approved, `DUGOUT_Geometry.py` its reference).** Frame: u along the heading toward the enemy, v across; ⭐ the click is the FIGHTING HOLE's centre (u 4.5), the shelter is BEHIND it (−u).
+
+| piece | as built |
+|---|---|
+| ① fighting hole | floor u 3.5…5.5 × v ±0.75, 1.0 deep (the foxhole's), skirt 1.5 m all round |
+| ② shelter | floor u 0…2.5 × v ±1, **2.0 deep** (✅ the 2.2 m workaround is gone), skirts: back 1 m, sides 1 m (steep, ≈63° on a 1 m grid), **front 3 m** (the ramp up to ①, ≤ 45°) |
+| ground | the DEEPER of ① and ② (a union `Group`); each `d · smoothstep(1 − n)`, `n = max over sides (excess ÷ that side's skirt)` — **rectangular contours**, `GroundShapes.SideWeight` (⛔ not the max of per-edge Euclidean weights). **The only new terrain code: `GroundShape.SideSkirts` + `Group`**, a part's `skirts {back, front, side}` + `heading` + `group` props (the parser classifies each edge by its outward normal against the heading); ordinary foxholes, ditches and areas keep the uniform skirt, untouched |
+| ③ roof | prism u −2…2.5 × v ±3 (1 m past the rim at the back and the sides), **0.7 m** (✅ back from 1.6 m), `baseZ` written explicitly = the lowest natural ground under it, material **`log-earth`** |
+| the roof's blast | ⭐ **CE-3583 closed**: `materials.json` gained the optional `blastResistanceMmRhaPerM` (absent = the fragment resistance: every other material and every building is bit-identical, a rail checks it); `AreaEffect.BlastResistanceOf(crossing)` reads it for the crossing's material (the crossing already carried its material name — nothing added to it); `log-earth`: fragments 120 mm/m (like timber), **blast 800 mm/m**. Measured with the real FPV warhead (6016), burst on the roof, man on the shelter floor: fragments 0 · barrier 0.0037 · **blast damage 0.55** (of 150; a man has 25); 616 in the open |
+| DG-3 + EQS | `TryStandAt` as in the first AS BUILT (band from 0.05 m below his surface to +1.8 m); `EqsTerrainSight.InsideSolid(world, p, z)` (the Z form; `TerrainCoverProvider` uses it). A shelter-type query (a grid, then `OverheadCoverTest`) offers the shelter floor (rail); ⚠ `FindShelter`'s own grid is 5 m (a vehicle's): a SOLDIER's shelter query (behaviors' `MoveToCover`) needs a 1 m grid |
+| measured on a 1 m grid | four alignments of the click: walls ≤ 63.5° (worst reaches ≥ 60°), the way in ≤ 45°, ≥ 6 full-depth floor posts, 1.0 m in the hole; headroom 2.0 m under the roof |
+
+⚠ Row (2) of `front-dugout-vs-bomber` is back to **never wounded**. Row (4) (the user's): the drone overhead sees the man crouched in the open foxhole (2.5 s) and not the man under the roof - judged from 17.5 s, the last 0.75 s of the dive: from farther out and low it CAN see down the open ramp into the shelter's mouth (as the drawing's green line says).
+
+**⛔ SUPERSEDED `2026-12-18` — the FIRST AS BUILT (5d2abe5922): its 2.2 m shelter, 1.6 m roof and the walls it describes are replaced by the AS BUILT above (PLAN §11.1's shape, a 0.7 m log-earth roof). Kept for the measured ladder.** Built as DG-1…DG-6 draw it; every deviation below was MEASURED. The numbers the design left open:
 
 | DG | as built | prior state (superseded) |
 |---|---|---|

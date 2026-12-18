@@ -140,15 +140,15 @@ namespace Fdp.Toolkit.Terrain.Tests
             IWorldQuery q = new TerrainWorldQuery(world, DoorStates.Authored(world));
             var shelter = DugoutTestWorld.ShelterCentre;
             Assert.True(q.TryStandAt(shelter.X, shelter.Y, -2f, out float z));             // his own height is the hint: the shelter floor (the roof's top is the other level, +0.7)
-            Assert.Equal(-1.97f, z, 1);
+            Assert.Equal(-2f, z, 2);
             Assert.True(q.TryStandAt(DugoutTestWorld.At.X, DugoutTestWorld.At.Y, 0f, out z)); Assert.Equal(-1f, z, 2);   // the fighting hole
             Assert.True(q.TryStandAt(20f, 20f, 0f, out _));                                // open ground
             Assert.False(q.TryStandAt(45f, 45f, 0f, out _));                               // inside a building
             Assert.False(q.TryStandAt(45f, 45f, 3f, out _));
             Assert.False(q.TryStandAt(45f, 45f, 6f, out _));                               // … nor ON its roof, nor high above it
             Assert.False(q.TryStandAt(45f, 45f, 20f, out _));
-            Assert.False(q.TryStandAt(shelter.X, shelter.Y, 2f + DitchPresets.DugoutRoofHeight, out _));   // never ON the roof (a solid's top is no place to stand — as before)
-            Assert.True(Fdp.Toolkit.Spatial.Eqs.EqsTerrainSight.TryPlace(q, shelter, -2f, out var placed)); Assert.Equal(-1.97f, placed.Z, 1);
+            Assert.False(q.TryStandAt(shelter.X, shelter.Y, DitchPresets.DugoutRoofHeight, out _));   // never ON the roof (a solid's top is no place to stand — as before)
+            Assert.True(Fdp.Toolkit.Spatial.Eqs.EqsTerrainSight.TryPlace(q, shelter, -2f, out var placed)); Assert.Equal(-2f, placed.Z, 2);
             Assert.False(Fdp.Toolkit.Spatial.Eqs.EqsTerrainSight.TryPlace(q, new Vector2(45f, 45f), 0f, out _));
         }
     }
