@@ -199,6 +199,18 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>Attach the overlay document's text (set once; a second call is ignored).</summary>
         public void AttachOverlayJson(string json) => Interlocked.CompareExchange(ref _overlayJson, json, null);
 
+        private TerrainWorld? _featureWorld;
+
+        /// <summary>
+        /// ⭐ CE-11128 (gateway R-175) — the BASE terrain's own features (<c>hrot.features</c>, CE-13038) as the world their ONE expansion wrote, set once by <see cref="BaseFeatures.Expand"/> and carried by
+        /// every copy of the world (the merge, a removal, the bake). <see cref="ScenarioTerrain.PartsOf"/> reads it beside <see cref="OverlayWorld"/>, so the parts a terrain's own trench, roof or net expands to reach an
+        /// image generator on the same wire as a scenario's. Null = the terrain declares no features.
+        /// </summary>
+        public TerrainWorld? FeatureWorld => _featureWorld;
+
+        /// <summary>Attach the base features' expanded world (set once; a second call is ignored).</summary>
+        public void AttachFeatureWorld(TerrainWorld features) => Interlocked.CompareExchange(ref _featureWorld, features, null);
+
         /// <summary>⭐ CE-11074 — the scenario's overlay world a MERGED world was made with (<see cref="TerrainWorldMerge"/> keeps it beside the merge; null = no overlay): its parts and ground shapes are the scenario's own.</summary>
         public TerrainWorld? OverlayWorld { get; init; }
 

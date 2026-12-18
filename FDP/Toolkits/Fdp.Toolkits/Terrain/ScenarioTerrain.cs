@@ -28,15 +28,17 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>The widest a height patch tile is, in samples.</summary>
         public const int MaxTile = 64;
 
-        /// <summary>The scenario's parts in label order (empty when the world has no overlay). Water carries <see cref="TerrainWater.LevelOf(TerrainWorld, Vector2[])"/> of the MERGED world; houses come from the overlay world's buildings (their resolved footprint).</summary>
+        /// <summary>The scenario's parts, and the parts of the base terrain's own features (CE-11128), in label order (empty when there are neither). Water carries <see cref="TerrainWater.LevelOf(TerrainWorld, Vector2[])"/> of the MERGED world; houses come from the overlay world's buildings (their resolved footprint).</summary>
         public static IReadOnlyList<ScenarioPart> PartsOf(TerrainWorld merged)
         {
-            var overlay = merged.OverlayWorld;
             var parts = new List<ScenarioPart>();
-            if (overlay == null) return parts;
-            if (overlay.OverlayJson is { } json && JsonNode.Parse(json) is JsonObject doc && doc["features"] is JsonArray features)
-                foreach (var node in features)
-                    if (node is JsonObject f && PartOf(f, merged) is { } part) parts.Add(part);
+            // ⭐ CE-11128 (gateway R-175) — a BASE terrain's own features (a trench, a roof, a net) are the same feature as a scenario's: their parts travel here too. ⛔ Not the base
+            //   features' houses nor their removals — the terrain export already holds the base's buildings as loaded.
+            var baseFeatures = merged.FeatureWorld;
+            if (baseFeatures != null) AddParts(baseFeatures, merged, parts, baseTerrain: true);
+            var overlay = merged.OverlayWorld;
+            if (overlay == null || ReferenceEquals(overlay, baseFeatures)) { parts.Sort((a, c) => string.CompareOrdinal(a.Label, c.Label)); return parts; }
+            AddParts(overlay, merged, parts, baseTerrain: false);
             foreach (var b in overlay.Buildings)
             {
                 if (b.Structure || b.Footprint.Length < 3) continue;   // a bridge is its slab and ramps; a footprint-less record draws nothing
@@ -45,6 +47,13 @@ namespace Fdp.Toolkit.Terrain
             }
             parts.Sort((a, c) => string.CompareOrdinal(a.Label, c.Label));
             return parts;
+        }
+
+        private static void AddParts(TerrainWorld overlay, TerrainWorld merged, List<ScenarioPart> parts, bool baseTerrain)
+        {
+            if (overlay.OverlayJson is { } json && JsonNode.Parse(json) is JsonObject doc && doc["features"] is JsonArray features)
+                foreach (var node in features)
+                    if (node is JsonObject f && PartOf(f, merged) is { } part && !(baseTerrain && part.Kind == ScenarioPartKind.RemovedBuilding)) parts.Add(part);
         }
 
         private static ScenarioPart? PartOf(JsonObject f, TerrainWorld merged)
@@ -127,7 +136,7 @@ namespace Fdp.Toolkit.Terrain
             var list = new List<ScenarioHeightPatch>();
             var grid = merged.SimHeight;   // ⭐ CE-11112 — the ground WITHOUT baked craters: a crater travels only as GroundDamage, never twice (Unreal's question, 2026-12-13)
             var overlay = merged.OverlayWorld;
-            if (grid == null || overlay == null || overlay.GroundShapes.Count == 0) return list;
+            if (grid == null || overlay == null || ReferenceEquals(overlay, merged.FeatureWorld) || overlay.GroundShapes.Count == 0) return list;   // ⭐ CE-11128 — a base terrain's own carved ground is in its export, never a patch
             var shapes = new List<GroundShape>(overlay.GroundShapes);
             shapes.Sort((a, b) => a.Order != b.Order ? a.Order.CompareTo(b.Order) : string.CompareOrdinal(a.Label, b.Label));
             float cell = grid.CellSize; var origin = grid.Origin;

@@ -306,7 +306,8 @@ namespace Fdp.Toolkit.Terrain
                 Minefields = minefields is { Count: > 0 } ? minefields.Fields : terrain.Minefields,   // ⭐ CE-4624 MS-T3
                 Removed = terrain.Removed,   // ⭐ CE-5030 — the removed buildings' ghosts survive the obstacle bake
             };
-            if (terrain.Beyond is { } beyond) derived.AttachBeyond(beyond);   // ⭐ CE-4122 — the ground beyond the terrain is the base's, kept
+            if (terrain.Beyond is { } beyond) derived.AttachBeyond(beyond);
+            if (terrain.FeatureWorld is { } fw) derived.AttachFeatureWorld(fw);   // ⭐ CE-11128   // ⭐ CE-4122 — the ground beyond the terrain is the base's, kept
             return derived;
         }
 
