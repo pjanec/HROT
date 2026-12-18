@@ -817,6 +817,7 @@ no `DPS_TerrainPart` reader yet, so a LIVE view of a trench shows the V but not 
 | mesh | Slab / Ramp: the corners are the TOP (absolute Z), drawn with a thickness under it — boards 5 cm, else 30 cm; Building only WITH a material (a feature's prism — houses come from the panels, never twice): footprint from `baseZ` up `height`. 512 m tiles; slots by material: boards / branches / anti-drone-net / other |
 | Unreal | `/Game/Hrot/Parts/SM_<terrain>_Parts_<tx>_<ty>`, actors `Parts_*`; flat placeholders (weathered wood, branches, net, concrete) — a real plank / branch material is a later look pass |
 | front-line | 3574 board pieces (backend's CE-13056: 2 m pieces that follow the ground + bend joints) in 13 tiles |
+| the look (user `2026-12-18`) | ⛔ never a light floor a soldier stands out on: the floor slot takes the woods' **forest-floor** surface (`MI_HrotTrenchFloor`, two-sided; a flat light board, then the Megascans soil — *"wet rock reflecting sun"* — were both rejected; *"the soil used in woods is exactly right for trench walls and the board floor"*). Steep ground likewise: a per-terrain look option `steepSurface` (`<name>.look-options.json`; `rock` default for real cliffs, `forestFloor` for front-line, where the only steep ground is dug). ⛔ The board WIDTH and the V's walls are HROT's and stay (user: *"No widening of the boards, no decreasing the steepness of the walls"*) |
 
 ## ⭐ Filming terrains — `demo-city-green`: parks, paths and greenery as HROT data *(unreal-ig, `2026-12-11`; build-state: BUILT)*
 

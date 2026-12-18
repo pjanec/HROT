@@ -20,7 +20,7 @@ def log(m):
     unreal.log_warning(f"[HROT-PARTS] {m}"); R["log"].append(m)
 
 
-def flat(name, rgb, rough):
+def flat(name, rgb, rough, specular=None):
     path = f"/Game/Hrot/{name}"
     if unreal.EditorAssetLibrary.does_asset_exist(path): return unreal.load_asset(path)
     m = ASSETS.create_asset(name, "/Game/Hrot", unreal.Material, unreal.MaterialFactoryNew())
@@ -28,6 +28,9 @@ def flat(name, rgb, rough):
     MEL.connect_material_property(c, "", unreal.MaterialProperty.MP_BASE_COLOR)
     r = MEL.create_material_expression(m, unreal.MaterialExpressionConstant, -400, 150); r.set_editor_property("r", rough)
     MEL.connect_material_property(r, "", unreal.MaterialProperty.MP_ROUGHNESS)
+    if specular is not None:
+        sp = MEL.create_material_expression(m, unreal.MaterialExpressionConstant, -400, 300); sp.set_editor_property("r", specular)
+        MEL.connect_material_property(sp, "", unreal.MaterialProperty.MP_SPECULAR)
     m.set_editor_property("two_sided", True)
     MEL.recompile_material(m)
     return m
@@ -35,8 +38,8 @@ def flat(name, rgb, rough):
 
 def parts_into(export, terrain, logf=log, floor=None):
     """The part tiles of <export>/<terrain>.parts-mesh.json into the CURRENT level (earlier Parts_* actors removed). Returns the count.
-    <floor>: the material of the trench floor (the "boards" slot) - hrot_look passes the project's SOIL surface, the one its ground material lays
-    on dug soil, so the floor reads as the earth around it; else a flat dug-soil colour (user 2026-12-18: "the board could take the color of the
+    <floor>: the material of the trench floor (the "boards" slot); default a DARK, MATTE, dirty soil (roughness 1, no specular) - the Megascans
+    soil surface caught the sun like wet rock (user 2026-12-18: "trenches floor is much more likely a dirty dark matt soil") (user 2026-12-18: "the board could take the color of the
     soil under it" - the boards are a flat floor over the V, never a bright surface a soldier stands out on)."""
     fn = os.path.join(export, f"{terrain}.parts-mesh.json")
     if not os.path.exists(fn): logf("no parts-mesh.json - no derived parts"); return 0
@@ -44,7 +47,7 @@ def parts_into(export, terrain, logf=log, floor=None):
     old = [a for a in eas.get_all_level_actors() if a.get_actor_label().startswith("Parts_")]
     for a in old: eas.destroy_actor(a)
     t = terrain.replace("-", "_")
-    mats = [floor or flat("M_HrotTrenchFloor", (0.20, 0.13, 0.07), 0.95), flat("M_HrotBranches", (0.16, 0.17, 0.08), 0.95),
+    mats = [floor or flat("M_HrotTrenchFloorMatte", (0.075, 0.055, 0.035), 1.0, specular=0.0), flat("M_HrotBranches", (0.16, 0.17, 0.08), 0.95),
             flat("M_HrotAntiDroneNet", (0.10, 0.11, 0.09), 0.9), flat("M_HrotPartOther", (0.42, 0.41, 0.39), 0.9)]
     spec = json.load(open(fn, encoding="utf-8"))
     n = 0
