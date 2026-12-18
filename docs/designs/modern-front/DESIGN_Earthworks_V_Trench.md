@@ -46,8 +46,7 @@ narrow floor."*
 ![The V trench on the grid](V_TRENCH_Geometry.svg)
 
 *What the picture shows that prose hid: the grid decides the walls (one cell each side, so a V 2 m wide at the top), and the boards — not the ground —
-are what the soldier stands on; at every angle and offset the ground stays ≥ 0.33 m below them within his body's width, so the navmesh's floor is the
-boards everywhere. The generator [`V_TRENCH_Geometry.py`](V_TRENCH_Geometry.py) holds the rule and prints the check.*
+are what the soldier stands on; at every angle and offset the ground stays ≥ 0.33 m below them within his body's width (⛔ on a FLAT base: a board is a plane through its four corners, so on rolling ground a long board drifts off "1.5 m under the ground" — see §8, CE-13056), so the navmesh's floor is the boards. The generator [`V_TRENCH_Geometry.py`](V_TRENCH_Geometry.py) holds the rule and prints the check.*
 
 ## 3. Classes
 
@@ -149,3 +148,9 @@ hidden or exposed by the real shape, at every angle (the sight and fire traces n
 ① the boards under a road corridor are not cut — only the V's ground is (a V stops at a road; its boards stay below the level road, a walkable island reaching nothing). ② the `ditch` / `foxhole` presets' old plain-cover ring (CE-4593 G-27) is gone for a V: the cover is the fighting positions on the boards. ③ the climb links exist and are closed; the ORDER that opens them is behaviors' CE-13040 — until it lands, `front-trench-exit` / `front-trench-assault` keep their pre-V rows.
 
 **User decision `2026-12-18` (VT-1, width):** the V is 2 m across at the top (about 2.8 m on a diagonal) and the 4 m is its DEPTH. Earth fill blocks that would narrow the open trench to 1 m are **DEFERRED, not built**: *"No need for earth walls. … We will first see what the ditches looks like with pure terrain grid approach without adding the walls first."* Revisit once the user has seen the pure-grid V.
+
+**CE-13056 — "a V-trench walker drops under the boards" (unreal-ig NOTE, `2026-12-18`), as found and fixed.**
+- ⛔ **Lean refuted:** a walkable second floor under the boards did not appear in the bake on any minimal world (flat or rolling, headings 0 / 22.5 / 30 / 45 / 67.5°, half-cell offsets, a zig-zag): the V's bottom triangles are ≥ 76° steep except at a half-cell offset, where the flat floor is only 0.5 m under the boards (< the 1.8 m agent).
+- **Reproduced instead (`FightingPositionTests.CE13056_*`, red-proof: one slab per segment):** a board was ONE planar slab through its four corners per segment. On rolling ground (the front-line terrain's) a long board drifted off "natural − 1.5 m", meeting or sinking under the V's own ground, and a body that steps off the board finds only the V's bottom (the ground follower takes the highest surface ≤ feet + 0.6 m).
+- **Fix:** boards are made in ≤ `BoardPieceM` = 2 m pieces that follow the natural ground (`FeatureKinds.Boards`); a 12-gon JOINT slab fills the outside wedge at every bend; the navmesh `Ditches` volumes now stamp the BOARD band (`TrenchArea`, was the V's carved height −4…−2, i.e. the bottom and not the boards) and a NULL volume (area 0) makes every span > 0.7 m under the boards non-walkable (defence in depth; vehicles keep the earthwork closed as before; animals share the infantry layer and get the same). Not red-proved on its own: the joint and the null volume (the rail stays green without them); the 2 m pieces are.
+- ⚠ NOT verified on the reporter's terrain by me beyond one `front-line-terrain` run (see the reply NOTE).
