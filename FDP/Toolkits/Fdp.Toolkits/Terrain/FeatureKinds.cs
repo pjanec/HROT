@@ -350,7 +350,11 @@ namespace Fdp.Toolkit.Terrain
             foreach (var p in ring.Append(ring[0])) coords.Add(new JsonArray(Round(p.X), Round(p.Y), baseZ));
             var approach = Feature(new JsonObject { ["kind"] = "slab", ["material"] = DitchPresets.BoardMaterial, ["label"] = key + "/boards/approach" },
                                    new JsonObject { ["type"] = "Polygon", ["coordinates"] = new JsonArray(coords) });
-            return new[] { building, roof, approach };
+            // ⭐ and the GROUND over it levelled at the floor (the edits' level part): where the V's side rises above the floor before the pit begins, the slab would run under earth —
+            //   📐 measured, a walker stopped at the door wall (the navmesh routed through). Where the V cuts deeper than the floor the slab is the surface; where the earth stood above it, gone.
+            var dig = Ground(key + "/3", "level", baseZ, EditGroundOrder,
+                             OrientedBox.Ring(at + door * ((inner + outer) * 0.5f), MathF.Atan2(door.Y, door.X), outer - inner, DitchPresets.BunkerApproachDigWidth), where);
+            return new[] { building, roof, approach, dig };
         }
 
         // ── ⭐ CE-13021 (NR-2; docs/DESIGN_Ground_Patches_And_Road_Blockage.md §4c-3) — the anti-drone NET ──────────────────────────────────────────────────

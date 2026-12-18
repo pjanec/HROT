@@ -479,6 +479,9 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>⭐ CE-13045 — the bunker's APPROACH: a board slab at its floor from its door this far out (m), this wide (m) — the boards' continuation into a trench whose line runs up to that far
         /// from the door wall (📐 measured: a bunker set ON the board band cuts the trench with its wall; set beside it, its door opens onto the V's side, too steep to walk).</summary>
         public const float BunkerApproachLength = 2f, BunkerApproachWidth = 1.0f;
+        /// <summary>⭐ CE-13045 — how wide the ground over the approach is dug to the floor (m): wider than the boards, because the height grid is 1 m — a 1 m strip holds ONE column of posts
+        /// at the floor and its edges interpolate back up to the natural ground, i.e. earth beside a walker on the boards (📐 measured: he stopped at the door wall).</summary>
+        public const float BunkerApproachDigWidth = 3f;
 
         /// <summary>The quads of a ditch <paramref name="width"/> wide along <paramref name="line"/> (one per segment, squared ends a half width past each joint so they overlap).</summary>
         public static List<Vector2[]> Strip(IReadOnlyList<Vector2> line, float width)
