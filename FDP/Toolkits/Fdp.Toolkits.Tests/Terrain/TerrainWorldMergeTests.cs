@@ -1019,7 +1019,7 @@ namespace Fdp.Toolkit.Terrain.Tests
             const float ground = 2f;
             var at = new Vector2(10f, 10f);
             var (w, parts) = Bunker(ground, 0f, at);
-            Assert.Equal(3, parts.Count);   // the building, the roof, the approach
+            Assert.Equal(4, parts.Count);   // the building, the roof, the approach's boards and its dug ground
             var b = Assert.Single(w.Buildings, x => x.Template == DitchPresets.BunkerTemplate);
             Assert.Equal(ground - DitchPresets.BoardDepth, b.BaseZ, 2);
             Assert.Equal(ground - DitchPresets.BoardDepth, w.GroundHeightAt(at.X, at.Y), 1);   // the pit
@@ -1027,6 +1027,8 @@ namespace Fdp.Toolkit.Terrain.Tests
             var approach = Assert.Single(w.Walkables, x => x.Min.Y > at.Y + 1f && x.Max.Y > at.Y + 3f);   // the APPROACH: a board slab at the floor from the doorway out (north)
             Assert.Equal(ground - DitchPresets.BoardDepth, approach.MinZ, 2);
             Assert.Equal(at.Y + 1.5f + DitchPresets.BunkerApproachLength, approach.Max.Y, 1);
+            for (float y = at.Y + 1.5f; y <= at.Y + 1.5f + DitchPresets.BunkerApproachLength; y += 0.1f)   // no earth stands above the approach's boards anywhere along it
+                Assert.True(w.GroundHeightAt(at.X, y) <= ground - DitchPresets.BoardDepth + 0.1f, $"earth above the approach at y {y:F1}: {w.GroundHeightAt(at.X, y):F2}");
             var east = Bunker(ground, 90f, at).Merged.Doors[0].Center;
             Assert.True(east.X > at.X + 1f && MathF.Abs(east.Y - at.Y) < 0.5f, $"heading 90 ⇒ the door east: {east}");
             var door = Assert.Single(w.Doors);
