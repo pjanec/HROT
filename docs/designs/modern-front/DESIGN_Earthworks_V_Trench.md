@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-18
-build-state: BUILT (backend, 2026-12-18) — V-1 CE-13036 · V-2 CE-13037 · V-3 CE-13038 · V-4 CE-13039; see §8 AS BUILT. Open: behaviors CE-13040 (the order that opens the climb), unreal-ig CE-13041; §9 the player in a trench + ONE climb (R-4417) — DISPATCHED: backend CE-13062, ui CE-13063, unreal-ig CE-13064
-current-answer: §9 the player in a trench, one climb for AI and player (R-4417) · §2 the shape (the drawing) · §3 classes · §4 the climb · §5 decisions (VT-8 where the floor comes from) · §6 scenarios · §7 cover
+build-state: BUILT (backend, 2026-12-18) — V-1 CE-13036 · V-2 CE-13037 · V-3 CE-13038 · V-4 CE-13039; see §8 AS BUILT. Open: behaviors CE-13040 (the order that opens the climb), unreal-ig CE-13041; §9 the player in a trench + ONE climb (R-4417) — DISPATCHED: backend CE-13062, ui CE-13063, unreal-ig CE-13064; §10 the boards reach the walls (R-4418) — backend CE-13065
+current-answer: §10 the boards reach the walls (R-4418) · §9 the player in a trench, one climb for AI and player (R-4417) · §2 the shape (the drawing) · §3 classes · §4 the climb · §5 decisions (VT-8 where the floor comes from) · §6 scenarios · §7 cover
 stale-below: nothing
 supersedes: the ramp-and-shelter dugout of PLAN_Modern_Front §11.1 (built by backend as CE-13020) and, for people, the 45° earthwork banks of CE-13002 (DESIGN_Terrain_Height §10 SL-5)
 known-rot: §4 shows the climb's time (~2–3 s out, ~1 s in) as if built — ⛔ it was not (measured 2026-12-18); §9 VT-11 builds it
@@ -90,7 +90,7 @@ sequenceDiagram
 | # | decision | status / lean | rejected |
 |---|---|---|---|
 | **VT-1** | the trench is a **V** carved on the 1 m grid: depth **4.0 m** at the centreline, 0 one cell (1 m) to each side — walls ≈ 76°, top 2 m (to ~2.8 m on a diagonal) | ✅ **user** (*"I want the V shape. It can be deeper"*); 4.0 m measured: 3.0 m buries the floor in 5.7 % of places, 3.5 m clears by 0.10 m, 4.0 m by 0.33 m | a flat 1 m floor in the ground (two posts across — only along the grid) · a 0.5 m grid (every terrain's storage and the IG's patch) |
-| **VT-2** | the floor is a **board floor**: a walkable deck (a `slab`) 1.0 m wide at **1.5 m** below the natural ground along the centreline — he stands, walks and fires from it | ✅ **user** (*"the floor, like a bridge deck, could make a natural narrow floor"*); real trenches have boards / pallets | the ground as the floor (the V has none) |
+| **VT-2** | the floor is a **board floor** (⭐ its width is SUPERSEDED by VT-16, §10: derived from the V, reaching under the walls): a walkable deck (a `slab`) 1.0 m wide at **1.5 m** below the natural ground along the centreline — he stands, walks and fires from it | ✅ **user** (*"the floor, like a bridge deck, could make a natural narrow floor"*); real trenches have boards / pallets | the ground as the floor (the V has none) |
 | **VT-3** ✅ | **climb links** over every earthwork edge (trench and foxhole), every 2–3 m, a **Climb** flag CLOSED by default; opened by a `ClimbModifier` on the mover's layer mask | lean — the user's *"an exception for navigation when we order the soldier to jump in or climb out"*; the animals' jump links already work this way | a 45° walkable bank (not real: *"they have pretty steep sides"*) · links open to everyone (he would leave the trench for any shortcut) |
 | **VT-4** ✅ | **who opens it** (behaviors): an ordered *climb out / jump in*, the trench assault (CE-13018), leaving together (CE-13017), an escape (a grenade in the trench, the position falling); the climb costs ~2–3 s out, ~1 s in, upright | lean | an open link priced high (he would still climb out under a long detour) |
 | **VT-5** ✅ | **foxholes by the same rule**: a pit deepest at its centre with a board square at its floor (1.5 m); climb links round its edge | lean | the 1.5 × depth banks (CE-13002) for people |
@@ -216,3 +216,30 @@ the edge down); nothing new goes on the wire (`ManualDrive.Vertical` exists).*
 | **CE-13062** | backend | VT-11 `EarthworkClimb` + a links-by-position index; VT-12 / VT-13 in the manual walker; VT-14 the slot rescue; the AI path's Climb link runs it; scenarios `front-player-trench`, `front-player-slot` |
 | **CE-13063** | ui | VT-12 Space → `Vertical` for a man on foot (the station; the gamepad A too); VT-15 the HUD hint and the climb drawn in the map |
 | **CE-13064** | unreal-ig | the climb-out and drop-in drawn (a clip or a blend from the replicated stance and z) for a player and an AI alike |
+
+## 10. The boards reach the walls — no slot, the trench as narrow as before *(user `2026-12-18`, R-4418)*
+
+> 🔒 User: *"The unreal likely mentioned also widening the board. I told him not to because I thought it meant widening the width of the floor in the
+> trenches, which I do not want. I want the trenches to stay narrow, but it meant probably widening it to avoid the space between the edge of the
+> board and the side of the trench or hole. This is desired."* ⇒ ⛔ **SUPERSEDES** the withdrawal in unreal-ig's
+> [NOTE](../../blueprints/batches/NOTE_UnrealIg_To_Backend_V_Trench_Boards_Too_Narrow.md) (*"No widening of the boards …"*) — the walls stay, the trench stays as narrow; only the BOARD reaches under them.
+
+📐 **The geometry** (the V rule `4 · max(0, 1 − d / 1)`, the boards' top 1.5 m down): the wall reaches the boards' top at **d = 0.625 m** on a run
+along the grid and **0.884 m** on a diagonal (`0.625 · √2`) — ✅ unreal-ig measured **0.88 m at 99 %** on `front-line`: the same number. Beyond it the
+board lies UNDER the wall's earth, with **0.3 m (at 0.7 m out) to 1.3 m (at 0.95 m)** of earth over it — less than a man's 1.8 m ⇒ not standable.
+
+| # | decision | why | rejected |
+|---|---|---|---|
+| **VT-16** | the board is **derived from the V**: `2 · VHalfWidth · (1 − BoardDepth / VDepth) · √2 + 0.2` ≈ **1.97 m** (follows `VDepth` / `BoardDepth` if they change) — the floor a man SEES and walks is still wall to wall (1.25 m on a straight run, ~1.77 m on a diagonal — exactly today's opening); the rest is hidden under the earth | closes the slot everywhere the V can open; never visible | a fixed 1.8 m (unreal-ig's first lean — misses the joints' margin and does not follow the V); the walls made shallower (user: no) |
+| **VT-17** | the **walkable band = the OPEN part only**, and an AI's centre stays **≥ 0.3 m (the infantry radius) from the wall's foot** — 📐 measured: the walkable floor comes from the RASTERISED board slab, and Recast drops a span with less than 1.8 m of clearance (the buried part has 0.3–1.3 m of earth over it) and erodes the rest by the agent radius (`RecastNavmeshBaker`, radius 0.3); the CE-13056 volumes (`NavDoorways.Ditches`) only re-label areas and blank the V's bottom ⇒ ⭐ the AI's band grows from ~0.4 m (1.0 board − 2 × 0.3) to ~0.65 m on a straight run (1.25 − 0.6), ~1.2 m on a diagonal — **never into the wall**. ⚠ to PROVE in the rail, not assumed: the clearance filter on a sloped wall cell | a buried edge must not become a place to stand; a body must not clip the wall | stamping the whole board walkable |
+| **VT-18** | the **climb links' board end stays at the OPEN floor's edge** (today `ClimbLinks.BoardEdgeM = BoardWidth / 2` — ⛔ it would move under the earth): the wall's foot at the boards' height | a climb starts where a man can stand | — |
+| **VT-19** | the **slot rescue (VT-14) stays** as the safety net (joints, a bend) | belt and braces | — |
+
+| scenario / rail | rows |
+|---|---|
+| rail (backend) | across 600 random board pieces of `front-line`: no open slot wider than 0.05 m between a board's edge and the V's ground at the boards' top (unreal-ig's measurement, inverted) · the navmesh has no walkable point where earth lies over the board · every walkable point is ≥ 0.3 m from the V's ground at the boards' height (no AI centre inside the wall) |
+| `front-line-terrain` *(existing)* | row ③ (the runner, 600 m along trench 2) and the trench rows unchanged |
+| `front-player-slot` | stays (VT-14 / VT-19) |
+| Unreal | the boards read as a floor wall to wall (unreal-ig draws whatever `PartsOf` lists — nothing changes on its side) |
+
+**Task:** **CE-13065** (backend) — VT-16…VT-18; with the visuals.

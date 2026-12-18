@@ -2,7 +2,7 @@
 state: LIVE
 updated: 2026-12-18
 current-answer: whole file
-stale-below: the "Lean" paragraph is WITHDRAWN (user 2026-12-18) — the boards keep their width, the V its walls
+stale-below: ⭐ the withdrawal is itself SUPERSEDED (user 2026-12-18, R-4418, added by the coordinator): the board DOES reach under the walls (DESIGN_Earthworks_V_Trench §10 VT-16, derived ≈ 1.97 m); the walls and the visible floor stay as they are — the user's "no widening" meant the trench, not the slot
 related-designs:
   - ../../designs/modern-front/DESIGN_Earthworks_V_Trench.md — OWNS the board floor (VT-2: 1.0 m wide; §8 FeatureKinds.Boards) — the width this asks to change
   - ../../designs/IG/DRAFT_Unreal_Image_Generator.md — U-30: how the boards reach the Unreal level (hrot-ig-export parts), where the gap was seen
