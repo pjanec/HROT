@@ -402,7 +402,10 @@ def textured_ground(m, E, link, op, lerp, c1, c2, c3, ts, steep, wp, noise, road
             link(uv, t, "UVs"); out[ch] = t
         return out
     g1 = layer("grass", 300.0, -1800, -1400); g2 = layer("wildGrass", 400.0, -1800, -900)
-    ff = layer("forestFloor", 350.0, -1800, -400); rk = layer("rock", 800.0, -1800, 100)
+    ff = layer("forestFloor", 350.0, -1800, -400)
+    # steep ground: rock, or - a look option for a terrain whose only steep slopes are dug (look.py steepSurface) - the soil surface
+    sk = JOB.get("steepSurface") or "rock"   # "rock" | "soil" | "forestFloor" (user 2026-12-18: the woods' soil is right for trench walls)
+    rk = layer(sk, 350.0, -1800, 100) if sk != "rock" and A.get(sk) else layer("rock", 800.0, -1800, 100)
     soil = layer("soil", 350.0, -1800, 600) if A.get("soil") else None
     road = layer("gravel", 250.0, -1800, 1100) if (A.get("gravel") and roads is not None) else None
     dirt = layer("dirt", 300.0, -1800, 1600) if (A.get("dirt") and roads is not None) else None
@@ -651,7 +654,9 @@ def step_parts():
     sys.path.insert(0, os.path.dirname(step_parts.__code__.co_filename))
     import hrot_add_parts
     A = JOB.get("assets") or {}
-    floor = two_sided_instance_of(A["soil"]["MI"], "MI_HrotTrenchFloor") if A.get("soil") else None   # the floor reads as the dug soil around it
+    # the floor: the woods' forest-floor surface (user 2026-12-18: "the soil used in woods is exactly right for trench walls and the board floor");
+    # else hrot_add_parts' dark matte soil - never a lit surface a soldier stands out on
+    floor = two_sided_instance_of(A["forestFloor"]["MI"], "MI_HrotTrenchFloor") if A.get("forestFloor") else None
     hrot_add_parts.parts_into(JOB["exportDir"], JOB["terrain"], log, floor=floor)
 
 

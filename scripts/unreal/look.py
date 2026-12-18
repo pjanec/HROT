@@ -115,6 +115,9 @@ def main():
         vw["unreal"] = {"locationCm": [ex * 100, -ey * 100, ez * 100], "pitch": vw["pitch"], "yaw": vw["yaw"] - 90.0}
         job["views"] = [w for w in job["views"] if w["name"] != vw["name"]] + [vw]
     rm = os.path.join(folder, "roads", f"{name}.roads-mesh.json")   # hrot-ig-export roads: HROT's own TrafficRoadScene (UL-14)
+    # {"steepSurface": "forestFloor" | "soil"}: steep ground drawn as earth, not rock - a steppe terrain whose only steep slopes are dug (trench walls, ditch
+    # banks; user 2026-12-18: "no one would dug trenches into a hard rock"); default "rock" (a real cliff: Stechovice's valley)
+    job["steepSurface"] = opts.get("steepSurface", "rock")
     if os.path.exists(rm) and opts.get("roadMeshes", True):
         job["roadMeshes"] = json.load(open(rm, encoding="utf-8")); job["roadMeshDir"] = fwd(os.path.join(folder, "roads"))
     bm = os.path.join(folder, f"{name}.buildings-mesh.json")
