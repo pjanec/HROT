@@ -69,11 +69,11 @@ namespace Fdp.Toolkit.Terrain
                     return new ScenarioPart(label, k, ring, false, 0f, 0f, 0f, 0, "", "", "", Num("density", TerrainWoods.DefaultDensity), Num("canopy", TerrainWoods.DefaultCanopy), level, "");
                 }
                 case "slab": case "ramp":
-                    return new ScenarioPart(label, kind == "slab" ? ScenarioPartKind.Slab : ScenarioPartKind.Ramp, Ring(coords), (string?)p["zRef"] == "ground", 0f, 0f, 0f, 0, "", "", (string?)p["structure"] ?? "", 0f, 0f, 0f, "");
+                    return new ScenarioPart(label, kind == "slab" ? ScenarioPartKind.Slab : ScenarioPartKind.Ramp, Ring(coords), (string?)p["zRef"] == "ground", 0f, 0f, 0f, 0, material, "", (string?)p["structure"] ?? "", 0f, 0f, 0f, "");   // ⭐ CE-11126 — its material (a trench's "boards")
                 case "tree":
                     return new ScenarioPart(label, ScenarioPartKind.Tree, Line(coords), false, 0f, 0f, 0f, 0, "", "", "", 0f, 0f, 0f, "");
                 case "prism":   // clutter: an extruded footprint (DD-036 P-7)
-                    return new ScenarioPart(label, ScenarioPartKind.Building, Ring(coords), false, Num("height"), 0f, 0f, 0, material, "", "", 0f, 0f, 0f, "");
+                    return new ScenarioPart(label, ScenarioPartKind.Building, Ring(coords), false, Num("height"), 0f, Num("baseZ"), 0, material, "", "", 0f, 0f, 0f, "");   // ⭐ CE-11126 — its explicit baseZ (a net canopy 4.5 m up, a roof on the ground); 0 when the prism has none, as before
                 case "remove":
                     return new ScenarioPart(label, ScenarioPartKind.RemovedBuilding, g["type"]?.ToString() == "Polygon" ? Ring(coords) : Array.Empty<Vector3>(), false, 0f, 0f, 0f, 0, "", "", "", 0f, 0f, 0f, (string?)p["target"] ?? "");
                 default:
