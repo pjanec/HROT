@@ -8,6 +8,7 @@ supersedes: the ramp-and-shelter dugout of PLAN_Modern_Front §11.1 (built by ba
 known-rot: none
 known-conflict: DESIGN_Ground_Patches_And_Road_Blockage.md §4c-2 (the dugout as built — ramp, 2.2 m shelter, 0.7 m log-earth roof) until backend folds this in
 related-designs:
+  - DESIGN_Trench_Fighting.md — trench fighting: TrenchClear / TrenchDefend, the hand-held jammer and direction finding
   - PLAN_Modern_Front.md — §9 trenches for soldiers (R-4406), §11.1 the dugout (superseded by §5 here)
   - DESIGN_Fighting_Position.md — the earthwork IS the position (FP-1); bays along a trench; the occupant mark the brain reads (R-4405)
   - ../../DESIGN_Ground_Patches_And_Road_Blockage.md — OWNS ground shapes (§4c ditch / foxhole presets, §4c-2 the dugout) — the V mode joins them

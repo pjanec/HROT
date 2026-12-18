@@ -7,6 +7,7 @@ stale-below: nothing
 known-rot: none
 known-conflict: none — R-4254 ("drones are unjammable") stays the DEFAULT; D-3 (R-4403) makes the fibre-optic share a scenario setting
 related-designs:
+  - DESIGN_Trench_Fighting.md — trench fighting: TrenchClear / TrenchDefend, the hand-held jammer and direction finding
   - DESIGN_Earthworks_V_Trench.md — the V trench, the board floor and climb links for people (supersedes the 45° banks for people and the ramp-and-shelter dugout)
   - DESIGN_Drone_War_Behaviours.md — the drone war's named behaviours (DroneRecon / DroneFpvHunt / DroneBomberRaid, ShelterFromAir revised, SkyWatch, the kill chain); MF-2a + MF-3a + MF-3b
   - DESIGN_Fighting_Position.md — OWNS MF-1b / D-4's build (B-3): the position, the occupant state, the EQS source

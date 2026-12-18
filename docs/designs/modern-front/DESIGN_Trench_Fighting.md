@@ -1,0 +1,201 @@
+<!--STATUS
+state: LIVE
+updated: 2026-12-18
+build-state: DESIGN — leans TF-1…TF-10 await the user; not dispatched
+current-answer: §2 module diagram · §3 classes · §4 TrenchClear · §5 TrenchDefend · §6 the hand-held jammer and direction finding · §7 decisions · §8 scenarios
+stale-below: nothing
+known-rot: none
+known-conflict: the conversation the user brought (Gemini, unsourced) puts the grenade with man #1; the research (RUSI, sourced) puts it with #2 — TF-3 follows RUSI
+related-designs:
+  - DESIGN_Earthworks_V_Trench.md — the V trench this fighting happens in: the board floor, the climb links (VT-3/VT-4), the fighting positions on the boards (VT-9)
+  - DESIGN_Drone_War_Behaviours.md — the kill chain (§7) a direction-finding fix feeds; SkyWatch (§6.2) is the file's air-watcher; the jammer rule (§9) and the drone team post (R-4409)
+  - ../group-maneuvers/DESIGN_Building_Clearing.md — OWNS the room-clearing drill (stack, #1/#2 entry roles, the grenade before entry, CB-6 intensity, the friend-in-radius rule) TrenchClear reuses
+  - ../vehicle-tactics/DESIGN_FPV_Drone.md — §5a OWNS jamming (JammerDto, DroneJamming); §5f the fibre-optic share a jammer cannot touch
+  - ../devices/DESIGN_Simulated_Devices.md — §3.10 OWNS carried devices (kit stations, DeviceEquip) the hand-held jammer is one of
+  - ../../RESEARCH_Modern_Battlefield.md — "in a trench, the first man covers, the second throws grenades and the third covers the air" (L90); "an active jammer raises its own detectability, so it attracts direction-finding and strikes" (L167)
+  - PLAN_Modern_Front.md — MF-6 (the trench assault), MF-2 (the kill chain), MF-3 (soldiers vs drones)
+-->
+# Trench fighting — clearing a trench, holding it, and the soldier's jammer
+
+🔒 User, `2026-12-18`, bringing a conversation on trench combat: *"yes, write the trench fighting design. What about the jammers that are used by
+soldiers? Maybe the jammer could be an equipment that the soldier from a trench can use at the cost of being tracked down and another drone sent if it
+is used for too long."*
+
+⚠ **The conversation ([INPUT_Trench_Combat_Conversation.md](INPUT_Trench_Combat_Conversation.md)) is unsourced input** (a chat answer, not evidence); every rule below says whether the research report supports it.
+
+## 1. Goal
+
+A player sees a trench fought for **as it is fought**: attackers file along the boards and clear it **corner by corner with a grenade first**; defenders
+hold their bays with weapons on the corners, throw at a man who shows there, and help each other **along the trench, never over the top**. A soldier in
+the trench may switch on a **hand-held jammer** when a drone comes for him — it downs a radio drone near him, and **the longer it transmits, the surer
+the enemy is of where he is**, until a strike follows.
+
+## INVENTORY *(queries run `2026-12-18`)*
+
+| query | found |
+|---|---|
+| `search_graph .*(RoomClear\|Clear.*Room\|Stack\|Corridor\|HouseHunt\|Breach.*Room\|ClearBuilding\|Cqb).*` Class | `ClearRoomBehavior`, `ClearBuildingBehavior` (+ Params / Play / Blackboard), `StackAndRoomEntryManeuver` (`Squad/Maneuvers`) — ⛔ nothing for a trench |
+| grep `BehaviorNames.cs` | `ClearRoom`, `ClearBuilding`, `ClearArea`, `EvadeGrenade`, `BoundingOverwatch`, `ShelterFromAir`, `EngageAircraft` |
+| `DESIGN_Building_Clearing.md` §CB-6, CB-30 | a fragmentation grenade before entering a room thought to hold enemy (high intensity), never with a friend inside its lethal radius; stun / precision variants |
+| `FightingPositions.cs` | bays every 2.5 m along a trench, facing each bank — the defender's places (FP-1, VT-9: on the boards) |
+| `JammerDto.cs`, `DroneJamming.cs` | a TYPE carrying `JammerDto { RadiusM }` jams other forces' drones in its bubble, always while alive — ⛔ no on / off, no emission record |
+| `search_graph .*(KitStation\|CarriedDevice\|Equipment\|Loadout\|Kit).*` Class | `CarriedDevices`, `DeviceEquip` (THE one API to give a unit a device), `AmmoLoadout` — a hand-held device is its own entity in his kit station |
+| `TkbEntityTypes.cs` | `Ew_DroneJammer` 113 (a jammer HMMWV, 400 m), `Infantry_AntiDrone` 212 / 213 (the shotgun drone gunner) — ⛔ no hand-held jammer, ⛔ no direction finding |
+
+## 2. Who runs what (module diagram)
+
+```mermaid
+graph TD
+  subgraph BRAIN["Brain node - BrainPhase"]
+    TC["TrenchClear (NEW, squad)"]
+    TD["TrenchDefend (NEW, squad / section)"]
+    RD["the room drill's pieces (existing: roles, grenade rule)"]
+    JU["UseJammer (NEW, soldier)"]
+    STAFF["StaffComposerSystem - reports, FireSupport (existing)"]
+    HQ["SupportCommand -> DroneTeam (the kill chain, CE-13023)"]
+  end
+  subgraph SIM["SimHost / Perception node"]
+    TS["TrenchSections (NEW): corners and junctions of each trench, served like fighting positions"]
+    FP["FightingPositions (existing)"]
+    DF["EmitterFix (NEW): a transmitting jammer becomes a fix for the other side"]
+  end
+  subgraph MUSCLE["MuscleGround node"]
+    DJ["DroneJamming (existing) + on / off (NEW)"]
+  end
+  TS -->|"replicated list / EQS answer (R-4405: no terrain read)"| TC
+  TS --> TD
+  FP --> TD
+  TC --> RD
+  JU -->|"switches his carried jammer"| DJ
+  DJ -->|"emission time"| DF
+  DF -->|"a contact in the other side's picture"| STAFF
+  STAFF --> HQ
+```
+*What the picture shows that prose hid: the brain never reads the trench's shape — its corners come from the simulation like its fighting positions;
+and the jammer's price is paid through the EXISTING report → FireSupport → drone team chain, not a second strike path.*
+
+## 3. Classes
+
+```mermaid
+classDiagram
+  class TrenchSections { <<NEW, Fdp.Toolkits/Terrain>> Of(world): corners + junctions per trench (from its line) }
+  class FightingPositions { <<existing>> bays every 2.5 m on the boards }
+  class TrenchClear { <<NEW behaviour>> Approach · Enter · File · HoldAtCorner · Grenade · Advance · Junction · Cleared }
+  class TrenchDefend { <<NEW behaviour>> Hold · WatchCorner · Grenade · Reinforce · FallBack }
+  class RoomDrill { <<existing pieces, Building Clearing>> entry roles · grenade before entry · friend-in-radius rule }
+  class UseJammer { <<NEW behaviour>> Off · On · Cooldown }
+  class HandJammer { <<NEW device type>> JammerDto RadiusM 150 · battery }
+  class JammerState { <<NEW unmanaged component, replicated>> On · EmittingSeconds }
+  class DroneJamming { <<existing>> bubbles of live jammers · +only when On }
+  class EmitterFix { <<NEW>> emission time -> a fix (error shrinking) for the other side }
+  TrenchClear ..> TrenchSections
+  TrenchClear ..> RoomDrill : reuses
+  TrenchDefend ..> TrenchSections
+  TrenchDefend ..> FightingPositions
+  UseJammer ..> JammerState
+  HandJammer --> JammerState
+  DroneJamming ..> JammerState
+  EmitterFix ..> JammerState
+```
+
+## 4. TrenchClear — the attack, corner by corner
+
+```mermaid
+stateDiagram-v2
+  [*] --> Approach
+  Approach --> Enter : at the trench (rushes, smoke, covering fire)
+  Enter --> File : jumped in over the edge (climb links, VT-4)
+  File --> HoldAtCorner : the next corner or junction ahead
+  HoldAtCorner --> Grenade : enemy thought round it, no friend in the radius
+  HoldAtCorner --> Advance : known empty
+  Grenade --> Advance : after the burst
+  Advance --> File : round the corner, the section taken
+  File --> Junction : a branch
+  Junction --> Grenade : the branch first
+  File --> Cleared : the trench's end, or its line held
+  Cleared --> [*]
+```
+*What it shows: the corner is the trench's door — the same hold, grenade, enter rhythm as a room, so the drill is the room drill's pieces.*
+
+| role in the file | does | basis |
+|---|---|---|
+| #1 | leads, covers ahead with his weapon | research L90 (RUSI): *"the first man covers"* |
+| #2 | throws the grenade round each corner | L90: *"the second throws grenades"* (⚠ the conversation gives it to #1) |
+| #3 | watches the AIR (SkyWatch, CE-13030) | L90: *"the third covers the air"* |
+| the rest | watch the rear and the ground above the trench | the conversation |
+
+## 5. TrenchDefend — holding the trench
+
+```mermaid
+stateDiagram-v2
+  [*] --> Hold
+  Hold --> WatchCorner : an attacker in the trench system
+  WatchCorner --> Grenade : an attacker seen or heard at the corner
+  Grenade --> WatchCorner
+  WatchCorner --> Reinforce : the neighbouring section is attacked and ours is not
+  Reinforce --> WatchCorner : along the boards to its bays (never over the top)
+  WatchCorner --> FallBack : the corner is lost
+  FallBack --> WatchCorner : to the next corner back
+```
+*What it shows: every move the defence makes stays on the boards — the climb links stay closed for the defender (VT-4), which is what makes "help
+from the neighbouring section" an inside-the-trench move.*
+
+## 6. The hand-held jammer and direction finding *(the user's idea)*
+
+📐 **Measured:** a jammer today is a TYPE that is always on (`JammerDto`, `DroneJamming.cs:13-40`); a soldier's equipment is a CARRIED DEVICE entity in
+his kit station (`CarriedDevices`, `DeviceEquip`). ⇒ a hand-held jammer = **a device type carrying `JammerDto`**, given to a soldier the usual way.
+
+```mermaid
+sequenceDiagram
+  participant S as soldier (UseJammer)
+  participant J as his hand jammer (JammerState)
+  participant DJ as DroneJamming
+  participant F as EmitterFix (the other side's direction finding)
+  participant ST as the other side's staff
+  participant H as SupportCommand -> DroneTeam
+  S->>J: ON (an FPV identified, closing on him)
+  J->>DJ: a 150 m bubble: a RADIO drone inside loses its link (a fibre one does not, CE-13022)
+  loop every second it transmits
+    J->>F: emission time grows
+  end
+  F->>ST: past the fix time: a contact at his place (error shrinking the longer he transmits)
+  ST->>H: FireSupport on it (the kill chain, CE-13023)
+  S->>J: OFF (no drone sensed for 20 s) - the emission time decays
+  H-->>S: after the strike delay, a drone comes for the fixed spot
+```
+*What it shows: the price the user asked for comes out of time alone — a short burst is safe, a long one is a fix, and the strike is the ordinary
+kill chain; switching off early is the soldier's real choice.*
+
+| rule | lean (design values to tune) | basis |
+|---|---|---|
+| the device | `HandJammer`: `JammerDto` radius **150 m**, a battery (~30 min of transmission), carried in a kit station | the vehicle jammer is 400 m; a hand-held one is smaller |
+| on / off | `JammerState { On, EmittingSeconds }` (unmanaged, replicated); `DroneJamming` counts a jammer only while **On** (a type with no `JammerState` stays always on — the vehicle) | one jamming rule |
+| when he uses it | `UseJammer`: ON when an identified drone is attacking him or his group (DW-5 `AttackingMe`); OFF 20 s after the last air contact | the research's "report, do not shoot" — the jammer is the other answer |
+| the fix | **EmitterFix**: the other side gets a contact at the jammer once it has transmitted **~60 s within 5 min**; the error starts ~300 m and shrinks to ~30 m by ~3 min; off, the count decays | research L167: *"an active jammer raises its own detectability, so it attracts direction-finding and strikes"*; the conversation: a fix "within minutes" |
+| who finds it | a **side-level setting** (the scenario's "enemy EW direction finding: on / off, fix time, accuracy") — no direction-finding entity in this slice | ⏭ later: a DF team entity that can be found and killed |
+| every jammer | the SAME emission rule for the vehicle jammer and the drone team post's jammer | one rule, R-4409's post included |
+
+## 7. Decisions (leans — the user approves)
+
+| # | decision | lean | rejected |
+|---|---|---|---|
+| **TF-1** | the trench's corners and junctions reach the brain as a list the simulation serves (`TrenchSections`, like fighting positions) | R-4405: no terrain read in a brain | the brain walking the trench's polyline |
+| **TF-2** | `TrenchClear` reuses the room drill's pieces (roles, the grenade before entry, the friend-in-radius rule, CB-6 intensity) | one drill, two kinds of door | a second clearing implementation |
+| **TF-3** | the file's roles: #1 covers, #2 throws, #3 watches the air | the research (sourced) over the conversation | #1 throws (the conversation) |
+| **TF-4** | `TrenchDefend`: hold the bays, watch the nearest corners, grenade at a corner, reinforce ALONG the trench, fall back corner by corner | the conversation; the trench route (CE-13016) | reinforcing over the top |
+| **TF-5** | the approach: the existing rushes and bounding overwatch; smoke where the squad carries it | ⛔ smoke not measured — checked when built | — |
+| **TF-6** | the hand-held jammer is a carried DEVICE with `JammerDto` and an on / off state | the devices' one API | a soldier type that jams |
+| **TF-7** | the price of jamming = an emission time that becomes a direction-finding fix, fed into the existing kill chain | the user's idea; L167 | an instant fix · no price |
+| **TF-8** | direction finding is a side-level scenario setting in this slice | small; a DF team entity later | — |
+| **TF-9** | the jammer downs RADIO drones only — a fibre FPV flies through it | CE-13022's share | — |
+| **TF-10** | owners: backend — `TrenchSections`, the hand jammer device + `JammerState` + `DroneJamming` on / off, `EmitterFix`; behaviors — `TrenchClear`, `TrenchDefend`, `UseJammer` | as the lanes own them | — |
+
+## 8. Scenarios
+
+| scenario | proves | rows |
+|---|---|---|
+| `front-trench-clear` | TrenchClear | the squad files along the boards · a grenade bursts round each corner BEFORE the first man passes it · no friend within its radius · the branch is grenaded before the file passes the junction |
+| `front-trench-defend` | TrenchDefend | defenders stay on the boards (never climb out) · a man at a corner is grenaded · the next section moves along the trench to help |
+| `front-jammer-burst` | UseJammer + DroneJamming | an FPV diving at a man with a jammer loses its link and falls short · he switches it off within ~20 s of the last drone · no fix (short burst) |
+| `front-jammer-tracked` | EmitterFix + the kill chain | a man who keeps his jammer on for minutes is fixed and a drone comes for his spot after the strike delay · the man who switched off early is not struck |
+| `front-jammer-vs-fibre` | TF-9 | a fibre FPV flies through the bubble and hits |
