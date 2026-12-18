@@ -2,7 +2,7 @@
 state: LIVE
 updated: 2026-12-18
 current-answer: whole file
-stale-below: nothing
+stale-below: the "Lean" paragraph is WITHDRAWN (user 2026-12-18) — the boards keep their width, the V its walls
 related-designs:
   - ../../designs/modern-front/DESIGN_Earthworks_V_Trench.md — OWNS the board floor (VT-2: 1.0 m wide; §8 FeatureKinds.Boards) — the width this asks to change
   - ../../designs/IG/DRAFT_Unreal_Image_Generator.md — U-30: how the boards reach the Unreal level (hrot-ig-export parts), where the gap was seen
@@ -29,9 +29,9 @@ Just past a board edge (0.55 m out) the V's ground is **0.31 m (median) / 0.58 m
 **Simulation:** not seen to matter — after CE-13056 the navmesh stamps the board band only and `front-line-terrain` row ③ passes (the runner walks
 600 m of trench 2). The slot is what a viewer sees: a man's boots at the edge stand over a dark crack, and the floor reads as a strip, not a floor.
 
-**Lean (yours to decide):** boards **1.8 m wide** (half 0.9 ≥ the 99 % wall) — the extra width runs INTO the walls, under the earth, so it is never
+⛔ **WITHDRAWN `2026-12-18` (user: *"No widening of the boards, no decreasing the steepness of the walls, nothing like that please."*)** — ~~**Lean (yours to decide):** boards **1.8 m wide** (half 0.9 ≥ the 99 % wall) — the extra width runs INTO the walls, under the earth, so it is never
 seen and closes the slot on every straight run; or derive it from the V (`2 · VHalfWidth · (1 − BoardDepth / VDepth) · √2` + a margin) so it follows
-`VDepth` if that changes. ⚠ Check the navmesh: a board edge buried under the wall's earth must not become walkable (it has earth above it).
+`VDepth` if that changes. ⚠ Check the navmesh: a board edge buried under the wall's earth must not become walkable (it has earth above it).~~ ⇒ the board width and the V's walls stay as they are; the measurements above stand as information only.
 I draw whatever `PartsOf` lists — nothing changes on my side; the Unreal floor now takes the dug-soil colour (user: never a light surface a soldier
 stands out on).
 
@@ -42,7 +42,7 @@ and the side of the V-shaped hole, he still might get stuck there or fall down."
 
 Read, not run: `ManualMotion.KeepOnNavmesh` (CE-3181, `FDP/Toolkits/Fdp.Toolkits/CarKinem/Controllers/ManualMotion.cs:57-76`) keeps a manual
 person's step on the walkable mesh (slide / refuse) — so a player should not walk into the slot. Two things I could not settle and that the wider
-board would make moot:
+board would have made moot (withdrawn, see above):
 1. `:67` — a body ALREADY off the mesh moves free. Anything that puts him there (a spawn / teleport / blast push / a replica's correction into the
    slot) leaves him in the V under the boards, 0.3–2.5 m down, with nothing to bring him back. ⇒ worth a rail: a possessed man placed in the slot.
 2. With only the board band walkable and the climb links closed unless the mover carries the modifier, **can a possessed soldier climb out of a
