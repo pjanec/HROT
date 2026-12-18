@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-18
-build-state: DESIGN — TF-1′, TF-2′, TF-3, TF-4′, TF-6…TF-14 and the §8 scenarios APPROVED (R-4412, R-4413); §10 converging squads (TF-15, TF-16) awaits the user; not dispatched
+build-state: DESIGN — TF-1′, TF-2′, TF-3, TF-4′, TF-6…TF-14 and the §8 scenarios APPROVED (R-4412, R-4413); §10 converging squads (TF-15…TF-19) awaits the user; not dispatched
 current-answer: §10 converging squads · §9 the user's review (TF-1 format, trench networks and bunkers, the defender's sixth sense, natural cover) · §2 module diagram · §3 classes · §4 TrenchClear · §5 TrenchDefend · §6 the hand-held jammer and direction finding · §7 decisions · §8 scenarios
 stale-below: nothing
 known-rot: none
@@ -295,3 +295,25 @@ limit** without contact.
 
 **Scenario `front-trench-linkup`:** two squads clear one trench from its two ends toward a junction · neither throws or fires past its limit · the
 first to arrive holds · they join after the signal · no friend is hurt (a strict row) · the trench is cleared end to end.
+
+### 10.1 Talking at the link-up — radio and shouting *(user: "do they communicate, like over radio? do we simulate something like that?" · "without comm they can't know who is waiting behind the corner and the tactics is throwing a grenade first" · "or maybe they shout?")*
+
+📐 **Measured — both exist, one in each direction:**
+
+| channel | what it carries today | where |
+|---|---|---|
+| **shouting** (callouts) | a man's combat calls to friends within **25 m** (grenade, man down, moving, covering, acknowledgements); silent when hidden on purpose or alone; **the enemy hears a shout**; the IG plays the voice line | `Callouts.cs:17-29` (CE-2372, AQ105); `Utterances.IsShouted` |
+| **radio** (the command chain) | a unit's staff REPORTS UP to its superior (spot, contact, progress, fire support requests) after **3 s**, and ORDERS come down; a unit's radio can be cut (lost comms) | `StaffSystems.cs:36` (`ReportDelaySeconds`), `ReportInjection.cs:100-140` (CE-2295, CC-15) |
+| squad ↔ squad sideways | ⛔ none — two squads know of each other only through their common superior | — |
+
+⇒ the user's point holds: a squad at a corner does NOT know who is round it unless someone told it. The real answer is the three things below,
+and the corner rule follows from what the thrower KNOWS:
+
+| # | decision (lean — the user approves) | why |
+|---|---|---|
+| **TF-17** | ⭐ **radio, through the platoon** — each squad reports PROGRESS up as it takes a corner (the existing progress report); the platoon's `ClearTrench` play knows both squads' last corners and ORDERS the leading one to HOLD when the other is within two legs of it | the real link: squads talk to the platoon, not sideways; no new channel — the report and the order exist |
+| **TF-18** | ⭐ **shouting at the corner** — two new call kinds: a CHALLENGE ("who's there?") and its ANSWER (the agreed recognition word); a squad expecting friends shouts before rounding; an answer within earshot (25 m) ⇒ friends, join; ⚠ the enemy hears it too — a real risk the scenario can show | the existing callout policy, two more kinds |
+| **TF-19** | ⭐ **the corner rule by knowledge**: grenade first round a corner (TF-2′) UNLESS the thrower knows friends may be beyond — his own limit is reached, the platoon told him the other squad is near, or he heard an answering call; then challenge, never grenade | the user's *"the tactics is throwing a grenade first"* stays the default; it is knowledge, not omniscience, that stops it |
+
+⚠ With today's perfect friend checks (TF-16) a mistake still cannot kill a friend; under *"realistic friendly fire"* it can — that is when TF-17…TF-19
+are what keeps the squads alive, as for real.
