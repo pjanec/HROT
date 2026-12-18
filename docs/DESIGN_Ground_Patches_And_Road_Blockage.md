@@ -7,6 +7,8 @@ stale-below: nothing
 known-rot: none
 known-conflict: DESIGN_Terrain_Height.md TH-C ("a building stands on the LOWEST ground under its footprint") — overturned for a building that carries a pad, once G-2 is ruled
 related-designs:
+  - designs/vehicle-tactics/DESIGN_FPV_Drone.md — OWNS the FPV's flight and its impact (`DroneImpactSystem`); §4c-3's net adds one catch question to its terrain arm
+  - designs/modern-front/DESIGN_Drone_War_Behaviours.md — §9.1 DW-8 reads a sight line's transmittance ("leaves"); §4c-3's net is one such surface
   - designs/modern-front/PLAN_Modern_Front.md — §11.1 the dugout's geometry the user approved (its generator DUGOUT_Geometry.py); §4c-2 holds the as-built numbers
   - designs/modern-front/DESIGN_Fighting_Position.md — a fighting position is DERIVED from a Ditch-mode ground shape here (foxhole, ditch): its occupant points beside G-36 / V-29 / V-30's cover points
   - designs/vehicle-tactics/DESIGN_Vehicle_Exposure_Cycle.md — OWNS `OverheadCoverTest` (V3 / V8), which judges §4c-2's dugout roof
@@ -483,6 +485,74 @@ only, `OverheadCoverTest` covered at the shelter, the blast through the roof (DG
 | DG-6 | Earthworks pick + name + point-tool gizmo (three one-line edits in ui's files: `TerrainPicks.cs`, `TerrainBirth.cs`, `TerrainFeatureGizmo.cs`), `InputSetChecks.GroundModes`; the Details view is the ui lane's - [NOTE](blueprints/batches/NOTE_Backend_To_Ui_Dugout_Details_Presets.md) | - |
 
 ⚠ **The scenario's row (2) reads "SURVIVES", not "never wounded"**: the blast is never zero (exp(-R/100) > 0), so the man under 1.6 m of timber is left with 4 of 25 health; "never below 100" assumed a 100-point man. Row (1) "under overhead cover" has no scenario cue (`OverheadCoverTest` is a rail: `TerrainEqsTests.CE13020_*`); the scenario judges his place on the shelter floor instead. ⚠ The 1 m posts make the shelter's front metre a slope (G-37's limit) - the usable floor is the back ~1.5 m.
+
+## 4c-3. The netted road — a mesh tunnel an FPV bursts on *(CE-13021, MF-1c; backend, `2026-12-18`)*
+
+🔒 Handoff C-2 ([HANDOFF](blueprints/batches/HANDOFF_Coordinator_To_Backend_Modern_Front_Cover_And_Jamming.md)): a LINE feature `netting` over a road
+stretch (posts + mesh). An FPV whose dive crosses the mesh bursts AT the mesh, and the vehicle under it is spared or lightly hit. A recon drone sees less
+through it. Research ([RESEARCH_Modern_Battlefield](RESEARCH_Modern_Battlefield.md) §"Fortifications"): repeated strikes tear holes, and a torn stretch
+stops catching. Feature scenario `front-netted-road`, rows ①–③ of the handoff.
+
+**INVENTORY** *(`2026-12-18`; `scripts/cbm.sh search_graph` name_pattern `.*(Netting|Foliage|Concealment|SeeThrough|Transmission|Density).*` → 55, none a
+net; `.*(Net|Mesh|Netting|Screen|Camo).*` Class under Terrain/Combat/Drone → 0; grep `netting` over `FDP Hrot` → 0 in code)*
+
+| what exists | where | what the net does with it |
+|---|---|---|
+| a material's `SightTransmittance`, multiplied along a sight line | `TerrainMaterial` (`TerrainMaterials.cs:14`), `TerrainWorld.QuerySight` | ⭐ the net's "sight reduced": a material, no new sight code |
+| a see-through solid line part (chain-link: sight 0.85, 5 mm/m) | `materials.json` `fence-chainlink`; `FeatureExpander.Line` (`FeatureKinds.cs:175`) | ⭐ the curtains and the canopy are prisms of one new material |
+| the drone meets terrain where `SightBlocked` first turns true (bisection) | `DroneImpactSystem` terrain arm (`:110-118`), `FirstBlocked` (`:201`) | ⛔ a 0.6-transmittance net never blocks sight (`SightThreshold` 0.5, `TerrainWorld.cs:1085`) ⇒ the drone flies through: the ONE new question |
+| a prism with sight > 0 that does not block movement is a VOLUME EFFECT (a cloud): not drawn | `TerrainWorldMesh.IsVolumeEffect` (`:489`), used by the draw (`:155`) and `TerrainPlan2D` (`:229`) | ⚠ a net must be drawn ⇒ a catcher is never a volume effect |
+| the raised-solid rules (a band, not a column) | CE-13020: `TryStandAt` band, `SurfaceZCore` ground under a raised prism | ⭐ a vehicle and a man under a 4.5 m canopy stand on the road |
+| a blast through a non-barrier = the diffraction shadow, floor 0.3 | `AreaEffect` (`IsClosedBarrier` false for a net) | ⭐ the burst at the mesh reaches the vehicle unshielded: what spares it is the STAND-OFF |
+| live per-piece terrain damage, keyed, recorded, every node | `DoorStates.Trees` (`FelledTrees`), `.Solids` (`CollapsedSolids`) | ⭐ the torn bay's home, if the tear is built (NR-5) |
+
+```mermaid
+classDiagram
+  direction LR
+  class TerrainMaterial { <<EXISTING, grows>> + CatchesFlyers (materials.json "catchesFlyers") }
+  class FeatureExpander { <<EXISTING, grows>> Netting(points, width, height): per bay a canopy prism + two curtains }
+  class TerrainWorldMesh { <<EXISTING, grows>> IsVolumeEffect: never a catcher }
+  class IWorldQuery { <<EXISTING, grows>> FlyerCaught(p0, p1, out t) — default false }
+  class TerrainWorldQuery { <<EXISTING, grows>> FlyerCaught: the first fire crossing of a catcher, not torn }
+  class DroneImpactSystem { <<EXISTING, grows>> terrain arm: min(blocked, ground, caught) }
+  class AreaEffect { <<EXISTING>> the burst at the mesh: blast + fragments as anywhere }
+  class TornNets { <<NEW, NR-5 — only if cheap>> the bays a burst tore, on DoorStates }
+  FeatureExpander ..> TerrainMaterial : anti-drone-net
+  TerrainWorldQuery ..|> IWorldQuery
+  TerrainWorldQuery ..> TerrainMaterial : CatchesFlyers
+  TerrainWorldQuery ..> TornNets : skip torn
+  DroneImpactSystem ..> IWorldQuery : FlyerCaught
+  DroneImpactSystem ..> AreaEffect : DetonationNotification at the mesh
+```
+*What the picture shows that prose hid:* the net is DATA (a material + a feature that lays prisms) plus ONE question on the world query; no new
+sight code, no new blast law, no brain read (R-4405 — the drone's muscle asks, as it already asks `SightBlocked`).
+
+```mermaid
+sequenceDiagram
+  participant D as DroneImpactSystem (muscle, per flyer)
+  participant W as TerrainWorldQuery
+  participant A as AreaEffectSystem
+  D->>W: SightBlocked(p0, p1)? (walls, roofs) — no
+  D->>W: FlyerCaught(p0, p1, out t)? — the canopy at t = 0.4
+  D->>D: terrainT = min(ground, blocked, caught) — the mesh comes first
+  D->>A: DetonationNotification at p0 + (p1 − p0)·t, Target none
+  A->>A: blast + fragments from the mesh height — the pickup 3 m below takes the stand-off share
+  Note over W: NR-5 — the strike tears that bay, so the next drone through it is not caught
+```
+
+| id | decision (lean) | why | rejected — one line each |
+|---|---|---|---|
+| **NR-1** | ONE new material `anti-drone-net`: sight 0.6, 1 mm/m, 0 dB, `blocksMovement` false, **`catchesFlyers` true**; a catcher is never a volume effect (drawn) | the net's whole behaviour is per-material, like every other surface; sight 0.6 is "reduced" (above the 0.5 block threshold, so a man under it is seen — later and less, the DW-8 leaves input) | a new prism kind (a second classifier beside the material) · a sight-blocking net (a recon drone would see nothing under 2 000 km of real netting) |
+| **NR-2** | the feature: a line `netting` (Fence family, template = width) laid as **bays of 10 m**: a canopy prism (0.1 m thick, at `NetHeight` 4.5 m over the lowest ground of the bay, `baseZ` explicit as the dugout roof) + a curtain each side from the ground to the canopy | a bay is the unit that tears (NR-5) and the unit the research counts; explicit `baseZ` is the CE-13020 lesson (the parser default buried the roof) | one prism for the whole line (cannot tear locally) · a roof without curtains (a diving drone enters from the side) |
+| **NR-3** | `IWorldQuery.FlyerCaught(p0, p1, out t)` (default false), answered by the FIRE crossings (they carry the material and `T`) of a catcher not torn; `DroneImpactSystem` takes it into the terrain arm's minimum | one question, asked only by the flyer arm; the fire trace already walks prisms with their material | catching inside `SightBlocked` (would make the net opaque to every eye) · a per-net entity collider (the net is terrain, every node has it) |
+| **NR-4** | the burst at the mesh uses the existing blast and fragment laws, unchanged; ② is met by STAND-OFF (net height). If ② fails, the canopy goes higher, the law stays | a net is not armour; real nets work by making the warhead go off away from the target | a net blast factor (invents protection the mesh does not give) |
+| **NR-5** | **the tear**: a burst at a bay tears it — the bay's key into a `TornNets` table on `DoorStates`, beside `Trees` / `Solids`, recorded on the world-damage entity the same way; a torn bay neither catches nor reduces sight; drawn torn. ⚠ **build only if the `FelledTrees` path takes it with no new replication**; else design-only and a tracker row | the research says nets tear; a bay key costs one set lookup per catch query | every strike leaves the net whole (a drone swarm could never break through) · a strike counter per bay (no source for N) |
+
+**Scenario `front-netted-road`** (city-battle; scenario first, red before the build — R-4402): a pickup driving under 100 m of netting and an FPV diving
+on it; a second pickup on open road and a second FPV. ① the FPV over the net bursts within 3 m of the net's height (`blast` where) · ② the pickup under
+the net keeps ≥ 70 % health · ③ control: the open-road pickup is hit. ⭐ The sight reduction is railed (QuerySight through a bay = 0.6), and its effect
+on WHEN a man is recognised is B-4's (DW-8 "leaves = the trace's transmittance", [DESIGN_Drone_War_Behaviours §9.1](designs/modern-front/DESIGN_Drone_War_Behaviours.md)).
+
 
 ## 4d. Ready for the terrain editor — what this design fixes NOW so later tools fit *(user `2026-11-14`)*
 
