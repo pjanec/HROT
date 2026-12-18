@@ -991,5 +991,74 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.Equal(2f - DitchPresets.VDepth, merged.GroundHeightAt(30f, 20f), 3);                  // the ground under them is the V's
             Assert.Equal(2f, merged.SurfaceZ(30f, 25f, 2f), 3);                                          // beside the trench: the natural ground
         }
+
+        // ── ⭐⭐ CE-13045 (DESIGN_Trench_Fighting §14 VS-1, §14.4; TF-11) — the BUNKER: a sunk one-room building under a heavy roof, one path to everyone ──────────
+
+        private static TerrainAssets BunkerAssets()
+            => TerrainAssets.ForFolder(Path.Combine(ContentLayout.TerrainAssets(ContentLayout.TryFindSourceTree()!), "solid-yard"));
+
+        private static (TerrainWorld Merged, System.Collections.Generic.IReadOnlyList<System.Text.Json.Nodes.JsonObject> Parts) Bunker(float ground, float headingDeg, Vector2 at)
+        {
+            var assets = BunkerAssets();
+            var flat = DugoutTestWorld.Flat(ground);
+            var parts = FeatureExpander.OfKind(TerrainFeature.Ground, "bk", DitchPresets.Bunker, headingDeg, 0f, 1, at, new[] { Vector2.Zero }, flat, assets, Array.Empty<string?>());
+            string doc = OverlayExpansion.WorldDocument(flat, parts).ToJsonString();
+            var overlay = TerrainWorldParser.Parse(doc, flat.Name, assets, flat.Height);
+            overlay.AttachOverlayJson(doc);
+            return (TerrainWorldMerge.Merge(flat, overlay), parts);
+        }
+
+        /// <summary>
+        /// ⭐⭐ A bunker on 2 m ground, its door to the NORTH (compass heading 0): ONE building of template <c>bunker</c> whose floor is the trench's board level (ground − 1.5 m), the pit dug under it, its one
+        /// door on the north side, and a 0.7 m <c>log-earth</c> roof on its 2 m walls labelled <c>dugout-roof/…</c>. 🔴 Red-proofs: the base not sunk ⇒ the floor at the ground · the door wall
+        /// not turned to the heading ⇒ the door south.
+        /// </summary>
+        [Fact]
+        public void CE13045_ABunker_IsASunkOneRoomBuilding_ItsDoorToTheHeading_UnderAHeavyRoof()
+        {
+            const float ground = 2f;
+            var at = new Vector2(10f, 10f);
+            var (w, parts) = Bunker(ground, 0f, at);
+            Assert.Equal(2, parts.Count);
+            var b = Assert.Single(w.Buildings, x => x.Template == DitchPresets.BunkerTemplate);
+            Assert.Equal(ground - DitchPresets.BoardDepth, b.BaseZ, 2);
+            Assert.Equal(ground - DitchPresets.BoardDepth, w.GroundHeightAt(at.X, at.Y), 1);   // the pit
+            Assert.Equal(ground, w.GroundHeightAt(at.X + 6f, at.Y), 1);                         // outside it, the ground as it was
+            var east = Bunker(ground, 90f, at).Merged.Doors[0].Center;
+            Assert.True(east.X > at.X + 1f && MathF.Abs(east.Y - at.Y) < 0.5f, $"heading 90 ⇒ the door east: {east}");
+            var door = Assert.Single(w.Doors);
+            Assert.True(door.Center.Y > at.Y + 1f && MathF.Abs(door.Center.X - at.X) < 0.5f, $"the door faces the heading (north): {door.Center}");
+            var roof = Assert.Single(w.Prisms, p => p.Label == DitchPresets.DugoutRoofLabel + "/bk");
+            Assert.Equal("log-earth", roof.Material?.Name);
+            Assert.Equal(ground - DitchPresets.BoardDepth + 2f, roof.BaseZ, 2);
+            Assert.Equal(DitchPresets.BunkerRoofThickness, roof.TopZ - roof.BaseZ, 2);
+            Assert.True(TerrainWorldQuery.IsClosedBarrier("prism", null, roof.Label), "the burst is on the roof, the man under it");
+        }
+
+        /// <summary>
+        /// ⭐ The SAME bunker everywhere: the gateway's parts (the building by its template and the roof prism with its baseZ — Unreal draws both), and the room survey <c>ClearRoom</c> reads
+        /// (ONE indoor room, a door to OUTSIDE). And a burst over the roof does not see the man inside. 🔴 Red-proof: no roof prism ⇒ the line from above reaches him.
+        /// </summary>
+        [Fact]
+        public void CE13045_TheBunkersParts_ReachTheGateway_ItIsOneRoomWithADoor_AndItsRoofCoversTheManInside()
+        {
+            const float ground = 2f;
+            var at = new Vector2(10f, 10f);
+            var (w, _) = Bunker(ground, 0f, at);
+            var parts = ScenarioTerrain.PartsOf(w);
+            var building = Assert.Single(parts, p => p.Kind == ScenarioPartKind.Building && p.Template == DitchPresets.BunkerTemplate);
+            Assert.Equal(ground - DitchPresets.BoardDepth, building.BaseZ, 2);
+            var roof = Assert.Single(parts, p => p.Label == DitchPresets.DugoutRoofLabel + "/bk");
+            Assert.Equal("log-earth", roof.Material);
+            Assert.Equal(ground - DitchPresets.BoardDepth + 2f, roof.BaseZ, 2);
+
+            int bi = w.Buildings.ToList().FindIndex(x => x.Template == DitchPresets.BunkerTemplate);
+            var layout = BuildingLayout.Derive(w, bi);
+            Assert.Single(layout.Rooms, r => r.Indoors);
+            Assert.Contains(layout.Portals, p => p.Kind == BuildingPortalKind.Door && (p.RoomA == -1 || p.RoomB == -1));
+
+            var man = new Vector3(at.X, at.Y, ground - DitchPresets.BoardDepth + 1.0f);
+            Assert.True(w.SegmentBlocked(new Vector3(at.X + 0.3f, at.Y + 0.2f, ground + 3f), man), "a burst over the roof does not see him");
+        }
 }
 }

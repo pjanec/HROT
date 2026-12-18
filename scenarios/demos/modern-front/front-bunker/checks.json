@@ -1,0 +1,30 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 CE-13045 (TF-11, \u00a714 VS-1). (1) is the feature row (a bunker on a trench is reachable through its door); (2) is a REALISM row (strict).",
+ "runFor": 90,
+ "golden": false,
+ "expect": [
+  {
+   "name": "(1) he reaches the bunker's floor through its door within 90 s",
+   "on": "near",
+   "who": "Blue Runner",
+   "point": [
+    330,
+    22.2,
+    -1.5
+   ],
+   "within": 1.0,
+   "before": 90
+  },
+  {
+   "name": "(2) he never leaves the trench and bunker for the ground above",
+   "never": {
+    "on": "field",
+    "who": "Blue Runner",
+    "path": "SimTransform.Position.2",
+    "op": ">",
+    "value": -0.8
+   },
+   "after": 2
+  }
+ ]
+}

@@ -71,7 +71,7 @@ public static class TerrainBirth
         {
             TerrainFeature.Wall => "Wall", TerrainFeature.Fence => f.Template.ToString().StartsWith("netting") ? "Netting" : "Fence", TerrainFeature.Hedge => "Hedge", TerrainFeature.Wood => "Wood", TerrainFeature.Tree => "Tree",
             TerrainFeature.Scrub => "Scrub", TerrainFeature.Row => "Tree row", TerrainFeature.Group => "Tree group", TerrainFeature.Water => "Water", TerrainFeature.Bridge => "Bridge", TerrainFeature.Scatter => "Scatter",
-            TerrainFeature.Ground => f.Template switch { "level" => "Level ground", "lower" => "Lowered ground", "ditch" => "Ditch", "at-ditch" => "Anti-tank ditch", "foxhole" => "Foxhole", "dugout" => "Dugout", _ => "Raised ground" },   // ⭐ CE-4592
+            TerrainFeature.Ground => f.Template switch { "level" => "Level ground", "lower" => "Lowered ground", "ditch" => "Ditch", "at-ditch" => "Anti-tank ditch", "foxhole" => "Foxhole", "dugout" => "Dugout", "bunker" => "Bunker", _ => "Raised ground" },   // ⭐ CE-4592
             TerrainFeature.Edit => f.Template switch { "enterable" => "Building made enterable", "door" => "Door added", _ => "Building removed" },   // ⭐ CE-5030 (BE-4)
             _ => "Terrain feature",
         };

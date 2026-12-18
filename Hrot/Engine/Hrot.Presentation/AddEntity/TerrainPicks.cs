@@ -118,6 +118,7 @@ public static class TerrainPickCatalog
             F(Earthworks, TerrainFeature.Ground, "Berm", "berm", TerrainShape.Line, "a raised earth line 3 m wide, 1.5 m high"),   // ⭐ CE-5012 (TE-12)
             F(Earthworks, TerrainFeature.Ground, "Foxhole", "foxhole", TerrainShape.Point, "a fighting hole 2 × 1.5 × 1 m along its heading"),
             F(Earthworks, TerrainFeature.Ground, "Dugout", "dugout", TerrainShape.Point, "a foxhole with a 2 m deep, timber-roofed shelter behind it, along its heading (CE-13020)"),
+            F(Earthworks, TerrainFeature.Ground, "Bunker", "bunker", TerrainShape.Point, "a one-room log-earth bunker sunk to the trench's board level under a 0.7 m roof, its door toward its heading (CE-13045)"),
         };
         foreach (var t in Fdp.Toolkit.Terrain.ClutterTypes.All)
             l.Add(F(Clutter, TerrainFeature.Clutter, t.Name, t.Id, TerrainShape.Point, $"{t.Length:0.#} × {t.Width:0.#} m, {t.Material}"));
@@ -292,7 +293,7 @@ public static class TerrainPickCatalog
     public static string ClutterIconKey(string typeId) => typeId switch
     {
         "car" => "clutter/car", "barrel" => "clutter/barrel", "crate" => "clutter/crate", "concrete-block" => "clutter/block",
-        "jersey-barrier" => "clutter/barrier", "sandbag-wall" => "clutter/sandbags", "guard-booth" => "clutter/booth",
+        "jersey-barrier" => "clutter/barrier", "sandbag-wall" => "clutter/sandbags", "guard-booth" => "clutter/booth", "log" => "clutter/log",
         _ => "terrain/clutter",
     };
 

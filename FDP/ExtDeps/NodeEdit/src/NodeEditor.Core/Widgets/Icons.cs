@@ -232,6 +232,7 @@ public static class Icons
             case "clutter/barrier": icon = new("\ue562", IconPalette.Grey); return true;   // RoadBarrier
             case "clutter/sandbags": icon = new("\ue52d", IconPalette.Amber); return true;   // Mound
             case "clutter/booth": icon = new("\uf54e", IconPalette.Orange); return true;   // Store
+            case "clutter/log": icon = new("\uf1bb", IconPalette.Orange); return true;   // Tree — ⭐ CE-13046: a fallen trunk (the log clutter)
             // ⭐ CE-4592 / CE-4593 (P-5 2b, P-6; docs/UX/ground-shaping-and-ditches.svg C, D) — a ground shape / ditch's Details tab and its Effect rows
             case "earth/mound": icon = new("\ue52d", IconPalette.Orange); return true;   // Mound — a ground shape
             case "earth/dig": icon = new("\uf6e3", IconPalette.Orange); return true;   // Hammer — a ditch (the editor font carries no shovel; the canvas faces draw it)
@@ -409,6 +410,7 @@ public static class Icons
         "clutter/barrier",
         "clutter/sandbags",
         "clutter/booth",
+        "clutter/log",
         "earth/mound",
         "earth/dig",
         "earth/kept",

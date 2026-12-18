@@ -469,6 +469,14 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>⭐ CE-3583 — the label prefix of a HEAVY (log-earth) roof: the fire crossing reads it as a CLOSED barrier (<c>IsClosedBarrier</c>); the dugout no longer builds one — the drone team post (R-4409) will.</summary>
         public const string DugoutRoofLabel = "dugout-roof";
 
+        /// <summary>⭐⭐ <c>CE-13045</c> (📄 docs/designs/modern-front/DESIGN_Trench_Fighting.md §14 VS-1, §14.4; TF-11) — the BUNKER pick (a Ground template, like the dugout): a ONE-ROOM building
+        /// (<c>assets/buildings/bunker.building.json</c>) sunk so its floor is the trench's board level (<see cref="BoardDepth"/> below the ground), its door facing the heading, under a heavy
+        /// <c>log-earth</c> roof labelled <see cref="DugoutRoofLabel"/> (a closed barrier: the burst is on the roof, the man under it — CE-3583). The drone team post (R-4409) is one.</summary>
+        public const string Bunker = "bunker";
+        /// <summary>The bunker's building template, its heavy roof's thickness (m) and how far the roof reaches past the room's footprint (m).</summary>
+        public const string BunkerTemplate = "bunker";
+        public const float BunkerRoofThickness = 0.7f, BunkerRoofMargin = 0.5f;
+
         /// <summary>The quads of a ditch <paramref name="width"/> wide along <paramref name="line"/> (one per segment, squared ends a half width past each joint so they overlap).</summary>
         public static List<Vector2[]> Strip(IReadOnlyList<Vector2> line, float width)
         {

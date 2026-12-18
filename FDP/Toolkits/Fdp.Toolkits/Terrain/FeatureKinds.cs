@@ -62,6 +62,8 @@ namespace Fdp.Toolkit.Terrain
                     return Row(key, points, pad > 0f ? pad : DefaultRowSpacing, baseWorld, where);
                 case TerrainFeature.Group:
                     return Group(key, points, pad > 0f ? (int)pad : DefaultGroupCount, seed, baseWorld, where);
+                case TerrainFeature.Ground when template == DitchPresets.Bunker:
+                    return Bunker(key, pad, at, headingDeg, baseWorld, assets, where);   // ⭐ CE-13045 (VS-1, TF-11) — a sunk one-room building + its heavy roof: parts, a room, a door
                 case TerrainFeature.Ground when template == DitchPresets.Dugout:
                     return Dugout(key, pad, seed, at, headingDeg, baseWorld, where);   // ⭐ CE-13020 / CE-13036 (VT-6) — handled BEFORE GroundShapes.ModeOf: "dugout" is a pick, not a mode
                 case TerrainFeature.Ground when template == "ditch":
@@ -306,6 +308,39 @@ namespace Fdp.Toolkit.Terrain
             var props = new JsonObject { ["kind"] = "prism", ["material"] = DitchPresets.DugoutRoofMaterial, ["height"] = Round(DitchPresets.DugoutRoofThickness), ["baseZ"] = Round(baseZ), ["label"] = DitchPresets.DugoutThinRoofLabel + "/" + key };
             parts.Add(Feature(props, new JsonObject { ["type"] = "Polygon", ["coordinates"] = new JsonArray(Ring(ring)) }));
             return parts;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13045</c> (📄 docs/designs/modern-front/DESIGN_Trench_Fighting.md §14 VS-1, §14.4; TF-11) — a BUNKER centred on <paramref name="at"/>, its DOOR facing <paramref name="headingDeg"/>
+        /// (compass, 0 = north — the earthworks' convention, the dugout's): ① the <see cref="DitchPresets.BunkerTemplate"/> building (one room, a door on its south wall) turned so that wall faces
+        /// the heading, its base <paramref name="pad"/> (default <see cref="DitchPresets.BoardDepth"/>) below the LOWEST ground under it, on a pad at that base (the merge digs the pit — CE-4597's one
+        /// pad rule); ② a <c>log-earth</c> roof prism <see cref="DitchPresets.BunkerRoofThickness"/> thick on the room's top, <see cref="DitchPresets.BunkerRoofMargin"/> past its walls, labelled
+        /// <c>dugout-roof/&lt;key&gt;</c> (a closed barrier). Both are features ⇒ the gateway's parts, the 3-D map and the room survey read them with no new path.
+        /// </summary>
+        private static IReadOnlyList<JsonObject> Bunker(string key, float pad, Vector2 at, float headingDeg, TerrainWorld baseWorld, TerrainAssets assets, string where)
+        {
+            var template = assets.LoadTemplate(DitchPresets.BunkerTemplate, where);
+            var local = TerrainBuildingExpander.LocalFootprint(template, $"template '{DitchPresets.BunkerTemplate}'");
+            var lmin = new Vector2(float.MaxValue); var lmax = new Vector2(float.MinValue);
+            foreach (var q in local) { lmin = Vector2.Min(lmin, q); lmax = Vector2.Max(lmax, q); }
+            var mid = (lmin + lmax) * 0.5f; var size = lmax - lmin;
+            float rot = 180f - headingDeg;   // the template's door wall faces local −Y; turned by rot (anticlockwise from east) it faces the compass heading
+            float r = rot * MathF.PI / 180f, c = MathF.Cos(r), s = MathF.Sin(r);
+            var origin = at - new Vector2(mid.X * c - mid.Y * s, mid.X * s + mid.Y * c);
+            var footprint = new Vector2[local.Length];
+            for (int i = 0; i < local.Length; i++) footprint[i] = origin + new Vector2(local[i].X * c - local[i].Y * s, local[i].X * s + local[i].Y * c);
+            float ground = baseWorld.Height?.LowestUnder(footprint) ?? baseWorld.GroundZ;
+            float baseZ = Round(ground - (pad > 0f ? pad : DitchPresets.BoardDepth));
+            var building = Feature(new JsonObject { ["kind"] = "building", ["template"] = DitchPresets.BunkerTemplate, ["rotation"] = Round(rot), ["label"] = key + "/0", ["name"] = "",
+                                                    ["baseZ"] = baseZ, ["pad"] = baseZ },
+                                   new JsonObject { ["type"] = "Point", ["coordinates"] = new JsonArray(Round(origin.X), Round(origin.Y)) });
+            float storey = 0f;
+            if (template["storeys"] is JsonArray storeys) foreach (var st in storeys) storey += st?["height"]?.GetValue<float>() ?? 0f;
+            var roofRing = OrientedBox.Ring(at, r, size.X + 2f * DitchPresets.BunkerRoofMargin, size.Y + 2f * DitchPresets.BunkerRoofMargin);
+            var roof = Feature(new JsonObject { ["kind"] = "prism", ["material"] = "log-earth", ["height"] = Round(DitchPresets.BunkerRoofThickness), ["baseZ"] = Round(baseZ + storey),
+                                                ["label"] = DitchPresets.DugoutRoofLabel + "/" + key },
+                               new JsonObject { ["type"] = "Polygon", ["coordinates"] = new JsonArray(Ring(roofRing)) });
+            return new[] { building, roof };
         }
 
         // ── ⭐ CE-13021 (NR-2; docs/DESIGN_Ground_Patches_And_Road_Blockage.md §4c-3) — the anti-drone NET ──────────────────────────────────────────────────

@@ -526,7 +526,7 @@ public sealed class TerrainAuthoringPickerTests : IDisposable
     {
         Assert.Equal(TerrainPickCatalog.Earthworks, TerrainPickCatalog.Groups[^1]);
         var earth = TerrainPickCatalog.FeaturePicks().Where(p => p.Group == TerrainPickCatalog.Earthworks).ToList();
-        Assert.Equal(new[] { "Level", "Raise", "Lower", "Crater", "Ditch", "Anti-tank ditch", "Berm", "Foxhole", "Dugout" }, earth.Select(p => p.Name).ToArray());
+        Assert.Equal(new[] { "Level", "Raise", "Lower", "Crater", "Ditch", "Anti-tank ditch", "Berm", "Foxhole", "Dugout", "Bunker" }, earth.Select(p => p.Name).ToArray());   // ⭐ CE-13045 — the bunker
         Assert.All(earth.Take(3), p => { Assert.Null(p.Disabled); Assert.Equal(TerrainShape.Area, p.Shape); Assert.Equal(TerrainFeature.Ground, p.FeatureKind); Assert.Equal("terrain/source", p.GlyphKey); });
         Assert.Contains("V-14", earth.Single(p => p.Name == "Crater").Disabled);
         // ⭐ CE-4593 (P-6) — the ditches are line tools, the foxhole a point tool

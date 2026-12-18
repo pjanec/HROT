@@ -1,0 +1,143 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "solid-yard",
+  "description": "What: a bunker on a trench (CE-13045, TF-11, VS-1; docs/designs/modern-front/DESIGN_Trench_Fighting.md \u00a714.4). On solid-yard (flat, ground 0) a trench (ditch: a V with a board floor at -1.5 m) runs from (300, 20) to (360, 20); a BUNKER (one log-earth room 4 x 3 m under a 0.7 m log-earth roof, its floor at the board level) stands north of it centred at (330, 22), its door facing SOUTH onto the trench. Blue Runner stands on the boards at (310, 20) and is ordered (Order.Move) onto the bunker's floor at (330, 22.2). Judge: (1) he reaches the bunker's floor - within 1 m of (330, 22.2, -1.5) - within 90 s (the board floor and the bunker's floor join through its door); (2) he never leaves the trench and bunker for the ground above (never higher than -0.8 m). Outcomes are not judged (R-3130). Check: scripts/scenario-regression.sh front-bunker"
+ },
+ "entities": {
+  "f1304501-0000-4000-8000-000000000001": {
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "TerrainFeature": {
+    "Kind": 13,
+    "Template": "ditch",
+    "HeadingDeg": 0,
+    "Pad": 0,
+    "Seed": 13045001
+   },
+   "SimTransform": {
+    "Position": [
+     300,
+     20,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EditablePolyline": {
+    "Points": [
+     {
+      "X": 0,
+      "Y": 0
+     },
+     {
+      "X": 60,
+      "Y": 0
+     }
+    ],
+    "Version": 0
+   },
+   "EntityInfo": {
+    "Name": "Trench",
+    "ForceId": "Neutral"
+   }
+  },
+  "f1304501-0000-4000-8000-000000000002": {
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "TerrainFeature": {
+    "Kind": 13,
+    "Template": "bunker",
+    "HeadingDeg": 180,
+    "Pad": 0,
+    "Seed": 13045002
+   },
+   "SimTransform": {
+    "Position": [
+     330,
+     22,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EditablePolyline": {
+    "Points": [
+     {
+      "X": 0,
+      "Y": 0
+     }
+    ],
+    "Version": 0
+   },
+   "EntityInfo": {
+    "Name": "Bunker",
+    "ForceId": "Neutral"
+   }
+  },
+  "f1304501-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     310,
+     20,
+     -1.5
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Runner",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "f1304aaa-0000-4000-9000-000000000001",
+       "executingEngine": "",
+       "behaviorName": "Order.Move",
+       "behaviorParams": {
+        "Location": [
+         330,
+         22.2,
+         -1.5
+        ],
+        "Speed": 2,
+        "ArrivalRadius": 0,
+        "RoadUse": "Unspecified",
+        "Lights": "Unset"
+       },
+       "triggers": []
+      }
+     ]
+    }
+   }
+  }
+ }
+}

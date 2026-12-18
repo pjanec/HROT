@@ -1,0 +1,18 @@
+{
+  "$comment": "CE-13045 (DESIGN_Trench_Fighting §14 VS-1, TF-11) - a BUNKER: ONE room 4 x 3 m (local; origin = the south-west corner), one storey 2.0 m, log-earth walls 0.4 m, one door 0.9 x 1.9 m (the 1.8 m walker passes under its lintel) in the middle of the SOUTH wall (the trench side). The bunker FEATURE (FeatureExpander, template 'bunker' under Ground) sinks it to the board level and lays a 0.7 m log-earth roof over it; this template is the room only.",
+  "name": "bunker",
+  "material": "log-earth",
+  "footprint": [ [0, 0], [4, 0], [4, 3], [0, 3] ],
+  "storeys": [
+    {
+      "height": 2.0,
+      "walls": [
+        { "from": [0, 0], "to": [4, 0], "thickness": 0.4,
+          "openings": [ { "kind": "door", "at": 1.55, "width": 0.9, "doorId": "trench", "initial": "open", "headZ": 1.9 } ] },
+        { "from": [4, 0], "to": [4, 3], "thickness": 0.4 },
+        { "from": [4, 3], "to": [0, 3], "thickness": 0.4 },
+        { "from": [0, 3], "to": [0, 0], "thickness": 0.4 }
+      ]
+    }
+  ]
+}

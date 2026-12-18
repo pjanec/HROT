@@ -2,7 +2,7 @@
 state: LIVE
 updated: 2026-12-18
 build-state: READY-TO-BUILD — every decision APPROVED: TF-1′, TF-2′, TF-3, TF-4′, TF-6…TF-19 and the scenarios (R-4412, R-4413, R-4414); TF-5 resolved into TF-11…TF-14; independent review DONE (§11) — its corrections folded in; U-1 / U-2 APPROVED (R-4415); §12 stages and tasks — DISPATCHED: backend CE-13042…CE-13048, behaviors CE-13049…CE-13054; §13 the trench's default + a drone and infantry at once — APPROVED (R-4416), DISPATCHED: behaviors CE-13057, CE-13058; §14 the visuals (user: FIRST) — ui CE-13060, backend CE-13046 / CE-13045 / CE-13048 (re-ordered first, scope extended), unreal-ig CE-13061
-current-answer: §14 the visuals (§14.3 CE-13046 as built) — Unreal and the 3-D map (FIRST, user) · §13 the trench's default and two threats at once (R-4416) · §12 stages and tasks · §11 the independent review · §10 converging squads · §9 the user's review (TF-1 format, trench networks and bunkers, the defender's sixth sense, natural cover) · §2 module diagram · §3 classes · §4 TrenchClear · §5 TrenchDefend · §6 the hand-held jammer and direction finding · §7 decisions · §8 scenarios
+current-answer: §14 the visuals (§14.3 CE-13046, §14.4 CE-13045 as built) — Unreal and the 3-D map (FIRST, user) · §13 the trench's default and two threats at once (R-4416) · §12 stages and tasks · §11 the independent review · §10 converging squads · §9 the user's review (TF-1 format, trench networks and bunkers, the defender's sixth sense, natural cover) · §2 module diagram · §3 classes · §4 TrenchClear · §5 TrenchDefend · §6 the hand-held jammer and direction finding · §7 decisions · §8 scenarios
 stale-below: nothing
 known-rot: none
 known-conflict: the conversation the user brought (Gemini, unsourced) puts the grenade with man #1; the research (RUSI, sourced) puts it with #2 — TF-3 follows RUSI
@@ -641,4 +641,44 @@ Scenario `front-log-cover` (solid-yard, flat): (1) a man at the authored log has
 he is seen at once. ⚠ Not judged: *"never seen lying behind it"* — a man lying down at 21 m is not seen even in the open (measured, both with and without the log) ⇒ the row
 could not fail; filed as **CE-3588** (perception). The felled half has no scenario: a felling needs a blast ≥ 2 kg (it kills a man lying 10 m off) or an operator's hull
 (AI hulls go round a tree, R-4241) — the rails carry it.
+
+### 14.4 As built — CE-13045: the bunker, a feature *(backend, `2026-12-18`)*
+
+**INVENTORY** *(queries run `2026-12-18`)*: `search_graph name_pattern=".*(RoomSurvey|Rooms|RoomOf|BuildingRoom).*" label=Class` ⇒ 2 (`BuildingLayout.BuildingRoom`, `RoomGrenade.RoomSuspicion`);
+grep `DugoutRoofLabel` ⇒ `TerrainWorldQuery.IsClosedBarrier` (the heavy-roof rule, CE-3583) + a combat rail; grep `DitchPresets.Dugout` / `"dugout"` ⇒ `FeatureExpander.OfKind` and the editor's
+`TerrainBirth` name; `assets/buildings/` ⇒ 10 templates, the smallest one-room one `shed`. ⚠ index coverage cannot be checked through the CLI. ⭐ Reused, not built: the HOUSE path
+(a `building` part of a template ⇒ walls, the door, the room survey `BuildingLayout`, the gateway's `Building` part), CE-4597's ONE pad rule (a pad at the house's base — set below
+the ground, it DIGS the pit), the heavy roof's label rule (`dugout-roof/…` ⇒ a closed barrier), `OrientedBox` (CE-13046).
+
+```mermaid
+classDiagram
+  class FeatureExpander { <<existing>> OfKind(Ground, "bunker") → +Bunker(key, pad, at, heading) }
+  class bunker_building_json { <<new asset>> one room 4 × 3 m · log-earth 0.4 m walls · storey 2.0 m · door 0.9 × 1.9 m (south wall) }
+  class TerrainBuildingExpander { <<existing>> walls · door · flat roof slab }
+  class BuildingLayout { <<existing>> Rooms · Portals (the survey ClearRoom reads) }
+  class TerrainWorldQuery { <<existing>> IsClosedBarrier(label "dugout-roof/…") }
+  class ScenarioTerrain { <<existing>> PartsOf → Building part + the roof prism }
+  class DitchPresets { <<existing>> +Bunker · +BunkerTemplate · +BunkerRoofThickness 0.7 · +BunkerRoofMargin 0.5 · BoardDepth 1.5 }
+  FeatureExpander ..> bunker_building_json : a building part, baseZ = ground − 1.5, pad = baseZ
+  FeatureExpander ..> DitchPresets
+  bunker_building_json ..> TerrainBuildingExpander : the merge parses it
+  TerrainBuildingExpander --> BuildingLayout : one indoor room + a door to OUTSIDE
+  FeatureExpander ..> TerrainWorldQuery : the roof prism's label ⇒ a closed barrier
+  FeatureExpander ..> ScenarioTerrain : both parts reach the gateway
+```
+*What it shows: the bunker adds NO new kind of thing — it is two FEATURE parts (a house of a new template, a prism) on paths every consumer already walks: the gateway (Unreal), the
+3-D map, the room survey `ClearRoom` reads, the fire / blast rules.*
+
+| # | as built | why |
+|---|---|---|
+| B-1 | a Ground template `bunker` (like `dugout`) ⇒ `FeatureExpander.Bunker`: the `bunker` building centred on the feature, its DOOR toward the heading (compass, 0 = north — the earthworks' convention; the building's rotation is `180° − heading`) | one feature kind for the earthworks; the editor's Earthworks picker gets "Bunker" beside "Dugout" (a ui-file edit, named in the commit) |
+| B-2 | base = the lowest ground under the footprint − `Pad` (default `BoardDepth` 1.5 m: the trench's board level), on a pad at that base | the ONE pad rule digs the pit — no new ground code |
+| B-3 | a 0.7 m `log-earth` prism on the room's top, 0.5 m past its walls, labelled `dugout-roof/<key>` | CE-3583's heavy roof: a closed barrier, the burst on the roof and the man under it |
+| B-4 | the door 0.9 × **1.9 m** | the infantry walker is 1.8 m (Recast `AgentHeight`) — a 1.8 m head would leave no clearance under the lintel |
+| B-5 | ⚠ the bunker does NOT carve its own way to a trench: its door wall must be placed AT the trench's board edge (as `front-bunker` does) | a connecting cut would be a second ground rule; filed if authoring shows the need |
+| — | the drone team post (R-4409, CE-13027) is one of these with antennas and a crew — its type and roles are CE-13027's | TF-11 |
+
+Rails (`TerrainWorldMergeTests`): `CE13045_ABunker_IsASunkOneRoomBuilding_ItsDoorToTheHeading_UnderAHeavyRoof` ·
+`CE13045_TheBunkersParts_ReachTheGateway_ItIsOneRoomWithADoor_AndItsRoofCoversTheManInside`. Scenario `front-bunker`.
+
 
