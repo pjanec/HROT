@@ -9,7 +9,12 @@ related-designs:
 -->
 # STEER coordinator → behaviors — the ORDER of your modern-front queue
 
-**Dispatched at** `63b035a1fd` (+ this commit). ⭐ The ORDER only: no handoff is amended (rule 1). Every item keeps its own handoff, design and scenario.
+**Dispatched at** `63b035a1fd`; ⭐ **re-dispatched at `365e5fb99c`** (rule 1a — unstarted: not an ancestor of `behaviors`).
+
+⭐⭐ **`2026-12-18` — the visuals come FIRST (user), so: work GROUP A NOW, in parallel with the other lanes' visuals; groups B–F wait until the
+visuals land** ([DESIGN_Trench_Fighting §14](../../designs/modern-front/DESIGN_Trench_Fighting.md); the coordinator tells you when). 🔒 User:
+*"Let's do that first, please, before we start fixing the behaviors."* · then *"let behaviors work on group A in parallel"*. ⇒ after group A,
+check this file for the go; nothing new here ⇒ stop and report. ⭐ The ORDER only: no handoff is amended (rule 1). Every item keeps its own handoff, design and scenario.
 
 🔒 **User, `2026-12-18`:** *"I think the behaviors lane haven't yet taken the handoffs. If you think that we should reorder the behaviors development,
 please do it."*
