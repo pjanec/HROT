@@ -103,6 +103,7 @@ public static class TerrainPickCatalog
             F(Walls, TerrainFeature.Wall, "Wall", "", TerrainShape.Line, "a brick or concrete wall, 2 m"),
             F(Walls, TerrainFeature.Wall, "Wall around a plot", "", TerrainShape.Area, "a closed wall: click the corners; Edit Shape ▸ Add gate here opens a 3 m gate"),   // ⭐ CE-5012 (TE-7)
             F(Walls, TerrainFeature.Fence, "Fence", "", TerrainShape.Line, "a wooden fence, 1.6 m"),
+            F(Walls, TerrainFeature.Fence, "Netting", "netting", TerrainShape.Line, "an anti-drone net over a road: 7 m wide, 4.5 m high, in 10 m bays (CE-13021)"),
             F(Walls, TerrainFeature.Hedge, "Hedge", "", TerrainShape.Line, "a hedge, 1.5 m"),
             F(Water, TerrainFeature.Water, "Water", "", TerrainShape.Area, "a lake or pond; impassable"),
             F(Water, TerrainFeature.Bridge, "Bridge", "", TerrainShape.Line, "a deck over the river between two points, joins the banks"),

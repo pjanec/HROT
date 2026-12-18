@@ -554,6 +554,19 @@ the net keeps ≥ 70 % health · ③ control: the open-road pickup is hit. ⭐ T
 on WHEN a man is recognised is B-4's (DW-8 "leaves = the trace's transmittance", [DESIGN_Drone_War_Behaviours §9.1](designs/modern-front/DESIGN_Drone_War_Behaviours.md)).
 
 
+**AS BUILT `2026-12-18` (backend, CE-13021 - obligation 5).** Built as NR-1…NR-5 draw it; every number below was MEASURED.
+
+| NR | as built |
+|---|---|
+| NR-1 | `anti-drone-net` in `materials.json` (sight 0.6, 1 mm/m, 0 dB, `blocksMovement` false, **`catchesFlyers` true**); `TerrainMaterial.CatchesFlyers` is a defaulted last parameter (false for every other material; a rail checks twelve); `TerrainWorldMesh.IsVolumeEffect` excludes catchers, so the net is drawn |
+| NR-2 | `FeatureExpander.Netting` (`FeatureKinds.cs`): a `Fence` feature with template `netting` (7 m wide) or `netting:<w>`; **bays of 10 m**: a 0.1 m canopy prism at `NetHeight` 4.5 m over the LOWEST ground of the bay + a curtain each side from that ground to the canopy's top, `baseZ` explicit; labels `<key>/<bay>/canopy`, `/curtain-l`, `/curtain-r`. `Pad` overrides the height. ⚠ The Fence pick gets a sibling **Netting** tile (cross-lane, one line each in ui's `TerrainPicks.cs` and `TerrainBirth.cs`) |
+| NR-3 | `IWorldQuery.FlyerCaught(p0, p1, out t)` (default interface method, false); `TerrainWorldQuery` answers from the FIRE crossings (`QueryFire` on the thread's reused list - no allocation; `TerrainWorld.HasFlyerCatchers` makes a world with no net free); `DroneImpactSystem`'s terrain arm takes `min(blocked, ground, caught)`; the burst lands at the mesh, `Target` null |
+| NR-4 | **no change to the blast or fragment law, no net height change.** Measured on `front-netted-road`: the burst lands at z 6.5…7.0 (the canopy's top is 6.6), the pickup's roof is ~4.2 ⇒ **~2.4 m of stand-off**; the pickup under the net finishes at **260…280 of 300 health** (87-93 %, it took 20-40) against ≥ 70 % required; the open-road pickup is hit. The pickup drove the whole 100 m under the net and on to x > 650 (target 700): **the vehicle navmesh passes under the canopy** (measured, scenario) |
+| NR-5 | ⭐ **BUILT, with no new replication or wire type.** Measured: `TreeFellEvent` → `TreeDamageSystem` → `TreeDamage` (dtTreeDamage) → `FelledTrees` on `DoorStates.Trees` keys a record by a prism's centre in centimetres and validates nothing about trees; `QuerySight`, `QueryFire` and the trace already skip `Felled(prism)`. So `FelledTrees.Felled` also accepts a catcher prism; `NetBays` (built once per world) groups a net's prisms by bay; `AreaEffectSystem.TearNets` - a burst with explosive within 6.5 m (horizontal) / 4 m (height) of a bay's canopy centre - publishes a `TreeFellEvent` per prism of the bay. A torn bay catches nothing and reduces no sight on every node; a second drone through it is not caught (rail). ⚠ `CollapsedSolids` was NOT used: its bake swaps a collapsed prism for a rubble mound |
+
+⚠ Limits: a tear is permanent for the run (no repair); the tear radius is the bay's size, not the warhead's; the net's Details row (width) is the ui lane's - [NOTE](blueprints/batches/NOTE_Backend_To_Ui_Netting_Form.md).
+
+
 ## 4d. Ready for the terrain editor — what this design fixes NOW so later tools fit *(user `2026-11-14`)*
 
 🔒 User, `2026-11-14`: *"we might need some tool to define where the forest area is … create walls along a defined line … plant trees and various

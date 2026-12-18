@@ -294,7 +294,8 @@ namespace Fdp.Toolkit.Combat.Systems
             BreachWalls(repo, in evt, w, burst, terrain, doors, record);   // ⭐ CE-4391 S-1 (B-5) — the walls, by the same detonation
             if (!_spentOnWall) MakeCrater(repo, in evt, w, burst, terrain, record);   // ⭐ CE-4591 (P-4) — the ground, by the same detonation
             else record.Crater = "none: spent on the wall it breached";   // ⭐ CE-5019 (R-5064) — a contact burst's energy went into the wall
-            FellTrees(repo, in evt, w, burst, terrain, doors, record);     // ⭐ CE-4603 (B-6) — the lone trunks, by the same detonation
+            FellTrees(repo, in evt, w, burst, terrain, doors, record);
+            TearNets(repo, in evt, w, burst, terrain, doors);               // ⭐ CE-13021 (NR-5) — a burst on an anti-drone net tears its bay     // ⭐ CE-4603 (B-6) — the lone trunks, by the same detonation
             CollapseSolids(repo, in evt, w, burst, terrain, doors, record);   // ⭐ CE-11116 (R-11025) — the solid buildings (garages, sheds), by the same detonation
             ShatterPanes(repo, in evt, w, burst, terrain, doors);          // ⭐ CE-5033 (GW-2, D-4) — the window panes, by the same detonation
             // ⭐ CE-8005 (R-171) — the STOCHASTIC units the burst reaches are NOT applied here: a hidden UnitEntity is skipped above, and
@@ -508,6 +509,31 @@ namespace Fdp.Toolkit.Combat.Systems
                 record.TreesFelled++;
             }
         }
+        /// <summary>
+        /// ⭐ <c>CE-13021</c> (NR-5; §4c-3) — a burst with explosive in it ON an anti-drone net (within <see cref="NetBays.TearRadius"/> of a bay's canopy centre) TEARS that bay: each prism of the bay is felled through the existing
+        /// <see cref="TreeFellEvent"/> (the same record, replication and view as a felled trunk; <see cref="FelledTrees.Felled"/> accepts a catcher prism), so the bay catches nothing and reduces no sight from then on.
+        /// A bay already torn in this view is skipped; a kinetic round or a non-lethal warhead tears none.
+        /// </summary>
+        private void TearNets(EntityRepository repo, in DetonationNotification evt, Tkb.Domain.WarheadDto w, Vector3 burst, TerrainWorld? terrain, DoorStates? doors)
+        {
+            if (terrain == null || w.ExplosiveKg <= 0f || NonLethalEffectOf(w.Kind) != HitEffect.Kinetic || !repo.Bus.IsRegistered<TreeFellEvent>()) return;
+            var bays = NetBays.Of(terrain);
+            if (bays == null) return;
+            _torn.Clear();
+            bays.Torn(burst, _torn);
+            if (_torn.Count == 0) return;
+            var felled = doors?.Trees;
+            double now = Fdp.Toolkit.Time.SimClock.TotalTimeOf(repo);
+            for (int i = 0; i < _torn.Count; i++)
+            {
+                var key = TreeDamages.KeyOf(terrain.Prisms[_torn[i]]);
+                if (felled != null && felled.Contains(key)) continue;
+                repo.Bus.Publish(new TreeFellEvent { X = key.X, Y = key.Y, By = evt.Shooter, FallYaw = 0f, At = now });
+            }
+        }
+        [Fdp.Core.FrameScratch("net prisms a burst tears: cleared before each use")]
+        private readonly List<int> _torn = new();
+
         [Fdp.Core.FrameScratch("trees near a burst: cleared at 475 before each use")]
         private readonly List<int> _trees = new();
 

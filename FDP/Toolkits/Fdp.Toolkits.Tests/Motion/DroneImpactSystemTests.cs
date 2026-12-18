@@ -296,5 +296,37 @@ namespace Fdp.Toolkit.Tests.Motion
             Assert.InRange(det.HitZ, 2.9f, 3.3f);
             Assert.Equal(3000f, _w.GetComponentRO<Health>(tank).Current);
         }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13021</c> (NR-3; docs/DESIGN_Ground_Patches_And_Road_Blockage.md §4c-3) — a drone diving at a vehicle UNDER AN ANTI-DRONE NET bursts AT THE MESH: its warhead has no target, goes off at the canopy
+        /// (4.5 m over the road), the vehicle under it is untouched by the direct hit; the same dive over open road meets the hull. The net never blocks sight, so this is the catch question, not the sight one.
+        /// 🔴 Red-proof: <c>FlyerCaught</c> dropped from the terrain arm ⇒ the drone flies through and hits the hull.
+        /// </summary>
+        [Fact]
+        public void CE13021_ADive_OntoAVehicleUnderANet_BurstsAtTheMesh_NotOnTheHull()
+        {
+            _w.SetSingletonManaged(Fdp.Toolkit.Terrain.Tests.NetTestWorld.Merged());
+            float g = Fdp.Toolkit.Terrain.Tests.NetTestWorld.GroundZ;
+            var truck = _w.CreateEntity();
+            _w.AddComponent(truck, new SimTransform { Position = new Vector3(0f, 0f, g), Rotation = Quaternion.Identity });
+            _w.AddComponent(truck, new PhysicsCollider { Radius = 2f, Height = 2.2f });
+            _w.AddComponent(truck, new Health { Current = 300, Max = 300 });
+            var v = new Vector3(0f, 5f, -26f);                                  // a steep dive onto the truck, through the canopy
+            var drone = Drone(new Vector3(0f, -2f, g + 11f), v);
+            DetonationNotification[] dets = Array.Empty<DetonationNotification>();
+            for (int k = 0; k < 240 && dets.Length == 0; k++)
+            {
+                if (_w.GetComponentRO<FlightState>(drone).Airborne == 0) break;
+                _w.GetComponentRW<SimTransform>(drone).Position += v * Dt;
+                _impact.Execute(_w, Dt);
+                _w.Bus.SwapBuffers();
+                dets = _w.Bus.Read<DetonationNotification>().ToArray();
+            }
+            var det = Assert.Single(dets);
+            Assert.True(det.Target.IsNull, $"the warhead went off on {det.Target}, not on the mesh");
+            Assert.InRange(det.HitZ, g + Fdp.Toolkit.Terrain.FeatureExpander.NetHeight - 0.8f, g + Fdp.Toolkit.Terrain.FeatureExpander.NetHeight + 0.6f);
+            Assert.Equal(300f, _w.GetComponentRO<Health>(truck).Current);
+            Assert.Equal(0, _w.GetComponentRO<FlightState>(drone).Airborne);
+        }
 }
 }

@@ -486,7 +486,7 @@ namespace Fdp.Toolkit.Terrain
         /// it neither renders as a block nor enters the navmesh (it blocks nothing) — and its own layer draws it. Sight still reads the
         /// prism itself. ⚠ Every built-in see-through material today (glass, hedge, chain-link fence) blocks movement, so none is affected.
         /// </summary>
-        public static bool IsVolumeEffect(TerrainPrism prism) => prism.Material is { SightTransmittance: > 0f, BlocksMovement: false };
+        public static bool IsVolumeEffect(TerrainPrism prism) => prism.Material is { SightTransmittance: > 0f, BlocksMovement: false, CatchesFlyers: false };   // ⭐ CE-13021 (NR-1) — a net is DRAWN: a catcher is never a cloud
 
         /// <summary>⭐ <c>CE-8309</c> — whether <paramref name="prism"/> is in the SOLID soup (the navmesh's): everything but a volume effect — a self-drawn
         /// entity (a parked car) included. ⚠ Not <see cref="IsDrawn"/>, which is the DRAWN soup's test.</summary>

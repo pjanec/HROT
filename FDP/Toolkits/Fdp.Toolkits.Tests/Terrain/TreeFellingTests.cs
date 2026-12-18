@@ -179,5 +179,53 @@ namespace Fdp.Toolkit.Terrain.Tests
             var bad = new JsonObject { [TerrainObjectsSection.Name] = new JsonObject { [TerrainObjectsSection.TreesKey] = new JsonObject { ["felled"] = new JsonArray(new JsonArray(1)) } } };
             Assert.Throws<InvalidOperationException>(() => TerrainObjectsSection.ReadTrees(bad));
         }
-    }
+    
+        /// <summary>
+        /// ⭐⭐ <c>CE-13021</c> (NR-5; §4c-3) — a net bay TEARS: a bomb on a bay publishes one <see cref="TreeFellEvent"/> per prism of THAT bay (its canopy and two curtains, by their centre keys — the felled-trunk record,
+        /// replication and view, no new wire type) and none for the next bay; a burst beside the net tears none. Through the view that holds those keys the torn bay catches no flyer and reduces no sight, the next bay still does.
+        /// 🔴 Red-proofs: the <c>TearNets</c> call dropped ⇒ no event · <c>Felled</c> refusing a catcher prism ⇒ the torn bay still catches (the SECOND drone through the same bay is caught).
+        /// </summary>
+        [Fact]
+        public void CE13021_ABurstOnANetBay_TearsThatBayOnly_AndATornBayCatchesAndShadesNothing()
+        {
+            var w = NetTestWorld.Merged();
+            float g = NetTestWorld.GroundZ;
+            using var repo = new EntityRepository();
+            repo.RegisterComponent<SimTransform>(); repo.RegisterComponent<Health>(); repo.RegisterComponent<PhysicsCollider>(); repo.RegisterComponent<StanceIntent>();
+            repo.RegisterComponent<DoorState>(); repo.RegisterComponent<BuildingDamage>(); repo.RegisterComponent<GroundDamage>(); repo.RegisterComponent<TreeDamage>();
+            repo.RegisterManagedComponent<TerrainObjectKey>();
+            repo.RegisterEvent<DetonationNotification>(); repo.RegisterEvent<DamageAssessedEvent>(); repo.RegisterEvent<DoorCommandEvent>();
+            repo.RegisterEvent<BuildingDamageEvent>(); repo.RegisterEvent<CraterEvent>(); repo.RegisterEvent<TreeFellEvent>();
+            var db = new TkbDatabase();
+            db.Register(new TkbTemplate("M67 grenade", Grenade) { DisType = new DISEntityType { Kind = 2 } });
+            db.Register(new TkbTemplate("Mk-82 bomb", Bomb) { DisType = new DISEntityType { Kind = 2 } });
+            repo.SetSingletonManaged<ITkbDatabase>(db);
+            repo.SetSingletonManaged(w);
+            repo.SetSingletonUnmanaged(new GlobalTime { TotalTime = 7.0 });
+            var area = new AreaEffectSystem();
+            TreeFellEvent[] Burst(long ammo, Vector3 at)
+            {
+                repo.Bus.Publish(new DetonationNotification { Target = Entity.Null, HitX = at.X, HitY = at.Y, HitZ = at.Z, Ammo = ammo });
+                repo.Bus.SwapBuffers(); area.Execute(repo, 0.016f); repo.Bus.SwapBuffers();
+                return repo.Bus.Read<TreeFellEvent>().ToArray();
+            }
+            var onBay0 = new Vector3(-45f, 0f, g + FeatureExpander.NetHeight + 0.1f);        // bay 0 spans x −50..−40
+            Assert.Empty(Burst(Grenade, new Vector3(-45f, 30f, g + FeatureExpander.NetHeight)));   // a burst 30 m beside the net tears nothing
+            var torn = Burst(Bomb, onBay0);
+            Assert.Equal(3, torn.Length);
+            var bay0 = w.Prisms.Where(p => p.Label.StartsWith("nt/0/", StringComparison.Ordinal)).Select(TreeDamages.KeyOf).ToHashSet();
+            Assert.Equal(3, bay0.Count);
+            Assert.All(torn, e => Assert.Contains((e.X, e.Y), bay0));
+            // the view that holds those keys
+            using var view = Repo(w);
+            Fell(view, torn.Select(e => (e.X, e.Y)).ToArray());
+            var doors = DoorStates.Of(view, w);
+            IWorldQuery q = new TerrainWorldQuery(w, doors);
+            Vector3 Dive(float x) => new(x, 1f, g + 12f); Vector3 Down(float x) => new(x, 1f, g + 1f);
+            Assert.False(q.FlyerCaught(Dive(-45f), Down(-45f), out _));                       // the torn bay: the second drone flies through
+            Assert.True(q.FlyerCaught(Dive(-35f), Down(-35f), out _));                        // the next bay still catches
+            Assert.Equal(1f, w.QuerySight(new Vector3(-45f, 0f, g + 0.2f), new Vector3(-45f, 0f, g + 12f), doors).Transmittance, 3);   // no sight reduced under the tear
+            Assert.Equal(0.6f, w.QuerySight(new Vector3(-35f, 0f, g + 0.2f), new Vector3(-35f, 0f, g + 12f), doors).Transmittance, 3);
+        }
+}
 }

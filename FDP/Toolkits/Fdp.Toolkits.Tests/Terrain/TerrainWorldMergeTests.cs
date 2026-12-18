@@ -958,5 +958,50 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.InRange(merged.SurfaceZ(c.X, c.Y, 2f), -0.05f, 0.05f);
             Assert.Equal(2f + DitchPresets.DugoutRoofHeight, merged.SurfaceZ(c.X, c.Y, 2f + DitchPresets.DugoutRoofHeight), 2);   // one standing ON the roof (his hint above its top) stays there
         }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13021</c> (NR-2; §4c-3) — a 100 m NETTING line compiles into ten 10 m bays of three prisms each (a canopy and two curtains) of the <c>anti-drone-net</c> material, with an EXPLICIT <c>baseZ</c>: the
+        /// canopy's 0.1 m slab is <c>NetHeight</c> (4.5 m) over the lowest ground of its bay, the curtains run from that ground up to it, labels per bay (<c>nt/&lt;bay&gt;/canopy</c> …) so a tear can find them.
+        /// 🔴 Red-proofs: no explicit <c>baseZ</c> ⇒ the canopy is at 4.5 on a 2 m ground · bays of 20 m ⇒ 5 bays.
+        /// </summary>
+        [Fact]
+        public void CE13021_ANettingLine_CompilesTenBays_CanopyAndCurtains_WithAnExplicitBaseZ()
+        {
+            var parts = NetTestWorld.Parts();
+            Assert.Equal(30, parts.Count);
+            Assert.All(parts, p => Assert.Equal("anti-drone-net", (string)p["properties"]!["material"]!));
+            Assert.All(parts, p => Assert.NotNull(p["properties"]!["baseZ"]));
+            Assert.Equal(10, parts.Select(p => ((string)p["properties"]!["label"]!).Split('/')[1]).Distinct().Count());
+            var merged = NetTestWorld.Merged();
+            var canopies = merged.Prisms.Where(p => p.Label.EndsWith("/canopy", StringComparison.Ordinal)).ToList();
+            Assert.Equal(10, canopies.Count);
+            Assert.All(canopies, c => { Assert.Equal(NetTestWorld.GroundZ + FeatureExpander.NetHeight, c.BaseZ, 2); Assert.Equal(FeatureExpander.NetThickness, c.TopZ - c.BaseZ, 3); });
+            var curtains = merged.Prisms.Where(p => p.Label.Contains("/curtain-", StringComparison.Ordinal)).ToList();
+            Assert.Equal(20, curtains.Count);
+            Assert.All(curtains, c => { Assert.Equal(NetTestWorld.GroundZ, c.BaseZ, 2); Assert.Equal(NetTestWorld.GroundZ + FeatureExpander.NetHeight + FeatureExpander.NetThickness, c.TopZ, 2); });
+            // 7 m wide by default; a "netting:9" template is 9 m
+            Assert.Equal(FeatureExpander.NetWidth, FeatureExpander.NettingWidthOf("netting"), 3);
+            Assert.Equal(9f, FeatureExpander.NettingWidthOf("netting:9"), 3);
+            var wide = NetTestWorld.Parts("netting:9");
+            Assert.Equal(30, wide.Count);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13021</c> (NR-1) — the net is DRAWN (a catcher is never a volume effect: a cloud with sight and no blocking movement is not), and every OTHER material of the shared library is as it was:
+        /// no <c>catchesFlyers</c>, and the volume-effect test unchanged. 🔴 Red-proof: <c>IsVolumeEffect</c> without the catcher clause ⇒ the net is a cloud and is not drawn.
+        /// </summary>
+        [Fact]
+        public void CE13021_TheNetIsDrawn_AndEveryOtherMaterialIsAsItWas()
+        {
+            var lib = TerrainMaterialLibrary.Shared;
+            Assert.True(lib.TryGet("anti-drone-net", out var net));
+            Assert.True(net.CatchesFlyers);
+            Assert.Equal(0.6f, net.SightTransmittance);
+            Assert.False(net.BlocksMovement);
+            var merged = NetTestWorld.Merged();
+            Assert.All(merged.Prisms.Where(p => p.Label.StartsWith("nt/", StringComparison.Ordinal)), p => { Assert.False(TerrainWorldMesh.IsVolumeEffect(p)); Assert.True(TerrainWorldMesh.IsDrawn(p)); });
+            foreach (var name in new[] { "concrete", "brick", "timber", "sandbags", "door-wood", "earth-berm", "glass", "hedge", "fence-chainlink", "log-earth", "tree-trunk", "rubble" })
+                if (lib.TryGet(name, out var m)) Assert.False(m.CatchesFlyers, name);
+        }
 }
 }

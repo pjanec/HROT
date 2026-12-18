@@ -36,6 +36,8 @@ namespace Fdp.Toolkit.Terrain
                     string material = template.Length > 0 ? template : TerrainMaterialLibrary.DefaultMaterial;
                     return new[] { Line("wall", key, material, pad > 0 ? pad : DefaultWallHeight, WallThicknessOf(material), points, where) };
                 }
+                case TerrainFeature.Fence when template.StartsWith(NettingTemplate, StringComparison.Ordinal):
+                    return Netting(key, points, NettingWidthOf(template), pad > 0f ? pad : NetHeight, baseWorld, where);   // ⭐ CE-13021 (NR-2) — a line of 10 m bays
                 case TerrainFeature.Fence:
                     return new[] { Line("fence", key, template.Length > 0 ? template : TerrainMaterialLibrary.DefaultFenceMaterial, pad > 0 ? pad : DefaultFenceHeight, 0f, points, where) };
                 case TerrainFeature.Hedge:
@@ -250,6 +252,67 @@ namespace Fdp.Toolkit.Terrain
             var props2 = new JsonObject { ["kind"] = "prism", ["material"] = DitchPresets.DugoutRoofMaterial, ["height"] = Round(DitchPresets.DugoutRoofHeight), ["baseZ"] = Round(baseZ), ["label"] = DitchPresets.DugoutRoofLabel + "/" + key };
             var roof = Feature(props2, new JsonObject { ["type"] = "Polygon", ["coordinates"] = new JsonArray(Ring(roofRing)) });
             return new[] { hole, shelter, roof };
+        }
+
+        // ── ⭐ CE-13021 (NR-2; docs/DESIGN_Ground_Patches_And_Road_Blockage.md §4c-3) — the anti-drone NET ──────────────────────────────────────────────────
+
+        /// <summary>The template of a netting line: <c>netting</c> (7 m wide) or <c>netting:&lt;width m&gt;</c>.</summary>
+        public const string NettingTemplate = "netting";
+        /// <summary>A net's canopy height over the lowest ground of its bay (m), the canopy's and a curtain's thickness (m), a bay's length (m), the default width (m), its material.</summary>
+        public const float NetHeight = 4.5f, NetThickness = 0.1f, NetBay = 10f, NetWidth = 7f;
+        public const string NetMaterial = "anti-drone-net";
+
+        /// <summary>The width a <c>netting[:w]</c> template asks for (7 m by default).</summary>
+        public static float NettingWidthOf(string template)
+            => template.Length > NettingTemplate.Length + 1 && template[NettingTemplate.Length] == ':'
+               && float.TryParse(template.AsSpan(NettingTemplate.Length + 1), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float w) && w > 1f ? w : NetWidth;
+
+        /// <summary>
+        /// ⭐ <c>CE-13021</c> (NR-2) — a NETTING line laid as <see cref="NetBay"/> m bays along <paramref name="points"/>. Each bay is a canopy prism (<see cref="NetThickness"/> thick, <paramref name="height"/> over the LOWEST natural
+        /// ground under the bay, <c>baseZ</c> explicit — an overlay's own parse has no ground, the CE-13020 lesson) plus a curtain prism each side from that ground up to the canopy. Labels <c>&lt;key&gt;/&lt;bay&gt;/canopy</c>,
+        /// <c>…/curtain-l</c>, <c>…/curtain-r</c>: the bay (<c>&lt;key&gt;/&lt;bay&gt;</c>) is the unit that tears (NR-5).
+        /// </summary>
+        private static IReadOnlyList<JsonObject> Netting(string key, IReadOnlyList<Vector2> points, float width, float height, TerrainWorld baseWorld, string where)
+        {
+            if (points.Count < 2) throw new ArgumentException($"[Terrain] {where}: a netting line needs at least two points (got {points.Count}).");
+            var parts = new List<JsonObject>();
+            float total = 0f;
+            for (int i = 0; i + 1 < points.Count; i++) total += Vector2.Distance(points[i], points[i + 1]);
+            if (total < 1f) throw new ArgumentException($"[Terrain] {where}: a netting line's points are the same place.");
+            int bays = Math.Max(1, (int)MathF.Ceiling(total / NetBay - 1e-3f));
+            Vector2 At(float s)
+            {
+                for (int i = 0; i + 1 < points.Count; i++)
+                {
+                    float len = Vector2.Distance(points[i], points[i + 1]);
+                    if (s <= len || i + 2 == points.Count) return Vector2.Lerp(points[i], points[i + 1], len > 0f ? Math.Clamp(s / len, 0f, 1f) : 0f);
+                    s -= len;
+                }
+                return points[^1];
+            }
+            for (int b = 0; b < bays; b++)
+            {
+                var a = At(total * b / bays); var c = At(total * (b + 1) / bays);
+                var d = c - a; float len = d.Length(); if (len < 1e-3f) continue;
+                d /= len;
+                var n = new Vector2(-d.Y, d.X);
+                float half = width * 0.5f;
+                var canopy = new[] { a - n * half, c - n * half, c + n * half, a + n * half };
+                var left = new[] { a + n * half, c + n * half, c + n * (half - NetThickness), a + n * (half - NetThickness) };
+                var right = new[] { a - n * half, c - n * half, c - n * (half - NetThickness), a - n * (half - NetThickness) };
+                float ground = float.PositiveInfinity;
+                foreach (var ring in new[] { canopy, left, right })
+                    foreach (var q in ring) ground = MathF.Min(ground, baseWorld.GroundHeightAt(q.X, q.Y));
+                ground = MathF.Min(ground, baseWorld.GroundHeightAt((a.X + c.X) * 0.5f, (a.Y + c.Y) * 0.5f));
+                JsonObject Prism(string label, Vector2[] ring, float baseZ, float h)
+                    => Feature(new JsonObject { ["kind"] = "prism", ["material"] = NetMaterial, ["height"] = Round(h), ["baseZ"] = Round(baseZ), ["label"] = label },
+                               new JsonObject { ["type"] = "Polygon", ["coordinates"] = new JsonArray(Ring(ring)) });
+                string bay = key + "/" + b;
+                parts.Add(Prism(bay + "/canopy", canopy, ground + height, NetThickness));
+                parts.Add(Prism(bay + "/curtain-l", left, ground, height + NetThickness));
+                parts.Add(Prism(bay + "/curtain-r", right, ground, height + NetThickness));
+            }
+            return parts;
         }
 
         private static JsonObject Area(string surface, string label, IReadOnlyList<Vector2> points, float? density, string where)

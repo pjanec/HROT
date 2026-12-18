@@ -1,0 +1,47 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 - the modern-front programme (CE-13000). CE-13021 (docs/DESIGN_Ground_Patches_And_Road_Blockage.md \u00a74c-3): the netted road. R-4402: written BEFORE the feature, red until it lands.",
+ "runFor": 45,
+ "golden": false,
+ "expect": [
+  {
+   "name": "(1) the FPV over the net bursts at the mesh, not on the pickup: above 5.0 m (the net is at z 6.5; the pickup's roof is ~4.2)",
+   "on": "blast",
+   "by": "Drone Net",
+   "where": {
+    "burst.2": [
+     ">",
+     5.0
+    ]
+   }
+  },
+  {
+   "name": "(1) ... and below 8.0 m (net height 6.5 + 1.5; the handoff's 3 m is too loose to tell the mesh from the roof)",
+   "on": "blast",
+   "by": "Drone Net",
+   "where": {
+    "burst.2": [
+     "<",
+     8.0
+    ]
+   }
+  },
+  {
+   "name": "(2) the pickup under the net keeps at least 70 % health (never below 210 of 300)",
+   "never": {
+    "on": "field",
+    "who": "Pickup Net",
+    "path": "Health.Current",
+    "op": "<",
+    "value": 210
+   }
+  },
+  {
+   "name": "(3) control: the pickup on the open road is hit (health below 300)",
+   "on": "field",
+   "who": "Pickup Open",
+   "path": "Health.Current",
+   "op": "<",
+   "value": 300
+  }
+ ]
+}

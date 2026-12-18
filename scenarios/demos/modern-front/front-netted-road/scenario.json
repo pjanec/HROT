@@ -1,0 +1,236 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "city-battle",
+  "description": "What: city-battle, its straight road y = 541.8 (x 310..1065, measured on the road net). A 100 m anti-drone NET (`netting` line feature, x 450..550, 7 m wide bays, a canopy 4.5 m over the road) is laid over it; Pickup Net (TKB 106) drives east along it under the net at 6 m/s. Pickup Open drives east along the open road y = 954.2, 410 m north. One FPV (TKB 403, AirPlatformAttack) dives on each pickup from 460 m at 60 m. Judge: (1) the FPV over the net bursts AT THE MESH - within 1.5 m of the net's height (z 6.5 = ground 2.0 + 4.5; the burst on the pickup's roof is at ~4.2, so the handoff's 3 m could not tell the two apart): the net catches a flyer, the burst is not on the pickup; (2) Pickup Net keeps at least 70 % health (210 of 300): the stand-off, not a net protection law; (3) control - Pickup Open IS hit (health below 300). The net's sight (QuerySight 0.6) is a rail. Outcome over seeds is not judged (R-3130). Check: scripts/scenario-regression.sh front-netted-road"
+ },
+ "entities": {
+  "f1302101-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     450,
+     541.8,
+     2.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "TerrainFeature": {
+    "Kind": 3,
+    "Template": "netting",
+    "HeadingDeg": 0,
+    "Pad": 0,
+    "Seed": 0
+   },
+   "EditablePolyline": {
+    "Points": [
+     {
+      "X": 0,
+      "Y": 0
+     },
+     {
+      "X": 100,
+      "Y": 0
+     }
+    ],
+    "Version": 0
+   },
+   "EntityInfo": {
+    "Name": "Net",
+    "ForceId": "Neutral"
+   }
+  },
+  "f1302101-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     410,
+     541.8,
+     2.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 106
+   },
+   "EntityInfo": {
+    "Name": "Pickup Net",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 300,
+    "Max": 300
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "f1302101-0000-4000-9000-000000000011",
+       "executingEngine": "",
+       "behaviorName": "MoveToLocation",
+       "behaviorParams": {
+        "speed": 6,
+        "arrivalRadius": 2,
+        "target": [
+         700,
+         541.8,
+         2.0
+        ]
+       },
+       "triggers": [
+        {
+         "type": "BehaviorFinished",
+         "params": ""
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "Sop": {
+    "Name": "InertSop",
+    "Params": {},
+    "Origin": "Superior"
+   }
+  },
+  "f1302101-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     410,
+     954.2,
+     2.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 106
+   },
+   "EntityInfo": {
+    "Name": "Pickup Open",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 300,
+    "Max": 300
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "f1302101-0000-4000-9000-000000000021",
+       "executingEngine": "",
+       "behaviorName": "MoveToLocation",
+       "behaviorParams": {
+        "speed": 6,
+        "arrivalRadius": 2,
+        "target": [
+         700,
+         954.2,
+         2.0
+        ]
+       },
+       "triggers": [
+        {
+         "type": "BehaviorFinished",
+         "params": ""
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "Sop": {
+    "Name": "InertSop",
+    "Params": {},
+    "Origin": "Superior"
+   }
+  },
+  "f1302101-0000-4000-8000-000000000004": {
+   "SimTransform": {
+    "Position": [
+     440,
+     1000,
+     60
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 403
+   },
+   "EntityInfo": {
+    "Name": "Drone Net",
+    "ForceId": "Hostile"
+   },
+   "Behavior": {
+    "Name": "AirPlatformAttack",
+    "Params": {
+     "Target": "f1302101-0000-4000-8000-000000000002"
+    },
+    "Origin": "Superior"
+   }
+  },
+  "f1302101-0000-4000-8000-000000000005": {
+   "SimTransform": {
+    "Position": [
+     300,
+     500,
+     60
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 403
+   },
+   "EntityInfo": {
+    "Name": "Drone Open",
+    "ForceId": "Hostile"
+   },
+   "Behavior": {
+    "Name": "AirPlatformAttack",
+    "Params": {
+     "Target": "f1302101-0000-4000-8000-000000000003"
+    },
+    "Origin": "Superior"
+   }
+  }
+ }
+}

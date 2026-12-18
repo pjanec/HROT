@@ -795,6 +795,15 @@ namespace Fdp.Toolkit.Terrain
         /// solid at every height): the stand-in's "nobody stands here" rule (<see cref="TerrainWorldQuery.TryStandAt"/>), narrowed
         /// through <see cref="SpatialIndex"/> like every point query.
         /// </summary>
+        /// <summary>⭐ CE-13021 (NR-3) — whether any prism of this world is of a material that catches flyers (an anti-drone net): a world with none answers <c>FlyerCaught</c> false at no cost. Computed once.</summary>
+        public bool HasFlyerCatchers => _hasCatchers ??= ComputeHasCatchers();
+        private bool? _hasCatchers;
+        private bool ComputeHasCatchers()
+        {
+            foreach (var p in Prisms) if (p.Material is { CatchesFlyers: true }) return true;
+            return false;
+        }
+
         public bool InsideFootprint(float x, float y)
         {
             var p = new Vector2(x, y);

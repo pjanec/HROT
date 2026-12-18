@@ -109,6 +109,7 @@ namespace Fdp.Toolkit.Motion
                 {
                     groundZ = world.GroundHeightAt(p1.X, p1.Y);
                     if (world.SightBlocked(p0, p1)) terrainT = FirstBlocked(world, p0, p1);
+                    if (world.FlyerCaught(p0, p1, out float caughtT)) terrainT = MathF.Min(terrainT, caughtT);   // ⭐ CE-13021 (NR-3) — an anti-drone net: the burst lands AT the mesh, Target none
                     if (p1.Z - contact <= groundZ && !ManualTouch(repo, d, v, alive))
                     {
                         float drop = p0.Z - p1.Z;

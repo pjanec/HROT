@@ -95,6 +95,27 @@ namespace Fdp.Toolkit.Terrain
             return true;
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-13021</c> (NR-3) — the first FIRE crossing of a material that <see cref="TerrainMaterial.CatchesFlyers"/> (an anti-drone net's canopy or curtain); the fire trace already carries the material and
+        /// <c>T</c>. Allocation-free in the steady state (the thread's crossing list is reused).
+        /// </summary>
+        public bool FlyerCaught(Vector3 p0, Vector3 p1, out float t)
+        {
+            t = 0f;
+            if (!World.HasFlyerCatchers) return false;
+            var fire = t_fire ??= new List<TerrainWorld.FireCrossing>();
+            World.QueryFire(p0, p1, fire, Doors);
+            float best = float.MaxValue;
+            for (int i = 0; i < fire.Count; i++)
+            {
+                var c = fire[i];
+                if (c.Material is { } name && World.Materials.TryGet(name, out var m) && m.CatchesFlyers && c.T < best) best = c.T;
+            }
+            if (best == float.MaxValue) return false;
+            t = best;
+            return true;
+        }
+
         public bool SightBlocked(Vector3 from, Vector3 to)
         {
             // ⭐ CE-3219 part 3 — a cloud the line crosses multiplies in; with none crossed this is the terrain's own fast answer

@@ -19,7 +19,8 @@ namespace Fdp.Toolkit.Terrain
         bool BlocksMovement,
         string? ThermalClass = null,   // ⭐ CE-4662 (Thermal Drivers TD-9) — one of TerrainThermalClass.All: what an image generator's thermal model makes of this surface
         float? BurnSecondsOverride = null,   // (see below)
-        float? BlastResistanceMmRhaPerMetre = null)   // ⭐ CE-3583 — materials.json "blastResistanceMmRhaPerM": what a CLOSED barrier of this material weighs against a BLAST per metre (mm RHA); null ⇒ its fragment resistance, as always
+        float? BlastResistanceMmRhaPerMetre = null,
+        bool CatchesFlyers = false)   // ⭐ CE-13021 (NR-1) — materials.json "catchesFlyers": a flying munition that crosses a prism of this material bursts AT it (an anti-drone net); absent = false   // ⭐ CE-3583 — materials.json "blastResistanceMmRhaPerM": what a CLOSED barrier of this material weighs against a BLAST per metre (mm RHA); null ⇒ its fragment resistance, as always
     // ⭐ CE-4635 (R-3111, flame weapons F-7) — materials.json "burnSeconds": how long it burns once lit; null ⇒ by ThermalClass
     {
         /// <summary>⭐ CE-4635 / CE-4637 (flame weapons F-7) — how long this surface burns once a flame or napalm lights it (s); 0 = it does not burn.
@@ -153,7 +154,7 @@ namespace Fdp.Toolkit.Terrain
                 if (blast < 0f)
                     throw new ArgumentException($"Material library '{source}': '{name}'.blastResistanceMmRhaPerM must be ≥ 0 (got {blast.Value.ToString(CultureInfo.InvariantCulture)}).");
                 yield return new TerrainMaterial(name, sight, F("resistanceMmRhaPerM", 0f), F("soundDb", 0f),
-                    o["blocksMovement"]?.GetValue<bool>() ?? true, thermal, burn, blast);
+                    o["blocksMovement"]?.GetValue<bool>() ?? true, thermal, burn, blast, o["catchesFlyers"]?.GetValue<bool>() ?? false);
             }
         }
 

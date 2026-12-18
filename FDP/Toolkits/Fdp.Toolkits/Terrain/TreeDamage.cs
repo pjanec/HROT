@@ -163,8 +163,9 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>A hash of the felled set (never 0): the bake's input signature.</summary>
         public ulong Hash { get; }
 
-        /// <summary>True when <paramref name="prism"/> is a lone trunk this view has felled. ⛔ No allocation.</summary>
-        public bool Felled(TerrainPrism prism) => prism.Kind == TerrainPrismKind.Tree && _keys.Contains(Key(TreeDamages.KeyOf(prism)));
+        /// <summary>True when <paramref name="prism"/> is a lone trunk (or a torn net bay's prism) this view has felled. ⛔ No allocation.</summary>
+        public bool Felled(TerrainPrism prism)
+            => (prism.Kind == TerrainPrismKind.Tree || prism.Material is { CatchesFlyers: true }) && _keys.Contains(Key(TreeDamages.KeyOf(prism)));   // ⭐ CE-13021 (NR-5) — a TORN net bay (a catcher prism) is "felled" the same way
 
         public bool Contains((int X, int Y) key) => _keys.Contains(Key(key));
 

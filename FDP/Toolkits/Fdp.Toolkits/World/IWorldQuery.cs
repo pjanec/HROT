@@ -112,6 +112,12 @@ namespace Fdp.Toolkit.World
         /// <summary>Whether something can stand at (x, y) near <paramref name="zHint"/> — false inside a solid object; <paramref name="z"/> is where.</summary>
         bool TryStandAt(float x, float y, float zHint, out float z);
 
+        /// <summary>
+        /// ⭐ <c>CE-13021</c> (NR-3; docs/DESIGN_Ground_Patches_And_Road_Blockage.md §4c-3) — would a flying munition on the segment <paramref name="p0"/> → <paramref name="p1"/> be CAUGHT by something that catches flyers
+        /// (an anti-drone net)? <paramref name="t"/> is how far along the segment (0..1) the first catcher is. Asked ONLY by a flyer's impact arm; default: nothing catches. ⛔ Not a sight question: a net is not opaque.
+        /// </summary>
+        bool FlyerCaught(System.Numerics.Vector3 p0, System.Numerics.Vector3 p1, out float t) { t = 0f; return false; }
+
         /// <summary>The fast line-of-sight question: true when the line is blocked for seeing.</summary>
         bool SightBlocked(Vector3 from, Vector3 to);
 

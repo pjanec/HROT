@@ -151,5 +151,50 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.True(Fdp.Toolkit.Spatial.Eqs.EqsTerrainSight.TryPlace(q, shelter, -2f, out var placed)); Assert.Equal(-2f, placed.Z, 2);
             Assert.False(Fdp.Toolkit.Spatial.Eqs.EqsTerrainSight.TryPlace(q, new Vector2(45f, 45f), 0f, out _));
         }
-    }
+    
+        /// <summary>
+        /// ⭐⭐ <c>CE-13021</c> (NR-3; §4c-3) — the net's questions: <c>QuerySight</c> straight up through a bay's canopy is 0.6 (a reduced view, not a blocked one: a man under it is seen); <c>FlyerCaught</c> is TRUE for a
+        /// flyer's segment through the canopy (and at the first crossing's T) and FALSE over open ground, along under the canopy, and in a world with no net; a man and a vehicle UNDER the canopy stand on the ground
+        /// (<c>TryStandAt</c>, <c>HullSurfaceZ</c>), the road is theirs. 🔴 Red-proofs: the catch dropped ⇒ no catch · <c>SurfaceZ</c>'s raised-solid rule reverted ⇒ the man stands on the canopy.
+        /// </summary>
+        [Fact]
+        public void CE13021_TheNet_ReducesSight_CatchesAFlyerThroughTheCanopy_AndLeavesTheRoadToMenAndVehicles()
+        {
+            var w = NetTestWorld.Merged();
+            IWorldQuery q = new TerrainWorldQuery(w, DoorStates.Authored(w));
+            float g = NetTestWorld.GroundZ;
+            var up = new Vector3(0f, 0f, g + 0.2f); var high = new Vector3(0f, 0f, g + 12f);
+            Assert.Equal(0.6f, w.QuerySight(up, high, DoorStates.Authored(w)).Transmittance, 3);   // one canopy
+            Assert.False(q.SightBlocked(up, high));                                                  // reduced, not blocked
+            // a dive through the canopy: caught at the first crossing
+            Assert.True(q.FlyerCaught(new Vector3(0f, 1f, g + 12f), new Vector3(0f, 1f, g + 1f), out float t));
+            Assert.InRange(t, 0.5f, 0.8f);
+            float zAt = g + 12f + (g + 1f - (g + 12f)) * t;
+            Assert.InRange(zAt, g + FeatureExpander.NetHeight - 0.2f, g + FeatureExpander.NetHeight + 0.3f);
+            Assert.True(q.FlyerCaught(new Vector3(40f, -8f, g + 3f), new Vector3(40f, 0f, g + 3f), out _));   // through a curtain, from the side
+            Assert.False(q.FlyerCaught(new Vector3(0f, 40f, g + 12f), new Vector3(0f, 40f, g + 1f), out _));   // open ground
+            Assert.False(q.FlyerCaught(new Vector3(-20f, 1f, g + 2f), new Vector3(20f, 1f, g + 2f), out _));   // along under the canopy
+            Assert.False(q.FlyerCaught(new Vector3(0f, 1f, g + 2f), new Vector3(0f, 1f, g + 4f), out _));      // inside, not reaching it
+            // under the canopy, the road is theirs
+            Assert.True(q.TryStandAt(0f, 1f, g, out float z)); Assert.Equal(g, z, 2);
+            Assert.Equal(g, q.HullSurfaceZ(0f, 1f, g), 2);
+            Assert.Equal(g, q.SurfaceZ(0f, 1f, g), 2);
+            // a world with no net answers false at no cost
+            Assert.False(new TerrainWorldQuery(DugoutTestWorld.Flat(), null).FlyerCaught(new Vector3(0, 0, 9), new Vector3(0, 0, 0), out _));
+        }
+
+        /// <summary>⭐ <c>CE-13021</c> (NR-3, R-2084) — <c>FlyerCaught</c> allocates nothing in the steady state (the thread's crossing list is reused), caught or not. 🔴 Red-proof: a new list per call ⇒ bytes.</summary>
+        [Fact]
+        public void CE13021_FlyerCaught_AllocatesNothing_InTheSteadyState()
+        {
+            var w = NetTestWorld.Merged();
+            IWorldQuery q = new TerrainWorldQuery(w, DoorStates.Authored(w));
+            float g = NetTestWorld.GroundZ;
+            var hit0 = new Vector3(0f, 1f, g + 12f); var hit1 = new Vector3(0f, 1f, g + 1f); var miss0 = new Vector3(0f, 40f, g + 12f); var miss1 = new Vector3(0f, 40f, g + 1f);
+            for (int i = 0; i < 20; i++) { q.FlyerCaught(hit0, hit1, out _); q.FlyerCaught(miss0, miss1, out _); }
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 200; i++) { q.FlyerCaught(hit0, hit1, out _); q.FlyerCaught(miss0, miss1, out _); }
+            Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+        }
+}
 }
