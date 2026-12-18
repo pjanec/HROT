@@ -1,14 +1,14 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-17
+updated: 2026-12-18
 build-state: DESIGN — DW-1…DW-8 APPROVED (R-4408, user `2026-12-17`: "Agreed."); §12.1 the drone team post — DW-9…DW-12 APPROVED as ONE entity (R-4409, user: "The one block drone team post is approved. It should be one entity."); dispatched: backend CE-13023…CE-13027, behaviors CE-13028…CE-13034, unreal-ig CE-13035; not dispatched
-current-answer: §12 the drone team's position (targets for the drones) · §1 goal · §2 module diagram · §3 classes · §4 the behaviour catalogue · §5 the drones' state machines · §6 the soldier's · §7 the kill chain · §8 decisions · §9 perception and type data · §10 scenarios · §11 build order
+current-answer: §6.3 a drone and a ground fight at once (R-4416) · §12 the drone team's position (targets for the drones) · §1 goal · §2 module diagram · §3 classes · §4 the behaviour catalogue · §5 the drones' state machines · §6 the soldier's · §7 the kill chain · §8 decisions · §9 perception and type data · §10 scenarios · §11 build order
 stale-below: nothing
 supersedes: IDEA_Drones_Hide_Spot_Fire.md (the idea, its independent review §8 and the user's revisions are folded in here)
 known-rot: none
 known-conflict: none
 related-designs:
-  - DESIGN_Trench_Fighting.md — trench fighting: TrenchClear / TrenchDefend, the hand-held jammer and direction finding
+  - DESIGN_Trench_Fighting.md — trench fighting: TrenchClear / TrenchDefend, the hand-held jammer and direction finding; §13 OWNS the trench's default (Hold) and the drone-vs-ground-fight priority (R-4416) this file's §6.3 points to
   - DESIGN_Earthworks_V_Trench.md — the V trench, the board floor and climb links for people (supersedes the 45° banks for people and the ramp-and-shelter dugout)
   - ../../DESIGN_Ground_Patches_And_Road_Blockage.md — §4c-3 the netted road (CE-13021): a net is a 0.6-transmittance surface, one of §9.1's "leaves" inputs
   - PLAN_Modern_Front.md — the programme: this design is MF-2a (the kill chain) + MF-3a (soldiers vs drones) + MF-3b (stillness, camouflage, the cloak)
@@ -244,6 +244,16 @@ stateDiagram-v2
 ```
 One man per fireteam on the move; in a 2–3-man hole one watches while one sleeps (research L90, L92). His sensor faces up; he raises the
 `AirThreat` sense for his group before anyone else hears it.
+
+### 6.3 A drone and a ground fight at once *(R-4416, user `2026-12-18`)*
+
+⭐ **The priority is owned by [DESIGN_Trench_Fighting §13.2](DESIGN_Trench_Fighting.md)** — ⛔ not restated here. What it changes in THIS file's behaviours:
+
+| behaviour | change |
+|---|---|
+| `SquadShelterFromAir` (§6, revised) | ⛔ no longer sent to every man while a GROUND FIGHT is on (the squad fired, was fired on, or the enemy assaults) — the SOP's drone row is guarded off (CE-13057) |
+| `ShelterFromAir` (§6.1) | ⭐ a man a drone is ATTACKING (`AirThreat.AttackingMe`, DW-5) still runs it — a fight never suppresses it; ⭐ it ends by returning him to the fighting position he left (CE-13057) |
+| `SkyWatch` (§6.2) | ⭐ stays posted through the fight — he and the drone gunner are the squad's answer to the drone while the rest fight |
 
 ## 7. The kill chain — a recon sighting becomes a strike (MF-2a)
 

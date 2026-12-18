@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-18
-build-state: READY-TO-BUILD — every decision APPROVED: TF-1′, TF-2′, TF-3, TF-4′, TF-6…TF-19 and the scenarios (R-4412, R-4413, R-4414); TF-5 resolved into TF-11…TF-14; independent review DONE (§11) — its corrections folded in; U-1 / U-2 APPROVED (R-4415); §12 stages and tasks — DISPATCHED: backend CE-13042…CE-13048, behaviors CE-13049…CE-13054
-current-answer: §12 stages and tasks · §11 the independent review · §10 converging squads · §9 the user's review (TF-1 format, trench networks and bunkers, the defender's sixth sense, natural cover) · §2 module diagram · §3 classes · §4 TrenchClear · §5 TrenchDefend · §6 the hand-held jammer and direction finding · §7 decisions · §8 scenarios
+build-state: READY-TO-BUILD — every decision APPROVED: TF-1′, TF-2′, TF-3, TF-4′, TF-6…TF-19 and the scenarios (R-4412, R-4413, R-4414); TF-5 resolved into TF-11…TF-14; independent review DONE (§11) — its corrections folded in; U-1 / U-2 APPROVED (R-4415); §12 stages and tasks — DISPATCHED: backend CE-13042…CE-13048, behaviors CE-13049…CE-13054; §13 the trench's default + a drone and infantry at once — APPROVED (R-4416), DISPATCHED: behaviors CE-13057, CE-13058
+current-answer: §13 the trench's default and two threats at once (R-4416) · §12 stages and tasks · §11 the independent review · §10 converging squads · §9 the user's review (TF-1 format, trench networks and bunkers, the defender's sixth sense, natural cover) · §2 module diagram · §3 classes · §4 TrenchClear · §5 TrenchDefend · §6 the hand-held jammer and direction finding · §7 decisions · §8 scenarios
 stale-below: nothing
 known-rot: none
 known-conflict: the conversation the user brought (Gemini, unsourced) puts the grenade with man #1; the research (RUSI, sourced) puts it with #2 — TF-3 follows RUSI
@@ -138,7 +138,7 @@ stateDiagram-v2
   WatchCorner --> FallBack : the corner is lost
   FallBack --> WatchCorner : to the next corner back
 ```
-*What it shows: every move the defence makes stays on the boards — the climb links stay closed for the defender (VT-4), which is what makes "help
+*`Hold` is defined in §13.1 (R-4416). What it shows: every move the defence makes stays on the boards — the climb links stay closed for the defender (VT-4), which is what makes "help
 from the neighbouring section" an inside-the-trench move.*
 
 ## 6. The hand-held jammer and direction finding *(the user's idea)*
@@ -420,4 +420,92 @@ graph LR
 | 4 | **CE-13046** | backend | a felled trunk lies as a log (cover, small obstacle); an authored fallen-trunk feature (TF-12) | rail + a tree-line scenario | — |
 | 4 | **CE-13047** | backend | the cover database refreshed per cell, swapped in the serial pre-pass (TF-13, R-6) | rail | CE-13046 |
 | 4 | **CE-13048** | backend | a foliage factor per wood / tree line, a scenario season, burnt (TF-14) | `front-line-terrain` row variant | — |
+| 2 | **CE-13057** | behaviors | the drone row guarded off during a ground fight (squad + lone man); a top row "a drone ATTACKING me → ShelterFromAir"; ShelterFromAir returns him to his bay (§13, R-4416) | `front-trench-assault-under-drone`, `front-trench-fpv-in-assault` | CE-13029 |
+| 2 | **CE-13058** | behaviors | `TrenchDefend.Hold`: the ground watch, the sky watch, rest, rotation; the SOP row "in a trench, no task → TrenchDefend" (§13.1) | `front-trench-quiet-watch` | CE-13050, CE-13030 |
 | later | **CE-13055** | — | *"realistic friendly fire"*: friend checks see only known friends (TF-16) | — | Stage 2 |
+
+## 13. The trench's default, and a drone and infantry at once *(user `2026-12-18`: "What should a soldier do by default if located in the trenches with no special task? Should he defend it? … What if there are drones and enemy soldiers at the same time?" — ✅ approved, R-4416)*
+
+📐 **Measured before the ruling** (the shipped reaction tables, `Hrot/Subsystems/Hrot.SimHost.Tests/Snapshots/ShippedTrees/`):
+
+| what | where | consequence |
+|---|---|---|
+| a man with no task idles; a squad holds only "while an enemy is still known" | `BasicInfantrySop` last row (`Idle`), `BasicSquadSop` last row (`SquadHold`) | ⛔ nobody watches a sector in a quiet trench |
+| the squad's drone row sits ABOVE "squad under fire" and has no `NotDefending` guard (the contact rows have one) | `BasicSquadSop` row `c7029…10` vs `c2123…10` | ⛔ a drone heard in the last 3 s sends the WHOLE squad to shelter, even mid-assault — at the front a drone is almost always heard ⇒ the trench is lost |
+| the lone man's drone row also sits above "hit" / "near miss" / "contact" | `BasicInfantrySop` row `c7029…20` | ⛔ the same, for a man alone |
+| `TrenchDefend`'s `Hold` state was never defined (§5) | this file | it is defined here |
+
+### 13.1 TD-1 — the default: a squad in a trench defends it QUIETLY
+
+```mermaid
+stateDiagram-v2
+  [*] --> Hold
+  state Hold {
+    [*] --> Posted
+    Posted --> Posted : the watch rotates (TD-1)
+  }
+  Hold --> WatchCorner : an attacker in the trench system (§5)
+  Hold --> Fight : an enemy identified in range (ROE) / the squad fired on
+  Fight --> Hold : 60 s quiet
+```
+*What it shows: "no task" in a trench is not `Idle` — it is `TrenchDefend`'s `Hold`, and Hold is posts, not everyone at the parapet.*
+
+| post in Hold | who | does | basis |
+|---|---|---|---|
+| **ground watch** | one man per fireteam | from his bay, crouched and STILL, faces the enemy's side (the trench's front, else the last known enemy); peeks, never stands | doctrine (a sentry per fireteam) — ⚠ not in our research |
+| **sky watch** | one man per squad (`SkyWatch`, CE-13030) | as the drone war design §6.2 | research L90, L92 |
+| **rest** | everyone else | still, under a roof / in the dugout / low on the boards; weapon down | research L149, L171 (stillness hides) |
+| **rotation** | the squad | the watches change every N minutes (scenario-tunable, default 20 min) | research L90 ("one watches while one sleeps") |
+
+⭐ A squad that OCCUPIES a trench (CE-13015) ends in Hold; ⭐ a squad that is ALREADY in a trench with no task is put in Hold by its SOP (a new row above `SquadHold`: *"in a trench, no task → TrenchDefend"*; ⚠ a squad under a platoon gets the same from the platoon's own rows — behaviors places it so both paths reach Hold).
+
+### 13.2 TD-2 — two threats at once: the most immediate wins
+
+| situation | the squad | the man a drone ATTACKS (`AirThreat.AttackingMe`) |
+|---|---|---|
+| a drone, no ground fight | hide and freeze (`SquadShelterFromAir`, as designed) | `ShelterFromAir` → `LastResortFire` |
+| ⭐ a ground fight is ON (the squad has fired, been fired on, or the enemy assaults — `SquadUnderFire` / `FirstThreat` fresh, or `TrenchDefend` past `Hold`) | ⭐ **keeps fighting** from its bays: short exposures (duck and rise, CE-13010), no bunching; the drone is the sky-watcher's and the drone gunner's | ⭐ **breaks off** — ducks under a roof / into the dugout / to the bottom of his bay, or fires at it as the last resort; ⭐ **returns to his bay** once it is down or gone |
+| a recon drone overhead during the fight | ignored — it has already seen them | — |
+
+**Priority, highest first:** an FPV attacking ME › an enemy at my corner › enemy infantry in sight › a recon drone.
+
+⚠ *"Keep fighting through the drones once engaged"* is our inference from how an assault works (concealment is already lost once the squad fires); the research does not state it in those words.
+
+### 13.3 TD-3 — where it is built (no new system)
+
+| change | where | owner |
+|---|---|---|
+| the squad's drone row gets the guard **"not in a ground fight"** (the same shape as the contact rows' `NotDefending`); in a fight, the squad's reaction stays its fight and `SquadShelterFromAir` is NOT sent to every man | `BasicSquadSop` row `c7029…10` + one `SquadSopConditions` condition | behaviors (CE-13057) |
+| the lone man: the drone row gets the same guard, and a NEW top row **"a drone ATTACKING me → ShelterFromAir"** (`AirThreat.AttackingMe`, DW-5) above every fight row — the one air reaction a fight never suppresses | `BasicInfantrySop` | behaviors (CE-13057) |
+| `ShelterFromAir` ends by **returning to the fighting position he left** when it was a bay (the occupant state, R-4405) | `ShelterFromAir` (revised, CE-13029) | behaviors (CE-13057) |
+| `TrenchDefend.Hold` with the posts and the rotation of §13.1; the SOP row "in a trench, no task → TrenchDefend" | `TrenchDefend` (CE-13050) + `BasicSquadSop` | behaviors (CE-13058) |
+
+```mermaid
+sequenceDiagram
+  participant R as Red squad
+  participant D as Red recon drone
+  participant F as Red FPV
+  participant S as Blue squad (BasicSquadSop)
+  participant M as Blue man in bay 3
+  D->>S: AirThreat sensed (no fight yet)
+  S->>S: SquadShelterFromAir - hide and freeze
+  R->>S: fires (SquadUnderFire)
+  S->>S: drone row now guarded off - TrenchDefend fights from the bays
+  F->>M: dives at him (AttackingMe)
+  M->>M: ShelterFromAir (his own top row) - ducks under the roof
+  F-->>M: down or gone
+  M->>M: back to bay 3 (his fighting position)
+  S->>R: the rest kept firing throughout
+```
+*What it shows: the drone row stops deciding for the squad the moment the ground fight starts; the only air reaction left is the attacked man's own, and it ends by putting him back in his bay.*
+
+### 13.4 Scenarios *(R-4277 — written before the feature, red until it lands; ⚠ realism rows strict, outcome rows not judged, R-3130)*
+
+| scenario | setting | rows (machine-checked) |
+|---|---|---|
+| `front-trench-quiet-watch` | Blue squad in a V trench, no task; a Red recon drone circles from t 0; a Red patrol walks into view at ~400 m at t 90 s and does not fire | ① *(feature)* the watch is posted: at least 2 men on the ground watch and 1 on the sky watch after 60 s (`task`) · ② *(realism)* the drone perceives at most 3 Blue men at once after 60 s (`perceives`, the watchers only) · ③ *(realism)* nobody fires before the patrol is identified — never a Blue shot before the patrol is inside 400 m (`shot`, never) · ④ *(feature)* the watch sees the patrol: Blue perceives it within 20 s of its first man inside 400 m (`perceives`) · ⑤ *(realism)* no Blue man upright in Red's sight for 5 s (`exposed`) |
+| `front-trench-assault-under-drone` | Blue squad in Hold; a Red recon drone circles from t 0; a Red squad assaults, opening fire at ~t 30 s | ① *(realism)* the defence fires back within 10 s of Red's first shot (`shot` by Blue, anchored) · ② *(realism)* the squad does not all hide: never 5 or more Blue men in `ShelterFromAir` for 10 s after Red fires (`task` + quantifier — ⚠ the grammar may need `quantifier` on `task` rows: extend it, never a log verdict) · ③ *(realism)* no defender upright in an enemy's sight for 5 s (`exposed`, as `front-trench-occupy` ③) · ④ *(realism)* not bunched: never 3 men within 3 m for 10 s while fighting (`bunched`) · ⑤ *(realism)* nobody fires at the recon drone (it never attacks) |
+| `front-trench-fpv-in-assault` | as above, plus a Red FPV dives at `Blue Gunner` at ~t 60 s | ① *(feature)* the attacked man breaks off: `Blue Gunner` runs `ShelterFromAir` within 3 s of the FPV coming within 50 m of him (`task`, anchored on `near`) · ② *(realism)* the others keep firing: a Blue shot by someone other than `Blue Gunner` between the dive and dive + 10 s · ③ *(feature)* he returns: his `FightingPositionOccupant.Depth` > 1.4 again within 30 s after the FPV is down or gone (`field`) · ④ *(realism)* no defender upright in an enemy's sight for 5 s |
+| `front-hold-fire` *(existing, drone war §10)* | a recon drone circles, no ground fight | unchanged — the "no fight ⇒ hide, nobody fires" half of TD-2 |
+
+⭐ Every row runs in the cluster tier too (R-4405): the fight / drone guard reads replicated state on the brain, never the terrain.
