@@ -8,6 +8,7 @@ supersedes: IDEA_Drones_Hide_Spot_Fire.md (the idea, its independent review §8 
 known-rot: none
 known-conflict: none
 related-designs:
+  - DESIGN_Earthworks_V_Trench.md — the V trench, the board floor and climb links for people (supersedes the 45° banks for people and the ramp-and-shelter dugout)
   - ../../DESIGN_Ground_Patches_And_Road_Blockage.md — §4c-3 the netted road (CE-13021): a net is a 0.6-transmittance surface, one of §9.1's "leaves" inputs
   - PLAN_Modern_Front.md — the programme: this design is MF-2a (the kill chain) + MF-3a (soldiers vs drones) + MF-3b (stillness, camouflage, the cloak)
   - IDEA_Drones_Hide_Spot_Fire.md — SUPERSEDED by this file; keeps the independent review against the research (§8 there)

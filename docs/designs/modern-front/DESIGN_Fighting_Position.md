@@ -5,6 +5,7 @@ updated: 2026-12-17
 current-answer: §3 the diagrams · §4 the decisions · §5 as built
 stale-below: nothing
 related-designs:
+  - DESIGN_Earthworks_V_Trench.md — the V trench, the board floor and climb links for people (supersedes the 45° banks for people and the ramp-and-shelter dugout)
   - PLAN_Modern_Front.md — OWNS the programme (MF-1b) and D-4 (R-4403): "the trench is a FightingPosition"
   - ../group-maneuvers/DESIGN_Defend_And_Attack_Position.md — OWNS DA-8 / DA-J, the FightingPosition's place in the defence (phase 2); this file is its build
   - ../../DESIGN_Ground_Patches_And_Road_Blockage.md — OWNS the earthworks (G-26…G-28 ditch / foxhole, G-36 / V-29 / V-30 their cover points); a fighting position is DERIVED from them

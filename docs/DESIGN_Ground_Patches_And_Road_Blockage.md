@@ -7,6 +7,7 @@ stale-below: nothing
 known-rot: none
 known-conflict: DESIGN_Terrain_Height.md TH-C ("a building stands on the LOWEST ground under its footprint") — overturned for a building that carries a pad, once G-2 is ruled
 related-designs:
+  - designs/modern-front/DESIGN_Earthworks_V_Trench.md — the V trench, the board floor and climb links for people (supersedes the 45° banks for people and the ramp-and-shelter dugout)
   - designs/vehicle-tactics/DESIGN_FPV_Drone.md — OWNS the FPV's flight and its impact (`DroneImpactSystem`); §4c-3's net adds one catch question to its terrain arm
   - designs/modern-front/DESIGN_Drone_War_Behaviours.md — §9.1 DW-8 reads a sight line's transmittance ("leaves"); §4c-3's net is one such surface
   - designs/modern-front/PLAN_Modern_Front.md — §11.1 the dugout's geometry the user approved (its generator DUGOUT_Geometry.py); §4c-2 holds the as-built numbers
