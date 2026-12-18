@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-18
-build-state: READY-TO-BUILD — every decision APPROVED: TF-1′, TF-2′, TF-3, TF-4′, TF-6…TF-19 and the scenarios (R-4412, R-4413, R-4414); TF-5 resolved into TF-11…TF-14; independent review pending (§11); not yet dispatched
+build-state: READY-TO-BUILD — every decision APPROVED: TF-1′, TF-2′, TF-3, TF-4′, TF-6…TF-19 and the scenarios (R-4412, R-4413, R-4414); TF-5 resolved into TF-11…TF-14; independent review DONE (§11) — its corrections folded in; U-1 / U-2 (§11.3) await the user; not yet dispatched
 current-answer: §11 the independent review · §10 converging squads · §9 the user's review (TF-1 format, trench networks and bunkers, the defender's sixth sense, natural cover) · §2 module diagram · §3 classes · §4 TrenchClear · §5 TrenchDefend · §6 the hand-held jammer and direction finding · §7 decisions · §8 scenarios
 stale-below: nothing
 known-rot: none
@@ -12,6 +12,7 @@ related-designs:
   - ../group-maneuvers/DESIGN_Building_Clearing.md — OWNS the room-clearing drill (stack, #1/#2 entry roles, the grenade before entry, CB-6 intensity, the friend-in-radius rule) TrenchClear reuses
   - ../vehicle-tactics/DESIGN_FPV_Drone.md — §5a OWNS jamming (JammerDto, DroneJamming); §5f the fibre-optic share a jammer cannot touch
   - ../devices/DESIGN_Simulated_Devices.md — §3.10 OWNS carried devices (kit stations, DeviceEquip) the hand-held jammer is one of
+  - ../air-attack/DESIGN_Radar_SAM.md — OWNS the side's direction finding (`EmitterLocatingSystem`, `RadarEmission`, CE-4617) the hand jammer's price reuses (§11.2 R-1)
   - ../../RESEARCH_Modern_Battlefield.md — "in a trench, the first man covers, the second throws grenades and the third covers the air" (L90); "an active jammer raises its own detectability, so it attracts direction-finding and strikes" (L167)
   - PLAN_Modern_Front.md — MF-6 (the trench assault), MF-2 (the kill chain), MF-3 (soldiers vs drones)
 -->
@@ -57,10 +58,10 @@ graph TD
   subgraph SIM["SimHost / Perception node"]
     TS["TrenchSections (NEW): corners and junctions of each trench, served like fighting positions"]
     FP["FightingPositions (existing)"]
-    DF["EmitterFix (NEW): a transmitting jammer becomes a fix for the other side"]
+    DF["EmitterLocatingSystem (EXISTING, CE-4617): an emitter on for 30 s becomes a SPOT for the other side (§11 R-1)"]
   end
   subgraph MUSCLE["MuscleGround node"]
-    DJ["DroneJamming (existing) + on / off (NEW)"]
+    DJ["DroneJamming (existing; prepared in the BRAIN pre-pass, BrainPhase.cs:116 — corrected §11)"]
   end
   TS -->|"replicated list / EQS answer (R-4405: no terrain read)"| TC
   TS --> TD
@@ -320,4 +321,46 @@ are what keeps the squads alive, as for real.
 
 ## 11. Independent review
 
-*(pending — an independent reviewer checks the design against the research report and against the code it cites)*
+*(`2026-12-18` — an independent reviewer, given the design, the research report and the code; the coordinator re-checked its load-bearing findings:
+`EmitterLocatingSystem.cs:12-21` exists; `Acquisition.cs:17-19` uses `Flags` bits 8–14; `GrenadeRules.cs:55` leaves the terrain shadow out.)*
+
+### 11.1 What the review found
+
+| finding | verdict |
+|---|---|
+| the file's roles #1 covers / #2 throws / #3 air (L90, L175); jammer detectability (L76, L167); foliage (L39, L153); bunkers (L45, L201) | ✅ supported |
+| ⛔ **direction finding already EXISTS** — `EmitterLocatingSystem` (CE-4617, the radar SAM): an emitter radiating continuously 30 s is located (error 200 → 50 m, seeded), a SPOT to the other side's top commander, a strike through `SupportCommand` | ⛔ the design's "no direction finding" (INVENTORY) was WRONG — the inventory never queried `.*Emitter.*`; `EmitterFix` would have been a second implementation |
+| ⛔ **`Flags` bits 0–9 are NOT free** — a shared map (sight per context bits 0–2, navmesh 3, threat exposure 4–5, dot 6, fire-clear 7, set-back 8, acquisition 8–14, acoustic 8–15) | ⛔ my reading of the acquisition precedent was wrong |
+| ⛔ **`Score` keeps the HIGHEST** (top-K) — a raw distance returns the farthest vertex first | a defect in §9.1 |
+| ⛔ **the grenade friend-check leaves out the terrain shadow** (`GrenadeRules.cs:55`) — trench earth is terrain, so a corner grenade is VETOED whenever the file (or the thrower) is within ~5 m of the burst: TrenchClear's main move would never happen | the biggest gap |
+| ⚠ "under three men left, stop" — the research: *"usually two attackers come in to clear it"* (L86, L179) | a two-man team must stay valid |
+| ⚠ TrenchDefend's "reinforce along the trench" and the junction rules rest on the unsourced chat; the research's line is held by 2–3-man holes (L18, L37, L171), a continuous trench is the 2023 picture (L201) | keep it for trench LINES; holes are the foxhole behaviour |
+| ⚠ `UseJammer` writing the device's state = writing ANOTHER entity in the parallel phase (R-4212) | a command / `BatchContext.Later` |
+| ⚠ TF-13's cell rebuild breaks the cover database's immutability for the background EQS thread | rebuild a copy, swap it in the serial pre-pass |
+| ⚠ `Callouts.Say` is silent for a HUSHED or ALONE man — a squad holding silently at its limit, or a lone rear guard, could never challenge / answer | exempt the two kinds |
+| ⚠ TF-17 "within two legs" needs a distance ALONG the trench between two squads — no template gives it | one more EQS question |
+| ⚠ no states for losing #2 mid-file, a stranded rear guard, his recall | role succession; the rear guard's hold / recall / fall back |
+| ⚠ friendly EW: the research says a side's own jammer ALSO downs its own radio drones (L76, L167); `DroneJamming` spares its own side | a realism question for the user (U-1) |
+
+### 11.2 The corrections folded in (they keep the approved decisions; they fix how)
+
+| # | correction |
+|---|---|
+| **R-1** | ⭐ the jammer's price REUSES `EmitterLocatingSystem`: a jammer carries the same emission record the radar does (`RadarEmission`-style `Mode` / `OnSince`, generalised to "an emitter"), so the ONE direction finding locates radars and jammers alike — `EmitterFix` and `JammerState` are dropped; TF-8's "side-level setting" = that system's existing knobs |
+| **R-2** | the trench result's leg heading goes in `EqsResult.SignatureToken` (16 bits, meaningful only when the cover kind is a trench kind) — never in `Flags`; a rail pins that the trench templates run no other test |
+| **R-3** | `Score` = (the query's reach − the distance along the trench), so the NEAREST vertex ranks first |
+| **R-4** | ⭐ `GrenadeRules.Hurts` counts the TERRAIN shadow (`AreaEffect.TerrainShadow`) — the trench earth shields a man round the bend; a rail: a thrower 3 m from a bend may throw round it. ⚠ shared with the room drill (more throws allowed only where earth truly shields) |
+| **R-5** | `UseJammer` switches his jammer by a command (`BatchContext.Later`); a serial system owns the emission record |
+| **R-6** | TF-13: rebuild the cover cells into a copy and swap it in the serial pre-pass |
+| **R-7** | the CHALLENGE / ANSWER calls are exempt from the hush and alone rules |
+| **R-8** | one more EQS question: the distance along the trench between two points (TF-17's "within two legs") |
+| **R-9** | TrenchClear: role succession when #1 or #2 falls; the rear guard's Hold → Recall (when the squad comes back or the follow-on arrives) → FallBack |
+| **R-10** | a two-man clearing team is valid: the file stops and holds only when ONE man is left |
+| **R-11** | TrenchDefend is the trench-LINE defence (the 2023-style line, L201); the 2–3-man holes keep the foxhole behaviour |
+
+### 11.3 For the user
+
+| # | question | lean |
+|---|---|---|
+| **U-1** | ⭐ **friendly jammers**: the research says a side's own EW also downs its OWN radio drones unless a deconfliction window is scheduled (L76, L167); today `DroneJamming` spares its own side | ⭐ follow the research: a jammer downs EVERY radio drone in its bubble; a scenario option *"deconflicted"* (own drones spared) for simpler scenarios — it changes existing behaviour, so it is the user's call |
+| **U-2** | **how fast a jammer is located**: the research: *"within a few emissions"* (L76); the existing system: 30 s continuous; my earlier lean: 60 s within 5 min | ⭐ use the existing 30 s (one system), tunable per scenario; the strike after it goes through the kill chain with the scenario's delay (D-5) |
