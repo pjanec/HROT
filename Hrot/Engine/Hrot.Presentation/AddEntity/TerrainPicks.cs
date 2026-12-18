@@ -116,6 +116,7 @@ public static class TerrainPickCatalog
             F(Earthworks, TerrainFeature.Ground, "Anti-tank ditch", "at-ditch", TerrainShape.Line, "a ditch 4 m wide, 2 m deep: stops every vehicle"),
             F(Earthworks, TerrainFeature.Ground, "Berm", "berm", TerrainShape.Line, "a raised earth line 3 m wide, 1.5 m high"),   // ⭐ CE-5012 (TE-12)
             F(Earthworks, TerrainFeature.Ground, "Foxhole", "foxhole", TerrainShape.Point, "a fighting hole 2 × 1.5 × 1 m along its heading"),
+            F(Earthworks, TerrainFeature.Ground, "Dugout", "dugout", TerrainShape.Point, "a foxhole with a 2 m deep, timber-roofed shelter behind it, along its heading (CE-13020)"),
         };
         foreach (var t in Fdp.Toolkit.Terrain.ClutterTypes.All)
             l.Add(F(Clutter, TerrainFeature.Clutter, t.Name, t.Id, TerrainShape.Point, $"{t.Length:0.#} × {t.Width:0.#} m, {t.Material}"));

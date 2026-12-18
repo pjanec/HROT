@@ -1436,6 +1436,72 @@ namespace Hrot.Map.Common.Tests
             Assert.Null(db.GetByType(TkbEntityTypes.Truck_HMMWV).GetDescriptor<WreckObstacleDto>());
         }
 
+        /// <summary>⭐ CE-13020 — the dugout's world for the blast rail: a flat 200 m ground with a dugout at (0, −40) heading north, built by the ONE expander (the same compile the editor and the scenario use).</summary>
+        private static Fdp.Toolkit.Terrain.TerrainWorld DugoutWorld()
+        {
+            int n = 201;
+            var flat = new Fdp.Toolkit.Terrain.TerrainWorld { Name = "flat", BoundsMin = new System.Numerics.Vector2(-100f), BoundsMax = new System.Numerics.Vector2(100f),
+                Height = new Fdp.Toolkit.Terrain.TerrainHeightGrid(new System.Numerics.Vector2(-100f), 1f, n, n, new float[n * n]) };
+            var parts = Fdp.Toolkit.Terrain.FeatureExpander.OfKind(Fdp.Toolkit.Terrain.TerrainFeature.Ground, "dg", "dugout", 0f, 0f, 7, new System.Numerics.Vector2(0f, -40f),
+                System.Array.Empty<System.Numerics.Vector2>(), flat, new Fdp.Toolkit.Terrain.TerrainAssets(), System.Array.Empty<string?>());
+            var doc = new System.Text.Json.Nodes.JsonObject { ["type"] = "FeatureCollection", ["features"] = new System.Text.Json.Nodes.JsonArray(parts.Select(p => (System.Text.Json.Nodes.JsonNode)p.DeepClone()).ToArray()) };
+            return Fdp.Toolkit.Terrain.TerrainWorldMerge.Merge(flat, Fdp.Toolkit.Terrain.TerrainWorldParser.Parse(doc.ToJsonString(), "overlay"));
+        }
+
+        /// <summary>The detonation record of one FPV-warhead burst at <paramref name="burst"/>, with a standing man at <paramref name="man"/> (his own height).</summary>
+        private static (Fdp.Toolkit.Combat.DetonationEffect Effect, float Damage) FpvBurstOn(Fdp.Toolkit.Terrain.TerrainWorld terrain, System.Numerics.Vector3 burst, System.Numerics.Vector3 man)
+        {
+            using var world = new Fdp.Core.EntityRepository();
+            world.RegisterComponent<Fdp.Toolkit.Combat.Components.Health>();
+            world.RegisterComponent<SimTransform>();
+            world.RegisterComponent<Fdp.Toolkit.Physics.Components.PhysicsCollider>();
+            world.RegisterComponent<Hrot.MuscleCharacter.Animation.Components.StanceIntent>();
+            world.RegisterComponent<Fdp.Toolkit.Terrain.DoorState>();
+            world.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainObjectKey>();
+            world.RegisterEvent<Fdp.Toolkit.Combat.Contracts.DetonationNotification>();
+            world.RegisterEvent<Fdp.Toolkit.Combat.Events.DamageAssessedEvent>();
+            world.RegisterEvent<Fdp.Toolkit.Terrain.DoorCommandEvent>();
+            var db = new TkbDatabase();
+            Hrot.Map.Common.HrotEnvironment.RegisterBuiltInTkb(db);
+            world.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+            world.SetSingletonManaged(terrain);
+            var e = world.CreateEntity();
+            world.AddComponent(e, new Fdp.Toolkit.Combat.Components.Health { Current = 100f, Max = 100f });
+            world.AddComponent(e, new SimTransform { Position = man, Rotation = System.Numerics.Quaternion.Identity });
+            world.AddComponent(e, new Hrot.MuscleCharacter.Animation.Components.StanceIntent { TargetStance = Fdp.Toolkit.Tkb.Domain.StanceId.Standing });
+            world.Bus.Publish(new Fdp.Toolkit.Combat.Contracts.DetonationNotification { HitX = burst.X, HitY = burst.Y, HitZ = burst.Z, Ammo = TkbEntityTypes.Munition_FpvWarhead });
+            world.Bus.SwapBuffers();
+            new Fdp.Toolkit.Combat.Systems.AreaEffectSystem().Execute(world, 0.016f);
+            world.Bus.SwapBuffers();
+            var damage = world.Bus.Read<Fdp.Toolkit.Combat.Events.DamageAssessedEvent>().ToArray().Where(d => d.HitEntity == e).Sum(d => d.TotalDamage);
+            var record = Fdp.Toolkit.Combat.DetonationLog.Peek(world)!.Recent(1).Single();
+            return (record.Effects.Single(x => x.Entity == e), damage);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13020</c> (MF-1c; docs/DESIGN_Ground_Patches_And_Road_Blockage.md §4c-2 DG-4) — the dugout roof against the REAL FPV warhead (6016, through the real <c>AreaEffectSystem</c>): a burst on the roof stops EVERY
+        /// fragment (the timber prism's resistance), and the roof is a CLOSED barrier (its label prefix) so the blast takes <c>exp(−R/100)</c> with R the roof's resistance (1.6 m of timber = 192 mm ⇒ 0.147) —
+        /// the man on the shelter floor takes 21 where a man in the open takes 616. 📐 Measured ladder, a man 1.97 m under the burst, blast damage (a man has 25): 0.7 m open (shadow floor 0.3) 45 · 0.7 m closed
+        /// (0.43) 65 · 1.2 m closed (0.237) 35.5 · 1.6 m closed (0.147) 21. 🔴 Red-proofs: the roof not a closed barrier ⇒ barrier 1, shadow 0.3 ⇒ 45 · the roof 0.7 m ⇒ 65 ⇒ both lethal.
+        /// </summary>
+        [Fact]
+        public void CE13020_AnFpvBurstOnTheDugoutRoof_StopsEveryFragment_AndTheClosedRoofLeavesTheManUnderItAlive()
+        {
+            var t = DugoutWorld();
+            var roof = System.Linq.Enumerable.Single(t.Prisms, p => p.Label.StartsWith(Fdp.Toolkit.Terrain.DitchPresets.DugoutRoofLabel, System.StringComparison.Ordinal));
+            float top = roof.TopZ;
+            var (under, underDamage) = FpvBurstOn(t, new System.Numerics.Vector3(0f, -37.75f, top + 0.1f), new System.Numerics.Vector3(0f, -37.75f, -1.97f));
+            var (open, openDamage) = FpvBurstOn(t, new System.Numerics.Vector3(20f, 20f, 0.1f), new System.Numerics.Vector3(21f, 20f, 0f));
+            Assert.Equal(0f, under.FragmentExposure);                         // the 84-192 mm of timber stops every fragment line
+            Assert.Equal(0f, under.FragmentDamage);
+            Assert.Contains(Fdp.Toolkit.Terrain.DitchPresets.DugoutRoofLabel, under.ShieldedBy);
+            Assert.Equal(1f, under.BlastShadow, 3);                           // a closed barrier is not diffracted round …
+            Assert.Equal(System.MathF.Exp(-roof.Material!.ResistanceMmRhaPerMetre * (roof.TopZ - roof.BaseZ) / 100f), under.BlastBarrier, 2);   // … it takes exp(−R/100)
+            Assert.InRange(underDamage, 1f, 24.9f);                           // wounded at worst: a man has 25
+            Assert.True(openDamage > 20f * underDamage, $"in the open {openDamage}, under the roof {underDamage}");
+        }
+
+
         private static TkbDatabase BuildDatabase()
         {
             var db = new TkbDatabase();

@@ -326,7 +326,7 @@ cover points are built once with the bake and immutable (`TerrainCoverProvider`)
 
 ## 4c-2. The dugout — a covered hole for people *(CE-13020, MF-1c; backend, `2026-12-17`)*
 
-<!-- build-state of this section: READY-TO-BUILD (dispatched in HANDOFF_Coordinator_To_Backend_Modern_Front_Cover_And_Jamming C-1; R-4402 scenario first) -->
+<!-- build-state of this section: BUILT 2026-12-17 (backend, CE-13020; see the AS BUILT paragraph at the end of §4c-2) -->
 
 🔒 Handoff C-1 (coordinator, `2026-12-17`): *"ONE earthwork pick `dugout`: a foxhole carved as today + a log-and-earth roof slab over it (a solid prism
 the sight / fire queries already know) + an entry on one side; its hole stays a fighting position (FP-1). Reuse: the terrain's slab / prism kinds,
@@ -455,6 +455,19 @@ a bomber's drop at him). ① the dugout man is under overhead cover (a `field` r
 grammar has) · ② `never` the dugout man's health < 100 · ③ control: the open-foxhole man is hit (his health < 100). Rails: the compile of a dugout
 (three parts, the roof over the shelter), `TryStandAt` under the roof true / inside a building false, `FightingPositions.Of` = the front hole's two
 only, `OverheadCoverTest` covered at the shelter, the blast through the roof (DG-4) — each red-proved.
+
+**AS BUILT `2026-12-17` (backend, CE-13020 - obligation 5).** Built as DG-1…DG-6 draw it; every deviation below was MEASURED. The numbers the design left open:
+
+| DG | as built | prior state (superseded) |
+|---|---|---|
+| DG-1 | `FeatureKinds.Dugout` (called before `GroundShapes.ModeOf`): ① the foxhole hole, ② the shelter beginning where ① ends along the heading, ③ the roof prism. **Shelter depth 2.2 m** (`DitchPresets.DugoutShelterDepth`) | 2.0 m: on 1 m posts the floor measured -1.81 at its centre (the front hole's 1.5 × depth skirt), leaving 1.8 m of headroom to a roof at 0 - a standing man touched it. 2.2 m gives -1.9 … -2.2 on the usable half (the shelter's front metre is a slope, not floor). Draw order: ① newer than ② - the other way round the shelter's skirt deepened the fighting hole to -1.74 |
+| DG-1 roof | **`baseZ` written explicitly** from the base world's lowest ground under the roof; **thickness 1.6 m** (`DugoutRoofHeight`), label `dugout-roof/<key>` | `baseZ` "the parser's default" is **0** in an overlay (it has no ground): on city-battle (ground 2.0 m) the roof came out at 0..0.7, buried in the hill, and the man placed in the shelter was lifted onto it. 0.7 m: see DG-4 |
+| DG-2 | unchanged - `FightingPositions.Of` gives the front hole's two positions only (rail) | - |
+| DG-3 | `TerrainWorldQuery.TryStandAt`: the band form from 0.05 m BELOW his surface (`StandingTolerance`) to `surface + 1.8` (`TerrainWorld.StandingClearance`) - a solid whose top IS his surface is one he would stand ON (a building, a block, a wall, a roof: rejected as before, even for a hint on its top), a roof 2 m over his floor is not. ⚠ The design's plain `[z, z+1.8]` let a man 'stand' on a 10 m block and `BodyGeometryDto` put a hull on a sandbag wall (`CE4600_AnIfv_Crushes…` red). `EqsTerrainSight.TryPlace` needed no edit: it calls `TryStandAt`. **One more change the design did not foresee: `TerrainWorld.SurfaceZCore`** keeps the ground a candidate under a free-standing solid raised a man's height over it | a man spawned in the shelter was lifted to the not-yet-carved ground (2.0) and then onto the roof's top for good, because a prism whose base was within reach took the ground away |
+| DG-4 | **the roof IS a closed barrier** (`IsClosedBarrier(kind, building, label)`, label prefix `dugout-roof`), **1.6 m thick**. Measured with the real FPV warhead (6016), burst on the roof, man on the shelter floor, `Hrot.Core.Tests` `NedTkbBuilderCombatTests.CE13020_AnFpvBurst…`: **0.7 m open (floor shadow 0.3) → blast 45; 0.7 m closed (exp(-84/100) = 0.43) → 65 (⚠ WORSE than the shadow floor); 1.2 m closed (0.237) → 35.5; 1.6 m closed (0.147) → 21**. Fragments are 0 at every step (exposure 0). A man has **25** health. In the open the same burst does 616 | the lean "0.7 m closed, 1.2 m if still red": 1.2 m still kills (35.5 > 25) |
+| DG-6 | Earthworks pick + name + point-tool gizmo (three one-line edits in ui's files: `TerrainPicks.cs`, `TerrainBirth.cs`, `TerrainFeatureGizmo.cs`), `InputSetChecks.GroundModes`; the Details view is the ui lane's - [NOTE](blueprints/batches/NOTE_Backend_To_Ui_Dugout_Details_Presets.md) | - |
+
+⚠ **The scenario's row (2) reads "SURVIVES", not "never wounded"**: the blast is never zero (exp(-R/100) > 0), so the man under 1.6 m of timber is left with 4 of 25 health; "never below 100" assumed a 100-point man. Row (1) "under overhead cover" has no scenario cue (`OverheadCoverTest` is a rail: `TerrainEqsTests.CE13020_*`); the scenario judges his place on the shelter floor instead. ⚠ The 1 m posts make the shelter's front metre a slope (G-37's limit) - the usable floor is the back ~1.5 m.
 
 ## 4d. Ready for the terrain editor — what this design fixes NOW so later tools fit *(user `2026-11-14`)*
 

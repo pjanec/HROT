@@ -28,7 +28,7 @@ namespace Hrot.ScenarioEditor.Gizmos
 
         /// <summary>A single placed item (a handle dot): a tree, a clutter item, a house, a foxhole / crater.</summary>
         public static bool IsPoint(byte kind, string template)
-            => kind is TerrainFeature.Tree or TerrainFeature.Clutter or TerrainFeature.House || (kind == TerrainFeature.Ground && template is "foxhole" or "crater");
+            => kind is TerrainFeature.Tree or TerrainFeature.Clutter or TerrainFeature.House || (kind == TerrainFeature.Ground && template is "foxhole" or "dugout" or "crater");
 
         /// <summary>A drawn LINE (open): a wall / fence / hedge, a bridge, a tree row, a ditch.</summary>
         public static bool IsLine(byte kind, string template)

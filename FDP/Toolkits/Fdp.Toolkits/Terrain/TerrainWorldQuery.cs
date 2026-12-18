@@ -78,11 +78,20 @@ namespace Fdp.Toolkit.Terrain
 
         public float ResolveLevel(float x, float y, int level) => Cratered(x, y, World.ResolveLevel(x, y, level));   // ⭐ CE-4591 — the ground level is the cratered ground
 
+        /// <summary>⭐ CE-13020 — the height of a man's band for <see cref="TryStandAt"/> (m); the infantry navmesh's agent height.</summary>
+        public const float StandingHeight = TerrainWorld.StandingClearance;
+
+        /// <summary>⭐ CE-13020 — how far below his surface a solid's top may be and still count as the thing he stands on (m): a solid he would stand ON is no place to stand (as before DG-3).</summary>
+        public const float StandingTolerance = 0.05f;
+
         /// <summary>The stand-in's rule: not inside any piece's footprint (a building is solid at every height), then the surface near the hint.</summary>
         public bool TryStandAt(float x, float y, float zHint, out float z)
         {
-            if (World.InsideFootprint(x, y)) { z = default; return false; }   // ⭐ CE-3279 (a) — narrowed through the spatial index
-            z = SurfaceZ(x, y, zHint);   // ⭐ CE-4591 — the cratered ground
+            // ⭐ CE-13020 (MF-1c, DG-3) — a solid blocks him only where its height band meets his (surface .. surface + 1.8 m): a building (its base on the ground) is solid at every standing
+            //   height, a dugout's roof 2 m over the shelter floor is not. ⭐ CE-3279 (a) — the band form is narrowed through the spatial index too.
+            float surface = SurfaceZ(x, y, zHint);   // ⭐ CE-4591 — the cratered ground
+            if (World.InsideFootprint(x, y, surface - StandingTolerance, surface + StandingHeight)) { z = default; return false; }   // ⭐ the tolerance: a solid whose TOP is his surface is one he would stand ON (a block, a wall, a roof) — never a place to stand
+            z = surface;
             return true;
         }
 
@@ -123,7 +132,7 @@ namespace Fdp.Toolkit.Terrain
                     for (int i = 0; i < fire.Count; i++)
                     {
                         var c = fire[i];
-                        into.Add(new TraceCrossing(c.T, c.PathMetres, c.ResistanceMmRha, c.TopZ, IsClosedBarrier(c.Kind, c.Building),
+                        into.Add(new TraceCrossing(c.T, c.PathMetres, c.ResistanceMmRha, c.TopZ, IsClosedBarrier(c.Kind, c.Building, c.Label),
                             c.Kind, c.Label, c.Material, c.Building, c.Storey) { EntryNormal = c.EntryNormal, ExitNormal = c.ExitNormal, Piece = c.Piece });   // ⭐ CE-1128; CE-5033 — the piece (a pane names its window)
                     }
                     // ⭐ CE-4369 (S4, R-4190 T-6) — the woods: ONE crossing where the line first enters a wood, stopping a share of rounds
@@ -321,8 +330,9 @@ namespace Fdp.Toolkit.Terrain
         /// pieces that ENCLOSE a space, so a blast does not diffract round them (<c>DESIGN_Building_Interiors.md</c> W-7′). A free-standing
         /// wall or a solid block is not one.
         /// </summary>
-        public static bool IsClosedBarrier(string kind, string? building)
-            => kind is "slab" or "ramp" or "door" || (kind == "panel" && building != null);
+        public static bool IsClosedBarrier(string kind, string? building, string? label = null)
+            => kind is "slab" or "ramp" or "door" || (kind == "panel" && building != null)
+               || (label != null && label.StartsWith(DitchPresets.DugoutRoofLabel, StringComparison.Ordinal));   // ⭐ CE-13020 (DG-4) — a dugout's roof ENCLOSES its shelter: the burst is on the roof, the man under it
 
         /// <summary>
         /// ⭐ <c>CE-4598</c> (B-1; 📄 docs/DESIGN_Vehicle_Breaching.md §7 V-1) — what stops a HULL: every wall PANEL, a building's or a free

@@ -89,7 +89,7 @@ public static class InputSetChecks
     }
 
     /// <summary>⭐ CE-12020 — the <c>ground</c> modes the world parser reads (<c>GroundShapes.ModeOf</c>, Fdp.Toolkits — not referenced from this format library).</summary>
-    public static readonly string[] GroundModes = { "level", "raise", "lower", "ditch", "at-ditch", "foxhole", "berm" };
+    public static readonly string[] GroundModes = { "level", "raise", "lower", "ditch", "at-ditch", "foxhole", "dugout", "berm" };   // ⭐ CE-13020 — a dugout is a pick compiled into three parts
 
     private static void Ring(List<string> problems, string who, IReadOnlyList<(double X, double Y)> ring)
     {

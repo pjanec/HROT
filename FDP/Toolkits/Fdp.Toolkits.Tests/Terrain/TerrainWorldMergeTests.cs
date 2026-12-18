@@ -871,5 +871,52 @@ namespace Fdp.Toolkit.Terrain.Tests
             TerrainWorldMesh.BuildDrawn(b, out _, out _, out var plain);
             Assert.DoesNotContain(plain, g => g.Material != null && g.Material.StartsWith(TerrainWorldMesh.SoilMaterialPrefix, StringComparison.Ordinal));
         }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13020</c> (MF-1c; §4c-2 DG-1) — a dugout compiles into THREE parts: the fighting hole (a foxhole, 1 m), the shelter along the heading (2.5 × 2 m, 2 m deep) and a timber roof
+        /// timber roof prism over the shelter (+ 0.4 m on the back and the sides), standing on the natural ground; merged: the hole's floor −1, the shelter's −2, a roof 2 m over the shelter floor
+        /// and none over the hole. 🔴 Red-proofs: no roof part ⇒ 2 parts · the roof over the fighting hole too ⇒ the hole's centre inside it · the shelter 1 m deep ⇒ floor −1.
+        /// </summary>
+        [Fact]
+        public void CE13020_ADugout_CompilesToThreeParts_TheTimberRoofOverTheShelter_NotOverTheFightingHole()
+        {
+            var parts = DugoutTestWorld.Parts();
+            Assert.Equal(3, parts.Count);
+            Assert.Equal(new[] { "ground", "ground", "prism" }, parts.Select(p => (string)p["properties"]!["kind"]!).ToArray());
+            Assert.Equal(new[] { "foxhole", "foxhole" }, parts.Take(2).Select(p => (string)p["properties"]!["mode"]!).ToArray());
+            var merged = DugoutTestWorld.Merged();
+            Assert.Equal(-1f, merged.GroundHeightAt(DugoutTestWorld.At.X, DugoutTestWorld.At.Y), 2);                       // the fighting hole
+            Assert.InRange(merged.GroundHeightAt(DugoutTestWorld.ShelterCentre.X, DugoutTestWorld.ShelterCentre.Y), -2.3f, -1.9f);   // the shelter: its floor clears a standing man (1.8 m) under the roof (a 2.0 m shelter measured -1.81 on 1 m posts)
+            var roof = Assert.Single(merged.Prisms, p => p.Label.StartsWith(DitchPresets.DugoutRoofLabel, StringComparison.Ordinal));
+            Assert.Equal("timber", roof.Material!.Name);
+            Assert.Equal(0f, roof.BaseZ, 2);                                  // on the natural ground, 2 m over the shelter floor
+            Assert.Equal(DitchPresets.DugoutRoofHeight, roof.TopZ - roof.BaseZ, 3);
+            Assert.True(merged.InsideFootprint(DugoutTestWorld.ShelterCentre.X, DugoutTestWorld.ShelterCentre.Y, -0.1f, 0.5f));      // over the shelter
+            Assert.False(merged.InsideFootprint(DugoutTestWorld.At.X, DugoutTestWorld.At.Y, -0.1f, 0.5f));                           // not over the hole
+            Assert.True(merged.InsideFootprint(0f, -36.3f, -0.1f, 0.5f));                                                            // 0.4 m beyond the shelter's back
+            Assert.True(merged.InsideFootprint(1.3f, -37.75f, -0.1f, 0.5f));                                                         // and past its side
+            Assert.False(merged.InsideFootprint(1.6f, -37.75f, -0.1f, 0.5f));
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13020</c> — the roof stands on the NATURAL ground, whatever height that is: an overlay's own parse has no ground (its default base is 0), so the compile writes the roof's <c>baseZ</c> from
+        /// the base world. 📌 Found live on <c>city-battle</c> (ground 2.0 m): the roof came out at 0..0.7, buried in the hill, and the man placed in the shelter climbed onto it. 🔴 Red-proof: no explicit
+        /// <c>baseZ</c> ⇒ the roof's base is 0 on a ground at 2.
+        /// </summary>
+        [Fact]
+        public void CE13020_TheRoofStandsOnTheNaturalGround_AtAnyHeight()
+        {
+            var merged = DugoutTestWorld.MergedOn(2f);
+            var roof = Assert.Single(merged.Prisms, p => p.Label.StartsWith(DitchPresets.DugoutRoofLabel, StringComparison.Ordinal));
+            Assert.Equal(2f, roof.BaseZ, 2);
+            Assert.Equal(2f + DitchPresets.DugoutRoofHeight, roof.TopZ, 2);
+            var c = DugoutTestWorld.ShelterCentre;
+            Assert.InRange(merged.GroundHeightAt(c.X, c.Y), -0.3f, 0.1f);   // the shelter floor, 2.2 m under the natural ground
+            // a man on the floor stands (hint = his own height), one at the natural level over the shelter is on the roof's top
+            Assert.InRange(merged.SurfaceZ(c.X, c.Y, 0f), -0.3f, 0.1f);
+            // ⭐ a man who is at the natural level over the shelter (spawned before the carve landed, or fallen in) drops to the floor: the roof is 2 m over it, so the ground stays a place to stand
+            Assert.InRange(merged.SurfaceZ(c.X, c.Y, 2f), -0.3f, 0.1f);
+            Assert.Equal(2f + DitchPresets.DugoutRoofHeight, merged.SurfaceZ(c.X, c.Y, 2f + DitchPresets.DugoutRoofHeight), 2);   // one standing ON the roof (his hint above its top) stays there
+        }
 }
 }

@@ -605,7 +605,9 @@ namespace Fdp.Toolkit.Terrain
                 //   nobody stands inside it, and a mover turning through a narrow doorway clips a jamb by centimetres. ⛔ It did: the
                 //   wall's top (3 m) became the only surface, and the agent's Z hint then held it on the upper floor's slab. The same
                 //   rule as the ground mesh (TerrainWorldMesh: a panel keeps its ground). Its top is still a candidate surface.
-                if (prism.BaseZ <= reach && prism.Panel < 0) insideSolid = true;
+                // ⭐ CE-13020 (MF-1c) — a free-standing solid RAISED a man's height over the ground under it (a dugout's roof, 2 m over the shelter floor) leaves the ground a place to stand: the ground stays a candidate
+                //   (⛔ not a building — its base IS the ground, and nobody stands in it). 📌 Found live: a man spawned in the shelter was lifted to 2.0 (the not-yet-carved ground), then onto the roof's top for good.
+                if (prism.BaseZ <= reach && prism.Panel < 0 && !(prism.Kind != TerrainPrismKind.Building && GroundHeightAt(x, y) <= prism.BaseZ - StandingClearance)) insideSolid = true;
                 if (hull && prism.Panel >= 0) continue;   // ⭐ CE-4598 (D-4) — a panel's top is never a hull's surface
                 Consider(prism.TopZ, reach, ref best, ref lowest);
             }
@@ -656,6 +658,9 @@ namespace Fdp.Toolkit.Terrain
         /// and the deck instead of up them. A floor is still taken only within his step (<see cref="StepHeight"/>), so a man beside the 1.2 m deck stays on the ground.
         /// </summary>
         public const float DeckEdgeMargin = 0.35f;
+
+        /// <summary>⭐ CE-13020 — the headroom a man needs under a raised solid to stand under it (m): a man's height (the infantry navmesh's agent height).</summary>
+        public const float StandingClearance = 1.8f;
 
         private int[]? _deckWalkables;
 

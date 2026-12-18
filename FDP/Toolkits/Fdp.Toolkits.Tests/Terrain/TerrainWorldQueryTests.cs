@@ -89,8 +89,12 @@ namespace Fdp.Toolkit.Terrain.Tests
                 Assert.Equal(w.SurfaceZ(x, y, hint), q.SurfaceZ(x, y, hint));
                 Assert.Equal(w.ResolveLevel(x, y, 1), q.ResolveLevel(x, y, 1));
                 bool inside = Fdp.Toolkit.Spatial.Eqs.EqsTerrainSight.InsideSolid(w, new Vector2(x, y));
-                Assert.Equal(!inside, q.TryStandAt(x, y, hint, out float z));
-                if (inside) refused++; else Assert.Equal(w.SurfaceZ(x, y, hint), z);
+                // ⭐ CE-13020 (DG-3) — outside every footprint he always stands; inside one only where a solid's height band meets his (surface .. surface + 1.8 m)
+                bool stands = q.TryStandAt(x, y, hint, out float z);
+                float surface = w.SurfaceZ(x, y, hint);
+                bool refusedHere = inside && w.InsideFootprint(x, y, surface - TerrainWorldQuery.StandingTolerance, surface + TerrainWorldQuery.StandingHeight);
+                Assert.Equal(!refusedHere, stands);
+                if (refusedHere) refused++; else Assert.Equal(surface, z);
             }
             Assert.True(refused > 0, "some points must fall inside a building");
         }
@@ -113,6 +117,39 @@ namespace Fdp.Toolkit.Terrain.Tests
             long before = GC.GetAllocatedBytesForCurrentThread();
             for (int i = 0; i < 100; i++) WorldQuery.Of(repo);
             Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13020</c> (MF-1c; §4c-2 DG-3) — standing under a RAISED solid: a man stands on a dugout's shelter floor (the roof is 2 m over it) and in its fighting hole, never inside a building (a
+        /// solid from the ground up) and not on the building's own footprint at any hint. <c>EqsTerrainSight.TryPlace</c> goes through the same answer.
+        /// 🔴 Red-proofs: the XY-only footprint test back ⇒ the shelter floor is refused · the band dropped to nothing (never solid) ⇒ the building accepts.
+        /// </summary>
+        [Fact]
+        public void CE13020_AManStandsOnTheShelterFloorUnderTheRoof_NeverInsideABuilding()
+        {
+            var house = new TerrainPrism
+            {
+                Kind = TerrainPrismKind.Building, BaseZ = 0f, TopZ = 6f, Min = new Vector2(40f, 40f), Max = new Vector2(50f, 50f),
+                Footprint = new[] { new Vector2(40f, 40f), new Vector2(50f, 40f), new Vector2(50f, 50f), new Vector2(40f, 50f) },
+            };
+            var merged = DugoutTestWorld.Merged();
+            var world = new TerrainWorld
+            {
+                Name = merged.Name, BoundsMin = merged.BoundsMin, BoundsMax = merged.BoundsMax, Height = merged.Height, Prisms = merged.Prisms.Append(house).ToArray(), GroundShapes = merged.GroundShapes,
+            };
+            IWorldQuery q = new TerrainWorldQuery(world, DoorStates.Authored(world));
+            var shelter = DugoutTestWorld.ShelterCentre;
+            Assert.True(q.TryStandAt(shelter.X, shelter.Y, -2f, out float z));             // his own height is the hint: the shelter floor (the roof's top is the other level, +0.7)
+            Assert.Equal(-1.97f, z, 1);
+            Assert.True(q.TryStandAt(DugoutTestWorld.At.X, DugoutTestWorld.At.Y, 0f, out z)); Assert.Equal(-1f, z, 2);   // the fighting hole
+            Assert.True(q.TryStandAt(20f, 20f, 0f, out _));                                // open ground
+            Assert.False(q.TryStandAt(45f, 45f, 0f, out _));                               // inside a building
+            Assert.False(q.TryStandAt(45f, 45f, 3f, out _));
+            Assert.False(q.TryStandAt(45f, 45f, 6f, out _));                               // … nor ON its roof, nor high above it
+            Assert.False(q.TryStandAt(45f, 45f, 20f, out _));
+            Assert.False(q.TryStandAt(shelter.X, shelter.Y, 2f + DitchPresets.DugoutRoofHeight, out _));   // never ON the roof (a solid's top is no place to stand — as before)
+            Assert.True(Fdp.Toolkit.Spatial.Eqs.EqsTerrainSight.TryPlace(q, shelter, -2f, out var placed)); Assert.Equal(-1.97f, placed.Z, 1);
+            Assert.False(Fdp.Toolkit.Spatial.Eqs.EqsTerrainSight.TryPlace(q, new Vector2(45f, 45f), 0f, out _));
         }
     }
 }

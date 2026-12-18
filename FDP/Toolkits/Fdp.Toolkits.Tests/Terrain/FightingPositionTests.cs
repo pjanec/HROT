@@ -158,5 +158,19 @@ namespace Fdp.Toolkit.Terrain.Tests
                 }
         }
 
+
+        /// <summary>
+        /// ⭐ <c>CE-13020</c> (MF-1c; §4c-2 DG-2) — a DUGOUT gives only its FRONT hole's two positions: the shelter (2 m deep, past <c>MaxDepth</c>) is no position — a man under the roof cannot fire over a lip.
+        /// 🔴 Red-proof: the shelter 1 m deep ⇒ more than two positions.
+        /// </summary>
+        [Fact]
+        public void CE13020_ADugoutGivesOnlyItsFrontHolesTwoPositions_TheShelterIsNone()
+        {
+            var list = new List<FightingPosition>();
+            FightingPositions.Of(DugoutTestWorld.Merged(), list);
+            Assert.Equal(2, list.Count);
+            Assert.All(list, p => Assert.True(Vector2.Distance(new Vector2(p.At.X, p.At.Y), DugoutTestWorld.At) < 0.2f));
+            Assert.All(list, p => Assert.Equal(-1f, p.At.Z, 2));
+        }
     }
 }

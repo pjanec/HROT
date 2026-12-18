@@ -1326,5 +1326,24 @@ namespace Fdp.Toolkit.Spatial.Eqs.Tests
             uint id = (uint)template.GetField("BlueprintId")!.GetValue(null)!;
             Assert.Equal(EqsTemplateRegistry.BlueprintIdOf(new Guid(assetId)), id);
         }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13020</c> (MF-1c; §4c-2) — the dugout's roof is OVERHEAD COVER the existing test reads: a man on the shelter floor is covered (the vertical line above his head meets the timber prism), a man in
+        /// the open fighting hole beside it is not. 🔴 Red-proof: the roof over the fighting hole too ⇒ the hole is covered; no roof ⇒ the shelter is open.
+        /// </summary>
+        [Fact]
+        public void CE13020_OverheadCover_CoversTheDugoutsShelter_NotItsFightingHole()
+        {
+            _repo.SetSingletonManaged(Fdp.Toolkit.Terrain.Tests.DugoutTestWorld.Merged());
+            var sensor = new EqsSensor { ContextSlot0 = At(40, 40) };
+            var shelter = Fdp.Toolkit.Terrain.Tests.DugoutTestWorld.ShelterCentre; var hole = Fdp.Toolkit.Terrain.Tests.DugoutTestWorld.At;
+            var c = new[]
+            {
+                new EqsResult { EntityId = 0, PositionX = shelter.X, PositionY = shelter.Y, PositionZ = -2f },
+                new EqsResult { EntityId = 0, PositionX = hole.X, PositionY = hole.Y, PositionZ = -1f },
+            };
+            new OverheadCoverTest().ExecuteBatch(Entity.Null, ref sensor, _repo, c);
+            Assert.Equal(new[] { 0L, -1L }, c.Select(p => p.EntityId).ToArray());
+        }
     }
 }

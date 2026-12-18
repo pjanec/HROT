@@ -526,13 +526,14 @@ public sealed class TerrainAuthoringPickerTests : IDisposable
     {
         Assert.Equal(TerrainPickCatalog.Earthworks, TerrainPickCatalog.Groups[^1]);
         var earth = TerrainPickCatalog.FeaturePicks().Where(p => p.Group == TerrainPickCatalog.Earthworks).ToList();
-        Assert.Equal(new[] { "Level", "Raise", "Lower", "Crater", "Ditch", "Anti-tank ditch", "Berm", "Foxhole" }, earth.Select(p => p.Name).ToArray());
+        Assert.Equal(new[] { "Level", "Raise", "Lower", "Crater", "Ditch", "Anti-tank ditch", "Berm", "Foxhole", "Dugout" }, earth.Select(p => p.Name).ToArray());
         Assert.All(earth.Take(3), p => { Assert.Null(p.Disabled); Assert.Equal(TerrainShape.Area, p.Shape); Assert.Equal(TerrainFeature.Ground, p.FeatureKind); Assert.Equal("terrain/source", p.GlyphKey); });
         Assert.Contains("V-14", earth.Single(p => p.Name == "Crater").Disabled);
         // ⭐ CE-4593 (P-6) — the ditches are line tools, the foxhole a point tool
         Assert.Equal(TerrainShape.Line, earth.Single(p => p.Name == "Ditch").Shape);
         Assert.Equal(TerrainShape.Line, earth.Single(p => p.Name == "Anti-tank ditch").Shape);
         Assert.Equal(TerrainShape.Point, earth.Single(p => p.Name == "Foxhole").Shape);
+        Assert.Equal(TerrainShape.Point, earth.Single(p => p.Name == "Dugout").Shape);   // ⭐ CE-13020 — one click and a heading, like the foxhole
         Assert.All(earth.Where(p => p.Name != "Crater"), p => Assert.Null(p.Disabled));
 
         var raise = new List<object> { new Fdp.Core.SimTransform { Position = new System.Numerics.Vector3(1f, 2f, 7.5f) } };

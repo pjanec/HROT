@@ -440,6 +440,26 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>The foxhole's length along its heading (m).</summary>
         public const float FoxholeLength = 2f;
 
+        // ⭐ CE-13020 (MF-1c; docs/DESIGN_Ground_Patches_And_Road_Blockage.md §4c-2 DG-1) — the DUGOUT: one Earthworks pick (template "dugout") compiled into THREE parts —
+        //   ① the fighting hole at the click (the foxhole preset), ② the shelter behind it along the heading (a foxhole-mode quad, 2.5 × 2.0 × 2.0 m: deeper than
+        //   FightingPositions.MaxDepth ⇒ no firing position), ③ a timber roof PRISM over ② (+ RoofMargin on the back and the sides). It is not a ditch preset (no `Of` row).
+        /// <summary>The template name of a dugout pick.</summary>
+        public const string Dugout = "dugout";
+        /// <summary>The shelter's length along the heading (m).</summary>
+        public const float DugoutShelterLength = 2.5f;
+        /// <summary>The shelter's width (m).</summary>
+        public const float DugoutShelterWidth = 2f;
+        /// <summary>The shelter's depth (m): over the fighting positions' MaxDepth (1.8), so a man in it cannot fire. ⭐ 2.2, not the design's 2.0: on 1 m posts the 2.0 floor measured -1.81 at its centre (the front hole's skirt), under a standing man's 1.8 m of the roof.</summary>
+        public const float DugoutShelterDepth = 2.2f;
+        /// <summary>The roof's thickness above the ground (m): ⭐ 1.6 m of logs and earth, NOT the design's 0.7 — measured with the real FPV warhead (CE-13020 DG-4): the blast takes exp(−R/100) through a CLOSED roof, so a man under 0.7 m takes 65, under 1.2 m 35.5 (a man has 25), under 1.6 m 21.</summary>
+        public const float DugoutRoofHeight = 1.6f;
+        /// <summary>The roof's material.</summary>
+        public const string DugoutRoofMaterial = "timber";
+        /// <summary>How far the roof overhangs the shelter on the back and the two sides (m).</summary>
+        public const float DugoutRoofMargin = 0.4f;
+        /// <summary>The label prefix of a dugout's roof part (DG-4: the fire crossing reads it as a CLOSED barrier).</summary>
+        public const string DugoutRoofLabel = "dugout-roof";
+
         /// <summary>The quads of a ditch <paramref name="width"/> wide along <paramref name="line"/> (one per segment, squared ends a half width past each joint so they overlap).</summary>
         public static List<Vector2[]> Strip(IReadOnlyList<Vector2> line, float width)
         {
