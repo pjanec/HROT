@@ -632,6 +632,15 @@ namespace Fdp.Toolkit.Terrain
             for (int i = 0; i < shapes.Count; i++)
             {
                 var s = shapes[i];
+                if (s.Mode == GroundShapeMode.V && s.Polygon.Length >= 2)
+                {
+                    // ⭐ CE-13036 — a V's centreline is cut into 1 m slices too; the slices that reach a corridor are dropped, the runs between them stay (one polyline each)
+                    var runs = VRunsOffCorridors(s, corridors);
+                    if (runs == null) { kept?.Add(s); continue; }
+                    if (kept == null) { kept = new List<GroundShape>(shapes.Count); for (int k = 0; k < i; k++) kept.Add(shapes[k]); }
+                    foreach (var r in runs) kept.Add(s with { Polygon = r });
+                    continue;
+                }
                 if (s.Mode != GroundShapeMode.Ditch || s.Polygon.Length != 4 || !Reaches(s.Polygon, s, corridors)) { kept?.Add(s); continue; }
                 if (kept == null) { kept = new List<GroundShape>(shapes.Count); for (int k = 0; k < i; k++) kept.Add(shapes[k]); }
                 var q = s.Polygon;
@@ -645,6 +654,28 @@ namespace Fdp.Toolkit.Terrain
                 }
             }
             return (IReadOnlyList<GroundShape>?)kept ?? shapes;
+        }
+
+        /// <summary>⭐ CE-13036 — the polylines of a V's centreline that stay clear of every corridor (1 m slices, a slice dropped when its centre is within the road's half-width + the V's bank + half a slice); null when no slice reaches (keep the shape whole).</summary>
+        private static List<Vector2[]>? VRunsOffCorridors(in GroundShape s, IReadOnlyList<RoadCorridor> corridors)
+        {
+            var line = s.Polygon; bool any = false; var runs = new List<Vector2[]>(); var cur = new List<Vector2>();
+            for (int i = 0; i + 1 < line.Length; i++)
+            {
+                float len = Vector2.Distance(line[i], line[i + 1]); int n = Math.Max(1, (int)MathF.Ceiling(len));
+                for (int k = 0; k < n; k++)
+                {
+                    var a = Vector2.Lerp(line[i], line[i + 1], k / (float)n); var b = Vector2.Lerp(line[i], line[i + 1], (k + 1) / (float)n);
+                    var c = (a + b) * 0.5f; bool reach = false;
+                    foreach (var cr in corridors)
+                        if (cr.Line.Length >= 2 && RoadCorridors.Nearest(cr.Line, c, out _) < cr.HalfWidth + VHalfWidth + 0.5f * Vector2.Distance(a, b)) { reach = true; break; }
+                    if (reach) { any = true; if (cur.Count >= 2) runs.Add(cur.ToArray()); cur.Clear(); continue; }
+                    if (cur.Count == 0) cur.Add(a);
+                    cur.Add(b);
+                }
+            }
+            if (cur.Count >= 2) runs.Add(cur.ToArray());
+            return any ? runs : null;
         }
 
         private static bool Reaches(Vector2[] quad, in GroundShape s, IReadOnlyList<RoadCorridor> corridors)

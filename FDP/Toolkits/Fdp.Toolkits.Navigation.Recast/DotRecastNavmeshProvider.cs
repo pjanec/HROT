@@ -82,12 +82,18 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
             var tracked = TrackedFilter;
             _workingTracked = new ThreadLocal<DoorAwareQueryFilter>(() => tracked.WorkingCopy());
             JumpFilter = Filter.WithJump();
+            ClimbFilter = Filter.WithClimb();   // ⭐ CE-13037 (V-2)
+            var climb = ClimbFilter;
+            _workingClimb = new ThreadLocal<DoorAwareQueryFilter>(() => climb.WorkingCopy());
             var jump = JumpFilter;
             _workingJump = new ThreadLocal<DoorAwareQueryFilter>(() => jump.WorkingCopy());
         }
 
         /// <summary>⭐ CE-4623 AB-6 — the filter for a jumper (a mask carrying <see cref="NavLayerSelection.JumpModifier"/>): the jump links are open to it.</summary>
         public DoorAwareQueryFilter JumpFilter { get; }
+        /// <summary>⭐ CE-13037 (V-2) — the filter that opens the CLIMB links (a mover carrying <see cref="NavLayerSelection.ClimbModifier"/>).</summary>
+        public DoorAwareQueryFilter ClimbFilter { get; }
+        private readonly ThreadLocal<DoorAwareQueryFilter> _workingClimb;
         private readonly ThreadLocal<DoorAwareQueryFilter> _workingJump;
 
         /// <summary>⭐ CE-4369 — the filter for a tracked mover (a query whose mask carries <see cref="NavLayerSelection.TrackedModifier"/>).</summary>
@@ -112,6 +118,7 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
             // ⭐ CE-4624 MS-T3 — the mover's SIDE rides in the mask (NavLayerSelection.SideBits): every working copy is judged by the doors AND that side's minefield knowledge
             byte side = NavLayerSelection.SidePlus1Of(layerMask);
             // ⭐ CE-4623 AB-6 — a JUMPER (always on the infantry layer, never tracked, no woods factor): the filter that includes the jump links
+            if ((layerMask & NavLayerSelection.ClimbModifier) != 0) return doors == null ? ClimbFilter : _workingClimb.Value!.JudgeBy(doors, side);   // ⭐ CE-13037 (V-2, VT-3) — allowed to climb: the climb links are open
             if ((layerMask & NavLayerSelection.JumpModifier) != 0) return doors == null ? JumpFilter : _workingJump.Value!.JudgeBy(doors, side);
             uint q = (layerMask & NavLayerSelection.WoodsFactorMask) >> NavLayerSelection.WoodsFactorShift;
             if (q == 0)

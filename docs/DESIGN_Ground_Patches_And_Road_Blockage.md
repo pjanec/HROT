@@ -3,8 +3,8 @@ state: LIVE
 build-state: READY-TO-BUILD after §9 — the critical review's decisions are RULED (R-4232…R-4235, 2026-11-14) and §9.5 re-cuts the slices with every fix; ⭐ where §9 and an earlier row disagree, §9 wins. Was: READY-TO-BUILD P-1…P-4 — ✅ APPROVED 2026-11-14 (R-4228 G-1…G-3, R-4229 G-7…G-10, R-4230 G-12, R-4231 road corridors G-21…G-25); P-5 the ground-shaping tool and P-6 ditches ✅ approved in principle, their mockup UX/ground-shaping-and-ditches.svg (2026-11-14); §4d binds the later terrain-editor design
 updated: 2026-11-14
 current-answer: ⭐ §9 the critical review (read FIRST — it overrides the rows it names) · the whole file — §1 the request, §2 INVENTORY, §3 the diagrams, §4 decisions, §4a the ground-shaping tool (P-5), §4b road corridors at import (P-1), §4c ditches (P-6), §4c-1 crater cover and foxholes, §4c-2 the dugout (CE-13020), §4d ready for the terrain editor, §5 slices, §6 acceptance
-stale-below: nothing
-known-rot: none
+stale-below: §4c-2 (the dugout's ramp / 2 m shelter / 0.7 m log-earth roof — SUPERSEDED 2026-12-18 by DESIGN_Earthworks_V_Trench §8) and the `ditch` / `foxhole` preset rows of §4c (now V shapes with a board floor; `at-ditch` and the `mf-*` ditches are as written)
+known-rot: §4c-2 only (marked inline)
 known-conflict: DESIGN_Terrain_Height.md TH-C ("a building stands on the LOWEST ground under its footprint") — overturned for a building that carries a pad, once G-2 is ruled
 related-designs:
   - designs/modern-front/DESIGN_Earthworks_V_Trench.md — the V trench, the board floor and climb links for people (supersedes the 45° banks for people and the ramp-and-shelter dugout)
@@ -330,7 +330,9 @@ cover points are built once with the bake and immutable (`TerrainCoverProvider`)
 
 ## 4c-2. The dugout — a covered hole for people *(CE-13020, MF-1c; backend, `2026-12-17`)*
 
-<!-- build-state of this section: BUILT 2026-12-17 (backend, CE-13020; see the AS BUILT paragraph at the end of §4c-2) -->
+<!-- build-state of this section: ⛔ SUPERSEDED 2026-12-18 by designs/modern-front/DESIGN_Earthworks_V_Trench.md (CE-13036) — the ramp, the 2 m shelter and the 0.7 m log-earth roof are GONE; a dugout is now a V foxhole with a thin branch roof. Read this section as HISTORY; the `log-earth` material and `blastResistanceMmRhaPerM` (CE-3583) it introduced stay (R-4409). -->
+
+> ⛔ **SUPERSEDED (backend, `2026-12-18`, CE-13036).** Everything below in §4c-2 describing the dugout's ramp, its 2.2 m shelter and its 0.7 m log-earth roof is overtaken by [`DESIGN_Earthworks_V_Trench.md`](designs/modern-front/DESIGN_Earthworks_V_Trench.md) §8 (AS BUILT). Do not quote it as current.
 
 🔒 Handoff C-1 (coordinator, `2026-12-17`): *"ONE earthwork pick `dugout`: a foxhole carved as today + a log-and-earth roof slab over it (a solid prism
 the sight / fire queries already know) + an entry on one side; its hole stays a fighting position (FP-1). Reuse: the terrain's slab / prism kinds,

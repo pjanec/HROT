@@ -541,27 +541,29 @@ namespace Fdp.Toolkit.Terrain.Tests
                 Ditch("d", "ditch", 0f, 1, Vector2.Zero, 0f, new Vector2(-20f, 0f), new Vector2(20f, 0f)),
                 Ditch("a", "at-ditch", 0f, 2, Vector2.Zero, 0f, new Vector2(-20f, 30f), new Vector2(20f, 30f)),
                 Ditch("f", "foxhole", 0f, 3, new Vector2(0f, -40f), 90f)));
-            Assert.Equal(-1f, merged.GroundHeightAt(0f, 0f), 3);          // the floor
-            Assert.Equal(-1f, merged.GroundHeightAt(5f, 0.9f), 2);        // still the floor at the edge of its 2 m
-            Assert.Equal(0f, merged.GroundHeightAt(0f, 4.0f), 3);          // past the bank (1.5 × depth, CE-13002): untouched
-            // ⭐ CE-13002 — no bank steeper than a man's limit (45°), sampled across both ditches every 5 cm
-            foreach (float yc in new[] { 0f, 30f })
-                for (float y = yc - 5f; y < yc + 5f; y += 0.05f)
-                {
-                    float grade = MathF.Abs(merged.GroundHeightAt(0f, y + 0.05f) - merged.GroundHeightAt(0f, y)) / 0.05f;
-                    Assert.True(grade <= MathF.Tan(global::CarKinem.Controllers.HumanGait.MaxSlopeDegrees * MathF.PI / 180f) + 0.02f,
-                        $"the ditch at y {yc} has a bank of {MathF.Atan(grade) * 180f / MathF.PI:F1}° at y {y:F2}");
-                }
+            // ⭐ CE-13036 (VT-1) — the `ditch` and `foxhole` presets are V shapes now: 4.0 m at the centreline, natural ground one cell (1 m) each side
+            Assert.Equal(-4f, merged.GroundHeightAt(0f, 0f), 3);           // the V's floor line
+            Assert.Equal(-2f, merged.GroundHeightAt(0f, 0.5f), 2);         // half way up its side
+            Assert.Equal(0f, merged.GroundHeightAt(0f, 1.0f), 3);          // one cell away: natural
+            Assert.Equal(0f, merged.GroundHeightAt(0f, 4.0f), 3);          // past it: untouched
+            // ⭐ CE-13002 — the anti-tank ditch (still a bank-skirted strip) has no bank steeper than a man's limit (45°), sampled every 5 cm
+            for (float y = 25f; y < 35f; y += 0.05f)
+            {
+                float grade = MathF.Abs(merged.GroundHeightAt(0f, y + 0.05f) - merged.GroundHeightAt(0f, y)) / 0.05f;
+                Assert.True(grade <= MathF.Tan(global::CarKinem.Controllers.HumanGait.MaxSlopeDegrees * MathF.PI / 180f) + 0.02f, $"the anti-tank ditch has a bank of {MathF.Atan(grade) * 180f / MathF.PI:F1}° at y {y:F2}");
+            }
             Assert.Equal(-2f, merged.GroundHeightAt(0f, 30f), 3);          // the anti-tank ditch
-            Assert.Equal(-1f, merged.GroundHeightAt(0f, -40f), 3);         // the foxhole
-            Assert.Equal(-1f, merged.GroundHeightAt(0.9f, -40f), 2);       // along its heading (east)
-            Assert.Equal(0f, merged.GroundHeightAt(0f, -43f), 3);          // across it, past its bank (1.5 × depth, CE-13002; the next post)
+            Assert.Equal(-4f, merged.GroundHeightAt(0f, -40f), 3);         // the foxhole's V
+            Assert.Equal(-3.5f, merged.GroundHeightAt(0.5f, -40f), 3);     // along its heading (east): its 1.5 m segment; the 1 m posts are −4 and −3 (0.25 m past the segment's end)
+            Assert.Equal(0f, merged.GroundHeightAt(0f, -41f), 3);          // across it, one cell away
             var obstacles = merged.GroundShapes.Where(g => g.Obstacle).ToList();
-            Assert.Equal(2, obstacles.Count);                              // the two ditches, not the foxhole
-            Assert.Equal(4, Fdp.Toolkit.Navigation.Recast.NavDoorways.Ditches(merged).Count);   // two triangles each
-            Assert.All(Fdp.Toolkit.Navigation.Recast.NavDoorways.Ditches(merged), v => Assert.Equal(Fdp.Toolkit.Navigation.Recast.NavDoorways.CraterArea, v.Area));
+            Assert.Equal(2, obstacles.Count);                              // the trench and the anti-tank ditch, not the foxhole
+            var vol = Fdp.Toolkit.Navigation.Recast.NavDoorways.Ditches(merged);
+            Assert.Equal(4, vol.Count);                                    // two triangles each
+            Assert.Equal(2, vol.Count(v => v.Area == Fdp.Toolkit.Navigation.Recast.NavDoorways.TrenchArea));   // the V trench: infantry's cheap ground (CE-13016)
+            Assert.Equal(2, vol.Count(v => v.Area == Fdp.Toolkit.Navigation.Recast.NavDoorways.CraterArea));   // the anti-tank ditch: closed to every vehicle
         }
-    
+
         /// <summary>
         /// ⭐ CE-13007 (MF-1 B-2 VG-5, D-2; 📄 docs/DESIGN_Terrain_Height.md §10.1) — a vehicle sent onto an anti-tank ditch's FLOOR (a point it cannot stand on) is routed to
         /// the NEAREST point it can reach, not refused; "is there a path to the floor?" still answers no. 📐 PROBES_Trench_Slope Q3: such orders moved 0 m in 60 s.
@@ -671,17 +673,15 @@ namespace Fdp.Toolkit.Terrain.Tests
         {
             var merged = TerrainWorldMerge.Merge(FlatBase(), ShapeOverlay(
                 Ditch("d", "ditch", 0f, 1, Vector2.Zero, 0f, new Vector2(-20f, 0f), new Vector2(20f, 0f)),
-                Ditch("f", "foxhole", 0f, 2, new Vector2(0f, -40f), 90f)));
+                Ditch("f", "foxhole", 0f, 2, new Vector2(0f, -40f), 90f),
+                Ditch("a", "at-ditch", 0f, 3, Vector2.Zero, 0f, new Vector2(-20f, 30f), new Vector2(20f, 30f))));
             var cover = Fdp.Toolkit.Spatial.Eqs.TerrainCoverProvider.Build(merged).Points;
-            var ditch = cover.Where(p => MathF.Abs(p.PositionY) < 1.5f).ToList();
-            Assert.True(ditch.Count >= 30, $"{ditch.Count} ditch points");
-            Assert.Contains(ditch, p => p.DirectionY > 0.99f && p.PositionY > 0f);   // the north bank, facing north
-            Assert.Contains(ditch, p => p.DirectionY < -0.99f && p.PositionY < 0f);  // the south bank, facing south
-            Assert.All(ditch, p => { Assert.Equal((byte)1, p.StanceHeight); Assert.Equal(-1f, p.PositionZ, 2); });
-            var fox = cover.Where(p => p.Kind == Fdp.Toolkit.Spatial.Eqs.CoverKind.Cover && MathF.Abs(p.PositionY + 40f) < 0.1f && MathF.Abs(p.PositionX) < 0.1f).ToList();
-            Assert.Equal(4, fox.Count);   // the four all-round COVER points (⭐ CE-13010: its two FightingPosition points sit there too — FightingPositionTests)
+            // ⭐ CE-13036 (VT-9) — a V's cover IS its fighting positions (on the boards, 1.5 m down): no plain ground-cover ring over it
+            Assert.DoesNotContain(cover, p => p.Kind == Fdp.Toolkit.Spatial.Eqs.CoverKind.Cover && MathF.Abs(p.PositionY) < 1.5f);
+            Assert.DoesNotContain(cover, p => p.Kind == Fdp.Toolkit.Spatial.Eqs.CoverKind.Cover && MathF.Abs(p.PositionY + 40f) < 1.5f && MathF.Abs(p.PositionX) < 1.5f);
+            Assert.Contains(cover, p => p.Kind == Fdp.Toolkit.Spatial.Eqs.CoverKind.Cover && MathF.Abs(p.PositionY - 30f) < 3f);   // the anti-tank ditch keeps its banks' cover
         }
-    
+
         /// <summary>
         /// ⭐ G-19 — a road running straight across a 5 m hill: the shape's steepest road grade is the skirt's (5 m over ≈ 7.5 m, smoothstepped — over the 15 % warning); a road
         /// 60 m away reads 0; a gentle 0.5 m rise stays under the warning.
@@ -759,10 +759,10 @@ namespace Fdp.Toolkit.Terrain.Tests
             var ditch = Ditch("d", "ditch", 0f, 1, Vector2.Zero, 0f, new Vector2(0f, -30f), new Vector2(0f, 30f));
             var merged = TerrainWorldMerge.Merge(FlatBase(), WithRoads(ditch));
             Assert.Equal(0f, merged.GroundHeightAt(0f, 0f), 2);                 // the road over the ditch's line
-            Assert.Equal(-1f, merged.GroundHeightAt(0f, -20f), 3);              // the ditch south of it
-            Assert.Equal(-1f, merged.GroundHeightAt(0f, 20f), 3);               // and north
+            Assert.Equal(-4f, merged.GroundHeightAt(0f, -20f), 3);              // the V south of it (CE-13036)
+            Assert.Equal(-4f, merged.GroundHeightAt(0f, 20f), 3);               // and north
             foreach (var g in merged.GroundShapes.Where(g => g.Obstacle))
-                Assert.True(MathF.Abs((g.Polygon[0].Y + g.Polygon[2].Y) * 0.5f) > 4.5f);   // no slice on the road
+                Assert.True(g.Polygon.All(pt => MathF.Abs(pt.Y) > 4.5f), "no V slice on the road");
             Assert.NotEmpty(Fdp.Toolkit.Navigation.Recast.NavDoorways.Ditches(merged));
         }
 
@@ -862,12 +862,12 @@ namespace Fdp.Toolkit.Terrain.Tests
             var b = FlatBase();
             var merged = ScenarioMerged(b, Kind(b, TerrainFeature.Ground, "d", "ditch", 0f, Vector2.Zero, new Vector2(-30, 0), new Vector2(30, 0))
                 .Concat(Kind(b, TerrainFeature.Ground, "f", "foxhole", 0f, new Vector2(0, 40))).ToArray());
-            Assert.Equal((byte)255, GroundPatches.SoilOf(merged, 0f, 0f));            // the ditch's floor
+            Assert.Equal((byte)255, GroundPatches.SoilOf(merged, 0f, 0f));            // the ditch's floor line
             Assert.Equal((byte)255, GroundPatches.SoilOf(merged, 0f, 40f));           // the foxhole's
             Assert.Equal((byte)0, GroundPatches.SoilOf(merged, 0f, 20f));             // between them
-            Assert.InRange((int)GroundPatches.SoilOf(merged, 0f, 1.5f), 1, 254);      // on the bank: partly
+            Assert.InRange((int)GroundPatches.SoilOf(merged, 0f, 0.5f), 1, 254);      // on the V's side: partly
             TerrainWorldMesh.BuildDrawn(merged, out _, out _, out var tags);
-            Assert.Contains(tags, g => g.Kind == TerrainTriangleKind.Ground && g.Material == "soil-4");
+            Assert.Contains(tags, g => g.Kind == TerrainTriangleKind.Ground && g.Material != null && g.Material.StartsWith(TerrainWorldMesh.SoilMaterialPrefix, StringComparison.Ordinal));   // ⭐ CE-13036: a V is 1 m wide, its cells sit on its sides
             TerrainWorldMesh.BuildDrawn(b, out _, out _, out var plain);
             Assert.DoesNotContain(plain, g => g.Material != null && g.Material.StartsWith(TerrainWorldMesh.SoilMaterialPrefix, StringComparison.Ordinal));
         }

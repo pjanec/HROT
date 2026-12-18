@@ -282,8 +282,12 @@ Pictures: [ground shaping and ditches](UX/ground-shaping-and-ditches.svg) · [ve
   the ditch, anti-tank ditch and foxhole tools, every ditch closed to vehicles, cover along the banks and round a foxhole (rails
   `TerrainWorldMergeTests.CE4593_*`), the Details panel, a ditch stopping at a road (`CE4593_ADitchAcrossARoad_StopsAtTheRoad`); 📐 still to
   come: a defending squad taking its posts in foxholes (V-29 — the behaviors lane, R-5031)
-- *(added `2026-12-17`)* **A dugout:** one Earthworks pick - a fighting hole, a 2 m deep shelter behind it (steep walls, a ramp up to the hole) and a 0.7 m log-earth roof over it. A man under the roof is
-  out of every fragment and takes a drone's blast down from 150 to about 0.5; one in an open foxhole beside him is hit. (CE-13020) ▶ ✅ `front-dugout-vs-bomber` (no Details-view row yet - NOTE to ui)
+- *(replaces the 2026-12-17 ramp-and-shelter dugout, `2026-12-18`)* **The V trench, the board floor, the climb and the dugout:** a trench or a foxhole is a V cut on the 1 m grid (4 m at the line, natural ground one cell to each side)
+  with a 1 m BOARD FLOOR 1.5 m down; a man walks and fires from the boards (a bay every 2.5 m along the trench; a pair in a foxhole), the infantry navmesh floor IS the boards, and he never climbs out unless he is allowed - climb links
+  every 2.5 m (the animals' jump machinery, a Climb flag closed to every mover without the modifier). A dugout is such a foxhole with a THIN branch roof over part of it: it hides him from a drone overhead and stops nothing, so an
+  FPV that bursts on it wounds him. A base terrain may declare its trenches / bridges as features that are expanded when it loads (nothing stored). (CE-13036 / 13037 / 13038 / 13039, R-4410, R-4411) ▶ ✅ `front-trench-move`,
+  `front-trench-occupy`, `front-dugout-vs-bomber`; ⏳ `front-trench-exit` / `front-trench-assault` rows that need the order opening the climb (behaviors CE-13040); the heavy `log-earth` roof stays a material with a blast
+  resistance (CE-3583) for the drone team post (R-4409)
 - *(added `2026-12-18`)* **A netted road:** an anti-drone net laid over a road (the Netting tile, 7 m wide, 4.5 m up, in 10 m bays): an FPV diving through it bursts at the mesh, a few metres above the vehicle under it, which drives on
   and is spared the direct hit; a burst tears the bay it hits, so the next drone goes through; the net reduces what an eye sees through it (sight 0.6). (CE-13021) ▶ ✅ `front-netted-road` (no Details row yet - NOTE to ui)
 - **Craters:** a bomb or a shell leaves a hole in the ground on every node at once — the ground height, sight and fire change in the same

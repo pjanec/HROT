@@ -57,6 +57,14 @@ public sealed class TerrainWorldGeometrySource : ISceneGeometrySource
 /// </summary>
 public sealed class RecastNavmeshFactory : IIncrementalNavmeshFactory
 {
+    /// <summary>⭐ CE-13037 (V-2) — the jump links and the climb links, in one list (one off-mesh machinery, two flags).</summary>
+    private static List<Fdp.Toolkit.Navigation.JumpLinks.Link> JumpAndClimbLinks(Fdp.Toolkit.Terrain.TerrainWorld world)
+    {
+        var all = Fdp.Toolkit.Navigation.JumpLinks.For(world);
+        all.AddRange(Fdp.Toolkit.Navigation.ClimbLinks.For(world));
+        return all;
+    }
+
     /// <summary>The movement layers baked (default: infantry + vehicles).</summary>
     public NavLayerMask Layers { get; init; } = NavLayerMask.Infantry | NavLayerMask.Vehicle;
 
@@ -182,7 +190,7 @@ public sealed class RecastNavmeshFactory : IIncrementalNavmeshFactory
         {
             TileMetres = TileMetres, Cache = TileCache, Seed = seed, Progress = Progress, Cancel = Cancel,
             Previous = same ? _previousKeys : null, Dirty = same ? dirty : null,
-            JumpLinkList = Fdp.Toolkit.Navigation.JumpLinks.For(world),   // ⭐ CE-4623 AB-6 — the low free walls' jump links (infantry layer; excluded by every filter but a jumper's)
+            JumpLinkList = JumpAndClimbLinks(world),   // ⭐ CE-4623 AB-6 — the low free walls' jump links (excluded by every filter but a jumper's) + ⭐ CE-13037 (V-2) the climb links over earthwork edges (excluded unless the mover is allowed to climb)
         };
         // ⭐ CE-4369 (L-7) — the woods first, the doorways after (a doorway's area wins where both overlap); the provider gets the doorways only
         var woods = NavDoorways.Woods(world);

@@ -503,7 +503,7 @@ public sealed class DoorAwareQueryFilter : IDtQueryFilter
     private DoorStates? _doors;   // ⛔ written only on a working copy (JudgeBy) — a published filter never changes
     private readonly bool _canOpenDoors;
     private readonly bool _isWorkingCopy;
-    private readonly bool _allowJump;    // ⭐ CE-4623 AB-6 — a JUMPER's filter includes the off-mesh jump links (NavPolyFlags.Jump); every other filter excludes them
+    private readonly int _linkFlags;    // ⭐ CE-4623 AB-6 / CE-13037 V-2 — the off-mesh link flags this filter OPENS: Jump for a jumper, Climb for a mover carrying the ClimbModifier; every other filter excludes both
     private readonly float _woodsCost;   // ⭐ CE-4369 — the cost factor on a woods polygon; ≤ 0 ⇒ the mover may not enter it
     private readonly MinefieldPolyMap? _mines;   // ⭐ CE-4624 MS-T3 — the minefield polygons of this mesh (null = none): priced per side by what it knows
 
@@ -521,18 +521,18 @@ public sealed class DoorAwareQueryFilter : IDtQueryFilter
 
     /// <summary>⭐ CE-4624 MS-T3 — with the mesh's minefield polygons (<see cref="NavDoorways.MinefieldPolys"/>): a query that carries a side prices them by that side's knowledge.</summary>
     public DoorAwareQueryFilter(IReadOnlyDictionary<long, int> doorPolys, DoorStates? doors, bool canOpenDoors, MinefieldPolyMap? mines)
-        : this(doorPolys, doors, canOpenDoors, isWorkingCopy: false, canOpenDoors ? InfantryWoodsCost : WheeledWoodsCost, allowJump: false, mines) { }
+        : this(doorPolys, doors, canOpenDoors, isWorkingCopy: false, canOpenDoors ? InfantryWoodsCost : WheeledWoodsCost, linkFlags: 0, mines) { }
 
     /// <summary>⭐ CE-13016 (TR-3) — with the mesh's minefields AND how many TRENCH polygons it holds (<see cref="NavDoorways.CountArea"/>): an infantry filter on a mesh
     /// with trenches prices them ×<see cref="TrenchCostFactor"/> and scales its A* heuristic by the same (<see cref="HeuristicScale"/>).</summary>
     public DoorAwareQueryFilter(IReadOnlyDictionary<long, int> doorPolys, DoorStates? doors, bool canOpenDoors, MinefieldPolyMap? mines, int trenchPolys)
-        : this(doorPolys, doors, canOpenDoors, isWorkingCopy: false, canOpenDoors ? InfantryWoodsCost : WheeledWoodsCost, allowJump: false, mines, trenchPolys) { }
+        : this(doorPolys, doors, canOpenDoors, isWorkingCopy: false, canOpenDoors ? InfantryWoodsCost : WheeledWoodsCost, linkFlags: 0, mines, trenchPolys) { }
 
-    private DoorAwareQueryFilter(IReadOnlyDictionary<long, int> doorPolys, DoorStates? doors, bool canOpenDoors, bool isWorkingCopy, float woodsCost, bool allowJump = false, MinefieldPolyMap? mines = null, int trenchPolys = 0)
+    private DoorAwareQueryFilter(IReadOnlyDictionary<long, int> doorPolys, DoorStates? doors, bool canOpenDoors, bool isWorkingCopy, float woodsCost, int linkFlags = 0, MinefieldPolyMap? mines = null, int trenchPolys = 0)
     {
         _trenchPolys = trenchPolys;
         _mines = mines;
-        _allowJump = allowJump;
+        _linkFlags = linkFlags;
         _doorPolys = doorPolys;
         _doors = doors;
         _canOpenDoors = canOpenDoors;
@@ -541,18 +541,21 @@ public sealed class DoorAwareQueryFilter : IDtQueryFilter
     }
 
     /// <summary>⭐ CE-4369 — the same doorways and doors, priced for another mover's woods cost.</summary>
-    public DoorAwareQueryFilter WithWoodsCost(float woodsCost) => new(_doorPolys, _doors, _canOpenDoors, isWorkingCopy: false, woodsCost, _allowJump, _mines, _trenchPolys);
+    public DoorAwareQueryFilter WithWoodsCost(float woodsCost) => new(_doorPolys, _doors, _canOpenDoors, isWorkingCopy: false, woodsCost, _linkFlags, _mines, _trenchPolys);
 
     /// <summary>⭐ CE-4623 AB-6 — the same filter for a JUMPER: the navmesh's off-mesh jump links are open to it.</summary>
-    public DoorAwareQueryFilter WithJump() => new(_doorPolys, _doors, _canOpenDoors, isWorkingCopy: false, _woodsCost, allowJump: true, _mines, _trenchPolys);
+    public DoorAwareQueryFilter WithJump() => new(_doorPolys, _doors, _canOpenDoors, isWorkingCopy: false, _woodsCost, linkFlags: Fdp.Toolkit.Navigation.NavPolyFlags.Jump, _mines, _trenchPolys);
+
+    /// <summary>⭐ CE-13037 (V-2, VT-3) — the same filter for a mover ALLOWED TO CLIMB (the <c>ClimbModifier</c> on its layer mask): the navmesh's climb links over earthwork edges are open to it; closed to everyone else.</summary>
+    public DoorAwareQueryFilter WithClimb() => new(_doorPolys, _doors, _canOpenDoors, isWorkingCopy: false, _woodsCost, linkFlags: Fdp.Toolkit.Navigation.NavPolyFlags.Climb, _mines, _trenchPolys);
 
     /// <summary>The same doorway polygons and agent class, judged by <paramref name="doors"/> instead. ⚠ Allocates — a per-query
     /// caller uses a <see cref="WorkingCopy"/> (R-220).</summary>
-    public DoorAwareQueryFilter With(DoorStates? doors) => ReferenceEquals(doors, _doors) ? this : new(_doorPolys, doors, _canOpenDoors, isWorkingCopy: false, _woodsCost, _allowJump, _mines, _trenchPolys);
+    public DoorAwareQueryFilter With(DoorStates? doors) => ReferenceEquals(doors, _doors) ? this : new(_doorPolys, doors, _canOpenDoors, isWorkingCopy: false, _woodsCost, _linkFlags, _mines, _trenchPolys);
 
     /// <summary>⭐ R-220 — a copy whose doors one THREAD re-points per query (<see cref="JudgeBy"/>): the provider keeps one per
     /// thread and layer, so a query judged by its caller's doors allocates nothing.</summary>
-    public DoorAwareQueryFilter WorkingCopy() => new(_doorPolys, _doors, _canOpenDoors, isWorkingCopy: true, _woodsCost, _allowJump, _mines, _trenchPolys);
+    public DoorAwareQueryFilter WorkingCopy() => new(_doorPolys, _doors, _canOpenDoors, isWorkingCopy: true, _woodsCost, _linkFlags, _mines, _trenchPolys);
 
     /// <summary>⭐ R-220 — judge by <paramref name="doors"/> from now on (no side: no minefield knowledge applied). Only on a <see cref="WorkingCopy"/>, owned by one thread.</summary>
     public DoorAwareQueryFilter JudgeBy(DoorStates? doors) => JudgeBy(doors, 0);
@@ -602,7 +605,7 @@ public sealed class DoorAwareQueryFilter : IDtQueryFilter
     public bool PassFilter(long refs, DtMeshTile tile, DtPoly poly)
     {
         if (!Base.PassFilter(refs, tile, poly)) return false;
-        if ((poly.flags & Fdp.Toolkit.Navigation.NavPolyFlags.Jump) != 0 && !_allowJump) return false;   // ⭐ CE-4623 AB-6 — a jump link is for a jumper alone
+        if ((poly.flags & (Fdp.Toolkit.Navigation.NavPolyFlags.Jump | Fdp.Toolkit.Navigation.NavPolyFlags.Climb)) != 0 && (poly.flags & _linkFlags) == 0) return false;   // ⭐ CE-4623 AB-6 — a jump link is for a jumper alone; ⭐ CE-13037 — a climb link for a mover allowed to climb
         if (NavDoorways.IsWoods(poly.GetArea()) && _woodsCost <= 0f) return false;   // ⭐ CE-4369 — a wheeled vehicle never enters a wood (Q-T1); ⭐ CE-4624 — a minefield over a wood is still a wood
         if (NavDoorways.IsCrater(poly.GetArea()) && !_canOpenDoors) return false;   // ⭐ CE-4591 (D-2) — no vehicle drives through a crater; infantry crosses; ⭐ CE-4624 — nor through a mined one
         if (!_doorPolys.TryGetValue(refs, out int door)) return true;

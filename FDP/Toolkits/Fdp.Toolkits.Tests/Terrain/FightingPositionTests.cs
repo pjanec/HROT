@@ -21,8 +21,11 @@ namespace Fdp.Toolkit.Terrain.Tests
             return new TerrainWorld { Name = "flat", BoundsMin = new Vector2(-100f), BoundsMax = new Vector2(100f), Height = new TerrainHeightGrid(new Vector2(-100f), 1f, n, n, new float[n * n]) };
         }
 
-        private static System.Text.Json.Nodes.JsonObject Earthwork(string key, string mode, uint order, Vector2 at, float heading, params Vector2[] line)
-            => FeatureExpander.OfKind(TerrainFeature.Ground, key, mode, heading, 0f, order, at, line, FlatBase(), new TerrainAssets(), Array.Empty<string?>())[0];
+        private static System.Text.Json.Nodes.JsonObject[] Earthwork(string key, string mode, uint order, Vector2 at, float heading, params Vector2[] line)
+            => FeatureExpander.OfKind(TerrainFeature.Ground, key, mode, heading, 0f, order, at, line, FlatBase(), new TerrainAssets(), Array.Empty<string?>()).ToArray();   // ⭐ CE-13036 — ALL the parts (a V's boards too)
+
+        private static System.Text.Json.Nodes.JsonArray Feats(params System.Text.Json.Nodes.JsonObject[][] groups)
+            => new(groups.SelectMany(g => g).Select(o => (System.Text.Json.Nodes.JsonNode?)o).ToArray());
 
         /// <summary>A flat world with a foxhole at (0, −40) facing east, a 1 m ditch along y = 0 and an anti-tank ditch along y = 30.</summary>
         private static TerrainWorld Works()
@@ -30,7 +33,7 @@ namespace Fdp.Toolkit.Terrain.Tests
             var doc = new System.Text.Json.Nodes.JsonObject
             {
                 ["type"] = "FeatureCollection",
-                ["features"] = new System.Text.Json.Nodes.JsonArray(
+                ["features"] = Feats(
                     Earthwork("d", "ditch", 1, Vector2.Zero, 0f, new Vector2(-10f, 0f), new Vector2(10f, 0f)),
                     Earthwork("a", "at-ditch", 2, Vector2.Zero, 0f, new Vector2(-20f, 30f), new Vector2(20f, 30f)),
                     Earthwork("f", "foxhole", 3, new Vector2(0f, -40f), 90f)),
@@ -50,12 +53,12 @@ namespace Fdp.Toolkit.Terrain.Tests
             var fox = list.Where(p => p.Kind == FightingPositionKind.Foxhole).ToList();
             Assert.Equal(2, fox.Count);
             Assert.All(fox, p => Assert.True(Vector2.Distance(new Vector2(p.At.X, p.At.Y), new Vector2(0f, -40f)) < 0.2f));
-            Assert.Equal(-1f, fox[0].At.Z, 2);                                                          // on its floor
+            Assert.Equal(-1.5f, fox[0].At.Z, 1);                                                        // on its BOARDS, 1.5 m down (CE-13036)
             Assert.True(Vector2.Dot(fox[0].LipFacing, fox[1].LipFacing) < -0.99f);                     // facing opposite lips
             var trench = list.Where(p => p.Kind == FightingPositionKind.Trench).ToList();
             Assert.Equal(2 * 8, trench.Count);                                                          // 20 m (+ squared ends) / 2.5 m, a pair per bay
             Assert.All(trench, p => Assert.InRange(p.At.Y, -0.2f, 0.2f));                               // on the 1 m ditch's floor, never the anti-tank ditch's
-            Assert.All(trench, p => Assert.Equal(1f, p.Depth, 2));
+            Assert.All(trench, p => Assert.Equal(1.5f, p.Depth, 2));
         }
 
         /// <summary>FP-5 — the cover database serves them as <see cref="CoverKind.FightingPosition"/> points (the brain's EQS source), beside the ditch's plain cover points,
@@ -67,8 +70,8 @@ namespace Fdp.Toolkit.Terrain.Tests
             Span<CoverPoint> buf = stackalloc CoverPoint[256];
             int holes = cover.GetCoverPointsInRadius(new Vector2(0f, -40f), 3f, buf, CoverKind.FightingPosition);
             Assert.Equal(2, holes);
-            Assert.Equal(1, buf[0].StanceHeight);                                                         // 1 m deep: a crouch's cover
-            Assert.True(cover.GetCoverPointsInRadius(new Vector2(0f, 0f), 3f, buf, CoverKind.Cover) > 0);
+            Assert.Equal(2, buf[0].StanceHeight);                                                         // the boards are 1.5 m down (CE-13036): standing cover
+            Assert.True(cover.GetCoverPointsInRadius(new Vector2(0f, 30f), 3f, buf, CoverKind.Cover) > 0);   // the anti-tank ditch keeps its plain cover (a V's cover IS its fighting positions)
         }
 
         private static (EntityRepository Repo, Entity Man) ManOn(TerrainWorld world, Vector2 at, float yaw)
@@ -81,7 +84,7 @@ namespace Fdp.Toolkit.Terrain.Tests
             repo.SetSingletonManaged(world);
             repo.SetSingletonUnmanaged(new GlobalTime { DeltaTime = 1f / 60f, TimeScale = 1f });
             var man = repo.CreateEntity();
-            repo.AddComponent(man, new SimTransform { Position = new Vector3(at, world.GroundHeightAt(at.X, at.Y)), Rotation = SimMath.FromYaw(yaw) });
+            repo.AddComponent(man, new SimTransform { Position = new Vector3(at, FightingPositions.BoardZ(world, at)), Rotation = SimMath.FromYaw(yaw) });
             repo.AddComponent(man, VehiclePresets.GetPreset(VehicleClass.Pedestrian));
             return (repo, man);
         }
@@ -102,7 +105,7 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.True(repo.HasComponent<FightingPositionOccupant>(man));
             var o = repo.GetComponentRO<FightingPositionOccupant>(man);
             Assert.Equal(FightingPositionKind.Foxhole, o.Kind);
-            Assert.Equal(1f, o.Depth, 2);
+            Assert.Equal(1.5f, o.Depth, 2);
             Assert.True(Vector2.Dot(o.LipFacing, lip) > 0.99f, "the lip he faces, not the one behind him");
             // he climbs out onto the open ground beside it
             repo.SetComponent(man, new SimTransform { Position = new Vector3(0f, -36f, world.GroundHeightAt(0f, -36f)), Rotation = SimMath.FromYaw(0f) });
@@ -121,7 +124,7 @@ namespace Fdp.Toolkit.Terrain.Tests
             var doc = new System.Text.Json.Nodes.JsonObject
             {
                 ["type"] = "FeatureCollection",
-                ["features"] = new System.Text.Json.Nodes.JsonArray(
+                ["features"] = Feats(
                     Earthwork("z", "ditch", 1, Vector2.Zero, 0f, new Vector2(-30f, 0f), new Vector2(-15f, 10f), new Vector2(0f, 0f), new Vector2(15f, 10f), new Vector2(30f, 0f)),
                     Earthwork("a", "at-ditch", 2, Vector2.Zero, 0f, new Vector2(-30f, -30f), new Vector2(30f, -30f))),
             };
@@ -204,6 +207,51 @@ namespace Fdp.Toolkit.Terrain.Tests
                     Assert.True(lateral < 1.0f, $"the route stays in the trench: ({p.X:0.0}, {p.Y:0.0}) is {lateral:0.0} m from its line");
                     Assert.InRange(p.Z, -DitchPresets.BoardDepth - 0.35f, -DitchPresets.BoardDepth + 0.35f);   // on the boards, not the V's floor
                 }
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13037</c> (V-2; DESIGN_Earthworks_V_Trench VT-3) — CLIMB LINKS: every V trench gets an off-mesh link every 2.5 m along EACH side, from the boards' edge up to the natural ground 1.6 m from the line (flag
+        /// <c>Climb</c>, ids from 1 000 000 — the animals' jump links count from 0); a wall's jump links are untouched. 🔴 Red-proof: the spacing doubled ⇒ half the links · the board end at the ground's height ⇒ the first assertion.
+        /// </summary>
+        [Fact]
+        public void CE13037_ATrenchGetsClimbLinksEvery25m_BothSides_FromTheBoardsToTheGround()
+        {
+            var world = DugoutTestWorld.Trench(0f, new Vector2(-20f, 0f), new Vector2(0f, 0f));
+            var links = Fdp.Toolkit.Navigation.ClimbLinks.For(world);
+            Assert.Equal(2 * 8, links.Count);                                                    // 20 m / 2.5 m, both sides
+            Assert.All(links, l =>
+            {
+                Assert.Equal(Fdp.Toolkit.Navigation.NavPolyFlags.Climb, l.Flag);
+                Assert.Equal(-DitchPresets.BoardDepth, l.Y0, 2);                                   // starts ON the boards (Recast y = up)
+                Assert.Equal(0f, l.Y1, 2);                                                         // ends on the natural ground
+                Assert.InRange(MathF.Abs(l.Z0), 0.49f, 0.51f); Assert.InRange(MathF.Abs(l.Z1), 1.59f, 1.61f);   // lateral 0.5 m → 1.6 m (Recast z = north = our y)
+            });
+            Assert.Equal(links.Count, links.Select(l => l.UserId).Distinct().Count());
+            Assert.True(links.Min(l => l.UserId) >= Fdp.Toolkit.Navigation.ClimbLinks.FirstUserId);
+            Assert.Empty(Fdp.Toolkit.Navigation.JumpLinks.For(world));                         // a trench is no wall
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13037</c> (V-2; VT-3, VT-4) — the climb is CLOSED unless he is allowed: a man on the boards of a 40 m trench has NO route to the ground 6 m beside it (the V's ends are cut walls too, nothing to walk out by), and WITH the
+        /// <c>ClimbModifier</c> on his layer mask the route exists, crosses a climb link (up from the boards' level to the ground) and arrives. 🔴 Red-proofs: the climb flag not filtered ⇒ the closed case routes · the modifier ignored ⇒ the open case does not.
+        /// </summary>
+        [Fact]
+        public void CE13037_TheClimbIsClosedUnlessTheMoverIsAllowed_AndOpenWhenHeIs()
+        {
+            var world = DugoutTestWorld.Trench(0f, new Vector2(-20f, 0f), new Vector2(20f, 0f));
+            var nav = (Fdp.Toolkit.Navigation.Recast.DotRecastNavmeshProvider)new Fdp.Toolkit.Navigation.Recast.RecastNavmeshFactory { TileCache = null }.Build(world)!;
+            Span<Fdp.Toolkit.Navigation.NavWaypoint> w = new Fdp.Toolkit.Navigation.NavWaypoint[256];
+            var from = new Vector3(0f, 0f, -DitchPresets.BoardDepth); var to = new Vector3(0f, 6f, 0f);
+            uint infantry = (uint)Fdp.Toolkit.Navigation.NavLayerMask.Infantry;
+            int closed = nav.PlanPath(from, to, w, infantry);
+            bool reachedClosed = closed > 0 && Vector2.Distance(new Vector2(w[closed - 1].Position.X, w[closed - 1].Position.Y), new Vector2(0f, 6f)) < 1.5f;
+            Assert.False(reachedClosed, "without the modifier he cannot climb out: no route to the ground beside the trench");
+            int open = nav.PlanPath(from, to, w, infantry | Fdp.Toolkit.Navigation.NavLayerSelection.ClimbModifier);
+            Assert.True(open > 1, "allowed to climb, he has a route");
+            Assert.True(Vector2.Distance(new Vector2(w[open - 1].Position.X, w[open - 1].Position.Y), new Vector2(0f, 6f)) < 1.5f, "and it arrives");
+            bool crossed = false;
+            for (int i = 0; i + 1 < open; i++) if (w[i].Position.Z < -1f && w[i + 1].Position.Z > -0.5f) crossed = true;
+            Assert.True(crossed, "the route goes up over the edge: a leg from the boards' level to the ground's");
         }
 }
 }

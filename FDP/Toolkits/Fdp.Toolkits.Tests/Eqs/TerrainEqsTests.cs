@@ -920,6 +920,23 @@ namespace Fdp.Toolkit.Spatial.Eqs.Tests
             Assert.Equal(new[] { 0L, -1L }, c.Select(p => p.EntityId).ToArray());
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-13039</c> (V-4, VT-10) — a man's point on the BOARDS of a dugout (a foxhole V under a thin branch roof laid on the natural ground) IS overhead-covered: the test starts from his CROUCHED eye when the point is in a hole
+        /// (his standing eye on the boards would clear the 5 cm roof); the same point in the open foxhole beside it (no roof), and a standing man's point on open ground, are not. 🔴 Red-proof: the standing eye in a hole ⇒ the roofed point is uncovered.
+        /// </summary>
+        [Fact]
+        public void CE13039_OverheadCover_AManOnTheBoardsUnderTheThinRoofIsCovered_TheOpenHoleAndTheGroundAreNot()
+        {
+            _repo.SetSingletonManaged(Fdp.Toolkit.Terrain.Tests.DugoutTestWorld.Merged());
+            var soldier = At(40, 40);
+            var sensor = new EqsSensor { ContextSlot0 = soldier };
+            var boards = Fdp.Toolkit.Terrain.FightingPositions.BoardZ(Fdp.Toolkit.Terrain.Tests.DugoutTestWorld.Merged(), new Vector2(0f, -40f));
+            var c = new[] { new EqsResult { EntityId = 0, PositionX = 0f, PositionY = -40f, PositionZ = boards }, new EqsResult { EntityId = 0, PositionX = 30f, PositionY = 30f, PositionZ = 0f } };
+            new OverheadCoverTest().ExecuteBatch(Entity.Null, ref sensor, _repo, c);
+            Assert.Equal(0L, c[0].EntityId);     // under the roof, on the boards: covered
+            Assert.Equal(-1L, c[1].EntityId);    // open ground: not
+        }
+
         /// <summary>⭐ In <see cref="OverheadRequire.Score"/> mode nothing is dropped: a covered point gains the weight; with no terrain
         /// nothing is judged at all.</summary>
         [Fact]

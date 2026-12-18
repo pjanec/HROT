@@ -1,12 +1,12 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-18
-build-state: READY-TO-BUILD — VT-1…VT-10 APPROVED (R-4410, R-4411); dispatched: backend CE-13036…CE-13039, behaviors CE-13040, unreal-ig CE-13041
+build-state: BUILT (backend, 2026-12-18) — V-1 CE-13036 · V-2 CE-13037 · V-3 CE-13038 · V-4 CE-13039; see §8 AS BUILT. Open: behaviors CE-13040 (the order that opens the climb), unreal-ig CE-13041
 current-answer: §2 the shape (the drawing) · §3 classes · §4 the climb · §5 decisions (VT-8 where the floor comes from) · §6 scenarios · §7 cover
 stale-below: nothing
 supersedes: the ramp-and-shelter dugout of PLAN_Modern_Front §11.1 (built by backend as CE-13020) and, for people, the 45° earthwork banks of CE-13002 (DESIGN_Terrain_Height §10 SL-5)
 known-rot: none
-known-conflict: DESIGN_Ground_Patches_And_Road_Blockage.md §4c-2 (the dugout as built — ramp, 2.2 m shelter, 0.7 m log-earth roof) until backend folds this in
+known-conflict: none (DESIGN_Ground_Patches_And_Road_Blockage.md §4c-2 is marked SUPERSEDED by this design, 2026-12-18)
 related-designs:
   - PLAN_Modern_Front.md — §9 trenches for soldiers (R-4406), §11.1 the dugout (superseded by §5 here)
   - DESIGN_Fighting_Position.md — the earthwork IS the position (FP-1); bays along a trench; the occupant mark the brain reads (R-4405)
@@ -128,3 +128,20 @@ hidden or exposed by the real shape, at every angle (the sight and fire traces n
 |---|---|---|
 | **VT-9** | ⭐ **an earthwork's depth for people = its FLOOR's depth** (the boards, 1.5 m), never the V's: the ground cover stance, the fighting positions (1.5 m is inside 0.9–1.8), the trench route all read it; every such point stands ON the boards (their surface), facing a bank | one number the three readers share — ⛔ not three special cases for the V. At 1.5 m: crouched (eye 1.1) he is 0.4 m below the lip — hidden; standing (eye 1.7) he fires over it (H-2's rule: 1.2 m and deeper ⇒ crouch below, stand to fire) |
 | **VT-10** | ⭐ **the thin roof is a material that hides and stops nothing** (branches / a camouflage net: sight ~0.1, ~5 mm RHA per m — `materials.json` keeps sight and fire apart already); `OverheadCoverTest` starts from the occupant's **crouched** eye when the point is in a hole | the roof lies at the ground; the test's standing-eye start would miss it. ⭐ It then means "concealed from above" — what hiding from a drone needs; ⛔ not protection from shells (a later "protected" weight if artillery shelter needs it) |
+
+## 8. AS BUILT *(backend, `2026-12-18`; CE-13036 V-1 · CE-13037 V-2 · CE-13038 V-3 · CE-13039 V-4)*
+
+| piece | as built | where |
+|---|---|---|
+| **V ground mode** (VT-1) | `GroundShapeMode.V`; the shape's `Polygon` holds the CENTRELINE; weight `max(0, 1 − dist ÷ 1)` (`VHalfWidth`), depth `Value` = 4.0 m (`DitchPresets.VDepth`); the deepest wins where V's overlap (`Group` union); skirt = 1 m; cut off a road corridor in 1 m slices (`OffCorridors`, the V's runs between the slices stay) | `GroundPatches.cs` (`WeightOf`, `SkirtOf`, `VRunsOffCorridors`), `TerrainWorldParser.cs` |
+| **presets** | `ditch` = V trench (obstacle, boards), `foxhole` = V hole 1.5 m long (no obstacle, boards), `dugout` = foxhole + thin roof. ⭐ **Stay as before:** `at-ditch` (the anti-tank ditch, 2 m, vehicle obstacle), `berm`, every `mf-*` minefield ditch, `level` / `raise` / `lower` | `FeatureKinds.cs` (`TrenchV`, `FoxholeV`, `Dugout`) |
+| **board floor** (VT-2) | per segment a walkable `slab` ring, 1.0 m wide, z = the base terrain's ground − 1.5 (explicit absolute z: an overlay parses with `baseZ` 0), joints overlap half a board | `FeatureKinds.Boards` |
+| **thin roof** (VT-6/VT-10) | a prism of the new `branches` material (sight 0.1, 5 mm RHA/m, no movement block), 5 cm thick, laid on the natural ground over u ∈ [−1.7, 0.2] × v ± 1.4 of the hole's frame; a prism thinner than 0.3 m (`TerrainWorld.IsScreen`) is no surface, no solid to stand on / in and no footprint band — it only hides | `FeatureKinds.Dugout`, `TerrainWorld.cs`, `Data/materials.json` |
+| **removed** | the dugout's ramp, 2 m shelter, 0.7 m log-earth roof and the per-side skirt (`GroundShape.SideSkirts`, `SideWeight`) — nothing else used them. ⭐ **Kept:** the `log-earth` material and `blastResistanceMmRhaPerM` (CE-3583) — proven by `AreaEffectSystemTests.CE3583_…` and `NedTkbBuilderCombatTests.CE3583_…` — for the drone team post (R-4409) | |
+| **depth for people** (VT-9) | `FightingPositions.IsTrench` is true for an obstacle V; `AddV` puts a bay every 2.5 m along a trench (a pair at a foxhole's middle) ON the boards (`BoardZ`, depth 1.5); `TrenchArea` volumes per V segment (`NavDoorways.Ditches`); the cover database's ground cover skips a V (its cover IS its fighting positions) | `FightingPositions.cs`, `NavDoorways.cs`, `TerrainCoverProvider.cs` |
+| **climb links** (V-2, VT-3) | `ClimbLinks.For(world)`: Climb-flag off-mesh links every 2.5 m, both sides of every V segment, from the boards' edge to the ground 1.6 m beside it; ONE off-mesh machinery with `JumpLinks` (a `Flag` on the link record, `NavPolyFlags.Climb = 4`, `NavLayerSelection.ClimbModifier = 1u << 19`); closed unless the mover carries the modifier (`DoorAwareQueryFilter._linkFlags`, `WithClimb`) | `ClimbLinks.cs`, `JumpLinks.cs`, `NavLayerSelection.cs`, `DotRecastNavmeshProvider.cs`, `RecastNavmeshBaker/Factory.cs` |
+| **base terrain features** (V-3, VT-8) | `world.json` `hrot.features[]` = `{key, kind (name or number), template, headingDeg, pad, seed, at, points}`; `TerrainFolderWorld.ReadWorld` calls `BaseFeatures.Expand` — the SAME `OverlayExpansion.Feature` + `TerrainWorldMerge.Merge` a scenario goes through; nothing expanded is stored | `BaseFeatures.cs`, `TerrainFolderWorld.cs` |
+| **overhead cover from a hole** (V-4, VT-10) | `OverheadCoverTest` starts a man's line from his CROUCHED eye when the point is in a hole (`InHole`: the ground 1.5 m away on some side ≥ 0.9 m above the point) | `OverheadCoverTest.cs` |
+
+**Deviations (stated):**
+① the boards under a road corridor are not cut — only the V's ground is (a V stops at a road; its boards stay below the level road, a walkable island reaching nothing). ② the `ditch` / `foxhole` presets' old plain-cover ring (CE-4593 G-27) is gone for a V: the cover is the fighting positions on the boards. ③ the climb links exist and are closed; the ORDER that opens them is behaviors' CE-13040 — until it lands, `front-trench-exit` / `front-trench-assault` keep their pre-V rows.

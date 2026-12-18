@@ -715,7 +715,7 @@ public sealed class RecastNavmeshBaker
                 var l = links[i];
                 verts[i * 6 + 0] = l.X0; verts[i * 6 + 1] = l.Y0; verts[i * 6 + 2] = l.Z0;
                 verts[i * 6 + 3] = l.X1; verts[i * 6 + 4] = l.Y1; verts[i * 6 + 5] = l.Z1;
-                rad[i] = JumpLinks.RadiusM; lf[i] = NavPolyFlags.Jump; la[i] = 63;   // Recast's walkable area (RC_WALKABLE_AREA)
+                rad[i] = JumpLinks.RadiusM; lf[i] = l.Flag; la[i] = 63;   // Recast's walkable area (RC_WALKABLE_AREA)
                 ld[i] = 1; lu[i] = l.UserId;
             }
             @params.offMeshConVerts = verts; @params.offMeshConRad = rad; @params.offMeshConFlags = lf; @params.offMeshConAreas = la;
