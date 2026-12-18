@@ -81,9 +81,9 @@
       "rows": 137
     },
     "vegetation/woods.geojson": {
-      "sha256": "4b49078ecbed1bda49a1c3f857e467ee36dfda17ef50e8032126bb8197271770",
-      "bytes": 12826,
-      "features": 33
+      "sha256": "74d646e1979ff7ebb5504900f237fee299b80eebef505057ff495c3904fa599a",
+      "bytes": 13528,
+      "features": 35
     },
     "walls/walls.geojson": {
       "sha256": "203e90e4e2ef99d64a80cd6a352de72f3322e884565d3299d49569afe0a3511c",

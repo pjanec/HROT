@@ -81,7 +81,8 @@ internal static class TerrainFolderWriter
             Feature(() => { w.WriteString("kind", "surface"); w.WriteString("surface", "water"); w.WriteString("label", (kind ?? "water") + " " + i++); }, "Polygon", () => Ring(ring));
         i = 0;
         foreach (var wd in woods)
-            Feature(() => { w.WriteString("kind", "surface"); w.WriteString("surface", "forest"); w.WriteString("label", "wood " + i++); w.WriteNumber("density", wd.Density); },
+            Feature(() => { w.WriteString("kind", "surface"); w.WriteString("surface", "forest"); w.WriteString("label", "wood " + i++); w.WriteNumber("density", wd.Density);
+                              if (wd.Look != null) w.WriteString("look", wd.Look); },   // ⭐ CE-12023 — as an authored surface's "look" (tall-grass precedent): HROT ignores it
                     "Polygon", () => Ring(wd.Ring));
         foreach (var b in buildings)
         {

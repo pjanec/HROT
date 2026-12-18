@@ -819,6 +819,20 @@ no `DPS_TerrainPart` reader yet, so a LIVE view of a trench shows the V but not 
 | front-line | 3574 board pieces (backend's CE-13056: 2 m pieces that follow the ground + bend joints) in 13 tiles |
 | the look (user `2026-12-18`) | ⛔ never a light floor a soldier stands out on: the floor slot takes the woods' **forest-floor** surface (`MI_HrotTrenchFloor`, two-sided; a flat light board, then the Megascans soil — *"wet rock reflecting sun"* — were both rejected; *"the soil used in woods is exactly right for trench walls and the board floor"*). Steep ground likewise: a per-terrain look option `steepSurface` (`<name>.look-options.json`; `rock` default for real cliffs, `forestFloor` for front-line, where the only steep ground is dug). ⛔ The board WIDTH and the V's walls are HROT's and stay (user: *"No widening of the boards, no decreasing the steepness of the walls"*) |
 
+### ⭐ U-31 — a BURNT wood / tree line *(CE-12023, `2026-12-18`; build-state: BUILT on front-line)*
+
+🔒 User, `2026-12-18`: *"do yo think you could make from that burnt wood/tree line look? the burnt forest floor, few burnt trees"* → *"yes"* to:
+the burnt stretch along trench 1 (not row ⑤'s belt) and HROT KNOWS it is burnt (a low density - bare trunks hide far less).
+
+| piece | as built |
+|---|---|
+| HROT data | the input set's wood carries `look: "burnt"` + its own `density` (front-line: 150 / ha; `scripts/front-line-fortify.py` `burn()` splits ~750 m of trench 1's windbreak, 2.5 ha); the importer passes `look` to the world's forest surface (CE-12023, `AreaFeature.Look`, rail `ImporterTests.WoodsPolygons_…`, red-proved) — a LOOK mark the simulation ignores, like `tall-grass`; HROT's sight reads the density |
+| cover mask | RGBA: **A = 255 − burnt** (an RGB cover reads A = 1 ⇒ burnt nowhere: every older export unchanged) |
+| ground | the Megascans **Burnt_Forest_Floor** layer where 1 − A (`textured_ground`) |
+| standing dead | at HROT's density, 50 % tall dead trees 8–14 m / 30 % trunks 3–7 m / 20 % stumps 0.6–1.5 m (`<name>.burnt-tall / -trunk / -stump.bin`, field 5 = height; `scatter_to_height` scales each Megascans mesh by its bounds); **2 m off every lane** (an OSM wood covers its field track) |
+| lying | one log per ~180 m² — Burnt_Log + Nordic_Forest_Tree_Log_Large (`<name>.burntlogs.bin`) |
+| front-line | 252 standing dead + 96 logs; `front-line-terrain` passes every row (`front-line-9`) |
+
 ## ⭐ Filming terrains — `demo-city-green`: parks, paths and greenery as HROT data *(unreal-ig, `2026-12-11`; build-state: BUILT)*
 
 🔒 User, `2026-12-11`: *"the test ones use little minimalistic terrain, which looks ugly and empty as there is no vegetation, no grass, lots of flat

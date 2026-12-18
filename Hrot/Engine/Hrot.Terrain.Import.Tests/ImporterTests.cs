@@ -859,13 +859,17 @@ public class ImporterTests : IDisposable
     {
         var mini = new MiniSet
         {
-            Woods = new() { new AreaFeature(new (double, double)[] { (-50, -50), (0, -50), (0, 0), (-50, 0), (-50, -50) }, null, 80.0) },
+            Woods = new() { new AreaFeature(new (double, double)[] { (-50, -50), (0, -50), (0, 0), (-50, 0), (-50, -50) }, null, 80.0, "burnt") },   // CE-12023: a look mark
             Water = new() { new AreaFeature(new (double, double)[] { (20, 20), (40, 20), (40, 40), (20, 40), (20, 20) }, "lake") },
             Scrub = new() { new AreaFeature(new (double, double)[] { (60, 60), (70, 60), (70, 70), (60, 70), (60, 60) }, "scrub") },
             Trees = { (10, 10, 0), (-20, -20, 0), (500, 500, 0) },
         };
-        var (_, world, rep) = await Import(mini);
+        var (folder, world, rep) = await Import(mini);
         var forest = world.Surfaces.Single(s => s.Type == TerrainSurfaceType.Forest);
+        // ⭐ CE-12023 — a wood's LOOK mark (an image generator's "burnt", U-31) reaches the world file beside its density; HROT's simulation reads the density only
+        using (var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Directory.GetFiles(folder, "*.world.geojson").Single())))
+            Assert.Contains(doc.RootElement.GetProperty("features").EnumerateArray(), f => f.GetProperty("properties").TryGetProperty("surface", out var sf) && sf.GetString() == "forest"
+                && f.GetProperty("properties").TryGetProperty("look", out var lk) && lk.GetString() == "burnt");
         Assert.Equal(80f, forest.Density); Assert.Equal(new Vector2(50, 50), forest.Min); Assert.Equal(new Vector2(100, 100), forest.Max);   // −(−100)
         Assert.Single(world.Surfaces, s => s.Type == TerrainSurfaceType.Water);
         Assert.Equal(1, rep.WoodsPolygons); Assert.Equal(0, rep.WoodsFromPoints); Assert.Equal(1, rep.ScrubSkipped);

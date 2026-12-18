@@ -62,6 +62,13 @@ def find_assets(project):
     found["loneTrees"] = [game(p) for p in sorted(glob.glob(os.path.join(content, "**", "SimpleWind", "SM_EuropeanBeech_Field_01.uasset"), recursive=True))
                           + sorted(glob.glob(os.path.join(content, "**", "SimpleWind", "SM_EuropeanBeech_Forest_0[3-5].uasset"), recursive=True))]
     found["shrubs"] = [game(p) for p in sorted(glob.glob(os.path.join(content, "**", "SimpleWind", "SM_EuropeanBeech_Sapling_0[1-4].uasset"), recursive=True))]
+    # U-31 a BURNT wood (user 2026-12-18): the Megascans burnt forest floor, burnt standing trees / trunks / stumps, lying logs (burnt + the Nordic log)
+    def model(name):   # a Megascans 3D asset: its folder starts with the human name; the medium tier's static mesh
+        return [game(h) for h in sorted(glob.glob(os.path.join(content, "**", "3D", name + "_*", "**", "StaticMeshes", "*.uasset"), recursive=True))]
+    found["burntFloor"] = surface("Burnt_Forest_Floor")
+    found["camoFabric"] = one("MI_CamouflageFabric01B.uasset")   # U-30: the thin roof (HROT "branches": branches or a camouflage net, VT-6)
+    found["burntTrees"] = model("Burnt_Tree")   # Burnt_Tree_*, Burnt_Tree_Trunk_*, Burnt_Tree_Stump_*
+    found["burntLogs"] = model("Burnt_Log") + model("Nordic_Forest_Tree_Log_Large")
     return found
 
 
@@ -118,6 +125,8 @@ def main():
     # {"steepSurface": "forestFloor" | "soil"}: steep ground drawn as earth, not rock - a steppe terrain whose only steep slopes are dug (trench walls, ditch
     # banks; user 2026-12-18: "no one would dug trenches into a hard rock"); default "rock" (a real cliff: Stechovice's valley)
     job["steepSurface"] = opts.get("steepSurface", "rock")
+    for key, fn_ in (("burntTall", f"{name}.burnt-tall.bin"), ("burntTrunk", f"{name}.burnt-trunk.bin"), ("burntStump", f"{name}.burnt-stump.bin"), ("burntLogs", f"{name}.burntlogs.bin")):   # U-31 (terrain-to-unreal writes them for a burnt wood)
+        if os.path.exists(os.path.join(folder, fn_)): job[key] = fwd(os.path.join(folder, fn_))
     if os.path.exists(rm) and opts.get("roadMeshes", True):
         job["roadMeshes"] = json.load(open(rm, encoding="utf-8")); job["roadMeshDir"] = fwd(os.path.join(folder, "roads"))
     bm = os.path.join(folder, f"{name}.buildings-mesh.json")

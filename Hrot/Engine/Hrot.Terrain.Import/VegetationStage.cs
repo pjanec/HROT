@@ -5,7 +5,7 @@ using Fdp.Toolkit.Terrain;
 
 namespace Hrot.Terrain.Import;
 
-internal sealed record Wood(IReadOnlyList<(double X, double Y)> Ring, double Density);
+internal sealed record Wood(IReadOnlyList<(double X, double Y)> Ring, double Density, string? Look = null);   // ⭐ CE-12023 — Look: an image generator's mark (a wood "burnt")
 
 internal sealed class VegetationResult
 {
@@ -27,7 +27,7 @@ internal static class VegetationStage
         if (set.Has(InputSetLayout.Woods))
         {
             foreach (var a in set.ReadAreas(InputSetLayout.Woods))
-                res.Woods.Add(new Wood(a.Ring.Take(a.Ring.Count - 1).Select(p => (Math.Round(p.X - swX, 3), Math.Round(p.Y - swY, 3))).ToList(), a.Density ?? TerrainWoods.DefaultDensity));
+                res.Woods.Add(new Wood(a.Ring.Take(a.Ring.Count - 1).Select(p => (Math.Round(p.X - swX, 3), Math.Round(p.Y - swY, 3))).ToList(), a.Density ?? TerrainWoods.DefaultDensity, a.Look));
             rep.WoodsPolygons = res.Woods.Count;
             foreach (var (x, y, _) in trees) AddLone(res, x - swX, y - swY, width, height);
         }

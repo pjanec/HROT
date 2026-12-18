@@ -46,7 +46,11 @@ EDGE = 30.0                                   # nothing within this of the terra
 TRENCH1_SHIFT = 8.0                           # trench 1 is moved this far NORTH (toward the enemy) off the mapped line: the mapped ditch runs ON the
                                               #   field track beside the windbreak, and a V is cut away where a road corridor runs (42 % of it, measured
                                               #   2026-12-18); 8 m north it lies along the windbreak's forward edge (14 m left on roads = the crossings)
-WINDBREAK_WIDTH, WINDBREAK_DENSITY = 40.0, 1000.0   # a wood narrower than this (mean: 2 x area / perimeter) is a shelterbelt: trees / ha
+WINDBREAK_WIDTH, WINDBREAK_DENSITY = 40.0, 1000.0
+BURNT_ALONG, BURNT_REACH, BURNT_DENSITY = (0.305, 0.513), 45.0, 150.0   # the burnt stretch of trench 1's windbreak (user 2026-12-18: "burnt wood/tree line"):
+                                              #   the woods within BURNT_REACH m of trench 1 between these fractions of its length (~750 m, wood 13 -
+                                              #   NOT row 5's belt), split off as their own wood, look "burnt", 150 standing dead trees / ha (bare
+                                              #   trunks hide far less than a leafy belt: HROT's sight check must agree with the picture)   # a wood narrower than this (mean: 2 x area / perimeter) is a shelterbelt: trees / ha
 
 
 def windbreaks(input_dir):
@@ -56,9 +60,47 @@ def windbreaks(input_dir):
     n, ha = 0, 0.0
     for f in doc["features"]:
         g = Polygon(f["geometry"]["coordinates"][0], f["geometry"]["coordinates"][1:])
+        if (f.get("properties") or {}).get("look") == "burnt": continue   # a burnt wood keeps its own density
         if 2 * g.area / max(g.length, 1e-9) < WINDBREAK_WIDTH:
             f.setdefault("properties", {})["density"] = WINDBREAK_DENSITY
             n += 1; ha += g.area / 1e4
+    with open(path, "w", encoding="utf-8", newline="\n") as fo:
+        json.dump(doc, fo, separators=(",", ":"))
+    return n, ha
+
+
+def burn(input_dir, line):
+    """Split off the burnt stretch (BURNT_*) of the woods along <line> as their own woods, look "burnt" (idempotent: once a burnt wood exists, nothing).
+    Returns (count, hectares)."""
+    from shapely.ops import substring
+    from shapely.geometry.polygon import orient
+    path = os.path.join(input_dir, "vegetation", "woods.geojson")
+    doc = json.load(open(path, encoding="utf-8"))
+    def ring(r):   # the importer's rule: exterior counter-clockwise, holes clockwise (shapely's cuts come out either way)
+        return [[round(x, 2), round(y, 2)] for x, y in r.coords]
+    def oriented(pg):
+        pg = orient(pg, 1.0)
+        return {"type": "Polygon", "coordinates": [ring(pg.exterior)] + [ring(r) for r in pg.interiors]}
+    if any((f.get("properties") or {}).get("look") == "burnt" for f in doc["features"]):
+        for f in doc["features"]:   # (repairs a file an earlier run wrote clockwise)
+            f["geometry"] = oriented(Polygon(f["geometry"]["coordinates"][0], f["geometry"]["coordinates"][1:]))
+        with open(path, "w", encoding="utf-8", newline="\n") as fo:
+            json.dump(doc, fo, separators=(",", ":"))
+        b = [Polygon(f["geometry"]["coordinates"][0]) for f in doc["features"] if f["properties"].get("look") == "burnt"]
+        return len(b), sum(x.area for x in b) / 1e4
+    zone = substring(line, BURNT_ALONG[0], BURNT_ALONG[1], normalized=True).buffer(BURNT_REACH)
+    out, n, ha = [], 0, 0.0
+    for f in doc["features"]:
+        g = Polygon(f["geometry"]["coordinates"][0], f["geometry"]["coordinates"][1:])
+        if not g.intersects(zone): out.append(f); continue
+        for part, burnt in ((g.difference(zone), False), (g.intersection(zone), True)):
+            for pg in parts(part):
+                if pg.geom_type != "Polygon" or pg.area < 20: continue
+                props = dict(f.get("properties") or {})
+                if burnt:
+                    props["look"] = "burnt"; props["density"] = BURNT_DENSITY; n += 1; ha += pg.area / 1e4
+                out.append({"type": "Feature", "properties": props, "geometry": oriented(pg)})
+    doc["features"] = out
     with open(path, "w", encoding="utf-8", newline="\n") as fo:
         json.dump(doc, fo, separators=(",", ":"))
     return n, ha
@@ -195,6 +237,8 @@ def main():
     for f in feats:
         kinds[f["properties"]["mode"]] = kinds.get(f["properties"]["mode"], 0) + 1
     print(f"ground.geojson: {len(feats)} features {kinds}; trench 1 {main_line.length:.0f} m, trench 2 {t2.length:.0f} m")
+    bn, bha = burn(a.input, main_line)
+    print(f"woods.geojson: {bn} burnt woods ({bha:.1f} ha) along trench 1 at {BURNT_DENSITY:.0f} trees / ha")
     wn, wha = windbreaks(a.input)
     print(f"woods.geojson: {wn} windbreaks ({wha:.1f} ha) at {WINDBREAK_DENSITY:.0f} trees / ha")
     subprocess.check_call([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "input-set-native-heights.py"), a.input, "--rehash-only"])
