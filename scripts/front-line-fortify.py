@@ -6,7 +6,7 @@
 The place is real (OSM + Copernicus GLO-30, south of Robotyne, Zaporizhzhia oblast); the earthworks are authored on top as the terrain's OWN ground
 features (input set ground/ground.geojson -> the importer -> world `ground` features, carved on load, R-11028), along the REAL lines:
 
-  trench 1      the first line: a zig-zag trench (bays) along the mapped trench / windbreak on the ridge (OSM barrier=ditch 1208601162 + 1263849772,
+  trench 1      the first line: a zig-zag trench (bays) 8 m north of the mapped trench / windbreak on the ridge (off the field track) (OSM barrier=ditch 1208601162 + 1263849772,
                 joined along the windbreak east of the road); foxholes every 60 m, 7 m in front (north)
   strongpoint   every other OSM barrier=ditch inside the box, kept as mapped (the zig-zag cluster where the line crosses the Orikhiv-Tokmak road)
   at-ditch      an anti-tank ditch 450 m in front of trench 1 (the research's 300-600 m), offset from it and smoothed; a spoil berm 10 m behind it (south)
@@ -43,6 +43,9 @@ FOXHOLE_EVERY, FOXHOLE_AHEAD = 60.0, 7.0
 AT_AHEAD, BERM_AHEAD = 450.0, 440.0           # in front (north) of trench 1; the spoil berm on the defender's side of the ditch
 TRENCH2_NEAR = (-200.0, -1100.0)             # a point on the diagonal windbreak the second line follows
 EDGE = 30.0                                   # nothing within this of the terrain's edge
+TRENCH1_SHIFT = 8.0                           # trench 1 is moved this far NORTH (toward the enemy) off the mapped line: the mapped ditch runs ON the
+                                              #   field track beside the windbreak, and a V is cut away where a road corridor runs (42 % of it, measured
+                                              #   2026-12-18); 8 m north it lies along the windbreak's forward edge (14 m left on roads = the crossings)
 WINDBREAK_WIDTH, WINDBREAK_DENSITY = 40.0, 1000.0   # a wood narrower than this (mean: 2 x area / perimeter) is a shelterbelt: trees / ha
 
 
@@ -133,6 +136,7 @@ def main():
         east = LineString(list(east.coords)[::-1])
     main_line = LineString(list(west.coords) + list(east.coords) + [TRENCH1_EAST_END]).intersection(inner)
     main_line = max(parts(main_line), key=lambda g: g.length)
+    main_line = max(parts(main_line.offset_curve(TRENCH1_SHIFT)), key=lambda g: g.length)   # + = left of west->east = north (TRENCH1_SHIFT)
     feats.append(feature(zigzag(main_line, BAY_SWING, BAY), "ditch", "trench 1", order=3))
     d, k = FOXHOLE_EVERY / 2, 1
     while d < main_line.length:

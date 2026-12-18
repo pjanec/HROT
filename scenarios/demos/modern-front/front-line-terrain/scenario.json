@@ -15,8 +15,8 @@
        "behaviorName": "Order.Defend",
        "behaviorParams": {
         "Position": [
-         1284.0,
-         1938.4,
+         1290.0,
+         1947.1,
          0
         ],
         "SearchRadius": 30,
@@ -44,9 +44,9 @@
    },
    "SimTransform": {
     "Position": [
-     1284.0,
-     1918.4,
-     147.26
+     1290.0,
+     1927.1,
+     147.63
     ],
     "Rotation": [
      0,
@@ -121,9 +121,9 @@
    },
    "SimTransform": {
     "Position": [
-     1284.0,
-     1924.2,
-     147.51
+     1290.0,
+     1932.9,
+     147.87
     ],
     "Rotation": [
      0,
@@ -314,9 +314,9 @@
    },
    "SimTransform": {
     "Position": [
-     1281.0,
-     1922.2,
-     147.44
+     1287.0,
+     1930.9,
+     147.77
     ],
     "Rotation": [
      0,
@@ -507,9 +507,9 @@
    },
    "SimTransform": {
     "Position": [
-     1281.0,
-     1919.2,
-     147.32
+     1287.0,
+     1927.9,
+     147.65
     ],
     "Rotation": [
      0,
@@ -700,9 +700,9 @@
    },
    "SimTransform": {
     "Position": [
-     1281.0,
-     1916.2,
-     147.14
+     1287.0,
+     1924.9,
+     147.54
     ],
     "Rotation": [
      0,
@@ -889,9 +889,9 @@
    },
    "SimTransform": {
     "Position": [
-     1281.0,
-     1913.2,
-     146.96
+     1287.0,
+     1921.9,
+     147.42
     ],
     "Rotation": [
      0,
@@ -1082,9 +1082,9 @@
    },
    "SimTransform": {
     "Position": [
-     1287.0,
-     1922.2,
-     147.43
+     1293.0,
+     1930.9,
+     147.7
     ],
     "Rotation": [
      0,
@@ -1275,9 +1275,9 @@
    },
    "SimTransform": {
     "Position": [
-     1287.0,
-     1919.2,
-     147.3
+     1293.0,
+     1927.9,
+     147.57
     ],
     "Rotation": [
      0,
@@ -1468,9 +1468,9 @@
    },
    "SimTransform": {
     "Position": [
-     1287.0,
-     1916.2,
-     147.12
+     1293.0,
+     1924.9,
+     147.44
     ],
     "Rotation": [
      0,
@@ -1657,9 +1657,9 @@
    },
    "SimTransform": {
     "Position": [
-     1287.0,
-     1913.2,
-     146.95
+     1293.0,
+     1921.9,
+     147.31
     ],
     "Rotation": [
      0,
@@ -1845,9 +1845,9 @@
    },
    "SimTransform": {
     "Position": [
-     763.9,
-     1893.5,
-     146.91
+     768.2,
+     1901.4,
+     147.48
     ],
     "Rotation": [
      0,
@@ -2258,8 +2258,8 @@
    "SimTransform": {
     "Position": [
      1083.0,
-     2476.9,
-     142.94
+     2485.2,
+     143.01
     ],
     "Rotation": [
      0,
@@ -2301,14 +2301,14 @@
        ]
       },
       {
-       "taskId": "8e1cba47-d1cf-575b-8fd1-22a6dcfaafee",
+       "taskId": "a5f9404d-0f78-5aa8-b8e5-bb3a1814d0d3",
        "executingEngine": "",
        "behaviorName": "MoveToLocation",
        "behaviorParams": {
         "arrivalRadius": 1,
         "target": [
          1083.0,
-         2276.9,
+         2285.2,
          0
         ],
         "speed": 8
@@ -3057,6 +3057,6 @@
     ]
    }
   },
-  "Description": "What: the modern-front terrain front-line (CE-13019, R-4407) - 4 x 4 km of real farmland south of Robotyne (OSM + Copernicus GLO-30, 1 m) with its authored earthworks (input set ground/ground.geojson: trench 1 along the ridge windbreak, the mapped strongpoint, an anti-tank ditch 450 m in front, trench 2 behind). Infantry Squad 1 (9 men) is ordered to DEFEND trench 1 at [1284.0, 1938.4]; Blue Trench stands in a bay of trench 1; Blue Runner is ordered along trench 2 end to end; Tank Across Ditch is sent from 100 m north of the anti-tank ditch to 100 m south of it; Blue Treeline crouches in a N-S windbreak and Blue Open in the field, both ~300 m from Red Watcher. Judge: (1) the terrain loads and the squad spawns (9 men alive at 5 s); (2) the man in the trench is in a fighting position (FP-1, depth > 0.5 m); (3) the runner keeps to trench 2 (never in the open 15 m behind it) and gets along it; (4) the tank never drives through the ditch floor and moves; (5) the tree line hides the crouched man (never seen) while the man in the open is seen. Load time is reported, not judged (VG-1). Check: scripts/scenario-regression.sh front-line-terrain"
+  "Description": "What: the modern-front terrain front-line (CE-13019, R-4407) - 4 x 4 km of real farmland south of Robotyne (OSM + Copernicus GLO-30, 1 m) with its authored earthworks (input set ground/ground.geojson: trench 1 along the ridge windbreak, the mapped strongpoint, an anti-tank ditch 450 m in front, trench 2 behind). Infantry Squad 1 (9 men) is ordered to DEFEND trench 1 at [1290.0, 1947.1]; Blue Trench stands in a bay of trench 1; Blue Runner is ordered along trench 2 end to end; Tank Across Ditch is sent from 100 m north of the anti-tank ditch to 100 m south of it; Blue Treeline crouches in a N-S windbreak and Blue Open in the field, both ~300 m from Red Watcher. Judge: (1) the terrain loads and the squad spawns (9 men alive at 5 s); (2) the man in the trench is in a fighting position (FP-1, depth > 0.5 m); (3) the runner keeps to trench 2 (never in the open 15 m behind it) and gets along it; (4) the tank never drives through the ditch floor and moves; (5) the tree line hides the crouched man (never seen) while the man in the open is seen. Load time is reported, not judged (VG-1). Check: scripts/scenario-regression.sh front-line-terrain"
  }
 }
