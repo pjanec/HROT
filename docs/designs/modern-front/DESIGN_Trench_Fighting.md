@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-18
-build-state: READY-TO-BUILD — every decision APPROVED: TF-1′, TF-2′, TF-3, TF-4′, TF-6…TF-19 and the scenarios (R-4412, R-4413, R-4414); TF-5 resolved into TF-11…TF-14; independent review DONE (§11) — its corrections folded in; U-1 / U-2 (§11.3) await the user; not yet dispatched
-current-answer: §11 the independent review · §10 converging squads · §9 the user's review (TF-1 format, trench networks and bunkers, the defender's sixth sense, natural cover) · §2 module diagram · §3 classes · §4 TrenchClear · §5 TrenchDefend · §6 the hand-held jammer and direction finding · §7 decisions · §8 scenarios
+build-state: READY-TO-BUILD — every decision APPROVED: TF-1′, TF-2′, TF-3, TF-4′, TF-6…TF-19 and the scenarios (R-4412, R-4413, R-4414); TF-5 resolved into TF-11…TF-14; independent review DONE (§11) — its corrections folded in; U-1 / U-2 APPROVED (R-4415); §12 stages and tasks — DISPATCHED: backend CE-13042…CE-13048, behaviors CE-13049…CE-13054
+current-answer: §12 stages and tasks · §11 the independent review · §10 converging squads · §9 the user's review (TF-1 format, trench networks and bunkers, the defender's sixth sense, natural cover) · §2 module diagram · §3 classes · §4 TrenchClear · §5 TrenchDefend · §6 the hand-held jammer and direction finding · §7 decisions · §8 scenarios
 stale-below: nothing
 known-rot: none
 known-conflict: the conversation the user brought (Gemini, unsourced) puts the grenade with man #1; the research (RUSI, sourced) puts it with #2 — TF-3 follows RUSI
@@ -364,3 +364,60 @@ are what keeps the squads alive, as for real.
 |---|---|---|
 | **U-1** | ⭐ **friendly jammers**: the research says a side's own EW also downs its OWN radio drones unless a deconfliction window is scheduled (L76, L167); today `DroneJamming` spares its own side | ⭐ follow the research: a jammer downs EVERY radio drone in its bubble; a scenario option *"deconflicted"* (own drones spared) for simpler scenarios — it changes existing behaviour, so it is the user's call |
 | **U-2** | **how fast a jammer is located**: the research: *"within a few emissions"* (L76); the existing system: 30 s continuous; my earlier lean: 60 s within 5 min | ⭐ use the existing 30 s (one system), tunable per scenario; the strike after it goes through the kill chain with the scenario's delay (D-5) |
+
+## 12. Stages and tasks *(user `2026-12-18`: "U-1 and U-2 approved. pls break the work to stages and tasks")*
+
+```mermaid
+graph LR
+  subgraph S1["Stage 1 - foundations (backend)"]
+    B1["CE-13042 grenade check counts the earth"]
+    B2["CE-13043 trench corners as EQS answers"]
+  end
+  subgraph S2["Stage 2 - trench fighting (behaviors)"]
+    H1["CE-13049 TrenchClear"]
+    H2["CE-13050 TrenchDefend"]
+    H4["CE-13052 challenge / answer + corner rule"]
+    H3["CE-13051 ClearTrench platoon play + link-up"]
+  end
+  subgraph S3["Stage 3 - bunkers and the jammer"]
+    B5["CE-13045 bunkers (backend)"]
+    H6["CE-13054 bunker handover to ClearRoom (behaviors)"]
+    B3["CE-13044 hand jammer + emission + friendly EW (backend)"]
+    H5["CE-13053 UseJammer (behaviors)"]
+  end
+  subgraph S4["Stage 4 - natural cover (backend)"]
+    B6["CE-13046 fallen trunks as logs"]
+    B7["CE-13047 cover database refresh"]
+    B8["CE-13048 foliage / season / burnt"]
+  end
+  PRE["done or queued: V trench (CE-13036..39), climb opening (CE-13040), occupy / leave (CE-13015, CE-13017), foxhole fire (CE-3586)"] --> H1
+  B1 --> H1
+  B2 --> H1
+  B2 --> H2
+  H1 --> H3
+  B2 --> H3
+  H4 --> H3
+  B5 --> H6
+  H1 --> H6
+  B3 --> H5
+  B6 --> B7
+```
+*What the picture shows: Stage 1 is small and is the only thing behaviors waits for; the bunker (CE-13045) also carries the drone team post
+(R-4409, CE-13027), and the jammer (CE-13044) builds on the existing direction finding — no stage needs a new system beside an old one.*
+
+| stage | task | lane | what | scenario (rows in §8 / §10) | needs |
+|---|---|---|---|---|---|
+| 1 | **CE-13042** | backend | `GrenadeRules.Hurts` counts the terrain shadow (R-4) | rail: a thrower 3 m from a bend may throw round it | — |
+| 1 | **CE-13043** | backend | `TrenchSections` + cover kinds 3–6 + EQS `TrenchAhead` / `TrenchCornersNear` / `TrenchDistance`; heading in `SignatureToken`, nearest-first score (TF-1′, R-2, R-3, R-8) | rails | V trench (done) |
+| 2 | **CE-13049** | behaviors | `TrenchClear`: legs by fire, corners by grenade, junction rear guard, role succession, two-man team (TF-2′, R-9, R-10) | `front-trench-clear` | CE-13042, CE-13043, CE-13040 |
+| 2 | **CE-13050** | behaviors | `TrenchDefend` with WatchCorner (the sixth sense) for trench lines (TF-4′, R-11) | `front-trench-defend` | CE-13043 |
+| 2 | **CE-13052** | behaviors | the CHALLENGE / ANSWER calls (exempt from hush / alone) and the corner rule by knowledge (TF-18, TF-19, R-7) | inside `front-trench-linkup` | — |
+| 2 | **CE-13051** | behaviors | the platoon's `ClearTrench` play: branches, limits, link-up point; progress up, "hold" down (TF-15, TF-17) | `front-trench-linkup` | CE-13049, CE-13052, CE-13043 |
+| 3 | **CE-13045** | backend | bunkers: a one-room building sunk to the board level, its door on the trench; the drone team post is one (TF-11) | rails + `front-team-post` | V trench |
+| 3 | **CE-13054** | behaviors | the file hands a bunker to `ClearRoom` at its door | inside `front-trench-clear` | CE-13045, CE-13049 |
+| 3 | **CE-13044** | backend | the hand jammer device; jammers carry the emission record `EmitterLocatingSystem` reads (R-1); on / off by command (R-5); a jammer downs every radio drone, own side's too, unless the scenario says "coordinated" (U-1); located after 30 s (U-2) | `front-jammer-tracked`, `front-jammer-vs-fibre` | — |
+| 3 | **CE-13053** | behaviors | `UseJammer`: on when attacked, off 20 s after the last drone | `front-jammer-burst` | CE-13044 |
+| 4 | **CE-13046** | backend | a felled trunk lies as a log (cover, small obstacle); an authored fallen-trunk feature (TF-12) | rail + a tree-line scenario | — |
+| 4 | **CE-13047** | backend | the cover database refreshed per cell, swapped in the serial pre-pass (TF-13, R-6) | rail | CE-13046 |
+| 4 | **CE-13048** | backend | a foliage factor per wood / tree line, a scenario season, burnt (TF-14) | `front-line-terrain` row variant | — |
+| later | **CE-13055** | — | *"realistic friendly fire"*: friend checks see only known friends (TF-16) | — | Stage 2 |
