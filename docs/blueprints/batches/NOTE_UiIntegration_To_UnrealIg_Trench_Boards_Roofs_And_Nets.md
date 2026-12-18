@@ -38,6 +38,12 @@ explicit base (clutter) arrive with `BaseZ = 0` — stand those on the ground as
   `DPS_TerrainPart` like a scenario's, keyed by their label; its carved ground stays in `hrot-ig-export ground`, its houses in `panels`.
 - **Boards under a road** are not cut where a road crosses a trench (backend CE-3585).
 
+## Also changed under you (not about trenches)
+
+- The entity-type record (`GET /tkb/types/{id}` shape, on the gateway's TKB topic) no longer has a `StrideRenderModelDefDto` descriptor: HROT retired
+  Stride (CE-6561) and kept its engine-neutral half as **`CollisionShapeDto`** (kind, radius, height, box half-extents; CE-6562). The model / skeleton
+  asset names are gone. If you read the old one for a body's height or radius, read `CollisionShapeDto` instead (gateway T-103).
+
 ## Try it
 
 `front-netted-road` (a 100 m net over a road; an FPV bursts on it and tears a bay) and `front-dugout-vs-bomber` / `front-trench-occupy` (the V,
