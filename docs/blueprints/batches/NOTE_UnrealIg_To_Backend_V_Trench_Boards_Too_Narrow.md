@@ -34,3 +34,16 @@ seen and closes the slot on every straight run; or derive it from the V (`2 · V
 `VDepth` if that changes. ⚠ Check the navmesh: a board edge buried under the wall's earth must not become walkable (it has earth above it).
 I draw whatever `PartsOf` lists — nothing changes on my side; the Unreal floor now takes the dug-soil colour (user: never a light surface a soldier
 stands out on).
+
+## Addendum `2026-12-18` — a PLAYER-driven soldier
+
+🔒 User: *"the soldier can be controlled by the player, by human, and that might not follow the navmesh limitations … if he gets between the board
+and the side of the V-shaped hole, he still might get stuck there or fall down."*
+
+Read, not run: `ManualMotion.KeepOnNavmesh` (CE-3181, `FDP/Toolkits/Fdp.Toolkits/CarKinem/Controllers/ManualMotion.cs:57-76`) keeps a manual
+person's step on the walkable mesh (slide / refuse) — so a player should not walk into the slot. Two things I could not settle and that the wider
+board would make moot:
+1. `:67` — a body ALREADY off the mesh moves free. Anything that puts him there (a spawn / teleport / blast push / a replica's correction into the
+   slot) leaves him in the V under the boards, 0.3–2.5 m down, with nothing to bring him back. ⇒ worth a rail: a possessed man placed in the slot.
+2. With only the board band walkable and the climb links closed unless the mover carries the modifier, **can a possessed soldier climb out of a
+   trench at all?** A player expects to (W at the wall). Not asked of me; flagged because the user is thinking about the player in a trench.
