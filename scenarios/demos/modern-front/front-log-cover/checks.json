@@ -1,5 +1,5 @@
 {
- "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 CE-13046 (TF-12, \u00a714 VS-2/VS-3). Both Blues are put PRONE at 1 s (StanceIntent). Rows (1)(3) are REALISM rows on the terrain (strict); (2)(4) are the controls that keep them honest.",
+ "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 CE-13046 (TF-12, \u00a714 VS-2/VS-3). Blue Log is put PRONE at 1 s (StanceIntent). (1) is the REALISM row on the terrain (strict; red with the log moved away, measured); (2) is the control. \u26d4 No 'never seen behind the log' row: a prone man is never seen at 21 m even in the open (CE-3588) \u2014 it could not fail.",
  "runFor": 30,
  "golden": false,
  "do": [
@@ -8,18 +8,6 @@
    "at": 1,
    "set": {
     "who": "Blue Log",
-    "component": "StanceIntent",
-    "patch": {
-     "TargetStance": "Prone",
-     "Version": 1
-    }
-   }
-  },
-  {
-   "name": "Blue Open lies down",
-   "at": 1,
-   "set": {
-    "who": "Blue Open",
     "component": "StanceIntent",
     "patch": {
      "TargetStance": "Prone",
@@ -38,28 +26,11 @@
    "after": 3
   },
   {
-   "name": "(2) the control: past the log's end Blue Open has none",
-   "on": "cover",
-   "who": "Blue Open",
-   "is": "open",
-   "m": 1,
-   "after": 3
-  },
-  {
-   "name": "(3) lying behind the log, Blue Log is never seen by Red Watcher",
-   "never": {
-    "on": "exposed",
-    "who": "Blue Log",
-    "by": "Red Watcher"
-   },
-   "after": 5
-  },
-  {
-   "name": "(4) the control: Red Watcher 2 sees Blue Open lying in the open",
+   "name": "(2) the control: standing, Blue Log is seen by Red North in the first second",
    "on": "exposed",
-   "who": "Blue Open",
-   "by": "Red Watcher 2",
-   "after": 5
+   "who": "Blue Log",
+   "by": "Red North",
+   "before": 1
   }
  ]
 }

@@ -637,4 +637,8 @@ becomes a part (Unreal draws it from `FelledTrees`); an authored log is a featur
 
 Rails (`TreeFellingTests`): `CE13046_AFelledTrunk_LiesAsALogAlongItsFall_ItHidesAManLyingBehindIt_BeforeAndAfterTheRebake` ·
 `CE13046_TheLogLiesWhereTheTreeFell_AndItsPiecesAreBuiltOncePerWorld` (0 bytes allocated per query) · `CE13046_AnAuthoredLog_IsALogClutterItem_TheSizeAFelledTreeLiesAs`.
+Scenario `front-log-cover` (solid-yard, flat): (1) a man at the authored log has a cover point within 1 m — 🔴 red with the log moved away (measured); (2) the control: standing,
+he is seen at once. ⚠ Not judged: *"never seen lying behind it"* — a man lying down at 21 m is not seen even in the open (measured, both with and without the log) ⇒ the row
+could not fail; filed as **CE-3588** (perception). The felled half has no scenario: a felling needs a blast ≥ 2 kg (it kills a man lying 10 m off) or an operator's hull
+(AI hulls go round a tree, R-4241) — the rails carry it.
 
