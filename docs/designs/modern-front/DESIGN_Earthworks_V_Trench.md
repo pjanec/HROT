@@ -145,3 +145,5 @@ hidden or exposed by the real shape, at every angle (the sight and fire traces n
 
 **Deviations (stated):**
 ① the boards under a road corridor are not cut — only the V's ground is (a V stops at a road; its boards stay below the level road, a walkable island reaching nothing). ② the `ditch` / `foxhole` presets' old plain-cover ring (CE-4593 G-27) is gone for a V: the cover is the fighting positions on the boards. ③ the climb links exist and are closed; the ORDER that opens them is behaviors' CE-13040 — until it lands, `front-trench-exit` / `front-trench-assault` keep their pre-V rows.
+
+**User decision `2026-12-18` (VT-1, width):** the V is 2 m across at the top (about 2.8 m on a diagonal) and the 4 m is its DEPTH. Earth fill blocks that would narrow the open trench to 1 m are **DEFERRED, not built**: *"No need for earth walls. … We will first see what the ditches looks like with pure terrain grid approach without adding the walls first."* Revisit once the user has seen the pure-grid V.
