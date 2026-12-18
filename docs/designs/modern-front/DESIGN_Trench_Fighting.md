@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-18
-build-state: DESIGN — TF-1′, TF-2′, TF-3, TF-4′, TF-6…TF-14 and the §8 scenarios APPROVED (R-4412, R-4413); §10 converging squads (TF-15…TF-19) awaits the user; not dispatched
-current-answer: §10 converging squads · §9 the user's review (TF-1 format, trench networks and bunkers, the defender's sixth sense, natural cover) · §2 module diagram · §3 classes · §4 TrenchClear · §5 TrenchDefend · §6 the hand-held jammer and direction finding · §7 decisions · §8 scenarios
+build-state: READY-TO-BUILD — every decision APPROVED: TF-1′, TF-2′, TF-3, TF-4′, TF-6…TF-19 and the scenarios (R-4412, R-4413, R-4414); TF-5 resolved into TF-11…TF-14; independent review pending (§11); not yet dispatched
+current-answer: §11 the independent review · §10 converging squads · §9 the user's review (TF-1 format, trench networks and bunkers, the defender's sixth sense, natural cover) · §2 module diagram · §3 classes · §4 TrenchClear · §5 TrenchDefend · §6 the hand-held jammer and direction finding · §7 decisions · §8 scenarios
 stale-below: nothing
 known-rot: none
 known-conflict: the conversation the user brought (Gemini, unsourced) puts the grenade with man #1; the research (RUSI, sourced) puts it with #2 — TF-3 follows RUSI
@@ -175,7 +175,7 @@ kill chain; switching off early is the soldier's real choice.*
 | who finds it | a **side-level setting** (the scenario's "enemy EW direction finding: on / off, fix time, accuracy") — no direction-finding entity in this slice | ⏭ later: a DF team entity that can be found and killed |
 | every jammer | the SAME emission rule for the vehicle jammer and the drone team post's jammer | one rule, R-4409's post included |
 
-## 7. Decisions (leans — the user approves)
+## 7. Decisions — ✅ approved (TF-1/2/4 as revised in §9; TF-5 resolved by TF-11…TF-14)
 
 | # | decision | lean | rejected |
 |---|---|---|---|
@@ -288,7 +288,7 @@ or corner) agreed beforehand; the converging elements meet at a **link-up point*
 with a **recognition signal** (a call and answer, a marker, a radio check) and only then they join; **nothing is thrown or fired past one's own
 limit** without contact.
 
-| # | decision (lean — the user approves) | why |
+| # | decision — ✅ APPROVED (R-4414) | why |
 |---|---|---|
 | **TF-15** | ⭐ **the link-up procedure as behaviour**: a platoon-level `ClearTrench` play (as `ClearBuilding` assigns rooms) gives each squad its branch and a LIMIT — a trench point from `TrenchAhead` (§9.1) — and names the link-up point; a squad stops at its limit and HOLDS; the one arriving second halts one corner short, signals, and joins on the answer; **no grenade past its own limit** even with no friend in the burst | it shows the real procedure, and it holds even when the engine's knowledge is made realistic (TF-16) |
 | **TF-16** | ⭐ **keep the engine's perfect friend checks as the safety net now**; ⏭ later a scenario setting *"realistic friendly fire"* that lets the grenade and fire checks see only friends the thrower KNOWS of (his squad, reported positions) — then a botched link-up can cost lives, as it does for real | the procedure first, the risk later and switchable; ⛔ never fratricide by accident of the code |
@@ -309,7 +309,7 @@ first to arrive holds · they join after the signal · no friend is hurt (a stri
 ⇒ the user's point holds: a squad at a corner does NOT know who is round it unless someone told it. The real answer is the three things below,
 and the corner rule follows from what the thrower KNOWS:
 
-| # | decision (lean — the user approves) | why |
+| # | decision — ✅ APPROVED (R-4414) | why |
 |---|---|---|
 | **TF-17** | ⭐ **radio, through the platoon** — each squad reports PROGRESS up as it takes a corner (the existing progress report); the platoon's `ClearTrench` play knows both squads' last corners and ORDERS the leading one to HOLD when the other is within two legs of it | the real link: squads talk to the platoon, not sideways; no new channel — the report and the order exist |
 | **TF-18** | ⭐ **shouting at the corner** — two new call kinds: a CHALLENGE ("who's there?") and its ANSWER (the agreed recognition word); a squad expecting friends shouts before rounding; an answer within earshot (25 m) ⇒ friends, join; ⚠ the enemy hears it too — a real risk the scenario can show | the existing callout policy, two more kinds |
@@ -317,3 +317,7 @@ and the corner rule follows from what the thrower KNOWS:
 
 ⚠ With today's perfect friend checks (TF-16) a mistake still cannot kill a friend; under *"realistic friendly fire"* it can — that is when TF-17…TF-19
 are what keeps the squads alive, as for real.
+
+## 11. Independent review
+
+*(pending — an independent reviewer checks the design against the research report and against the code it cites)*
