@@ -236,17 +236,35 @@ namespace Fdp.Toolkit.Terrain
         /// </summary>
         private static IEnumerable<JsonObject> Boards(string key, IReadOnlyList<Vector2> line, TerrainWorld baseWorld)
         {
+            int piece = 0;
             for (int i = 0; i + 1 < line.Count; i++)
             {
                 var a = line[i]; var b = line[i + 1]; var d = b - a; float len = d.Length(); if (len < 1e-3f) continue;
                 d /= len;
                 var n = new Vector2(-d.Y, d.X) * (DitchPresets.BoardWidth * 0.5f);
-                var a2 = i > 0 ? a - d * (DitchPresets.BoardWidth * 0.5f) : a; var b2 = i + 2 < line.Count ? b + d * (DitchPresets.BoardWidth * 0.5f) : b;
-                var ring = new[] { a2 + n, a2 - n, b2 - n, b2 + n };
-                var coords = new JsonArray();
-                foreach (var p in ring.Append(ring[0])) coords.Add(new JsonArray(Round(p.X), Round(p.Y), Round(baseWorld.GroundHeightAt(p.X, p.Y) - DitchPresets.BoardDepth)));
-                var props = new JsonObject { ["kind"] = "slab", ["material"] = DitchPresets.BoardMaterial, ["label"] = key + "/boards/" + i };   // ⭐ CE-11126 — named so an image generator draws boards, not a bridge deck
-                yield return Feature(props, new JsonObject { ["type"] = "Polygon", ["coordinates"] = new JsonArray(coords) });
+                // ⭐ CE-13056 — a board is a PLANE through its four corners: one slab per whole segment left a long run hanging off the 1.5 m under the ground of a rolling terrain; boards of ≤ BoardPieceM follow it
+                int pieces = Math.Max(1, (int)MathF.Ceiling(len / DitchPresets.BoardPieceM));
+                for (int j = 0; j < pieces; j++)
+                {
+                    var pa = a + d * (len * j / pieces); var pb = a + d * (len * (j + 1) / pieces);
+                    var a2 = (i > 0 || j > 0) ? pa - d * (DitchPresets.BoardWidth * 0.5f) : pa; var b2 = (i + 2 < line.Count || j + 1 < pieces) ? pb + d * (DitchPresets.BoardWidth * 0.5f) : pb;
+                    var ring = new[] { a2 + n, a2 - n, b2 - n, b2 + n };
+                    var coords = new JsonArray();
+                    foreach (var p in ring.Append(ring[0])) coords.Add(new JsonArray(Round(p.X), Round(p.Y), Round(baseWorld.GroundHeightAt(p.X, p.Y) - DitchPresets.BoardDepth)));
+                    var props = new JsonObject { ["kind"] = "slab", ["material"] = DitchPresets.BoardMaterial, ["label"] = key + "/boards/" + piece++ };   // ⭐ CE-11126 — named so an image generator draws boards, not a bridge
+                    yield return Feature(props, new JsonObject { ["type"] = "Polygon", ["coordinates"] = new JsonArray(coords) });
+                }
+                if (i > 0)
+                {
+                    // ⭐ CE-13056 — the JOINT: at an interior vertex the two rectangles leave a wedge on the OUTSIDE of the bend (a walker stepping there, hint z + 0.6, finds no board and drops to the V's bottom 2.5 m under them) — a 12-gon of the board's width fills it
+                    var joint = new JsonArray(); float r = DitchPresets.BoardWidth * 0.5f / MathF.Cos(MathF.PI / 12f);
+                    for (int k = 0; k <= 12; k++)
+                    {
+                        float t = (k % 12) * MathF.PI / 6f + MathF.PI / 12f; var p = a + new Vector2(MathF.Cos(t), MathF.Sin(t)) * r;
+                        joint.Add(new JsonArray(Round(p.X), Round(p.Y), Round(baseWorld.GroundHeightAt(p.X, p.Y) - DitchPresets.BoardDepth)));
+                    }
+                    yield return Feature(new JsonObject { ["kind"] = "slab", ["material"] = DitchPresets.BoardMaterial, ["label"] = key + "/boards/j" + i }, new JsonObject { ["type"] = "Polygon", ["coordinates"] = new JsonArray(joint) });
+                }
             }
         }
 

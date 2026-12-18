@@ -253,5 +253,91 @@ namespace Fdp.Toolkit.Terrain.Tests
             for (int i = 0; i + 1 < open; i++) if (w[i].Position.Z < -1f && w[i + 1].Position.Z > -0.5f) crossed = true;
             Assert.True(crossed, "the route goes up over the edge: a leg from the boards' level to the ground's");
         }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13056</c> (unreal-ig NOTE "a V-trench walker drops UNDER the boards") — the infantry navmesh over a V holds NO floor under the boards: every V trench at any heading
+        /// (0, 22.5, 30, 45, 67.5°), on a half-cell offset, and a zig-zag with corners, is baked; no poly whose centre lies within the V's footprint (1 m of its centreline) is more than 0.35 m
+        /// below the boards (the V's own bottom has 2.5 m of clearance under them — more than the 1.8 m agent — so its flatter triangles were walkable); a route along the zig-zag has every waypoint on the boards.
+        /// 🔴 Red-proof: the V ground left walkable for the infantry bake ⇒ polys 2.5 m under the boards.
+        /// </summary>
+        [Fact]
+        public void CE13056_NoInfantryNavmeshPolyLiesUnderTheBoards_AtAnyHeadingOffsetOrCorner()
+        {
+            Run(DugoutTestWorld.Flat(0f));
+            Run(Relief());   // the imported front-line terrain is not flat: its natural ground moves ±0.9 m over a few metres
+        }
+
+        private static TerrainWorld Relief()
+        {
+            int n = 201; var h = new float[n * n];
+            for (int j = 0; j < n; j++) for (int i = 0; i < n; i++) h[j * n + i] = 0.5f * MathF.Sin(i * 0.45f) + 0.4f * MathF.Cos(j * 0.35f + i * 0.15f) + 0.02f * i;
+            return new TerrainWorld { Name = "relief", BoundsMin = new Vector2(-100f), BoundsMax = new Vector2(100f), Height = new TerrainHeightGrid(new Vector2(-100f), 1f, n, n, h) };
+        }
+
+        private static void Run(TerrainWorld baseWorld)
+        {
+            var lines = new System.Collections.Generic.List<Vector2[]>();
+            float y = -70f;
+            foreach (float h in new[] { 0f, 22.5f, 30f, 45f, 67.5f })
+            {
+                float a = h * MathF.PI / 180f; var d = new Vector2(MathF.Cos(a), MathF.Sin(a));
+                var c = new Vector2(-60.5f, y + 0.5f);
+                lines.Add(new[] { c, c + d * 30f });
+                y += 22f;
+            }
+            lines.Add(new[] { new Vector2(10.5f, -59.5f), new Vector2(25.5f, -49.5f), new Vector2(40.5f, -59.5f), new Vector2(55.5f, -49.5f), new Vector2(70.5f, -59.5f) });   // the zig-zag, corners at 33.7° / 146.3°
+            var parts = new System.Collections.Generic.List<System.Text.Json.Nodes.JsonObject>();
+            for (int i = 0; i < lines.Count; i++)
+                parts.AddRange(FeatureExpander.OfKind(TerrainFeature.Ground, "t" + i, "ditch", 0f, 0f, 3, lines[i][0], lines[i], baseWorld, new TerrainAssets(), Array.Empty<string?>()));
+            var doc = new System.Text.Json.Nodes.JsonObject { ["type"] = "FeatureCollection", ["features"] = new System.Text.Json.Nodes.JsonArray(parts.Select(f => (System.Text.Json.Nodes.JsonNode)f.DeepClone()).ToArray()) };
+            var world = TerrainWorldMerge.Merge(baseWorld, TerrainWorldParser.Parse(doc.ToJsonString(), "overlay"));
+            var nav = (Fdp.Toolkit.Navigation.Recast.DotRecastNavmeshProvider)new Fdp.Toolkit.Navigation.Recast.RecastNavmeshFactory { TileCache = null }.Build(world)!;
+            Assert.True(nav.TryGetNavMesh(Fdp.Toolkit.Navigation.NavLayerMask.Infantry, out var mesh));
+            string dbg = ""; int inside = 0, low = 0; float lowest = 0f, highest = -99f;
+            for (int t = 0; t < mesh!.GetMaxTiles(); t++)
+            {
+                var tile = mesh.GetTile(t); if (tile?.data?.header == null) continue;
+                for (int pi = 0; pi < tile.data.header.polyCount; pi++)
+                {
+                    var poly = tile.data.polys[pi];
+                    if (poly.GetPolyType() == DotRecast.Detour.DtPolyTypes.DT_POLYTYPE_OFFMESH_CONNECTION) continue;
+                    float cx = 0, cy = 0, cz = 0, top = -999f;
+                    for (int v = 0; v < poly.vertCount; v++) { cx += tile.data.verts[poly.verts[v] * 3]; cy += tile.data.verts[poly.verts[v] * 3 + 1]; cz += tile.data.verts[poly.verts[v] * 3 + 2]; top = MathF.Max(top, tile.data.verts[poly.verts[v] * 3 + 1]); }
+                    cx /= poly.vertCount; cy /= poly.vertCount; cz /= poly.vertCount;   // Recast x, up, y
+                    float dist = float.MaxValue;
+                    foreach (var l in lines) for (int i = 0; i + 1 < l.Length; i++) dist = MathF.Min(dist, DistToSegment(new Vector2(cx, cz), l[i], l[i + 1]));
+                    if (dist > 1f) continue;
+                    inside++; highest = MathF.Max(highest, cy); lowest = MathF.Min(lowest, cy);
+                    if (top < baseWorld.GroundHeightAt(cx, cz) - DitchPresets.BoardDepth - 0.35f) low++;   // EVERY vertex of the poly under the boards
+                    if (top < baseWorld.GroundHeightAt(cx, cz) - DitchPresets.BoardDepth - 0.35f) dbg += $" [poly ({cx:0.00},{cz:0.00}) verts {poly.vertCount} top {top:0.00} nat {baseWorld.GroundHeightAt(cx, cz):0.00} ground {world.GroundHeightAt(cx, cz):0.00} dist {dist:0.00} area {poly.GetArea()}]";
+                }
+            }
+            Assert.True(inside > 0, "the boards' polys are inside the footprints");
+            Assert.True(low == 0, $"{low} of {inside} polys inside a V's footprint lie under the boards (lowest {lowest:0.00}, highest {highest:0.00}){dbg}");
+            // the BODY's floor: along every line (corners included) a man standing within 0.45 m of the centreline stands ON the boards, never on the V's bottom 2.5 m under them
+            int off = 0, tested = 0; string offs = "";
+            foreach (var l in lines)
+                for (int k = 0; k + 1 < l.Length; k++)
+                {
+                    float len = Vector2.Distance(l[k], l[k + 1]);
+                    for (float u = 0f; u <= len; u += 0.25f)
+                        for (float v = -0.45f; v <= 0.451f; v += 0.15f)
+                        {
+                            var dir = Vector2.Normalize(l[k + 1] - l[k]); var p = l[k] + dir * u + new Vector2(-dir.Y, dir.X) * v;
+                            float board = baseWorld.GroundHeightAt(p.X, p.Y) - DitchPresets.BoardDepth;
+                            float z = world.SurfaceZ(p.X, p.Y, board + 0.1f);
+                            tested++;
+                            if (u > 0.3f && u < len - 0.3f && z < board - 0.35f) { off++; if (offs.Length < 400) offs += $" ({p.X:0.00},{p.Y:0.00} z{z:0.00} u{u:0.0}/{len:0.0} v{v:0.00})"; }
+                        }
+                }
+            Assert.True(off == 0, $"{off} of {tested} points within 0.45 m of a V's centreline stand BELOW the boards (a gap in them){offs}");
+        }
+
+        private static float DistToSegment(Vector2 p, Vector2 a, Vector2 b)
+        {
+            var ab = b - a; float t = Math.Clamp(Vector2.Dot(p - a, ab) / ab.LengthSquared(), 0f, 1f);
+            return Vector2.Distance(p, a + ab * t);
+        }
+
 }
 }

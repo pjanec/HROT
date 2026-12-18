@@ -559,9 +559,10 @@ namespace Fdp.Toolkit.Terrain.Tests
             var obstacles = merged.GroundShapes.Where(g => g.Obstacle).ToList();
             Assert.Equal(2, obstacles.Count);                              // the trench and the anti-tank ditch, not the foxhole
             var vol = Fdp.Toolkit.Navigation.Recast.NavDoorways.Ditches(merged);
-            Assert.Equal(4, vol.Count);                                    // two triangles each
-            Assert.Equal(2, vol.Count(v => v.Area == Fdp.Toolkit.Navigation.Recast.NavDoorways.TrenchArea));   // the V trench: infantry's cheap ground (CE-13016)
-            Assert.Equal(2, vol.Count(v => v.Area == Fdp.Toolkit.Navigation.Recast.NavDoorways.CraterArea));   // the anti-tank ditch: closed to every vehicle
+            // ⭐ CE-13056 — per ≤ 2 m piece of a V, two triangles of the board band (TrenchArea, a trench only) and two of the NULL volume under the boards (area 0: no floor under them)
+            Assert.Equal(40, vol.Count(v => v.Area == Fdp.Toolkit.Navigation.Recast.NavDoorways.TrenchArea));   // the 40 m V trench: 20 pieces × 2 — infantry's cheap ground (CE-13016)
+            Assert.Equal(2, vol.Count(v => v.Area == Fdp.Toolkit.Navigation.Recast.NavDoorways.CraterArea));    // the anti-tank ditch: closed to every vehicle
+            Assert.Equal(42, vol.Count(v => v.Area == 0));                                                        // under the trench's boards (40) and the foxhole's (2)
         }
 
         /// <summary>

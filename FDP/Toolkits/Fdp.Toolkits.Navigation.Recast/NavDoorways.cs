@@ -112,17 +112,29 @@ public static class NavDoorways
             if (s.Mode == Fdp.Toolkit.Terrain.GroundShapeMode.V)
             {
                 // ⭐ CE-13036 (VT-1/VT-9) — a V trench (an obstacle) is closed to vehicles, its board floor cheap ground for infantry: per segment a volume of the V's width, spanning below the V's floor to above the ground
-                if (!s.Obstacle) continue;
+                // ⭐ CE-13056 — per ≤ 2 m piece: the BOARDS' spans carry the trench area (an obstacle), and every walkable span of the V's own bottom UNDER them (> 0.7 m below the boards) is made NOT walkable
+                // (area 0) — the boards are the only floor, the climb links the only way in or out. 📐 the earlier volume spanned the ground's carved height −4 … −2, i.e. it stamped the bottom and missed the boards.
+                bool obstacle = s.Obstacle;
                 int vArea = Fdp.Toolkit.Terrain.FightingPositions.IsTrench(s) ? TrenchArea : CraterArea;
                 for (int i = 0; i + 1 < s.Polygon.Length; i++)
                 {
                     var a0 = s.Polygon[i]; var b0 = s.Polygon[i + 1]; var dir = b0 - a0; float len = dir.Length(); if (len < 1e-3f) continue;
                     dir /= len; var n = new Vector2(-dir.Y, dir.X) * GroundShapes.VHalfWidth;
-                    var m = (a0 + b0) * 0.5f; float g = world.BareGroundHeightAt(m.X, m.Y);
-                    float vlo = g - MathF.Abs(s.Value) - 2f, vhi = g + 2f;
-                    var q4 = new[] { a0 - dir * 0.5f + n, a0 - dir * 0.5f - n, b0 + dir * 0.5f - n, b0 + dir * 0.5f + n };
-                    foreach (var (pa, pb, pd) in new[] { (q4[0], q4[1], q4[2]), (q4[0], q4[2], q4[3]) })
-                        (list ??= new List<Volume>()).Add(new Volume(-1, new float[] { pa.X, vlo, pa.Y, pb.X, vlo, pb.Y, pd.X, vlo, pd.Y }, vlo, vhi) { Area = vArea });
+                    int pieces = Math.Max(1, (int)MathF.Ceiling(len / 2f));
+                    for (int k = 0; k < pieces; k++)
+                    {
+                        var p0 = a0 + dir * (len * k / pieces); var p1 = a0 + dir * (len * (k + 1) / pieces);
+                        var m = (p0 + p1) * 0.5f; float zb = Fdp.Toolkit.Terrain.FightingPositions.BoardZ(world, m);
+                        float g = world.BareGroundHeightAt(m.X, m.Y);
+                        var q4 = new[] { p0 - dir * 0.5f + n, p0 - dir * 0.5f - n, p1 + dir * 0.5f - n, p1 + dir * 0.5f + n };
+                        foreach (var (pa, pb, pd) in new[] { (q4[0], q4[1], q4[2]), (q4[0], q4[2], q4[3]) })
+                        {
+                            if (obstacle)
+                                (list ??= new List<Volume>()).Add(new Volume(-1, new float[] { pa.X, zb - 0.6f, pa.Y, pb.X, zb - 0.6f, pb.Y, pd.X, zb - 0.6f, pd.Y }, zb - 0.6f, zb + 2f) { Area = vArea });
+                            float nlo = g - 2f;   // under the V's own floor
+                            (list ??= new List<Volume>()).Add(new Volume(-1, new float[] { pa.X, nlo, pa.Y, pb.X, nlo, pb.Y, pd.X, nlo, pd.Y }, nlo, zb - 0.7f) { Area = 0 });
+                        }
+                    }
                 }
                 continue;
             }
