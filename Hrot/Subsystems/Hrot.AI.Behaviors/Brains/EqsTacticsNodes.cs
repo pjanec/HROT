@@ -313,7 +313,10 @@ namespace Hrot.AI.Behaviors.Brains
                 StanceRequest.Set(world, self, StanceId.Prone, UnderFire.DropBlendSeconds);
                 ws.Moving = 2;
             }
-            FireOnTheMove(ref p, ref ws, self, world, (mode & Mode.FireAlways) != 0);
+            // ⭐⭐ CE-13008 (MF-1 H-1) — in the open with no point to move to he fights from where he is: aimed fire at the enemy he SEES
+            //   (the posted man's rule, CE-2275 D-2d). 📐 front-open-fire: four riflemen saw two enemies for 25 s and never fired a round
+            bool holdingInTheOpen = (mode & Mode.DownInTheOpen) != 0 && ws.Moving != 1;
+            FireOnTheMove(ref p, ref ws, self, world, (mode & Mode.FireAlways) != 0, holdingInTheOpen);
             return NodeStatus.Running;
         }
 
@@ -334,10 +337,11 @@ namespace Hrot.AI.Behaviors.Brains
 
         /// <summary>⭐ <c>CE-2108</c> (§9.6a) — while a move runs and the params ask for it, fire at the top threat through the
         /// posture's ONE fire step (the ROE gates every shot in the executor); otherwise the weapon this node aimed stops.</summary>
-        private static void FireOnTheMove(ref EqsTacticsParams p, ref EqsTacticsState ws, Entity self, EntityRepository world, bool always = false)
+        private static void FireOnTheMove(ref EqsTacticsParams p, ref EqsTacticsState ws, Entity self, EntityRepository world, bool always = false, bool holding = false)
         {
-            // ⭐ CE-2275 D-2d (PC-14) — a posted man with no move to make (none asked yet, or no answer on his post) fights from where he stands
-            bool posted = p.AnchorRadius > 0f && ws.Moving != 1;
+            // ⭐ CE-2275 D-2d (PC-14) — a posted man with no move to make (none asked yet, or no answer on his post) fights from where he stands;
+            //   ⭐ CE-13008 — so does a man caught in the open with no point to move to (holding)
+            bool posted = (p.AnchorRadius > 0f || holding) && ws.Moving != 1;
             if (p.FireWhileMoving == 0 && !posted) return;
             if (always || posted || (ws.Moving == 1 && LocomotionMoveTo.Status(world, self) == NodeStatus.Running))
                 // ⭐ AQ89 C — FireAlways (CloseToThrow) suppresses BLIND at the hidden target while it closes (R-269)

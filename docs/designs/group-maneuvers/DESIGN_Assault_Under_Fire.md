@@ -7,6 +7,7 @@ stale-below: nothing
 known-rot: none
 known-conflict: DESIGN_Defend_And_Attack_Position.md AT-6 (the lift = ReturnFire at the assault's start) — A-3 replaces it with a SHIFT; DA-11 (lift at Foothold) is kept
 related-designs:
+  - ../../designs/modern-front/DESIGN_Drone_War_Behaviours.md — the drone war's named behaviours (DroneRecon / DroneFpvHunt / DroneBomberRaid, ShelterFromAir revised, SkyWatch, the kill chain); extends DroneTeam and gates the drone gunner (DW-3)
   - ../modern-front/PLAN_Modern_Front.md — the modern-front programme (CE-13000); MF-6 extends this assault with infiltration
   - ../../RESEARCH_Modern_Battlefield.md — the researched 2023–2026 battlefield (kill-zone depth, drones, small-group infiltration, vehicles as taxis / hidden guns); confirms §3 with sourced numbers (R-4401)
   - DESIGN_Defend_And_Attack_Position.md — OWNS the attack's doctrine and the built `PlatoonAttack` (DA-9…DA-19, §8f AT-1…AT-13); this design REVISES AT-4 / AT-5 / AT-6 and builds DA-11 / DA-12's open halves (crossing smoke, shift fire)

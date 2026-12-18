@@ -393,9 +393,10 @@ namespace Hrot.AI.Behaviors.Brains
         private static bool ChooseOrWait(ref PeekAndFireState ws, in PeekAndFireParams p, ref FiringPositionMemory mem, Entity self,
                                          EntityRepository world, double now, in ThreatAim threat)
         {
+            if (TakeTheHole(ref ws, in p, self, world)) return true;
             if (PickHide(ref ws, in p, ref mem, world, now, relocating: false, out var point, out var stance, out byte kind, self))
             {
-                if (ws.Waiting == 2) PostureNodes.StopFiring(world, self, ref ws.Fire);
+                if (ws.Waiting != 0) PostureNodes.StopFiring(world, self, ref ws.Fire);   // CE-13008: the wait's fire too
                 ws.Waiting = 0;
                 GoToHide(ref ws, in p, self, world, point, stance, kind);
                 return true;
@@ -404,14 +405,84 @@ namespace Hrot.AI.Behaviors.Brains
             {
                 // every point burned (or claimed): fight from here — the aimed step, only at a SEEN enemy (D4)
                 ws.Waiting = 2;
-                var target = LockTarget(world, self, in threat);
-                if (!target.IsNull && SightNow.Sees(world, self, target))
-                    PostureNodes.Fire(world, self, ref ws.Fire, p.FireCooldownSeconds, 0, target);
-                else PostureNodes.StopFiring(world, self, ref ws.Fire);
+                FireFromHere(ref ws, in p, self, world, in threat);
                 return true;
             }
             if (ws.Waiting != 1) { ws.Waiting = 1; ws.WaitingSince = (SimInstant)now; }
+            // ⭐⭐ CE-13008 (MF-1 H-1) — while the cover search has not answered he fights from where he is too (aimed, a SEEN enemy only),
+            //   never silent for NoCoverSeconds. 📐 front-open-fire: Red F looked for cover for 3 s, silent, 60 m from a rifleman in a
+            //   foxhole who found his at once, fired at 3.8 s and hit him first. ⭐ After WaitFireAfterSeconds: a search that answers at
+            //   once sends him to cover first (AQ98: cover, then the fight), never a round on the spot and then a run
+            if (now - ws.WaitingSince >= WaitFireAfterSeconds) FireFromHere(ref ws, in p, self, world, in threat);
+            // ⭐ CE-13008 (row 4) — fired on while no cover has answered: DOWN where he stands (TakeCover's DownInTheOpen rule, CE-2322), not
+            //   upright for the whole wait. 📐 front-foxhole-vs-rifle: Blue Open stood 5.5 s in Red O's sight under aimed fire.
+            //   A cover answer's crouched move gets him up again (LocomotionMoveTo sets the gait's stance)
+            if (now - UnderFire.LastFire(world, self) <= UnderFire.FreshFireSeconds)
+                StanceRequest.Set(world, self, StanceId.Prone, UnderFire.DropBlendSeconds);
             return now - ws.WaitingSince < p.NoCoverSeconds;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13010</c> (MF-1 H-2) — A MAN IN A FIGHTING POSITION FIGHTS FROM IT: his hole is his cover, a STANCE peek on its floor —
+        /// down with his head below the lip, up over it to fire, down again (the cycle's own exposure and drop); the two stances from the
+        /// hole's depth and his eyes (<see cref="HoleStances"/>). Read from the occupant state the muscle writes on him
+        /// (<c>FightingPositionOccupant</c>, replicated — never the terrain, R-4405). No cover search, no wait (📐 front-foxhole-vs-rifle,
+        /// once type 200 had a body: the wait's fired-on drop laid Blue Foxhole flat from 2 s and he never fired), and he never relocates
+        /// out of it (<see cref="InAHole"/> in Hidden). False when he is not in one.
+        /// </summary>
+        private static bool TakeTheHole(ref PeekAndFireState ws, in PeekAndFireParams p, Entity self, EntityRepository world)
+        {
+            if (!InAHole(world, self)) return false;
+            if (ws.Waiting != 0) PostureNodes.StopFiring(world, self, ref ws.Fire);
+            var hole = world.GetComponentRO<Fdp.Toolkit.Terrain.FightingPositionOccupant>(self);
+            var at = hole.At;
+            HoleStances(hole.Depth, Fdp.Toolkit.Spatial.Eqs.EqsTerrainSight.Mount(world, self), out var hide, out var peek);
+            ws.PeekIsStep = 0;
+            ws.Indoor = 0;
+            ws.HideStance = hide;
+            ws.PeekStance = peek;
+            ws.Waiting = 0;
+            ws.HidePoint = at;
+            ws.PeekPoint = at;
+            ws.ShootTaller = 0;
+            ws.ExposuresHere = 0;
+            ws.Bounding = 0;
+            ws.Moving = (byte)(LocomotionMoveTo.Issue(world, self, at, p.RelocateSpeed, ArrivalRadius, MoveGait.Crouched, source: MoveSource.CoverSearch) ? 1 : 0);
+            ws.Phase = PeekPhase.MoveToHide;
+            return true;
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13010</c> — the stances a hole of <paramref name="depth"/> gives a man with these eyes: he HIDES at the tallest stance whose
+        /// eye is <see cref="HoleMargin"/> below the lip (prone when none), and FIRES at the lowest whose eye clears it by the margin (standing
+        /// when none — a refused round then burns nothing he can leave, CE-2330 lifts him no further). 📐 The foxhole preset is 1.0 m: a crouched eye
+        /// (1.1 m) shows over it ⇒ he lies on the floor and comes up crouched to fire; a 1.5 m trench ⇒ crouched below, standing to fire.
+        /// </summary>
+        internal static void HoleStances(float depth, in Fdp.Toolkit.Perception.Components.SensorMount eyes, out StanceId hide, out StanceId peek)
+        {
+            hide = eyes.Crouched <= depth - HoleMargin + 1e-3f ? StanceId.Crouched : StanceId.Prone;
+            peek = eyes.Crouched >= depth + HoleMargin - 1e-3f ? StanceId.Crouched : StanceId.Standing;
+            if (!Taller(peek, hide)) peek = OneTaller(hide);
+        }
+
+        /// <summary>⭐ <c>CE-13010</c> — how far (m) an eye must be below the lip to be hidden by it, or above it to see over it.</summary>
+        public const float HoleMargin = 0.1f;
+
+        /// <summary>⭐ <c>CE-13010</c> — he stands in a fighting position (the muscle's occupant mark, present only while he is in it).</summary>
+        internal static bool InAHole(EntityRepository world, Entity self)
+            => world.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.FightingPositionOccupant>()
+               && world.HasComponent<Fdp.Toolkit.Terrain.FightingPositionOccupant>(self);
+
+        /// <summary>⭐ <c>CE-13008</c> — a cover search unanswered this long (s) and he fights from where he is while it goes on.</summary>
+        public const double WaitFireAfterSeconds = 1.0;
+
+        /// <summary>The aimed step from where he stands, at the locked target when he SEES it (D4); otherwise his fire stops.</summary>
+        private static void FireFromHere(ref PeekAndFireState ws, in PeekAndFireParams p, Entity self, EntityRepository world, in ThreatAim threat)
+        {
+            var target = LockTarget(world, self, in threat);
+            if (!target.IsNull && SightNow.Sees(world, self, target))
+                PostureNodes.Fire(world, self, ref ws.Fire, p.FireCooldownSeconds, 0, target);
+            else PostureNodes.StopFiring(world, self, ref ws.Fire);
         }
 
         /// <summary>The cover sensor has answered with at least one point.</summary>
@@ -624,7 +695,7 @@ namespace Hrot.AI.Behaviors.Brains
             // B4/D8 — a used-up position: move on if there is somewhere else. ⭐ CE-2366 (R-2078) — a burned one with nowhere to go is still
             //   PEEKED from, only slower (EnterHidden's HotWaitFactor). ⛔ SUPERSEDED: it waited unpeeked until it cooled (📐 64 s live)
             bool burned = PositionHeat.IsBurnedAt(ref mem, ws.HidePoint, now, Rules(in p));
-            if (ws.Bounding == 0 && (burned || ws.ExposuresHere >= p.ExposuresPerPosition))
+            if (ws.Bounding == 0 && (burned || ws.ExposuresHere >= p.ExposuresPerPosition) && !InAHole(world, self))   // ⭐ CE-13010 — the hole is his post
             {
                 if (p.SuppressBeforeRelocate != 0 && (p.Disable & PeekDisable.SuppressAndBound) == 0)
                 {
