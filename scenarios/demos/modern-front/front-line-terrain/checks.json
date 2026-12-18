@@ -91,45 +91,45 @@
    "who": "Tank Across Ditch",
    "point": [
     1083.0,
-    2476.9
+    2485.2
    ],
    "m": 20,
    "before": 60
   },
   {
-   "name": "(4) the tank never drives through the anti-tank ditch: never on its floor at [1063.0, 2377.9]",
+   "name": "(4) the tank never drives through the anti-tank ditch: never on its floor at [1063.0, 2386.2]",
    "never": {
     "on": "near",
     "who": "Tank Across Ditch",
     "point": [
      1063.0,
-     2377.9,
+     2386.2,
      0
     ],
     "within": 2
    }
   },
   {
-   "name": "(4) the tank never drives through the anti-tank ditch: never on its floor at [1083.0, 2379.6]",
+   "name": "(4) the tank never drives through the anti-tank ditch: never on its floor at [1083.0, 2387.9]",
    "never": {
     "on": "near",
     "who": "Tank Across Ditch",
     "point": [
      1083.0,
-     2379.6,
+     2387.9,
      0
     ],
     "within": 2
    }
   },
   {
-   "name": "(4) the tank never drives through the anti-tank ditch: never on its floor at [1103.0, 2381.3]",
+   "name": "(4) the tank never drives through the anti-tank ditch: never on its floor at [1103.0, 2389.6]",
    "never": {
     "on": "near",
     "who": "Tank Across Ditch",
     "point": [
      1103.0,
-     2381.3,
+     2389.6,
      0
     ],
     "within": 2
