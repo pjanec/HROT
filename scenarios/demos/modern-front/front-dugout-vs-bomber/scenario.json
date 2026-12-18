@@ -7,7 +7,7 @@
   "subsystemType": "Hrot.Scenario",
   "schemaVersion": "1.0",
   "terrainName": "city-battle",
-  "description": "What: a dugout (TerrainFeature Ground 'dugout' at (620,60), heading 0: a fighting hole at the front, a 2 m deep shelter behind it (steep walls, a ramp up to the hole), a 0.7 m log-earth roof over the shelter and 1 m past its walls) with a Blue man standing on the SHELTER floor at (620,56.75), and an ordinary open foxhole 50 m east at (670,60) with a second Blue man. One FPV drone (TKB 403, AirPlatformAttack) dives on each man from 460 m at 60 m (the front-foxhole-vs-fpv drone; its dive is the one scenario that reliably bursts on a man). Judge: (1) the dugout man is where the pit puts him - on the shelter floor (more than 1.2 m below the ground (2.0 m here) at the end) and never more than 3 m from it; (2) the dugout man is NEVER wounded (health never below its start, 25): the 0.7 m log-earth roof stops every fragment and, as a closed barrier with its own blast resistance, the FPV's blast (0.55 of 150, measured CE-3583); (3) control - the man in the open foxhole IS wounded at some point (so the drone's burst can hurt); (4) the drone overhead SEES the man crouched in the open foxhole and never the man under the roof (the `exposed` cue). 'Under overhead cover' (OverheadCoverTest) is a rail (TerrainEqsTests). Outcome over seeds is not judged (R-3130). Check: scripts/scenario-regression.sh front-dugout-vs-bomber"
+  "description": "What: a dugout (TerrainFeature Ground 'dugout' at (620,60), heading 180 (its open end faces away from the drone): a foxhole V 4 m deep with a board floor 1.5 m down, and a THIN roof of branches over most of it (no ramp, no shelter, nothing that stops a round: CE-13036 VT-6)) with a Blue man standing on the BOARDS at (620,60), and an ordinary open foxhole 50 m east at (670,60) with a second Blue man. One FPV drone (TKB 403, AirPlatformAttack) dives on each man from 460 m at 60 m (the front-foxhole-vs-fpv drone; its dive is the one scenario that reliably bursts on a man). Judge: (1) the dugout man is where the pit puts him - on the boards (more than 1.2 m below the ground (2.0 m here) at the end) and never more than 3 m from them; (2) an FPV that bursts on the thin roof WOUNDS him (health below its start, 25): the roof hides, it protects nothing (R-3130: the intended realism - survival is the drone NOT finding him, not armour); (3) control - the man in the open foxhole IS wounded at some point (so the drone's burst can hurt); (4) the drone overhead SEES the man crouched in the open foxhole and never the man under the roof (the `exposed` cue). 'Under overhead cover' (OverheadCoverTest) is a rail (TerrainEqsTests). Outcome over seeds is not judged (R-3130). Check: scripts/scenario-regression.sh front-dugout-vs-bomber"
  },
  "entities": {
   "f1302001-0000-4000-8000-000000000001": {
@@ -17,7 +17,7 @@
    "TerrainFeature": {
     "Kind": 13,
     "Template": "dugout",
-    "HeadingDeg": 0,
+    "HeadingDeg": 180,
     "Pad": 0,
     "Seed": 49690020
    },
@@ -90,8 +90,8 @@
    "SimTransform": {
     "Position": [
      620,
-     56.75,
-     0.0
+     60,
+     0.5
     ],
     "Rotation": [
      0,
@@ -116,7 +116,7 @@
     "Position": [
      670,
      60,
-     1.0
+     0.5
     ],
     "Rotation": [
      0,

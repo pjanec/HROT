@@ -119,38 +119,6 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
         }
 
-        /// <summary>
-        /// ⭐⭐ <c>CE-13020</c> (MF-1c; §4c-2 DG-3) — standing under a RAISED solid: a man stands on a dugout's shelter floor (the roof is 2 m over it) and in its fighting hole, never inside a building (a
-        /// solid from the ground up) and not on the building's own footprint at any hint. <c>EqsTerrainSight.TryPlace</c> goes through the same answer.
-        /// 🔴 Red-proofs: the XY-only footprint test back ⇒ the shelter floor is refused · the band dropped to nothing (never solid) ⇒ the building accepts.
-        /// </summary>
-        [Fact]
-        public void CE13020_AManStandsOnTheShelterFloorUnderTheRoof_NeverInsideABuilding()
-        {
-            var house = new TerrainPrism
-            {
-                Kind = TerrainPrismKind.Building, BaseZ = 0f, TopZ = 6f, Min = new Vector2(40f, 40f), Max = new Vector2(50f, 50f),
-                Footprint = new[] { new Vector2(40f, 40f), new Vector2(50f, 40f), new Vector2(50f, 50f), new Vector2(40f, 50f) },
-            };
-            var merged = DugoutTestWorld.Merged();
-            var world = new TerrainWorld
-            {
-                Name = merged.Name, BoundsMin = merged.BoundsMin, BoundsMax = merged.BoundsMax, Height = merged.Height, Prisms = merged.Prisms.Append(house).ToArray(), GroundShapes = merged.GroundShapes,
-            };
-            IWorldQuery q = new TerrainWorldQuery(world, DoorStates.Authored(world));
-            var shelter = DugoutTestWorld.ShelterCentre;
-            Assert.True(q.TryStandAt(shelter.X, shelter.Y, -2f, out float z));             // his own height is the hint: the shelter floor (the roof's top is the other level, +0.7)
-            Assert.Equal(-2f, z, 2);
-            Assert.True(q.TryStandAt(DugoutTestWorld.At.X, DugoutTestWorld.At.Y, 0f, out z)); Assert.Equal(-1f, z, 2);   // the fighting hole
-            Assert.True(q.TryStandAt(20f, 20f, 0f, out _));                                // open ground
-            Assert.False(q.TryStandAt(45f, 45f, 0f, out _));                               // inside a building
-            Assert.False(q.TryStandAt(45f, 45f, 3f, out _));
-            Assert.False(q.TryStandAt(45f, 45f, 6f, out _));                               // … nor ON its roof, nor high above it
-            Assert.False(q.TryStandAt(45f, 45f, 20f, out _));
-            Assert.False(q.TryStandAt(shelter.X, shelter.Y, DitchPresets.DugoutRoofHeight, out _));   // never ON the roof (a solid's top is no place to stand — as before)
-            Assert.True(Fdp.Toolkit.Spatial.Eqs.EqsTerrainSight.TryPlace(q, shelter, -2f, out var placed)); Assert.Equal(-2f, placed.Z, 2);
-            Assert.False(Fdp.Toolkit.Spatial.Eqs.EqsTerrainSight.TryPlace(q, new Vector2(45f, 45f), 0f, out _));
-        }
     
         /// <summary>
         /// ⭐⭐ <c>CE-13021</c> (NR-3; §4c-3) — the net's questions: <c>QuerySight</c> straight up through a bay's canopy is 0.6 (a reduced view, not a blocked one: a man under it is seen); <c>FlyerCaught</c> is TRUE for a
@@ -195,6 +163,27 @@ namespace Fdp.Toolkit.Terrain.Tests
             long before = GC.GetAllocatedBytesForCurrentThread();
             for (int i = 0; i < 200; i++) { q.FlyerCaught(hit0, hit1, out _); q.FlyerCaught(miss0, miss1, out _); }
             Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13036</c> (VT-6, VT-10) — the dugout's THIN roof of branches HIDES and stops nothing: sight straight up through it is 0.1 (blocked: a drone overhead does not see the man below), a man on the boards under it stands there
+        /// (the screen is no solid: <c>TryStandAt</c> true, <c>SurfaceZ</c> from the natural level drops to the boards, never onto the roof), a man beside the hole is seen. 🔴 Red-proofs: the roof a log-earth prism ⇒ sight 0.1 still but he cannot
+        /// stand · <c>IsScreen</c> dropped ⇒ the roof's top is a surface.
+        /// </summary>
+        [Fact]
+        public void CE13036_TheThinRoof_HidesTheManUnderIt_AndIsNoFloorAndNoSolid()
+        {
+            var w = DugoutTestWorld.MergedOn(2f);
+            IWorldQuery q = new TerrainWorldQuery(w, DoorStates.Authored(w));
+            var at = DugoutTestWorld.At;
+            var man = new Vector3(at.X - 0.5f, at.Y, 2f - DitchPresets.BoardDepth + 1.1f);   // a crouched eye on the boards, under the roof (u −0.5 of the centre)
+            var drone = new Vector3(at.X - 0.5f, at.Y, 62f);
+            Assert.True(q.SightBlocked(man, drone));
+            Assert.Equal(0.1f, w.QuerySight(man, drone, DoorStates.Authored(w)).Transmittance, 3);
+            Assert.False(q.SightBlocked(new Vector3(at.X + 4f, at.Y, 2f + 1.1f), drone));                // beside the hole: seen
+            Assert.True(q.TryStandAt(at.X - 0.5f, at.Y, 2f - DitchPresets.BoardDepth, out float z)); Assert.Equal(2f - DitchPresets.BoardDepth, z, 2);
+            Assert.Equal(2f - DitchPresets.BoardDepth, q.SurfaceZ(at.X - 0.5f, at.Y, 2f), 2);            // from the natural level: onto the boards, not the roof
+            Assert.True(TerrainWorld.IsScreen(w.Prisms.Single(p => p.Label.StartsWith(DitchPresets.DugoutThinRoofLabel, StringComparison.Ordinal))));
         }
 }
 }

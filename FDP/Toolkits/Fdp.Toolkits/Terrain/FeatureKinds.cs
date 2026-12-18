@@ -63,7 +63,11 @@ namespace Fdp.Toolkit.Terrain
                 case TerrainFeature.Group:
                     return Group(key, points, pad > 0f ? (int)pad : DefaultGroupCount, seed, baseWorld, where);
                 case TerrainFeature.Ground when template == DitchPresets.Dugout:
-                    return Dugout(key, pad, seed, at, headingDeg, baseWorld, where);   // ⭐ CE-13020 (MF-1c, DG-1) — handled BEFORE GroundShapes.ModeOf: "dugout" is a pick, not a mode
+                    return Dugout(key, pad, seed, at, headingDeg, baseWorld, where);   // ⭐ CE-13020 / CE-13036 (VT-6) — handled BEFORE GroundShapes.ModeOf: "dugout" is a pick, not a mode
+                case TerrainFeature.Ground when template == "ditch":
+                    return TrenchV(key, points, pad > 0f ? pad : DitchPresets.VDepth, seed, baseWorld, where);   // ⭐ CE-13036 (V-1, VT-1/2) — a trench for people is a V with a board floor
+                case TerrainFeature.Ground when template == "foxhole":
+                    return FoxholeV(key, "foxhole", at, headingDeg, pad > 0f ? pad : DitchPresets.VDepth, seed, baseWorld, where);   // ⭐ CE-13036 (VT-5)
                 case TerrainFeature.Ground when DitchPresets.Of(template) is { } preset:
                     return new[] { Ditch(key + "/0", template, pad > 0f ? pad : preset.Depth, preset.Width, seed, at, headingDeg, points, where) };   // ⭐ CE-4593 (P-6)
                 case TerrainFeature.Ground:
@@ -215,43 +219,75 @@ namespace Fdp.Toolkit.Terrain
             return Feature(props, new JsonObject { ["type"] = "LineString", ["coordinates"] = c2 });
         }
 
+        // ── ⭐ CE-13036 (V-1; docs/designs/modern-front/DESIGN_Earthworks_V_Trench.md) — earthworks for people: the V and its board floor ─────────────────────────────────────
+
+        /// <summary>One V ground part along a centreline: <c>"mode": "v"</c>, its depth, <c>obstacle</c> closing it to vehicles (a trench), one union <c>group</c> per feature (the deeper wins).</summary>
+        private static JsonObject VPart(string label, string group, IReadOnlyList<Vector2> line, float depth, bool obstacle, uint order)
+        {
+            var coords = new JsonArray(); foreach (var p in line) coords.Add(new JsonArray(Round(p.X), Round(p.Y)));
+            var props = new JsonObject { ["kind"] = "ground", ["mode"] = "v", ["value"] = Round(depth), ["order"] = order, ["label"] = label, ["group"] = group, ["obstacle"] = obstacle };
+            return Feature(props, new JsonObject { ["type"] = "LineString", ["coordinates"] = coords });
+        }
+
         /// <summary>
-        /// ⭐ <c>CE-13020</c> (MF-1c; §4c-2, PLAN_Modern_Front §11.1) — a DUGOUT at <paramref name="at"/> (the fighting hole's centre) and <paramref name="headingDeg"/> (0 = north, toward the enemy): ① the fighting hole
-        /// and ② the shelter behind it (floors and per-side skirts: <see cref="DitchPresets"/>), one union <c>group</c> (the deeper wins), and ③ the log-earth ROOF prism over the shelter and 1 m past its walls, resting on the lowest
-        /// natural ground under it. A pick's <paramref name="pad"/> (the hole's depth override) applies to ① only.
+        /// ⭐ <c>CE-13036</c> (VT-2) — the BOARD FLOOR along <paramref name="line"/>: per segment a <c>slab</c> walkable <see cref="DitchPresets.BoardWidth"/> wide, its four corners ABSOLUTE at the natural ground
+        /// under them minus <see cref="DitchPresets.BoardDepth"/> (the base world's ground — an overlay's own parse has none; the CE-13020 lesson), joint ends overlapping by half a board. A walkable terrain part like a bridge's
+        /// deck: the soldier stands, walks and fires from it; never stored (VT-8) — expanded from the feature every time.
+        /// </summary>
+        private static IEnumerable<JsonObject> Boards(string key, IReadOnlyList<Vector2> line, TerrainWorld baseWorld)
+        {
+            for (int i = 0; i + 1 < line.Count; i++)
+            {
+                var a = line[i]; var b = line[i + 1]; var d = b - a; float len = d.Length(); if (len < 1e-3f) continue;
+                d /= len;
+                var n = new Vector2(-d.Y, d.X) * (DitchPresets.BoardWidth * 0.5f);
+                var a2 = i > 0 ? a - d * (DitchPresets.BoardWidth * 0.5f) : a; var b2 = i + 2 < line.Count ? b + d * (DitchPresets.BoardWidth * 0.5f) : b;
+                var ring = new[] { a2 + n, a2 - n, b2 - n, b2 + n };
+                var coords = new JsonArray();
+                foreach (var p in ring.Append(ring[0])) coords.Add(new JsonArray(Round(p.X), Round(p.Y), Round(baseWorld.GroundHeightAt(p.X, p.Y) - DitchPresets.BoardDepth)));
+                var props = new JsonObject { ["kind"] = "slab", ["label"] = key + "/boards/" + i };
+                yield return Feature(props, new JsonObject { ["type"] = "Polygon", ["coordinates"] = new JsonArray(coords) });
+            }
+        }
+
+        /// <summary>⭐ <c>CE-13036</c> (VT-1, VT-2) — a TRENCH: the V along the polyline (an obstacle to vehicles) + its board floor.</summary>
+        private static IReadOnlyList<JsonObject> TrenchV(string key, IReadOnlyList<Vector2> points, float depth, uint seed, TerrainWorld baseWorld, string where)
+        {
+            if (points.Count < 2) throw new ArgumentException($"[Terrain] {where}: a trench needs at least two points (got {points.Count}).");
+            var parts = new List<JsonObject> { VPart(key + "/0", key + "/v", points, depth, obstacle: true, seed) };
+            parts.AddRange(Boards(key, points, baseWorld));
+            return parts;
+        }
+
+        /// <summary>⭐ <c>CE-13036</c> (VT-5) — a FOXHOLE: a V along a <see cref="DitchPresets.FoxholeVLength"/> m segment centred on <paramref name="at"/> along the heading (no vehicle obstacle: its walls close it) + a board floor.</summary>
+        private static List<JsonObject> FoxholeV(string key, string kind, Vector2 at, float headingDeg, float depth, uint seed, TerrainWorld baseWorld, string where)
+        {
+            float a = headingDeg * MathF.PI / 180f;
+            var dir = new Vector2(MathF.Sin(a), MathF.Cos(a));   // heading 0 = north
+            var line = new[] { at - dir * (DitchPresets.FoxholeVLength * 0.5f), at + dir * (DitchPresets.FoxholeVLength * 0.5f) };
+            var parts = new List<JsonObject> { VPart(key + "/0", key + "/v", line, depth, obstacle: false, seed) };
+            parts.AddRange(Boards(key, line, baseWorld));
+            return parts;
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13036</c> (VT-6; supersedes CE-13020's ramp + shelter + log-earth roof) — a DUGOUT: a foxhole V at <paramref name="at"/> and <paramref name="headingDeg"/> with a THIN ROOF of branches over part of it:
+        /// a SCREEN prism (<see cref="DitchPresets.DugoutRoofThickness"/>, material <c>branches</c>: sight ≈ 0.1, ≈ 5 mm/m, stops nothing) laid on the natural ground over u ∈ [<see cref="DitchPresets.DugoutRoofU0"/>,
+        /// <see cref="DitchPresets.DugoutRoofU1"/>] × v ± <see cref="DitchPresets.DugoutRoofHalfWidth"/> of the hole's frame, <c>baseZ</c> explicit (the lowest natural ground under it).
         /// </summary>
         private static IReadOnlyList<JsonObject> Dugout(string key, float pad, uint seed, Vector2 at, float headingDeg, TerrainWorld baseWorld, string where)
         {
-            var fox = DitchPresets.Of("foxhole")!.Value;
+            var parts = FoxholeV(key, "dugout", at, headingDeg, pad > 0f ? pad : DitchPresets.VDepth, seed, baseWorld, where);
             float a = headingDeg * MathF.PI / 180f;
-            var dir = new Vector2(MathF.Sin(a), MathF.Cos(a));   // heading 0 = north
-            var side = new Vector2(dir.Y, -dir.X);
-            var origin = at - dir * DitchPresets.DugoutClickU;
-            Vector2 P(float u, float v) => origin + dir * u + side * v;
-            Vector2[] Rect(float u0, float u1, float halfV) => new[] { P(u0, -halfV), P(u1, -halfV), P(u1, halfV), P(u0, halfV) };
-            JsonObject Pit(string label, Vector2[] floor, float depth, float back, float side_, float front)
-            {
-                var props = new JsonObject
-                {
-                    ["kind"] = "ground", ["mode"] = "foxhole", ["value"] = Round(depth), ["order"] = seed, ["label"] = label, ["group"] = key + "/pits", ["heading"] = Round(headingDeg),
-                    ["skirts"] = new JsonObject { ["back"] = Round(back), ["side"] = Round(side_), ["front"] = Round(front) },
-                };
-                return Feature(props, new JsonObject { ["type"] = "Polygon", ["coordinates"] = new JsonArray(Ring(floor)) });
-            }
-            var hole = Pit(key + "/0", Rect(DitchPresets.DugoutHoleU0, DitchPresets.DugoutHoleU0 + DitchPresets.FoxholeLength, fox.Width * 0.5f), pad > 0f ? pad : fox.Depth,
-                           fox.Depth * 1.5f, fox.Depth * 1.5f, fox.Depth * 1.5f);
-            var shelter = Pit(key + "/1", Rect(0f, DitchPresets.DugoutShelterLength, DitchPresets.DugoutShelterWidth * 0.5f), DitchPresets.DugoutShelterDepth,
-                              DitchPresets.DugoutShelterSkirtBack, DitchPresets.DugoutShelterSkirtSide, DitchPresets.DugoutShelterSkirtFront);
-            var roofRing = Rect(DitchPresets.DugoutRoofU0, DitchPresets.DugoutShelterLength, DitchPresets.DugoutRoofHalfWidth);
-            // ⭐ the roof rests on the LOWEST natural ground under it, written EXPLICITLY: an overlay's own parse has no ground, so the parser's default base would be 0 (measured on city-battle, whose ground is 2.0 m:
-            //   the roof came out at 0..0.7, buried in the hill beside it) — the base world's ground is known here, as a house's pad (G-33).
-            float baseZ = float.PositiveInfinity;
-            var centre = Vector2.Zero;
-            foreach (var c in roofRing) { baseZ = MathF.Min(baseZ, baseWorld.GroundHeightAt(c.X, c.Y)); centre += c * 0.25f; }
+            var dir = new Vector2(MathF.Sin(a), MathF.Cos(a)); var side = new Vector2(dir.Y, -dir.X);
+            Vector2 P(float u, float v) => at + dir * u + side * v;
+            var ring = new[] { P(DitchPresets.DugoutRoofU0, -DitchPresets.DugoutRoofHalfWidth), P(DitchPresets.DugoutRoofU1, -DitchPresets.DugoutRoofHalfWidth), P(DitchPresets.DugoutRoofU1, DitchPresets.DugoutRoofHalfWidth), P(DitchPresets.DugoutRoofU0, DitchPresets.DugoutRoofHalfWidth) };
+            float baseZ = float.PositiveInfinity; var centre = Vector2.Zero;
+            foreach (var c in ring) { baseZ = MathF.Min(baseZ, baseWorld.GroundHeightAt(c.X, c.Y)); centre += c * 0.25f; }
             baseZ = MathF.Min(baseZ, baseWorld.GroundHeightAt(centre.X, centre.Y));
-            var props2 = new JsonObject { ["kind"] = "prism", ["material"] = DitchPresets.DugoutRoofMaterial, ["height"] = Round(DitchPresets.DugoutRoofHeight), ["baseZ"] = Round(baseZ), ["label"] = DitchPresets.DugoutRoofLabel + "/" + key };
-            var roof = Feature(props2, new JsonObject { ["type"] = "Polygon", ["coordinates"] = new JsonArray(Ring(roofRing)) });
-            return new[] { hole, shelter, roof };
+            var props = new JsonObject { ["kind"] = "prism", ["material"] = DitchPresets.DugoutRoofMaterial, ["height"] = Round(DitchPresets.DugoutRoofThickness), ["baseZ"] = Round(baseZ), ["label"] = DitchPresets.DugoutThinRoofLabel + "/" + key };
+            parts.Add(Feature(props, new JsonObject { ["type"] = "Polygon", ["coordinates"] = new JsonArray(Ring(ring)) }));
+            return parts;
         }
 
         // ── ⭐ CE-13021 (NR-2; docs/DESIGN_Ground_Patches_And_Road_Blockage.md §4c-3) — the anti-drone NET ──────────────────────────────────────────────────

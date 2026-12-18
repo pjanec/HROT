@@ -132,5 +132,45 @@ namespace Fdp.Toolkit.Terrain.Tests
             for (int r = 0; r < n; r++) for (int c = 0; c < n; c++) if (MathF.Abs(culled[c, r] - grid[c, r]) > 0.1f) changed++;
             Assert.True(changed > 5000, $"the carve changed only {changed} posts");   // the comparison is about a real carve, not an untouched grid
         }
-    }
+    
+        // ── ⭐⭐ CE-13038 (V-3, VT-8; 📄 docs/designs/modern-front/DESIGN_Earthworks_V_Trench.md) — a base terrain's FEATURES expanded on load, nothing stored ──────────────────
+
+        private const string BaseFeaturesJson =
+            "\"features\":[{\"key\":\"tr\",\"kind\":\"ground\",\"template\":\"ditch\",\"points\":[[20,40],[40,40]]},"
+          + "{\"key\":\"br\",\"kind\":\"bridge\",\"points\":[[60,10],[60,30]]}]";
+
+        private string FolderWithFeatures(string hrotFeatures)
+        {
+            Directory.CreateDirectory(_folder);
+            File.WriteAllText(Path.Combine(_folder, "terrain.json"), "{\"schemaVersion\":2,\"origin\":{\"lat\":52.52,\"lon\":13.405,\"alt\":0.0},\"name\":\"carve\",\"world\":\"carve.world.geojson\"}");
+            File.WriteAllText(Path.Combine(_folder, "carve.world.geojson"),
+                "{\"type\":\"FeatureCollection\",\"hrot\":{\"schemaVersion\":1,\"bounds\":[0,0,80,80],\"groundZ\":5" + (hrotFeatures.Length > 0 ? "," + hrotFeatures : "") + "},\"features\":[]}");
+            return _folder;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13038</c> (VT-8) — a base terrain that DECLARES a trench and a bridge (<c>hrot.features</c>, the placed-feature form a scenario stores) has, once loaded, the trench's V in its ground (−4 m at the line), its BOARDS (a
+        /// walkable slab 1.5 m under the natural ground) and the bridge's deck over the flat ground; the SAME world with no declaration has none of them; the file stores no part (no slab / ramp / V record in it).
+        /// 🔴 Red-proofs: <c>ReadWorld</c> not calling <c>BaseFeatures.Expand</c> ⇒ no boards, no deck · the boards left out of the trench's expansion ⇒ no boards.
+        /// </summary>
+        [Fact]
+        public void CE13038_ABaseTerrainsDeclaredTrenchAndBridge_AreExpandedOnLoad_BoardsAndDeckExist_NothingStored()
+        {
+            var w = Load(FolderWithFeatures(BaseFeaturesJson));
+            string text = File.ReadAllText(Path.Combine(_folder, "carve.world.geojson"));
+            Assert.Contains("\"ditch\"", text, StringComparison.Ordinal);               // the declaration is what the file holds
+            Assert.Equal(5f - 4f, w.GroundHeightAt(30f, 40f), 2);                        // the V, 4 m under the natural 5
+            Assert.Equal(5f, w.GroundHeightAt(30f, 43f), 2);                             // natural beside it
+            Assert.Equal(5f - 1.5f, w.SurfaceZ(30f, 40f, 5f + 2.8f), 2);                 // the boards, 1.5 m under the natural ground
+            Assert.True(w.SurfaceZ(60f, 20f, 5f + 3f) > 5.4f, "the bridge's deck stands over the ground");
+            Assert.Contains(w.GroundShapes, g => g.Mode == GroundShapeMode.V && g.Obstacle);
+            // the same terrain, nothing declared
+            var bare = Load(FolderWithFeatures(string.Empty));
+            Assert.Equal(5f, bare.SurfaceZ(30f, 40f, 5f + 2.8f), 2);
+            Assert.Equal(5f, bare.SurfaceZ(60f, 20f, 5f + 3f), 2);
+            // nothing expanded is stored: the file holds the two declarations and no part
+            Assert.DoesNotContain("slab", text, StringComparison.Ordinal);
+            Assert.DoesNotContain("ramp", text, StringComparison.Ordinal);
+        }
+}
 }

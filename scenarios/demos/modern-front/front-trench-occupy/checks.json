@@ -20,6 +20,16 @@
    "before": 60
   },
   {
+   "name": "(1b) they stand on the BOARDS: at least 6 men whose fighting position is the board floor's 1.5 m, not the V's 4 m, within 60 s (CE-13039, VT-9)",
+   "on": "field",
+   "who": "*Squad 1 ",
+   "path": "FightingPositionOccupant.Depth",
+   "op": ">",
+   "value": 1.4,
+   "quantifier": "atLeast:6",
+   "before": 60
+  },
+  {
    "name": "(2) the defence fires from the trench",
    "on": "shot",
    "by": "*Squad 1 ",

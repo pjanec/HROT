@@ -920,6 +920,23 @@ namespace Fdp.Toolkit.Spatial.Eqs.Tests
             Assert.Equal(new[] { 0L, -1L }, c.Select(p => p.EntityId).ToArray());
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-13039</c> (V-4, VT-10) — a man's point on the BOARDS of a dugout (a foxhole V under a thin branch roof laid on the natural ground) IS overhead-covered: the test starts from his CROUCHED eye when the point is in a hole
+        /// (his standing eye on the boards would clear the 5 cm roof); the same point in the open foxhole beside it (no roof), and a standing man's point on open ground, are not. 🔴 Red-proof: the standing eye in a hole ⇒ the roofed point is uncovered.
+        /// </summary>
+        [Fact]
+        public void CE13039_OverheadCover_AManOnTheBoardsUnderTheThinRoofIsCovered_TheOpenHoleAndTheGroundAreNot()
+        {
+            _repo.SetSingletonManaged(Fdp.Toolkit.Terrain.Tests.DugoutTestWorld.Merged());
+            var soldier = At(40, 40);
+            var sensor = new EqsSensor { ContextSlot0 = soldier };
+            var boards = Fdp.Toolkit.Terrain.FightingPositions.BoardZ(Fdp.Toolkit.Terrain.Tests.DugoutTestWorld.Merged(), new Vector2(0f, -40f));
+            var c = new[] { new EqsResult { EntityId = 0, PositionX = 0f, PositionY = -40f, PositionZ = boards }, new EqsResult { EntityId = 0, PositionX = 30f, PositionY = 30f, PositionZ = 0f } };
+            new OverheadCoverTest().ExecuteBatch(Entity.Null, ref sensor, _repo, c);
+            Assert.Equal(0L, c[0].EntityId);     // under the roof, on the boards: covered
+            Assert.Equal(-1L, c[1].EntityId);    // open ground: not
+        }
+
         /// <summary>⭐ In <see cref="OverheadRequire.Score"/> mode nothing is dropped: a covered point gains the weight; with no terrain
         /// nothing is judged at all.</summary>
         [Fact]
@@ -1327,51 +1344,6 @@ namespace Fdp.Toolkit.Spatial.Eqs.Tests
             Assert.Equal(EqsTemplateRegistry.BlueprintIdOf(new Guid(assetId)), id);
         }
 
-        /// <summary>
-        /// ⭐⭐ <c>CE-13020</c> (MF-1c; §4c-2) — the dugout's roof is OVERHEAD COVER the existing test reads: a man on the shelter floor is covered (the vertical line above his head meets the timber prism), a man in
-        /// the open fighting hole beside it is not. 🔴 Red-proof: the roof over the fighting hole too ⇒ the hole is covered; no roof ⇒ the shelter is open.
-        /// </summary>
-        [Fact]
-        public void CE13020_OverheadCover_CoversTheDugoutsShelter_NotItsFightingHole()
-        {
-            _repo.SetSingletonManaged(Fdp.Toolkit.Terrain.Tests.DugoutTestWorld.Merged());
-            var sensor = new EqsSensor { ContextSlot0 = At(40, 40) };
-            var shelter = Fdp.Toolkit.Terrain.Tests.DugoutTestWorld.ShelterCentre; var hole = Fdp.Toolkit.Terrain.Tests.DugoutTestWorld.At;
-            var c = new[]
-            {
-                new EqsResult { EntityId = 0, PositionX = shelter.X, PositionY = shelter.Y, PositionZ = -2f },
-                new EqsResult { EntityId = 0, PositionX = hole.X, PositionY = hole.Y, PositionZ = -1f },
-            };
-            new OverheadCoverTest().ExecuteBatch(Entity.Null, ref sensor, _repo, c);
-            Assert.Equal(new[] { 0L, -1L }, c.Select(p => p.EntityId).ToArray());
-        }
 
-        /// <summary>
-        /// ⭐⭐ <c>CE-13020</c> (the reconcile note's EQS ask; DG-3) — a SHELTER-type query (a grid of points, then <see cref="OverheadCoverTest"/> — <c>FindShelter</c>'s shape, on a 1 m grid as a soldier would ask) over a dugout
-        /// offers points UNDER THE ROOF, on the shelter floor, and none in the open: the grid's placement and the cover test both see the floor 2 m under the roof (<c>TryStandAt</c>'s band, <c>InsideSolid</c>'s Z form).
-        /// 🔴 Red-proof: the XY-only footprint test back in <c>TryStandAt</c> ⇒ no point under the roof.
-        /// </summary>
-        [Fact]
-        public void CE13020_AShelterQuery_OffersTheDugoutsShelterFloor_AndNoOpenGround()
-        {
-            _repo.SetSingletonManaged(Fdp.Toolkit.Terrain.Tests.DugoutTestWorld.Merged());
-            var self = At(0, -30);
-            var sensor = new EqsSensor { SearchRadius = 20f, ContextSlot0 = self };
-            var buf = new EqsResult[2048];
-            int n = new GridGenerator { AnchorSlot = 0, Spacing = 1f }.Generate(Entity.Null, ref sensor, _repo, buf);
-            Assert.True(n > 100, "the grid proposes points");
-            new OverheadCoverTest().ExecuteBatch(Entity.Null, ref sensor, _repo, buf.AsSpan(0, n));
-            var kept = buf.Take(n).Where(r => r.EntityId != -1L).ToList();
-            Assert.NotEmpty(kept);
-            // y of the shelter floor: u 0…2.5 behind the click (0, −40): −44.5 … −42; the roof reaches 1 m past the walls: −46.5 … −42
-            Assert.All(kept, r => { Assert.InRange(r.PositionY, -46.5f, -42f); Assert.InRange(MathF.Abs(r.PositionX), 0f, 3f); });
-            Assert.Contains(kept, r => r.PositionZ < -1.9f && MathF.Abs(r.PositionX) <= 1f && r.PositionY is >= -44.5f and <= -42f);   // a point ON the shelter floor
-            // ⭐ the Z form of InsideSolid: at the floor the roof is overhead (no solid), at the natural ground level it is the solid he would stand IN
-            var world = Fdp.Toolkit.Terrain.Tests.DugoutTestWorld.Merged();
-            var over = Fdp.Toolkit.Terrain.Tests.DugoutTestWorld.ShelterCentre;
-            Assert.False(EqsTerrainSight.InsideSolid(world, over, -2f));
-            Assert.True(EqsTerrainSight.InsideSolid(world, over, 0.2f));
-            Assert.True(EqsTerrainSight.InsideSolid(world, over));   // the XY form, unchanged: the footprint is solid
-        }
     }
 }

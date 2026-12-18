@@ -44,6 +44,12 @@ namespace Fdp.Toolkit.Navigation
         /// </summary>
         public const uint JumpModifier = 1u << 13;
 
+        /// <summary>
+        /// ⭐ <c>CE-13037</c> (V-2; DESIGN_Earthworks_V_Trench VT-3 / VT-4) — a MODIFIER bit (19, above the side bits 14…18): the mover is ALLOWED TO CLIMB — its filter includes the navmesh's off-mesh CLIMB links over earthwork edges
+        /// (<see cref="NavPolyFlags.Climb"/>); every other filter excludes them, so a soldier stays on the boards inside a trench. Set by whoever orders a climb out / a jump in (behaviors, CE-13040); the link's time and exposure are the muscle's.
+        /// </summary>
+        public const uint ClimbModifier = 1u << 19;
+
         public static uint WoodsFactorBits(float forestFactor)
             => forestFactor <= 0f ? 0u : (uint)Math.Clamp((int)MathF.Round(forestFactor * 15f, MidpointRounding.AwayFromZero), 1, 15) << WoodsFactorShift;
 

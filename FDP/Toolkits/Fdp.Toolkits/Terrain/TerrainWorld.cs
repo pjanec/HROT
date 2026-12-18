@@ -598,6 +598,7 @@ namespace Fdp.Toolkit.Terrain
                 if (i >= Prisms.Count) continue;   // a door leaf: the point queries read the prisms only
                 var prism = Prisms[i];
                 if (!InBox(p, prism.Min, prism.Max) || !PolygonMath.Contains(prism.Footprint, p)) continue;
+                if (IsScreen(prism)) continue;   // ⭐ CE-13036 — a thin screen (a net, a branch roof) is no surface and no solid to stand on or in
                 // ⭐ Buildings 5d-2 (live, bt-doors) — a piece that STARTS above reach (a door's lintel at 2.1 m, a window's head)
                 //   is OVERHEAD: you stand under it, so it does not take the ground away. ⛔ It did, and an agent walking through a
                 //   doorway under an upper floor came out at that floor's height (3 m).
@@ -737,7 +738,7 @@ namespace Fdp.Toolkit.Terrain
                 int i = cand.Piece(k);
                 if (i >= Prisms.Count) continue;   // a door leaf
                 var prism = Prisms[i];
-                if (InBox(p, prism.Min, prism.Max) && PolygonMath.Contains(prism.Footprint, p)) Add(prism.TopZ);
+                if (InBox(p, prism.Min, prism.Max) && PolygonMath.Contains(prism.Footprint, p) && !IsScreen(prism)) Add(prism.TopZ);
             }
 
             for (int k = 0; k < cand.WalkableCount; k++)
@@ -804,6 +805,10 @@ namespace Fdp.Toolkit.Terrain
             return false;
         }
 
+        /// <summary>⭐ <c>CE-13036</c> (VT-10) — a SCREEN: a prism thinner than this vertically (m) — an anti-drone net's canopy, a foxhole's branch roof — is overhead concealment, not a floor and not a solid: nobody stands on it or in it.</summary>
+        public const float ScreenThickness = 0.3f;
+        public static bool IsScreen(TerrainPrism prism) => prism.TopZ - prism.BaseZ < ScreenThickness && prism.Kind != TerrainPrismKind.Building;
+
         public bool InsideFootprint(float x, float y)
         {
             var p = new Vector2(x, y);
@@ -833,7 +838,7 @@ namespace Fdp.Toolkit.Terrain
                 int i = cand.Piece(k);
                 if (i >= Prisms.Count) continue;   // a door leaf
                 var prism = Prisms[i];
-                if (!InBox(p, prism.Min, prism.Max) || prism.TopZ <= zLo || prism.BaseZ >= zHi) continue;
+                if (!InBox(p, prism.Min, prism.Max) || prism.TopZ <= zLo || prism.BaseZ >= zHi || IsScreen(prism)) continue;
                 if (PolygonMath.Contains(prism.Footprint, p)) return true;
             }
             return false;

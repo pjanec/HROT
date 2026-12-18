@@ -410,6 +410,12 @@ namespace Fdp.Toolkit.Terrain
         Lower = 2,
         /// <summary>⭐ CE-4593 (P-6, G-26) — a DITCH / foxhole strip: the natural ground − <see cref="GroundShape.Value"/> with banks of 1.5 × the depth (⭐ CE-13002: ≤ 45°, a man scrambles them, a vehicle cannot; ⛔ SUPERSEDED CE-4593's 0.6 × depth + 0.3 m — 63° at-ditch walls).</summary>
         Ditch = 3,
+        /// <summary>
+        /// ⭐⭐ <c>CE-13036</c> (V-1; docs/designs/modern-front/DESIGN_Earthworks_V_Trench.md VT-1) — a V earthwork for people: the shape's <see cref="GroundShape.Polygon"/> is its CENTRELINE (a polyline, a foxhole's is one short
+        /// segment); the ground is <c>natural − Value × max(0, 1 − distance ÷ <see cref="GroundShapes.VHalfWidth"/>)</c> — <see cref="GroundShape.Value"/> deep at the line (4.0 m), 0 one cell (1 m) each side. The deeper of
+        /// the V shapes of one <see cref="GroundShape.Group"/> wins. The floor a man stands on is the board deck the compile lays 1.5 m down (VT-2), never this ground.
+        /// </summary>
+        V = 4,
     }
 
     /// <summary>⭐ <c>CE-4592</c> — one authored ground shape: its mode, polygon (terrain-local), value and DRAW ORDER (the newest wins where shapes overlap, V-28).</summary>
@@ -417,13 +423,6 @@ namespace Fdp.Toolkit.Terrain
     {
         /// <summary>⭐ CE-4593 (G-28, D-2) — an OBSTACLE-class shape (a ditch): a navmesh area every vehicle keeps out of.</summary>
         public bool Obstacle { get; init; }
-
-        /// <summary>
-        /// ⭐ <c>CE-13020</c> (MF-1c; PLAN_Modern_Front §11.1) — a PER-SIDE skirt for a four-cornered shape: the skirt of each polygon edge <c>i → i+1</c> (m), in the polygon's own order; null = the uniform
-        /// rule (<see cref="GroundShapes.SkirtOf(in GroundShape)"/>), which is every ordinary ditch, foxhole and area. The weight is then the RECTANGULAR contour
-        /// <c>smoothstep(1 − n)</c>, <c>n = max over sides (excess ÷ that side's skirt)</c> — ⛔ not the Euclidean distance to the polygon (which fans a gentle side into the steep ones).
-        /// </summary>
-        public float[]? SideSkirts { get; init; }
 
         /// <summary>⭐ CE-13020 — shapes sharing a non-null group are ONE union: at a post the DEEPEST of them (depth × weight) wins, instead of the newest overriding (a dugout's two holes).</summary>
         public string? Group { get; init; }
@@ -450,31 +449,22 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>The foxhole's length along its heading (m).</summary>
         public const float FoxholeLength = 2f;
 
-        // ⭐ CE-13020 (MF-1c; docs/DESIGN_Ground_Patches_And_Road_Blockage.md §4c-2; PLAN_Modern_Front §11.1 — the shape the user approved) — the DUGOUT: one Earthworks pick (template "dugout") compiled into
-        //   THREE parts, in the dugout's own frame (u along the heading toward the enemy, v across; the click is the fighting hole's centre, u = DugoutClickU):
-        //   ① the FIGHTING HOLE, floor u 3.5…5.5 × v ±0.75, 1.0 deep, 1.5 m skirts all round (the foxhole);
-        //   ② the SHELTER, floor u 0…2.5 × v ±1, 2.0 deep, skirts: back 1 m, sides 1 m (steep, ≈63° on a 1 m grid), front 3 m (the ramp up to ①, ≤ 45°);
-        //   ③ a ROOF prism u −2…2.5 × v ±3, 0.7 m of log-and-earth over the NATURAL ground.
-        //   The ground is the DEEPER of ① and ② (a union Group). It is not a ditch preset (no `Of` row).
+        // ⭐ CE-13036 (V-1; docs/designs/modern-front/DESIGN_Earthworks_V_Trench.md, R-4410) — EARTHWORKS FOR PEOPLE: every one is a V (<see cref="GroundShapeMode.V"/>) of its line, with a BOARD floor.
+        //   ⛔ SUPERSEDES CE-13020's ramp, 2 m shelter and 0.7 m log-earth roof (DESIGN_Ground_Patches §4c-2): the dugout is a foxhole with a thin branch roof over part of it (VT-6).
         /// <summary>The template name of a dugout pick.</summary>
         public const string Dugout = "dugout";
-        /// <summary>The click's place along the heading from the shelter floor's back edge (m): the fighting hole's centre.</summary>
-        public const float DugoutClickU = 4.5f;
-        /// <summary>The shelter floor: u 0…<see cref="DugoutShelterLength"/>, v ± <see cref="DugoutShelterWidth"/> / 2 (m).</summary>
-        public const float DugoutShelterLength = 2.5f, DugoutShelterWidth = 2f;
-        /// <summary>The shelter's depth (m): over the fighting positions' MaxDepth (1.8), so a man in it cannot fire; the roof is 2.0 m over its floor.</summary>
-        public const float DugoutShelterDepth = 2f;
-        /// <summary>The shelter's skirts (m): the back and the sides are steep (0.5 × depth), the front is the ramp to the fighting hole (1.5 × depth).</summary>
-        public const float DugoutShelterSkirtBack = 1f, DugoutShelterSkirtSide = 1f, DugoutShelterSkirtFront = 3f;
-        /// <summary>The fighting hole's floor starts here along the heading (m); its length, width and depth are the foxhole's.</summary>
-        public const float DugoutHoleU0 = 3.5f;
-        /// <summary>The roof: u from <see cref="DugoutRoofU0"/> to the shelter floor's front, v ± <see cref="DugoutRoofHalfWidth"/> (m) — 1 m past the walls' rim at the back and the sides; 0.7 m thick.</summary>
-        public const float DugoutRoofU0 = -2f, DugoutRoofHalfWidth = 3f;
-        /// <summary>The roof's thickness above the natural ground (m) and its material (⭐ CE-3583: <c>log-earth</c>, fragment resistance like timber, its own BLAST resistance).</summary>
-        public const float DugoutRoofHeight = 0.7f;
-        /// <summary>The roof's material.</summary>
-        public const string DugoutRoofMaterial = "log-earth";
-        /// <summary>The label prefix of a dugout's roof part (DG-4: the fire crossing reads it as a CLOSED barrier).</summary>
+        /// <summary>A V's depth at its line (m), the board floor's depth below the natural ground (m) and its width (m) — VT-1 / VT-2.</summary>
+        public const float VDepth = 4f, BoardDepth = 1.5f, BoardWidth = 1f;
+        /// <summary>A foxhole's V is a segment this long along its heading (m): the 2.25…3.75 of the layout.</summary>
+        public const float FoxholeVLength = 1.5f;
+        /// <summary>The dugout's thin roof, in the foxhole's frame (u along its heading from the centre, v across), m: over most of the hole, the end toward +u left open (the layout's ROOF).</summary>
+        public const float DugoutRoofU0 = -1.7f, DugoutRoofU1 = 0.2f, DugoutRoofHalfWidth = 1.4f;
+        /// <summary>The roof's thickness (m) and its material (VT-10: sight ≈ 0.1, ≈ 5 mm/m, stops nothing) — a SCREEN (<see cref="TerrainWorld.IsScreen"/>), laid on the natural ground.</summary>
+        public const float DugoutRoofThickness = 0.05f;
+        public const string DugoutRoofMaterial = "branches";
+        /// <summary>The label prefix of a dugout's thin roof part.</summary>
+        public const string DugoutThinRoofLabel = "foxhole-roof";
+        /// <summary>⭐ CE-3583 — the label prefix of a HEAVY (log-earth) roof: the fire crossing reads it as a CLOSED barrier (<c>IsClosedBarrier</c>); the dugout no longer builds one — the drone team post (R-4409) will.</summary>
         public const string DugoutRoofLabel = "dugout-roof";
 
         /// <summary>The quads of a ditch <paramref name="width"/> wide along <paramref name="line"/> (one per segment, squared ends a half width past each joint so they overlap).</summary>
@@ -514,6 +504,7 @@ namespace Fdp.Toolkit.Terrain
             "raise" or "" => GroundShapeMode.Raise,
             "lower" => GroundShapeMode.Lower,
             "ditch" or "at-ditch" or "foxhole" => GroundShapeMode.Ditch,   // ⭐ CE-4593 (P-6)
+            "v" => GroundShapeMode.V,                                       // ⭐ CE-13036 (V-1, VT-1)
             "berm" => GroundShapeMode.Raise,                               // ⭐ CE-5012 (TE-12) — a raised line on the ditch's strip
             _ => throw new ArgumentException($"[Terrain] {where}: unknown ground mode '{mode}' (level, raise, lower, ditch, at-ditch, foxhole, berm)."),
         };
@@ -530,7 +521,7 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>⭐ CE-11111 — the skirt of a shape whose depth is its own value (every mode but <see cref="GroundShapeMode.Level"/>, which needs the ground under it): ONE rule for the height and the soil mask.</summary>
         public static float SkirtOf(in GroundShape s)
         {
-            if (s.SideSkirts is { Length: > 0 } sides) { float m = 0f; foreach (var k in sides) m = MathF.Max(m, k); return m; }   // ⭐ CE-13020 — the widest side bounds the reach
+            if (s.Mode == GroundShapeMode.V) return VHalfWidth;   // ⭐ CE-13036 — one grid cell each side of the line
             // ⭐ CE-13002 (MF-1a SL-5; 📄 docs/DESIGN_Terrain_Height.md §10) — a ditch's banks are ≤ 45° like any cut (V-16): a man scrambles them, a vehicle
             //   (≤ 30°) cannot. ⛔ SUPERSEDED CE-4593's 0.6·d + 0.3 — an at-ditch's banks were 63°, above every walker's limit (G-38 says "~45°, walkable").
             if (s.Mode == GroundShapeMode.Ditch) return GroundPatches.SkirtPerMetreOfCut * MathF.Abs(s.Value);
@@ -641,7 +632,16 @@ namespace Fdp.Toolkit.Terrain
             for (int i = 0; i < shapes.Count; i++)
             {
                 var s = shapes[i];
-                if (s.Mode != GroundShapeMode.Ditch || s.Polygon.Length != 4 || s.SideSkirts != null || !Reaches(s.Polygon, s, corridors)) { kept?.Add(s); continue; }
+                if (s.Mode == GroundShapeMode.V && s.Polygon.Length >= 2)
+                {
+                    // ⭐ CE-13036 — a V's centreline is cut into 1 m slices too; the slices that reach a corridor are dropped, the runs between them stay (one polyline each)
+                    var runs = VRunsOffCorridors(s, corridors);
+                    if (runs == null) { kept?.Add(s); continue; }
+                    if (kept == null) { kept = new List<GroundShape>(shapes.Count); for (int k = 0; k < i; k++) kept.Add(shapes[k]); }
+                    foreach (var r in runs) kept.Add(s with { Polygon = r });
+                    continue;
+                }
+                if (s.Mode != GroundShapeMode.Ditch || s.Polygon.Length != 4 || !Reaches(s.Polygon, s, corridors)) { kept?.Add(s); continue; }
                 if (kept == null) { kept = new List<GroundShape>(shapes.Count); for (int k = 0; k < i; k++) kept.Add(shapes[k]); }
                 var q = s.Polygon;
                 float len = Vector2.Distance(q[0], q[3]);
@@ -654,6 +654,28 @@ namespace Fdp.Toolkit.Terrain
                 }
             }
             return (IReadOnlyList<GroundShape>?)kept ?? shapes;
+        }
+
+        /// <summary>⭐ CE-13036 — the polylines of a V's centreline that stay clear of every corridor (1 m slices, a slice dropped when its centre is within the road's half-width + the V's bank + half a slice); null when no slice reaches (keep the shape whole).</summary>
+        private static List<Vector2[]>? VRunsOffCorridors(in GroundShape s, IReadOnlyList<RoadCorridor> corridors)
+        {
+            var line = s.Polygon; bool any = false; var runs = new List<Vector2[]>(); var cur = new List<Vector2>();
+            for (int i = 0; i + 1 < line.Length; i++)
+            {
+                float len = Vector2.Distance(line[i], line[i + 1]); int n = Math.Max(1, (int)MathF.Ceiling(len));
+                for (int k = 0; k < n; k++)
+                {
+                    var a = Vector2.Lerp(line[i], line[i + 1], k / (float)n); var b = Vector2.Lerp(line[i], line[i + 1], (k + 1) / (float)n);
+                    var c = (a + b) * 0.5f; bool reach = false;
+                    foreach (var cr in corridors)
+                        if (cr.Line.Length >= 2 && RoadCorridors.Nearest(cr.Line, c, out _) < cr.HalfWidth + VHalfWidth + 0.5f * Vector2.Distance(a, b)) { reach = true; break; }
+                    if (reach) { any = true; if (cur.Count >= 2) runs.Add(cur.ToArray()); cur.Clear(); continue; }
+                    if (cur.Count == 0) cur.Add(a);
+                    cur.Add(b);
+                }
+            }
+            if (cur.Count >= 2) runs.Add(cur.ToArray());
+            return any ? runs : null;
         }
 
         private static bool Reaches(Vector2[] quad, in GroundShape s, IReadOnlyList<RoadCorridor> corridors)
@@ -735,33 +757,25 @@ namespace Fdp.Toolkit.Terrain
             return steepest;
         }
 
-        /// <summary>⭐ CE-13020 — the weight of <paramref name="s"/> at <paramref name="p"/>: the uniform rule, or — with <see cref="GroundShape.SideSkirts"/> — the rectangular per-side contour.</summary>
+        /// <summary>⭐ CE-13036 — the weight of <paramref name="s"/> at <paramref name="p"/>: the V rule for a V, else the uniform polygon + skirt rule.</summary>
         internal static float WeightOf(in GroundShape s, Vector2 p, float skirt)
-            => s.SideSkirts is { Length: > 0 } sides ? SideWeight(s.Polygon, sides, p) : Weight(s.Polygon, p, skirt);
+            => s.Mode == GroundShapeMode.V ? VWeight(s.Polygon, p) : Weight(s.Polygon, p, skirt);
 
-        /// <summary>
-        /// ⭐ <c>CE-13020</c> (PLAN_Modern_Front §11.1; DUGOUT_Geometry.py <c>box</c>) — <c>n</c> = the largest of (distance beyond edge i's line ÷ that edge's skirt) over the edges the point is beyond; the weight
-        /// is <c>smoothstep(1 − n)</c> (1 inside, 0 at n ≥ 1). A convex polygon's rectangular contours: a point past a corner takes the larger of its two sides.
-        /// </summary>
-        internal static float SideWeight(Vector2[] poly, float[] skirts, Vector2 p)
+        /// <summary>⭐ CE-13036 (VT-1) — the half width of a V earthwork's cut: one 1 m grid cell each side of its line.</summary>
+        public const float VHalfWidth = 1f;
+
+        /// <summary>⭐ CE-13036 — the V's weight at <paramref name="p"/>: <c>max(0, 1 − distance-to-the-polyline ÷ <see cref="VHalfWidth"/>)</c> (LINEAR: the generator's rule, <c>V_TRENCH_Geometry.py</c> <c>post</c>).</summary>
+        internal static float VWeight(Vector2[] line, Vector2 p)
         {
-            bool ccw = PolygonMath.SignedArea2(poly) > 0f;
-            float n = 0f;
-            for (int i = 0; i < poly.Length; i++)
+            float best = float.MaxValue;
+            for (int i = 0; i + 1 < line.Length; i++)
             {
-                var a = poly[i]; var d = poly[(i + 1) % poly.Length] - a;
-                float len = d.Length();
-                if (len < 1e-6f) continue;
-                d /= len;
-                var outward = ccw ? new Vector2(d.Y, -d.X) : new Vector2(-d.Y, d.X);
-                float excess = Vector2.Dot(p - a, outward);
-                if (excess <= 0f) continue;
-                float k = skirts[Math.Min(i, skirts.Length - 1)];
-                n = MathF.Max(n, k > 1e-6f ? excess / k : float.PositiveInfinity);
-                if (n >= 1f) return 0f;
+                var a = line[i]; var d = line[i + 1] - a; float l2 = d.LengthSquared();
+                float t = l2 > 1e-9f ? Math.Clamp(Vector2.Dot(p - a, d) / l2, 0f, 1f) : 0f;
+                best = MathF.Min(best, Vector2.Distance(p, a + d * t));
             }
-            float t = 1f - n;
-            return t * t * (3f - 2f * t);
+            if (line.Length == 1) best = Vector2.Distance(p, line[0]);
+            return MathF.Max(0f, 1f - best / VHalfWidth);
         }
 
         /// <summary>1 inside the polygon, a smoothstep down to 0 over <paramref name="skirt"/> outside it.</summary>

@@ -50,6 +50,17 @@
     "for": 3,
     "fighting": true
    }
+  },
+  {
+   "name": "(4) he walks the BOARDS and never climbs out: never above z 0.9 once he is in (the natural ground is 2.0; the boards 1.5 below = 0.5; a 1 m ditch's floor was 1.0) (CE-13036 V-1)",
+   "never": {
+    "on": "field",
+    "who": "Blue Mover",
+    "path": "SimTransform.Position.2",
+    "op": ">",
+    "value": 0.9
+   },
+   "after": 5
   }
  ]
 }

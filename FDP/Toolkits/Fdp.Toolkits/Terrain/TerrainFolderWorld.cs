@@ -27,7 +27,10 @@ namespace Fdp.Toolkit.Terrain
             if (!File.Exists(worldPath))
                 throw new FileNotFoundException(
                     $"[Terrain] Terrain '{terrainName}' declares world '{definition.World}', which does not exist at '{worldPath}'.", worldPath);
-            return TerrainWorldParser.Parse(Fdp.Core.ProgressStream.ReadAllText(worldPath), terrainName, TerrainAssets.ForFolder(folder), groundOf: null, carveOwnGround: true);   // ⭐ CE-11122 (R-11028) — the terrain's OWN ground features are carved HERE, once, for every consumer of a base load
+            string text = Fdp.Core.ProgressStream.ReadAllText(worldPath);
+            var assets = TerrainAssets.ForFolder(folder);
+            var world = TerrainWorldParser.Parse(text, terrainName, assets, groundOf: null, carveOwnGround: true);   // ⭐ CE-11122 (R-11028) — the terrain's own ground shapes carved
+            return BaseFeatures.Expand(world, text, assets, TerrainRecipe.RootsFor(folder));   // ⭐ CE-13038 (V-3, VT-8) — its declared features (a trench, a bridge …) expanded here, nothing stored
         }
 
         /// <summary>

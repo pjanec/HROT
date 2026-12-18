@@ -14,6 +14,8 @@ namespace Fdp.Toolkit.Navigation
     {
         public const int Walk = 1;
         public const int Jump = 2;
+        /// <summary>⭐ CE-13037 (V-2, VT-3) — an off-mesh CLIMB link over an earthwork's edge: closed to every filter unless the mover carries <see cref="NavLayerSelection.ClimbModifier"/>.</summary>
+        public const int Climb = 4;
     }
 
     /// <summary>
@@ -34,7 +36,7 @@ namespace Fdp.Toolkit.Navigation
         public const float RadiusM = 0.4f;
 
         /// <summary>One link: start and end in Recast space, and its stable index (the off-mesh connection's user id).</summary>
-        public readonly record struct Link(float X0, float Y0, float Z0, float X1, float Y1, float Z1, int UserId);
+        public readonly record struct Link(float X0, float Y0, float Z0, float X1, float Y1, float Z1, int UserId, int Flag = NavPolyFlags.Jump);
 
         /// <summary>True when a free-wall barrier of this height can be jumped (the one test the links and the kinematics share).</summary>
         public static bool IsJumpable(float heightM) => heightM <= MaxHeightM;
