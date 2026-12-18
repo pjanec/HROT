@@ -650,7 +650,9 @@ def step_parts():
     import sys
     sys.path.insert(0, os.path.dirname(step_parts.__code__.co_filename))
     import hrot_add_parts
-    hrot_add_parts.parts_into(JOB["exportDir"], JOB["terrain"], log)
+    A = JOB.get("assets") or {}
+    floor = two_sided_instance_of(A["soil"]["MI"], "MI_HrotTrenchFloor") if A.get("soil") else None   # the floor reads as the dug soil around it
+    hrot_add_parts.parts_into(JOB["exportDir"], JOB["terrain"], log, floor=floor)
 
 
 def step_furniture():

@@ -5,7 +5,7 @@ EXISTING look level - the same tiles hrot_look.py's step_parts lays when a look 
         HROT_PARTS_JOB = { "level": "/Game/Maps/front_line_look", "export": <terrain-to-unreal export folder>, "terrain": "front-line", "out": <json> }
 
 Earlier Parts_* actors of the level are removed; each tile becomes /Game/Hrot/Parts/SM_<terrain>_Parts_<tx>_<ty> at its origin (label Parts_<tx>_<ty>).
-Slots (hrot_parts_mesh.SLOTS): 0 boards (weathered wood), 1 branches (a thin roof of cut branches), 2 anti-drone net, 3 anything else - two-sided,
+Slots (hrot_parts_mesh.SLOTS): 0 boards (the trench floor: dug soil, never a light board), 1 branches (a thin roof of cut branches), 2 anti-drone net, 3 anything else - two-sided,
 flat placeholders until a material set is chosen. Then the level and the new assets are saved. Nothing else in the level is touched.
 """
 import json, os, traceback
@@ -33,16 +33,18 @@ def flat(name, rgb, rough):
     return m
 
 
-def parts_into(export, terrain, logf=log, wood=None):
+def parts_into(export, terrain, logf=log, floor=None):
     """The part tiles of <export>/<terrain>.parts-mesh.json into the CURRENT level (earlier Parts_* actors removed). Returns the count.
-    <wood>: a material for the boards (hrot_look passes the project's wood surface); else a flat weathered-wood placeholder."""
+    <floor>: the material of the trench floor (the "boards" slot) - hrot_look passes the project's SOIL surface, the one its ground material lays
+    on dug soil, so the floor reads as the earth around it; else a flat dug-soil colour (user 2026-12-18: "the board could take the color of the
+    soil under it" - the boards are a flat floor over the V, never a bright surface a soldier stands out on)."""
     fn = os.path.join(export, f"{terrain}.parts-mesh.json")
     if not os.path.exists(fn): logf("no parts-mesh.json - no derived parts"); return 0
     eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
     old = [a for a in eas.get_all_level_actors() if a.get_actor_label().startswith("Parts_")]
     for a in old: eas.destroy_actor(a)
     t = terrain.replace("-", "_")
-    mats = [wood or flat("M_HrotBoards", (0.30, 0.21, 0.13), 0.85), flat("M_HrotBranches", (0.16, 0.17, 0.08), 0.95),
+    mats = [floor or flat("M_HrotTrenchFloor", (0.20, 0.13, 0.07), 0.95), flat("M_HrotBranches", (0.16, 0.17, 0.08), 0.95),
             flat("M_HrotAntiDroneNet", (0.10, 0.11, 0.09), 0.9), flat("M_HrotPartOther", (0.42, 0.41, 0.39), 0.9)]
     spec = json.load(open(fn, encoding="utf-8"))
     n = 0
