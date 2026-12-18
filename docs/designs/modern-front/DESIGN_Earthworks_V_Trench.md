@@ -1,11 +1,11 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-18
-build-state: BUILT (backend, 2026-12-18) — V-1 CE-13036 · V-2 CE-13037 · V-3 CE-13038 · V-4 CE-13039; see §8 AS BUILT. Open: behaviors CE-13040 (the order that opens the climb), unreal-ig CE-13041
-current-answer: §2 the shape (the drawing) · §3 classes · §4 the climb · §5 decisions (VT-8 where the floor comes from) · §6 scenarios · §7 cover
+build-state: BUILT (backend, 2026-12-18) — V-1 CE-13036 · V-2 CE-13037 · V-3 CE-13038 · V-4 CE-13039; see §8 AS BUILT. Open: behaviors CE-13040 (the order that opens the climb), unreal-ig CE-13041; §9 the player in a trench + ONE climb (R-4417) — DISPATCHED: backend CE-13062, ui CE-13063, unreal-ig CE-13064
+current-answer: §9 the player in a trench, one climb for AI and player (R-4417) · §2 the shape (the drawing) · §3 classes · §4 the climb · §5 decisions (VT-8 where the floor comes from) · §6 scenarios · §7 cover
 stale-below: nothing
 supersedes: the ramp-and-shelter dugout of PLAN_Modern_Front §11.1 (built by backend as CE-13020) and, for people, the 45° earthwork banks of CE-13002 (DESIGN_Terrain_Height §10 SL-5)
-known-rot: none
+known-rot: §4 shows the climb's time (~2–3 s out, ~1 s in) as if built — ⛔ it was not (measured 2026-12-18); §9 VT-11 builds it
 known-conflict: none (DESIGN_Ground_Patches_And_Road_Blockage.md §4c-2 is marked SUPERSEDED by this design, 2026-12-18)
 related-designs:
   - DESIGN_Trench_Fighting.md — trench fighting: TrenchClear / TrenchDefend, the hand-held jammer and direction finding
@@ -154,3 +154,65 @@ hidden or exposed by the real shape, at every angle (the sight and fire traces n
 - **Reproduced instead (`FightingPositionTests.CE13056_*`, red-proof: one slab per segment):** a board was ONE planar slab through its four corners per segment. On rolling ground (the front-line terrain's) a long board drifted off "natural − 1.5 m", meeting or sinking under the V's own ground, and a body that steps off the board finds only the V's bottom (the ground follower takes the highest surface ≤ feet + 0.6 m).
 - **Fix:** boards are made in ≤ `BoardPieceM` = 2 m pieces that follow the natural ground (`FeatureKinds.Boards`); a 12-gon JOINT slab fills the outside wedge at every bend; the navmesh `Ditches` volumes now stamp the BOARD band (`TrenchArea`, was the V's carved height −4…−2, i.e. the bottom and not the boards) and a NULL volume (area 0) makes every span > 0.7 m under the boards non-walkable (defence in depth; vehicles keep the earthwork closed as before; animals share the infantry layer and get the same). Not red-proved on its own: the joint and the null volume (the rail stays green without them); the 2 m pieces are.
 - ⚠ NOT verified on the reporter's terrain by me beyond one `front-line-terrain` run (see the reply NOTE).
+
+## 9. The player in a trench — one climb for the AI and the player *(user `2026-12-18`, R-4417)*
+
+> 🔒 User: *"the human control player might not be able to jump out of the trench, and I'm not sure if he will be able to jump in … Climbing out is
+> probably easy if we use the jumping key, like the space."* · then: *"we do not have to prevent the player to just fall down if he goes forward
+> towards the trench. That's natural. So the jump key or the climb key should be likely left for upwards movement … going down is something
+> automatic … So I would allow it."*
+
+📐 **Measured `2026-12-18`** (unreal-ig's [NOTE](../../blueprints/batches/NOTE_UnrealIg_To_Backend_V_Trench_Boards_Too_Narrow.md) addendum, confirmed):
+
+| claim | where |
+|---|---|
+| a player's step may not leave the walkable mesh: it slides along the edge or is held | `ManualMotion.KeepOnNavmesh`, called for an operator's man at `CarKinematicsSystem.cs:343` |
+| a V's walls are not walkable; the boards and the ground are joined only by the climb links (§8) | `ClimbLinks.cs` |
+| the links are path-search shortcuts, closed without the modifier; a player's direct steps never use them | `ClimbLinks.cs`, `DoorAwareQueryFilter` |
+| ⇒ a player can neither climb out (he slides along the wall) nor walk in (the step is refused) | the three above |
+| Space / gamepad A are bound to the `Climb` axis (`ManualDrive.Vertical`), but only a flyer sends it; a man on foot sends 0 | `EmbodiedKeys.cs:225`, `PossessionStation.cs:2289` |
+| ⛔ no timed climb exists — the design's ~2–3 s out / ~1 s in is not built; an AI path over a link would walk it | searched `FDP/Toolkits` + `Hrot/Subsystems`: none |
+| a body already OFF the mesh moves free ⇒ one pushed into the slot under the boards stays there | `ManualMotion.cs:67` |
+
+```mermaid
+sequenceDiagram
+  participant K as player keys (HROT station / any station)
+  participant D as ManualDrive
+  participant C as CarKinematicsSystem (manual walker)
+  participant L as ClimbLinks index (the baked links)
+  participant T as EarthworkClimb (NEW - one traversal)
+  participant A as AI path follower
+  K->>D: Space held -> Vertical +1 (a man on foot too)
+  D->>C: his drive, this tick
+  C->>L: a link within 1 m, its far end higher, about ahead of him?
+  L-->>C: the link
+  C->>T: climb OUT on it (upright, exposed, ~2.5 s)
+  T-->>C: at the link's ground end, on the mesh
+  K->>D: W toward the trench
+  C->>C: the step leaves the mesh at a V's lip
+  C->>L: the nearest link whose far end is LOWER, within reach?
+  C->>T: DROP IN on it (~1 s, lands on the boards)
+  A->>T: a path crossing a Climb link (the modifier, CE-13040) - the SAME traversal
+```
+*What it shows: the player and the AI meet in ONE traversal over the SAME baked links — the player only chooses differently (Space up; walking over
+the edge down); nothing new goes on the wire (`ManualDrive.Vertical` exists).*
+
+| # | decision | why | rejected |
+|---|---|---|---|
+| **VT-11** | **ONE climb traversal** (`EarthworkClimb`) over a climb link — upright and exposed while on it, ~2.5 s up, ~1 s down, ending at the link's far end on the mesh — used by the AI's path (a Climb link on it) AND the player | one implementation; the AI's climb was not built either | a player-only climb (two of one movement) |
+| **VT-12** | **up = Space**: a man on foot sends `ManualDrive.Vertical` like a flyer; held while a link is within 1 m, its ground end higher, about ahead (± 60° of his facing) ⇒ he climbs out; no link ⇒ nothing | the user's key; the input field already exists | a new key / a new wire field |
+| **VT-13** | **down = walking**: a player's step that leaves the mesh at a V's lip TOWARD the trench / foxhole drops him in (the nearest link down, within its reach) — ⭐ no key, no refusal | user: *"going down is something automatic … So I would allow it"* | Space to jump in (an extra step a soldier does not take) |
+| **VT-14** | **a man in the slot under the boards is put back** on the nearest board point (inside a V only; elsewhere an off-mesh body stays free as today) | unreal-ig's open hole; a man must never be stuck under the floor | a wider board (user: no widening) |
+| **VT-15** | **the HUD says it**: in HROT's station, *"Space: climb out"* while a link is in reach; the climb is drawn from the replicated position and stance (HROT map and Unreal) | the player must know where he can climb | — |
+
+| scenario | rows |
+|---|---|
+| `front-player-trench` | a possessed man on the boards holds Space at the wall ⇒ he is on the ground beside the trench within 4 s · ⭐ holding W at the wall WITHOUT Space never gets him out (he stays below the natural ground) · walking forward off the lip drops him onto the boards within 2 s (his z ≈ the boards' 1.5 m) · while climbing he is upright (exposed) |
+| `front-player-slot` | a man placed in the slot under the boards ⇒ on the boards within 1 s |
+| `front-trench-exit` *(existing)* | the AI's climb out now runs the same traversal (CE-13040 opens it) — unchanged rows |
+
+| task | lane | what |
+|---|---|---|
+| **CE-13062** | backend | VT-11 `EarthworkClimb` + a links-by-position index; VT-12 / VT-13 in the manual walker; VT-14 the slot rescue; the AI path's Climb link runs it; scenarios `front-player-trench`, `front-player-slot` |
+| **CE-13063** | ui | VT-12 Space → `Vertical` for a man on foot (the station; the gamepad A too); VT-15 the HUD hint and the climb drawn in the map |
+| **CE-13064** | unreal-ig | the climb-out and drop-in drawn (a clip or a blend from the replicated stance and z) for a player and an AI alike |
