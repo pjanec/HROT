@@ -12,7 +12,7 @@ related-designs:
   - ../../DESIGN_Ground_Patches_And_Road_Blockage.md — §4c-3 the netted road (CE-13021): a net is a 0.6-transmittance surface, one of §9.1's "leaves" inputs
   - PLAN_Modern_Front.md — the programme: this design is MF-2a (the kill chain) + MF-3a (soldiers vs drones) + MF-3b (stillness, camouflage, the cloak)
   - IDEA_Drones_Hide_Spot_Fire.md — SUPERSEDED by this file; keeps the independent review against the research (§8 there)
-  - DUGOUT_Geometry.svg / PLAN §11.1 — the roofed hole the soldier hides in (CE-13020)
+  - EARTHWORKS_Layout.svg / PLAN §11.1 — the roofed hole the soldier hides in (CE-13020)
   - ../../RESEARCH_Modern_Battlefield.md — the evidence ("report, do not shoot", ~25 % small-arms success, baiting, bombers at night)
   - ../vehicle-tactics/DESIGN_FPV_Drone.md — OWNS the drone airframe, the Dive (§5e) and HoverDrop (§5d), DroneRecon (§5c), DroneOperator (§5b), jamming (§5a), DroneTargets
   - ../air-attack/DESIGN_Air_Operations.md — OWNS AirAttack's profiles and AirArmedSearch (manned aircraft keep them unchanged)

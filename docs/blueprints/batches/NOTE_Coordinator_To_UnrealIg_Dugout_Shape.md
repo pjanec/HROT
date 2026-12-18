@@ -10,7 +10,7 @@ related-designs:
 -->
 # NOTE coordinator → unreal-ig — the dugout (CE-13020): its ground comes as today; its ROOF needs scenario prisms drawn
 
-The dugout's shape is designed ([PLAN §11.1](../../designs/modern-front/PLAN_Modern_Front.md), [drawing](../../designs/modern-front/DUGOUT_Geometry.svg)):
+The dugout's shape is designed ([PLAN §11.1](../../designs/modern-front/PLAN_Modern_Front.md), [drawing](../../designs/modern-front/EARTHWORKS_Layout.svg)):
 a 1 m fighting hole, a 2 m shelter behind it, a ramp between, a 4.5 × 6 m timber roof 0.7 m thick over the shelter. HROT compiles it; **you draw
 the result, never the recipe**:
 

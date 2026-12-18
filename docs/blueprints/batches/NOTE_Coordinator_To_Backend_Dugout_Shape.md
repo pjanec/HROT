@@ -1,5 +1,6 @@
 <!--STATUS
-state: LIVE
+state: SUPERSEDED
+superseded-by: ../../designs/modern-front/DESIGN_Earthworks_V_Trench.md (R-4410, 2026-12-18; the drawing DUGOUT_Geometry was replaced by EARTHWORKS_Layout)
 updated: 2026-12-17
 current-answer: whole file
 stale-below: nothing
