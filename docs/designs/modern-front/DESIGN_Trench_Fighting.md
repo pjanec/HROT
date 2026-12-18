@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-18
-build-state: DESIGN — TF-3, TF-6…TF-10 and the §8 scenarios APPROVED (R-4412); TF-1, TF-2, TF-4, TF-5 revised in §9 and TF-11…TF-14 added — await the user; not dispatched
-current-answer: §9 the user's review (TF-1 format, trench networks and bunkers, the defender's sixth sense, natural cover) · §2 module diagram · §3 classes · §4 TrenchClear · §5 TrenchDefend · §6 the hand-held jammer and direction finding · §7 decisions · §8 scenarios
+build-state: DESIGN — TF-1′, TF-2′, TF-3, TF-4′, TF-6…TF-14 and the §8 scenarios APPROVED (R-4412, R-4413); §10 converging squads (TF-15, TF-16) awaits the user; not dispatched
+current-answer: §10 converging squads · §9 the user's review (TF-1 format, trench networks and bunkers, the defender's sixth sense, natural cover) · §2 module diagram · §3 classes · §4 TrenchClear · §5 TrenchDefend · §6 the hand-held jammer and direction finding · §7 decisions · §8 scenarios
 stale-below: nothing
 known-rot: none
 known-conflict: the conversation the user brought (Gemini, unsourced) puts the grenade with man #1; the research (RUSI, sourced) puts it with #2 — TF-3 follows RUSI
@@ -269,3 +269,29 @@ The room drill fits a room; a trench network has long legs and branches, not roo
 | **TF-12** | a felled trunk lies as a log (cover, a small obstacle); an authored fallen-trunk feature |
 | **TF-13** | the cover database rebuilt per cell when a solid appears |
 | **TF-14** | a foliage factor per wood (season / burnt) scaling sight loss |
+
+## 10. Converging squads — not killing each other at the link-up *(user `2026-12-18`: "i guess that multiple squads are doing the trench cleaning from different branches; how can we avoid them killing each other when they finally meet?")*
+
+📐 **Measured — today the engine cannot let them kill each other, by perfect knowledge:**
+
+| rule | what it does | where |
+|---|---|---|
+| a man never fires THROUGH a friend | any other entity of his force with a collider on his line of fire holds his fire | `LineOfFire.cs:9-16` (CE-321) |
+| a grenade is never thrown when a friend would be hurt | ANY living member of his FORCE, at its TRUE position, within the burst's reach and not shielded — the room drill and the hidden-target throw | `HiddenTargetThrow.FriendHurtByBurst`, `HiddenTargetThrow.cs:170-192` (CE-2452); `GrenadeRules.Hurts` |
+| he aims only at an IDENTIFIED hostile | a contact is fired on once recognised as the enemy (the acquisition delay) | `DroneTargets` / the weapon brain's target memory |
+
+⚠ That is **omniscient**: the thrower "knows" a friend he cannot see is round the corner. ⇒ squads meeting in a trench will not grenade each other —
+but they also do nothing a player would recognise as the real procedure, and a real link-up is exactly where fratricide happens.
+
+**How it is done for real** (⚠ general practice, not from the research report): each element clears only to a **limit of advance** (a named junction
+or corner) agreed beforehand; the converging elements meet at a **link-up point**; the first to arrive **stops and holds**, the other approaches
+with a **recognition signal** (a call and answer, a marker, a radio check) and only then they join; **nothing is thrown or fired past one's own
+limit** without contact.
+
+| # | decision (lean — the user approves) | why |
+|---|---|---|
+| **TF-15** | ⭐ **the link-up procedure as behaviour**: a platoon-level `ClearTrench` play (as `ClearBuilding` assigns rooms) gives each squad its branch and a LIMIT — a trench point from `TrenchAhead` (§9.1) — and names the link-up point; a squad stops at its limit and HOLDS; the one arriving second halts one corner short, signals, and joins on the answer; **no grenade past its own limit** even with no friend in the burst | it shows the real procedure, and it holds even when the engine's knowledge is made realistic (TF-16) |
+| **TF-16** | ⭐ **keep the engine's perfect friend checks as the safety net now**; ⏭ later a scenario setting *"realistic friendly fire"* that lets the grenade and fire checks see only friends the thrower KNOWS of (his squad, reported positions) — then a botched link-up can cost lives, as it does for real | the procedure first, the risk later and switchable; ⛔ never fratricide by accident of the code |
+
+**Scenario `front-trench-linkup`:** two squads clear one trench from its two ends toward a junction · neither throws or fires past its limit · the
+first to arrive holds · they join after the signal · no friend is hurt (a strict row) · the trench is cleared end to end.
