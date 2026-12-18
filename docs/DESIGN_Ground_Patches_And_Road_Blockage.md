@@ -7,9 +7,10 @@ stale-below: nothing
 known-rot: none
 known-conflict: DESIGN_Terrain_Height.md TH-C ("a building stands on the LOWEST ground under its footprint") — overturned for a building that carries a pad, once G-2 is ruled
 related-designs:
+  - designs/modern-front/DESIGN_Earthworks_V_Trench.md — the V trench, the board floor and climb links for people (supersedes the 45° banks for people and the ramp-and-shelter dugout)
   - designs/vehicle-tactics/DESIGN_FPV_Drone.md — OWNS the FPV's flight and its impact (`DroneImpactSystem`); §4c-3's net adds one catch question to its terrain arm
   - designs/modern-front/DESIGN_Drone_War_Behaviours.md — §9.1 DW-8 reads a sight line's transmittance ("leaves"); §4c-3's net is one such surface
-  - designs/modern-front/PLAN_Modern_Front.md — §11.1 the dugout's geometry the user approved (its generator DUGOUT_Geometry.py); §4c-2 holds the as-built numbers
+  - designs/modern-front/PLAN_Modern_Front.md — §11.1 the dugout's geometry the user approved (its generator EARTHWORKS_Layout.py); §4c-2 holds the as-built numbers
   - designs/modern-front/DESIGN_Fighting_Position.md — a fighting position is DERIVED from a Ditch-mode ground shape here (foxhole, ditch): its occupant points beside G-36 / V-29 / V-30's cover points
   - designs/vehicle-tactics/DESIGN_Vehicle_Exposure_Cycle.md — OWNS `OverheadCoverTest` (V3 / V8), which judges §4c-2's dugout roof
   - designs/modern-front/PLAN_Modern_Front.md — the modern-front programme; earthworks on a coarse grid and the at-ditch's banks (CE-13001, CE-13002)
@@ -459,7 +460,7 @@ grammar has) · ② `never` the dugout man's health < 100 · ③ control: the op
 (three parts, the roof over the shelter), `TryStandAt` under the roof true / inside a building false, `FightingPositions.Of` = the front hole's two
 only, `OverheadCoverTest` covered at the shelter, the blast through the roof (DG-4) — each red-proved.
 
-**AS BUILT `2026-12-18` (backend, CE-13020 reshape - obligation 5; 📄 [PLAN_Modern_Front §11.1](designs/modern-front/PLAN_Modern_Front.md), the shape the user approved, `DUGOUT_Geometry.py` its reference).** Frame: u along the heading toward the enemy, v across; ⭐ the click is the FIGHTING HOLE's centre (u 4.5), the shelter is BEHIND it (−u).
+**AS BUILT `2026-12-18` (backend, CE-13020 reshape - obligation 5; 📄 [PLAN_Modern_Front §11.1](designs/modern-front/PLAN_Modern_Front.md), the shape the user approved, `EARTHWORKS_Layout.py` its reference).** Frame: u along the heading toward the enemy, v across; ⭐ the click is the FIGHTING HOLE's centre (u 4.5), the shelter is BEHIND it (−u).
 
 | piece | as built |
 |---|---|
