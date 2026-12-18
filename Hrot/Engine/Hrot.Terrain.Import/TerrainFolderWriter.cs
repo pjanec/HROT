@@ -40,6 +40,23 @@ internal static class TerrainFolderWriter
         w.WriteNumber("groundZ", 0);
         w.WriteString("description", description);
         if (heightGrid != null) w.WriteString("heightGrid", heightGrid);
+        // ⭐ CE-12022 (Terrain Import UTM §10.11; DESIGN_Earthworks_V_Trench VT-8, R-4410) — an authored TRENCH or FOXHOLE line is a placed FEATURE, not a raw
+        //   ground shape: the world's `ground` mode "ditch" is still the old banked strip, while the feature (hrot.features, CE-13038) expands on load into the
+        //   V, its board floor, its fighting positions and climb links — the ONE expansion a scenario's trench goes through. Nothing expanded is written.
+        var vLines = new List<(GroundFeature G, int Index)>();
+        var plain = new List<GroundFeature>();
+        int earthwork = 0;
+        foreach (var g in ground ?? Array.Empty<GroundFeature>())
+        {
+            if (IsVEarthwork(g)) vLines.Add((g, earthwork)); else plain.Add(g);
+            earthwork++;
+        }
+        if (vLines.Count > 0)
+        {
+            w.WriteStartArray(BaseFeatures.Key);
+            foreach (var v in vLines) WriteVFeature(w, v.G, v.Index);
+            w.WriteEndArray();
+        }
         w.WriteEndObject();
         w.WriteStartArray("features");
 
@@ -116,7 +133,7 @@ internal static class TerrainFolderWriter
                         w.WriteEndArray();
                     });
         // ⭐ CE-12020 (Terrain Import UTM §10.11) — the input set's AUTHORED earthworks as the terrain's own `ground` features (terrain-local); the world carves them on load (R-11028)
-        foreach (var g in ground ?? Array.Empty<GroundFeature>())
+        foreach (var g in plain)
             Feature(() =>
             {
                 w.WriteString("kind", "ground"); w.WriteString("mode", g.Mode);
@@ -191,5 +208,32 @@ internal static class TerrainFolderWriter
             w.WriteEndObject();
         }
         File.WriteAllText(path, Encoding.UTF8.GetString(ms.ToArray()).Replace("\r\n", "\n") + "\n", new UTF8Encoding(false));
+    }
+    /// <summary>⭐ CE-12022 — an authored line that is an earthwork for PEOPLE (a trench or a foxhole): it becomes a V-trench feature (<see cref="BaseFeatures"/>).
+    /// The anti-tank ditch, the berm and every area mode stay raw ground shapes.</summary>
+    public static bool IsVEarthwork(GroundFeature g) => !g.Area && g.Mode is "ditch" or "foxhole";
+
+    private static void WriteVFeature(Utf8JsonWriter w, GroundFeature g, int index)
+    {
+        w.WriteStartObject();
+        w.WriteString("key", $"earthwork-{index}");
+        w.WriteString("kind", "ground");
+        w.WriteString("template", g.Mode);
+        if (g.Value is double depth) w.WriteNumber("pad", depth);   // the V's depth; none => the design's (DitchPresets.VDepth)
+        if (g.Mode == "foxhole")
+        {
+            // a foxhole is placed by its centre and heading (FeatureKinds.FoxholeV: heading 0 = north, clockwise; the V runs along it)
+            var a = g.Points[0]; var b = g.Points[^1];
+            w.WriteStartArray("at"); w.WriteNumberValue((a.X + b.X) / 2); w.WriteNumberValue((a.Y + b.Y) / 2); w.WriteEndArray();
+            double heading = Math.Atan2(b.X - a.X, b.Y - a.Y) * 180 / Math.PI;
+            w.WriteNumber("headingDeg", Math.Round(heading < 0 ? heading + 360 : heading, 3));
+        }
+        else
+        {
+            w.WriteStartArray("points");
+            foreach (var (x, y) in g.Points) { w.WriteStartArray(); w.WriteNumberValue(x); w.WriteNumberValue(y); w.WriteEndArray(); }
+            w.WriteEndArray();
+        }
+        w.WriteEndObject();
     }
 }
