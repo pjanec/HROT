@@ -183,7 +183,8 @@ namespace Fdp.Toolkit.Terrain
         public static TerrainWorld With(TerrainWorld terrain, IReadOnlyList<TerrainPrism> obstacles, BuildingDamageTable? damage, CraterTable? craters)
             => With(terrain, obstacles, damage, craters, null);
 
-        /// <summary>⭐ <c>CE-4603</c> (B-6) — and the view's FELLED lone trunks left out of the pieces (the navmesh and the drawing follow; sight / fire / the hull skip them at query time already).</summary>
+        /// <summary>⭐ <c>CE-4603</c> (B-6) — and the view's FELLED lone trunks left out of the pieces (the navmesh and the drawing follow; sight / fire / the hull skip them at query time already).
+        /// ⭐ <c>CE-13046</c> — each one's stump and log (<see cref="FallenTrunks"/>) put in their place.</summary>
         public static TerrainWorld With(TerrainWorld terrain, IReadOnlyList<TerrainPrism> obstacles, BuildingDamageTable? damage, CraterTable? craters, FelledTrees? trees)
             => With(terrain, obstacles, damage, craters, trees, null);
 
@@ -261,7 +262,11 @@ namespace Fdp.Toolkit.Terrain
                     bakedCollapse = collapsed;
                 }
             }
-            if (trees != null) prisms.RemoveAll(p => trees.Felled(p));   // ⭐ CE-4603 — a bake, never a frame: allocation is fine here
+            if (trees != null)
+            {
+                prisms.RemoveAll(p => trees.Felled(p));   // ⭐ CE-4603 — a bake, never a frame: allocation is fine here
+                prisms.AddRange(FallenTrunks.PiecesOf(terrain, trees));   // ⭐⭐ CE-13046 (VS-2) — each felled trunk lies as a log beside its stump: the navmesh, the 3-D map and the cover build see them
+            }
             if (solids != null)   // ⭐ CE-11116 — a collapsed solid: its prism and its roof cap out, its mound in
             {
                 var heaps = new List<TerrainPrism>();

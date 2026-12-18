@@ -227,5 +227,90 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.Equal(1f, w.QuerySight(new Vector3(-45f, 0f, g + 0.2f), new Vector3(-45f, 0f, g + 12f), doors).Transmittance, 3);   // no sight reduced under the tear
             Assert.Equal(0.6f, w.QuerySight(new Vector3(-35f, 0f, g + 0.2f), new Vector3(-35f, 0f, g + 12f), doors).Transmittance, 3);
         }
+
+        // ── ⭐⭐ CE-13046 (TF-12, §14 VS-2 / VS-3; 📄 docs/designs/modern-front/DESIGN_Trench_Fighting.md §14.3) — a felled trunk LIES as a log ──────────────────────
+
+        private static Entity FellToward(EntityRepository repo, (int X, int Y) key, float yaw)
+        {
+            var d = new TreeDamage();
+            (d.CellX, d.CellY) = TreeDamages.CellOf(key);
+            TreeDamages.Add(ref d, new FelledTrunk(key.X, key.Y, yaw, 1.0), out _);
+            var e = repo.CreateEntity(); repo.AddComponent(e, d);
+            return e;
+        }
+
+        /// <summary>
+        /// ⭐⭐ The oak (10 m) felled toward NORTH lies as a log from its stump 10 m north, 0.6 m thick: a man lying 5 m up its length (eye 0.3 m) is hidden from a
+        /// watcher lying across it, a man standing (1.5 m) is not; before any rebake (the query's own pieces) AND in the rebaked world (its pieces), never tested
+        /// twice. 🔴 Red-proof: drop the fallen pieces from the segment loop ⇒ the prone line passes.
+        /// </summary>
+        [Fact]
+        public void CE13046_AFelledTrunk_LiesAsALogAlongItsFall_ItHidesAManLyingBehindIt_BeforeAndAfterTheRebake()
+        {
+            var w = World();
+            using var repo = Repo(w);
+            var oak = w.Prisms[Trunk(w, 50f)];
+            FellToward(repo, TreeDamages.KeyOf(oak), MathF.PI / 2f);
+            var doors = DoorStates.Of(repo, w);
+            Vector3 Prone(float x) => new(x, 55f, 0.3f);
+            Vector3 Stand(float x) => new(x, 55f, 1.5f);
+            Assert.True(w.SegmentBlocked(Prone(44f), Prone(56f), doors), "before the rebake: the log hides a man lying behind it");
+            Assert.False(w.SegmentBlocked(Stand(44f), Stand(56f), doors), "a standing man sees over it");
+            Assert.False(w.SegmentBlocked(new Vector3(44f, 61f, 0.3f), new Vector3(56f, 61f, 0.3f), doors), "the log ends at the tree's height (10 m), not beyond");
+
+            var rebaked = TerrainObstacles.With(w, Array.Empty<TerrainPrism>(), null, null, doors.Trees);
+            Assert.DoesNotContain(rebaked.Prisms, p => p.Kind == TerrainPrismKind.Tree && TreeDamages.KeyOf(p) == TreeDamages.KeyOf(oak));
+            var log = Assert.Single(rebaked.Prisms, p => p.Label == "oak" + FallenTrunks.LogSuffix);
+            Assert.Single(rebaked.Prisms, p => p.Label == "oak" + FallenTrunks.StumpSuffix);
+            Assert.Equal(60f, log.Max.Y, 1);
+            Assert.Equal(0.6f, log.TopZ - log.BaseZ, 2);
+            Assert.Equal("tree-trunk", log.Material?.Name);
+            Assert.Empty(doors.Trees!.PiecesStandingIn(rebaked));   // its trunk is gone there ⇒ the pieces are its own, not tested twice
+            var rebakedDoors = DoorStates.Of(repo, rebaked);
+            Assert.True(rebaked.SegmentBlocked(Prone(44f), Prone(56f), rebakedDoors), "after the rebake: the same log, now a piece of the world");
+            Assert.False(rebaked.SegmentBlocked(Stand(44f), Stand(56f), rebakedDoors));
+            // the rebaked world's cover build: PRONE points along the log (0.6 m ⇒ StanceFor's prone band), none there before the fall
+            var near = new Fdp.Toolkit.Spatial.Eqs.CoverPoint[16];
+            int n = Fdp.Toolkit.Spatial.Eqs.TerrainCoverProvider.Build(rebaked).GetCoverPointsInRadius(new Vector2(51f, 55f), 1.5f, near);
+            Assert.True(n > 0, "a cover point beside the log");
+            Assert.All(near.Take(n), p => Assert.Equal(0, p.StanceHeight));
+            Assert.Equal(0, Fdp.Toolkit.Spatial.Eqs.TerrainCoverProvider.Build(w).GetCoverPointsInRadius(new Vector2(51f, 55f), 1.5f, near));
+        }
+
+        /// <summary>⭐ The fall decides where the log lies (the same trunk felled WEST lies west), and the pieces of one view are built ONCE per world — ⛔ no allocation
+        /// on the query's hot path after that. 🔴 Red-proof: ignore the yaw (always east) ⇒ the west line passes.</summary>
+        [Fact]
+        public void CE13046_TheLogLiesWhereTheTreeFell_AndItsPiecesAreBuiltOncePerWorld()
+        {
+            var w = World();
+            using var repo = Repo(w);
+            FellToward(repo, TreeDamages.KeyOf(w.Prisms[Trunk(w, 50f)]), MathF.PI);
+            var doors = DoorStates.Of(repo, w);
+            Assert.True(w.SegmentBlocked(new Vector3(45f, 44f, 0.3f), new Vector3(45f, 56f, 0.3f), doors), "lying WEST of the stump");
+            Assert.False(w.SegmentBlocked(new Vector3(55f, 44f, 0.3f), new Vector3(55f, 56f, 0.3f), doors), "nothing east of it");
+            var first = doors.Trees!.PiecesStandingIn(w);
+            Assert.Same(first, doors.Trees.PiecesStandingIn(w));
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 10; i++) w.SegmentBlocked(new Vector3(45f, 44f, 0.3f), new Vector3(45f, 56f, 0.3f), doors);
+            Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+        }
+
+        /// <summary>⭐ VS-3 — an AUTHORED fallen trunk is the <c>log</c> clutter type: a 10 × 0.6 × 0.6 m prism of the trunk material along its heading, the size a felled lone
+        /// tree lies as. 🔴 Red-proof: no <c>Log</c> in <see cref="ClutterTypes"/> ⇒ "unknown clutter type".</summary>
+        [Fact]
+        public void CE13046_AnAuthoredLog_IsALogClutterItem_TheSizeAFelledTreeLiesAs()
+        {
+            var flat = TerrainWorldParser.Parse("""{"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[0,0,100,100],"groundZ":0},"features":[]}""", "flat");
+            var parts = FeatureExpander.OfKind(TerrainFeature.Clutter, "lg", "log", 90f, 0f, 1, new Vector2(30f, 30f), Array.Empty<Vector2>(), flat,
+                                               new TerrainAssets(), Array.Empty<string?>());
+            var doc = new JsonObject { ["type"] = "FeatureCollection", ["hrot"] = new JsonObject { ["schemaVersion"] = 1, ["bounds"] = new JsonArray(0, 0, 100, 100), ["groundZ"] = 0 },
+                                       ["features"] = new JsonArray(parts.Select(p => (JsonNode)p.DeepClone()).ToArray()) };
+            var w = TerrainWorldParser.Parse(doc.ToJsonString(), "lg");
+            var log = Assert.Single(w.Prisms);
+            Assert.Equal("tree-trunk", log.Material?.Name);
+            Assert.Equal(0.6f, log.TopZ - log.BaseZ, 2);
+            Assert.Equal(10f, log.Max.Y - log.Min.Y, 1);   // heading 90° ⇒ along north
+            Assert.Equal(0.6f, log.Max.X - log.Min.X, 2);
+        }
 }
 }

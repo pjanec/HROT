@@ -980,12 +980,14 @@ namespace Fdp.Toolkit.Terrain
             var felled = doors?.Trees;
             var solids = doors?.Solids;   // ⭐ CE-11116
             int rubbleCount = dmg?.RubbleArray.Length ?? 0;
+            var fallen = felled?.PiecesStandingIn(this);   // ⭐ CE-13046 — before the rebake: a felled trunk is its stump and its log for this view
+            int fallenCount = fallen?.Length ?? 0;
             using var cand = new CandidateSet(this, from, to, Prisms.Count + leaves.Count);   // ⭐ CE-1035 Q0 — every piece, or the index's candidates
-            for (int k = 0; k < cand.PieceCount + rubbleCount; k++)
+            for (int k = 0; k < cand.PieceCount + rubbleCount + fallenCount; k++)
             {
                 int pi = k < cand.PieceCount ? cand.Piece(k) : -1;
                 TerrainPrism prism;
-                if (pi < 0) prism = dmg!.RubbleArray[k - cand.PieceCount];
+                if (pi < 0) prism = k - cand.PieceCount < rubbleCount ? dmg!.RubbleArray[k - cand.PieceCount] : fallen![k - cand.PieceCount - rubbleCount];
                 else
                 {
                     if (pi >= Prisms.Count && LeafOpen(pi - Prisms.Count, doors)) continue;
@@ -1171,12 +1173,14 @@ namespace Fdp.Toolkit.Terrain
             var felled = doors?.Trees;
             var solids = doors?.Solids;   // ⭐ CE-11116
             int rubbleCount = dmg?.RubbleArray.Length ?? 0;
+            var fallen = felled?.PiecesStandingIn(this);   // ⭐ CE-13046 — before the rebake: a felled trunk is its stump and its log for this view
+            int fallenCount = fallen?.Length ?? 0;
             using var cand = new CandidateSet(this, from, to, Prisms.Count + leaves.Count);   // ⭐ CE-1035 Q0 — every piece, or the index's candidates
-            for (int k = 0; k < cand.PieceCount + rubbleCount; k++)
+            for (int k = 0; k < cand.PieceCount + rubbleCount + fallenCount; k++)
             {
                 int pi = k < cand.PieceCount ? cand.Piece(k) : -1;
                 TerrainPrism prism;
-                if (pi < 0) prism = dmg!.RubbleArray[k - cand.PieceCount];
+                if (pi < 0) prism = k - cand.PieceCount < rubbleCount ? dmg!.RubbleArray[k - cand.PieceCount] : fallen![k - cand.PieceCount - rubbleCount];
                 else
                 {
                     if (pi >= Prisms.Count && LeafOpen(pi - Prisms.Count, doors)) continue;
@@ -1325,12 +1329,14 @@ namespace Fdp.Toolkit.Terrain
             var felled = doors?.Trees;
             var solids = doors?.Solids;   // ⭐ CE-11116
             int rubbleCount = dmg?.RubbleArray.Length ?? 0;
+            var fallen = felled?.PiecesStandingIn(this);   // ⭐ CE-13046 — before the rebake: a felled trunk is its stump and its log for this view
+            int fallenCount = fallen?.Length ?? 0;
             using var cand = new CandidateSet(this, from, to, Prisms.Count + leaves.Count);   // ⭐ CE-1035 Q0 — every piece, or the index's candidates
-            for (int k = 0; k < cand.PieceCount + rubbleCount; k++)
+            for (int k = 0; k < cand.PieceCount + rubbleCount + fallenCount; k++)
             {
                 int pi = k < cand.PieceCount ? cand.Piece(k) : -1;
                 TerrainPrism prism;
-                if (pi < 0) prism = dmg!.RubbleArray[k - cand.PieceCount];
+                if (pi < 0) prism = k - cand.PieceCount < rubbleCount ? dmg!.RubbleArray[k - cand.PieceCount] : fallen![k - cand.PieceCount - rubbleCount];
                 else
                 {
                     if (pi >= Prisms.Count && LeafOpen(pi - Prisms.Count, doors)) continue;

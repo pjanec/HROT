@@ -32,7 +32,11 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>⭐ T-3 (CE-4430) — a checkpoint's guard booth (a small wooden box).</summary>
         public static readonly Type GuardBooth = new("Guard booth", 2.4f, 2.4f, 2.6f, "fence-wood");
 
-        public static IReadOnlyList<Type> All { get; } = new[] { Car, SandbagWall, ConcreteBlock, Crate, Barrel, JerseyBarrier, GuardBooth };
+        /// <summary>⭐⭐ <c>CE-13046</c> (TF-12, VS-3; 📄 docs/designs/modern-front/DESIGN_Trench_Fighting.md §14.3) — a FALLEN TRUNK a tree line already has (debris, a windbreak's
+        /// casualty): a 10 m log 0.6 m thick, the lone tree's own trunk material — the size a felled 10 m lone tree lies as (<see cref="FallenTrunks"/>). Cover for a man lying or
+        /// crouching behind it, an obstacle a walker goes round. A clutter item ⇒ a prism part ⇒ the gateway and the 3-D map with no new path.</summary>
+        public static readonly Type Log = new("Log", TerrainWorldParser.TreeTrunkHeight, 2f * TerrainWorldParser.TreeTrunkRadius, 2f * TerrainWorldParser.TreeTrunkRadius, TerrainWorldParser.TreeTrunkMaterial);
+        public static IReadOnlyList<Type> All { get; } = new[] { Car, SandbagWall, ConcreteBlock, Crate, Barrel, JerseyBarrier, GuardBooth, Log };
 
         /// <summary>The type called <paramref name="idOrName"/> (a display name or its dashed id, any case).</summary>
         public static bool TryGet(string? idOrName, out Type type)

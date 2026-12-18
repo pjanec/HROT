@@ -1,0 +1,65 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 CE-13046 (TF-12, \u00a714 VS-2/VS-3). Both Blues are put PRONE at 1 s (StanceIntent). Rows (1)(3) are REALISM rows on the terrain (strict); (2)(4) are the controls that keep them honest.",
+ "runFor": 30,
+ "golden": false,
+ "do": [
+  {
+   "name": "Blue Log lies down",
+   "at": 1,
+   "set": {
+    "who": "Blue Log",
+    "component": "StanceIntent",
+    "patch": {
+     "TargetStance": "Prone",
+     "Version": 1
+    }
+   }
+  },
+  {
+   "name": "Blue Open lies down",
+   "at": 1,
+   "set": {
+    "who": "Blue Open",
+    "component": "StanceIntent",
+    "patch": {
+     "TargetStance": "Prone",
+     "Version": 1
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(1) the log is cover: Blue Log has a cover point within 1 m",
+   "on": "cover",
+   "who": "Blue Log",
+   "is": "in",
+   "m": 1,
+   "after": 3
+  },
+  {
+   "name": "(2) the control: past the log's end Blue Open has none",
+   "on": "cover",
+   "who": "Blue Open",
+   "is": "open",
+   "m": 1,
+   "after": 3
+  },
+  {
+   "name": "(3) lying behind the log, Blue Log is never seen by Red Watcher",
+   "never": {
+    "on": "exposed",
+    "who": "Blue Log",
+    "by": "Red Watcher"
+   },
+   "after": 5
+  },
+  {
+   "name": "(4) the control: Red Watcher 2 sees Blue Open lying in the open",
+   "on": "exposed",
+   "who": "Blue Open",
+   "by": "Red Watcher 2",
+   "after": 5
+  }
+ ]
+}

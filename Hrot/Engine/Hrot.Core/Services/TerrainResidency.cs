@@ -859,10 +859,25 @@ public sealed class TerrainResidency
         var changed = new HashSet<(int, int)>();
         if (now != null) for (int i = 0; i < now.Count; i++) if (was == null || !was.Contains(now[i])) changed.Add(now[i]);
         if (was != null) for (int i = 0; i < was.Count; i++) if (now == null || !now.Contains(was[i])) changed.Add(was[i]);
+        var near = new List<int>(4);
         foreach (var (x, y) in changed)
         {
             var c = new System.Numerics.Vector2(x / 100f, y / 100f);
-            rects.Add((c - new System.Numerics.Vector2(2f), c + new System.Numerics.Vector2(2f)));   // a trunk and its crown's drawing
+            var min = c - new System.Numerics.Vector2(2f); var max = c + new System.Numerics.Vector2(2f);   // a trunk and its crown's drawing
+            // ⭐ CE-13046 — and the LOG it lies as (FallenTrunks), a tree's height along its fall: the tiles under it rebuild too
+            float yaw = 0f;
+            if (!(now != null && now.TryYaw((x, y), out yaw)) && was != null) was.TryYaw((x, y), out yaw);
+            near.Clear();
+            Fdp.Toolkit.Terrain.LoneTrees.Near(terrain, c, 0.05f, near);
+            foreach (int pi in near)
+            {
+                var trunk = terrain.Prisms[pi];
+                if (trunk.Kind != TerrainPrismKind.Tree || Fdp.Toolkit.Terrain.TreeDamages.KeyOf(trunk) != (x, y)) continue;
+                var log = Fdp.Toolkit.Terrain.FallenTrunks.LogOf(trunk, yaw, terrain);
+                min = System.Numerics.Vector2.Min(min, log.Min); max = System.Numerics.Vector2.Max(max, log.Max);
+                break;
+            }
+            rects.Add((min, max));
         }
     }
 

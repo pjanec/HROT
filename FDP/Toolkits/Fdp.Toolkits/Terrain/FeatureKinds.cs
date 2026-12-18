@@ -396,9 +396,7 @@ namespace Fdp.Toolkit.Terrain
 
         private static JsonObject Clutter(string label, ClutterTypes.Type type, Vector2 at, float headingDeg)
         {
-            float rad = headingDeg * MathF.PI / 180f, c = MathF.Cos(rad), s = MathF.Sin(rad), hl = type.Length / 2f, hw = type.Width / 2f;
-            Vector2 P(float lx, float ly) => new(at.X + lx * c - ly * s, at.Y + lx * s + ly * c);
-            var ring = new[] { P(-hl, -hw), P(hl, -hw), P(hl, hw), P(-hl, hw) };
+            var ring = OrientedBox.Ring(at, headingDeg * MathF.PI / 180f, type.Length, type.Width);   // ⭐ CE-13046 — the one oriented box (a fallen log's too)
             // ⭐ T-3 — the type and the turn ride along (the parser ignores them): an Unpack of a block makes a Clutter feature of the same type from them
             var props = new JsonObject { ["kind"] = "prism", ["material"] = type.Material, ["height"] = Round(type.Height), ["label"] = label, ["clutter"] = type.Id, ["heading"] = Round(headingDeg) };
             return Feature(props, new JsonObject { ["type"] = "Polygon", ["coordinates"] = new JsonArray(Ring(ring)) });

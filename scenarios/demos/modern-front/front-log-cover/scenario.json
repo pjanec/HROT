@@ -1,0 +1,143 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "basic-desert",
+  "description": "What: a fallen trunk as cover (CE-13046, TF-12; docs/designs/modern-front/DESIGN_Trench_Fighting.md \u00a714.3). On basic-desert, an authored LOG (the 'log' clutter: 10 x 0.6 x 0.6 m, tree-trunk) lies east-west at (500, 500). Blue Log lies PRONE behind it at (500, 498.9); Blue Open lies prone at (520, 498.9), past the log's end, in the open; Red stands 120 m north at (500, 620) and (510, 620), no tasks. Judge: (1) the log is in the terrain's cover database - Blue Log has a cover point within 1 m; (2) Blue Open has none (the open); (3) lying behind the log, Blue Log is never seen by Red Watcher; (4) the control: Red Watcher 2 does see Blue Open, lying in the open at the same range (the sight test is not blind). Outcomes are not judged (R-3130). The FELLED half (a felled trunk lies as such a log) is proven by TreeFellingTests CE13046_*. Check: scripts/scenario-regression.sh front-log-cover"
+ },
+ "entities": {
+  "f1304600-0000-4000-8000-000000000001": {
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "TerrainFeature": {
+    "Kind": 8,
+    "Template": "log",
+    "HeadingDeg": 0,
+    "Pad": 0,
+    "Seed": 0
+   },
+   "SimTransform": {
+    "Position": [
+     500,
+     500,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EntityInfo": {
+    "Name": "Fallen Log",
+    "ForceId": "Neutral"
+   }
+  },
+  "f1304601-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     500,
+     498.9,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Log",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "f1304601-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     520,
+     498.9,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Open",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "f1304601-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     500,
+     620,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Red Watcher",
+    "ForceId": "Hostile"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "f1304601-0000-4000-8000-000000000004": {
+   "SimTransform": {
+    "Position": [
+     510,
+     620,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Red Watcher 2",
+    "ForceId": "Hostile"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  }
+ }
+}

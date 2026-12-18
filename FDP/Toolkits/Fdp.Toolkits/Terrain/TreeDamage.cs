@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.InteropServices;
+using System.Threading;
 using Fdp.Core;
 using Fdp.ModuleHost.Abstractions;
 using Fdp.Toolkit.NetworkSpawning.Events;
@@ -147,14 +148,42 @@ namespace Fdp.Toolkit.Terrain
     {
         private readonly HashSet<long> _keys;
         private readonly (int X, int Y)[] _sorted;
-        private FelledTrees((int X, int Y)[] sorted)
+        private readonly float[] _yaw;   // ⭐ CE-13046 — each trunk's fall (rad, ENU), parallel to _sorted: where its log lies
+        private FelledTrees(List<(int X, int Y, double At, float Yaw)> sorted)
         {
-            _sorted = sorted;
-            _keys = new HashSet<long>(sorted.Length);
+            _sorted = new (int, int)[sorted.Count];
+            _yaw = new float[sorted.Count];
+            for (int i = 0; i < sorted.Count; i++) { _sorted[i] = (sorted[i].X, sorted[i].Y); _yaw[i] = sorted[i].Yaw; }
+            _keys = new HashSet<long>(_sorted.Length);
             ulong h = 1469598103934665603UL;
-            foreach (var k in sorted) { _keys.Add(Key(k)); h ^= (ulong)Key(k); h *= 1099511628211UL; }
+            foreach (var k in _sorted) { _keys.Add(Key(k)); h ^= (ulong)Key(k); h *= 1099511628211UL; }
             Hash = h == 0 ? 1 : h;
         }
+
+        /// <summary>⭐ <c>CE-13046</c> — the fall of trunk <paramref name="i"/> (rad, ENU, ccw from east; 0 for a trunk felled in a loaded save — no live fall).</summary>
+        public float YawAt(int i) => _yaw[i];
+
+        /// <summary>⭐ <c>CE-13046</c> — the fall of the felled trunk at <paramref name="key"/>; false when it is not felled. ⛔ No allocation.</summary>
+        public bool TryYaw((int X, int Y) key, out float yaw)
+        {
+            int i = Array.BinarySearch(_sorted, key);
+            yaw = i >= 0 ? _yaw[i] : 0f;
+            return i >= 0;
+        }
+
+        /// <summary>⭐ <c>CE-13046</c> — the stumps and logs of the felled trunks <paramref name="world"/> still STANDS (a world not yet rebaked for them; the rebaked one holds
+        /// them as pieces already, <see cref="TerrainObstacles"/>), for the query loops to test after the pieces. Built once per world; ⛔ no allocation after that.</summary>
+        public TerrainPrism[] PiecesStandingIn(TerrainWorld world)
+        {
+            var c = Volatile.Read(ref _pieces);
+            if (c != null && ReferenceEquals(c.World, world)) return c.Pieces;
+            var built = new PiecesCache(world, FallenTrunks.PiecesOf(world, this));   // a parallel query may build it twice — the same pieces, the last one kept
+            Volatile.Write(ref _pieces, built);
+            return built.Pieces;
+        }
+
+        private sealed record PiecesCache(TerrainWorld World, TerrainPrism[] Pieces);
+        private PiecesCache? _pieces;
 
         private static long Key((int X, int Y) k) => ((long)k.X << 32) | (uint)k.Y;
 
@@ -174,13 +203,13 @@ namespace Fdp.Toolkit.Terrain
             if (view is not EntityRepository repo)
             {
                 var q = view.Query().With<TreeDamage>().WithLifecycle(EntityLifecycle.All).Build();
-                var scratch = new List<(int, int)>();
+                var scratch = new List<(int X, int Y, double At, float Yaw)>();
                 foreach (var e in q) Collect(view.GetComponentRO<TreeDamage>(e), scratch);
                 return Make(scratch);
             }
             if (!repo.IsComponentTypeRegistered<TreeDamage>()) return null;
             if (ViewTableCache<TreeDamage>.Holds(repo)) return t_last;   // ⭐ CE-5000 — the one stamp cache
-            var list = t_scratch ??= new List<(int, int)>(32);
+            var list = t_scratch ??= new List<(int X, int Y, double At, float Yaw)>(32);
             list.Clear();
             foreach (var e in ViewTableCache<TreeDamage>.Begin(repo))
             {
@@ -188,36 +217,41 @@ namespace Fdp.Toolkit.Terrain
                 ViewTableCache<TreeDamage>.Read(e);
             }
             ViewTableCache<TreeDamage>.Taken(repo);
-            list.Sort();
-            for (int i = list.Count - 1; i > 0; i--) if (list[i] == list[i - 1]) list.RemoveAt(i);
+            Dedupe(list);
             if (t_last is { } last && last.Same(list)) return last;
             if (list.Count == 0) return t_last = null;
-            return t_last = new FelledTrees(list.ToArray());
+            return t_last = new FelledTrees(list);
         }
 
-        private bool Same(List<(int, int)> sorted)
+        private bool Same(List<(int X, int Y, double At, float Yaw)> sorted)
         {
             if (sorted.Count != _sorted.Length) return false;
-            for (int i = 0; i < _sorted.Length; i++) if (_sorted[i] != sorted[i]) return false;
+            for (int i = 0; i < _sorted.Length; i++) if (_sorted[i] != (sorted[i].X, sorted[i].Y) || _yaw[i] != sorted[i].Yaw) return false;
             return true;
         }
 
-        private static FelledTrees? Make(List<(int, int)> list)
+        private static FelledTrees? Make(List<(int X, int Y, double At, float Yaw)> list)
         {
             if (list.Count == 0) return null;
-            list.Sort();
-            for (int i = list.Count - 1; i > 0; i--) if (list[i] == list[i - 1]) list.RemoveAt(i);
-            return new FelledTrees(list.ToArray());
+            Dedupe(list);
+            return new FelledTrees(list);
         }
 
-        private static void Collect(in TreeDamage d, List<(int, int)> into)
+        /// <summary>Sorted by key, one entry per key: ⭐ <c>CE-13046</c> — two records holding one trunk keep the EARLIEST fall (sorted by key, then time), on every node alike.</summary>
+        private static void Dedupe(List<(int X, int Y, double At, float Yaw)> list)
+        {
+            list.Sort();
+            for (int i = list.Count - 1; i > 0; i--) if (list[i].X == list[i - 1].X && list[i].Y == list[i - 1].Y) list.RemoveAt(i);
+        }
+
+        private static void Collect(in TreeDamage d, List<(int X, int Y, double At, float Yaw)> into)
         {
             int n = Math.Min((int)d.Count, TreeDamage.Capacity);
-            for (int i = 0; i < n; i++) into.Add(d.Get(i));
+            for (int i = 0; i < n; i++) { var t = d.Trunk(i); into.Add((t.X, t.Y, t.At, t.Yaw)); }
         }
 
         [ThreadStatic] private static FelledTrees? t_last;
-        [ThreadStatic] private static List<(int, int)>? t_scratch;
+        [ThreadStatic] private static List<(int X, int Y, double At, float Yaw)>? t_scratch;
     }
 
     /// <summary>

@@ -2,11 +2,12 @@
 state: LIVE
 updated: 2026-12-18
 build-state: READY-TO-BUILD — every decision APPROVED: TF-1′, TF-2′, TF-3, TF-4′, TF-6…TF-19 and the scenarios (R-4412, R-4413, R-4414); TF-5 resolved into TF-11…TF-14; independent review DONE (§11) — its corrections folded in; U-1 / U-2 APPROVED (R-4415); §12 stages and tasks — DISPATCHED: backend CE-13042…CE-13048, behaviors CE-13049…CE-13054; §13 the trench's default + a drone and infantry at once — APPROVED (R-4416), DISPATCHED: behaviors CE-13057, CE-13058; §14 the visuals (user: FIRST) — ui CE-13060, backend CE-13046 / CE-13045 / CE-13048 (re-ordered first, scope extended), unreal-ig CE-13061
-current-answer: §14 the visuals — Unreal and the 3-D map (FIRST, user) · §13 the trench's default and two threats at once (R-4416) · §12 stages and tasks · §11 the independent review · §10 converging squads · §9 the user's review (TF-1 format, trench networks and bunkers, the defender's sixth sense, natural cover) · §2 module diagram · §3 classes · §4 TrenchClear · §5 TrenchDefend · §6 the hand-held jammer and direction finding · §7 decisions · §8 scenarios
+current-answer: §14 the visuals (§14.3 CE-13046 as built) — Unreal and the 3-D map (FIRST, user) · §13 the trench's default and two threats at once (R-4416) · §12 stages and tasks · §11 the independent review · §10 converging squads · §9 the user's review (TF-1 format, trench networks and bunkers, the defender's sixth sense, natural cover) · §2 module diagram · §3 classes · §4 TrenchClear · §5 TrenchDefend · §6 the hand-held jammer and direction finding · §7 decisions · §8 scenarios
 stale-below: nothing
 known-rot: none
 known-conflict: the conversation the user brought (Gemini, unsourced) puts the grenade with man #1; the research (RUSI, sourced) puts it with #2 — TF-3 follows RUSI
 related-designs:
+  - ../../DESIGN_Vehicle_Breaching.md — §7.7 OWNS felling a lone tree (TreeDamage, the felled set, who fells); §14.3 here owns what it leaves lying
   - DESIGN_Earthworks_V_Trench.md — the V trench this fighting happens in: the board floor, the climb links (VT-3/VT-4), the fighting positions on the boards (VT-9)
   - DESIGN_Drone_War_Behaviours.md — the kill chain (§7) a direction-finding fix feeds; SkyWatch (§6.2) is the file's air-watcher; the jammer rule (§9) and the drone team post (R-4409)
   - ../group-maneuvers/DESIGN_Building_Clearing.md — OWNS the room-clearing drill (stack, #1/#2 entry roles, the grenade before entry, CB-6 intensity, the friend-in-radius rule) TrenchClear reuses
@@ -560,3 +561,80 @@ need no new wire; the two dashed edges are the gaps: the map does not draw a fel
 | 3 | **CE-13045** | backend | VS-1: the bunker feature (and the drone team post as one) | rails + `front-team-post`; its parts reach the gateway list (`hrot-ig-export parts`) |
 | 4 | **CE-13048** | backend | VS-4: the foliage state + season + the sight factor; the map draws bare / burnt | rails + a `front-line-terrain` row variant (a burnt tree line hides less) |
 | 5 | **CE-13061** | unreal-ig | the gateway field for foliage (a gateway design); Unreal draws bare / burnt trees, the bunker's parts (`log-earth`, the door), the authored `log` parts — and does NOT double-draw a live felled log | the Unreal level on `front-line` |
+
+### 14.3 As built — CE-13046: a felled trunk lies as a log; an authored log *(backend, `2026-12-18`)*
+
+**INVENTORY** *(queries run `2026-12-18`)*: `search_graph name_pattern=".*(Felled|TreeDamage|Trunk|TreeFell|Stump).*" label=Class` ⇒ 12 (`TreeDamage`, `TreeDamages`,
+`FelledTrees`, `TreeFellEvent`, `TreeDamageSystem`, `TreeFellTable`, `EntityTreeDamage` + its two translators, `TreeDamageTkb`, two test classes); the same pattern as Method ⇒
+14 (`TerrainWorldMesh.AddTrunk`, `FelledTrees.Felled`, `ClearObstacleBehavior.Felled`, rails); grep `felled.Felled(` ⇒ the three `TerrainWorld` query loops,
+`TerrainObstacles.With`, `ClearObstacleBehavior`; grep `ClutterTypes.All` ⇒ the editor's terrain picker (`TerrainPicks.cs:122`) + two rails. ⚠ index coverage cannot be
+checked through the CLI. ⭐ Reused, not built: the collapsed-solid swap (CE-11116 — a piece replaced by what it became, at query time AND in the rebake), the rubble array
+the query loops already walk after the pieces (CE-4391), `LoneTrees.Near` (a trunk by key), `TerrainCoverProvider.PointsAround` (a 0.45–0.9 m solid ⇒ prone cover points),
+the clutter path for the authored log.
+
+```mermaid
+classDiagram
+  class TreeDamage { <<existing, recorded>> X, Y, FelledAt, FallYaw }
+  class FelledTrees { <<existing>> Felled(prism) · +YawAt(i) · +TryYaw(key) · +PiecesStandingIn(world) }
+  class FallenTrunks { <<new, static — the ONE rule>> StumpOf(trunk) · LogOf(trunk, yaw, world) · PiecesOf(world, felled) }
+  class OrientedBox { <<new, static>> Ring(centre, yaw, length, width) }
+  class TerrainObstacles { <<existing>> With(… trees …) }
+  class TerrainWorld { <<existing>> SegmentBlocked · QuerySight · QueryFire / hull loop }
+  class ClutterTypes { <<existing>> +Log 10 × 0.6 × 0.6 tree-trunk }
+  class FeatureExpander { <<existing>> Clutter(type, at, heading) }
+  class TerrainResidency { <<existing>> TreeDirt(now, terrain, rects) }
+  TreeDamage --> FelledTrees : collected per view (key + fall)
+  FelledTrees ..> FallenTrunks : PiecesStandingIn
+  TerrainObstacles ..> FallenTrunks : the rebake swaps trunk → stump + log
+  TerrainWorld ..> FelledTrees : before the rebake — skip the trunk, test its pieces
+  FallenTrunks ..> OrientedBox
+  FeatureExpander ..> OrientedBox
+  FeatureExpander ..> ClutterTypes
+  TerrainResidency ..> FallenTrunks : the dirty region covers the log
+```
+*What it shows: ONE rule (`FallenTrunks`) feeds both worlds a query can see — the base before its rebake (through the felled set's cached pieces) and the rebaked one
+(as its own pieces) — and the clutter log shares the box. Nothing new on the wire: the fall already rides `dtTreeDamage` (CE-11110).*
+
+```mermaid
+sequenceDiagram
+  participant B as a blast / a hull
+  participant S as TreeDamageSystem
+  participant V as DoorStates.Of(view) → FelledTrees
+  participant Q as TerrainWorld query (sight, fire, hull)
+  participant R as TerrainResidency (the rebake)
+  B->>S: TreeFellEvent (key, FallYaw)
+  S->>V: TreeDamage record (replicated)
+  Q->>V: felled.Felled(trunk)? skip it
+  Q->>V: PiecesStandingIn(this world) — stump + log, built once per world
+  Q->>Q: test them after the pieces (as rubble)
+  R->>R: With(…, trees): trunk out, FallenTrunks.PiecesOf in · dirty = trunk ± 2 m ∪ the log's box
+  R->>Q: the rebaked world (its pieces) — PiecesStandingIn(it) is EMPTY: never tested twice
+  R->>R: cover build ⇒ prone points round the log · navmesh ⇒ an obstacle · 3-D map draws it (tree-trunk)
+```
+
+```mermaid
+graph TD
+  TD["TreeDamageSystem (Simulation phase, every node that fells)"] --> REC["TreeDamage entities (dtTreeDamage, every node)"]
+  REC --> DS["DoorStates.Of — every world query, every frame"]
+  DS --> Q["TerrainWorld loops: SegmentBlocked · QuerySight · QueryFire/hull"]
+  REC --> BAKE["StaticObstacleBake → TerrainResidency.BakeObstacles (on a change)"]
+  BAKE --> W["rebaked TerrainWorld (singleton) — navmesh, cover, 3-D map"]
+  W --> Q
+  W -. "never" .-> P["ScenarioTerrain.PartsOf (gateway parts: features only)"]
+  CL["a clutter feature 'log'"] --> P
+```
+*Caption: the dashed edge is the guarantee VS-2 needs — `PartsOf` reads the feature worlds (`FeatureWorld`, `OverlayWorld`), never the rebaked pieces, so a felled log never
+becomes a part (Unreal draws it from `FelledTrees`); an authored log is a feature and does.*
+
+| # | as built | why |
+|---|---|---|
+| L-1 | the log: from the stump's centre along `FallYaw`, as long as the trunk prism was tall (10 m default), as thick as it (0.6 m, ≥ 0.3), its base the lowest ground under its corners; the stump 0.5 m; both `Wall` kind, `tree-trunk` | `Wall` ⇒ never "felled" again, a solid to sight / fire / the navmesh; 0.6 m ⇒ prone cover (`StanceFor` ≥ 0.45) and above the infantry step (0.4 m) — a walker goes round |
+| L-2 | two records holding one trunk keep the EARLIEST fall (sorted by key, then time) | the same log on every node |
+| L-3 | a torn net bay (also "felled", CE-13021) leaves nothing | only `Tree` pieces lie down |
+| L-4 | the authored log is the clutter type `log` — ⚠ **deviation from VS-3's "a feature kind `log`"**: a clutter item already IS a headed box of a material that reaches the parts list, the map and the editor's picker | a new feature kind would be a second path (and a new `TerrainFeature` byte); a length other than 10 m is a later clutter scale |
+| L-5 | a log from a SAVE (no live fall, `FelledAt` 0) lies east (yaw 0) | deterministic; the gateway sends the same yaw |
+| — | not done here: a hull driving OVER a log (a tank) — the hull test treats it as any 0.6 m solid | CE-13047 / a later item if a scenario shows it |
+
+Rails (`TreeFellingTests`): `CE13046_AFelledTrunk_LiesAsALogAlongItsFall_ItHidesAManLyingBehindIt_BeforeAndAfterTheRebake` ·
+`CE13046_TheLogLiesWhereTheTreeFell_AndItsPiecesAreBuiltOncePerWorld` (0 bytes allocated per query) · `CE13046_AnAuthoredLog_IsALogClutterItem_TheSizeAFelledTreeLiesAs`.
+

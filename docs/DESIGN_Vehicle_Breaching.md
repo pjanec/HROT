@@ -7,6 +7,7 @@ stale-below: §5 slices — replaced by §7.4; §4 rows marked ⛔ SUPERSEDED
 known-rot: (§3 was redrawn to §7 on 2026-11-14 and is current) · §2's "free-standing walls" row (they are wall PANELS with no building, not prisms — §7 V-2) and "⚠ the user's drives through" row (the cause is not the corner probes — §7 V-1) · §3.2's "open to the hull at once" (§7 V-3) · B-D5/B-D6/B-D7 `WallDamage` (§7 V-2) · B-D9 (§7 V-1) · B-D1's gate "a player's ManualDrive" (§7 V-4) · B-D11's order shape and deciding node (§7 V-13) · B-D1's "only a player's hull" is AMENDED by R-4260 (a `RamTarget` AI vehicle too)
 known-conflict: none
 related-designs:
+  - designs/modern-front/DESIGN_Trench_Fighting.md — §14.3 OWNS what a felled trunk leaves (stump + log, CE-13046) and the authored `log` clutter
   - docs/DESIGN_Unique_Dis_Entity_Types.md — owns R-1067: no two entity types share a DIS (Extra numbering), the ONE DisCodes file for every DIS value code branches on, and a TKB type's DIS comes from its template on load
   - designs/structure-damage/DESIGN_Solid_Building_Collapse.md — OWNS collapsing SOLID buildings (garages, sheds: R-4193's solid prisms) by an HE burst or a heavy vehicle's ram, into the house's rubble mound, recorded in its own per-cell `SolidDamage` (a `CellRecordSystem` sibling of `TreeDamage`, CE-11116)
   - DESIGN_Glass_Windows.md — OWNS window glass state (cracks, broken): a separate `WindowDamage` on the same per-building damage entity as `BuildingDamage` (the same owner, save, lifecycle)
@@ -379,7 +380,7 @@ writer. A point that lands on an obstacle becomes today's entity order, so one c
 | | |
 |---|---|
 | **Decision** | ⭐ **`TreeDamage`**: unmanaged, recorded, replicated, saved, seek-safe — the `GroundDamage` shape: ONE entity per (deciding node × 64 m cell), its entries the felled trunks' positions quantised to centimetres (a position IS a trunk's stable key: trunks never move), capacity 16, content-sorted. The serial pre-pass builds the felled set; sight, fire and the hull skip a `Tree` piece in it at QUERY time; the bake removes the trunk from the navmesh's obstacles; every node's drawing hides the tree. **Who fells:** a possessed tank or IFV by the contact rule (D-3; `contact-breach.json` row *lone tree*); a blast within a mass-scaled radius (T-4, T-6, `trees.json`); the bulldozer when its point order resolves to a trunk (§7.6). ⛔ An AI hull never |
-| Rejected: a felled tree as a log on the ground | UTM T-4's own later item |
+| ~~Rejected: a felled tree as a log on the ground~~ | ~~UTM T-4's own later item~~ ⛔ SUPERSEDED `2026-12-18` — ⭐ **BUILT as CE-13046**: a felled trunk lies as a log beside its stump (one rule, `FallenTrunks`; the fall from CE-11110) — 📄 [DESIGN_Trench_Fighting §14.3](designs/modern-front/DESIGN_Trench_Fighting.md) |
 | Rejected: the trunk's index as its key | piece indices renumber when the overlay re-sorts (V-11) |
 | Rejected: one record with the walls | a trunk is not a panel; a cell-keyed point set is the shape that fits it (the crater precedent) |
 
