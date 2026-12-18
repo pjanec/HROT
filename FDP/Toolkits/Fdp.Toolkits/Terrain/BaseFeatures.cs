@@ -46,7 +46,10 @@ namespace Fdp.Toolkit.Terrain
             OverlayExpansion.SortByLabel(parts);
             string doc = OverlayExpansion.WorldDocument(world, parts).ToJsonString();
             var overlay = TerrainWorldParser.Parse(doc, world.Name, assets, world.Height);
-            return TerrainWorldMerge.Merge(world, overlay);
+            overlay.AttachOverlayJson(doc);   // ⭐ CE-11128 — the parts' document, read by ScenarioTerrain.PartsOf as a scenario's is
+            var merged = TerrainWorldMerge.Merge(world, overlay);
+            merged.AttachFeatureWorld(overlay);
+            return merged;
         }
 
         private static Vector2 PointOf(JsonNode? n)

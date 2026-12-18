@@ -172,5 +172,36 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.DoesNotContain("slab", text, StringComparison.Ordinal);
             Assert.DoesNotContain("ramp", text, StringComparison.Ordinal);
         }
+
+        /// <summary>
+        /// ⭐ <c>CE-11128</c> (gateway R-175) — a base terrain's own trench is the same feature as a scenario's, so its PARTS reach an image generator the same way: <see cref="ScenarioTerrain.PartsOf"/> of the loaded
+        /// terrain lists the trench's boards (material <c>boards</c>, 1.5 m under the natural ground) and the bridge's deck; they stay listed once a scenario is merged on top (beside the scenario's own part), and the
+        /// base's carved ground is NOT sent as a height patch (it is in the terrain export). 🔴 Red-proof: <c>BaseFeatures.Expand</c> not attaching its world ⇒ no base part.
+        /// </summary>
+        [Fact]
+        public void CE11128_ABaseTerrainsOwnTrench_ItsPartsAreListedLikeAScenarios_AlsoUnderAScenario()
+        {
+            var w = Load(FolderWithFeatures(BaseFeaturesJson));
+            var parts = ScenarioTerrain.PartsOf(w);
+            var boards = parts.Where(p => p.Label.StartsWith("tr/boards/", StringComparison.Ordinal)).ToList();
+            Assert.NotEmpty(boards);
+            Assert.All(boards, b => { Assert.Equal(ScenarioPartKind.Slab, b.Kind); Assert.Equal("boards", b.Material); Assert.All(b.Points, q => Assert.Equal(5f - 1.5f, q.Z, 2)); });
+            Assert.Contains(parts, p => p.Label.StartsWith("br/", StringComparison.Ordinal) && p.Kind == ScenarioPartKind.Slab);
+            Assert.Empty(ScenarioTerrain.HeightPatches(w));
+
+            // a scenario merged on top: its own wall AND the base's boards
+            string wall = "{\"type\":\"Feature\",\"properties\":{\"kind\":\"wall\",\"label\":\"sc/0\",\"height\":2,\"thickness\":0.3,\"material\":\"brick\"},\"geometry\":{\"type\":\"LineString\",\"coordinates\":[[10,70],[30,70]]}}";
+            string doc = "{\"type\":\"FeatureCollection\",\"features\":[" + wall + "]}";
+            var overlay = TerrainWorldParser.Parse(doc, "carve", new TerrainAssets(), w.Height);
+            overlay.AttachOverlayJson(doc);
+            var merged = TerrainWorldMerge.Merge(w, overlay);
+            var both = ScenarioTerrain.PartsOf(merged);
+            Assert.Contains(both, p => p.Label == "sc/0" && p.Kind == ScenarioPartKind.Wall);
+            Assert.Equal(boards.Count, both.Count(p => p.Label.StartsWith("tr/boards/", StringComparison.Ordinal)));
+            Assert.Equal(both.Count, both.Select(p => p.Label).Distinct().Count());
+
+            // a terrain with nothing declared lists nothing
+            Assert.Empty(ScenarioTerrain.PartsOf(Load(FolderWithFeatures(string.Empty))));
+        }
 }
 }

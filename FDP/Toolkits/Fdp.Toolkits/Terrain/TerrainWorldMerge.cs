@@ -123,6 +123,7 @@ namespace Fdp.Toolkit.Terrain
                 BakedPassages = world.BakedPassages, Minefields = world.Minefields,
             };
             if (world.Beyond is { } beyond) result.AttachBeyond(beyond);
+            if (world.FeatureWorld is { } fw) result.AttachFeatureWorld(fw);   // ⭐ CE-11128
             return result;
         }
 
@@ -270,6 +271,7 @@ namespace Fdp.Toolkit.Terrain
                 Removed = removed,   // ⭐ CE-5030
             };
             if (@base.Beyond is { } beyond) merged.AttachBeyond(beyond);
+            if (@base.FeatureWorld is { } fw) merged.AttachFeatureWorld(fw);   // ⭐ CE-11128 — the base's own features stay known under a scenario's merge
             return merged;
         }
     }
