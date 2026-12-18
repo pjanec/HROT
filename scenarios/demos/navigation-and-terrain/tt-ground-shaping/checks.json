@@ -45,12 +45,21 @@
       "within": 2
     },
     {
-      "name": "Ditch Rifle stands in the ditch",
+      "name": "Ditch Rifle reaches the ditch's edge and does NOT climb in: the V is closed to a walker without the climb order (CE-13037; the order that opens it is behaviors' CE-13040, then this row becomes 'stands in the ditch', z < -0.5) - he ends within 12 m south of the ditch line at natural ground",
       "on": "field",
       "who": "Ditch Rifle",
       "path": "SimTransform.Position.2",
-      "op": "<",
+      "op": ">",
       "value": -0.5,
+      "atEnd": true
+    },
+    {
+      "name": "Ditch Rifle ends south of the ditch line, short of it (y between 45 and 60)",
+      "on": "field",
+      "who": "Ditch Rifle",
+      "path": "SimTransform.Position.1",
+      "op": "<",
+      "value": 60,
       "atEnd": true
     },
     {

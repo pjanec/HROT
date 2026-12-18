@@ -7,7 +7,7 @@
   "subsystemType": "Hrot.Scenario",
   "schemaVersion": "1.0",
   "terrainName": "city-battle",
-  "description": "What: each Red rifleman is ordered to ATTACK his Blue from 150 m (Order.Attack, the tut-1 pattern). Blue Foxhole stands in a foxhole at (620, 60), Blue Open in the open at (960, 60); neither Blue has a task. Judge: (1) each Red opens fire; (2) a Blue under aimed fire RETURNS it within 10 s of the first round at him (CE-13008: measured never); (3) the man in the foxhole is LOW in it - never upright in the sight of his enemy for 3 s once the fight has begun (CE-13010: measured standing at the floor); (4) the man in the open goes down or to cover too - never upright in sight for 5 s. Outcomes (who dies first) are NOT judged here: one run is not an outcome (R-3130). Check: scripts/scenario-regression.sh front-foxhole-vs-rifle"
+  "description": "What: each Red rifleman is ordered to ATTACK his Blue from 150 m (Order.Attack, the tut-1 pattern). Blue Foxhole stands on the boards of a foxhole at (620, 60) (ground 2.0, boards 0.5; CE-13036), Blue Open in the open at (960, 60); neither Blue has a task. Judge: (1) each Red opens fire; (2) a Blue under aimed fire RETURNS it within 10 s of the first round at him (CE-13008: measured never); (3) the man in the foxhole is LOW in it - never upright in the sight of his enemy for 3 s once the fight has begun (CE-13010: measured standing at the floor); (4) the man in the open goes down or to cover too - never upright in sight for 5 s. Outcomes (who dies first) are NOT judged here: one run is not an outcome (R-3130). Check: scripts/scenario-regression.sh front-foxhole-vs-rifle"
  },
  "entities": {
   "f1302001-0000-4000-8000-000000000002": {
@@ -53,7 +53,7 @@
     "Position": [
      620,
      60,
-     1.0
+     0.5
     ],
     "Rotation": [
      0,
