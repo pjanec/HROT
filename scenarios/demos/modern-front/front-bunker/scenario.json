@@ -6,8 +6,8 @@
  "header": {
   "subsystemType": "Hrot.Scenario",
   "schemaVersion": "1.0",
-  "terrainName": "solid-yard",
-  "description": "What: a bunker on a trench (CE-13045, TF-11, VS-1; docs/designs/modern-front/DESIGN_Trench_Fighting.md \u00a714.4). On solid-yard (flat, ground 0) a trench (ditch: a V with a board floor at -1.5 m) runs from (300, 20) to (360, 20); a BUNKER (one log-earth room 4 x 3 m under a 0.7 m log-earth roof, its floor at the board level) stands north of it centred at (330, 22), its door facing SOUTH onto the trench. Blue Runner stands on the boards at (310, 20) and is ordered (Order.Move) onto the bunker's floor at (330, 22.2). Judge: (1) he reaches the bunker's floor - within 1 m of (330, 22.2, -1.5) - within 90 s (the board floor and the bunker's floor join through its door); (2) he never leaves the trench and bunker for the ground above (never higher than -0.8 m). Outcomes are not judged (R-3130). Check: scripts/scenario-regression.sh front-bunker"
+  "terrainName": "city-battle",
+  "description": "What: a bunker on a trench (CE-13045, TF-11, VS-1; docs/designs/modern-front/DESIGN_Trench_Fighting.md \u00a714.4). On city-battle's open ground (2.0 m; a terrain WITH a height grid - a V trench is carved into it) a trench (ditch: a V, its board floor 1.5 m down at 0.5 m) runs from (600, 100) to (660, 100); a BUNKER (one log-earth room 4 x 3 m under a 0.7 m log-earth roof, its floor at the board level) stands north of it centred at (630, 102.7), its door wall 1.2 m off the trench line facing SOUTH, its levelled approach reaching down to the boards. Blue Runner stands in the trench at (610, 100.5) (placed at the ground; the load settles him onto the boards, as front-trench-move) and is ordered (Order.Move) onto the bunker's floor at (630, 102.9). Judge: (1) he reaches the bunker's floor - within 1 m of (630, 102.9, 0.5) - within 90 s (the board floor and the bunker's floor join through its door); (2) he never leaves the trench and bunker for the ground above (never higher than 1.2 m). Outcomes are not judged (R-3130). Check: scripts/scenario-regression.sh front-bunker"
  },
  "entities": {
   "f1304501-0000-4000-8000-000000000001": {
@@ -23,8 +23,8 @@
    },
    "SimTransform": {
     "Position": [
-     300,
-     20,
+     600,
+     100,
      0
     ],
     "Rotation": [
@@ -65,8 +65,8 @@
    },
    "SimTransform": {
     "Position": [
-     330,
-     22,
+     630,
+     102.7,
      0
     ],
     "Rotation": [
@@ -93,9 +93,9 @@
   "f1304501-0000-4000-8000-000000000003": {
    "SimTransform": {
     "Position": [
-     310,
-     20,
-     -1.5
+     610,
+     100.5,
+     2.0
     ],
     "Rotation": [
      0,
@@ -124,9 +124,9 @@
        "behaviorName": "Order.Move",
        "behaviorParams": {
         "Location": [
-         330,
-         22.2,
-         -1.5
+         630,
+         102.9,
+         0.5
         ],
         "Speed": 2,
         "ArrivalRadius": 0,

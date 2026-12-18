@@ -476,6 +476,9 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>The bunker's building template, its heavy roof's thickness (m) and how far the roof reaches past the room's footprint (m).</summary>
         public const string BunkerTemplate = "bunker";
         public const float BunkerRoofThickness = 0.7f, BunkerRoofMargin = 0.5f;
+        /// <summary>⭐ CE-13045 — the bunker's APPROACH: a board slab at its floor from its door this far out (m), this wide (m) — the boards' continuation into a trench whose line runs up to that far
+        /// from the door wall (📐 measured: a bunker set ON the board band cuts the trench with its wall; set beside it, its door opens onto the V's side, too steep to walk).</summary>
+        public const float BunkerApproachLength = 2f, BunkerApproachWidth = 1.0f;
 
         /// <summary>The quads of a ditch <paramref name="width"/> wide along <paramref name="line"/> (one per segment, squared ends a half width past each joint so they overlap).</summary>
         public static List<Vector2[]> Strip(IReadOnlyList<Vector2> line, float width)

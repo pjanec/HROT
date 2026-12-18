@@ -8,9 +8,9 @@
    "on": "near",
    "who": "Blue Runner",
    "point": [
-    330,
-    22.2,
-    -1.5
+    630,
+    102.9,
+    0.5
    ],
    "within": 1.0,
    "before": 90
@@ -22,7 +22,7 @@
     "who": "Blue Runner",
     "path": "SimTransform.Position.2",
     "op": ">",
-    "value": -0.8
+    "value": 1.2
    },
    "after": 2
   }

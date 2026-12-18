@@ -315,7 +315,8 @@ namespace Fdp.Toolkit.Terrain
         /// (compass, 0 = north — the earthworks' convention, the dugout's): ① the <see cref="DitchPresets.BunkerTemplate"/> building (one room, a door on its south wall) turned so that wall faces
         /// the heading, its base <paramref name="pad"/> (default <see cref="DitchPresets.BoardDepth"/>) below the LOWEST ground under it, on a pad at that base (the merge digs the pit — CE-4597's one
         /// pad rule); ② a <c>log-earth</c> roof prism <see cref="DitchPresets.BunkerRoofThickness"/> thick on the room's top, <see cref="DitchPresets.BunkerRoofMargin"/> past its walls, labelled
-        /// <c>dugout-roof/&lt;key&gt;</c> (a closed barrier). Both are features ⇒ the gateway's parts, the 3-D map and the room survey read them with no new path.
+        /// <c>dugout-roof/&lt;key&gt;</c> (a closed barrier); ③ its APPROACH — a board slab at the floor from inside the doorway <see cref="DitchPresets.BunkerApproachLength"/> out: the boards' continuation into a
+        /// trench whose line runs within that of the door wall. All are features ⇒ the gateway's parts, the 3-D map and the room survey read them with no new path.
         /// </summary>
         private static IReadOnlyList<JsonObject> Bunker(string key, float pad, Vector2 at, float headingDeg, TerrainWorld baseWorld, TerrainAssets assets, string where)
         {
@@ -340,7 +341,16 @@ namespace Fdp.Toolkit.Terrain
             var roof = Feature(new JsonObject { ["kind"] = "prism", ["material"] = "log-earth", ["height"] = Round(DitchPresets.BunkerRoofThickness), ["baseZ"] = Round(baseZ + storey),
                                                 ["label"] = DitchPresets.DugoutRoofLabel + "/" + key },
                                new JsonObject { ["type"] = "Polygon", ["coordinates"] = new JsonArray(Ring(roofRing)) });
-            return new[] { building, roof };
+            // ⭐ the APPROACH: a BOARD slab at the floor from the door out over the V's side (📐 measured: levelled ground does not survive the V carved on top of it, and the V's side is too
+            //   steep to walk) — the trench's own floor material, so it is the boards' continuation into the doorway
+            var door = new Vector2(MathF.Sin(headingDeg * MathF.PI / 180f), MathF.Cos(headingDeg * MathF.PI / 180f));
+            float inner = size.Y * 0.5f - 0.3f, outer = size.Y * 0.5f + DitchPresets.BunkerApproachLength;   // from just inside the doorway out
+            var ring = OrientedBox.Ring(at + door * ((inner + outer) * 0.5f), MathF.Atan2(door.Y, door.X), outer - inner, DitchPresets.BunkerApproachWidth);
+            var coords = new JsonArray();
+            foreach (var p in ring.Append(ring[0])) coords.Add(new JsonArray(Round(p.X), Round(p.Y), baseZ));
+            var approach = Feature(new JsonObject { ["kind"] = "slab", ["material"] = DitchPresets.BoardMaterial, ["label"] = key + "/boards/approach" },
+                                   new JsonObject { ["type"] = "Polygon", ["coordinates"] = new JsonArray(coords) });
+            return new[] { building, roof, approach };
         }
 
         // ── ⭐ CE-13021 (NR-2; docs/DESIGN_Ground_Patches_And_Road_Blockage.md §4c-3) — the anti-drone NET ──────────────────────────────────────────────────
