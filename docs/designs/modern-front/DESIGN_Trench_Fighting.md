@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-18
-build-state: READY-TO-BUILD — every decision APPROVED: TF-1′, TF-2′, TF-3, TF-4′, TF-6…TF-19 and the scenarios (R-4412, R-4413, R-4414); TF-5 resolved into TF-11…TF-14; independent review DONE (§11) — its corrections folded in; U-1 / U-2 APPROVED (R-4415); §12 stages and tasks — DISPATCHED: backend CE-13042…CE-13048, behaviors CE-13049…CE-13054; §13 the trench's default + a drone and infantry at once — APPROVED (R-4416), DISPATCHED: behaviors CE-13057, CE-13058
-current-answer: §13 the trench's default and two threats at once (R-4416) · §12 stages and tasks · §11 the independent review · §10 converging squads · §9 the user's review (TF-1 format, trench networks and bunkers, the defender's sixth sense, natural cover) · §2 module diagram · §3 classes · §4 TrenchClear · §5 TrenchDefend · §6 the hand-held jammer and direction finding · §7 decisions · §8 scenarios
+build-state: READY-TO-BUILD — every decision APPROVED: TF-1′, TF-2′, TF-3, TF-4′, TF-6…TF-19 and the scenarios (R-4412, R-4413, R-4414); TF-5 resolved into TF-11…TF-14; independent review DONE (§11) — its corrections folded in; U-1 / U-2 APPROVED (R-4415); §12 stages and tasks — DISPATCHED: backend CE-13042…CE-13048, behaviors CE-13049…CE-13054; §13 the trench's default + a drone and infantry at once — APPROVED (R-4416), DISPATCHED: behaviors CE-13057, CE-13058; §14 the visuals (user: FIRST) — ui CE-13060, backend CE-13046 / CE-13045 / CE-13048 (re-ordered first, scope extended), unreal-ig CE-13061
+current-answer: §14 the visuals — Unreal and the 3-D map (FIRST, user) · §13 the trench's default and two threats at once (R-4416) · §12 stages and tasks · §11 the independent review · §10 converging squads · §9 the user's review (TF-1 format, trench networks and bunkers, the defender's sixth sense, natural cover) · §2 module diagram · §3 classes · §4 TrenchClear · §5 TrenchDefend · §6 the hand-held jammer and direction finding · §7 decisions · §8 scenarios
 stale-below: nothing
 known-rot: none
 known-conflict: the conversation the user brought (Gemini, unsourced) puts the grenade with man #1; the research (RUSI, sourced) puts it with #2 — TF-3 follows RUSI
@@ -509,3 +509,54 @@ sequenceDiagram
 | `front-hold-fire` *(existing, drone war §10)* | a recon drone circles, no ground fight | unchanged — the "no fight ⇒ hide, nobody fires" half of TD-2 |
 
 ⭐ Every row runs in the cluster tier too (R-4405): the fight / drone guard reads replicated state on the brain, never the terrain.
+
+## 14. The visuals — what reaches Unreal (the target) and the 3-D map (for debugging) *(user `2026-12-18`: "I would like to have the visuals right … the trenches with the board floor and the bunkers and foxholes with the roof and fallen trees that are creating an obstacle, and the burnt trees … Let's do that first" · "By visuals, I meant also the data that the gateway can send to the Unreal, which is the main target. The 3D map, of course, as well, for debugging.")*
+
+```mermaid
+graph LR
+  F["a feature (scenario or base terrain)"] --> X["FeatureKinds expansion"]
+  X --> P["prisms / slabs in TerrainWorld"]
+  P --> PO["ScenarioTerrain.PartsOf"]
+  PO --> GW["gateway DPS_TerrainPart (R-175)"]
+  GW --> UE["Unreal draws the part by its material"]
+  P --> M3["3-D map: TerrainLayer3D colour by material"]
+  TD["TreeDamage (felled, FallYaw, FelledAt)"] --> FT["gateway FelledTrees (CE-11110)"]
+  FT --> UE2["Unreal: stump + trunk lying"]
+  TD -.->|"today: the trunk VANISHES"| M3
+  FOL["foliage / burnt state"] -.->|"does not exist"| GW
+```
+*What it shows: everything built as a FEATURE reaches Unreal and the 3-D map by one path (parts) — so a bunker and an authored log built as features
+need no new wire; the two dashed edges are the gaps: the map does not draw a felled trunk, and no burnt / bare state exists at all.*
+
+📐 **Measured `2026-12-18`:**
+
+| item | HROT sim | gateway → Unreal | 3-D map | gap |
+|---|---|---|---|---|
+| trench board floor | ✅ `boards` slabs, 2 m pieces (CE-13039, CE-13056) | ✅ parts (CE-11128); Unreal draws them (CE-13041) | ⚠ drawn, but `boards` has no colour ⇒ the default grey of concrete (`TerrainLayer3D.cs` material table) | map colour |
+| foxhole / dugout thin roof | ✅ `branches` screen prism (CE-13036) | ✅ parts; drawn (CE-13041) | ⚠ grey box (no `branches` colour) | map colour |
+| anti-drone net | ✅ `anti-drone-net` prisms (CE-13021) | ✅ parts; drawn (CE-13041) | ⚠ an OPAQUE grey box over the road — hides what is under it | map: translucent |
+| bunker | ⛔ not built (CE-13045) | ⛔ | ⛔ | build it AS A FEATURE (parts) |
+| felled tree | ✅ `TreeDamage` + `FallYaw` (CE-11110) — sight / fire / hull skip it | ✅ `FelledTrees`; Unreal draws a stump + the trunk lying | ⛔ the trunk VANISHES; no stump, no log | sim log + map |
+| fallen trunk as an obstacle / cover | ⛔ the felled trunk blocks nothing (CE-11110: "the lying trunk blocks nothing") — CE-13046 | — | — | CE-13046 |
+| authored fallen trunk (a tree line's debris) | ⛔ no feature (TF-12) | ⛔ | ⛔ | a feature ⇒ parts |
+| burnt / bare tree | ⛔ no state (CE-13048 is the sight factor only) | ⛔ no field | ⛔ | state + wire + both drawings |
+
+### 14.1 The decisions *(leans; the user asked to proceed — "Let's do that first")*
+
+| # | decision | why | rejected |
+|---|---|---|---|
+| **VS-1** | a **bunker is a FEATURE** whose expansion is prisms + one room (sunk walls, a `log-earth` roof, a door on the trench) ⇒ it reaches Unreal as parts and the map draws it with no new wire; the room survey (`ClearRoom`, TF-11) reads the same expansion | one path for every earthwork (R-175, VT-8) | a building entity of its own — a second wire path |
+| **VS-2** | a **felled trunk becomes a stump + a log PRISM** (`tree-trunk`) at ONE placement rule — the stump at the trunk's key, the log lying from it along `FallYaw`, its length the tree's height — used by the sim (cover, a small obstacle, CE-13046) and the map; ⭐ the live log is NOT sent as a part: Unreal keeps drawing it from `FelledTrees` (CE-11110), which carries the same key and yaw | Unreal already draws it; two drawings of one trunk would differ | sending it as a part too (double-drawn) |
+| **VS-3** | an **authored fallen trunk** (tree-line debris, TF-12) is a feature kind `log` ⇒ a `tree-trunk` prism ⇒ parts ⇒ Unreal and the map | the same path as every feature | — |
+| **VS-4** | **foliage per wood / tree line / lone tree**: `summer` · `bare` · `burnt` (a feature property; a scenario SEASON default; CE-13048's sight factor reads it) ⇒ the map draws `bare` as no crown, `burnt` as a black trunk (the existing `-scorched` material shade) and no crown ⇒ Unreal gets it as a gateway field on the woods / trees it already knows (a gateway design, unreal-ig) | one state, three readers (sight, map, Unreal) | a burnt tree as a separate object |
+| **VS-5** | the **3-D map's material table** gains `boards` (wood), `branches` (dark green-brown), `log-earth` (earth), `anti-drone-net` (TRANSLUCENT, through the glass layer's path) | debugging must show what is there and what is under it | — |
+
+### 14.2 Tasks — ⭐ FIRST, before the behaviours (user)
+
+| # | task | lane | what | proof |
+|---|---|---|---|---|
+| 1 | **CE-13060** | ui | VS-5: the map's colours for `boards`, `branches`, `log-earth`; `anti-drone-net` translucent | a frame of `front-dugout-vs-bomber` + `front-netted-road` (`xvfb-run`, the rail's shots) |
+| 2 | **CE-13046** | backend | VS-2: a felled trunk → stump + log prism (one rule), cover for a prone / crouched man, a small obstacle; + VS-3 the `log` feature | rails + a scenario: a tank fells a tree, a man takes cover behind the log |
+| 3 | **CE-13045** | backend | VS-1: the bunker feature (and the drone team post as one) | rails + `front-team-post`; its parts reach the gateway list (`hrot-ig-export parts`) |
+| 4 | **CE-13048** | backend | VS-4: the foliage state + season + the sight factor; the map draws bare / burnt | rails + a `front-line-terrain` row variant (a burnt tree line hides less) |
+| 5 | **CE-13061** | unreal-ig | the gateway field for foliage (a gateway design); Unreal draws bare / burnt trees, the bunker's parts (`log-earth`, the door), the authored `log` parts — and does NOT double-draw a live felled log | the Unreal level on `front-line` |
