@@ -833,6 +833,33 @@ the burnt stretch along trench 1 (not row ⑤'s belt) and HROT KNOWS it is burnt
 | lying | one log per ~180 m² — Burnt_Log + Nordic_Forest_Tree_Log_Large (`<name>.burntlogs.bin`) |
 | front-line | 252 standing dead + 96 logs; `front-line-terrain` passes every row (`front-line-9`) |
 
+### ⭐ U-32 — IRREGULARS get the insurgent bodies *(`2026-12-19`; build-state: BUILT, live-checked)*
+
+🔒 User, `2026-12-19`: *"are we using the insurgent animated character models? like the modern insurgent 7?"* → *"use insurgents for irregulars"*.
+Until now the Modern Insurgent 7 / Modular Insurgent 2 bodies (U-16l: 52 clips each, checked in the anim lab) were never used live: every soldier
+was the US soldier, sides told apart by a tint.
+
+```mermaid
+graph TD
+  T["HROT TKB type: OutfitDto (OutfitCatalog)"] --> G["gateway → DPS_TkbType (JSON, every descriptor)"]
+  G --> O["UHrotDpsWorld::OnTkbType: top options name no 'Uniform' ⇒ IrregularTypes"]
+  E["DPS Entity (TypeId, Dis)"] --> K["KitOfPerson"]
+  O --> K
+  K -->|DIS category 2| C["CivilianKits (crowd)"]
+  K -->|irregular type| I["IrregularKits: DA_Person_Insurgent / _Insurgent2 (by id)"]
+  K -->|else| S["PersonKit: DA_Person_USSoldier"]
+  O -.->|a type record after the body| R["re-spawn: the body re-dressed"]
+```
+*What the picture shows that prose hid:* the client decides from HROT's OWN wardrobe (OF-11: an irregular's top is never a `Uniform`), not a list of
+type numbers — a new fighter type HROT adds is an insurgent here by construction; and a body drawn before its type record arrived is re-spawned.
+
+| piece | as built |
+|---|---|
+| the rule | `OnTkbType`: an `OutfitDto` whose `top.options[].kind` has no `Uniform` ⇒ `IrregularTypes` (HROT's insurgent helper: 2003 Insurgent, the Middle-East and Afghan fighters, the archer, the crossbowman) |
+| bodies | `DA_Person_Insurgent` (`SK_Insurgent_P7`) and `DA_Person_Insurgent2` (`SK_Preset3`), built by `hrot_person_kit.py` — 26 roles each, none missing, the RPG tube on the shoulder; chosen by the entity's id; preloaded at join with the others (11 kits) |
+| live check | `ua-weapon-choice` (basic-desert): the Insurgent (2003) drawn as the Modern Insurgent — jacket, cap, chest rig, no helmet / armour / camo |
+| ⏳ not yet | the packs' other skins (`P7_Skin2/3`) for more variety; the archer / crossbowman share the insurgent bodies (no closer pack) |
+
 ## ⭐ Filming terrains — `demo-city-green`: parks, paths and greenery as HROT data *(unreal-ig, `2026-12-11`; build-state: BUILT)*
 
 🔒 User, `2026-12-11`: *"the test ones use little minimalistic terrain, which looks ugly and empty as there is no vegetation, no grass, lots of flat
