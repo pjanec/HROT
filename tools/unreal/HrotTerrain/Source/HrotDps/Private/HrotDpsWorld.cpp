@@ -1905,7 +1905,42 @@ void UHrotDpsWorld::OnFelledTrees(const FHrotDpsSample& S)
 		}
 	Count(FString::Printf(TEXT("felled tree cell (%d trees)"), List.Num()));
 	UE_LOG(LogHrotDpsWorld, Display, TEXT("felled trees cell %s: alive %d, %d trees"), UTF8_TO_TCHAR(D.Cell), S.bValid && S.bAlive, List.Num());
-	Trees()->QueueCell(UTF8_TO_TCHAR(D.Cell), MoveTemp(List));
+	const FString Cell = UTF8_TO_TCHAR(D.Cell);
+	FelledRaw.Add(Cell, MoveTemp(List));
+	FelledTreeCount.Remove(Cell);
+	ApplyFelledCell(Cell);
+}
+
+FString UHrotDpsWorld::NetBayAt(double Xm, double Ym) const
+{
+	// U-33: the "<key>/<bay>" of the net part whose centre is at (Xm, Ym) - HROT puts a torn bay's entry exactly there (0.6 m tolerance)
+	for (const TPair<FString, FPartIn>& It : TerrainParts)
+	{
+		if (It.Value.Material != TEXT("anti-drone-net") || It.Value.Points.IsEmpty()) continue;
+		FVector3d C(0); for (const FVector3d& Q : It.Value.Points) C += Q; C /= double(It.Value.Points.Num());
+		if (FMath::Square(C.X - Xm) + FMath::Square(C.Y - Ym) < 0.36)
+		{
+			int32 Slash; return It.Key.FindLastChar(TEXT('/'), Slash) ? It.Key.Left(Slash) : It.Key;
+		}
+	}
+	return FString();
+}
+
+void UHrotDpsWorld::ApplyFelledCell(const FString& Cell)
+{
+	// U-33: a cell's entries at a net part's centre are TORN BAYS, never trees; the rest go to the felled trees (re-queued only when that set changed)
+	const TArray<FHrotFelledIn>* Raw = FelledRaw.Find(Cell);
+	TArray<FHrotFelledIn> Trees_;
+	if (Raw)
+		for (const FHrotFelledIn& F : *Raw)
+		{
+			const FString Bay = NetBayAt(F.X / 100.0, F.Y / 100.0);
+			if (!Bay.IsEmpty()) { if (!TornBays.Contains(Bay)) { TornBays.Add(Bay); PartsChangedAt = RealNow(); Count(TEXT("net bay torn")); } }
+			else Trees_.Add(F);
+		}
+	if (const int32* Was = FelledTreeCount.Find(Cell); Was && *Was == Trees_.Num()) return;
+	FelledTreeCount.Add(Cell, Trees_.Num());
+	Trees()->QueueCell(Cell, MoveTemp(Trees_));
 }
 
 float UHrotDpsWorld::GroundChangeCmAt(const FVector& Unreal) const { return GroundChange ? GroundChange->ChangeCmAt(Unreal) : 0.f; }
@@ -1942,9 +1977,11 @@ void UHrotDpsWorld::OnTerrainPart(const FHrotDpsSample& S)
 	if (!bDrawn) { if (TerrainParts.Remove(Label)) PartsChangedAt = RealNow(); Count(TEXT("terrain part: not drawn")); return; }
 	FPartIn P; P.Kind = uint8(D.Kind); P.Height = D.Height; P.BaseZ = D.BaseZ; P.Material = Mat;
 	for (uint32 I = 0; I < D.Points._length; ++I) P.Points.Add(FVector3d(D.Points._buffer[I].X, D.Points._buffer[I].Y, D.Points._buffer[I].Z));
+	const bool bNet = P.Material == TEXT("anti-drone-net");
 	TerrainParts.Add(Label, MoveTemp(P));
 	PartsChangedAt = RealNow();
 	Count(TEXT("terrain part"));
+	if (bNet) { TArray<FString> Cells; FelledRaw.GetKeys(Cells); for (const FString& C : Cells) ApplyFelledCell(C); }   // U-33: a tear that came first
 }
 
 void UHrotDpsWorld::TickParts(double)
@@ -1959,8 +1996,28 @@ void UHrotDpsWorld::TickParts(double)
 	PartsActor = nullptr;
 	if (TerrainParts.IsEmpty()) return;
 	struct FSec { TArray<FVector> V; TArray<int32> T; TArray<FVector> N; TArray<FVector2D> UV; };
-	FSec Sec[4];
-	auto SlotOf = [](const FString& M) { return M == TEXT("boards") ? 0 : M == TEXT("branches") ? 1 : M == TEXT("anti-drone-net") ? 2 : 3; };
+	FSec Sec[5];
+	auto SlotOf = [](const FString& M) { return M == TEXT("boards") ? 0 : M == TEXT("branches") ? 1 : M == TEXT("anti-drone-net") ? 2 : M == TEXT("camo-net") ? 4 : 3; };
+	// U-33: a net is a SHEET (UVs in metres: the material's lattice at true scale), never a box; the vertex at HROT (x, y, z)
+	auto Vtx = [this](FSec& S, const FVector3d& Q, double U, double Vv, const FVector& Nrm)
+	{
+		S.V.Add(HrotDpsMotion::ToUnreal(Q, OriginCm)); S.N.Add(Nrm); S.UV.Add(FVector2D(U, Vv)); return S.V.Num() - 1;
+	};
+	// a grid sheet over the corners A (u 0, v 0), B (u 1), D (v 1) - Pos(u, v) gives the point, so a sheet can sag or hang
+	auto Sheet = [&](FSec& S, int32 Nu, int32 Nv, double LenU, double LenV, TFunctionRef<FVector3d(double, double)> Pos)
+	{
+		const int32 B0 = S.V.Num();
+		for (int32 J = 0; J <= Nv; ++J)
+			for (int32 I = 0; I <= Nu; ++I)
+				Vtx(S, Pos(double(I) / Nu, double(J) / Nv), LenU * I / Nu, LenV * J / Nv, FVector::UpVector);
+		for (int32 J = 0; J < Nv; ++J)
+			for (int32 I = 0; I < Nu; ++I)
+			{
+				const int32 A = B0 + J * (Nu + 1) + I, B = A + 1, Cc = A + (Nu + 1), Dd = Cc + 1;
+				S.T.Append({ A, B, Dd, A, Dd, Cc });   // two-sided materials: either winding shows
+			}
+	};
+
 	auto Quad = [this](FSec& S, const FVector3d& A, const FVector3d& B, const FVector3d& C, const FVector3d& Dd)
 	{
 		const FVector U[4] = { HrotDpsMotion::ToUnreal(A, OriginCm), HrotDpsMotion::ToUnreal(B, OriginCm), HrotDpsMotion::ToUnreal(C, OriginCm), HrotDpsMotion::ToUnreal(Dd, OriginCm) };
@@ -1969,9 +2026,63 @@ void UHrotDpsWorld::TickParts(double)
 		for (const FVector& X : U) { S.V.Add(X); S.N.Add(Nrm); S.UV.Add(FVector2D(X.X / 200.0, X.Y / 200.0)); }
 		S.T.Append({ Base, Base + 1, Base + 2, Base, Base + 2, Base + 3 });
 	};
+	// a pole: a thin square post (8 cm) from Z0 to Z1 - look only (HROT models no supports; a net floating in the air reads wrong)
+	auto Pole = [&](FSec& S, const FVector3d& At, double Z0, double Z1)
+	{
+		const double H = 0.04;
+		const FVector3d C[4] = { {At.X - H, At.Y - H, 0}, {At.X + H, At.Y - H, 0}, {At.X + H, At.Y + H, 0}, {At.X - H, At.Y + H, 0} };
+		for (int32 I = 0; I < 4; ++I)
+		{
+			const FVector3d& A = C[I]; const FVector3d& B = C[(I + 1) % 4];
+			Quad(S, FVector3d(A.X, A.Y, Z0), FVector3d(B.X, B.Y, Z0), FVector3d(B.X, B.Y, Z1), FVector3d(A.X, A.Y, Z1));
+		}
+	};
+	int32 Nets = 0, Torn = 0;
 	for (const TPair<FString, FPartIn>& It : TerrainParts)
 	{
 		const FPartIn& P = It.Value;
+		if ((P.Material == TEXT("anti-drone-net") || P.Material == TEXT("camo-net")) && P.Points.Num() >= 4)
+		{
+			// U-33 — the NET: its footprint's long axis U and short axis V (the ring's first two edges); a CANOPY (horizontal, BaseZ up) sags toward
+			// its middle and stands on four poles; a CURTAIN (a thin wall) is a vertical sheet BaseZ..BaseZ+Height along its long axis; a TORN bay's
+			// canopy is split lengthways, both halves hanging 60 deg down from their long edges (HROT says only THAT it tore, not where: the middle)
+			FSec& S = Sec[SlotOf(P.Material)];
+			const FVector3d P0(P.Points[0].X, P.Points[0].Y, 0), P1(P.Points[1].X, P.Points[1].Y, 0), P3(P.Points[3].X, P.Points[3].Y, 0);
+			FVector3d Eu = P1 - P0, Ev = P3 - P0;
+			FVector3d O = P0;
+			if (Eu.Size() < Ev.Size()) Swap(Eu, Ev);
+			const double Lu = Eu.Size(), Lv = Ev.Size();
+			int32 Slash; const FString Bay = It.Key.FindLastChar(TEXT('/'), Slash) ? It.Key.Left(Slash) : It.Key;
+			const bool bCanopy = It.Key.EndsWith(TEXT("/canopy")) || (P.Material == TEXT("camo-net"));
+			if (bCanopy)
+			{
+				const double Z = P.BaseZ + FMath::Max(P.Height, 0.02f);
+				const bool bTorn = TornBays.Contains(Bay);
+				if (!bTorn)
+					Sheet(S, 12, 6, Lu, Lv, [&](double u, double v) { return O + Eu * u + Ev * v + FVector3d(0, 0, Z - 0.4 * FMath::Sin(PI * u) * FMath::Sin(PI * v)); });
+				else
+				{
+					const double Drop = FMath::DegreesToRadians(60.0);
+					for (int32 Half = 0; Half < 2; ++Half)   // each half hinged on its long edge (v = 0 or v = 1), hanging toward the middle and down
+					{
+						const FVector3d Edge = Half == 0 ? O : O + Ev; const FVector3d In = (Half == 0 ? Ev : -Ev).GetSafeNormal();
+						Sheet(S, 12, 3, Lu, Lv * 0.5, [&](double u, double v) {
+							const double T = v * Lv * 0.5 * (0.75 + 0.25 * FMath::Sin(7.0 * u + Half));   // a ragged torn edge
+							return Edge + Eu * u + In * (T * FMath::Cos(Drop)) + FVector3d(0, 0, Z - T * FMath::Sin(Drop)); });
+					}
+					++Torn;
+				}
+				if (P.Material == TEXT("anti-drone-net"))
+					for (const FVector3d& Cn : { O, O + Eu, O + Ev, O + Eu + Ev }) Pole(Sec[3], Cn, P.BaseZ - 4.5, Z);
+			}
+			else   // a curtain: a vertical sheet along the long axis, through the footprint's middle
+			{
+				const FVector3d Mid = O + Ev * 0.5;
+				Sheet(S, 12, 6, Lu, FMath::Max(P.Height, 0.1f), [&](double u, double v) { return Mid + Eu * u + FVector3d(0, 0, P.BaseZ + v * FMath::Max(P.Height, 0.1f)); });
+			}
+			++Nets;
+			continue;
+		}
 		TArray<FVector3d> Top, Bot;
 		if (P.Kind == SimNetGateway_Protocol_DdsPlayer_TerrainPartKindBuilding)
 			for (const FVector3d& Q : P.Points) { Top.Add(FVector3d(Q.X, Q.Y, P.BaseZ + FMath::Max(P.Height, 0.02f))); Bot.Add(FVector3d(Q.X, Q.Y, P.BaseZ)); }
@@ -1999,10 +2110,10 @@ void UHrotDpsWorld::TickParts(double)
 	AActor* A = W->SpawnActor<AActor>(AActor::StaticClass(), FTransform::Identity, SP);
 	UProceduralMeshComponent* M = NewObject<UProceduralMeshComponent>(A, TEXT("TerrainParts"));
 	A->SetRootComponent(M);
-	static const TCHAR* Mats[4] = { TEXT("/Game/Hrot/MI_HrotTrenchFloor.MI_HrotTrenchFloor"), TEXT("/Game/Hrot/MI_HrotBranchRoof.MI_HrotBranchRoof"),
-		TEXT("/Game/Hrot/M_HrotAntiDroneNet.M_HrotAntiDroneNet"), TEXT("/Game/Hrot/M_HrotPartOther.M_HrotPartOther") };
+	static const TCHAR* Mats[5] = { TEXT("/Game/Hrot/MI_HrotTrenchFloor.MI_HrotTrenchFloor"), TEXT("/Game/Hrot/MI_HrotBranchRoof.MI_HrotBranchRoof"),
+		TEXT("/Game/Hrot/M_HrotNet.M_HrotNet"), TEXT("/Game/Hrot/M_HrotPartOther.M_HrotPartOther"), TEXT("/Game/Hrot/M_HrotCamoNet.M_HrotCamoNet") };   // U-33: the nets masked
 	int32 Tris = 0;
-	for (int32 K = 0; K < 4; ++K)
+	for (int32 K = 0; K < 5; ++K)
 	{
 		if (Sec[K].T.IsEmpty()) continue;
 		M->CreateMeshSection_LinearColor(K, Sec[K].V, Sec[K].T, Sec[K].N, Sec[K].UV, {}, {}, false);
@@ -2022,7 +2133,7 @@ void UHrotDpsWorld::TickParts(double)
 	A->SetActorLabel(TEXT("DPS_TerrainParts"));
 #endif
 	PartsActor = A;
-	UE_LOG(LogHrotDpsWorld, Display, TEXT("terrain parts: %d drawn, %d triangles"), TerrainParts.Num(), Tris);
+	UE_LOG(LogHrotDpsWorld, Display, TEXT("terrain parts: %d drawn, %d triangles (%d net parts, %d torn bays)"), TerrainParts.Num(), Tris, Nets, Torn);
 	Count(TEXT("terrain parts drawn"));
 }
 
