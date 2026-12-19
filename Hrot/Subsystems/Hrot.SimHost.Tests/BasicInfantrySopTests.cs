@@ -228,6 +228,70 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(ReactionUrgency.UnderFire, w.Task.Urgency);
         }
 
+        /// <summary>⭐ <c>CE-13057</c> ① (R-4416, Trench Fighting §13.2) — A MAN IN A GROUND FIGHT KEEPS FIGHTING when a drone is sensed: on contact
+        /// he fights from cover (Contact urgency), and a drone sensed 2 s later (UnderFire urgency — it would interrupt) does not pull him out of
+        /// it. Once the ground has been quiet for <c>GroundFightConditions.Seconds</c>, the drone sends him to cover again. 🔴 Red-proof: the guard
+        /// removed ⇒ ShelterFromAir mid-fight. ⚠ A fight at UnderFire urgency (a near miss) is not interrupted even without the guard — equal urgency
+        /// never pre-empts — so the test fights at Contact, the case the guard decides.</summary>
+        [Fact]
+        public void CE13057_AManInAGroundFight_KeepsFighting_WhenADroneIsSensed()
+        {
+            var w = new World();
+            w.StartSop();
+            w.Run(0.3);
+            w.Remember(true);
+            w.Sense(SensorChange.FirstThreat);
+            w.Run(0.1);
+            Assert.Equal("FightFromCover", w.TaskName);
+            Assert.Equal(ReactionUrgency.Contact, w.Task.Urgency);
+            w.Run(2.0);
+            w.Sense(SensorChange.AirThreat);
+            w.Run(0.2);
+            Assert.Equal("FightFromCover", w.TaskName);
+
+            w.Run(GroundFightConditions.Seconds);   // the ground quiet
+            w.Sense(SensorChange.AirThreat);
+            w.Run(0.2);
+            Assert.Equal("ShelterFromAir", w.TaskName);
+        }
+
+        /// <summary>⭐ <c>CE-3586</c> — A MAN IN A FIGHTING POSITION WHO ONLY HEARS THE ENEMY FIGHTS FROM IT: down in his hole he cannot see; a heard
+        /// small-arms contact is enough (no task, the ROE free). The same man out of a hole stays Idle on a heard contact alone (the SOP's open-ground
+        /// rows need a sense or a sighting). 🔴 Red-proof: the row removed ⇒ Idle in the hole (📐 front-foxhole-vs-rifle: Idle 82 s under fire).</summary>
+        [Fact]
+        public unsafe void CE3586_AManInAFoxhole_WhoHearsTheEnemy_FightsFromIt()
+        {
+            static void Heard(World w)
+            {
+                if (!w.Repo.HasComponent<Fdp.Toolkit.Perception.Components.TargetMemory>(w.Unit))
+                    w.Repo.AddComponent(w.Unit, new Fdp.Toolkit.Perception.Components.TargetMemory());
+                ref var mem = ref w.Repo.GetComponentRW<Fdp.Toolkit.Perception.Components.TargetMemory>(w.Unit);
+                mem.EntityIds[0] = -1;
+                mem.Anonymous[0] = 1;
+                mem.SourceClass[0] = (byte)Fdp.Toolkit.Tkb.Domain.SoundSourceClass.SmallArms;
+                mem.Freshness[0] = 10f;
+                mem.PositionsX[0] = 0f; mem.PositionsY[0] = 150f;
+                mem.Count = 1;
+            }
+
+            var open = new World();
+            open.StartSop();
+            open.Run(0.3);
+            Heard(open);
+            open.Run(0.5);
+            Assert.Equal("Idle", open.TaskName);
+
+            var w = new World();
+            if (!w.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.FightingPositionOccupant>()) w.Repo.RegisterComponent<Fdp.Toolkit.Terrain.FightingPositionOccupant>();
+            w.Repo.AddComponent(w.Unit, new Fdp.Toolkit.Terrain.FightingPositionOccupant { At = default, LipFacing = System.Numerics.Vector2.UnitY, Depth = 1.5f });
+            w.StartSop();
+            w.Run(0.3);
+            Assert.Equal("Idle", w.TaskName);   // in a hole, knowing nothing: nothing to fight
+            Heard(w);
+            w.Run(0.5);
+            Assert.Equal("FightFromCover", w.TaskName);
+        }
+
         /// <summary>⭐ AQ97 A — under a live commander, or aboard a vehicle, his own rows stand aside: a hit orders nothing (his unit or his
         /// vehicle decides) and he gets no idle choice either. His commander gone, the same hit sends him to cover.
         /// ✅ Red-proof: the UnderCommand row removed ⇒ the hit sends the squad man to cover ⇒ red.</summary>

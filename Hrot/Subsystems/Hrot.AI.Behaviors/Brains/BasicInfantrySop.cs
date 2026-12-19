@@ -82,6 +82,9 @@ namespace Hrot.AI.Behaviors.Brains
                     .Label("Aircraft + an air-defence weapon → engage")
                     .Comment("CE-2191 (Air Ops §7f): a unit that carries or controls an air-defence weapon (a SAM launcher, a gun elevating ≥ 80°) stands and fires at the aircraft; every other unit falls through to its old rows.")
                 .Sequence(row => row
+                    .Condition(GroundFightConditions.NotInAGroundFight, Id("c7029000-0000-0000-0000-000000000023"))
+                        .Label("Not in a ground fight (hit / near miss / contact within 10 s)")
+                        .Comment("CE-13057 (R-4416, Trench Fighting §13.2): a man in a ground fight keeps fighting; a drone heard overhead does not pull him out of it. (A drone ATTACKING him is a later top row, CE-13057 ②.)")
                     .Condition(bb => bb.AirSense, SopConditions.SensedFresh, Id("c7029000-0000-0000-0000-000000000021"))
                         .Label("Air threat (fresh, 3 s)")
                     .React(BehaviorNames.ShelterFromAir, ReactionUrgency.UnderFire, Id("c7029000-0000-0000-0000-000000000022"))
@@ -138,6 +141,18 @@ namespace Hrot.AI.Behaviors.Brains
                     Id("c2331000-0000-0000-0000-000000000001"))
                     .Label("Enemy in sight, no task → fight from cover")
                     .Comment("CE-2332 (AQ98 C, R-2070): a man nobody gave anything to do engages an enemy he sees from where he is — never Idle with an enemy in sight.")
+                .Sequence(row => row
+                    .Condition(CoverFightConditions.InAHoleKnowingAnEnemy, Id("c3586000-0000-0000-0000-000000000002"))
+                        .Label("In a fighting position, an enemy known (seen or heard)")
+                    .Condition(CoverFightConditions.NoTask, Id("c3586000-0000-0000-0000-000000000003"))
+                        .Label("No task")
+                    .Condition(CoverFightConditions.MayFire, Id("c3586000-0000-0000-0000-000000000005"))
+                        .Label("May fire (ROE)")
+                    .React(BehaviorNames.FightFromCover, ReactionUrgency.Contact, Id("c3586000-0000-0000-0000-000000000004"))
+                        .Label("React: FightFromCover"),
+                    Id("c3586000-0000-0000-0000-000000000001"))
+                    .Label("In a fighting position, an enemy known, no task → fight from it")
+                    .Comment("CE-3586: down in his hole he cannot see the enemy he saw or hears — knowing is enough; he fights from the hole (down below the lip, up over it to fire, CE-13010). Measured: the hide took his sight away, the fight ended at once, and he sat Idle under fire.")
                 .DoWhenIdle(BehaviorNames.Idle, Id("c2080000-0000-0000-0000-000000000040"))
                     .Label("Idle: Idle")
                     .Comment("What the unit does with no order."),

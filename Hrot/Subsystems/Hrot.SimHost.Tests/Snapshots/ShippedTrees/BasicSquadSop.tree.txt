@@ -54,6 +54,8 @@ Selector c2123000-0000-0000-0000-000000000002 "Rows — first true wins"
       # Ends the moment somebody is out.
   Sequence c7029000-0000-0000-0000-000000000010 "Drone → every man takes cover"
     # CE-7029 (City Battle R-1d): a man senses a drone ⇒ the squad does (SquadSensing.AirThreat); every live man is sent ShelterFromAir (overhead cover, else keep moving; fire at it while seen) until the sky has been clear 10 s. Above 'under a platoon': a drone is the squad's own immediate threat, as the carrier rows are its own.
+    Condition c7029000-0000-0000-0000-000000000013 call Hrot.AI.Behaviors.Brains.GroundFightConditions.SquadNotInAGroundFight "Not in a ground fight (fired on / contact within 10 s)"
+      # CE-13057 (R-4416, Trench Fighting §13.2): in a ground fight the squad's reaction stays its fight — the drone is the sky-watcher's and the drone gunner's, never a reason to send every man to shelter mid-assault.
     Condition c7029000-0000-0000-0000-000000000011 call Fdp.Toolkit.Behavior.SopConditions.SensedFresh p:SopSenseParams={"Kind":"AirThreat","Seconds":3} "A drone over the squad (fresh, 3 s)"
     Action c7029000-0000-0000-0000-000000000012 sop React:SquadShelterFromAir:UnderFire "React: SquadShelterFromAir"
   Sequence c4624000-0000-0000-0000-000000000b40 "Minefield ahead → halt, call the engineers"

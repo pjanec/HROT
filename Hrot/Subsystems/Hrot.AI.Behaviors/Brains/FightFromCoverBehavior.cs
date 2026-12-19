@@ -243,6 +243,17 @@ namespace Hrot.AI.Behaviors.Brains
         [SharedAiCondition]
         public static bool TaskRunsTheFight(Entity self, EntityRepository world) => SopConditions.TaskDoes(world, self, FightFromCoverHash);
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-3586</c> — a man IN A FIGHTING POSITION (the muscle's occupant mark, R-4405) who knows of an enemy he could fight — seen and
+        /// remembered, or HEARD (the same aim the peek cycle would take, <c>EqsTacticsNodes.TopAim</c>: never a burst). 📐 Measured
+        /// (front-foxhole-vs-rifle, the 1.5 m V foxhole): he saw Red F once standing (FirstThreat 0.27 s), went down into his hide and lost him; the
+        /// fight from his hole ended at once with nothing to aim at (the heard shots reached his memory 0.1 s later), and nothing started it again —
+        /// FirstThreat does not repeat and the lip stops every round (no near miss). He sat Idle 82 s under fire. In a hole, knowing is enough.
+        /// </summary>
+        [SharedAiCondition]
+        public static bool InAHoleKnowingAnEnemy(Entity self, EntityRepository world)
+            => PeekAndFireNodes.InAHole(world, self) && EqsTacticsNodes.TopAim(world, self, default, out _);
+
         /// <summary>A hostile he SAW (not only heard) within <see cref="InSightTicks"/>, alive and in the fight.</summary>
         [SharedAiCondition]
         public static bool EnemyInSight(Entity self, EntityRepository world) => SeenHostile(self, world, InSightTicks);

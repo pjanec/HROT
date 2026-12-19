@@ -116,6 +116,9 @@ namespace Hrot.AI.Behaviors.Brains
                     .Label("Squad riding → ride")
                     .Comment("CE-2173 slice 3 (Air Operations §9b): every live member is aboard a vehicle — nothing to do but ride; the task waits. Above the contact rows: a squad shot at in the air rides on (the dismount row above only fires on the ground).")
                 .Sequence(row => row
+                    .Condition(GroundFightConditions.SquadNotInAGroundFight, Id("c7029000-0000-0000-0000-000000000013"))
+                        .Label("Not in a ground fight (fired on / contact within 10 s)")
+                        .Comment("CE-13057 (R-4416, Trench Fighting §13.2): in a ground fight the squad's reaction stays its fight — the drone is the sky-watcher's and the drone gunner's, never a reason to send every man to shelter mid-assault.")
                     .Condition(bb => bb.AirSense, SopConditions.SensedFresh, Id("c7029000-0000-0000-0000-000000000011"))
                         .Label("A drone over the squad (fresh, 3 s)")
                     .React(BehaviorNames.SquadShelterFromAir, ReactionUrgency.UnderFire, Id("c7029000-0000-0000-0000-000000000012"))
