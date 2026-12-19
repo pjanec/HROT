@@ -7,7 +7,7 @@ stale-below: the ⛔ HISTORY section at the bottom (rev 1: a separate LaidBridge
 known-rot: none
 known-conflict: none
 related-designs:
-  - ../underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md — §7 OWNS the MOVING sibling of DeckTable: MovingRoomTable (lifts, the tunnel train, CE-3592)
+  - ../underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md — §7 OWNS the MOVING sibling of DeckTable: MovingBuildingTable (lifts, platforms, ships, aircraft, CE-3592)
   - ../../DESIGN_Terrain_OSM_Bridges.md — PROPOSES DeckGeometry.BuildAlong (a deck along a polyline at given heights, mitred) for the OSM bridges the importer builds — the third user of the one deck geometry
   - ../../DESIGN_Peek_And_Fire.md — OWNS the static obstacle (§9, P-7a, R-243: an entity that is TERRAIN on every node, held Constructing until baked); THIS adds a WALKABLE kind
   - ../../DESIGN_Terrain_Authoring.md — OWNS the authored Bridge feature (§8: the deck shape, the "rubble still carries units" case) and the bridge roads (§18k-2/3/4); THIS lifts the deck shape below the JSON and adds a run-time road ADD

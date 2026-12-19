@@ -8,7 +8,7 @@ known-rot: ⛔ 2026-10-13 (CE-3193 sweep) — superseded vocabulary in this file
   §7.1b's first host-deviation row said Stage B for the UrbanCombatNew applier — corrected in place to Stage A (CE-2126, 2026-10-12)
 known-conflict: docs/DESIGN_Building_Interiors.md §3j "5d" — 5d-1 was built with a door-only topic (EntityDoorCommand) and door-only translators; slice I-1 here replaces them, and that section says so
 related-designs:
-  - designs/underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md — §7.3 OWNS OnMovingFloor — a lift rider walks freely and is NOT IsEmbarkedTag (CE-3592)
+  - designs/underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md — §7.2 OWNS Aboard — a man or vehicle standing in a moving building (lift, platform, ship, aircraft) walks freely and is NOT IsEmbarkedTag (CE-3592)
   - UX/DESIGN_Initial_State.md — E15 S1: PassengerBuffer.Modes and .Assistant saved so a carried casualty reloads carried
   - UX/DESIGN_Editing_UX.md — §1.8 / E15: authoring a unit aboard in a seat or carried at start; finding: PassengerBuffer.Modes and .Assistant are not saved, so a carried casualty reloads seated
   - UX/DESIGN_Details_Forms.md — E2: the Crew & cargo form raises EmbarkEntityCommand / DisembarkEntityCommand (§7) to put units aboard in Edit and Live

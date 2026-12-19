@@ -10,7 +10,7 @@ known-conflict: DESIGN_Terrain_World.md §2 / §6 L459 — "building = solid pri
   v2 that note deferred ("enterable buildings need doors/stairs"); solid prisms stay valid for walls and non-enterable
   buildings.
 related-designs:
-  - designs/underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md — OWNS the BURIED placement of a building template (no pad, below the ground) and the shaft + moving rooms (CE-3591/3592)
+  - designs/underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md — OWNS the BURIED placement of a building template (no pad, below the ground) and a building on a moving FRAME — lifts, platforms, ships, transport aircraft (CE-3591/3592)
   - designs/weapons/DESIGN_Flame_Weapons.md — the flame cone, a sibling of §3k's area-effect laws, entering rooms through openings; a roof fire on the building damage record
   - DESIGN_Glass_Windows.md — OWNS glass in windows (CE-5026): a window opening's `glazed` flag, the pane piece, cracks and shattering
   - DESIGN_Terrain_Base_Edits.md — OWNS making a solid baked-in building enterable / adding a door in the editor (the template written by the importer's generator)
