@@ -1,0 +1,143 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "city-battle",
+  "description": "What: a side dugout on a trench (CE-3590; docs/designs/modern-front/DESIGN_Earthworks_V_Trench.md \u00a711). On city-battle's open ground (2.0 m) a trench (ditch: a V, its board floor 1.5 m down at 0.5 m) runs from (600, 100) to (660, 100); a SIDE DUGOUT sits on its line at (630, 100), opening NORTH: a 4 x 3 m chamber dug to the board level beside the trench, its board floor continuing the trench's boards in from the side, under a thin branch roof flush on the ground (nothing stands above the ground). Blue Runner stands in the trench at (610, 100.5) and is ordered (Order.Move) into the chamber at (630, 102.8). Judge: (1) he reaches the chamber - within 1 m of (630, 102.8, 0.5) - within 60 s, off the boards and in from the side, no climb; (2) he never leaves the trench and dugout for the ground above (never higher than 1.2 m). Outcomes are not judged (R-3130). Check: scripts/scenario-regression.sh front-side-dugout"
+ },
+ "entities": {
+  "f1359001-0000-4000-8000-000000000001": {
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "TerrainFeature": {
+    "Kind": 13,
+    "Template": "ditch",
+    "HeadingDeg": 0,
+    "Pad": 0,
+    "Seed": 13590001
+   },
+   "SimTransform": {
+    "Position": [
+     600,
+     100,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EditablePolyline": {
+    "Points": [
+     {
+      "X": 0,
+      "Y": 0
+     },
+     {
+      "X": 60,
+      "Y": 0
+     }
+    ],
+    "Version": 0
+   },
+   "EntityInfo": {
+    "Name": "Trench",
+    "ForceId": "Neutral"
+   }
+  },
+  "f1359001-0000-4000-8000-000000000002": {
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "TerrainFeature": {
+    "Kind": 13,
+    "Template": "side-dugout",
+    "HeadingDeg": 0,
+    "Pad": 0,
+    "Seed": 13590002
+   },
+   "SimTransform": {
+    "Position": [
+     630,
+     100,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EditablePolyline": {
+    "Points": [
+     {
+      "X": 0,
+      "Y": 0
+     }
+    ],
+    "Version": 0
+   },
+   "EntityInfo": {
+    "Name": "Side Dugout",
+    "ForceId": "Neutral"
+   }
+  },
+  "f1359001-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     610,
+     100.5,
+     2.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Runner",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "f1359aaa-0000-4000-9000-000000000001",
+       "executingEngine": "",
+       "behaviorName": "Order.Move",
+       "behaviorParams": {
+        "Location": [
+         630,
+         102.8,
+         0.5
+        ],
+        "Speed": 2,
+        "ArrivalRadius": 0,
+        "RoadUse": "Unspecified",
+        "Lights": "Unset"
+       },
+       "triggers": []
+      }
+     ]
+    }
+   }
+  }
+ }
+}

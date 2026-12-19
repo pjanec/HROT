@@ -1065,5 +1065,56 @@ namespace Fdp.Toolkit.Terrain.Tests
             var man = new Vector3(at.X, at.Y, ground - DitchPresets.BoardDepth + 1.0f);
             Assert.True(w.SegmentBlocked(new Vector3(at.X + 0.3f, at.Y + 0.2f, ground + 3f), man), "a burst over the roof does not see him");
         }
+
+        // ── ⭐⭐ CE-3590 (DESIGN_Earthworks_V_Trench §11) — the SIDE DUGOUT: a chamber beside a trench at its board level, a thin roof flush on the ground ─────────────
+
+        private static TerrainWorld TrenchWithSideDugout(float ground, float headingDeg)
+        {
+            var flat = DugoutTestWorld.Flat(ground);
+            var trench = FeatureExpander.OfKind(TerrainFeature.Ground, "tr", "ditch", 0f, 0f, 3, new Vector2(-30, 0), new[] { new Vector2(-30, 0), new Vector2(30, 0) }, flat, new TerrainAssets(), Array.Empty<string?>());
+            var dug = FeatureExpander.OfKind(TerrainFeature.Ground, "sd", DitchPresets.SideDugout, headingDeg, 0f, 1, Vector2.Zero, new[] { Vector2.Zero }, flat, new TerrainAssets(), Array.Empty<string?>());
+            Assert.Equal(3, dug.Count);   // the levelled ground, the boards, the thin roof
+            return DugoutTestWorld.MergeParts(ground, trench.Concat(dug));
+        }
+
+        /// <summary>
+        /// ⭐⭐ A side dugout NORTH of a trench on 2 m ground: its chamber's ground is the board level (0.5), nothing of it stands above the natural ground, its board floor continues the
+        /// trench's boards in from the side, its roof is the dugout's thin SCREEN lying on the natural ground over the chamber (the entry over the V's side open), and nothing changes SOUTH of
+        /// the trench. 🔴 Red-proofs: the chamber not levelled ⇒ the ground there is 2.0 · the heading not used ⇒ the chamber is south.
+        /// </summary>
+        [Fact]
+        public void CE3590_ASideDugout_IsAChamberBesideTheTrench_AtItsBoardLevel_UnderAThinRoofFlushOnTheGround()
+        {
+            const float ground = 2f, board = ground - DitchPresets.BoardDepth;
+            var w = TrenchWithSideDugout(ground, 0f);
+            for (float y = 1.2f; y <= 3.3f; y += 0.3f)
+            {
+                foreach (float x in new[] { -1.8f, 0f, 1.8f })
+                {
+                    Assert.InRange(w.GroundHeightAt(x, y), board - 0.6f, board + 0.02f);   // the chamber's ground: dug to the board level, no earth above the floor anywhere on it
+                    Assert.Equal(board, w.SurfaceZ(x, y, board), 2);                        // a man stands on its boards
+                }
+            }
+            Assert.Equal(board, w.SurfaceZ(0f, 0.7f, board), 2);                       // the entry: boards straight in from the trench's boards
+            Assert.Equal(ground, w.GroundHeightAt(0f, -8f), 1);                        // south of the trench (past its skirt), the ground as it was
+            Assert.True(w.Prisms.Concat(Array.Empty<TerrainPrism>()).All(p => p.TopZ <= ground + DitchPresets.DugoutRoofThickness + 0.01f), "nothing stands above the ground but the thin roof");
+            var roof = Assert.Single(w.Prisms, p => p.Label == DitchPresets.DugoutThinRoofLabel + "/sd");
+            Assert.True(TerrainWorld.IsScreen(roof), "a screen: it hides, it is no solid");
+            Assert.Equal(ground, roof.BaseZ, 2);                                       // flush on the natural ground
+            Assert.True(roof.Min.Y >= GroundShapes.VHalfWidth - 0.01f, "the entry over the V's side is open");
+            Assert.True(roof.Max.Y > 3f);
+        }
+
+        /// <summary>⭐ A man goes in: the Infantry navmesh routes from the trench's boards into the chamber (a short path, no climb link). 🔴 Red-proof: no board floor in the chamber ⇒ no route
+        /// (the V's side between the trench's boards and the chamber floor is too steep, as measured for the bunker, CE-13045).</summary>
+        [Fact]
+        public void CE3590_TheNavmeshRoutesFromTheTrenchsBoardsIntoTheSideDugout()
+        {
+            var w = TrenchWithSideDugout(2f, 0f);
+            var nav = new Fdp.Toolkit.Navigation.Recast.RecastNavmeshFactory { TileCache = null }.Build(w)!;
+            uint inf = (uint)Fdp.Toolkit.Navigation.NavLayerMask.Infantry;
+            float cost = nav.PathCost(new Vector3(-10f, 0f, 0.5f), new Vector3(0f, 2.8f, 0.5f), inf);
+            Assert.True(cost < 20f, $"a route from the boards into the chamber: cost {cost}");
+        }
 }
 }

@@ -2,13 +2,13 @@
 state: LIVE
 updated: 2026-12-18
 build-state: BUILT (backend, 2026-12-18) — V-1 CE-13036 · V-2 CE-13037 · V-3 CE-13038 · V-4 CE-13039; see §8 AS BUILT. Open: behaviors CE-13040 (the order that opens the climb), unreal-ig CE-13041; §9 the player in a trench + ONE climb (R-4417) — DISPATCHED: backend CE-13062, ui CE-13063, unreal-ig CE-13064; §10 the boards reach the walls (R-4418) — backend CE-13065
-current-answer: §10 the boards reach the walls (R-4418) · §9 the player in a trench, one climb for AI and player (R-4417) · §2 the shape (the drawing) · §3 classes · §4 the climb · §5 decisions (VT-8 where the floor comes from) · §6 scenarios · §7 cover
+current-answer: §11 the side dugout (CE-3590, as built) · §10 the boards reach the walls (R-4418) · §9 the player in a trench, one climb for AI and player (R-4417) · §2 the shape (the drawing) · §3 classes · §4 the climb · §5 decisions (VT-8 where the floor comes from) · §6 scenarios · §7 cover
 stale-below: nothing
 supersedes: the ramp-and-shelter dugout of PLAN_Modern_Front §11.1 (built by backend as CE-13020) and, for people, the 45° earthwork banks of CE-13002 (DESIGN_Terrain_Height §10 SL-5)
 known-rot: §4 shows the climb's time (~2–3 s out, ~1 s in) as if built — ⛔ it was not (measured 2026-12-18); §9 VT-11 builds it
 known-conflict: none (DESIGN_Ground_Patches_And_Road_Blockage.md §4c-2 is marked SUPERSEDED by this design, 2026-12-18)
 related-designs:
-  - DESIGN_Trench_Fighting.md — trench fighting: TrenchClear / TrenchDefend, the hand-held jammer and direction finding
+  - DESIGN_Trench_Fighting.md — trench fighting: TrenchClear / TrenchDefend, the hand-held jammer and direction finding; §14.4 OWNS the fortified BUNKER (a sunk log-earth room under a heavy roof) — the side dugout here is its unfortified sibling
   - PLAN_Modern_Front.md — §9 trenches for soldiers (R-4406), §11.1 the dugout (superseded by §5 here)
   - DESIGN_Fighting_Position.md — the earthwork IS the position (FP-1); bays along a trench; the occupant mark the brain reads (R-4405)
   - ../../DESIGN_Ground_Patches_And_Road_Blockage.md — OWNS ground shapes (§4c ditch / foxhole presets, §4c-2 the dugout) — the V mode joins them
@@ -243,3 +243,30 @@ board lies UNDER the wall's earth, with **0.3 m (at 0.7 m out) to 1.3 m (at 0.95
 | Unreal | the boards read as a floor wall to wall (unreal-ig draws whatever `PartsOf` lists — nothing changes on its side) |
 
 **Task:** **CE-13065** (backend) — VT-16…VT-18; with the visuals.
+
+## 11. The side dugout — a chamber beside the trench, entered from its side *(user `2026-12-19`; CE-3590, as built)*
+
+🔒 User, `2026-12-19`: *"I need something that is sitting fully underground, leveled with the terrain surface, leveled with the side of the trench, just a big dugout."* ·
+*"It doesn't need a heavy roof. It can have a thin roof. It is just a dugout which is next to the trench and side entry from trench. It's not fortified. The fortified one is the
+bunker you made before, and we can keep it. I just want something that is doable in the trenches and doesn't look out of it. Leveled."*
+
+```mermaid
+graph LR
+  T["trench boards (natural − 1.5)"] -->|"the same boards, in from the side"| F["chamber board floor 4 × 3 m (natural − 1.5)"]
+  G["ground dug to the board level, 1 m past the floor (sides, far end)"] --- F
+  R["thin roof: branches, 5 cm, ON the natural ground, over the whole hole past the V's edge"] -.->|"a screen: hides, no solid"| F
+  E["the entry over the V's side: open sky"] --- T
+```
+*What it shows: three FEATURE parts and nothing above the natural ground — the floor is the trench's own boards continued sideways (no step, no ramp), the roof lies flush on the
+ground, and a man walks in upright because the 5 cm screen is no solid (`TerrainWorld.IsScreen`).*
+
+| # | as built | why |
+|---|---|---|
+| SD-1 | a Ground template `side-dugout` (`DitchPresets.SideDugout`): placed ON a trench's line, its heading (compass, 0 = north) the side the chamber goes; the editor's Earthworks picker lists "Side dugout" | the earthworks' convention (the dugout, the foxhole) |
+| SD-2 | the chamber: from the boards' edge (0.4 m, overlapping them 0.1 m) 3 m out, 4 m along the trench (`SideDugoutDepth`, `SideDugoutLength`) — a `boards` slab at the trench's board level | the trench's own floor continued: the walker steps in level, the navmesh routes in (rail) |
+| SD-3 | the ground dug to the board level (a `level` part) **1 m past the floor** at its sides and far end (`SideDugoutDigMargin`) | 📐 the height grid is 1 m: a polygon exactly the floor's kept its edge posts at the natural ground — earth ramped up inside the chamber (0.52 at 1.2 m in, ~1 m by its far wall) |
+| SD-4 | the roof: the dugout's thin roof (`branches`, 5 cm, label `foxhole-roof/<key>`) on the LOWEST natural ground under it, over the whole dug hole from the V's edge out; the entry over the V's side left open | VT-6's roof — hides, stops nothing; flush, so nothing stands out of the ground |
+| — | not a building: no room for `ClearRoom`; no fighting positions of its own | the fortified, clearable one is the BUNKER (DESIGN_Trench_Fighting §14.4) |
+
+Rails (`TerrainWorldMergeTests`): `CE3590_ASideDugout_IsAChamberBesideTheTrench_AtItsBoardLevel_UnderAThinRoofFlushOnTheGround` · `CE3590_TheNavmeshRoutesFromTheTrenchsBoardsIntoTheSideDugout`.
+Scenario `front-side-dugout` (a runner ordered from the trench into the chamber; never above the ground).

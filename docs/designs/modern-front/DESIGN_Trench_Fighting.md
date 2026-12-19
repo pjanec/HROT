@@ -7,8 +7,9 @@ stale-below: nothing
 known-rot: none
 known-conflict: the conversation the user brought (Gemini, unsourced) puts the grenade with man #1; the research (RUSI, sourced) puts it with #2 — TF-3 follows RUSI
 related-designs:
+  - DESIGN_Combat_Ugv.md — combat ground robots: a robot post covering a trench, the robot assault on a bunker; the robot's control link priced like the hand jammer (R-4415)
   - ../../DESIGN_Vehicle_Breaching.md — §7.7 OWNS felling a lone tree (TreeDamage, the felled set, who fells); §14.3 here owns what it leaves lying
-  - DESIGN_Earthworks_V_Trench.md — the V trench this fighting happens in: the board floor, the climb links (VT-3/VT-4), the fighting positions on the boards (VT-9)
+  - DESIGN_Earthworks_V_Trench.md — the V trench this fighting happens in: the board floor, the climb links (VT-3/VT-4), the fighting positions on the boards (VT-9); §11 OWNS the unfortified SIDE DUGOUT (CE-3590) beside the bunker here
   - DESIGN_Drone_War_Behaviours.md — the kill chain (§7) a direction-finding fix feeds; SkyWatch (§6.2) is the file's air-watcher; the jammer rule (§9) and the drone team post (R-4409)
   - ../group-maneuvers/DESIGN_Building_Clearing.md — OWNS the room-clearing drill (stack, #1/#2 entry roles, the grenade before entry, CB-6 intensity, the friend-in-radius rule) TrenchClear reuses
   - ../vehicle-tactics/DESIGN_FPV_Drone.md — §5a OWNS jamming (JammerDto, DroneJamming); §5f the fibre-optic share a jammer cannot touch
@@ -676,6 +677,7 @@ classDiagram
 | B-3 | a 0.7 m `log-earth` prism on the room's top, 0.5 m past its walls, labelled `dugout-roof/<key>` | CE-3583's heavy roof: a closed barrier, the burst on the roof and the man under it |
 | B-4 | the door 0.9 × **1.9 m** | the infantry walker is 1.8 m (Recast `AgentHeight`) — a 1.8 m head would leave no clearance under the lintel |
 | B-5 | ⭐ the APPROACH: a `boards` slab at the floor from just inside the doorway 2 m out, 1 m wide (`<key>/boards/approach`), and the ground over it dug to the floor 3 m wide (a `level` part) — place the bunker with its door wall within 2 m of the trench line (`front-bunker`: 1.2 m) | 📐 measured on a baked navmesh: without it the boards and the floor were both on the mesh and NOT joined — the V's side between them is too steep; a levelled strip alone does not survive the V carved over it, a slab alone runs under the V side's earth; the dig is 3 m because the height grid is 1 m. ⚠ Set ON the board band, the wall cuts the trench. ⛔ SUPERSEDED: "the bunker does not carve its own way" |
+| B-7 | ⭐ **user decision `2026-12-19`:** *"We can leave the bunker as a house, and we will use the dugout with side entrance instead for the Unreal. So no change is necessary."* — the bunker stays as built; unreal-ig's ask to bury it (NOTE_UnrealIg_To_Backend_Bunker_Below_Ground) is closed; the levelled one is the SIDE DUGOUT (DESIGN_Earthworks_V_Trench §11, CE-3590) | — |
 | B-6 | ✅ **CE-3589** fixed — the runner was held on the threshold by CE-13003's slope refusal reading the V's cut BEHIND him (the centred grade); it now reads the grade AHEAD (DESIGN_Terrain_Height §10 SL-3) | 📐 reproduced in pure kinematics; the navmesh and the door were never the cause |
 | — | the drone team post (R-4409, CE-13027) is one of these with antennas and a crew — its type and roles are CE-13027's | TF-11 |
 
