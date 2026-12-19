@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-19
-current-answer: the ADDENDUM at the end (it supersedes the table above)
-stale-below: the first table's roof (0.4 m), floor (-2.2 m, a step) and size leans - SUPERSEDED by the addendum
+current-answer: ADDENDUM 3 at the end (it supersedes everything above it)
+stale-below: ADDENDUM 2 (terrain holes + an explicit room - WITHDRAWN) and the first table's roof (0.4 m), floor (-2.2 m, a step) and size leans - SUPERSEDED by the addendum
 related-designs:
   - ../../designs/modern-front/DESIGN_Earthworks_V_Trench.md — §11 OWNS the side dugout (CE-3590) — the shape this refines
   - NOTE_Backend_To_UnrealIg_Side_Dugout.md — backend's note this answers
@@ -66,3 +66,19 @@ through ~0.6–1.0 m of earth.
 
 The IG then draws: nothing on top; the doorway hole in the trench wall framed with the trench kit's timber; the room's interior (earth walls,
 a timber ceiling). ⛔ It reshapes nothing of HROT's — it needs the hole from HROT.
+
+## ⭐⭐⭐ ADDENDUM 3 `2026-12-19` — the ACTUAL ask (SUPERSEDES addendum 2: ⛔ no terrain holes, no new room)
+
+🔒 User: *"Of course it is a terrain hole with the roof the same like we are doing for dugouts. The only difference is that there is a tunnel entry
+… I do not think there is anything to change for the backend. It already supports dugouts. The only change is visual and navigational, meaning that
+the board of the trench can be somehow connected to the floorboard of the dugout, and visually there is a hole in the trench side."* · then:
+*"What changes for the backend is that there is no sunken terrain around the dugout, which was what I saw on your images."*
+
+⇒ CE-3590's side dugout STAYS (the dug chamber at the board level, its boards joined to the trench's, a roof flush with the ground). Two changes:
+
+| # | what the live still showed | asked |
+|---|---|---|
+| 1 | ⛔ **sunken ground around the roof**: the `level` part is the chamber + 1 m (`FeatureKinds.cs:379-381`), and on the 1 m grid the ground ramps back up over ONE MORE cell outside it; the roof covers only the levelled polygon (`:386-388`) ⇒ a ~1 m ring of sunken slope shows around the roof | ⭐ **nothing sunken outside the roof**: the roof covers ALL ground the dig lowers, the grid's ramp included (or the dig is shaped so its ramp stays under the roof) — from above: the natural ground and the flush roof, nothing else |
+| 2 | ⛔ **the trench's side wall open over 6 m** (the dug ground from the board edge out, the roof starting only at the V's edge) | ⭐ **the V wall stays, cut only by a DOORWAY** (~1 m wide) where the trench's boards join the chamber's — navigation through the doorway only; the IG fits the user's tunnel-entry model in it (look only) |
+
+⚠ yours: a ~1 m doorway on a 1 m height grid — the cut may need the doorway's floor as its own slab / a narrow level part; how is your call.
