@@ -224,7 +224,7 @@ namespace Fdp.Toolkit.Terrain.Tests
             {
                 var a = new Vector3(-19f + (float)rng.NextDouble() * 38f, -19f + (float)rng.NextDouble() * 38f, (float)rng.NextDouble() * 4f - 1f);
                 var b = new Vector3(-19f + (float)rng.NextDouble() * 38f, -19f + (float)rng.NextDouble() * 38f, (float)rng.NextDouble() * 4f - 1f);
-                if (Math.Min(a.X, b.X) < 3f && Math.Max(a.X, b.X) > -3f && Math.Min(a.Y, b.Y) < 2f && Math.Max(a.Y, b.Y) > -2f) continue;   // the room's box: not "away"
+                if (Math.Min(a.X, b.X) < 3f && Math.Max(a.X, b.X) > -3f && Math.Min(a.Y, b.Y) < 3f && Math.Max(a.Y, b.Y) > -2f) continue;   // the room's box: not "away"
                 n++; if (w.GroundCrosses(a, b, null) == plain.GroundCrosses(a, b, null)) same++;
             }
             Assert.True(n > 500, "the sample is real"); Assert.Equal(n, same);

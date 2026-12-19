@@ -4371,7 +4371,7 @@ namespace CarKinem.Tests.Systems
             var (world, _) = Fdp.Toolkit.Terrain.Tests.BuriedTestWorld.Build();
             float doorX = world.Doors[0].Center.X;
             var at = WalkIn(world, new Vector3(doorX, 5f, -3.5f), new Vector3(doorX, -0.5f, -3.51f));
-            Assert.True(at.Position.Y < 0.7f, $"he walks in through the doorway onto the room floor: {at.Position}");
+            Assert.True(at.Position.Y < 0.7f, $"he walks in through the doorway onto the room floor: {at.Position} door {world.Doors[0].Center} vol {world.Buried[0].Min}-{world.Buried[0].Max} g(0,1.9)={world.GroundHeightAt(0f, 1.9f)} g(0,2.2)={world.GroundHeightAt(0f, 2.2f)}");
             Assert.InRange(at.Position.Z, -3.6f, -3.4f);
             Assert.Equal(0f, world.SurfaceZ(doorX, -0.5f, 0f), 2);   // ③ on the ground over the room: the ground is his floor
         }

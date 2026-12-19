@@ -352,7 +352,7 @@ namespace Fdp.Toolkit.Tests.Motion
                 dets = _w.Bus.Read<DetonationNotification>().ToArray();
             }
             var det = Assert.Single(dets);
-            Assert.InRange(det.HitY, -1.7f, -0.9f);   // on the room's FAR wall (its footprint y −1.5 … 1.5, the door wall at 1.5): not at the mouth (y ≈ 1)
+            Assert.InRange(det.HitY, -1.3f, -0.5f);   // on the room's FAR wall (its footprint y −1 … 2, the door wall at 2): not at the mouth (y ≈ 1)
         }
 }
 }

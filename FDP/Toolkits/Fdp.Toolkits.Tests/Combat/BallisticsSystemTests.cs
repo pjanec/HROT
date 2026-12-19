@@ -868,10 +868,10 @@ namespace Fdp.Toolkit.Combat.Tests
             var (w, _) = Fdp.Toolkit.Terrain.Tests.BuriedTestWorld.Build();
             _world.SetSingletonManaged(w);
             float eye = w.Buried[0].FloorZ + 1.0f;   // −2.51
-            var inward = SpawnRound(new Vector3(0, 5f, eye), new Vector3(0, -1f, eye), damage: 25f, penetration: 5f);
+            var inward = SpawnRound(new Vector3(0, 5f, eye), new Vector3(0, -0.5f, eye), damage: 25f, penetration: 5f);
             var req = Assert.Single(RunAndReadEvents());
             Assert.Equal(0u, _world.GetComponent<BallisticProjectile>(inward).StoppedTick);          // ① it flew the whole way: through the pit, the doorway, 2.5 m into the room
-            Assert.Equal(-1f, req.End.Y, 2);
+            Assert.Equal(-0.5f, req.End.Y, 2);
 
             SetCurrentTick(1);
             var up = SpawnRound(new Vector3(0, -0.5f, eye), new Vector3(0, -0.5f, 3f), damage: 25f, penetration: 5f);
@@ -883,7 +883,7 @@ namespace Fdp.Toolkit.Combat.Tests
             var side = SpawnRound(new Vector3(0, 5f, eye), new Vector3(4f, 5f, eye), damage: 25f, penetration: 5f);
             RunAndReadEvents();
             Assert.NotEqual(0u, _world.GetComponent<BallisticProjectile>(side).StoppedTick);        // ④ into the earth beside the pit
-            Assert.InRange(_world.GetComponent<SimTransform>(side).Position.X, 0.9f, 1.4f);
+            Assert.InRange(_world.GetComponent<SimTransform>(side).Position.X, 3.0f, 3.5f);
         }
     }
 }

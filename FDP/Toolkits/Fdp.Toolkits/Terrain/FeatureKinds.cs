@@ -337,7 +337,16 @@ namespace Fdp.Toolkit.Terrain
             var building = Feature(new JsonObject { ["kind"] = "building", ["template"] = DitchPresets.BunkerTemplate, ["rotation"] = Round(rot), ["label"] = key + "/0", ["name"] = "",
                                                     ["baseZ"] = baseZ, ["buried"] = true },
                                    new JsonObject { ["type"] = "Point", ["coordinates"] = new JsonArray(Round(origin.X), Round(origin.Y)) });
-            return new[] { building };
+            // the APPROACH: a board slab at the floor from just inside the doorway out (the bunker's): the way in over the mouth, whatever the ground there does
+            var size = lmax - lmin;
+            var door = new Vector2(MathF.Sin(headingDeg * MathF.PI / 180f), MathF.Cos(headingDeg * MathF.PI / 180f));
+            float inner = size.Y * 0.5f - 0.3f, outer = size.Y * 0.5f + DitchPresets.BunkerApproachLength;
+            var ring = OrientedBox.Ring(at + door * ((inner + outer) * 0.5f), MathF.Atan2(door.Y, door.X), outer - inner, DitchPresets.BunkerApproachWidth);
+            var coords = new JsonArray();
+            foreach (var p in ring.Append(ring[0])) coords.Add(new JsonArray(Round(p.X), Round(p.Y), baseZ));
+            var approach = Feature(new JsonObject { ["kind"] = "slab", ["material"] = DitchPresets.BoardMaterial, ["label"] = key + "/boards/approach" },
+                                   new JsonObject { ["type"] = "Polygon", ["coordinates"] = new JsonArray(coords) });
+            return new[] { building, approach };
         }
 
         /// <summary>
