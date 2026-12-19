@@ -120,10 +120,80 @@ def roof_material(terrain, mask, A, logf=log):
     return m
 
 
+def net_materials(logf=log):
+    """U-33 (user 2026-12-19: "how to render the transparent camo net?" -> "do both"): the NETS as MASKED materials (cord or hole per pixel - sorts
+    with people, casts a dappled shadow, cheap; never translucent), the lattice from the mesh UVs, which the client gives in METRES along the sheet:
+      M_HrotNet      the anti-drone net: dark olive cord, 5 cm cells; beyond ~20 m the mask turns into a 35 % dithered coverage (TAA blends it to a
+                     see-through haze - a 3 cm cord would flicker), so a net reads as a net up close and as a veil far away
+      M_HrotCamoNet  a camouflage net: the same lattice + leaf garlands (a noise threshold, ~55 % covered) in the camouflage fabric's colours, tinted
+                     toward field olive (the pale pack read as a tablecloth on soil, 2026-12-19)
+    Both two-sided, replaced on each run."""
+    made = []
+    for name, garland in (("M_HrotNet", False), ("M_HrotCamoNet", True)):
+        if unreal.EditorAssetLibrary.does_asset_exist(f"/Game/Hrot/{name}"): unreal.EditorAssetLibrary.delete_asset(f"/Game/Hrot/{name}")
+        m = ASSETS.create_asset(name, "/Game/Hrot", unreal.Material, unreal.MaterialFactoryNew())
+        m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
+        m.set_editor_property("two_sided", True)
+        E = lambda cls, x, y, m=m: MEL.create_material_expression(m, cls, x, y)
+        def link(a, b, pin, out=""): MEL.connect_material_expressions(a, out, b, pin)
+        def op(cls, a, b, x, y):
+            e = E(cls, x, y); link(a, e, "A"); link(b, e, "B"); return e
+        def c1(v, x, y):
+            e = E(unreal.MaterialExpressionConstant, x, y); e.set_editor_property("r", v); return e
+        def one(cls, a, x, y):
+            e = E(cls, x, y); link(a, e, ""); return e
+        def comp(a, ch, x, y):
+            e = E(unreal.MaterialExpressionComponentMask, x, y)
+            for p_ in "rgba": e.set_editor_property(p_, p_ == ch)
+            link(a, e, ""); return e
+        tc = E(unreal.MaterialExpressionTextureCoordinate, -2000, 0)
+        cells = op(unreal.MaterialExpressionMultiply, tc, c1(20.0, -2000, 120), -1850, 0)          # 20 cells / m = 5 cm
+        f = one(unreal.MaterialExpressionFrac, cells, -1700, 0)
+        d = op(unreal.MaterialExpressionMin, f, one(unreal.MaterialExpressionOneMinus, f, -1600, 100), -1500, 0)   # distance to the cell edge, per axis
+        dmin = op(unreal.MaterialExpressionMin, comp(d, "r", -1400, 0), comp(d, "g", -1400, 80), -1300, 0)
+        cord = one(unreal.MaterialExpressionSaturate, op(unreal.MaterialExpressionMultiply, op(unreal.MaterialExpressionSubtract, c1(0.08, -1300, 120), dmin, -1200, 0),
+                                                         c1(400.0, -1200, 120), -1100, 0), -1000, 0)   # a cord 0.08 of a cell each side (~0.8 cm)
+        mask = cord
+        if garland:   # leaf garlands: a world-position noise above its threshold covers ~55 %
+            wp = E(unreal.MaterialExpressionWorldPosition, -2000, 400)
+            nz = E(unreal.MaterialExpressionNoise, -1800, 400)
+            nz.set_editor_property("scale", 0.012); nz.set_editor_property("output_min", 0.0); nz.set_editor_property("output_max", 1.0); nz.set_editor_property("levels", 3)
+            link(wp, nz, "Position")
+            leaves = one(unreal.MaterialExpressionSaturate, op(unreal.MaterialExpressionMultiply, op(unreal.MaterialExpressionSubtract, nz, c1(0.45, -1700, 520), -1600, 400),
+                                                               c1(12.0, -1600, 520), -1500, 400), -1400, 400)
+            mask = op(unreal.MaterialExpressionMax, cord, leaves, -900, 200)
+        # far away: a dithered coverage (35 % for the net, 65 % for the camouflage net) instead of the cord mask
+        depth = E(unreal.MaterialExpressionPixelDepth, -1100, 300)
+        far = one(unreal.MaterialExpressionSaturate, op(unreal.MaterialExpressionDivide, op(unreal.MaterialExpressionSubtract, depth, c1(2000.0, -1000, 380), -900, 300),
+                                                         c1(4000.0, -900, 380), -800, 300), -700, 300)
+        lp = E(unreal.MaterialExpressionLinearInterpolate, -600, 100); link(mask, lp, "A"); link(c1(0.65 if garland else 0.35, -700, 200), lp, "B"); link(far, lp, "Alpha")
+        # the engine's DitherTemporalAA FUNCTION (no expression class of that name in Python): the coverage dithered per pixel, TAA blends it
+        dith = E(unreal.MaterialExpressionMaterialFunctionCall, -450, 100)
+        dith.set_editor_property("material_function", unreal.load_asset("/Engine/Functions/Engine_MaterialFunctions02/Utility/DitherTemporalAA"))
+        link(lp, dith, "Alpha Threshold")
+        MEL.connect_material_property(dith, "", unreal.MaterialProperty.MP_OPACITY_MASK)
+        if garland and unreal.EditorAssetLibrary.does_asset_exist("/Game/CamouflageFabric01B/Textures/T_CamouflageFabric01B_C"):
+            ct = E(unreal.MaterialExpressionTextureSample, -700, -300)
+            ct.set_editor_property("texture", unreal.load_asset("/Game/CamouflageFabric01B/Textures/T_CamouflageFabric01B_C"))
+            link(op(unreal.MaterialExpressionMultiply, tc, c1(0.5, -900, -240), -800, -300), ct, "UVs")
+            tint = E(unreal.MaterialExpressionConstant3Vector, -700, -150); tint.set_editor_property("constant", unreal.LinearColor(0.32, 0.36, 0.22, 1.0))
+            base = op(unreal.MaterialExpressionMultiply, ct, tint, -500, -250)
+        else:
+            base = E(unreal.MaterialExpressionConstant3Vector, -500, -250)
+            base.set_editor_property("constant", unreal.LinearColor(0.035, 0.042, 0.03, 1.0) if not garland else unreal.LinearColor(0.12, 0.14, 0.08, 1.0))
+        MEL.connect_material_property(base, "", unreal.MaterialProperty.MP_BASE_COLOR)
+        MEL.connect_material_property(c1(0.95, -500, -100), "", unreal.MaterialProperty.MP_ROUGHNESS)
+        MEL.recompile_material(m)
+        made.append(name)
+    logf(f"net materials: {', '.join(made)} (masked lattice, a dithered veil beyond 20 m)")
+    return made
+
+
 def main():
     JOB = json.load(open(os.environ["HROT_PARTS_JOB"], encoding="utf-8-sig"))
-    if JOB.get("roofs"):   # U-30: only the per-terrain roof materials [{terrain, mask}] (no level), with the assets look.find_assets found
-        R["built"] = [r["terrain"] for r in JOB["roofs"] if roof_material(r["terrain"], r["mask"], JOB.get("assets") or {})]
+    if JOB.get("roofs") or JOB.get("nets"):   # U-30 / U-33: only materials (no level) - the per-terrain roofs [{terrain, mask}], the nets
+        R["built"] = [r["terrain"] for r in (JOB.get("roofs") or []) if roof_material(r["terrain"], r["mask"], JOB.get("assets") or {})]
+        if JOB.get("nets"): R["built"] += net_materials()
         R["ok"] = bool(unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True))
         return JOB
     les = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)

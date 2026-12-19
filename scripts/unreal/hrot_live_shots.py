@@ -62,6 +62,17 @@ def plan():
         S["queue"].append((f"person{pid}_front", chest + fwd * 450, unreal.Rotator(0, -6, yaw + 180), 60.0, w.person_look(int(pid))))
         S["queue"].append((f"person{pid}_side", chest + unreal.Vector(-fwd.y, fwd.x, 0) * 450, unreal.Rotator(0, -6, yaw - 90), 60.0, ""))
         S["queue"].append((f"street_above_{pid}", p + unreal.Vector(-1500, 0, 2500), unreal.Rotator(0, -58, 0), 75.0, ""))
+        if JOB.get("wide"):   # U-33: 12 m to the side, 3 m up, level - what stands OVER the subject (a net's canopy, its curtains and poles)
+            side = unreal.Vector(-fwd.y, fwd.x, 0)
+            S["queue"].append((f"wide_{pid}", p + side * 1200 + unreal.Vector(0, 0, 300), unreal.Rotator(0, 4, yaw - 90), 75.0, ""))
+
+
+def plan_fixed():
+    """U-33: fixed cameras in HROT metres - JOB["fixed"] = [{name, eye: [x, y, z], at: [x, y, z]}] (a net, a roof: what has no person to follow)."""
+    w = S["w"]
+    for v in JOB.get("fixed") or []:
+        eye, at = w.enu_m_to_unreal(unreal.Vector(*v["eye"])), w.enu_m_to_unreal(unreal.Vector(*v["at"]))
+        S["queue"].append((v["name"], eye, unreal.MathLibrary.find_look_at_rotation(eye, at), float(v.get("fov", 70.0)), ""))
 
 
 def shoot():
@@ -88,7 +99,7 @@ def run():
     if S["phase"] == "wait_go":
         if os.path.exists(JOB["go"]): S.update(phase="settle", until=time.time() + float(JOB.get("settle", 30))); log("go")
     elif S["phase"] == "settle":
-        if time.time() > S["until"]: plan(); S["phase"] = "shoot"
+        if time.time() > S["until"]: plan(); plan_fixed(); S["phase"] = "shoot"
     elif S["phase"] == "shoot":
         shoot()
 

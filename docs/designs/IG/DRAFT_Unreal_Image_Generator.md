@@ -861,6 +861,20 @@ type numbers — a new fighter type HROT adds is an insurgent here by constructi
 | live check | `ua-weapon-choice` (basic-desert): the Insurgent (2003) drawn as the Modern Insurgent — jacket, cap, chest rig, no helmet / armour / camo |
 | ⏳ not yet | the packs' other skins (`P7_Skin2/3`) for more variety; the archer / crossbowman share the insurgent bodies (no closer pack) |
 
+### ⭐ U-33 — the NETS: a see-through anti-drone net, torn bays, a camouflage net *(`2026-12-19`; build-state: BUILT, live-checked)*
+
+🔒 User, `2026-12-19`: *"How would you render the bay? How to render the transparent camo net?"* → *"Do both and tell hrot how to tell net roof
+from branch roof"* ([NOTE_UnrealIg_To_Backend_Camo_Net_Roof.md](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Camo_Net_Roof.md)).
+
+| piece | as built |
+|---|---|
+| materials | MASKED, never translucent (sorts with people, casts a dappled shadow, cheap): `M_HrotNet` — a 5 cm cord lattice from the mesh UVs (metres), dark olive; beyond ~20 m a 35 % `DitherTemporalAA` coverage (a 3 cm cord would flicker) = a veil. `M_HrotCamoNet` — the same + leaf garlands (world noise, ~55 %) in the camouflage fabric tinted field olive. Built by `hrot_add_parts.net_materials` (job `{"nets": true}`) |
+| geometry (live, `TickParts`) | a net part is a SHEET, not a box: the canopy (`/canopy`) a 12 × 6 grid sagging 0.4 m to its middle on four look-only poles (HROT models none); a curtain a vertical sheet along its long axis; UVs in metres |
+| torn bay | HROT's `DPS_FelledTrees` entry at a net part's centre ⇒ that bay TORN, never a tree (`ApplyFelledCell` / `NetBayAt`; a tear that came first is matched when the net arrives); its canopy split lengthways, both halves hanging 60° from their long edges, a ragged edge |
+| live check | `front-netted-road` (city-battle): 30 net parts (10 bays), the lattice see-through on its poles; after the FPV, 1–2 bays torn and drawn hanging |
+| camo net | the material is ready; drawn for a part of material `camo-net` — HROT sends none yet (the note asks for it: `camo-net` + template `dugout-net`) |
+| ⏳ not yet | the offline look level draws a net as plain prisms (no base terrain has a net); the poles' material is the plain grey placeholder |
+
 ## ⭐ Filming terrains — `demo-city-green`: parks, paths and greenery as HROT data *(unreal-ig, `2026-12-11`; build-state: BUILT)*
 
 🔒 User, `2026-12-11`: *"the test ones use little minimalistic terrain, which looks ugly and empty as there is no vegetation, no grass, lots of flat

@@ -40,6 +40,7 @@
 #include "HrotVoiceLines.h"
 #include "HrotBurstTracker.h"
 #include "HrotAmbience.h"
+#include "HrotFelledTrees.h"   // U-33: FHrotFelledIn (the torn-bay routing keeps each cell's raw list)
 #include "HrotDpsWorld.generated.h"
 
 class UHrotVehicleKit;
@@ -500,6 +501,14 @@ private:
 	TMap<FString, FPartIn> TerrainParts;
 	double PartsChangedAt = -1.0;
 	TWeakObjectPtr<AActor> PartsActor;
+	/** U-33 — a TORN net bay: HROT says it with a DPS_FelledTrees entry at the centre of one of the bay's three net parts (NOTE_UiIntegration_To_
+	 *  UnrealIg_Trench_Boards_Roofs_And_Nets, "not a fallen tree"). Each cell's raw list is kept, so a tear that came before its net is matched
+	 *  once the net arrives; TornBays = the "<key>/<bay>" of every torn bay */
+	TMap<FString, TArray<FHrotFelledIn>> FelledRaw;
+	TMap<FString, int32> FelledTreeCount;
+	TSet<FString> TornBays;
+	void ApplyFelledCell(const FString& Cell);
+	FString NetBayAt(double Xm, double Ym) const;
 	/** U-18f — an automatic weapon's tracer STREAM (HROT's FireStreams): who fired (his gun's muzzle NOW starts the dashes), where it ran
 	 *  to (Unreal cm; zero = along the shot), the shot's line as fallback, and when (sim s) */
 	struct FStream { int32 Shooter = 0; FVector Origin, Along, Toward; double Born = 0; };
