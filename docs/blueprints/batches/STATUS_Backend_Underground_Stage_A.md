@@ -9,7 +9,7 @@ related-designs:
 -->
 # STATUS — backend, underground stage A (branch `backend-underground`)
 
-Stage A is **built except one proof**: the buried room's door path in the navmesh (CE-3700). CE-3702 is FIXED (the paused clamp waits while the terrain settles); `ug-earth-rules` passes, both rows, from t = 0. Every other rail of every task is green and red-proved.
+Stage A is **DONE** (`2026-12-19`): `ug-earth-rules` passes both rows from t = 0, and every task's rails are green and red-proved. CE-3702 FIXED (the paused clamp waits while the terrain settles). CE-3700 FIXED — not a buried-room defect: the bunker template's 1.9 m door was below the 2.1 m the navmesh needs at any height; the bunker is now 2.2 m with a 2.1 m door (user-approved), lower walk-through openings are warned, and A7 ① is proved at six pit depths. Scenarios `front-bunker`, `ug-earth-rules`, `front-side-dugout`: 3 of 3 pass after it.
 
 | task | rails (feature suite) | red-proofs (compiling mutation) |
 |---|---|---|
@@ -22,6 +22,6 @@ Stage A is **built except one proof**: the buried room's door path in the navmes
 | CE-3599 A7 | `GroundBinsEqualityTests.CE3599_*` ×2 (cut area vs footprint-in-band +3.4 %, nothing else moves; no way into the room or the pit from the surface) | no cut · whole cell dropped |
 | CE-3600 A8 | `TerrainWorldMergeTests.CE3600_*` + `NOTE_Backend_To_UnrealIg_Buried_Volumes.md` | no buried parts |
 
-**Ids allocated:** CE-3700 (no floor-level door passage over a pit mouth), CE-3701 (sound through earth), CE-3702 (a scenario cannot start a man in a buried room - FIXED). No rulings.
+**Ids allocated:** CE-3700 (no floor-level door passage over a pit mouth - FIXED: the bunker's door below the navmesh headroom), CE-3701 (sound through earth), CE-3702 (a scenario cannot start a man in a buried room - FIXED). No rulings.
 **Design updated:** `DESIGN_Buried_Buildings_And_Moving_Rooms.md` §4.1 (authoring form, deviations, gaps).
-**Not done / open:** A7 condition 1 (CE-3700). The A5 sound rail could not be made (CE-3701).
+**Not done / open:** the A5 sound rail could not be made (CE-3701, sound through earth - open, filed). No editor pick for `buried-room` (ui).
