@@ -2006,7 +2006,14 @@ void UHrotDpsWorld::TickParts(double)
 	{
 		if (Sec[K].T.IsEmpty()) continue;
 		M->CreateMeshSection_LinearColor(K, Sec[K].V, Sec[K].T, Sec[K].N, Sec[K].UV, {}, {}, false);
-		if (UMaterialInterface* Mi = LoadObject<UMaterialInterface>(nullptr, Mats[K], nullptr, LOAD_NoWarn | LOAD_Quiet)) M->SetMaterial(K, Mi);
+		UMaterialInterface* Mi = nullptr;
+		if (K == 1)   // the thin roof: the terrain's own roof material (hrot_look.roof_material: the ground's look under it - leaf litter in a wood, grass in the open)
+		{
+			const FString Tn = ShownTerrain.Replace(TEXT("-"), TEXT("_"));
+			Mi = LoadObject<UMaterialInterface>(nullptr, *FString::Printf(TEXT("/Game/Hrot/M_HrotRoof_%s.M_HrotRoof_%s"), *Tn, *Tn), nullptr, LOAD_NoWarn | LOAD_Quiet);
+		}
+		if (!Mi) Mi = LoadObject<UMaterialInterface>(nullptr, Mats[K], nullptr, LOAD_NoWarn | LOAD_Quiet);
+		if (Mi) M->SetMaterial(K, Mi);
 		Tris += Sec[K].T.Num() / 3;
 	}
 	M->SetCollisionEnabled(ECollisionEnabled::NoCollision);

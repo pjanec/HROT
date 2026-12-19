@@ -652,6 +652,14 @@ def step_bridges():
     hrot_add_bridges.bridges_into(JOB["exportDir"], JOB["terrain"], log)
 
 
+def roof_material():
+    """U-30: the terrain's ground-matching roof material - ONE implementation, hrot_add_parts.roof_material (also built alone for every terrain)."""
+    import sys
+    sys.path.insert(0, os.path.dirname(roof_material.__code__.co_filename))
+    import hrot_add_parts
+    return hrot_add_parts.roof_material(JOB["terrain"], JOB["mask"], JOB.get("assets") or {}, log)
+
+
 def step_parts():
     """CE-13041 (U-30): the terrain's DERIVED parts - trench boards, thin roofs, nets (hrot_parts_mesh.py from `hrot-ig-export parts`, the list
     a live image generator receives) - the same code hrot_add_parts.py runs on an existing level."""
@@ -666,10 +674,10 @@ def step_parts():
     # pale camouflage fabric stood out on the soil, "lets try 3"); the look option {"roof": "camo"} draws it in the camouflage fabric instead
     if JOB.get("roof") == "camo" and A.get("camoFabric"):
         roof = two_sided_instance_of(A["camoFabric"], "MI_HrotCamoRoof")
-    else:
-        roof = two_sided_instance_of(A["forestFloor"]["MI"], "MI_HrotBranchRoof") if A.get("forestFloor") else None
+    else:   # the ground's own look under it, by world position (roof_material); the leaf-litter instance where that cannot be built
+        roof = roof_material() or (two_sided_instance_of(A["forestFloor"]["MI"], "MI_HrotBranchRoof") if A.get("forestFloor") else None)
     # a roof in the OPEN (hrot_parts_mesh slot 4) takes the meadow's look, so a dugout in a field is not a brown sheet on the grass
-    roof_open = (two_sided_instance_of(A["grass"]["MI"], "MI_HrotBranchRoofOpen") if A.get("grass") and JOB.get("roof") != "camo" else roof)
+    roof_open = roof   # the roof material reads the ground itself (woods vs open) - one material for both slots
     hrot_add_parts.parts_into(JOB["exportDir"], JOB["terrain"], log, floor=floor, roof=roof, roof_open=roof_open)
 
 
