@@ -180,7 +180,7 @@ namespace Fdp.Toolkit.Perception.Survey
                     GroundZ = query.GroundHeightAt(q.X, q.Y),
                     SurfaceZ = query.SurfaceZ(q.X, q.Y, q.Z),
                 };
-                int b = world != null ? BuildingLayoutCache.BuildingAt(world, new Vector2(q.X, q.Y)) : -1;
+                int b = world != null ? BuildingLayoutCache.BuildingAt(world, new Vector2(q.X, q.Y), q.Z) : -1;   // ⭐ CE-3597 (A5)
                 if (b >= 0)
                 {
                     var layout = BuildingLayoutCache.Of(world!, b);

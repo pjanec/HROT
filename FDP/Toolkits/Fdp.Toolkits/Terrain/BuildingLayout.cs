@@ -460,5 +460,25 @@ namespace Fdp.Toolkit.Terrain
                 if (!world.Buildings[i].Solid && PolygonMath.Contains(world.Buildings[i].Footprint, p)) return i;
             return -1;
         }
+
+        /// <summary>Above a buried building's roof (m) a point is no longer inside it; below its lowest floor by more than <see cref="FloorSlack"/> neither.</summary>
+        public const float RoofSlack = 0.2f, FloorSlack = 1.0f;
+
+        /// <summary>
+        /// ⭐ <c>CE-3597</c> (underground A5) — the non-solid building that holds (x, y) AT HEIGHT <paramref name="z"/>: a BURIED building (<see cref="TerrainBuilding.Buried"/>) holds only a point between its lowest floor
+        /// (− <see cref="FloorSlack"/>) and its top (+ <see cref="RoofSlack"/>) — a man in the field over a buried room is in no building, a man in the room is. ⭐ Every other building answers as <see cref="BuildingAt(TerrainWorld, Vector2)"/>
+        /// does, whatever the height (a roof's bird, a window's eye: unchanged). Several buildings over one (x, y) are asked in order, the first that holds the height wins.
+        /// </summary>
+        public static int BuildingAt(TerrainWorld world, Vector2 p, float z)
+        {
+            for (int i = 0; i < world.Buildings.Count; i++)
+            {
+                var b = world.Buildings[i];
+                if (b.Solid || !PolygonMath.Contains(b.Footprint, p)) continue;
+                if (b.Buried && b.StoreyZ.Count > 0 && (z < b.StoreyZ[0] - FloorSlack || z > b.StoreyZ[b.StoreyZ.Count - 1] + RoofSlack)) continue;
+                return i;
+            }
+            return -1;
+        }
     }
 }

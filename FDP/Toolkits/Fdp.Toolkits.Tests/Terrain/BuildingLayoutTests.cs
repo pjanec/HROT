@@ -155,5 +155,22 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.Equal(i, BuildingLayoutCache.BuildingAt(w, A(2f, 2f)));
             Assert.Equal(-1, BuildingLayoutCache.BuildingAt(w, A(-20f, -20f)));
         }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3597</c> (underground A5) — "which building" takes a HEIGHT: ① a man in the field over a BURIED room is in no building; ② a man in the room is in it; ③ an unburied building answers as ever whatever the height (a roof's bird still reads "in it").
+        /// 🔴 Red-proof: the height ignored ⇒ ① reads the room.
+        /// </summary>
+        [Fact]
+        public void CE3597_BuildingAt_WithAHeight_ABuriedRoomIsNotTheFieldAboveIt()
+        {
+            var (w, _) = BuriedTestWorld.Build();
+            var xy = new Vector2(0f, 0f);
+            Assert.Equal(-1, BuildingLayoutCache.BuildingAt(w, xy, 1.7f));                                  // ① standing on the ground over the room
+            Assert.Equal(0, BuildingLayoutCache.BuildingAt(w, xy, w.Buried[0].FloorZ + 1.0f));              // ② in the room
+            Assert.Equal(0, BuildingLayoutCache.BuildingAt(w, xy));                                          //   the 2-D question is unchanged
+            var plain = BtRange();
+            int i = plain.Buildings.ToList().FindIndex(b => b.Label == "House A");
+            Assert.Equal(i, BuildingLayoutCache.BuildingAt(plain, A(2f, 2f), 40f));                         // ③ an unburied building: any height
+        }
     }
 }

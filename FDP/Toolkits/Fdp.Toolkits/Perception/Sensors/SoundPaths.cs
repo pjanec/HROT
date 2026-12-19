@@ -97,7 +97,7 @@ namespace Fdp.Toolkit.Perception.Sensors
             if (straightDb <= 0f || world is null || world.Buildings.Count == 0) { Straight(waypoints, source, ear); return straight; }   // open air: done
 
             // ② a path that goes round (A–K), when there is one; the louder wins (B)
-            int be = BuildingLayoutCache.BuildingAt(world, Xy(ear)), bs = BuildingLayoutCache.BuildingAt(world, Xy(source));
+            int be = BuildingLayoutCache.BuildingAt(world, Xy(ear), ear.Z), bs = BuildingLayoutCache.BuildingAt(world, Xy(source), source.Z);   // ⭐ CE-3597 (A5) — each at its own height
             var path = be < 0 && bs < 0
                 ? AroundBuildings(world, ear, source, sourceClass, d, waypoints)                  // K — both outdoors
                 : ThroughOpenings(world, doors, ear, source, be, bs, sourceClass, d, waypoints);  // A–J — one of them inside
