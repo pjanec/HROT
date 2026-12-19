@@ -12,7 +12,9 @@ What is drawn (NOTE_UiIntegration_To_UnrealIg_Trench_Boards_Roofs_And_Nets.md - 
                 thickness under it: boards 0.05 m (a plank walkway), anything else 0.3 m
   Building      only one with a MATERIAL (a feature's prism: branches, anti-drone-net, log-earth ...): the footprint from baseZ up height
                 (a house has no material here - houses come from the panels, never twice)
-Slots (by material): 0 boards (wood), 1 branches (the thin roof), 2 anti-drone-net, 3 anything else.
+Slots (by material): 0 boards (the trench floor), 1 branches (the thin roof) INSIDE a wood, 2 anti-drone-net, 3 anything else,
+4 branches in the OPEN (user 2026-12-19: a roof takes the look of the ground around it - leaf litter in a wood, the meadow in a field; needs
+--world <the terrain's world.geojson> to know where the woods are, else every roof is slot 1).
 
 Writes <name>.parts_<tx>_<ty>.bin per tile (the HrotTerrain.BuildMesh format: int32 vertices, int32 triangles, float32 xyz Unreal cm relative to
 the tile's origin, int32 a b c, uint8 slot per triangle) + <name>.parts-mesh.json, beside the export (never in git).
@@ -47,7 +49,17 @@ def prism(top, bottom):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("parts"); ap.add_argument("export"); ap.add_argument("--tile", type=float, default=512.0)
+    ap.add_argument("--world", help="the terrain's world.geojson: a roof outside every forest surface is drawn as open ground (slot 4)")
     a = ap.parse_args()
+    in_wood = lambda x, y: True
+    if a.world:
+        from shapely.geometry import Polygon, Point
+        from shapely.strtree import STRtree
+        w = json.load(open(a.world, encoding="utf-8-sig"))
+        woods = [Polygon(f["geometry"]["coordinates"][0], f["geometry"]["coordinates"][1:]) for f in w["features"]
+                 if (f.get("properties") or {}).get("surface") == "forest" and (f.get("geometry") or {}).get("type") == "Polygon"]
+        tree = STRtree(woods)
+        in_wood = lambda x, y: any(woods[i].contains(Point(x, y)) for i in tree.query(Point(x, y)))
     doc = json.load(open(a.parts, encoding="utf-8"))
     name = doc["terrain"]
     tiles = {}   # (tx, ty) -> list of (slot, top ring, bottom ring)
@@ -69,7 +81,10 @@ def main():
             continue
         cx = sum(q[0] for q in top) / len(top); cy = sum(q[1] for q in top) / len(top)
         key = (int(np.floor(cx / a.tile)), int(np.floor(cy / a.tile)))
-        tiles.setdefault(key, []).append((SLOTS.get(mat, 3), top, bottom))
+        slot = SLOTS.get(mat, 3)
+        if slot == 1 and not in_wood(cx, cy): slot = 4
+        tiles.setdefault(key, []).append((slot, top, bottom))
+        if slot == 4: mat = "branches-open"
         label = mat or kind
         counts[label] = counts.get(label, 0) + 1
 

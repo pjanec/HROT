@@ -32,6 +32,8 @@ AHrotDpsGameMode::AHrotDpsGameMode()
 		const FString N = FString::Printf(TEXT("DA_Person_Civ_%02d"), I);
 		CivilianKits.Add(TSoftObjectPtr<UHrotPersonKit>(FSoftObjectPath(TEXT("/Game/Hrot/People/") + N + TEXT(".") + N)));
 	}
+	for (const TCHAR* N : { TEXT("DA_Person_Insurgent"), TEXT("DA_Person_Insurgent2") })   // U-32: irregulars (Fab Modern / Modular Insurgent)
+		IrregularKits.Add(TSoftObjectPtr<UHrotPersonKit>(FSoftObjectPath(FString(TEXT("/Game/Hrot/People/")) + N + TEXT(".") + N)));
 	DefaultMissileKind = TSoftObjectPtr<UHrotMissileKind>(FSoftObjectPath(TEXT("/Game/Hrot/Missiles/DA_Missile_RPG7.DA_Missile_RPG7")));
 	PersonMesh = TSoftObjectPtr<USkeletalMesh>(FSoftObjectPath(TEXT("/Game/Characters/Heroes/Mannequin/Meshes/SKM_Manny.SKM_Manny")));
 	PersonClip = TSoftObjectPtr<UAnimationAsset>(FSoftObjectPath(TEXT("/Game/Characters/Heroes/Mannequin/Animations/Locomotion/Rifle/MF_Rifle_Walk_Fwd.MF_Rifle_Walk_Fwd")));
@@ -45,6 +47,7 @@ void AHrotDpsGameMode::StartPlay()
 	// the look, where the world has none of its own
 	if (W->PersonKit.IsNull()) W->PersonKit = PersonKit;
 	if (W->CivilianKits.Num() == 0) W->CivilianKits = CivilianKits;
+	if (W->IrregularKits.Num() == 0) W->IrregularKits = IrregularKits;
 	if (W->DefaultMissileKind.IsNull()) W->DefaultMissileKind = DefaultMissileKind;
 	if (W->PersonMesh.IsNull()) W->PersonMesh = PersonMesh;
 	if (W->PersonClip.IsNull()) W->PersonClip = PersonClip;

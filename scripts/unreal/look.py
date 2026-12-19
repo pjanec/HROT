@@ -125,6 +125,7 @@ def main():
     # {"steepSurface": "forestFloor" | "soil"}: steep ground drawn as earth, not rock - a steppe terrain whose only steep slopes are dug (trench walls, ditch
     # banks; user 2026-12-18: "no one would dug trenches into a hard rock"); default "rock" (a real cliff: Stechovice's valley)
     job["steepSurface"] = opts.get("steepSurface", "rock")
+    job["roof"] = opts.get("roof", "branches")   # U-30: a dugout's thin roof - "branches" (the leaf-litter surface) or "camo" (the camouflage fabric)
     for key, fn_ in (("burntTall", f"{name}.burnt-tall.bin"), ("burntTrunk", f"{name}.burnt-trunk.bin"), ("burntStump", f"{name}.burnt-stump.bin"), ("burntLogs", f"{name}.burntlogs.bin")):   # U-31 (terrain-to-unreal writes them for a burnt wood)
         if os.path.exists(os.path.join(folder, fn_)): job[key] = fwd(os.path.join(folder, fn_))
     if os.path.exists(rm) and opts.get("roadMeshes", True):

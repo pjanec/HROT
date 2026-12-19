@@ -212,6 +212,7 @@ void UHrotDpsWorld::PreloadPeopleAndSounds()
 	};
 	Kit(PersonKit);
 	for (const TSoftObjectPtr<UHrotPersonKit>& K : CivilianKits) Kit(K);
+	for (const TSoftObjectPtr<UHrotPersonKit>& K : IrregularKits) Kit(K);   // U-32
 	// ⭐ the crowd Blueprints pick their OUTFIT parts at construction (random per construction: GEN_VARIABLE components), parts the class's templates do not name: build each
 	// body a few times, hidden and far below the map, collect every skinned mesh the construction made, then destroy it (measured live: 14.7 s still waited for the parts)
 	const int32 BeforeBuilt = Skinned.Num();
@@ -1276,6 +1277,7 @@ void UHrotDpsWorld::OnTkbType(const FHrotDpsSample& S)
 	static const TCHAR* Categories[] = { TEXT("unknown"), TEXT("smallarms"), TEXT("machinegun"), TEXT("autocannon"), TEXT("tankgun"), TEXT("atgm"),
 		TEXT("mortar"), TEXT("grenade"), TEXT("bomb"), TEXT("rocket"), TEXT("howitzer"), TEXT("sam") };
 	TArray<FString> Mounts;
+	bool bOutfit = false, bUniformTop = false;   // U-32: an outfit whose top options name no "Uniform" = an irregular
 	const TSharedPtr<FJsonValue> Ds = Field(Root, TEXT("descriptors"));
 	// CE-11089 (DD-039): a shooting-range target's face (ScoringFaceDto / ArcheryTargetDto) - its entities, waiting as "domain Other", are drawn now
 	if (UHrotDpsTargets* Tg = UHrotDpsTargets::Get(this); Tg && Ds.IsValid() && Ds->Type == EJson::Array && Tg->OnType(D.TypeId, Ds->AsArray()))
@@ -1308,6 +1310,18 @@ void UHrotDpsWorld::OnTkbType(const FHrotDpsSample& S)
 				else RestDropCm.Remove(D.TypeId);
 				continue;
 			}
+			if (T.IsValid() && T->AsString() == TEXT("OutfitDto"))
+			{
+				// U-32 — HROT's wardrobe (OutfitDto.Top.Options[].Kind): OF-11 says an irregular's top is never a "Uniform"
+				const TSharedPtr<FJsonValue> Data = Field(O, TEXT("data"));
+				const TSharedPtr<FJsonValue> Top = Data.IsValid() && Data->Type == EJson::Object ? Field(Data->AsObject(), TEXT("top")) : nullptr;
+				const TSharedPtr<FJsonValue> Opts = Top.IsValid() && Top->Type == EJson::Object ? Field(Top->AsObject(), TEXT("options")) : nullptr;
+				if (Opts.IsValid() && Opts->Type == EJson::Array)
+					for (const TSharedPtr<FJsonValue>& Op : Opts->AsArray())
+						if (const TSharedPtr<FJsonValue> K = Op->Type == EJson::Object ? Field(Op->AsObject(), TEXT("kind")) : nullptr; K.IsValid() && K->Type == EJson::String)
+						{ bOutfit = true; if (K->AsString() == TEXT("Uniform")) bUniformTop = true; }
+				continue;
+			}
 			if (!T.IsValid() || T->AsString() != TEXT("WeaponSuiteDto")) continue;
 			const TSharedPtr<FJsonValue> Data = Field(O, TEXT("data"));
 			const TSharedPtr<FJsonValue> Ms = Data.IsValid() && Data->Type == EJson::Object ? Field(Data->AsObject(), TEXT("mounts")) : nullptr;
@@ -1322,6 +1336,21 @@ void UHrotDpsWorld::OnTkbType(const FHrotDpsSample& S)
 			}
 		}
 	MountCategories.Add(D.TypeId, Mounts);
+	// U-32 — an irregular type: its soldiers get an insurgent body; one already drawn with another body (spawned before this record came) is re-spawned
+	const bool bIrregular = bOutfit && !bUniformTop;
+	const bool bWas = IrregularTypes.Contains(D.TypeId);
+	if (bIrregular) IrregularTypes.Add(D.TypeId); else IrregularTypes.Remove(D.TypeId);
+	if (bIrregular != bWas)
+	{
+		if (bIrregular) Count(TEXT("tkb type: irregular"));
+		for (TPair<int32, FEnt>& It : Ents)
+			if (It.Value.TypeId == D.TypeId && It.Value.Domain == SimNetGateway_Protocol_DdsPlayer_DomainPerson && It.Value.Actor.IsValid() && It.Value.Kit.Get() != KitOfPerson(It.Key, It.Value))
+			{
+				It.Value.Actor->Destroy(); It.Value.Actor = nullptr; It.Value.Kit = nullptr;
+				SpawnIfReady(It.Key, It.Value);
+				Count(TEXT("person re-dressed (irregular)"));
+			}
+	}
 	Count(TEXT("tkb type"));
 }
 
@@ -3285,6 +3314,8 @@ UHrotPersonKit* UHrotDpsWorld::KitOfPerson(int32 Id, const FEnt& E) const
 	TArray<FString> Parts; E.Dis.ParseIntoArray(Parts, TEXT("."));
 	const bool bCivilian = Parts.Num() > 3 && Parts[3] == TEXT("2");
 	if (bCivilian && CivilianKits.Num()) return CivilianKits[uint32(Id) % uint32(CivilianKits.Num())].LoadSynchronous();
+	// U-32: an IRREGULAR (his type's outfit has no uniform top) gets an insurgent body by his id
+	if (IrregularTypes.Contains(E.TypeId) && IrregularKits.Num()) return IrregularKits[uint32(Id) % uint32(IrregularKits.Num())].LoadSynchronous();
 	return PersonKit.Get();
 }
 

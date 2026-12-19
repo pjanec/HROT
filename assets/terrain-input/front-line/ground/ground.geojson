@@ -595,8 +595,8 @@
     ]
    },
    "properties": {
-    "mode": "foxhole",
-    "label": "foxhole 1-5",
+    "mode": "dugout",
+    "label": "dugout 1-5",
     "order": 4
    }
   },
@@ -700,8 +700,8 @@
     ]
    },
    "properties": {
-    "mode": "foxhole",
-    "label": "foxhole 1-10",
+    "mode": "dugout",
+    "label": "dugout 1-10",
     "order": 4
    }
   },
@@ -805,8 +805,8 @@
     ]
    },
    "properties": {
-    "mode": "foxhole",
-    "label": "foxhole 1-15",
+    "mode": "dugout",
+    "label": "dugout 1-15",
     "order": 4
    }
   },
@@ -910,8 +910,8 @@
     ]
    },
    "properties": {
-    "mode": "foxhole",
-    "label": "foxhole 1-20",
+    "mode": "dugout",
+    "label": "dugout 1-20",
     "order": 4
    }
   },
@@ -1015,8 +1015,8 @@
     ]
    },
    "properties": {
-    "mode": "foxhole",
-    "label": "foxhole 1-25",
+    "mode": "dugout",
+    "label": "dugout 1-25",
     "order": 4
    }
   },
@@ -1120,8 +1120,8 @@
     ]
    },
    "properties": {
-    "mode": "foxhole",
-    "label": "foxhole 1-30",
+    "mode": "dugout",
+    "label": "dugout 1-30",
     "order": 4
    }
   },
@@ -1225,8 +1225,8 @@
     ]
    },
    "properties": {
-    "mode": "foxhole",
-    "label": "foxhole 1-35",
+    "mode": "dugout",
+    "label": "dugout 1-35",
     "order": 4
    }
   },
@@ -1330,8 +1330,8 @@
     ]
    },
    "properties": {
-    "mode": "foxhole",
-    "label": "foxhole 1-40",
+    "mode": "dugout",
+    "label": "dugout 1-40",
     "order": 4
    }
   },
@@ -1435,8 +1435,8 @@
     ]
    },
    "properties": {
-    "mode": "foxhole",
-    "label": "foxhole 1-45",
+    "mode": "dugout",
+    "label": "dugout 1-45",
     "order": 4
    }
   },
@@ -1540,8 +1540,8 @@
     ]
    },
    "properties": {
-    "mode": "foxhole",
-    "label": "foxhole 1-50",
+    "mode": "dugout",
+    "label": "dugout 1-50",
     "order": 4
    }
   },
@@ -1645,8 +1645,8 @@
     ]
    },
    "properties": {
-    "mode": "foxhole",
-    "label": "foxhole 1-55",
+    "mode": "dugout",
+    "label": "dugout 1-55",
     "order": 4
    }
   },

@@ -808,12 +808,13 @@ public class ImporterTests : IDisposable
             {"type":"FeatureCollection","features":[
              {"type":"Feature","geometry":{"type":"LineString","coordinates":[[-40,0],[0,10],[40,0]]},"properties":{"mode":"ditch","label":"trench 1"}},
              {"type":"Feature","geometry":{"type":"LineString","coordinates":[[-30,40],[-30,42]]},"properties":{"mode":"foxhole","label":"foxhole 1"}},
+             {"type":"Feature","geometry":{"type":"LineString","coordinates":[[30,40],[30,42]]},"properties":{"mode":"dugout","label":"dugout 1"}},
              {"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[50,50],[70,50],[70,70],[50,70],[50,50]]]},"properties":{"mode":"raise","value":2,"order":3,"label":"mound"}},
              {"type":"Feature","geometry":{"type":"LineString","coordinates":[[-40,-60],[40,-60]]},"properties":{"mode":"at-ditch","label":"at ditch"}}]}
             """,
         };
         var (folder, world, rep) = await Import(mini);
-        Assert.Equal(4, rep.GroundFeatures);
+        Assert.Equal(5, rep.GroundFeatures);
         Assert.Contains(world.GroundShapes, s => s.Label == "at ditch" && s.Value == 2f);   // no value ⇒ the at-ditch PRESET's depth (2 m), never 0
         var mound = Assert.Single(world.GroundShapes, s => s.Label == "mound");
         Assert.Equal(GroundShapeMode.Raise, mound.Mode); Assert.Equal(3u, mound.Order);
@@ -821,7 +822,7 @@ public class ImporterTests : IDisposable
         // ⭐ CE-12022 — a trench / foxhole for PEOPLE is written as a declared FEATURE (hrot.features), never as a raw `ground` ditch
         Assert.DoesNotContain(world.GroundShapes, s => s.Label is "trench 1" or "foxhole 1");
         var specs = BaseFeatures.SpecsOf(File.ReadAllText(Directory.GetFiles(folder, "*.world.geojson").Single()));
-        Assert.Equal(2, specs.Count);
+        Assert.Equal(3, specs.Count);
         var fox = Assert.Single(specs, f => f.Template == "foxhole");
         Assert.Equal(new Vector2(70, 141), fox.At);                                              // its centre, terrain-local
         // carved and expanded on load (R-11028, CE-13038) — through the real load path
@@ -831,6 +832,8 @@ public class ImporterTests : IDisposable
         Assert.Equal(natural(80) - DitchPresets.VDepth, loaded.Height!.Sample(80, 105), 0.05f);  // the trench's V on its line …
         Assert.Equal(natural(80) - 1.5f, loaded.SurfaceZ(80, 105, natural(80) + 2.8f), 0.05f);    // … and its board floor, 1.5 m under the natural ground
         Assert.Equal(natural(70) - 1.5f, loaded.SurfaceZ(70, 141, natural(70) + 2.8f), 0.05f);    // the foxhole's board
+        // ⭐ CE-12024 — a DUGOUT line is the dugout feature: a foxhole with its thin roof (VT-6, material "branches", the camouflage roof an IG draws)
+        Assert.Contains(ScenarioTerrain.PartsOf(loaded), p => p.Material == "branches");
         Assert.Equal(natural(160) + 2f, loaded.Height!.Sample(160, 160), 0.05f);
         Assert.Equal(natural(100) - 2f, loaded.Height!.Sample(100, 40), 0.05f);                  // the anti-tank ditch stays the banked strip
     }

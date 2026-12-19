@@ -662,9 +662,15 @@ def step_parts():
     # the floor: the woods' forest-floor surface (user 2026-12-18: "the soil used in woods is exactly right for trench walls and the board floor");
     # else hrot_add_parts' dark matte soil - never a lit surface a soldier stands out on
     floor = two_sided_instance_of(A["forestFloor"]["MI"], "MI_HrotTrenchFloor") if A.get("forestFloor") else None
-    # the thin roof (HROT "branches" = branches or a camouflage net, VT-6): the camouflage fabric (user 2026-12-18: "for some camouflage roofs")
-    roof = two_sided_instance_of(A["camoFabric"], "MI_HrotCamoRoof") if A.get("camoFabric") else None
-    hrot_add_parts.parts_into(JOB["exportDir"], JOB["terrain"], log, floor=floor, roof=roof)
+    # the thin roof (HROT "branches" = branches or a camouflage net, VT-6): CUT BRANCHES - the woods' leaf-litter surface (user 2026-12-19: the
+    # pale camouflage fabric stood out on the soil, "lets try 3"); the look option {"roof": "camo"} draws it in the camouflage fabric instead
+    if JOB.get("roof") == "camo" and A.get("camoFabric"):
+        roof = two_sided_instance_of(A["camoFabric"], "MI_HrotCamoRoof")
+    else:
+        roof = two_sided_instance_of(A["forestFloor"]["MI"], "MI_HrotBranchRoof") if A.get("forestFloor") else None
+    # a roof in the OPEN (hrot_parts_mesh slot 4) takes the meadow's look, so a dugout in a field is not a brown sheet on the grass
+    roof_open = (two_sided_instance_of(A["grass"]["MI"], "MI_HrotBranchRoofOpen") if A.get("grass") and JOB.get("roof") != "camo" else roof)
+    hrot_add_parts.parts_into(JOB["exportDir"], JOB["terrain"], log, floor=floor, roof=roof, roof_open=roof_open)
 
 
 def step_burnt():

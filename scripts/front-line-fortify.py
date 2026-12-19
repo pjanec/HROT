@@ -40,6 +40,8 @@ TRENCH1_WAYS = ["1208601162", "1263849772"]   # the long mapped line along the r
 TRENCH1_EAST_END = (1450.0, 300.0)            # the windbreak goes on east of the mapped piece (woods.geojson) — the line follows it
 BAY, BAY_SWING = 30.0, 4.0                    # a trench is traversed: 30 m legs, 4 m either side of the line (research: 2023-style zig-zag)
 FOXHOLE_EVERY, FOXHOLE_AHEAD = 60.0, 7.0
+DUGOUT_EVERY = 5                              # every 5th foxhole of trench 1 is a DUGOUT: the same hole with a thin roof of branches / camouflage net
+                                              #   over its end (HROT VT-6: hides a man from a drone above, stops nothing; user 2026-12-19: "go")
 AT_AHEAD, BERM_AHEAD = 450.0, 440.0           # in front (north) of trench 1; the spoil berm on the defender's side of the ditch
 TRENCH2_NEAR = (-200.0, -1100.0)             # a point on the diagonal windbreak the second line follows
 EDGE = 30.0                                   # nothing within this of the terrain's edge
@@ -186,7 +188,8 @@ def main():
         dx, dy = q.x - p.x, q.y - p.y
         L = math.hypot(dx, dy) or 1.0
         nx, ny = -dy / L * FOXHOLE_AHEAD, dx / L * FOXHOLE_AHEAD            # left of west->east = north
-        feats.append(feature([(round(p.x + nx, 2), round(p.y + ny, 2)), (round(q.x + nx, 2), round(q.y + ny, 2))], "foxhole", f"foxhole 1-{k}", order=4))
+        feats.append(feature([(round(p.x + nx, 2), round(p.y + ny, 2)), (round(q.x + nx, 2), round(q.y + ny, 2))], "dugout" if k % DUGOUT_EVERY == 0 else "foxhole",
+                             f"{'dugout' if k % DUGOUT_EVERY == 0 else 'foxhole'} 1-{k}", order=4))
         d += FOXHOLE_EVERY
         k += 1
 

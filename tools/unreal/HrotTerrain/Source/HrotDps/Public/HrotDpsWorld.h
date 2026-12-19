@@ -75,6 +75,10 @@ public:
 	/** U-18i — CIVILIANS' bodies (City Sample crowd people): a civilian entity (DIS life form category 2) gets one by its id, a pedestrian
 	 *  mover by its seed (the same person on every channel); empty = PersonKit */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|DPS") TArray<TSoftObjectPtr<UHrotPersonKit>> CivilianKits;
+	/** U-32 — IRREGULARS' bodies (Fab Modern / Modular Insurgent): a soldier whose TYPE RECORD carries an outfit with no uniform top (HROT's own
+	 *  rule, OutfitCatalog OF-11: an irregular's top is never a Uniform — the insurgent, the Middle-East and Afghan fighters, …) gets one by
+	 *  its id; empty = PersonKit */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|DPS") TArray<TSoftObjectPtr<UHrotPersonKit>> IrregularKits;
 	/** rounds in flight (U-18e): a munition type (Round.MunitionTypeId) → its missile kind; a round with a motor or a smoke trail and no
 	 *  entry gets DefaultMissileKind; every other round is a small body of its MunitionLook size */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|DPS") TMap<int64, TSoftObjectPtr<UHrotMissileKind>> MissileKindsByType;
@@ -488,6 +492,8 @@ private:
 	/** TkbType Body.Geometry (BodyGeometryDto): a CENTRE-OF-GRAVITY type's lowest ground contact, cm along body z (< 0) — its feet are there, so the
 	 *  kit (feet at its origin) is drawn at position + rotate(orientation, (0, 0, drop)). HROT note Dragon_Height_Answer (ui 1d35c4fcb) */
 	TMap<int64, float> RestDropCm;
+	/** U-32 — the TKB types that are IRREGULAR (their OutfitDto's top options name no "Uniform"), from DPS_TkbType */
+	TSet<int64> IrregularTypes;
 	/** U-18f — an automatic weapon's tracer STREAM (HROT's FireStreams): who fired (his gun's muzzle NOW starts the dashes), where it ran
 	 *  to (Unreal cm; zero = along the shot), the shot's line as fallback, and when (sim s) */
 	struct FStream { int32 Shooter = 0; FVector Origin, Along, Toward; double Born = 0; };
