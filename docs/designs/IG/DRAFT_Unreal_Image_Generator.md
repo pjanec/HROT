@@ -889,6 +889,7 @@ a 0.9 × 1.9 m door on its trench side) sunk to the boards, a 0.7 m `log-earth` 
 | fitting | `HrotBunkerKit::Fit` — a mesh's LENGTH axis is given per mesh (measured), never guessed by its longest side (that put the tunnel's width along the approach: a post and a plate) |
 | live check | `front-bunker` (city-battle): 1 bunker, the room in its pit, the roof mound, the entrance frame and the sandbags |
 | ⏳ not yet | the offline look level (no base terrain has a bunker); the room's pit walls are HROT's carve, shown as is |
+| ⛔ the SHAPE is wrong (user `2026-12-19`) | *"It's not a house … a bigger dugout that has a stronger roof, aligned with the surface of the terrain"*: below ground, the roof's top flush with the terrain, the soil against the walls, a strengthened entry from the trench — HROT's geometry today stands +1.2 m with an open pit ⇒ asked of backend ([NOTE_UnrealIg_To_Backend_Bunker_Below_Ground.md](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Bunker_Below_Ground.md)); the IG keeps drawing the parts as sent (never reshaping them), and re-dresses the entry when the new shape lands |
 
 ## ⭐ Filming terrains — `demo-city-green`: parks, paths and greenery as HROT data *(unreal-ig, `2026-12-11`; build-state: BUILT)*
 
