@@ -32,7 +32,7 @@ AHrotDpsGameMode::AHrotDpsGameMode()
 		const FString N = FString::Printf(TEXT("DA_Person_Civ_%02d"), I);
 		CivilianKits.Add(TSoftObjectPtr<UHrotPersonKit>(FSoftObjectPath(TEXT("/Game/Hrot/People/") + N + TEXT(".") + N)));
 	}
-	for (const TCHAR* N : { TEXT("DA_Person_Insurgent"), TEXT("DA_Person_Insurgent2") })   // U-32: irregulars (Fab Modern / Modular Insurgent)
+	for (const TCHAR* N : { TEXT("DA_Person_Insurgent"), TEXT("DA_Person_Insurgent2"), TEXT("DA_Person_InsurgentSkin2"), TEXT("DA_Person_InsurgentSkin3") })   // U-32: irregulars (Fab Modern / Modular Insurgent; P7's three skins)
 		IrregularKits.Add(TSoftObjectPtr<UHrotPersonKit>(FSoftObjectPath(FString(TEXT("/Game/Hrot/People/")) + N + TEXT(".") + N)));
 	DefaultMissileKind = TSoftObjectPtr<UHrotMissileKind>(FSoftObjectPath(TEXT("/Game/Hrot/Missiles/DA_Missile_RPG7.DA_Missile_RPG7")));
 	PersonMesh = TSoftObjectPtr<USkeletalMesh>(FSoftObjectPath(TEXT("/Game/Characters/Heroes/Mannequin/Meshes/SKM_Manny.SKM_Manny")));
