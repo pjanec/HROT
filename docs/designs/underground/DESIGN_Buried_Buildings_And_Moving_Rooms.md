@@ -2,10 +2,11 @@
 state: LIVE
 updated: 2026-12-19
 build-state: DESIGN
-current-answer: §0 (decisions) · §3 (the model) · §4 (the ground rule) · §7 (moving buildings and their riders) · §2a (the open points, measured) · §9 (build order and proof)
+current-answer: §0 (decisions) · §3 (the model) · §4 (the ground rule) · §7 (moving buildings and their riders) · §2a (the open points, measured) · §9 → the PLAN (stages, tasks, scenarios)
 stale-below: nothing yet
 known-conflict: ../../blueprints/batches/NOTE_Coordinator_To_Backend_Side_Dugout_Earth_Lid.md — leans to an EARTH LID (a slab over a carve) and asked that terrain holes wait for the user; the user decided for the ground exception (§0, R-3131), so the lid is rejected (§2)
 related-designs:
+  - PLAN_Buried_And_Moving_Buildings.md — OWNS the stages, tasks (CE-3593…CE-3626), success conditions and feature scenarios of this design
   - ../motion-models/DESIGN_Motion_Domains.md — OWNS the motion domains (Ground, Air, Naval-later) whose bodies move a framed building; the carry pass (§7.3) runs after all of them
   - ../air-attack/DESIGN_Air_Operations.md — OWNS the air bodies (AirMotionModule) that carry a transport aircraft's framed building; §7.3 here orders the rider carry after it
   - ../group-maneuvers/DESIGN_Building_Clearing.md — OWNS the room clearing a buried or moving building's rooms take part in
@@ -534,14 +535,4 @@ motion sources. ⚠ Not drawn as measured: whether CGF composes `SimHostCoreLogi
 
 ## 9. Build order and proof
 
-| # | item | proof (rails red-proved; scenario rows) |
-|---|---|---|
-| 1 | `BuriedVolume` + `Placement.Buried` + `InEarth` + every §4 reader (traces, ballistics, drones, craters, river, spawn, cover, `BuildingAt`) + minimum earth | sight AND a fired round from outside into a buried room blocked; a round into a tunnel mouth flies on; an FPV drone flies into a dugout doorway; a crater over a tunnel; a man walks a tunnel under a river; from the trench straight through a tunnel opening clear; 1.5 m beside the opening blocked; from above blocked; a world without volumes: the same answers as before and 0 B per steady query |
-| 2 | the navmesh / drawn-ground cut | a path from the trench into the room exists and passes the opening; no path elsewhere; the ground around unchanged (heights sampled before and after) |
-| 3 | the tunnel feature (presets) + the side dugout rebuilt on it | `front-side-dugout`: the runner reaches the floor; realism row: a man inside is never seen except through the doorway |
-| 4 | an underground building template with a stair shaft to a surface hut | the room survey clears an underground room (ClearRoom); a scenario: a squad through a trench tunnel into a two-storey underground building |
-| 5 | `FramedBuilding` + `FramePieces` (with the room layout per template) + `FramePoses` + `Aboard` + `CarrySystem` (the seat carry moved in) + `TrackMotionSystem` + frame doors in the door tables + depenetration | a man rides a platform and a cabin between floors and walks out; he cannot leave through a wall or a shut door; seen only through the openings; on an aircraft at 70 m/s he stays inside the cabin (no lag), upright on its banked floor; a seated jeep crew in the aircraft stays in the jeep; a split cluster keeps him inside on both nodes; 0 B per steady frame; `stepped-hash.py --threads 1,4,8` equal |
-| 6 | lift links + doors that close only when clear + the ride step | an AI man ordered to another floor rides the lift; a train car carries men between two stations |
-| 7 | the local navmesh per template | an AI man aboard a two-storey transport aircraft walks from the cargo deck up the stairs to the upper deck while it flies |
-| 7a | vehicles aboard | a jeep drives up the ramp into the aircraft and is carried; a truck on a flatcar |
-| 8 | notes | unreal-ig: the `buried` part, the landscape holes, a framed building drawn under its entity |
+⭐ Moved to [PLAN_Buried_And_Moving_Buildings.md](PLAN_Buried_And_Moving_Buildings.md): five stages (A the ground rule · B tunnels and underground buildings · C moving buildings · D lifts and trains · E ships, aircraft, nesting), 34 tasks (CE-3593 … CE-3626) each with red-proved success conditions, and 14 feature scenarios with their expect rows.
