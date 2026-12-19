@@ -502,6 +502,8 @@ sequenceDiagram
 ```
 *What it shows: the drone row stops deciding for the squad the moment the ground fight starts; the only air reaction left is the attacked man's own, and it ends by putting him back in his bay.*
 
+⭐ **As built `2026-12-19` (behaviors, CE-13057 ① only):** "a ground fight is on" = `GroundFightConditions` — the squad: `SquadUnderFire` or `SquadContact` within **10 s**; the man: `Hit`, `NearMiss` or `FirstThreat` within 10 s (the fire senses are published per round, so the window stays open while the shooting goes on). Both drone rows carry it (`c7029…13`, `c7029…23`). ⚠ `TrenchDefend` past `Hold` is not in it yet (CE-13050 builds `TrenchDefend`). ⚠ An `UnderFire`-urgency fight was never pre-empted by the drone row (equal urgency); the defect was a Contact-level fight or a running order. Rails `CE13057_*` (squad + man, red-proved). ⚠ `front-trench-assault-under-drone` has no `checks.json` yet — it cannot judge this. ② ③ come with CE-13029.
+
 ### 13.4 Scenarios *(R-4277 — written before the feature, red until it lands; ⚠ realism rows strict, outcome rows not judged, R-3130)*
 
 | scenario | setting | rows (machine-checked) |

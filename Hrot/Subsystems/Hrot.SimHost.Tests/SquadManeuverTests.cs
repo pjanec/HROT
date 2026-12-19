@@ -1547,6 +1547,33 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(BehaviorNames.BoundingOverwatch, s.TaskName);
         }
 
+        /// <summary>⭐ <c>CE-13057</c> ① (R-4416, Trench Fighting §13.2) — A SQUAD IN A GROUND FIGHT KEEPS FIGHTING when a drone is sensed: on contact
+        /// it reacts (Contact urgency, which the drone row's UnderFire would interrupt), and a drone sensed mid-fight sends NO man to shelter; quiet for <c>GroundFightConditions.Seconds</c>, the drone row
+        /// is the squad's again. 🔴 Red-proof: the guard removed ⇒ SquadShelterFromAir mid-fight.</summary>
+        [Fact]
+        public void CE13057_ASquadInAGroundFight_KeepsFighting_WhenADroneIsSensed()
+        {
+            var s = new Squad(members: 4);
+            s.Order("{\"Objective\":[0,100,0],\"BoundMetres\":30}");
+            s.StartSop("BasicSquadSop");
+            for (int i = 0; i < 20; i++) s.Tick();
+
+            s.Sense(Fdp.Toolkit.Perception.Events.SensorChange.SquadContact);   // Contact urgency: the drone's UnderFire would interrupt it
+            for (int i = 0; i < SopReactionFrames + 2; i++) s.Tick();
+            Assert.Equal(BehaviorNames.ReactToContact, s.TaskName);
+
+            s.Orders.Clear();
+            s.Sense(Fdp.Toolkit.Perception.Events.SensorChange.AirThreat);
+            for (int i = 0; i < SopReactionFrames + 2; i++) s.Tick();
+            Assert.NotEqual(BehaviorNames.SquadShelterFromAir, s.TaskName);
+            Assert.DoesNotContain(s.Orders, o => o.IntentId == BehaviorNames.ShelterFromAir);
+
+            Seconds(s, GroundFightConditions.Seconds + 1);   // the ground quiet
+            s.Sense(Fdp.Toolkit.Perception.Events.SensorChange.AirThreat);
+            for (int i = 0; i < SopReactionFrames + 2; i++) s.Tick();
+            Assert.Equal(BehaviorNames.SquadShelterFromAir, s.TaskName);
+        }
+
         /// <summary>⭐ <c>CE-2358</c> (AQ102 G, R-2072) — a squad under a LIVE platoon lets its own contact rows stand aside (the platoon's
         /// play fights for it, AQ97 A at the squad level): the same <c>SquadContact</c> that pauses a lone squad's bound leaves this one's
         /// bound running. ✅ Red-proof: drop the <c>UnderCommand</c> row from <c>BasicSquadSop</c> ⇒ ReactToContact ⇒ red.</summary>
