@@ -10,12 +10,25 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FHrotDpsLifeAnimalTest, "Hrot.Dps.Life.Animal",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 bool FHrotDpsLifeAnimalTest::RunTest(const FString&)
 {
-	// the family from the DIS type, as the showcase sends it (measured live: cattle 3.1.0.200.1.0.0, horse 3.1.0.202.2.0.0, birds 3.2.0.205.2.0.0)
-	TestEqual(TEXT("cattle"), FamilyOfDis(TEXT("3.1.0.200.1.0.0")), EFamily::Cattle);
-	TestEqual(TEXT("horse"), FamilyOfDis(TEXT("3.1.0.202.2.0.0")), EFamily::Horse);
-	TestEqual(TEXT("dog"), FamilyOfDis(TEXT("3.1.0.203.1.0.0")), EFamily::Dog);
-	TestEqual(TEXT("birds"), FamilyOfDis(TEXT("3.2.0.205.2.0.0")), EFamily::Bird);
-	TestEqual(TEXT("rabbit"), FamilyOfDis(TEXT("3.1.0.209.0.0.0")), EFamily::Rabbit);
+	// ⭐ the family from the DIS type as HROT sends it since CE-6557 (BuiltInDisTypes.cs: SISO category 200, the species in the subcategory)
+	TestEqual(TEXT("cattle"), FamilyOfDis(TEXT("3.1.0.200.60.0.0")), EFamily::Cattle);
+	TestEqual(TEXT("sheep"), FamilyOfDis(TEXT("3.1.0.200.40.0.0")), EFamily::Sheep);
+	TestEqual(TEXT("horse herd"), FamilyOfDis(TEXT("3.1.0.200.80.0.0")), EFamily::Horse);
+	TestEqual(TEXT("war horse"), FamilyOfDis(TEXT("3.1.0.200.90.0.200")), EFamily::Horse);
+	TestEqual(TEXT("dog"), FamilyOfDis(TEXT("3.1.0.200.10.0.0")), EFamily::Dog);
+	TestEqual(TEXT("hunting dog"), FamilyOfDis(TEXT("3.1.0.200.20.0.0")), EFamily::Dog);
+	TestEqual(TEXT("cat"), FamilyOfDis(TEXT("3.1.0.200.220.0.0")), EFamily::Cat);
+	TestEqual(TEXT("pig"), FamilyOfDis(TEXT("3.1.0.200.50.0.0")), EFamily::Pig);
+	TestEqual(TEXT("goat"), FamilyOfDis(TEXT("3.1.0.200.41.0.0")), EFamily::Goat);
+	TestEqual(TEXT("rabbit"), FamilyOfDis(TEXT("3.1.0.200.221.0.0")), EFamily::Rabbit);
+	TestEqual(TEXT("hen"), FamilyOfDis(TEXT("3.2.0.200.22.0.0")), EFamily::Poultry);
+	TestEqual(TEXT("duck"), FamilyOfDis(TEXT("3.2.0.200.13.0.0")), EFamily::Poultry);
+	TestEqual(TEXT("bird / flock"), FamilyOfDis(TEXT("3.2.0.200.0.0.4")), EFamily::Bird);
+	TestEqual(TEXT("an unknown species is not drawn as cattle"), FamilyOfDis(TEXT("3.1.0.200.150.0.0")), EFamily::Unknown);
+	// the pre-CE-6557 scheme (older recordings: the family in the category, measured live then)
+	TestEqual(TEXT("old horse"), FamilyOfDis(TEXT("3.1.0.202.2.0.0")), EFamily::Horse);
+	TestEqual(TEXT("old dog"), FamilyOfDis(TEXT("3.1.0.203.1.0.0")), EFamily::Dog);
+	TestEqual(TEXT("old birds"), FamilyOfDis(TEXT("3.2.0.205.2.0.0")), EFamily::Bird);
 	TestEqual(TEXT("not an animal"), FamilyOfDis(TEXT("1.1.225.1.0.0.0")), EFamily::Unknown);
 
 	FAnimalIn In; In.Family = EFamily::Horse; In.Mode = ModeCalm;

@@ -1750,7 +1750,11 @@ void UHrotDpsWorld::SpawnIfReady(int32 Id, FEnt& E)
 		// a pintle / tripod gun) are their own entities, the M2 standing at the HMMWV: a vehicle-sized box hid the HMMWV ⇒ a gun-sized one
 		TArray<FString> DisParts; E.Dis.ParseIntoArray(DisParts, TEXT("."));
 		const float DroneSpanM = HrotDpsDrone::SpanM(E.Dis);   // U-28: an air drone's category is 50 too
-		const bool bWeaponSystem = DroneSpanM <= 0.f && DisParts.Num() > 3 && DisParts[3] == TEXT("50");
+		// ⭐ HROT CE-6557 (R-1067): a weapon system is a land platform of the FIXED GUN (42) or FIXED LAUNCHER (43) category - was 50, which is now
+		//   the UNMANNED ground vehicle (a UGV must not become a gun). 📌 2026-12-19: the HMMWV's M2 fell through to the 5 m box and hid the HMMWV
+		const int32 DisCat = DisParts.Num() > 3 ? FCString::Atoi(*DisParts[3]) : -1;
+		const bool bWeaponSystem = DroneSpanM <= 0.f && DisParts.Num() > 3 && FCString::Atoi(*DisParts[0]) == HrotDisCodes::Kind::Platform
+			&& FCString::Atoi(*DisParts[1]) == HrotDisCodes::Domain::Land && (DisCat == HrotDisCodes::LandCategory::FixedGun || DisCat == HrotDisCodes::LandCategory::FixedLauncher);
 		// U-19h 21: a weapon system is drawn with the machine gun CUT out of the French VBL's roof (scripts/unreal/hrot_mesh_cut.py: SM_FR_vbl_Body, the roof MG on its
 		// mount; our asset /Game/Hrot/Weapons/SM_HrotRoofMg, the pack's mesh untouched): barrel along the mesh's +Y, so yaw -90 turns it onto +X; x1.5 makes its 1.08 m a 1.6 m gun.
 		UStaticMesh* Gun = bWeaponSystem ? LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Hrot/Weapons/SM_HrotRoofMg.SM_HrotRoofMg"), nullptr, LOAD_NoWarn | LOAD_Quiet) : nullptr;
@@ -2813,7 +2817,7 @@ void UHrotDpsWorld::DefaultLife()
 	// HMMWV (was the armoured truck). live 2026-12-11: drawn with TWO guns - the VBL body's own roof MG and HROT's ring weapon (its own entity, drawn by
 	// GunOnCarrier) - so the HMMWV kit is the VBL with that MG cut away (SM_FR_vbl_Body_NoMg: hrot_mesh_cut.py, the SM_HrotRoofMg box inverted)
 	AddDis(TEXT("1.1.225.6"), TEXT("DA_FR_VBL_Green_NoMg"));
-	AddDis(TEXT("1.1.225.6.9"), TEXT("DA_FR_Serval_Green"));  // HMMWV drone jammer
+	AddDis(TEXT("1.1.225.6.1.34.200"), TEXT("DA_FR_Serval_Green"));  // HMMWV drone jammer (CE-6557: M1165 + extra 200; was 1.1.225.6.9)
 	AddDis(TEXT("1.1.222"), TEXT("DA_BTR60"));                // any other Russian ground vehicle
 	// U-19h 20: HROT's AIRCRAFT (NedTkbCatalog) on the pack's air kits - the pack has no exact model for most, so a stand-in each:
 	AddDis(TEXT("1.2.225.20"), TEXT("DA_Air_Apache"));        // AH-64 Apache
@@ -2824,7 +2828,7 @@ void UHrotDpsWorld::DefaultLife()
 	AddDis(TEXT("1.2.225.21"), TEXT("DA_Air_UH60"));
 	// HROT's DRAGON (TKB 411, NOTE_Ui_To_UnrealIg_Dragon_And_Flame_Helicopter §1: key the look on its DIS class) - our dragon kit (U-17i: wings cut
 	// out and beating, riders' seats, the mouth's flamethrower). The flame helicopter (412, 1.2.225.20.0.1) is the Apache's kit by its prefix.
-	AddDis(TEXT("1.2.0.20.99"), TEXT("DA_Dragon"));          // UH-60: no Black Hawk - the OH-1 with doors cut, seats, door guns (CE-12008, hrot_heli_kit.py)
+	AddDis(*FString::Printf(TEXT("1.2.0.%d.%d"), HrotDisCodes::AirCategory::AttackHelicopter, HrotDisCodes::Hrot::DragonSub), TEXT("DA_Dragon"));   // CE-6557: 20.199 (was 20.99)          // UH-60: no Black Hawk - the OH-1 with doors cut, seats, door guns (CE-12008, hrot_heli_kit.py)
 	// U-19h 21: HROT's TECHNICALS and pickup (TKB 104 HMG, 105 ATGM, 106 bare pickup, 108 DShK, 109 minigun, 110 ZU-23-2; NedTkbCatalog Pickup(): 5.3 x 1.9 m, drives like a car) were
 	// a grey box. The city pack's truck (DA_City_vehicle04_Truck, 5.6 m, a cab and a bed) is the closest open-bed vehicle we have; their weapon is its own entity on the roof / bed.
 	for (const int64 Type : { 104, 105, 106, 108, 109, 110 }) if (!KitsByType.Contains(Type)) KitsByType.Add(Type, Kit(TEXT("DA_City_vehicle04_Truck")));
@@ -3704,9 +3708,12 @@ TArray<int32> UHrotDpsWorld::JetShooterIds() const
 
 UHrotPersonKit* UHrotDpsWorld::KitOfPerson(int32 Id, const FEnt& E) const
 {
-	// a CIVILIAN (DIS life form, category 2 — HROT's civilians; 1 = a soldier) gets a crowd body by its id: the same one on every channel
+	// a CIVILIAN gets a crowd body by its id: the same one on every channel. ⭐ HROT CE-6557: a life form of the SISO civilian categories
+	// (HrotDisCodes::LifeFormCategory CivilianFirst..Last, 120-139: humanitarian, civilian); ⛔ the pre-CE-6557 category 2 kept for older recordings
 	TArray<FString> Parts; E.Dis.ParseIntoArray(Parts, TEXT("."));
-	const bool bCivilian = Parts.Num() > 3 && Parts[3] == TEXT("2");
+	const int32 PersonCat = Parts.Num() > 3 ? FCString::Atoi(*Parts[3]) : -1;
+	const bool bCivilian = Parts.Num() > 3 && FCString::Atoi(*Parts[0]) == HrotDisCodes::Kind::LifeForm
+		&& ((PersonCat >= HrotDisCodes::LifeFormCategory::CivilianFirst && PersonCat <= HrotDisCodes::LifeFormCategory::CivilianLast) || PersonCat == 2);
 	if (bCivilian && CivilianKits.Num()) return CivilianKits[uint32(Id) % uint32(CivilianKits.Num())].LoadSynchronous();
 	// U-32: an IRREGULAR (his type's outfit has no uniform top) gets an insurgent body by his id
 	if (IrregularTypes.Contains(E.TypeId) && IrregularKits.Num()) return IrregularKits[uint32(Id) % uint32(IrregularKits.Num())].LoadSynchronous();
