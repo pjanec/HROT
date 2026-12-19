@@ -891,6 +891,22 @@ a 0.9 × 1.9 m door on its trench side) sunk to the boards, a 0.7 m `log-earth` 
 | ⏳ not yet | the offline look level (no base terrain has a bunker); the room's pit walls are HROT's carve, shown as is |
 | ⛔ the SHAPE is wrong (user `2026-12-19`) | *"It's not a house … a bigger dugout that has a stronger roof, aligned with the surface of the terrain"*: below ground, the roof's top flush with the terrain, the soil against the walls, a strengthened entry from the trench — HROT's geometry today stands +1.2 m with an open pit ⇒ asked of backend ([NOTE_UnrealIg_To_Backend_Bunker_Below_Ground.md](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Bunker_Below_Ground.md)); the IG keeps drawing the parts as sent (never reshaping them), and re-dresses the entry when the new shape lands |
 
+### ⭐ U-36 — the client keys on HROT's DIS codes BY NAME (`HrotDisCodes.g.h`) *(`2026-12-19`; build-state: BUILT)*
+
+📌 HROT's CE-6557 (R-1067) moved every built-in type to SISO DIS codes; the client still compared numbers of the old scheme in five places, and each
+failed quietly the same way — a fallback body. The user saw two: *"dogs and hens appear in unreal as deers"* and a HMMWV *"with some weird gray block"*.
+
+| what the client reads | old | CE-6557 | was drawn as |
+|---|---|---|---|
+| an animal's family | category 200…209 = the family | category 200 (mammal / bird), the SPECIES in the subcategory | every animal: category 200 = "cattle" ⇒ the stag |
+| a weapon system | land category 50 | 42 fixed gun · 43 fixed launcher (50 = an unmanned ground vehicle) | the 5 × 2.5 × 2 m fallback box over its HMMWV |
+| a civilian | life-form category 2 | 120–139 | a US soldier |
+| the jammer HMMWV / the dragon | `1.1.225.6.9` / `1.2.0.20.99` | `1.1.225.6.1.34.200` / `1.2.0.20.199` | a plain HMMWV / an F-16 |
+
+⭐ **The rule:** every DIS comparison uses the generated `HrotDisCodes.g.h` (HROT writes it from `FDP/Engine/Fdp.Core/DisCodes.cs`: *"the IG keys its
+kits / families on these names, never on a number"*). The old animal / civilian schemes stay as a fallback for older recordings; the old weapon category
+does not (50 is the UGV now). Rails: `Hrot.Dps.Life.Animal` (every species, both schemes).
+
 ### ⭐ U-35 — BURIED buildings: the landscape CUT where its ground lies inside a buried volume *(CE-12025; CE-11129 / backend CE-3600; `2026-12-19`; build-state: BUILT; the live check — see the last table)*
 
 🔒 User, `2026-12-19`: *"HROT designed the underground buildings, superseding the previous ideas of the trench dugouts … make ready for rendering
