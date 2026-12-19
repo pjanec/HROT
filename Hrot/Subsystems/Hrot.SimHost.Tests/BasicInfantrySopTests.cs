@@ -290,6 +290,18 @@ namespace Hrot.SimHost.Tests
             Heard(w);
             w.Run(0.5);
             Assert.Equal("FightFromCover", w.TaskName);
+            // ⭐ and it is ONE fight, not a restart every tick: in his hole the lip stops every round, so "quiet in cover" must not end it
+            //   (📐 front-foxhole-vs-rifle: started and ended "quiet" every 0.1 s, never peeking)
+            double since = w.Repo.GetComponentRO<BehaviorState>(w.Unit).RunSince;
+            for (int i = 0; i < 30; i++)
+            {
+                // the muscle: his move onto the hole's floor is done ⇒ he is HIDDEN, where the quiet end is checked
+                ref var loco = ref w.Repo.GetComponentRW<LocomotionChannel>(w.Unit);
+                if (loco.ActiveAction == Fdp.Toolkit.Navigation.NavigationConstants.ActionIdMoveTo) loco.Status = Fbt.NodeStatus.Success;
+                w.Run(0.1);
+            }
+            Assert.Equal("FightFromCover", w.TaskName);
+            Assert.Equal(since, w.Repo.GetComponentRO<BehaviorState>(w.Unit).RunSince);
         }
 
         /// <summary>⭐ AQ97 A — under a live commander, or aboard a vehicle, his own rows stand aside: a hit orders nothing (his unit or his
