@@ -82,3 +82,25 @@ the board of the trench can be somehow connected to the floorboard of the dugout
 | 2 | ⛔ **the trench's side wall open over 6 m** (the dug ground from the board edge out, the roof starting only at the V's edge) | ⭐ **the V wall stays, cut only by a DOORWAY** (~1 m wide) where the trench's boards join the chamber's — navigation through the doorway only; the IG fits the user's tunnel-entry model in it (look only) |
 
 ⚠ yours: a ~1 m doorway on a 1 m height grid — the cut may need the doorway's floor as its own slab / a narrow level part; how is your call.
+
+### ⭐ ADDENDUM 3a — the DOOR is the ONLY way in: for SIGHT, FIRE and MOVEMENT (user, same day)
+
+🔒 User: *"There should be no visibility inside the dugout from the side … the door is the only entrance into the dugout, visibly and physically,
+for preventing the soldiers to go inside."*
+
+⭐ Lean: **no new engine mechanism** — the V's walls are GROUND, the sight and fire traces run through the ground and the navmesh is built from it
+(`DESIGN_Earthworks_V_Trench.md`, the "What does NOT change" line after the §-table on readers). ⇒ with ADDENDUM 3's two changes (the V wall kept,
+cut only at the doorway; nothing lowered outside the roof) the ground itself closes every way in but the door. ⚠ The risk is the **1 m grid**: a ~1 m
+cut ramps its neighbours over a cell — a sight gap or a climbable slope beside the door. ⇒ asked: **prove it with rails**, red-proved:
+
+| rail | expected |
+|---|---|
+| a sight line from the trench's boards, 1.5 m beside the doorway, into the chamber | ⛔ blocked (ground) |
+| a sight line straight through the doorway into the chamber | ✅ clear |
+| a sight line from the open ground beside the dugout (any side, a standing eye) into the chamber | ⛔ blocked (ground; the roof from above hides — VT-10) |
+| a fire line along the same three | the same as sight |
+| a navmesh path from the boards into the chamber | ✅ found, and it passes through the doorway |
+| a navmesh path from the ground beside / over the dugout into the chamber not through the trench's doorway | ⛔ none |
+
+⭐ And a realism row in `front-side-dugout`: a man in the chamber is never in an enemy's sight but through the doorway. The player-possessed soldier
+moves by HROT's movement too (the earlier player note) ⇒ the same walls hold him.
