@@ -176,6 +176,30 @@ flag, and a tunnel is a template generator, not a new piece kind.*
 | **rising out** | the storeys above the ground are ordinary. The ground meets the walls unchanged because there is no pad (D-4) |
 | **joining** | a tunnel's open end against a buried building's door is a corridor into a room. The rooms and doors come from the template, so the room survey sees them (grenade in, then clear) |
 
+### 3.1 AS BUILT — stage B1, the tunnel (backend `2026-12-19`, CE-3601)
+
+⛔ **SUPERSEDED in the table above:** *"infantry 1.2 × 2.0 m, vehicle 4.0 × 3.5 m"* — the infantry headroom is `TerrainBuildingExpander.PassableHeadroom` = **2.1 m** (CE-3700); the widths are **clear** widths and the vehicle's is **4.2 m** (4.0 measured: NO route on the Vehicle layer — its agent radius is 1.8 m, eroded by cells).
+
+```mermaid
+graph TD
+    F["Ground feature, template tunnel-infantry / tunnel-vehicle[-open|-open-a|-open-b], line"] --> T["FeatureExpander.Tunnel (UndergroundFeatures.cs)"]
+    T -->|"one per straight segment"| C["Corridor(): inline 1-room building, buried, baseZ = floor, props.mouths"]
+    C --> P["parser: BuriedVolumesOf(.., mouths) → one BuriedVolume per segment"]
+    P --> W["TerrainWorld.Buried (stage A's ground rule, mesh clip, sight, sound, cover)"]
+```
+
+*What the picture shows: nothing new downstream of the parser — a tunnel is stage A's buried building, generated.*
+
+| rule | as built |
+|---|---|
+| authoring | LINE feature `Ground` with template `tunnel-infantry` (1.2 clear × 2.1) or `tunnel-vehicle` (4.2 clear × 3.5); `pad` = the cover, default `MinEarthCover` 1.0 m |
+| depth | ceiling = **lowest ground under the line** − cover; ONE floor for the whole line (`ceiling − headroom`). The mouth zone of each END (`MouthLength` + the bank's ramp, `MouthRamp` = half width + headroom + cover) is NOT measured, so a tunnel is sized by the ground it lies under, never by the pit it opens into |
+| segments | a polyline = one corridor per straight segment, end to end; a bend is two boxes meeting at a corner (**limit:** no junction piece, the outer corner is earth) |
+| ends | an end whose natural ground is above the ceiling gets an END WALL; one that meets air is OPEN. ⚠ the expander sees only the BASE world's ground, so an end opening into a pit or trench carved by a ground shape must say so: template suffix `-open` (both), `-open-a` / `-open-b` |
+| earth cover | the parser's cover rule is waived within `MouthLength + MouthRamp` of an OPEN end (`props.mouths` = x, y, ramp) |
+| the ground shapes | a BURIED building is **no island** for them (`TerrainWorldMerge.IslandsOf`, the parser's carve): the pit at a mouth is carved up to and over it. ⛔ before this the pit kept the natural ground in the footprint + 1 m, so the tunnel's mouth was a wall of earth |
+| proof | `TunnelTests` (7 rails: corridor + walls + earth; open end + route; vehicle layer; refusal; the two-pits shape) |
+
 ## 4. The ground rule — **earth is solid everywhere except inside a buried volume**
 
 | reader | today | with the rule |
@@ -257,6 +281,8 @@ classDiagram
 | **gateway (A8)** | `ScenarioPartKind.Buried`: one part per volume (`<building>/buried/<storey>`, footprint ring at the floor, `BaseZ` = floor, `Height` = ceiling − floor); `NOTE_Backend_To_UnrealIg_Buried_Volumes.md` |
 
 **CE-3702 fix (the load order).** On the editor the buried room, authored as a `TerrainFeature` entity, becomes terrain only when `StaticObstacleBakeSystem`'s live overlay commits its first bake; until then `GroundClampWhilePausedSystem` snapped a man placed under the ground onto the base world's ground. Now `GroundKinematicsModule` takes `terrainSettling` and the paused clamp does nothing while it answers true; the one composer (`SimHostCoreLogicPack.TerrainSettling` = `StaticObstacleBakery.AwaitsLiveOverlay`) passes it, false on every host with no live overlay. After the bake the clamp snaps with the body's own z (a man at −1.5 lands on the room floor). `ug-earth-rules` F1 passes from t = 0 (the earlier 3 s start is gone).
+
+**CE-3701 fix (sound through earth).** `TerrainWorldQuery.TraceCore`, purpose Sound: when the world has volumes, ONE end is inside a volume and the buried-aware `GroundCrosses` says the line is in earth, two `earth-berm` crossings (soundDb 40, the AQ106 K two faces) are added; the hill rule for two ends in the open is untouched, a world with no volume takes nothing. Measured on `BuriedTestWorld`: ear in the room, source on the ground over it ⇒ `StraightDb` 80, route `Openings`, heard from the doorway (0, 2.0), path 5.77 m, `PathDb` 3, factor 0.435. 0 B per trace.
 
 **Known gaps found while building (not stage A's to close — filed, ids CE-3700…):** ① ✅ FIXED (CE-3700, `2026-12-19`): the "no floor-level passage through the door over a pit" was NOT a buried-room defect — the bunker template's 1.9 m door (in a 2.0 m storey) is below the 2.1 m the navmesh needs at any height (1.8 m walker + two 0.15 m voxels lost to rounding); it passed or not by the floor's absolute height (open at −3.40 / −3.45 / −3.65, shut at −3.50 / −3.55 / −3.60). The bunker is now 2.2 m with a 2.1 m door (user-approved; DESIGN_Trench_Fighting B-4), a lower walk-through opening is warned at expansion (`TerrainBuildingExpander.PassableHeadroom`), and A7 ① is proved at six depths (`GroundBinsEqualityTests.CE3700_*`); ② `SoundPaths`' straight line ignores earth (a sound through 3.5 m of earth over a room is full strength) — the A5 sound rail could not be made red; ③ no tunnel feature or editor pick yet (stage B).
 

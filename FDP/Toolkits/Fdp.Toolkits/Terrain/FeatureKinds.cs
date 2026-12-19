@@ -64,6 +64,8 @@ namespace Fdp.Toolkit.Terrain
                     return Group(key, points, pad > 0f ? (int)pad : DefaultGroupCount, seed, baseWorld, where);
                 case TerrainFeature.Ground when template == DitchPresets.SideDugout:
                     return SideDugout(key, at, headingDeg, baseWorld, where);   // ⭐ CE-3590 — a chamber beside a trench, its floor the boards' level, a thin roof flush on the ground
+                case TerrainFeature.Ground when template.StartsWith(TunnelPrefix, StringComparison.Ordinal):
+                    return Tunnel(key, template, points, pad, baseWorld, where);   // ⭐ CE-3601 (B1) — a corridor of buried boxes along a line
                 case TerrainFeature.Ground when template == DitchPresets.BuriedRoom:
                     return BuriedRoom(key, pad, at, headingDeg, baseWorld, assets, where);   // ⭐ CE-3593 (A1) — a BURIED building: one room under the ground, the ground over it untouched
                 case TerrainFeature.Ground when template == DitchPresets.Bunker:
