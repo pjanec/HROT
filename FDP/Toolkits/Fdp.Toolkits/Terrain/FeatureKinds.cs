@@ -64,6 +64,8 @@ namespace Fdp.Toolkit.Terrain
                     return Group(key, points, pad > 0f ? (int)pad : DefaultGroupCount, seed, baseWorld, where);
                 case TerrainFeature.Ground when template == DitchPresets.SideDugout:
                     return SideDugout(key, at, headingDeg, baseWorld, where);   // ⭐ CE-3590 — a chamber beside a trench, its floor the boards' level, a thin roof flush on the ground
+                case TerrainFeature.Ground when template == DitchPresets.BuriedRoom:
+                    return BuriedRoom(key, pad, at, headingDeg, baseWorld, assets, where);   // ⭐ CE-3593 (A1) — a BURIED building: one room under the ground, the ground over it untouched
                 case TerrainFeature.Ground when template == DitchPresets.Bunker:
                     return Bunker(key, pad, at, headingDeg, baseWorld, assets, where);   // ⭐ CE-13045 (VS-1, TF-11) — a sunk one-room building + its heavy roof: parts, a room, a door
                 case TerrainFeature.Ground when template == DitchPresets.Dugout:
@@ -310,6 +312,32 @@ namespace Fdp.Toolkit.Terrain
             var props = new JsonObject { ["kind"] = "prism", ["material"] = DitchPresets.DugoutRoofMaterial, ["height"] = Round(DitchPresets.DugoutRoofThickness), ["baseZ"] = Round(baseZ), ["label"] = DitchPresets.DugoutThinRoofLabel + "/" + key };
             parts.Add(Feature(props, new JsonObject { ["type"] = "Polygon", ["coordinates"] = new JsonArray(Ring(ring)) }));
             return parts;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3593</c> (underground stage A1; 📄 DESIGN_Buried_Buildings_And_Moving_Rooms §3, as built) — a BURIED building: the bunker's room (<see cref="DitchPresets.BunkerTemplate"/>) with <c>"buried": true</c>, its floor
+        /// <paramref name="pad"/> m (default <see cref="DitchPresets.BuriedDepth"/>) BELOW THE LOWEST GROUND over its footprint — an explicit <c>baseZ</c>, no pad, ⛔ no ground shape (the height grid is never dug). The earth over it is
+        /// solid except inside its volume (<see cref="TerrainWorld.InEarth"/>); a room with less than <see cref="TerrainBuildingExpander.MinEarthCover"/> m over its ceiling is refused at the parse, naming the shortfall.
+        /// The door wall faces <paramref name="headingDeg"/> (compass, 0 = north), as the bunker's.
+        /// </summary>
+        private static IReadOnlyList<JsonObject> BuriedRoom(string key, float pad, Vector2 at, float headingDeg, TerrainWorld baseWorld, TerrainAssets assets, string where)
+        {
+            var template = assets.LoadTemplate(DitchPresets.BunkerTemplate, where);
+            var local = TerrainBuildingExpander.LocalFootprint(template, $"template '{DitchPresets.BunkerTemplate}'");
+            var lmin = new Vector2(float.MaxValue); var lmax = new Vector2(float.MinValue);
+            foreach (var q in local) { lmin = Vector2.Min(lmin, q); lmax = Vector2.Max(lmax, q); }
+            var mid = (lmin + lmax) * 0.5f;
+            float rot = 180f - headingDeg;
+            float r = rot * MathF.PI / 180f, c = MathF.Cos(r), s = MathF.Sin(r);
+            var origin = at - new Vector2(mid.X * c - mid.Y * s, mid.X * s + mid.Y * c);
+            var footprint = new Vector2[local.Length];
+            for (int i = 0; i < local.Length; i++) footprint[i] = origin + new Vector2(local[i].X * c - local[i].Y * s, local[i].X * s + local[i].Y * c);
+            float ground = baseWorld.Height?.LowestUnder(footprint) ?? baseWorld.GroundZ;
+            float baseZ = Round(ground - (pad > 0f ? pad : DitchPresets.BuriedDepth));
+            var building = Feature(new JsonObject { ["kind"] = "building", ["template"] = DitchPresets.BunkerTemplate, ["rotation"] = Round(rot), ["label"] = key + "/0", ["name"] = "",
+                                                    ["baseZ"] = baseZ, ["buried"] = true },
+                                   new JsonObject { ["type"] = "Point", ["coordinates"] = new JsonArray(Round(origin.X), Round(origin.Y)) });
+            return new[] { building };
         }
 
         /// <summary>

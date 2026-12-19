@@ -100,6 +100,8 @@ namespace Fdp.Toolkit.Terrain
         /// overlay merges onto its base, the base's ground under it is cut to its <see cref="BaseZ"/> (<see cref="TerrainWorldMerge"/>). A bridge, an imported house
         /// (its pad is already in the store, P-1) and a solid block carry none.</summary>
         public bool Pad { get; init; }
+        /// <summary>⭐ <c>CE-3593</c> — a BURIED building (an explicit base under the ground, no pad): its storeys that reach under the ground are <see cref="BuriedVolume"/>s of the world.</summary>
+        public bool Buried { get; init; }
         public int Storeys => Math.Max(0, StoreyZ.Count - 1);
     }
 }

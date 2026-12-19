@@ -108,6 +108,7 @@ namespace Fdp.Toolkit.Terrain
             // ⭐ TH-C — a piece with no explicit baseZ stands on the LOWEST ground under it (no gap on the downhill side)
             var ground = grid ?? groundOf;   // ⭐ CE-5014 — an overlay stands on its base's relief
             float GroundUnder(IReadOnlyList<Vector2> polygon) => ground?.LowestUnder(polygon) ?? groundZ;
+            var buried = new List<BuriedVolume>();   // ⭐ CE-3593 — the storeys of the buried buildings that reach under the ground
             float GroundAlong(IReadOnlyList<Vector2> line) => ground?.LowestAlong(line) ?? groundZ;
 
             List<string>? warnings = null;
@@ -177,8 +178,17 @@ namespace Fdp.Toolkit.Terrain
                             props["baseZ"] is JsonNode bz ? ReadFloat(bz, where + ".baseZ") : (float?)null,   // null ⇒ TH-C, resolved on the footprint
                             label ?? templateName ?? $"building-{sink.Buildings.Count}",
                             props["building"] is JsonObject ? null : templateName,
-                            overrides, (string?)props["name"], Pad: props["pad"] is not null);   // ⭐ CE-4597 (G-5) — it stands on a pad
+                            overrides, (string?)props["name"], Pad: props["pad"] is not null,   // ⭐ CE-4597 (G-5) — it stands on a pad
+                            Buried: props["buried"]?.GetValue<bool>() == true);   // ⭐ CE-3593 — a buried building: explicit floor depth, no pad
+                        int doorsBefore = sink.Doors.Count, buildingsBefore = sink.Buildings.Count;
                         TerrainBuildingExpander.Expand(template, placement, GroundUnder, materials, name, sink, where);
+                        if (placement.Buried && sink.Buildings.Count > buildingsBefore)
+                        {
+                            var doorsAt = new List<Vector2>(); for (int di = doorsBefore; di < sink.Doors.Count; di++) doorsAt.Add(sink.Doors[di].Center);
+                            var shortfalls = new List<string>();
+                            buried.AddRange(TerrainBuildingExpander.BuriedVolumesOf(sink.Buildings[^1], sink.Buildings.Count - 1, (x, y) => ground?.Sample(x, y) ?? groundZ, doorsAt, shortfalls));
+                            if (shortfalls.Count > 0) throw new ArgumentException($"Terrain world {where}: refused — " + string.Join("; ", shortfalls) + ".");   // ⭐ CE-3593 (D-11) — minimum earth, the shortfall named
+                        }
                         break;
                     }
                     case "building":
@@ -464,6 +474,7 @@ namespace Fdp.Toolkit.Terrain
                 RemovedBuildings = removed,   // ⭐ CE-5025 BE-1
                 Panels = sink.Panels,
                 Buildings = sink.Buildings,
+                Buried = buried,   // ⭐ CE-3593
                 Doors = sink.Doors,
                 Materials = materials,
                 Breaches = assets.Breaches,   // ⭐ CE-4391 S-1

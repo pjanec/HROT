@@ -120,7 +120,7 @@ namespace Fdp.Toolkit.Terrain
                 GroundZ = world.GroundZ, Height = world.Height, Warnings = warnings, Prisms = prisms, Walkables = walkables, Surfaces = world.Surfaces,
                 GroundShapes = world.GroundShapes, Panels = panels, Buildings = buildings, Doors = doors, Materials = world.Materials, Breaches = world.Breaches, Solids = world.Solids,
                 BakedCollapsed = baked, RoadCorridors = world.RoadCorridors, BareHeight = world.BareHeight, HeightCraters = world.HeightCraters,
-                BakedPassages = world.BakedPassages, Minefields = world.Minefields,
+                BakedPassages = world.BakedPassages, Minefields = world.Minefields, Buried = RemapBuried(world.Buried, B),   // ⭐ CE-3593 — a removed building's volumes go with it
             };
             if (world.Beyond is { } beyond) result.AttachBeyond(beyond);
             if (world.FeatureWorld is { } fw) result.AttachFeatureWorld(fw);   // ⭐ CE-11128
@@ -269,10 +269,29 @@ namespace Fdp.Toolkit.Terrain
                 Breaches = @base.Breaches, Solids = @base.Solids,
                 BakedCollapsed = baked,
                 Removed = removed,   // ⭐ CE-5030
+                Buried = ConcatBuried(@base.Buried, overlay.Buried, bb),   // ⭐ CE-3593 — the overlay's buried storeys, their building index offset like every other part's
             };
             if (@base.Beyond is { } beyond) merged.AttachBeyond(beyond);
             if (@base.FeatureWorld is { } fw) merged.AttachFeatureWorld(fw);   // ⭐ CE-11128 — the base's own features stay known under a scenario's merge
             return merged;
+        }
+
+        /// <summary>⭐ CE-3593 — <paramref name="list"/> without the volumes of removed buildings (<paramref name="map"/> &lt; 0), the rest re-indexed.</summary>
+        private static IReadOnlyList<BuriedVolume> RemapBuried(IReadOnlyList<BuriedVolume> list, Func<int, int> map)
+        {
+            if (list.Count == 0) return list;
+            var r = new List<BuriedVolume>(list.Count);
+            foreach (var v in list) { int b = map(v.Building); if (b < 0 && v.Building >= 0) continue; r.Add(b == v.Building ? v : BuriedVolume.Make(v.Footprint, v.FloorZ, v.CeilingZ, b, v.Label, v.Storey)); }
+            return r;
+        }
+
+        /// <summary>⭐ CE-3593 — the base's volumes then the overlay's, each overlay building index moved past the base's <paramref name="baseBuildings"/>.</summary>
+        private static IReadOnlyList<BuriedVolume> ConcatBuried(IReadOnlyList<BuriedVolume> a, IReadOnlyList<BuriedVolume> b, int baseBuildings)
+        {
+            if (b.Count == 0) return a;
+            var r = new List<BuriedVolume>(a.Count + b.Count); r.AddRange(a);
+            foreach (var v in b) r.Add(BuriedVolume.Make(v.Footprint, v.FloorZ, v.CeilingZ, v.Building + baseBuildings, v.Label, v.Storey));
+            return r;
         }
     }
 }
