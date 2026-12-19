@@ -1,0 +1,66 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 R-4416 / CE-13057 (DESIGN_Trench_Fighting \u00a713.4 'front-trench-assault-under-drone'). R-4277: written for the feature. R-3130: every row a REALISM row. Row (2) of the design (never 5+ men in ShelterFromAir) is said here as 'both fireteams fire' \u2014 the grammar's task rows carry no quantifier.",
+ "runFor": 180,
+ "golden": false,
+ "anchors": {
+  "redFires": {
+   "on": "shot",
+   "by": "*Squad 2 "
+  }
+ },
+ "expect": [
+  {
+   "name": "(1) the defence fires back within 10 s of Red's first shot, a recon drone overhead (CE-13057)",
+   "on": "shot",
+   "by": "*Squad 1 ",
+   "after": "redFires",
+   "before": "redFires+10"
+  },
+  {
+   "name": "(2) the squad is not all hiding: fireteam A fires within 30 s of Red's first shot",
+   "on": "shot",
+   "by": "*Squad 1 A ",
+   "after": "redFires",
+   "before": "redFires+30"
+  },
+  {
+   "name": "(2) the squad is not all hiding: fireteam B fires within 30 s of Red's first shot",
+   "on": "shot",
+   "by": "*Squad 1 B ",
+   "after": "redFires",
+   "before": "redFires+30"
+  },
+  {
+   "name": "(3) once the enemy fires, no defender is upright in an enemy's sight for 5 s",
+   "never": {
+    "on": "exposed",
+    "who": "*Squad 1 ",
+    "by": "*Squad 2 ",
+    "upright": true,
+    "for": 5,
+    "fighting": true
+   },
+   "after": "redFires+2"
+  },
+  {
+   "name": "(4) no bunching: never 3 defenders within 3 m of each other for 10 s while fighting",
+   "never": {
+    "on": "bunched",
+    "who": "*Squad 1 ",
+    "m": 3,
+    "fighting": true,
+    "for": 10,
+    "men": 3
+   },
+   "after": "redFires+5"
+  },
+  {
+   "name": "(5) nobody fires at the recon drone - it never attacks (DW-3: report, do not shoot)",
+   "never": {
+    "on": "shot",
+    "by": "*Squad 1 ",
+    "at": "Red Recon Drone"
+   }
+  }
+ ]
+}
