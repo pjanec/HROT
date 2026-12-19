@@ -8,6 +8,7 @@ supersedes: IDEA_Drones_Hide_Spot_Fire.md (the idea, its independent review §8 
 known-rot: none
 known-conflict: none
 related-designs:
+  - DESIGN_Combat_Ugv.md — combat ground robots: a robot is one more target of THIS kill chain (§7 there, UG-10), its control link an emitter (UG-11); its cell is this design's drone team post (R-4409)
   - DESIGN_Trench_Fighting.md — trench fighting: TrenchClear / TrenchDefend, the hand-held jammer and direction finding; §13 OWNS the trench's default (Hold) and the drone-vs-ground-fight priority (R-4416) this file's §6.3 points to
   - DESIGN_Earthworks_V_Trench.md — the V trench, the board floor and climb links for people (supersedes the 45° banks for people and the ramp-and-shelter dugout)
   - ../../DESIGN_Ground_Patches_And_Road_Blockage.md — §4c-3 the netted road (CE-13021): a net is a 0.6-transmittance surface, one of §9.1's "leaves" inputs
