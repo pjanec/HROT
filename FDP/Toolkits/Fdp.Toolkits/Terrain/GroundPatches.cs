@@ -484,6 +484,9 @@ namespace Fdp.Toolkit.Terrain
         public const string Bunker = "bunker";
         /// <summary>The bunker's building template, its heavy roof's thickness (m) and how far the roof reaches past the room's footprint (m).</summary>
         public const string BunkerTemplate = "bunker";
+        /// <summary>⭐ CE-3593 — the Ground template of a BURIED room, and its default floor depth under the lowest ground (the 2 m room + 1.5 m of earth).</summary>
+        public const string BuriedRoom = "buried-room";
+        public const float BuriedDepth = 3.5f;
         public const float BunkerRoofThickness = 0.7f, BunkerRoofMargin = 0.5f;
         /// <summary>⭐ CE-13045 — the bunker's APPROACH: a board slab at its floor from its door this far out (m), this wide (m) — the boards' continuation into a trench whose line runs up to that far
         /// from the door wall (📐 measured: a bunker set ON the board band cuts the trench with its wall; set beside it, its door opens onto the V's side, too steep to walk).</summary>

@@ -30,11 +30,17 @@ namespace CarKinem.Controllers
         public static float Ahead(IWorldQuery world, Vector2 at, Vector2 dir)
         {
             var a = at + dir * SampleMetres;
-            return (world.GroundHeightAt(a.X, a.Y) - world.GroundHeightAt(at.X, at.Y)) / SampleMetres;
+            float ahead = world.GroundHeightAt(a.X, a.Y);
+            if (world.InVolume(new Vector3(a.X, a.Y, ahead))) return 0f;   // ⭐ CE-3593 (A3) — ground INSIDE a buried volume (the mouth's ramp over a room) is no ground he climbs: it is the room he walks into
+            return (ahead - world.GroundHeightAt(at.X, at.Y)) / SampleMetres;
         }
 
         /// <summary>Is a body at height <paramref name="z"/> standing on the GROUND at <paramref name="at"/> (not a floor, a roof, a deck)?</summary>
         public static bool OnGround(IWorldQuery world, Vector2 at, float z)
-            => MathF.Abs(z - world.GroundHeightAt(at.X, at.Y)) <= HumanGait.OnFloorTolerance;
+        {
+            float ground = world.GroundHeightAt(at.X, at.Y);
+            // ⭐ CE-3593 (A3) — where the ground lies INSIDE a buried volume (it passes through a room, a tunnel mouth) it is no ground to stand on: the slope rule must not hold a man on a tunnel's threshold
+            return MathF.Abs(z - ground) <= HumanGait.OnFloorTolerance && !world.InVolume(new Vector3(at.X, at.Y, ground));
+        }
     }
 }

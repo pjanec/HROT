@@ -372,11 +372,19 @@ namespace Fdp.Toolkit.Terrain
             float x1 = MathF.Min(x0 + cell, max.X), y1 = MathF.Min(y0 + cell, max.Y);
             if (excl.Excluded(new Vector2((x0 + x1) * 0.5f, (y0 + y1) * 0.5f))) return;
 
+            var p00 = new Vector3(x0, y0, world.GroundHeightAt(x0, y0)); var p10 = new Vector3(x1, y0, world.GroundHeightAt(x1, y0));
+            var p11 = new Vector3(x1, y1, world.GroundHeightAt(x1, y1)); var p01 = new Vector3(x0, y1, world.GroundHeightAt(x0, y1));
+            // ⭐ CE-3599 (underground A7) — a cell over a BURIED volume is CLIPPED, not dropped: the part of each of its two triangles where the ground lies inside the volume (its footprint, between floor and ceiling) is cut away
+            //   (the ground passing through a room or a tunnel mouth is no ground), the rest kept — a whole-cell drop would open a hole wider than the doorway. The SAME cut mechanism as the solids' and the water's.
+            if (excl.CutsCell(x0, y0, x1, y1))
+            {
+                var tagC = g == null ? default : new TerrainTriangleTag(TerrainTriangleKind.Ground, excl.GroundMaterialAt(new Vector2((x0 + x1) * 0.5f, (y0 + y1) * 0.5f)));
+                excl.AddClipped(p00, p10, p11, v, t, g, tagC);
+                excl.AddClipped(p00, p11, p01, v, t, g, tagC);
+                return;
+            }
             int b = v.Count;
-            v.Add(new Vector3(x0, y0, world.GroundHeightAt(x0, y0)));
-            v.Add(new Vector3(x1, y0, world.GroundHeightAt(x1, y0)));
-            v.Add(new Vector3(x1, y1, world.GroundHeightAt(x1, y1)));
-            v.Add(new Vector3(x0, y1, world.GroundHeightAt(x0, y1)));
+            v.Add(p00); v.Add(p10); v.Add(p11); v.Add(p01);
             t.Add(b); t.Add(b + 1); t.Add(b + 2);
             t.Add(b); t.Add(b + 2); t.Add(b + 3);
             if (g == null) return;
@@ -421,9 +429,25 @@ namespace Fdp.Toolkit.Terrain
             private readonly TerrainWater _water;   // ⭐ CE-4695 — the ONE water index (it was a second copy of these bins)
 
             private readonly GroundSoil? _soil;
+            private readonly BuriedVolume[] _volumes;   // ⭐ CE-3599 — the buried volumes (a short list: a cell asks by its box)
+            private readonly Vector2[][][] _volumeTris;   // each volume's footprint triangulated, every triangle counter-clockwise
 
             public GroundBins(TerrainWorld world)
             {
+                _volumes = new BuriedVolume[world.Buried.Count];
+                _volumeTris = new Vector2[_volumes.Length][][];
+                for (int i = 0; i < _volumes.Length; i++)
+                {
+                    _volumes[i] = world.Buried[i];
+                    var f = _volumes[i].Footprint; var idx = PolygonMath.Triangulate(f);
+                    var tris = new Vector2[idx.Length / 3][];
+                    for (int k = 0; k < tris.Length; k++)
+                    {
+                        var a = f[idx[3 * k]]; var b = f[idx[3 * k + 1]]; var c = f[idx[3 * k + 2]];
+                        tris[k] = ((b.X - a.X) * (c.Y - a.Y) - (b.Y - a.Y) * (c.X - a.X)) >= 0f ? new[] { a, b, c } : new[] { a, c, b };
+                    }
+                    _volumeTris[i] = tris;
+                }
                 _soil = GroundSoil.Of(world);   // ⭐ CE-11111 — null when nothing is dug: no cost per cell
                 foreach (var prism in world.Prisms)
                     if (prism.Panel < 0 && !prism.DrawnByEntity && !Overhead(world, prism)) _cutPolys.Add((prism.Min, prism.Max, prism.Footprint));   // ⭐ CE-4656 — no hole under a self-drawn entity
@@ -476,6 +500,83 @@ namespace Fdp.Toolkit.Terrain
                 if (_soil != null && SoilMaterialOf(_soil.At(p.X, p.Y)) is { } soil) return soil;
                 return InForest(p) ? ForestMaterial : null;
             }
+            /// <summary>⭐ CE-3599 — does a buried volume's box overlap the cell (x0, y0)–(x1, y1)? No volumes ⇒ false at the cost of one comparison.</summary>
+            public bool CutsCell(float x0, float y0, float x1, float y1)
+            {
+                for (int i = 0; i < _volumes.Length; i++)
+                    if (x1 > _volumes[i].Min.X && x0 < _volumes[i].Max.X && y1 > _volumes[i].Min.Y && y0 < _volumes[i].Max.Y) return true;
+                return false;
+            }
+
+            /// <summary>
+            /// ⭐ CE-3599 — adds the ground triangle <paramref name="a"/>, <paramref name="b"/>, <paramref name="c"/> (counter-clockwise from above, planar) MINUS every buried volume's footprint where the triangle's plane lies between the
+            /// volume's floor and ceiling: convex pieces are split off the triangle (outside the footprint's triangle; inside it but above the ceiling or below the floor) and fanned into the soup. Allocates only for a cell a volume touches.
+            /// </summary>
+            public void AddClipped(Vector3 a, Vector3 b, Vector3 c, List<Vector3> v, List<int> t, List<TerrainTriangleTag>? g, TerrainTriangleTag tag)
+            {
+                var pieces = new List<List<Vector3>> { new List<Vector3> { a, b, c } };
+                for (int vi = 0; vi < _volumes.Length; vi++)
+                {
+                    var vol = _volumes[vi];
+                    var next = new List<List<Vector3>>();
+                    foreach (var piece in pieces)
+                    {
+                        var min = new Vector2(float.MaxValue); var max = new Vector2(float.MinValue);
+                        foreach (var q in piece) { min = Vector2.Min(min, new Vector2(q.X, q.Y)); max = Vector2.Max(max, new Vector2(q.X, q.Y)); }
+                        if (max.X <= vol.Min.X || min.X >= vol.Max.X || max.Y <= vol.Min.Y || min.Y >= vol.Max.Y) { next.Add(piece); continue; }
+                        // the footprint's triangles are disjoint: subtract each in turn from what is left of the piece
+                        var rest = new List<List<Vector3>> { piece };
+                        foreach (var tri in _volumeTris[vi])
+                        {
+                            var after = new List<List<Vector3>>();
+                            foreach (var r in rest) SubtractBand(r, tri, vol.FloorZ, vol.CeilingZ, after);
+                            rest = after;
+                        }
+                        next.AddRange(rest);
+                    }
+                    pieces = next;
+                }
+                foreach (var piece in pieces)
+                {
+                    if (piece.Count < 3) continue;
+                    float area = 0f; for (int i = 1; i + 1 < piece.Count; i++) area += (piece[i].X - piece[0].X) * (piece[i + 1].Y - piece[0].Y) - (piece[i + 1].X - piece[0].X) * (piece[i].Y - piece[0].Y);
+                    if (MathF.Abs(area) < 1e-6f) continue;
+                    int b0 = v.Count; foreach (var q in piece) v.Add(q);
+                    for (int i = 1; i + 1 < piece.Count; i++) { t.Add(b0); t.Add(b0 + i); t.Add(b0 + i + 1); g?.Add(tag); }
+                }
+            }
+
+            /// <summary>Appends to <paramref name="into"/> what remains of the convex 3-D polygon <paramref name="p"/> after removing (the counter-clockwise 2-D triangle <paramref name="tri"/> ∩ the band floor ≤ z ≤ ceiling).</summary>
+            private static void SubtractBand(List<Vector3> p, Vector2[] tri, float floor, float ceiling, List<List<Vector3>> into)
+            {
+                var inside = p;
+                for (int e = 0; e < 3; e++)
+                {
+                    var q0 = tri[e]; var q1 = tri[(e + 1) % 3];
+                    var outside = ClipBy(inside, pt => -((q1.X - q0.X) * (pt.Y - q0.Y) - (q1.Y - q0.Y) * (pt.X - q0.X)));   // right of the edge = outside the triangle
+                    if (outside.Count >= 3) into.Add(outside);
+                    inside = ClipBy(inside, pt => (q1.X - q0.X) * (pt.Y - q0.Y) - (q1.Y - q0.Y) * (pt.X - q0.X));
+                    if (inside.Count < 3) return;
+                }
+                var low = ClipBy(inside, pt => floor - pt.Z);       // under the floor: kept
+                if (low.Count >= 3) into.Add(low);
+                var high = ClipBy(inside, pt => pt.Z - ceiling);    // over the ceiling: kept
+                if (high.Count >= 3) into.Add(high);
+            }
+
+            /// <summary>The part of the convex polygon where <paramref name="f"/> ≥ 0 (Sutherland–Hodgman against one half-plane; f is linear).</summary>
+            private static List<Vector3> ClipBy(List<Vector3> poly, Func<Vector3, float> f)
+            {
+                var r = new List<Vector3>(poly.Count + 2);
+                for (int i = 0; i < poly.Count; i++)
+                {
+                    var a = poly[i]; var b = poly[(i + 1) % poly.Count]; float fa = f(a), fb = f(b);
+                    if (fa >= 0f) r.Add(a);
+                    if ((fa >= 0f) != (fb >= 0f)) r.Add(Vector3.Lerp(a, b, fa / (fa - fb)));
+                }
+                return r;
+            }
+
             /// <summary>⭐ CE-3423 L-3 — under water only (a coarse level cuts nothing else).</summary>
             public bool InWater(Vector2 p) => _water.Contains(p);
         }

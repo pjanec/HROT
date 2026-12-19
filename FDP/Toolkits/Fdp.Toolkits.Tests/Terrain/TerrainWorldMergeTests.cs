@@ -1116,5 +1116,23 @@ namespace Fdp.Toolkit.Terrain.Tests
             float cost = nav.PathCost(new Vector3(-10f, 0f, 0.5f), new Vector3(0f, 2.8f, 0.5f), inf);
             Assert.True(cost < 20f, $"a route from the boards into the chamber: cost {cost}");
         }
+
+        /// <summary>
+        /// ⭐ <c>CE-3600</c> (underground A8) — the gateway's parts of a scenario with a BURIED building: besides the building's own parts, ONE <c>Buried</c> part per volume — its label, the footprint ring at the floor, the floor and the ceiling (height) — so an
+        /// image generator can cut its landscape where the ground lies inside it. A world with no buried building sends none. 🔴 Red-proof: no <c>AddBuried</c> ⇒ none.
+        /// </summary>
+        [Fact]
+        public void CE3600_ABuriedBuildingsVolume_TravelsAsABuriedPart_WithItsFootprintFloorAndCeiling()
+        {
+            var (w, plain) = BuriedTestWorld.Build();
+            var part = Assert.Single(ScenarioTerrain.PartsOf(w), p => p.Kind == ScenarioPartKind.Buried);
+            var v = w.Buried[0];
+            Assert.Equal(v.Label + "/buried/0", part.Label);
+            Assert.Equal(v.FloorZ, part.BaseZ, 3);
+            Assert.Equal(v.CeilingZ - v.FloorZ, part.Height, 3);
+            Assert.Equal(v.Footprint.Length, part.Points.Length);
+            Assert.All(part.Points, q => Assert.Equal(v.FloorZ, q.Z, 3));
+            Assert.DoesNotContain(ScenarioTerrain.PartsOf(plain), p => p.Kind == ScenarioPartKind.Buried);
+        }
 }
 }

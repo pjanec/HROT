@@ -29,7 +29,7 @@ namespace Fdp.Toolkit.Terrain
 
         internal readonly record struct Placement(
             Vector2 Position, float RotationDegrees, float? BaseZ, string Label, string? TemplateName,
-            IReadOnlyDictionary<string, TerrainDoorState> DoorOverrides, string? Name = null, bool Pad = false);
+            IReadOnlyDictionary<string, TerrainDoorState> DoorOverrides, string? Name = null, bool Pad = false, bool Buried = false);
 
         /// <summary>Default sill/head (m above the storey floor) per opening kind; a gap is full height.</summary>
         public const float DoorHead = 2.1f, WindowSill = 0.9f, WindowHead = 2.1f;
@@ -53,6 +53,8 @@ namespace Fdp.Toolkit.Terrain
         private static void ExpandCore(JsonObject template, Placement at, Func<IReadOnlyList<Vector2>, float> groundUnder, TerrainMaterialLibrary materials,
             string? terrainName, Sink sink, string where)
         {
+            if (at.Buried && at.BaseZ is null) throw new ArgumentException($"Terrain world {where}: a buried building needs an explicit 'baseZ' (its floor depth), never the ground under it.");
+            if (at.Buried && at.Pad) throw new ArgumentException($"Terrain world {where}: a buried building has no pad (the ground over it is never dug, R-3131).");
             float rad = at.RotationDegrees * MathF.PI / 180f;
             float cos = MathF.Cos(rad), sin = MathF.Sin(rad);
             Vector2 W(Vector2 local) => at.Position + new Vector2(local.X * cos - local.Y * sin, local.X * sin + local.Y * cos);
@@ -126,7 +128,7 @@ namespace Fdp.Toolkit.Terrain
                     }
 
                 // the floor of every upper storey (the ground storey stands on the ground unless the building is raised)
-                if (k > 0 || MathF.Abs(baseZ - ground) > TerrainWorld.LevelMergeDistance)
+                if (k > 0 || at.Buried || MathF.Abs(baseZ - ground) > TerrainWorld.LevelMergeDistance)   // ⭐ CE-3593 — a BURIED building always has its floor (the ground at its mouth is no floor, A3)
                 {
                     var rings = so["floor"] is JsonNode fl ? ReadRings(fl, sw + ".floor") : new List<Vector2[]> { localFootprint };
                     foreach (var r in rings)
@@ -185,17 +187,17 @@ namespace Fdp.Toolkit.Terrain
             else
             {
                 string roof = (string?)template["roof"] ?? "flat";
-                if (roof == "flat")
+                if (roof == "flat" && !at.Buried)   // ⭐ CE-3596 — a BURIED building's lid is the earth over it (a crater breaks into the volume, not through a slab); a hut above the ground has its own roof rings / storeys
                     sink.Walkables.Add(TerrainWorldParser.MakeWalkableForExpander(TerrainWalkableKind.Slab,
                         footprint.Select(p => new Vector3(p.X, p.Y, storeyZ[^1])).ToList(), null, where + ".roof"));
-                else if (roof != "none")
+                else if (roof != "none" && !(roof == "flat" && at.Buried))
                     throw new ArgumentException($"Terrain world {where}: unknown roof '{roof}' (flat, none, or rings).");
             }
 
             sink.Buildings.Add(new TerrainBuilding
             {
                 Label = at.Label, Name = at.Name, Template = at.TemplateName, Position = at.Position, RotationDegrees = at.RotationDegrees,
-                BaseZ = baseZ, StoreyZ = storeyZ, Footprint = footprint, Solid = false, Pad = at.Pad,
+                BaseZ = baseZ, StoreyZ = storeyZ, Footprint = footprint, Solid = false, Pad = at.Pad, Buried = at.Buried,
             });
         }
 
@@ -393,5 +395,56 @@ namespace Fdp.Toolkit.Terrain
         }
 
         private static string F(float v) => v.ToString("0.##", CultureInfo.InvariantCulture);
+        /// <summary>⭐ <c>CE-3593</c> — how far (m) the ground must stand above a buried storey's ceiling (the earth cover), except within <see cref="MouthLength"/> of a door.</summary>
+        public const float MinEarthCover = 1.0f, MouthLength = 2.0f;
+
+        /// <summary>
+        /// ⭐ <c>CE-3593</c> (D-11) — the buried volumes of a buried <paramref name="b"/> (one per storey whose space reaches under the ground) and the earth-cover SHORTFALLS (messages, empty when it
+        /// places): a storey whose ground is lower than its ceiling + <see cref="MinEarthCover"/> anywhere in its footprint more than <see cref="MouthLength"/> from every door of the building; a storey
+        /// whose ground nowhere reaches over its floor gives no volume. <paramref name="groundAt"/> is the ground the building stands in (the base terrain's natural relief).
+        /// </summary>
+        private static float DistToSegment(Vector2 p, Vector2 a, Vector2 b)
+        {
+            var ab = b - a; float l2 = ab.LengthSquared(); float t = l2 < 1e-9f ? 0f : Math.Clamp(Vector2.Dot(p - a, ab) / l2, 0f, 1f);
+            return Vector2.Distance(p, a + ab * t);
+        }
+
+        internal static List<BuriedVolume> BuriedVolumesOf(TerrainBuilding b, int buildingIndex, Func<float, float, float> groundAt, IReadOnlyList<Vector2> doors, List<string> shortfalls)
+        {
+            var list = new List<BuriedVolume>();
+            var fp = b.Footprint; if (fp.Length < 3) return list;
+            var min = new Vector2(float.MaxValue); var max = new Vector2(float.MinValue);
+            foreach (var p in fp) { min = Vector2.Min(min, p); max = Vector2.Max(max, p); }
+            // the MOUTH: within MouthLength of the footprint edge a door stands in (the passage may rise to its doorway there)
+            var mouthEdges = new List<(Vector2 A, Vector2 B)>();
+            foreach (var d in doors)
+            {
+                float best = float.MaxValue; (Vector2, Vector2) be = default;
+                for (int i = 0, j = fp.Length - 1; i < fp.Length; j = i++) { float dd = DistToSegment(d, fp[j], fp[i]); if (dd < best) { best = dd; be = (fp[j], fp[i]); } }
+                if (best < float.MaxValue) mouthEdges.Add(be);
+            }
+            for (int k = 0; k < b.Storeys; k++)
+            {
+                float floor = b.StoreyZ[k], ceiling = b.StoreyZ[k + 1];
+                float worstCover = float.MaxValue; Vector2 worstAt = default; float maxGround = float.MinValue;
+                for (float y = min.Y + 0.25f; y < max.Y; y += 0.5f)
+                    for (float x = min.X + 0.25f; x < max.X; x += 0.5f)
+                    {
+                        var q = new Vector2(x, y);
+                        if (!PolygonMath.Contains(fp, q)) continue;
+                        float g = groundAt(x, y); maxGround = MathF.Max(maxGround, g);
+                        bool nearDoor = false;
+                        foreach (var e in mouthEdges) if (DistToSegment(q, e.A, e.B) <= MouthLength) { nearDoor = true; break; }
+                        if (nearDoor) continue;
+                        float cover = g - ceiling;
+                        if (cover < worstCover) { worstCover = cover; worstAt = q; }
+                    }
+                if (maxGround <= floor + 0.05f) continue;   // the ground nowhere reaches over this floor: an ordinary storey above the ground
+                if (worstCover < MinEarthCover - 1e-3f && worstCover != float.MaxValue)
+                    shortfalls.Add($"a buried storey {k} of '{b.Label}' has {worstCover.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)} m of earth over its ceiling at ({worstAt.X.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)}, {worstAt.Y.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)}); at least {MinEarthCover.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)} m is needed (a shortfall of {(MinEarthCover - worstCover).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)} m), except within {MouthLength.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)} m of the wall a door stands in");
+                list.Add(BuriedVolume.Make(fp, floor, ceiling, buildingIndex, b.Label, k));
+            }
+            return list;
+        }
     }
 }

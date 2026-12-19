@@ -528,5 +528,29 @@ namespace Fdp.Toolkit.Terrain.Tests
                     }
             Assert.True(sawCentre);
         }
+
+        // ── ⭐⭐ CE-3596 (underground stage A4; DESIGN_Buried_Buildings_And_Moving_Rooms §4) — craters over a buried room: the height test, and breaking into it ─────────────────
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3596</c> A4 ①②③ — ① a shell bursting on the ground OVER a buried room leaves its crater (the burst is on open ground: the room's floor is 3.5 m down); ② a shell on a house's floor still leaves none (unchanged);
+        /// ③ a crater deeper than the earth over the room (1.6 m bowl over 1.51 m of earth) BREAKS INTO it: sight from straight above the crater down into the room is clear, and without the crater the same line is blocked by the earth.
+        /// 🔴 Red-proofs: the footprint test without the height ⇒ ① leaves none · the earth rule not asking the view's craters ⇒ ③ stays blocked.
+        /// </summary>
+        [Fact]
+        public void CE3596_ACraterOverABuriedRoom_IsMade_AndABowlDeeperThanTheEarthBreaksIntoIt()
+        {
+            var t = CraterRuleTable.Shared;
+            var (buried, _) = BuriedTestWorld.Build();
+            Assert.True(CraterRule.TryDecide(t, buried, new Vector3(0f, 0f, 0.1f), 89f, default, out _), "① a bomb on the ground over the buried room leaves its crater");
+            // ② a shell on a house's floor still leaves none: the unchanged rule, asserted by TheRule_SizesByTheCubeRootOfTheCharge… above (inside the house: a floor)
+
+            var repo = World(buried);
+            var above = new Vector3(0f, -0.05f, 2.0f);
+            var inRoom = new Vector3(0f, 0f, buried.Buried[0].FloorZ + 1.0f);
+            Assert.True(buried.SegmentBlocked(above, inRoom, DoorStates.Of(repo, buried)), "no crater: the earth is in the way");
+            Record(repo, Big());   // 1.6 m bowl, 3.6 m radius, at the origin: its bottom (−1.6) is under the room's ceiling (−1.51)
+            var doors = DoorStates.Of(repo, buried);
+            Assert.False(buried.SegmentBlocked(above, inRoom, doors), "③ the crater broke into the room: sight from straight above is clear");
+        }
 }
 }

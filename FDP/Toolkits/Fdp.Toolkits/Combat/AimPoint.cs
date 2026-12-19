@@ -143,7 +143,7 @@ namespace Fdp.Toolkit.Combat
             var point = feet with { Z = feet.Z + height };
             if (world == null || !world.SightBlocked(eye, point)) return point;
             if (!repo.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() || repo.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() is not { } terrain) return OverCover(world, eye, feet);
-            int building = Fdp.Toolkit.Terrain.BuildingLayoutCache.BuildingAt(terrain, new Vector2(feet.X, feet.Y));
+            int building = Fdp.Toolkit.Terrain.BuildingLayoutCache.BuildingAt(terrain, new Vector2(feet.X, feet.Y), feet.Z);   // ⭐ CE-3597 (A5) — at his height
             if (building < 0) return OverCover(world, eye, feet);
             float best = float.MaxValue;
             var aim = point;

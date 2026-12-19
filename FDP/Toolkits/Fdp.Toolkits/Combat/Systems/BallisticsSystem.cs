@@ -302,7 +302,19 @@ namespace Fdp.Toolkit.Combat.Systems
                 if (terrain != null && (proj.Warhead & WarheadRound.Area) == 0 && proj.StoppedTick != (currentTick == 0 ? 1u : currentTick))
                 {
                     float gz = terrain.GroundHeightAt(end.X, end.Y);
-                    if (end.Z < gz && proj.PreviousPosition.Z >= gz)
+                    // ⭐ CE-3594 (underground A2) — in a world with buried volumes the stop is the EARTH rule (InEarth): the round flies on where the ground lies inside a volume (a tunnel mouth, a room) and stops where it enters
+                    //   earth from air or from inside a volume (a tunnel's ceiling); ⛔ the old test needed the START above the ground at the END's xy, which a round fired from a trench never satisfied
+                    if (terrain.HasBuried)
+                    {
+                        if (EarthEntry(terrain, proj.PreviousPosition, ref end))
+                        {
+                            proj.StoppedTick = currentTick == 0 ? 1u : currentTick;
+                            repo.GetComponentRW<SimTransform>(entity).Position = end;
+                            if (repo.HasComponent<SimVelocity>(entity)) repo.GetComponentRW<SimVelocity>(entity).Linear = System.Numerics.Vector3.Zero;
+                            groundStop = true;
+                        }
+                    }
+                    else if (end.Z < gz && proj.PreviousPosition.Z >= gz)
                     {
                         float t = (proj.PreviousPosition.Z - gz) / (proj.PreviousPosition.Z - end.Z);
                         end = System.Numerics.Vector3.Lerp(proj.PreviousPosition, end, t);
@@ -344,7 +356,17 @@ namespace Fdp.Toolkit.Combat.Systems
                     // ⚠ the ground under the round's end (TH-D will make this a real ground trace — the ground is not flat, R-248)
                     float groundZ = terrain?.GroundHeightAt(end.X, end.Y) ?? 0f;
                     bool stoppedHere = proj.StoppedTick == (currentTick == 0 ? 1u : currentTick);
-                    if (!stoppedHere && end.Z < groundZ && proj.PreviousPosition.Z >= groundZ)
+                    if (!stoppedHere && terrain != null && terrain.HasBuried)
+                    {
+                        if (EarthEntry(terrain, proj.PreviousPosition, ref end))   // ⭐ CE-3594 — a warhead round meets earth, not the ground's height, where there are buried volumes
+                        {
+                            proj.StoppedTick = currentTick == 0 ? 1u : currentTick;
+                            repo.GetComponentRW<SimTransform>(entity).Position = end;
+                            if (repo.HasComponent<SimVelocity>(entity)) repo.GetComponentRW<SimVelocity>(entity).Linear = System.Numerics.Vector3.Zero;
+                            stoppedHere = true;
+                        }
+                    }
+                    else if (!stoppedHere && end.Z < groundZ && proj.PreviousPosition.Z >= groundZ)
                     {
                         float t = (proj.PreviousPosition.Z - groundZ) / (proj.PreviousPosition.Z - end.Z);
                         end = System.Numerics.Vector3.Lerp(proj.PreviousPosition, end, t);
@@ -624,6 +646,20 @@ namespace Fdp.Toolkit.Combat.Systems
             var eye = Fdp.Toolkit.Perception.LineOfSight.TerrainWorldLosStrategy.EyeOf(repo, unit, HitModel.LogicalStance(repo, unit));
             float damage = 1f, penetration = proj.FrontPenetration;
             return !TerrainPenetration.Carry(terrain, passing, eye, ref damage, ref penetration, out _);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3594</c> — where the segment <paramref name="prev"/>→<paramref name="end"/> ENTERS earth (<see cref="Fdp.Toolkit.World.IWorldQuery.InEarth"/>): when the end is in earth and the start is not, <paramref name="end"/> becomes the last point
+        /// before the earth (a bisection, 12 steps — a few centimetres on a frame's travel) and true is returned. A start already in earth stops nothing here. No allocation.
+        /// </summary>
+        private static bool EarthEntry(Fdp.Toolkit.World.IWorldQuery w, Fdp.Core.WorldPoint prev, ref Fdp.Core.WorldPoint end)
+        {
+            System.Numerics.Vector3 pv = prev, ev = end;
+            if (!w.InEarth(ev) || w.InEarth(pv)) return false;
+            var lo = pv; var hi = ev;
+            for (int i = 0; i < 12; i++) { var mid = (lo + hi) * 0.5f; if (w.InEarth(mid)) hi = mid; else lo = mid; }
+            end = lo;   // the last point before the earth (WorldPoint takes the vector)
+            return true;
         }
     }
 }

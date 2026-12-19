@@ -39,7 +39,7 @@ namespace Fdp.Toolkit.Perception.Sensors
         public static RoomAlert At(TerrainWorld? world, Vector3 ear)
         {
             if (world == null || world.Buildings.Count == 0) return default;
-            int b = BuildingLayoutCache.BuildingAt(world, new Vector2(ear.X, ear.Y));
+            int b = BuildingLayoutCache.BuildingAt(world, new Vector2(ear.X, ear.Y), ear.Z);   // ⭐ CE-3597 (A5)
             if (b < 0) return default;
             var layout = BuildingLayoutCache.Of(world, b);
             int room = RoomOf(layout, ear);

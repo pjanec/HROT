@@ -278,5 +278,21 @@ namespace Fdp.Toolkit.Terrain.Tests
             }
             finally { roads.Dispose(); }
         }
+
+        /// <summary>
+        /// ⭐ <c>CE-3598</c> (underground A6 ③) — the under-fire sight grid of a known enemy standing IN a buried room sees from his eye height IN the room: from the floor's surface (his <c>Point.Z</c>), the earth around shuts the open field
+        /// out (a field cell 10 m off is NOT covered), where an eye 1.6 m over the GROUND above the room (the old reading) sees it. 🔴 Red-proof: the eye over the ground ⇒ the field cell is covered.
+        /// </summary>
+        [Fact]
+        public void CE3598_TheGridOfAnEnemyInABuriedRoom_SeesFromTheRoomsEye_NotFromOverTheGroundAboveIt()
+        {
+            var (w, _) = BuriedTestWorld.Build();
+            var at = new Vector2(0f, 0f);
+            var inRoom = UnderFireSightGrid.Build(w, at, 20f, w.Buried[0].FloorZ + 0.1f);
+            var overGround = UnderFireSightGrid.Build(w, at, 20f);
+            var field = new Vector2(0f, -10f);
+            Assert.True(overGround.Covers(field), "from over the ground above the room the open field is seen");
+            Assert.False(inRoom.Covers(field), "from IN the room the earth shuts the field out");
+        }
     }
 }

@@ -39,13 +39,16 @@ namespace Fdp.Toolkit.Terrain
         }
 
         /// <summary>⭐ K3 — the grid of a known enemy at <paramref name="point"/> covering <paramref name="rangeM"/>, on the authored terrain of <paramref name="world"/>.</summary>
-        public static UnderFireSightGrid Build(TerrainWorld world, Vector2 point, float rangeM)
+        public static UnderFireSightGrid Build(TerrainWorld world, Vector2 point, float rangeM) => Build(world, point, rangeM, float.NaN);
+
+        /// <summary>⭐ CE-3598 (underground A6) — as above, the eye at <see cref="EyeM"/> over the SURFACE the enemy stands on at <paramref name="z"/> (a floor in a tunnel), not over the ground above it. NaN, or a world with no buried volume ⇒ the ground, as ever.</summary>
+        public static UnderFireSightGrid Build(TerrainWorld world, Vector2 point, float rangeM, float z)
         {
             float range = MathF.Max(rangeM, CellM);
             int cells = (int)MathF.Ceiling(2f * range / CellM);
             var origin = point - new Vector2(cells * CellM * 0.5f);
             var bits = new ulong[(cells * cells + 63) >> 6];
-            var eye = new Vector3(point, world.GroundHeightAt(point.X, point.Y) + EyeM);
+            var eye = new Vector3(point, (world.Buried.Count > 0 && !float.IsNaN(z) ? world.SurfaceZ(point.X, point.Y, z) : world.GroundHeightAt(point.X, point.Y)) + EyeM);
             for (int cy = 0; cy < cells; cy++)
                 for (int cx = 0; cx < cells; cx++)
                 {
@@ -172,7 +175,7 @@ namespace Fdp.Toolkit.Terrain
                     if (e.Record.Cause != UnderFireCause.Direct) continue;   // ⭐ K8 — Indirect is not ground a route pays for
                     var key = (e.Subject, e.SidePlus1, e.Record.RangeM);
                     if (!cache.TryGetValue(key, out var g))
-                        cache[key] = g = UnderFireSightGrid.Build(terrain, new Vector2(e.Record.Point.X, e.Record.Point.Y), e.Record.RangeM);
+                        cache[key] = g = UnderFireSightGrid.Build(terrain, new Vector2(e.Record.Point.X, e.Record.Point.Y), e.Record.RangeM, e.Record.Point.Z);
                     grids.Add((e.SidePlus1, g)); subjects.Add(e.Subject);
                 }
             if (grids.Count == 0 && table.Count == 0) return Empty;

@@ -164,6 +164,30 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(SpawnPoints.NoArea(ForceId.Friend), random);
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-3598</c> (underground A6 ①) — a spawn POINT inside a BURIED room puts the man on the room's FLOOR (the surface within reach of the point's own height), not on the ground above it; a point on open ground in the same world is on the ground.
+        /// 🔴 Red-proof: <c>PlaceOf</c> reading the ground (as before) ⇒ the man spawns 3 m over his room, in the earth's air.
+        /// </summary>
+        [Fact]
+        public void CE3598_APointInABuriedRoom_PutsTheManOnItsFloor()
+        {
+            var fp = new[] { new Vector2(-2, -2), new Vector2(2, -2), new Vector2(2, 2), new Vector2(-2, 2) };
+            var floor = new[] { new Vector3(-2, -2, -3f), new Vector3(2, -2, -3f), new Vector3(2, 2, -3f), new Vector3(-2, 2, -3f) };
+            int n = 21; var h = new float[n * n];
+            _w.SetSingletonManaged(new TerrainWorld
+            {
+                BoundsMin = new Vector2(-10f), BoundsMax = new Vector2(10f), Height = new TerrainHeightGrid(new Vector2(-10f), 1f, n, n, h),
+                Walkables = new[] { new TerrainWalkable { Kind = TerrainWalkableKind.Slab, Vertices = floor, Triangles = new[] { 0, 1, 2, 0, 2, 3 }, Min = new Vector2(-2, -2), Max = new Vector2(2, 2), MinZ = -3f, MaxZ = -3f } },
+                Buried = new[] { BuriedVolume.Make(fp, -3f, -0.5f, 0, "room", 0) },
+            });
+            var inRoom = Point(ForceId.Friend, new Vector3(0f, 0f, -2.9f), 0f);
+            Assert.True(SpawnPoints.PickPoint(_w, inRoom, ForceId.Friend, roleNetId: -70011, menSpawnedForIt: null, out var pos, out _, out string why), why);
+            Assert.Equal(-3f, pos.Z, 2);
+            var open = Point(ForceId.Friend, new Vector3(8f, 8f, 0f), 0f);
+            Assert.True(SpawnPoints.PickPoint(_w, open, ForceId.Friend, roleNetId: -70012, menSpawnedForIt: null, out var pos2, out _, out why), why);
+            Assert.Equal(0f, pos2.Z, 2);
+        }
+
         /// <summary>Two points a metre apart never refuse each other, and a man standing beside a point (not spawned for it) does not take it: the 3 m crowd rule does not apply to points.
         /// ✅ Red-proof: the crowd rule applied to points ⇒ red.</summary>
         [Fact]
@@ -245,5 +269,6 @@ namespace Hrot.SimHost.Tests
             var entity = (back["Entities"] ?? back["entities"])![ScenarioWorldSection.EntityKey]!;
             Assert.Equal(6f, entity["GameplaySettings"]!["RespawnDelaySeconds"]!.GetValue<float>());
         }
+
     }
 }

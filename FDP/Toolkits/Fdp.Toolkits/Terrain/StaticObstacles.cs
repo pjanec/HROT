@@ -295,6 +295,7 @@ namespace Fdp.Toolkit.Terrain
                 Height    = craters != null && terrain.SimHeight is { } bare ? craters.Bake(bare) : terrain.Height,   // ⭐ CE-1034 H1; ⭐ CE-4591 — the craters baked in (a cache)
                 BareHeight = craters != null ? terrain.SimHeight : terrain.BareHeight,
                 HeightCraters = craters,
+                Buried = terrain.Buried,   // ⭐ CE-3593
                 Prisms    = prisms,
                 Walkables = walkables,
                 BakedCollapsed = bakedCollapse,

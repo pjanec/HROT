@@ -1,0 +1,248 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "city-battle",
+  "description": "What: the earth is solid except inside a buried room (CE-3593..3600, R-3131). Blue Room stands in a room buried under flat ground at (620, 60) - floor 3.5 m down, the ground over it untouched; Blue Trench stands on the boards of a V trench at (660, 60); a Red rifleman 15 m south of each is ordered to ATTACK his Blue (Order.Attack). Judge: (1) the man in the buried room is NEVER exposed to Red R - the earth is between them (the rule: sight is blocked where the line is in earth); (2) the man in the trench IS exposed to Red T within 10 s - the rule did not blind everything (the trench's walls are 1 m wide, his head is over the ground). \u26a0 CE-3702: a man placed at a z under the ground is lifted onto the ground by the paused ground clamp BEFORE the scenario's own terrain overlay (the buried room) is baked, so Blue Room stands on the ground over his room and row (F1) is red until a scenario can start a man inside a buried room (live: GET /terrain/query shows the earth blocking the same line)."
+ },
+ "entities": {
+  "f1302001-0000-4000-8000-000000000002": {
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "TerrainFeature": {
+    "Kind": 13,
+    "Template": "buried-room",
+    "HeadingDeg": 0,
+    "Pad": 0,
+    "Seed": 35930001
+   },
+   "SimTransform": {
+    "Position": [
+     620,
+     60,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EditablePolyline": {
+    "Points": [
+     {
+      "X": 0,
+      "Y": 0
+     }
+    ],
+    "Version": 0
+   },
+   "EntityInfo": {
+    "Name": "Buried Room",
+    "ForceId": "Neutral"
+   }
+  },
+  "f1302002-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     620,
+     60,
+     -1.5
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Room",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "f1302002-0000-4000-8000-000000000004": {
+   "SimTransform": {
+    "Position": [
+     620,
+     45,
+     2.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Red R",
+    "ForceId": "Hostile"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "f1302aaa-0000-4000-9000-000000000001",
+       "executingEngine": "",
+       "behaviorName": "Order.Attack",
+       "behaviorParams": {
+        "Target": {
+         "NetworkId": 1001,
+         "Ref": "f1302002-0000-4000-8000-000000000003"
+        },
+        "Position": [
+         0,
+         0,
+         0
+        ],
+        "SearchRadius": 0,
+        "Speed": 0,
+        "HoldBack": false
+       },
+       "triggers": []
+      }
+     ]
+    }
+   }
+  },
+  "f1302002-0000-4000-8000-000000000005": {
+   "SimTransform": {
+    "Position": [
+     660,
+     60,
+     0.5
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Trench",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "f1302002-0000-4000-8000-000000000006": {
+   "SimTransform": {
+    "Position": [
+     660,
+     45,
+     2.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Red T",
+    "ForceId": "Hostile"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "f1302aaa-0000-4000-9000-000000000003",
+       "executingEngine": "",
+       "behaviorName": "Order.Attack",
+       "behaviorParams": {
+        "Target": {
+         "NetworkId": 1003,
+         "Ref": "f1302002-0000-4000-8000-000000000005"
+        },
+        "Position": [
+         0,
+         0,
+         0
+        ],
+        "SearchRadius": 0,
+        "Speed": 0,
+        "HoldBack": false
+       },
+       "triggers": []
+      }
+     ]
+    }
+   }
+  },
+  "f3593001-0000-4000-8000-000000000003": {
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "TerrainFeature": {
+    "Kind": 13,
+    "Template": "ditch",
+    "HeadingDeg": 0,
+    "Pad": 0,
+    "Seed": 35930002
+   },
+   "SimTransform": {
+    "Position": [
+     650,
+     60,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EditablePolyline": {
+    "Points": [
+     {
+      "X": 0,
+      "Y": 0
+     },
+     {
+      "X": 20,
+      "Y": 0
+     }
+    ],
+    "Version": 0
+   },
+   "EntityInfo": {
+    "Name": "Trench T",
+    "ForceId": "Neutral"
+   }
+  }
+ }
+}

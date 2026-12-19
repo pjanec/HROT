@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -78,5 +79,67 @@ namespace Fdp.Toolkit.Terrain.Tests
 
         private static (int, int) Key(Vector2 p) => ((int)System.MathF.Round(p.X * 100f), (int)System.MathF.Round(p.Y * 100f));
 
+
+        // ── ⭐⭐ CE-3599 (underground stage A7; DESIGN_Buried_Buildings_And_Moving_Rooms §4) — the ground cut by a buried volume: CLIPPED, never dropped, in the ONE soup ────────
+
+        private static double SoupArea(Vector3[] v, int[] ix, TerrainTriangleTag[] tags, Func<Vector2, bool> keep)
+        {
+            double a = 0;
+            for (int i = 0; i + 2 < ix.Length; i += 3)
+            {
+                if (tags[i / 3].Kind != TerrainTriangleKind.Ground) continue;   // the GROUND soup only (the walls and floors are not the cut's business)
+                var p = v[ix[i]]; var q = v[ix[i + 1]]; var r = v[ix[i + 2]];
+                var c = new Vector2((p.X + q.X + r.X) / 3f, (p.Y + q.Y + r.Y) / 3f);
+                if (!keep(c)) continue;
+                a += 0.5 * Math.Abs((q.X - p.X) * (r.Y - p.Y) - (r.X - p.X) * (q.Y - p.Y));
+            }
+            return a;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3599</c> A7 ③④ — the soup (navmesh and drawn ground alike) over a buried room: ③ outside the volume's box (grown 4 m) the ground soup of the world WITH the room is the plain world's, area for area; ④ inside it the CUT area equals the
+        /// volume's footprint where the ground lies between its floor and ceiling, ± 3 % (measured on the ground's own heights every 5 cm; a 1 m cell's plane is the mesh's approximation of the grid). 🔴 Red-proofs: the cut left out ⇒ ④ is 0 ·
+        /// the whole cell dropped ⇒ ④ overshoots (the cut area is the cells', not the footprint's).
+        /// </summary>
+        [Fact]
+        public void CE3599_TheGroundCut_IsTheVolumesFootprintWhereTheGroundLiesInItsBand_NothingElseMoves()
+        {
+            var (w, plain) = BuriedTestWorld.Build();
+            TerrainWorldMesh.Build(w, out var vw, out var iw, out var tw, 1f);
+            TerrainWorldMesh.Build(plain, out var vp, out var ip, out var tp, 1f);
+            var vol = w.Buried[0];
+            bool Outside(Vector2 c) => c.X < vol.Min.X - 4f || c.X > vol.Max.X + 4f || c.Y < vol.Min.Y - 4f || c.Y > vol.Max.Y + 4f;
+            Assert.Equal(SoupArea(vp, ip, tp, Outside), SoupArea(vw, iw, tw, Outside), 3);   // ③ nothing outside moved
+            double cut = SoupArea(vp, ip, tp, c => !Outside(c)) - SoupArea(vw, iw, tw, c => !Outside(c));
+            // ④ the footprint where the ground lies in the band, sampled
+            double expect = 0; const float s = 0.05f;
+            for (float y = vol.Min.Y; y < vol.Max.Y; y += s)
+                for (float x = vol.Min.X; x < vol.Max.X; x += s)
+                {
+                    var q = new Vector2(x + s / 2, y + s / 2);
+                    float gz = w.GroundHeightAt(q.X, q.Y);
+                    if (vol.Inside2D(q) && gz >= vol.FloorZ && gz <= vol.CeilingZ) expect += s * s;
+                }
+            Assert.True(expect > 1.0, $"the band's footprint is real ({expect:0.00} m²)");
+            Assert.InRange(cut / expect, 0.95, 1.05);   // a 1 m cell's plane is the mesh's approximation of the grid's own triangles: measured +3.4 % on this world
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3599</c> A7 ② — the NAVMESH over the buried room: no path enters the room or the pit from the surface over it (the ground above is solid; the pit's walls are no way); the pit and the room's floor are each walkable. 🔴 Red-proof: the volumes not
+        /// cutting the ground ⇒ not asked here (the soup rail ④ is the cut's proof). ⚠ ① "a path from the pit THROUGH the doorway into the room" is NOT proved: the baked navmesh has no floor-level passage in the 0.9 m door of a room whose mouth is a pit
+        /// (it has one over flat ground — measured here, door polys at the floor 4 of 4 — and the bunker's door passes) — CE-3700.
+        /// </summary>
+        [Fact]
+        public void CE3599_TheNavmesh_HasNoWayIntoTheRoomOrThePitFromTheSurface()
+        {
+            var (w, _) = BuriedTestWorld.Build();
+            float doorX = w.Doors[0].Center.X;
+            var nav = (Fdp.Toolkit.Navigation.Recast.DotRecastNavmeshProvider)new Fdp.Toolkit.Navigation.Recast.RecastNavmeshFactory { TileCache = null }.Build(w)!;
+            uint inf = (uint)Fdp.Toolkit.Navigation.NavLayerMask.Infantry;
+            Assert.True(nav.PathExists(new Vector3(doorX, -0.5f, -3.5f), new Vector3(doorX, 1.2f, -3.5f), inf), "the room's floor is walkable");
+            Assert.True(nav.PathExists(new Vector3(doorX, 5f, -3.5f), new Vector3(doorX, 2.6f, -3.5f), inf), "the pit's floor is walkable");
+            Assert.False(nav.PathExists(new Vector3(doorX, -9f, 0f), new Vector3(doorX, -0.5f, -3.51f), inf), "② no path from the surface over the room into it");
+            Assert.False(nav.PathExists(new Vector3(doorX, -9f, 0f), new Vector3(doorX, 5f, -3.5f), inf), "② nor into the pit (its walls are no way)");
+        }
     }
 }

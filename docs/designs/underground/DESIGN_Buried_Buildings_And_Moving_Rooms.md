@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-19
-build-state: DESIGN
+build-state: STAGE A BUILT (backend, 2026-12-19, CE-3593…3600; §4.1 AS BUILT) · stages B–E DESIGN
 current-answer: §0 (decisions) · §3 (the model) · §4 (the ground rule) · §7 (moving buildings and their riders) · §2a (the open points, measured) · §9 → the PLAN (stages, tasks, scenarios)
 stale-below: nothing yet
 known-conflict: ../../blueprints/batches/NOTE_Coordinator_To_Backend_Side_Dugout_Earth_Lid.md — leans to an EARTH LID (a slab over a carve) and asked that terrain holes wait for the user; the user decided for the ground exception (§0, R-3131), so the lid is rejected (§2)
@@ -216,6 +216,46 @@ sequenceDiagram
 ```
 
 *What the picture shows: the volume check sits inside the existing walk, at the moment the walk already knows the line is under the ground. No new pass.*
+
+### 4.1 AS BUILT — stage A (the ground rule), backend `2026-12-19` (CE-3593 … CE-3600)
+
+```mermaid
+classDiagram
+    class BuriedVolume { Footprint · FloorZ · CeilingZ · Building · Storey · Contains() · InsideIntervals() }
+    class TerrainWorld { Buried[] · InVolume(p) · InEarth(p) · GroundCrosses wraps the two traces }
+    class IWorldQuery { HasBuried · InVolume · InEarth - default members }
+    class GroundGrade { OnGround · Ahead - a volume's ground is no ground }
+    class BuildingLayoutCache { BuildingAt(world, xy, z) }
+    class GroundBins { CutsCell · AddClipped - the ONE ground cut }
+    class CraterRule { OnFloor takes the burst height }
+    TerrainWorld "1" o-- "0..*" BuriedVolume
+    IWorldQuery <|.. TerrainWorldQuery
+    TerrainWorldQuery --> TerrainWorld
+    BallisticsSystem ..> IWorldQuery : EarthEntry via InEarth
+    DroneImpactSystem ..> IWorldQuery : InVolume
+    GroundGrade ..> IWorldQuery
+    GroundBins ..> BuriedVolume : clips the cell
+    CraterRule ..> TerrainBuilding : Buried -> the height
+    BuildingLayoutCache ..> TerrainBuilding : Buried -> the height
+```
+
+*What the picture shows: one data piece (the volume), one test (`InEarth`) on the world and on the query seam, and each reader keeps its own place — nothing re-derives earth.*
+
+| decision | as built |
+|---|---|
+| **authoring form (A1, decided by the coordinator)** | a `building` feature with `"buried": true` and an explicit `baseZ` (the floor depth); `Placement.Buried` ⇒ no pad, an explicit base, a floor slab always, **no flat roof slab** (the earth is the lid). The editor-facing route is `FeatureKinds.BuriedRoom` (Ground template `buried-room`, `pad` = the floor's depth under the LOWEST ground over the footprint, default 3.5 m): the bunker's room (4 × 3 m, door in its north wall) + a board approach slab out of the doorway |
+| **volumes** | `BuriedVolume` per storey whose space reaches under the ground (`BuriedVolumesOf`: the maximum ground over the footprint above the floor); kept in `TerrainWorld.Buried`, merged with the overlay's (indices offset like every other part), carried through `StaticObstacles` |
+| **minimum earth** | refused at the PARSE with the shortfall named; the 2 m mouth is measured from the footprint EDGE a door stands in (a strip), not from the door's centre (deviation from the lean: a room corner 2.2 m from the door centre was refused) |
+| **ground trace** | `TerrainWorld.GroundCrosses` (both overloads) splits the line at the volumes' boundaries (`BuriedVolume.InsideIntervals`, allocation-free); a piece end that is a volume boundary and lies under the ground is EARTH ⇒ blocked; a real end under the ground stays "malformed ⇒ no crossing" as before; the crater view's ground is used at the boundary. A world with no volume takes the old path untouched |
+| **fire / drone** | `BallisticsSystem`: with `HasBuried` the ground stop is `EarthEntry` (enter earth from air or from a volume; bisected stop point), else the old test; `DroneImpactSystem` crash test adds `!InVolume` |
+| **man, slope, river** | `SurfaceZCore` drops the ground candidate where it lies inside a volume; `GroundGrade.Ahead` returns 0 for ground inside a volume (the mouth's ramp is the room he walks into) and `OnGround` is false there; the river step does not apply inside a volume |
+| **ground cut (A7)** | `TerrainWorldMesh.GroundBins.CutsCell` + `AddClipped` — the ONE cut mechanism: each ground triangle is clipped against the footprint's triangles × the floor/ceiling band (convex pieces kept outside, above the ceiling, below the floor). Measured: the cut area is the footprint-in-band's within +3.4 % on a 1 m cell (the plan said ±1 %: the mesh plane approximates the grid's own triangles) |
+| **which building (A5)** | `BuildingAt(world, xy, z)`; a BURIED building holds only z ∈ [lowest floor − 1, top + 0.2]; every other building answers by 2-D as ever. Callers with a height: `AimPoint`, `WorldSurveySolve`, `RoomAlert`, `SoundPaths` (ear and source each at its own). `TerrainChangeCheck` (a scenario entity standing in a blocking part, no z) stays 2-D |
+| **craters (A4)** | `CraterRule.OnFloor` takes the burst height: a burst on the ground over a buried room is open ground. A bowl deeper than the earth breaks into the room BY THE RULE ITSELF — the crater view's lower ground puts the line's boundary point in air — no new record; the drawn hole is the A7 cut over the baked crater's ground |
+| **spawn, cover, eye (A6)** | `SpawnPoints` use `SurfaceZ` at the point's own z when the world has volumes; `TerrainCoverProvider` drops a point in earth and a window firing point whose outside is earth; `UnderFireSightGrid.Build(…, z)` takes the eye at the floor (the record's `Point.Z`) |
+| **gateway (A8)** | `ScenarioPartKind.Buried`: one part per volume (`<building>/buried/<storey>`, footprint ring at the floor, `BaseZ` = floor, `Height` = ceiling − floor); `NOTE_Backend_To_UnrealIg_Buried_Volumes.md` |
+
+**Known gaps found while building (not stage A's to close — filed, ids CE-3700…):** ① the baked navmesh has no FLOOR-level passage through a 0.9 m door whose mouth is a pit (door polys land on the lintel's top; over flat ground and for the unburied bunker the same door passes) — A7's "a path from the trench into the room" is therefore not proved; ② `SoundPaths`' straight line ignores earth (a sound through 3.5 m of earth over a room is full strength) — the A5 sound rail could not be made red; ③ no tunnel feature or editor pick yet (stage B).
 
 ## 5. Who calls it each frame
 

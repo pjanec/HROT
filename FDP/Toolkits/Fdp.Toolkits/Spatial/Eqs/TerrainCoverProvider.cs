@@ -167,6 +167,7 @@ namespace Fdp.Toolkit.Spatial.Eqs
                     var p = a + (dir * ((k + 0.5f) * len / n)) + (outward * StandOff);
                     float pz = world?.SurfaceZ(p.X, p.Y, prism.BaseZ) ?? prism.BaseZ;
                     if (world != null && EqsTerrainSight.InsideSolid(world, p, pz)) continue;   // ⭐ CE-13020 — by his height band, so a roof over a hole is no solid he stands in
+                    if (world != null && world.Buried.Count > 0 && world.InEarth(new Vector3(p.X, p.Y, pz + 0.3f))) continue;   // ⭐ CE-3598 (A6) — a point in EARTH (outside a buried room's wall, under the ground, outside every volume) is nobody's cover
                     points.Add(new CoverPoint
                     {
                         PositionX = p.X,
@@ -253,8 +254,9 @@ namespace Fdp.Toolkit.Spatial.Eqs
                 byte fire = FiringStance(o.SillZ - floor, o.HeadZ - floor);
                 if (fire == 255) return;
                 bool inPlus = Inside(mid, +1f), inMinus = Inside(mid, -1f);
-                if (inPlus) Add(mid, +1f, fire, CoverKind.WindowFiring);
-                if (inMinus) Add(mid, -1f, fire, CoverKind.WindowFiring);
+                // ⭐ CE-3598 (A6, design §7.12) — a window whose OUTSIDE is earth (a buried room's window in the earth) has nothing to fire at: the firing point is dropped
+                if (inPlus && !EarthAt(mid, -1f)) Add(mid, +1f, fire, CoverKind.WindowFiring);
+                if (inMinus && !EarthAt(mid, +1f)) Add(mid, -1f, fire, CoverKind.WindowFiring);
             }
 
             bool Inside(float t, float side)
@@ -262,10 +264,13 @@ namespace Fdp.Toolkit.Spatial.Eqs
 
             Vector2 Point(float t, float side) => panel.A + dir * t + normal * (side * off);
 
+            bool EarthAt(float t, float side) { if (world.Buried.Count == 0) return false; var q = Point(t, side); return world.InEarth(new Vector3(q.X, q.Y, floor + 1.0f)); }
+
             void Add(float t, float side, byte stance, CoverKind kind)
             {
                 var p = Point(t, side);
                 if (!HasFloor(world, p, floor) || Occupied(world, p, floor)) return;
+                if (world.Buried.Count > 0 && world.InEarth(new Vector3(p.X, p.Y, floor + 0.3f))) return;   // ⭐ CE-3598 (A6) — a point in EARTH is nobody's cover
                 points.Add(new CoverPoint
                 {
                     PositionX = p.X,

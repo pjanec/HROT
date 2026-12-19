@@ -658,7 +658,8 @@ namespace Fdp.Toolkit.Terrain
             // The ground is a candidate unless the point is inside a solid prism (you cannot stand under a
             // building's footprint at ground level — it is solid in v1).
             float ground = GroundHeightAt(x, y);   // ⭐ CE-1034 H1 — the ground HERE, not one flat height
-            if (!insideSolid) Consider(ground, reach, ref best, ref lowest);
+            // ⭐ CE-3593 (A3) — and not where the ground lies INSIDE a buried volume: the ground passing through a room (or a tunnel mouth) is not a floor to stand on
+            if (!insideSolid && !(Buried.Count > 0 && InVolume(new Vector3(x, y, ground)))) Consider(ground, reach, ref best, ref lowest);
 
             if (!float.IsNegativeInfinity(best)) return best;
             return float.IsPositiveInfinity(lowest) ? ground : lowest;
@@ -926,18 +927,91 @@ namespace Fdp.Toolkit.Terrain
         /// </summary>
         public bool GroundCrosses(Vector3 from, Vector3 to, DoorStates? doors)
         {
-            if (doors?.Craters is { } craters && !craters.Misses(from, to)) return craters.GroundCrosses(this, from, to, wholeCrest: false, out _, out _);
-            var grid = doors != null ? SimHeight : Height;   // ⭐ CE-4591 — a view's truth is the bare ground + ITS craters; no view reads the cache
-            return grid != null && grid.Crosses(from, to);
+            if (Buried.Count == 0) return GroundCrossesCore(from, to, doors);
+            return GroundCrossesBuried(from, to, doors, out _, out _, wholeCrest: false);
         }
 
         /// <summary>⭐ <c>CE-4591</c> — <see cref="GroundCrosses(Vector3, Vector3, DoorStates?)"/> with where the line enters the ground and the crest over its crossing.</summary>
         public bool GroundCrosses(Vector3 from, Vector3 to, DoorStates? doors, out float t, out float crest)
         {
+            if (Buried.Count == 0) return GroundCrossesCore(from, to, doors, out t, out crest);
+            return GroundCrossesBuried(from, to, doors, out t, out crest, wholeCrest: true);
+        }
+
+        private bool GroundCrossesCore(Vector3 from, Vector3 to, DoorStates? doors)
+        {
+            if (doors?.Craters is { } craters && !craters.Misses(from, to)) return craters.GroundCrosses(this, from, to, wholeCrest: false, out _, out _);
+            var grid = doors != null ? SimHeight : Height;   // ⭐ CE-4591 — a view's truth is the bare ground + ITS craters; no view reads the cache
+            return grid != null && grid.Crosses(from, to);
+        }
+
+        private bool GroundCrossesCore(Vector3 from, Vector3 to, DoorStates? doors, out float t, out float crest)
+        {
             if (doors?.Craters is { } craters && !craters.Misses(from, to)) return craters.GroundCrosses(this, from, to, wholeCrest: true, out t, out crest);
             t = 1f; crest = float.NegativeInfinity;
             var grid = doors != null ? SimHeight : Height;
             return grid != null && grid.Crosses(from, to, out t, out crest);
+        }
+
+        // ── ⭐⭐ CE-3593 (underground stage A, DESIGN_Buried_Buildings_And_Moving_Rooms §4) — the ground rule: earth is solid everywhere EXCEPT inside a buried volume ───────────────
+
+        /// <summary>The buried volumes (one per storey whose space reaches under the ground); empty ⇒ every query below is the plain ground's, with no extra work.</summary>
+        public IReadOnlyList<BuriedVolume> Buried { get; init; } = Array.Empty<BuriedVolume>();
+
+        /// <summary>⭐ Is <paramref name="p"/> inside some buried volume (its space — NOT earth though the ground lies above it)? No allocation.</summary>
+        public bool InVolume(Vector3 p)
+        {
+            var list = Buried;
+            for (int i = 0; i < list.Count; i++) if (list[i].Contains(p)) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// ⭐⭐ THE ONE TEST — a point is IN EARTH when it is under the ground (as <paramref name="doors"/>' view sees it, craters included) AND outside every buried volume. Every reader of "is it solid ground
+        /// here" asks this; ⛔ none re-derives it. Read-only over immutable data, no allocation: parallel-safe.
+        /// </summary>
+        public bool InEarth(Vector3 p, DoorStates? doors = null)
+            => p.Z < GroundHeightAt(p.X, p.Y, doors) - TerrainHeightGrid.EndTolerance && !InVolume(p);
+
+        private bool GroundCrossesBuried(Vector3 from, Vector3 to, DoorStates? doors, out float tHit, out float crest, bool wholeCrest)
+        {
+            tHit = 1f; crest = float.NegativeInfinity;
+            // 1. the parts of the line inside a volume (air), merged
+            Span<float> iv = stackalloc float[2 * 24];
+            int n = 0;
+            var list = Buried;
+            for (int i = 0; i < list.Count; i++) list[i].InsideIntervals(from, to, iv, ref n);
+            if (n == 0) return wholeCrest ? GroundCrossesCore(from, to, doors, out tHit, out crest) : GroundCrossesCore(from, to, doors);
+            for (int i = 2; i < n; i += 2)   // sort pairs by start (insertion), then merge
+            {
+                float s = iv[i], e = iv[i + 1]; int k = i - 2;
+                while (k >= 0 && iv[k] > s) { iv[k + 2] = iv[k]; iv[k + 3] = iv[k + 1]; k -= 2; }
+                iv[k + 2] = s; iv[k + 3] = e;
+            }
+            int m = 0;
+            for (int i = 0; i < n; i += 2)
+            {
+                if (m >= 2 && iv[i] <= iv[m - 1] + 1e-6f) { iv[m - 1] = MathF.Max(iv[m - 1], iv[i + 1]); continue; }
+                iv[m++] = iv[i]; iv[m++] = iv[i + 1];
+            }
+            // 2. the pieces OUTSIDE the volumes: a piece end that is a volume's boundary lies in earth when it is under the ground (the line goes on into earth); a piece end that is a real end under the
+            //    ground stays the malformed query it was (no crossing)
+            float cur = 0f;
+            for (int i = 0; i <= m; i += 2)
+            {
+                float ta = cur, tb = i < m ? iv[i] : 1f;
+                if (tb - ta > 1e-5f)
+                {
+                    var pa = Vector3.Lerp(from, to, ta); var pb = Vector3.Lerp(from, to, tb);
+                    if (ta > 0f && pa.Z < GroundHeightAt(pa.X, pa.Y, doors) - TerrainHeightGrid.EndTolerance) { tHit = ta; crest = GroundHeightAt(pa.X, pa.Y, doors); return true; }
+                    if (tb < 1f && pb.Z < GroundHeightAt(pb.X, pb.Y, doors) - TerrainHeightGrid.EndTolerance) { tHit = ta + (tb - ta) * 0.5f; crest = GroundHeightAt(pb.X, pb.Y, doors); return true; }
+                    float t = 1f, c = float.NegativeInfinity;
+                    bool hit = wholeCrest ? GroundCrossesCore(pa, pb, doors, out t, out c) : GroundCrossesCore(pa, pb, doors);
+                    if (hit) { if (wholeCrest) { tHit = ta + (tb - ta) * t; crest = c; } return true; }
+                }
+                if (i < m) cur = iv[i + 1];
+            }
+            return false;
         }
 
         /// <summary>⭐ <c>CE-4591</c> (D-1) — the ground at (<paramref name="x"/>, <paramref name="y"/>) as <paramref name="doors"/>' view sees it: the bare ground + its craters (no view: the cache).</summary>

@@ -6,7 +6,7 @@ using System.Text.Json.Nodes;
 namespace Fdp.Toolkit.Terrain
 {
     /// <summary>What a scenario part is (the world file's feature kinds, expanded): gateway DD-036 §3.2.</summary>
-    public enum ScenarioPartKind : byte { Wall = 1, Fence, Water, Forest, Scrub, Open, Slab, Ramp, Building, Tree, RemovedBuilding }
+    public enum ScenarioPartKind : byte { Wall = 1, Fence, Water, Forest, Scrub, Open, Slab, Ramp, Building, Tree, RemovedBuilding, Buried }
 
     /// <summary>
     /// ⭐ <c>CE-11074</c> (gateway DD-036 P-1 / P-2) — one EXPANDED part of a scenario's own terrain, as the world file carries it, typed: <paramref name="Label"/> is its stable key (<c>&lt;entity guid&gt;/&lt;i&gt;</c>,
@@ -37,7 +37,7 @@ namespace Fdp.Toolkit.Terrain
             var baseFeatures = merged.FeatureWorld;
             if (baseFeatures != null) AddParts(baseFeatures, merged, parts, baseTerrain: true);
             var overlay = merged.OverlayWorld;
-            if (overlay == null || ReferenceEquals(overlay, baseFeatures)) { parts.Sort((a, c) => string.CompareOrdinal(a.Label, c.Label)); return parts; }
+            if (overlay == null || ReferenceEquals(overlay, baseFeatures)) { AddBuried(merged, parts); parts.Sort((a, c) => string.CompareOrdinal(a.Label, c.Label)); return parts; }
             AddParts(overlay, merged, parts, baseTerrain: false);
             foreach (var b in overlay.Buildings)
             {
@@ -45,8 +45,19 @@ namespace Fdp.Toolkit.Terrain
                 float top = b.StoreyZ.Count > 0 ? b.StoreyZ[^1] : b.BaseZ;
                 parts.Add(new ScenarioPart(b.Label, ScenarioPartKind.Building, Ring3(b.Footprint, 0f), false, MathF.Max(0f, top - b.BaseZ), 0f, b.BaseZ, b.Storeys, "", b.Template ?? "", "", 0f, 0f, 0f, ""));
             }
+            AddBuried(merged, parts);
             parts.Sort((a, c) => string.CompareOrdinal(a.Label, c.Label));
             return parts;
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3600</c> (underground A8) — one <see cref="ScenarioPartKind.Buried"/> part per buried volume of the merged world (the base's and the scenario's): label <c>&lt;building&gt;/buried/&lt;storey&gt;</c>, <c>Points</c> the footprint ring at the
+        /// FLOOR, <c>BaseZ</c> the floor, <c>Height</c> floor→ceiling. A client that draws the terrain's landscape (the IG) cuts it where the ground lies inside the volume and draws the interior; the building itself travels as ever.
+        /// </summary>
+        private static void AddBuried(TerrainWorld merged, List<ScenarioPart> parts)
+        {
+            foreach (var v in merged.Buried)
+                parts.Add(new ScenarioPart(v.Label + "/buried/" + v.Storey.ToString(System.Globalization.CultureInfo.InvariantCulture), ScenarioPartKind.Buried, Ring3(v.Footprint, v.FloorZ), false, v.CeilingZ - v.FloorZ, 0f, v.FloorZ, 1, "", "", "", 0f, 0f, 0f, ""));
         }
 
         private static void AddParts(TerrainWorld overlay, TerrainWorld merged, List<ScenarioPart> parts, bool baseTerrain)
