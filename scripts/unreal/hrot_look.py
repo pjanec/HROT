@@ -668,7 +668,9 @@ def step_parts():
         roof = two_sided_instance_of(A["camoFabric"], "MI_HrotCamoRoof")
     else:
         roof = two_sided_instance_of(A["forestFloor"]["MI"], "MI_HrotBranchRoof") if A.get("forestFloor") else None
-    hrot_add_parts.parts_into(JOB["exportDir"], JOB["terrain"], log, floor=floor, roof=roof)
+    # a roof in the OPEN (hrot_parts_mesh slot 4) takes the meadow's look, so a dugout in a field is not a brown sheet on the grass
+    roof_open = (two_sided_instance_of(A["grass"]["MI"], "MI_HrotBranchRoofOpen") if A.get("grass") and JOB.get("roof") != "camo" else roof)
+    hrot_add_parts.parts_into(JOB["exportDir"], JOB["terrain"], log, floor=floor, roof=roof, roof_open=roof_open)
 
 
 def step_burnt():
