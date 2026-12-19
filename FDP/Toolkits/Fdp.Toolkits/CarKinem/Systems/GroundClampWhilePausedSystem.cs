@@ -14,9 +14,23 @@ namespace CarKinem.Systems
     [TickMode(TickPolicy.EveryFrame)]
     public sealed class GroundClampWhilePausedSystem : IEcsModuleSystem
     {
+        private readonly System.Func<EntityRepository, bool>? _terrainSettling;
+
+        public GroundClampWhilePausedSystem() { }
+
+        /// <summary>
+        /// ⭐ <c>CE-3702</c> — <paramref name="terrainSettling"/> answers true while the world's terrain is still being made (the editor's live overlay has not committed its first bake): the clamp then does NOTHING, so a body authored under the
+        /// ground (a man in a buried room) is not lifted onto the base world's ground before the room exists. Allocation-free by contract. Null ⇒ never settling, as before.
+        /// </summary>
+        public GroundClampWhilePausedSystem(System.Func<EntityRepository, bool>? terrainSettling) { _terrainSettling = terrainSettling; }
+
+        /// <summary>The predicate this system holds (a rail reads it: the pack's module must not be built with null).</summary>
+        public System.Func<EntityRepository, bool>? TerrainSettling => _terrainSettling;
+
         public void Execute(ISimulationView view, float deltaTime)
         {
             if (deltaTime > 0f || view is not EntityRepository repo) return;   // advancing: the movement model clamps
+            if (_terrainSettling != null && _terrainSettling(repo)) return;   // ⭐ CE-3702 — the terrain under the bodies is not final yet
             var terrain = Fdp.Toolkit.World.WorldQuery.Of(repo);
             if (terrain == null) return;
             bool clampFlags = repo.IsComponentTypeRegistered<Fdp.Modules.Geographic.Components.GroundClampingConfig>();

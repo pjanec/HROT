@@ -51,6 +51,16 @@ namespace Hrot.SimHost
         private readonly CombatModule                _combatModule;
         private readonly DamageAssessmentModule      _damageAssessmentModule;
         private readonly GroundKinematicsModule      _groundKinematicsModule;
+
+        /// <summary>
+        /// ⭐ <c>CE-3702</c> — the ONE "the terrain is still settling" predicate every host's paused clamp shares: true while the editor's live overlay has not committed its first bake (<c>StaticObstacleBakery.AwaitsLiveOverlay</c>, allocation-free);
+        /// false on every host with no live overlay, so the hosts agree by construction.
+        /// </summary>
+        public static readonly Func<Fdp.Core.EntityRepository, bool> TerrainSettling = repo =>
+            repo.HasSingletonManaged<Hrot.Map.Common.Services.StaticObstacleBakery>() && repo.GetSingletonManaged<Hrot.Map.Common.Services.StaticObstacleBakery>() is { } b && b.AwaitsLiveOverlay(repo);
+
+        /// <summary>The composed ground-kinematics module (a rail reads its clamp's predicate).</summary>
+        public GroundKinematicsModule GroundKinematics => _groundKinematicsModule;
         // ⭐ CE-2171 / Air Ops slice 2 — ONE route source for the ground bridge and the air model: a route order names the route entity
         private readonly Hrot.Map.Common.Components.HrotRouteSource _routes = new();
         private readonly Fdp.Toolkit.Motion.AirMotionModule _airMotionModule;   // ⭐ M7 — after the motion
@@ -120,7 +130,8 @@ namespace Hrot.SimHost
             _groundKinematicsModule = new GroundKinematicsModule(
                 roadNetwork,
                 trajectoryPool,
-                formationTemplateManager);
+                formationTemplateManager,
+                TerrainSettling);   // ⭐ CE-3702 — ONE predicate for every host
             _airMotionModule        = new Fdp.Toolkit.Motion.AirMotionModule(_routes, new Fdp.Toolkit.Motion.DroneImpactSystem());   // ⭐ M7 + Air Ops slice 2
 
             // Navigation bridge systems
