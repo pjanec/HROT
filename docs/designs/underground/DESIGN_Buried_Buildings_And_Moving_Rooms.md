@@ -552,6 +552,19 @@ motion sources. ⚠ Not drawn as measured: whether CGF composes `SimHostCoreLogi
 
 📌 *Why a last resort and not never:* a parked transport on an open airfield may be the only cover there, as a parked truck is today.
 
+⭐ **A framed VEHICLE has two kinds of cover, and they rank differently** *(user, `2026-12-19`: "Imagine a bus. It's still a vehicle, and
+probably much better cover is to go around it and hide behind it and not to go inside it.")* — for a man NOT aboard, from best to worst:
+
+| rank | cover | made by |
+|---|---|---|
+| 1 | static and buried buildings, terrain, fighting positions | baked (`TerrainCoverProvider`), as today |
+| 2 | BEHIND a standing vehicle — a bus's side, a parked transport's hull | the existing live vehicle cover (`VehicleCover`, CE-3142): its box, outside, unchanged |
+| 3 | INSIDE a standing frame — the bus's seats, the transport's cargo deck | the frame's interior points (this section) — the last resort |
+| ⛔ | anything on a frame that moves | never offered |
+
+⇒ the frame's interior points carry a penalty larger than the gap between ranks 1 and 2, so getting into a bus never beats going around it.
+For a man ABOARD, rank 3 is his normal cover (he is already in the bus).
+
 ## 8. On the wire and in the IG
 
 | what | how |
