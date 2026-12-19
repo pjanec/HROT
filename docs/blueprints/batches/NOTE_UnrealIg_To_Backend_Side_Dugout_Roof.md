@@ -44,3 +44,25 @@ then go inside and clean it."*
 | purpose — two uses | ⭐ (1) **cover from drones**: a man inside (player-possessed or AI) is unseen from above; ⭐ (2) **trench clearing**: the dugout is a ROOM with a DOOR, cleared like a house room — **grenade in first, then go in and clear** — ⇒ the room survey / room-clearing behaviours (the house ones) must see it as a room with that doorway |
 
 ⇒ the IG draws it from the parts as sent: the roof flush in the terrain's look, the doorway framed with the trench kit's timber (look only).
+
+## ⭐⭐ ADDENDUM 2 `2026-12-19` — NOTHING visible from above: a room UNDER untouched ground, entered through a doorway in the trench wall
+
+🔒 User, looking at `front-side-dugout` drawn live (the ground levelled to the boards over the chamber + 1 m: a sunken patch with a roof sheet):
+*"There shouldn't be any terrain changes seen from top. Just in the trench sidewall there is an entrance to the side, but on the top there is nothing
+to see. It is leveled with the terrain … There is nothing poking out of the terrain, and the terrain around the dugout is not sunken. It's a classic
+bunker into trenches … They are not seen from outside, and you need to go to them through the entrance on the side of the trench."*
+
+⇒ ⛔ **no `level` part, no lowered ground** around or over the dugout. ⭐ The natural ground stays; under it a ROOM (the chamber, its floor at the
+board level, ~1.35 m+ headroom — crouched at least), entered through a **doorway (~0.9 × 1.4 m) in the trench's side wall**, a short passage
+through ~0.6–1.0 m of earth.
+
+⚠ **The crux (yours):** a height grid cannot hold a void under ground, and the V's wall is ground — ⇒ ⭐ lean: the standard answer, **TERRAIN HOLES**:
+| piece | |
+|---|---|
+| a HOLE in the ground surface | a small footprint (the doorway, where the passage crosses the V's wall) where the terrain is ABSENT — for the navmesh soup (its triangles skipped), the sight / fire trace (no ground hit), `GroundHeightAt` (none / the floor below) |
+| the ROOM as an explicit interior | floor (the boards' slab), walls (earth), a CEILING just under the natural surface (a slab, its underside the room's ceiling) — walkable and room-surveyed as a basement / a house room (grenade in, then clear), sight from above blocked by the ground over it |
+| the passage | its floor (boards), sides and ceiling through the hole; the doorway the room's DOOR (the room survey's opening) |
+| on the wire | the hole as a part (the IG punches its landscape there: Unreal landscapes have holes natively); the room's slabs as today's parts |
+
+The IG then draws: nothing on top; the doorway hole in the trench wall framed with the trench kit's timber; the room's interior (earth walls,
+a timber ceiling). ⛔ It reshapes nothing of HROT's — it needs the hole from HROT.
