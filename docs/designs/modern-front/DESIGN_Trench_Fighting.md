@@ -676,10 +676,10 @@ classDiagram
 | B-3 | a 0.7 m `log-earth` prism on the room's top, 0.5 m past its walls, labelled `dugout-roof/<key>` | CE-3583's heavy roof: a closed barrier, the burst on the roof and the man under it |
 | B-4 | the door 0.9 × **1.9 m** | the infantry walker is 1.8 m (Recast `AgentHeight`) — a 1.8 m head would leave no clearance under the lintel |
 | B-5 | ⭐ the APPROACH: a `boards` slab at the floor from just inside the doorway 2 m out, 1 m wide (`<key>/boards/approach`), and the ground over it dug to the floor 3 m wide (a `level` part) — place the bunker with its door wall within 2 m of the trench line (`front-bunker`: 1.2 m) | 📐 measured on a baked navmesh: without it the boards and the floor were both on the mesh and NOT joined — the V's side between them is too steep; a levelled strip alone does not survive the V carved over it, a slab alone runs under the V side's earth; the dig is 3 m because the height grid is 1 m. ⚠ Set ON the board band, the wall cuts the trench. ⛔ SUPERSEDED: "the bunker does not carve its own way" |
-| B-6 | ⚠ OPEN — in the live run the runner stops on the threshold, his goal snapped outside (**CE-3589**); the unit bake routes him in | being measured |
+| B-6 | ✅ **CE-3589** fixed — the runner was held on the threshold by CE-13003's slope refusal reading the V's cut BEHIND him (the centred grade); it now reads the grade AHEAD (DESIGN_Terrain_Height §10 SL-3) | 📐 reproduced in pure kinematics; the navmesh and the door were never the cause |
 | — | the drone team post (R-4409, CE-13027) is one of these with antennas and a crew — its type and roles are CE-13027's | TF-11 |
 
 Rails (`TerrainWorldMergeTests`): `CE13045_ABunker_IsASunkOneRoomBuilding_ItsDoorToTheHeading_UnderAHeavyRoof` ·
-`CE13045_TheBunkersParts_ReachTheGateway_ItIsOneRoomWithADoor_AndItsRoofCoversTheManInside`. Scenario `front-bunker`. ⚠ Its row (1) (he reaches the floor) is RED — CE-3589; row (2) (he never climbs out) passes. ⚠ A V trench needs a terrain WITH a height grid (solid-yard has none: the trench did not exist there).
+`CE13045_TheBunkersParts_ReachTheGateway_ItIsOneRoomWithADoor_AndItsRoofCoversTheManInside`. Scenario `front-bunker`. Both its rows pass (after CE-3589). ⚠ A V trench needs a terrain WITH a height grid (solid-yard has none: the trench did not exist there).
 
 

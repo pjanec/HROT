@@ -4313,5 +4313,36 @@ namespace CarKinem.Tests.Systems
 
         private static bool CarKem_MayBreak(EntityRepository repo, Entity e)
             => CarKinem.Controllers.HullBreakGate.MayBreak(repo, e, repo.GetComponent<NavState>(e));
-    }
+    
+        /// <summary>
+        /// ⭐⭐ <c>CE-3589</c> (📄 docs/designs/modern-front/DESIGN_Trench_Fighting.md §14.4 B-6) — a man walking off a trench's boards through a BUNKER's door (CE-13045: its approach boards, the
+        /// dug floor) is not held on the threshold by CE-13003's slope rule: there the V's side lies ≤ 0.15 m under his boards (he reads "on the ground") and the grade sampled ±0.5 m
+        /// across it is ~70°, but his step is LEVEL — it climbs nothing. 🔴 Red-proof: the refusal reading the CENTRED grade (as before) ⇒ he stops at y 0.94 (measured: the door wall at 1.0).
+        /// </summary>
+        [Theory]
+        [InlineData(0f)]
+        [InlineData(0.2f)]
+        public void CE3589_AWalkerOffTheBoardsThroughABunkersDoor_IsNotHeldOnTheThreshold(float x0)
+        {
+            var assets = Fdp.Toolkit.Terrain.TerrainAssets.ForFolder(System.IO.Path.Combine(Fdp.Toolkit.Orchestration.ContentLayout.TerrainAssets(Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!), "solid-yard"));
+            int n = 201; var h = new float[n * n]; Array.Fill(h, 2f);
+            var flat = new Fdp.Toolkit.Terrain.TerrainWorld { Name = "flat", BoundsMin = new Vector2(-100f), BoundsMax = new Vector2(100f), Height = new Fdp.Toolkit.Terrain.TerrainHeightGrid(new Vector2(-100f), 1f, n, n, h) };
+            var trench = Fdp.Toolkit.Terrain.FeatureExpander.OfKind(Fdp.Toolkit.Terrain.TerrainFeature.Ground, "tr", "ditch", 0f, 0f, 3, new Vector2(-30, 0), new[] { new Vector2(-30, 0), new Vector2(30, 0) }, flat, assets, Array.Empty<string?>());
+            var bunker = Fdp.Toolkit.Terrain.FeatureExpander.OfKind(Fdp.Toolkit.Terrain.TerrainFeature.Ground, "bk", Fdp.Toolkit.Terrain.DitchPresets.Bunker, 180f, 0f, 1, new Vector2(0, 2.7f), new[] { Vector2.Zero }, flat, assets, Array.Empty<string?>());
+            string doc = Fdp.Toolkit.Terrain.OverlayExpansion.WorldDocument(flat, trench.Concat(bunker).ToList()).ToJsonString();
+            var ov = Fdp.Toolkit.Terrain.TerrainWorldParser.Parse(doc, flat.Name, assets, flat.Height); ov.AttachOverlayJson(doc);
+            var world = Fdp.Toolkit.Terrain.TerrainWorldMerge.Merge(flat, ov);
+            var (repo, e) = ManualWorld(VehicleClass.Pedestrian, null);
+            repo.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainWorld>();
+            repo.SetSingletonManaged(world);
+            repo.SetComponent(e, new SimTransform { Position = new Vector3(x0, 0f, 0.5f), Rotation = SimMath.FacingNorth });   // on the boards (ground 2.0, boards 0.5)
+            repo.SetComponent(e, new NavState { Mode = KinematicsMode.Direct, FinalDestination = new Vector3(x0, 3.5f, 0.5f), TargetSpeed = 1.5f, ArrivalRadius = 0.2f });
+            var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(new TrajectoryPoolManager());
+            for (int i = 0; i < 240; i++) { spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f); }
+            var at = repo.GetComponent<SimTransform>(e).Position;
+            repo.Dispose();
+            Assert.True(at.Y > 2f, $"he walks in onto the bunker's floor (the door wall's inner face at 1.4): {at}");
+            Assert.InRange(at.Z, 0.45f, 0.6f);
+        }
+}
 }

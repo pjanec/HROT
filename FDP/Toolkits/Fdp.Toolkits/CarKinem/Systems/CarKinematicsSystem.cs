@@ -1052,7 +1052,9 @@ namespace CarKinem.Systems
                 if (step.LengthSquared() > 1e-8f && GroundGrade.OnGround(_terrain, here, tf.Position.Z) && GroundGrade.OnGround(_terrain, pos2D, z))
                 {
                     var dir = Vector2.Normalize(step);
-                    float ahead = GroundGrade.Along(_terrain, pos2D, dir);
+                    // ⭐ CE-3589 — the grade of the ground he steps ONTO: AHEAD of the new point (a forward difference). 📐 measured: the centred grade (±0.5 m) read the V's cut
+                    //   BEHIND a man stepping off a bunker's approach boards onto its dug floor (~70°) and held him on the threshold; the cliff he walks away from is not ground he climbs
+                    float ahead = GroundGrade.Ahead(_terrain, pos2D, dir);
                     if (HumanGait.SteeperThanWalkable(ahead) && !(z < tf.Position.Z && HumanGait.SteeperThanWalkable(GroundGrade.Along(_terrain, here, dir))))
                     {
                         pos2D = here;
