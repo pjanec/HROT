@@ -141,7 +141,5 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.False(nav.PathExists(new Vector3(doorX, -9f, 0f), new Vector3(doorX, -0.5f, -3.51f), inf), "② no path from the surface over the room into it");
             Assert.False(nav.PathExists(new Vector3(doorX, -9f, 0f), new Vector3(doorX, 5f, -3.5f), inf), "② nor into the pit (its walls are no way)");
         }
-
-
     }
 }

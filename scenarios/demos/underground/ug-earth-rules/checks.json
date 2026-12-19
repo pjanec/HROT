@@ -1,0 +1,23 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - the underground stage A programme (CE-3593..3600, docs/designs/underground/PLAN_Buried_And_Moving_Buildings.md section 3). R-4402: written BEFORE the feature, red until it lands. R-3130: realism rows strict.",
+ "runFor": 30,
+ "golden": false,
+ "expect": [
+  {
+   "name": "(F1) from 3 s on (the sensors have a track table), the man in the buried room is never exposed to the rifleman 15 m off on the ground: the earth is between them (CE-3593)",
+   "never": {
+    "on": "exposed",
+    "who": "Blue Room",
+    "by": "Red R"
+   },
+   "after": 3
+  },
+  {
+   "name": "(F2) the man in the trench IS exposed to his rifleman within 10 s: the earth rule did not blind everything",
+   "on": "exposed",
+   "who": "Blue Trench",
+   "by": "Red T",
+   "before": 10
+  }
+ ]
+}
