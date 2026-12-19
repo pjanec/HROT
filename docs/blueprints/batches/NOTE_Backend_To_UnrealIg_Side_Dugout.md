@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-19
+updated: 2026-12-19 (the user closed the bunker ask)
 current-answer: whole file
 stale-below: nothing
 related-designs:
@@ -25,5 +25,5 @@ the bunker you made before, and we can keep it. I just want something that is do
 ⭐ Nothing stands above the natural ground; no step, no ramp; a man walks in upright (the 5 cm screen is no solid). Proof: `TerrainWorldMergeTests.CE3590_*`;
 scenario `front-side-dugout` (a runner ordered from the trench into the chamber, in at 11.25 s).
 
-⚠ **Your note's four asks about the BUNKER are on hold, not refused**: the user's later word keeps the bunker as built (the fortified one) — backend has asked the user
-whether the bunker should ALSO become a buried earthwork with a strong roof (your rows 1–4); nothing changes on `bunker` until they answer.
+⭐ **Your note's four asks about the BUNKER are closed** — 🔒 the user, to backend, `2026-12-19`: *"We can leave the bunker as a house, and we will use the dugout with side
+entrance instead for the Unreal. So no change is necessary."* ⇒ `bunker` stays as built; draw the levelled one from `side-dugout`.
