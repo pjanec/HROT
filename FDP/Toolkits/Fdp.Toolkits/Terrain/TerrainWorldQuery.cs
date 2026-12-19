@@ -52,6 +52,9 @@ namespace Fdp.Toolkit.Terrain
             => For(world, world.HasLiveState ? DoorStates.Of(view, world) : null, Fdp.Toolkit.Combat.AreaEffectClouds.Of(view));
 
         public float GroundHeightAt(float x, float y) => World.GroundHeightAt(x, y, Doors);   // ⭐ CE-1034 H1 — the height grid, else the flat ground; ⭐ CE-4591 (D-1) — with the view's craters
+        /// <summary>⭐ CE-3593 — the world's buried volumes (the view's craters do not open one here: A4).</summary>
+        public bool InVolume(Vector3 p) => World.InVolume(p);
+        public bool InEarth(Vector3 p) => World.InEarth(p, Doors);
 
         public bool OnDeck(float x, float y, float z) => World.OnDeck(x, y, z, Doors);   // ⭐ CE-4692 BL-12
         public float HullPointZ(float x, float y, float zHint) => World.DeckSurfaceAt(x, y, Doors) is var d && !float.IsNaN(d) ? d : HullSurfaceZ(x, y, zHint);   // ⭐ CE-4692 BL-12

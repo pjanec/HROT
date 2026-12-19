@@ -128,7 +128,7 @@ namespace Fdp.Toolkit.Terrain
                     }
 
                 // the floor of every upper storey (the ground storey stands on the ground unless the building is raised)
-                if (k > 0 || MathF.Abs(baseZ - ground) > TerrainWorld.LevelMergeDistance)
+                if (k > 0 || at.Buried || MathF.Abs(baseZ - ground) > TerrainWorld.LevelMergeDistance)   // ⭐ CE-3593 — a BURIED building always has its floor (the ground at its mouth is no floor, A3)
                 {
                     var rings = so["floor"] is JsonNode fl ? ReadRings(fl, sw + ".floor") : new List<Vector2[]> { localFootprint };
                     foreach (var r in rings)

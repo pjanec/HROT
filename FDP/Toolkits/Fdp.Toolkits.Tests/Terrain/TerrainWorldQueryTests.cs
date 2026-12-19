@@ -187,23 +187,7 @@ namespace Fdp.Toolkit.Terrain.Tests
         }
         // ── ⭐⭐ CE-3593 (underground stage A1; DESIGN_Buried_Buildings_And_Moving_Rooms §4) — the ground rule: earth is solid everywhere EXCEPT inside a buried volume ──────────────
 
-        private static TerrainAssets BuriedAssets()
-            => TerrainAssets.ForFolder(Path.Combine(Fdp.Toolkit.Orchestration.ContentLayout.TerrainAssets(Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!), "solid-yard"));
-
-        /// <summary>A flat 0 m world with a PIT (z −3.5) north of the room: posts x −1…1, y 1…7 — the pit's air touches the room's door wall (y = 1.5). The room (the bunker's 4 × 3 m, door to the NORTH) is buried at its default depth
-        /// (floor −3.5, ceiling −1.5, 1.5 m of earth). The room's floor is 0.01 m under the LOWEST ground over its footprint — which includes the pit's edge, the mouth — so the floor sits at the pit's level (<paramref name="pitZ"/>).</summary>
-        private static (TerrainWorld World, TerrainWorld NoRoom) BuriedWorld(float pitZ = -3.5f)
-        {
-            int n = 41; var h = new float[n * n];
-            for (int j = 0; j < n; j++) for (int i = 0; i < n; i++) { float x = -20 + i, y = -20 + j; h[j * n + i] = (x >= -1 && x <= 1 && y >= 1 && y <= 7) ? pitZ : 0f; }
-            var flat = new TerrainWorld { Name = "buried", BoundsMin = new Vector2(-20f), BoundsMax = new Vector2(20f), Height = new TerrainHeightGrid(new Vector2(-20f), 1f, n, n, h) };
-            var assets = BuriedAssets();
-            var parts = FeatureExpander.OfKind(TerrainFeature.Ground, "br", DitchPresets.BuriedRoom, 0f, 0.01f, 1, Vector2.Zero, new[] { Vector2.Zero }, flat, assets, Array.Empty<string?>());
-            string doc = OverlayExpansion.WorldDocument(flat, parts).ToJsonString();
-            var overlay = TerrainWorldParser.Parse(doc, flat.Name, assets, flat.Height);
-            overlay.AttachOverlayJson(doc);
-            return (TerrainWorldMerge.Merge(flat, overlay), flat);
-        }
+        private static (TerrainWorld World, TerrainWorld NoRoom) BuriedWorld(float pitZ = -3.5f) => BuriedTestWorld.Build(pitZ);
 
         /// <summary>
         /// ⭐⭐ <c>CE-3593</c> A1 ①–④ — a room buried under flat ground, a pit against its open door: sight from the ground 10 m away into the room is BLOCKED (earth); from the pit straight through the doorway CLEAR;

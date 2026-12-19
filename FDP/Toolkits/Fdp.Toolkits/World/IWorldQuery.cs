@@ -84,6 +84,12 @@ namespace Fdp.Toolkit.World
         /// <summary>The height of the ground (level 0) at (x, y).</summary>
         float GroundHeightAt(float x, float y);
 
+        /// <summary>⭐ <c>CE-3593</c> (underground stage A) — is <paramref name="p"/> inside a BURIED volume (a room under the ground, where the earth does not count)? A world with none answers false.</summary>
+        bool InVolume(System.Numerics.Vector3 p) => false;
+
+        /// <summary>⭐ <c>CE-3593</c> — THE ONE earth test: <paramref name="p"/> is under the ground and outside every buried volume.</summary>
+        bool InEarth(System.Numerics.Vector3 p) => p.Z < GroundHeightAt(p.X, p.Y) - 0.05f && !InVolume(p);
+
         /// <summary>The surface something at (x, y) stands on when it is near <paramref name="zHint"/>: the ground, a roof, a floor.</summary>
         float SurfaceZ(float x, float y, float zHint);
 

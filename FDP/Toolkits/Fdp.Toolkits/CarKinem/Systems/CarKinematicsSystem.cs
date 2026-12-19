@@ -1072,7 +1072,8 @@ namespace CarKinem.Systems
             if (_terrainWorld != null && _water is { Any: true } water)
             {
                 var from = new Vector2(tf.Position.X, tf.Position.Y);
-                if (water.Contains(pos2D) && !water.Contains(from) && z <= _terrainWorld.GroundHeightAt(pos2D.X, pos2D.Y) + HumanGait.OnFloorTolerance)
+                if (water.Contains(pos2D) && !water.Contains(from) && z <= _terrainWorld.GroundHeightAt(pos2D.X, pos2D.Y) + HumanGait.OnFloorTolerance
+                    && !_terrainWorld.InVolume(new Vector3(pos2D.X, pos2D.Y, z)))   // ⭐ CE-3593 (A3) — a man inside a buried volume (a tunnel under the river) is under it, not wading into it
                 {
                     pos2D = from;
                     z = tf.Position.Z;

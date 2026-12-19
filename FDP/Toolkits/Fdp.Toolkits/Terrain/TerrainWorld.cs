@@ -658,7 +658,8 @@ namespace Fdp.Toolkit.Terrain
             // The ground is a candidate unless the point is inside a solid prism (you cannot stand under a
             // building's footprint at ground level — it is solid in v1).
             float ground = GroundHeightAt(x, y);   // ⭐ CE-1034 H1 — the ground HERE, not one flat height
-            if (!insideSolid) Consider(ground, reach, ref best, ref lowest);
+            // ⭐ CE-3593 (A3) — and not where the ground lies INSIDE a buried volume: the ground passing through a room (or a tunnel mouth) is not a floor to stand on
+            if (!insideSolid && !(Buried.Count > 0 && InVolume(new Vector3(x, y, ground)))) Consider(ground, reach, ref best, ref lowest);
 
             if (!float.IsNegativeInfinity(best)) return best;
             return float.IsPositiveInfinity(lowest) ? ground : lowest;

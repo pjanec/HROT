@@ -4344,5 +4344,60 @@ namespace CarKinem.Tests.Systems
             Assert.True(at.Y > 2f, $"he walks in onto the bunker's floor (the door wall's inner face at 1.4): {at}");
             Assert.InRange(at.Z, 0.45f, 0.6f);
         }
+        // ── ⭐⭐ CE-3595 (underground stage A3; DESIGN_Buried_Buildings_And_Moving_Rooms §4) — a man in the earth rule's world: a buried room, a tunnel under a river ──────────
+
+        private static SimTransform WalkIn(Fdp.Toolkit.Terrain.TerrainWorld world, Vector3 from, Vector3 to, int ticks = 360, float speed = 1.5f)
+        {
+            var (repo, e) = ManualWorld(VehicleClass.Pedestrian, null);
+            repo.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainWorld>();
+            repo.SetSingletonManaged(world);
+            repo.SetComponent(e, new SimTransform { Position = from, Rotation = SimMath.FacingNorth });
+            repo.SetComponent(e, new NavState { Mode = KinematicsMode.Direct, FinalDestination = to, TargetSpeed = speed, ArrivalRadius = 0.2f });
+            var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(new TrajectoryPoolManager());
+            for (int i = 0; i < ticks; i++) { spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f); }
+            var at = repo.GetComponent<SimTransform>(e);
+            repo.Dispose();
+            return at;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3595</c> A3 ① — a man walks from the PIT (a trench's stand-in) through the open doorway of a room buried under the ground to its floor, level with the pit (the CE-3589 shape): the ground at the mouth is steeper than 45° over his feet and lies INSIDE the room's volume,
+        /// so neither the slope rule (<c>GroundGrade.OnGround</c>) may hold him on the threshold nor the ground be his floor (<c>SurfaceZCore</c>). ③ and a man on the ground above the room stays on the surface (his floor is the ground, not the room).
+        /// 🔴 Red-proofs: <c>OnGround</c> ignoring the volume ⇒ he stops at the threshold · the ground a candidate inside the volume ⇒ he is lifted onto the ramping ground.
+        /// </summary>
+        [Fact]
+        public void CE3595_AManWalksThroughABuriedRoomsDoorway_NotHeldOnTheThreshold_AndTheGroundAboveIsHisFloorThere()
+        {
+            var (world, _) = Fdp.Toolkit.Terrain.Tests.BuriedTestWorld.Build();
+            float doorX = world.Doors[0].Center.X;
+            var at = WalkIn(world, new Vector3(doorX, 5f, -3.5f), new Vector3(doorX, -0.5f, -3.51f));
+            Assert.True(at.Position.Y < 0.7f, $"he walks in through the doorway onto the room floor: {at.Position}");
+            Assert.InRange(at.Position.Z, -3.6f, -3.4f);
+            Assert.Equal(0f, world.SurfaceZ(doorX, -0.5f, 0f), 2);   // ③ on the ground over the room: the ground is his floor
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3595</c> A3 ② — a man in a TUNNEL under a river walks through: the river step refuses a step from dry ground into a river footprint at the ground (<c>CE-4695</c>); a man inside a buried volume under it is not wading.
+        /// 🔴 Red-proof: the river step ignoring the volume ⇒ he is stopped at the bank (y ≈ −3).
+        /// </summary>
+        [Fact]
+        public void CE3595_AManInATunnelUnderARiver_WalksThrough()
+        {
+            var tunnel = new[] { new Vector2(-2, -12), new Vector2(2, -12), new Vector2(2, 12), new Vector2(-2, 12) };
+            var floor = new[] { new Vector3(-2, -12, -3f), new Vector3(2, -12, -3f), new Vector3(2, 12, -3f), new Vector3(-2, 12, -3f) };
+            var river = new Fdp.Toolkit.Terrain.TerrainSurface { Type = Fdp.Toolkit.Terrain.TerrainSurfaceType.Water, Polygon = new[] { new Vector2(-30, -3), new Vector2(30, -3), new Vector2(30, 3), new Vector2(-30, 3) }, Triangles = new[] { 0, 1, 2, 0, 2, 3 }, Min = new Vector2(-30, -3), Max = new Vector2(30, 3) };
+            int n = 61; var h = new float[n * n];
+            var world = new Fdp.Toolkit.Terrain.TerrainWorld
+            {
+                Name = "river", BoundsMin = new Vector2(-30f), BoundsMax = new Vector2(30f), Height = new Fdp.Toolkit.Terrain.TerrainHeightGrid(new Vector2(-30f), 1f, n, n, h),
+                Surfaces = new[] { river },
+                Walkables = new[] { new Fdp.Toolkit.Terrain.TerrainWalkable { Kind = Fdp.Toolkit.Terrain.TerrainWalkableKind.Slab, Vertices = floor, Triangles = new[] { 0, 1, 2, 0, 2, 3 }, Min = new Vector2(-2, -12), Max = new Vector2(2, 12), MinZ = -3f, MaxZ = -3f } },
+                Buried = new[] { Fdp.Toolkit.Terrain.BuriedVolume.Make(tunnel, -3f, -0.5f, 0, "tunnel", 0) },
+            };
+            var at = WalkIn(world, new Vector3(0f, -9f, -3f), new Vector3(0f, 9f, -3f), ticks: 600, speed: 2f);
+            Assert.True(at.Position.Y > 8f, $"he walks the tunnel under the river to the far end: {at.Position}");
+            Assert.InRange(at.Position.Z, -3.1f, -2.9f);
+        }
+
 }
 }
