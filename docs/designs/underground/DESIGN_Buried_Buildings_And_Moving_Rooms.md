@@ -16,12 +16,12 @@ related-designs:
   - ../../DESIGN_Terrain_Height.md — OWNS the height grid and the ground trace (H2); §4 here changes what the trace counts as earth
   - ../engineering/DESIGN_Bridge_Laying.md — §3 OWNS entity-owned walkable decks per view (DeckTable); the moving-room table (§7) is its moving sibling
   - ../../DESIGN_Entity_Interactions.md — §7 OWNS embarking (IsEmbarkedTag = a SEAT); §7.3 here says why a lift rider is NOT embarked
-  - ../modern-front/DESIGN_Earthworks_V_Trench.md — §8 V-2 OWNS the climb links (CE-13037), the precedent for the lift links (§7.5)
+  - ../modern-front/DESIGN_Earthworks_V_Trench.md — §8 V-2 OWNS the climb links (CE-13037), the precedent for the lift links (§7.6)
 -->
 # Buried buildings, tunnels and moving buildings
 
 **Rows:** CE-3591 (buried buildings and tunnels) · CE-3592 (moving rooms: lifts and the tunnel train). **Lane:** backend (the behaviour step in
-§7.5 is the behaviours lane's, or reviewed by it).
+§7.6 is the behaviours lane's, or reviewed by it).
 
 ## 0. Decisions *(the user, `2026-12-19`)*
 
@@ -35,6 +35,8 @@ related-designs:
 | D-6 moving rooms | *"It carries the passengers inside, and the passengers are not fixed inside. They can still move. They are just restricted by the walls around"* |
 | D-8 platforms, cabins, ships, aircraft | *"the possibility for the moving platform to not be a closed car itself. Just a moving platform. As well as a closed cabin with inner doors, or at least with inner opening"* · *"soldiers are traveling on a board of a ship … Or even on the board of a flying aircraft … these both have their own movement"* |
 | D-9 ONE concept | *"they basically behave like a building which is moving … The best would be if we find some unifying concept. Not a set of exceptions for everything."* |
+| D-10 tilted floors | *"Of course the riders should stand on a tilted floor. And they stand upright, vertically, always. And when they are lying, they follow the tilt. Similarly like vehicles follow the terrain"* |
+| D-11 earth over a room | a buried room keeps at least ~1 m of earth over it (lean approved: *"Okay, yes. In usual cases."*); the side dugout's entrance is the exception (§6) |
 | D-7 the rider is told | *"think about how to tell the man, the soldier, or the vehicle that it is inside a lift cabin or on the platform"* |
 
 ## 1. INVENTORY *(queries run `2026-12-19`)*
@@ -86,8 +88,30 @@ related-designs:
 | ④ | can vehicles stand in it? | a hull reads decks first (`HullPointZ` → `DeckSurfaceAt`) and its wall test goes through `IWorldQuery` | a moving building's decks and walls in the query serve vehicles with no vehicle-side change (§7.1); a vehicle driving onto a frame needs a link, like a man |
 | ⑤ | can a rider just copy the frame's last move? | people and ground vehicles move BEFORE aircraft in one phase (`SimHostCoreLogicPack.cs:149`, `:152`) ⇒ one tick behind, ~1 m at 70 m/s | the carry pass runs after every mover (§7.3) |
 | ⑥ | can paths be found inside a ship / aircraft? | the provider holds one world mesh per layer (`DotRecastNavmeshProvider.cs:269`, a dictionary of meshes) ⇒ a second provider over a mesh baked in the frame can be built | ⚠ routing a rider's path query to it: not measured — first step of the navigation item (§9) |
-| ⑦ | does a door close only when its doorway is clear? | searched the door code: no occupancy check before closing | built with the lift (§7.5) |
+| ⑦ | does a door close only when its doorway is clear? | searched the door code: no occupancy check before closing | built with the lift (§7.5, §7.10) |
 | ⑧ | does anything move a ship? | `MotionDomain.Naval` exists, marked "later" (`Locomotion.cs:17`); no model | a ship is a framed entity a naval model will move; until then it can be moved by a track (a path) |
+
+## 2b. Independent review — findings and where they are answered *(`2026-12-19`)*
+
+An independent reviewer read this design against the code: 13 findings, 10 confirmed in code. The two that changed the design most were
+re-checked (`BallisticsSystem.cs:304, :345`; `EmbarkedStateSystem.cs:24`).
+
+| # | finding | answered in |
+|---|---|---|
+| R1 | a round stops at the ground by its OWN point test (`BallisticsSystem.cs:304`, `:345`), not the sight trace ⇒ nobody could fire into a tunnel mouth | §4 — one shared `InEarth(point)` test, used by the trace AND ballistics |
+| R2 | more ground readers: drone impact (`DroneImpactSystem.cs:110`), the crater trace (`GroundDamage.cs:362`, `TerrainWorld.cs:929, :937`), the river step (`CarKinematicsSystem.cs:1075`), spawn points (`SpawnPoints.cs:72, :114`), cover points (`TerrainCoverProvider.cs:135`), the under-fire eye (`UnderFireSight.cs:48, :54`) | §4 table |
+| R3 | craters skip any building footprint in 2-D (`GroundDamage.cs:205-221`) ⇒ no craters over a tunnel gives it away | §4 — height test; a crater deeper than the earth over a room breaks into it |
+| R4 | "which building am I in" is 2-D (`BuildingLayout.cs:457`; 9 callers: sound, room alert, aim point, terrain-change check) | §4 — a height argument; the callers audited |
+| R5 | `EmbarkedStateSystem` already carries seated passengers, in Input, a frame early ⇒ a separate rider carry would be a second one | §7.3 — ONE carry after all motion for seats and `Aboard` |
+| R6 | `DoorStates` is immutable once returned and held per batch; a table changing every tick breaks it or allocates | §7.1 — frame poses in their own double-buffered per-tick array, beside the bundle |
+| R7 | door bits would be a second door system (and walls out of reach of breaching) | §7.5 — frame doors and panels in the EXISTING door and damage tables, keyed (frame, index) |
+| R8 | rooms are cached per static building ⇒ a ship's cabins are no rooms | §7.1 — one room layout per template, asked in frame coordinates |
+| R9 | aircraft write pitch and roll | §7.2a — tilted floors, men upright, the prone follow the tilt (D-10) |
+| R10 | replication / save / a destroyed frame undesigned; `Entity` handles do not cross nodes | §7.7 |
+| R11 | off-mesh links exist only in the bake (`RecastNavmeshBaker.cs:708`) | §7.4 — boarding a moving frame is a behaviour step; lift links stay (the shaft is static) |
+| R12 | the walk, trajectories, look and impact systems are world-space; items, bodies, grenades never marked | §7.4, §7.10 |
+| R13 | a moving wall sweeping a man; 1 cm of earth stops everything; the ceiling-below-ground invariant; a stale § reference; no module diagram for §7 | §7.10, §4 (minimum earth), header fixed, §7.11 |
+| ✓ | the reviewer also showed the ground mesh ALREADY has an exclusion-polygon cut (`GroundBins._cutPolys`, `TerrainWorldMesh.cs:420-470`) | §4 — the volume clip EXTENDS it |
 
 ## 3. The model
 
@@ -154,13 +178,22 @@ flag, and a tunnel is a template generator, not a new piece kind.*
 
 | reader | today | with the rule |
 |---|---|---|
-| sight / fire / blast — `TerrainHeightGrid.Crosses` via `TerrainWorld.GroundCrosses` | a line dipping under the ground is blocked; an END under the ground ⇒ "malformed", never blocked | the line is blocked where it is under the ground **and outside every volume**. An end inside a volume is legal. An end under the ground outside every volume stays malformed |
+| ⭐ **the one test — `InEarth(point)`** | — | NEW on the world: a point is in earth when it is under the ground AND outside every volume. Every reader below asks it; ⛔ no reader re-derives it |
+| sight / blast — `TerrainHeightGrid.Crosses` via `TerrainWorld.GroundCrosses`, and the crater trace `CraterTable.GroundCrosses` (`GroundDamage.cs:362`, used at `TerrainWorld.cs:929, :937`) | a line dipping under the ground is blocked; an END under the ground ⇒ "malformed", never blocked | the line is blocked where it is `InEarth`. An end inside a volume is legal. An end under the ground outside every volume stays malformed. Both traces |
+| fire — `BallisticsSystem` (`:304`, `:345`) | a round stops where it passes under `GroundHeightAt` | stops where it passes into earth (`InEarth`): into a tunnel mouth it flies on; inside a tunnel it stops at the earth ceiling and walls |
+| drones — `DroneImpactSystem` (`:110`) | crashes at `GroundHeightAt` | crashes into earth (`InEarth`): an FPV drone can fly into a dugout's doorway |
+| craters — `GroundDamage` (`:205-221`) | skipped over any building footprint (2-D) | skipped only where the burst is over a building's FLOOR at its height; a crater whose depth reaches a volume's ceiling BREAKS INTO it (the volume's top is opened there: a hole in the ground, drawn, and sight/fire pass) |
+| the river step — `CarKinematicsSystem` (`:1075`) | refused under a river footprint at the ground | not refused inside a volume (a tunnel under a river) |
+| spawn / cover / under-fire eye — `SpawnPoints` (`:72, :114`), `TerrainCoverProvider` (`:135`), `UnderFireSight` (`:48, :54`) | at the surface | at the floor the query names (`SurfaceZ` with the level / the asker's height); cover points generated on buried floors too |
+| which building — `BuildingLayoutCache.BuildingAt` (`BuildingLayout.cs:457`; 9 callers incl. `SoundPaths`, `RoomAlert`, `AimPoint`, `TerrainChangeCheck`) | 2-D footprint test | takes the height: inside only between the building's lowest floor and its top. Each caller passes its z |
 | standing — `SurfaceZCore` | ground + floors within the step | unchanged for floors. The ground is no candidate where the point is inside a volume and the ground there lies between its floor and ceiling (the ground passing through a room is not a floor) |
 | levels — `SurfacesAt` | ground = level 0, floors below = −n | unchanged |
-| navmesh soup — `TerrainWorldMesh.AddGroundCell` | every ground cell's two triangles (cells ≥ 2 m) | a cell whose ground passes between a volume's floor and ceiling is CLIPPED: the part inside the volume's footprint is cut out and the rest is emitted as triangles (the ground there is no floor and no obstruction) |
+| navmesh soup — `TerrainWorldMesh.AddGroundCell` | every ground cell's two triangles (cells ≥ 2 m); cells under a solid or water dropped by `GroundBins` (`_cutPolys`, `:420-470`) | ⭐ EXTEND `GroundBins`' cut (no second mechanism): a volume's footprint joins the cut polygons wherever the ground lies between its floor and ceiling, and the cut CLIPS the cell (the part outside emitted as triangles) instead of dropping it by its centre |
 | the slope rule — `GroundGrade.OnGround` | a man within 0.15 m of the ground at both ends of a step meets the 45° rule (`CarKinematicsSystem.cs:1052`) | inside a volume, the ground between its floor and ceiling is not "the ground" — `OnGround` says no, so the trench wall over a tunnel opening cannot hold a man on the threshold (§2a ①) |
 | the drawn ground (editor) | the same soup | the same cut, so the ground shows a hole where it passes through a room or a doorway |
 | the wire (gateway) | parts | `BuriedVolume` sent as a part, so the IG punches its landscape where the ground lies inside it and draws the building as today |
+
+⭐ **Minimum earth (D-11).** A buried volume places only where the ground over it is at least `MinEarthCover` (1.0 m) above its ceiling — except within `MouthLength` (2 m) of an opening, where the passage may rise to its doorway (§6). ⛔ Refused at placement with the shortfall named. It also keeps the invariant the navmesh needs: the ground over a floor is ≥ the agent height (1.8 m) above it, so the overhead ground never closes a passage.
 
 ⭐ **Cost — the hot path.** The rule is checked only where the trace already found the line under the ground: a short list of volumes, an
 AABB test, then a footprint test. A world with no buried building skips it (an empty array). Nothing allocates (R-2084).
@@ -202,14 +235,34 @@ graph TD
 
 *Every reader is reached through the world the terrain is built into once. No per-frame system is added for buried buildings; they are static.*
 
-## 6. The side dugout as the first use
+## 6. The side dugout as the first use — a buried room, NOT a hole *(user, `2026-12-19`)*
 
-The CE-3590 v1 shape (a carve to board level, a thin roof) is **replaced**. The new side dugout is:
-- a one-room buried building: floor at the board level − the step, about 2 m headroom, earth walls (`log-earth`), no roof (the ground is the cover);
-- a 1 m infantry tunnel from the boards' edge to its door;
-- a short ramp in the tunnel from the board level down to the floor (D-5's step down).
+> 🔒 *"how will we solve the dugout on the side of the trench? Will it be a classical hole with the flat roof and the side opening as large as
+> the 1 meter grid allows?"*
 
-Unreal-ig's addendum 2 asks for exactly this: a room under untouched ground entered by a doorway in the trench wall.
+⭐ **No hole, and the 1 m grid does not limit it.** A volume is a polygon with a floor and a ceiling, tested exactly; the height grid is never
+dug. The grid's only role is drawing: the editor's ground mesh is clipped to the polygon (§4), and Unreal's landscape hole is the IG's
+resolution. The doorway is as wide as the passage (1.0 m).
+
+| piece | value | why |
+|---|---|---|
+| the trench | boards at natural − 1.5 (`DitchPresets.BoardDepth`) | existing |
+| the doorway in the trench wall | 1.0 m wide; its lintel at natural − 0.1 (1.4 m over the boards — the "~0.9 × 1.4 m" of unreal-ig's addendum 2) | the top of the trench wall stays whole |
+| the step at the mouth | the passage floor steps 0.4 m below the boards just inside (one `MaxStepHeight`) | gives 1.8 m clearance under the lintel — the infantry navmesh agent's height (`RecastNavmeshBaker.cs:75`) |
+| the passage | 1.0 × ~2.5 m, stairs or a ramp down 1.1 m (~25°, under the 45° rule) | it descends until the earth over it reaches 1 m (the `MouthLength` exception, §4) |
+| the room | 4 × 3 m, floor at natural − 3.0, 2.0 m headroom ⇒ ceiling at natural − 1.0 | 1 m of earth over it (D-11) |
+| walls | `log-earth` building walls (the template's), no roof | the ground is the cover; the IG draws a timber ceiling under it |
+
+```mermaid
+graph LR
+    B[trench boards, natural -1.5] -->|doorway 1.0 x 1.4, lintel at -0.1| M[mouth: step down 0.4 to -1.9]
+    M -->|passage 2.5 m, down 1.1 m| R[room 4 x 3, floor -3.0, ceiling -1.0, 1 m of earth over]
+```
+
+*What the picture shows: every height the man passes, so the 1.8 m clearance at the mouth and the 1 m of earth over the room can be checked
+in one look.*
+
+The CE-3590 v1 shape (a carve to board level, a thin roof) is **replaced**.
 
 ## 7. Moving buildings — lifts, platforms, cabins, ships, transport aircraft
 
@@ -231,7 +284,7 @@ else differs: storeys, rooms, walls, doors, windows, stairs, floors come from th
 | a transport aircraft | two storeys (cargo deck, upper deck), a ramp | an `Air` body — `AirMotionModule` |
 | a truck bed, a flatcar | a floor ring | a ground vehicle — `GroundKinematicsModule` |
 
-⇒ ⭐ **one new world piece-source (the moving-building table), one rider component, one carry pass.** Every kind above is data: a template + a
+⇒ ⭐ **one new world piece-source (the moving-building table), one rider component, one carry pass (the existing seat carry, moved and widened).** Every kind above is data: a template + a
 TKB / scenario field naming it on the entity. The buried building (§3) and the moving building are the same template with a different placement.
 
 ```mermaid
@@ -247,39 +300,38 @@ classDiagram
     class FramedBuilding {
       <<new, unmanaged, recorded, on the moving entity>>
       Template : FixedString32
-      Doors : ulong  door bits
     }
     class FramePieces {
       <<new, built once per template>>
       local prisms, panels, walkables, door leaves
       local navmesh
     }
-    class MovingBuildingTable {
-      <<new, per view, in DoorStates>>
-      FramePieces placed by each entity Transform
-      SurfaceAt  Blocks  DeckAt
+    class FramePoses {
+      <<new, per view, double-buffered, stamped by tick>>
+      each framed entity: pose, world box
+      SurfaceAt  Blocks  DeckAt via FramePieces
     }
     class DoorStates {
-      <<existing>>
+      <<existing, immutable once returned>>
       Doors Decks Solids Craters
-      +Moving : MovingBuildingTable  NEW
+      frame doors keyed frame and index
     }
     class Aboard {
       <<new, unmanaged, recorded, replicated>>
-      Frame : Entity
+      Frame : EntityRef
       Local : Vector3
       LocalYaw : float
     }
-    class RideCarrySystem {
-      <<new, after every motion system>>
-      world pose of each rider = Frame transform x Local
+    class CarrySystem {
+      <<moved from EmbarkedStateSystem, after every motion system>>
+      seats and Aboard, by frame depth
     }
     TerrainBuildingExpander --> FramePieces : expands at the origin
     FramedBuilding --> FramePieces : by template
-    DoorStates *-- MovingBuildingTable
-    MovingBuildingTable ..> FramedBuilding : the entity Transform, this tick
+    FramePoses ..> FramedBuilding : the entity Transform, this tick
+    FramePoses ..> DoorStates : door state of frame doors
     Aboard --> FramedBuilding : the frame he stands in
-    RideCarrySystem ..> Aboard
+    CarrySystem ..> Aboard
 ```
 
 *What the picture shows: the static world and a moving building share the expander and the template; only WHERE the pieces stand differs
@@ -287,7 +339,7 @@ classDiagram
 
 ### 7.1 The table and its readers
 
-`MovingBuildingTable` holds, per framed entity, its `FramePieces` and its transform this tick. Every reader that already takes the per-view
+`FramePoses` holds, per framed entity, its `FramePieces` and its transform this tick. Every reader that already takes the per-view
 `DoorStates` (`TerrainObjects.cs:68`) reads it too, through the same entry points, so no caller changes:
 
 | reader | uses the moving building as |
@@ -295,12 +347,24 @@ classDiagram
 | `SurfaceZCore` / `SurfacesAt` (men) and `DeckHeight` / `HullPointZ` (vehicles, `TerrainWorld.cs:532`) | floors and decks in world space — a man stands on a ship's deck, a truck on a ferry's car deck |
 | `SegmentBlocked` | its walls, closed doors and leaves block sight and fire; its openings let them through |
 | `CrossesClosedBarrier` / `HullClearance.StepBarrier` | its walls and closed doors stop a step |
-| the room survey | its rooms are rooms (a ship's cabin is cleared like a house room) |
+| the room survey | ⭐ one room layout PER TEMPLATE (`BuildingLayout.Derive` over the template's frame pieces, cached by template), asked in frame coordinates — the cache today is per static building (`BuildingLayout.cs:436-440`, R8). A ship's cabin is then cleared like a house room |
+
+⭐ **Where the poses live (R6).** `DoorStates` is immutable once returned and may be held for a whole batch (`TerrainObjects.cs:60-66`); a background snapshot must not see live state. ⇒ the per-tick poses are NOT in the bundle: `FramePoses` is its own per-view array, DOUBLE-BUFFERED and stamped with the tick it was written for; a reader asks the pose array for its view's tick. The bundle keeps only what changes rarely (which templates exist). Rail: a background snapshot sees the poses of ITS tick.
 
 📐 **Cost (R-2084):** the pieces are NEVER moved. Each template's `FramePieces` carry their own spatial index in the frame's coordinates,
 built once. The table holds only each framed entity's transform and world box, refilled in place each tick (no allocation). A query tests the
 box, transforms the point or segment into the frame, and asks the local index. So a carrier with hundreds of rooms costs one transform
 per query that reaches it, and a world with no framed entity has an empty table.
+
+### 7.2a Tilted floors (D-10)
+
+| | rule |
+|---|---|
+| a floor | is asked in the frame's coordinates (the deck is flat there) and returned in world space: the height of the TILTED deck under the man's (x, y) |
+| a man standing | stays UPRIGHT (world vertical); his feet on the tilted deck. The 45° rule and the ledge rule read the deck's grade in the FRAME (a flat deck is walkable however the ship rolls) |
+| a man lying, a body, an item | follows the deck's tilt — the way a vehicle's hull follows the terrain's slope today |
+| `Aboard` | holds `Local` (position) and `LocalYaw`; his world pose = frame pose × Local, then made upright (prone: the frame's pitch and roll kept) |
+
 
 ### 7.2 The rider — `Aboard`, NOT `IsEmbarkedTag` (D-7)
 
@@ -310,12 +374,15 @@ per query that reaches it, and a world with no framed entity has an empty table.
 | movement | skipped by `CarKinematicsSystem` (`:243`) | walks normally; every step traced against walls (§7.4) |
 | seen / hit | hidden when the cabin is enclosed | seen and hit through the building's openings, like in a house |
 | position | the carrier's seat offset | `Local` (his pose in the frame); world = frame transform × `Local` |
-| set by | `EmbarkExecutor` | his own movement step: the floor under his feet belongs to a framed entity ⇒ added WITH its value; a floor of the world ⇒ removed |
+| set by | `EmbarkExecutor` | his own movement step: the floor under his feet belongs to a framed entity ⇒ added WITH its value; a floor of the world ⇒ removed. ⭐ And at SPAWN, DROP and DEATH: an item put down, a body falling, a placed charge, a thrown grenade coming to rest on a frame's floor are marked by the system that makes them (R12) |
 | a vehicle | — | the same component (a truck on a ferry, a jeep in the aircraft's cargo deck) |
 
 ⭐ Seats stay for what they are (a pilot, strapped-in troops, a paradrop jump order). A man can be seated or aboard, never both.
 
-### 7.3 Order in the frame — **the carry runs after every mover**
+### 7.3 Order in the frame — **ONE carry, after every mover (seats and `Aboard`)**
+
+📐 **Measured (R5):** `EmbarkedStateSystem` (`EmbarkedStateSystem.cs:24`, Input phase) already carries SEATED passengers every frame — only where this node owns the passenger's position, kills them when the vehicle dies — and it is declared in every host by `CoreInfrastructureCapabilities.Interactions` (`CoreInfrastructureCapabilities.cs:152`). It runs a frame early (documented). ⇒ ⛔ no second carry: its carry MOVES into one `CarrySystem` at the end of PostSimulation that serves both seats (the seat formula `station.Place`, unchanged) and `Aboard` (frame × Local), walking the frame tree by DEPTH (§7.9). Its tagging/untagging stays where it is.
+
 
 📐 **Measured:** people and ground vehicles move BEFORE aircraft, in the same phase (`SimHostCoreLogicPack.cs:149` then `:152`). A rider who
 copied the frame's LAST move would lag one tick: ~1 m at 70 m/s. ⇒ the standard order (a character ticks after its movement base):
@@ -324,8 +391,8 @@ copied the frame's LAST move would lag one tick: ~1 m at 70 m/s. ⇒ the standar
 sequenceDiagram
     participant CK as CarKinematicsSystem (riders walk, ground vehicles drive)
     participant AM as AirMotionModule / TrackMotionSystem (frames move)
-    participant RC as RideCarrySystem (riders, own entity)
-    participant T as MovingBuildingTable
+    participant RC as CarrySystem (seats and Aboard, by depth, own entity)
+    participant T as FramePoses
     Note over CK: frame start, every frame where it was at the end of the last
     CK->>T: floor and walls of my frame, at its frame-start pose
     CK->>CK: walk, step traced, Local updated
@@ -347,13 +414,14 @@ traced against closed barriers (`CarKinematicsSystem.cs:1094`). A moving buildin
 | every step of a man `Aboard` is traced | against the frame's walls and closed doors (the CE-2304 trace, for every step, not only bent ones) |
 | paths inside a big frame (ship, aircraft) | a NAVMESH BAKED ONCE PER TEMPLATE in its own frame (`FramePieces`), queried in local coordinates. 📐 `DotRecastNavmeshProvider`'s constructor takes any meshes (`:269`), so a second provider per template can be built; ⚠ pointing a rider's path query at it is not measured — the build's first navigation step |
 | small frames (a lift cabin, a platform) | no navmesh: a straight walk to a point in the frame, guarded by the trace |
-| moving between frames | off-mesh links: the lift links of §7.6, and a link from a quay / ramp to a ship's or aircraft's door when it is stopped there |
+| moving between frames | lift links (§7.6 — the shaft is static, so its links are baked). ⛔ A link to a SHIP's or AIRCRAFT's door cannot exist: off-mesh links are written only at bake time (`RecastNavmeshBaker.cs:708`, R11) ⇒ boarding / leaving a moving frame is a BEHAVIOUR step: walk to its door point in world space, step aboard, continue on the frame's mesh |
+| paths, trajectories, look, impact | ⚠ world-space today (the trajectory pool, formation targets, steering, `LookFollowSystem`, `VehicleImpactSystem`, `PathTraceSystem`). ⭐ A path planned on a frame's mesh is STORED in frame coordinates and turned into world points each tick by the frame's pose; within one tick every system sees the frame at its tick-start pose, so they agree; the carry then moves everything together. The build lists every world-space consumer first (item 7) |
 
 ### 7.5 Doors and openings
 
 | | rule |
 |---|---|
-| the frame's own doors (a cabin's inner door, a ship's hatches, an aircraft ramp) | bits in `FramedBuilding.Doors`; the table builds their leaves at the frame's pose. Plain openings need nothing |
+| the frame's own doors (a cabin's inner door, a ship's hatches, an aircraft ramp) | ⭐ the EXISTING door mechanism (R7): `DoorState` entities, `DoorCommandSystem`, `DoorPassageSystem`, `NavDoorways` — each frame door keyed (frame entity, door index in the template) instead of a world door index. Its walls in the existing damage table keyed the same way, so breaching reaches them. ⛔ No door bits. Plain openings need nothing |
 | landing doors | doors of the STATIC building that holds the shaft (existing door entities) |
 | the interlock | a lift leaves a stop only with its door and the landing door shut; ⚠ **a door that closes only when its doorway is clear does not exist** (searched: no occupancy check before a door closes) ⇒ built with the lift |
 
@@ -366,13 +434,16 @@ traced against closed barriers (`CarKinematicsSystem.cs:1094`). A moving buildin
 | lift links | off-mesh links between every pair of stops, new flag `Lift`, opened for men and for vehicles that fit (the `Jump` / `Climb` precedent, `NavDoorways.cs:620`) |
 | the ride step | on `OffMeshTraversalStartedEvent` for a `Lift` link: call the car, wait for the doors, walk in, wait for the stop, walk out. Behaviour code ⇒ behaviours lane (or a generic crossing step they review) |
 
-### 7.7 Across nodes
+### 7.7 Across nodes, save, and a destroyed frame (R10)
 
-`Aboard.Local` is replicated, so another node shows the rider at ITS replica of the frame × his local pose — the standard answer (relative
-movement replicated on a moving base). Without it, a rider and a frame owned by different nodes would drift apart by the two replicas'
-smoothing. ⚠ Ownership of riders vs. frames is not measured beyond this; checked in the build on a split cluster.
-
-
+| | rule |
+|---|---|
+| the handle | `Aboard.Frame` is an `EntityRef` (`EntityRef.cs:26`), never a raw `Entity` (a local handle means nothing on another node) |
+| who carries | ⭐ the node that OWNS the rider's position carries him (the existing seat rule, `EmbarkedStateSystem`); the world transform replicates as today |
+| the replica's display | a receiver that holds the frame's replica and `Aboard` draws the rider at its frame replica × `Local` (presentation only), so the rider does not drift from the frame by two separate smoothings |
+| save / load | `Aboard` saved with its frame as a link — the `IsEmbarkedTag` translator's shape (`IsEmbarkedTagTranslator`) |
+| a frame destroyed or collapsing | seated riders: as today (they die with the vehicle). `Aboard` riders: removed; they fall to the surface below (`DescentModels.SurfaceBelow`) and the fall rules apply. Items and bodies the same |
+| proof | a split cluster: a rider owned on one node, the frame on another — he stays inside the cabin on both (item 5) |
 
 ### 7.8 The frame's own look — the hull from outside, the rooms from inside *(user, `2026-12-19`)*
 
@@ -403,7 +474,7 @@ itself be `Aboard` another frame (a train car in a tunnel is NOT aboard anything
 | a train in a tunnel | the tunnel is a STATIC buried building (the world frame); each car is a vehicle entity on a track with a framed cabin. A man in a car is `Aboard(car)`. The car's floor is above the tunnel's floor, so `SurfaceZ` (highest within the step) puts him on it; the car's walls and the tunnel's walls both block; the ground does not count inside the tunnel's volume (§4) |
 | walking from car to car | the end openings of coupled cars meet within a step; the floor under his feet changes frame, so his own step re-marks him `Aboard(the next car)` — the same rule as stepping out of a lift |
 | a jeep in an aircraft, a lift cabin in a ship, a plane on a carrier's deck | the inner frame is `Aboard` the outer one; a man in it is `Aboard` the inner one |
-| the carry | `RideCarrySystem` runs **by depth**: frames aboard nothing first, then what stands in them, then what stands in those (each pass per-entity, writing only itself). A man in a jeep in an aircraft is placed after the jeep, the jeep after the aircraft. Depth capped (4) — a deeper chain is refused at boarding |
+| the carry | `CarrySystem` (§7.3) runs **by depth**: frames aboard nothing first, then what stands in them, then what stands in those (each pass per-entity, writing only itself). A man in a jeep in an aircraft is placed after the jeep, the jeep after the aircraft. Depth capped (4) — a deeper chain is refused at boarding |
 | sight and fire | a ray is tested against every frame whose box it crosses, in any order: the walls of the car, of the tunnel and of the world all block |
 
 ```mermaid
@@ -426,6 +497,33 @@ graph TD
 *What the picture shows: one tree of frames rooted in the world; the carry walks it top-down by depth; nothing in it is specific to trains,
 ships or aircraft.*
 
+
+### 7.10 Moving walls and men (R13)
+
+| | rule |
+|---|---|
+| a lift / train car | moves only when its door's doorway, the landing door's doorway and its own swept path are clear of men and things; a door closes only when its doorway is clear (new, with the lift) |
+| a free mover (ship, aircraft) | is not held by men. After the carry, a man or thing left INSIDE a frame's solid (a hull drifting against a man on the quay) is pushed out to the nearest free point — the standard depenetration — and nothing is ever left inside a wall |
+
+### 7.11 Who registers what, and who calls it each frame
+
+```mermaid
+graph TD
+    CIC[CoreInfrastructureCapabilities.Interactions - declared by every host plan] --> ES[EmbarkedStateSystem - Input: tag / untag only]
+    CIC --> CS[CarrySystem - end of PostSimulation: seats + Aboard, by depth]
+    SP[SimHostCoreLogicPack - SimHost, editor muscle] --> GK[GroundKinematicsModule: CarKinematicsSystem]
+    SP --> AM[AirMotionModule]
+    SP --> TM[TrackMotionSystem - lifts, trains]
+    GK --> CS
+    AM --> CS
+    TM --> CS
+    CS --> FP[FramePoses - per view, double-buffered]
+    FP --> Q[TerrainWorldQuery readers: SurfaceZ, SegmentBlocked, StepBarrier, ballistics]
+```
+
+*What the picture shows: the carry is in the cross-role set every host declares, so no host can run frames without it; it runs after the three
+motion sources. ⚠ Not drawn as measured: whether CGF composes `SimHostCoreLogicPack`'s motion systems — the build checks it before item 5.*
+
 ## 8. On the wire and in the IG
 
 | what | how |
@@ -438,11 +536,11 @@ ships or aircraft.*
 
 | # | item | proof (rails red-proved; scenario rows) |
 |---|---|---|
-| 1 | `BuriedVolume` + `Placement.Buried` + the ground rule in the trace and `SurfaceZCore` | sight and fire from outside into a buried room blocked; from the trench straight through a tunnel opening clear; 1.5 m beside the opening blocked; from above blocked; a world without volumes: the same answers as before and 0 B per steady query |
+| 1 | `BuriedVolume` + `Placement.Buried` + `InEarth` + every §4 reader (traces, ballistics, drones, craters, river, spawn, cover, `BuildingAt`) + minimum earth | sight AND a fired round from outside into a buried room blocked; a round into a tunnel mouth flies on; an FPV drone flies into a dugout doorway; a crater over a tunnel; a man walks a tunnel under a river; from the trench straight through a tunnel opening clear; 1.5 m beside the opening blocked; from above blocked; a world without volumes: the same answers as before and 0 B per steady query |
 | 2 | the navmesh / drawn-ground cut | a path from the trench into the room exists and passes the opening; no path elsewhere; the ground around unchanged (heights sampled before and after) |
 | 3 | the tunnel feature (presets) + the side dugout rebuilt on it | `front-side-dugout`: the runner reaches the floor; realism row: a man inside is never seen except through the doorway |
 | 4 | an underground building template with a stair shaft to a surface hut | the room survey clears an underground room (ClearRoom); a scenario: a squad through a trench tunnel into a two-storey underground building |
-| 5 | `FramedBuilding` + `FramePieces` + `MovingBuildingTable` in `DoorStates` + `Aboard` + `RideCarrySystem` + `TrackMotionSystem` | a man rides a platform and a cabin between floors and walks out; he cannot leave through a wall or a shut door; seen only through the openings; on an aircraft at 70 m/s he stays inside the cabin (no lag); 0 B per steady frame; `stepped-hash.py --threads 1,4,8` equal |
+| 5 | `FramedBuilding` + `FramePieces` (with the room layout per template) + `FramePoses` + `Aboard` + `CarrySystem` (the seat carry moved in) + `TrackMotionSystem` + frame doors in the door tables + depenetration | a man rides a platform and a cabin between floors and walks out; he cannot leave through a wall or a shut door; seen only through the openings; on an aircraft at 70 m/s he stays inside the cabin (no lag), upright on its banked floor; a seated jeep crew in the aircraft stays in the jeep; a split cluster keeps him inside on both nodes; 0 B per steady frame; `stepped-hash.py --threads 1,4,8` equal |
 | 6 | lift links + doors that close only when clear + the ride step | an AI man ordered to another floor rides the lift; a train car carries men between two stations |
 | 7 | the local navmesh per template | an AI man aboard a two-storey transport aircraft walks from the cargo deck up the stairs to the upper deck while it flies |
 | 7a | vehicles aboard | a jeep drives up the ramp into the aircraft and is carried; a truck on a flatcar |
