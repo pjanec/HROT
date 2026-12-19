@@ -1010,7 +1010,7 @@ namespace Fdp.Toolkit.Terrain.Tests
 
         /// <summary>
         /// ⭐⭐ A bunker on 2 m ground, its door to the NORTH (compass heading 0): ONE building of template <c>bunker</c> whose floor is the trench's board level (ground − 1.5 m), the pit dug under it, its one
-        /// door on the north side, and a 0.7 m <c>log-earth</c> roof on its 2 m walls labelled <c>dugout-roof/…</c>. 🔴 Red-proofs: the base not sunk ⇒ the floor at the ground · the door wall
+        /// door on the north side, and a 0.7 m <c>log-earth</c> roof on its 2.2 m walls (CE-3700) labelled <c>dugout-roof/…</c>. 🔴 Red-proofs: the base not sunk ⇒ the floor at the ground · the door wall
         /// not turned to the heading ⇒ the door south.
         /// </summary>
         [Fact]
@@ -1035,7 +1035,7 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.True(door.Center.Y > at.Y + 1f && MathF.Abs(door.Center.X - at.X) < 0.5f, $"the door faces the heading (north): {door.Center}");
             var roof = Assert.Single(w.Prisms, p => p.Label == DitchPresets.DugoutRoofLabel + "/bk");
             Assert.Equal("log-earth", roof.Material?.Name);
-            Assert.Equal(ground - DitchPresets.BoardDepth + 2f, roof.BaseZ, 2);
+            Assert.Equal(ground - DitchPresets.BoardDepth + 2.2f, roof.BaseZ, 2);   // ⭐ CE-3700 — the bunker's storey is 2.2 m (was 2.0)
             Assert.Equal(DitchPresets.BunkerRoofThickness, roof.TopZ - roof.BaseZ, 2);
             Assert.True(TerrainWorldQuery.IsClosedBarrier("prism", null, roof.Label), "the burst is on the roof, the man under it");
         }
@@ -1055,7 +1055,7 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.Equal(ground - DitchPresets.BoardDepth, building.BaseZ, 2);
             var roof = Assert.Single(parts, p => p.Label == DitchPresets.DugoutRoofLabel + "/bk");
             Assert.Equal("log-earth", roof.Material);
-            Assert.Equal(ground - DitchPresets.BoardDepth + 2f, roof.BaseZ, 2);
+            Assert.Equal(ground - DitchPresets.BoardDepth + 2.2f, roof.BaseZ, 2);   // ⭐ CE-3700 — the bunker's storey is 2.2 m (was 2.0)
 
             int bi = w.Buildings.ToList().FindIndex(x => x.Template == DitchPresets.BunkerTemplate);
             var layout = BuildingLayout.Derive(w, bi);
