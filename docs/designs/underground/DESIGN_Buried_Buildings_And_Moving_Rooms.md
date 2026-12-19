@@ -17,6 +17,7 @@ related-designs:
   - ../../DESIGN_Terrain_Height.md — OWNS the height grid and the ground trace (H2); §4 here changes what the trace counts as earth
   - ../engineering/DESIGN_Bridge_Laying.md — §3 OWNS entity-owned walkable decks per view (DeckTable); the moving-room table (§7) is its moving sibling
   - ../../DESIGN_Entity_Interactions.md — §7 OWNS embarking (IsEmbarkedTag = a SEAT); §7.3 here says why a lift rider is NOT embarked
+  - ../IG/DRAFT_Unreal_Image_Generator.md — U-35 OWNS how Unreal draws a buried volume (the landscape cut in MF_HrotGroundCut, the room from inside)
   - ../modern-front/DESIGN_Earthworks_V_Trench.md — §8 V-2 OWNS the climb links (CE-13037), the precedent for the lift links (§7.6)
 -->
 # Buried buildings, tunnels and moving buildings

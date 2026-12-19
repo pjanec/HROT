@@ -52,6 +52,7 @@ void UHrotGroundChange::Reset()
 {
 	{ TArray<FString> Keys; CellBowls.GetKeys(Keys); for (const FString& K : Keys) DropBowls(K); }
 	PendingPatches.Reset(); PendingCells.Reset(); Patches.Reset(); Cells.Reset(); Dirty.Reset();
+	BuriedRows.Reset(); bBuriedDirty = true;   // U-35: the cut cleared; the new world's buried parts set it again
 	if (Tex && W > 0 && H > 0) Dirty.Add(FIntRect(0, 0, W, H));   // the texture back to zero on the next Tick (the landscape keeps referencing it)
 }
 
@@ -122,11 +123,7 @@ bool UHrotGroundChange::EnsureTexture()
 	// the landscape's parameter setters act only on its per-component dynamic instances, made at registration when bUseDynamicMaterialInstance
 	// (LandscapeBlueprintSupport.cpp:49, Landscape.cpp:2498) - our looks are saved without it: switch it on and re-register (measured: without
 	// this the texture held the right values and the ground was drawn unchanged)
-	if (!Land->bUseDynamicMaterialInstance)
-	{
-		Land->bUseDynamicMaterialInstance = true;
-		for (ULandscapeComponent* C : Land->LandscapeComponents) if (C) C->ReregisterComponent();
-	}
+	EnsureDynamicInstances();
 	int32 Mids = 0;
 	for (ULandscapeComponent* C : Land->LandscapeComponents) if (C) Mids += C->MaterialInstancesDynamic.Num();
 	UE_LOG(LogHrotGround, Display, TEXT("ground change: %d dynamic material instances on %d components"), Mids, Land->LandscapeComponents.Num());
@@ -142,6 +139,46 @@ bool UHrotGroundChange::EnsureTexture()
 	bBound = true;
 	UE_LOG(LogHrotGround, Display, TEXT("ground change: texture %d x %d (%.0f MB) bound to the landscape material"), W, H, double(W) * H * 4 / 1048576.0);
 	return true;
+}
+
+void UHrotGroundChange::EnsureDynamicInstances()
+{
+	if (!Land.IsValid() || Land->bUseDynamicMaterialInstance) return;
+	Land->bUseDynamicMaterialInstance = true;
+	for (ULandscapeComponent* C : Land->LandscapeComponents) if (C) C->ReregisterComponent();
+}
+
+void UHrotGroundChange::UploadBuried()
+{
+	// U-35: a small float texture (MaxBuriedTriangles x 2, RGBA32F, nearest) read texel by texel by MF_HrotGroundCut's buried test
+	if (!Land.IsValid()) return;
+	const int32 N = FMath::Min(BuriedRows.Num() / 2, MaxBuriedTriangles);
+	if (BuriedRows.Num() / 2 > MaxBuriedTriangles)
+		UE_LOG(LogHrotGround, Warning, TEXT("buried: %d triangles, the cut holds %d - the rest are not cut"), BuriedRows.Num() / 2, MaxBuriedTriangles);
+	if (!BuriedTex)
+	{
+		if (N == 0) { bBuriedDirty = false; return; }   // nothing buried, nothing bound: the material's default is no cut
+		BuriedTex = UTexture2D::CreateTransient(MaxBuriedTriangles, 2, PF_A32B32G32R32F, TEXT("HrotBuried"));
+		if (!BuriedTex) return;
+		BuriedTex->SRGB = false; BuriedTex->Filter = TF_Nearest; BuriedTex->AddressX = TA_Clamp; BuriedTex->AddressY = TA_Clamp; BuriedTex->NeverStream = true;
+		FTexture2DMipMap& Mip = BuriedTex->GetPlatformData()->Mips[0];
+		void* Data = Mip.BulkData.Lock(LOCK_READ_WRITE);
+		FMemory::Memzero(Data, size_t(MaxBuriedTriangles) * 2 * sizeof(FVector4f));
+		Mip.BulkData.Unlock();
+		BuriedTex->UpdateResource();
+	}
+	FVector4f* Data = new FVector4f[MaxBuriedTriangles * 2];
+	FMemory::Memzero(Data, sizeof(FVector4f) * MaxBuriedTriangles * 2);
+	for (int32 I = 0; I < N; ++I) { Data[I] = BuriedRows[I * 2]; Data[MaxBuriedTriangles + I] = BuriedRows[I * 2 + 1]; }
+	FUpdateTextureRegion2D* Region = new FUpdateTextureRegion2D(0, 0, 0, 0, MaxBuriedTriangles, 2);
+	BuriedTex->UpdateTextureRegions(0, 1, Region, MaxBuriedTriangles * sizeof(FVector4f), sizeof(FVector4f), reinterpret_cast<uint8*>(Data),
+		[](uint8* D, const FUpdateTextureRegion2D* R) { delete[] reinterpret_cast<FVector4f*>(D); delete R; });
+	EnsureDynamicInstances();
+	Land->SetLandscapeMaterialTextureParameterValue(TEXT("HrotBuried"), BuriedTex);
+	Land->SetLandscapeMaterialVectorParameterValue(TEXT("HrotBuriedInfo"), FLinearColor(float(N), 0.f, 0.f, 0.f));
+	bBuriedDirty = false;
+	UE_LOG(LogHrotGround, Display, TEXT("buried: %d triangles cut from the landscape (first: %s | %s; texture %s)"), N,
+		N ? *BuriedRows[0].ToString() : TEXT("-"), N ? *BuriedRows[1].ToString() : TEXT("-"), *BuriedTex->GetName());
 }
 
 FIntRect UHrotGroundChange::RectOf(double X0, double Y0, double X1, double Y1) const
@@ -269,8 +306,10 @@ void UHrotGroundChange::RecomputeField(const FIntRect& R)
 
 void UHrotGroundChange::Tick(UWorld* World, const FVector& OriginCm)
 {
-	if (!World || (PendingPatches.Num() == 0 && PendingCells.Num() == 0 && Dirty.Num() == 0)) return;
+	if (!World || (PendingPatches.Num() == 0 && PendingCells.Num() == 0 && Dirty.Num() == 0 && !bBuriedDirty)) return;
 	if (!FindLandscape(World)) return;   // keep what arrived until there is a landscape
+	if (bBuriedDirty) UploadBuried();   // U-35
+	if (PendingPatches.Num() == 0 && PendingCells.Num() == 0 && Dirty.Num() == 0) return;
 	if (!Origin.Equals(OriginCm, 0.01) && (Patches.Num() || Cells.Num()))   // the frame moved: everything held lands elsewhere
 	{
 		for (const TPair<FString, FHrotHeightPatchIn>& P : Patches) Dirty.Add(RectOf(P.Value.OriginX, P.Value.OriginY, P.Value.OriginX + P.Value.Cell * (P.Value.Columns - 1), P.Value.OriginY + P.Value.Cell * (P.Value.Rows - 1)));
