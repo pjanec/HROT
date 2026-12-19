@@ -69,7 +69,8 @@ public static class SpawnPoints
     public static Vector3 PlaceOf(EntityRepository world, Entity point, out float yawDeg)
     {
         var at = world.GetComponentRO<SimTransform>(point).Position;
-        float z = Fdp.Toolkit.World.WorldQuery.Of(world)?.GroundHeightAt(at.X, at.Y) ?? at.Z;
+        var tq = Fdp.Toolkit.World.WorldQuery.Of(world);
+        float z = tq == null ? at.Z : tq.HasBuried ? tq.SurfaceZ(at.X, at.Y, at.Z) : tq.GroundHeightAt(at.X, at.Y);   // ⭐ CE-3598 (underground A6) — a point in a BURIED room stands on its floor (the surface within reach of the point's own z); every other world: the ground, as ever
         yawDeg = world.GetComponentRO<SpawnArea>(point).FacingDeg;
         return new Vector3(at.X, at.Y, z);
     }
@@ -111,7 +112,7 @@ public static class SpawnPoints
             var p = new Vector2(origin.X + minX + (float)rng.NextDouble() * (maxX - minX), origin.Y + minY + (float)rng.NextDouble() * (maxY - minY));
             if (!WeatherField.AreaEntityContains(world, area, p)) continue;
             if (Crowded(world, p)) continue;
-            float z = terrain?.GroundHeightAt(p.X, p.Y) ?? origin.Z;
+            float z = terrain == null ? origin.Z : terrain.HasBuried ? terrain.SurfaceZ(p.X, p.Y, origin.Z) : terrain.GroundHeightAt(p.X, p.Y);   // ⭐ CE-3598 (A6) — the floor the area's own height names, in a world with buried rooms
             pos = new Vector3(p.X, p.Y, z); yawDeg = facing;
             return true;
         }

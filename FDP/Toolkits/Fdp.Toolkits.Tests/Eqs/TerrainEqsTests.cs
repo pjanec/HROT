@@ -1345,5 +1345,38 @@ namespace Fdp.Toolkit.Spatial.Eqs.Tests
         }
 
 
+
+        // ── ⭐⭐ CE-3598 (underground stage A6; DESIGN_Buried_Buildings_And_Moving_Rooms §4, §7.12) — cover and window positions at buried floors ─────────────────────────
+
+        private static TerrainWorld BuriedWindowRoom()
+        {
+            // a 4 × 3 m room, floor −3.5 / ceiling −1.5 under flat 0 ground, ONE window in its north wall (the outside of which is solid earth), no door
+            const string json = """
+            { "type": "FeatureCollection", "hrot": { "schemaVersion": 1, "bounds": [-20,-20,20,20], "groundZ": 0 }, "features": [
+              { "type": "Feature", "properties": { "kind": "building", "label": "R", "baseZ": -3.5, "buried": true, "building": {
+                  "name": "r", "footprint": [[0,0],[4,0],[4,3],[0,3]], "roof": "none",
+                  "storeys": [ { "height": 2.0, "walls": [
+                    { "from": [0,0], "to": [4,0], "thickness": 0.3 }, { "from": [4,0], "to": [4,3], "thickness": 0.3 },
+                    { "from": [4,3], "to": [0,3], "thickness": 0.3, "openings": [ { "kind": "window", "at": 1.5, "width": 1.0, "sillZ": 0.9, "headZ": 1.9 } ] },
+                    { "from": [0,3], "to": [0,0], "thickness": 0.3 } ] } ] } },
+                "geometry": { "type": "Point", "coordinates": [0, 0] } } ] }
+            """;
+            return TerrainWorldParser.Parse(json, "room", TerrainAssets.None);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3598</c> A6 ② + §7.12 — the cover database of a BURIED room: cover points ARE generated on its floor (inside the volume), NONE stands in earth (the wall's outer face lies in the earth), and the WINDOW whose outside is earth gives
+        /// no firing position (nothing to fire at). 🔴 Red-proofs: the earth test left out of <c>Add</c> ⇒ outer-face points in earth · out of <c>WindowSpan</c> ⇒ a window firing point onto the earth.
+        /// </summary>
+        [Fact]
+        public void CE3598_TheCoverOfABuriedRoom_IsOnItsFloor_NeverInEarth_AndNoWindowFiresIntoTheEarth()
+        {
+            var w = BuriedWindowRoom();
+            Assert.Single(w.Buried);
+            var pts = TerrainCoverProvider.Build(w).Points;
+            Assert.Contains(pts, p => p.Kind == CoverKind.Cover && p.PositionZ < -3f && w.Buried[0].Inside2D(new Vector2(p.PositionX, p.PositionY)));   // cover inside the room, on its floor
+            Assert.DoesNotContain(pts, p => w.InEarth(new Vector3(p.PositionX, p.PositionY, p.PositionZ + 0.3f)));                                      // none in earth
+            Assert.DoesNotContain(pts, p => p.Kind == CoverKind.WindowFiring);                                                                         // the window looks into earth
+        }
     }
 }
