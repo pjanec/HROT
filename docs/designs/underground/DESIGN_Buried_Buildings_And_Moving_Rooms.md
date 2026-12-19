@@ -297,8 +297,10 @@ classDiagram
 | `CrossesClosedBarrier` / `HullClearance.StepBarrier` | its walls and closed doors stop a step |
 | the room survey | its rooms are rooms (a ship's cabin is cleared like a house room) |
 
-📐 **Cost (R-2084):** the table is a fixed array per view, refilled in place each tick from the transforms (no allocation); a reader tests a
-point against each entry's box first. A world with no framed entity has an empty table.
+📐 **Cost (R-2084):** the pieces are NEVER moved. Each template's `FramePieces` carry their own spatial index in the frame's coordinates,
+built once. The table holds only each framed entity's transform and world box, refilled in place each tick (no allocation). A query tests the
+box, transforms the point or segment into the frame, and asks the local index. So a carrier with hundreds of rooms costs one transform
+per query that reaches it, and a world with no framed entity has an empty table.
 
 ### 7.2 The rider — `Aboard`, NOT `IsEmbarkedTag` (D-7)
 
@@ -370,6 +372,59 @@ traced against closed barriers (`CarKinematicsSystem.cs:1094`). A moving buildin
 movement replicated on a moving base). Without it, a rider and a frame owned by different nodes would drift apart by the two replicas'
 smoothing. ⚠ Ownership of riders vs. frames is not measured beyond this; checked in the build on a split cluster.
 
+
+
+### 7.8 The frame's own look — the hull from outside, the rooms from inside *(user, `2026-12-19`)*
+
+> 🔒 *"imagine the ship is an entity already, which has its own model … it needs to be rendered from outside as a ship and from inside as a
+> building with walls, inner walls."*
+
+⭐ Yes: the ship entity IS the frame, and its interior is the building attached to it. Two sources of looks, one of geometry:
+
+| | simulation (sight, fire, walking) | drawn by |
+|---|---|---|
+| the hull's outer shell (the template's outer walls, the deck's top) | solid pieces of the template | ⭐ **the entity's own model** — the shell pieces are marked *drawn by the entity* |
+| inner walls, floors, stairs, doors | solid pieces of the template | the building parts, under the entity's actor (the IG) / at its transform (the editor) |
+
+📐 **The precedent exists:** a piece that is solid for the navmesh and sight but drawn by its entity — `DrawnByEntity` (CE-4656, the parked car;
+CE-4692 BL-13, a laid bridge's deck; `TerrainWorldMesh.cs:68, :100`). A template marks its shell `drawnByEntity`, and the same rule applies
+inside a frame. The ship's model and the template's outer walls must agree in shape; the template is the truth for the simulation.
+⚠ How the IG shows the interior when the camera is inside the hull (a cut-away, back faces, a separate interior level) is unreal-ig's call.
+
+### 7.9 A room in a room, a frame in a frame *(user, `2026-12-19`)*
+
+> 🔒 *"What if there is a tunnel, and in the tunnel there is a train where each car is our moving platform? … A room inside a room?"*
+
+⭐ Yes, by the same rules, with ONE addition: **frames nest.** `Aboard` is on anyone or anything standing in a frame, and a frame entity can
+itself be `Aboard` another frame (a train car in a tunnel is NOT aboard anything; a jeep in an aircraft is; a lift cabin inside a ship is).
+
+| case | what it is |
+|---|---|
+| a train in a tunnel | the tunnel is a STATIC buried building (the world frame); each car is a vehicle entity on a track with a framed cabin. A man in a car is `Aboard(car)`. The car's floor is above the tunnel's floor, so `SurfaceZ` (highest within the step) puts him on it; the car's walls and the tunnel's walls both block; the ground does not count inside the tunnel's volume (§4) |
+| walking from car to car | the end openings of coupled cars meet within a step; the floor under his feet changes frame, so his own step re-marks him `Aboard(the next car)` — the same rule as stepping out of a lift |
+| a jeep in an aircraft, a lift cabin in a ship, a plane on a carrier's deck | the inner frame is `Aboard` the outer one; a man in it is `Aboard` the inner one |
+| the carry | `RideCarrySystem` runs **by depth**: frames aboard nothing first, then what stands in them, then what stands in those (each pass per-entity, writing only itself). A man in a jeep in an aircraft is placed after the jeep, the jeep after the aircraft. Depth capped (4) — a deeper chain is refused at boarding |
+| sight and fire | a ray is tested against every frame whose box it crosses, in any order: the walls of the car, of the tunnel and of the world all block |
+
+```mermaid
+graph TD
+    W[world frame: terrain + static and buried buildings - the tunnel]
+    T[train car entity - FramedBuilding cabin, on a track, aboard nothing]
+    A[transport aircraft - FramedBuilding, Air body, aboard nothing]
+    J[jeep - Aboard aircraft, itself a frame with a floor]
+    M1[man - Aboard train car]
+    M2[man - Aboard aircraft]
+    M3[man - Aboard jeep]
+    W --> T
+    W --> A
+    A --> J
+    T --> M1
+    A --> M2
+    J --> M3
+```
+
+*What the picture shows: one tree of frames rooted in the world; the carry walks it top-down by depth; nothing in it is specific to trains,
+ships or aircraft.*
 
 ## 8. On the wire and in the IG
 
