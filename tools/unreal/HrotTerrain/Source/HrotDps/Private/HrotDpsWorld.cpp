@@ -2108,7 +2108,7 @@ void UHrotDpsWorld::TickParts(double)
 			continue;   // U-35: a buried building is not a solid block - its volume's shell is drawn above
 		if (P.Template == TEXT("bunker") && P.Points.Num() >= 4)
 		{
-			// U-34 — the ROOM's walls (BaseZ up Height) as plank sheets, the door wall (the one facing the approach) with a 0.9 m gap and a lintel at 1.9 m
+			// U-34 — the ROOM's walls (BaseZ up Height) as plank sheets, the door wall (the one facing the approach) with a 0.9 m gap and a lintel at 2.1 m (CE-3700: the template's door head, was 1.9)
 			// (the template's door, assets/buildings/bunker.building.json), and its floor; the roof, the approach and the dress are the other parts / DressBunker
 			FString Key = It.Key; Key.RemoveFromEnd(TEXT("/0"));
 			const FPartIn* Ap = TerrainParts.Find(Key + TEXT("/boards/approach"));
@@ -2131,7 +2131,7 @@ void UHrotDpsWorld::TickParts(double)
 				if (FVector3d::DotProduct(Out, Door) > 0.7)
 				{
 					const FVector3d Dir = (B - A).GetSafeNormal(); const double L = (B - A).Size(), G0 = L * 0.5 - 0.45, G1 = L * 0.5 + 0.45;
-					Wall(A, A + Dir * G0, Z0, Z1); Wall(A + Dir * G1, B, Z0, Z1); Wall(A + Dir * G0, A + Dir * G1, Z0 + 1.9, Z1);
+					Wall(A, A + Dir * G0, Z0, Z1); Wall(A + Dir * G1, B, Z0, Z1); Wall(A + Dir * G0, A + Dir * G1, Z0 + 2.1, Z1);
 				}
 				else Wall(A, B, Z0, Z1);
 			}
