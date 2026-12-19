@@ -1,8 +1,8 @@
 <!--STATUS
-state: LIVE
+state: CLOSED
 updated: 2026-12-19
 current-answer: whole file
-stale-below: nothing
+stale-below: nothing - CLOSED 2026-12-19: the user, to backend: "We can leave the bunker as a house, and we will use the dugout with side entrance instead for the Unreal" (backend CE-3590 side-dugout, NOTE_Backend_To_UnrealIg_Side_Dugout.md)
 related-designs:
   - ../../designs/modern-front/DESIGN_Trench_Fighting.md — OWNS the bunker (§14 VS-1, §14.4, TF-11; CE-13045) — the shape this asks to change
   - ../../designs/modern-front/DESIGN_Earthworks_V_Trench.md — the trench, its boards and the dugout the bunker is "a bigger one" of
