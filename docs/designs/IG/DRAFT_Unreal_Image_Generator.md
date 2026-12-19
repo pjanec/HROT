@@ -875,6 +875,21 @@ from branch roof"* ([NOTE_UnrealIg_To_Backend_Camo_Net_Roof.md](../../blueprints
 | camo net | the material is ready; drawn for a part of material `camo-net` — HROT sends none yet (the note asks for it: `camo-net` + template `dugout-net`) |
 | ⏳ not yet | the offline look level draws a net as plain prisms (no base terrain has a net); the poles' material is the plain grey placeholder |
 
+### ⭐ U-34 — the BUNKER, dressed with the Megascans trench kit *(CE-13061 item 1, `2026-12-19`; build-state: BUILT live)*
+
+🔒 User, `2026-12-19`: *"I guess HROT supports also bunkers in the trenches … can you render it?"* · *"I also added some tunnel entrance, which could be
+used as a model for bunkers."* HROT's bunker (backend CE-13045, DESIGN_Trench_Fighting §14): a 4 × 3 m log-earth room (`assets/buildings/bunker.building.json`,
+a 0.9 × 1.9 m door on its trench side) sunk to the boards, a 0.7 m `log-earth` roof `dugout-roof/<key>`, a board approach `<key>/boards/approach`.
+
+| piece | as built (live, `TickParts` / `DressBunker`) |
+|---|---|
+| the room | the part with template `bunker` (no material — it was skipped before): plank sheets (Megascans Wooden_Planks) BaseZ..+2 m, the door wall (the one facing the approach) with a 0.9 m gap and a lintel at 1.9 m; a board floor |
+| the roof | the `log-earth` prism: its TOP in the terrain's roof material (the ground's look), its SIDES planks; logs (Nordic_Forest_Tree_Log_Large) laid across it every 0.32 m, ends 0.35 m out both sides |
+| the entrance | the trench kit's arch segment (Military_Trenches_Tunnel_Metal_Corrugated: 1.4 × 1.0 × 1.04 m, its tube along local Y — measured in the vehicle lab) repeated over the approach, 1.2 m wide × 2.0 m high; sandbag walls (Military_Trenches_Equipment_Sandbag_Canvas_Stack: 1.38 m along X) either side of its mouth, along the trench |
+| fitting | `HrotBunkerKit::Fit` — a mesh's LENGTH axis is given per mesh (measured), never guessed by its longest side (that put the tunnel's width along the approach: a post and a plate) |
+| live check | `front-bunker` (city-battle): 1 bunker, the room in its pit, the roof mound, the entrance frame and the sandbags |
+| ⏳ not yet | the offline look level (no base terrain has a bunker); the room's pit walls are HROT's carve, shown as is |
+
 ## ⭐ Filming terrains — `demo-city-green`: parks, paths and greenery as HROT data *(unreal-ig, `2026-12-11`; build-state: BUILT)*
 
 🔒 User, `2026-12-11`: *"the test ones use little minimalistic terrain, which looks ugly and empty as there is no vegetation, no grass, lots of flat
