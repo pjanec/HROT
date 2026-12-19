@@ -9,7 +9,7 @@ related-designs:
 -->
 # STATUS — backend, underground stage A (branch `backend-underground`)
 
-Stage A is **built except two proofs**: the buried room's door path in the navmesh (CE-3700) and the scenario row F1 (CE-3702). Every other rail of every task is green and red-proved.
+Stage A is **built except one proof**: the buried room's door path in the navmesh (CE-3700). CE-3702 is FIXED (the paused clamp waits while the terrain settles); `ug-earth-rules` passes, both rows, from t = 0. Every other rail of every task is green and red-proved.
 
 | task | rails (feature suite) | red-proofs (compiling mutation) |
 |---|---|---|
@@ -22,6 +22,6 @@ Stage A is **built except two proofs**: the buried room's door path in the navme
 | CE-3599 A7 | `GroundBinsEqualityTests.CE3599_*` ×2 (cut area vs footprint-in-band +3.4 %, nothing else moves; no way into the room or the pit from the surface) | no cut · whole cell dropped |
 | CE-3600 A8 | `TerrainWorldMergeTests.CE3600_*` + `NOTE_Backend_To_UnrealIg_Buried_Volumes.md` | no buried parts |
 
-**Ids allocated:** CE-3700 (no floor-level door passage over a pit mouth), CE-3701 (sound through earth), CE-3702 (a scenario cannot start a man in a buried room). No rulings.
+**Ids allocated:** CE-3700 (no floor-level door passage over a pit mouth), CE-3701 (sound through earth), CE-3702 (a scenario cannot start a man in a buried room - FIXED). No rulings.
 **Design updated:** `DESIGN_Buried_Buildings_And_Moving_Rooms.md` §4.1 (authoring form, deviations, gaps).
-**Not done / open:** A7 condition 1 (CE-3700); `ug-earth-rules` F1 (CE-3702); F2 passes. The A5 sound rail could not be made (CE-3701).
+**Not done / open:** A7 condition 1 (CE-3700). The A5 sound rail could not be made (CE-3701).

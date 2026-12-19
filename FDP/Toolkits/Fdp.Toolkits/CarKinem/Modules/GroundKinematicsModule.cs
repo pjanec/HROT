@@ -74,11 +74,16 @@ namespace Fdp.Toolkit.CarKinem.Modules
         /// <summary>Systems that run in the PostSimulation phase.</summary>
         public IReadOnlyList<IEcsModuleSystem> PostSimulationSystems { get; }
 
+        /// <summary>⭐ CE-3702 — the paused-time clamp this module registers (a rail reads its predicate).</summary>
+        public GroundClampWhilePausedSystem ClampWhilePaused { get; }
+
         public GroundKinematicsModule(
             RoadNetworkBlob roadNetwork = default,
             TrajectoryPoolManager? trajectoryPool = null,
-            FormationTemplateManager? formationTemplates = null)
+            FormationTemplateManager? formationTemplates = null,
+            System.Func<Fdp.Core.EntityRepository, bool>? terrainSettling = null)   // ⭐ CE-3702 — true while the world's terrain is settling: the paused clamp waits
         {
+            ClampWhilePaused = new GroundClampWhilePausedSystem(terrainSettling);
             _roadNetwork            = roadNetwork;
             _trajectoryPool         = trajectoryPool;
             _formationTemplates     = formationTemplates;
@@ -103,7 +108,7 @@ namespace Fdp.Toolkit.CarKinem.Modules
             {
                 new CarKinematicsSystem(TrajectoryPool),
                 new Fdp.Toolkit.Motion.VehicleImpactSystem(),   // ⭐ CE-4622 K-1 (RM-1) — after the move: a hull that reached a person this frame strikes him
-                new GroundClampWhilePausedSystem(),   // ⭐ CE-3293 S5 — the movement model's paused-time half: a drag lands on the surface
+                ClampWhilePaused,   // ⭐ CE-3293 S5 — the movement model's paused-time half: a drag lands on the surface
                 new Fdp.Toolkit.Terrain.FightingPositionOccupancySystem(),   // ⭐ CE-13010 (MF-1 B-3) — after the move: is he in a hole? (serial; the muscle tells the brain, R-4405)
                 new Fdp.Toolkit.Perception.Look.LookFollowSystem(),   // ⭐ CE-3252 (LD-1) — the head, after the gait moved the body
                 new LinearKinematicsSystem(),
