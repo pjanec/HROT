@@ -1,5 +1,6 @@
 <!--STATUS
-state: LIVE
+state: SUPERSEDED
+superseded-by: ../../designs/underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md (R-3131 — the user decided the ground exception, 2026-12-19; NOTE_Backend_To_Coordinator_Underground_Decided.md)
 updated: 2026-12-19
 current-answer: whole file
 related-designs:
