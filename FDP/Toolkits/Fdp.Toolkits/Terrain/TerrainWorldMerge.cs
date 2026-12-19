@@ -132,8 +132,8 @@ namespace Fdp.Toolkit.Terrain
         {
             if (overlay.GroundShapes.Count == 0 && overlay.RoadCorridors.Count == 0) return null;
             var list = new List<Vector2[]>(@base.Buildings.Count + overlay.Buildings.Count);
-            foreach (var b in @base.Buildings) if (b.Footprint.Length >= 3) list.Add(b.Footprint);
-            foreach (var b in overlay.Buildings) if (b.Footprint.Length >= 3) list.Add(b.Footprint);
+            foreach (var b in @base.Buildings) if (b.Footprint.Length >= 3 && !b.Buried) list.Add(b.Footprint);   // ⭐ CE-3601 — a BURIED building stands in the ground by design: a shape (the pit at a tunnel's mouth) carves up to and over it, no island
+            foreach (var b in overlay.Buildings) if (b.Footprint.Length >= 3 && !b.Buried) list.Add(b.Footprint);
             return list;
         }
 

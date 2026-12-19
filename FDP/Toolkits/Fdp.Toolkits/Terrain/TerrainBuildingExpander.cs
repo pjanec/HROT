@@ -29,7 +29,7 @@ namespace Fdp.Toolkit.Terrain
 
         internal readonly record struct Placement(
             Vector2 Position, float RotationDegrees, float? BaseZ, string Label, string? TemplateName,
-            IReadOnlyDictionary<string, TerrainDoorState> DoorOverrides, string? Name = null, bool Pad = false, bool Buried = false);
+            IReadOnlyDictionary<string, TerrainDoorState> DoorOverrides, string? Name = null, bool Pad = false, bool Buried = false, IReadOnlyList<Vector3>? Mouths = null);
 
         /// <summary>Default sill/head (m above the storey floor) per opening kind; a gap is full height.</summary>
         public const float DoorHead = 2.1f, WindowSill = 0.9f, WindowHead = 2.1f;
@@ -423,7 +423,7 @@ namespace Fdp.Toolkit.Terrain
             return Vector2.Distance(p, a + ab * t);
         }
 
-        internal static List<BuriedVolume> BuriedVolumesOf(TerrainBuilding b, int buildingIndex, Func<float, float, float> groundAt, IReadOnlyList<Vector2> doors, List<string> shortfalls)
+        internal static List<BuriedVolume> BuriedVolumesOf(TerrainBuilding b, int buildingIndex, Func<float, float, float> groundAt, IReadOnlyList<Vector2> doors, List<string> shortfalls, IReadOnlyList<Vector3>? mouths = null)
         {
             var list = new List<BuriedVolume>();
             var fp = b.Footprint; if (fp.Length < 3) return list;
@@ -449,6 +449,7 @@ namespace Fdp.Toolkit.Terrain
                         float g = groundAt(x, y); maxGround = MathF.Max(maxGround, g);
                         bool nearDoor = false;
                         foreach (var e in mouthEdges) if (DistToSegment(q, e.A, e.B) <= MouthLength) { nearDoor = true; break; }
+                        if (!nearDoor && mouths != null) foreach (var m in mouths) if (Vector2.Distance(q, new Vector2(m.X, m.Y)) <= MouthLength + m.Z) { nearDoor = true; break; }   // ⭐ CE-3601 — an OPEN END (a tunnel's mouth) is a mouth too
                         if (nearDoor) continue;
                         float cover = g - ceiling;
                         if (cover < worstCover) { worstCover = cover; worstAt = q; }

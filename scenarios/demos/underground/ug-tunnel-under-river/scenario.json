@@ -1,0 +1,255 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "city-battle",
+  "description": "What: an infantry tunnel under a river (CE-3601, underground stage B; docs/designs/underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md section 3). On city-battle's open ground (2.0 m) a 30 m wide river (x 630-660) flows north; an infantry TUNNEL (1.2 m clear, 2.1 m high) runs from (610, 100) to (680, 100) under it, its ceiling 1 m under the ground, both ends opening into a pit (template tunnel-infantry-open: the pits are carved shapes the tunnel's own expander cannot see) (a 'lower' patch 3.1 m deep) whose floor is the tunnel's floor. Blue Walker stands in the entry pit and is ordered (Order.Move) to the exit pit at (684, 100). Judge: (1) he reaches the far exit within 1.5 m before 90 s; (2) REALISM: he never climbs out over the top - his z never rises above 0.5 m (the floor is -1.1 m, the ground 2.0 m) - nobody wades the river. Outcomes are not judged (R-3130). Check: scripts/scenario-regression.sh ug-tunnel-under-river"
+ },
+ "entities": {
+  "f1360100-0000-4000-8000-000000000001": {
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "TerrainFeature": {
+    "Kind": 9,
+    "Template": "",
+    "HeadingDeg": 0,
+    "Pad": 0,
+    "Seed": 0
+   },
+   "SimTransform": {
+    "Position": [
+     630,
+     60,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EditablePolyline": {
+    "Points": [
+     {
+      "X": 0,
+      "Y": 0
+     },
+     {
+      "X": 30,
+      "Y": 0
+     },
+     {
+      "X": 30,
+      "Y": 80
+     },
+     {
+      "X": 0,
+      "Y": 80
+     }
+    ],
+    "Version": 0
+   },
+   "EntityInfo": {
+    "Name": "River",
+    "ForceId": "Neutral"
+   }
+  },
+  "f1360100-0000-4000-8000-000000000002": {
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "TerrainFeature": {
+    "Kind": 13,
+    "Template": "lower",
+    "HeadingDeg": 0,
+    "Pad": 3.1,
+    "Seed": 36010002
+   },
+   "SimTransform": {
+    "Position": [
+     602,
+     96,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EditablePolyline": {
+    "Points": [
+     {
+      "X": 0,
+      "Y": 0
+     },
+     {
+      "X": 10,
+      "Y": 0
+     },
+     {
+      "X": 10,
+      "Y": 8
+     },
+     {
+      "X": 0,
+      "Y": 8
+     }
+    ],
+    "Version": 0
+   },
+   "EntityInfo": {
+    "Name": "Entry pit",
+    "ForceId": "Neutral"
+   }
+  },
+  "f1360100-0000-4000-8000-000000000003": {
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "TerrainFeature": {
+    "Kind": 13,
+    "Template": "lower",
+    "HeadingDeg": 0,
+    "Pad": 3.1,
+    "Seed": 36010003
+   },
+   "SimTransform": {
+    "Position": [
+     678,
+     96,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EditablePolyline": {
+    "Points": [
+     {
+      "X": 0,
+      "Y": 0
+     },
+     {
+      "X": 10,
+      "Y": 0
+     },
+     {
+      "X": 10,
+      "Y": 8
+     },
+     {
+      "X": 0,
+      "Y": 8
+     }
+    ],
+    "Version": 0
+   },
+   "EntityInfo": {
+    "Name": "Exit pit",
+    "ForceId": "Neutral"
+   }
+  },
+  "f1360100-0000-4000-8000-000000000004": {
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "TerrainFeature": {
+    "Kind": 13,
+    "Template": "tunnel-infantry-open",
+    "HeadingDeg": 0,
+    "Pad": 0,
+    "Seed": 36010004
+   },
+   "SimTransform": {
+    "Position": [
+     610,
+     100,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EditablePolyline": {
+    "Points": [
+     {
+      "X": 0,
+      "Y": 0
+     },
+     {
+      "X": 70,
+      "Y": 0
+     }
+    ],
+    "Version": 0
+   },
+   "EntityInfo": {
+    "Name": "Tunnel",
+    "ForceId": "Neutral"
+   }
+  },
+  "f1360100-0000-4000-8000-000000000005": {
+   "SimTransform": {
+    "Position": [
+     606,
+     100,
+     -1.1
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Walker",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "f1360aaa-0000-4000-9000-000000000001",
+       "executingEngine": "",
+       "behaviorName": "Order.Move",
+       "behaviorParams": {
+        "Location": [
+         684,
+         100,
+         -1.1
+        ],
+        "Speed": 2,
+        "ArrivalRadius": 0,
+        "RoadUse": "Unspecified",
+        "Lights": "Unset"
+       },
+       "triggers": []
+      }
+     ]
+    }
+   }
+  }
+ }
+}

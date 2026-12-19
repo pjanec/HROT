@@ -175,6 +175,30 @@ flag, and a tunnel is a template generator, not a new piece kind.*
 | **rising out** | the storeys above the ground are ordinary. The ground meets the walls unchanged because there is no pad (D-4) |
 | **joining** | a tunnel's open end against a buried building's door is a corridor into a room. The rooms and doors come from the template, so the room survey sees them (grenade in, then clear) |
 
+### 3.1 AS BUILT — stage B1, the tunnel (backend `2026-12-19`, CE-3601)
+
+⛔ **SUPERSEDED in the table above:** *"infantry 1.2 × 2.0 m, vehicle 4.0 × 3.5 m"* — the infantry headroom is `TerrainBuildingExpander.PassableHeadroom` = **2.1 m** (CE-3700); the widths are **clear** widths and the vehicle's is **4.2 m** (4.0 measured: NO route on the Vehicle layer — its agent radius is 1.8 m, eroded by cells).
+
+```mermaid
+graph TD
+    F["Ground feature, template tunnel-infantry / tunnel-vehicle[-open|-open-a|-open-b], line"] --> T["FeatureExpander.Tunnel (UndergroundFeatures.cs)"]
+    T -->|"one per straight segment"| C["Corridor(): inline 1-room building, buried, baseZ = floor, props.mouths"]
+    C --> P["parser: BuriedVolumesOf(.., mouths) → one BuriedVolume per segment"]
+    P --> W["TerrainWorld.Buried (stage A's ground rule, mesh clip, sight, sound, cover)"]
+```
+
+*What the picture shows: nothing new downstream of the parser — a tunnel is stage A's buried building, generated.*
+
+| rule | as built |
+|---|---|
+| authoring | LINE feature `Ground` with template `tunnel-infantry` (1.2 clear × 2.1) or `tunnel-vehicle` (4.2 clear × 3.5); `pad` = the cover, default `MinEarthCover` 1.0 m |
+| depth | ceiling = **lowest ground under the line** − cover; ONE floor for the whole line (`ceiling − headroom`). The mouth zone of each END (`MouthLength` + the bank's ramp, `MouthRamp` = half width + headroom + cover) is NOT measured, so a tunnel is sized by the ground it lies under, never by the pit it opens into |
+| segments | a polyline = one corridor per straight segment, end to end; a bend is two boxes meeting at a corner (**limit:** no junction piece, the outer corner is earth) |
+| ends | an end whose natural ground is above the ceiling gets an END WALL; one that meets air is OPEN. ⚠ the expander sees only the BASE world's ground, so an end opening into a pit or trench carved by a ground shape must say so: template suffix `-open` (both), `-open-a` / `-open-b` |
+| earth cover | the parser's cover rule is waived within `MouthLength + MouthRamp` of an OPEN end (`props.mouths` = x, y, ramp) |
+| the ground shapes | a BURIED building is **no island** for them (`TerrainWorldMerge.IslandsOf`, the parser's carve): the pit at a mouth is carved up to and over it. ⛔ before this the pit kept the natural ground in the footprint + 1 m, so the tunnel's mouth was a wall of earth |
+| proof | `TunnelTests` (7 rails: corridor + walls + earth; open end + route; vehicle layer; refusal; the two-pits shape) |
+
 ## 4. The ground rule — **earth is solid everywhere except inside a buried volume**
 
 | reader | today | with the rule |
