@@ -930,6 +930,7 @@ for craters and buried rooms, no second mechanism.*
 
 | ⏳ not yet | |
 |---|---|
+| ✅ the live check, `2026-12-19` | `front-side-dugout` + `buriedTest [645, 101.5, 1, 2, 0.5, 1.9]` (the §6 doorway's shape in the trench's north wall): `buried: 2 triangles cut`; a crisp 1.0 m doorway from the boards to 0.1 m under the surface, the ground over it whole (the lintel), nothing else touched |
 | ⛔ the first live check was NOT one | the scratch rig (`ug-earth-rules` with its trench run over the room): HROT keeps ≥ 1 m of earth over the room even under the trench (the V stays shallow over it), so no drawn ground lay inside the volume — and the rebuilt function had not saved (read-only asset). ⇒ ⭐ the TEST HOOK `UHrotGroundChange::TestBuried` (the shot job's `buriedTest`): a doorway-shaped volume in a real trench wall. ⏳ a FEATURE scenario: none shows a cut until stage B's side dugout (CE-3602) or a crater breaking in |
 | a crater over a room | the crater's bowl mesh would cover the cut room — the bowl's material needs the same buried test (when a crater can break in live) |
 | the offline look level | a terrain's own buried building: the look build would need the volumes baked into the texture (no base terrain has one yet) |
