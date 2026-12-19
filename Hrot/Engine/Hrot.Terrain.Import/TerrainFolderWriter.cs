@@ -210,9 +210,9 @@ internal static class TerrainFolderWriter
         }
         File.WriteAllText(path, Encoding.UTF8.GetString(ms.ToArray()).Replace("\r\n", "\n") + "\n", new UTF8Encoding(false));
     }
-    /// <summary>⭐ CE-12022 — an authored line that is an earthwork for PEOPLE (a trench or a foxhole): it becomes a V-trench feature (<see cref="BaseFeatures"/>).
+    /// <summary>⭐ CE-12022 — an authored line that is an earthwork for PEOPLE (a trench, a foxhole, a dugout): it becomes a V-trench feature (<see cref="BaseFeatures"/>).
     /// The anti-tank ditch, the berm and every area mode stay raw ground shapes.</summary>
-    public static bool IsVEarthwork(GroundFeature g) => !g.Area && g.Mode is "ditch" or "foxhole";
+    public static bool IsVEarthwork(GroundFeature g) => !g.Area && g.Mode is "ditch" or "foxhole" or "dugout";   // a dugout: a foxhole + its thin roof (VT-6)
 
     private static void WriteVFeature(Utf8JsonWriter w, GroundFeature g, int index)
     {
@@ -221,7 +221,7 @@ internal static class TerrainFolderWriter
         w.WriteString("kind", "ground");
         w.WriteString("template", g.Mode);
         if (g.Value is double depth) w.WriteNumber("pad", depth);   // the V's depth; none => the design's (DitchPresets.VDepth)
-        if (g.Mode == "foxhole")
+        if (g.Mode is "foxhole" or "dugout")
         {
             // a foxhole is placed by its centre and heading (FeatureKinds.FoxholeV: heading 0 = north, clockwise; the V runs along it)
             var a = g.Points[0]; var b = g.Points[^1];
