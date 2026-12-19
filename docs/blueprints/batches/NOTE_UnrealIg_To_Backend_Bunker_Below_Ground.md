@@ -29,3 +29,11 @@ the natural ground** (a mound with walls showing); the pad digs **a pit wider th
 **The IG side** draws whatever the parts say: the room's walls are then below ground (unseen), the roof's top takes the terrain's look (U-30's roof
 material), the entry gets the trench kit's timber frame. ⛔ The IG does not hide or reshape HROT's geometry to fake this (user: the client never
 masks HROT's data). The `front-bunker` scenario rows (a man walks into the bunker, CE-3589) will need the steps / ramp.
+
+## Addendum `2026-12-19` — **not a house**
+
+🔒 User: *"we will tell HROT that we do not want the house."* ⇒ ⭐ **the bunker is not a BUILDING.** Today it is the house template
+`assets/buildings/bunker.building.json` (walls, a door, a storey) placed by `FeatureKinds.Bunker`, so it travels as a `Building` part and is a house
+to everything that reads houses. ⭐ Asked: build it as an **earthwork**, in the dugout's family (`FeatureKinds.Dugout` / the V's expansion) — a dug
+room (its walls the earth, the timber lining at most a look), a board floor, the buried `log-earth` roof, the entry passage — ⛔ no `building` part.
+The room the brains use (the room survey, `TrenchArea`) comes from the earthwork as the dugout's does.
