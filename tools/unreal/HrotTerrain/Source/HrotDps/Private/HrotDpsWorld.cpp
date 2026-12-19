@@ -1971,11 +1971,13 @@ void UHrotDpsWorld::OnTerrainPart(const FHrotDpsSample& S)
 	const FString Label = UTF8_TO_TCHAR(D.Label);
 	if (!(S.bValid && S.bAlive)) { if (TerrainParts.Remove(Label)) PartsChangedAt = RealNow(); return; }
 	const FString Mat = UTF8_TO_TCHAR(D.Material);
-	const bool bDrawn = !D.GroundRelative && !Mat.IsEmpty() && D.Points._length >= 3
+	const FString Tpl = UTF8_TO_TCHAR(D.Template);
+	const bool bBunker = D.Kind == SimNetGateway_Protocol_DdsPlayer_TerrainPartKindBuilding && Tpl == TEXT("bunker");   // U-34: the room has no material, only its template
+	const bool bDrawn = !D.GroundRelative && (!Mat.IsEmpty() || bBunker) && D.Points._length >= 3
 		&& (D.Kind == SimNetGateway_Protocol_DdsPlayer_TerrainPartKindSlab || D.Kind == SimNetGateway_Protocol_DdsPlayer_TerrainPartKindRamp
 			|| D.Kind == SimNetGateway_Protocol_DdsPlayer_TerrainPartKindBuilding);
 	if (!bDrawn) { if (TerrainParts.Remove(Label)) PartsChangedAt = RealNow(); Count(TEXT("terrain part: not drawn")); return; }
-	FPartIn P; P.Kind = uint8(D.Kind); P.Height = D.Height; P.BaseZ = D.BaseZ; P.Material = Mat;
+	FPartIn P; P.Kind = uint8(D.Kind); P.Height = D.Height; P.BaseZ = D.BaseZ; P.Material = Mat; P.Template = Tpl;
 	for (uint32 I = 0; I < D.Points._length; ++I) P.Points.Add(FVector3d(D.Points._buffer[I].X, D.Points._buffer[I].Y, D.Points._buffer[I].Z));
 	const bool bNet = P.Material == TEXT("anti-drone-net");
 	TerrainParts.Add(Label, MoveTemp(P));
@@ -1996,8 +1998,8 @@ void UHrotDpsWorld::TickParts(double)
 	PartsActor = nullptr;
 	if (TerrainParts.IsEmpty()) return;
 	struct FSec { TArray<FVector> V; TArray<int32> T; TArray<FVector> N; TArray<FVector2D> UV; };
-	FSec Sec[5];
-	auto SlotOf = [](const FString& M) { return M == TEXT("boards") ? 0 : M == TEXT("branches") ? 1 : M == TEXT("anti-drone-net") ? 2 : M == TEXT("camo-net") ? 4 : 3; };
+	FSec Sec[6];   // 0 floor, 1 roof (the ground's look), 2 net, 3 other, 4 camouflage net, 5 a bunker's plank walls (U-34)
+	auto SlotOf = [](const FString& M) { return M == TEXT("boards") ? 0 : (M == TEXT("branches") || M == TEXT("log-earth")) ? 1 : M == TEXT("anti-drone-net") ? 2 : M == TEXT("camo-net") ? 4 : 3; };
 	// U-33: a net is a SHEET (UVs in metres: the material's lattice at true scale), never a box; the vertex at HROT (x, y, z)
 	auto Vtx = [this](FSec& S, const FVector3d& Q, double U, double Vv, const FVector& Nrm)
 	{
@@ -2037,10 +2039,38 @@ void UHrotDpsWorld::TickParts(double)
 			Quad(S, FVector3d(A.X, A.Y, Z0), FVector3d(B.X, B.Y, Z0), FVector3d(B.X, B.Y, Z1), FVector3d(A.X, A.Y, Z1));
 		}
 	};
-	int32 Nets = 0, Torn = 0;
+	int32 Nets = 0, Torn = 0, Bunkers = 0;
 	for (const TPair<FString, FPartIn>& It : TerrainParts)
 	{
 		const FPartIn& P = It.Value;
+		if (P.Template == TEXT("bunker") && P.Points.Num() >= 4)
+		{
+			// U-34 — the ROOM's walls (BaseZ up Height) as plank sheets, the door wall (the one facing the approach) with a 0.9 m gap and a lintel at 1.9 m
+			// (the template's door, assets/buildings/bunker.building.json), and its floor; the roof, the approach and the dress are the other parts / DressBunker
+			FString Key = It.Key; Key.RemoveFromEnd(TEXT("/0"));
+			const FPartIn* Ap = TerrainParts.Find(Key + TEXT("/boards/approach"));
+			FVector3d C(0); for (const FVector3d& Q : P.Points) C += Q; C /= double(P.Points.Num());
+			FVector3d Door(0, -1, 0);
+			if (Ap && Ap->Points.Num()) { FVector3d A(0); for (const FVector3d& Q : Ap->Points) A += Q; A /= double(Ap->Points.Num()); Door = FVector3d(A.X - C.X, A.Y - C.Y, 0).GetSafeNormal(); }
+			const double Z0 = P.BaseZ, Z1 = P.BaseZ + FMath::Max(P.Height, 2.0f);
+			TArray<FVector3d> R = P.Points; if (R.Num() > 1 && R[0].Equals(R.Last())) R.Pop();
+			FSec& Planks = Sec[5];
+			for (int32 I = 0; I < R.Num(); ++I)
+			{
+				const FVector3d A(R[I].X, R[I].Y, 0), B(R[(I + 1) % R.Num()].X, R[(I + 1) % R.Num()].Y, 0);
+				const FVector3d Mid = (A + B) * 0.5; const FVector3d Out = FVector3d(Mid.X - C.X, Mid.Y - C.Y, 0).GetSafeNormal();
+				auto Wall = [&](const FVector3d& P0, const FVector3d& P1, double Za, double Zb) { Quad(Planks, FVector3d(P0.X, P0.Y, Za), FVector3d(P1.X, P1.Y, Za), FVector3d(P1.X, P1.Y, Zb), FVector3d(P0.X, P0.Y, Zb)); };
+				if (FVector3d::DotProduct(Out, Door) > 0.7)
+				{
+					const FVector3d Dir = (B - A).GetSafeNormal(); const double L = (B - A).Size(), G0 = L * 0.5 - 0.45, G1 = L * 0.5 + 0.45;
+					Wall(A, A + Dir * G0, Z0, Z1); Wall(A + Dir * G1, B, Z0, Z1); Wall(A + Dir * G0, A + Dir * G1, Z0 + 1.9, Z1);
+				}
+				else Wall(A, B, Z0, Z1);
+			}
+			Quad(Sec[0], FVector3d(R[0].X, R[0].Y, Z0 + 0.02), FVector3d(R[1].X, R[1].Y, Z0 + 0.02), FVector3d(R[2].X, R[2].Y, Z0 + 0.02), FVector3d(R[3].X, R[3].Y, Z0 + 0.02));
+			++Bunkers;
+			continue;
+		}
 		if ((P.Material == TEXT("anti-drone-net") || P.Material == TEXT("camo-net")) && P.Points.Num() >= 4)
 		{
 			// U-33 — the NET: its footprint's long axis U and short axis V (the ring's first two edges); a CANOPY (horizontal, BaseZ up) sags toward
@@ -2104,16 +2134,18 @@ void UHrotDpsWorld::TickParts(double)
 			S.N.Append({ FVector::UpVector, FVector::UpVector, FVector::UpVector, FVector::DownVector, FVector::DownVector, FVector::DownVector });
 			S.T.Append({ B0, B0 + 1, B0 + 2, B0 + 3, B0 + 4, B0 + 5 });   // HROT's counter-clockwise, mirrored by Unreal's -y = clockwise from above: Unreal's front face
 		}
-		for (int32 I = 0; I < Top.Num(); ++I) { const int32 J = (I + 1) % Top.Num(); Quad(S, Bot[I], Bot[J], Top[J], Top[I]); }
+		FSec& SideS = P.Material == TEXT("log-earth") ? Sec[5] : S;   // U-34: a log-earth roof's sides are its timber (planks), its top the ground's look
+		for (int32 I = 0; I < Top.Num(); ++I) { const int32 J = (I + 1) % Top.Num(); Quad(SideS, Bot[I], Bot[J], Top[J], Top[I]); }
 	}
 	FActorSpawnParameters SP; SP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 	AActor* A = W->SpawnActor<AActor>(AActor::StaticClass(), FTransform::Identity, SP);
 	UProceduralMeshComponent* M = NewObject<UProceduralMeshComponent>(A, TEXT("TerrainParts"));
 	A->SetRootComponent(M);
-	static const TCHAR* Mats[5] = { TEXT("/Game/Hrot/MI_HrotTrenchFloor.MI_HrotTrenchFloor"), TEXT("/Game/Hrot/MI_HrotBranchRoof.MI_HrotBranchRoof"),
-		TEXT("/Game/Hrot/M_HrotNet.M_HrotNet"), TEXT("/Game/Hrot/M_HrotPartOther.M_HrotPartOther"), TEXT("/Game/Hrot/M_HrotCamoNet.M_HrotCamoNet") };   // U-33: the nets masked
+	static const TCHAR* Mats[6] = { TEXT("/Game/Hrot/MI_HrotTrenchFloor.MI_HrotTrenchFloor"), TEXT("/Game/Hrot/MI_HrotBranchRoof.MI_HrotBranchRoof"),
+		TEXT("/Game/Hrot/M_HrotNet.M_HrotNet"), TEXT("/Game/Hrot/M_HrotPartOther.M_HrotPartOther"), TEXT("/Game/Hrot/M_HrotCamoNet.M_HrotCamoNet"),   // U-33: the nets masked
+		TEXT("/Game/Fab/Megascans/Surfaces/Wooden_Planks_ub1obimfw/Medium/ub1obimfw_tier_2/Materials/MI_ub1obimfw.MI_ub1obimfw") };   // U-34: a bunker's plank walls
 	int32 Tris = 0;
-	for (int32 K = 0; K < 5; ++K)
+	for (int32 K = 0; K < 6; ++K)
 	{
 		if (Sec[K].T.IsEmpty()) continue;
 		M->CreateMeshSection_LinearColor(K, Sec[K].V, Sec[K].T, Sec[K].N, Sec[K].UV, {}, {}, false);
@@ -2133,8 +2165,90 @@ void UHrotDpsWorld::TickParts(double)
 	A->SetActorLabel(TEXT("DPS_TerrainParts"));
 #endif
 	PartsActor = A;
-	UE_LOG(LogHrotDpsWorld, Display, TEXT("terrain parts: %d drawn, %d triangles (%d net parts, %d torn bays)"), TerrainParts.Num(), Tris, Nets, Torn);
+	for (const TPair<FString, FPartIn>& It : TerrainParts)
+		if (It.Value.Template == TEXT("bunker")) { FString Key = It.Key; Key.RemoveFromEnd(TEXT("/0")); DressBunker(A, Key, It.Value); }
+	UE_LOG(LogHrotDpsWorld, Display, TEXT("terrain parts: %d drawn, %d triangles (%d net parts, %d torn bays, %d bunkers)"), TerrainParts.Num(), Tris, Nets, Torn, Bunkers);
 	Count(TEXT("terrain parts drawn"));
+}
+
+namespace HrotBunkerKit
+{
+	// U-34 (user 2026-12-19: "I also added some tunnel entrance, which could be used as a model for bunkers"): the Megascans "Military Trenches" kit
+	const TCHAR* Tunnel = TEXT("/Game/Fab/Megascans/3D/Military_Trenches_Tunnel_Metal_Corrugated_01_yd0hehq/Medium/SM_yd0hehq_tier_2/StaticMeshes/SM_yd0hehq_tier_2.SM_yd0hehq_tier_2");
+	const TCHAR* Sandbags = TEXT("/Game/Fab/Megascans/3D/Military_Trenches_Equipment_Sandbag_Canvas_Stack_03_ydxqccx/Medium/SM_ydxqccx_tier_2/StaticMeshes/SM_ydxqccx_tier_2.SM_ydxqccx_tier_2");
+	const TCHAR* Log = TEXT("/Game/Fab/Megascans/3D/Nordic_Forest_Tree_Log_Large_xicjcacr/Medium/xicjcacr_tier_2/StaticMeshes/xicjcacr_tier_2.xicjcacr_tier_2");
+
+	/** A Megascans mesh FITTED to a box: its LENGTH axis (bX: local X, else local Y - MEASURED per mesh in the vehicle lab, 2026-12-19: the tunnel's
+	 *  tube runs along Y, the sandbag wall and the log along X; a guess by the longest side put the tunnel's width along the approach) turned onto
+	 *  Along (an Unreal direction), scaled to Length x Width x Height (cm), its bounds' centre on Centre */
+	static UStaticMeshComponent* Fit(AActor* A, UStaticMesh* M, const FVector& Centre, const FVector& Along, double Length, double Width, double Height, const FName& Name, bool bX)
+	{
+		if (!M) return nullptr;
+		const FBox B = M->GetBoundingBox(); const FVector Ext = B.GetSize(), Mid = B.GetCenter();
+		const FVector S(bX ? Length / FMath::Max(Ext.X, 1.0) : Width / FMath::Max(Ext.X, 1.0), bX ? Width / FMath::Max(Ext.Y, 1.0) : Length / FMath::Max(Ext.Y, 1.0), Height / FMath::Max(Ext.Z, 1.0));
+		const FRotator R(0, FMath::RadiansToDegrees(FMath::Atan2(Along.Y, Along.X)) - (bX ? 0.0 : 90.0), 0);
+		UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(A, Name);
+		C->SetStaticMesh(M); C->SetupAttachment(A->GetRootComponent());
+		C->SetWorldScale3D(S); C->SetWorldRotation(R);
+		C->SetWorldLocation(Centre - R.RotateVector(Mid * S));
+		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		C->RegisterComponent();
+		return C;
+	}
+}
+
+void UHrotDpsWorld::DressBunker(AActor* A, const FString& Key, const FPartIn& Room)
+{
+	// U-34: what makes the log-earth box a BUNKER - logs laid across the roof (their ends along both long sides), the corrugated tunnel over the
+	// approach from the door down to the trench, sandbag stacks either side of its mouth. HROT's geometry is untouched; this is the look only.
+	using namespace HrotBunkerKit;
+	const FPartIn* Roof = TerrainParts.Find(TEXT("dugout-roof/") + Key);
+	const FPartIn* Ap = TerrainParts.Find(Key + TEXT("/boards/approach"));
+	auto Centre = [](const TArray<FVector3d>& Ps) { FVector3d C(0); for (const FVector3d& Q : Ps) C += Q; return C / double(FMath::Max(Ps.Num(), 1)); };
+	const FVector3d RoomC = Centre(Room.Points);
+	int32 N = 0;
+	if (Roof && Roof->Points.Num() >= 4)
+	{
+		// the roof's long axis U and short axis V; logs ACROSS it (along V), 0.32 m apart, in the roof's lower half
+		const FVector3d P0 = Roof->Points[0], P1 = Roof->Points[1], P3 = Roof->Points[3];
+		FVector3d Eu = FVector3d(P1.X - P0.X, P1.Y - P0.Y, 0), Ev = FVector3d(P3.X - P0.X, P3.Y - P0.Y, 0);
+		if (Eu.Size() < Ev.Size()) Swap(Eu, Ev);
+		const double Lu = Eu.Size(), Lv = Ev.Size(); const FVector3d Un = Eu / Lu, Vn = Ev / Lv;
+		const FVector3d O(P0.X, P0.Y, 0);
+		UStaticMesh* LogM = LoadObject<UStaticMesh>(nullptr, Log, nullptr, LOAD_NoWarn | LOAD_Quiet);
+		const FVector AlongV = HrotDpsMotion::ToUnreal(FVector3d(Vn.X, Vn.Y, 0)) - HrotDpsMotion::ToUnreal(FVector3d(0, 0, 0));
+		for (double u = 0.2; u < Lu - 0.1 && LogM; u += 0.32)
+		{
+			const FVector3d Mid = O + Un * u + Vn * (Lv * 0.5) + FVector3d(0, 0, Roof->BaseZ + 0.35);   // mid-height of the 0.7 m roof, 35 cm out each side
+			Fit(A, LogM, HrotDpsMotion::ToUnreal(Mid, OriginCm), AlongV, (Lv + 0.7) * 100.0, 32.0, 32.0, *FString::Printf(TEXT("BunkerLog_%s_%d"), *Key.Replace(TEXT("/"), TEXT("_")), N++), true);
+		}
+	}
+	if (Ap && Ap->Points.Num() >= 3)
+	{
+		// the tunnel: from the door wall out over the approach (its length and width), 2 m high from the floor
+		const FVector3d ApC = Centre(Ap->Points);
+		const FVector3d Dir = FVector3d(ApC.X - RoomC.X, ApC.Y - RoomC.Y, 0).GetSafeNormal();
+		double Len = 0; for (const FVector3d& Q : Ap->Points) Len = FMath::Max(Len, FMath::Abs(FVector3d::DotProduct(FVector3d(Q.X - ApC.X, Q.Y - ApC.Y, 0), Dir)));
+		Len *= 2.0;
+		const FVector Along = HrotDpsMotion::ToUnreal(Dir) - HrotDpsMotion::ToUnreal(FVector3d(0, 0, 0));
+		const double Floor = Ap->Points[0].Z;
+		// the tunnel: the pack's ARCH SEGMENT (1.4 wide, 1.0 long along its Y, 1.04 high) repeated from the door over the approach, 1.2 m wide, 2.0 m high
+		UStaticMesh* TunnelM = LoadObject<UStaticMesh>(nullptr, Tunnel, nullptr, LOAD_NoWarn | LOAD_Quiet);
+		const FVector3d Start = ApC - Dir * (Len * 0.5) - Dir * 0.15;
+		const int32 Segs = FMath::Max(1, FMath::CeilToInt((Len + 0.15) / 1.0));
+		const double SegLen = (Len + 0.15) / Segs;
+		for (int32 K = 0; K < Segs; ++K)
+			Fit(A, TunnelM, HrotDpsMotion::ToUnreal(Start + Dir * (SegLen * (K + 0.5)) + FVector3d(0, 0, Floor + 1.0), OriginCm), Along,
+				SegLen * 100.0 + 2.0, 120.0, 200.0, *FString::Printf(TEXT("BunkerTunnel_%s_%d"), *Key.Replace(TEXT("/"), TEXT("_")), K), false);
+		// sandbag walls (the pack's wall: 1.38 m along its X) either side of the tunnel's MOUTH, along the trench (across the approach), on the natural ground
+		const FVector3d Side(-Dir.Y, Dir.X, 0); const FVector3d Mouth = ApC + Dir * (Len * 0.5);
+		const FVector AlongTrench = HrotDpsMotion::ToUnreal(Side) - HrotDpsMotion::ToUnreal(FVector3d(0, 0, 0));
+		UStaticMesh* Bags = LoadObject<UStaticMesh>(nullptr, Sandbags, nullptr, LOAD_NoWarn | LOAD_Quiet);
+		for (int32 K = -1; K <= 1; K += 2)
+			Fit(A, Bags, HrotDpsMotion::ToUnreal(Mouth - Dir * 0.6 + Side * (K * 1.4) + FVector3d(0, 0, Floor + 1.5 + 0.3), OriginCm), AlongTrench, 120.0, 40.0, 60.0,
+				*FString::Printf(TEXT("BunkerBags_%s_%d"), *Key.Replace(TEXT("/"), TEXT("_")), K + 1), true);
+	}
+	Count(TEXT("bunker dressed"));
 }
 
 void UHrotDpsWorld::OnGroundDamage(const FHrotDpsSample& S)
