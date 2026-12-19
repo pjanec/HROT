@@ -200,7 +200,7 @@ namespace Fdp.Toolkit.Terrain.Tests
             var (w, _) = BuriedWorld();
             Assert.Single(w.Buried);
             var room = w.Buried[0];
-            Assert.Equal(-3.51f, room.FloorZ, 2); Assert.Equal(-1.51f, room.CeilingZ, 2);
+            Assert.Equal(-3.51f, room.FloorZ, 2); Assert.Equal(-1.31f, room.CeilingZ, 2);   // ⭐ CE-3700 — the bunker's storey is 2.2 m
             float doorX = w.Doors[0].Center.X;
             var man = new Vector3(doorX, 0f, room.FloorZ + 1.0f);
             Assert.True(w.GroundCrosses(new Vector3(doorX, -11f, 1.7f), man, null), "① from the ground 10 m away: the EARTH is in the way (the ground trace itself, not a wall)");
@@ -242,12 +242,12 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
         }
 
-        /// <summary>⭐ <c>CE-3593</c> A1 ⑦ — a room with 0.51 m of earth over it (floor −2.51 under flat 0 ground, ceiling −0.51) is REFUSED at the parse, the message naming the shortfall (0.49 m of the 1.0 m needed); a room within the 2 m mouth of
+        /// <summary>⭐ <c>CE-3593</c> A1 ⑦ — a room with 0.51 m of earth over it (floor −2.71 under flat 0 ground, ceiling −0.51 — the 2.2 m storey, CE-3700) is REFUSED at the parse, the message naming the shortfall (0.49 m of the 1.0 m needed); a room within the 2 m mouth of
         /// its door may have less (the pit side). 🔴 Red-proof: no cover check ⇒ it places.</summary>
         [Fact]
         public void CE3593_ARoomWithHalfAMetreOfEarth_IsRefused_NamingTheShortfall()
         {
-            var ex = Assert.Throws<ArgumentException>(() => BuriedWorld(pitZ: -2.5f));
+            var ex = Assert.Throws<ArgumentException>(() => BuriedWorld(pitZ: -2.7f));
             Assert.Contains("shortfall of 0.49 m", ex.Message);
             Assert.Contains("1.0 m", ex.Message);
         }

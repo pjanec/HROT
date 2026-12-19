@@ -34,6 +34,17 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>Default sill/head (m above the storey floor) per opening kind; a gap is full height.</summary>
         public const float DoorHead = 2.1f, WindowSill = 0.9f, WindowHead = 2.1f;
 
+        /// <summary>
+        /// ⭐ <c>CE-3700</c> — the least headroom (m) a walk-through opening or a storey must give for the infantry navmesh to pass it AT ANY HEIGHT: the 1.8 m walker
+        /// (<c>RecastNavmeshBaker</c> infantry <c>AgentHeight</c>) + two 0.15 m height voxels, which the rasterizer can lose between a floor rounded up and a lintel rounded down.
+        /// 📐 Measured: the bunker's 1.9 m door passed at a floor of −3.40 / −3.45 / −3.65 m and did not at −3.50 / −3.55 / −3.60 m. A lower one is WARNED at expansion (never refused —
+        /// a template may want a crawl-through), and every shipped template is held to it by <c>TemplatePlacementTests.CE3700_*</c>.
+        /// </summary>
+        public const float PassableHeadroom = 2.1f;
+
+        /// <summary>The log category of the expander's warnings.</summary>
+        internal sealed class Log { }
+
         /// <param name="groundUnder">⭐ CE-1034 H1 (TH-C) — the lowest ground under a world-space footprint; a placement with no
         /// explicit base stands on it, and the ground storey needs no floor slab when it stands on the ground.</param>
         public static void Expand(JsonObject template, Placement at, Func<IReadOnlyList<Vector2>, float> groundUnder, TerrainMaterialLibrary materials,
@@ -267,6 +278,9 @@ namespace Fdp.Toolkit.Terrain
                         throw new ArgumentException($"Terrain world {ow}: the opening [{F(atAlong)}, {F(atAlong + width)}] m does not fit the {F(length)} m wall.");
                     if (sill < 0f || head <= sill || head > height + 1e-3f)
                         throw new ArgumentException($"Terrain world {ow}: sillZ {F(sill)} / headZ {F(head)} must satisfy 0 ≤ sill < head ≤ storey height {F(height)}.");
+                    // ⭐ CE-3700 — a walk-through opening (a door, a gap from the floor) lower than PassableHeadroom passes the navmesh only at lucky heights: say so, by name
+                    if (kind != TerrainOpeningKind.Window && sill < 0.4f && head - sill < PassableHeadroom - 1e-3f)
+                        Fdp.Core.Logging.FdpLog<Log>.Warn($"Terrain world {ow}: a {kindText} {F(head - sill)} m high is below the {F(PassableHeadroom)} m the infantry navmesh needs to pass it at every height (CE-3700) - men may not path through it.");
                     string? doorId = (string?)o["doorId"];
                     if (doorId != null && kind != TerrainOpeningKind.Door)
                         throw new ArgumentException($"Terrain world {ow}: only a door may carry a doorId.");
