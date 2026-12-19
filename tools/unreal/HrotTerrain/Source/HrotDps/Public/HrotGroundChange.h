@@ -38,6 +38,12 @@ public:
 	void QueueCell(const FString& Cell, TArray<FHrotCraterIn>&& Craters) { PendingCells.Add({ Cell, MoveTemp(Craters) }); }
 	/** a new world: every change forgotten, the ground drawn as the terrain */
 	void Reset();
+	/** U-35 — the BURIED volumes (DESIGN_Buried_Buildings_And_Moving_Rooms §8): two rows per triangle of a volume's footprint, Unreal world cm -
+	 *  (ax, ay, bx, by), (cx, cy, floor z, ceiling z). The ground material (MF_HrotGroundCut) drops every landscape pixel inside one; the earth
+	 *  above the ceiling stays. Replaces the whole set (an empty set clears the cut); uploaded on the next Tick, once there is a landscape */
+	void SetBuried(TArray<FVector4f>&& Rows) { BuriedRows = MoveTemp(Rows); bBuriedDirty = true; }
+	UFUNCTION(BlueprintCallable, Category = "HROT|Ground") int32 BuriedTriangles() const { return BuriedRows.Num() / 2; }
+	static constexpr int32 MaxBuriedTriangles = 256;   // the cut's loop bound (BURIED_HLSL in hrot_shotfx_assets.py)
 	/** applies what arrived; OriginCm = the DPS world's origin (HROT frame -> Unreal) */
 	void Tick(UWorld* World, const FVector& OriginCm);
 
@@ -84,6 +90,11 @@ private:
 	void BowlCell(UWorld* World, const FString& Cell);
 	void DropBowls(const FString& Cell);
 
+	TArray<FVector4f> BuriedRows; bool bBuriedDirty = false;
+	UPROPERTY(Transient) TObjectPtr<UTexture2D> BuriedTex;
+	void UploadBuried();
+	/** the landscape's parameter setters act only on its per-component dynamic instances (see EnsureTexture) */
+	void EnsureDynamicInstances();
 	bool FindLandscape(UWorld* World);
 	bool EnsureTexture();
 	/** the texel rectangle an HROT-frame box covers (clipped; empty when off the landscape) */

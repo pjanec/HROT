@@ -478,6 +478,27 @@ for (int k = 0; k < 2; ++k)
 return keep;
 """
 
+BURIED_HLSL = r"""
+// U-35 (DESIGN_Buried_Buildings_And_Moving_Rooms §8): the landscape is CUT wherever its drawn ground lies INSIDE a buried volume (a footprint x
+// [floor, ceiling]) - HROT never digs its height grid for a buried room, the earth over it stays. Buried: per triangle of a volume's footprint two
+// texels (column i): row 0 = (ax, ay, bx, by), row 1 = (cx, cy, floor z, ceiling z), Unreal world cm; Info.x = the triangle count. WP INCLUDES the
+// shader offsets: a scenario's reshaped ground (a trench) is drawn by the ground change's world position offset
+int n = (int)Info.x;
+for (int i = 0; i < 256; ++i)
+{
+    if (i >= n) break;
+    float4 p = Buried.Load(int3(i, 0, 0)), q = Buried.Load(int3(i, 1, 0));
+    if (WP.z < q.z || WP.z > q.w) continue;
+    float2 a = p.xy, b = p.zw, c = q.xy, x = WP.xy;
+    if (q.w - q.z < 1.0 || abs((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)) < 1.0) continue;   // degenerate (or unread: zeros) - never a cut
+    float d1 = (b.x - a.x) * (x.y - a.y) - (b.y - a.y) * (x.x - a.x);
+    float d2 = (c.x - b.x) * (x.y - b.y) - (c.y - b.y) * (x.x - b.x);
+    float d3 = (a.x - c.x) * (x.y - c.y) - (a.y - c.y) * (x.x - c.x);
+    if (!((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0))) return 0.0;
+}
+return 1.0;
+"""
+
 
 def ground_cut():
     """/Game/Hrot/Fx/MF_HrotGroundCut - U-21 (2026-12-15, the user: a crater "looks like a cover on top of a hole ... a soldier looks like wading"):
@@ -485,8 +506,15 @@ def ground_cut():
     mesh of HROT's own profile under each cut (UHrotGroundChange). Parameters (set on the landscape by the client): HrotCraterField (two slots
     per landscape vertex), HrotGcArea (the ground-change area, shared with the height texture), HrotCfSize (vertices x, y). Default: no cut."""
     p = "/Game/Hrot/Fx/MF_HrotGroundCut"
-    if EAL.does_asset_exist(p):   # rebuilt IN PLACE: every ground material calls it (a deleted function would leave their calls dangling)
-        f = unreal.load_asset(p); MEL.delete_all_material_expressions_in_function(f)
+    # ⛔ rebuilt IN PLACE, and its OUTPUT node KEPT: every ground material calls it, and a call is bound to the output by the output's id -
+    #   📌 measured 2026-12-19 (U-35): delete_all_material_expressions_in_function made a new "Keep" output, every ground material's call lost
+    #   it and the WHOLE landscape stopped drawing (no compile error logged); the committed asset restored it
+    out = None
+    if EAL.does_asset_exist(p):
+        f = unreal.load_asset(p)
+        for e in list(MEL.get_material_function_expressions(f)):
+            if isinstance(e, unreal.MaterialExpressionFunctionOutput) and str(e.get_editor_property("output_name")) == "Keep" and out is None: out = e
+            else: MEL.delete_material_expression_in_function(f, e)
     else:
         f = AT.create_asset("MF_HrotGroundCut", "/Game/Hrot/Fx", unreal.MaterialFunction, unreal.MaterialFunctionFactoryNew())
     E = lambda cls, x, y: MEL.create_material_expression_in_function(f, cls, x, y)
@@ -510,8 +538,24 @@ def ground_cut():
     cu.set_editor_property("inputs", ins)
     MEL.connect_material_expressions(wp, "", cu, "WP"); MEL.connect_material_expressions(a4, "", cu, "Area")
     MEL.connect_material_expressions(size, "", cu, "Size"); MEL.connect_material_expressions(fld, "", cu, "Field")
-    out = E(unreal.MaterialExpressionFunctionOutput, -200, 100); out.set_editor_property("output_name", "Keep")
-    MEL.connect_material_expressions(cu, "", out, "")
+    # U-35: the buried volumes' cut (HrotBuried + HrotBuriedInfo, set by the client's UHrotGroundChange::SetBuried; default: none)
+    wpo = E(unreal.MaterialExpressionWorldPosition, -900, 600)   # WITH the shader offsets: the reshaped ground where it is drawn
+    bt = E(unreal.MaterialExpressionTextureObjectParameter, -900, 750); bt.set_editor_property("parameter_name", "HrotBuried")
+    bt.set_editor_property("texture", unreal.load_asset("/Engine/EngineResources/Black"))
+    bt.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
+    bi = E(unreal.MaterialExpressionVectorParameter, -900, 900); bi.set_editor_property("parameter_name", "HrotBuriedInfo")
+    bi.set_editor_property("default_value", unreal.LinearColor(0.0, 0.0, 0.0, 0.0))
+    bu = E(unreal.MaterialExpressionCustom, -450, 700)
+    bu.set_editor_property("code", BURIED_HLSL); bu.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT1)
+    bins = []
+    for n in ("WP", "Buried", "Info"):
+        ci = unreal.CustomInput(); ci.set_editor_property("input_name", n); bins.append(ci)
+    bu.set_editor_property("inputs", bins)
+    MEL.connect_material_expressions(wpo, "", bu, "WP"); MEL.connect_material_expressions(bt, "", bu, "Buried"); MEL.connect_material_expressions(bi, "", bu, "Info")
+    both = E(unreal.MaterialExpressionMultiply, -300, 300)
+    MEL.connect_material_expressions(cu, "", both, "A"); MEL.connect_material_expressions(bu, "", both, "B")
+    if out is None: out = E(unreal.MaterialExpressionFunctionOutput, -200, 100); out.set_editor_property("output_name", "Keep")
+    MEL.connect_material_expressions(both, "", out, "")
     MEL.update_material_function(f)
     EAL.save_loaded_asset(f)
     unreal.log_warning("[HROT-SHOTFX] built " + p)
