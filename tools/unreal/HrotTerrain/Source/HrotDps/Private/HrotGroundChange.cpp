@@ -152,9 +152,17 @@ void UHrotGroundChange::UploadBuried()
 {
 	// U-35: a small float texture (MaxBuriedTriangles x 2, RGBA32F, nearest) read texel by texel by MF_HrotGroundCut's buried test
 	if (!Land.IsValid()) return;
-	const int32 N = FMath::Min(BuriedRows.Num() / 2, MaxBuriedTriangles);
-	if (BuriedRows.Num() / 2 > MaxBuriedTriangles)
-		UE_LOG(LogHrotGround, Warning, TEXT("buried: %d triangles, the cut holds %d - the rest are not cut"), BuriedRows.Num() / 2, MaxBuriedTriangles);
+	TArray<FVector4f> Rows = BuriedRows;   // HROT's, then the test hook's (kept apart: a re-upload must not add them twice)
+	for (const FTestBox& B : TestBoxes)   // the test hook's volumes, two triangles each, in the frame the rows use (Origin, set by Tick)
+	{
+		const FVector P0 = HrotGround::EnuToUnreal(B.X - B.SX * 0.5, B.Y - B.SY * 0.5, B.Z0, Origin), P2 = HrotGround::EnuToUnreal(B.X + B.SX * 0.5, B.Y + B.SY * 0.5, B.Z1, Origin);
+		const float Z0 = float(P0.Z), Z1 = float(P2.Z);
+		Rows.Add(FVector4f(float(P0.X), float(P0.Y), float(P2.X), float(P0.Y))); Rows.Add(FVector4f(float(P2.X), float(P2.Y), Z0, Z1));
+		Rows.Add(FVector4f(float(P0.X), float(P0.Y), float(P2.X), float(P2.Y))); Rows.Add(FVector4f(float(P0.X), float(P2.Y), Z0, Z1));
+	}
+	const int32 N = FMath::Min(Rows.Num() / 2, MaxBuriedTriangles);
+	if (Rows.Num() / 2 > MaxBuriedTriangles)
+		UE_LOG(LogHrotGround, Warning, TEXT("buried: %d triangles, the cut holds %d - the rest are not cut"), Rows.Num() / 2, MaxBuriedTriangles);
 	if (!BuriedTex)
 	{
 		if (N == 0) { bBuriedDirty = false; return; }   // nothing buried, nothing bound: the material's default is no cut
@@ -169,7 +177,7 @@ void UHrotGroundChange::UploadBuried()
 	}
 	FVector4f* Data = new FVector4f[MaxBuriedTriangles * 2];
 	FMemory::Memzero(Data, sizeof(FVector4f) * MaxBuriedTriangles * 2);
-	for (int32 I = 0; I < N; ++I) { Data[I] = BuriedRows[I * 2]; Data[MaxBuriedTriangles + I] = BuriedRows[I * 2 + 1]; }
+	for (int32 I = 0; I < N; ++I) { Data[I] = Rows[I * 2]; Data[MaxBuriedTriangles + I] = Rows[I * 2 + 1]; }
 	FUpdateTextureRegion2D* Region = new FUpdateTextureRegion2D(0, 0, 0, 0, MaxBuriedTriangles, 2);
 	BuriedTex->UpdateTextureRegions(0, 1, Region, MaxBuriedTriangles * sizeof(FVector4f), sizeof(FVector4f), reinterpret_cast<uint8*>(Data),
 		[](uint8* D, const FUpdateTextureRegion2D* R) { delete[] reinterpret_cast<FVector4f*>(D); delete R; });
@@ -178,7 +186,7 @@ void UHrotGroundChange::UploadBuried()
 	Land->SetLandscapeMaterialVectorParameterValue(TEXT("HrotBuriedInfo"), FLinearColor(float(N), 0.f, 0.f, 0.f));
 	bBuriedDirty = false;
 	UE_LOG(LogHrotGround, Display, TEXT("buried: %d triangles cut from the landscape (first: %s | %s; texture %s)"), N,
-		N ? *BuriedRows[0].ToString() : TEXT("-"), N ? *BuriedRows[1].ToString() : TEXT("-"), *BuriedTex->GetName());
+		N ? *Rows[0].ToString() : TEXT("-"), N ? *Rows[1].ToString() : TEXT("-"), *BuriedTex->GetName());
 }
 
 FIntRect UHrotGroundChange::RectOf(double X0, double Y0, double X1, double Y1) const
