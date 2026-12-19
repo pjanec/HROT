@@ -22,6 +22,17 @@ namespace CarKinem.Controllers
             return (world.GroundHeightAt(a.X, a.Y) - world.GroundHeightAt(b.X, b.Y)) / (2f * SampleMetres);
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-3589</c> — the grade of the ground AHEAD of <paramref name="at"/> along <paramref name="dir"/> (rise ÷ run over <see cref="SampleMetres"/>, a FORWARD difference): what a step
+        /// onto it climbs. <see cref="Along"/> (centred) is the grade a walker's pace feels; this is the one the 45° refusal reads — 📐 the centred one read the V's cut BEHIND a man stepping
+        /// off a bunker's approach boards and held him on its threshold.
+        /// </summary>
+        public static float Ahead(IWorldQuery world, Vector2 at, Vector2 dir)
+        {
+            var a = at + dir * SampleMetres;
+            return (world.GroundHeightAt(a.X, a.Y) - world.GroundHeightAt(at.X, at.Y)) / SampleMetres;
+        }
+
         /// <summary>Is a body at height <paramref name="z"/> standing on the GROUND at <paramref name="at"/> (not a floor, a roof, a deck)?</summary>
         public static bool OnGround(IWorldQuery world, Vector2 at, float z)
             => MathF.Abs(z - world.GroundHeightAt(at.X, at.Y)) <= HumanGait.OnFloorTolerance;

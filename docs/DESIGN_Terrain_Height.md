@@ -628,7 +628,7 @@ sequenceDiagram
     end
     K->>K: integrate the gait (unchanged)
     K->>K: FinishMove: z = SurfaceZ(new pos)
-    alt on the ground and the step's grade is steeper than 45° and steeper than where he stands
+    alt on the ground, the grade AHEAD of the step (CE-3589) steeper than 45°, not downhill off steep ground
         K->>K: step refused (stays, speed 0) — the ledge rule's shape
     end
 ```
@@ -653,7 +653,7 @@ and the bake and the earthworks meet the same limit at load.
 |---|---|---|---|
 | **SL-1** | a walker's speed on a grade | ⭐ `HumanGait.SlopeSpeed`: wanted × Tobler (relative to the flat, never above 1), floored at `min(wanted, ScrambleSpeed 0.3 m/s)`; above 35° the scramble speed (D-1) — Tobler already reaches it by ~30° at a run | a linear fall: no measured basis · a fall only uphill: a man slows down a steep descent too (Tobler is asymmetric, fastest at −2.9°) |
 | **SL-2** | which grade | ⭐ the ground grid's grade ALONG his travel (central difference ±0.5 m, `GroundGrade.Along`), only while he stands on the ground (within `OnFloorTolerance`) | the step's own Δz/Δxy: centimetres per tick, all noise · the surface (`SurfaceZ`): would slow him on authored stairs |
-| **SL-3** | the limit | ⭐ never onto ground steeper than **45°** (`HumanGait.MaxSlopeDegrees`): a step whose grade exceeds it and exceeds the grade where he stands is refused | 60° (the old navmesh layer): the probe's at-ditch man and the 45° berm walked at full speed |
+| **SL-3** | the limit | ⭐ never onto ground steeper than **45°** (`HumanGait.MaxSlopeDegrees`): a step on the ground that RISES and whose grade exceeds it is refused — except downhill by a man already on such ground (B-1 as built). ⭐ **CE-3589** (`2026-12-19`): the refusal reads the grade AHEAD of the new point (`GroundGrade.Ahead`, a forward difference over 0.5 m); the pace keeps the centred grade (`Along`) — 📐 measured: the centred grade read the V's cut BEHIND a man stepping off a bunker's approach boards onto its dug floor (~70°: the V's side 0.11 m under his boards, within `OnFloorTolerance` 0.15, so he read "on the ground") and held him on the threshold. ⛔ Tried and dropped: "only a step that rises" — a host that does not clamp leaves z at the old height, so it switched the rule off (the 50° bank was climbed). ⛔ SUPERSEDED: "and exceeds the grade where he stands" (B-1 replaced it with the downhill exception) | 60° (the old navmesh layer): the probe's at-ditch man and the 45° berm walked at full speed |
 | **SL-4** | the navmesh | ⭐ Infantry layer `MaxSlope = HumanGait.MaxSlopeDegrees + 1` — Recast keeps a triangle only when STRICTLY flatter, and `house-3f`'s upper flight is exactly 45° (3 m over 3 m) | exactly 45: drops that flight · its own 60: the path plans over ground the gait refuses |
 | **SL-5** | the earthworks' banks (CE-13002) | ⭐ a ditch's skirt = `SkirtPerMetreOfCut` (1.5) × depth — the smoothstep's steepest is 1.5·d/w ⇒ ≤ 45°, the rule a raise already follows (V-16): a man scrambles a bank, a vehicle (≤ 30°) cannot. A 1 m ditch is 1.2 m wider, an at-ditch 3 m | the old 0.6·d + 0.3 (CE-4593): 63° at-ditch, above every walker's limit — G-38 says "~45°, walkable" |
 
