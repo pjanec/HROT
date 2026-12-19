@@ -32,6 +32,7 @@
 #include "HrotPeopleLod.h"
 #include "Engine/DecalActor.h"
 #include "ProceduralMeshComponent.h"
+#include "Algo/Reverse.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Components/DecalComponent.h"
 #include "Components/ChildActorComponent.h"
@@ -373,6 +374,7 @@ bool UHrotDpsWorld::Start(int32 Domain, const FString& Partition)
 	Sub(TEXT("DPS_BuildingDamage"), &UHrotDpsWorld::OnBuildingDamage);   // U-20
 	Sub(TEXT("DPS_SolidCollapse"), &UHrotDpsWorld::OnSolidCollapse);     // T-101: garages, sheds
 	Sub(TEXT("DPS_DoorState"), &UHrotDpsWorld::OnDoorState);   // DD-041
+	Sub(TEXT("DPS_TerrainPart"), &UHrotDpsWorld::OnTerrainPart);   // U-30 live (CE-13041): trench boards, thin roofs, nets
 	Sub(TEXT("DPS_HeightPatch"), &UHrotDpsWorld::OnHeightPatch);   // U-21 (DD-036): the scenario's reshaped ground + dug soil
 	Sub(TEXT("DPS_GroundDamage"), &UHrotDpsWorld::OnGroundDamage);   // U-21: the craters
 	Sub(TEXT("DPS_FelledTrees"), &UHrotDpsWorld::OnFelledTrees);   // CE-11110 (DD-042): the lone trees HROT felled
@@ -1927,6 +1929,96 @@ void UHrotDpsWorld::OnHeightPatch(const FHrotDpsSample& S)
 	Ground()->QueuePatch(MoveTemp(In));
 }
 
+void UHrotDpsWorld::OnTerrainPart(const FHrotDpsSample& S)
+{
+	// U-30 live (CE-13041; NOTE_UiIntegration_To_UnrealIg_Trench_Boards_Roofs_And_Nets): keyed by Label; a disposed key carries only the label
+	const SimNetGateway_Protocol_DdsPlayer_TerrainPart& D = *static_cast<const SimNetGateway_Protocol_DdsPlayer_TerrainPart*>(S.Data);
+	const FString Label = UTF8_TO_TCHAR(D.Label);
+	if (!(S.bValid && S.bAlive)) { if (TerrainParts.Remove(Label)) PartsChangedAt = RealNow(); return; }
+	const FString Mat = UTF8_TO_TCHAR(D.Material);
+	const bool bDrawn = !D.GroundRelative && !Mat.IsEmpty() && D.Points._length >= 3
+		&& (D.Kind == SimNetGateway_Protocol_DdsPlayer_TerrainPartKindSlab || D.Kind == SimNetGateway_Protocol_DdsPlayer_TerrainPartKindRamp
+			|| D.Kind == SimNetGateway_Protocol_DdsPlayer_TerrainPartKindBuilding);
+	if (!bDrawn) { if (TerrainParts.Remove(Label)) PartsChangedAt = RealNow(); Count(TEXT("terrain part: not drawn")); return; }
+	FPartIn P; P.Kind = uint8(D.Kind); P.Height = D.Height; P.BaseZ = D.BaseZ; P.Material = Mat;
+	for (uint32 I = 0; I < D.Points._length; ++I) P.Points.Add(FVector3d(D.Points._buffer[I].X, D.Points._buffer[I].Y, D.Points._buffer[I].Z));
+	TerrainParts.Add(Label, MoveTemp(P));
+	PartsChangedAt = RealNow();
+	Count(TEXT("terrain part"));
+}
+
+void UHrotDpsWorld::TickParts(double)
+{
+	// U-30 live: the same prisms as the offline mesher (scripts/unreal/hrot_parts_mesh.py) - a slab's corners are its TOP (boards drawn 5 cm thick,
+	// any other slab 30 cm); a prism with a material stands from BaseZ up Height. Slots by material: the trench floor, the thin roof, the net, the rest -
+	// the look level's own materials (MI_HrotTrenchFloor, MI_HrotBranchRoof: the woods' leaf litter, user 2026-12-18/19)
+	PartsChangedAt = -1.0;
+	UWorld* W = GetWorld();
+	if (!W) return;
+	if (AActor* Old = PartsActor.Get()) Old->Destroy();
+	PartsActor = nullptr;
+	if (TerrainParts.IsEmpty()) return;
+	struct FSec { TArray<FVector> V; TArray<int32> T; TArray<FVector> N; TArray<FVector2D> UV; };
+	FSec Sec[4];
+	auto SlotOf = [](const FString& M) { return M == TEXT("boards") ? 0 : M == TEXT("branches") ? 1 : M == TEXT("anti-drone-net") ? 2 : 3; };
+	auto Quad = [this](FSec& S, const FVector3d& A, const FVector3d& B, const FVector3d& C, const FVector3d& Dd)
+	{
+		const FVector U[4] = { HrotDpsMotion::ToUnreal(A, OriginCm), HrotDpsMotion::ToUnreal(B, OriginCm), HrotDpsMotion::ToUnreal(C, OriginCm), HrotDpsMotion::ToUnreal(Dd, OriginCm) };
+		const FVector Nrm = FVector::CrossProduct(U[2] - U[0], U[1] - U[0]).GetSafeNormal();
+		const int32 Base = S.V.Num();
+		for (const FVector& X : U) { S.V.Add(X); S.N.Add(Nrm); S.UV.Add(FVector2D(X.X / 200.0, X.Y / 200.0)); }
+		S.T.Append({ Base, Base + 1, Base + 2, Base, Base + 2, Base + 3 });
+	};
+	for (const TPair<FString, FPartIn>& It : TerrainParts)
+	{
+		const FPartIn& P = It.Value;
+		TArray<FVector3d> Top, Bot;
+		if (P.Kind == SimNetGateway_Protocol_DdsPlayer_TerrainPartKindBuilding)
+			for (const FVector3d& Q : P.Points) { Top.Add(FVector3d(Q.X, Q.Y, P.BaseZ + FMath::Max(P.Height, 0.02f))); Bot.Add(FVector3d(Q.X, Q.Y, P.BaseZ)); }
+		else
+		{
+			const double Th = P.Material == TEXT("boards") ? 0.05 : 0.3;
+			for (const FVector3d& Q : P.Points) { Top.Add(Q); Bot.Add(FVector3d(Q.X, Q.Y, Q.Z - Th)); }
+		}
+		if (Top.Num() > 1 && Top[0].Equals(Top.Last())) { Top.Pop(); Bot.Pop(); }
+		if (Top.Num() < 3) continue;
+		double A2 = 0; for (int32 I = 0; I < Top.Num(); ++I) { const FVector3d& a = Top[I]; const FVector3d& b = Top[(I + 1) % Top.Num()]; A2 += a.X * b.Y - b.X * a.Y; }
+		if (A2 < 0) { Algo::Reverse(Top); Algo::Reverse(Bot); }   // counter-clockwise in HROT (x east, y north)
+		FSec& S = Sec[SlotOf(P.Material)];
+		for (int32 I = 1; I + 1 < Top.Num(); ++I)   // the top and the underside, a fan (HROT's parts are convex rings)
+		{
+			const int32 B0 = S.V.Num();
+			for (const FVector3d& Q : { Top[0], Top[I], Top[I + 1], Bot[0], Bot[I + 1], Bot[I] })
+			{ const FVector X = HrotDpsMotion::ToUnreal(Q, OriginCm); S.V.Add(X); S.UV.Add(FVector2D(X.X / 200.0, X.Y / 200.0)); }
+			S.N.Append({ FVector::UpVector, FVector::UpVector, FVector::UpVector, FVector::DownVector, FVector::DownVector, FVector::DownVector });
+			S.T.Append({ B0, B0 + 1, B0 + 2, B0 + 3, B0 + 4, B0 + 5 });   // HROT's counter-clockwise, mirrored by Unreal's -y = clockwise from above: Unreal's front face
+		}
+		for (int32 I = 0; I < Top.Num(); ++I) { const int32 J = (I + 1) % Top.Num(); Quad(S, Bot[I], Bot[J], Top[J], Top[I]); }
+	}
+	FActorSpawnParameters SP; SP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AActor* A = W->SpawnActor<AActor>(AActor::StaticClass(), FTransform::Identity, SP);
+	UProceduralMeshComponent* M = NewObject<UProceduralMeshComponent>(A, TEXT("TerrainParts"));
+	A->SetRootComponent(M);
+	static const TCHAR* Mats[4] = { TEXT("/Game/Hrot/MI_HrotTrenchFloor.MI_HrotTrenchFloor"), TEXT("/Game/Hrot/MI_HrotBranchRoof.MI_HrotBranchRoof"),
+		TEXT("/Game/Hrot/M_HrotAntiDroneNet.M_HrotAntiDroneNet"), TEXT("/Game/Hrot/M_HrotPartOther.M_HrotPartOther") };
+	int32 Tris = 0;
+	for (int32 K = 0; K < 4; ++K)
+	{
+		if (Sec[K].T.IsEmpty()) continue;
+		M->CreateMeshSection_LinearColor(K, Sec[K].V, Sec[K].T, Sec[K].N, Sec[K].UV, {}, {}, false);
+		if (UMaterialInterface* Mi = LoadObject<UMaterialInterface>(nullptr, Mats[K], nullptr, LOAD_NoWarn | LOAD_Quiet)) M->SetMaterial(K, Mi);
+		Tris += Sec[K].T.Num() / 3;
+	}
+	M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	M->RegisterComponent();
+#if WITH_EDITOR
+	A->SetActorLabel(TEXT("DPS_TerrainParts"));
+#endif
+	PartsActor = A;
+	UE_LOG(LogHrotDpsWorld, Display, TEXT("terrain parts: %d drawn, %d triangles"), TerrainParts.Num(), Tris);
+	Count(TEXT("terrain parts drawn"));
+}
+
 void UHrotDpsWorld::OnGroundDamage(const FHrotDpsSample& S)
 {
 	// U-21: one 64 m cell's whole crater list
@@ -2258,6 +2350,7 @@ void UHrotDpsWorld::Tick(float)
 	}
 	if (BuildingDamage || !ShownTerrain.IsEmpty()) { CSV_SCOPED_TIMING_STAT(HrotDps, Buildings); Buildings()->Tick(GetWorld(), ShownTerrain, SimNow()); }   // U-20; DD-041 draws the doors at once
 	if (GroundChange) { CSV_SCOPED_TIMING_STAT(HrotDps, Ground); GroundChange->Tick(GetWorld(), OriginCm); }   // U-21
+	if (PartsChangedAt >= 0.0 && R - PartsChangedAt > 0.5) TickParts(R);   // U-30 live: once the parts stop arriving
 	if (FelledTrees) { CSV_SCOPED_TIMING_STAT(HrotDps, Trees); FelledTrees->Tick(GetWorld(), OriginCm, SimNow(), [this](const FVector& U) { return GroundChangeCmAt(U); }); }   // CE-11110
 	if (Weather.Num() && R >= NextWeatherAt) { NextWeatherAt = R + 1.0; ApplyWeather(); }   // U-19d: the camera moves between regions
 	{   // U-19c: a burst whose rounds stopped is faded out (after the same delay as its start)
