@@ -5,9 +5,10 @@ build-state: BUILT (backend, 2026-12-18) — V-1 CE-13036 · V-2 CE-13037 · V-3
 current-answer: §11 the side dugout (CE-3590, as built) · §10 the boards reach the walls (R-4418) · §9 the player in a trench, one climb for AI and player (R-4417) · §2 the shape (the drawing) · §3 classes · §4 the climb · §5 decisions (VT-8 where the floor comes from) · §6 scenarios · §7 cover
 stale-below: nothing
 supersedes: the ramp-and-shelter dugout of PLAN_Modern_Front §11.1 (built by backend as CE-13020) and, for people, the 45° earthwork banks of CE-13002 (DESIGN_Terrain_Height §10 SL-5)
-known-rot: §4 shows the climb's time (~2–3 s out, ~1 s in) as if built — ⛔ it was not (measured 2026-12-18); §9 VT-11 builds it
+known-rot: §11's side-dugout shape (carve + thin roof) is superseded by DESIGN_Buried_Buildings_And_Moving_Rooms §6 (CE-3591); §4 shows the climb's time (~2–3 s out, ~1 s in) as if built — ⛔ it was not (measured 2026-12-18); §9 VT-11 builds it
 known-conflict: none (DESIGN_Ground_Patches_And_Road_Blockage.md §4c-2 is marked SUPERSEDED by this design, 2026-12-18)
 related-designs:
+  - ../underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md — OWNS buried buildings, tunnels and moving rooms (CE-3591/3592); REPLACES §11's side-dugout shape with a buried one-room building + an infantry tunnel
   - DESIGN_Trench_Fighting.md — trench fighting: TrenchClear / TrenchDefend, the hand-held jammer and direction finding; §14.4 OWNS the fortified BUNKER (a sunk log-earth room under a heavy roof) — the side dugout here is its unfortified sibling
   - PLAN_Modern_Front.md — §9 trenches for soldiers (R-4406), §11.1 the dugout (superseded by §5 here)
   - DESIGN_Fighting_Position.md — the earthwork IS the position (FP-1); bays along a trench; the occupant mark the brain reads (R-4405)
@@ -245,6 +246,8 @@ board lies UNDER the wall's earth, with **0.3 m (at 0.7 m out) to 1.3 m (at 0.95
 **Task:** **CE-13065** (backend) — VT-16…VT-18; with the visuals.
 
 ## 11. The side dugout — a chamber beside the trench, entered from its side *(user `2026-12-19`; CE-3590, as built)*
+
+> ⛔ **SHAPE SUPERSEDED `2026-12-19`** (user: *"Tunnels do not modify the ground above them. They are invisible from top, which is exactly what we want here."*): the carve + thin roof below is the v1 as built; the side dugout is being rebuilt as a buried one-room building + an infantry tunnel to the trench face, the ground untouched — [DESIGN_Buried_Buildings_And_Moving_Rooms §6](../underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md) (CE-3591). Quote the section below as history only.
 
 🔒 User, `2026-12-19`: *"I need something that is sitting fully underground, leveled with the terrain surface, leveled with the side of the trench, just a big dugout."* ·
 *"It doesn't need a heavy roof. It can have a thin roof. It is just a dugout which is next to the trench and side entry from trench. It's not fortified. The fortified one is the

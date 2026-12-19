@@ -12,6 +12,7 @@ known-rot: ⛔ 2026-10-18 R-2037 — §1's "the brain itself never touches it" i
 known-conflict: DESIGN_Terrain_Height.md §7 rev 1 called TerrainWorld's own methods "the seam" and leaned Jolt — both
   corrected there in rev 3 by this file (a real interface; Bepu inside the stand-in).
 related-designs:
+  - designs/underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md — OWNS how tunnels and underground rooms are answered: the ground does not count inside a buried volume (CE-3591)
   - designs/engineering/DESIGN_Bridge_Laying.md — the laid bridges as one more dynamic table under SurfaceZ / HullSurfaceZ / SurfacesAt
   - DESIGN_Terrain_Import_UTM.md — a large imported terrain adds data behind IWorldQuery, no new query path
   - docs/blueprints/Architect_Question_106_Sound_Paths.md — ✅ R-3050: WQ-E v2 (slice Q4) as approved — the path over BuildingLayout, heard from the last opening

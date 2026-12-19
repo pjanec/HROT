@@ -10,6 +10,7 @@ known-rot: §7's rev-1 lean (Jolt; TerrainWorld's methods as the seam; Bepu reje
 known-conflict: none. (Resolved 2026-10-15: CE-3086 built basic-desert's ridge and wadi as TH-G's grid, §5d — the Utility demo · DESIGN_Ground_Patches_And_Road_Blockage.md G-2 (a house with a pad stands ON it, not on the lowest ground — TH-C narrowed, once ruled)
   design's ramp plan is superseded there.)
 related-designs:
+  - designs/underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md — §4 OWNS the change to the ground trace: earth blocks except inside a buried volume (CE-3591)
   - designs/modern-front/DESIGN_Earthworks_V_Trench.md — the V trench, the board floor and climb links for people (supersedes the 45° banks for people and the ramp-and-shelter dugout)
   - designs/modern-front/PLAN_Modern_Front.md — the modern-front programme; probes found slope ignored by speed and off the navmesh (CE-13003…13006)
   - docs/DESIGN_Map2D_Relief_Background.md — TH-H's deferred 2-D hillshade / contour layer: a shader over the loaded height grid

@@ -7,6 +7,7 @@ stale-below: nothing
 known-rot: none
 known-conflict: the conversation the user brought (Gemini, unsourced) puts the grenade with man #1; the research (RUSI, sourced) puts it with #2 — TF-3 follows RUSI
 related-designs:
+  - ../underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md — OWNS the buried side dugout and the trench tunnels (CE-3591); the side dugout's shape moves there
   - DESIGN_Combat_Ugv.md — combat ground robots: a robot post covering a trench, the robot assault on a bunker; the robot's control link priced like the hand jammer (R-4415)
   - ../../DESIGN_Vehicle_Breaching.md — §7.7 OWNS felling a lone tree (TreeDamage, the felled set, who fells); §14.3 here owns what it leaves lying
   - DESIGN_Earthworks_V_Trench.md — the V trench this fighting happens in: the board floor, the climb links (VT-3/VT-4), the fighting positions on the boards (VT-9); §11 OWNS the unfortified SIDE DUGOUT (CE-3590) beside the bunker here
