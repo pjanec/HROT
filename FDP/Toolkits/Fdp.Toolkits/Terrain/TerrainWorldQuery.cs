@@ -53,6 +53,7 @@ namespace Fdp.Toolkit.Terrain
 
         public float GroundHeightAt(float x, float y) => World.GroundHeightAt(x, y, Doors);   // ⭐ CE-1034 H1 — the height grid, else the flat ground; ⭐ CE-4591 (D-1) — with the view's craters
         /// <summary>⭐ CE-3593 — the world's buried volumes (the view's craters do not open one here: A4).</summary>
+        public bool HasBuried => World.Buried.Count > 0;
         public bool InVolume(Vector3 p) => World.InVolume(p);
         public bool InEarth(Vector3 p) => World.InEarth(p, Doors);
 

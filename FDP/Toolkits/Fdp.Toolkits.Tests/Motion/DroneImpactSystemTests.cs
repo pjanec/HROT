@@ -328,5 +328,31 @@ namespace Fdp.Toolkit.Tests.Motion
             Assert.Equal(300f, _w.GetComponentRO<Health>(truck).Current);
             Assert.Equal(0, _w.GetComponentRO<FlightState>(drone).Airborne);
         }
+
+        /// <summary>
+        /// ⭐ <c>CE-3594</c> (A2 ③) — an FPV flies THROUGH the open doorway of a room buried under the ground (a pit against its door wall) and bursts INSIDE, on the room's far wall: the ground at the mouth, over the doorway, is no crash site
+        /// (<c>InVolume</c>); the same drone aimed into the earth beside the doorway crashes at its face, outside. 🔴 Red-proof: the old ground test ⇒ it bursts at the mouth (y ≈ 1.5).
+        /// </summary>
+        [Fact]
+        public void CE3594_AnFpvFliesThroughAnOpenDoorway_AndBurstsInsideTheBuriedRoom()
+        {
+            var (w, _) = Fdp.Toolkit.Terrain.Tests.BuriedTestWorld.Build();
+            _w.SetSingletonManaged(w);
+            float eye = w.Buried[0].FloorZ + 1.0f;
+            float doorX = w.Doors[0].Center.X;
+            var v = new Vector3(0f, -20f, 0f);
+            var drone = Drone(new Vector3(doorX, 5f, eye), v);
+            DetonationNotification[] dets = Array.Empty<DetonationNotification>();
+            for (int k = 0; k < 240 && dets.Length == 0; k++)
+            {
+                if (_w.GetComponentRO<FlightState>(drone).Airborne == 0) break;
+                _w.GetComponentRW<SimTransform>(drone).Position += v * Dt;
+                _impact.Execute(_w, Dt);
+                _w.Bus.SwapBuffers();
+                dets = _w.Bus.Read<DetonationNotification>().ToArray();
+            }
+            var det = Assert.Single(dets);
+            Assert.InRange(det.HitY, -1.7f, -0.9f);   // on the room's FAR wall (its footprint y −1.5 … 1.5, the door wall at 1.5): not at the mouth (y ≈ 1)
+        }
 }
 }

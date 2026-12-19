@@ -87,6 +87,9 @@ namespace Fdp.Toolkit.World
         /// <summary>⭐ <c>CE-3593</c> (underground stage A) — is <paramref name="p"/> inside a BURIED volume (a room under the ground, where the earth does not count)? A world with none answers false.</summary>
         bool InVolume(System.Numerics.Vector3 p) => false;
 
+        /// <summary>⭐ <c>CE-3593</c> — does the world hold any buried volume? (the readers' cheap gate: a world with none keeps every old answer, bit for bit.)</summary>
+        bool HasBuried => false;
+
         /// <summary>⭐ <c>CE-3593</c> — THE ONE earth test: <paramref name="p"/> is under the ground and outside every buried volume.</summary>
         bool InEarth(System.Numerics.Vector3 p) => p.Z < GroundHeightAt(p.X, p.Y) - 0.05f && !InVolume(p);
 

@@ -853,5 +853,37 @@ namespace Fdp.Toolkit.Combat.Tests
             var vc = v0; var calm = start + Fdp.Toolkit.Combat.PointMass.Step(ref vc, h, k); calm += Fdp.Toolkit.Combat.PointMass.Step(ref vc, h, k);
             Assert.True(Vector3.Distance(calm, joint) > 1e-4f, "(the calm joint is a different point — the rail can tell them apart)");
         }
+
+        // ── ⭐⭐ CE-3594 (underground stage A2; DESIGN_Buried_Buildings_And_Moving_Rooms §4) — a round meets EARTH, not the ground's height ─────────────────────────────
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3594</c> A2 ①②④ — a room buried under flat ground, a pit against its open door (<see cref="Fdp.Toolkit.Terrain.Tests.BuriedTestWorld"/>): ① a round fired from the pit through the doorway FLIES ON 3 m into the room (it did not, or
+        /// it stopped at the mouth: the ground there is over its head); ② a round fired UP inside the room stops at its earth ceiling (z −1.51); ④ a round fired sideways from the pit into the earth beside the doorway stops at the earth's face.
+        /// 🔴 Red-proof: the old ground test (<c>HasBuried</c> false) ⇒ ② flies on through the earth (it needed the START above the ground).
+        /// </summary>
+        [Fact]
+        public void CE3594_ARound_FliesIntoATunnelMouth_StopsAtItsEarthCeiling_AndAtTheEarthBesideTheDoorway()
+        {
+            _world.RegisterEvent<Fdp.Toolkit.Combat.Contracts.RoundImpactNotification>();
+            var (w, _) = Fdp.Toolkit.Terrain.Tests.BuriedTestWorld.Build();
+            _world.SetSingletonManaged(w);
+            float eye = w.Buried[0].FloorZ + 1.0f;   // −2.51
+            var inward = SpawnRound(new Vector3(0, 5f, eye), new Vector3(0, -1f, eye), damage: 25f, penetration: 5f);
+            var req = Assert.Single(RunAndReadEvents());
+            Assert.Equal(0u, _world.GetComponent<BallisticProjectile>(inward).StoppedTick);          // ① it flew the whole way: through the pit, the doorway, 2.5 m into the room
+            Assert.Equal(-1f, req.End.Y, 2);
+
+            SetCurrentTick(1);
+            var up = SpawnRound(new Vector3(0, -0.5f, eye), new Vector3(0, -0.5f, 3f), damage: 25f, penetration: 5f);
+            RunAndReadEvents();
+            Assert.NotEqual(0u, _world.GetComponent<BallisticProjectile>(up).StoppedTick);          // ② it stopped
+            Assert.InRange(_world.GetComponent<SimTransform>(up).Position.Z, w.Buried[0].CeilingZ - 0.1f, w.Buried[0].CeilingZ + 0.01f);
+
+            SetCurrentTick(2);
+            var side = SpawnRound(new Vector3(0, 5f, eye), new Vector3(4f, 5f, eye), damage: 25f, penetration: 5f);
+            RunAndReadEvents();
+            Assert.NotEqual(0u, _world.GetComponent<BallisticProjectile>(side).StoppedTick);        // ④ into the earth beside the pit
+            Assert.InRange(_world.GetComponent<SimTransform>(side).Position.X, 0.9f, 1.4f);
+        }
     }
 }
