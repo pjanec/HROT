@@ -19,6 +19,9 @@ FIGHTER_DIR = "/Game/Fab/Middle_Eastern_Armed_Fighter_–_Realistic_Soldier___Ga
 BODY_MESHES = {"Fighter": (FIGHTER_DIR + "/Afghan_Vest_Low", "/Game/Hrot/People/Anims_Fighter", 0.0),
                # Fab "Modern Insurgent 7": a UE4-mannequin skeleton, textured, three skins (P7, P7_Skin2, P7_Skin3 share it)
                "Insurgent": ("/Game/Modern_Insurgent_7/Mesh/SK_Insurgent_P7", "/Game/Hrot/People/Anims_Insurgent", 0.0),
+               # U-32: its two other skins - the same skeleton, so the same clips (variety among irregulars)
+               "InsurgentSkin2": ("/Game/Modern_Insurgent_7/Mesh/SK_Insurgent_P7_Skin2", "/Game/Hrot/People/Anims_Insurgent", 0.0),
+               "InsurgentSkin3": ("/Game/Modern_Insurgent_7/Mesh/SK_Insurgent_P7_Skin3", "/Game/Hrot/People/Anims_Insurgent", 0.0),
                # Fab "Modular Insurgent 2" (same maker; its own skeleton asset ⇒ its own clip copies): the merged preset
                "Insurgent2": ("/Game/Insurgent_2/Mesh/SK_Preset3", "/Game/Hrot/People/Anims_Insurgent2", 0.0)}
 # the right-hand bone, where it is not the mannequin family's hand_r (Rigify: DEF-hand_R)

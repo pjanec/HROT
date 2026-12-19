@@ -494,6 +494,12 @@ private:
 	TMap<int64, float> RestDropCm;
 	/** U-32 — the TKB types that are IRREGULAR (their OutfitDto's top options name no "Uniform"), from DPS_TkbType */
 	TSet<int64> IrregularTypes;
+	/** U-30 live (CE-13041) — DPS_TerrainPart by label (HROT's PartsOf, the list the offline look level draws: hrot_parts_mesh.py); drawn as ONE
+	 *  procedural mesh, rebuilt a moment after the last change. A part with no material (a house: the level has it) or ground-relative is not drawn */
+	struct FPartIn { uint8 Kind = 0; TArray<FVector3d> Points; float Height = 0.f, BaseZ = 0.f; FString Material; };
+	TMap<FString, FPartIn> TerrainParts;
+	double PartsChangedAt = -1.0;
+	TWeakObjectPtr<AActor> PartsActor;
 	/** U-18f — an automatic weapon's tracer STREAM (HROT's FireStreams): who fired (his gun's muzzle NOW starts the dashes), where it ran
 	 *  to (Unreal cm; zero = along the shot), the shot's line as fallback, and when (sim s) */
 	struct FStream { int32 Shooter = 0; FVector Origin, Along, Toward; double Born = 0; };
@@ -577,6 +583,8 @@ private:
 	void OnSolidCollapse(const FHrotDpsSample& S);   // T-101
 	void OnDoorState(const FHrotDpsSample& S);   // DD-041
 	void OnHeightPatch(const FHrotDpsSample& S);   // U-21 (DD-036)
+	void OnTerrainPart(const FHrotDpsSample& S);   // U-30 live (CE-13041): a terrain's derived parts - trench boards, thin roofs, nets
+	void TickParts(double Real);
 	void OnGroundDamage(const FHrotDpsSample& S);   // U-21 (craters)
 	void OnFelledTrees(const FHrotDpsSample& S);   // CE-11110
 	/** CE-12006: new people built per frame (a person's construction dresses him, 25-60 ms); 0 = no limit */

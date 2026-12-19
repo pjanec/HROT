@@ -4,7 +4,7 @@
                        "people": [ids], "settle" (seconds after go, default 30) }
 
 The editor plays (PIE, AHrotDpsGameMode) the live station's map and joins; once "go" exists and `settle` seconds pass, for each person id:
-a picture from 3 m in front at chest height (the body as drawn: tilt, pose, a held weapon) and one from 25 m above (the street around him:
+a picture from 4.5 m in front at chest height (the whole body in frame) (the body as drawn: tilt, pose, a held weapon) and one from 25 m above (the street around him:
 roads, cars). Bodies are forced to LOD 0 for the pictures (a far LOD collapses bones). The pictures are for the user (SendUserFile).
 """
 import json, math, os, time, traceback
@@ -59,8 +59,8 @@ def plan():
         p, yaw = a.get_actor_location(), a.get_actor_rotation().yaw
         fwd = unreal.Vector(math.cos(math.radians(yaw)), math.sin(math.radians(yaw)), 0)
         chest = p + unreal.Vector(0, 0, 120)
-        S["queue"].append((f"person{pid}_front", chest + fwd * 300, unreal.Rotator(0, -10, yaw + 180), 60.0, w.person_look(int(pid))))
-        S["queue"].append((f"person{pid}_side", chest + unreal.Vector(-fwd.y, fwd.x, 0) * 300, unreal.Rotator(0, -10, yaw - 90), 60.0, ""))
+        S["queue"].append((f"person{pid}_front", chest + fwd * 450, unreal.Rotator(0, -6, yaw + 180), 60.0, w.person_look(int(pid))))
+        S["queue"].append((f"person{pid}_side", chest + unreal.Vector(-fwd.y, fwd.x, 0) * 450, unreal.Rotator(0, -6, yaw - 90), 60.0, ""))
         S["queue"].append((f"street_above_{pid}", p + unreal.Vector(-1500, 0, 2500), unreal.Rotator(0, -58, 0), 75.0, ""))
 
 
