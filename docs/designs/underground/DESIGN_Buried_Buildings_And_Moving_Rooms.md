@@ -525,6 +525,33 @@ graph TD
 *What the picture shows: the carry is in the cross-role set every host declares, so no host can run frames without it; it runs after the three
 motion sources. ⚠ Not drawn as measured: whether CGF composes `SimHostCoreLogicPack`'s motion systems — the build checks it before item 5.*
 
+
+### 7.12 Cover points and window positions *(user, `2026-12-19`)*
+
+> 🔒 *"looking from cover inside a moving platform is only okay as a last resort if there is no other cover around."*
+
+📐 **Measured — the two kinds that exist:**
+- **Static cover is BAKED.** `TerrainCoverProvider` generates cover points and window firing positions (`CoverKind.WindowFiring`) along every
+  wall once per terrain load, immutable after the build. A point inside a solid is dropped (`TerrainCoverProvider.cs:169`).
+- **A vehicle is cover READ LIVE, and only while STANDING.** Its sides are cover points only below `VehicleCover.StandingSpeed` (0.3 m/s,
+  `VehicleCover.cs:23`), computed from the query's own view, so a car that drives off stops being cover on the next query (CE-3142, R-243).
+
+⇒ ⭐ **The rule, built from those two (no third mechanism):**
+
+| where the cover is | how it is made | who is offered it, and how it scores |
+|---|---|---|
+| a static or BURIED building | baked as today: the buried walls are ordinary walls. ⭐ Extended: a cover point in EARTH is dropped (`InEarth`, beside `InsideSolid`), and a window position whose outside is earth is no firing position | everyone, as today |
+| a MOVING building, for a man ABOARD it | the same generator run ONCE PER TEMPLATE in frame coordinates (`FramePieces`), placed by the frame's pose at query time — the vehicle rule's "read live" shape | ⭐ normal cover: the deck IS his world (a man on a ship's deck under fire takes cover behind its superstructure; a rifleman fires from a train's window) |
+| a MOVING building, for a man NOT aboard it | the same points | ⛔ never while the frame moves (above `StandingSpeed`: the vehicle rule). Standing: offered as a **LAST RESORT** — scored below every static and buried point in reach, so it wins only when nothing else is near |
+
+| ⭐ the scoring | |
+|---|---|
+| a point carries its FRAME (`CoverPoint.Frame`, null = the world) | one field on the existing struct; the providers fill it |
+| the last-resort rule | a fixed penalty for a frame point to a man not aboard that frame, larger than any score gap between static points ⇒ a static point in reach always wins |
+| a frame that starts moving while a man holds its cover | it is no longer offered; the man's next cover query moves him (the vehicle rule today) |
+
+📌 *Why a last resort and not never:* a parked transport on an open airfield may be the only cover there, as a parked truck is today.
+
 ## 8. On the wire and in the IG
 
 | what | how |

@@ -9,7 +9,7 @@ related-designs:
 # Plan — buried buildings, tunnels and moving buildings
 
 **Design:** [DESIGN_Buried_Buildings_And_Moving_Rooms](DESIGN_Buried_Buildings_And_Moving_Rooms.md). **Rows:** CE-3591 (stages A–B), CE-3592
-(stages C–E); the tasks are CE-3593 … CE-3626. **Lane:** backend, except D4 and E4 (behaviour steps: the behaviours lane, or backend
+(stages C–E); the tasks are CE-3593 … CE-3627. **Lane:** backend, except D4 and E4 (behaviour steps: the behaviours lane, or backend
 with their review).
 
 **Every task is DONE only when:**
@@ -80,6 +80,7 @@ graph LR
 | **CE-3609** C5 | a frame's doors and walls in the existing door and damage tables, keyed (frame, index) | ① a cabin door opens and closes by `DoorCommandSystem`. ② a closed cabin door blocks sight, and an open one does not. ③ a frame's wall breached by a charge lets sight through |
 | **CE-3610** C6 | depenetration after the carry; a destroyed frame (`Aboard` riders fall, seated ones as today); items, bodies, placed charges and grenades marked `Aboard` where they come to rest | ① a frame drifting into a standing man leaves him outside its wall. ② destroying a frame drops its standing riders to the surface below. ③ a rifle dropped on a moving deck stays on the deck |
 | **CE-3611** C7 | replication and save: the owner carries; a receiver draws a rider at frame replica × `Local`; `Aboard` saved with its frame link | ① split cluster: rider and frame owned on different nodes; the rider is inside the cabin on both nodes through a 60 s run. ② save and load with men aboard puts them back aboard |
+| **CE-3627** C9 | cover and window positions in moving buildings (design §7.12): the cover generator run once per template; `CoverPoint.Frame`; offered to men aboard as normal cover, to others only while the frame stands and as a last resort; buried: points in earth and windows facing earth dropped | ① a man aboard a moving deck under fire is given a cover point behind its superstructure. ② a man on the quay beside a parked transport with a wall 15 m away takes the wall, and with no other cover in 30 m takes the transport. ③ a moving frame's points are never offered to a man not aboard. ④ no window firing position in a buried building faces earth |
 | **CE-3612** C8 | the grammar: a `frame` option on `near` / `field` (a point in the frame's coordinates) and an `aboard` cue | ① a check row `near` in the frame passes when a man reaches a deck point while the frame moves. ② the `aboard` cue reads true or false correctly |
 
 ### Stage D — lifts and trains *(design §7.4–§7.6, §7.10)*
@@ -127,6 +128,7 @@ block a behaviour change). ⚠ = a cue the grammar gets in CE-3612.
 | **mb-aircraft-walk** (E) | a transport flies at 70 m/s and banks; a man aboard walks from the cargo deck up the stairs to the upper deck | F: `near` the upper-deck point in the frame ⚠ before 60 s · R: never outside the aircraft's box ⚠ · R: the man upright (`grade` `tilt` < 5° while standing) |
 | **mb-jeep-aircraft** (E) | a jeep with a crew of two drives up the ramp of a parked transport; it takes off and flies 60 s | F: the jeep `aboard` the transport ⚠ when it takes off · R: the crew `embark`ed in the jeep throughout · R: the jeep never more than 0.2 m from its spot in the frame ⚠ |
 | **mb-ship-deck** (E) | a ship sails along a coast; a Blue squad on deck goes below to a cabin; a Red observer on shore | F: `exposed` — the squad on deck, `by` Red, within 20 s · R: `never exposed` — the squad, `by` Red, after they reach the cabin |
+| **mb-cover-last-resort** (C) | Red fires on a Blue man on a quay; a parked transport beside him and a stone wall 15 m away; later the wall is removed (a second variant) and the transport starts to taxi | R: `cover` — the Blue man at the WALL within 15 s in variant 1 · F: at the transport within 15 s in variant 2 · R: `never` at the transport's cover after it moves faster than 0.3 m/s (+ 3 s) |
 
 ⚠ Thresholds and times above are the plan's; each scenario's first run sets them against what the soldiers actually do. A changed
 number is reported in the commit, never silently tuned.
