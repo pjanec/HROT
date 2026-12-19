@@ -996,6 +996,36 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-2592</c> — A BURST AT A SOUND HEARD THROUGH AN OPENING GOES OUT THROUGH IT: the point is the opening (5 m east), so the burst is
+        /// aimed on along the line from him through it (≥ 40 m east), never at the opening itself. 📐 tut-4-defend-area: the posted automatic
+        /// rifleman's 10 blind rounds all went into his own window's slab and panels. 🔴 Red-proof: drop <c>BeyondTheOpening</c> ⇒ the burst is
+        /// aimed 5 m off.
+        /// </summary>
+        [Fact]
+        public void CE2592_ABurstAtASoundHeardThroughAnOpening_GoesOutThroughIt()
+        {
+            var d = new Duel(Window(), seen: false);
+            d.Repo.AddComponent(d.Self, new Fdp.Core.SimTransform { Position = Vector3.Zero });
+            ref var mem = ref d.Repo.GetComponentRW<TargetMemory>(d.Self);
+            mem.LastSeenTick[0] = 10;
+            mem.EntityIds[1] = -7;
+            mem.Anonymous[1] = TargetMemory.HeardThroughAnOpening;
+            mem.Freshness[1] = Fdp.Toolkit.Perception.PerceptionConstants.FreshnessSaturation;
+            mem.Modalities[1] = (byte)SensorModality.Acoustic;
+            mem.PositionsX[1] = 5f; mem.PositionsY[1] = 0f; mem.PositionsZ[1] = 0f;
+            mem.LastSeenTick[1] = 50;
+            mem.Count = 2;
+            d.Step();
+            d.Answer(PeekAndFireNodes.CoverSite, 5, (0f, 0f, StanceId.Crouched));
+            Assert.Equal(PeekPhase.Expose, d.RunUntil(PeekPhase.Expose));
+            d.Run(12);
+            var bursts = d.Fires.FindAll(f => f.Action == CombatConstants.ActionIdFireAtPoint);
+            Assert.NotEmpty(bursts);
+            Assert.All(bursts, f => Assert.True(f.Point.X >= 5f + PeekAndFireNodes.BeyondOpeningMetres - 0.5f, $"aimed out through the opening, got {f.Point}"));
+            Assert.All(bursts, f => Assert.InRange(f.Point.Y, -0.5f, 0.5f));
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-2348</c> ③ (R-2071 E-1) — A BURST IS NOTHING TO FIGHT: a unit whose only memory is a heard burst has nothing to peek
         /// at or fire at — the node ends (Success) with no blind burst; the same slot heard as a rifle shot is a heard enemy it fights.
         /// 🔴 Red-proof: drop the <c>IsBurst</c> skip in <c>TopAim</c> and the first half keeps running against the impact point.
