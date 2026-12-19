@@ -9,7 +9,7 @@ known-conflict: the conversation the user brought (Gemini, unsourced) puts the g
 related-designs:
   - DESIGN_Combat_Ugv.md — combat ground robots: a robot post covering a trench, the robot assault on a bunker; the robot's control link priced like the hand jammer (R-4415)
   - ../../DESIGN_Vehicle_Breaching.md — §7.7 OWNS felling a lone tree (TreeDamage, the felled set, who fells); §14.3 here owns what it leaves lying
-  - DESIGN_Earthworks_V_Trench.md — the V trench this fighting happens in: the board floor, the climb links (VT-3/VT-4), the fighting positions on the boards (VT-9)
+  - DESIGN_Earthworks_V_Trench.md — the V trench this fighting happens in: the board floor, the climb links (VT-3/VT-4), the fighting positions on the boards (VT-9); §11 OWNS the unfortified SIDE DUGOUT (CE-3590) beside the bunker here
   - DESIGN_Drone_War_Behaviours.md — the kill chain (§7) a direction-finding fix feeds; SkyWatch (§6.2) is the file's air-watcher; the jammer rule (§9) and the drone team post (R-4409)
   - ../group-maneuvers/DESIGN_Building_Clearing.md — OWNS the room-clearing drill (stack, #1/#2 entry roles, the grenade before entry, CB-6 intensity, the friend-in-radius rule) TrenchClear reuses
   - ../vehicle-tactics/DESIGN_FPV_Drone.md — §5a OWNS jamming (JammerDto, DroneJamming); §5f the fibre-optic share a jammer cannot touch

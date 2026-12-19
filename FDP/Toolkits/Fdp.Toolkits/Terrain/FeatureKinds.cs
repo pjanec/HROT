@@ -62,6 +62,8 @@ namespace Fdp.Toolkit.Terrain
                     return Row(key, points, pad > 0f ? pad : DefaultRowSpacing, baseWorld, where);
                 case TerrainFeature.Group:
                     return Group(key, points, pad > 0f ? (int)pad : DefaultGroupCount, seed, baseWorld, where);
+                case TerrainFeature.Ground when template == DitchPresets.SideDugout:
+                    return SideDugout(key, at, headingDeg, baseWorld, where);   // ⭐ CE-3590 — a chamber beside a trench, its floor the boards' level, a thin roof flush on the ground
                 case TerrainFeature.Ground when template == DitchPresets.Bunker:
                     return Bunker(key, pad, at, headingDeg, baseWorld, assets, where);   // ⭐ CE-13045 (VS-1, TF-11) — a sunk one-room building + its heavy roof: parts, a room, a door
                 case TerrainFeature.Ground when template == DitchPresets.Dugout:
@@ -355,6 +357,41 @@ namespace Fdp.Toolkit.Terrain
             var dig = Ground(key + "/3", "level", baseZ, EditGroundOrder,
                              OrientedBox.Ring(at + door * ((inner + outer) * 0.5f), MathF.Atan2(door.Y, door.X), outer - inner, DitchPresets.BunkerApproachDigWidth), where);
             return new[] { building, roof, approach, dig };
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3590</c> (📄 docs/designs/modern-front/DESIGN_Earthworks_V_Trench.md §11) — a SIDE DUGOUT: <paramref name="at"/> is a point ON a trench's line, <paramref name="headingDeg"/> the side the
+        /// chamber goes (compass, 0 = north — the earthworks' convention). From the boards' edge (<see cref="DitchPresets.BoardWidth"/> ÷ 2 off the line) out <see cref="DitchPresets.SideDugoutDepth"/>,
+        /// <see cref="DitchPresets.SideDugoutLength"/> along the trench: ① the ground LEVELLED at the board level (the edits' level part) — nothing stands above the natural ground; ② a BOARD floor
+        /// over it (the trench's own material and level ⇒ the boards walk straight in from the side); ③ a THIN ROOF (the dugout's: <c>branches</c>, 5 cm, a screen — hides, stops nothing, no
+        /// solid to bump a head on) laid on the natural ground over the chamber past the V's side, the entry left open. All are features ⇒ the gateway's parts and the 3-D map, no new path.
+        /// </summary>
+        private static IReadOnlyList<JsonObject> SideDugout(string key, Vector2 at, float headingDeg, TerrainWorld baseWorld, string where)
+        {
+            float a = headingDeg * MathF.PI / 180f;
+            var dir = new Vector2(MathF.Sin(a), MathF.Cos(a));
+            float yaw = MathF.Atan2(dir.Y, dir.X);
+            float boardZ = Round(baseWorld.GroundHeightAt(at.X, at.Y) - DitchPresets.BoardDepth);
+            float u0 = DitchPresets.BoardWidth * 0.5f - 0.1f, u1 = DitchPresets.BoardWidth * 0.5f + DitchPresets.SideDugoutDepth;   // overlapping the trench's boards by 0.1 m
+            var chamber = OrientedBox.Ring(at + dir * ((u0 + u1) * 0.5f), yaw, u1 - u0, DitchPresets.SideDugoutLength);
+            // the DUG ground reaches a grid cell past the board floor at its sides and far end: the height grid is 1 m, so a polygon exactly the floor's keeps its edge posts at the
+            //   natural ground and the floor's edges ramp up into earth (📐 measured: 0.52 at 1.2 m in, ~1 m by its far wall)
+            float m = DitchPresets.SideDugoutDigMargin;
+            var dug = OrientedBox.Ring(at + dir * ((u0 + u1 + m) * 0.5f), yaw, u1 + m - u0, DitchPresets.SideDugoutLength + 2f * m);
+            var parts = new List<JsonObject> { Ground(key + "/0", "level", boardZ, EditGroundOrder, dug, where) };
+            var coords = new JsonArray();
+            foreach (var p in chamber.Append(chamber[0])) coords.Add(new JsonArray(Round(p.X), Round(p.Y), boardZ));
+            parts.Add(Feature(new JsonObject { ["kind"] = "slab", ["material"] = DitchPresets.BoardMaterial, ["label"] = key + "/boards/0" },
+                              new JsonObject { ["type"] = "Polygon", ["coordinates"] = new JsonArray(coords) }));
+            // the roof: over the whole dug hole from the V's edge out (the entry over the V's side stays open) — on the LOWEST natural ground under it (flush; an overlay has no ground of its own)
+            float r0 = GroundShapes.VHalfWidth, r1 = u1 + m;
+            var roof = OrientedBox.Ring(at + dir * ((r0 + r1) * 0.5f), yaw, r1 - r0, DitchPresets.SideDugoutLength + 2f * m);
+            float roofZ = float.PositiveInfinity;
+            foreach (var c in roof) roofZ = MathF.Min(roofZ, baseWorld.GroundHeightAt(c.X, c.Y));
+            parts.Add(Feature(new JsonObject { ["kind"] = "prism", ["material"] = DitchPresets.DugoutRoofMaterial, ["height"] = Round(DitchPresets.DugoutRoofThickness), ["baseZ"] = Round(roofZ),
+                                               ["label"] = DitchPresets.DugoutThinRoofLabel + "/" + key },
+                              new JsonObject { ["type"] = "Polygon", ["coordinates"] = new JsonArray(Ring(roof)) }));
+            return parts;
         }
 
         // ── ⭐ CE-13021 (NR-2; docs/DESIGN_Ground_Patches_And_Road_Blockage.md §4c-3) — the anti-drone NET ──────────────────────────────────────────────────

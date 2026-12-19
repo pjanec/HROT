@@ -118,6 +118,7 @@ public static class TerrainPickCatalog
             F(Earthworks, TerrainFeature.Ground, "Berm", "berm", TerrainShape.Line, "a raised earth line 3 m wide, 1.5 m high"),   // ⭐ CE-5012 (TE-12)
             F(Earthworks, TerrainFeature.Ground, "Foxhole", "foxhole", TerrainShape.Point, "a fighting hole 2 × 1.5 × 1 m along its heading"),
             F(Earthworks, TerrainFeature.Ground, "Dugout", "dugout", TerrainShape.Point, "a foxhole with a 2 m deep, timber-roofed shelter behind it, along its heading (CE-13020)"),
+            F(Earthworks, TerrainFeature.Ground, "Side dugout", "side-dugout", TerrainShape.Point, "a 4 × 3 m chamber dug beside a trench at its board level, a thin branch roof flush on the ground, entered from the trench's side (CE-3590)"),
             F(Earthworks, TerrainFeature.Ground, "Bunker", "bunker", TerrainShape.Point, "a one-room log-earth bunker sunk to the trench's board level under a 0.7 m roof, its door toward its heading (CE-13045)"),
         };
         foreach (var t in Fdp.Toolkit.Terrain.ClutterTypes.All)

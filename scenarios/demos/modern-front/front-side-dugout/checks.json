@@ -1,0 +1,30 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 CE-3590 (the side dugout). (1) is the feature row (it is entered from the trench's side); (2) is a REALISM row (strict).",
+ "runFor": 60,
+ "golden": false,
+ "expect": [
+  {
+   "name": "(1) he reaches the side dugout's chamber from the trench within 60 s",
+   "on": "near",
+   "who": "Blue Runner",
+   "point": [
+    630,
+    102.8,
+    0.5
+   ],
+   "within": 1.0,
+   "before": 60
+  },
+  {
+   "name": "(2) he never leaves the trench and dugout for the ground above",
+   "never": {
+    "on": "field",
+    "who": "Blue Runner",
+    "path": "SimTransform.Position.2",
+    "op": ">",
+    "value": 1.2
+   },
+   "after": 2
+  }
+ ]
+}
