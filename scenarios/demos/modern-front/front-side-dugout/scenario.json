@@ -7,7 +7,7 @@
   "subsystemType": "Hrot.Scenario",
   "schemaVersion": "1.0",
   "terrainName": "city-battle",
-  "description": "What: a side dugout on a trench (CE-3590; docs/designs/modern-front/DESIGN_Earthworks_V_Trench.md \u00a711). On city-battle's open ground (2.0 m) a trench (ditch: a V, its board floor 1.5 m down at 0.5 m) runs from (600, 100) to (660, 100); a SIDE DUGOUT sits on its line at (630, 100), opening NORTH: a 4 x 3 m chamber dug to the board level beside the trench, its board floor continuing the trench's boards in from the side, under a thin branch roof flush on the ground (nothing stands above the ground). Blue Runner stands in the trench at (610, 100.5) and is ordered (Order.Move) into the chamber at (630, 102.8). Judge: (1) he reaches the chamber - within 1 m of (630, 102.8, 0.5) - within 60 s, off the boards and in from the side, no climb; (2) he never leaves the trench and dugout for the ground above (never higher than 1.2 m). Outcomes are not judged (R-3130). Check: scripts/scenario-regression.sh front-side-dugout"
+  "description": "What: a side dugout on a trench (CE-3590 rebuilt as CE-3602; docs/designs/underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md section 6). On city-battle's open ground (2.0 m) a trench (ditch: a V, its board floor 1.5 m down at 0.5 m) runs from (600, 100) to (660, 100); a SIDE DUGOUT sits on its line at (630, 100), going NORTH: a stepped passage from the boards (0.35 m, 0.35 m, then 0.3 m steps down to a mouth 2.2 m under the ground with 2.1 m clear) into a buried ROOM 4 x 3 m, floor 3.1 m down (-1.1 m), 1 m of earth over it, log-earth walls, a door in its trench-side wall; the ground over it untouched. Blue Runner stands in the trench at (610, 100.5) and is ordered (Order.Move) into the room at (630, 104.2, -1.1). Judge: (1) he reaches the room - within 1 m of (630, 104.2, -1.1) - within 60 s, down the steps and through the door, no climb; (2) REALISM: he never leaves the trench and dugout for the ground above (never higher than 1.2 m). Outcomes are not judged (R-3130). Check: scripts/scenario-regression.sh front-side-dugout"
  },
  "entities": {
   "f1359001-0000-4000-8000-000000000001": {
@@ -125,8 +125,8 @@
        "behaviorParams": {
         "Location": [
          630,
-         102.8,
-         0.5
+         104.2,
+         -1.1
         ],
         "Speed": 2,
         "ArrivalRadius": 0,

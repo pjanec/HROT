@@ -242,7 +242,7 @@ namespace Fdp.Toolkit.Terrain
                     rooms.Add(new BuildingRoom(L, z, centre, area,
                         ToWorld(q0, b.Position, cos, sin), ToWorld(new Vector2(q1.X, q0.Y), b.Position, cos, sin),
                         ToWorld(q1, b.Position, cos, sin), ToWorld(new Vector2(q0.X, q1.Y), b.Position, cos, sin),
-                        Covered(slabs, centre, z)));
+                        Covered(slabs, centre, z) || (b.Buried && EarthLid(world, b, L, centre))));   // ⭐ CE-3602 — a BURIED room's lid is the EARTH over it: it is indoors
                 }
                 for (int i = 0; i < grid.Length; i++) if (grid[i] < 0) grid[i] = -1;
                 cells[L] = grid;
@@ -384,6 +384,17 @@ namespace Fdp.Toolkit.Terrain
         {
             for (int i = 0; i < levels.Count; i++) if (MathF.Abs(levels[i] - z) < LevelTolerance) return i;
             return -1;
+        }
+
+        /// <summary>⭐ CE-3602 — the ground over a buried storey's room stands above its ceiling (a buried room has no roof slab: the earth is the lid).</summary>
+        private static bool EarthLid(TerrainWorld world, TerrainBuilding b, int level, Vector2 p)
+        {
+            for (int i = 0; i < world.Buried.Count; i++)
+            {
+                var v = world.Buried[i];
+                if (v.Label == b.Label && v.Storey == level) return world.GroundHeightAt(p.X, p.Y) > v.CeilingZ;
+            }
+            return false;
         }
 
         private static bool Covered(List<TerrainWalkable> slabs, Vector2 p, float z)
