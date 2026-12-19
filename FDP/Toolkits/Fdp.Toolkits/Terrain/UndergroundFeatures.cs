@@ -21,8 +21,8 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>The material of a corridor's walls.</summary>
         public const string CorridorMaterial = "log-earth";
 
-        /// <summary>One corridor box: centreline <paramref name="A"/>→<paramref name="B"/>, <paramref name="Width"/>, floor, headroom, which ends have a wall, its label.</summary>
-        internal readonly record struct CorridorSeg(Vector2 A, Vector2 B, float Width, float FloorZ, float Headroom, bool WallA, bool WallB, string Label);
+        /// <summary>One corridor box: centreline <paramref name="A"/>→<paramref name="B"/>, <paramref name="Width"/> (clear), floor, headroom, which ends have a wall, its label; <paramref name="DoorA"/> &gt; 0 = a DOOR of that width (open, 2.1 m) in the wall at A (a room's doorway); <paramref name="Mouths"/> overrides the open ends' mouths (x, y, extra radius); <paramref name="Bare"/> = no walls at all (a STEP in the trench's own wall: a floor and a volume, so the V's flank is cut over it, nothing stands above the ground).</summary>
+        internal readonly record struct CorridorSeg(Vector2 A, Vector2 B, float Width, float FloorZ, float Headroom, bool WallA, bool WallB, string Label, float DoorA = 0f, IReadOnlyList<Vector3>? Mouths = null, bool Bare = false);
 
         /// <summary>⭐ How far beyond <see cref="TerrainBuildingExpander.MouthLength"/> an OPEN end's earth cover is not demanded: the bank that rises from the pit's or trench's floor to the cover over the ceiling at 45° (half the width + the headroom + the cover).</summary>
         internal static float MouthRamp(float footprintWidth, float headroom) => footprintWidth * 0.5f + headroom + TerrainBuildingExpander.MinEarthCover;
@@ -36,11 +36,14 @@ namespace Fdp.Toolkit.Terrain
             d /= len; var perp = new Vector2(-d.Y, d.X);
             float rot = MathF.Atan2(d.Y, d.X) * 180f / MathF.PI;
             var origin = s.A - perp * (s.Width * 0.5f);
-            var walls = new JsonArray
+            var walls = new JsonArray();
+            if (!s.Bare) { walls.Add(Wall(0, 0, len, 0)); walls.Add(Wall(len, s.Width, 0, s.Width)); }
+            if (s.WallA)
             {
-                Wall(0, 0, len, 0), Wall(len, s.Width, 0, s.Width),
-            };
-            if (s.WallA) walls.Add(Wall(0, s.Width, 0, 0));
+                var wa = Wall(0, s.Width, 0, 0);
+                if (s.DoorA > 0f) wa["openings"] = new JsonArray(new JsonObject { ["kind"] = "door", ["at"] = Round((s.Width - s.DoorA) * 0.5f), ["width"] = Round(s.DoorA), ["doorId"] = "d", ["initial"] = "open", ["headZ"] = Round(s.Headroom) });
+                walls.Add(wa);
+            }
             if (s.WallB) walls.Add(Wall(len, 0, len, s.Width));
             var template = new JsonObject
             {
@@ -49,8 +52,12 @@ namespace Fdp.Toolkit.Terrain
                 ["storeys"] = new JsonArray(new JsonObject { ["height"] = Round(s.Headroom), ["walls"] = walls }),
             };
             var mouths = new JsonArray();
-            if (!s.WallA) mouths.Add(new JsonArray(Round(s.A.X), Round(s.A.Y), Round(MouthRamp(s.Width, s.Headroom))));
-            if (!s.WallB) mouths.Add(new JsonArray(Round(s.B.X), Round(s.B.Y), Round(MouthRamp(s.Width, s.Headroom))));
+            if (s.Mouths != null) foreach (var m in s.Mouths) mouths.Add(new JsonArray(Round(m.X), Round(m.Y), Round(m.Z)));
+            else
+            {
+                if (!s.WallA) mouths.Add(new JsonArray(Round(s.A.X), Round(s.A.Y), Round(MouthRamp(s.Width, s.Headroom))));
+                if (!s.WallB) mouths.Add(new JsonArray(Round(s.B.X), Round(s.B.Y), Round(MouthRamp(s.Width, s.Headroom))));
+            }
             return Feature(new JsonObject { ["kind"] = "building", ["label"] = s.Label, ["name"] = "", ["baseZ"] = Round(s.FloorZ), ["buried"] = true, ["rotation"] = Round(rot), ["mouths"] = mouths, ["building"] = template },
                            new JsonObject { ["type"] = "Point", ["coordinates"] = new JsonArray(Round(origin.X), Round(origin.Y)) });
 
@@ -95,6 +102,30 @@ namespace Fdp.Toolkit.Terrain
                 bool wallA = i == 0 ? EndUnder(points[0]) && !openA : false, wallB = i + 2 == points.Count ? EndUnder(points[^1]) && !openB : false;
                 parts.Add(Corridor(new CorridorSeg(points[i], points[i + 1], width, floor, headroom, wallA, wallB, key + "/" + i.ToString(System.Globalization.CultureInfo.InvariantCulture))));
             }
+            return parts;
+        }
+
+        /// <summary>The side dugout's measures (m): the passage's CLEAR width and the length of each of its four stepped boxes; the room's clear width (along the trench) and length (away from it); the steps down from the boards (two 0.35 m, then 0.3 m ones: each under the infantry navmesh's 0.4 m climb).</summary>
+        public const float DugoutPassageWidth = 1.0f, DugoutBoxLength = 0.5f, DugoutRoomWidth = 4.0f, DugoutRoomLength = 3.0f;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3602</c> (underground stage B2; 📄 DESIGN_Buried_Buildings_And_Moving_Rooms §6 AS BUILT) — the SIDE DUGOUT, rebuilt as BURIED corridor buildings (no carve, no thin roof): <paramref name="at"/> is a point ON a trench's line, <paramref name="headingDeg"/> the side it goes (compass, 0 = north).
+        /// From the boards' edge: a chain of four 0.5 m boxes stepping down from the boards (natural −1.5) to −1.85, −2.2 (the MOUTH: 2.1 m under a lintel at −0.1), −2.5, −2.8, then the ROOM 4 × 3 m, floor −3.1, ceiling −1.0 (1 m of earth over), <c>log-earth</c> walls, a DOOR (open) in its trench-side wall.
+        /// The ground over and around is untouched — the trench's V wall is cut where a box's band meets it (stage A's ground clip). Heights relative to the natural ground AT <paramref name="at"/>.
+        /// </summary>
+        private static IReadOnlyList<JsonObject> SideDugout(string key, Vector2 at, float headingDeg, TerrainWorld baseWorld, string where)
+        {
+            float a = headingDeg * MathF.PI / 180f;
+            var dir = new Vector2(MathF.Sin(a), MathF.Cos(a));
+            float ground = baseWorld.GroundHeightAt(at.X, at.Y), boards = ground - DitchPresets.BoardDepth, h = TerrainBuildingExpander.PassableHeadroom;
+            float u0 = DitchPresets.BoardWidth * 0.5f;
+            var mouth = new Vector3(at.X + dir.X * u0, at.Y + dir.Y * u0, 1.0f);   // the passage's cover is waived within 3 m of where the boards end (MouthLength 2 + 1)
+            var floors = new[] { boards - 0.35f, boards - 0.70f, ground - 2.5f, ground - 2.8f };
+            var parts = new List<JsonObject>();
+            for (int i = 0; i < floors.Length; i++)   // the first box is a bare STEP in the V's flank (its top is above the ground: no walls to stand over the rim); the rest are walled
+                parts.Add(Corridor(new CorridorSeg(at + dir * (u0 + i * DugoutBoxLength), at + dir * (u0 + (i + 1) * DugoutBoxLength), DugoutPassageWidth, Round(floors[i]), h, false, false, key + "/" + i.ToString(System.Globalization.CultureInfo.InvariantCulture), 0f, new[] { mouth }, Bare: i == 0)));
+            float r0 = u0 + floors.Length * DugoutBoxLength;
+            parts.Add(Corridor(new CorridorSeg(at + dir * r0, at + dir * (r0 + DugoutRoomLength + CorridorWallThickness), DugoutRoomWidth, Round(ground - 3.1f), h, true, true, key + "/room", DugoutPassageWidth, Array.Empty<Vector3>())));
             return parts;
         }
     }
