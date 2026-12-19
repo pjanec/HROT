@@ -1,0 +1,35 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - underground stage B (CE-3604, docs/designs/underground/PLAN_Buried_And_Moving_Buildings.md section 3). R-3130: realism rows strict, outcome rows do not block a behaviour change.",
+ "runFor": 45,
+ "golden": false,
+ "expect": [
+  {
+   "name": "(F1) Red Walker crosses the field over the room - within 1.5 m of (630, 105, 2.0) before 30 s",
+   "on": "near",
+   "who": "Red Walker",
+   "point": [
+    630,
+    105,
+    2.0
+   ],
+   "within": 1.5,
+   "before": 30
+  },
+  {
+   "name": "(R1) Blue Hidden 1 is never exposed to Red Walker: the earth is between them",
+   "never": {
+    "on": "exposed",
+    "who": "Blue Hidden 1",
+    "by": "Red Walker"
+   }
+  },
+  {
+   "name": "(R2) Blue Hidden 2 is never exposed to Red Walker",
+   "never": {
+    "on": "exposed",
+    "who": "Blue Hidden 2",
+    "by": "Red Walker"
+   }
+  }
+ ]
+}

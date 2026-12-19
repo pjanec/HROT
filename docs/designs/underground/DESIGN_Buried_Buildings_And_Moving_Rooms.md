@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-19
-build-state: STAGE A BUILT (backend, 2026-12-19, CE-3593…3600; §4.1 AS BUILT) · stages B–E DESIGN
-current-answer: §0 (decisions) · §3 (the model) · §4 (the ground rule) · §7 (moving buildings and their riders) · §2a (the open points, measured) · §9 → the PLAN (stages, tasks, scenarios)
+build-state: STAGE A BUILT (backend, 2026-12-19, CE-3593…3600; §4.1 AS BUILT) · STAGE B BUILDING (B1 §3.1, B2 §6.1 AS BUILT) · stages C–E DESIGN
+current-answer: §0 (decisions) · §3 + §3.1 (the model, the tunnel as built) · §4 (the ground rule) · §6.1 (the side dugout as built — §6's heights are SUPERSEDED) · §7 (moving buildings and their riders) · §2a (the open points, measured) · §9 → the PLAN (stages, tasks, scenarios)
 stale-below: nothing yet
 known-conflict: ../../blueprints/batches/NOTE_Coordinator_To_Backend_Side_Dugout_Earth_Lid.md — leans to an EARTH LID (a slab over a carve) and asked that terrain holes wait for the user; the user decided for the ground exception (§0, R-3131), so the lid is rejected (§2)
 related-designs:
@@ -193,11 +193,11 @@ graph TD
 |---|---|
 | authoring | LINE feature `Ground` with template `tunnel-infantry` (1.2 clear × 2.1) or `tunnel-vehicle` (4.2 clear × 3.5); `pad` = the cover, default `MinEarthCover` 1.0 m |
 | depth | ceiling = **lowest ground under the line** − cover; ONE floor for the whole line (`ceiling − headroom`). The mouth zone of each END (`MouthLength` + the bank's ramp, `MouthRamp` = half width + headroom + cover) is NOT measured, so a tunnel is sized by the ground it lies under, never by the pit it opens into |
-| segments | a polyline = one corridor per straight segment, end to end; a bend is two boxes meeting at a corner (**limit:** no junction piece, the outer corner is earth) |
+| segments | a polyline = one corridor per straight segment, end to end, **MITRED on the bisector at each bend** (CE-3703), at most `MaxTunnelTurn` = 90° per point (sharper ⇒ refused, naming the point). ⛔ SUPERSEDED: *"a bend is two boxes meeting at a corner, the outer corner earth"* — measured in review: each leg's long wall then ran across the other leg's passage and a 90° corner pinched to ~0.6 m (`TunnelTests.CE3703_*`) |
 | ends | an end whose natural ground is above the ceiling gets an END WALL; one that meets air is OPEN. ⚠ the expander sees only the BASE world's ground, so an end opening into a pit or trench carved by a ground shape must say so: template suffix `-open` (both), `-open-a` / `-open-b` |
 | earth cover | the parser's cover rule is waived within `MouthLength + MouthRamp` of an OPEN end (`props.mouths` = x, y, ramp) |
 | the ground shapes | a BURIED building is **no island** for them (`TerrainWorldMerge.IslandsOf`, the parser's carve): the pit at a mouth is carved up to and over it. ⛔ before this the pit kept the natural ground in the footprint + 1 m, so the tunnel's mouth was a wall of earth |
-| proof | `TunnelTests` (7 rails: corridor + walls + earth; open end + route; vehicle layer; refusal; the two-pits shape) |
+| proof | `TunnelTests`: corridor + walls + earth; open end + route; vehicle layer; refusal; the two-pits shape; CE-3703 the bend (90° and 30°: route, the outer corner is passage) and the >90° refusal |
 
 ## 4. The ground rule — **earth is solid everywhere except inside a buried volume**
 
@@ -285,6 +285,10 @@ classDiagram
 
 **Known gaps found while building (not stage A's to close — filed, ids CE-3700…):** ① ✅ FIXED (CE-3700, `2026-12-19`): the "no floor-level passage through the door over a pit" was NOT a buried-room defect — the bunker template's 1.9 m door (in a 2.0 m storey) is below the 2.1 m the navmesh needs at any height (1.8 m walker + two 0.15 m voxels lost to rounding); it passed or not by the floor's absolute height (open at −3.40 / −3.45 / −3.65, shut at −3.50 / −3.55 / −3.60). The bunker is now 2.2 m with a 2.1 m door (user-approved; DESIGN_Trench_Fighting B-4), a lower walk-through opening is warned at expansion (`TerrainBuildingExpander.PassableHeadroom`), and A7 ① is proved at six depths (`GroundBinsEqualityTests.CE3700_*`); ② `SoundPaths`' straight line ignores earth (a sound through 3.5 m of earth over a room is full strength) — the A5 sound rail could not be made red; ③ no tunnel feature or editor pick yet (stage B).
 
+⭐ **CE-3705 (`2026-12-19`, found in stage B):** the earth-cover / "is it under the ground" sampling in `BuriedVolumesOf` takes equal steps of at most
+0.5 m with at least one sample per axis (the centroid for a thin footprint turned off the axes). ⛔ SUPERSEDED: a fixed 0.5 m lattice from min + 0.25 —
+a footprint thinner than 0.5 m (a side dugout's 0.25 m tread) got no sample at some positions and so no volume, silently.
+
 ## 5. Who calls it each frame
 
 ```mermaid
@@ -332,6 +336,78 @@ graph LR
 in one look.*
 
 The CE-3590 v1 shape (a carve to board level, a thin roof) is **replaced**.
+
+### 6.1 AS BUILT — stage B2, the side dugout (backend `2026-12-19`, CE-3602)
+
+⛔ **SUPERSEDED in the table and picture above:** the mouth *"step down 0.4 to −1.9"*, the room *"floor −3.0, 2.0 m headroom"*. Every passage needs
+`TerrainBuildingExpander.PassableHeadroom` = **2.1 m** (CE-3700: below it the navmesh passes a doorway only at lucky voxel alignments), so every height
+moved down. unreal-ig's addendum (commit `1e9c584f7c`) asked for exactly this mouth.
+
+```mermaid
+graph LR
+    B["trench boards −1.5"] -->|"0.35, in the open notch of the V's wall"| S0["−1.85"]
+    S0 -->|"0.35, still open to the sky"| S1["−2.2"]
+    S1 -->|"level, through the DOORWAY: lintel −0.1 (2.1 m)"| M["−2.2, ceiling −0.1"]
+    M -->|"0.3, ceiling −0.1"| S3["−2.5"] -->|"0.3, ceiling −0.4"| S4["−2.8"] -->|"0.3, ceiling −0.7"| S5["−3.1"]
+    S5 -->|"level, through an open door 1.0 × 2.1"| R["room 4 × 3 clear, floor −3.1, ceiling −1.0, 1 m of earth"]
+```
+
+*What the picture shows: every step a man takes (each ≤ 0.35, under the Infantry 0.4 climb), and that every ceiling is 2.1 m over the step he comes
+FROM — a man stepping down under a ceiling has it over his head before he steps.*
+
+| piece | as built (`FeatureExpander.SideDugout`, `UndergroundFeatures.cs`) |
+|---|---|
+| form | six BURIED corridor boxes (1.0 m clear) and the room; ⛔ no carve, no board slab, no thin roof (the v1 parts and `SideDugoutLength / Depth / DigMargin` are deleted) |
+| the notch | the two steps (0.25 m treads) lie between the boards' edge and the V's top edge: their ceilings are over the ground, so they are bare (no walls) and the V's wall is cut over them — an open notch; the top of the trench wall stays whole |
+| ⭐ the headroom rule (CE-3704) | each box's ceiling = 2.1 m over the HIGHER of its floor and the previous box's. ⛔ SUPERSEDED (the first WIP): 2.1 m over each box's own floor, with the first step straight under the lintel — 1.75 m from that step to the lintel, and the navmesh (1.8 m from the higher floor to the lower roof) joined them only at lucky voxel heights: the route existed at ground 2.0 m and not at 1.45 / 2.05 / 2.1 / 2.15 / 2.3 |
+| heights | relative to the natural ground AT the trench point: −1.85, −2.2 (notch) · −2.2 doorway · −2.5, −2.8, −3.1 · room −3.1 |
+| earth cover | waived within `MouthLength` + 1 m of the boards' edge (`mouths`): the doorway has 0.1 m (the lintel), the steps inside 0.1 / 0.4 / 0.7; the room has the full 1.0 m |
+| the room survey | a buried room has no roof slab — the EARTH over it is its lid: `BuildingLayout` counts it indoors (`EarthLid`) |
+| the editor | the pick stays "Side dugout" (`DitchPresets.SideDugout`); its text describes the buried room |
+| proof | `TerrainWorldMergeTests.CE3602_*` (retargeted CE-3590 rails): the heights, the headroom rule along the chain, the lintel and the ground over it untouched (sampled), `log-earth`, the room survey's room + doorway; the boards-to-room route on a LADDER of ground heights (1.45 … 2.3 m); scenario `front-side-dugout` |
+
+### 6.2 The underground post — stage B3 (backend `2026-12-19`, CE-3603) — READY TO BUILD
+
+**INVENTORY** (`2026-12-19`): `scripts/cbm.sh search_graph {"name_pattern":".*(Buried|Bunker|Stair).*","label":"Class"}` → total 3 (`StairPlanner`,
+`StairPlanner.Stair`, `StairPlannerDoorTests` — the importer's, not reusable here); BM25 `"buried volume underground stair hut template storey"` →
+`TerrainWorldParser.Buried`, house-3f's stair-house rail (`TerrainWorldTests.UI2_House3f_*`); grep: the template's `stairs` / `fromRise` / `toRise` /
+`landings` (CE-4379 switch-back, reused for the zigzag) and `roof` rings (UI-2, reused for the hut's lid) in `TerrainBuildingExpander.cs:150-205`;
+`assets/buildings/*.building.json` (11 templates, `bunker` the one buried precedent). ⇒ nothing new below the expander: a template file, an inline
+template, and one rule.
+
+📐 **Measured first** — why the post is TWO buildings, not one template: a buried storey's volume is its WHOLE footprint
+(`TerrainBuildingExpander.BuriedVolumesOf`, one `BuriedVolume` per storey under the ground) and the storeys of a template share one footprint. A
+hut storey stacked on the post would need a 1 m "earth storey" between them, and that storey's volume would hollow the earth over the whole post.
+⇒ the post's storeys and its entrance are separate buildings that meet at a door.
+
+```mermaid
+graph TD
+    F["Ground feature, template underground-post[-zigzag], point + heading"] --> X["FeatureExpander.UndergroundPost (UndergroundFeatures.cs)"]
+    X -->|"template file"| P["POST: assets/buildings/underground-post.building.json, buried, 2 storeys × 2.4 m, ceiling 1 m under the LOWEST ground over it"]
+    X -->|"generated inline (sized to the rise)"| E["ENTRANCE: buried placement, floor = the post's upper floor"]
+    E --> S0["storey 0 — the SHAFT: one flight, or two with a landing (-zigzag, CE-4379 switch-back)"]
+    E --> S1["storey 1 — the HUT: floor 0.15 m over the HIGHEST ground under it, the stair hole open, a door, a flat roof"]
+    P -->|"upper storey's end wall: open door 1.0 × 2.1"| S0
+    S0 -.->|"cover rule waived: the storey ABOVE rises out of the ground (§3 'rising out')"| R["BuriedVolumesOf"]
+```
+
+*What the picture shows that prose hid: the only rule that changes is the earth-cover check — a storey whose next storey stands above the ground
+is roofed by that storey, not by earth. Everything else is stage A's buried building, twice.*
+
+| piece | rule |
+|---|---|
+| the post | 8 × 6 m, two storeys of 2.4 m (each ≥ `PassableHeadroom`), an inner wall per storey with a 1.0 × 2.1 door; the LOWER storey's inner wall has a window between the rooms; a stair from the lower to the upper storey; the upper storey's end wall has the open door to the entrance. `log-earth` walls, `roof: none` (the earth is the lid) |
+| depth | upper ceiling = the LOWEST ground over the post − 1.0 m (D-11); lower floor 4.8 m under it |
+| the shaft | rise = hut floor − upper floor; the straight flight's run = rise ÷ tan 35° (under the 45° people limit), a 1.0 m wide stair, 0.8 m landing at its foot; `-zigzag`: two flights of half the rise side by side, a landing at half height at the far end (the CE-4379 switch-back) — half the length |
+| the hut | floor 0.15 m above the HIGHEST ground under it (a step up, so the ground lies inside the shaft's volume and is cut); its floor rings leave the stairwell open wherever the stair has under 2.1 m to the hut floor; a door (open) on the far side; a flat roof. ⛔ no pad, no sunken ring (D-4): it is a buried placement |
+| the cover rule (CE-3603) | `BuriedVolumesOf` does not demand earth over storey k when storey k + 1 of the same building is above the ground (its floor at or over the ground everywhere): that storey is the lid |
+
+| proof (plan §2 B3) | rail |
+|---|---|
+| ① both storeys and the hut are rooms | `BuildingLayout.Derive`: the post's two storeys each two indoor rooms; the entrance's hut storey an indoor room |
+| ② a path from the hut's door down both storeys | the Infantry navmesh: hut door (outside) → the lower storey's far room, on a ladder of ground heights; both variants |
+| ③ no sunken ring at the hut | the ground sampled round the hut equals the natural ground |
+| the waiver is narrow | a buried building whose top storey is still under the ground is refused as before (`CE3593_*` stay green) |
 
 ## 7. Moving buildings — lifts, platforms, cabins, ships, transport aircraft
 
