@@ -187,10 +187,10 @@ namespace Fdp.Toolkit.Terrain
             else
             {
                 string roof = (string?)template["roof"] ?? "flat";
-                if (roof == "flat")
+                if (roof == "flat" && !at.Buried)   // ⭐ CE-3596 — a BURIED building's lid is the earth over it (a crater breaks into the volume, not through a slab); a hut above the ground has its own roof rings / storeys
                     sink.Walkables.Add(TerrainWorldParser.MakeWalkableForExpander(TerrainWalkableKind.Slab,
                         footprint.Select(p => new Vector3(p.X, p.Y, storeyZ[^1])).ToList(), null, where + ".roof"));
-                else if (roof != "none")
+                else if (roof != "none" && !(roof == "flat" && at.Buried))
                     throw new ArgumentException($"Terrain world {where}: unknown roof '{roof}' (flat, none, or rings).");
             }
 

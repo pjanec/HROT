@@ -202,14 +202,14 @@ namespace Fdp.Toolkit.Terrain
             if (radius <= 0f) return false;
             float ground = world.GroundHeightAt(burst.X, burst.Y);
             if (burst.Z - ground > table.MaxBurstHeightPerRadius * radius) return false;   // an air burst: the ground is untouched
-            if (world.InsideFootprint(burst.X, burst.Y) || OnFloor(world, burst.X, burst.Y)) return false;   // a solid piece, or a building's floor
+            if (world.InsideFootprint(burst.X, burst.Y) || OnFloor(world, burst.X, burst.Y, burst.Z)) return false;   // a solid piece, or a building's floor
             if (OnWater(world, burst.X, burst.Y)) return false;
             var kind = radius >= table.LargeRadiusM ? CraterKind.Large : CraterKind.Small;
             crater = new Crater(new Vector2(burst.X, burst.Y), radius, table.DepthPerCbrtKg * cbrt, table.RimPerCbrtKg * cbrt, now, kind);
             return true;
         }
 
-        private static bool OnFloor(TerrainWorld world, float x, float y)
+        private static bool OnFloor(TerrainWorld world, float x, float y, float z)
         {
             if (world.Buildings.Count == 0) return false;
             var near = t_near ??= new List<int>(8);
@@ -217,7 +217,13 @@ namespace Fdp.Toolkit.Terrain
             var p = new Vector2(x, y);
             world.BuildingFootprints.Near(p, 0.5f, near);
             for (int i = 0; i < near.Count; i++)
-                if ((uint)near[i] < (uint)world.Buildings.Count && PolygonMath.Contains(world.Buildings[near[i]].Footprint, p)) return true;
+                if ((uint)near[i] < (uint)world.Buildings.Count && PolygonMath.Contains(world.Buildings[near[i]].Footprint, p))
+                {
+                    // ⭐ CE-3596 (underground A4) — a BURIED building's floor is down in the earth: a burst on the ground OVER it (above its top) is a burst on open ground and leaves its crater
+                    var b = world.Buildings[near[i]];
+                    if (b.Buried && b.StoreyZ.Count > 0 && z > b.StoreyZ[b.StoreyZ.Count - 1] + BuildingLayoutCache.RoofSlack) continue;
+                    return true;
+                }
             return false;
         }
         [ThreadStatic] private static List<int>? t_near;
