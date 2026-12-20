@@ -617,6 +617,38 @@ namespace Hrot.SimHost.Tests
             Assert.False(FightFromCoverBehavior.ShouldFlank(in p, in hidden, w.Unit, w.Repo));        // militia only duck and fire blind (J)
         }
 
+        /// <summary>⭐ <c>CE-13074</c> — CE-3586's "never quiet in a hole" holds only for a man whose fight paused NOTHING but his idle: hidden in his
+        /// hole, a heard enemy known, quiet past <c>QuietSeconds</c> — with no task the fight goes on; with an ORDER paused under it the fight ends and
+        /// the order resumes. 📐 front-trench-move: the ordered mover, in the trench with an enemy in sight, fought on for ever and never moved.
+        /// 🔴 Red-proof: drop the <c>NothingElseToDo</c> half ⇒ the ordered man's fight never ends.</summary>
+        [Fact]
+        public unsafe void CE13074_InAHoleKnowingAnEnemy_NeverQuietOnlyWithNoOrder()
+        {
+            var w = new World();
+            if (!w.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.FightingPositionOccupant>()) w.Repo.RegisterComponent<Fdp.Toolkit.Terrain.FightingPositionOccupant>();
+            w.Repo.AddComponent(w.Unit, new Fdp.Toolkit.Terrain.FightingPositionOccupant { LipFacing = System.Numerics.Vector2.UnitY, Depth = 1.5f });
+            w.Repo.AddComponent(w.Unit, new Fdp.Toolkit.Perception.Components.TargetMemory());
+            ref var mem = ref w.Repo.GetComponentRW<Fdp.Toolkit.Perception.Components.TargetMemory>(w.Unit);
+            mem.EntityIds[0] = -1; mem.Anonymous[0] = 1; mem.Freshness[0] = 10f;
+            mem.SourceClass[0] = (byte)Fdp.Toolkit.Tkb.Domain.SoundSourceClass.SmallArms;
+            mem.PositionsY[0] = 150f; mem.Count = 1;
+            var p = new FightFromCoverParams { QuietSeconds = 8f, Open = FightFromCoverBehavior.OpenDefaults };
+            w.Run(9.0);   // quiet past QuietSeconds
+
+            var idle = new FightFromCoverState(); idle.Peek.Phase = Fdp.Toolkit.Combat.PeekPhase.Hidden;
+            Assert.NotEqual(Fbt.NodeStatus.Success, FightFromCoverBehavior.Run(ref p, ref idle, w.Unit, w.Repo));   // nothing to resume: fights on
+            FightFromCoverBehavior.Deactivate_Run(ref p, ref idle, w.Unit, w.Repo);
+
+            w.Order("HoldStance");
+            w.Run(0.1);
+            w.Repo.Bus.PublishManaged(new AssignBehaviorEvent { Entity = w.Unit, BehaviorName = "FightFromCover", JsonParams = "{}",
+                                                                  Origin = BehaviorOrigin.Reaction, Urgency = ReactionUrgency.Hit });
+            w.Run(0.1);
+            Assert.Equal("HoldStance", BehaviorIngressSystem.PausedTaskOf(w.Repo, w.Unit)!.BehaviorName);
+            var ordered = new FightFromCoverState(); ordered.Peek.Phase = Fdp.Toolkit.Combat.PeekPhase.Hidden;
+            Assert.Equal(Fbt.NodeStatus.Success, FightFromCoverBehavior.Run(ref p, ref ordered, w.Unit, w.Repo));   // quiet ⇒ the order resumes
+        }
+
         /// <summary>⭐ AQ98 C — a man with no task who SEES an enemy engages from where he is (React FightFromCover, Contact) instead of
         /// standing idle — and, with no task to resume, a quiet lapse does not end it (no restart churn). ✅ Red-proofs: the row removed from
         /// the asset ⇒ he stays Idle ⇒ red; <c>WouldReturn</c> always false ⇒ a new run after 8 s ⇒ red.</summary>

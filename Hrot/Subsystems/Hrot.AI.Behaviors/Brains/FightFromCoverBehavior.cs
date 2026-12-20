@@ -133,8 +133,11 @@ namespace Hrot.AI.Behaviors.Brains
                 }
                 // ⭐ CE-3586 — a man in a fighting position who knows of an enemy is never "quiet": the lip stops every round, so no hit or near
                 //   miss ever comes, and he must come up and look. 📐 front-foxhole-vs-rifle: the fight restarted and ended "quiet in cover" every
-                //   0.1 s, and he never peeked. His fight ends with the peek cycle's own end (nothing left in memory)
-                if (InCover(in ws) && Quiet(world, self, p.QuietSeconds) && !WouldReturn(world, self) && !CoverFightConditions.InAHoleKnowingAnEnemy(self, world))
+                //   0.1 s, and he never peeked. His fight ends with the peek cycle's own end (nothing left in memory).
+                //   ⭐ CE-13074 — only when the fight paused NOTHING but his idle (NothingElseToDo): a man with an ORDER resumes it once quiet, in a
+                //   hole or not. 📐 front-trench-move: the ordered mover, in the trench with an enemy in sight, fought on for ever and never moved
+                if (InCover(in ws) && Quiet(world, self, p.QuietSeconds) && !WouldReturn(world, self)
+                    && !(CoverFightConditions.InAHoleKnowingAnEnemy(self, world) && NothingElseToDo(world, self)))
                 {
                     PeekAndFireNodes.Deactivate_PeekAndFire(ref p.Peek, ref ws.Peek, self, world);
                     return NodeStatus.Success;
