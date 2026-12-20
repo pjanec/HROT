@@ -156,5 +156,53 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.True(nav.PathExists(new Vector3(doorX, 3.5f, pitZ), new Vector3(doorX, 0f, pitZ), (uint)Fdp.Toolkit.Navigation.NavLayerMask.Infantry),
                 $"a path from the pit through the doorway into the room (pit floor {pitZ} m)");
         }
-    }
+    
+        /// <summary>
+        /// ⭐⭐ <c>CE-3714</c> — the cut leaves NO ground inside a buried volume's band, not even a zero-area sliver: the underground post at (630, 60) off the
+        /// origin (📐 there the clip put a corner exactly on a footprint edge, added it twice, and fanned zero-area triangles at the ground's height over the
+        /// shaft's stair — Recast rasterised them as a hairline ceiling and the stair had no route). 🔴 Red-proof: the old clip (a crossing at t = 0 added
+        /// again) and no area test ⇒ ground triangles inside the shaft's band.
+        /// </summary>
+        [Theory]
+        [InlineData(630f, 60f)]
+        [InlineData(640f, 60f)]
+        [InlineData(612.3f, 47.6f)]
+        public void CE3714_NoGroundSliverIsLeftInsideABuriedVolumesBand(float x, float y)
+        {
+            const float g = 2f; int n = 81; var h = new float[n * n]; Array.Fill(h, g);
+            var o = new Vector2(MathF.Floor(x) - 40f, MathF.Floor(y) - 40f);
+            var flat = new TerrainWorld { Name = "post", BoundsMin = o, BoundsMax = o + new Vector2(80f), Height = new TerrainHeightGrid(o, 1f, n, n, h) };
+            var assets = BuriedTestWorld.Assets();
+            var parts = FeatureExpander.OfKind(TerrainFeature.Ground, "up", FeatureExpander.UndergroundPostTemplate, 90f, 0f, 1, new Vector2(x, y), new[] { new Vector2(x, y) }, flat, assets, Array.Empty<string?>());
+            string doc = OverlayExpansion.WorldDocument(flat, parts).ToJsonString();
+            var ov = TerrainWorldParser.Parse(doc, flat.Name, assets, flat.Height); ov.AttachOverlayJson(doc);
+            var w = TerrainWorldMerge.Merge(flat, ov);
+            TerrainWorldMesh.Build(w, out var verts, out var idx);
+            int inside = 0; var what = new System.Text.StringBuilder();
+            for (int k = 0; k + 2 < idx.Length; k += 3)
+            {
+                var a = verts[idx[k]]; var b = verts[idx[k + 1]]; var c = verts[idx[k + 2]];
+                if (MathF.Abs(a.Z - g) > 1e-3f || MathF.Abs(b.Z - g) > 1e-3f || MathF.Abs(c.Z - g) > 1e-3f) continue;   // the ground's triangles only
+                var cen = (a + b + c) / 3f;
+                foreach (var v in w.Buried)
+                    if (cen.Z > v.FloorZ && cen.Z < v.CeilingZ && v.Inside2D(new Vector2(cen.X, cen.Y)) && DistanceToEdge(v.Footprint, new Vector2(cen.X, cen.Y)) > 0.01f)
+                    {
+                        if (inside++ < 6) what.Append($"[{v.Label} band {v.FloorZ:0.00}..{v.CeilingZ:0.00}: ({a.X:0.000},{a.Y:0.000}) ({b.X:0.000},{b.Y:0.000}) ({c.X:0.000},{c.Y:0.000}) area2 {MathF.Abs((b.X - a.X) * (c.Y - a.Y) - (c.X - a.X) * (b.Y - a.Y)):0.000000}] ");
+                        break;
+                    }
+            }
+            Assert.True(inside == 0, $"{inside} ground triangles inside a buried band: {what}");
+        }
+
+        private static float DistanceToEdge(Vector2[] ring, Vector2 p)
+        {
+            float best = float.MaxValue;
+            for (int i = 0, j = ring.Length - 1; i < ring.Length; j = i++)
+            {
+                var ab = ring[i] - ring[j]; float t = Math.Clamp(Vector2.Dot(p - ring[j], ab) / ab.LengthSquared(), 0f, 1f);
+                best = MathF.Min(best, Vector2.Distance(p, ring[j] + ab * t));
+            }
+            return best;
+        }
+}
 }

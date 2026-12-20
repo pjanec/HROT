@@ -1,0 +1,21 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - underground stage B (CE-3604, docs/designs/underground/PLAN_Buried_And_Moving_Buildings.md section 3). R-3130: realism rows strict, outcome rows do not block a behaviour change.",
+ "runFor": 30,
+ "golden": false,
+ "expect": [
+  {
+   "name": "(F1) Blue Inside is exposed to Red Rifleman within 10 s: sight through the doorway",
+   "on": "exposed",
+   "who": "Blue Inside",
+   "by": "Red Rifleman",
+   "before": 10
+  },
+  {
+   "name": "(O1) a round of Red Rifleman hits Blue Inside before 30 s: the round flies into the mouth",
+   "on": "shot",
+   "by": "Red Rifleman",
+   "hit": "Blue Inside",
+   "before": 30
+  }
+ ]
+}

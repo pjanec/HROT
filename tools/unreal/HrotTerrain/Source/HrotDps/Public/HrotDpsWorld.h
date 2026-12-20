@@ -502,6 +502,14 @@ private:
 	 *  dressed with the Megascans trench kit on the parts actor (a log-earth roof's logs, the corrugated tunnel at the door, sandbags) */
 	void DressBunker(AActor* A, const FString& Key, const FPartIn& Room);
 	TMap<FString, FPartIn> TerrainParts;
+	/** U-37 — DPS_BuildingPanels (gateway DD-044, HROT CE-3708): a scenario building AS HROT BUILDS IT - its wall panels with their openings, its
+	 *  floors and stairs - by sample key (`<terrain>/<label>`, or `…#k` for a chunk; every chunk is self-contained: its opening and vertex runs index
+	 *  its own lists). A label that has one is drawn from its walls, never as the TerrainPart's solid block (tunnels, the side dugout, the post) */
+	struct FPanelIn { FVector2d A, B; float Base = 0, Top = 0, Thickness = 0; FString Material; int32 OpeningsFirst = 0, OpeningsCount = 0; };
+	struct FOpeningIn { uint8 Kind = 0; float At = 0, Width = 0, Sill = 0, Head = 0; bool bGlazed = false; };
+	struct FWalkIn { uint8 Kind = 0; int32 VerticesFirst = 0, VerticesCount = 0, TrianglesFirst = 0, TrianglesCount = 0; };
+	struct FBuildingIn { FString Label; TArray<FPanelIn> Panels; TArray<FOpeningIn> Openings; TArray<FWalkIn> Walkables; TArray<FVector3d> Vertices; TArray<int32> Triangles; };
+	TMap<FString, FBuildingIn> BuildingPanels;
 	double PartsChangedAt = -1.0;
 	TWeakObjectPtr<AActor> PartsActor;
 	/** U-33 — a TORN net bay: HROT says it with a DPS_FelledTrees entry at the centre of one of the bay's three net parts (NOTE_UiIntegration_To_
@@ -595,6 +603,7 @@ private:
 	void OnSolidCollapse(const FHrotDpsSample& S);   // T-101
 	void OnDoorState(const FHrotDpsSample& S);   // DD-041
 	void OnHeightPatch(const FHrotDpsSample& S);   // U-21 (DD-036)
+	void OnBuildingPanels(const FHrotDpsSample& S);   // U-37 (DD-044): a scenario building's walls, openings, floors and stairs
 	void OnTerrainPart(const FHrotDpsSample& S);   // U-30 live (CE-13041): a terrain's derived parts - trench boards, thin roofs, nets
 	void TickParts(double Real);
 	void OnGroundDamage(const FHrotDpsSample& S);   // U-21 (craters)

@@ -1,0 +1,148 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "city-battle",
+  "description": "What: an FPV drone into a side dugout (CE-3602; stage A's drone impact CE-3594). On city-battle's open ground (2.0 m) a trench runs from (600, 100) to (660, 100); a SIDE DUGOUT on its line at (630, 100) goes north to a buried room (floor -1.1 m, 1 m of earth over it). Blue Room stands in the room at (630, 105, -1.1). One FPV drone (TKB 403, AirPlatformAttack, the front-dugout-vs-bomber drone) starts 400 m south at 60 m and attacks him. Judge: (F1) Blue Room is hurt (health below its start, 25) before 60 s - the drone flies down the trench and in through the doorway and bursts inside (the earth over the room stops a straight dive: only the doorway lets it in)."
+ },
+ "entities": {
+  "f3604300-0000-4000-8000-000000000001": {
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "TerrainFeature": {
+    "Kind": 13,
+    "Template": "ditch",
+    "HeadingDeg": 0,
+    "Pad": 0,
+    "Seed": 36040001
+   },
+   "SimTransform": {
+    "Position": [
+     600,
+     100,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EditablePolyline": {
+    "Points": [
+     {
+      "X": 0,
+      "Y": 0
+     },
+     {
+      "X": 60,
+      "Y": 0
+     }
+    ],
+    "Version": 0
+   },
+   "EntityInfo": {
+    "Name": "Trench",
+    "ForceId": "Neutral"
+   }
+  },
+  "f3604300-0000-4000-8000-000000000002": {
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "TerrainFeature": {
+    "Kind": 13,
+    "Template": "side-dugout",
+    "HeadingDeg": 0,
+    "Pad": 0,
+    "Seed": 36040002
+   },
+   "SimTransform": {
+    "Position": [
+     630,
+     100,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EditablePolyline": {
+    "Points": [
+     {
+      "X": 0,
+      "Y": 0
+     }
+    ],
+    "Version": 0
+   },
+   "EntityInfo": {
+    "Name": "Side dugout",
+    "ForceId": "Neutral"
+   }
+  },
+  "f3604300-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     630,
+     105,
+     -1.1
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Room",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "f3604300-0000-4000-8000-000000000004": {
+   "SimTransform": {
+    "Position": [
+     630,
+     -300,
+     60
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 403
+   },
+   "EntityInfo": {
+    "Name": "Drone",
+    "ForceId": "Hostile"
+   },
+   "Behavior": {
+    "Name": "AirPlatformAttack",
+    "Params": {
+     "Target": "f3604300-0000-4000-8000-000000000003"
+    },
+    "Origin": "Superior"
+   }
+  }
+ }
+}

@@ -43,6 +43,10 @@ public:
 	 *  above the ceiling stays. Replaces the whole set (an empty set clears the cut); uploaded on the next Tick, once there is a landscape */
 	void SetBuried(TArray<FVector4f>&& Rows) { BuriedRows = MoveTemp(Rows); bBuriedDirty = true; }
 	UFUNCTION(BlueprintCallable, Category = "HROT|Ground") int32 BuriedTriangles() const { return BuriedRows.Num() / 2; }
+	/** U-35 test hook (as TestCrater): an axis-aligned volume centred on HROT (X, Y), SizeX x SizeY m, floor..ceiling (HROT z, m), cut beside
+	 *  HROT's own volumes - for a look at the cut where stage A's rooms never meet the ground (they keep 1 m of earth) */
+	UFUNCTION(BlueprintCallable, Category = "HROT|Ground") void TestBuried(double X, double Y, double SizeX, double SizeY, double FloorZ, double CeilingZ)
+	{ TestBoxes.Add({ X, Y, SizeX, SizeY, FloorZ, CeilingZ }); bBuriedDirty = true; }
 	static constexpr int32 MaxBuriedTriangles = 256;   // the cut's loop bound (BURIED_HLSL in hrot_shotfx_assets.py)
 	/** applies what arrived; OriginCm = the DPS world's origin (HROT frame -> Unreal) */
 	void Tick(UWorld* World, const FVector& OriginCm);
@@ -91,6 +95,8 @@ private:
 	void DropBowls(const FString& Cell);
 
 	TArray<FVector4f> BuriedRows; bool bBuriedDirty = false;
+	struct FTestBox { double X, Y, SX, SY, Z0, Z1; };
+	TArray<FTestBox> TestBoxes;
 	UPROPERTY(Transient) TObjectPtr<UTexture2D> BuriedTex;
 	void UploadBuried();
 	/** the landscape's parameter setters act only on its per-component dynamic instances (see EnsureTexture) */

@@ -342,6 +342,14 @@ baseline); everything else the brain sends (EQS points, entity positions) alread
 horizontal distance is commented as deliberate. Rail: `NavigationIntentBridgeSystemTests.Q0b` (a deck vs the ground under it,
 chosen by the mover's level; the flag clear keeps Z; no world keeps the point).
 
+⭐ **CE-3710 (`2026-12-20`, backend) — an ORDER's move keeps the order's height.** ⛔ SUPERSEDED for `PersonMove` / `PlatformMove`: *"the brain's four
+2-D sources set the flag (`CgfNodes` MoveTo …)"* — the order behaviours ran the blueprint MoveTo node and so dropped the order's z; a man in a hut
+ordered into the room under it was put on the ground over it (📐 `ug-underground-post`). As built: `ClassMoveOrders` → `CgfNodes.OrderMoveParams`
+(x, y, **z**) → `Action_WriteOrderMoveToChannel`; `CgfNodes.OrderDestination` — a given z ⇒ the surface at (x, y) nearest it, through
+`IWorldQuery.SurfaceZ`, sent as a real 3-D point (flag clear); z = 0 ⇒ the 2-D flag, as before. One channel write (`WriteMoveTo`) serves both nodes;
+the blueprint MoveTo node is unchanged. ⚠ **z = 0 still means "height not given" on ORDERS** (`OrderPoints.Of(Vector2)`, `PointLinkJsonConverter`,
+most operator picks) — the very encoding this section forbids below the order layer: **CE-3713**. Rails `OrderMoveHeightTests`.
+
 **Q2 — moved onto `IWorldQuery`:**
 
 | consumer | asks |

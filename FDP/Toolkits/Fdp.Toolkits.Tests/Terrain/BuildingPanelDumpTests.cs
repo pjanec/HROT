@@ -202,5 +202,118 @@ namespace Fdp.Toolkit.Terrain.Tests
                 for (int i = 0; i < panels.Count; i++) Assert.Equal(i, (int)panels[i]!["panel"]!);
             }
         }
-    }
+    
+        // ── ⭐⭐ CE-3708 (underground §8.1; unreal-ig CE-11130) — a scenario building's walls, openings, floors and stairs: BuildingRecords, the one walker ──────────────
+
+        private static TerrainWorld Flat(float ground = 0f)
+        {
+            int n = 81; var h = new float[n * n]; Array.Fill(h, ground);
+            return new TerrainWorld { Name = "rec", BoundsMin = new System.Numerics.Vector2(-40f), BoundsMax = new System.Numerics.Vector2(40f), Height = new TerrainHeightGrid(new System.Numerics.Vector2(-40f), 1f, n, n, h) };
+        }
+
+        private static TerrainWorld Merged(TerrainWorld flat, System.Collections.Generic.IEnumerable<JsonObject> parts, TerrainAssets assets)
+        {
+            string doc = OverlayExpansion.WorldDocument(flat, parts.ToList()).ToJsonString();
+            var overlay = TerrainWorldParser.Parse(doc, flat.Name, assets, flat.Height);
+            overlay.AttachOverlayJson(doc);
+            return TerrainWorldMerge.Merge(flat, overlay);
+        }
+
+        private static JsonObject House(string label, float x, float y, float rot) => new()
+        {
+            ["type"] = "Feature",
+            ["properties"] = new JsonObject { ["kind"] = "building", ["template"] = "house-2f", ["label"] = label, ["rotation"] = rot },
+            ["geometry"] = new JsonObject { ["type"] = "Point", ["coordinates"] = new JsonArray(x, y) },
+        };
+
+        /// <summary>⭐ ONE implementation: the dump of a world IS its records — one entry per wall group, every panel with its material, every building with its walkables; and a scenario house gives the SAME panels, materials, openings and
+        /// floors as the same house in a base terrain (one numbering). 🔴 Red-proof: the material not written to the dump ⇒ the dump's material assertion; the walkables filter broken ⇒ no walkables.</summary>
+        [Fact]
+        public void CE3708_TheDumpIsTheRecords_AndAScenarioHouseHasTheSameWallsAsTheSameHouseInABaseTerrain()
+        {
+            var assets = BuriedTestWorld.Assets();
+            var flat = Flat();
+            string baseDoc = OverlayExpansion.WorldDocument(flat, new System.Collections.Generic.List<JsonObject> { House("h", 5f, 5f, 30f) }).ToJsonString();
+            var baseWorld = TerrainWorldParser.Parse(baseDoc, "rec", assets, flat.Height);
+            var merged = Merged(flat, new[] { House("h", 5f, 5f, 30f) }, assets);
+
+            var dump = JsonNode.Parse(BuildingPanelDump.ToJson(merged))!["buildings"]!.AsArray();
+            var all = BuildingRecords.All(merged);
+            Assert.Equal(all.Count, dump.Count);
+            for (int g = 0; g < all.Count; g++)
+            {
+                Assert.Equal(all[g].Key, (string)dump[g]!["key"]!);
+                Assert.Equal(all[g].Panels.Count, dump[g]!["panels"]!.AsArray().Count);
+            }
+            var scenario = Assert.Single(ScenarioTerrain.BuildingsOf(merged));
+            Assert.Equal("h", scenario.Label);
+            Assert.Equal("house-2f", scenario.Template);
+            Assert.All(scenario.Panels, p => Assert.False(string.IsNullOrEmpty(p.Material)));
+            Assert.Contains(dump, b => (string)b!["key"]! == scenario.Key && b["panels"]!.AsArray().All(p => !string.IsNullOrEmpty((string?)p!["material"])));
+            Assert.NotEmpty(scenario.Walkables);   // its upper floor and its stair
+
+            var inBase = BuildingRecords.Of(baseWorld, 0);
+            Assert.Equal(inBase.Panels.Count, scenario.Panels.Count);
+            for (int i = 0; i < inBase.Panels.Count; i++)
+            {
+                var a = inBase.Panels[i]; var b = scenario.Panels[i];
+                Assert.Equal(a.A, b.A); Assert.Equal(a.B, b.B); Assert.Equal(a.Base, b.Base); Assert.Equal(a.Top, b.Top); Assert.Equal(a.Material, b.Material);
+                Assert.Equal(a.Openings.Select(o => (o.Kind, o.At, o.Width, o.Sill, o.Head, o.DoorId)), b.Openings.Select(o => (o.Kind, o.At, o.Width, o.Sill, o.Head, o.DoorId)));
+            }
+            Assert.Equal(inBase.Walkables.Count, scenario.Walkables.Count);
+        }
+
+        /// <summary>⭐ a TUNNEL: a segment whose end is OPEN has no panel across it; a closed end has one; the side walls are `log-earth`; its floor travels. 🔴 Red-proof: the end walls always written ⇒ the open end has a panel.</summary>
+        [Fact]
+        public void CE3708_ATunnelsRecords_HaveNoPanelAcrossAnOpenEnd_AndOneAcrossAClosedEnd()
+        {
+            var assets = BuriedTestWorld.Assets();
+            var flat = Flat(2f);
+            var merged = Merged(flat, FeatureExpander.OfKind(TerrainFeature.Ground, "tn", "tunnel-infantry-open-b", 0f, 0f, 1, new System.Numerics.Vector2(-10f, 0f),
+                new[] { new System.Numerics.Vector2(-10f, 0f), new System.Numerics.Vector2(10f, 0f) }, flat, assets, Array.Empty<string?>()), assets);
+            var r = Assert.Single(ScenarioTerrain.BuildingsOf(merged));
+            bool Across(PanelRecord p, float x) => MathF.Abs(p.A.X - x) < 0.3f && MathF.Abs(p.B.X - x) < 0.3f;
+            Assert.Contains(r.Panels, p => Across(p, -10f));        // the first end is under the ground: closed
+            Assert.DoesNotContain(r.Panels, p => Across(p, 10f));   // -open-b: the last end is open
+            Assert.All(r.Panels, p => Assert.Equal("log-earth", p.Material));
+            Assert.Contains(r.Walkables, w => w.Kind == "slab");
+        }
+
+        /// <summary>⭐ the SIDE DUGOUT: its room has the 1.0 × 2.1 m door on its trench-side panel; no passage box has a panel ACROSS the passage. 🔴 Red-proof: the room's door removed ⇒ the door assertion.</summary>
+        [Fact]
+        public void CE3708_TheSideDugoutsRecords_TheRoomsDoor_AndNoPanelAcrossThePassage()
+        {
+            var assets = BuriedTestWorld.Assets();
+            var flat = DugoutTestWorld.Flat(2f);
+            var trench = FeatureExpander.OfKind(TerrainFeature.Ground, "tr", "ditch", 0f, 0f, 3, new System.Numerics.Vector2(-30, 0), new[] { new System.Numerics.Vector2(-30, 0), new System.Numerics.Vector2(30, 0) }, flat, assets, Array.Empty<string?>());
+            var dug = FeatureExpander.OfKind(TerrainFeature.Ground, "sd", DitchPresets.SideDugout, 0f, 0f, 1, System.Numerics.Vector2.Zero, new[] { System.Numerics.Vector2.Zero }, flat, assets, Array.Empty<string?>());
+            var recs = ScenarioTerrain.BuildingsOf(Merged(flat, trench.Concat(dug), assets));
+            Assert.Equal(7, recs.Count);
+            var room = Assert.Single(recs, r => r.Label.EndsWith("/room"));
+            var door = room.Panels.SelectMany(p => p.Openings.Select(o => (p, o))).Single(t => t.o.Kind == "door");
+            Assert.True(MathF.Abs(door.p.A.Y - door.p.B.Y) < 0.01f, "the door is in the trench-side (east-west) wall");
+            Assert.Equal(1.0f, door.o.Width, 2);
+            Assert.Equal(TerrainBuildingExpander.PassableHeadroom, door.o.Head - door.p.Base, 2);
+            foreach (var box in recs.Where(r => !r.Label.EndsWith("/room")))
+                Assert.DoesNotContain(box.Panels, p => MathF.Abs(p.A.Y - p.B.Y) < 0.01f && MathF.Abs(p.A.X - p.B.X) > 0.5f);   // nothing east-west across the north-going passage
+        }
+
+        /// <summary>⭐ the UNDERGROUND POST: the entrance's storey 0 carries its stair (a ramp walkable), the hut (storey 1) its walls and its door; the post its two storeys' walls, doors and a window. 🔴 Red-proof: the shaft's stair removed ⇒ no ramp.</summary>
+        [Fact]
+        public void CE3708_ThePostsRecords_TheShaftsStair_TheHutsWallsAndDoor()
+        {
+            var assets = BuriedTestWorld.Assets();
+            var flat = Flat(2f);
+            var recs = ScenarioTerrain.BuildingsOf(Merged(flat, FeatureExpander.OfKind(TerrainFeature.Ground, "up", FeatureExpander.UndergroundPostTemplate, 90f, 0f, 1, System.Numerics.Vector2.Zero,
+                new[] { System.Numerics.Vector2.Zero }, flat, assets, Array.Empty<string?>()), assets));
+            var entrance = Assert.Single(recs, r => r.Label.EndsWith("/entrance"));
+            var post = Assert.Single(recs, r => r.Label.EndsWith("/post"));
+            Assert.Contains(entrance.Walkables, w => w.Kind == "ramp");                                                   // the shaft's stair
+            Assert.True(entrance.Panels.Count(p => p.Storey == 1) >= 4, "the hut's four walls");
+            Assert.Contains(entrance.Panels, p => p.Storey == 1 && p.Openings.Any(o => o.Kind == "door" && o.DoorId == "hut"));
+            Assert.Contains(post.Panels, p => p.Openings.Any(o => o.Kind == "window"));
+            Assert.Contains(post.Panels, p => p.Storey == 1 && p.Openings.Any(o => o.DoorId == "entrance"));
+            Assert.Contains(post.Walkables, w => w.Kind == "ramp");                                                       // the stair between the storeys
+        }
+}
 }

@@ -1,0 +1,28 @@
+{
+  "$comment": "CE-3603 (underground stage B3; docs/designs/underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md section 6.2) - the UNDERGROUND POST's two buried storeys, placed by the Ground feature 'underground-post' (FeatureExpander.UndergroundPost), which adds the entrance (the shaft and the surface stair hut) against the east wall. Each storey 2.4 m (PassableHeadroom 2.1 + slab), two rooms per storey split by an inner wall with a door; the lower storey's inner wall also has a window between the rooms; a 1.2 m stair from the lower storey up to the upper (its well open in the upper floor; CE-3707); the upper storey's east wall has the door to the entrance. No roof: the earth is the lid. Local metres; origin = the south-west corner; +x = toward the entrance.",
+  "name": "underground-post",
+  "material": "log-earth",
+  "roof": "none",
+  "footprint": [[0,0],[8,0],[8,6],[0,6]],
+  "storeys": [
+    { "height": 2.4,
+      "walls": [
+        { "from": [0,0], "to": [8,0], "thickness": 0.3 },
+        { "from": [8,0], "to": [8,6], "thickness": 0.3 },
+        { "from": [8,6], "to": [0,6], "thickness": 0.3 },
+        { "from": [0,6], "to": [0,0], "thickness": 0.3 },
+        { "from": [4,0], "to": [4,6], "thickness": 0.3,
+          "openings": [ { "kind": "door", "at": 2.5, "width": 1.0, "doorId": "lower-inner", "initial": "open" },
+                        { "kind": "window", "at": 4.2, "width": 1.0 } ] } ],
+      "stairs": [ { "from": [1.0,1.0], "to": [1.0,4.6], "width": 1.2 } ] },
+    { "height": 2.4,
+      "floor": [ [[0,0],[8,0],[8,1],[0,1]], [[1.6,1],[8,1],[8,6],[1.6,6]], [[0,4.6],[1.6,4.6],[1.6,6],[0,6]], [[0,1],[0.4,1],[0.4,4.6],[0,4.6]] ],
+      "walls": [
+        { "from": [0,0], "to": [8,0], "thickness": 0.3 },
+        { "from": [8,0], "to": [8,6], "thickness": 0.3,
+          "openings": [ { "kind": "door", "at": 2.5, "width": 1.0, "doorId": "entrance", "initial": "open" } ] },
+        { "from": [8,6], "to": [0,6], "thickness": 0.3 },
+        { "from": [0,6], "to": [0,0], "thickness": 0.3 },
+        { "from": [4,0], "to": [4,6], "thickness": 0.3,
+          "openings": [ { "kind": "door", "at": 2.5, "width": 1.0, "doorId": "upper-inner", "initial": "open" } ] } ] } ]
+}

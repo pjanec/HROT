@@ -1,5 +1,6 @@
 // CE-4651 (U-18h) — see HrotDpsLife.h
 #include "HrotDpsLife.h"
+#include "HrotDisCodes.g.h"
 
 namespace HrotDpsLife
 {
@@ -21,10 +22,32 @@ namespace HrotDpsLife
 		}
 	}
 
+	/** ⭐ HROT's CE-6557 (R-1067, FDP/Engine/Fdp.Core/DisCodes.cs, Hrot.Core/Tkb/BuiltInDisTypes.cs): SISO life forms - kind 3, category 200
+	 *  (land: mammal, air: bird) and the SPECIES in the subcategory: dogs 1-39, sheep 40, goat 41, pig 50, cow / ox 60-61, horse, donkey, mule
+	 *  and the ridden / loaded horse 80-91, cat 220, rabbit 221; a bird's chicken 22 and duck 13 (poultry), any other bird 0. Unknown species of
+	 *  category 200: Unknown (not drawn), never the old table's "200 = cattle" (📌 2026-12-19: every dog and hen drawn as the cattle's stag) */
+	EFamily FamilyOfSpecies(int32 DisDomain, int32 Sub)
+	{
+		using namespace HrotDisCodes;   // the generated mirror of HROT's DisCodes.cs - names, never numbers
+		if (DisDomain == HrotDisCodes::Domain::Air) return (Sub == AirLifeForm::Chicken || Sub == AirLifeForm::Duck) ? EFamily::Poultry : EFamily::Bird;
+		if (Sub >= Mammal::SmallDog && Sub <= Mammal::VeryLargeDogLast) return EFamily::Dog;
+		if (Sub == Mammal::Sheep) return EFamily::Sheep;
+		if (Sub == Mammal::Goat) return EFamily::Goat;
+		if (Sub == Mammal::Pig) return EFamily::Pig;
+		if (Sub == Mammal::Cow || Sub == Mammal::Ox) return EFamily::Cattle;
+		if (Sub >= Mammal::Horse && Sub <= Mammal::HorseWithCargo) return EFamily::Horse;
+		if (Sub == Mammal::Cat) return EFamily::Cat;
+		if (Sub == Mammal::Rabbit) return EFamily::Rabbit;
+		return EFamily::Unknown;
+	}
+
 	EFamily FamilyOfDis(const FString& Dis)
 	{
 		TArray<FString> Parts; Dis.ParseIntoArray(Parts, TEXT("."));
-		return Parts.Num() > 3 ? FamilyOfDisCategory(FCString::Atoi(*Parts[3])) : EFamily::Unknown;
+		if (Parts.Num() < 4 || FCString::Atoi(*Parts[0]) != HrotDisCodes::Kind::LifeForm) return EFamily::Unknown;
+		const int32 Category = FCString::Atoi(*Parts[3]);
+		if (Category == HrotDisCodes::LifeFormCategory::Mammal && Parts.Num() > 4) return FamilyOfSpecies(FCString::Atoi(*Parts[1]), FCString::Atoi(*Parts[4]));   // SISO (CE-6557)
+		return FamilyOfDisCategory(Category);   // ⛔ the pre-CE-6557 scheme (category 201-209 = the family): older recordings
 	}
 
 	const TCHAR* FamilyName(EFamily F)

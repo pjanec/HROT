@@ -1,0 +1,171 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "city-battle",
+  "description": "What: sight and fire THROUGH a side dugout's doorway (CE-3602, stage A's ground rule CE-3593/3594). On city-battle's open ground (2.0 m) a trench runs from (600, 100) to (660, 100); a SIDE DUGOUT on its line at (630, 100) goes north: two steps in an open notch, the doorway (floor -0.2 m, lintel 1.9 m), steps down inside. Blue Inside stands in the passage just inside the doorway at (630, 102.25, -0.8), in the doorway's line. Red Rifleman stands on the trench's boards at (630, 99.7, 0.5), facing the doorway, ordered to ATTACK Blue Inside. Judge: (F1) Blue Inside IS exposed to Red Rifleman within 10 s - the line runs through the opening, under the lintel; (O1) a round of Red Rifleman hits Blue Inside before 30 s - the round flies into the mouth (an outcome row: one run is not an outcome, R-3130)."
+ },
+ "entities": {
+  "f3604200-0000-4000-8000-000000000001": {
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "TerrainFeature": {
+    "Kind": 13,
+    "Template": "ditch",
+    "HeadingDeg": 0,
+    "Pad": 0,
+    "Seed": 36040001
+   },
+   "SimTransform": {
+    "Position": [
+     600,
+     100,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EditablePolyline": {
+    "Points": [
+     {
+      "X": 0,
+      "Y": 0
+     },
+     {
+      "X": 60,
+      "Y": 0
+     }
+    ],
+    "Version": 0
+   },
+   "EntityInfo": {
+    "Name": "Trench",
+    "ForceId": "Neutral"
+   }
+  },
+  "f3604200-0000-4000-8000-000000000002": {
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "TerrainFeature": {
+    "Kind": 13,
+    "Template": "side-dugout",
+    "HeadingDeg": 0,
+    "Pad": 0,
+    "Seed": 36040002
+   },
+   "SimTransform": {
+    "Position": [
+     630,
+     100,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EditablePolyline": {
+    "Points": [
+     {
+      "X": 0,
+      "Y": 0
+     }
+    ],
+    "Version": 0
+   },
+   "EntityInfo": {
+    "Name": "Side dugout",
+    "ForceId": "Neutral"
+   }
+  },
+  "f3604200-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     630,
+     102.25,
+     -0.8
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Inside",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "f3604200-0000-4000-8000-000000000004": {
+   "SimTransform": {
+    "Position": [
+     630,
+     99.7,
+     0.5
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Red Rifleman",
+    "ForceId": "Hostile"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "f3604aaa-0000-4000-9000-000000000002",
+       "executingEngine": "",
+       "behaviorName": "Order.Attack",
+       "behaviorParams": {
+        "Target": {
+         "NetworkId": 1001,
+         "Ref": "f3604200-0000-4000-8000-000000000003"
+        },
+        "Position": [
+         0,
+         0,
+         0
+        ],
+        "SearchRadius": 0,
+        "Speed": 0,
+        "HoldBack": false
+       },
+       "triggers": []
+      }
+     ]
+    }
+   }
+  }
+ }
+}

@@ -25,6 +25,9 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>⭐ AQ106 K — a solid piece crossed for at least this long (m) counts as two faces for sound, in and out.</summary>
         public const float SolidFacesMetres = 1f;
 
+        /// <summary>⭐ CE-3701 — the material of the earth a sound crosses on its way into a buried room (<c>soundDb</c> 40 in materials.json).</summary>
+        public const string EarthMaterial = "earth-berm";
+
         /// <summary>⭐ <c>CE-3219</c> part 3 — the gas / smoke clouds of the same view (null = none): sight through one is multiplied by its
         /// transmittance (docs/DESIGN_Civilians_And_Crowd_Control.md §7.3b). Fire and movement ignore them.</summary>
         public Fdp.Toolkit.Combat.CloudTable? Clouds { get; }
@@ -214,6 +217,15 @@ namespace Fdp.Toolkit.Terrain
                         if (c.Kind == "prism" && c.PathMetres >= SolidFacesMetres)
                             into.Add(new TraceCrossing(c.T, 0f, db, c.TopZ, IsClosedBarrier(c.Kind, c.Building),
                                 c.Kind, c.Label, c.Material, c.Building, c.Storey) { EntryNormal = c.ExitNormal, ExitNormal = c.ExitNormal });
+                    }
+                    // ⭐ CE-3701 (underground A) — a line from the open to a point INSIDE a buried volume that runs through EARTH (the buried-aware ground trace) is two faces of earth: the hill rule above (bass bends round a hill) is for two
+                    //   above-ground ends only. A world with no volume, or two ends in the open, takes none of this.
+                    if (World.Buried.Count > 0 && (World.InVolume(from) || World.InVolume(to)) && World.GroundCrosses(from, to, Doors, out float tEarth, out _))
+                    {
+                        float db = World.Materials.TryGet(EarthMaterial, out var em) ? em.SoundAttenuationDb : DefaultSoundDb;
+                        int at = 0; while (at < into.Count && into[at].T <= tEarth) at++;
+                        into.Insert(at, new TraceCrossing(tEarth, SolidFacesMetres, db, 0f, false, "earth", null, EarthMaterial, null, -1));
+                        into.Insert(at + 1, new TraceCrossing(tEarth, 0f, db, 0f, false, "earth", null, EarthMaterial, null, -1));
                     }
                     break;
                 }

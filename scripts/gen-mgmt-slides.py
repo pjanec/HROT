@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The HROT management deck: 9 overview infographics, the README told visually (16:9 SVG).
+"""The HROT management deck: 10 overview infographics, the README told visually (16:9 SVG).
 
     python3 scripts/gen-mgmt-slides.py            # -> docs/presentation/mgmt/*.svg
 
@@ -277,6 +277,36 @@ def m10_proven():
     s.save("09-proven-not-promised.svg")
 
 
+# ── 10. built for development with AI agents ─────────────────────────────────────────────────────────
+def m11_ai_dev():
+    s = Svg("HROT — built for development with AI agents")
+    s.header("Built for development with AI agents", "Every new feature is checked against everything that already works — nothing breaks unnoticed")
+    # the loop: an agent adds a feature -> its own tests -> the whole suite -> merged
+    steps = [("🤖", "An AI agent adds\na feature or behaviour", BLUE, BLUE_BG),
+             ("🧪", "It ships its own\nunit tests + scenarios", ORANGE, ORANGE_BG),
+             ("🛡️", "The whole suite runs:\nevery old scenario too", PURPLE, PURPLE_BG),
+             ("✅", "Green: merged.\nRed: caught at once", GREEN, GREEN_BG)]
+    for i, (g, t, c, bg) in enumerate(steps):
+        x = 60 + i * 375
+        s.box(x, 150, 315, 250, "#FFFFFF", c, rx=16)
+        icon(s, x + 157, 215, 40, g, c, bg)
+        lines(s, x + 157, 300, t, INK, 19, 28, "middle", weight="bold")
+        if i < 3:
+            s.arrow(x + 320, 275, x + 370, 275, c=INK, sw=3)
+    s.text(800, 450, "⇒  the machine judges each scenario by its checks — never a person reading a log", SUB, 19, "middle")
+    tiles = [("🧩", "Easy and safe to extend", "a change that breaks an old\nfeature turns its scenarios red", BLUE, BLUE_BG),
+             ("💶", "Cheap to maintain", "600+ feature scenarios and\n25 000+ tests guard every change", GREEN, GREEN_BG),
+             ("⚡", "Fast to integrate", "new features and behaviours\nland in days, not months", ORANGE, ORANGE_BG)]
+    for i, (g, t, d, c, bg) in enumerate(tiles):
+        x = 60 + i * 500
+        s.box(x, 500, 480, 300, "#FFFFFF", c, rx=16)
+        icon(s, x + 240, 565, 40, g, c, bg)
+        s.text(x + 240, 650, t, c, 23, "middle", weight="bold")
+        lines(s, x + 240, 695, d, SUB, 18, 27, "middle")
+    s.footer("README.md — 'Built for development with AI agents' · docs/DESIGN_Scenario_Regression.md")
+    s.save("10-built-for-ai-agents.svg")
+
+
 if __name__ == "__main__":
     m01_title(); m02_what_it_is(); m03_why(); m04_coverage()
-    m06_exercise(); m07_people(); m08_your_world(); m09_scale_and_llm(); m10_proven()
+    m06_exercise(); m07_people(); m08_your_world(); m09_scale_and_llm(); m10_proven(); m11_ai_dev()
