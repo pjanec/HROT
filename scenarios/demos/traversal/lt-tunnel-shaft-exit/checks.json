@@ -1,0 +1,93 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - link traversal (DESIGN_Link_Traversal section 5). R-3130: realism rows strict, outcome rows do not block a behaviour change.",
+ "runFor": 80,
+ "golden": false,
+ "expect": [
+  {
+   "name": "(F1) Blue Climber is on the ground beyond the shaft (646, 140) within 1 m before 60 s",
+   "on": "near",
+   "who": "Blue Climber",
+   "point": [
+    646,
+    140,
+    2.0
+   ],
+   "within": 1.0,
+   "before": 60
+  },
+  {
+   "name": "(F1b) and he is UP there: above 1.5 m at the end (`near` is 2-D, CE-3712)",
+   "on": "field",
+   "who": "Blue Climber",
+   "path": "SimTransform.Position.2",
+   "op": ">",
+   "value": 1.5,
+   "atEnd": true
+  },
+  {
+   "name": "(R1) he never leaves over the top: inside the tunnel's line before the shaft (x 600-639) never above 0.5 m (the floor -1.1, the ground 2.0)",
+   "never": {
+    "on": "field",
+    "who": "Blue Climber",
+    "path": "SimTransform.Position.2",
+    "op": ">",
+    "value": 0.5,
+    "also": [
+     {
+      "path": "SimTransform.Position.0",
+      "op": ">",
+      "value": 600
+     },
+     {
+      "path": "SimTransform.Position.0",
+      "op": "<",
+      "value": 639
+     }
+    ]
+   },
+   "after": 1
+  },
+  {
+   "name": "(R2) Blue Climber is UPRIGHT on the ladder (facing the rungs, never crouched or lying on it): on the rungs' line between -0.6 and 1.5 m he is standing",
+   "never": {
+    "on": "field",
+    "who": "Blue Climber",
+    "path": "StanceStatus.CurrentStance",
+    "op": "!=",
+    "value": "Standing",
+    "also": [
+     {
+      "path": "SimTransform.Position.0",
+      "op": ">",
+      "value": 640.9
+     },
+     {
+      "path": "SimTransform.Position.0",
+      "op": "<",
+      "value": 642.4
+     },
+     {
+      "path": "SimTransform.Position.1",
+      "op": ">",
+      "value": 139.5
+     },
+     {
+      "path": "SimTransform.Position.1",
+      "op": "<",
+      "value": 140.5
+     },
+     {
+      "path": "SimTransform.Position.2",
+      "op": ">",
+      "value": -0.6
+     },
+     {
+      "path": "SimTransform.Position.2",
+      "op": "<",
+      "value": 1.5
+     }
+    ]
+   }
+  }
+ ]
+}

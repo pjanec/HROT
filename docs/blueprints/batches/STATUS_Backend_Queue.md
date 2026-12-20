@@ -16,8 +16,8 @@ Self-wake-up: ✅ the scheduled task `backend self-wake-up` (`trig_01Tiv57vi46eh
 |---|---|
 | CE-3720 core + trench climb | ✅ `d2300ed679` |
 | CE-3721 template ladders | ✅ `9317ca1a53` + `74a549e0a4` (scenario found the move watchdog failing a man mid-ladder — fixed) |
-| CE-3722 tunnel ending in a ladder shaft (`lt-tunnel-shaft-exit`) | ⏳ NEXT |
-| CE-3723 placed ladders (`lt-placed-ladder`, `lt-ladder-removed`; note to ui) | queued |
+| CE-3722 tunnel ending in a ladder shaft (`lt-tunnel-shaft-exit`) | ✅ (this commit) |
+| CE-3723 placed ladders (`lt-placed-ladder`, `lt-ladder-removed`; note to ui) | ⏳ NEXT — plan: ObstacleKind.Ladder + TKB 8827 → CollectPrisms gathers it (top found) → the bake carries it to TerrainWorld.PlacedLadders → LadderLinks.For reads both |
 | CE-3724 the crowd off-mesh detector — USER DECIDED: unify where possible, else retire (prefer unified) | queued |
 | CE-3725 LinkTraversal replicated + drawn; the template ladder drawn | queued |
 | CE-3726 the player's climb (needs ui CE-13063 — skip if not there) | queued |

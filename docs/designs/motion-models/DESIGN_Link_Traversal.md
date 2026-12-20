@@ -209,4 +209,16 @@ play the brain opens it per move (behaviors' CE-13040; ⛔ never a per-man defau
 | scenarios | `scenarios/demos/traversal/lt-ladder-roof`, `lt-tower-lookout` — F: on the roof / platform within 1 m before 40 s and above 7.5 m at the end · R: upright on the rungs' line · R: never below the ground. ⚠ The "never fires on the ladder" row is the rail's (no enemy in these scenarios to fire at) |
 | ⚠ deviation | the ladder is **not drawn yet** (§5's "a thin piece of the building") — a solid would join the navmesh bake at the very link it serves; moved to **CE-3725** with the IG note, where the renderers are |
 
+### 5c. AS BUILT — CE-3722, the tunnel's ladder shaft (backend `2026-12-20`)
+
+| | as built |
+|---|---|
+| the option | the tunnel template's end suffix `-shaft` (= `-shaft-b`, the last point) / `-shaft-a` (the first), after an `-open-*` suffix for the other end: `tunnel-infantry-shaft`, `tunnel-infantry-open-a-shaft`. Refused by name: a shaft on a VEHICLE tunnel; one end both open and a shaft |
+| the shaft | `UndergroundFeatures.Shaft`: ONE more corridor box (`Corridor`, the tunnel's own builder) at that end, 1.5 m clear (`ShaftClear`), no wall toward the tunnel (whose end there has none either), its floor the tunnel's, its ceiling the HIGHEST ground under it and at the ladder's top ⇒ its buried volume reaches the ground and the ground there is no floor (stage A's rule, the volume test includes its ceiling): the hole is open to the sky. Its earth-cover rule waived by a mouth over it |
+| the ladder | a template `ladders` row (§5b) on the shaft's far wall, the climber facing it: the foot 0.6 m in on the shaft's floor, the top 0.6 m out on the ground beyond ⇒ `LadderLinks` bakes it like any template ladder. ⚠ On a slope the top is the highest of the ground there |
+| the editor's name | `TerrainBirth`: every `tunnel-infantry*` / `tunnel-vehicle*` template by PREFIX (the `-open*` names were listed one by one) |
+| rails | `TunnelTests.CE3722_*` ×3: ① ③ the shaft's volume reaches the ground, air in it and earth beside it, no wall into it, its far wall, ONE ladder at the asked points, a line up the shaft sees the sky and one up from the tunnel the earth · ② a person's path out of a closed tunnel climbs the ladder; without the permission no way out · the two refusals |
+| gates | red-proved by 4 compiling mutations (the shaft not added · 1 m short of the ground · the tunnel walled into it · no ladder); the Terrain suite 859 / 0; the picker's catalogue / name rails 21 / 0 (including CE-3721's two templates); `ug-tunnel-under-river` PASS |
+| scenario | `lt-tunnel-shaft-exit` ✅ (out on the ground at 30 s) — a man inside a closed tunnel ordered onto the ground beyond its shaft. 📌 Its first draft (an entry PIT) let him walk out over the pit's 45° bank and along the surface — the R1 row caught it; the shaft is now the only way out |
+
 ⛔ HISTORY — the first build order (before the tasks): ① core + Climb · ② Ladder · ③ the player's Space · ④ replication · ⑤ Lift and Vault — folded into the table above.
