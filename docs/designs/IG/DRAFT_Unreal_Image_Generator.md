@@ -952,6 +952,53 @@ for craters and buried rooms, no second mechanism.*
 | the offline look level | a terrain's own buried building: the look build would need the volumes baked into the texture (no base terrain has one yet) |
 | the doorway's timber frame | the user's tunnel-entry model at a stage-B doorway |
 
+## ⭐ U-37 A scenario's buildings drawn from their WALLS — tunnels, the side dugout, the underground post, every scenario house *(unreal-ig, `2026-12-20`; build-state: BUILT)*
+
+📌 From [`NOTE_UiIntegration_To_UnrealIg_Render_Scenario_Buildings_Tunnels_Dugouts.md`](../../blueprints/batches/NOTE_UiIntegration_To_UnrealIg_Render_Scenario_Buildings_Tunnels_Dugouts.md)
+(CE-11130). HROT CE-3708 (`ScenarioTerrain.BuildingsOf`, [`DESIGN_Buried_Buildings_And_Moving_Rooms.md`](../underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md) §8.1)
+→ gateway DD-044 / T-105 (topic `DPS_BuildingPanels`). ⛔ Before it, a scenario building reached the client only as a `TerrainPart` `Building`
+(footprint, base, height) and was drawn as a solid block — it would have FILLED the hole U-35's cut opens.
+
+```mermaid
+sequenceDiagram
+    participant G as gateway (DD-044)
+    participant W as UHrotDpsWorld
+    participant M as the parts' procedural mesh
+    G->>W: DPS_BuildingPanels key=<terrain>/<label>[#k]: Panels, Openings, Walkables, Vertices, Triangles
+    W->>W: OnBuildingPanels: BuildingPanels[key] (a chunk is self-contained)
+    G->>W: DPS_TerrainPart label (Building block, Buried volume)
+    W->>W: TickParts (0.5 s after the last change)
+    W->>M: a label WITH panels: no solid block, no bunker dress, no buried plank shell
+    W->>M: each panel: both faces minus its openings, caps and reveals, window frame + glass
+    W->>M: each walkable: HROT's triangles, one face up
+    W->>M: a buried volume's ceiling, one face down, ONLY where the drawn ground is above it
+```
+
+*What the picture shows: one more topic into the SAME parts mesh and the same rebuild — the panels replace the block for their label, and the
+buried volume (U-35) still gives the cut and the ceiling.*
+
+| decision | why |
+|---|---|
+| ⭐ the wall builder is the offline importer's `build_panels` / `_free_rects` (`scripts/terrain_look.py`) ported to C++ | a scenario house looks like a terrain house: the same panels, the same holes, the same frames |
+| ⭐ materials by HROT's word: `log-earth` / `timber` planks, `brick`, `concrete` plaster, any other old plaster; glass and frames the look level's | R-146: HROT gives the meaning, the client the look |
+| ⭐ floors, stairs, landings from HROT's own triangles | the post's shaft stair and the dugout's steps are HROT's, never re-derived (R-157) |
+| ⭐ a floor or ceiling is ONE face (up / down) | 📌 measured: two coplanar faces of a two-sided material fought — the dugout room's floor drew black |
+| ⭐ a buried volume's ceiling is skipped where the drawn ground (landscape + the scenario's reshaping) is below it | 📌 measured: the side dugout's steps reach above the ground (the notch, open to the sky) — their ceilings floated over the trench |
+| ⭐ the wall texture runs along the wall and up (the shared quad's UVs) | the plan-only UVs streaked a wall's texture down its height (the bunker's walls had it too) |
+
+| ⏳ not yet | |
+|---|---|
+| door leaves on a scenario building | the doorway is open; DD-041's leaves are built for the terrain's own houses (the offline index) — `DoorKey` is on the wire |
+| breaches / window hits on a scenario building | the wire's panel rank (`FirstPanel` + index) is there; `UHrotBuildingDamage` knows only the terrain's houses |
+| a pitched roof | the record has walls and walkables only; a scenario house's roof is not drawn |
+| the hand-made `bunker` | still drawn when a bunker arrives WITHOUT panels (older recordings); retired once every source sends panels |
+
+| ✅ live, `2026-12-20` (city-battle, HROT-live @ unreal-ig, gateway `b49c3e7`) | |
+|---|---|
+| `ug-tunnel-under-river` | 1 building, 2 walls, 1 floor: the mouth in the entry pit, the tunnel from inside to the daylit exit 70 m on, the ground above whole |
+| `ug-dugout-hidden` | 7 buildings, 12 walls, 1 opening (the room's door), 7 walkables: the notch and passage from the trench, the room from inside with its men, nothing above the room |
+| `ug-underground-post` | 2 buildings, 17 walls, 5 openings, 13 walkables: the hut on the surface with its door, the two-storey room below from inside (walls, floor, ceiling), the ground over the room whole. ⚠ the hut's flat roof takes the buried building's floor look (one material per building's walkables) |
+
 ## ⭐ Filming terrains — `demo-city-green`: parks, paths and greenery as HROT data *(unreal-ig, `2026-12-11`; build-state: BUILT)*
 
 🔒 User, `2026-12-11`: *"the test ones use little minimalistic terrain, which looks ugly and empty as there is no vegetation, no grass, lots of flat
