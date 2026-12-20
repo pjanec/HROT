@@ -471,6 +471,70 @@ namespace Hrot.SimHost.Tests
             Assert.True(AirSense.MayFireAtDrone(_w, bare, new Vector3(0, 400, 10)));
         }
 
+        /// <summary>A drone of <paramref name="type"/> at <paramref name="at"/> flying <paramref name="velocity"/> (the motion a brain reads).</summary>
+        private Entity Drone(long type, Vector3 at, Vector3 velocity)
+        {
+            var d = Aircraft(type, at, Fdp.Toolkit.Tkb.Domain.LocomotionClass.Rotorcraft);
+            if (!_w.IsComponentTypeRegistered<SimVelocity>()) _w.RegisterComponent<SimVelocity>();
+            if (_w.HasComponent<SimVelocity>(d)) _w.GetComponentRW<SimVelocity>(d).Linear = velocity;
+            else _w.AddComponent(d, new SimVelocity { Linear = velocity });
+            return d;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13028</c> (DW-5) — WHAT AN AIR CONTACT IS, FROM ITS TYPE'S DATA: the FPV (detonates on impact), the bomber (a Bomb mount), the recon
+        /// drone (radio-flown, unarmed), a helicopter (manned); heard only ⇒ Unknown. 🔴 Red-proof: the impact test dropped ⇒ the FPV reads Manned.
+        /// </summary>
+        [Fact]
+        public void CE13028_AirThreatKind_FromTheTypesData()
+        {
+            Assert.Equal(AirThreatKind.Fpv, AirThreat.Kind(_w, Drone(TkbEntityTypes.Drone_Fpv, new Vector3(0, 50, 30), Vector3.Zero)));
+            Assert.Equal(AirThreatKind.Bomber, AirThreat.Kind(_w, Drone(TkbEntityTypes.Drone_Bomber, new Vector3(0, 50, 30), Vector3.Zero)));
+            Assert.Equal(AirThreatKind.Recon, AirThreat.Kind(_w, Drone(TkbEntityTypes.Drone_Recon, new Vector3(0, 50, 30), Vector3.Zero)));
+            Assert.Equal(AirThreatKind.Manned, AirThreat.Kind(_w, Aircraft(TkbEntityTypes.Heli_UH60, new Vector3(0, 500, 100), Fdp.Toolkit.Tkb.Domain.LocomotionClass.Rotorcraft)));
+            var fpv = Drone(TkbEntityTypes.Drone_Fpv, new Vector3(0, 50, 30), Vector3.Zero);
+            Assert.Equal(AirThreatKind.Unknown, AirThreat.Kind(_w, fpv, anonymous: true));
+            Assert.Equal(AirThreatKind.None, AirThreat.Kind(_w, Place(TkbEntityTypes.Infantry_Rifleman, Vector3.Zero)));
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13028</c> (DW-5, §6.1) — A DRONE ATTACKING HIM: an FPV 100 m out diving straight at him is; the same FPV flying past 30 m beside him
+        /// (a bait pass) is not; one flying away is not; a bomber hovering over him is, one hovering 50 m off is not; a recon drone right over him never
+        /// is. 🔴 Red-proof: drop the miss-distance test ⇒ the bait pass reads as an attack.
+        /// </summary>
+        [Fact]
+        public void CE13028_AttackingMe_TheDiveAtHim_NotTheBaitPass_NotTheRecon()
+        {
+            var man = Place(TkbEntityTypes.Infantry_Rifleman, Vector3.Zero);
+            Assert.True(AirThreat.AttackingMe(_w, man, Drone(TkbEntityTypes.Drone_Fpv, new Vector3(0, 100, 30), new Vector3(0, -19, -5.7f))), "diving at him");
+            Assert.False(AirThreat.AttackingMe(_w, man, Drone(TkbEntityTypes.Drone_Fpv, new Vector3(30, 100, 10), new Vector3(0, -20, 0))), "a pass 30 m beside him");
+            Assert.False(AirThreat.AttackingMe(_w, man, Drone(TkbEntityTypes.Drone_Fpv, new Vector3(0, 100, 30), new Vector3(0, 20, 0))), "flying away");
+            Assert.False(AirThreat.AttackingMe(_w, man, Drone(TkbEntityTypes.Drone_Fpv, new Vector3(0, 400, 30), new Vector3(0, -20, 0))), "too far yet");
+            Assert.True(AirThreat.AttackingMe(_w, man, Drone(TkbEntityTypes.Drone_Bomber, new Vector3(5, 5, 30), new Vector3(0.5f, 0, 0))), "hovering over him");
+            Assert.False(AirThreat.AttackingMe(_w, man, Drone(TkbEntityTypes.Drone_Bomber, new Vector3(50, 0, 30), Vector3.Zero)), "hovering 50 m off");
+            Assert.False(AirThreat.AttackingMe(_w, man, Drone(TkbEntityTypes.Drone_Recon, new Vector3(0, 0, 40), Vector3.Zero)), "a recon drone never attacks");
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13075</c> (Drone War §6.4, R-4420) — THE FIREFIGHT LOCK NEVER TAKES A DRONE HE MAY NOT FIRE AT: a rifleman whose top threat is an
+        /// FPV 250 m off locks nothing (the drone rule: a small arm only inside 20 m); the same drone 14 m off he locks. The executor's re-choice
+        /// gate (<c>MayNotRechooseAtAircraft</c>) now delegates to the same call — one rule. 📐 cc-battalion: PKM men fired 99 rounds at drones 92–301 m out
+        /// from the firefight branch. 🔴 Red-proof: drop the gate from <c>Hurtable</c> ⇒ he locks the far drone.
+        /// </summary>
+        [Fact]
+        public void CE13075_TheFirefightLock_NeverTakesADroneHeMayNotFireAt()
+        {
+            var rifle = Place(TkbEntityTypes.Infantry_Rifleman, Vector3.Zero);
+            var far = Aircraft(TkbEntityTypes.Drone_Fpv, new Vector3(0, 250, 30), Fdp.Toolkit.Tkb.Domain.LocomotionClass.Rotorcraft);
+            var near = Aircraft(TkbEntityTypes.Drone_Fpv, new Vector3(0, 12, 8), Fdp.Toolkit.Tkb.Domain.LocomotionClass.Rotorcraft);
+
+            Assert.True(AirDefenceWeapons.MayNotFireAtAircraft(_w, rifle, far));
+            Assert.False(AirDefenceWeapons.MayNotFireAtAircraft(_w, rifle, near));
+
+            Assert.True(PeekAndFireNodes.LockTarget(_w, rifle, new ThreatAim(far, 0, default)).IsNull, "a drone 250 m out is no target for a rifle");
+            Assert.Equal(near, PeekAndFireNodes.LockTarget(_w, rifle, new ThreatAim(near, 0, default)));
+        }
+
         /// <summary>
         /// ⭐ <c>CE-4869</c> — a Stinger gunner may fire at a jet while his launcher holds a missile; once it is spent his rifle does NOT take over
         /// against a jet 120 m up (it may inside 20 m, the drone rule's last moments). 📐 ac-sam-dodge: ≈47 rifle rounds at the passing F-16.

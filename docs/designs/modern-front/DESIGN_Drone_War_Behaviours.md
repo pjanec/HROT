@@ -233,6 +233,16 @@ as a recon drone high up never reaches `LastResortFire`.*
 | Freeze | still, weapon down, no fire — the concealment factor (§9) works only while he is still | L92, L171 |
 | LastResortFire | `AirThreat.AttackingMe`: a drone closing on him, diving, or hovering over his position, inside his weapon's reach (`AirDefenceWeapons.MayFireAtDrone`) | ~25 % success, it reveals him (L92) |
 
+⭐ **As built `2026-12-20` (behaviors, CE-13028) — `AirThreat` (DW-5)** in `Fdp.Toolkits/Combat/AirThreat.cs`, beside the fire gate:
+
+| | rule (measured on the catalogue types) |
+|---|---|
+| `Kind(drone)` | from the TYPE's data, never a list of ids: `FlightParamsDto.DetonatesOnImpact` ⇒ **Fpv** · a `Bomb` mount ⇒ **Bomber** · radio-flown (`RemoteLinkDto`) and unarmed ⇒ **Recon** · any other aircraft ⇒ **Manned** · heard only (anonymous) ⇒ **Unknown** |
+| `AttackingMe(self, drone)` | motion as this node knows it (`ReplicatedMotion.Of`): an **FPV** within `FpvAttackMetres` 150 m, closing ≥ `ClosingMps` 3 m/s, its line of flight passing within `FpvMissMetres` 10 m of him (a dive at HIM — a bait pass beside him is not); a **bomber** within `BomberOverMetres` 20 m horizontally, moving < `HoverMps` 3 m/s (hovering over him); Recon / Unknown / Manned ⇒ never |
+| rails | `AirDefenceNodesTests.CE13028_AirThreatKind_FromTheTypesData`, `…CE13028_AttackingMe_TheDiveAtHim_NotTheBaitPass_NotTheRecon` (each red-proved alone) |
+
+⚠ Not yet read by anyone — `ShelterFromAir`, the drone gunner and the fire gate take it in CE-13029.
+
 ### 6.2 SkyWatch (NEW)
 
 ```mermaid
