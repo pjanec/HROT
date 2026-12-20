@@ -75,9 +75,9 @@ the observer's `ActiveSensorTracks`, the walker's brain journal and `GET /percep
 | finding | evidence | row |
 |---|---|---|
 | the move order drops the target's HEIGHT: from the hut he walks out of the door toward the ground over the room | journal "move action 1 to (628, 60)"; outside at 4.75 s with threading OFF and no contact | **CE-3710** (owner behaviors) |
-| with parallel simulation ON, the walker's visual sensor saw the observer THROUGH the hut's wall (~1.78 s) and his cover search took him out | `/perception/los` at that instant: all 3 body points blocked by the `log-earth` panel; threading OFF: first contact at 12.5 s, outside | **CE-3711** |
+| ~~with parallel simulation ON, the walker saw the observer through the hut's wall~~ ⛔ REFUTED: the first trace read state while `run-to` was still running; awaited, he is OUT of the door at 1.00 s and is seen / sees from there, rightly | re-trace with `simTime` awaited each step | **CE-3711** (refuted; a snapshot == live rail kept) |
 | at (640, 60) a 24 m tile seam cut the shaft's stair | probe gap at the seam, soup clean; a shipped `house-2f` stair fails at 1 of 25 seam offsets | **CE-3709** |
 | the `near` cue is 2-D, so F1 passed for a man on the surface | `ScenarioVerification.cs:1169` | **CE-3712** — F1b (end height) added |
 | a 1.0 m stair failed at (33.55, 41.2) off any seam; 1.2 m routes | the route rail's position ladder | fixed: `PostStairWidth` 1.2, entrance 2.7 m clear |
 
-⇒ `ug-underground-post` stays RED on purpose until CE-3710 and CE-3711 are fixed; the post is now at (630, 60), off the seam.
+⇒ `ug-underground-post` stays RED on purpose until CE-3710 (behaviors) is fixed; the post is now at (630, 60), off the seam.

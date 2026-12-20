@@ -538,7 +538,7 @@ authority handover — those exist only when there is a wire.
 ### 9.0 ⭐⭐ A WHOLE BATTLE, REPLAYED EXACTLY — **edit load · paused preview · run-to** *(measured `2026-11-15`, behaviors)*
 
 `/scenario/load/edit` → wait for `clusterState == OperatingEdit` → `POST /preview/enter {"startPaused": true}` (zero steps — check `simTime == 0`,
-CE-4570) → `POST /sim/run-to {"seconds": T, "step": S}` in chunks, sampling between them. ⛔ **Not** `/scenario/load/live` (run-to is Preview-only)
+CE-4570) → `POST /sim/run-to {"seconds": T, "step": S}` in chunks, sampling between them. ⛔⛔ **`run-to` answers at once (`"running": true`) — before sampling, poll `GET /status` until `simTime ≥ T` and `isPaused`.** 📌 `2026-12-20` (CE-3711): reads taken while it still ran were labelled with the wrong times and produced a false "sight through a wall" defect. ⛔ **Not** `/scenario/load/live` (run-to is Preview-only)
 and ⛔ **not** play-then-pause (it runs a few seconds on the wall clock first). 📌 Two such runs of `cc-battalion` (124 units, 345 s) agreed on
 every task change, every report time to the microsecond and the report counts. ⭐ Wired as `utility-demo-check.py --launch --host editor`.
 ⚠ Speed (4 cores, ~75 men): step 1/60 ≈ 0.18× real time, 1/6 ≈ 0.6× — and 1/6 changed the battle's outcome there (deadlier fire), so a coarse
