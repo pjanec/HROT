@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-20
-build-state: DESIGN — LT-1…LT-11 APPROVED (user 2026-12-20: "approve all leans"); ⏳ LT-12 (how a ladder is DEFINED) open — the user: "we need to design first"
-current-answer: §1 the concept · §2 classes · §3 the sequence · §3a modules · §4 decisions (approved) · §4a how a ladder is defined (OPEN, LT-12) · §5 build order
+build-state: READY-TO-BUILD — LT-1…LT-12 APPROVED (user 2026-12-20: "approve all leans" · "approve template ladders and placed ladders"); tasks CE-3720…CE-3726 (§5)
+current-answer: §1 the concept · §2 classes · §3 the sequence · §3a modules · §4 decisions (approved) · §4a how a ladder is defined (LT-12, approved A + B) · §5 tasks and success conditions
 stale-below: nothing
 known-conflict: the V-trench design §9 VT-11 names the traversal `EarthworkClimb` (trench-only); this design generalises it — VT-11's behaviour is kept, its name is not
 related-designs:
@@ -122,7 +122,7 @@ composed nowhere — it is not this design's producer.*
 | **LT-10** | lifts | ⭐ same entry and component, a `Phase` (wait / enter / ride / exit) instead of a timed path — built with stage D | a separate lift-ride mechanism |
 | **LT-11** | the animals' jump | ⏳ stays the inline barrier rule for now; moves onto the Vault profile when a man vaults | moving it now (no behaviour gained, a horse rail suite at risk) |
 
-## 4a. How a ladder is DEFINED — ⏳ LT-12, open *(user `2026-12-20`)*
+## 4a. How a ladder is DEFINED — LT-12 ✅ APPROVED: template ladders (A) and placed ladders (B) *(user `2026-12-20`)*
 
 > 🔒 *"We need to define first how the ladder will be defined. Is it an entity or is it a place on the building which is marked somehow on the
 > terrain etc."* · where ladders are: *"usually on the outer walls of a building allowing to get to the roof, or inside a shaft instead of the
@@ -153,7 +153,7 @@ about where it is authored and whether it can change in play.*
 | **B** | a scenario ENTITY — a placed ladder (`StaticObstacle` kind `Ladder`: position, heading, height) against any wall, through the static-obstacle bake | ⭐ put against ANY building in a scenario (an assault ladder), removed or knocked down in play (a pulled-up ladder); the bridge's proven path; drawn by the entity | an entity per ladder; a rebake when placed or removed |
 | **C** | a terrain FEATURE (an Earthworks-style pick: point + heading) | authored with the terrain | ⛔ no gain over A for buildings and over B for scenarios — a third place for one thing |
 
-⭐ **Lean: A and B, one link builder.** A for ladders that belong to a structure (a house's roof access, the tunnel's shaft — both
+✅ **APPROVED (user `2026-12-20`: "Approve template ladders and placed ladders"): A and B, one link builder.** A for ladders that belong to a structure (a house's roof access, the tunnel's shaft — both
 generated or authored with it); B for ladders a scenario or a soldier PUTS somewhere (and that can be removed in play). Both feed `LadderLinks`
 (one builder, one flag, one traversal). ⛔ C rejected. ⚠ B's top is FOUND, not authored: the highest walkable surface (a roof, a floor through
 a window) within reach above the ladder's height over its foot — so the same ladder works against any wall.
@@ -165,12 +165,20 @@ a window) within reach above the ladder's height over its foot — so the same l
 | looks | A: a thin piece of the building (`DrawnByEntity` none — the building draws it); B: the entity's own model (the bridge's rule) |
 | who may use it | every man (LT-4); ⛔ vehicles and animals never |
 
-## 5. Build order
+## 5. Tasks and success conditions *(user `2026-12-20`: "define the tracked items … define success conditions, and only then start building")*
 
-| step | task | proof |
-|---|---|---|
-| ① | `LinkTraversal` + profiles + the step in the walker + the planner's kind from the flag + the events; the **Climb** kind (behaviors' A1–A6) | the V-trench rails (in / out / without the modifier / the requested stance / interrupted by a hit), 1 / 4 / 8 threads |
-| ② | **Ladder**: the template field, `LadderLinks`, the profile | a ladder to a roof: the path takes it, he arrives upright, cannot fire on it |
-| ③ | the player's Space (VT-12 / VT-13) on the same step | `front-player-trench` |
-| ④ | replication / the IG draws it (LT-8) | split cluster: the climb seen on the other node |
-| ⑤ | Lift (stage D) and Vault (when a man vaults) | their stages |
+⭐ Every task ships machine-checked feature scenarios (R-4277) under `scenarios/demos/traversal/`; realism rows strict, timing rows outcomes (R-3130).
+⚠ The trench scenarios open the climb with the man's own `NavAgentProfile.PreferredLayerMask = Infantry | ClimbModifier` — a TEST SET-UP: in
+play the brain opens it per move (behaviors' CE-13040; ⛔ never a per-man default in production). Ladders need no permission (LT-4).
+
+| task | what | ✅ success conditions (rails — each red-proved by a compiling mutation) | 🎬 scenarios (rows) |
+|---|---|---|---|
+| **CE-3720** LT core + Climb | `LinkTraversal` (id 13, recorded) + profiles; the step inside the walker (begin at a mark, step, end on the mesh, resume the move); the planner's kind FROM the link's flag; the requested stance after (un-acked at the start, held low while on it); `OffMeshTraversalStarted/Ended` published; the move's own mask in every walker check (A2) | ① with the climb opened, a man on the ground 5 m off a V trench ordered to a board point is on the boards within 5 s, never standing while crossing, and ② back out the same; ③ without the permission he never leaves the ground; ④ a prone request before the move ⇒ prone at the far end, crouched ⇒ crouched; ⑤ a man shot down on the climb stays where he fell, the crossing ends; ⑥ a new order mid-climb waits for the end; ⑦ one Started and one Ended event per crossing; ⑧ `stepped-hash.py` equal at 1 / 4 / 8 threads | `lt-trench-climb-out` (F: on the ground beyond the trench ⚠ before 20 s · R: never standing while between the boards' and the ground's height) · `lt-trench-jump-in` (F: on the boards before 15 s · R: never under the boards) |
+| **CE-3721** template ladders (A) | the template field `ladders: [{ at, facing, from, to }]` (`to`: a storey or `"roof"`); `LadderLinks` (ONE builder, flag `Ladder` = 8, open to every man, priced slow; never vehicles / animals); the ladder drawn as a thin piece of the building; the Ladder profile (mount ~1 s, ~0.5 m/s, dismount ~1 s; upright facing the rungs; no fire — `LinkTraversals.HandsFree` gates the shot) | ① a template with an outer ladder bakes ONE bidirectional link from the ground 0.6 m in front to the roof 0.6 m in; ② a path from the ground to the roof (a building with no stair to it) takes it; ③ the man arrives upright, faces the rungs while on it, never fires on it; ④ a vehicle / an animal never paths over it; ⑤ down the same | NEW building templates: `ladder-house` (two storeys, flat roof, outer ladder, no inner stair to the roof) and `ladder-tower` (a 6 m watch tower, ladder inside) · `lt-ladder-roof` (F: a man on the roof ⚠ before 40 s · R: never firing while on the ladder · R: upright on it) · `lt-tower-lookout` (F: on the tower's platform; R: the same) |
+| **CE-3722** the tunnel's shaft | the tunnel feature's end option `"shaft"`: a vertical buried volume from the floor up THROUGH the ground (the ground cut opens it) with a template ladder from the floor to the ground beside the opening | ① the shaft's volume and the ground opening exist; ② a path from inside the tunnel to the ground beyond climbs the shaft's ladder; ③ the earth rules hold around it (sight blocked by the earth, through the opening only) | `lt-tunnel-shaft-exit` (F: a man walking the tunnel comes out on the ground beside the shaft ⚠ before 60 s · R: never above the ground inside the tunnel's line before the shaft) |
+| **CE-3723** placed ladders (B) | a TKB type `Ladder` (height, model) → `StaticObstacle` kind `Ladder`, through the static-obstacle bake (the bridge's path): its top FOUND (the highest walkable surface within its height over its foot); gone at once when removed or destroyed; drawn by its entity | ① a placed ladder against `house-2f`'s wall bakes the link to its roof; ② removed in play ⇒ the link is gone at once (no path), placed again ⇒ back; ③ the same against a wall too tall for it ⇒ no link; ④ survives save / load | `lt-placed-ladder` (an entity ladder against a house; F: a man reaches the roof ⚠ · R: upright, no fire on it) · `lt-ladder-removed` (the ladder is removed at 10 s; F: a man ordered up afterwards reports the move FAILED (unreachable) · R: never on the roof) |
+| **CE-3724** LT-7 | the crowd-path detector (`OffMeshLinkDetectionSystem`): unify with the walker's step or retire — a decision row (navig-2 §11 designed it) | the row decided by the user | — |
+| **CE-3725** LT-8 | `LinkTraversal` replicated (Muscle group) and drawn: a note to unreal-ig / ui (the climb and ladder clips from kind + progress) | split cluster: the climb seen on the other node within a frame of its end | — |
+| **CE-3726** LT-9 | the player: Space within reach of a link's start (a climb whose far end is higher, a ladder) begins it; walking over a trench edge drops in (V-trench VT-12 / VT-13; ui's CE-13063 sends Space for a man on foot) | a possessed man climbs out with Space and down a ladder | `front-player-trench` (the V-trench design's) |
+
+⛔ HISTORY — the first build order (before the tasks): ① core + Climb · ② Ladder · ③ the player's Space · ④ replication · ⑤ Lift and Vault — folded into the table above.
