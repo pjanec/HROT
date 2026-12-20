@@ -180,6 +180,35 @@ sequenceDiagram
 | **the waves** (`WaterSurface`) | still level + `Σ aᵢ sin(kᵢ (dᵢ·p) − ωᵢ t + φᵢ)` — three trains (from + 180°, ±25°), periods `T`, `0.75 T`, `1.3 T`, amplitudes `0.6 / 0.25 / 0.15 × H/2`, deep-water `k = ω² / g`; only on `sea` and `lake`; damped to 0 in the last 3 m of depth (a wave dies on a beach); sea state 0 ⇒ the still level exactly |
 | **⛔ not here** | the Naval navmesh layer per draught class (NV-8, the next CE-13092 step — it needs the water surface as bake geometry), the OSM `natural=coastline` assembly (the next step; `coast` authors its sea polygon) |
 
+## 3b. The coastal test terrain `coast` — synthesized *(CE-13104, terrain, `2026-12-20`)*
+
+🔒 User, `2026-12-20`: *"creating a terrain that contains the sea, the shore, and the river flowing into the sea. Where we can test all the stuff"* ·
+the lean approved: *"go ahead with both leans"* — SYNTHESIZED (a real coast's DEM has no bathymetry, and every feature must sit where the §8
+scenarios need it). ⭐ A real coast can follow as a second terrain once the OSM `natural=coastline` assembly lands (CE-13092's next step).
+
+```mermaid
+graph TD
+  G["CoastSynth - Hrot.Terrain.Synth (a designed layout, no seed)"] --> W["the shared writers: HeightsWriter · GeoJsonWriter · TreesCsv · SumoWriter + netconvert · Manifest"]
+  W --> S["assets/terrain-input/coast (committed, 4 MB)"]
+  S --> I["TerrainImporter on first use - the bed carved (CE-13092)"]
+  I --> T["assets/terrain/coast - the world every node loads"]
+  T --> R["CoastTerrainTests - every feature measured through the real importer"]
+```
+
+*What it shows: `coast` is an ordinary input set — the same files a real import reads, through the same writers — so nothing downstream knows it
+is synthetic; the generator is the source (`hrot-terrain-synth --preset coast --out assets/terrain-input/coast`).*
+
+| feature (input frame, the set spans ±1000 m) | the numbers (`CoastSynth` constants) | for (§8) |
+|---|---|---|
+| the SEA, south | level 0 m; one `sea` body | everything afloat |
+| a SANDY BEACH, west | shore near y −300; land 1 : 25 up from 0.4 m; the bed 1 : 40 (≈ 1 m deep 40 m out) | `nv-landing-craft-beach`, `nv-ship-to-shore` |
+| a ROCKY SHORE, east | a cliff to 16 m within 17 m; the bed −2 m at once, falling to 25 m | `nv-boat-aground`, a man climbing out |
+| a QUAY, x 450…600 | its wall along y −180; the apron 2 m up; 4.5 m of water at its foot; the LADDER spot (525, −180) facing south — ⏳ a template / placed ladder once link traversal's LT-4 is built (CE-3720…) | `nv-ladder-aboard`, a moored boat |
+| a RIVER into the sea | 30 m wide in a flat valley (floor 1.2 m, banks 1 : 4 beyond 20 m); its water at sea level (an estuary); a DEEP reach (the river's 3 m), a FORD between y −120 and −90 (an authored 0.6 m), the upper river | `nv-boat-river`, `nv-swim-to-bank`, wading |
+| ROADS | a tertiary road behind the beach (y −150, west of the river), a lane down to the beach, a lane to the quay | vehicles ashore |
+| trees | lone trees on a lattice on the hills | cover, looks |
+| ⚠ the river's MOUTH | where the river meets the sea, both bodies' beds rise to their shores ⇒ a shallow BAR at the mouth (a real river has one) | ✅ `nv-boat-aground` can use it; ⚠ a boat entering the river must cross it |
+
 ## 4. The water surface and the hull
 
 ```mermaid
