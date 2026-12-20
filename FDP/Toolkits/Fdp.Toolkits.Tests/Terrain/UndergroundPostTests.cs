@@ -13,17 +13,18 @@ namespace Fdp.Toolkit.Terrain.Tests
     /// </summary>
     public sealed class UndergroundPostTests
     {
-        private static TerrainWorld Flat(float ground)
+        private static TerrainWorld Flat(float ground, Vector2 centre = default)
         {
             int n = 61; var h = new float[n * n]; Array.Fill(h, ground);
-            return new TerrainWorld { Name = "post", BoundsMin = new Vector2(-30f), BoundsMax = new Vector2(30f), Height = new TerrainHeightGrid(new Vector2(-30f), 1f, n, n, h) };
+            var o = new Vector2(MathF.Floor(centre.X) - 30f, MathF.Floor(centre.Y) - 30f);
+            return new TerrainWorld { Name = "post", BoundsMin = o, BoundsMax = o + new Vector2(60f), Height = new TerrainHeightGrid(o, 1f, n, n, h) };
         }
 
-        private static TerrainWorld Build(string template, float ground, float pad = 0f)
+        private static TerrainWorld Build(string template, float ground, float pad = 0f, Vector2 at = default)
         {
-            var flat = Flat(ground);
+            var flat = Flat(ground, at);
             var assets = BuriedTestWorld.Assets();
-            var parts = FeatureExpander.OfKind(TerrainFeature.Ground, "up", template, 90f, pad, 1, Vector2.Zero, new[] { Vector2.Zero }, flat, assets, Array.Empty<string?>());
+            var parts = FeatureExpander.OfKind(TerrainFeature.Ground, "up", template, 90f, pad, 1, at, new[] { at }, flat, assets, Array.Empty<string?>());
             string doc = OverlayExpansion.WorldDocument(flat, parts).ToJsonString();
             var overlay = TerrainWorldParser.Parse(doc, flat.Name, assets, flat.Height);
             overlay.AttachOverlayJson(doc);
@@ -59,14 +60,18 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.Contains(hut.Portals, p => p.Kind == BuildingPortalKind.Door && (p.RoomA == -1 || p.RoomB == -1));
         }
 
-        /// <summary>⭐ ② a path from outside the hut's door down both storeys to the lower storey's far (west) room — on a LADDER of ground heights (CE-3700, CE-3704: a passage open at one voxel alignment can be shut at the next); both variants.
-        /// 🔴 Red-proof: the hut's door closed off (no opening) ⇒ no route.</summary>
+        /// <summary>⭐ ② a path from outside the hut's door AND from its top landing down both storeys to the lower storey's far (west) room — on a LADDER of ground heights AND positions (CE-3700, CE-3704, CE-3705: a passage open at one voxel
+        /// alignment can be shut at the next); both variants. ⚠ (640, 60) is NOT here: there a 24 m navmesh tile seam crosses the shaft's stair at an alignment that drops its link — CE-3709, an engine defect
+        /// that a shipped house-2f stair shows too (the reason the scenario's walker left by the door, CE-3707). 🔴 Red-proofs: the hut's door 0.4 m ⇒ no route from outside; the stairs 1.0 m wide ⇒ no route at (33.55, 41.2) (measured).</summary>
         [Theory]
-        [InlineData(DitchPresetsAlias.Straight, 0f)] [InlineData(DitchPresetsAlias.Straight, 0.05f)] [InlineData(DitchPresetsAlias.Straight, 0.1f)] [InlineData(DitchPresetsAlias.Straight, 0.15f)] [InlineData(DitchPresetsAlias.Straight, 2.1f)]
-        [InlineData(DitchPresetsAlias.Zigzag, 0f)] [InlineData(DitchPresetsAlias.Zigzag, 0.05f)] [InlineData(DitchPresetsAlias.Zigzag, 0.1f)] [InlineData(DitchPresetsAlias.Zigzag, 0.15f)] [InlineData(DitchPresetsAlias.Zigzag, 2.1f)]
-        public void CE3603_AManWalksFromTheHutsDoor_DownBothStoreys(string template, float ground)
+        [InlineData(DitchPresetsAlias.Straight, 0f, 0f, 0f)] [InlineData(DitchPresetsAlias.Straight, 0.05f, 0f, 0f)] [InlineData(DitchPresetsAlias.Straight, 0.1f, 0f, 0f)] [InlineData(DitchPresetsAlias.Straight, 0.15f, 0f, 0f)] [InlineData(DitchPresetsAlias.Straight, 2.1f, 0f, 0f)]
+        [InlineData(DitchPresetsAlias.Straight, 2f, 12.3f, -7.6f)] [InlineData(DitchPresetsAlias.Straight, 2.05f, 33.55f, 41.2f)] [InlineData(DitchPresetsAlias.Straight, 0.1f, -20.7f, 5.35f)]
+        [InlineData(DitchPresetsAlias.Zigzag, 0f, 0f, 0f)] [InlineData(DitchPresetsAlias.Zigzag, 0.05f, 0f, 0f)] [InlineData(DitchPresetsAlias.Zigzag, 0.1f, 0f, 0f)] [InlineData(DitchPresetsAlias.Zigzag, 0.15f, 0f, 0f)] [InlineData(DitchPresetsAlias.Zigzag, 2.1f, 0f, 0f)]
+        [InlineData(DitchPresetsAlias.Zigzag, 2f, 12.3f, -7.6f)] [InlineData(DitchPresetsAlias.Zigzag, 2.05f, 33.55f, 41.2f)] [InlineData(DitchPresetsAlias.Zigzag, 0.1f, -20.7f, 5.35f)]
+        public void CE3603_AManWalksFromTheHutsDoor_DownBothStoreys(string template, float ground, float x, float y)
         {
-            var w = Build(template, ground);
+            var at = new Vector2(x, y);
+            var w = Build(template, ground, at: at);
             int entrance = Index(w, "/entrance");
             var lower = w.Buried.Where(v => v.Building == Index(w, "/post")).OrderBy(v => v.FloorZ).First();
             var shaft = Assert.Single(w.Buried, v => v.Building == entrance);
@@ -74,10 +79,14 @@ namespace Fdp.Toolkit.Terrain.Tests
             var door = w.Doors.Single(d => d.Key.Contains("up/entrance", StringComparison.Ordinal) && d.Key.EndsWith("hut", StringComparison.Ordinal));
             var outward = template == DitchPresetsAlias.Straight ? new Vector2(1f, 0f) : new Vector2(-1f, 0f);
             var outside = door.Center + outward * 1.2f;
+            var landing = door.Center - outward * 0.5f;   // just inside the door, on the hut's floor
             var nav = new RecastNavmeshFactory { Layers = NavLayerMask.Infantry, TileCache = null }.Build(w)!;
             uint inf = (uint)NavLayerMask.Infantry;
-            float cost = nav.PathCost(new Vector3(outside.X, outside.Y, ground), new Vector3(-2f, 0f, lower.FloorZ), inf);
-            Assert.True(cost < 80f, $"{template} at ground {ground}: a route from the hut's door to the lower storey's west room: cost {cost} (shaft {shaft.FloorZ - ground:0.00}…{shaft.CeilingZ - ground:0.00})");
+            var goal = new Vector3(at.X - 2f, at.Y, lower.FloorZ);
+            float cost = nav.PathCost(new Vector3(outside.X, outside.Y, ground), goal, inf);
+            Assert.True(cost < 80f, $"{template} at ground {ground}, ({x}, {y}): a route from outside the hut's door to the lower storey's west room: cost {cost} (shaft {shaft.FloorZ - ground:0.00}…{shaft.CeilingZ - ground:0.00})");
+            float fromLanding = nav.PathCost(new Vector3(landing.X, landing.Y, shaft.CeilingZ), goal, inf);
+            Assert.True(fromLanding < 80f, $"{template} at ground {ground}, ({x}, {y}): a route from inside the hut down: cost {fromLanding}");
         }
 
         /// <summary>⭐ ③ no sunken ring at the hut (D-4): the ground round the entrance and over the post is the natural ground, sampled; nothing of the hut stands below it but the shaft's own walls.</summary>

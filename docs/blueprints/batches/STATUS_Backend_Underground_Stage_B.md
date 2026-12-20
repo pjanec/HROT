@@ -66,3 +66,18 @@ positions and the observer's `ActiveSensorTracks` per second (`docs/RUNBOOK_Clus
 | rails | `BuildingPanelDumpTests.CE3708_*` ×4, red-proved: material not written ⇒ the dump rail; tunnel end walls always ⇒ the tunnel rail; the room's door removed ⇒ the dugout rail; the shaft's stair removed ⇒ the post rail; the walkables filter broken ⇒ 3 rails |
 | gates | `Fdp.Toolkits.Tests` Terrain namespace ✅ 814 / 814 · `Hrot.Tools.IgExport.Tests` ✅ 10 / 10 (the city-battle `panels.json` golden updated: stripping the two new fields gives the old hash `4c8c0d40…` back — purely additive) |
 | note | `NOTE_Backend_To_UiIntegration_Scenario_Buildings_Records.md` |
+
+## `ug-underground-post` — the live trace (`2026-12-20`, CE-3707) — DONE: three causes, none of them the post
+
+Editor headless (`HROT_DEBUG_API_PORT`), `/scenario/load/edit` → `/preview/enter {startPaused}` → `/sim/run-to` every 0.25–0.5 s, reading both men,
+the observer's `ActiveSensorTracks`, the walker's brain journal and `GET /perception/los`.
+
+| finding | evidence | row |
+|---|---|---|
+| the move order drops the target's HEIGHT: from the hut he walks out of the door toward the ground over the room | journal "move action 1 to (628, 60)"; outside at 4.75 s with threading OFF and no contact | **CE-3710** (owner behaviors) |
+| with parallel simulation ON, the walker's visual sensor saw the observer THROUGH the hut's wall (~1.78 s) and his cover search took him out | `/perception/los` at that instant: all 3 body points blocked by the `log-earth` panel; threading OFF: first contact at 12.5 s, outside | **CE-3711** |
+| at (640, 60) a 24 m tile seam cut the shaft's stair | probe gap at the seam, soup clean; a shipped `house-2f` stair fails at 1 of 25 seam offsets | **CE-3709** |
+| the `near` cue is 2-D, so F1 passed for a man on the surface | `ScenarioVerification.cs:1169` | **CE-3712** — F1b (end height) added |
+| a 1.0 m stair failed at (33.55, 41.2) off any seam; 1.2 m routes | the route rail's position ladder | fixed: `PostStairWidth` 1.2, entrance 2.7 m clear |
+
+⇒ `ug-underground-post` stays RED on purpose until CE-3710 and CE-3711 are fixed; the post is now at (630, 60), off the seam.

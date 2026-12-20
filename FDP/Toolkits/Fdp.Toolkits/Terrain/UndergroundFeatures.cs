@@ -160,7 +160,10 @@ namespace Fdp.Toolkit.Terrain
         public const string UndergroundPostTemplate = "underground-post", UndergroundPostZigzag = "underground-post-zigzag";
 
         /// <summary>⭐ CE-3603 — the entrance's measures (m, °): the stair's slope (under the 45° people limit), the landing at its foot and at its top, the entrance's CLEAR width, the hut's storey and the step up into it.</summary>
-        public const float PostStairSlopeDeg = 35f, PostFootLanding = 1.2f, PostTopLanding = 1.2f, PostEntranceWidth = 2.4f, PostHutHeight = 2.4f, PostHutStep = 0.15f;
+        public const float PostStairSlopeDeg = 35f, PostFootLanding = 1.2f, PostTopLanding = 1.2f, PostEntranceWidth = 2.7f, PostHutHeight = 2.4f, PostHutStep = 0.15f;
+
+        /// <summary>⭐ CE-3707 — the stair width (m): 1.2, as the tunnel's clear width. 📐 Measured: a 1.0 m stair between the hut floor's ledges had no route at (33.55, 41.2) on 2.05 m ground (it keeps ~0.4 m after the navmesh's 0.3 m agent erosion); 1.2 m routes at every tested position off a tile seam (a seam is CE-3709).</summary>
+        public const float PostStairWidth = 1.2f;
 
         /// <summary>
         /// ⭐⭐ <c>CE-3603</c> (underground stage B3; 📄 DESIGN_Buried_Buildings_And_Moving_Rooms §6.2) — the UNDERGROUND POST centred on <paramref name="at"/>, its entrance toward <paramref name="headingDeg"/> (compass, 0 = north): ① the
@@ -218,16 +221,17 @@ namespace Fdp.Toolkit.Terrain
             var hut = new JsonObject { ["height"] = Round(PostHutHeight) };
             if (!zigzag)
             {
-                shaft["stairs"] = new JsonArray(new JsonObject { ["from"] = P(F, ym), ["to"] = P(F + run, ym), ["width"] = 1.0f });
-                hut["floor"] = new JsonArray(Box(0, 0, len, ym - 0.5f), Box(0, ym + 0.5f, len, W), Box(0, ym - 0.5f, F, ym + 0.5f), Box(F + run, ym - 0.5f, len, ym + 0.5f));   // the stairwell open
+                float hs = PostStairWidth * 0.5f;
+                shaft["stairs"] = new JsonArray(new JsonObject { ["from"] = P(F, ym), ["to"] = P(F + run, ym), ["width"] = PostStairWidth });
+                hut["floor"] = new JsonArray(Box(0, 0, len, ym - hs), Box(0, ym + hs, len, W), Box(0, ym - hs, F, ym + hs), Box(F + run, ym - hs, len, ym + hs));   // the stairwell open
                 hut["walls"] = new JsonArray(Wall(0, 0, len, 0), Wall(len, 0, len, W, Door(ym - 0.5f, "hut")), Wall(len, W, 0, W), Wall(0, W, 0, 0));
             }
             else
             {
-                float ya = ym - 0.55f, yb = ym + 0.55f, half = run * 0.5f;   // two 1.0 m lanes, 0.1 m apart
+                float ya = ym - PostStairWidth * 0.5f - 0.05f, yb = ym + PostStairWidth * 0.5f + 0.05f, half = run * 0.5f;   // two lanes of PostStairWidth, 0.1 m apart
                 shaft["stairs"] = new JsonArray(
-                    new JsonObject { ["from"] = P(F, ya), ["to"] = P(F + half, ya), ["width"] = 1.0f, ["toRise"] = Round(rise * 0.5f) },
-                    new JsonObject { ["from"] = P(F + half, yb), ["to"] = P(F, yb), ["width"] = 1.0f, ["fromRise"] = Round(rise * 0.5f) });
+                    new JsonObject { ["from"] = P(F, ya), ["to"] = P(F + half, ya), ["width"] = PostStairWidth, ["toRise"] = Round(rise * 0.5f) },
+                    new JsonObject { ["from"] = P(F + half, yb), ["to"] = P(F, yb), ["width"] = PostStairWidth, ["fromRise"] = Round(rise * 0.5f) });
                 shaft["landings"] = new JsonArray(new JsonObject { ["rise"] = Round(rise * 0.5f), ["ring"] = new JsonArray(Box(F + half, 0, len, W)) });
                 hut["floor"] = new JsonArray(Box(0, 0, F, W));   // only over the foot landing: over the flights and the landing a man would have under 2.1 m
                 hut["walls"] = new JsonArray(Wall(0, 0, len, 0), Wall(len, 0, len, W), Wall(len, W, 0, W), Wall(0, W, 0, 0, Door(W - yb - 0.5f, "hut")));

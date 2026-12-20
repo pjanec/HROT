@@ -8,12 +8,21 @@
    "on": "near",
    "who": "Blue Walker",
    "point": [
-    638,
+    628,
     60,
     -3.8
    ],
    "within": 1.0,
    "before": 120
+  },
+  {
+   "name": "(F1b) and he is DOWN there: below -2.5 m at the end (the `near` cue is 2-D: without this row a man standing on the ground over the room passes F1, CE-3712)",
+   "on": "field",
+   "who": "Blue Walker",
+   "path": "SimTransform.Position.2",
+   "op": "<",
+   "value": -2.5,
+   "atEnd": true
   },
   {
    "name": "(F3) validity: Red Observer stays on the hilltop - never more than 3 m from (640, 90) - so R1 judges sight from the hill",
