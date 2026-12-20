@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-20
+updated: 2026-12-20 (§1a progress, terrain)
 current-answer: §1 (start here) and §2 (the four tasks)
 stale-below: nothing yet
 related-designs:
@@ -26,6 +26,15 @@ Written by the backend session that built underground stage B (now on `backend`,
 | canon | `RULINGS.md` — ⭐ **R-3150** (zero height is a real height) · R-3131 (underground is an exception in the ground, never a dig) · R-252 (no `Z = 0` meaning "on the ground") |
 | order | ⭐ **CE-3713 first** (a ruling is waiting to be built; it touches orders on every lane), then CE-3709 (engine, any stair), CE-3706, CE-3712 |
 | proof | ⭐ the rails named per task, red-proved by a compiling mutation; then the scenario set in §3 (all green at hand-over) |
+
+## 1a. Progress (terrain, `2026-12-20`)
+
+| id | state |
+|---|---|
+| CE-3709 | ✅ `44a706587` — the monotone partition (BakeFormat 2); scenario set §3 9/9 |
+| CE-3706 | ✅ `44a706587` — the side dugout's passage 1.2 m; scenario set §3 9/9 |
+| CE-3712 | ✅ code `3ca9a91e2` (`AnchorSpec.NearHolds`, `dz`; 24 `[x, y, 0]` rows made 2-D) — ⏳ the 16 scenarios with 3-D / rewritten `near` rows running |
+| CE-3713 | ⏳ weighed, waits for the user: what a non-move order gets for a 2-D point (the ground height vs 0) |
 
 ## 2. The four tasks
 
