@@ -2,7 +2,7 @@
 state: LIVE
 updated: 2026-12-20
 build-state: DESIGN — DW-1…DW-8 APPROVED (R-4408, user `2026-12-17`: "Agreed."); §12.1 the drone team post — DW-9…DW-12 APPROVED as ONE entity (R-4409, user: "The one block drone team post is approved. It should be one entity."); dispatched: backend CE-13023…CE-13027, behaviors CE-13028…CE-13034, unreal-ig CE-13035; not dispatched
-current-answer: §14.10 drones as a stock, a strike group created per strike (DW-27…DW-29, supersedes DW-21) · §14 coordinated drone strikes, the drone HQ, piloted and autonomous swarms (R-4423) · §13 drones inside buildings + no dodge (R-4422) · §6.4 the one gate for every shot at an aircraft + the quadcopter reach (R-4420) · §6.3 a drone and a ground fight at once (R-4416) · §12 the drone team's position (targets for the drones) · §1 goal · §2 module diagram · §3 classes · §4 the behaviour catalogue · §5 the drones' state machines · §6 the soldier's · §7 the kill chain · §8 decisions · §9 perception and type data · §10 scenarios · §11 build order
+current-answer: §14.11 the proof — launch platforms and the autonomous swarm, built now, with its scenarios (DW-30, DW-31) · §14.10 drones as a stock, a strike group created per strike (DW-27…DW-29, supersedes DW-21) · §14 coordinated drone strikes, the drone HQ, piloted and autonomous swarms (R-4423) · §13 drones inside buildings + no dodge (R-4422) · §6.4 the one gate for every shot at an aircraft + the quadcopter reach (R-4420) · §6.3 a drone and a ground fight at once (R-4416) · §12 the drone team's position (targets for the drones) · §1 goal · §2 module diagram · §3 classes · §4 the behaviour catalogue · §5 the drones' state machines · §6 the soldier's · §7 the kill chain · §8 decisions · §9 perception and type data · §10 scenarios · §11 build order
 stale-below: nothing
 supersedes: IDEA_Drones_Hide_Spot_Fire.md (the idea, its independent review §8 and the user's revisions are folded in here)
 known-rot: §6 assumed every shot at a drone goes through EngageAircraft / ShelterFromAir — measured `2026-12-20` (CE-13075) the firefight target lock fires at drones too, with no drone gate; §6.4 records it
@@ -824,3 +824,53 @@ sequenceDiagram
 | **CE-13088** (backend, NEW) | DW-27 `DroneStockDto` + the live `DroneStock`; DW-28 / DW-29 the launch: ONE creation of a strike group + N drones beside the HQ, the return of an unused drone to the stock, the group dissolved when it is empty — rails: two requests ⇒ two groups at once; replay holds both |
 | **CE-13085** (behaviors) | the HQ asks for a group per request (the `OneManCommand` pattern) and gives it `DroneStrike` once it exists; seats count across the HQ's groups |
 | **CE-13087** (behaviors) | + `front-two-strikes` — one post, two FireSupport requests ⇒ two groups strike two vehicles at once; the stock falls by the drones launched and rises by the ones that land unused |
+
+### 14.11 Proving the architecture — launch platforms and an autonomous swarm, BUILT now *(DW-30, DW-31, R-4425)*
+
+🔒 **User, `2026-12-20`:** *"To prove the architecture, we need to implement also the 'future' stuff, like the drones that are launching from
+another platform, and the swarm that operates autonomously. For that we might need a simple autonomous behavior for a swarm, which might be
+defending an area, and whenever a target appears, then attacking it until it is killed. Could you please define scenarios testing those features
+so that we have concrete goals?"*
+
+| # | decision | why | rejected |
+|---|---|---|---|
+| **DW-30** | **`SwarmDefendArea` — the first autonomous behaviour**, a play on `SquadManeuverRunner` run by the swarm's group: Launch → Transit → **Loiter** (spread over the area at a set height, a minimum spacing) → a hostile the swarm's own sensors recognise inside the area ⇒ **Strike** (`DroneAttackPlan` picks one or two members, the stop / finish roles) → **Assess with its own sensors** → re-strike until the target is DESTROYED → back to Loiter; the stock or the drones spent ⇒ Done; a drone low on battery returns to its launcher when it can reach it, else lands. ⭐ Its Strike / Assess / Finish are the SAME step functions `DroneStrike` uses — one implementation, two plays | the user's "defend an area, attack whatever appears until it is killed"; no HQ link needed after launch (DW-25) | a swarm brain beside the play runner · a second strike logic inside the swarm |
+| **DW-31** | **any platform launches**: a launcher type (a truck, a helicopter, later a ship) carries a `DroneStock`; an order to it (`Defend` an area, or a FireSupport request) makes ONE creation of the group + N drones at the platform's pose — on the ground beside a stopped truck, IN THE AIR from a flying helicopter (created airborne, at its speed) — the DW-28 path | the user: "launched from some other platform" | a platform-specific launch per type |
+
+```mermaid
+stateDiagram-v2
+  [*] --> Launch
+  Launch --> Transit : group and drones exist
+  Transit --> Loiter : over the area
+  Loiter --> Strike : a hostile recognised inside the area
+  Strike --> Assess : impacts
+  Assess --> Strike : not destroyed - next drone
+  Assess --> Loiter : destroyed
+  Loiter --> Home : battery low and the launcher in reach
+  Strike --> Done : no drone left
+  Loiter --> Done : no drone left
+  Home --> [*]
+  Done --> [*]
+```
+
+*What it shows: the swarm needs no order after launch — Loiter is its resting state, and Strike / Assess are the same steps `DroneStrike` runs.*
+
+**The proof scenarios** *(`scenarios/demos/drone-swarm/…`; ⚠ names of runtime-created drones: the creation names them `<launcher> Drone <n>`, so
+a row's `who: "*Launcher Truck Drone"` matches them; every row below is in the existing grammar unless marked ⚠)*
+
+| scenario | the scene | machine-checked rows |
+|---|---|---|
+| **`swarm-launch-from-truck`** | a Blue launcher truck (stock 6 autonomous drones) is ordered to DEFEND an area 1 km away (radius 300 m) at 10 s; no enemy | F `field` `*Launcher Truck Drone` alive `atLeast:6` before 40 s (created at run time) · F `field` the truck's `DroneStock` count `== 0` after 40 s (⚠ the component is CE-13088's) · F `near` `all` drones within 300 m of the area centre before 150 s · R `never` `atLeast:7` drones (never beyond the stock) · R `never` a `blast` (nothing to attack) |
+| **`swarm-defend-area`** | the swarm loitering; 3 Red BMPs enter the area at 90 s; a Red truck drives past 500 m OUTSIDE it; a civilian car crosses the area | F `hit` each BMP before 150 s · F `field` the 3 BMPs `Health.Current <= 0` `all` before 300 s · R `never` a `hit` on *Red Outside Truck* · R `never` a `hit` on *Civilian Car* · R `never` a `hit` on any Blue |
+| **`swarm-attack-until-killed`** | one Red T-72 enters the area; a single burst stops but does not destroy it | anchor `firstHit` = the first `hit` on the T-72 · F `still` the T-72 for 20 s `after` `firstHit` (the mobility kill) · F `hit` n:2 on the T-72 `after` `firstHit+2` (it comes back) · F `field` the T-72 `Health.Current <= 0` before 300 s |
+| **`swarm-launcher-destroyed`** | an autonomous swarm launched at 10 s; a Red FPV is ordered at the launcher truck at 30 s; a Red BMP enters the area at 90 s | F `field` the truck `Health.Current <= 0` before 60 s (the scene worked) · F `hit` the BMP before 200 s (the swarm fights on without its launcher) · R `never` a swarm drone `field Airborne == 0` before the BMP is hit (none lands or falls back) |
+| **`swarm-supervised-jammed`** | a SUPERVISED swarm (radio link from its launcher); a Red jammer HMMWV (400 m bubble) covers half the area | F the drones inside the bubble `still` (hold) ≥ 10 s, then `near` the launcher before 240 s (the link-loss policy) · F the drones outside the bubble still `near` the area at 240 s · R `never` a `blast` by a jammed drone after its hold began |
+| **`swarm-launch-from-helicopter`** | a Blue helicopter carrying 4 drones flies to a point 2 km out at 60 m and launches them IN FLIGHT, then flies home; they defend the area there | F `field` `*Helicopter Drone` alive `atLeast:4` before 90 s · R `never` the helicopter `field Airborne == 0` before 90 s (it launched without landing) · F `near` `all` drones within 300 m of the area centre before 180 s · F `near` the helicopter its home pad before 300 s |
+| **`swarm-stock-exhausted`** | a launcher with 3 drones; 5 Red BMPs enter the area | R `never` `atLeast:4` drones · F `hit` `atLeast` 2 different BMPs (⚠ "distinct targets" — a count over targets, CE-13091) · F `field` the truck's `DroneStock` `== 0` after 60 s |
+| **`swarm-vs-piloted`** *(the architecture's proof)* | the SAME area and BMP column, run twice: a piloted post (2 seats) and an autonomous launcher (6 drones) — two scenarios, one `checks.json` shape | F both: each BMP `hit` · F piloted: `never` more than 2 drones airborne · F autonomous: `atLeast:4` drones airborne at once — ⭐ the only difference between the two scenario files is the HQ type's control model |
+
+| task | lane | what | needs |
+|---|---|---|---|
+| **CE-13089** | behaviors | DW-30 `SwarmDefendArea` (loiter, recognise, strike, assess, re-strike until destroyed, battery home) sharing `DroneStrike`'s step functions | CE-13085, CE-13086, CE-13088 |
+| **CE-13090** | backend | DW-31 launch from any platform: a launcher truck and a helicopter carrying `DroneStock`; creation at the platform's pose — airborne at its speed when it flies; the `Defend` order on a launcher starts the swarm | CE-13088, CE-13083 |
+| **CE-13091** | behaviors (+ coordinator for the checks) | the eight scenarios above under `scenarios/demos/drone-swarm/`; ⚠ the grammar's "distinct targets hit" count if no existing cue says it | CE-13089, CE-13090 |
