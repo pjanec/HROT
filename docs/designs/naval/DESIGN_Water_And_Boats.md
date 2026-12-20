@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-20
-build-state: W1 BUILDING (terrain, §3a) — NV-1…NV-14 APPROVED by the user's answers (R-4426); tasks CE-13092…CE-13104 filed (§9); W1 (the bed, the surface function, the test terrain `coast`) → the TERRAIN lane (user `2026-12-20`); not dispatched beyond the handoffs named there
+build-state: W1 BUILT (terrain, §3a / §3b) — NV-1…NV-14 APPROVED by the user's answers (R-4426); tasks CE-13092…CE-13104 filed (§9); W1 (the bed, the surface function, the test terrain `coast`) → the TERRAIN lane (user `2026-12-20`); not dispatched beyond the handoffs named there
 current-answer: §2 the picture (classes, modules) · §3 decisions · §4 the water surface and the hull · §5 swimming · §6 sinking · §7 the landing craft and ship to shore · §8 scenarios · §9 stages and tasks
 stale-below: nothing
 known-rot: none
@@ -178,7 +178,8 @@ sequenceDiagram
 | **the progress** | the carve reports per row (the CE-5066 lesson: a load's import must move the count) |
 | **⚠ cost** | the importer's `Revision` moves ⇒ every imported terrain re-imports on its next use (Stechovice ~4 min, once) |
 | **the waves** (`WaterSurface`) | still level + `Σ aᵢ sin(kᵢ (dᵢ·p) − ωᵢ t + φᵢ)` — three trains (from + 180°, ±25°), periods `T`, `0.75 T`, `1.3 T`, amplitudes `0.6 / 0.25 / 0.15 × H/2`, deep-water `k = ω² / g`; only on `sea` and `lake`; damped to 0 in the last 3 m of depth (a wave dies on a beach); sea state 0 ⇒ the still level exactly |
-| **⛔ not here** | the Naval navmesh layer per draught class (NV-8, the next CE-13092 step — it needs the water surface as bake geometry), the OSM `natural=coastline` assembly (the next step; `coast` authors its sea polygon) |
+| **the boats' layer** (NV-8, as built) | `NavLayerMask.Naval` is baked from the WATER's SURFACE (`WaterTileTriangles`: a 2 m grid, each wet cell a quad at its body's level, kept where the depth ≥ `RecastNavmeshFactory.NavalDraughtM`, 1 m), never from the ground (which cuts the water out); the factory bakes it whenever the world has water. ONE draught class for now (patrol boats, landing craft) — a deeper hull checks `TerrainWater.DepthAt` itself, and beaching (NV-9) runs the last metres off the mesh; ⏭ more classes need more `NavLayerMask` bits (an IDL enum on the wire) |
+| **the sea from OSM** (NV-7, as built) | `CoastlineRules`: `natural=coastline` ways chained end to start (node ids), clipped to the area, each piece closed along the edge CLOCKWISE (OSM: the land on the LEFT ⇒ the sea on the right), closed coastline rings inside = islands cut out; the sea is a `sea` water body (level 0 m) like any other |
 
 ## 3b. The coastal test terrain `coast` — synthesized *(CE-13104, terrain, `2026-12-20`)*
 
