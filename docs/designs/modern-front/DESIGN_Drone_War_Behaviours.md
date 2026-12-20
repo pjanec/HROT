@@ -2,7 +2,7 @@
 state: LIVE
 updated: 2026-12-20
 build-state: DESIGN — DW-1…DW-8 APPROVED (R-4408, user `2026-12-17`: "Agreed."); §12.1 the drone team post — DW-9…DW-12 APPROVED as ONE entity (R-4409, user: "The one block drone team post is approved. It should be one entity."); dispatched: backend CE-13023…CE-13027, behaviors CE-13028…CE-13034, unreal-ig CE-13035; not dispatched
-current-answer: §6.3 a drone and a ground fight at once (R-4416) · §12 the drone team's position (targets for the drones) · §1 goal · §2 module diagram · §3 classes · §4 the behaviour catalogue · §5 the drones' state machines · §6 the soldier's · §7 the kill chain · §8 decisions · §9 perception and type data · §10 scenarios · §11 build order
+current-answer: §6.4 the one gate for every shot at an aircraft + the quadcopter reach (R-4420) · §6.3 a drone and a ground fight at once (R-4416) · §12 the drone team's position (targets for the drones) · §1 goal · §2 module diagram · §3 classes · §4 the behaviour catalogue · §5 the drones' state machines · §6 the soldier's · §7 the kill chain · §8 decisions · §9 perception and type data · §10 scenarios · §11 build order
 stale-below: nothing
 supersedes: IDEA_Drones_Hide_Spot_Fire.md (the idea, its independent review §8 and the user's revisions are folded in here)
 known-rot: §6 assumed every shot at a drone goes through EngageAircraft / ShelterFromAir — measured `2026-12-20` (CE-13075) the firefight target lock fires at drones too, with no drone gate; §6.4 records it
@@ -265,6 +265,8 @@ insurgent's rifle at 150–200 m. Three men fired while `CombatPosture` ran, BEF
 | ⭐ the rule | |
 |---|---|
 | ⭐⭐ **ONE gate for every shot at an aircraft**: `AirDefenceWeapons.MayFireAtAircraft` (DW-3's `AttackingMe` + weapon reach once CE-13028/13029 land) | the firefight's target lock and its fallback (`EqsTacticsNodes.FirstAllowedRemembered`) skip an aircraft the man may not fire at, exactly as the executor's `MayNotRechooseAtAircraft` already does ⛔ no second rule |
+| ⭐⭐ **the reach against a quadcopter (R-4420)**: a machine gun **100 m** (`AirDefenceWeapons` — a drone reach, NOT the mount's ground `Range`), a shotgun its own range, any small arm inside 20 m | 📐 the PKM's ground range is 1000 m: that is how gunners fired at the recon drone from 300 m |
+| ⭐⭐ **only a drone ATTACKING his group** (DW-3 `AttackingMe`, CE-13028) — a recon drone is never shot at | 🔒 user `2026-12-20`: *"Those drones are quadrocopters, pretty small and almost impossible to hit at larger distances"* · approved: *"Yes, both."* |
 | ⭐ a drone he may not fire at is still a THREAT | it stays in his memory and drives `ShelterFromAir` / `SkyWatch`; only the trigger is withheld |
 
 ## 7. The kill chain — a recon sighting becomes a strike (MF-2a)

@@ -7,7 +7,7 @@ related-designs:
 -->
 # NOTE — coordinator → behaviors: soldiers fire at small drones far out (CE-13075)
 
-Dispatched at the commit that adds this file. **FYI + one defect row; the ORDER is the user's call (asked in chat `2026-12-20`).**
+Dispatched at the commit that adds this file. **FYI + one defect row.** ⭐ The order and the 100 m MG reach were approved the same day (R-4420) — see [STEER](STEER_Coordinator_To_Behaviors_Drones_First.md).
 
 🔒 **User, `2026-12-20`:** *"I noticed many soldiers at once firing at those drones. From quite large distance. Those drones are quadrocopters,
 pretty small and almost impossible to hit at larger distances … I think they were shooting at the reconnaissance drone as well."*
