@@ -7,6 +7,7 @@ stale-below: nothing
 known-rot: none
 known-conflict: none — AN-7 amends Breaching B-D1 (a panicked big animal breaks a SMALL fence), approved R-4266
 related-designs:
+  - ../motion-models/DESIGN_Link_Traversal.md — the one link crossing; AB-6's inline jump stays until a man vaults (LT-11)
   - ../../designs/modern-front/DESIGN_Earthworks_V_Trench.md — the V trench, the board floor and climb links for people (supersedes the 45° banks for people and the ramp-and-shelter dugout)
   - ../fun/DESIGN_Dragon.md — a ridden FLYER: the Drive hand-over and SeatPose.Ride reused; the dragon flies as a rotorcraft, not as a bird (DR-1)
   - ../../DESIGN_Civilians_And_Crowd_Control.md — §10 here moves the civilian's fear, home and crowd membership onto components shared with animals (CE-4628)
