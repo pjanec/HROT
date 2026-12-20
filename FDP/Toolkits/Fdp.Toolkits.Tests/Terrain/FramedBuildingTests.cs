@@ -18,13 +18,13 @@ namespace Fdp.Toolkit.Terrain.Tests
 
         private static TerrainAssets Assets() => TerrainAssets.ForFolder(Path.Combine(ContentLayout.TerrainAssets(ContentLayout.TryFindSourceTree()!), "bt-range"));
 
-        /// <summary>The template placed in an ordinary world at (x, y), rotation <paramref name="rotation"/> — the static building it stands for.</summary>
+        /// <summary>The template placed in an ordinary world at (x, y), rotation <paramref name="rotation"/>, raised on an explicit base 0 over a ground 50 m down — the static building it stands for.</summary>
         private static TerrainWorld Placed(float x, float y, float rotation)
         {
             string json = string.Format(CultureInfo.InvariantCulture,
                 """
-                {{"type":"FeatureCollection","hrot":{{"schemaVersion":1,"bounds":[-1000,-1000,1000,1000],"groundZ":0}},"features":[
-                 {{"type":"Feature","properties":{{"kind":"building","template":"{0}","label":"T","rotation":{3}}},
+                {{"type":"FeatureCollection","hrot":{{"schemaVersion":1,"bounds":[-1000,-1000,1000,1000],"groundZ":-50}},"features":[
+                 {{"type":"Feature","properties":{{"kind":"building","template":"{0}","label":"T","rotation":{3},"baseZ":0}},
                   "geometry":{{"type":"Point","coordinates":[{1},{2}]}}}}]}}
                 """, Template, x, y, rotation);
             return TerrainWorldParser.Parse(json, "placed", Assets());
@@ -189,6 +189,25 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.Equal(fills + 51, FramePoses.FillsOnThisThread);   // … and never again while nothing is written
             Assert.Equal(10, a.Count);
             Assert.True(sum > 0f);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3606</c> — a table handed out for one view is never refilled for ANOTHER view on the same thread: a <see cref="DoorStates"/> built for the
+        /// live world keeps its frames while the thread asks about a second world with none. 📌 Found by the C2 sight rail (one table per thread: the
+        /// second view's empty table emptied the first's). 🔴 Red-proof: every view on a thread given the first slot ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE3606_TwoViewsOnOneThread_KeepTheirOwnTables()
+        {
+            var assets = Assets();
+            using var a = FramedWorld(3, out _);
+            using var b = FramedWorld(0, out _);
+            var onA = FramePoses.Of(a, assets);
+            var onB = FramePoses.Of(b, assets);
+            Assert.Equal(3, onA.Count);
+            Assert.Equal(0, onB.Count);
+            Assert.NotSame(onA, onB);
+            Assert.Same(onA, FramePoses.Of(a, assets));
         }
 
         /// <summary>⭐ A view with no framed entity type answers the empty table at once (a world with no frames pays nothing).</summary>
