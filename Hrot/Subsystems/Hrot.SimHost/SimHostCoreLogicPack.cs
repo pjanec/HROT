@@ -161,6 +161,10 @@ namespace Hrot.SimHost
             // ⭐ CE-2168 (Motion Domains MD-B) — the AIR domain beside the ground one, on every host this pack runs on (SimHost, the
             //   editor's Muscle): it moves the bodies whose Locomotion is an air class.
             foreach (var s in _airMotionModule.PostSimulationSystems)          postSimList.Add(s);
+            // ⭐ CE-3608 (underground C4; DESIGN_Buried_Buildings_And_Moving_Rooms §7.3a) — the carry of bodies standing in moving buildings, AFTER every
+            //   mover of this tier ([UpdateAfter] on each): beside the movers BY CONSTRUCTION — a host that moves bodies carries their riders. ⛔ Not in the
+            //   cross-role Interactions capability: the brain arm adds no post-simulation tier (EditorCapabilitiesTests.InjectedArm_…).
+            postSimList.Add(new Fdp.Toolkit.Terrain.CarrySystem());
 
             InputSystems          = inputList;
             SimulationSystems     = simList;

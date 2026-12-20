@@ -23,6 +23,24 @@ namespace Fdp.Toolkit.Terrain
     }
 
     /// <summary>
+    /// ⭐⭐ <c>CE-3607</c> (underground stage C3; 📄 design §7.2, D-7) — this body STANDS in a moving building (a man on a platform, a truck on a ferry): its
+    /// <see cref="Frame"/>, and where it stands in the frame's coordinates. ⛔ Not a seat (<c>IsEmbarkedTag</c>): he walks; the frame carries him (C4).
+    /// <para>⭐ Set and removed by the body's OWN step (<c>CarKinematicsSystem</c>): added WITH its value when the floor under him becomes a frame's,
+    /// updated in place while he stays, removed when the floor is the world's. Unmanaged, recorded; a link to the frame, never a local handle (§7.7).</para>
+    /// </summary>
+    [ComponentId(GlobalComponentIds.Aboard)]
+    [DataPolicy(DataPolicy.Default)]
+    public struct Aboard
+    {
+        /// <summary>The framed entity he stands in.</summary>
+        public Fdp.Toolkit.Replication.EntityRef Frame;
+        /// <summary>His position in the frame's coordinates.</summary>
+        public Vector3 Local;
+        /// <summary>His heading in the frame (rad, counter-clockwise from the frame's +X).</summary>
+        public float LocalYaw;
+    }
+
+    /// <summary>
     /// ⭐⭐ <c>CE-3605</c> (design §7.1, R8) — one template's pieces, EXPANDED ONCE AT THE ORIGIN by the one expander
     /// (<see cref="TerrainBuildingExpander"/> through <see cref="TerrainWorldParser"/>), held as a LOCAL <see cref="TerrainWorld"/>: its prisms,
     /// panels, walkables, stairs, doors and openings, with the world's own spatial indexes in the FRAME's coordinates. ⛔ The pieces never move;
@@ -115,6 +133,9 @@ namespace Fdp.Toolkit.Terrain
         public Vector3 WorldMin, WorldMax;
         /// <summary>The template's pieces.</summary>
         public FramePieces Pieces;
+
+        /// <summary>The frame's heading (rad, counter-clockwise from the world's +X): where its +X points, level.</summary>
+        public readonly float Yaw { get { var x = Vector3.Transform(Vector3.UnitX, Rotation); return MathF.Atan2(x.Y, x.X); } }
 
         /// <summary>A world point in the frame's coordinates.</summary>
         public readonly Vector3 ToLocal(Vector3 world) => Vector3.Transform(world - Position, Inverse);

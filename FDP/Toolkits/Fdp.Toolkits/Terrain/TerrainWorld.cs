@@ -729,6 +729,41 @@ namespace Fdp.Toolkit.Terrain
             }
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-3607</c> (C3) — the frame whose FLOOR <paramref name="at"/> stands on (within <paramref name="tolerance"/> of its deck, in the frame's
+        /// coordinates), or −1: a body standing at that point is aboard it. Asks each frame's own pieces by the floor rule (<see cref="ConsiderPieces"/>);
+        /// the first frame in the table wins (frames do not overlap — nesting is C4's). 0 B.
+        /// </summary>
+        public static int FloorFrameAt(FramePoses frames, Vector3 at, float tolerance)
+        {
+            for (int i = 0; i < frames.Count; i++)
+            {
+                ref readonly var f = ref frames[i];
+                if (!f.BoxHolds(at, StepHeight + FrameReachMargin)) continue;
+                var o = f.ToLocal(at);
+                float lb = float.NegativeInfinity, ll = float.PositiveInfinity; bool ls = false;
+                f.Pieces.Local.ConsiderPieces(o.X, o.Y, o.Z + tolerance, false, null, ref lb, ref ll, ref ls);
+                if (!float.IsNegativeInfinity(lb) && MathF.Abs(lb - o.Z) <= tolerance) return i;
+            }
+            return -1;
+        }
+
+        /// <summary>⭐ <c>CE-3607</c> — true when a frame's box comes within a step of the line <paramref name="a"/> → <paramref name="b"/>: a body's step there is
+        /// traced against the frame's walls (the navmesh knows no moving building, so nothing else keeps him off them).</summary>
+        public static bool NearAFrame(FramePoses frames, Vector3 a, Vector3 b)
+        {
+            const float m = StepHeight + FrameReachMargin;
+            for (int i = 0; i < frames.Count; i++)
+            {
+                ref readonly var f = ref frames[i];
+                if (MathF.Max(a.X, b.X) < f.WorldMin.X - m || MathF.Min(a.X, b.X) > f.WorldMax.X + m
+                    || MathF.Max(a.Y, b.Y) < f.WorldMin.Y - m || MathF.Min(a.Y, b.Y) > f.WorldMax.Y + m
+                    || MathF.Max(a.Z, b.Z) < f.WorldMin.Z - m || MathF.Min(a.Z, b.Z) > f.WorldMax.Z + m) continue;
+                return true;
+            }
+            return false;
+        }
+
         /// <summary>⭐ <c>CE-3606</c> — how far outside a frame's box (beyond a step) its floors are still asked (m): its walls' thickness and a body's reach.</summary>
         private const float FrameReachMargin = 0.5f;
 

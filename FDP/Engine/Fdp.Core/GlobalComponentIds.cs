@@ -827,6 +827,12 @@ namespace Fdp.Core
         /// per-branch scan); its only other use is a test struct in Fdp.Core.Tests, which never registers toolkit types.</summary>
         public const int FramedBuilding = 244;
 
+        /// <summary><c>Aboard</c> — this body stands in a moving building (its frame link, its place in the frame; <c>CE-3607</c>, underground stage C3,
+        /// docs/designs/underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md §7.2). 196 measured production-free on backend, behaviors, ui, coordinator,
+        /// terrain and unreal-ig <c>2026-12-20</c> (the catalogue rail's FREE list + a per-branch scan); its only other use is a test struct in
+        /// Fdp.Core.Tests, which never registers toolkit types.</summary>
+        public const int Aboard = 196;
+
         /// <summary><c>ObstacleShape</c> — a static obstacle's box (length × width × height), the TKB's or a per-instance override
         /// (<c>CE-3136</c> P-7a O3).</summary>
         public const int ObstacleShape = 346;

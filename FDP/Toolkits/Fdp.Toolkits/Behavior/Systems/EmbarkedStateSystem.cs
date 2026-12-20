@@ -140,18 +140,7 @@ namespace Fdp.Toolkit.Behavior.Systems
                     ref readonly var v = ref repo.GetComponentRO<SimTransform>(vehicle);
                     // ⭐ CE-1480 G4 — the carried transform is computed first and written only when it differs: GetComponentRW stamps the table's
                     //   chunk version, and a paused world re-stamped every passenger's chunk every frame though the vehicle had not moved
-                    Vector3 newPos; Quaternion newRot;
-                    if (StationOf(repo, vehicle, tag.Seat) is { } station)
-                    {
-                        // ⭐⭐ Weapon systems WS-2 (R-2016, DESIGN_Weapon_Systems §6) — a weapon in a STATION stands at the seat's place and
-                        //   faces its way, in the host's frame (sim, not only drawn): its muzzle and its arc are where the station is.
-                        station.Place(v.Position, v.Rotation, out newPos, out newRot);   // ⭐ SD-S5b — the one formula (DevicePoses walks a stack with it)
-                    }
-                    else
-                    {
-                        newPos = v.Position - Forward(v.Rotation) * (person ? Behind(repo, vehicle, tag.Mode) : 0f);   // ⭐ CE-2152 C10
-                        newRot = v.Rotation;
-                    }
+                    SeatPose(repo, vehicle, in tag, in v, person, out Vector3 newPos, out Quaternion newRot);   // ⭐ CE-3608 — the one seat formula (CarrySystem places with it too)
                     ref readonly var at = ref repo.GetComponentRO<SimTransform>(p);
                     Quaternion atRot = at.Rotation;
                     if (at.Position != newPos || atRot != newRot)
@@ -178,6 +167,25 @@ namespace Fdp.Toolkit.Behavior.Systems
                     });
                     Killed++;
                 }
+            }
+        }
+
+        /// <summary>
+        /// ⭐⭐ The ONE seat formula (⭐ <c>CE-3608</c> — extracted unchanged so <c>CarrySystem</c> seats the occupants of a vehicle that rides a moving building by
+        /// it too): a STATION's place and facing in the host's frame (WS-2, SD-S5b), else the vehicle's pose — a person carrier's load behind him (CE-2152 C10).
+        /// </summary>
+        public static void SeatPose(EntityRepository repo, Entity vehicle, in IsEmbarkedTag tag, in SimTransform v, bool person, out Vector3 pos, out Quaternion rot)
+        {
+            if (StationOf(repo, vehicle, tag.Seat) is { } station)
+            {
+                // ⭐⭐ Weapon systems WS-2 (R-2016, DESIGN_Weapon_Systems §6) — a weapon in a STATION stands at the seat's place and
+                //   faces its way, in the host's frame (sim, not only drawn): its muzzle and its arc are where the station is.
+                station.Place(v.Position, v.Rotation, out pos, out rot);   // ⭐ SD-S5b — the one formula (DevicePoses walks a stack with it)
+            }
+            else
+            {
+                pos = v.Position - Forward(v.Rotation) * (person ? Behind(repo, vehicle, tag.Mode) : 0f);   // ⭐ CE-2152 C10
+                rot = v.Rotation;
             }
         }
 

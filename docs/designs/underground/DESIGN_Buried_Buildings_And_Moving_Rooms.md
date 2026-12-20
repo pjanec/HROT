@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-20
-build-state: STAGE A BUILT (backend, 2026-12-19, CE-3593…3600; §4.1 AS BUILT) · STAGE B BUILT (2026-12-20; B1 §3.1, B2 §6.1, B3 §6.2 AS BUILT; §8.1 the record for clients BUILT) · STAGE C BUILDING (C1 §7.1a, C2 §7.1b AS BUILT) · stages D–E DESIGN
+build-state: STAGE A BUILT (backend, 2026-12-19, CE-3593…3600; §4.1 AS BUILT) · STAGE B BUILT (2026-12-20; B1 §3.1, B2 §6.1, B3 §6.2 AS BUILT; §8.1 the record for clients BUILT) · STAGE C BUILDING (C1 §7.1a, C2 §7.1b, C3 §7.2b, C4 §7.3a AS BUILT) · stages D–E DESIGN
 current-answer: §0 (decisions) · §3 + §3.1 (the model, the tunnel as built) · §4 (the ground rule) · §6.1 (the side dugout as built — §6's heights are SUPERSEDED) · §7 (moving buildings and their riders) · §2a (the open points, measured) · §9 → the PLAN (stages, tasks, scenarios)
 stale-below: nothing yet
 known-conflict: ../../blueprints/batches/NOTE_Coordinator_To_Backend_Side_Dugout_Earth_Lid.md — leans to an EARTH LID (a slab over a carve) and asked that terrain holes wait for the user; the user decided for the ground exception (§0, R-3131), so the lid is rejected (§2)
@@ -556,6 +556,17 @@ per query that reaches it, and a world with no framed entity has an empty table.
 
 ⭐ Seats stay for what they are (a pilot, strapped-in troops, a paradrop jump order). A man can be seated or aboard, never both.
 
+### 7.2b AS BUILT — C3, `Aboard` set by the rider's own step; every step near a frame traced (backend `2026-12-20`, CE-3607)
+
+| | as built |
+|---|---|
+| `Aboard` | unmanaged, recorded, component id **196** (measured production-free on six lanes), registered in `HrotSharedComponentRegistry`: `Frame : EntityRef`, `Local : Vector3`, `LocalYaw` (rad, counter-clockwise from the frame's +X) — `FramedBuildings.cs` |
+| who sets it | ⭐ `CarKinematicsSystem.FinishMove` → `MarkAboard`, the body's own step: after the step's floor is chosen, `TerrainWorld.FloorFrameAt(frames, position, 0.05 m)` asks each frame's own pieces whether he stands on its floor. A frame's floor ⇒ `Aboard` ADDED WITH ITS VALUE through the batch's command buffer (`BatchContext.Commands`; serial: straight to the world), updated in place while he stays; the world's floor ⇒ removed. ⛔ Never added and then written |
+| the frames read | `_frames`, once per tick from the tick's world query (`TerrainWorldQuery.Doors.Frames`) — the frames at the tick's START, as §7.3 orders (riders walk before the frames move); only read by the parallel move |
+| the wall trace | ⭐ every step of a man within a step of a frame's box (`TerrainWorld.NearAFrame`) is traced against closed barriers, not only an avoidance-bent one (CE-2304's trace, which since C2 includes the frame's walls) — the navmesh knows no moving building, so nothing else holds him off its walls |
+| ⏳ not in C3 | the step's position stays in WORLD coordinates — the frame moving him is C4's carry; a body that is not a person (a truck on a ferry) is marked aboard by the same call, but its hull trace is unchanged |
+| rails | `FrameRiderTests` ×2: ①② a man crossing the platform end to end — aboard with the right frame, place and heading from the first tick on the deck, never on the ground, removed when he steps off · ③ a man on the deck walking into its solid wall never passes it (no navmesh in the test world) |
+
 ### 7.3 Order in the frame — **ONE carry, after every mover (seats and `Aboard`)**
 
 📐 **Measured (R5):** `EmbarkedStateSystem` (`EmbarkedStateSystem.cs:24`, Input phase) already carries SEATED passengers every frame — only where this node owns the passenger's position, kills them when the vehicle dies — and it is declared in every host by `CoreInfrastructureCapabilities.Interactions` (`CoreInfrastructureCapabilities.cs:152`). It runs a frame early (documented). ⇒ ⛔ no second carry: its carry MOVES into one `CarrySystem` at the end of PostSimulation that serves both seats (the seat formula `station.Place`, unchanged) and `Aboard` (frame × Local), walking the frame tree by DEPTH (§7.9). Its tagging/untagging stays where it is.
@@ -580,6 +591,18 @@ sequenceDiagram
 
 *What the picture shows: the rider writes only himself in both passes, and reads his frame's transform AFTER it moved — a declared read of a
 component an earlier system wrote, which the parallel rule allows.*
+
+### 7.3a AS BUILT — C4, the carry (backend `2026-12-20`, CE-3608)
+
+| | as built |
+|---|---|
+| `CarrySystem` | `FDP/Toolkits/Fdp.Toolkits/Terrain/CarrySystem.cs` — PostSimulation, every frame, composed by ⭐ `SimHostCoreLogicPack` after the ground and air modules — beside the movers BY CONSTRUCTION (a host that moves bodies carries their riders). ⛔ Not `CoreInfrastructureCapabilities.Interactions` as §7.11 drew it: 📐 measured — the editor's brain arm adds no post-simulation tier (`EditorCapabilitiesTests.InjectedArm_ContributesNoMuscleSystemsOfItsOwn`), the muscle tier owns it; §7.11's diagram is SUPERSEDED on this edge. ⭐ Ordered by `[UpdateAfter]` on every mover of the phase: `CarKinematicsSystem`, `LinearKinematicsSystem`, `AirMotionSystem`, `DescentLandingSystem` (measured: the scheduler's edges hold whatever the registration order; ⏳ D1's `TrackMotionSystem` adds its own) |
+| what it places | each `Aboard` body whose position this node owns: frame pose THIS frame × `Local`, written only when it moved. ⭐ By DEPTH (§7.9): bodies on frames aboard nothing, then on frames that are aboard, … capped at 4 |
+| posture (§7.2a) | a person standing or crouched: UPRIGHT, heading = the frame's + `LocalYaw`; a man prone (`StanceStatus.Prone`), a vehicle, a thing: the frame's rotation × `LocalYaw` (the deck's tilt) |
+| seats | ⭐ the seat formula extracted unchanged into `EmbarkedStateSystem.SeatPose` (stations WS-2 / SD-S5b, the person carrier's load behind him); `CarrySystem` seats the occupants of a vehicle it just carried by it, in the same frame |
+| ⛔ **deviation from §7.3** | ~~"its carry MOVES into one `CarrySystem`"~~ — the ORDINARY seat carry STAYS in `EmbarkedStateSystem` (Input, one frame behind, as before). 📐 Measured: five suites (`EmbarkedStateSystemTests`, `SquadCoordinationSystemTests`, `EmbarkNodesTests`, `ChargesTests`, `PersonCarrierTests`) run `EmbarkedStateSystem` alone and assert where the passenger stands — moving the carry changes every one of them and every passenger's timing in every scenario and replay, which C4's first condition keeps unchanged. ⇒ the two carries take DISJOINT sets (a seat in a vehicle that rides a frame is seated again by `CarrySystem` after its vehicle; every other seat by `EmbarkedStateSystem`), ONE formula. ⏳ Moving the ordinary seat carry too (no lag for any passenger) is a separate change with its own proof (goldens, the seat suites re-pointed) — for the user to schedule |
+| ⏳ not in C4 | the rider's VELOCITY (dead reckoning on other nodes) — C7; a frame destroyed (its riders fall) — C6 |
+| rails | `CarrySystemTests` ×4: the carry sorts after every mover · ② a man standing on a frame at 70 m/s, with the real walker's step in the loop, within 1 cm of his spot over 120 frames · ③ a man standing in a jeep and one seated in it, both created before the jeep, placed after it as the frame flies · ④ a prone man takes the deck's tilt (pitch and roll = the frame's), a standing one stays upright |
 
 ### 7.4 Walking inside — the step trace and the local navmesh
 
@@ -687,7 +710,7 @@ ships or aircraft.*
 ```mermaid
 graph TD
     CIC[CoreInfrastructureCapabilities.Interactions - declared by every host plan] --> ES[EmbarkedStateSystem - Input: tag / untag only]
-    CIC --> CS[CarrySystem - end of PostSimulation: seats + Aboard, by depth]
+    SP --> CS[CarrySystem - end of PostSimulation: Aboard by depth + seats of carried vehicles]
     SP[SimHostCoreLogicPack - SimHost, editor muscle] --> GK[GroundKinematicsModule: CarKinematicsSystem]
     SP --> AM[AirMotionModule]
     SP --> TM[TrackMotionSystem - lifts, trains]
@@ -698,8 +721,7 @@ graph TD
     FP --> Q[TerrainWorldQuery readers: SurfaceZ, SegmentBlocked, StepBarrier, ballistics]
 ```
 
-*What the picture shows: the carry is in the cross-role set every host declares, so no host can run frames without it; it runs after the three
-motion sources. ⚠ Not drawn as measured: whether CGF composes `SimHostCoreLogicPack`'s motion systems — the build checks it before item 5.*
+*What the picture shows (⭐ as built, C4 §7.3a): the carry is in the MUSCLE pack beside the movers, so no host can move bodies without it (⛔ first drawn under the cross-role set — the brain arm owns no post-simulation tier); it runs after the motion sources by `[UpdateAfter]`. ⚠ Not drawn as measured: whether CGF composes `SimHostCoreLogicPack`'s motion systems — the build checks it before item 5.*
 
 
 ### 7.12 Cover points and window positions *(user, `2026-12-19`)*
