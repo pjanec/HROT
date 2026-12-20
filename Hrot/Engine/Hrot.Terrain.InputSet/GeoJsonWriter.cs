@@ -97,6 +97,9 @@ public static class GeoJsonWriter
                 if (a.Kind != null) w.WriteString("kind", a.Kind);
                 if (a.Density is double d) w.WriteNumber("density", d);
                 if (a.Look is string lk) w.WriteString("look", lk);   // ⭐ CE-12023
+                if (a.Depth is double dp) w.WriteNumber("depth", dp);   // ⭐ CE-13092 — a water body's authored depth / slope / still level
+                if (a.Slope is double sl) w.WriteNumber("slope", sl);
+                if (a.Level is double lv) w.WriteNumber("level", lv);
                 w.WriteEndObject();
                 w.WriteEndObject();
             }

@@ -91,6 +91,15 @@ namespace Fdp.Toolkit.Terrain
         public float Density { get; init; } = TerrainWoods.DefaultDensity;
         /// <summary>⭐ CE-4369 (R-4190 T-7) — a forest's canopy top above the ground, m (<c>canopy</c>; <see cref="TerrainWoods.DefaultCanopy"/>).</summary>
         public float Canopy { get; init; } = TerrainWoods.DefaultCanopy;
+        /// <summary>⭐ <c>CE-13092</c> (DESIGN_Water_And_Boats §3a) — a water body's kind (<c>river</c> · <c>lake</c> · <c>pond</c> · <c>sea</c>; the world file's <c>water</c>, else the
+        /// label's first word); null on a non-water surface or an unknown kind.</summary>
+        public string? WaterKind { get; init; }
+        /// <summary>⭐ <c>CE-13092</c> — the still water level the import took (m, absolute; NaN ⇒ none stored: <see cref="TerrainWater.LevelOf(TerrainWorld, TerrainSurface)"/> uses the bank rule).</summary>
+        public float WaterLevel { get; init; } = float.NaN;
+        /// <summary>⭐ <c>CE-13092</c> — an AUTHORED deepest depth (m; NaN ⇒ the kind's default, <see cref="WaterBed.Defaults"/>).</summary>
+        public float WaterDepth { get; init; } = float.NaN;
+        /// <summary>⭐ <c>CE-13092</c> — an AUTHORED bank slope (depth per metre from the shore; NaN ⇒ the kind's default).</summary>
+        public float WaterSlope { get; init; } = float.NaN;
     }
 
     /// <summary>
