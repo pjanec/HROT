@@ -1128,7 +1128,8 @@ namespace Fdp.Toolkit.Terrain.Tests
         /// <summary>⭐ CE-3705 — a side dugout ANYWHERE has all seven volumes and its route: off the origin and turned (📐 city-battle's dugout at y 100.5 lost both notch steps — the earth-cover sampling's fixed 0.5 m lattice put no sample in a
         /// 0.25 m tread there, so it got no volume, silently, while the rails at the origin passed). 🔴 Red-proof: the old lattice (min + 0.25, every 0.5) ⇒ fewer volumes at an offset.</summary>
         [Theory]
-        [InlineData(30f, 80.5f, 0f)] [InlineData(-41.3f, 57.25f, 90f)] [InlineData(12f, -63.7f, 270f)] [InlineData(0.37f, 0.5f, 180f)]   // ⚠ a trench DIAGONAL to the height grid is CE-3706 (open): its V is wider there and the layout assumes the axis-aligned width
+        [InlineData(30f, 80.5f, 0f)] [InlineData(-41.3f, 57.25f, 90f)] [InlineData(12f, -63.7f, 270f)] [InlineData(0.37f, 0.5f, 180f)]
+        [InlineData(12f, -63.7f, 10f)] [InlineData(12f, -63.7f, 33f)] [InlineData(12f, -63.7f, 45f)]   // ⭐ CE-3706 — a trench DIAGONAL to the height grid (📐 backend: no route at 10° / 33° / 45°)
         public void CE3705_ASideDugoutAnywhere_HasAllItsVolumes_AndItsRoute(float x, float y, float headingDeg)
         {
             const float ground = 2f;
