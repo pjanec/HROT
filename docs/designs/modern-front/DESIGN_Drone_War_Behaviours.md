@@ -2,12 +2,14 @@
 state: LIVE
 updated: 2026-12-20
 build-state: DESIGN — DW-1…DW-8 APPROVED (R-4408, user `2026-12-17`: "Agreed."); §12.1 the drone team post — DW-9…DW-12 APPROVED as ONE entity (R-4409, user: "The one block drone team post is approved. It should be one entity."); dispatched: backend CE-13023…CE-13027, behaviors CE-13028…CE-13034, unreal-ig CE-13035; not dispatched
-current-answer: §6.4 the one gate for every shot at an aircraft + the quadcopter reach (R-4420) · §6.3 a drone and a ground fight at once (R-4416) · §12 the drone team's position (targets for the drones) · §1 goal · §2 module diagram · §3 classes · §4 the behaviour catalogue · §5 the drones' state machines · §6 the soldier's · §7 the kill chain · §8 decisions · §9 perception and type data · §10 scenarios · §11 build order
+current-answer: §13 drones inside buildings + no dodge (R-4422) · §6.4 the one gate for every shot at an aircraft + the quadcopter reach (R-4420) · §6.3 a drone and a ground fight at once (R-4416) · §12 the drone team's position (targets for the drones) · §1 goal · §2 module diagram · §3 classes · §4 the behaviour catalogue · §5 the drones' state machines · §6 the soldier's · §7 the kill chain · §8 decisions · §9 perception and type data · §10 scenarios · §11 build order
 stale-below: nothing
 supersedes: IDEA_Drones_Hide_Spot_Fire.md (the idea, its independent review §8 and the user's revisions are folded in here)
 known-rot: §6 assumed every shot at a drone goes through EngageAircraft / ShelterFromAir — measured `2026-12-20` (CE-13075) the firefight target lock fires at drones too, with no drone gate; §6.4 records it
 known-conflict: none
 related-designs:
+  - ../group-maneuvers/DESIGN_Building_Clearing.md — OWNS the squad's room walk (`RoomOrder`, ClearBuildingPlay) that §13's drone shares (DW-15) and asks for a drone look (DW-18)
+  - ../../DESIGN_World_Survey_Sensor.md — OWNS the survey rooms / portals the drone reads indoors (DW-14)
   - DESIGN_Combat_Ugv.md — combat ground robots: a robot is one more target of THIS kill chain (§7 there, UG-10), its control link an emitter (UG-11); its cell is this design's drone team post (R-4409)
   - DESIGN_Trench_Fighting.md — trench fighting: TrenchClear / TrenchDefend, the hand-held jammer and direction finding; §13 OWNS the trench's default (Hold) and the drone-vs-ground-fight priority (R-4416) this file's §6.3 points to
   - DESIGN_Earthworks_V_Trench.md — the V trench, the board floor and climb links for people (supersedes the 45° banks for people and the ramp-and-shelter dugout)
@@ -424,3 +426,146 @@ detector on a camera.
 **Its scenarios:** `front-hunt-the-team` — a recon drone follows an enemy FPV home and the post is recognised; an FPV strikes the post first
 (before the riflemen); once it is destroyed its drones in the air go to failsafe · `front-team-post` — the post launches its drones, they fly
 inside its range, a drone sent beyond it loses the link.
+
+## 13. Drones inside buildings, and a drone that does not dodge *(R-4422, user `2026-12-20`)*
+
+🔒 **User, `2026-12-20`:** *"do the drones somehow dodge, trying to avoid the fire from the soldiers … Whether the game AI drones should be even more
+difficult to shoot down"* · *"the drones are often used for going inside the buildings and observing or maybe even attacking there … for
+reconnaissance the drone simply might want to go to the room, look to different rooms where the doors are opened, and even go upstairs … if it
+is an attack drone, it is likely that he will attack the enemy found there"* · on the lean: *"Yes, please."*
+
+**The evidence** *(sought `2026-12-20`)*: documented evasion is a RECON drone dodging an FPV INTERCEPTOR, not an FPV weaving through rifle fire
+([Euromaidan](https://euromaidanpress.com/2024/10/29/russian-recon-drones-start-performing-evasive-maneuvers-to-avoid-ukrainian-fpv-interceptors/),
+[Militarnyi](https://militarnyi.com/en/news/russian-uavs-begin-to-maneuver-away-from-threats/)); rifle kills are last-second and close, a guide
+gives small arms up to ~50 m ([Defence-UA](https://en.defence-ua.com/news/russian_fpv_drone_approaches_ukrainian_fighter_who_shoots_it_down_with_small_arms_video-20091.html));
+RUSI puts human efficiency at ~25 % (research L92). Indoors: the 225th Assault Regiment attaches fibre FPVs to squads for building clearance —
+they scout ahead and strike ([Euromaidan](https://euromaidanpress.com/2025/09/03/fpvs-clear-buildings/)); the 426th trains pilots through
+window and door frames for buildings, basements and dugouts; a researcher notes armed indoor flights are rarely documented publicly
+([SPAS](https://www.spasconsulting.com/p/another-documented-case-of-a-fiber)).
+
+### 13.1 INVENTORY — the queries run (`2026-12-20`)
+
+| query | total | what it found |
+|---|---|---|
+| `search_graph` `.*(BuildingLayout\|BuildingPortal\|BuildingRoom\|RoomGraph).*` Class | 5 | `BuildingLayout` (+Cache): rooms, portals `Door · Window · Gap · Stair`, faces — derived on the MUSCLE from walls (`BuildingLayout.cs:9-40`) |
+| `search_graph` `.*(ClearBuilding\|StackAndRoom\|SurveyRoom\|ClearRoom\|RoomEntry).*` Class | 13 | `ClearBuildingPlay`, `ClearRoomPlay`, `RoomEntryPlan`, `StackAndRoomEntryManeuver`, the survey's `SurveyRoom` / `SurveyPortal` — ⭐ **`RoomOrder.Next`** (`ClearBuildingBehavior.cs:51-56`): the pure "next room + its way in" over the SURVEY answer |
+| `search_graph` `.*(AirMotion\|AirRoute\|Rotorcraft\|DroneLink\|Fib(re\|er)\|DroneJamming).*` Class | 9 | `AirMotionSystem` flies over `GroundHeightAt` (`AirMotionSystem.cs:121`) — ⛔ no wall avoidance, no route through an opening; `DroneLink` quality from range + jammer (`DroneLink.cs:97`) — ⛔ no wall loss; the fibre share exists (`DroneJamming.cs:40`, CE-13022) |
+| `search_graph` `.*(DroneRecon\|DroneFpv\|AirArmedSearch\|DroneTargets\|DroneOperator\|DroneTeam).*` Class | 16 | `DroneReconBehavior`, `AirArmedSearchBehavior`, `DroneTargets`, `DroneOperatorBehavior`, `DroneTeamBehavior` — ⛔ nothing indoors |
+| grep `HitModel.AirFactor` | 1 | aim error × (1 + speed / 10 m/s) on an air target (`HitModel.cs:142`) — a 30 m/s FPV is ×4 |
+
+⚠ `check_index_coverage` is not available through the CLI — the absence rows (⛔) are graph + grep, coverage unchecked.
+
+### 13.2 Decisions — ✅ DW-13…DW-18 approved (R-4422)
+
+| # | decision | why | rejected |
+|---|---|---|---|
+| **DW-13** | ⛔ **no evasive zigzag for an attacking drone**; what makes it hard to hit is what exists — its speed (`AirFactor`), the low approach, the dive the man has ~1 s to answer (0.4 s delay + 0.7 s commit) and R-4420's reach. ⭐ The defenders' success is CALIBRATED, not tuned blind: an outcome band over several seeds near RUSI's ~25 % | the sources show no FPV weave against rifles; a weave costs the operator the dive | a jink pattern on the dive (no source; it would make the share a magic number) |
+| **DW-14** | a drone enters a building only by an OPEN way — a door that is open, a gap, a window without its pane (or a broken one), a breach; it reads the SAME survey rooms and portals the squad does | R-2037 / R-4405: the brain never reads terrain; one picture of a house | a drone-only room graph (a second copy of the house) |
+| **DW-15** | **one room walk**: `RoomOrder.Next` gains a FLYER flag — a window counts as a way in, a stair is flown, an upper window may be the first way | the squad's walk is already the "next room + its way in" rule | a second ordering for drones |
+| **DW-16** | indoor flight is the MUSCLE's: portal to portal through `BuildingLayout` at walking pace (~2–3 m/s), a hover at each room's look point, a wall STOPS it (it crashes) | the brain asks "fly into room R by portal P", the muscle knows the walls | flying through walls; a brain that steers by geometry |
+| **DW-17** | a RADIO drone loses link quality per wall between it and its operator ⇒ deep inside it loses the link (failsafe); a FIBRE drone does not ⇒ indoor work is a fibre job (the scenario's fibre share) | the reports: fibre is what makes indoor flight work | free indoor radio flight |
+| **DW-18** | **recon**: look into every room it can reach, report each contact (the squad's contacts / the staff, as `DroneRecon`); **strike**: an FPV strikes the first enemy it finds there (target priority + ROE); the squad's `ClearBuilding` may ask its drone for a LOOK before it enters — drone first, then the squad | the 225th's pattern | a drone that clears instead of the squad (it looks and strikes, it does not hold rooms) |
+
+### 13.3 Classes
+
+```mermaid
+classDiagram
+  class RoomOrder { <<existing, extended>> Next(answer, building, states, from, flyer) ⇒ room + way }
+  class ClearBuildingPlay { <<existing, extended>> asks its drone for a look first (DW-18) }
+  class DroneClearBuilding { <<NEW behaviour>> Approach · Enter · Look · Report · Strike · Exit }
+  class WorldSurveyModel { <<existing>> SurveyRoom · SurveyPortal }
+  class BuildingLayout { <<existing>> rooms · portals · faces (muscle) }
+  class AirMotionSystem { <<existing, extended>> IndoorRoute portal to portal · a wall stops it }
+  class DroneLink { <<existing, extended>> quality − per wall (radio) · fibre unaffected }
+  class DroneReconBehavior { <<existing>> report path }
+  class AirAttackNodes { <<existing>> Dive }
+  DroneClearBuilding ..> RoomOrder : flyer = true
+  ClearBuildingPlay ..> RoomOrder
+  RoomOrder ..> WorldSurveyModel
+  DroneClearBuilding ..> DroneReconBehavior : report
+  DroneClearBuilding ..> AirAttackNodes : strike
+  DroneClearBuilding ..> AirMotionSystem : fly into room R by P
+  AirMotionSystem ..> BuildingLayout
+  DroneLink ..> BuildingLayout : walls crossed
+```
+
+*What the picture shows that prose hid: the drone and the squad share ONE room walk (`RoomOrder`) over ONE picture of the house (the survey);
+only the muscle reads the walls — for the route and for the link.*
+
+### 13.4 The drone in a house
+
+```mermaid
+stateDiagram-v2
+  [*] --> Approach
+  Approach --> Enter : an open way in (door, gap, paneless window)
+  Approach --> Exit : no way in
+  Enter --> Look : in the room
+  Look --> Report : a contact
+  Report --> Strike : strike drone and an enemy
+  Report --> Look : recon drone
+  Look --> Enter : RoomOrder.Next has a room
+  Look --> Exit : no room left
+  Strike --> [*] : impact
+  Enter --> Lost : link lost (radio, walls)
+  Lost --> [*] : failsafe
+  Exit --> [*]
+```
+
+*What it shows: a recon drone loops Look → Report → Enter until no room is left; a radio drone can end in Lost on the way in, a fibre one cannot.*
+
+### 13.5 Drone first, then the squad
+
+```mermaid
+sequenceDiagram
+  participant S as ClearBuildingPlay
+  participant D as DroneClearBuilding
+  participant R as RoomOrder
+  participant M as AirMotionSystem
+  S->>D: look into house H (before stacking)
+  loop each reachable room
+    D->>R: Next(H, states, flyer)
+    R-->>D: room R, way P
+    D->>M: fly into R by P
+    M-->>D: in R (or crashed / link lost)
+    D->>S: report contacts in R
+  end
+  D-->>S: done (rooms seen, contacts)
+  S->>S: stack on the first room - now knowing who is inside
+```
+
+### 13.6 Who runs what
+
+```mermaid
+graph TD
+  BP[BrainPhase - every frame] --> DCB[DroneClearBuilding - the drone's brain]
+  BP --> CBP[ClearBuildingPlay - the squad's play]
+  DCB --> RO[RoomOrder - pure]
+  CBP --> RO
+  RO --> SV[World Survey answer]
+  DCB -->|intent: room R by P| AMS[AirMotionSystem - Air Motion module, every frame]
+  AMS --> BL[BuildingLayout - muscle]
+  DLS[DroneLink update - every frame] --> BL
+```
+
+*Every arrow already ticks on every node (the brain phase, the air motion module, the link update); nothing new is registered except the behaviour.*
+
+### 13.7 Scenarios
+
+| scenario | behaviour | rows (machine-checked) |
+|---|---|---|
+| `front-drone-house-look` | DroneClearBuilding recon (fibre) | it enters by the open door · it looks into ≥ 3 rooms on 2 storeys · it reports the enemy in the upper room · it never passes a closed door or a wall |
+| `front-drone-house-strike` | DroneClearBuilding strike (fibre FPV) | it enters · it strikes the enemy in the back room · it hits no friendly |
+| `front-drone-house-radio` | the link behind walls (DW-17) | a radio drone loses the link inside (failsafe), a fibre one completes the look |
+| `front-house-drone-first` | ClearBuildingPlay + its drone | the drone's look comes BEFORE the first man stacks · the squad's first room is the one the drone reported (or the nearest when empty) |
+| `front-fpv-vs-rifles-share` | DW-13 calibration | OUTCOME band over 5 seeds: the defenders down the FPV in 10–40 % of runs (R-3130: an outcome band, never a blocker) |
+
+### 13.8 Tasks
+
+| # | id | lane | what | needs |
+|---|---|---|---|---|
+| 1 | **CE-13076** | backend | DW-16 indoor flight: portal-to-portal route through `BuildingLayout`, the look hover, a wall stops it | — |
+| 2 | **CE-13077** | backend | DW-17 the link loses quality per wall (radio); fibre unaffected | — |
+| 3 | **CE-13078** | behaviors | DW-15 `RoomOrder.Next` flyer flag + DW-18 `DroneClearBuilding` (recon, strike) | CE-13076, CE-13028 |
+| 4 | **CE-13079** | behaviors | DW-18 `ClearBuildingPlay` asks its drone for a look first | CE-13078 |
+| 5 | **CE-13080** | behaviors | the five scenarios of §13.7 | CE-13076…13079 |
+| 6 | **CE-13081** | behaviors | DW-13 the calibration run (`front-fpv-vs-rifles-share`) — after CE-13029 | CE-13029 |
