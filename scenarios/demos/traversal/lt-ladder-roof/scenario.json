@@ -1,0 +1,92 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "city-battle",
+  "description": "What: a man climbs a building's OUTER LADDER to its roof (CE-3721; docs/designs/motion-models/DESIGN_Link_Traversal.md LT-12 A). On city-battle's open ground (2.0 m) a ladder-house (assets/buildings/ladder-house: 8 x 6 m, two storeys of 3 m, a flat roof at 8.0 m reached ONLY by a ladder on its east wall at (608, 63)) stands at (600, 60). Blue Climber, on the ground east of it at (614, 63), is ordered (Order.Move) to the roof's middle (604, 63, 8.0). No permission is set: every man may take a ladder. Judge: (F1) he reaches the roof's middle - within 1 m - before 40 s, (F1b) at the roof's height at the end; (R1) he is upright on the ladder (facing the rungs); (R2) he never sinks below the ground. (That he cannot fire on it is the rail PersonCarrierTests.CE3721_AManOnALadder_CannotFire_HisHandsAreBusy.)"
+ },
+ "entities": {
+  "f3721000-0000-4000-8000-000000000001": {
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "TerrainFeature": {
+    "Kind": 1,
+    "Template": "ladder-house",
+    "HeadingDeg": 0,
+    "Pad": 0,
+    "Seed": 372101
+   },
+   "SimTransform": {
+    "Position": [
+     600,
+     60,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EntityInfo": {
+    "Name": "Ladder House",
+    "ForceId": "Neutral"
+   }
+  },
+  "f3721000-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     614,
+     63,
+     2.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Climber",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "f3721000-0000-4000-8000-000000000912",
+       "executingEngine": "",
+       "behaviorName": "Order.Move",
+       "behaviorParams": {
+        "Location": [
+         604,
+         63,
+         8.0
+        ],
+        "Speed": 1.5,
+        "ArrivalRadius": 0,
+        "RoadUse": "Unspecified",
+        "Lights": "Unset"
+       },
+       "triggers": []
+      }
+     ]
+    }
+   }
+  }
+ }
+}

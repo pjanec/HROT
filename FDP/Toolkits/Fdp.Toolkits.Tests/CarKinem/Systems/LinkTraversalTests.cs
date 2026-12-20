@@ -23,7 +23,7 @@ namespace CarKinem.Tests.Systems
         private const uint Infantry = (uint)NavLayerMask.Infantry;
         private const uint Climbing = Infantry | NavLayerSelection.ClimbModifier;
 
-        private sealed class World : IDisposable
+        internal sealed class World : IDisposable
         {
             public EntityRepository Repo = null!;
             public Entity Man;
@@ -48,9 +48,11 @@ namespace CarKinem.Tests.Systems
         }
 
         /// <summary>A walker at <paramref name="from"/> with a path to <paramref name="to"/> planned on <paramref name="mask"/> (the move's own mask: in the intent too).</summary>
-        private static World Walk(Vector3 from, Vector3 to, uint mask)
+        private static World Walk(Vector3 from, Vector3 to, uint mask) { var (t, n) = Trench(); return Walk(t, n, from, to, mask); }
+
+        /// <summary>The same on any world (⭐ CE-3721 — the ladder rails use it on a house with an outer ladder).</summary>
+        internal static World Walk(TerrainWorld terrain, INavmeshProvider nav, Vector3 from, Vector3 to, uint mask)
         {
-            var (terrain, nav) = Trench();
             var w = new World { Repo = new EntityRepository() };
             var repo = w.Repo;
             repo.RegisterComponent<VehicleState>(); repo.RegisterComponent<SimTransform>(); repo.RegisterComponent<SimVelocity>();
@@ -87,7 +89,7 @@ namespace CarKinem.Tests.Systems
         }
 
         /// <summary>One tick; the bus swapped and the crossing events collected.</summary>
-        private static void Tick(World w, Action? before = null)
+        internal static void Tick(World w, Action? before = null)
         {
             w.Repo.Tick();
             before?.Invoke();
@@ -98,7 +100,7 @@ namespace CarKinem.Tests.Systems
             foreach (var s in w.Repo.Bus.Read<OffMeshTraversalEndedEvent>()) w.Ended.Add(s);
         }
 
-        private static Vector3 At(World w) => w.Repo.GetComponent<SimTransform>(w.Man).Position.AsVector3;
+        internal static Vector3 At(World w) => w.Repo.GetComponent<SimTransform>(w.Man).Position.AsVector3;
 
         /// <summary>
         /// ⭐ C ①②⑦ — with the climb opened, a man walks from the ground 5 m off the trench INTO it (onto the boards) and another from the boards OUT onto

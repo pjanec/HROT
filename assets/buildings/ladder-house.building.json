@@ -1,0 +1,25 @@
+{
+  "$comment": "CE-3721 (DESIGN_Link_Traversal LT-12 A) - a two-storey house whose FLAT ROOF is reached ONLY by a LADDER on its outer east wall: 8 x 6 m, storeys 3.0 m; a front door (south) and an inner stair between the storeys; no stair to the roof. The ladder stands on the east wall at its middle (8, 3), the climber facing west: its foot 0.6 m out on the ground, its top 0.6 m in on the roof (LadderLinks). The traversal scenarios' building (lt-ladder-roof).",
+  "name": "ladder-house",
+  "material": "brick",
+  "footprint": [[0,0],[8,0],[8,6],[0,6]],
+  "storeys": [
+    { "height": 3.0,
+      "walls": [
+        { "from": [0,0], "to": [8,0], "thickness": 0.3,
+          "openings": [ { "kind": "door", "at": 2.0, "width": 0.9, "doorId": "front", "initial": "open" } ] },
+        { "from": [8,0], "to": [8,6], "thickness": 0.3 },
+        { "from": [8,6], "to": [0,6], "thickness": 0.3 },
+        { "from": [0,6], "to": [0,0], "thickness": 0.3 } ],
+      "stairs": [ { "from": [1,1], "to": [1,5], "width": 1.0 } ] },
+    { "height": 3.0,
+      "floor": [ [[1.5,0],[8,0],[8,6],[1.5,6]], [[0,0],[1.5,0],[1.5,0.5],[0,0.5]], [[0,5.5],[1.5,5.5],[1.5,6],[0,6]] ],
+      "walls": [
+        { "from": [0,0], "to": [8,0], "thickness": 0.3,
+          "openings": [ { "kind": "window", "at": 5.0, "width": 1.2 } ] },
+        { "from": [8,0], "to": [8,6], "thickness": 0.3 },
+        { "from": [8,6], "to": [0,6], "thickness": 0.3 },
+        { "from": [0,6], "to": [0,0], "thickness": 0.3 } ] } ],
+  "roof": "flat",
+  "ladders": [ { "at": [8,3], "facing": 180, "from": 0, "to": "roof" } ]
+}

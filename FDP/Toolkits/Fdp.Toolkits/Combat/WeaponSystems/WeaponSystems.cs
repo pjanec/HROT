@@ -85,6 +85,8 @@ namespace Fdp.Toolkit.Combat
                 carried = Has<PersonCarrier>(world, host);
                 // ⭐ CE-3233 (B-11, §7.13 ST-5) — a carried weapon on his BACK or in his HIDDEN station is not in his hands: draw it first
                 if (carried && Fdp.Toolkit.Behavior.CarryStations.IsStowed(world, weapon)) { reason = WeaponHold.NotDeployed; return false; }
+                // ⭐ CE-3721 (DESIGN_Link_Traversal LT-4) — a man on a LADDER (or rolling over a trench's lip) has his hands on it: his carried weapons do not fire
+                if (carried && !Fdp.Toolkit.Navigation.LinkTraversals.HandsFree(world, host)) { reason = WeaponHold.HandsBusy; return false; }
                 // ⭐ CE-1206 (Entity Control §8h U-5: "the vehicle fires its station gun; one human drives and shoots, crew abstract") — a
                 //   POSSESSED host's station needs no gunner in its seat; the AI keeps the gate.
                 if (!carried && station.NeedsGunner != 0 && !IsPossessed(world, host))
@@ -356,5 +358,7 @@ namespace Fdp.Toolkit.Combat
         NotDeployed = 3,
         /// <summary>⭐ CE-3203 — broken: its health is at 0 (a fragment or a blast, DESIGN_Weapon_Systems §5b).</summary>
         Destroyed = 4,
+        /// <summary>⭐ CE-3721 (DESIGN_Link_Traversal LT-4) — its carrier's hands are busy: he is on a ladder or rolling over a trench's lip.</summary>
+        HandsBusy = 5,
     }
 }

@@ -102,6 +102,15 @@ namespace Fdp.Toolkit.Terrain
         public bool Pad { get; init; }
         /// <summary>⭐ <c>CE-3593</c> — a BURIED building (an explicit base under the ground, no pad): its storeys that reach under the ground are <see cref="BuriedVolume"/>s of the world.</summary>
         public bool Buried { get; init; }
+        /// <summary>⭐ <c>CE-3721</c> (DESIGN_Link_Traversal LT-12 A) — the building's own LADDERS (its template's <c>ladders</c> rows), in world coordinates: each becomes one off-mesh
+        /// ladder link (<see cref="Fdp.Toolkit.Navigation.LadderLinks"/>). On the record, so every merge carries it with the building.</summary>
+        public IReadOnlyList<TerrainLadder> Ladders { get; init; } = Array.Empty<TerrainLadder>();
         public int Storeys => Math.Max(0, StoreyZ.Count - 1);
     }
+
+    /// <summary>
+    /// ⭐ <c>CE-3721</c> (DESIGN_Link_Traversal LT-12 A, §4a) — a ladder of a building: where a man stands at its FOOT (0.6 m out in front of the wall, on the floor it
+    /// starts from) and where he steps off at its TOP (0.6 m in over the roof edge / the floor beyond); the heights are the floors' (the link builder asks the surface there).
+    /// </summary>
+    public sealed record TerrainLadder(Vector3 Bottom, Vector3 Top);
 }

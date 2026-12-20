@@ -436,6 +436,25 @@ namespace Fdp.Toolkit.Behavior.Tests
         /// ✅ Red-proofs: the concealed skip dropped from <c>Armament.SeenControlled</c> ⇒ armed while hidden ⇒ red; the stowed gate dropped from
         /// <c>WeaponSystems.CanFire</c> ⇒ fires from his back ⇒ red.
         /// </summary>
+        /// <summary>
+        /// ⭐ <c>CE-3721</c> (DESIGN_Link_Traversal LT-4) — a man on a LADDER (or rolling over a trench's lip) has his hands on it: the weapon in his hands does not fire
+        /// (<see cref="WeaponHold.HandsBusy"/>), and fires again once he is off. 🔴 Red-proof: the hands gate dropped from <c>WeaponSystems.CanFire</c> ⇒ fires from the ladder.
+        /// </summary>
+        [Fact]
+        public void CE3721_AManOnALadder_CannotFire_HisHandsAreBusy()
+        {
+            if (!_world.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.LinkTraversal>()) _world.RegisterComponent<Fdp.Toolkit.Navigation.LinkTraversal>();
+            var man = Soldier(100f);
+            var pistol = Gun();
+            Assert.Equal(EmbarkResult.Applied, Embarkation.TryEmbark(_world, pistol, man));
+            Assert.True(WeaponSystems.CanFire(_world, pistol));
+            _world.AddComponent(man, new Fdp.Toolkit.Navigation.LinkTraversal { Kind = Fdp.Toolkit.Navigation.TraversalKind.Ladder, Duration = 8f });
+            Assert.False(WeaponSystems.CanFire(_world, pistol, out var why));
+            Assert.Equal(WeaponHold.HandsBusy, why);
+            _world.RemoveComponent<Fdp.Toolkit.Navigation.LinkTraversal>(man);
+            Assert.True(WeaponSystems.CanFire(_world, pistol));
+        }
+
         [Fact]
         public void CE3233_DrawStowConceal_TheSlotMoves_HiddenArmsNobody_StowedCannotFire_AndAReplicaFollows()
         {

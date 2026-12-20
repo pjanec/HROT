@@ -1,0 +1,135 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Numerics;
+using CarKinem.Core;
+using Fdp.Core;
+using Fdp.Toolkit.Navigation;
+using Fdp.Toolkit.Orchestration;
+using Fdp.Toolkit.Terrain;
+using Xunit;
+
+namespace CarKinem.Tests.Systems
+{
+    /// <summary>
+    /// ⭐ <c>CE-3721</c> (📄 docs/designs/motion-models/DESIGN_Link_Traversal.md §4a LT-12 A, §5) — TEMPLATE LADDERS: <c>assets/buildings/ladder-house</c> (8 × 6 m, two
+    /// storeys of 3 m, a flat roof at 6 m reached ONLY by a ladder on its east wall at (8, 3)) at the origin on flat 0 m ground.
+    /// </summary>
+    public class LadderTests
+    {
+        private static TerrainWorld? s_world;
+        private static INavmeshProvider? s_nav;
+        private static (TerrainWorld, INavmeshProvider) House()
+        {
+            if (s_world == null)
+            {
+                s_world = TerrainWorldParser.Parse("""
+                    {"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[-60,-60,60,60],"groundZ":0},"features":[
+                     {"type":"Feature","properties":{"kind":"building","template":"ladder-house","label":"L","rotation":0},"geometry":{"type":"Point","coordinates":[0,0]}}]}
+                    """, "ladders", TerrainAssets.ForFolder(Path.Combine(ContentLayout.TerrainAssets(ContentLayout.TryFindSourceTree()!), "bt-range")));
+                s_nav = new Fdp.Toolkit.Navigation.Recast.RecastNavmeshFactory { TileCache = null }.Build(s_world)!;
+            }
+            return (s_world, s_nav!);
+        }
+
+        private const float Roof = 6f;
+        private static readonly Vector3 Ground = new(14f, 3f, 0f);     // east of the house, on the ground
+        private static readonly Vector3 OnRoof = new(4f, 3f, Roof);    // the roof's middle
+        private static string Describe(Span<NavWaypoint> w, int n)
+        {
+            var sb = new System.Text.StringBuilder();
+            for (int k = 0; k < n; k++) sb.Append($"({w[k].Position.X:0.0},{w[k].Position.Y:0.0},{w[k].Position.Z:0.0}){w[k].Traversal} ");
+            return sb.ToString();
+        }
+
+        /// <summary>A path really ON the roof: its last two points on the roof (the provider appends the asked end to a PARTIAL path, so the end alone proves nothing).</summary>
+        private static bool ReachesRoof(Span<NavWaypoint> w, int n) => n > 2 && MathF.Abs(w[n - 1].Position.Z - Roof) < 0.3f && MathF.Abs(w[n - 2].Position.Z - Roof) < 0.3f;
+
+        private const uint Person = (uint)NavLayerMask.Infantry | NavLayerSelection.LadderModifier;
+
+        /// <summary>
+        /// ⭐ ① — the template's ladder bakes ONE link: its foot 0.6 m out in front of the east wall on the ground, its top 0.6 m in on the roof. 🔴 Red-proof: the
+        /// <c>ladders</c> rows not read ⇒ no link.
+        /// </summary>
+        [Fact]
+        public void CE3721_ATemplatesLadder_BakesOneLink_FromTheGroundInFrontToTheRoof()
+        {
+            var (world, _) = House();
+            var links = LadderLinks.For(world);
+            var l = Assert.Single(links);
+            Assert.Equal(NavPolyFlags.Ladder, l.Flag);
+            Assert.Equal(8.6f, l.X0, 2); Assert.Equal(3f, l.Z0, 2); Assert.Equal(0f, l.Y0, 2);     // the foot (Recast: Y up, Z north)
+            Assert.Equal(7.4f, l.X1, 2); Assert.Equal(3f, l.Z1, 2); Assert.Equal(Roof, l.Y1, 1);   // the top, on the roof
+        }
+
+        /// <summary>
+        /// ⭐ ② ④ — a PERSON's path from the ground to the roof (no stair goes there) takes the ladder; the same path for an animal (the infantry layer, jumper or not) or a
+        /// vehicle has none; a person carries the ladder permission by default, an animal does not. 🔴 Red-proof: ladder links not closed to other filters ⇒ the animal routes.
+        /// </summary>
+        [Fact]
+        public void CE3721_APersonsPathToTheRoof_TakesTheLadder_AnAnimalsAndAVehiclesNever()
+        {
+            var (_, nav) = House();
+            Span<NavWaypoint> w = new NavWaypoint[128];
+            int n = nav.PlanPath(Ground, OnRoof, w, Person);
+            Assert.True(ReachesRoof(w, n), "a person has a route onto the roof: " + Describe(w, n));
+            bool ladder = false; for (int i = 0; i < n; i++) ladder |= w[i].Traversal == TraversalKind.Ladder;
+            Assert.True(ladder, "and it crosses the ladder");
+            foreach (uint mask in new[] { (uint)NavLayerMask.Infantry, (uint)NavLayerMask.Infantry | NavLayerSelection.JumpModifier, (uint)NavLayerMask.Vehicle })
+            {
+                int m = nav.PlanPath(Ground, OnRoof, w, mask);
+                Assert.False(ReachesRoof(w, m), $"mask {mask:X}: no route onto the roof without the ladder permission: " + Describe(w, m));
+                for (int k = 0; k < m; k++) Assert.NotEqual(TraversalKind.Ladder, w[k].Traversal);
+            }
+            Assert.Equal(NavPolyFlags.Ladder, NavLayerSelection.LinkFlagsOf(Person));
+
+            // ⭐ the permission is GIVEN by the one mask builder: a person's move carries it whatever it asks for; an animal's and a vehicle's never
+            using var repo = new EntityRepository();
+            repo.RegisterComponent<VehicleParams>();
+            foreach (var (cls, has) in new[] { (VehicleClass.Pedestrian, true), (VehicleClass.Quadruped, false), (VehicleClass.PersonalCar, false) })
+            {
+                var e = repo.CreateEntity();
+                repo.AddComponent(e, new VehicleParams { Class = cls });
+                uint given = (uint)NavLayerSelection.For(repo, e, (uint)NavLayerMask.Infantry);
+                Assert.True(((given & NavLayerSelection.LadderModifier) != 0) == has, $"{cls}: the ladder permission {(has ? "given" : "never")} ({given:X})");
+            }
+        }
+
+        /// <summary>
+        /// ⭐ ③ ⑤ — he climbs it: UPRIGHT, facing the rungs (west), his hands busy (his carried weapons hold — <see cref="LinkTraversals.HandsFree"/> false) while on
+        /// it, and arrives on the roof; and down again. 🔴 Red-proof: the ladder's posture crouched ⇒ the upright check fails; the ladder kind never begun ⇒ he stays below.
+        /// </summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CE3721_AManClimbsTheLadder_UprightFacingTheRungs_HandsBusy(bool up)
+        {
+            var (world, nav) = House();
+            using var w = LinkTraversalTests.Walk(world, nav, up ? Ground : OnRoof, up ? OnRoof : Ground, Person);
+            bool on = false; bool arrived = false;
+            for (int i = 0; i < 40 * 60 && !arrived; i++)
+            {
+                LinkTraversalTests.Tick(w);
+                if (w.Repo.HasComponent<LinkTraversal>(w.Man) && w.Repo.GetComponent<LinkTraversal>(w.Man).Phase == 1)
+                {
+                    on = true;
+                    Assert.Equal(TraversalKind.Ladder, w.Repo.GetComponent<LinkTraversal>(w.Man).Kind);
+                    Assert.Equal(Fdp.Toolkit.Tkb.Domain.StanceId.Standing, w.Repo.GetComponent<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(w.Man).CurrentStance);
+                    Assert.False(LinkTraversals.HandsFree(w.Repo, w.Man), "hands on the rungs");
+                    var fwd = Vector3.Transform(Vector3.UnitX, (Quaternion)w.Repo.GetComponent<SimTransform>(w.Man).Rotation);
+                    Assert.True(fwd.X < -0.9f, $"facing the rungs (west), not {fwd}");
+                }
+                var p = LinkTraversalTests.At(w);
+                arrived = !w.Repo.HasComponent<LinkTraversal>(w.Man) && (up ? p.Z > Roof - 0.2f : p.Z < 0.2f && p.X > 8.5f);   // off the ladder
+            }
+            Assert.True(on, "he never got onto the ladder");
+            Assert.True(arrived, $"he never got {(up ? "onto the roof" : "down")}: {LinkTraversalTests.At(w)}");
+            Assert.True(LinkTraversals.HandsFree(w.Repo, w.Man));
+            if (!up) return;
+            for (int i = 0; i < 10 * 60; i++) LinkTraversalTests.Tick(w);                                         // and he walks on to the roof's middle, ON the roof
+            var end = LinkTraversalTests.At(w);
+            Assert.True(MathF.Abs(end.Z - Roof) < 0.3f, $"he stays up on the roof, not {end}");
+            Assert.True(Vector2.Distance(new Vector2(end.X, end.Y), new Vector2(OnRoof.X, OnRoof.Y)) < 1f, $"and walks on to its middle, not {end}");
+        }
+    }
+}
