@@ -221,7 +221,8 @@ namespace Fdp.Toolkit.Navigation
         /// <summary>The kind of traversal that just ended.</summary>
         public TraversalKind Kind;
 
-        private byte _pad0;
+        /// <summary>⭐ CE-3720 (DESIGN_Link_Traversal LT-6; navig-2 §12) — 1 when he reached the far end, 0 when he went down on it (the former padding byte: same size).</summary>
+        public byte Success;
         private byte _pad1;
         private byte _pad2;
 

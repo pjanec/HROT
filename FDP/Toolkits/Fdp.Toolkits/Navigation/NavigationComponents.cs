@@ -149,6 +149,15 @@ namespace Fdp.Toolkit.Navigation
 
         /// <summary>Agent uses aerial locomotion.</summary>
         Fly = 4,
+
+        /// <summary>⭐ CE-13062 (DESIGN_Link_Traversal LT-4) — a LADDER (a building's outer wall to its roof, a shaft): up or down, upright, facing the rungs.</summary>
+        Ladder = 5,
+
+        /// <summary>⭐ CE-13062 (LT-11) — over a low wall (a man's vault; the animals' jump stays inline for now).</summary>
+        Vault = 6,
+
+        /// <summary>⭐ CE-13062 (LT-10) — a lift's ride between stops (stage D of the moving buildings).</summary>
+        Lift = 7,
     }
 
     /// <summary>

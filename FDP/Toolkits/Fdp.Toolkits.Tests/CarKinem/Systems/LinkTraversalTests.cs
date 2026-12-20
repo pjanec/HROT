@@ -1,0 +1,203 @@
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using CarKinem.Core;
+using CarKinem.Spatial;
+using CarKinem.Systems;
+using CarKinem.Trajectory;
+using Fdp.Core;
+using Fdp.Toolkit.Navigation;
+using Fdp.Toolkit.Terrain;
+using Xunit;
+
+namespace CarKinem.Tests.Systems
+{
+    /// <summary>
+    /// ⭐ <c>CE-3720</c> (📄 docs/designs/motion-models/DESIGN_Link_Traversal.md §5; behaviors' NOTE "The AI Climb" A1–A6) — a man's path over a trench's
+    /// CLIMB link is crossed by the one <see cref="LinkTraversal"/>: out of the trench and in, low, his move Running, the requested stance after.
+    /// The world: a 40 m V trench along y = 0 on flat 0 m ground (<c>DugoutTestWorld.Trench</c>), the boards at −1.5 m, the real Recast navmesh.
+    /// </summary>
+    public class LinkTraversalTests
+    {
+        private static readonly float Boards = -DitchPresets.BoardDepth;
+        private const uint Infantry = (uint)NavLayerMask.Infantry;
+        private const uint Climbing = Infantry | NavLayerSelection.ClimbModifier;
+
+        private sealed class World : IDisposable
+        {
+            public EntityRepository Repo = null!;
+            public Entity Man;
+            public TrajectoryPoolManager Pool = new();
+            public SpatialHashSystem Spatial = new();
+            public CarKinematicsSystem Kin = null!;
+            public List<OffMeshTraversalStartedEvent> Started = new();
+            public List<OffMeshTraversalEndedEvent> Ended = new();
+            public void Dispose() { Pool.Dispose(); Repo.Dispose(); }
+        }
+
+        private static TerrainWorld? s_trench;
+        private static INavmeshProvider? s_nav;
+        private static (TerrainWorld, INavmeshProvider) Trench()
+        {
+            if (s_trench == null)
+            {
+                s_trench = Fdp.Toolkit.Terrain.Tests.DugoutTestWorld.Trench(0f, new Vector2(-20f, 0f), new Vector2(20f, 0f));
+                s_nav = new Fdp.Toolkit.Navigation.Recast.RecastNavmeshFactory { TileCache = null }.Build(s_trench)!;
+            }
+            return (s_trench, s_nav!);
+        }
+
+        /// <summary>A walker at <paramref name="from"/> with a path to <paramref name="to"/> planned on <paramref name="mask"/> (the move's own mask: in the intent too).</summary>
+        private static World Walk(Vector3 from, Vector3 to, uint mask)
+        {
+            var (terrain, nav) = Trench();
+            var w = new World { Repo = new EntityRepository() };
+            var repo = w.Repo;
+            repo.RegisterComponent<VehicleState>(); repo.RegisterComponent<SimTransform>(); repo.RegisterComponent<SimVelocity>();
+            repo.RegisterComponent<VehicleParams>(); repo.RegisterComponent<NavState>(); repo.RegisterComponent<SpatialGridData>();
+            repo.RegisterComponent<LinkTraversal>(); repo.RegisterComponent<NavigationIntent>();
+            repo.RegisterComponent<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(); repo.RegisterComponent<Hrot.MuscleCharacter.Animation.Components.StanceIntent>();
+            repo.RegisterComponent<Fdp.Toolkit.Combat.Components.Health>();
+            repo.Bus.Register<OffMeshTraversalStartedEvent>(); repo.Bus.Register<OffMeshTraversalEndedEvent>();
+            repo.SetSingletonUnmanaged(new GlobalTime { DeltaTime = 1f / 60f, TimeScale = 1.0f });
+            repo.SetSingletonManaged(terrain);
+            repo.SetSingletonManaged<INavmeshProvider>(nav);
+
+            Span<NavWaypoint> wps = new NavWaypoint[128];
+            int n = nav.PlanPath(from, to, wps, mask);
+            var points = new List<Vector3>(); var kinds = new List<byte>();
+            for (int i = 0; i < n; i++) { points.Add(wps[i].Position); kinds.Add((byte)wps[i].Traversal); }
+            if (points.Count < 2) { points.Clear(); kinds.Clear(); points.Add(from); points.Add(from + new Vector3(0.01f, 0f, 0f)); kinds.Add(0); kinds.Add(0); }
+            w.Pool.RegisterTrajectoryWithKey(points.ToArray(), 7, kinds.ToArray());
+
+            var e = repo.CreateEntity();
+            repo.AddComponent(e, new VehicleState());
+            repo.AddComponent(e, new SimTransform { Position = from, Rotation = SimMath.FacingEast });
+            repo.SetAuthority<SimTransform>(e, true);
+            repo.AddComponent(e, new SimVelocity());
+            repo.AddComponent(e, VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+            repo.AddComponent(e, new NavState { Mode = KinematicsMode.CustomTrajectory, TrajectoryId = 7, TargetSpeed = 1.5f, ArrivalRadius = 0.5f, FinalDestination = to });
+            repo.AddComponent(e, new NavigationIntent { LayerMask = mask });
+            repo.AddComponent(e, new Hrot.MuscleCharacter.Animation.Components.StanceStatus { CurrentStance = Fdp.Toolkit.Tkb.Domain.StanceId.Standing, AckVersion = 3 });
+            repo.AddComponent(e, new Hrot.MuscleCharacter.Animation.Components.StanceIntent { TargetStance = Fdp.Toolkit.Tkb.Domain.StanceId.Prone, Version = 3 });
+            repo.AddComponent(e, new Fdp.Toolkit.Combat.Components.Health { Current = 100f, Max = 100f });
+            w.Man = e;
+            w.Kin = new CarKinematicsSystem(w.Pool);
+            return w;
+        }
+
+        /// <summary>One tick; the bus swapped and the crossing events collected.</summary>
+        private static void Tick(World w, Action? before = null)
+        {
+            w.Repo.Tick();
+            before?.Invoke();
+            w.Spatial.Execute(w.Repo, 1f / 60f);
+            w.Kin.Execute(w.Repo, 1f / 60f);
+            w.Repo.Bus.SwapBuffers();
+            foreach (var s in w.Repo.Bus.Read<OffMeshTraversalStartedEvent>()) w.Started.Add(s);
+            foreach (var s in w.Repo.Bus.Read<OffMeshTraversalEndedEvent>()) w.Ended.Add(s);
+        }
+
+        private static Vector3 At(World w) => w.Repo.GetComponent<SimTransform>(w.Man).Position.AsVector3;
+
+        /// <summary>
+        /// ⭐ C ①②⑦ — with the climb opened, a man walks from the ground 5 m off the trench INTO it (onto the boards) and another from the boards OUT onto
+        /// the ground: each crosses ONE climb link, never standing while on it (his stance low), within the time, and the crossing tells it (one Started,
+        /// one Ended, Success). 🔴 Red-proofs: the crossing never begun ⇒ he stops at the lip; the posture not set ⇒ standing on the lip.
+        /// </summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CE3720_AManWithTheClimbOpened_CrossesTheTrenchEdge_LowAndInTime(bool goingIn)
+        {
+            var from = goingIn ? new Vector3(0f, 5f, 0f) : new Vector3(0f, 0f, Boards);
+            var to = goingIn ? new Vector3(3f, 0f, Boards) : new Vector3(3f, 5f, 0f);
+            using var w = Walk(from, to, Climbing);
+            bool crossing = false; float seconds = 0f;
+            for (int i = 0; i < 20 * 60; i++)
+            {
+                Tick(w);
+                if (w.Repo.HasComponent<LinkTraversal>(w.Man))
+                {
+                    crossing = true;
+                    var stance = w.Repo.GetComponent<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(w.Man).CurrentStance;
+                    if (w.Repo.GetComponent<LinkTraversal>(w.Man).Phase == 1)
+                        Assert.True(stance != Fdp.Toolkit.Tkb.Domain.StanceId.Standing, $"tick {i}: standing on the trench's edge");
+                }
+                var p = At(w);
+                if (goingIn ? MathF.Abs(p.Z - Boards) < 0.15f && MathF.Abs(p.Y) < 0.5f : p.Z > -0.15f && p.Y > 1.5f) { seconds = i / 60f; break; }
+            }
+            Assert.True(crossing, "he never began a crossing");
+            Assert.True(seconds > 0f, $"he never got {(goingIn ? "onto the boards" : "out onto the ground")}: at {At(w)}");
+            Assert.True(seconds < (goingIn ? 15f : 20f), $"{seconds:0.0} s");
+            Assert.Single(w.Started); Assert.Equal(TraversalKind.Climb, w.Started[0].TraversalKind);
+            for (int i = 0; i < 60; i++) Tick(w);
+            Assert.Single(w.Ended); Assert.Equal((byte)1, w.Ended[0].Success);
+        }
+
+        /// <summary>
+        /// ⭐ C ③ — WITHOUT the climb opened he never leaves the ground: no route over the edge, and nothing pulls him over it. 🔴 Red-proof: every link
+        /// marked Climb opened for every mover ⇒ he crosses.
+        /// </summary>
+        [Fact]
+        public void CE3720_WithoutTheClimbOpened_HeNeverLeavesTheGround()
+        {
+            using var w = Walk(new Vector3(0f, 5f, 0f), new Vector3(3f, 0f, Boards), Infantry);
+            float lowest = 0f;
+            for (int i = 0; i < 15 * 60; i++) { Tick(w); lowest = MathF.Min(lowest, At(w).Z); }
+            Assert.True(lowest > -0.3f, $"he went down to {lowest:0.00}");
+            Assert.Empty(w.Started);
+        }
+
+        /// <summary>
+        /// ⭐ C ④ (the body half; the stance system's half is <c>StanceHoldsWhileCrossing</c> in the animation suite) — at the crossing's start his stance
+        /// request is UN-ACKNOWLEDGED (so the stance system applies the brain's requested stance once it is over — the body reads no threat). 🔴 Red-proof:
+        /// the un-ack skipped ⇒ the request stays acknowledged.
+        /// </summary>
+        [Fact]
+        public void CE3720_TheCrossing_LeavesHisStanceRequestToBeAppliedAfter()
+        {
+            using var w = Walk(new Vector3(0f, 5f, 0f), new Vector3(3f, 0f, Boards), Climbing);
+            for (int i = 0; i < 20 * 60 && !(w.Repo.HasComponent<LinkTraversal>(w.Man) && w.Repo.GetComponent<LinkTraversal>(w.Man).Phase == 1); i++) Tick(w);
+            var status = w.Repo.GetComponent<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(w.Man);
+            Assert.Equal(2u, status.AckVersion);                        // un-acknowledged: version 3 is applied again after
+            Assert.Equal(Fdp.Toolkit.Tkb.Domain.StanceId.Crouched, status.CurrentStance);   // low while on it
+        }
+
+        /// <summary>
+        /// ⭐ C ⑤ — a man shot down ON the climb stays where he fell: the crossing ends (Ended, not a Success) and he does not reach the far end.
+        /// 🔴 Red-proof: the down check skipped ⇒ he finishes the climb.
+        /// </summary>
+        [Fact]
+        public void CE3720_AManShotDownOnTheClimb_StaysWhereHeFell()
+        {
+            using var w = Walk(new Vector3(0f, 0f, Boards), new Vector3(3f, 5f, 0f), Climbing);
+            int i = 0;
+            for (; i < 20 * 60 && !(w.Repo.HasComponent<LinkTraversal>(w.Man) && w.Repo.GetComponent<LinkTraversal>(w.Man).Elapsed > 1f); i++) Tick(w);
+            Assert.True(w.Repo.HasComponent<LinkTraversal>(w.Man), "he never got onto the climb");
+            var h = w.Repo.GetComponent<Fdp.Toolkit.Combat.Components.Health>(w.Man); h.Current = 0f; w.Repo.SetComponent(w.Man, h);
+            var fell = At(w);
+            for (int k = 0; k < 120; k++) Tick(w);
+            Assert.False(w.Repo.HasComponent<LinkTraversal>(w.Man));
+            Assert.Single(w.Ended); Assert.Equal((byte)0, w.Ended[0].Success);
+            Assert.True(At(w).Y < 1.5f, $"he reached the far end: {At(w)} (fell at {fell})");
+        }
+
+        /// <summary>
+        /// ⭐ C ⑥ — a NEW order mid-climb waits for the end: the crossing goes on to the far end with the new path in place, then he follows the new path.
+        /// 🔴 Red-proof: the crossing dropped when the trajectory changes ⇒ he is left on the wall.
+        /// </summary>
+        [Fact]
+        public void CE3720_ANewOrderMidClimb_WaitsForTheEnd()
+        {
+            using var w = Walk(new Vector3(0f, 0f, Boards), new Vector3(3f, 5f, 0f), Climbing);
+            for (int i = 0; i < 20 * 60 && !(w.Repo.HasComponent<LinkTraversal>(w.Man) && w.Repo.GetComponent<LinkTraversal>(w.Man).Elapsed > 0.5f); i++) Tick(w);
+            var c = w.Repo.GetComponent<LinkTraversal>(w.Man);
+            w.Pool.RegisterTrajectoryWithKey(new[] { c.To, c.To + new Vector3(0f, 6f, 0f) }, 8, null);   // a new move: on along the ground
+            var nav = w.Repo.GetComponent<NavState>(w.Man); nav.TrajectoryId = 8; nav.ProgressS = 0f; nav.FinalDestination = c.To + new Vector3(0f, 6f, 0f); w.Repo.SetComponent(w.Man, nav);
+            for (int i = 0; i < 4 * 60; i++) Tick(w);
+            Assert.Single(w.Ended); Assert.Equal((byte)1, w.Ended[0].Success);
+            Assert.True(At(w).Y > c.To.Y + 1f, $"after the climb he did not go on: {At(w)}");
+        }
+    }
+}

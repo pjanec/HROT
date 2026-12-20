@@ -1,0 +1,60 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - link traversal (DESIGN_Link_Traversal section 5). R-3130: realism rows strict, outcome rows do not block a behaviour change.",
+ "runFor": 40,
+ "golden": false,
+ "expect": [
+  {
+   "name": "(F1) Blue Climber is on the ground beside the trench at (620, 106) within 1 m before 20 s",
+   "on": "near",
+   "who": "Blue Climber",
+   "point": [
+    620,
+    106,
+    2.0
+   ],
+   "within": 1.0,
+   "before": 20
+  },
+  {
+   "name": "(F1b) and up there: above 1.5 m at the end (`near` is 2-D, CE-3712)",
+   "on": "field",
+   "who": "Blue Climber",
+   "path": "SimTransform.Position.2",
+   "op": ">",
+   "value": 1.5,
+   "atEnd": true
+  },
+  {
+   "name": "(R1) Blue Climber is never UPRIGHT on the trench's edge: never standing between 0.8 and 1.8 m (the boards are at 0.5, the ground at 2.0 - the crossing keeps him low, V-trench VT-17)",
+   "never": {
+    "on": "field",
+    "who": "Blue Climber",
+    "path": "StanceStatus.CurrentStance",
+    "op": "==",
+    "value": "Standing",
+    "also": [
+     {
+      "path": "SimTransform.Position.2",
+      "op": ">",
+      "value": 0.8
+     },
+     {
+      "path": "SimTransform.Position.2",
+      "op": "<",
+      "value": 1.8
+     }
+    ]
+   }
+  },
+  {
+   "name": "(R2) Blue Climber is never under the boards (below 0.3 m)",
+   "never": {
+    "on": "field",
+    "who": "Blue Climber",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": 0.3
+   }
+  }
+ ]
+}

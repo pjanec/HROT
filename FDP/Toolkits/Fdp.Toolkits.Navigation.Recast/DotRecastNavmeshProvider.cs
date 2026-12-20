@@ -441,6 +441,14 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
     }
 
     // ⭐ CE-3427 — the navmesh's cost per query kind (docs/DESIGN_Scale_Rig.md §6)
+    /// <summary>⭐ CE-13062 — is <paramref name="linkRef"/> an off-mesh connection carrying the CLIMB flag (an earthwork's edge, <c>ClimbLinks</c>)?</summary>
+    private static bool IsClimbLink(DtNavMesh nav, long linkRef)
+    {
+        if (linkRef == 0) return false;
+        nav.GetTileAndPolyByRefUnsafe(linkRef, out _, out var poly);
+        return poly != null && (poly.flags & Fdp.Toolkit.Navigation.NavPolyFlags.Climb) != 0;
+    }
+
     private static readonly int S_Sample = Fdp.Toolkit.Diagnostics.QueryTimings.Slot("nav.SampleNavmeshPoints");
     private static readonly int S_PathCosts = Fdp.Toolkit.Diagnostics.QueryTimings.Slot("nav.PathCosts");
     private static readonly int S_PlanPath = Fdp.Toolkit.Diagnostics.QueryTimings.Slot("nav.PlanPath");
@@ -740,8 +748,10 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
                     Position  = ToVector3(straightBuf[i].pos),
                     // ⭐ Stage 5c — a corner on a doorway polygon is a door crossing (N4: carried to the agent in 5d)
                     // ⭐ CE-4623 AB-6 — a point where the corridor takes an off-mesh JUMP link is a jump waypoint
+                    // ⭐ CE-13062 (V-trench VT-11) — and one whose link is a CLIMB (an earthwork's edge, NavPolyFlags.Climb) is a climb waypoint: the walker runs the climb there
                     Traversal = filter.DoorOf(straightBuf[i].refs) >= 0 ? TraversalKind.Door
-                        : (straightBuf[i].flags & DtStraightPathFlags.DT_STRAIGHTPATH_OFFMESH_CONNECTION) != 0 ? TraversalKind.Jump : TraversalKind.Walk,
+                        : (straightBuf[i].flags & DtStraightPathFlags.DT_STRAIGHTPATH_OFFMESH_CONNECTION) != 0
+                            ? (IsClimbLink(ls.NavMesh, straightBuf[i].refs) ? TraversalKind.Climb : TraversalKind.Jump) : TraversalKind.Walk,
                 };
             }
             return count;
