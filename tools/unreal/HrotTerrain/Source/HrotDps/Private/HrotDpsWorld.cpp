@@ -375,6 +375,7 @@ bool UHrotDpsWorld::Start(int32 Domain, const FString& Partition)
 	Sub(TEXT("DPS_BuildingDamage"), &UHrotDpsWorld::OnBuildingDamage);   // U-20
 	Sub(TEXT("DPS_SolidCollapse"), &UHrotDpsWorld::OnSolidCollapse);     // T-101: garages, sheds
 	Sub(TEXT("DPS_DoorState"), &UHrotDpsWorld::OnDoorState);   // DD-041
+	Sub(TEXT("DPS_BuildingPanels"), &UHrotDpsWorld::OnBuildingPanels);   // U-37 (DD-044): scenario buildings from their walls
 	Sub(TEXT("DPS_TerrainPart"), &UHrotDpsWorld::OnTerrainPart);   // U-30 live (CE-13041): trench boards, thin roofs, nets
 	Sub(TEXT("DPS_HeightPatch"), &UHrotDpsWorld::OnHeightPatch);   // U-21 (DD-036): the scenario's reshaped ground + dug soil
 	Sub(TEXT("DPS_GroundDamage"), &UHrotDpsWorld::OnGroundDamage);   // U-21: the craters
@@ -1992,6 +1993,39 @@ void UHrotDpsWorld::OnTerrainPart(const FHrotDpsSample& S)
 	if (bNet) { TArray<FString> Cells; FelledRaw.GetKeys(Cells); for (const FString& C : Cells) ApplyFelledCell(C); }   // U-33: a tear that came first
 }
 
+void UHrotDpsWorld::OnBuildingPanels(const FHrotDpsSample& S)
+{
+	// U-37 (gateway DD-044, HROT CE-3708): keyed by Key (a chunk `<key>#k` is its own sample, self-contained); a disposed key carries only the key
+	const SimNetGateway_Protocol_DdsPlayer_BuildingPanels& D = *static_cast<const SimNetGateway_Protocol_DdsPlayer_BuildingPanels*>(S.Data);
+	const FString Key = UTF8_TO_TCHAR(D.Key);
+	if (!(S.bValid && S.bAlive)) { if (BuildingPanels.Remove(Key)) PartsChangedAt = RealNow(); return; }
+	FBuildingIn B; B.Label = UTF8_TO_TCHAR(D.Label);
+	for (uint32 I = 0; I < D.Panels._length; ++I)
+	{
+		const auto& Q = D.Panels._buffer[I];
+		FPanelIn P; P.A = FVector2d(Q.AX, Q.AY); P.B = FVector2d(Q.BX, Q.BY); P.Base = Q.Base; P.Top = Q.Top; P.Thickness = Q.Thickness;
+		P.Material = UTF8_TO_TCHAR(Q.Material); P.OpeningsFirst = Q.OpeningsFirst; P.OpeningsCount = Q.OpeningsCount;
+		B.Panels.Add(MoveTemp(P));
+	}
+	for (uint32 I = 0; I < D.Openings._length; ++I)
+	{
+		const auto& Q = D.Openings._buffer[I];
+		FOpeningIn O; O.Kind = uint8(Q.Kind); O.At = Q.At; O.Width = Q.Width; O.Sill = Q.Sill; O.Head = Q.Head; O.bGlazed = Q.Glazed;
+		B.Openings.Add(O);
+	}
+	for (uint32 I = 0; I < D.Walkables._length; ++I)
+	{
+		const auto& Q = D.Walkables._buffer[I];
+		FWalkIn Wk; Wk.Kind = uint8(Q.Kind); Wk.VerticesFirst = Q.VerticesFirst; Wk.VerticesCount = Q.VerticesCount; Wk.TrianglesFirst = Q.TrianglesFirst; Wk.TrianglesCount = Q.TrianglesCount;
+		B.Walkables.Add(Wk);
+	}
+	for (uint32 I = 0; I < D.Vertices._length; ++I) B.Vertices.Add(FVector3d(D.Vertices._buffer[I].X, D.Vertices._buffer[I].Y, D.Vertices._buffer[I].Z));
+	for (uint32 I = 0; I < D.Triangles._length; ++I) B.Triangles.Add(D.Triangles._buffer[I]);
+	BuildingPanels.Add(Key, MoveTemp(B));
+	PartsChangedAt = RealNow();
+	Count(TEXT("building panels"));
+}
+
 void UHrotDpsWorld::TickParts(double)
 {
 	// U-30 live: the same prisms as the offline mesher (scripts/unreal/hrot_parts_mesh.py) - a slab's corners are its TOP (boards drawn 5 cm thick,
@@ -2028,9 +2062,13 @@ void UHrotDpsWorld::TickParts(double)
 		}
 		Ground()->SetBuried(MoveTemp(Rows));
 	}
-	if (TerrainParts.IsEmpty()) return;
+	if (TerrainParts.IsEmpty() && BuildingPanels.IsEmpty()) return;
+	// U-37: the labels HROT sends as walls (DPS_BuildingPanels) - never their solid block, their bunker dress or a buried volume's plank shell
+	TSet<FString> Paneled;
+	for (const TPair<FString, FBuildingIn>& It : BuildingPanels) Paneled.Add(It.Value.Label);
 	struct FSec { TArray<FVector> V; TArray<int32> T; TArray<FVector> N; TArray<FVector2D> UV; };
-	FSec Sec[6];   // 0 floor, 1 roof (the ground's look), 2 net, 3 other, 4 camouflage net, 5 a bunker's plank walls (U-34)
+	constexpr int32 NSec = 11;
+	FSec Sec[NSec];   // 0 floor, 1 roof (the ground's look), 2 net, 3 other, 4 camouflage net, 5 a bunker's plank walls (U-34); U-37 walls: 6 brick, 7 plaster (concrete), 8 old plaster (any other), 9 glass, 10 window frame
 	auto SlotOf = [](const FString& M) { return M == TEXT("boards") ? 0 : (M == TEXT("branches") || M == TEXT("log-earth")) ? 1 : M == TEXT("anti-drone-net") ? 2 : M == TEXT("camo-net") ? 4 : 3; };
 	// U-33: a net is a SHEET (UVs in metres: the material's lattice at true scale), never a box; the vertex at HROT (x, y, z)
 	auto Vtx = [this](FSec& S, const FVector3d& Q, double U, double Vv, const FVector& Nrm)
@@ -2057,7 +2095,9 @@ void UHrotDpsWorld::TickParts(double)
 		const FVector U[4] = { HrotDpsMotion::ToUnreal(A, OriginCm), HrotDpsMotion::ToUnreal(B, OriginCm), HrotDpsMotion::ToUnreal(C, OriginCm), HrotDpsMotion::ToUnreal(Dd, OriginCm) };
 		const FVector Nrm = FVector::CrossProduct(U[2] - U[0], U[1] - U[0]).GetSafeNormal();
 		const int32 Base = S.V.Num();
-		for (const FVector& X : U) { S.V.Add(X); S.N.Add(Nrm); S.UV.Add(FVector2D(X.X / 200.0, X.Y / 200.0)); }
+		// UVs in 2 m: plan X, Y on a flat face; along the face and up on a steep one (U-37: a wall's texture is not streaked down its height)
+		const bool bFlat = FMath::Abs(Nrm.Z) > 0.7;
+		for (const FVector& X : U) { S.V.Add(X); S.N.Add(Nrm); S.UV.Add(bFlat ? FVector2D(X.X / 200.0, X.Y / 200.0) : FVector2D((X.X * -Nrm.Y + X.Y * Nrm.X) / 200.0, -X.Z / 200.0)); }
 		S.T.Append({ Base, Base + 1, Base + 2, Base, Base + 2, Base + 3 });
 	};
 	// a pole: a thin square post (8 cm) from Z0 to Z1 - look only (HROT models no supports; a net floating in the air reads wrong)
@@ -2073,6 +2113,27 @@ void UHrotDpsWorld::TickParts(double)
 	};
 	// both windings: a room is seen from inside (buried) and from outside
 	auto Quad2 = [&](FSec& S, const FVector3d& A, const FVector3d& B, const FVector3d& C, const FVector3d& Dd) { Quad(S, A, B, C, Dd); Quad(S, Dd, C, B, A); };
+	// U-37: ONE face of a flat triangle, facing up (a floor, a stair) or down (a ceiling seen from the room) - two coplanar faces of a two-sided
+	// material fight (measured: the dugout room's floor drew black); the HROT winding is made counter-clockwise from above for an up face
+	auto Tri1 = [this](FSec& S, FVector3d A, FVector3d B, FVector3d C, bool bUp)
+	{
+		const double Cz = (B.X - A.X) * (C.Y - A.Y) - (B.Y - A.Y) * (C.X - A.X);
+		if ((Cz > 0) != bUp) Swap(B, C);
+		const FVector Nrm = bUp ? FVector::UpVector : FVector::DownVector;
+		const int32 Base = S.V.Num();
+		for (const FVector3d& Q : { A, B, C }) { const FVector X = HrotDpsMotion::ToUnreal(Q, OriginCm); S.V.Add(X); S.N.Add(Nrm); S.UV.Add(FVector2D(X.X / 200.0, X.Y / 200.0)); }
+		S.T.Append({ Base, Base + 1, Base + 2 });
+	};
+	// U-37: the drawn ground's height (Unreal cm) under a HROT point - the landscape's collision plus the scenario's reshaping (a trench); a
+	// buried volume's ceiling over it is open to the sky (the side dugout's steps in the trench wall's notch) and is not drawn
+	auto GroundCmAt = [&](const FVector3d& Q, double& OutZ)
+	{
+		const FVector Flat = HrotDpsMotion::ToUnreal(FVector3d(Q.X, Q.Y, 0.0), OriginCm);
+		TArray<FHitResult> Hits;
+		W->LineTraceMultiByObjectType(Hits, FVector(Flat.X, Flat.Y, OriginCm.Z + 50000.0), FVector(Flat.X, Flat.Y, OriginCm.Z - 50000.0), FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionQueryParams(SCENE_QUERY_STAT(HrotCeilingGround), false));
+		for (const FHitResult& H : Hits) if (Cast<ALandscapeProxy>(H.GetActor())) { OutZ = H.ImpactPoint.Z + GroundChangeCmAt(H.ImpactPoint); return true; }
+		return false;
+	};
 	int32 Nets = 0, Torn = 0, Bunkers = 0, Buried = 0;
 	for (const TPair<FString, FPartIn>& It : TerrainParts)
 	{
@@ -2087,17 +2148,20 @@ void UHrotDpsWorld::TickParts(double)
 			const double Zf = P.BaseZ, Zc = P.BaseZ + P.Height;
 			const int32 At = It.Key.Find(TEXT("/buried/"), ESearchCase::CaseSensitive, ESearchDir::FromEnd);
 			const FPartIn* Owner = At > 0 ? TerrainParts.Find(It.Key.Left(At)) : nullptr;
-			const bool bShell = !(Owner && Owner->Template == TEXT("bunker"));
+			const bool bShell = !(Owner && Owner->Template == TEXT("bunker")) && !(At > 0 && Paneled.Contains(It.Key.Left(At)));   // U-37: its own walls come as panels
 			if (T)
 				for (const UE::Geometry::FIndex3i& Tr : *T)
 				{
-					auto Tri = [&](FSec& S, double Z)
+					auto Tri = [&](FSec& S, double Z, bool bUp)
 					{
 						const FVector3d A(R[Tr.A].X, R[Tr.A].Y, Z), B(R[Tr.B].X, R[Tr.B].Y, Z), C(R[Tr.C].X, R[Tr.C].Y, Z);
-						Quad2(S, A, B, C, C);   // a degenerate quad = the triangle, both faces
+						Tri1(S, A, B, C, bUp);
 					};
-					Tri(Sec[5], Zc - 0.03);
-					if (bShell) Tri(Sec[0], Zf + 0.02);
+					double Gz = 0.0;
+					const FVector3d Mid((R[Tr.A] + R[Tr.B] + R[Tr.C]) / 3.0);
+					const double CeilCm = HrotDpsMotion::ToUnreal(FVector3d(0, 0, Zc - 0.03), OriginCm).Z;
+					if (!GroundCmAt(Mid, Gz) || CeilCm < Gz - 5.0) Tri(Sec[5], Zc - 0.03, false);   // U-37: none where the volume is open to the sky
+					if (bShell) Tri(Sec[0], Zf + 0.02, true);
 				}
 			if (bShell)
 				for (int32 I = 0; I < R.Num(); ++I)
@@ -2108,6 +2172,8 @@ void UHrotDpsWorld::TickParts(double)
 			++Buried;
 			continue;
 		}
+		if (P.Kind == uint8(SimNetGateway_Protocol_DdsPlayer_TerrainPartKindBuilding) && Paneled.Contains(It.Key))
+			continue;   // U-37: drawn from its walls below
 		if (P.Kind == uint8(SimNetGateway_Protocol_DdsPlayer_TerrainPartKindBuilding) && BuriedOwners.Contains(It.Key) && P.Template != TEXT("bunker"))
 			continue;   // U-35: a buried building is not a solid block - its volume's shell is drawn above
 		if (P.Template == TEXT("bunker") && P.Points.Num() >= 4)
@@ -2209,15 +2275,98 @@ void UHrotDpsWorld::TickParts(double)
 		FSec& SideS = P.Material == TEXT("log-earth") ? Sec[5] : S;   // U-34: a log-earth roof's sides are its timber (planks), its top the ground's look
 		for (int32 I = 0; I < Top.Num(); ++I) { const int32 J = (I + 1) % Top.Num(); Quad(SideS, Bot[I], Bot[J], Top[J], Top[I]); }
 	}
+	// U-37 — the BUILDINGS HROT sends as walls (DD-044): each panel a wall of its thickness from A to B, Base..Top, its openings cut through
+	// (reveals at the cuts), a window's frame and glass in the wall's middle plane - the offline importer's build_panels (scripts/terrain_look.py),
+	// so a scenario house looks like a terrain house; each walkable (floor slab, stair, ramp) its triangles, both faces. Door leaves: not yet (the
+	// doorway is open; DD-041's leaves are built for the terrain's houses only)
+	int32 PanelWalls = 0, PanelOpenings = 0, PanelWalks = 0;
+	auto WallSec = [](const FString& M) { return (M == TEXT("log-earth") || M == TEXT("timber")) ? 5 : M == TEXT("brick") ? 6 : M == TEXT("concrete") ? 7 : 8; };
+	for (const TPair<FString, FBuildingIn>& It : BuildingPanels)
+	{
+		const FBuildingIn& Bd = It.Value;
+		for (const FPanelIn& P : Bd.Panels)
+		{
+			const FVector2d E2 = P.B - P.A; const double L = E2.Size();
+			if (L < 1e-3 || P.Top - P.Base < 1e-3) continue;
+			const FVector2d E = E2 / L, Nn(E.Y, -E.X); const double H = FMath::Max(double(P.Thickness), 0.05) * 0.5;
+			const double Z0 = P.Base, Z1 = P.Top;
+			auto Pt = [&](double U, double Sd, double Z) { const FVector2d Q = P.A + E * U + Nn * (H * Sd); return FVector3d(Q.X, Q.Y, Z); };
+			FSec& S = Sec[WallSec(P.Material)];
+			struct FHole { double U0, U1, H0, H1; const FOpeningIn* O; };
+			TArray<FHole, TInlineAllocator<8>> Holes;
+			for (int32 K = 0; K < P.OpeningsCount; ++K)
+			{
+				const int32 Oi = P.OpeningsFirst + K;
+				if (!Bd.Openings.IsValidIndex(Oi)) continue;
+				const FOpeningIn& O = Bd.Openings[Oi];
+				const double U0 = FMath::Max(double(O.At), 0.0), U1 = FMath::Min(double(O.At + O.Width), L), H0 = FMath::Max(double(O.Sill), Z0), H1 = FMath::Min(double(O.Head), Z1);
+				if (U1 - U0 > 0.05 && H1 - H0 > 0.05) Holes.Add({ U0, U1, H0, H1, &O });
+			}
+			// the panel rectangle minus the holes: vertical strips at every hole edge, each strip's free height intervals (terrain_look._free_rects)
+			TArray<double, TInlineAllocator<16>> Xs; Xs.Add(0.0); Xs.Add(L);
+			for (const FHole& Hh : Holes) { Xs.Add(FMath::Clamp(Hh.U0, 0.0, L)); Xs.Add(FMath::Clamp(Hh.U1, 0.0, L)); }
+			Xs.Sort();
+			for (int32 I = 0; I + 1 < Xs.Num(); ++I)
+			{
+				const double Ua = Xs[I], Ub = Xs[I + 1];
+				if (Ub - Ua < 1e-4) continue;
+				const double Um = (Ua + Ub) * 0.5;
+				TArray<TPair<double, double>, TInlineAllocator<8>> Cut;
+				for (const FHole& Hh : Holes) if (Hh.U0 < Um && Um < Hh.U1) Cut.Add({ Hh.H0, Hh.H1 });
+				Cut.Sort([](const TPair<double, double>& X, const TPair<double, double>& Y) { return X.Key < Y.Key; });
+				double Z = Z0;
+				auto Face = [&](double Za, double Zb) { for (double Sd : { 1.0, -1.0 }) { if (Sd > 0) Quad(S, Pt(Ua, Sd, Za), Pt(Ub, Sd, Za), Pt(Ub, Sd, Zb), Pt(Ua, Sd, Zb)); else Quad(S, Pt(Ua, Sd, Zb), Pt(Ub, Sd, Zb), Pt(Ub, Sd, Za), Pt(Ua, Sd, Za)); } };
+				for (const TPair<double, double>& C : Cut) { if (C.Key > Z + 1e-4) Face(Z, FMath::Min(C.Key, Z1)); Z = FMath::Max(Z, C.Value); }
+				if (Z < Z1 - 1e-4) Face(Z, Z1);
+			}
+			// the caps joining the two faces: both ends, the top, every reveal (two-sided: either winding shows from either side)
+			auto CapV = [&](double U, double Za, double Zb) { Quad2(S, Pt(U, 1, Za), Pt(U, -1, Za), Pt(U, -1, Zb), Pt(U, 1, Zb)); };
+			auto CapH = [&](double Ua, double Ub, double Z) { Quad2(S, Pt(Ua, 1, Z), Pt(Ub, 1, Z), Pt(Ub, -1, Z), Pt(Ua, -1, Z)); };
+			CapV(0.0, Z0, Z1); CapV(L, Z0, Z1); CapH(0.0, L, Z1);
+			for (const FHole& Hh : Holes)
+			{
+				CapV(Hh.U0, Hh.H0, Hh.H1); CapV(Hh.U1, Hh.H0, Hh.H1); CapH(Hh.U0, Hh.U1, Hh.H1);
+				if (Hh.H0 > Z0 + 1e-3) CapH(Hh.U0, Hh.U1, Hh.H0);
+				if (Hh.O->Kind == uint8(SimNetGateway_Protocol_DdsPlayer_BuildingOpeningKindWindow))
+				{
+					const double F = 0.06;
+					const double Fr[4][4] = { { Hh.U0, Hh.U1, Hh.H0, Hh.H0 + F }, { Hh.U0, Hh.U1, Hh.H1 - F, Hh.H1 }, { Hh.U0, Hh.U0 + F, Hh.H0 + F, Hh.H1 - F }, { Hh.U1 - F, Hh.U1, Hh.H0 + F, Hh.H1 - F } };
+					for (const auto& R : Fr) Quad2(Sec[10], Pt(R[0], 0, R[2]), Pt(R[1], 0, R[2]), Pt(R[1], 0, R[3]), Pt(R[0], 0, R[3]));
+					if (Hh.O->bGlazed) Quad2(Sec[9], Pt(Hh.U0 + F, 0, Hh.H0 + F), Pt(Hh.U1 - F, 0, Hh.H0 + F), Pt(Hh.U1 - F, 0, Hh.H1 - F), Pt(Hh.U0 + F, 0, Hh.H1 - F));
+				}
+				++PanelOpenings;
+			}
+			++PanelWalls;
+		}
+		// the walkables: floors, stairs, landings, a flat roof - HROT's triangles (indices into the walkable's own vertex run), the top face, 2 cm up
+		// so a buried room's floor is not lost in the cut ground; boards in a buried building (the trench floor's look), the planks elsewhere
+		const bool bBuriedBd = BuriedOwners.Contains(Bd.Label);
+		for (const FWalkIn& Wk : Bd.Walkables)
+		{
+			FSec& S = Sec[bBuriedBd ? 0 : 5];
+			for (int32 T = 0; T + 2 < Wk.TrianglesCount; T += 3)
+			{
+				const int32 Ti = Wk.TrianglesFirst + T;
+				if (!Bd.Triangles.IsValidIndex(Ti + 2)) break;
+				const int32 Ia = Wk.VerticesFirst + Bd.Triangles[Ti], Ib = Wk.VerticesFirst + Bd.Triangles[Ti + 1], Ic = Wk.VerticesFirst + Bd.Triangles[Ti + 2];
+				if (!Bd.Vertices.IsValidIndex(Ia) || !Bd.Vertices.IsValidIndex(Ib) || !Bd.Vertices.IsValidIndex(Ic)) continue;
+				const FVector3d Up(0, 0, 0.02);
+				Tri1(S, Bd.Vertices[Ia] + Up, Bd.Vertices[Ib] + Up, Bd.Vertices[Ic] + Up, true);
+			}
+			++PanelWalks;
+		}
+	}
 	FActorSpawnParameters SP; SP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 	AActor* A = W->SpawnActor<AActor>(AActor::StaticClass(), FTransform::Identity, SP);
 	UProceduralMeshComponent* M = NewObject<UProceduralMeshComponent>(A, TEXT("TerrainParts"));
 	A->SetRootComponent(M);
-	static const TCHAR* Mats[6] = { TEXT("/Game/Hrot/MI_HrotTrenchFloor.MI_HrotTrenchFloor"), TEXT("/Game/Hrot/MI_HrotBranchRoof.MI_HrotBranchRoof"),
+	static const TCHAR* Mats[NSec] = { TEXT("/Game/Hrot/MI_HrotTrenchFloor.MI_HrotTrenchFloor"), TEXT("/Game/Hrot/MI_HrotBranchRoof.MI_HrotBranchRoof"),
 		TEXT("/Game/Hrot/M_HrotNet.M_HrotNet"), TEXT("/Game/Hrot/M_HrotPartOther.M_HrotPartOther"), TEXT("/Game/Hrot/M_HrotCamoNet.M_HrotCamoNet"),   // U-33: the nets masked
-		TEXT("/Game/Fab/Megascans/Surfaces/Wooden_Planks_ub1obimfw/Medium/ub1obimfw_tier_2/Materials/MI_ub1obimfw.MI_ub1obimfw") };   // U-34: a bunker's plank walls
+		TEXT("/Game/Fab/Megascans/Surfaces/Wooden_Planks_ub1obimfw/Medium/ub1obimfw_tier_2/Materials/MI_ub1obimfw.MI_ub1obimfw"),   // U-34: a bunker's plank walls
+		TEXT("/Game/Hrot/MI_Hrot_Brick.MI_Hrot_Brick"), TEXT("/Game/Hrot/MI_Hrot_Plaster.MI_Hrot_Plaster"), TEXT("/Game/Hrot/MI_Hrot_OldPlaster.MI_Hrot_OldPlaster"),   // U-37: the look level's house walls (hrot_look.step_buildings)
+		TEXT("/Game/Hrot/M_HrotGlass.M_HrotGlass"), TEXT("/Game/Hrot/M_HrotFrame.M_HrotFrame") };
 	int32 Tris = 0;
-	for (int32 K = 0; K < 6; ++K)
+	for (int32 K = 0; K < NSec; ++K)
 	{
 		if (Sec[K].T.IsEmpty()) continue;
 		M->CreateMeshSection_LinearColor(K, Sec[K].V, Sec[K].T, Sec[K].N, Sec[K].UV, {}, {}, false);
@@ -2238,9 +2387,9 @@ void UHrotDpsWorld::TickParts(double)
 #endif
 	PartsActor = A;
 	for (const TPair<FString, FPartIn>& It : TerrainParts)
-		if (It.Value.Template == TEXT("bunker") && !BuriedOwners.Contains(It.Key)) { FString Key = It.Key; Key.RemoveFromEnd(TEXT("/0")); DressBunker(A, Key, It.Value); }
-	UE_LOG(LogHrotDpsWorld, Display, TEXT("terrain parts: %d drawn, %d triangles (%d net parts, %d torn bays, %d bunkers, %d buried volumes, %d buried buildings)"),
-		TerrainParts.Num(), Tris, Nets, Torn, Bunkers, Buried, BuriedOwners.Num());
+		if (It.Value.Template == TEXT("bunker") && !BuriedOwners.Contains(It.Key) && !Paneled.Contains(It.Key)) { FString Key = It.Key; Key.RemoveFromEnd(TEXT("/0")); DressBunker(A, Key, It.Value); }
+	UE_LOG(LogHrotDpsWorld, Display, TEXT("terrain parts: %d drawn, %d triangles (%d net parts, %d torn bays, %d bunkers, %d buried volumes, %d buried buildings); building panels: %d samples, %d labels, %d walls, %d openings, %d walkables"),
+		TerrainParts.Num(), Tris, Nets, Torn, Bunkers, Buried, BuriedOwners.Num(), BuildingPanels.Num(), Paneled.Num(), PanelWalls, PanelOpenings, PanelWalks);
 	Count(TEXT("terrain parts drawn"));
 }
 
