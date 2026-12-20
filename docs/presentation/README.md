@@ -20,7 +20,7 @@ This is for anyone building the final presentation or video, a person or an auth
 | deliverable | audience | what it is | where |
 |---|---|---|---|
 | **Detailed deck**: 34 infographics | engineers: integrators and CGF developers | architecture, interfaces, behaviour library, data model, capabilities | [`diagrams/`](diagrams/) |
-| **Management deck**: 9 infographics | technical managers | the [README](../../README.md) told visually, one idea per slide | [`mgmt/`](mgmt/), indexed in [`mgmt/README.md`](mgmt/README.md) |
+| **Management deck**: 10 infographics | technical managers | the [README](../../README.md) told visually, one idea per slide | [`mgmt/`](mgmt/), indexed in [`mgmt/README.md`](mgmt/README.md) |
 | **Screenplay / storyboard** for the video | engineers (the detailed story) | every take in order: its type, what is on screen, and the subtitle cards | [`SCREENPLAY_HROT.md`](SCREENPLAY_HROT.md) |
 | **Editor tutorial** — a house defence on demo-city-green | military authors (technical, not developers) | the takes, the exact gestures and the subtitles for T1 / T1b / T2; which takes are blocked and by what | [`TUTORIAL_Editor_House_Defence.md`](TUTORIAL_Editor_House_Defence.md) |
 | **Narration** | a TTS voice for the video | one spoken paragraph per slide, in the page's order, machine-readable (`###` id, `slide:` line, text) | [`NARRATION.md`](NARRATION.md) |

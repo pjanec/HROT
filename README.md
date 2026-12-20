@@ -321,6 +321,23 @@ scenarios.
 
 ---
 
+## Built for development with AI agents
+
+HROT was built from the ground up for automated testing and for development by AI agents. Adding a new feature or a new behaviour is fast and
+safe: the unit tests and the feature-test scenarios catch any change that would break something that already works, so nothing breaks unnoticed.
+
+| | |
+|---|---|
+| ✅ **Every feature proves itself** | each feature ships its own unit tests and a set of feature-test scenarios (over 600 today) whose expected outcome is stated as machine-checked conditions — a feature is done only when its scenarios pass |
+| ✅ **Regressions cannot slip through** | the scenarios stay in the suite as regression tests, so a new feature that breaks an old one turns its scenarios red at once |
+| ✅ **Judged by machine, not by eye** | a scenario's verdict comes from its checks and its recording, never from a person or an agent reading a log — the same answer every run |
+| ✅ **Safe in parallel** | automatic checks catch the mistakes that would break the deterministic parallel simulation the moment the code is written |
+| ✅ **Agents drive the whole product** | an AI agent can author scenarios, run the editor headless, drive the real user interface and read back the running simulation over its debug API |
+
+⇒ Extending the engine is easy and safe, maintenance is cheap, and new features and behaviours are integrated very quickly.
+
+---
+
 ## Under the hood
 
 .NET 8 on Windows and Linux · a cache-friendly entity-component core with no allocation on the frame path · CycloneDDS

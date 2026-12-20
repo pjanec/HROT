@@ -868,9 +868,10 @@ namespace Hrot.AI.Behaviors.Brains
                 ? threat.Entity : EqsTacticsNodes.FirstAllowedRemembered(world, self, hurtableOnly: true);
         }
 
-        /// <summary>⭐ <c>CE-8317</c> — can his weapons hurt this target (<c>ThreatDanger.ICanHurt</c>; no TKB ⇒ yes).</summary>
-        private static bool Hurtable(EntityRepository world, Entity self, Entity target)
-            => Fdp.Toolkit.Perception.ThreatDanger.ICanHurt(world, PostureNodes.Tkb(world), self, target);
+        /// <summary>⭐ <c>CE-8317</c> — can his weapons hurt this target (<c>ThreatDanger.ICanHurt</c>; no TKB ⇒ yes). ⭐⭐ <c>CE-13075</c> (Drone War
+        /// §6.4) — and never an aircraft he may not fire at (<c>AirDefenceWeapons.MayNotFireAtAircraft</c>, the executor's own gate): 📐 cc-battalion,
+        /// the firefight lock took a recon drone 275–301 m out and PKM men fired at it.</summary>
+        private static bool Hurtable(EntityRepository world, Entity self, Entity target) => PostureNodes.MayShoot(world, self, target);
 
         /// <summary>A burst of <c>BlindRounds</c> at the freshest evidence (D13) + <c>BlindAimHeight</c>; false = nowhere known.</summary>
         private static bool StartBurst(ref PeekAndFireState ws, in PeekAndFireParams p, Entity self, EntityRepository world, in ThreatAim threat)
@@ -882,10 +883,16 @@ namespace Hrot.AI.Behaviors.Brains
             //   strike it, give him away and spend the aim the 6th sense laid (CE-2583). The peek is a LOOK: back down, the weapon toward the
             //   sound, an aimed round when he SEES him. 📐 bd-sixth-sense-clear: the posted defender upstairs burst at the attacker heard 5.4 m
             //   off on the stair — the slab stopped both rounds — and the attacker came up and saw him first. ⭐ Positions only (R-2037).
+            bool throughAnOpening = HeardThroughAnOpening(world, self, slotId);
             if (world.HasComponent<SimTransform>(self)
                 && (threat.IsPoint || threat.Entity.IsNull || !SightNow.Sees(world, self, threat.Entity))
-                && !HeardThroughAnOpening(world, self, slotId)   // ⭐ CE-4991 — a sound heard through an opening is placed AT the opening: the man is beyond it
+                && !throughAnOpening   // ⭐ CE-4991 — a sound heard through an opening is placed AT the opening: the man is beyond it
                 && Fdp.Toolkit.Utility.StandardInputs.CloseUnseen(world.GetComponentRO<SimTransform>(self).Position, at)) return false;
+            // ⭐⭐ CE-2592 — and the burst goes OUT THROUGH the opening toward him, never at the opening itself: 📐 tut-4-defend-area, the posted
+            //   automatic rifleman fired 10 blind rounds at a point 1–6 m from his muzzle (his own window) — every one into the slab, a wall panel
+            //   or a tree; not one left the house. ⭐ Positions only (R-2037): the line from him through the opening
+            if (throughAnOpening && world.HasComponent<SimTransform>(self))
+                at = BeyondTheOpening(world.GetComponentRO<SimTransform>(self).Position, at);
             // ⭐ CE-2326 (R-3030; Peek and Fire §11.6a) — a body last SEEN there: the round names it (his feet + the stance he was seen in)
             //   and the muscle aims it — his chest, or the band that showed over a cover. Heard only (no stance): the spot + the height.
             byte stance = SeenStanceOf(world, self, slotId);
@@ -898,6 +905,21 @@ namespace Hrot.AI.Behaviors.Brains
             ws.Phase = PeekPhase.Blind;
             ws.BlindAt = (SimInstant)(Now(world));   // ⭐ CE-2328
             return true;
+        }
+
+        /// <summary>⭐ <c>CE-2592</c> — how far beyond an opening (m) a blind burst at a sound heard through it is aimed: the line from him through
+        /// the opening, at the opening's height, carried out toward where the sound came from.</summary>
+        public const float BeyondOpeningMetres = 40f;
+
+        /// <summary>⭐ <c>CE-2592</c> — <paramref name="opening"/> carried <see cref="BeyondOpeningMetres"/> on along the horizontal line from
+        /// <paramref name="from"/> through it; unchanged when he stands in it (no direction).</summary>
+        internal static Vector3 BeyondTheOpening(Vector3 from, Vector3 opening)
+        {
+            var d = new Vector2(opening.X - from.X, opening.Y - from.Y);
+            float len = d.Length();
+            if (len < 0.1f) return opening;
+            d /= len;
+            return new Vector3(opening.X + d.X * BeyondOpeningMetres, opening.Y + d.Y * BeyondOpeningMetres, opening.Z);
         }
 
         /// <summary>⭐ <c>CE-4991</c> — the memory slot <paramref name="slotId"/> is a sound heard THROUGH AN OPENING (<c>TargetMemory.IsHeardThroughAnOpening</c>):

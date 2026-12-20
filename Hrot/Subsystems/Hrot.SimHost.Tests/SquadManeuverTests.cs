@@ -136,6 +136,23 @@ namespace Hrot.SimHost.Tests
                 foreach (var (site, payload) in Surveys) AnswerSurvey(site, payload);
                 AnswerSurvey(SquadDefendPlay.FrameSite, FrameSurvey);
                 AnswerSurvey(SquadDefendPlay.CoverageSite, CoverageSurvey);
+                AnswerHoles();
+            }
+
+            /// <summary>⭐ <c>CE-13015</c> (DA-107) — the answer the defence's fighting-position ask gets at once (standing in for SimHost's solve):
+            /// none by default (no trench, no foxhole); null = never answered (the ask's timeout).</summary>
+            public Vector3[]? Holes = Array.Empty<Vector3>();
+
+            private void AnswerHoles()
+            {
+                if (Holes == null) return;
+                var child = Fdp.Toolkit.Spatial.Eqs.EqsChildSensor.Find(Repo, Commander, SquadDefendPlay.HoleSite);
+                if (child.IsNull || !Repo.IsAlive(child) || !Repo.HasComponent<Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer>(child)
+                    || Repo.GetComponentRO<Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer>(child).IsReady) return;
+                var buf = new Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer { Count = Holes.Length, LastUpdateTick = 7 };
+                for (int i = 0; i < Holes.Length; i++)
+                    buf.GetSpanRW()[i] = new Fdp.Toolkit.Spatial.Eqs.EqsResult { PositionX = Holes[i].X, PositionY = Holes[i].Y, PositionZ = Holes[i].Z, Score = 1f - i * 0.1f };
+                Repo.SetComponent(child, buf);
             }
 
             /// <summary>⭐ <c>CE-2373</c> D-2m — the answer the all-round defence's coverage fan gets at once: empty by default (no rays ⇒ every
@@ -1545,6 +1562,33 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(BehaviorNames.SquadShelterFromAir, s.TaskName);
             Seconds(s, SquadShelterFromAirBehavior.ClearSeconds + 1);                                                         // the sky clear
             Assert.Equal(BehaviorNames.BoundingOverwatch, s.TaskName);
+        }
+
+        /// <summary>⭐ <c>CE-13057</c> ① (R-4416, Trench Fighting §13.2) — A SQUAD IN A GROUND FIGHT KEEPS FIGHTING when a drone is sensed: on contact
+        /// it reacts (Contact urgency, which the drone row's UnderFire would interrupt), and a drone sensed mid-fight sends NO man to shelter; quiet for <c>GroundFightConditions.Seconds</c>, the drone row
+        /// is the squad's again. 🔴 Red-proof: the guard removed ⇒ SquadShelterFromAir mid-fight.</summary>
+        [Fact]
+        public void CE13057_ASquadInAGroundFight_KeepsFighting_WhenADroneIsSensed()
+        {
+            var s = new Squad(members: 4);
+            s.Order("{\"Objective\":[0,100,0],\"BoundMetres\":30}");
+            s.StartSop("BasicSquadSop");
+            for (int i = 0; i < 20; i++) s.Tick();
+
+            s.Sense(Fdp.Toolkit.Perception.Events.SensorChange.SquadContact);   // Contact urgency: the drone's UnderFire would interrupt it
+            for (int i = 0; i < SopReactionFrames + 2; i++) s.Tick();
+            Assert.Equal(BehaviorNames.ReactToContact, s.TaskName);
+
+            s.Orders.Clear();
+            s.Sense(Fdp.Toolkit.Perception.Events.SensorChange.AirThreat);
+            for (int i = 0; i < SopReactionFrames + 2; i++) s.Tick();
+            Assert.NotEqual(BehaviorNames.SquadShelterFromAir, s.TaskName);
+            Assert.DoesNotContain(s.Orders, o => o.IntentId == BehaviorNames.ShelterFromAir);
+
+            Seconds(s, GroundFightConditions.Seconds + 1);   // the ground quiet
+            s.Sense(Fdp.Toolkit.Perception.Events.SensorChange.AirThreat);
+            for (int i = 0; i < SopReactionFrames + 2; i++) s.Tick();
+            Assert.Equal(BehaviorNames.SquadShelterFromAir, s.TaskName);
         }
 
         /// <summary>⭐ <c>CE-2358</c> (AQ102 G, R-2072) — a squad under a LIVE platoon lets its own contact rows stand aside (the platoon's

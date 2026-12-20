@@ -175,6 +175,8 @@ namespace Hrot.AI.Behaviors.Brains
         public SimInstant HuntSince;
         /// <summary>⭐ <c>CE-2373</c> (D-2m) — the coverage pass: 0 not started · 1 the fan asked · 2 done.</summary>
         public byte CoverageStage;
+        /// <summary>⭐ <c>CE-13015</c> (DA-107) — the fighting-position ask (a trench's bays, a foxhole): 0 not asked · 1 asked · 2 done.</summary>
+        public byte HoleStage;
         /// <summary>⭐ D-2m — the candidates in coverage order (the first <see cref="RankCount"/>; the rest keep their ask order).</summary>
         public fixed byte Rank[Capacity];
         public byte RankCount;
@@ -406,6 +408,8 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>⭐ D-2l (DA-78) — the BuildingSurvey that gives each window post its window's frame.</summary>
         public const int FrameSite  = 0x22750005;
         public const int CoverageSite = 0x22750006;   // ⭐ CE-2373 (D-2m)
+        /// <summary>⭐ <c>CE-13015</c> (DA-107) — the fighting-position ask's site: a trench's bays, a foxhole.</summary>
+        public const int HoleSite = 0x22750007;
         /// <summary>⭐ D-2m (DL-4) — a lone man's time on each round post once he reached it (s). ⭐ 30 s. 📐 12 s was tried (user `2026-11-20`, CE-3463:
         /// "window rotation drop from 30 s per window to about 12 s") and MEASURED WORSE: ia-area-clear 4/4 → 2/4 (House B never entered, Red 1 alive) and
         /// ia-area-defend 6/6 → 4/6 (the guard first fired at Blue East at 238 s, not 118 s) — a man who moves every 12 s is on the stairs more than at a
@@ -494,6 +498,11 @@ namespace Hrot.AI.Behaviors.Brains
             if (ctx.Squad.PhaseId != SquadDefendManeuver.PhaseMoving || ws.Reissue != 0) return false;
             if (ctx.Now - ws.IssuedAt >= MoveTimeoutSeconds) { ws.CompletedByTimeout = 1; return true; }
             if (p.InPlace != 0 && AlreadyInTheArea(in p, in ctx)) return true;   // ⭐ CE-8327 — on its position already: posts from where it stands, no march
+            // ⭐⭐ CE-13015 (DA-108) — a squad IN A GROUND FIGHT already inside its defended area takes its posts from where it stands too: under
+            //   fire a squad occupies the nearest positions of its area (its trench, its cover), it does not form up and march to the centre point.
+            //   📐 front-trench-occupy: fired on from 2 s, 20 m short of its trench — the march never arrived (the lead fights instead of walking),
+            //   so the squad stood in the open in Moving for 180 s and its posts (the trench's bays) were never asked for
+            if (!GroundFightConditions.SquadNotInAGroundFight(ctx.Commander, ctx.World) && AlreadyInTheArea(in p, in ctx)) return true;
             var march = MarchTo(in p);
             if (default(SquadMarchPlay).Outcome(ref march, ref ws, in ctx) == NodeStatus.Success) return true;   // ⭐ D-13 — the wedge is there
             for (int i = 0; i < ctx.Roster.Count; i++)

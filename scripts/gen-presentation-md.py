@@ -21,6 +21,7 @@ OVERVIEW = [
     ("07-your-world-your-systems", "Your world, your systems", "It fits what you already run: terrain, image generator, DIS / HLA, your own models."),
     ("08-scale-and-a-thinking-enemy", "From squad to battalion — and an enemy that thinks", "Two experimental capabilities that change what a small team can run."),
     ("09-proven-not-promised", "Proven, not promised", "What stays true as the code grows — every claim has a scenario the machine judges."),
+    ("10-built-for-ai-agents", "Built for development with AI agents", "Every new feature is checked against everything that already works — easy and safe to extend, cheap to maintain, fast to integrate."),
 ]
 
 DEEP = [

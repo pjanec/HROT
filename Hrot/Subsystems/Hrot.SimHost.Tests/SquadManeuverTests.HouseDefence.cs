@@ -146,8 +146,8 @@ namespace Hrot.SimHost.Tests
 
         /// <summary>
         /// ⭐ <c>CE-2555</c> (DA-105) — the house offers NO post at all (its only window is another building's, its only cover point outside it): the
-        /// cover ask is made once more over the whole radius and its point outside is taken (the wider ring). 🔴 Red-proof: no wide pass ⇒ no man
-        /// is posted at the cover point ⇒ red.
+        /// cover point outside is taken. ⭐ <c>CE-2592</c> (user, 2026-12-20) — a house with no window that sees the sector is not a house defence,
+        /// so the cover ask is made ONCE, over the whole radius. ⛔ SUPERSEDED: a house-only cover ask first, then a second, wider one (covers = 2).
         /// </summary>
         [Fact]
         public void CE2555_AHouseThatOffersNoPost_FallsBackToTheWiderRing()
@@ -164,8 +164,78 @@ namespace Hrot.SimHost.Tests
                 site == SquadDefendPlay.WindowSite ? new[] { new Vector3(20, 7, 0) }
                 : site == SquadDefendPlay.CoverSite ? (++covers > 0 ? new[] { new Vector3(5, -3, 0) } : Array.Empty<Vector3>())
                 : Array.Empty<Vector3>());
-            Assert.Equal(2, covers);
+            Assert.Equal(1, covers);
             Assert.Contains(s.Members.Select(m => PostureOf(s, m)), p => (Vector3)p.Post.Point == new Vector3(5, -3, 0));
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-2592</c> (user, 2026-12-20: "The house that doesn't have any defendable points that can see the sector is not exactly
+        /// defendable.") — a squad of three at a house whose windows do NOT see its sector (the window ask answers only another building's): it is
+        /// not held as a house — the cover point OUTSIDE is a post, and the man left over gets no spare room corner (he disperses in the open).
+        /// 📐 tut-4-defend-area: the squad sat in rooms of a row of houses with no window north and never saw the attack. 🔴 Red-proof: drop the
+        /// rule ⇒ the house filter keeps the outside point out and a man takes a room corner.
+        /// </summary>
+        [Fact]
+        public void CE2592_AHouseWithNoWindowOnTheSector_IsNotHeld_TheSquadFightsTheOpen()
+        {
+            var s = new Squad(members: 3);
+            NorthArc(s, new Vector3(5, 4, 0));
+            s.FrameSurvey = House();
+            s.Order("{\"Position\":[5,4,0],\"SearchRadius\":25}", BehaviorNames.SquadDefend);
+            s.Tick(); s.Tick(); s.Tick();
+            for (int i = 0; i < 3; i++) s.Teleport(s.Members[i], new Vector3(3f + 2f * i, 4f, 0f));
+            s.Tick(); s.Tick(); s.Tick();
+            var outside = new Vector3(5, 12, 0);
+            AnswerAsks(s, 40, (site, q) =>
+                site == SquadDefendPlay.WindowSite ? new[] { new Vector3(20, 7, 0) }   // another building's window only
+                : site == SquadDefendPlay.CoverSite ? new[] { outside }
+                : Array.Empty<Vector3>());
+            var posts = s.Members.Select(m => PostureOf(s, m)).ToArray();
+            Assert.Contains(posts, p => (Vector3)p.Post.Point == outside);
+            var corners = new[] { new Vector3(0.4f, 0.4f, 0), new Vector3(9.6f, 0.4f, 0), new Vector3(9.6f, 7.6f, 0), new Vector3(0.4f, 7.6f, 0) };
+            Assert.DoesNotContain(posts, p => corners.Any(c => Vector3.Distance(c, p.Post.Point) < 0.01f));
+        }
+        /// <summary>
+        /// ⭐⭐ <c>CE-13015</c> (DA-107, R-4406) — a squad of three defending a point with a TRENCH round it: the fighting-position ask answers three
+        /// bays (the first twice — a bay's two lips are one point) and every man is posted in a bay, before any window or plain cover. 📐 front-trench-occupy:
+        /// the squad stood round the trench, one man in a bay by chance. 🔴 Red-proof: no fighting-position stage ⇒ the cover point and dispersal spots.
+        /// </summary>
+        [Fact]
+        public void CE13015_ASquadDefendingATrench_TakesUpItsBays()
+        {
+            var s = new Squad(members: 3);
+            s.Holes = null;
+            NorthArc(s, new Vector3(5, 4, 0));
+            s.Order("{\"Position\":[5,4,0],\"SearchRadius\":25}", BehaviorNames.SquadDefend);
+            s.Tick(); s.Tick(); s.Tick();
+            for (int i = 0; i < 3; i++) s.Teleport(s.Members[i], new Vector3(3f + 2f * i, 4f, 0f));
+            s.Tick(); s.Tick(); s.Tick();
+            var bays = new[] { new Vector3(0, 10, -1.5f), new Vector3(0, 10, -1.5f), new Vector3(6, 10, -1.5f), new Vector3(12, 10, -1.5f) };
+            s.Holes = bays;
+            AnswerAsks(s, 40, (site, q) =>
+                site == SquadDefendPlay.CoverSite ? new[] { new Vector3(5, -3, 0) }
+                : Array.Empty<Vector3>());
+            var posts = s.Members.Select(m => (Vector3)PostureOf(s, m).Post.Point).ToArray();
+            Assert.All(posts, p => Assert.Contains(p, bays));
+            Assert.Equal(3, posts.Distinct().Count());
+        }
+        /// <summary>
+        /// ⭐⭐ <c>CE-13015</c> (DA-108) — a squad 16 m short of its defended point but inside its area (radius 25): marching in while quiet; once
+        /// it is FIRED ON it stops the march and takes its posts from where it stands (the post asks go out). 📐 front-trench-occupy: fired on 20 m
+        /// short of its trench, the march never arrived and the squad stood in the open for 180 s. 🔴 Red-proof: drop the rule ⇒ still Moving.
+        /// </summary>
+        [Fact]
+        public void CE13015_ASquadFiredOnInsideItsArea_StopsMarching_AndTakesItsPosts()
+        {
+            var s = new Squad(members: 3);
+            NorthArc(s, new Vector3(5, 20, 0));
+            for (int i = 0; i < 3; i++) s.Teleport(s.Members[i], new Vector3(3f + 2f * i, 4f, 0f));
+            s.Order("{\"Position\":[5,20,0],\"SearchRadius\":25}", BehaviorNames.SquadDefend);
+            for (int k = 0; k < 6; k++) s.Tick();
+            Assert.Equal(Fdp.Toolkit.Squad.Maneuvers.SquadDefendManeuver.PhaseMoving, s.Phase);   // quiet: the march goes on
+            s.Sense(Fdp.Toolkit.Perception.Events.SensorChange.SquadUnderFire);
+            for (int k = 0; k < 6; k++) s.Tick();
+            Assert.Equal(Fdp.Toolkit.Squad.Maneuvers.SquadDefendManeuver.PhasePosting, s.Phase);
         }
     }
 }

@@ -1,0 +1,51 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1600' height='900' viewBox='0 0 1600 900' font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title>HROT — built for development with AI agents</title>
+<defs><marker id='ar' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#5B6B82'/></marker><marker id='arB' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#2F6FDB'/></marker><marker id='arM' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#E07A1F'/></marker><marker id='arP' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#8E44AD'/></marker><marker id='arG' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#1E9E6A'/></marker><filter id='sh' x='-5%' y='-5%' width='110%' height='120%'><feDropShadow dx='0' dy='2' stdDeviation='3' flood-opacity='0.12'/></filter></defs>
+<rect width='1600' height='900' fill='#FFFFFF'/>
+<text x='60' y='72' fill='#1B2430' font-size='40' text-anchor='start' font-weight='bold' opacity='1'>Built for development with AI agents</text>
+<text x='60' y='110' fill='#4A5566' font-size='21' text-anchor='start' font-weight='normal' opacity='1'>Every new feature is checked against everything that already works — nothing breaks unnoticed</text>
+<rect x='60' y='150' width='315' height='250' rx='16' fill='#FFFFFF' stroke='#2F6FDB' stroke-width='2' filter='url(#sh)'/>
+<circle cx='217' cy='215' r='40' fill='#EAF1FD' stroke='#2F6FDB' stroke-width='2.5'/>
+<text x='217' y='229.4' fill='#1B2430' font-size='40' text-anchor='middle' font-weight='normal' opacity='1'>🤖</text>
+<text x='217' y='300' fill='#1B2430' font-size='19' text-anchor='middle' font-weight='bold' opacity='1'>An AI agent adds</text>
+<text x='217' y='328' fill='#1B2430' font-size='19' text-anchor='middle' font-weight='bold' opacity='1'>a feature or behaviour</text>
+<line x1='380' y1='275' x2='430' y2='275' stroke='#1B2430' stroke-width='3' marker-end='url(#ar)'/>
+<rect x='435' y='150' width='315' height='250' rx='16' fill='#FFFFFF' stroke='#E07A1F' stroke-width='2' filter='url(#sh)'/>
+<circle cx='592' cy='215' r='40' fill='#FDF1E6' stroke='#E07A1F' stroke-width='2.5'/>
+<text x='592' y='229.4' fill='#1B2430' font-size='40' text-anchor='middle' font-weight='normal' opacity='1'>🧪</text>
+<text x='592' y='300' fill='#1B2430' font-size='19' text-anchor='middle' font-weight='bold' opacity='1'>It ships its own</text>
+<text x='592' y='328' fill='#1B2430' font-size='19' text-anchor='middle' font-weight='bold' opacity='1'>unit tests + scenarios</text>
+<line x1='755' y1='275' x2='805' y2='275' stroke='#1B2430' stroke-width='3' marker-end='url(#ar)'/>
+<rect x='810' y='150' width='315' height='250' rx='16' fill='#FFFFFF' stroke='#8E44AD' stroke-width='2' filter='url(#sh)'/>
+<circle cx='967' cy='215' r='40' fill='#F4ECF8' stroke='#8E44AD' stroke-width='2.5'/>
+<text x='967' y='229.4' fill='#1B2430' font-size='40' text-anchor='middle' font-weight='normal' opacity='1'>🛡️</text>
+<text x='967' y='300' fill='#1B2430' font-size='19' text-anchor='middle' font-weight='bold' opacity='1'>The whole suite runs:</text>
+<text x='967' y='328' fill='#1B2430' font-size='19' text-anchor='middle' font-weight='bold' opacity='1'>every old scenario too</text>
+<line x1='1130' y1='275' x2='1180' y2='275' stroke='#1B2430' stroke-width='3' marker-end='url(#ar)'/>
+<rect x='1185' y='150' width='315' height='250' rx='16' fill='#FFFFFF' stroke='#1E9E6A' stroke-width='2' filter='url(#sh)'/>
+<circle cx='1342' cy='215' r='40' fill='#E7F6EF' stroke='#1E9E6A' stroke-width='2.5'/>
+<text x='1342' y='229.4' fill='#1B2430' font-size='40' text-anchor='middle' font-weight='normal' opacity='1'>✅</text>
+<text x='1342' y='300' fill='#1B2430' font-size='19' text-anchor='middle' font-weight='bold' opacity='1'>Green: merged.</text>
+<text x='1342' y='328' fill='#1B2430' font-size='19' text-anchor='middle' font-weight='bold' opacity='1'>Red: caught at once</text>
+<text x='800' y='450' fill='#4A5566' font-size='19' text-anchor='middle' font-weight='normal' opacity='1'>⇒  the machine judges each scenario by its checks — never a person reading a log</text>
+<rect x='60' y='500' width='480' height='300' rx='16' fill='#FFFFFF' stroke='#2F6FDB' stroke-width='2' filter='url(#sh)'/>
+<circle cx='300' cy='565' r='40' fill='#EAF1FD' stroke='#2F6FDB' stroke-width='2.5'/>
+<text x='300' y='579.4' fill='#1B2430' font-size='40' text-anchor='middle' font-weight='normal' opacity='1'>🧩</text>
+<text x='300' y='650' fill='#2F6FDB' font-size='23' text-anchor='middle' font-weight='bold' opacity='1'>Easy and safe to extend</text>
+<text x='300' y='695' fill='#4A5566' font-size='18' text-anchor='middle' font-weight='normal' opacity='1'>a change that breaks an old</text>
+<text x='300' y='722' fill='#4A5566' font-size='18' text-anchor='middle' font-weight='normal' opacity='1'>feature turns its scenarios red</text>
+<rect x='560' y='500' width='480' height='300' rx='16' fill='#FFFFFF' stroke='#1E9E6A' stroke-width='2' filter='url(#sh)'/>
+<circle cx='800' cy='565' r='40' fill='#E7F6EF' stroke='#1E9E6A' stroke-width='2.5'/>
+<text x='800' y='579.4' fill='#1B2430' font-size='40' text-anchor='middle' font-weight='normal' opacity='1'>💶</text>
+<text x='800' y='650' fill='#1E9E6A' font-size='23' text-anchor='middle' font-weight='bold' opacity='1'>Cheap to maintain</text>
+<text x='800' y='695' fill='#4A5566' font-size='18' text-anchor='middle' font-weight='normal' opacity='1'>600+ feature scenarios and</text>
+<text x='800' y='722' fill='#4A5566' font-size='18' text-anchor='middle' font-weight='normal' opacity='1'>25 000+ tests guard every change</text>
+<rect x='1060' y='500' width='480' height='300' rx='16' fill='#FFFFFF' stroke='#E07A1F' stroke-width='2' filter='url(#sh)'/>
+<circle cx='1300' cy='565' r='40' fill='#FDF1E6' stroke='#E07A1F' stroke-width='2.5'/>
+<text x='1300' y='579.4' fill='#1B2430' font-size='40' text-anchor='middle' font-weight='normal' opacity='1'>⚡</text>
+<text x='1300' y='650' fill='#E07A1F' font-size='23' text-anchor='middle' font-weight='bold' opacity='1'>Fast to integrate</text>
+<text x='1300' y='695' fill='#4A5566' font-size='18' text-anchor='middle' font-weight='normal' opacity='1'>new features and behaviours</text>
+<text x='1300' y='722' fill='#4A5566' font-size='18' text-anchor='middle' font-weight='normal' opacity='1'>land in days, not months</text>
+<line x1='60' y1='838' x2='1540' y2='838' stroke='#C9D1DD'/>
+<text x='60' y='872' fill='#8A94A6' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>README.md — &#x27;Built for development with AI agents&#x27; · docs/DESIGN_Scenario_Regression.md</text>
+</svg>

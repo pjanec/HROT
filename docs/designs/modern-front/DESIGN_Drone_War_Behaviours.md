@@ -1,13 +1,18 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-18
+updated: 2026-12-20
 build-state: DESIGN — DW-1…DW-8 APPROVED (R-4408, user `2026-12-17`: "Agreed."); §12.1 the drone team post — DW-9…DW-12 APPROVED as ONE entity (R-4409, user: "The one block drone team post is approved. It should be one entity."); dispatched: backend CE-13023…CE-13027, behaviors CE-13028…CE-13034, unreal-ig CE-13035; not dispatched
-current-answer: §6.3 a drone and a ground fight at once (R-4416) · §12 the drone team's position (targets for the drones) · §1 goal · §2 module diagram · §3 classes · §4 the behaviour catalogue · §5 the drones' state machines · §6 the soldier's · §7 the kill chain · §8 decisions · §9 perception and type data · §10 scenarios · §11 build order
+current-answer: §14 coordinated drone strikes, the drone HQ, piloted and autonomous swarms (R-4423) · §13 drones inside buildings + no dodge (R-4422) · §6.4 the one gate for every shot at an aircraft + the quadcopter reach (R-4420) · §6.3 a drone and a ground fight at once (R-4416) · §12 the drone team's position (targets for the drones) · §1 goal · §2 module diagram · §3 classes · §4 the behaviour catalogue · §5 the drones' state machines · §6 the soldier's · §7 the kill chain · §8 decisions · §9 perception and type data · §10 scenarios · §11 build order
 stale-below: nothing
 supersedes: IDEA_Drones_Hide_Spot_Fire.md (the idea, its independent review §8 and the user's revisions are folded in here)
-known-rot: none
+known-rot: §6 assumed every shot at a drone goes through EngageAircraft / ShelterFromAir — measured `2026-12-20` (CE-13075) the firefight target lock fires at drones too, with no drone gate; §6.4 records it
 known-conflict: none
 related-designs:
+  - ../group-maneuvers/DESIGN_Squad_Tactics.md — OWNS SquadManeuverRunner / ISquadPlay, which §14's DroneStrike play runs on (DW-20)
+  - ../hit-location/DESIGN_Body_Parts_And_Hit_Location.md — OWNS the vehicle zones (RunningGear, Engine ⇒ the mobility kill) §14's attack choice aims at (DW-19)
+  - ../devices/DESIGN_Simulated_Devices.md — OWNS the drone link, battery and ground station §14's control model parameterises (DW-22, DW-24)
+  - ../group-maneuvers/DESIGN_Building_Clearing.md — OWNS the squad's room walk (`RoomOrder`, ClearBuildingPlay) that §13's drone shares (DW-15) and asks for a drone look (DW-18)
+  - ../../DESIGN_World_Survey_Sensor.md — OWNS the survey rooms / portals the drone reads indoors (DW-14)
   - DESIGN_Combat_Ugv.md — combat ground robots: a robot is one more target of THIS kill chain (§7 there, UG-10), its control link an emitter (UG-11); its cell is this design's drone team post (R-4409)
   - DESIGN_Trench_Fighting.md — trench fighting: TrenchClear / TrenchDefend, the hand-held jammer and direction finding; §13 OWNS the trench's default (Hold) and the drone-vs-ground-fight priority (R-4416) this file's §6.3 points to
   - DESIGN_Earthworks_V_Trench.md — the V trench, the board floor and climb links for people (supersedes the 45° banks for people and the ramp-and-shelter dugout)
@@ -233,6 +238,16 @@ as a recon drone high up never reaches `LastResortFire`.*
 | Freeze | still, weapon down, no fire — the concealment factor (§9) works only while he is still | L92, L171 |
 | LastResortFire | `AirThreat.AttackingMe`: a drone closing on him, diving, or hovering over his position, inside his weapon's reach (`AirDefenceWeapons.MayFireAtDrone`) | ~25 % success, it reveals him (L92) |
 
+⭐ **As built `2026-12-20` (behaviors, CE-13028) — `AirThreat` (DW-5)** in `Fdp.Toolkits/Combat/AirThreat.cs`, beside the fire gate:
+
+| | rule (measured on the catalogue types) |
+|---|---|
+| `Kind(drone)` | from the TYPE's data, never a list of ids: `FlightParamsDto.DetonatesOnImpact` ⇒ **Fpv** · a `Bomb` mount ⇒ **Bomber** · radio-flown (`RemoteLinkDto`) and unarmed ⇒ **Recon** · any other aircraft ⇒ **Manned** · heard only (anonymous) ⇒ **Unknown** |
+| `AttackingMe(self, drone)` | motion as this node knows it (`ReplicatedMotion.Of`): an **FPV** within `FpvAttackMetres` 150 m, closing ≥ `ClosingMps` 3 m/s, its line of flight passing within `FpvMissMetres` 10 m of him (a dive at HIM — a bait pass beside him is not); a **bomber** within `BomberOverMetres` 20 m horizontally, moving < `HoverMps` 3 m/s (hovering over him); Recon / Unknown / Manned ⇒ never |
+| rails | `AirDefenceNodesTests.CE13028_AirThreatKind_FromTheTypesData`, `…CE13028_AttackingMe_TheDiveAtHim_NotTheBaitPass_NotTheRecon` (each red-proved alone) |
+
+⚠ Not yet read by anyone — `ShelterFromAir`, the drone gunner and the fire gate take it in CE-13029.
+
 ### 6.2 SkyWatch (NEW)
 
 ```mermaid
@@ -255,6 +270,42 @@ One man per fireteam on the move; in a 2–3-man hole one watches while one slee
 | `SquadShelterFromAir` (§6, revised) | ⛔ no longer sent to every man while a GROUND FIGHT is on (the squad fired, was fired on, or the enemy assaults) — the SOP's drone row is guarded off (CE-13057) |
 | `ShelterFromAir` (§6.1) | ⭐ a man a drone is ATTACKING (`AirThreat.AttackingMe`, DW-5) still runs it — a fight never suppresses it; ⭐ it ends by returning him to the fighting position he left (CE-13057) |
 | `SkyWatch` (§6.2) | ⭐ stays posted through the fight — he and the drone gunner are the squad's answer to the drone while the rest fight |
+
+### 6.4 The firefight branch obeys the same rule *(CE-13075, measured `2026-12-20`)*
+
+📐 `cc-battalion`, 150 s: 102 rounds at the three Blue drones, 1 hit — PKM gunners at the recon drone from 275–301 m, a shotgun man's carbine and an
+insurgent's rifle at 150–200 m. Three men fired while `CombatPosture` ran, BEFORE `EngageAircraft` started: the firefight's target lock
+(`PeekAndFireNodes.LockTarget`) takes the top threat whenever the weapon can hurt it and never asks the drone rule.
+
+| ⭐ the rule | |
+|---|---|
+| ⭐⭐ **ONE gate for every shot at an aircraft**: `AirDefenceWeapons.MayFireAtAircraft` (DW-3's `AttackingMe` + weapon reach once CE-13028/13029 land) | the firefight's target lock and its fallback (`EqsTacticsNodes.FirstAllowedRemembered`) skip an aircraft the man may not fire at, exactly as the executor's `MayNotRechooseAtAircraft` already does ⛔ no second rule |
+| ⭐⭐ **the reach against a quadcopter (R-4420)**: a machine gun **100 m** (`AirDefenceWeapons` — a drone reach, NOT the mount's ground `Range`), a shotgun its own range, any small arm inside 20 m | 📐 the PKM's ground range is 1000 m: that is how gunners fired at the recon drone from 300 m |
+| ⭐⭐ **only a drone ATTACKING his group** (DW-3 `AttackingMe`, CE-13028) — a recon drone is never shot at | 🔒 user `2026-12-20`: *"Those drones are quadrocopters, pretty small and almost impossible to hit at larger distances"* · approved: *"Yes, both."* |
+| ⭐ a drone he may not fire at is still a THREAT | it stays in his memory and drives `ShelterFromAir` / `SkyWatch`; only the trigger is withheld |
+
+⭐ **As built `2026-12-20` (behaviors, CE-13075 + CE-13029 gate):**
+
+| | as built |
+|---|---|
+| the ONE gate | `AirDefenceWeapons.MayNotFireAtAircraft(unit, target[, minElevation, range])` — a real air-defence weapon (`CanEngageAir`) keeps its rule; a DRONE (`AirThreat.Kind`: FPV / bomber / recon) only while `AirThreat.AttackingMe` AND inside the drone reach (`MayFireAtDrone`); a manned aircraft only inside the drone reach. A brain passes the range to where it SENSED the aircraft; the executor (`MayNotRechooseAtAircraft`) delegates to the same call |
+| the reach (R-4420) | a machine gun **100 m** (`MachineGunDroneMetres`, not the mount's ground range); a shotgun its own range; an autocannon its own range; any small arm 20 m |
+| the ONE brain question | `PostureNodes.MayShoot(self, target)` = can hurt it (CE-8317) and not an aircraft he may not fire at — asked by the posture fire step (`PostureNodes.Fire`, every posture's and the move's fire), the firefight lock (`PeekAndFireNodes`) and the fallback (`EqsTacticsNodes.FirstAllowedRemembered`). 📐 the posture fire step was the path left after CE-13075: the squad leader fired at the recon drone ~95 m out at 1.1 s |
+| the drone gunner and the shelter's fire | `EngageAircraft` and `ShelterFromAir`'s drone fire ask the gate by the aircraft itself |
+| rails | `AirDefenceNodesTests.CE13029_TheMgManFiresOnlyAtADroneAttackingHim_InsideAHundredMetres` (red-proved: each half, and `MayShoot`), `CE13075_…` (the near drone now diving at him); ⛔ SUPERSEDED in `CE2436_AU7_CanEngageADrone…`: "the M249 at 200 m" ⇒ 80 m yes, 200 m no |
+| scenarios | `front-trench-assault-under-drone` row (5) ✅ (nobody fires at the recon drone); `cc-battalion`, `ua-air-defence`, `ua-drone-shelter`, `front-foxhole-vs-fpv`, `front-foxhole-vs-rifle`, `front-open-fire` ✅. ⚠ `front-hold-fire` has no `checks.json` yet |
+
+⭐ **As built `2026-12-20` (CE-13029's rest) — `ShelterFromAir` for a MAN on foot** (`ShelterFromAirNodes.OnFoot`: not a vehicle — `Locomotions.IsVehicle`, the one rule — nor a flyer; a vehicle keeps the V8 drill unchanged):
+
+| §6.1 state | as built |
+|---|---|
+| Classify → GoToGround | down PRONE at once where he stands while the shelter is sought (the stance asked once) |
+| MoveToCover | only a roof within `ManShelterMetres` 15 m, crouched (never in reverse) |
+| Freeze | no roof near after `FindSeconds` ⇒ he stays down (Holding) — ⛔ never the vehicle's evade legs; a failed move to a roof ⇒ down, not away |
+| LastResortFire | the gate above — a drone ATTACKING him, in reach |
+| in a hole | unchanged — CE-13009 (down in it, never out) |
+
+Rails `ShelterFromAirNodesTests.CE13029_AManUnderADrone_GetsDown_FreezesWithNoRoofNear_TakesOneWithinAFewMetres` (red-proved), `CE13009_…` (its out-of-the-hole end now the man's drill: a roof 22 m off is not taken, he lies down). Scenarios: `front-dugout-vs-bomber`, `front-foxhole-vs-fpv`, `ug-fpv-into-dugout`, `city-battle`, `cc-battalion`, `ac-guns-drone`, `ua-drone-shelter` ✅. ⏳ Not built: back to the bay he LEFT (CE-13057 ③) — a man in a hole never leaves it (CE-13009), so it is moot until a man leaves a bay for a roof; ⏳ "his group" (§6.4) — `AttackingMe` is per man.
 
 ## 7. The kill chain — a recon sighting becomes a strike (MF-2a)
 
@@ -401,3 +452,315 @@ detector on a camera.
 **Its scenarios:** `front-hunt-the-team` — a recon drone follows an enemy FPV home and the post is recognised; an FPV strikes the post first
 (before the riflemen); once it is destroyed its drones in the air go to failsafe · `front-team-post` — the post launches its drones, they fly
 inside its range, a drone sent beyond it loses the link.
+
+## 13. Drones inside buildings, and a drone that does not dodge *(R-4422, user `2026-12-20`)*
+
+🔒 **User, `2026-12-20`:** *"do the drones somehow dodge, trying to avoid the fire from the soldiers … Whether the game AI drones should be even more
+difficult to shoot down"* · *"the drones are often used for going inside the buildings and observing or maybe even attacking there … for
+reconnaissance the drone simply might want to go to the room, look to different rooms where the doors are opened, and even go upstairs … if it
+is an attack drone, it is likely that he will attack the enemy found there"* · on the lean: *"Yes, please."*
+
+**The evidence** *(sought `2026-12-20`)*: documented evasion is a RECON drone dodging an FPV INTERCEPTOR, not an FPV weaving through rifle fire
+([Euromaidan](https://euromaidanpress.com/2024/10/29/russian-recon-drones-start-performing-evasive-maneuvers-to-avoid-ukrainian-fpv-interceptors/),
+[Militarnyi](https://militarnyi.com/en/news/russian-uavs-begin-to-maneuver-away-from-threats/)); rifle kills are last-second and close, a guide
+gives small arms up to ~50 m ([Defence-UA](https://en.defence-ua.com/news/russian_fpv_drone_approaches_ukrainian_fighter_who_shoots_it_down_with_small_arms_video-20091.html));
+RUSI puts human efficiency at ~25 % (research L92). Indoors: the 225th Assault Regiment attaches fibre FPVs to squads for building clearance —
+they scout ahead and strike ([Euromaidan](https://euromaidanpress.com/2025/09/03/fpvs-clear-buildings/)); the 426th trains pilots through
+window and door frames for buildings, basements and dugouts; a researcher notes armed indoor flights are rarely documented publicly
+([SPAS](https://www.spasconsulting.com/p/another-documented-case-of-a-fiber)).
+
+### 13.1 INVENTORY — the queries run (`2026-12-20`)
+
+| query | total | what it found |
+|---|---|---|
+| `search_graph` `.*(BuildingLayout\|BuildingPortal\|BuildingRoom\|RoomGraph).*` Class | 5 | `BuildingLayout` (+Cache): rooms, portals `Door · Window · Gap · Stair`, faces — derived on the MUSCLE from walls (`BuildingLayout.cs:9-40`) |
+| `search_graph` `.*(ClearBuilding\|StackAndRoom\|SurveyRoom\|ClearRoom\|RoomEntry).*` Class | 13 | `ClearBuildingPlay`, `ClearRoomPlay`, `RoomEntryPlan`, `StackAndRoomEntryManeuver`, the survey's `SurveyRoom` / `SurveyPortal` — ⭐ **`RoomOrder.Next`** (`ClearBuildingBehavior.cs:51-56`): the pure "next room + its way in" over the SURVEY answer |
+| `search_graph` `.*(AirMotion\|AirRoute\|Rotorcraft\|DroneLink\|Fib(re\|er)\|DroneJamming).*` Class | 9 | `AirMotionSystem` flies over `GroundHeightAt` (`AirMotionSystem.cs:121`) — ⛔ no wall avoidance, no route through an opening; `DroneLink` quality from range + jammer (`DroneLink.cs:97`) — ⛔ no wall loss; the fibre share exists (`DroneJamming.cs:40`, CE-13022) |
+| `search_graph` `.*(DroneRecon\|DroneFpv\|AirArmedSearch\|DroneTargets\|DroneOperator\|DroneTeam).*` Class | 16 | `DroneReconBehavior`, `AirArmedSearchBehavior`, `DroneTargets`, `DroneOperatorBehavior`, `DroneTeamBehavior` — ⛔ nothing indoors |
+| grep `HitModel.AirFactor` | 1 | aim error × (1 + speed / 10 m/s) on an air target (`HitModel.cs:142`) — a 30 m/s FPV is ×4 |
+
+⚠ `check_index_coverage` is not available through the CLI — the absence rows (⛔) are graph + grep, coverage unchecked.
+
+### 13.2 Decisions — ✅ DW-13…DW-18 approved (R-4422)
+
+| # | decision | why | rejected |
+|---|---|---|---|
+| **DW-13** | ⛔ **no evasive zigzag for an attacking drone**; what makes it hard to hit is what exists — its speed (`AirFactor`), the low approach, the dive the man has ~1 s to answer (0.4 s delay + 0.7 s commit) and R-4420's reach. ⭐ The defenders' success is CALIBRATED, not tuned blind: an outcome band over several seeds near RUSI's ~25 % | the sources show no FPV weave against rifles; a weave costs the operator the dive | a jink pattern on the dive (no source; it would make the share a magic number) |
+| **DW-14** | a drone enters a building only by an OPEN way — a door that is open, a gap, a window without its pane (or a broken one), a breach; it reads the SAME survey rooms and portals the squad does | R-2037 / R-4405: the brain never reads terrain; one picture of a house | a drone-only room graph (a second copy of the house) |
+| **DW-15** | **one room walk**: `RoomOrder.Next` gains a FLYER flag — a window counts as a way in, a stair is flown, an upper window may be the first way | the squad's walk is already the "next room + its way in" rule | a second ordering for drones |
+| **DW-16** | indoor flight is the MUSCLE's: portal to portal through `BuildingLayout` at walking pace (~2–3 m/s), a hover at each room's look point, a wall STOPS it (it crashes) | the brain asks "fly into room R by portal P", the muscle knows the walls | flying through walls; a brain that steers by geometry |
+| **DW-17** | a RADIO drone loses link quality per wall between it and its operator ⇒ deep inside it loses the link (failsafe); a FIBRE drone does not ⇒ indoor work is a fibre job (the scenario's fibre share) | the reports: fibre is what makes indoor flight work | free indoor radio flight |
+| **DW-18** | **recon**: look into every room it can reach, report each contact (the squad's contacts / the staff, as `DroneRecon`); **strike**: an FPV strikes the first enemy it finds there (target priority + ROE); the squad's `ClearBuilding` may ask its drone for a LOOK before it enters — drone first, then the squad | the 225th's pattern | a drone that clears instead of the squad (it looks and strikes, it does not hold rooms) |
+
+### 13.3 Classes
+
+```mermaid
+classDiagram
+  class RoomOrder { <<existing, extended>> Next(answer, building, states, from, flyer) ⇒ room + way }
+  class ClearBuildingPlay { <<existing, extended>> asks its drone for a look first (DW-18) }
+  class DroneClearBuilding { <<NEW behaviour>> Approach · Enter · Look · Report · Strike · Exit }
+  class WorldSurveyModel { <<existing>> SurveyRoom · SurveyPortal }
+  class BuildingLayout { <<existing>> rooms · portals · faces (muscle) }
+  class AirMotionSystem { <<existing, extended>> IndoorRoute portal to portal · a wall stops it }
+  class DroneLink { <<existing, extended>> quality − per wall (radio) · fibre unaffected }
+  class DroneReconBehavior { <<existing>> report path }
+  class AirAttackNodes { <<existing>> Dive }
+  DroneClearBuilding ..> RoomOrder : flyer = true
+  ClearBuildingPlay ..> RoomOrder
+  RoomOrder ..> WorldSurveyModel
+  DroneClearBuilding ..> DroneReconBehavior : report
+  DroneClearBuilding ..> AirAttackNodes : strike
+  DroneClearBuilding ..> AirMotionSystem : fly into room R by P
+  AirMotionSystem ..> BuildingLayout
+  DroneLink ..> BuildingLayout : walls crossed
+```
+
+*What the picture shows that prose hid: the drone and the squad share ONE room walk (`RoomOrder`) over ONE picture of the house (the survey);
+only the muscle reads the walls — for the route and for the link.*
+
+### 13.4 The drone in a house
+
+```mermaid
+stateDiagram-v2
+  [*] --> Approach
+  Approach --> Enter : an open way in (door, gap, paneless window)
+  Approach --> Exit : no way in
+  Enter --> Look : in the room
+  Look --> Report : a contact
+  Report --> Strike : strike drone and an enemy
+  Report --> Look : recon drone
+  Look --> Enter : RoomOrder.Next has a room
+  Look --> Exit : no room left
+  Strike --> [*] : impact
+  Enter --> Lost : link lost (radio, walls)
+  Lost --> [*] : failsafe
+  Exit --> [*]
+```
+
+*What it shows: a recon drone loops Look → Report → Enter until no room is left; a radio drone can end in Lost on the way in, a fibre one cannot.*
+
+### 13.5 Drone first, then the squad
+
+```mermaid
+sequenceDiagram
+  participant S as ClearBuildingPlay
+  participant D as DroneClearBuilding
+  participant R as RoomOrder
+  participant M as AirMotionSystem
+  S->>D: look into house H (before stacking)
+  loop each reachable room
+    D->>R: Next(H, states, flyer)
+    R-->>D: room R, way P
+    D->>M: fly into R by P
+    M-->>D: in R (or crashed / link lost)
+    D->>S: report contacts in R
+  end
+  D-->>S: done (rooms seen, contacts)
+  S->>S: stack on the first room - now knowing who is inside
+```
+
+### 13.6 Who runs what
+
+```mermaid
+graph TD
+  BP[BrainPhase - every frame] --> DCB[DroneClearBuilding - the drone's brain]
+  BP --> CBP[ClearBuildingPlay - the squad's play]
+  DCB --> RO[RoomOrder - pure]
+  CBP --> RO
+  RO --> SV[World Survey answer]
+  DCB -->|intent: room R by P| AMS[AirMotionSystem - Air Motion module, every frame]
+  AMS --> BL[BuildingLayout - muscle]
+  DLS[DroneLink update - every frame] --> BL
+```
+
+*Every arrow already ticks on every node (the brain phase, the air motion module, the link update); nothing new is registered except the behaviour.*
+
+### 13.7 Scenarios
+
+| scenario | behaviour | rows (machine-checked) |
+|---|---|---|
+| `front-drone-house-look` | DroneClearBuilding recon (fibre) | it enters by the open door · it looks into ≥ 3 rooms on 2 storeys · it reports the enemy in the upper room · it never passes a closed door or a wall |
+| `front-drone-house-strike` | DroneClearBuilding strike (fibre FPV) | it enters · it strikes the enemy in the back room · it hits no friendly |
+| `front-drone-house-radio` | the link behind walls (DW-17) | a radio drone loses the link inside (failsafe), a fibre one completes the look |
+| `front-house-drone-first` | ClearBuildingPlay + its drone | the drone's look comes BEFORE the first man stacks · the squad's first room is the one the drone reported (or the nearest when empty) |
+| `front-fpv-vs-rifles-share` | DW-13 calibration | OUTCOME band over 5 seeds: the defenders down the FPV in 10–40 % of runs (R-3130: an outcome band, never a blocker) |
+
+### 13.8 Tasks
+
+| # | id | lane | what | needs |
+|---|---|---|---|---|
+| 1 | **CE-13076** | backend | DW-16 indoor flight: portal-to-portal route through `BuildingLayout`, the look hover, a wall stops it | — |
+| 2 | **CE-13077** | backend | DW-17 the link loses quality per wall (radio); fibre unaffected | — |
+| 3 | **CE-13078** | behaviors | DW-15 `RoomOrder.Next` flyer flag + DW-18 `DroneClearBuilding` (recon, strike) | CE-13076, CE-13028 |
+| 4 | **CE-13079** | behaviors | DW-18 `ClearBuildingPlay` asks its drone for a look first | CE-13078 |
+| 5 | **CE-13080** | behaviors | the five scenarios of §13.7 | CE-13076…13079 |
+| 6 | **CE-13081** | behaviors | DW-13 the calibration run (`front-fpv-vs-rifles-share`) — after CE-13029 | CE-13029 |
+
+## 14. Coordinated drone strikes — the drone HQ, piloted today, autonomous swarms tomorrow *(R-4423, user `2026-12-20`)*
+
+🔒 **User, `2026-12-20`:** *"Can a drone immobilize a vehicle by attacking his wheels or tracks? … How do drones choose the type of attack against
+vehicle targets?"* · *"we have multiple individual drones and they need to be somehow told from what direction to what place. With what time
+offsets to attack … the drone group needs some kind of higher level command … similar technology also for individual drones to avoid duplicating
+the decision-making code … something similar to Squad Commander virtual unit"* · *"in reality, each drone needs his own operator … Would it be
+enough to have just one operator post who defines how many drones can be run at once? Or shall we consider the operator post to be the
+headquarters of a drone squad consisting of just the drone entities?"* · ⭐ *"think about some probably not so distant future world where the
+drones in the swarm work autonomously not needing one operator each, more likely the whole swarm being controlled remotely, on some higher
+level … The swarms can be launched from some other platform not necessarily starting from the operator post. They might even be controlled over
+a satellite … I would like our solution architecturally support both modes … Likely sharing the code that can be shared."*
+
+**The evidence** *(sought `2026-12-20`)*: tracks first to stop the vehicle, then terminal strikes on top armour or optics; 3–5 FPVs converging
+from different directions; a disabled tank finished by follow-up drones, sometimes ten or more
+([KBO study](https://reference-global.com/article/10.2478/kbo-2025-0005),
+[Army Recognition](https://www.armyrecognition.com/focus-analysis-conflicts/army/conflicts-in-the-world/russia-ukraine-war-2022/russian-tanks-change-battlefield-tactics-as-drone-attacks-dominate-fighting-in-ukraine),
+[Forbes](https://www.forbes.com/sites/vikrammittal/2026/10/16/ukraine-adopts-new-tactic-to-allow-tanks-back-on-the-battlefield/)).
+⚠ The autonomous swarm is a FUTURE capability by the user's brief — its parameters are design values, not sourced.
+
+### 14.1 INVENTORY — the queries run (`2026-12-20`)
+
+| query | total | what it found |
+|---|---|---|
+| `search_graph` `.*(Mobility\|Immobil\|Track(s)?Damage\|WheelDamage\|Subsystem(Damage\|Hit)\|ComponentDamage\|HitZone\|DamageZone\|AimPoint).*` Class | 5 | `MobilityKill`, `AimPoint` — the vehicle zones live in the TKB body profiles: `bodies.json` Tank = Hull · Turret (Firepower, 160) · Gun (Firepower, 32) · **RunningGear (Mobility, 32)** · **Engine (Mobility, 96)**, applied by `CombatLife.cs:58` |
+| `search_graph` `.*(SquadManeuverRunner\|ISquadPlay\|SquadPlay\|FlightLead\|Wingm\|Cap(Play\|Behavior)\|Converg\|TimeOnTarget\|Tot[A-Z]\|GroupCommander\|VirtualUnit\|UnitEntity).*` Class | 14 | ⭐ `SquadManeuverRunner` + `ISquadPlay<T>` (`SquadManeuverRunner.cs:359-379`: Start/partition · Update · PhaseComplete · `OrderFor(member, element, at)`) — 15 plays on it (grep `: ISquadPlay`); `UnitEntity` |
+| grep `DroneTeamBehavior.cs`, `DroneOperatorBehavior.cs` | 2 | the team = a squad (operator + drones) whose brain hands out orders once; the operator flies ONE drone at a time from an authored stock of ≤ 4 (CE-7026, no runtime creation) |
+| grep `DroneLink.cs`, `DroneBattery.cs` | 2 | link quality / jamming / loss and the battery are ON THE DRONE; `RemoteLinks.Of(drone, at, station point, range)` (`DroneLink.cs:91`) takes ANY station point |
+| grep `AimPoint.Middle` in the dive | 1 | the dive aims at the hull's middle (`AirAttackBehaviors.cs:777`); it arrives on the Top face (`DroneImpactSystem.cs:22`) — ⛔ no part is ever chosen |
+
+⚠ `check_index_coverage` is not available through the CLI — the absence rows are graph + grep, coverage unchecked.
+
+### 14.2 The architecture — three layers, each ONE implementation; the MODE is data
+
+| layer | ONE implementation | piloted (today) | supervised swarm (future) | autonomous swarm (future) |
+|---|---|---|---|---|
+| **① the group's commander** — the drone HQ | whatever entity holds the drones' STOCK runs the `DroneStrike` play (`ISquadPlay` on `SquadManeuverRunner`) | the drone team post (R-4409) | a launcher vehicle, ship, aircraft — or the post | the launcher; once launched the play runs on with no HQ link |
+| **② the control model** (TKB data, on the HQ type and the drone type) | one `DroneControlDto` read by the play, the link update and the dive | seats = the post's pilots; link from the post; pilot delay 0.4 s + commit 0.7 s; link lost ⇒ failsafe; the pilot recognises | seats = the controller's capacity (many); link from the HQ, a relay or a satellite; onboard terminal guidance; link lost ⇒ the last task for N s, then home | no seat limit; no link needed after launch; onboard recognition (a confusion chance — decoys); link lost ⇒ the mission goes on |
+| **③ the drone** | `DroneAttackPlan` (pure: role, part, bearing) + the dive (extended: bearing, aim part, arrival time) | ← the same | ← the same | ← the same |
+
+*What the table shows that prose hid: nothing in a row is written twice — the three modes differ ONLY in the control model's values; a lone FPV
+is layer ③ alone.*
+
+### 14.3 Decisions — ✅ DW-19…DW-26 approved (R-4423)
+
+| # | decision | why | rejected |
+|---|---|---|---|
+| **DW-19** | **the attack choice by the vehicle's state**: a MOVING vehicle ⇒ STOP it — low from its side or rear onto the running gear or the engine; a STOPPED or disabled one ⇒ FINISH it — the engine deck, the turret top, an open hatch — or switch target; ONE pure `DroneAttackPlan`, used by a lone FPV (CE-13032 / CE-13034) and by the group | the sources' pattern; the zones exist (`bodies.json`) | "always the tracks" (a stopped tank needs another shot) · a random part |
+| **DW-20** | **`DroneStrike`, a play on `SquadManeuverRunner`**: Assemble (each drone to a standoff point on its own bearing) → Stop → Assess (a recon drone, or the impacts) → Finish or Retarget; two timings — **converge** (all within ~1 s from ≥ 2 bearings: it splits the defenders' fire, R-4420) and **sequence** (stop, assess, finish); roles stopper · finisher · watcher | the squad runner already partitions members, orders each and advances by phases | a new drone coordinator beside the squad runner (a second copy) |
+| **DW-21** | **the drone HQ is whatever holds the stock** — the post today; a launcher vehicle, ship or aircraft later; it is the group's commander; a strike is a play of that standing unit, ⛔ no group created per order | one HQ concept for every launcher; the stock stays authored (CE-7026) | a group spawned per order (runtime creation) |
+| **DW-22** | **pilot seats**: a piloted HQ type declares its pilots (e.g. 3) = how many drones fly at once; ⛔ no operator entities — link, battery and jamming are already the drone's; a player may take a seat through the drone ground station | each FPV needs its own pilot; per-drone limits already live on the drone | an operator entity per drone · one operator flying all |
+| **DW-23** | **the control model is DATA** — `Piloted · Supervised · Autonomous` on the HQ / drone type: seats, link source, reaction delay, link-loss policy, recognition; one parameter set, ⛔ no second behaviour per mode | the user: support both, share the code | a swarm behaviour beside the piloted one |
+| **DW-24** | **the link source generalised**: the HQ's position (today), a relay (a vehicle, another drone), a satellite (no range, a latency, jammed only by a satcom / GNSS jammer); `RemoteLinks.Of` already takes a station point and a range — the control model supplies them | the seam exists | a satellite special case inside the drone |
+| **DW-25** | **mission-level control**: the HQ gives the group ONE order (the target area, the mission, its rules); the play turns it into per-drone tasks; with the HQ link lost a Supervised group runs its last play for N s then goes home, an Autonomous one finishes it | "the whole swarm being controlled remotely, on some higher level" | per-drone commands from the HQ every frame |
+| **DW-26** | **the kill chain tasks any drone HQ with free capacity** — a post or a launcher — through the staff's FireSupport request (CE-13023), the same way | one request path for every drone asset | a separate swarm tasking |
+
+### 14.4 Classes
+
+```mermaid
+classDiagram
+  class SquadManeuverRunner { <<existing>> runs a play for a unit }
+  class ISquadPlay { <<existing interface>> Start · Update · PhaseComplete · OrderFor }
+  class DroneStrikePlay { <<NEW play>> Assemble · Stop · Assess · Finish · Retarget }
+  class DroneHq { <<role of an existing unit>> the stock holder - post, launcher, ship, aircraft }
+  class DroneControlDto { <<NEW TKB data>> mode · seats · linkSource · delay · onLinkLost · recognition }
+  class DroneAttackPlan { <<NEW, pure>> For(drone, target state, role) - part, bearing }
+  class AirAttackNodes { <<existing, extended>> Dive + bearing, aim part, arrival time }
+  class RemoteLinks { <<existing, extended>> Of(drone, at, station, range) - station from the control model }
+  class DroneLink { <<existing>> on each drone - quality, jammed, lost }
+  class DroneBattery { <<existing>> on each drone }
+  class DroneTeamBehavior { <<existing, replaced>> becomes DroneHq running plays }
+  class SupportCommand { <<existing>> FireSupport to any drone HQ }
+  SquadManeuverRunner o-- ISquadPlay
+  DroneStrikePlay ..|> ISquadPlay
+  DroneHq --> DroneStrikePlay : runs
+  DroneHq --> DroneControlDto : its type
+  DroneStrikePlay ..> DroneAttackPlan : each member
+  DroneStrikePlay ..> AirAttackNodes : the member's order
+  AirAttackNodes ..> DroneAttackPlan : a lone FPV too
+  RemoteLinks ..> DroneControlDto : station and range
+  RemoteLinks ..> DroneLink : writes
+  SupportCommand ..> DroneHq : tasks
+  DroneTeamBehavior ..> DroneHq : superseded by
+```
+
+*What the picture shows that prose hid: the ONLY new logic boxes are the play and the pure attack plan; the mode lives in one data box that three
+existing seams read.*
+
+### 14.5 The strike, end to end
+
+```mermaid
+sequenceDiagram
+  participant O as Observer
+  participant S as Staff and SupportCommand
+  participant H as Drone HQ (post or launcher)
+  participant P as DroneStrikePlay
+  participant D as Drones
+  participant R as Recon drone
+  O->>S: a vehicle reported
+  S->>H: FireSupport - the target, its rules
+  H->>P: start DroneStrike (free seats, stock on the ground)
+  P->>D: Assemble - a standoff point on each bearing
+  P->>D: Stop - stoppers dive, aim the running gear or engine
+  D-->>P: impacts
+  R-->>P: the vehicle stopped (or not)
+  P->>D: Finish - finishers dive, aim the deck, turret top or hatch
+  P-->>H: done - destroyed, or Retarget
+  H-->>S: report
+```
+
+### 14.6 The play's phases
+
+```mermaid
+stateDiagram-v2
+  [*] --> Assemble
+  Assemble --> Stop : sequence timing
+  Assemble --> Converge : converge timing
+  Converge --> Assess : impacts
+  Stop --> Assess : impacts
+  Assess --> Finish : stopped, not destroyed
+  Assess --> Stop : still moving, stoppers left
+  Assess --> Retarget : destroyed or lost
+  Finish --> Assess : impacts
+  Retarget --> Assemble : a new target
+  Retarget --> [*] : none left
+  Assemble --> Holding : HQ link lost
+  Holding --> Assemble : link back
+  Holding --> [*] : Supervised timeout - home
+```
+
+*What it shows: an Autonomous group never enters Holding (its control model says the mission goes on); a Piloted drone that loses its link
+leaves the play through the existing failsafe.*
+
+### 14.7 Who runs what
+
+```mermaid
+graph TD
+  BP[BrainPhase - every frame] --> HQ[Drone HQ brain - SquadManeuverRunner with DroneStrikePlay]
+  BP --> DR[each drone's brain - the dive, DroneAttackPlan]
+  HQ -->|orders - a command, next tick| DR
+  LU[the drone link update - every frame, on each drone] --> RL[RemoteLinks.Of]
+  RL --> CM[DroneControlDto - station and range]
+  DR --> DI[DroneImpactSystem - the burst on the part it met]
+  SC[Staff and SupportCommand - every frame] -->|FireSupport| HQ
+```
+
+*Every box already ticks on every node; the HQ writes only its own state and orders its drones by command (R-4212).*
+
+### 14.8 Scenarios
+
+| scenario | what | rows (machine-checked) |
+|---|---|---|
+| `front-drones-converge` | a post with 3 pilots sends 3 FPVs at a moving tank | all three arrive within 2 s · from ≥ 2 bearings ≥ 60° apart · the tank stops |
+| `front-drones-stop-and-finish` | sequence timing with a recon drone | the first hit is on the running gear or engine · the finisher dives only after the tank has stopped · the tank is destroyed |
+| `front-post-seats` | a post with 2 pilots and 5 drones on the ground | never more than 2 of its drones in the air |
+| `front-lone-fpv-stops-tank` | a lone FPV (no group) on a moving tank | it aims at the running gear (the same `DroneAttackPlan`) |
+| `front-swarm-autonomous` | a launcher truck releases 6 autonomous drones; the launcher is destroyed after launch; a jammer bubble on the route | the swarm reaches the target and strikes · nothing stops at the jammer · the launcher's loss changes nothing |
+| `front-swarm-supervised-link-loss` | a supervised swarm over a satellite link; the link is cut | it holds its last play for N s, then flies home |
+
+### 14.9 Tasks
+
+| # | id | lane | what | needs |
+|---|---|---|---|---|
+| 1 | **CE-13082** | backend | the dive takes a bearing, an aim part and an arrival time; ⚠ prove the burst damages the part it met (a low side hit ⇒ RunningGear) | — |
+| 2 | **CE-13083** | backend | `DroneControlDto` (mode, seats, link source, delay, link-loss policy, recognition) on HQ / drone types; `RemoteLinks` takes its station from it (HQ, relay, satellite); a launcher vehicle may hold a drone stock | CE-13027 |
+| 3 | **CE-13084** | behaviors | DW-19 `DroneAttackPlan`, used by the lone FPV (with CE-13032 / CE-13034) | CE-13082 |
+| 4 | **CE-13085** | behaviors | DW-20…DW-22 `DroneStrikePlay`; the drone team becomes the HQ running plays with its seats (`DroneTeam` / `DroneOperator` folded in) | CE-13084, CE-13027 |
+| 5 | **CE-13086** | behaviors | DW-23 / DW-25 the control model's reads in the play and the drone (link-loss policy, autonomy, recognition) | CE-13083, CE-13085 |
+| 6 | **CE-13087** | behaviors | the scenarios of §14.8 | CE-13082…13086, CE-13023 |

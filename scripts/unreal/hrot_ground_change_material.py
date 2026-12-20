@@ -6,15 +6,15 @@
 import os, sys, glob, traceback
 import unreal
 sys.path.insert(0, os.path.dirname(os.path.abspath(sys.argv[0])) if sys.argv and sys.argv[0] else "")
-try: import hrot_ground_normal
-except ImportError: sys.path.insert(0, os.path.join(os.environ.get("HROT_REPO", "D:/Work/HROT"), "scripts", "unreal")); import hrot_ground_normal
+try: import hrot_ground_normal, hrot_ground_wall_soil
+except ImportError: sys.path.insert(0, os.path.join(os.environ.get("HROT_REPO", "D:/Work/HROT"), "scripts", "unreal")); import hrot_ground_normal, hrot_ground_wall_soil
 
 MEL = unreal.MaterialEditingLibrary
 LOG = []
 
 
 def log(msg):
-    LOG.append(msg); unreal.log("[HROT-GC] " + msg)
+    LOG.append(msg); unreal.log_warning("[HROT-GC] " + msg)   # a warning: the commandlet prints no Display lines
 
 
 def soil_texture():
@@ -170,6 +170,12 @@ def main():
                 patch(m, soil)
                 if hrot_ground_normal.add_slope(m, log):   # U-28b: the dug walls' slope
                     MEL.recompile_material(m); log(f"{m.get_name()}: slope saved {unreal.EditorAssetLibrary.save_loaded_asset(m, False)}")
+                if hrot_ground_wall_soil.add_wall_soil(m, log):   # U-38: the dug walls as soil
+                    MEL.recompile_material(m); log(f"{m.get_name()}: wall soil saved {unreal.EditorAssetLibrary.save_loaded_asset(m, False)}")
+                if hrot_ground_wall_soil.add_wall_look(m, log):   # U-38: the walls' own soil texture, no stretched detail
+                    MEL.recompile_material(m); log(f"{m.get_name()}: wall look saved {unreal.EditorAssetLibrary.save_loaded_asset(m, False)}")
+                if hrot_ground_wall_soil.add_wall_rough(m, log):   # U-38: matt soil, no shiny streaks
+                    MEL.recompile_material(m); log(f"{m.get_name()}: wall roughness saved {unreal.EditorAssetLibrary.save_loaded_asset(m, False)}")
             except Exception: ok = False; log(f"{p}: FAILED " + traceback.format_exc().replace(chr(10), " | ")[-500:])
     except Exception:
         ok = False; log("FAILED " + traceback.format_exc().replace(chr(10), " | ")[-600:])
