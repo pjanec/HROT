@@ -7,6 +7,7 @@ stale-below: nothing.
 known-rot: HL-5 and S2-7 below say a VEHICLE part is scored on "the face entered" and that "no armour number moves" — SUPERSEDED for vehicles by §9b (CE-2217): a vehicle part's face is the armour model's arc in the part's frame. People keep HL-5.
 known-conflict: none.
 related-designs:
+  - ../modern-front/DESIGN_Drone_War_Behaviours.md — §14 (R-4423): drones aim at a vehicle zone — RunningGear / Engine to stop it, deck / turret to finish (DW-19)
   - ../../DESIGN_Injury_States.md — §10 OWNS the HIT SHOCK: a knockdown per zone, its seconds two new BodyZoneDto fields (ShockSeconds, ShockStoppedSeconds), decided where the zone's armour is read (CE-2571)
   - ../malfunctions/DESIGN_Malfunctions.md — the no-damage SYSTEM FAULT beside PartDamage (a malfunction costs no health; M-6)
   - ../training/DESIGN_Marksmanship_Training.md — §9: the engagement debrief draws each HitMarks entry on a standard standing figure (pose-free)

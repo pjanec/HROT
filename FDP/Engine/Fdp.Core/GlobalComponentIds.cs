@@ -821,6 +821,12 @@ namespace Fdp.Core
         /// backend, behaviors and ui, <c>2026-10-09</c> (the other lanes end at 334) — <c>R-44</c>.</summary>
         public const int StaticObstacle = 345;
 
+        /// <summary><c>FramedBuilding</c> — this entity carries a building template in its own frame (a lift cabin, a platform, a ship, a transport
+        /// aircraft; <c>CE-3605</c>, underground stage C1, docs/designs/underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md §7). 244 measured
+        /// production-free on backend, behaviors, ui, coordinator, terrain and unreal-ig <c>2026-12-20</c> (the catalogue rail's FREE list + a
+        /// per-branch scan); its only other use is a test struct in Fdp.Core.Tests, which never registers toolkit types.</summary>
+        public const int FramedBuilding = 244;
+
         /// <summary><c>ObstacleShape</c> — a static obstacle's box (length × width × height), the TKB's or a per-instance override
         /// (<c>CE-3136</c> P-7a O3).</summary>
         public const int ObstacleShape = 346;

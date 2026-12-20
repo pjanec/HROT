@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-19
+updated: 2026-12-20
 build-state: READY-TO-BUILD — UG-1…UG-12 approved by the user 2026-12-19 (R-4419: "Yes to both" — the kamikaze robot and possession through the remote console; "Also the game ai for drones looking for those ugv and attacking them")
 current-answer: §1 goal · §2 how they are used (sourced) · §3 module diagram · §4 classes · §5 the robot's state machines · §6 the robot cell · §7 drones hunting robots · §8 decisions · §9 scenarios · §10 tasks
 stale-below: nothing
@@ -204,7 +204,7 @@ emitter like a jammer, so a robot driven for long reveals its operators, and kil
 
 | # | decision | why | rejected |
 |---|---|---|---|
-| **UG-1** | two TKB types on one body: **gun robot** (7.62 mm MG, remote turret 360° / −10…+75°, ~700 rounds, ~800 m) and **kamikaze robot** (a carried charge, no gun) | the Lyut class (sourced); the kamikaze makes the assault work (user: yes) | a 12.7 mm class (heavier, later) |
+| **UG-1** | two TKB types on one body: **gun robot** (7.62 mm MG, remote turret 360° / −10…+75°, ~700 rounds, ~800 m) and **kamikaze robot** (a carried charge, no gun); ⭐ **DIS (R-4421): gun robot `1.1.0.50.200.0.0`, kamikaze robot `1.1.0.50.201.0.0`** — SISO land 50 *Unmanned* (`DisCodes.LandCategory.Unmanned`, `DisCodes.cs:80`), country 0, HROT subcategories from 200 as the air drones (`BuiltInDisTypes.cs:74-79`); the IG keeps land 50 as the shared body and tells the two apart by the subcategory | the Lyut class (sourced); the kamikaze makes the assault work (user: yes) | a 12.7 mm class (heavier, later) |
 | **UG-2** | the gun is a **self-operated mount** worked by the robot's own brain (CE-8333's station mount) | one weapon path; no fake crew | a crew seat with a hidden gunner |
 | **UG-3** | a robot **fires only at a CONFIRMED enemy**: its own optic within its range, or the cell's drone sees it | every source: a human confirms, usually by drone | autonomous fire at any contact |
 | **UG-4** | remote control, link and failsafe, battery and jamming are the **drone's**, widened from "unmanned air" to "unmanned" | one implementation (`RemoteControl`, `DroneLink`, `IsUnmannedAir`, `DroneJamming`) | a robot-only copy |

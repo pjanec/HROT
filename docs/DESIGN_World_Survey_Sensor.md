@@ -7,6 +7,7 @@ stale-below: nothing.
 known-rot: none.
 known-conflict: docs/DESIGN_World_Query_Seam.md row "rooms derived from walls — inside the stand-in's sound solver only; never in the interface" (written before R-2038). Reconciled here (WS-3): the IWorldQuery interface still carries no rooms; the rooms reach the brain only as a SURVEY ANSWER, derived on the muscle by the one BuildingLayout that sound v2 (WQ-E) and blast confinement (W-7v2) will reuse.
 related-designs:
+  - designs/modern-front/DESIGN_Drone_War_Behaviours.md — §13 (R-4422): an indoor drone reads the survey rooms / portals, the same as the squad (DW-14)
   - DESIGN_Thermal_And_Acoustic_Sensing.md — §8.8b (CE-2583): hearing reads BuildingLayout's rooms and walkable portals on the muscle (RoomAlert, the "6th sense")
   - docs/blueprints/Architect_Question_106_Sound_Paths.md — routes sound over §6's BuildingLayout (R-3050)
   - docs/DESIGN_Node_Roles_And_Policies.md — §3.0a: the brain reads no terrain, by role (user, 2026-10-25)
