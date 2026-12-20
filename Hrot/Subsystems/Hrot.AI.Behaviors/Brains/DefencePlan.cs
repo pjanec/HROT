@@ -238,6 +238,26 @@ namespace Hrot.AI.Behaviors.Brains
                     unsafe { posts.AddAuthored(authored.Point(k), authored.Window[k] != 0, authored.Watch(k)); }
                 if (posts.Count > 0) PickAll(ref posts, in crew);   // both asks below run only for the men still without a post
             }
+            // ⭐⭐ CE-13015 (DA-107, R-4406; 📄 Defend & Attack §8c D-2p, Fighting Position FP-5) — the dug FIGHTING POSITIONS round the position next
+            //   (a trench's bays, a foxhole): earthworks made to fight from, before any window, roof or plain cover. The brain never reads the terrain
+            //   (R-4405): the SimHost answers FindFightingPosition (free points only), the same ask a lone man uses. A bay's point is on its floor; the
+            //   man standing in it takes the lip nearest the way he faces (FightingPositions.TryStandingIn), so a defender facing the sector holds
+            //   the sector's lip. Both lips of a bay are one point ⇒ dedupe. 📐 front-trench-occupy: the squad stood round the trench, one man in a bay by chance.
+            //   ⭐ It runs BESIDE the window ask (both asked on the same frame, no extra round trip): the holes are taken in first, and the window
+            //   answer is read only once they are in (HolesFirst).
+            if (posts.HoleStage == 1 || (posts.HoleStage == 0 && AnyWithoutPost(ref posts, in crew)))
+            {
+                if (posts.HoleStage == 0) { posts.HoleStage = 1; posts.StageSince = (SimInstant)crew.Now; }
+                var child = EqsChildSensor.Find(crew.World, crew.Carrier, SquadDefendPlay.HoleSite);
+                var holeAsk = new DefenceAsk { Sensor = child.IsNull ? default : new EqsSensorHandle(child) };
+                bool answered = SquadManeuverRunner.AskTerrainAll(crew.World, crew.Carrier, ref holeAsk.Sensor, ref holeAsk.LastAnswerTick,
+                    FindFightingPosition.BlueprintId, SquadDefendPlay.HoleSite, radius, from, hasEa ? ea : position, out var holes);
+                if (Settle(ref posts, ref holeAsk, in crew, answered, in holes, window: false, dedupe: true))
+                {
+                    posts.HoleStage = 2;
+                    if (posts.Count > 0) PickAll(ref posts, in crew);
+                }
+            }
             if (posts.WindowStage < 2 && AnyWithoutPost(ref posts, in crew))
             {
                 if (posts.WindowStage == 0)
@@ -249,7 +269,6 @@ namespace Hrot.AI.Behaviors.Brains
                     posts.SetBack = tier >= ProficiencyTier.Veteran ? (byte)1 : (byte)0;
                     posts.SetBackOnly = tier >= ProficiencyTier.Veteran ? (byte)1 : (byte)0;   // ⭐ D-2j (DA-16) — "set-back posts everywhere"
                     posts.FrameWanted = tier >= ProficiencyTier.Regular ? (byte)1 : (byte)0;
-                    posts.WindowFrom = posts.Count;
                     // DA-78 — ONE survey of the position's buildings gives every window post its frame; ⭐ CE-2555 (DA-105) — and every squad
                     //   its HOUSE (the building it defends), so it is asked whatever the tier
                     WorldSurveyChildSensor.Ensure(crew.World, crew.Carrier, SquadDefendPlay.FrameSite,
@@ -258,6 +277,9 @@ namespace Hrot.AI.Behaviors.Brains
                 if (posts.WindowSettled == 0)
                 {
                     bool back = posts.SetBack != 0;
+                    // ⭐ CE-13015 (DA-107) — the window ask is made now, but its answer is read only once the fighting positions are in
+                    bool holesFirst = posts.HoleStage == 1;
+                    if (holesFirst && ask.Sensor.IsValid && crew.World.IsAlive(ask.Sensor.ChildId)) return false;
                     bool answered = hasEa
                         ? SquadManeuverRunner.AskTerrainAll(crew.World, crew.Carrier, ref ask.Sensor, ref ask.LastAnswerTick,
                             back ? FindDefensiveWindowSetBackPosts.BlueprintId : FindDefensiveWindowPosts.BlueprintId,
@@ -265,6 +287,8 @@ namespace Hrot.AI.Behaviors.Brains
                         : SquadManeuverRunner.AskTerrainAll(crew.World, crew.Carrier, ref ask.Sensor, ref ask.LastAnswerTick,
                             back ? FindWindowSetBackPostsAllRound.BlueprintId : FindWindowPostsAllRound.BlueprintId,
                             SquadDefendPlay.WindowSite, radius, from, position, out buffer);
+                    if (holesFirst) return false;
+                    posts.WindowFrom = posts.Count;   // ⭐ CE-13015 — after the fighting positions, which can land after the stage began
                     if (!Settle(ref posts, ref ask, in crew, answered, in buffer, window: true)) return false;
                     posts.WindowSettled = 1;
                 }
@@ -447,6 +471,8 @@ namespace Hrot.AI.Behaviors.Brains
         public static void Abandon(EntityRepository world, Entity carrier, ref DefenceAsk ask)
         {
             SquadManeuverRunner.DropSensor(ref ask.Sensor, world);
+            var hole = EqsChildSensor.Find(world, carrier, SquadDefendPlay.HoleSite);   // ⭐ CE-13015 — the fighting-position ask runs beside the others
+            if (!hole.IsNull) { var h = new EqsSensorHandle(hole); SquadManeuverRunner.DropSensor(ref h, world); }
             ReleaseSurvey(world, carrier, SquadDefendPlay.FrameSite);
             ReleaseSurvey(world, carrier, SquadDefendPlay.FanSite);
             ReleaseSurvey(world, carrier, SquadDefendPlay.CoverageSite);

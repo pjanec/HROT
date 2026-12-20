@@ -181,6 +181,8 @@ namespace Hrot.SimHost.Tests
                 {
                     var ask = EqsChildSensor.Find(repo, carrier, SquadDefendPlay.WindowSite);
                     if (!ask.IsNull && !repo.GetComponentRO<EqsCognitiveBuffer>(ask).IsReady) AnswerAll(s, ask, windows);
+                    var holes = EqsChildSensor.Find(repo, carrier, SquadDefendPlay.HoleSite);   // ⭐ CE-13015 — no trench here
+                    if (!holes.IsNull && repo.HasComponent<EqsCognitiveBuffer>(holes) && !repo.GetComponentRO<EqsCognitiveBuffer>(holes).IsReady) AnswerAll(s, holes);
                     AnswerEmptySurvey(repo, carrier, SquadDefendPlay.FrameSite);
                     AnswerEmptySurvey(repo, carrier, SquadDefendPlay.CoverageSite);
                 }
