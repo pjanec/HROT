@@ -8,6 +8,7 @@ supersedes: the ramp-and-shelter dugout of PLAN_Modern_Front §11.1 (built by ba
 known-rot: §11's side-dugout shape (carve + thin roof) is superseded by DESIGN_Buried_Buildings_And_Moving_Rooms §6 (CE-3591); §4 shows the climb's time (~2–3 s out, ~1 s in) as if built — ⛔ it was not (measured 2026-12-18); §9 VT-11 builds it
 known-conflict: none (DESIGN_Ground_Patches_And_Road_Blockage.md §4c-2 is marked SUPERSEDED by this design, 2026-12-18)
 related-designs:
+  - ../motion-models/DESIGN_Link_Traversal.md — GENERALISES VT-11: one LinkTraversal for climbs, ladders, vaults, lifts (user 2026-12-20: design climbing in general first); the trench climb is its first kind
   - ../underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md — OWNS buried buildings, tunnels and moving rooms (CE-3591/3592); REPLACES §11's side-dugout shape with a buried one-room building + an infantry tunnel
   - DESIGN_Trench_Fighting.md — trench fighting: TrenchClear / TrenchDefend, the hand-held jammer and direction finding; §14.4 OWNS the fortified BUNKER (a sunk log-earth room under a heavy roof) — the side dugout here is its unfortified sibling
   - PLAN_Modern_Front.md — §9 trenches for soldiers (R-4406), §11.1 the dugout (superseded by §5 here)
