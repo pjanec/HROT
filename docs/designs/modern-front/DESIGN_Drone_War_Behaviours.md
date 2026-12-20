@@ -281,6 +281,19 @@ insurgent's rifle at 150–200 m. Three men fired while `CombatPosture` ran, BEF
 | ⭐⭐ **only a drone ATTACKING his group** (DW-3 `AttackingMe`, CE-13028) — a recon drone is never shot at | 🔒 user `2026-12-20`: *"Those drones are quadrocopters, pretty small and almost impossible to hit at larger distances"* · approved: *"Yes, both."* |
 | ⭐ a drone he may not fire at is still a THREAT | it stays in his memory and drives `ShelterFromAir` / `SkyWatch`; only the trigger is withheld |
 
+⭐ **As built `2026-12-20` (behaviors, CE-13075 + CE-13029 gate):**
+
+| | as built |
+|---|---|
+| the ONE gate | `AirDefenceWeapons.MayNotFireAtAircraft(unit, target[, minElevation, range])` — a real air-defence weapon (`CanEngageAir`) keeps its rule; a DRONE (`AirThreat.Kind`: FPV / bomber / recon) only while `AirThreat.AttackingMe` AND inside the drone reach (`MayFireAtDrone`); a manned aircraft only inside the drone reach. A brain passes the range to where it SENSED the aircraft; the executor (`MayNotRechooseAtAircraft`) delegates to the same call |
+| the reach (R-4420) | a machine gun **100 m** (`MachineGunDroneMetres`, not the mount's ground range); a shotgun its own range; an autocannon its own range; any small arm 20 m |
+| the ONE brain question | `PostureNodes.MayShoot(self, target)` = can hurt it (CE-8317) and not an aircraft he may not fire at — asked by the posture fire step (`PostureNodes.Fire`, every posture's and the move's fire), the firefight lock (`PeekAndFireNodes`) and the fallback (`EqsTacticsNodes.FirstAllowedRemembered`). 📐 the posture fire step was the path left after CE-13075: the squad leader fired at the recon drone ~95 m out at 1.1 s |
+| the drone gunner and the shelter's fire | `EngageAircraft` and `ShelterFromAir`'s drone fire ask the gate by the aircraft itself |
+| rails | `AirDefenceNodesTests.CE13029_TheMgManFiresOnlyAtADroneAttackingHim_InsideAHundredMetres` (red-proved: each half, and `MayShoot`), `CE13075_…` (the near drone now diving at him); ⛔ SUPERSEDED in `CE2436_AU7_CanEngageADrone…`: "the M249 at 200 m" ⇒ 80 m yes, 200 m no |
+| scenarios | `front-trench-assault-under-drone` row (5) ✅ (nobody fires at the recon drone); `cc-battalion`, `ua-air-defence`, `ua-drone-shelter`, `front-foxhole-vs-fpv`, `front-foxhole-vs-rifle`, `front-open-fire` ✅. ⚠ `front-hold-fire` has no `checks.json` yet |
+
+⏳ Not yet built (CE-13029's rest): `ShelterFromAir` revised — Classify / MoveToCover / GoToGround / Freeze / LastResortFire, and back to his bay (CE-13057 ③).
+
 ## 7. The kill chain — a recon sighting becomes a strike (MF-2a)
 
 ```mermaid
