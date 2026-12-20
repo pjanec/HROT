@@ -164,7 +164,7 @@ a window) within reach above the ladder's height over its foot — so the same l
 | a link's ends | bottom: 0.6 m out from the wall's face on the floor in front; top: 0.6 m in over the roof edge (or the floor beyond a sill) — on the walkable mesh |
 | a shaft | the tunnel feature's end option `"shaft"`: a vertical buried volume from the tunnel's floor up THROUGH the ground (the ground cut opens it, stage A's rule) with a template ladder on its wall from the floor to the ground beside the opening |
 | looks | A: a thin piece of the building (`DrawnByEntity` none — the building draws it); B: the entity's own model (the bridge's rule) |
-| who may use it | every man (LT-4); ⛔ vehicles and animals never |
+| who may use it | every man (LT-4); ⛔ vehicles and animals never. ⭐ HOW (measured `2026-12-20`): animals share the infantry navmesh, and the filter closes only links flagged Jump / Climb (`NavDoorways.cs:620`) — so a ladder link is CLOSED by default like them and opened by a NEW `LadderModifier`, which `NavLayerSelection.For` adds for every PERSON (a pedestrian) whatever mask his move asks for; an animal (Quadruped) and a vehicle never carry it |
 
 ## 5. Tasks and success conditions *(user `2026-12-20`: "define the tracked items … define success conditions, and only then start building")*
 
@@ -181,5 +181,18 @@ play the brain opens it per move (behaviors' CE-13040; ⛔ never a per-man defau
 | **CE-3724** LT-7 | the crowd-path detector (`OffMeshLinkDetectionSystem`): unify with the walker's step or retire — a decision row (navig-2 §11 designed it) | the row decided by the user | — |
 | **CE-3725** LT-8 | `LinkTraversal` replicated (Muscle group) and drawn: a note to unreal-ig / ui (the climb and ladder clips from kind + progress) | split cluster: the climb seen on the other node within a frame of its end | — |
 | **CE-3726** LT-9 | the player: Space within reach of a link's start (a climb whose far end is higher, a ladder) begins it; walking over a trench edge drops in (V-trench VT-12 / VT-13; ui's CE-13063 sends Space for a man on foot) | a possessed man climbs out with Space and down a ladder | `front-player-trench` (the V-trench design's) |
+
+### 5a. AS BUILT — CE-3720, the core and the trench climb (backend `2026-12-20`)
+
+| | as built |
+|---|---|
+| `LinkTraversal` | `FDP/Toolkits/Fdp.Toolkits/Navigation/LinkTraversal.cs` — component id **13** (measured production-free on six lanes), registered in `HrotSharedComponentRegistry`; `LinkTraversals` holds the profiles (Climb, Ladder, Vault), the path `At`, the facing, `HandsFree` (LT-4's gate, used by CE-3721) |
+| `TraversalKind` | + `Ladder` 5, `Vault` 6, `Lift` 7; `NavPolyFlags.Ladder` = 8 |
+| the planner | `DotRecastNavmeshProvider`: an off-mesh corner whose link carries `NavPolyFlags.Climb` is marked `Climb` (`IsClimbLink`), every other link `Jump` as before |
+| the step (LT-2) | `CarKinematicsSystem`: a man in the fight whose path's `Climb` / `Ladder` mark is within 0.6 m ADDS the crossing with its value (the batch's command buffer) and waits that tick; a man carrying one is moved by `StepClimb` alone (the profile's path, facing; ends ON the far end; the same trajectory's progress jumps to the link's far end); `OffMeshTraversalStarted` / `Ended` published (LT-6; `Ended.Success` = the former padding byte). ⛔ A man DOWN never begins one (📐 found by the rail: a dead man at the mark began a new climb every tick) |
+| posture (LT-3) | the first step sets `StanceStatus.CurrentStance` to the profile's posture and UN-ACKS his request; `StanceTransitionSystem` skips a man carrying a crossing ⇒ his requested stance applies after |
+| A2 | the walker's three navmesh checks use the move's own mask (`NavigationIntent.LayerMask`, `MoveMask`) |
+| rails | `LinkTraversalTests` ×6 (in / out low and in time with one Started and one Ended · no permission ⇒ never leaves the ground · the request un-acked · shot down ⇒ stays, `Success = 0` · a new order waits) + `Phase3SystemTests.CE3720_StanceHoldsWhileCrossing_AndTheRequestAppliesAfter`; red-proved by 7 compiling mutations (begin, posture, un-ack, down check, new order, the planner's mark, the stance hold). ③ is the planner filter's (CE-13037's own red-proof) |
+| scenarios | `scenarios/demos/traversal/lt-trench-climb-out` ✅ (on the ground at 6 s), `lt-trench-jump-in` ✅ (on the boards at 4.75 s) — the climb opened by the man's authored `NavAgentProfile` (a test set-up; ⭐ `NavAgentProfile` registered in `HrotSharedComponentRegistry` for it — nothing produces it in production) |
 
 ⛔ HISTORY — the first build order (before the tasks): ① core + Climb · ② Ladder · ③ the player's Space · ④ replication · ⑤ Lift and Vault — folded into the table above.

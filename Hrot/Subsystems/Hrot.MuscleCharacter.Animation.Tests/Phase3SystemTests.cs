@@ -260,6 +260,30 @@ namespace Hrot.MuscleCharacter.Animation.Tests
             Assert.Equal((21.5, StanceId.Standing, 0.3f), (status.TransitionStartedAt.Seconds, status.FromStance, status.TransitionSeconds.Seconds));
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-3720</c> (DESIGN_Link_Traversal LT-3; V-trench VT-17) — while a man CROSSES a link the stance system holds the crossing's posture
+        /// (his step set it) and leaves his un-acknowledged request alone; once the crossing is over it applies that REQUESTED stance. 🔴 Red-proof: the
+        /// crossing skip removed ⇒ the request is applied mid-crossing.
+        /// </summary>
+        [Fact]
+        public void CE3720_StanceHoldsWhileCrossing_AndTheRequestAppliesAfter()
+        {
+            var (repo, backend, cache) = CreateFixture();
+            repo.RegisterComponent<Fdp.Toolkit.Navigation.LinkTraversal>();
+            var system = new StanceTransitionSystem(backend);
+            var entity = CreateStanceEntity(repo, ActorCapabilities.CanChangeStance);   // asks Crouched (version 1), not yet acknowledged
+            repo.AddComponent(entity, new Fdp.Toolkit.Navigation.LinkTraversal { Kind = Fdp.Toolkit.Navigation.TraversalKind.Climb, Duration = 2.5f });
+
+            for (int i = 0; i < 5; i++) system.Execute(repo, 0.016f);
+            Assert.Equal(0u, repo.GetComponent<StanceStatus>(entity).AckVersion);   // held: not applied while he crosses
+
+            repo.RemoveComponent<Fdp.Toolkit.Navigation.LinkTraversal>(entity);
+            system.Execute(repo, 0.016f);
+            var status = repo.GetComponent<StanceStatus>(entity);
+            Assert.Equal(1u, status.AckVersion);                                   // applied once it is over
+            Assert.Equal(StanceTransitionPhase.Transitioning, status.Phase);
+        }
+
         [Fact]
         public void SameStanceTarget_ImmediatelyCompletes()
         {

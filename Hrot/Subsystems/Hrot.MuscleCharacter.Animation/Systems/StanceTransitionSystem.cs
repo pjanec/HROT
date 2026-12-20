@@ -52,8 +52,12 @@ namespace Hrot.MuscleCharacter.Animation.Systems
             var q = _query;
 
             TerrainWorld? terrain = null; bool terrainRead = false;
+            bool crossings = repo.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.LinkTraversal>();
             foreach (var entity in q)
             {
+                // ⭐ CE-3720 (DESIGN_Link_Traversal LT-3; V-trench VT-17) — a man CROSSING a link holds the crossing's posture (set by his step: low on a
+                //   climb, upright on a ladder); his stance request was un-acknowledged at its start, so it is applied here once the crossing is over
+                if (crossings && repo.HasComponent<Fdp.Toolkit.Navigation.LinkTraversal>(entity)) continue;
                 ref var intent = ref repo.GetComponentRW<StanceIntent>(entity);
                 ref var status = ref repo.GetComponentRW<StanceStatus>(entity);
                 var caps = repo.GetComponent<ActorCapabilityState>(entity);
