@@ -1165,8 +1165,9 @@ namespace Hrot.Editor.Director
             switch (a.On)
             {
                 case "near":
-                    if (a.Point is not { } p || At(comps, "SimTransform.Position") is not JsonArray pos || pos.Count < 2) return false;
-                    return System.Numerics.Vector2.Distance(new System.Numerics.Vector2((float)(Num(pos[0]) ?? 0), (float)(Num(pos[1]) ?? 0)), p) <= a.Within;
+                    if (a.Point is null || At(comps, "SimTransform.Position") is not JsonArray pos || pos.Count < 2) return false;
+                    // ⭐ CE-3712 — THE near test (AnchorSpec.NearHolds): 3-D when the row gives a height
+                    return a.NearHolds(new System.Numerics.Vector3((float)(Num(pos[0]) ?? 0), (float)(Num(pos[1]) ?? 0), pos.Count > 2 ? (float)(Num(pos[2]) ?? 0) : 0f));
                 case "task":
                     if (comps["BehaviorState"] is not JsonObject bs) return false;
                     int hash = (int)(Num(bs["ActiveBehaviorHash"]) ?? 0);

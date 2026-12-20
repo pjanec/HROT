@@ -19,9 +19,7 @@
         "who": "Blue Mounted Platoon",
         "point": [
           70,
-          340,
-          0
-        ],
+          340],
         "within": 45
       }
     },
@@ -32,9 +30,7 @@
         "who": "Blue Mounted Platoon",
         "point": [
           130,
-          340,
-          0
-        ],
+          340],
         "within": 45
       }
     },

@@ -264,12 +264,19 @@ public sealed class AnchorBook
             case "near":
             {
                 if (a.Point is not { } p) return "a near cue with no point";
-                double best = double.PositiveInfinity;
+                double best = double.PositiveInfinity; float bestDz = float.PositiveInfinity;
                 foreach (var id in UnitIdsNamed(a.Who!, units))
                     foreach (var s in index.Positions.Samples(id).Span)
-                        if (SimOf(s.Frame) is not null) best = Math.Min(best, Math.Sqrt((s.X - p.X) * (s.X - p.X) + (s.Y - p.Y) * (s.Y - p.Y)));
-                return double.IsInfinity(best) ? $"the recording has no positions for '{a.Who}'"
-                                               : $"never met in the recording: '{a.Who}' comes no closer than {best:0.#} m to ({p.X:0.#}, {p.Y:0.#}) — within {a.Within:0.#} asked";
+                        if (SimOf(s.Frame) is not null)
+                        {
+                            double d = Math.Sqrt((s.X - p.X) * (s.X - p.X) + (s.Y - p.Y) * (s.Y - p.Y));
+                            best = Math.Min(best, d);
+                            if (a.PointZ is { } z && d <= a.Within) bestDz = MathF.Min(bestDz, MathF.Abs(s.Z - z));   // ⭐ CE-3712 — in plan within reach, how far vertically
+                        }
+                if (double.IsInfinity(best)) return $"the recording has no positions for '{a.Who}'";
+                if (a.PointZ is { } pz && best <= a.Within)
+                    return $"never met in the recording: '{a.Who}' reaches ({p.X:0.#}, {p.Y:0.#}) in plan but never within {a.Dz:0.#} m of height {pz:0.#} (closest {bestDz:0.#} m)";
+                return $"never met in the recording: '{a.Who}' comes no closer than {best:0.#} m to ({p.X:0.#}, {p.Y:0.#}) — within {a.Within:0.#} asked";
             }
             default:
                 if (!IndexAnswers(anchor)) return "awaits play (a state cue — observed as the playhead passes)";
@@ -344,9 +351,8 @@ public sealed class AnchorBook
         switch (a.On)
         {
             case "near":
-                if (a.Point is not { } p || !world.HasComponent<SimTransform>(e)) return false;
-                var pos = world.GetComponentRO<SimTransform>(e).Position;
-                return Vector2.Distance(new Vector2(pos.X, pos.Y), p) <= a.Within;
+                if (a.Point is null || !world.HasComponent<SimTransform>(e)) return false;
+                return a.NearHolds(world.GetComponentRO<SimTransform>(e).Position);   // ⭐ CE-3712 — 3-D when the row gives a height
             case "task":
                 if (!world.IsComponentTypeRegistered<BehaviorState>() || !world.HasComponent<BehaviorState>(e)) return false;
                 return TaskHolds(a, world.GetComponentRO<BehaviorState>(e).ActiveBehaviorHash, behaviourName);
