@@ -98,6 +98,21 @@ namespace Hrot.SimHost.Tests
         /// </summary>
         // A (Stale Test TH-3): EqsResultUpdateSystem added to SimHostCoreLogicPack simList;
         // SimulationSystems count corrected from 8 to 9.
+        /// <summary>⭐ <c>CE-3608</c> (underground C4; DESIGN_Buried_Buildings_And_Moving_Rooms §7.3a) — the muscle tier carries the riders of moving buildings, after its movers.</summary>
+        [Fact]
+        public void CE3608_TheMuscleTier_CarriesRidersAfterItsMovers()
+        {
+            using var world = CreateEmptyWorld();
+            var trajectoryPool = new TrajectoryPoolManager();
+            var pack = new SimHostCoreLogicPack(new NetworkEntityMap(), roadNetwork: new RoadNetworkBuilder().Build(10f, 10, 10), trajectoryPool: trajectoryPool);
+            // ⭐ CE-3608 (underground C4) — the carry of bodies standing in moving buildings is in THIS tier, after every mover (by construction: a host
+            //   that moves bodies carries their riders). 🔴 Red-proof: the carry left out of the pack ⇒ red.
+            var post = pack.PostSimulationSystems.Select(s => s.GetType()).ToList();
+            int carry = post.IndexOf(typeof(Fdp.Toolkit.Terrain.CarrySystem));
+            Assert.True(carry >= 0, "the muscle tier carries no riders");
+            Assert.True(carry > post.IndexOf(typeof(CarKinem.Systems.CarKinematicsSystem)) && carry > post.IndexOf(typeof(Fdp.Toolkit.Motion.AirMotionSystem)), "the carry is listed after the movers");
+        }
+
         [Fact]
         public void SimHostCoreLogicPack_EmptyWorld_AllSystemsRegisterAndRunWithoutException()
         {
