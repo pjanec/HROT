@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-20
-build-state: DESIGN — NV-1…NV-14 APPROVED by the user's answers (R-4426); tasks CE-13092…CE-13104 filed (§9); W1 (the bed, the surface function, the test terrain `coast`) → the TERRAIN lane (user `2026-12-20`); not dispatched beyond the handoffs named there
+build-state: W1 BUILDING (terrain, §3a) — NV-1…NV-14 APPROVED by the user's answers (R-4426); tasks CE-13092…CE-13104 filed (§9); W1 (the bed, the surface function, the test terrain `coast`) → the TERRAIN lane (user `2026-12-20`); not dispatched beyond the handoffs named there
 current-answer: §2 the picture (classes, modules) · §3 decisions · §4 the water surface and the hull · §5 swimming · §6 sinking · §7 the landing craft and ship to shore · §8 scenarios · §9 stages and tasks
 stale-below: nothing
 known-rot: none
@@ -112,6 +112,73 @@ editor, the IG through the gateway) evaluates the same pure function with the sa
 | **NV-12** | **ship to shore**: boats are carried aboard a ship (a frame in a frame, underground §7.9), LAUNCHED by lowering them to the water at a launch point and RECOVERED the reverse way; troops embark on the ship's deck | the nesting is designed | boats spawned beside the ship |
 | **NV-13** | **behaviours**: `BoatCrew` (MoveBoat, Beach, PullBack, Launch, Recover) for the craft's crew; `AmphibiousLanding` — a play on `SquadManeuverRunner` (embark, run in, beach, disembark, assault); a man in the water picks the nearest way out (an EQS ask the muscle answers) | the runner and EQS exist | a scripted landing |
 | **NV-14** | ⏭ **later**: river currents (a drift per water body, inside `NavalMotionModel`), a real sea-state wave spectrum, amphibious vehicles, swimmers' exhaustion; the IG's waves follow `SeaState` through the gateway | the user: currents later; waves need the function now, the spectrum later | — |
+
+## 3a. W1 — the bed, the depth and the surface, as designed by the terrain lane *(CE-13092 / CE-13093, `2026-12-20`)*
+
+🔒 User, `2026-12-20` (the two leans): *"go ahead with both leans"* — ① the bed is CARVED INTO THE GROUND HEIGHTS AT IMPORT, ② the test terrain
+`coast` is SYNTHESIZED (CE-13104).
+
+📐 **Measured first (the handoff's "measure first"):** inside every water polygon of `Stechovice` and `front-line` the ground sits ABOVE the water
+level — mean 0.4…2.1 m, up to 29 m (the DEM is the water's surface, the level is the lowest bank − 0.15 m) ⇒ `level − ground` is negative
+almost everywhere: there is NO depth, not even a wrong one. The drawn ground hides it (`TerrainWorldMesh` cuts the cells under water) and the
+navmesh is baked from that cut mesh, so nothing walks there.
+
+```mermaid
+classDiagram
+  class TerrainSurface { <<existing, extended>> Type · Polygon · +WaterKind · +WaterLevel · +WaterDepth · +WaterSlope }
+  class TerrainWater { <<existing, extended>> Contains · LevelOf - the stored level, else the old bank rule · +At(p) · +LevelAt · +BedAt · +DepthAt }
+  class WaterBed { <<NEW, shared - Fdp.Toolkits>> Defaults(kind) · DepthAt(kind, depth, slope, distanceToShore) }
+  class WaterBedCarver { <<NEW - Hrot.Terrain.Import>> per water polygon: the level, a distance-to-shore raster, the posts lowered to the bed }
+  class TerrainImporter { <<existing>> heights · roads · corridors · pads · +water bed · store · net · write }
+  class TerrainFolderWriter { <<existing>> the water feature gets water, level (+ depth, slope when authored) }
+  class WaterSurface { <<NEW, pure, shared - Fdp.Toolkits>> HeightAt(world, sea, x, y, t) · WaveAt(sea, depth, x, y, t) }
+  class SeaState { <<NEW readonly struct>> height m · period s · from deg · Of(WeatherConditions) }
+  class WeatherConditions { <<existing, APPENDED>> +WaveHeightM · +WavePeriodS · +WaveFromDeg }
+  class EntityWeather { <<existing wire, APPENDED>> +WaveHeight · +WavePeriod · +WaveFrom - radians }
+  TerrainImporter --> WaterBedCarver
+  WaterBedCarver ..> WaterBed : the profile
+  TerrainImporter --> TerrainFolderWriter
+  TerrainWater ..> TerrainSurface
+  TerrainWater ..> WaterBed : no - the bed IS the carved ground
+  WaterSurface ..> TerrainWater : the still level, the depth
+  WaterSurface ..> SeaState
+  SeaState ..> WeatherConditions
+  EntityWeather ..> WeatherConditions : the weather translators
+```
+
+*What the picture shows that prose hid: the bed has no runtime representation of its own — after the import it IS the ground (`GroundHeightAt`
+inside the polygon), so every reader (movement, sight, the gateway, the editor) sees one bed; and the sea state rides the weather that already
+replicates to every node, so the SimHost, the editor and the IG evaluate the same pure function.*
+
+```mermaid
+sequenceDiagram
+  participant I as TerrainImporter
+  participant C as WaterBedCarver
+  participant B as WaterBed
+  participant W as TerrainFolderWriter
+  I->>I: heights, roads, corridors, pads (the final dry ground)
+  I->>C: carve(posts, water polygons with kind / authored depth, slope, level)
+  loop each water polygon
+    C->>C: level = authored, else the lowest bank post - 0.15 m (the old rule, on the final ground)
+    C->>C: distance to shore per post inside (a two-pass chamfer over the polygon's box)
+    C->>B: depth(kind, depth, slope, distance)
+    C->>C: post = min(post, level - depth) - a road post (a ford) is kept
+  end
+  C-->>I: the levels
+  I->>W: the water features with water, level (+ depth, slope)
+```
+
+| rule | value / why |
+|---|---|
+| **the profile** | `depth(d) = min(maxDepth, slope × d)` — `d` the distance to the shore; a bank falls at `slope`, the middle is flat at `maxDepth` |
+| **the defaults per kind** (`WaterBed.Defaults`) | river 1 : 3, max 3 m · lake 1 : 8, max 8 m · pond 1 : 3, max 1.5 m · sea 1 : 40 (a beach), max 30 m · unknown = river. ⭐ An input feature's `depth` / `slope` override them (the coast's ford, its deep reach) |
+| **the level** | an input feature's `level` (the sea: its sea level), else the CE-11074 rule — the lowest bank post − 0.15 m — taken ONCE at import, on the final ground BEFORE the carve, and stored; `TerrainWater.LevelOf` reads the stored level (the old computation stays for a world file that has none) |
+| **a road crossing water** | its locked posts are not carved — a ford; a bridged edge is not levelled (G-22), so the bed runs under a bridge |
+| **the kind at runtime** | the world feature's `water` (`river` · `lake` · `pond` · `sea`); a file without it falls back to the label's first word (`"river 3"`) |
+| **the progress** | the carve reports per row (the CE-5066 lesson: a load's import must move the count) |
+| **⚠ cost** | the importer's `Revision` moves ⇒ every imported terrain re-imports on its next use (Stechovice ~4 min, once) |
+| **the waves** (`WaterSurface`) | still level + `Σ aᵢ sin(kᵢ (dᵢ·p) − ωᵢ t + φᵢ)` — three trains (from + 180°, ±25°), periods `T`, `0.75 T`, `1.3 T`, amplitudes `0.6 / 0.25 / 0.15 × H/2`, deep-water `k = ω² / g`; only on `sea` and `lake`; damped to 0 in the last 3 m of depth (a wave dies on a beach); sea state 0 ⇒ the still level exactly |
+| **⛔ not here** | the Naval navmesh layer per draught class (NV-8, the next CE-13092 step — it needs the water surface as bake geometry), the OSM `natural=coastline` assembly (the next step; `coast` authors its sea polygon) |
 
 ## 4. The water surface and the hull
 

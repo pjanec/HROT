@@ -24,7 +24,7 @@ internal static class TerrainFolderWriter
     }
 
     public static void WriteWorld(string path, string description, double width, double height, string? heightGrid,
-                                  IReadOnlyList<(IReadOnlyList<(double X, double Y)> Ring, string? Kind)> water, IReadOnlyList<Wood> woods,
+                                  IReadOnlyList<WorldWater> water, IReadOnlyList<Wood> woods,
                                   IReadOnlyList<BuiltBuilding> buildings, IReadOnlyList<WorldWall> walls, IReadOnlyList<(double X, double Y)> trees,
                                   IReadOnlyList<EntranceSteps.Ramp>? entrances = null,
                                   IReadOnlyList<(string Structure, IReadOnlyList<Fdp.Toolkit.Terrain.DeckGeometry.Part> Parts)>? bridges = null,
@@ -77,8 +77,16 @@ internal static class TerrainFolderWriter
         }
 
         int i = 0;
-        foreach (var (ring, kind) in water)
-            Feature(() => { w.WriteString("kind", "surface"); w.WriteString("surface", "water"); w.WriteString("label", (kind ?? "water") + " " + i++); }, "Polygon", () => Ring(ring));
+        foreach (var body in water)
+            Feature(() =>
+            {
+                w.WriteString("kind", "surface"); w.WriteString("surface", "water"); w.WriteString("label", (body.Kind ?? "water") + " " + i++);
+                // ⭐ CE-13092 (DESIGN_Water_And_Boats §3a) — the body's kind, the still level the import took (before it carved the bed), an authored depth / slope
+                if (Fdp.Toolkit.Terrain.WaterBed.KindOf(body.Kind, null) is string k) w.WriteString("water", k);
+                if (float.IsFinite(body.Level)) w.WriteNumber("level", Math.Round(body.Level, 3));
+                if (float.IsFinite(body.Depth)) w.WriteNumber("depth", body.Depth);
+                if (float.IsFinite(body.Slope)) w.WriteNumber("slope", body.Slope);
+            }, "Polygon", () => Ring(body.Ring));
         i = 0;
         foreach (var wd in woods)
             Feature(() => { w.WriteString("kind", "surface"); w.WriteString("surface", "forest"); w.WriteString("label", "wood " + i++); w.WriteNumber("density", wd.Density);
