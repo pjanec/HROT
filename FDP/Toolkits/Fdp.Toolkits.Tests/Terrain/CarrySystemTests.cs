@@ -168,6 +168,36 @@ namespace Fdp.Toolkit.Terrain.Tests
         }
 
         /// <summary>
+        /// ⭐ <c>CE-3719</c> — ONE carry for every seat: a man strapped into a SEAT of a vehicle that stands in no frame (a transport aircraft at 70 m/s) is at
+        /// his seat THIS frame — the frame's order: the passenger side (Input) tags him, the aircraft moves, the carry seats him. ⛔ Before: the seat carry
+        /// ran in Input and he rode one frame (≈ 1.2 m) behind. 🔴 Red-proof: the seat pass of the carry skipped ⇒ he stays where he was.
+        /// </summary>
+        [Fact]
+        public void CE3719_AManInASeatOfAMovingAircraft_IsAtHisSeatThisFrame()
+        {
+            using var repo = Repo();
+            repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>();
+            var aircraft = repo.CreateEntity();
+            repo.AddComponent(aircraft, new SimTransform { Position = new Vector3(0f, 0f, 300f), Rotation = Quaternion.Identity });
+            repo.AddComponent(aircraft, new SimVelocity { Linear = new Vector3(70f, 0f, 0f) });
+            var man = repo.CreateEntity();
+            repo.AddComponent(man, new SimTransform { Position = new Vector3(0f, 0f, 300f) });
+            repo.AddComponent(man, new SimVelocity());
+            repo.AddComponent(man, new IsEmbarkedTag { VehicleEntity = aircraft, Seat = 1 });
+            var carry = new CarrySystem();
+            for (int i = 1; i <= 5; i++)
+            {
+                var t = repo.GetComponent<SimTransform>(aircraft);
+                t.Position = t.Position.AsVector3 + new Vector3(70f / 60f, 0f, 0f);   // the aircraft's mover
+                repo.SetComponent(aircraft, t);
+                carry.Execute(repo, 1f / 60f);
+                var at = repo.GetComponent<SimTransform>(aircraft).Position.AsVector3;
+                Assert.True(Vector3.Distance(at, repo.GetComponent<SimTransform>(man).Position.AsVector3) < 1e-4f, $"frame {i}: the seat is at the aircraft's pose of THIS frame");
+                Assert.Equal(new Vector3(70f, 0f, 0f), repo.GetComponent<SimVelocity>(man).Linear);   // its velocity, for dead reckoning elsewhere
+            }
+        }
+
+        /// <summary>
         /// ⭐ C4 ④ (design §7.2a) — on a deck rolled 10° and pitched 5°, a man LYING follows it (his up = the deck's up; with no local turn his pitch and
         /// roll equal the frame's), a man STANDING stays upright (his up = the world's). 🔴 Red-proof: every body upright ⇒ the prone man stands.
         /// </summary>

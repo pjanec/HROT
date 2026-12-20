@@ -197,7 +197,9 @@ public class EditorCapabilitiesTests : IDisposable
         // ⭐ CE-3110 (2026-10-12) — the interaction appliers are cross-role infrastructure (CoreInfrastructureCapabilities.Interactions): they left
         //   CgfLogicPack, so the hand-written block no longer carries it, and the plan appends its derivation at the input tail.
         Assert.Equal(handInput.Concat(new[] { typeof(Fdp.Toolkit.Behavior.Systems.EmbarkedStateSystem) }), planInput);
-        Assert.Equal(handPostSim, planPostSim);
+        // ⭐ CE-3719 — and the ONE carry (seats, team carries, bodies in moving buildings) at the post-simulation TAIL: cross-role infrastructure like
+        //   the embarkation derivation above (it carries what EmbarkedStateSystem used to place, on every host), after every mover.
+        Assert.Equal(handPostSim.Concat(new[] { typeof(Fdp.Toolkit.Terrain.CarrySystem) }), planPostSim);
 
         // ⭐⭐⭐ CE-221 — THE EXPECTATION CHANGED DELIBERATELY, and this is the argued deviation.
         //    UnitHierarchySystem and EqsResultUpdateSystem are cross-role INFRASTRUCTURE: they used
@@ -303,9 +305,9 @@ public class EditorCapabilitiesTests : IDisposable
                .Concat(cgf.SimulationSystems.Select(s => s.GetType()))
                .Concat(InfrastructureSimulationTail()),   // ⭐ CE-4013 — derived, as above
             sim.Select(s => s.GetType()));
-        // CgfLogicPack contributes no post-simulation systems, and on this arm nothing else does
-        // either — the supplying host owns that tier.
-        Assert.Empty(postSim);
+        // CgfLogicPack contributes no post-simulation systems; the supplying host owns that tier — ⭐ except the cross-role CARRY (CE-3719),
+        // infrastructure like the embarkation derivation in Input: it places the seats EmbarkedStateSystem used to place, on every node that owns one.
+        Assert.Equal(new[] { typeof(Fdp.Toolkit.Terrain.CarrySystem) }, postSim.Select(s => s.GetType()));
     }
 
     /// <summary>

@@ -115,7 +115,7 @@ namespace Fdp.Toolkit.Behavior.Tests
             Embarkation.TryEmbark(_world, dragged, dragger, mode: CarryMode.Dragged);
             Embarkation.TryEmbark(_world, lifted, lifter, mode: CarryMode.Carried);
 
-            new EmbarkedStateSystem().Execute(_world, 0.016f);
+            new EmbarkedStateSystem().Execute(_world, 0.016f); new Fdp.Toolkit.Terrain.CarrySystem().Execute(_world, 0.016f);   // ⭐ CE-3719 — the ONE carry places him (after the movers), not EmbarkedStateSystem
 
             var d = _world.GetComponentRO<SimTransform>(dragged).Position;
             Assert.Equal(9f, d.X, 3);   // heading +X ⇒ one metre behind on X
@@ -305,22 +305,22 @@ namespace Fdp.Toolkit.Behavior.Tests
             Assert.Equal(EmbarkResult.Applied, Embarkation.TryEmbark(_world, casualty, carrier, mode: CarryMode.Stretcher, assistant: helper));
             var sys = new EmbarkedStateSystem();
 
-            sys.Execute(_world, 0.016f);
+            sys.Execute(_world, 0.016f); new Fdp.Toolkit.Terrain.CarrySystem().Execute(_world, 0.016f);
             Assert.Equal<System.Numerics.Vector3>(new Vector3(8f, 0f, 0f), _world.GetComponentRO<SimTransform>(helper).Position);     // heading +X ⇒ 2 m behind
             Assert.Equal(9f, _world.GetComponentRO<SimTransform>(casualty).Position.X, 3);                   // between them
 
             _world.GetComponentRW<SimTransform>(carrier).Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI / 2f);   // facing +Y
-            sys.Execute(_world, 0.016f);
+            sys.Execute(_world, 0.016f); new Fdp.Toolkit.Terrain.CarrySystem().Execute(_world, 0.016f);
             var h = _world.GetComponentRO<SimTransform>(helper).Position;
             Assert.Equal(10f, h.X, 3);
             Assert.Equal(-2f, h.Y, 3);
 
             // another node's view: the list alone names him ⇒ tagged there; the list stops naming him ⇒ released
             _world.RemoveComponent<IsAssistingTag>(helper);
-            sys.Execute(_world, 0.016f);
+            sys.Execute(_world, 0.016f); new Fdp.Toolkit.Terrain.CarrySystem().Execute(_world, 0.016f);
             Assert.Equal(carrier, _world.GetComponentRO<IsAssistingTag>(helper).Carrier);
             _world.GetComponentRW<PassengerBuffer>(carrier).Assistant = Entity.Null;
-            sys.Execute(_world, 0.016f);
+            sys.Execute(_world, 0.016f); new Fdp.Toolkit.Terrain.CarrySystem().Execute(_world, 0.016f);
             Assert.False(_world.HasComponent<IsAssistingTag>(helper));
             Assert.Equal(MoveAndFire, Caps(helper) & MoveAndFire);
         }

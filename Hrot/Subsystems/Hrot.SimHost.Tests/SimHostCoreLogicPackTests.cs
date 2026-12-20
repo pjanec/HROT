@@ -98,19 +98,21 @@ namespace Hrot.SimHost.Tests
         /// </summary>
         // A (Stale Test TH-3): EqsResultUpdateSystem added to SimHostCoreLogicPack simList;
         // SimulationSystems count corrected from 8 to 9.
-        /// <summary>⭐ <c>CE-3608</c> (underground C4; DESIGN_Buried_Buildings_And_Moving_Rooms §7.3a) — the muscle tier carries the riders of moving buildings, after its movers.</summary>
+        /// <summary>
+        /// ⭐ <c>CE-3719</c> (DESIGN_Buried_Buildings_And_Moving_Rooms §7.3a) — the ONE carry is cross-role: the Interactions capability puts it in the
+        /// post-simulation tier of EVERY host (as EmbarkedStateSystem), and the muscle pack does not add a second one. 🔴 Red-proof: the carry left
+        /// out of Interactions ⇒ red.
+        /// </summary>
         [Fact]
-        public void CE3608_TheMuscleTier_CarriesRidersAfterItsMovers()
+        public void CE3719_EveryHost_CarriesItsPassengers_OnceInItsPostSimulationTier()
         {
             using var world = CreateEmptyWorld();
-            var trajectoryPool = new TrajectoryPoolManager();
-            var pack = new SimHostCoreLogicPack(new NetworkEntityMap(), roadNetwork: new RoadNetworkBuilder().Build(10f, 10, 10), trajectoryPool: trajectoryPool);
-            // ⭐ CE-3608 (underground C4) — the carry of bodies standing in moving buildings is in THIS tier, after every mover (by construction: a host
-            //   that moves bodies carries their riders). 🔴 Red-proof: the carry left out of the pack ⇒ red.
-            var post = pack.PostSimulationSystems.Select(s => s.GetType()).ToList();
-            int carry = post.IndexOf(typeof(Fdp.Toolkit.Terrain.CarrySystem));
-            Assert.True(carry >= 0, "the muscle tier carries no riders");
-            Assert.True(carry > post.IndexOf(typeof(CarKinem.Systems.CarKinematicsSystem)) && carry > post.IndexOf(typeof(Fdp.Toolkit.Motion.AirMotionSystem)), "the carry is listed after the movers");
+            var pack = new SimHostCoreLogicPack(new NetworkEntityMap(), roadNetwork: new RoadNetworkBuilder().Build(10f, 10, 10), trajectoryPool: new TrajectoryPoolManager());
+            Assert.DoesNotContain(pack.PostSimulationSystems, s => s is Fdp.Toolkit.Terrain.CarrySystem);
+            var input = new System.Collections.Generic.List<IEcsModuleSystem>(); var sim = new System.Collections.Generic.List<IEcsModuleSystem>(); var post = new System.Collections.Generic.List<IEcsModuleSystem>();
+            new Hrot.Common.Infrastructure.CoreInfrastructureCapabilities.Interactions().PopulateSystems(null!, input, sim, post);
+            Assert.Single(post, s => s is Fdp.Toolkit.Terrain.CarrySystem);
+            Assert.Contains(input, s => s is Fdp.Toolkit.Behavior.Systems.EmbarkedStateSystem);
         }
 
         [Fact]
