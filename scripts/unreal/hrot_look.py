@@ -159,6 +159,10 @@ def ground_slope(m):
     sys.path.insert(0, os.path.dirname(ground_slope.__code__.co_filename))   # no __file__ under -ExecutePythonScript
     import hrot_ground_normal
     hrot_ground_normal.add_slope(m, log)
+    import hrot_ground_wall_soil
+    hrot_ground_wall_soil.add_wall_soil(m, log)   # U-38: the dug walls as soil
+    hrot_ground_wall_soil.add_wall_look(m, log)
+    hrot_ground_wall_soil.add_wall_rough(m, log)
 
 
 def ground_clip(m):
