@@ -7,7 +7,7 @@
   "subsystemType": "Hrot.Scenario",
   "schemaVersion": "1.0",
   "terrainName": "city-battle",
-  "description": "What: an underground post (CE-3603; docs/designs/underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md section 6.2). On city-battle's open ground (2.0 m) an UNDERGROUND POST centred at (640, 60), its entrance EAST (heading 90): two buried storeys 8 x 6 m (the lower floor -3.8 m, the upper -1.4 m, ceiling 1.0 m under the ground), entered down a stair from a hut on the surface whose door faces east at about (651.5, 60). A hill 3 m high 30 m north (a raise, x 630-650, y 85-95) carries Red Observer with no order and nobody in his sight, so he stays and watches (📐 an Order.Attack, or ANY enemy in the open - even under Order.Defend - sent him off the hill toward the hut within 5 s, from where he could look in at its open door: realistic, so those runs judged the wrong thing; the geometric claim - nothing inside is visible from the hill while a man in the open is - is the rail UndergroundPostTests.CE3603_FromTheHill_*). Blue Walker starts INSIDE the hut on its top landing (650.9, 60, 2.15 m) and is ordered (Order.Move) to the LOWER storey's west room at (638, 60, -3.8). Judge: (F1) he reaches it - within 1 m - before 120 s (down the shaft, through the upper storey, down its stair); (F3) Red Observer stays on the hilltop; (R1) Blue Walker is never exposed to Red Observer: the hut's walls and the earth are between them (a man standing in the hut's open doorway would be seen, rightly - so he starts inside; the way in from the door is proved by UndergroundPostTests)."
+  "description": "What: an underground post (CE-3603; docs/designs/underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md section 6.2). On city-battle's open ground (2.0 m) an UNDERGROUND POST centred at (630, 60), its entrance EAST (heading 90) (⚠ not at 640: there a navmesh tile seam crosses the shaft's stair at an alignment that drops its link, CE-3709): two buried storeys 8 x 6 m (the lower floor -3.8 m, the upper -1.4 m, ceiling 1.0 m under the ground), entered down a stair from a hut on the surface whose door faces east at about (641.5, 60). A hill 3 m high 30 m north (a raise, x 630-650, y 85-95) carries Red Observer with no order and nobody in his sight, so he stays and watches (📐 an Order.Attack, or ANY enemy in the open - even under Order.Defend - sent him off the hill toward the hut within 5 s, from where he could look in at its open door: realistic, so those runs judged the wrong thing; the geometric claim - nothing inside is visible from the hill while a man in the open is - is the rail UndergroundPostTests.CE3603_FromTheHill_*). Blue Walker starts INSIDE the hut on its top landing (640.9, 60, 2.15 m) and is ordered (Order.Move) to the LOWER storey's west room at (628, 60, -3.8). Judge: (F1) he reaches it - within 1 m - before 120 s (down the shaft, through the upper storey, down its stair); (F3) Red Observer stays on the hilltop; (R1) Blue Walker is never exposed to Red Observer: the hut's walls and the earth are between them (a man standing in the hut's open doorway would be seen, rightly - so he starts inside; the way in from the door is proved by UndergroundPostTests)."
  },
  "entities": {
   "f3604400-0000-4000-8000-000000000001": {
@@ -23,7 +23,7 @@
    },
    "SimTransform": {
     "Position": [
-     640,
+     630,
      60,
      0
     ],
@@ -101,7 +101,7 @@
   "f3604400-0000-4000-8000-000000000003": {
    "SimTransform": {
     "Position": [
-     650.9,
+     640.9,
      60,
      2.15
     ],
@@ -132,7 +132,7 @@
        "behaviorName": "Order.Move",
        "behaviorParams": {
         "Location": [
-         638,
+         628,
          60,
          -3.8
         ],

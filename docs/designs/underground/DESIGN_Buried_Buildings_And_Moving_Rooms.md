@@ -396,9 +396,9 @@ is roofed by that storey, not by earth. Everything else is stage A's buried buil
 
 | piece | rule |
 |---|---|
-| the post | 8 × 6 m, two storeys of 2.4 m (each ≥ `PassableHeadroom`), an inner wall per storey with a 1.0 × 2.1 door; the LOWER storey's inner wall has a window between the rooms; a stair from the lower to the upper storey; the upper storey's end wall has the open door to the entrance. `log-earth` walls, `roof: none` (the earth is the lid) |
+| the post | 8 × 6 m, two storeys of 2.4 m (each ≥ `PassableHeadroom`), an inner wall per storey with a 1.0 × 2.1 door; the LOWER storey's inner wall has a window between the rooms; a 1.2 m stair from the lower to the upper storey; the upper storey's end wall has the open door to the entrance. `log-earth` walls, `roof: none` (the earth is the lid) |
 | depth | upper ceiling = the LOWEST ground over the post − 1.0 m (D-11); lower floor 4.8 m under it |
-| the shaft | rise = hut floor − upper floor; the straight flight's run = rise ÷ tan 35° (under the 45° people limit), a 1.0 m wide stair, 0.8 m landing at its foot; `-zigzag`: two flights of half the rise side by side, a landing at half height at the far end (the CE-4379 switch-back) — half the length |
+| the shaft | rise = hut floor − upper floor; the straight flight's run = rise ÷ tan 35° (under the 45° people limit), a **1.2 m** wide stair (`PostStairWidth`; ⛔ SUPERSEDED 1.0 m — measured: no route at some positions, CE-3707), 1.2 m landings, the entrance 2.7 m clear; `-zigzag`: two flights of half the rise side by side, a landing at half height at the far end (the CE-4379 switch-back) — half the length |
 | the hut | floor 0.15 m above the HIGHEST ground under it (a step up, so the ground lies inside the shaft's volume and is cut); its floor rings leave the stairwell open wherever the stair has under 2.1 m to the hut floor; a door (open) on the far side; a flat roof. ⛔ no pad, no sunken ring (D-4): it is a buried placement |
 | the cover rule (CE-3603) | `BuriedVolumesOf` does not demand earth over storey k when storey k + 1 of the same building is above the ground (its floor at or over the ground everywhere): that storey is the lid |
 
