@@ -16,6 +16,8 @@ namespace Fdp.Toolkit.Navigation
         public const int Jump = 2;
         /// <summary>⭐ CE-13037 (V-2, VT-3) — an off-mesh CLIMB link over an earthwork's edge: closed to every filter unless the mover carries <see cref="NavLayerSelection.ClimbModifier"/>.</summary>
         public const int Climb = 4;
+        /// <summary>⭐ CE-13062 (DESIGN_Link_Traversal LT-4) — an off-mesh LADDER link (a template's ladder): OPEN to every man (a ladder is meant to be used), priced slow.</summary>
+        public const int Ladder = 8;
     }
 
     /// <summary>
