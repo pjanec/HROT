@@ -290,6 +290,11 @@ classDiagram
 0.5 m with at least one sample per axis (the centroid for a thin footprint turned off the axes). ⛔ SUPERSEDED: a fixed 0.5 m lattice from min + 0.25 —
 a footprint thinner than 0.5 m (a side dugout's 0.25 m tread) got no sample at some positions and so no volume, silently.
 
+⭐ **CE-3714 (`2026-12-20`):** the cut's clip (`ClipBy`) crosses an edge only on a STRICT sign change, merges corners within 1 mm and drops fan
+triangles under 0.5 cm². ⛔ SUPERSEDED: the plain Sutherland–Hodgman step added a corner lying ON the line twice, which (with float noise at
+hundreds of metres) fanned zero-area ground triangles inside a volume's band — Recast rasterised them as a hairline ceiling (the post's stair had no
+route at most positions off the origin).
+
 ## 5. Who calls it each frame
 
 ```mermaid

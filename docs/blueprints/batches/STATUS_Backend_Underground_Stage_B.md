@@ -7,7 +7,7 @@ related-designs:
   - ../../designs/underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md — §3.1 (the tunnel), §6.1 (the side dugout), §6.2 (the underground post), all AS BUILT
   - ../../designs/underground/PLAN_Buried_And_Moving_Buildings.md — stage B's tasks and scenarios
 -->
-# STATUS — backend, underground stage B (branch `backend-underground`)
+# STATUS — backend, underground stage B (branch `backend-underground`, merged into `backend` at `810cbffb3e`, `2026-12-20`)
 
 **B1 reviewed, B2 and B3 built; B4 (the scenarios) in progress.** Two defects found and fixed on the way: **CE-3703** (a tunnel bend pinched its
 passage) and **CE-3704** (the side dugout's route existed only at one ground height — the headroom over a step down must be measured from the step a
@@ -81,3 +81,13 @@ the observer's `ActiveSensorTracks`, the walker's brain journal and `GET /percep
 | a 1.0 m stair failed at (33.55, 41.2) off any seam; 1.2 m routes | the route rail's position ladder | fixed: `PostStairWidth` 1.2, entrance 2.7 m clear |
 
 ⇒ `ug-underground-post` stays RED on purpose until CE-3710 (behaviors) is fixed; the post is now at (630, 60), off the seam.
+
+## CE-3710 — an order's move keeps its height — FIXED `2026-12-20` (user: "fix it here"; behaviors' code, cross-lane)
+
+| | |
+|---|---|
+| what | `PersonMove` / `PlatformMove` → `CgfNodes.OrderMoveParams` (x, y, z) → `Action_WriteOrderMoveToChannel`; `CgfNodes.OrderDestination`: a given z ⇒ the surface at (x, y) nearest it (`IWorldQuery.SurfaceZ`), a real 3-D point; z = 0 ⇒ the 2-D flag as before. One shared channel write; the blueprint MoveTo node unchanged |
+| why not a real 3-D point as given | 📐 a producer survey (18 producers): nearly every operator pick writes z = 0 for "not given" (→ CE-3713), and the planner snaps only ±4 m vertically — a squad slot carrying the member's own z on a slope could miss; the surface nearest the order's z answers both |
+| rails | `OrderMoveHeightTests` ×5 (`Hrot.SimHost.Tests`), red-proved: z dropped in the resolver ⇒ the resolver rail; the old always-2-D rule ⇒ the 3 destination / issue rails |
+| gates | `Hrot.SimHost.Tests` order-move + MoveTo road use + embark + vehicle SOP + squad manoeuvres ✅ 515 / 515 (`HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1`) · reflection suites and the scenarios: see the commit |
+| design | `DESIGN_World_Query_Seam.md` §5c (as built, prior sentence superseded) |
