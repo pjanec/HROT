@@ -433,5 +433,42 @@ namespace Fdp.Toolkit.Perception.Tests
                 Assert.Equal(0, wrong);
             }
         }
-    }
+    
+        /// <summary>
+        /// ⭐⭐ <c>CE-3711</c> — sight asked on a BACKGROUND SNAPSHOT (the threaded perception batch's view) equals sight asked on the live world: a man in the
+        /// underground post's surface hut does not see a man on a hill through the hut's log-earth wall, either way. 📌 Measured live (ug-underground-post,
+        /// parallel simulation ON): his visual sensor held the hill man at ~1.78 s while <c>GET /perception/los</c> (the live world) said all 3 body points blocked.
+        /// </summary>
+        [Fact]
+        public void CE3711_SightOnASnapshot_EqualsSightOnTheLiveWorld_ThroughAScenarioBuildingsWall()
+        {
+            const float g = 2f;
+            int n = 121; var h = new float[n * n]; Array.Fill(h, g);
+            var o = new Vector2(580f, 20f);
+            var flat = new TerrainWorld { Name = "post", BoundsMin = o, BoundsMax = o + new Vector2(120f), Height = new TerrainHeightGrid(o, 1f, n, n, h) };
+            var assets = Fdp.Toolkit.Terrain.Tests.BuriedTestWorld.Assets();
+            var parts = FeatureExpander.OfKind(TerrainFeature.Ground, "up", FeatureExpander.UndergroundPostTemplate, 90f, 0f, 1, new Vector2(630f, 60f), new[] { new Vector2(630f, 60f) }, flat, assets, Array.Empty<string?>()).ToList();
+            parts.AddRange(FeatureExpander.OfKind(TerrainFeature.Ground, "hill", "raise", 0f, 3f, 1, new Vector2(630f, 85f), new[] { new Vector2(630f, 85f), new Vector2(650f, 85f), new Vector2(650f, 95f), new Vector2(630f, 95f) }, flat, assets, Array.Empty<string?>()));
+            string doc = OverlayExpansion.WorldDocument(flat, parts).ToJsonString();
+            var ov = TerrainWorldParser.Parse(doc, flat.Name, assets, flat.Height); ov.AttachOverlayJson(doc);
+            var merged = TerrainWorldMerge.Merge(flat, ov);
+
+            var world = CreateWorldWithPhysics();
+            world.RegisterManagedComponent<TerrainWorld>();
+            world.SetSingletonManaged(merged);
+            var walker = world.CreateEntity();
+            world.AddComponent(walker, new SimTransform { Position = new Vector3(640.9f, 60f, 2.15f), Rotation = Quaternion.Identity });
+            var watcher = world.CreateEntity();
+            world.AddComponent(watcher, new SimTransform { Position = new Vector3(640f, 90f, 5f), Rotation = Quaternion.Identity });
+            var sight = TerrainWorldLosStrategy.ForLiveWorld(world);
+
+            Assert.False(Sees(world, sight, walker, watcher), "live: the hut's wall is between them");
+            Assert.False(Sees(world, sight, watcher, walker), "live, the other way");
+            var snap = new EntityRepository();
+            snap.SyncFrom(world);
+            sight.BeginBatch(snap);
+            Assert.False(sight.IsVisible(snap, walker, watcher), "SNAPSHOT: the hut's wall is between them");
+            Assert.False(sight.IsVisible(snap, watcher, walker), "SNAPSHOT, the other way");
+        }
+}
 }
