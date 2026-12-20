@@ -7,6 +7,6 @@
   {"name": "the enemy never gets to the far crossroads (Squad 2's Leader never within 12 m of it)", "never": {"on": "near", "who": "Infantry Squad 2 Leader", "point": [650, 650], "within": 12}},
   {"name": "the enemy fires back: Squad 2's Leader", "on": "shot", "by": "Infantry Squad 2 Leader"},
   {"name": "the defence draws blood: one of Squad 2's men is down (health 7 or less = 30%)", "on": "field", "who": "*Squad 2 ", "path": "Health.Current", "op": "<=", "value": 7},
-  {"name": "and loses a man too: one of Squad 1's men is down", "on": "field", "who": "*Squad 1 ", "path": "Health.Current", "op": "<=", "value": 7}
+  {"name": "and the attack makes the defence pay: one of Squad 1's men is HIT (health below 25; reworded 2026-12-20 from \"down\" — an outcome row is not chance, R-3130: after CE-5068 the defence fights from cover, 73 of 87 enemy rounds end in it, its B Team Leader is hit once)", "on": "field", "who": "*Squad 1 ", "path": "Health.Current", "op": "<", "value": 25}
  ]
 }
