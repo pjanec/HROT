@@ -984,6 +984,7 @@ buried volume (U-35) still gives the cut and the ceiling.*
 | ⭐ floors, stairs, landings from HROT's own triangles | the post's shaft stair and the dugout's steps are HROT's, never re-derived (R-157) |
 | ⭐ a floor or ceiling is ONE face (up / down) | 📌 measured: two coplanar faces of a two-sided material fought — the dugout room's floor drew black |
 | ⭐ a buried volume's ceiling is skipped where the drawn ground (landscape + the scenario's reshaping) is below it | 📌 measured: the side dugout's steps reach above the ground (the notch, open to the sky) — their ceilings floated over the trench |
+| ⭐ a SKIRT round each drawn ceiling: a plank face from it up toward the drawn ground (≤ 2 m) | 📌 user `2026-12-20`: *"looking from the trench to the entrance, there is no roof … I see the terrain from the bottom"* — the passage's ceilings step down (1.9 / 1.6 / 1.3 m) and the face between two ceilings was nobody's: a man looked up through the landscape's underside at the sky (a still from the notch showed the Red walker standing on the surface). ⚠ The two steps in the notch stay open to the sky — HROT §6.1 builds them that way (the log names every ceiling: drawn, or skipped where the ground is below it) |
 | ⭐ the wall texture runs along the wall and up (the shared quad's UVs) | the plan-only UVs streaked a wall's texture down its height (the bunker's walls had it too) |
 
 | ⏳ not yet | |
@@ -998,6 +999,40 @@ buried volume (U-35) still gives the cut and the ceiling.*
 | `ug-tunnel-under-river` | 1 building, 2 walls, 1 floor: the mouth in the entry pit, the tunnel from inside to the daylit exit 70 m on, the ground above whole |
 | `ug-dugout-hidden` | 7 buildings, 12 walls, 1 opening (the room's door), 7 walkables: the notch and passage from the trench, the room from inside with its men, nothing above the room |
 | `ug-underground-post` | 2 buildings, 17 walls, 5 openings, 13 walkables: the hut on the surface with its door, the two-storey room below from inside (walls, floor, ceiling), the ground over the room whole. ⚠ the hut's flat roof takes the buried building's floor look (one material per building's walkables) |
+
+## ⭐ U-38 The walls of dug ground are SOIL, not stretched grass *(unreal-ig, `2026-12-20`; build-state: BUILT)*
+
+🔒 User `2026-12-20`: *"I see the sidewalls of the trench. They are mostly green as the surface of the terrain. I think much more realistic is that the
+sides have the same material as the floor, meaning the soil, something brown. And only at the very top they are blending into the surface material."*
+
+📐 Why they were green: HROT's ground change moves the landscape's vertices (U-21, WPO), so a trench wall is the old grass surface pulled down; its
+textures are mapped by plan x, y, and a wall spans almost no x, y ⇒ the grass colour, normal and roughness maps were STRETCHED down it (green, streaked,
+shiny). HROT's dug soil (G) did not reach the walls either.
+
+```mermaid
+graph LR
+    R["HrotGroundChange.R (change of height, m — per pixel down a wall)"] --> W["wall = saturate((−R − 0.1) / 0.3) × HrotGcWallSoil"]
+    G["HrotGroundChange.G (HROT's dug soil)"] --> S["soil = saturate(max(G…, wall))"]
+    W --> S
+    S --> C["base colour: the brown soil (existing)"]
+    W --> L["HrotGcWallLook: base colour → Megascans soil mapped ALONG the wall and UP (drawn world position)"]
+    W --> N["the ground's detail normal → flat (only the wall's slope, U-28b, lights it)"]
+    W --> Q["HrotGcWallRough: roughness → 0.95 (matt)"]
+```
+
+*What the picture shows: one term from HROT's own height change drives every part of the wall's look; HROT's data is untouched.*
+
+| decision | why |
+|---|---|
+| ⭐ the term is the DEPTH below the original ground: soil from 10 cm, fully at 40 cm | the user's *"only at the very top they are blending"* — the lip stays grass |
+| ⭐ ONE implementation, `scripts/unreal/hrot_ground_wall_soil.py` (`add_wall_soil`, `add_wall_look`, `add_wall_rough`), called by both `hrot_look.py` (a new level) and `hrot_ground_change_material.py` (every existing `M_HrotGround*`) | shared, never duplicated; each step idempotent by its marker parameter |
+| ⭐ the wall's colour from a texture mapped by (x + y, z) of the DRAWN position | the plan UVs cannot texture a vertical face |
+| ⭐ the detail normal flattened and roughness matt on the wall | 📌 measured live: after the colour alone the walls stayed streaked and shiny — the stretched normal and roughness maps |
+| ⚠ any ground lowered by the scenario is soil (a pit, a crater, a trench) | it was dug; a gently lowered field would read as soil too (none in a scenario yet) |
+
+| ✅ live, `2026-12-20` | `ug-dugout-hidden` on city-battle: brown, matt walls, grass only at the lip, from inside the trench and from above |
+| ⚠ applied to every `M_HrotGround*` (12) | the run also added U-21's grass rule (no grass blades on dug soil) to the 10 levels' materials that never had it, and the slope normal to the base `M_HrotGround` — the same patch, never run on them before |
+|---|---|
 
 ## ⭐ Filming terrains — `demo-city-green`: parks, paths and greenery as HROT data *(unreal-ig, `2026-12-11`; build-state: BUILT)*
 

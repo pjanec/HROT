@@ -2160,7 +2160,10 @@ void UHrotDpsWorld::TickParts(double)
 					double Gz = 0.0;
 					const FVector3d Mid((R[Tr.A] + R[Tr.B] + R[Tr.C]) / 3.0);
 					const double CeilCm = HrotDpsMotion::ToUnreal(FVector3d(0, 0, Zc - 0.03), OriginCm).Z;
-					if (!GroundCmAt(Mid, Gz) || CeilCm < Gz - 5.0) Tri(Sec[5], Zc - 0.03, false);   // U-37: none where the volume is open to the sky
+					const bool bGround = GroundCmAt(Mid, Gz);
+					if (!bGround || CeilCm < Gz - 5.0) Tri(Sec[5], Zc - 0.03, false);   // U-37: none where the volume is open to the sky
+					UE_LOG(LogHrotDpsWorld, Display, TEXT("buried ceiling %s at (%.2f, %.2f): ceiling %.2f m, drawn ground %.2f m - %s"), *It.Key, Mid.X, Mid.Y, Zc,
+						bGround ? (Gz - OriginCm.Z) / 100.0 : -999.0, (!bGround || CeilCm < Gz - 5.0) ? TEXT("drawn") : TEXT("SKIPPED (open to the sky)"));
 					if (bShell) Tri(Sec[0], Zf + 0.02, true);
 				}
 			if (bShell)
@@ -2169,6 +2172,18 @@ void UHrotDpsWorld::TickParts(double)
 					const FVector3d& A = R[I]; const FVector3d& B = R[(I + 1) % R.Num()];
 					Quad2(Sec[5], FVector3d(A.X, A.Y, Zf), FVector3d(B.X, B.Y, Zf), FVector3d(B.X, B.Y, Zc), FVector3d(A.X, A.Y, Zc));
 				}
+			// U-37 — the SKIRT: round the ceiling, a plank face from it up toward the ground (at most 2 m). Where a neighbour's ceiling is higher (the
+			// side dugout's passage steps down 1.9 / 1.6 / 1.3 m) the face between the two ceilings is nobody's - without it a man looks up through
+			// the landscape's underside at the sky (user 2026-12-20: "it looks like I see the terrain from the bottom"). Inside the uncut earth it is unseen
+			for (int32 I = 0; I < R.Num(); ++I)
+			{
+				const FVector3d& A = R[I]; const FVector3d& B = R[(I + 1) % R.Num()];
+				double Gz = 0.0;
+				if (!GroundCmAt((A + B) * 0.5, Gz)) continue;
+				const double Top = FMath::Min((Gz - OriginCm.Z) / 100.0 - 0.02, Zc + 2.0);
+				if (Top <= Zc) continue;   // open to the sky here (the notch): no ceiling, no skirt
+				Quad2(Sec[5], FVector3d(A.X, A.Y, Zc - 0.03), FVector3d(B.X, B.Y, Zc - 0.03), FVector3d(B.X, B.Y, Top), FVector3d(A.X, A.Y, Top));
+			}
 			++Buried;
 			continue;
 		}
