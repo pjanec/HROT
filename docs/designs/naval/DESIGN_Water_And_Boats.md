@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-20
-build-state: DESIGN — NV-1…NV-14 APPROVED by the user's answers (R-4426); tasks CE-13092…CE-13103 filed (§9); not dispatched beyond the handoffs named there
+build-state: DESIGN — NV-1…NV-14 APPROVED by the user's answers (R-4426); tasks CE-13092…CE-13104 filed (§9); W1 (the bed, the surface function, the test terrain `coast`) → the TERRAIN lane (user `2026-12-20`); not dispatched beyond the handoffs named there
 current-answer: §2 the picture (classes, modules) · §3 decisions · §4 the water surface and the hull · §5 swimming · §6 sinking · §7 the landing craft and ship to shore · §8 scenarios · §9 stages and tasks
 stale-below: nothing
 known-rot: none
@@ -210,8 +210,9 @@ Ship to shore: the craft rides in the ship's frame (a frame in a frame); LAUNCH 
 
 | stage | id | lane | what | needs |
 |---|---|---|---|---|
-| **W1 water** | **CE-13092** | backend | NV-6 / NV-7 the bed and depth (authored / default per kind), the sea level and coastline; `TerrainWater.BedAt` / `DepthAt`; the Naval layer baked per draught class | — |
-| | **CE-13093** | backend | NV-3 / NV-4 `WaterSurface.HeightAt(x, y, t)` + `SeaState` (flat default, a sine sum) — shared code; rails: deterministic, the same on two nodes | — |
+| **W1 water** | **CE-13092** | ⭐ **terrain** (moved from backend `2026-12-20`, user) | NV-6 / NV-7 the bed and depth (authored / default per kind), the sea level and coastline; `TerrainWater.BedAt` / `DepthAt`; the Naval layer baked per draught class | — |
+| | **CE-13093** | ⭐ **terrain** | NV-3 / NV-4 `WaterSurface.HeightAt(x, y, t)` + `SeaState` (flat default, a sine sum) — shared code; rails: deterministic, the same on two nodes | — |
+| **W1 the test ground** | **CE-13104** | ⭐ **terrain** | a COASTAL TEST TERRAIN `coast`: the sea, a gentle sandy beach (beaching), a steep / rocky shore (no beaching — aground), a river flowing into the sea with banks and a ford, a quay / harbour wall with a ladder; the bed carved under all of it (CE-13092); every §8 scenario runs on it | CE-13092 |
 | **W2 boats** | **CE-13094** | backend | NV-5 / NV-8 / NV-9 `NavalMotionModel` + `HullFloat` + `HullState` (afloat, aground, beached) on the SimHost; boat TKB types (a patrol boat, a landing craft) with DIS surface codes | CE-13092, CE-13093 |
 | **W3 swimming** | **CE-13095** | backend | NV-1 / NV-2 the Swim mode; out by walking, climbing or a ladder link (LT-4) | CE-13093, link traversal (CE-3720…) |
 | **W4 sinking** | **CE-13096** | backend | NV-10 flooding, the settle to the bed, the carry down, men to the water | CE-13094, CE-13095 |
