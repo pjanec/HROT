@@ -350,6 +350,13 @@ ordered into the room under it was put on the ground over it (📐 `ug-undergrou
 the blueprint MoveTo node is unchanged. ⚠ **z = 0 still means "height not given" on ORDERS** (`OrderPoints.Of(Vector2)`, `PointLinkJsonConverter`,
 most operator picks) — the very encoding this section forbids below the order layer: **CE-3713**. Rails `OrderMoveHeightTests`.
 
+⭐⭐ **R-3150 (user, `2026-12-20`) — z = 0 can NOT mean "height not given", on orders or anywhere.** 🔒 *"Zero altitude cannot be the convention.
+There are few places on the earth where are even below the sea level."* — the Dead Sea shore, the Caspian coast, the Dutch polders: a real point
+at, or below, 0 m is ordinary. ⇒ "not given" needs its OWN encoding; the user's suggestion: *"a named constant for some very low negative number or
+something like that."* ⭐ Lean (CE-3713, terrain lane): ONE named constant in `Hrot.Core` (e.g. `OrderPoints.HeightNotGiven` = a large negative
+sentinel, compared exactly, never by `<`), written by every 2-D producer and `[x, y]` JSON, read by `CgfNodes.OrderDestination` instead of
+`z == 0`; ⚠ weigh it against a flag on the point (the sentinel is cheaper on the wire; a flag cannot be confused with a height).
+
 **Q2 — moved onto `IWorldQuery`:**
 
 | consumer | asks |
