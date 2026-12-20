@@ -225,6 +225,21 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐ <c>CE-3702</c> — the silent-default rail, on the CONSTRUCTED object: the pack's ground-kinematics module holds the ONE shared "terrain is settling" predicate in its paused clamp (not null), and it is false on a world with no live overlay.
+        /// 🔴 Red-proof: the pack not passing it ⇒ null.
+        /// </summary>
+        [Fact]
+        public void CE3702_ThePacksPausedClamp_HoldsTheSharedTerrainSettlingPredicate()
+        {
+            using var world = CreateEmptyWorld();
+            var pack = new SimHostCoreLogicPack(new NetworkEntityMap());
+            var held = pack.GroundKinematics.ClampWhilePaused.TerrainSettling;
+            Assert.NotNull(held);
+            Assert.Same(SimHostCoreLogicPack.TerrainSettling, held);
+            Assert.False(held!(world), "no live overlay: not settling");
+        }
+
+        /// <summary>
         /// ⭐⭐ CE-221 — the coverage the two <c>DoesNotContain</c> assertions above gave up, re-homed
         /// rather than deleted: the node still runs <c>UnitHierarchySystem</c> and
         /// <c>EqsResultUpdateSystem</c>, they just arrive from the infrastructure capabilities instead of

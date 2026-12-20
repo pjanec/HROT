@@ -47,5 +47,39 @@ namespace Fdp.Toolkit.Terrain.Tests
                     Assert.True(w.Prisms.Count > 0, $"{t} at {rot}°");
                 }
         }
+
+        /// <summary>
+        /// ⭐ <c>CE-3700</c> — every SHIPPED template gives the infantry navmesh its headroom: each storey and each walk-through opening (a door; a gap from the floor) is at least
+        /// <see cref="TerrainBuildingExpander.PassableHeadroom"/> (2.1 m) high. 📐 The bunker's 1.9 m door was below it and passed only at lucky floor heights (−3.40 / −3.45 / −3.65 m open,
+        /// −3.50 / −3.55 / −3.60 m shut). 🔴 Red-proof: the bunker's door back to 1.9 m ⇒ red, naming it.
+        /// </summary>
+        [Fact]
+        public void CE3700_EveryShippedTemplate_GivesTheNavmeshItsHeadroom()
+        {
+            var dir = Path.Combine(ContentLayout.TryFindSourceTree()!, "assets", "buildings");
+            var low = new System.Collections.Generic.List<string>();
+            foreach (var file in Directory.GetFiles(dir, "*.building.json"))
+            {
+                var t = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(file))!.AsObject();
+                var storeys = t["storeys"] as System.Text.Json.Nodes.JsonArray;
+                if (storeys == null) continue;
+                for (int s = 0; s < storeys.Count; s++)
+                {
+                    float h = storeys[s]!["height"]!.GetValue<float>();
+                    if (h < TerrainBuildingExpander.PassableHeadroom - 1e-3f) low.Add($"{Path.GetFileName(file)} storey {s}: {h} m");
+                    foreach (var wall in storeys[s]!["walls"] as System.Text.Json.Nodes.JsonArray ?? new System.Text.Json.Nodes.JsonArray())
+                        foreach (var o in wall!["openings"] as System.Text.Json.Nodes.JsonArray ?? new System.Text.Json.Nodes.JsonArray())
+                        {
+                            string kind = o!["kind"]!.GetValue<string>();
+                            if (kind == "window") continue;
+                            float sill = o["sillZ"]?.GetValue<float>() ?? 0f;
+                            if (sill >= 0.4f) continue;
+                            float head = o["headZ"]?.GetValue<float>() ?? (kind == "gap" ? h : TerrainBuildingExpander.DoorHead);
+                            if (head - sill < TerrainBuildingExpander.PassableHeadroom - 1e-3f) low.Add($"{Path.GetFileName(file)} storey {s} {kind}: {head - sill} m");
+                        }
+                }
+            }
+            Assert.True(low.Count == 0, "below the navmesh's headroom: " + string.Join("; ", low));
+        }
     }
 }

@@ -126,8 +126,7 @@ namespace Fdp.Toolkit.Terrain.Tests
 
         /// <summary>
         /// ⭐⭐ <c>CE-3599</c> A7 ② — the NAVMESH over the buried room: no path enters the room or the pit from the surface over it (the ground above is solid; the pit's walls are no way); the pit and the room's floor are each walkable. 🔴 Red-proof: the volumes not
-        /// cutting the ground ⇒ not asked here (the soup rail ④ is the cut's proof). ⚠ ① "a path from the pit THROUGH the doorway into the room" is NOT proved: the baked navmesh has no floor-level passage in the 0.9 m door of a room whose mouth is a pit
-        /// (it has one over flat ground — measured here, door polys at the floor 4 of 4 — and the bunker's door passes) — CE-3700.
+        /// cutting the ground ⇒ not asked here (the soup rail ④ is the cut's proof). ① "a path from the pit THROUGH the doorway into the room" is <see cref="CE3700_APathRunsFromThePitThroughTheDoorwayIntoTheRoom_AtEveryDepth"/>.
         /// </summary>
         [Fact]
         public void CE3599_TheNavmesh_HasNoWayIntoTheRoomOrThePitFromTheSurface()
@@ -140,6 +139,22 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.True(nav.PathExists(new Vector3(doorX, 5f, -3.5f), new Vector3(doorX, 2.6f, -3.5f), inf), "the pit's floor is walkable");
             Assert.False(nav.PathExists(new Vector3(doorX, -9f, 0f), new Vector3(doorX, -0.5f, -3.51f), inf), "② no path from the surface over the room into it");
             Assert.False(nav.PathExists(new Vector3(doorX, -9f, 0f), new Vector3(doorX, 5f, -3.5f), inf), "② nor into the pit (its walls are no way)");
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3700</c> / <c>CE-3599</c> A7 ① — a path from the pit THROUGH the buried room's doorway into the room, at every pit depth: the bunker's door is 2.1 m
+        /// (<see cref="TerrainBuildingExpander.PassableHeadroom"/>), so the 0.15 m height voxels can no longer close it. 📐 With the old 1.9 m door it was open at −3.40 / −3.45 / −3.65 m
+        /// and shut at −3.50 / −3.55 / −3.60 m — which is why the rail walks a 5 cm ladder. 🔴 Red-proof: the bunker's door back to 1.9 m ⇒ red at −3.50.
+        /// </summary>
+        [Theory]
+        [InlineData(-3.40f)] [InlineData(-3.45f)] [InlineData(-3.50f)] [InlineData(-3.55f)] [InlineData(-3.60f)] [InlineData(-3.65f)]
+        public void CE3700_APathRunsFromThePitThroughTheDoorwayIntoTheRoom_AtEveryDepth(float pitZ)
+        {
+            var (w, _) = BuriedTestWorld.Build(pitZ);
+            float doorX = w.Doors[0].Center.X;
+            var nav = (Fdp.Toolkit.Navigation.Recast.DotRecastNavmeshProvider)new Fdp.Toolkit.Navigation.Recast.RecastNavmeshFactory { TileCache = null }.Build(w)!;
+            Assert.True(nav.PathExists(new Vector3(doorX, 3.5f, pitZ), new Vector3(doorX, 0f, pitZ), (uint)Fdp.Toolkit.Navigation.NavLayerMask.Infantry),
+                $"a path from the pit through the doorway into the room (pit floor {pitZ} m)");
         }
     }
 }

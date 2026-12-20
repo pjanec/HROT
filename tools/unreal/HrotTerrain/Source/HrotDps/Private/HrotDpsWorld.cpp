@@ -20,6 +20,7 @@
 #include "HrotMissile.h"
 #include "HrotBuildingDamage.h"
 #include "HrotGroundChange.h"
+#include "CompGeom/PolygonTriangulation.h"
 #include "HrotFelledTrees.h"
 #include "LandscapeProxy.h"
 #include "HrotSky.h"
@@ -1749,7 +1750,11 @@ void UHrotDpsWorld::SpawnIfReady(int32 Id, FEnt& E)
 		// a pintle / tripod gun) are their own entities, the M2 standing at the HMMWV: a vehicle-sized box hid the HMMWV ⇒ a gun-sized one
 		TArray<FString> DisParts; E.Dis.ParseIntoArray(DisParts, TEXT("."));
 		const float DroneSpanM = HrotDpsDrone::SpanM(E.Dis);   // U-28: an air drone's category is 50 too
-		const bool bWeaponSystem = DroneSpanM <= 0.f && DisParts.Num() > 3 && DisParts[3] == TEXT("50");
+		// ⭐ HROT CE-6557 (R-1067): a weapon system is a land platform of the FIXED GUN (42) or FIXED LAUNCHER (43) category - was 50, which is now
+		//   the UNMANNED ground vehicle (a UGV must not become a gun). 📌 2026-12-19: the HMMWV's M2 fell through to the 5 m box and hid the HMMWV
+		const int32 DisCat = DisParts.Num() > 3 ? FCString::Atoi(*DisParts[3]) : -1;
+		const bool bWeaponSystem = DroneSpanM <= 0.f && DisParts.Num() > 3 && FCString::Atoi(*DisParts[0]) == HrotDisCodes::Kind::Platform
+			&& FCString::Atoi(*DisParts[1]) == HrotDisCodes::Domain::Land && (DisCat == HrotDisCodes::LandCategory::FixedGun || DisCat == HrotDisCodes::LandCategory::FixedLauncher);
 		// U-19h 21: a weapon system is drawn with the machine gun CUT out of the French VBL's roof (scripts/unreal/hrot_mesh_cut.py: SM_FR_vbl_Body, the roof MG on its
 		// mount; our asset /Game/Hrot/Weapons/SM_HrotRoofMg, the pack's mesh untouched): barrel along the mesh's +Y, so yaw -90 turns it onto +X; x1.5 makes its 1.08 m a 1.6 m gun.
 		UStaticMesh* Gun = bWeaponSystem ? LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Hrot/Weapons/SM_HrotRoofMg.SM_HrotRoofMg"), nullptr, LOAD_NoWarn | LOAD_Quiet) : nullptr;
@@ -1973,9 +1978,10 @@ void UHrotDpsWorld::OnTerrainPart(const FHrotDpsSample& S)
 	const FString Mat = UTF8_TO_TCHAR(D.Material);
 	const FString Tpl = UTF8_TO_TCHAR(D.Template);
 	const bool bBunker = D.Kind == SimNetGateway_Protocol_DdsPlayer_TerrainPartKindBuilding && Tpl == TEXT("bunker");   // U-34: the room has no material, only its template
-	const bool bDrawn = !D.GroundRelative && (!Mat.IsEmpty() || bBunker) && D.Points._length >= 3
+	const bool bBuried = D.Kind == SimNetGateway_Protocol_DdsPlayer_TerrainPartKindBuried;   // U-35: a buried volume - the landscape's cut, the room's ceiling
+	const bool bDrawn = !D.GroundRelative && (!Mat.IsEmpty() || bBunker || bBuried) && D.Points._length >= 3
 		&& (D.Kind == SimNetGateway_Protocol_DdsPlayer_TerrainPartKindSlab || D.Kind == SimNetGateway_Protocol_DdsPlayer_TerrainPartKindRamp
-			|| D.Kind == SimNetGateway_Protocol_DdsPlayer_TerrainPartKindBuilding);
+			|| D.Kind == SimNetGateway_Protocol_DdsPlayer_TerrainPartKindBuilding || bBuried);
 	if (!bDrawn) { if (TerrainParts.Remove(Label)) PartsChangedAt = RealNow(); Count(TEXT("terrain part: not drawn")); return; }
 	FPartIn P; P.Kind = uint8(D.Kind); P.Height = D.Height; P.BaseZ = D.BaseZ; P.Material = Mat; P.Template = Tpl;
 	for (uint32 I = 0; I < D.Points._length; ++I) P.Points.Add(FVector3d(D.Points._buffer[I].X, D.Points._buffer[I].Y, D.Points._buffer[I].Z));
@@ -1996,6 +2002,32 @@ void UHrotDpsWorld::TickParts(double)
 	if (!W) return;
 	if (AActor* Old = PartsActor.Get()) Old->Destroy();
 	PartsActor = nullptr;
+	// U-35 — the BURIED volumes (DESIGN_Buried_Buildings_And_Moving_Rooms §8): each footprint triangulated, in Unreal cm, to the ground material's cut;
+	// their buildings (the label before "/buried/") are drawn from INSIDE - no solid block, no bunker dressing (no roof: the earth is the lid)
+	TSet<FString> BuriedOwners;
+	TMap<FString, TArray<UE::Geometry::FIndex3i>> BuriedTris;
+	{
+		TArray<FVector4f> Rows;
+		for (const TPair<FString, FPartIn>& It : TerrainParts)
+		{
+			const FPartIn& P = It.Value;
+			if (P.Kind != uint8(SimNetGateway_Protocol_DdsPlayer_TerrainPartKindBuried)) continue;
+			const int32 At = It.Key.Find(TEXT("/buried/"), ESearchCase::CaseSensitive, ESearchDir::FromEnd);
+			if (At > 0) BuriedOwners.Add(It.Key.Left(At));
+			TArray<FVector3d> R = P.Points; if (R.Num() > 1 && R[0].Equals(R.Last())) R.Pop();
+			TArray<FVector2d> R2; for (const FVector3d& Q : R) R2.Add(FVector2d(Q.X, Q.Y));
+			TArray<UE::Geometry::FIndex3i>& T = BuriedTris.Add(It.Key);
+			PolygonTriangulation::TriangulateSimplePolygon<double>(R2, T);
+			const double Zf = HrotDpsMotion::ToUnreal(FVector3d(0, 0, P.BaseZ - 0.01), OriginCm).Z, Zc = HrotDpsMotion::ToUnreal(FVector3d(0, 0, P.BaseZ + P.Height + 0.01), OriginCm).Z;
+			for (const UE::Geometry::FIndex3i& Tr : T)
+			{
+				const FVector A = HrotDpsMotion::ToUnreal(R[Tr.A], OriginCm), B = HrotDpsMotion::ToUnreal(R[Tr.B], OriginCm), C = HrotDpsMotion::ToUnreal(R[Tr.C], OriginCm);
+				Rows.Add(FVector4f(float(A.X), float(A.Y), float(B.X), float(B.Y)));
+				Rows.Add(FVector4f(float(C.X), float(C.Y), float(Zf), float(Zc)));
+			}
+		}
+		Ground()->SetBuried(MoveTemp(Rows));
+	}
 	if (TerrainParts.IsEmpty()) return;
 	struct FSec { TArray<FVector> V; TArray<int32> T; TArray<FVector> N; TArray<FVector2D> UV; };
 	FSec Sec[6];   // 0 floor, 1 roof (the ground's look), 2 net, 3 other, 4 camouflage net, 5 a bunker's plank walls (U-34)
@@ -2039,13 +2071,48 @@ void UHrotDpsWorld::TickParts(double)
 			Quad(S, FVector3d(A.X, A.Y, Z0), FVector3d(B.X, B.Y, Z0), FVector3d(B.X, B.Y, Z1), FVector3d(A.X, A.Y, Z1));
 		}
 	};
-	int32 Nets = 0, Torn = 0, Bunkers = 0;
+	// both windings: a room is seen from inside (buried) and from outside
+	auto Quad2 = [&](FSec& S, const FVector3d& A, const FVector3d& B, const FVector3d& C, const FVector3d& Dd) { Quad(S, A, B, C, Dd); Quad(S, Dd, C, B, A); };
+	int32 Nets = 0, Torn = 0, Bunkers = 0, Buried = 0;
 	for (const TPair<FString, FPartIn>& It : TerrainParts)
 	{
 		const FPartIn& P = It.Value;
+		if (P.Kind == uint8(SimNetGateway_Protocol_DdsPlayer_TerrainPartKindBuried))
+		{
+			// U-35 — the room's CEILING (timber, under the earth: a buried building has no roof slab); a building whose template the client does not
+			// draw from inside (any but the bunker's room) also gets its shell - plank walls round the footprint and a board floor (its doors and inner
+			// walls are not drawn: HROT's template is not on the wire)
+			TArray<FVector3d> R = P.Points; if (R.Num() > 1 && R[0].Equals(R.Last())) R.Pop();
+			const TArray<UE::Geometry::FIndex3i>* T = BuriedTris.Find(It.Key);
+			const double Zf = P.BaseZ, Zc = P.BaseZ + P.Height;
+			const int32 At = It.Key.Find(TEXT("/buried/"), ESearchCase::CaseSensitive, ESearchDir::FromEnd);
+			const FPartIn* Owner = At > 0 ? TerrainParts.Find(It.Key.Left(At)) : nullptr;
+			const bool bShell = !(Owner && Owner->Template == TEXT("bunker"));
+			if (T)
+				for (const UE::Geometry::FIndex3i& Tr : *T)
+				{
+					auto Tri = [&](FSec& S, double Z)
+					{
+						const FVector3d A(R[Tr.A].X, R[Tr.A].Y, Z), B(R[Tr.B].X, R[Tr.B].Y, Z), C(R[Tr.C].X, R[Tr.C].Y, Z);
+						Quad2(S, A, B, C, C);   // a degenerate quad = the triangle, both faces
+					};
+					Tri(Sec[5], Zc - 0.03);
+					if (bShell) Tri(Sec[0], Zf + 0.02);
+				}
+			if (bShell)
+				for (int32 I = 0; I < R.Num(); ++I)
+				{
+					const FVector3d& A = R[I]; const FVector3d& B = R[(I + 1) % R.Num()];
+					Quad2(Sec[5], FVector3d(A.X, A.Y, Zf), FVector3d(B.X, B.Y, Zf), FVector3d(B.X, B.Y, Zc), FVector3d(A.X, A.Y, Zc));
+				}
+			++Buried;
+			continue;
+		}
+		if (P.Kind == uint8(SimNetGateway_Protocol_DdsPlayer_TerrainPartKindBuilding) && BuriedOwners.Contains(It.Key) && P.Template != TEXT("bunker"))
+			continue;   // U-35: a buried building is not a solid block - its volume's shell is drawn above
 		if (P.Template == TEXT("bunker") && P.Points.Num() >= 4)
 		{
-			// U-34 — the ROOM's walls (BaseZ up Height) as plank sheets, the door wall (the one facing the approach) with a 0.9 m gap and a lintel at 1.9 m
+			// U-34 — the ROOM's walls (BaseZ up Height) as plank sheets, the door wall (the one facing the approach) with a 0.9 m gap and a lintel at 2.1 m (CE-3700: the template's door head, was 1.9)
 			// (the template's door, assets/buildings/bunker.building.json), and its floor; the roof, the approach and the dress are the other parts / DressBunker
 			FString Key = It.Key; Key.RemoveFromEnd(TEXT("/0"));
 			const FPartIn* Ap = TerrainParts.Find(Key + TEXT("/boards/approach"));
@@ -2059,11 +2126,16 @@ void UHrotDpsWorld::TickParts(double)
 			{
 				const FVector3d A(R[I].X, R[I].Y, 0), B(R[(I + 1) % R.Num()].X, R[(I + 1) % R.Num()].Y, 0);
 				const FVector3d Mid = (A + B) * 0.5; const FVector3d Out = FVector3d(Mid.X - C.X, Mid.Y - C.Y, 0).GetSafeNormal();
-				auto Wall = [&](const FVector3d& P0, const FVector3d& P1, double Za, double Zb) { Quad(Planks, FVector3d(P0.X, P0.Y, Za), FVector3d(P1.X, P1.Y, Za), FVector3d(P1.X, P1.Y, Zb), FVector3d(P0.X, P0.Y, Zb)); };
+				const bool bIn = BuriedOwners.Contains(It.Key);   // U-35: a buried room is seen from inside
+				auto Wall = [&](const FVector3d& P0, const FVector3d& P1, double Za, double Zb)
+				{
+					if (bIn) Quad2(Planks, FVector3d(P0.X, P0.Y, Za), FVector3d(P1.X, P1.Y, Za), FVector3d(P1.X, P1.Y, Zb), FVector3d(P0.X, P0.Y, Zb));
+					else Quad(Planks, FVector3d(P0.X, P0.Y, Za), FVector3d(P1.X, P1.Y, Za), FVector3d(P1.X, P1.Y, Zb), FVector3d(P0.X, P0.Y, Zb));
+				};
 				if (FVector3d::DotProduct(Out, Door) > 0.7)
 				{
 					const FVector3d Dir = (B - A).GetSafeNormal(); const double L = (B - A).Size(), G0 = L * 0.5 - 0.45, G1 = L * 0.5 + 0.45;
-					Wall(A, A + Dir * G0, Z0, Z1); Wall(A + Dir * G1, B, Z0, Z1); Wall(A + Dir * G0, A + Dir * G1, Z0 + 1.9, Z1);
+					Wall(A, A + Dir * G0, Z0, Z1); Wall(A + Dir * G1, B, Z0, Z1); Wall(A + Dir * G0, A + Dir * G1, Z0 + 2.1, Z1);
 				}
 				else Wall(A, B, Z0, Z1);
 			}
@@ -2166,8 +2238,9 @@ void UHrotDpsWorld::TickParts(double)
 #endif
 	PartsActor = A;
 	for (const TPair<FString, FPartIn>& It : TerrainParts)
-		if (It.Value.Template == TEXT("bunker")) { FString Key = It.Key; Key.RemoveFromEnd(TEXT("/0")); DressBunker(A, Key, It.Value); }
-	UE_LOG(LogHrotDpsWorld, Display, TEXT("terrain parts: %d drawn, %d triangles (%d net parts, %d torn bays, %d bunkers)"), TerrainParts.Num(), Tris, Nets, Torn, Bunkers);
+		if (It.Value.Template == TEXT("bunker") && !BuriedOwners.Contains(It.Key)) { FString Key = It.Key; Key.RemoveFromEnd(TEXT("/0")); DressBunker(A, Key, It.Value); }
+	UE_LOG(LogHrotDpsWorld, Display, TEXT("terrain parts: %d drawn, %d triangles (%d net parts, %d torn bays, %d bunkers, %d buried volumes, %d buried buildings)"),
+		TerrainParts.Num(), Tris, Nets, Torn, Bunkers, Buried, BuriedOwners.Num());
 	Count(TEXT("terrain parts drawn"));
 }
 
@@ -2744,7 +2817,7 @@ void UHrotDpsWorld::DefaultLife()
 	// HMMWV (was the armoured truck). live 2026-12-11: drawn with TWO guns - the VBL body's own roof MG and HROT's ring weapon (its own entity, drawn by
 	// GunOnCarrier) - so the HMMWV kit is the VBL with that MG cut away (SM_FR_vbl_Body_NoMg: hrot_mesh_cut.py, the SM_HrotRoofMg box inverted)
 	AddDis(TEXT("1.1.225.6"), TEXT("DA_FR_VBL_Green_NoMg"));
-	AddDis(TEXT("1.1.225.6.9"), TEXT("DA_FR_Serval_Green"));  // HMMWV drone jammer
+	AddDis(TEXT("1.1.225.6.1.34.200"), TEXT("DA_FR_Serval_Green"));  // HMMWV drone jammer (CE-6557: M1165 + extra 200; was 1.1.225.6.9)
 	AddDis(TEXT("1.1.222"), TEXT("DA_BTR60"));                // any other Russian ground vehicle
 	// U-19h 20: HROT's AIRCRAFT (NedTkbCatalog) on the pack's air kits - the pack has no exact model for most, so a stand-in each:
 	AddDis(TEXT("1.2.225.20"), TEXT("DA_Air_Apache"));        // AH-64 Apache
@@ -2755,7 +2828,7 @@ void UHrotDpsWorld::DefaultLife()
 	AddDis(TEXT("1.2.225.21"), TEXT("DA_Air_UH60"));
 	// HROT's DRAGON (TKB 411, NOTE_Ui_To_UnrealIg_Dragon_And_Flame_Helicopter §1: key the look on its DIS class) - our dragon kit (U-17i: wings cut
 	// out and beating, riders' seats, the mouth's flamethrower). The flame helicopter (412, 1.2.225.20.0.1) is the Apache's kit by its prefix.
-	AddDis(TEXT("1.2.0.20.99"), TEXT("DA_Dragon"));          // UH-60: no Black Hawk - the OH-1 with doors cut, seats, door guns (CE-12008, hrot_heli_kit.py)
+	AddDis(*FString::Printf(TEXT("1.2.0.%d.%d"), HrotDisCodes::AirCategory::AttackHelicopter, HrotDisCodes::Hrot::DragonSub), TEXT("DA_Dragon"));   // CE-6557: 20.199 (was 20.99)          // UH-60: no Black Hawk - the OH-1 with doors cut, seats, door guns (CE-12008, hrot_heli_kit.py)
 	// U-19h 21: HROT's TECHNICALS and pickup (TKB 104 HMG, 105 ATGM, 106 bare pickup, 108 DShK, 109 minigun, 110 ZU-23-2; NedTkbCatalog Pickup(): 5.3 x 1.9 m, drives like a car) were
 	// a grey box. The city pack's truck (DA_City_vehicle04_Truck, 5.6 m, a cab and a bed) is the closest open-bed vehicle we have; their weapon is its own entity on the roof / bed.
 	for (const int64 Type : { 104, 105, 106, 108, 109, 110 }) if (!KitsByType.Contains(Type)) KitsByType.Add(Type, Kit(TEXT("DA_City_vehicle04_Truck")));
@@ -3635,9 +3708,12 @@ TArray<int32> UHrotDpsWorld::JetShooterIds() const
 
 UHrotPersonKit* UHrotDpsWorld::KitOfPerson(int32 Id, const FEnt& E) const
 {
-	// a CIVILIAN (DIS life form, category 2 — HROT's civilians; 1 = a soldier) gets a crowd body by its id: the same one on every channel
+	// a CIVILIAN gets a crowd body by its id: the same one on every channel. ⭐ HROT CE-6557: a life form of the SISO civilian categories
+	// (HrotDisCodes::LifeFormCategory CivilianFirst..Last, 120-139: humanitarian, civilian); ⛔ the pre-CE-6557 category 2 kept for older recordings
 	TArray<FString> Parts; E.Dis.ParseIntoArray(Parts, TEXT("."));
-	const bool bCivilian = Parts.Num() > 3 && Parts[3] == TEXT("2");
+	const int32 PersonCat = Parts.Num() > 3 ? FCString::Atoi(*Parts[3]) : -1;
+	const bool bCivilian = Parts.Num() > 3 && FCString::Atoi(*Parts[0]) == HrotDisCodes::Kind::LifeForm
+		&& ((PersonCat >= HrotDisCodes::LifeFormCategory::CivilianFirst && PersonCat <= HrotDisCodes::LifeFormCategory::CivilianLast) || PersonCat == 2);
 	if (bCivilian && CivilianKits.Num()) return CivilianKits[uint32(Id) % uint32(CivilianKits.Num())].LoadSynchronous();
 	// U-32: an IRREGULAR (his type's outfit has no uniform top) gets an insurgent body by his id
 	if (IrregularTypes.Contains(E.TypeId) && IrregularKits.Num()) return IrregularKits[uint32(Id) % uint32(IrregularKits.Num())].LoadSynchronous();

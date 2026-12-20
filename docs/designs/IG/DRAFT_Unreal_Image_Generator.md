@@ -891,6 +891,67 @@ a 0.9 × 1.9 m door on its trench side) sunk to the boards, a 0.7 m `log-earth` 
 | ⏳ not yet | the offline look level (no base terrain has a bunker); the room's pit walls are HROT's carve, shown as is |
 | ⛔ the SHAPE is wrong (user `2026-12-19`) | *"It's not a house … a bigger dugout that has a stronger roof, aligned with the surface of the terrain"*: below ground, the roof's top flush with the terrain, the soil against the walls, a strengthened entry from the trench — HROT's geometry today stands +1.2 m with an open pit ⇒ asked of backend ([NOTE_UnrealIg_To_Backend_Bunker_Below_Ground.md](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Bunker_Below_Ground.md)); the IG keeps drawing the parts as sent (never reshaping them), and re-dresses the entry when the new shape lands |
 
+### ⭐ U-36 — the client keys on HROT's DIS codes BY NAME (`HrotDisCodes.g.h`) *(`2026-12-19`; build-state: BUILT)*
+
+📌 HROT's CE-6557 (R-1067) moved every built-in type to SISO DIS codes; the client still compared numbers of the old scheme in five places, and each
+failed quietly the same way — a fallback body. The user saw two: *"dogs and hens appear in unreal as deers"* and a HMMWV *"with some weird gray block"*.
+
+| what the client reads | old | CE-6557 | was drawn as |
+|---|---|---|---|
+| an animal's family | category 200…209 = the family | category 200 (mammal / bird), the SPECIES in the subcategory | every animal: category 200 = "cattle" ⇒ the stag |
+| a weapon system | land category 50 | 42 fixed gun · 43 fixed launcher (50 = an unmanned ground vehicle) | the 5 × 2.5 × 2 m fallback box over its HMMWV |
+| a civilian | life-form category 2 | 120–139 | a US soldier |
+| the jammer HMMWV / the dragon | `1.1.225.6.9` / `1.2.0.20.99` | `1.1.225.6.1.34.200` / `1.2.0.20.199` | a plain HMMWV / an F-16 |
+
+⭐ **The rule:** every DIS comparison uses the generated `HrotDisCodes.g.h` (HROT writes it from `FDP/Engine/Fdp.Core/DisCodes.cs`: *"the IG keys its
+kits / families on these names, never on a number"*). The old animal / civilian schemes stay as a fallback for older recordings; the old weapon category
+does not (50 is the UGV now). Rails: `Hrot.Dps.Life.Animal` (every species, both schemes).
+
+### ⭐ U-35 — BURIED buildings: the landscape CUT where its ground lies inside a buried volume *(CE-12025; CE-11129 / backend CE-3600; `2026-12-19`; build-state: BUILT; the live check — see the last table)*
+
+🔒 User, `2026-12-19`: *"HROT designed the underground buildings, superseding the previous ideas of the trench dugouts … make ready for rendering
+those."* HROT never digs its height grid for a buried room ([DESIGN_Buried_Buildings_And_Moving_Rooms §4, §8](../underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md));
+the gateway sends one `Buried` part per storey under the ground (`<building>/buried/<storey>`: footprint ring at the floor, `BaseZ` floor, `Height`
+floor→ceiling — [NOTE_Backend_To_UnrealIg_Buried_Volumes](../../blueprints/batches/NOTE_Backend_To_UnrealIg_Buried_Volumes.md),
+[NOTE_UiIntegration_To_UnrealIg_Render_Buried_Buildings](../../blueprints/batches/NOTE_UiIntegration_To_UnrealIg_Render_Buried_Buildings.md)).
+
+```mermaid
+sequenceDiagram
+    participant G as gateway (DPS_TerrainPart Buried)
+    participant W as UHrotDpsWorld
+    participant C as UHrotGroundChange
+    participant M as MF_HrotGroundCut (every M_HrotGround_*)
+    G->>W: OnTerrainPart (kind Buried, footprint, floor, height)
+    W->>W: TickParts: triangulate each footprint (PolygonTriangulation), Unreal cm
+    W->>C: SetBuried(rows: 2 per triangle)
+    C->>C: Tick: UploadBuried - texture HrotBuried 256 x 2 RGBA32F, HrotBuriedInfo.x = count
+    C->>M: landscape dynamic instances: the texture + the count
+    M->>M: per pixel: world position (WITH offsets) inside a triangle x [floor, ceiling] => Keep 0
+    W->>W: draw the room from inside: timber ceiling, (non-bunker template) plank shell + board floor
+```
+
+*What the picture shows: the cut rides the crater cut's seam (the same function, the same landscape instances, the same component) — one ground cut
+for craters and buried rooms, no second mechanism.*
+
+| decision | why |
+|---|---|
+| ⭐ **the cut is in `MF_HrotGroundCut`** (a second custom node × the crater keep) | ⭐ shared, never duplicated: every ground material already calls it and is masked; rebuilding the function in place updates every level |
+| ⭐ the buried test reads the world position **WITH** the shader offsets (the crater one without) | a scenario's reshaped ground (a trench) is drawn by the ground change's WPO — the cut must test the ground where it is DRAWN |
+| ⭐ an exact per-pixel test, not a texture at the landscape's resolution | ⭐ the user's 1 m doorway is 1 m (design §6: "the cut is yours, at your resolution") |
+| ⛔ no roof drawn, ⛔ no bunker dressing for a buried `bunker` room (`buried-room` places that template) | the earth is the lid (§8); logs / tunnel / sandbags would be under the ground |
+| ⭐ the room from INSIDE: both faces of its walls, a timber ceiling (planks) at the ceiling | §6: *"the IG draws a timber ceiling under it"* |
+| ⚠ a template other than `bunker`: a plank SHELL round the footprint + a board floor | the template is not on the wire ⇒ its inner walls and doors are not drawn (⏳ when one is needed) |
+| ⚠ 256 triangles at most | a loop bound in the shader; a warning names the overflow |
+| ⛔ **the function is rebuilt KEEPING its `Keep` output node** | 📌 measured: `delete_all_material_expressions_in_function` made a new output, every ground material's call lost it and the WHOLE landscape stopped drawing (no error logged) — a latent bug of the crater cut's builder, hit by the first rebuild; the committed asset restored the ground, the builder now deletes every node but the output |
+
+| ⏳ not yet | |
+|---|---|
+| ✅ the live check, `2026-12-19` | `front-side-dugout` + `buriedTest [645, 101.5, 1, 2, 0.5, 1.9]` (the §6 doorway's shape in the trench's north wall): `buried: 2 triangles cut`; a crisp 1.0 m doorway from the boards to 0.1 m under the surface, the ground over it whole (the lintel), nothing else touched |
+| ⛔ the first live check was NOT one | the scratch rig (`ug-earth-rules` with its trench run over the room): HROT keeps ≥ 1 m of earth over the room even under the trench (the V stays shallow over it), so no drawn ground lay inside the volume — and the rebuilt function had not saved (read-only asset). ⇒ ⭐ the TEST HOOK `UHrotGroundChange::TestBuried` (the shot job's `buriedTest`): a doorway-shaped volume in a real trench wall. ⏳ a FEATURE scenario: none shows a cut until stage B's side dugout (CE-3602) or a crater breaking in |
+| a crater over a room | the crater's bowl mesh would cover the cut room — the bowl's material needs the same buried test (when a crater can break in live) |
+| the offline look level | a terrain's own buried building: the look build would need the volumes baked into the texture (no base terrain has one yet) |
+| the doorway's timber frame | the user's tunnel-entry model at a stage-B doorway |
+
 ## ⭐ Filming terrains — `demo-city-green`: parks, paths and greenery as HROT data *(unreal-ig, `2026-12-11`; build-state: BUILT)*
 
 🔒 User, `2026-12-11`: *"the test ones use little minimalistic terrain, which looks ugly and empty as there is no vegetation, no grass, lots of flat

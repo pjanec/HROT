@@ -97,7 +97,10 @@ def shoot():
 
 def run():
     if S["phase"] == "wait_go":
-        if os.path.exists(JOB["go"]): S.update(phase="settle", until=time.time() + float(JOB.get("settle", 30))); log("go")
+        if os.path.exists(JOB["go"]):
+            S.update(phase="settle", until=time.time() + float(JOB.get("settle", 30))); log("go")
+            for b in JOB.get("buriedTest") or []:   # U-35: a test volume [x, y, size x, size y, floor z, ceiling z] in HROT metres, beside HROT's own
+                S["w"].ground().test_buried(*[float(v) for v in b]); log(f"buried test volume {b}")
     elif S["phase"] == "settle":
         if time.time() > S["until"]: plan(); plan_fixed(); S["phase"] = "shoot"
     elif S["phase"] == "shoot":

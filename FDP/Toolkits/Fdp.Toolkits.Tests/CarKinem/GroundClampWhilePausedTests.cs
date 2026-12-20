@@ -45,5 +45,32 @@ namespace Fdp.Toolkit.Tests.CarKinemRails
             Assert.Equal(0f, w.GetComponentRO<SimTransform>(floating).Position.Z);
             Assert.Equal(0f, w.GetComponentRO<SimTransform>(onGround).Position.Z);
         }
+
+        /// <summary>
+        /// ⭐ <c>CE-3702</c> — while the world's terrain is SETTLING (the predicate answers true) a body below the surface is NOT moved on a paused frame (a man authored in a room that is not baked yet keeps his z); with it false the clamp lands him
+        /// as ever (CE-3293 S5). 🔴 Red-proof: the predicate not consulted ⇒ he is lifted to the ground.
+        /// </summary>
+        [Fact]
+        public void CE3702_WhileTheTerrainSettles_ABodyUnderTheGroundIsNotLifted_Afterwards_ItLands()
+        {
+            using var w = new EntityRepository();
+            w.RegisterComponent<SimTransform>(); w.RegisterComponent<SimVelocity>(); w.RegisterComponent<VehicleState>();
+            w.RegisterComponent<VehicleParams>(); w.RegisterComponent<NavState>();
+            w.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainWorld>();
+            w.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse(
+                "{\"type\":\"FeatureCollection\",\"hrot\":{\"schemaVersion\":1,\"bounds\":[-100,-100,600,100],\"groundZ\":2},\"features\":[]}"));
+            var e = w.CreateEntity();
+            w.AddComponent(e, new SimTransform { Position = new Vector3(10, 10, -1.5f), Rotation = Quaternion.Identity });
+            w.AddComponent(e, new SimVelocity()); w.AddComponent(e, new VehicleState());
+            w.AddComponent(e, new VehicleParams()); w.AddComponent(e, new NavState());
+            w.SetAuthority<SimTransform>(e, true);
+            bool settling = true;
+            var system = new GroundClampWhilePausedSystem(_ => settling);
+            w.Tick(); system.Execute(w, 0f);
+            Assert.Equal(-1.5f, w.GetComponentRO<SimTransform>(e).Position.Z);   // settling: untouched
+            settling = false;
+            w.Tick(); system.Execute(w, 0f);
+            Assert.Equal(2f, w.GetComponentRO<SimTransform>(e).Position.Z);       // settled: the clamp as ever
+        }
     }
 }
