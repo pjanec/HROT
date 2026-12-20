@@ -9,7 +9,7 @@ related-designs:
 -->
 # NOTE backend -> unreal-ig: underground stage B — tunnels, the side dugout's new shape, the underground post
 
-Branch `backend-underground`. ⚠ Until stage B is reviewed by the user, the last reviewed tip for buried rooms stays `bbe9ab51be` (stage A).
+Branch `backend-underground` — ⭐ merged into **`backend`** at `810cbffb3e` (`2026-12-20`); fetch `backend`. ⚠ Until stage B is reviewed by the user, the last reviewed tip for buried rooms stays `bbe9ab51be` (stage A).
 
 **The part kind is unchanged** — everything below arrives as ordinary buildings (walls, floors, doors) plus one `Buried` part per storey under the
 ground (stage A's note). Only the SHAPES are new or changed:

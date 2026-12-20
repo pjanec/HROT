@@ -31,7 +31,7 @@ stopped mid-task by an API safeguard (a false positive is likely — the work is
 |---|---|
 | what | stage B of the underground plan: the tunnel feature (B1), the side dugout rebuilt as a buried room (B2), an underground post with a surface stair hut (B3), the six stage-B feature scenarios (B4) |
 | who chose it | the user, `2026-12-19`: *"Underground stage B"* — the plan's stages B–E were first marked for the other backend session; the user gave B to this branch |
-| branch | ⭐ **`backend-underground`** only. Merge `origin/backend` into it before each push (another backend session commits there); ⛔ never push to `backend` — the user decides when this branch merges back |
+| branch | ⭐ **`backend`** *(user, `2026-12-20`: "merge the changes into the backend branch and do not use the backend-underground anymore" — fast-forwarded `backend` to `810cbffb3e`)*. ⛔ `backend-underground` is RETIRED — no new commits there |
 | ids | tasks are allocated: **CE-3601 … CE-3604**. ⭐ New findings: **CE-3703 … CE-3749** (CE-3700 … 3702 are used); rulings **R-3150 … R-3159**. Reserved for this branch so the two backend sessions cannot collide |
 | consumers | ⚠ unreal-ig was told to merge this branch for buried rooms. **The last REVIEWED tip is `bbe9ab51be`** (stage A + CE-3700/3701/3702). Say so to anyone merging until stage B is reviewed |
 

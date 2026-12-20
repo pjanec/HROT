@@ -7,7 +7,7 @@ related-designs:
   - ../../designs/underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md — §3.1 (the tunnel), §6.1 (the side dugout), §6.2 (the underground post), all AS BUILT
   - ../../designs/underground/PLAN_Buried_And_Moving_Buildings.md — stage B's tasks and scenarios
 -->
-# STATUS — backend, underground stage B (branch `backend-underground`)
+# STATUS — backend, underground stage B (branch `backend-underground`, merged into `backend` at `810cbffb3e`, `2026-12-20`)
 
 **B1 reviewed, B2 and B3 built; B4 (the scenarios) in progress.** Two defects found and fixed on the way: **CE-3703** (a tunnel bend pinched its
 passage) and **CE-3704** (the side dugout's route existed only at one ground height — the headroom over a step down must be measured from the step a
