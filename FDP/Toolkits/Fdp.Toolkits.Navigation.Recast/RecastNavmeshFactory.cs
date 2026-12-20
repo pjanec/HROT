@@ -65,8 +65,16 @@ public sealed class RecastNavmeshFactory : IIncrementalNavmeshFactory
         return all;
     }
 
-    /// <summary>The movement layers baked (default: infantry + vehicles).</summary>
+    /// <summary>The movement layers baked from the GROUND (default: infantry + vehicles). ⭐ CE-13092 — <see cref="NavLayerMask.Naval"/> is never baked from the
+    /// ground: see <see cref="NavalDraughtM"/>.</summary>
     public NavLayerMask Layers { get; init; } = NavLayerMask.Infantry | NavLayerMask.Vehicle;
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-13092</c> (NV-8, 📄 docs/designs/naval/DESIGN_Water_And_Boats.md §3a) — the boats' layer: whenever the world has water, <see cref="NavLayerMask.Naval"/> is baked
+    /// from the water's SURFACE where it is at least this deep (m; <see cref="WaterTileTriangles"/>) — one draught class (patrol boats, landing craft; a deeper hull
+    /// checks <c>TerrainWater.DepthAt</c> itself). 0 ⇒ no Naval layer.
+    /// </summary>
+    public float NavalDraughtM { get; init; } = 1.0f;
 
     /// <summary>The tile edge (m) — <see cref="RecastNavmeshBaker.DefaultTileMetres"/>.</summary>
     public float TileMetres { get; init; } = RecastNavmeshBaker.DefaultTileMetres;
@@ -205,16 +213,30 @@ public sealed class RecastNavmeshFactory : IIncrementalNavmeshFactory
             all.AddRange(woods); all.AddRange(craters); all.AddRange(mines); all.AddRange(doorways);
             volumes = all;
         }
-        var meshes = baker.Bake(source, Layers, volumes, FineAreas(world));
+        var meshes = baker.Bake(source, Layers & ~NavLayerMask.Naval, volumes, FineAreas(world));
         LastStats = baker.LastStats;
+        var tileKeys = baker.LastTileKeys; var keys = baker.LastKeys;
+        // ⭐⭐ CE-13092 (NV-8) — the boats' layer, from the water's surface (never the ground, which cuts the water out)
+        if (NavalDraughtM > 0f && Fdp.Toolkit.Terrain.TerrainWater.Of(world).Any)
+        {
+            var naval = new RecastNavmeshBaker { TileMetres = TileMetres, Cache = TileCache, Seed = seed, Cancel = Cancel };
+            var wet = naval.Bake(new WaterTileTriangles(world, NavalDraughtM), NavLayerMask.Naval);
+            if (wet.TryGetValue(NavLayerMask.Naval, out var navalMesh)) meshes[NavLayerMask.Naval] = navalMesh;
+            var foldedTiles = new Dictionary<long, ulong>(tileKeys);
+            foreach (var (tile, k) in naval.LastTileKeys)
+                foldedTiles[tile] = foldedTiles.TryGetValue(tile, out var g) ? g ^ (k * 0x9E3779B97F4A7C15UL) : k;   // one key per tile, all layers folded
+            var allKeys = new Dictionary<(NavLayerMask, int, int), NavTileKey>(keys);
+            foreach (var (k, v) in naval.LastKeys) allKeys[k] = v;
+            tileKeys = foldedTiles; keys = allKeys;
+        }
         TileCache?.Seal();   // ⭐ CE-3428 (UTM §12.4) — a bake INTO a terrain folder (a prefill cache) leaves it packed; every other cache: no-op
-        _lastTileKeys = baker.LastTileKeys;   // ⭐ CE-4391 S-3 (P3-a)
-        _previousKeys = baker.LastKeys; _previousFor = (world.BoundsMin, world.BoundsMax, Layers, TileMetres); long serial = ++BakeSerial;
+        _lastTileKeys = tileKeys;   // ⭐ CE-4391 S-3 (P3-a)
+        _previousKeys = keys; _previousFor = (world.BoundsMin, world.BoundsMax, Layers, TileMetres); long serial = ++BakeSerial;
         var st = LastStats;
         Fdp.Core.Logging.FdpLog<RecastNavmeshFactory>.Info(
             $"[Navmesh] '{world.Name}': {st.Tiles} tiles ({st.FineTiles} fine) — {st.Baked} baked, {st.FromCache} from the cache, {st.Milliseconds} ms "
           + $"(parallel {st.ParallelMs} ms wall; thread-ms: gather {st.GatherMs}, hash {st.HashMs}, cache {st.CacheMs}, bake {st.BakeMs}; assemble {st.AssembleMs} ms wall; {st.Reused} reused).");
-        return new BakeOutput(meshes, doorways, serial, baker.LastTileKeys, baker.LastKeys, st);
+        return new BakeOutput(meshes, doorways, serial, tileKeys, keys, st);
     }
 
     /// <summary>

@@ -93,6 +93,10 @@ assets/terrain/*
 !assets/terrain/farm/
 # CE-11116 (unreal-ig, R-11025) — the generated SOLID-YARD for the solid-collapse feature tests (scenarios/demos/buildings-and-doors/sc-*): garages, sheds, a solid house, written by scripts/gen-solid-yard.py — committed on purpose
 !assets/terrain/solid-yard/
+# CE-13104 (R-4426, DESIGN_Water_And_Boats §3b) — the COAST imports from its committed input set (assets/terrain-input/coast) on first use; only its PREVIEW is git's (R-4135)
+!assets/terrain/coast/
+assets/terrain/coast/*
+!assets/terrain/coast/preview.jpg
 # CE-10001 (air lane, R-10009) — the generated AIR-RANGE for the air-combat feature tests (scenarios/demos/air/ac-*): 2 x 2 km, written by
 #   scripts/gen-air-combat-scenarios.py from the same height function the checks are computed from — committed on purpose (~10 KB)
 !assets/terrain/air-range/
@@ -122,6 +126,8 @@ assets/terrain-input/*
 !assets/terrain-input/te-osm-bridge/
 # CE-13019 / CE-12020 (unreal-ig, R-4407) - the modern-front terrain front-line: a real place (OSM + GLO-30 at its native 30 m) + authored earthworks (scripts/front-line-fortify.py), imported on first use
 !assets/terrain-input/front-line/
+# CE-13104 — the synthesized COAST (hrot-terrain-synth --preset coast; DESIGN_Water_And_Boats §3b), committed on purpose
+!assets/terrain-input/coast/
 
 # R-1065 — generated sounds (and their sidecar keys) are written here on first use; never audio in git
 assets/audio/*.wav
