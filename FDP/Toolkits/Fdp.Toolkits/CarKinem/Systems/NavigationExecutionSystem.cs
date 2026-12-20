@@ -383,7 +383,8 @@ namespace CarKinem.Systems
                 //   to resolve; a shadow that is really gone ends the mode itself (TrafficShadowFollowSystem). 📌 cv-blocked-road (traced): FailedBlocked
                 //   6 s behind a broken truck with the shadow still driving — and every re-issue then lost the new shadow.
                 if (repo.HasComponent<NavState>(entity) && (repo.GetComponent<NavState>(entity).IsBlocked != 0 || repo.GetComponent<NavState>(entity).Mode == KinematicsMode.Traffic)
-                    || frustration.RecoverDir != 0 || frustration.YieldingToAnimal != 0)   // ⭐ CE-3457 — standing for an animal in the way
+                    || frustration.RecoverDir != 0 || frustration.YieldingToAnimal != 0   // ⭐ CE-3457 — standing for an animal in the way
+                    || OnACrossing(repo, entity))   // ⭐ CE-3721 (DESIGN_Link_Traversal §5) — climbing a ladder / a trench wall is the move going on, not stuck
                 {
                     if (frustration.Ticks != 0 || frustration.NoProgressSeconds != 0f)
                     {
@@ -483,6 +484,14 @@ namespace CarKinem.Systems
         /// The speed watchdog cannot see it: 📌 seven men pressed in two small rooms kept walking at ~0.4 m/s with their progress flat,
         /// <c>InProgress</c> for good. A new path (progress back below the best) restarts the window.
         /// </summary>
+        /// <summary>
+        /// ⭐ <c>CE-3721</c> — a man carrying a <see cref="Fdp.Toolkit.Navigation.LinkTraversal"/> (a climb, a ladder, a vault) gains no path progress while he
+        /// climbs: the crossing is the move going on. 📌 <c>lt-ladder-roof</c>: a 6 m ladder at 0.5 m/s is 12 s with no progress ⇒ the 4 s rule failed the move
+        /// Blocked mid-ladder, the walker carried him to the roof anyway and his brain, idle where it failed, walked him back down 20 s later.
+        /// </summary>
+        private static bool OnACrossing(EntityRepository repo, Entity entity)
+            => repo.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.LinkTraversal>() && repo.HasComponent<Fdp.Toolkit.Navigation.LinkTraversal>(entity);
+
         private static bool Stalled(EntityRepository repo, Entity entity, ref FrustrationTicks frustration, float progress, float deltaTime)
         {
             if (!repo.HasComponent<NavState>(entity)) return false;
