@@ -243,7 +243,10 @@ namespace Hrot.AI.Behaviors.Brains
         /// a man with only a rifle takes cover and holds his fire until the drone is close.</summary>
         private static void FireAtDrone(ref ShelterFromAirState ws, Entity self, EntityRepository world, Entity drone, double now)
         {
-            if (!AirSense.MayFireAtDrone(world, self, ws.DroneAt)) { PostureNodes.StopFiring(world, self, ref ws.Fire); return; }
+            // ⭐⭐ CE-13029 — the one gate: only a drone ATTACKING him, in the drone reach (a recon drone never)
+            if (drone.IsNull ? !AirSense.MayFireAtDrone(world, self, ws.DroneAt)
+                             : Fdp.Toolkit.Combat.AirDefenceWeapons.MayNotFireAtAircraft(world, self, drone, Fdp.Toolkit.Combat.AirDefenceWeapons.DefaultMinElevationDeg,
+                                                                                          AirSense.RangeTo(world, self, ws.DroneAt))) { PostureNodes.StopFiring(world, self, ref ws.Fire); return; }
             AirSense.FireAt(world, self, ref ws.Fire, ref ws.RetryFireAt, drone, now);
         }
 

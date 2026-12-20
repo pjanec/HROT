@@ -1083,13 +1083,24 @@ namespace Hrot.AI.Behaviors.Brains
             // ⭐⭐ CE-8317 (user-approved 2026-11-24) — he SHOOTS only what his weapons can hurt (he still HIDES from the top threat — TopThreat is
             //   unchanged): a tank his rifle cannot touch gives way to the first remembered enemy in his sector he CAN hurt, else he holds fire.
             //   📐 live village-street-fight: 517 rifle rounds at the M1, 158 at the T-72, while enemy infantry was in sight
-            if (!Fdp.Toolkit.Perception.ThreatDanger.ICanHurt(world, Tkb(world), self, threat))
+            if (!MayShoot(world, self, threat))   // ⭐ CE-13029 — and never an aircraft he may not fire at
             {
                 threat = EqsTacticsNodes.FirstAllowedRemembered(world, self, hurtableOnly: true);
                 if (threat.IsNull) { StopFiring(world, self, ref ws); return true; }
             }
             return Fire(world, self, ref ws, cooldown, rounds, threat, blind, disciplined);
         }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13029</c> / <c>CE-13075</c> (Drone War §6.4, R-4420) — THE ONE "may he shoot this target" every brain target pick asks: his
+        /// weapons can hurt it (<c>ThreatDanger.ICanHurt</c>, CE-8317) and it is not an aircraft he may not fire at
+        /// (<c>AirDefenceWeapons.MayNotFireAtAircraft</c>: a drone only while it attacks him, in the drone reach). Read by this fire step, the
+        /// firefight lock (<c>PeekAndFireNodes</c>) and the fallback pick (<c>EqsTacticsNodes.FirstAllowedRemembered</c>). 📐 front-trench-assault-under-drone:
+        /// the squad leader's posture fire took the recon drone ~95 m out as its top threat at 1.1 s.
+        /// </summary>
+        internal static bool MayShoot(EntityRepository world, Entity self, Entity target)
+            => Fdp.Toolkit.Perception.ThreatDanger.ICanHurt(world, Tkb(world), self, target)
+               && !Fdp.Toolkit.Combat.AirDefenceWeapons.MayNotFireAtAircraft(world, self, target);
 
         /// <summary>⭐ <c>CE-4989</c> — blind fire goes on this long (s) after the threat was last SEEN: a man just lost — the peek's own
         /// <c>PeekAndFireNodes.BlindFreshSeconds</c>.</summary>
