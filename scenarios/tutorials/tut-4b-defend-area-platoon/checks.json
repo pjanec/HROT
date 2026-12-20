@@ -5,12 +5,7 @@
   "every": 10
  },
  "expect": [
-  {
-   "name": "a line squad fires before the enemy reaches the far crossroads (before 90 s)",
-   "on": "shot",
-   "by": "*Infantry Platoon 1 Squad ",
-   "before": 90
-  },
+  {"name": "the line engages the attack: a line squad fires (CE-5067, R-3130: WHEN is the platoon's hold-fire plan, not a realism cue — 67 / 92 / 153 s across runs; that the attack is stopped is the next row)", "on": "shot", "by": "*Infantry Platoon 1 Squad "},
   {
    "name": "the enemy never gets to the far crossroads (Squad 2's Leader never within 12 m of it)",
    "never": {
