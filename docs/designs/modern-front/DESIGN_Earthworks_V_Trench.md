@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-18
+updated: 2026-12-20 (VT-17, R-2177: the climb is low; prone on top when threatened)
 build-state: BUILT (backend, 2026-12-18) — V-1 CE-13036 · V-2 CE-13037 · V-3 CE-13038 · V-4 CE-13039; see §8 AS BUILT. Open: behaviors CE-13040 (the order that opens the climb), unreal-ig CE-13041; §9 the player in a trench + ONE climb (R-4417) — DISPATCHED: backend CE-13062, ui CE-13063, unreal-ig CE-13064; §10 the boards reach the walls (R-4418) — backend CE-13065
 current-answer: §11 the side dugout (CE-3590, as built) · §10 the boards reach the walls (R-4418) · §9 the player in a trench, one climb for AI and player (R-4417) · §2 the shape (the drawing) · §3 classes · §4 the climb · §5 decisions (VT-8 where the floor comes from) · §6 scenarios · §7 cover
 stale-below: nothing
@@ -82,7 +82,7 @@ sequenceDiagram
   B->>N: allow climbing (the ClimbModifier on his layer mask)
   N->>P: his filter opens the Climb links
   P-->>M: a path that crosses a climb link (out over the edge / down into the trench)
-  M->>M: the climb: ~2-3 s out, ~1 s in, upright and exposed while on it
+  M->>M: the climb: ~2-3 s out, ~1 s in, LOW (rolls over the lip, crouch height) - ends in the stance the brain asked (VT-17)
   Note over B,M: without the modifier the links are closed: he walks the boards inside the trench (CE-13016 prices the trench lower)
 ```
 
@@ -93,7 +93,7 @@ sequenceDiagram
 | **VT-1** | the trench is a **V** carved on the 1 m grid: depth **4.0 m** at the centreline, 0 one cell (1 m) to each side — walls ≈ 76°, top 2 m (to ~2.8 m on a diagonal) | ✅ **user** (*"I want the V shape. It can be deeper"*); 4.0 m measured: 3.0 m buries the floor in 5.7 % of places, 3.5 m clears by 0.10 m, 4.0 m by 0.33 m | a flat 1 m floor in the ground (two posts across — only along the grid) · a 0.5 m grid (every terrain's storage and the IG's patch) |
 | **VT-2** | the floor is a **board floor** (⭐ its width is SUPERSEDED by VT-16, §10: derived from the V, reaching under the walls): a walkable deck (a `slab`) 1.0 m wide at **1.5 m** below the natural ground along the centreline — he stands, walks and fires from it | ✅ **user** (*"the floor, like a bridge deck, could make a natural narrow floor"*); real trenches have boards / pallets | the ground as the floor (the V has none) |
 | **VT-3** ✅ | **climb links** over every earthwork edge (trench and foxhole), every 2–3 m, a **Climb** flag CLOSED by default; opened by a `ClimbModifier` on the mover's layer mask | lean — the user's *"an exception for navigation when we order the soldier to jump in or climb out"*; the animals' jump links already work this way | a 45° walkable bank (not real: *"they have pretty steep sides"*) · links open to everyone (he would leave the trench for any shortcut) |
-| **VT-4** ✅ | **who opens it** (behaviors): an ordered *climb out / jump in*, the trench assault (CE-13018), leaving together (CE-13017), an escape (a grenade in the trench, the position falling); the climb costs ~2–3 s out, ~1 s in, upright | lean | an open link priced high (he would still climb out under a long detour) |
+| **VT-4** ✅ | **who opens it** (behaviors): an ordered *climb out / jump in*, the trench assault (CE-13018), leaving together (CE-13017), an escape (a grenade in the trench, the position falling); the climb costs ~2–3 s out, ~1 s in, ⭐ low — ⛔ SUPERSEDED: "upright" (VT-17, R-2177) | lean | an open link priced high (he would still climb out under a long detour) |
 | **VT-5** ✅ | **foxholes by the same rule**: a pit deepest at its centre with a board square at its floor (1.5 m); climb links round its edge | lean | the 1.5 × depth banks (CE-13002) for people |
 | **VT-6** ✅ | **the dugout = such a foxhole with a thin roof** of branches or a camouflage net over part of it: it blocks SIGHT and stops nothing — no ramp, no 2 m shelter, no log-earth roof | lean — the user: *"a real foxhole has very thin roof made of branches or sometimes even just a camouflage net, and has no ramp"*; survival is the drone NOT finding him (DESIGN_Drone_War_Behaviours) | the as-built ramp + 2.2 m shelter + 0.7 m blast-proof roof (CE-13020) — moves to the heavy drone team post (R-4409) |
 | **VT-8** | **the floor is never stored** — a trench / foxhole / bridge / dugout is stored as ONE feature (its line + template); the ONE expansion (`OverlayExpansion.Feature` → `FeatureKinds`) makes its parts (the V, the boards, a deck, a roof). In a scenario this is today's path (the overlay folder is a cache rebuilt on save, `OverlayCompiler.cs:21-25`); ⭐ NEW: a BASE terrain stores its trenches / bridges as features too and expands them ON LOAD (today only its ground shapes are carved, `TerrainWorldParser.cs:58-62`, R-11028) | ✅ **user** (*"The floor cannot be scenario solid. The floor needs to be part of the terrain the same way as the roof on the building is … And of course we want to create the trench in a scenario as well."*) | a stored deck / roof part beside the trench (two records of one thing) |
@@ -187,7 +187,7 @@ sequenceDiagram
   D->>C: his drive, this tick
   C->>L: a link within 1 m, its far end higher, about ahead of him?
   L-->>C: the link
-  C->>T: climb OUT on it (upright, exposed, ~2.5 s)
+  C->>T: climb OUT on it (low over the lip, ~2.5 s, ends in his requested stance)
   T-->>C: at the link's ground end, on the mesh
   K->>D: W toward the trench
   C->>C: the step leaves the mesh at a V's lip
@@ -200,11 +200,12 @@ the edge down); nothing new goes on the wire (`ManualDrive.Vertical` exists).*
 
 | # | decision | why | rejected |
 |---|---|---|---|
-| **VT-11** | **ONE climb traversal** (`EarthworkClimb`) over a climb link — upright and exposed while on it, ~2.5 s up, ~1 s down, ending at the link's far end on the mesh — used by the AI's path (a Climb link on it) AND the player | one implementation; the AI's climb was not built either | a player-only climb (two of one movement) |
+| **VT-11** | **ONE climb traversal** (`EarthworkClimb`) over a climb link — ⭐ LOW while on it (VT-17: rolls over the lip at crouch height; ⛔ SUPERSEDED "upright"), ~2.5 s up, ~1 s down, ending at the link's far end on the mesh — used by the AI's path (a Climb link on it) AND the player | one implementation; the AI's climb was not built either | a player-only climb (two of one movement) |
 | **VT-12** | **up = Space**: a man on foot sends `ManualDrive.Vertical` like a flyer; held while a link is within 1 m, its ground end higher, about ahead (± 60° of his facing) ⇒ he climbs out; no link ⇒ nothing | the user's key; the input field already exists | a new key / a new wire field |
 | **VT-13** | **down = walking**: a player's step that leaves the mesh at a V's lip TOWARD the trench / foxhole drops him in (the nearest link down, within its reach) — ⭐ no key, no refusal | user: *"going down is something automatic … So I would allow it"* | Space to jump in (an extra step a soldier does not take) |
 | **VT-14** | **a man in the slot under the boards is put back** on the nearest board point (inside a V only; elsewhere an off-mesh body stays free as today) | unreal-ig's open hole; a man must never be stuck under the floor | a wider board (user: no widening) |
 | **VT-15** | **the HUD says it**: in HROT's station, *"Space: climb out"* while a link is in reach; the climb is drawn from the replicated position and stance (HROT map and Unreal) | the player must know where he can climb | — |
+| **VT-17** *(user `2026-12-20`, R-2177)* | ⭐ **the climb keeps him LOW, and danger leaves him LYING on top** — out: he pushes up and rolls over the lip on elbows and knees (crouch height, head and back above the lip for the climb's ~2.5 s), never standing on it; in: he sits on the lip and slides down (~1 s). ⭐⭐ **How he ends on top is the BRAIN's parameter, never the body's judgement** (🔒 user: *"The theme host, who usually handles the movement, doesn't know whether there are enemies or something. This is the brain job. … It needs to be a parameter."*): the climb ends in his REQUESTED stance — `StanceIntent.TargetStance`, which the brain already writes with every move (`StanceRequest.Set`, via the move's gait). The brain asks PRONE when an enemy is known or fire is on him lately, CROUCHED when quiet (behaviors, CE-13040); the SimHost only plays the low climb and then takes that stance — ⛔ it reads no threat. No new field: `MoveToParams` is full and the stance already travels. ⭐ Getting up and running is NOT the climb's decision: the move's under-fire rules (AQ96 — the rush, the crawl to near cover, the drop) and his order decide — an attack / leave order rises and rushes (his stress may stop him), no such order stays down or crawls. ⭐ **The PLAYER gets the same rule** (🔒 user: *"something similar should apply also to when a player is trying to climb out"*): his Space climb is the same low traversal and ends in his requested stance — his own stance key sets it, before or after when he chooses — his key stands where the AI's order stands | 🔒 user: *"Shouldnt the soldier climb out in some kind of low profile, not upright position? … when climbed up he could stay in laying position And only then he can stand up if he really needs to run or it is safe to standup … If there is enemy he should stand up and run only if he is ordered to attack.( If his morale allows.)"* | upright on the lip (VT-4 / VT-11 as first written: an easy target every climb) · the climb deciding to stand him up (two owners of one choice) · a low-nerve man refusing the climb (later, a stress rule) |
 
 | scenario | rows |
 |---|---|
