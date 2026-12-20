@@ -467,14 +467,9 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>The label prefix of a dugout's thin roof part.</summary>
         public const string DugoutThinRoofLabel = "foxhole-roof";
 
-        /// <summary>⭐⭐ <c>CE-3590</c> (📄 docs/designs/modern-front/DESIGN_Earthworks_V_Trench.md §11) — the SIDE DUGOUT pick (a Ground template): a chamber dug BESIDE a trench, entered from
-        /// the side off its boards — its floor the trench's board level (boards continue in), a thin branch roof flush on the natural ground over it. 🔒 User, `2026-12-19`: <i>"It is just a
+        /// <summary>⭐⭐ <c>CE-3590</c> (📄 docs/designs/modern-front/DESIGN_Earthworks_V_Trench.md §11) — the SIDE DUGOUT pick (a Ground template): ⭐ CE-3602 — a buried ROOM beside a trench, a stepped passage from its boards (<see cref="FeatureExpander"/> SideDugout; the v1 carve + thin roof is gone). 🔒 User, `2026-12-19`: <i>"It is just a
         /// dugout which is next to the trench and side entry from trench. It's not fortified … doable in the trenches and doesn't look out of it. Leveled."</i> (The fortified one is the BUNKER.)</summary>
         public const string SideDugout = "side-dugout";
-        /// <summary>The side dugout's chamber: along the trench (m), away from it past the boards' edge (m).</summary>
-        public const float SideDugoutLength = 4f, SideDugoutDepth = 3f;
-        /// <summary>⭐ CE-3590 — how far past the board floor (sides, far end) the side dugout's ground is dug (m): one cell of the 1 m height grid, so the floor's edges are level too.</summary>
-        public const float SideDugoutDigMargin = 1f;
         /// <summary>⭐ CE-3583 — the label prefix of a HEAVY (log-earth) roof: the fire crossing reads it as a CLOSED barrier (<c>IsClosedBarrier</c>); the dugout no longer builds one — the drone team post (R-4409) will.</summary>
         public const string DugoutRoofLabel = "dugout-roof";
 

@@ -29,7 +29,7 @@ namespace Fdp.Toolkit.Terrain
 
         internal readonly record struct Placement(
             Vector2 Position, float RotationDegrees, float? BaseZ, string Label, string? TemplateName,
-            IReadOnlyDictionary<string, TerrainDoorState> DoorOverrides, string? Name = null, bool Pad = false, bool Buried = false);
+            IReadOnlyDictionary<string, TerrainDoorState> DoorOverrides, string? Name = null, bool Pad = false, bool Buried = false, IReadOnlyList<Vector3>? Mouths = null);
 
         /// <summary>Default sill/head (m above the storey floor) per opening kind; a gap is full height.</summary>
         public const float DoorHead = 2.1f, WindowSill = 0.9f, WindowHead = 2.1f;
@@ -423,7 +423,7 @@ namespace Fdp.Toolkit.Terrain
             return Vector2.Distance(p, a + ab * t);
         }
 
-        internal static List<BuriedVolume> BuriedVolumesOf(TerrainBuilding b, int buildingIndex, Func<float, float, float> groundAt, IReadOnlyList<Vector2> doors, List<string> shortfalls)
+        internal static List<BuriedVolume> BuriedVolumesOf(TerrainBuilding b, int buildingIndex, Func<float, float, float> groundAt, IReadOnlyList<Vector2> doors, List<string> shortfalls, IReadOnlyList<Vector3>? mouths = null)
         {
             var list = new List<BuriedVolume>();
             var fp = b.Footprint; if (fp.Length < 3) return list;
@@ -441,20 +441,35 @@ namespace Fdp.Toolkit.Terrain
             {
                 float floor = b.StoreyZ[k], ceiling = b.StoreyZ[k + 1];
                 float worstCover = float.MaxValue; Vector2 worstAt = default; float maxGround = float.MinValue;
-                for (float y = min.Y + 0.25f; y < max.Y; y += 0.5f)
-                    for (float x = min.X + 0.25f; x < max.X; x += 0.5f)
+                // ⭐ CE-3705 — at least one sample per axis, every ≤ 0.5 m, at the centres of equal steps: a fixed 0.5 m lattice from min + 0.25 left a footprint thinner than 0.5 m
+                //   (a side dugout's 0.25 m tread) with NO sample at some positions ⇒ no volume, silently (📐 city-battle's dugout at y 100.5)
+                int nx = Math.Max(1, (int)MathF.Ceiling((max.X - min.X) / 0.5f)), ny = Math.Max(1, (int)MathF.Ceiling((max.Y - min.Y) / 0.5f));
+                float sx = (max.X - min.X) / nx, sy = (max.Y - min.Y) / ny;
+                bool anyInside = false;
+                for (int jy = 0; jy < ny; jy++)
+                    for (int ix = 0; ix < nx; ix++)
                     {
+                        float x = min.X + (ix + 0.5f) * sx, y = min.Y + (jy + 0.5f) * sy;
                         var q = new Vector2(x, y);
                         if (!PolygonMath.Contains(fp, q)) continue;
+                        anyInside = true;
                         float g = groundAt(x, y); maxGround = MathF.Max(maxGround, g);
                         bool nearDoor = false;
                         foreach (var e in mouthEdges) if (DistToSegment(q, e.A, e.B) <= MouthLength) { nearDoor = true; break; }
+                        if (!nearDoor && mouths != null) foreach (var m in mouths) if (Vector2.Distance(q, new Vector2(m.X, m.Y)) <= MouthLength + m.Z) { nearDoor = true; break; }   // ⭐ CE-3601 — an OPEN END (a tunnel's mouth) is a mouth too
                         if (nearDoor) continue;
                         float cover = g - ceiling;
                         if (cover < worstCover) { worstCover = cover; worstAt = q; }
                     }
+                if (!anyInside)   // a thin footprint turned off the axes: its centroid
+                {
+                    var cq = Vector2.Zero; foreach (var p in fp) cq += p; cq /= fp.Length;
+                    maxGround = groundAt(cq.X, cq.Y);
+                }
                 if (maxGround <= floor + 0.05f) continue;   // the ground nowhere reaches over this floor: an ordinary storey above the ground
-                if (worstCover < MinEarthCover - 1e-3f && worstCover != float.MaxValue)
+                // ⭐ CE-3603 — RISING OUT (design §3, §6.2): the storey above stands over the ground everywhere ⇒ IT is this storey's lid, no earth is demanded (the post's shaft under its stair hut)
+                bool risesOut = k + 1 < b.Storeys && maxGround <= b.StoreyZ[k + 1] + 0.05f;
+                if (!risesOut && worstCover < MinEarthCover - 1e-3f && worstCover != float.MaxValue)
                     shortfalls.Add($"a buried storey {k} of '{b.Label}' has {worstCover.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)} m of earth over its ceiling at ({worstAt.X.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)}, {worstAt.Y.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)}); at least {MinEarthCover.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)} m is needed (a shortfall of {(MinEarthCover - worstCover).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)} m), except within {MouthLength.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)} m of the wall a door stands in");
                 list.Add(BuriedVolume.Make(fp, floor, ceiling, buildingIndex, b.Label, k));
             }

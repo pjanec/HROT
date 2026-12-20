@@ -25,3 +25,5 @@ Stage A is **DONE** (`2026-12-19`): `ug-earth-rules` passes both rows from t = 0
 **Ids allocated:** CE-3700 (no floor-level door passage over a pit mouth - FIXED: the bunker's door below the navmesh headroom), CE-3701 (sound through earth), CE-3702 (a scenario cannot start a man in a buried room - FIXED). No rulings.
 **Design updated:** `DESIGN_Buried_Buildings_And_Moving_Rooms.md` §4.1 (authoring form, deviations, gaps).
 **Not done / open:** the A5 sound rail could not be made (CE-3701, sound through earth - open, filed). No editor pick for `buried-room` (ui).
+
+**CE-3701 fixed** (sound through earth): see design §4.1; ear in a buried room, source over it ⇒ route via the doorway, StraightDb 80 (rails `SoundPathsTests.CE3701_*`).

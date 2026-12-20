@@ -1,0 +1,30 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - underground stage B (CE-3601, docs/designs/underground/PLAN_Buried_And_Moving_Buildings.md section 3). R-4402: written BEFORE the feature. R-3130: the realism row is strict.",
+ "runFor": 90,
+ "golden": false,
+ "expect": [
+  {
+   "name": "(F1) the walker reaches the far exit under the river within 90 s",
+   "on": "near",
+   "who": "Blue Walker",
+   "point": [
+    684,
+    100,
+    -1.1
+   ],
+   "within": 1.5,
+   "before": 90
+  },
+  {
+   "name": "(R1) he never climbs out over the top: his z stays under 0.5 m (the floor is -1.1, the ground 2.0) - nobody wades the river",
+   "never": {
+    "on": "field",
+    "who": "Blue Walker",
+    "path": "SimTransform.Position.2",
+    "op": ">",
+    "value": 0.5
+   },
+   "after": 2
+  }
+ ]
+}

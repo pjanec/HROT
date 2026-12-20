@@ -51,6 +51,42 @@ namespace Fdp.Toolkit.Tests.Perception
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-3701</c> (underground A5 ③) — a sound from the open ground over a BURIED room to an ear IN it crosses the earth: the sound trace adds two faces of <c>earth-berm</c> (40 dB each) when one end is inside a volume and the line is in earth, so
+        /// <c>SoundPaths</c> sees a loud straight loss and takes the way round by the room's doorway (the pit), not the earth. Two ends in the open, and a world with no room, keep the old answers (the hill rule: bass bends round a hill).
+        /// 🔴 Red-proofs: the earth crossing left out ⇒ Straight with StraightDb 0 · the volume test left out ⇒ the two-ends-in-the-open case also pays the earth.
+        /// </summary>
+        [Fact]
+        public void CE3701_ASoundThroughEarthIntoABuriedRoom_PaysTheEarth_AndComesByTheDoorway()
+        {
+            var (w, plain) = Fdp.Toolkit.Terrain.Tests.BuriedTestWorld.Build();
+            var ear = new Vector3(0f, 0f, w.Buried[0].FloorZ); var source = new Vector3(0f, -0.5f, 0f);   // FEET positions: the trace lifts both to body height
+            var r = Route(w, ear, source, Steps);
+            Assert.Equal(80f, r.StraightDb, 1);                       // two faces of earth-berm, 40 dB each
+            Assert.NotEqual(SoundVia.Straight, r.Via);                // heard round, by the opening
+            var open = Route(plain, ear, source, Steps);
+            Assert.Equal(0f, open.StraightDb, 1);                     // a world with no room: as before
+            var aboveA = new Vector3(-6f, -6f, 0f); var aboveB = new Vector3(6f, -6f, 0f);
+            Assert.Equal(0f, Route(w, aboveA, aboveB, Steps).StraightDb, 1);   // two ends in the open: no earth (the hill rule)
+            Assert.Equal(0f, Route(w, new Vector3(0f, 5f, -3.5f), new Vector3(0f, 12f, 0f), Steps).StraightDb, 1);   // from the pit out over its wall to the field: a line under the ground's lip, neither end in a volume — the hill rule, no earth
+            // measured: ear in the room, source over it ⇒ Via Openings, heard from the doorway (0, 2.0), path 5.77 m, StraightDb 80, PathDb 3, Factor 0.435
+        }
+
+        /// <summary>⭐ <c>CE-3701</c> — the earth crossing costs no allocation: the sound trace of a line into a buried room, warmed, allocates 0 B (the crossing is a struct in the caller's list). 🔴 Red-proof: a heap object per crossing ⇒ bytes.</summary>
+        [Fact]
+        public void CE3701_TheSoundTraceIntoABuriedRoom_AllocatesNothing()
+        {
+            var (w, _) = Fdp.Toolkit.Terrain.Tests.BuriedTestWorld.Build();
+            var q = new TerrainWorldQuery(w);
+            var list = new System.Collections.Generic.List<Fdp.Toolkit.World.TraceCrossing>(16);
+            var a = new Vector3(0f, -0.5f, 1f); var b = new Vector3(0f, 0f, w.Buried[0].FloorZ + 1f);
+            for (int i = 0; i < 20; i++) q.Trace(a, b, Fdp.Toolkit.World.TracePurpose.Sound, list);
+            Assert.Equal(2, list.Count);
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 500; i++) q.Trace(a, b, Fdp.Toolkit.World.TracePurpose.Sound, list);
+            Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-2475</c> (R-2142; Sensing §8.6e; 🔒 user: "the human aggregates those and is not absolutely without the sense of from what direction the
         /// sound comes from") — the FIRST WAVEFRONT: the way round is louder, but the straight way arrives first. Up to 10 dB louder round ⇒ heard from
         /// the SOURCE's direction (straight); 20 dB or more ⇒ from the opening (as AQ106 F); between ⇒ smeared between the two bearings, less sure, and

@@ -51,6 +51,25 @@ namespace Fdp.Toolkit.Terrain
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-3708</c> (📄 docs/designs/underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md §8.1; unreal-ig CE-11130) — the WALLS, openings, floors and stairs of every building the scenario's overlay and the base terrain's own placed
+        /// features (<see cref="TerrainWorld.FeatureWorld"/>, gateway R-175) add, read from the MERGED world (<see cref="BuildingRecords.Of"/>) so each panel's rank is the one damage records use. ⭐ A client builds a tunnel, a dugout or a post
+        /// from these instead of the <see cref="ScenarioPartKind.Building"/> part's extruded footprint. In label order; empty when the world adds no building. ⛔ Load / re-bake time only.
+        /// </summary>
+        public static IReadOnlyList<BuildingRecord> BuildingsOf(TerrainWorld merged)
+        {
+            if (merged == null) throw new ArgumentNullException(nameof(merged));
+            var labels = new HashSet<string>(StringComparer.Ordinal);
+            if (merged.FeatureWorld is { } fw) foreach (var b in fw.Buildings) if (!b.Structure) labels.Add(b.Label);
+            if (merged.OverlayWorld is { } ow) foreach (var b in ow.Buildings) if (!b.Structure) labels.Add(b.Label);
+            var list = new List<BuildingRecord>();
+            if (labels.Count == 0) return list;
+            for (int g = 0; g < merged.Buildings.Count; g++)
+                if (labels.Contains(merged.Buildings[g].Label)) list.Add(BuildingRecords.Of(merged, g));
+            list.Sort((a, c) => string.CompareOrdinal(a.Label, c.Label));
+            return list;
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-3600</c> (underground A8) — one <see cref="ScenarioPartKind.Buried"/> part per buried volume of the merged world (the base's and the scenario's): label <c>&lt;building&gt;/buried/&lt;storey&gt;</c>, <c>Points</c> the footprint ring at the
         /// FLOOR, <c>BaseZ</c> the floor, <c>Height</c> floor→ceiling. A client that draws the terrain's landscape (the IG) cuts it where the ground lies inside the volume and draws the interior; the building itself travels as ever.
         /// </summary>

@@ -1,0 +1,48 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - underground stage B (CE-3604, docs/designs/underground/PLAN_Buried_And_Moving_Buildings.md section 3). R-3130: realism rows strict, outcome rows do not block a behaviour change.",
+ "runFor": 120,
+ "golden": false,
+ "expect": [
+  {
+   "name": "(F1) Blue Walker reaches the lower storey's west room within 1 m before 120 s",
+   "on": "near",
+   "who": "Blue Walker",
+   "point": [
+    628,
+    60,
+    -3.8
+   ],
+   "within": 1.0,
+   "before": 120
+  },
+  {
+   "name": "(F1b) and he is DOWN there: below -2.5 m at the end (the `near` cue is 2-D: without this row a man standing on the ground over the room passes F1, CE-3712)",
+   "on": "field",
+   "who": "Blue Walker",
+   "path": "SimTransform.Position.2",
+   "op": "<",
+   "value": -2.5,
+   "atEnd": true
+  },
+  {
+   "name": "(F3) validity: Red Observer stays on the hilltop - never more than 3 m from (640, 90) - so R1 judges sight from the hill",
+   "never": {
+    "on": "far",
+    "who": "Red Observer",
+    "point": [
+     640,
+     90
+    ],
+    "m": 3
+   }
+  },
+  {
+   "name": "(R1) inside the post he is never exposed to Red Observer on the hill",
+   "never": {
+    "on": "exposed",
+    "who": "Blue Walker",
+    "by": "Red Observer"
+   }
+  }
+ ]
+}

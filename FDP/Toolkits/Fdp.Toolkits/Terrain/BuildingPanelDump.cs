@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Text;
@@ -30,61 +31,64 @@ namespace Fdp.Toolkit.Terrain
             return ms.ToArray();
         }
 
-        /// <summary>Writes the dump of <paramref name="world"/> to <paramref name="stream"/>.</summary>
+        /// <summary>Writes the dump of <paramref name="world"/> to <paramref name="stream"/>: <see cref="BuildingRecords.All"/> — ⭐ CE-3708, the one walker.</summary>
         public static void Write(TerrainWorld world, Stream stream)
         {
             if (world == null) throw new ArgumentNullException(nameof(world));
+            Write(world.Name ?? "", BuildingRecords.All(world), stream);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3708</c> — writes <paramref name="records"/> in this file's format (a terrain's every group, or a scenario's own buildings, <see cref="ScenarioTerrain.BuildingsOf"/>): per record its key, kind, group;
+        /// for a building its template, base, storeys and (CE-3708) <c>walkables</c>; per panel its rank, ends, base, top, thickness, storey, (CE-3708) <c>material</c> and openings.
+        /// </summary>
+        public static void Write(string terrain, IReadOnlyList<BuildingRecord> records, Stream stream)
+        {
+            if (records == null) throw new ArgumentNullException(nameof(records));
             using var w = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true });
             w.WriteStartObject();
             w.WriteNumber("format", Format);
-            w.WriteString("terrain", world.Name ?? "");
+            w.WriteString("terrain", terrain);
             w.WriteStartArray("buildings");
-            int groups = WallGroups.Count(world);
-            for (int g = 0; g < groups; g++)
+            foreach (var r in records)
             {
-                bool building = WallGroups.IsBuilding(world, g);
                 w.WriteStartObject();
-                w.WriteString("key", BuildingDamages.KeyOf(world, g));
-                w.WriteString("kind", building ? "building" : "wallLine");
-                w.WriteNumber("group", g);   // the index BuildingDamage.Building carries (TerrainWorld.Buildings, then the lines)
-                if (building)
+                w.WriteString("key", r.Key);
+                w.WriteString("kind", r.Kind);
+                w.WriteNumber("group", r.Group);   // the index BuildingDamage.Building carries (TerrainWorld.Buildings, then the lines)
+                if (r.Kind == "building")
                 {
-                    var b = world.Buildings[g];
-                    w.WriteString("template", b.Template);
-                    w.WriteNumber("baseZ", b.BaseZ);
-                    w.WriteNumber("storeys", b.Storeys);
+                    w.WriteString("template", r.Template);
+                    w.WriteNumber("baseZ", r.BaseZ);
+                    w.WriteNumber("storeys", r.Storeys);
                 }
                 w.WriteStartArray("panels");
-                for (int rank = 0; ; rank++)
+                foreach (var p in r.Panels)
                 {
-                    int gp = BuildingPanelIndex.ToGlobal(world, g, rank);
-                    if (gp < 0) break;
-                    var p = world.Panels[gp];
                     w.WriteStartObject();
-                    w.WriteNumber("panel", rank);   // BuildingDamage.Panel / WindowDamage.Panel on the wire
+                    w.WriteNumber("panel", p.Rank);   // BuildingDamage.Panel / WindowDamage.Panel on the wire
                     w.WriteStartArray("a"); w.WriteNumberValue(p.A.X); w.WriteNumberValue(p.A.Y); w.WriteEndArray();
                     w.WriteStartArray("b"); w.WriteNumberValue(p.B.X); w.WriteNumberValue(p.B.Y); w.WriteEndArray();
-                    w.WriteNumber("base", p.BaseZ);
-                    w.WriteNumber("top", p.TopZ);
+                    w.WriteNumber("base", p.Base);
+                    w.WriteNumber("top", p.Top);
                     w.WriteNumber("thickness", p.Thickness);
                     w.WriteNumber("storey", p.Storey);
+                    w.WriteString("material", p.Material);   // ⭐ CE-3708 — log-earth / timber / brick per wall
                     w.WriteStartArray("openings");
-                    for (int o = 0; o < p.Openings.Count; o++)
+                    foreach (var op in p.Openings)
                     {
-                        var op = p.Openings[o];
                         w.WriteStartObject();
-                        w.WriteNumber("opening", o);   // WindowDamage.Opening on the wire
-                        w.WriteString("kind", op.Kind switch { TerrainOpeningKind.Door => "door", TerrainOpeningKind.Window => "window", _ => "gap" });
+                        w.WriteNumber("opening", op.Index);   // WindowDamage.Opening on the wire
+                        w.WriteString("kind", op.Kind);
                         w.WriteNumber("at", op.At);
                         w.WriteNumber("width", op.Width);
-                        w.WriteNumber("sill", op.SillZ);
-                        w.WriteNumber("head", op.HeadZ);
+                        w.WriteNumber("sill", op.Sill);
+                        w.WriteNumber("head", op.Head);
                         w.WriteBoolean("glazed", op.Glazed);
                         if (op.DoorKey != null)
                         {
                             w.WriteString("doorKey", op.DoorKey);
-                            int slash = op.DoorKey.LastIndexOf('/');
-                            w.WriteString("doorId", slash >= 0 ? op.DoorKey.Substring(slash + 1) : op.DoorKey);
+                            w.WriteString("doorId", op.DoorId);
                         }
                         w.WriteEndObject();
                     }
@@ -92,6 +96,23 @@ namespace Fdp.Toolkit.Terrain
                     w.WriteEndObject();
                 }
                 w.WriteEndArray();
+                if (r.Kind == "building")
+                {
+                    w.WriteStartArray("walkables");   // ⭐ CE-3708 — every floor slab, stair / ramp, landing and ring roof the building owns (world space)
+                    foreach (var wk in r.Walkables)
+                    {
+                        w.WriteStartObject();
+                        w.WriteString("kind", wk.Kind);
+                        w.WriteStartArray("vertices");
+                        foreach (var v in wk.Vertices) { w.WriteStartArray(); w.WriteNumberValue(v.X); w.WriteNumberValue(v.Y); w.WriteNumberValue(v.Z); w.WriteEndArray(); }
+                        w.WriteEndArray();
+                        w.WriteStartArray("triangles");
+                        foreach (int t in wk.Triangles) w.WriteNumberValue(t);
+                        w.WriteEndArray();
+                        w.WriteEndObject();
+                    }
+                    w.WriteEndArray();
+                }
                 w.WriteEndObject();
             }
             w.WriteEndArray();

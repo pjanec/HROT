@@ -186,7 +186,8 @@ namespace Fdp.Toolkit.Terrain
                         {
                             var doorsAt = new List<Vector2>(); for (int di = doorsBefore; di < sink.Doors.Count; di++) doorsAt.Add(sink.Doors[di].Center);
                             var shortfalls = new List<string>();
-                            buried.AddRange(TerrainBuildingExpander.BuriedVolumesOf(sink.Buildings[^1], sink.Buildings.Count - 1, (x, y) => ground?.Sample(x, y) ?? groundZ, doorsAt, shortfalls));
+                            var mouthPts = new List<Vector3>(); if (props["mouths"] is JsonArray ma) foreach (var mn in ma) if (mn is JsonArray mp && mp.Count >= 2) mouthPts.Add(new Vector3(mp[0]!.GetValue<float>(), mp[1]!.GetValue<float>(), mp.Count > 2 ? mp[2]!.GetValue<float>() : 0f));   // ⭐ CE-3601 — a corridor's open ends: x, y, half-width
+                            buried.AddRange(TerrainBuildingExpander.BuriedVolumesOf(sink.Buildings[^1], sink.Buildings.Count - 1, (x, y) => ground?.Sample(x, y) ?? groundZ, doorsAt, shortfalls, mouthPts));
                             if (shortfalls.Count > 0) throw new ArgumentException($"Terrain world {where}: refused — " + string.Join("; ", shortfalls) + ".");   // ⭐ CE-3593 (D-11) — minimum earth, the shortfall named
                         }
                         break;
@@ -492,7 +493,7 @@ namespace Fdp.Toolkit.Terrain
             if (shapes.Count == 0) return grid;
             var cut = GroundShapes.OffCorridors(shapes, corridors);
             var islands = new List<Vector2[]>(buildings.Count);
-            foreach (var b in buildings) if (b.Footprint.Length >= 3) islands.Add(b.Footprint);
+            foreach (var b in buildings) if (b.Footprint.Length >= 3 && !b.Buried) islands.Add(b.Footprint);   // ⭐ CE-3601 — a buried building is no island
             return RoadCorridors.Relevel(GroundShapes.Apply(grid ?? TerrainWorldMerge.FlatGrid(bMin, bMax, groundZ, cut), cut, islands), corridors, islands);
         }
 
