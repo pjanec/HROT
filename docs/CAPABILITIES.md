@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-12 (backend: §12b the way in — the login page lists the dev accounts, File ▸ Training management…, the demo trainees, CE-3566) · 2026-12-07 (unreal-ig: §1e the SimNetGateway — connecting an image generator, DIS, HLA; filming a recording through the IG) · 2026-12-03 (coordinator: §12b training management and self-training, §12c marksmanship, §12a weapon sights / cockpits / the RWS look — marks from a coordinator run of 89 scenarios, 86 pass, `artifacts/scenario-regression/20261203-080009`) · 2026-11-30 (coordinator: §1d automated testing and bug replication — simulated user input, ui scenario rows, test input through the presentation world, the input flight recorder) · 2026-11-28 (coordinator: §12a simulated devices extended — the drone station, the designator, links and stacking, the virtual panel, the gamepad, the beam on the map; how to use a device in the editor) · 2026-11-28 (coordinator: §12a simulated devices — SD-S1's six scenarios) · 2026-11-26 (coordinator: the bridge-laying engineer is built — the not-built row corrected) · 2026-11-24 (coordinator: §7 the LLM commander — the decision contract, the duel) · 2026-11-22 (behaviors: §5 perception checked against the truth — the pe-* suite) · 2026-11-22 (coordinator: §1b external presentation clients — the linked client, client-server multiplayer through the editor) · 2026-11-19 (coordinator: §1b sensor views + the AI thermal sensor on °C; §12a flame weapons; §9 rotors and smoke dischargers; §3 the civilian mood seen everywhere; §6 the corridor street fight; §9b the engineers answer; §16 the dragon) · 2026-11-18 (coordinator: §1b data for external renderers — thermal drivers, vehicle appearance, the shared look library; §8 glass windows and removing a baked building; §9 vehicle damage / hatches / lights; §16 fixed today and in progress) · 2026-11-17 (backend: §16 bows, birds, the rabbit hunt, the warrior built; outfit data built) · 2026-11-17 (behaviors: a civilian stops on the signal; §3a / §9 firing seats engage on their own) · 2026-11-17 (coordinator: §7 NATO symbols on every unit, §9b the back-out, §13 the status table, §14.2 symbols, §15 merged, §16 being built now) · 2026-11-17 (§9 the vehicle checkpoint and ramming) · 2026-11-16 (§3a animals, §7 the battalion assault, §9 motorcycles, §10 realistic FPV / radar SAM / anti-drone fire, §9b minefields 🚧, §15 the stochastic unit 🧪, §14.7 the terrain editor; §13 refreshed) · 2026-11-15 (§2b dynamic terrain — built, the remainders marked 📐) · 2026-11-14 (§2b dynamic terrain — designed and planned, the 📐 mark; §2a's tree felling and §13 point there) · 2026-11-10 (§2a terrains from real places and at large scale; §1a, §9, §13 and §14.7 — the week's new features, from the tracker and the status files) · 2026-11-06 (§14 authoring, live control and review — what a user can change and when, per mode; from the editing-UX inventory) · 2026-10-30 (§1a running, reviewing and filming — run modes, DAR / AAR, the branch, the timeline index, the film director, scenarios as tests; §1's recorder and filming bullets point there) · 2026-10-21 (first version — coordinator; built from OVERVIEW_Rules_And_Demos.md, the scenario descriptions and a code sweep)
+updated: 2026-12-20 (coordinator: §2c the modern front and §2d underground added, with a full scenario run; §10 drone fire discipline) · 2026-12-12 (backend: §12b the way in — the login page lists the dev accounts, File ▸ Training management…, the demo trainees, CE-3566) · 2026-12-07 (unreal-ig: §1e the SimNetGateway — connecting an image generator, DIS, HLA; filming a recording through the IG) · 2026-12-03 (coordinator: §12b training management and self-training, §12c marksmanship, §12a weapon sights / cockpits / the RWS look — marks from a coordinator run of 89 scenarios, 86 pass, `artifacts/scenario-regression/20261203-080009`) · 2026-11-30 (coordinator: §1d automated testing and bug replication — simulated user input, ui scenario rows, test input through the presentation world, the input flight recorder) · 2026-11-28 (coordinator: §12a simulated devices extended — the drone station, the designator, links and stacking, the virtual panel, the gamepad, the beam on the map; how to use a device in the editor) · 2026-11-28 (coordinator: §12a simulated devices — SD-S1's six scenarios) · 2026-11-26 (coordinator: the bridge-laying engineer is built — the not-built row corrected) · 2026-11-24 (coordinator: §7 the LLM commander — the decision contract, the duel) · 2026-11-22 (behaviors: §5 perception checked against the truth — the pe-* suite) · 2026-11-22 (coordinator: §1b external presentation clients — the linked client, client-server multiplayer through the editor) · 2026-11-19 (coordinator: §1b sensor views + the AI thermal sensor on °C; §12a flame weapons; §9 rotors and smoke dischargers; §3 the civilian mood seen everywhere; §6 the corridor street fight; §9b the engineers answer; §16 the dragon) · 2026-11-18 (coordinator: §1b data for external renderers — thermal drivers, vehicle appearance, the shared look library; §8 glass windows and removing a baked building; §9 vehicle damage / hatches / lights; §16 fixed today and in progress) · 2026-11-17 (backend: §16 bows, birds, the rabbit hunt, the warrior built; outfit data built) · 2026-11-17 (behaviors: a civilian stops on the signal; §3a / §9 firing seats engage on their own) · 2026-11-17 (coordinator: §7 NATO symbols on every unit, §9b the back-out, §13 the status table, §14.2 symbols, §15 merged, §16 being built now) · 2026-11-17 (§9 the vehicle checkpoint and ramming) · 2026-11-16 (§3a animals, §7 the battalion assault, §9 motorcycles, §10 realistic FPV / radar SAM / anti-drone fire, §9b minefields 🚧, §15 the stochastic unit 🧪, §14.7 the terrain editor; §13 refreshed) · 2026-11-15 (§2b dynamic terrain — built, the remainders marked 📐) · 2026-11-14 (§2b dynamic terrain — designed and planned, the 📐 mark; §2a's tree felling and §13 point there) · 2026-11-10 (§2a terrains from real places and at large scale; §1a, §9, §13 and §14.7 — the week's new features, from the tracker and the status files) · 2026-11-06 (§14 authoring, live control and review — what a user can change and when, per mode; from the editing-UX inventory) · 2026-10-30 (§1a running, reviewing and filming — run modes, DAR / AAR, the branch, the timeline index, the film director, scenarios as tests; §1's recorder and filming bullets point there) · 2026-10-21 (first version — coordinator; built from OVERVIEW_Rules_And_Demos.md, the scenario descriptions and a code sweep)
 current-answer: the whole file — WHAT THE ENGINE CAN DO, by chapter, each with the ONE scenario that shows it best
 stale-below: none
 known-rot: marks not dated otherwise come from a 2026-10-21 snapshot of the live checks; the marks of `ts-fire-discipline`, `ts-house-defenders`, `ia-area-defend`, `rf-pinned-in-open`, `rf-wall-hugger`, `bc-room-clear`, `uc-urban-battle` and `pc-corridor-fight` were re-run 2026-12-07; the owning design's demo table wins
@@ -282,14 +282,7 @@ Pictures: [ground shaping and ditches](UX/ground-shaping-and-ditches.svg) · [ve
   the ditch, anti-tank ditch and foxhole tools, every ditch closed to vehicles, cover along the banks and round a foxhole (rails
   `TerrainWorldMergeTests.CE4593_*`), the Details panel, a ditch stopping at a road (`CE4593_ADitchAcrossARoad_StopsAtTheRoad`); 📐 still to
   come: a defending squad taking its posts in foxholes (V-29 — the behaviors lane, R-5031)
-- *(replaces the 2026-12-17 ramp-and-shelter dugout, `2026-12-18`)* **The V trench, the board floor, the climb and the dugout:** a trench or a foxhole is a V cut on the 1 m grid (4 m at the line, natural ground one cell to each side)
-  with a 1 m BOARD FLOOR 1.5 m down; a man walks and fires from the boards (a bay every 2.5 m along the trench; a pair in a foxhole), the infantry navmesh floor IS the boards, and he never climbs out unless he is allowed - climb links
-  every 2.5 m (the animals' jump machinery, a Climb flag closed to every mover without the modifier). A dugout is such a foxhole with a THIN branch roof over part of it: it hides him from a drone overhead and stops nothing, so an
-  FPV that bursts on it wounds him. A base terrain may declare its trenches / bridges as features that are expanded when it loads (nothing stored). (CE-13036 / 13037 / 13038 / 13039, R-4410, R-4411) ▶ ✅ `front-trench-move`,
-  `front-trench-occupy`, `front-dugout-vs-bomber`; ⏳ `front-trench-exit` / `front-trench-assault` rows that need the order opening the climb (behaviors CE-13040); the heavy `log-earth` roof stays a material with a blast
-  resistance (CE-3583) for the drone team post (R-4409)
-- *(added `2026-12-18`)* **A netted road:** an anti-drone net laid over a road (the Netting tile, 7 m wide, 4.5 m up, in 10 m bays): an FPV diving through it bursts at the mesh, a few metres above the vehicle under it, which drives on
-  and is spared the direct hit; a burst tears the bay it hits, so the next drone goes through; the net reduces what an eye sees through it (sight 0.6). (CE-13021) ▶ ✅ `front-netted-road` (no Details row yet - NOTE to ui)
+- *(moved `2026-12-20`)* **The V trench, the board floor, the dugout, the bunker, the netted road** — now in §2c The modern front, below.
 - **Craters:** a bomb or a shell leaves a hole in the ground on every node at once — the ground height, sight and fire change in the same
   moment; vehicles route round it, infantry crosses it, and after the gases clear its rim is cover. (P-4, CE-4591, R-4232, R-4233) — ✅ built:
   the crater record from the warhead's charge, the cratered ground for height, sight and fire the same tick on every node (a standalone brain
@@ -335,6 +328,65 @@ Pictures: [ground shaping and ditches](UX/ground-shaping-and-ditches.svg) · [ve
 - **Everything is recorded:** every change is replicated to every node, saved with the scenario, restored on seek and replay, the same at
   any thread count. (rails `BuildingDamageSaveTests`, `CraterTests`, the translators `EntityGroundDamageTranslatorTests` / `EntityBuildingDamageTranslatorTests`;
   `stepped-hash.py --threads 1,4,8` equal on `bt-mortar-roof` and `roadblock-blast`) ✅
+
+## 2c. The modern front — trenches, dugouts, bunkers and the drone-filled sky *(added `2026-12-20` — the programme: [PLAN_Modern_Front](designs/modern-front/PLAN_Modern_Front.md); research: [RESEARCH_Modern_Battlefield](RESEARCH_Modern_Battlefield.md))*
+
+The war in Ukraine as a training ground: a front of scattered holes and trenches under constant drone observation, where survival depends on how
+little a soldier shows. Every bullet below runs on all nodes and reaches the image generator through the gateway. ▶ marks are from a full run on
+`2026-12-20` unless dated.
+
+- **A real front-line terrain:** 4 × 4 km of farmland south of Robotyne from open data (OSM + Copernicus 1 m heights), with its trench lines,
+  strongpoint and tree lines as authored earthworks that expand when the terrain loads. ▶ `front-line-terrain` ✅ (13 / 13, `2026-12-19`; a
+  first import of the terrain must be run once by hand — CE-13059)
+- **The V trench and the board floor:** a trench or a foxhole is a V cut into the ground with a 1 m board floor 1.5 m down; a man walks and fires
+  from the boards, bays every 2.5 m, and leaves only where he is allowed to climb (climb links every 2.5 m). A soldier ordered along a trench moves
+  crouched along it. ▶ `front-trench-move` ✅ (5 / 5) · `front-foxhole-vs-rifle` ✅ (6 / 6: the man in the foxhole survives where the man in the
+  open does not) · ⏳ a squad taking up the trench and climbing out together (`front-trench-occupy` 1 / 4, `front-trench-exit` 2 / 4 —
+  behaviors CE-13015, CE-13040)
+- **The dugout and the side dugout:** a foxhole with a thin roof of branches hides a man from a drone overhead but stops nothing — an FPV that
+  bursts on it still wounds him; a side dugout is a room dug off the trench, entered down two steps. ▶ `front-dugout-vs-bomber` ✅ (6 / 6) ·
+  `front-side-dugout` ✅ (2 / 2) · `front-foxhole-vs-fpv` ✅
+- **The bunker and the felled log:** a log-and-earth bunker on a trench (a one-room building with a firing slit); a felled tree trunk lies as a log
+  beside its stump and gives a man lying behind it cover on flat ground. ▶ `front-bunker` ✅ (2 / 2, `2026-12-19`) · `front-log-cover` ✅ (2 / 2)
+- **Slopes and earthworks for vehicles and men:** a man slows on a steep climb and reads the slope ahead; tanks and technicals tilt with the
+  ground, cross berms and refuse anti-tank ditches and points they cannot reach. ▶ `front-slope-walk` ✅ (6 / 6) · `front-slope-vehicles` ✅
+  (13 / 13) · `front-vehicle-unreachable` ✅ (5 / 5)
+- **The netted road:** an anti-drone net laid over a road; an FPV diving through it bursts at the mesh, a few metres above the vehicle, which
+  drives on; a burst tears its bay, so the next drone goes through. ▶ `front-netted-road` ✅ (4 / 4)
+- **Fibre against the jammer:** a scenario sets the share of fibre-optic drones; a radio drone dies in an enemy jammer's bubble, a fibre drone
+  flies on. ▶ `front-fibre-vs-jammer` ✅ (3 / 3) · `front-radio-vs-jammer` ✅ (3 / 3)
+- **Fire discipline under drones** *(R-4420)*: a small drone is not a big aircraft — soldiers hide, keep still and report a drone; only the
+  machine gunner and the shotgun man fire, and only at a drone that is ATTACKING them, inside 100 m (a rifle 20 m); a recon drone overhead is
+  never shot at, and the defence keeps fighting the ground attack under it. Every air contact is classified (recon, FPV, bomber; attacking or
+  not). ▶ `front-trench-assault-under-drone` ✅ the drone rows (5 / 6; the remaining row is the trench occupation, CE-13015) · `front-open-fire` ✅
+  (3 / 3)
+- **Drawn in Unreal and on the 3-D map:** trench walls in matt soil with grass at the lip, board floors, dugout and bunker roofs, camouflage nets,
+  burnt woods, and every buried room and tunnel — sent through the gateway with their DIS codes (unreal-ig U-31…U-38, CE-11128…CE-11130). ⏳ the
+  3-D map's colours for the earthworks (ui CE-13060)
+- 📋 **Designed, tasks filed — the drone war's next behaviours** ([DESIGN_Drone_War_Behaviours](designs/modern-front/DESIGN_Drone_War_Behaviours.md)):
+  a sky watch in every fireteam; a recon drone that lingers and reports to the HQ, which sends an FPV or a bomber (the kill chain); a drone team
+  post as one hidden bunker that can be found and struck; ⭐ **coordinated drone strikes** — a vehicle is stopped by its tracks or engine and
+  finished by follow-up drones, several drones converging from different directions at once; the drones are a stock at the post or a launch
+  platform and each strike creates its own group; ⭐ **the same design carries future autonomous swarms** (supervised over a satellite link, or
+  fully autonomous after launch) by data, not new code (R-4423, R-4424); ⭐ **drones inside buildings** — a recon drone looks room by room and up
+  the stairs, a strike drone hits the enemy it finds, a squad asks for a drone look before it clears a house (R-4422); combat ground robots
+  ([DESIGN_Combat_Ugv](designs/modern-front/DESIGN_Combat_Ugv.md), R-4419); trench clearing and trench defence
+  ([DESIGN_Trench_Fighting](designs/modern-front/DESIGN_Trench_Fighting.md))
+
+## 2d. Underground — buried rooms, tunnels and underground posts *(added `2026-12-20` — [DESIGN_Buried_Buildings_And_Moving_Rooms](designs/underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md), [PLAN](designs/underground/PLAN_Buried_And_Moving_Buildings.md), R-3131)*
+
+- **The earth is solid, except where something is buried in it:** a room under the ground hides its men from sight and fire through the earth;
+  a man in a trench is exposed where the trench is open; sound carries through earth muffled. ▶ `ug-earth-rules` ✅ (2 / 2)
+- **Tunnels:** an infantry tunnel under a river — a squad walks from bank to bank underground and nobody wades. ▶ `ug-tunnel-under-river` ✅ (2 / 2)
+- **Underground posts:** a two-storey post entered from a stair hut on the surface; the squad goes down both storeys, unseen by an observer on a
+  hill. ▶ `ug-underground-post` ✅ (4 / 4)
+- **Side dugouts in the fight:** men in a dugout stay hidden while the enemy walks the field above; a rifleman in the trench sees and shoots
+  through the doorway; an FPV flown into the doorway bursts inside. ▶ `ug-dugout-hidden` ✅ (3 / 3) · `ug-dugout-doorway-fire` ✅ (2 / 2) ·
+  `ug-fpv-into-dugout` ✅ (1 / 1)
+- **Rendered:** buried rooms and tunnels reach the image generator as wall panels (gateway T-105) and are drawn there (unreal-ig U-37).
+- 🚧 **Moving buildings** (stage C, backend now): a building on a moving entity — men aboard walk, stand on tilted floors and are carried (frames,
+  tilted floors, the rider's own step built — CE-3605…CE-3607); 📋 then lifts and a tunnel train (stage D), ships and transport aircraft with
+  vehicles aboard (stage E).
 
 ## 3. Civilians and crowds
 
@@ -593,6 +645,7 @@ Pictures: [ground shaping and ditches](UX/ground-shaping-and-ditches.svg) · [ve
   vehicle that turns hard at the last second can make it miss — though rarely by more than the warhead's wounding radius. ▶ `ua-drone-shelter` ✅
 - *(added `2026-11-16`)* **Shooting drones down:** an anti-drone shotgun, machine guns, cannon, air defence, and any rifle at close range;
   the gunners stand and fire, everyone else takes cover. A scenario setting, the fibre-optic share (default 100 %), decides which drones a jammer can down: the drones it names as radio-guided lose their link inside an enemy jammer's bubble and come down where they are, the fibre-guided ones fly on (`header.world.FibreOpticShare`; the draw is fixed per drone). (CE-13022; shown in `cc-battalion`) ▶ ✅ `front-fibre-vs-jammer` · ✅ `front-radio-vs-jammer` (no editor row yet - NOTE to ui)
+- *(added `2026-12-20`)* **Fire discipline against small drones** (R-4420): only an attacking drone is fired on, by the drone gunners inside 100 m; a recon drone is hidden from and reported, never shot at — see §2c The modern front. 📋 Coordinated strikes, autonomous swarms and drones inside buildings are designed there too.
 - *(added `2026-11-15`)* **A radar SAM site:** a search radar finds aircraft, a tracking radar guides the missiles; aircraft get a radar
   warning when they are painted. ▶ `sam-site` ✅ (3 of 3, the same at 1, 4 and 8 threads) ([DESIGN_Radar_SAM](designs/air-attack/DESIGN_Radar_SAM.md))
 
