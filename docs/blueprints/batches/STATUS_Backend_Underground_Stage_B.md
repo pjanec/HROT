@@ -104,6 +104,7 @@ the observer's `ActiveSensorTracks`, the walker's brain journal and `GET /percep
 | `ug-earth-rules` | ✅ F1 · ✅ F2 (1.5 s) |
 | `ug-dugout-hidden` | ✅ F1 · ✅ R1 · ✅ R2 |
 | `ug-dugout-doorway-fire` | ✅ exposed 0.25 s · ✅ hit 1.35 s |
+| `ug-fpv-into-dugout` *(`stageB-11`)* | ✅ hurt at 16.5 s |
 
 ⇒ the post's route from the hut down the shaft was CE-3714 (zero-area ground slivers), the walker leaving by the door was CE-3710; with both, the
 post scenario passes as written — no row loosened.
