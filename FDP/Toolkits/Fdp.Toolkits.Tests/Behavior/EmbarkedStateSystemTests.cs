@@ -182,11 +182,11 @@ namespace Fdp.Toolkit.Behavior.Tests
             _world.AddComponent(ours, new SimVelocity());
             var theirs = Soldier(new Vector3(91, 50, 0), positionOwner: Elsewhere);
             ListArrives(apc, ours, theirs);
-            _system.Execute(_world, 0f);
+            _system.Execute(_world, 0f); new Fdp.Toolkit.Terrain.CarrySystem().Execute(_world, 0f);   // ⭐ CE-3719 — the ONE carry places him (after the movers), not EmbarkedStateSystem
 
             var heading = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, 0.5f);
             _world.SetComponent(apc, new SimTransform { Position = new Vector3(140, 60, 0), Rotation = heading });
-            _system.Execute(_world, 0f);
+            _system.Execute(_world, 0f); new Fdp.Toolkit.Terrain.CarrySystem().Execute(_world, 0f);   // ⭐ CE-3719 — the ONE carry places him (after the movers), not EmbarkedStateSystem
 
             Assert.Equal<System.Numerics.Vector3>(new Vector3(140, 60, 0), _world.GetComponentRO<SimTransform>(ours).Position);
             Assert.Equal<System.Numerics.Quaternion>(heading, _world.GetComponentRO<SimTransform>(ours).Rotation);
@@ -216,7 +216,7 @@ namespace Fdp.Toolkit.Behavior.Tests
             b.Passengers[1] = m2;
             b.Count = 2;
             _world.SetComponent(pickup, b);
-            _system.Execute(_world, 0f);
+            _system.Execute(_world, 0f); new Fdp.Toolkit.Terrain.CarrySystem().Execute(_world, 0f);   // ⭐ CE-3719 — the ONE carry places him (after the movers), not EmbarkedStateSystem
 
             static void Near(Vector3 want, Vector3 got) => Assert.True(Vector3.Distance(want, got) < 1e-4f, $"{want} vs {got}");
             Near(new Vector3(98.5f, 0, 1.4f), _world.GetComponentRO<SimTransform>(m2).Position);
@@ -225,7 +225,7 @@ namespace Fdp.Toolkit.Behavior.Tests
 
             var north = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI / 2f);   // the pickup turns to face north (+Y)
             _world.SetComponent(pickup, new SimTransform { Position = new Vector3(120, 10, 0), Rotation = north });
-            _system.Execute(_world, 0f);
+            _system.Execute(_world, 0f); new Fdp.Toolkit.Terrain.CarrySystem().Execute(_world, 0f);   // ⭐ CE-3719 — the ONE carry places him (after the movers), not EmbarkedStateSystem
             Near(new Vector3(120, 8.5f, 1.4f), _world.GetComponentRO<SimTransform>(m2).Position);
             Near(-Vector3.UnitY, Vector3.Transform(Vector3.UnitX, _world.GetComponentRO<SimTransform>(m2).Rotation));   // still aft: south
         }
