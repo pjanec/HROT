@@ -1005,13 +1005,7 @@ namespace Fdp.Toolkit.Combat.Executors
 
         /// <summary>⭐ <c>CE-2529</c> — true when <paramref name="target"/> is an aircraft the unit may not fire at once its engaged weapon is dry.</summary>
         internal static bool MayNotRechooseAtAircraft(EntityRepository world, Entity unit, Entity target)
-        {
-            if (!Fdp.Toolkit.Motion.Locomotions.IsAircraft(world, target)
-                || !world.HasComponent<SimTransform>(unit) || !world.HasComponent<SimTransform>(target)) return false;
-            float range = Vector3.Distance((Vector3)world.GetComponentRO<SimTransform>(unit).Position,
-                                           (Vector3)world.GetComponentRO<SimTransform>(target).Position);
-            return !AirDefenceWeapons.MayFireAtAircraft(world, unit, AirDefenceWeapons.DefaultMinElevationDeg, range);
-        }
+            => AirDefenceWeapons.MayNotFireAtAircraft(world, unit, target);   // ⭐ CE-13075 — the one gate, shared with the brain's lock
 
         /// <summary>
         /// ⭐⭐ <c>CE-2452</c> (AQ102 I-4's own rule, L-2: <i>"no friendly — the thrower included — inside the warhead's lethal radius"</i>) —

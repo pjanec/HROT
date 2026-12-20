@@ -472,6 +472,26 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-13075</c> (Drone War §6.4, R-4420) — THE FIREFIGHT LOCK NEVER TAKES A DRONE HE MAY NOT FIRE AT: a rifleman whose top threat is an
+        /// FPV 250 m off locks nothing (the drone rule: a small arm only inside 20 m); the same drone 14 m off he locks. The executor's re-choice
+        /// gate (<c>MayNotRechooseAtAircraft</c>) now delegates to the same call — one rule. 📐 cc-battalion: PKM men fired 99 rounds at drones 92–301 m out
+        /// from the firefight branch. 🔴 Red-proof: drop the gate from <c>Hurtable</c> ⇒ he locks the far drone.
+        /// </summary>
+        [Fact]
+        public void CE13075_TheFirefightLock_NeverTakesADroneHeMayNotFireAt()
+        {
+            var rifle = Place(TkbEntityTypes.Infantry_Rifleman, Vector3.Zero);
+            var far = Aircraft(TkbEntityTypes.Drone_Fpv, new Vector3(0, 250, 30), Fdp.Toolkit.Tkb.Domain.LocomotionClass.Rotorcraft);
+            var near = Aircraft(TkbEntityTypes.Drone_Fpv, new Vector3(0, 12, 8), Fdp.Toolkit.Tkb.Domain.LocomotionClass.Rotorcraft);
+
+            Assert.True(AirDefenceWeapons.MayNotFireAtAircraft(_w, rifle, far));
+            Assert.False(AirDefenceWeapons.MayNotFireAtAircraft(_w, rifle, near));
+
+            Assert.True(PeekAndFireNodes.LockTarget(_w, rifle, new ThreatAim(far, 0, default)).IsNull, "a drone 250 m out is no target for a rifle");
+            Assert.Equal(near, PeekAndFireNodes.LockTarget(_w, rifle, new ThreatAim(near, 0, default)));
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-4869</c> — a Stinger gunner may fire at a jet while his launcher holds a missile; once it is spent his rifle does NOT take over
         /// against a jet 120 m up (it may inside 20 m, the drone rule's last moments). 📐 ac-sam-dodge: ≈47 rifle rounds at the passing F-16.
         /// 🔴 Red-proof: the rule reduced to "has any weapon" ⇒ the spent gunner may fire ⇒ red.

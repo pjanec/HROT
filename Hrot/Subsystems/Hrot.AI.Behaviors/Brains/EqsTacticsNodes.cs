@@ -429,7 +429,8 @@ namespace Hrot.AI.Behaviors.Brains
                 if (TargetMemory.IsAnonymous(in mem, i)) continue;
                 var e = new Entity((ulong)mem.EntityIds[i]);
                 if (Engageable(world, self, e) && Fdp.Toolkit.Behavior.Components.EngagementAreas.Allows(world, self, e)
-                    && (!hurtableOnly || Fdp.Toolkit.Perception.ThreatDanger.ICanHurt(world, db, self, e))) return e;
+                    && (!hurtableOnly || (Fdp.Toolkit.Perception.ThreatDanger.ICanHurt(world, db, self, e)
+                                          && !Fdp.Toolkit.Combat.AirDefenceWeapons.MayNotFireAtAircraft(world, self, e)))) return e;   // ⭐ CE-13075
             }
             return Entity.Null;
         }

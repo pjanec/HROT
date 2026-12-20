@@ -116,6 +116,21 @@ namespace Fdp.Toolkit.Combat
             => CanEngageAir(world, unit, minElevationDeg) || MayFireAtDrone(world, unit, range);
 
         /// <summary>
+        /// ⭐⭐ <c>CE-13075</c> (Drone War §6.4, R-4420) — true when <paramref name="target"/> is an AIRCRAFT that <paramref name="unit"/> may NOT fire at
+        /// from where they both stand (<see cref="MayFireAtAircraft"/> at their distance). The one question every target pick asks — the brain's
+        /// firefight lock and the aim-and-fire executor's re-choice alike — so no path fires at a drone the drone rule forbids. 📐 cc-battalion:
+        /// the firefight lock took a recon drone 275–301 m out as its top threat and PKM men fired 99 rounds at drones 92–301 m away.
+        /// </summary>
+        public static bool MayNotFireAtAircraft(EntityRepository world, Entity unit, Entity target)
+        {
+            if (!Fdp.Toolkit.Motion.Locomotions.IsAircraft(world, target)
+                || !world.HasComponent<SimTransform>(unit) || !world.HasComponent<SimTransform>(target)) return false;
+            float range = System.Numerics.Vector3.Distance((System.Numerics.Vector3)world.GetComponentRO<SimTransform>(unit).Position,
+                                                           (System.Numerics.Vector3)world.GetComponentRO<SimTransform>(target).Position);
+            return !MayFireAtAircraft(world, unit, DefaultMinElevationDeg, range);
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-2436</c> AU-7 (A-10c) — is <paramref name="unit"/> one of the squad's DRONE GUNNERS (he engages a drone where the others take
         /// cover): he carries a shotgun (the anti-drone man) or a machine gun (the MG). His own mounts only.
         /// </summary>

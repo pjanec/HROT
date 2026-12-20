@@ -868,9 +868,12 @@ namespace Hrot.AI.Behaviors.Brains
                 ? threat.Entity : EqsTacticsNodes.FirstAllowedRemembered(world, self, hurtableOnly: true);
         }
 
-        /// <summary>⭐ <c>CE-8317</c> — can his weapons hurt this target (<c>ThreatDanger.ICanHurt</c>; no TKB ⇒ yes).</summary>
+        /// <summary>⭐ <c>CE-8317</c> — can his weapons hurt this target (<c>ThreatDanger.ICanHurt</c>; no TKB ⇒ yes). ⭐⭐ <c>CE-13075</c> (Drone War
+        /// §6.4) — and never an aircraft he may not fire at (<c>AirDefenceWeapons.MayNotFireAtAircraft</c>, the executor's own gate): 📐 cc-battalion,
+        /// the firefight lock took a recon drone 275–301 m out and PKM men fired at it.</summary>
         private static bool Hurtable(EntityRepository world, Entity self, Entity target)
-            => Fdp.Toolkit.Perception.ThreatDanger.ICanHurt(world, PostureNodes.Tkb(world), self, target);
+            => Fdp.Toolkit.Perception.ThreatDanger.ICanHurt(world, PostureNodes.Tkb(world), self, target)
+               && !Fdp.Toolkit.Combat.AirDefenceWeapons.MayNotFireAtAircraft(world, self, target);
 
         /// <summary>A burst of <c>BlindRounds</c> at the freshest evidence (D13) + <c>BlindAimHeight</c>; false = nowhere known.</summary>
         private static bool StartBurst(ref PeekAndFireState ws, in PeekAndFireParams p, Entity self, EntityRepository world, in ThreatAim threat)
