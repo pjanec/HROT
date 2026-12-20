@@ -46,6 +46,8 @@ namespace Fdp.Toolkit.Behavior.Components
         public double FiredOnFromStructure;
         /// <summary>⭐ <c>CE-2272</c> (TS-6) — he broke · he recovered.</summary>
         public double StressBreak, StressRecovered;
+        /// <summary>⭐ CE-5068 B — a round struck the cover he is behind (no near miss).</summary>
+        public double FiredOn;
 
         /// <summary>Record a change of <paramref name="kind"/> at <paramref name="now"/>.</summary>
         public void Record(SensorChange kind, double now)
@@ -78,6 +80,7 @@ namespace Fdp.Toolkit.Behavior.Components
                 case SensorChange.FiredOnFromStructure:    FiredOnFromStructure    = now; break;
                 case SensorChange.StressBreak:             StressBreak             = now; break;   // CE-2272
                 case SensorChange.StressRecovered:         StressRecovered         = now; break;
+                case SensorChange.FiredOn:                 FiredOn                 = now; break;   // ⭐ CE-5068 B
                 default: return;
             }
             SeenMask |= 1u << (int)kind;
@@ -95,7 +98,7 @@ namespace Fdp.Toolkit.Behavior.Components
                || SquadUnderFire == now || SquadAllClear == now || SquadLeaderDown == now || SquadMemberDown == now || AirThreat == now
                || MissileWarning == now || SurveyReady == now || ReportReceived == now || SniperFire == now || ContactInEngagementArea == now
                || ContactOutsideSector == now || PositionUntenable == now || FiredOnFromStructure == now || StressBreak == now
-               || StressRecovered == now);
+               || StressRecovered == now || FiredOn == now);
 
         /// <summary>Did a change of <paramref name="kind"/> happen within the last <paramref name="seconds"/> before <paramref name="now"/>?</summary>
         public readonly bool Within(SensorChange kind, double seconds, double now)
@@ -134,6 +137,7 @@ namespace Fdp.Toolkit.Behavior.Components
                 SensorChange.FiredOnFromStructure    => FiredOnFromStructure,
                 SensorChange.StressBreak             => StressBreak,   // ⭐ CE-2272
                 SensorChange.StressRecovered         => StressRecovered,
+                SensorChange.FiredOn                 => FiredOn,   // ⭐ CE-5068 B
                 _                        => double.NegativeInfinity,
             };
             return true;

@@ -230,6 +230,9 @@ namespace Fdp.Toolkit.Squad.Command
         /// <summary>⭐ CE-4686 ① (HQ-3b) — the GROUND element groups a commander of units relayed up (where, when): one is re-sent only when it
         /// moved or its refresh is due. <see cref="RelayedElement.Flag"/> is unused here.</summary>
         public RelayedElementList RelayedGround;
+        /// <summary>⭐ <c>CE-5068</c> A — when it last sent a CONTACT ("under fire, from there"; 0 = never): at most one per
+        /// <c>StaffComposerSystem.ContactAgainSeconds</c>.</summary>
+        public SimInstant ContactSentAt;
     }
 
     /// <summary>⭐ CE-2310 (HQ-3) — one element a commander relayed up.</summary>

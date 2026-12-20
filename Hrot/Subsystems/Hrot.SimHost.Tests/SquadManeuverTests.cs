@@ -2352,6 +2352,34 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(0, c.Picture.Elements.Count);                                   // lost
         }
 
+        /// <summary>⭐⭐ <c>CE-5068</c> A (user 2026-12-20; CC-6) — a squad that knows an enemy and is FIRED ON reports a CONTACT at once: 3 s later the
+        /// platoon's picture holds an element FIRING where the squad places the shooter; fired on again 5 s later, it sends nothing new (one per
+        /// 30 s). Quiet first: no CONTACT without fire. 🔴 Red-proof: no ComposeContact ⇒ the element is the SPOT's (activity unknown) ⇒ red.</summary>
+        [Fact]
+        public void CE5068_ASquadFiredOn_ReportsAContactFiring_OncePerThirtySeconds()
+        {
+            var c = new Chain(members: 3);
+            c.S.PoolMany(1, new Vector3(0f, 200f, 0f));
+            c.Ticks(2); c.S.Pause(3.1); c.Ticks(2);
+            Assert.DoesNotContain(Elements(c), e => e.Activity == Fdp.Toolkit.Squad.Command.ElementActivity.Firing);   // quiet: a SPOT only
+            c.S.Sense(Fdp.Toolkit.Perception.Events.SensorChange.SquadUnderFire);
+            c.Ticks(2); c.S.Pause(3.1); c.Ticks(2);
+            Assert.Contains(Elements(c), e => e.Activity == Fdp.Toolkit.Squad.Command.ElementActivity.Firing && MathF.Abs(e.At.Y - 200f) < 1f);
+            int sent = c.Composer.SentCount;
+            c.S.Pause(5);
+            c.S.Sense(Fdp.Toolkit.Perception.Events.SensorChange.SquadUnderFire);
+            c.Ticks(2); c.S.Pause(3.1); c.Ticks(2);
+            Assert.Equal(sent, c.Composer.SentCount);   // within 30 s: no second CONTACT
+
+            static Fdp.Toolkit.Squad.Command.ReportedElement[] Elements(Chain c)
+            {
+                var pic = c.Picture;
+                var all = new Fdp.Toolkit.Squad.Command.ReportedElement[pic.Elements.Count];
+                for (int i = 0; i < all.Length; i++) all[i] = pic.Elements.Items[i];
+                return all;
+            }
+        }
+
         /// <summary>A sound one of <paramref name="c"/>'s men hears, as the acoustic sensor's answer reaches the brain.</summary>
         private static void Hear(Chain c, Vector3 at, Fdp.Toolkit.Tkb.Domain.SoundSourceClass what,
                                  Fdp.Toolkit.Perception.Signatures.SoundKind kind = Fdp.Toolkit.Perception.Signatures.SoundKind.Shot,
@@ -4383,6 +4411,27 @@ namespace Hrot.SimHost.Tests
             p.Ticks(4);
             Assert.Equal((Fdp.Toolkit.Behavior.Components.RoeFire.FireAtWill, Fdp.Toolkit.Behavior.Components.RoeFire.FireAtWill),
                          (FireOf(p, p.Alpha), FireOf(p, p.Bravo)));
+        }
+
+        /// <summary>⭐⭐ <c>CE-5068</c> C (user 2026-12-20) — the line holds its fire; Alpha reports a CONTACT "firing" (it is fired on, 300 m out,
+        /// outside the area): Alpha alone goes to ReturnFire, Bravo keeps holding — and a later hold of the line (Ready re-entered) leaves Alpha
+        /// returning fire. 🔴 Red-proof: the guard always false ⇒ Alpha holds while it is shot at.</summary>
+        [Fact]
+        public void CE5068_ALineSquadFiredOn_ReturnsFire_TheRestOfTheLineHolds()
+        {
+            var p = new Platoon(squads: 3);
+            Defend(p);
+            p.Ticks(6);
+            p.ReportSet(p.Alpha); p.ReportSet(p.Bravo);
+            p.Ticks(3);
+            Assert.Equal((Fdp.Toolkit.Behavior.Components.RoeFire.HoldFire, Fdp.Toolkit.Behavior.Components.RoeFire.HoldFire), (FireOf(p, p.Alpha), FireOf(p, p.Bravo)));
+            p.Report(p.Alpha, new Fdp.Toolkit.Squad.Command.CommandReport
+            {
+                Kind = Fdp.Toolkit.Squad.Command.ReportKind.Contact, At = new Vector3(0f, 300f, 0f), Count = 1,
+                Size = Fdp.Toolkit.Squad.Command.ElementSize.Individual, Activity = Fdp.Toolkit.Squad.Command.ElementActivity.Firing,
+            });
+            p.Ticks(4);
+            Assert.Equal((Fdp.Toolkit.Behavior.Components.RoeFire.ReturnFire, Fdp.Toolkit.Behavior.Components.RoeFire.HoldFire), (FireOf(p, p.Alpha), FireOf(p, p.Bravo)));
         }
 
         /// <summary>⭐ <c>CE-2276</c> E-1 (DA-54, Platoon §5 "below Regular") — a Militia platoon never holds its fire: every squad fires at

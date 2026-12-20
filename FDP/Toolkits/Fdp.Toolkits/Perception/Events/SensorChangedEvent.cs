@@ -99,6 +99,12 @@ namespace Fdp.Toolkit.Perception.Events
         /// <summary>⭐ <c>CE-2272</c> (TS-6) — his stress stayed under 0.6 × his effective nerve for 10 s: he has pulled himself together.
         /// Published on the MAN by <c>StressSystem</c>, once per recovery.</summary>
         StressRecovered = 26,
+
+        /// <summary>⭐⭐ <c>CE-5068</c> B (user `2026-12-20`) — a round struck the COVER he is behind (or the wall beside him): within
+        /// <c>NearMissRadius</c> of him at his body's height, its way to him stopped by the terrain. He KNOWS he is shot at — his squad is under
+        /// fire, a ReturnFire man may answer, the self-defence exception holds — but it is ⛔ NO near miss: it does not pin him (R-2169).
+        /// Published on the MAN by <c>BallisticsSystem</c>, once per round.</summary>
+        FiredOn = 27,
     }
 
     /// <summary>

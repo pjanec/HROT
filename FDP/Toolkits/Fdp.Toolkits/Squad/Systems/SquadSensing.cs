@@ -37,7 +37,8 @@ namespace Fdp.Toolkit.Squad.Systems
         {
             foreach (var evt in repo.ReadEvents<SensorChangedEvent>())
             {
-                if (evt.What != SensorChange.Hit && evt.What != SensorChange.NearMiss) continue;
+                // ⭐ CE-5068 B — a round on a man's cover (FiredOn) puts his squad under fire too: he knows he is shot at
+                if (evt.What != SensorChange.Hit && evt.What != SensorChange.NearMiss && evt.What != SensorChange.FiredOn) continue;
                 if (!repo.IsAlive(evt.Unit)) continue;
                 // ⭐ CE-1056 I-2d (Squad Tactics §5a) — a CARRIER under fire puts every squad it carries under fire: an enclosed
                 //   passenger is never hit itself (I-2c, R-271), so without this a mounted squad cannot feel an ambush.

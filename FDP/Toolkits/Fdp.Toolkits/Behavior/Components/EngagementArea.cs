@@ -234,7 +234,8 @@ namespace Fdp.Toolkit.Behavior.Components
         private static bool SelfDefence(ISimulationView view, Entity man, Vector3 point)
         {
             if (!RecentSensesOf.Within(view, man, SensorChange.Hit, SelfDefenceSeconds)
-                && !RecentSensesOf.Within(view, man, SensorChange.NearMiss, SelfDefenceSeconds)) return false;
+                && !RecentSensesOf.Within(view, man, SensorChange.NearMiss, SelfDefenceSeconds)
+                && !RecentSensesOf.Within(view, man, SensorChange.FiredOn, SelfDefenceSeconds)) return false;   // ⭐ CE-5068 B
             return TryPosition(view, man, out var me) && Vector2.Distance(new Vector2(me.X, me.Y), new Vector2(point.X, point.Y)) <= SelfDefenceMetres;
         }
 
