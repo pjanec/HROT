@@ -217,6 +217,7 @@ namespace Hrot.SimHost.Tests
                 : Array.Empty<Vector3>());
             var posts = s.Members.Select(m => (Vector3)PostureOf(s, m).Post.Point).ToArray();
             Assert.All(posts, p => Assert.Contains(p, bays));
+            Assert.All(s.Members, m => Assert.True(PostureOf(s, m).Post.Hole));   // ⭐ CE-13040 — his move there may climb in
             Assert.Equal(3, posts.Distinct().Count());
         }
         /// <summary>

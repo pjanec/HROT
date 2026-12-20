@@ -80,6 +80,9 @@ namespace Hrot.Map.Definitions.Behavior
         /// there, whatever the fight's decision. Default false.</summary>
         [JsonPropertyName("open")]
         public bool Open;
+        /// <summary>⭐ CE-13040 (VT-4) — the post is a FIGHTING POSITION (a trench's bay, a foxhole): his move there may climb in.</summary>
+        [JsonPropertyName("hole")]
+        public bool Hole;
 
         /// <summary>⭐ D-2l (DA-77…DA-84, R-2059) — a FRAME post: he stands beside the window frame behind the wall at
         /// <see cref="Point"/> (one of <see cref="FrameA"/> / <see cref="FrameB"/>) and leans out toward <see cref="Opening"/> to watch

@@ -59,7 +59,7 @@ namespace Fdp.Toolkit.Spatial.Eqs
             BlueprintId    = BlueprintId,
             Generator      = new CoverPointsGenerator { Kind = CoverKind.FightingPosition, FreeOnly = true },
             ScoreCheap     = new IEqsTest[] { new DistanceScoreTest() },
-            ScoreExpensive = new IEqsTest[] { new PathCostScoreTest() },
+            ScoreExpensive = new IEqsTest[] { new PathCostScoreTest { MayClimb = true } },   // ⭐ CE-13040 — he climbs in
             MaxCandidates  = 32,
         };
     }

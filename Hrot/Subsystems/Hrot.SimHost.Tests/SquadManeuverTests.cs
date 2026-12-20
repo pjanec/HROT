@@ -497,6 +497,31 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-13040</c> (VT-4, LT-2) — a posted man's advance to a FIGHTING POSITION carries the climb on THAT move (Infantry | ClimbModifier);
+        /// the same advance to an ordinary post carries none (0 = the mover's own mask — ⛔ never a per-man climb). 📐 front-trench-occupy: bay posts on the
+        /// boards, the men stopped at the lip. 🔴 Red-proof: drop the layerMask argument ⇒ red.
+        /// </summary>
+        [Fact]
+        public unsafe void CE13040_AnAdvanceIntoAFightingPosition_MayClimb_AnOrdinaryOneMayNot()
+        {
+            var s = new Squad(members: 1);
+            var m = s.Members[0];
+            s.Repo.AddComponent(m, new BehaviorState { Origin = BehaviorOrigin.Superior });
+            s.Repo.AddComponent(m, new LocomotionChannel());
+            uint Mask(byte mayClimb)
+            {
+                var p = new AdvanceParams { Objective = new Vector3(0f, 50f, 0f), Speed = 2f, ArrivalRadius = 1f, MayClimb = mayClimb };
+                var ws = new AdvanceState();
+                PostureNodes.AdvanceAndAttack(ref p, ref ws, m, s.Repo);
+                var ch = s.Repo.GetComponent<LocomotionChannel>(m);
+                return ((Fdp.Toolkit.Navigation.MoveToParams*)ch.Params)->LayerMask;
+            }
+            Assert.Equal(0u, Mask(0));
+            Assert.Equal(PostureNodes.ClimbMask, Mask(1));
+            Assert.NotEqual(0u, PostureNodes.ClimbMask & Fdp.Toolkit.Navigation.NavLayerSelection.ClimbModifier);
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-2152</c> C-c (R-2012 K6, R-a) — a man who is DOWN gets no order, and a bound does not wait for him: the runner's live
         /// test is "in the fight". 🔴 Red before: <c>SquadPlayContext.Live</c> tested <c>CombatLife.IsAlive</c>, so a down mover got
         /// orders he could not carry out and held the bound open until it timed out.
