@@ -100,7 +100,8 @@ namespace Hrot.Common.Orders
             {
                 if (_geo == null || !_geo.HasFrame)   // CE-4396: a local-only frame has no geodetic origin
                     return OrderResult.Refused(OrderRefusal.BadRequest, "lat/lon needs a node with a geographic frame; give x, y (local metres).");
-                location = OrderPoints.Of(_geo.ToCartesian(la, lo, 0));
+                var c = _geo.ToCartesian(la, lo, 0);
+                location = OrderPoints.Of(new System.Numerics.Vector2((float)c.X, (float)c.Y));   // ⭐ CE-3713 (R-3150) — no altitude given ⇒ 2-D, never "at sea level"
             }
             else if (x is float px && y is float py) location = OrderPoints.Of(new System.Numerics.Vector2(px, py));
             else return OrderResult.Refused(OrderRefusal.BadRequest, "A move needs x+y (local metres) or lat+lon.");

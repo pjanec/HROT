@@ -365,7 +365,7 @@ namespace Fdp.Toolkit.Replication
         }
 
         /// <summary>
-        /// ⭐ CE-4575 (X-9) — local metres <c>[x, y]</c> or <c>[x, y, z]</c> (z = 0: the mover puts it on the surface), the form every sender
+        /// ⭐ CE-4575 (X-9) — local metres <c>[x, y]</c> or <c>[x, y, z]</c> (⭐ CE-3713: <c>[x, y]</c> ⇒ z = <see cref="WorldPoint.HeightNotGiven"/>, resolved by the order), the form every sender
         /// writes and the send-time check accepts (<c>OrderMenu.MalformedIn</c>). 📐 It went through the options' <c>Vector3</c> reader, which
         /// takes exactly three numbers ⇒ a two-number point passed the sender's check and then threw on the brain while the order answered ok.
         /// </summary>
@@ -381,7 +381,7 @@ namespace Fdp.Toolkit.Replication
                 v[n++] = reader.GetSingle();
             }
             if (n < 2) throw new JsonException("PointLink: a local point is [x, y] or [x, y, z] (metres).");
-            return new Vector3(v[0], v[1], n == 3 ? v[2] : 0f);
+            return new Vector3(v[0], v[1], n == 3 ? v[2] : WorldPoint.HeightNotGiven);   // ⭐ CE-3713 (R-3150) — [x, y]: the height NOT GIVEN (0 is a real height)
         }
 
         /// <summary>
@@ -392,13 +392,20 @@ namespace Fdp.Toolkit.Replication
         /// </summary>
         private static readonly Fdp.Core.Serialization.Converters.Vector3ArrayConverter LocalWriter = new();
 
+        /// <summary>⭐ CE-3713 — a point whose height was not given is written back as <c>[x, y]</c> (the sentinel never reaches a file).</summary>
+        private static void WriteLocal(Utf8JsonWriter writer, WorldPoint local, JsonSerializerOptions options)
+        {
+            if (local.HasHeight) { LocalWriter.Write(writer, (Vector3)local, options); return; }
+            writer.WriteStartArray(); writer.WriteNumberValue(local.X); writer.WriteNumberValue(local.Y); writer.WriteEndArray();
+        }
+
         public override void Write(Utf8JsonWriter writer, PointLink value, JsonSerializerOptions options)
         {
-            if (value.Spec.IsNone) { LocalWriter.Write(writer, (Vector3)value.Local, options); return; }
+            if (value.Spec.IsNone) { WriteLocal(writer, value.Local, options); return; }
             if (value.Local == WorldPoint.Zero) { writer.WriteStringValue(value.Spec.ToString()); return; }   // not resolved yet
             writer.WriteStartObject();
             writer.WritePropertyName("Local");
-            LocalWriter.Write(writer, (Vector3)value.Local, options);
+            WriteLocal(writer, value.Local, options);
             writer.WriteString("Ref", value.Spec.ToString());
             writer.WriteEndObject();
         }

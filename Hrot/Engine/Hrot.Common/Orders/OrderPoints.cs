@@ -14,8 +14,8 @@ namespace Hrot.Common.Orders
         /// <summary>An order's point at <paramref name="local"/> (metres).</summary>
         public static JsonArray Of(Vector3 local) => new(local.X, local.Y, local.Z);
 
-        /// <summary>An order's point on the ground at <paramref name="local"/> (z = 0: the mover puts it on the surface).</summary>
-        public static JsonArray Of(Vector2 local) => new(local.X, local.Y, 0f);
+        /// <summary>An order's point at <paramref name="local"/> with NO height (<c>[x, y]</c>: ⭐ CE-3713 / R-3150 — the order resolves it, <c>WorldPoint.HeightNotGiven</c>; 0 is a real height).</summary>
+        public static JsonArray Of(Vector2 local) => new(local.X, local.Y);
 
         /// <summary>The local point an order or designation names (<c>[x, y]</c> or <c>[x, y, z]</c>); false for anything else (an authored
         /// reference <c>"@Key"</c> is resolved by the receiver, not here).</summary>
@@ -24,7 +24,7 @@ namespace Hrot.Common.Orders
             local = default;
             if (value is not JsonArray { Count: 2 or 3 } a) return false;
             if (!TryFloat(a[0], out float x) || !TryFloat(a[1], out float y)) return false;
-            float z = 0f;
+            float z = Fdp.Core.WorldPoint.HeightNotGiven;   // ⭐ CE-3713 — [x, y]: no height given
             if (a.Count == 3 && !TryFloat(a[2], out z)) return false;
             local = new Vector3(x, y, z);
             return true;

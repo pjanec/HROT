@@ -1706,6 +1706,8 @@ namespace Hrot.UI.Common.Map3D
 
         /// <summary>⭐ CE-1078 / CE-1080 — what the crosshair rests on this frame: the point, and the unit's network id (0 = none).</summary>
         public Vector3 AimAt { get; private set; }
+        /// <summary>⭐ <c>CE-3713</c> — <see cref="AimAt"/> is on a surface the crosshair hit (an order keeps its height); false ⇒ a 2-D order point.</summary>
+        public bool AimOnSurface { get; private set; }
         public int AimTarget { get; private set; }
         public bool HullLocked { get; private set; }
         public bool IsVehicle => Scheme == ControlScheme.Vehicle;
@@ -2142,7 +2144,7 @@ namespace Hrot.UI.Common.Map3D
             if (pick >= 0 && _world() is { } sw)
             {
                 var order = WheelItems[pick];
-                int accepted = CommandWheel.Send(sw, Unit, order, AimAt, AimTarget);
+                int accepted = CommandWheel.Send(sw, Unit, order, AimAt, AimTarget, AimOnSurface);
                 _wheelVerdict = $"{order.Name}: {accepted} of {CommandWheel.MenOf(sw, Unit).Count} men";
                 _wheelVerdictAt = _station.Clock;
             }
@@ -2168,13 +2170,14 @@ namespace Hrot.UI.Common.Map3D
         /// <see cref="Hrot.Common.Orders.OrderDesignations"/>: the unit under the crosshair as their Target, else the point as their MapPoint —
         /// so the wheel's Attack / Move (and any order draft) then complete without a pick. Returns how many men got it.
         /// </summary>
-        public int Designate(Vector3 aimAt, int aimTarget)
+        public int Designate(Vector3 aimAt, int aimTarget, bool aimOnSurface = false)
         {
             if (_world() is not { } w) return 0;
             var store = Hrot.Common.Orders.OrderDesignations.For(w);
             var map = w.HasSingletonManaged<NetworkEntityMap>() ? w.GetSingletonManaged<NetworkEntityMap>()! : null;
             var kind = aimTarget != 0 ? Hrot.Common.Orders.DesignationKind.Target : Hrot.Common.Orders.DesignationKind.MapPoint;
             System.Text.Json.Nodes.JsonNode value = aimTarget != 0 ? System.Text.Json.Nodes.JsonValue.Create(aimTarget)
+                : aimOnSurface ? Hrot.Common.Orders.OrderPoints.Of(aimAt)   // ⭐ CE-3713 — a hit surface keeps its height (a window, a roof, a room)
                 : Hrot.ScenarioEditor.Map.RtsCommands.OrderPoint(w, new Vector2(aimAt.X, aimAt.Y));
             int count = 0;
             foreach (var man in CommandWheel.MenOf(w, Unit))
@@ -2360,8 +2363,9 @@ namespace Hrot.UI.Common.Map3D
             Place(camera);   // ⭐ CE-1073 — this frame's look shows this frame (Update ran before the input)
 
             // ⭐ CE-1078 / CE-1080 (§8e D-1, D-4) — the crosshair sees units too; a PRESS locks one shot on what it rests on, X drops it (CE-1211)
-            (var aimAt, int aimTarget) = Aim(camera);
+            (var aimAt, int aimTarget, bool aimOnSurface) = AimHit(camera);
             AimAt = aimAt;
+            AimOnSurface = aimOnSurface;
             AimTarget = aimTarget;
             // ⭐ CE-1264 (AV-5) — I selects what the crosshair rests on (the selection's one writer; nothing when it rests on no unit)
             if (_keys.Pressed(EmbodiedKeys.Select) && aimTarget != 0 && _world() is { } selectWorld
@@ -2371,7 +2375,7 @@ namespace Hrot.UI.Common.Map3D
             //   his men (CE-1219's LMB designate, rehomed — B-1's capability kept)
             bool glassing = !_station.BoundDevice.IsNull;
             bool firePressed = !glassing && _keys.Pressed(EmbodiedKeys.Fire);
-            if (glassing && _keys.Pressed(EmbodiedKeys.Designate)) Designate(aimAt, aimTarget);
+            if (glassing && _keys.Pressed(EmbodiedKeys.Designate)) Designate(aimAt, aimTarget, aimOnSurface);
             if (firePressed)
             {
                 unchecked { _shotSeq++; }
@@ -2498,11 +2502,19 @@ namespace Hrot.UI.Common.Map3D
         /// </summary>
         public static (Vector3 Point, int Target) Aim(MapCamera3D camera)
         {
+            var (point, target, _) = AimHit(camera);
+            return (point, target);
+        }
+
+        /// <summary>⭐ <c>CE-3713</c> (R-3150) — <see cref="Aim"/>, and whether the point is ON A SURFACE the ray hit (the ground, a floor, a wall) —
+        /// a point an order may keep the height of. ⛔ Nothing hit (a point in the air) or a unit's part ⇒ false: the order gets a 2-D point.</summary>
+        public static (Vector3 Point, int Target, bool OnSurface) AimHit(MapCamera3D camera)
+        {
             // ⭐ CE-1126 (§8g F-4) — the terrain and the entities' PARTS (the round's own boxes): the point is on his head, arm or hull
             var hit = camera.Pick(camera.ViewCentre, PickFilter.Aim);   // ⭐ CE-4084 — the crosshair is at the VISIBLE map's centre
             if (hit.Kind == PickKind.None || !float.IsFinite(hit.Distance) || hit.Distance > AimReach)
-                return (camera.Eye + camera.Forward * AimReach, 0);
-            return hit.Kind == PickKind.Entity ? (camera.Eye + camera.Forward * hit.Distance, hit.NetworkId) : (hit.Point, 0);
+                return (camera.Eye + camera.Forward * AimReach, 0, false);
+            return hit.Kind == PickKind.Entity ? (camera.Eye + camera.Forward * hit.Distance, hit.NetworkId, false) : (hit.Point, 0, true);
         }
 
         private int AmmoOf(int mount)

@@ -91,7 +91,7 @@ namespace Hrot.AI.Behaviors.Brains
         {
             public float X;
             public float Y;
-            /// <summary>The order's height (m); 0 = not given ⇒ the surface nearest the mover's own level, as before.</summary>
+            /// <summary>The order's height (m); ⭐ CE-3713 (R-3150): <see cref="Fdp.Core.WorldPoint.HeightNotGiven"/> = not given ⇒ the surface nearest the mover's own level (0 is a real height).</summary>
             public float Z;
             public float Speed;
             public float ArrivalRadius;
@@ -329,15 +329,15 @@ namespace Hrot.AI.Behaviors.Brains
         }
 
         /// <summary>
-        /// ⭐ <c>CE-3710</c> (📄 docs/DESIGN_World_Query_Seam.md WQ-H: "a destination is a 3-D point from its source") — where an order's (x, y, z) goes: z = 0 is the order layer's
-        /// "height not given" (CE-3713) ⇒ a 2-D destination on the surface nearest the mover's level (the motion side's <c>NavigationDestination</c>, as before); a given z ⇒
+        /// ⭐ <c>CE-3710</c> (📄 docs/DESIGN_World_Query_Seam.md WQ-H: "a destination is a 3-D point from its source") — where an order's (x, y, z) goes: ⭐ CE-3713 (R-3150)
+        /// <see cref="Fdp.Core.WorldPoint.HeightNotGiven"/> is the order layer's "height not given" (z = 0 is a real height) ⇒ a 2-D destination on the surface nearest the mover's level (the motion side's <c>NavigationDestination</c>, as before); a given z ⇒
         /// the surface at (x, y) NEAREST THAT HEIGHT, asked through the world query (R-252: heights, never a terrain shape) and sent as a real 3-D point. A squad slot that
         /// carries the member's own z therefore lands where it always did; only where surfaces stack (a room under a hut, a deck over the ground) does the order decide.
         /// No world ⇒ the point as given.
         /// </summary>
         public static (Vector3 Destination, bool OnSurface) OrderDestination(Fdp.ModuleHost.Abstractions.ISimulationView view, float x, float y, float z)
         {
-            if (z == 0f) return (new Vector3(x, y, 0f), true);
+            if (!Fdp.Core.WorldPoint.IsHeightGiven(z)) return (new Vector3(x, y, 0f), true);   // ⭐ CE-3713 (R-3150) — "not given" is the sentinel, never 0
             var query = Fdp.Toolkit.World.WorldQuery.Of(view);
             return query == null ? (new Vector3(x, y, z), false) : (new Vector3(x, y, query.SurfaceZ(x, y, z)), false);
         }

@@ -89,7 +89,7 @@ public static class CommandWheel
     /// (<paramref name="aimTarget"/>, a network id; 0 = none) for an Entity pick, the point (<paramref name="aimPoint"/>) for a Point pick.
     /// One draft per man (his designations fill what the crosshair did not); an incomplete draft is not sent. Returns how many accepted.
     /// </summary>
-    public static int Send(EntityRepository world, Entity leader, OrderInfo order, Vector3 aimPoint, int aimTarget)
+    public static int Send(EntityRepository world, Entity leader, OrderInfo order, Vector3 aimPoint, int aimTarget, bool aimOnSurface = false)
     {
         if (!world.HasSingletonManaged<NetworkEntityMap>()) return 0;
         var map = world.GetSingletonManaged<NetworkEntityMap>()!;
@@ -98,7 +98,9 @@ public static class CommandWheel
         var context = order.Pick switch
         {
             OrderPick.Entity => new OrderContext(aimTarget != 0 ? aimTarget : (int?)null, null),
-            OrderPick.Point => new OrderContext(null, Hrot.ScenarioEditor.Map.RtsCommands.OrderPoint(world, new Vector2(aimPoint.X, aimPoint.Y))),
+            // ⭐ CE-3713 (R-3150) — a surface the crosshair hit keeps its height (a window, a roof, a room); a point in the air is 2-D
+            OrderPick.Point => new OrderContext(null, aimOnSurface ? Hrot.Common.Orders.OrderPoints.Of(aimPoint)
+                : Hrot.ScenarioEditor.Map.RtsCommands.OrderPoint(world, new Vector2(aimPoint.X, aimPoint.Y))),
             _ => OrderContext.None,
         };
         var store = OrderDesignations.Of(world);
