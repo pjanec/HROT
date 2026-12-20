@@ -98,6 +98,41 @@ namespace Fdp.Toolkit.Terrain.Tests
                 Assert.Equal(ground, w.GroundHeightAt(x, 2.5f), 2);                                  // over the post: as it was
         }
 
+        /// <summary>⭐ CE-3604 (the claim `ug-underground-post` R1 rests on) — from a man on a 3 m hill 30 m north, NO body point anywhere inside the post's two storeys, its shaft or its hut is visible (the earth, the walls, the hut's
+        /// roof), while a man standing in the open 10 m east of the hut IS (the test can see). 📐 Why a rail and not only the scenario: a live observer leaves the hill within 5 s once any enemy is in his sight (even under Order.Defend) and
+        /// walks to where he looks in at the hut's open door — realistic, and not this claim. 🔴 Red-proof: the hut built without walls ⇒ a man in it is seen.</summary>
+        [Theory]
+        [InlineData(DitchPresetsAlias.Straight)]
+        [InlineData(DitchPresetsAlias.Zigzag)]
+        public void CE3603_FromTheHill_NothingInsideThePostIsSeen_AManInTheOpenIs(string template)
+        {
+            const float g = 2f;
+            int n = 121; var h = new float[n * n]; Array.Fill(h, g);
+            var flat = new TerrainWorld { Name = "post", BoundsMin = new Vector2(-60f), BoundsMax = new Vector2(60f), Height = new TerrainHeightGrid(new Vector2(-60f), 1f, n, n, h) };
+            var assets = BuriedTestWorld.Assets();
+            var parts = FeatureExpander.OfKind(TerrainFeature.Ground, "up", template, 90f, 0f, 1, Vector2.Zero, new[] { Vector2.Zero }, flat, assets, Array.Empty<string?>()).ToList();
+            parts.AddRange(FeatureExpander.OfKind(TerrainFeature.Ground, "hill", "raise", 0f, 3f, 1, new Vector2(-10, 25), new[] { new Vector2(-10, 25), new Vector2(10, 25), new Vector2(10, 35), new Vector2(-10, 35) }, flat, assets, Array.Empty<string?>()));
+            string doc = OverlayExpansion.WorldDocument(flat, parts).ToJsonString();
+            var ov = TerrainWorldParser.Parse(doc, flat.Name, assets, flat.Height); ov.AttachOverlayJson(doc);
+            var w = TerrainWorldMerge.Merge(flat, ov);
+            var eye = new Vector3(0f, 30f, w.GroundHeightAt(0f, 30f) + 1.6f);
+            var shaft = Assert.Single(w.Buried, v => v.Building == Index(w, "/entrance"));
+            int seen = 0, tested = 0;
+            for (float x = -3.8f; x <= shaft.Max.X - 0.2f; x += 0.4f)
+                for (float y = -2.8f; y <= 2.8f; y += 0.4f)
+                    for (float z = g - 5.7f; z <= g + 2.5f; z += 0.3f)
+                    {
+                        var p = new Vector3(x, y, z);
+                        bool underground = z < w.GroundHeightAt(x, y);
+                        if (underground ? !w.InVolume(p) : !(x > shaft.Min.X && x < shaft.Max.X && y > shaft.Min.Y && y < shaft.Max.Y)) continue;   // a point a man can be at: in a volume, or in the hut
+                        tested++;
+                        if (!w.SegmentBlocked(eye, p)) seen++;
+                    }
+            Assert.True(tested > 500, $"tested {tested}");
+            Assert.Equal(0, seen);
+            Assert.False(w.SegmentBlocked(eye, new Vector3(shaft.Max.X + 10f, 10f, g + 1.0f)), "a man in the open is seen (the rail is not blind)");
+        }
+
         /// <summary>⭐ the waiver is narrow: the post itself (its top storey under the ground, no storey above) still demands 1 m of earth — under 0.5 m it is refused, naming the shortfall.</summary>
         [Fact]
         public void CE3603_APostUnderTooLittleEarth_IsStillRefused()

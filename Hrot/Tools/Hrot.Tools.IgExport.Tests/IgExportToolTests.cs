@@ -52,7 +52,7 @@ public class IgExportToolTests
         {
             var p = Run("panels", Terrain("city-battle"), Path.Combine(o, "panels.json"));
             Assert.Equal(0, p.Exit);
-            Assert.Equal("4c8c0d404fc1f4d1ba1849ffdb8f3be61b33395bc310541f83746dd67950f850", Hex(File.ReadAllBytes(Path.Combine(o, "panels.json"))));   // hrot-building-panels, city-battle
+            Assert.Equal("1a8c26d61f1d8128f45903f3cda8b00fdf72d9983164c46e98c2f9967cd73d71", Hex(File.ReadAllBytes(Path.Combine(o, "panels.json"))));   // ⭐ CE-3708 — the retired hrot-building-panels bytes (4c8c0d40…f850) + each panel's "material" and each building's "walkables": stripping exactly those two fields gives the old hash back (measured 2026-12-20), so the change is purely additive
             var r = Run("roads", Terrain("city-battle"), Path.Combine(o, "roads"));
             Assert.Equal(0, r.Exit);
             Assert.Equal(22, Directory.GetFiles(Path.Combine(o, "roads")).Length);

@@ -42,3 +42,27 @@ LOWER roof; the first step (−1.85) under the doorway's roof left 1.85 m nomina
 **Cross-lane edits (ui):** `TerrainPicks.cs` — the Side dugout pick's text; new picks Tunnel, Vehicle tunnel, Underground post (+ zigzag);
 `TerrainBirth.cs` — their names; `TerrainAuthoringPickerTests` — the earthworks list.
 **Note to unreal-ig:** `NOTE_Backend_To_UnrealIg_Underground_Stage_B.md`.
+
+## `ug-underground-post` R1 — the trace so far (`2026-12-20`)
+
+| run | what changed | result |
+|---|---|---|
+| stageB-3 | observer under `Order.Attack` | F1 ✅ 11.25 s · R1 ❌ 10.25 s |
+| stageB-4/5 | observer no order + a control man in the open | F1 ✅ · control seen 0.25 s · R1 ❌ 10 s · ⭐ the observer LEFT the hill at 5 s (he walks toward the hut) |
+| stageB-6 | observer `Order.Defend` the hilltop (3 m) | the same — he still leaves at 5 s |
+| stageB-7 | no control man (nothing to provoke him) | ⛔ R1 ❌ at **6.25 s while he is still on the hill** (he leaves at 11.25 s) · F1 ❌ the walker never reaches the room |
+
+📐 **Geometry is NOT the leak:** `UndergroundPostTests.CE3603_FromTheHill_*` (new) — from the hilltop eye, 0 of >500 body points inside the post, shaft
+and hut are visible (`SegmentBlocked`), a man in the open is; the same sweep on the real city-battle terrain: 0 seen.
+⇒ **Open:** what the live visual sensor sees at 6.25 s and why the walker stops — the rail passes no door states (the post's doors are all OPEN), and
+the live eye / body points / the walker's actual position are not observed. Next step: one live run over the debug HTTP API reading both men's
+positions and the observer's `ActiveSensorTracks` per second (`docs/RUNBOOK_Cluster_Debugging_Over_Http.md`).
+
+## CE-3708 — the scenario building record unreal-ig asked for (CE-11130) — BUILT `2026-12-20`
+
+| | |
+|---|---|
+| what | `BuildingRecords` (the one walker: panels in damage rank + material + openings, the building's floors and stairs) · `BuildingPanelDump` writes it · `ScenarioTerrain.BuildingsOf(merged)` · design §8.1 |
+| rails | `BuildingPanelDumpTests.CE3708_*` ×4, red-proved: material not written ⇒ the dump rail; tunnel end walls always ⇒ the tunnel rail; the room's door removed ⇒ the dugout rail; the shaft's stair removed ⇒ the post rail; the walkables filter broken ⇒ 3 rails |
+| gates | `Fdp.Toolkits.Tests` Terrain namespace ✅ 814 / 814 · `Hrot.Tools.IgExport.Tests` ✅ 10 / 10 (the city-battle `panels.json` golden updated: stripping the two new fields gives the old hash `4c8c0d40…` back — purely additive) |
+| note | `NOTE_Backend_To_UiIntegration_Scenario_Buildings_Records.md` |

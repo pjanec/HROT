@@ -16,6 +16,18 @@
    "before": 120
   },
   {
+   "name": "(F3) validity: Red Observer stays on the hilltop - never more than 3 m from (640, 90) - so R1 judges sight from the hill",
+   "never": {
+    "on": "far",
+    "who": "Red Observer",
+    "point": [
+     640,
+     90
+    ],
+    "m": 3
+   }
+  },
+  {
    "name": "(R1) inside the post he is never exposed to Red Observer on the hill",
    "never": {
     "on": "exposed",
