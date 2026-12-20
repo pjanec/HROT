@@ -37,7 +37,7 @@ LOWER roof; the first step (−1.85) under the doorway's roof left 1.85 m nomina
 | ⭐ scenarios after every fix, `artifacts/scenario-regression/stageB-3` | ✅ `front-side-dugout` (12 s) · ✅ `ug-dugout-hidden` · ✅ `ug-dugout-doorway-fire` (exposed 0.25 s, hit 1.35 s) · ✅ `ug-fpv-into-dugout` (16.5 s — ⚠ the row proves he is hurt, not that the drone came IN by the doorway) · ✅ `ug-tunnel-under-river` (39 s) · ✅ `ug-earth-rules` · ✅ `front-bunker` · ✅ `front-trench-move` · ❌ `ug-underground-post`: F1 ✅ (the lower room at 11.25 s) but R1 ❌ — Red Observer on the hill "sees" him at 10.25 s, in the lower storey under the earth (the cue is the AI's own `SightNow.Sees`) — under investigation, not loosened |
 | scenarios on the WIP tree (before the fixes), `artifacts/scenario-regression/stageB-1` | `ug-tunnel-under-river` ✅ · `ug-earth-rules` ✅ · `front-bunker` ✅ · `front-trench-move` ✅ · `front-side-dugout` ❌ (CE-3704) |
 
-**Ids allocated:** CE-3703 (tunnel bend), CE-3704 (dugout headroom). No rulings.
+**Ids allocated:** CE-3703 (tunnel bend), CE-3704 (dugout headroom), CE-3705 (thin buried footprints lost their volume), CE-3706 (OPEN: side dugout on a grid-diagonal trench has no route). No rulings.
 **Design updated:** §3.1 (bends mitred), §6.1 (the side dugout as built; §6's heights superseded), §6.2 (the underground post, new); PLAN §2 B2 ①.
 **Cross-lane edits (ui):** `TerrainPicks.cs` — the Side dugout pick's text; new picks Tunnel, Vehicle tunnel, Underground post (+ zigzag);
 `TerrainBirth.cs` — their names; `TerrainAuthoringPickerTests` — the earthworks list.
