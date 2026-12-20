@@ -31,7 +31,10 @@ LOWER roof; the first step (−1.85) under the doorway's roof left 1.85 m nomina
 |---|---|
 | `dotnet build FDP/Toolkits/Fdp.Toolkits.Tests --no-restore` | ✅ 0 errors |
 | touched classes, `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1`: `TunnelTests`, `UndergroundPostTests`, `TerrainWorldMergeTests` CE359x / CE3602, `TemplatePlacementTests` (CE-3700 holds the new template to 2.1 m), CE3700 / CE3701 | ✅ 55 / 55 |
-| the whole `Fdp.Toolkits.Tests` Terrain namespace | see the resume doc §5 (run at the end of the batch) |
+| the whole `Fdp.Toolkits.Tests` Terrain namespace | ✅ 804 / 804 before CE-3705; after it the touched classes 106 / 106 (`MineTriggerTests` zero-alloc red once under the parallel scenario load, 16 / 16 alone) |
+| CE-3705 red-proof | the old 0.5 m lattice ⇒ 3 of 4 off-origin dugouts red, the origin one green (how the origin rails missed it) |
+| editor picks `TerrainAuthoringPickerTests` | ✅ 21 / 21 |
+| ⭐ scenarios after every fix, `artifacts/scenario-regression/stageB-3` | ✅ `front-side-dugout` (12 s) · ✅ `ug-dugout-hidden` · ✅ `ug-dugout-doorway-fire` (exposed 0.25 s, hit 1.35 s) · ✅ `ug-fpv-into-dugout` (16.5 s — ⚠ the row proves he is hurt, not that the drone came IN by the doorway) · ✅ `ug-tunnel-under-river` (39 s) · ✅ `ug-earth-rules` · ✅ `front-bunker` · ✅ `front-trench-move` · ❌ `ug-underground-post`: F1 ✅ (the lower room at 11.25 s) but R1 ❌ — Red Observer on the hill "sees" him at 10.25 s, in the lower storey under the earth (the cue is the AI's own `SightNow.Sees`) — under investigation, not loosened |
 | scenarios on the WIP tree (before the fixes), `artifacts/scenario-regression/stageB-1` | `ug-tunnel-under-river` ✅ · `ug-earth-rules` ✅ · `front-bunker` ✅ · `front-trench-move` ✅ · `front-side-dugout` ❌ (CE-3704) |
 
 **Ids allocated:** CE-3703 (tunnel bend), CE-3704 (dugout headroom). No rulings.
