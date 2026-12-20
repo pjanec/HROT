@@ -202,6 +202,25 @@ namespace Fdp.Toolkit.Spatial.Eqs
         };
     }
 
+    /// <summary>⭐ <c>CE-2592</c> (R-2176) — <see cref="FindCoverPosts"/> for a defence that holds NO house: the same cover, never a point inside a building
+    /// (<see cref="CoverTowardTest.OutdoorsOnly"/>) — a room wall is no cover he can fight over. 📄 docs/designs/group-maneuvers/DESIGN_Defend_And_Attack_Position.md DA-105a.</summary>
+    [EqsTemplate(AssetId)]
+    public static class FindCoverPostsOutdoors
+    {
+        public const string AssetId = "5a8ee295-5520-4ac6-a36d-859885d74295";
+        public const uint BlueprintId = 0xCC23050Du;   // EqsTemplateRegistry.BlueprintIdOf(AssetId)
+
+        public static EqsQueryTemplate Build(IEqsTemplateBuilder b) => new EqsQueryTemplate
+        {
+            BlueprintId    = BlueprintId,
+            Generator      = new CoverPointsGenerator(),
+            FilterCheap    = new IEqsTest[] { new CoverTowardTest { OutdoorsOnly = true } },
+            ScoreCheap     = new IEqsTest[] { new DistanceScoreTest() },
+            ScoreExpensive = new IEqsTest[] { new ThreatExposureTest { Weight = ThreatExposureTest.HideFromAllWeight }, new PathCostScoreTest() },
+            MaxCandidates  = 48,
+        };
+    }
+
     /// <summary>⭐ A flank on the target: ring points around the TARGET that see it, scored by bearing — side-on to the
     /// target→self line scores most — then exposure and path cost.</summary>
     [EqsTemplate(AssetId)]
