@@ -1074,7 +1074,7 @@ namespace Fdp.Toolkit.Terrain.Tests
             var assets = new TerrainAssets();
             var trench = FeatureExpander.OfKind(TerrainFeature.Ground, "tr", "ditch", 0f, 0f, 3, new Vector2(-30, 0), new[] { new Vector2(-30, 0), new Vector2(30, 0) }, flat, assets, Array.Empty<string?>());
             var dug = FeatureExpander.OfKind(TerrainFeature.Ground, "sd", DitchPresets.SideDugout, headingDeg, 0f, 1, Vector2.Zero, new[] { Vector2.Zero }, flat, assets, Array.Empty<string?>());
-            Assert.Equal(5, dug.Count);   // four stepped boxes and the room: ⛔ no levelled ground, no boards, no thin roof (CE-3590 v1)
+            Assert.Equal(7, dug.Count);   // six stepped boxes and the room: ⛔ no levelled ground, no boards, no thin roof (CE-3590 v1)
             string doc = OverlayExpansion.WorldDocument(flat, trench.Concat(dug).ToList()).ToJsonString();
             var overlay = TerrainWorldParser.Parse(doc, flat.Name, assets, flat.Height);
             overlay.AttachOverlayJson(doc);
@@ -1082,30 +1082,40 @@ namespace Fdp.Toolkit.Terrain.Tests
         }
 
         /// <summary>
-        /// ⭐⭐ CE-3602 (retargets CE-3590's chamber rail) — a side dugout NORTH of a trench on 2 m ground, to the corrected heights: the mouth floor 2.2 m under the ground with 2.1 m under its lintel (−0.1), the passage stepping down 0.3 m at a time, the ROOM 4 × 3 with its floor at −3.1
-        /// and ceiling at −1.0 (1 m of earth over), `log-earth` walls and a door in its trench-side wall; EVERY volume at least <see cref="TerrainBuildingExpander.PassableHeadroom"/> high; the ground over and around it untouched (sampled), nothing standing above the ground.
-        /// 🔴 Red-proofs: the room one step shallower ⇒ the floor assertion · the headroom 1.8 ⇒ the headroom assertion · the v1 carve back ⇒ the ground sample.
+        /// ⭐⭐ CE-3602 (retargets CE-3590's chamber rail) — a side dugout NORTH of a trench on 2 m ground, to the corrected heights: two 0.35 m steps in the open notch of the V's wall (−1.85, −2.2), the DOORWAY at −2.2 under the lintel at −0.1, three
+        /// 0.3 m steps inside, the ROOM 4 × 3 with its floor at −3.1 and ceiling at −1.0 (1 m of earth over), `log-earth` walls and a door in its trench-side wall; ⭐ CE-3704 — every box's ceiling ≥ <see cref="TerrainBuildingExpander.PassableHeadroom"/> over the HIGHER of its floor and
+        /// the step before it; the ground over and around it untouched (sampled), nothing standing above the ground.
+        /// 🔴 Red-proofs: the room one step shallower ⇒ the floor assertion · the headroom measured from each box's own floor (the WIP build) ⇒ the CE-3704 assertion · the v1 carve back ⇒ the ground sample.
         /// </summary>
         [Fact]
         public void CE3602_ASideDugout_IsAStepsDownPassageAndARoom_AtTheCorrectedHeights_TheGroundOverItUntouched()
         {
             const float ground = 2f;
             var w = TrenchWithSideDugout(ground, 0f);
-            Assert.Equal(5, w.Buried.Count);
-            Assert.All(w.Buried, v => Assert.True(v.CeilingZ - v.FloorZ >= TerrainBuildingExpander.PassableHeadroom - 1e-3f, $"{v.Label}: PassableHeadroom"));
-            var floors = w.Buried.Select(v => v.FloorZ - ground).OrderByDescending(f => f).ToArray();
-            Assert.Equal(new[] { -1.85f, -2.2f, -2.5f, -2.8f, -3.1f }, floors.Select(f => MathF.Round(f, 2)).ToArray());   // the boards (−1.5) → 0.35 → 0.35 → 0.3 → 0.3 → 0.3: every step under the navmesh's climb
-            var mouth = w.Buried.Single(v => MathF.Abs(v.FloorZ - (ground - 2.2f)) < 0.01f);
-            Assert.Equal(ground - 0.1f, mouth.CeilingZ, 2);                                  // the lintel at −0.1: 2.1 m over the mouth floor
-            var room = w.Buried.Single(v => v.Label.EndsWith("/room"));
+            Assert.Equal(7, w.Buried.Count);
+            var chain = w.Buried.OrderBy(v => v.Min.Y).ToArray();   // from the trench outward (the dugout goes north)
+            Assert.Equal(new[] { -1.85f, -2.2f, -2.2f, -2.5f, -2.8f, -3.1f, -3.1f }, chain.Select(v => MathF.Round(v.FloorZ - ground, 2)).ToArray());   // the boards (−1.5) → 0.35 → 0.35 → 0 → 0.3 → 0.3 → 0.3 → 0: every step under the navmesh's climb
+            float prev = ground - DitchPresets.BoardDepth;
+            foreach (var v in chain)
+            {
+                Assert.True(v.CeilingZ - MathF.Max(prev, v.FloorZ) >= TerrainBuildingExpander.PassableHeadroom - 1e-3f, $"{v.Label}: CE-3704 — 2.1 m over the higher of its floor ({v.FloorZ - ground:0.00}) and the step before it ({prev - ground:0.00}); ceiling {v.CeilingZ - ground:0.00}");
+                prev = v.FloorZ;
+            }
+            var mouth = chain[2];
+            Assert.Equal(ground - 0.1f, mouth.CeilingZ, 2);                                  // the lintel at −0.1: 2.1 m over the doorway's floor
+            Assert.True(chain[0].CeilingZ > ground && chain[1].CeilingZ > ground, "the two steps are in the open notch");
+            var room = chain[^1];
+            Assert.EndsWith("/room", room.Label);
             Assert.Equal(ground - 3.1f, room.FloorZ, 2);
             Assert.Equal(ground - 1.0f, room.CeilingZ, 2);                                   // 1 m of earth over it (D-11)
-            for (float y = 2.8f; y <= 5.6f; y += 0.4f)
+            for (float y = 1.1f; y <= 6.1f; y += 0.4f)
                 foreach (float x in new[] { -1.8f, 0f, 1.8f })
-                    Assert.Equal(ground, w.GroundHeightAt(x, y), 2);                         // the ground OVER the room and the passage: as it was
+                    Assert.Equal(ground, w.GroundHeightAt(x, y), 2);                         // the ground OVER the passage and the room: as it was
             Assert.Equal(ground, w.GroundHeightAt(0f, -8f), 1);                              // south of the trench, as it was
             Assert.True(w.InVolume(new Vector3(0f, 4.2f, room.FloorZ + 1f)));
             Assert.True(w.InEarth(new Vector3(0f, 4.2f, room.CeilingZ + 0.5f), null), "earth over the room");
+            Assert.False(w.InVolume(new Vector3(0f, 1.25f, mouth.CeilingZ + 0.02f)), "the lintel over the doorway: no volume above −0.1 …");
+            Assert.Equal(ground, w.GroundHeightAt(0f, 1.25f), 2);                            // … and the ground over it whole (the top of the trench wall)
             Assert.Equal(room.FloorZ, w.SurfaceZ(0f, 4.2f, room.FloorZ + 1f), 2);          // a man stands on its floor
             Assert.True(w.Prisms.All(p => p.TopZ <= ground + 0.01f), "nothing stands above the ground");
             Assert.All(w.Panels.Where(p => p.Building >= 0 && w.Buildings[p.Building].Label!.StartsWith("sd")), p => Assert.Equal("log-earth", p.Material.Name));
@@ -1115,11 +1125,38 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.Contains(layout.Portals, p => p.Kind == BuildingPortalKind.Door && (p.RoomA == -1 || p.RoomB == -1));   // … with a doorway
         }
 
-        /// <summary>⭐ CE-3602 (retargets CE-3590's route rail) — a man goes in: the Infantry navmesh routes from the trench's boards down the steps through the doorway into the room. 🔴 Red-proof: a 0.5 m step ⇒ no route.</summary>
-        [Fact]
-        public void CE3602_TheNavmeshRoutesFromTheTrenchsBoardsIntoTheSideDugoutsRoom()
+        /// <summary>⭐ CE-3705 — a side dugout ANYWHERE has all seven volumes and its route: off the origin and turned (📐 city-battle's dugout at y 100.5 lost both notch steps — the earth-cover sampling's fixed 0.5 m lattice put no sample in a
+        /// 0.25 m tread there, so it got no volume, silently, while the rails at the origin passed). 🔴 Red-proof: the old lattice (min + 0.25, every 0.5) ⇒ fewer volumes at an offset.</summary>
+        [Theory]
+        [InlineData(30f, 80.5f, 0f)] [InlineData(-41.3f, 57.25f, 90f)] [InlineData(12f, -63.7f, 270f)] [InlineData(0.37f, 0.5f, 180f)]   // ⚠ a trench DIAGONAL to the height grid is CE-3706 (open): its V is wider there and the layout assumes the axis-aligned width
+        public void CE3705_ASideDugoutAnywhere_HasAllItsVolumes_AndItsRoute(float x, float y, float headingDeg)
         {
             const float ground = 2f;
+            var flat = DugoutTestWorld.Flat(ground);
+            var assets = new TerrainAssets();
+            var at = new Vector2(x, y);
+            float h = headingDeg * MathF.PI / 180f;
+            var dir = new Vector2(MathF.Sin(h), MathF.Cos(h)); var along = new Vector2(dir.Y, -dir.X);
+            var trench = FeatureExpander.OfKind(TerrainFeature.Ground, "tr", "ditch", 0f, 0f, 3, at - along * 20f, new[] { at - along * 20f, at + along * 20f }, flat, assets, Array.Empty<string?>());
+            var dug = FeatureExpander.OfKind(TerrainFeature.Ground, "sd", DitchPresets.SideDugout, headingDeg, 0f, 1, at, new[] { at }, flat, assets, Array.Empty<string?>());
+            string doc = OverlayExpansion.WorldDocument(flat, trench.Concat(dug).ToList()).ToJsonString();
+            var overlay = TerrainWorldParser.Parse(doc, flat.Name, assets, flat.Height);
+            overlay.AttachOverlayJson(doc);
+            var w = TerrainWorldMerge.Merge(flat, overlay);
+            Assert.Equal(7, w.Buried.Count);
+            var nav = new Fdp.Toolkit.Navigation.Recast.RecastNavmeshFactory { TileCache = null }.Build(w)!;
+            uint inf = (uint)Fdp.Toolkit.Navigation.NavLayerMask.Infantry;
+            var room = at + dir * 4.6f;
+            float cost = nav.PathCost(new Vector3(at.X - along.X * 6f, at.Y - along.Y * 6f, ground - 1.5f), new Vector3(room.X, room.Y, ground - 3.1f), inf);
+            Assert.True(cost < 25f, $"a route from the boards into the room at ({x}, {y}) heading {headingDeg}: cost {cost}");
+        }
+
+        /// <summary>⭐ CE-3602 (retargets CE-3590's route rail) — a man goes in: the Infantry navmesh routes from the trench's boards down the steps through the doorway into the room — on a LADDER of ground heights (CE-3700: a passage open at one
+        /// voxel alignment can be shut at the next). 🔴 Red-proof: a 0.5 m step ⇒ no route.</summary>
+        [Theory]
+        [InlineData(2.0f)] [InlineData(2.05f)] [InlineData(2.1f)] [InlineData(2.15f)] [InlineData(2.3f)] [InlineData(1.45f)]
+        public void CE3602_TheNavmeshRoutesFromTheTrenchsBoardsIntoTheSideDugoutsRoom(float ground)
+        {
             var w = TrenchWithSideDugout(ground, 0f);
             var nav = new Fdp.Toolkit.Navigation.Recast.RecastNavmeshFactory { TileCache = null }.Build(w)!;
             uint inf = (uint)Fdp.Toolkit.Navigation.NavLayerMask.Infantry;

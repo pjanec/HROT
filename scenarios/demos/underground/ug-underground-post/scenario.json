@@ -1,0 +1,203 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "city-battle",
+  "description": "What: an underground post (CE-3603; docs/designs/underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md section 6.2). On city-battle's open ground (2.0 m) an UNDERGROUND POST centred at (640, 60), its entrance EAST (heading 90): two buried storeys 8 x 6 m (the lower floor -3.8 m, the upper -1.4 m, ceiling 1.0 m under the ground), entered down a stair from a hut on the surface whose door faces east at about (651.5, 60). A hill 3 m high 30 m north (a raise, x 630-650, y 85-95) carries Red Observer, ordered to ATTACK the walker. Blue Walker starts INSIDE the hut on its top landing (650.9, 60, 2.15 m) and is ordered (Order.Move) to the LOWER storey's west room at (638, 60, -3.8). Judge: (F1) he reaches it - within 1 m - before 120 s (down the shaft, through the upper storey, down its stair); (R1) he is never exposed to Red Observer: the hut's walls and the earth are between them (a man standing in the hut's open doorway would be seen, rightly - so he starts inside; the way in from the door is proved by UndergroundPostTests)."
+ },
+ "entities": {
+  "f3604400-0000-4000-8000-000000000001": {
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "TerrainFeature": {
+    "Kind": 13,
+    "Template": "underground-post",
+    "HeadingDeg": 90,
+    "Pad": 0,
+    "Seed": 36040401
+   },
+   "SimTransform": {
+    "Position": [
+     640,
+     60,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EditablePolyline": {
+    "Points": [
+     {
+      "X": 0,
+      "Y": 0
+     }
+    ],
+    "Version": 0
+   },
+   "EntityInfo": {
+    "Name": "Underground post",
+    "ForceId": "Neutral"
+   }
+  },
+  "f3604400-0000-4000-8000-000000000002": {
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "TerrainFeature": {
+    "Kind": 13,
+    "Template": "raise",
+    "HeadingDeg": 0,
+    "Pad": 3,
+    "Seed": 36040402
+   },
+   "SimTransform": {
+    "Position": [
+     630,
+     85,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EditablePolyline": {
+    "Points": [
+     {
+      "X": 0,
+      "Y": 0
+     },
+     {
+      "X": 20,
+      "Y": 0
+     },
+     {
+      "X": 20,
+      "Y": 10
+     },
+     {
+      "X": 0,
+      "Y": 10
+     }
+    ],
+    "Version": 0
+   },
+   "EntityInfo": {
+    "Name": "Hill",
+    "ForceId": "Neutral"
+   }
+  },
+  "f3604400-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     650.9,
+     60,
+     2.15
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Walker",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "f3604aaa-0000-4000-9000-000000000003",
+       "executingEngine": "",
+       "behaviorName": "Order.Move",
+       "behaviorParams": {
+        "Location": [
+         638,
+         60,
+         -3.8
+        ],
+        "Speed": 2,
+        "ArrivalRadius": 0,
+        "RoadUse": "Unspecified",
+        "Lights": "Unset"
+       },
+       "triggers": []
+      }
+     ]
+    }
+   }
+  },
+  "f3604400-0000-4000-8000-000000000004": {
+   "SimTransform": {
+    "Position": [
+     640,
+     90,
+     5.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Red Observer",
+    "ForceId": "Hostile"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "f3604aaa-0000-4000-9000-000000000004",
+       "executingEngine": "",
+       "behaviorName": "Order.Attack",
+       "behaviorParams": {
+        "Target": {
+         "NetworkId": 1001,
+         "Ref": "f3604400-0000-4000-8000-000000000003"
+        },
+        "Position": [
+         0,
+         0,
+         0
+        ],
+        "SearchRadius": 0,
+        "Speed": 0,
+        "HoldBack": false
+       },
+       "triggers": []
+      }
+     ]
+    }
+   }
+  }
+ }
+}

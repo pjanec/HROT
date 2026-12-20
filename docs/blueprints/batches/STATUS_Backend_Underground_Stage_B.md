@@ -1,0 +1,44 @@
+<!--STATUS
+state: LIVE
+updated: 2026-12-19
+current-answer: whole file
+related-designs:
+  - ../RESUME_Backend_Underground_Stage_B.md — the handoff this reports on
+  - ../../designs/underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md — §3.1 (the tunnel), §6.1 (the side dugout), §6.2 (the underground post), all AS BUILT
+  - ../../designs/underground/PLAN_Buried_And_Moving_Buildings.md — stage B's tasks and scenarios
+-->
+# STATUS — backend, underground stage B (branch `backend-underground`)
+
+**B1 reviewed, B2 and B3 built; B4 (the scenarios) in progress.** Two defects found and fixed on the way: **CE-3703** (a tunnel bend pinched its
+passage) and **CE-3704** (the side dugout's route existed only at one ground height — the headroom over a step down must be measured from the step a
+man comes from).
+
+| task | rails (feature suite) | red-proofs (compiling mutation) |
+|---|---|---|
+| CE-3601 B1 — REVIEW | the diff matches design §3.1; ⚠ the row's "7 rails / 7 mutations" were 5 `[Fact]`s; ⚠ no record that `ug-tunnel-under-river` was run red-first (rail ④ red-proves the `-open` ends). Scenario passes (39 s) | — |
+| CE-3703 (B1 bend) | `TunnelTests.CE3703_*`: 90° and 30° bends route round the corner, the outer corner is passage; a turn > 90° at one point is refused | mitre off ⇒ both bends red · the turn check off ⇒ the refusal red |
+| CE-3602 B2 | `TerrainWorldMergeTests.CE3602_*` (the retargeted CE-3590 rails): the heights, the CE-3704 headroom rule along the chain, the lintel and the ground over it untouched, `log-earth`, the room survey's room + doorway; the route on a ladder of 6 ground heights | headroom from each box's own floor (the WIP build) ⇒ the heights rail red |
+| CE-3704 (B2) | as above — the ladder found it: the WIP route existed at 2.0 m and not at 1.45 / 2.05 / 2.1 / 2.15 / 2.3 | — (the WIP itself was the red) |
+| CE-3603 B3 | `UndergroundPostTests`: both storeys and the hut are rooms; the route from the hut's door down both storeys on a ladder of 5 ground heights × 2 variants; no sunken ring; the post itself still refused under 0.5 m of earth | waiver off ⇒ every post rail refused · hut roof off ⇒ the rooms rail · hut door 0.4 m ⇒ all 10 routes |
+
+**Measured on the way to CE-3704** (so nobody repeats it): the collision soup was right; a plain 0.35 m step climbs at every height; passage width
+(1.0 … 3.0), step length (0.5 … 1.5) and a level first box changed nothing. The navmesh joins two floors only with 1.8 m from the HIGHER floor to the
+LOWER roof; the first step (−1.85) under the doorway's roof left 1.85 m nominal, 1.6–1.8 m after voxel rounding.
+
+## Gates
+
+| gate | result |
+|---|---|
+| `dotnet build FDP/Toolkits/Fdp.Toolkits.Tests --no-restore` | ✅ 0 errors |
+| touched classes, `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1`: `TunnelTests`, `UndergroundPostTests`, `TerrainWorldMergeTests` CE359x / CE3602, `TemplatePlacementTests` (CE-3700 holds the new template to 2.1 m), CE3700 / CE3701 | ✅ 55 / 55 |
+| the whole `Fdp.Toolkits.Tests` Terrain namespace | ✅ 804 / 804 before CE-3705; after it the touched classes 106 / 106 (`MineTriggerTests` zero-alloc red once under the parallel scenario load, 16 / 16 alone) |
+| CE-3705 red-proof | the old 0.5 m lattice ⇒ 3 of 4 off-origin dugouts red, the origin one green (how the origin rails missed it) |
+| editor picks `TerrainAuthoringPickerTests` | ✅ 21 / 21 |
+| ⭐ scenarios after every fix, `artifacts/scenario-regression/stageB-3` | ✅ `front-side-dugout` (12 s) · ✅ `ug-dugout-hidden` · ✅ `ug-dugout-doorway-fire` (exposed 0.25 s, hit 1.35 s) · ✅ `ug-fpv-into-dugout` (16.5 s — ⚠ the row proves he is hurt, not that the drone came IN by the doorway) · ✅ `ug-tunnel-under-river` (39 s) · ✅ `ug-earth-rules` · ✅ `front-bunker` · ✅ `front-trench-move` · ❌ `ug-underground-post`: F1 ✅ (the lower room at 11.25 s) but R1 ❌ — Red Observer on the hill "sees" him at 10.25 s, in the lower storey under the earth (the cue is the AI's own `SightNow.Sees`) — under investigation, not loosened |
+| scenarios on the WIP tree (before the fixes), `artifacts/scenario-regression/stageB-1` | `ug-tunnel-under-river` ✅ · `ug-earth-rules` ✅ · `front-bunker` ✅ · `front-trench-move` ✅ · `front-side-dugout` ❌ (CE-3704) |
+
+**Ids allocated:** CE-3703 (tunnel bend), CE-3704 (dugout headroom), CE-3705 (thin buried footprints lost their volume), CE-3706 (OPEN: side dugout on a grid-diagonal trench has no route). No rulings.
+**Design updated:** §3.1 (bends mitred), §6.1 (the side dugout as built; §6's heights superseded), §6.2 (the underground post, new); PLAN §2 B2 ①.
+**Cross-lane edits (ui):** `TerrainPicks.cs` — the Side dugout pick's text; new picks Tunnel, Vehicle tunnel, Underground post (+ zigzag);
+`TerrainBirth.cs` — their names; `TerrainAuthoringPickerTests` — the earthworks list.
+**Note to unreal-ig:** `NOTE_Backend_To_UnrealIg_Underground_Stage_B.md`.

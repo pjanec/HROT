@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-19
-current-answer: §1 (start here) · §2 (what is on the branch and how far it got) · §3 (what remains, in order) · §5 (gates)
+updated: 2026-12-19 (resumed: B1 reviewed, B2 + B3 built, B4 scenarios written)
+current-answer: the UPDATE box under the title, then batches/STATUS_Backend_Underground_Stage_B.md; §1 (start here) · §2 (what is on the branch and how far it got) · §3 (what remains, in order) · §5 (gates)
 stale-below: nothing
 related-designs:
   - ../designs/underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md — OWNS the design: §3 + §3.1 AS BUILT (the tunnel), §4 + §4.1 AS BUILT (stage A), §6 (the side dugout — its heights are CORRECTED below, not yet folded)
@@ -10,6 +10,14 @@ related-designs:
   - batches/STATUS_Backend_Underground_Stage_A.md — stage A's report (DONE)
 -->
 # RESUME — backend: underground stage B (tunnels, the side dugout, the underground post)
+
+> ⭐⭐ **UPDATE `2026-12-19` (the resuming session) — read this first; §2–§5 below are the state it STARTED from.** B1 REVIEWED (sound; CE-3703 a
+> bend pinched the passage — FIXED, mitred). B2 CE-3602 BUILT (CE-3704 found by the depth ladder and FIXED: headroom over a step down is measured from
+> the step a man comes from; design §6.1). B3 CE-3603 BUILT (design §6.2; template `underground-post`, generated entrance, the cover rule's
+> "rising out" waiver). B4 CE-3604: four new scenarios written (`ug-dugout-hidden`, `ug-dugout-doorway-fire`, `ug-fpv-into-dugout`,
+> `ug-underground-post`); `ug-dugout-enter` is served by `front-side-dugout` (no duplicate). Gates, red-proofs and the scenario verdicts:
+> [`batches/STATUS_Backend_Underground_Stage_B.md`](batches/STATUS_Backend_Underground_Stage_B.md). The "Covered call at 242" lead in §2 was the
+> WIP's own `EarthLid` change (`BuildingLayout.cs:245`) — already done, reviewed, kept.
 
 **RELEARN** first (read `docs/blueprints/RULINGS.md`; run `python3 scripts/design-digest.py` and `python3 scripts/rulings-check.py`).
 

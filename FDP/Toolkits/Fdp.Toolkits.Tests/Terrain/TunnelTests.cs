@@ -114,5 +114,50 @@ namespace Fdp.Toolkit.Terrain.Tests
             float cost = nav.PathCost(new Vector3(-17f, 0f, -1.1f), new Vector3(17f, 0f, -1.1f), inf);
             Assert.True(cost < 60f, $"pit to pit through the tunnel (34 m): cost {cost}");
         }
+
+        /// <summary>⭐ CE-3703 (review of B1) — a BEND passes a man: an L-shaped infantry tunnel (90°, and a gentle 30°) under flat ground; the Infantry navmesh routes from one leg round the corner into the other, and no wall stands ACROSS the passage at the corner.
+        /// 🔴 Red-proof: each segment's box ending AT the vertex (the B1 build) ⇒ the long walls of one leg cut into the other's passage and the corner pinches to ~0.6 m ⇒ no route.</summary>
+        [Theory]
+        [InlineData(90f)]
+        [InlineData(30f)]
+        public void CE3703_ATunnelWithABend_IsPassableRoundTheCorner(float turnDeg)
+        {
+            var flat = Flat(0f, 0f, false);
+            float t = turnDeg * MathF.PI / 180f;
+            var bend = new Vector2(0f, 0f);
+            var end = bend + new Vector2(MathF.Cos(t), MathF.Sin(t)) * 10f;
+            var assets = BuriedTestWorld.Assets();
+            var parts = FeatureExpander.OfKind(TerrainFeature.Ground, "tn", "tunnel-infantry", 0f, 0f, 1, new Vector2(-10f, 0f), new[] { new Vector2(-10f, 0f), bend, end }, flat, assets, Array.Empty<string?>());
+            string doc = OverlayExpansion.WorldDocument(flat, parts).ToJsonString();
+            var overlay = TerrainWorldParser.Parse(doc, flat.Name, assets, flat.Height);
+            overlay.AttachOverlayJson(doc);
+            var w = TerrainWorldMerge.Merge(flat, overlay);
+            float floor = w.Buried[0].FloorZ;
+            var inLegB = bend + new Vector2(MathF.Cos(t), MathF.Sin(t)) * 5f;
+            var nav = new RecastNavmeshFactory { Layers = NavLayerMask.Infantry, TileCache = null }.Build(w)!;
+            float cost = nav.PathCost(new Vector3(-6f, 0f, floor), new Vector3(inLegB.X, inLegB.Y, floor), (uint)NavLayerMask.Infantry);
+            Assert.True(cost < 25f, $"a route round the {turnDeg}° bend: cost {cost}");
+            Assert.Equal(2, w.Buried.Count);
+            var d0 = new Vector2(1f, 0f); var d1 = new Vector2(MathF.Cos(t), MathF.Sin(t));
+            var outer = bend + Vector2.Normalize(d0 - d1) * 0.5f;
+            Assert.True(w.InVolume(new Vector3(outer.X, outer.Y, floor + 1f)), "the OUTER corner is passage, not earth");
+            float area = 0f; foreach (var v in w.Buried) area += MathF.Abs(PolygonArea(v.Footprint));
+            Assert.InRange(area, 20f * 1.5f - 0.2f, 20f * 1.5f + 0.2f);   // mitred: the footprints add up to the centreline (20 m) × the 1.5 m footprint
+        }
+
+        /// <summary>⭐ CE-3703 — a turn sharper than <see cref="FeatureExpander.MaxTunnelTurn"/> (90°) at one point is refused, naming the point.</summary>
+        [Fact]
+        public void CE3703_ATunnelTurningMoreThan90DegreesAtOnePoint_IsRefused()
+        {
+            var flat = Flat(0f, 0f, false);
+            var ex = Assert.Throws<ArgumentException>(() => FeatureExpander.OfKind(TerrainFeature.Ground, "tn", "tunnel-infantry", 0f, 0f, 1, new Vector2(-10f, 0f), new[] { new Vector2(-10f, 0f), new Vector2(0f, 0f), new Vector2(-8f, 6f) }, flat, BuriedTestWorld.Assets(), Array.Empty<string?>()));
+            Assert.Contains("point 1", ex.Message);
+        }
+
+        private static float PolygonArea(System.Collections.Generic.IReadOnlyList<Vector2> p)
+        {
+            float a = 0f; for (int i = 0; i < p.Count; i++) { var q = p[i]; var r = p[(i + 1) % p.Count]; a += q.X * r.Y - r.X * q.Y; }
+            return a * 0.5f;
+        }
     }
 }

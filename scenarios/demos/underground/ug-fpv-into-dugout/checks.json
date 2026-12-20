@@ -1,0 +1,16 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - underground stage B (CE-3604, docs/designs/underground/PLAN_Buried_And_Moving_Buildings.md section 3). R-3130: realism rows strict, outcome rows do not block a behaviour change.",
+ "runFor": 60,
+ "golden": false,
+ "expect": [
+  {
+   "name": "(F1) Blue Room is hurt (health below its start, 25) before 60 s: the drone burst inside the dugout",
+   "on": "field",
+   "who": "Blue Room",
+   "path": "Health.Current",
+   "op": "<",
+   "value": 24.5,
+   "before": 60
+  }
+ ]
+}

@@ -118,7 +118,11 @@ public static class TerrainPickCatalog
             F(Earthworks, TerrainFeature.Ground, "Berm", "berm", TerrainShape.Line, "a raised earth line 3 m wide, 1.5 m high"),   // ⭐ CE-5012 (TE-12)
             F(Earthworks, TerrainFeature.Ground, "Foxhole", "foxhole", TerrainShape.Point, "a fighting hole 2 × 1.5 × 1 m along its heading"),
             F(Earthworks, TerrainFeature.Ground, "Dugout", "dugout", TerrainShape.Point, "a foxhole with a 2 m deep, timber-roofed shelter behind it, along its heading (CE-13020)"),
-            F(Earthworks, TerrainFeature.Ground, "Side dugout", "side-dugout", TerrainShape.Point, "a 4 × 3 m chamber dug beside a trench at its board level, a thin branch roof flush on the ground, entered from the trench's side (CE-3590)"),
+            F(Earthworks, TerrainFeature.Ground, "Side dugout", "side-dugout", TerrainShape.Point, "a 4 × 3 m buried room beside a trench under 1 m of earth, entered from the trench's boards down a stepped passage (CE-3602)"),
+            F(Earthworks, TerrainFeature.Ground, "Tunnel", "tunnel-infantry", TerrainShape.Line, "an infantry tunnel 1.2 × 2.1 m clear along a line, 1 m under the lowest ground on it; an end that meets air is open (CE-3601)"),
+            F(Earthworks, TerrainFeature.Ground, "Vehicle tunnel", "tunnel-vehicle", TerrainShape.Line, "a vehicle tunnel 4.2 × 3.5 m clear along a line, 1 m under the lowest ground on it; an end that meets air is open (CE-3601)"),
+            F(Earthworks, TerrainFeature.Ground, "Underground post", "underground-post", TerrainShape.Point, "two buried storeys (two rooms each) under 1 m of earth, entered down a stair from a hut on the surface toward its heading (CE-3603)"),
+            F(Earthworks, TerrainFeature.Ground, "Underground post (zigzag shaft)", "underground-post-zigzag", TerrainShape.Point, "the underground post with a two-flight shaft: half the length on the surface (CE-3603)"),
             F(Earthworks, TerrainFeature.Ground, "Bunker", "bunker", TerrainShape.Point, "a one-room log-earth bunker sunk to the trench's board level under a 0.7 m roof, its door toward its heading (CE-13045)"),
         };
         foreach (var t in Fdp.Toolkit.Terrain.ClutterTypes.All)
