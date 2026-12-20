@@ -69,7 +69,12 @@ namespace Fdp.Toolkit.Terrain
     {
         private readonly byte[] _states;
 
-        private DoorStates(byte[] states, BuildingDamageTable? damage = null, CraterTable? craters = null, FelledTrees? trees = null, PlaceKnowledgeTable? knowledge = null, WindowTable? windows = null, UnderFireTable? underFire = null, UnderFireSight? underFireSight = null, DeckTable? decks = null, CollapsedSolids? solids = null) { _states = states; Solids = solids; Damage = damage; Craters = craters; Trees = trees; Knowledge = knowledge ?? PlaceKnowledgeTable.Empty; Windows = windows; UnderFire = underFire ?? UnderFireTable.Empty; UnderFireSight = underFireSight ?? UnderFireSight.Empty; Decks = decks; }
+        private DoorStates(byte[] states, BuildingDamageTable? damage = null, CraterTable? craters = null, FelledTrees? trees = null, PlaceKnowledgeTable? knowledge = null, WindowTable? windows = null, UnderFireTable? underFire = null, UnderFireSight? underFireSight = null, DeckTable? decks = null, CollapsedSolids? solids = null, FramePoses? frames = null) { _states = states; Solids = solids; Frames = frames; Damage = damage; Craters = craters; Trees = trees; Knowledge = knowledge ?? PlaceKnowledgeTable.Empty; Windows = windows; UnderFire = underFire ?? UnderFireTable.Empty; UnderFireSight = underFireSight ?? UnderFireSight.Empty; Decks = decks; }
+
+        /// <summary>⭐ <c>CE-3606</c> (underground C2, design §7.1) — the framed entities of this view and where each stands this tick (null = none): every
+        /// floor, sight, fire and hull reader that takes this table reads the moving buildings too, with no new parameter. ⚠ The per-thread
+        /// <see cref="FramePoses"/> table, refilled in place — see its remarks.</summary>
+        public FramePoses? Frames { get; }
 
         /// <summary>⭐ CE-4692 BL-3 — the laid-bridge decks still standing in this view (null = the view has no static obstacles): a baked deck not in it has fallen and is skipped.</summary>
         public DeckTable? Decks { get; }
@@ -146,9 +151,11 @@ namespace Fdp.Toolkit.Terrain
             var underFire = UnderFireTable.Of(view);   // ⭐ CE-2468 UF-4 (K11) — the places under fire, on their own cache
             var underFireSight = UnderFireSight.Of(view);   // ⭐ CE-2468 UF-4 (K5) — the serial pass's published grids + cost maps
             var decks = world.HasObstacleDecks ? DeckTable.Of(view) : null;   // ⭐ CE-4692 BL-3 — the standing laid-bridge decks (only a world that holds one asks)
-            if (!ReferenceEquals(r.Damage, damage) || !ReferenceEquals(r.Craters, craters) || !ReferenceEquals(r.Trees, trees) || !ReferenceEquals(r.Knowledge, knowledge) || !ReferenceEquals(r.Windows, windows)
+            var poses = FramePoses.Of(view, world.FrameAssets);   // ⭐ CE-3606 (C2) — the moving buildings, as this view sees them this tick
+            var frames = poses.Count > 0 ? poses : null;
+            if (!ReferenceEquals(r.Frames, frames) || !ReferenceEquals(r.Damage, damage) || !ReferenceEquals(r.Craters, craters) || !ReferenceEquals(r.Trees, trees) || !ReferenceEquals(r.Knowledge, knowledge) || !ReferenceEquals(r.Windows, windows)
                 || !ReferenceEquals(r.UnderFire, underFire) || !ReferenceEquals(r.UnderFireSight, underFireSight) || !ReferenceEquals(r.Decks, decks) || !ReferenceEquals(r.Solids, solids))
-                r = t_last = new DoorStates(r._states, damage, craters, trees, knowledge, windows, underFire, underFireSight, decks, solids);   // a new instance over the SAME door array
+                r = t_last = new DoorStates(r._states, damage, craters, trees, knowledge, windows, underFire, underFireSight, decks, solids, frames);   // a new instance over the SAME door array
             Fdp.Toolkit.Diagnostics.QueryTimings.End(S_Of, t0);
             return r;
         }

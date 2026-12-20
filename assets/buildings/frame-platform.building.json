@@ -1,0 +1,13 @@
+{
+  "$comment": "CE-3606 (underground stage C2; docs/designs/underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md section 7) - an OPEN PLATFORM carried by an entity (FramedBuilding): a 10 x 6 m deck (its floor slab is laid because a frame stands on no ground, FramePieces.GroundDepth), a full-height south wall with a 2 m gap in its middle, a 1 m railing on the north side, the east and west ends open. The C2 rails' frame and the deck mb-platform-ride (C8) rides on. Local metres; origin = the south-west corner, the deck's top at z 0.",
+  "name": "frame-platform",
+  "material": "steel-plate",
+  "roof": "none",
+  "footprint": [[0,0],[10,0],[10,6],[0,6]],
+  "storeys": [
+    { "height": 2.5,
+      "walls": [
+        { "from": [0,0], "to": [10,0], "thickness": 0.2,
+          "openings": [ { "kind": "gap", "at": 5.0, "width": 2.0 } ] },
+        { "from": [10,6], "to": [0,6], "thickness": 0.1, "height": 1.0 } ] } ]
+}

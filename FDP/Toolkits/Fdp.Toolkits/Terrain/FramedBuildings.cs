@@ -29,7 +29,7 @@ namespace Fdp.Toolkit.Terrain
     /// a query is transformed into the frame instead (<see cref="FramePose.ToLocal"/>). The room layout is the static one's
     /// (<see cref="BuildingLayout.Of(TerrainWorld, int)"/>), cached per local world = PER TEMPLATE.
     /// <para>The frame: x / y / z as the template authors them (the template's origin at the frame's origin, rotation 0), the floor of its
-    /// lowest storey at z 0. ⚠ <see cref="Local"/> also holds a flat 0 m ground — never part of the building: a reader of the frame asks only its
+    /// lowest storey at z 0 (a slab: see <see cref="GroundDepth"/>). ⚠ <see cref="Local"/> also holds a flat ground <see cref="GroundDepth"/> below — never part of the building: a reader of the frame asks only its
     /// pieces (C2).</para>
     /// </summary>
     public sealed class FramePieces
@@ -76,6 +76,13 @@ namespace Fdp.Toolkit.Terrain
             return Cache.GetOrAdd((assets.Folder ?? "", template), k => Build(assets, k.Template));
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-3606</c> — how far under the frame's floor its scratch world's ground lies (m). The template stands RAISED at base 0 (an explicit base), so its
+        /// LOWEST storey gets its floor slab like every upper one (a frame stands on no ground: <c>TerrainBuildingExpander</c> lays the storey-0 floor when the
+        /// base is off the ground), and the scratch ground is far below every piece.
+        /// </summary>
+        public const float GroundDepth = 50f;
+
         /// <summary>Half the extent of the scratch world a template is expanded in (a ship or a carrier fits).</summary>
         private const float Extent = 1000f;
 
@@ -83,10 +90,10 @@ namespace Fdp.Toolkit.Terrain
         {
             string doc = string.Format(CultureInfo.InvariantCulture,
                 """
-                {{"type":"FeatureCollection","hrot":{{"schemaVersion":1,"bounds":[{1},{1},{2},{2}],"groundZ":0}},"features":[
-                 {{"type":"Feature","properties":{{"kind":"building","template":"{0}","label":"frame","rotation":0}},
+                {{"type":"FeatureCollection","hrot":{{"schemaVersion":1,"bounds":[{1},{1},{2},{2}],"groundZ":{3}}},"features":[
+                 {{"type":"Feature","properties":{{"kind":"building","template":"{0}","label":"frame","rotation":0,"baseZ":0}},
                   "geometry":{{"type":"Point","coordinates":[0,0]}}}}]}}
-                """, System.Text.Json.JsonEncodedText.Encode(template).ToString(), -Extent, Extent);
+                """, System.Text.Json.JsonEncodedText.Encode(template).ToString(), -Extent, Extent, -GroundDepth);
             var local = TerrainWorldParser.Parse(doc, "frame:" + template, assets);
             if (local.Buildings.Count != 1) throw new InvalidOperationException($"Framed building template '{template}' expanded to {local.Buildings.Count} buildings, not one.");
             return new FramePieces(template, local);
@@ -127,9 +134,9 @@ namespace Fdp.Toolkit.Terrain
     /// <para>⭐ Built from the view's OWN components (<see cref="FramedBuilding"/> + <see cref="SimTransform"/>) — the R-219 rule of
     /// <see cref="DoorStates"/>: a background snapshot COPIES per-entity components, so its table holds the poses of the tick it was taken at,
     /// never the live ones. ⇒ the design's "double-buffered, stamped by tick" is met by the snapshot itself (deviation, design §7.1 as built).</para>
-    /// <para>⭐ Per THREAD, refilled IN PLACE (R-2084: 0 B in the steady state). The table is re-read when a transform, a framed entity or the
-    /// view changed since it was filled; otherwise the same table is handed back. ⚠ So a caller must not hold it across a write to a transform
-    /// on its own thread (the main thread) — ask again; a background batch on a snapshot sees no write and may hold it.</para>
+    /// <para>⭐ Per THREAD and per VIEW, refilled IN PLACE (R-2084: 0 B in the steady state). The table is re-read when a transform, a framed entity or the
+    /// view changed since it was filled; otherwise the same table is handed back. ⚠ So a table held across a write to a transform of ITS view (the main thread)
+    /// shows the newer poses — the live view's truth; a background batch on a snapshot sees no write. A second view on the same thread has its own table.</para>
     /// </summary>
     [Fdp.Core.WorldDerived("framed entities' poses recomputed from their transforms each call")]
     public sealed class FramePoses
@@ -145,12 +152,22 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>No framed entity.</summary>
         public static readonly FramePoses Empty = new();
 
-        [ThreadStatic] private static FramePoses? t_table;
-        [ThreadStatic] private static Fdp.Toolkit.Replication.Utilities.FrameStamp t_stamp;
-        [ThreadStatic] private static long t_structural;
-        [ThreadStatic] private static TerrainAssets? t_assets;
-        [ThreadStatic] private static EntityRepository? t_queryRepo;
-        [ThreadStatic] private static EntityQuery? t_query;
+        /// <summary>One view's table on one thread: the view, its table, and when it was filled.</summary>
+        private sealed class Slot
+        {
+            public EntityRepository? Repo;
+            public readonly FramePoses Table = new();
+            public Fdp.Toolkit.Replication.Utilities.FrameStamp Stamp;
+            public long Structural;
+            public TerrainAssets? Assets;
+            public EntityQuery? Query;
+        }
+
+        /// <summary>⭐ How many views one thread keeps a table for at once (a module's snapshot, the live world, an editor's second world …).</summary>
+        private const int SlotsPerThread = 4;
+
+        [ThreadStatic] private static Slot[]? t_slots;
+        [ThreadStatic] private static int t_next;
         [ThreadStatic] private static int t_fills;
 
         /// <summary>⭐ How many times THIS thread re-read the poses (rails).</summary>
@@ -159,22 +176,31 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>
         /// The framed entities of <paramref name="view"/> and where each stands in it, their pieces taken from <paramref name="assets"/>.
         /// <see cref="Empty"/> when the view registers no <see cref="FramedBuilding"/>.
+        /// <para>⭐ One table PER VIEW per thread (<see cref="SlotsPerThread"/> views, the oldest given up first): a table handed out for one view is
+        /// never refilled for ANOTHER view — so a <see cref="DoorStates"/> built for one view keeps that view's frames while the same thread asks
+        /// about a second (📌 measured: with one table per thread, a second view's empty table emptied the first's — the C2 sight rail).</para>
         /// </summary>
         public static FramePoses Of(ISimulationView view, TerrainAssets assets)
         {
             if (view is not EntityRepository repo) return Fill(new FramePoses(), view.Query().With<FramedBuilding>().With<SimTransform>().Build(), view, assets);
             if (!repo.IsComponentTypeRegistered<FramedBuilding>()) return Empty;
-            var table = t_table ??= new FramePoses();
-            if (ReferenceEquals(assets, t_assets) && repo.StructuralChanges == t_structural
-                && t_stamp.Holds(repo, typeof(SimTransform)) && t_stamp.Holds(repo, typeof(FramedBuilding)))
-                return table;
-            if (!ReferenceEquals(repo, t_queryRepo) || t_query == null)
+            var slots = t_slots ??= new Slot[SlotsPerThread];
+            Slot? slot = null;
+            for (int k = 0; k < slots.Length; k++) if (slots[k] is { } s0 && ReferenceEquals(s0.Repo, repo)) { slot = s0; break; }
+            if (slot == null)
             {
-                t_query = repo.Query().With<FramedBuilding>().With<SimTransform>().Build();
-                t_queryRepo = repo;
+                slot = slots[t_next] ??= new Slot();
+                t_next = (t_next + 1) % slots.Length;
+                slot.Repo = repo; slot.Query = null; slot.Assets = null; slot.Stamp.Clear();
+                Array.Clear(slot.Table._poses); slot.Table.Count = 0;   // another view's entities: an entity id here may name another template
             }
-            Fill(table, t_query, repo, assets);
-            t_stamp.Take(repo); t_structural = repo.StructuralChanges; t_assets = assets;
+            var table = slot.Table;
+            if (ReferenceEquals(assets, slot.Assets) && repo.StructuralChanges == slot.Structural
+                && slot.Stamp.Holds(repo, typeof(SimTransform)) && slot.Stamp.Holds(repo, typeof(FramedBuilding)))
+                return table;
+            slot.Query ??= repo.Query().With<FramedBuilding>().With<SimTransform>().Build();
+            Fill(table, slot.Query, repo, assets);
+            slot.Stamp.Take(repo); slot.Structural = repo.StructuralChanges; slot.Assets = assets;
             t_fills++;
             return table;
         }
