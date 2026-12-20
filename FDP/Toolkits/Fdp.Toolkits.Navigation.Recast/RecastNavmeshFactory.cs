@@ -62,6 +62,7 @@ public sealed class RecastNavmeshFactory : IIncrementalNavmeshFactory
     {
         var all = Fdp.Toolkit.Navigation.JumpLinks.For(world);
         all.AddRange(Fdp.Toolkit.Navigation.ClimbLinks.For(world));
+        all.AddRange(Fdp.Toolkit.Navigation.LadderLinks.For(world));   // ⭐ CE-3721 — the buildings' ladders (DESIGN_Link_Traversal LT-12)
         return all;
     }
 

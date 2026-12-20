@@ -50,6 +50,16 @@ namespace Fdp.Toolkit.Navigation
         /// </summary>
         public const uint ClimbModifier = 1u << 19;
 
+        /// <summary>
+        /// ⭐ <c>CE-3721</c> (DESIGN_Link_Traversal LT-4, LT-12) — a MODIFIER bit (20): the mover may take LADDERS — its filter includes the off-mesh ladder links
+        /// (<see cref="NavPolyFlags.Ladder"/>). Every PERSON carries it (<see cref="For"/>): a ladder is meant to be used; an animal and a vehicle never do.
+        /// </summary>
+        public const uint LadderModifier = 1u << 20;
+
+        /// <summary>⭐ <c>CE-3721</c> — the off-mesh link families <paramref name="mask"/> opens (<see cref="NavPolyFlags"/> Jump / Climb / Ladder bits).</summary>
+        public static int LinkFlagsOf(uint mask)
+            => ((mask & JumpModifier) != 0 ? NavPolyFlags.Jump : 0) | ((mask & ClimbModifier) != 0 ? NavPolyFlags.Climb : 0) | ((mask & LadderModifier) != 0 ? NavPolyFlags.Ladder : 0);
+
         public static uint WoodsFactorBits(float forestFactor)
             => forestFactor <= 0f ? 0u : (uint)Math.Clamp((int)MathF.Round(forestFactor * 15f, MidpointRounding.AwayFromZero), 1, 15) << WoodsFactorShift;
 
@@ -78,6 +88,10 @@ namespace Fdp.Toolkit.Navigation
         public static NavLayerMask For(EntityRepository repo, Entity entity, uint explicitMask)
         {
             var mask = (uint)ForMover(repo, entity, explicitMask);
+            // ⭐ CE-3721 (LT-4) — every PERSON walking the infantry mesh may take ladders, whatever his move asks for (an animal or a vehicle never; a
+            //   person sent on the vehicle layer by an explicit order keeps that order as it is — a ladder is an infantry link)
+            if ((mask & (uint)NavLayerMask.Infantry) != 0 && repo.IsComponentTypeRegistered<VehicleParams>() && repo.HasComponent<VehicleParams>(entity) && repo.GetComponentRO<VehicleParams>(entity).Class == VehicleClass.Pedestrian)
+                mask |= LadderModifier;
             if ((mask & SideMask) == 0 && repo.IsComponentTypeRegistered<EntityInfo>() && repo.HasComponent<EntityInfo>(entity))
                 mask |= SideBits((int)repo.GetComponentRO<EntityInfo>(entity).ForceId);
             return (NavLayerMask)mask;

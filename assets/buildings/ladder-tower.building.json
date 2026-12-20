@@ -1,0 +1,17 @@
+{
+  "$comment": "CE-3721 (DESIGN_Link_Traversal LT-12 A) - a WATCH TOWER: a 3 x 3 m platform 6 m up on open legs (no walls below), a 1 m railing round it (its storey 2.5 m: the navmesh's headroom, CE-3700) with a gap on the south side where its LADDER arrives; the ladder stands at the south edge's middle (1.5, 0), the climber facing north: its foot 0.6 m out on the ground, its top 0.6 m in on the platform. The traversal scenarios' tower (lt-tower-lookout).",
+  "name": "ladder-tower",
+  "material": "timber",
+  "footprint": [[0,0],[3,0],[3,3],[0,3]],
+  "storeys": [
+    { "height": 6.0, "walls": [] },
+    { "height": 2.5,
+      "walls": [
+        { "from": [0,0], "to": [3,0], "thickness": 0.1, "height": 1.0,
+          "openings": [ { "kind": "gap", "at": 1.5, "width": 0.8 } ] },
+        { "from": [3,0], "to": [3,3], "thickness": 0.1, "height": 1.0 },
+        { "from": [3,3], "to": [0,3], "thickness": 0.1, "height": 1.0 },
+        { "from": [0,3], "to": [0,0], "thickness": 0.1, "height": 1.0 } ] } ],
+  "roof": "none",
+  "ladders": [ { "at": [1.5,0], "facing": 90, "from": 0, "to": 1 } ]
+}

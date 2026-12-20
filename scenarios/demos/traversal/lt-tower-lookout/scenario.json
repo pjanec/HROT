@@ -1,0 +1,92 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "city-battle",
+  "description": "What: a man climbs a WATCH TOWER's ladder to its platform (CE-3721; docs/designs/motion-models/DESIGN_Link_Traversal.md LT-12 A). On city-battle's open ground (2.0 m) a ladder-tower (assets/buildings/ladder-tower: a 3 x 3 m platform 6 m up on open legs, a 1 m railing with a gap on the south where its ladder arrives) stands at (640, 40). Blue Lookout, on the ground south of it at (641.5, 34), is ordered (Order.Move) onto the platform (641.5, 41.5, 8.0). Judge: (F1) he is on the platform - within 1 m - before 40 s, (F1b) at its height at the end; (R1) he is upright on the ladder; (R2) he never sinks below the ground."
+ },
+ "entities": {
+  "f3721000-0000-4000-8000-000000000003": {
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "TerrainFeature": {
+    "Kind": 1,
+    "Template": "ladder-tower",
+    "HeadingDeg": 0,
+    "Pad": 0,
+    "Seed": 372103
+   },
+   "SimTransform": {
+    "Position": [
+     640,
+     40,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EntityInfo": {
+    "Name": "Watch Tower",
+    "ForceId": "Neutral"
+   }
+  },
+  "f3721000-0000-4000-8000-000000000004": {
+   "SimTransform": {
+    "Position": [
+     641.5,
+     34,
+     2.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Lookout",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "f3721000-0000-4000-8000-000000000912",
+       "executingEngine": "",
+       "behaviorName": "Order.Move",
+       "behaviorParams": {
+        "Location": [
+         641.5,
+         41.5,
+         8.0
+        ],
+        "Speed": 1.5,
+        "ArrivalRadius": 0,
+        "RoadUse": "Unspecified",
+        "Lights": "Unset"
+       },
+       "triggers": []
+      }
+     ]
+    }
+   }
+  }
+ }
+}
