@@ -2,6 +2,7 @@
 state: LIVE
 updated: 2026-12-19
 current-answer: whole file
+known-rot: "What to do: nothing new" is WRONG today — unreal-ig measured (CE-11130, NOTE_UiIntegration_To_Backend_Scenario_Buildings_Reach_Clients_As_Solid_Blocks.md on unreal-ig) that a scenario building reaches the IG only as an extruded SOLID BLOCK, so tunnels / the dugout / the post would be drawn filled. Superseded by backend's per-building panels record when it lands.
 related-designs:
   - ../../designs/underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md — OWNS the shapes: §3.1 the tunnel, §6.1 the side dugout, §6.2 the underground post (all AS BUILT)
   - NOTE_Backend_To_UnrealIg_Buried_Volumes.md — stage A's note: the `Buried` part itself (unchanged here)
@@ -19,5 +20,5 @@ ground (stage A's note). Only the SHAPES are new or changed:
 | `tunnel-infantry` / `tunnel-vehicle` (+ `-open`, `-open-a`, `-open-b`) (CE-3601) | one buried building per straight segment, `<key>/<i>`: 1.2 m clear × 2.1 m (vehicle 4.2 × 3.5), `log-earth` side walls, an end wall only where the end is under the ground; mitred at bends | new |
 | `underground-post` / `underground-post-zigzag` (CE-3603) | `<key>/post` (template `underground-post`: two buried storeys, 8 × 6 m, ceiling 1 m under the ground) + `<key>/entrance` (inline template, a BURIED placement: storey 0 the shaft with its stair, storey 1 the HUT standing on the surface, its roof as a ring) | new. ⚠ The hut is storey 1 of a buried placement: it has NO `Buried` part (it stands over the ground) — draw it as an ordinary storey; its floor is 0.15 m over the highest ground under it, so the shaft's `Buried` part reaches just above the ground there and your landscape cut opens the stairwell |
 
-**What to do:** nothing new — cut the landscape inside each `Buried` part and draw the buildings, as for stage A. The side dugout's notch is the
-part of a step's volume that lies in the V's wall above its floor.
+⛔ **SUPERSEDED (see `known-rot`):** ~~**What to do:** nothing new — cut the landscape inside each `Buried` part and draw the buildings, as for stage A. The side dugout's notch is the
+part of a step's volume that lies in the V's wall above its floor.~~
