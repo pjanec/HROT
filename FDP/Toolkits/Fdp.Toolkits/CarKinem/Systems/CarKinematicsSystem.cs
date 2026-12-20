@@ -79,6 +79,9 @@ namespace CarKinem.Systems
             // ⭐ CE-3607 (C3; design §7.3) — the moving buildings AT THE TICK'S START (the frames move after the walkers): read once here, only read by the parallel move
             _frames = (_terrain as Fdp.Toolkit.Terrain.TerrainWorldQuery)?.Doors?.Frames;
             _aboard = repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.Aboard>();
+            // ⭐ CE-13062 (V-trench VT-11) — the earthwork climb: registered ⇒ a walker's path may cross a climb link; the stance it holds him in
+            _climbs = repo.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.EarthworkClimb>();
+            _stances = repo.IsComponentTypeRegistered<Hrot.MuscleCharacter.Animation.Components.StanceStatus>() && repo.IsComponentTypeRegistered<Hrot.MuscleCharacter.Animation.Components.StanceIntent>();
             _water = _terrainWorld != null ? Fdp.Toolkit.Terrain.TerrainWater.Of(_terrainWorld) : null;   // ⭐ CE-4695 (built once per surface list; read-only in the parallel update)
             // ⭐ CE-1034 H1 (R-249) — an entity's runtime ground-clamping flag decides whether the movement model holds it to the
             //   surface; no flag = clamped, as before. Read once per tick: the parallel update only reads it.
@@ -187,6 +190,7 @@ namespace CarKinem.Systems
         /// <summary>⭐ CE-3607 — the view's moving buildings at the tick's start (null = none), and whether the world registers <see cref="Fdp.Toolkit.Terrain.Aboard"/>.</summary>
         private Fdp.Toolkit.Terrain.FramePoses? _frames;
         private bool _aboard;
+        private bool _climbs, _stances;
         /// <summary>⭐ CE-3607 — the batch this thread's body belongs to (its command buffer takes the <see cref="Fdp.Toolkit.Terrain.Aboard"/> add / remove); null = serial.</summary>
         [ThreadStatic] private static Fdp.Core.Jobs.BatchContext? t_ctx;
         /// <summary>⭐ CE-4695 — the terrain's water (<see cref="Fdp.Toolkit.Terrain.TerrainWater"/>), taken with <see cref="_terrainWorld"/>.</summary>
@@ -307,6 +311,20 @@ namespace CarKinem.Systems
             // ⭐ AQ93 R-4023 — SUMO drives this body: TrafficShadowFollowSystem writes its pose from the shadow car. Nothing to integrate.
             if (nav.Mode == KinematicsMode.Traffic) return;
 
+            // ⭐⭐ CE-13062 (V-trench §9 VT-11, VT-17; behaviors' A1–A6) — a man CLIMBING an earthwork's edge is moved by the climb alone (low, his move
+            //   Running), until he is on the mesh at the link's far end; one whose path reaches a climb link begins one (it lands after the phase: he waits
+            //   this tick at the lip). ⛔ Before: the path crossed the link and the body stopped at the lip (the ledge and 45° rules held it).
+            if (_climbs && @params.Class == VehicleClass.Pedestrian)
+            {
+                if (repo.HasComponent<Fdp.Toolkit.Navigation.EarthworkClimb>(entity)) { StepClimb(repo, entity, ref tf, ref vel, ref nav, dt); return; }
+                if (nav.Mode == KinematicsMode.CustomTrajectory && TryBeginClimb(repo, entity, in nav, tf.Position))
+                {
+                    vel.Linear = Vector3.Zero;
+                    repo.SetComponent(entity, vel);
+                    return;
+                }
+            }
+
             // ⭐⭐ CE-3173 (M-1..M-3, docs/DESIGN_Entity_Control.md §8b) — an OPERATOR drives this body: ManualDrive's axes, through
             //   their own integrators (ManualMotion) — the autonomous models below are untouched. No ManualDrive yet ⇒ it holds still.
             if (nav.Mode == KinematicsMode.Manual)
@@ -350,7 +368,7 @@ namespace CarKinem.Systems
                     //   (EngineBackedNavigationModule); a host without one walks freely, as before.
                     if (repo.HasSingletonManaged<Fdp.Toolkit.Navigation.INavmeshProvider>()
                         && ManualMotion.KeepOnNavmesh(repo.GetSingletonManaged<Fdp.Toolkit.Navigation.INavmeshProvider>()!,
-                            (uint)Fdp.Toolkit.Navigation.NavLayerSelection.For(repo, entity, 0), before, ref pos2D, tf.Position.Z))
+                            (uint)Fdp.Toolkit.Navigation.NavLayerSelection.For(repo, entity, MoveMask(repo, entity)), before, ref pos2D, tf.Position.Z))
                         planar = (pos2D - before) / dt;
                 }
                 else
@@ -845,7 +863,7 @@ namespace CarKinem.Systems
                 && repo.HasSingletonManaged<Fdp.Toolkit.Navigation.INavmeshProvider>())
             {
                 var navmesh = repo.GetSingletonManaged<Fdp.Toolkit.Navigation.INavmeshProvider>()!;
-                uint navLayer = (uint)Fdp.Toolkit.Navigation.NavLayerSelection.For(repo, entity, 0);
+                uint navLayer = (uint)Fdp.Toolkit.Navigation.NavLayerSelection.For(repo, entity, MoveMask(repo, entity));   // ⭐ CE-13062 (A2) — the move's own mask
                 var attempted = pos2D;
                 if (ManualMotion.KeepOnNavmesh(navmesh, navLayer, stepFrom, ref pos2D, tf.Position.Z))
                 {
@@ -1021,6 +1039,87 @@ namespace CarKinem.Systems
             var under = Fdp.Toolkit.Tkb.Domain.BodyGeometry.HullPose(p.Length, p.Width, pos2D, MathF.Atan2(fwd2D.Y, fwd2D.X), _terrain, z);
             grade = MathF.Tan(under.Pitch);
             return true;
+        }
+
+        /// <summary>⭐ <c>CE-13062</c> (A2) — the layer mask of the body's CURRENT move (<c>NavigationIntent.LayerMask</c>, which carries a move's
+        /// <c>ClimbModifier</c>), 0 ⇒ his own default: every walker check during a move asks with the move's own mask, never a per-entity default.</summary>
+        private static uint MoveMask(EntityRepository repo, Entity e)
+            => repo.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.NavigationIntent>() && repo.HasComponent<Fdp.Toolkit.Navigation.NavigationIntent>(e) ? repo.GetComponentRO<Fdp.Toolkit.Navigation.NavigationIntent>(e).LayerMask : 0u;
+
+        /// <summary>
+        /// ⭐ <c>CE-13062</c> (A1) — his path's next CLIMB mark is within <see cref="Fdp.Toolkit.Navigation.EarthworkClimbs.StartReachM"/>: the climb
+        /// from that point to the next (the link's far end) is ADDED with its value (the batch's command buffer, or the world when serial). Own entity only.
+        /// </summary>
+        private bool TryBeginClimb(EntityRepository repo, Entity entity, in NavState nav, Vector3 at)
+        {
+            if (!_trajectoryPool.TryGetTrajectory(nav.TrajectoryId, out var traj)) return false;
+            var wps = traj.Waypoints;
+            var here = new Vector2(at.X, at.Y);
+            for (int i = 0; i + 1 < wps.Length; i++)
+            {
+                if (wps[i].CumulativeDistance < nav.ProgressS - 2f) continue;
+                if (wps[i].CumulativeDistance > nav.ProgressS + 4f) break;
+                if (wps[i].Traversal != (byte)Fdp.Toolkit.Navigation.TraversalKind.Climb) continue;
+                if (Vector2.Distance(here, new Vector2(wps[i].Position.X, wps[i].Position.Y)) > Fdp.Toolkit.Navigation.EarthworkClimbs.StartReachM) continue;
+                var climb = Fdp.Toolkit.Navigation.EarthworkClimbs.Begin(at, wps[i + 1].Position, nav.TrajectoryId, wps[i + 1].CumulativeDistance);
+                if (t_ctx is { } c) c.Commands.AddComponent(entity, in climb); else repo.AddComponent(entity, climb);
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13062</c> (A1, A3–A5; VT-11, VT-17) — one tick of the climb: he moves along it (<see cref="Fdp.Toolkit.Navigation.EarthworkClimbs.At"/>),
+        /// facing across, LOW (the first tick sets his stance crouched and un-acknowledges his stance request, so the stance system gives him the REQUESTED
+        /// one once the climb is over — the body reads no threat); at its end he stands on the link's far end, his move resumes there (the same trajectory:
+        /// its progress; a new order: from where he is) and the climb is removed. ⭐ Only his going down ends it early (A5): he stays where he is.
+        /// </summary>
+        private void StepClimb(EntityRepository repo, Entity entity, ref SimTransform tf, ref SimVelocity vel, ref NavState nav, float dt)
+        {
+            var c = repo.GetComponentRO<Fdp.Toolkit.Navigation.EarthworkClimb>(entity);
+            if (_health && !Fdp.Toolkit.Combat.Injury.IsInTheFight(repo, entity))
+            {
+                EndClimb(repo, entity);
+                vel.Linear = Vector3.Zero;
+                repo.SetComponent(entity, vel);
+                return;
+            }
+            if (c.Started == 0 && _stances && repo.HasComponent<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(entity))
+            {
+                ref var st = ref repo.GetComponentRW<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(entity);
+                st.CurrentStance = Fdp.Toolkit.Tkb.Domain.StanceId.Crouched;   // low: rolling over the lip / sliding down — never standing on it
+                if (repo.HasComponent<Hrot.MuscleCharacter.Animation.Components.StanceIntent>(entity))
+                    st.AckVersion = repo.GetComponentRO<Hrot.MuscleCharacter.Animation.Components.StanceIntent>(entity).Version - 1;   // the request applies again after the climb
+            }
+            var was = tf.Position.AsVector3;
+            float elapsed = c.Elapsed + MathF.Max(dt, 0f);
+            bool done = elapsed >= c.Duration;
+            var pos = done ? c.To : Fdp.Toolkit.Navigation.EarthworkClimbs.At(in c, elapsed / c.Duration);
+            var across = new Vector2(c.To.X - c.From.X, c.To.Y - c.From.Y);
+            tf.Position = pos;
+            if (across.LengthSquared() > 1e-6f) tf.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.Atan2(across.Y, across.X));
+            vel.Linear = dt > 0f ? (pos - was) / dt : Vector3.Zero;
+            vel.Angular = Vector3.Zero;
+            repo.SetComponent(entity, tf);
+            repo.SetComponent(entity, vel);
+            if (done)
+            {
+                EndClimb(repo, entity);
+                if (nav.Mode == KinematicsMode.CustomTrajectory && nav.TrajectoryId == c.TrajectoryId && nav.ProgressS < c.ProgressAtEnd)
+                {
+                    nav.ProgressS = c.ProgressAtEnd;   // A3 — the same move goes on from the link's far end
+                    repo.SetComponent(entity, nav);
+                }
+                return;
+            }
+            c.Elapsed = elapsed; c.Started = 1;
+            repo.SetComponent(entity, c);
+        }
+
+        private static void EndClimb(EntityRepository repo, Entity entity)
+        {
+            if (t_ctx is { } ctx) ctx.Commands.RemoveComponent<Fdp.Toolkit.Navigation.EarthworkClimb>(entity);
+            else repo.RemoveComponent<Fdp.Toolkit.Navigation.EarthworkClimb>(entity);
         }
 
         /// <summary>⭐ How close to a frame's deck a body must stand to be aboard it (m): the floor tolerance of a man's step.</summary>
@@ -1501,7 +1600,7 @@ namespace CarKinem.Systems
         {
             if (!repo.HasSingletonManaged<Fdp.Toolkit.Navigation.INavmeshProvider>()) return false;
             var mesh = repo.GetSingletonManaged<Fdp.Toolkit.Navigation.INavmeshProvider>()!;
-            uint layer = (uint)Fdp.Toolkit.Navigation.NavLayerSelection.For(repo, self, 0);
+            uint layer = (uint)Fdp.Toolkit.Navigation.NavLayerSelection.For(repo, self, MoveMask(repo, self));   // ⭐ CE-13062 (A2)
             Vector2 way = preferredVel.LengthSquared() > 1e-6f ? preferredVel : down - selfPos;
             if (way.LengthSquared() < 1e-6f) return false;
             way = Vector2.Normalize(way);

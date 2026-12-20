@@ -833,6 +833,11 @@ namespace Fdp.Core
         /// Fdp.Core.Tests, which never registers toolkit types.</summary>
         public const int Aboard = 196;
 
+        /// <summary><c>EarthworkClimb</c> — a man crossing an earthwork's edge on a climb link (out of / into a trench; <c>CE-13062</c>, V-trench design §9 VT-11).
+        /// 13 measured production-free on backend, behaviors, ui, coordinator, terrain and unreal-ig <c>2026-12-20</c> (the catalogue rail's FREE list + a per-branch
+        /// scan); its only other use is a test struct in Fdp.ModuleHost.Tests, which never registers it.</summary>
+        public const int EarthworkClimb = 13;
+
         /// <summary><c>ObstacleShape</c> — a static obstacle's box (length × width × height), the TKB's or a per-instance override
         /// (<c>CE-3136</c> P-7a O3).</summary>
         public const int ObstacleShape = 346;
