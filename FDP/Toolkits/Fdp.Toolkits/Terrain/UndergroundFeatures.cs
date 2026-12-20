@@ -121,8 +121,10 @@ namespace Fdp.Toolkit.Terrain
             return parts;
         }
 
-        /// <summary>The side dugout's measures (m): the passage's CLEAR width and the length of each stepped box past the doorway; the room's clear width (along the trench) and length (away from it).</summary>
-        public const float DugoutPassageWidth = 1.0f, DugoutBoxLength = 0.5f, DugoutRoomWidth = 4.0f, DugoutRoomLength = 3.0f;
+        /// <summary>The side dugout's measures (m): the passage's CLEAR width and the length of each stepped box past the doorway; the room's clear width (along the trench) and length (away from it).
+        /// ⭐ CE-3706 — the passage is 1.2 m (was 1.0): after the navmesh's 0.3 m agent erosion a 1.0 m passage keeps ~0.4 m, and on a trench DIAGONAL to the grid its walls rasterise as a voxel
+        /// staircase that shut it (📐 no route past the doorway at 10° / 33°); 1.2 m routes at every heading — the same rule as the underground post's stair (<see cref="PostStairWidth"/>, CE-3707).</summary>
+        public const float DugoutPassageWidth = 1.2f, DugoutBoxLength = 0.5f, DugoutRoomWidth = 4.0f, DugoutRoomLength = 3.0f;
 
         /// <summary>
         /// ⭐⭐ <c>CE-3602</c> (underground stage B2; 📄 DESIGN_Buried_Buildings_And_Moving_Rooms §6.1 AS BUILT) — the SIDE DUGOUT, rebuilt as BURIED corridor buildings (no carve, no thin roof): <paramref name="at"/> is a point ON a trench's line, <paramref name="headingDeg"/> the side it goes (compass, 0 = north).

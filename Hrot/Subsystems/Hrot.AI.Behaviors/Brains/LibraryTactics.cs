@@ -34,7 +34,7 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>The order's JSON IS <see cref="EqsTacticsParams"/>, flat, over the defaults (CE-2133).</summary>
         [BehaviorResolver(BehaviorNames.TakeCover)]
         public static unsafe void Resolve(string json, byte* memory, int capacity, EntityRepository world, Entity self)
-            => BehaviorParams.OverlayFlatAt<EqsTacticsParams>(json, memory, capacity);
+            => BehaviorParams.OverlayFlatAt<EqsTacticsParams>(json, memory, capacity, world, self);   // ⭐ CE-3713 — a 2-D point settled
 
         [Behavior(BehaviorNames.TakeCover, Classes = new[] { "Infantry", "SecurityForce" } /* CE-6558 */, Conduct = Fdp.Toolkit.Behavior.Conduct.SeeksCover,   /* CE-4621 M-3 (CD-1) */ Params = typeof(EqsTacticsParams), Description = "Moves to the nearest cover and stays in it.")]
         [BTreeDefinition(BehaviorNames.TakeCover, AssetId = "a2092000-0000-0000-0000-000000000001", Curated = true, Group = "Library/Combat",
@@ -65,7 +65,7 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>The order's JSON IS <see cref="EqsTacticsParams"/>, flat, over the defaults (CE-2133).</summary>
         [BehaviorResolver(BehaviorNames.FallBack)]
         public static unsafe void Resolve(string json, byte* memory, int capacity, EntityRepository world, Entity self)
-            => BehaviorParams.OverlayFlatAt<EqsTacticsParams>(json, memory, capacity);
+            => BehaviorParams.OverlayFlatAt<EqsTacticsParams>(json, memory, capacity, world, self);   // ⭐ CE-3713 — a 2-D point settled
 
         [Behavior(BehaviorNames.FallBack, Classes = new[] { "Infantry", "SecurityForce" } /* CE-6558 */, Conduct = Fdp.Toolkit.Behavior.Conduct.SeeksCover,   /* CE-4621 M-3 (CD-1) */ Params = typeof(EqsTacticsParams), Description = "Withdraws from the threat to a rearward position.")]
         [BTreeDefinition(BehaviorNames.FallBack, AssetId = "a2093000-0000-0000-0000-000000000001", Curated = true, Group = "Library/Movement",
@@ -182,7 +182,7 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>The order's JSON IS <see cref="ThreatCountParams"/>, flat, over the defaults (CE-2133).</summary>
         [BehaviorResolver(BehaviorNames.Sentry)]
         public static unsafe void Resolve(string json, byte* memory, int capacity, EntityRepository world, Entity self)
-            => BehaviorParams.OverlayFlatAt<ThreatCountParams>(json, memory, capacity);
+            => BehaviorParams.OverlayFlatAt<ThreatCountParams>(json, memory, capacity, world, self);   // ⭐ CE-3713 — a 2-D point settled
 
         [Behavior(BehaviorNames.Sentry, Classes = new[] { "Infantry", "SecurityForce" } /* CE-6558 */, Params = typeof(ThreatCountParams), Description = "Watches an area and engages what enters it.")]
         [BTreeDefinition(BehaviorNames.Sentry, AssetId = "a3079000-0000-0000-0000-000000000001", Curated = true, Group = "Library/Combat",

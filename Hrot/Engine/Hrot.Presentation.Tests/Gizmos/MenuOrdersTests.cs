@@ -394,7 +394,7 @@ public sealed class MenuOrdersTests : IDisposable
         Assert.Equal(_unit, order.Entity);
         Assert.Equal("Order.Move", order.IntentId);                    // ⭐ CE-2143 — the ORDER; the unit picks how
         Assert.Equal(Fdp.Toolkit.Behavior.Components.BehaviorOrigin.Operator, order.Origin);
-        Assert.Contains("\"Location\":[-40,120,0]", order.JsonParams);    // ⭐ S0 item 5: local metres [x, y, z] (the stub has no frame: x = the longitude field)
+        Assert.Contains("\"Location\":[-40,120]", order.JsonParams);    // ⭐ S0 item 5: local metres [x, y] (⭐ CE-3713: a 2-D click gives no height) (the stub has no frame: x = the longitude field)
     }
 
     // ── ⭐ CE-6500 (docs/designs/engineering/DESIGN_Bridge_Laying.md §13; NOTE_Backend_To_Ui_Bridge_Laying) — Lay bridge: ONE two-point pick ─────────────────
@@ -437,8 +437,8 @@ public sealed class MenuOrdersTests : IDisposable
         pick.Segment!.SetResult((new WorldPoint(80f, 50f, 0f), new WorldPoint(80f, 82f, 0f)));
         var order = Assert.Single(Published(mi));
         Assert.Equal((engineer, "Order.LayBridge"), (order.Entity, order.IntentId));
-        Assert.Contains("\"NearBank\":[80,50,0]", order.JsonParams);
-        Assert.Contains("\"FarBank\":[80,82,0]", order.JsonParams);
+        Assert.Contains("\"NearBank\":[80,50]", order.JsonParams);
+        Assert.Contains("\"FarBank\":[80,82]", order.JsonParams);
     }
 
     /// <summary>
@@ -661,7 +661,7 @@ public sealed class MenuOrdersTests : IDisposable
         var orders = new EntityOrders(_w, _map, geo: null);
         var sent = orders.Move(UnitId, x: 30f, y: -40f);
         Assert.True(sent.Accepted, sent.Detail);
-        Assert.Contains("\"Location\":[30,-40,0]", sent.JsonParams);
+        Assert.Contains("\"Location\":[30,-40]", sent.JsonParams);
 
         var refused = orders.Move(UnitId, lat: 50.0, lon: 14.0);
         Assert.Equal(OrderRefusal.BadRequest, refused.Refusal);

@@ -179,7 +179,7 @@ namespace Fdp.Toolkits.Tests.Replication
         [Fact]
         public void PointLink_ReadsTwoOrThreeNumbers_AndRefusesAnythingElse()
         {
-            Assert.Equal(new Vector3(30, -40, 0), (Vector3)Read<PointLink>("[30, -40]"));
+            Assert.Equal(new Vector3(30, -40, WorldPoint.HeightNotGiven), (Vector3)Read<PointLink>("[30, -40]"));   // ⭐ CE-3713 (R-3150) — [x, y]: the height NOT GIVEN
             Assert.Equal(new Vector3(30, -40, 2), (Vector3)Read<PointLink>("{\"Local\":[30, -40, 2]}"));
             Assert.Throws<JsonException>(() => Read<PointLink>("[1]"));
             Assert.Throws<JsonException>(() => Read<PointLink>("[1, 2, 3, 4]"));

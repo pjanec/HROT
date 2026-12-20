@@ -347,15 +347,50 @@ chosen by the mover's level; the flag clear keeps Z; no world keeps the point).
 ordered into the room under it was put on the ground over it (📐 `ug-underground-post`). As built: `ClassMoveOrders` → `CgfNodes.OrderMoveParams`
 (x, y, **z**) → `Action_WriteOrderMoveToChannel`; `CgfNodes.OrderDestination` — a given z ⇒ the surface at (x, y) nearest it, through
 `IWorldQuery.SurfaceZ`, sent as a real 3-D point (flag clear); z = 0 ⇒ the 2-D flag, as before. One channel write (`WriteMoveTo`) serves both nodes;
-the blueprint MoveTo node is unchanged. ⚠ **z = 0 still means "height not given" on ORDERS** (`OrderPoints.Of(Vector2)`, `PointLinkJsonConverter`,
-most operator picks) — the very encoding this section forbids below the order layer: **CE-3713**. Rails `OrderMoveHeightTests`.
+the blueprint MoveTo node is unchanged. ⛔ SUPERSEDED by CE-3713 (below): *"z = 0 ⇒ the 2-D flag"* and *"z = 0 still means 'height not given' on
+ORDERS"* — "not given" is now its own value. Rails `OrderMoveHeightTests`.
 
 ⭐⭐ **R-3150 (user, `2026-12-20`) — z = 0 can NOT mean "height not given", on orders or anywhere.** 🔒 *"Zero altitude cannot be the convention.
 There are few places on the earth where are even below the sea level."* — the Dead Sea shore, the Caspian coast, the Dutch polders: a real point
 at, or below, 0 m is ordinary. ⇒ "not given" needs its OWN encoding; the user's suggestion: *"a named constant for some very low negative number or
-something like that."* ⭐ Lean (CE-3713, terrain lane): ONE named constant in `Hrot.Core` (e.g. `OrderPoints.HeightNotGiven` = a large negative
-sentinel, compared exactly, never by `<`), written by every 2-D producer and `[x, y]` JSON, read by `CgfNodes.OrderDestination` instead of
-`z == 0`; ⚠ weigh it against a flag on the point (the sentinel is cheaper on the wire; a flag cannot be confused with a height).
+something like that."*
+
+⭐⭐ **CE-3713 — as built `2026-12-20` (terrain lane).** 🔒 User: *"Wouldn't sending the no height sentinel instead of 0 be closer to what it used
+to be before? I guess the order needs to resolve the missing height information on its own, as the interpretation might depend on the type of the
+order."* — and, of the two shapes offered: *"shared default with opt-out"*.
+
+```mermaid
+graph TD
+  P2["2-D producers: [x, y] JSON · OrderPoints.Of(Vector2) · the 2-D map pick (MenuOrders) · HTTP x/y and lat/lon · a crosshair point in the air"]
+  P3["3-D producers: [x, y, z] JSON (0 is real) · a crosshair HIT on a surface (PossessionStation.AimHit → CommandWheel / Designate)"]
+  W["PointLink.Local.Z = WorldPoint.HeightNotGiven (−1e7, compared exactly)"]
+  S["OrderPointHeights.Settle — the shared default: the surface at (x, y) nearest the unit (WorldQuery.HeightOr)"]
+  K["[KeepsHeightNotGiven] field — the order settles it itself (e.g. CgfNodes.OrderDestination: the surface nearest the mover)"]
+  R["the resolver's block: a real 3-D point"]
+  P2 --> W --> S --> R
+  W -.opt-out.-> K --> R
+  P3 --> R
+  subgraph "where Settle runs — every behaviour's parse"
+    F1["BehaviorParams.FromBlockResolver / …Source (183 typed resolvers)"]
+    F2["BehaviorParams.OverlayFlatAt(…, world, self) (raw C# resolvers)"]
+    F3["the blueprint emitter's ParseParams (an asset with a point parameter)"]
+  end
+```
+
+*What the picture shows that prose hid:* "not given" is settled in ONE place that every parse passes through, so a new behaviour cannot forget it;
+the per-order meaning lives on the FIELD, not in 44 resolvers.
+
+| piece | where |
+|---|---|
+| the value | `WorldPoint.HeightNotGiven` / `IsHeightGiven` / `HasHeight` (`Fdp.Core`) — ⛔ never compared with `<` |
+| the wire | `Links.ReadLocal` reads `[x, y]` as it; `WriteLocal` writes it back as `[x, y]` — `[x, y, 0]` stays a real 0 |
+| the default | `OrderPointHeights.Settle` (`Fdp.Toolkits/World`): a cold-path reflection walk with a cached plan per DTO type (lists, arrays and nested DTOs included); no world ⇒ 0 |
+| the opt-out | `[KeepsHeightNotGiven]` on the field; `CgfNodes.OrderDestination` and the two "Z 0 from a squad report" sites (`DefencePlan.Grounded`, `SuppressBehavior.AimAtReported`) read the value too |
+| the safety net | `CE3713_A2DPoint_NeverReachesABehaviourAsTheSentinel…`: every registered behaviour is handed `[x, y]` for every point field; a block still holding the value fails, naming it (📐 41 before, 0 after) |
+
+⚠ **What stays 0-means-ground, outside orders** — squad contact reports (`DefencePlan`, `Suppress`: *"a reported post is 2-D — its Z is 0"*) still
+write 0; they are not order points and the two readers accept both. ⛔ Rejected: a flag beside the point (every DTO and the wire would grow; the
+value cannot be confused with a real height anywhere on Earth); settling in each of the 44 resolvers (86 copies, and a new behaviour could forget).
 
 **Q2 — moved onto `IWorldQuery`:**
 

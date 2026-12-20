@@ -4,7 +4,7 @@
  "golden": {"every": 10},
  "expect": [
   {"name": "the sector works: the defence opens fire as the enemy comes round the corner (before 100 s; a TIMING row, R-3130 — widened from 90 s on 2026-12-20: the first shot moved to 90.08 s once the defence stopped posting in rooms, DA-105b) — Squad 1's B Team Leader", "on": "shot", "by": "Infantry Squad 1 B Team Leader", "before": 100},
-  {"name": "the enemy never gets to the far crossroads (Squad 2's Leader never within 12 m of it)", "never": {"on": "near", "who": "Infantry Squad 2 Leader", "point": [650, 650, 0], "within": 12}},
+  {"name": "the enemy never gets to the far crossroads (Squad 2's Leader never within 12 m of it)", "never": {"on": "near", "who": "Infantry Squad 2 Leader", "point": [650, 650], "within": 12}},
   {"name": "the enemy fires back: Squad 2's Leader", "on": "shot", "by": "Infantry Squad 2 Leader"},
   {"name": "the defence draws blood: one of Squad 2's men is down (health 7 or less = 30%)", "on": "field", "who": "*Squad 2 ", "path": "Health.Current", "op": "<=", "value": 7},
   {"name": "and loses a man too: one of Squad 1's men is down", "on": "field", "who": "*Squad 1 ", "path": "Health.Current", "op": "<=", "value": 7}

@@ -292,7 +292,7 @@ namespace Fdp.Toolkit.Terrain.Tests
             var room = Assert.Single(recs, r => r.Label.EndsWith("/room"));
             var door = room.Panels.SelectMany(p => p.Openings.Select(o => (p, o))).Single(t => t.o.Kind == "door");
             Assert.True(MathF.Abs(door.p.A.Y - door.p.B.Y) < 0.01f, "the door is in the trench-side (east-west) wall");
-            Assert.Equal(1.0f, door.o.Width, 2);
+            Assert.Equal(FeatureExpander.DugoutPassageWidth, door.o.Width, 2);   // the room's door is the passage's width (⭐ CE-3706: 1.2 m)
             Assert.Equal(TerrainBuildingExpander.PassableHeadroom, door.o.Head - door.p.Base, 2);
             foreach (var box in recs.Where(r => !r.Label.EndsWith("/room")))
                 Assert.DoesNotContain(box.Panels, p => MathF.Abs(p.A.Y - p.B.Y) < 0.01f && MathF.Abs(p.A.X - p.B.X) > 0.5f);   // nothing east-west across the north-going passage

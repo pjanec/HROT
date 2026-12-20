@@ -40,9 +40,7 @@
     "who": "Blue Runner",
     "point": [
      1460.2,
-     818.2,
-     0
-    ],
+     818.2],
     "within": 4
    }
   },
@@ -53,9 +51,7 @@
     "who": "Blue Runner",
     "point": [
      1631.4,
-     888.8,
-     0
-    ],
+     888.8],
     "within": 4
    }
   },
@@ -66,9 +62,7 @@
     "who": "Blue Runner",
     "point": [
      1802.6,
-     959.4,
-     0
-    ],
+     959.4],
     "within": 4
    }
   },
@@ -79,9 +73,7 @@
     "who": "Blue Runner",
     "point": [
      1973.7,
-     1030.0,
-     0
-    ],
+     1030.0],
     "within": 4
    }
   },
@@ -103,9 +95,7 @@
     "who": "Tank Across Ditch",
     "point": [
      1063.0,
-     2386.2,
-     0
-    ],
+     2386.2],
     "within": 2
    }
   },
@@ -116,9 +106,7 @@
     "who": "Tank Across Ditch",
     "point": [
      1083.0,
-     2387.9,
-     0
-    ],
+     2387.9],
     "within": 2
    }
   },
@@ -129,9 +117,7 @@
     "who": "Tank Across Ditch",
     "point": [
      1103.0,
-     2389.6,
-     0
-    ],
+     2389.6],
     "within": 2
    }
   },

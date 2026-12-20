@@ -490,6 +490,14 @@ internal static class InstanceEmitter
         e.WriteLine("p = default;");
 
         EmitParamsDefaultsAndOverlay(e, asset);
+        // ⭐ CE-3713 (R-3150) — a 2-D point parameter ([x, y]) gets its height the way every typed resolver's does: the shared default
+        //   (Fdp.Toolkit.World.OrderPointHeights), the surface nearest the unit. Emitted only for an asset with a point parameter.
+        foreach (var f in asset.Parameters)
+            if (CSharpType(f.Type) == "global::Fdp.Toolkit.Replication.PointLink")
+            {
+                e.WriteLine("global::Fdp.Toolkit.World.OrderPointHeights.Settle(ref p, world, self);   // CE-3713 — a 2-D point's height");
+                break;
+            }
         e.Outdent();
         e.WriteLine("}");
         e.WriteLine();

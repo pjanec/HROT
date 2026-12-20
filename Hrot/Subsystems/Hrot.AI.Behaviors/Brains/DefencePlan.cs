@@ -463,9 +463,9 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>⭐ <c>CE-8322</c> — the defilade test's heights: the enemy's eye over his ground, a crouched man's middle over the spot's (m).</summary>
         public const float DefiladeEyeMetres = 1.6f, DefiladeBodyMetres = 0.9f;
 
-        /// <summary>⭐ <c>CE-8322</c> — a 2-D point (Z 0) on the ground near <paramref name="zHint"/>; a point with a height as given.</summary>
+        /// <summary>⭐ <c>CE-8322</c> — a 2-D point (Z 0 from a squad report, or CE-3713's order sentinel <see cref="Fdp.Core.WorldPoint.HeightNotGiven"/>) on the ground near <paramref name="zHint"/>; a point with a height as given.</summary>
         private static Vector3 Grounded(Fdp.Toolkit.World.IWorldQuery query, Vector3 p, float zHint)
-            => p.Z != 0f ? p : query.TryStandAt(p.X, p.Y, zHint, out float z) ? p with { Z = z } : p with { Z = zHint };
+            => p.Z != 0f && Fdp.Core.WorldPoint.IsHeightGiven(p.Z) ? p : query.TryStandAt(p.X, p.Y, zHint, out float z) ? p with { Z = z } : p with { Z = zHint };
 
         /// <summary>The asks' child sensors of <paramref name="carrier"/> go (a plan abandoned mid-stage).</summary>
         public static void Abandon(EntityRepository world, Entity carrier, ref DefenceAsk ask)

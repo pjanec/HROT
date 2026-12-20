@@ -365,7 +365,8 @@ FROM — a man stepping down under a ceiling has it over his head before he step
 
 | piece | as built (`FeatureExpander.SideDugout`, `UndergroundFeatures.cs`) |
 |---|---|
-| form | six BURIED corridor boxes (1.0 m clear) and the room; ⛔ no carve, no board slab, no thin roof (the v1 parts and `SideDugoutLength / Depth / DigMargin` are deleted) |
+| ⭐ the passage width (CE-3706, terrain `2026-12-20`) | **1.2 m clear** (was 1.0; the room's door follows it). 📐 On a trench DIAGONAL to the height grid (10° / 33°) a 1.0 m passage had no route past the doorway: after the navmesh's 0.3 m agent erosion it keeps ~0.4 m, and its walls rasterise as a voxel staircase that shut it. 1.2 m routes at every heading — the underground post's stair rule (CE-3707). A layout from the CARVED V's edge (the V is wider on a diagonal) was tried and removed: not load-bearing once the passage is 1.2 m. Rail: `CE3705_*` at 10° / 33° / 45° |
+| form | six BURIED corridor boxes (⛔ SUPERSEDED: 1.0 m clear — now 1.2, row above) and the room; ⛔ no carve, no board slab, no thin roof (the v1 parts and `SideDugoutLength / Depth / DigMargin` are deleted) |
 | the notch | the two steps (0.25 m treads) lie between the boards' edge and the V's top edge: their ceilings are over the ground, so they are bare (no walls) and the V's wall is cut over them — an open notch; the top of the trench wall stays whole |
 | ⭐ the headroom rule (CE-3704) | each box's ceiling = 2.1 m over the HIGHER of its floor and the previous box's. ⛔ SUPERSEDED (the first WIP): 2.1 m over each box's own floor, with the first step straight under the lintel — 1.75 m from that step to the lintel, and the navmesh (1.8 m from the higher floor to the lower roof) joined them only at lucky voxel heights: the route existed at ground 2.0 m and not at 1.45 / 2.05 / 2.1 / 2.15 / 2.3 |
 | heights | relative to the natural ground AT the trench point: −1.85, −2.2 (notch) · −2.2 doorway · −2.5, −2.8, −3.1 · room −3.1 |

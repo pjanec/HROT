@@ -209,8 +209,8 @@ def agg_march_mounted(route_length=None, depth=None, speed=None):
                       "a start-frame jitter, finding F-13), so the conditions judge it.",
               "runFor": 150, "golden": False, "expect": [
         field("it routes by the roads (a planner's route, not the straight leg)", "Blue Mounted Platoon", "UnitRoute.Backend", "!=", "", before=10),
-        never("it never enters the wood (west half)", {"on": "near", "who": "Blue Mounted Platoon", "point": [70, 340, 0], "within": 45}),
-        never("it never enters the wood (east half)", {"on": "near", "who": "Blue Mounted Platoon", "point": [130, 340, 0], "within": 45}),
+        never("it never enters the wood (west half)", {"on": "near", "who": "Blue Mounted Platoon", "point": [70, 340], "within": 45}),
+        never("it never enters the wood (east half)", {"on": "near", "who": "Blue Mounted Platoon", "point": [130, 340], "within": 45}),
         ] + arrive}
     write(s, "test-town", desc, checks)
 
@@ -536,7 +536,7 @@ def agg_mixed_company_attack():
         never("the stochastic platoon is never given a physical play", {"on": "task", "who": "Blue Stochastic Platoon", "is": ["PlatoonAttack", "PlatoonDefend", "PlatoonSupportByFire", "CompanyAttack"]}),
         never("a physical platoon is never given a stochastic play", {"on": "task", "who": "Blue 1st Platoon", "is": ["StochasticUnitAttack", "StochasticUnitDefend", "StochasticUnitMove"]}),
         never("... nor the other", {"on": "task", "who": "Blue 2nd Platoon", "is": ["StochasticUnitAttack", "StochasticUnitDefend", "StochasticUnitMove"]}),
-        {"name": "the stochastic platoon reaches Objective 1", "on": "near", "who": "Blue Stochastic Platoon", "point": pt((425, 425)), "within": 80, "before": 225},
+        {"name": "the stochastic platoon reaches Objective 1", "on": "near", "who": "Blue Stochastic Platoon", "point": pt((425, 425))[:2], "within": 80, "before": 225},
         field("the objective is held (25 men inside)", "Blue holds Objective 1", "ObjectiveStatus.State", "==", "Achieved", before=225),
     ]}
     write(s, "demo-city", desc, checks)
@@ -572,7 +572,7 @@ def child_rows(unit_name, unit_guid, n, centre, within, after, label, slots=None
     if centre is None:
         return rows
     for k in range(n):
-        r = {"name": f"{label}: {child_name(unit_name, slots[k])} stands within {within} m of the unit's place", "on": "near", "who": child_name(unit_name, slots[k]), "point": pt(centre), "within": within, "after": after}
+        r = {"name": f"{label}: {child_name(unit_name, slots[k])} stands within {within} m of the unit's place", "on": "near", "who": child_name(unit_name, slots[k]), "point": pt(centre)[:2], "within": within, "after": after}
         if before is not None:
             r["before"] = before
         rows.append(r)
@@ -598,7 +598,7 @@ def squad_rows(platoon_name, platoon_guid, after, label, squads=(1, 2, 3), befor
             r["before"] = before
         rows.append(r)
         if centre is not None:
-            n = {"name": f"{label}: {child_name(platoon_name, k)} stands within {within} m of the platoon's place", "on": "near", "who": child_name(platoon_name, k), "point": pt(centre), "within": within, "after": after}
+            n = {"name": f"{label}: {child_name(platoon_name, k)} stands within {within} m of the platoon's place", "on": "near", "who": child_name(platoon_name, k), "point": pt(centre)[:2], "within": within, "after": after}
             if before is not None:
                 n["before"] = before
             rows.append(n)
@@ -638,7 +638,7 @@ def agg_split_on_contact(probe=False):
         field("the handover: the platoon is Physical", U, "AggregateUnit.Resolution", "==", "Physical", after="band", before="band+20"),
         field("CE-8307: its roster is its 3 squads - not 30 men", U, "UnitRoster.Count", "==", 3, after="handover", before="handover+3"),
         field("the slot table is untouched by the split (30 men up)", U, "UnitSlotTable.Slots.*.Health", ">=", 0.5, where=LIVE, elements=30, atEnd=True),
-        never("the patrol never comes within the forced range (300 m): this is the planned path, not C-7", {"on": "near", "who": "Red Patrol Leader", "point": pt((300, 300)), "within": 300}),
+        never("the patrol never comes within the forced range (300 m): this is the planned path, not C-7", {"on": "near", "who": "Red Patrol Leader", "point": pt((300, 300))[:2], "within": 300}),
         never("F-23: with the patrol parked 200 m off (inside the 800 m merge line, its men in contact) the platoon never merges back", {"on": "field", "who": U, "path": "AggregateUnit.Resolution", "op": "==", "value": "Stochastic"}, after="handover+1"),
     ] + squad_rows(U, pl, "handover", "split", before="handover+3", centre=(300, 295), within=25) + [
         field(f"CE-8307: the squad {child_name(U, k)} is a STOCHASTIC unit at the handover", child_name(U, k), "AggregateUnit.Echelon", "==", 0, after="handover", before="handover+3") for k in (1, 2, 3)
@@ -657,7 +657,7 @@ def agg_split_on_contact(probe=False):
                       "merge beyond band + lead + 200 m = 800 m, F-23). The squads stand at the centroid of their men's fallback posts (D-P5: rows of 12 across the heading). A rifle platoon (305) has no vehicles. "
                       "Children by NAME (F-22, R-8349; R-8385): squads <platoon>/<s>, men <platoon>/<s>/<n>, listed in `later`.",
               "runFor": 150, "golden": {"every": 25}, "later": child_names(U, range(1, 4)) + [m for k in (1, 2, 3) for m in squad_men(U, k)],
-              "anchors": {"band": {"on": "near", "who": "*Red Patrol", "point": pt((300, 300)), "within": 600},
+              "anchors": {"band": {"on": "near", "who": "*Red Patrol", "point": pt((300, 300))[:2], "within": 600},
                           "handover": {"on": "field", "who": U, "path": "AggregateUnit.Resolution", "op": "==", "value": "Physical"}},
               "expect": rows}
     if probe:
@@ -696,7 +696,7 @@ def agg_platoon_splits_into_squads(probe=False):
                       "steps with the same bands, so with the patrol inside 600 m they split at once (D-P7 'quickly'). Children by NAME (F-22, R-8385): squads <platoon>/<s>, men <platoon>/<s>/<n>; "
                       "the rows pin the first and last man of each squad.",
               "runFor": 90, "golden": {"every": 15}, "later": S + [m for k in (1, 2, 3) for m in squad_men(U, k)],
-              "anchors": {"band": {"on": "near", "who": "*Red Patrol", "point": pt((300, 300)), "within": 600},
+              "anchors": {"band": {"on": "near", "who": "*Red Patrol", "point": pt((300, 300))[:2], "within": 600},
                           "handover": {"on": "field", "who": U, "path": "AggregateUnit.Resolution", "op": "==", "value": "Physical"}},
               "expect": rows}
     if probe:
@@ -826,7 +826,7 @@ def agg_merge_back(probe=False, PIN=250):
     rows = [
         field("contact: the platoon splits (the patrol 550 m off)", U, "AggregateUnit.Resolution", "==", "Physical", before=15),
         field("merged back: contact ends (the patrol walks away past the merge line, 800 m, and 30 s pass unobserved), the men merge", U, "AggregateUnit.Resolution", "==", "Stochastic", after=20, before=PIN - 5),
-        never("F-23: not before the patrol is past the 800 m merge line (band 400 + lead 200 + margin 200)", {"on": "near", "who": "*Red Patrol", "point": pt((300, 300)), "within": 800},
+        never("F-23: not before the patrol is past the 800 m merge line (band 400 + lead 200 + margin 200)", {"on": "near", "who": "*Red Patrol", "point": pt((300, 300))[:2], "within": 800},
               after="merged back: contact ends (the patrol walks away past the merge line, 800 m, and 30 s pass unobserved), the men merge"),
         field("the merge kept every loss (the table at the end is the merged one - a split never writes it): the 3 dead slots are down", U, "UnitSlotTable.Slots.*.Health", "<", 0.5, where=LIVE, elements=3, atEnd=True),
         never("... never a 4th (no man lost or invented by the round trip)", {"on": "field", "who": U, "path": "UnitSlotTable.Slots.*.Health", "op": "<", "value": 0.5, "where": LIVE, "elements": 4}),
@@ -853,7 +853,7 @@ def agg_merge_back(probe=False, PIN=250):
     if probe:
         probe_ids(checks, 1000, 1000, [field(f"phys after {a}", U, "AggregateUnit.Resolution", "==", "Physical", after=a) for a in (0, 10, 60, 120, 130, 160, 200, 240)]
                   + [field(f"stoch after {a}", U, "AggregateUnit.Resolution", "==", "Stochastic", after=a) for a in (5, 60, 120, 130, 160, 200, 240, 255)]
-                  + [{"name": f"patrol within {r} after 100", "on": "near", "who": "*Red Patrol", "point": pt((300, 300)), "within": r, "after": 100} for r in (600, 650, 700)]
+                  + [{"name": f"patrol within {r} after 100", "on": "near", "who": "*Red Patrol", "point": pt((300, 300))[:2], "within": r, "after": 100} for r in (600, 650, 700)]
                   + [field(f"id {k} child after {a}", str(k), "AggregateChild.Held", "==", 0, after=a) for a in (0, 130, 250) for k in (1009, 1035, 1036, 1062, 1063, 1089)])
     write(s, "berlin", desc, checks)
     return pl
