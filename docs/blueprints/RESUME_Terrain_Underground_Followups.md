@@ -33,8 +33,8 @@ Written by the backend session that built underground stage B (now on `backend`,
 |---|---|
 | CE-3709 | ✅ `44a706587` — the monotone partition (BakeFormat 2); scenario set §3 9/9 |
 | CE-3706 | ✅ `44a706587` — the side dugout's passage 1.2 m; scenario set §3 9/9 |
-| CE-3712 | ✅ code `3ca9a91e2` (`AnchorSpec.NearHolds`, `dz`; 24 `[x, y, 0]` rows made 2-D) — 16 scenarios run: 9 pass; ⏳ 7 red under an A/B at `9a525ec874` (`agg-merge-back`, `agg-platoon-splits-into-squads`, `agg-split-on-contact`: the platoon never splits; `tut-2` / `tut-4` / `tut-4b`: outcome rows; `front-line-terrain`: the first-use import was cut by a heartbeat ejection) — CE-3712 itself touches no simulation |
-| CE-3713 | ✅ code (user: *"shared default with opt-out"*) — `WorldPoint.HeightNotGiven`; `[x, y]` ⇄ it; `OrderPointHeights.Settle` in every parse (typed, raw, blueprint-emitted), opt-out `[KeepsHeightNotGiven]`; 2-D producers send `[x, y]`, a crosshair HIT keeps its height. Safety net 41 → 0. 📄 [DESIGN_World_Query_Seam §5c](../DESIGN_World_Query_Seam.md). ⏳ the order scenarios |
+| CE-3712 | ✅ code `3ca9a91e2` (`AnchorSpec.NearHolds`, `dz`; 24 `[x, y, 0]` rows made 2-D) — 16 scenarios run: 9 pass; the 7 reds, A/B at base `9a525ec874`: 5 red there too (the three `agg-*` splits, `tut-2`, `tut-4`); `tut-4b` → **CE-5067** (the monotone partition, CE-3709: line squads fire at 153 s vs 67 s — a realism look owed); `front-line-terrain` → **CE-5066** (a first-use import ejects the editor node) |
+| CE-3713 | ✅ code (user: *"shared default with opt-out"*) — `WorldPoint.HeightNotGiven`; `[x, y]` ⇄ it; `OrderPointHeights.Settle` in every parse (typed, raw, blueprint-emitted), opt-out `[KeepsHeightNotGiven]`; 2-D producers send `[x, y]`, a crosshair HIT keeps its height. Safety net 41 → 0. 📄 [DESIGN_World_Query_Seam §5c](../DESIGN_World_Query_Seam.md). order scenarios at HEAD `8619822f7`: 5/8 pass (`ug-underground-post`, `ug-tunnel-under-river`, `front-trench-move`, `agg-march-mounted`, `agg-mixed-company-attack`); `tut-2` base red, `tut-4b` CE-5067 (unchanged by CE-3713: 153.28 s before and after), `front-line-terrain` CE-5066 |
 
 ## 2. The four tasks
 
