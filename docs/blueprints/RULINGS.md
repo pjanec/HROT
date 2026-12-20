@@ -2066,4 +2066,8 @@ R-4312 | docs/blueprints/batches/HANDOFF_Coordinator_To_Behaviors_Fire_Control_A
 R-4313 | docs/blueprints/batches/HANDOFF_Coordinator_To_Behaviors_Fire_Control_And_Diverted_Backend_Work.md | Let's use cabin with the remote weapon station
 R-4314 | docs/blueprints/batches/HANDOFF_Coordinator_To_Behaviors_Fire_Control_And_Diverted_Backend_Work.md | its unstaryed tasks can be diverted to behaviors as well
 R-4315 | docs/designs/training/DESIGN_Fire_Control_Missile_Training.md | both cabin mouted launcher as well as dismounted tripods
+R-4420 | docs/designs/modern-front/DESIGN_Drone_War_Behaviours.md | Those drones are quadrocopters, pretty small and almost impossible to hit at larger distances
+R-4421 | docs/designs/modern-front/DESIGN_Combat_Ugv.md | gun robot `1.1.0.50.200.0.0`, kamikaze robot `1.1.0.50.201.0.0`
+R-4422 | docs/designs/modern-front/DESIGN_Drone_War_Behaviours.md | the drones are often used for going inside the buildings and observing or maybe even attacking there
+R-4423 | docs/designs/modern-front/DESIGN_Drone_War_Behaviours.md | I would like our solution architecturally support both modes
 ```
