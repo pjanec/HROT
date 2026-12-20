@@ -98,6 +98,11 @@ slide: `mgmt-dark/09-proven-not-promised.svg`
 
 All of this is proven, not promised. There are hundreds of scenarios judged by machine, tens of thousands of automated tests, and more than a hundred capabilities built and proven. Every scenario gives the same result whether it runs on one thread, four or eight. Each scenario states what must happen, and the machine checks it every night. And a misbehaving run is simply a recording that anyone can open and replay.
 
+### M10 · Built for development with AI agents
+slide: `mgmt-dark/10-built-for-ai-agents.svg`
+
+HROT was built from the ground up to be developed with AI agents. When an agent adds a feature or a new behaviour, it ships the feature's own unit tests and feature scenarios, and then the whole suite runs, every old scenario included. If the change breaks something that already worked, its scenarios turn red at once, so nothing breaks unnoticed. That makes the engine easy and safe to extend, cheap to maintain, and quick to grow: new features and behaviours are integrated in days, not months.
+
 ---
 
 ## Part 2: the deep dive
