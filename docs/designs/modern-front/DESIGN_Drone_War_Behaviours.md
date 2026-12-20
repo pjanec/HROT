@@ -2,7 +2,7 @@
 state: LIVE
 updated: 2026-12-20
 build-state: DESIGN — DW-1…DW-8 APPROVED (R-4408, user `2026-12-17`: "Agreed."); §12.1 the drone team post — DW-9…DW-12 APPROVED as ONE entity (R-4409, user: "The one block drone team post is approved. It should be one entity."); dispatched: backend CE-13023…CE-13027, behaviors CE-13028…CE-13034, unreal-ig CE-13035; not dispatched
-current-answer: §14 coordinated drone strikes, the drone HQ, piloted and autonomous swarms (R-4423) · §13 drones inside buildings + no dodge (R-4422) · §6.4 the one gate for every shot at an aircraft + the quadcopter reach (R-4420) · §6.3 a drone and a ground fight at once (R-4416) · §12 the drone team's position (targets for the drones) · §1 goal · §2 module diagram · §3 classes · §4 the behaviour catalogue · §5 the drones' state machines · §6 the soldier's · §7 the kill chain · §8 decisions · §9 perception and type data · §10 scenarios · §11 build order
+current-answer: §14.10 drones as a stock, a strike group created per strike (DW-27…DW-29, supersedes DW-21) · §14 coordinated drone strikes, the drone HQ, piloted and autonomous swarms (R-4423) · §13 drones inside buildings + no dodge (R-4422) · §6.4 the one gate for every shot at an aircraft + the quadcopter reach (R-4420) · §6.3 a drone and a ground fight at once (R-4416) · §12 the drone team's position (targets for the drones) · §1 goal · §2 module diagram · §3 classes · §4 the behaviour catalogue · §5 the drones' state machines · §6 the soldier's · §7 the kill chain · §8 decisions · §9 perception and type data · §10 scenarios · §11 build order
 stale-below: nothing
 supersedes: IDEA_Drones_Hide_Spot_Fire.md (the idea, its independent review §8 and the user's revisions are folded in here)
 known-rot: §6 assumed every shot at a drone goes through EngageAircraft / ShelterFromAir — measured `2026-12-20` (CE-13075) the firefight target lock fires at drones too, with no drone gate; §6.4 records it
@@ -634,7 +634,7 @@ is layer ③ alone.*
 |---|---|---|---|
 | **DW-19** | **the attack choice by the vehicle's state**: a MOVING vehicle ⇒ STOP it — low from its side or rear onto the running gear or the engine; a STOPPED or disabled one ⇒ FINISH it — the engine deck, the turret top, an open hatch — or switch target; ONE pure `DroneAttackPlan`, used by a lone FPV (CE-13032 / CE-13034) and by the group | the sources' pattern; the zones exist (`bodies.json`) | "always the tracks" (a stopped tank needs another shot) · a random part |
 | **DW-20** | **`DroneStrike`, a play on `SquadManeuverRunner`**: Assemble (each drone to a standoff point on its own bearing) → Stop → Assess (a recon drone, or the impacts) → Finish or Retarget; two timings — **converge** (all within ~1 s from ≥ 2 bearings: it splits the defenders' fire, R-4420) and **sequence** (stop, assess, finish); roles stopper · finisher · watcher | the squad runner already partitions members, orders each and advances by phases | a new drone coordinator beside the squad runner (a second copy) |
-| **DW-21** | **the drone HQ is whatever holds the stock** — the post today; a launcher vehicle, ship or aircraft later; it is the group's commander; a strike is a play of that standing unit, ⛔ no group created per order | one HQ concept for every launcher; the stock stays authored (CE-7026) | a group spawned per order (runtime creation) |
+| ~~**DW-21**~~ | ⛔ **SUPERSEDED by DW-27 / DW-28 (§14.10, user `2026-12-20`)** — was: *the drone HQ is whatever holds the stock; a strike is a play of that standing unit, no group created per order* — it could not run two strikes at once and made a scenario author every drone | | |
 | **DW-22** | **pilot seats**: a piloted HQ type declares its pilots (e.g. 3) = how many drones fly at once; ⛔ no operator entities — link, battery and jamming are already the drone's; a player may take a seat through the drone ground station | each FPV needs its own pilot; per-drone limits already live on the drone | an operator entity per drone · one operator flying all |
 | **DW-23** | **the control model is DATA** — `Piloted · Supervised · Autonomous` on the HQ / drone type: seats, link source, reaction delay, link-loss policy, recognition; one parameter set, ⛔ no second behaviour per mode | the user: support both, share the code | a swarm behaviour beside the piloted one |
 | **DW-24** | **the link source generalised**: the HQ's position (today), a relay (a vehicle, another drone), a satellite (no range, a latency, jammed only by a satcom / GNSS jammer); `RemoteLinks.Of` already takes a station point and a range — the control model supplies them | the seam exists | a satellite special case inside the drone |
@@ -754,3 +754,73 @@ graph TD
 | 4 | **CE-13085** | behaviors | DW-20…DW-22 `DroneStrikePlay`; the drone team becomes the HQ running plays with its seats (`DroneTeam` / `DroneOperator` folded in) | CE-13084, CE-13027 |
 | 5 | **CE-13086** | behaviors | DW-23 / DW-25 the control model's reads in the play and the drone (link-loss policy, autonomy, recognition) | CE-13083, CE-13085 |
 | 6 | **CE-13087** | behaviors | the scenarios of §14.8 | CE-13082…13086, CE-13023 |
+
+### 14.10 Drones are a STOCK; a strike CREATES its group *(DW-27…DW-29, R-4424 — supersedes DW-21)*
+
+🔒 **User, `2026-12-20`:** *"How can we repeat the attack with another set of drones if no group is created per order? How do we create a new
+group?"* · *"the drones are expendables like ammo, and we certainly do not want to define each individual small drone entity in a scenario when we
+can just say how many drones of what types are available at the operator post or at launch platform, create the individual drone entities in the
+group when the play starts"*
+
+| what it rests on | code — how it IS | design basis |
+|---|---|---|
+| a unit runs ONE play at a time | ✅ `SquadManeuverRunner.cs:415` (`squad0.ManeuverKind = play.ManeuverKind`) | ✅ Squad_Tactics |
+| ⭐ a GROUP is already created at run time and given a play once it exists | ✅ `OneManCommand` (CE-2375): an `EntityCreationRequest` for a squad, the man assigned under it, the play given when it exists on the node (`OneManCommand.cs:37-54`) | ✅ AQ104 §7.3a, R-2081 — *"creating an entity is a cross cluster operation … nothing local and immediate"* |
+| a brain asks for several entities as ONE request | ✅ `MacroInsertion` / `MacroInstanceRequest` (CE-4765): a macro instance expands into its entities | ✅ Training_Data_And_Rules §40 |
+| today's drones are AUTHORED, one entity each | ✅ `DroneOperatorBehavior.cs:39` (CE-7026, the R-7007 deviation: "no runtime creation") | ⛔ superseded here by the user |
+
+| # | decision | why | rejected |
+|---|---|---|---|
+| **DW-27** | **drones are a STOCK, like ammunition**: an HQ / launcher type carries `DroneStockDto` (drone type ⇒ count) — the scenario authors counts, never drone entities; the live count is unmanaged state on the HQ (recorded, like `WeaponState.Ammo`) | the user: expendables | authoring every drone (today's CE-7026 stock) |
+| **DW-28** | **a strike CREATES its group**: the HQ answers a request by asking ONE creation — a strike group (a unit) with N drones of the chosen types beside the launcher (`EntityCreationRequest`, the `OneManCommand` pattern; a macro-style request when it helps) — the stock falls by N; once the group exists on the node it is given `DroneStrike`; its HQ stays the launcher (the link source, the seats) | the group machinery exists; every strike is its own group ⇒ strikes run in PARALLEL and repeat freely | flights authored under the HQ (they cap parallel strikes and still need authoring) · one HQ play juggling targets |
+| **DW-29** | **the group's life**: the play ends ⇒ the group dissolves; a drone that lands unused goes back into the stock (the entity removed, the count +1); a spent drone (burst, shot down) is simply gone; creation is ASYNCHRONOUS — the HQ marks the request pending and waits, as `OneManCommand` does; piloted seats count drones in the air across ALL the HQ's groups | the ELM owns creation and removal; replay records both | synchronous local creation (forbidden: cross-cluster) |
+
+⭐ **Kept from §14.2–§14.9:** the three layers, the control model (DW-23), `DroneAttackPlan`, the play — only WHO the group is and where its drones
+come from changed. ⭐ An authored drone still works (a tutorial, a trainee's drone on a ground station) — a stock is the default for AI drone teams.
+
+```mermaid
+classDiagram
+  class DroneHq { <<role of an existing unit>> post, launcher vehicle, ship, aircraft }
+  class DroneStockDto { <<NEW TKB data>> drone type to count }
+  class DroneStock { <<NEW unmanaged, recorded>> live counts on the HQ }
+  class StrikeGroup { <<runtime UnitEntity>> created per strike, dissolved after }
+  class EntityCreationRequest { <<existing>> the one creation path }
+  class OneManCommand { <<existing pattern>> request a unit, give it a play once it exists }
+  class DroneStrikePlay { <<NEW play>> run by the StrikeGroup }
+  class DroneControlDto { <<NEW TKB data>> on the HQ - seats, link source }
+  DroneHq --> DroneStockDto : its type
+  DroneHq --> DroneStock : live
+  DroneHq ..> EntityCreationRequest : a group and N drones
+  DroneHq ..> OneManCommand : the same pattern
+  StrikeGroup --> DroneStrikePlay : runs
+  StrikeGroup --> DroneHq : its HQ - link and seats
+  DroneHq --> DroneControlDto
+```
+
+*What the picture shows that prose hid: the HQ keeps the stock, the link and the seats; the group is a short-lived unit that only runs the play —
+so two requests make two groups, side by side.*
+
+```mermaid
+sequenceDiagram
+  participant S as Staff and SupportCommand
+  participant H as Drone HQ
+  participant C as Creation - ELM
+  participant G as Strike group
+  participant D as Drones
+  S->>H: FireSupport - target A
+  H->>H: stock minus 3, request pending
+  H->>C: a strike group with 3 FPVs beside the launcher
+  S->>H: FireSupport - target B
+  H->>C: a second group with 2 FPVs
+  C-->>G: group A exists, its drones too
+  H->>G: run DroneStrike on target A
+  G->>D: Assemble, Stop, Finish
+  G-->>H: done - 1 drone landed unused
+  H->>H: stock plus 1, group A dissolved
+```
+
+| task | change |
+|---|---|
+| **CE-13088** (backend, NEW) | DW-27 `DroneStockDto` + the live `DroneStock`; DW-28 / DW-29 the launch: ONE creation of a strike group + N drones beside the HQ, the return of an unused drone to the stock, the group dissolved when it is empty — rails: two requests ⇒ two groups at once; replay holds both |
+| **CE-13085** (behaviors) | the HQ asks for a group per request (the `OneManCommand` pattern) and gives it `DroneStrike` once it exists; seats count across the HQ's groups |
+| **CE-13087** (behaviors) | + `front-two-strikes` — one post, two FireSupport requests ⇒ two groups strike two vehicles at once; the stock falls by the drones launched and rises by the ones that land unused |
