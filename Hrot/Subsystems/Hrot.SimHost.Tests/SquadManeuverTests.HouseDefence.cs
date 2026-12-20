@@ -146,8 +146,8 @@ namespace Hrot.SimHost.Tests
 
         /// <summary>
         /// ⭐ <c>CE-2555</c> (DA-105) — the house offers NO post at all (its only window is another building's, its only cover point outside it): the
-        /// cover ask is made once more over the whole radius and its point outside is taken (the wider ring). 🔴 Red-proof: no wide pass ⇒ no man
-        /// is posted at the cover point ⇒ red.
+        /// cover point outside is taken. ⭐ <c>CE-2592</c> (user, 2026-12-20) — a house with no window that sees the sector is not a house defence,
+        /// so the cover ask is made ONCE, over the whole radius. ⛔ SUPERSEDED: a house-only cover ask first, then a second, wider one (covers = 2).
         /// </summary>
         [Fact]
         public void CE2555_AHouseThatOffersNoPost_FallsBackToTheWiderRing()
@@ -164,8 +164,36 @@ namespace Hrot.SimHost.Tests
                 site == SquadDefendPlay.WindowSite ? new[] { new Vector3(20, 7, 0) }
                 : site == SquadDefendPlay.CoverSite ? (++covers > 0 ? new[] { new Vector3(5, -3, 0) } : Array.Empty<Vector3>())
                 : Array.Empty<Vector3>());
-            Assert.Equal(2, covers);
+            Assert.Equal(1, covers);
             Assert.Contains(s.Members.Select(m => PostureOf(s, m)), p => (Vector3)p.Post.Point == new Vector3(5, -3, 0));
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-2592</c> (user, 2026-12-20: "The house that doesn't have any defendable points that can see the sector is not exactly
+        /// defendable.") — a squad of three at a house whose windows do NOT see its sector (the window ask answers only another building's): it is
+        /// not held as a house — the cover point OUTSIDE is a post, and the man left over gets no spare room corner (he disperses in the open).
+        /// 📐 tut-4-defend-area: the squad sat in rooms of a row of houses with no window north and never saw the attack. 🔴 Red-proof: drop the
+        /// rule ⇒ the house filter keeps the outside point out and a man takes a room corner.
+        /// </summary>
+        [Fact]
+        public void CE2592_AHouseWithNoWindowOnTheSector_IsNotHeld_TheSquadFightsTheOpen()
+        {
+            var s = new Squad(members: 3);
+            NorthArc(s, new Vector3(5, 4, 0));
+            s.FrameSurvey = House();
+            s.Order("{\"Position\":[5,4,0],\"SearchRadius\":25}", BehaviorNames.SquadDefend);
+            s.Tick(); s.Tick(); s.Tick();
+            for (int i = 0; i < 3; i++) s.Teleport(s.Members[i], new Vector3(3f + 2f * i, 4f, 0f));
+            s.Tick(); s.Tick(); s.Tick();
+            var outside = new Vector3(5, 12, 0);
+            AnswerAsks(s, 40, (site, q) =>
+                site == SquadDefendPlay.WindowSite ? new[] { new Vector3(20, 7, 0) }   // another building's window only
+                : site == SquadDefendPlay.CoverSite ? new[] { outside }
+                : Array.Empty<Vector3>());
+            var posts = s.Members.Select(m => PostureOf(s, m)).ToArray();
+            Assert.Contains(posts, p => (Vector3)p.Post.Point == outside);
+            var corners = new[] { new Vector3(0.4f, 0.4f, 0), new Vector3(9.6f, 0.4f, 0), new Vector3(9.6f, 7.6f, 0), new Vector3(0.4f, 7.6f, 0) };
+            Assert.DoesNotContain(posts, p => corners.Any(c => Vector3.Distance(c, p.Post.Point) < 0.01f));
         }
     }
 }

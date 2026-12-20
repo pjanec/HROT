@@ -306,6 +306,13 @@ namespace Hrot.AI.Behaviors.Brains
                 posts.RoofStage = 2;
                 PickAll(ref posts, in crew);
             }
+            // ⭐⭐ CE-2592 (user, 2026-12-20: "The house that doesn't have any defendable points that can see the sector is not exactly
+            //   defendable.") — a HOUSE defence whose house gave no post that fights the sector (no authored post, no window and no roof post —
+            //   each of those had to SEE the sector) is not a house defence: no house filter on the cover ask, no spare room corners — the squad
+            //   takes the cover round the position and disperses the rest in the open. 📐 tut-4-defend-area: the squad sat in a row of houses
+            //   with no window north, posted in its rooms, and never saw the attack. ⛔ SUPERSEDES DA-105's "only when it yields no post at all"
+            //   (a second, wider cover ask after a house-only one)
+            if (posts.HomePlusOne > 0 && hasEa && posts.CoverStage == 0 && posts.Count == 0) posts.HomePlusOne = 0;
             if (posts.CoverStage < 2 && hasEa && AnyWithoutPost(ref posts, in crew))
             {
                 if (posts.CoverStage == 0)
