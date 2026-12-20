@@ -11,6 +11,8 @@ related-designs:
 -->
 # RESUME — backend: underground stage B (tunnels, the side dugout, the underground post)
 
+> ⭐ **`2026-12-20` — STAGE B DONE and on `backend`; the leftovers MOVED to the terrain lane** (user): CE-3706, CE-3709, CE-3712, CE-3713 → 📄 [RESUME_Terrain_Underground_Followups.md](RESUME_Terrain_Underground_Followups.md). UI leftovers filed as CE-3715 / CE-3716 (→ ui).
+
 > ⭐⭐ **UPDATE `2026-12-19` (the resuming session) — read this first; §2–§5 below are the state it STARTED from.** B1 REVIEWED (sound; CE-3703 a
 > bend pinched the passage — FIXED, mitred). B2 CE-3602 BUILT (CE-3704 found by the depth ladder and FIXED: headroom over a step down is measured from
 > the step a man comes from; design §6.1). B3 CE-3603 BUILT (design §6.2; template `underground-post`, generated entrance, the cover rule's
