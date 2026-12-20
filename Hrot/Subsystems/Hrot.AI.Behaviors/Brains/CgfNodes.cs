@@ -53,6 +53,10 @@ namespace Hrot.AI.Behaviors.Brains
         [StructLayout(LayoutKind.Sequential)]
         public struct MoveToBlackboard { public MoveToLocationParams Params; }
 
+        /// <summary>⭐ <c>CE-3710</c> — typed blackboard wrapper for an ORDER's move (<c>PersonMove</c> / <c>PlatformMove</c>).</summary>
+        [StructLayout(LayoutKind.Sequential)]
+        public struct OrderMoveBlackboard { public OrderMoveParams Params; }
+
         /// <summary>Typed blackboard wrapper for the FollowRoute behavior.</summary>
         [StructLayout(LayoutKind.Sequential)]
         public struct FollowRouteBlackboard { public FollowRouteParams Params; }
@@ -75,6 +79,22 @@ namespace Hrot.AI.Behaviors.Brains
             public float Speed;
             public float ArrivalRadius;
             /// <summary>⭐ CE-3130 — the actor's road use for this move (R-230); Unspecified ⇒ by the unit's class.</summary>
+            public RoadUse RoadUse;
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3710</c> — an ORDER's move: the order's point WITH its height (<see cref="Z"/>; 0 = not given — the order layer's convention,
+        /// <c>OrderPoints.Of(Vector2)</c>, CE-3713). ⛔ Not <see cref="MoveToLocationParams"/>: that is the blueprint MoveTo node's 2-D contract, its size pinned.
+        /// </summary>
+        [StructLayout(LayoutKind.Sequential)]
+        public struct OrderMoveParams
+        {
+            public float X;
+            public float Y;
+            /// <summary>The order's height (m); 0 = not given ⇒ the surface nearest the mover's own level, as before.</summary>
+            public float Z;
+            public float Speed;
+            public float ArrivalRadius;
             public RoadUse RoadUse;
         }
 
@@ -293,6 +313,37 @@ namespace Hrot.AI.Behaviors.Brains
         /// </summary>
         [SharedAiAction]
         public static NodeStatus Action_WriteMoveToChannel(ref MoveToLocationParams p, Entity self, EntityRepository world)
+            // blueprint-authored 2-D destination: its height is not given — ⭐ CE-1035 Q0b (R-252): the motion side puts it on the surface
+            => WriteMoveTo(world, self, p.X, p.Y, new Vector3(p.X, p.Y, 0f), onSurface: true, p.Speed, p.ArrivalRadius, p.RoadUse);
+
+        /// <summary>
+        /// ⭐ <c>CE-3710</c> — BTree action node for an ORDER's move (<c>PersonMove</c> / <c>PlatformMove</c>): as <see cref="Action_WriteMoveToChannel"/>, but the order's
+        /// HEIGHT is kept — a man in a hut ordered into the room under it goes down to that room, not to the ground over it (📐 ug-underground-post: he walked
+        /// out of the door). Where the order gives a height, the destination is the surface at (x, y) nearest it (<see cref="OrderDestination"/>).
+        /// </summary>
+        [SharedAiAction]
+        public static NodeStatus Action_WriteOrderMoveToChannel(ref OrderMoveParams p, Entity self, EntityRepository world)
+        {
+            var (destination, onSurface) = OrderDestination(world, p.X, p.Y, p.Z);
+            return WriteMoveTo(world, self, p.X, p.Y, destination, onSurface, p.Speed, p.ArrivalRadius, p.RoadUse);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3710</c> (📄 docs/DESIGN_World_Query_Seam.md WQ-H: "a destination is a 3-D point from its source") — where an order's (x, y, z) goes: z = 0 is the order layer's
+        /// "height not given" (CE-3713) ⇒ a 2-D destination on the surface nearest the mover's level (the motion side's <c>NavigationDestination</c>, as before); a given z ⇒
+        /// the surface at (x, y) NEAREST THAT HEIGHT, asked through the world query (R-252: heights, never a terrain shape) and sent as a real 3-D point. A squad slot that
+        /// carries the member's own z therefore lands where it always did; only where surfaces stack (a room under a hut, a deck over the ground) does the order decide.
+        /// No world ⇒ the point as given.
+        /// </summary>
+        public static (Vector3 Destination, bool OnSurface) OrderDestination(Fdp.ModuleHost.Abstractions.ISimulationView view, float x, float y, float z)
+        {
+            if (z == 0f) return (new Vector3(x, y, 0f), true);
+            var query = Fdp.Toolkit.World.WorldQuery.Of(view);
+            return query == null ? (new Vector3(x, y, z), false) : (new Vector3(x, y, query.SurfaceZ(x, y, z)), false);
+        }
+
+        /// <summary>The ONE MoveTo channel write (the blueprint MoveTo node and the order move): activation, the executor's terminal status, the params.</summary>
+        private static NodeStatus WriteMoveTo(EntityRepository world, Entity self, float x, float y, Vector3 destination, bool onSurface, float speed, float arrivalRadius, RoadUse roadUse)
         {
             if (!world.HasComponent<LocomotionChannel>(self))
             {
@@ -300,7 +351,7 @@ namespace Hrot.AI.Behaviors.Brains
                 return NodeStatus.Failure;
             }
 
-            if (OwnMoveFailed(world, self, p.X, p.Y)) return NodeStatus.Failure;   // ⭐ CE-3458 — fails up, never re-issues itself
+            if (OwnMoveFailed(world, self, x, y)) return NodeStatus.Failure;   // ⭐ CE-3458 — fails up, never re-issues itself
             ref var channel = ref world.GetComponentRW<LocomotionChannel>(self);
             if (world.HasComponent<BehaviorState>(self))
             {
@@ -328,11 +379,11 @@ namespace Hrot.AI.Behaviors.Brains
 
             WriteToLocomotionParams(ref channel, new MoveToParams
             {
-                Destination  = new Vector3(p.X, p.Y, 0f), // blueprint-authored 2-D destination: its height is not given —
-                Flags        = NavigationConstants.FlagDestinationOnSurface,   //   ⭐ CE-1035 Q0b (R-252): the motion side puts it on the surface
-                ArrivalRadius = p.ArrivalRadius,
-                Speed        = p.Speed,
-                RoadUse      = p.RoadUse,   // ⭐ CE-3130 — packed into Flags bits 5–7
+                Destination  = destination,
+                Flags        = onSurface ? NavigationConstants.FlagDestinationOnSurface : (byte)0,   // ⭐ CE-1035 Q0b (R-252): a 2-D destination says so
+                ArrivalRadius = arrivalRadius,
+                Speed        = speed,
+                RoadUse      = roadUse,   // ⭐ CE-3130 — packed into Flags bits 5–7
             });
 
             return NodeStatus.Running;

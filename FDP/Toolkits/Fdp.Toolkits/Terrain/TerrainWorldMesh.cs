@@ -536,13 +536,21 @@ namespace Fdp.Toolkit.Terrain
                     }
                     pieces = next;
                 }
-                foreach (var piece in pieces)
+                foreach (var raw in pieces)
                 {
+                    var piece = Merged(raw);   // ⭐ CE-3714 — corners a clip left within 1 mm of each other are ONE corner (float noise at hundreds of metres)
                     if (piece.Count < 3) continue;
                     float area = 0f; for (int i = 1; i + 1 < piece.Count; i++) area += (piece[i].X - piece[0].X) * (piece[i + 1].Y - piece[0].Y) - (piece[i + 1].X - piece[0].X) * (piece[i].Y - piece[0].Y);
                     if (MathF.Abs(area) < 1e-6f) continue;
                     int b0 = v.Count; foreach (var q in piece) v.Add(q);
-                    for (int i = 1; i + 1 < piece.Count; i++) { t.Add(b0); t.Add(b0 + i); t.Add(b0 + i + 1); g?.Add(tag); }
+                    for (int i = 1; i + 1 < piece.Count; i++)
+                    {
+                        // ⭐ CE-3714 — a fan triangle with no area (two corners the same) is skipped: Recast still rasterises such a sliver, and one left at the
+                        //   ground's height inside a buried volume put a hairline ceiling over the post's stair (no route, at most positions off the origin)
+                        float tri = (piece[i].X - piece[0].X) * (piece[i + 1].Y - piece[0].Y) - (piece[i + 1].X - piece[0].X) * (piece[i].Y - piece[0].Y);
+                        if (MathF.Abs(tri) < MinFanArea2) continue;
+                        t.Add(b0); t.Add(b0 + i); t.Add(b0 + i + 1); g?.Add(tag);
+                    }
                 }
             }
 
@@ -564,7 +572,26 @@ namespace Fdp.Toolkit.Terrain
                 if (high.Count >= 3) into.Add(high);
             }
 
-            /// <summary>The part of the convex polygon where <paramref name="f"/> ≥ 0 (Sutherland–Hodgman against one half-plane; f is linear).</summary>
+            /// <summary>Twice the smallest fan triangle area kept (m²): a clip's sliver below it (0.5 cm²) is no surface.</summary>
+            private const float MinFanArea2 = 1e-4f;
+
+            /// <summary>⭐ CE-3714 — <paramref name="p"/> with consecutive corners closer than 1 mm merged (the closing pair included).</summary>
+            private static List<Vector3> Merged(List<Vector3> p)
+            {
+                const float Eps2 = 1e-6f;
+                bool any = false;
+                for (int i = 0; i < p.Count && !any; i++) any = Vector2.DistanceSquared(new Vector2(p[i].X, p[i].Y), new Vector2(p[(i + 1) % p.Count].X, p[(i + 1) % p.Count].Y)) < Eps2;
+                if (!any) return p;
+                var r = new List<Vector3>(p.Count);
+                foreach (var q in p)
+                    if (r.Count == 0 || Vector2.DistanceSquared(new Vector2(r[^1].X, r[^1].Y), new Vector2(q.X, q.Y)) >= Eps2) r.Add(q);
+                while (r.Count > 1 && Vector2.DistanceSquared(new Vector2(r[0].X, r[0].Y), new Vector2(r[^1].X, r[^1].Y)) < Eps2) r.RemoveAt(r.Count - 1);
+                return r;
+            }
+
+            /// <summary>The part of the convex polygon where <paramref name="f"/> ≥ 0 (Sutherland–Hodgman against one half-plane; f is linear).
+            /// ⭐ CE-3714 — an edge is cut only on a STRICT sign change: a corner exactly ON the line is kept once (it used to be added again as the
+            /// "crossing" at t = 0 — a duplicate corner, so a zero-area fan triangle).</summary>
             private static List<Vector3> ClipBy(List<Vector3> poly, Func<Vector3, float> f)
             {
                 var r = new List<Vector3>(poly.Count + 2);
@@ -572,7 +599,7 @@ namespace Fdp.Toolkit.Terrain
                 {
                     var a = poly[i]; var b = poly[(i + 1) % poly.Count]; float fa = f(a), fb = f(b);
                     if (fa >= 0f) r.Add(a);
-                    if ((fa >= 0f) != (fb >= 0f)) r.Add(Vector3.Lerp(a, b, fa / (fa - fb)));
+                    if ((fa > 0f && fb < 0f) || (fa < 0f && fb > 0f)) r.Add(Vector3.Lerp(a, b, fa / (fa - fb)));
                 }
                 return r;
             }
