@@ -241,6 +241,8 @@ public static class HrotSharedComponentRegistry
         world.RegisterComponent<Fdp.Toolkit.Terrain.ObstacleShape>();
         // ⭐ CE-3605 (underground stage C1) — a building carried in an entity's own frame (design §7); every node reads it to know where the frame's pieces stand.
         world.RegisterComponent<Fdp.Toolkit.Terrain.FramedBuilding>();
+        // ⭐ CE-3607 (underground stage C3) — a body standing in a moving building (design §7.2): set by its own step, carried by its frame (C4).
+        world.RegisterComponent<Fdp.Toolkit.Terrain.Aboard>();
         // ⭐ CE-3172 S4e — possession: raised by a station anywhere, applied by the unit's brain owner (InteractionCodecs)
         world.RegisterEvent<Fdp.Toolkit.Behavior.Possession.PossessRequestEvent>();
         world.RegisterEvent<Fdp.Toolkit.Behavior.Possession.ReleasePossessionEvent>();

@@ -76,6 +76,9 @@ namespace CarKinem.Systems
             _woods = repo.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() && repo.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() is { } woodsWorld ? woodsWorld.Woods : null;
             // ⭐ CE-4600 (B-3) — the terrain the contact rule names barriers in (read once per tick; the parallel update only reads it)
             _terrainWorld = repo.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() ? repo.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() : null;
+            // ⭐ CE-3607 (C3; design §7.3) — the moving buildings AT THE TICK'S START (the frames move after the walkers): read once here, only read by the parallel move
+            _frames = (_terrain as Fdp.Toolkit.Terrain.TerrainWorldQuery)?.Doors?.Frames;
+            _aboard = repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.Aboard>();
             _water = _terrainWorld != null ? Fdp.Toolkit.Terrain.TerrainWater.Of(_terrainWorld) : null;   // ⭐ CE-4695 (built once per surface list; read-only in the parallel update)
             // ⭐ CE-1034 H1 (R-249) — an entity's runtime ground-clamping flag decides whether the movement model holds it to the
             //   surface; no flag = clamped, as before. Read once per tick: the parallel update only reads it.
@@ -106,6 +109,7 @@ namespace CarKinem.Systems
             if (ForceSerial)
             {
                 // Zero-allocation standard iteration
+                t_ctx = null;   // ⭐ CE-3607 — serial: structural changes go straight to the world
                 foreach (var entity in query)
                 {
                     UpdateVehicle(repo, entity, dt, spatialGrid, roadNetwork);
@@ -160,7 +164,7 @@ namespace CarKinem.Systems
             public float Dt;
             public SpatialHashGrid Grid;
             public RoadNetworkBlob Road;
-            public void Execute(Entity e, int index, Fdp.Core.Jobs.BatchContext ctx) => System.UpdateVehicle(Repo, e, Dt, Grid, Road);
+            public void Execute(Entity e, int index, Fdp.Core.Jobs.BatchContext ctx) { t_ctx = ctx; System.UpdateVehicle(Repo, e, Dt, Grid, Road); }
             public void ApplyDeferred(EntityRepository repo, in Fdp.Core.Jobs.Deferred d) { }
             // what the avoidance reads on a neighbour that nothing writes while bodies move: is he a person, is he still in the fight
             public void DeclareStableReads(Fdp.Core.Jobs.PhaseReadSet reads) => reads
@@ -180,6 +184,11 @@ namespace CarKinem.Systems
         public const float HullTiltRadPerS = 30f * MathF.PI / 180f;
         private Fdp.Toolkit.Terrain.TerrainWoods? _woods;
         private Fdp.Toolkit.Terrain.TerrainWorld? _terrainWorld;
+        /// <summary>⭐ CE-3607 — the view's moving buildings at the tick's start (null = none), and whether the world registers <see cref="Fdp.Toolkit.Terrain.Aboard"/>.</summary>
+        private Fdp.Toolkit.Terrain.FramePoses? _frames;
+        private bool _aboard;
+        /// <summary>⭐ CE-3607 — the batch this thread's body belongs to (its command buffer takes the <see cref="Fdp.Toolkit.Terrain.Aboard"/> add / remove); null = serial.</summary>
+        [ThreadStatic] private static Fdp.Core.Jobs.BatchContext? t_ctx;
         /// <summary>⭐ CE-4695 — the terrain's water (<see cref="Fdp.Toolkit.Terrain.TerrainWater"/>), taken with <see cref="_terrainWorld"/>.</summary>
         private Fdp.Toolkit.Terrain.TerrainWater? _water;
         // ⭐ CE-4621 MC-2 — the surface-class grid and what it was built from (the terrain world, the road network's segment count)
@@ -1014,6 +1023,33 @@ namespace CarKinem.Systems
             return true;
         }
 
+        /// <summary>⭐ How close to a frame's deck a body must stand to be aboard it (m): the floor tolerance of a man's step.</summary>
+        public const float AboardFloorTolerance = 0.05f;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3607</c> (C3; design §7.2) — the body's OWN step decides whether it is <see cref="Fdp.Toolkit.Terrain.Aboard"/>: standing on a frame's floor
+        /// (at the frame's tick-start pose) ⇒ aboard, with its place and heading in the frame — ADDED WITH THAT VALUE through the batch's command buffer
+        /// (⛔ never added and then written), updated in place while it stays; on the world's floor ⇒ removed. Writes only its own entity.
+        /// </summary>
+        private void MarkAboard(EntityRepository repo, Entity entity, Vector3 at, float yaw)
+        {
+            int i = _frames == null ? -1 : Fdp.Toolkit.Terrain.TerrainWorld.FloorFrameAt(_frames, at, AboardFloorTolerance);
+            bool has = repo.HasComponent<Fdp.Toolkit.Terrain.Aboard>(entity);
+            if (i < 0)
+            {
+                if (!has) return;
+                if (t_ctx is { } c0) c0.Commands.RemoveComponent<Fdp.Toolkit.Terrain.Aboard>(entity); else repo.RemoveComponent<Fdp.Toolkit.Terrain.Aboard>(entity);
+                return;
+            }
+            ref readonly var f = ref _frames![i];
+            float local = yaw - f.Yaw;
+            local = MathF.IEEERemainder(local, 2f * MathF.PI);
+            var value = new Fdp.Toolkit.Terrain.Aboard { Frame = Fdp.Toolkit.Replication.EntityRef.Of(repo, f.Entity), Local = f.ToLocal(at), LocalYaw = local };
+            if (has) repo.SetComponent(entity, value);
+            else if (t_ctx is { } c) c.Commands.AddComponent(entity, in value);
+            else repo.AddComponent(entity, value);
+        }
+
         private bool FinishMove(EntityRepository repo, Entity entity, ref VehicleState state, ref NavState nav,
             ref SimTransform tf, ref SimVelocity vel, Vector2 pos2D, Vector2 fwd2D, Vector2 planar, float yawRate, bool person, float dt,
             bool bentWalker = false, in VehicleParams hull = default)
@@ -1092,7 +1128,9 @@ namespace CarKinem.Systems
             //   and the centre (HullClearance.StepBlocked; a corner already inside may move out), and a refused step keeps the HEADING too.
             //   📌 Live: the centre-only trace let the front half of a tank and of a technical stand inside a building, and the heading crept
             //   ~1°/s while held, sweeping corners in.
-            if ((!person || bentWalker) && _terrain != null)
+            // ⭐ CE-3607 (C3; design §7.4) — and EVERY step of a man near a MOVING building is traced (not only a bent one): no navmesh holds him off its walls
+            bool nearFrame = person && _frames != null && Fdp.Toolkit.Terrain.TerrainWorld.NearAFrame(_frames, tf.Position, new Vector3(pos2D, z));
+            if ((!person || bentWalker || nearFrame) && _terrain != null)
             {
                 var here = new Vector2(tf.Position.X, tf.Position.Y);
                 float rise = z - tf.Position.Z;
@@ -1202,6 +1240,7 @@ namespace CarKinem.Systems
             float dz = z - tf.Position.Z;
             tf.Position = new Vector3(pos2D.X, pos2D.Y, z);
             float yaw = MathF.Atan2(fwd2D.Y, fwd2D.X);
+            if (_aboard && (person || _frames != null)) MarkAboard(repo, entity, tf.Position, yaw);   // ⭐ CE-3607 (C3)
             
             // X-forward, Y-left, Z-up convention.
             // Yaw is rotation around Z. 
