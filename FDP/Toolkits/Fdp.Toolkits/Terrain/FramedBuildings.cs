@@ -1,0 +1,223 @@
+using System;
+using System.Collections.Concurrent;
+using System.Globalization;
+using System.Numerics;
+using Fdp.Core;
+using Fdp.ModuleHost.Abstractions;
+
+namespace Fdp.Toolkit.Terrain
+{
+    /// <summary>
+    /// ⭐⭐ <c>CE-3605</c> (underground stage C1; 📄 docs/designs/underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md §7.0–§7.1) — this entity
+    /// CARRIES A BUILDING: the template named here, expanded once in the entity's own frame (<see cref="FramePieces"/>), stands each tick wherever
+    /// the entity's <see cref="SimTransform"/> puts it (<see cref="FramePoses"/>). A lift cabin, a platform, a train car, a ship, a transport
+    /// aircraft — one concept, data only (R-3131's sibling: a building with a moving frame).
+    /// <para>⭐ Unmanaged and recorded (CLAUDE.md "NEW COMPONENTS"): set at birth, never changed; the pose is the entity's own transform.</para>
+    /// </summary>
+    [ComponentId(GlobalComponentIds.FramedBuilding)]
+    [DataPolicy(DataPolicy.Default)]
+    public struct FramedBuilding
+    {
+        /// <summary>The building template id (<c>assets/buildings/&lt;id&gt;.building.json</c>, or the terrain's own / inline template).</summary>
+        public FixedString32 Template;
+    }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-3605</c> (design §7.1, R8) — one template's pieces, EXPANDED ONCE AT THE ORIGIN by the one expander
+    /// (<see cref="TerrainBuildingExpander"/> through <see cref="TerrainWorldParser"/>), held as a LOCAL <see cref="TerrainWorld"/>: its prisms,
+    /// panels, walkables, stairs, doors and openings, with the world's own spatial indexes in the FRAME's coordinates. ⛔ The pieces never move;
+    /// a query is transformed into the frame instead (<see cref="FramePose.ToLocal"/>). The room layout is the static one's
+    /// (<see cref="BuildingLayout.Of(TerrainWorld, int)"/>), cached per local world = PER TEMPLATE.
+    /// <para>The frame: x / y / z as the template authors them (the template's origin at the frame's origin, rotation 0), the floor of its
+    /// lowest storey at z 0. ⚠ <see cref="Local"/> also holds a flat 0 m ground — never part of the building: a reader of the frame asks only its
+    /// pieces (C2).</para>
+    /// </summary>
+    public sealed class FramePieces
+    {
+        /// <summary>The template id.</summary>
+        public string Template { get; }
+
+        /// <summary>The template expanded at the frame's origin (see the class remark on its ground).</summary>
+        public TerrainWorld Local { get; }
+
+        /// <summary>The pieces' box in the frame (prisms, walkables, panels), never empty for a template with a piece.</summary>
+        public Vector3 Min { get; }
+
+        /// <inheritdoc cref="Min"/>
+        public Vector3 Max { get; }
+
+        /// <summary>The building's index in <see cref="Local"/> (0).</summary>
+        public int Building => 0;
+
+        private FramePieces(string template, TerrainWorld local)
+        {
+            Template = template;
+            Local = local;
+            var min = new Vector3(float.MaxValue); var max = new Vector3(float.MinValue);
+            foreach (var p in local.Prisms)
+                foreach (var v in p.Footprint) { Grow(ref min, ref max, new Vector3(v, p.BaseZ)); Grow(ref min, ref max, new Vector3(v, p.TopZ)); }
+            foreach (var w in local.Walkables)
+                foreach (var v in w.Vertices) Grow(ref min, ref max, v);
+            if (min.X > max.X) { min = max = Vector3.Zero; }
+            Min = min; Max = max;
+        }
+
+        private static void Grow(ref Vector3 min, ref Vector3 max, Vector3 v) { min = Vector3.Min(min, v); max = Vector3.Max(max, v); }
+
+        private static readonly ConcurrentDictionary<(string Folder, string Template), FramePieces> Cache = new();
+
+        /// <summary>
+        /// The pieces of <paramref name="template"/> as <paramref name="assets"/> define it — expanded on the FIRST ask, the same instance after
+        /// (per assets folder and template). Throws, naming the template, when it does not expand.
+        /// </summary>
+        public static FramePieces Of(TerrainAssets assets, string template)
+        {
+            if (string.IsNullOrEmpty(template)) throw new ArgumentException("A framed building needs a template id.", nameof(template));
+            return Cache.GetOrAdd((assets.Folder ?? "", template), k => Build(assets, k.Template));
+        }
+
+        /// <summary>Half the extent of the scratch world a template is expanded in (a ship or a carrier fits).</summary>
+        private const float Extent = 1000f;
+
+        private static FramePieces Build(TerrainAssets assets, string template)
+        {
+            string doc = string.Format(CultureInfo.InvariantCulture,
+                """
+                {{"type":"FeatureCollection","hrot":{{"schemaVersion":1,"bounds":[{1},{1},{2},{2}],"groundZ":0}},"features":[
+                 {{"type":"Feature","properties":{{"kind":"building","template":"{0}","label":"frame","rotation":0}},
+                  "geometry":{{"type":"Point","coordinates":[0,0]}}}}]}}
+                """, System.Text.Json.JsonEncodedText.Encode(template).ToString(), -Extent, Extent);
+            var local = TerrainWorldParser.Parse(doc, "frame:" + template, assets);
+            if (local.Buildings.Count != 1) throw new InvalidOperationException($"Framed building template '{template}' expanded to {local.Buildings.Count} buildings, not one.");
+            return new FramePieces(template, local);
+        }
+    }
+
+    /// <summary>⭐ <c>CE-3605</c> — where one framed entity stands this tick: its transform, the inverse, and its pieces' box in the world.</summary>
+    public struct FramePose
+    {
+        /// <summary>The framed entity.</summary>
+        public Entity Entity;
+        /// <summary>The frame's origin in the world.</summary>
+        public Vector3 Position;
+        /// <summary>The frame's orientation (world from frame).</summary>
+        public Quaternion Rotation;
+        /// <summary>The inverse orientation (frame from world).</summary>
+        public Quaternion Inverse;
+        /// <summary>The pieces' box in the world (the frame box's eight corners, posed).</summary>
+        public Vector3 WorldMin, WorldMax;
+        /// <summary>The template's pieces.</summary>
+        public FramePieces Pieces;
+
+        /// <summary>A world point in the frame's coordinates.</summary>
+        public readonly Vector3 ToLocal(Vector3 world) => Vector3.Transform(world - Position, Inverse);
+
+        /// <summary>A frame point in world coordinates.</summary>
+        public readonly Vector3 ToWorld(Vector3 local) => Position + Vector3.Transform(local, Rotation);
+
+        /// <summary>True when the world box holds <paramref name="world"/> (grown by <paramref name="margin"/>).</summary>
+        public readonly bool BoxHolds(Vector3 world, float margin = 0f)
+            => world.X >= WorldMin.X - margin && world.X <= WorldMax.X + margin
+            && world.Y >= WorldMin.Y - margin && world.Y <= WorldMax.Y + margin
+            && world.Z >= WorldMin.Z - margin && world.Z <= WorldMax.Z + margin;
+    }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-3605</c> (design §7.1, R6) — the framed entities AS ONE VIEW SEES THEM, this tick: each one's <see cref="FramePose"/>.
+    /// <para>⭐ Built from the view's OWN components (<see cref="FramedBuilding"/> + <see cref="SimTransform"/>) — the R-219 rule of
+    /// <see cref="DoorStates"/>: a background snapshot COPIES per-entity components, so its table holds the poses of the tick it was taken at,
+    /// never the live ones. ⇒ the design's "double-buffered, stamped by tick" is met by the snapshot itself (deviation, design §7.1 as built).</para>
+    /// <para>⭐ Per THREAD, refilled IN PLACE (R-2084: 0 B in the steady state). The table is re-read when a transform, a framed entity or the
+    /// view changed since it was filled; otherwise the same table is handed back. ⚠ So a caller must not hold it across a write to a transform
+    /// on its own thread (the main thread) — ask again; a background batch on a snapshot sees no write and may hold it.</para>
+    /// </summary>
+    [Fdp.Core.WorldDerived("framed entities' poses recomputed from their transforms each call")]
+    public sealed class FramePoses
+    {
+        private FramePose[] _poses = new FramePose[4];
+
+        /// <summary>How many framed entities this view holds.</summary>
+        public int Count { get; private set; }
+
+        /// <summary>Pose <paramref name="i"/> (0 … <see cref="Count"/> − 1).</summary>
+        public ref readonly FramePose this[int i] => ref _poses[i];
+
+        /// <summary>No framed entity.</summary>
+        public static readonly FramePoses Empty = new();
+
+        [ThreadStatic] private static FramePoses? t_table;
+        [ThreadStatic] private static Fdp.Toolkit.Replication.Utilities.FrameStamp t_stamp;
+        [ThreadStatic] private static long t_structural;
+        [ThreadStatic] private static TerrainAssets? t_assets;
+        [ThreadStatic] private static EntityRepository? t_queryRepo;
+        [ThreadStatic] private static EntityQuery? t_query;
+        [ThreadStatic] private static int t_fills;
+
+        /// <summary>⭐ How many times THIS thread re-read the poses (rails).</summary>
+        internal static int FillsOnThisThread => t_fills;
+
+        /// <summary>
+        /// The framed entities of <paramref name="view"/> and where each stands in it, their pieces taken from <paramref name="assets"/>.
+        /// <see cref="Empty"/> when the view registers no <see cref="FramedBuilding"/>.
+        /// </summary>
+        public static FramePoses Of(ISimulationView view, TerrainAssets assets)
+        {
+            if (view is not EntityRepository repo) return Fill(new FramePoses(), view.Query().With<FramedBuilding>().With<SimTransform>().Build(), view, assets);
+            if (!repo.IsComponentTypeRegistered<FramedBuilding>()) return Empty;
+            var table = t_table ??= new FramePoses();
+            if (ReferenceEquals(assets, t_assets) && repo.StructuralChanges == t_structural
+                && t_stamp.Holds(repo, typeof(SimTransform)) && t_stamp.Holds(repo, typeof(FramedBuilding)))
+                return table;
+            if (!ReferenceEquals(repo, t_queryRepo) || t_query == null)
+            {
+                t_query = repo.Query().With<FramedBuilding>().With<SimTransform>().Build();
+                t_queryRepo = repo;
+            }
+            Fill(table, t_query, repo, assets);
+            t_stamp.Take(repo); t_structural = repo.StructuralChanges; t_assets = assets;
+            t_fills++;
+            return table;
+        }
+
+        private static FramePoses Fill(FramePoses table, EntityQuery query, ISimulationView view, TerrainAssets assets)
+        {
+            int n = 0;
+            foreach (var e in query)
+            {
+                if (n == table._poses.Length) Array.Resize(ref table._poses, n * 2);   // growth only — never in the steady state
+                ref var p = ref table._poses[n++];
+                var tr = view.GetComponentRO<SimTransform>(e);
+                var pieces = p.Entity == e && p.Pieces != null ? p.Pieces : FramePieces.Of(assets, view.GetComponentRO<FramedBuilding>(e).Template.ToString());
+                p.Entity = e;
+                p.Pieces = pieces;
+                p.Position = tr.Position.AsVector3;
+                Quaternion q = tr.Rotation;
+                p.Rotation = q.LengthSquared() > 1e-12f ? Quaternion.Normalize(q) : Quaternion.Identity;   // an unset rotation is level
+                p.Inverse = Quaternion.Conjugate(p.Rotation);
+                Box(ref p);
+            }
+            for (int i = n; i < table.Count; i++) table._poses[i] = default;
+            table.Count = n;
+            return table;
+        }
+
+        private static void Box(ref FramePose p)
+        {
+            var a = p.Pieces.Min; var b = p.Pieces.Max;
+            var min = new Vector3(float.MaxValue); var max = new Vector3(float.MinValue);
+            for (int c = 0; c < 8; c++)
+            {
+                var w = p.ToWorld(new Vector3((c & 1) == 0 ? a.X : b.X, (c & 2) == 0 ? a.Y : b.Y, (c & 4) == 0 ? a.Z : b.Z));
+                min = Vector3.Min(min, w); max = Vector3.Max(max, w);
+            }
+            p.WorldMin = min; p.WorldMax = max;
+        }
+
+        /// <summary>The index of <paramref name="entity"/>'s pose, or −1.</summary>
+        public int IndexOf(Entity entity)
+        {
+            for (int i = 0; i < Count; i++) if (_poses[i].Entity == entity) return i;
+            return -1;
+        }
+    }
+}

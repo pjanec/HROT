@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-19
-build-state: STAGE A BUILT (backend, 2026-12-19, CE-3593…3600; §4.1 AS BUILT) · STAGE B BUILDING (B1 §3.1, B2 §6.1, B3 §6.2 AS BUILT; §8.1 the record for clients BUILT) · stages C–E DESIGN
+updated: 2026-12-20
+build-state: STAGE A BUILT (backend, 2026-12-19, CE-3593…3600; §4.1 AS BUILT) · STAGE B BUILT (2026-12-20; B1 §3.1, B2 §6.1, B3 §6.2 AS BUILT; §8.1 the record for clients BUILT) · STAGE C BUILDING (C1 §7.1a AS BUILT) · stages D–E DESIGN
 current-answer: §0 (decisions) · §3 + §3.1 (the model, the tunnel as built) · §4 (the ground rule) · §6.1 (the side dugout as built — §6's heights are SUPERSEDED) · §7 (moving buildings and their riders) · §2a (the open points, measured) · §9 → the PLAN (stages, tasks, scenarios)
 stale-below: nothing yet
 known-conflict: ../../blueprints/batches/NOTE_Coordinator_To_Backend_Side_Dugout_Earth_Lid.md — leans to an EARTH LID (a slab over a carve) and asked that terrain holes wait for the user; the user decided for the ground exception (§0, R-3131), so the lid is rejected (§2)
@@ -500,12 +500,24 @@ classDiagram
 | `CrossesClosedBarrier` / `HullClearance.StepBarrier` | its walls and closed doors stop a step |
 | the room survey | ⭐ one room layout PER TEMPLATE (`BuildingLayout.Derive` over the template's frame pieces, cached by template), asked in frame coordinates — the cache today is per static building (`BuildingLayout.cs:436-440`, R8). A ship's cabin is then cleared like a house room |
 
-⭐ **Where the poses live (R6).** `DoorStates` is immutable once returned and may be held for a whole batch (`TerrainObjects.cs:60-66`); a background snapshot must not see live state. ⇒ the per-tick poses are NOT in the bundle: `FramePoses` is its own per-view array, DOUBLE-BUFFERED and stamped with the tick it was written for; a reader asks the pose array for its view's tick. The bundle keeps only what changes rarely (which templates exist). Rail: a background snapshot sees the poses of ITS tick.
+⭐ **Where the poses live (R6).** ~~`DoorStates` is immutable once returned … `FramePoses` is its own per-view array, DOUBLE-BUFFERED and stamped with the tick it was written for~~ ⛔ SUPERSEDED by the as-built (§7.1a): the poses ARE per view and never in the bundle, but they are DERIVED from the view's own components, so no double buffer exists. Rail: a background snapshot sees the poses of ITS tick (kept).
 
 📐 **Cost (R-2084):** the pieces are NEVER moved. Each template's `FramePieces` carry their own spatial index in the frame's coordinates,
 built once. The table holds only each framed entity's transform and world box, refilled in place each tick (no allocation). A query tests the
 box, transforms the point or segment into the frame, and asks the local index. So a carrier with hundreds of rooms costs one transform
 per query that reaches it, and a world with no framed entity has an empty table.
+
+### 7.1a AS BUILT — C1, the frame's pieces and poses (backend `2026-12-20`, CE-3605)
+
+| | as built |
+|---|---|
+| `FramedBuilding` | unmanaged, recorded, component id **244** (measured production-free on six lanes), registered in `HrotSharedComponentRegistry`; `Template : FixedString32` — `FDP/Toolkits/Fdp.Toolkits/Terrain/FramedBuildings.cs` |
+| `FramePieces.Of(assets, template)` | the template expanded ONCE at the frame's origin by the ordinary parser + expander into a LOCAL `TerrainWorld` (`Local`) — its prisms, panels, walkables, doors and its own spatial indexes, in frame coordinates; the room layout is `BuildingLayout.Of(Local, 0)`, so it is cached per template for free (R8). One instance per (assets folder, template). ⚠ `Local` holds a flat 0 m ground that is NOT the building — a reader of the frame asks only its pieces (C2) |
+| the frame's axes | ⭐ **identity rotation = the template as authored**; the frame's rotation is the entity's `SimTransform.Rotation` applied as it is. A building's `rotation` r in a terrain = a frame turned r° counter-clockwise about +Z. ⚠ NOT a compass heading: `WorldRotation.FromHeadingDeg(0)` is a 90° turn (north) — a body-forward +X entity carries its template's +X forward, so a ship's or aircraft's template is authored bow along +X |
+| `FramePoses.Of(view, assets)` | ⭐ **deviation (R-219 precedent, `DoorStates`):** built from the VIEW's own `FramedBuilding` + `SimTransform` — a background snapshot copies per-entity components, so it reads the poses of its own tick by construction; ⛔ no double buffer, no singleton. Per THREAD, refilled IN PLACE (0 B steady, R-2084); re-read when the view changed, a new tick began, a framed entity came or went, or a transform was written this tick (⚠ then EVERY call re-reads its N poses — cheap for tens of frames; C2 measures it under the readers). ⚠ One table per thread: a caller must not hold it across a write on its own thread. ⚠ Keyed on the `TerrainAssets` INSTANCE — a caller passes one stable instance (C2: the resident terrain's), never a fresh one per call (each fresh instance forces a re-read; measured in the snapshot rail's red-proof) |
+| `FramePose` | entity, `Position`, `Rotation`, `Inverse`, the pieces' world box; `ToLocal` / `ToWorld` / `BoxHolds` |
+| the test mover | ⛔ test-only, in the rails (a framed entity moved along its `SimVelocity`). ⚠ `mb-platform-ride` needs a product mover — D1's `TrackMotionSystem` or a scenario mover, decided when C8 builds the scenario |
+| rails | `FramedBuildingTests` ×7: ① the posed pieces = the template placed in a world at (x, y, r), 4 placements · ② a snapshot reads its own tick · ③ 10 frames moving, 0 B over 50 frames, one re-read per written tick · an empty view is free |
 
 ### 7.2a Tilted floors (D-10)
 
