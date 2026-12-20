@@ -321,7 +321,8 @@ namespace Hrot.AI.Behaviors.Brains
                     posts.CoverStage = 1; posts.StageSince = (SimInstant)crew.Now;
                 }
                 bool answered = SquadManeuverRunner.AskTerrainAll(crew.World, crew.Carrier, ref ask.Sensor, ref ask.LastAnswerTick,
-                    FindCoverPosts.BlueprintId, SquadDefendPlay.CoverSite, radius, from, ea, out var buffer);   // ⭐ CE-2342 (R-2066 A)
+                    posts.HomePlusOne > 0 ? FindCoverPosts.BlueprintId : FindCoverPostsOutdoors.BlueprintId,   // ⭐ CE-2592 — no house held: no room points
+                    SquadDefendPlay.CoverSite, radius, from, ea, out var buffer);   // ⭐ CE-2342 (R-2066 A)
                 if (!Settle(ref posts, ref ask, in crew, answered, in buffer, window: false, home: posts.Wide == 0 ? HomeSurvey(ref posts, in crew) : null)) return false;
                 posts.CoverStage = 2;
                 PickAll(ref posts, in crew);

@@ -295,7 +295,17 @@ insurgent's rifle at 150–200 m. Three men fired while `CombatPosture` ran, BEF
 | rails | `AirDefenceNodesTests.CE13029_TheMgManFiresOnlyAtADroneAttackingHim_InsideAHundredMetres` (red-proved: each half, and `MayShoot`), `CE13075_…` (the near drone now diving at him); ⛔ SUPERSEDED in `CE2436_AU7_CanEngageADrone…`: "the M249 at 200 m" ⇒ 80 m yes, 200 m no |
 | scenarios | `front-trench-assault-under-drone` row (5) ✅ (nobody fires at the recon drone); `cc-battalion`, `ua-air-defence`, `ua-drone-shelter`, `front-foxhole-vs-fpv`, `front-foxhole-vs-rifle`, `front-open-fire` ✅. ⚠ `front-hold-fire` has no `checks.json` yet |
 
-⏳ Not yet built (CE-13029's rest): `ShelterFromAir` revised — Classify / MoveToCover / GoToGround / Freeze / LastResortFire, and back to his bay (CE-13057 ③).
+⭐ **As built `2026-12-20` (CE-13029's rest) — `ShelterFromAir` for a MAN on foot** (`ShelterFromAirNodes.OnFoot`: not a vehicle — `Locomotions.IsVehicle`, the one rule — nor a flyer; a vehicle keeps the V8 drill unchanged):
+
+| §6.1 state | as built |
+|---|---|
+| Classify → GoToGround | down PRONE at once where he stands while the shelter is sought (the stance asked once) |
+| MoveToCover | only a roof within `ManShelterMetres` 15 m, crouched (never in reverse) |
+| Freeze | no roof near after `FindSeconds` ⇒ he stays down (Holding) — ⛔ never the vehicle's evade legs; a failed move to a roof ⇒ down, not away |
+| LastResortFire | the gate above — a drone ATTACKING him, in reach |
+| in a hole | unchanged — CE-13009 (down in it, never out) |
+
+Rails `ShelterFromAirNodesTests.CE13029_AManUnderADrone_GetsDown_FreezesWithNoRoofNear_TakesOneWithinAFewMetres` (red-proved), `CE13009_…` (its out-of-the-hole end now the man's drill: a roof 22 m off is not taken, he lies down). Scenarios: `front-dugout-vs-bomber`, `front-foxhole-vs-fpv`, `ug-fpv-into-dugout`, `city-battle`, `cc-battalion`, `ac-guns-drone`, `ua-drone-shelter` ✅. ⏳ Not built: back to the bay he LEFT (CE-13057 ③) — a man in a hole never leaves it (CE-13009), so it is moot until a man leaves a bay for a roof; ⏳ "his group" (§6.4) — `AttackingMe` is per man.
 
 ## 7. The kill chain — a recon sighting becomes a strike (MF-2a)
 

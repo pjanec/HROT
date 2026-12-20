@@ -619,6 +619,30 @@ namespace Fdp.Toolkit.Spatial.Eqs.Tests
             }
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-2592</c> — A ROOM IS NOT COVER FOR A DEFENCE THAT HOLDS NO HOUSE: with the sector point north of bt-range's House A (footprint
+        /// (100,100)–(110,108)), <see cref="CoverTowardTest.OutdoorsOnly"/> drops a point INSIDE it 2 m from its north wall and keeps one just SOUTH of
+        /// the house (the house in front of it); without the flag (a house defence) both stay, as before. 🔴 Red-proof: drop the indoor rule ⇒ the room
+        /// point is kept with the flag on.
+        /// </summary>
+        [Fact]
+        public void CE2592_CoverToward_OutdoorsOnly_DropsAPointInsideABuilding_KeepsOneOutside()
+        {
+            var (w, _) = HouseA();
+            _repo.SetSingletonManaged(w);
+            var sensor = new EqsSensor { ContextSlot1 = At(105, 140) };
+
+            var outdoors = new[] { Point(102, 106), Point(102, 98.5f) };   // in the room, 2 m from the north wall · outside, the south wall 1.5 m ahead
+            new CoverTowardTest { OutdoorsOnly = true }.ExecuteBatch(Entity.Null, ref sensor, _repo, outdoors);
+            Assert.Equal(-1L, outdoors[0].EntityId);
+            Assert.Equal(0L, outdoors[1].EntityId);
+
+            var house = new[] { Point(102, 106), Point(102, 98.5f) };
+            new CoverTowardTest().ExecuteBatch(Entity.Null, ref sensor, _repo, house);
+            Assert.Equal(0L, house[0].EntityId);
+            Assert.Equal(0L, house[1].EntityId);
+        }
+
         /// <summary>Solid prisms and free walls are read exactly as before Stage 7a: test-town and basic-desert (no building
         /// templates) produce the same database, point for point (count + checksum measured on the pre-7a code).
         /// ⭐ RE-PINNED `2026-10-09` by <c>CE-3143</c> (deliberate): a side now gets a point per STARTED 2.5 m (rounded up) — basic-desert
