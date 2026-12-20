@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-19
-build-state: STAGE A BUILT (backend, 2026-12-19, CE-3593…3600; §4.1 AS BUILT) · STAGE B BUILDING (B1 §3.1, B2 §6.1 AS BUILT) · stages C–E DESIGN
+build-state: STAGE A BUILT (backend, 2026-12-19, CE-3593…3600; §4.1 AS BUILT) · STAGE B BUILDING (B1 §3.1, B2 §6.1, B3 §6.2 AS BUILT; §8.1 the record for clients BUILT) · stages C–E DESIGN
 current-answer: §0 (decisions) · §3 + §3.1 (the model, the tunnel as built) · §4 (the ground rule) · §6.1 (the side dugout as built — §6's heights are SUPERSEDED) · §7 (moving buildings and their riders) · §2a (the open points, measured) · §9 → the PLAN (stages, tasks, scenarios)
 stale-below: nothing yet
 known-conflict: ../../blueprints/batches/NOTE_Coordinator_To_Backend_Side_Dugout_Earth_Lid.md — leans to an EARTH LID (a slab over a carve) and asked that terrain holes wait for the user; the user decided for the ground exception (§0, R-3131), so the lid is rejected (§2)
@@ -716,6 +716,52 @@ For a man ABOARD, rank 3 is his normal cover (he is already in the bus).
 | buried building | its building parts as today + one `buried` part per volume (the IG cuts its landscape where the ground lies inside the volume and draws the interior) |
 | tunnel | the generated corridor as building parts + its volumes |
 | moving building | an entity with `FramedBuilding`: its template's parts are sent ONCE in the frame (the same building parts), attached to the entity; the IG draws them under the entity's actor. Riders are ordinary people whose `Aboard.Local` is replicated |
+
+### 8.1 A scenario building's walls, openings, floors and stairs reach the client — `BuildingRecords` (backend `2026-12-20`, CE-3708) — BUILT
+
+⛔ **SUPERSEDED in the table above:** *"its building parts as today"* / *"the generated corridor as building parts"*. 📐 Measured by unreal-ig
+(CE-11130): a scenario building reached a client as ONE `Building` part — its footprint extruded from base to top — so the IG would fill every tunnel,
+dugout and post with a solid block. Only a BASE terrain's walls reached the IG (`hrot-ig-export panels`, `BuildingPanelDump`).
+
+```mermaid
+classDiagram
+    class BuildingRecords {
+      <<new>>
+      +Of(world, group) BuildingRecord
+      +All(world) BuildingRecord[]
+    }
+    class BuildingRecord {
+      <<new>>
+      Key, Group, Kind, Template, BaseZ, Storeys
+      Panels : PanelRecord[]
+      Walkables : WalkableRecord[]
+    }
+    class PanelRecord { <<new>> Rank, A, B, Base, Top, Thickness, Storey, Material, Openings }
+    class WalkableRecord { <<new>> Kind slab or ramp, Vertices, Triangles }
+    class BuildingPanelDump { <<existing>> Write(world) — hrot-ig-export panels }
+    class ScenarioTerrain { <<existing>> PartsOf(merged) · +BuildingsOf(merged) NEW }
+    class BuildingPanelIndex { <<existing>> ToGlobal(world, group, rank) }
+    class WallGroups { <<existing>> Count · IsBuilding }
+    BuildingRecords ..> BuildingPanelIndex : the rank the wire's BuildingDamage.Panel uses
+    BuildingRecords ..> WallGroups
+    BuildingRecords --> BuildingRecord
+    BuildingRecord --> PanelRecord
+    BuildingRecord --> WalkableRecord
+    BuildingPanelDump ..> BuildingRecords : serialises All(world)
+    ScenarioTerrain ..> BuildingRecords : Of(merged, g) for the overlay's and the base features' buildings
+```
+
+*What the picture shows that prose hid: ONE walker over a world's wall groups; the export tool and the scenario's parts are two readers of it, so a
+house gives the same walls whichever way it reaches a client.*
+
+| rule | |
+|---|---|
+| one implementation | `BuildingPanelDump` writes `BuildingRecords.All(world)` — nothing else walks panels for a client. The dump of a terrain == the union of the records of its groups |
+| what a record holds | the group key `BuildingDamages.KeyOf` (`<terrain>/<label>`), template (may be empty), base, storeys; every panel in `BuildingPanelIndex` rank with its **material** (new in the dump too) and its openings (kind, at, width, sill, head, glazed, door key/id); every walkable the building owns (`TerrainWalkable.Building`): each storey's floor slab, each stair/ramp, landings, a roof given as rings |
+| `ScenarioTerrain.BuildingsOf(merged)` | the records of the buildings the scenario's overlay and the base terrain's own placed features (`FeatureWorld`, gateway R-175) add — in the MERGED world, so the ranks are the ones damage records use |
+| cost | built once per world / live re-bake, ⛔ never per frame (R-2084) |
+| ⛔ not here | how the gateway sends it on DPS (gateway DD-044, for the user) and how Unreal builds it |
+
 
 ## 9. Build order and proof
 

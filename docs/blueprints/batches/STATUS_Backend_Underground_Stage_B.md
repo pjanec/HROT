@@ -57,3 +57,12 @@ and hut are visible (`SegmentBlocked`), a man in the open is; the same sweep on 
 ⇒ **Open:** what the live visual sensor sees at 6.25 s and why the walker stops — the rail passes no door states (the post's doors are all OPEN), and
 the live eye / body points / the walker's actual position are not observed. Next step: one live run over the debug HTTP API reading both men's
 positions and the observer's `ActiveSensorTracks` per second (`docs/RUNBOOK_Cluster_Debugging_Over_Http.md`).
+
+## CE-3708 — the scenario building record unreal-ig asked for (CE-11130) — BUILT `2026-12-20`
+
+| | |
+|---|---|
+| what | `BuildingRecords` (the one walker: panels in damage rank + material + openings, the building's floors and stairs) · `BuildingPanelDump` writes it · `ScenarioTerrain.BuildingsOf(merged)` · design §8.1 |
+| rails | `BuildingPanelDumpTests.CE3708_*` ×4, red-proved: material not written ⇒ the dump rail; tunnel end walls always ⇒ the tunnel rail; the room's door removed ⇒ the dugout rail; the shaft's stair removed ⇒ the post rail; the walkables filter broken ⇒ 3 rails |
+| gates | `Fdp.Toolkits.Tests` Terrain namespace ✅ 814 / 814 · `Hrot.Tools.IgExport.Tests` ✅ 10 / 10 (the city-battle `panels.json` golden updated: stripping the two new fields gives the old hash `4c8c0d40…` back — purely additive) |
+| note | `NOTE_Backend_To_UiIntegration_Scenario_Buildings_Records.md` |
