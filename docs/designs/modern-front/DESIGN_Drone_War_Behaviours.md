@@ -8,6 +8,7 @@ supersedes: IDEA_Drones_Hide_Spot_Fire.md (the idea, its independent review §8 
 known-rot: §6 assumed every shot at a drone goes through EngageAircraft / ShelterFromAir — measured `2026-12-20` (CE-13075) the firefight target lock fires at drones too, with no drone gate; §6.4 records it
 known-conflict: none
 related-designs:
+  - ../naval/DESIGN_Water_And_Boats.md — boats and ships: vehicle targets for drones and launch platforms (DW-31)
   - ../group-maneuvers/DESIGN_Squad_Tactics.md — OWNS SquadManeuverRunner / ISquadPlay, which §14's DroneStrike play runs on (DW-20)
   - ../hit-location/DESIGN_Body_Parts_And_Hit_Location.md — OWNS the vehicle zones (RunningGear, Engine ⇒ the mobility kill) §14's attack choice aims at (DW-19)
   - ../devices/DESIGN_Simulated_Devices.md — OWNS the drone link, battery and ground station §14's control model parameterises (DW-22, DW-24)
