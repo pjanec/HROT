@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-20
-build-state: DESIGN (awaiting the user's decisions §4) — nothing built against it yet; an unpushed trench-only start (EarthworkClimb) is to be reworked to this
-current-answer: §1 the concept · §2 classes · §3 the sequence · §3a modules · §4 decisions (leans) · §5 build order
+build-state: DESIGN — LT-1…LT-11 APPROVED (user 2026-12-20: "approve all leans"); ⏳ LT-12 (how a ladder is DEFINED) open — the user: "we need to design first"
+current-answer: §1 the concept · §2 classes · §3 the sequence · §3a modules · §4 decisions (approved) · §4a how a ladder is defined (OPEN, LT-12) · §5 build order
 stale-below: nothing
 known-conflict: the V-trench design §9 VT-11 names the traversal `EarthworkClimb` (trench-only); this design generalises it — VT-11's behaviour is kept, its name is not
 related-designs:
@@ -121,6 +121,49 @@ composed nowhere — it is not this design's producer.*
 | **LT-9** | the player | ⭐ the same traversal: Space within reach of a link's start (any family whose far end is higher, or a ladder) begins it (V-trench VT-12); walking over a trench edge begins the down one (VT-13) | a player-only climb |
 | **LT-10** | lifts | ⭐ same entry and component, a `Phase` (wait / enter / ride / exit) instead of a timed path — built with stage D | a separate lift-ride mechanism |
 | **LT-11** | the animals' jump | ⏳ stays the inline barrier rule for now; moves onto the Vault profile when a man vaults | moving it now (no behaviour gained, a horse rail suite at risk) |
+
+## 4a. How a ladder is DEFINED — ⏳ LT-12, open *(user `2026-12-20`)*
+
+> 🔒 *"We need to define first how the ladder will be defined. Is it an entity or is it a place on the building which is marked somehow on the
+> terrain etc."* · where ladders are: *"usually on the outer walls of a building allowing to get to the roof, or inside a shaft instead of the
+> ramps or staircases … getting out of a tunnel at the end, when the tunnel simply ends with a shaft up to the ground."*
+
+📐 **The three ways a thing becomes walkable geometry today** (measured `2026-12-20`):
+
+| precedent | how it is defined | how the navmesh gets it | can it change in play? |
+|---|---|---|---|
+| a **stair** | a row in a building TEMPLATE (`storeys[].stairs`, `TerrainBuildingExpander.cs:151`) → a ramp walkable | baked with the building | no (only the building's destruction) |
+| an **earthwork** (trench, side dugout, tunnel) | a **terrain feature** placed in terrain authoring (`TerrainFeature.Ground`, a pick in Earthworks) → parts by `FeatureExpander` | baked with the terrain's overlay | no |
+| a **laid bridge** | a scenario **ENTITY** (`StaticObstacle`, kind `WalkableDeck`) with its box; drawn by the entity (`DrawnByEntity`) | the static-obstacle bake (the live overlay); gone at once when it falls (`DeckTable`) | ✅ placed, removed, destroyed |
+
+```mermaid
+graph TD
+  T[building template: ladders rows] --> LL[LadderLinks - ONE link builder]
+  F[terrain feature: a tunnel ending in a shaft] --> T2[the shaft's generated template carries its ladder] --> LL
+  E[scenario entity: a placed ladder - StaticObstacle kind Ladder] --> SO[static-obstacle bake] --> LL
+  LL --> NAV[navmesh: an off-mesh link, flag Ladder]
+  NAV --> TR[LinkTraversal kind Ladder - the one crossing]
+```
+*What it shows: however a ladder is DEFINED, it ends as one link built by one builder and crossed by one traversal — the choice below is only
+about where it is authored and whether it can change in play.*
+
+| option | a ladder is … | for | against |
+|---|---|---|---|
+| **A** | a row in a building TEMPLATE, like a stair: `"ladders": [{ "at": [x, y], "facing": deg, "from": storey, "to": storey or "roof" }]`, on an outer or inner wall | ⭐ a building designed with roof access; ⭐ the tunnel's shaft (the feature generates its template — the underground post's pattern); identical on every node; no entity | an existing building gets one only by editing its template |
+| **B** | a scenario ENTITY — a placed ladder (`StaticObstacle` kind `Ladder`: position, heading, height) against any wall, through the static-obstacle bake | ⭐ put against ANY building in a scenario (an assault ladder), removed or knocked down in play (a pulled-up ladder); the bridge's proven path; drawn by the entity | an entity per ladder; a rebake when placed or removed |
+| **C** | a terrain FEATURE (an Earthworks-style pick: point + heading) | authored with the terrain | ⛔ no gain over A for buildings and over B for scenarios — a third place for one thing |
+
+⭐ **Lean: A and B, one link builder.** A for ladders that belong to a structure (a house's roof access, the tunnel's shaft — both
+generated or authored with it); B for ladders a scenario or a soldier PUTS somewhere (and that can be removed in play). Both feed `LadderLinks`
+(one builder, one flag, one traversal). ⛔ C rejected. ⚠ B's top is FOUND, not authored: the highest walkable surface (a roof, a floor through
+a window) within reach above the ladder's height over its foot — so the same ladder works against any wall.
+
+| sub-question | ⭐ lean |
+|---|---|
+| a link's ends | bottom: 0.6 m out from the wall's face on the floor in front; top: 0.6 m in over the roof edge (or the floor beyond a sill) — on the walkable mesh |
+| a shaft | the tunnel feature's end option `"shaft"`: a vertical buried volume from the tunnel's floor up THROUGH the ground (the ground cut opens it, stage A's rule) with a template ladder on its wall from the floor to the ground beside the opening |
+| looks | A: a thin piece of the building (`DrawnByEntity` none — the building draws it); B: the entity's own model (the bridge's rule) |
+| who may use it | every man (LT-4); ⛔ vehicles and animals never |
 
 ## 5. Build order
 
