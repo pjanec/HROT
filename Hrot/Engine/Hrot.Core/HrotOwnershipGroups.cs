@@ -198,6 +198,7 @@ public static class HrotOwnershipGroups
         // ⭐ CE-1223 (Entity Control §8k S-2, R-1010) — when a man was last under fire: stamped on the Muscle (near miss / hit), read by every node's
         //   hit model (a remote station's spread ring) — dtUnderFire.
         muscle.SetBit(GlobalComponentIds.UnderFire);
+        muscle.SetBit(GlobalComponentIds.LinkTraversal);   // ⭐ CE-3725 (LT-8) — a body's crossing, written by the node that moves it (dtLinkTraversal)
         muscle.SetBit(GlobalComponentIds.HeatSource);   // ⭐ CE-4657 (TD-3) — the engine / body state, written by the node that moves the entity (dtHeatSource)
 
         // ── Perception (§1.2b, R-171) — perception EXECUTION ─────────────────────────────────────────

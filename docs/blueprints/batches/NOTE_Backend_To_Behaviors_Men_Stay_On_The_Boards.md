@@ -28,3 +28,9 @@ climb ends 0.41–0.50 m out (the 1 m boards' edge) and the leader dropped at 0.
 upright in sight while crossing the open ground to the trench — your movement, not the climb. ⚠ Not re-run at the base without VT-14 here; your
 NOTE named (1)(1b)(3) as waiting on the climb. 📐 Climbs measured in the probe: the Leader at 15 s, B Team Leader at 16.8 s, the two automatic
 riflemen at 28.8 / 29.6 s — the rest had not climbed by 30 s. ⭐ `lt-trench-jump-in`, `lt-trench-climb-out`, `front-trench-move` PASS.
+
+⭐ **Added `2026-12-21` — the climb on a SPLIT CLUSTER.** 📐 The cluster tier found that no crossing ever began there: the navigation solver's
+path reply dropped each waypoint's crossing kind (**CE-3729**, fixed — `lt-trench-climb-out` PASS in the cluster tier). Your trench scenarios'
+climbs now work on a cluster too. ⚠ Still open on a cluster: **CE-3731** — an `Order.Move`'s HEIGHT is lost (the point arrives on the surface),
+so an order onto a roof or an upper floor goes to the ground under it; a trench's boards are reached by the climb either way.
+

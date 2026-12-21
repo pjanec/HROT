@@ -93,6 +93,11 @@ namespace CarKinem.Tests.Systems
                 uint given = (uint)NavLayerSelection.For(repo, e, (uint)NavLayerMask.Infantry);
                 Assert.True(((given & NavLayerSelection.LadderModifier) != 0) == has, $"{cls}: the ladder permission {(has ? "given" : "never")} ({given:X})");
             }
+            // ⭐ CE-3730 — and a person known only by his TYPE's locomotion (no VehicleParams: the node that builds his path request on a split cluster) is given it too
+            repo.RegisterComponent<Fdp.Toolkit.Motion.Locomotion>();
+            var walker = repo.CreateEntity();
+            repo.AddComponent(walker, new Fdp.Toolkit.Motion.Locomotion { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.Pedestrian });
+            Assert.NotEqual(0u, (uint)NavLayerSelection.For(repo, walker, (uint)NavLayerMask.Infantry) & NavLayerSelection.LadderModifier);
         }
 
         /// <summary>

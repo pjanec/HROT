@@ -277,4 +277,35 @@ sequenceDiagram
 | gates | the Toolkits movement / navigation / terrain suites under the parallel checks 1760 / 0; `lt-trench-climb-out`, `lt-ladder-roof`, `lt-placed-ladder` PASS (the walker's step now `Advance`) |
 | ⛔ superseded | the pause 3 m before ANY non-walk waypoint and the montage wait (DD-Tests-Nav §4.1's rows) |
 
+### 5f. AS BUILT — CE-3725, the crossing on the wire and the data to draw it (backend `2026-12-21`)
+
+```mermaid
+sequenceDiagram
+  participant M as Muscle node (moves the body)
+  participant E as EntityLinkTraversalEgressTranslator
+  participant W as DDS EntityLinkTraversal (271)
+  participant I as EntityLinkTraversalIngressTranslator
+  participant O as every other node, the IG
+  M->>E: LinkTraversal added (CarKinematicsSystem)
+  E->>W: Active 1, kind, from, to, Start = now - Elapsed, Duration (ONCE)
+  W->>I: (a late joiner too - TransientLocal)
+  I->>O: LinkTraversal set, Elapsed = now - Start
+  M->>E: LinkTraversal removed
+  E->>W: Active 0 (ONCE)
+  W->>I: 
+  I->>O: LinkTraversal removed
+```
+*What it shows: two samples per crossing, never one per tick — every reader derives the time on it from the start, the walker's own path rule gives the pose.*
+
+| | as built |
+|---|---|
+| the wire | `dtLinkTraversal` = **271** (measured free on every branch); DDS `EntityLinkTraversal` (Reliable, TransientLocal, KeepLast 1, keyed by entity): `Active`, `Kind`, `From`, `To`, `Start`, `Duration`; the Muscle group owns `LinkTraversal` (`HrotOwnershipGroups`), `NedOwnershipGroupBinding` maps it; both translators in the shared pack |
+| the sender | publishes the START and the END only (a reused list of the men on a crossing — no allocation in the steady state); the same crossing a tick later is the same sample (`SameCrossing`) |
+| the receiver | `Active` 1 ⇒ the component set (`Elapsed` = now − `Start`, within `Duration`); `Active` 0 ⇒ removed; the recorded owner never takes its own sample back |
+| drawing data | ⭐ a building's ladders are in `BuildingRecord.Ladders` (`LadderRecord`: at the wall, `TopZ`, `Facing`) and in the IG export (`BuildingPanelDump`: `"ladders"`) — the ONE record a client builds the house from; a placed ladder's top from `LadderLinks.TryPlaced`. The drawing itself: [NOTE_Backend_To_UnrealIg_Ui_Climbs_And_Ladders_To_Draw](../../blueprints/batches/NOTE_Backend_To_UnrealIg_Ui_Climbs_And_Ladders_To_Draw.md) |
+| rails | `EntityLinkTraversalTranslatorTests` ×3 (the ordinal; a late joiner gets the crossing at its time on it, its end removes it, the owner keeps its own; the sender writes the start once and the end once) — red-proved by 5 compiling mutations · `BuildingPanelDumpTests.CE3725_*` (record + export; red-proved) |
+| ⭐ found by the cluster tier | 📐 two cluster-only defects, both fixed in this item: ① **CE-3728** — every `--mode all` cluster failed at boot (CE-3719's carry, a post-simulation system in the shared Interactions capability, on a CGF node with no post-simulation tier); ② **CE-3729** — the solver's path reply dropped each waypoint's crossing kind, so on a split cluster a man walked to a ladder's (or trench edge's) foot and never climbed. ⚠ Neither was visible to the editor tier or the in-process rails |
+| ⏳ cluster acceptance OPEN | 📐 `lt-ladder-roof` in the cluster tier now boots (CE-3728) and a trench climb crosses (CE-3729: `lt-trench-climb-out` PASS in the cluster tier), but the ladder is never on the man's route: **CE-3731** — his `Order.Move` reaches the muscle as a 2-D point (z 2.0, on the surface), so he walks in at the door. R3 below stays the acceptance; it waits on CE-3731 |
+| cluster acceptance | `lt-ladder-roof` / `lt-tower-lookout` row **R3** — *he is SEEN on the ladder* (`LinkTraversal.Kind == Ladder` on the node the verifier reads): in the cluster tier (`TIER=cluster`) that node is not the one moving him ⇒ the row passes only when the crossing crossed the wire |
+
 ⛔ HISTORY — the first build order (before the tasks): ① core + Climb · ② Ladder · ③ the player's Space · ④ replication · ⑤ Lift and Vault — folded into the table above.
