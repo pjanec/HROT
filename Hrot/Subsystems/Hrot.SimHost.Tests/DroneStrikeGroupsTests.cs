@@ -125,6 +125,30 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐ <c>CE-13085</c> (DW-22, DW-28) — a drone POST answers a <c>Strike</c> (<c>CulturalFeatureStrike</c>): ONE strike group of FPVs, as many as its pilot
+        /// seats (3 when its control model states none) and no more than its stock — 6 FPVs ⇒ two strikes of 3, the third finds none and fails.
+        /// 🔴 Red-proof (compiling mutant): the seat cap dropped (the whole stock) ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13085_APostAnswersAStrike_WithOneGroupOfAsManyFpvsAsItsSeats()
+        {
+            var post = Post();
+            var a = new Hrot.AI.Behaviors.Brains.DroneHqStrikeBehavior.HqStrikeState { Location = new Vector3(400f, 300f, 0f) };
+            Assert.Equal(Fbt.NodeStatus.Success, Hrot.AI.Behaviors.Brains.DroneHqStrikeBehavior.Strike(ref a, post, _w));
+            Assert.Equal(3, DroneStocks.CountOf(Stock(post), Fpv));
+            var asked = Asked();
+            Assert.Equal(4, asked.Length);                                                      // the group and its 3 FPVs
+            Assert.Equal(3, asked.Count(r => (long)r.TkbType == Fpv));
+            Assert.Equal(Fbt.NodeStatus.Success, Hrot.AI.Behaviors.Brains.DroneHqStrikeBehavior.Strike(ref a, post, _w));   // asked once: no second group
+            Assert.Empty(Asked());
+            var b = new Hrot.AI.Behaviors.Brains.DroneHqStrikeBehavior.HqStrikeState { Location = new Vector3(0f, 300f, 0f) };
+            Assert.Equal(Fbt.NodeStatus.Success, Hrot.AI.Behaviors.Brains.DroneHqStrikeBehavior.Strike(ref b, post, _w));
+            Assert.Equal(0, DroneStocks.CountOf(Stock(post), Fpv));
+            var c = new Hrot.AI.Behaviors.Brains.DroneHqStrikeBehavior.HqStrikeState { Location = new Vector3(0f, 300f, 0f) };
+            Assert.Equal(Fbt.NodeStatus.Failure, Hrot.AI.Behaviors.Brains.DroneHqStrikeBehavior.Strike(ref c, post, _w));   // none left
+        }
+
+        /// <summary>
         /// ⭐⭐ DW-28 — TWO requests ⇒ TWO groups at once: nothing is assigned while they do not exist here; once they do, each group gets ITS drones (and only its) and its
         /// play, and the wait is over. 🔴 Red-proof: assigning without waiting for every drone ⇒ red.
         /// </summary>

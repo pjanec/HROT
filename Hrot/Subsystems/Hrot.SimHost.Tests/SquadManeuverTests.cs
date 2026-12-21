@@ -188,6 +188,8 @@ namespace Hrot.SimHost.Tests
                     {
                         BehaviorNames.CombatPosture => (o.IntentId, System.Text.Json.JsonSerializer.Deserialize<CombatPostureParamsJsonDto>(o.JsonParams, opts).Advance.Objective),
                         BehaviorNames.AdvanceTo     => (o.IntentId, System.Text.Json.JsonSerializer.Deserialize<AdvanceToParamsJsonDto>(o.JsonParams, opts).Objective),
+                        BehaviorNames.AirPlatformMove => (o.IntentId, (Vector3)System.Text.Json.JsonSerializer.Deserialize<Hrot.AI.Behaviors.Orders.MoveOrder>(o.JsonParams, opts).Location),   // ⭐ CE-13085 — an aircraft member
+                        BehaviorNames.AirPlatformAttack => (o.IntentId, Vector3.Zero),   // ⭐ CE-13085 — a drone sent to strike
                         _ => throw new Xunit.Sdk.XunitException("unexpected order " + o.IntentId),
                     };
                 }
@@ -7178,6 +7180,95 @@ namespace Hrot.SimHost.Tests
             var (done, result) = Obey(s, 90, new List<(string, Entity)>());
             Assert.True(done && result == Fbt.NodeStatus.Success, $"the building ends: done {done}, {result}");
             Assert.Equal(droneOrders, s.Orders.Count(o => o.Entity.Equals(drone)));
+        }
+
+        /// <summary>The squad's members become FPV drones (403, the real catalogue) over a Hostile tank 300 m north that every drone's camera sees.</summary>
+        private static unsafe (Squad S, Entity Tank) DroneGroup(int drones)
+        {
+            var s = new Squad(members: drones);
+            var db = Hrot.Map.Common.HrotEnvironment.CreateTkb();
+            s.Repo.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+            if (!s.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Replication.Components.TkbIdentity>()) s.Repo.RegisterComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>();
+            var tank = s.Repo.CreateEntity();
+            s.Repo.AddComponent(tank, new SimTransform { Position = new Vector3(0f, 300f, 0f), Rotation = Quaternion.Identity });
+            s.Repo.AddComponent(tank, new SimVelocity { Linear = new Vector3(6f, 0f, 0f) });
+            s.Repo.AddComponent(tank, new Fdp.Toolkit.Combat.Components.Health { Current = 1000f, Max = 1000f });
+            s.Repo.AddComponent(tank, new EntityInfo { ForceId = ForceId.Hostile });
+            s.Repo.AddComponent(tank, new global::CarKinem.Core.VehicleParams { Class = global::CarKinem.Core.VehicleClass.Tank });
+            foreach (var m in s.Members)
+            {
+                s.Repo.AddComponent(m, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (TkbTypeId)TkbEntityTypes.Drone_Fpv });
+                s.Repo.AddComponent(m, new EntityInfo { ForceId = ForceId.Friend });
+                s.Repo.AddComponent(m, new Fdp.Toolkit.Motion.Locomotion { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.Rotorcraft });
+                s.Repo.GetComponentRW<SimTransform>(m).Position += new Vector3(0f, 0f, 60f);
+                var mem = new Fdp.Toolkit.Perception.Components.TargetMemory();
+                mem.EntityIds[0] = (long)tank.PackedValue; mem.PositionsX[0] = 0f; mem.PositionsY[0] = 300f; mem.Freshness[0] = 1f; mem.Count = 1;
+                if (s.Repo.HasComponent<Fdp.Toolkit.Perception.Components.TargetMemory>(m)) s.Repo.SetComponent(m, mem); else s.Repo.AddComponent(m, mem);
+            }
+            return (s, tank);
+        }
+
+        private static List<AssignTacticalIntentEvent> StrikesIn(Squad s, int from)
+            => s.Orders.Skip(from).Where(o => o.IntentId == BehaviorNames.AirPlatformAttack).ToList();
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13085</c> (Drone_War §14.6, DW-20) — <c>DroneStrike</c> in SEQUENCE: three FPVs ASSEMBLE on standoff points 250 m out on their own
+        /// bearings, ≥ 60° apart, the first on the stop's approach (the tank's rear quarter); assembled ⇒ ONE drone strikes (AirPlatformAttack on the tank),
+        /// the others wait; that drone spent and the tank stopped ⇒ the NEXT drone strikes (the finisher); the tank destroyed ⇒ Success.
+        /// ✅ Red-proofs (compiling mutants): every unsent drone sent at once in Stop ⇒ red; Assess never waits for the spent drone ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13085_ADroneStrike_AssemblesOnItsBearings_StopsTheTank_ThenFinishesIt()
+        {
+            var (s, tank) = DroneGroup(3);
+            s.Order("{\"Location\":[0,300,0]}", BehaviorNames.DroneStrike);
+            s.Tick(); s.Tick(); s.Tick();
+            var points = s.LastObjectives();
+            Assert.Equal(3, points.Count);
+            Assert.All(s.LastOrders().Values, o => Assert.Equal(BehaviorNames.AirPlatformMove, o.Intent));   // the aircraft's own move
+            var bearings = s.Members.Select(m => MathF.Atan2(points[m].Y - 300f, points[m].X)).ToArray();
+            foreach (var m in s.Members) Assert.Equal(250f, new Vector2(points[m].X, points[m].Y - 300f).Length(), 1);
+            for (int a = 0; a < 3; a++)
+                for (int b = a + 1; b < 3; b++)
+                {
+                    float d = MathF.Abs(bearings[a] - bearings[b]); if (d > MathF.PI) d = 2f * MathF.PI - d;
+                    Assert.True(d >= MathF.PI / 3f - 1e-3f, $"bearings {a},{b} {d * 180f / MathF.PI:F0}° apart");
+                }
+            Assert.Empty(StrikesIn(s, 0));
+            foreach (var m in s.Members) s.Teleport(m, points[m]);
+            int before = s.Orders.Count;
+            for (int t = 0; t < 3; t++) s.Tick();
+            var first = StrikesIn(s, before);
+            Assert.Single(first);                                                        // one stopper, the rest wait
+            var stopper = first[0].Entity;
+            s.Repo.DestroyEntity(stopper);                                               // it burst on the tank
+            s.Repo.SetComponent(tank, new SimVelocity());                                // and stopped it
+            before = s.Orders.Count;
+            for (int t = 0; t < 4; t++) s.Tick();
+            var second = StrikesIn(s, before);
+            Assert.Single(second);                                                       // the finisher
+            Assert.NotEqual(stopper, second[0].Entity);
+            s.Repo.SetComponent(tank, new Fdp.Toolkit.Combat.Components.Health { Current = 0f, Max = 1000f });
+            bool done = false; Fbt.NodeStatus result = default;
+            for (int t = 0; t < 4 && !done; t++) { s.Tick(); done = s.Finished(out result); }
+            Assert.True(done && result == Fbt.NodeStatus.Success, $"the tank destroyed ends the strike: {done} {result}");
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13085</c> — CONVERGE: assembled, ALL three strike at once from their bearings (it splits the defenders' fire, R-4420).
+        /// ✅ Red-proof (compiling mutant): converge read as sequence ⇒ one strike ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13085_AConvergingDroneStrike_SendsEveryDroneAtOnce()
+        {
+            var (s, _) = DroneGroup(3);
+            s.Order("{\"Location\":[0,300,0],\"Converge\":true}", BehaviorNames.DroneStrike);
+            s.Tick(); s.Tick(); s.Tick();
+            var points = s.LastObjectives();
+            foreach (var m in s.Members) s.Teleport(m, points[m]);
+            int before = s.Orders.Count;
+            for (int t = 0; t < 3; t++) s.Tick();
+            Assert.Equal(3, StrikesIn(s, before).Select(o => o.Entity).Distinct().Count());
         }
 
         /// <summary>

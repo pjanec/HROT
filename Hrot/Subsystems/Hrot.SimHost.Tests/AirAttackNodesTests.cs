@@ -1808,6 +1808,38 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐ <c>CE-13084</c> (Drone_War §14.3 DW-19) — THE attack choice: a tank DRIVING east, a drone north of it (its left) ⇒ STOP it — the LEFT
+        /// running gear, low (15°), from its left rear quarter; a drone behind it ⇒ the engine, low, from behind; the same tank STOPPED (or a
+        /// finisher's role) ⇒ FINISH it — the engine deck, steep (70°); a man ⇒ the middle. ✅ Red-proof (compiling mutant): moving ignored ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13084_TheAttackChoice_StopsAMovingVehicle_FinishesAStoppedOne()
+        {
+            var tank = SpawnGround(Vector3.Zero, 1000f, vehicle: true, ForceId.Friend);
+            _w.SetComponent(tank, new SimVelocity { Linear = new Vector3(8f, 0f, 0f) });
+            var a = DroneAttackPlan.For(_w, new Vector3(20f, 200f, 60f), tank, DroneStrikeRole.Any);
+            Assert.True(a.Stops);
+            Assert.Equal(Fdp.Toolkit.Physics.BodyParts.VehiclePart.RunningGearL, a.Part);
+            Assert.Equal(DroneAttackPlan.LowDiveDeg, a.DiveAngleDeg);
+            Assert.True(a.From.Y > 0.5f && a.From.X < 0f, $"from its left rear quarter: {a.From}");
+            var behind = DroneAttackPlan.For(_w, new Vector3(-300f, 5f, 60f), tank, DroneStrikeRole.Any);
+            Assert.Equal(Fdp.Toolkit.Physics.BodyParts.VehiclePart.Engine, behind.Part);
+            Assert.True(behind.Stops && behind.From.X < -0.9f);
+            var right = DroneAttackPlan.For(_w, new Vector3(20f, -200f, 60f), tank, DroneStrikeRole.Any);
+            Assert.Equal(Fdp.Toolkit.Physics.BodyParts.VehiclePart.RunningGearR, right.Part);
+            var finisher = DroneAttackPlan.For(_w, new Vector3(20f, 200f, 60f), tank, DroneStrikeRole.Finisher);
+            Assert.False(finisher.Stops);
+            Assert.Equal(Fdp.Toolkit.Physics.BodyParts.VehiclePart.Engine, finisher.Part);
+            Assert.Equal(DroneAttackPlan.SteepDiveDeg, finisher.DiveAngleDeg);
+            _w.SetComponent(tank, new SimVelocity());
+            var stopped = DroneAttackPlan.For(_w, new Vector3(20f, 200f, 60f), tank, DroneStrikeRole.Any);
+            Assert.False(stopped.Stops);
+            Assert.Equal(Fdp.Toolkit.Physics.BodyParts.VehiclePart.Engine, stopped.Part);
+            var man = SpawnGround(new Vector3(50f, 0f, 0f), 100f, vehicle: false, ForceId.Friend);
+            Assert.Equal(DroneAttack.NoPart, DroneAttackPlan.For(_w, new Vector3(20f, 200f, 60f), man, DroneStrikeRole.Any).Part);
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-13034</c> (DW-4, research L167) — what an FPV picks first: of the enemy's drone team POST (a type carrying <c>DroneHqDto</c>, 800 hp:
         /// the warhead is 0.56 of its kill), a light truck it kills outright (300 hp, a vehicle) and a rifleman, it picks the POST; without the post, a
         /// JAMMER (<c>JammerDto</c>, 1000 hp) over the truck; without both, the truck over the man (unchanged).

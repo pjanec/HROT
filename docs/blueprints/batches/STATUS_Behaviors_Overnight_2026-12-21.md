@@ -27,7 +27,7 @@ provide their own fixes and features which unlocks what you need."*
 | 9 | CE-13033 — the bomber raid | ✅ built — `DroneBomberRaid` (still targets, drops until the rack is empty, home to re-arm), rail `CE13033_*` |
 | 10 | CE-13081 — the FPV-vs-rifles calibration | queued |
 | 11 | CE-2597 rest — the Orbit Truck survives the UH-60's door guns | queued |
-| 12 | CE-13085 — the drone strike play (DW-20…22) — added: CE-13089 needs it | queued |
+| 12 | CE-13085 — the drone strike play (DW-20…22) — added: CE-13089 needs it | ✅ built (+ CE-13084's pure plan; the dive's aim part waits for backend's CE-13082 part 2) |
 | 13 | CE-13086 — the control model's reads (DW-23, DW-25) | queued |
 | 14 | CE-13089 — `SwarmDefendArea` + the launcher's Defend (backend's NOTE, launch platforms built) | queued |
 

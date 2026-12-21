@@ -334,6 +334,10 @@ namespace Hrot.Map.Definitions.Behavior
         public const string DroneFpvHunt = "DroneFpvHunt";
         /// <summary>⭐ CE-13033 — a bomber drone raids an area (Drone_War §5.3).</summary>
         public const string DroneBomberRaid = "DroneBomberRaid";
+        /// <summary>⭐ CE-13085 — a strike group of drones strikes one target (Drone_War §14.6).</summary>
+        public const string DroneStrike = "DroneStrike";
+        /// <summary>⭐ CE-13085 — a drone post's Strike (the order's name rule: CulturalFeature + Strike): it asks for a strike group.</summary>
+        public const string CulturalFeatureStrike = "CulturalFeatureStrike";
         /// <summary>⭐ <c>CE-2347</c> (R-2069, Defend &amp; Attack §11a) — the platoon rides a route: the squads in their vehicles, a halt on
         /// contact, secure when it is quiet, remount and carry on.</summary>
         public const string PlatoonConvoy = "PlatoonConvoy";

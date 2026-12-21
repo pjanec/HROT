@@ -1018,6 +1018,40 @@ stateDiagram-v2
 *What it shows: an Autonomous group never enters Holding (its control model says the mission goes on); a Piloted drone that loses its link
 leaves the play through the existing failsafe.*
 
+#### 14.6a AS BUILT — CE-13084 the attack choice, CE-13085 the strike play *(behaviors `2026-12-21`)*
+
+```mermaid
+classDiagram
+  class DroneAttackPlan { <<NEW, pure>> For(world, drone at, target, role) · Plan(fwd, toDrone, stop) }
+  class DroneAttack { <<NEW>> Part · From · DiveAngleDeg · Stops }
+  class DroneStrikePlay { <<NEW ISquadPlay>> Assemble · Stop · Converge · Assess · Finish }
+  class DroneStrikeManeuver { <<NEW toolkit>> kind 20, one shell phase }
+  class SquadManeuverRunner { <<existing, extended>> AirStrike order · an aircraft member's move = AirPlatformMove }
+  class DroneHqStrikeBehavior { <<NEW>> CulturalFeatureStrike - the post's Order.Strike }
+  class DroneStrikeGroups { <<existing, backend CE-13088>> Request }
+  class AirPlatformAttack { <<existing>> the ONE drone attack }
+  DroneStrikePlay ..|> ISquadPlay
+  DroneStrikePlay --> DroneStrikeManeuver
+  DroneStrikePlay ..> DroneAttackPlan : the stop's bearing
+  DroneStrikePlay ..> SquadManeuverRunner : orders
+  SquadManeuverRunner ..> AirPlatformAttack : AirStrike
+  DroneHqStrikeBehavior ..> DroneStrikeGroups : one group, play DroneStrike
+```
+
+*What the picture shows that prose hid: the strike adds ONE order kind to the runner and ONE pure plan; the dive, the group's creation and the
+order routing are all existing seams.*
+
+| design said | as built | why |
+|---|---|---|
+| DW-19 `DroneAttackPlan` (part, bearing) | ✅ pure: moving (or a stopper) ⇒ STOP: the near side's `RunningGearL/R`, low (15°), from its rear quarter — from behind, the `Engine`; stopped / immobilised (or a finisher) ⇒ FINISH: the `Engine` deck, steep (70°); not a vehicle ⇒ the middle | ⚠ the dive does not take a part or a bearing yet — CE-13082 part 2 (backend). The play reads the plan for the standoff bearings and the roles; every dive still aims at the middle |
+| DW-20 the play's phases on `SquadManeuverRunner` | ✅ `DroneStrikePlay` — ONE shell phase (`DroneStrikeManeuver`, kind 20); the stages are the play's own and re-issue the orders when they change. Assemble: each drone to a point 250 m out, 60 m up, on its own bearing (the first on the stop's approach, the rest ±60° steps). Assembled (40 m) or 45 s ⇒ Stop (one drone) or Converge (all). Assess once the sent drones are spent or 40 s: destroyed ⇒ Success; stopped / immobilised ⇒ Finish (the next drone); moving ⇒ Stop again; no drone left ⇒ Failure | ⭐ the runner's phase table has no use for a strike's branching; a play that owns its stages is the `SquadEmbark` precedent |
+| a drone's order | ✅ NEW `MemberOrderKind.AirStrike` ⇒ the library `AirPlatformAttack` on the target, sent with `Keep` (a diving drone is never re-sent); ⭐ an AIRCRAFT member's move is now `AirPlatformMove`, never the infantry `AdvanceTo` | one order kind; the dive is the ONE drone attack |
+| the target | the order's, else the first a member's camera picks near the point (`DroneTargets.Pick` — CE-13034's priority); none yet ⇒ the drones hold their ring | the HQ's Strike names a point only |
+| DW-22 / DW-28 the HQ asks for a group | ✅ `CulturalFeatureStrike` (the post's `Order.Strike` by the name rule — CE-13023's FireSupport sends it): ONE group of `min(seats, stock)` FPVs (seats: the control model's, 3 when none) running `DroneStrike` on the point; inside the brains' phase the request is a FOLLOW-UP (`BatchContext.Later`; the point packed into its long) | ⚠ seats count this request only, not drones already in the air from earlier groups (§14.10's "across the HQ's groups" — CE-13086) |
+
+Rails: `AirAttackNodesTests.CE13084_*` · `SquadManeuverTests.CE13085_*` ×2 (sequence: assemble ≥ 60° apart, one stopper, the finisher after; converge: all at
+once) · `DroneStrikeGroupsTests.CE13085_*` (the post's answer, capped by its seats and its stock). ⏭ the §14.8 scenarios are CE-13087.
+
 ### 14.7 Who runs what
 
 ```mermaid
