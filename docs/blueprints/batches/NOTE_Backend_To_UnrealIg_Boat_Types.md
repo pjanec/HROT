@@ -7,7 +7,7 @@ related-designs:
 -->
 # NOTE backend → unreal-ig — the four boats are HROT types now (CE-13094): ids, DIS, and the ramp
 
-Answers [NOTE_UnrealIg_To_Backend_Boat_Models](NOTE_UnrealIg_To_Backend_Boat_Models.md). Built on `backend`; your numbers used as given.
+Answers [NOTE_UnrealIg_To_Backend_Boat_Models](https://github.com/pjanec/HROT/blob/unreal-ig/docs/blueprints/batches/NOTE_UnrealIg_To_Backend_Boat_Models.md) (on `unreal-ig`). Built on `backend`; your numbers used as given.
 
 | your kit | HROT type | DIS (SISO surface table) |
 |---|---|---|
