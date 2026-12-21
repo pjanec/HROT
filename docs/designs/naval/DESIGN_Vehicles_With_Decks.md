@@ -172,6 +172,35 @@ turn seated passenger into freely-moving one and back and is it worth the effort
 | **firing from a seat** | only a FIRING seat (CE-4621: a pillion, a pickup bed — with an arc) or a station keeps `CanShoot`; an ordinary passenger loses it (`Embarkation.StrippedOn`); an enclosed passenger is hidden, and a penetrating hit on a soft skin hits ONE occupant by a 30 % roll (`EmbarkedStateSystem.cs:189-198`, CE-4622) | ⭐ with a layout the roll retires: the round meets the man where he sits; a seat by a window can be a firing seat (an arc through the window) — data, per type |
 | **seated ⇄ standing** | both exist: a seat (`IsEmbarkedTag`) and standing aboard (`Aboard`), carried by the ONE `CarrySystem` | ⭐ worth it ONLY for layout vehicles, after B1–B2: **stand up** = leave the seat, `Aboard` at the seat's place; **sit** = take a free seat. Gains: passengers drop to the floor / break for the door under fire, board through the door and walk to a seat, a bus that empties through its doors; ⛔ the reactions themselves are behaviours (behaviors lane) |
 
+## 3c. Holes — a shell into the hull, a shell bursting inside *(user, `2026-12-21`)*
+
+🔒 **User:** *"What will we do if a tank shell hits the vehicle with inner building? not a brick wall hole anymore (but it still may be a hole, just different
+shape and size). what if the shell goes inside through a window and explodes inside? inner walls in vehicle are also not brick-ones, but maybe we can reuse
+same mechanism for holes?"*
+
+**Measured — the building's hole is already material-neutral:** a breach is a RECTANGLE on one wall panel — along the wall `From…To`, up it `Bottom…Top`,
+kind `Hole` (sight and fire pass, a man does not) or `Passage` (≥ 0.8 × 1.8 m on the floor: walkable) (`BuildingDamage.cs:8-17, :44`). Its size comes from ONE
+rule: the burst's scaled distance d / ∛kg against a table, × the wall material's factor √(reference ÷ its resistance) — *"a wood wall breaks wider, a steel one
+narrower"* (`BreachRule.cs:31-60`). Only a DETONATION breaches (*"false … a kinetic round"*); an impact-fuzed round bursts 0.1 m back along its flight, so the
+wall it struck stands between the burst and what is behind it (`BallisticsSystem.cs:338-345`). The breaches of one building live on a `BuildingDamage` entity
+(keyed by terrain + building label, replicated `dtBuildingDamage`), read by sight, fire, sound and paths through `DoorStates.Damage`. Steel exists in three
+strengths: `car-body` 120, `fence-metal-sheet` 200, `steel-plate` 1000 mm RHA / m (`materials.json`).
+
+| case | what happens — ⭐ the SAME mechanism | new for a vehicle |
+|---|---|---|
+| **AP / APFSDS (kinetic) into the hull** | no hole (as a kinetic round in a house); it pays each wall's resistance on its path (§3a) — through a bus's both sides, stopped by a boat's deck; the VEHICLE takes the hit where it struck (armour by face), men on its line are hit | — (§3a) |
+| **HE / HEAT on the hull** | it bursts 0.1 m outside the wall it struck; the wall panel is breached by the rule — with `car-body` steel a narrower hole than in brick; men inside are reached through the new hole and by what the wall lets through; the vehicle takes the blast (its points, × susceptibility) and the hit | the breach is keyed by the VEHICLE, its panel is the template's (below) |
+| **HE through a window, bursting inside** | the burst point is in the cabin; everyone is assessed by distance with the line traced through the walls — men inside are hit, men outside are shielded by the hull (fragments, the blast's closed-barrier rule); inner walls in reach are breached by the same rule; the vehicle's own points are next to the burst ⇒ heavy damage | ⚠ **no confinement** (a burst in a closed room is not amplified) — the same gap as a house today, ⛔ not vehicle-specific |
+| **inner walls** | breached by the same rule, by their material (a partition of `car-body` / `fence-metal-sheet` breaks wide, a bulkhead of `steel-plate` narrow) | materials per template wall (data) |
+
+| ⭐ what reuse needs — three seams | |
+|---|---|
+| **the key** | a vehicle's breaches on a `BuildingDamage` entity keyed by the VEHICLE (`"frame:<network id>"`) with the template's panel indices — the breach is in the vehicle's frame, so it moves with it |
+| **the frame's query reads it** | today a frame's pieces are asked with NO door / damage state (`TerrainWorld.cs:1633` `doors = null`) ⇒ pass the vehicle's own damage there (the same per-frame keying as its doors and panes, §3b) |
+| **the burst finds frame panels** | `BreachWalls` loops the WORLD's panels only (`AreaEffectSystem.cs:645-660`) ⇒ also the panels of each frame whose box the burst reaches, in the frame's coordinates |
+| ⚠ **the IG** | a building's holes reach the IG by `dtBuildingDamage`; a vehicle's would need the same record in the vehicle's frame — whether and how the IG cuts its boat / bus model is unreal-ig's call (a decal is enough) |
+| **a destroyed vehicle** | a hull past its health is destroyed as a vehicle (catastrophic kill: riders, the layout, sinking NV-10) — C6's rules; holes never "collapse" a vehicle (the collapse rule is for solid buildings) |
+
 ## 4. Claim table *(the leans rest on these)*
 
 | claim | code — how it IS | design — how it was MEANT |
@@ -194,6 +223,7 @@ turn seated passenger into freely-moving one and back and is it worth the effort
 | **B3** | H-7's piece + H-12: men walk off down the ramp; the ramp closed is a wall | `nv-landing-craft-beach` with standing men | B1 |
 | **B4** | H-3 (+ H-10): hits on the hull are the boat's | rails: a round into the side wall damages the boat once; a man behind it is shielded | B1 |
 | **B5** | H-5 + a jeep aboard driving off (underground E5) | the jeep row of `nv-landing-craft-beach` | B3, measured S4 first |
+| **B6** | §3b + §3c: windows, doors and HOLES keyed by the vehicle (one pane / door / breach state per frame) | rails: a bus window shatters; an HE round on a bus side leaves a hole men are then hit through; a burst inside breaches a partition | B4, C5 (CE-3609) |
 
 ## 6. Decisions — ✅ APPROVED as leaned (user `2026-12-21`: *"ok … the decisions are settled"*)
 
