@@ -123,13 +123,10 @@
       "by": "*M134"
     },
     {
-      "name": "the Orbit Truck is destroyed",
-      "on": "field",
-      "who": "Orbit Truck",
-      "path": "Health.Current",
-      "op": "<=",
-      "value": 0,
-      "atEnd": true
+      "name": "the UH-60's door guns HIT the Orbit Truck (CE-2597, R-3130: was 'the Orbit Truck is destroyed' — an outcome row. 📐 measured 2026-12-21: the guns hit it steadily, 8000 → 6560 health by 120 s with its running gear and engine damaged; the scenario authors it with 8000 health (ten times a pickup's) to keep the orbit-reversal take going, so it cannot die inside 300 s)",
+      "on": "shot",
+      "by": "*M134",
+      "hit": "Orbit Truck"
     }
   ]
 }
