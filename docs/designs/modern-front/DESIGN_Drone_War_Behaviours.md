@@ -2,12 +2,13 @@
 state: LIVE
 updated: 2026-12-20
 build-state: DESIGN — DW-1…DW-8 APPROVED (R-4408, user `2026-12-17`: "Agreed."); §12.1 the drone team post — DW-9…DW-12 APPROVED as ONE entity (R-4409, user: "The one block drone team post is approved. It should be one entity."); dispatched: backend CE-13023…CE-13027, behaviors CE-13028…CE-13034, unreal-ig CE-13035; not dispatched
-current-answer: §14 coordinated drone strikes, the drone HQ, piloted and autonomous swarms (R-4423) · §13 drones inside buildings + no dodge (R-4422) · §6.4 the one gate for every shot at an aircraft + the quadcopter reach (R-4420) · §6.3 a drone and a ground fight at once (R-4416) · §12 the drone team's position (targets for the drones) · §1 goal · §2 module diagram · §3 classes · §4 the behaviour catalogue · §5 the drones' state machines · §6 the soldier's · §7 the kill chain · §8 decisions · §9 perception and type data · §10 scenarios · §11 build order
+current-answer: §14.11 the proof — launch platforms and the autonomous swarm, built now, with its scenarios (DW-30, DW-31) · §14.10 drones as a stock, a strike group created per strike (DW-27…DW-29, supersedes DW-21) · §14 coordinated drone strikes, the drone HQ, piloted and autonomous swarms (R-4423) · §13 drones inside buildings + no dodge (R-4422) · §6.4 the one gate for every shot at an aircraft + the quadcopter reach (R-4420) · §6.3 a drone and a ground fight at once (R-4416) · §12 the drone team's position (targets for the drones) · §1 goal · §2 module diagram · §3 classes · §4 the behaviour catalogue · §5 the drones' state machines · §6 the soldier's · §7 the kill chain · §8 decisions · §9 perception and type data · §10 scenarios · §11 build order
 stale-below: nothing
 supersedes: IDEA_Drones_Hide_Spot_Fire.md (the idea, its independent review §8 and the user's revisions are folded in here)
 known-rot: §6 assumed every shot at a drone goes through EngageAircraft / ShelterFromAir — measured `2026-12-20` (CE-13075) the firefight target lock fires at drones too, with no drone gate; §6.4 records it
 known-conflict: none
 related-designs:
+  - ../naval/DESIGN_Water_And_Boats.md — boats and ships: vehicle targets for drones and launch platforms (DW-31)
   - ../group-maneuvers/DESIGN_Squad_Tactics.md — OWNS SquadManeuverRunner / ISquadPlay, which §14's DroneStrike play runs on (DW-20)
   - ../hit-location/DESIGN_Body_Parts_And_Hit_Location.md — OWNS the vehicle zones (RunningGear, Engine ⇒ the mobility kill) §14's attack choice aims at (DW-19)
   - ../devices/DESIGN_Simulated_Devices.md — OWNS the drone link, battery and ground station §14's control model parameterises (DW-22, DW-24)
@@ -644,7 +645,7 @@ is layer ③ alone.*
 |---|---|---|---|
 | **DW-19** | **the attack choice by the vehicle's state**: a MOVING vehicle ⇒ STOP it — low from its side or rear onto the running gear or the engine; a STOPPED or disabled one ⇒ FINISH it — the engine deck, the turret top, an open hatch — or switch target; ONE pure `DroneAttackPlan`, used by a lone FPV (CE-13032 / CE-13034) and by the group | the sources' pattern; the zones exist (`bodies.json`) | "always the tracks" (a stopped tank needs another shot) · a random part |
 | **DW-20** | **`DroneStrike`, a play on `SquadManeuverRunner`**: Assemble (each drone to a standoff point on its own bearing) → Stop → Assess (a recon drone, or the impacts) → Finish or Retarget; two timings — **converge** (all within ~1 s from ≥ 2 bearings: it splits the defenders' fire, R-4420) and **sequence** (stop, assess, finish); roles stopper · finisher · watcher | the squad runner already partitions members, orders each and advances by phases | a new drone coordinator beside the squad runner (a second copy) |
-| **DW-21** | **the drone HQ is whatever holds the stock** — the post today; a launcher vehicle, ship or aircraft later; it is the group's commander; a strike is a play of that standing unit, ⛔ no group created per order | one HQ concept for every launcher; the stock stays authored (CE-7026) | a group spawned per order (runtime creation) |
+| ~~**DW-21**~~ | ⛔ **SUPERSEDED by DW-27 / DW-28 (§14.10, user `2026-12-20`)** — was: *the drone HQ is whatever holds the stock; a strike is a play of that standing unit, no group created per order* — it could not run two strikes at once and made a scenario author every drone | | |
 | **DW-22** | **pilot seats**: a piloted HQ type declares its pilots (e.g. 3) = how many drones fly at once; ⛔ no operator entities — link, battery and jamming are already the drone's; a player may take a seat through the drone ground station | each FPV needs its own pilot; per-drone limits already live on the drone | an operator entity per drone · one operator flying all |
 | **DW-23** | **the control model is DATA** — `Piloted · Supervised · Autonomous` on the HQ / drone type: seats, link source, reaction delay, link-loss policy, recognition; one parameter set, ⛔ no second behaviour per mode | the user: support both, share the code | a swarm behaviour beside the piloted one |
 | **DW-24** | **the link source generalised**: the HQ's position (today), a relay (a vehicle, another drone), a satellite (no range, a latency, jammed only by a satcom / GNSS jammer); `RemoteLinks.Of` already takes a station point and a range — the control model supplies them | the seam exists | a satellite special case inside the drone |
@@ -764,3 +765,123 @@ graph TD
 | 4 | **CE-13085** | behaviors | DW-20…DW-22 `DroneStrikePlay`; the drone team becomes the HQ running plays with its seats (`DroneTeam` / `DroneOperator` folded in) | CE-13084, CE-13027 |
 | 5 | **CE-13086** | behaviors | DW-23 / DW-25 the control model's reads in the play and the drone (link-loss policy, autonomy, recognition) | CE-13083, CE-13085 |
 | 6 | **CE-13087** | behaviors | the scenarios of §14.8 | CE-13082…13086, CE-13023 |
+
+### 14.10 Drones are a STOCK; a strike CREATES its group *(DW-27…DW-29, R-4424 — supersedes DW-21)*
+
+🔒 **User, `2026-12-20`:** *"How can we repeat the attack with another set of drones if no group is created per order? How do we create a new
+group?"* · *"the drones are expendables like ammo, and we certainly do not want to define each individual small drone entity in a scenario when we
+can just say how many drones of what types are available at the operator post or at launch platform, create the individual drone entities in the
+group when the play starts"*
+
+| what it rests on | code — how it IS | design basis |
+|---|---|---|
+| a unit runs ONE play at a time | ✅ `SquadManeuverRunner.cs:415` (`squad0.ManeuverKind = play.ManeuverKind`) | ✅ Squad_Tactics |
+| ⭐ a GROUP is already created at run time and given a play once it exists | ✅ `OneManCommand` (CE-2375): an `EntityCreationRequest` for a squad, the man assigned under it, the play given when it exists on the node (`OneManCommand.cs:37-54`) | ✅ AQ104 §7.3a, R-2081 — *"creating an entity is a cross cluster operation … nothing local and immediate"* |
+| a brain asks for several entities as ONE request | ✅ `MacroInsertion` / `MacroInstanceRequest` (CE-4765): a macro instance expands into its entities | ✅ Training_Data_And_Rules §40 |
+| today's drones are AUTHORED, one entity each | ✅ `DroneOperatorBehavior.cs:39` (CE-7026, the R-7007 deviation: "no runtime creation") | ⛔ superseded here by the user |
+
+| # | decision | why | rejected |
+|---|---|---|---|
+| **DW-27** | **drones are a STOCK, like ammunition**: an HQ / launcher type carries `DroneStockDto` (drone type ⇒ count) — the scenario authors counts, never drone entities; the live count is unmanaged state on the HQ (recorded, like `WeaponState.Ammo`) | the user: expendables | authoring every drone (today's CE-7026 stock) |
+| **DW-28** | **a strike CREATES its group**: the HQ answers a request by asking ONE creation — a strike group (a unit) with N drones of the chosen types beside the launcher (`EntityCreationRequest`, the `OneManCommand` pattern; a macro-style request when it helps) — the stock falls by N; once the group exists on the node it is given `DroneStrike`; its HQ stays the launcher (the link source, the seats) | the group machinery exists; every strike is its own group ⇒ strikes run in PARALLEL and repeat freely | flights authored under the HQ (they cap parallel strikes and still need authoring) · one HQ play juggling targets |
+| **DW-29** | **the group's life**: the play ends ⇒ the group dissolves; a drone that lands unused goes back into the stock (the entity removed, the count +1); a spent drone (burst, shot down) is simply gone; creation is ASYNCHRONOUS — the HQ marks the request pending and waits, as `OneManCommand` does; piloted seats count drones in the air across ALL the HQ's groups | the ELM owns creation and removal; replay records both | synchronous local creation (forbidden: cross-cluster) |
+
+⭐ **Kept from §14.2–§14.9:** the three layers, the control model (DW-23), `DroneAttackPlan`, the play — only WHO the group is and where its drones
+come from changed. ⭐ An authored drone still works (a tutorial, a trainee's drone on a ground station) — a stock is the default for AI drone teams.
+
+```mermaid
+classDiagram
+  class DroneHq { <<role of an existing unit>> post, launcher vehicle, ship, aircraft }
+  class DroneStockDto { <<NEW TKB data>> drone type to count }
+  class DroneStock { <<NEW unmanaged, recorded>> live counts on the HQ }
+  class StrikeGroup { <<runtime UnitEntity>> created per strike, dissolved after }
+  class EntityCreationRequest { <<existing>> the one creation path }
+  class OneManCommand { <<existing pattern>> request a unit, give it a play once it exists }
+  class DroneStrikePlay { <<NEW play>> run by the StrikeGroup }
+  class DroneControlDto { <<NEW TKB data>> on the HQ - seats, link source }
+  DroneHq --> DroneStockDto : its type
+  DroneHq --> DroneStock : live
+  DroneHq ..> EntityCreationRequest : a group and N drones
+  DroneHq ..> OneManCommand : the same pattern
+  StrikeGroup --> DroneStrikePlay : runs
+  StrikeGroup --> DroneHq : its HQ - link and seats
+  DroneHq --> DroneControlDto
+```
+
+*What the picture shows that prose hid: the HQ keeps the stock, the link and the seats; the group is a short-lived unit that only runs the play —
+so two requests make two groups, side by side.*
+
+```mermaid
+sequenceDiagram
+  participant S as Staff and SupportCommand
+  participant H as Drone HQ
+  participant C as Creation - ELM
+  participant G as Strike group
+  participant D as Drones
+  S->>H: FireSupport - target A
+  H->>H: stock minus 3, request pending
+  H->>C: a strike group with 3 FPVs beside the launcher
+  S->>H: FireSupport - target B
+  H->>C: a second group with 2 FPVs
+  C-->>G: group A exists, its drones too
+  H->>G: run DroneStrike on target A
+  G->>D: Assemble, Stop, Finish
+  G-->>H: done - 1 drone landed unused
+  H->>H: stock plus 1, group A dissolved
+```
+
+| task | change |
+|---|---|
+| **CE-13088** (backend, NEW) | DW-27 `DroneStockDto` + the live `DroneStock`; DW-28 / DW-29 the launch: ONE creation of a strike group + N drones beside the HQ, the return of an unused drone to the stock, the group dissolved when it is empty — rails: two requests ⇒ two groups at once; replay holds both |
+| **CE-13085** (behaviors) | the HQ asks for a group per request (the `OneManCommand` pattern) and gives it `DroneStrike` once it exists; seats count across the HQ's groups |
+| **CE-13087** (behaviors) | + `front-two-strikes` — one post, two FireSupport requests ⇒ two groups strike two vehicles at once; the stock falls by the drones launched and rises by the ones that land unused |
+
+### 14.11 Proving the architecture — launch platforms and an autonomous swarm, BUILT now *(DW-30, DW-31, R-4425)*
+
+🔒 **User, `2026-12-20`:** *"To prove the architecture, we need to implement also the 'future' stuff, like the drones that are launching from
+another platform, and the swarm that operates autonomously. For that we might need a simple autonomous behavior for a swarm, which might be
+defending an area, and whenever a target appears, then attacking it until it is killed. Could you please define scenarios testing those features
+so that we have concrete goals?"*
+
+| # | decision | why | rejected |
+|---|---|---|---|
+| **DW-30** | **`SwarmDefendArea` — the first autonomous behaviour**, a play on `SquadManeuverRunner` run by the swarm's group: Launch → Transit → **Loiter** (spread over the area at a set height, a minimum spacing) → a hostile the swarm's own sensors recognise inside the area ⇒ **Strike** (`DroneAttackPlan` picks one or two members, the stop / finish roles) → **Assess with its own sensors** → re-strike until the target is DESTROYED → back to Loiter; the stock or the drones spent ⇒ Done; a drone low on battery returns to its launcher when it can reach it, else lands. ⭐ Its Strike / Assess / Finish are the SAME step functions `DroneStrike` uses — one implementation, two plays | the user's "defend an area, attack whatever appears until it is killed"; no HQ link needed after launch (DW-25) | a swarm brain beside the play runner · a second strike logic inside the swarm |
+| **DW-31** | **any platform launches**: a launcher type (a truck, a helicopter, later a ship) carries a `DroneStock`; an order to it (`Defend` an area, or a FireSupport request) makes ONE creation of the group + N drones at the platform's pose — on the ground beside a stopped truck, IN THE AIR from a flying helicopter (created airborne, at its speed) — the DW-28 path | the user: "launched from some other platform" | a platform-specific launch per type |
+
+```mermaid
+stateDiagram-v2
+  [*] --> Launch
+  Launch --> Transit : group and drones exist
+  Transit --> Loiter : over the area
+  Loiter --> Strike : a hostile recognised inside the area
+  Strike --> Assess : impacts
+  Assess --> Strike : not destroyed - next drone
+  Assess --> Loiter : destroyed
+  Loiter --> Home : battery low and the launcher in reach
+  Strike --> Done : no drone left
+  Loiter --> Done : no drone left
+  Home --> [*]
+  Done --> [*]
+```
+
+*What it shows: the swarm needs no order after launch — Loiter is its resting state, and Strike / Assess are the same steps `DroneStrike` runs.*
+
+**The proof scenarios** *(`scenarios/demos/drone-swarm/…`; ⚠ names of runtime-created drones: the creation names them `<launcher> Drone <n>`, so
+a row's `who: "*Launcher Truck Drone"` matches them; every row below is in the existing grammar unless marked ⚠)*
+
+| scenario | the scene | machine-checked rows |
+|---|---|---|
+| **`swarm-launch-from-truck`** | a Blue launcher truck (stock 6 autonomous drones) is ordered to DEFEND an area 1 km away (radius 300 m) at 10 s; no enemy | F `field` `*Launcher Truck Drone` alive `atLeast:6` before 40 s (created at run time) · F `field` the truck's `DroneStock` count `== 0` after 40 s (⚠ the component is CE-13088's) · F `near` `all` drones within 300 m of the area centre before 150 s · R `never` `atLeast:7` drones (never beyond the stock) · R `never` a `blast` (nothing to attack) |
+| **`swarm-defend-area`** | the swarm loitering; 3 Red BMPs enter the area at 90 s; a Red truck drives past 500 m OUTSIDE it; a civilian car crosses the area | F `hit` each BMP before 150 s · F `field` the 3 BMPs `Health.Current <= 0` `all` before 300 s · R `never` a `hit` on *Red Outside Truck* · R `never` a `hit` on *Civilian Car* · R `never` a `hit` on any Blue |
+| **`swarm-attack-until-killed`** | one Red T-72 enters the area; a single burst stops but does not destroy it | anchor `firstHit` = the first `hit` on the T-72 · F `still` the T-72 for 20 s `after` `firstHit` (the mobility kill) · F `hit` n:2 on the T-72 `after` `firstHit+2` (it comes back) · F `field` the T-72 `Health.Current <= 0` before 300 s |
+| **`swarm-launcher-destroyed`** | an autonomous swarm launched at 10 s; a Red FPV is ordered at the launcher truck at 30 s; a Red BMP enters the area at 90 s | F `field` the truck `Health.Current <= 0` before 60 s (the scene worked) · F `hit` the BMP before 200 s (the swarm fights on without its launcher) · R `never` a swarm drone `field Airborne == 0` before the BMP is hit (none lands or falls back) |
+| **`swarm-supervised-jammed`** | a SUPERVISED swarm (radio link from its launcher); a Red jammer HMMWV (400 m bubble) covers half the area | F the drones inside the bubble `still` (hold) ≥ 10 s, then `near` the launcher before 240 s (the link-loss policy) · F the drones outside the bubble still `near` the area at 240 s · R `never` a `blast` by a jammed drone after its hold began |
+| **`swarm-launch-from-helicopter`** | a Blue helicopter carrying 4 drones flies to a point 2 km out at 60 m and launches them IN FLIGHT, then flies home; they defend the area there | F `field` `*Helicopter Drone` alive `atLeast:4` before 90 s · R `never` the helicopter `field Airborne == 0` before 90 s (it launched without landing) · F `near` `all` drones within 300 m of the area centre before 180 s · F `near` the helicopter its home pad before 300 s |
+| **`swarm-stock-exhausted`** | a launcher with 3 drones; 5 Red BMPs enter the area | R `never` `atLeast:4` drones · F `hit` `atLeast` 2 different BMPs (⚠ "distinct targets" — a count over targets, CE-13091) · F `field` the truck's `DroneStock` `== 0` after 60 s |
+| **`swarm-vs-piloted`** *(the architecture's proof)* | the SAME area and BMP column, run twice: a piloted post (2 seats) and an autonomous launcher (6 drones) — two scenarios, one `checks.json` shape | F both: each BMP `hit` · F piloted: `never` more than 2 drones airborne · F autonomous: `atLeast:4` drones airborne at once — ⭐ the only difference between the two scenario files is the HQ type's control model |
+
+| task | lane | what | needs |
+|---|---|---|---|
+| **CE-13089** | behaviors | DW-30 `SwarmDefendArea` (loiter, recognise, strike, assess, re-strike until destroyed, battery home) sharing `DroneStrike`'s step functions | CE-13085, CE-13086, CE-13088 |
+| **CE-13090** | backend | DW-31 launch from any platform: a launcher truck and a helicopter carrying `DroneStock`; creation at the platform's pose — airborne at its speed when it flies; the `Defend` order on a launcher starts the swarm | CE-13088, CE-13083 |
+| **CE-13091** | behaviors (+ coordinator for the checks) | the eight scenarios above under `scenarios/demos/drone-swarm/`; ⚠ the grammar's "distinct targets hit" count if no existing cue says it | CE-13089, CE-13090 |

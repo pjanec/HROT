@@ -131,7 +131,7 @@ public sealed class RecastNavmeshBaker
     /// ⛔ BUMP whenever the bake changes what a tile CONTAINS (a setting below, the Recast filters, the area marking): it is part of
     /// every tile's cache key, so a stale disk cache can never serve a tile baked by older code.
     /// </summary>
-    public const int BakeFormat = 1;
+    public const int BakeFormat = 2;   // ⭐ CE-3709 — 2: the monotone partition (every cached tile re-bakes once)
 
     /// <summary>
     /// ⭐ <c>CE-4623</c> AB-6 — the off-mesh JUMP LINKS to bake into the INFANTRY layer (<see cref="JumpLinks.For"/>; docs/designs/animals/DESIGN_Animals.md §9a): each goes to the
@@ -662,7 +662,12 @@ public sealed class RecastNavmeshBaker
             tileSizeX:         tileCells,
             tileSizeZ:         tileCells,
             borderSize:        RcConfig.CalcBorder(p.AgentRadius, cs),
-            partition:         RcPartition.WATERSHED,
+            // ⭐⭐ CE-3709 (RESUME_Terrain_Underground_Followups.md §2) — MONOTONE, not watershed: a narrow walkable strip (a 1 m stair is ~0.4 m after the 0.3 m
+            //   agent erosion, 2–3 fine voxels) was DROPPED by the watershed partition on one tile at some alignments — 📐 house-2f's stair across the y = 72
+            //   seam lost its whole lower part in the south tile at origin y 67.15 / 67.20 (x 30), so no route reached the first floor. Monotone keeps it at all
+            //   123 alignments tested (BuildingNavTests.CE3709_*), the navigation and terrain suites unchanged (1173 / 1175, the 2 reds are CE-3706), the bake faster.
+            //   Tried and rejected: minRegionArea 0, a border + 8 voxels, a tighter contour error (0.5), the layers partition — none kept the strip.
+            partition:         RcPartition.MONOTONE,
             cellSize:          cs,
             cellHeight:        CellHeight,
             agentMaxSlope:     p.MaxSlope,

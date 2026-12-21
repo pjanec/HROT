@@ -74,9 +74,7 @@
       "who": "Blue Stochastic Platoon",
       "point": [
         425,
-        425,
-        0
-      ],
+        425],
       "within": 80,
       "before": 225
     },

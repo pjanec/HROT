@@ -1312,7 +1312,7 @@ namespace Hrot.Editor.Director
                 if (extra.Contains(k)) continue;
                 switch (k)
                 {
-                    case "on" or "who" or "by" or "target" or "is" or "n" or "point" or "within" or "below":
+                    case "on" or "who" or "by" or "target" or "is" or "n" or "point" or "within" or "below" or "dz":   // ⭐ CE-3712 — dz: a 3-D near's vertical tolerance
                         spec[k] = v?.DeepClone(); break;
                     case "at": spec["target"] = v?.DeepClone(); break;          // a shot's target: "at" reads as the sentence says
                     case "hit": hit = v?.ToString(); break;

@@ -538,6 +538,49 @@ namespace Fdp.Toolkit.Combat.Tests
             finally { grid.Dispose(); }
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-5068</c> B (user 2026-12-20: rounds striking a man's cover count as fired on, not as a near miss) — the round stopped by the
+        /// concrete wall a man stands behind tells HIM he is shot at (<c>FiredOn</c>, once) and is still no near miss (R-2169: it does not pin
+        /// him); the man beside its path in the open gets the near miss and no <c>FiredOn</c>. 📐 tut-4b: 63 rounds on a grenadier's wall raised
+        /// nothing, so his squad never knew it was under fire. 🔴 Red-proof: no FiredOn branch ⇒ the man behind the wall gets nothing ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE5068_ARoundOnTheCoverHeIsBehind_TellsHimHeIsFiredOn_StillNoNearMiss()
+        {
+            SeedTerrain();   // a 2 m concrete wall along y = 10, x 0..10
+            _world.RegisterComponent<EntityInfo>();
+            _world.RegisterEvent<Fdp.Toolkit.Combat.Events.NearMissEvent>();
+            if (!_world.Bus.IsRegistered<Fdp.Toolkit.Perception.Events.SensorChangedEvent>()) _world.RegisterEvent<Fdp.Toolkit.Perception.Events.SensorChangedEvent>();
+            var grid = global::CarKinem.Spatial.SpatialHashGrid.Create(100, 100, 5f, 100, Fdp.Core.Collections.Allocator.Persistent);
+            try
+            {
+                grid.Clear();
+                _world.SetSingleton(new global::CarKinem.Spatial.SpatialGridData { Grid = grid });
+                Entity Unit(Vector3 at, ForceId force)
+                {
+                    var e = _world.CreateEntity();
+                    _world.AddComponent(e, new SimTransform { Position = at, Rotation = Quaternion.Identity });
+                    _world.AddComponent(e, new EntityInfo { ForceId = force });
+                    grid.Add(e, new Vector2(at.X, at.Y));
+                    return e;
+                }
+                var shooter = Unit(new Vector3(5f, -50f, 0f), ForceId.Friend);
+                var behindWall = Unit(new Vector3(5.5f, 11.2f, 0f), ForceId.Hostile);
+                var beside = Unit(new Vector3(6.5f, 7f, 0f), ForceId.Hostile);
+                var round = SpawnRound(new Vector3(5f, 0f, 1.6f), new Vector3(5f, 15f, 1.6f), damage: 25f, penetration: 5f);
+                _world.GetComponentRW<BallisticProjectile>(round).Shooter = shooter;
+
+                RunAndReadEvents();
+                var misses = _world.Bus.Read<Fdp.Toolkit.Combat.Events.NearMissEvent>().ToArray();
+                var senses = _world.Bus.Read<Fdp.Toolkit.Perception.Events.SensorChangedEvent>().ToArray();
+                Assert.DoesNotContain(misses, e => e.Unit == behindWall);   // R-2169 stands
+                Assert.Single(senses, e => e.Unit == behindWall && e.What == Fdp.Toolkit.Perception.Events.SensorChange.FiredOn);
+                Assert.Contains(misses, e => e.Unit == beside);
+                Assert.DoesNotContain(senses, e => e.Unit == beside && e.What == Fdp.Toolkit.Perception.Events.SensorChange.FiredOn);
+            }
+            finally { grid.Dispose(); }
+        }
+
         // ── ⭐ Buildings §3d P2 (R-217) — rounds through the terrain ─────────────────────────────────────────────
 
         /// <summary>A concrete wall at y = 10 (0.2 m), two wooden fences at y = 20 and y = 30 (0.05 m — 3 mm RHA each), a chain-link

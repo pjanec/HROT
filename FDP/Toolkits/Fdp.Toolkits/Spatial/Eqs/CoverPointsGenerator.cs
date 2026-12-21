@@ -57,6 +57,18 @@ namespace Fdp.Toolkit.Spatial.Eqs
             return taken;
         }
 
+        /// <summary>⭐ <c>CE-13015</c> (DA-107) — a fighting position is listed once per lip (a trench bay faces each bank, a foxhole each long
+        /// side) at ONE point, and the answer carries no facing — the man in it takes the lip nearest the way he faces
+        /// (<c>FightingPositions.TryStandingIn</c>). So the second lip is a pure duplicate: it halved the bays a top-16 answer could hold.
+        /// 📐 front-trench-occupy: 16 results = the nearest 8 bays (~18 m of trench) ⇒ three posts. A scan of what is emitted — no allocation.</summary>
+        private static bool Emitted(Span<EqsResult> candidates, int count, Vector3 at)
+        {
+            for (int k = 0; k < count; k++)
+                if (MathF.Abs(candidates[k].PositionX - at.X) < 0.05f && MathF.Abs(candidates[k].PositionY - at.Y) < 0.05f && MathF.Abs(candidates[k].PositionZ - at.Z) < 0.05f)
+                    return true;
+            return false;
+        }
+
         private static bool IsTaken(System.Collections.Generic.List<Vector3> taken, Vector3 at)
         {
             for (int k = 0; k < taken.Count; k++)
@@ -95,6 +107,7 @@ namespace Fdp.Toolkit.Spatial.Eqs
             {
                 var at = new Vector3(rawPoints[i].PositionX, rawPoints[i].PositionY, rawPoints[i].PositionZ);
                 if (taken != null && IsTaken(taken, at)) continue;
+                if (Kind == CoverKind.FightingPosition && Emitted(candidates, rawCount, at)) continue;   // ⭐ CE-13015 — one point per bay
                 if (RoofOnly && (roofWorld == null || !OnRoof(roofWorld, at))) continue;   // ⭐ D-2g
                 if (hull && !Sized(world, ref at, new Vector2(rawPoints[i].DirectionX, rawPoints[i].DirectionY), hullLength, hullWidth, hullHeight, hullFrom)) continue;
                 short flags = 0, meaningful = 0;

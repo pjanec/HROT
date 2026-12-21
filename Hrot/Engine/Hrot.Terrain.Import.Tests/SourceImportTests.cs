@@ -153,6 +153,30 @@ public sealed class SourceImportTests : IDisposable
         Assert.True(progress.Value - before >= 5, $"the import advanced the count {progress.Value - before} times");   // one per stage report, at least
     }
 
+    /// <summary>
+    /// ⭐⭐ <c>CE-5066</c> — ONE long road keeps the load's count moving while it is levelled, not just once per road: 📐 <c>front-line</c>'s 78 corridors took 24.8 s and a
+    /// single one ran past the master's 5 s heartbeat timeout (the node beats only while the count moves, CE-2417) ⇒ the editor was ejected mid-import. A 1.4 km
+    /// diagonal road on a 1 km² grid advances it hundreds of times (once per row of its box).
+    /// 🔴 Mutation: the per-row report in <c>RoadCorridors.Level</c> removed ⇒ the count moves once.
+    /// </summary>
+    [Fact]
+    public void CE5066_OneLongRoad_KeepsTheLoadsCountMoving_RowByRow()
+    {
+        const int n = 1000;
+        var z = new float[n * n];
+        var road = new Fdp.Toolkit.Terrain.RoadCorridor(new[] { new System.Numerics.Vector2(5, 5), new System.Numerics.Vector2(n - 5, n - 5) }, 3f, 0f, 0f);
+        var progress = new Fdp.Core.LoadProgress();
+        Fdp.Core.LoadProgress.Current = progress;
+        long before = progress.Value;
+        try
+        {
+            Fdp.Toolkit.Terrain.RoadCorridors.Level(z, n, n, System.Numerics.Vector2.Zero, 1f, new[] { road },
+                Array.Empty<(System.Numerics.Vector2[], float)>(), Array.Empty<System.Numerics.Vector2[]>(), new Fdp.Toolkit.Terrain.CorridorReport());
+        }
+        finally { Fdp.Core.LoadProgress.Current = null; }
+        Assert.True(progress.Value - before >= 500, $"one road advanced the count {progress.Value - before} times");
+    }
+
     /// <summary>⭐ <c>CE-5060</c> P2 — a load waiting for ANOTHER import of the same terrain (a second node on this machine) keeps its count moving while it waits.
     /// 🔴 Mutation: drop the detail report in the lock's wait loop ⇒ the count does not move while the lock is held.</summary>
     [Fact]

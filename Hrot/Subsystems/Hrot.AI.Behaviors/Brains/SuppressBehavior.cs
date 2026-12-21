@@ -130,7 +130,7 @@ namespace Hrot.AI.Behaviors.Brains
         {
             var q = Fdp.Toolkit.World.WorldQuery.Of(world);
             if (q == null) return point;
-            if (point.Z == 0f && q.TryStandAt(point.X, point.Y, world.HasComponent<SimTransform>(self) ? world.GetComponentRO<SimTransform>(self).Position.Z : 0f, out float z))
+            if ((point.Z == 0f || !WorldPoint.IsHeightGiven(point.Z)) && q.TryStandAt(point.X, point.Y, world.HasComponent<SimTransform>(self) ? world.GetComponentRO<SimTransform>(self).Position.Z : 0f, out float z))
                 point.Z = z;
             var eye = ShotOrigin.Eye(world, self, out _);
             return Fdp.Toolkit.Combat.AimPoint.BlindAt(world, q, eye, point, Fdp.Toolkit.Combat.Executors.AimAndFireExecutor.BlindAimHeightMetres);

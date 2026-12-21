@@ -41,6 +41,9 @@ namespace Fdp.Toolkit.Squad.Command
         public const float SpotRefreshSeconds = 15f;
         /// <summary>⭐ CE-2309 (HQ-1) — a launch heard within this of the last one SPOTted, this soon, is the same one.</summary>
         public const float LaunchSameMetres = 150f, LaunchSameSeconds = 30f;
+        /// <summary>⭐ <c>CE-5068</c> A — a squad still under fire says so again after this long (s): the platoon's picture holds an element
+        /// for its trigger window, so the CONTACT is refreshed while the fire goes on.</summary>
+        public const float ContactAgainSeconds = 30f;
         /// <summary>⭐ CE-2309 (HQ-2) — a gun that elevates this far is an air-defence gun (the SOPs' air-defence row's figure).</summary>
         public const float AirDefenceElevationDeg = 80f;
         /// <summary>⭐ CE-2310 (HQ-3, HQ-4) — an element observed this recently is fresh enough to relay or to ask fire on (s).</summary>
@@ -180,6 +183,7 @@ namespace Fdp.Toolkit.Squad.Command
             public void Execute(Entity unit, int index, Fdp.Core.Jobs.BatchContext ctx)
             {
                 var repo = Repo; var now = Now;
+                ComposeContact(repo, unit, now);   // ⭐ CE-5068 A — the first word: "contact, under fire, from there"
                 ComposeSpot(repo, unit, now);
                 System.ComposeLaunch(repo, unit, now);
                 ComposeSupport(repo, unit, now);
@@ -207,6 +211,59 @@ namespace Fdp.Toolkit.Squad.Command
         public static ElementSize SizeOf(int count)
             => count <= 0 ? ElementSize.SizeUnknown : count == 1 ? ElementSize.Individual : count <= 4 ? ElementSize.Team
              : count <= 12 ? ElementSize.SquadSize : ElementSize.PlatoonSize;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-5068</c> A (user 2026-12-20; Command Chain CC-6: "CONTACT on a new element … ALWAYS", immediate action "always — reported up as
+        /// CONTACT") — a squad FIRED ON (<see cref="SensorChange.SquadUnderFire"/>, newer than its last CONTACT) reports it at once: an element
+        /// FIRING where it places the shooter — its pool's top identified enemy, else a heard one placed straight (⛔ never one heard only
+        /// through an opening: that is where to look, CE-4666). No source known ⇒ no CONTACT (a CONTACT at the squad itself would read as an
+        /// enemy ON the squad — the platoon turns its line to elements, DA-60). At most one per <see cref="ContactAgainSeconds"/>.
+        /// 📐 tut-4b: a grenadier took 63 rounds on his wall and 3 hits; his platoon was told where the enemy was (SPOT) but never that its
+        /// squad was under fire.
+        /// </summary>
+        private static void ComposeContact(EntityRepository repo, Entity unit, SimInstant now)
+        {
+            if (!repo.HasComponent<RecentSenses>(unit) || !repo.HasComponent<SquadCognitiveState>(unit)) return;
+            if (!repo.GetComponentRO<RecentSenses>(unit).TryGetLast(SensorChange.SquadUnderFire, out double fired)) return;
+            ref readonly var outbox = ref repo.GetComponentRO<ReportOutbox>(unit);
+            if (outbox.ContactSentAt > 0f && (fired <= outbox.ContactSentAt || now - outbox.ContactSentAt < ContactAgainSeconds)) return;
+            if (now - fired > ContactAgainSeconds) return;   // old fire: nothing new to say
+            if (!ShooterOf(repo, unit, out var at, out float radius)) return;
+            ContactUp(repo, unit, at, radius, now);
+        }
+
+        /// <summary>⭐ CE-5068 A — where the squad places the shooter: its pool's top identified enemy (the pool is sorted by threat), else the
+        /// top heard enemy placed straight. False when it knows neither.</summary>
+        private static bool ShooterOf(EntityRepository repo, Entity unit, out Vector3 at, out float radius)
+        {
+            at = default; radius = 0f;
+            ref readonly var squad = ref repo.GetComponentRO<SquadCognitiveState>(unit);
+            var pool = squad.Contacts.Contacts;
+            int heard = -1;
+            for (int i = 0; i < squad.Contacts.Count; i++)
+            {
+                if (!SquadContacts.IsEnemy(repo, in pool[i]) || (pool[i].Flags & SquadContact.HeardThroughFlag) != 0) continue;
+                if ((pool[i].Flags & SquadContact.AnonymousFlag) != 0 || pool[i].EntityId <= 0) { if (heard < 0) heard = i; continue; }
+                at = new Vector3(pool[i].PositionX, pool[i].PositionY, pool[i].PositionZ);
+                return true;
+            }
+            if (heard < 0) return false;
+            at = new Vector3(pool[heard].PositionX, pool[heard].PositionY, pool[heard].PositionZ);
+            return true;
+        }
+
+        /// <summary>⭐ The ONE CONTACT a squad sends up — an element FIRING at <paramref name="at"/> (its staff delay applies); stamps
+        /// <see cref="ReportOutbox.ContactSentAt"/>. CE-5068 A (fired on) and SC-8 (fired on from a building) both send it.</summary>
+        public static void ContactUp(EntityRepository repo, Entity unit, Vector3 at, float radius, SimInstant now)
+        {
+            if (!repo.IsComponentTypeRegistered<ReportOutbox>() || !repo.HasComponent<ReportOutbox>(unit)) return;
+            repo.GetComponentRW<ReportOutbox>(unit).ContactSentAt = (SimInstant)Math.Max((double)now, 1e-3);
+            ReportQueue.Enqueue(repo, unit, new CommandReport
+            {
+                Kind = ReportKind.Contact, At = at, Radius = radius, Count = 1, Size = ElementSize.Individual,
+                Activity = ElementActivity.Firing, ObservedAt = now,
+            }, now + ReportDelaySeconds);
+        }
 
         private static void ComposeSpot(EntityRepository repo, Entity unit, SimInstant now)
         {

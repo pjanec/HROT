@@ -37,6 +37,21 @@ namespace Fdp.Core
         /// <summary>The origin.</summary>
         public static WorldPoint Zero => default;
 
+        /// <summary>
+        /// ⭐⭐ <c>R-3150</c> / <c>CE-3713</c> — the Z of a point whose HEIGHT WAS NOT GIVEN (a 2-D pick: the map, a right-click, the command wheel, HTTP <c>x/y</c>,
+        /// JSON <c>[x, y]</c>). 🔒 User, <c>2026-12-20</c>: <i>"Zero altitude cannot be the convention … a named constant for some very low negative number"</i>; and:
+        /// <i>"the order needs to resolve the missing height information on its own, as the interpretation might depend on the type of the order."</i>
+        /// ⇒ every order type resolves it itself (most through <c>WorldQuery.HeightOr</c>: the surface at (x, y) nearest a reference level). ⛔ Compare EXACTLY
+        /// (<see cref="IsHeightGiven"/>), never with <c>&lt;</c>; ⛔ never do arithmetic with it. Below any real place on the Earth (−10 000 km).
+        /// </summary>
+        public const float HeightNotGiven = -1.0e7f;
+
+        /// <summary>⭐ CE-3713 — false only for <see cref="HeightNotGiven"/> (an exact compare; 0 is a real height, R-3150).</summary>
+        public static bool IsHeightGiven(float z) => z != HeightNotGiven;
+
+        /// <summary>⭐ CE-3713 — this point's height was given (see <see cref="HeightNotGiven"/>).</summary>
+        public readonly bool HasHeight => Z != HeightNotGiven;
+
         /// <summary>This point as a <see cref="Vector3"/> (for maths that wants one explicitly).</summary>
         public readonly Vector3 AsVector3 => new(X, Y, Z);
 

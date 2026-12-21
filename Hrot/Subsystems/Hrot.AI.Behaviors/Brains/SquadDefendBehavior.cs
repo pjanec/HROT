@@ -106,6 +106,8 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>⭐ D-13 (CE-4666, the prone half) — per candidate: 1 = a DISPERSAL spot (<see cref="DefencePlan"/>'s Disperse: no cover in
         /// reach), held PRONE.</summary>
         public fixed byte Open[Capacity];
+        /// <summary>⭐ <c>CE-13040</c> (DA-107) — per candidate: 1 = a FIGHTING POSITION from the fighting-position ask (his move there may climb in).</summary>
+        public fixed byte Hole[Capacity];
         public fixed float WatchX[Capacity];
         public fixed float WatchY[Capacity];
         public fixed float WatchZ[Capacity];
@@ -198,7 +200,7 @@ namespace Hrot.AI.Behaviors.Brains
             X[Count] = p.X; Y[Count] = p.Y; Z[Count] = p.Z;
             Window[Count] = window ? (byte)1 : (byte)0;
             Roof[Count] = roof ? (byte)1 : (byte)0;
-            Frame[Count] = Shallow[Count] = Open[Count] = 0;   // ⭐ D-2l — a slot freed by the frame pass may hold an old candidate's flags
+            Frame[Count] = Shallow[Count] = Open[Count] = Hole[Count] = 0;   // ⭐ D-2l — a slot freed by the frame pass may hold an old candidate's flags
             Count++;
         }
 
@@ -585,6 +587,7 @@ namespace Hrot.AI.Behaviors.Brains
                     FrameA = p.Posts.FrameA(post), FrameB = p.Posts.FrameB(post), Opening = p.Posts.Opening(post),
                     Roof = p.Posts.Roof[post],   // ⭐ D-2g — prone behind the parapet, crouched to fire
                     Open = p.Posts.Open[post],   // ⭐ D-13 — a dispersal spot: no cover, he lies prone on it
+                    Hole = p.Posts.Hole[post],   // ⭐ CE-13040 — a fighting position: his move there may climb in
                     HasAlternate = alternate >= 0 ? (byte)1 : (byte)0, Alternate = alternate >= 0 ? p.Posts.Point(alternate) : default,
                 },
             };

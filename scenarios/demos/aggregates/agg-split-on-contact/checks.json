@@ -45,9 +45,7 @@
       "who": "*Red Patrol",
       "point": [
         300,
-        300,
-        0
-      ],
+        300],
       "within": 600
     },
     "handover": {
@@ -133,9 +131,7 @@
         "who": "Red Patrol Leader",
         "point": [
           300,
-          300,
-          0
-        ],
+          300],
         "within": 300
       }
     },
@@ -166,9 +162,7 @@
       "who": "Blue Stochastic Platoon/1",
       "point": [
         300,
-        295,
-        0
-      ],
+        295],
       "within": 25,
       "after": "handover",
       "before": "handover+3"
@@ -189,9 +183,7 @@
       "who": "Blue Stochastic Platoon/2",
       "point": [
         300,
-        295,
-        0
-      ],
+        295],
       "within": 25,
       "after": "handover",
       "before": "handover+3"
@@ -212,9 +204,7 @@
       "who": "Blue Stochastic Platoon/3",
       "point": [
         300,
-        295,
-        0
-      ],
+        295],
       "within": 25,
       "after": "handover",
       "before": "handover+3"

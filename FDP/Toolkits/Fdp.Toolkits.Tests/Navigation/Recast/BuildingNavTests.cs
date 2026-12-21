@@ -50,6 +50,36 @@ public sealed class BuildingNavTests
     /// ⭐ A passage becomes WALKABLE after the bake — the inside was an island, the baked derived world lets a path in, and the path goes THROUGH the gap. 🔴 Red-proof: have
     /// <c>TerrainObstacles.With</c> ignore the damage (return <c>terrain</c>) ⇒ the second bake still has no way in.
     /// </summary>
+    /// <summary>
+    /// ⭐ <c>CE-3709</c> (RESUME_Terrain_Underground_Followups.md §2) — a STAIR that crosses a 24 m navmesh tile seam is climbable at EVERY alignment: the shipped
+    /// <c>house-2f</c> (its stair local x 8, y 1 → 6, the first floor 3 m up) is placed so the seam y = 72 crosses the stair, at 41 offsets 0.05 m apart (origin y 66.0 … 68.0 —
+    /// the seam from 5 m up the stair to its foot); from the ground floor a route reaches the first floor every time. 📐 Measured by backend: no route at origin y 67.0.
+    /// </summary>
+    [Fact]
+    public void CE3709_AStairAcrossATileSeam_IsClimbable_AtEveryAlignment()
+    {
+        var folder = System.IO.Path.Combine(Fdp.Toolkit.Orchestration.ContentLayout.TerrainAssets(Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!), "bt-range");
+        var failed = new List<string>();
+        Span<NavWaypoint> wps = stackalloc NavWaypoint[128];
+        foreach (float ox in new[] { 30f, 37.3f, 40f })
+        for (int i = 0; i <= 40; i++)
+        {
+            float oy = 66.0f + 0.05f * i;
+            string json = string.Format(System.Globalization.CultureInfo.InvariantCulture, """
+                {{"type":"FeatureCollection","hrot":{{"schemaVersion":1,"bounds":[0,0,120,120],"groundZ":0}},"features":[
+                 {{"type":"Feature","properties":{{"kind":"building","template":"house-2f","label":"H","rotation":0}},"geometry":{{"type":"Point","coordinates":[{0},{1}]}}}}]}}
+                """, ox, oy);
+            var w = TerrainWorldParser.Parse(json, "seam", TerrainAssets.ForFolder(folder));
+            var nav = Factory().Build(w)!;
+            var ground = new Vector3(ox + 3f, oy + 4f, 0f);              // the ground floor, beside the stair
+            var upstairs = new Vector3(ox + 3f, oy + 4f, 3f);            // the first floor above it
+            int n = nav.PlanPath(ground, upstairs, wps, (uint)NavLayerMask.Infantry);
+            bool reached = n >= 2 && Vector3.Distance(wps[n - 1].Position, upstairs) < 0.6f;
+            if (!reached) failed.Add(FormattableString.Invariant($"origin ({ox:0.0}, {oy:0.00}) (the seam {72f - oy - 1f:0.00} m up the stair): {n} waypoint(s), last {(n > 0 ? wps[n - 1].Position.ToString() : "-")}"));
+        }
+        Assert.True(failed.Count == 0, "no route ground → first floor at: " + string.Join("; ", failed));
+    }
+
     [Fact]
     public void APassage_IsWalkableAfterTheBake_AndAPathUsesIt()
     {

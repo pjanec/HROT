@@ -186,6 +186,33 @@ public sealed class ScenarioChecksTests
     }
 
     /// <summary>
+    /// ⭐ <c>CE-3712</c> — <c>near</c> honours a HEIGHT when the row gives one: a man on the ground OVER a buried room (z 2.0) is not at the room's point [628, 60, −3.8]
+    /// (📐 <c>ug-underground-post</c> F1 once passed so), a man in the room (z −3.8) is; a 2-D row (<c>[x, y]</c>) holds for both, as before; <c>dz</c> widens the band
+    /// (6 m holds the man on the ground). 🔴 Red-proof: <c>NearHolds</c> ignoring <c>PointZ</c> ⇒ the "on the ground is not in the room" row holds ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE3712_Near_HonoursTheRowsHeight_AndATwoDRowStaysTwoD()
+    {
+        var checks = Parse("""
+            {"runFor":5,"expect":[
+              {"name":"the man in the room is there","on":"near","who":"Below","point":[628,60,-3.8],"within":3},
+              {"name":"the man on the ground is not in the room","never":{"on":"near","who":"Above","point":[628,60,-3.8],"within":3}},
+              {"name":"2-D: the man on the ground is there","on":"near","who":"Above","point":[628,60],"within":3},
+              {"name":"2-D: the man in the room is there","on":"near","who":"Below","point":[628,60],"within":3},
+              {"name":"a wide dz holds the man on the ground","on":"near","who":"Above","point":[628,60,-3.8],"within":3,"dz":6}]}
+            """, out var problems);
+        Assert.Empty(problems);
+        var w = new FakeWorld();
+        w.U.Ids["Above"] = 1; w.U.Ids["Below"] = 2;
+        w.Comps[1] = new JsonObject { ["SimTransform"] = new JsonObject { ["Position"] = new JsonArray(628.5, 60.5, 2.0) } };
+        w.Comps[2] = new JsonObject { ["SimTransform"] = new JsonObject { ["Position"] = new JsonArray(628.5, 60.5, -3.8) } };
+        var book = new ConditionBook(checks, w, 0);
+        book.Observe(1);
+        book.Finish(5);
+        foreach (var v in book.Verdicts()) Assert.True(v.Ok, v.Name);
+    }
+
+    /// <summary>
     /// ⭐ <c>CE-9009</c> (the convoy's "no cutting in", R-4277) — <c>between</c>: a unit IN the corridor between two others holds (a car in the convoy's
     /// gap); a unit beside it — the next lane — does not, nor one past either end; it needs who, from, to and m. And <c>far</c> / <c>close</c> now hold on
     /// DUMPED positions too (the cluster tier) — before, they read only a live repository and never held there. 🔴 Red-proofs: <c>BetweenHolds</c> ignoring

@@ -28,7 +28,7 @@ namespace Hrot.AI.Behaviors.Brains
         public static void ResolvePlatform(in MoveOrder order, ref CgfNodes.OrderMoveParams block, EntityRepository world, Entity self)
             => block = From(in order, world);
 
-        /// <summary>The order's point in local metres WITH its height (⭐ CE-3710: the move keeps it — <see cref="CgfNodes.OrderDestination"/>; 0 = not given);
+        /// <summary>The order's point in local metres WITH its height (⭐ CE-3710: the move keeps it — <see cref="CgfNodes.OrderDestination"/>; ⭐ CE-3713: a 2-D point arrives already settled by the shared default, and <see cref="Fdp.Core.WorldPoint.HeightNotGiven"/> still means "not given" there);
         /// zero speed / radius keep the mover's defaults, as for <c>MoveToLocation</c>.</summary>
         public static CgfNodes.OrderMoveParams From(in MoveOrder order, EntityRepository world)
         {

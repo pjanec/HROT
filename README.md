@@ -54,6 +54,7 @@ from real places, navigation meshes, physics, line of sight — is a sophisticat
 | **Trainees in the loop** | Any unit can be played: a trainee joins, picks a side and a unit, and takes it over in first person or over the shoulder — driving, gunning, leading — while the AI runs everyone else and takes the unit back when the trainee leaves. Human and AI units obey the same physics, the same damage and the same rules, and are reviewed the same way. |
 | **Training managed, not just run** | A trainee logs in at a station, holding his real rifle or binoculars replica, and the training service gives him the next step of his plan, briefs him, runs it, judges it against its standards and keeps his progress — every attempt a recorded run he can watch again. Instructors steer it from a web app. |
 | **Review without stopping** | Pause a live exercise, rewind to show the trainee what happened, then carry on live — or branch a new exercise from any recorded moment. |
+| **Built for today's battlefield** | The war in Ukraine as a training ground: V trenches with board floors, dugouts, bunkers, buried posts and tunnels on a real front-line terrain, under a sky full of drones. Soldiers hide, keep still and report a drone, and only the right weapons engage one that attacks. Coordinated drone strikes — and future autonomous swarms — are designed into the same machinery. |
 | **Echelons from team to battalion** | Higher echelons can run as aggregated units that fight as numbers and **deaggregate into individual soldiers and vehicles on contact**, keeping every identity. |
 | **Objective evaluation** | Exercises are scored by measurable objectives and standards, live and in the debrief, and every score traces back to the recorded moment that earned it. |
 | **Deterministic and verifiable** | The same scenario gives the same result at 1, 4 or 8 threads, and every scenario states its expectations as machine-checked conditions. |
@@ -122,7 +123,7 @@ from real places, navigation meshes, physics, line of sight — is a sophisticat
 | ✅ **Jets** | terrain-safe flight with automatic ground-collision recovery; dogfights with missiles and guns where pilot skill decides; combat air patrol |
 | ✅ **Missiles that can be beaten** | energy-limited missiles, flares and chaff, beaming, a late break; missile and radar warning |
 | ✅ **Air defence** | AA guns and a radar SAM site (search and tracking radar); the HQ suppresses air defence before sending aircraft |
-| ✅ **Drones** | FPV drones with the operator's delay, which a hard-turning vehicle can defeat; counter-drone fire; vehicles that hear a drone and hide |
+| ✅ **Drones** | FPV drones with the operator's delay, which a hard-turning vehicle can defeat; recon and bomber drones; drone teams; jammers and fibre-optic drones; counter-drone fire with real fire discipline; vehicles that hear a drone and hide |
 | ✅ **Airborne** | rope and parachute descent drifting on the wind; pilot ejection |
 
 ### Fires, obstacles and effects
@@ -134,6 +135,16 @@ from real places, navigation meshes, physics, line of sight — is a sophisticat
 | ✅ **Obscurants** | smoke and tear gas as clouds that block sight (and infrared where the munition does) |
 | ✅ **Gap crossing** | an engineer ordered to a river lays an assault bridge (a short span in minutes) or a floating bridge (a long span over a wide river); men and vehicles cross it, it can be blown, and it can be recovered — the river is a barrier again; real-map bridges are crossed at deck height · 🚧 vehicles cross a narrow deck only from its axis |
 | ✅ **Terrain shaping** | ditches, anti-tank ditches and foxholes that the AI uses as cover; craters whose rim becomes cover |
+
+### The modern front and the underground
+| | |
+|---|---|
+| ✅ **Trenches and foxholes** | V trenches and foxholes with board floors; soldiers move crouched along them, fight from their bays and survive where a man in the open does not; a real 4 × 4 km front-line terrain |
+| ✅ **Dugouts, bunkers and cover** | branch-roofed dugouts that hide a man from a drone but stop nothing; side dugouts off the trench; log-and-earth bunkers; felled trunks as cover |
+| ✅ **Underground** | buried rooms, two-storey underground posts and infantry tunnels under rivers — the earth hides and protects everyone inside, and the doorway is the way in for a rifle or a drone |
+| ✅ **Life under drones** | soldiers hide, freeze and report; only the machine gunner and the shotgun man engage — and only a drone that attacks, within 100 m; anti-drone nets over roads; fibre-optic drones that a jammer cannot stop |
+| ✅ **Drawn for the image generator** | soil trench walls, board floors, roofs, nets, burnt woods and every buried room, sent through the gateway with DIS codes |
+| 📋 **Next — designed and scheduled** | coordinated drone strikes (stop the vehicle by its tracks, finish it with the next drone, several drones converging at once), drones as a stock at a post or launch platform, drones searching buildings room by room, future autonomous swarms on the same code, combat ground robots, trench clearing · 🚧 buildings that move (platforms, then lifts, trains, ships and aircraft) |
 
 ### Civilians and the asymmetric fight
 | | |

@@ -41,7 +41,9 @@ namespace Fdp.Toolkit.Combat.Executors
                 // ⭐ CE-3064 (R-206) — fired upon = hit OR near-missed within the window; a heard shot alone is not.
                 RoeFire.ReturnFire => world.IsComponentTypeRegistered<RecentSenses>()
                                       && (RecentSensesOf.Within(world, shooter, Fdp.Toolkit.Perception.Events.SensorChange.Hit, RoeOf.ReturnFireWindowSeconds(world, shooter))
-                                          || RecentSensesOf.Within(world, shooter, Fdp.Toolkit.Perception.Events.SensorChange.NearMiss, RoeOf.ReturnFireWindowSeconds(world, shooter))),
+                                          || RecentSensesOf.Within(world, shooter, Fdp.Toolkit.Perception.Events.SensorChange.NearMiss, RoeOf.ReturnFireWindowSeconds(world, shooter))
+                                          // ⭐ CE-5068 B — a round on the cover he is behind: fired upon, though not pinned
+                                          || RecentSensesOf.Within(world, shooter, Fdp.Toolkit.Perception.Events.SensorChange.FiredOn, RoeOf.ReturnFireWindowSeconds(world, shooter))),
                 _                  => true,
             };
         }
