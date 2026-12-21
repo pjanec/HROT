@@ -802,5 +802,63 @@ namespace Fdp.Toolkit.Tests.Motion
             Run(60);
             Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
         }
+
+        // ── ⭐⭐ CE-3740 (docs/designs/air-attack/DESIGN_Air_Operations.md §5c) — a point move clears what stands on its line ──────────
+
+        /// <summary>A terrain with one <paramref name="height"/> m tower over (140..160, −10..10) on flat ground.</summary>
+        private void ATowerAt150(float height)
+        {
+            _w.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainWorld>();
+            _w.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse(
+                "{\"type\":\"FeatureCollection\",\"hrot\":{\"schemaVersion\":1,\"bounds\":[-100,-100,600,100],\"groundZ\":0},\"features\":[" +
+                "{\"type\":\"Feature\",\"properties\":{\"kind\":\"building\",\"height\":" + height.ToString(System.Globalization.CultureInfo.InvariantCulture) + ",\"label\":\"T\"}," +
+                "\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[140,-10],[160,-10],[160,10],[140,10],[140,-10]]]}}]}"));
+            Assert.Equal(height, Fdp.Toolkit.World.WorldQuery.Of(_w)!.SurfaceZ(150f, 0f, 100000f), 1);
+        }
+
+        /// <summary>⭐ CE-3740 — a flyer sent to a point beyond a tower taller than its height climbs over it early (never lower than the roof
+        /// over the footprint, at least the clearance above it), flies on and arrives; with no tower the same move stays level.
+        /// 📐 Live: an FPV at its 60 m cruise flew into a 73.5 m tower (demo-city, front-seen-then-struck).
+        /// ✅ Red-proof (mutant): <c>ClearAhead</c> answers false ⇒ it flies into the tower at 30 m ⇒ red.</summary>
+        [Fact]
+        public void CE3740_APointMove_ClimbsOverATowerOnItsLine_AndArrives()
+        {
+            ATowerAt150(40f);
+            var d = Drone(new Vector3(0, 0, 30), accel: 15f);
+            _w.SetComponent(d, new NavigationIntent { Mode = NavigationMode.DirectPoint, IntentId = 5, FinalDestination = new Vector3(300, 0, 30), TargetSpeed = 30 });
+            float lowestOver = float.MaxValue;
+            for (int i = 0; i < 60 * 30 && _w.GetComponent<NavigationStatus>(d).Result != NavigationResult.Arrived; i++)
+            {
+                Run(1);
+                var at = _w.GetComponent<SimTransform>(d).Position;
+                if (at.X >= 139f && at.X <= 161f) lowestOver = MathF.Min(lowestOver, at.Z);
+            }
+            Assert.True(lowestOver >= 40f + 0.5f * RotorcraftModel.ObstacleClearanceM, $"lowest over the tower {lowestOver:F1} m (roof 40 m)");
+            Assert.Equal(NavigationResult.Arrived, _w.GetComponent<NavigationStatus>(d).Result);
+            Assert.True(Vector3.Distance(_w.GetComponent<SimTransform>(d).Position, new Vector3(300, 0, 30)) <= RotorcraftModel.DefaultArrivalRadiusM);
+        }
+
+        /// <summary>⭐ CE-3740 — what the rule must NOT change: a drone flying 2 m above open ground stays 2 m up (the ground is no obstacle to
+        /// a low flyer), and a strike onto a target ON a roof still comes down on it (the last stretch before the point is not looked at).
+        /// ✅ Red-proof (mutant): no final stretch (<c>ObstacleFinalM</c> 0) ⇒ the strike climbs to 52 m over the roof and drops onto the point from above (measured) ⇒ red.</summary>
+        [Fact]
+        public void CE3740_ALowFlyerStaysLow_AndAStrikeStillComesDownOntoARoof()
+        {
+            ATowerAt150(40f);
+            var low = Drone(new Vector3(0, 50, 2), accel: 15f);
+            _w.SetComponent(low, new NavigationIntent { Mode = NavigationMode.DirectPoint, IntentId = 6, FinalDestination = new Vector3(100, 50, 2), TargetSpeed = 10 });
+            float highest = 0f;
+            for (int i = 0; i < 60 * 15; i++) { Run(1); highest = MathF.Max(highest, _w.GetComponent<SimTransform>(low).Position.Z); }
+            Assert.True(highest <= 2.5f, $"the low flyer climbed to {highest:F1} m");
+
+            var s = Drone(new Vector3(60, 0, 45), accel: 15f);
+            _w.SetComponent(s, FlightParams.From(new FlightParamsDto { AccelMps2 = 15f, DetonatesOnImpact = true }));
+            _w.SetComponent(s, new NavigationIntent { Mode = NavigationMode.DirectPoint, IntentId = 7, FinalDestination = new Vector3(150, 0, 40), TargetSpeed = 30, ArrivalRadius = 0f });
+            int frames = 0; float top = 0f;
+            while (frames < 60 * 10 && Vector3.Distance(_w.GetComponent<SimTransform>(s).Position, new Vector3(150, 0, 40)) > 1f)
+            { Run(1); frames++; top = MathF.Max(top, _w.GetComponent<SimTransform>(s).Position.Z); }
+            Assert.True(frames < 60 * 10, $"the strike never reached the roof target — at {_w.GetComponent<SimTransform>(s).Position}");
+            Assert.True(top <= 45.5f, $"the strike climbed to {top:F1} m over the roof it strikes instead of coming down its line from 45 m");
+        }
     }
 }

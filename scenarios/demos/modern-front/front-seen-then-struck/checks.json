@@ -1,5 +1,5 @@
 {
- "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - CE-13023 the kill chain (DESIGN_Drone_War_Behaviours \u00a714.10a). R-3130: the delay and the tasking are the feature (strict); the FPV reaching the tubes is an OUTCOME (it may vary). \u23f3 The strike's ARRIVAL (an FPV reaches the mortar) is CE-3740's: measured 2026-12-21, the first FPV, ordered AirPlatformStrike at 41 s from the ground beside its operator, is destroyed without rising above 2 m or moving (alive at 30 s; dead by the end) \u2014 add the row back when it flies.",
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - CE-13023 the kill chain (DESIGN_Drone_War_Behaviours §14.10a). R-3130: the delay and the tasking are the feature (strict); the FPV reaching the tubes is an OUTCOME (it may vary). Row (5), the strike's ARRIVAL, is back after CE-3740: the FPV flew its 60 m cruise into a 73.5 m office tower on the line to the tubes; a rotorcraft's point move now climbs over what stands on its line (DESIGN_Air_Operations §5c).",
  "runFor": 120,
  "golden": false,
  "anchors": {
@@ -37,6 +37,16 @@
    "who": "Blue Drone Operator",
    "is": "DroneOperator",
    "after": "launch"
+  },
+  {
+   "name": "(5) the strike arrives: a Blue FPV reaches the mortar (within 80 m of its tubes)",
+   "on": "near",
+   "who": "*Blue FPV",
+   "point": [
+    735,
+    745
+   ],
+   "within": 80
   }
  ]
 }
