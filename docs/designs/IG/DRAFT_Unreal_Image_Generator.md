@@ -1144,7 +1144,7 @@ formula evaluated from the weather row; nothing per frame crosses the wire, and 
 | the clip | `Swim.Move` when his speed > 0.25 m/s, else `Swim.Tread` (both loop); fallbacks `Swim.Move` → `Swim.Tread` → `Unarmed.Stand.Idle`; ⛔ no weapon drawn |
 | the height | HROT's z is the water surface (waves included) ⇒ the body is lowered so the HEAD bone sits 6 cm above it |
 | wading | nothing new — HROT walks him on the bed, `Swimming` false |
-| the stroke's depth | ⚠ live 2026-12-21 (swimmers lay ON the water like rocks): the stroke clip is horizontal ⇒ head ≤ the line and the chest (spine_03) 10 cm under it; treading keeps the head 6 cm above |
+| the stroke's depth | ⚠ live 2026-12-21 ("like rocks", then user: "like a floating corpse"): the crawl drawn TILTED 25° head-up (`SwimPitch`, eased) with the head 12 cm above the line - a soldier in kit swims head up, legs low; treading keeps the head 6 cm above |
 | aboard from the water | HROT CE-3737: seated first, then OverSide UP (3 s) — no seat drawn until it ends (`UpdateRiding`); the pull-up clip (`Cross.ClimbOut`, 0–72 %), facing the hull, his lowest bone eased from chest deep to the seat; ⚠ live: HROT still flags him swimming meanwhile ⇒ the look reads the CROSSING before the swim |
 | wind ripples (U-40) | ⚠ live (user: "the water is perfectly still like a mirror"): `M_HrotWaterWaves` adds two panning tiles of the engine's water normal (3.5 m, 9 m) — a NORMAL only, no height (HROT's surface stays HROT's); strength `MPC.Ripple.z` = 0.15 + 0.85 × HROT's wind (15 m/s = full), along the waves; roughness 0.05 + 0.08 × it |
 | over a boat's side | HROT `LinkKind` OverSide (8, CE-3735, ~1.5 s): the climbing-down clip on HROT's timeline, FACING the hull, his lowest bone eased from the seat he was drawn on (`SeatHipZ` − 12 cm) to chest deep (surface − 1.2 m) — ⚠ live: first drawn striding on the water |
@@ -1175,9 +1175,9 @@ wave graph as the water (shared module), so foam and water cannot disagree.*
 | | as built |
 |---|---|
 | who | a vehicle whose kit is a boat (`/Vehicles/Boats/`, types 124–127) · a person HROT marks swimming (not seated) |
-| shape | a 40 × 14 unit grid, u along (0 at the stern), v across; boat: length = hull × (1.2 + 0.25 × speed), 6–90 m, width 0.72 × length (the Kelvin wedge); swimmer 3.5 × 1.4 m |
+| shape | a 40 × 14 unit grid, u along (0 at the BOW - ⚠ user: "it should start on the front"; the churn from the stern, `SternU`), v across; boat: length = hull × (1.2 + 0.25 × speed), 6–90 m, width 0.72 × length (the Kelvin wedge); swimmer 3.5 × 1.4 m |
 | strength | boat: speed / 7 m/s; swimmer: speed / 0.7 × 0.45; eased (1.5 / s) - none below ~0.05 m/s |
-| height | the grid at HROT's z minus HROT's wave term there (`HrotWaves::Wave`) = the still level; the material adds the waves (+ 4 cm) |
+| height | the still level + the waves (material, + 8 cm): a swimmer's = his z minus `HrotWaves::Wave` there (HROT's z is the surface at his point); ⚠ a HULL's z is its float over four samples, so its still level is its z averaged over ~6 s (measured live: the point formula sank half the foam) |
 | material | translucent: the V's two arms + the churn behind the stern, fading along u, broken up by the Water plugin's foam texture (world-anchored); white with a little emissive |
 | ⚠ limits | a rigid V: it does not curve with a turn and does not persist (step 2 would paint a fading foam map); the material always applies the waves (a river with a sea state set would lift it - not met yet) |
 

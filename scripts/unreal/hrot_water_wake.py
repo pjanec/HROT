@@ -3,11 +3,11 @@ soldier..."): the foam behind a boat or a swimmer.
 
     UnrealEditor-Cmd <project> -run=pythonscript -script=<this> -nullrhi      (builds / refreshes /Game/Hrot/Water/M_HrotWake)
 
-M_HrotWake  translucent foam on a unit grid laid on the water by UHrotDpsWorld::TickWakes (UV0: u = 0 at the stern .. 1 at the wake's end, v = 0..1
+M_HrotWake  translucent foam on a unit grid laid on the water by UHrotDpsWorld::TickWakes (UV0: u = 0 at the BOW .. 1 at the wake's end, v = 0..1
             across): the two arms of a V (|v - 0.5| * 2 = u, the Kelvin wedge once the grid is scaled ~0.7 wide per length) plus the churned
-            water close behind the stern, fading with u, broken up by the Water plugin's foam texture (world-anchored, so the foam stays on the
+            water close behind the stern (from u = SternU), fading with u, broken up by the Water plugin's foam texture (world-anchored, so the foam stays on the
             sea while the boat moves on); Strength (0..1, the MID - the hull's speed) scales it. It rides HROT's waves through the SAME wave graph
-            as the water (hrot_wave_graph.wave_sum) + 4 cm. ⚠ It is look only: nothing in HROT knows of it.
+            as the water (hrot_wave_graph.wave_sum) + 8 cm. ⚠ It is look only: nothing in HROT knows of it.
 """
 import os, sys, traceback
 import unreal
@@ -38,7 +38,7 @@ def build():
     wp = E(unreal.MaterialExpressionWorldPosition, -1800, 0)
     pxy = mask(wp, True, True, False, False, -1600, 0)
     h, _ = wave_sum(g, pxy)
-    wpo = op(unreal.MaterialExpressionAppendVector, E(unreal.MaterialExpressionConstant2Vector, -300, 120), op(A, h, K(4.0, -450, 260), -300, 200), -150, 200)
+    wpo = op(unreal.MaterialExpressionAppendVector, E(unreal.MaterialExpressionConstant2Vector, -300, 120), op(A, h, K(8.0, -450, 260), -300, 200), -150, 200)
     MEL.connect_material_property(wpo, "", unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
     # the pattern, in the grid's UV
     uv = E(unreal.MaterialExpressionTextureCoordinate, -1800, 1400)
@@ -47,9 +47,14 @@ def build():
     vc = op(M, one(unreal.MaterialExpressionAbs, op(S, v, K(0.5, -1500, 1540), -1400, 1480), -1250, 1480), K(2.0, -1250, 1560), -1100, 1480)   # 0 centre .. 1 edge
     arm_d = one(unreal.MaterialExpressionAbs, op(S, vc, u, -950, 1450), -800, 1450)
     arms = one(unreal.MaterialExpressionSaturate, op(S, K(1.0, -800, 1380), op(M, arm_d, K(9.0, -800, 1520), -650, 1450), -500, 1420), -350, 1420)
-    wid = op(A, K(0.22, -950, 1620), op(M, u, K(0.45, -950, 1700), -800, 1660), -650, 1640)
+    # ⚠ user 2026-12-21 ("it should start on the front"): the V's apex is the BOW (u = 0); the churn starts at the STERN, u = SternU (TickWakes sets it)
+    stern = E(unreal.MaterialExpressionScalarParameter, -1250, 1760); stern.set_editor_property("parameter_name", "SternU"); stern.set_editor_property("default_value", 0.0)
+    uc = op(S, u, stern, -1100, 1760)
+    wid = op(A, op(unreal.MaterialExpressionMax, K(0.22, -950, 1620), op(M, stern, K(0.5, -1100, 1680), -950, 1680), -800, 1620),
+             op(M, uc, K(0.45, -950, 1700), -800, 1700), -650, 1640)
     churn_w = one(unreal.MaterialExpressionSaturate, op(S, K(1.0, -650, 1560), op(D, vc, wid, -500, 1600), -350, 1580), -200, 1580)
-    churn_l = one(unreal.MaterialExpressionSaturate, op(S, K(1.0, -650, 1760), op(M, u, K(1.7, -650, 1820), -500, 1780), -350, 1760), -200, 1760)
+    churn_l = op(M, one(unreal.MaterialExpressionSaturate, op(S, K(1.0, -650, 1760), op(M, uc, K(1.7, -650, 1820), -500, 1780), -350, 1760), -200, 1760),
+                 one(unreal.MaterialExpressionSaturate, op(M, uc, K(20.0, -650, 1880), -500, 1860), -350, 1860), -200, 1820)
     shape = op(unreal.MaterialExpressionMax, op(M, arms, K(1.0, -200, 1460), -50, 1430), op(M, churn_w, churn_l, -50, 1640), 100, 1500)
     om = op(S, K(1.0, -650, 1900), u, -500, 1900)
     fade = op(M, op(M, om, one(unreal.MaterialExpressionSquareRoot, om, -500, 1860), -350, 1900),   # ⚠ live: (1 - u)^2 died within the first third seen from above

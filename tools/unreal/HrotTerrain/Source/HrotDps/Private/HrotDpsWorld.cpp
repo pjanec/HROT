@@ -1695,9 +1695,11 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 			const double Surface = HrotDpsMotion::ToUnreal(E.Shown.P, OriginCm).Z;
 			// ⚠ live 2026-12-21 (the first boat pictures: swimmers lay ON the water like rocks): the stroke clip is horizontal, so the head on the line
 			// left the whole back out - a swimmer's back is under it: head ≤ the line, the chest (spine_03) 10 cm below; treading (upright) keeps the head 6 cm above
+			// ⚠ live 2026-12-21 (user: "the swimming soldier is shown like a floating corpse"): face down and flat, with the chest held under, only a still back and
+			// helmet showed - a soldier in kit swims HEAD UP: the stroke is drawn tilted 25 deg head-up (SwimPitch, Place) with the head 12 cm above the line
 			const bool bStroke = St->BaseAnim && K->Clip(TEXT("Swim.Move")) == St->BaseAnim;
-			double Over = Lead->GetBoneLocation(TEXT("head"), EBoneSpaces::WorldSpace).Z - Surface - (bStroke ? 0.0 : 6.0);
-			if (bStroke && Lead->GetBoneIndex(TEXT("spine_03")) != INDEX_NONE) Over = FMath::Max(Over, Lead->GetBoneLocation(TEXT("spine_03"), EBoneSpaces::WorldSpace).Z - Surface + 10.0);
+			E.SwimPitch = Dt > 0 ? FMath::FInterpTo(E.SwimPitch, bStroke ? 25.f : 0.f, float(Dt), 3.f) : (bStroke ? 25.f : 0.f);
+			const double Over = Lead->GetBoneLocation(TEXT("head"), EBoneSpaces::WorldSpace).Z - Surface - (bStroke ? 12.0 : 6.0);
 			Want = FMath::Clamp(float(E.CrossDrop - Over), -220.f, 30.f);
 		}
 		if (bOver)   // U-43: his lowest bone from the seat's floor (his hips seated 12 cm over the cushion) down to chest deep in the water, eased
@@ -1727,7 +1729,8 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 			UE_LOG(LogHrotDpsWorld, Display, TEXT("climb drawn: person %d sim %.3f progress %.2f clip %s forced %.2f drop %.0f cm (want %.0f) dt %.3f"), int32(EntityOfActor(A)), SimNow, L.CrossProgress,
 				St->BaseAnim ? *St->BaseAnim->GetName() : TEXT("-"), St->BaseTimeForced, E.CrossDrop, Want, Dt);
 		}
-		if (!bClimb && !bOver && !bSwim && FMath::Abs(E.CrossDrop) < 0.5f) E.CrossDrop = 0.f;   // back on his own feet: done
+		if (!bClimb && !bOver && !bSwim && FMath::Abs(E.CrossDrop) < 0.5f) E.CrossDrop = 0.f;
+		if (!bSwim) E.SwimPitch = 0.f;   // back on his own feet: done
 	}
 	const bool bHide = L.bHidden && !E.bRiding;   // a rider is in an open seat: seen
 	if (A->IsHidden() != bHide) A->SetActorHiddenInGame(bHide);
@@ -2881,12 +2884,22 @@ void UHrotDpsWorld::TickWakes(double SimNow, float Dt)
 		const FVector DirU(DirE.X, -DirE.Y, 0);                           // Unreal axes (x, -y)
 		float H = 0, Pd = 0, F = 0;
 		if (Weather.SeaAt(FVector2D(E.Shown.P.X, E.Shown.P.Y), H, Pd, F)) Sea = { double(H), double(Pd), double(F) }; else Sea = {};
-		const double Still = E.Shown.P.Z - HrotWaves::Wave(Sea, HrotWaves::ShoalMetres, E.Shown.P.X, E.Shown.P.Y, SimNow);
+		// the STILL level under him: a swimmer's z is HROT's surface at his point (WaveAt) - exact; ⚠ live (the foam half sunk, seen from above): a HULL's z is
+		// its float over four samples (CE-13094), not the surface at its centre - its still level is its z averaged over the waves (~6 s; the sum is zero-mean)
+		const double Point = E.Shown.P.Z - HrotWaves::Wave(Sea, HrotWaves::ShoalMetres, E.Shown.P.X, E.Shown.P.Y, SimNow);
+		if (!bBoat || Wk->StillZ == TNumericLimits<double>::Lowest()) Wk->StillZ = Point;
+		else Wk->StillZ += (E.Shown.P.Z - Wk->StillZ) * FMath::Min(1.0, double(Dt) / 6.0);
+		const double Still = Wk->StillZ;
 		const FVector At = HrotDpsMotion::ToUnreal(FVector3d(E.Shown.P.X, E.Shown.P.Y, Still), OriginCm);
 		const float Len = bBoat ? FMath::Clamp(Wk->HalfLenCm * 2.f * (1.2f + 0.25f * Speed), 600.f, 9000.f) : 350.f;
 		const float Wid = bBoat ? Len * 0.72f : 140.f;
-		const FVector Stern = At - DirU * (bBoat ? Wk->HalfLenCm * 0.85f : 40.f);
-		M->SetWorldTransform(FTransform((-DirU).Rotation(), Stern, FVector(Len, Wid, 1.f)));
+		// ⚠ user 2026-12-21: "the v-wake now starts at the rear of the ship, it should start on the front" - a Kelvin wedge springs from the BOW (the bow
+		// wave; the hull rides inside it); only the churn starts at the stern: the grid's apex at the bow, SternU = where the stern falls along it
+		const float HullCm = bBoat ? Wk->HalfLenCm * 1.8f : 0.f;
+		const FVector Bow = At + DirU * (bBoat ? Wk->HalfLenCm * 0.9f : -40.f);
+		const float LenAll = Len + HullCm;
+		M->SetWorldTransform(FTransform((-DirU).Rotation(), Bow, FVector(LenAll, Wid * LenAll / Len, 1.f)));
+		const FVector Stern = Bow - DirU * HullCm;
 		static double LastWakeLog = -1.0;
 		if (FPlatformTime::Seconds() - LastWakeLog > 1.0)
 		{
@@ -2896,7 +2909,7 @@ void UHrotDpsWorld::TickWakes(double SimNow, float Dt)
 				It.Key, bBoat ? TEXT("boat") : TEXT("swimmer"), Speed, Wk->Strength, Len / 100, Wid / 100, Wk->HalfLenCm / 100, Stern.X, Stern.Y, Stern.Z,
 				E.Actor->GetActorLocation().X, E.Actor->GetActorLocation().Y, E.Actor->GetActorLocation().Z, X.X * 2 / 100, X.Y * 2 / 100);
 		}
-		if (UMaterialInstanceDynamic* Mid = Wk->Mid.Get()) Mid->SetScalarParameterValue(TEXT("Strength"), Wk->Strength);
+		if (UMaterialInstanceDynamic* Mid = Wk->Mid.Get()) { Mid->SetScalarParameterValue(TEXT("Strength"), Wk->Strength); Mid->SetScalarParameterValue(TEXT("SternU"), HullCm / LenAll); }
 	}
 	for (auto It = Wakes.CreateIterator(); It; ++It)   // a hull or swimmer gone (or no longer swimming): its wake goes
 		if (!Seen.Contains(It.Key())) { if (UProceduralMeshComponent* M = It.Value().Mesh.Get()) M->DestroyComponent(); It.RemoveCurrent(); }
@@ -3052,6 +3065,11 @@ void UHrotDpsWorld::Place(FEnt& E, double Real)
 		FHrotDpsPose Drawn = Pose;
 		Drawn.Q = HrotDpsMotion::WithBank(Pose.Q, E.Bank);
 		FTransform T = HrotDpsMotion::ToUnreal(Drawn, OriginCm);
+		if (E.SwimPitch != 0.f)   // U-43: tilted head-up about his own right axis (a world rotation that lifts his heading by SwimPitch)
+		{
+			const float Yaw = T.GetRotation().Rotator().Yaw;
+			T.SetRotation(FRotator(E.SwimPitch, Yaw, 0).Quaternion() * FRotator(0, Yaw, 0).Quaternion().Inverse() * T.GetRotation());
+		}
 		if (E.MeshYaw != 0) T.SetRotation(T.GetRotation() * FQuat(FVector::UpVector, FMath::DegreesToRadians(E.MeshYaw)));   // the model's own facing
 		if (E.MeshZ != 0) T.AddToTranslation(FVector(0, 0, E.MeshZ));                                                          // and its origin
 		if (E.CrossDrop != 0.f) T.AddToTranslation(FVector(0, 0, E.CrossDrop));   // U-42: a climb's body kept on HROT's ground (ApplyPerson measures it)
