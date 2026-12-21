@@ -20,6 +20,11 @@ related-designs:
 🔒 User, `2026-12-20`: *"If you need some new component for climbing, then let's please design the climbing in general, because there could be
 climbing some ladders as well. So do not hurry, and let's design it first and reuse the same concept then."*
 
+> ⭐ **`2026-12-21` (backend, CE-3741; unreal-ig's NOTE_UnrealIg_To_Backend_Climb_Out_Low):** the crossing's stance hand-off re-applies ONLY a request the brain made
+> (`StanceIntent.Version > 0`). 📐 Measured on `lt-trench-climb-out`: with no request (Version 0) the un-ack wrapped to uint.Max and the stance system applied the
+> DEFAULT intent (Standing) — the man climbed out low and stood up on the lip. Now he keeps the crossing's posture (crouched) until the brain asks (VT-17; CE-13040).
+> Rail `LinkTraversalTests.VT17_NoStanceRequested_TheClimbDoesNotStandHimUp`.
+
 ## INVENTORY *(queries run `2026-12-20`: graph `.*OffMesh.*`, `.*Traversal.*`, `.*Climb.*`, `.*JumpLink.*` (Class); grep `TraversalKind.`, `JumpModifier`, `ladder|vault` over `docs/`, `.dev/`, `assets/buildings/`)*
 
 | exists | where | state |
