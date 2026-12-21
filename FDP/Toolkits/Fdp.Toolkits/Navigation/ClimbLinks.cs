@@ -15,8 +15,11 @@ namespace Fdp.Toolkit.Navigation
     {
         /// <summary>The spacing of the links along each side of a V line (m) — the design's "every 2–3 m".</summary>
         public const float SpacingM = 2.5f;
-        /// <summary>How far from the line the ground end lies (m): past the V's one-cell cut (1 m) onto the natural ground.</summary>
-        public const float ReachM = 1.6f;
+        /// <summary>⭐ CE-3742 — how far from the line a climb OUT ends on the ground (m): 1.4 m beyond the V's one-cell cut (1 m), so a man who rolls over the lip
+        /// (and lies there, VT-17) has his whole body on the ground (user <c>2026-12-21</c>, unreal-ig's ask; was 1.6 m = 0.6 m beyond, both ways).</summary>
+        public const float ReachOutM = 2.4f;
+        /// <summary>⭐ CE-3742 — how far from the line a jump IN starts (m): he sits on the lip and slides down — unchanged (0.6 m beyond the cut).</summary>
+        public const float ReachInM = 1.6f;
         /// <summary>How far from the line the board end lies (m): the boards' edge (half of <see cref="DitchPresets.BoardWidth"/>).</summary>
         public const float BoardEdgeM = DitchPresets.BoardWidth * 0.5f;
         /// <summary>The first off-mesh user id of a climb link (the jump links count up from 0).</summary>
@@ -39,10 +42,13 @@ namespace Fdp.Toolkit.Navigation
                         var c = a + d * ((k + 0.5f) * len / count);
                         foreach (float side in new[] { 1f, -1f })
                         {
-                            var onBoards = c + n * (side * BoardEdgeM); var onGround = c + n * (side * ReachM);
-                            float zb = FightingPositions.BoardZ(world, c) ;
-                            float zg = world.GroundHeightAt(onGround.X, onGround.Y);
-                            list.Add(new JumpLinks.Link(onBoards.X, zb, onBoards.Y, onGround.X, zg, onGround.Y, FirstUserId + list.Count, NavPolyFlags.Climb));
+                            // ⭐ CE-3742 — TWO one-way links: OUT from the boards to the ground ReachOutM out (room to lie), IN from the ground ReachInM out (the lip) to the boards.
+                            //   📐 Measured with one two-way link at 2.4 m: lt-trench-jump-in went red (the jumper above 0.9 m at the end) — the in-crossing is not the out one.
+                            var onBoards = c + n * (side * BoardEdgeM);
+                            var outTo = c + n * (side * ReachOutM); var inFrom = c + n * (side * ReachInM);
+                            float zb = FightingPositions.BoardZ(world, c);
+                            list.Add(new JumpLinks.Link(onBoards.X, zb, onBoards.Y, outTo.X, world.GroundHeightAt(outTo.X, outTo.Y), outTo.Y, FirstUserId + list.Count, NavPolyFlags.Climb, OneWay: true));
+                            list.Add(new JumpLinks.Link(inFrom.X, world.GroundHeightAt(inFrom.X, inFrom.Y), inFrom.Y, onBoards.X, zb, onBoards.Y, FirstUserId + list.Count, NavPolyFlags.Climb, OneWay: true));
                         }
                     }
                 }

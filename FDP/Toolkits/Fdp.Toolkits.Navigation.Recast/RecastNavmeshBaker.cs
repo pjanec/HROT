@@ -721,7 +721,7 @@ public sealed class RecastNavmeshBaker
                 verts[i * 6 + 0] = l.X0; verts[i * 6 + 1] = l.Y0; verts[i * 6 + 2] = l.Z0;
                 verts[i * 6 + 3] = l.X1; verts[i * 6 + 4] = l.Y1; verts[i * 6 + 5] = l.Z1;
                 rad[i] = JumpLinks.RadiusM; lf[i] = l.Flag; la[i] = 63;   // Recast's walkable area (RC_WALKABLE_AREA)
-                ld[i] = 1; lu[i] = l.UserId;
+                ld[i] = l.OneWay ? 0 : 1; lu[i] = l.UserId;   // ⭐ CE-3742 — a climb's out and in are two one-way links
             }
             @params.offMeshConVerts = verts; @params.offMeshConRad = rad; @params.offMeshConFlags = lf; @params.offMeshConAreas = la;
             @params.offMeshConDir = ld; @params.offMeshConUserID = lu; @params.offMeshConCount = n;
