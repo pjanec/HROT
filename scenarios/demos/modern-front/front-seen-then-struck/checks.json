@@ -1,0 +1,42 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - CE-13023 the kill chain (DESIGN_Drone_War_Behaviours \u00a714.10a). R-3130: the delay and the tasking are the feature (strict); the FPV reaching the tubes is an OUTCOME (it may vary). \u23f3 The strike's ARRIVAL (an FPV reaches the mortar) is CE-3740's: measured 2026-12-21, the first FPV, ordered AirPlatformStrike at 41 s from the ground beside its operator, is destroyed without rising above 2 m or moving (alive at 30 s; dead by the end) \u2014 add the row back when it flies.",
+ "runFor": 120,
+ "golden": false,
+ "anchors": {
+  "launch": {
+   "on": "shot",
+   "by": "*Mortar"
+  }
+ },
+ "expect": [
+  {
+   "name": "(1) the HQ runs SupportCommand",
+   "on": "task",
+   "who": "Blue HQ",
+   "is": "SupportCommand"
+  },
+  {
+   "name": "(2) the kill chain's delay: the drone team is not tasked before the launch + 25 s",
+   "never": {
+    "on": "task",
+    "who": "Blue Drone Team",
+    "is": "DroneTeam"
+   },
+   "before": "launch+25"
+  },
+  {
+   "name": "(3) the HQ tasks the drone team on the reported point after it",
+   "on": "task",
+   "who": "Blue Drone Team",
+   "is": "DroneTeam",
+   "after": "launch"
+  },
+  {
+   "name": "(4) its operator flies the armed drones",
+   "on": "task",
+   "who": "Blue Drone Operator",
+   "is": "DroneOperator",
+   "after": "launch"
+  }
+ ]
+}

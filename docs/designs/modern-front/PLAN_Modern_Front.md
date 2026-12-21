@@ -101,7 +101,7 @@ MF-1a (slopes), then MF-1b (the fighting position).
 | **D-2** | vehicle grade | per type in its TKB (tank ~30°, IFV ~30°, wheeled ~25°, pickup ~20°), speed falling with grade, enforced in the movement model too | one 20° layer: a tank and a pickup equal (CE-13005) |
 | **D-3** | jamming | the fibre-optic share becomes a scenario setting, default 100 % (today's R-4254 unchanged) | keep a fixed rule: the research shows radio drones are still the majority on some sectors |
 | **D-4** | trench | a **FightingPosition** object (DA-8) placed with the earthworks: it lowers its occupant and tells the brain "I am in a hole" | carved ground only: the brain cannot tell a hole from a dip |
-| **D-5** | the kill chain's delay | a scenario setting, default 3–5 min from report to strike ("design value" — no open measurement, research §3) | instant strikes: the war's tempo is minutes, not seconds |
+| **D-5** | the kill chain's delay | ⭐ AS BUILT (CE-13023, `2026-12-21`): the HQ's `DroneStrikeDelaySeconds`, **default 45 s** (🔒 user: *"shorten the delay to under one minute max"*; RESEARCH: ≤ 1 min on a networked 2026 front) — ⛔ was: a scenario setting, default 3–5 min from report to strike ("design value" — no open measurement, research §3) | instant strikes: the war's tempo is minutes, not seconds |
 | **D-6** | where the M-series lives | a second tutorial plan, `TUTORIAL_Modern_Front.md`, beside the house-defence one | append to the house-defence plan: two subjects in one file |
 
 ## 7. Tracker
