@@ -220,6 +220,16 @@ the edge down); nothing new goes on the wire (`ManualDrive.Vertical` exists).*
 | **CE-13063** | ui | VT-12 Space → `Vertical` for a man on foot (the station; the gamepad A too); VT-15 the HUD hint and the climb drawn in the map |
 | **CE-13064** | unreal-ig | the climb-out and drop-in drawn (a clip or a blend from the replicated stance and z) for a player and an AI alike |
 
+### 9a. AS BUILT — VT-14, the slot rescue (backend `2026-12-21`)
+
+| | as built |
+|---|---|
+| the rule | `CarKinematicsSystem.FinishMove`: a PERSON's step that would drop him more than `SlotDropM` (0.25 m) inside a V to below its boards puts him on the NEAREST BOARD POINT instead (`FightingPositions.TryBoardPoint`: across the line, 0.15 m inside the boards' edge, at `BoardZ`). Loops only, on a drop only |
+| 📐 why | behaviors' [NOTE](../../blueprints/batches/NOTE_Behaviors_To_Backend_Men_Under_The_Boards.md), measured live on `front-trench-occupy`: a man who climbed in (the AI climb, DESIGN_Link_Traversal CE-3720) stepped 0.1 m off the 1 m boards' edge — a 0.48 m drop, inside the ledge rule's `MaxStepDown` (1 m) — and stood on the V's floor (z 0.02) for good. With the rule: on the boards (z 0.5), the same two men. 📐 Their posts are ON the zig-zag line (0.03 m); the drop was at 0.50 m out — the boards' edge at a bend (VT-19's case) |
+| rail | `LinkTraversalTests.VT14_APointInTheSlot_HasItsNearestBoardPoint_APointOutsideTheVNone` (red-proved: the lateral clamp out). ⚠ The WALK is proven live only: in the rail's fixture the navmesh keeps a man on the boards (CE-2304), so a walker rail passed with the rule out — a vacuous rail, removed |
+| ⏳ still open | CE-13065 (§10): the boards reach the walls, so the slot no longer exists; VT-14 stays as the safety net (VT-19) |
+| ⛔ not built yet | VT-12 / VT-13 (the player's Space at the lip, walking over the edge drops in) — DESIGN_Link_Traversal CE-3726, waits on ui's CE-13063 |
+
 ## 10. The boards reach the walls — no slot, the trench as narrow as before *(user `2026-12-18`, R-4418)*
 
 > 🔒 User: *"The unreal likely mentioned also widening the board. I told him not to because I thought it meant widening the width of the floor in the

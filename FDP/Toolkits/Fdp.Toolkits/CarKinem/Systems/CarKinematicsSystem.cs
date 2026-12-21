@@ -1146,6 +1146,9 @@ namespace CarKinem.Systems
             else { repo.RemoveComponent<Fdp.Toolkit.Navigation.LinkTraversal>(entity); repo.Bus.Publish(ended); }
         }
 
+        /// <summary>⭐ VT-14 — a drop (m) larger than this, inside a V to below its boards, is the slot: the step puts him on the boards instead.</summary>
+        public const float SlotDropM = 0.25f;
+
         /// <summary>⭐ How close to a frame's deck a body must stand to be aboard it (m): the floor tolerance of a man's step.</summary>
         public const float AboardFloorTolerance = 0.05f;
 
@@ -1200,6 +1203,15 @@ namespace CarKinem.Systems
                     state.Speed = 0f;
                     planar = Vector2.Zero;
                 }
+            }
+            // ⭐⭐ VT-14 (📄 DESIGN_Earthworks_V_Trench §9; backend `2026-12-21`) — A PERSON NEVER DROPS INTO A V's SLOT: a step that would take him down
+            //   more than SlotDropM inside a V earthwork to below its boards puts him on the NEAREST BOARD POINT instead. 📐 Found by behaviors (front-trench-occupy):
+            //   a man who climbed in stepped 0.1 m off the 1 m boards' edge (a 0.48 m drop, inside MaxStepDown) and stood on the V's floor for good.
+            if (person && _terrainWorld != null && z < tf.Position.Z - SlotDropM
+                && Fdp.Toolkit.Terrain.FightingPositions.TryBoardPoint(_terrainWorld, pos2D, out var onBoards) && z < onBoards.Z - SlotDropM)
+            {
+                pos2D = new Vector2(onBoards.X, onBoards.Y);
+                z = onBoards.Z;
             }
             // ⭐⭐ CE-13003 (MF-1a SL-3; 📄 docs/DESIGN_Terrain_Height.md §10) — A PERSON NEVER GOES ONTO GROUND STEEPER THAN HumanGait.MaxSlopeDegrees (45°): a
             //   step on the ground whose grade along it is steeper than that is not taken — except DOWNHILL by a man already standing on such ground (he may
