@@ -129,6 +129,21 @@ namespace Hrot.Map.Common.Tests
                 Assert.Equal(NodeRole.MuscleGround, T.GroupOf(id));
         }
 
+        /// <summary>⭐ <c>CE-13094</c> part 2 — a BOAT (<c>Gen.Hull</c>, no ground physics, no flight) is moved by the one Muscle role too, so on a split cluster
+        /// the SimHost's <c>NavalMotionSystem</c> (gated on owning the position) moves it. 🔴 Red-proof: the hull clause dropped from <c>HasKinematics</c> ⇒ red.</summary>
+        [Fact]
+        public void CE13094_ABoatIsMovedByTheOneMuscleRole()
+        {
+            foreach (long type in new[] { Hrot.Map.Common.TkbEntityTypes.Boat_Swift, Hrot.Map.Common.TkbEntityTypes.Boat_LandingCraft })
+            {
+                var boat = HrotEnvironment.CreateTkb().GetAll().Single(t => t.TkbType == type);
+                Assert.NotNull(boat.GetDescriptor<Fdp.Toolkit.Tkb.Domain.HullParamsDto>());
+                Assert.Null(boat.GetDescriptor<VehicleParametersDto>());
+                Assert.Null(boat.GetDescriptor<FlightParamsDto>());
+                Assert.True(T.Groups[NodeRole.MuscleGround].AppliesTo(boat));
+            }
+        }
+
         /// <summary>
         /// ⭐ <c>CE-523</c> (S8) rests on this: Health is in the BRAIN group, and only the Brain node runs
         /// <c>HealthApplicationSystem</c> (gated on the Health claim). A template that provisions Health

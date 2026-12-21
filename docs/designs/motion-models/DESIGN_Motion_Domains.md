@@ -197,6 +197,10 @@ Not built: `GroundMotionModule`'s two-model refactor (MD-H: a later slice), `Nav
 > ⭐ **`2026-10-14` (R-3007):** `Gen.Flight` + `AccelMps2` (per type; 0 ⇒ the model's own: rotorcraft 3, plane 5) and `DetonatesOnImpact`
 > (only a munition-flyer bursts on impact). Manual rotorcraft flight now eases to the axes' velocity at that rate; the plane's throttle is held.
 
+> ⭐ **`2026-12-21` (CE-13094 part 2, backend):** MD-H's **Surface row is built** — `NavalMotionModule` / `NavalMotionSystem` / `NavalMotionModel`
+> beside the air module in `SimHostCoreLogicPack`; `MotionFrame` carries the water (`Water`, `Sea`, `Time`); a `Gen.Hull` type joins the one Muscle
+> role (`HasKinematics`). Only Amphibious still throws. 📄 `docs/designs/naval/DESIGN_Water_And_Boats.md` §9b.
+
 ### 5a. The ownership decision — CE-3199 ✅ DECIDED `2026-10-14` (R-3005): option (A), one Muscle role
 
 🔒 User, `2026-10-14`: *"lets drop the whole MuscleXXX (ground, air...) and use one single Muscle role, so all positions are owned by it,

@@ -128,6 +128,10 @@ namespace Fdp.Toolkit.Navigation
         Roping = 10,
         /// <summary>Flying the DZ leg from a <c>Drop</c> waypoint until its Brain releases it (nobody aboard).</summary>
         Dropping = 11,
+
+        // ⭐ CE-13094 part 2 (docs/designs/naval/DESIGN_Water_And_Boats.md NV-8) — appended.
+        /// <summary>A boat whose bow met water shallower than its draught (or dry land) on its way: stopped, the order failed (<c>FailedBlocked</c>).</summary>
+        Aground = 12,
     }
 
     /// <summary>

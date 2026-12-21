@@ -64,6 +64,13 @@ namespace Hrot.Map.Common
         /// <summary>⭐ <c>CE-4693</c> (BL-S4) — the FLOATING-BRIDGE ENGINEER: a wheeled bridge transporter laying a floating span (8826) as long as its river.
         /// DIS 1.1.*.7.1 (a large wheeled utility vehicle), class <c>"FloatingBridgeEngineer"</c>. ⛔ A permanent wire value (119 measured free on every lane 2026-11-25).</summary>
         public const long Engineer_FloatingBridge = 119;
+        /// <summary>⭐ <c>CE-13094</c> (docs/designs/naval/DESIGN_Water_And_Boats.md §9 W2; unreal-ig's NOTE_UnrealIg_To_Backend_Boat_Models) — the four BOATS the IG has kits for:
+        /// the SWIFT boat (PCF Mk I patrol craft, two .50 cal stations), the CB90 (Swedish fast combat boat, a 120 mm mortar turret), an LCM-class LANDING CRAFT (a bow ramp)
+        /// and a civilian SPEEDBOAT. ⛔ PERMANENT WIRE VALUES; 124–127 measured free on every origin branch's TkbEntityTypes.cs, 2026-12-21.</summary>
+        public const long Boat_Swift = 124;
+        public const long Boat_Cb90 = 125;
+        public const long Boat_LandingCraft = 126;
+        public const long Boat_Speed = 127;
 
         // ⛔ PERMANENT WIRE VALUES. ⭐ CE-4623 AB-1 (docs/designs/animals/DESIGN_Animals.md §4a, R-4269) — the ANIMALS: 700…711 the species
         //   (TKB order = AnimalSpecies, the sound block's species index), 712 the domestic animal AREA. 700–799 measured free on every lane 2026-11-16.
