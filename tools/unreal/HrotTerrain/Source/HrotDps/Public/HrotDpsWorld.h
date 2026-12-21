@@ -331,6 +331,8 @@ private:
 		// U-41 (DD-045): a PLACED LADDER's ends as HROT found them (Obstacle.LadderLinked / LadderFoot / LadderTop; never re-derived, R-157)
 		// U-39 (HROT CE-13094): opening 0's motion (VehicleLook.Openings - the landing craft's RAMP): progress = lerp(1 - target, target,
 		// clamp((t - ChangedAt) / Seconds)) (HROT's VehicleOpenings.Progress); drives the kit's hinged parts (AHrotVehicle::SetOpen)
+		// U-42: a crossing's body kept on HROT's ground (the clip's lowest bone eased onto his feet point) - the leader mesh's own offset and the lift
+		bool bLeaderBase = false; FVector LeaderBase = FVector::ZeroVector; float CrossDrop = 0.f;
 		bool bHasOpening0 = false; float Open0Target = 0.f, Open0Seconds = 0.f, Open0Shown = -1.f; double Open0ChangedAt = 0;
 		bool bLadderLinked = false;
 		FVector3d LadderFoot = FVector3d::ZeroVector, LadderTop = FVector3d::ZeroVector;
