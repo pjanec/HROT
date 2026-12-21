@@ -30,6 +30,7 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.Tank_M1Abrams] = D(1, 1, 225, 1, 1, 3, 0),   // M1 Abrams — SISO M1A2
             [TkbEntityTypes.IFV_Bradley] = D(1, 1, 225, 2, 1, 1, 0),   // M2 Bradley IFV — SISO M2A2 Bradley IFV
             [TkbEntityTypes.Truck_HMMWV] = D(1, 1, 225, 6, 1, 18, 0),   // HMMWV (M2, crewed) — SISO M1025 Armament Carrier w/ M2
+            [TkbEntityTypes.Truck_DroneLauncher] = D(1, 1, 225, 6, 1, 18, 201),   // HMMWV (drone launcher) — HROT M1025 + extra 201 = drone launcher (CE-13090)
             [TkbEntityTypes.Tank_T72] = D(1, 1, 222, 1, 2, 1, 0),   // T-72 — SISO T-72
             [TkbEntityTypes.Technical_Hmg] = D(1, 1, 0, 6, 4, 0, 1),   // Technical (HMG) — HROT Small wheeled · sub 4 Toyota 4x4 class + extra 1 = technical HMG (SISO 1.1.110.6.4 is the Japanese Mega Cruiser — country 0 keeps it generic)
             [TkbEntityTypes.Technical_Atgm] = D(1, 1, 0, 6, 4, 0, 2),   // Technical (ATGM) — HROT … technical ATGM
@@ -73,6 +74,7 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.Cargo_C130] = D(1, 2, 225, 4, 1, 23, 0),   // C-130H Hercules — SISO C-130H
             [TkbEntityTypes.Drone_Fpv] = D(1, 2, 0, 50, 200, 0, 0),   // FPV drone — HROT Unmanned · subcategory 200 = FPV drone (SISO 0.50 has only 1 Generic UAV)
             [TkbEntityTypes.Heli_UH60_DoorsOff] = D(1, 2, 225, 21, 2, 1, 200),   // UH-60A Black Hawk (doors off) — HROT UH-60A + extra 200 = doors off
+            [TkbEntityTypes.Heli_UH60_DroneCarrier] = D(1, 2, 225, 21, 2, 1, 201),   // UH-60A Black Hawk (drone carrier) — HROT UH-60A + extra 201 = drone carrier (CE-13090)
             [TkbEntityTypes.Jet_AttackA10] = D(1, 2, 225, 2, 4, 3, 0),   // A-10C Thunderbolt II — SISO A-10C
             [TkbEntityTypes.Heli_AH64] = D(1, 2, 225, 20, 1, 0, 0),   // AH-64 Apache (attack helicopter) — SISO McDonnell-Douglas AH-64 Apache (the TKB names no variant)
             [TkbEntityTypes.Drone_Recon] = D(1, 2, 0, 50, 201, 0, 0),   // Recon drone — HROT Unmanned · 201 = recon drone

@@ -1161,3 +1161,14 @@ a row's `who: "*Launcher Truck Drone"` matches them; every row below is in the e
 | **CE-13089** | behaviors | DW-30 `SwarmDefendArea` (loiter, recognise, strike, assess, re-strike until destroyed, battery home) sharing `DroneStrike`'s step functions | CE-13085, CE-13086, CE-13088 |
 | **CE-13090** | backend | DW-31 launch from any platform: a launcher truck and a helicopter carrying `DroneStock`; creation at the platform's pose — airborne at its speed when it flies; the `Defend` order on a launcher starts the swarm | CE-13088, CE-13083 |
 | **CE-13091** | behaviors (+ coordinator for the checks) | the eight scenarios above under `scenarios/demos/drone-swarm/`; ⚠ the grammar's "distinct targets hit" count if no existing cue says it | CE-13089, CE-13090 |
+
+#### 14.11a AS BUILT — CE-13090 the launch platforms *(backend `2026-12-21`)*
+
+| design said | built | why |
+|---|---|---|
+| a launcher truck and a helicopter carry a `DroneStock` | `Truck_DroneLauncher` **128** (the crewed HMMWV, DIS extra 201) with 6 FPVs; `Heli_UH60_DroneCarrier` **414** (the flying doors-off Black Hawk, DIS extra 201) with 4 FPVs — each `Gen.DroneHq` + `Gen.DroneStock` + the AUTONOMOUS control model (no seats, `Continue` on link loss, `Onboard` recognition) through ONE catalog helper `DroneLauncher` | the post's descriptors on another body: one launch path (DW-28) |
+| creation at the platform's pose — airborne at its speed when it flies | `DroneStrikeGroups.Request`: a platform IN FLIGHT (`FlightState.Airborne` ≠ 0 — its motion model sets 0 on its gear) releases its drones `DropBelowM` 5 m UNDER it, side by side, each born with the platform's `SimVelocity`; a standing one (truck, post, a landed helicopter) as before — beside it, ahead | no per-platform launch: the one request decides by flight state (DW-31 "a platform-specific launch per type" rejected) |
+| the `Defend` order on a launcher starts the swarm | ⏭ **MOVED to behaviors' CE-13089** ([NOTE](../../blueprints/batches/NOTE_Backend_To_Behaviors_Launch_Platforms_Built.md)): the launcher's Defend play is the swarm's first step (Request the whole stock with `SwarmDefendArea`), and it is the first caller of `Request` from a brain phase (the parallel rules: a bus publish, its own stock) — one author for the swarm's start and its play | ⛔ a backend play naming a play that does not exist yet |
+
+Rails: `DroneStrikeGroupsTests.CE13090_*` (in flight: under it, at its speed — red-proved by not reading `Airborne`; on its gear: beside it,
+no speed) · `NedTkbBuilderCombatTests.CE13090_TheLaunchPlatforms_AreAutonomousDroneHqsWithAStock`.

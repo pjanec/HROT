@@ -28,6 +28,9 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>A drone's sideways spacing at the launch point (m), so N drones do not stand in one spot.</summary>
         public const float SpacingM = 1.5f;
 
+        /// <summary>⭐ <c>CE-13090</c> (DW-31) — how far BELOW a flying platform (m) its drones are released: clear of its body and its rotor.</summary>
+        public const float DropBelowM = 5f;
+
         /// <summary>
         /// Asks for a strike group of <paramref name="drones"/> (type, count) from <paramref name="hq"/>'s stock, to run <paramref name="play"/> with
         /// <paramref name="paramsJson"/> (empty: no play — the caller gives one later). False, with nothing changed, when this node cannot create, the HQ has no stock or
@@ -55,8 +58,11 @@ namespace Hrot.AI.Behaviors.Brains
 
             var info = world.GetComponentRO<EntityInfo>(hq);
             string group = GroupNameOf((string)info.Name, stock.Launched + 1);
-            var at = DroneHqs.LaunchPointOf(world, hq, hqType?.LaunchForwardM ?? 6f);
             var rot = world.GetComponentRO<SimTransform>(hq).Rotation;
+            // ⭐ CE-13090 (Drone_War §14.11 DW-31) — a FLYING platform (a helicopter) releases its drones in the air: under it, at its velocity; a standing one beside it
+            bool flying = InFlight(world, hq, out var platformVelocity);
+            Vector3 at = flying ? (Vector3)world.GetComponentRO<SimTransform>(hq).Position - new Vector3(0f, 0f, DropBelowM)
+                            : (Vector3)DroneHqs.LaunchPointOf(world, hq, hqType?.LaunchForwardM ?? 6f);
             var side = Vector3.Transform(Vector3.UnitY, rot); side.Z = 0f;
             side = side.LengthSquared() < 1e-6f ? Vector3.UnitY : Vector3.Normalize(side);
 
@@ -83,17 +89,19 @@ namespace Hrot.AI.Behaviors.Brains
                     names[n] = DroneNameOf(group, n + 1);
                     types[n] = drones[i].Type;
                     float off = (n - (total - 1) * 0.5f) * SpacingM;
+                    var born = new List<object>
+                    {
+                        new SimTransform { Position = at + side * off, Rotation = rot },
+                        new EntityInfo { Name = names[n], ForceId = info.ForceId },
+                        new DroneHqLink { Hq = new EntityLink(new EntityRef(hqNid)) },
+                    };
+                    if (flying) born.Add(new SimVelocity { Linear = platformVelocity });   // ⭐ CE-13090 — it leaves the rack at the platform's speed
                     world.Bus.PublishManaged(new EntityCreationRequest
                     {
                         RequestId = Guid.NewGuid(),
                         OwnerAppInstanceId = Hrot.Core.Network.EntityCreationRouting.DefaultEntityCreationRequestProcessor,
                         TkbType = (TkbTypeId)drones[i].Type,
-                        InitialComponents = new List<object>
-                        {
-                            new SimTransform { Position = at + side * off, Rotation = rot },
-                            new EntityInfo { Name = names[n], ForceId = info.ForceId },
-                            new DroneHqLink { Hq = new EntityLink(new EntityRef(hqNid)) },
-                        },
+                        InitialComponents = born,
                     });
                 }
             }
@@ -107,6 +115,16 @@ namespace Hrot.AI.Behaviors.Brains
             };
             world.SetManagedComponent(hq, new PendingStrikeGroups { Groups = next });
             return true;
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13090</c> (DW-31) — is the platform in the air (<see cref="FlightState.Airborne"/> — its motion model sets it 0 on its gear), and its velocity. A platform
+        /// with no flight state (a truck, the post) is never in flight.
+        /// </summary>
+        public static bool InFlight(EntityRepository world, Entity platform, out Vector3 velocity)
+        {
+            velocity = world.IsComponentTypeRegistered<SimVelocity>() && world.HasComponent<SimVelocity>(platform) ? world.GetComponentRO<SimVelocity>(platform).Linear : Vector3.Zero;
+            return world.IsComponentTypeRegistered<FlightState>() && world.HasComponent<FlightState>(platform) && world.GetComponentRO<FlightState>(platform).Airborne != 0;
         }
 
         public static string GroupNameOf(string hq, int seq)

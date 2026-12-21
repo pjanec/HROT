@@ -1630,6 +1630,8 @@ namespace Hrot.Map.Definitions.Tkb
             builder.WithDisType(TkbEntityTypes.Ew_DroneJammer, Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Ew_DroneJammer));
             if (tkbDb.TryGetByType(TkbEntityTypes.Ew_DroneJammer, out var jammer) && jammer != null)
                 jammer.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.JammerDto { RadiusM = 400f });
+            // ⭐ CE-13090 (Drone_War §14.11 DW-31) — the DRONE LAUNCHER TRUCK: the crewed HMMWV; its stock and control model below (DroneLauncher)
+            Hmmwv(builder, TkbEntityTypes.Truck_DroneLauncher, "HMMWV (drone launcher)", crewed: true);
             RadarSam(builder);
             Motorcycle(builder);   // ⭐ CE-4621 MC-1
             DroneTeamPost(builder, tkbDb);   // ⭐ CE-13027 (Drone_War §12.1 DW-9)
@@ -1893,6 +1895,9 @@ namespace Hrot.Map.Definitions.Tkb
             DefineAircraft(builder, TkbEntityTypes.Heli_UH60_DoorsOff, "UH-60A Black Hawk (doors off)", "SFAPMHU-------", "#56604F",
                 Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Heli_UH60_DoorsOff), Uh60Geometry());
             builder.WithCarrier(TkbEntityTypes.Heli_UH60_DoorsOff, DoorSeats());
+            // ⭐ CE-13090 (Drone_War §14.11 DW-31) — the DRONE CARRIER: the same flying Black Hawk, its cabin a drone rack (no seats); its stock below (DroneLauncher)
+            DefineAircraft(builder, TkbEntityTypes.Heli_UH60_DroneCarrier, "UH-60A Black Hawk (drone carrier)", "SFAPMHU-------", "#56604F",
+                Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Heli_UH60_DroneCarrier), Uh60Geometry());
             // ⭐ CE-2185 (AT4, R-2021, DESIGN_Air_Operations §7c) — both Black Hawks can be downed: the AH-64 class's numbers (health 800, a
             //   helicopter's blast susceptibility 0.8 — armour covers the crew, not the rotors). Source: the attack helicopter's entry
             //   (no public damage model for a UH-60 exists); no armour FACES yet — the A-10 / AH-64 have none either, and per-face armour
@@ -1900,7 +1905,7 @@ namespace Hrot.Map.Definitions.Tkb
             //   ⭐ And a BRAIN (`WithBehavior`): Health is in the Brain ownership group and only the Brain node applies damage
             //   (CE-523, `HrotOwnershipGroupsTests`) — a brainless type with Health keeps it with its creator and is never downed. The
             //   doors-off one's design already assumes one (Air Ops: the hold's release is "the brain's").
-            foreach (var uh60 in new[] { TkbEntityTypes.Heli_UH60, TkbEntityTypes.Heli_UH60_DoorsOff })
+            foreach (var uh60 in new[] { TkbEntityTypes.Heli_UH60, TkbEntityTypes.Heli_UH60_DoorsOff, TkbEntityTypes.Heli_UH60_DroneCarrier })
                 builder
                     .WithCombat(uh60, c =>
                     {
@@ -1914,12 +1919,13 @@ namespace Hrot.Map.Definitions.Tkb
             // ⭐ Air Ops slice 2 (docs/designs/air-attack/DESIGN_Air_Operations.md §5, §6) — it FLIES: a route takes it off its gear, rounds
             //   its corners at 60 m, holds 30 m over the ground and sets it down on a Ground waypoint. Public figures, rounded: cruise
             //   ~70 m/s, climb ~8 m/s; the collider is the fuselage, not the rotor disc. The plain UH-60 (400) stays a static body.
-            builder.WithFlight(TkbEntityTypes.Heli_UH60_DoorsOff, Fdp.Toolkit.Tkb.Domain.LocomotionClass.Rotorcraft, new FlightParamsDto
-            {
-                MaxSpeedMps = 70f, ClimbMps = 8f, TurnRateDeg = 30f, EnduranceSeconds = 7200f,
-                ContactRadiusM = 1f, BodyRadiusM = 1.5f, BodyHeightM = 3.5f,
-                HoverHeightM = 30f, TurnRadiusM = 60f, AccelMps2 = 3f,   // R-3007: a heavy helicopter eases into its speed
-            });
+            foreach (var flying in new[] { TkbEntityTypes.Heli_UH60_DoorsOff, TkbEntityTypes.Heli_UH60_DroneCarrier })   // ⭐ CE-13090 — the carrier flies the same
+                builder.WithFlight(flying, Fdp.Toolkit.Tkb.Domain.LocomotionClass.Rotorcraft, new FlightParamsDto
+                {
+                    MaxSpeedMps = 70f, ClimbMps = 8f, TurnRateDeg = 30f, EnduranceSeconds = 7200f,
+                    ContactRadiusM = 1f, BodyRadiusM = 1.5f, BodyHeightM = 3.5f,
+                    HoverHeightM = 30f, TurnRadiusM = 60f, AccelMps2 = 3f,   // R-3007: a heavy helicopter eases into its speed
+                });
             DefineAircraft(builder, TkbEntityTypes.Jet_F16, "F-16C Fighting Falcon", "SFAPMFF-------", "#8A929C",
                 Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Jet_F16),
                 new Fdp.Toolkit.Tkb.Domain.BodyGeometryDto
@@ -2037,6 +2043,7 @@ namespace Hrot.Map.Definitions.Tkb
             //   its burst a Mk-82's (the larger of its two).
             builder.WithSignatures(TkbEntityTypes.Heli_UH60, Heard(RotorRange, SoundSourceClass.Rotor))
                    .WithSignatures(TkbEntityTypes.Heli_UH60_DoorsOff, Heard(RotorRange, SoundSourceClass.Rotor))
+                   .WithSignatures(TkbEntityTypes.Heli_UH60_DroneCarrier, Heard(RotorRange, SoundSourceClass.Rotor))   // ⭐ CE-13090
                    .WithSignatures(TkbEntityTypes.Heli_AH64, Heard(RotorRange, SoundSourceClass.Rotor, AtgmReport))
                    .WithSignatures(TkbEntityTypes.Heli_AH64Flame, Heard(RotorRange, SoundSourceClass.Rotor, AtgmReport))   // ⭐ CE-3490 BA-9 — the same airframe and pod
                    .WithSignatures(TkbEntityTypes.Jet_F16, Heard(JetRange, SoundSourceClass.Rotor))
@@ -2049,6 +2056,7 @@ namespace Hrot.Map.Definitions.Tkb
             //   10 m² and scales as RCS^¼): open-source orders of magnitude, frontal. ⇒ an 8 km radar sees a UH-60 at ~6.4 km, an FPV at ~1.4 km.
             builder.WithRadarCrossSection(TkbEntityTypes.Heli_UH60, 4f)
                    .WithRadarCrossSection(TkbEntityTypes.Heli_UH60_DoorsOff, 4f)
+                   .WithRadarCrossSection(TkbEntityTypes.Heli_UH60_DroneCarrier, 4f)   // ⭐ CE-13090
                    .WithRadarCrossSection(TkbEntityTypes.Heli_AH64, 3f)
                    .WithRadarCrossSection(TkbEntityTypes.Heli_AH64Flame, 3f)   // ⭐ CE-3490 BA-9
                    .WithRadarCrossSection(TkbEntityTypes.Jet_F16, 3f)
@@ -2060,6 +2068,8 @@ namespace Hrot.Map.Definitions.Tkb
                    .WithRadarCrossSection(TkbEntityTypes.Drone_Fpv, 0.01f)
                    .WithRadarCrossSection(TkbEntityTypes.Drone_Recon, 0.05f)
                    .WithRadarCrossSection(TkbEntityTypes.Drone_Bomber, 0.3f);
+            DroneLauncher(tkbDb, TkbEntityTypes.Truck_DroneLauncher, fpvs: 6);      // ⭐ CE-13090 (DW-31)
+            DroneLauncher(tkbDb, TkbEntityTypes.Heli_UH60_DroneCarrier, fpvs: 4);   // ⭐ CE-13090 (DW-31)
             // ⭐⭐ CE-2188 / CE-1111 (BS-1-DESIGN §5.4c) — the crewed aircraft with a brain carry a flare / chaff DISPENSER as their last
             //   weapon mount (Dispenser, below): the UH-60s, the AH-64, the A-10. ⚠ The F-16 and the C-130 have no combat block and no
             //   brain (nothing could release their flares), so they carry none yet.
@@ -2256,6 +2266,23 @@ namespace Hrot.Map.Definitions.Tkb
         /// makes it the drone HQ (launch point, the link's station, the repair delay) — and the DW-4 "drone crew" a strike looks for. ⚠ Design values, not sourced: the
         /// armour of 1 m of log and earth over it (a rifle round does nothing; an RPG or an FPV's warhead on the roof does), 800 hp.
         /// </summary>
+        /// <summary>
+        /// ⭐ <c>CE-13090</c> (📄 docs/designs/modern-front/DESIGN_Drone_War_Behaviours.md §14.11 DW-31) — a LAUNCH PLATFORM: an HQ (<c>Gen.DroneHq</c>) with a stock of
+        /// <paramref name="fpvs"/> FPVs and the AUTONOMOUS control model — no seats, the mission goes on when the link is lost, the drone recognises its target (DW-25);
+        /// the launch is <c>DroneStrikeGroups.Request</c>, the post's path (DW-28: one path, any platform). ⚠ Design values (the swarm scenarios' numbers, §14.11).
+        /// </summary>
+        private static void DroneLauncher(TkbDatabase tkbDb, long type, int fpvs)
+        {
+            var t = tkbDb.GetByType(type)!;
+            t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.DroneHqDto());
+            t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.DroneControlDto
+            {
+                Mode = Fdp.Toolkit.Tkb.Domain.DroneControlMode.Autonomous, Seats = 0,
+                OnLinkLost = Fdp.Toolkit.Tkb.Domain.DroneLinkLossPolicy.Continue, Recognition = Fdp.Toolkit.Tkb.Domain.DroneRecognition.Onboard,
+            });
+            t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.DroneStockDto { Entries = new() { new() { Type = TkbEntityTypes.Drone_Fpv, Count = fpvs } } });
+        }
+
         private static void DroneTeamPost(NedTkbBuilder builder, TkbDatabase tkbDb)
         {
             const long type = TkbEntityTypes.Facility_DroneTeamPost;

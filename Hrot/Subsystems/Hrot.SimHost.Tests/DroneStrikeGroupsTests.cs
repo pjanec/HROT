@@ -31,6 +31,7 @@ namespace Hrot.SimHost.Tests
         public DroneStrikeGroupsTests()
         {
             _w.RegisterComponent<SimTransform>();
+            _w.RegisterComponent<SimVelocity>();   // ⭐ CE-13090
             _w.RegisterComponent<EntityInfo>();
             _w.RegisterComponent<NetworkIdentity>();
             _w.RegisterComponent<TkbIdentity>();
@@ -275,6 +276,52 @@ namespace Hrot.SimHost.Tests
             long before = GC.GetAllocatedBytesForCurrentThread();
             for (int i = 0; i < 50; i++) sys.Execute(_w, 0.1f);
             Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+        }
+
+        // ── ⭐ CE-13090 (Drone_War §14.11 DW-31) — any platform launches ─────────────────────────────────────────────────────────────────────────────────
+
+        private Entity Carrier(bool airborne)
+        {
+            var e = Post(fpv: 4, recon: 0);
+            _w.SetComponent(e, new SimTransform { Position = new Vector3(2_000f, 0f, 60f), Rotation = Quaternion.Identity });
+            _w.SetComponent(e, new EntityInfo { Name = "Helicopter", ForceId = ForceId.Friend });
+            _w.AddComponent(e, new FlightState { Airborne = airborne ? (byte)1 : (byte)0 });
+            _w.AddComponent(e, new SimVelocity { Linear = new Vector3(30f, 0f, 0f) });
+            return e;
+        }
+
+        /// <summary>
+        /// ⭐⭐ DW-31 — a FLYING platform releases its drones IN THE AIR: under it (<see cref="DroneStrikeGroups.DropBelowM"/>), at its velocity; the group still forms at the
+        /// platform. 🔴 Red-proof: the flight test dropped (every platform launches as on the ground) ⇒ the drones sit 6 m ahead at the heli's height with no velocity ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13090_AFlyingPlatform_ReleasesItsDronesUnderIt_AtItsSpeed()
+        {
+            var heli = Carrier(airborne: true);
+            Assert.True(DroneStrikeGroups.Request(_w, heli, new[] { (Fpv, 4) }, "SwarmDefendArea", "{}"));
+            Assert.Equal(0, DroneStocks.CountOf(Stock(heli), Fpv));
+            var drones = Asked().Where(r => r.TkbType != TkbEntityTypes.Unit_InfantrySquad).ToArray();
+            Assert.Equal(4, drones.Length);
+            foreach (var d in drones)
+            {
+                var at = ((SimTransform)d.InitialComponents!.Single(c => c is SimTransform)).Position;
+                Assert.Equal(60f - DroneStrikeGroups.DropBelowM, at.Z, 3);
+                Assert.InRange(MathF.Abs(at.X - 2_000f), 0f, 0.01f);   // under it, side by side
+                Assert.Equal(new Vector3(30f, 0f, 0f), ((SimVelocity)d.InitialComponents!.Single(c => c is SimVelocity)).Linear);
+            }
+        }
+
+        /// <summary>⭐ DW-31 — the same carrier ON ITS GEAR launches as a truck does: beside it, ahead, with no velocity given.</summary>
+        [Fact]
+        public void CE13090_APlatformOnTheGround_ReleasesItsDronesBesideIt()
+        {
+            var heli = Carrier(airborne: false);
+            Assert.True(DroneStrikeGroups.Request(_w, heli, new[] { (Fpv, 2) }, "SwarmDefendArea", "{}"));
+            foreach (var d in Asked().Where(r => r.TkbType != TkbEntityTypes.Unit_InfantrySquad))
+            {
+                Assert.InRange(Vector3.Distance(((SimTransform)d.InitialComponents!.Single(c => c is SimTransform)).Position, new Vector3(2_006f, 0f, 60f)), 0f, 2f);
+                Assert.DoesNotContain(d.InitialComponents!, c => c is SimVelocity);
+            }
         }
     }
 }
