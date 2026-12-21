@@ -454,6 +454,78 @@ detector on a camera.
 (before the riflemen); once it is destroyed its drones in the air go to failsafe · `front-team-post` — the post launches its drones, they fly
 inside its range, a drone sent beyond it loses the link.
 
+### 12.2 BUILD DESIGN — CE-13027 the post *(backend `2026-12-21`; build-state: READY-TO-BUILD)*
+
+**INVENTORY** — `search_graph name_pattern=".*(DroneTeam|DroneOperator|DroneLink|RemoteLink|DroneStation|Jammer|DroneCrew).*" label=Class` → **24**
+(`has_more:false`): `DroneLink` + `RemoteLinks` (`DroneLink.cs:52-120`), `RemoteLinkDto`, `JammerDto`, `DroneTeamBehavior`, `DroneOperatorBehavior`,
+`DroneStationBehavior` (+ state, HUD), `EntityDroneLink` (wire). grep `DroneCrew|DroneStock|DroneHq|DroneControlDto` → **0**. ⚠ only
+`RemotePilotBehavior.cs:111` writes a `DroneLink` (the trainee's drone, its station = `ControlledBy.Of`) — **AI-flown drones carry no link today.**
+
+| the lean rests on | code — how it IS | design basis |
+|---|---|---|
+| a commanding UNIT has no body | ✅ `CombatEffective.IsUnit` (`CombatEffective.cs:82`: "a body-less unit commander") | ✅ §14.10: the HQ is "a role of an existing unit" — a post, a launcher VEHICLE |
+| the HQ needs no roster: a strike CREATES its own group | ✅ `OneManCommand.cs:37-54` | ✅ DW-28 ("its HQ stays the launcher — the link source, the seats") |
+| a body type gets a brain from its type | ✅ `NedTkbBuilder.WithBehavior` (`:596`) | — |
+| one station per drone, found from the DRONE | ✅ `ControlledBy.Of` (`RemotePilotBehavior.cs:99`); a station's list has 4 slots (`ControlledEntities.cs:26`) — a pairing, not a stock | ✅ DW-24: "`RemoteLinks.Of` already takes a station point and a range — the control model supplies them" |
+| the proven solution | a GCS (ground control station) with its antennas IS the link end; the airframe's radio sets the range | ⭐ adopted: range stays the DRONE's `RemoteLinkDto`, the station POINT becomes its HQ |
+
+```mermaid
+classDiagram
+  class DronePostType { <<NEW TKB type 8828>> Drone team post - static, sided, a brain, a bunker body }
+  class DroneHqDto { <<NEW TKB data>> launch offset · repair seconds }
+  class JammerDto { <<existing>> optional bubble on the post }
+  class DroneHqLink { <<NEW unmanaged, recorded>> on a drone - its HQ (EntityLink) }
+  class DroneHqs { <<NEW pure>> StationOf(drone) · CanLaunch(hq) · LaunchPoint(hq) }
+  class RemoteLinks { <<existing, extended>> Of(drone, at, station, range) }
+  class ControlledBy { <<existing>> the device flying a drone }
+  class DroneLink { <<existing>> quality · jammed · lost }
+  class DroneLinkSystem { <<NEW, per drone>> writes DroneLink for an AI drone }
+  class RemotePilotBehavior { <<existing>> the trainee's drone - unchanged }
+  DronePostType --> DroneHqDto
+  DronePostType --> JammerDto : optional
+  DroneHqLink --> DronePostType : names
+  DroneHqs ..> ControlledBy : a device first
+  DroneHqs ..> DroneHqLink : else its HQ
+  DroneLinkSystem ..> DroneHqs : StationOf
+  DroneLinkSystem ..> RemoteLinks : Of
+  RemotePilotBehavior ..> RemoteLinks : Of (unchanged)
+  RemoteLinks ..> DroneLink : writes
+```
+*What the picture shows that prose hid: ONE station rule (`DroneHqs.StationOf`) — the device flying a drone, else its HQ — and ONE link rule
+(`RemoteLinks.Of`); the post adds data and a reference, never a second link path. CE-13083 later makes the station selectable (relay, satellite).*
+
+```mermaid
+sequenceDiagram
+  participant D as an AI drone (its brain's node)
+  participant L as DroneLinkSystem
+  participant H as DroneHqs
+  participant P as the post
+  L->>H: StationOf(drone)
+  H->>P: alive and not destroyed? its position
+  H-->>L: station point (or none)
+  L->>L: RemoteLinks.Of(drone, at, station, the drone's range)
+  L->>D: DroneLink (on change) - lost when the post is gone, out of range or jammed
+  Note over D: the brain's flight reads DroneLink.Lost - failsafe (behaviors)
+```
+
+```mermaid
+graph TD
+  BP[BrainPhase - the drone's owner node] --> LS[DroneLinkSystem - NEW, every frame, drones with DroneHqLink]
+  LS --> SR[DroneHqs.StationOf]
+  LS --> RL[RemoteLinks.Of]
+  RP[RemotePilotBehavior - the trainee drone] --> RL
+  HQ[the post's brain - its HQ play, behaviors CE-13085] --> CL[DroneHqs.CanLaunch / LaunchPoint]
+```
+*Who calls it each frame: the link update runs where the drone's brain runs (the owner writes its own `DroneLink`, R-4212); the post's own launches
+are its brain's, through the same `CanLaunch` rule.*
+
+| slice | what | owner | judged by |
+|---|---|---|---|
+| ① ✅ | type 8828 *Drone team post* (`NedTkbCatalog.DroneTeamPost`): the vehicle composition with speed 0, faction 1, `WithBehavior`, a 6 × 4 × 2.2 m body (⚠ design armour 40 / top 25, 800 hp), structure DIS 5.1.0.30.201, `DroneHqDto` (launch 6 m ahead, repair 120 s). ⭐ AS BUILT: **no `DroneCrew` role field** — DW-4's "drone crew" IS a type carrying `DroneHqDto` (EW: one carrying `JammerDto`); one fact, read by `DroneTargets` (behaviors) | backend | rail `NedTkbBuilderCombatTests.CE13027_*` (red-proved) |
+| ② ✅ | `DroneHqLink` (component 14, authored on a drone, recorded) + `DroneHqs` (`HqOf` · `Stands` · `StationOf`) + `DroneLinkSystem` (serial, CGF pack beside the battery, gated on the link's authority; skips a device-flown drone) — `Fdp.Toolkits/Motion/DroneHq.cs`. ⭐ AS BUILT: `RemotePilotBehavior` now takes its radio end from `DroneHqs.StationOf` too, and the type's range read moved to `RemoteLinks.RangeOf` / `LinkOf` (one read for both) | backend | rails `DroneLinkSystemTests` ×2 (in range 1 · beyond lost · post destroyed lost · unlinked untouched · 0 B a steady frame), red-proved |
+| ③ ⏭ | `DroneHqs.CanLaunch`: damaged ⇒ no launch until `RepairSeconds` pass (DW-10) — ⏭ MOVED to CE-13088 (the stock, the first launcher): 📐 nothing records a body's last-hit time (grep `LastHitAt|DamagedAt|LastDamage` → one air-combat field only), so the rule needs its own state and writer, and nothing would call it before launches exist — a rule with no consumer is dormant code | backend (rule) · behaviors (the launches obey it) | rails |
+| ④ ✅ | `front-team-post` (`scenarios/demos/modern-front/`, front-line): a post, a recon drone 500 m from it and one 5.2 km away (beyond its 5 km radio), the post destroyed at 10 s — rows F1 near keeps its link · F1b its quality > 0.9 · F2 far has lost it · F3 near has lost it once the post is destroyed. ⭐ AS BUILT: an HQ named but not yet on this node is UNKNOWN, not gone — no link written (`NetworkIdResolver.IsKnownDeadAnchor` tells them apart); and a drone carries a creation-default `DroneLink` (lost) before its first tick, so F1 starts at 0.5 s. What a drone DOES with a lost link (hover, fly home) is behaviors' | backend | 4 / 4, red-proved (the link system unregistered ⇒ F1 / F1b red) |
+
 ## 13. Drones inside buildings, and a drone that does not dodge *(R-4422, user `2026-12-20`)*
 
 🔒 **User, `2026-12-20`:** *"do the drones somehow dodge, trying to avoid the fire from the soldiers … Whether the game AI drones should be even more

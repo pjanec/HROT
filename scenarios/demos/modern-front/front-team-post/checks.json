@@ -1,0 +1,59 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - the drone team post (DESIGN_Drone_War_Behaviours \u00a712.2). R-3130: realism rows strict, outcome rows do not block a behaviour change.",
+ "runFor": 20,
+ "golden": false,
+ "do": [
+  {
+   "name": "the post destroyed",
+   "at": 10,
+   "set": {
+    "who": "Drone Team Post",
+    "component": "Health",
+    "patch": {
+     "Current": 0
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) Near Drone keeps its link to the post while the post stands (never lost from its first link update to 9 s - before the first tick a drone carries its creation default, lost)",
+   "never": {
+    "on": "field",
+    "who": "Near Drone",
+    "path": "DroneLink.Lost",
+    "op": "==",
+    "value": 1
+   },
+   "before": 9,
+   "after": 0.5
+  },
+  {
+   "name": "(F1b) and it HAS a link then: quality above 0.9 at 5 s",
+   "on": "field",
+   "who": "Near Drone",
+   "path": "DroneLink.Quality",
+   "op": ">",
+   "value": 0.9,
+   "before": 9
+  },
+  {
+   "name": "(F2) Far Drone, 5.2 km from the post (beyond its 5 km radio), has lost its link",
+   "on": "field",
+   "who": "Far Drone",
+   "path": "DroneLink.Lost",
+   "op": "==",
+   "value": 1,
+   "before": 5
+  },
+  {
+   "name": "(F3) the post destroyed at 10 s, Near Drone has lost its link at the end",
+   "on": "field",
+   "who": "Near Drone",
+   "path": "DroneLink.Lost",
+   "op": "==",
+   "value": 1,
+   "atEnd": true
+  }
+ ]
+}
