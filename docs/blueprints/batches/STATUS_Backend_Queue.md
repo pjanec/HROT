@@ -1,5 +1,5 @@
 <!--STATUS
-state: LIVE · updated: 2026-12-20 · current-answer: §1 (the 2026-12-20 overnight block at its top)
+state: LIVE · updated: 2026-12-21 · current-answer: §1 (the 2026-12-20 overnight block at its top)
 related-designs:
   - HANDOFF_Coordinator_To_Backend_Bug_Queue.md — the queue (22 rows) and its order
   - PROTOCOL_Autonomous_Lanes.md — how: push per row, the loop, decisions skipped and written
@@ -22,9 +22,10 @@ Self-wake-up: ✅ the scheduled task `backend self-wake-up` (`trig_01Tiv57vi46eh
 | CE-3727 VT-14 the slot rescue (behaviors' NOTE Men_Under_The_Boards; merged `behaviors@c2ee24c6e5`) | ✅ (this commit) |
 | CE-13065 the boards reach the walls (V-trench §10, VT-16…18 — dispatched 12-18) | ⏸ STOPPED (R-106) — built and measured, then reverted: no slot ✅, nothing walkable under the earth ✅, but the wider slab covers the SIDE DUGOUT's first steps (13 route rails red); §10 never met the dugout ⇒ a DECISION, lean in [V-trench §10a](../../designs/modern-front/DESIGN_Earthworks_V_Trench.md); VT-14 keeps men out of the slot meanwhile |
 | CE-3725 LinkTraversal replicated + drawn; the template ladder drawn | ✅ (this commit) — the crossing on the wire (271), the ladder in `BuildingRecord` / the IG export, the drawing handed to unreal-ig / ui ([NOTE](NOTE_Backend_To_UnrealIg_Ui_Climbs_And_Ladders_To_Draw.md)); its cluster run found CE-3728 (every cluster failed at boot — fixed), CE-3729 (path reply dropped crossing kinds — fixed), CE-3731 (an order's height lost on a split cluster — OPEN) |
-| CE-3731 an Order.Move loses its height on a split cluster | ⏳ NEXT (cluster-only; breaks every order onto a roof / upper floor) |
-| CE-3726 the player's climb (needs ui CE-13063 — skip if not there) | queued |
-| CE-3718 stale SimHost system counts | queued |
+| CE-3731 an Order.Move loses its height on a split cluster | ✅ (this commit) — NOT a height loss: on a cluster the scenario's terrain features existed on no node. Three causes on one path: a git-seeded scenario had no compiled overlay (the load compiles it now, no tile bake), the overlay only referenced shared templates (copied in now), and the SimHost read the bare `data/` staging root (its node root now). The cluster verifier waits for the run gate |
+| CE-13106 (coordinator's NOTE) the slot rescue lifted a man off the side dugout's steps | ✅ (this commit) — the rescue only lands a man ON THE V's GROUND (`TrySlotRescue`); [NOTE back](NOTE_Backend_To_Coordinator_Slot_Rescue_Guard.md) |
+| CE-3726 the player's climb (needs ui CE-13063 — skip if not there) | ⏭ SKIPPED — ui's CE-13063 not built (checked `origin/ui` 2026-12-21) |
+| CE-3718 stale SimHost system counts | ✅ (this commit) — every gained system named (SolidDamageSystem; RunTokenMarkSystem; CourseSystem, AimedShotSystem, EngagementFigureSystem) |
 | ⭐ the drone handoffs ([Drone_Strikes](HANDOFF_Coordinator_To_Backend_Drone_Strikes.md) + the [stock](NOTE_Coordinator_To_Backend_Behaviors_Drone_Stock.md) and [swarm](NOTE_Coordinator_To_Backend_Behaviors_Swarm_Proof.md) notes), in their order: CE-13027 the post · CE-13023 the kill chain · CE-13082 the aimed dive · CE-13083 the control model · CE-13088 the stock · CE-13090 launchers + swarm | queued (taken `2026-12-20` at the row loop) |
 | stage C rest CE-3609…3612, then stage D CE-3613…3618 | queued |
 

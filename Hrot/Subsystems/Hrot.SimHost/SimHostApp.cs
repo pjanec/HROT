@@ -380,7 +380,6 @@ namespace Hrot.SimHost
             _bootstrapper = new SimHostNodeBootstrapper(
                 _networkFactory,
                 _role,
-                nodeConfig.LocalTempRoot,
                 _eventHistoryService,
                 hrotConfig,
                 simulationRateHz: nodeConfig.SimulationRateHz);

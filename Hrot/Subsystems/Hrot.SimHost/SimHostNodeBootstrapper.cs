@@ -48,6 +48,9 @@ public sealed class SimHostNodeBootstrapper : SharedApplicationBootstrapper
     private readonly INetworkFactory? _networkFactory;
     private readonly NodeRole _role;
     private readonly string _localTempRoot;
+
+    /// <summary>⭐ CE-3731 — the node's staging root (its config's, CE-4013 D13): where its load steps read the staged scenario header and overlay.</summary>
+    public string LocalTempRoot => _localTempRoot;
     private readonly IDiagnosticEventHistoryService? _eventHistoryService;
     private readonly HrotNodeConfig _hrotConfig;
     private readonly float _simulationRateHz;
@@ -174,21 +177,21 @@ public sealed class SimHostNodeBootstrapper : SharedApplicationBootstrapper
 
     /// <param name="networkFactory">Optional network factory for DDS setup.</param>
     /// <param name="role">Node role controlling which simulation modules are activated.</param>
-    /// <param name="localTempRoot">Root directory for checkpoints and temporary files.</param>
     /// <param name="eventHistoryService">Optional diagnostic event history service.</param>
     /// <param name="hrotConfig">Hrot node configuration.</param>
     /// <param name="simulationRateHz">Simulation rate in Hz for GlobalTime singleton.</param>
     public SimHostNodeBootstrapper(
         INetworkFactory? networkFactory,
         NodeRole role,
-        string localTempRoot,
         IDiagnosticEventHistoryService? eventHistoryService,
         HrotNodeConfig hrotConfig,
         float simulationRateHz = 20.0f)
     {
         _networkFactory = networkFactory;
         _role = role;
-        _localTempRoot = localTempRoot;
+        // ⭐⭐ CE-3731 — the node's staging root IS its config's (data/nodes/node-N, CE-4013 D13), by construction: a second parameter let SimHostApp pass the bare root,
+        //   so this node read no staged scenario header — every scenario's terrain overlay (its houses, trenches, ladders) was missing on the SimHost alone
+        _localTempRoot = hrotConfig.LocalTempRoot;
         _eventHistoryService = eventHistoryService;
         _hrotConfig = hrotConfig;
         _simulationRateHz = simulationRateHz;

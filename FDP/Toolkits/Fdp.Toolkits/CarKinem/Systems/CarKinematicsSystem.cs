@@ -1149,6 +1149,26 @@ namespace CarKinem.Systems
         /// <summary>⭐ VT-14 — a drop (m) larger than this, inside a V to below its boards, is the slot: the step puts him on the boards instead.</summary>
         public const float SlotDropM = 0.25f;
 
+        /// <summary>⭐ CE-13106 — how far over a landing the rescue looks for a buried room's air (m): a man standing in a room (the side dugout's steps) is never in the slot.</summary>
+        public const float SlotRoomProbeM = 1.0f;
+
+        /// <summary>
+        /// ⭐⭐ VT-14 — the walker's slot rule, one function: a person's step from <paramref name="fromZ"/> that lands at <paramref name="landingZ"/> more than
+        /// <see cref="SlotDropM"/> lower, inside a V earthwork, below its boards, ON THE V's GROUND ⇒ <paramref name="onBoards"/> (the nearest board point) instead.
+        /// ⭐ CE-13106 — only on the GROUND (<see cref="GroundGrade.OnGround"/>) and NOT standing in a buried room's air (<see cref="SlotRoomProbeM"/> over the landing): the side dugout's first two
+        /// steps are BUILT floors cut 0.35 / 0.70 m under the boards in the V's wall, and a man going down them is not falling into the slot (📐 coordinator:
+        /// <c>front-side-dugout</c> row (1) red once the rescue lifted him back). No query ⇒ the old rule (any landing).
+        /// </summary>
+        public static bool TrySlotRescue(Fdp.Toolkit.Terrain.TerrainWorld world, Fdp.Toolkit.World.IWorldQuery? query, Vector2 at, float fromZ, float landingZ, out Vector3 onBoards)
+        {
+            onBoards = default;
+            if (landingZ >= fromZ - SlotDropM) return false;
+            if (!Fdp.Toolkit.Terrain.FightingPositions.TryBoardPoint(world, at, out onBoards) || landingZ >= onBoards.Z - SlotDropM) return false;
+            // ⭐ CE-13106 — ⛔ "on the ground" alone was not enough: 📐 he trips it on the first notch step's EDGE (y 100.52, landing 0.15) where the V's floor lies 0.06–0.11 under it —
+            //   within the floor tolerance, and the ground point is UNDER the step's box, not in it. ⭐ The decisive fact: he stands INSIDE a buried room's air (a point at his waist is in a volume)
+            return query == null || (GroundGrade.OnGround(query, at, landingZ) && !query.InVolume(new Vector3(at, landingZ + SlotRoomProbeM)));
+        }
+
         /// <summary>⭐ How close to a frame's deck a body must stand to be aboard it (m): the floor tolerance of a man's step.</summary>
         public const float AboardFloorTolerance = 0.05f;
 
@@ -1207,8 +1227,7 @@ namespace CarKinem.Systems
             // ⭐⭐ VT-14 (📄 DESIGN_Earthworks_V_Trench §9; backend `2026-12-21`) — A PERSON NEVER DROPS INTO A V's SLOT: a step that would take him down
             //   more than SlotDropM inside a V earthwork to below its boards puts him on the NEAREST BOARD POINT instead. 📐 Found by behaviors (front-trench-occupy):
             //   a man who climbed in stepped 0.1 m off the 1 m boards' edge (a 0.48 m drop, inside MaxStepDown) and stood on the V's floor for good.
-            if (person && _terrainWorld != null && z < tf.Position.Z - SlotDropM
-                && Fdp.Toolkit.Terrain.FightingPositions.TryBoardPoint(_terrainWorld, pos2D, out var onBoards) && z < onBoards.Z - SlotDropM)
+            if (person && _terrainWorld != null && TrySlotRescue(_terrainWorld, _terrain, pos2D, tf.Position.Z, z, out var onBoards))
             {
                 pos2D = new Vector2(onBoards.X, onBoards.Y);
                 z = onBoards.Z;

@@ -347,7 +347,7 @@ internal sealed class EditorNodeBootstrapper : SharedApplicationBootstrapper
             extractor, context.IdAllocator!, context.World, behaviorRemapper);
 
         // ⭐ CE-4270 B11 — the ONE orchestration step (HostOrchestration). Offline (decision B): no participant, no network half — none is faked.
-        return Hrot.EcsNode.Hosting.HostOrchestration.Build(_nodeBootstrapper, BootRole, context,
+        var slave = Hrot.EcsNode.Hosting.HostOrchestration.Build(_nodeBootstrapper, BootRole, context,
             new Hrot.EcsNode.Hosting.OrchestrationSpec
             {
                 SubsystemName           = "Editor",
@@ -363,6 +363,10 @@ internal sealed class EditorNodeBootstrapper : SharedApplicationBootstrapper
                 Offline                 = true,
                 MapBuildStatus          = MapBuildStatus,   // ⭐ CE-3354 ③ — the editor HAS a map (EditorSubsystem wires it)
             });
+        // ⭐⭐ CE-3731 (B-3 made explicit) — the editor's terrain features come from its LIVE overlay (RegisterSpawningPipeline), so its load merges NO compiled one: since the load
+        //   compiles a missing overlay (§18 C-12) the editor's staging DOES name one, and merging it put every trench / house in the world twice (📐 lt-trench-jump-in red in the editor tier)
+        _nodeBootstrapper.TerrainResidency!.FeaturesFromLiveOverlay = true;
+        return slave;
     }
 
     // ── phase 6a: the spawning pipeline ──────────────────────────────────────────────────────
@@ -399,7 +403,7 @@ internal sealed class EditorNodeBootstrapper : SharedApplicationBootstrapper
 
         // ⭐⭐ O-7 B (CE-4418, docs/DESIGN_Terrain_Authoring.md §18e-2 B-1/B-4) — the editor shows its terrain blocks and features LIVE: its obstacle bake (the pack's one StaticObstacleBakeSystem) is handed the live overlay.
         //   ⭐ Set here, on the constructed system, rather than through the shared pack: every other host keeps null (a block is inert data there; the compiled overlay reaches them at load) and no host can get one by
-        //   forgetting a parameter. The editor's own load merges NO compiled overlay (its staging root has no gateway-written header ⇒ no OverlayHash), so a block is never drawn twice.
+        //   forgetting a parameter. The editor's own load merges NO compiled overlay (⭐ CE-3731: TerrainResidency.FeaturesFromLiveOverlay, set in BuildOrchestration — its staging root DOES name one since the load compiles a missing overlay), so a block is never drawn twice.
         //   📌 Rail: TheEditorShowsItsTerrainBlocksLiveTests (the editor's system has it, a SimHost's does not).
         if (EntityCreation != null) EntityCreation.ObstacleBakeSystem.LiveOverlay = new Hrot.Map.Common.Services.LiveOverlay { Unique = new Hrot.Terrain.Random.SynthUniqueBuildings() };   // ⭐ T-3 part 2 — the compiler's generator (StorageProcessManager passes the same)
 

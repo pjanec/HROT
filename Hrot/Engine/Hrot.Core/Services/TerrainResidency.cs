@@ -642,6 +642,10 @@ public sealed class TerrainResidency
     /// </summary>
     public bool BakesDamage => _navmeshFactory != null;
 
+    /// <summary>⭐⭐ CE-3731 (§18e B-3) — this node's terrain blocks and features come from a LIVE overlay (the editor): its load merges no compiled overlay, which would put them in the
+    /// world twice. A replay still loads its recording's overlay.</summary>
+    public bool FeaturesFromLiveOverlay { get; set; }
+
     public ObstacleBake BakeObstacles(IReadOnlyList<TerrainPrism> obstacles) => BakeObstacles(obstacles, null);
 
     /// <inheritdoc cref="BakeObstacles(IReadOnlyList{TerrainPrism})"/>
