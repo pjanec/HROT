@@ -30,6 +30,8 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.Tank_M1Abrams] = D(1, 1, 225, 1, 1, 3, 0),   // M1 Abrams — SISO M1A2
             [TkbEntityTypes.IFV_Bradley] = D(1, 1, 225, 2, 1, 1, 0),   // M2 Bradley IFV — SISO M2A2 Bradley IFV
             [TkbEntityTypes.Truck_HMMWV] = D(1, 1, 225, 6, 1, 18, 0),   // HMMWV (M2, crewed) — SISO M1025 Armament Carrier w/ M2
+            [TkbEntityTypes.Ugv_Gun] = D(1, 1, 0, 50, 200, 0, 0),        // Gun robot — HROT land Unmanned · 200 = gun robot (R-4421, CE-13067)
+            [TkbEntityTypes.Ugv_Kamikaze] = D(1, 1, 0, 50, 201, 0, 0),   // Kamikaze robot — HROT land Unmanned · 201 = kamikaze robot (R-4421, CE-13067)
             [TkbEntityTypes.Truck_DroneLauncher] = D(1, 1, 225, 6, 1, 18, 201),   // HMMWV (drone launcher) — HROT M1025 + extra 201 = drone launcher (CE-13090)
             [TkbEntityTypes.Tank_T72] = D(1, 1, 222, 1, 2, 1, 0),   // T-72 — SISO T-72
             [TkbEntityTypes.Technical_Hmg] = D(1, 1, 0, 6, 4, 0, 1),   // Technical (HMG) — HROT Small wheeled · sub 4 Toyota 4x4 class + extra 1 = technical HMG (SISO 1.1.110.6.4 is the Japanese Mega Cruiser — country 0 keeps it generic)
@@ -104,6 +106,7 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.WeaponSystem_PickUpPistol] = D(1, 1, 0, 42, 7, 0, 0),   // Pistol (pick-up) — HROT Fixed gun · 7 pick-up pistol
             [TkbEntityTypes.WeaponSystem_ExplosiveCharge] = D(1, 1, 0, 43, 4, 0, 0),   // Explosive charge — HROT Fixed launcher · 4 explosive charge
             [TkbEntityTypes.WeaponSystem_TowTripodSight] = D(1, 1, 0, 43, 1, 3, 1),   // TOW (tripod, sight unit) — HROT … TOW (sight unit)
+            [TkbEntityTypes.WeaponSystem_UgvMg] = D(1, 1, 0, 42, 3, 1, 0),   // Gun robot's 7.62 mm MG — HROT Fixed gun · 3 RWS 7.62 MG · specific 1 (CE-13067)
             [TkbEntityTypes.WeaponSystem_RwsMg] = D(1, 1, 0, 42, 3, 0, 0),   // RWS 7.62 mm MG — HROT Fixed gun · 3 RWS 7.62 MG
             [TkbEntityTypes.WeaponSystem_Malyutka] = D(1, 1, 0, 43, 1, 4, 0),   // Malyutka (suitcase) — HROT … Malyutka
             [TkbEntityTypes.WeaponSystem_LockLauncher] = D(1, 1, 0, 43, 1, 5, 0),   // Spike-LR (tripod, lock unit) — HROT … Spike-LR (lock unit)

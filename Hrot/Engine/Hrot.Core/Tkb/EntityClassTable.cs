@@ -197,6 +197,10 @@ namespace Hrot.Core.Tkb
             // ⭐ CE-4621 (MC-1, DESIGN_Motorcycle §2a) — the motorcycle: SISO category 80 "Motorcycle"; ui maps the class to its 3-D family
             //   (VisualFamily.Motorcycle) — the ONE key both lanes share
             yield return C("Motorcycle", "Motorcycle", "1.1.*.80");
+            // ⭐ CE-13067 (Combat_Ugv UG-1, R-4421) — the UNMANNED GROUND VEHICLES: SISO land 50 "Unmanned", HROT subcategories from 200 as the air drones (1.2.*.50.200…)
+            yield return C("Ugv", "Unmanned Ground Vehicle", "1.1.*.50");
+            yield return C("GunUgv", "Gun Robot (HROT)", "1.1.*.50.200");
+            yield return C("KamikazeUgv", "Kamikaze Robot (HROT)", "1.1.*.50.201");
             // ⭐ Weapon systems WS-1 (R-2016, docs/designs/weapons/DESIGN_Weapon_Systems.md §5) — a weapon that is an entity: Category 50
             //   (HROT; free on land), subcategories by kind.
             yield return C("WeaponSystem", "Weapon System (HROT)", "1.1.*.42-43");

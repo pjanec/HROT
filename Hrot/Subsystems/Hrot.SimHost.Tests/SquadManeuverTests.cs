@@ -5361,6 +5361,8 @@ namespace Hrot.SimHost.Tests
         /// continuous emission; then a SPOT (AirDefence, error ≤ 200 m) reaches the TOP commander's picture within 200 m of the radar, refining
         /// to 50 m, and <c>SupportCommand</c> strikes it with the plane; a radar that keeps switching off before 30 s is never located.
         /// ✅ Red-proofs (mutants): no 30 s clock ⇒ located at once ⇒ red; the side not compared ⇒ the HQ's own radar reported ⇒ red.
+        /// ⭐ <c>CE-13044</c> (Trench_Fighting §11 R-1 / U-2) — the SAME direction finding locates an enemy JAMMER transmitting (<c>RadarMode.Jam</c>) after the same 30 s, as a
+        /// CONTACT at its place (no equipment named — never air defence). 🔴 Red-proof: the jammer reported as air defence ⇒ two AirDefence elements ⇒ red.
         /// </summary>
         [Fact]
         public void CE4617_ARadarRadiating30s_IsLocated_ToTheTopCommander_AndStruck_ABurstingOneNever()
@@ -5388,6 +5390,10 @@ namespace Hrot.SimHost.Tests
                 Fdp.Toolkit.Perception.Radar.RadarEmitterClass.AirDefence, 8000f, start);
             Fdp.Toolkit.Perception.Radar.RadarEmissions.Set(repo, own, Fdp.Toolkit.Perception.Radar.RadarMode.Search, Entity.Null,
                 Fdp.Toolkit.Perception.Radar.RadarEmitterClass.AirDefence, 8000f, start);
+            var jammerAt = new Vector3(-600f, 1800f, 0f);   // ⭐ CE-13044 — an enemy hand jammer transmitting from the start
+            var jammer = Radar(jammerAt, ForceId.Hostile);
+            Fdp.Toolkit.Perception.Radar.RadarEmissions.Set(repo, jammer, Fdp.Toolkit.Perception.Radar.RadarMode.Jam, Entity.Null,
+                Fdp.Toolkit.Perception.Radar.RadarEmitterClass.Jammer, 150f, start);
 
             Fdp.Toolkit.Squad.Command.ReportedElement[] AirDefence()
             {
@@ -5414,6 +5420,17 @@ namespace Hrot.SimHost.Tests
             var located = Assert.Single(elements);   // the enemy SAM only: not the bursting one, not the HQ's own
             Assert.True(Vector2.Distance(new Vector2(located.At.X, located.At.Y), new Vector2(sam.X, sam.Y)) <= 100f, $"located {located.At}");
             Assert.Equal(Fdp.Toolkit.Squad.Command.EmitterLocatingSystem.BestRadiusM, located.Radius);   // refined after 90 s
+            // ⭐ CE-13044 — the jammer: located by the same rule, as a contact at its place (no equipment)
+            var picture = PictureOf(p, p.S.Commander);
+            int contacts = 0;
+            for (int i = 0; i < picture.Elements.Count; i++)
+            {
+                var el = picture.Elements.Items[i];
+                if (Vector2.Distance(new Vector2(el.At.X, el.At.Y), new Vector2(jammerAt.X, jammerAt.Y)) > 100f) continue;
+                contacts++;
+                Assert.Equal(Fdp.Toolkit.Squad.Command.ElementEquipment.NoEquipment, el.Equipment);
+            }
+            Assert.Equal(1, contacts);
             Assert.True(p.OrdersTo(p.S.Members[4], StrikeIntent) >= 1, "SEAD: the plane is sent on it");
             Assert.True(Vector3.Distance(StrikePointOf(p, p.S.Members[4]), new Vector3(sam.X, sam.Y, 0f)) <= 200f);
         }

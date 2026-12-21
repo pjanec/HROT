@@ -382,6 +382,21 @@ component gives perception a target's speed.
 | camera | forward, daylight | zoom, ~3 km (research L22) | **thermal**, ~1 000 m, 2 K |
 | works | any time | any time | mostly at night (L78) |
 
+#### 9.3a AS BUILT — CE-13024 *(backend `2026-12-21`; the values in ONE place, `NedTkbCatalog.DroneKinds`)*
+
+| | FPV 403 | recon 407 | bomber 408 |
+|---|---|---|---|
+| body (`BodyGeometry`, the IG reads it) · collider radius | 0.25 m · 0.125 m | 0.35 m · 0.175 m | 1.2 m · 0.6 m |
+| top speed (`FlightParams.MaxSpeedMps`) | 40 m/s | 20 m/s | 15 m/s |
+| hover / cruise height (`HoverHeightM`) | 30 m | 120 m | 50 m |
+| heard to · band | 400 m · High (a whine) | 100 m · High | 500 m · Low (a hum) |
+| day camera (`VisionRange`) | 1 500 m | 3 000 m (zoom) | 1 500 m |
+| thermal camera | — | — | 1 000 m, 2 K (`SensorKind Thermal`) |
+
+⚠ "works mostly at night" is the scenario's choice, not a type value. 📐 Effect measured on the drone scenarios: `ua-drone-shelter` — the faster FPV
+reached the deck tank before it was under the slab (a realistic outcome, R-3130); the scenario's intent is the shelter, so Drone A starts 613 m out
+(460 m × 40 / 30), arriving when it did. `dv-drone-fly` — the trainee's RECON drone at half stick now flies 10 m/s (was 15), so its scripted stick time is 20 s (was 13.3) for the same 200 m. Rail `NedTkbBuilderCombatTests.CE13024_TheDroneKinds_DifferInSizeSpeedHeightSoundAndCamera`.
+
 ## 10. Scenarios (each behaviour's own; machine-checked rows)
 
 | scenario | proves | rows |
@@ -872,9 +887,9 @@ existing seams read.*
 
 | design said | built | why |
 |---|---|---|
-| `DroneControlDto` on the HQ type and the drone type | `Gen.DroneControl`: `Mode` (Piloted · Supervised · Autonomous) · `Seats` (0 = no limit) · `LinkSource` (Hq · Relay · Satellite) · `LinkRangeM` (0 = the drone's own) · `ReactionDelayS` 0.4 · `CommitDelayS` 0.7 · `LatencyS` · `OnLinkLost` (Failsafe · LastTaskThenHome · Continue) · `LastTaskSeconds` 30 · `Recognition` (Pilot · Onboard) · `ConfusionChance`. ONE reader, `DroneControls.Of(drone)`: the HQ type's, else the drone type's, else `Default` (piloted from its HQ) | the controller decides the link; a drone type still carries its onboard abilities |
+| `DroneControlDto` on the HQ type and the drone type | `Gen.DroneControl`: `Mode` (Piloted · Supervised · Autonomous) · `Seats` (0 = no limit) · `LinkSource` (Hq · Relay · Satellite) · `LinkRangeM` (0 = the drone's own) · `ReactionDelay` 0.4 s · `CommitDelay` 0.7 s · `Latency` · `OnLinkLost` (Failsafe · LastTaskThenHome · Continue) · `LastTask` 30 s (all `SimDuration`) · `Recognition` (Pilot · Onboard) · `ConfusionChance`. ONE reader, `DroneControls.Of(drone)`: the HQ type's, else the drone type's, else `Default` (piloted from its HQ) | the controller decides the link; a drone type still carries its onboard abilities |
 | "`RemoteLinks.Of` takes its station point and range from it" | ⛔ SUPERSEDED by CE-13077 — the radio is the MUSCLE's `RadioLinks.Of`; it now takes the link SOURCE and range from the control model (`RadioLinkSystem.Update`) | the brain computes no radio (R-4) |
-| a satellite: everywhere, a latency, jammed only by a satcom / GNSS jammer | quality 1 at any range, no walls, no ground; cut only by a jammer whose `JammerDto.Satcom` is true (and an ordinary jammer never cuts it); `LatencyS` is data for the readers | the sky is everywhere; ⚠ a drone indoors still links by satellite — a roof is not modelled |
+| a satellite: everywhere, a latency, jammed only by a satcom / GNSS jammer | quality 1 at any range, no walls, no ground; cut only by a jammer whose `JammerDto.Satcom` is true (and an ordinary jammer never cuts it); `Latency` is data for the readers | the sky is everywhere; ⚠ a drone indoors still links by satellite — a roof is not modelled |
 | a relay | `Electronic.RadioRelay` (`RadioRelayDto.RangeM`) on a type; the drone links to its HQ or the best relay of its side, whichever is better, and the walls and the ground are counted to THAT end. Relays are indexed in `DroneJamming`'s one pass over the typed entities | ⚠ the relay's own link to the HQ is assumed (a mast, a satcom terminal) |
 | — | the drone team post: `Piloted`, 3 seats | DW-22 |
 | the link-loss policy, the seats, the recognition | data only — read by behaviors' strike play (CE-13085) and swarm (CE-13089); ⚠ no AI drone reads `RadioLink.Lost` yet (only the trainee's pilot) | the play is behaviors' |

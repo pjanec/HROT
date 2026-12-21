@@ -31,7 +31,7 @@ namespace Fdp.Toolkit.Tkb.Domain
     {
         /// <summary>The failsafe: hover, then land / return (a piloted drone).</summary>
         Failsafe = 0,
-        /// <summary>Its last task for <see cref="DroneControlDto.LastTaskSeconds"/>, then home (a supervised swarm).</summary>
+        /// <summary>Its last task for <see cref="DroneControlDto.LastTask"/>, then home (a supervised swarm).</summary>
         LastTaskThenHome = 1,
         /// <summary>The mission goes on (an autonomous swarm).</summary>
         Continue = 2,
@@ -62,14 +62,14 @@ namespace Fdp.Toolkit.Tkb.Domain
         /// <summary>The link's range (m) from its station; 0 = the drone type's own (<see cref="RemoteLinkDto.RangeM"/>).</summary>
         public float LinkRangeM { get; init; }
         /// <summary>The controller's reaction (s) — a pilot's 0.4 s (R-4420), a supervisor's longer.</summary>
-        public float ReactionDelayS { get; init; } = 0.4f;
+        public SimDuration ReactionDelay { get; init; } = 0.4f;
         /// <summary>The time (s) from the decision to the drone committing (a pilot's 0.7 s, R-4420).</summary>
-        public float CommitDelayS { get; init; } = 0.7f;
+        public SimDuration CommitDelay { get; init; } = 0.7f;
         /// <summary>The link's latency (s) — a satellite's ~0.6 s; ⚠ design value.</summary>
-        public float LatencyS { get; init; }
+        public SimDuration Latency { get; init; }
         public DroneLinkLossPolicy OnLinkLost { get; init; } = DroneLinkLossPolicy.Failsafe;
         /// <summary>With <see cref="DroneLinkLossPolicy.LastTaskThenHome"/>: how long (s) it keeps its last task.</summary>
-        public float LastTaskSeconds { get; init; } = 30f;
+        public SimDuration LastTask { get; init; } = 30f;
         public DroneRecognition Recognition { get; init; } = DroneRecognition.Pilot;
         /// <summary>With <see cref="DroneRecognition.Onboard"/>: the chance (0…1) it takes a decoy for the target; ⚠ design value.</summary>
         public float ConfusionChance { get; init; }

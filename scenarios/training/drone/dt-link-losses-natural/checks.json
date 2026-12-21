@@ -69,7 +69,7 @@
       "name": "the injected loss",
       "on": "field",
       "who": "Drone",
-      "path": "DroneLink.Lost",
+      "path": "RadioLink.Lost",
       "op": "==",
       "value": 1,
       "after": "injected+0.5",
@@ -79,7 +79,7 @@
       "name": "the natural loss (jammed)",
       "on": "field",
       "who": "Drone",
-      "path": "DroneLink.Jammed",
+      "path": "RadioLink.Jammed",
       "op": "==",
       "value": 1,
       "after": "fly"

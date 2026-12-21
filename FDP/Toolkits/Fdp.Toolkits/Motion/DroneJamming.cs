@@ -14,7 +14,9 @@ namespace Fdp.Toolkit.Motion
     /// ⭐⭐ <c>CE-7014</c> (City Battle §11 R-2) — the jammer bubbles of one world, rebuilt every frame in the brains' SERIAL pre-pass
     /// (<c>BrainPhase.PrepareToolkitFrame</c>, as <c>PartIndex</c>) so a drone's brain in the parallel phase only READS it (R-4212: no lazy index
     /// mid-tick). A jammer is a live entity whose TKB type carries <see cref="JammerDto"/>. <see cref="Jammed"/>: is a drone inside the bubble
-    /// of a jammer of ANOTHER force (its own side's jammer spares it). No allocation once warm (the arrays grow, the type cache fills once).
+    /// of a jammer. ⭐ <c>CE-13044</c>: a jammer counts only while it TRANSMITS (its emission record says <c>Jam</c> — <see cref="JammerEmissions"/>; a world
+    /// that does not register the record keeps every jammer on), and it downs EVERY radio drone in its bubble, its own side's too, unless the scenario is
+    /// deconflicted (<see cref="FibreOpticShare.Deconflicted"/>, U-1). No allocation once warm (the arrays grow, the type cache fills once).
     /// </summary>
     public sealed class DroneJamming
     {
@@ -44,15 +46,23 @@ namespace Fdp.Toolkit.Motion
         public static void PrepareFrame(EntityRepository repo) { var j = Of(repo); j.ReadShare(repo); j.Rebuild(repo); }
 
         private float _share = 1f;
+        private bool _deconflicted;   // ⭐ CE-13044 (U-1) — the scenario spares each side's own drones
         private EntityQuery? _shareQuery;
 
         /// <summary>⭐ CE-13022 — the scenario's fibre share (the World Environment's <see cref="FibreOpticShare"/>), once a frame in the serial pre-pass; none ⇒ 1.</summary>
         private void ReadShare(EntityRepository repo)
         {
             _share = 1f;
+            _deconflicted = false;
             if (!repo.IsComponentTypeRegistered<FibreOpticShare>()) return;
             _shareQuery ??= repo.Query().With<FibreOpticShare>().Build();
-            foreach (var e in _shareQuery) { _share = Math.Clamp(repo.GetComponentRO<FibreOpticShare>(e).Share, 0f, 1f); break; }
+            foreach (var e in _shareQuery)
+            {
+                ref readonly var ew = ref repo.GetComponentRO<FibreOpticShare>(e);
+                _share = Math.Clamp(ew.Share, 0f, 1f);
+                _deconflicted = ew.Deconflicted != 0;
+                break;
+            }
         }
 
         private void Rebuild(EntityRepository repo)
@@ -64,6 +74,7 @@ namespace Fdp.Toolkit.Motion
             _typed ??= repo.Query().With<TkbIdentity>().With<SimTransform>().Build();
             bool health = repo.IsComponentTypeRegistered<Health>();
             bool info = repo.IsComponentTypeRegistered<EntityInfo>();
+            bool emission = repo.IsComponentTypeRegistered<Fdp.Toolkit.Perception.Radar.RadarEmission>();   // ⭐ CE-13044 — on / off is the emission record
             foreach (var e in _typed)
             {
                 long type = (long)repo.GetComponentRO<TkbIdentity>(e).TkbType;
@@ -91,6 +102,7 @@ namespace Fdp.Toolkit.Motion
                     RelayCount++;
                 }
                 if (r <= 0f) continue;
+                if (emission && !JammerEmissions.Transmits(repo, e)) continue;   // ⭐ CE-13044 — a jammer switched off jams nothing
                 if (Count == _at.Length)
                 {
                     Array.Resize(ref _at, Count * 2); Array.Resize(ref _radius, Count * 2); Array.Resize(ref _force, Count * 2); Array.Resize(ref _satcom, Count * 2);
@@ -148,7 +160,7 @@ namespace Fdp.Toolkit.Motion
             if (j.Count == 0) return false;
             var own = OwnForce(repo, drone);
             for (int i = 0; i < j.Count; i++)
-                if (j._satcom[i] == satellite && j._force[i] != own && Vector3.DistanceSquared(j._at[i], at) <= j._radius[i] * j._radius[i]) return true;
+                if (j._satcom[i] == satellite && (!j._deconflicted || j._force[i] != own) && Vector3.DistanceSquared(j._at[i], at) <= j._radius[i] * j._radius[i]) return true;   // ⭐ CE-13044 U-1 — its own side's too, unless deconflicted
             return false;
         }
 

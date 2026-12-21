@@ -90,7 +90,10 @@ namespace Fdp.Toolkit.Squad.Command
                         Report = new CommandReport
                         {
                             Kind = ReportKind.Spot, At = located, Radius = radius, Count = 1, Size = ElementSize.Team,
-                            Activity = ElementActivity.Static, Equipment = ElementEquipment.AirDefence | ElementEquipment.Vehicle,
+                            Activity = ElementActivity.Static,
+                            // ⭐ CE-13044 — a located JAMMER is a CONTACT at its place (Trench_Fighting §6), never air defence (the same 30 s rule, U-2); ⚠ the equipment
+                            //   byte has no free bit on the wire (IDL signed byte), so it names no equipment
+                            Equipment = r.EmitterClass == RadarEmitterClass.Jammer ? ElementEquipment.NoEquipment : ElementEquipment.AirDefence | ElementEquipment.Vehicle,
                             ObservedAt = now, Synthetic = 1,
                         },
                     });

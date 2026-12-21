@@ -13,6 +13,9 @@ namespace Fdp.Toolkit.Perception.Radar
         Search = 1,
         /// <summary>Radiating, holding one target (<see cref="RadarEmission.TrackedTarget"/>).</summary>
         Track = 2,
+        /// <summary>⭐ <c>CE-13044</c> (Trench_Fighting §11 R-1) — a JAMMER transmitting: it radiates (the direction finding locates it) but it is no radar —
+        /// no radar sensor runs on it and no warning receiver reports it (<see cref="RadarEmission.IsRadar"/>).</summary>
+        Jam = 3,
     }
 
     /// <summary>The class of an emitter, as a passive receiver tells it apart.</summary>
@@ -21,6 +24,8 @@ namespace Fdp.Toolkit.Perception.Radar
         Unknown = 0,
         /// <summary>A short-range air-defence search-and-track radar (the SAM vehicle, CE-4617).</summary>
         AirDefence = 1,
+        /// <summary>⭐ <c>CE-13044</c> — a drone JAMMER (a vehicle's, a hand-held one): the ONE emission record carries it, so the ONE direction finding locates it (R-1).</summary>
+        Jammer = 2,
     }
 
     /// <summary>
@@ -45,6 +50,9 @@ namespace Fdp.Toolkit.Perception.Radar
         public SimInstant OnSince;
 
         public readonly bool IsOn => Mode != RadarMode.Off;
+
+        /// <summary>⭐ <c>CE-13044</c> — a RADAR radiating (search or track), not a jammer: what a radar sensor and a warning receiver ask.</summary>
+        public readonly bool IsRadar => Mode == RadarMode.Search || Mode == RadarMode.Track;
     }
 
     /// <summary>
@@ -112,12 +120,15 @@ namespace Fdp.Toolkit.Perception.Radar
             return 0f;
         }
 
-        /// <summary>Is <paramref name="unit"/>'s radar radiating (false with no component, or a world that does not register it)?
-        /// ⭐ A vehicle out of the fight (destroyed) radiates nothing, whatever its last state says (<see cref="Radiates"/>).</summary>
+        /// <summary>Is <paramref name="unit"/>'s RADAR radiating (false with no component, or a world that does not register it)?
+        /// ⭐ A vehicle out of the fight (destroyed) radiates nothing, whatever its last state says (<see cref="Radiates"/>). ⭐ <c>CE-13044</c> — a jammer
+        /// transmitting is no radar (<see cref="RadarEmission.IsRadar"/>).</summary>
         public static bool IsOn(ISimulationView view, Entity unit)
         {
             if (view is EntityRepository r && !r.IsComponentTypeRegistered<RadarEmission>()) return false;
-            return !unit.IsNull && view.IsAlive(unit) && view.HasComponent<RadarEmission>(unit) && Radiates(view, unit, view.GetComponentRO<RadarEmission>(unit));
+            if (unit.IsNull || !view.IsAlive(unit) || !view.HasComponent<RadarEmission>(unit)) return false;
+            var e = view.GetComponentRO<RadarEmission>(unit);
+            return e.IsRadar && Radiates(view, unit, in e);
         }
 
         /// <summary>⭐ <c>CE-4617</c> (found by <c>sam-site</c>: a SAM destroyed while tracking kept "radiating") — THE one rule every consumer reads
