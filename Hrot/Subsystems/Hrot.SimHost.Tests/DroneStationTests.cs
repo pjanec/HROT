@@ -71,7 +71,8 @@ namespace Hrot.SimHost.Tests
                 W.AddComponent(Drone, new Health { Current = 10, Max = 10 });
                 W.AddComponent(Drone, new EntityInfo { ForceId = ForceId.Friend });
                 W.AddComponent(Drone, new DroneBattery { Remaining01 = battery });
-                W.AddComponent(Drone, new DroneLink { Lost = 1 });   // as FlightTkbTranslator creates a radio-flown type
+                W.AddComponent(Drone, new DroneLink());                 // as FlightTkbTranslator creates a radio-flown type: its telemetry …
+                W.AddComponent(Drone, new RadioLink { Lost = 1 });      // … and ⭐ CE-13077 its radio, lost until the motion node models it
                 W.SetAuthority<SimTransform>(Drone, true);
                 var map = new Fdp.Toolkit.Replication.Services.NetworkEntityMap();
                 W.SetSingletonManaged(map);
@@ -89,6 +90,8 @@ namespace Hrot.SimHost.Tests
             public DroneStationState Gs => UnitMemory.Get<DroneStationState>(W, Station);
             public RemotePilotState Pilot => UnitMemory.Get<RemotePilotState>(W, Drone);
             public DroneLink Link => W.HasComponent<DroneLink>(Drone) ? W.GetComponentRO<DroneLink>(Drone) : default;
+            /// <summary>⭐ CE-13077 — the drone's radio, as the motion node modelled it (the brain reads it next frame).</summary>
+            public RadioLink Radio => RadioLinks.Read(W, Drone);
             public Vector3 At => W.GetComponentRO<SimTransform>(Drone).Position;
 
             /// <summary>Press the station's button (its counter moves, as the merged device input holds it).</summary>
@@ -121,7 +124,7 @@ namespace Hrot.SimHost.Tests
                     Assert.Equal(Fbt.NodeStatus.Running, RemotePilotBehavior.Pilot(ref Pp, Drone, W));
                 }
                 Assert.Equal(Fbt.NodeStatus.Running, DroneStationBehavior.Tick(ref Sp, ref Sw, Station, W));
-                if (dt > 0f) { Air.Execute(W, dt); Impact.Execute(W, dt); DroneBatterySystem.Drain(W, Drone, dt); }
+                if (dt > 0f) { Air.Execute(W, dt); Impact.Execute(W, dt); DroneBatterySystem.Drain(W, Drone, dt); RadioLinkSystem.Update(W, Drone, Fdp.Toolkit.World.WorldQuery.Of(W)); }   // ⭐ CE-13077 — the muscle models the radio
             }
 
             public void Run(float seconds, float dt = Dt) { for (int i = 0, n = (int)MathF.Round(seconds / dt); i < n; i++) Frame(dt); }
@@ -168,6 +171,9 @@ namespace Hrot.SimHost.Tests
             public Fdp.Toolkit.Malfunctions.MalfunctionReaction Reaction => W.GetComponentRO<Fdp.Toolkit.Malfunctions.MalfunctionReactions>(Drone).Rows[0];
 
             public bool HasAirframe => W.HasComponent<AirframeCondition>(Drone);
+            /// <summary>⭐ CE-13077 — the airframe flies as a healthy one (thrust, yaw, gust): a radio / GPS / drain fault travels in the condition (to the muscle's models) but changes no flight.</summary>
+            public bool FliesHealthy => !HasAirframe || W.GetComponentRO<AirframeCondition>(Drone) is { ThrustFactor: >= 1f, YawDriftDegS: 0f } c && c.GustMps == Vector2.Zero;
+            public AirframeCondition Airframe => HasAirframe ? W.GetComponentRO<AirframeCondition>(Drone) : AirframeCondition.Healthy;
             public ManualDrive Drive => W.GetComponentRO<ManualDrive>(Drone);
 
             public void Dispose() => W.Dispose();
@@ -224,7 +230,7 @@ namespace Hrot.SimHost.Tests
         /// <summary>
         /// ⭐⭐ D-106 — THE LINK: quality 1 inside 80 % of the range, falling linearly to 0 at it; no station ⇒ lost; inside the bubble of a jammer of another
         /// force ⇒ jammed and lost — ⭐ whatever the fibre-optic share says (a radio link, not the AI's optical fibre).
-        /// 🔴 Red-proof (compiles): <c>RemoteLinks.Of</c> reading <c>DroneJamming.Jammed</c> (the share-aware rule) instead of <c>InBubble</c> ⇒ never jammed ⇒ red.
+        /// 🔴 Red-proof (compiles): <c>RadioLinks.Of</c> reading <c>DroneJamming.Jammed</c> (the share-aware rule) instead of <c>InBubble</c> ⇒ never jammed ⇒ red.
         /// </summary>
         [Fact]
         public void SDS2c_TheLink_FallsOverTheLastFifth_IsLostWithNoStation_AndAJammerCutsIt()
@@ -233,18 +239,18 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(0.5f, RemoteLinks.Quality(4500f, 5000f), 4);
             Assert.Equal(0f, RemoteLinks.Quality(5000f, 5000f));
             using var r = new Rig();
-            Assert.Equal(1, RemoteLinks.Of(r.W, r.Drone, Vector3.Zero, null, 5000f).Lost);
-            Assert.Equal(0, RemoteLinks.Of(r.W, r.Drone, Vector3.Zero, new Vector3(100f, 0f, 0f), 5000f).Lost);
+            Assert.Equal(1, RadioLinks.Of(r.W, r.Drone, Vector3.Zero, null, 5000f, AirframeCondition.Healthy, null).Lost);
+            Assert.Equal(0, RadioLinks.Of(r.W, r.Drone, Vector3.Zero, new Vector3(100f, 0f, 0f), 5000f, AirframeCondition.Healthy, null).Lost);
             var jammer = r.W.CreateEntity();
             r.W.AddComponent(jammer, new SimTransform { Position = new Vector3(0f, 300f, 0f), Rotation = Quaternion.Identity });
             r.W.AddComponent(jammer, new TkbIdentity { TkbType = (TkbTypeId)TkbEntityTypes.Ew_DroneJammer });
             r.W.AddComponent(jammer, new EntityInfo { ForceId = ForceId.Neutral });
             BrainPhase.Prepare(r.W);
             Assert.True(DroneJamming.IsFibre(r.W, r.Drone));   // no FibreOpticShare ⇒ 1.0: the AI drones are fibre, the radio link above is still cut
-            var inBubble = RemoteLinks.Of(r.W, r.Drone, new Vector3(0f, 0f, 20f), new Vector3(1f, 0f, 0f), 5000f);
+            var inBubble = RadioLinks.Of(r.W, r.Drone, new Vector3(0f, 0f, 20f), new Vector3(1f, 0f, 0f), 5000f, AirframeCondition.Healthy, null);
             Assert.Equal(1, inBubble.Jammed);
             Assert.Equal(1, inBubble.Lost);
-            Assert.Equal(0, RemoteLinks.Of(r.W, r.Drone, new Vector3(0f, -200f, 20f), new Vector3(1f, 0f, 0f), 5000f).Jammed);
+            Assert.Equal(0, RadioLinks.Of(r.W, r.Drone, new Vector3(0f, -200f, 20f), new Vector3(1f, 0f, 0f), 5000f, AirframeCondition.Healthy, null).Jammed);
         }
 
         /// <summary>
@@ -263,7 +269,7 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(PilotPhase.Grounded, r.Link.Phase);
             r.Press(DroneStationChannels.Power); r.Run(0.2f);
             Assert.Equal(DroneStationMode.Linked, r.Gs.Mode);
-            Assert.Equal(0, r.Link.Lost);
+            Assert.Equal(0, r.Radio.Lost);
             r.Press(DroneStationChannels.TakeOff); r.Run(0.5f);                     // not armed: refused
             Assert.Equal(PilotPhase.Grounded, r.Link.Phase);
             r.Press(DroneStationChannels.Arm); r.Run(0.2f);
@@ -349,7 +355,7 @@ namespace Hrot.SimHost.Tests
             st.Position = new Vector3(0f, -6000f, 1.2f);                                // the station beyond 5 km: lost
             r.Run(2.5f);                                                              // it brakes out of its 30 m/s (2 s at 15 m/s²)
             Assert.Equal(PilotPhase.FailsafeHover, r.Link.Phase);
-            Assert.Equal(1, r.Link.Lost);
+            Assert.Equal(1, r.Radio.Lost);
             Assert.Equal(DroneStationMode.Failsafe, r.Gs.Mode);
             float y = r.At.Y;
             r.Run(2f);
@@ -504,6 +510,7 @@ namespace Hrot.SimHost.Tests
                 if (measure) measured += GC.GetAllocatedBytesForCurrentThread() - before;
                 r.Air.Execute(r.W, Dt);
                 r.Impact.Execute(r.W, Dt);
+                RadioLinkSystem.Update(r.W, r.Drone, Fdp.Toolkit.World.WorldQuery.Of(r.W));   // ⭐ CE-13077 — the motion node models the radio
                 DroneBatterySystem.Drain(r.W, r.Drone, Dt);
             }
             void Run(float s) { for (int i = 0; i < (int)(s / Dt); i++) Frame(false); }
@@ -529,7 +536,7 @@ namespace Hrot.SimHost.Tests
             public readonly Entity Drone;
             public double Now;
             public bool Air = true;
-            public DroneLink Link = new() { Quality = 1f, GpsSats = RemoteLinks.GpsSatsHealthy };
+            public RadioLink Link = new() { Quality = 1f, GpsSats = RemoteLinks.GpsSatsHealthy };   // ⭐ CE-13077 — the log records the motion node's radio
             public Vector3 At = new(100f, 200f, 30f);
             public LogRig()
             {
@@ -756,7 +763,7 @@ namespace Hrot.SimHost.Tests
                 brains.Execute(r.W, Dt);
                 devices.Execute(r.W, Dt);
                 if (measure) measured += GC.GetAllocatedBytesForCurrentThread() - before;
-                r.Air.Execute(r.W, Dt); r.Impact.Execute(r.W, Dt); DroneBatterySystem.Drain(r.W, r.Drone, Dt);
+                r.Air.Execute(r.W, Dt); r.Impact.Execute(r.W, Dt); DroneBatterySystem.Drain(r.W, r.Drone, Dt); RadioLinkSystem.Update(r.W, r.Drone, Fdp.Toolkit.World.WorldQuery.Of(r.W));   // ⭐ CE-13077
             }
             void Run(float s) { for (int i = 0; i < (int)(s / Dt); i++) Frame(false); }
             Run(0.2f); r.Press(DroneStationChannels.Power); Run(0.3f);
@@ -774,7 +781,7 @@ namespace Hrot.SimHost.Tests
         // ── ⭐ CE-2509 (docs/designs/training/DESIGN_Drone_Operator_Training.md §10.2, §13.3, MF-3) — the drone's own malfunctions ─────────────────────
 
         /// <summary>⭐ CE-2509 ① LINK LOSS — the drone's radio down (in range, not jammed): the link is lost and the BUILT failsafe runs (hover, then home); the airframe and its
-        /// warnings are untouched; repaired, the link is back. 🔴 Red-proof (compiles): <c>RemoteLinks.Of</c> ignoring <c>linkFault</c> ⇒ it never loses the link ⇒ red.</summary>
+        /// warnings are untouched; repaired, the link is back. 🔴 Red-proof (compiles): <c>RadioLinks.Of</c> ignoring <c>AirframeCondition.RadioFault</c> ⇒ it never loses the link ⇒ red.</summary>
         [Fact]
         public void CE2509_ALinkLoss_LosesTheLinkInRange_TheFailsafeRuns_NothingElseChanges()
         {
@@ -783,17 +790,17 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(PilotPhase.Manual, r.Pilot.Phase);
             r.Fault("drone.link-loss");
             r.Run(0.5f);
-            Assert.Equal(1, r.Link.Lost);
-            Assert.Equal(0, r.Link.Jammed);
-            Assert.True(r.Link.Quality > 0.9f, "in range: the quality is the range's — the radio itself failed");
+            Assert.Equal(1, r.Radio.Lost);
+            Assert.Equal(0, r.Radio.Jammed);
+            Assert.True(r.Radio.Quality > 0.9f, "in range: the quality is the range's — the radio itself failed");
             Assert.Equal(PilotPhase.FailsafeHover, r.Pilot.Phase);
             Assert.Equal(DroneAlerts.None, r.Link.Alerts);
-            Assert.False(r.HasAirframe);
+            Assert.True(r.FliesHealthy, "the fault changes no flight (⭐ CE-13077: it travels in the airframe condition to the muscle's radio / GPS / battery only)");
             r.Run(5f);
             Assert.Contains(r.Pilot.Phase, new[] { PilotPhase.FailsafeReturn, PilotPhase.FailsafeLand });   // the hover ended: home (it hovers over its launch point: at once a landing)
             r.Repair();
             r.Run(0.2f);
-            Assert.Equal(0, r.Link.Lost);
+            Assert.Equal(0, r.Radio.Lost);
         }
 
         /// <summary>⭐ CE-2509 ② GPS LOSS — no satellites: the telemetry says <c>GpsSats</c> 0 and <see cref="DroneAlerts.Gps"/>, every drive flies ATTI, an RTH is REFUSED (it stays
@@ -804,13 +811,13 @@ namespace Hrot.SimHost.Tests
         {
             using var r = new Rig();
             r.Launch_();
-            Assert.Equal(RemoteLinks.GpsSatsHealthy, r.Link.GpsSats);
+            Assert.Equal(RemoteLinks.GpsSatsHealthy, r.Radio.GpsSats);
             r.Fault("drone.gps-loss");
             r.Run(0.2f);
-            Assert.Equal(0, r.Link.GpsSats);
+            Assert.Equal(0, r.Radio.GpsSats);
             Assert.Equal(DroneAlerts.Gps, r.Link.Alerts);
             Assert.Equal(ManualDrive.FlagAtti, r.Drive.Flags & ManualDrive.FlagAtti);
-            Assert.False(r.HasAirframe);
+            Assert.True(r.FliesHealthy, "the fault changes no flight (⭐ CE-13077: it travels in the airframe condition to the muscle's radio / GPS / battery only)");
             r.Press(DroneStationChannels.Rth); r.Run(0.5f);
             Assert.Equal(PilotPhase.Manual, r.Pilot.Phase);
             Assert.Equal(r.Gs.Seq, r.Link.AckSeq);   // the command arrived — and was refused
@@ -835,8 +842,8 @@ namespace Hrot.SimHost.Tests
             float hUsed = h0 - healthy.W.GetComponentRO<DroneBattery>(healthy.Drone).Remaining01, fUsed = f0 - r.W.GetComponentRO<DroneBattery>(r.Drone).Remaining01;
             Assert.Equal(20f, fUsed / hUsed, 1);
             Assert.Equal(DroneAlerts.None, r.Link.Alerts);
-            Assert.False(r.HasAirframe);
-            Assert.Equal(0, r.Link.Lost);
+            Assert.True(r.FliesHealthy, "the fault changes no flight (⭐ CE-13077: it travels in the airframe condition to the muscle's radio / GPS / battery only)");
+            Assert.Equal(0, r.Radio.Lost);
         }
 
         /// <summary>⭐ CE-2509 ④ MOTOR FAILURE — the pilot hands the muscle a PHYSICAL condition (thrust 1 − severity, a yaw drift) and warns MOTOR; the drone sinks to the ground;

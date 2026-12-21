@@ -758,11 +758,11 @@ classDiagram
 | the model (`RadioLinkSystem`, each tick, written only on change, 0 B) | |
 |---|---|
 | range | quality 1 within the type's range from the station, falling to 0 over the last 20 % — as today (`RemoteLinks.Quality`) |
-| ⭐ walls (DW-17) | × 0.75 per wall panel the straight line crosses (one fire-style trace into a reused list) — ⚠ design value |
-| ⭐ the terrain profile | the ground between them blocks the line ⇒ × 0.1 (diffraction keeps a little) — ⚠ design value |
+| ⭐ walls (DW-17) | − 0.34 (`RadioLinks.WallLoss`) per wall panel the straight line crosses (`QueryFire` from the drone to the station's antenna, `AntennaM` 1.5 m up, into a `[ThreadStatic]` list) ⇒ one wall 0.66, three walls lost — ⚠ design value. ⛔ SUPERSEDED: × 0.75 per wall (three walls still left 0.42, so the handoff's "three walls ⇒ lost" never held) |
+| ⭐ the terrain profile | the ground between them blocks the line (`IWorldQuery.GroundEntry`) ⇒ × 0.1 (`TerrainShare`; diffraction keeps a little) — ⚠ design value |
 | jamming | inside an enemy jammer's bubble ⇒ jammed, lost — as today |
-| fibre | a fibre drone: no jamming, no wall or terrain loss (the cable), range only |
-| faults | the `drone.link-loss` malfunction ⇒ lost; `GpsLost` ⇒ 0 satellites — as today, read from the replicated registry |
+| fibre | an AI fibre drone (`DroneJamming.IsFibre`): no jamming, no wall or terrain loss (the cable), range only. ⭐ A drone a DEVICE flies is always radio (SD-S2c D-106) |
+| faults | `AirframeCondition.RadioFault` ⇒ lost; `GpsLost` ⇒ 0 satellites. ⭐ As-built: the muscle never reads the malfunction registry (marksmanship §26) — the brain's `DroneMalfunctions.Of` folds `drone.link-loss` / `drone.gps-loss` / the drain factor into the replicated `AirframeCondition` (three new fields), and the muscle reads that. ⛔ SUPERSEDED: "read from the replicated registry" |
 
 | ⭐ decision | lean | blast radius |
 |---|---|---|
@@ -770,6 +770,13 @@ classDiagram
 | **R-2** a component id + descriptor | ✅ one id from the backend block's holes, measured free on every branch first; descriptor from the backend's | the id space note (`GlobalComponentIds.cs:20-40`) |
 | **R-3** the pilot reads `Lost` one replication behind on a split cluster | ✅ — a real downlink is late too | none on one node |
 | **R-4** ⭐ the BATTERY moves too (user `2026-12-21`: *"yes, move the battery to the muscle too"*) — `DroneBattery { Remaining01 }` (brain group today, `HrotOwnershipGroups.cs:140-142`, drained by `DroneBatterySystem` on the brain: airborne ⇒ − dt × the drain-malfunction factor ÷ endurance) becomes MUSCLE-owned and drained where the drone's position is owned | ✅ APPROVED | the component holds only the charge: its readers (the station HUD, `RemotePilotBehavior`'s forced landing, recon / air-attack, `RadarSamBehaviors`) read it unchanged; `dtDroneBattery` keeps its shape, only its owner moves |
+
+**⭐ AS-BUILT `2026-12-21` (CE-13077, backend):** `RadioLink` component 198, topic `dtRadioLink` 272, Muscle group; `RadioLinkSystem` (PostSimulation,
+`SimHostCoreLogicPack` after the air motion; its query `With<DroneBattery>().With<SimTransform>().WithOwned<SimTransform>()`) — an HQ named but not on this
+node yet writes nothing (`DroneHqs.HqUnresolved`). The brain's `DroneLinkSystem` and `RemoteLinks.Of` are GONE; `RemotePilotBehavior`, the station, its HUD and
+`DroneMeasures` read `RadioLinks.Read`. ⭐ R-4: `DroneBattery` is Muscle-owned and `DroneBatterySystem` runs in the SimHost sim list, draining by
+`AirframeCondition.DrainFactor`. Rails: `RadioLinkSystemTests` (range, walls 1 ⇒ 0.66 / 3 ⇒ lost, fibre keeps it, a ridge ⇒ 0.1, the radio fault, 0 B a steady
+frame), `DroneStationTests` (the whole station / pilot suite on the new split), `EntityDroneTranslatorTests` (ownership + the radio hop).
 
 **Scenarios (unchanged, §13.7):** `front-drone-house-look` and `front-drone-house-radio` (backend's rows: enters by the open door · ≥ 3 rooms on 2 storeys ·
 never passes a closed door, a wall or an intact pane · the radio drone loses its link inside, the fibre one does not).

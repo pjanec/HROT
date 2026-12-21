@@ -832,6 +832,9 @@ namespace Fdp.Core
         /// terrain and unreal-ig <c>2026-12-20</c> (the catalogue rail's FREE list + a per-branch scan); its only other use is a test struct in
         /// Fdp.Core.Tests, which never registers toolkit types.</summary>
         public const int Aboard = 196;
+        /// <summary><c>RadioLink</c> — ⭐ CE-13077 (Drone_War §13.9b): a drone's radio, modelled by the MOTION node (walls, ground, range, jamming), read by the brain. Unmanaged, recorded, the
+        /// Muscle group (dtRadioLink 272). 198 measured production-free on six lanes 2026-12-21 (only Fdp.Core.Tests' TestUnmanagedComponent fixture uses it).</summary>
+        public const int RadioLink = 198;
 
         /// <summary><c>LinkTraversal</c> — a body crossing an off-mesh link over time (a trench edge, a ladder, a low wall, a lift; <c>CE-13062</c>, DESIGN_Link_Traversal LT-1).
         /// 13 measured production-free on backend, behaviors, ui, coordinator, terrain and unreal-ig <c>2026-12-20</c> (the catalogue rail's FREE list + a per-branch
