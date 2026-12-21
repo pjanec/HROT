@@ -1633,6 +1633,7 @@ namespace Hrot.Map.Definitions.Tkb
             RadarSam(builder);
             Motorcycle(builder);   // ⭐ CE-4621 MC-1
             DroneTeamPost(builder, tkbDb);   // ⭐ CE-13027 (Drone_War §12.1 DW-9)
+            Boats(builder, tkbDb);           // ⭐ CE-13094 (Water_And_Boats W2) — the four boats the IG has kits for
             
             // T-72 (OPFOR)
             builder
@@ -2289,6 +2290,153 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithBehavior(type)
                 .WithDisType(type, Hrot.Core.Tkb.BuiltInDisTypes.Of(type));
             tkbDb.GetByType(type)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.DroneHqDto());
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13094</c> (📄 docs/designs/naval/DESIGN_Water_And_Boats.md §9 W2, NV-5 / NV-8 / NV-11; the numbers are the IG's kits —
+        /// docs/blueprints/batches/NOTE_UnrealIg_To_Backend_Boat_Models.md, so HROT and the picture agree) — the four BOATS.
+        /// <para>⭐ The frame: the reference point is the boat's centre in plan AT THE WATER LINE (the IG's origin) — HROT places the entity's position ON the
+        /// water surface (NV-5: the naval motion model's HullFloat, next slice). Seats and mounts are the IG's numbers with Y negated (the IG's Y is
+        /// starboard, HROT's Y is left). The body box runs from the draft below the water line to the top above it.</para>
+        /// <para>⭐ Locomotion <c>Surface</c> (the naval domain): ⛔ no ground physics; nothing moves a boat until the naval motion model exists (only the air
+        /// domain asks the model table) — a boat placed today floats where it was put.</para>
+        /// <para>⚠ DESIGN values, not sourced: armour, health, sensor range, the engines' audible ranges (a boat's motor uses the <c>WheeledEngine</c>
+        /// sound class — no boat class exists yet), the AMOS-like mortar's magazine and reload. The landing craft carries 11 troops, not the IG's 24:
+        /// the passenger buffer holds 12 seats (<c>PassengerBuffer.Capacity</c>) — widening it is a recorded-state change, asked separately.</para>
+        /// </summary>
+        private static void Boats(NedTkbBuilder builder, TkbDatabase tkbDb)
+        {
+            const float BoatEngineRange = 600f;   // ⚠ design: twin diesels / outboards over water carry further than a car on land
+            static Fdp.Toolkit.Tkb.Domain.BodyGeometryDto Hull(float length, float beam, float draft, float top) => new()
+            {
+                ReferencePoint = Fdp.Toolkit.Tkb.Domain.ReferencePointKind.GroundCentre,   // the water line is this body's "ground" (the IG's origin)
+                Length = length, Width = beam, Height = top + draft,
+                BodyCentreZ = (top - draft) * 0.5f,
+            };
+            static SeatDto Seat(Fdp.Toolkit.Behavior.Components.SeatRole role, float x, float y, float z, Fdp.Toolkit.Tkb.Domain.SeatPose pose, float facing = 0f, long startWith = 0L)
+                => new() { Role = role, X = x, Y = -y, Z = z, Pose = pose, FacingDegrees = facing, StartWith = startWith };
+
+            // ── the SWIFT boat (PCF Mk I): 15.4 × 4.5, draft 1.25, mast top 7.35; a twin .50 in the tub over the pilot house (seat 1's), a .50 aft (seat 2's) ──
+            builder.DefineVehicle(TkbEntityTypes.Boat_Swift, "Swift boat (PCF)")
+                .WithVisual(TkbEntityTypes.Boat_Swift, v => { v.SymbolCode = "SFSPCP---------"; v.ColorHex = "#5C6670"; v.ShowLabel = true; })
+                .WithHull(TkbEntityTypes.Boat_Swift, new Fdp.Toolkit.Tkb.Domain.HullParamsDto { MaxSpeedMps = 13f, TurnRateDeg = 12f, AccelMps2 = 1f, DraughtM = 1.25f })   // ⚠ design values (CE-13094 part 2)
+                .WithBodyGeometry(TkbEntityTypes.Boat_Swift, Hull(15.4f, 4.5f, 1.25f, 7.35f))
+                .WithCombat(TkbEntityTypes.Boat_Swift, c =>
+                {
+                    c.ArmorFront = 6; c.ArmorSide = 6; c.ArmorRear = 6; c.ArmorTop = 4;   // ⚠ design: an aluminium hull
+                    c.MaxHealth = 700; c.BlastSusceptibility = 0.6f; c.EyeHeight = 3.8f; c.SensorRange = 2500;
+                })
+                .WithCarrier(TkbEntityTypes.Boat_Swift, new CarrierDefDto
+                {
+                    Exposure = Fdp.Toolkit.Behavior.Components.PassengerExposure.Open,
+                    Seats =
+                    {
+                        Seat(Fdp.Toolkit.Behavior.Components.SeatRole.Driver, 4.61f, 0f, 1.52f, Fdp.Toolkit.Tkb.Domain.SeatPose.Sit, startWith: TkbEntityTypes.Infantry_Rifleman),            // 0 the pilot house
+                        Seat(Fdp.Toolkit.Behavior.Components.SeatRole.Gunner, 2.72f, 0f, 3.82f, Fdp.Toolkit.Tkb.Domain.SeatPose.Stand, startWith: TkbEntityTypes.Infantry_Rifleman),          // 1 the tub's gunner
+                        Seat(Fdp.Toolkit.Behavior.Components.SeatRole.Gunner, -4.41f, 0f, 1.93f, Fdp.Toolkit.Tkb.Domain.SeatPose.Stand, 180f, TkbEntityTypes.Infantry_Rifleman),             // 2 the aft gunner, facing aft
+                        // 3 the tub's twin .50 (⚠ one M2 weapon system stands for the twin mount), aimed by seat 1: yaw ±150° from the bow
+                        new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = Fdp.Toolkit.Tkb.Domain.MountKinds.Pintle, OperatedBy = 1, NeedsGunner = true,
+                                      StartWith = TkbEntityTypes.WeaponSystem_M2Hmg, X = 3.31f, Y = 0f, Z = 3.57f, TraverseMinDeg = -150f, TraverseMaxDeg = 150f },
+                        // 4 the aft .50, aimed by seat 2: yaw ±150° from astern (30° … 330°, through 180)
+                        new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = Fdp.Toolkit.Tkb.Domain.MountKinds.Pintle, OperatedBy = 2, NeedsGunner = true,
+                                      StartWith = TkbEntityTypes.WeaponSystem_M2Hmg, X = -4.90f, Y = 0f, Z = 1.80f, FacingDegrees = 180f, TraverseMinDeg = 30f, TraverseMaxDeg = 330f },
+                    },
+                })
+                .WithSignatures(TkbEntityTypes.Boat_Swift, Heard(BoatEngineRange, SoundSourceClass.WheeledEngine, HmgReport))
+                .WithFaction(TkbEntityTypes.Boat_Swift, 1)
+                .WithBehavior(TkbEntityTypes.Boat_Swift)
+                .WithDisType(TkbEntityTypes.Boat_Swift, Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Boat_Swift));
+
+            // ── the CB90: 15.8 × 4.4, draft 0.9, top 4.3; a turret (ring at −0.99, 1.51) with twin 120 mm mortar barrels (AMOS-like) ──
+            builder.DefineVehicle(TkbEntityTypes.Boat_Cb90, "CB90 combat boat")
+                .WithVisual(TkbEntityTypes.Boat_Cb90, v => { v.SymbolCode = "SFSPCP---------"; v.ColorHex = "#4E5A56"; v.ShowLabel = true; })
+                .WithHull(TkbEntityTypes.Boat_Cb90, new Fdp.Toolkit.Tkb.Domain.HullParamsDto { MaxSpeedMps = 20f, TurnRateDeg = 25f, AccelMps2 = 2f, DraughtM = 0.9f })   // ⚠ design values (CE-13094 part 2)
+                .WithBodyGeometry(TkbEntityTypes.Boat_Cb90, Hull(15.8f, 4.4f, 0.9f, 4.3f))
+                .WithCombat(TkbEntityTypes.Boat_Cb90, c =>
+                {
+                    c.ArmorFront = 10; c.ArmorSide = 8; c.ArmorRear = 8; c.ArmorTop = 6;   // ⚠ design: an aluminium hull with light protection
+                    c.MaxHealth = 900; c.BlastSusceptibility = 0.5f; c.EyeHeight = 3.0f; c.SensorRange = 3000;
+                    var mortar = IndirectMount("120mm_AMOS", TkbEntityTypes.Munition_120mmMortarHe, Hrot.Core.Tkb.MunitionTkbCatalog.Mortar120mmHeName,
+                                               WeaponCategory.Mortar, IndirectArc.Both, -5f, 85f, rounds: 48, rangeM: 7200f, dispersionMils: 3f, reloadSeconds: 4f);   // ⚠ design: twin barrels, the library's 120 mm reach
+                    mortar.TurretIndex = 0;
+                    mortar.MuzzleOffset = new System.Numerics.Vector3(2.79f, 0f, 0.33f);   // the IG's muzzle (3.52, 2.38) from its trunnion (0.73, 2.05)
+                    c.Weapons.Add(mortar);
+                })
+                .WithTurrets(TkbEntityTypes.Boat_Cb90, new TurretDto
+                {
+                    PivotX = -0.99f, PivotY = -0.03f, PivotZ = 1.51f, TrunnionX = 1.72f, TrunnionZ = 0.54f,
+                    TraverseMinDeg = -180f, TraverseMaxDeg = 180f, ElevationMinDeg = -5f, ElevationMaxDeg = 85f,
+                    TraverseRateDegPerSec = 30f, ElevationRateDegPerSec = 15f,
+                })
+                .WithCarrier(TkbEntityTypes.Boat_Cb90, new CarrierDefDto
+                {
+                    Exposure = Fdp.Toolkit.Behavior.Components.PassengerExposure.Enclosed,
+                    Seats =
+                    {
+                        Seat(Fdp.Toolkit.Behavior.Components.SeatRole.Driver, 2.76f, -0.38f, 1.54f, Fdp.Toolkit.Tkb.Domain.SeatPose.Sit, startWith: TkbEntityTypes.Infantry_Rifleman),
+                        Seat(Fdp.Toolkit.Behavior.Components.SeatRole.Commander, 2.76f, 0.40f, 1.54f, Fdp.Toolkit.Tkb.Domain.SeatPose.Sit, startWith: TkbEntityTypes.Infantry_Officer),
+                    },
+                })
+                .WithSignatures(TkbEntityTypes.Boat_Cb90, Heard(BoatEngineRange, SoundSourceClass.WheeledEngine, Mortar120Report))
+                .WithFaction(TkbEntityTypes.Boat_Cb90, 1)
+                .WithBehavior(TkbEntityTypes.Boat_Cb90)
+                .WithDisType(TkbEntityTypes.Boat_Cb90, Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Boat_Cb90));
+
+            // ── the LANDING CRAFT (LCM): 16.1 × 4.9, draft 1.45, tower 3.6; a coxswain and troops standing in the well; a BOW RAMP (an opening) ──
+            var lcm = new CarrierDefDto { Exposure = Fdp.Toolkit.Behavior.Components.PassengerExposure.Open };
+            lcm.Seats.Add(Seat(Fdp.Toolkit.Behavior.Components.SeatRole.Driver, -5.97f, 0f, 2.65f, Fdp.Toolkit.Tkb.Domain.SeatPose.Stand, startWith: TkbEntityTypes.Infantry_Rifleman));
+            foreach (float x in new[] { 5.13f, 3.63f, 2.13f })
+                foreach (float y in new[] { -1.2f, -0.4f, 0.4f, 1.2f })
+                    if (lcm.Seats.Count < Fdp.Toolkit.Behavior.Components.PassengerBuffer.Capacity)
+                        lcm.Seats.Add(Seat(Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, x, y, 1.22f, Fdp.Toolkit.Tkb.Domain.SeatPose.Stand));
+            builder.DefineVehicle(TkbEntityTypes.Boat_LandingCraft, "Landing craft (LCM)")
+                .WithVisual(TkbEntityTypes.Boat_LandingCraft, v => { v.SymbolCode = "SFSPCL---------"; v.ColorHex = "#626B66"; v.ShowLabel = true; })
+                .WithHull(TkbEntityTypes.Boat_LandingCraft, new Fdp.Toolkit.Tkb.Domain.HullParamsDto { MaxSpeedMps = 5f, TurnRateDeg = 8f, AccelMps2 = 0.5f, DraughtM = 1.45f })   // ⚠ design values (CE-13094 part 2)
+                .WithBodyGeometry(TkbEntityTypes.Boat_LandingCraft, Hull(16.1f, 4.9f, 1.45f, 3.6f))
+                .WithCombat(TkbEntityTypes.Boat_LandingCraft, c =>
+                {
+                    c.ArmorFront = 12; c.ArmorSide = 8; c.ArmorRear = 8; c.ArmorTop = 0;   // ⚠ design: a steel hull, an open well
+                    c.MaxHealth = 1000; c.BlastSusceptibility = 0.5f; c.EyeHeight = 3.8f; c.SensorRange = 2000;
+                })
+                .WithCarrier(TkbEntityTypes.Boat_LandingCraft, lcm)
+                .WithSignatures(TkbEntityTypes.Boat_LandingCraft, Heard(BoatEngineRange, SoundSourceClass.WheeledEngine))
+                .WithFaction(TkbEntityTypes.Boat_LandingCraft, 1)
+                .WithBehavior(TkbEntityTypes.Boat_LandingCraft)
+                .WithDisType(TkbEntityTypes.Boat_LandingCraft, Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Boat_LandingCraft));
+            // ⭐ the BOW RAMP — an opening (CE-4670 VehicleOpenings, replicated as dtVehicleOpenings 243, Progress 0 … 1): ⛔ no new state or wire field.
+            //   A man boarding / leaving a passenger seat opens it (its Roles), or an OpeningRequestEvent; ~8 s to lower (⚠ design). The IG turns its ramp
+            //   about the hinge at (7.54, 0, 0.27) by the progress. NV-11's ramp LINK (men walk off over it) is W5's (CE-13097).
+            tkbDb.GetByType(TkbEntityTypes.Boat_LandingCraft)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.VehicleOpeningsDto
+            {
+                Openings = { new Fdp.Toolkit.Tkb.Domain.OpeningDto { Id = 0, Kind = Fdp.Toolkit.Tkb.Domain.OpeningKind.Ramp, Roles = { Fdp.Toolkit.Behavior.Components.SeatRole.Passenger }, OpenSeconds = 8f, Socket = "Ramp" } },
+            });
+
+            // ── the SPEEDBOAT: 6.7 × 2.1, draft 0.4, top 1.0; a driver and four seated passengers; civilian (neutral) ──
+            builder.DefineVehicle(TkbEntityTypes.Boat_Speed, "Speedboat")
+                .WithVisual(TkbEntityTypes.Boat_Speed, v => { v.SymbolCode = "SNSP-----------"; v.ColorHex = "#E8E8E8"; v.ShowLabel = true; })
+                .WithHull(TkbEntityTypes.Boat_Speed, new Fdp.Toolkit.Tkb.Domain.HullParamsDto { MaxSpeedMps = 18f, TurnRateDeg = 30f, AccelMps2 = 2.5f, DraughtM = 0.4f })   // ⚠ design values (CE-13094 part 2)
+                .WithBodyGeometry(TkbEntityTypes.Boat_Speed, Hull(6.7f, 2.1f, 0.4f, 1.0f))
+                .WithCombat(TkbEntityTypes.Boat_Speed, c =>
+                {
+                    c.ArmorFront = 1; c.ArmorSide = 1; c.ArmorRear = 1; c.ArmorTop = 0;   // ⚠ design: a glass-fibre hull
+                    c.MaxHealth = 200; c.BlastSusceptibility = 1f; c.EyeHeight = 1.4f; c.SensorRange = 1500;
+                })
+                .WithCarrier(TkbEntityTypes.Boat_Speed, new CarrierDefDto
+                {
+                    Exposure = Fdp.Toolkit.Behavior.Components.PassengerExposure.Open,
+                    Seats =
+                    {
+                        Seat(Fdp.Toolkit.Behavior.Components.SeatRole.Driver, 0.61f, 0.40f, 0.32f, Fdp.Toolkit.Tkb.Domain.SeatPose.Sit),
+                        Seat(Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, 0.61f, -0.40f, 0.32f, Fdp.Toolkit.Tkb.Domain.SeatPose.Sit),
+                        Seat(Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, -2.09f, 0.5f, 0.32f, Fdp.Toolkit.Tkb.Domain.SeatPose.Sit),
+                        Seat(Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, -2.09f, 0f, 0.32f, Fdp.Toolkit.Tkb.Domain.SeatPose.Sit),
+                        Seat(Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, -2.09f, -0.5f, 0.32f, Fdp.Toolkit.Tkb.Domain.SeatPose.Sit),
+                    },
+                })
+                .WithSignatures(TkbEntityTypes.Boat_Speed, Heard(400f, SoundSourceClass.WheeledEngine))
+                .WithFaction(TkbEntityTypes.Boat_Speed, 3)
+                .WithBehavior(TkbEntityTypes.Boat_Speed)
+                .WithDisType(TkbEntityTypes.Boat_Speed, Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Boat_Speed));
         }
 
         private static TkbTemplate LadderTemplate()

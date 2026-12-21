@@ -194,6 +194,8 @@ namespace Hrot.SimHost.Tests
             int air = pack.PostSimulationSystems.ToList().FindIndex(s => s is Fdp.Toolkit.Motion.AirMotionSystem);
             int impact = pack.PostSimulationSystems.ToList().FindIndex(s => s is Fdp.Toolkit.Motion.DroneImpactSystem);
             Assert.True(air >= 0 && impact > air, $"air motion at {air}, drone impact at {impact}");
+            // ⭐ CE-13094 part 2 (MD-B) — and the NAVAL domain: the boats are moved on the same Muscle
+            Assert.Contains(pack.PostSimulationSystems, s => s is Fdp.Toolkit.Motion.NavalMotionSystem);
 
             // Cleanup
             roadNetwork.Dispose();

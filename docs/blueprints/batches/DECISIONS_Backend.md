@@ -1,9 +1,41 @@
 <!--STATUS
-state: LIVE · updated: 2026-11-18 · current-answer: the newest entry at the top
+state: LIVE · updated: 2026-12-21 · current-answer: the newest entry at the top
 related-designs:
   - PROTOCOL_Autonomous_Lanes.md §3 — decisions are skipped, never guessed; the coordinator answers here (DECIDED <date>: …)
 -->
 # DECISIONS — backend (newest at the top)
+
+## CE-13094 — how many troops a landing craft carries: the passenger buffer is 12 seats · `2026-12-21` · ✅ **DECIDED by the user: B**
+
+🔒 User, verbatim (`2026-12-21`, with the IG's pictures of the speedboat and the landing craft): *"speed boat 5 soldiers · landing craft trrop stand on
+the deck, no need to widen now"* ⇒ **B**: the buffer stays 12; the LCM keeps coxswain + 11 seats until W5 (CE-13097) lets troops stand on its deck as a
+framed building. The speedboat's five seats (driver + 4) already match its five soldiers.
+
+**The question:** the IG's landing craft offers 24 standing troops (the real LCM carries ~60); HROT's carrier holds **12 seats** (`PassengerBuffer.Capacity`, an inline array recorded and replicated). Built today: coxswain + 11.
+
+| the lean rests on | code | design basis |
+|---|---|---|
+| the buffer is fixed at 12 | ✅ `InteractionComponents.cs:20` (`PassengerBuffer.Capacity = 12`); `WeaponSystems.MaxControlled = Capacity + 1` | ✅ UH-60: *"the passenger list is 12 wide"* (user, 2026-10-14) |
+| the landing craft is a framed building (a deck men stand on) | — | ✅ NV-11: *"the landing craft is a framed building … on a naval body"* (underground §7, `Aboard` + the carry, CE-3719) |
+
+**Lean — B:** keep 12 seats for the crew and the men who RIDE; the troops in the well are men STANDING ON A DECK (NV-11's framed building, carried by the frame — no seat limit), which W5 (CE-13097) builds. **A:** widen the buffer to 32 (every recorded carrier grows; a recording format change). **C:** keep 11 seats and stop there.
+
+## CE-13023 — the kill chain: what the HQ's FireSupport orders a drone asset to do, and where D-5's delay lives · `2026-12-21` · ✅ **DECIDED by the user: B**
+
+🔒 User, verbatim (`2026-12-21`): *"dont do anything which is already planned for retirement, so likely option B."* ⇒ B as leaned below; ⛔ nothing new built into the retiring `DroneTeam` / `DroneOperator` path beyond reading the neutral order.
+
+**The question:** §7 (written `2026-12-17`) has the squad-style `DroneTeam` take the order, wait the scenario delay (D-5, 3–5 min) and have its OPERATOR launch; §14 (`2026-12-20`, R-4423/R-4424) folds `DroneTeam` / `DroneOperator` into the drone HQ's `DroneStrike` play and makes a strike CREATE its group from a stock (behaviors' CE-13085, backend's CE-13088). Building §7 now builds the path §14 retires.
+
+| the lean rests on | code — how it IS | design basis |
+|---|---|---|
+| assets are classified per roster member | ✅ `SupportCommandBehavior.KindOf` (`:372`) — helicopter · plane · battery · ground · engineers; no drone kind | ✅ §7 H→T is "the only new link"; DW-26 "the kill chain tasks ANY drone HQ … the same way" |
+| the answer order is heli → battery | ✅ `SupportCommandBehavior.cs:~95` | ⛔ none states where drones rank |
+| no existing scenario mixes the two | ✅ measured: 14 scenarios run `SupportCommand`, **0** hold a `DroneTeam` | — |
+| the post has no behaviour yet | ✅ CE-13027 as built: it stands | §14.9 CE-13085 |
+
+**Lean — B:** build the H→T link against §14: `SupportAsset.DroneHq` (a type carrying `DroneHqDto`, or a unit whose roster holds a drone), answered after the helicopter and BEFORE the battery (drones are the modern front's strike; 0 / 14 scenarios change); the order is ONE neutral `DroneStrikeOrder { Point, NotBefore }` where `NotBefore` = now + the HQ's D-5 delay (`SupportCommandParams.DroneStrikeDelaySeconds`, default 240 s — the delay is DATA on the order, so whichever executes it, today's `DroneTeam` or tomorrow's play, waits the same). Until CE-13085, `DroneTeamBehavior` reads that order as its Strike point after `NotBefore` (a few lines, folded away by CE-13085).
+**A:** §7 as written (the delay inside `DroneTeamBehavior`) — cheaper now, rebuilt by CE-13085. **C:** wait for CE-13085 and build only `KindOf` + the order.
+**Costs:** B ≈ 1 slice + `front-seen-then-struck`; A ≈ the same, thrown away later; C leaves MF-2a's scenario unbuildable until behaviors' play lands.
 
 ## CE-3494 — the unit intent and the held plan · `2026-11-22` · ✅ **DECIDED by the user** (R-3114…R-3117)
 

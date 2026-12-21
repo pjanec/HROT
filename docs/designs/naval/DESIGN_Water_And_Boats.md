@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-20
-build-state: W1 BUILT (terrain, §3a / §3b) — NV-1…NV-14 APPROVED by the user's answers (R-4426); tasks CE-13092…CE-13104 filed (§9); W1 (the bed, the surface function, the test terrain `coast`) → the TERRAIN lane (user `2026-12-20`); not dispatched beyond the handoffs named there
-current-answer: §2 the picture (classes, modules) · §3 decisions · §4 the water surface and the hull · §5 swimming · §6 sinking · §7 the landing craft and ship to shore · §8 scenarios · §9 stages and tasks
+updated: 2026-12-21
+build-state: W1 BUILT (terrain, §3a / §3b); W2 part 1 BUILT (backend, §9a: the four boat TYPES); W2 part 2 BUILT (backend, §9b: the boats move and float — HullState / the Naval path not yet) — NV-1…NV-14 APPROVED by the user's answers (R-4426); tasks CE-13092…CE-13104 filed (§9); W1 (the bed, the surface function, the test terrain `coast`) → the TERRAIN lane (user `2026-12-20`); not dispatched beyond the handoffs named there
+current-answer: §9b the as-built motion (CE-13094 part 2) · §2 the picture (classes, modules) · §3 decisions · §4 the water surface and the hull · §5 swimming · §6 sinking · §7 the landing craft and ship to shore · §8 scenarios · §9 stages and tasks
 stale-below: nothing
 known-rot: none
 known-conflict: none
@@ -302,6 +302,87 @@ Ship to shore: the craft rides in the ship's frame (a frame in a frame); LAUNCH 
 | `nv-ladder-aboard` | a swimmer beside a moored ship with a side ladder | F on the deck (`near`, in the frame) before T — through the ladder link |
 | `nv-ship-to-shore` | a ship launches 2 craft; a squad embarks each on the deck; both beach and land | F both launched (afloat) · F both Beached · F both squads ashore |
 | `nv-waves` | a moored boat with SeaState 2; then 0 | F its z rises and falls with the wave function's period (⚠ a "z within band" cue over time) · F flat at sea state 0 · F the same on a `--mode all` cluster (SimHost moves it; the editor's drawn water agrees) |
+
+## 9a. AS BUILT — W2 part 1: the four boat TYPES (CE-13094, backend `2026-12-21`)
+
+🔒 User, `2026-12-21`: *"pls check unreal-ig branch for description of boat models available and add them to HROT's TKB including their weapons. also the landing
+craft needs movable ramp so we might need some flag saying the ramp should open; the same might be useful for APC to open their ramp/door."*
+⭐ The numbers are unreal-ig's kits ([NOTE_UnrealIg_To_Backend_Boat_Models](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Boat_Models.md)), so HROT and the picture agree.
+
+| type | id · DIS (SISO surface table, read from open-dis7's generated source) | what |
+|---|---|---|
+| Swift boat (PCF) | 124 · 1.3.225.**7** (Light/Patrol Craft) | crew 3; seat 1's twin .50 in the tub (yaw ±150° from the bow) and seat 2's .50 aft (±150° from astern = 30°…330°) — **M2 weapon-system stations operated by their gunner seats**, the UH-60 door-gun pattern (one M2 stands for the twin mount ⚠) |
+| CB90 | 125 · 1.3.**205** (Sweden).7 | driver + commander enclosed; **turret 0** (ring −0.99 / 1.51, all round, −5…85°) with a 120 mm mortar mount (AMOS-like, the library's 120 mm HE, ⚠ magazine / reload design values) — the M109's pattern |
+| Landing craft (LCM) | 126 · 1.3.225.**11** (Landing Craft) | coxswain + **11 troops** standing in the well (⚠ the passenger buffer holds 12 — the IG offers 24, the LCM carries ~60: widening is a recorded-state change, asked in DECISIONS_Backend) · **the BOW RAMP = a `Ramp` opening** (below) |
+| Speedboat | 127 · 1.3.0.**84**.1 (Private Motorboat · small) | driver + 4 seated; Neutral |
+
+| | as built |
+|---|---|
+| the frame | reference point = the centre in plan AT THE WATER LINE (the IG's origin; `ReferencePointKind.GroundCentre` with the water line as its "ground"); the hull box from the draft to the top; the IG's Y negated (its Y is starboard, HROT's is left) |
+| locomotion | `Surface` (the naval domain) — ⛔ no ground physics. ⛔ SUPERSEDED by part 2 (§9b): `NedTkbBuilder.WithHull` states the class AND `Gen.Hull`, and `NavalMotionModel` moves it |
+| ⭐ **the ramp flag — NOT new** | the vehicle OPENINGS (CE-4670, `VehicleOpenings` + `Gen.Openings`, replicated as `dtVehicleOpenings` 243, progress 0…1) already carry a `Ramp` kind: the landing craft declares opening 0 `Ramp` (passengers, 8 s ⚠, socket `Ramp`); 📐 the **APC already has one** — the `Afv` body profile's opening 1 `Ramp` (passengers) in `bodies.json`. Opened by a passenger boarding / leaving, or an `OpeningRequestEvent` (5018). ⇒ ⛔ no `ArticulationKind.Ramp`, no new state |
+| sound / armour | ⚠ design values; a boat's motor is heard as the `WheeledEngine` class (600 m; the speedboat 400 m) — no boat sound class exists |
+| picker | a **Boats** group (`assets/thumbnails/groups.json`, mask `1.3`) — before, they fell into Other |
+| rails | `NedTkbBuilderCombatTests.CE13094_*` (red-proved: the ramp not added ⇒ red); the indirect-fire rail's list gains the CB90 |
+| ✅ part 2 | `NavalMotionModel` + `HullFloat` — §9b (`HullState` deferred there, with the reason) |
+
+## 9b. AS BUILT — W2 part 2: the boats MOVE and FLOAT (CE-13094, backend `2026-12-21`)
+
+```mermaid
+classDiagram
+  class IMotionModel { <<existing, MD-C>> Autonomous · Manual }
+  class MotionModelTable { <<existing>> +Surface row }
+  class MotionFrame { <<existing ref struct>> +Water TerrainWorld · +Sea SeaState · +Time }
+  class NavalMotionSystem { <<NEW, PostSimulation, owned SimTransform>> }
+  class NavalMotionModule { <<NEW>> beside Ground and Air }
+  class NavalMotionModel { <<NEW IMotionModel, Surface>> rudder · accel · arrive · aground }
+  class HullFloat { <<NEW static, pure>> Place - 4 samples - z, pitch, roll }
+  class WaterSurface { <<existing, terrain CE-13093>> HeightAt }
+  class TerrainWater { <<existing>> Contains · DepthAt }
+  class HullParamsDto { <<NEW TKB Gen.Hull>> speed · turn · accel · draught }
+  class HullTkbTranslator { <<NEW>> NavigationIntent + NavigationStatus }
+  class HrotOwnershipGroups { <<existing>> HasKinematics +Gen.Hull }
+  IMotionModel <|.. NavalMotionModel
+  MotionModelTable ..> NavalMotionModel
+  NavalMotionModule --> NavalMotionSystem
+  NavalMotionSystem ..> MotionModelTable
+  NavalMotionSystem ..> MotionFrame
+  NavalMotionModel ..> HullFloat : every tick
+  NavalMotionModel ..> TerrainWater : bow depth vs draught
+  HullFloat ..> WaterSurface
+  NavalMotionModel ..> HullParamsDto : from the TKB
+  HullTkbTranslator ..> HullParamsDto
+  HrotOwnershipGroups ..> HullParamsDto : the Muscle owns the position
+```
+
+*What it shows that prose hid: the boat is ONE new model behind the existing seam — the module, the table row and the frame are the air domain's shape,
+so a behaviour's `MoveTo` and an operator's `ManualDrive` reach a boat unchanged; nothing is added to the wire except one appended phase value.*
+
+```mermaid
+graph TD
+  P["SimHostCoreLogicPack (SimHost, the editor's Muscle)"] -->|registers| NM["NavalMotionModule"]
+  NM --> NS["NavalMotionSystem - PostSimulation, after the air module, every advancing tick"]
+  NS -->|"each owned Surface body"| MD["NavalMotionModel"]
+  B["Brain: MoveTo / Order.Move"] -->|"NavigationIntent (replicated)"| NS
+  MD -->|"NavigationStatus: Arrived / FailedBlocked + Aground"| B
+```
+
+*Who calls it each frame: the Muscle pack — the SimHost on a cluster, the editor's Muscle alone. Gated `WithOwned<SimTransform>`, so on a split cluster
+only the node owning the boat's position (the one Muscle role, R-3005 — `Gen.Hull` joins `HasKinematics`) moves it.*
+
+| design said | built | why |
+|---|---|---|
+| `HullState` — a NEW unmanaged, recorded component (Afloat · Aground · Beached · Flooding · OnTheBed) | ⏭ **not yet**: aground is reported on the existing `NavigationStatus` — `FailedBlocked` + a new appended `NavigationPhase.Aground` (12) | 📐 the production component-id space is FULL (0–495: the free-id scan of every lane found no id, `2026-12-21`); aground needs no state the status cannot carry until BEACHING (W5) and SINKING (W4) do — they decide the id (or widen the space) |
+| `NavalMotionModel` parameters | the TKB's `Gen.Hull` (`HullParamsDto`: top speed, rudder rate, acceleration, draught) + the body's length / beam, **read from the template** each tick — no params component | the same id shortage; the template read is allocation-free (rail) |
+| NV-8 "goes only where depth ≥ draught (the `Naval` navmesh layer)" | ✅ the **bow** (half a length ahead, astern when going astern) and the centre must float (`TerrainWater` depth ≥ draught); otherwise the boat stops — AGROUND, the order fails blocked. ⏭ **No path**: a boat steers STRAIGHT at its point (a rudder-limited turn) — the Naval-layer path is the next slice | the stop is the contact NV-9's beaching reuses; a path needs the layer baked per draught class (terrain CE-13092's step) |
+| NV-5 `HullFloat` | ✅ bow / stern / port / starboard of `WaterSurface.HeightAt` ⇒ z (the mean), pitch, roll; a sample over dry land takes the centre's water | — |
+| turning | the rudder rate falls below 2 m/s (no turning on the spot); the speed eases at the type's acceleration and brakes for the point (√(2·a·d)); default arrival 12 m | ⚠ design values |
+| the manual drive | `Forward` = throttle (astern to −0.3), `Yaw` = rudder | the station's scheme for a boat is ui's (not built) |
+| boat values | Swift 13 m/s · 12°/s; CB90 20 m/s · 25°/s; LCM 5 m/s · 8°/s; speedboat 18 m/s · 30°/s; draughts = the IG kits' | ⚠ design values |
+
+✅ Rails: `NavalMotionTests` (sails to its point at its rudder's rate and arrives on the water line · ordered onto land stops aground at the shore · rides a 2 m
+sea, pitching and rolling · a steady frame allocates nothing · the table row) · `HrotOwnershipGroupsTests.CE13094_*` (the Muscle owns a boat) ·
+`NedTkbBuilderCombatTests.CE13094_*` (each boat's hull, its draught = the body's) · `SimHostCoreLogicPackTests` (the module is in the pack).
 
 ## 9. Stages and tasks
 
