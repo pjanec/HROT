@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-21
-build-state: DESIGN — measured (§2); D-1…D-5 APPROVED (user 2026-12-21, §6); H-3 refined to the MERGED SHELL (§3a); nothing built
-current-answer: §1 the concept · §2 the measured seams (every row file:line) · §3 the rules that make the hybrid work · §5 the slices · §6 the decisions with leans
+build-state: DESIGN — measured (§2); D-1…D-5 APPROVED (user 2026-12-21, §6); ⭐ two independent reviews folded in (§7 — they CORRECT H-2, H-3, H-7, H-11 and add items CE-3762…CE-3768); nothing built
+current-answer: ⭐ §7 FIRST (the review's corrections override §3 where they differ) · §1 the concept · §2 the measured seams · §3 the rules · §5 the items
 stale-below: nothing
 known-rot: none
 known-conflict: ../underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md §7.5 makes a frame's ramp a DOOR (C5) and DESIGN_Water_And_Boats.md NV-11 / R-4426 a "door + a ramp link"; this design makes the ramp a piece driven by the vehicle's OPENING (§3 H-7) — resolved here once the user approves, then both are marked
@@ -12,6 +12,7 @@ related-designs:
   - ../../DESIGN_Entity_Interactions.md — §7 OWNS seats (IsEmbarkedTag, PassengerExposure); "rides with" is widened here to men standing aboard (§3 H-2)
   - ../vehicle-appearance/DESIGN_Vehicle_Appearance_State.md — VA-4 / §6a OWNS VehicleOpenings (the ramp's state); §3 H-7 gives a Ramp opening geometry
   - ../engineering/DESIGN_Bridge_Laying.md — the laid bridge deck: the nearest precedent of a structure an entity owns (static, rebaked — not a moving one)
+  - ../hit-location/DESIGN_Body_Parts_And_Hit_Location.md — OWNS vehicle parts, zones, PartDamage and the destruction kinds §3d / C-9 / C-10 build on
   - ../../DESIGN_Map_3D_Mode.md — CE-4656 / CE-8309: the parked car, the only true DrawnByEntity precedent ("the self-drawn car stays SOLID; only the DRAWN soup skips it")
 -->
 # Vehicles with decks — a ship is still a ship
@@ -248,7 +249,7 @@ so a point inside the vehicle IS inside some part box:
 | id | item | rails — success conditions | scenario — machine rows | needs |
 |---|---|---|---|---|
 | **CE-3745** | **groundwork** (§2 S9 S10 S12): the carry after the naval mover (H-9); sight in smoke sees frames (H-10); an `OpeningRequestEvent` `Lower` lowers a ramp / opens a door serving his seat (H-8) | ① a rider on a moving boat stands at his spot THIS frame (0 lag) ② a frame wall blocks sight with a smoke cloud on the line ③ a `Lower` request sets the ramp Opening; a `HeadOut` still opens only hatches | — (rails) | — |
-| **CE-3746** | **slice A — out over the ramp, seated**: the ramp's shape in the TKB (`OpeningDto` hinge / length / width / down°, the LCM's (7.54, 0, 0.27), 95°); Disembark through a Ramp opening WAITS until it is down, then leaves at its FOOT (no over-the-side) | ① no `DisembarkEntityCommand` while the ramp is under 1, then one ② the leave point is the ramp's foot in the craft's frame, at any heading ③ a boat without a ramp still goes over the side | **`nv-landing-craft-beach`** — an LCM with 11 seated soldiers runs onto the sandy beach; at the stop all disembark and move 30 m up the beach: F the craft stops within 80 m of the waterline (`near`) before 120 s · F `field VehicleOpenings` ramp state Open before 150 s · F all 11 `near` the beach point (within 5 m) before 240 s · R `never` a soldier `field StanceStatus.Swimming == 1` · R ⚠ `never` a soldier off the craft while its ramp is not Open (a "while field of another unit" qualifier) | CE-3745 |
+| **CE-3746** | **slice A — out over the ramp, seated**: the ramp's shape in the TKB (`OpeningDto` hinge / length / width / down°, the LCM's (7.54, 0, 0.27), 95°); Disembark through a Ramp opening WAITS until it is down, then leaves at its FOOT (no over-the-side) | ① no `DisembarkEntityCommand` while the ramp is under 1, then one ② the leave point is the ramp's foot in the craft's frame, at any heading ③ a boat without a ramp still goes over the side | **`nv-landing-craft-seated`** — an LCM with 11 seated soldiers runs onto the sandy beach; at the stop all disembark and move 30 m up the beach: F the craft stops within 80 m of the waterline (`near`) before 120 s · F `field VehicleOpenings` ramp state Open before 150 s · F all 11 `near` the beach point (within 5 m) before 240 s · R `never` a soldier `field StanceStatus.Swimming == 1` · R ⚠ `never` a soldier off the craft while its ramp is not Open (a "while field of another unit" qualifier) | CE-3745 |
 | **CE-3747** | **B1 — the deck**: `DeckLayoutDto` + its translator on every node (H-1); a template `frameZ` (H-6); depth measured from what he stands on (H-4); the LCM's well template | ① every node (a ghost too) gets `FramedBuilding` from the type ② a man on the deck over 2 m of water is DRY and `Aboard` for 600 frames ③ the deck at 0.27 m above the water line ④ a man in the sea beside it still swims | **`nv-deck-ride`** — 6 soldiers standing in the LCM's well while it crosses 300 m of sea: F all six `field Aboard` the craft at 60 s · F the craft `near` its goal before 150 s with all six aboard · R `never` a soldier swims · R `never` a soldier more than 3 m from the craft | CE-3745 |
 | **CE-3738** *(exists)* | **BW-4 — aboard standing when no seat is free** | (its row) | **`nv-board-and-stand`** (§9d of Water_And_Boats) | CE-3747 |
 | **CE-3748** | **B2 — riders ignore their own vehicle** (H-2): "rides with" = seated or standing aboard — fire, sight, avoidance, crush, the fragment shield; the boat's collider is its hull (H-11) | one rail per rule, each red with the rule removed: ① a man aboard sees out over the gunwale ② fires (not held as "a friendly on the line") ③ is not pushed off by avoidance ④ a truck never crushes a man on its bed ⑤ a burst outside still reaches him over the gunwale | **`nv-well-firefight`** — 6 soldiers standing in a moored LCM's well, an enemy squad on the shore 200 m off: F each side fires (`shot` by a man aboard) before 60 s · F an enemy is hit before 180 s · R `never` a soldier aboard leaves the deck (`field Aboard` absent) | CE-3747 |
@@ -271,6 +272,70 @@ so a point inside the vehicle IS inside some part box:
 | slice | was |
 |---|---|
 | A | CE-3746 · B1 → CE-3747 · B2 → CE-3748 · B3 → CE-3749 · B4 → CE-3750 · B4′ → CE-3751 · B5 → CE-3753 · B6 → CE-3754 + CE-3755 |
+
+## 7. Independent review — findings and corrections *(`2026-12-21`, user: "run independent review to find gaps and flaws")*
+
+Two reviewers, fresh, given the files not the conclusions: ① gaps and flaws of the design, ② every code claim re-verified. ✅ The verifier CONFIRMED every
+load-bearing claim of §2 (a)–(l); four were PARTLY (corrected below). Spot-checked by the author: `FramedBuildings.cs:251` (the box from the template's pieces
+only), `HealthApplicationSystem.cs:141-146` (a Catastrophic zone past its threshold already ends the body), `BodyPartComponents.cs:19` (16 parts),
+`BodyParts.cs:11` (no naval plan), `MineTriggerSystem.cs:230` (only seats exempt), `CarKinematicsSystem.cs:1315` (the floor-vs-deck test), `PhysicsComponents.cs:20-36`
+(a collider is a cylinder only).
+
+### 7.1 Corrections — these OVERRIDE §3
+
+| # | was | ⭐ now | why (the failure it prevents) |
+|---|---|---|---|
+| **C-1** H-2 | "rides with" = seated OR standing aboard, incl. two men standing in one frame | ⭐ **a rider rides with his CARRIER (the frame he stands in, the vehicle his seat is in) and his SEAT-MATES only; two men standing in one frame are ordinary bodies to each other** (friendly fire held by the ordinary friendly-on-the-line rule; a jeep and the infantry in one well avoid / can crush each other) | ⛔ else an enemy boarding party / a hijacker in a bus is untouchable and invisible to the defenders. ⭐ AND ONE helper replacing the copies: `LineOfFire.RidesWith`, `LosStrategies.RideGroups`, `FlameJets.RidesOn`, + the sites the first sweep missed — `RaycastSolverSystem.cs:238`, `DroneImpactSystem.cs:108`, `MineTriggerSystem.cs:230` (a man standing on a truck bed over a minefield would set off AP mines), `VehicleImpactSystem.cs:104`, avoidance `CarKinematicsSystem.cs:1802`; it resolves to the ROOT frame (a man in a jeep in the LCM rides with both) |
+| **C-2** H-3 / H-11 | the collider skipped only for a round that crossed a SHELL piece; a boat gets a box collider | ⭐ **a type with a layout has NO collider for rounds, sight, fragments and drones — the layout is its only geometry for them**; the collider stays for movement / avoidance only. ⛔ `PhysicsCollider` cannot be a box (`PhysicsComponents.cs:20-36`, a cylinder) — H-11 is DROPPED; its height falls back to `BodyGeometryDto.Height` as `VehicleKinematicsTkbTranslator.cs:64-65` already does | ⛔ else a round through an open window / into the open well meets the collider: the vehicle is hit and the men behind the window can never be hit or seen |
+| **C-3** precedent | "no hybrid exists" (§2 INVENTORY) | ⭐ **the STATIC OBSTACLE is the hybrid precedent** (a parked car, a laid bridge): its prisms are terrain, its collider skipped for rounds (`RaycastSolverSystem.cs:242`), a crossing names its entity by LABEL (`TerrainObstacles.IndexOfLabel`, `TerrainPenetration.cs:61/69`), its Health takes blasts (`ObstacleDamage`, `AreaEffectSystem.cs:322-346`), its decks drop when it dies (`DeckTable`), `DrawnByEntity` from the same bake ⇒ H-3 FOLLOWS IT: the frame crossing names its vehicle the same way; ⭐ its deck RAMPS at an authored slope (`StaticObstacles.DeckOf`) are the geometry H-7's ramp reuses | ⛔ else a second "crossing → entity" mechanism (ruling 9) |
+| **C-4** H-7 | "one derived piece per query" | ⭐ the frame's WORLD BOX grows by the ramp's swept envelope (`FramedBuildings.cs:251` builds it from the template only — a lowered ramp's outer half is outside it and every reader skips it: a man on it falls through); the piece is served by EVERY frame reader — `ConsiderFrames`, `FloorFrameAt`, `NearAFrame`, `FramesBlock`, `AddFrameCrossings`, `CrossesClosedBarrier`, `HullClearance.StepBarrier` — listed in CE-3749's rails | ⛔ else the ramp works in a rail on its inner half only |
+| **C-5** H-7 | a rigid slab turned to its full angle | ⭐ **the ramp stops at ground contact** (its lip rests on the bed / sand: angle = min(down°, the contact angle), asked of the muscle's world); **it does not close while anything stands on it** (the doorway-clear rule underground §7.5 lacks — built here for the ramp) | ⛔ else its foot is under the sand or in the air on a sloping beach, and a closing ramp traps a man or a jeep inside a wall |
+| **C-6** H-8 | the Brain waits until progress 1, then sends the disembark | ⭐ **the man is held on the node that MOVES him** (the walker / the dismount on the Muscle reads the replicated `VehicleOpenings` + sim time — the same `Progress` rule); a split-cluster rail | ⛔ the Brain's "down" can reach the Muscle before its ramp is down (replication delay) — he walks into a wall |
+| **C-7** H-3 strength | pieces cached per (template, type) | ⭐ the type's face armour rides on the FRAME POSE (filled with the pose, once per tick, from the type); `AddFrameCrossings` sets a shell crossing's resistance from it — ⛔ no per-type copy of the local world, no lookup per query | the cache is keyed per (folder, template) (`FramedBuildings.cs:85`) |
+| **C-8** H-4 | depth measured from what he stands on | ⭐ REUSE CE-4695's test — on a floor = `z ≤ ground + OnFloorTolerance` and not in a volume (`CarKinematicsSystem.cs:1315`) — for BOTH `Swim.Deep` and `Swim.Wading` (`Swim.cs:30-37`) | ⚠ inferred: the same defect drops a man on a STATIC bridge deck over deep water into it — a rail first (CE-3767) |
+| **C-9** CE-3752 | new rule: the magazine zone blows at a threshold | ⭐ **already DATA**: a `Catastrophic` zone past `woundedAt` sets Health 0 (`HealthApplicationSystem.cs:141-146`) and the killing part in ammo stowage ⇒ Catastrophic (`DestructionKinds.cs:18-28`). ⚠ the real decision: **a zone has ONE effect** and the Tank's stowage part 1 is in the Turret zone (Firepower) ⇒ ⭐ lean: a part may sit in TWO zones (a Turret zone with Firepower, a Magazine zone with Catastrophic) — the levels already live per PART | ⛔ else "the turret ring brews up" costs the firepower kill |
+| **C-10** §3d | profiles + kits for the LCM and the bus | ⭐ + a NAVAL body plan (`BodyPlan` has none) and the PART CAP (`PartDamage.MaxParts = 16`, replicated) decided before a ship (CE-3764) | a ship's compartments exceed 16 parts |
+| **C-11** S14 | `Aboard.Frame` not patched on load | PARTLY: scenario load remaps every `EntityRef` field (`ScenarioEntityWalk.Apply`); ⏳ whether saves and replication CARRY `Aboard` is C7's (CE-3611) | — |
+| **C-12** breaches | only detonations breach | PARTLY: rams, blades and pushes too (`BreachCause`, `ContactBreach.cs:162,459`); an impact round gets at most the 2.0 × 1.6 m row (rows filtered by fuze) | a bus rammed by a truck breaches by the same rule |
+
+### 7.2 Contradictions to close *(when the first item touching each lands)*
+
+| | fix |
+|---|---|
+| NV-11, Water_And_Boats §7's sequence ("a door and a link"), R-4426 still say "door + ramp link" | amend all three to "the ramp is the opening with a shape" (D-1); `known-conflict` lines updated |
+| NV-2: a ship's side LADDER "in the ship's frame" is a baked link too — the same impossibility (R11) | ⭐ a ladder on a moving frame = a CROSSING toward a moving target — exactly CE-3737's OverSide step retargeted each tick (`CarrySystem.cs:118-135`) |
+| underground §7.8 / §8: a moving building's parts are SENT and drawn under the actor; H-13: never | ⭐ for a VEHICLE whose model draws everything: never sent; a layout with drawn interiors (a ship's cabins) is §8's case — both stated, per template |
+| underground §7.12 (cover aboard, CE-3627); `VehicleCover` ranks a 2 mm bus side as cover though rifles pierce it | CE-3748 reads cover aboard from the layout's pieces; `VehicleCover` for a layout type asks the pieces' resistance |
+| `nv-landing-craft-beach` is defined twice (Water_And_Boats §8: squad + jeep + Beached; here: 11 seated) | here it is **`nv-landing-craft-seated`**; the §8 one is built by CE-3753 |
+| related-designs: hit-location, Entity_Interactions, vehicle-appearance lack the back-link | added with this commit (hit-location here) and on the first touch there |
+
+### 7.3 Scenario rows corrected
+
+| row | ⛔ problem | ⭐ now |
+|---|---|---|
+| "never more than 3 m from the craft / bus" (`nv-deck-ride`, `bus-ride`) | `near` measures to the ORIGIN — a man correctly at the end of a 16 m craft is 7 m off | `field Aboard` (frame == the craft) via the C8 grammar's `aboard` cue (CE-3612) |
+| "the craft stops within 80 m" | outcome, not the feature | `field` HullState Beached (⚠ HullState is not built — `NavigationPhase.Aground` today) |
+| "Health falls … only once per round" | not machine-checkable | a RAIL (CE-3750 ①), not a scenario row |
+| "an enemy is hit before 180 s" · "never destroyed by the FIRST hit alone" · "near within 5 m before 240 s" | outcome / timing (R-3130) | kept only as F rows of the feature they prove; the realism rows are the R ones; "not by the first hit" becomes a rail of CE-3752 |
+| "never a crouched man hit while the gunwale is between" | needs a geometry qualifier | ⚠ marked; else a rail |
+| every scenario needing `aboard` / "inside a frame's solid" | no item depended on the grammar | CE-3612 (C8) and CE-3610 (C6) added as needs where used |
+| ⭐ every B item | parallel rules unstated | its rails run under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1`, its scenario under `stepped-hash.py --threads 1,4,8` (CLAUDE.md) — stated once here for all |
+
+### 7.4 New items *(tracker)*
+
+| id | item | success conditions | scenario | needs |
+|---|---|---|---|---|
+| **CE-3762** | **a deck that sinks, capsizes or tilts**: `Aboard` ends when the deck is under the water or steeper than walkable — he swims / falls (NV-10's "men on deck end up swimming") | ① a sinking boat's riders swim at the surface, never ride to the bed ② a bus on its side: nobody stands on the wall | **`nv-sink-with-riders`** — a loaded LCM destroyed in 3 m: F all riders swim before 60 s · R `never` a rider under the surface | CE-3747, NV-10 CE-13096 |
+| **CE-3763** | **the carry meets the world; leaving a moving frame keeps its speed**: a carried man traced against world solids (a bus roof under a low bridge: knocked down / off); a man stepping / jumping off inherits the frame's velocity; a hard stop staggers standing riders | ① a man on a bus roof under a 3 m bridge is knocked off, never passes through ② a man stepping off at 5 m/s lands moving | **`bus-roof-bridge`** — 2 men on the roof of a bus passing under a low bridge: R `never` a man inside the bridge's solid | CE-3756 |
+| **CE-3764** | **a NAVAL body plan and the part cap** — decide 16 → more (replicated `PartDamage`) and the ship's / CB90's parts | ① a CB90 profile with a magazine part ② the cap decision recorded | — (rails) | — |
+| **CE-3765** | **a part in TWO zones** (C-9) — Turret (Firepower) + Magazine (Catastrophic) on one part | ① a tank's turret hit past the Firepower threshold is a firepower kill; past the Magazine threshold a brew-up ② `Wounds.Has` names the zone that passed | (CE-3752's) | — |
+| **CE-3766** | **ONE rides-with helper** (C-1) replacing the copies + the missed sites (raycast, drones, mines, flame, crush, avoidance) | one red-proved rail per site; a boarding enemy on the same deck is hit | (CE-3748's) | — |
+| **CE-3767** | ⚠ **a man on a STATIC bridge deck over deep water swims** (inferred from S3 — measure first, a rail) | ① a man on a laid bridge over 3 m of water is dry | — | — |
+| **CE-3768** | **paths, smoke, fire and sound INSIDE a moving frame**: a path to a point on a moving deck (underground E2, CE-3620 — CE-3759's walk to a door needs it); a smoke / fire volume inside a cabin moves with it; the hull occludes sound; a mine under a deck vehicle vs its riders | ① a man walks to a seat in a moving bus ② smoke in a moving bus stays in it ③ a burst under a truck reaches men on its bed only through the floor | **`bus-smoke`** — a smoke grenade inside a driving bus: R `never` the cloud outside the bus while it moves | CE-3620, CE-3747 |
+
+⇒ amended needs: **CE-3759** needs CE-3768 (paths on a deck); **CE-3749** carries C-4 / C-5 (the box, ground contact, closing refused); **CE-3746** carries C-6;
+**CE-3748** carries C-1 + C-2 (and CE-3766); **CE-3750** carries C-3 + C-7; **CE-3752** becomes data + CE-3765; **CE-3751** needs CE-3764; scenarios needing
+`aboard` need **CE-3612**; anything standing in walls needs **CE-3610**; anything on a split cluster or saved needs **CE-3611**.
 
 ## 6. Decisions — ✅ APPROVED as leaned (user `2026-12-21`: *"ok … the decisions are settled"*)
 
