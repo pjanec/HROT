@@ -197,7 +197,9 @@ def features(folder, terrain, world):
             cls = p.get("surface", "open")
             osm = {"forest": {"landuse": "forest"}, "water": {"natural": "water"}}.get(cls, {"landuse": "grass"})
             add("Polygon", [ring(r) for r in g["coordinates"]], {"hrot_kind": "surface", "class": cls, **osm, "name": p.get("label", ""),
-                                                               "thermal_class": by_surf.get(cls), **({"look": p["look"]} if p.get("look") else {})})
+                                                               "thermal_class": by_surf.get(cls), **({"look": p["look"]} if p.get("look") else {}),
+                                                               # U-40: a water body's kind (river / lake / pond / sea) and its still level (HROT W1, CE-13092)
+                                                               **{k: p[k] for k in ("water", "level", "depth", "slope") if p.get(k) is not None}})
         elif kind == "prism":
             add("Polygon", [ring(r) for r in g["coordinates"]], {"hrot_kind": "prism", "clutter": p.get("clutter", ""),
                                                                    "material": p.get("material", ""), "height": p.get("height"),

@@ -103,7 +103,10 @@ KITS = {"kits": [
                       aimYaw=list(W["swift_aft"]["yaw"]), aimPitch=list(W["swift_aft"]["pitch"]))],
      "seats": [seat("swift", "driver", (-560, 0, 140)),
                seat("swift", "gunner fwd", (-330, 0, 420)),
-               seat("swift", "gunner aft", (540, 0, 190), yaw=180)]},
+               seat("swift", "gunner aft", (540, 0, 190), yaw=180),
+               # HROT CE-13094: the M2 STATIONS operated from seats 1 / 2 (the UH-60 door-gun mechanism) - "station" seats seat no man
+               {"name": "station fwd", "loc": list(kit_pt("swift", W["swift_fwd"]["pivot"])), "rot": [0, 0, 0]},
+               {"name": "station aft", "loc": list(kit_pt("swift", W["swift_aft"]["pivot"])), "rot": [0, 180, 0]}]},
     {"kit": f"{V}/DA_Boat_CB90", "damageFxScale": 0.8, "engineDeck": list(kit_pt("sweden", (0, -1000, 360))),
      "turret": list(kit_pt("sweden", SE_RING)), "gun": list(kit_pt("sweden", SE_TRUN)), "turretTurn": 180,
      "muzzle": [round(0.65 * 430, 1), 0, round(0.65 * 51, 1)], "flashSize": 10,

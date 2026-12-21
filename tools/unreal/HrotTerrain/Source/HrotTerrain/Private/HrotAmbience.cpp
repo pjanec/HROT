@@ -266,3 +266,17 @@ void UHrotAmbiencePlayer::Tick(float Dt)
 	LoopsPlaying = Playing;
 	if (UAudioComponent* E = EventC.Get()) if (Now > EventUntil + 1.0 && !E->IsPlaying()) { Owned.Remove(E); EventC.Reset(); }
 }
+
+bool FHrotWeatherPick::SeaAt(const FVector2D& Pt, float& HeightM, float& PeriodS, float& FromDeg) const
+{
+	const FRow* Global = nullptr; const FRow* Region = nullptr;
+	for (const TPair<int32, FRow>& It : Rows)
+	{
+		if (It.Value.Outline.Num() < 3) { if (!Global) Global = &It.Value; }
+		else if (!Region && Inside(It.Value.Outline, Pt)) Region = &It.Value;
+	}
+	const FRow* R = Region ? Region : Global;
+	if (!R) return false;
+	HeightM = R->WaveHeightM; PeriodS = R->WavePeriodS; FromDeg = R->WaveFromDeg;
+	return true;
+}

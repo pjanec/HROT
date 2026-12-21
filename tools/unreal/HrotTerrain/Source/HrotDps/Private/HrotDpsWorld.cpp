@@ -31,6 +31,10 @@
 #include "HrotAnimal.h"
 #include "HrotRiding.h"
 #include "HrotPeopleLod.h"
+#include "HrotLadder.h"
+#include "HrotWaves.h"
+#include "Kismet/KismetMaterialLibrary.h"
+#include "Materials/MaterialParameterCollection.h"
 #include "Engine/DecalActor.h"
 #include "ProceduralMeshComponent.h"
 #include "Algo/Reverse.h"
@@ -968,6 +972,7 @@ void UHrotDpsWorld::OnWeather(const FHrotDpsSample& S)
 	if (!S.bAlive || !S.bValid) { Weather.Remove(D.Id); Count(TEXT("weather row ended")); ApplyWeather(); return; }
 	FHrotWeatherPick::FRow R;
 	R.Id = D.Id; R.FeatherM = D.FeatherM; R.WindSpeedMps = D.WindSpeedMps; R.PrecipMmPerHour = D.PrecipitationMmPerHour;
+	R.WaveHeightM = D.WaveHeightM; R.WavePeriodS = D.WavePeriodS; R.WaveFromDeg = D.WaveFromDeg;   // U-40 (DD-045)
 	const auto K = D.Precipitation;
 	R.bRain = K == SimNetGateway_Protocol_DdsPlayer_PrecipitationKindDrizzle || K == SimNetGateway_Protocol_DdsPlayer_PrecipitationKindRain ||
 		K == SimNetGateway_Protocol_DdsPlayer_PrecipitationKindSleet || K == SimNetGateway_Protocol_DdsPlayer_PrecipitationKindHail;
@@ -1216,6 +1221,13 @@ void UHrotDpsWorld::OnVehicleLook(const FHrotDpsSample& S)
 		Count(FString(TEXT("bridge layer ")) + Names[FMath::Min<int32>(Bl, 3)]);
 	}
 	E.BridgeLayer = Bl;
+	for (uint32 I = 0; I < D.Openings._length; ++I)   // U-39: opening 0 (the landing craft's ramp; an APC's is its opening 1, not drawn yet)
+		if (D.Openings._buffer[I].OpeningId == 0)
+		{
+			const auto& O = D.Openings._buffer[I];
+			if (!E.bHasOpening0 || O.TargetProgress != E.Open0Target) Count(O.TargetProgress > 0.5f ? TEXT("opening 0: lowering") : TEXT("opening 0: raising"));
+			E.bHasOpening0 = true; E.Open0Target = O.TargetProgress; E.Open0ChangedAt = O.ChangedAt; E.Open0Seconds = O.Seconds;
+		}
 	ApplyBridgeLayer(E);
 	ApplyDamage(E);
 }
@@ -1410,6 +1422,13 @@ void UHrotDpsWorld::OnPersonState(const FHrotDpsSample& S)
 	P.StanceChangedAt = D.StanceChangedAt; P.StanceSeconds = D.StanceSeconds;
 	P.Posture = uint8(D.Posture); P.Held = uint8(D.Held); P.Injury = uint8(D.Injury); P.Gesture = uint8(D.Gesture);
 	P.bInSeat = D.SeatVehicleId != 0; P.bSeatExposed = D.SeatExposed && !E.bNoDrawnSeat;   // live 2026-12-11: no drawn seat for him ⇒ inside (UpdateRiding)
+	{   // U-42 (DD-045): his crossing - the guide: take the FIRST LinkStart of a crossing (it may differ by float rounding between samples)
+		const uint8 K = uint8(D.LinkKind);
+		const FVector3d From(D.LinkFrom.X, D.LinkFrom.Y, D.LinkFrom.Z), To(D.LinkTo.X, D.LinkTo.Y, D.LinkTo.Z);
+		const bool bSame = K == P.LinkKind && From.Equals(P.LinkFrom, 1e-3) && To.Equals(P.LinkTo, 1e-3) && FMath::IsNearlyEqual(D.LinkDuration, P.LinkDuration, 1e-3f);
+		if (!bSame || K == 0) { P.LinkStart = D.LinkStart; if (K != 0) Count(K == HrotDpsPeople::LinkLadder ? TEXT("crossing: ladder") : TEXT("crossing: climb")); }
+		P.LinkKind = K; P.LinkFrom = From; P.LinkTo = To; P.LinkDuration = D.LinkDuration;
+	}
 	E.ActiveSlot = D.ActiveSlot;
 	E.bPersonBurning = D.Burning;
 	if (E.SeatVehicleId != D.SeatVehicleId || E.SeatIndex != D.SeatIndex)   // the drive check (2026-11-23): who sits where, on change only
@@ -1559,6 +1578,9 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 	// the play rate: a once-clip of a transition over its stated seconds; a gait by the speed over the clip's own; frozen while paused
 	float Rate = 1.f;
 	if (E.bRiding) Rate = 1.f;
+	else if (L.bCrossing && !L.bLoops && Base && E.Person.LinkDuration > 0) Rate = float(Base->GetPlayLength()) / E.Person.LinkDuration;   // U-42: a climb over its crossing
+	else if (L.bCrossing)   // U-42: a ladder - the climbing loop (Mixamo's, one hand-over-hand cycle ~0.8 m) slowed to HROT's 0.5 m/s rise; down = reversed (the guide)
+		Rate = (E.Person.LinkTo.Z < E.Person.LinkFrom.Z ? -1.f : 1.f) * (Base ? float(Base->GetPlayLength()) * 0.5f / 0.8f : 1.f);
 	else if (L.bTransition && !L.bLoops && Base && E.Person.StanceSeconds > 0) Rate = float(Base->GetPlayLength()) / E.Person.StanceSeconds;
 	else if (L.Gait != HrotDpsPeople::EGait::Idle && L.bLoops)
 	{
@@ -1592,6 +1614,18 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 			E.bThrowing = true;
 		}
 		else { E.ThrowAt = -1; E.bThrowing = false; }
+	}
+	if (L.bCrossing && E.Person.LinkKind == HrotDpsPeople::LinkLadder)   // U-42: on a ladder he faces the rungs - from the LOWER stand point toward the HIGHER one
+	{
+		const bool bUp = E.Person.LinkTo.Z >= E.Person.LinkFrom.Z;
+		const FVector3d Lo = bUp ? E.Person.LinkFrom : E.Person.LinkTo, Hi = bUp ? E.Person.LinkTo : E.Person.LinkFrom;
+		const double Dx = Hi.X - Lo.X, Dy = Hi.Y - Lo.Y;
+		if (Dx * Dx + Dy * Dy > 1e-4)   // ⚠ measured live (user: "his back facing the ladder"): a bare Unreal yaw skipped the contract mapping and the model's own
+		{                                // facing - the heading goes the SAME way Place() turns him: a contract orientation, ToUnreal, then MeshYaw
+			FQuat R = HrotDpsMotion::ToUnreal(FQuat4d(FVector3d::UnitZ(), FMath::Atan2(Dy, Dx)));
+			if (E.MeshYaw != 0) R = R * FQuat(FVector::UpVector, FMath::DegreesToRadians(E.MeshYaw));
+			A->SetActorRotation(R);
+		}
 	}
 	const bool bHide = L.bHidden && !E.bRiding;   // a rider is in an open seat: seen
 	if (A->IsHidden() != bHide) A->SetActorHiddenInGame(bHide);
@@ -2021,6 +2055,11 @@ void UHrotDpsWorld::OnBuildingPanels(const FHrotDpsSample& S)
 	}
 	for (uint32 I = 0; I < D.Vertices._length; ++I) B.Vertices.Add(FVector3d(D.Vertices._buffer[I].X, D.Vertices._buffer[I].Y, D.Vertices._buffer[I].Z));
 	for (uint32 I = 0; I < D.Triangles._length; ++I) B.Triangles.Add(D.Triangles._buffer[I]);
+	for (uint32 I = 0; I < D.Ladders._length; ++I)   // U-41 (DD-045): a template's ladders, a tunnel's shaft (on instance #0 of a cut building)
+	{
+		const auto& Q = D.Ladders._buffer[I];
+		B.Ladders.Add({ FVector3d(Q.Foot.X, Q.Foot.Y, Q.Foot.Z), double(Q.TopZ), double(Q.FacingX), double(Q.FacingY) });
+	}
 	BuildingPanels.Add(Key, MoveTemp(B));
 	PartsChangedAt = RealNow();
 	Count(TEXT("building panels"));
@@ -2296,9 +2335,23 @@ void UHrotDpsWorld::TickParts(double)
 	// doorway is open; DD-041's leaves are built for the terrain's houses only)
 	int32 PanelWalls = 0, PanelOpenings = 0, PanelWalks = 0;
 	auto WallSec = [](const FString& M) { return (M == TEXT("log-earth") || M == TEXT("timber")) ? 5 : M == TEXT("brick") ? 6 : M == TEXT("concrete") ? 7 : 8; };
+	int32 PanelLadders = 0;
 	for (const TPair<FString, FBuildingIn>& It : BuildingPanels)
 	{
 		const FBuildingIn& Bd = It.Value;
+		for (const FLadderIn& Ld : Bd.Ladders)   // U-41 (DD-045): rails and rungs against the wall, the metal frame look (one ladder shape, HrotLadder.h)
+		{
+			double Half = 0.15;   // the wall it stands on: the panel whose line passes through its foot (else a 0.3 m wall)
+			for (const FPanelIn& P : Bd.Panels)
+			{
+				const FVector2d E2 = P.B - P.A; const double L2 = E2.SizeSquared();
+				if (L2 < 1e-6 || Ld.Foot.Z < P.Base - 0.5 || Ld.Foot.Z > P.Top) continue;
+				const double U = FMath::Clamp(FVector2d::DotProduct(FVector2d(Ld.Foot.X, Ld.Foot.Y) - P.A, E2) / L2, 0.0, 1.0);
+				if (FVector2d::Distance(P.A + E2 * U, FVector2d(Ld.Foot.X, Ld.Foot.Y)) < 0.1) { Half = FMath::Max(double(P.Thickness), 0.05) * 0.5; break; }
+			}
+			HrotLadder::Fixed(Ld.Foot, Ld.TopZ, Ld.FacingX, Ld.FacingY, Half, [&](const FVector3d& A, const FVector3d& B, const FVector3d& C, const FVector3d& Dd) { Quad(Sec[10], A, B, C, Dd); });
+			++PanelLadders;
+		}
 		for (const FPanelIn& P : Bd.Panels)
 		{
 			const FVector2d E2 = P.B - P.A; const double L = E2.Size();
@@ -2403,8 +2456,8 @@ void UHrotDpsWorld::TickParts(double)
 	PartsActor = A;
 	for (const TPair<FString, FPartIn>& It : TerrainParts)
 		if (It.Value.Template == TEXT("bunker") && !BuriedOwners.Contains(It.Key) && !Paneled.Contains(It.Key)) { FString Key = It.Key; Key.RemoveFromEnd(TEXT("/0")); DressBunker(A, Key, It.Value); }
-	UE_LOG(LogHrotDpsWorld, Display, TEXT("terrain parts: %d drawn, %d triangles (%d net parts, %d torn bays, %d bunkers, %d buried volumes, %d buried buildings); building panels: %d samples, %d labels, %d walls, %d openings, %d walkables"),
-		TerrainParts.Num(), Tris, Nets, Torn, Bunkers, Buried, BuriedOwners.Num(), BuildingPanels.Num(), Paneled.Num(), PanelWalls, PanelOpenings, PanelWalks);
+	UE_LOG(LogHrotDpsWorld, Display, TEXT("terrain parts: %d drawn, %d triangles (%d net parts, %d torn bays, %d bunkers, %d buried volumes, %d buried buildings); building panels: %d samples, %d labels, %d walls, %d openings, %d walkables, %d ladders"),
+		TerrainParts.Num(), Tris, Nets, Torn, Bunkers, Buried, BuriedOwners.Num(), BuildingPanels.Num(), Paneled.Num(), PanelWalls, PanelOpenings, PanelWalks, PanelLadders);
 	Count(TEXT("terrain parts drawn"));
 }
 
@@ -2601,6 +2654,42 @@ void UHrotDpsWorld::OnCloud(const FHrotDpsSample& S)
 	if (C.Radius <= 0) { Count(TEXT("cloud")); UE_LOG(LogHrotDpsWorld, Display, TEXT("cloud %d: kind %d, r %.1f m, h %.1f m, sight %.2f, %.0f s"), D.CloudId, int32(D.Kind), D.Radius, D.Height, D.SightTransmittance, D.Seconds); }
 	C.Kind = uint8(D.Kind); C.SimTime = D.SimTime; C.BornAt = D.BornAt; C.Centre = V3(D.Centre);
 	C.Drift = FVector3f(D.Drift.X, D.Drift.Y, D.Drift.Z); C.Radius = D.Radius; C.Height = D.Height; C.Sight = D.SightTransmittance; C.Seconds = D.Seconds;
+}
+
+void UHrotDpsWorld::TickOpenings(double SimNow)
+{
+	for (TPair<int32, FEnt>& It : Ents)
+	{
+		FEnt& E = It.Value;
+		if (!E.bHasOpening0) continue;
+		AHrotVehicle* V = Cast<AHrotVehicle>(E.Actor.Get());
+		if (!V) continue;
+		const double F = E.Open0Seconds > 0 ? FMath::Clamp((SimNow - E.Open0ChangedAt) / E.Open0Seconds, 0.0, 1.0) : 1.0;
+		const float P = float(FMath::Lerp(1.0 - E.Open0Target, double(E.Open0Target), F));   // HROT's VehicleOpenings.Progress
+		if (FMath::Abs(P - E.Open0Shown) < 0.002f) continue;
+		E.Open0Shown = P;
+		V->SetOpen(P);
+	}
+}
+
+void UHrotDpsWorld::TickWaves(double SimNow)
+{
+	static UMaterialParameterCollection* Mpc = HrotLoadRooted<UMaterialParameterCollection>(TEXT("/Game/Hrot/Water/MPC_HrotWaves.MPC_HrotWaves"));
+	UWorld* W = GetWorld();
+	if (!Mpc || !W) return;
+	UHrotShotRenderer* R = UHrotShotRenderer::Get(W);
+	const FVector E = UnrealToEnuM(R ? R->ViewLocation() : OriginCm);
+	HrotWaves::FSea Sea;
+	float H = 0, P = 0, F = 0;
+	if (Weather.SeaAt(FVector2D(E.X, E.Y), H, P, F)) Sea = { double(H), double(P), double(F) };
+	HrotWaves::FGpuTrain G[3];
+	const int32 N = HrotWaves::GpuTrains(Sea, SimNow, OriginCm, G);
+	static const FName Names[3] = { TEXT("Train0"), TEXT("Train1"), TEXT("Train2") };
+	for (int32 I = 0; I < 3; ++I)
+		UKismetMaterialLibrary::SetVectorParameterValue(W, Mpc, Names[I], FLinearColor(G[I].DirU.X, G[I].DirU.Y, G[I].KCm, G[I].AmpCm));
+	UKismetMaterialLibrary::SetVectorParameterValue(W, Mpc, TEXT("Phase"), FLinearColor(G[0].PhaseNow, G[1].PhaseNow, G[2].PhaseNow, 0.f));
+	const FString Shown = N ? FString::Printf(TEXT("%.2f m from %.0f deg, period %.2f s"), H, F, HrotWaves::ResolvedPeriod(Sea)) : TEXT("flat");
+	if (Shown != WavesShown) { WavesShown = Shown; UE_LOG(LogHrotDpsWorld, Display, TEXT("sea: %s"), *Shown); Count(N ? TEXT("sea: waves") : TEXT("sea: flat")); }
 }
 
 void UHrotDpsWorld::TickClouds(double SimNow, float Dt)
@@ -2845,7 +2934,7 @@ void UHrotDpsWorld::Tick(float)
 		ApplyFlight(E, float(Dt));
 		if (E.bJet || E.JetComp.IsValid() || E.bPersonBurning != E.bShownBurning || (!E.bFlamerLook && E.bHasPerson && !E.bFlamerChecked)) { ApplyFlame(E); E.bFlamerChecked = true; }
 	}
-	{ CSV_SCOPED_TIMING_STAT(HrotDps, StreamsSpots); DrawStreams(Placed); TickSpots(Placed); TickWallMarks(Placed); TickHouseFires(Placed); TickClouds(Placed, float(Dt)); }
+	{ CSV_SCOPED_TIMING_STAT(HrotDps, StreamsSpots); DrawStreams(Placed); TickSpots(Placed); TickWallMarks(Placed); TickHouseFires(Placed); TickClouds(Placed, float(Dt)); TickWaves(Placed); TickOpenings(Placed); }
 	TickFlyOuts(R);
 	{ CSV_SCOPED_TIMING_STAT(HrotDps, Movers); TickMovers(R); }
 	{ CSV_SCOPED_TIMING_STAT(HrotDps, Gizmos); SendGizmoView(R);   // U-18z
@@ -3003,6 +3092,13 @@ void UHrotDpsWorld::DefaultLife()
 	// backhoe loader (scripts/unreal/hrot_jcb_materials.py), scaled to 8 m (8.0 x 3.9 x 3.45 m), weathered yellow; the Fab "Clarkair" was measured
 	// unusable (a photoscanned WWII wreck lying on its side)
 	if (!KitsByType.Contains(112)) KitsByType.Add(112, Kit(TEXT("DA_Dozer_JCB")));
+	// U-39 — HROT's BOATS (CE-13094, NOTE_Backend_To_UnrealIg_Boat_Types): 124 Swift (PCF), 125 CB90, 126 landing craft (LCM, its ramp = opening 0),
+	// 127 speedboat - the kits' frame is HROT's (mid-length, mid-beam, the water line); seats in HROT's order
+	auto Boat = [](const TCHAR* Name) { return TSoftObjectPtr<UHrotVehicleKit>(FSoftObjectPath(FString::Printf(TEXT("/Game/Hrot/Vehicles/Boats/%s.%s"), Name, Name))); };
+	if (!KitsByType.Contains(124)) KitsByType.Add(124, Boat(TEXT("DA_Boat_Swift")));
+	if (!KitsByType.Contains(125)) KitsByType.Add(125, Boat(TEXT("DA_Boat_CB90")));
+	if (!KitsByType.Contains(126)) KitsByType.Add(126, Boat(TEXT("DA_Boat_LandingCraft")));
+	if (!KitsByType.Contains(127)) KitsByType.Add(127, Boat(TEXT("DA_Boat_Speed")));
 	if (!KitsByDomain.Contains(TEXT("Air"))) KitsByDomain.Add(TEXT("Air"), Kit(TEXT("DA_Air_F16")));   // any other aircraft
 	if (CarKits.Num() == 0)
 		for (const TCHAR* N : { TEXT("DA_City_vehicle02_Car"), TEXT("DA_City_vehicle03_Car"), TEXT("DA_City_vehicle05_Car"), TEXT("DA_City_vehicle06_Car") })
@@ -3479,9 +3575,11 @@ void UHrotDpsWorld::OnObstacle(const FHrotDpsSample& S)
 	if (!S.bAlive || !S.bValid) return;   // its removal comes with the entity's own dispose (Forget: breached or just gone)
 	FEnt& E = Ents.FindOrAdd(D.EntityId);
 	const FVector Size(FMath::Max(D.Length, 0.1f), FMath::Max(D.Width, 0.1f), FMath::Max(D.Height, 0.1f));
-	if (E.bObstacle && E.ObstacleSize.Equals(Size, 0.01)) return;
+	const FVector3d Foot(D.LadderFoot.X, D.LadderFoot.Y, D.LadderFoot.Z), Top(D.LadderTop.X, D.LadderTop.Y, D.LadderTop.Z);
+	if (E.bObstacle && E.ObstacleSize.Equals(Size, 0.01) && E.bLadderLinked == D.LadderLinked && E.LadderFoot.Equals(Foot, 1e-3) && E.LadderTop.Equals(Top, 1e-3)) return;
 	E.bObstacle = true;
 	E.ObstacleSize = Size;
+	E.bLadderLinked = D.LadderLinked; E.LadderFoot = Foot; E.LadderTop = Top;   // U-41: re-sent when the world changes the answer
 	E.ObstacleShownDamage = 255;
 	if (AActor* A = E.Actor.Get()) { A->Destroy(); E.Actor.Reset(); }   // re-sized: rebuilt
 	E.DrawnAs.Reset();
@@ -3525,6 +3623,32 @@ AActor* UHrotDpsWorld::SpawnObstacle(int32 Id, FEnt& E, const FTransform& At)
 		Paint(C, Col);
 		C->RegisterComponent();
 	};
+	if (E.TypeId == 8827)   // U-41 (DD-045): a PLACED LADDER (TKB 8827, DIS 5.1.0.5.201) - not a box: rails and rungs (HrotLadder.h)
+	{
+		UProceduralMeshComponent* M = NewObject<UProceduralMeshComponent>(A, TEXT("Ladder"));
+		M->SetupAttachment(Root);
+		M->SetUsingAbsoluteLocation(true); M->SetUsingAbsoluteRotation(true); M->SetUsingAbsoluteScale(true);   // its vertices are WORLD points (HROT's ends)
+		M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		TArray<FVector> V; TArray<int32> T; TArray<FVector> Nm; TArray<FVector2D> UV;
+		auto Quad = [&](const FVector3d& Pa, const FVector3d& Pb, const FVector3d& Pc, const FVector3d& Pd)
+		{
+			const FVector U[4] = { HrotDpsMotion::ToUnreal(Pa, OriginCm), HrotDpsMotion::ToUnreal(Pb, OriginCm), HrotDpsMotion::ToUnreal(Pc, OriginCm), HrotDpsMotion::ToUnreal(Pd, OriginCm) };
+			const FVector Nr = FVector::CrossProduct(U[2] - U[0], U[1] - U[0]).GetSafeNormal();
+			const int32 B0 = V.Num();
+			for (const FVector& X : U) { V.Add(X); Nm.Add(Nr); UV.Add(FVector2D(X.X / 100.0, X.Z / 100.0)); }
+			T.Append({ B0, B0 + 1, B0 + 2, B0, B0 + 2, B0 + 3, B0, B0 + 2, B0 + 1, B0, B0 + 3, B0 + 2 });   // both windings: thin parts seen from any side
+		};
+		const FVector Fwd = At.GetRotation().GetForwardVector();   // its heading = the climber's facing (toward the wall)
+		HrotLadder::Placed(E.bLadderLinked, E.LadderFoot, E.LadderTop, E.Shown.P, Fwd.X, -Fwd.Y, E.ObstacleSize.Z, Quad);
+		M->CreateMeshSection(0, V, T, Nm, UV, TArray<FColor>(), TArray<FProcMeshTangent>(), false);
+		if (UMaterialInterface* Mt = HrotLoadRooted<UMaterialInterface>(TEXT("/Game/Hrot/M_HrotFrame.M_HrotFrame"))) M->SetMaterial(0, Mt);
+		M->RegisterComponent();
+		A->SetActorLabel(FString::Printf(TEXT("DPS_Ladder_%d"), Id));
+		Count(E.bLadderLinked ? TEXT("ladder placed: linked") : TEXT("ladder placed: leaning"));
+		UE_LOG(LogHrotDpsWorld, Display, TEXT("placed ladder %d: %s, reach %.1f m, foot (%.2f, %.2f, %.2f) top (%.2f, %.2f, %.2f)"), Id, E.bLadderLinked ? TEXT("linked") : TEXT("leaning"),
+			E.ObstacleSize.Z, E.LadderFoot.X, E.LadderFoot.Y, E.LadderFoot.Z, E.LadderTop.X, E.LadderTop.Y, E.LadderTop.Z);
+		return A;
+	}
 	const TCHAR* Cube = TEXT("/Engine/BasicShapes/Cube.Cube");
 	const TCHAR* Cylinder = TEXT("/Engine/BasicShapes/Cylinder.Cylinder");
 	// the kind by HROT's obstacle type (Entity.TypeId) until Obstacle carries one (asked, NOTE_UnrealIg_To_UiIntegration_Roadblocks_Needs.md #2)
