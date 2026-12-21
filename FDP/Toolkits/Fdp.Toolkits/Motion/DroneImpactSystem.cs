@@ -39,6 +39,27 @@ namespace Fdp.Toolkit.Motion
         [Fdp.Core.WorldDerived("the drones that burst on the last pass, torn down on this one")]
         private readonly System.Collections.Generic.List<Entity> _burst = new();
 
+        /// <summary>⭐ <c>CE-13082</c> — the posed boxes of the body a burst met (grown never: a vehicle kit's maximum), for the part rule.</summary>
+        [Fdp.Core.WorldDerived("scratch for the part a burst met, refilled per hit")]
+        private readonly Fdp.Toolkit.Physics.BodyParts.BodyBox[] _boxes = new Fdp.Toolkit.Physics.BodyParts.BodyBox[Fdp.Toolkit.Physics.BodyParts.VehicleBody.MaxBoxes];
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13082</c> (📄 docs/designs/modern-front/DESIGN_Drone_War_Behaviours.md §14.3 DW-19) — the PART a drone's burst met: its own flight line, from
+        /// <see cref="PartLeadM"/> before the contact point into the body, through the ONE part rule a bullet uses (<see cref="Fdp.Toolkit.Physics.BodyParts.BodyPartRay.TryHit"/>) —
+        /// so a burst low on a tank's side lands on its running gear and one on the rear deck on its engine, and the Health owner adds it to that part (PartDamage).
+        /// 📐 Measured before: the burst named no part, so a drone never damaged a part at all (only the total).
+        /// </summary>
+        public static bool PartMet(EntityRepository repo, Entity body, Vector3 at, Vector3 travel, Span<Fdp.Toolkit.Physics.BodyParts.BodyBox> scratch, out Fdp.Toolkit.Physics.BodyParts.BodyPartHitResult part)
+        {
+            part = default;
+            if (body.IsNull || travel.LengthSquared() < 1e-8f) return false;
+            var dir = Vector3.Normalize(travel);
+            return Fdp.Toolkit.Physics.BodyParts.BodyPartRay.TryHit(repo, body, at - dir * PartLeadM, at + dir * PartThroughM, scratch, out part, out _);
+        }
+
+        /// <summary>⭐ CE-13082 — how far before the contact point the part ray starts, and how far into the body it reaches (m): a contact radius ahead, a hull's depth in.</summary>
+        public const float PartLeadM = 1.5f, PartThroughM = 6f;
+
         /// <summary>⭐ CE-3580 — drones this node tore down after their burst (rails, diagnostics).</summary>
         [field: Fdp.Core.WorldDerived("diagnostic counter")]
         public long Spent { get; private set; }
@@ -139,10 +160,12 @@ namespace Fdp.Toolkit.Motion
                     {
                         long ammo = unchecked((long)mount.AmmoGuid);
                         var (pen, dmg) = CombatTkb.RoundOf(repo, mount, ammo);
+                        bool onPart = PartMet(repo, hit, at, v, _boxes, out var met);   // ⭐ CE-13082 — the part its flight line met
                         repo.Bus.Publish(new DetonationNotification
                         {
                             Shooter = d, Target = hit, HitX = at.X, HitY = at.Y, HitZ = at.Z, Penetration = pen, Damage = dmg, Ammo = ammo,
                             TravelX = v.X, TravelY = v.Y, TravelZ = v.Z,
+                            HasBodyPart = onPart ? (byte)1 : (byte)0, BodyPart = onPart ? met.Part : (byte)0, Face = onPart ? (byte)met.Face : (byte)0,
                         });
                         _burst.Add(d);   // ⭐ CE-3580 — it is its warhead: torn down on the next pass
                     }
