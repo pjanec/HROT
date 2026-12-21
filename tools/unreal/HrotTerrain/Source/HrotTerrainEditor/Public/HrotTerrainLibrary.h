@@ -37,6 +37,14 @@ public:
 		FVector LocationCm, FVector ScaleCm, const FString& Label);
 
 	/**
+	 * U-40: writes new heights into an EXISTING landscape (its whole extent, in its current edit layer), keeping its transform — HROT's ground
+	 * changed (W1: a water body's bed carved) and the level around it stays. The file is SizeX × SizeY uint16 in the landscape's own encoding
+	 * (the north row first, as ImportHeights takes it). @return the number of posts that changed, or -1 (the reason is logged)
+	 */
+	UFUNCTION(BlueprintCallable, Category = "HROT|Terrain")
+	static int32 ReplaceHeights(ALandscape* Landscape, const FString& R16Path, int32 SizeX, int32 SizeY);
+
+	/**
 	 * Spawns one actor holding a hierarchical instanced mesh with every instance of a scatter file — trees, bushes, rocks
 	 * (scripts/terrain-to-unreal.py writes it from OUR forest / open areas).
 	 * @param BinPath  little-endian float32 records of 6: X, Y, Z (Unreal cm, the base of the instance), yaw (degrees), width scale, height scale

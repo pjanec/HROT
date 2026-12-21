@@ -834,6 +834,8 @@ void UHrotDpsWorld::OnImpact(const FHrotDpsSample& S)
 		}
 	// the puff comes as an Effect (HROT's one rule); the impact adds what only the surface knows: its sound and, near the view, the
 	// chips / dust of Lyra's impact system (the shot renderer's budget)
+	// U-45: a round into WATER - its splash comes as the Effect; no stone chips and no hard hit sound (the library has no water hit yet)
+	if (D.Surface == SimNetGateway_Protocol_DdsPlayer_EffectSurfaceWater) { Count(TEXT("impact on water")); return; }
 	if (R)
 	{
 		// U-18n: the surface's own hit (metal, armour, stone, wood, glass, flesh) from the IG's library, else Lyra's default
@@ -1066,6 +1068,13 @@ void UHrotDpsWorld::OnEffect(const FHrotDpsSample& S)
 	{
 		const EBlastLook Look = BlastLookOf(D.EffectType, D.Size);
 		const bool bOnMetal = D.Surface == SimNetGateway_Protocol_DdsPlayer_EffectSurfaceVehicle;
+		// U-45: on WATER (HROT's surface) a splash instead of dust; a larger blast keeps its own fire and sound above it
+		if (D.Surface == SimNetGateway_Protocol_DdsPlayer_EffectSurfaceWater && R)
+		{
+			R->AddSplash(At, D.Size * (Look == EBlastLook::Puff ? PuffSizeScale : 1.f));
+			Count(TEXT("splash"));
+			if (Look == EBlastLook::Puff || Look == EBlastLook::Dust) return;
+		}
 		if (Look == EBlastLook::Puff || Look == EBlastLook::Dust)
 		{
 			if (!R) return;

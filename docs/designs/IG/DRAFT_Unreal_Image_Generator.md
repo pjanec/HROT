@@ -1107,6 +1107,10 @@ formula evaluated from the weather row; nothing per frame crosses the wire, and 
 | ⭐ the shoal (last 3 m) and the sea / lake rule are per VERTEX (UV1, the existing tile trailer) | HROT: a beach is flat; a river and a pond never wave; ⛔ no C++ change to the tile reader |
 | ⭐ a body with a level is FLAT at it | 📐 measured `coast`: every water vertex at 0.0 m; ⛔ SUPERSEDED for such bodies: U-19h's sheet `lift` m over the DEM (the DEM was the water's surface before W1) |
 | `coast` imported in HROT-live (`hrot-terrain-import`, 62 s, navmesh 9000 tiles), `hrot-ig-export all`, the look level `coast_look` | core 2001² at 1 m + HROT's band; 4 water bodies → 22 tiles, 777 k triangles |
+| ⭐ Štěchovice (user `2026-12-21`: *"river bed and small waves … also on the river in stechovice"*): HROT's importer (revision 7, the same that re-imports it on first use) into a scratch folder, 591 s; `terrain-to-unreal.py` → `hrot_water_mesh.py` → `hrot_add_water.py` with `heights` | 📐 14 beds carved (992 k posts); levels 198.5–200.4 m on the Vltava; depth p50 3–4.8 m, max 8.2 m; 39 tiles |
+| ⭐ the bed goes INTO the existing level (`HrotTerrainLibrary::ReplaceHeights`, the landscape's own encoding, its transform kept; the U-29 core export's grid, HROT's posts at +40 m) | ⛔ no look-level rebuild (buildings, roads, bridges, trees untouched); 📐 the core matched HROT's pre-W1 heights to 2 mm; the U-29 range starts at 151.7 m, so the whole bed fits (992 k posts changed, none clamped) |
+| ⚠ found: since the U-29 rebuild (`2026-12-19`) the level had NO water sheets (`hrot_add_water` was not re-run) — the river was the ground material's dark tint, a still mirror | the sheets are back: flat at HROT's levels, `M_HrotWaterWaves` (HROT's waves on its lakes, the wind's ripples everywhere) |
+| ✅ live (`ig-stech-river`, local: a speedboat on the Vltava 28 m off the east bank, 3 riflemen; 0.3 m sea, wind 7 m/s): HROT's waves and the ripples on the river, over the side, swim, wade, ashore, back, all three seated again | ⛔ HROT's data, drawn as sent ([CE-12035](../../blueprints/batches/NOTE_UnrealIg_To_Terrain_Stechovice_Water_Beds.md)): ① the carve cuts the dry bank inside the OSM polygon — a 4–5 m wall along the west bank (my ground material paints it with the water tint: streaks); ② `lake 0` / `river 10` overlap, 22 cm apart — a straight step across the water |
 
 | ⏳ open | |
 |---|---|
@@ -1182,6 +1186,29 @@ wave graph as the water (shared module), so foam and water cannot disagree.*
 | ⚠ limits | a rigid V: it does not curve with a turn and does not persist (step 2 would paint a fading foam map); the material always applies the waves (a river with a sea state set would lift it - not met yet) |
 
 ✅ Live (`ig-boat-wake`, local: a speedboat at 8 m/s across coast's bay, a swimmer ashore; 0.6 m sea): the V seen from above and the side, the swimmer's short trail.
+
+## ⭐ U-45 Splashes — a round or a blast into water *(unreal-ig, `2026-12-21`; build-state: BUILT, live ⏳ — HROT never sends it yet, CE-12034)*
+
+🔒 User `2026-12-21`: *"And splash particle effect when a bullet hits the water surface?"*
+
+```mermaid
+graph LR
+  B["HROT BallisticsSystem: the round stops in the GROUND (since W1: the bed)"] -->|"⛔ today: Surface Ground, under the water"| E["Effect / Impact (DPS)"]
+  B -.->|"CE-12034 asked: at WaterSurface.HeightAt, Surface Water"| E
+  E -->|"Surface Water"| W["UHrotDpsWorld::OnEffect"]
+  W --> R["UHrotShotRenderer::AddSplash: spray thrown up, falling to the water; a ring of mist"]
+  E -->|"Impact, Surface Water"| I["UHrotDpsWorld::OnImpact: no stone chips, no hard hit sound"]
+```
+
+*What the picture shows: the splash hangs on HROT's surface value alone — the IG never compares HROT's point with its own water, so until
+backend reports water the river stays silent (the dotted edge).*
+
+| | as built |
+|---|---|
+| look | 7 spray clusters thrown up (peak ≈ 0.5 + 1.1 × size m: a rifle round ~1 m, a mortar ~9 m), sinking back, never below the water; 8 mist puffs spreading on it — the shot renderer's puffs (one instanced mesh, the dust puff's cost) |
+| a bigger blast | the splash, then its own fire and sound above it |
+| ⚠ sound | the library has no water hit — a water impact is silent for now |
+| ⚠ HROT | [NOTE_UnrealIg_To_Backend_Rounds_Into_Water](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Rounds_Into_Water.md) (CE-12034) |
 
 ## ⭐ Filming terrains — `demo-city-green`: parks, paths and greenery as HROT data *(unreal-ig, `2026-12-11`; build-state: BUILT)*
 
