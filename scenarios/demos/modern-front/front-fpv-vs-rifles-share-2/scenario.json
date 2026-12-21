@@ -1,0 +1,167 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "city-battle",
+  "description": "What: CE-13081 (DW-13 calibration, Drone_War \u00a713.7) \u2014 variant 2 of 5: an FPV (TKB 403, fibre) dives from 460 m at 60 m, approaching from bearing 162\u00b0, on four Blue riflemen standing in the open at (960, 60). The riflemen fire at a drone only once it ATTACKS them and only inside a small arm's drone reach (CE-13029, R-4420). Judge: OUTCOME BAND over the 5 variants \u2014 the defenders down the FPV in 10\u201340 % of runs (R-3130: an outcome band informs, it never blocks). \u26d4 No dodge is added: if the share is off, the report names the input (AirFactor, the dive's commit 0.7 s + operator delay 0.4 s, R-4420's reach). Check: python3 scripts/outcome-band.py \"the defenders down the FPV\" 0.10 0.40 front-fpv-vs-rifles-share-1,front-fpv-vs-rifles-share-2,front-fpv-vs-rifles-share-3,front-fpv-vs-rifles-share-4,front-fpv-vs-rifles-share-5"
+ },
+ "entities": {
+  "f1308100-0000-4000-8002-000000000001": {
+   "SimTransform": {
+    "Position": [
+     960.0,
+     60.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Rifleman 1",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Roe": {
+    "Fire": "FireAtWill",
+    "Reactions": "StayOnTask",
+    "SetBy": "Operator",
+    "ForceLevel": "Lethal"
+   }
+  },
+  "f1308100-0000-4000-8002-000000000002": {
+   "SimTransform": {
+    "Position": [
+     966.0,
+     62.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Rifleman 2",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Roe": {
+    "Fire": "FireAtWill",
+    "Reactions": "StayOnTask",
+    "SetBy": "Operator",
+    "ForceLevel": "Lethal"
+   }
+  },
+  "f1308100-0000-4000-8002-000000000003": {
+   "SimTransform": {
+    "Position": [
+     955.0,
+     64.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Rifleman 3",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Roe": {
+    "Fire": "FireAtWill",
+    "Reactions": "StayOnTask",
+    "SetBy": "Operator",
+    "ForceLevel": "Lethal"
+   }
+  },
+  "f1308100-0000-4000-8002-000000000004": {
+   "SimTransform": {
+    "Position": [
+     962.0,
+     54.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Rifleman 4",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Roe": {
+    "Fire": "FireAtWill",
+    "Reactions": "StayOnTask",
+    "SetBy": "Operator",
+    "ForceLevel": "Lethal"
+   }
+  },
+  "f1308100-0000-4000-8002-000000000009": {
+   "SimTransform": {
+    "Position": [
+     522.5,
+     202.1,
+     60
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 403
+   },
+   "EntityInfo": {
+    "Name": "Drone",
+    "ForceId": "Hostile"
+   },
+   "Behavior": {
+    "Name": "AirPlatformAttack",
+    "Params": {
+     "Target": "f1308100-0000-4000-8002-000000000001"
+    },
+    "Origin": "Superior"
+   }
+  }
+ }
+}

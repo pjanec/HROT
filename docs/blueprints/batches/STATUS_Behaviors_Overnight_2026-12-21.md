@@ -25,7 +25,7 @@ provide their own fixes and features which unlocks what you need."*
 | 7 | CE-13030 — SkyWatch | ⏸ decision (below) |
 | 8 | CE-13031 — the recon drone extended | ✅ built — `DroneRecon` Follow · Linger · Evade (known jammer) · ReturnHome at 20 %; rails `CE13031_*` ×4 |
 | 9 | CE-13033 — the bomber raid | ✅ built — `DroneBomberRaid` (still targets, drops until the rack is empty, home to re-arm), rail `CE13033_*` |
-| 10 | CE-13081 — the FPV-vs-rifles calibration | queued |
+| 10 | CE-13081 — the FPV-vs-rifles calibration | ⚠ built; band measured **0 of 5** (outside 10–40 %) — decision below |
 | 11 | CE-2597 rest — the Orbit Truck survives the UH-60's door guns | queued |
 | 12 | CE-13085 — the drone strike play (DW-20…22) — added: CE-13089 needs it | ✅ built (+ CE-13084's pure plan; the dive's aim part waits for backend's CE-13082 part 2) |
 | 13 | CE-13086 — the control model's reads (DW-23, DW-25) | ✅ built (recognition not — no decoys exist) |
@@ -48,6 +48,20 @@ in `SensorMemoryStage.Observe`).
 
 ⛔ Not built: ① is a perception-model choice with a recorded component, and the answer is what makes the behaviour mean anything. Without ① SkyWatch
 is cosmetic. Reply "approved" (or change ①) and it is built next.
+
+### ⏸ CE-13081 — the FPV-vs-rifles band is 0 %, not 10–40 %: which input moves it?
+
+📐 `python3 scripts/outcome-band.py "the defenders down the FPV" 0.10 0.40 front-fpv-vs-rifles-share-1,…,-5` (behaviors `16cde5b0e2`). Four Blue
+riflemen in the open; one FPV dives from 460 m on one of them, from 5 bearings. **In 0 of 5 runs did any rifleman even FIRE at it** (the
+`fire at the FPV` row is red in all five). ⛔ Per the handoff, no dodge was added.
+
+| the input | why it decides | lean |
+|---|---|---|
+| ⭐ R-4420's reach for a small arm against a drone: **20 m** | the FPV dives at ~30 m/s, so it is inside 20 m for ~0.7 s, less than a man's reaction (the acquisition delay plus the aim). ⛔ assumed, not probed | ⭐ widen a rifle's reach against a drone ATTACKING him to ~50 m (its last ~1.7 s) — the research's ~25 % small-arms success (L74) needs some chance. ⚠ R-4420 is your ruling (*"almost impossible to hit at larger distances"*) |
+| the dive's 0.4 s + 0.7 s | they set when the line is fixed, not when it is in reach | keep |
+| `AirFactor` (the hit chance on a small flyer) | moot until anyone fires | keep |
+
+Reply with the reach (or "keep 0 %") and it is re-run; the scenarios and the script are committed either way.
 
 ### 🔎 `front-trench-occupy` — measured `2026-12-21` 22:50 (probe, behaviors HEAD `16cde5b0e2`)
 
