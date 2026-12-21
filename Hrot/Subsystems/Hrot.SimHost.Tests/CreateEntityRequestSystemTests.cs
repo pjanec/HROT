@@ -413,6 +413,41 @@ namespace Hrot.SimHost.Tests
         /// (the launcher, for his carry station — seat 1), and once the preset fills it the launcher rides on his back, HE controls it
         /// (it fires carried) and it can fire. The first soldier preset with a weapon on his back.
         /// </summary>
+        /// <summary>
+        /// ⭐⭐ <c>CE-2596</c> (user 2026-12-21, point 1) — the BODY capabilities are always the type's: a rifleman (200) loaded with a capability
+        /// list saved before his type had a body with stances (<c>CanMove, CanShoot, CanInteract</c>) spawns able to change stance and aim; the
+        /// authored flags stay as saved (a list without CanMove keeps him unable to move). 📐 33 scenarios froze their men upright. 🔴 Red-proof:
+        /// drop the OR in CreateEntityRequestSystem ⇒ no CanChangeStance ⇒ red.
+        /// </summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CE2596_ASavedCapabilityList_GetsTheTypesBodyCapabilities_KeepsItsAuthoredOnes(bool canMove)
+        {
+            var tkb = Hrot.Map.Common.HrotEnvironment.CreateTkb();
+            var repo = CreateWorld();
+            var source = new StubRequestSource();
+            var saved = Fdp.Toolkit.Behavior.Components.ActorCapabilities.CanShoot | Fdp.Toolkit.Behavior.Components.ActorCapabilities.CanInteract
+                      | (canMove ? Fdp.Toolkit.Behavior.Components.ActorCapabilities.CanMove : 0);
+            source.Enqueue(new EntityCreationRequest
+            {
+                RequestId = Guid.NewGuid(), OwnerAppInstanceId = LocalNodeId, TkbType = (Fdp.Core.TkbTypeId)(Hrot.Map.Common.TkbEntityTypes.Infantry_Rifleman),
+                DisType = ValidDisType, PreAllocatedNetworkId = 903,
+                InitialComponents = new List<object> { new EntityInfo { Name = "R1", ForceId = ForceId.Friend },
+                                                       new Fdp.Toolkit.Behavior.Components.ActorCapabilityState { Capabilities = saved } },
+            });
+            var (system, _, _) = BuildSystem(tkb, source);
+            system.Execute(repo, 0f);
+            repo.Bus.SwapBuffers();
+            var man = Assert.Single(((ISimulationView)repo).ReadManagedEvents<SpawnEntityCommand>().ToArray(),
+                                    c => c.TkbType == Hrot.Map.Common.TkbEntityTypes.Infantry_Rifleman);
+            var caps = ((Fdp.Toolkit.Behavior.Components.ActorCapabilityState)man.InitialComponents!
+                .Single(i => i is Fdp.Toolkit.Behavior.Components.ActorCapabilityState)).Capabilities;
+            Assert.True(caps.HasFlag(Fdp.Toolkit.Behavior.Components.ActorCapabilities.CanChangeStance));
+            Assert.True(caps.HasFlag(Fdp.Toolkit.Behavior.Components.ActorCapabilities.CanAim));
+            Assert.Equal(canMove, caps.HasFlag(Fdp.Toolkit.Behavior.Components.ActorCapabilities.CanMove));   // authored: as saved
+        }
+
         [Fact]
         public void CE2187_APlacedStingerGunner_CarriesALauncherHeCanFire()
         {
