@@ -44,6 +44,14 @@ struct FHrotVehiclePart
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Vehicle") FVector AimPivot = FVector::ZeroVector;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Vehicle") FVector2D AimYawLimits = FVector2D(-70.f, 70.f);
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Vehicle") FVector2D AimPitchLimits = FVector2D(-45.f, 20.f);
+	/** U-39 — the barrel's direction in the part MESH (the UH-60 door gun's: +Y; the Swift Boat's: -X / +X) */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Vehicle") FVector AimBarrel = FVector(0.f, 1.f, 0.f);
+	/** U-39 — a HINGED part (a landing craft's bow ramp, a door): it turns by the vehicle's Open (0..1) x OpenAngle degrees about HingeAxis
+	 *  (the hull's frame, right-handed: +Y lowers a bow ramp's top toward +X) through HingePivot (the part MESH's own coordinates: the hinge
+	 *  pin); OpenAngle 0 = fixed. A hull part only. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Vehicle") float OpenAngle = 0.f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Vehicle") FVector HingePivot = FVector::ZeroVector;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Vehicle") FVector HingeAxis = FVector(0.f, 1.f, 0.f);
 };
 
 UCLASS(BlueprintType)
@@ -140,6 +148,9 @@ public:
 	/** U-22 — WEAR 0..1 on the paint (an abandoned car in the country: dust, dirt, matte, edges worn to primer and metal) — the City car paint's own
 	 *  dynamic parameters (measured: Dust Amt, Min / Max Roughness, ClearcoatIntensity, Primer / Metal Threshold); applied with the paint, 0 = as made */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Vehicle") float Wear = 0.f;
+	/** U-39 — how far the kit's hinged parts are open, 0 (closed, as modelled) .. 1 (OpenAngle): a landing craft's ramp lowered */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Vehicle") float Open = 0.f;
+	UFUNCTION(BlueprintCallable, Category = "HROT|Vehicle") void SetOpen(float NewOpen);
 	UFUNCTION(BlueprintCallable, Category = "HROT|Vehicle") void SetFlying(bool bNewFlying);
 	/** flying (HROT's VehicleLook.Airborne) and gliding (at speed, not climbing): applied only when either changes */
 	UFUNCTION(BlueprintCallable, Category = "HROT|Vehicle") void SetFlight(bool bNewFlying, bool bNewGliding);

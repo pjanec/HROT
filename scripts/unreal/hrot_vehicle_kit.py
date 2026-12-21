@@ -81,13 +81,35 @@ def main(JOB):
             k = float(m.get("scale", 1))   # scaled (the dragon ×6): so is the offset
             loc = (-k * (o.x * math.cos(yaw) - o.y * math.sin(yaw)), -k * (o.x * math.sin(yaw) + o.y * math.cos(yaw)), k * (x.z - o.z))
             log(f"{sm.get_name()}: grounded at {loc[0]:.1f}, {loc[1]:.1f}, {loc[2]:.1f} (size {2*x.x:.0f} x {2*x.y:.0f} x {2*x.z:.0f} cm)")
+        if m.get("ground") and m.get("lift"):   # U-39: a boat — "lift" cm on top of grounding (negative: the keel under z 0 = the waterline)
+            loc = (loc[0], loc[1], loc[2] + float(m["lift"]))
+        rot = list(m.get("rot", (0, 0, 0)))
         par = m.get("parent", "HULL")   # a wing's part rides on its pivot: its place relative to that pivot (U-17i)
         if par in ("WING_LEFT", "WING_RIGHT", "TURRET", "GUN"):   # a part riding on a pivot: its place relative to that pivot
             pv = JOB[{"WING_LEFT": "wingLeft", "WING_RIGHT": "wingRight", "TURRET": "turret", "GUN": "gun"}[par]]
+            if par in ("TURRET", "GUN") and JOB.get("turretTurn"):   # U-39: a turret modelled facing aft - turned about the ring, kit pose = forward
+                tp_ = JOB["turret"]; a_ = math.radians(float(JOB["turretTurn"]))
+                dx, dy = loc[0] - tp_[0], loc[1] - tp_[1]
+                loc = (tp_[0] + dx * math.cos(a_) - dy * math.sin(a_), tp_[1] + dx * math.sin(a_) + dy * math.cos(a_), loc[2])
+                rot[1] += float(JOB["turretTurn"])
+                if par == "GUN":   # the trunnion turned with it
+                    gx, gy = pv[0] - tp_[0], pv[1] - tp_[1]
+                    pv = (tp_[0] + gx * math.cos(a_) - gy * math.sin(a_), tp_[1] + gx * math.sin(a_) + gy * math.cos(a_), pv[2])
             loc = (loc[0] - pv[0], loc[1] - pv[1], loc[2] - pv[2])
         p.set_editor_property("parent", getattr(unreal.HrotVehicleParent, par))
-        t = T(loc, m.get("rot", (0, 0, 0)))
+        if "aimSeat" in m:   # CE-12010 / U-39: a gun part its gunner seat aims (pivot in the part MESH's coordinates; its barrel = the mesh +Y)
+            p.set_editor_property("aim_seat", int(m["aimSeat"]))
+            p.set_editor_property("aim_pivot", unreal.Vector(*m.get("aimPivot", (0, 0, 0))))
+            if m.get("aimYaw"): p.set_editor_property("aim_yaw_limits", unreal.Vector2D(*m["aimYaw"]))
+            if m.get("aimPitch"): p.set_editor_property("aim_pitch_limits", unreal.Vector2D(*m["aimPitch"]))
+            if m.get("aimBarrel"): p.set_editor_property("aim_barrel", unreal.Vector(*m["aimBarrel"]))
+        if m.get("openAngle"):   # U-39: a hinged part (a bow ramp): its pin in the part MESH's coordinates, the axis in the hull's frame
+            p.set_editor_property("open_angle", float(m["openAngle"]))
+            p.set_editor_property("hinge_pivot", unreal.Vector(*m.get("hingePivot", (0, 0, 0))))
+            p.set_editor_property("hinge_axis", unreal.Vector(*m.get("hingeAxis", (0, 1, 0))))
+        t = T(loc, rot)
         if m.get("scale"): t.scale3d = unreal.Vector(m["scale"], m["scale"], m["scale"])
+        if m.get("scale3"): t.scale3d = unreal.Vector(*m["scale3"])   # U-39: a vendor Blueprint's mirrored part (scale -1 on one axis)
         p.set_editor_property("transform", t)
         if m.get("materials"):   # U-18k: a livery — material overrides by slot index (null = the mesh's own)
             p.set_editor_property("materials", [unreal.load_asset(x) if x else None for x in m["materials"]])
@@ -103,6 +125,8 @@ def main(JOB):
     kit.set_editor_property("parts", parts)
     kit.set_editor_property("turret_pivot", T(JOB.get("turret", (0, 0, 0))))
     g = gp - tp
+    if JOB.get("turretTurn"):   # U-39: the trunnion turned with the turret (above)
+        a_ = math.radians(float(JOB["turretTurn"])); g = unreal.Vector(g.x * math.cos(a_) - g.y * math.sin(a_), g.x * math.sin(a_) + g.y * math.cos(a_), g.z)
     kit.set_editor_property("gun_pivot", T((g.x, g.y, g.z)))
     kit.set_editor_property("muzzle", unreal.Vector(*JOB.get("muzzle", (0, 0, 0))))
     kit.set_editor_property("engine_deck", unreal.Vector(*JOB.get("engineDeck", (0, 0, 100))))
