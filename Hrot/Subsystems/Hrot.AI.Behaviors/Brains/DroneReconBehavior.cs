@@ -34,6 +34,8 @@ namespace Hrot.AI.Behaviors.Brains
         public Vector3 Spot;
         public SimInstant Until;
         public Vector3 Lingered0, Lingered1;
+        /// <summary>⭐ CE-13086 — since when its radio has been lost (0 = it is not).</summary>
+        public SimInstant LinkLostSince;
     }
 
     /// <summary>
@@ -85,10 +87,19 @@ namespace Hrot.AI.Behaviors.Brains
             var flight = world.HasComponent<FlightParams>(self) ? world.GetComponentRO<FlightParams>(self) : default;
             float speed = flight.MaxSpeedMps > 0f ? flight.MaxSpeedMps : 20f;
             // ⭐ devices SD-S2b (§3.13c D-108) — the battery is the drone's ONE DroneBattery (drained airborne, frozen in pause), ⛔ no longer a clock from the order's start
-            if (p.Down == 0 && (DroneBatteries.Empty(world, self) || DroneJamming.Jammed(world, self, at)))
+            // ⭐ CE-13086 — the radio lost: THE link-loss rule (piloted: hold, then down · supervised: on, then home · autonomous: on)
+            var link = p.Down != 0 ? DroneLinkAction.Fly : DroneLinkPolicy.Decide(world, self, ref p.LinkLostSince, now);
+            if (p.Down == 0 && (DroneBatteries.Empty(world, self) || DroneJamming.Jammed(world, self, at) || link == DroneLinkAction.Down))
             {
                 p.Down = 1;
                 p.NextSteer = default;
+            }
+            if (link == DroneLinkAction.Home) p.Stage = DroneReconParams.StageHome;
+            if (p.Down == 0 && link == DroneLinkAction.Hold)
+            {
+                if (now < p.NextSteer) return NodeStatus.Running;
+                p.NextSteer = (SimInstant)(now + SteerPeriod);
+                return LocomotionMoveTo.Issue(world, self, at, speed, 0f, source: MoveSource.Order) ? NodeStatus.Running : NodeStatus.Failure;
             }
             // ⭐ CE-4619 (RS-6b) — a tracking radar / a missile: the ONE transit defence (down, it is no longer a target of either)
             if (p.Down == 0 && AirOrderNodes.Defend(self, world, p.Point + new Vector3(0f, 0f, p.HeightAgl), p.HeightAgl, speed))

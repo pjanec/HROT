@@ -114,17 +114,24 @@ namespace Hrot.AI.Behaviors.Brains
             Vector3 at = world.GetComponentRO<SimTransform>(self).Position;
             if (p.Started == 0) { p.Started = 1; p.Entry = at; }
 
-            // ⭐ the failsafe: battery out or jammed ⇒ down at once; the radio lost ⇒ down only once it has stayed lost for the type's FailsafeSeconds
-            //   (📐 live: at t = 0 the drone is spawned before its post and its RadioLink reads lost for one tick — latched, it landed where it began)
-            if (p.Stage != DroneClearParams.StageDown && (DroneBatteries.Empty(world, self) || DroneJamming.Jammed(world, self, at) || RadioLostFor(ref p, world, self, now)))
+            // ⭐ the failsafe: battery out or jammed ⇒ down at once; the radio lost ⇒ the ONE link-loss rule (CE-13086, the control model): a piloted
+            //   drone HOLDS where it is and comes down only once lost for its type's FailsafeSeconds (📐 live: at t = 0 the drone is spawned before its
+            //   post and its RadioLink reads lost for one tick — latched, it landed where it began); a supervised one goes on, then home (out)
+            var link = p.Stage == DroneClearParams.StageDown ? DroneLinkAction.Fly : DroneLinkPolicy.Decide(world, self, ref p.LostSince, now);
+            if (p.Stage != DroneClearParams.StageDown && (DroneBatteries.Empty(world, self) || DroneJamming.Jammed(world, self, at) || link == DroneLinkAction.Down))
             { p.Stage = DroneClearParams.StageDown; p.NextSteer = default; }
-            // the link lost, its failsafe not yet up: the drone HOVERS where it is (D-107) — nobody flies it on
-            if (p.Stage != DroneClearParams.StageDown && (double)p.LostSince > 0d)
+            if (p.Stage != DroneClearParams.StageDown && link == DroneLinkAction.Hold)
             {
                 if (now < (double)p.NextSteer) return NodeStatus.Running;
                 p.NextSteer = (SimInstant)(now + SteerPeriod);
                 p.Held = 1;
                 return LocomotionMoveTo.Issue(world, self, at, 1f, 0f, source: MoveSource.Order) ? NodeStatus.Running : NodeStatus.Failure;
+            }
+            if (link == DroneLinkAction.Home && p.Stage is not (DroneClearParams.StageExit or DroneClearParams.StageDown))
+            {
+                p.Stage = DroneClearParams.StageExit;
+                p.Goal = p.Entry;
+                return FlyIndoors(world, self, p.Goal, 0f) ? NodeStatus.Running : NodeStatus.Failure;
             }
             // the link back after a hold: the flight it was on is flown again (the hold replaced it)
             if (p.Held != 0 && p.Stage != DroneClearParams.StageDown)
@@ -271,16 +278,6 @@ namespace Hrot.AI.Behaviors.Brains
         {
             if (p.Current >= 0 && p.Current < DroneClearParams.MaxRooms) p.Rooms[p.Current] = state;
             p.Current = -1;
-        }
-
-        /// <summary>Its radio (the muscle's <c>RadioLink</c>, CE-13077 — a drone that has one) has been lost for the type's failsafe time
-        /// (<c>RemoteLinkDto.FailsafeSeconds</c>, 5 s by default) without a break.</summary>
-        private static bool RadioLostFor(ref DroneClearParams p, EntityRepository world, Entity self, double now)
-        {
-            bool lost = world.IsComponentTypeRegistered<RadioLink>() && world.HasComponent<RadioLink>(self) && world.GetComponentRO<RadioLink>(self).Lost != 0;
-            if (!lost) { p.LostSince = default; return false; }
-            if ((double)p.LostSince <= 0d) p.LostSince = (SimInstant)Math.Max(now, 1e-6);
-            return now - (double)p.LostSince >= RemoteLinks.FailsafeOf(world, self);
         }
 
         /// <summary>Down where it is (the failsafe); Success once it is on the ground.</summary>

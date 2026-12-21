@@ -336,17 +336,39 @@ namespace Hrot.AI.Behaviors.Brains
             return Request(world, self, n, packed) ? NodeStatus.Success : NodeStatus.Failure;
         }
 
-        /// <summary>How many FPVs it sends: its free pilot seats (the control model's, <see cref="DefaultSeats"/> when none), capped by its stock.</summary>
+        /// <summary>How many FPVs it asks for: its pilot seats (<see cref="Seats"/>), capped by its stock. The drones already in the air are taken off
+        /// when the request is made (<see cref="Airborne"/> — serially).</summary>
         public static int Drones(EntityRepository world, Entity hq)
         {
             if (!world.IsComponentTypeRegistered<DroneStock>() || !world.HasComponent<DroneStock>(hq)) return 0;
             int stock = DroneStocks.CountOf(world.GetComponentRO<DroneStock>(hq), Hrot.Map.Common.TkbEntityTypes.Drone_Fpv);
-            int seats = DroneControls.OfType(world, hq)?.Seats ?? 0;
-            return Math.Min(stock, seats > 0 ? seats : DefaultSeats);
+            return Math.Min(stock, Seats(world, hq));
+        }
+
+        /// <summary>The HQ's pilot seats: its control model's (<see cref="DefaultSeats"/> when it states none; 0 = no limit ⇒ the stock decides).</summary>
+        public static int Seats(EntityRepository world, Entity hq)
+        {
+            var c = DroneControls.OfType(world, hq);
+            return c == null ? DefaultSeats : c.Seats > 0 ? c.Seats : int.MaxValue / 2;
+        }
+
+        /// <summary>⭐ <c>CE-13086</c> — the HQ's drones in the air now (alive, naming it, <c>FlightState.Airborne</c>), across all its groups. ⚠ Reads other
+        /// entities: call it serially only (the follow-up).</summary>
+        public static int Airborne(EntityRepository world, Entity hq)
+        {
+            if (!world.IsComponentTypeRegistered<DroneHqLink>() || !world.IsComponentTypeRegistered<FlightState>()) return 0;
+            int n = 0;
+            foreach (var d in world.Query().With<DroneHqLink>().With<FlightState>().Build())
+                if (world.IsAlive(d) && world.GetComponentRO<FlightState>(d).Airborne != 0 && DroneHqs.HqOf(world, d) == hq && Fdp.Toolkit.Combat.CombatLife.IsAlive(world, d)) n++;
+            return n;
         }
 
         private static bool Request(EntityRepository world, Entity hq, int n, long packed)
         {
+            // ⭐ CE-13086 (DW-22) — the seats count drones IN THE AIR across all the HQ's groups: a strike takes only the free ones. Serial here (a
+            //   follow-up, or outside the parallel phase), so reading the other drones is safe.
+            n = Math.Min(n, Seats(world, hq) - Airborne(world, hq));
+            if (n <= 0) return false;
             var at = Unpack(packed);
             var json = System.Text.Json.JsonSerializer.Serialize(new DroneStrikeOrder { Location = at }, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed);
             Span<(long, int)> drones = stackalloc (long, int)[1];

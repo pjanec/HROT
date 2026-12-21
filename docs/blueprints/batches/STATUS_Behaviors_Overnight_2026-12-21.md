@@ -19,7 +19,7 @@ provide their own fixes and features which unlocks what you need."*
 | 1 | CE-13078 — a drone clears a house (`RoomOrder` flyer + `DroneClearBuilding`) | ✅ built — rails 600/600 (squad, drone, air attack; parallel checks), survey 57/57; mutants red |
 | 2 | CE-13079 — `ClearBuildingPlay` sends its drone first | ✅ built (same gates) |
 | 3 | CE-13080 — the indoor drone scenarios | ⚠ strike ✅ · drone-first ✅ · look: all rows but (4) (backend: flying DOWN a stair lands the drone — NOTE) · radio ✅ |
-| 4 | CE-13015 row 3 — B Team Leader upright crossing the open ground (front-trench-occupy) | queued |
+| 4 | CE-13015 row 3 — B Team Leader upright crossing the open ground (front-trench-occupy) | 🔎 measured (below); fix after the drone items |
 | 5 | CE-13034 — what an FPV picks first | ✅ built — `DroneTargets.IsDroneCell` ×3 (post / jammer), rail `CE13034_*` |
 | 6 | CE-13032 — the FPV hunt | ✅ built — `DroneFpvHunt` (Transit · Search · Pursue/Dive via the ONE attack · Loiter · Bait), rails `CE13032_*` ×3 |
 | 7 | CE-13030 — SkyWatch | ⏸ decision (below) |
@@ -28,7 +28,7 @@ provide their own fixes and features which unlocks what you need."*
 | 10 | CE-13081 — the FPV-vs-rifles calibration | queued |
 | 11 | CE-2597 rest — the Orbit Truck survives the UH-60's door guns | queued |
 | 12 | CE-13085 — the drone strike play (DW-20…22) — added: CE-13089 needs it | ✅ built (+ CE-13084's pure plan; the dive's aim part waits for backend's CE-13082 part 2) |
-| 13 | CE-13086 — the control model's reads (DW-23, DW-25) | queued |
+| 13 | CE-13086 — the control model's reads (DW-23, DW-25) | ✅ built (recognition not — no decoys exist) |
 | 14 | CE-13089 — `SwarmDefendArea` + the launcher's Defend (backend's NOTE, launch platforms built) | queued |
 
 ## Blockers and decisions for the user
@@ -48,6 +48,20 @@ in `SensorMemoryStage.Observe`).
 
 ⛔ Not built: ① is a perception-model choice with a recorded component, and the answer is what makes the behaviour mean anything. Without ① SkyWatch
 is cosmetic. Reply "approved" (or change ①) and it is built next.
+
+### 🔎 `front-trench-occupy` — measured `2026-12-21` 22:50 (probe, behaviors HEAD `16cde5b0e2`)
+
+Rows (1)/(1b) were already red on `2026-12-20`; row (3) is now broken by `A Grenadier` at 7.75 s (was `B Team Leader`).
+
+| t | what Squad 1 does |
+|---|---|
+| 0–8 s | fired on 15–25 m SOUTH of its trench (y 75–90 vs the bays at y ~100–108), on the open ground (z 2); seven of nine go prone; ⚠ **both Grenadiers stay CROUCHED in the open for the whole minute** (row 3) |
+| 15 s | the Leader is in a bay (z 0.5); ⚠ **A Team Leader has NO behaviour from here on** (`BehaviorStartRecord` gone) |
+| 30–60 s | only 3 men in bays (Leader, A Automatic Rifleman, B Team Leader); the other 6 lie or crouch where they were fired on |
+
+⇒ DA-108 ("fired on inside the defended area ⇒ take your posts where you stand") posts six men in the OPEN 20 m from the trench. A real squad
+under fire that near would crawl or rush into it. The two Grenadiers' constant crouch, and the Team Leader with no task, are separate defects.
+⏭ Next step: read why only 3 posts are bays, then why a Grenadier never drops. CE-13015 is still open.
 
 ## Lane merges
 

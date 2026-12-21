@@ -37,6 +37,8 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>The dive, handed a target in Pursue (<see cref="AirAttackNodes.Run"/>).</summary>
         public AirAttackParams Attack;
         public AirAttackState State;
+        /// <summary>⭐ CE-13086 — since when its radio has been lost outside the dive (0 = it is not).</summary>
+        public SimInstant LinkLostSince;
     }
 
     /// <summary>
@@ -97,6 +99,23 @@ namespace Hrot.AI.Behaviors.Brains
             // battery out or jammed: the ONE attack's way down (it checks both first)
             if (p.Stage != DroneHuntParams.StagePursue && (DroneBatteries.Empty(world, self) || DroneJamming.Jammed(world, self, at)))
                 return BeginAttack(ref p, Entity.Null, at, world, self);
+            // ⭐ CE-13086 — the radio lost outside the dive: THE link-loss rule (in the dive the attack applies it itself)
+            if (p.Stage != DroneHuntParams.StagePursue)
+            {
+                var link = DroneLinkPolicy.Decide(world, self, ref p.LinkLostSince, now);
+                if (link == DroneLinkAction.Down)
+                {
+                    BeginAttack(ref p, Entity.Null, at, world, self);
+                    p.State.BatteryOut = AirAttackNodes.BatteryOutJammed;   // the attack's own "down where it is"
+                    return NodeStatus.Running;
+                }
+                if (link == DroneLinkAction.Hold) return Fly(ref p, self, world, now, at, HoldHeightAgl(world, at), HoverArrivalM);
+                if (link == DroneLinkAction.Home)
+                {
+                    var home = AirAttackNodes.DroneHome(world, self, at, SearchHeightAgl);
+                    return Fly(ref p, self, world, now, home, SearchHeightAgl);
+                }
+            }
 
             switch (p.Stage)
             {
@@ -224,6 +243,10 @@ namespace Hrot.AI.Behaviors.Brains
 
         /// <summary>The bait's hover stands this close over its spot (m).</summary>
         public const float HoverArrivalM = 2f;
+
+        /// <summary>Where it is, as a height over the ground (the hold keeps its height).</summary>
+        private static float HoldHeightAgl(EntityRepository world, Vector3 at)
+            => MathF.Max(1f, at.Z - (Fdp.Toolkit.World.WorldQuery.Of(world)?.GroundHeightAt(at.X, at.Y) ?? 0f));
 
         private static NodeStatus Fly(ref DroneHuntParams p, Entity self, EntityRepository world, double now, Vector3 to, float heightAgl, float arrival = AirOrderNodes.DefaultArrivalRadius)
         {

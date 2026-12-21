@@ -29,6 +29,8 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>The hover-drop on one target (<see cref="AirAttackNodes.Run"/>, profile HoverDrop).</summary>
         public AirAttackParams Attack;
         public AirAttackState State;
+        /// <summary>⭐ CE-13086 — since when its radio has been lost (0 = it is not).</summary>
+        public SimInstant LinkLostSince;
     }
 
     /// <summary>
@@ -83,11 +85,16 @@ namespace Hrot.AI.Behaviors.Brains
                 p.Home = at;
                 p.Stage = new Vector2(at.X - p.Area.X, at.Y - p.Area.Y).Length() > 1.2f * p.RadiusM ? DroneRaidParams.StageTransit : DroneRaidParams.StageSearch;
             }
-            if (p.Stage != DroneRaidParams.StageDown && (DroneBatteries.Empty(world, self) || DroneJamming.Jammed(world, self, at)))
+            // ⭐ CE-13086 — the radio lost: THE link-loss rule (piloted: hold, then down · supervised: on, then home to re-arm · autonomous: on)
+            var link = p.Stage == DroneRaidParams.StageDown ? DroneLinkAction.Fly : DroneLinkPolicy.Decide(world, self, ref p.LinkLostSince, now);
+            if (p.Stage != DroneRaidParams.StageDown && (DroneBatteries.Empty(world, self) || DroneJamming.Jammed(world, self, at) || link == DroneLinkAction.Down))
             {
                 p.Stage = DroneRaidParams.StageDown;
                 p.NextSteer = default;
             }
+            if (link == DroneLinkAction.Home && p.Stage != DroneRaidParams.StageDown) p.Stage = DroneRaidParams.StageRearm;
+            if (p.Stage != DroneRaidParams.StageDown && link == DroneLinkAction.Hold)
+                return Steer(ref p, world, self, now, at, 0f);
             if (p.Stage is DroneRaidParams.StageTransit or DroneRaidParams.StageSearch && DroneBatteries.Remaining(world, self) <= ReserveShare)
             {
                 p.Stage = DroneRaidParams.StageRearm;

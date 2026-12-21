@@ -138,6 +138,8 @@ namespace Hrot.SimHost.Tests
             var p = new DroneClearParams { Point = new Vector3(3f, 3f, 0f), Current = -1, Building = -1, Strike = 0 };
             Step(ref p); Step(ref p);                                            // asks · answered: the first room
             var here = _w.GetComponentRO<SimTransform>(_drone).Position.AsVector3;
+            if (!_w.IsComponentTypeRegistered<Fdp.Toolkit.Motion.DroneHqLink>()) _w.RegisterComponent<Fdp.Toolkit.Motion.DroneHqLink>();
+            _w.AddComponent(_drone, new Fdp.Toolkit.Motion.DroneHqLink());   // it names a post (CE-13086: only a drone with a station is judged)
             _w.AddComponent(_drone, new Fdp.Toolkit.Motion.RadioLink { Lost = 1 });
             for (int i = 0; i < 8; i++) Step(ref p);                             // 2 s lost
             Assert.NotEqual(DroneClearParams.StageDown, p.Stage);

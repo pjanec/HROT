@@ -146,6 +146,8 @@ namespace Hrot.AI.Behaviors.Brains
         public byte GroupLine;
         /// <summary>⭐ CE-2597 — the rocket dive's leg the run-in last steered for (<see cref="AirAttackNodes.DiveLegAt"/>).</summary>
         public byte DiveLeg;
+        /// <summary>⭐ CE-13086 — since when a drone's radio has been lost (0 = it is not): the ONE link-loss rule's own state (<see cref="DroneLinkPolicy"/>).</summary>
+        public SimInstant LinkLostSince;
     }
 
     /// <summary>⭐ <c>CE-2173</c> slice 5 (B4) / slice 6 / slice 6c (B12, W1) — which profile an aircraft flies (Air Operations §7, §9e):
@@ -748,6 +750,21 @@ namespace Hrot.AI.Behaviors.Brains
                 ws.Stage = StageDive;
                 ws.NextSteer = 0;
             }
+            // ⭐⭐ CE-13086 — the radio lost (the muscle's RadioLink, CE-13077): THE link-loss rule of its control model. Piloted ⇒ it holds where it is,
+            //   then comes down; supervised ⇒ on for its last task's time, then home; autonomous ⇒ on. A committed dive is flown out whatever happens.
+            if (ws.BatteryOut == 0 && ws.Committed == 0)
+            {
+                var link = DroneLinkPolicy.Decide(world, self, ref ws.LinkLostSince, now);
+                if (link == DroneLinkAction.Down) { ws.BatteryOut = BatteryOutJammed; ws.Stage = StageDive; ws.NextSteer = 0; }
+                else if (link is DroneLinkAction.Hold or DroneLinkAction.Home)
+                {
+                    if (now < ws.NextSteer) return NodeStatus.Running;
+                    ws.NextSteer = now + SteerPeriod;
+                    var to = link == DroneLinkAction.Home ? DroneHome(world, self, at, height) : at;
+                    return LocomotionMoveTo.Issue(world, self, to, speed, link == DroneLinkAction.Home ? AirOrderNodes.DefaultArrivalRadius : 0f, source: MoveSource.Attack)
+                        ? NodeStatus.Running : NodeStatus.Failure;
+                }
+            }
             if (ws.BatteryOut != 0)
             {
                 if (now < ws.NextSteer) return NodeStatus.Running;
@@ -848,6 +865,17 @@ namespace Hrot.AI.Behaviors.Brains
 
         /// <summary>⭐ <c>CE-13032</c> — is the attack pursuing or diving on a target and not yet committed (the hunt may still turn away)?</summary>
         public static bool PursuingUncommitted(in AirAttackState ws) => ws.Committed == 0 && ws.BatteryOut == 0 && ws.Stage is StagePursue or StageDive;
+
+        /// <summary>⭐ <c>CE-13086</c> — a drone's home: its post's launch point at <paramref name="height"/> over it (its post's <c>DroneHqDto</c>), else
+        /// where it is (it holds — with no post to go to, home is nowhere).</summary>
+        public static Vector3 DroneHome(EntityRepository world, Entity self, Vector3 at, float height)
+        {
+            var hq = Fdp.Toolkit.Motion.DroneHqs.HqOf(world, self);
+            if (hq.IsNull || !Fdp.Toolkit.Motion.DroneHqs.Stands(world, hq) || !CombatTkb.TryGetTemplate(world, hq, out var t)
+                || t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.DroneHqDto>() is not { } d) return at;
+            var home = Fdp.Toolkit.Motion.DroneHqs.LaunchPointOf(world, hq, d.LaunchForwardM);
+            return home + new Vector3(0f, 0f, height);
+        }
 
         /// <summary>⭐ MC-4a — the committed line is carried this far under the ground (m), so the drone never brakes or hovers short of it.</summary>
         public const float CommitPastGroundM = 5f;

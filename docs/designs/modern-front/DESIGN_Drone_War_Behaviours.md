@@ -1052,6 +1052,16 @@ order routing are all existing seams.*
 Rails: `AirAttackNodesTests.CE13084_*` · `SquadManeuverTests.CE13085_*` ×2 (sequence: assemble ≥ 60° apart, one stopper, the finisher after; converge: all at
 once) · `DroneStrikeGroupsTests.CE13085_*` (the post's answer, capped by its seats and its stock). ⏭ the §14.8 scenarios are CE-13087.
 
+#### 14.6b AS BUILT — CE-13086 the control model's reads *(behaviors `2026-12-21`)*
+
+| design said | as built | why |
+|---|---|---|
+| DW-23 the link-loss policy, read by the play and the drone | ✅ ONE rule, `DroneLinkPolicy.Decide(drone, ref lostSince, now)` over the muscle's `RadioLink` and `DroneControls.Of`: **Failsafe** ⇒ Hold, then Down after the type's `FailsafeSeconds` · **LastTaskThenHome** ⇒ Fly for `LastTaskSeconds`, then Home (the post's launch point, `AirAttackNodes.DroneHome`) · **Continue** ⇒ Fly. Read by the dive (`AirAttackNodes`, not once committed), `DroneFpvHunt`, `DroneRecon`, `DroneBomberRaid`, `DroneClearBuilding` | one reader per concept; ⭐ a drone that names NO station (no `DroneHqLink`, no device — an authored drone of an older scenario) is not judged: it flies as before, so no older scenario's FPV starts falling (`RadioLinkSystem` reads such a drone as lost) |
+| DW-22 seats count across the HQ's groups | ✅ `DroneHqStrikeBehavior.Airborne` — the HQ's drones in the air now (alive, naming it) — taken off its seats when the request is made; ⭐ counted inside the FOLLOW-UP (serial), so the brain never reads another drone in the parallel phase | the R-4212 rule; the seats are a launch-time cap |
+| DW-23 onboard recognition (`Recognition`, `ConfusionChance`) | ⛔ not built — no decoy exists for a drone to confuse; the pick is the camera's identified contacts for every mode | nothing to read yet |
+
+Rails: `DroneStrikeGroupsTests.CE13086_*` ×2 (seats across groups; the rule under each policy) · `DroneClearBuildingTests.CE13078_ALinkLost*` (the hold, then down).
+
 ### 14.7 Who runs what
 
 ```mermaid
