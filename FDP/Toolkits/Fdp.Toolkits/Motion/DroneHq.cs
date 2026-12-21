@@ -81,11 +81,20 @@ namespace Fdp.Toolkit.Motion
             foreach (var e in _drones) Update(repo, e, _gateOnAuthority);
         }
 
+        private static bool Unresolved(EntityRepository repo, Entity drone)
+        {
+            int nid = repo.GetComponentRO<DroneHqLink>(drone).Hq.Ref.NetworkId;
+            return nid != 0 && DroneHqs.HqOf(repo, drone).IsNull && !Fdp.Toolkit.Replication.Services.NetworkIdResolver.IsKnownDeadAnchor(repo, nid);
+        }
+
         /// <summary>One drone's link (public for the rails).</summary>
         public static void Update(EntityRepository repo, Entity drone, bool gateOnAuthority = false)
         {
             if (gateOnAuthority && repo.HasComponent<DroneLink>(drone) && !repo.HasAuthority<DroneLink>(drone)) return;
             if (!ControlledBy.Of(repo, drone).IsNull) return;   // a device flies it: RemotePilotBehavior writes its link
+            // ⭐ an HQ named but not (yet) on this node — a load still arriving — is UNKNOWN, not gone: no link written (📐 front-team-post: lost on the first frame);
+            //   an HQ this node knew and lost (removed) IS gone ⇒ lost below (NetworkIdResolver.IsKnownDeadAnchor — the same distinction the gizmo anchors draw)
+            if (Unresolved(repo, drone)) return;
             var (_, at) = DroneHqs.StationOf(repo, drone);
             var link = RemoteLinks.Of(repo, drone, repo.GetComponentRO<SimTransform>(drone).Position, at, RemoteLinks.RangeOf(repo, drone));
             RemoteLinks.Write(repo, drone, in link);

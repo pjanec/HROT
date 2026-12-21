@@ -69,6 +69,18 @@ namespace Fdp.Toolkit.Tests.Motion
             Assert.Null(DroneHqs.StationOf(_w, near).At);
         }
 
+        /// <summary>⭐ An HQ named but not on this node yet (a load still arriving) is unknown, not gone: no link is written (📐 front-team-post's first frame read "lost").
+        /// 🔴 Red-proof: drop the unresolved check ⇒ the drone is written lost.</summary>
+        [Fact]
+        public void CE13027_AnHqNotArrivedYet_WritesNoLink()
+        {
+            var drone = _w.CreateEntity();
+            _w.AddComponent(drone, new SimTransform { Position = new Vector3(10f, 0f, 60f) });
+            _w.AddComponent(drone, new DroneHqLink { Hq = new EntityLink(new EntityRef(9999)) });   // a network id no entity here has
+            Tick();
+            Assert.False(_w.HasComponent<DroneLink>(drone));
+        }
+
         [Fact]
         public void CE13027_ASteadyFrame_AllocatesNothing()
         {
