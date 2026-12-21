@@ -456,6 +456,14 @@ walker's step plays it (`StepClimb`), then the swim rule (§9c) decides swim or 
 carrier's owner = the Muscle on a cluster, the same node). ⚠ Not yet: the crossing is not carried with a boat that MOVES during its 1.5 s (a stopped boat is the case);
 the "nearer bank" when no target is given (BW-2) — the right side instead. ✅ Rail `CarKinematicsSystemTests.CE3735_OutOfABoat_HeGoesOverTheSide_…`.
 
+⭐ **AS BUILT — CE-3736 (backend `2026-12-21`):** the ONE ground solve (`PathfindingSolverSystem.SolveGround`) splices the water for an INFANTRY request: a start in
+the water is planned from the nearest walkable point within `BankSearchM` (150 m, `INavmeshProvider.ProjectNear`) and the man's own point is prepended; an end in
+the water is planned to the bank nearest it and the end is appended — so a swimmer ordered ashore goes straight to the nearest bank, then on the path, and a man
+ordered to a point in the water (to swim, or to a boat) walks to the bank and in. The walker's CE-4695 rule keeps its meaning except for a man whose move ENDS in
+the water (`nav.FinalDestination` under water) — he wades in. A vehicle's request is not spliced. ⚠ The bank is the NEAREST walkable point — it may be a steep
+shore the man cannot climb out on (a climb link is LT's later work); the "nearest way out" by EQS (CE-13100) stays behaviors'. ✅ Rails
+`PathfindingSolverSystemTests.CE3736_…` (begin / end in the water, a vehicle unspliced) and `CarKinematicsSystemTests.CE3736_…` (ordered in, he swims to his point).
+
 **Feature scenarios** *(`scenarios/demos/naval/…`, on `coast`'s sandy beach — the bed 1 : 40, ≈ 1.2 m deep 48 m out; rows in the checks grammar, ⚠ = a cue to add)*
 
 | scenario | the scene | success — machine-checked rows |

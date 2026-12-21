@@ -1826,6 +1826,43 @@ namespace CarKinem.Tests.Systems
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-3736</c> (§9d BW-3) — ORDERED INTO THE WATER, HE GOES IN: a man on dry ground whose move ENDS in a 2 m sea (y 10–20) walks in, swims and
+        /// reaches his point (CE-4695 still stops one whose move ends on the far bank — its own rail). 🔴 Red-proof: the exception dropped ⇒ he stops at the bank.
+        /// </summary>
+        [Fact]
+        public void CE3736_AManOrderedIntoTheWater_WalksIn_AndSwimsToHisPoint()
+        {
+            var world = Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("""{"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[-50,-50,50,50],"groundZ":0},"features":[""" +
+                """{"type":"Feature","properties":{"kind":"surface","surface":"water","water":"sea","level":2,"label":"sea 0"},"geometry":{"type":"Polygon","coordinates":[[[-20,10],[20,10],[20,20],[-20,20],[-20,10]]]}}]}""", "sea");
+            var route = new[] { new Vector3(0f, 0f, 0f), new Vector3(0f, 10f, 0f), new Vector3(0f, 15f, 2f) };
+            var (repo, e, pool) = TrajectoryWorld(targetSpeed: 2f, startSpeed: 0f, facing: SimMath.FromYaw(MathF.PI / 2f), vehicle: VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+            void Reg<T>() where T : unmanaged { if (!repo.IsComponentTypeRegistered<T>()) repo.RegisterComponent<T>(); }
+            Reg<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(); Reg<Hrot.MuscleCharacter.Animation.Components.StanceIntent>();
+            repo.AddComponent(e, new Hrot.MuscleCharacter.Animation.Components.StanceStatus());
+            repo.AddComponent(e, new Hrot.MuscleCharacter.Animation.Components.StanceIntent());
+            pool.RegisterTrajectoryWithKey(route, 9);
+            ref var nav0 = ref repo.GetComponentRW<NavState>(e);
+            nav0.TrajectoryId = 9;
+            nav0.FinalDestination = route[^1];
+            nav0.ArrivalRadius = 0.5f;
+            repo.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainWorld>();
+            repo.SetSingletonManaged(world);
+            var spatial = new SpatialHashSystem();
+            var kin     = new CarKinematicsSystem(pool);
+            bool swam = false;
+            for (int i = 0; i < 30 * 60; i++)
+            {
+                spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f);
+                swam |= repo.GetComponent<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(e).Swimming != 0;
+            }
+            var at = repo.GetComponent<SimTransform>(e).Position;
+            Assert.True(at.Y > 14f, $"went in to y {at.Y:F2}");
+            Assert.True(swam, "swam");
+            pool.Dispose();
+            repo.Dispose();
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-3735</c> (📄 docs/designs/naval/DESIGN_Water_And_Boats.md §9d BW-1 / BW-2) — OUT OF A BOAT, OVER THE SIDE: a man leaving a boat (a Surface body) in a
         /// 2 m sea toward a point north (the boat faces east ⇒ its LEFT side) is not set down standing beside the hull: he starts an <c>OverSide</c> crossing from his
         /// seat to the water line on the north side; the walker's step plays it (~1.5 s, hands busy); at its end he is in the water, out of his depth, SWIMMING on the
