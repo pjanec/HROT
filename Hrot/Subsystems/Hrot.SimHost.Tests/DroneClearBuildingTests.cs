@@ -128,6 +128,29 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐ The FAILSAFE (CE-13077's radio, D-107): a link lost for a moment (2 s — 📐 live, the drone reads lost for one tick at its spawn, before
+        /// its post) only HOLDS the drone where it is, and it goes on when the link is back; a link lost for its type's <c>FailsafeSeconds</c> (5 s)
+        /// brings it down where it is. ✅ Red-proof (compiling mutant): down on the first lost tick ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13078_ALinkLostForAMoment_OnlyHoldsTheDrone_ItsFailsafeTimeBringsItDown()
+        {
+            var p = new DroneClearParams { Point = new Vector3(3f, 3f, 0f), Current = -1, Building = -1, Strike = 0 };
+            Step(ref p); Step(ref p);                                            // asks · answered: the first room
+            var here = _w.GetComponentRO<SimTransform>(_drone).Position.AsVector3;
+            _w.AddComponent(_drone, new Fdp.Toolkit.Motion.RadioLink { Lost = 1 });
+            for (int i = 0; i < 8; i++) Step(ref p);                             // 2 s lost
+            Assert.NotEqual(DroneClearParams.StageDown, p.Stage);
+            Assert.Equal(here, Move().Destination);                               // held where it is
+            _w.SetComponent(_drone, new Fdp.Toolkit.Motion.RadioLink { Lost = 0, Quality = 1f });
+            Step(ref p); Step(ref p);
+            Assert.Equal(new Vector3(3f, 3f, DroneClearBuildingBehavior.LookHeightM), Move().Destination);   // on into the room
+            _w.SetComponent(_drone, new Fdp.Toolkit.Motion.RadioLink { Lost = 1 });
+            for (int i = 0; i < 4 * 5 + 2; i++) Step(ref p);                     // 5.5 s lost
+            Assert.Equal(DroneClearParams.StageDown, p.Stage);
+        }
+
+        /// <summary>
         /// ⭐⭐ DW-18 recon — the drone asks the survey, flies INDOORS (the motion node's FlyIndoors, never a plain point move) to the ground room's look
         /// point, hovers there <see cref="DroneClearBuildingBehavior.LookSeconds"/>, then the upper room's, then flies back out where it began; Success.
         /// ✅ Red-proof (mutant): the move issued without <c>indoors</c> ⇒ the backend is not the indoor flight ⇒ red.

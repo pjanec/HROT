@@ -770,15 +770,7 @@ namespace Hrot.AI.Behaviors.Brains
                     ws.NextSteer = 0;
                     return NodeStatus.Running;
                 }
-                // circle the point (D-4): straight at it from afar, then the point 30° ahead on the circle, as the door-gun orbit
-                var off = new Vector2(at.X - p.Point.X, at.Y - p.Point.Y);
-                Vector3 to;
-                if (off.Length() > 1.2f * radius) to = p.Point;
-                else
-                {
-                    float bearing = MathF.Atan2(off.Y, off.X) + OrbitLeadRad;
-                    to = p.Point + new Vector3(MathF.Cos(bearing) * radius, MathF.Sin(bearing) * radius, 0f);
-                }
+                var to = SearchCircle(at, p.Point, radius);
                 return LocomotionMoveTo.Issue(world, self, new Vector3(to.X, to.Y, p.Point.Z + height), speed, AirOrderNodes.DefaultArrivalRadius, source: MoveSource.Attack)
                     ? NodeStatus.Running : NodeStatus.Failure;
             }
@@ -843,6 +835,19 @@ namespace Hrot.AI.Behaviors.Brains
             var onLine = aim + new Vector3(u * f, 0f) + new Vector3(0f, 0f, over);
             return LocomotionMoveTo.Issue(world, self, onLine, speed, 0f, source: MoveSource.Attack) ? NodeStatus.Running : NodeStatus.Failure;
         }
+
+        /// <summary>Circle the point (D-4): straight at it from afar, then the point 30° ahead on the circle, as the door-gun orbit. ⭐ <c>CE-13032</c> — the
+        /// ONE search circle, the hunt's search and loiter included.</summary>
+        public static Vector3 SearchCircle(Vector3 at, Vector3 point, float radius)
+        {
+            var off = new Vector2(at.X - point.X, at.Y - point.Y);
+            if (off.Length() > 1.2f * radius) return point;
+            float bearing = MathF.Atan2(off.Y, off.X) + OrbitLeadRad;
+            return point + new Vector3(MathF.Cos(bearing) * radius, MathF.Sin(bearing) * radius, 0f);
+        }
+
+        /// <summary>⭐ <c>CE-13032</c> — is the attack pursuing or diving on a target and not yet committed (the hunt may still turn away)?</summary>
+        public static bool PursuingUncommitted(in AirAttackState ws) => ws.Committed == 0 && ws.BatteryOut == 0 && ws.Stage is StagePursue or StageDive;
 
         /// <summary>⭐ MC-4a — the committed line is carried this far under the ground (m), so the drone never brakes or hovers short of it.</summary>
         public const float CommitPastGroundM = 5f;
@@ -1724,15 +1729,22 @@ namespace Hrot.AI.Behaviors.Brains
     /// <summary>
     /// ⭐ Slice 6e (§9i D-5; FPV Drone §2's "DroneTargetDecision") — what an FPV drone dives on: the live, identified, hostile contact in
     /// its OWN memory, inside the searched area, with the best freshness × its warhead's share of a kill (<see cref="AmmoChoice.ExpectedDamage"/>
-    /// over the target's maximum health — the one damage rule, R-212 A1) × (a vehicle 1, anything else 0.3).
+    /// over the target's maximum health — the one damage rule, R-212 A1) × (⭐ CE-13034 a drone cell 3, a vehicle 1, anything else 0.3).
     /// </summary>
     public static class DroneTargets
     {
         /// <summary>The weight of a target that is not a vehicle (a person).</summary>
         public const float PersonWeight = 0.3f;
 
-        /// <summary>The best target remembered within <paramref name="radius"/> (flat, m) of <paramref name="centre"/>; Null when none.</summary>
-        public static unsafe Entity Pick(EntityRepository world, Entity drone, Vector3 centre, float radius)
+        /// <summary>⭐ <c>CE-13034</c> (DW-4, research L167) — the weight of the enemy's DRONE CELL: a type carrying <c>DroneHqDto</c> (the drone team
+        /// post — its crew, its antennas) or <c>JammerDto</c> (EW). Ranked first: ×3 over a vehicle's ×1 keeps it first even when the warhead is only a
+        /// third of its kill (the post's 800 hp vs an FPV's 450 ⇒ 0.56 × 3 = 1.7 &gt; a light vehicle's 1.0).</summary>
+        public const float DroneCellWeight = 3f;
+
+        /// <summary>The best target remembered within <paramref name="radius"/> (flat, m) of <paramref name="centre"/>; Null when none.
+        /// ⭐ <c>CE-13032</c> — <paramref name="seenWithinSeconds"/> &gt; 0: only a contact its camera saw that recently (the hunt never dives on a
+        /// man it lost sight of — it loiters over his spot instead).</summary>
+        public static unsafe Entity Pick(EntityRepository world, Entity drone, Vector3 centre, float radius, float seenWithinSeconds = 0f)
         {
             if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Perception.Components.TargetMemory>()
                 || !world.HasComponent<Fdp.Toolkit.Perception.Components.TargetMemory>(drone)) return Entity.Null;
@@ -1749,6 +1761,7 @@ namespace Hrot.AI.Behaviors.Brains
                 var e = new Entity((ulong)memory.EntityIds[i]);
                 if (!world.IsAlive(e) || !Injury.IsInTheFight(world, e) || !Hostile(world, drone, e)) continue;
                 if (new Vector2(memory.PositionsX[i] - centre.X, memory.PositionsY[i] - centre.Y).Length() > radius) continue;
+                if (seenWithinSeconds > 0f && !SeenWithin(world, memory.LastSeenTick[i], seenWithinSeconds)) continue;
                 float score = Score(world, drone, e, memory.Freshness[i]);
                 if (score > bestScore) { bestScore = score; best = e; }
             }
@@ -1791,8 +1804,41 @@ namespace Hrot.AI.Behaviors.Brains
             if (max <= 0f) max = CombatTkb.PlatformOf(world, target)?.MaxHealth ?? 0f;
             float damage = mount != null ? AmmoChoice.ExpectedDamage(world, drone, target, mount, unchecked((long)mount.AmmoGuid)) : 0f;
             float share = max > 0f ? MathF.Min(1f, damage / max) : (damage > 0f ? 1f : 0f);
-            float kind = Fdp.Toolkit.Spatial.Eqs.VehicleCover.IsVehicle(world, target) ? 1f : PersonWeight;
+            float kind = IsDroneCell(world, target) ? DroneCellWeight
+                       : Fdp.Toolkit.Spatial.Eqs.VehicleCover.IsVehicle(world, target) ? 1f : PersonWeight;
             return MathF.Max(freshness, 0f) * share * kind;
+        }
+
+        /// <summary>⭐ <c>CE-13034</c> — is <paramref name="target"/> a drone cell (its type carries <c>DroneHqDto</c> or <c>JammerDto</c>)? One TKB read, no
+        /// role field (the post's as-built, Drone_War §12 ①).</summary>
+        public static bool IsDroneCell(EntityRepository world, Entity target)
+            => CombatTkb.TryGetTemplate(world, target, out var t)
+               && (t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.DroneHqDto>() != null || t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.JammerDto>() != null);
+
+        /// <summary>⭐ <c>CE-13032</c> — was a slot stamped at <paramref name="seenTick"/> (the perception clock) seen within <paramref name="seconds"/>?</summary>
+        public static bool SeenWithin(EntityRepository world, uint seenTick, float seconds)
+        {
+            uint now = Fdp.Toolkit.Perception.PerceptionClock.Now(world);
+            return seenTick >= now || (now - seenTick) * PeekAndFireNodes.SecondsPerFrame(world) <= seconds;
+        }
+
+        /// <summary>⭐ <c>CE-13032</c> — <paramref name="target"/>'s slot in <paramref name="drone"/>'s memory: where it was last seen and whether that was
+        /// within <paramref name="seconds"/>. False when it is not remembered at all.</summary>
+        public static unsafe bool LastSeen(EntityRepository world, Entity drone, Entity target, float seconds, out Vector3 where, out bool fresh)
+        {
+            where = default; fresh = false;
+            if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Perception.Components.TargetMemory>()
+                || !world.HasComponent<Fdp.Toolkit.Perception.Components.TargetMemory>(drone)) return false;
+            ref readonly var memory = ref world.GetComponentRO<Fdp.Toolkit.Perception.Components.TargetMemory>(drone);
+            long id = (long)target.PackedValue;
+            for (int i = 0; i < memory.Count; i++)
+            {
+                if (memory.EntityIds[i] != id || Fdp.Toolkit.Perception.Components.TargetMemory.IsAnonymous(in memory, i)) continue;
+                where = new Vector3(memory.PositionsX[i], memory.PositionsY[i], memory.PositionsZ[i]);
+                fresh = SeenWithin(world, memory.LastSeenTick[i], seconds);
+                return true;
+            }
+            return false;
         }
 
         /// <summary>⭐ CE-3490 — <see cref="Hostile"/> for the breath attack's group line.</summary>

@@ -330,6 +330,10 @@ namespace Hrot.Map.Definitions.Behavior
         /// <summary>⭐ <c>CE-13078</c> (Drone War §13, DW-18) — a drone clears a building from the air: room by room through open ways, looking (recon),
         /// or striking the first enemy it finds (an FPV).</summary>
         public const string DroneClearBuilding = "DroneClearBuilding";
+        /// <summary>⭐ CE-13032 — an FPV hunts an area (Drone_War §5.2).</summary>
+        public const string DroneFpvHunt = "DroneFpvHunt";
+        /// <summary>⭐ CE-13033 — a bomber drone raids an area (Drone_War §5.3).</summary>
+        public const string DroneBomberRaid = "DroneBomberRaid";
         /// <summary>⭐ <c>CE-2347</c> (R-2069, Defend &amp; Attack §11a) — the platoon rides a route: the squads in their vehicles, a halt on
         /// contact, secure when it is quiet, remount and carry on.</summary>
         public const string PlatoonConvoy = "PlatoonConvoy";

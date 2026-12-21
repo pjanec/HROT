@@ -20,17 +20,31 @@ provide their own fixes and features which unlocks what you need."*
 | 2 | CE-13079 — `ClearBuildingPlay` sends its drone first | ✅ built (same gates) |
 | 3 | CE-13080 — the indoor drone scenarios | in progress — each drone names a drone-team post (a station-less drone has no link, CE-13077) |
 | 4 | CE-13015 row 3 — B Team Leader upright crossing the open ground (front-trench-occupy) | queued |
-| 5 | CE-13034 — what an FPV picks first | queued |
-| 6 | CE-13032 — the FPV hunt | queued |
-| 7 | CE-13030 — SkyWatch | queued |
-| 8 | CE-13031 — the recon drone extended | queued |
-| 9 | CE-13033 — the bomber raid | queued |
+| 5 | CE-13034 — what an FPV picks first | ✅ built — `DroneTargets.IsDroneCell` ×3 (post / jammer), rail `CE13034_*` |
+| 6 | CE-13032 — the FPV hunt | ✅ built — `DroneFpvHunt` (Transit · Search · Pursue/Dive via the ONE attack · Loiter · Bait), rails `CE13032_*` ×3 |
+| 7 | CE-13030 — SkyWatch | ⏸ decision (below) |
+| 8 | CE-13031 — the recon drone extended | ✅ built — `DroneRecon` Follow · Linger · Evade (known jammer) · ReturnHome at 20 %; rails `CE13031_*` ×4 |
+| 9 | CE-13033 — the bomber raid | ✅ built — `DroneBomberRaid` (still targets, drops until the rack is empty, home to re-arm), rail `CE13033_*` |
 | 10 | CE-13081 — the FPV-vs-rifles calibration | queued |
 | 11 | CE-2597 rest — the Orbit Truck survives the UH-60's door guns | queued |
 
 ## Blockers and decisions for the user
 
-*(none yet)*
+### ⏸ CE-13030 (SkyWatch) — what makes a sky-watcher see a drone sooner?
+
+§6.2 says *"his sensor faces up; he raises the AirThreat sense for his group before anyone else hears it"*. The reporting half exists: any member's
+`AirThreat` edge is already re-published on his commander (`SquadSensing.AirThreat`). ⛔ What does NOT exist is anything that makes a WATCHER perceive
+a drone sooner. Vision has no pitch or facing to point up. The one per-observer seam is the acquisition delay (`Acquisition.ObserverFactor`, applied
+in `SensorMemoryStage.Observe`).
+
+| | lean |
+|---|---|
+| ① the sensor effect | ⭐ a new unmanaged `AirWatch` mark the man's brain writes on HIMSELF; `SensorMemoryStage` multiplies the acquisition dwell of an AIRCRAFT contact by 0.25 for a marked observer. ⚠ A perception (toolkit) change, cross-lane, and a new recorded component |
+| ② who watches | ⭐ the squad play names one man per fireteam (its `TeamLeader`'s wingman), rotated every 10 min; a man in a hole: one watches, the other rests |
+| ③ what he does | ⭐ a sub-slot (like `SkyWatch` over `CombatPosture`): stays in his post, scans (the gesture), keeps the mark on; the AirThreat edge does the reporting |
+
+⛔ Not built: ① is a perception-model choice with a recorded component, and the answer is what makes the behaviour mean anything. Without ① SkyWatch
+is cosmetic. Reply "approved" (or change ①) and it is built next.
 
 ## Lane merges
 

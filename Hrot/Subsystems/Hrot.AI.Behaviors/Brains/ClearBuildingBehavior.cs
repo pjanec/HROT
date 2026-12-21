@@ -46,6 +46,8 @@ namespace Hrot.AI.Behaviors.Brains
         public long Drone;
         public byte DroneStage, DroneSeenBusy;
         public SimInstant DroneSince;
+        /// <summary>⭐ CE-13079 — 1 once the squad has begun a room its drone reported an enemy in (the report is acted on).</summary>
+        public byte DroneReportTaken;
     }
 
     /// <summary>
@@ -318,13 +320,16 @@ namespace Hrot.AI.Behaviors.Brains
         private static unsafe bool Begin(ref ClearBuildingParams p, in SquadPlayContext ctx, WorldSurveyPayload answer)
         {
             Reopen(ref p, in ctx, answer);   // ⭐ CE-2261 (CB-74)
-            // ⭐ CE-13079 — the first room: one the squad's picture holds an enemy in (its drone's look) comes first
+            // ⭐ CE-13079 — the first room: one the squad's picture holds an enemy in (its drone's look) comes first; ⭐ with a drone, its report
+            //   stands until the squad has entered a room it reported (📐 front-house-drone-first: the enemy upstairs, the stair room is always the
+            //   first one entered — dropped after it, the report sent the men into the west room first)
             Span<byte> prefer = stackalloc byte[ClearBuildingParams.MaxRooms];
-            if (p.ClearedCount == 0) Known(answer, p.Building, in ctx, prefer);
+            if (p.ClearedCount == 0 || p.Drone != 0 && p.DroneReportTaken == 0) Known(answer, p.Building, in ctx, prefer);
             fixed (byte* rooms = p.Rooms)
             {
                 if (!RoomOrder.Next(answer, p.Building, new ReadOnlySpan<byte>(rooms, ClearBuildingParams.MaxRooms), RoomDrill.SquadCentre(in ctx),
                                     out var room, out var way, prefer: prefer)) return false;
+                if (room.Index >= 0 && room.Index < prefer.Length && prefer[room.Index] != 0) p.DroneReportTaken = 1;
                 p.Current = room.Index;
                 RoomDrill.Begin(ref p.Drill, in ctx, room, way, p.Turn, RoomDrill.StackRoom(answer, room, way));
                 RoomDrill.Arm(ref p.Drill, p.Intensity, p.Suspected != 0);   // ⭐ CE-2260 (CB-65)

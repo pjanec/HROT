@@ -179,6 +179,19 @@ stateDiagram-v2
 *What it shows: LINGER is the state that makes hiding a contest, not a certainty — the concealment factor (§9) lengthens the time to recognise a
 still man, and the linger budget decides whether the drone waits long enough (the review's RV-3).*
 
+⭐ **As built `2026-12-21` (behaviors, CE-13031)** — `DroneReconBehavior.Recon`, one node, `DroneReconParams.Stage`:
+
+| state | as built |
+|---|---|
+| Orbit | the ONE search circle (`AirAttackNodes.SearchCircle`, the FPV's), at `HeightAgl` (80 m default) — ⚠ no separate Transit: the circle's "straight at the point from afar" is the transit |
+| Follow | a hostile its camera saw within 2 s, inside the area, moving faster than 1.5 m/s (a man walking, a vehicle, an enemy drone flying home) ⇒ its circle (60 m) moves with him; unseen 8 s ⇒ Orbit |
+| Linger | a fresh (30 s) spot it only HEARD (an anonymous contact) ⇒ a 40 m circle over it until the camera recognises a hostile there or 45 s pass; the last two spots are not lingered over again |
+| Evade | every point it steers to is kept outside a KNOWN hostile jammer's bubble (a remembered contact whose type carries `JammerDto`) + 50 m — ⚠ no drone-gunner evasion yet (the gunner is not a fact the drone remembers) |
+| ReturnHome | at 20 % battery (`DroneBatteries.Remaining`) ⇒ to its post's launch point (`DroneHqs.LaunchPointOf`, `DroneHqDto.LaunchForwardM`), else where it began; lands ⇒ Success |
+| Down | battery out / jammed — unchanged |
+
+Rails `AirAttackNodesTests.CE13031_*` (4) and `CE7028_*` (now turns home at its reserve).
+
 ### 5.2 DroneFpvHunt
 
 ```mermaid
@@ -199,6 +212,21 @@ stateDiagram-v2
 ```
 *What it shows: a man who dives into a hole is NOT forgotten — LOITER circles his last spot, and its report hands the hole to a bomber.*
 
+⭐ **As built `2026-12-21` (behaviors, CE-13032)** — `DroneFpvHuntBehavior.Hunt` (order `DroneFpvHunt { Location, RadiusM }`), wrapping the ONE drone
+attack:
+
+| state | as built |
+|---|---|
+| Transit | outside 1.2 × the area's radius: straight at it at 20 m AGL, full speed |
+| Search | the ONE search circle at 60 m; a target is picked by `DroneTargets.Pick` (CE-13034's priority) — ⭐ only one its camera saw within 2 s (`seenWithinSeconds`, new) |
+| Pursue / Dive | `AirAttackNodes.Run` with the target — the operator's delay, the commit, battery / jamming, the transit defence: unchanged, not copied |
+| Loiter | before the commit (`AirAttackNodes.PursuingUncommitted`) the camera has not seen him for 3 s ⇒ circle his last remembered spot (30 m, 40 m AGL) for 60 s; seen again ⇒ Pursue; spent ⇒ Search. The spot stays in its memory: the observer chain reports it (no separate report) |
+| Bait | nothing seen, a fresh (30 s) HEARD spot in the area not yet baited (four kept) ⇒ hover 15 m over it for 20 s; a man its camera now sees ⇒ Pursue |
+| Spent | battery out / jammed ⇒ the attack's own way down |
+
+⚠ Deviation: Pursue still follows the target's TRUE position between sightings (the attack's B13); the hunt turns away only when sightings stop.
+Rails `AirAttackNodesTests.CE13032_*` (3).
+
 ### 5.3 DroneBomberRaid
 
 ```mermaid
@@ -212,6 +240,18 @@ stateDiagram-v2
   ReturnToRearm --> [*] : the operator re-arms and re-launches
   Search --> ReturnToRearm : battery at its reserve
 ```
+
+⭐ **As built `2026-12-21` (behaviors, CE-13033)** — `DroneBomberRaidBehavior.Raid` (order `DroneBomberRaid { Location, RadiusM }`):
+
+| state | as built |
+|---|---|
+| Transit · Search | to the area, then the ONE search circle, both at 60 m AGL (thermal at night is the sensor's own, not the behaviour's) |
+| HoverOver · Drop | a STILL hostile (under 0.5 m/s, seen within 3 s, not an aircraft) — a hole's occupant, a parked vehicle — by `DroneTargets.Score`; handed to the ONE hover-drop (`AirAttackNodes.Run`, HoverDrop) |
+| after a drop | rounds left (`AirCombatNodes.Rounds`) ⇒ Search again — ⭐ the hover-drop's own "fly home after the drop" is cut short (a raid does not commute between drops) |
+| ReturnToRearm | the rack empty, or the battery at 25 % ⇒ its post's launch point (else where it began), lands ⇒ Success |
+| Down | battery out / jammed ⇒ down where it is |
+
+Rail `AirAttackNodesTests.CE13033_*`.
 
 ## 6. The soldier — state machines
 
@@ -347,7 +387,7 @@ TEAM, so a target that moves or hides in those minutes is really lost (LOITER an
 | **DW-1** | named drone behaviours per kind | `DroneRecon` (extended), `DroneFpvHunt`, `DroneBomberRaid` — state machines over the SHARED `AirArmedSearchNodes` / `AirAttackNodes` | one generic `AirArmedSearch` with flags — a player and an author cannot see what a drone is doing · separate hunt code per drone — a second implementation |
 | **DW-2** | the kill chain | the existing staff → FireSupport → `SupportCommand` path; `DroneTeam` is one more asset; the delay is the team's | a direct recon→FPV link — bypasses the HQ the research says authorises strikes (L80) |
 | **DW-3** | the soldier | revise `ShelterFromAir` (no new behaviour); new `SkyWatch`; the drone gunner through `EngageAircraft`'s drone branch, gated by `AttackingMe` | a second "hide from drone" behaviour beside `ShelterFromAir` |
-| **DW-4** | what an FPV picks | drone crews, antennas, EW first; then vehicles; then men (research L167) — a role weight in `DroneTargets` | today's vehicle 1 / person 0.3 only (most strikes now hit troops, L74) |
+| **DW-4** | what an FPV picks | drone crews, antennas, EW first; then vehicles; then men (research L167) — a role weight in `DroneTargets` · ⭐ **AS BUILT `2026-12-21` (CE-13034):** `DroneTargets.IsDroneCell` (a type carrying `DroneHqDto` — the post, its crew and antennas — or `JammerDto`) weighs ×3 (`DroneCellWeight`) over a vehicle's ×1 and a man's ×0.3, times freshness × the warhead's share of a kill as before; the ×3 keeps the 800 hp post first though an FPV's 450 is 0.56 of its kill. Rail `AirAttackNodesTests.CE13034_*` | today's vehicle 1 / person 0.3 only (most strikes now hit troops, L74) |
 | **DW-5** | AirThreat | ONE static rule (kind of a contact; "attacking me") read by `ShelterFromAir`, `SkyWatch`, `EngageAircraft` | each behaviour deciding it its own way |
 | **DW-6** | drone characteristics | per-kind TKB values (§9.3); the IG reads the size from the TKB body | the IG's own `SpanM` constants (two sources) |
 | **DW-7** | thermal | the AI's contrast reads the face (when the head point is in sight); a `ThermalCloak` kit flag sets body and face to the air + a leak; the barrel still betrays | contrast from clothing only (the face IS the hottest part) |

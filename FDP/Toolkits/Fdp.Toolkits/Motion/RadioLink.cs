@@ -124,6 +124,7 @@ namespace Fdp.Toolkit.Motion
     /// Registered by the motion node's pack after the air motion (the pose of THIS frame).
     /// </summary>
     [UpdateInPhase(SystemPhase.PostSimulation)]
+    [TickMode(TickPolicy.WhenTimeAdvances)]   // ⭐ (behaviors, cross-lane) — the kernel refuses a system with no tick mode (CE-3293): without it every editor scenario crashed at the first step
     public sealed class RadioLinkSystem : IEcsModuleSystem
     {
         private EntityQuery? _drones;
