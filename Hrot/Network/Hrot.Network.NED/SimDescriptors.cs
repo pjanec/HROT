@@ -1877,6 +1877,7 @@ namespace Hrot.NED.Descriptors
         NAV_MANUAL          = 6,   // ⭐ CE-3173 — the operator drives the body (ManualDrive); entered once
         NAV_TRAFFIC         = 7,   // ⭐ AQ93 R-4023 — SUMO drives the body (a shadow car); the owner follows it
         NAV_AIR_COMBAT      = 8,   // ⭐ CE-10000 (AC-2, RV-6) — a fighter flies its brain's AirCombatSteer (the motion node's Fight)
+        NAV_INDOOR          = 9,   // ⭐ CE-13076 (Drone_War §13, DW-16) — a flyer goes indoors, room to room through the open ways
     }
 
     /// <summary>

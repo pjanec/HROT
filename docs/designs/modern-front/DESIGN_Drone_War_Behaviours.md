@@ -686,6 +686,49 @@ needs **CE-13077** (the link behind walls). CE-13028 (its other need) is done. B
 | **the radio behind walls** (CE-13077) | `DroneLink.Of`: quality from range + jamming only (`DroneLink.cs:92-99`); the fibre share exists (`DroneJamming.cs:40-46`) | quality × (1 − 0.25)ⁿ for n WALL panels crossed between the drone and its station — one fire-style trace per drone per tick into a reused list (R-2084: 0 B); fibre drones skip it |
 | **parallel / cluster** | the route and the link run on the muscle (the drone's position owner); the brain reads the survey only (R-2037) | rails under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1` |
 
+#### 13.9a AS BUILT — CE-13076, indoor flight (backend `2026-12-21`)
+
+```mermaid
+classDiagram
+  class PortalGraph { <<NEW static, Terrain — EXTRACTED from SoundPaths>> Locate · Reaches · Adjacent · Turns · Search(nodes, from, to, …) }
+  class PortalNode { <<NEW>> At · Building · RoomA · RoomB · Penalty (∞ = shut) }
+  class SoundPaths { <<existing>> ThroughOpenings: a closed door / pane = its dB as Penalty }
+  class IndoorFlight { <<NEW static, Motion>> Passable · Plan(world, doors, from, to, route) · LookPoint(building, room) }
+  class BuildingPortal { <<existing, +Foot +Head for a stair>> }
+  class AirMotionSystem { <<existing>> +EnsureIndoor: plan ONCE per IntentId ⇒ AirPath (absolute points) }
+  class RotorcraftModel { <<existing>> +Indoor: point by point, braking for each turn, hover at the end }
+  class TerrainWorldQuery { <<existing>> FlyerCaught: +an INTACT pane catches a flyer }
+  class NavigationMode { <<existing>> +FlyIndoors = 9 (wire NAV_INDOOR) }
+  SoundPaths ..> PortalGraph
+  IndoorFlight ..> PortalGraph
+  IndoorFlight ..> BuildingPortal
+  AirMotionSystem ..> IndoorFlight
+  RotorcraftModel ..> IndoorFlight : speeds, reach
+```
+
+*What the picture shows: ONE room search serves hearing and flight (a closed opening is a loss for sound, a wall for a drone); the order needs no new wire
+field — the brain names a point, the motion node finds the way.*
+
+| | as built |
+|---|---|
+| the order | ⭐ `NavigationMode.FlyIndoors` (9; wire `NAV_INDOOR`, both `MapMode`s) with `FinalDestination` = the room's look point (`IndoorFlight.LookPoint`: its centre, 1.5 m above its floor). ⛔ No room / portal id on the wire: the motion node locates the room from the point (the survey and the layout agree, §13.9). ⚠ Named `FlyIndoors`, not `Indoor`: the DDS IDL rejects a second `Indoor` member in `NavigationComponents` (a floor surface kind has it) |
+| the plan | `AirMotionSystem.EnsureIndoor`, ONCE per IntentId (an allocation per ORDER, not per frame): `IndoorFlight.Plan` from the drone to the point through open ways — open / destroyed door, gap, paneless or broken window, stair, breach (`AppendBreachPortals`). Per opening: 0.8 m before (square to its wall: its panel, else its face, pointing INTO the room entered), its middle, 0.8 m beyond. From OUTSIDE: up over the roof (+2 m), across, down to a point 4 m out, square to the facade. A STAIR along its length: round it to its foot (never under its high end), 1.2 m over the ramp to its head, a step beyond. ⛔ No way ⇒ an empty path ⇒ `FailedUnreachable`, hovering where it is |
+| the flight | `RotorcraftModel.Indoor`: straight at each point (a multirotor slides), ≤ 2.5 m/s, braking for each point by the turn the next leg makes there — reaching the turn's speed by the time the point counts as reached (0.3 m) — to a hover at the last (`Arrived`) |
+| glass | ⭐ `TerrainWorldQuery.FlyerCaught` (the impact arm's catcher question, the anti-drone net's) now also catches at an INTACT pane — the drone is downed there (the net's outcome; an FPV bursts on the glass). ⛔ Before, a drone flew through a closed window: the arm's sight test passes glass |
+| the stair's ends | `BuildingPortal.Foot` / `Head` (init, a stair only) — set by `BuildingLayout.Derive`, which already computed them |
+| rails | `IndoorFlightTests` ×6: ① outside → the upper room of bt-range's House A (front LOCKED, windows glazed): round the back, the back door, up the stair; every leg passes the impact arm's own tests; the front never; 0 B on a repeat plan · ② a one-room house: closed door / glazed window ⇒ no way (and the pane catches a line), open door / paneless window ⇒ a flyable way · ③ the FLIGHT with the impact arm: arrives, never down, ≤ 2.5 m/s inside; `AirCombatContractTests.CE13076_ModeNine_Indoor_RoundTripsTheWire`. 📌 The rails' first reds found three planner / flight defects (an approach point inside the house, a leg under the stair's high end, a dive overshooting into the ground) — each fixed in the rule, not the test |
+| ⏳ not built | a door that CLOSES after the plan (the drone then meets it — realistic, no re-plan); the radio link behind walls — CE-13077, ⛔ STOPPED (R-106): below |
+
+#### 13.9b ⛔ CE-13077 STOPPED — its premise fails (`2026-12-21`)
+
+The handoff and §13.6 put the link update on the MUSCLE ("`DLS[DroneLink update] --> BL`"). 📐 Measured: the link is computed by the drone's BRAIN —
+`RemoteLinks.Of` (`DroneLink.cs:92-99`), called by `DroneHq` (`DroneHq.cs:99`) and `RemotePilotBehavior` (`RemotePilotBehavior.cs:108`). ⇒ counting walls
+there makes the brain read terrain (R-2037 / R-4405). The rule-keeping shape: the MOTION node counts the walls between the drone and its station and
+REPLICATES the count (a small Muscle-group component, e.g. `RadioPath { byte Walls }`), the brain's link rule multiplies by it. ⚠ That takes a COMPONENT ID
+(the space has holes but every new id is measured across lanes, `GlobalComponentIds.cs:20-40`) and a DDS descriptor — a cross-lane decision for the user.
+⭐ Lean: do it so (one id from the backend block's holes, measured on every branch first). Rejected: the brain reading walls (R-2037); the link computed on
+the muscle (its station rule and the jammer bubble live with the brain).
+
 **Scenarios (unchanged, §13.7):** `front-drone-house-look` and `front-drone-house-radio` (backend's rows: enters by the open door · ≥ 3 rooms on 2 storeys ·
 never passes a closed door, a wall or an intact pane · the radio drone loses its link inside, the fibre one does not).
 
