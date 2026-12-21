@@ -838,6 +838,11 @@ namespace Fdp.Core
         /// scan); its only other use is a test struct in Fdp.ModuleHost.Tests, which never registers it.</summary>
         public const int LinkTraversal = 13;
 
+        /// <summary><c>DroneHqLink</c> — the drone HQ a drone belongs to (a drone team post; the station its radio links to when no device flies it; <c>CE-13027</c>,
+        /// docs/designs/modern-front/DESIGN_Drone_War_Behaviours.md §12.2). 14 measured production-free on backend, behaviors, ui, coordinator, terrain and unreal-ig
+        /// <c>2026-12-21</c> (the catalogue rail's FREE list + a per-branch scan; the backend block 434–449 is full).</summary>
+        public const int DroneHqLink = 14;
+
         /// <summary><c>ObstacleShape</c> — a static obstacle's box (length × width × height), the TKB's or a per-instance override
         /// (<c>CE-3136</c> P-7a O3).</summary>
         public const int ObstacleShape = 346;
