@@ -32,6 +32,7 @@ need decision, record that, skip that item and go to the next one. Enable the us
 | 13 | found: CE-3770 — every node refused to boot (`RadioLinkSystem` had no `[TickMode]`, CE-13077) | ✅ (this commit) — NOTE to behaviors (merged the broken commit) |
 | 14 | found: CE-3771 (12 scenario rows read `DroneLink` fields CE-13077 moved to `RadioLink`), CE-3772 (every `WorldQuery.Of` allocated 24 B) | ✅ (this commit) |
 | 15 | found: CE-3773, CE-3774 (CE-13024's two scenario reds), CE-3775 (34 boxed clock reads) | ⏳ open — next |
+| 16 | behaviors' NOTE Indoor_Flight_Stair_And_Landing (`origin/behaviors`): ① a drone flying DOWN a stair touches a step and is set down (keep the look height over the stair; a stair touch is no landing) · ② a rotorcraft ordered to the ground hovers at ~1.9 m — lean (theirs): the MOTION node lands a drone whose link has been lost `FailsafeSeconds` (one rule for every "down where it is") | queued (taken 23:45 at the wake-up check) · ✅ NOTE RadioLinkSystem_TickMode = CE-3770 (`f1facc73f8`) |
 
 ⭐⭐ `2026-12-20` OVERNIGHT (user: *"Do your items one by one, work autonomously overnight, Decide whether to merge to jump detector or retire, prefer unified solution"*). Self-wake-up re-enabled (`trig_01Tiv57vi46ehyxagfrY9one`, hourly :09). Queue, in order — design: [DESIGN_Link_Traversal §5](../../designs/motion-models/DESIGN_Link_Traversal.md), [PLAN_Buried_And_Moving_Buildings §2](../../designs/underground/PLAN_Buried_And_Moving_Buildings.md):
 
