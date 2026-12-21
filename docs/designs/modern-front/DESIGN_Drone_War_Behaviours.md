@@ -719,15 +719,56 @@ field — the brain names a point, the motion node finds the way.*
 | rails | `IndoorFlightTests` ×6: ① outside → the upper room of bt-range's House A (front LOCKED, windows glazed): round the back, the back door, up the stair; every leg passes the impact arm's own tests; the front never; 0 B on a repeat plan · ② a one-room house: closed door / glazed window ⇒ no way (and the pane catches a line), open door / paneless window ⇒ a flyable way · ③ the FLIGHT with the impact arm: arrives, never down, ≤ 2.5 m/s inside; `AirCombatContractTests.CE13076_ModeNine_Indoor_RoundTripsTheWire`. 📌 The rails' first reds found three planner / flight defects (an approach point inside the house, a leg under the stair's high end, a dive overshooting into the ground) — each fixed in the rule, not the test |
 | ⏳ not built | a door that CLOSES after the plan (the drone then meets it — realistic, no re-plan); the radio link behind walls — CE-13077, ⛔ STOPPED (R-106): below |
 
-#### 13.9b ⛔ CE-13077 STOPPED — its premise fails (`2026-12-21`)
+#### 13.9b CE-13077 — THE RADIO IS THE MUSCLE'S MODEL; the brain only READS it *(user `2026-12-21`)*
 
-The handoff and §13.6 put the link update on the MUSCLE ("`DLS[DroneLink update] --> BL`"). 📐 Measured: the link is computed by the drone's BRAIN —
-`RemoteLinks.Of` (`DroneLink.cs:92-99`), called by `DroneHq` (`DroneHq.cs:99`) and `RemotePilotBehavior` (`RemotePilotBehavior.cs:108`). ⇒ counting walls
-there makes the brain read terrain (R-2037 / R-4405). The rule-keeping shape: the MOTION node counts the walls between the drone and its station and
-REPLICATES the count (a small Muscle-group component, e.g. `RadioPath { byte Walls }`), the brain's link rule multiplies by it. ⚠ That takes a COMPONENT ID
-(the space has holes but every new id is measured across lanes, `GlobalComponentIds.cs:20-40`) and a DDS descriptor — a cross-lane decision for the user.
-⭐ Lean: do it so (one id from the backend block's holes, measured on every branch first). Rejected: the brain reading walls (R-2037); the link computed on
-the muscle (its station rule and the jammer bubble live with the brain).
+🔒 **User, verbatim:** *"the whole radio signal strength is nothing for the brain. This is something what a muscle must model and calculate. So no, do not
+send a number of walls to the brain. Brain should not determine the signal strength. It needs to simply read it from that component, and it needs to be
+calculated and filled by the muscle who knows everything, who knows the walls, who knows the terrain profile, who knows where the operator is."*
+
+⛔ **SUPERSEDED (same day):** *"the motion node counts the walls and replicates the count; the brain's link rule multiplies by it"* — the brain would still
+compute the signal.
+
+📐 **Measured — today the BRAIN computes the radio:** `RemoteLinks.Of` (range from the station, the jammer bubble, the link-loss malfunction ⇒ `Quality`,
+`Jammed`, `Lost`, `GpsSats`) is called by `RemotePilotBehavior.Pilot` (`RemotePilotBehavior.cs:105-108`, the pilot of a device-flown drone) and by
+`DroneHqs.Update` (`DroneHq.cs:92-101`, an AI drone's link to its HQ), and written into `DroneLink` (brain group, `HrotOwnershipGroups.cs:143-144`,
+`dtDroneLink`) — ONE component mixing the RADIO (`Quality · Jammed · Lost · GpsSats`) with the PILOT's telemetry (`Phase · AckSeq`) and the airframe's
+alerts (`Alerts · WindMps`, from its malfunctions). ⚠ A component has ONE owner ⇒ the radio must leave it. Everything the radio needs is readable on the
+motion node: the drone's and the station's poses (`DroneHqs.StationOf` reads only replicated components: the device's `RemoteControl` and pose, the HQ's
+pose), the jammers (entities), the fibre share (the scenario's), the malfunction registry (replicated), the walls and the ground. The IG does not read
+`dtDroneLink` (searched `unreal-ig`: history only).
+
+```mermaid
+classDiagram
+  class RadioLink { <<NEW, unmanaged, MUSCLE group, replicated dtRadioLink>> Quality · Jammed · Lost · GpsSats · Walls · TerrainBlocked }
+  class RadioLinkSystem { <<NEW, PostSimulation, the drone's POSITION owner>> the ONE radio model }
+  class DroneLink { <<existing, brain>> Phase · AckSeq · Alerts · WindMps — ⛔ Quality / Jammed / Lost / GpsSats MOVED OUT }
+  class RemotePilotBehavior { <<existing, brain>> READS RadioLink.Lost ⇒ failsafe; writes Phase / AckSeq }
+  class DroneHqs { <<existing>> StationOf — the ONE station rule, now asked by the muscle }
+  class DroneJamming { <<existing>> InBubble · IsFibre }
+  class DroneStationHud { <<existing>> reads RadioLink + DroneLink }
+  RadioLinkSystem ..> DroneHqs : where the operator's radio is
+  RadioLinkSystem ..> DroneJamming
+  RadioLinkSystem --> RadioLink : writes, on change
+  RemotePilotBehavior ..> RadioLink : reads
+  DroneStationHud ..> RadioLink : reads
+```
+
+*What the picture shows: the brain never computes a radio number — it reads one; the muscle's model has every input (poses, walls, ground, jammers).*
+
+| the model (`RadioLinkSystem`, each tick, written only on change, 0 B) | |
+|---|---|
+| range | quality 1 within the type's range from the station, falling to 0 over the last 20 % — as today (`RemoteLinks.Quality`) |
+| ⭐ walls (DW-17) | × 0.75 per wall panel the straight line crosses (one fire-style trace into a reused list) — ⚠ design value |
+| ⭐ the terrain profile | the ground between them blocks the line ⇒ × 0.1 (diffraction keeps a little) — ⚠ design value |
+| jamming | inside an enemy jammer's bubble ⇒ jammed, lost — as today |
+| fibre | a fibre drone: no jamming, no wall or terrain loss (the cable), range only |
+| faults | the `drone.link-loss` malfunction ⇒ lost; `GpsLost` ⇒ 0 satellites — as today, read from the replicated registry |
+
+| ⭐ decision | lean | blast radius |
+|---|---|---|
+| **R-1** split the radio out of `DroneLink` into `RadioLink` (Muscle) — `DroneLink` keeps the pilot's telemetry | ✅ — one owner per component; ⛔ not a mirrored copy in both (two numbers for one signal) | `DroneLink`'s four radio fields and `dtDroneLink`'s four leave; ~6 readers move (`DroneStationHudGizmo`, `DroneStationBehavior`, `DroneMeasures`, `RemotePilotBehavior`, the translators) — the IG reads neither |
+| **R-2** a component id + descriptor | ✅ one id from the backend block's holes, measured free on every branch first; descriptor from the backend's | the id space note (`GlobalComponentIds.cs:20-40`) |
+| **R-3** the pilot reads `Lost` one replication behind on a split cluster | ✅ — a real downlink is late too | none on one node |
 
 **Scenarios (unchanged, §13.7):** `front-drone-house-look` and `front-drone-house-radio` (backend's rows: enters by the open door · ≥ 3 rooms on 2 storeys ·
 never passes a closed door, a wall or an intact pane · the radio drone loses its link inside, the fibre one does not).
