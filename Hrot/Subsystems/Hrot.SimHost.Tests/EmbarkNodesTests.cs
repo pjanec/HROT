@@ -375,7 +375,7 @@ namespace Hrot.SimHost.Tests
 
             // the drag arrives: the carrier at the point, facing +X; the casualty held 1 m behind him (EmbarkedStateSystem)
             _w.GetComponentRW<SimTransform>(carrier).Position = new Vector3(30f, 0f, 0f);
-            new EmbarkedStateSystem().Execute(_w, 0.016f);
+            new EmbarkedStateSystem().Execute(_w, 0.016f); new Fdp.Toolkit.Terrain.CarrySystem().Execute(_w, 0.016f);   // ⭐ CE-3719 — the ONE carry places him
             Assert.Equal(29f, _w.GetComponentRO<SimTransform>(down).Position.X, 3);
 
             // ⭐ CE-2173 slice 3c — "keep him" (CarryCasualty keep / SquadRecover): Success, and he stays on his carrier

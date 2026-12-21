@@ -31,6 +31,7 @@ namespace Fdp.Toolkit.Behavior.Shared
             "Sensor.SniperFire", "Sensor.ContactInEngagementArea", "Sensor.ContactOutsideSector", "Sensor.PositionUntenable",   // ⭐ CE-2283 — 0xFF14–0xFF17
             "Sensor.FiredOnFromStructure",   // ⭐ CE-2283 M-2 — 0xFF18
             "Sensor.StressBreak", "Sensor.StressRecovered",   // ⭐ CE-2272 (TS-6) — 0xFF19–0xFF1A, on the man
+            "Sensor.FiredOn",   // ⭐ CE-5068 B — 0xFF1B, on the man: a round struck the cover he is behind
         };
 
         /// <summary>The reserved id of a sensor change (its <c>SensorChange</c> value, 1-based).</summary>

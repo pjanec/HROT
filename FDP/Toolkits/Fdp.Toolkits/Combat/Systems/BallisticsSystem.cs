@@ -619,7 +619,17 @@ namespace Fdp.Toolkit.Combat.Systems
                 var closest = a + ab * t;
                 if (System.Numerics.Vector2.DistanceSquared(p, closest) > CombatConstants.NearMissRadius * CombatConstants.NearMissRadius) continue;
                 float z = start.Z + (end.Z - start.Z) * t;
-                if (repo.HasComponent<SimTransform>(unit) && !HeardPassing(repo, terrain, unit, in proj, new System.Numerics.Vector3(closest.X, closest.Y, z))) continue;   // ⭐ CE-2564
+                var passing = repo.HasComponent<SimTransform>(unit) ? Passing(repo, terrain, unit, in proj, new System.Numerics.Vector3(closest.X, closest.Y, z)) : PassKind.Heard;   // ⭐ CE-2564
+                if (passing == PassKind.Away) continue;
+                if (passing == PassKind.OnHisCover)
+                {
+                    // ⭐⭐ CE-5068 B (user 2026-12-20) — the round struck the cover he is behind: he KNOWS he is shot at (FiredOn: his squad under fire,
+                    //   ReturnFire, self-defence) — ⛔ no near miss, it does not pin him (R-2169). Once per round, as a near miss is.
+                    if (repo.Bus.IsRegistered<Fdp.Toolkit.Perception.Events.SensorChangedEvent>())
+                        cmd.PublishEvent(new Fdp.Toolkit.Perception.Events.SensorChangedEvent { Unit = unit, What = Fdp.Toolkit.Perception.Events.SensorChange.FiredOn });
+                    proj.RememberNearMiss(unit);
+                    continue;
+                }
                 // ⭐ CE-4584 — the ONE near miss (event + under-fire stamp), shared with a shell's burst; the origin is the muzzle R-217
                 //   keeps on the round (CE-3262, DA-14)
                 HitModel.NearMiss(repo, cmd, unit, new System.Numerics.Vector3(closest.X, closest.Y, z),
@@ -636,16 +646,20 @@ namespace Fdp.Toolkit.Combat.Systems
         /// crack 3 m over a man lying down is the same crack). 📐 A first cut judged a 3-D sphere at his eye and lost the end men and every
         /// prone man of <c>ts-fire-discipline</c> (rounds 3.7 m up: 3.0–6.7 m from a prone eye). Then the wall: the line from that point to his
         /// eye (by his stance) is carried by the ONE penetration rule (<see cref="TerrainPenetration.Carry"/>) with the round's own penetration.</remarks>
-        private static bool HeardPassing(EntityRepository repo, Fdp.Toolkit.World.IWorldQuery? terrain, Entity unit, in BallisticProjectile proj,
-                                         System.Numerics.Vector3 passing)
+        /// <summary>⭐ CE-5068 B — how a round passing a man within the flat reach reached him: a near miss (<see cref="Heard"/>), a round on the cover
+        /// he is behind (<see cref="OnHisCover"/>: at his body's height, its way to him stopped), or neither (<see cref="Away"/>: a floor away).</summary>
+        private enum PassKind : byte { Away, Heard, OnHisCover }
+
+        private static PassKind Passing(EntityRepository repo, Fdp.Toolkit.World.IWorldQuery? terrain, Entity unit, in BallisticProjectile proj,
+                                        System.Numerics.Vector3 passing)
         {
             float feet = repo.GetComponentRO<SimTransform>(unit).Position.Z;
             var standingEye = Fdp.Toolkit.Perception.LineOfSight.TerrainWorldLosStrategy.EyeOf(repo, unit, Fdp.Toolkit.Tkb.Domain.StanceId.Standing);
-            if (passing.Z < feet - CombatConstants.NearMissRadius || passing.Z > standingEye.Z + CombatConstants.NearMissRadius) return false;
-            if (terrain == null) return true;
+            if (passing.Z < feet - CombatConstants.NearMissRadius || passing.Z > standingEye.Z + CombatConstants.NearMissRadius) return PassKind.Away;
+            if (terrain == null) return PassKind.Heard;
             var eye = Fdp.Toolkit.Perception.LineOfSight.TerrainWorldLosStrategy.EyeOf(repo, unit, HitModel.LogicalStance(repo, unit));
             float damage = 1f, penetration = proj.FrontPenetration;
-            return !TerrainPenetration.Carry(terrain, passing, eye, ref damage, ref penetration, out _);
+            return TerrainPenetration.Carry(terrain, passing, eye, ref damage, ref penetration, out _) ? PassKind.OnHisCover : PassKind.Heard;
         }
 
         /// <summary>

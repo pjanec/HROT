@@ -59,7 +59,7 @@ namespace Fdp.Toolkit.Spatial.Eqs
             BlueprintId    = BlueprintId,
             Generator      = new CoverPointsGenerator { Kind = CoverKind.FightingPosition, FreeOnly = true },
             ScoreCheap     = new IEqsTest[] { new DistanceScoreTest() },
-            ScoreExpensive = new IEqsTest[] { new PathCostScoreTest() },
+            ScoreExpensive = new IEqsTest[] { new PathCostScoreTest { MayClimb = true } },   // ⭐ CE-13040 — he climbs in
             MaxCandidates  = 32,
         };
     }
@@ -196,6 +196,25 @@ namespace Fdp.Toolkit.Spatial.Eqs
             BlueprintId    = BlueprintId,
             Generator      = new CoverPointsGenerator(),
             FilterCheap    = new IEqsTest[] { new CoverTowardTest() },
+            ScoreCheap     = new IEqsTest[] { new DistanceScoreTest() },
+            ScoreExpensive = new IEqsTest[] { new ThreatExposureTest { Weight = ThreatExposureTest.HideFromAllWeight }, new PathCostScoreTest() },
+            MaxCandidates  = 48,
+        };
+    }
+
+    /// <summary>⭐ <c>CE-2592</c> (R-2176) — <see cref="FindCoverPosts"/> for a defence that holds NO house: the same cover, never a point inside a building
+    /// (<see cref="CoverTowardTest.OutdoorsOnly"/>) — a room wall is no cover he can fight over. 📄 docs/designs/group-maneuvers/DESIGN_Defend_And_Attack_Position.md DA-105a.</summary>
+    [EqsTemplate(AssetId)]
+    public static class FindCoverPostsOutdoors
+    {
+        public const string AssetId = "5a8ee295-5520-4ac6-a36d-859885d74295";
+        public const uint BlueprintId = 0xCC23050Du;   // EqsTemplateRegistry.BlueprintIdOf(AssetId)
+
+        public static EqsQueryTemplate Build(IEqsTemplateBuilder b) => new EqsQueryTemplate
+        {
+            BlueprintId    = BlueprintId,
+            Generator      = new CoverPointsGenerator(),
+            FilterCheap    = new IEqsTest[] { new CoverTowardTest { OutdoorsOnly = true } },
             ScoreCheap     = new IEqsTest[] { new DistanceScoreTest() },
             ScoreExpensive = new IEqsTest[] { new ThreatExposureTest { Weight = ThreatExposureTest.HideFromAllWeight }, new PathCostScoreTest() },
             MaxCandidates  = 48,

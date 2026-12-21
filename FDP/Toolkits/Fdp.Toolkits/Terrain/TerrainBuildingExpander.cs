@@ -205,10 +205,30 @@ namespace Fdp.Toolkit.Terrain
                     throw new ArgumentException($"Terrain world {where}: unknown roof '{roof}' (flat, none, or rings).");
             }
 
+            // ⭐ CE-3721 (DESIGN_Link_Traversal LT-12 A) — the template's LADDERS: "ladders": [{ "at": [x, y] (on the wall line), "facing": deg (the way the climber faces:
+            //   toward the wall from its foot), "from": storey (default 0), "to": storey or "roof" (default) }] — the foot 0.6 m out, the top 0.6 m in
+            var ladders = new List<TerrainLadder>();
+            if (template["ladders"] is JsonArray ls)
+                for (int j = 0; j < ls.Count; j++)
+                {
+                    var lo = ls[j] as JsonObject ?? throw new ArgumentException($"Terrain world {where}.ladders[{j}] is not an object.");
+                    string lw = $"{where}.ladders[{j}]";
+                    var atL = ReadPoint(lo["at"], lw + ".at");
+                    float facing = lo["facing"] is JsonNode fn ? ReadFloat(fn, lw + ".facing") : throw new ArgumentException($"Terrain world {lw}: a ladder needs \"facing\" (deg, the way the climber faces).");
+                    int fromStorey = lo["from"]?.GetValue<int>() ?? 0;
+                    int toStorey = lo["to"] is JsonValue tv && tv.TryGetValue<int>(out int ti) ? ti : storeys.Count;   // "roof" (or absent) = the roof
+                    if (fromStorey < 0 || toStorey <= fromStorey || toStorey > storeys.Count)
+                        throw new ArgumentException($"Terrain world {lw}: from {fromStorey} / to {toStorey} must satisfy 0 <= from < to <= {storeys.Count} (the roof).");
+                    float facingRad = facing * MathF.PI / 180f;
+                    var f = new Vector2(MathF.Cos(facingRad), MathF.Sin(facingRad)) * Fdp.Toolkit.Navigation.LadderLinks.StandOffM;
+                    var foot = W(atL - f); var top = W(atL + f);
+                    ladders.Add(new TerrainLadder(new Vector3(foot, storeyZ[fromStorey]), new Vector3(top, storeyZ[toStorey])));
+                }
+
             sink.Buildings.Add(new TerrainBuilding
             {
                 Label = at.Label, Name = at.Name, Template = at.TemplateName, Position = at.Position, RotationDegrees = at.RotationDegrees,
-                BaseZ = baseZ, StoreyZ = storeyZ, Footprint = footprint, Solid = false, Pad = at.Pad, Buried = at.Buried,
+                BaseZ = baseZ, StoreyZ = storeyZ, Footprint = footprint, Solid = false, Pad = at.Pad, Buried = at.Buried, Ladders = ladders,
             });
         }
 

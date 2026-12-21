@@ -16,7 +16,7 @@ related-designs:
 
 ## Contents
 
-- [Part 1 — Overview](#part-1--overview) (9 slides)
+- [Part 1 — Overview](#part-1--overview) (10 slides)
 - [Part 2 — The deep dive](#part-2--the-deep-dive) (34 slides)
   - [Architecture — the brain and the muscle](#architecture--the-brain-and-the-muscle)
   - [The data model](#the-data-model)
@@ -84,6 +84,12 @@ related-designs:
 <img alt="Proven, not promised" src="mgmt-dark/09-proven-not-promised.svg" width="100%">
 
 *What stays true as the code grows — every claim has a scenario the machine judges.*
+
+### 10. Built for development with AI agents
+
+<img alt="Built for development with AI agents" src="mgmt-dark/10-built-for-ai-agents.svg" width="100%">
+
+*Every new feature is checked against everything that already works — easy and safe to extend, cheap to maintain, fast to integrate.*
 
 [↑ contents](#contents)
 

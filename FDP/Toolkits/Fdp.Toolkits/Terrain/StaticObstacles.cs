@@ -27,8 +27,10 @@ namespace Fdp.Toolkit.Terrain
     /// a block, a parked car). <see cref="WalkableDeck"/>: a bridge deck with a ramp at each end (<see cref="DeckGeometry"/>), its <see cref="ObstacleShape"/> read as Length = the
     /// span between the deck ends (along the heading, centred on the entity), Width = the deck width, Height = the deck's height above the ground at each end — baked as
     /// WALKABLES, not a prism, and given no movement collider (a mover crosses it, it does not steer round it).
+    /// ⭐ <c>CE-3723</c> (LT-12 B) — <see cref="Ladder"/>: a PLACED LADDER leaning on a wall, the entity at its foot on the wall line, its heading the way the climber faces, its <see cref="ObstacleShape.Height"/> its reach —
+    /// baked as a ladder LINK (<see cref="TerrainWorld.PlacedLadders"/>), never a box, no movement collider.
     /// </summary>
-    public enum ObstacleKind : byte { Solid = 0, WalkableDeck = 1 }
+    public enum ObstacleKind : byte { Solid = 0, WalkableDeck = 1, Ladder = 2 }
 
     /// <summary>
     /// ⭐ <c>CE-3136</c> P-7a O3 — a static obstacle's box: <see cref="Length"/> along its heading × <see cref="Width"/> ×
@@ -206,10 +208,16 @@ namespace Fdp.Toolkit.Terrain
         /// </summary>
         public static TerrainWorld With(TerrainWorld terrain, IReadOnlyList<TerrainPrism> obstacles, BuildingDamageTable? damage, CraterTable? craters, FelledTrees? trees, MinefieldSet? minefields,
                                         IReadOnlyList<TerrainWalkable>? decks, CollapsedSolids? solids)
+            => With(terrain, obstacles, damage, craters, trees, minefields, decks, solids, null);
+
+        /// <summary>⭐ <c>CE-3723</c> (LT-12 B) — and the PLACED LADDERS laid into <see cref="TerrainWorld.PlacedLadders"/> (the navmesh's <see cref="Fdp.Toolkit.Navigation.LadderLinks"/> finds each top in the derived world).</summary>
+        public static TerrainWorld With(TerrainWorld terrain, IReadOnlyList<TerrainPrism> obstacles, BuildingDamageTable? damage, CraterTable? craters, FelledTrees? trees, MinefieldSet? minefields,
+                                        IReadOnlyList<TerrainWalkable>? decks, CollapsedSolids? solids, IReadOnlyList<TerrainPlacedLadder>? ladders)
         {
             bool overlay = damage != null && damage.NavHash != 0;
             bool hasDecks = decks is { Count: > 0 };
-            if (obstacles.Count == 0 && !overlay && craters == null && trees == null && solids == null && (minefields == null || minefields.Count == 0) && !hasDecks) return terrain;
+            bool hasLadders = ladders is { Count: > 0 };
+            if (obstacles.Count == 0 && !overlay && craters == null && trees == null && solids == null && (minefields == null || minefields.Count == 0) && !hasDecks && !hasLadders) return terrain;
             var prisms = new List<TerrainPrism>(terrain.Prisms.Count + obstacles.Count);
             var walkables = terrain.Walkables;
             IReadOnlyList<int> bakedCollapse = terrain.BakedCollapsed;
@@ -311,6 +319,7 @@ namespace Fdp.Toolkit.Terrain
                 Solids = terrain.Solids,   // ⭐ CE-11116
                 Minefields = minefields is { Count: > 0 } ? minefields.Fields : terrain.Minefields,   // ⭐ CE-4624 MS-T3
                 Removed = terrain.Removed,   // ⭐ CE-5030 — the removed buildings' ghosts survive the obstacle bake
+                PlacedLadders = hasLadders ? ladders! : terrain.PlacedLadders,   // ⭐ CE-3723
             };
             if (terrain.Beyond is { } beyond) derived.AttachBeyond(beyond);
             if (terrain.FeatureWorld is { } fw) derived.AttachFeatureWorld(fw);   // ⭐ CE-11128   // ⭐ CE-4122 — the ground beyond the terrain is the base's, kept

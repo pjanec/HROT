@@ -15,7 +15,12 @@ namespace Fdp.Toolkit.Terrain
 
     /// <summary>One WALL GROUP (<see cref="WallGroups"/>: a building, or a free-wall line) as a client builds it.</summary>
     public sealed record BuildingRecord(string Key, int Group, string Kind, string? Template, float BaseZ, int Storeys, string Label,
-                                        IReadOnlyList<PanelRecord> Panels, IReadOnlyList<WalkableRecord> Walkables);
+                                        IReadOnlyList<PanelRecord> Panels, IReadOnlyList<WalkableRecord> Walkables, IReadOnlyList<LadderRecord>? Ladders = null);
+    /// <summary>
+    /// ⭐ <c>CE-3725</c> (DESIGN_Link_Traversal LT-8) — one LADDER a building owns (a template's <c>ladders</c> row, a tunnel's shaft), as a client draws it: it stands on the WALL LINE at <see cref="At"/>
+    /// (x, y; z = its foot's floor), rises to <see cref="TopZ"/> (the floor it reaches), the climber facing <see cref="Facing"/> (toward the wall, unit). The climber's own stand points are 0.6 m either side.
+    /// </summary>
+    public sealed record LadderRecord(Vector3 At, float TopZ, Vector2 Facing);
 
     /// <summary>
     /// ⭐⭐ <c>CE-3708</c> (📄 docs/designs/underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md §8.1; asked by unreal-ig, CE-11130) — THE one walker that turns a world's wall group into what a client needs to BUILD it:
@@ -53,7 +58,14 @@ namespace Fdp.Toolkit.Terrain
                         walkables.Add(new WalkableRecord(w.Kind == TerrainWalkableKind.Ramp ? "ramp" : "slab", w.Vertices, w.Triangles));
             if (!building) return new BuildingRecord(BuildingDamages.KeyOf(world, group), group, "wallLine", null, 0f, 0, "", panels, walkables);
             var b = world.Buildings[group];
-            return new BuildingRecord(BuildingDamages.KeyOf(world, group), group, "building", b.Template, b.BaseZ, b.Storeys, b.Label, panels, walkables);
+            var ladders = new List<LadderRecord>(b.Ladders.Count);   // ⭐ CE-3725 — drawn like its stairs, from one record
+            foreach (var l in b.Ladders)
+            {
+                var d = new Vector2(l.Top.X - l.Bottom.X, l.Top.Y - l.Bottom.Y);
+                var facing = d.LengthSquared() > 1e-8f ? Vector2.Normalize(d) : Vector2.UnitX;
+                ladders.Add(new LadderRecord(new Vector3((l.Bottom.X + l.Top.X) * 0.5f, (l.Bottom.Y + l.Top.Y) * 0.5f, l.Bottom.Z), l.Top.Z, facing));
+            }
+            return new BuildingRecord(BuildingDamages.KeyOf(world, group), group, "building", b.Template, b.BaseZ, b.Storeys, b.Label, panels, walkables, ladders);
         }
 
         /// <summary>The records of every wall group of <paramref name="world"/>, in group order.</summary>

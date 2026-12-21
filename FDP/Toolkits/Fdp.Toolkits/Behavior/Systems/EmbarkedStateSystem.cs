@@ -14,8 +14,8 @@ namespace Fdp.Toolkit.Behavior.Systems
     /// position is owned (inside <see cref="Embarkation.Leave"/>).
     /// ⭐ Order inside the phase is free: <see cref="Embarkation.Board"/> writes the tag and strips CanMove in one call, so
     /// <see cref="CognitiveInterruptSystem"/> (which skips a tagged entity) sees the tag in whichever frame it notices the change.
-    /// ⭐⭐ I-2c (R-271) — for every passenger still aboard: CARRIED (position, rotation and velocity = the vehicle's) where its position is
-    /// owned, and KILLED where its Health is owned once the vehicle is destroyed — a lethal <c>DamageAssessedEvent</c> into the one Health
+    /// ⭐⭐ I-2c (R-271) — for every passenger still aboard: KILLED where its Health is owned once the vehicle is destroyed (⭐ CE-3719 — its CARRY,
+    /// position, rotation and velocity = the seat's, is <c>CarrySystem</c>'s, after every mover) — a lethal <c>DamageAssessedEvent</c> into the one Health
     /// writer, <c>HealthApplicationSystem</c>; the body stays aboard the wreck. ⚠ The carry is ≤ one frame behind the vehicle (this runs in
     /// Input, kinematics in PostSimulation) — the passenger is hidden, or rides an open cabin where that is invisible at frame rate.
     /// ⭐ Composed on every node by the cross-role <c>CoreInfrastructureCapabilities.Interactions</c> — never by a host or role pack.
@@ -116,8 +116,6 @@ namespace Fdp.Toolkit.Behavior.Systems
         /// vehicle is destroyed (CombatLife.IsDestroyed — a wreck, not a deleted entity).</summary>
         private void CarryAndKill(EntityRepository repo)
         {
-            bool transforms = repo.IsComponentTypeRegistered<SimTransform>();
-            bool velocities = repo.IsComponentTypeRegistered<SimVelocity>();
             bool damage = repo.Bus.IsRegistered<Fdp.Toolkit.Combat.Events.DamageAssessedEvent>();
             foreach (var p in repo.Query().With<IsEmbarkedTag>().Build())
             {
@@ -126,43 +124,14 @@ namespace Fdp.Toolkit.Behavior.Systems
                 if (!repo.IsAlive(vehicle)) continue;
 
                 bool person = Embarkation.IsPersonCarrier(repo, vehicle);
-                // ⭐ T-a (R-2017 T6) — a TEAM load is put down when EITHER man is down
-                var second = person ? Embarkation.AssistantOf(repo, vehicle) : Entity.Null;
-                if (person && (!Fdp.Toolkit.Combat.Injury.IsInTheFight(repo, vehicle)
-                               || (!second.IsNull && (!repo.IsAlive(second) || !Fdp.Toolkit.Combat.Injury.IsInTheFight(repo, second)))))
+                if (person && LoadGoesDown(repo, vehicle))
                 {
                     if (Embarkation.OwnsVehicle(repo, vehicle)) _drops.Add(vehicle);   // ⭐ CE-2152 C9 — dropped below, never killed with him
                     continue;
                 }
 
-                if (transforms && repo.HasComponent<SimTransform>(vehicle) && repo.HasComponent<SimTransform>(p) && Embarkation.OwnsPosition(repo, p))
-                {
-                    ref readonly var v = ref repo.GetComponentRO<SimTransform>(vehicle);
-                    // ⭐ CE-1480 G4 — the carried transform is computed first and written only when it differs: GetComponentRW stamps the table's
-                    //   chunk version, and a paused world re-stamped every passenger's chunk every frame though the vehicle had not moved
-                    Vector3 newPos; Quaternion newRot;
-                    if (StationOf(repo, vehicle, tag.Seat) is { } station)
-                    {
-                        // ⭐⭐ Weapon systems WS-2 (R-2016, DESIGN_Weapon_Systems §6) — a weapon in a STATION stands at the seat's place and
-                        //   faces its way, in the host's frame (sim, not only drawn): its muzzle and its arc are where the station is.
-                        station.Place(v.Position, v.Rotation, out newPos, out newRot);   // ⭐ SD-S5b — the one formula (DevicePoses walks a stack with it)
-                    }
-                    else
-                    {
-                        newPos = v.Position - Forward(v.Rotation) * (person ? Behind(repo, vehicle, tag.Mode) : 0f);   // ⭐ CE-2152 C10
-                        newRot = v.Rotation;
-                    }
-                    ref readonly var at = ref repo.GetComponentRO<SimTransform>(p);
-                    Quaternion atRot = at.Rotation;
-                    if (at.Position != newPos || atRot != newRot)
-                    {
-                        ref var t = ref repo.GetComponentRW<SimTransform>(p);
-                        t.Position = newPos;
-                        t.Rotation = newRot;
-                    }
-                    if (velocities && repo.HasComponent<SimVelocity>(vehicle) && repo.HasComponent<SimVelocity>(p))
-                        repo.GetComponentRW<SimVelocity>(p) = repo.GetComponentRO<SimVelocity>(vehicle);   // dead reckoning elsewhere
-                }
+                // ⭐⭐ CE-3719 — the CARRY (position, rotation, velocity = the seat's) moved to the ONE carry, CarrySystem, at the end of PostSimulation after
+                //   every mover (no lag behind the vehicle); this system keeps the tagging, the drops, the driverless stop and the kill.
 
                 // ⭐ CE-4622 K-3 (Checkpoint CP-6, KV-1) — WHO DRIVES IS STATED: a vehicle's seat-0 man is its driver; once he is out of the fight the
                 //   vehicle's move ENDS (CanMove cleared where the vehicle's capability is owned — the dispatcher then stops the move, CE-3091)
@@ -178,6 +147,42 @@ namespace Fdp.Toolkit.Behavior.Systems
                     });
                     Killed++;
                 }
+            }
+        }
+
+        /// <summary>⭐ Team carry T-a (R-2017 T1, T3) — the SECOND man's place: <see cref="PersonCarrier.AssistantBehindMetres"/> behind his carrier, facing
+        /// the carrier's way (⭐ CE-3719 — the one formula, placed by <c>CarrySystem</c>).</summary>
+        public static void AssistantPose(EntityRepository repo, Entity carrier, in SimTransform c, out Vector3 pos, out Quaternion rot)
+        {
+            pos = c.Position - Forward(c.Rotation) * repo.GetComponentRO<PersonCarrier>(carrier).AssistantBehindMetres;
+            rot = c.Rotation;
+        }
+
+        /// <summary>⭐ T-a (R-2017 T6) — a person carrier's load is put down when he is down, or his second man is (a TEAM load): it is no longer carried.
+        /// ⭐ CE-3719 — shared by the drop (here) and the carry (<c>CarrySystem</c>), so neither carries a load the other drops.</summary>
+        public static bool LoadGoesDown(EntityRepository repo, Entity carrier)
+        {
+            var second = Embarkation.AssistantOf(repo, carrier);
+            return !Fdp.Toolkit.Combat.Injury.IsInTheFight(repo, carrier)
+                   || (!second.IsNull && (!repo.IsAlive(second) || !Fdp.Toolkit.Combat.Injury.IsInTheFight(repo, second)));
+        }
+
+        /// <summary>
+        /// ⭐⭐ The ONE seat formula (⭐ <c>CE-3608</c> — extracted unchanged so <c>CarrySystem</c> seats the occupants of a vehicle that rides a moving building by
+        /// it too): a STATION's place and facing in the host's frame (WS-2, SD-S5b), else the vehicle's pose — a person carrier's load behind him (CE-2152 C10).
+        /// </summary>
+        public static void SeatPose(EntityRepository repo, Entity vehicle, in IsEmbarkedTag tag, in SimTransform v, bool person, out Vector3 pos, out Quaternion rot)
+        {
+            if (StationOf(repo, vehicle, tag.Seat) is { } station)
+            {
+                // ⭐⭐ Weapon systems WS-2 (R-2016, DESIGN_Weapon_Systems §6) — a weapon in a STATION stands at the seat's place and
+                //   faces its way, in the host's frame (sim, not only drawn): its muzzle and its arc are where the station is.
+                station.Place(v.Position, v.Rotation, out pos, out rot);   // ⭐ SD-S5b — the one formula (DevicePoses walks a stack with it)
+            }
+            else
+            {
+                pos = v.Position - Forward(v.Rotation) * (person ? Behind(repo, vehicle, tag.Mode) : 0f);   // ⭐ CE-2152 C10
+                rot = v.Rotation;
             }
         }
 
@@ -267,29 +272,19 @@ namespace Fdp.Toolkit.Behavior.Systems
         /// <summary>
         /// ⭐⭐ Team carry T-a (R-2017 T1, T3) — the SECOND man, derived on every node from his carrier's list as the passenger side is:
         /// named and not tagged ⇒ <see cref="Embarkation.Assist"/>; tagged and no longer named ⇒ <see cref="Embarkation.ReleaseAssistant"/>.
-        /// While he assists he is PLACED at the rear handle (<see cref="PersonCarrier.AssistantBehindMetres"/> behind, facing the carrier's
-        /// way, at his velocity) where his position is owned — the pair moves as one at the carrier's speed.
+        /// While he assists he is PLACED at the rear handle (<see cref="AssistantPose"/>) where his position is owned — the pair moves as one at the
+        /// carrier's speed (⭐ CE-3719 — placed by <c>CarrySystem</c>, after every mover).
         /// </summary>
         private void Assistants(EntityRepository repo)
         {
             if (!repo.IsComponentTypeRegistered<IsAssistingTag>() || !repo.IsComponentTypeRegistered<PersonCarrier>()) return;
-            bool transforms = repo.IsComponentTypeRegistered<SimTransform>();
-            bool velocities = repo.IsComponentTypeRegistered<SimVelocity>();
             foreach (var carrier in repo.Query().With<PersonCarrier>().With<PassengerBuffer>().Build())
             {
                 var second = repo.GetComponentRO<PassengerBuffer>(carrier).Assistant;
                 if (second.IsNull || !repo.IsAlive(second)) continue;
                 if (!(repo.HasComponent<IsAssistingTag>(second) && repo.GetComponentRO<IsAssistingTag>(second).Carrier == carrier))
                     Embarkation.Assist(repo, second, carrier);
-                if (transforms && repo.HasComponent<SimTransform>(carrier) && repo.HasComponent<SimTransform>(second) && Embarkation.OwnsPosition(repo, second))
-                {
-                    ref readonly var c = ref repo.GetComponentRO<SimTransform>(carrier);
-                    ref var t = ref repo.GetComponentRW<SimTransform>(second);
-                    t.Position = c.Position - Forward(c.Rotation) * repo.GetComponentRO<PersonCarrier>(carrier).AssistantBehindMetres;
-                    t.Rotation = c.Rotation;
-                    if (velocities && repo.HasComponent<SimVelocity>(carrier) && repo.HasComponent<SimVelocity>(second))
-                        repo.GetComponentRW<SimVelocity>(second) = repo.GetComponentRO<SimVelocity>(carrier);
-                }
+                // ⭐ CE-3719 — his PLACE at the rear handle is CarrySystem's (AssistantPose, after every mover); the tagging stays here
             }
             foreach (var man in repo.Query().With<IsAssistingTag>().Build())
             {

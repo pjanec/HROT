@@ -20,6 +20,8 @@ internal static class ClusterVerifyRunner
 {
     /// <summary>A run that does not reach its end in this much wall time per sim second (plus the boot) is a failure, never a wait forever.</summary>
     public const double WallPerSimSecond = 6d, BootSeconds = 240d;
+    /// <summary>⭐ CE-3731 — how long the run gate may stay closed after the load (a terrain overlay's navmesh rebuild on every node); part of the wall limit.</summary>
+    public const double GateSeconds = 300d;
 
     public static int Run(string[] args, IReadOnlyList<string> scenarios, string report, string outDir, int limitMinutes)
     {
@@ -82,7 +84,7 @@ internal static class ClusterVerifyRunner
         using var world = new ClusterVerifyWorld(port);
         try
         {
-            var limit = TimeSpan.FromSeconds(BootSeconds + checks.RunFor * WallPerSimSecond);
+            var limit = TimeSpan.FromSeconds(BootSeconds + GateSeconds + checks.RunFor * WallPerSimSecond);
             if (limitMinutes > 0 && TimeSpan.FromMinutes(limitMinutes) < limit) limit = TimeSpan.FromMinutes(limitMinutes);
             // ① the cluster answers and can operate
             if (!Until(() => world.Get("/status")?["canOperate"]?.GetValue<bool>() == true, TimeSpan.FromSeconds(BootSeconds), proc))
@@ -92,6 +94,10 @@ internal static class ClusterVerifyRunner
             var (_, loadError) = world.Post("/scenario/load/live", new JsonObject { ["name"] = scenario, ["waitForReady"] = true, ["variant"] = checks.Variant });
             if (!Until(() => world.Get("/status")?["clusterState"]?.ToString() == "OperatingLive", TimeSpan.FromSeconds(120), proc))
                 return Item(scenario, "error", null, new[] { $"the load never reached OperatingLive{(loadError != null ? $" ({loadError})" : "")}" }, 0, wall.Elapsed.TotalSeconds);
+            // ⭐ CE-3731 — the RUN GATE, not the cluster state, says the load is done: a node still rebuilding the navmesh of a scenario's terrain overlay (📐 lt-trench-climb-out:
+            //   the load call's 30 s wait ran out, OperatingLive already read true) refuses the play, and the run then sat at sim 0 for its whole wall limit
+            if (!Until(() => world.Get("/status")?["runGate"]?["open"]?.GetValue<bool>() == true, TimeSpan.FromSeconds(GateSeconds), proc))
+                return Item(scenario, "error", null, new[] { $"the run gate never opened after the load ({world.Get("/status")?["runGate"]?["reason"]})" }, 0, wall.Elapsed.TotalSeconds);
             world.Post("/perspective", new JsonObject { ["name"] = "Scenario" });
             world.Refresh();
             double t0 = Num(world.Get("/status")?["simTime"]) ?? 0;

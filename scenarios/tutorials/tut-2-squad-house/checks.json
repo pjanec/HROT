@@ -11,9 +11,7 @@
    "who": "Infantry Squad 2 Leader",
    "point": [
     605,
-    160,
-    0
-   ],
+    160],
    "within": 12
   },
   {
@@ -22,9 +20,7 @@
    "who": "*Squad 2 ",
    "point": [
     609,
-    120,
-    0
-   ],
+    120],
    "within": 12
   },
   {

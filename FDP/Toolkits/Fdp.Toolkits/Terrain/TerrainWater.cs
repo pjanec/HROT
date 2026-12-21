@@ -33,7 +33,8 @@ namespace Fdp.Toolkit.Terrain
         /// ⭐⭐ <c>CE-11074</c> — THE water level: a water polygon's surface is flat at the LOWEST ground height round its edge, a little (<see cref="BelowBank"/>) below the bank; the ground is cut out under it,
         /// water never lowers it. The drawn mesh (<see cref="TerrainWorldMesh.AppendWater"/>) and the parts the gateway sends to a client both call this, so a client's water agrees with HROT's by construction.
         /// </summary>
-        public static float LevelOf(TerrainWorld world, TerrainSurface surface) => LevelOf(world, surface.Polygon);
+        public static float LevelOf(TerrainWorld world, TerrainSurface surface)
+            => float.IsFinite(surface.WaterLevel) ? surface.WaterLevel : LevelOf(world, surface.Polygon);   // ⭐ CE-13092 — the level the import stored (taken before it carved the bed)
 
         /// <summary>The level of a water polygon (terrain-local ring); NaN for fewer than three points.</summary>
         public static float LevelOf(TerrainWorld world, Vector2[] polygon)
@@ -71,21 +72,38 @@ namespace Fdp.Toolkit.Terrain
         public bool Any => _water.Length > 0;
 
         /// <summary>Whether <paramref name="p"/> lies under authored water.</summary>
-        public bool Contains(Vector2 p)
+        public bool Contains(Vector2 p) => At(p) != null;
+
+        /// <summary>⭐ <c>CE-13092</c> — the water body <paramref name="p"/> lies in (the first that contains it), or null on dry land. Allocation-free.</summary>
+        public TerrainSurface? At(Vector2 p)
         {
-            if (_water.Length == 0) return false;
-            if (p.X < _min.X || p.Y < _min.Y) return false;
+            if (_water.Length == 0) return null;
+            if (p.X < _min.X || p.Y < _min.Y) return null;
             int cx = (int)MathF.Floor((p.X - _min.X) / Bin), cy = (int)MathF.Floor((p.Y - _min.Y) / Bin);
-            if (cx >= _nx || cy >= _ny) return false;
+            if (cx >= _nx || cy >= _ny) return null;
             var bin = _bins[cy * _nx + cx];
-            if (bin == null) return false;
+            if (bin == null) return null;
             for (int k = 0; k < bin.Length; k++)
             {
                 var s = _water[bin[k]];
                 if (p.X < s.Min.X || p.Y < s.Min.Y || p.X > s.Max.X || p.Y > s.Max.Y) continue;
-                if (PolygonMath.Contains(s.Polygon, p)) return true;
+                if (PolygonMath.Contains(s.Polygon, p)) return s;
             }
-            return false;
+            return null;
+        }
+
+        /// <summary>⭐⭐ <c>CE-13092</c> (NV-6) — the still water level at <paramref name="p"/> (m, absolute); NaN on dry land.</summary>
+        public float LevelAt(TerrainWorld world, Vector2 p) => At(p) is { } s ? LevelOf(world, s) : float.NaN;
+
+        /// <summary>⭐⭐ <c>CE-13092</c> — the bed under <paramref name="p"/>: the GROUND there, which the import carved (§3a: the bed has no other
+        /// representation, so every reader sees one bed).</summary>
+        public static float BedAt(TerrainWorld world, Vector2 p) => world.GroundHeightAt(p.X, p.Y);
+
+        /// <summary>⭐⭐ <c>CE-13092</c> (NV-6) — the water's depth at <paramref name="p"/>: the level − the bed, never below 0; 0 on dry land.</summary>
+        public float DepthAt(TerrainWorld world, Vector2 p)
+        {
+            if (At(p) is not { } s) return 0f;
+            return MathF.Max(0f, LevelOf(world, s) - BedAt(world, p));
         }
 
         private int Col(float x) => Math.Clamp((int)MathF.Floor((x - _min.X) / Bin), 0, _nx - 1);

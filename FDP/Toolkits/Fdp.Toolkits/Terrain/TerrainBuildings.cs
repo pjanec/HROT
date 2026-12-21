@@ -102,6 +102,23 @@ namespace Fdp.Toolkit.Terrain
         public bool Pad { get; init; }
         /// <summary>⭐ <c>CE-3593</c> — a BURIED building (an explicit base under the ground, no pad): its storeys that reach under the ground are <see cref="BuriedVolume"/>s of the world.</summary>
         public bool Buried { get; init; }
+        /// <summary>⭐ <c>CE-3721</c> (DESIGN_Link_Traversal LT-12 A) — the building's own LADDERS (its template's <c>ladders</c> rows), in world coordinates: each becomes one off-mesh
+        /// ladder link (<see cref="Fdp.Toolkit.Navigation.LadderLinks"/>). On the record, so every merge carries it with the building.</summary>
+        public IReadOnlyList<TerrainLadder> Ladders { get; init; } = Array.Empty<TerrainLadder>();
         public int Storeys => Math.Max(0, StoreyZ.Count - 1);
     }
+
+    /// <summary>
+    /// ⭐ <c>CE-3721</c> (DESIGN_Link_Traversal LT-12 A, §4a) — a ladder of a building: where a man stands at its FOOT (0.6 m out in front of the wall, on the floor it
+    /// starts from) and where he steps off at its TOP (0.6 m in over the roof edge / the floor beyond); the heights are the floors' (the link builder asks the surface there).
+    /// </summary>
+    public sealed record TerrainLadder(Vector3 Bottom, Vector3 Top);
+
+    /// <summary>
+    /// ⭐ <c>CE-3723</c> (📄 docs/designs/motion-models/DESIGN_Link_Traversal.md LT-12 B) — a PLACED ladder: a scenario entity (<see cref="ObstacleKind.Ladder"/>) leaning on a wall. <paramref name="At"/> = where it
+    /// meets the wall line on the ground, <paramref name="Yaw"/> = the way the climber faces (rad, about +Z from +X), <paramref name="Reach"/> = how high it reaches over its foot (m),
+    /// <paramref name="Entity"/> = the ladder entity. Its TOP is FOUND at bake time (<see cref="Fdp.Toolkit.Navigation.LadderLinks"/>): the highest surface within its reach 0.6 m beyond the wall —
+    /// so the same ladder works against any wall, and against a wall too tall for it there is no link.
+    /// </summary>
+    public sealed record TerrainPlacedLadder(Vector3 At, float Yaw, float Reach, Fdp.Core.Entity Entity);
 }

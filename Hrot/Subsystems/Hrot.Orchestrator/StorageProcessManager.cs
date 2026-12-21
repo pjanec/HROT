@@ -241,15 +241,20 @@ public sealed class StorageProcessManager
 
     /// <summary>⭐ THE ONE overlay compile (the save's and AQ112 C's re-compile): throws on a failure — the callers decide what a failed compile leaves behind.</summary>
     private Fdp.Toolkit.Terrain.OverlayCompileResult CompileOverlayCore(JsonObject canonical, string scenarioDir, string scenarioName)
+        => CompileOverlay(canonical, scenarioDir, scenarioName, _nasBasePath);
+
+    /// <summary>⭐ THE ONE overlay compile, callable without a manager: the save's, AQ112 C's re-compile and ⭐ CE-3731's prefetch of a scenario that has none
+    /// (<see cref="StorageGatewayModule"/>, with <paramref name="bakeNavtiles"/> false). Throws on a failure.</summary>
+    internal static Fdp.Toolkit.Terrain.OverlayCompileResult CompileOverlay(JsonObject canonical, string scenarioDir, string scenarioName, string nasBasePath, bool bakeNavtiles = true)
     {
-        var terrains = Fdp.Toolkit.Terrain.TerrainCatalog.ForNode(localStagingRoot: null, nasRoot: _nasBasePath);
-        var r = Fdp.Toolkit.Terrain.OverlayCompiler.Compile(canonical, scenarioDir, terrains.ResolveDefinition, unique: new Hrot.Terrain.Random.SynthUniqueBuildings(), bridgeNet: new Hrot.Traffic.BridgeNetBuilder(),
+        var terrains = Fdp.Toolkit.Terrain.TerrainCatalog.ForNode(localStagingRoot: null, nasRoot: nasBasePath);
+        var r = Fdp.Toolkit.Terrain.OverlayCompiler.Compile(canonical, scenarioDir, terrains.ResolveDefinition, bakeNavtiles: bakeNavtiles, unique: new Hrot.Terrain.Random.SynthUniqueBuildings(), bridgeNet: new Hrot.Traffic.BridgeNetBuilder(),
             reElevateNet: (net, ground) => Hrot.Terrain.InputSet.NetElevation.Apply(net, ground, force: true));   // ⭐ CE-4592 (G-16) — a shaped / padded ground reaches SUMO   // ⭐ T-7a — the bridges' SUMO net; ⭐ T-3 part 2 — the same generator the editor's live overlay uses
         if (r.Wrote && r.Folder != null && r.ContentHash != null)
         {
             // ⭐ O-8 (CE-4420) — also kept BY HASH beside the terrains on the NAS ({nas}/assets/terrain/overlays/<hash>), so a recording that names the overlay can load it later
             //   (the Replay Browser's catalog reads the NAS root), long after the scenario was edited again
-            new Fdp.Toolkit.Orchestration.Assets.AssetTreeSync().Sync(r.Folder, Path.Combine(ContentLayout.TerrainAssets(_nasBasePath),
+            new Fdp.Toolkit.Orchestration.Assets.AssetTreeSync().Sync(r.Folder, Path.Combine(ContentLayout.TerrainAssets(nasBasePath),
                 Fdp.Toolkit.Terrain.TerrainCatalog.OverlaysDirectoryName, r.ContentHash));
         }
         if (r.Wrote)

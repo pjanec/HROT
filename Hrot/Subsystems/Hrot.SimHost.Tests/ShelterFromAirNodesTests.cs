@@ -46,7 +46,8 @@ namespace Hrot.SimHost.Tests
             private uint _moveInst, _fireInst, _tick = 10;
             private long _frame;
 
-            public Raid(ShelterFromAirParams p, bool seen = false)
+            /// <param name="vehicle">⭐ CE-13029 — a vehicle (a tracked body) by default; false = a man on foot (no vehicle body).</param>
+            public Raid(ShelterFromAirParams p, bool seen = false, bool vehicle = true)
             {
                 SimHostComponentRegistry.RegisterAll(Repo);
                 CognitiveComponentRegistry.RegisterAll(Repo);
@@ -56,6 +57,7 @@ namespace Hrot.SimHost.Tests
                 P = p;
                 Self = Repo.CreateEntity();
                 Repo.AddComponent(Self, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+                if (vehicle) Repo.AddComponent(Self, new Locomotion { Class = LocomotionClass.Tracked });
                 Repo.AddComponent(Self, new BehaviorState());
                 Repo.AddComponent(Self, new LocomotionChannel());
                 Repo.AddComponent(Self, new WeaponChannel());
@@ -203,7 +205,7 @@ namespace Hrot.SimHost.Tests
         [Fact]
         public void CE13009_AManInAFoxhole_GetsDownInIt_NeverLeavesItForShelter()
         {
-            var r = new Raid(new ShelterFromAirParams { FindSeconds = 1f, ClearSeconds = 30f });
+            var r = new Raid(new ShelterFromAirParams { FindSeconds = 1f, ClearSeconds = 30f }, vehicle: false);
             r.Repo.AddComponent(r.Self, new Hrot.MuscleCharacter.Animation.Components.StanceIntent());
             if (!r.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.FightingPositionOccupant>()) r.Repo.RegisterComponent<Fdp.Toolkit.Terrain.FightingPositionOccupant>();
             r.Repo.AddComponent(r.Self, new Fdp.Toolkit.Terrain.FightingPositionOccupant
@@ -216,11 +218,40 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(Fdp.Toolkit.Tkb.Domain.StanceId.Crouched,
                 r.Repo.GetComponentRO<Hrot.MuscleCharacter.Animation.Components.StanceIntent>(r.Self).TargetStance);
 
-            r.Repo.RemoveComponent<Fdp.Toolkit.Terrain.FightingPositionOccupant>(r.Self);   // out of the hole: the shelter drill as before
+            r.Repo.RemoveComponent<Fdp.Toolkit.Terrain.FightingPositionOccupant>(r.Self);   // out of the hole: the man's drill (CE-13029)
             r.Step();
-            r.AnswerShelter(ShelterAt);
-            r.Step(); r.Step();
-            Assert.Equal((ShelterAt, true), Assert.Single(r.Moves));
+            r.AnswerShelter(ShelterAt);   // 22 m off: beyond a man's few metres
+            r.Run(2.0, sensed: true);
+            Assert.Empty(r.Moves);
+            Assert.Equal(Fdp.Toolkit.Tkb.Domain.StanceId.Prone,
+                r.Repo.GetComponentRO<Hrot.MuscleCharacter.Animation.Components.StanceIntent>(r.Self).TargetStance);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13029</c> (DW-3, §6.1) — A MAN ON FOOT UNDER A DRONE GETS DOWN, HE DOES NOT RUN: down prone at once; no roof within
+        /// <c>ManShelterMetres</c> ⇒ he stays down and freezes (Holding) — never the vehicle's evade legs; a roof 8 m off he takes, crouched.
+        /// 🔴 Red-proof: the on-foot branch dropped ⇒ he evades leg after leg.
+        /// </summary>
+        [Fact]
+        public void CE13029_AManUnderADrone_GetsDown_FreezesWithNoRoofNear_TakesOneWithinAFewMetres()
+        {
+            var far = new Raid(new ShelterFromAirParams { FindSeconds = 1f, ClearSeconds = 30f }, vehicle: false);
+            far.Repo.AddComponent(far.Self, new Hrot.MuscleCharacter.Animation.Components.StanceIntent());
+            far.Step();
+            Assert.Equal(Fdp.Toolkit.Tkb.Domain.StanceId.Prone,
+                far.Repo.GetComponentRO<Hrot.MuscleCharacter.Animation.Components.StanceIntent>(far.Self).TargetStance);   // down at once
+            far.AnswerShelter(ShelterAt);   // 22 m off
+            Assert.Equal(NodeStatus.Running, far.Run(3.0, sensed: true));
+            Assert.Empty(far.Moves);
+            Assert.Equal(ShelterPhase.Holding, far.Ws.Phase);   // frozen where he lies — never Evading
+
+            var near = new Raid(new ShelterFromAirParams { FindSeconds = 1f, ClearSeconds = 30f }, vehicle: false);
+            near.Repo.AddComponent(near.Self, new Hrot.MuscleCharacter.Animation.Components.StanceIntent());
+            near.Step();
+            var roof = new Vector3(6f, -5f, 0f);
+            near.AnswerShelter(roof);
+            near.Step(); near.Step();
+            Assert.Equal((roof, false), Assert.Single(near.Moves));   // crouched, never in reverse
         }
 
         /// <summary>
@@ -328,7 +359,7 @@ namespace Hrot.SimHost.Tests
         [Fact]
         public void CE2436_ARifleman_HoldsFireAtADistantDrone_FiresOnceItIsClose()
         {
-            var r = new Raid(new ShelterFromAirParams { ClearSeconds = 30f }, seen: true);
+            var r = new Raid(new ShelterFromAirParams { ClearSeconds = 30f }, seen: true, vehicle: false);
             if (!r.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Replication.Components.TkbIdentity>()) r.Repo.RegisterComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>();
             r.Repo.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(Hrot.Map.Common.HrotEnvironment.CreateTkb());
             r.Repo.AddComponent(r.Self, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)(Hrot.Map.Common.TkbEntityTypes.Infantry_Rifleman) });

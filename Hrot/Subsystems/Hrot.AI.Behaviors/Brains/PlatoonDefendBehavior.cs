@@ -74,6 +74,9 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>⭐ E-2 (DA-59) — where the OP comes back to.</summary>
         /// <summary>⭐ <c>CE-7032</c> — 1 while this (former) OP is withdrawing under BreakContact to its Back point (it defends there after).</summary>
         public fixed byte Withdrawing[Capacity];
+        /// <summary>⭐ <c>CE-5068</c> C — 1 once this line squad reported it is FIRED ON while the line held its fire: it returns fire from
+        /// then on (its hold is lifted to ReturnFire alone; the others keep holding).</summary>
+        public fixed byte FiredOn[Capacity];
         public fixed float BackX[Capacity];
         public fixed float BackY[Capacity];
         public fixed float BackZ[Capacity];
@@ -253,6 +256,8 @@ namespace Hrot.AI.Behaviors.Brains
             root.Child("BlockStair", c => block = c.InRegion(1).OnEntry<PlatoonDefendBlackboard, PlatoonDefencePlan>(bb => bb.Plan, BlockTheStair));
             StateBuilder answer = null!;   // ⭐ CE-2305 RQ-3 — a subordinate's Casevac answered with the free reserve
             StateBuilder lift = null!;     // ⭐ DA-98 — the hold lifted when the line is hit before it is set
+            StateBuilder answerFire = null!;   // ⭐ CE-5068 C — a line squad fired on returns fire
+            root.Child("DFiredOn", c => answerFire = c.InRegion(1).OnEntry<PlatoonDefendBlackboard, PlatoonDefencePlan>(bb => bb.Plan, LetItReturnFire));
             root.Child("DLift", c => lift = c.InRegion(1).OnEntry<PlatoonDefendBlackboard, PlatoonDefencePlan>(bb => bb.Plan, LiftTheHold));
             root.Child("DAnswer", c => answer = c.InRegion(1).OnEntry<PlatoonDefendBlackboard, PlatoonDefencePlan>(bb => bb.Plan, AnswerCasevac));
             plan.On(0).GoTo("Occupy").Guard<PlatoonDefendBlackboard, PlatoonDefencePlan>(bb => bb.Plan, Planned).Polled();
@@ -273,6 +278,8 @@ namespace Hrot.AI.Behaviors.Brains
             answer.On(0).GoTo("DWatch").Guard<PlatoonDefendBlackboard, PlatoonDefencePlan>(bb => bb.Plan, Handled).Polled();
             watch.On(0).GoTo("DLift").Guard<PlatoonDefendBlackboard, PlatoonDefencePlan>(bb => bb.Plan, HitBeforeSet).Polled();
             lift.On(0).GoTo("DWatch").Guard<PlatoonDefendBlackboard, PlatoonDefencePlan>(bb => bb.Plan, Handled).Polled();
+            watch.On(0).GoTo("DFiredOn").Guard<PlatoonDefendBlackboard, PlatoonDefencePlan>(bb => bb.Plan, LineSquadFiredOn).Polled();
+            answerFire.On(0).GoTo("DWatch").Guard<PlatoonDefendBlackboard, PlatoonDefencePlan>(bb => bb.Plan, Handled).Polled();
             return builder.Build();
         }
 
@@ -561,10 +568,9 @@ namespace Hrot.AI.Behaviors.Brains
                 if (p.Role[slot] == PlatoonDefencePlan.NoRole) continue;
                 var squad = CommandPictureOps.Subordinate(world, self, slot);
                 if (squad.IsNull || !world.IsAlive(squad)) continue;
-                world.Bus.Publish(new SetRoeEvent
-                {
-                    Entity = squad, Origin = BehaviorOrigin.Superior, Fire = p.Role[slot] == PlatoonDefencePlan.Line ? line : reserve,
-                });
+                var fire = p.Role[slot] == PlatoonDefencePlan.Line ? line : reserve;
+                if (fire == RoeFire.HoldFire && p.FiredOn[slot] != 0) fire = RoeFire.ReturnFire;   // ⭐ CE-5068 C — a squad fired on keeps returning fire
+                world.Bus.Publish(new SetRoeEvent { Entity = squad, Origin = BehaviorOrigin.Superior, Fire = fire });
             }
         }
 
@@ -969,6 +975,49 @@ namespace Hrot.AI.Behaviors.Brains
                 if (PictureConditions.SubordinateColour(ref colour, self, world)) return true;
             }
             return false;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-5068</c> C (user 2026-12-20) — DWatch → DFiredOn: the line HOLDS its fire and a line squad not yet answered has reported a
+        /// CONTACT "firing" (it is fired on) within <see cref="TriggerFreshSeconds"/>. A squad shot at has been found: holding gains nothing for
+        /// it. ⭐ Narrower than DA-98's lift (the whole line, an enemy inside the area and a squad hurt): only that squad, only to ReturnFire.
+        /// </summary>
+        [SharedAiCondition]
+        public static bool LineSquadFiredOn(ref PlatoonDefencePlan p, Entity self, EntityRepository world) => FiredOnSlot(ref p, self, world) >= 0;
+
+        /// <summary>⭐ CE-5068 C — DFiredOn's entry: the squad that reported it is fired on returns fire (ReturnFire, by its superior); the rest
+        /// of the line keeps its hold. Latched (<see cref="PlatoonDefencePlan.FiredOn"/>): a later hold of the line leaves it returning fire.</summary>
+        [SharedAiAction]
+        public static unsafe NodeStatus LetItReturnFire(ref PlatoonDefencePlan p, Entity self, EntityRepository world)
+        {
+            int slot = FiredOnSlot(ref p, self, world);
+            if (slot < 0 || !world.Bus.IsRegistered<SetRoeEvent>()) return NodeStatus.Success;
+            p.FiredOn[slot] = 1;
+            var squad = CommandPictureOps.Subordinate(world, self, slot);
+            if (!squad.IsNull && world.IsAlive(squad))
+                world.Bus.Publish(new SetRoeEvent { Entity = squad, Origin = BehaviorOrigin.Superior, Fire = RoeFire.ReturnFire });
+            return NodeStatus.Success;
+        }
+
+        private static unsafe int FiredOnSlot(ref PlatoonDefencePlan p, Entity self, EntityRepository world)
+        {
+            if (p.Holding == 0 || p.Made == 0 || !world.HasComponent<CommandPicture>(self)) return -1;
+            ref readonly var picture = ref world.GetComponentRO<CommandPicture>(self);
+            SimInstant now = CommandPictureOps.Now(world);
+            int n = Math.Min(RosterCount(world, self), PlatoonDefencePlan.Capacity);
+            for (int slot = 0; slot < n; slot++)
+            {
+                if (p.Role[slot] != PlatoonDefencePlan.Line || p.FiredOn[slot] != 0) continue;
+                var squad = CommandPictureOps.Subordinate(world, self, slot);
+                if (squad.IsNull || !world.IsAlive(squad)) continue;
+                int from = CommandPictureOps.NetIdOf(world, squad);
+                for (int i = 0; i < picture.Elements.Count; i++)
+                {
+                    ref readonly var e = ref picture.Elements.Items[i];
+                    if (e.FromNetId == from && e.Activity == ElementActivity.Firing && e.Count > 0 && now - e.ObservedAt <= TriggerFreshSeconds) return slot;
+                }
+            }
+            return -1;
         }
 
         /// <summary>Ready → Engage (DA-53): the picture holds an element inside the area, observed within <see cref="TriggerFreshSeconds"/>.</summary>

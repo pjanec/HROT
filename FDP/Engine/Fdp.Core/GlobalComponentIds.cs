@@ -821,6 +821,28 @@ namespace Fdp.Core
         /// backend, behaviors and ui, <c>2026-10-09</c> (the other lanes end at 334) — <c>R-44</c>.</summary>
         public const int StaticObstacle = 345;
 
+        /// <summary><c>FramedBuilding</c> — this entity carries a building template in its own frame (a lift cabin, a platform, a ship, a transport
+        /// aircraft; <c>CE-3605</c>, underground stage C1, docs/designs/underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md §7). 244 measured
+        /// production-free on backend, behaviors, ui, coordinator, terrain and unreal-ig <c>2026-12-20</c> (the catalogue rail's FREE list + a
+        /// per-branch scan); its only other use is a test struct in Fdp.Core.Tests, which never registers toolkit types.</summary>
+        public const int FramedBuilding = 244;
+
+        /// <summary><c>Aboard</c> — this body stands in a moving building (its frame link, its place in the frame; <c>CE-3607</c>, underground stage C3,
+        /// docs/designs/underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md §7.2). 196 measured production-free on backend, behaviors, ui, coordinator,
+        /// terrain and unreal-ig <c>2026-12-20</c> (the catalogue rail's FREE list + a per-branch scan); its only other use is a test struct in
+        /// Fdp.Core.Tests, which never registers toolkit types.</summary>
+        public const int Aboard = 196;
+
+        /// <summary><c>LinkTraversal</c> — a body crossing an off-mesh link over time (a trench edge, a ladder, a low wall, a lift; <c>CE-13062</c>, DESIGN_Link_Traversal LT-1).
+        /// 13 measured production-free on backend, behaviors, ui, coordinator, terrain and unreal-ig <c>2026-12-20</c> (the catalogue rail's FREE list + a per-branch
+        /// scan); its only other use is a test struct in Fdp.ModuleHost.Tests, which never registers it.</summary>
+        public const int LinkTraversal = 13;
+
+        /// <summary><c>DroneHqLink</c> — the drone HQ a drone belongs to (a drone team post; the station its radio links to when no device flies it; <c>CE-13027</c>,
+        /// docs/designs/modern-front/DESIGN_Drone_War_Behaviours.md §12.2). 14 measured production-free on backend, behaviors, ui, coordinator, terrain and unreal-ig
+        /// <c>2026-12-21</c> (the catalogue rail's FREE list + a per-branch scan; the backend block 434–449 is full).</summary>
+        public const int DroneHqLink = 14;
+
         /// <summary><c>ObstacleShape</c> — a static obstacle's box (length × width × height), the TKB's or a per-instance override
         /// (<c>CE-3136</c> P-7a O3).</summary>
         public const int ObstacleShape = 346;

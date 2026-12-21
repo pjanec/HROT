@@ -192,6 +192,9 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>⭐ <c>CE-2549</c> (R-2161) — 1 = the objective is where he stood when the hold was given: a resumed task holds him where he
         /// is now (<see cref="PostureNodes.HoldWhereHeIs"/>).</summary>
         public byte Here;
+        /// <summary>⭐ <c>CE-13040</c> (VT-4) — 1 = his objective is a FIGHTING POSITION (a trench's bay, a foxhole): his move there may climb
+        /// in over its edge (the move carries the ClimbModifier; the body crosses low and ends in his requested stance, R-2177).</summary>
+        public byte MayClimb;
     }
 
     /// <summary>⭐ <c>CE-2549</c> (R-2161) — <see cref="PostureNodes.HoldWhereHeIs"/>'s memory: the run it last saw.</summary>
@@ -590,6 +593,9 @@ namespace Hrot.AI.Behaviors.Brains
             return origin != BehaviorOrigin.Sop && origin != BehaviorOrigin.Reaction;
         }
 
+        /// <summary>⭐ <c>CE-13040</c> (VT-4, LT-2) — a man on foot's move that may climb over an earthwork's edge.</summary>
+        public const uint ClimbMask = (uint)Fdp.Toolkit.Navigation.NavLayerMask.Infantry | Fdp.Toolkit.Navigation.NavLayerSelection.ClimbModifier;
+
         /// <summary>
         /// Moves to the objective while firing at the top threat. Success on arrival — the posture's (and the mission task's)
         /// end; Failure when the unit cannot move. A failed move is issued again.
@@ -652,7 +658,8 @@ namespace Hrot.AI.Behaviors.Brains
                 }
                 else { ws.Moving = 0; ws.Unreachable = 0; }   // blocked or taken over: issue it again
             }
-            if (!LocomotionMoveTo.Issue(world, self, objective, p.Speed, p.ArrivalRadius, source: hunting ? MoveSource.Attack : LocomotionMoveTo.OrderSource(world, self))) return NodeStatus.Failure;
+            if (!LocomotionMoveTo.Issue(world, self, objective, p.Speed, p.ArrivalRadius, source: hunting ? MoveSource.Attack : LocomotionMoveTo.OrderSource(world, self),
+                                        layerMask: p.MayClimb != 0 && !hunting ? ClimbMask : 0u)) return NodeStatus.Failure;   // ⭐ CE-13040 — into his fighting position
             ws.Moving = 1;
             ws.IssuedTo = objective;
             ws.IssuedAt = (SimInstant)(world.HasSingleton<GlobalTime>() ? world.GetSingleton<GlobalTime>().TotalTime : 0d);
@@ -1083,13 +1090,24 @@ namespace Hrot.AI.Behaviors.Brains
             // ⭐⭐ CE-8317 (user-approved 2026-11-24) — he SHOOTS only what his weapons can hurt (he still HIDES from the top threat — TopThreat is
             //   unchanged): a tank his rifle cannot touch gives way to the first remembered enemy in his sector he CAN hurt, else he holds fire.
             //   📐 live village-street-fight: 517 rifle rounds at the M1, 158 at the T-72, while enemy infantry was in sight
-            if (!Fdp.Toolkit.Perception.ThreatDanger.ICanHurt(world, Tkb(world), self, threat))
+            if (!MayShoot(world, self, threat))   // ⭐ CE-13029 — and never an aircraft he may not fire at
             {
                 threat = EqsTacticsNodes.FirstAllowedRemembered(world, self, hurtableOnly: true);
                 if (threat.IsNull) { StopFiring(world, self, ref ws); return true; }
             }
             return Fire(world, self, ref ws, cooldown, rounds, threat, blind, disciplined);
         }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13029</c> / <c>CE-13075</c> (Drone War §6.4, R-4420) — THE ONE "may he shoot this target" every brain target pick asks: his
+        /// weapons can hurt it (<c>ThreatDanger.ICanHurt</c>, CE-8317) and it is not an aircraft he may not fire at
+        /// (<c>AirDefenceWeapons.MayNotFireAtAircraft</c>: a drone only while it attacks him, in the drone reach). Read by this fire step, the
+        /// firefight lock (<c>PeekAndFireNodes</c>) and the fallback pick (<c>EqsTacticsNodes.FirstAllowedRemembered</c>). 📐 front-trench-assault-under-drone:
+        /// the squad leader's posture fire took the recon drone ~95 m out as its top threat at 1.1 s.
+        /// </summary>
+        internal static bool MayShoot(EntityRepository world, Entity self, Entity target)
+            => Fdp.Toolkit.Perception.ThreatDanger.ICanHurt(world, Tkb(world), self, target)
+               && !Fdp.Toolkit.Combat.AirDefenceWeapons.MayNotFireAtAircraft(world, self, target);
 
         /// <summary>⭐ <c>CE-4989</c> — blind fire goes on this long (s) after the threat was last SEEN: a man just lost — the peek's own
         /// <c>PeekAndFireNodes.BlindFreshSeconds</c>.</summary>

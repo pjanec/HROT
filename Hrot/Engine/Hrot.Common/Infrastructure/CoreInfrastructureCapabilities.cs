@@ -163,6 +163,7 @@ public static class CoreInfrastructureCapabilities
         private readonly Fdp.Toolkit.Civilians.CustodySystem              _custody   = new();   // ⭐ CE-3256 (BR-4) — search / detain / restrain on the man's owner
         private readonly Fdp.Toolkit.Perception.Systems.SeedTargetSystem  _seed      = new();   // ⭐ B-5 S3 (R-4137) — a seeded target lands on the node that owns the perceiver's TargetMemory
         private readonly Fdp.Toolkit.Behavior.Systems.VehicleOpeningsSystem _openings = new();
+        private readonly Fdp.Toolkit.Terrain.CarrySystem                  _carry     = new();   // ⭐ CE-3608 / CE-3719 — the ONE carry (seats, team carries, bodies in moving buildings), PostSimulation after every mover
         private readonly Fdp.Toolkit.Behavior.Systems.LightRuleSystem _lights = new();   // ⭐ CE-4670 (VA-S3) — the light rule, on the lights' owner (the Brain group)  // ⭐ CE-4670 (VA-S2) — hatches / doors / ramps follow the passenger list, on its owner (LAST: sees every boarding of the frame)
 
         public string Key => CapabilityKeys.Interactions;
@@ -170,7 +171,7 @@ public static class CoreInfrastructureCapabilities
         public IReadOnlyList<string> Needs { get; } = Array.Empty<string>();
 
         /// <summary>The systems, for a hand-wired harness that must match production (CE-493).</summary>
-        public IReadOnlyList<IEcsModuleSystem> Systems => new IEcsModuleSystem[] { _passengerSide, _doors, _embarkation, _deploy, _ejection, _clouds, _ambience, _pickUp, _handsFuze, _stations, _charges, _custody, _seed, _openings, _lights };
+        public IReadOnlyList<IEcsModuleSystem> Systems => new IEcsModuleSystem[] { _passengerSide, _doors, _embarkation, _deploy, _ejection, _clouds, _ambience, _pickUp, _handsFuze, _stations, _charges, _custody, _seed, _openings, _lights, _carry };
 
         public void PopulateSystems(
             HrotNodeContext context,
@@ -195,6 +196,9 @@ public static class CoreInfrastructureCapabilities
             simulation.Add(_seed);
             simulation.Add(_openings);
             simulation.Add(_lights);
+            // ⭐⭐ CE-3719 — the ONE carry, at the post-simulation TAIL (after every mover, [UpdateAfter] on each), on EVERY host as EmbarkedStateSystem is —
+            //   the seat carry's own coverage; it places only what this node owns (in a cluster: the Muscle — bodies, weapons, charges, devices), a no-op elsewhere.
+            postSimulation?.Add(_carry);
         }
     }
 

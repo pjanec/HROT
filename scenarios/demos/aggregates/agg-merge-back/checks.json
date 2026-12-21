@@ -76,9 +76,7 @@
         "who": "*Red Patrol",
         "point": [
           300,
-          300,
-          0
-        ],
+          300],
         "within": 800
       },
       "after": "merged back: contact ends (the patrol walks away past the merge line, 800 m, and 30 s pass unobserved), the men merge"

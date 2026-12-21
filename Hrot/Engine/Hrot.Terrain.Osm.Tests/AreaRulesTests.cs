@@ -64,6 +64,37 @@ public class AreaRulesTests
         Assert.Equal(300, w.Line.Max(p => p.x), 6);
     }
 
+    // ---- CE-13092 (NV-7) the sea from natural=coastline
+    /// <summary>
+    /// ⭐⭐ <c>CE-13092</c> (DESIGN_Water_And_Boats §3a) — OSM draws the coast as lines with the LAND on their LEFT: a coast drawn WEST (two ways sharing a node) leaves
+    /// the sea NORTH of it; drawn EAST, south of it; an island (a closed coastline, land inside) is cut out of the sea. The sea is a <c>sea</c> water polygon.
+    /// 🔴 Red-proof: the edge walked counter-clockwise in <c>CoastlineRules.Close</c> ⇒ the land side becomes the sea ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE13092_TheSea_IsAssembledFromTheCoastline_OnItsRight_WithIslandsCutOut()
+    {
+        var mb = new ModelBuilder();
+        long a = mb.Node(400, 0), m = mb.Node(0, 0), c = mb.Node(-400, 0);
+        mb.Way(new[] { a, m }, T("natural", "coastline"));
+        mb.Way(new[] { m, c }, T("natural", "coastline"));          // the coast drawn west: land south, the sea north
+        long i1 = mb.Node(100, 100), i2 = mb.Node(150, 100), i3 = mb.Node(150, 150), i4 = mb.Node(100, 150);
+        mb.Way(new[] { i1, i2, i3, i4, i1 }, T("natural", "coastline"));   // an island (counter-clockwise: land inside)
+        int f = 0;
+        var water = WaterRules.Apply(mb.Model, ModelBuilder.Bounds, ref f);
+        var sea = water.Where(w => w.Kind == "sea").ToList();
+        Assert.NotEmpty(sea);
+        Assert.Contains(sea, w => Polygons.Contains(w.Ring, 0, 150));
+        Assert.DoesNotContain(sea, w => Polygons.Contains(w.Ring, 0, -150));   // the land
+        Assert.DoesNotContain(sea, w => Polygons.Contains(w.Ring, 125, 140));  // the island
+        Assert.InRange(sea.Sum(w => Polygons.Area(w.Ring)), 600.0 * 300.0 - 50.0 * 50.0 - 50, 600.0 * 300.0 - 50.0 * 50.0 + 50);
+
+        var east = new ModelBuilder();
+        east.Line(new double[] { -400, 0, 400, 0 }, T("natural", "coastline"));   // drawn east: land north, the sea south
+        var flipped = WaterRules.Apply(east.Model, ModelBuilder.Bounds, ref f).Where(w => w.Kind == "sea").ToList();
+        Assert.Contains(flipped, w => Polygons.Contains(w.Ring, 0, -150));
+        Assert.DoesNotContain(flipped, w => Polygons.Contains(w.Ring, 0, 150));
+    }
+
     // ---- F-5 water
     [Fact]
     public void RiverLine_IsBufferedBy10m_StreamIsNoWater_LakeIsAPolygon()

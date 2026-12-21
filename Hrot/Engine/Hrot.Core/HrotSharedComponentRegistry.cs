@@ -101,6 +101,7 @@ public static class HrotSharedComponentRegistry
         world.RegisterComponent<Fdp.Toolkit.Motion.FlightLog>();   // ⭐ CE-2515 (drone §9.6) — the drone's current flight segment (no topic: the sealed record travels)
         world.RegisterComponent<Fdp.Toolkit.Motion.FlightSegment>();   // ⭐ CE-2515 — a sealed flight segment record (dtFlightSegment 263)
         world.RegisterComponent<Fdp.Toolkit.Motion.DroneLink>();      // ⭐ devices SD-S2c (D-106) — a remotely piloted drone's link + telemetry (its brain, brain group)
+        world.RegisterComponent<Fdp.Toolkit.Motion.DroneHqLink>();   // ⭐ CE-13027 (Drone_War §12.2) — the drone HQ a drone belongs to (authored; its link's station when no device flies it)
         world.RegisterComponent<Fdp.Toolkit.Behavior.Possession.PossessedBy>();
         world.RegisterComponent<Fdp.Toolkit.Combat.Components.WeaponAmmo>();   // ⭐ CE-3174 — the HUD's ammunition (dtWeaponAmmo)
         world.RegisterComponent<Fdp.Toolkit.Behavior.Possession.OperatorUseStatus>();   // ⭐ CE-1153 — the use verdict (dtOperatorUseStatus)
@@ -239,6 +240,15 @@ public static class HrotSharedComponentRegistry
         //   marker from the TKB and receives the box (EntityObstacleShape). 📄 docs/DESIGN_Peek_And_Fire.md §9.
         world.RegisterComponent<Fdp.Toolkit.Terrain.StaticObstacle>();
         world.RegisterComponent<Fdp.Toolkit.Terrain.ObstacleShape>();
+        // ⭐ CE-3605 (underground stage C1) — a building carried in an entity's own frame (design §7); every node reads it to know where the frame's pieces stand.
+        world.RegisterComponent<Fdp.Toolkit.Terrain.FramedBuilding>();
+        // ⭐ CE-3607 (underground stage C3) — a body standing in a moving building (design §7.2): set by its own step, carried by its frame (C4).
+        world.RegisterComponent<Fdp.Toolkit.Terrain.Aboard>();
+        // ⭐ CE-13062 (V-trench VT-11) — a body crossing a link (climb, ladder, vault, lift); written by his own step, read by the stance system (DESIGN_Link_Traversal).
+        world.RegisterComponent<Fdp.Toolkit.Navigation.LinkTraversal>();
+        // ⭐ CE-3720 — a man's own navigation profile (its PreferredLayerMask is his DEFAULT mask, NavLayerSelection.ForMover): registered so a scenario may author it
+        //   (the traversal scenarios open the climb with it as a TEST SET-UP — in play the brain opens a family per move, behaviors' CE-13040). Nothing produces it.
+        world.RegisterComponent<Fdp.Toolkit.Navigation.NavAgentProfile>();
         // ⭐ CE-3172 S4e — possession: raised by a station anywhere, applied by the unit's brain owner (InteractionCodecs)
         world.RegisterEvent<Fdp.Toolkit.Behavior.Possession.PossessRequestEvent>();
         world.RegisterEvent<Fdp.Toolkit.Behavior.Possession.ReleasePossessionEvent>();

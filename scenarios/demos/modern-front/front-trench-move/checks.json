@@ -21,9 +21,7 @@
     "who": "Blue Mover",
     "point": [
      605,
-     100,
-     0
-    ],
+     100],
     "within": 3
    }
   },
@@ -34,9 +32,7 @@
     "who": "Blue Mover",
     "point": [
      635,
-     100,
-     0
-    ],
+     100],
     "within": 3
    }
   },

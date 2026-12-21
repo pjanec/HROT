@@ -14,5 +14,6 @@ The detailed deck for engineers is `../diagrams/` with `../SCREENPLAY_HROT.md`; 
 | 7 | [Your world, your systems](07-your-world-your-systems.svg) | It fits what you already run: terrain, image generator, DIS/HLA, your own models. |
 | 8 | [Squad to battalion, a thinking enemy](08-scale-and-a-thinking-enemy.svg) | Two experimental capabilities that change what a small team can run. |
 | 9 | [Proven, not promised](09-proven-not-promised.svg) | Lower bounds that only grow — and every claim has a scenario the machine judges. |
+| 10 | [Built for development with AI agents](10-built-for-ai-agents.svg) | Every new feature is checked against everything that already works: easy and safe to extend, cheap to maintain, fast to integrate. |
 
 No exact counts or timings on purpose: the slides say what stays true as the code grows (lower bounds like "500+", or plain words).

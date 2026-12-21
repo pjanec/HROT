@@ -250,7 +250,8 @@ namespace Hrot.ScenarioEditor.Map
                 {
                     var at = location.Result;
                     // ⭐ S0 item 5 (SR-135): the place travels as local metres [x, y, z] (a PointLink's JSON) — no geodetic conversion at all.
-                    var point = Hrot.Common.Orders.OrderPoints.Of(at);
+                    // ⭐ CE-3713 (R-3150) — the map pick is a 2-D click (its Z 0 is "not picked", CanvasMapPickAdapter) ⇒ an [x, y] order point
+                    var point = Hrot.Common.Orders.OrderPoints.Of(new System.Numerics.Vector2(at.X, at.Y));
                     if (_designating is DesignationKind kind) SetDesignation(kind, point);
                     else if (_order is { } order && _draft is { } draft)
                         Report(Send(OrderMenu.Draft(order, draft.Units, new OrderContext(null, point), draft.Send, draft.Params, DesignationLookup())));
@@ -263,8 +264,8 @@ namespace Hrot.ScenarioEditor.Map
                 {
                     var (a, b) = segment.Result;
                     var given = (JsonObject)draft.Params.DeepClone();
-                    given[_segmentFirst] = Hrot.Common.Orders.OrderPoints.Of(new System.Numerics.Vector3(a.X, a.Y, a.Z));
-                    given[_segmentSecond] = Hrot.Common.Orders.OrderPoints.Of(new System.Numerics.Vector3(b.X, b.Y, b.Z));
+                    given[_segmentFirst] = Hrot.Common.Orders.OrderPoints.Of(new System.Numerics.Vector2(a.X, a.Y));    // ⭐ CE-3713 — 2-D clicks
+                    given[_segmentSecond] = Hrot.Common.Orders.OrderPoints.Of(new System.Numerics.Vector2(b.X, b.Y));
                     Report(Send(OrderMenu.Draft(order, draft.Units, OrderContext.None, draft.Send, given, DesignationLookup())));
                 }
             }

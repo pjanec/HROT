@@ -129,7 +129,11 @@ public sealed class InputSetReader
         {
             var p = f.GetProperty("properties");
             list.Add(new AreaFeature(Ring(f.GetProperty("geometry").GetProperty("coordinates")[0]), Str(p, "kind"),
-                                     p.TryGetProperty("density", out var d) ? d.GetDouble() : null, Str(p, "look")));   // ⭐ CE-12023 — the look mark
+                                     p.TryGetProperty("density", out var d) ? d.GetDouble() : null, Str(p, "look"))   // ⭐ CE-12023 — the look mark
+            {
+                // ⭐ CE-13092 — a water body's authored depth / bank slope / still level
+                Depth = Num(p, "depth"), Slope = Num(p, "slope"), Level = Num(p, "level"),
+            });
         }
         return list;
     }
@@ -139,6 +143,8 @@ public sealed class InputSetReader
         using var doc = JsonDocument.Parse(File.ReadAllBytes(PathOf(relative)));
         foreach (var f in doc.RootElement.GetProperty("features").EnumerateArray()) yield return f.Clone();
     }
+
+    private static double? Num(JsonElement p, string name) => p.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetDouble() : null;
 
     private static string? Str(JsonElement p, string name) => p.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
 

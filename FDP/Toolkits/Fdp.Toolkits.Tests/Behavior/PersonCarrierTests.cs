@@ -115,7 +115,7 @@ namespace Fdp.Toolkit.Behavior.Tests
             Embarkation.TryEmbark(_world, dragged, dragger, mode: CarryMode.Dragged);
             Embarkation.TryEmbark(_world, lifted, lifter, mode: CarryMode.Carried);
 
-            new EmbarkedStateSystem().Execute(_world, 0.016f);
+            new EmbarkedStateSystem().Execute(_world, 0.016f); new Fdp.Toolkit.Terrain.CarrySystem().Execute(_world, 0.016f);   // ⭐ CE-3719 — the ONE carry places him (after the movers), not EmbarkedStateSystem
 
             var d = _world.GetComponentRO<SimTransform>(dragged).Position;
             Assert.Equal(9f, d.X, 3);   // heading +X ⇒ one metre behind on X
@@ -305,22 +305,22 @@ namespace Fdp.Toolkit.Behavior.Tests
             Assert.Equal(EmbarkResult.Applied, Embarkation.TryEmbark(_world, casualty, carrier, mode: CarryMode.Stretcher, assistant: helper));
             var sys = new EmbarkedStateSystem();
 
-            sys.Execute(_world, 0.016f);
+            sys.Execute(_world, 0.016f); new Fdp.Toolkit.Terrain.CarrySystem().Execute(_world, 0.016f);
             Assert.Equal<System.Numerics.Vector3>(new Vector3(8f, 0f, 0f), _world.GetComponentRO<SimTransform>(helper).Position);     // heading +X ⇒ 2 m behind
             Assert.Equal(9f, _world.GetComponentRO<SimTransform>(casualty).Position.X, 3);                   // between them
 
             _world.GetComponentRW<SimTransform>(carrier).Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI / 2f);   // facing +Y
-            sys.Execute(_world, 0.016f);
+            sys.Execute(_world, 0.016f); new Fdp.Toolkit.Terrain.CarrySystem().Execute(_world, 0.016f);
             var h = _world.GetComponentRO<SimTransform>(helper).Position;
             Assert.Equal(10f, h.X, 3);
             Assert.Equal(-2f, h.Y, 3);
 
             // another node's view: the list alone names him ⇒ tagged there; the list stops naming him ⇒ released
             _world.RemoveComponent<IsAssistingTag>(helper);
-            sys.Execute(_world, 0.016f);
+            sys.Execute(_world, 0.016f); new Fdp.Toolkit.Terrain.CarrySystem().Execute(_world, 0.016f);
             Assert.Equal(carrier, _world.GetComponentRO<IsAssistingTag>(helper).Carrier);
             _world.GetComponentRW<PassengerBuffer>(carrier).Assistant = Entity.Null;
-            sys.Execute(_world, 0.016f);
+            sys.Execute(_world, 0.016f); new Fdp.Toolkit.Terrain.CarrySystem().Execute(_world, 0.016f);
             Assert.False(_world.HasComponent<IsAssistingTag>(helper));
             Assert.Equal(MoveAndFire, Caps(helper) & MoveAndFire);
         }
@@ -436,6 +436,25 @@ namespace Fdp.Toolkit.Behavior.Tests
         /// ✅ Red-proofs: the concealed skip dropped from <c>Armament.SeenControlled</c> ⇒ armed while hidden ⇒ red; the stowed gate dropped from
         /// <c>WeaponSystems.CanFire</c> ⇒ fires from his back ⇒ red.
         /// </summary>
+        /// <summary>
+        /// ⭐ <c>CE-3721</c> (DESIGN_Link_Traversal LT-4) — a man on a LADDER (or rolling over a trench's lip) has his hands on it: the weapon in his hands does not fire
+        /// (<see cref="WeaponHold.HandsBusy"/>), and fires again once he is off. 🔴 Red-proof: the hands gate dropped from <c>WeaponSystems.CanFire</c> ⇒ fires from the ladder.
+        /// </summary>
+        [Fact]
+        public void CE3721_AManOnALadder_CannotFire_HisHandsAreBusy()
+        {
+            if (!_world.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.LinkTraversal>()) _world.RegisterComponent<Fdp.Toolkit.Navigation.LinkTraversal>();
+            var man = Soldier(100f);
+            var pistol = Gun();
+            Assert.Equal(EmbarkResult.Applied, Embarkation.TryEmbark(_world, pistol, man));
+            Assert.True(WeaponSystems.CanFire(_world, pistol));
+            _world.AddComponent(man, new Fdp.Toolkit.Navigation.LinkTraversal { Kind = Fdp.Toolkit.Navigation.TraversalKind.Ladder, Duration = 8f });
+            Assert.False(WeaponSystems.CanFire(_world, pistol, out var why));
+            Assert.Equal(WeaponHold.HandsBusy, why);
+            _world.RemoveComponent<Fdp.Toolkit.Navigation.LinkTraversal>(man);
+            Assert.True(WeaponSystems.CanFire(_world, pistol));
+        }
+
         [Fact]
         public void CE3233_DrawStowConceal_TheSlotMoves_HiddenArmsNobody_StowedCannotFire_AndAReplicaFollows()
         {

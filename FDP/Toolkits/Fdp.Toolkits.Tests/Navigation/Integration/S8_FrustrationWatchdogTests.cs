@@ -113,10 +113,13 @@ namespace Fdp.Toolkit.Navigation.Tests.Integration
         /// never fires above its 0.2 m/s; the no-progress one does. A walker who gains ground, however slowly, is left alone.
         /// ✅ Red-proof: without the no-progress count the stalled walker stays <see cref="NavigationResult.InProgress"/>.
         /// </summary>
+        /// ⭐ <c>CE-3721</c> — …but a man ON A CROSSING (a <see cref="LinkTraversal"/>: a 12 s ladder, slow and with no path progress) is the move going on:
+        /// he is left alone. 🔴 Red-proof: the crossing not exempted ⇒ FailedBlocked mid-ladder (📌 <c>lt-ladder-roof</c>: his brain then walked him back down).
         [Theory]
-        [InlineData(0f, true)]
-        [InlineData(0.3f, false)]
-        public void CE2304_AWalkerWhoMovesButMakesNoProgress_EndsHisMove_FailedBlocked(float progressPerSecond, bool fails)
+        [InlineData(0f, true, false)]
+        [InlineData(0.3f, false, false)]
+        [InlineData(0f, false, true)]
+        public void CE2304_AWalkerWhoMovesButMakesNoProgress_EndsHisMove_FailedBlocked(float progressPerSecond, bool fails, bool onALadder = false)
         {
             using var repo = new EntityRepository();
             repo.RegisterComponent<NavigationIntent>();
@@ -132,7 +135,12 @@ namespace Fdp.Toolkit.Navigation.Tests.Integration
             repo.AddComponent(e, new global::CarKinem.Core.FrustrationTicks());
             repo.AddComponent(e, new global::CarKinem.Core.NavState { Mode = global::CarKinem.Core.KinematicsMode.CustomTrajectory, TargetSpeed = 2f, ArrivalRadius = 0.5f });
             repo.AddComponent(e, new SimTransform());
-            repo.AddComponent(e, new SimVelocity { Linear = new Vector3(0.4f, 0f, 0f) });   // jostled: moving, above the 0.2 m/s floor
+            repo.AddComponent(e, new SimVelocity { Linear = new Vector3(onALadder ? 0.1f : 0.4f, 0f, 0f) });   // jostled: moving, above the 0.2 m/s floor (a ladder: slow, too)
+            if (onALadder)
+            {
+                repo.RegisterComponent<LinkTraversal>();
+                repo.AddComponent(e, new LinkTraversal { Kind = TraversalKind.Ladder, Phase = 1, Duration = 12f });
+            }
 
             var watchdog = new NavigationExecutionSystem();
             const float dt = 1f / 60f;

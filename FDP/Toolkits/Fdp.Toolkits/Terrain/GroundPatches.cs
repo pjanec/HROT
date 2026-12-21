@@ -185,6 +185,9 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>G-21 — the shoulder beyond the lanes (m).</summary>
         public const float Shoulder = 1f;
 
+        /// <summary>⭐ <c>CE-5066</c> — the progress steps each corridor's rows report in (a corridor is <c>RowSteps</c> of the count, so one long road moves it per row).</summary>
+        public const long RowSteps = 1000;
+
         public static bool[] Level(float[] z, int cols, int rows, Vector2 origin, float cell, IReadOnlyList<RoadCorridor> corridors,
                                    IReadOnlyList<(Vector2[] Polygon, float Z)> junctions, IReadOnlyList<Vector2[]> houses, CorridorReport report)
         {
@@ -220,7 +223,7 @@ namespace Fdp.Toolkit.Terrain
             {
                 var road = corridors[ci];
                 // ⭐ CE-11040 — 28 s on Stechovice (2 526 corridors, 4 cores): a load that imports on first use sees it move (throttled, 0 B; free with no load)
-                Fdp.Core.LoadProgress.ReportDetail("import corridors", ci, corridors.Count);
+                Fdp.Core.LoadProgress.ReportDetail("import corridors", (long)ci * RowSteps, (long)corridors.Count * RowSteps);
                 if (road.Line.Length < 2) continue;
                 report.Corridors++;
                 var (sAt, prof) = Profile(road, Ground);
@@ -228,7 +231,12 @@ namespace Fdp.Toolkit.Terrain
                 for (int k = 0; k < sAt.Length; k++) depth = MathF.Max(depth, MathF.Abs(prof[k] - Ground(PointAt(road.Line, sAt[k]).X, PointAt(road.Line, sAt[k]).Y)));
                 float skirt = MathF.Max(Skirt, GroundPatches.SkirtPerMetreOfCut * MathF.Min(depth, MaxDepth));
                 var (c0, r0, c1, r1) = Box(road.Line, road.HalfWidth + skirt, cols, rows, origin, cell);
+                long span = r1 - r0 + 1;
                 for (int r = r0; r <= r1; r++)
+                {
+                    // ⭐⭐ CE-5066 — and WITHIN a corridor, per row: one long road's box is millions of posts (📐 front-line: 78 corridors, 24.8 s, a single one past the
+                    //   master's 5 s heartbeat timeout ⇒ the node ejected mid-import). A changing count is what keeps the node beating (CE-2417: beats only while it moves)
+                    Fdp.Core.LoadProgress.ReportDetail("import corridors", (long)ci * RowSteps + (r - r0) * RowSteps / span, (long)corridors.Count * RowSteps);
                     for (int c = c0; c <= c1; c++)
                     {
                         long i = (long)r * cols + c;
@@ -250,6 +258,7 @@ namespace Fdp.Toolkit.Terrain
                         }
                         best[i] = d;
                     }
+                }
             }
             for (long i = 0; i < z.Length; i++) if (locked[i]) report.PostsLevelled++;
             return locked;

@@ -119,6 +119,10 @@ public static class OverlayCompiler
                 string bdir = Path.Combine(partDir, TerrainAssets.BuildingsFolderName); Directory.CreateDirectory(bdir);
                 foreach (var (tn, tj) in generated) File.WriteAllText(Path.Combine(bdir, tn + TerrainAssets.TemplateSuffix), tj);
             }
+            // ⭐⭐ CE-3731 — the SHARED templates the parts place are copied in too (as Save terrain as does, TerrainBake): a node stages the terrain folder and this overlay,
+            //   never the NAS's assets/buildings, so a house from a shared template (📐 lt-ladder-roof's ladder-house) failed every node's load. Self-contained ⇒ the hash
+            //   covers them (a template edited later is a new overlay, as a recording needs). A template of the terrain folder itself travels with the terrain: not copied.
+            CopySharedTemplates(features, assets, terrainFolder, Path.Combine(partDir, TerrainAssets.BuildingsFolderName));
 
             // ⭐ T-7a (CE-4423, §18k) — the bridges' ROAD: ends snapped to the base's road nodes; the segments go into the overlay's roads file, the edges into an overlay SUMO net
             var plans = BridgeRoads.Plan(bridgeEnds, roads);
@@ -249,5 +253,21 @@ public static class OverlayCompiler
         foreach (var f in features)
             if (f["properties"] is JsonObject p && ((string?)p["kind"] == "ground" || ((string?)p["kind"] == "building" && p["pad"] is not null))) return true;
         return false;
+    }
+
+    /// <summary>⭐ CE-3731 — every template a part places that resolves OUTSIDE <paramref name="terrainFolder"/> (the shared <c>assets/buildings</c>) and is not already in
+    /// <paramref name="buildingsDir"/>, copied there.</summary>
+    private static void CopySharedTemplates(List<JsonObject> features, TerrainAssets assets, string terrainFolder, string buildingsDir)
+    {
+        string own = Path.GetFullPath(terrainFolder).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        foreach (var f in features)
+        {
+            if ((string?)f["properties"]?["template"] is not { } t || string.IsNullOrEmpty(t)) continue;
+            string dest = Path.Combine(buildingsDir, t + TerrainAssets.TemplateSuffix);
+            if (File.Exists(dest) || assets.TemplatePath?.Invoke(t) is not { } src) continue;
+            if (Path.GetFullPath(src).StartsWith(own, StringComparison.Ordinal)) continue;
+            Directory.CreateDirectory(buildingsDir);
+            File.Copy(src, dest);
+        }
     }
 }

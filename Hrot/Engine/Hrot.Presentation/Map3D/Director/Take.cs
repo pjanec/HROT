@@ -340,7 +340,18 @@ public sealed record AnchorSpec
     public JsonNode? Is { get; init; }
     public int N { get; init; } = 1;
     public Vector2? Point { get; init; }
+    /// <summary>⭐ <c>CE-3712</c> — the point's HEIGHT when the row gives one (<c>[x, y, z]</c>): <c>near</c> then also needs the unit within <see cref="Dz"/> of it vertically; a
+    /// <c>[x, y]</c> row stays 2-D. 📐 <c>ug-underground-post</c> F1 once "passed" with the man on the ground over the room (the cue was 2-D though the row wrote −3.8).</summary>
+    public float? PointZ { get; init; }
+    /// <summary>⭐ <c>CE-3712</c> — the vertical tolerance (m) of a 3-D <c>near</c> (<c>"dz"</c>; default <see cref="DefaultDz"/>: a man's feet on a floor within a step or two of it).</summary>
+    public float Dz { get; init; } = DefaultDz;
+    public const float DefaultDz = 1.5f;
     public float Within { get; init; } = 3f;
+
+    /// <summary>⭐ <c>CE-3712</c> — THE near test (the verifier, the live director, a recording's explanation): within <see cref="Within"/> of <see cref="Point"/> in plan, and — when the
+    /// row gave a height — within <see cref="Dz"/> of it.</summary>
+    public bool NearHolds(Vector3 position)
+        => Point is { } p && Vector2.Distance(new Vector2(position.X, position.Y), p) <= Within && (PointZ is not { } z || MathF.Abs(position.Z - z) <= Dz);
     public float Below { get; init; }
 
     /// <summary>The cues the scout can see (an anchor naming another is refused).</summary>

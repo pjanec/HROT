@@ -82,7 +82,7 @@ public sealed class RoleGroupOwnershipStrategyTests
         // ⭐ pinned by behaviors at CE-2505 (cross-lane, the rail was stale — production grants these to the muscle, measured 2026-12-04):
         D(EDescriptorType.dtHeatSource), D(EDescriptorType.dtGuidedFlight), D(EDescriptorType.dtTargetMechanism),
         D(EDescriptorType.dtFlightState), D(EDescriptorType.dtLaserSpot),
-        D(EDescriptorType.dtFightingPosition) };   // ⭐ CE-13010 (270, MF-1 B-3) — a man in a hole (the muscle)   // ⭐ CE-3538 (266) — where a device's laser lands (the muscle). ⭐ CE-2502 (259) — a flyer's Airborne flag (the muscle)   // ⭐ CE-10000 (AC-2) — a fighter's report, from its motion node
+        D(EDescriptorType.dtFightingPosition), D(EDescriptorType.dtLinkTraversal) };   // ⭐ CE-3725 (271, LT-8) — a body's crossing (the muscle)  // ⭐ CE-13010 (270, MF-1 B-3) — a man in a hole (the muscle)   // ⭐ CE-3538 (266) — where a device's laser lands (the muscle). ⭐ CE-2502 (259) — a flyer's Airborne flag (the muscle)   // ⭐ CE-10000 (AC-2) — a fighter's report, from its motion node
     private static readonly long[] Perception = { D(EDescriptorType.dtEqsResult) };
 
     private static RoleGroupOwnershipStrategy Strategy(bool withBrain = true, bool withMuscle = true)

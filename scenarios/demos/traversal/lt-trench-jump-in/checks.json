@@ -1,0 +1,60 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - link traversal (DESIGN_Link_Traversal section 5). R-3130: realism rows strict, outcome rows do not block a behaviour change.",
+ "runFor": 30,
+ "golden": false,
+ "expect": [
+  {
+   "name": "(F1) Blue Jumper is on the boards at (620, 100) within 1 m before 15 s",
+   "on": "near",
+   "who": "Blue Jumper",
+   "point": [
+    620,
+    100,
+    0.5
+   ],
+   "within": 1.0,
+   "before": 15
+  },
+  {
+   "name": "(F1b) and down there: below 0.9 m at the end (`near` is 2-D, CE-3712)",
+   "on": "field",
+   "who": "Blue Jumper",
+   "path": "SimTransform.Position.2",
+   "op": "<",
+   "value": 0.9,
+   "atEnd": true
+  },
+  {
+   "name": "(R1) Blue Jumper is never UPRIGHT on the trench's edge: never standing between 0.8 and 1.8 m (the boards are at 0.5, the ground at 2.0 - the crossing keeps him low, V-trench VT-17)",
+   "never": {
+    "on": "field",
+    "who": "Blue Jumper",
+    "path": "StanceStatus.CurrentStance",
+    "op": "==",
+    "value": "Standing",
+    "also": [
+     {
+      "path": "SimTransform.Position.2",
+      "op": ">",
+      "value": 0.8
+     },
+     {
+      "path": "SimTransform.Position.2",
+      "op": "<",
+      "value": 1.8
+     }
+    ]
+   }
+  },
+  {
+   "name": "(R2) Blue Jumper is never under the boards (below 0.3 m)",
+   "never": {
+    "on": "field",
+    "who": "Blue Jumper",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": 0.3
+   }
+  }
+ ]
+}

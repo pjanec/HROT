@@ -1,0 +1,193 @@
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using Fdp.Core;
+using Fdp.ModuleHost.Abstractions;
+using Fdp.Toolkit.Behavior.Components;
+
+namespace Fdp.Toolkit.Terrain
+{
+    /// <summary>
+    /// ⭐⭐ <c>CE-3608</c> (underground stage C4; 📄 docs/designs/underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md §7.3, §7.9, §7.2a) — the CARRY
+    /// for bodies standing in moving buildings, AFTER every mover of the frame (the walkers' step, the ground vehicles, the air bodies, a landing):
+    /// each <see cref="Aboard"/> body is put at its frame's pose THIS frame × its <see cref="Aboard.Local"/>, so a rider and his frame agree at the end
+    /// of every frame — no lag (§7.3: ~1 m at 70 m/s if he copied the frame's last move).
+    /// <para>⭐ BY DEPTH (§7.9): bodies on frames that stand in nothing first, then bodies on frames that are themselves aboard — a man in a jeep in an
+    /// aircraft is placed after the jeep, the jeep after the aircraft. A chain deeper than <see cref="MaxDepth"/> is placed at that depth.</para>
+    /// <para>⭐ The occupants SEATED in a carried vehicle are seated again right after it, by the ONE seat formula
+    /// (<see cref="Fdp.Toolkit.Behavior.Systems.EmbarkedStateSystem.SeatPose"/>), so they ride with it in the same frame.</para>
+    /// <para>⭐ Posture (§7.2a): a man standing or crouched stays UPRIGHT (world vertical, his heading = the frame's + his local one); a man lying, a
+    /// vehicle, a thing follows the deck's tilt.</para>
+    /// <para>⭐ Only where the body's position is OWNED (the seat rule, §7.7). Writes only the body it places (and its seated occupants), serially.</para>
+    /// <para>⭐⭐ <c>CE-3719</c> — and EVERY SEAT and every team carry's second man: the ONE carry (design §7.3 as first drawn). <c>EmbarkedStateSystem</c> keeps
+    /// the tagging, the drops, the driverless stop and the kill; the place is put here, after every mover, so no passenger lags his vehicle. ⭐ Composed by
+    /// the cross-role <c>Interactions</c> capability (every host), as <c>EmbarkedStateSystem</c> is — exactly the coverage the seat carry had. In a cluster
+    /// the MUSCLE owns every carried position (bodies, flyers, weapon systems — a charge is one — and devices: <c>HrotOwnershipGroups.HasKinematics</c>), so
+    /// on every other node (the player, the IG, a brain-only CGF) it places nothing.</para>
+    /// </summary>
+    [UpdateInPhase(SystemPhase.PostSimulation)]
+    [TickMode(TickPolicy.EveryFrame)]
+    [UpdateAfter(typeof(global::CarKinem.Systems.CarKinematicsSystem))]
+    [UpdateAfter(typeof(global::Fdp.Toolkit.CarKinem.Systems.LinearKinematicsSystem))]
+    [UpdateAfter(typeof(Fdp.Toolkit.Motion.AirMotionSystem))]
+    [UpdateAfter(typeof(Fdp.Toolkit.Motion.DescentLandingSystem))]
+    public sealed class CarrySystem : IEcsModuleSystem
+    {
+        /// <summary>The deepest frame chain carried (§7.9: a deeper one is refused at boarding — E5).</summary>
+        public const int MaxDepth = 4;
+
+        [Fdp.Core.WorldDerived("per-frame scratch cleared at the start of Execute")]
+        private readonly List<Entity>[] _byDepth = { new(8), new(8), new(8), new(8) };
+        private EntityQuery? _query, _seated;
+        private EntityRepository? _queryRepo;
+
+        /// <summary>Bodies this system placed (rails).</summary>
+        [field: Fdp.Core.WorldDerived("diagnostic counter")]
+        public long Placed { get; private set; }
+
+        public void Execute(ISimulationView view, float deltaTime)
+        {
+            if (view is not EntityRepository repo || !repo.IsComponentTypeRegistered<SimTransform>()) return;
+            if (!ReferenceEquals(repo, _queryRepo)) { _query = _seated = _assisting = null; _queryRepo = repo; }
+            // a type the world registers later gets its query then (never cached as absent)
+            if (_query == null && repo.IsComponentTypeRegistered<Aboard>()) _query = repo.Query().With<Aboard>().With<SimTransform>().Build();
+            if (_seated == null && repo.IsComponentTypeRegistered<IsEmbarkedTag>()) _seated = repo.Query().With<IsEmbarkedTag>().With<SimTransform>().Build();
+            if (_assisting == null && repo.IsComponentTypeRegistered<IsAssistingTag>() && repo.IsComponentTypeRegistered<PersonCarrier>())
+                _assisting = repo.Query().With<IsAssistingTag>().With<SimTransform>().Build();
+            _velocities = repo.IsComponentTypeRegistered<SimVelocity>();
+            bool aboard = _query != null;
+
+            // ① ⭐ CE-3719 — every SEAT of a vehicle that stands in no frame: its movers already ran this frame, so the seat is where the vehicle IS
+            if (_seated != null)
+                foreach (var p in _seated)
+                {
+                    var tag = repo.GetComponentRO<IsEmbarkedTag>(p);
+                    if (aboard && repo.IsAlive(tag.VehicleEntity) && repo.HasComponent<Aboard>(tag.VehicleEntity)) continue;   // ② seats it, after its vehicle
+                    SeatOne(repo, p, in tag);
+                }
+
+            // ② the bodies standing in moving buildings, by depth; the occupants of each one right after it
+            if (aboard)
+            {
+                for (int d = 0; d < MaxDepth; d++) _byDepth[d].Clear();
+                foreach (var e in _query!)
+                {
+                    if (!Fdp.Toolkit.Behavior.Embarkation.OwnsPosition(repo, e)) continue;
+                    _byDepth[DepthOf(repo, e) - 1].Add(e);
+                }
+                bool stance = repo.IsComponentTypeRegistered<global::Hrot.MuscleCharacter.Animation.Components.StanceStatus>();
+                bool kinds = repo.IsComponentTypeRegistered<global::CarKinem.Core.VehicleParams>();
+                for (int d = 0; d < MaxDepth; d++)
+                {
+                    var list = _byDepth[d];
+                    for (int i = 0; i < list.Count; i++)
+                        if (Place(repo, list[i], stance, kinds)) SeatOccupants(repo, list[i]);
+                }
+            }
+
+            // ③ ⭐ CE-3719 — the SECOND man of a team carry, at his carrier's rear handle (his carrier walked, or was carried, above)
+            if (_assisting != null)
+                foreach (var man in _assisting)
+                {
+                    var carrier = repo.GetComponentRO<IsAssistingTag>(man).Carrier;
+                    if (!repo.IsAlive(carrier) || Fdp.Toolkit.Behavior.Embarkation.AssistantOf(repo, carrier) != man) continue;
+                    if (!repo.HasComponent<SimTransform>(carrier) || !Fdp.Toolkit.Behavior.Embarkation.OwnsPosition(repo, man)) continue;
+                    ref readonly var c = ref repo.GetComponentRO<SimTransform>(carrier);
+                    Fdp.Toolkit.Behavior.Systems.EmbarkedStateSystem.AssistantPose(repo, carrier, in c, out var pos, out var rot);
+                    Write(repo, man, pos, rot, carrier);
+                }
+        }
+
+        private EntityQuery? _assisting;
+        private bool _velocities;
+
+        /// <summary>⭐ CE-3719 — one seated passenger at his seat (the ONE seat formula), where his position is owned; a load whose carrier is down is not carried (it is dropped by <c>EmbarkedStateSystem</c>).</summary>
+        private void SeatOne(EntityRepository repo, Entity p, in IsEmbarkedTag tag)
+        {
+            var vehicle = tag.VehicleEntity;
+            if (!repo.IsAlive(vehicle) || !repo.HasComponent<SimTransform>(vehicle) || !Fdp.Toolkit.Behavior.Embarkation.OwnsPosition(repo, p)) return;
+            bool person = Fdp.Toolkit.Behavior.Embarkation.IsPersonCarrier(repo, vehicle);
+            if (person && Fdp.Toolkit.Behavior.Systems.EmbarkedStateSystem.LoadGoesDown(repo, vehicle)) return;
+            ref readonly var v = ref repo.GetComponentRO<SimTransform>(vehicle);
+            Fdp.Toolkit.Behavior.Systems.EmbarkedStateSystem.SeatPose(repo, vehicle, in tag, in v, person, out var pos, out var rot);
+            Write(repo, p, pos, rot, vehicle);
+        }
+
+        /// <summary>Writes a carried body's pose only when it differs (CE-1480 G4: a paused world re-stamps nothing) and gives it its carrier's velocity (dead reckoning elsewhere).</summary>
+        private void Write(EntityRepository repo, Entity e, Vector3 pos, Quaternion rot, Entity carrier)
+        {
+            ref readonly var at = ref repo.GetComponentRO<SimTransform>(e);
+            Quaternion atRot = at.Rotation;
+            if (at.Position.AsVector3 != pos || atRot != rot)
+            {
+                ref var t = ref repo.GetComponentRW<SimTransform>(e);
+                t.Position = pos;
+                t.Rotation = rot;
+            }
+            if (_velocities && repo.HasComponent<SimVelocity>(carrier) && repo.HasComponent<SimVelocity>(e))
+                repo.GetComponentRW<SimVelocity>(e) = repo.GetComponentRO<SimVelocity>(carrier);
+            Placed++;
+        }
+
+        /// <summary>1 = on a frame that stands in nothing; 2 = on a frame that is itself aboard one; … (capped at <see cref="MaxDepth"/>).</summary>
+        private static int DepthOf(EntityRepository repo, Entity e)
+        {
+            int depth = 1;
+            var frame = repo.GetComponentRO<Aboard>(e).Frame.Resolve(repo);
+            while (depth < MaxDepth && !frame.IsNull && repo.IsAlive(frame) && repo.HasComponent<Aboard>(frame))
+            {
+                depth++;
+                frame = repo.GetComponentRO<Aboard>(frame).Frame.Resolve(repo);
+            }
+            return depth;
+        }
+
+        /// <summary>Puts <paramref name="e"/> at its frame's pose × its local place; false when its frame is gone (C6 drops it).</summary>
+        private bool Place(EntityRepository repo, Entity e, bool stance, bool kinds)
+        {
+            var a = repo.GetComponentRO<Aboard>(e);
+            var frame = a.Frame.Resolve(repo);
+            if (frame.IsNull || !repo.IsAlive(frame) || !repo.HasComponent<SimTransform>(frame)) return false;
+            var ft = repo.GetComponentRO<SimTransform>(frame);
+            Quaternion fr = ft.Rotation;
+            if (fr.LengthSquared() < 1e-12f) fr = Quaternion.Identity; else fr = Quaternion.Normalize(fr);
+            var pos = ft.Position.AsVector3 + Vector3.Transform(a.Local, fr);
+            Quaternion rot;
+            if (Upright(repo, e, stance, kinds))
+            {
+                var x = Vector3.Transform(Vector3.UnitX, fr);
+                rot = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.Atan2(x.Y, x.X) + a.LocalYaw);
+            }
+            else rot = Quaternion.Normalize(fr * Quaternion.CreateFromAxisAngle(Vector3.UnitZ, a.LocalYaw));   // lying, a vehicle, a thing: the deck's tilt
+            ref readonly var at = ref repo.GetComponentRO<SimTransform>(e);
+            Quaternion atRot = at.Rotation;
+            if (at.Position.AsVector3 != pos || atRot != rot)   // written only when it moved (a paused world re-stamps nothing — CE-1480 G4's rule)
+            {
+                ref var t = ref repo.GetComponentRW<SimTransform>(e);
+                t.Position = pos;
+                t.Rotation = rot;
+            }
+            Placed++;
+            return true;
+        }
+
+        /// <summary>A PERSON standing or crouched stays upright; a man lying, a vehicle, a thing follows the deck (§7.2a).</summary>
+        private static bool Upright(EntityRepository repo, Entity e, bool stance, bool kinds)
+        {
+            if (!kinds || !repo.HasComponent<global::CarKinem.Core.VehicleParams>(e) || repo.GetComponentRO<global::CarKinem.Core.VehicleParams>(e).Class != global::CarKinem.Core.VehicleClass.Pedestrian) return false;
+            return !(stance && repo.HasComponent<global::Hrot.MuscleCharacter.Animation.Components.StanceStatus>(e)
+                     && repo.GetComponentRO<global::Hrot.MuscleCharacter.Animation.Components.StanceStatus>(e).CurrentStance == Fdp.Toolkit.Tkb.Domain.StanceId.Prone);
+        }
+
+        /// <summary>The occupants seated in <paramref name="vehicle"/>, seated again by the one seat formula now that it moved.</summary>
+        private void SeatOccupants(EntityRepository repo, Entity vehicle)
+        {
+            if (_seated == null) return;
+            foreach (var p in _seated)
+            {
+                var tag = repo.GetComponentRO<IsEmbarkedTag>(p);
+                if (tag.VehicleEntity == vehicle) SeatOne(repo, p, in tag);
+            }
+        }
+    }
+}

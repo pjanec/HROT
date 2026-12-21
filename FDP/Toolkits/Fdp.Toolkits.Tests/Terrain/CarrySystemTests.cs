@@ -1,0 +1,231 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Numerics;
+using CarKinem.Core;
+using CarKinem.Spatial;
+using CarKinem.Systems;
+using CarKinem.Trajectory;
+using Fdp.Core;
+using Fdp.ModuleHost.Abstractions;
+using Fdp.Toolkit.Behavior.Components;
+using Fdp.Toolkit.Orchestration;
+using Fdp.Toolkit.Replication;
+using Fdp.Toolkit.Replication.Components;
+using Xunit;
+
+namespace Fdp.Toolkit.Terrain.Tests
+{
+    /// <summary>
+    /// ⭐ <c>CE-3608</c> (underground stage C4; 📄 docs/designs/underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md §7.3, §7.9, §7.2a,
+    /// PLAN_Buried_And_Moving_Buildings.md C4) — the ONE carry of bodies standing in moving buildings, after every mover, by frame depth.
+    /// </summary>
+    public class CarrySystemTests
+    {
+        private static TerrainWorld Flat()
+            => TerrainWorldParser.Parse("""{"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[-2000,-2000,2000,2000],"groundZ":0},"features":[]}""", "c4",
+                TerrainAssets.ForFolder(Path.Combine(ContentLayout.TerrainAssets(ContentLayout.TryFindSourceTree()!), "bt-range")));
+
+        private static EntityRepository Repo()
+        {
+            var repo = new EntityRepository();
+            repo.RegisterComponent<SimTransform>();
+            repo.RegisterComponent<SimVelocity>();
+            repo.RegisterComponent<FramedBuilding>();
+            repo.RegisterComponent<Aboard>();
+            repo.RegisterComponent<NetworkIdentity>();
+            repo.RegisterComponent<VehicleParams>();
+            repo.RegisterComponent<IsEmbarkedTag>();
+            repo.RegisterComponent<Hrot.MuscleCharacter.Animation.Components.StanceStatus>();
+            return repo;
+        }
+
+        private static Entity Frame(EntityRepository repo, int id, Vector3 at, Quaternion rotation)
+        {
+            var f = repo.CreateEntity();
+            repo.AddComponent(f, new FramedBuilding { Template = new FixedString32("frame-platform") });
+            repo.AddComponent(f, new SimTransform { Position = at, Rotation = rotation });
+            repo.AddComponent(f, new NetworkIdentity { Value = id });
+            return f;
+        }
+
+        private static Vector3 Posed(EntityRepository repo, Entity frame, Vector3 local)
+        {
+            var t = repo.GetComponent<SimTransform>(frame);
+            return t.Position.AsVector3 + Vector3.Transform(local, (Quaternion)t.Rotation);
+        }
+
+        /// <summary>
+        /// ⭐ C4 (design §7.3, §7.11) — the scheduler puts the carry AFTER every mover in its phase whatever the registration order: the walkers' step,
+        /// the linear movers, the air bodies, a landing — each mover alone with the carry registered first. 🔴 Red-proof: an <c>[UpdateAfter]</c> removed ⇒ that mover sorts after the carry.
+        /// </summary>
+        public static TheoryData<string> Movers => new() { nameof(CarKinematicsSystem), "LinearKinematicsSystem", "AirMotionSystem", "DescentLandingSystem" };
+
+        [Theory]
+        [MemberData(nameof(Movers))]
+        public void CE3608_TheCarry_RunsAfterEveryMoverOfItsPhase(string mover)
+        {
+            using var pool = new TrajectoryPoolManager();
+            IEcsModuleSystem moving = mover switch
+            {
+                nameof(CarKinematicsSystem) => new CarKinematicsSystem(pool),
+                "LinearKinematicsSystem" => new Fdp.Toolkit.CarKinem.Systems.LinearKinematicsSystem(),
+                "AirMotionSystem" => new Fdp.Toolkit.Motion.AirMotionSystem(),
+                _ => new Fdp.Toolkit.Motion.DescentLandingSystem(),
+            };
+            var scheduler = new Fdp.ModuleHost.Scheduling.SystemScheduler();
+            scheduler.RegisterSystem(new CarrySystem());   // registered FIRST: only its own edge can put it after the mover
+            scheduler.RegisterSystem(moving);
+            scheduler.BuildExecutionOrders();
+            var order = scheduler.ToDebugString().Split('\n').Select(l => l.Trim()).Where(l => l.Length > 3 && char.IsDigit(l[0])).Select(l => l.Substring(l.IndexOf(' ') + 1)).ToList();
+            int carry = order.IndexOf(nameof(CarrySystem)), m = order.IndexOf(mover);
+            Assert.True(carry >= 0 && m >= 0 && m < carry, $"{mover} must run before the carry: {string.Join(", ", order)}");
+        }
+
+        /// <summary>
+        /// ⭐ C4 ② (design §7.3) — a man STANDING on a frame moving at 70 m/s stays within 1 cm of his spot on its deck, every frame, with the real walker's
+        /// step in the loop (his own step re-reads his place each tick, C3): frame start — he walks (stands), the frame moves, the carry puts him back on
+        /// it. 🔴 Red-proof: the carry off ⇒ the frame leaves him behind (≈ 1.2 m on the first frame).
+        /// </summary>
+        [Fact]
+        public void CE3608_AManAboardAFrameMovingAt70ms_StaysWithin1cmOfHisSpot()
+        {
+            using var repo = Repo();
+            repo.RegisterComponent<VehicleState>();
+            repo.RegisterComponent<NavState>();
+            repo.RegisterComponent<SpatialGridData>();
+            repo.SetSingletonUnmanaged(new GlobalTime { DeltaTime = 1f / 60f, TimeScale = 1.0f });
+            repo.SetSingletonManaged(Flat());
+            var frame = Frame(repo, 7001, new Vector3(-1000f, 0f, 6f), Quaternion.CreateFromAxisAngle(Vector3.UnitZ, 0.3f));
+            var man = repo.CreateEntity();
+            var local = new Vector3(5f, 3f, 0f);
+            repo.AddComponent(man, new VehicleState());
+            repo.AddComponent(man, new SimTransform { Position = Posed(repo, frame, local) + new Vector3(0f, 0f, 0.05f), Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, 0.3f) });
+            repo.SetAuthority<SimTransform>(man, true);
+            repo.AddComponent(man, new SimVelocity());
+            repo.AddComponent(man, VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+            repo.AddComponent(man, new NavState { Mode = KinematicsMode.None });
+            using var pool = new TrajectoryPoolManager();
+            var spatial = new SpatialHashSystem();
+            var kin = new CarKinematicsSystem(pool);
+            var carry = new CarrySystem();
+            var v = Vector3.Transform(new Vector3(70f, 0f, 0f), Quaternion.CreateFromAxisAngle(Vector3.UnitZ, 0.3f));
+            const float dt = 1f / 60f;
+
+            // settle: his first step puts him on the deck and marks him aboard
+            spatial.Execute(repo, dt); kin.Execute(repo, dt); carry.Execute(repo, dt);
+            Assert.True(repo.HasComponent<Aboard>(man), "he stands on the deck and is not aboard");
+            var spot = repo.GetComponent<Aboard>(man).Local;
+            for (int i = 0; i < 120; i++)
+            {
+                repo.Tick();
+                spatial.Execute(repo, dt);
+                kin.Execute(repo, dt);                                  // the walkers (he stands)
+                var ft = repo.GetComponent<SimTransform>(frame);         // the mover: the frame at 70 m/s
+                ft.Position = ft.Position.AsVector3 + v * dt;
+                repo.SetComponent(frame, ft);
+                carry.Execute(repo, dt);                                // the carry, after every mover
+                var want = Posed(repo, frame, spot);
+                var got = repo.GetComponent<SimTransform>(man).Position.AsVector3;
+                Assert.True(Vector3.Distance(want, got) < 0.01f, $"frame {i}: {Vector3.Distance(want, got) * 100f:0.0} cm off his spot");
+            }
+            Assert.True(repo.HasComponent<Aboard>(man));
+        }
+
+        /// <summary>
+        /// ⭐ C4 ③ (design §7.9) — BY DEPTH: a man in a jeep in a moving frame is placed AFTER the jeep, whether he stands in it (aboard the jeep) or sits in
+        /// it (seated, by the one seat formula). Both are created BEFORE the jeep, so a carry in entity order would place them on the jeep's old pose.
+        /// 🔴 Red-proof: every body taken at depth 1 ⇒ the standing man lags the jeep by the frame's move.
+        /// </summary>
+        [Fact]
+        public void CE3608_AManInAJeepInAFrame_IsPlacedAfterTheJeep()
+        {
+            using var repo = Repo();
+            var standing = repo.CreateEntity();
+            var seated = repo.CreateEntity();
+            var frame = Frame(repo, 8001, new Vector3(0f, 0f, 10f), Quaternion.Identity);
+            var jeep = repo.CreateEntity();
+            repo.AddComponent(jeep, new SimTransform { Position = new Vector3(4f, 2f, 10f), Rotation = Quaternion.Identity });
+            repo.AddComponent(jeep, new NetworkIdentity { Value = 8002 });
+            repo.AddComponent(jeep, new Aboard { Frame = new EntityRef(8001), Local = new Vector3(4f, 2f, 0f) });
+            repo.AddComponent(standing, new SimTransform { Position = new Vector3(4.5f, 2f, 11f) });
+            repo.AddComponent(standing, new Aboard { Frame = new EntityRef(8002), Local = new Vector3(0.5f, 0f, 1f) });
+            repo.AddComponent(seated, new SimTransform { Position = new Vector3(4f, 2f, 10f) });
+            repo.AddComponent(seated, new IsEmbarkedTag { VehicleEntity = jeep, Seat = 0 });
+
+            var carry = new CarrySystem();
+            for (int i = 1; i <= 3; i++)
+            {
+                var ft = repo.GetComponent<SimTransform>(frame);
+                ft.Position = ft.Position.AsVector3 + new Vector3(20f, 0f, 0f);   // the frame flies 20 m a frame
+                repo.SetComponent(frame, ft);
+                carry.Execute(repo, 1f / 60f);
+                var jeepAt = repo.GetComponent<SimTransform>(jeep).Position.AsVector3;
+                Assert.Equal(new Vector3(4f + 20f * i, 2f, 10f), jeepAt);
+                Assert.True(Vector3.Distance(jeepAt + new Vector3(0.5f, 0f, 1f), repo.GetComponent<SimTransform>(standing).Position.AsVector3) < 1e-3f, $"frame {i}: the man standing in the jeep");
+                Assert.True(Vector3.Distance(jeepAt, repo.GetComponent<SimTransform>(seated).Position.AsVector3) < 1e-3f, $"frame {i}: the man seated in the jeep");
+            }
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3719</c> — ONE carry for every seat: a man strapped into a SEAT of a vehicle that stands in no frame (a transport aircraft at 70 m/s) is at
+        /// his seat THIS frame — the frame's order: the passenger side (Input) tags him, the aircraft moves, the carry seats him. ⛔ Before: the seat carry
+        /// ran in Input and he rode one frame (≈ 1.2 m) behind. 🔴 Red-proof: the seat pass of the carry skipped ⇒ he stays where he was.
+        /// </summary>
+        [Fact]
+        public void CE3719_AManInASeatOfAMovingAircraft_IsAtHisSeatThisFrame()
+        {
+            using var repo = Repo();
+            repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>();
+            var aircraft = repo.CreateEntity();
+            repo.AddComponent(aircraft, new SimTransform { Position = new Vector3(0f, 0f, 300f), Rotation = Quaternion.Identity });
+            repo.AddComponent(aircraft, new SimVelocity { Linear = new Vector3(70f, 0f, 0f) });
+            var man = repo.CreateEntity();
+            repo.AddComponent(man, new SimTransform { Position = new Vector3(0f, 0f, 300f) });
+            repo.AddComponent(man, new SimVelocity());
+            repo.AddComponent(man, new IsEmbarkedTag { VehicleEntity = aircraft, Seat = 1 });
+            var carry = new CarrySystem();
+            for (int i = 1; i <= 5; i++)
+            {
+                var t = repo.GetComponent<SimTransform>(aircraft);
+                t.Position = t.Position.AsVector3 + new Vector3(70f / 60f, 0f, 0f);   // the aircraft's mover
+                repo.SetComponent(aircraft, t);
+                carry.Execute(repo, 1f / 60f);
+                var at = repo.GetComponent<SimTransform>(aircraft).Position.AsVector3;
+                Assert.True(Vector3.Distance(at, repo.GetComponent<SimTransform>(man).Position.AsVector3) < 1e-4f, $"frame {i}: the seat is at the aircraft's pose of THIS frame");
+                Assert.Equal(new Vector3(70f, 0f, 0f), repo.GetComponent<SimVelocity>(man).Linear);   // its velocity, for dead reckoning elsewhere
+            }
+        }
+
+        /// <summary>
+        /// ⭐ C4 ④ (design §7.2a) — on a deck rolled 10° and pitched 5°, a man LYING follows it (his up = the deck's up; with no local turn his pitch and
+        /// roll equal the frame's), a man STANDING stays upright (his up = the world's). 🔴 Red-proof: every body upright ⇒ the prone man stands.
+        /// </summary>
+        [Fact]
+        public void CE3608_AProneMan_TakesTheFramesTilt_AStandingManStaysUpright()
+        {
+            using var repo = Repo();
+            var q = (Quaternion)WorldRotation.EulerDegToQuaternion(30f, 5f, 10f);
+            Frame(repo, 9001, new Vector3(10f, 10f, 3f), q);
+            Entity Man(bool prone)
+            {
+                var m = repo.CreateEntity();
+                repo.AddComponent(m, new SimTransform { Position = new Vector3(10f, 10f, 3f) });
+                repo.AddComponent(m, VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+                repo.AddComponent(m, new Hrot.MuscleCharacter.Animation.Components.StanceStatus { CurrentStance = prone ? Fdp.Toolkit.Tkb.Domain.StanceId.Prone : Fdp.Toolkit.Tkb.Domain.StanceId.Standing });
+                repo.AddComponent(m, new Aboard { Frame = new EntityRef(9001), Local = new Vector3(3f, 2f, 0f), LocalYaw = 0f });
+                return m;
+            }
+            var lying = Man(true); var upright = Man(false);
+            new CarrySystem().Execute(repo, 1f / 60f);
+
+            Quaternion lr = repo.GetComponent<SimTransform>(lying).Rotation, ur = repo.GetComponent<SimTransform>(upright).Rotation;
+            var deckUp = Vector3.Transform(Vector3.UnitZ, q);
+            Assert.True(Vector3.Distance(deckUp, Vector3.Transform(Vector3.UnitZ, lr)) < 1e-4f, "the prone man lies on the deck");
+            var (fp, fr) = ((WorldRotation)q).PitchRollDeg; var (mp, mr) = ((WorldRotation)lr).PitchRollDeg;
+            Assert.Equal(fp, mp, 2); Assert.Equal(fr, mr, 2);
+            Assert.True(Vector3.Distance(Vector3.UnitZ, Vector3.Transform(Vector3.UnitZ, ur)) < 1e-4f, "the standing man stays upright");
+            Assert.Equal(((WorldRotation)q).HeadingDeg, ((WorldRotation)ur).HeadingDeg, 2);
+        }
+    }
+}

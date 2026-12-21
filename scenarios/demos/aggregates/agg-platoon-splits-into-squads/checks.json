@@ -45,9 +45,7 @@
       "who": "*Red Patrol",
       "point": [
         300,
-        300,
-        0
-      ],
+        300],
       "within": 600
     },
     "handover": {

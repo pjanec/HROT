@@ -413,7 +413,7 @@ def terrain_names(requested):
     return have
 
 
-def do_terrains(names, rows, nas, force=False, height=TERRAIN_EYE_HEIGHT_M):
+def do_terrains(names, rows, nas, force=False, height=TERRAIN_EYE_HEIGHT_M, at=(0.0, 0.0)):
     """⭐ B-9 N6 — a terrain's still: a header-only scenario on it (the file POST /scenario/new writes — the master is not needed, and an editor-mode host, the one with the film
     director, does not have one) written under the NAS, opened for edit, the camera straight down over the origin, 320x180 q85 JPEG into assets/terrain/<name>/preview.jpg
     (the one picture exception for terrains, R-4135). A terrain with a preview.jpg/.png is skipped unless --force. The throwaway scenario is removed after."""
@@ -436,7 +436,8 @@ def do_terrains(names, rows, nas, force=False, height=TERRAIN_EYE_HEIGHT_M):
             out = os.path.join(folder, "preview.jpg")
             shot = os.path.join(folder, "preview.capture.png")
             # straight down over the origin (the target is the origin at ground level; the eye is a metre off it so the look vector is not degenerate)
-            good, why = shoot(shot, [0.0, -1.0, height], [0.0, 0.0, 0.0])
+            # ⭐ CE-13104 — over --terrain-at (terrain-local metres) when given: an IMPORTED terrain's origin is its south-west corner, not its middle
+            good, why = shoot(shot, [at[0], at[1] - 1.0, height], [at[0], at[1], 0.0])
             if good:
                 try:
                     cell_image(shot).save(out, "JPEG", quality=JPEG_Q, optimize=True)
@@ -861,6 +862,7 @@ def main():
     ap.add_argument("--scenarios", nargs="*", default=None, metavar="NAME", help="scenario names (none given = every repository scenario)")
     ap.add_argument("--terrains", nargs="*", default=None, metavar="NAME", help="⭐ B-9 N6 — terrain names under assets/terrain (none given = every terrain folder); needs a running editor like --scenarios")
     ap.add_argument("--terrain-height", type=float, default=TERRAIN_EYE_HEIGHT_M, help="the camera height (m) over a terrain's origin for --terrains")
+    ap.add_argument("--terrain-at", default="0,0", help="the point (terrain-local x,y metres) the --terrains still looks straight down at (default the origin; an imported terrain's origin is its south-west corner)")
     ap.add_argument("--terrain-picks", nargs="*", default=None, metavar="ID", help="⭐ CE-6521 — the Add Entity Blocks / Buildings tiles: these recipe / template ids (none given = all), captured as terrain-<kind>-<id>; with --pack folded into the atlas")
     ap.add_argument("--types", nargs="*", type=int, default=None, metavar="ID", help="TKB type ids (none given = every type)")
     ap.add_argument("--port", type=int, default=8111)
@@ -889,11 +891,14 @@ def main():
     proc, rows = None, []
     try:
         if not args.attach:
+            # ⭐ CE-13104 — the editor's data root defaults to <repo>/data since CE-4324 (LC-21), not $TMP/FDP_Temp: launch it on the NAS this script
+            #   writes its throwaway scenarios to (--nas = <root>/shared), so the two agree by construction (📐 a terrain still failed: "NAS source … does not exist")
+            os.environ["FDP_STAGING_ROOT"] = os.path.dirname(nas)
             proc = udc.launch(args.port, "editor")
         if args.scenarios is not None:
             do_scenarios(scenario_names(args.scenarios), rows, args.force)
         if args.terrains is not None:
-            do_terrains(terrain_names(args.terrains), rows, nas, args.force, args.terrain_height)
+            do_terrains(terrain_names(args.terrains), rows, nas, args.force, args.terrain_height, tuple(float(v) for v in args.terrain_at.split(",")))
         if args.types is not None:
             do_types(args.types, nas, args.studio, rows)
         if args.terrain_picks is not None:

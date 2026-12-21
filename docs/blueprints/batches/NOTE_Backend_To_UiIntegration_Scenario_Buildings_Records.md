@@ -8,7 +8,7 @@ related-designs:
 -->
 # NOTE backend -> ui-integration / unreal-ig: a scenario building's walls, openings, floors and stairs — DONE (CE-3708, answering CE-11130)
 
-Branch `backend-underground`. Your note *"a scenario building reaches the image generator as a SOLID BLOCK"* was right; this is the fix you asked for,
+Branch `backend-underground` — ⭐ merged into **`backend`** at `810cbffb3e` (`2026-12-20`); fetch `backend`. Your note *"a scenario building reaches the image generator as a SOLID BLOCK"* was right; this is the fix you asked for,
 in the shape you asked for.
 
 | you asked | what is there |

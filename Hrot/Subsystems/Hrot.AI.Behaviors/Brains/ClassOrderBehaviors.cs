@@ -17,37 +17,37 @@ namespace Hrot.AI.Behaviors.Brains
     //   the sender used to name — MoveToLocation, CombatPosture (the designated target, assault), Idle. A more specific class
     //   (InfantrySquad, later Tank …) is found first (§8) and overrides these.
 
-    /// <summary>⭐ <c>CE-2143</c> — MOVE for a person or a platform: <c>MoveToLocation</c> to the order's point (on the surface).</summary>
+    /// <summary>⭐ <c>CE-2143</c> — MOVE for a person or a platform: <c>MoveToLocation</c> to the order's point — ⭐ CE-3710 at the order's height when it gives one.</summary>
     public static class ClassMoveOrders
     {
         [BehaviorResolver(BehaviorNames.PersonMove)]
-        public static void ResolvePerson(in MoveOrder order, ref CgfNodes.MoveToLocationParams block, EntityRepository world, Entity self)
+        public static void ResolvePerson(in MoveOrder order, ref CgfNodes.OrderMoveParams block, EntityRepository world, Entity self)
             => block = From(in order, world);
 
         [BehaviorResolver(BehaviorNames.PlatformMove)]
-        public static void ResolvePlatform(in MoveOrder order, ref CgfNodes.MoveToLocationParams block, EntityRepository world, Entity self)
+        public static void ResolvePlatform(in MoveOrder order, ref CgfNodes.OrderMoveParams block, EntityRepository world, Entity self)
             => block = From(in order, world);
 
-        /// <summary>The order's point in local metres (the move puts it on the surface itself); zero speed / radius keep the
-        /// mover's defaults, as for <c>MoveToLocation</c>.</summary>
-        public static CgfNodes.MoveToLocationParams From(in MoveOrder order, EntityRepository world)
+        /// <summary>The order's point in local metres WITH its height (⭐ CE-3710: the move keeps it — <see cref="CgfNodes.OrderDestination"/>; ⭐ CE-3713: a 2-D point arrives already settled by the shared default, and <see cref="Fdp.Core.WorldPoint.HeightNotGiven"/> still means "not given" there);
+        /// zero speed / radius keep the mover's defaults, as for <c>MoveToLocation</c>.</summary>
+        public static CgfNodes.OrderMoveParams From(in MoveOrder order, EntityRepository world)
         {
             var at = (System.Numerics.Vector3)order.Location;
-            return new CgfNodes.MoveToLocationParams
+            return new CgfNodes.OrderMoveParams
             {
-                X = at.X, Y = at.Y, Speed = order.Speed, ArrivalRadius = order.ArrivalRadius, RoadUse = order.RoadUse,
+                X = at.X, Y = at.Y, Z = at.Z, Speed = order.Speed, ArrivalRadius = order.ArrivalRadius, RoadUse = order.RoadUse,
             };
         }
 
         [Behavior(BehaviorNames.PersonMove, Params = typeof(MoveOrder), Categories = BehaviorCategory.Infantry | BehaviorCategory.Insurgent | BehaviorCategory.Civilian, Description = "Moves to a location.")]
-        [BTreeDefinition(BehaviorNames.PersonMove, Curated = true, Group = "Library/Orders", ParamsType = typeof(CgfNodes.MoveToLocationParams))]
-        public static BTreeBuilder<CgfNodes.MoveToBlackboard, BTreeContext> BuildPersonMove()
-            => new BTreeBuilder<CgfNodes.MoveToBlackboard, BTreeContext>().Action(bb => bb.Params, CgfNodes.Action_WriteMoveToChannel);
+        [BTreeDefinition(BehaviorNames.PersonMove, Curated = true, Group = "Library/Orders", ParamsType = typeof(CgfNodes.OrderMoveParams))]
+        public static BTreeBuilder<CgfNodes.OrderMoveBlackboard, BTreeContext> BuildPersonMove()
+            => new BTreeBuilder<CgfNodes.OrderMoveBlackboard, BTreeContext>().Action(bb => bb.Params, CgfNodes.Action_WriteOrderMoveToChannel);
 
         [Behavior(BehaviorNames.PlatformMove, Params = typeof(MoveOrder), Categories = BehaviorCategory.MilitaryApc)]
-        [BTreeDefinition(BehaviorNames.PlatformMove, Curated = true, Group = "Library/Orders", ParamsType = typeof(CgfNodes.MoveToLocationParams))]
-        public static BTreeBuilder<CgfNodes.MoveToBlackboard, BTreeContext> BuildPlatformMove()
-            => new BTreeBuilder<CgfNodes.MoveToBlackboard, BTreeContext>().Action(bb => bb.Params, CgfNodes.Action_WriteMoveToChannel);
+        [BTreeDefinition(BehaviorNames.PlatformMove, Curated = true, Group = "Library/Orders", ParamsType = typeof(CgfNodes.OrderMoveParams))]
+        public static BTreeBuilder<CgfNodes.OrderMoveBlackboard, BTreeContext> BuildPlatformMove()
+            => new BTreeBuilder<CgfNodes.OrderMoveBlackboard, BTreeContext>().Action(bb => bb.Params, CgfNodes.Action_WriteOrderMoveToChannel);
     }
 
     /// <summary>⭐ <c>CE-2143</c> — ATTACK for a person or a platform: <c>CombatPosture</c> with the target designated and assault on

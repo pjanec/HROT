@@ -260,6 +260,8 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.Obstacle_BarrelSand] = D(5, 1, 0, 5, 54, 0, 2),   // Barrel, sand-filled — HROT Barrels + extra 2 = sand-filled
             [TkbEntityTypes.Obstacle_AssaultBridge] = D(5, 1, 0, 1, 11, 0, 0),   // Assault bridge — SISO Bridge · AVLB
             [TkbEntityTypes.Obstacle_FloatingBridge] = D(5, 1, 0, 1, 12, 0, 0),   // Floating bridge — SISO Bridge · ribbon bridge
+            [TkbEntityTypes.Obstacle_Ladder] = D(5, 1, 0, 5, 201, 0, 0),   // Ladder — HROT Obstacle · 201 = a placed ladder (CE-3723; SISO has none)
+            [TkbEntityTypes.Facility_DroneTeamPost] = D(5, 1, 0, 30, 201, 0, 0),   // Drone team post — HROT Temporary building structure · 201 = a drone team post, a bunker with antennas (CE-13027; SISO has none)
             [TkbEntityTypes.Minefield] = D(5, 1, 0, 5, 11, 0, 0),   // Minefield — SISO Minefield, prepared (was HROT 5.0.*.91)
             [TkbEntityTypes.TrafficCar] = D(1, 1, 0, 81, 0, 0, 200),   // SUMO car — HROT Car + extra 200 = SUMO traffic car
         };

@@ -371,6 +371,25 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐ <c>CE-13093</c> (DESIGN_Water_And_Boats §3a) — the SEA STATE rides the weather to every node (the SimHost that floats a hull, the editor and the IG that
+        /// draw the water evaluate the same pure surface function with it): the height and period as they are, the direction in radians, and back.
+        /// ✅ Red-proof: the egress leaving the wave fields off ⇒ a 0 height on the wire ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13093_TheSeaState_ReachesEveryNode()
+        {
+            var w = Fdp.Toolkit.Weather.WeatherConditions.Standard;
+            w.WaveHeightM = 1.8f; w.WavePeriodS = 6.5f; w.WaveFromDeg = 90f;
+            var s = EntityWeatherEgressTranslator.ToSample(62, w);
+            Assert.Equal((1.8f, 6.5f), (s.WaveHeight, s.WavePeriod));
+            Assert.Equal(System.MathF.PI / 2f, s.WaveFrom, 1e-5f);
+            var back = EntityWeatherEgressTranslator.FromSample(in s);
+            Assert.Equal((1.8f, 6.5f), (back.WaveHeightM, back.WavePeriodS));
+            Assert.Equal(90f, back.WaveFromDeg, 1e-3f);
+            Assert.Equal(0f, EntityWeatherEgressTranslator.ToSample(62, Fdp.Toolkit.Weather.WeatherConditions.Standard).WaveHeight);   // the default: flat water
+        }
+
+        /// <summary>
         /// ⭐ <c>AQ107 I</c> — the scenario clock's display offset is SECONDS on the wire (an <c>int</c>; the ECS keeps whole minutes in a
         /// <c>short</c>): +180 min (UTC+3) is 10 800 s, −300 min is −18 000 s, +14 h (the largest zone, 840 min) is 50 400 s — which a
         /// <c>short</c> could not carry — and every one comes back as the same minutes. ✅ Red-proof: the egress copying minutes ⇒ 180 ⇒ red.

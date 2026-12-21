@@ -1,0 +1,111 @@
+using System;
+using System.Numerics;
+using Fdp.Toolkit.Terrain;
+using Xunit;
+
+namespace Fdp.Toolkits.Tests.Terrain
+{
+    /// <summary>
+    /// ⭐⭐ <c>CE-13092</c> / <c>CE-13093</c> (📄 docs/designs/naval/DESIGN_Water_And_Boats.md §3a) — the bed profile, the stored level and depth, and THE water
+    /// surface function (🔴 red-proof: waves let onto a river ⇒ the 1 m river moves ⇒ red): still at sea state 0, the same answer twice on two worlds, waves only on the sea and a lake, never past the stated height,
+    /// dying out on a beach.
+    /// </summary>
+    public sealed class WaterSurfaceTests
+    {
+        /// <summary>Flat ground at 0: a SEA (level 2, stored) over x 0…400, a RIVER (no level stored ⇒ the bank rule) over x 500…520, a RIVER 1 m deep
+        /// (level 1, stored) over x 600…620, y 0…400.</summary>
+        private const string World = """
+            {"type":"FeatureCollection","features":[
+             {"type":"Feature","properties":{"kind":"surface","surface":"water","water":"sea","level":2,"label":"sea 0"},
+              "geometry":{"type":"Polygon","coordinates":[[[0,0],[400,0],[400,400],[0,400],[0,0]]]}},
+             {"type":"Feature","properties":{"kind":"surface","surface":"water","label":"river 1"},
+              "geometry":{"type":"Polygon","coordinates":[[[500,0],[520,0],[520,400],[500,400],[500,0]]]}},
+             {"type":"Feature","properties":{"kind":"surface","surface":"water","water":"river","level":1,"label":"river 2"},
+              "geometry":{"type":"Polygon","coordinates":[[[600,0],[620,0],[620,400],[600,400],[600,0]]]}}]}
+            """;
+
+        private static TerrainWorld Parse() => TerrainWorldParser.Parse(World);
+
+        [Fact]
+        public void CE13092_TheBedProfile_FallsAtTheKindsSlope_ToItsDeepest_AnAuthoredValueWins()
+        {
+            Assert.Equal(1f, WaterBed.DepthAt(WaterBed.River, float.NaN, float.NaN, 3f), 3);       // a river: 1 : 3
+            Assert.Equal(3f, WaterBed.DepthAt(WaterBed.River, float.NaN, float.NaN, 30f), 3);      // … to 3 m
+            Assert.Equal(0.25f, WaterBed.DepthAt(WaterBed.Sea, float.NaN, float.NaN, 10f), 3);     // a sea: 1 : 40 (a beach)
+            Assert.Equal(30f, WaterBed.DepthAt(WaterBed.Sea, float.NaN, float.NaN, 5000f), 3);
+            Assert.Equal(0.5f, WaterBed.DepthAt(WaterBed.River, 0.5f, float.NaN, 30f), 3);         // an authored depth (a ford)
+            Assert.Equal(1.2f, WaterBed.DepthAt(WaterBed.Pond, float.NaN, 1f, 1.2f), 3);          // an authored slope (1 : 1) …
+            Assert.Equal(1.5f, WaterBed.DepthAt(WaterBed.Pond, float.NaN, 1f, 5f), 3);            // … still to the pond's 1.5 m
+            Assert.Equal(0f, WaterBed.DepthAt(null, float.NaN, float.NaN, 0f));                    // at the shore
+            Assert.Equal(WaterBed.River, WaterBed.KindOf(null, "river 3"));                         // an older file: the label's first word
+            Assert.Equal(WaterBed.Sea, WaterBed.KindOf("sea", "water 0"));
+            Assert.Null(WaterBed.KindOf(null, "water 0"));
+        }
+
+        [Fact]
+        public void CE13092_TheStoredLevel_IsTheLevel_TheDepthIsLevelMinusTheGround()
+        {
+            var w = Parse();
+            var water = TerrainWater.Of(w);
+            var sea = water.At(new Vector2(200, 200))!;
+            Assert.Equal(WaterBed.Sea, sea.WaterKind);
+            Assert.Equal(2f, water.LevelAt(w, new Vector2(200, 200)), 3);                  // the stored level, not the bank rule (−0.15)
+            Assert.Equal(2f, water.DepthAt(w, new Vector2(200, 200)), 3);                  // over flat ground at 0
+            Assert.Equal(WaterBed.River, water.At(new Vector2(510, 10))!.WaterKind);       // the label's kind
+            Assert.Equal(-TerrainWater.BelowBank, water.LevelAt(w, new Vector2(510, 10)), 3);   // no level stored ⇒ the old bank rule
+            Assert.Equal(0f, water.DepthAt(w, new Vector2(510, 10)));                       // ⇒ no depth (the measured state of every old import)
+            Assert.True(float.IsNaN(water.LevelAt(w, new Vector2(450, 10))));               // dry land
+            Assert.Equal(0f, water.DepthAt(w, new Vector2(450, 10)));
+        }
+
+        [Fact]
+        public void CE13093_AtSeaStateZero_TheSurfaceIsTheStillLevel_Exactly()
+        {
+            var w = Parse();
+            for (double t = 0; t < 30; t += 1.7)
+                Assert.Equal(2f, WaterSurface.HeightAt(w, default, 123.4f, 210.9f, t));
+            Assert.True(float.IsNaN(WaterSurface.HeightAt(w, new SeaState(2f, 6f, 90f), 450f, 10f, 3.0)));   // dry land
+        }
+
+        [Fact]
+        public void CE13093_TheSurface_IsAPureFunction_TheSameOnTwoWorlds_AndTwice()
+        {
+            var sea = new SeaState(2f, 6f, 250f);
+            var a = Parse(); var b = Parse();
+            for (int i = 0; i < 50; i++)
+            {
+                float x = 10f + i * 7.3f, y = 30f + i * 5.1f; double t = i * 0.37;
+                float ha = WaterSurface.HeightAt(a, sea, x, y, t);
+                Assert.Equal(ha, WaterSurface.HeightAt(b, sea, x, y, t));   // another node's world
+                Assert.Equal(ha, WaterSurface.HeightAt(a, sea, x, y, t));   // replay
+            }
+        }
+
+        [Fact]
+        public void CE13093_WavesMoveTheSea_WithinTheStatedHeight_ARiverStaysFlat_AndTheyDieOnTheBeach()
+        {
+            var w = Parse();
+            var sea = new SeaState(1.5f, 5f, 0f);
+            float lo = float.MaxValue, hi = float.MinValue;
+            for (double t = 0; t < 60; t += 0.05)
+            {
+                float h = WaterSurface.HeightAt(w, sea, 200f, 200f, t);
+                lo = MathF.Min(lo, h); hi = MathF.Max(hi, h);
+                Assert.Equal(1f, WaterSurface.HeightAt(w, sea, 610f, 200f, t));   // a river 1 m deep: flat (currents are later)
+            }
+            Assert.True(hi - lo > 0.5f, $"the sea moved {hi - lo:0.00} m");
+            Assert.True(hi - lo <= 1.5f + 1e-3f, $"crest to trough {hi - lo:0.00} m, the stated height 1.5 m");
+            Assert.Equal(0f, WaterSurface.WaveAt(sea, 0f, 200f, 200f, 3.3));                  // no depth: no wave (a beach)
+            Assert.True(MathF.Abs(WaterSurface.WaveAt(sea, 0.3f, 200f, 200f, 3.3)) <= 0.1f * 0.75f + 1e-4f);   // 10 % of the way in: a tenth of it at most
+        }
+
+        [Fact]
+        public void CE13093_ASeaStateWithNoPeriod_GetsOneThatSuitsItsHeight()
+        {
+            var s = new SeaState(2f, 0f, 0f);
+            Assert.True(s.HasWaves);
+            Assert.Equal(3.86f * MathF.Sqrt(2f), s.PeriodS, 3);
+            Assert.False(new SeaState(0f, 5f, 0f).HasWaves);
+        }
+    }
+}

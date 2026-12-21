@@ -28,7 +28,8 @@ public sealed partial class TerrainImporter : ITerrainImporter
         return new Fdp.Toolkit.Terrain.OverlayBridge(d.Id, true, segs.ToArray(), edges);
     }
 
-    public const int Revision = 6;   // ⭐ CE-11075 — 6: terrain.json carries each OSM deck's bridge row (its road segments and SUMO edges), so a fallen OSM bridge closes its road
+    public const int Revision = 7;   // ⭐ CE-13092 — 7: the water BED is carved into the heights and the world file carries each body's kind and level (DESIGN_Water_And_Boats §3a)
+    // 6:   // ⭐ CE-11075 — 6: terrain.json carries each OSM deck's bridge row (its road segments and SUMO edges), so a fallen OSM bridge closes its road
 
     private readonly string? _terrainsRoot, _scenariosRoot;
 
@@ -132,6 +133,13 @@ public sealed partial class TerrainImporter : ITerrainImporter
             //   closure step (BridgeClosureSystem) drops them from both nets when the deck collapses — as an authored bridge's
             var bridgeRows = decks.Select(d => DeckRow(d, segmentsOfEdge)).ToList();
             Stage("pads"); progress?.Report(new ImportProgress("levelling", 0.6));
+            // ⭐⭐ CE-13092 (NV-6, DESIGN_Water_And_Boats §3a) — the water BED carved into the final ground: each body's still level taken once (before the carve),
+            //   every post inside lowered to level − depth(distance to the shore); a road post (a ford) kept. After this the bed IS the ground.
+            var water = WaterBedCarver.Carve(posts, postCols, postRows, set.ReadAreas(InputSetLayout.Water).Select(a => new WorldWater(
+                    a.Ring.Take(a.Ring.Count - 1).Select(p => (Math.Round(p.X - swX, 3), Math.Round(p.Y - swY, 3))).ToList(), a.Kind,
+                    a.Level is double lv ? (float)lv : float.NaN, a.Depth is double dp ? (float)dp : float.NaN, a.Slope is double sl ? (float)sl : float.NaN)).ToList(),
+                roadLock, rep);
+            Stage("water"); progress?.Report(new ImportProgress("levelling", 0.7));
             HeightStage.Write(posts, postCols, postRows, Path.Combine(tmp, heightsFile), rep);
             Stage("store"); progress?.Report(new ImportProgress("levelling", 0.8));
             // ⭐ G-25 / V-21 — the copied net re-elevated from the LEVELLED store (forced: netconvert's / the pipeline's old z overwritten; net − anchor = local)
@@ -170,9 +178,7 @@ public sealed partial class TerrainImporter : ITerrainImporter
             ct.ThrowIfCancellationRequested();
 
             var veg = VegetationStage.Run(set, swX, swY, width, height, roads, rep);
-            var water = set.ReadAreas(InputSetLayout.Water)
-                .Select(a => ((IReadOnlyList<(double X, double Y)>)a.Ring.Take(a.Ring.Count - 1).Select(p => (Math.Round(p.X - swX, 3), Math.Round(p.Y - swY, 3))).ToList(), a.Kind)).ToList();
-            rep.WaterAreas = water.Count;
+            rep.WaterAreas = water.Count;   // ⭐ CE-13092 — read (and carved) before the store, above
             var walls = set.ReadWalls().Select(wl => new WorldWall(
                 wl.Line.Select(p => (Math.Round(p.X - swX, 3), Math.Round(p.Y - swY, 3))).ToList(), wl.Height, wl.Thickness,
                 wl.Kind == "fence" ? "fence" : "wall", WallMaterial(wl.Kind))).ToList();

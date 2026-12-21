@@ -226,6 +226,30 @@ namespace Fdp.Toolkit.Terrain.Tests
             ["geometry"] = new JsonObject { ["type"] = "Point", ["coordinates"] = new JsonArray(x, y) },
         };
 
+        /// <summary>
+        /// ⭐ <c>CE-3725</c> (DESIGN_Link_Traversal LT-8) — a building's LADDER reaches a client from the one record it builds the house from: the ladder-house's record carries it on its east
+        /// wall line at (8, 3) from its foot's floor (0) to the roof (6), the climber facing west; the export writes it. 🔴 Red-proof: the ladders not copied into the record ⇒ none.
+        /// </summary>
+        [Fact]
+        public void CE3725_ABuildingsLadder_IsInItsRecord_AndInTheExport()
+        {
+            var world = TerrainWorldParser.Parse("""
+                {"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[-60,-60,60,60],"groundZ":0},"features":[
+                 {"type":"Feature","properties":{"kind":"building","template":"ladder-house","label":"L","rotation":0},"geometry":{"type":"Point","coordinates":[0,0]}}]}
+                """, "ladders", TerrainAssets.ForFolder(System.IO.Path.Combine(Fdp.Toolkit.Orchestration.ContentLayout.TerrainAssets(Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!), "bt-range")));
+            var rec = BuildingRecords.Of(world, 0);
+            var l = Assert.Single(rec.Ladders!);
+            Assert.Equal(8f, l.At.X, 2); Assert.Equal(3f, l.At.Y, 2); Assert.Equal(0f, l.At.Z, 2);
+            Assert.Equal(6f, l.TopZ, 2);
+            Assert.Equal(-1f, l.Facing.X, 3); Assert.Equal(0f, l.Facing.Y, 3);
+            using var ms = new System.IO.MemoryStream();
+            BuildingPanelDump.Write("ladders", new[] { rec }, ms);
+            var doc = JsonNode.Parse(System.Text.Encoding.UTF8.GetString(ms.ToArray()))!;
+            var written = doc["buildings"]![0]!["ladders"]![0]!;
+            Assert.Equal(6f, written["topZ"]!.GetValue<float>(), 2);
+            Assert.Equal(8f, written["at"]![0]!.GetValue<float>(), 2);
+        }
+
         /// <summary>⭐ ONE implementation: the dump of a world IS its records — one entry per wall group, every panel with its material, every building with its walkables; and a scenario house gives the SAME panels, materials, openings and
         /// floors as the same house in a base terrain (one numbering). 🔴 Red-proof: the material not written to the dump ⇒ the dump's material assertion; the walkables filter broken ⇒ no walkables.</summary>
         [Fact]
@@ -292,7 +316,7 @@ namespace Fdp.Toolkit.Terrain.Tests
             var room = Assert.Single(recs, r => r.Label.EndsWith("/room"));
             var door = room.Panels.SelectMany(p => p.Openings.Select(o => (p, o))).Single(t => t.o.Kind == "door");
             Assert.True(MathF.Abs(door.p.A.Y - door.p.B.Y) < 0.01f, "the door is in the trench-side (east-west) wall");
-            Assert.Equal(1.0f, door.o.Width, 2);
+            Assert.Equal(FeatureExpander.DugoutPassageWidth, door.o.Width, 2);   // the room's door is the passage's width (⭐ CE-3706: 1.2 m)
             Assert.Equal(TerrainBuildingExpander.PassableHeadroom, door.o.Head - door.p.Base, 2);
             foreach (var box in recs.Where(r => !r.Label.EndsWith("/room")))
                 Assert.DoesNotContain(box.Panels, p => MathF.Abs(p.A.Y - p.B.Y) < 0.01f && MathF.Abs(p.A.X - p.B.X) > 0.5f);   // nothing east-west across the north-going passage

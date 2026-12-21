@@ -263,6 +263,13 @@ namespace Hrot.Map.Common
         /// vehicle launches, and the FLOATING span (pontoon bays). ⚠ Placeholder figures until Q-6 (BL-S3) fills them from open sources.</summary>
         public const long Obstacle_AssaultBridge  = 8825;
         public const long Obstacle_FloatingBridge = 8826;
+        /// <summary>⭐ <c>CE-3723</c> (docs/designs/motion-models/DESIGN_Link_Traversal.md LT-12 B) — a PLACED LADDER (a ladder static obstacle): put against any wall in a scenario, removed or destroyed in play.
+        /// ⛔ PERMANENT WIRE VALUE; 8827 measured free on every origin branch's TkbEntityTypes.cs and in every .cs of the tree, 2026-12-20.</summary>
+        public const long Obstacle_Ladder = 8827;
+        /// <summary>⭐ <c>CE-13027</c> (docs/designs/modern-front/DESIGN_Drone_War_Behaviours.md §12.1 DW-9, R-4409) — the DRONE TEAM POST: ONE static, sided entity — a covered bunker
+        /// with antennas on it, its crew inside — the drone HQ its drones launch from and link to (§12.2). ⛔ PERMANENT WIRE VALUE; 8828 measured free on every origin branch's
+        /// TkbEntityTypes.cs and in every .cs of the tree, 2026-12-21.</summary>
+        public const long Facility_DroneTeamPost = 8828;
 
         /// <summary>The starter obstacle types (O4; ⭐ CE-5010 adds the barrel, the jersey barrier and the guard booth — seven).</summary>
         public static readonly long[] Obstacles = { Obstacle_Car, Obstacle_SandbagWall, Obstacle_ConcreteBlock, Obstacle_Crate, Obstacle_Barrel, Obstacle_JerseyBarrier, Obstacle_GuardBooth, Obstacle_BarrelWater, Obstacle_BarrelSand };

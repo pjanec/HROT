@@ -69,6 +69,8 @@ namespace Fdp.Toolkit.Navigation.Tests
 
             // Events needed by off-mesh traversal tests.
             world.RegisterEvent<OffMeshTraversalStartedEvent>();
+            world.RegisterEvent<OffMeshTraversalEndedEvent>();   // ⭐ CE-3724 — a crowd crossing ends
+            if (!world.IsComponentTypeRegistered<LinkTraversal>()) world.RegisterComponent<LinkTraversal>();   // ⭐ CE-3724 — the ONE crossing
 
             _pool            = new TrajectoryPoolManager();
             _bridge          = new NavigationIntentBridgeSystem(_pool, module.Crowd);

@@ -7,6 +7,7 @@ stale-below: the ⛔ HISTORY section at the bottom (rev 1: a separate LaidBridge
 known-rot: none
 known-conflict: none
 related-designs:
+  - ../naval/DESIGN_Water_And_Boats.md — retires Q-3 "nothing swims in v1": swimming is a human locomotion (NV-1); water gets a bed and a depth (NV-6)
   - ../underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md — §7 OWNS decks that MOVE: a building on a frame entity, posed per tick in FramePoses (lifts, platforms, ships, aircraft, CE-3592)
   - ../../DESIGN_Terrain_OSM_Bridges.md — PROPOSES DeckGeometry.BuildAlong (a deck along a polyline at given heights, mitred) for the OSM bridges the importer builds — the third user of the one deck geometry
   - ../../DESIGN_Peek_And_Fire.md — OWNS the static obstacle (§9, P-7a, R-243: an entity that is TERRAIN on every node, held Constructing until baked); THIS adds a WALKABLE kind

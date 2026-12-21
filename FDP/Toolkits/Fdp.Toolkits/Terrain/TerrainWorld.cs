@@ -91,6 +91,15 @@ namespace Fdp.Toolkit.Terrain
         public float Density { get; init; } = TerrainWoods.DefaultDensity;
         /// <summary>⭐ CE-4369 (R-4190 T-7) — a forest's canopy top above the ground, m (<c>canopy</c>; <see cref="TerrainWoods.DefaultCanopy"/>).</summary>
         public float Canopy { get; init; } = TerrainWoods.DefaultCanopy;
+        /// <summary>⭐ <c>CE-13092</c> (DESIGN_Water_And_Boats §3a) — a water body's kind (<c>river</c> · <c>lake</c> · <c>pond</c> · <c>sea</c>; the world file's <c>water</c>, else the
+        /// label's first word); null on a non-water surface or an unknown kind.</summary>
+        public string? WaterKind { get; init; }
+        /// <summary>⭐ <c>CE-13092</c> — the still water level the import took (m, absolute; NaN ⇒ none stored: <see cref="TerrainWater.LevelOf(TerrainWorld, TerrainSurface)"/> uses the bank rule).</summary>
+        public float WaterLevel { get; init; } = float.NaN;
+        /// <summary>⭐ <c>CE-13092</c> — an AUTHORED deepest depth (m; NaN ⇒ the kind's default, <see cref="WaterBed.Defaults"/>).</summary>
+        public float WaterDepth { get; init; } = float.NaN;
+        /// <summary>⭐ <c>CE-13092</c> — an AUTHORED bank slope (depth per metre from the shore; NaN ⇒ the kind's default).</summary>
+        public float WaterSlope { get; init; } = float.NaN;
     }
 
     /// <summary>
@@ -286,6 +295,23 @@ namespace Fdp.Toolkit.Terrain
         /// ⭐ <c>CE-4391</c> S-1 — true when this terrain can have LIVE state a view's <see cref="DoorStates"/> must carry: it has doors, or buildings
         /// whose walls can be breached. The gate every "build a <see cref="DoorStates"/> only when it matters" site reads (was <c>Doors.Count &gt; 0</c>).
         /// </summary>
+        private TerrainAssets? _frameAssets;
+
+        /// <summary>
+        /// ⭐ <c>CE-3606</c> (underground C2) — the assets a framed entity's template is read from in this world: the terrain's own folder (its templates, then
+        /// the shared ones), else the shared buildings. ONE instance per world (the <see cref="FramePoses"/> table is keyed on it), made on first ask.
+        /// </summary>
+        public TerrainAssets FrameAssets
+        {
+            get
+            {
+                if (_frameAssets is { } a) return a;
+                var made = !string.IsNullOrEmpty(SourceFolder) && System.IO.Directory.Exists(SourceFolder) ? TerrainAssets.ForFolder(SourceFolder)
+                    : TerrainAssets.ForFolder(TerrainAssets.DefaultSharedBuildingsRoot);
+                return System.Threading.Interlocked.CompareExchange(ref _frameAssets, made, null) ?? made;
+            }
+        }
+
         public bool HasLiveState => true;   // ⭐ CE-4591 (P-4, D-1) — a crater can land on ANY ground, so every world's view carries live state (doors, breaches, craters); DoorStates.Of is O(1) while nothing changed
 
         /// <summary>⭐ <c>CE-4391</c> S-1 (§8.2 B-5) — the lazy grid of this world's BUILDING wall panels, for "the panels near this burst"; built on first use.</summary>
@@ -603,6 +629,44 @@ namespace Fdp.Toolkit.Terrain
             float reach = zHint + StepHeight;
             bool insideSolid = false;
 
+            ConsiderPieces(x, y, reach, hull, doors, ref best, ref lowest, ref insideSolid);
+            if (doors?.Frames is { } frames) ConsiderFrames(frames, x, y, zHint, reach, hull, ref best, ref lowest, ref insideSolid);   // ⭐ CE-3606 (C2) — the moving buildings' floors
+
+            // ⭐ CE-4695 — a WALKER within DeckEdgeMargin OUTSIDE a laid deck / ramp stands on it when it is within his step (BL-12's hull rule, for a man). Laid decks
+            //   are few: their own short list, not the spatial index (whose point query returns only the pieces over the point).
+            if (!hull && HasObstacleDecks)
+            {
+                var decks = DeckWalkables;
+                for (int k = 0; k < decks.Length; k++)
+                {
+                    var w = Walkables[decks[k]];
+                    if (DeckGone(w, doors) || InBox(p, w.Min, w.Max) && InsideWalkable(w, x, y)) continue;   // inside: the loop above has it
+                    if (!InBox(p, w.Min - new Vector2(DeckEdgeMargin), w.Max + new Vector2(DeckEdgeMargin))) continue;
+                    float? near = null;
+                    for (int t = 0; t + 2 < w.Triangles.Length && near == null; t += 3)
+                        near = HeightNearTriangleEdge(p, w.Vertices[w.Triangles[t]], w.Vertices[w.Triangles[t + 1]], w.Vertices[w.Triangles[t + 2]], DeckEdgeMargin);
+                    if (near.HasValue) Consider(near.Value, reach, ref best, ref lowest);
+                }
+            }
+
+            // The ground is a candidate unless the point is inside a solid prism (you cannot stand under a
+            // building's footprint at ground level — it is solid in v1).
+            float ground = GroundHeightAt(x, y);   // ⭐ CE-1034 H1 — the ground HERE, not one flat height
+            // ⭐ CE-3593 (A3) — and not where the ground lies INSIDE a buried volume: the ground passing through a room (or a tunnel mouth) is not a floor to stand on
+            if (!insideSolid && !(Buried.Count > 0 && InVolume(new Vector3(x, y, ground)))) Consider(ground, reach, ref best, ref lowest);
+
+            if (!float.IsNegativeInfinity(best)) return best;
+            return float.IsPositiveInfinity(lowest) ? ground : lowest;
+        }
+
+        /// <summary>
+        /// The floors and solids of this world's PIECES over (x, y) (no ground, no laid-deck margin): each piece top or walkable within reach is a
+        /// candidate (<see cref="Consider"/>); a solid the point stands in sets <paramref name="insideSolid"/>. ⭐ <c>CE-3606</c> — extracted from
+        /// <see cref="SurfaceZCore"/> unchanged, so a frame's local world answers by the same rule.
+        /// </summary>
+        private void ConsiderPieces(float x, float y, float reach, bool hull, DoorStates? doors, ref float best, ref float lowest, ref bool insideSolid)
+        {
+            var p = new Vector2(x, y);
             using var cand = PointCandidates(x, y);   // ⭐ CE-3279 (a) — every prism, or the index's candidates over (x, y)
             for (int k = 0; k < cand.PieceCount; k++)
             {
@@ -638,32 +702,79 @@ namespace Fdp.Toolkit.Terrain
                 }
             }
 
-            // ⭐ CE-4695 — a WALKER within DeckEdgeMargin OUTSIDE a laid deck / ramp stands on it when it is within his step (BL-12's hull rule, for a man). Laid decks
-            //   are few: their own short list, not the spatial index (whose point query returns only the pieces over the point).
-            if (!hull && HasObstacleDecks)
-            {
-                var decks = DeckWalkables;
-                for (int k = 0; k < decks.Length; k++)
-                {
-                    var w = Walkables[decks[k]];
-                    if (DeckGone(w, doors) || InBox(p, w.Min, w.Max) && InsideWalkable(w, x, y)) continue;   // inside: the loop above has it
-                    if (!InBox(p, w.Min - new Vector2(DeckEdgeMargin), w.Max + new Vector2(DeckEdgeMargin))) continue;
-                    float? near = null;
-                    for (int t = 0; t + 2 < w.Triangles.Length && near == null; t += 3)
-                        near = HeightNearTriangleEdge(p, w.Vertices[w.Triangles[t]], w.Vertices[w.Triangles[t + 1]], w.Vertices[w.Triangles[t + 2]], DeckEdgeMargin);
-                    if (near.HasValue) Consider(near.Value, reach, ref best, ref lowest);
-                }
-            }
-
-            // The ground is a candidate unless the point is inside a solid prism (you cannot stand under a
-            // building's footprint at ground level — it is solid in v1).
-            float ground = GroundHeightAt(x, y);   // ⭐ CE-1034 H1 — the ground HERE, not one flat height
-            // ⭐ CE-3593 (A3) — and not where the ground lies INSIDE a buried volume: the ground passing through a room (or a tunnel mouth) is not a floor to stand on
-            if (!insideSolid && !(Buried.Count > 0 && InVolume(new Vector3(x, y, ground)))) Consider(ground, reach, ref best, ref lowest);
-
-            if (!float.IsNegativeInfinity(best)) return best;
-            return float.IsPositiveInfinity(lowest) ? ground : lowest;
         }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3606</c> (underground C2, design §7.2a) — the moving buildings' floors over (x, y): for each frame whose box holds the point, the world's
+        /// vertical through (x, y, zHint) is taken into the frame (where its decks are flat), the frame's own pieces answer there by the same rule
+        /// (<see cref="ConsiderPieces"/>), and each local floor height h is returned as the world height where that vertical meets the plane z = h —
+        /// so a deck rolled 10° gives the TILTED deck's height under (x, y). The local copy's scratch ground is never asked.
+        /// </summary>
+        private static void ConsiderFrames(FramePoses frames, float x, float y, float zHint, float reach, bool hull, ref float best, ref float lowest, ref bool insideSolid)
+        {
+            var at = new Vector3(x, y, zHint);
+            for (int i = 0; i < frames.Count; i++)
+            {
+                ref readonly var f = ref frames[i];
+                if (!f.BoxHolds(at, StepHeight + FrameReachMargin)) continue;
+                var o = f.ToLocal(at);
+                var d = Vector3.Transform(Vector3.UnitZ, f.Inverse);   // the world's vertical, in the frame
+                if (d.Z < 0.2f) continue;   // a frame on its side has no deck under a vertical (beyond ~78°)
+                float lb = float.NegativeInfinity, ll = float.PositiveInfinity; bool ls = false;
+                // the local reach: the world step, measured along the frame's tilted vertical
+                f.Pieces.Local.ConsiderPieces(o.X, o.Y, o.Z + (reach - zHint) * d.Z, hull, null, ref lb, ref ll, ref ls);
+                if (!float.IsNegativeInfinity(lb))
+                {
+                    // re-ask once where the world vertical meets that floor's plane (a tilted frame moves the point along the deck)
+                    float t = (lb - o.Z) / d.Z;
+                    var hit = o + t * d;
+                    float lb2 = float.NegativeInfinity, ll2 = float.PositiveInfinity; bool ls2 = false;
+                    f.Pieces.Local.ConsiderPieces(hit.X, hit.Y, hit.Z + StepHeight, hull, null, ref lb2, ref ll2, ref ls2);
+                    if (!float.IsNegativeInfinity(lb2)) lb = lb2;
+                    Consider(zHint + (lb - o.Z) / d.Z, reach, ref best, ref lowest);
+                }
+                else if (!float.IsPositiveInfinity(ll)) Consider(zHint + (ll - o.Z) / d.Z, reach, ref best, ref lowest);
+                insideSolid |= ls;
+            }
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3607</c> (C3) — the frame whose FLOOR <paramref name="at"/> stands on (within <paramref name="tolerance"/> of its deck, in the frame's
+        /// coordinates), or −1: a body standing at that point is aboard it. Asks each frame's own pieces by the floor rule (<see cref="ConsiderPieces"/>);
+        /// the first frame in the table wins (frames do not overlap — nesting is C4's). 0 B.
+        /// </summary>
+        public static int FloorFrameAt(FramePoses frames, Vector3 at, float tolerance)
+        {
+            for (int i = 0; i < frames.Count; i++)
+            {
+                ref readonly var f = ref frames[i];
+                if (!f.BoxHolds(at, StepHeight + FrameReachMargin)) continue;
+                var o = f.ToLocal(at);
+                float lb = float.NegativeInfinity, ll = float.PositiveInfinity; bool ls = false;
+                f.Pieces.Local.ConsiderPieces(o.X, o.Y, o.Z + tolerance, false, null, ref lb, ref ll, ref ls);
+                if (!float.IsNegativeInfinity(lb) && MathF.Abs(lb - o.Z) <= tolerance) return i;
+            }
+            return -1;
+        }
+
+        /// <summary>⭐ <c>CE-3607</c> — true when a frame's box comes within a step of the line <paramref name="a"/> → <paramref name="b"/>: a body's step there is
+        /// traced against the frame's walls (the navmesh knows no moving building, so nothing else keeps him off them).</summary>
+        public static bool NearAFrame(FramePoses frames, Vector3 a, Vector3 b)
+        {
+            const float m = StepHeight + FrameReachMargin;
+            for (int i = 0; i < frames.Count; i++)
+            {
+                ref readonly var f = ref frames[i];
+                if (MathF.Max(a.X, b.X) < f.WorldMin.X - m || MathF.Min(a.X, b.X) > f.WorldMax.X + m
+                    || MathF.Max(a.Y, b.Y) < f.WorldMin.Y - m || MathF.Min(a.Y, b.Y) > f.WorldMax.Y + m
+                    || MathF.Max(a.Z, b.Z) < f.WorldMin.Z - m || MathF.Min(a.Z, b.Z) > f.WorldMax.Z + m) continue;
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>⭐ <c>CE-3606</c> — how far outside a frame's box (beyond a step) its floors are still asked (m): its walls' thickness and a body's reach.</summary>
+        private const float FrameReachMargin = 0.5f;
 
         /// <summary>
         /// ⭐ <c>CE-4695</c> (backend, cross-lane — user "fix yourself") — how far OUTSIDE a laid deck's / ramp's plan a WALKER still stands on it (m): more than a
@@ -958,6 +1069,9 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>The buried volumes (one per storey whose space reaches under the ground); empty ⇒ every query below is the plain ground's, with no extra work.</summary>
         public IReadOnlyList<BuriedVolume> Buried { get; init; } = Array.Empty<BuriedVolume>();
 
+        /// <summary>⭐ <c>CE-3723</c> (LT-12 B) — the PLACED ladders (ladder entities), laid in by the obstacle bake (<see cref="TerrainObstacles.With(TerrainWorld, IReadOnlyList{TerrainPrism}, BuildingDamageTable?, CraterTable?, FelledTrees?, MinefieldSet?, IReadOnlyList{TerrainWalkable}?, CollapsedSolids?, IReadOnlyList{TerrainPlacedLadder}?)"/>); the navmesh's <see cref="Fdp.Toolkit.Navigation.LadderLinks"/> reads them beside the buildings' ladders.</summary>
+        public IReadOnlyList<TerrainPlacedLadder> PlacedLadders { get; init; } = Array.Empty<TerrainPlacedLadder>();
+
         /// <summary>⭐ Is <paramref name="p"/> inside some buried volume (its space — NOT earth though the ground lies above it)? No allocation.</summary>
         public bool InVolume(Vector3 p)
         {
@@ -1022,10 +1136,25 @@ namespace Fdp.Toolkit.Terrain
         public bool SegmentBlocked(Vector3 from, Vector3 to, DoorStates? doors = null)
         {
             long t0 = Fdp.Toolkit.Diagnostics.QueryTimings.Begin();
-            var r = SegmentBlockedCore(from, to, doors);
+            var r = SegmentBlockedCore(from, to, doors) || (doors?.Frames is { } frames && FramesBlock(frames, from, to));   // ⭐ CE-3606 (C2) — a moving building's walls block too
             Fdp.Toolkit.Diagnostics.QueryTimings.End(S_SegmentBlocked, t0);
             return r;
         }
+        /// <summary>⭐⭐ <c>CE-3606</c> (C2) — true when a frame's pieces block the segment: each frame whose box the segment's box meets asks its own pieces
+        /// in its own coordinates (its openings let sight through, its walls and shut doors do not — the static rule). The local copy has no height
+        /// grid, so its flat ground never blocks (a line below it is "malformed" and ignored by the ground trace).</summary>
+        private static bool FramesBlock(FramePoses frames, Vector3 from, Vector3 to)
+        {
+            var lo = Vector3.Min(from, to); var hi = Vector3.Max(from, to);
+            for (int i = 0; i < frames.Count; i++)
+            {
+                ref readonly var f = ref frames[i];
+                if (hi.X < f.WorldMin.X || lo.X > f.WorldMax.X || hi.Y < f.WorldMin.Y || lo.Y > f.WorldMax.Y || hi.Z < f.WorldMin.Z || lo.Z > f.WorldMax.Z) continue;
+                if (f.Pieces.Local.SegmentBlockedCore(f.ToLocal(from), f.ToLocal(to), null)) return true;
+            }
+            return false;
+        }
+
         private static readonly int S_SegmentBlocked = Fdp.Toolkit.Diagnostics.QueryTimings.Slot("terrain.SegmentBlocked");   // ⭐ CE-3427
 
         private bool SegmentBlockedCore(Vector3 from, Vector3 to, DoorStates? doors = null)
@@ -1483,7 +1612,38 @@ namespace Fdp.Toolkit.Terrain
                 }
             }
 
+            if (doors?.Frames is { } frames) AddFrameCrossings(frames, from, to, into);   // ⭐ CE-3606 (C2) — the moving buildings' walls and decks
             into.Sort(ByT);   // a cached static comparison — no delegate per call
+        }
+
+        [ThreadStatic] private static List<FireCrossing>? t_frameCrossings;
+
+        /// <summary>⭐⭐ <c>CE-3606</c> (C2) — the crossings of the frames the segment's box meets: each asked in its own coordinates (T is the same along a
+        /// rigidly moved segment), its normals and tops turned back into the world. <see cref="FireCrossing.Piece"/> is −1 (a frame's piece is keyed
+        /// (frame, index) — C5). 0 B once warm (a per-thread scratch list).</summary>
+        private static void AddFrameCrossings(FramePoses frames, Vector3 from, Vector3 to, List<FireCrossing> into)
+        {
+            var lo = Vector3.Min(from, to); var hi = Vector3.Max(from, to);
+            for (int i = 0; i < frames.Count; i++)
+            {
+                ref readonly var f = ref frames[i];
+                if (hi.X < f.WorldMin.X || lo.X > f.WorldMax.X || hi.Y < f.WorldMin.Y || lo.Y > f.WorldMax.Y || hi.Z < f.WorldMin.Z || lo.Z > f.WorldMax.Z) continue;
+                var lf = f.ToLocal(from); var lt = f.ToLocal(to);
+                var scratch = t_frameCrossings ??= new List<FireCrossing>(16);
+                f.Pieces.Local.QueryFire(lf, lt, scratch, null);
+                for (int k = 0; k < scratch.Count; k++)
+                {
+                    var c = scratch[k];
+                    var at = Vector3.Lerp(lf, lt, c.T);
+                    into.Add(c with
+                    {
+                        Piece = -1,
+                        TopZ = f.ToWorld(new Vector3(at.X, at.Y, c.TopZ)).Z,
+                        EntryNormal = Vector3.Transform(c.EntryNormal, f.Rotation),
+                        ExitNormal = Vector3.Transform(c.ExitNormal, f.Rotation),
+                    });
+                }
+            }
         }
 
         private static readonly Comparison<FireCrossing> ByT = (x, y) => x.T.CompareTo(y.T);

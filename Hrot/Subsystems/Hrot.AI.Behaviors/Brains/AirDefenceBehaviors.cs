@@ -62,7 +62,7 @@ namespace Hrot.AI.Behaviors.Brains
         public static bool MayFireAtDrone(EntityRepository world, Entity self, Vector3 droneAt)
             => AirDefenceWeapons.MayFireAtDrone(world, self, RangeTo(world, self, droneAt));   // ⭐ CE-2529 — the rule lives in the toolkit
 
-        private static float RangeTo(EntityRepository world, Entity self, Vector3 at)
+        internal static float RangeTo(EntityRepository world, Entity self, Vector3 at)
             => world.HasComponent<SimTransform>(self) ? Vector3.Distance((Vector3)world.GetComponentRO<SimTransform>(self).Position, at) : 0f;
 
         /// <summary>
@@ -168,7 +168,9 @@ namespace Hrot.AI.Behaviors.Brains
                 return NodeStatus.Success;   // the sky is clear
             }
             // ⭐ CE-4869 — the launcher spent, a rifle does not take over against an aircraft out of its reach: he holds his fire
-            if (!AirSense.MayFireAtAircraft(world, self, p.MinElevationDeg, ws.AirAt)) { PostureNodes.StopFiring(world, self, ref ws.Fire); return NodeStatus.Running; }
+            // ⭐⭐ CE-13029 — the one gate, by the aircraft itself: a drone only while it attacks him (AirThreat.AttackingMe), in the drone reach
+            if (air.IsNull ? !AirSense.MayFireAtAircraft(world, self, p.MinElevationDeg, ws.AirAt)
+                           : AirDefenceWeapons.MayNotFireAtAircraft(world, self, air, p.MinElevationDeg, AirSense.RangeTo(world, self, ws.AirAt))) { PostureNodes.StopFiring(world, self, ref ws.Fire); return NodeStatus.Running; }
             AirSense.FireAt(world, self, ref ws.Fire, ref ws.RetryFireAt, air, now);
             return NodeStatus.Running;
         }

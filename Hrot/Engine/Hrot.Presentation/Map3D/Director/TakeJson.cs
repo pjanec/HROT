@@ -276,13 +276,15 @@ public static class TakeJson
         var on = Str(o["on"]) ?? "";
         if (!AnchorSpec.Kinds.Contains(on)) problems.Add($"anchor '{key}': cue '{on}' is not one of {string.Join(", ", AnchorSpec.Kinds)}");
         foreach (var (k, _) in o)
-            if (k is not ("on" or "who" or "by" or "target" or "is" or "n" or "point" or "within" or "below"))
+            if (k is not ("on" or "who" or "by" or "target" or "is" or "n" or "point" or "within" or "below" or "dz"))
                 problems.Add($"anchor '{key}': unknown key '{k}'");
         var p = Vec(o["point"], $"anchor '{key}' point", problems);
         return new AnchorSpec
         {
             On = on, Who = Name(o["who"]), By = Name(o["by"]), Target = Name(o["target"]), Is = o["is"]?.DeepClone(),
             N = Int(o["n"]) ?? 1, Point = p is { } v ? new Vector2(v.X, v.Y) : null,
+            PointZ = p is { } vz && o["point"] is JsonArray { Count: 3 } ? vz.Z : null,   // ⭐ CE-3712 — a height only when the row gives one
+            Dz = Float(o["dz"]) ?? AnchorSpec.DefaultDz,
             Within = Float(o["within"]) ?? 3f, Below = Float(o["below"]) ?? 0f,
         };
     }
@@ -505,7 +507,8 @@ public static class TakeJson
         if (a.Target != null) o["target"] = a.Target;
         if (a.Is != null) o["is"] = a.Is.DeepClone();
         if (a.N != 1 || a.On is "shot" or "blast") o["n"] = a.N;
-        if (a.Point is { } p) o["point"] = new JsonArray(p.X, p.Y);
+        if (a.Point is { } p) o["point"] = a.PointZ is { } pz ? new JsonArray(p.X, p.Y, pz) : new JsonArray(p.X, p.Y);
+        if (a.On == "near" && a.PointZ != null && a.Dz != AnchorSpec.DefaultDz) o["dz"] = a.Dz;
         if (a.On == "near") o["within"] = a.Within;
         if (a.On == "health") o["below"] = a.Below;
         return o;

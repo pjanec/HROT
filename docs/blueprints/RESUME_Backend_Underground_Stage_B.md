@@ -11,6 +11,8 @@ related-designs:
 -->
 # RESUME — backend: underground stage B (tunnels, the side dugout, the underground post)
 
+> ⭐ **`2026-12-20` — STAGE B DONE and on `backend`; the leftovers MOVED to the terrain lane** (user): CE-3706, CE-3709, CE-3712, CE-3713 → 📄 [RESUME_Terrain_Underground_Followups.md](RESUME_Terrain_Underground_Followups.md). UI leftovers filed as CE-3715 / CE-3716 (→ ui).
+
 > ⭐⭐ **UPDATE `2026-12-19` (the resuming session) — read this first; §2–§5 below are the state it STARTED from.** B1 REVIEWED (sound; CE-3703 a
 > bend pinched the passage — FIXED, mitred). B2 CE-3602 BUILT (CE-3704 found by the depth ladder and FIXED: headroom over a step down is measured from
 > the step a man comes from; design §6.1). B3 CE-3603 BUILT (design §6.2; template `underground-post`, generated entrance, the cover rule's
@@ -31,7 +33,7 @@ stopped mid-task by an API safeguard (a false positive is likely — the work is
 |---|---|
 | what | stage B of the underground plan: the tunnel feature (B1), the side dugout rebuilt as a buried room (B2), an underground post with a surface stair hut (B3), the six stage-B feature scenarios (B4) |
 | who chose it | the user, `2026-12-19`: *"Underground stage B"* — the plan's stages B–E were first marked for the other backend session; the user gave B to this branch |
-| branch | ⭐ **`backend-underground`** only. Merge `origin/backend` into it before each push (another backend session commits there); ⛔ never push to `backend` — the user decides when this branch merges back |
+| branch | ⭐ **`backend`** *(user, `2026-12-20`: "merge the changes into the backend branch and do not use the backend-underground anymore" — fast-forwarded `backend` to `810cbffb3e`)*. ⛔ `backend-underground` is RETIRED — no new commits there |
 | ids | tasks are allocated: **CE-3601 … CE-3604**. ⭐ New findings: **CE-3703 … CE-3749** (CE-3700 … 3702 are used); rulings **R-3150 … R-3159**. Reserved for this branch so the two backend sessions cannot collide |
 | consumers | ⚠ unreal-ig was told to merge this branch for buried rooms. **The last REVIEWED tip is `bbe9ab51be`** (stage A + CE-3700/3701/3702). Say so to anyone merging until stage B is reviewed |
 

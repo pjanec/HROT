@@ -59,6 +59,8 @@ namespace Hrot.AI.Behaviors.Brains
         public byte HasFailed;
         /// <summary>⭐ <c>CE-13009</c> — 1 once he got down in the hole he is in (the stance asked once).</summary>
         public byte InHole;
+        /// <summary>⭐ <c>CE-13029</c> — 1 once a man on foot went down where he stood (the stance asked once).</summary>
+        public byte Down;
     }
 
     /// <summary>
@@ -132,12 +134,22 @@ namespace Hrot.AI.Behaviors.Brains
             }
             if (ws.InHole == 1) { ws.InHole = 0; ws.Phase = ShelterPhase.Find; ws.StartedAt = (SimInstant)now; }   // out of the hole: the drill from its start
             KeepSensor(ref ws, in p, self, world);
+            // ⭐⭐ CE-13029 (DW-3, §6.1) — a MAN on foot (not a vehicle): DOWN at once where he stands while the shelter is sought; he takes only a
+            //   roof within ManShelterMetres (crouched); none near ⇒ he stays down and FREEZES — never the vehicle's evade legs (research L149:
+            //   "daylight movement forbidden"; RV-1's "keep moving" was a vehicle's rule). His fire is the last resort the gate allows (a drone
+            //   ATTACKING him, in reach — FireAtDrone). 📐 the user, R-4420: many men firing at drones from afar
+            bool onFoot = OnFoot(world, self);
+            if (onFoot && ws.Phase == ShelterPhase.Find && ws.Down == 0) { StanceRequest.Set(world, self, StanceId.Prone, UnderFire.DropBlendSeconds); ws.Down = 1; }
 
             switch (ws.Phase)
             {
                 case ShelterPhase.Find:
-                    if (PickShelter(in ws, world, out var shelter)) GoTo(ref ws, in p, self, world, shelter);
-                    else if (now - ws.StartedAt >= p.FindSeconds) Evade(ref ws, in p, self, world);
+                    if (PickShelter(in ws, world, out var shelter) && (!onFoot || Near(world, self, shelter))) GoTo(ref ws, in p, self, world, shelter, onFoot);
+                    else if (now - ws.StartedAt >= p.FindSeconds)
+                    {
+                        if (onFoot) ws.Phase = ShelterPhase.Holding;   // down where he is: freeze
+                        else Evade(ref ws, in p, self, world);
+                    }
                     break;
                 case ShelterPhase.ToShelter:
                 {
@@ -150,7 +162,8 @@ namespace Hrot.AI.Behaviors.Brains
                         // ⭐ CE-2501 (📐 terrain, stechovice-battle: an M1 re-picked the same unreachable shelters every 2–3 ticks and never moved for
                         //   ~14 s) — the point it could not reach is not picked again: evade, and take the NEXT answer when one comes
                         ws.FailedShelter = ws.Shelter; ws.HasFailed = 1;
-                        Evade(ref ws, in p, self, world);   // the way there failed: keep moving instead
+                        if (onFoot) { StanceRequest.Set(world, self, StanceId.Prone, UnderFire.DropBlendSeconds); ws.Phase = ShelterPhase.Holding; }   // ⭐ CE-13029 — down, not away
+                        else Evade(ref ws, in p, self, world);   // the way there failed: keep moving instead
                     }
                     break;
                 }
@@ -215,11 +228,28 @@ namespace Hrot.AI.Behaviors.Brains
             return false;
         }
 
-        private static void GoTo(ref ShelterFromAirState ws, in ShelterFromAirParams p, Entity self, EntityRepository world, Vector3 shelter)
+        private static void GoTo(ref ShelterFromAirState ws, in ShelterFromAirParams p, Entity self, EntityRepository world, Vector3 shelter, bool onFoot = false)
         {
             ws.Shelter = shelter;
-            ws.Moving = (byte)(LocomotionMoveTo.Issue(world, self, shelter, p.EvadeSpeed, ArrivalRadius, reverseAllowed: true, source: MoveSource.Flee) ? 1 : 0);
+            ws.Moving = (byte)(onFoot
+                ? LocomotionMoveTo.Issue(world, self, shelter, p.EvadeSpeed, ArrivalRadius, MoveGait.Crouched, source: MoveSource.Flee) ? 1 : 0   // ⭐ CE-13029 — a man: crouched, a few metres
+                : LocomotionMoveTo.Issue(world, self, shelter, p.EvadeSpeed, ArrivalRadius, reverseAllowed: true, source: MoveSource.Flee) ? 1 : 0);
             ws.Phase = ShelterPhase.ToShelter;
+        }
+
+        /// <summary>⭐ <c>CE-13029</c> (§6.1 MoveToCover) — the farthest (m, horizontal) a man on foot goes for a roof: "a few metres"; farther he gets down
+        /// where he is.</summary>
+        public const float ManShelterMetres = 15f;
+
+        /// <summary>⭐ <c>CE-13029</c> — <paramref name="self"/> is a man on foot: neither a vehicle (<c>Locomotions.IsVehicle</c>, the one rule) nor a flyer.</summary>
+        internal static bool OnFoot(EntityRepository world, Entity self)
+            => !Fdp.Toolkit.Motion.Locomotions.IsVehicle(world, self) && !Fdp.Toolkit.Motion.Locomotions.IsAircraft(world, self);
+
+        private static bool Near(EntityRepository world, Entity self, Vector3 shelter)
+        {
+            if (!world.HasComponent<SimTransform>(self)) return false;
+            var me = (Vector3)world.GetComponentRO<SimTransform>(self).Position;
+            return new Vector2(shelter.X - me.X, shelter.Y - me.Y).Length() <= ManShelterMetres;
         }
 
         /// <summary>One evade leg: <c>EvadeLegMetres</c> away from the drone's last position, swerving 35° to alternate sides so the path
@@ -243,7 +273,10 @@ namespace Hrot.AI.Behaviors.Brains
         /// a man with only a rifle takes cover and holds his fire until the drone is close.</summary>
         private static void FireAtDrone(ref ShelterFromAirState ws, Entity self, EntityRepository world, Entity drone, double now)
         {
-            if (!AirSense.MayFireAtDrone(world, self, ws.DroneAt)) { PostureNodes.StopFiring(world, self, ref ws.Fire); return; }
+            // ⭐⭐ CE-13029 — the one gate: only a drone ATTACKING him, in the drone reach (a recon drone never)
+            if (drone.IsNull ? !AirSense.MayFireAtDrone(world, self, ws.DroneAt)
+                             : Fdp.Toolkit.Combat.AirDefenceWeapons.MayNotFireAtAircraft(world, self, drone, Fdp.Toolkit.Combat.AirDefenceWeapons.DefaultMinElevationDeg,
+                                                                                          AirSense.RangeTo(world, self, ws.DroneAt))) { PostureNodes.StopFiring(world, self, ref ws.Fire); return; }
             AirSense.FireAt(world, self, ref ws.Fire, ref ws.RetryFireAt, drone, now);
         }
 

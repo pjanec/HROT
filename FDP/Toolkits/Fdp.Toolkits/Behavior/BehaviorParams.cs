@@ -190,6 +190,16 @@ namespace Fdp.Toolkit.Behavior
             OverlayFlat(ref Unsafe.AsRef<T>(memory), json, JsonOptions);
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-3713</c> (R-3150) — <see cref="OverlayFlatAt{T}(string?, byte*, int)"/>, then a 2-D point's height settled the way every typed resolver's
+        /// is (<see cref="Fdp.Toolkit.World.OrderPointHeights"/>: the surface nearest <paramref name="self"/>; opt out per field).
+        /// </summary>
+        public static unsafe void OverlayFlatAt<T>(string? json, byte* memory, int capacity, EntityRepository world, Entity self) where T : unmanaged
+        {
+            OverlayFlatAt<T>(json, memory, capacity);
+            Fdp.Toolkit.World.OrderPointHeights.Settle(ref Unsafe.AsRef<T>(memory), world, self);
+        }
+
         // ⛔ CE-416 ③ (2026-10-02) — FromJson<TDto>(ResolveParams<TDto>?) and the ResolveParams delegate are RETIRED.
         //   📐 Zero production callers since CE-426/CE-427: every behaviour's supply is the bake + FromBlockResolver's
         //   typed resolve stage, and FromJson wrote the DTO OVER the baked defaults — a second, older supply shape.
@@ -225,6 +235,7 @@ namespace Fdp.Toolkit.Behavior
                 TAuthored authored = string.IsNullOrWhiteSpace(json)
                     ? (typeof(TAuthored).IsValueType ? ParamsDefaults.New<TAuthored>() : default!)
                     : JsonSerializer.Deserialize<TAuthored>(json, JsonOptions)!;
+                Fdp.Toolkit.World.OrderPointHeights.Settle(ref authored, world, self);   // ⭐ CE-3713 (R-3150) — a 2-D point's height: the shared default, opt-out per field
 
                 resolve(in authored, ref Unsafe.AsRef<TBlock>(memory), world, self);
             };
@@ -259,6 +270,7 @@ namespace Fdp.Toolkit.Behavior
                             $"'{typeof(TAuthored).Name}' is {authoredBytes}. The bound variable must be that type.");
                     authored = Unsafe.ReadUnaligned<TAuthored>(source);
                 }
+                Fdp.Toolkit.World.OrderPointHeights.Settle(ref authored, world, self);   // ⭐ CE-3713 — a host's 2-D point reaches its child settled the same way
                 resolve(in authored, ref Unsafe.AsRef<TBlock>(block), world, self);
             };
         }

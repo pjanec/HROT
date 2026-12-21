@@ -390,7 +390,7 @@ are in §Concepts 8 and 9; "Keyed" names the key *concept* only. Roots scanned: 
 | `Hrot.NED.Descriptors.EntityEffectState` | descriptor | yes: entity id | S | Hrot.Network.NED | Stored non-lethal effects of a person |
 | `Hrot.NED.Descriptors.EntityEngagementArea` | descriptor | yes: entity id | S | Hrot.Network.NED | Sector assigned to a man or commander |
 | `Hrot.NED.Descriptors.EntityExerciseResult` | descriptor | yes: entity id | S | Hrot.Network.NED | The exercise's end: phase, reason and each side's outcome (rules S2, dt 172; on the World Environment) |
-| `Hrot.NED.Descriptors.EntityGesture` | descriptor | yes: entity id | S | Hrot.Network.NED | Arm gesture or idle mood of a person |
+| `Hrot.NED.Descriptors.EntityGesture` | ⛔ retired | — | — | — | ⛔ RETIRED (CE-4628 §10c): the gesture's byte now rides the person's other descriptor (`SimDescriptors.cs:1412`); row kept so the ordinal is never reused |
 | `Hrot.NED.Descriptors.EntityHitMarks` | descriptor | yes: entity id | SL | Hrot.Network.NED | Where rounds struck a body (ring); CE-11119: each `DdsHitMark` carries `DirX/DirY/DirZ` (appended `short`, unit x 127 in the struck box's axes, 0 = unknown; an old sender reads 0) |
 | `Hrot.NED.Descriptors.EntityHostileAct` | descriptor | yes: entity id | S | Hrot.Network.NED | A man's hostile act and its kind |
 | `Hrot.NED.Descriptors.EntityInfo` | descriptor | yes: entity id | S | Hrot.Network.NED | Name, force/side, commander, tactical role |
@@ -464,6 +464,8 @@ are in §Concepts 8 and 9; "Keyed" names the key *concept* only. Roots scanned: 
 | `Hrot.NED.Descriptors.EntityFighterPilotState` | descriptor | yes: entity id | S | Hrot.Network.NED | A fighter's REPORT from its motion node — g, throttle, GCAS (active, count, lowest height), the LIVE threat (inbound rounds, the nearest's bearing, seeker, closure, time to impact), the last-ditch time, rounds defeated, speed (`dtFighterPilotState` 217, CE-10000, AC-2 / AC-9a): the Muscle group's; sent on a change of its rounded values |
 | `Hrot.NED.Descriptors.EntityAirArena` | descriptor | yes: entity id | S | Hrot.Network.NED | The air-combat ARENA — centre, radius, floor, ceiling, the show's shot cap, the stalemate clock and the last hit (`dtAirArena` 218, CE-10000, AC-10): its creator's Brain |
 | `Hrot.NED.Descriptors.EntityHeatSource` | descriptor | yes: entity id | S | Hrot.Network.NED | An engine's or a body's heat DECISION and its times — `State` 1 Off · 2 Idle · 3 Running · 4 Dead · 5 Standing · 6 Moving, `Since`, `MotionSince` (s; −∞ = never) — the node that moves it → every node, sent on a change; heat is computed from it (`dtHeatSource` 240, CE-4657) |
+| `Hrot.NED.Descriptors.EntityFightingPosition` | descriptor | yes: entity id | S | Hrot.Network.NED | A man IN a fighting position (a trench bay, a foxhole), the Muscle → every node: the brain's only view of a hole (`dtFightingPosition` 270, CE-13010; row added by backend CE-3725, it was missing) |
+| `Hrot.NED.Descriptors.EntityLinkTraversal` | descriptor | yes: entity id | S | Hrot.Network.NED | A body's CROSSING of an off-mesh link (a climb over a trench's edge, a ladder) — `Active` (1 on it, 0 ended), `Kind` (2 Climb · 5 Ladder), `From` / `To`, `Start` (sim s), `Duration` — the node that moves it → every node, sent at the start and the end only; progress = (now − Start) ÷ Duration (`dtLinkTraversal` 271, CE-3725; DESIGN_Link_Traversal LT-8) |
 | `Hrot.NED.Descriptors.EntityFireState` | descriptor | yes: entity id | S | Hrot.Network.NED | The fire spots on a burning holder (≤ 8: position in the holder's frame, radius, `Since`, `Seconds` it burns, intensity 0…1) — its Health owner → every node; a spot is out at `Since + Seconds` (`dtFireState` 241, CE-4657 / CE-4660) |
 | `Hrot.NED.Descriptors.EntityGroundHeatMarks` | descriptor | yes: entity id | S | Hrot.Network.NED | One ground cell's warm vehicle STANDS (where an engine idled: place, heading, hull, the time it stood and left, engine seconds, power class) — the node that moves the vehicles → every node (`dtGroundHeatMarks` 242, CE-4664) |
 | `Hrot.NED.Descriptors.EntityVehicleOpenings` | descriptor | yes: entity id | S | Hrot.Network.NED | A vehicle's hatches / doors / ramps, in its type's opening order (≤ 8): `State` 0 Closed · 1 Opening · 2 Open · 3 Closing + `Since` (s) + `CrewExposed` (1 = a crewman's head is out — appended, VA-4) — the boarding arbiter (the passenger list's owner) → every node, on change; the animation's progress is computed from `Since` and the type's open seconds (`dtVehicleOpenings` 243, CE-4670 VA-S2) |
@@ -758,6 +760,8 @@ or its number differs.
 | 267 | `dtPlaceRequest` | `Hrot.NED.Descriptors.EntityPlaceRequest` |  |
 | 268 | `dtLethalitySettings` | `Hrot.NED.Descriptors.EntityLethalitySettings` |  |
 | 269 | `dtSolidDamage` | `Hrot.NED.Descriptors.EntitySolidDamage` | CE-11116 (R-11025): one cell's collapsed solid buildings, the deciding node → every node |
+| 270 | `dtFightingPosition` | `Hrot.NED.Descriptors.EntityFightingPosition` | CE-13010: a man in a fighting position, the Muscle → every node |
+| 271 | `dtLinkTraversal` | `Hrot.NED.Descriptors.EntityLinkTraversal` | CE-3725 (LT-8): a body's crossing (a climb, a ladder), the Muscle → every node, at its start and its end |
 
 ## SUMO traffic — a separate protocol on the same domain
 

@@ -19,6 +19,10 @@ namespace Fdp.Toolkit.Spatial.Eqs
 
         public EqsTestPhase Phase => EqsTestPhase.ScoreExpensive;
 
+        /// <summary>⭐ <c>CE-13040</c> (VT-4) — the paths may climb over an earthwork's edge (the move that follows will carry the ClimbModifier):
+        /// a fighting position is reached by climbing in, so without it every bay is "unreachable" from the ground and dropped.</summary>
+        public bool MayClimb { get; set; }
+
         /// <summary>⭐ CE-3279 (b) — how much longer than the straight line a path may be and still count (the search's reach factor).</summary>
         public const float DetourFactor = 1.5f;
 
@@ -39,6 +43,7 @@ namespace Fdp.Toolkit.Spatial.Eqs
             if (!repo.HasSingletonManaged<INavmeshProvider>()) return;
             if (!EqsContext.SelfPosition(repo, observer, sensor, out var obsPos)) return;   // ⭐ §19 H3
             uint layer = EqsContext.SelfLayer(repo, observer, sensor);                      // ⭐ §19 H5
+            if (MayClimb) layer |= Fdp.Toolkit.Navigation.NavLayerSelection.ClimbModifier;   // ⭐ CE-13040 — reaching a fighting position means climbing in
 
             var navmesh = repo.GetSingletonManaged<INavmeshProvider>()!;
             var doors = Fdp.Toolkit.Terrain.DoorStates.Of(repo);   // ⭐ R-219 — this EQS view's doors (its snapshot)

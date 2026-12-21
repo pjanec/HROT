@@ -1,11 +1,13 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-19
-build-state: STAGE A BUILT (backend, 2026-12-19, CE-3593…3600; §4.1 AS BUILT) · STAGE B BUILDING (B1 §3.1, B2 §6.1, B3 §6.2 AS BUILT; §8.1 the record for clients BUILT) · stages C–E DESIGN
+updated: 2026-12-20
+build-state: STAGE A BUILT (backend, 2026-12-19, CE-3593…3600; §4.1 AS BUILT) · STAGE B BUILT (2026-12-20; B1 §3.1, B2 §6.1, B3 §6.2 AS BUILT; §8.1 the record for clients BUILT) · STAGE C BUILDING (C1 §7.1a, C2 §7.1b, C3 §7.2b, C4 §7.3a AS BUILT) · stages D–E DESIGN
 current-answer: §0 (decisions) · §3 + §3.1 (the model, the tunnel as built) · §4 (the ground rule) · §6.1 (the side dugout as built — §6's heights are SUPERSEDED) · §7 (moving buildings and their riders) · §2a (the open points, measured) · §9 → the PLAN (stages, tasks, scenarios)
 stale-below: nothing yet
 known-conflict: ../../blueprints/batches/NOTE_Coordinator_To_Backend_Side_Dugout_Earth_Lid.md — leans to an EARTH LID (a slab over a carve) and asked that terrain holes wait for the user; the user decided for the ground exception (§0, R-3131), so the lid is rejected (§2)
 related-designs:
+  - ../naval/DESIGN_Water_And_Boats.md — OWNS what moves a framed ship or landing craft on water (NavalMotionModel, the water surface, sinking, beaching, swimming) — §7's ship / stage E
+  - ../motion-models/DESIGN_Link_Traversal.md — OWNS crossing a link over time; §7.6's lift ride is its Lift kind (LT-10)
   - PLAN_Buried_And_Moving_Buildings.md — OWNS the stages, tasks (CE-3593…CE-3626), success conditions and feature scenarios of this design
   - ../motion-models/DESIGN_Motion_Domains.md — OWNS the motion domains (Ground, Air, Naval-later) whose bodies move a framed building; the carry pass (§7.3) runs after all of them
   - ../air-attack/DESIGN_Air_Operations.md — OWNS the air bodies (AirMotionModule) that carry a transport aircraft's framed building; §7.3 here orders the rider carry after it
@@ -290,6 +292,11 @@ classDiagram
 0.5 m with at least one sample per axis (the centroid for a thin footprint turned off the axes). ⛔ SUPERSEDED: a fixed 0.5 m lattice from min + 0.25 —
 a footprint thinner than 0.5 m (a side dugout's 0.25 m tread) got no sample at some positions and so no volume, silently.
 
+⭐ **CE-3714 (`2026-12-20`):** the cut's clip (`ClipBy`) crosses an edge only on a STRICT sign change, merges corners within 1 mm and drops fan
+triangles under 0.5 cm². ⛔ SUPERSEDED: the plain Sutherland–Hodgman step added a corner lying ON the line twice, which (with float noise at
+hundreds of metres) fanned zero-area ground triangles inside a volume's band — Recast rasterised them as a hairline ceiling (the post's stair had no
+route at most positions off the origin).
+
 ## 5. Who calls it each frame
 
 ```mermaid
@@ -358,7 +365,8 @@ FROM — a man stepping down under a ceiling has it over his head before he step
 
 | piece | as built (`FeatureExpander.SideDugout`, `UndergroundFeatures.cs`) |
 |---|---|
-| form | six BURIED corridor boxes (1.0 m clear) and the room; ⛔ no carve, no board slab, no thin roof (the v1 parts and `SideDugoutLength / Depth / DigMargin` are deleted) |
+| ⭐ the passage width (CE-3706, terrain `2026-12-20`) | **1.2 m clear** (was 1.0; the room's door follows it). 📐 On a trench DIAGONAL to the height grid (10° / 33°) a 1.0 m passage had no route past the doorway: after the navmesh's 0.3 m agent erosion it keeps ~0.4 m, and its walls rasterise as a voxel staircase that shut it. 1.2 m routes at every heading — the underground post's stair rule (CE-3707). A layout from the CARVED V's edge (the V is wider on a diagonal) was tried and removed: not load-bearing once the passage is 1.2 m. Rail: `CE3705_*` at 10° / 33° / 45° |
+| form | six BURIED corridor boxes (⛔ SUPERSEDED: 1.0 m clear — now 1.2, row above) and the room; ⛔ no carve, no board slab, no thin roof (the v1 parts and `SideDugoutLength / Depth / DigMargin` are deleted) |
 | the notch | the two steps (0.25 m treads) lie between the boards' edge and the V's top edge: their ceilings are over the ground, so they are bare (no walls) and the V's wall is cut over them — an open notch; the top of the trench wall stays whole |
 | ⭐ the headroom rule (CE-3704) | each box's ceiling = 2.1 m over the HIGHER of its floor and the previous box's. ⛔ SUPERSEDED (the first WIP): 2.1 m over each box's own floor, with the first step straight under the lintel — 1.75 m from that step to the lintel, and the navmesh (1.8 m from the higher floor to the lower roof) joined them only at lucky voxel heights: the route existed at ground 2.0 m and not at 1.45 / 2.05 / 2.1 / 2.15 / 2.3 |
 | heights | relative to the natural ground AT the trench point: −1.85, −2.2 (notch) · −2.2 doorway · −2.5, −2.8, −3.1 · room −3.1 |
@@ -495,12 +503,38 @@ classDiagram
 | `CrossesClosedBarrier` / `HullClearance.StepBarrier` | its walls and closed doors stop a step |
 | the room survey | ⭐ one room layout PER TEMPLATE (`BuildingLayout.Derive` over the template's frame pieces, cached by template), asked in frame coordinates — the cache today is per static building (`BuildingLayout.cs:436-440`, R8). A ship's cabin is then cleared like a house room |
 
-⭐ **Where the poses live (R6).** `DoorStates` is immutable once returned and may be held for a whole batch (`TerrainObjects.cs:60-66`); a background snapshot must not see live state. ⇒ the per-tick poses are NOT in the bundle: `FramePoses` is its own per-view array, DOUBLE-BUFFERED and stamped with the tick it was written for; a reader asks the pose array for its view's tick. The bundle keeps only what changes rarely (which templates exist). Rail: a background snapshot sees the poses of ITS tick.
+⭐ **Where the poses live (R6).** ~~`DoorStates` is immutable once returned … `FramePoses` is its own per-view array, DOUBLE-BUFFERED and stamped with the tick it was written for~~ ⛔ SUPERSEDED by the as-built (§7.1a): the poses ARE per view and never in the bundle, but they are DERIVED from the view's own components, so no double buffer exists. Rail: a background snapshot sees the poses of ITS tick (kept).
 
 📐 **Cost (R-2084):** the pieces are NEVER moved. Each template's `FramePieces` carry their own spatial index in the frame's coordinates,
 built once. The table holds only each framed entity's transform and world box, refilled in place each tick (no allocation). A query tests the
 box, transforms the point or segment into the frame, and asks the local index. So a carrier with hundreds of rooms costs one transform
 per query that reaches it, and a world with no framed entity has an empty table.
+
+### 7.1a AS BUILT — C1, the frame's pieces and poses (backend `2026-12-20`, CE-3605)
+
+| | as built |
+|---|---|
+| `FramedBuilding` | unmanaged, recorded, component id **244** (measured production-free on six lanes), registered in `HrotSharedComponentRegistry`; `Template : FixedString32` — `FDP/Toolkits/Fdp.Toolkits/Terrain/FramedBuildings.cs` |
+| `FramePieces.Of(assets, template)` | the template expanded ONCE at the frame's origin by the ordinary parser + expander into a LOCAL `TerrainWorld` (`Local`) — its prisms, panels, walkables, doors and its own spatial indexes, in frame coordinates; the room layout is `BuildingLayout.Of(Local, 0)`, so it is cached per template for free (R8). One instance per (assets folder, template). ⚠ `Local` holds a flat 0 m ground that is NOT the building — a reader of the frame asks only its pieces (C2) |
+| the frame's axes | ⭐ **identity rotation = the template as authored**; the frame's rotation is the entity's `SimTransform.Rotation` applied as it is. A building's `rotation` r in a terrain = a frame turned r° counter-clockwise about +Z. ⚠ NOT a compass heading: `WorldRotation.FromHeadingDeg(0)` is a 90° turn (north) — a body-forward +X entity carries its template's +X forward, so a ship's or aircraft's template is authored bow along +X |
+| `FramePoses.Of(view, assets)` | ⭐ **deviation (R-219 precedent, `DoorStates`):** built from the VIEW's own `FramedBuilding` + `SimTransform` — a background snapshot copies per-entity components, so it reads the poses of its own tick by construction; ⛔ no double buffer, no singleton. Per THREAD and per VIEW (⭐ C2: a small per-thread set of tables, one per view — a second view's table never refills the first's), refilled IN PLACE (0 B steady, R-2084); re-read when the view changed, a new tick began, a framed entity came or went, or a transform was written this tick (⚠ then EVERY call re-reads its N poses — cheap for tens of frames; C2 measures it under the readers). ~~⚠ One table per thread~~ ⛔ SUPERSEDED by C2 (one table per view per thread; measured: a second view emptied the first's). ⚠ Keyed on the `TerrainAssets` INSTANCE — a caller passes one stable instance (C2: the resident terrain's), never a fresh one per call (each fresh instance forces a re-read; measured in the snapshot rail's red-proof) |
+| `FramePose` | entity, `Position`, `Rotation`, `Inverse`, the pieces' world box; `ToLocal` / `ToWorld` / `BoxHolds` |
+| the test mover | ⛔ test-only, in the rails (a framed entity moved along its `SimVelocity`). ⚠ `mb-platform-ride` needs a product mover — D1's `TrackMotionSystem` or a scenario mover, decided when C8 builds the scenario |
+| rails | `FramedBuildingTests` ×7: ① the posed pieces = the template placed in a world at (x, y, r), 4 placements · ② a snapshot reads its own tick · ③ 10 frames moving, 0 B over 50 frames, one re-read per written tick · an empty view is free |
+
+### 7.1b AS BUILT — C2, the readers take frames (backend `2026-12-20`, CE-3606)
+
+| | as built |
+|---|---|
+| the one channel | ⭐ `DoorStates.Frames` — `DoorStates.Of(view, world)` adds `FramePoses.Of(view, world.FrameAssets)` (null when the view holds no frame), so every reader that already takes the view's door table reads the moving buildings, with no caller changed (§7.1's promise kept) |
+| `TerrainWorld.FrameAssets` | the templates a frame's pieces come from: the world's `SourceFolder` (its own templates, then the shared ones), else the shared buildings; one instance per world |
+| floors — `SurfaceZCore` (men and hulls) | the prism / walkable loops moved, unchanged, into `ConsiderPieces`; `ConsiderFrames` asks each frame whose box holds the point: the world vertical through (x, y, zHint) is taken into the frame, its pieces answer there, and a local floor h comes back as the height where that vertical meets the plane z = h (re-asked once at that point) ⇒ a tilted deck gives its tilted height (§7.2a). A frame tilted past ~78° has no deck under a vertical. A frame's solid the point stands in takes the ground away, as a static one does |
+| the frame's lowest floor | ⭐ `FramePieces` expands the template RAISED at base 0 over a scratch ground `GroundDepth` (50 m) down, so the expander lays storey 0's floor slab like every upper one (a frame stands on no ground) |
+| sight — `SegmentBlocked` | `FramesBlock`: each frame whose box the segment's box meets asks its own pieces in its own coordinates (`SegmentBlockedCore`); openings pass, walls and shut doors stop. The local copy has no height grid, so its scratch ground never blocks |
+| fire — `QueryFire` | `AddFrameCrossings`: each frame's crossings from its own pieces (T unchanged under a rigid move), normals and tops turned into world axes, `Piece = −1` (a frame piece's key is (frame, index), C5); merged and sorted with the world's; a per-thread scratch list (0 B warm) |
+| ⏳ not in C2 | `SurfacesAt` (the level list, allocating) and the barrier traces (`CrossesClosedBarrier`, `HullClearance.StepBarrier`) — the step trace aboard is C3's; `GroundCrosses` and the buried-volume readers need no frame |
+| template | `assets/buildings/frame-platform.building.json` — a 10 × 6 m deck, a full-height south wall with a 2 m gap, a 1 m north railing (the C2 rails' frame; `mb-platform-ride`'s deck) |
+| rails | `FrameReaderTests` ×5: ① a deck rolled 10° and turned 30° answers the tilted plane to 1 cm at three points · ② the wall blocks sight and fire, the gap does not, moved and turned; the entry normal in world axes · ③ a hull finds the deck 6 m up and the ground under it · ④ a world with no frame answers exactly as with no door table (floors, hulls, sight, fire over a two-storey house), and with a frame the queries allocate 0 B · plus `FramedBuildingTests.CE3606_TwoViewsOnOneThread_KeepTheirOwnTables` |
 
 ### 7.2a Tilted floors (D-10)
 
@@ -524,6 +558,17 @@ per query that reaches it, and a world with no framed entity has an empty table.
 | a vehicle | — | the same component (a truck on a ferry, a jeep in the aircraft's cargo deck) |
 
 ⭐ Seats stay for what they are (a pilot, strapped-in troops, a paradrop jump order). A man can be seated or aboard, never both.
+
+### 7.2b AS BUILT — C3, `Aboard` set by the rider's own step; every step near a frame traced (backend `2026-12-20`, CE-3607)
+
+| | as built |
+|---|---|
+| `Aboard` | unmanaged, recorded, component id **196** (measured production-free on six lanes), registered in `HrotSharedComponentRegistry`: `Frame : EntityRef`, `Local : Vector3`, `LocalYaw` (rad, counter-clockwise from the frame's +X) — `FramedBuildings.cs` |
+| who sets it | ⭐ `CarKinematicsSystem.FinishMove` → `MarkAboard`, the body's own step: after the step's floor is chosen, `TerrainWorld.FloorFrameAt(frames, position, 0.05 m)` asks each frame's own pieces whether he stands on its floor. A frame's floor ⇒ `Aboard` ADDED WITH ITS VALUE through the batch's command buffer (`BatchContext.Commands`; serial: straight to the world), updated in place while he stays; the world's floor ⇒ removed. ⛔ Never added and then written |
+| the frames read | `_frames`, once per tick from the tick's world query (`TerrainWorldQuery.Doors.Frames`) — the frames at the tick's START, as §7.3 orders (riders walk before the frames move); only read by the parallel move |
+| the wall trace | ⭐ every step of a man within a step of a frame's box (`TerrainWorld.NearAFrame`) is traced against closed barriers, not only an avoidance-bent one (CE-2304's trace, which since C2 includes the frame's walls) — the navmesh knows no moving building, so nothing else holds him off its walls |
+| ⏳ not in C3 | the step's position stays in WORLD coordinates — the frame moving him is C4's carry; a body that is not a person (a truck on a ferry) is marked aboard by the same call, but its hull trace is unchanged |
+| rails | `FrameRiderTests` ×2: ①② a man crossing the platform end to end — aboard with the right frame, place and heading from the first tick on the deck, never on the ground, removed when he steps off · ③ a man on the deck walking into its solid wall never passes it (no navmesh in the test world) |
 
 ### 7.3 Order in the frame — **ONE carry, after every mover (seats and `Aboard`)**
 
@@ -549,6 +594,18 @@ sequenceDiagram
 
 *What the picture shows: the rider writes only himself in both passes, and reads his frame's transform AFTER it moved — a declared read of a
 component an earlier system wrote, which the parallel rule allows.*
+
+### 7.3a AS BUILT — C4, the carry (backend `2026-12-20`, CE-3608)
+
+| | as built |
+|---|---|
+| `CarrySystem` | `FDP/Toolkits/Fdp.Toolkits/Terrain/CarrySystem.cs` — PostSimulation, every frame, ⭐ composed by the cross-role `CoreInfrastructureCapabilities.Interactions` on EVERY host, as `EmbarkedStateSystem` is — exactly the coverage the seat carry had (CE-3719). It places only positions this node OWNS: in a cluster the Muscle owns every carried position (bodies, flyers, weapon systems — a charge is one — devices; `HrotOwnershipGroups.HasKinematics`, user `2026-12-20`: "body position is only on the muscle in clustered configuration"), so on the player, the IG or a brain-only CGF it is a no-op; the editor's brain arm takes it as infrastructure (`EditorCapabilitiesTests`). ⛔ A first reason given — "a carried charge may be owned by a node with no movers" — was WRONG (measured: a charge is a weapon system, Muscle-owned). ⛔ Briefly (C4) in `SimHostCoreLogicPack` — SUPERSEDED. Ordered by `[UpdateAfter]` on every mover of the phase: `CarKinematicsSystem`, `LinearKinematicsSystem`, `AirMotionSystem`, `DescentLandingSystem` (measured: the scheduler's edges hold whatever the registration order; ⏳ D1's `TrackMotionSystem` adds its own) |
+| what it places | each `Aboard` body whose position this node owns: frame pose THIS frame × `Local`, written only when it moved. ⭐ By DEPTH (§7.9): bodies on frames aboard nothing, then on frames that are aboard, … capped at 4 |
+| posture (§7.2a) | a person standing or crouched: UPRIGHT, heading = the frame's + `LocalYaw`; a man prone (`StanceStatus.Prone`), a vehicle, a thing: the frame's rotation × `LocalYaw` (the deck's tilt) |
+| seats | ⭐⭐ CE-3719 — **EVERY seat** is placed here, after the movers, by the one formula `EmbarkedStateSystem.SeatPose` (extracted unchanged: stations WS-2 / SD-S5b, the person carrier's load behind him), with the vehicle's velocity: ① every seat of a vehicle that stands in no frame, ② the seats of a carried vehicle right after it (by depth); ③ a team carry's second man (`AssistantPose`). A load whose carrier is down is not carried (`LoadGoesDown`, shared with the drop) |
+| ~~⛔ deviation from §7.3~~ | ⭐ CLOSED by **CE-3719** (`2026-12-20`, user: "do 3719 first to unify the mechanism"): the ordinary seat carry LEFT `EmbarkedStateSystem` — §7.3 as first drawn. 📐 The cost measured at C4 turned out to be five tests, not five suites: `CE3110_I2c_APassenger_IsCarried…`, `WS2_AStationWeapon…`, `CE3233_AVestWornHidden…`, `TheCasualty_IsHeldBehindTheCarrier_ByMode`, `TA_TheSecondMan…` ran `EmbarkedStateSystem` alone; each now runs the carry after it, its assertions unchanged |
+| ⏳ not in C4 | the rider's VELOCITY (dead reckoning on other nodes) — C7; a frame destroyed (its riders fall) — C6 |
+| rails | `CarrySystemTests` (each mover ×4, 70 m/s, depth, prone; ⭐ CE-3719 `CE3719_AManInASeatOfAMovingAircraft_IsAtHisSeatThisFrame`) + `CE3719_EveryHost_CarriesItsPassengers_OnceInItsPostSimulationTier`: the carry sorts after every mover · ② a man standing on a frame at 70 m/s, with the real walker's step in the loop, within 1 cm of his spot over 120 frames · ③ a man standing in a jeep and one seated in it, both created before the jeep, placed after it as the frame flies · ④ a prone man takes the deck's tilt (pitch and roll = the frame's), a standing one stays upright |
 
 ### 7.4 Walking inside — the step trace and the local navmesh
 
@@ -656,7 +713,7 @@ ships or aircraft.*
 ```mermaid
 graph TD
     CIC[CoreInfrastructureCapabilities.Interactions - declared by every host plan] --> ES[EmbarkedStateSystem - Input: tag / untag only]
-    CIC --> CS[CarrySystem - end of PostSimulation: seats + Aboard, by depth]
+    CIC --> CS[CarrySystem - end of PostSimulation: every seat, team carries, Aboard by depth]
     SP[SimHostCoreLogicPack - SimHost, editor muscle] --> GK[GroundKinematicsModule: CarKinematicsSystem]
     SP --> AM[AirMotionModule]
     SP --> TM[TrackMotionSystem - lifts, trains]
@@ -667,8 +724,7 @@ graph TD
     FP --> Q[TerrainWorldQuery readers: SurfaceZ, SegmentBlocked, StepBarrier, ballistics]
 ```
 
-*What the picture shows: the carry is in the cross-role set every host declares, so no host can run frames without it; it runs after the three
-motion sources. ⚠ Not drawn as measured: whether CGF composes `SimHostCoreLogicPack`'s motion systems — the build checks it before item 5.*
+*What the picture shows (⭐ as built, CE-3719 §7.3a): the ONE carry is in the cross-role set every host declares — where `EmbarkedStateSystem` is — so no node that owns a passenger lacks it (in a cluster that is the Muscle; elsewhere it is a no-op); it runs after the motion sources by `[UpdateAfter]` where they exist. ⚠ Not drawn as measured: whether CGF composes `SimHostCoreLogicPack`'s motion systems — the build checks it before item 5.*
 
 
 ### 7.12 Cover points and window positions *(user, `2026-12-19`)*

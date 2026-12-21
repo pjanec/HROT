@@ -1632,6 +1632,7 @@ namespace Hrot.Map.Definitions.Tkb
                 jammer.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.JammerDto { RadiusM = 400f });
             RadarSam(builder);
             Motorcycle(builder);   // ⭐ CE-4621 MC-1
+            DroneTeamPost(builder, tkbDb);   // ⭐ CE-13027 (Drone_War §12.1 DW-9)
             
             // T-72 (OPFOR)
             builder
@@ -2225,6 +2226,9 @@ namespace Hrot.Map.Definitions.Tkb
             //   a light car stays as it is). A host whose smaller catalogue lacks a type skips it.
             RegisterObstacle(tkbDb, "Wreck", TkbEntityTypes.Obstacle_Wreck, 6.5f, 3.4f, 2.4f, "car-body", maxHealth: 600f);
             RegisterBridges(tkbDb);   // ⭐ CE-4692 BL-1
+            // ⭐ CE-3723 (DESIGN_Link_Traversal LT-12 B) — the PLACED LADDER: Length 0.5 m (off the wall), Width 0.6 m, Height = its REACH 7 m (an assault / builder's extension ladder
+            //   reaches a two-storey eave); timber; destructible (100 hp: a grenade at its foot takes it away — the obstacle blast law). ⚠ Design values, not sourced.
+            tkbDb.Register(LadderTemplate());
             foreach (long heavy in new[] { TkbEntityTypes.Tank_M1Abrams, TkbEntityTypes.Tank_T72, TkbEntityTypes.IFV_Bradley })
                 if (tkbDb.TryGetByType(heavy, out var vehicle) && vehicle.GetDescriptor<Fdp.Toolkit.Tkb.Domain.WreckObstacleDto>() == null)
                     vehicle.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.WreckObstacleDto { ObstacleType = TkbEntityTypes.Obstacle_Wreck });
@@ -2242,6 +2246,60 @@ namespace Hrot.Map.Definitions.Tkb
             //   ESTIMATE, said — a laid floating span's ObstacleShape is its river's width, BL-20). The deck heights stay terrain's.
             RegisterBridge(tkbDb, "Assault bridge",  TkbEntityTypes.Obstacle_AssaultBridge,  26f,  4f,   1.2f, maxHealth: 600f);
             RegisterBridge(tkbDb, "Floating bridge", TkbEntityTypes.Obstacle_FloatingBridge, 100f, 4.5f, 0.6f, maxHealth: 600f);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13027</c> (📄 docs/designs/modern-front/DESIGN_Drone_War_Behaviours.md §12.1 DW-9…DW-12, §12.2 slice ①) — the DRONE TEAM POST: ONE static, sided entity (R-4409) — a covered
+        /// log-and-earth bunker, 6 × 4 × 2.2 m, antennas on its roof, its crew inside (⛔ no operator entities, DW-22). Static: the vehicle composition with no speed (it never
+        /// moves, it is still hit, seen and struck like a body). A brain (its HQ behaviour is behaviors' CE-13085; until then it stands). <see cref="Fdp.Toolkit.Tkb.Domain.DroneHqDto"/>
+        /// makes it the drone HQ (launch point, the link's station, the repair delay) — and the DW-4 "drone crew" a strike looks for. ⚠ Design values, not sourced: the
+        /// armour of 1 m of log and earth over it (a rifle round does nothing; an RPG or an FPV's warhead on the roof does), 800 hp.
+        /// </summary>
+        private static void DroneTeamPost(NedTkbBuilder builder, TkbDatabase tkbDb)
+        {
+            const long type = TkbEntityTypes.Facility_DroneTeamPost;
+            builder
+                .DefineVehicle(type, "Drone team post")
+                .WithVisual(type, v =>
+                {
+                    v.SymbolCode = "SFGPUUS--------";   // 2525B ground unit (a team position); the map draws it from its type
+                    v.ColorHex = "#5A4A32";             // log and earth
+                    v.Scale = 1f;
+                })
+                .WithPhysics(type, p =>
+                {
+                    p.Mass = 50_000;
+                    p.Length = 6f;
+                    p.Width = 4f;
+                    p.Height = 2.2f;
+                    p.MaxSpeed = 0f;          // ⭐ static: it never moves
+                    p.Acceleration = 0f;
+                    p.TurnRate = 0f;
+                    p.Mobility = TerrainMobility.Wheeled;
+                })
+                .WithCombat(type, c =>
+                {
+                    c.ArmorFront = 40; c.ArmorSide = 40; c.ArmorRear = 40; c.ArmorTop = 25;   // ⚠ design: 1 m of log and earth (mm RHA equivalent)
+                    c.MaxHealth = 800;
+                    c.BlastSusceptibility = 0.5f;
+                    c.EyeHeight = 2.5f;      // the crew's periscope / camera at the roof
+                    c.SensorRange = 1500;
+                })
+                .WithFaction(type, 1)
+                .WithBehavior(type)
+                .WithDisType(type, Hrot.Core.Tkb.BuiltInDisTypes.Of(type));
+            tkbDb.GetByType(type)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.DroneHqDto());
+        }
+
+        private static TkbTemplate LadderTemplate()
+        {
+            var t = new TkbTemplate("Ladder", TkbEntityTypes.Obstacle_Ladder);
+            t.DisType = Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Obstacle_Ladder);
+            t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.StaticObstacleDto
+            {
+                Length = 0.5f, Width = 0.6f, Height = 7f, Material = "timber", MaxHealth = 100f, Kind = Fdp.Toolkit.Terrain.ObstacleKind.Ladder,
+            });
+            return t;
         }
 
         private static void RegisterBridge(TkbDatabase tkbDb, string name, long type, float span, float width, float deckHeight, float maxHealth)

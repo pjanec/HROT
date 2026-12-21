@@ -154,6 +154,67 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.Contains("point 1", ex.Message);
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-3722</c> ① ③ (DESIGN_Link_Traversal §5) — <c>tunnel-infantry-shaft</c>: the last point's end rises in a SHAFT (1.5 m clear) from the tunnel's floor to the ground — its buried volume reaches the ground, so the hole is AIR and the
+        /// earth round it is earth; the tunnel's end into it has no wall, the shaft's far wall stands; ONE template ladder from its floor 0.6 m in front of that wall to the ground 0.6 m beyond; a line from the shaft's floor to the sky crosses no ground,
+        /// from the tunnel's middle it does. 🔴 Red-proof: the shaft not added ⇒ no second volume, no ladder; its ceiling 1 m short of the ground ⇒ the hole is earth.
+        /// </summary>
+        [Fact]
+        public void CE3722_ATunnelEndingInAShaft_OpensToTheGround_WithOneLadderUpIt()
+        {
+            var w = Build("tunnel-infantry-shaft", Flat(0f, 0f, false));
+            Assert.Equal(2, w.Buried.Count);
+            var shaft = Assert.Single(w.Buried, v => v.Label.EndsWith("/shaft-b", StringComparison.Ordinal));
+            float floor = shaft.FloorZ;
+            Assert.Equal(-3.1f, floor, 2);                                            // the tunnel's floor
+            Assert.Equal(0f, shaft.CeilingZ, 2);                                      // up to the ground
+            Assert.True(w.InVolume(new Vector3(10.8f, 0f, 0f)), "the ground over the shaft lies INSIDE it: no lid, the hole is open");
+            Assert.False(w.InEarth(new Vector3(10.8f, 0f, -0.5f), null), "air in the shaft");
+            Assert.True(w.InEarth(new Vector3(10.8f, 3f, -0.5f), null), "earth beside it");
+            Assert.False(HasEndWall(w, 10f), "the tunnel opens into the shaft");
+            Assert.True(HasEndWall(w, 11.65f), "the shaft's far wall (the ladder's)");
+            Assert.True(HasEndWall(w, -10f), "the other end, under the ground, is closed");
+            Assert.False(w.GroundCrosses(new Vector3(10.8f, 0f, floor + 1f), new Vector3(10.8f, 0f, 6f), null), "up the shaft: the sky");
+            Assert.True(w.GroundCrosses(new Vector3(0f, 0f, floor + 1f), new Vector3(0f, 0f, 6f), null), "up from the tunnel: the earth");
+
+            var b = Assert.Single(w.Buildings, x => x.Ladders.Count > 0);
+            var l = Assert.Single(b.Ladders);
+            Assert.Equal(11.05f, l.Bottom.X, 1); Assert.Equal(0f, l.Bottom.Y, 1); Assert.Equal(floor, l.Bottom.Z, 2);
+            Assert.Equal(12.25f, l.Top.X, 1); Assert.Equal(0f, l.Top.Y, 1); Assert.Equal(0f, l.Top.Z, 2);
+            Assert.Single(LadderLinks.For(w));
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3722</c> ② — a man's path from the tunnel's middle to the ground beyond the shaft CLIMBS ITS LADDER (the tunnel's other end is closed, so there is no other way out); without the ladder permission there is no route out.
+        /// 🔴 Red-proof: the shaft not added ⇒ no route; ladder links open to every filter ⇒ the second half red.
+        /// </summary>
+        [Fact]
+        public void CE3722_APathOutOfTheTunnel_ClimbsTheShaftsLadder()
+        {
+            var w = Build("tunnel-infantry-shaft", Flat(0f, 0f, false));
+            var nav = new RecastNavmeshFactory { Layers = NavLayerMask.Infantry, TileCache = null }.Build(w)!;
+            uint person = (uint)NavLayerMask.Infantry | NavLayerSelection.LadderModifier;
+            var wp = new NavWaypoint[128];
+            var from = new Vector3(0f, 0f, -3.1f); var to = new Vector3(15f, 0f, 0f);
+            int n = nav.PlanPath(from, to, wp, person);
+            string Describe(int m) { var sb = new System.Text.StringBuilder(); for (int k = 0; k < m; k++) sb.Append(FormattableString.Invariant($"({wp[k].Position.X:0.0},{wp[k].Position.Y:0.0},{wp[k].Position.Z:0.0}){wp[k].Traversal} ")); return sb.ToString(); }
+            bool Out(int m) => m > 2 && MathF.Abs(wp[m - 1].Position.Z) < 0.3f && MathF.Abs(wp[m - 2].Position.Z) < 0.3f;
+            Assert.True(Out(n), "a route out onto the ground: " + Describe(n));
+            bool ladder = false; for (int k = 0; k < n; k++) ladder |= wp[k].Traversal == TraversalKind.Ladder;
+            Assert.True(ladder, "up the shaft's ladder: " + Describe(n));
+            int m2 = nav.PlanPath(from, to, wp, (uint)NavLayerMask.Infantry);
+            Assert.False(Out(m2), "no permission, no way out: " + Describe(m2));
+        }
+
+        /// <summary>⭐ <c>CE-3722</c> — a shaft ends an INFANTRY tunnel only, and an end is open or a shaft, not both: each refused by name.</summary>
+        [Fact]
+        public void CE3722_AShaftOnAVehicleTunnel_OrAnOpenEnd_IsRefused()
+        {
+            var flat = Flat(0f, 0f, false);
+            Assert.Contains("INFANTRY", Assert.Throws<ArgumentException>(() => Build("tunnel-vehicle-shaft", flat)).Message);
+            Assert.Contains("not both", Assert.Throws<ArgumentException>(() => Build("tunnel-infantry-open-b-shaft", flat)).Message);
+        }
+
         private static float PolygonArea(System.Collections.Generic.IReadOnlyList<Vector2> p)
         {
             float a = 0f; for (int i = 0; i < p.Count; i++) { var q = p[i]; var r = p[(i + 1) % p.Count]; a += q.X * r.Y - r.X * q.Y; }

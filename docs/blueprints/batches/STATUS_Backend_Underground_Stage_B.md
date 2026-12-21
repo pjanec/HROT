@@ -7,7 +7,7 @@ related-designs:
   - ../../designs/underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md — §3.1 (the tunnel), §6.1 (the side dugout), §6.2 (the underground post), all AS BUILT
   - ../../designs/underground/PLAN_Buried_And_Moving_Buildings.md — stage B's tasks and scenarios
 -->
-# STATUS — backend, underground stage B (branch `backend-underground`)
+# STATUS — backend, underground stage B (branch `backend-underground`, merged into `backend` at `810cbffb3e`, `2026-12-20`)
 
 **B1 reviewed, B2 and B3 built; B4 (the scenarios) in progress.** Two defects found and fixed on the way: **CE-3703** (a tunnel bend pinched its
 passage) and **CE-3704** (the side dugout's route existed only at one ground height — the headroom over a step down must be measured from the step a
@@ -80,4 +80,37 @@ the observer's `ActiveSensorTracks`, the walker's brain journal and `GET /percep
 | the `near` cue is 2-D, so F1 passed for a man on the surface | `ScenarioVerification.cs:1169` | **CE-3712** — F1b (end height) added |
 | a 1.0 m stair failed at (33.55, 41.2) off any seam; 1.2 m routes | the route rail's position ladder | fixed: `PostStairWidth` 1.2, entrance 2.7 m clear |
 
-⇒ `ug-underground-post` stays RED on purpose until CE-3710 (behaviors) is fixed; the post is now at (630, 60), off the seam.
+⇒ ~~`ug-underground-post` stays RED on purpose until CE-3710 (behaviors) is fixed; the post is now at (630, 60), off the seam.~~ ⭐ SUPERSEDED — green after CE-3710 + CE-3714, below.
+
+## CE-3710 — an order's move keeps its height — FIXED `2026-12-20` (user: "fix it here"; behaviors' code, cross-lane)
+
+| | |
+|---|---|
+| what | `PersonMove` / `PlatformMove` → `CgfNodes.OrderMoveParams` (x, y, z) → `Action_WriteOrderMoveToChannel`; `CgfNodes.OrderDestination`: a given z ⇒ the surface at (x, y) nearest it (`IWorldQuery.SurfaceZ`), a real 3-D point; z = 0 ⇒ the 2-D flag as before. One shared channel write; the blueprint MoveTo node unchanged |
+| why not a real 3-D point as given | 📐 a producer survey (18 producers): nearly every operator pick writes z = 0 for "not given" (→ CE-3713), and the planner snaps only ±4 m vertically — a squad slot carrying the member's own z on a slope could miss; the surface nearest the order's z answers both |
+| rails | `OrderMoveHeightTests` ×5 (`Hrot.SimHost.Tests`), red-proved: z dropped in the resolver ⇒ the resolver rail; the old always-2-D rule ⇒ the 3 destination / issue rails |
+| gates | `Hrot.SimHost.Tests` order-move + MoveTo road use + embark + vehicle SOP + squad manoeuvres ✅ 515 / 515 (`HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1`) · reflection suites and the scenarios: see the commit |
+| design | `DESIGN_World_Query_Seam.md` §5c (as built, prior sentence superseded) |
+
+## ⭐ Scenarios after CE-3710 + CE-3714 — `artifacts/scenario-regression/stageB-10` (`2026-12-20`, branch `backend` at `3d2ad96fdb`)
+
+| scenario | verdict |
+|---|---|
+| `ug-underground-post` | ✅ F1 the lower west room at 7.25 s · ✅ F1b below −2.5 m at the end · ✅ F3 the observer holds the hill · ✅ R1 never exposed |
+| `front-side-dugout` | ✅ the room at 12 s · ✅ never on the ground above |
+| `ug-tunnel-under-river` | ✅ far exit at 39 s · ✅ never over the top |
+| `front-bunker` | ✅ 12 s · ✅ |
+| `front-trench-move` | ✅ all five rows |
+| `ug-earth-rules` | ✅ F1 · ✅ F2 (1.5 s) |
+| `ug-dugout-hidden` | ✅ F1 · ✅ R1 · ✅ R2 |
+| `ug-dugout-doorway-fire` | ✅ exposed 0.25 s · ✅ hit 1.35 s |
+| `ug-fpv-into-dugout` *(`stageB-11`)* | ✅ hurt at 16.5 s |
+
+⇒ the post's route from the hut down the shaft was CE-3714 (zero-area ground slivers), the walker leaving by the door was CE-3710; with both, the
+post scenario passes as written — no row loosened.
+
+## The one Editor red — PRE-EXISTING, not stage B (`2026-12-20`)
+
+`ABehaviourAdvertisesItsRealParametersTests.CE2134_TheFormerContractsAreDeclaredOnTheirBehaviours` — *"not declared: Ambush, ConvoyEscort,
+InfantryCombat"* — fails identically at the base `8e09e43f3f` (clean worktree, fresh build, 0 errors: 1 failed / 25 passed). ⇒ not caused by
+CE-3710's `CgfNodes` / `ClassOrderBehaviors` change; it belongs to the behaviors lane's CE-2134 (behaviours declaring their former contracts).

@@ -101,6 +101,41 @@ namespace Hrot.Network.NED.Tests
             results.Results.Dispose();
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-3729</c> (DESIGN_Link_Traversal; found by the CE-3725 cluster-tier run) — a route's CROSSING KINDS cross the wire with it: the solver's route with a ladder link (its foot
+        /// marked Ladder) arrives on the moving node with the same mark on the same waypoint, so the walker begins the climb; a route with no crossing carries none. 🔴 Before: positions only —
+        /// on a split cluster a man walked to a ladder's foot and never climbed (and a trench climb never began). Red-proof: the kinds not encoded ⇒ the mark arrives as Walk.
+        /// </summary>
+        [Fact]
+        public void CE3729_ARoutesCrossingKinds_CrossTheWire()
+        {
+            var geo = Geo();
+            using var solverPool = new TrajectoryPoolManager();
+            var ladder = new[] { new Vector3(14f, 3f, 0f), new Vector3(8.6f, 3f, 0f), new Vector3(7.4f, 3f, 6f), new Vector3(4f, 3f, 6f) };
+            var kinds = new byte[] { 0, (byte)TraversalKind.Ladder, 0, 0 };
+            solverPool.RegisterTrajectoryWithKey(ladder, 1, kinds);
+            solverPool.RegisterTrajectoryWithKey(new[] { new Vector3(0f, 0f, 0f), new Vector3(50f, 0f, 0f) }, 2);
+
+            var egress = new PathResponseSolverEgressTranslator(participant: null, new NetworkEntityMap(), geo, solverPool);
+            var batch = Assert.Single(egress.BuildBatches(new[]
+            {
+                new PathfindingResultEvent { RequestId = 21, IsReachable = true, RouteHandle = 1, SourceNodeId = (Fdp.Core.NodeId)(BrainNode) },
+                new PathfindingResultEvent { RequestId = 22, IsReachable = true, RouteHandle = 2, SourceNodeId = (Fdp.Core.NodeId)(BrainNode) },
+            }));
+
+            using var repo = new EntityRepository();
+            repo.SetSingleton(new PathfindingBatchData { Results = new NativeArray<PathResult>(PathfindingBatchData.DefaultCapacity, Allocator.Persistent) });
+            using var brainPool = new TrajectoryPoolManager();
+            new PathResponseBrainIngressTranslator(participant: null, new NetworkEntityMap(), geo, brainPool, BrainNode).ProcessBatch(batch, repo);
+            ref var results = ref repo.GetSingleton<PathfindingBatchData>();
+            AssertRoute(brainPool, results.Results[21], ladder);
+            Assert.True(brainPool.TryGetTrajectory(results.Results[21].RouteHandle, out var got));
+            for (int i = 0; i < kinds.Length; i++) Assert.Equal(kinds[i], got.Waypoints[i].Traversal);
+            Assert.True(brainPool.TryGetTrajectory(results.Results[22].RouteHandle, out var plain));
+            for (int i = 0; i < plain.Waypoints.Length; i++) Assert.Equal(0, plain.Waypoints[i].Traversal);
+            results.Results.Dispose();
+        }
+
         private static void AssertRoute(TrajectoryPoolManager pool, PathResult result, Vector3[] planned)
         {
             Assert.True(result.IsReachable);

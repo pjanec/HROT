@@ -136,6 +136,23 @@ namespace Hrot.SimHost.Tests
                 foreach (var (site, payload) in Surveys) AnswerSurvey(site, payload);
                 AnswerSurvey(SquadDefendPlay.FrameSite, FrameSurvey);
                 AnswerSurvey(SquadDefendPlay.CoverageSite, CoverageSurvey);
+                AnswerHoles();
+            }
+
+            /// <summary>⭐ <c>CE-13015</c> (DA-107) — the answer the defence's fighting-position ask gets at once (standing in for SimHost's solve):
+            /// none by default (no trench, no foxhole); null = never answered (the ask's timeout).</summary>
+            public Vector3[]? Holes = Array.Empty<Vector3>();
+
+            private void AnswerHoles()
+            {
+                if (Holes == null) return;
+                var child = Fdp.Toolkit.Spatial.Eqs.EqsChildSensor.Find(Repo, Commander, SquadDefendPlay.HoleSite);
+                if (child.IsNull || !Repo.IsAlive(child) || !Repo.HasComponent<Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer>(child)
+                    || Repo.GetComponentRO<Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer>(child).IsReady) return;
+                var buf = new Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer { Count = Holes.Length, LastUpdateTick = 7 };
+                for (int i = 0; i < Holes.Length; i++)
+                    buf.GetSpanRW()[i] = new Fdp.Toolkit.Spatial.Eqs.EqsResult { PositionX = Holes[i].X, PositionY = Holes[i].Y, PositionZ = Holes[i].Z, Score = 1f - i * 0.1f };
+                Repo.SetComponent(child, buf);
             }
 
             /// <summary>⭐ <c>CE-2373</c> D-2m — the answer the all-round defence's coverage fan gets at once: empty by default (no rays ⇒ every
@@ -477,6 +494,51 @@ namespace Hrot.SimHost.Tests
                 Fdp.Toolkit.Behavior.Diagnostics.BrainJournalOf.MoveSourceOf(s.Repo, m, next));
             Assert.Equal(Fdp.Toolkit.Behavior.Diagnostics.MoveSource.SourceUnknown,
                 Fdp.Toolkit.Behavior.Diagnostics.BrainJournalOf.MoveSourceOf(s.Repo, m, instance));   // one note, for one instance
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13075</c> (R-4420) — a squad's target pick never takes an AIRCRAFT: a hovering drone (the higher threat) and a ground enemy ⇒ the
+        /// ground enemy; the drone alone ⇒ none. 📐 front-trench-assault-under-drone: the squad's Suppress aimed at the recon drone 80 m up — area
+        /// fire bypasses each man's air gate. 🔴 Red-proof: drop the aircraft skip ⇒ the drone is picked.
+        /// </summary>
+        [Fact]
+        public void CE13075_ASquadsTargetPick_NeverTakesAnAircraft()
+        {
+            var s = new Squad(members: 2);
+            if (!s.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Motion.Locomotion>()) s.Repo.RegisterComponent<Fdp.Toolkit.Motion.Locomotion>();
+            var es = s.PoolMany(2, new Vector3(0f, 60f, 0f));   // es[0] scores higher
+            s.Repo.AddComponent(es[0], new Fdp.Toolkit.Motion.Locomotion { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.Rotorcraft });
+            var roster = s.Repo.GetComponentRO<Fdp.Core.CommandHierarchy.UnitRoster>(s.Commander);
+            var ctx = new SquadPlayContext(s.Repo, s.Commander, 0d, in roster);
+            Assert.True(SquadManeuverRunner.TopContact(in ctx, 0, out var top));
+            Assert.Equal((long)es[1].PackedValue, top.EntityId);
+            s.Repo.GetComponentRW<SquadCognitiveState>(s.Commander).Contacts.Count = 1;   // the drone alone
+            Assert.False(SquadManeuverRunner.TopContact(in ctx, 0, out _));
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13040</c> (VT-4, LT-2) — a posted man's advance to a FIGHTING POSITION carries the climb on THAT move (Infantry | ClimbModifier);
+        /// the same advance to an ordinary post carries none (0 = the mover's own mask — ⛔ never a per-man climb). 📐 front-trench-occupy: bay posts on the
+        /// boards, the men stopped at the lip. 🔴 Red-proof: drop the layerMask argument ⇒ red.
+        /// </summary>
+        [Fact]
+        public unsafe void CE13040_AnAdvanceIntoAFightingPosition_MayClimb_AnOrdinaryOneMayNot()
+        {
+            var s = new Squad(members: 1);
+            var m = s.Members[0];
+            s.Repo.AddComponent(m, new BehaviorState { Origin = BehaviorOrigin.Superior });
+            s.Repo.AddComponent(m, new LocomotionChannel());
+            uint Mask(byte mayClimb)
+            {
+                var p = new AdvanceParams { Objective = new Vector3(0f, 50f, 0f), Speed = 2f, ArrivalRadius = 1f, MayClimb = mayClimb };
+                var ws = new AdvanceState();
+                PostureNodes.AdvanceAndAttack(ref p, ref ws, m, s.Repo);
+                var ch = s.Repo.GetComponent<LocomotionChannel>(m);
+                return ((Fdp.Toolkit.Navigation.MoveToParams*)ch.Params)->LayerMask;
+            }
+            Assert.Equal(0u, Mask(0));
+            Assert.Equal(PostureNodes.ClimbMask, Mask(1));
+            Assert.NotEqual(0u, PostureNodes.ClimbMask & Fdp.Toolkit.Navigation.NavLayerSelection.ClimbModifier);
         }
 
         /// <summary>
@@ -1547,6 +1609,33 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(BehaviorNames.BoundingOverwatch, s.TaskName);
         }
 
+        /// <summary>⭐ <c>CE-13057</c> ① (R-4416, Trench Fighting §13.2) — A SQUAD IN A GROUND FIGHT KEEPS FIGHTING when a drone is sensed: on contact
+        /// it reacts (Contact urgency, which the drone row's UnderFire would interrupt), and a drone sensed mid-fight sends NO man to shelter; quiet for <c>GroundFightConditions.Seconds</c>, the drone row
+        /// is the squad's again. 🔴 Red-proof: the guard removed ⇒ SquadShelterFromAir mid-fight.</summary>
+        [Fact]
+        public void CE13057_ASquadInAGroundFight_KeepsFighting_WhenADroneIsSensed()
+        {
+            var s = new Squad(members: 4);
+            s.Order("{\"Objective\":[0,100,0],\"BoundMetres\":30}");
+            s.StartSop("BasicSquadSop");
+            for (int i = 0; i < 20; i++) s.Tick();
+
+            s.Sense(Fdp.Toolkit.Perception.Events.SensorChange.SquadContact);   // Contact urgency: the drone's UnderFire would interrupt it
+            for (int i = 0; i < SopReactionFrames + 2; i++) s.Tick();
+            Assert.Equal(BehaviorNames.ReactToContact, s.TaskName);
+
+            s.Orders.Clear();
+            s.Sense(Fdp.Toolkit.Perception.Events.SensorChange.AirThreat);
+            for (int i = 0; i < SopReactionFrames + 2; i++) s.Tick();
+            Assert.NotEqual(BehaviorNames.SquadShelterFromAir, s.TaskName);
+            Assert.DoesNotContain(s.Orders, o => o.IntentId == BehaviorNames.ShelterFromAir);
+
+            Seconds(s, GroundFightConditions.Seconds + 1);   // the ground quiet
+            s.Sense(Fdp.Toolkit.Perception.Events.SensorChange.AirThreat);
+            for (int i = 0; i < SopReactionFrames + 2; i++) s.Tick();
+            Assert.Equal(BehaviorNames.SquadShelterFromAir, s.TaskName);
+        }
+
         /// <summary>⭐ <c>CE-2358</c> (AQ102 G, R-2072) — a squad under a LIVE platoon lets its own contact rows stand aside (the platoon's
         /// play fights for it, AQ97 A at the squad level): the same <c>SquadContact</c> that pauses a lone squad's bound leaves this one's
         /// bound running. ✅ Red-proof: drop the <c>UnderCommand</c> row from <c>BasicSquadSop</c> ⇒ ReactToContact ⇒ red.</summary>
@@ -2306,6 +2395,34 @@ namespace Hrot.SimHost.Tests
             c.S.ClearPool();
             c.Ticks(2); c.S.Pause(3.1); c.Ticks(2);
             Assert.Equal(0, c.Picture.Elements.Count);                                   // lost
+        }
+
+        /// <summary>⭐⭐ <c>CE-5068</c> A (user 2026-12-20; CC-6) — a squad that knows an enemy and is FIRED ON reports a CONTACT at once: 3 s later the
+        /// platoon's picture holds an element FIRING where the squad places the shooter; fired on again 5 s later, it sends nothing new (one per
+        /// 30 s). Quiet first: no CONTACT without fire. 🔴 Red-proof: no ComposeContact ⇒ the element is the SPOT's (activity unknown) ⇒ red.</summary>
+        [Fact]
+        public void CE5068_ASquadFiredOn_ReportsAContactFiring_OncePerThirtySeconds()
+        {
+            var c = new Chain(members: 3);
+            c.S.PoolMany(1, new Vector3(0f, 200f, 0f));
+            c.Ticks(2); c.S.Pause(3.1); c.Ticks(2);
+            Assert.DoesNotContain(Elements(c), e => e.Activity == Fdp.Toolkit.Squad.Command.ElementActivity.Firing);   // quiet: a SPOT only
+            c.S.Sense(Fdp.Toolkit.Perception.Events.SensorChange.SquadUnderFire);
+            c.Ticks(2); c.S.Pause(3.1); c.Ticks(2);
+            Assert.Contains(Elements(c), e => e.Activity == Fdp.Toolkit.Squad.Command.ElementActivity.Firing && MathF.Abs(e.At.Y - 200f) < 1f);
+            int sent = c.Composer.SentCount;
+            c.S.Pause(5);
+            c.S.Sense(Fdp.Toolkit.Perception.Events.SensorChange.SquadUnderFire);
+            c.Ticks(2); c.S.Pause(3.1); c.Ticks(2);
+            Assert.Equal(sent, c.Composer.SentCount);   // within 30 s: no second CONTACT
+
+            static Fdp.Toolkit.Squad.Command.ReportedElement[] Elements(Chain c)
+            {
+                var pic = c.Picture;
+                var all = new Fdp.Toolkit.Squad.Command.ReportedElement[pic.Elements.Count];
+                for (int i = 0; i < all.Length; i++) all[i] = pic.Elements.Items[i];
+                return all;
+            }
         }
 
         /// <summary>A sound one of <paramref name="c"/>'s men hears, as the acoustic sensor's answer reaches the brain.</summary>
@@ -4339,6 +4456,27 @@ namespace Hrot.SimHost.Tests
             p.Ticks(4);
             Assert.Equal((Fdp.Toolkit.Behavior.Components.RoeFire.FireAtWill, Fdp.Toolkit.Behavior.Components.RoeFire.FireAtWill),
                          (FireOf(p, p.Alpha), FireOf(p, p.Bravo)));
+        }
+
+        /// <summary>⭐⭐ <c>CE-5068</c> C (user 2026-12-20) — the line holds its fire; Alpha reports a CONTACT "firing" (it is fired on, 300 m out,
+        /// outside the area): Alpha alone goes to ReturnFire, Bravo keeps holding — and a later hold of the line (Ready re-entered) leaves Alpha
+        /// returning fire. 🔴 Red-proof: the guard always false ⇒ Alpha holds while it is shot at.</summary>
+        [Fact]
+        public void CE5068_ALineSquadFiredOn_ReturnsFire_TheRestOfTheLineHolds()
+        {
+            var p = new Platoon(squads: 3);
+            Defend(p);
+            p.Ticks(6);
+            p.ReportSet(p.Alpha); p.ReportSet(p.Bravo);
+            p.Ticks(3);
+            Assert.Equal((Fdp.Toolkit.Behavior.Components.RoeFire.HoldFire, Fdp.Toolkit.Behavior.Components.RoeFire.HoldFire), (FireOf(p, p.Alpha), FireOf(p, p.Bravo)));
+            p.Report(p.Alpha, new Fdp.Toolkit.Squad.Command.CommandReport
+            {
+                Kind = Fdp.Toolkit.Squad.Command.ReportKind.Contact, At = new Vector3(0f, 300f, 0f), Count = 1,
+                Size = Fdp.Toolkit.Squad.Command.ElementSize.Individual, Activity = Fdp.Toolkit.Squad.Command.ElementActivity.Firing,
+            });
+            p.Ticks(4);
+            Assert.Equal((Fdp.Toolkit.Behavior.Components.RoeFire.ReturnFire, Fdp.Toolkit.Behavior.Components.RoeFire.HoldFire), (FireOf(p, p.Alpha), FireOf(p, p.Bravo)));
         }
 
         /// <summary>⭐ <c>CE-2276</c> E-1 (DA-54, Platoon §5 "below Regular") — a Militia platoon never holds its fire: every squad fires at

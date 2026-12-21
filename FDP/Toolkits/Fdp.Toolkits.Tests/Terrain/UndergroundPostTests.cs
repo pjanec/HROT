@@ -61,13 +61,12 @@ namespace Fdp.Toolkit.Terrain.Tests
         }
 
         /// <summary>⭐ ② a path from outside the hut's door AND from its top landing down both storeys to the lower storey's far (west) room — on a LADDER of ground heights AND positions (CE-3700, CE-3704, CE-3705: a passage open at one voxel
-        /// alignment can be shut at the next); both variants. ⚠ (640, 60) is NOT here: there a 24 m navmesh tile seam crosses the shaft's stair at an alignment that drops its link — CE-3709, an engine defect
-        /// that a shipped house-2f stair shows too (the reason the scenario's walker left by the door, CE-3707). 🔴 Red-proofs: the hut's door 0.4 m ⇒ no route from outside; the stairs 1.0 m wide ⇒ no route at (33.55, 41.2) (measured).</summary>
+        /// alignment can be shut at the next); both variants. ⭐ (630, 60) — the scenario's — is here: CE-3714's ground slivers cut the stair there and at most positions off the origin. 🔴 Red-proofs: the hut's door 0.4 m ⇒ no route from outside; the stairs 1.0 m wide ⇒ no route at (33.55, 41.2) (measured).</summary>
         [Theory]
         [InlineData(DitchPresetsAlias.Straight, 0f, 0f, 0f)] [InlineData(DitchPresetsAlias.Straight, 0.05f, 0f, 0f)] [InlineData(DitchPresetsAlias.Straight, 0.1f, 0f, 0f)] [InlineData(DitchPresetsAlias.Straight, 0.15f, 0f, 0f)] [InlineData(DitchPresetsAlias.Straight, 2.1f, 0f, 0f)]
-        [InlineData(DitchPresetsAlias.Straight, 2f, 12.3f, -7.6f)] [InlineData(DitchPresetsAlias.Straight, 2.05f, 33.55f, 41.2f)] [InlineData(DitchPresetsAlias.Straight, 0.1f, -20.7f, 5.35f)]
+        [InlineData(DitchPresetsAlias.Straight, 2f, 630f, 60f)] [InlineData(DitchPresetsAlias.Straight, 2f, 12.3f, -7.6f)] [InlineData(DitchPresetsAlias.Straight, 2.05f, 33.55f, 41.2f)] [InlineData(DitchPresetsAlias.Straight, 0.1f, -20.7f, 5.35f)]
         [InlineData(DitchPresetsAlias.Zigzag, 0f, 0f, 0f)] [InlineData(DitchPresetsAlias.Zigzag, 0.05f, 0f, 0f)] [InlineData(DitchPresetsAlias.Zigzag, 0.1f, 0f, 0f)] [InlineData(DitchPresetsAlias.Zigzag, 0.15f, 0f, 0f)] [InlineData(DitchPresetsAlias.Zigzag, 2.1f, 0f, 0f)]
-        [InlineData(DitchPresetsAlias.Zigzag, 2f, 12.3f, -7.6f)] [InlineData(DitchPresetsAlias.Zigzag, 2.05f, 33.55f, 41.2f)] [InlineData(DitchPresetsAlias.Zigzag, 0.1f, -20.7f, 5.35f)]
+        [InlineData(DitchPresetsAlias.Zigzag, 2f, 630f, 60f)] [InlineData(DitchPresetsAlias.Zigzag, 2f, 12.3f, -7.6f)] [InlineData(DitchPresetsAlias.Zigzag, 2.05f, 33.55f, 41.2f)] [InlineData(DitchPresetsAlias.Zigzag, 0.1f, -20.7f, 5.35f)]
         public void CE3603_AManWalksFromTheHutsDoor_DownBothStoreys(string template, float ground, float x, float y)
         {
             var at = new Vector2(x, y);

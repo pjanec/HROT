@@ -1,0 +1,155 @@
+using System;
+using System.Numerics;
+using Fdp.Core;
+
+namespace Fdp.Toolkit.Navigation
+{
+    /// <summary>
+    /// ⭐⭐ <c>CE-13062</c> (📄 docs/designs/motion-models/DESIGN_Link_Traversal.md LT-1…LT-11) — a body CROSSING an off-mesh link over time: a trench edge
+    /// (<see cref="TraversalKind.Climb"/>), a ladder (<see cref="TraversalKind.Ladder"/>), a low wall (<see cref="TraversalKind.Vault"/>), later a lift.
+    /// ONE component for every crossing; its <see cref="Kind"/> picks a <see cref="TraversalProfile"/> (how long, what path, what posture).
+    /// <para>⭐ While it is on him the walker's step moves him only along it (LT-2) and the stance system holds the profile's posture (LT-3); at its end he
+    /// stands ON the mesh at the link's far end and takes the stance the brain REQUESTED (the body reads no threat — V-trench VT-17). His move stays
+    /// Running. Only his going down ends it early (LT-5). Unmanaged, recorded, replicated (LT-8).</para>
+    /// </summary>
+    [ComponentId(GlobalComponentIds.LinkTraversal)]
+    [DataPolicy(DataPolicy.Default)]
+    public struct LinkTraversal
+    {
+        /// <summary>What is crossed (<see cref="TraversalKind"/>).</summary>
+        public TraversalKind Kind;
+        /// <summary>0 before the first step (the posture not yet set), 1 after; a lift's phases later (LT-10).</summary>
+        public byte Phase;
+        /// <summary>Where it starts (his feet at the link's near end).</summary>
+        public Vector3 From;
+        /// <summary>Where it ends (the link's far end, on the mesh).</summary>
+        public Vector3 To;
+        /// <summary>Seconds spent on it so far.</summary>
+        public float Elapsed;
+        /// <summary>Its length (s), from the profile.</summary>
+        public float Duration;
+        /// <summary>The trajectory he followed when it began, and the progress (m along it) at the link's far end — his move resumes there.</summary>
+        public int TrajectoryId;
+        /// <inheritdoc cref="TrajectoryId"/>
+        public float ProgressAtEnd;
+
+        /// <summary>0…1 along it.</summary>
+        public readonly float Progress => Duration > 0f ? Math.Clamp(Elapsed / Duration, 0f, 1f) : 1f;
+    }
+
+    /// <summary>⭐ <c>CE-13062</c> — how one kind of link is crossed (data, one row per kind).</summary>
+    public readonly record struct TraversalProfile(
+        float UpSeconds, float DownSeconds, float MetresPerSecond, float MountSeconds,
+        Fdp.Toolkit.Tkb.Domain.StanceId Posture, bool CanFire);
+
+    /// <summary>⭐ <c>CE-13062</c> — the profiles and the crossing's path (DESIGN_Link_Traversal §2).</summary>
+    public static class LinkTraversals
+    {
+        /// <summary>The trench edge (V-trench VT-11, VT-17): out ~2.5 s rolling over the lip, in ~1 s sliding; LOW; no fire.</summary>
+        public static readonly TraversalProfile Climb = new(2.5f, 1.0f, 0f, 0f, Fdp.Toolkit.Tkb.Domain.StanceId.Crouched, false);
+        /// <summary>A ladder (LT-4): mount and dismount ~1 s each, ~0.5 m/s on the rungs; UPRIGHT facing them; no fire (hands on the rungs).</summary>
+        public static readonly TraversalProfile Ladder = new(0f, 0f, 0.5f, 1.0f, Fdp.Toolkit.Tkb.Domain.StanceId.Standing, false);
+        /// <summary>A low wall (LT-11): ~0.8 s over it, posture kept (a crouched man vaults crouched).</summary>
+        public static readonly TraversalProfile Vault = new(0.8f, 0.8f, 0f, 0f, Fdp.Toolkit.Tkb.Domain.StanceId.Crouched, false);
+
+        /// <summary>The profile of <paramref name="kind"/>; a kind with none (Walk, Door, Fly, Lift until stage D) is no timed crossing.</summary>
+        public static TraversalProfile? Of(TraversalKind kind) => kind switch
+        {
+            TraversalKind.Climb => Climb,
+            TraversalKind.Ladder => Ladder,
+            TraversalKind.Vault or TraversalKind.Jump => Vault,
+            _ => null,
+        };
+
+        /// <summary>How close (m, horizontally) to a link's mark a walker begins the crossing.</summary>
+        public const float StartReachM = 0.6f;
+
+        /// <summary>On a ladder, where the rungs stand between the link's two ends (a share of the way from the LOWER end): its bottom point is out in front of the wall, its top point in over the roof.</summary>
+        public const float RungShare = 0.35f;
+
+        /// <summary>A new crossing of <paramref name="kind"/> from <paramref name="from"/> to <paramref name="to"/>, or null when the kind is no timed crossing.</summary>
+        public static LinkTraversal? Begin(TraversalKind kind, Vector3 from, Vector3 to, int trajectoryId, float progressAtEnd)
+        {
+            if (Of(kind) is not { } p) return null;
+            float rise = MathF.Abs(to.Z - from.Z);
+            float duration = p.MetresPerSecond > 0f ? 2f * p.MountSeconds + rise / p.MetresPerSecond : (to.Z > from.Z ? p.UpSeconds : p.DownSeconds);
+            return new LinkTraversal { Kind = kind, From = from, To = to, Duration = duration, TrajectoryId = trajectoryId, ProgressAtEnd = progressAtEnd };
+        }
+
+        /// <summary>
+        /// Where he is <paramref name="t"/> (0…1) along the crossing:
+        /// <list type="bullet">
+        /// <item><b>Climb up</b> — he RISES over the first 70 % close to the wall (a quarter of the way across), then rolls over onto the ground.</item>
+        /// <item><b>Climb down</b> — he slides across and down together, falling faster at the end.</item>
+        /// <item><b>Ladder</b> — he steps to the rungs (the mount), goes straight up or down them, steps off (the dismount).</item>
+        /// <item><b>Vault</b> — an arc over the top, half a metre above the higher end.</item>
+        /// </list>
+        /// </summary>
+        public static Vector3 At(in LinkTraversal c, float t)
+        {
+            t = Math.Clamp(t, 0f, 1f);
+            var a = new Vector2(c.From.X, c.From.Y); var b = new Vector2(c.To.X, c.To.Y);
+            switch (c.Kind)
+            {
+                case TraversalKind.Ladder:
+                {
+                    bool up = c.To.Z >= c.From.Z;
+                    var lowXy = up ? a : b; var highXy = up ? b : a;
+                    var rung = Vector2.Lerp(lowXy, highXy, RungShare);
+                    float m = c.Duration > 0f ? Ladder.MountSeconds / c.Duration : 0f;
+                    if (t < m) { var xy = Vector2.Lerp(a, rung, t / m); return new Vector3(xy, c.From.Z); }
+                    if (t > 1f - m) { var xy = Vector2.Lerp(rung, b, (t - (1f - m)) / m); return new Vector3(xy, c.To.Z); }
+                    float s = (t - m) / MathF.Max(1e-4f, 1f - 2f * m);
+                    return new Vector3(rung, c.From.Z + (c.To.Z - c.From.Z) * s);
+                }
+                case TraversalKind.Vault:
+                case TraversalKind.Jump:
+                {
+                    var xy = Vector2.Lerp(a, b, t);
+                    float top = MathF.Max(c.From.Z, c.To.Z) + 0.5f;
+                    float z = t < 0.5f ? c.From.Z + (top - c.From.Z) * (t * 2f) : top + (c.To.Z - top) * ((t - 0.5f) * 2f);
+                    return new Vector3(xy, z);
+                }
+                default:
+                    if (c.To.Z > c.From.Z)
+                    {
+                        const float Rise = 0.7f;
+                        float across = t < Rise ? 0.25f * (t / Rise) : 0.25f + 0.75f * ((t - Rise) / (1f - Rise));
+                        return new Vector3(Vector2.Lerp(a, b, across), c.From.Z + (c.To.Z - c.From.Z) * MathF.Min(1f, t / Rise));
+                    }
+                    return new Vector3(Vector2.Lerp(a, b, t), c.From.Z + (c.To.Z - c.From.Z) * t * t);
+            }
+        }
+
+        /// <summary>The way he faces on it: across the link; on a ladder, toward the rungs (from the lower end to the higher).</summary>
+        public static Vector2 Facing(in LinkTraversal c)
+        {
+            var d = new Vector2(c.To.X - c.From.X, c.To.Y - c.From.Y);
+            if (c.Kind == TraversalKind.Ladder && c.To.Z < c.From.Z) d = -d;
+            return d.LengthSquared() > 1e-6f ? Vector2.Normalize(d) : Vector2.UnitX;
+        }
+
+        /// <summary>⭐ <c>CE-3724</c> — the link kinds a MAN crosses on a <see cref="LinkTraversal"/> (a climb, a ladder); a Jump link is the animals', crossed inline (LT-11). The ONE test, for the walker and the crowd.</summary>
+        public static bool IsMansCrossing(TraversalKind kind) => kind == TraversalKind.Climb || kind == TraversalKind.Ladder;
+
+        /// <summary>
+        /// ⭐ <c>CE-3724</c> (LT-7) — ONE TICK of a crossing, the ONE rule for every mover that carries one (the walker, <c>CarKinematicsSystem</c>; a crowd agent, <see cref="Systems.OffMeshLinkDetectionSystem"/>):
+        /// the time on it advances by <paramref name="dt"/>, <paramref name="position"/> is where he is now (<see cref="At"/>; the far end once done), <paramref name="facing"/> the way he faces
+        /// (<see cref="Facing"/>). Returns true when the crossing is over (the caller removes it); otherwise <paramref name="c"/> is the advanced value to store. Pure: no world, no allocation.
+        /// </summary>
+        public static bool Advance(ref LinkTraversal c, float dt, out Vector3 position, out Vector2 facing)
+        {
+            float elapsed = c.Elapsed + MathF.Max(dt, 0f);
+            bool done = elapsed >= c.Duration;
+            position = done ? c.To : At(in c, elapsed / c.Duration);
+            facing = Facing(in c);
+            c.Elapsed = elapsed; c.Phase = 1;
+            return done;
+        }
+
+        /// <summary>⭐ LT-4 — may <paramref name="e"/> fire now? Not while on a crossing whose profile has his hands busy (a ladder, a climb).</summary>
+        public static bool HandsFree(EntityRepository repo, Entity e)
+            => !repo.IsComponentTypeRegistered<LinkTraversal>() || !repo.HasComponent<LinkTraversal>(e)
+               || (Of(repo.GetComponentRO<LinkTraversal>(e).Kind) is not { } p || p.CanFire);
+    }
+}

@@ -12,7 +12,7 @@ namespace Fdp.Toolkit.Terrain
     /// </summary>
     public static partial class FeatureExpander
     {
-        /// <summary>The Ground-feature templates of a tunnel: <c>tunnel-infantry</c> / <c>tunnel-vehicle</c>, with an optional suffix <c>-open</c> (both ends open: a trench face or a pit), <c>-open-a</c> / <c>-open-b</c> (the first / last point's end).</summary>
+        /// <summary>The Ground-feature templates of a tunnel: <c>tunnel-infantry</c> / <c>tunnel-vehicle</c>, with an optional suffix <c>-open</c> (both ends open: a trench face or a pit), <c>-open-a</c> / <c>-open-b</c> (the first / last point's end); ⭐ CE-3722 an infantry tunnel also <c>-shaft</c> (= <c>-shaft-b</c>, the last point's end) / <c>-shaft-a</c>: that end rises in a ladder shaft to the ground (after an <c>-open-*</c> suffix for the other end).</summary>
         public const string TunnelPrefix = "tunnel-";
 
         /// <summary>The infantry tunnel (1.2 m clear × 2.1 m: the 2.1 m is <see cref="TerrainBuildingExpander.PassableHeadroom"/>, CE-3700) and the vehicle tunnel (4.2 m clear × 3.5 m: the vehicle navmesh layer's agent radius is 1.8 m and a 4.0 m clear tunnel measured NO route (erosion by cells), 4.2 m routes). The widths are CLEAR; the footprint is wider by the walls' thickness (walls are centred on its edges).</summary>
@@ -82,13 +82,18 @@ namespace Fdp.Toolkit.Terrain
         {
             if (points.Count < 2) throw new ArgumentException($"[Terrain] {where}: a tunnel needs at least two points (got {points.Count}).");
             string spec = template.Substring(TunnelPrefix.Length);
-            bool openA = false, openB = false;
+            bool openA = false, openB = false, shaftA = false, shaftB = false;
+            // ⭐ CE-3722 (DESIGN_Link_Traversal §4a, §5) — "-shaft" / "-shaft-b" (the last point's end) or "-shaft-a" (the first): that end rises in a SHAFT with a LADDER up to the ground
+            foreach (var suffix in new[] { "-shaft-a", "-shaft-b", "-shaft" })
+                if (spec.EndsWith(suffix, StringComparison.Ordinal)) { spec = spec.Substring(0, spec.Length - suffix.Length); shaftA = suffix == "-shaft-a"; shaftB = !shaftA; break; }
             foreach (var suffix in new[] { "-open-a", "-open-b", "-open" })
                 if (spec.EndsWith(suffix, StringComparison.Ordinal)) { spec = spec.Substring(0, spec.Length - suffix.Length); openA = suffix != "-open-b"; openB = suffix != "-open-a"; break; }
             float width, headroom;
             if (spec == "infantry") { width = InfantryTunnelWidth; headroom = TerrainBuildingExpander.PassableHeadroom; }
             else if (spec == "vehicle") { width = VehicleTunnelWidth; headroom = VehicleTunnelHeight; }
             else throw new ArgumentException($"[Terrain] {where}: tunnel preset '{spec}' is infantry or vehicle.");
+            if ((shaftA || shaftB) && spec != "infantry") throw new ArgumentException($"[Terrain] {where}: a ladder shaft ends an INFANTRY tunnel only (a vehicle does not climb a ladder).");
+            if ((shaftA && openA) || (shaftB && openB)) throw new ArgumentException($"[Terrain] {where}: a tunnel end is open or a shaft, not both.");
             float lowest = float.PositiveInfinity;
             for (int i = 0; i + 1 < points.Count; i++)
             {
@@ -115,14 +120,40 @@ namespace Fdp.Toolkit.Terrain
             var parts = new List<JsonObject>();
             for (int i = 0; i + 1 < points.Count; i++)
             {
-                bool wallA = i == 0 ? EndUnder(points[0]) && !openA : false, wallB = i + 2 == points.Count ? EndUnder(points[^1]) && !openB : false;
+                bool wallA = i == 0 ? EndUnder(points[0]) && !openA && !shaftA : false, wallB = i + 2 == points.Count ? EndUnder(points[^1]) && !openB && !shaftB : false;
                 parts.Add(Corridor(new CorridorSeg(points[i], points[i + 1], width, floor, headroom, wallA, wallB, key + "/" + i.ToString(System.Globalization.CultureInfo.InvariantCulture), TurnA: turn[i], TurnB: turn[i + 1])));
             }
+            if (shaftA) parts.Add(Shaft(key + "/shaft-a", points[0], Vector2.Normalize(points[0] - points[1]), floor, baseWorld));
+            if (shaftB) parts.Add(Shaft(key + "/shaft-b", points[^1], Vector2.Normalize(points[^1] - points[^2]), floor, baseWorld));
             return parts;
         }
 
-        /// <summary>The side dugout's measures (m): the passage's CLEAR width and the length of each stepped box past the doorway; the room's clear width (along the trench) and length (away from it).</summary>
-        public const float DugoutPassageWidth = 1.0f, DugoutBoxLength = 0.5f, DugoutRoomWidth = 4.0f, DugoutRoomLength = 3.0f;
+        /// <summary>⭐ CE-3722 — the ladder shaft's CLEAR size (m, square): room at its foot for the 0.6 m stand-off and a man turning off the tunnel.</summary>
+        public const float ShaftClear = 1.5f;
+
+        /// <summary>
+        /// ⭐ <c>CE-3722</c> (DESIGN_Link_Traversal §4a A, §5) — the SHAFT at a tunnel's end <paramref name="end"/>, going on along <paramref name="dir"/>: one corridor box <see cref="ShaftClear"/> square, no wall toward the tunnel, its floor the tunnel's
+        /// and its ceiling the HIGHEST ground under it and at the ladder's top (so the buried volume reaches the ground and the ground there is no floor: the hole is open to the sky, stage A's rule), its earth-cover rule waived (it is the mouth).
+        /// A TEMPLATE LADDER (<see cref="Fdp.Toolkit.Navigation.LadderLinks"/>) on its far wall's middle, the climber facing it: the foot 0.6 m in on the shaft's floor, the top 0.6 m out on the ground beyond.
+        /// ⚠ On a slope the top is the highest of that ground: where the ground beyond is lower, the link's top hangs over it.
+        /// </summary>
+        private static JsonObject Shaft(string label, Vector2 end, Vector2 dir, float floor, TerrainWorld baseWorld)
+        {
+            float wide = ShaftClear + CorridorWallThickness, len = ShaftClear + CorridorWallThickness * 0.5f;   // walls centred on the footprint's edges; the far wall's inner face ShaftClear from the tunnel's end
+            var perp = new Vector2(-dir.Y, dir.X);
+            var top = end + dir * (len + Fdp.Toolkit.Navigation.LadderLinks.StandOffM);
+            float rim = MathF.Max(HighestUnder(baseWorld, end - perp * (wide * 0.5f), dir, perp, len, wide), baseWorld.GroundHeightAt(top.X, top.Y));
+            var centre = end + dir * (len * 0.5f);
+            var feature = Corridor(new CorridorSeg(end, end + dir * len, ShaftClear, floor, Round(rim - floor), false, true, label, 0f, new[] { new Vector3(centre.X, centre.Y, wide) }));
+            var building = (JsonObject)feature["properties"]!["building"]!;
+            building["ladders"] = new JsonArray(new JsonObject { ["at"] = new JsonArray(Round(len), Round(wide * 0.5f)), ["facing"] = 0, ["from"] = 0, ["to"] = "roof" });
+            return feature;
+        }
+
+        /// <summary>The side dugout's measures (m): the passage's CLEAR width and the length of each stepped box past the doorway; the room's clear width (along the trench) and length (away from it).
+        /// ⭐ CE-3706 — the passage is 1.2 m (was 1.0): after the navmesh's 0.3 m agent erosion a 1.0 m passage keeps ~0.4 m, and on a trench DIAGONAL to the grid its walls rasterise as a voxel
+        /// staircase that shut it (📐 no route past the doorway at 10° / 33°); 1.2 m routes at every heading — the same rule as the underground post's stair (<see cref="PostStairWidth"/>, CE-3707).</summary>
+        public const float DugoutPassageWidth = 1.2f, DugoutBoxLength = 0.5f, DugoutRoomWidth = 4.0f, DugoutRoomLength = 3.0f;
 
         /// <summary>
         /// ⭐⭐ <c>CE-3602</c> (underground stage B2; 📄 DESIGN_Buried_Buildings_And_Moving_Rooms §6.1 AS BUILT) — the SIDE DUGOUT, rebuilt as BURIED corridor buildings (no carve, no thin roof): <paramref name="at"/> is a point ON a trench's line, <paramref name="headingDeg"/> the side it goes (compass, 0 = north).

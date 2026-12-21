@@ -6732,6 +6732,7 @@ graph TD
 | **B** | the editor's Brain-without-participant | ⭐ an explicit `offline` input to `BuildOrchestration` (skips the participant guard and DDS-only parts) — the editor is a one-node cluster by design (R-1043) | fake a participant — a lie in the composition |
 | **C** | the editor's frame order | ⭐ `HrotNodeContext.Tick` + `OrchestratorCore.Tick` appended; the slave leaves the kernel (`OrchestrationLogicPack`) | keep the editor's own loop — the CE-151 class of drift |
 | **D** | CGF's post-sim group | ⭐ `BuildsPostSimGroup` input (CGF false) until a capability needs it — a NECESSARY difference today (`CgfSubsystem.cs:943`) | build it and let it be empty — changes CGF's schedule for nothing |
+| ⭐ **D′** *(CE-3728, backend `2026-12-21`)* | a CAPABILITY's post-sim contribution on such a host | ⭐ the bootstrapper hands the capabilities NO post-simulation list (`null`) when `BuildsPostSimGroup` is false: an OPTIONAL contribution (`postSimulation?.Add`, the Interactions carry — a no-op on a node that moves no body) is not made; a REQUIRED one fails loudly at boot. 📐 Found by the cluster tier: CE-3719's carry in Interactions threw D's guard on the CGF node (every `--mode all` run) — the in-process rails (editor, SimHost) never compose CGF alone | a capability asking the node's role (the context does not carry it) · the carry back into the muscle pack (user `2026-12-20`: "keep it in Interactions") |
 
 ### Slices (one Sonnet task each, ≤ 15 min, in the main checkout)
 

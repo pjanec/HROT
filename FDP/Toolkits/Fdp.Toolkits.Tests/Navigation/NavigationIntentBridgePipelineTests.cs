@@ -363,7 +363,7 @@ namespace Fdp.Toolkit.Navigation.Tests
             var soldier = _repo.CreateEntity();
             _repo.AddComponent(soldier, new VehicleState());
             _repo.AddComponent(soldier, new VehicleParams { Class = VehicleClass.Pedestrian });
-            Assert.Equal(NavLayerMask.Infantry, NavLayerSelection.For(_repo, soldier, 0));
+            Assert.Equal((NavLayerMask)((uint)NavLayerMask.Infantry | NavLayerSelection.LadderModifier), NavLayerSelection.For(_repo, soldier, 0));   // ⭐ CE-3721 — a person may take ladders (LT-4)
 
             foreach (var cls in new[] { VehicleClass.PersonalCar, VehicleClass.Truck, VehicleClass.Tank })
             {

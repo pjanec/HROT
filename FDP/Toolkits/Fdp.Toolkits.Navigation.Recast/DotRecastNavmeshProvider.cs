@@ -107,6 +107,21 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
         public DoorAwareQueryFilter FilterFor(DoorStates? doors, bool tracked)
             => !tracked ? FilterFor(doors) : doors == null ? TrackedFilter : _workingTracked.Value!.JudgeBy(doors);
 
+        // ⭐ CE-3721 — one filter per combination of open link families (Jump 2 | Climb 4 | Ladder 8), made on the first ask, and its per-thread working copy
+        private readonly DoorAwareQueryFilter?[] _byLinks = new DoorAwareQueryFilter?[16];
+        private readonly ThreadLocal<DoorAwareQueryFilter>?[] _workingByLinks = new ThreadLocal<DoorAwareQueryFilter>?[16];
+        private DoorAwareQueryFilter MakeLinksFilter(int links)
+        {
+            lock (_byLinks)
+            {
+                if (_byLinks[links] is { } made) return made;
+                var f = Filter.WithLinks(links);
+                _workingByLinks[links] = new ThreadLocal<DoorAwareQueryFilter>(() => f.WorkingCopy());
+                Volatile.Write(ref _byLinks[links], f);
+                return f;
+            }
+        }
+
         // ⭐ CE-4621 MC-2a — one filter per quantised forest factor (NavLayerSelection's bits 9…12), made on the first ask, and its per-thread working copy
         private readonly DoorAwareQueryFilter?[] _byWoodsFactor = new DoorAwareQueryFilter?[16];
         private readonly ThreadLocal<DoorAwareQueryFilter>?[] _workingByWoodsFactor = new ThreadLocal<DoorAwareQueryFilter>?[16];
@@ -118,8 +133,13 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
             // ⭐ CE-4624 MS-T3 — the mover's SIDE rides in the mask (NavLayerSelection.SideBits): every working copy is judged by the doors AND that side's minefield knowledge
             byte side = NavLayerSelection.SidePlus1Of(layerMask);
             // ⭐ CE-4623 AB-6 — a JUMPER (always on the infantry layer, never tracked, no woods factor): the filter that includes the jump links
-            if ((layerMask & NavLayerSelection.ClimbModifier) != 0) return doors == null ? ClimbFilter : _workingClimb.Value!.JudgeBy(doors, side);   // ⭐ CE-13037 (V-2, VT-3) — allowed to climb: the climb links are open
-            if ((layerMask & NavLayerSelection.JumpModifier) != 0) return doors == null ? JumpFilter : _workingJump.Value!.JudgeBy(doors, side);
+            // ⭐ CE-3721 — the link families the mask OPENS (Jump for a jumper, Climb for a man allowed to climb — CE-13037 —, Ladder for every person): one filter per combination
+            int links = NavLayerSelection.LinkFlagsOf(layerMask);
+            if (links != 0)
+            {
+                var linked = Volatile.Read(ref _byLinks[links]) ?? MakeLinksFilter(links);
+                return doors == null ? linked : _workingByLinks[links]!.Value!.JudgeBy(doors, side);
+            }
             uint q = (layerMask & NavLayerSelection.WoodsFactorMask) >> NavLayerSelection.WoodsFactorShift;
             if (q == 0)
             {
@@ -441,6 +461,18 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
     }
 
     // ⭐ CE-3427 — the navmesh's cost per query kind (docs/DESIGN_Scale_Rig.md §6)
+    /// <summary>⭐ CE-3720 / CE-3721 — the crossing kind of the off-mesh connection <paramref name="linkRef"/>, from its flag: a CLIMB (an earthwork's edge,
+    /// <c>ClimbLinks</c>), a LADDER (<c>LadderLinks</c>), else a jump.</summary>
+    private static TraversalKind LinkKindOf(DtNavMesh nav, long linkRef)
+    {
+        if (linkRef == 0) return TraversalKind.Jump;
+        nav.GetTileAndPolyByRefUnsafe(linkRef, out _, out var poly);
+        if (poly == null) return TraversalKind.Jump;
+        if ((poly.flags & Fdp.Toolkit.Navigation.NavPolyFlags.Climb) != 0) return TraversalKind.Climb;
+        if ((poly.flags & Fdp.Toolkit.Navigation.NavPolyFlags.Ladder) != 0) return TraversalKind.Ladder;
+        return TraversalKind.Jump;
+    }
+
     private static readonly int S_Sample = Fdp.Toolkit.Diagnostics.QueryTimings.Slot("nav.SampleNavmeshPoints");
     private static readonly int S_PathCosts = Fdp.Toolkit.Diagnostics.QueryTimings.Slot("nav.PathCosts");
     private static readonly int S_PlanPath = Fdp.Toolkit.Diagnostics.QueryTimings.Slot("nav.PlanPath");
@@ -740,8 +772,10 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
                     Position  = ToVector3(straightBuf[i].pos),
                     // ⭐ Stage 5c — a corner on a doorway polygon is a door crossing (N4: carried to the agent in 5d)
                     // ⭐ CE-4623 AB-6 — a point where the corridor takes an off-mesh JUMP link is a jump waypoint
+                    // ⭐ CE-13062 (V-trench VT-11) — and one whose link is a CLIMB (an earthwork's edge, NavPolyFlags.Climb) is a climb waypoint: the walker runs the climb there
                     Traversal = filter.DoorOf(straightBuf[i].refs) >= 0 ? TraversalKind.Door
-                        : (straightBuf[i].flags & DtStraightPathFlags.DT_STRAIGHTPATH_OFFMESH_CONNECTION) != 0 ? TraversalKind.Jump : TraversalKind.Walk,
+                        : (straightBuf[i].flags & DtStraightPathFlags.DT_STRAIGHTPATH_OFFMESH_CONNECTION) != 0
+                            ? LinkKindOf(ls.NavMesh, straightBuf[i].refs) : TraversalKind.Walk,
                 };
             }
             return count;

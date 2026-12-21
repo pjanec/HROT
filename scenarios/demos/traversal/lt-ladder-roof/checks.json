@@ -1,0 +1,88 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - link traversal (DESIGN_Link_Traversal section 5). R-3130: realism rows strict, outcome rows do not block a behaviour change.",
+ "runFor": 60,
+ "golden": false,
+ "expect": [
+  {
+   "name": "(F1) Blue Climber reaches the roof's middle (604, 63) within 1 m before 40 s",
+   "on": "near",
+   "who": "Blue Climber",
+   "point": [
+    604,
+    63,
+    8.0
+   ],
+   "within": 1.0,
+   "before": 40
+  },
+  {
+   "name": "(F1b) and he is UP there: above 7.5 m at the end (`near` is 2-D, CE-3712)",
+   "on": "field",
+   "who": "Blue Climber",
+   "path": "SimTransform.Position.2",
+   "op": ">",
+   "value": 7.5,
+   "atEnd": true
+  },
+  {
+   "name": "(R1) Blue Climber is UPRIGHT on the ladder (facing the rungs, never crouched or lying on it): on the rungs' line between 3.0 and 7.0 m he is standing",
+   "never": {
+    "on": "field",
+    "who": "Blue Climber",
+    "path": "StanceStatus.CurrentStance",
+    "op": "!=",
+    "value": "Standing",
+    "also": [
+     {
+      "path": "SimTransform.Position.0",
+      "op": ">",
+      "value": 607.9
+     },
+     {
+      "path": "SimTransform.Position.0",
+      "op": "<",
+      "value": 608.5
+     },
+     {
+      "path": "SimTransform.Position.1",
+      "op": ">",
+      "value": 62.5
+     },
+     {
+      "path": "SimTransform.Position.1",
+      "op": "<",
+      "value": 63.5
+     },
+     {
+      "path": "SimTransform.Position.2",
+      "op": ">",
+      "value": 3.0
+     },
+     {
+      "path": "SimTransform.Position.2",
+      "op": "<",
+      "value": 7.0
+     }
+    ]
+   }
+  },
+  {
+   "name": "(R2) Blue Climber never sinks below the ground (below 1.8 m)",
+   "never": {
+    "on": "field",
+    "who": "Blue Climber",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": 1.8
+   }
+  },
+  {
+   "name": "(R3) Blue Climber is SEEN on the ladder: his crossing (LinkTraversal, kind Ladder) is on the node the verifier reads \u2014 in the cluster tier that is another node than the one moving him (CE-3725, LT-8: the crossing replicated)",
+   "on": "field",
+   "who": "Blue Climber",
+   "path": "LinkTraversal.Kind",
+   "op": "==",
+   "value": "Ladder"
+  }
+ ]
+}

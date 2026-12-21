@@ -1,0 +1,112 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "city-battle",
+  "description": "What: a man CLIMBS OUT of a V trench (CE-3720; docs/designs/motion-models/DESIGN_Link_Traversal.md; V-trench VT-11, VT-17). On city-battle's open ground (2.0 m) a straight 40 m V trench along y = 100 from x 600 to 640, its board floor at 0.5 m. Blue Climber stands on the boards at (620, 100) and is ordered (Order.Move) to (620, 106) on the ground beside it. \u26a0 Test set-up: his NavAgentProfile opens the climb links (Infantry | ClimbModifier) - in play the brain opens them per move (behaviors' CE-13040). Judge: (F1) he is on the ground at (620, 106) - within 1 m - before 20 s, (F1b) at the ground's height at the end; (R1) he is never upright on the trench's edge (the climb rolls him over the lip low); (R2) never under the boards."
+ },
+ "entities": {
+  "f3720000-0000-4000-8000-000000000001": {
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "TerrainFeature": {
+    "Kind": 13,
+    "Template": "ditch",
+    "HeadingDeg": 0,
+    "Pad": 0,
+    "Seed": 372001
+   },
+   "SimTransform": {
+    "Position": [
+     600,
+     100,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EditablePolyline": {
+    "Points": [
+     {
+      "X": 0,
+      "Y": 0
+     },
+     {
+      "X": 40,
+      "Y": 0
+     }
+    ],
+    "Version": 0
+   },
+   "EntityInfo": {
+    "Name": "Trench",
+    "ForceId": "Neutral"
+   }
+  },
+  "f3720000-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     620,
+     100,
+     0.5
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Climber",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "f3720000-0000-4000-8000-000000000912",
+       "executingEngine": "",
+       "behaviorName": "Order.Move",
+       "behaviorParams": {
+        "Location": [
+         620,
+         106,
+         2.0
+        ],
+        "Speed": 1.5,
+        "ArrivalRadius": 0,
+        "RoadUse": "Unspecified",
+        "Lights": "Unset"
+       },
+       "triggers": []
+      }
+     ]
+    }
+   },
+   "NavAgentProfile": {
+    "PreferredLayerMask": 524289,
+    "AgentRadius": 0.3,
+    "AgentHeight": 1.8,
+    "MaxSlopeDeg": 45,
+    "MobilityProfile": 0
+   }
+  }
+ }
+}
