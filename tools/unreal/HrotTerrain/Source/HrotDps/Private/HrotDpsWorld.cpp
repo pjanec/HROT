@@ -1422,6 +1422,8 @@ void UHrotDpsWorld::OnPersonState(const FHrotDpsSample& S)
 	P.StanceChangedAt = D.StanceChangedAt; P.StanceSeconds = D.StanceSeconds;
 	P.Posture = uint8(D.Posture); P.Held = uint8(D.Held); P.Injury = uint8(D.Injury); P.Gesture = uint8(D.Gesture);
 	P.bInSeat = D.SeatVehicleId != 0; P.bSeatExposed = D.SeatExposed && !E.bNoDrawnSeat;   // live 2026-12-11: no drawn seat for him ⇒ inside (UpdateRiding)
+	if (D.Swimming != P.bSwimming) { Count(D.Swimming ? TEXT("swimming: in") : TEXT("swimming: out")); UE_LOG(LogHrotDpsWorld, Display, TEXT("swimming: person %d %s"), D.EntityId, D.Swimming ? TEXT("in the water") : TEXT("out of it")); }
+	P.bSwimming = D.Swimming;   // U-43 (DD-045 §10)
 	{   // U-42 (DD-045): his crossing - the guide: take the FIRST LinkStart of a crossing (it may differ by float rounding between samples)
 		const uint8 K = uint8(D.LinkKind);
 		const FVector3d From(D.LinkFrom.X, D.LinkFrom.Y, D.LinkFrom.Z), To(D.LinkTo.X, D.LinkTo.Y, D.LinkTo.Z);
@@ -1661,9 +1663,15 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 	else St->BaseTimeForced = -1.f;
 	// ⚠ measured live: moving the LEADER mesh alone left the body in the air - the soldier's outfit parts copy its pose but keep their own
 	// place - so the drop goes onto the whole actor, in Place() (E.CrossDrop), measured here from the posed bones
-	if (USkeletalMeshComponent* Lead = (bClimb || E.CrossDrop != 0.f) ? St->FindLeader() : nullptr)   // only around a climb (no per-frame churn otherwise)
+	const bool bSwim = L.bSwimming;
+	if (USkeletalMeshComponent* Lead = (bClimb || bSwim || E.CrossDrop != 0.f) ? St->FindLeader() : nullptr)   // only around a climb / a swim (no per-frame churn otherwise)
 	{
 		float Want = 0.f;
+		if (bSwim && Lead->GetBoneIndex(TEXT("head")) != INDEX_NONE)   // U-43 (the DPS guide): his HEAD at the entity's z - the water's surface, waves included
+		{
+			const double Surface = HrotDpsMotion::ToUnreal(E.Shown.P, OriginCm).Z;
+			Want = FMath::Clamp(float(E.CrossDrop - (Lead->GetBoneLocation(TEXT("head"), EBoneSpaces::WorldSpace).Z - Surface - 6.0)), -220.f, 30.f);   // the head's centre 6 cm above
+		}
 		if (bClimb)
 		{
 			const double Ground = HrotDpsMotion::ToUnreal(E.Shown.P, OriginCm).Z;
@@ -1680,7 +1688,7 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 			UE_LOG(LogHrotDpsWorld, Display, TEXT("climb drawn: person %d sim %.3f progress %.2f clip %s forced %.2f drop %.0f cm (want %.0f) dt %.3f"), int32(EntityOfActor(A)), SimNow, L.CrossProgress,
 				St->BaseAnim ? *St->BaseAnim->GetName() : TEXT("-"), St->BaseTimeForced, E.CrossDrop, Want, Dt);
 		}
-		if (!bClimb && FMath::Abs(E.CrossDrop) < 0.5f) E.CrossDrop = 0.f;   // back on his own feet: done
+		if (!bClimb && !bSwim && FMath::Abs(E.CrossDrop) < 0.5f) E.CrossDrop = 0.f;   // back on his own feet: done
 	}
 	const bool bHide = L.bHidden && !E.bRiding;   // a rider is in an open seat: seen
 	if (A->IsHidden() != bHide) A->SetActorHiddenInGame(bHide);

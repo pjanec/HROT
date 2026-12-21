@@ -1134,11 +1134,21 @@ formula evaluated from the weather row; nothing per frame crosses the wire, and 
 | ⛔ HROT's data vs the intent | the stance right after a climb-out arrives STANDING (he walks off upright) where R-2177 says crouched / prone ⇒ [NOTE_UnrealIg_To_Backend_Climb_Out_Low](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Climb_Out_Low.md) |
 | fallback | no clip ⇒ `Unarmed.Stand.Idle` (ladder), `Rifle.Crouch.Idle` (lip) |
 
-## ⭐ U-43 Swimming — clips ready, waiting for HROT's state *(unreal-ig, `2026-12-21`; build-state: DESIGN)*
+## ⭐ U-43 Swimming — drawn from HROT's flag; a swimmer's ORDER is blocked in HROT *(unreal-ig, `2026-12-21`; build-state: BUILT)*
 
-🔒 User `2026-12-21`: *"i also added swimming animation and treading water as we need swimming for soldiers"*. Kit roles `Swim.Move` / `Swim.Tread`
-are built. ⛔ HROT has no swim state yet (DESIGN_Water_And_Boats §5: depth > ~1.2 m, 0.7 m/s, head on the surface) and ⛔ the client does not infer
-it from a height (the client never masks or guesses HROT's state) ⇒ asked in [NOTE_UnrealIg_To_Backend_Swimming_And_Boats](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Swimming_And_Boats.md).
+🔒 User `2026-12-21`: *"i also added swimming animation and treading water as we need swimming for soldiers"* · *"hrot has some swimming stuff for you"*.
+
+| | as built |
+|---|---|
+| the state | `PersonState.Swimming` (gateway T-109, HROT `StanceStatus.Swimming`, CE-13095) → `FIn.bSwimming` → `FLook.bSwimming`; a log line on each change |
+| the clip | `Swim.Move` when his speed > 0.25 m/s, else `Swim.Tread` (both loop); fallbacks `Swim.Move` → `Swim.Tread` → `Unarmed.Stand.Idle`; ⛔ no weapon drawn |
+| the height | HROT's z is the water surface (waves included) ⇒ the body is lowered so the HEAD bone sits 6 cm above it |
+| wading | nothing new — HROT walks him on the bed, `Swimming` false |
+
+✅ Measured live (`ig-swim-ashore`, coast): the flag arrives, Treading Water plays, head at the surface, no rifle.
+⛔ **The swim stroke, the wade and the walk out are not yet seen:** HROT fails a move order given in deep water (`FailedUnreachable` at route
+planning, 0.55 s) — reported in [NOTE_UnrealIg_To_Backend_Swim_Order_Unreachable](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Swim_Order_Unreachable.md) (CE-12032).
+⛔ The client never infers swimming from a height (it never masks or guesses HROT's state).
 
 ## ⭐ Filming terrains — `demo-city-green`: parks, paths and greenery as HROT data *(unreal-ig, `2026-12-11`; build-state: BUILT)*
 
