@@ -5,7 +5,11 @@ using Fdp.Toolkit.Terrain;
 namespace Hrot.Terrain.Import;
 
 /// <summary>A water body as the importer writes it: its ring (terrain-local), its kind, the still level it took and an authored depth / slope (NaN ⇒ the kind's default).</summary>
-internal sealed record WorldWater(IReadOnlyList<(double X, double Y)> Ring, string? Kind, float Level, float Depth, float Slope);
+internal sealed record WorldWater(IReadOnlyList<(double X, double Y)> Ring, string? Kind, float Level, float Depth, float Slope)
+{
+    /// <summary>⭐ CE-5069 — the bodies that were ONE water (an overlap that could not be unioned): they share the level of the group's largest. −1 = none.</summary>
+    public int Group { get; init; } = -1;
+}
 
 /// <summary>
 /// ⭐⭐ <c>CE-13092</c> (NV-6, 📄 docs/designs/naval/DESIGN_Water_And_Boats.md §3a) — the BED is carved into the ground heights at import (user,
@@ -28,7 +32,7 @@ internal static class WaterBedCarver
 {
     /// <summary>Posts this far (m) from the polygon's edge are its INTERIOR: the sample that tells how high the wet ground stands above the level.</summary>
     public const float InteriorMetres = 25f;
-    /// <summary>The bank's cut slope (rise per metre from the waterline).</summary>
+    /// <summary>The bank's cut slope (rise per metre from the waterline) — and the steepest the ground may fall from the polygon's EDGE into the water.</summary>
     public const float BankSlope = 1f;
 
     public static List<WorldWater> Carve(float[] posts, int cols, int rows, IReadOnlyList<WorldWater> water, bool[]? roadLock, ImportReport rep)
@@ -37,6 +41,10 @@ internal static class WaterBedCarver
         var ground = new TerrainHeightGrid(Vector2.Zero, 1f, cols, rows, posts);   // the final dry ground (it reads the array the carve then lowers)
         var levels = new List<WorldWater>(merged.Count);
         foreach (var body in merged) levels.Add(body with { Level = LevelOf(body, ground) });   // ALL levels first: a carve never moves another body's bank
+        // ⭐ CE-5069 — one water, one level: the members of a group take the level of its largest (the first member Merge emits)
+        for (int i = 0; i < levels.Count; i++)
+            if (levels[i].Group >= 0 && !float.IsFinite(merged[i].Level))
+                levels[i] = levels[i] with { Level = levels.First(l => l.Group == levels[i].Group).Level };
         for (int b = 0; b < levels.Count; b++)
         {
             var body = levels[b];
@@ -71,7 +79,22 @@ internal static class WaterBedCarver
             var members = group.ToList();
             if (members.Count == 1) { result.Add(water[members[0]]); continue; }
             var union = Clipper.Union(new PathsD(members.Select(i => paths[i])), new PathsD(), FillRule.NonZero, 2);
-            if (union.Count != 1) { rep.WaterOverlapsKept++; foreach (int i in members) result.Add(water[i]); continue; }
+            if (union.Count != 1)
+            {
+                // ⭐ CE-5069 — not one simple ring (a loop round an island, a gap): the LARGEST keeps its shape, the others lose the overlap (a difference), and all
+                //   of them share one level (Group) — one water still, never two sheets one over the other
+                rep.WaterOverlapsSplit++;
+                int big = members.OrderByDescending(i => Math.Abs(Clipper.Area(paths[i]))).First();
+                int gid = result.Count;
+                result.Add(water[big] with { Group = gid });
+                foreach (int i in members.Where(i => i != big))
+                    foreach (var part in Clipper.Difference(new PathsD { paths[i] }, new PathsD { paths[big] }, FillRule.NonZero, 2))
+                    {
+                        if (Clipper.Area(part) <= 1.0) continue;   // a sliver, or a hole the difference left (an island inside it)
+                        result.Add(water[i] with { Ring = part.Select(p => (Math.Round(p.x, 3), Math.Round(p.y, 3))).ToList(), Group = gid });
+                    }
+                continue;
+            }
             var largest = members.OrderByDescending(i => Math.Abs(Clipper.Area(paths[i]))).First();
             var ring = union[0];
             if (Clipper.Area(ring) < 0) ring.Reverse();   // counter-clockwise, the input set's rule
@@ -141,7 +164,7 @@ internal static class WaterBedCarver
         }
 
         // ② the distance to the polygon's EDGE ⇒ its interior ⇒ the wet threshold ⇒ which posts are WET (the rest inside are bank)
-        var edge = Chamfer(w, h, i => inside[i]);
+        var (edge, edgeHeight) = Chamfer(w, h, i => inside[i], i => posts[Post(i)]);
         var interior = new List<float>(); var all = new List<float>();
         for (long i = 0; i < cells; i++)
         {
@@ -155,8 +178,8 @@ internal static class WaterBedCarver
         for (long i = 0; i < cells; i++) wet[i] = inside[i] && posts[Post(i)] - body.Level <= wetAbove;
 
         // ③ the bed: each wet post at level − depth(distance to the bank or the edge); ④ the bank near the water cut to a 1 : 1 slope up from the waterline
-        var shore = Chamfer(w, h, i => wet[i]);
-        var fromWater = Chamfer(w, h, i => !wet[i]);   // a bank post's distance to the nearest WET post (⛔ not to the polygon's edge: that would cut a new wall there)
+        var (shore, _) = Chamfer(w, h, i => wet[i], null);
+        var (fromWater, _) = Chamfer(w, h, i => !wet[i], null);   // a bank post's distance to the nearest WET post (⛔ not to the polygon's edge: that would cut a new wall there)
         int carved = 0;
         for (long i = 0; i < cells; i++)
         {
@@ -167,29 +190,46 @@ internal static class WaterBedCarver
             float target = wet[i]
                 ? body.Level - WaterBed.DepthAt(body.Kind, body.Depth, body.Slope, shore[i])
                 : body.Level + BankSlope * fromWater[i];
+            // ⭐ CE-5069 — never steeper than 1 : 1 down from the ground just outside the polygon (the outside is never carved): no step at the polygon's edge
+            //   (📐 Štěchovice's hill lakes: their level sits at the lowest rim, the rest of the rim up to 2 m higher — a 1–2 m step where the wet posts met it)
+            if (body.Kind != WaterBed.Sea) target = MathF.Max(target, edgeHeight![i] - BankSlope * edge[i]);
             if (target < posts[post]) { posts[post] = target; carved++; }
         }
         return carved;
     }
 
-    /// <summary>A two-pass chamfer (1, √2): each cell where <paramref name="member"/> holds gets its distance (m) to the nearest cell where it does not; others 0.</summary>
-    private static float[] Chamfer(int w, int h, Func<long, bool> member)
+    /// <summary>
+    /// A two-pass chamfer (1, √2): each cell where <paramref name="member"/> holds gets its distance (m) to the nearest cell where it does not (others 0) — and,
+    /// when <paramref name="value"/> is given, that nearest cell's value carried along (null otherwise).
+    /// </summary>
+    private static (float[] Distance, float[]? Source) Chamfer(int w, int h, Func<long, bool> member, Func<long, float>? value)
     {
         const float D1 = 1f, D2 = 1.41421356f;
         var d = new float[(long)w * h];
-        for (long i = 0; i < d.Length; i++) d[i] = member(i) ? float.PositiveInfinity : 0f;
+        float[]? src = value == null ? null : new float[d.Length];
+        for (long i = 0; i < d.Length; i++)
+        {
+            bool m = member(i);
+            d[i] = m ? float.PositiveInfinity : 0f;
+            if (src != null) src[i] = m ? float.NaN : value!(i);
+        }
+        void Take(long i, long from, float step, ref float v)
+        {
+            float c = d[from] + step;
+            if (c < v) { v = c; if (src != null) src[i] = src[from]; }
+        }
         for (int y = 0; y < h; y++)
             for (int x = 0; x < w; x++)
             {
                 long i = (long)y * w + x;
                 if (d[i] == 0f) continue;
                 float v = d[i];
-                if (x > 0) v = MathF.Min(v, d[i - 1] + D1);
+                if (x > 0) Take(i, i - 1, D1, ref v);
                 if (y > 0)
                 {
-                    v = MathF.Min(v, d[i - w] + D1);
-                    if (x > 0) v = MathF.Min(v, d[i - w - 1] + D2);
-                    if (x + 1 < w) v = MathF.Min(v, d[i - w + 1] + D2);
+                    Take(i, i - w, D1, ref v);
+                    if (x > 0) Take(i, i - w - 1, D2, ref v);
+                    if (x + 1 < w) Take(i, i - w + 1, D2, ref v);
                 }
                 d[i] = v;
             }
@@ -199,15 +239,15 @@ internal static class WaterBedCarver
                 long i = (long)y * w + x;
                 if (d[i] == 0f) continue;
                 float v = d[i];
-                if (x + 1 < w) v = MathF.Min(v, d[i + 1] + D1);
+                if (x + 1 < w) Take(i, i + 1, D1, ref v);
                 if (y + 1 < h)
                 {
-                    v = MathF.Min(v, d[i + w] + D1);
-                    if (x + 1 < w) v = MathF.Min(v, d[i + w + 1] + D2);
-                    if (x > 0) v = MathF.Min(v, d[i + w - 1] + D2);
+                    Take(i, i + w, D1, ref v);
+                    if (x + 1 < w) Take(i, i + w + 1, D2, ref v);
+                    if (x > 0) Take(i, i + w - 1, D2, ref v);
                 }
                 d[i] = v;
             }
-        return d;
+        return (d, src);
     }
 }
