@@ -18,7 +18,7 @@ provide their own fixes and features which unlocks what you need."*
 |---|---|---|
 | 1 | CE-13078 — a drone clears a house (`RoomOrder` flyer + `DroneClearBuilding`) | ✅ built — rails 600/600 (squad, drone, air attack; parallel checks), survey 57/57; mutants red |
 | 2 | CE-13079 — `ClearBuildingPlay` sends its drone first | ✅ built (same gates) |
-| 3 | CE-13080 — the indoor drone scenarios | in progress — each drone names a drone-team post (a station-less drone has no link, CE-13077) |
+| 3 | CE-13080 — the indoor drone scenarios | ⚠ strike ✅ · drone-first ✅ · look: all rows but (4) (backend: flying DOWN a stair lands the drone — NOTE) · radio ✅ |
 | 4 | CE-13015 row 3 — B Team Leader upright crossing the open ground (front-trench-occupy) | queued |
 | 5 | CE-13034 — what an FPV picks first | ✅ built — `DroneTargets.IsDroneCell` ×3 (post / jammer), rail `CE13034_*` |
 | 6 | CE-13032 — the FPV hunt | ✅ built — `DroneFpvHunt` (Transit · Search · Pursue/Dive via the ONE attack · Loiter · Bait), rails `CE13032_*` ×3 |
@@ -27,6 +27,9 @@ provide their own fixes and features which unlocks what you need."*
 | 9 | CE-13033 — the bomber raid | ✅ built — `DroneBomberRaid` (still targets, drops until the rack is empty, home to re-arm), rail `CE13033_*` |
 | 10 | CE-13081 — the FPV-vs-rifles calibration | queued |
 | 11 | CE-2597 rest — the Orbit Truck survives the UH-60's door guns | queued |
+| 12 | CE-13085 — the drone strike play (DW-20…22) — added: CE-13089 needs it | queued |
+| 13 | CE-13086 — the control model's reads (DW-23, DW-25) | queued |
+| 14 | CE-13089 — `SwarmDefendArea` + the launcher's Defend (backend's NOTE, launch platforms built) | queued |
 
 ## Blockers and decisions for the user
 
@@ -51,3 +54,4 @@ is cosmetic. Reply "approved" (or change ①) and it is built next.
 | when (UTC) | merged | notes to behaviors |
 |---|---|---|
 | 21:05 | backend `b12d706ff6`, coordinator, unreal-ig | indoor flight built (CE-13076), the radio on the muscle (CE-13077), the grazing round (CE-3744) |
+| 22:30 | backend `8f43d649be` → CE-3770, CE-13090 | the RadioLinkSystem tick mode (the same fix as ours, taken theirs); launch platforms built — CE-13089's Defend moved to behaviors |

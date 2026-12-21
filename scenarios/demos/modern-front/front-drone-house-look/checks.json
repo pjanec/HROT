@@ -1,0 +1,97 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 CE-13080 (docs/designs/modern-front/DESIGN_Drone_War_Behaviours.md \u00a713.7): the drone in a house, DroneClearBuilding (CE-13078). Its link station is a drone-team post (DroneHqLink): a drone with no station has no link (CE-13077).",
+ "runFor": 150,
+ "golden": false,
+ "anchors": {
+  "upstairs": {
+   "on": "near",
+   "who": "Drone",
+   "point": [
+    104,
+    104,
+    4.5
+   ],
+   "within": 4.5,
+   "dz": 1.5
+  }
+ },
+ "expect": [
+  {
+   "name": "it enters by the open back door (the front is locked, the windows glazed)",
+   "on": "near",
+   "who": "Drone",
+   "point": [
+    107.85,
+    108.3,
+    1.5
+   ],
+   "within": 1.5,
+   "dz": 1.5
+  },
+  {
+   "name": "(2) it looks into the east room (the stair room)",
+   "on": "near",
+   "who": "Drone",
+   "point": [
+    107.5,
+    104,
+    1.5
+   ],
+   "within": 2.5,
+   "dz": 1.5
+  },
+  {
+   "name": "(2) it looks into the west room, through the open hall door",
+   "on": "near",
+   "who": "Drone",
+   "point": [
+    102.5,
+    104,
+    1.5
+   ],
+   "within": 2.5,
+   "dz": 1.5
+  },
+  {
+   "name": "(2) it looks into the upper room, up the stair",
+   "on": "near",
+   "who": "Drone",
+   "point": [
+    104,
+    104,
+    4.5
+   ],
+   "within": 4.5,
+   "dz": 1.5
+  },
+  {
+   "name": "(3) it sees the enemy in the upper room",
+   "on": "perceives",
+   "who": "Drone",
+   "truth": "Enemy",
+   "metric": "matched",
+   "op": ">",
+   "value": 0
+  },
+  {
+   "name": "(4) it comes back out by the back door after the upper room (red until the motion node flies DOWN a stair: NOTE_Behaviors_To_Backend_Indoor_Flight_Stair_And_Landing)",
+   "on": "near",
+   "who": "Drone",
+   "point": [
+    107.85,
+    111,
+    2
+   ],
+   "within": 3,
+   "after": "upstairs"
+  },
+  {
+   "name": "(5) it never breaks a window",
+   "never": {
+    "on": "window",
+    "building": "House A",
+    "is": "broken"
+   }
+  }
+ ]
+}

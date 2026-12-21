@@ -1,0 +1,52 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 CE-13080 (docs/designs/modern-front/DESIGN_Drone_War_Behaviours.md \u00a713.7): the drone in a house, DroneClearBuilding (CE-13078). Its link station is a drone-team post (DroneHqLink): a drone with no station has no link (CE-13077). The radio case: R-4403 share 0 as front-radio-vs-jammer.",
+ "runFor": 90,
+ "golden": false,
+ "expect": [
+  {
+   "name": "(1) the link holds in the open at the start",
+   "on": "field",
+   "who": "Drone",
+   "path": "RadioLink.Lost",
+   "op": "==",
+   "value": 0,
+   "before": 5
+  },
+  {
+   "name": "(2) the link is lost at the house (after the first 5 s: at its spawn the drone reads lost for one tick, before its post exists)",
+   "on": "field",
+   "who": "Drone",
+   "path": "RadioLink.Lost",
+   "op": "==",
+   "value": 1,
+   "after": 5
+  },
+  {
+   "name": "(3) it never reaches the upper room",
+   "never": {
+    "on": "near",
+    "who": "Drone",
+    "point": [
+     104,
+     104,
+     4.5
+    ],
+    "within": 4.5,
+    "dz": 1.5
+   }
+  },
+  {
+   "name": "(4) it comes down where it lost the link, by the house (a point move to the ground holds a rotorcraft at its hover height, ~2 m: NOTE_Behaviors_To_Backend_Indoor_Flight_Stair_And_Landing)",
+   "on": "near",
+   "who": "Drone",
+   "point": [
+    105,
+    104,
+    0
+   ],
+   "within": 12,
+   "dz": 2.5,
+   "atEnd": true
+  }
+ ]
+}
