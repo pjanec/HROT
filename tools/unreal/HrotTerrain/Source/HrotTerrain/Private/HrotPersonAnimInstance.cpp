@@ -424,7 +424,7 @@ void UHrotPersonAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 		{
 			NewBase = St->BaseAnim; NewUpper = St->UpperAnim; bBaseLoops = St->bBaseLoops; ActionAnim = St->ActionAnim; UpperRootBone = St->UpperRootBone;
 			ActionTime = St->ActionTime; ActionWeight = St->ActionWeight; AimYaw = St->AimYaw; AimPitch = St->AimPitch;
-			PlayRate = St->PlayRate; TimeOffset = St->TimeOffset; BlendTime = St->BlendTime; AimTurnRate = St->AimTurnRate;
+			PlayRate = St->PlayRate; TimeOffset = St->TimeOffset; BlendTime = St->BlendTime; AimTurnRate = St->AimTurnRate; BaseTimeForced = St->BaseTimeForced;
 		}
 	const float Dt = DeltaSeconds * PlayRate;
 	const bool bFirst = !bStarted;
@@ -451,6 +451,7 @@ void UHrotPersonAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	if (bFirst) { BaseTime = bBaseLoops ? TimeOffset : 0.f; UpperTime = TimeOffset; AimYawNow = AimYaw; AimPitchNow = AimPitch; }
 	BaseTime = bBaseLoops ? Wrap(BaseTime + Dt, BaseAnim)
 	                      : FMath::Min(BaseTime + Dt, BaseAnim ? (float)BaseAnim->GetPlayLength() - 1.e-3f : 0.f);   // held at its end
+	if (BaseTimeForced >= 0.f && BaseAnim) BaseTime = FMath::Min(BaseTimeForced, (float)BaseAnim->GetPlayLength() - 1.e-3f);   // U-42: a crossing's own timeline
 	UpperTime = Wrap(UpperTime + Dt, UpperAnim);
 	PrevBaseTime = Wrap(PrevBaseTime + Dt, PrevBaseAnim);
 	PrevUpperTime = Wrap(PrevUpperTime + Dt, PrevUpperAnim);

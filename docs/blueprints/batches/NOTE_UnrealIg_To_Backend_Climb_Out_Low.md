@@ -32,6 +32,22 @@ Crouched during it) — ⛔ but the moment it ends `Stance` is **Standing** and 
 Per R-2177 a quiet climb ends **crouched**, a threatened one **prone**; nothing in this scene asks for standing. ⚠ We expect this is CE-13040
 (behaviors: the brain's stance request on the move) not being in yet — the test's `Order.Move` carries no stance, so the default (standing) wins.
 
+### ⛔ Measured on the wire — the crossing itself (`2026-12-21`, the client's own log of every `PersonState` crossing sample)
+
+```
+crossing: person 1001 kind 2 (Climb) from (620.67, 100.11, 0.50) to (621.25, 101.60, 2.20) start 1.64 duration 2.50, stance 0 target 0
+crossing: person 1001 kind 0 (Walk)  ... (the end)                                                                    stance 0 target 0
+```
+
+| field | sent | expected (VT-17) |
+|---|---|---|
+| `Stance` / `TargetStance` DURING the climb | ⛔ **0 Standing / 0 Standing** | ⭐ Crouched (the profile *"keeps him crouched … for the whole crossing"* — the DPS guide; VT-17 *"crouch height"*), `TargetStance` = the end stance (#2 below) |
+| `LinkTo` | ⛔ 1.6 m from `LinkFrom` (plan), at the LIP (y 101.60 for a trench along y = 100) | ⭐ a body length beyond the lip (#4 below), so the roll ends with him on the surface |
+| `Stance` after | ⛔ 0 Standing (he walks off upright) | ⭐ crouched (quiet) / prone (threatened) — #1 |
+
+⇒ the IG today draws its OWN low pose for the whole climb (the kind decides it, not the stance) — but the moment the crossing ends HROT's Standing takes
+over and he stands up AT the lip, fully exposed.
+
 ## Asked (leans — yours to decide)
 
 | # | expected on the wire | lean |

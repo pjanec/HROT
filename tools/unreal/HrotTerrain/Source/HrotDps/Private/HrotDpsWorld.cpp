@@ -1427,6 +1427,9 @@ void UHrotDpsWorld::OnPersonState(const FHrotDpsSample& S)
 		const FVector3d From(D.LinkFrom.X, D.LinkFrom.Y, D.LinkFrom.Z), To(D.LinkTo.X, D.LinkTo.Y, D.LinkTo.Z);
 		const bool bSame = K == P.LinkKind && From.Equals(P.LinkFrom, 1e-3) && To.Equals(P.LinkTo, 1e-3) && FMath::IsNearlyEqual(D.LinkDuration, P.LinkDuration, 1e-3f);
 		if (!bSame || K == 0) { P.LinkStart = D.LinkStart; if (K != 0) Count(K == HrotDpsPeople::LinkLadder ? TEXT("crossing: ladder") : TEXT("crossing: climb")); }
+		if (!bSame)   // one line per crossing (its start and its end): what HROT sent - the IG draws from exactly this
+			UE_LOG(LogHrotDpsWorld, Display, TEXT("crossing: person %d kind %d from (%.2f, %.2f, %.2f) to (%.2f, %.2f, %.2f) start %.2f duration %.2f, stance %d target %d"),
+				D.EntityId, int32(K), From.X, From.Y, From.Z, To.X, To.Y, To.Z, D.LinkStart, D.LinkDuration, int32(D.Stance), int32(D.TargetStance));
 		P.LinkKind = K; P.LinkFrom = From; P.LinkTo = To; P.LinkDuration = D.LinkDuration;
 	}
 	E.ActiveSlot = D.ActiveSlot;
@@ -1626,6 +1629,58 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 			if (E.MeshYaw != 0) R = R * FQuat(FVector::UpVector, FMath::DegreesToRadians(E.MeshYaw));
 			A->SetActorRotation(R);
 		}
+	}
+	// U-42 (user: "the guy is meant to be crawling on the ground surface on top of the trench ... should not draw himself upright"): a CLIMB plays
+	// its clip on HROT's own timeline - out: the push up on the lip while HROT raises him (the first 70%, DPS guide), the roll over the rim on the
+	// surface (the last 30%); the clip's upright first half-second is never shown; in: the lowering from the lip - and the body is kept on
+	// HROT's ground: the clip's LOWEST bone eased onto his feet point (Mixamo's climbs are authored hanging on a ledge: their hips stay at
+	// standing height while the body lies forward - measured live, he floated ~1 m over the grass)
+	const bool bClimb = L.bCrossing && E.Person.LinkKind == HrotDpsPeople::LinkClimb && Base;
+	if (bClimb)
+	{
+		const float P = L.CrossProgress, Len = float(Base->GetPlayLength());
+		const bool bOut = E.Person.LinkTo.Z > E.Person.LinkFrom.Z;
+		// ⚠ measured live (the second try): past ~40 % the climb-out clip stands him up and steps him forward bent over - a stand-up from a
+		// ledge, never a crawl. ⇒ OUT: only its LOW part (hands on the lip, pulling) over HROT's rise, then his own PRONE CRAWL over the roll
+		// onto the surface (the last 30 %) - flat on the ground, the low crawl-out VT-17 / the user ask for
+		// ⚠ measured live (the third try): with the crawl only over HROT's last 30 % (0.75 s) it was never seen - the V trench's wall SLOPES, so he
+		// crawls up it on his belly from 30 % on; before that only the lowest frames of the climb clip (a crouch, hands on the lip)
+		UAnimSequence* Crawl = bOut && P >= 0.3f ? (K->Clip(TEXT("Rifle.Prone.Walk")) ? K->Clip(TEXT("Rifle.Prone.Walk")) : K->Clip(TEXT("Unarmed.Prone.Walk"))) : nullptr;
+		if (Crawl)
+		{
+			if (St->BaseAnim != Crawl) Count(TEXT("drawn: crawl over the rim"));
+			St->BaseAnim = Crawl; St->bBaseLoops = true; St->BlendTime = 0.3f; St->BaseTimeForced = -1.f; St->PlayRate = 1.f;
+		}
+		else
+		{
+			const float T = bOut ? 0.33f + FMath::Min(P / 0.3f, 1.f) * 0.04f : 0.06f + P * 0.5f;   // fractions of the clip: out = the crouch on the lip (sheet: 0.79 s of 2.27)
+			St->BaseTimeForced = T * Len;
+			St->PlayRate = 1.f;
+		}
+	}
+	else St->BaseTimeForced = -1.f;
+	// ⚠ measured live: moving the LEADER mesh alone left the body in the air - the soldier's outfit parts copy its pose but keep their own
+	// place - so the drop goes onto the whole actor, in Place() (E.CrossDrop), measured here from the posed bones
+	if (USkeletalMeshComponent* Lead = (bClimb || E.CrossDrop != 0.f) ? St->FindLeader() : nullptr)   // only around a climb (no per-frame churn otherwise)
+	{
+		float Want = 0.f;
+		if (bClimb)
+		{
+			const double Ground = HrotDpsMotion::ToUnreal(E.Shown.P, OriginCm).Z;
+			double Low = TNumericLimits<double>::Max();
+			static const FName Bones[] = { TEXT("hand_l"), TEXT("hand_r"), TEXT("foot_l"), TEXT("foot_r"), TEXT("calf_l"), TEXT("calf_r"), TEXT("pelvis"), TEXT("spine_03"), TEXT("head") };
+			for (const FName& B : Bones) if (Lead->GetBoneIndex(B) != INDEX_NONE) Low = FMath::Min(Low, Lead->GetBoneLocation(B, EBoneSpaces::WorldSpace).Z);
+			if (Low < TNumericLimits<double>::Max()) Want = FMath::Clamp(float(E.CrossDrop - (Low - Ground - 8.0)), -150.f, 30.f);   // 8 cm: a limb's half thickness
+		}
+		E.CrossDrop = Dt > 0 ? FMath::FInterpTo(E.CrossDrop, Want, float(Dt), 10.f) : Want;
+		static double LastClimbLog = -1.0;
+		if (bClimb && FPlatformTime::Seconds() - LastClimbLog > 0.25)   // U-42: what the climb drew, 4 lines a second (a live picture stalls the game ~1 s)
+		{
+			LastClimbLog = FPlatformTime::Seconds();
+			UE_LOG(LogHrotDpsWorld, Display, TEXT("climb drawn: person %d sim %.3f progress %.2f clip %s forced %.2f drop %.0f cm (want %.0f) dt %.3f"), int32(EntityOfActor(A)), SimNow, L.CrossProgress,
+				St->BaseAnim ? *St->BaseAnim->GetName() : TEXT("-"), St->BaseTimeForced, E.CrossDrop, Want, Dt);
+		}
+		if (!bClimb && FMath::Abs(E.CrossDrop) < 0.5f) E.CrossDrop = 0.f;   // back on his own feet: done
 	}
 	const bool bHide = L.bHidden && !E.bRiding;   // a rider is in an open seat: seen
 	if (A->IsHidden() != bHide) A->SetActorHiddenInGame(bHide);
@@ -2844,6 +2899,7 @@ void UHrotDpsWorld::Place(FEnt& E, double Real)
 		FTransform T = HrotDpsMotion::ToUnreal(Drawn, OriginCm);
 		if (E.MeshYaw != 0) T.SetRotation(T.GetRotation() * FQuat(FVector::UpVector, FMath::DegreesToRadians(E.MeshYaw)));   // the model's own facing
 		if (E.MeshZ != 0) T.AddToTranslation(FVector(0, 0, E.MeshZ));                                                          // and its origin
+		if (E.CrossDrop != 0.f) T.AddToTranslation(FVector(0, 0, E.CrossDrop));   // U-42: a climb's body kept on HROT's ground (ApplyPerson measures it)
 		if (const float* Drop = RestDropCm.Find(E.TypeId)) T.AddToTranslation(T.GetRotation().RotateVector(FVector(0, 0, *Drop)));   // a CG body: its feet
 		T.SetScale3D(A->GetActorScale3D());   // ⚠ measured (U-18e): the full transform reset a sized body (a grenade, the unknown-type box) to scale 1
 		if (E.bGun) GunOnCarrier(E, T);   // U-19h (live: the technical's gun was hidden inside the pickup): on its carrier's roof line
