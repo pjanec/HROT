@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-21
-build-state: DESIGN — measured (§2), leans awaiting the user (§6); nothing built
+build-state: DESIGN — measured (§2); D-1…D-5 APPROVED (user 2026-12-21, §6); H-3 refined to the MERGED SHELL (§3a); nothing built
 current-answer: §1 the concept · §2 the measured seams (every row file:line) · §3 the rules that make the hybrid work · §5 the slices · §6 the decisions with leans
 stale-below: nothing
 known-rot: none
@@ -136,6 +136,26 @@ graph TD
 *What the picture shows: every node derives the layout from the TKB and the ramp from the replicated opening, so the frame readers agree on every node
 with no new wire; the carry must sort after the naval mover (H-9).*
 
+## 3a. The merged shell — the hull IS the layout's outer walls *(user, `2026-12-21`)*
+
+🔒 **User:** *"Note the 'vehicle with a moving building inside' is not just a ship, it could be a truck or even a bus where the soldiers can stand and move
+'inside' or even on the top — roof of the 'inner building' = top level board or the roof of a vehicle … what if soldier will shoot from inside the bus through
+bus windows? Or in opposite direction? the walls of a bus are for sure penetrable, same as ship's hull, depend on the ammo strength only. we might need to
+somehow 'merge' the hull/top board with the outside walls/roof of the 'inner building'."* · *"there is already a system moving them with the 'carrier'
+building"* (`CarrySystem` — H-2 only USES `Aboard`, it adds no carry)
+
+| | rule (refines H-3) | measured basis |
+|---|---|---|
+| ⭐ **one geometry** | for a vehicle with a layout, its outer walls, floor and roof ARE its hull for direct fire: the round meets THEM (their shape, their windows) and the vehicle's own collider is skipped for that round (the parked-car skip, `RaycastSolverSystem.cs:242`) | today both exist and stack (§2 S7) |
+| ⭐ **penetration is already generic** | a wall resists by its material × the round's path through it (`TerrainWorld.cs:1580`, `materials.json` `steel-plate` 1000 mm RHA / m); a pass carries on with less (`TerrainPenetration.Carry`) ⇒ a rifle round through a bus's 2 mm side, a heavy MG through a boat's 8 mm, nothing through a 20 mm deck — ✅ in, out, and from inside out, with NO new code; windows / gaps / doors are openings ⇒ open lines | `TerrainPenetration.cs:50-91` |
+| ⭐ **one strength — the TKB's** | a shell piece is marked in the template by its FACE (`"shell": "front" \| "side" \| "rear" \| "top" \| "bottom"`); its resistance is the TYPE's armour for that face (`ArmorFront/Side/Rear/Top`), so the walls and the vehicle can never disagree — pieces cached per (template, type) | ⛔ else two numbers for one plate drift |
+| ⭐ **damage goes to the vehicle** | a crossing on a shell piece is a hit on the vehicle at that point (its `FireCrossing.Frame`): the existing `ArmorModel.HitDamage` with the round's penetration against that face, and — for a type with a body kit — the part at that point (engine, wheel); the round goes on into the cabin with what is left (men inside hit as today) | `DamageCalculationSystem.cs:75-109`; the body-part lookup by point ⏳ measure at B4 |
+| **inner walls** | stop / pass rounds by material; take no damage (C5) | §2 S8 |
+| **the roof / top deck** | a storey's roof is a floor men can stand on (as on a house roof — ladders reach it, `TerrainBuildingExpander.cs:208-226`): men on a bus roof or a ship's top deck are `Aboard`, carried, and shot like any man in the open | ⏳ measure at B1 that a frame's roof is a walkable floor |
+| **firing from inside** | the shooter's own walls stay REAL: through a window or a gap he fires out; at his own wall within 2 m the existing masking holds his fire (`LineOfFire.cs:148-168`) — a man does not shoot his own bus's side; from farther he would, and the round pays the wall's resistance (and the bus takes the hit) | `LineOfFire.MuzzleMasked` |
+| ⚠ **glass** | a frame's window panes never crack (`Piece = -1` is skipped, `BallisticsSystem.cs:471`) — a bus window is then an open hole or a glazed one that never breaks; panes need the frame-keyed pane table (C5's family) | ⏳ C5 / B4 |
+| **seated passengers in such a vehicle** | ⭐ lean: once a type has a layout, its seated men are placed IN it and the walls decide who is seen and hit (the cabin's exposure flag stops applying) — one rule for a man in a seat and a man standing next to him | ⏳ decide at B2 |
+
 ## 4. Claim table *(the leans rest on these)*
 
 | claim | code — how it IS | design — how it was MEANT |
@@ -159,7 +179,7 @@ with no new wire; the carry must sort after the naval mover (H-9).*
 | **B4** | H-3 (+ H-10): hits on the hull are the boat's | rails: a round into the side wall damages the boat once; a man behind it is shielded | B1 |
 | **B5** | H-5 + a jeep aboard driving off (underground E5) | the jeep row of `nv-landing-craft-beach` | B3, measured S4 first |
 
-## 6. Decisions — the user's *(leans)*
+## 6. Decisions — ✅ APPROVED as leaned (user `2026-12-21`: *"ok … the decisions are settled"*)
 
 | # | question | ⭐ lean | why / blast radius |
 |---|---|---|---|
