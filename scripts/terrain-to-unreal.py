@@ -236,15 +236,27 @@ def write_look(out, name, feats, z, x0, y0, cell, rows, cols, unreal, de, dn, tr
     W, H = (cols - 1) * cell, (rows - 1) * cell
     mw, mh = int(round(W / mask_cell)), int(round(H / mask_cell))
     layers = {}
+    wet = None   # HROT's ground at each mask pixel (row 0 = north), made on the first water body with a level
     for key, cls in (("R", "forest"), ("G", "water")):
         img = Image.new("L", (mw, mh), 0); dr = ImageDraw.Draw(img)
         for f in feats:
             pr = f["properties"]
             if pr["hrot_kind"] != "surface" or pr.get("class") != cls: continue
             rings = f["geometry"]["coordinates"]
+            lvl = pr.get("level") if cls == "water" else None
+            d_ = dr
+            if lvl is not None: one = Image.new("L", (mw, mh), 0); d_ = ImageDraw.Draw(one)
             for k, ring_ in enumerate(rings):
                 px = [((x - de - x0) / mask_cell, (y0 + H - (y - dn)) / mask_cell) for x, y in ring_]
-                if len(px) >= 3: dr.polygon(px, fill=255 if k == 0 else 0)
+                if len(px) >= 3: d_.polygon(px, fill=255 if k == 0 else 0)
+            if lvl is not None:
+                # U-40 (2026-12-21): a body with HROT's level is water only where HROT's ground is at or below it - OSM's area also holds
+                # dry bank (CE-5069 leaves it ground), which must not be painted as water
+                if wet is None:
+                    jj = ((np.arange(mw) + 0.5) * mask_cell / cell).astype(int).clip(0, z.shape[1] - 1)
+                    ii = ((H - (np.arange(mh) + 0.5) * mask_cell) / cell).astype(int).clip(0, z.shape[0] - 1)
+                    wet = z[np.ix_(ii, jj)]
+                img.paste(255, mask=Image.fromarray(((np.asarray(one) > 127) & (wet <= lvl + 0.1)).astype("uint8") * 255))
         layers[key] = img
     # B = the uncut MEADOW (an open surface with look "tall-grass"; user 2026-12-11: "make them patchier ... from the air"): 0 = none,
     # 128..255 = meadow, the value a smooth random PATCH field (~25 m blotches + ~8 m detail) the ground material tints by - drier straw
