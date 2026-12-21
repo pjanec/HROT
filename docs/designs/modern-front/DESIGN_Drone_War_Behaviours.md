@@ -670,6 +670,110 @@ graph TD
 | 5 | **CE-13080** | behaviors | the five scenarios of §13.7 | CE-13076…13079 |
 | 6 | **CE-13081** | behaviors | DW-13 the calibration run (`front-fpv-vs-rifles-share`) — after CE-13029 | CE-13029 |
 
+### 13.9 The backend half — measured before building *(backend, `2026-12-21`; user: "what is required for the drone to be able to fly inside a building … the behaviors lane says there is something he is waiting for")*
+
+⭐ **What behaviors waits for:** CE-13078 (`DroneClearBuilding` + the flyer flag) needs **CE-13076** (indoor flight); CE-13080's `front-drone-house-radio`
+needs **CE-13077** (the link behind walls). CE-13028 (its other need) is done. Behaviors may build against a rail double meanwhile (their handoff, R-106).
+
+| what CE-13076 / CE-13077 need | measured — code | ⭐ lean |
+|---|---|---|
+| **who flies a drone** | a drone is `Rotorcraft` — `RotorcraftModel.Autonomous`: a point move is a STRAIGHT line to `FinalDestination` (`RotorcraftModel.cs:48-115`); `Fly` just moves (`:428-435`) — no wall in the model | indoor flight is a PATH the model follows, not a new model |
+| **the house the muscle knows** | `BuildingLayout` (cached per building, `BuildingLayoutCache`): rooms (level, floor z, centre, corners, indoors) and portals (Door / Window / Gap / Stair, centre, width, sill, head, the door index — its state read LIVE, the window's `Glazed`), + `AppendBreachPortals` (breaches) (`BuildingLayout.cs:9-30, :350`); the brain's survey is derived from the SAME layout (`WorldSurveySolve.cs:123, :186`) ⇒ room / portal indices agree on both nodes | the brain names (building, room, portal) by survey index; the muscle reads the same layout |
+| ⭐ **a room-to-room route** | ⭐ **ONE EXISTS** — hearing's `SoundPaths.ThroughOpenings`: Dijkstra over the room / portal graph with LIVE door states (`SoundPaths.cs:183-230`) | ⭐ EXTRACT it into one portal-graph search with a per-portal passability: sound (closed door / glass attenuate) and a flyer (open door, gap, stair, breach, a window with NO pane or a broken one; ⛔ a closed door, an intact pane, a wall) — ⛔ never a second graph search (ruling 9) |
+| **following it** | `AirMotionSystem` compiles a `FollowRoute` into an `AirPath` the model follows (`AirRoute.Compile`, `AirMotionSystem.cs:79-123`) — but over terrain height (AGL), outdoors | the indoor route compiles to the same follower: portal centres at mid-opening height, the room's look point last, the speed capped at ~2.5 m/s indoors, a hover there (Arrived) |
+| **the intent** | `NavigationIntent` (Brain → Muscle) has a mode, a point, a speed, flags — no room / portal | ⭐ a new mode `Indoor` (appended) with the room's look point as `FinalDestination` and the building / room / entry portal in its existing id fields or appended ones (⏳ decide at build: the wire field order is append-only) |
+| **a wall stops it** | ⭐ ALREADY: `DroneImpactSystem` ends a live flyer at the first wall / roof / deck on its frame's segment (`SightBlocked` + the ground, `DroneImpactSystem.cs:125-151`; CE-3594 flew an FPV through a buried room's doorway) | ✅ reuse — ⛔ **but glass passes**: the sight test passes glass (`materials.json` `glass` sight 1.0) ⇒ a drone flies through an INTACT pane today. Fix: the flyer's line also stops at an intact pane (it crashes, or breaks it — a design value) |
+| **the radio behind walls** (CE-13077) | `DroneLink.Of`: quality from range + jamming only (`DroneLink.cs:92-99`); the fibre share exists (`DroneJamming.cs:40-46`) | quality × (1 − 0.25)ⁿ for n WALL panels crossed between the drone and its station — one fire-style trace per drone per tick into a reused list (R-2084: 0 B); fibre drones skip it |
+| **parallel / cluster** | the route and the link run on the muscle (the drone's position owner); the brain reads the survey only (R-2037) | rails under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1` |
+
+#### 13.9a AS BUILT — CE-13076, indoor flight (backend `2026-12-21`)
+
+```mermaid
+classDiagram
+  class PortalGraph { <<NEW static, Terrain — EXTRACTED from SoundPaths>> Locate · Reaches · Adjacent · Turns · Search(nodes, from, to, …) }
+  class PortalNode { <<NEW>> At · Building · RoomA · RoomB · Penalty (∞ = shut) }
+  class SoundPaths { <<existing>> ThroughOpenings: a closed door / pane = its dB as Penalty }
+  class IndoorFlight { <<NEW static, Motion>> Passable · Plan(world, doors, from, to, route) · LookPoint(building, room) }
+  class BuildingPortal { <<existing, +Foot +Head for a stair>> }
+  class AirMotionSystem { <<existing>> +EnsureIndoor: plan ONCE per IntentId ⇒ AirPath (absolute points) }
+  class RotorcraftModel { <<existing>> +Indoor: point by point, braking for each turn, hover at the end }
+  class TerrainWorldQuery { <<existing>> FlyerCaught: +an INTACT pane catches a flyer }
+  class NavigationMode { <<existing>> +FlyIndoors = 9 (wire NAV_INDOOR) }
+  SoundPaths ..> PortalGraph
+  IndoorFlight ..> PortalGraph
+  IndoorFlight ..> BuildingPortal
+  AirMotionSystem ..> IndoorFlight
+  RotorcraftModel ..> IndoorFlight : speeds, reach
+```
+
+*What the picture shows: ONE room search serves hearing and flight (a closed opening is a loss for sound, a wall for a drone); the order needs no new wire
+field — the brain names a point, the motion node finds the way.*
+
+| | as built |
+|---|---|
+| the order | ⭐ `NavigationMode.FlyIndoors` (9; wire `NAV_INDOOR`, both `MapMode`s) with `FinalDestination` = the room's look point (`IndoorFlight.LookPoint`: its centre, 1.5 m above its floor). ⛔ No room / portal id on the wire: the motion node locates the room from the point (the survey and the layout agree, §13.9). ⚠ Named `FlyIndoors`, not `Indoor`: the DDS IDL rejects a second `Indoor` member in `NavigationComponents` (a floor surface kind has it) |
+| the plan | `AirMotionSystem.EnsureIndoor`, ONCE per IntentId (an allocation per ORDER, not per frame): `IndoorFlight.Plan` from the drone to the point through open ways — open / destroyed door, gap, paneless or broken window, stair, breach (`AppendBreachPortals`). Per opening: 0.8 m before (square to its wall: its panel, else its face, pointing INTO the room entered), its middle, 0.8 m beyond. From OUTSIDE: up over the roof (+2 m), across, down to a point 4 m out, square to the facade. A STAIR along its length: round it to its foot (never under its high end), 1.2 m over the ramp to its head, a step beyond. ⛔ No way ⇒ an empty path ⇒ `FailedUnreachable`, hovering where it is |
+| the flight | `RotorcraftModel.Indoor`: straight at each point (a multirotor slides), ≤ 2.5 m/s, braking for each point by the turn the next leg makes there — reaching the turn's speed by the time the point counts as reached (0.3 m) — to a hover at the last (`Arrived`) |
+| glass | ⭐ `TerrainWorldQuery.FlyerCaught` (the impact arm's catcher question, the anti-drone net's) now also catches at an INTACT pane — the drone is downed there (the net's outcome; an FPV bursts on the glass). ⛔ Before, a drone flew through a closed window: the arm's sight test passes glass |
+| the stair's ends | `BuildingPortal.Foot` / `Head` (init, a stair only) — set by `BuildingLayout.Derive`, which already computed them |
+| rails | `IndoorFlightTests` ×6: ① outside → the upper room of bt-range's House A (front LOCKED, windows glazed): round the back, the back door, up the stair; every leg passes the impact arm's own tests; the front never; 0 B on a repeat plan · ② a one-room house: closed door / glazed window ⇒ no way (and the pane catches a line), open door / paneless window ⇒ a flyable way · ③ the FLIGHT with the impact arm: arrives, never down, ≤ 2.5 m/s inside; `AirCombatContractTests.CE13076_ModeNine_Indoor_RoundTripsTheWire`. 📌 The rails' first reds found three planner / flight defects (an approach point inside the house, a leg under the stair's high end, a dive overshooting into the ground) — each fixed in the rule, not the test |
+| ⏳ not built | a door that CLOSES after the plan (the drone then meets it — realistic, no re-plan); the radio link behind walls — CE-13077, ⛔ STOPPED (R-106): below |
+
+#### 13.9b CE-13077 — THE RADIO IS THE MUSCLE'S MODEL; the brain only READS it *(user `2026-12-21`)*
+
+🔒 **User, verbatim:** *"the whole radio signal strength is nothing for the brain. This is something what a muscle must model and calculate. So no, do not
+send a number of walls to the brain. Brain should not determine the signal strength. It needs to simply read it from that component, and it needs to be
+calculated and filled by the muscle who knows everything, who knows the walls, who knows the terrain profile, who knows where the operator is."*
+
+⛔ **SUPERSEDED (same day):** *"the motion node counts the walls and replicates the count; the brain's link rule multiplies by it"* — the brain would still
+compute the signal.
+
+📐 **Measured — today the BRAIN computes the radio:** `RemoteLinks.Of` (range from the station, the jammer bubble, the link-loss malfunction ⇒ `Quality`,
+`Jammed`, `Lost`, `GpsSats`) is called by `RemotePilotBehavior.Pilot` (`RemotePilotBehavior.cs:105-108`, the pilot of a device-flown drone) and by
+`DroneHqs.Update` (`DroneHq.cs:92-101`, an AI drone's link to its HQ), and written into `DroneLink` (brain group, `HrotOwnershipGroups.cs:143-144`,
+`dtDroneLink`) — ONE component mixing the RADIO (`Quality · Jammed · Lost · GpsSats`) with the PILOT's telemetry (`Phase · AckSeq`) and the airframe's
+alerts (`Alerts · WindMps`, from its malfunctions). ⚠ A component has ONE owner ⇒ the radio must leave it. Everything the radio needs is readable on the
+motion node: the drone's and the station's poses (`DroneHqs.StationOf` reads only replicated components: the device's `RemoteControl` and pose, the HQ's
+pose), the jammers (entities), the fibre share (the scenario's), the malfunction registry (replicated), the walls and the ground. The IG does not read
+`dtDroneLink` (searched `unreal-ig`: history only).
+
+```mermaid
+classDiagram
+  class RadioLink { <<NEW, unmanaged, MUSCLE group, replicated dtRadioLink>> Quality · Jammed · Lost · GpsSats · Walls · TerrainBlocked }
+  class RadioLinkSystem { <<NEW, PostSimulation, the drone's POSITION owner>> the ONE radio model }
+  class DroneLink { <<existing, brain>> Phase · AckSeq · Alerts · WindMps — ⛔ Quality / Jammed / Lost / GpsSats MOVED OUT }
+  class RemotePilotBehavior { <<existing, brain>> READS RadioLink.Lost ⇒ failsafe; writes Phase / AckSeq }
+  class DroneHqs { <<existing>> StationOf — the ONE station rule, now asked by the muscle }
+  class DroneJamming { <<existing>> InBubble · IsFibre }
+  class DroneStationHud { <<existing>> reads RadioLink + DroneLink }
+  RadioLinkSystem ..> DroneHqs : where the operator's radio is
+  RadioLinkSystem ..> DroneJamming
+  RadioLinkSystem --> RadioLink : writes, on change
+  RemotePilotBehavior ..> RadioLink : reads
+  DroneStationHud ..> RadioLink : reads
+```
+
+*What the picture shows: the brain never computes a radio number — it reads one; the muscle's model has every input (poses, walls, ground, jammers).*
+
+| the model (`RadioLinkSystem`, each tick, written only on change, 0 B) | |
+|---|---|
+| range | quality 1 within the type's range from the station, falling to 0 over the last 20 % — as today (`RemoteLinks.Quality`) |
+| ⭐ walls (DW-17) | × 0.75 per wall panel the straight line crosses (one fire-style trace into a reused list) — ⚠ design value |
+| ⭐ the terrain profile | the ground between them blocks the line ⇒ × 0.1 (diffraction keeps a little) — ⚠ design value |
+| jamming | inside an enemy jammer's bubble ⇒ jammed, lost — as today |
+| fibre | a fibre drone: no jamming, no wall or terrain loss (the cable), range only |
+| faults | the `drone.link-loss` malfunction ⇒ lost; `GpsLost` ⇒ 0 satellites — as today, read from the replicated registry |
+
+| ⭐ decision | lean | blast radius |
+|---|---|---|
+| **R-1** split the radio out of `DroneLink` into `RadioLink` (Muscle) — `DroneLink` keeps the pilot's telemetry | ✅ — one owner per component; ⛔ not a mirrored copy in both (two numbers for one signal) | `DroneLink`'s four radio fields and `dtDroneLink`'s four leave; ~6 readers move (`DroneStationHudGizmo`, `DroneStationBehavior`, `DroneMeasures`, `RemotePilotBehavior`, the translators) — the IG reads neither |
+| **R-2** a component id + descriptor | ✅ one id from the backend block's holes, measured free on every branch first; descriptor from the backend's | the id space note (`GlobalComponentIds.cs:20-40`) |
+| **R-3** the pilot reads `Lost` one replication behind on a split cluster | ✅ — a real downlink is late too | none on one node |
+| **R-4** ⭐ the BATTERY moves too (user `2026-12-21`: *"yes, move the battery to the muscle too"*) — `DroneBattery { Remaining01 }` (brain group today, `HrotOwnershipGroups.cs:140-142`, drained by `DroneBatterySystem` on the brain: airborne ⇒ − dt × the drain-malfunction factor ÷ endurance) becomes MUSCLE-owned and drained where the drone's position is owned | ✅ APPROVED | the component holds only the charge: its readers (the station HUD, `RemotePilotBehavior`'s forced landing, recon / air-attack, `RadarSamBehaviors`) read it unchanged; `dtDroneBattery` keeps its shape, only its owner moves |
+
+**Scenarios (unchanged, §13.7):** `front-drone-house-look` and `front-drone-house-radio` (backend's rows: enters by the open door · ≥ 3 rooms on 2 storeys ·
+never passes a closed door, a wall or an intact pane · the radio drone loses its link inside, the fibre one does not).
+
 ## 14. Coordinated drone strikes — the drone HQ, piloted today, autonomous swarms tomorrow *(R-4423, user `2026-12-20`)*
 
 🔒 **User, `2026-12-20`:** *"Can a drone immobilize a vehicle by attacking his wheels or tracks? … How do drones choose the type of attack against

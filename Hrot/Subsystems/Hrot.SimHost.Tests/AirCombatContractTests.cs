@@ -46,6 +46,17 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(NavigationMode.AirCombat, Hrot.Map.Common.Replication.Ingress.NavigationIntentIngressTranslator.MapMode(ENavigationMode.NAV_AIR_COMBAT));
         }
 
+        /// <summary>⭐ <c>CE-13076</c> (Drone_War §13.9, DW-16) — a drone's INDOOR order crosses the wire as mode 9 both ways (the brain names the room's look
+        /// point; the motion node plans the way in). 🔴 Red-proof: either MapMode arm dropped ⇒ it arrives as None ⇒ red.</summary>
+        [Fact]
+        public void CE13076_ModeNine_Indoor_RoundTripsTheWire()
+        {
+            Assert.Equal(9, (int)NavigationMode.FlyIndoors);
+            Assert.Equal(9, (int)ENavigationMode.NAV_INDOOR);
+            Assert.Equal(ENavigationMode.NAV_INDOOR, Hrot.Map.Common.Replication.Egress.NavigationIntentEgressTranslator.MapMode(NavigationMode.FlyIndoors));
+            Assert.Equal(NavigationMode.FlyIndoors, Hrot.Map.Common.Replication.Ingress.NavigationIntentIngressTranslator.MapMode(ENavigationMode.NAV_INDOOR));
+        }
+
         [Fact]
         public void ThePilotReport_IsRounded_SoASteadyTurnSendsFewSamples()
         {

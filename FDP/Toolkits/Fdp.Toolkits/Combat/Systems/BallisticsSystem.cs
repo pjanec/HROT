@@ -134,6 +134,10 @@ namespace Fdp.Toolkit.Combat.Systems
             // ⭐ R-217 — the world the rounds fly through; none ⇒ no terrain, as before. ⭐ CE-1035 Q1 — through the world query,
             //   bound to the doors as THIS view sees them (R-219), so nothing here knows the terrain stand-in.
             var terrain = global::Fdp.Toolkit.World.WorldQuery.Of(view);
+            // ⭐ CE-3769 (unreal-ig's NOTE Rounds_Into_Water) — the water's surface rounds meet (the one surface, W1): the world, its sea state, the time — once a frame
+            var waterWorld = terrain is Fdp.Toolkit.Terrain.TerrainWorldQuery wq0 && Fdp.Toolkit.Terrain.TerrainWater.Of(wq0.World).Any ? wq0.World : null;
+            var sea = waterWorld != null ? Fdp.Toolkit.Terrain.SeaState.Of(Fdp.Toolkit.Weather.WeatherField.GlobalOf(repo, out _)) : default;
+            double seaTime = repo.HasSingleton<GlobalTime>() ? repo.GetSingleton<GlobalTime>().TotalTime : 0d;
 
             var shots = ShotLog.Peek(repo);   // ⭐ T-4 — rounds fired through FireProcessingSystem have a record
             // ⭐ CE-1128 (docs/DESIGN_Visual_Effects.md §10) — the surfaces rounds mark, for the map hosts' puffs and marks
@@ -312,6 +316,21 @@ namespace Fdp.Toolkit.Combat.Systems
                         groundStop = true;
                     }
                 }
+                // ── 2a″. ⭐⭐ CE-3769 — a round that goes DOWN through the WATER's surface (before it met a wall or the bed): its splash is AT the surface (an entry, the
+                //   material Water — the IG draws a splash only from that), and it stops within WaterStopM below it — far enough to still meet a swimmer at the surface.
+                //   ⛔ Before, it flew on to the carved bed and its puff (Soil) was drawn metres under the water, unseen.
+                if (waterWorld != null && (proj.Warhead & WarheadRound.Area) == 0 && (System.Numerics.Vector3)end != (System.Numerics.Vector3)proj.PreviousPosition
+                    && Fdp.Toolkit.Terrain.WaterSurface.Entry(waterWorld, sea, seaTime, proj.PreviousPosition, end, out float tw))
+                {
+                    System.Numerics.Vector3 pv = proj.PreviousPosition, ev = end;
+                    var surfaceAt = System.Numerics.Vector3.Lerp(pv, ev, tw);
+                    var stopAt = surfaceAt + System.Numerics.Vector3.Normalize(ev - pv) * WaterStopM;
+                    if (System.Numerics.Vector3.DistanceSquared(pv, stopAt) < System.Numerics.Vector3.DistanceSquared(pv, ev)) { end = stopAt; groundStop = false; }
+                    proj.StoppedTick = currentTick == 0 ? 1u : currentTick;
+                    repo.GetComponentRW<SimTransform>(entity).Position = end;
+                    if (repo.HasComponent<SimVelocity>(entity)) repo.GetComponentRW<SimVelocity>(entity).Linear = System.Numerics.Vector3.Zero;
+                    impacts?.Add(new RoundImpact(surfaceAt, System.Numerics.Vector3.UnitZ, ImpactKind.Entry, ImpactMaterial.Water));
+                }
                 // ⭐ CE-11117 — a round that ENTERED a static obstacle's prism (a parked car: terrain to the ballistics, R-243) marks the obstacle's kit when it has one. Entry or stop, never the exit
                 //   (one mark per round per obstacle); not a warhead (its blast marks); the round itself is untouched.
                 if (impacts != null && impacts.Count > 0 && (proj.Warhead & WarheadRound.Area) == 0)
@@ -343,6 +362,15 @@ namespace Fdp.Toolkit.Combat.Systems
                 {
                     // ⭐ CE-3744 — the ground along the WHOLE segment (the terrain's ground trace; ⛔ was the ground under the end only — "TH-D will make this a real ground trace"); with no world, flat ground at 0
                     bool stoppedHere = proj.StoppedTick == (currentTick == 0 ? 1u : currentTick);
+                    // ⭐ CE-3769 — a warhead round meets the WATER before the bed under it: it stops AT the surface (an impact fuze bursts there — a water column)
+                    if (!stoppedHere && waterWorld != null && Fdp.Toolkit.Terrain.WaterSurface.Entry(waterWorld, sea, seaTime, proj.PreviousPosition, end, out float twh))
+                    {
+                        end = System.Numerics.Vector3.Lerp((System.Numerics.Vector3)proj.PreviousPosition, (System.Numerics.Vector3)end, twh);
+                        proj.StoppedTick = currentTick == 0 ? 1u : currentTick;
+                        repo.GetComponentRW<SimTransform>(entity).Position = end;
+                        if (repo.HasComponent<SimVelocity>(entity)) repo.GetComponentRW<SimVelocity>(entity).Linear = System.Numerics.Vector3.Zero;
+                        stoppedHere = true;
+                    }
                     if (!stoppedHere && terrain != null)
                     {
                         if (EarthEntry(terrain, proj.PreviousPosition, ref end))   // ⭐ CE-3594 — a warhead round meets earth, not the ground's height
@@ -653,6 +681,10 @@ namespace Fdp.Toolkit.Combat.Systems
         /// ⭐ <c>CE-3594</c> — where the segment <paramref name="prev"/>→<paramref name="end"/> ENTERS earth (<see cref="Fdp.Toolkit.World.IWorldQuery.InEarth"/>): when the end is in earth and the start is not, <paramref name="end"/> becomes the last point
         /// before the earth (a bisection, 12 steps — a few centimetres on a frame's travel) and true is returned. A start already in earth stops nothing here. No allocation.
         /// </summary>
+        /// <summary>⭐ <c>CE-3769</c> — how far a round that went into the water carries under its surface before it stops (m): a rifle round is spent within about a
+        /// metre of water — far enough to strike a swimmer at the surface, never the bed metres down. ⚠ A design value.</summary>
+        public const float WaterStopM = 1f;
+
         private static bool EarthEntry(Fdp.Toolkit.World.IWorldQuery w, Fdp.Core.WorldPoint prev, ref Fdp.Core.WorldPoint end)
         {
             System.Numerics.Vector3 pv = prev, ev = end;

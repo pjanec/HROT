@@ -223,6 +223,8 @@ namespace Fdp.Toolkit.Terrain.Tests
             var swimming = new Vector3(0f, 13f, 2f);
             repo.AddComponent(man, new SimTransform { Position = swimming, Rotation = Quaternion.Identity });
             repo.AddComponent(man, new SimVelocity());
+            repo.RegisterComponent<Hrot.MuscleCharacter.Animation.Components.StanceStatus>();
+            repo.AddComponent(man, new Hrot.MuscleCharacter.Animation.Components.StanceStatus { Swimming = 1 });   // he swam up to the hull
 
             Assert.Equal(Fdp.Toolkit.Behavior.EmbarkResult.Applied, Fdp.Toolkit.Behavior.Embarkation.TryEmbark(repo, man, boat));
             Assert.False(repo.HasComponent<Fdp.Toolkit.Navigation.LinkTraversal>(man));        // the boarding node reads no water (R-2037): the MUSCLE starts the climb
@@ -240,6 +242,7 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.False(repo.HasComponent<Fdp.Toolkit.Navigation.LinkTraversal>(man));          // over: he sits
             Fdp.Toolkit.Behavior.Systems.EmbarkedStateSystem.SeatPose(repo, boat, in repo.GetComponentRO<IsEmbarkedTag>(man), in repo.GetComponentRO<SimTransform>(boat), false, out var seat, out _);
             Assert.True(Vector3.Distance(seat, repo.GetComponent<SimTransform>(man).Position.AsVector3) < 1e-3f, "at his seat");
+            Assert.Equal(0, repo.GetComponent<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(man).Swimming);   // ⭐ CE-3739 (unreal-ig ②) — seated, not swimming
         }
 
         /// <summary>

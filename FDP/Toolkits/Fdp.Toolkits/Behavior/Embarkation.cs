@@ -534,6 +534,25 @@ namespace Fdp.Toolkit.Behavior
         }
 
         /// <summary>
+        /// ⭐ <c>CE-3739</c> — a man CREATED aboard (genesis: a scenario's or a save's boarding) starts IN HIS SEAT. ⛔ Genesis boards him with the
+        /// same <see cref="TryEmbark"/> an order uses but left his body where it was spawned, so the carry saw a man seated in a boat, in the
+        /// water, away from his seat — the CE-3737 boarding from the water — and every man placed in a boat climbed over its side at the
+        /// start. Only where his position is owned (the carry's own rule). The ONE seat formula (<c>EmbarkedStateSystem.SeatPose</c>).
+        /// </summary>
+        public static void PlaceInSeat(EntityRepository repo, Entity passenger)
+        {
+            if (!Has<IsEmbarkedTag>(repo, passenger) || !Has<SimTransform>(repo, passenger) || !OwnsPosition(repo, passenger)) return;
+            var tag = repo.GetComponentRO<IsEmbarkedTag>(passenger);
+            var vehicle = tag.VehicleEntity;
+            if (!repo.IsAlive(vehicle) || !Has<SimTransform>(repo, vehicle)) return;
+            ref readonly var v = ref repo.GetComponentRO<SimTransform>(vehicle);
+            Systems.EmbarkedStateSystem.SeatPose(repo, vehicle, in tag, in v, IsPersonCarrier(repo, vehicle), out var pos, out var rot);
+            ref var t = ref repo.GetComponentRW<SimTransform>(passenger);
+            t.Position = pos;
+            t.Rotation = rot;
+        }
+
+        /// <summary>
         /// ⭐ THE passenger-side writer, boarding (I-2b): the tag naming its vehicle, CanMove/CanShoot off. Two callers — the deciding node at
         /// once (<see cref="TryEmbark"/>) and every node from the list it holds (<c>EmbarkedStateSystem</c>) — so no node writes it from a
         /// second rule. Idempotent.
