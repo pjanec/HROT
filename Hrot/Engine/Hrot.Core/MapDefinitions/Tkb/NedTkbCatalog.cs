@@ -2319,7 +2319,7 @@ namespace Hrot.Map.Definitions.Tkb
             // ── the SWIFT boat (PCF Mk I): 15.4 × 4.5, draft 1.25, mast top 7.35; a twin .50 in the tub over the pilot house (seat 1's), a .50 aft (seat 2's) ──
             builder.DefineVehicle(TkbEntityTypes.Boat_Swift, "Swift boat (PCF)")
                 .WithVisual(TkbEntityTypes.Boat_Swift, v => { v.SymbolCode = "SFSPCP---------"; v.ColorHex = "#5C6670"; v.ShowLabel = true; })
-                .WithLocomotion(TkbEntityTypes.Boat_Swift, Fdp.Toolkit.Tkb.Domain.LocomotionClass.Surface)
+                .WithHull(TkbEntityTypes.Boat_Swift, new Fdp.Toolkit.Tkb.Domain.HullParamsDto { MaxSpeedMps = 13f, TurnRateDeg = 12f, AccelMps2 = 1f, DraughtM = 1.25f })   // ⚠ design values (CE-13094 part 2)
                 .WithBodyGeometry(TkbEntityTypes.Boat_Swift, Hull(15.4f, 4.5f, 1.25f, 7.35f))
                 .WithCombat(TkbEntityTypes.Boat_Swift, c =>
                 {
@@ -2350,7 +2350,7 @@ namespace Hrot.Map.Definitions.Tkb
             // ── the CB90: 15.8 × 4.4, draft 0.9, top 4.3; a turret (ring at −0.99, 1.51) with twin 120 mm mortar barrels (AMOS-like) ──
             builder.DefineVehicle(TkbEntityTypes.Boat_Cb90, "CB90 combat boat")
                 .WithVisual(TkbEntityTypes.Boat_Cb90, v => { v.SymbolCode = "SFSPCP---------"; v.ColorHex = "#4E5A56"; v.ShowLabel = true; })
-                .WithLocomotion(TkbEntityTypes.Boat_Cb90, Fdp.Toolkit.Tkb.Domain.LocomotionClass.Surface)
+                .WithHull(TkbEntityTypes.Boat_Cb90, new Fdp.Toolkit.Tkb.Domain.HullParamsDto { MaxSpeedMps = 20f, TurnRateDeg = 25f, AccelMps2 = 2f, DraughtM = 0.9f })   // ⚠ design values (CE-13094 part 2)
                 .WithBodyGeometry(TkbEntityTypes.Boat_Cb90, Hull(15.8f, 4.4f, 0.9f, 4.3f))
                 .WithCombat(TkbEntityTypes.Boat_Cb90, c =>
                 {
@@ -2391,7 +2391,7 @@ namespace Hrot.Map.Definitions.Tkb
                         lcm.Seats.Add(Seat(Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, x, y, 1.22f, Fdp.Toolkit.Tkb.Domain.SeatPose.Stand));
             builder.DefineVehicle(TkbEntityTypes.Boat_LandingCraft, "Landing craft (LCM)")
                 .WithVisual(TkbEntityTypes.Boat_LandingCraft, v => { v.SymbolCode = "SFSPCL---------"; v.ColorHex = "#626B66"; v.ShowLabel = true; })
-                .WithLocomotion(TkbEntityTypes.Boat_LandingCraft, Fdp.Toolkit.Tkb.Domain.LocomotionClass.Surface)
+                .WithHull(TkbEntityTypes.Boat_LandingCraft, new Fdp.Toolkit.Tkb.Domain.HullParamsDto { MaxSpeedMps = 5f, TurnRateDeg = 8f, AccelMps2 = 0.5f, DraughtM = 1.45f })   // ⚠ design values (CE-13094 part 2)
                 .WithBodyGeometry(TkbEntityTypes.Boat_LandingCraft, Hull(16.1f, 4.9f, 1.45f, 3.6f))
                 .WithCombat(TkbEntityTypes.Boat_LandingCraft, c =>
                 {
@@ -2414,7 +2414,7 @@ namespace Hrot.Map.Definitions.Tkb
             // ── the SPEEDBOAT: 6.7 × 2.1, draft 0.4, top 1.0; a driver and four seated passengers; civilian (neutral) ──
             builder.DefineVehicle(TkbEntityTypes.Boat_Speed, "Speedboat")
                 .WithVisual(TkbEntityTypes.Boat_Speed, v => { v.SymbolCode = "SNSP-----------"; v.ColorHex = "#E8E8E8"; v.ShowLabel = true; })
-                .WithLocomotion(TkbEntityTypes.Boat_Speed, Fdp.Toolkit.Tkb.Domain.LocomotionClass.Surface)
+                .WithHull(TkbEntityTypes.Boat_Speed, new Fdp.Toolkit.Tkb.Domain.HullParamsDto { MaxSpeedMps = 18f, TurnRateDeg = 30f, AccelMps2 = 2.5f, DraughtM = 0.4f })   // ⚠ design values (CE-13094 part 2)
                 .WithBodyGeometry(TkbEntityTypes.Boat_Speed, Hull(6.7f, 2.1f, 0.4f, 1.0f))
                 .WithCombat(TkbEntityTypes.Boat_Speed, c =>
                 {

@@ -868,6 +868,11 @@ namespace Hrot.Map.Common.Tests
                 Assert.Equal(((byte)1, (byte)3), (t.DisType.Kind, t.DisType.Domain));
                 Assert.Equal(LocomotionClass.Surface, t.GetDescriptor<LocomotionDto>()!.Class);
                 Assert.True(t.GetDescriptor<CarrierDefDto>()!.Seats.Count <= Fdp.Toolkit.Behavior.Components.PassengerBuffer.Capacity);
+                // ⭐ part 2 — its hull (speed, rudder, draught): the draught is the body's (the box's bottom below the water line)
+                var h = t.GetDescriptor<HullParamsDto>()!;
+                var g = t.GetDescriptor<BodyGeometryDto>()!;
+                Assert.True(h.MaxSpeedMps > 0f && h.TurnRateDeg > 0f && h.AccelMps2 > 0f);
+                Assert.Equal(h.DraughtM, g.Height * 0.5f - g.BodyCentreZ, 2);
             }
             var dis = new[] { TkbEntityTypes.Boat_Swift, TkbEntityTypes.Boat_Cb90, TkbEntityTypes.Boat_LandingCraft, TkbEntityTypes.Boat_Speed }.Select(b => db.GetByType(b)!.DisType).ToList();
             Assert.Equal(4, dis.Distinct().Count());

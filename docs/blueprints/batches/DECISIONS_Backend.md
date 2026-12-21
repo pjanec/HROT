@@ -5,7 +5,11 @@ related-designs:
 -->
 # DECISIONS — backend (newest at the top)
 
-## CE-13094 — how many troops a landing craft carries: the passenger buffer is 12 seats · `2026-12-21` · ⏳ **OPEN — needs decision**
+## CE-13094 — how many troops a landing craft carries: the passenger buffer is 12 seats · `2026-12-21` · ✅ **DECIDED by the user: B**
+
+🔒 User, verbatim (`2026-12-21`, with the IG's pictures of the speedboat and the landing craft): *"speed boat 5 soldiers · landing craft trrop stand on
+the deck, no need to widen now"* ⇒ **B**: the buffer stays 12; the LCM keeps coxswain + 11 seats until W5 (CE-13097) lets troops stand on its deck as a
+framed building. The speedboat's five seats (driver + 4) already match its five soldiers.
 
 **The question:** the IG's landing craft offers 24 standing troops (the real LCM carries ~60); HROT's carrier holds **12 seats** (`PassengerBuffer.Capacity`, an inline array recorded and replicated). Built today: coxswain + 11.
 

@@ -474,6 +474,18 @@ namespace Hrot.Map.Definitions.Tkb
             return this;
         }
 
+        /// <summary>⭐ <c>CE-13094</c> part 2 (Water_And_Boats NV-8) — a BOAT: <c>Gen.Locomotion</c> Surface and <c>Gen.Hull</c> (speed, rudder, acceleration,
+        /// draught) — moved by <c>NavalMotionModel</c> on the Muscle. ⛔ Not <see cref="WithPhysics"/> — that is ground physics.</summary>
+        public NedTkbBuilder WithHull(long tkbId, HullParamsDto hull)
+        {
+            var template = _db.GetByType(tkbId);
+            if (template == null)
+                throw new InvalidOperationException($"Template {tkbId} not found");
+            template.AddDescriptor(new LocomotionDto { Class = LocomotionClass.Surface });
+            template.AddDescriptor(hull ?? throw new ArgumentNullException(nameof(hull)));
+            return this;
+        }
+
         /// <summary>⭐ M7 / CE-2168 (Motion Domains MD-A) — a FLYER: <c>Gen.Locomotion</c> (<paramref name="cls"/>, an air class) and
         /// <c>Gen.Flight</c>. ⛔ Not <see cref="WithPhysics"/> — that is ground physics.</summary>
         public NedTkbBuilder WithFlight(long tkbId, LocomotionClass cls, FlightParamsDto flight)

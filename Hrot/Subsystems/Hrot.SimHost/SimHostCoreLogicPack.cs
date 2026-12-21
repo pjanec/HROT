@@ -64,6 +64,7 @@ namespace Hrot.SimHost
         // ⭐ CE-2171 / Air Ops slice 2 — ONE route source for the ground bridge and the air model: a route order names the route entity
         private readonly Hrot.Map.Common.Components.HrotRouteSource _routes = new();
         private readonly Fdp.Toolkit.Motion.AirMotionModule _airMotionModule;   // ⭐ M7 — after the motion
+        private readonly Fdp.Toolkit.Motion.NavalMotionModule _navalMotionModule = new();   // ⭐ CE-13094 part 2 — the boats
         private readonly NetworkEntityMap            _entityMap;
 
         // ── Navigation bridge systems ─────────────────────────────────────────
@@ -161,6 +162,8 @@ namespace Hrot.SimHost
             // ⭐ CE-2168 (Motion Domains MD-B) — the AIR domain beside the ground one, on every host this pack runs on (SimHost, the
             //   editor's Muscle): it moves the bodies whose Locomotion is an air class.
             foreach (var s in _airMotionModule.PostSimulationSystems)          postSimList.Add(s);
+            // ⭐ CE-13094 part 2 (MD-B) — the NAVAL domain: the bodies whose Locomotion is Surface, floated on WaterSurface
+            foreach (var s in _navalMotionModule.PostSimulationSystems)        postSimList.Add(s);
 
             InputSystems          = inputList;
             SimulationSystems     = simList;
