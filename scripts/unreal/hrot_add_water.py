@@ -21,6 +21,9 @@ def log(m):
 
 
 def water_material(t):
+    # U-40: tiles from HROT's water bodies carry (shoal, waves) per vertex -> the ONE wave material (hrot_water_waves.py), HROT's sea surface
+    if JOB.get("waves", True) and unreal.EditorAssetLibrary.does_asset_exist("/Game/Hrot/Water/M_HrotWaterWaves"):
+        return unreal.load_asset("/Game/Hrot/Water/M_HrotWaterWaves")
     name = f"M_HrotWater_{t}"; path = f"/Game/Hrot/{name}"
     if unreal.EditorAssetLibrary.does_asset_exist(path): return unreal.load_asset(path)
     m = ASSETS.create_asset(name, "/Game/Hrot", unreal.Material, unreal.MaterialFactoryNew())
