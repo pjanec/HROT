@@ -852,6 +852,26 @@ namespace Hrot.Map.Common.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-13027</c> (Drone_War §12.1 DW-9, §12.2 slice ①) — the DRONE TEAM POST is ONE static, sided type with a brain: no speed, a 6 × 4 × 2.2 m body that can be
+        /// hit (health, armour), a faction, a behaviour profile, its own structure DIS (5.1.0.30.201), and the drone HQ data (<see cref="DroneHqDto"/>: launch point,
+        /// repair delay — also its DW-4 "drone crew" role). 🔴 Red-proof: the HQ descriptor not added ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13027_TheDroneTeamPost_IsOneStaticSidedBrainedHq()
+        {
+            var db = BuildDatabase();
+            var post = db.GetByType(TkbEntityTypes.Facility_DroneTeamPost)!;
+            Assert.Equal("Drone team post", post.Name);
+            var hq = post.GetDescriptor<DroneHqDto>();
+            Assert.NotNull(hq);
+            Assert.True(hq!.LaunchForwardM > 0f && hq.RepairSeconds > 0f);
+            Assert.NotNull(post.GetDescriptor<Fdp.Toolkit.Tkb.Domain.BehaviorProfileDto>());
+            Assert.Equal((byte)5, post.DisType.Kind);
+            Assert.Equal((byte)30, post.DisType.Category);
+            Assert.Null(db.GetByType(TkbEntityTypes.Ew_DroneJammer)!.GetDescriptor<DroneHqDto>());   // a jammer is EW, not a drone HQ
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-4617</c> (B-2, RS-1 / RS-3 / RV-2 / RV-15 / RV-17; docs/designs/air-attack/DESIGN_Radar_SAM.md §2a) — the radar SAM vehicle as
         /// the ids note fixed it: type 114, DIS 1.1.Russia.28.1, the class <c>AirDefenceVehicle</c> (the key ui maps to a 3-D family); ONE weapon
         /// — four ready missiles on turret 0, a salvo of two 2 s apart, no reload — whose round is the radar SAM missile (6050: radar seeker,

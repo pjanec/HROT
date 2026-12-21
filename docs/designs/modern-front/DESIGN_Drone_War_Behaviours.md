@@ -521,7 +521,7 @@ are its brain's, through the same `CanLaunch` rule.*
 
 | slice | what | owner | judged by |
 |---|---|---|---|
-| ① | type 8828 *Drone team post*: static (no locomotion), sided, `WithBehavior`, a bunker body (box, log-earth), `Health`, `DroneHqDto`, the `DroneCrew` role (DW-4: what a drone strike looks for) | backend | catalogue rails; placeable |
+| ① ✅ | type 8828 *Drone team post* (`NedTkbCatalog.DroneTeamPost`): the vehicle composition with speed 0, faction 1, `WithBehavior`, a 6 × 4 × 2.2 m body (⚠ design armour 40 / top 25, 800 hp), structure DIS 5.1.0.30.201, `DroneHqDto` (launch 6 m ahead, repair 120 s). ⭐ AS BUILT: **no `DroneCrew` role field** — DW-4's "drone crew" IS a type carrying `DroneHqDto` (EW: one carrying `JammerDto`); one fact, read by `DroneTargets` (behaviors) | backend | rail `NedTkbBuilderCombatTests.CE13027_*` (red-proved) |
 | ② | `DroneHqLink` + `DroneHqs.StationOf` + `DroneLinkSystem` — an AI drone's link from its post | backend | rails: in range ⇒ quality 1; beyond ⇒ lost; post destroyed ⇒ lost |
 | ③ | `DroneHqs.CanLaunch`: damaged ⇒ no launch until `RepairSeconds` pass (DW-10) | backend (rule) · behaviors (the launches obey it) | rails |
 | ④ | `front-team-post`: drones fly inside the range; one sent beyond loses the link (and, once behaviors' failsafe reads it, hovers / returns) | backend | scenario rows |
