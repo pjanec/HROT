@@ -131,7 +131,11 @@ namespace Hrot.AI.Behaviors.Brains
             return PlayStart.Go;
         }
 
-        public void Update(ref DroneStrikeParams p, ref SquadPlayState ws, in SquadPlayContext ctx)
+        public void Update(ref DroneStrikeParams p, ref SquadPlayState ws, in SquadPlayContext ctx) => Step(ref p, ref ws, in ctx);
+
+        /// <summary>⭐ <c>CE-13085</c> / <c>CE-13089</c> — THE strike's step (pick · assemble · stop / converge · assess · finish), ONE function the strike
+        /// play and the swarm's (<see cref="SwarmDefendAreaPlay"/>) both run.</summary>
+        public static void Step(ref DroneStrikeParams p, ref SquadPlayState ws, in SquadPlayContext ctx)
         {
             if (p.Target.IsNull) p.Target = Pick(in p, in ctx);
             double since = ctx.Now - (double)p.StageSince;
@@ -198,7 +202,7 @@ namespace Hrot.AI.Behaviors.Brains
 
         public void Release(ref SquadPlayState ws, EntityRepository world) { }
 
-        private static void To(ref DroneStrikeParams p, ref SquadPlayState ws, in SquadPlayContext ctx, byte stage)
+        internal static void To(ref DroneStrikeParams p, ref SquadPlayState ws, in SquadPlayContext ctx, byte stage)
         {
             p.Stage = stage;
             p.StageSince = (SimInstant)ctx.Now;
@@ -206,7 +210,7 @@ namespace Hrot.AI.Behaviors.Brains
         }
 
         /// <summary>The first target a member's camera has (the dive's pick: CE-13034's priority) near the strike's point.</summary>
-        private static Entity Pick(in DroneStrikeParams p, in SquadPlayContext ctx)
+        internal static Entity Pick(in DroneStrikeParams p, in SquadPlayContext ctx)
         {
             for (int i = 0; i < ctx.Roster.Count; i++)
             {
@@ -248,21 +252,21 @@ namespace Hrot.AI.Behaviors.Brains
                 if (ctx.Live(i, out _)) p.Sent |= (ushort)(1 << i);
         }
 
-        private static bool SentAlive(in DroneStrikeParams p, in SquadPlayContext ctx)
+        internal static bool SentAlive(in DroneStrikeParams p, in SquadPlayContext ctx)
         {
             for (int i = 0; i < ctx.Roster.Count && i < 16; i++)
                 if (DroneStrikeBehavior.Bit(p.Sent, i) && ctx.Live(i, out _)) return true;
             return false;
         }
 
-        private static bool AnyUnsent(in DroneStrikeParams p, in SquadPlayContext ctx)
+        internal static bool AnyUnsent(in DroneStrikeParams p, in SquadPlayContext ctx)
         {
             for (int i = 0; i < ctx.Roster.Count && i < 16; i++)
                 if (!DroneStrikeBehavior.Bit(p.Sent, i) && ctx.Live(i, out _)) return true;
             return false;
         }
 
-        private static Vector3 GroupCentre(in SquadPlayContext ctx)
+        internal static Vector3 GroupCentre(in SquadPlayContext ctx)
         {
             var sum = Vector3.Zero;
             int n = 0;

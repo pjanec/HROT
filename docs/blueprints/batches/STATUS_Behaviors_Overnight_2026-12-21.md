@@ -26,10 +26,10 @@ provide their own fixes and features which unlocks what you need."*
 | 8 | CE-13031 — the recon drone extended | ✅ built — `DroneRecon` Follow · Linger · Evade (known jammer) · ReturnHome at 20 %; rails `CE13031_*` ×4 |
 | 9 | CE-13033 — the bomber raid | ✅ built — `DroneBomberRaid` (still targets, drops until the rack is empty, home to re-arm), rail `CE13033_*` |
 | 10 | CE-13081 — the FPV-vs-rifles calibration | ⚠ built; band measured **0 of 5** (outside 10–40 %) — decision below |
-| 11 | CE-2597 rest — the Orbit Truck survives the UH-60's door guns | queued |
+| 11 | CE-2597 rest — the Orbit Truck survives the UH-60's door guns | ✅ measured: the door guns HIT it (8000 → 6560 by 120 s); its authored 8000 health (10× a pickup) is why it lives — row reworded to the realism (R-3130) |
 | 12 | CE-13085 — the drone strike play (DW-20…22) — added: CE-13089 needs it | ✅ built (+ CE-13084's pure plan; the dive's aim part waits for backend's CE-13082 part 2) |
 | 13 | CE-13086 — the control model's reads (DW-23, DW-25) | ✅ built (recognition not — no decoys exist) |
-| 14 | CE-13089 — `SwarmDefendArea` + the launcher's Defend (backend's NOTE, launch platforms built) | queued |
+| 14 | CE-13089 — `SwarmDefendArea` + the launcher's Defend (backend's NOTE, launch platforms built) | ✅ built (`DroneLaunchSwarm` by name; the `Defend` routing — decision below) |
 
 ## Blockers and decisions for the user
 
@@ -48,6 +48,16 @@ in `SensorMemoryStage.Observe`).
 
 ⛔ Not built: ① is a perception-model choice with a recorded component, and the answer is what makes the behaviour mean anything. Without ① SkyWatch
 is cosmetic. Reply "approved" (or change ①) and it is built next.
+
+### ⏸ CE-13089 — how should a plain `Defend` order reach a drone LAUNCHER?
+
+The order's name rule (`<Class><Order>`) would need a `LandPlatformDefend` (the truck) and an `AirPlatformDefend` (the helicopter), which offers Defend
+to EVERY vehicle and aircraft in the menu; every one without a drone stock would then refuse it at run time.
+
+| option | lean |
+|---|---|
+| ⭐ keep `DroneLaunchSwarm` assigned by name (a scenario, a mission task) and route `Defend` through a `ResolutionRoutingTable` ROW for the launcher types' own class (a new class for "a type carrying `DroneStockDto`") | ⭐ only launchers get Defend; no menu noise |
+| `LandPlatformDefend` / `AirPlatformDefend` on every vehicle | ⛔ menu noise, a refusal for every vehicle without a stock |
 
 ### ⏸ CE-13081 — the FPV-vs-rifles band is 0 %, not 10–40 %: which input moves it?
 
@@ -72,6 +82,12 @@ Rows (1)/(1b) were already red on `2026-12-20`; row (3) is now broken by `A Gren
 | 0–8 s | fired on 15–25 m SOUTH of its trench (y 75–90 vs the bays at y ~100–108), on the open ground (z 2); seven of nine go prone; ⚠ **both Grenadiers stay CROUCHED in the open for the whole minute** (row 3) |
 | 15 s | the Leader is in a bay (z 0.5); ⚠ **A Team Leader has NO behaviour from here on** (`BehaviorStartRecord` gone) |
 | 30–60 s | only 3 men in bays (Leader, A Automatic Rifleman, B Team Leader); the other 6 lie or crouch where they were fired on |
+
+📐 **Second probe (23:15) — each man's order:** only FOUR men are given a bay (objectives at z 0.5: Leader, A Team Leader, A Automatic Rifleman,
+B Team Leader); the other five get a `Here` post on the open ground where they stand (z 2). The trench is ~72 m with a bay every 2.5 m (both banks),
+so ~12+ bays lie inside the 30 m radius ⇒ ⚠ the fighting-position ask (`FindFightingPosition`, `MayClimb` already on) returns too few, or the plan
+keeps too few — not yet measured which. The A Team Leader LOSES his behaviour at ~12 s, 15 m short of his bay, and lies there. Both Grenadiers request
+CROUCHED at their open posts all the time (the riflemen beside them go prone) — the cause is not yet found (no launcher stance rule turned up).
 
 ⇒ DA-108 ("fired on inside the defended area ⇒ take your posts where you stand") posts six men in the OPEN 20 m from the trench. A real squad
 under fire that near would crawl or rush into it. The two Grenadiers' constant crouch, and the Team Leader with no task, are separate defects.

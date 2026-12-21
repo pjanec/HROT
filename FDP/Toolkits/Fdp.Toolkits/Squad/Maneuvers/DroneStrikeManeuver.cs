@@ -10,6 +10,8 @@ namespace Fdp.Toolkit.Squad.Maneuvers
     public static class DroneStrikeManeuver
     {
         public const ushort ManeuverKind = 20;
+        /// <summary>⭐ <c>CE-13089</c> — the autonomous swarm defending an area (<c>SwarmDefendArea</c>): the same one-phase shell, its own kind.</summary>
+        public const ushort SwarmManeuverKind = 21;
 
         public const ushort PhaseIn = 0;
         public const ushort PhaseAborted = 1;

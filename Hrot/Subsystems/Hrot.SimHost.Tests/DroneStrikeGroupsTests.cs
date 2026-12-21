@@ -227,6 +227,27 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐ <c>CE-13089</c> (DW-30 / DW-31) — a LAUNCHER launches its whole FPV stock as ONE swarm group running <c>SwarmDefendArea</c>: 6 FPVs ⇒ one group,
+        /// 6 drones, the stock 0; asked once; a second launch with nothing left fails. 🔴 Red-proof (compiling mutant): a partial launch ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13089_ALauncher_LaunchesItsWholeFpvStockAsOneSwarm()
+        {
+            var post = Post();
+            var a = new Hrot.AI.Behaviors.Brains.DroneLaunchSwarmBehavior.LaunchState { Location = new Vector3(1000f, 0f, 0f), RadiusM = 300f };
+            Assert.Equal(Fbt.NodeStatus.Success, Hrot.AI.Behaviors.Brains.DroneLaunchSwarmBehavior.Launch(ref a, post, _w));
+            Assert.Equal(0, DroneStocks.CountOf(Stock(post), Fpv));
+            Assert.Equal(2, DroneStocks.CountOf(Stock(post), Recon));                       // only the FPVs
+            var asked = Asked();
+            Assert.Equal(7, asked.Length);
+            Assert.Equal(6, asked.Count(r => (long)r.TkbType == Fpv));
+            Assert.Equal(Fbt.NodeStatus.Success, Hrot.AI.Behaviors.Brains.DroneLaunchSwarmBehavior.Launch(ref a, post, _w));   // asked once
+            Assert.Empty(Asked());
+            var b = new Hrot.AI.Behaviors.Brains.DroneLaunchSwarmBehavior.LaunchState { Location = new Vector3(1000f, 0f, 0f), RadiusM = 300f };
+            Assert.Equal(Fbt.NodeStatus.Failure, Hrot.AI.Behaviors.Brains.DroneLaunchSwarmBehavior.Launch(ref b, post, _w));
+        }
+
+        /// <summary>
         /// ⭐⭐ DW-28 — TWO requests ⇒ TWO groups at once: nothing is assigned while they do not exist here; once they do, each group gets ITS drones (and only its) and its
         /// play, and the wait is over. 🔴 Red-proof: assigning without waiting for every drone ⇒ red.
         /// </summary>

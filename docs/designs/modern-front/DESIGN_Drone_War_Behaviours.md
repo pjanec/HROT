@@ -1297,6 +1297,18 @@ a row's `who: "*Launcher Truck Drone"` matches them; every row below is in the e
 | **CE-13090** | backend | DW-31 launch from any platform: a launcher truck and a helicopter carrying `DroneStock`; creation at the platform's pose — airborne at its speed when it flies; the `Defend` order on a launcher starts the swarm | CE-13088, CE-13083 |
 | **CE-13091** | behaviors (+ coordinator for the checks) | the eight scenarios above under `scenarios/demos/drone-swarm/`; ⚠ the grammar's "distinct targets hit" count if no existing cue says it | CE-13089, CE-13090 |
 
+#### 14.11b AS BUILT — CE-13089 the autonomous swarm *(behaviors `2026-12-21`)*
+
+| design said | as built | why |
+|---|---|---|
+| DW-30 `SwarmDefendArea`, a play on `SquadManeuverRunner` | ✅ `SwarmDefendAreaPlay` (maneuver kind 21, one shell phase): **Loiter** — each drone on its point of a ring at half the area's radius, spread by roster index, at the loiter height (80 m) · a hostile a drone's camera sees INSIDE the area (`DroneTargets.Pick`) ⇒ **Strike** — ⭐ the strike play's OWN step (`DroneStrikePlay.Step`: stop, assess, finish, re-strike) with no assembly (the swarm is already spread) · destroyed ⇒ Loiter · every drone spent ⇒ Success | ⭐ one strike logic, two plays (ruling 9) |
+| "needs no order after launch" | ✅ it reads only its drones' cameras; its link is the control model's (CE-13086: an autonomous launcher's `Continue` flies on) | DW-25 |
+| the launcher's `Defend` starts it | ⚠ **`DroneLaunchSwarm`** (by name, on any `LandPlatform` / `AirPlatform` / `CulturalFeature`): asks for ONE group of the WHOLE FPV stock running `SwarmDefendArea` on the area (a follow-up in the parallel phase). ⏸ A plain `Defend` order needs a `LandPlatformDefend` / `AirPlatformDefend` by the order's name rule, which would offer Defend to EVERY vehicle — a decision recorded for the user | a name rule cannot say "a vehicle with a stock" |
+| "a drone low on battery returns to its launcher" | ⛔ not built — a swarm drone flies until its battery ends (the attack's own way down) | ⏭ |
+
+Rails: `SquadManeuverTests.CE13089_*` (loiter ring, a hostile outside ignored, one strike inside, back to the ring, a second target) ·
+`DroneStrikeGroupsTests.CE13089_*` (the whole FPV stock as one swarm). ⏭ the §14.11 scenarios are CE-13091.
+
 #### 14.11a AS BUILT — CE-13090 the launch platforms *(backend `2026-12-21`)*
 
 | design said | built | why |

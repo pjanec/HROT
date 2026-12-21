@@ -338,6 +338,10 @@ namespace Hrot.Map.Definitions.Behavior
         public const string DroneStrike = "DroneStrike";
         /// <summary>⭐ CE-13085 — a drone post's Strike (the order's name rule: CulturalFeature + Strike): it asks for a strike group.</summary>
         public const string CulturalFeatureStrike = "CulturalFeatureStrike";
+        /// <summary>⭐ CE-13089 — an autonomous drone swarm defends an area (Drone_War §14.11 DW-30).</summary>
+        public const string SwarmDefendArea = "SwarmDefendArea";
+        /// <summary>⭐ CE-13089 — a launcher (truck, helicopter, post) launches its whole FPV stock as a swarm defending an area.</summary>
+        public const string DroneLaunchSwarm = "DroneLaunchSwarm";
         /// <summary>⭐ <c>CE-2347</c> (R-2069, Defend &amp; Attack §11a) — the platoon rides a route: the squads in their vehicles, a halt on
         /// contact, secure when it is quiet, remount and carry on.</summary>
         public const string PlatoonConvoy = "PlatoonConvoy";

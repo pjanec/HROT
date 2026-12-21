@@ -7272,6 +7272,75 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-13089</c> (Drone_War §14.11 DW-30) — <c>SwarmDefendArea</c>: three autonomous FPVs LOITER on a ring over the area (half its radius,
+        /// spread 120° apart, at the loiter height); a hostile tank their cameras see inside it ⇒ ONE drone strikes (the strike play's own step), the rest
+        /// stay over the area; the tank destroyed ⇒ all back to the ring; a second tank ⇒ another drone strikes it. A tank OUTSIDE the area is ignored.
+        /// ✅ Red-proofs (compiling mutants): the area test dropped (a tank outside is struck) ⇒ red; never back to Loiter ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13089_ASwarm_LoitersOverItsArea_StrikesAHostileInside_ThenLoitersAgain()
+        {
+            var (s, tank) = DroneGroup(3);
+            s.Repo.GetComponentRW<SimTransform>(tank).Position = new Vector3(0f, 1000f, 0f);   // OUTSIDE the 300 m area at (0, 300)
+            foreach (var m in s.Members)
+            {
+                var mem = s.Repo.GetComponentRO<Fdp.Toolkit.Perception.Components.TargetMemory>(m);
+                unsafe { mem.PositionsY[0] = 1000f; }
+                s.Repo.SetComponent(m, mem);
+            }
+            s.Order("{\"Location\":[0,300,0],\"RadiusM\":300,\"HeightAgl\":80}", BehaviorNames.SwarmDefendArea);
+            s.Tick(); s.Tick(); s.Tick();
+            var ring = s.LastObjectives();
+            Assert.Equal(3, ring.Count);
+            foreach (var m in s.Members)
+            {
+                Assert.Equal(150f, new Vector2(ring[m].X, ring[m].Y - 300f).Length(), 1);
+                Assert.Equal(80f, ring[m].Z, 1);
+            }
+            for (int t = 0; t < 10; t++) s.Tick();
+            Assert.Empty(StrikesIn(s, 0));                                                   // the tank outside the area: ignored
+            // it drives in
+            s.Repo.GetComponentRW<SimTransform>(tank).Position = new Vector3(0f, 320f, 0f);
+            foreach (var m in s.Members)
+            {
+                var mem = s.Repo.GetComponentRO<Fdp.Toolkit.Perception.Components.TargetMemory>(m);
+                unsafe { mem.PositionsY[0] = 320f; }
+                s.Repo.SetComponent(m, mem);
+            }
+            int before = s.Orders.Count;
+            for (int t = 0; t < 3; t++) s.Tick();
+            var first = StrikesIn(s, before);
+            Assert.Single(first);
+            s.Repo.DestroyEntity(first[0].Entity);                                           // it burst on the tank
+            s.Repo.SetComponent(tank, new Fdp.Toolkit.Combat.Components.Health { Current = 0f, Max = 1000f });
+            before = s.Orders.Count;
+            for (int t = 0; t < 3; t++) s.Tick();
+            Assert.Empty(StrikesIn(s, before));
+            var back = s.Orders.Skip(before).Where(o => o.IntentId == BehaviorNames.AirPlatformMove).Select(o => o.Entity).Distinct().ToList();
+            Assert.Equal(2, back.Count);                                                     // the two left fly back over the area
+            // a second tank in the area
+            var tank2 = s.Repo.CreateEntity();
+            s.Repo.AddComponent(tank2, new SimTransform { Position = new Vector3(50f, 300f, 0f), Rotation = Quaternion.Identity });
+            s.Repo.AddComponent(tank2, new SimVelocity());
+            s.Repo.AddComponent(tank2, new Fdp.Toolkit.Combat.Components.Health { Current = 1000f, Max = 1000f });
+            s.Repo.AddComponent(tank2, new EntityInfo { ForceId = ForceId.Hostile });
+            s.Repo.AddComponent(tank2, new global::CarKinem.Core.VehicleParams { Class = global::CarKinem.Core.VehicleClass.Tank });
+            foreach (var m in s.Members)
+            {
+                if (!s.Repo.IsAlive(m)) continue;
+                var mem = new Fdp.Toolkit.Perception.Components.TargetMemory();
+                unsafe { mem.EntityIds[0] = (long)tank2.PackedValue; mem.PositionsX[0] = 50f; mem.PositionsY[0] = 300f; mem.Freshness[0] = 1f; }
+                mem.Count = 1;
+                s.Repo.SetComponent(m, mem);
+            }
+            before = s.Orders.Count;
+            for (int t = 0; t < 3; t++) s.Tick();
+            var second = StrikesIn(s, before);
+            Assert.Single(second);
+            Assert.NotEqual(first[0].Entity, second[0].Entity);
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-2259</c> BC-3 (CB-58) — the side door stays locked: after 12 s PROGRESS RoomBlocked for the side room, and the squad goes on
         /// — the upstairs room is still cleared, then BuildingClear and success; the side room is never reported clear. ✅ Red-proof: the
         /// blocked branch failing the play (BC-1's single-room rule) ⇒ the run fails.
