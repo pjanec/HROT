@@ -670,6 +670,25 @@ graph TD
 | 5 | **CE-13080** | behaviors | the five scenarios of §13.7 | CE-13076…13079 |
 | 6 | **CE-13081** | behaviors | DW-13 the calibration run (`front-fpv-vs-rifles-share`) — after CE-13029 | CE-13029 |
 
+### 13.9 The backend half — measured before building *(backend, `2026-12-21`; user: "what is required for the drone to be able to fly inside a building … the behaviors lane says there is something he is waiting for")*
+
+⭐ **What behaviors waits for:** CE-13078 (`DroneClearBuilding` + the flyer flag) needs **CE-13076** (indoor flight); CE-13080's `front-drone-house-radio`
+needs **CE-13077** (the link behind walls). CE-13028 (its other need) is done. Behaviors may build against a rail double meanwhile (their handoff, R-106).
+
+| what CE-13076 / CE-13077 need | measured — code | ⭐ lean |
+|---|---|---|
+| **who flies a drone** | a drone is `Rotorcraft` — `RotorcraftModel.Autonomous`: a point move is a STRAIGHT line to `FinalDestination` (`RotorcraftModel.cs:48-115`); `Fly` just moves (`:428-435`) — no wall in the model | indoor flight is a PATH the model follows, not a new model |
+| **the house the muscle knows** | `BuildingLayout` (cached per building, `BuildingLayoutCache`): rooms (level, floor z, centre, corners, indoors) and portals (Door / Window / Gap / Stair, centre, width, sill, head, the door index — its state read LIVE, the window's `Glazed`), + `AppendBreachPortals` (breaches) (`BuildingLayout.cs:9-30, :350`); the brain's survey is derived from the SAME layout (`WorldSurveySolve.cs:123, :186`) ⇒ room / portal indices agree on both nodes | the brain names (building, room, portal) by survey index; the muscle reads the same layout |
+| ⭐ **a room-to-room route** | ⭐ **ONE EXISTS** — hearing's `SoundPaths.ThroughOpenings`: Dijkstra over the room / portal graph with LIVE door states (`SoundPaths.cs:183-230`) | ⭐ EXTRACT it into one portal-graph search with a per-portal passability: sound (closed door / glass attenuate) and a flyer (open door, gap, stair, breach, a window with NO pane or a broken one; ⛔ a closed door, an intact pane, a wall) — ⛔ never a second graph search (ruling 9) |
+| **following it** | `AirMotionSystem` compiles a `FollowRoute` into an `AirPath` the model follows (`AirRoute.Compile`, `AirMotionSystem.cs:79-123`) — but over terrain height (AGL), outdoors | the indoor route compiles to the same follower: portal centres at mid-opening height, the room's look point last, the speed capped at ~2.5 m/s indoors, a hover there (Arrived) |
+| **the intent** | `NavigationIntent` (Brain → Muscle) has a mode, a point, a speed, flags — no room / portal | ⭐ a new mode `Indoor` (appended) with the room's look point as `FinalDestination` and the building / room / entry portal in its existing id fields or appended ones (⏳ decide at build: the wire field order is append-only) |
+| **a wall stops it** | ⭐ ALREADY: `DroneImpactSystem` ends a live flyer at the first wall / roof / deck on its frame's segment (`SightBlocked` + the ground, `DroneImpactSystem.cs:125-151`; CE-3594 flew an FPV through a buried room's doorway) | ✅ reuse — ⛔ **but glass passes**: the sight test passes glass (`materials.json` `glass` sight 1.0) ⇒ a drone flies through an INTACT pane today. Fix: the flyer's line also stops at an intact pane (it crashes, or breaks it — a design value) |
+| **the radio behind walls** (CE-13077) | `DroneLink.Of`: quality from range + jamming only (`DroneLink.cs:92-99`); the fibre share exists (`DroneJamming.cs:40-46`) | quality × (1 − 0.25)ⁿ for n WALL panels crossed between the drone and its station — one fire-style trace per drone per tick into a reused list (R-2084: 0 B); fibre drones skip it |
+| **parallel / cluster** | the route and the link run on the muscle (the drone's position owner); the brain reads the survey only (R-2037) | rails under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1` |
+
+**Scenarios (unchanged, §13.7):** `front-drone-house-look` and `front-drone-house-radio` (backend's rows: enters by the open door · ≥ 3 rooms on 2 storeys ·
+never passes a closed door, a wall or an intact pane · the radio drone loses its link inside, the fibre one does not).
+
 ## 14. Coordinated drone strikes — the drone HQ, piloted today, autonomous swarms tomorrow *(R-4423, user `2026-12-20`)*
 
 🔒 **User, `2026-12-20`:** *"Can a drone immobilize a vehicle by attacking his wheels or tracks? … How do drones choose the type of attack against
