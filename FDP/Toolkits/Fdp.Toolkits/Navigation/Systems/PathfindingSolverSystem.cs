@@ -67,8 +67,6 @@ namespace Fdp.Toolkit.Navigation.Systems
 
         // MobilityProfile byte value for Flying entities (section 5.1).
         private const byte MobilityProfileFlying = 4;
-        /// <summary>⭐ CE-3736 — the infantry profile (<see cref="PathfindingRequestEvent.MobilityProfile"/> 2): a man may swim.</summary>
-        private const byte MobilityProfileInfantry = 2;
         /// <summary>⭐ CE-3736 (§9d BW-3) — how far (m) a man in the water looks for the bank he walks out on, and an end in the water for the bank he walks in from.</summary>
         public const float BankSearchM = 150f;
 
@@ -254,7 +252,8 @@ namespace Fdp.Toolkit.Navigation.Systems
             uint mask = req.NavLayerMask != 0 ? (uint)req.NavLayerMask : 0xFFFFFFFFu;
             Vector3 start = req.Start, end = req.End;
             bool swimIn = false, swimOut = false;
-            if (req.MobilityProfile == MobilityProfileInfantry && _terrain != null && _navmesh != null && Fdp.Toolkit.Terrain.TerrainWater.Of(_terrain) is { Any: true } water)
+            // ⭐ CE-3743 — "a man" by the request's mask (NavLayerSelection.IsPerson), as production builds it: 📐 the MobilityProfile gate never fired live (no writer)
+            if (NavLayerSelection.IsPerson((uint)req.NavLayerMask) && _terrain != null && _navmesh != null && Fdp.Toolkit.Terrain.TerrainWater.Of(_terrain) is { Any: true } water)
             {
                 if (water.Contains(new Vector2(start.X, start.Y)) && _navmesh.ProjectNear(start, BankSearchM, out var outBank, mask)) { start = outBank; swimOut = true; }
                 if (water.Contains(new Vector2(end.X, end.Y)) && _navmesh.ProjectNear(end, BankSearchM, out var inBank, mask)) { end = inBank; swimIn = true; }

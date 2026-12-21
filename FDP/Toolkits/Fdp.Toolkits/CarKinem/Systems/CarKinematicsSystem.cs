@@ -1124,8 +1124,11 @@ namespace CarKinem.Systems
                 // the request applies again after the climb — ⭐ only one the brain MADE (Version > 0): with none (a move that carries no stance) he stays in the
                 //   crossing's low posture. 📐 Measured (unreal-ig's NOTE_UnrealIg_To_Backend_Climb_Out_Low, lt-trench-climb-out): Version 0 un-acked to uint.Max made
                 //   the stance system apply the DEFAULT intent (Standing) as if asked — a man climbed out and stood up on the lip; VT-17: "the REQUESTED stance".
+                //   ⭐ CE-3743 — that is the TRENCH CLIMB's rule (VT-17: stay low on top); every other crossing (over a boat's side, a ladder) hands back to
+                //   the intent as before — 📐 unreal-ig measured a man over a speedboat's side staying crouched through the swim, the wade and the walk out
                 if (repo.HasComponent<Hrot.MuscleCharacter.Animation.Components.StanceIntent>(entity)
-                    && repo.GetComponentRO<Hrot.MuscleCharacter.Animation.Components.StanceIntent>(entity).Version is var asked and > 0)
+                    && repo.GetComponentRO<Hrot.MuscleCharacter.Animation.Components.StanceIntent>(entity).Version is var asked
+                    && (asked > 0 || c.Kind != Fdp.Toolkit.Navigation.TraversalKind.Climb))
                     st.AckVersion = asked - 1;
             }
             var was = tf.Position.AsVector3;

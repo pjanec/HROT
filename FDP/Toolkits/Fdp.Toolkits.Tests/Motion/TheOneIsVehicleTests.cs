@@ -123,7 +123,23 @@ namespace Fdp.Toolkit.Tests.Motion
             uint Mask(Entity e) => (uint)NavLayerSelection.For(w, e, 0u);
             Assert.Equal((uint)NavLayerMask.Infantry | NavLayerSelection.JumpModifier, Mask(Make(VehicleClass.Quadruped, 701)));
             Assert.Equal((uint)NavLayerMask.Infantry, Mask(Make(VehicleClass.Quadruped, 700)));
-            Assert.Equal((uint)NavLayerMask.Infantry, Mask(Make(VehicleClass.Pedestrian, 701)));   // even a person with a horse's type id
+            Assert.Equal((uint)NavLayerMask.Infantry | NavLayerSelection.LadderModifier, Mask(Make(VehicleClass.Pedestrian, 701)));   // even a person with a horse's type id: no JUMP — ⭐ CE-3743: and the person mark (ladders, CE-3721 LT-4; red since then, unnoticed)
         }
-    }
+    
+        /// <summary>⭐ CE-3743 (unreal-ig's NOTE_UnrealIg_To_Backend_Swim_Order_Unreachable) — a PEDESTRIAN with no <c>NavAgentProfile</c> (every production soldier) is a
+        /// PERSON on his path request (<see cref="NavLayerSelection.IsPerson"/> over <see cref="NavLayerSelection.For"/>) — what the water splice keys on; a vehicle is not.
+        /// 🔴 Red-proof: the person mark dropped from <c>For</c> ⇒ the soldier's request is no person's (his swim order unreachable, as measured live).</summary>
+        [Fact]
+        public void CE3743_APedestrianWithNoNavProfile_IsAPersonOnHisRequest()
+        {
+            using var w = World();
+            var man = w.CreateEntity();
+            w.AddComponent(man, new VehicleParams { Class = VehicleClass.Pedestrian });
+            var car = w.CreateEntity();
+            w.AddComponent(car, new VehicleParams { Class = VehicleClass.PersonalCar });
+            w.AddComponent(car, new VehicleState());
+            Assert.True(NavLayerSelection.IsPerson((uint)NavLayerSelection.For(w, man, 0u)));
+            Assert.False(NavLayerSelection.IsPerson((uint)NavLayerSelection.For(w, car, 0u)));
+        }
+}
 }

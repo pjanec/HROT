@@ -1907,6 +1907,8 @@ namespace CarKinem.Tests.Systems
             Assert.True(at.Y > 10.5f, $"in the water on the north side, y {at.Y:F2}");
             Assert.Equal(2f, at.Z, 3);                                                                       // on the surface
             Assert.Equal((byte)1, repo.GetComponent<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(man).Swimming);
+            // ⭐ CE-3743 — over the side is not a trench climb: his stance request is handed back (un-acked), so he is not left crouched through the swim and the walk out
+            Assert.Equal(uint.MaxValue, repo.GetComponent<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(man).AckVersion);
             pool.Dispose();
             repo.Dispose();
         }
