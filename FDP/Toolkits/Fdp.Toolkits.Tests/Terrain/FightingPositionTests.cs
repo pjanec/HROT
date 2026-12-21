@@ -74,6 +74,29 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.True(cover.GetCoverPointsInRadius(new Vector2(0f, 30f), 3f, buf, CoverKind.Cover) > 0);   // the anti-tank ditch keeps its plain cover (a V's cover IS its fighting positions)
         }
 
+        /// <summary>⭐ <c>CE-13015</c> (DA-107) — the EQS generator lists a fighting position ONCE: the 20 m trench's 8 bays (a pair of lips each
+        /// in the cover database) are 8 candidates, never two at one point — the answer carries no facing, so the second lip only crowded bays out
+        /// of a top-16 answer (📐 front-trench-occupy: three posts). 🔴 Red-proof: no dedupe ⇒ 16.</summary>
+        [Fact]
+        public void TheGenerator_ListsEachFightingPositionOnce()
+        {
+            var world = Works();
+            var repo = new EntityRepository();
+            repo.RegisterComponent<Fdp.Core.SimTransform>();
+            repo.RegisterManagedComponent<TerrainWorld>();
+            repo.RegisterManagedComponent<Fdp.Toolkit.Spatial.Eqs.ICoverProvider>();
+            repo.SetSingletonManaged(world);
+            repo.SetSingletonManaged<Fdp.Toolkit.Spatial.Eqs.ICoverProvider>(Fdp.Toolkit.Spatial.Eqs.TerrainCoverProvider.Build(world));
+            var self = repo.CreateEntity();
+            repo.AddComponent(self, new Fdp.Core.SimTransform { Position = new Vector3(0f, 5f, 0f) });
+            var sensor = new Fdp.Toolkit.Spatial.Eqs.EqsSensor { SearchRadius = 14f, ContextSlot0 = self };
+            var c = new Fdp.Toolkit.Spatial.Eqs.EqsResult[64];
+            int n = new Fdp.Toolkit.Spatial.Eqs.CoverPointsGenerator { Kind = Fdp.Toolkit.Spatial.Eqs.CoverKind.FightingPosition }.Generate(Entity.Null, ref sensor, repo, c);
+            var points = c.Take(n).Select(r => new Vector3(r.PositionX, r.PositionY, r.PositionZ)).ToList();
+            Assert.Equal(8, points.Count(p => MathF.Abs(p.Y) < 0.3f));                                   // the trench: one per bay
+            Assert.Equal(points.Count, points.Select(p => (MathF.Round(p.X, 1), MathF.Round(p.Y, 1), MathF.Round(p.Z, 1))).Distinct().Count());
+        }
+
         private static (EntityRepository Repo, Entity Man) ManOn(TerrainWorld world, Vector2 at, float yaw)
         {
             var repo = new EntityRepository();

@@ -192,6 +192,9 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>⭐ <c>CE-2549</c> (R-2161) — 1 = the objective is where he stood when the hold was given: a resumed task holds him where he
         /// is now (<see cref="PostureNodes.HoldWhereHeIs"/>).</summary>
         public byte Here;
+        /// <summary>⭐ <c>CE-13040</c> (VT-4) — 1 = his objective is a FIGHTING POSITION (a trench's bay, a foxhole): his move there may climb
+        /// in over its edge (the move carries the ClimbModifier; the body crosses low and ends in his requested stance, R-2177).</summary>
+        public byte MayClimb;
     }
 
     /// <summary>⭐ <c>CE-2549</c> (R-2161) — <see cref="PostureNodes.HoldWhereHeIs"/>'s memory: the run it last saw.</summary>
@@ -590,6 +593,9 @@ namespace Hrot.AI.Behaviors.Brains
             return origin != BehaviorOrigin.Sop && origin != BehaviorOrigin.Reaction;
         }
 
+        /// <summary>⭐ <c>CE-13040</c> (VT-4, LT-2) — a man on foot's move that may climb over an earthwork's edge.</summary>
+        public const uint ClimbMask = (uint)Fdp.Toolkit.Navigation.NavLayerMask.Infantry | Fdp.Toolkit.Navigation.NavLayerSelection.ClimbModifier;
+
         /// <summary>
         /// Moves to the objective while firing at the top threat. Success on arrival — the posture's (and the mission task's)
         /// end; Failure when the unit cannot move. A failed move is issued again.
@@ -652,7 +658,8 @@ namespace Hrot.AI.Behaviors.Brains
                 }
                 else { ws.Moving = 0; ws.Unreachable = 0; }   // blocked or taken over: issue it again
             }
-            if (!LocomotionMoveTo.Issue(world, self, objective, p.Speed, p.ArrivalRadius, source: hunting ? MoveSource.Attack : LocomotionMoveTo.OrderSource(world, self))) return NodeStatus.Failure;
+            if (!LocomotionMoveTo.Issue(world, self, objective, p.Speed, p.ArrivalRadius, source: hunting ? MoveSource.Attack : LocomotionMoveTo.OrderSource(world, self),
+                                        layerMask: p.MayClimb != 0 && !hunting ? ClimbMask : 0u)) return NodeStatus.Failure;   // ⭐ CE-13040 — into his fighting position
             ws.Moving = 1;
             ws.IssuedTo = objective;
             ws.IssuedAt = (SimInstant)(world.HasSingleton<GlobalTime>() ? world.GetSingleton<GlobalTime>().TotalTime : 0d);

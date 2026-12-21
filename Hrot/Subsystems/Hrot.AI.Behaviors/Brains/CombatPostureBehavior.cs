@@ -100,7 +100,8 @@ namespace Hrot.AI.Behaviors.Brains
             if (a.CooldownSeconds > 0f) block.Advance.CooldownSeconds = a.CooldownSeconds;
             block.Willing.Assault = block.Suppress.Assault = authored.Assault ? (byte)1 : (byte)0;   // ⭐ AQ89 D · AQ115 B (R-2154)
             block.Stay.Stay = block.Advance.Stay = authored.Stay ? (byte)1 : (byte)0;   // ⭐ CE-2297 slice 2a (R-2055)
-            block.Advance.Here = authored.Stay && a.Here && authored.Post.Radius <= 0f ? (byte)1 : (byte)0;   // ⭐ CE-2549 (R-2161)
+            block.Advance.Here = authored.Stay && a.Here && authored.Post.Radius <= 0f ? (byte)1 : (byte)0;
+            block.Advance.MayClimb = authored.Post.Hole ? (byte)1 : (byte)0;   // ⭐ CE-13040 — his post is a fighting position: he may climb in   // ⭐ CE-2549 (R-2161)
             Post(in authored.Post, ref block);   // ⭐ CE-2275 D-2a / D-2d (PC-14) — his hide points and his approach moves stay on his post
             CoverReach(ref block);
 

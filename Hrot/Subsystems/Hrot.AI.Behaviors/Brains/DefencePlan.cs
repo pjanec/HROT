@@ -252,8 +252,10 @@ namespace Hrot.AI.Behaviors.Brains
                 var holeAsk = new DefenceAsk { Sensor = child.IsNull ? default : new EqsSensorHandle(child) };
                 bool answered = SquadManeuverRunner.AskTerrainAll(crew.World, crew.Carrier, ref holeAsk.Sensor, ref holeAsk.LastAnswerTick,
                     FindFightingPosition.BlueprintId, SquadDefendPlay.HoleSite, radius, from, hasEa ? ea : position, out var holes);
+                int before = posts.Count;
                 if (Settle(ref posts, ref holeAsk, in crew, answered, in holes, window: false, dedupe: true))
                 {
+                    for (int k = before; k < posts.Count; k++) unsafe { posts.Hole[k] = 1; }   // ⭐ CE-13040 — his move there may climb in
                     posts.HoleStage = 2;
                     if (posts.Count > 0) PickAll(ref posts, in crew);
                 }
