@@ -1150,6 +1150,35 @@ channel. A helicopter never reaches the point; a plane does, and a pass with not
 | rails: `AirAttackNodesTests.S6_ARunningFire_RipplesTheRocketsThenTheGun_AndBreaksOffShort` (8 rockets in [400, 2 500] m, then 30 rounds in [400, 900] m, the rockets first, fired at 60 m, never nearer than the break, Success at the break-away) · `S6_ARocketRun_RipplesInsideTheWindow_AndFliesThrough` (8 rockets in [800, 2 500] m, fired at 150 m, overflies, Success) · `B4_TheProfile_IsPickedFromTheAircraftAndItsWeapons` (+ the helicopter, the rocket plane, the gun plane, a given profile with no weapon) — the helicopter's pod is a mount child, as `CombatTkbTranslator` spawns it | red-proved by 5 mutants: no helicopter break, the rocket window at the pod's 4 km range, the gun never started after the rockets, no profile for a rotorcraft, the rocket run flown at the bomb run's 300 m |
 | ⏸ not built: `AirPlatformAttack` (Attack on an entity) — now unblocked: a helicopter has a profile · GunRun · PopUp · DoorGunOrbit · Dive · the `ua-air-attack` demo (slice 6b) | — |
 
+#### 9d-1. As-built `2026-12-21` — the helicopter's rocket DIVE (CE-2597) — ⛔ SUPERSEDES the level 60 m rocket ripple from 2.5 km above
+
+📐 **Why** (user, `2026-12-21`: *"an apache … attack … clicked a ground target, the helicopter turned back and flied away"*): flown level at
+59 m, the Apache rippled from 2.24–2.13 km — a **1.6°** line to the point. Its pod's spread (10 mils, ×2 moving = 20 mrad) moved the bursts
+from 670 m short to 2 km long; 3 of 7 never burst near anything, so the pass looked like nothing, and the break-away looked like leaving.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Low : the run-in, farther than 3.8 km
+  Low --> Up : 3.8 km, climb to 200 m above the point
+  Up --> Down : 1.7 km, down the line towards 30 m at its descent rate
+  [*] --> LowRun : the pass begins inside 1.7 km, no room to climb
+  LowRun --> Out : the 400 m break
+  Down --> Down : the rockets from 1.3 km (line about 6 degrees), then the gun
+  Down --> Out : the 400 m break, as before (back to 60 m)
+```
+
+*What the picture shows that prose hid: each leg change re-aims the run-in ONCE even inside the 2.5 km steer freeze — before, an attack
+ordered inside 2.5 km of a point issued no run-in move at all, and the helicopter flew on with whatever it had been doing.*
+
+| as built | why / deviation |
+|---|---|
+| `AirAttackNodes.DivesForRockets(p, ws)`: a RunningFire with rockets still to fire and no `AttackHeightAgl` in its order | an ordered height means the author chose the pass; a gun-only pass stays low |
+| legs `DiveLegAt(distance)` (`RunningFirePopUpM` 3 800, `RunningFireDiveStartM` 1 700) at `DiveLegHeight` 60 / 200 / 30 m, steered by `FlyRunIn`; `AirAttackState.DiveLeg` | the motion descends at its climb rate (AH-64 12 m/s ⇒ ~8.5° at 80 m/s) |
+| the rocket window of a RunningFire is `RunningFireRocketM` 1 300 m (was `DefaultRocketFireM` 2 500) | ⚠ **the line stays ≤ ~7°**: the pod is FIXED with an 8° cone against the body's 3-D nose (`BodyAim.OutsideFixedCone`), and the rotorcraft flies its descent nose-level — a steeper dive would hold its rockets. A nose that follows the dive is a motion change, not made here |
+| a pass that begins inside 1.7 km has no room to climb: it flies the LOW run (leg 3, 60 m), never down to the dive's 30 m floor; the leg resets at the break and after an escape (`ws.DiveLeg = 0`) | 📐 `sam-site`: from 1.1 km the first build dived to 30 m — under the SAM's lock floor, so the SAM never fired (a red the baseline does not have) |
+| ⚠ not changed: the pod's spread doubled for a MOVING shooter (`HitModel.MovingFactor`) — built for a man firing on the move, not a pod made to fire from a flying aircraft (`FireOnMove`) | named to the user, not decided |
+| rails: `AirAttackNodesTests.S6_ARunningFire_…` (rockets in [400, 1 300] m, the first on a line ≥ 5°) · `CE2597_ARunningFireOrderedClose_SteersAtThePointAtOnce`; the evasion rails `S7e_…`, `CE4617_…` fly the low run (`AttackHeightAgl` 60) | a pop-up costs time to get back down — realistic, not what those rails test |
+
 ### 9e. Slice 6c (behaviors) — `AirPlatformAttack` on an entity, GunRun, the lead, the weapon choice — BUILT `2026-10-15`
 
 Builds B12–B14 (R-2020), W1 and W3 (§7b), B16's helper (§7c AT2). ⏸ Not here: W2's "enough, not most" waits for `AmmoChoice.Sufficient`

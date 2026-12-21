@@ -144,6 +144,8 @@ namespace Hrot.AI.Behaviors.Brains
         public SimInstant BreathSince;
         /// <summary>⭐ CE-3490 (BA-3) — 1 once the pass's line was set from a GROUP it remembers (the run-in re-picks it once, the first time it sees one).</summary>
         public byte GroupLine;
+        /// <summary>⭐ CE-2597 — the rocket dive's leg the run-in last steered for (<see cref="AirAttackNodes.DiveLegAt"/>).</summary>
+        public byte DiveLeg;
     }
 
     /// <summary>⭐ <c>CE-2173</c> slice 5 (B4) / slice 6 / slice 6c (B12, W1) — which profile an aircraft flies (Air Operations §7, §9e):
@@ -374,6 +376,10 @@ namespace Hrot.AI.Behaviors.Brains
         public const float BreakAwayM = 1500f;
         /// <summary>⭐ Slice 6 — seconds between rockets in a ripple (⚠ the TKB has no per-mount rate of fire; the primary's only).</summary>
         public const float RocketIntervalS = 0.25f;
+        /// <summary>⭐ <c>CE-2597</c> — a helicopter's rocket dive: it climbs from its low run-in from this far out (m) to the dive's top (m above the
+        /// point), noses down the line from <see cref="RunningFireDiveStartM"/> towards the floor (descending at its climb rate, ~8° for an AH-64), and
+        /// ripples its rockets from <see cref="RunningFireRocketM"/> in — the line to the point ~6°, not the level run's 1.6°, and inside the fixed pod's 8° cone (the body flies the descent nose-level: <c>BodyAim.OutsideFixedCone</c>).</summary>
+        public const float RunningFirePopUpM = 3800f, RunningFireDiveTopAgl = 200f, RunningFireDiveStartM = 1700f, RunningFireDiveFloorAgl = 30f, RunningFireRocketM = 1300f;
         /// <summary>⭐ Slice 6 — a running fire's gun burst (rounds) and the seconds between them.</summary>
         public const int GunBurst = 30;
         public const float GunIntervalS = 0.1f;
@@ -601,10 +607,18 @@ namespace Hrot.AI.Behaviors.Brains
                 // ⭐ slice 6c — a moving ENTITY keeps the run-in on it inside the freeze too, while it is still ahead and beyond the break
                 //   (a fixed gun's 5° cone would lose a technical that drifts sideways once the line is frozen)
                 bool track = entity && distance > BreakRange(in p, ws.Profile) && Vector2.Dot(flat, ws.Dir) > 0.5f;
-                if ((distance > SteerFreezeM || track) && now >= ws.NextSteer)
+                // ⭐ CE-2597 (§9d as-built) — a helicopter's rockets are fired from a shallow DIVE: low on the way in, up to the dive's top, then down
+                //   the line at its descent rate; each leg re-aims the run-in once, even inside the steer freeze
+                bool newLeg = false;
+                if (DivesForRockets(in p, in ws))
+                {
+                    byte leg = DiveLegAt(distance, ws.DiveLeg);
+                    if (leg != ws.DiveLeg) { ws.DiveLeg = leg; newLeg = true; }
+                }
+                if ((distance > SteerFreezeM || track || newLeg) && (now >= ws.NextSteer || newLeg))
                 {
                     ws.Dir = flat;
-                    if (!Fly(world, self, target + new Vector3(flat * RunOutM, 0f), in p, ws.Profile)) return NodeStatus.Failure;
+                    if (!FlyRunIn(world, self, target + new Vector3(flat * RunOutM, 0f), in p, in ws)) return NodeStatus.Failure;
                     ws.NextSteer = now + SteerPeriod;
                 }
                 var aim = AimPoint(in p, in ws, self, world);   // ⭐ B13 — the led point (the point itself when it does not move)
@@ -645,6 +659,7 @@ namespace Hrot.AI.Behaviors.Brains
                             if (!Fly(world, self, at + new Vector3(right * BreakAwayM - ws.Dir * (BreakAwayM * 0.25f), 0f), in p, ws.Profile))
                                 return NodeStatus.Failure;
                             ws.Stage = StageOut;
+                            ws.DiveLeg = 0;   // ⭐ CE-2597 — the next pass climbs again before it dives
                             return NodeStatus.Running;
                         }
                         if (ws.Fired != 0)
@@ -947,6 +962,7 @@ namespace Hrot.AI.Behaviors.Brains
         {
             ws.Stage = ws.Resume;
             ws.NextSteer = 0;
+            ws.DiveLeg = 0;   // ⭐ CE-2597 — after an escape the pass climbs again before it dives
             if (ws.Resume == StageOrbit) return NodeStatus.Running;
             if (countPass && ++ws.Passes >= MaxPasses)
             {
@@ -1212,7 +1228,7 @@ namespace Hrot.AI.Behaviors.Brains
             byte mount = rockets ? ws.Mount : ws.GunMount;
             float range = CombatTkb.MountOf(world, self, mount)?.Range ?? 0f;
             float window = rockets
-                ? MathF.Min(p.FireRangeM > 0f ? p.FireRangeM : DefaultRocketFireM, range > 0f ? range : float.MaxValue)
+                ? MathF.Min(p.FireRangeM > 0f ? p.FireRangeM : ws.Profile == AirAttackProfile.RunningFire ? RunningFireRocketM : DefaultRocketFireM, range > 0f ? range : float.MaxValue)
                 : 0.9f * (range > 0f ? range : 1000f);
             if (distance > window && ws.Fire.Started == 0) return;
             var fire = new FireAtPointNodeParams
@@ -1599,6 +1615,30 @@ namespace Hrot.AI.Behaviors.Brains
 
         private static bool Fly(EntityRepository world, Entity self, Vector3 to, in AirAttackParams p, AirAttackProfile profile)
             => LocomotionMoveTo.Issue(world, self, new Vector3(to.X, to.Y, p.Point.Z + AttackHeight(in p, profile)), p.Speed, AirOrderNodes.DefaultArrivalRadius, source: MoveSource.Attack);
+
+        /// <summary>⭐ CE-2597 — the run-in's steer: at the dive leg's height when the pass dives for its rockets (<see cref="DivesForRockets"/>), else the pass height.</summary>
+        private static bool FlyRunIn(EntityRepository world, Entity self, Vector3 to, in AirAttackParams p, in AirAttackState ws)
+            => DivesForRockets(in p, in ws)
+                ? LocomotionMoveTo.Issue(world, self, new Vector3(to.X, to.Y, p.Point.Z + DiveLegHeight(ws.DiveLeg)), p.Speed, AirOrderNodes.DefaultArrivalRadius, source: MoveSource.Attack)
+                : Fly(world, self, to, in p, ws.Profile);
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-2597</c> (📄 docs/designs/air-attack/DESIGN_Air_Operations.md §9d) — a helicopter's RunningFire with rockets still to fire and no
+        /// height in its order DIVES for them. 📐 Measured: flown level at 60 m and rippled from 2.2 km, the line to the point was 1.6° — the pod's
+        /// spread (~1°) moved the bursts from 670 m short to 2 km long, and the pass looked like nothing at all. From the dive the line is ~6° (the pod's cone allows 8°).
+        /// </summary>
+        public static bool DivesForRockets(in AirAttackParams p, in AirAttackState ws)
+            => ws.Profile == AirAttackProfile.RunningFire && p.AttackHeightAgl <= 0f && ws.Weapon == WeaponRockets && ws.Mount != AirAttackProfiles.None;
+
+        /// <summary>⭐ CE-2597 — the dive's leg at <paramref name="distance"/> from the point, after <paramref name="prior"/>: 0 low (the way in),
+        /// 1 up (climbing to the top), 2 down the line — only after it climbed; a pass that begins inside <see cref="RunningFireDiveStartM"/>
+        /// has no room to climb and flies 3, the low run (📐 <c>sam-site</c>: from 1.1 km it dived to 30 m, under the SAM's lock floor).</summary>
+        public static byte DiveLegAt(float distance, byte prior)
+            => distance > RunningFirePopUpM ? (byte)0 : distance > RunningFireDiveStartM ? (byte)1 : prior is 1 or 2 ? (byte)2 : (byte)3;
+
+        /// <summary>⭐ CE-2597 — the height above the point each leg steers at (3, the low run, as 0).</summary>
+        public static float DiveLegHeight(byte leg)
+            => leg == 1 ? RunningFireDiveTopAgl : leg == 2 ? RunningFireDiveFloorAgl : DefaultRunningFireHeightAgl;
 
         /// <summary>The height (m) above the target's ground a pass of <paramref name="profile"/> flies at: the order's, else the profile's default.</summary>
         private static float AttackHeight(in AirAttackParams p, AirAttackProfile profile)
