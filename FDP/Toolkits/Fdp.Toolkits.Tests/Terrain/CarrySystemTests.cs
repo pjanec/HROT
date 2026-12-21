@@ -198,6 +198,54 @@ namespace Fdp.Toolkit.Terrain.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-3737</c> (📄 docs/designs/naval/DESIGN_Water_And_Boats.md §9d BW-1 / BW-4) — ABOARD FROM THE WATER: a man swimming beside a boat in a 2 m sea who boards it is
+        /// seated (the list, the tag) AND climbs over the side first — an <c>OverSide</c> crossing from where he swims to his seat, STARTED BY THE CARRY (the muscle reads the water,
+        /// never the boarding node — R-2037) and played by it with the ONE crossing step
+        /// (~3 s, rising, his hands busy); then it is removed and he sits at his seat. A man boarding a boat from its deck (not in the water) sits at once.
+        /// 🔴 Red-proof: the carry's water test dropped ⇒ he is at his seat on the first frame.
+        /// </summary>
+        [Fact]
+        public void CE3737_AboardFromTheWater_HeClimbsOverTheSide_ThenSits()
+        {
+            using var repo = Repo();
+            repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>();
+            repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.ActorCapabilityState>();
+            repo.RegisterComponent<Fdp.Toolkit.Motion.Locomotion>();
+            repo.RegisterComponent<Fdp.Toolkit.Navigation.LinkTraversal>();
+            repo.RegisterManagedComponent<TerrainWorld>();
+            repo.SetSingletonManaged(TerrainWorldParser.Parse("""{"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[-50,-50,50,50],"groundZ":0},"features":[""" +
+                """{"type":"Feature","properties":{"kind":"surface","surface":"water","water":"sea","level":2,"label":"sea 0"},"geometry":{"type":"Polygon","coordinates":[[[-40,-40],[40,-40],[40,40],[-40,40],[-40,-40]]]}}]}""", "sea"));
+            var boat = repo.CreateEntity();
+            repo.AddComponent(boat, new SimTransform { Position = new Vector3(0f, 10f, 2f), Rotation = Quaternion.Identity });
+            repo.AddComponent(boat, new Fdp.Toolkit.Motion.Locomotion { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.Surface });
+            repo.AddComponent(boat, new Fdp.Toolkit.Behavior.Components.PassengerBuffer());
+            var man = repo.CreateEntity();
+            var swimming = new Vector3(0f, 13f, 2f);
+            repo.AddComponent(man, new SimTransform { Position = swimming, Rotation = Quaternion.Identity });
+            repo.AddComponent(man, new SimVelocity());
+            repo.RegisterComponent<Hrot.MuscleCharacter.Animation.Components.StanceStatus>();
+            repo.AddComponent(man, new Hrot.MuscleCharacter.Animation.Components.StanceStatus { Swimming = 1 });   // he swam up to the hull
+
+            Assert.Equal(Fdp.Toolkit.Behavior.EmbarkResult.Applied, Fdp.Toolkit.Behavior.Embarkation.TryEmbark(repo, man, boat));
+            Assert.False(repo.HasComponent<Fdp.Toolkit.Navigation.LinkTraversal>(man));        // the boarding node reads no water (R-2037): the MUSCLE starts the climb
+            var carry = new CarrySystem();
+            carry.Execute(repo, 1f / 60f);
+            var c = repo.GetComponent<Fdp.Toolkit.Navigation.LinkTraversal>(man);
+            Assert.Equal(Fdp.Toolkit.Navigation.TraversalKind.OverSide, c.Kind);
+            Assert.Equal(swimming, (Vector3)c.From);
+            Assert.False(Fdp.Toolkit.Navigation.LinkTraversals.HandsFree(repo, man));
+            for (int i = 0; i < 59; i++) carry.Execute(repo, 1f / 60f);                        // 1 s: still on the side
+            Assert.True(repo.HasComponent<Fdp.Toolkit.Navigation.LinkTraversal>(man));
+            var mid = repo.GetComponent<SimTransform>(man).Position.AsVector3;
+            Assert.True(Vector3.Distance(mid, swimming) > 0.05f, "he has begun to climb");
+            for (int i = 0; i < 150; i++) carry.Execute(repo, 1f / 60f);                       // past the ~3 s climb
+            Assert.False(repo.HasComponent<Fdp.Toolkit.Navigation.LinkTraversal>(man));          // over: he sits
+            Fdp.Toolkit.Behavior.Systems.EmbarkedStateSystem.SeatPose(repo, boat, in repo.GetComponentRO<IsEmbarkedTag>(man), in repo.GetComponentRO<SimTransform>(boat), false, out var seat, out _);
+            Assert.True(Vector3.Distance(seat, repo.GetComponent<SimTransform>(man).Position.AsVector3) < 1e-3f, "at his seat");
+            Assert.Equal(0, repo.GetComponent<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(man).Swimming);   // ⭐ CE-3739 (unreal-ig ②) — seated, not swimming
+        }
+
+        /// <summary>
         /// ⭐ C4 ④ (design §7.2a) — on a deck rolled 10° and pitched 5°, a man LYING follows it (his up = the deck's up; with no local turn his pitch and
         /// roll equal the frame's), a man STANDING stays upright (his up = the world's). 🔴 Red-proof: every body upright ⇒ the prone man stands.
         /// </summary>

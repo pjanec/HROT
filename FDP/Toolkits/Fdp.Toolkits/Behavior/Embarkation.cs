@@ -118,6 +118,8 @@ namespace Fdp.Toolkit.Behavior
             if (Fdp.Toolkit.Combat.Items.IsMountable(repo, passenger) && Has<IsEmbarkedTag>(repo, passenger)
                 && repo.GetComponentRO<IsEmbarkedTag>(passenger).VehicleEntity is var from && from != vehicle && OwnsVehicle(repo, from))
                 Unlist(repo, passenger, from);
+            // ⭐ CE-3737 — boarding a boat FROM THE WATER seats him as always; the climb over the side is the MUSCLE's (CarrySystem: it sees a man just seated who is
+            //   still in the water and plays the OverSide crossing to his seat) — ⛔ this runs on the carrier's owner, which may be the brain: it reads no terrain (R-2037)
             return Seat(repo, passenger, vehicle, seat, mode, assistant);
         }
 
@@ -391,10 +393,16 @@ namespace Fdp.Toolkit.Behavior
             ref var buffer = ref repo.GetComponentRW<PassengerBuffer>(vehicle);
             var at = exit != ExitKind.StepOut && DescentRules.DoorPoint(repo, vehicle, anchorIndex, out var door)
                 ? door : LeavePoint(repo, vehicle, passenger, slot, buffer.Count);
+            // ⭐ CE-3735 (§9d BW-1 / BW-2) — out of a BOAT he goes OVER THE SIDE into the water: from his seat, a crossing to the water line beside the hull (the side
+            //   toward the target when one is given), then the swim rule decides swim or wade. ⛔ Never set down standing beside the hull as on land.
+            bool overSide = exit == ExitKind.StepOut && IsBoat(repo, vehicle) && Has<SimTransform>(repo, passenger);
+            Vector3 seat = overSide ? repo.GetComponentRO<SimTransform>(passenger).Position : default;
+            if (overSide) at = WaterSide(repo, vehicle, slot, buffer.Count, target);
             buffer.Passengers[slot] = Entity.Null;   // ⭐ CE-2151 B-b — the seat empties in place (no compaction: a slot IS a seat)
             buffer.SetMode(slot, CarryMode.Seated);
             buffer.Count--;
-            Leave(repo, passenger, at);
+            Leave(repo, passenger, overSide ? seat : at);
+            if (overSide) StartOverSide(repo, passenger, seat, at);
             if (exit != ExitKind.StepOut) ExitIntoDescent(repo, passenger, vehicle, exit, anchorIndex, target);
             if (IsPersonCarrier(repo, vehicle)) DropAssistant(repo, vehicle);   // ⭐ T-a — a person carries one load: the team ends with it
             ReleaseCarrier(repo, vehicle);
@@ -477,7 +485,10 @@ namespace Fdp.Toolkit.Behavior
         /// heading (forward = Transform(UnitX, rotation); X east, Y north). 🔴 It used to be a fixed WORLD offset (−4 m in Y): 0.5 m
         /// outside a 3.5 m APC's collider and behind it whatever its heading — their fire then killed their own APC.
         /// </summary>
-        public static Vector3 DismountPoint(EntityRepository repo, Entity vehicle, int index, int count)
+        public static Vector3 DismountPoint(EntityRepository repo, Entity vehicle, int index, int count) => DismountPoint(repo, vehicle, index, count, 1f);
+
+        /// <summary>⭐ CE-3735 — <see cref="DismountPoint"/> on a chosen side: <paramref name="side"/> 1 = the right (the CE-321 column), −1 = the left.</summary>
+        public static Vector3 DismountPoint(EntityRepository repo, Entity vehicle, int index, int count, float side)
         {
             if (!Has<SimTransform>(repo, vehicle)) return Vector3.Zero;
             var tf = repo.GetComponentRO<SimTransform>(vehicle);
@@ -487,7 +498,7 @@ namespace Fdp.Toolkit.Behavior
             var right = new Vector2(forward.Y, -forward.X);
             float hull = HullRadius(repo, vehicle);
             var along = forward * ((index - (count - 1) / 2f) * DismountSpacing);
-            var lateral = right * (hull + DismountClearance);
+            var lateral = right * (side * (hull + DismountClearance));
             return tf.Position + new Vector3(along.X + lateral.X, along.Y + lateral.Y, 0f);
         }
 
@@ -520,6 +531,25 @@ namespace Fdp.Toolkit.Behavior
             ref readonly var buffer = ref repo.GetComponentRO<PassengerBuffer>(vehicle);
             for (int i = 0; i < PassengerBuffer.Capacity; i++) if (!buffer.Passengers[i].IsNull && buffer.Passengers[i] == passenger) return i;
             return -1;
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3739</c> — a man CREATED aboard (genesis: a scenario's or a save's boarding) starts IN HIS SEAT. ⛔ Genesis boards him with the
+        /// same <see cref="TryEmbark"/> an order uses but left his body where it was spawned, so the carry saw a man seated in a boat, in the
+        /// water, away from his seat — the CE-3737 boarding from the water — and every man placed in a boat climbed over its side at the
+        /// start. Only where his position is owned (the carry's own rule). The ONE seat formula (<c>EmbarkedStateSystem.SeatPose</c>).
+        /// </summary>
+        public static void PlaceInSeat(EntityRepository repo, Entity passenger)
+        {
+            if (!Has<IsEmbarkedTag>(repo, passenger) || !Has<SimTransform>(repo, passenger) || !OwnsPosition(repo, passenger)) return;
+            var tag = repo.GetComponentRO<IsEmbarkedTag>(passenger);
+            var vehicle = tag.VehicleEntity;
+            if (!repo.IsAlive(vehicle) || !Has<SimTransform>(repo, vehicle)) return;
+            ref readonly var v = ref repo.GetComponentRO<SimTransform>(vehicle);
+            Systems.EmbarkedStateSystem.SeatPose(repo, vehicle, in tag, in v, IsPersonCarrier(repo, vehicle), out var pos, out var rot);
+            ref var t = ref repo.GetComponentRW<SimTransform>(passenger);
+            t.Position = pos;
+            t.Rotation = rot;
         }
 
         /// <summary>
@@ -649,6 +679,41 @@ namespace Fdp.Toolkit.Behavior
         /// the passenger's position (<see cref="OwnsPosition"/>) — standing at <paramref name="at"/>: a write anywhere else is overwritten by
         /// the owner's replicated position.
         /// </summary>
+        /// <summary>⭐ CE-3735 — is <paramref name="vehicle"/> a BOAT (a Surface locomotion)? Its men leave over the side, into the water.</summary>
+        public static bool IsBoat(EntityRepository repo, Entity vehicle) => Locomotions.Of(repo, vehicle) == Fdp.Toolkit.Tkb.Domain.LocomotionClass.Surface;
+
+        /// <summary>
+        /// ⭐ CE-3735 (§9d BW-2) — where a man leaving a boat enters the water: beside the hull at his seat's place in the column (<see cref="DismountPoint"/>), on the
+        /// side toward <paramref name="target"/> (a disembark's destination; none ⇒ the right side), at the boat's water line (⭐ CE-3737: no terrain read — R-2037).
+        /// </summary>
+        public static Vector3 WaterSide(EntityRepository repo, Entity vehicle, int index, int count, Vector3 target = default)
+        {
+            float side = 1f;
+            if (target != Vector3.Zero && Has<SimTransform>(repo, vehicle))
+            {
+                var tf = repo.GetComponentRO<SimTransform>(vehicle);
+                var fwd = Vector3.Transform(Vector3.UnitX, tf.Rotation);
+                var right = new Vector2(fwd.Y, -fwd.X);
+                var toTarget = new Vector2(target.X - tf.Position.X, target.Y - tf.Position.Y);
+                side = Vector2.Dot(right, toTarget) >= 0f ? 1f : -1f;
+            }
+            var at = DismountPoint(repo, vehicle, index, count, side);
+            // the boat's WATER LINE (its reference point — the muscle floats it on the water, HullFloat): ⛔ no terrain read — this runs on the carrier's owner,
+            //   which may be the brain (R-2037); the swim rule on the muscle puts him on the surface on his first step
+            if (Has<SimTransform>(repo, vehicle)) at.Z = repo.GetComponentRO<SimTransform>(vehicle).Position.Z;
+            return at;
+        }
+
+        /// <summary>⭐ CE-3735 (§9d BW-1) — the crossing over the side, from <paramref name="seat"/> to <paramref name="water"/>; added only where his position is owned
+        /// (as <see cref="Leave"/> moves him only there); the walker's step plays it (<c>CarKinematicsSystem.StepClimb</c>).</summary>
+        public static void StartOverSide(EntityRepository repo, Entity passenger, Vector3 seat, Vector3 water)
+        {
+            if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.LinkTraversal>() || !OwnsPosition(repo, passenger)) return;
+            if (Fdp.Toolkit.Navigation.LinkTraversals.Begin(Fdp.Toolkit.Navigation.TraversalKind.OverSide, seat, water, 0, 0f) is not { } c) return;
+            if (repo.HasComponent<Fdp.Toolkit.Navigation.LinkTraversal>(passenger)) repo.SetComponent(passenger, c);
+            else repo.AddComponent(passenger, c);
+        }
+
         public static void Leave(EntityRepository repo, Entity passenger, Vector3 at)
         {
             if (Has<SimTransform>(repo, passenger) && OwnsPosition(repo, passenger))

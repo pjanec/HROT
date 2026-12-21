@@ -233,7 +233,7 @@ namespace Fdp.Toolkit.Terrain.Tests
         }
 
         /// <summary>
-        /// ⭐⭐ <c>CE-13037</c> (V-2; DESIGN_Earthworks_V_Trench VT-3) — CLIMB LINKS: every V trench gets an off-mesh link every 2.5 m along EACH side, from the boards' edge up to the natural ground 1.6 m from the line (flag
+        /// ⭐⭐ <c>CE-13037</c> (V-2; DESIGN_Earthworks_V_Trench VT-3) — CLIMB LINKS: every V trench gets an off-mesh link every 2.5 m along EACH side, as TWO one-way links (CE-3742): OUT from the boards' edge to the natural ground 2.4 m from the line (1.4 m beyond the lip), IN from the ground 1.6 m out (the lip) to the boards (flag
         /// <c>Climb</c>, ids from 1 000 000 — the animals' jump links count from 0); a wall's jump links are untouched. 🔴 Red-proof: the spacing doubled ⇒ half the links · the board end at the ground's height ⇒ the first assertion.
         /// </summary>
         [Fact]
@@ -241,13 +241,19 @@ namespace Fdp.Toolkit.Terrain.Tests
         {
             var world = DugoutTestWorld.Trench(0f, new Vector2(-20f, 0f), new Vector2(0f, 0f));
             var links = Fdp.Toolkit.Navigation.ClimbLinks.For(world);
-            Assert.Equal(2 * 8, links.Count);                                                    // 20 m / 2.5 m, both sides
-            Assert.All(links, l =>
+            Assert.Equal(2 * 2 * 8, links.Count);                                                // 20 m / 2.5 m, both sides, an OUT and an IN (CE-3742)
+            Assert.All(links, l => { Assert.Equal(Fdp.Toolkit.Navigation.NavPolyFlags.Climb, l.Flag); Assert.True(l.OneWay); });
+            var outs = links.Where(l => l.Y0 < l.Y1).ToList(); var ins = links.Where(l => l.Y0 > l.Y1).ToList();
+            Assert.Equal(16, outs.Count); Assert.Equal(16, ins.Count);
+            Assert.All(outs, l =>
             {
-                Assert.Equal(Fdp.Toolkit.Navigation.NavPolyFlags.Climb, l.Flag);
-                Assert.Equal(-DitchPresets.BoardDepth, l.Y0, 2);                                   // starts ON the boards (Recast y = up)
-                Assert.Equal(0f, l.Y1, 2);                                                         // ends on the natural ground
-                Assert.InRange(MathF.Abs(l.Z0), 0.49f, 0.51f); Assert.InRange(MathF.Abs(l.Z1), 1.59f, 1.61f);   // lateral 0.5 m → 1.6 m (Recast z = north = our y)
+                Assert.Equal(-DitchPresets.BoardDepth, l.Y0, 2); Assert.Equal(0f, l.Y1, 2);                                     // from the boards (Recast y = up) up to the natural ground
+                Assert.InRange(MathF.Abs(l.Z0), 0.49f, 0.51f); Assert.InRange(MathF.Abs(l.Z1), 2.39f, 2.41f);                  // 0.5 m → 2.4 m: 1.4 m beyond the 1 m cut (user 2026-12-21)
+            });
+            Assert.All(ins, l =>
+            {
+                Assert.Equal(0f, l.Y0, 2); Assert.Equal(-DitchPresets.BoardDepth, l.Y1, 2);                                     // from the ground down to the boards
+                Assert.InRange(MathF.Abs(l.Z0), 1.59f, 1.61f); Assert.InRange(MathF.Abs(l.Z1), 0.49f, 0.51f);                  // from the lip (1.6 m) — unchanged
             });
             Assert.Equal(links.Count, links.Select(l => l.UserId).Distinct().Count());
             Assert.True(links.Min(l => l.UserId) >= Fdp.Toolkit.Navigation.ClimbLinks.FirstUserId);

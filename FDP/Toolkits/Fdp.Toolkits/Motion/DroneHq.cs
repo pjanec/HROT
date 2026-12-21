@@ -40,6 +40,16 @@ namespace Fdp.Toolkit.Motion
         /// ⭐ The ONE station rule: the device flying <paramref name="drone"/> this frame (<see cref="ControlledBy"/>; its radio where the device is, none while it is off),
         /// else its HQ while it stands (its position). <c>Station</c> is the device or the HQ (null: none); <c>At</c> null ⇒ no link end.
         /// </summary>
+        /// <summary>⭐ <c>CE-13027</c> — an HQ named by <paramref name="drone"/> but not (yet) on this node — a load still arriving — is UNKNOWN, not gone: no link is written for it
+        /// (📐 front-team-post: lost on the first frame); an HQ this node knew and lost (removed) IS gone (<c>NetworkIdResolver.IsKnownDeadAnchor</c>, the gizmo anchors'
+        /// distinction). ⭐ CE-13077 — moved here from the retired brain <c>DroneLinkSystem</c> for the radio model (<see cref="RadioLinkSystem"/>).</summary>
+        public static bool HqUnresolved(EntityRepository repo, Entity drone)
+        {
+            if (!repo.IsComponentTypeRegistered<DroneHqLink>() || !repo.HasComponent<DroneHqLink>(drone)) return false;
+            int nid = repo.GetComponentRO<DroneHqLink>(drone).Hq.Ref.NetworkId;
+            return nid != 0 && HqOf(repo, drone).IsNull && !Fdp.Toolkit.Replication.Services.NetworkIdResolver.IsKnownDeadAnchor(repo, nid);
+        }
+
         public static (Entity Station, Vector3? At) StationOf(EntityRepository w, Entity drone)
         {
             var device = ControlledBy.Of(w, drone);
@@ -54,50 +64,6 @@ namespace Fdp.Toolkit.Motion
             var hq = HqOf(w, drone);
             if (Stands(w, hq) && w.HasComponent<SimTransform>(hq)) return (hq, w.GetComponentRO<SimTransform>(hq).Position);
             return (hq, null);
-        }
-    }
-
-    /// <summary>
-    /// ⭐ <c>CE-13027</c> (§12.2 slice ②) — an AI drone's LINK to its HQ: each drone with a <see cref="DroneHqLink"/> that no device flies gets its <see cref="DroneLink"/>
-    /// from <see cref="DroneHqs.StationOf"/> and <see cref="RemoteLinks.Of"/> (the range is its type's <c>RemoteLinkDto</c>, the trainee's drone's rule) — lost out of range,
-    /// jammed, or when its HQ is destroyed. A device-flown drone is <c>RemotePilotBehavior</c>'s (the one writer of its link). Serial: it reads the HQ's pose (another
-    /// entity) and writes only the drone's own link. ⛔⛔ Hot path (R-2084): the query is built once, a steady frame allocates nothing.
-    /// Registered by the CGF pack (every brain host), beside <see cref="DroneBatterySystem"/>.
-    /// </summary>
-    [UpdateInPhase(SystemPhase.Simulation)]
-    [TickMode(TickPolicy.WhenTimeAdvances)]
-    public sealed class DroneLinkSystem : IEcsModuleSystem
-    {
-        private readonly bool _gateOnAuthority;
-        private EntityQuery? _drones;
-
-        /// <param name="gateOnAuthority">Write only the links this node owns (the brain group's owner) — a cluster's CGF node.</param>
-        public DroneLinkSystem(bool gateOnAuthority = false) => _gateOnAuthority = gateOnAuthority;
-
-        public void Execute(ISimulationView view, float deltaTime)
-        {
-            if (view is not EntityRepository repo || !repo.IsComponentTypeRegistered<DroneHqLink>() || !repo.IsComponentTypeRegistered<DroneLink>()) return;
-            _drones ??= repo.Query().With<DroneHqLink>().With<SimTransform>().Build();
-            foreach (var e in _drones) Update(repo, e, _gateOnAuthority);
-        }
-
-        private static bool Unresolved(EntityRepository repo, Entity drone)
-        {
-            int nid = repo.GetComponentRO<DroneHqLink>(drone).Hq.Ref.NetworkId;
-            return nid != 0 && DroneHqs.HqOf(repo, drone).IsNull && !Fdp.Toolkit.Replication.Services.NetworkIdResolver.IsKnownDeadAnchor(repo, nid);
-        }
-
-        /// <summary>One drone's link (public for the rails).</summary>
-        public static void Update(EntityRepository repo, Entity drone, bool gateOnAuthority = false)
-        {
-            if (gateOnAuthority && repo.HasComponent<DroneLink>(drone) && !repo.HasAuthority<DroneLink>(drone)) return;
-            if (!ControlledBy.Of(repo, drone).IsNull) return;   // a device flies it: RemotePilotBehavior writes its link
-            // ⭐ an HQ named but not (yet) on this node — a load still arriving — is UNKNOWN, not gone: no link written (📐 front-team-post: lost on the first frame);
-            //   an HQ this node knew and lost (removed) IS gone ⇒ lost below (NetworkIdResolver.IsKnownDeadAnchor — the same distinction the gizmo anchors draw)
-            if (Unresolved(repo, drone)) return;
-            var (_, at) = DroneHqs.StationOf(repo, drone);
-            var link = RemoteLinks.Of(repo, drone, repo.GetComponentRO<SimTransform>(drone).Position, at, RemoteLinks.RangeOf(repo, drone));
-            RemoteLinks.Write(repo, drone, in link);
         }
     }
 }

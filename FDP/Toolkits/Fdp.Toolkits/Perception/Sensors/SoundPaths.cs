@@ -65,9 +65,8 @@ namespace Fdp.Toolkit.Perception.Sensors
 
         [ThreadStatic] private static List<TraceCrossing>? t_crossed;
         [ThreadStatic] private static List<Node>? t_nodes;
-        [ThreadStatic] private static float[]? t_cost;
-        [ThreadStatic] private static int[]? t_pred;
-        [ThreadStatic] private static bool[]? t_done;
+        [ThreadStatic] private static List<PortalNode>? t_graph;
+        [ThreadStatic] private static List<int>? t_chain;
 
         /// <summary>
         /// The route a sound of <paramref name="sourceClass"/> made at <paramref name="source"/> takes to <paramref name="ear"/> (both feet
@@ -156,29 +155,8 @@ namespace Fdp.Toolkit.Perception.Sensors
 
         private const int Outside = -1;
 
-        // where a point is: (building, room) or OUTSIDE (building −1)
-        private static (int Building, int Room) Locate(TerrainWorld world, int b, Vector3 p)
-        {
-            if (b < 0) return (Outside, Outside);
-            var layout = BuildingLayoutCache.Of(world, b);
-            int level = Math.Max(0, layout.LevelAt(p.Z));
-            int room = layout.RoomAt(Xy(p), level);
-            if (room < 0) room = layout.RoomNear(Xy(p), level, 1f);
-            return room < 0 ? (Outside, Outside) : (b, room);
-        }
-
-        // can a point at `loc` reach portal node `n` without passing another opening?
-        private static bool Reaches((int Building, int Room) loc, in Node n)
-            => loc.Building == Outside ? n.RoomB == Outside
-             : n.Building == loc.Building && (n.RoomA == loc.Room || n.RoomB == loc.Room);
-
-        // are two portals in one space (a room they share, or OUTSIDE)?
-        private static bool Adjacent(in Node a, in Node b)
-        {
-            if (a.RoomB == Outside && b.RoomB == Outside) return true;   // through OUTSIDE (any buildings)
-            if (a.Building != b.Building) return false;
-            return a.RoomA == b.RoomA || a.RoomA == b.RoomB && b.RoomB != Outside || a.RoomB != Outside && (a.RoomB == b.RoomA || a.RoomB == b.RoomB);
-        }
+        // ⭐ CE-13076 — where a point is, and the room graph: the ONE search (Terrain.PortalGraph), shared with a drone flying indoors
+        private static (int Building, int Room) Locate(TerrainWorld world, int b, Vector3 p) => PortalGraph.Locate(world, b, p);
 
         private static SoundRoute? ThroughOpenings(TerrainWorld world, DoorStates? doors, Vector3 ear, Vector3 source, int be, int bs, byte cls,
                                                    float d, List<Vector3>? waypoints)
@@ -210,44 +188,18 @@ namespace Fdp.Toolkit.Perception.Sensors
             }
             int n = nodes.Count;
             if (n == 0) return null;
-            var cost = t_cost is { } c0 && c0.Length >= n ? c0 : (t_cost = new float[Math.Max(n, 64)]);
-            var pred = t_pred is { } p0 && p0.Length >= n ? p0 : (t_pred = new int[Math.Max(n, 64)]);
-            var done = t_done is { } q0 && q0.Length >= n ? q0 : (t_done = new bool[Math.Max(n, 64)]);
             float cornerDb = CornerDb(cls), cosCorner = CosCorner;
+            var graph = t_graph ??= new List<PortalNode>();
+            graph.Clear();
             for (int i = 0; i < n; i++)
-            {
-                done[i] = false; pred[i] = -2;
-                cost[i] = Reaches(from, nodes[i]) ? Vector3.Distance(source, nodes[i].At) + (nodes[i].Closed ? nodes[i].ClosedDb : 0f) * MetresPerDb : float.PositiveInfinity;
-                if (!float.IsPositiveInfinity(cost[i])) pred[i] = -1;   // −1 = the source
-            }
-            // Dijkstra over ~10–50 nodes; the corner at a node is charged when the path leaves it (its turn needs the next point)
-            int best = -1; float bestCost = float.PositiveInfinity;
-            for (int round = 0; round < n; round++)
-            {
-                int u = -1; float cu = float.PositiveInfinity;
-                for (int i = 0; i < n; i++) if (!done[i] && cost[i] < cu) { cu = cost[i]; u = i; }
-                if (u < 0) break;
-                done[u] = true;
-                var prevAt = pred[u] >= 0 ? nodes[pred[u]].At : source;
-                if (Reaches(to, nodes[u]))
-                {
-                    float total = cu + Vector3.Distance(nodes[u].At, ear) + (Turns(prevAt, nodes[u].At, ear, cosCorner) ? cornerDb * MetresPerDb : 0f);
-                    if (total < bestCost) { bestCost = total; best = u; }
-                }
-                for (int v = 0; v < n; v++)
-                {
-                    if (done[v] || v == u || !Adjacent(nodes[u], nodes[v])) continue;
-                    float cv = cu + Vector3.Distance(nodes[u].At, nodes[v].At) + (nodes[v].Closed ? nodes[v].ClosedDb : 0f) * MetresPerDb
-                             + (Turns(prevAt, nodes[u].At, nodes[v].At, cosCorner) ? cornerDb * MetresPerDb : 0f);
-                    if (cv < cost[v]) { cost[v] = cv; pred[v] = u; }
-                }
-            }
-            if (best < 0) return null;
+                graph.Add(new PortalNode(nodes[i].At, nodes[i].Building, nodes[i].RoomA, nodes[i].RoomB, (nodes[i].Closed ? nodes[i].ClosedDb : 0f) * MetresPerDb));
+            var found = t_chain ??= new List<int>();
+            if (!PortalGraph.Search(graph, from, to, source, ear, cornerDb * MetresPerDb, cosCorner, found, out _)) return null;
 
             // the chosen path, exactly: its length, its loss, its openings and corners
-            Span<int> chain = stackalloc int[n];
-            int k = 0;
-            for (int i = best; i >= 0; i = pred[i]) chain[k++] = i;
+            int k = found.Count;
+            Span<int> chain = stackalloc int[k];
+            for (int i = 0; i < k; i++) chain[i] = found[k - 1 - i];   // best first, as before
             float metres = 0f, db = 0f; int corners = 0;
             var at = source;
             for (int j = k - 1; j >= 0; j--)
@@ -275,13 +227,7 @@ namespace Fdp.Toolkit.Perception.Sensors
                 : new SoundRoute(PathFactor(d, metres, db), source, SoundVia.Straight, 0f, metres, db, k, corners, 0);
         }
 
-        private static bool Turns(Vector3 a, Vector3 b, Vector3 c, float cosCorner)
-        {
-            var u = Xy(b) - Xy(a); var v = Xy(c) - Xy(b);
-            float lu = u.Length(), lv = v.Length();
-            if (lu < 1e-3f || lv < 1e-3f) return false;   // a vertical step (a stair) or a point on the opening: no turn in plan
-            return Vector2.Dot(u, v) / (lu * lv) < cosCorner;
-        }
+        private static bool Turns(Vector3 a, Vector3 b, Vector3 c, float cosCorner) => PortalGraph.Turns(a, b, c, cosCorner);
 
         // ── K: round the buildings in the way, outdoors ──────────────────────────────────────────────────────────────────────
 

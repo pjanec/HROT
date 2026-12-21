@@ -43,9 +43,8 @@ namespace Fdp.Toolkit.Motion
 
     /// <summary>
     /// ⭐⭐ Simulated devices SD-S2c (docs/designs/devices/DESIGN_Simulated_Devices.md §3.13c D-106) — a remotely piloted drone's LINK to its ground station,
-    /// written by the DRONE's own brain on ITSELF each tick (on change): <see cref="Quality"/> 1 inside its type's range (<c>RemoteLinkDto.RangeM</c>) from its
-    /// station device's world pose, falling to 0 over the last 20 %; <see cref="Jammed"/> inside an enemy jammer's bubble; <see cref="Lost"/> = quality 0, or
-    /// jammed, or no station, or the station off. ⭐ AS BUILT it also carries the TELEMETRY the station's mode needs — the pilot's <see cref="Phase"/> and the
+    /// written by the DRONE's own brain on ITSELF each tick (on change). ⭐ CE-13077 — its radio (quality, jammed, lost, GPS) is the motion node's <see cref="RadioLink"/>;
+    /// this keeps the TELEMETRY the station's mode needs — the pilot's <see cref="Phase"/> and the
     /// command it last acted on (<see cref="AckSeq"/>) — the proven GCS downlink (the station shows LANDED / RTH / FAILSAFE from what the airframe does, not
     /// from what it was told). Unmanaged, recorded; not authored.
     /// </summary>
@@ -54,15 +53,10 @@ namespace Fdp.Toolkit.Motion
     [DataPolicy(DataPolicy.NoScenario)]
     public struct DroneLink
     {
-        /// <summary>0 … 1.</summary>
-        public float Quality;
-        public byte Jammed;
-        public byte Lost;
+        // ⭐ CE-13077 (Drone_War §13.9b) — ⛔ Quality / Jammed / Lost / GpsSats LEFT for the motion node's RadioLink: the brain no longer computes a radio
         public PilotPhase Phase;
         /// <summary>The station's <c>RemoteControl.Seq</c> the pilot last acted on.</summary>
         public uint AckSeq;
-        /// <summary>⭐ CE-2509 (MD-5) — the satellites it sees: <see cref="RemoteLinks.GpsSatsHealthy"/>, or 0 (GPS lost). No constellation is modelled.</summary>
-        public byte GpsSats;
         /// <summary>⭐ CE-2509 — the airframe's own warnings (<see cref="DroneAlerts"/>).</summary>
         public DroneAlerts Alerts;
         /// <summary>⭐ CE-2509 — the gust it reports while <see cref="DroneAlerts.Wind"/> (m/s, rounded).</summary>
@@ -87,18 +81,6 @@ namespace Fdp.Toolkit.Motion
             return Math.Clamp((rangeM - distance) / (rangeM * FalloffShare), 0f, 1f);
         }
 
-        /// <summary>The link of a drone at <paramref name="at"/> to a station at <paramref name="station"/> (null: none, or off).</summary>
-        /// <param name="linkFault">⭐ CE-2509 — the drone's own radio has failed (a <c>drone.link-loss</c> malfunction): lost whatever the range and the jamming say.</param>
-        public static DroneLink Of(EntityRepository w, Entity drone, Vector3 at, Vector3? station, float rangeM, bool linkFault = false)
-        {
-            var link = new DroneLink();
-            link.Quality = station is { } s ? Quality(Vector3.Distance(at, s), rangeM) : 0f;
-            link.Jammed = DroneJamming.InBubble(w, drone, at) ? (byte)1 : (byte)0;
-            link.Lost = link.Quality <= 0f || link.Jammed != 0 || linkFault ? (byte)1 : (byte)0;
-            link.GpsSats = GpsSatsHealthy;
-            return link;
-        }
-
         /// <summary>⭐ <c>CE-13027</c> — the drone type's radio range (<see cref="Fdp.Toolkit.Tkb.Domain.RemoteLinkDto.RangeM"/>), the default when its type has none: the ONE read
         /// (the trainee's drone and an AI drone).</summary>
         public static float RangeOf(EntityRepository w, Entity drone) => LinkOf(w, drone)?.RangeM ?? DefaultLink.RangeM;
@@ -114,7 +96,7 @@ namespace Fdp.Toolkit.Motion
         /// <summary>The drone's link, or a lost one when it has none.</summary>
         public static DroneLink Read(EntityRepository w, Entity drone)
             => !drone.IsNull && w.IsAlive(drone) && w.IsComponentTypeRegistered<DroneLink>() && w.HasComponent<DroneLink>(drone)
-                ? w.GetComponentRO<DroneLink>(drone) : new DroneLink { Lost = 1 };
+                ? w.GetComponentRO<DroneLink>(drone) : default;
 
         /// <summary>Writes the drone's own link on change (added WITH its value — the parallel rule).</summary>
         public static void Write(EntityRepository w, Entity self, in DroneLink next)
@@ -123,8 +105,7 @@ namespace Fdp.Toolkit.Motion
             if (w.HasComponent<DroneLink>(self))
             {
                 ref readonly var now = ref w.GetComponentRO<DroneLink>(self);
-                if (now.Quality == next.Quality && now.Jammed == next.Jammed && now.Lost == next.Lost && now.Phase == next.Phase && now.AckSeq == next.AckSeq
-                    && now.GpsSats == next.GpsSats && now.Alerts == next.Alerts && now.WindMps == next.WindMps) return;
+                if (now.Phase == next.Phase && now.AckSeq == next.AckSeq && now.Alerts == next.Alerts && now.WindMps == next.WindMps) return;
                 w.SetComponent(self, next);
             }
             else w.AddComponent(self, next);

@@ -93,6 +93,39 @@ namespace Fdp.Toolkit.World
         /// <summary>⭐ <c>CE-3593</c> — THE ONE earth test: <paramref name="p"/> is under the ground and outside every buried volume.</summary>
         bool InEarth(System.Numerics.Vector3 p) => p.Z < GroundHeightAt(p.X, p.Y) - 0.05f && !InVolume(p);
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-3744</c> (behaviors' NOTE_Behaviors_To_Backend_Grazing_Rocket_Under_The_Ground) — where the segment <paramref name="from"/>→<paramref name="to"/> first ENTERS earth
+        /// (<paramref name="t"/>, 0…1 along it) — ANYWHERE on it, not only at its end: a round grazing into a rise, or clipping a crest, stops there. A start already in earth
+        /// enters nothing. ONE rule over <see cref="InEarth"/> (flat ground, a height grid, craters, buried volumes alike): the segment is sampled every <see cref="GroundEntryStepM"/>,
+        /// then the first sample in earth is bisected (12 steps). ⚠ A crest thinner than a step between two samples is missed. Allocation-free.
+        /// </summary>
+        bool GroundEntry(System.Numerics.Vector3 from, System.Numerics.Vector3 to, out float t)
+        {
+            t = 1f;
+            if (InEarth(from)) return false;
+            int n = Math.Max(1, (int)MathF.Ceiling(System.Numerics.Vector3.Distance(from, to) / GroundEntryStepM));
+            float prev = 0f;
+            for (int i = 1; i <= n; i++)
+            {
+                float s = (float)i / n;
+                if (!InEarth(System.Numerics.Vector3.Lerp(from, to, s))) { prev = s; continue; }
+                float lo = prev, hi = s;
+                // the boundary is the SURFACE (under the ground, outside a volume — no tolerance): the round stops ON the ground, not 5 cm into it (CE-1128's mark faces up there)
+                for (int k = 0; k < 12; k++)
+                {
+                    float mid = (lo + hi) * 0.5f;
+                    var m = System.Numerics.Vector3.Lerp(from, to, mid);
+                    if (m.Z < GroundHeightAt(m.X, m.Y) && !InVolume(m)) hi = mid; else lo = mid;
+                }
+                t = lo;
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>⭐ CE-3744 — how finely (m) <see cref="GroundEntry"/> samples a segment.</summary>
+        const float GroundEntryStepM = 1f;
+
         /// <summary>The surface something at (x, y) stands on when it is near <paramref name="zHint"/>: the ground, a roof, a floor.</summary>
         float SurfaceZ(float x, float y, float zHint);
 

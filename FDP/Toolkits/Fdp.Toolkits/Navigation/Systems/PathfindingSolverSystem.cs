@@ -67,6 +67,8 @@ namespace Fdp.Toolkit.Navigation.Systems
 
         // MobilityProfile byte value for Flying entities (section 5.1).
         private const byte MobilityProfileFlying = 4;
+        /// <summary>⭐ CE-3736 (§9d BW-3) — how far (m) a man in the water looks for the bank he walks out on, and an end in the water for the bank he walks in from.</summary>
+        public const float BankSearchM = 150f;
 
         // Maximum waypoints a navmesh / volumetric path may produce per request.
         private const int MaxNavWaypoints = 128;
@@ -244,8 +246,19 @@ namespace Fdp.Toolkit.Navigation.Systems
             uint tileSequence = _navmesh is INavmeshTileVersions tiles ? tiles.ChangeSequence : 0u;   // ⭐ CE-4391 S-3 — read BEFORE planning: a swap mid-plan reads as stale, never as fresh
             if (_doors?.Damage is { CollapsedCount: > 0 } collapsed && _terrain != null && collapsed.InsideCollapsed(_terrain, req.Start))
                 return Unreachable(in req, handle, NavigationBackend.Navmesh, tileSequence);
-            var query = new RouteQuery(req.Start, req.End, req.RoadUse, req.BackendForce,
-                req.NavLayerMask != 0 ? (uint)req.NavLayerMask : 0xFFFFFFFFu);
+            // ⭐⭐ CE-3736 (📄 docs/designs/naval/DESIGN_Water_And_Boats.md §9d BW-3) — A MAN'S PATH MAY BEGIN OR END IN THE WATER: the ground mesh has no water
+            //   cells, so the route is planned from the BANK nearest his start (he swims or wades straight to it) and to the bank nearest an end in the water (he
+            //   walks in from it — ordered to swim, or to board a boat); the water legs are prepended / appended. The swim rule (Swim) does the rest.
+            uint mask = req.NavLayerMask != 0 ? (uint)req.NavLayerMask : 0xFFFFFFFFu;
+            Vector3 start = req.Start, end = req.End;
+            bool swimIn = false, swimOut = false;
+            // ⭐ CE-3743 — "a man" by the request's mask (NavLayerSelection.IsPerson), as production builds it: 📐 the MobilityProfile gate never fired live (no writer)
+            if (NavLayerSelection.IsPerson((uint)req.NavLayerMask) && _terrain != null && _navmesh != null && Fdp.Toolkit.Terrain.TerrainWater.Of(_terrain) is { Any: true } water)
+            {
+                if (water.Contains(new Vector2(start.X, start.Y)) && _navmesh.ProjectNear(start, BankSearchM, out var outBank, mask)) { start = outBank; swimOut = true; }
+                if (water.Contains(new Vector2(end.X, end.Y)) && _navmesh.ProjectNear(end, BankSearchM, out var inBank, mask)) { end = inBank; swimIn = true; }
+            }
+            var query = new RouteQuery(start, end, req.RoadUse, req.BackendForce, mask);
             var backend = _planner.Plan(in query, in _activeRoadNetwork, _navmesh, _doors, out float distance);
             if (backend == null)
             {
@@ -267,8 +280,17 @@ namespace Fdp.Toolkit.Navigation.Systems
                 for (int k = 1; k < points.Count; k++)
                     distance += Vector2.Distance(new Vector2(points[k - 1].X, points[k - 1].Y), new Vector2(points[k].X, points[k].Y));
             }
-            var positions = new Vector3[points.Count];
-            for (int k = 0; k < positions.Length; k++) positions[k] = points[k];
+            int head = swimOut ? 1 : 0, tail = swimIn ? 1 : 0;
+            var positions = new Vector3[points.Count + head + tail];
+            for (int k = 0; k < points.Count; k++) positions[k + head] = points[k];
+            if (swimOut) { positions[0] = req.Start; distance += Vector2.Distance(new Vector2(req.Start.X, req.Start.Y), new Vector2(start.X, start.Y)); }
+            if (swimIn) { positions[^1] = req.End; distance += Vector2.Distance(new Vector2(req.End.X, req.End.Y), new Vector2(end.X, end.Y)); }
+            if (traversals != null && head + tail > 0)
+            {
+                var widened = new byte[positions.Length];   // the water legs are walked (swum): Walk = 0
+                System.Array.Copy(traversals, 0, widened, head, traversals.Length);
+                traversals = widened;
+            }
             _trajectoryPool.RegisterTrajectoryWithKey(positions, handle, traversals);
 
             return new PathfindingResultEvent

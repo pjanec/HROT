@@ -53,6 +53,12 @@ namespace Fdp.Toolkit.Navigation
         /// <c>AirCombatSteer</c> every frame (<c>FixedWingModel.Fight</c>): a 3-D manoeuvre at its own position, against the target's live
         /// one. Entered once (an IntentId bump); the steer then flows. Wire <c>NAV_AIR_COMBAT</c> = 8 (both <c>MapMode</c>s).</summary>
         AirCombat = 8,
+
+        /// <summary>⭐ <c>CE-13076</c> (docs/designs/modern-front/DESIGN_Drone_War_Behaviours.md §13, DW-16) — a FLYER goes INDOORS to
+        /// <see cref="NavigationIntent.FinalDestination"/> (a room's look point): the motion node plans room to room through the building's open ways
+        /// (<c>IndoorFlight</c> — an open door, a gap, a window with no pane or a broken one, a stair, a breach) and flies them slowly, hovering there.
+        /// The brain names only the point (it reads the survey, R-2037). No way ⇒ <c>FailedUnreachable</c>. Wire <c>NAV_INDOOR</c> = 9.</summary>
+        FlyIndoors = 9,
     }
 
     /// <summary>
@@ -162,6 +168,9 @@ namespace Fdp.Toolkit.Navigation
 
         /// <summary>⭐ CE-13062 (LT-10) — a lift's ride between stops (stage D of the moving buildings).</summary>
         Lift = 7,
+
+        /// <summary>⭐ CE-3735 (Water_And_Boats §9d BW-1) — over a boat's side: from a seat down to the water beside the hull, or up from the water to the deck.</summary>
+        OverSide = 8,
     }
 
     /// <summary>

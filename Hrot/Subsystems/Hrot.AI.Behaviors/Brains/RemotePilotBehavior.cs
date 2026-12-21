@@ -101,12 +101,13 @@ namespace Hrot.AI.Behaviors.Brains
             RemoteControl rc = default;
             if (!station.IsNull && world.IsAlive(station) && world.IsComponentTypeRegistered<RemoteControl>() && world.HasComponent<RemoteControl>(station))
                 rc = world.GetComponentRO<RemoteControl>(station);
-            // ⭐ CE-13027 (Drone_War §12.2) — the radio's end from the ONE station rule: the device (where it is, none while it is off), else the drone's HQ
-            var stationAt = Fdp.Toolkit.Motion.DroneHqs.StationOf(world, self).At;
             // ⭐ CE-2509 (drone §10.2, MF-3) — its own malfunctions, read once: the link and GPS kinds act in THIS tick, the motor and gust kinds become its airframe condition
             var faults = Fdp.Toolkit.Malfunctions.DroneMalfunctions.Of(world, self, at);
-            var link = RemoteLinks.Of(world, self, at, stationAt, st.RangeM, faults.LinkFault);
-            bool lost = link.Lost != 0;
+            // ⭐⭐ CE-13077 (Drone_War §13.9b; user: "the whole radio signal strength is nothing for the brain") — the radio is the MOTION node's model (RadioLinkSystem:
+            //   range, walls, the ground, jamming, its own radio fault from the airframe condition written below); the pilot only READS it. ⛔ It computed it here.
+            var radio = Fdp.Toolkit.Motion.RadioLinks.Read(world, self);
+            bool lost = radio.Lost != 0;
+            var link = default(DroneLink);
             // ② the phase — ⚠ "is it on the ground" asks the world query (not free): only where a decision needs it, never in a steady flying tick (R-2084)
             if (DroneBatteries.Empty(world, self) && !(st.Phase == PilotPhase.Grounded && FlightGround.OnTheGround(world, self))) st.Phase = PilotPhase.BatteryDown;
             else if (st.Phase != PilotPhase.BatteryDown)
@@ -139,10 +140,9 @@ namespace Hrot.AI.Behaviors.Brains
             Fdp.Toolkit.Malfunctions.DroneReactions.Judge(world, self, st.Phase, st.LastSeq, at, TouchedDown(world, self), gt.TotalTime);
             link.Phase = st.Phase;
             link.AckSeq = st.LastSeq;
-            if (faults.GpsLost) link.GpsSats = 0;
             link.Alerts = faults.Alerts;
             // ⭐ CE-2515 (drone §9.6) — the flight history: its own FlightLog, a point per event / 2 s / 20 m, sealed into a record at 64 points, a touchdown, the exercise leaving Running (the airborne flag is the muscle's FlightState)
-            Fdp.Toolkit.Motion.FlightLogs.Step(world, self, at, gt.TotalTime, !TouchedDown(world, self), in link, (byte)st.Phase);
+            Fdp.Toolkit.Motion.FlightLogs.Step(world, self, at, gt.TotalTime, !TouchedDown(world, self), in radio, (byte)st.Phase);
             link.WindMps = faults.WindMps;
             RemoteLinks.Write(world, self, in link);
             return NodeStatus.Running;

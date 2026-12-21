@@ -300,6 +300,9 @@ namespace Hrot.NED.Descriptors
         // ⭐ CE-3725 (docs/designs/motion-models/DESIGN_Link_Traversal.md LT-8; backend's ordinals from 264; 271 measured free on every origin branch 2026-12-21) — a body's CROSSING
         //   (LinkTraversal: a climb, a ladder), the Muscle (the node that moves it) → every node: the brain knows his hands are busy, the IG and the map draw the climb from its kind and progress.
         dtLinkTraversal               = 271,
+        // ⭐ CE-13077 (docs/designs/modern-front/DESIGN_Drone_War_Behaviours.md §13.9b; 272 measured free on every origin branch 2026-12-21) — a drone's RADIO (RadioLink),
+        //   the Muscle (the node that moves it, which models it: range, walls, the ground, jamming) → every node: the pilot's failsafe, the station and its OSD read it.
+        dtRadioLink                   = 272,
         // etc., all known descriptor types here
     }
 

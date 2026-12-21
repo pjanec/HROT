@@ -93,7 +93,7 @@ namespace Hrot.SimHost.Systems
                 bool moded = seated && intent.Modes.Count == intent.Seats.Count;
                 for (int i = 0; i < intent.PassengerNetworkIds.Count; i++)
                     if (_entityMap.TryGetEntity(intent.PassengerNetworkIds[i].Ref.NetworkId, out var passenger))
-                        Count(seated ? Fdp.Toolkit.Behavior.Embarkation.TryEmbarkAt(repo, passenger, entity, intent.Seats[i],
+                        Seat(repo, passenger, seated ? Fdp.Toolkit.Behavior.Embarkation.TryEmbarkAt(repo, passenger, entity, intent.Seats[i],
                                            moded ? (Fdp.Toolkit.Behavior.Components.CarryMode)intent.Modes[i] : Fdp.Toolkit.Behavior.Components.CarryMode.Seated, assistant)
                                      : Fdp.Toolkit.Behavior.Embarkation.TryEmbark(repo, passenger, entity));
                 cmd.RemoveManagedComponent<InitialPassengersIntent>(entity);
@@ -107,7 +107,7 @@ namespace Hrot.SimHost.Systems
                 var intent = view.GetManagedComponentRO<InitialVehicleIntent>(entity);
                 if (!_entityMap.TryGetEntity(intent.VehicleNetworkId.Ref.NetworkId, out var vehicle) || !view.IsAlive(vehicle))
                     continue;
-                Count(intent.Seat >= 0 ? Fdp.Toolkit.Behavior.Embarkation.TryEmbarkAt(repo, entity, vehicle, intent.Seat)   // ⭐ WS-4 — its saved seat
+                Seat(repo, entity, intent.Seat >= 0 ? Fdp.Toolkit.Behavior.Embarkation.TryEmbarkAt(repo, entity, vehicle, intent.Seat)   // ⭐ WS-4 — its saved seat
                                        : Fdp.Toolkit.Behavior.Embarkation.TryEmbark(repo, entity, vehicle));
                 cmd.RemoveManagedComponent<InitialVehicleIntent>(entity);
             }
@@ -118,6 +118,14 @@ namespace Hrot.SimHost.Systems
         /// which made any type a carrier the moment a save named passengers for it.</summary>
         [field: Fdp.Core.WorldDerived("diagnostics counter of refused boardings")]
         public int RefusedBoardings { get; private set; }
+
+        /// <summary>⭐ CE-3739 — a man created aboard starts in his seat (<c>Embarkation.PlaceInSeat</c>): else a boat's men climbed over its side at the start.</summary>
+        private void Seat(EntityRepository repo, Entity passenger, Fdp.Toolkit.Behavior.EmbarkResult result)
+        {
+            Count(result);
+            if (result is Fdp.Toolkit.Behavior.EmbarkResult.Applied or Fdp.Toolkit.Behavior.EmbarkResult.AlreadyAboard)
+                Fdp.Toolkit.Behavior.Embarkation.PlaceInSeat(repo, passenger);
+        }
 
         private void Count(Fdp.Toolkit.Behavior.EmbarkResult result)
         {

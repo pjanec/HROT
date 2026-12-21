@@ -52,12 +52,16 @@ namespace Fdp.Toolkit.Navigation
         /// <summary>A low wall (LT-11): ~0.8 s over it, posture kept (a crouched man vaults crouched).</summary>
         public static readonly TraversalProfile Vault = new(0.8f, 0.8f, 0f, 0f, Fdp.Toolkit.Tkb.Domain.StanceId.Crouched, false);
 
+        /// <summary>⭐ CE-3735 (§9d BW-1) — over a boat's side: down to the water ~1.5 s, up onto the deck ~3 s; LOW (a man swings his legs over the gunwale); no fire.</summary>
+        public static readonly TraversalProfile OverSide = new(3.0f, 1.5f, 0f, 0f, Fdp.Toolkit.Tkb.Domain.StanceId.Crouched, false);
+
         /// <summary>The profile of <paramref name="kind"/>; a kind with none (Walk, Door, Fly, Lift until stage D) is no timed crossing.</summary>
         public static TraversalProfile? Of(TraversalKind kind) => kind switch
         {
             TraversalKind.Climb => Climb,
             TraversalKind.Ladder => Ladder,
             TraversalKind.Vault or TraversalKind.Jump => Vault,
+            TraversalKind.OverSide => OverSide,
             _ => null,
         };
 

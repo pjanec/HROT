@@ -55,6 +55,10 @@ namespace Fdp.Toolkit.Terrain
             if (_assisting == null && repo.IsComponentTypeRegistered<IsAssistingTag>() && repo.IsComponentTypeRegistered<PersonCarrier>())
                 _assisting = repo.Query().With<IsAssistingTag>().With<SimTransform>().Build();
             _velocities = repo.IsComponentTypeRegistered<SimVelocity>();
+            _crossings = repo.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.LinkTraversal>();   // ⭐ CE-3737
+            _dt = deltaTime;
+            _world = repo.HasSingletonManaged<TerrainWorld>() ? repo.GetSingletonManaged<TerrainWorld>() : null;   // ⭐ CE-3737 — the muscle's water (read only where a position is owned)
+            _water = _world != null ? TerrainWater.Of(_world) : null;
             bool aboard = _query != null;
 
             // ① ⭐ CE-3719 — every SEAT of a vehicle that stands in no frame: its movers already ran this frame, so the seat is where the vehicle IS
@@ -110,8 +114,42 @@ namespace Fdp.Toolkit.Terrain
             if (person && Fdp.Toolkit.Behavior.Systems.EmbarkedStateSystem.LoadGoesDown(repo, vehicle)) return;
             ref readonly var v = ref repo.GetComponentRO<SimTransform>(vehicle);
             Fdp.Toolkit.Behavior.Systems.EmbarkedStateSystem.SeatPose(repo, vehicle, in tag, in v, person, out var pos, out var rot);
+            // ⭐ CE-3737 (§9d BW-1) — a man boarding from the water climbs OVER THE SIDE first: the MUSCLE sees it (this node owns his position — checked above — and reads the
+            //   water, R-2037: never the boarding node): just seated in a boat, still in the water, away from his seat ⇒ the OverSide crossing from there to the seat begins
+            if (_crossings && !repo.HasComponent<Fdp.Toolkit.Navigation.LinkTraversal>(p) && _water is { Any: true } water
+                && Fdp.Toolkit.Behavior.Embarkation.IsBoat(repo, vehicle) && repo.GetComponentRO<SimTransform>(p).Position.AsVector3 is var here
+                && Vector3.Distance(here, pos) > BoardFromWaterM && water.Contains(new Vector2(here.X, here.Y)) && here.Z <= water.LevelAt(_world!, new Vector2(here.X, here.Y)) + 0.3f)
+                Fdp.Toolkit.Behavior.Embarkation.StartOverSide(repo, p, here, pos);
+            // ⭐ CE-3737 — the crossing runs toward the seat (retargeted each tick — the boat may move), by the ONE crossing step (LinkTraversals.Advance, the walker's and the
+            //   crowd's); at its end it is removed and he sits
+            if (_crossings && repo.HasComponent<Fdp.Toolkit.Navigation.LinkTraversal>(p))
+            {
+                var c = repo.GetComponentRO<Fdp.Toolkit.Navigation.LinkTraversal>(p);
+                c.To = pos;
+                if (!Fdp.Toolkit.Navigation.LinkTraversals.Advance(ref c, _dt, out var on, out var facing))
+                {
+                    repo.SetComponent(p, c);
+                    Write(repo, p, on, Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.Atan2(facing.Y, facing.X)), vehicle);
+                    return;
+                }
+                repo.RemoveComponent<Fdp.Toolkit.Navigation.LinkTraversal>(p);
+                if (repo.Bus.IsRegistered<Fdp.Toolkit.Navigation.OffMeshTraversalEndedEvent>())
+                    repo.Bus.Publish(new Fdp.Toolkit.Navigation.OffMeshTraversalEndedEvent { Target = p, Kind = c.Kind, Success = 1 });
+            }
+            // ⭐ CE-3739 (unreal-ig's NOTE Aboard_From_Water ②) — a SEATED man is not swimming: the walker that set the flag does not run for a passenger, so
+            //   nothing cleared it and the wire said "swimming" for the whole ride. Cleared here, where his position is owned (checked above).
+            if (repo.HasComponent<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(p) && repo.GetComponentRO<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(p).Swimming != 0)
+                repo.GetComponentRW<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(p).Swimming = 0;
             Write(repo, p, pos, rot, vehicle);
         }
+
+        private bool _crossings;
+        private float _dt;
+        private TerrainWorld? _world;
+        private TerrainWater? _water;
+
+        /// <summary>⭐ CE-3737 — a man just seated in a boat who is in the water farther than this (m) from his seat climbs over the side to it.</summary>
+        public const float BoardFromWaterM = 1.0f;
 
         /// <summary>Writes a carried body's pose only when it differs (CE-1480 G4: a paused world re-stamps nothing) and gives it its carrier's velocity (dead reckoning elsewhere).</summary>
         private void Write(EntityRepository repo, Entity e, Vector3 pos, Quaternion rot, Entity carrier)

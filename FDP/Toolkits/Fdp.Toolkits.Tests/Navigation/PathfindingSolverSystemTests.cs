@@ -174,6 +174,60 @@ namespace Fdp.Toolkit.Navigation.Tests
             Assert.True(Reachable(8, new Vector3(25f, 10f, 0f)));
         }
 
+        /// <summary>⭐ CE-3736 — a mesh walkable everywhere but the water (y below 20): its nearest walkable point to a point in the water is the bank (y 20).</summary>
+        private sealed class ShoreNavmesh : INavmeshProvider
+        {
+            private readonly SwitchableNavmeshProvider _inner = new();
+            public bool IsWalkable(Vector3 p, uint m = 0xFFFFFFFF) => p.Y >= 20f;
+            public bool ProjectToNavmesh(Vector3 p, out Vector3 s, uint m = 0xFFFFFFFF) { s = p.Y >= 20f ? p : new Vector3(p.X, 20f, 0f); return true; }
+            public bool ProjectNear(Vector3 p, float r, out Vector3 s, uint m = 0xFFFFFFFF) { s = new Vector3(p.X, MathF.Max(p.Y, 20f), 0f); return p.Y >= 20f - r; }
+            public int SampleNavmeshPoints(Vector3 c, float r, Span<Vector3> o, uint m = 0xFFFFFFFF) => _inner.SampleNavmeshPoints(c, r, o, m);
+            public bool PathExists(Vector3 a, Vector3 b, uint m = 0xFFFFFFFF) => a.Y >= 20f && b.Y >= 20f;
+            public float PathCost(Vector3 a, Vector3 b, uint m = 0xFFFFFFFF) => PathExists(a, b, m) ? Vector3.Distance(a, b) : float.PositiveInfinity;
+            public uint QueryVersion() => 1;
+            public int PlanPath(Vector3 a, Vector3 b, Span<NavWaypoint> w, uint m = 0xFFFFFFFF) => PathExists(a, b, m) ? _inner.PlanPath(a, b, w, m) : 0;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3736</c> (📄 docs/designs/naval/DESIGN_Water_And_Boats.md §9d BW-3) — A MAN'S PATH MAY BEGIN OR END IN THE WATER: from the sea (y 5) to land (y 40) it is
+        /// reachable, starts at the man in the water and runs to the BANK (y 20) first; from land to a point in the water it ends there, through the bank; a VEHICLE's
+        /// request from the water is not spliced (no bank leg — the mesh rules it). 🔴 Red-proof: the splice dropped ⇒ the infantry request is unreachable.
+        /// ⭐ CE-3743 — the requests carry the MASK production gives (no hand-set MobilityProfile — 📐 nothing writes it, so the old gate never fired live).
+        /// </summary>
+        [Fact]
+        public void CE3736_AMansPath_MayBeginOrEndInTheWater_ThroughTheNearestBank()
+        {
+            // ⭐ CE-3743 — a person's request as production builds it: the mask NavLayerSelection.For gives a Pedestrian (Infantry + the person mark), no MobilityProfile
+            const int Person = (int)NavLayerMask.Infantry | (int)NavLayerSelection.LadderModifier;
+            _world.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainWorld>();
+            _world.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("""{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"kind":"surface","surface":"water","water":"sea","level":2,"label":"sea 0"},"geometry":{"type":"Polygon","coordinates":[[[-40,-40],[40,-40],[40,20],[-40,20],[-40,-40]]]}}]}""", "sea"));
+            var pool = new TrajectoryPoolManager();
+            var solver = new PathfindingSolverSystem(default(RoadNetworkBlob), pool, new ShoreNavmesh());
+            Vector3[] Points(PathResult r)
+            {
+                Assert.True(pool.TryGetTrajectory(r.RouteHandle, out var t));
+                var pts = new Vector3[t.Waypoints.Length];
+                for (int i = 0; i < pts.Length; i++) pts[i] = t.Waypoints[i].Position;
+                return pts;
+            }
+
+            var outOf = RunSolverPipeline(solver, PathfindingBatchHelper.RequestPath(_world, 11, new Vector3(0f, 5f, 2f), new Vector3(0f, 40f, 0f), navLayerMask: Person));
+            Assert.True(outOf.IsReachable);
+            var a = Points(outOf);
+            Assert.Equal(5f, a[0].Y, 3);                     // from the man in the water
+            Assert.Equal(20f, a[1].Y, 3);                    // straight to the bank
+            Assert.Equal(40f, a[^1].Y, 3);
+
+            var into = RunSolverPipeline(solver, PathfindingBatchHelper.RequestPath(_world, 12, new Vector3(0f, 40f, 0f), new Vector3(0f, 5f, 2f), navLayerMask: Person));
+            Assert.True(into.IsReachable);
+            var b = Points(into);
+            Assert.Equal(5f, b[^1].Y, 3);                    // ends in the water (ordered to swim / to a boat)
+            Assert.Equal(20f, b[^2].Y, 3);                   // through the bank
+
+            var car = RunSolverPipeline(solver, PathfindingBatchHelper.RequestPath(_world, 13, new Vector3(0f, 5f, 2f), new Vector3(0f, 40f, 0f), navLayerMask: (int)NavLayerMask.Vehicle));
+            Assert.False(car.IsReachable);                   // a vehicle does not swim
+        }
+
         /// <summary>The tile sequence a navmesh reports.</summary>
         private sealed class SequencedNavmesh : INavmeshProvider, INavmeshTileVersions
         {

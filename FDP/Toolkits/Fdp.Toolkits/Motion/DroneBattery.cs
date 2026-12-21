@@ -59,7 +59,7 @@ namespace Fdp.Toolkit.Motion
         private readonly bool _gateOnAuthority;
         private EntityQuery? _drones;
 
-        /// <param name="gateOnAuthority">Drain only the batteries this node owns (the brain group's owner) — a cluster's CGF node.</param>
+        /// <param name="gateOnAuthority">Drain only the batteries this node owns — ⭐ CE-13077 (R-4, user: "move the battery to the muscle too") the MUSCLE group's owner, the motion node.</param>
         public DroneBatterySystem(bool gateOnAuthority = false) => _gateOnAuthority = gateOnAuthority;
 
         public void Execute(ISimulationView view, float deltaTime)
@@ -78,8 +78,10 @@ namespace Fdp.Toolkit.Motion
             endurance *= Fdp.Toolkit.Combat.LethalityScales.Endurance(repo);   // ⭐ CE-6016 (devices §3.13h LS-3) — the scenario's scale, in the ONE writer
             float left = repo.GetComponentRO<DroneBattery>(e).Remaining01;
             if (left <= 0f || FlightGround.OnTheGround(repo, e)) return;
-            // ⭐ CE-2509 (drone §10.2, MD-3) — a fast drain acts HERE, in the battery's one writer: × the malfunction's severity
-            float k = Fdp.Toolkit.Malfunctions.DroneMalfunctions.DrainFactor(repo, e);
+            // ⭐ CE-2509 (drone §10.2, MD-3) — a fast drain acts HERE, in the battery's one writer: × the malfunction's severity — ⭐ CE-13077 (R-4) read from the airframe
+            //   condition the brain derives from its rows (this runs on the MOTION node now, which never reads a malfunction row, marksmanship §26)
+            float k = repo.IsComponentTypeRegistered<AirframeCondition>() && repo.HasComponent<AirframeCondition>(e) ? repo.GetComponentRO<AirframeCondition>(e).DrainFactor : 1f;
+            if (k <= 0f) k = 1f;   // an older condition without the field
             repo.SetComponent(e, new DroneBattery { Remaining01 = MathF.Max(0f, left - dt * k / endurance) });
         }
     }

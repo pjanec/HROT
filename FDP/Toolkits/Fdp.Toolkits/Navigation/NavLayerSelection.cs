@@ -84,6 +84,11 @@ namespace Fdp.Toolkit.Navigation
         /// <summary>The side + 1 a mask carries (0 = none).</summary>
         public static byte SidePlus1Of(uint layerMask) => (byte)((layerMask & SideMask) >> SideShift);
 
+        /// <summary>⭐ CE-3743 (unreal-ig's NOTE_UnrealIg_To_Backend_Swim_Order_Unreachable) — is a path request's mask a PERSON's? <see cref="For"/> marks it with <see cref="LadderModifier"/>
+        /// only for a Pedestrian on the infantry mesh (by the ONE locomotion rule, CE-3730) — the answer every reader of a request uses (the water splice too);
+        /// ⛔ never <c>NavAgentProfile.MobilityProfile</c>, which nothing in production writes.</summary>
+        public static bool IsPerson(uint mask) => (mask & LadderModifier) != 0;
+
         /// <summary>The layer mask of <paramref name="entity"/>'s route requests — ⭐ CE-4624 with its SIDE (so its routes are priced by what its side knows of minefields).</summary>
         public static NavLayerMask For(EntityRepository repo, Entity entity, uint explicitMask)
         {

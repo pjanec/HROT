@@ -5,6 +5,14 @@ related-designs:
 -->
 # DECISIONS — backend (newest at the top)
 
+
+## CE-13037 — how far beyond a trench's lip a climb ends (`ClimbLinks.ReachM`) · `2026-12-21` · ✅ **DECIDED by the user: 1.4 m beyond (2.4 m)** — 🔒 *"Move it to 1.4 m"* · ⭐ as built (CE-3742): the climb OUT only — one two-way link at 2.4 m turned `lt-trench-jump-in` red (base green), so each climb point is now two ONE-WAY links: out to 2.4 m, in from 1.6 m (the lip, unchanged)
+
+**The question:** unreal-ig asks the climb-out's far end to lie ≥ 1.2–1.5 m beyond the lip, so the roll ends with the whole body on the ground. 📐 Measured: the ground end
+is 1.6 m from the trench's line (`ClimbLinks.ReachM`) = ~0.6 m beyond the 1 m cut. **Lean:** 2.4 m (1.4 m beyond the lip) — realistic (he rolls clear of the edge) and
+the IG's ask; ⚠ every trench's navmesh bake changes, so the trench scenarios (`front-trench-*`, `lt-trench-*`) are re-run after. **B:** keep 1.6 m (the IG ends its roll
+half on the lip).
+
 ## CE-13094 — how many troops a landing craft carries: the passenger buffer is 12 seats · `2026-12-21` · ✅ **DECIDED by the user: B**
 
 🔒 User, verbatim (`2026-12-21`, with the IG's pictures of the speedboat and the landing craft): *"speed boat 5 soldiers · landing craft trrop stand on

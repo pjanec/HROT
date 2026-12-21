@@ -175,7 +175,9 @@ public static class EffectRules
         var point = new Vector3(hit.X, hit.Y, hit.Z);
         var normal = SurfaceOf(hit);
         var ground = Fdp.Toolkit.World.WorldQuery.Of(world);
-        var surface = MathF.Abs(point.Z - (ground?.GroundHeightAt(point.X, point.Y) ?? 0f)) <= GroundImpactBand ? EffectSurface.Ground : EffectSurface.Building;
+        // ⭐ CE-3769 (unreal-ig's NOTE Rounds_Into_Water) — a round into WATER is a splash: the ballistics say so by the material of its entry (Water), at the surface
+        var surface = hit.Material == (byte)Fdp.Toolkit.Combat.ImpactMaterial.Water ? EffectSurface.Water
+                    : MathF.Abs(point.Z - (ground?.GroundHeightAt(point.X, point.Y) ?? 0f)) <= GroundImpactBand ? EffectSurface.Ground : EffectSurface.Building;
         return Add(into, tkb, set.Explosion, point + normal * 0.05f, Quaternion.Identity, null, size, surface, dis)
              + Add(into, tkb, set.Decal, point, MarkRotation(normal), null, size, surface, dis);
     }
@@ -196,6 +198,19 @@ public static class EffectRules
         return n;
     }
 
+    /// <summary>⭐ CE-3769 — how far above the water's still level a burst still throws up a water column (m) — the ballistics put an impact burst 0.1 m above it.</summary>
+    public const float WaterBurstBandM = 1f;
+
+    // a burst over water, at most WaterBurstBandM above its still level (or under it)
+    private static bool OnWater(EntityRepository world, Vector3 p)
+    {
+        if (Fdp.Toolkit.World.WorldQuery.Of(world) is not Fdp.Toolkit.Terrain.TerrainWorldQuery q) return false;
+        var water = Fdp.Toolkit.Terrain.TerrainWater.Of(q.World);
+        if (!water.Any) return false;
+        float level = water.LevelAt(q.World, new System.Numerics.Vector2(p.X, p.Y));
+        return !float.IsNaN(level) && p.Z <= level + WaterBurstBandM;
+    }
+
     private static int DetonationCore(in DetonationNotification hit, EntityRepository world, ITkbDatabase? tkb, List<EffectSpec> into)
     {
         var point = new Vector3(hit.HitX, hit.HitY, hit.HitZ);
@@ -207,10 +222,12 @@ public static class EffectRules
         bool hitABody = hit.Target != Entity.Null && world.IsAlive(hit.Target);
         float gz = hitABody ? 0f : Fdp.Toolkit.World.WorldQuery.Of(world)?.GroundHeightAt(point.X, point.Y) ?? 0f;
         bool inTheAir = !hitABody && point.Z - gz > DecalMaxBurstHeight;
+        // ⭐ CE-3769 — a burst at (or under) the WATER's level is a water column: Surface Water, and no mark on a bed nobody sees
+        bool onWater = !hitABody && OnWater(world, point);
         var surface = hitABody ? (FiringBlasts.TypeOf(world, tkb, hit.Target).Family == VisualFamily.Person ? EffectSurface.Person : EffectSurface.Vehicle)
-                    : inTheAir ? EffectSurface.Air : EffectSurface.Ground;
+                    : onWater ? EffectSurface.Water : inTheAir ? EffectSurface.Air : EffectSurface.Ground;
         int n = Add(into, tkb, set.Explosion, point, Quaternion.Identity, null, size, surface, dis);
-        if (!hitABody && !inTheAir) n += Add(into, tkb, set.Decal, new Vector3(point.X, point.Y, gz), Quaternion.Identity, null, size, surface, dis);
+        if (!hitABody && !inTheAir && !onWater) n += Add(into, tkb, set.Decal, new Vector3(point.X, point.Y, gz), Quaternion.Identity, null, size, surface, dis);
         return n;
     }
 

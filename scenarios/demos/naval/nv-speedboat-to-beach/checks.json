@@ -1,0 +1,197 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - boats and the water (DESIGN_Water_And_Boats \u00a79d, CE-3739). R-3130: realism rows strict; arrival is the feature here.",
+ "runFor": 180,
+ "golden": false,
+ "do": [
+  {
+   "name": "Diver 1 over the side",
+   "at": 3,
+   "order": {
+    "who": "Blue Diver 1",
+    "kind": "behavior",
+    "behavior": "Disembark",
+    "params": {
+     "landing": [
+      300,
+      735,
+      1.4
+     ]
+    }
+   }
+  },
+  {
+   "name": "Diver 1 to the beach",
+   "at": 7,
+   "order": {
+    "who": "Blue Diver 1",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "speed": 2,
+     "arrivalRadius": 3,
+     "target": [
+      300,
+      735,
+      1.4
+     ]
+    }
+   }
+  },
+  {
+   "name": "Diver 2 over the side",
+   "at": 3,
+   "order": {
+    "who": "Blue Diver 2",
+    "kind": "behavior",
+    "behavior": "Disembark",
+    "params": {
+     "landing": [
+      300,
+      735,
+      1.4
+     ]
+    }
+   }
+  },
+  {
+   "name": "Diver 2 to the beach",
+   "at": 7,
+   "order": {
+    "who": "Blue Diver 2",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "speed": 2,
+     "arrivalRadius": 3,
+     "target": [
+      300,
+      735,
+      1.4
+     ]
+    }
+   }
+  },
+  {
+   "name": "Diver 3 over the side",
+   "at": 3,
+   "order": {
+    "who": "Blue Diver 3",
+    "kind": "behavior",
+    "behavior": "Disembark",
+    "params": {
+     "landing": [
+      300,
+      735,
+      1.4
+     ]
+    }
+   }
+  },
+  {
+   "name": "Diver 3 to the beach",
+   "at": 7,
+   "order": {
+    "who": "Blue Diver 3",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "speed": 2,
+     "arrivalRadius": 3,
+     "target": [
+      300,
+      735,
+      1.4
+     ]
+    }
+   }
+  },
+  {
+   "name": "Diver 4 over the side",
+   "at": 3,
+   "order": {
+    "who": "Blue Diver 4",
+    "kind": "behavior",
+    "behavior": "Disembark",
+    "params": {
+     "landing": [
+      300,
+      735,
+      1.4
+     ]
+    }
+   }
+  },
+  {
+   "name": "Diver 4 to the beach",
+   "at": 7,
+   "order": {
+    "who": "Blue Diver 4",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "speed": 2,
+     "arrivalRadius": 3,
+     "target": [
+      300,
+      735,
+      1.4
+     ]
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) over the side after the order (3 s): a diver is on the OverSide crossing",
+   "on": "field",
+   "who": "*Diver",
+   "path": "LinkTraversal.Kind",
+   "op": "==",
+   "value": "OverSide",
+   "before": 10,
+   "after": 3
+  },
+  {
+   "name": "(F2) out of his depth: a diver swims",
+   "on": "field",
+   "who": "*Diver",
+   "path": "StanceStatus.Swimming",
+   "op": "==",
+   "value": 1,
+   "before": 30
+  },
+  {
+   "name": "(F3) all four reach the beach point (300, 735) within 4 m",
+   "on": "near",
+   "who": "*Diver",
+   "quantifier": "all",
+   "point": [
+    300,
+    735
+   ],
+   "within": 4,
+   "before": 175
+  },
+  {
+   "name": "(R1) nobody is ever below the sea bed (z < -3 here)",
+   "never": {
+    "on": "field",
+    "who": "*Diver",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": -3
+   }
+  },
+  {
+   "name": "(R2) nobody placed aboard climbs over the side before the order (3 s) - a man created aboard starts in his seat",
+   "never": {
+    "on": "field",
+    "who": "*Diver",
+    "path": "LinkTraversal.Kind",
+    "op": "==",
+    "value": "OverSide"
+   },
+   "before": 2.9
+  }
+ ]
+}

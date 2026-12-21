@@ -5,8 +5,9 @@ build-state: W1 BUILT (terrain, §3a / §3b); W2 part 1 BUILT (backend, §9a: th
 current-answer: §9d the approved plan for boarding from / leaving to the water (CE-3735…CE-3739) · §9c swimming and wading as built (CE-13095) · §9b the as-built motion (CE-13094 part 2) · §2 the picture (classes, modules) · §3 decisions · §4 the water surface and the hull · §5 swimming · §6 sinking · §7 the landing craft and ship to shore · §8 scenarios · §9 stages and tasks
 stale-below: nothing
 known-rot: none
-known-conflict: none
+known-conflict: NV-11, §7's sequence and R-4426 say "a door + a ramp link" — ⭐ SUPERSEDED by DESIGN_Vehicles_With_Decks.md D-1 (approved 2026-12-21): the ramp is the vehicle's OPENING with a shape (a baked link cannot reach a moving frame); NV-2's ship-side ladder likewise becomes a crossing toward a moving target (its §7.2); the text below is amended when CE-3746 / CE-3749 land
 related-designs:
+  - DESIGN_Vehicles_With_Decks.md — OWNS how a boat carries men / a jeep on a DECK and its ramp as a shaped opening (CE-13097 W5 detail; measured seams, leans D-1…D-5)
   - ../underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md — §7 OWNS moving buildings (frames, decks, the carry, rooms in a frame, a frame in a frame) — a ship and a landing craft ARE framed buildings; this design adds what moves them on water
   - ../motion-models/DESIGN_Link_Traversal.md — OWNS ladders, climbs and ramps as links (LT-4 template ladders) — a swimmer climbs a ship's side ladder and a landing craft's ramp is a link through it
   - ../engineering/DESIGN_Bridge_Laying.md — OWNS laid / floating bridges and the "nothing swims in v1" rule (Q-3) this design retires (NV-1)
@@ -449,6 +450,28 @@ and TWO permissions (a boat's exit may be the water; an Embark order may enter i
 | **BW-3** | **an Embark order on a Surface vessel may ENTER the water** (the one exception to CE-4695's "never wades in from dry ground"); a man ordered to a LAND point from the water moves straight to the nearest walkable bank point, then the navmesh path | §5 "unless he is ORDERED to swim"; the ground mesh has no water cells | water cells in the ground navmesh |
 | **BW-4** | **passenger or deck**: a free seat ⇒ `TryEmbark` (a passenger); a framed vessel's deck (W5, CE-13097) ⇒ he stands aboard, carried — no seat limit | the seats and the carry exist | a boat-only passenger list |
 
+⭐ **AS BUILT — CE-3735 (backend `2026-12-21`):** `TraversalKind.OverSide` (8, appended) with its profile in `LinkTraversals` (down 1.5 s, up 3 s, crouched, no fire);
+`Embarkation.Disembark` from a boat (`Embarkation.IsBoat` = a `Surface` locomotion) leaves him at his SEAT and starts the crossing to `Embarkation.WaterSide` — the
+CE-321 column's point (`DismountPoint`, now with a side) on the side toward the disembark's `target` (none ⇒ the right side), at the boat's water line (⭐ CE-3737: ⛔ was
+`WaterSurface.HeightAt` — a terrain read on the carrier's owner, which may be the brain, R-2037; the boat's z IS the water line, the muscle floats it); the
+walker's step plays it (`StepClimb`), then the swim rule (§9c) decides swim or wade. ⚠ As `Leave` does, the crossing starts only where his position is owned (the
+carrier's owner = the Muscle on a cluster, the same node). ⚠ Not yet: the crossing is not carried with a boat that MOVES during its 1.5 s (a stopped boat is the case);
+the "nearer bank" when no target is given (BW-2) — the right side instead. ✅ Rail `CarKinematicsSystemTests.CE3735_OutOfABoat_HeGoesOverTheSide_…`.
+
+⭐ **AS BUILT — CE-3736 (backend `2026-12-21`):** the ONE ground solve (`PathfindingSolverSystem.SolveGround`) splices the water for an INFANTRY request: a start in
+the water is planned from the nearest walkable point within `BankSearchM` (150 m, `INavmeshProvider.ProjectNear`) and the man's own point is prepended; an end in
+the water is planned to the bank nearest it and the end is appended — so a swimmer ordered ashore goes straight to the nearest bank, then on the path, and a man
+ordered to a point in the water (to swim, or to a boat) walks to the bank and in. The walker's CE-4695 rule keeps its meaning except for a man whose move ENDS in
+the water (`nav.FinalDestination` under water) — he wades in. A vehicle's request is not spliced. ⚠ The bank is the NEAREST walkable point — it may be a steep
+shore the man cannot climb out on (a climb link is LT's later work); the "nearest way out" by EQS (CE-13100) stays behaviors'. ✅ Rails
+`PathfindingSolverSystemTests.CE3736_…` (begin / end in the water, a vehicle unspliced) and `CarKinematicsSystemTests.CE3736_…` (ordered in, he swims to his point).
+
+⭐ **AS BUILT — CE-3737 (backend `2026-12-21`):** boarding a boat from the water: `Embarkation.TryEmbark` seats him as always (⛔ it reads no terrain: it runs on the carrier's
+owner, which may be the brain — R-2037, user `2026-12-21`: *"brain needs to ask the muscle about any terrain or cover or point on an entity"*); the MUSCLE's carry
+(`CarrySystem.SeatOne`, only where his position is owned) sees a man just seated in a boat who is still in the water more than `BoardFromWaterM` (1 m) from his seat and
+starts the `OverSide` crossing from there to the seat; it plays it with the ONE crossing step (`LinkTraversals.Advance`), retargeted to the seat each tick (the boat may
+move), then removes it and he sits. ✅ Rail `CarrySystemTests.CE3737_AboardFromTheWater_…` (red with the carry's water test dropped).
+
 **Feature scenarios** *(`scenarios/demos/naval/…`, on `coast`'s sandy beach — the bed 1 : 40, ≈ 1.2 m deep 48 m out; rows in the checks grammar, ⚠ = a cue to add)*
 
 | scenario | the scene | success — machine-checked rows |
@@ -457,6 +480,31 @@ and TWO permissions (a boat's exit may be the water; an Embark order may enter i
 | **`nv-wade-ashore`** *(the user's point)* | the same boat 25 m off (≈ 0.6 m deep) | F all four `near` the beach point before 60 s · R `never` any man `field StanceStatus.Swimming == 1` (he lands in his depth and wades) · R `never` a man `slow`er than walking for more than his wade (⚠) |
 | **`nv-board-speedboat`** | 4 soldiers on the beach; a speedboat 50 m off (≈ 1.25 m deep); at 5 s all ordered to embark it | F each man `field StanceStatus.Swimming == 1` before 60 s (he went in) · F each man `field LinkTraversal.Kind == OverSide` before 120 s (climbed the side) · F the boat's `PassengerBuffer.Count == 5` before 150 s (driver + 4) · R `never` a man embarked while more than 3 m from the hull (⚠ a distance-at-event cue) |
 | **`nv-board-and-stand`** *(with W5)* | the landing craft 40 m off; 15 men ordered aboard | F 11 seated (`PassengerBuffer`) and the rest `field Aboard` the craft's frame before 240 s · R `never` a man inside the hull's walls (the frame's guard) |
+
+⭐ **AS BUILT (CE-3739, `2026-12-21`) — three of the four, green** (`scenarios/demos/naval/`; the table above is the plan, these are the rows that run):
+
+| scenario | as built | the rows (all PASS) |
+|---|---|---|
+| `nv-speedboat-to-beach` | boat at (300, 640) ≈ 1.75 m; Disembark at 3 s, MoveToLocation (300, 735) at 7 s | F OverSide after 3 s · F swims (4.75 s) · F all four within 4 m of the beach point (86 s) · R never under the bed · ⭐ R never OverSide before 2.9 s |
+| `nv-wade-ashore` | boat at y 686 ≈ 0.6 m | F all ashore (31.75 s) · R never swims |
+| `nv-board-speedboat` | 4 men on the sand; the boat moved to (300, 640) ≈ 1.75 m — ⚠ at the planned 1.25 m the hull's shore side is in a man's depth, so he WADES up (a swim row cannot hold there) | F swims (50 s) · F OverSide (75 s) · F 4 aboard (77 s) — no driver authored, so 4 not 5 |
+
+⛔ **Found by the first run, fixed:** a man CREATED aboard (genesis — a scenario's or a save's boarding) kept his SPAWN pose; in a boat the carry then
+read him as a man boarding from the water (CE-3737) and every boat's men climbed over its side at t 0. ⇒ genesis seats him (`Embarkation.PlaceInSeat`,
+the one seat formula, only where his position is owned); rail `GenesisMaterializationSystemTests.CE3739_AManLoadedAboard_StartsInHisSeat`; the
+realism row R2 above keeps it. ⭐ And a SEATED man is not swimming: the walker that sets `StanceStatus.Swimming` does not run for a passenger, so after the climb back in it stayed 1 for the whole ride (unreal-ig measured it) ⇒ the carry clears it (rail `CarrySystemTests.CE3737_*`). ⏳ The ⚠ cues (depth, "while field", distance-at-event) are not built; their rows wait.
+
+## 9e. AS BUILT — rounds and blasts into water (CE-3769, backend `2026-12-21`)
+
+🔒 Via unreal-ig ([NOTE](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Rounds_Into_Water.md)), user: *"splash particle effect when a bullet hits the water surface?"*
+
+| | as built |
+|---|---|
+| where a line meets the water | `WaterSurface.Entry(world, sea, t, from, to)` — the segment going DOWN through `HeightAt` (the waves included), sampled every metre then bisected — the ground entry's method |
+| a round | `BallisticsSystem` 2a″: after the walls and the earth, a round whose segment enters the water splashes AT the surface (an Entry `RoundImpact`, `ImpactMaterial.Water`, normal up) and stops `WaterStopM` (1 m, ⚠ design value) further on — a swimmer at the surface can still be struck; ⛔ never the bed (and no Soil stop there) |
+| a warhead | an impact-fuzed round meets the surface BEFORE the bed under it ⇒ it stops (and bursts) there |
+| the IG's effect | `EffectRules`: an impact of material Water ⇒ `EffectSurface.Water` (a splash); a burst within `WaterBurstBandM` (1 m) of a water body's still level ⇒ Water (a column), no mark on the bed |
+| rails | `BallisticsSystemTests.CE3769_ARoundIntoALake_…` · `EffectRulesTests.CE3769_…` (red-proved) |
 
 ## 9. Stages and tasks
 
@@ -470,10 +518,10 @@ and TWO permissions (a boat's exit may be the water; an Embark order may enter i
 | **W3b over the side** | **CE-3735** | backend | BW-1 / BW-2 the `OverSide` crossing (down) and a Surface vessel's exit into the water, shore side | CE-13095 |
 | | **CE-3736** | backend | BW-3 an Embark order on a vessel may enter the water; from the water to a land point: straight to the nearest walkable bank, then the path | CE-13095 |
 | | **CE-3737** | backend | BW-1 / BW-4 aboard from the water: to the hull's side, `OverSide` up, a seat | CE-3735, CE-3736 |
-| | **CE-3738** | backend | BW-4 the deck: aboard a framed vessel standing (with W5) | CE-3737, CE-13097 |
+| | **CE-3738** | backend | BW-4 the deck: aboard a framed vessel standing (with W5) | CE-3737, CE-3747 (the deck) |
 | | **CE-3739** | backend | the four §9d scenarios and their cues (⚠ rows) | the stage each needs |
 | **W4 sinking** | **CE-13096** | backend | NV-10 flooding, the settle to the bed, the carry down, men to the water | CE-13094, CE-13095 |
-| **W5 landing craft** | **CE-13097** | backend | NV-11 a framed landing craft with a bow ramp (a door + a ramp link); a vehicle drives off a deck over it | CE-13094, underground stage C/E, link traversal |
+| **W5 landing craft** | **CE-13097** → ⭐ broken down into **CE-3745…CE-3761** ([DESIGN_Vehicles_With_Decks](DESIGN_Vehicles_With_Decks.md) §5) | backend | NV-11 the landing craft as a VEHICLE WITH A DECK (a ship is still a ship): the deck layout, riders, the ramp as a shaped opening, hits on the merged shell, damage inside by parts, the magazine, a jeep off | CE-13094 |
 | **W6 ship to shore** | **CE-13098** | backend | NV-12 launch / recover a craft from a ship's frame | CE-13097, underground §7.9 |
 | **W7 behaviours** | **CE-13099** | behaviors | NV-13 `BoatCrew` (MoveBoat, Beach, PullBack, Launch, Recover) | CE-13094 |
 | | **CE-13100** | behaviors | NV-13 `AmphibiousLanding` play; a man in the water goes to the nearest way out | CE-13097, CE-13099, CE-13095 |

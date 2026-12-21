@@ -181,8 +181,9 @@ public static class NedOwnershipGroupBinding
         map.RegisterMapping((long)EDescriptorType.dtFireControl, GlobalComponentIds.FireControl);                 // SD-S4b - a fire-control device's state (Brain)
         map.RegisterMapping((long)EDescriptorType.dtGuidedFlight, GlobalComponentIds.GuidedFlight);               // SD-S4b - the flight of its round, on the weapon (Muscle)
         map.RegisterMapping((long)EDescriptorType.dtRemoteControl, GlobalComponentIds.RemoteControl);             // ⭐ CE-2502 - a ground station's command (Brain)
-        map.RegisterMapping((long)EDescriptorType.dtDroneLink, GlobalComponentIds.DroneLink);                     // ⭐ CE-2502 - a drone's link + telemetry (Brain)
-        map.RegisterMapping((long)EDescriptorType.dtDroneBattery, GlobalComponentIds.DroneBattery);               // ⭐ CE-2502 - a drone's battery (Brain)
+        map.RegisterMapping((long)EDescriptorType.dtDroneLink, GlobalComponentIds.DroneLink);                     // ⭐ CE-2502 - a drone's telemetry (Brain) — ⭐ CE-13077 its radio is dtRadioLink
+        map.RegisterMapping((long)EDescriptorType.dtDroneBattery, GlobalComponentIds.DroneBattery);               // ⭐ CE-2502 - a drone's battery — ⭐ CE-13077 (R-4) the Muscle's
+        map.RegisterMapping((long)EDescriptorType.dtRadioLink, GlobalComponentIds.RadioLink);                     // ⭐ CE-13077 - a drone's radio, modelled by the node that moves it (Muscle)
         map.RegisterMapping((long)EDescriptorType.dtFlightState, GlobalComponentIds.FlightState);                 // ⭐ CE-2502 - a flyer's Airborne flag (Muscle)
         map.RegisterMapping((long)EDescriptorType.dtMalfunctions, Fdp.Core.GlobalComponentIds.Malfunctions);       // ⭐ CE-2505 - an entity's malfunction registry (Brain)
         map.RegisterMapping((long)EDescriptorType.dtAirframeCondition, GlobalComponentIds.AirframeCondition);     // ⭐ CE-2509 - an aircraft's physical condition (Brain)

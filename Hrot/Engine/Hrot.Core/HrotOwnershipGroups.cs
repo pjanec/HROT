@@ -137,9 +137,7 @@ public static class HrotOwnershipGroups
         brain.SetBit(GlobalComponentIds.AirCombatState);
         brain.SetBit(GlobalComponentIds.MissileDefenceState);
         brain.SetBit(GlobalComponentIds.AirArena);
-        // ⭐ devices SD-S2b (§3.13c D-108) — a drone's battery: its brain node's DroneBatterySystem is the one writer; the brain behaviours read it.
-        //   ⭐ CE-2502 — it travels as dtDroneBattery (the station's OSD reads it on its own node).
-        brain.SetBit(GlobalComponentIds.DroneBattery);
+        // ⭐ devices SD-S2b (§3.13c D-108) — a drone's battery: ⛔ SUPERSEDED (CE-13077 R-4, user `2026-12-21`: "move the battery to the muscle too") — it is the MUSCLE's now (below).
         // ⭐ devices SD-S2c (§3.13c D-106) — a remotely piloted drone's link: its brain (RemotePilot) writes it on itself (dtDroneLink, CE-2502).
         brain.SetBit(GlobalComponentIds.DroneLink);
         // ⭐ CE-2502 (drone §13.5) — a ground station's command: the station device's own brain writes it (dtRemoteControl); the drone's brain, maybe on another node, reads it.
@@ -198,6 +196,10 @@ public static class HrotOwnershipGroups
         // ⭐ CE-1223 (Entity Control §8k S-2, R-1010) — when a man was last under fire: stamped on the Muscle (near miss / hit), read by every node's
         //   hit model (a remote station's spread ring) — dtUnderFire.
         muscle.SetBit(GlobalComponentIds.UnderFire);
+        // ⭐ CE-13077 (Drone_War §13.9b; user: "the whole radio signal strength is nothing for the brain") — a drone's RADIO and its BATTERY are physical models: the node that
+        //   moves the drone writes them (RadioLinkSystem, DroneBatterySystem; dtRadioLink / dtDroneBattery); the brain, the station and its OSD read them.
+        muscle.SetBit(GlobalComponentIds.RadioLink);
+        muscle.SetBit(GlobalComponentIds.DroneBattery);
         muscle.SetBit(GlobalComponentIds.LinkTraversal);   // ⭐ CE-3725 (LT-8) — a body's crossing, written by the node that moves it (dtLinkTraversal)
         muscle.SetBit(GlobalComponentIds.HeatSource);   // ⭐ CE-4657 (TD-3) — the engine / body state, written by the node that moves the entity (dtHeatSource)
 

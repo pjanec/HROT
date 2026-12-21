@@ -666,6 +666,70 @@ namespace Fdp.Toolkit.Combat.Tests
             Assert.DoesNotContain(Impacts(), i => i.Kind == (byte)ImpactKind.Stop && i.Y < 11f);   // stopped by the wall: its burst draws
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-3744</c> (behaviors' NOTE_Behaviors_To_Backend_Grazing_Rocket_Under_The_Ground) — a round GRAZING into a RISE stops where it enters the slope: the ground rises at 5°
+        /// from y 50; a segment descending ~1° from (60, 45, 0.9) to (60, 85, 0.2) — its end under the rise, its start BELOW the ground at the end's xy (the old test's blind spot) — stops
+        /// at y ≈ 57.7 on the slope, a bullet and a warhead round alike. 🔴 Red-proof: the end-only test ⇒ it flies on inside the earth.
+        /// </summary>
+        [Fact]
+        public void CE3744_ARoundGrazingIntoARise_StopsOnTheSlope_NotInsideIt()
+        {
+            const int n = 121;
+            var h = new float[n * n];
+            for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) h[y * n + x] = MathF.Max(0f, (y - 50) * MathF.Tan(5f * MathF.PI / 180f));
+            _world.SetSingletonManaged(new Fdp.Toolkit.Terrain.TerrainWorld { Name = "rise", BoundsMin = Vector2.Zero, BoundsMax = new Vector2(120f),
+                                                                              Height = new Fdp.Toolkit.Terrain.TerrainHeightGrid(Vector2.Zero, 1f, n, n, h) });
+            var bullet = SpawnRound(new Vector3(60, 45, 0.9f), new Vector3(60, 85, 0.2f), damage: 25f, penetration: 5f);
+            var shell = SpawnRound(new Vector3(70, 45, 0.9f), new Vector3(70, 85, 0.2f), damage: 25f, penetration: 5f);
+            _world.GetComponentRW<BallisticProjectile>(shell).Warhead = WarheadRound.Area;
+            RunAndReadEvents();
+            foreach (var r in new[] { bullet, shell })
+            {
+                Assert.NotEqual(0u, _world.GetComponent<BallisticProjectile>(r).StoppedTick);
+                var at = _world.GetComponent<SimTransform>(r).Position;
+                Assert.InRange(at.Y, 56.5f, 59f);                                                        // on the slope's face, not 85 m in the earth
+                Assert.InRange(at.Z - MathF.Max(0f, (at.Y - 50f) * MathF.Tan(5f * MathF.PI / 180f)), -0.3f, 0.3f);   // at the ground there
+            }
+        }
+
+        // a lake 2 m deep over flat ground (the ground under the water is its bed): level 2, ground 0
+        private void Lake()
+            => _world.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("""
+                {"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[-60,-60,60,60],"groundZ":0},"features":[
+                  {"type":"Feature","properties":{"kind":"surface","surface":"water","water":"lake","level":2,"label":"lake"},
+                   "geometry":{"type":"Polygon","coordinates":[[[-50,-50],[50,-50],[50,50],[-50,50],[-50,-50]]]}}]}
+                """, "lake"));
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3769</c> (unreal-ig's NOTE Rounds_Into_Water) — a rifle round fired DOWN into a lake splashes AT the surface (an Entry impact, material Water, normal up —
+        /// what the IG draws a splash from) and stops within <see cref="BallisticsSystem.WaterStopM"/> under it — ⛔ never at the bed 2 m down, never a Soil puff there;
+        /// a warhead round bursts at the surface. 🔴 Red-proof: the water arm dropped ⇒ it flies to the bed, a Soil stop at z 0 ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE3769_ARoundIntoALake_SplashesAtTheSurface_AndStopsJustUnderIt_AShellBurstsOnIt()
+        {
+            Lake();
+            _world.RegisterEvent<Fdp.Toolkit.Combat.Contracts.RoundImpactNotification>();
+            var round = SpawnRound(new Vector3(0, -6, 5f), new Vector3(0, 6, -1f), damage: 25f, penetration: 5f);
+            var shell = SpawnRound(new Vector3(10, -6, 5f), new Vector3(10, 6, -1f), damage: 25f, penetration: 5f);
+            _world.GetComponentRW<BallisticProjectile>(shell).Warhead = WarheadRound.Area;
+            RunAndReadEvents();
+
+            var hits = Impacts();
+            var splash = Assert.Single(hits);
+            Assert.Equal((byte)ImpactKind.Entry, splash.Kind);
+            Assert.Equal((byte)ImpactMaterial.Water, splash.Material);
+            Assert.InRange(splash.Z, 1.98f, 2.02f);                       // AT the surface (level 2)
+            Assert.Equal(1f, splash.NormalZ, 3);
+            Assert.DoesNotContain(hits, h => h.Material == (byte)ImpactMaterial.Soil);
+            Assert.NotEqual(0u, _world.GetComponent<BallisticProjectile>(round).StoppedTick);
+            var at = _world.GetComponent<SimTransform>(round).Position;
+            Assert.InRange(at.Z, 2f - BallisticsSystem.WaterStopM, 1.99f);   // spent within a metre of water, never on the bed (z 0)
+
+            Assert.NotEqual(0u, _world.GetComponent<BallisticProjectile>(shell).StoppedTick);
+            Assert.InRange(_world.GetComponent<SimTransform>(shell).Position.Z, 1.9f, 2.3f);   // its burst point: on the surface, not the bed
+        }
+
         [Fact]
         public void R217_AConcreteWall_EndsTheSegmentAtTheWall_FreezesTheRound_AndRemovesItAfterTheGrace()
         {

@@ -1,0 +1,177 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "coast",
+  "description": "What: On coast's sandy beach, four soldiers stand at (298-304, 730); a speedboat waits 70 m out (300, 640, ~1.75 m deep - the 3 m around it is out of a man's depth). Each is ordered to board it (Embark). Judge: (F1) they go INTO the water (ordered in - CE-3736) and swim out of their depth; (F2) they climb OVER THE SIDE (OverSide) - never a jump from the water into a seat; (F3) all four are aboard. Fail: they stop at the waterline, teleport into the seats, or never board. CE-3736 / CE-3737."
+ },
+ "entities": {
+  "fe373903-0000-4000-8000-000000000100": {
+   "SimTransform": {
+    "Position": [
+     300,
+     640,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 127
+   },
+   "EntityInfo": {
+    "Name": "Blue Speedboat",
+    "ForceId": "Friend"
+   },
+   "PassengerBuffer": {
+    "Count": 0,
+    "Passengers": [],
+    "Seats": []
+   }
+  },
+  "fe373903-0000-4000-8000-000000000101": {
+   "SimTransform": {
+    "Position": [
+     298,
+     730,
+     1.2
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Blue Boarder 1",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Behavior": {
+    "Name": "Embark",
+    "Params": {
+     "vehicle": "fe373903-0000-4000-8000-000000000100",
+     "speed": 2
+    },
+    "Origin": "Superior"
+   }
+  },
+  "fe373903-0000-4000-8000-000000000102": {
+   "SimTransform": {
+    "Position": [
+     300,
+     730,
+     1.2
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Blue Boarder 2",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Behavior": {
+    "Name": "Embark",
+    "Params": {
+     "vehicle": "fe373903-0000-4000-8000-000000000100",
+     "speed": 2
+    },
+    "Origin": "Superior"
+   }
+  },
+  "fe373903-0000-4000-8000-000000000103": {
+   "SimTransform": {
+    "Position": [
+     302,
+     730,
+     1.2
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Blue Boarder 3",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Behavior": {
+    "Name": "Embark",
+    "Params": {
+     "vehicle": "fe373903-0000-4000-8000-000000000100",
+     "speed": 2
+    },
+    "Origin": "Superior"
+   }
+  },
+  "fe373903-0000-4000-8000-000000000104": {
+   "SimTransform": {
+    "Position": [
+     304,
+     730,
+     1.2
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Blue Boarder 4",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Behavior": {
+    "Name": "Embark",
+    "Params": {
+     "vehicle": "fe373903-0000-4000-8000-000000000100",
+     "speed": 2
+    },
+    "Origin": "Superior"
+   }
+  }
+ }
+}

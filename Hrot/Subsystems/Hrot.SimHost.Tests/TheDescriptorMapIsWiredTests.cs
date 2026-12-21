@@ -331,7 +331,6 @@ public class TheDescriptorMapIsWiredTests
                     D(Hrot.NED.Descriptors.EDescriptorType.dtFireControl),
                     D(Hrot.NED.Descriptors.EDescriptorType.dtRemoteControl),     // ⭐ CE-2502 (256) — a ground station's command
                     D(Hrot.NED.Descriptors.EDescriptorType.dtDroneLink),         // ⭐ CE-2502 (257) — a drone's link + telemetry
-                    D(Hrot.NED.Descriptors.EDescriptorType.dtDroneBattery),      // ⭐ CE-2502 (258)
                     D(Hrot.NED.Descriptors.EDescriptorType.dtMalfunctions),      // ⭐ CE-2505 (260)
                     D(Hrot.NED.Descriptors.EDescriptorType.dtAirframeCondition),
                     D(Hrot.NED.Descriptors.EDescriptorType.dtMalfunctionReactions),   // ⭐ CE-2510 (262) — the reactions to its malfunctions
@@ -354,9 +353,11 @@ public class TheDescriptorMapIsWiredTests
                     D(Hrot.NED.Descriptors.EDescriptorType.dtHeatSource),
                     D(Hrot.NED.Descriptors.EDescriptorType.dtGuidedFlight),      // SD-S4b (249) - the flight of a device's round, written by the muscle on the weapon;  ⭐ CE-4657 (thermal TD-6) — the heat drivers, written where it moves — bound 2026-11-18, never listed
                     D(Hrot.NED.Descriptors.EDescriptorType.dtTargetMechanism),   // ⭐ CE-11088 (250) — a pop-up target's changing state, written by the muscle
+                    D(Hrot.NED.Descriptors.EDescriptorType.dtDroneBattery),      // ⭐ CE-13077 (258, R-4) — the battery is the muscle's now
                     D(Hrot.NED.Descriptors.EDescriptorType.dtFlightState),
                     D(Hrot.NED.Descriptors.EDescriptorType.dtLaserSpot),
-                    D(Hrot.NED.Descriptors.EDescriptorType.dtFightingPosition), D(Hrot.NED.Descriptors.EDescriptorType.dtLinkTraversal) },   // ⭐ CE-3725 (271, LT-8) — a body's crossing (the muscle)  // ⭐ CE-13010 (270, MF-1 B-3) — a man in a hole, the muscle → every node       // ⭐ CE-3538 (266) — where a device's laser lands, the muscle → its brain;     // ⭐ CE-2502 (259) — a flyer's Airborne flag, the muscle → every node (TargetMechanismSystem). ⛔ CE-3533 — no course here: it runs on the brain
+                    D(Hrot.NED.Descriptors.EDescriptorType.dtFightingPosition), D(Hrot.NED.Descriptors.EDescriptorType.dtLinkTraversal),
+                    D(Hrot.NED.Descriptors.EDescriptorType.dtRadioLink) },   // ⭐ CE-13077 (272) — a drone's radio, modelled by the node that moves it   // ⭐ CE-3725 (271, LT-8) — a body's crossing (the muscle)  // ⭐ CE-13010 (270, MF-1 B-3) — a man in a hole, the muscle → every node       // ⭐ CE-3538 (266) — where a device's laser lands, the muscle → its brain;     // ⭐ CE-2502 (259) — a flyer's Airborne flag, the muscle → every node (TargetMechanismSystem). ⛔ CE-3533 — no course here: it runs on the brain
             map.DescriptorsOf(Fdp.Core.NodeRole.MuscleGround).ToArray());
         Assert.Equal(
             new[] { D(Hrot.NED.Descriptors.EDescriptorType.dtEqsResult) },

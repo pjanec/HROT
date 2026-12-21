@@ -237,6 +237,8 @@ namespace Hrot.Map.Common.Translators
             yield return new Hrot.Map.Common.Replication.Ingress.EntityDroneLinkIngressTranslator(participant, entityMap);
             yield return new Hrot.Map.Common.Replication.Egress.EntityDroneBatteryEgressTranslator(participant);
             yield return new Hrot.Map.Common.Replication.Ingress.EntityDroneBatteryIngressTranslator(participant, entityMap);
+            yield return new Hrot.Map.Common.Replication.Egress.EntityRadioLinkEgressTranslator(participant);   // ⭐ CE-13077 — the motion node's radio model (272)
+            yield return new Hrot.Map.Common.Replication.Ingress.EntityRadioLinkIngressTranslator(participant, entityMap);
             yield return new Hrot.Map.Common.Replication.Egress.EntityFlightStateEgressTranslator(participant);
             yield return new Hrot.Map.Common.Replication.Ingress.EntityFlightStateIngressTranslator(participant, entityMap);
             // ⭐ CE-2505 (malfunctions §3c) - the malfunction registry (260), its brain -> every node
