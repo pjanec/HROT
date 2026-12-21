@@ -97,6 +97,7 @@ public sealed class DroneStationHudFrameRail
             if (!world.IsComponentTypeRegistered<SimTransform>()) world.RegisterComponent<SimTransform>();
             if (!world.IsComponentTypeRegistered<SimVelocity>()) world.RegisterComponent<SimVelocity>();
             if (!world.IsComponentTypeRegistered<DroneLink>()) world.RegisterComponent<DroneLink>();
+            if (!world.IsComponentTypeRegistered<RadioLink>()) world.RegisterComponent<RadioLink>();   // ⭐ CE-3776
             if (!world.IsComponentTypeRegistered<DroneBattery>()) world.RegisterComponent<DroneBattery>();
             BlueprintTierTable.RegisterAll(world);
             world.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(Hrot.Map.Common.HrotEnvironment.CreateTkb());   // the real type 642: the chips' labels and key boxes
@@ -122,7 +123,9 @@ public sealed class DroneStationHudFrameRail
                 Set(new SimTransform { Position = at, Rotation = WorldRotation.FromHeadingDeg(heading) });
                 world.SetAuthority<SimTransform>(drone, true);
                 Set(new SimVelocity { Linear = new Vector3(0, speed, 0) });
-                Set(new DroneLink { Quality = quality, Jammed = jammed ? (byte)1 : (byte)0, Lost = jammed || quality <= 0f ? (byte)1 : (byte)0, Phase = phase });
+                Set(new DroneLink { Phase = phase });
+                // ⭐ CE-3776 — the radio is the motion node's RadioLink since CE-13077 (the OSD reads it there); ⛔ DroneLink no longer carries it
+                Set(new RadioLink { Quality = quality, Jammed = jammed ? (byte)1 : (byte)0, Lost = jammed || quality <= 0f ? (byte)1 : (byte)0, GpsSats = RemoteLinks.GpsSatsHealthy });
                 Set(new DroneBattery { Remaining01 = battery });
                 UnitMemory.Ref<RemotePilotState>(world, drone) = new RemotePilotState { Ready = 1, Home = home, Phase = phase, FailsafeUntil = (SimInstant)failsafeUntil };
                 st.Drone = drone; st.Power = 1;
