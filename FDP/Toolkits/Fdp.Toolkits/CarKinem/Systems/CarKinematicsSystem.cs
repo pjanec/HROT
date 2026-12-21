@@ -1121,8 +1121,12 @@ namespace CarKinem.Systems
             {
                 ref var st = ref repo.GetComponentRW<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(entity);
                 st.CurrentStance = Fdp.Toolkit.Navigation.LinkTraversals.Of(c.Kind)?.Posture ?? Fdp.Toolkit.Tkb.Domain.StanceId.Crouched;   // the profile's posture: LOW on a climb, upright on a ladder (LT-3)
-                if (repo.HasComponent<Hrot.MuscleCharacter.Animation.Components.StanceIntent>(entity))
-                    st.AckVersion = repo.GetComponentRO<Hrot.MuscleCharacter.Animation.Components.StanceIntent>(entity).Version - 1;   // the request applies again after the climb
+                // the request applies again after the climb — ⭐ only one the brain MADE (Version > 0): with none (a move that carries no stance) he stays in the
+                //   crossing's low posture. 📐 Measured (unreal-ig's NOTE_UnrealIg_To_Backend_Climb_Out_Low, lt-trench-climb-out): Version 0 un-acked to uint.Max made
+                //   the stance system apply the DEFAULT intent (Standing) as if asked — a man climbed out and stood up on the lip; VT-17: "the REQUESTED stance".
+                if (repo.HasComponent<Hrot.MuscleCharacter.Animation.Components.StanceIntent>(entity)
+                    && repo.GetComponentRO<Hrot.MuscleCharacter.Animation.Components.StanceIntent>(entity).Version is var asked and > 0)
+                    st.AckVersion = asked - 1;
             }
             var was = tf.Position.AsVector3;
             bool done = Fdp.Toolkit.Navigation.LinkTraversals.Advance(ref c, dt, out var pos, out var facing);   // ⭐ CE-3724 — the ONE step (the crowd's too); facing across the link, on a ladder toward the rungs
@@ -1250,11 +1254,6 @@ namespace CarKinem.Systems
                 }
                 state.Speed = MathF.Min(state.Speed, Fdp.Toolkit.Terrain.Swim.WadeSpeedMps);
             }
-            if (person && _stances && repo.HasComponent<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(entity))
-            {
-                ref var stance = ref repo.GetComponentRW<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(entity);
-                if (stance.Swimming != swimming) stance.Swimming = swimming;
-            }
             // ⭐ CE-3145 (R-247) — A PERSON NEVER STEPS OFF A LEDGE: standing on a floor, a step whose floor is more than
             //   HumanGait.MaxStepDown lower is not taken (he stays, stopped). Stairs and ramps descend in small steps, so they pass.
             //   📐 bt-window-duel: the path skirts House A's stairwell by 5 cm and a cut corner dropped A 3 m to the ground floor.
@@ -1307,14 +1306,24 @@ namespace CarKinem.Systems
             if (_terrainWorld != null && _water is { Any: true } water)
             {
                 var from = new Vector2(tf.Position.X, tf.Position.Y);
-                if (water.Contains(pos2D) && !water.Contains(from) && z <= _terrainWorld.GroundHeightAt(pos2D.X, pos2D.Y) + HumanGait.OnFloorTolerance
+                // ⭐ CE-3736 (§9d BW-3) — except a MAN whose move ENDS in the water: ordered to swim, or to board a boat — he wades in (the swim rule takes over)
+                bool ordered = person && water.Contains(new Vector2(nav.FinalDestination.X, nav.FinalDestination.Y));
+                if (!ordered && water.Contains(pos2D) && !water.Contains(from)
+                    && (swimming != 0 || z <= _terrainWorld.GroundHeightAt(pos2D.X, pos2D.Y) + HumanGait.OnFloorTolerance)   // ⭐ CE-3736 — a step that would make him SWIM counts too: his z is the surface then, not the bed (without it a man pushed off a deck into deep water swam away — CE-4695's case)
                     && !_terrainWorld.InVolume(new Vector3(pos2D.X, pos2D.Y, z)))   // ⭐ CE-3593 (A3) — a man inside a buried volume (a tunnel under the river) is under it, not wading into it
                 {
                     pos2D = from;
                     z = tf.Position.Z;
                     state.Speed = 0f;
                     planar = Vector2.Zero;
+                    swimming = 0;
                 }
+            }
+            // ⭐ CE-13095 — his stance says whether he swims (after the entry rule: a refused step leaves him dry)
+            if (person && _stances && repo.HasComponent<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(entity))
+            {
+                ref var stance = ref repo.GetComponentRW<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(entity);
+                if (stance.Swimming != swimming) stance.Swimming = swimming;
             }
             // ⭐ CE-2198 — A VEHICLE NEVER ENTERS A BUILDING: a step whose hull-height line crosses a CLOSED BARRIER (a building's wall, a
             //   closed door — R-252's meaning, never a geometry type), or that rises like a wall (steeper than VehicleMaxClimbSlope and

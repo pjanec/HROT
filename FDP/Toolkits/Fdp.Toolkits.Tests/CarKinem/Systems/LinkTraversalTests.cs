@@ -188,6 +188,23 @@ namespace CarKinem.Tests.Systems
         }
 
         /// <summary>
+        /// ⭐ VT-17 (unreal-ig's NOTE_UnrealIg_To_Backend_Climb_Out_Low; measured on <c>lt-trench-climb-out</c>) — a man whose brain made NO stance request (Version 0: a move
+        /// with no stance) is not stood up by the climb: his request stays acknowledged, so after the crossing he keeps its LOW posture instead of the default
+        /// intent (Standing) being applied as if asked. 🔴 Red-proof: un-ack Version 0 too ⇒ AckVersion wraps to uint.Max (the default applied).
+        /// </summary>
+        [Fact]
+        public void VT17_NoStanceRequested_TheClimbDoesNotStandHimUp()
+        {
+            using var w = Walk(new Vector3(0f, 5f, 0f), new Vector3(3f, 0f, Boards), Climbing);
+            w.Repo.SetComponent(w.Man, new Hrot.MuscleCharacter.Animation.Components.StanceStatus { CurrentStance = Fdp.Toolkit.Tkb.Domain.StanceId.Standing, AckVersion = 0 });
+            w.Repo.SetComponent(w.Man, new Hrot.MuscleCharacter.Animation.Components.StanceIntent { TargetStance = Fdp.Toolkit.Tkb.Domain.StanceId.Standing, Version = 0 });
+            for (int i = 0; i < 20 * 60 && !(w.Repo.HasComponent<LinkTraversal>(w.Man) && w.Repo.GetComponent<LinkTraversal>(w.Man).Phase == 1); i++) Tick(w);
+            var status = w.Repo.GetComponent<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(w.Man);
+            Assert.Equal(0u, status.AckVersion);                        // nothing to apply after
+            Assert.Equal(Fdp.Toolkit.Tkb.Domain.StanceId.Crouched, status.CurrentStance);   // low while on it — and it stays so
+        }
+
+        /// <summary>
         /// ⭐ C ⑤ — a man shot down ON the climb stays where he fell: the crossing ends (Ended, not a Success) and he does not reach the far end.
         /// 🔴 Red-proof: the down check skipped ⇒ he finishes the climb.
         /// </summary>

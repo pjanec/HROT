@@ -162,6 +162,9 @@ namespace Fdp.Toolkit.Navigation
 
         /// <summary>⭐ CE-13062 (LT-10) — a lift's ride between stops (stage D of the moving buildings).</summary>
         Lift = 7,
+
+        /// <summary>⭐ CE-3735 (Water_And_Boats §9d BW-1) — over a boat's side: from a seat down to the water beside the hull, or up from the water to the deck.</summary>
+        OverSide = 8,
     }
 
     /// <summary>

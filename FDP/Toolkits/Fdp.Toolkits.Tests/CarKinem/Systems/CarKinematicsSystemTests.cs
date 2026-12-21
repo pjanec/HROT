@@ -1826,6 +1826,92 @@ namespace CarKinem.Tests.Systems
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-3736</c> (§9d BW-3) — ORDERED INTO THE WATER, HE GOES IN: a man on dry ground whose move ENDS in a 2 m sea (y 10–20) walks in, swims and
+        /// reaches his point (CE-4695 still stops one whose move ends on the far bank — its own rail). 🔴 Red-proof: the exception dropped ⇒ he stops at the bank.
+        /// </summary>
+        [Fact]
+        public void CE3736_AManOrderedIntoTheWater_WalksIn_AndSwimsToHisPoint()
+        {
+            var world = Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("""{"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[-50,-50,50,50],"groundZ":0},"features":[""" +
+                """{"type":"Feature","properties":{"kind":"surface","surface":"water","water":"sea","level":2,"label":"sea 0"},"geometry":{"type":"Polygon","coordinates":[[[-20,10],[20,10],[20,20],[-20,20],[-20,10]]]}}]}""", "sea");
+            var route = new[] { new Vector3(0f, 0f, 0f), new Vector3(0f, 10f, 0f), new Vector3(0f, 15f, 2f) };
+            var (repo, e, pool) = TrajectoryWorld(targetSpeed: 2f, startSpeed: 0f, facing: SimMath.FromYaw(MathF.PI / 2f), vehicle: VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+            void Reg<T>() where T : unmanaged { if (!repo.IsComponentTypeRegistered<T>()) repo.RegisterComponent<T>(); }
+            Reg<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(); Reg<Hrot.MuscleCharacter.Animation.Components.StanceIntent>();
+            repo.AddComponent(e, new Hrot.MuscleCharacter.Animation.Components.StanceStatus());
+            repo.AddComponent(e, new Hrot.MuscleCharacter.Animation.Components.StanceIntent());
+            pool.RegisterTrajectoryWithKey(route, 9);
+            ref var nav0 = ref repo.GetComponentRW<NavState>(e);
+            nav0.TrajectoryId = 9;
+            nav0.FinalDestination = route[^1];
+            nav0.ArrivalRadius = 0.5f;
+            repo.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainWorld>();
+            repo.SetSingletonManaged(world);
+            var spatial = new SpatialHashSystem();
+            var kin     = new CarKinematicsSystem(pool);
+            bool swam = false;
+            for (int i = 0; i < 30 * 60; i++)
+            {
+                spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f);
+                swam |= repo.GetComponent<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(e).Swimming != 0;
+            }
+            var at = repo.GetComponent<SimTransform>(e).Position;
+            Assert.True(at.Y > 14f, $"went in to y {at.Y:F2}");
+            Assert.True(swam, "swam");
+            pool.Dispose();
+            repo.Dispose();
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3735</c> (📄 docs/designs/naval/DESIGN_Water_And_Boats.md §9d BW-1 / BW-2) — OUT OF A BOAT, OVER THE SIDE: a man leaving a boat (a Surface body) in a
+        /// 2 m sea toward a point north (the boat faces east ⇒ its LEFT side) is not set down standing beside the hull: he starts an <c>OverSide</c> crossing from his
+        /// seat to the water line on the north side; the walker's step plays it (~1.5 s, hands busy); at its end he is in the water, out of his depth, SWIMMING on the
+        /// surface. 🔴 Red-proofs: the boat test dropped ⇒ no crossing (set down at the column); the side rule dropped ⇒ he enters on the south side.
+        /// </summary>
+        [Fact]
+        public void CE3735_OutOfABoat_HeGoesOverTheSide_IntoTheWater_OnTheTargetsSide_AndSwims()
+        {
+            var world = Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("""{"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[-50,-50,50,50],"groundZ":0},"features":[""" +
+                """{"type":"Feature","properties":{"kind":"surface","surface":"water","water":"sea","level":2,"label":"sea 0"},"geometry":{"type":"Polygon","coordinates":[[[-40,-40],[40,-40],[40,40],[-40,40],[-40,-40]]]}}]}""", "sea");
+            var (repo, man, pool) = TrajectoryWorld(targetSpeed: 0f, startSpeed: 0f, facing: SimMath.FacingEast, vehicle: VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+            repo.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainWorld>();
+            repo.SetSingletonManaged(world);
+            void Reg<T>() where T : unmanaged { if (!repo.IsComponentTypeRegistered<T>()) repo.RegisterComponent<T>(); }
+            Reg<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(); Reg<Hrot.MuscleCharacter.Animation.Components.StanceIntent>();
+            Reg<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(); Reg<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>();
+            Reg<Fdp.Toolkit.Motion.Locomotion>(); Reg<Fdp.Toolkit.Behavior.Components.ActorCapabilityState>(); Reg<Fdp.Toolkit.Navigation.LinkTraversal>();
+            if (!repo.Bus.IsRegistered<Fdp.Toolkit.Navigation.OffMeshTraversalEndedEvent>()) repo.RegisterEvent<Fdp.Toolkit.Navigation.OffMeshTraversalEndedEvent>();   // the crossing's end
+            repo.AddComponent(man, new Hrot.MuscleCharacter.Animation.Components.StanceStatus());
+            repo.AddComponent(man, new Hrot.MuscleCharacter.Animation.Components.StanceIntent());
+            var boat = repo.CreateEntity();
+            repo.AddComponent(boat, new SimTransform { Position = new Vector3(0f, 10f, 2f), Rotation = Quaternion.Identity });   // bow east
+            repo.AddComponent(boat, new Fdp.Toolkit.Motion.Locomotion { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.Surface });
+            repo.AddComponent(boat, new Fdp.Toolkit.Behavior.Components.PassengerBuffer());
+            Assert.Equal(Fdp.Toolkit.Behavior.EmbarkResult.Applied, Fdp.Toolkit.Behavior.Embarkation.TryEmbark(repo, man, boat));
+            var seat = new Vector3(0f, 10f, 2.8f);
+            repo.GetComponentRW<SimTransform>(man).Position = seat;
+
+            Assert.True(Fdp.Toolkit.Behavior.Embarkation.Disembark(repo, man, boat, target: new Vector3(0f, 35f, 0f)));
+            var c = repo.GetComponent<Fdp.Toolkit.Navigation.LinkTraversal>(man);
+            Assert.Equal(Fdp.Toolkit.Navigation.TraversalKind.OverSide, c.Kind);
+            Assert.Equal(seat, (Vector3)c.From);
+            Assert.True(c.To.Y > 10.5f, $"enters on the north side (target's), y {c.To.Y:F2}");
+            Assert.Equal(2f, c.To.Z, 3);                                                                     // at the water line
+            Assert.False(Fdp.Toolkit.Navigation.LinkTraversals.HandsFree(repo, man));
+
+            var spatial = new SpatialHashSystem();
+            var kin     = new CarKinematicsSystem(pool);
+            for (int i = 0; i < 60 * 3; i++) { spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f); }
+            Assert.False(repo.HasComponent<Fdp.Toolkit.Navigation.LinkTraversal>(man));                    // over
+            var at = repo.GetComponent<SimTransform>(man).Position;
+            Assert.True(at.Y > 10.5f, $"in the water on the north side, y {at.Y:F2}");
+            Assert.Equal(2f, at.Z, 3);                                                                       // on the surface
+            Assert.Equal((byte)1, repo.GetComponent<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(man).Swimming);
+            pool.Dispose();
+            repo.Dispose();
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-3145</c> — A PERSON ON THE REAL HOUSE: from House A's upstairs window (107.1, 100.9, 3) along the route the navmesh
         /// plans to the ground-floor east window (109.1, 103.6, 0) — east past the stairwell's edge (5 cm away), north, down the stairs —
         /// he arrives downstairs and never drops more than a step (`HumanGait.MaxStepDown`) in one frame; and sent STRAIGHT across the stairwell he never falls
