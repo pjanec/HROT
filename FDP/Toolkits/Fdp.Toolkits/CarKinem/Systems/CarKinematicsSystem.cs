@@ -1121,8 +1121,12 @@ namespace CarKinem.Systems
             {
                 ref var st = ref repo.GetComponentRW<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(entity);
                 st.CurrentStance = Fdp.Toolkit.Navigation.LinkTraversals.Of(c.Kind)?.Posture ?? Fdp.Toolkit.Tkb.Domain.StanceId.Crouched;   // the profile's posture: LOW on a climb, upright on a ladder (LT-3)
-                if (repo.HasComponent<Hrot.MuscleCharacter.Animation.Components.StanceIntent>(entity))
-                    st.AckVersion = repo.GetComponentRO<Hrot.MuscleCharacter.Animation.Components.StanceIntent>(entity).Version - 1;   // the request applies again after the climb
+                // the request applies again after the climb — ⭐ only one the brain MADE (Version > 0): with none (a move that carries no stance) he stays in the
+                //   crossing's low posture. 📐 Measured (unreal-ig's NOTE_UnrealIg_To_Backend_Climb_Out_Low, lt-trench-climb-out): Version 0 un-acked to uint.Max made
+                //   the stance system apply the DEFAULT intent (Standing) as if asked — a man climbed out and stood up on the lip; VT-17: "the REQUESTED stance".
+                if (repo.HasComponent<Hrot.MuscleCharacter.Animation.Components.StanceIntent>(entity)
+                    && repo.GetComponentRO<Hrot.MuscleCharacter.Animation.Components.StanceIntent>(entity).Version is var asked and > 0)
+                    st.AckVersion = asked - 1;
             }
             var was = tf.Position.AsVector3;
             bool done = Fdp.Toolkit.Navigation.LinkTraversals.Advance(ref c, dt, out var pos, out var facing);   // ⭐ CE-3724 — the ONE step (the crowd's too); facing across the link, on a ladder toward the rungs
