@@ -530,6 +530,7 @@ namespace Fdp.Toolkit.Scenario
                     int typeId = FindTypeIdByName(compKvp.Key);
                     if (typeId < 0 && HandleUnknownComponent("Deserialize", compKvp.Key))
                         continue;
+                    if (NotScenarioState(typeId)) continue;   // ⭐ CE-168 — an old file's derived / runtime block is ignored
 
                     AutoSerializer.TryInject(repo, entity, typeId, compKvp.Value, loadResolver);
                 }
@@ -621,6 +622,7 @@ namespace Fdp.Toolkit.Scenario
                     int typeId = FindTypeIdByName(compKvp.Key);
                     if (typeId < 0 && HandleUnknownComponent("DeserializeWith", compKvp.Key))
                         continue;
+                    if (NotScenarioState(typeId)) continue;   // ⭐ CE-168
 
                     AutoSerializer.TryInject(repo, entity, typeId, compKvp.Value, loadResolver);
                 }
@@ -685,6 +687,11 @@ namespace Fdp.Toolkit.Scenario
                     remaining.ClearBit(bit);
             }
         }
+
+        /// <summary>⭐⭐ <c>CE-168</c> (user 2026-12-21; R-136; DESIGN_Entity_State_Sourcing §3) — a component marked <c>NoScenario</c> (type-derived
+        /// or runtime state) found in a FILE saved before it was marked is IGNORED on load: the type (its translators) or the run derives it. ⛔ Applying
+        /// it let a fossil override the type — 📐 CE-2596's men frozen upright, CE-167's MaxSpeedRev 8 vs 12, hill-attack's 100 m vision.</summary>
+        private static bool NotScenarioState(int typeId) => typeId >= 0 && !ComponentTypeRegistry.IsSaveable(typeId);
 
         private static int FindTypeIdByName(string componentName)
         {

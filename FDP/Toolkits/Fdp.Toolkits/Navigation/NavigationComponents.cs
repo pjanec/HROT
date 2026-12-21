@@ -276,7 +276,8 @@ namespace Fdp.Toolkit.Navigation
     /// </remarks>
     [StructLayout(LayoutKind.Sequential)]
     [ComponentId(GlobalComponentIds.NavigationIntent)]
-    [DataPolicy(DataPolicy.Default)]   // ⭐ CE-3299 D7 — declared: world state: recorded, saved, snapshotted (what it got by default)
+    [DataPolicy(DataPolicy.NoScenario)]   // ⭐⭐ CE-168 (user 2026-12-21: "In scenario, we certainly doesn't want to save derived data"; R-136; DESIGN_Entity_State_Sourcing §3) —
+                                          //   runtime (the current move; CE-170 / CE-172): never saved, and ignored in an old file on load. Still recorded and snapshotted. ⛔ was: Default (CE-3299 D7)
     public struct NavigationIntent
     {
         /// <summary>Active navigation mode; <see cref="NavigationMode.None"/> = inactive.</summary>
