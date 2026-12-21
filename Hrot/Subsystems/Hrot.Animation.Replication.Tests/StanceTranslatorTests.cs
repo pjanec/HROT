@@ -133,6 +133,39 @@ public sealed class StanceTranslatorTests : IDisposable
         Assert.Equal(1, other.GetComponentRO<StanceStatus>(replica).ProneBlocked);
     }
 
+    /// <summary>
+    /// ⭐⭐ <c>CE-13095</c> (Water_And_Boats §9c) — a man SWIMMING crosses the wire: <c>Swimming</c> rides the other byte of the former <c>Pad1</c> (the message
+    /// keeps its size — the IG's reader is unchanged), a change of it ALONE republishes, and the other node reads it. 🔴 Red-proof: the egress dropping the field ⇒ 0.
+    /// </summary>
+    [Fact]
+    public void CE13095_Swimming_CrossesTheWire_InTheOtherByteOfThePad_AndRepublishesOnItsOwn()
+    {
+        Assert.Equal(System.Runtime.InteropServices.Marshal.SizeOf<StanceStatusMessageBefore>(), System.Runtime.InteropServices.Marshal.SizeOf<DdsStanceStatus>());
+        var writer = new CapturingWriter<DdsStanceStatus>();
+        var egress = new StanceStatusEgressTranslator(writer, _entityMap);
+        var body = SpawnEntity(711);
+        _world.AddComponent(body, new StanceStatus { Phase = StanceTransitionPhase.Locked, CurrentStance = StanceId.Standing, AckVersion = 2 });
+        egress.ScanAndPublish(_world);
+        Assert.Equal(0, Assert.Single(writer.Written).Swimming);
+
+        writer.Written.Clear();
+        var st = _world.GetComponentRO<StanceStatus>(body);
+        st.Swimming = 1;   // out of his depth — nothing else changed
+        _world.SetComponent(body, st);
+        egress.ScanAndPublish(_world);
+        var sample = Assert.Single(writer.Written);
+        Assert.Equal((1, 0), (sample.Swimming, sample.ProneBlocked));
+
+        using var other = new EntityRepository();
+        other.RegisterComponent<StanceStatus>();
+        var otherMap = new NetworkEntityMap();
+        var replica = other.CreateEntity();
+        otherMap.Register(711, replica);
+        var ingress = new StanceStatusIngressTranslator(participant: null, otherMap);
+        using (var cmd = new EntityCommandBuffer()) { ingress.ProcessSample(in sample, cmd, other); cmd.Playback(other); }
+        Assert.Equal(1, other.GetComponentRO<StanceStatus>(replica).Swimming);
+    }
+
     /// <summary>⭐ CE-11014 — the ONE timing rule: an explicit blend wins; unset ⇒ 0.35 s crouch ↔ stand, 0.8 s into or out of prone (the map's feel).</summary>
     [Fact]
     public void CE11014_TheBlendDuration_IsTheIntentsElseThePairsDefault()

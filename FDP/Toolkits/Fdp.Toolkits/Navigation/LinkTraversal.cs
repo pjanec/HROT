@@ -147,9 +147,11 @@ namespace Fdp.Toolkit.Navigation
             return done;
         }
 
-        /// <summary>⭐ LT-4 — may <paramref name="e"/> fire now? Not while on a crossing whose profile has his hands busy (a ladder, a climb).</summary>
+        /// <summary>⭐ LT-4 — may <paramref name="e"/> fire now? Not while on a crossing whose profile has his hands busy (a ladder, a climb) — ⭐ CE-13095 — nor
+        /// while he SWIMS (<see cref="Fdp.Toolkit.Terrain.Swim"/>).</summary>
         public static bool HandsFree(EntityRepository repo, Entity e)
-            => !repo.IsComponentTypeRegistered<LinkTraversal>() || !repo.HasComponent<LinkTraversal>(e)
-               || (Of(repo.GetComponentRO<LinkTraversal>(e).Kind) is not { } p || p.CanFire);
+            => !Fdp.Toolkit.Terrain.Swim.IsSwimming(repo, e)
+               && (!repo.IsComponentTypeRegistered<LinkTraversal>() || !repo.HasComponent<LinkTraversal>(e)
+                   || (Of(repo.GetComponentRO<LinkTraversal>(e).Kind) is not { } p || p.CanFire));
     }
 }

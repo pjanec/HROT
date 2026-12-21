@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-21
-build-state: W1 BUILT (terrain, §3a / §3b); W2 part 1 BUILT (backend, §9a: the four boat TYPES); W2 part 2 BUILT (backend, §9b: the boats move and float — HullState / the Naval path not yet) — NV-1…NV-14 APPROVED by the user's answers (R-4426); tasks CE-13092…CE-13104 filed (§9); W1 (the bed, the surface function, the test terrain `coast`) → the TERRAIN lane (user `2026-12-20`); not dispatched beyond the handoffs named there
-current-answer: §9b the as-built motion (CE-13094 part 2) · §2 the picture (classes, modules) · §3 decisions · §4 the water surface and the hull · §5 swimming · §6 sinking · §7 the landing craft and ship to shore · §8 scenarios · §9 stages and tasks
+build-state: W1 BUILT (terrain, §3a / §3b); W2 part 1 BUILT (backend, §9a: the four boat TYPES); W2 part 2 BUILT (backend, §9b: the boats move and float — HullState / the Naval path not yet); W3 part 1 BUILT (backend, §9c: swimming and wading) — NV-1…NV-14 APPROVED by the user's answers (R-4426); tasks CE-13092…CE-13104 filed (§9); W1 (the bed, the surface function, the test terrain `coast`) → the TERRAIN lane (user `2026-12-20`); not dispatched beyond the handoffs named there
+current-answer: §9c swimming and wading as built (CE-13095) · §9b the as-built motion (CE-13094 part 2) · §2 the picture (classes, modules) · §3 decisions · §4 the water surface and the hull · §5 swimming · §6 sinking · §7 the landing craft and ship to shore · §8 scenarios · §9 stages and tasks
 stale-below: nothing
 known-rot: none
 known-conflict: none
@@ -383,6 +383,37 @@ only the node owning the boat's position (the one Muscle role, R-3005 — `Gen.H
 ✅ Rails: `NavalMotionTests` (sails to its point at its rudder's rate and arrives on the water line · ordered onto land stops aground at the shore · rides a 2 m
 sea, pitching and rolling · a steady frame allocates nothing · the table row) · `HrotOwnershipGroupsTests.CE13094_*` (the Muscle owns a boat) ·
 `NedTkbBuilderCombatTests.CE13094_*` (each boat's hull, its draught = the body's) · `SimHostCoreLogicPackTests` (the module is in the pack).
+
+## 9c. AS BUILT — W3 part 1: a man out of his depth SWIMS, up to it he WADES (CE-13095, backend `2026-12-21`)
+
+🔒 User, `2026-12-21`: *"read unreal-ig notes and add swimming support for the soldiers"* · *"When soldier jumps out of a boat landing on the shore he should not
+switch to swimming when the depth is low. You should be wading. To the beach. Same when he is swimming to the beach. He should stand up when the depth allows
+for it and be wading."* · unreal-ig asked ([NOTE](https://github.com/pjanec/HROT/blob/unreal-ig/docs/blueprints/batches/NOTE_UnrealIg_To_Backend_Swimming_And_Boats.md)):
+the swim on `PersonState`, z = the water's surface, wading = nothing new.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Walking
+  Walking --> Wading : depth over 0.5 m (from a boat, or walking in where he may)
+  Wading --> Swimming : depth over 1.2 m
+  Swimming --> Wading : depth 1.2 m or less - he stands up
+  Wading --> Walking : depth 0.5 m or less
+```
+
+*What it shows: ONE depth rule (`Swim`) decides the three ways a man moves in water, in both directions — so a man off a beached craft wades ashore and a
+swimmer stands up as soon as he can, with no extra state.*
+
+| | as built |
+|---|---|
+| the rule | `Fdp.Toolkit.Terrain.Swim`: depth (`TerrainWater.DepthAt`) > **1.2 m** ⇒ swims; > **0.5 m** ⇒ wades; else walks |
+| where | the walker's step (`CarKinematicsSystem.FinishMove` — AI and possessed alike): a swimmer's step ≤ **0.7 m/s**, his z = `WaterSurface.HeightAt` (the waves too); a wader stays on the bed, ≤ **1.0 m/s** |
+| the flag | `StanceStatus.Swimming` (a padding byte — the component keeps its size), written by the step, sent in `DdsStanceStatus.Swimming` (the former `Pad1`'s other byte — the message keeps its size) ⇒ the gateway's `PersonState` |
+| no weapon | `LinkTraversals.HandsFree` (the ladder's gate) is false while he swims ⇒ his carried weapons hold (`WeaponHold.HandsBusy`) |
+| ⛔ entering | unchanged: CE-4695 keeps a WALKER from wading in from dry ground; a man is in the water where he was put, off a boat, or (later) off a sinking deck. ⏭ "ordered to swim" (§5) and the way out (EQS, CE-13100) are next |
+| ⚠ not yet | the navmesh has no water cells: a swimmer's path is the order's straight line; a swimmer's exposure (his head only) is not modelled — the body is the target |
+
+✅ Rail `CarKinematicsSystemTests.CE13095_AManOutOfHisDepth_Swims_…` (swims on the surface ≤ 0.7 m/s, marked, no fire · stands up in the 0.9 m shallows and wades on
+the bed ≤ 1 m/s · walks out unmarked).
 
 ## 9. Stages and tasks
 
