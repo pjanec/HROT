@@ -5,28 +5,19 @@ using Fdp.ModuleHost.Abstractions;
 
 namespace Fdp.Toolkit.Navigation.Systems
 {
-    // DESIGN NOTE: This system does NOT write to AnimationChannel directly.
-    // Fdp.Toolkits does not reference Hrot.MuscleCharacter.Animation.
-    // Instead, OffMeshTraversalStartedEvent is emitted. A Hrot-side system
-    // handles the event and writes AnimationChannel.PlayMontage.
-    //
-    // This is an intentional assembly boundary enforced by project constraints.
-
     /// <summary>
-    /// Detects when a crowd-managed agent is approaching an off-mesh link (a segment
-    /// with <see cref="TraversalKind"/> != <see cref="TraversalKind.Walk"/>) within
-    /// the look-ahead distance, and initiates the traversal sequence:
+    /// ⭐⭐ <c>CE-3724</c> (📄 docs/designs/motion-models/DESIGN_Link_Traversal.md LT-7, §5e) — a CROWD agent's way onto the ONE crossing (<see cref="LinkTraversal"/>): the crowd path
+    /// (a host that drives infantry by <see cref="IDtCrowdProvider"/>, the seam R-1070 keeps) crosses a climb or a ladder EXACTLY as the walker does.
     /// <list type="bullet">
-    ///   <item>Writes <see cref="NavigationPhase.AwaitingTraversal"/> to suppress crowd velocity.</item>
-    ///   <item>Emits <see cref="OffMeshTraversalStartedEvent"/> for the animation tier.</item>
-    ///   <item>Removes the <see cref="CrowdAgent"/> tag so crowd avoidance pauses.</item>
-    ///   <item>On <c>MontageEndedEvent</c>, resumes following and restores crowd membership.</item>
+    ///   <item>Within <see cref="LinkTraversals.StartReachM"/> of a link the man's profile crosses (<see cref="LinkTraversals.Begin"/>; a Jump link is the animals', not this): the crossing is ADDED, the
+    ///   crowd lets go of him (unregistered, <see cref="CrowdAgent"/> removed, <see cref="NavigationPhase.AwaitingTraversal"/> so the crowd's velocity is not applied) and
+    ///   <see cref="OffMeshTraversalStartedEvent"/> is published.</item>
+    ///   <item>Each tick he is moved by <see cref="LinkTraversals.Advance"/> — the walker's own step; at its end he stands on the far end, the crossing is removed, <see cref="OffMeshTraversalEndedEvent"/>
+    ///   published, and he rejoins the crowd there (<see cref="NavigationIntentBridgeSystem.JoinCrowd(IDtCrowdProvider?, EntityRepository, Entity, in NavigationIntent)"/>, the bridge's own join), phase Following.</item>
     /// </list>
-    ///
-    /// <para>
-    /// Must run BEFORE <see cref="CrowdAgentUpdateSystem"/> in the same tick so that the
-    /// suppressed phase is visible before the velocity write.
-    /// </para>
+    /// ⛔ SUPERSEDED (navig-2 §11's first build): it paused the agent 3 m before ANY non-walk waypoint and waited for an animation montage to end — a resume that was never written (an empty
+    /// handler), so a crowd agent reaching a link froze for good. The animation tier reads the Started / Ended events and the crossing's kind and phase, as for the walker.
+    /// Must run BEFORE <see cref="CrowdAgentUpdateSystem"/> in the same tick so the suppressed phase is seen before the velocity write.
     /// </summary>
     [UpdateInPhase(SystemPhase.Simulation)]
     [UpdateBefore(typeof(CrowdAgentUpdateSystem))]
@@ -66,14 +57,23 @@ namespace Fdp.Toolkit.Navigation.Systems
                     $"{nameof(OffMeshLinkDetectionSystem)} requires direct EntityRepository access " +
                     $"and cannot run on a read-only snapshot ({view.GetType().Name}).");
 
-            // ── Phase 1: Handle MontageEndedEvent to resume crowd movement ──────────
-            HandleMontageEndedEvents(repo);
+            // ── ① step every crowd agent already on a crossing (the walker steps its own) ──
+            if (repo.IsComponentTypeRegistered<LinkTraversal>() && repo.IsComponentTypeRegistered<NavigationStatus>() && repo.IsComponentTypeRegistered<SimTransform>())
+            {
+                var crossing = repo.Query().With<LinkTraversal>().With<NavigationStatus>().With<SimTransform>().Build();
+                foreach (var entity in crossing)
+                {
+                    if (repo.GetComponentRO<NavigationStatus>(entity).Phase != NavigationPhase.AwaitingTraversal) continue;   // ⭐ only a crowd crossing is in this phase
+                    Step(repo, entity, deltaTime);
+                }
+            }
 
-            // ── Phase 2: Detect approaching off-mesh links ───────────────────────────
+            // ── ② a crowd agent at a link begins the crossing ──
             if (!repo.IsComponentTypeRegistered<CrowdAgent>()
                 || !repo.IsComponentTypeRegistered<NavigationCorridorMuscle>()
                 || !repo.IsComponentTypeRegistered<NavigationStatus>()
-                || !repo.IsComponentTypeRegistered<SimTransform>())
+                || !repo.IsComponentTypeRegistered<SimTransform>()
+                || !repo.IsComponentTypeRegistered<LinkTraversal>())
                 return;
 
             var query = repo.Query()
@@ -88,76 +88,67 @@ namespace Fdp.Toolkit.Navigation.Systems
                 var status   = repo.GetComponent<NavigationStatus>(entity);
                 var corridor = repo.GetComponent<NavigationCorridorMuscle>(entity);
                 var tf       = repo.GetComponent<SimTransform>(entity);
-
-                // Skip entities already in traversal or without an active corridor.
-                if (status.Phase == NavigationPhase.AwaitingTraversal) continue;
+                if (status.Phase == NavigationPhase.AwaitingTraversal || repo.HasComponent<LinkTraversal>(entity)) continue;
                 if (corridor.RouteHandle == 0) continue;
-                if (corridor.CurrentSegmentIndex >= corridor.TotalSegmentCount - 1) continue;
-
-                // Look ahead one segment from the current position.
-                int lookStart   = corridor.CurrentSegmentIndex + 1;
-                int maxToCheck  = Math.Min(8, corridor.TotalSegmentCount - lookStart);
-                if (maxToCheck <= 0) continue;
-
-                if (!_pathRegistry.TryGetWaypointsSlice(
-                        corridor.RouteHandle,
-                        lookStart,
-                        maxToCheck,
-                        _waypointScratch.AsSpan(0, maxToCheck),
-                        out int fetched) || fetched == 0)
+                int lookStart  = corridor.CurrentSegmentIndex;
+                int maxToCheck = Math.Min(_waypointScratch.Length, corridor.TotalSegmentCount - lookStart);
+                if (maxToCheck < 2) continue;
+                if (!_pathRegistry.TryGetWaypointsSlice(corridor.RouteHandle, lookStart, maxToCheck, _waypointScratch.AsSpan(0, maxToCheck), out int fetched) || fetched < 2)
                     continue;
-
-                // Find first non-Walk waypoint within look-ahead distance.
-                for (int i = 0; i < fetched; i++)
+                var here = tf.Position.AsVector3;
+                for (int i = 0; i + 1 < fetched; i++)
                 {
                     var wp = _waypointScratch[i];
                     if (wp.Traversal == TraversalKind.Walk) continue;
-
-                    float dist = Vector3.Distance(tf.Position, wp.Position);
-                    if (dist > _lookaheadDistance) break; // waypoints are ordered; no closer link beyond
-
-                    // Off-mesh link detected within look-ahead range.
-                    BeginTraversal(repo, entity, wp, status, corridor);
+                    float dist = Vector2.Distance(new Vector2(here.X, here.Y), new Vector2(wp.Position.X, wp.Position.Y));
+                    if (dist > _lookaheadDistance) break;                     // waypoints are ordered; nothing nearer beyond
+                    if (dist > LinkTraversals.StartReachM) break;             // not at it yet: the crowd walks him there
+                    if (!LinkTraversals.IsMansCrossing(wp.Traversal)) break;   // a Jump link is the animals' (LT-11)
+                    if (LinkTraversals.Begin(wp.Traversal, here, _waypointScratch[i + 1].Position, 0, 0f) is { } c) BeginTraversal(repo, entity, wp, c, status);
                     break;
                 }
             }
         }
 
-        private void BeginTraversal(
-            EntityRepository repo,
-            Entity entity,
-            NavWaypoint linkWaypoint,
-            NavigationStatus status,
-            NavigationCorridorMuscle corridor)
+        private void BeginTraversal(EntityRepository repo, Entity entity, NavWaypoint linkWaypoint, LinkTraversal crossing, NavigationStatus status)
         {
-            // 1. Set phase to suppress crowd velocity this tick.
-            status.Phase               = NavigationPhase.AwaitingTraversal;
+            status.Phase = NavigationPhase.AwaitingTraversal;                 // the crowd's velocity is not applied
             status.CurrentTraversalKind = linkWaypoint.Traversal;
             repo.SetComponent(entity, status);
-
-            // 2. Emit traversal started event.
-            repo.Bus.Publish(new OffMeshTraversalStartedEvent
-            {
-                Target       = entity,
-                LinkWorldPos = linkWaypoint.Position,
-                TraversalKind = linkWaypoint.Traversal,
-            });
-
-            // 3. Unregister from crowd provider (entity goes dormant until montage ends).
+            repo.AddComponent(entity, crossing);
+            repo.Bus.Publish(new OffMeshTraversalStartedEvent { Target = entity, LinkWorldPos = linkWaypoint.Position, TraversalKind = linkWaypoint.Traversal });
             _dtCrowd.UnregisterAgent(entity);
-
-            // 4. Remove CrowdAgent tag so CrowdAgentUpdateSystem filters the entity out next tick.
             repo.RemoveComponent<CrowdAgent>(entity);
         }
 
-        private void HandleMontageEndedEvents(EntityRepository repo)
+        /// <summary>One tick of a crowd agent's crossing: <see cref="LinkTraversals.Advance"/>; at its end he stands on the far end and rejoins the crowd.</summary>
+        private void Step(EntityRepository repo, Entity entity, float dt)
         {
-            // Read MontageEndedEvent from the Hrot animation system.
-            // NOTE: Fdp.Toolkits does not reference Hrot.MuscleCharacter.Animation.
-            // Since we cannot import the Hrot namespace here, montage-end handling
-            // will be implemented in a Hrot-side bridge system in a future phase.
-            // For now, leave this body empty — the Phase 3 tests do not test montage resume
-            // in the Fdp.Toolkits.Tests context.
+            var c = repo.GetComponent<LinkTraversal>(entity);
+            // ⭐ LT-5 — the walker's rule: a man DOWN on it stays where he is, the crossing ends unsuccessful
+            if (repo.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.Health>() && repo.HasComponent<Fdp.Toolkit.Combat.Components.Health>(entity)
+                && !Fdp.Toolkit.Combat.Injury.IsInTheFight(repo, entity))
+            {
+                repo.RemoveComponent<LinkTraversal>(entity);
+                repo.Bus.Publish(new OffMeshTraversalEndedEvent { Target = entity, Kind = c.Kind, Success = 0 });
+                return;
+            }
+            bool done = LinkTraversals.Advance(ref c, dt, out var pos, out var facing);
+            var tf = repo.GetComponent<SimTransform>(entity);
+            tf.Position = pos;
+            tf.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.Atan2(facing.Y, facing.X));
+            repo.SetComponent(entity, tf);
+            if (!done) { repo.SetComponent(entity, c); return; }
+            repo.RemoveComponent<LinkTraversal>(entity);
+            repo.Bus.Publish(new OffMeshTraversalEndedEvent { Target = entity, Kind = c.Kind, Success = 1 });
+            var status = repo.GetComponent<NavigationStatus>(entity);
+            status.Phase = NavigationPhase.Following;
+            status.CurrentTraversalKind = TraversalKind.Walk;
+            repo.SetComponent(entity, status);
+            if (repo.IsComponentTypeRegistered<NavigationIntent>() && repo.HasComponent<NavigationIntent>(entity))
+                NavigationIntentBridgeSystem.JoinCrowd(_dtCrowd, repo, entity, repo.GetComponentRO<NavigationIntent>(entity));
+            else if (!repo.HasComponent<CrowdAgent>(entity))
+                repo.AddComponent(entity, default(CrowdAgent));
         }
     }
 }

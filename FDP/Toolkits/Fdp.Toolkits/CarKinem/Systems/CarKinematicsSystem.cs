@@ -1061,7 +1061,7 @@ namespace CarKinem.Systems
                 if (wps[i].CumulativeDistance < nav.ProgressS - 2f) continue;
                 if (wps[i].CumulativeDistance > nav.ProgressS + 4f) break;
                 var kind = (Fdp.Toolkit.Navigation.TraversalKind)wps[i].Traversal;
-                if (kind != Fdp.Toolkit.Navigation.TraversalKind.Climb && kind != Fdp.Toolkit.Navigation.TraversalKind.Ladder) continue;   // the kinds a man crosses (a Jump link is the animals', crossed inline — LT-11)
+                if (!Fdp.Toolkit.Navigation.LinkTraversals.IsMansCrossing(kind)) continue;   // the kinds a man crosses (a Jump link is the animals', crossed inline — LT-11); ⭐ CE-3724 the one test
                 if (Vector2.Distance(here, new Vector2(wps[i].Position.X, wps[i].Position.Y)) > Fdp.Toolkit.Navigation.LinkTraversals.StartReachM) continue;
                 if (kind == Fdp.Toolkit.Navigation.TraversalKind.Ladder && PlacedLadderGone(repo, wps[i].Position, wps[i + 1].Position)) continue;   // ⭐ CE-3723 — its ladder was taken away: he does not climb air
                 if (Fdp.Toolkit.Navigation.LinkTraversals.Begin(kind, at, wps[i + 1].Position, nav.TrajectoryId, wps[i + 1].CumulativeDistance) is not { } crossing) continue;
@@ -1117,10 +1117,7 @@ namespace CarKinem.Systems
                     st.AckVersion = repo.GetComponentRO<Hrot.MuscleCharacter.Animation.Components.StanceIntent>(entity).Version - 1;   // the request applies again after the climb
             }
             var was = tf.Position.AsVector3;
-            float elapsed = c.Elapsed + MathF.Max(dt, 0f);
-            bool done = elapsed >= c.Duration;
-            var pos = done ? c.To : Fdp.Toolkit.Navigation.LinkTraversals.At(in c, elapsed / c.Duration);
-            var facing = Fdp.Toolkit.Navigation.LinkTraversals.Facing(in c);   // across the link; on a ladder toward the rungs
+            bool done = Fdp.Toolkit.Navigation.LinkTraversals.Advance(ref c, dt, out var pos, out var facing);   // ⭐ CE-3724 — the ONE step (the crowd's too); facing across the link, on a ladder toward the rungs
             tf.Position = pos;
             tf.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.Atan2(facing.Y, facing.X));
             vel.Linear = dt > 0f ? (pos - was) / dt : Vector3.Zero;
@@ -1137,7 +1134,6 @@ namespace CarKinem.Systems
                 }
                 return;
             }
-            c.Elapsed = elapsed; c.Phase = 1;
             repo.SetComponent(entity, c);
         }
 

@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Numerics;
 using Fdp.Core;
 using Fdp.Toolkit.Navigation;
@@ -8,18 +9,15 @@ using Xunit;
 namespace Fdp.Toolkit.Navigation.Tests
 {
     /// <summary>
-    /// DD-Tests-Nav §4.1 — <see cref="OffMeshLinkDetectionSystem"/> unit tests.
-    /// Seven rows covering the zero-frame-suppression mechanism.
-    ///
-    /// Note: MontageEndedEvent handling is a Hrot-side concern (assembly boundary);
-    /// tests here cover detection only. The "PlayMontageWritten" test verifies
-    /// that OffMeshTraversalStartedEvent carries the correct TraversalKind discriminant
-    /// (the event is what triggers animation-tier montage selection).
+    /// ⭐⭐ <c>CE-3724</c> (📄 docs/designs/motion-models/DESIGN_Link_Traversal.md LT-7, §5e) — <see cref="OffMeshLinkDetectionSystem"/>: a CROWD agent crosses a link on the ONE crossing
+    /// (<see cref="LinkTraversal"/>, stepped by <see cref="LinkTraversals.Advance"/> — the walker's own step), and rejoins the crowd at its far end.
+    /// ⛔ SUPERSEDED (DD-Tests-Nav §4.1): these rows asserted a pause 3 m before ANY non-walk waypoint (a Jump) that waited for an animation montage to end — a resume never written.
     /// </summary>
     public class OffMeshLinkDetectionSystemTests
     {
         private const int RouteHandle = 10;
         private const float Lookahead = 3.0f;
+        private static readonly Vector3 LinkStart = new(5f, 0f, 0f), LinkEnd = new(6.2f, 0f, 3f);   // a 3 m ladder: its foot, its top
 
         private static EntityRepository CreateWorld()
         {
@@ -27,245 +25,166 @@ namespace Fdp.Toolkit.Navigation.Tests
             repo.RegisterComponent<SimTransform>();
             repo.RegisterComponent<SimVelocity>();
             repo.RegisterComponent<NavigationStatus>();
+            repo.RegisterComponent<NavigationIntent>();
             repo.RegisterComponent<NavigationCorridorMuscle>();
             repo.RegisterComponent<CrowdAgent>();
+            repo.RegisterComponent<LinkTraversal>();
+            repo.RegisterComponent<Fdp.Toolkit.Combat.Components.Health>();
             repo.RegisterEvent<OffMeshTraversalStartedEvent>();
+            repo.RegisterEvent<OffMeshTraversalEndedEvent>();
             return repo;
         }
 
-        /// <summary>
-        /// Creates a MusclePathRegistry with a two-waypoint path: Walk -> JumpAcross.
-        /// The Walk waypoint is at (0,0,0) and the Jump waypoint is at (5,0,0).
-        /// </summary>
-        private static MusclePathRegistry CreateRegistryWithOffMeshLink(
-            Vector3 walkPos, Vector3 jumpPos)
+        /// <summary>A path: walk to the ladder's foot (marked with <paramref name="kind"/>, the planner's mark of a link's START), its top, then on.</summary>
+        private static MusclePathRegistry Path(TraversalKind kind = TraversalKind.Ladder)
         {
             var registry = new MusclePathRegistry();
             registry.StoreOrReplace(RouteHandle, new[]
             {
-                new NavWaypoint { Position = walkPos, Traversal = TraversalKind.Walk },
-                new NavWaypoint { Position = jumpPos, Traversal = TraversalKind.Jump },
+                new NavWaypoint { Position = Vector3.Zero, Traversal = TraversalKind.Walk },
+                new NavWaypoint { Position = LinkStart, Traversal = kind },
+                new NavWaypoint { Position = LinkEnd, Traversal = TraversalKind.Walk },
+                new NavWaypoint { Position = new Vector3(9f, 0f, 3f), Traversal = TraversalKind.Walk },
             });
             return registry;
         }
 
-        /// <summary>
-        /// Creates a MusclePathRegistry with only Walk waypoints.
-        /// </summary>
-        private static MusclePathRegistry CreateRegistryAllWalk(
-            Vector3 from, Vector3 to)
+        private static Entity Agent(EntityRepository repo, FakeDtCrowdProvider crowd, Vector3 position)
         {
-            var registry = new MusclePathRegistry();
-            registry.StoreOrReplace(RouteHandle, new[]
-            {
-                new NavWaypoint { Position = from, Traversal = TraversalKind.Walk },
-                new NavWaypoint { Position = to,   Traversal = TraversalKind.Walk },
-            });
-            return registry;
-        }
-
-        private static (Entity entity, FakeDtCrowdProvider crowd) CreateCrowdAgentEntity(
-            EntityRepository repo, Vector3 position, int currentSegment = 0, int totalSegments = 2)
-        {
-            var crowd = new FakeDtCrowdProvider();
             var entity = repo.CreateEntity();
-
             repo.AddComponent(entity, new SimTransform { Position = position });
             repo.AddComponent(entity, new SimVelocity());
             repo.AddComponent(entity, new NavigationStatus { Phase = NavigationPhase.Following });
+            repo.AddComponent(entity, new NavigationIntent { FinalDestination = new Vector3(9f, 0f, 3f), TargetSpeed = 1.5f });
             repo.AddComponent(entity, default(CrowdAgent));
-            repo.AddComponent(entity, new NavigationCorridorMuscle
-            {
-                RouteHandle          = RouteHandle,
-                CurrentSegmentIndex  = currentSegment,
-                TotalSegmentCount    = totalSegments,
-            });
-
-            crowd.RegisterAgent(entity, new CrowdAgentParams
-            {
-                Radius = 0.4f, Height = 1.8f, MaxSpeed = 5f, MaxAcceleration = 20f,
-            });
-
-            return (entity, crowd);
+            repo.AddComponent(entity, new NavigationCorridorMuscle { RouteHandle = RouteHandle, CurrentSegmentIndex = 0, TotalSegmentCount = 4 });
+            crowd.RegisterAgent(entity, new CrowdAgentParams { Radius = 0.4f, Height = 1.8f, MaxSpeed = 5f, MaxAcceleration = 20f }, position);
+            return entity;
         }
 
-        // ── Test 1: No off-mesh link in path -> phase unchanged ─────────────────────
+        private static OffMeshTraversalStartedEvent[] Started(EntityRepository repo) { repo.Bus.SwapBuffers(); return repo.Bus.Read<OffMeshTraversalStartedEvent>().ToArray(); }
 
-        /// <summary>
-        /// DD-Tests-Nav §4.1 row 1: NoLink_PhaseUnchanged.
-        /// No off-mesh link in corridor — Phase must not be modified.
-        /// </summary>
+        /// <summary>⭐ A walk-only path: nothing begins.</summary>
         [Fact]
-        public void NoLink_PhaseUnchanged()
+        public void NoLink_NothingBegins()
         {
             using var repo = CreateWorld();
-            var registry = CreateRegistryAllWalk(new Vector3(0, 0, 0), new Vector3(5, 0, 0));
-            var (entity, crowd) = CreateCrowdAgentEntity(repo, position: Vector3.Zero);
-            var system = new OffMeshLinkDetectionSystem(registry, crowd, Lookahead);
-
-            repo.Bus.SwapBuffers();
-            system.Execute(repo, 0.1f);
-
-            var status = repo.GetComponent<NavigationStatus>(entity);
-            Assert.Equal(NavigationPhase.Following, status.Phase);
+            var registry = new MusclePathRegistry();
+            registry.StoreOrReplace(RouteHandle, new[] { new NavWaypoint { Position = Vector3.Zero }, new NavWaypoint { Position = new Vector3(5f, 0f, 0f) } });
+            var crowd = new FakeDtCrowdProvider();
+            var e = Agent(repo, crowd, new Vector3(4.8f, 0f, 0f));
+            repo.GetComponentRW<NavigationCorridorMuscle>(e).TotalSegmentCount = 2;
+            new OffMeshLinkDetectionSystem(registry, crowd, Lookahead).Execute(repo, 0.1f);
+            Assert.Equal(NavigationPhase.Following, repo.GetComponent<NavigationStatus>(e).Phase);
+            Assert.False(repo.HasComponent<LinkTraversal>(e));
         }
 
-        // ── Test 2: Off-mesh link beyond look-ahead -> phase unchanged ───────────────
-
-        /// <summary>
-        /// DD-Tests-Nav §4.1 row 2: LinkBeyondLookahead_PhaseUnchanged.
-        /// Link is in path but agent is far away (outside look-ahead) — no write.
-        /// </summary>
+        /// <summary>⭐ 2 m short of the link (beyond <see cref="LinkTraversals.StartReachM"/>): the crowd walks him there — not begun yet. 🔴 Red-proof: begun at the look-ahead (the old rule) ⇒ red.</summary>
         [Fact]
-        public void LinkBeyondLookahead_PhaseUnchanged()
+        public void ShortOfTheLink_NotBegunYet()
         {
             using var repo = CreateWorld();
-            // Jump link is at (5,0,0). Agent at (0,0,0) — distance = 5m > Lookahead (3m).
-            var registry = CreateRegistryWithOffMeshLink(
-                walkPos: new Vector3(0, 0, 0), jumpPos: new Vector3(5, 0, 0));
-            var (entity, crowd) = CreateCrowdAgentEntity(repo, position: Vector3.Zero);
-            var system = new OffMeshLinkDetectionSystem(registry, crowd, Lookahead);
-
-            repo.Bus.SwapBuffers();
-            system.Execute(repo, 0.1f);
-
-            var status = repo.GetComponent<NavigationStatus>(entity);
-            Assert.Equal(NavigationPhase.Following, status.Phase);
+            var crowd = new FakeDtCrowdProvider();
+            var e = Agent(repo, crowd, new Vector3(3f, 0f, 0f));
+            new OffMeshLinkDetectionSystem(Path(), crowd, Lookahead).Execute(repo, 0.1f);
+            Assert.Equal(NavigationPhase.Following, repo.GetComponent<NavigationStatus>(e).Phase);
+            Assert.False(repo.HasComponent<LinkTraversal>(e));
+            Assert.True(repo.HasComponent<CrowdAgent>(e));
         }
 
-        // ── Test 3: Off-mesh link within look-ahead -> AwaitingTraversal ────────────
-
-        /// <summary>
-        /// DD-Tests-Nav §4.1 row 3: LinkWithinLookahead_PhaseSetToAwaitingTraversal.
-        /// Agent at (4,0,0), Jump link at (5,0,0) — distance = 1m (within 3m lookahead).
-        /// </summary>
+        /// <summary>⭐ At the ladder's foot: the ONE crossing is ADDED (kind Ladder, from where he stands to the link's far end, the profile's duration), the crowd lets go of him
+        /// (unregistered, <see cref="CrowdAgent"/> gone, phase AwaitingTraversal) and <see cref="OffMeshTraversalStartedEvent"/> names the link. 🔴 Red-proof: no crossing added ⇒ red.</summary>
         [Fact]
-        public void LinkWithinLookahead_PhaseSetToAwaitingTraversal()
+        public void AtTheLink_TheCrossingBegins_AndTheCrowdLetsGo()
         {
             using var repo = CreateWorld();
-            var registry = CreateRegistryWithOffMeshLink(
-                walkPos: new Vector3(0, 0, 0), jumpPos: new Vector3(5, 0, 0));
-            // Agent close to jump link.
-            var (entity, crowd) = CreateCrowdAgentEntity(repo, position: new Vector3(4, 0, 0));
-            var system = new OffMeshLinkDetectionSystem(registry, crowd, Lookahead);
-
-            repo.Bus.SwapBuffers();
-            system.Execute(repo, 0.1f);
-
-            var status = repo.GetComponent<NavigationStatus>(entity);
-            Assert.Equal(NavigationPhase.AwaitingTraversal, status.Phase);
+            var crowd = new FakeDtCrowdProvider();
+            var at = new Vector3(4.7f, 0f, 0f);
+            var e = Agent(repo, crowd, at);
+            new OffMeshLinkDetectionSystem(Path(), crowd, Lookahead).Execute(repo, 0.1f);
+            var c = repo.GetComponent<LinkTraversal>(e);
+            Assert.Equal(TraversalKind.Ladder, c.Kind);
+            Assert.Equal(at, c.From); Assert.Equal(LinkEnd, c.To);
+            Assert.Equal(LinkTraversals.Begin(TraversalKind.Ladder, at, LinkEnd, 0, 0f)!.Value.Duration, c.Duration, 3);
+            Assert.Equal(NavigationPhase.AwaitingTraversal, repo.GetComponent<NavigationStatus>(e).Phase);
+            Assert.False(repo.HasComponent<CrowdAgent>(e));
+            Assert.False(crowd.TryGetAgentSnapshot(e, out _), "unregistered from the crowd");
+            var s = Assert.Single(Started(repo));
+            Assert.Equal(e, s.Target); Assert.Equal(LinkStart, s.LinkWorldPos); Assert.Equal(TraversalKind.Ladder, s.TraversalKind);
         }
 
-        // ── Test 4: Detection emits event with TraversalKind discriminant ───────────
-
         /// <summary>
-        /// DD-Tests-Nav §4.1 row 4: LinkDetected_PlayMontageWritten.
-        /// When link is detected, OffMeshTraversalStartedEvent carries the TraversalKind
-        /// discriminant (the animation tier uses this to select the montage).
+        /// ⭐⭐ The crossing is STEPPED by the walker's own rule (<see cref="LinkTraversals.Advance"/>: midway he is where <see cref="LinkTraversals.At"/> says) to the far end; there it is removed,
+        /// <see cref="OffMeshTraversalEndedEvent"/> (success) is published and he REJOINS the crowd (registered again, <see cref="CrowdAgent"/> back, phase Following). 🔴 Red-proof: the end not
+        /// rejoining the crowd ⇒ he stays dormant on the roof (the montage-wait's frozen agent).
         /// </summary>
         [Fact]
-        public void LinkDetected_TraversalStartedEventCarriesKind()
+        public void TheCrossing_IsSteppedToTheFarEnd_AndHeRejoinsTheCrowd()
         {
             using var repo = CreateWorld();
-            var registry = CreateRegistryWithOffMeshLink(
-                walkPos: new Vector3(0, 0, 0), jumpPos: new Vector3(5, 0, 0));
-            var (entity, crowd) = CreateCrowdAgentEntity(repo, position: new Vector3(4, 0, 0));
-            var system = new OffMeshLinkDetectionSystem(registry, crowd, Lookahead);
-
+            var crowd = new FakeDtCrowdProvider();
+            var e = Agent(repo, crowd, new Vector3(4.7f, 0f, 0f));
+            var sys = new OffMeshLinkDetectionSystem(Path(), crowd, Lookahead);
+            const float dt = 1f / 60f;
+            sys.Execute(repo, dt);
+            var begun = repo.GetComponent<LinkTraversal>(e);
+            int half = (int)(begun.Duration / dt / 2f);
+            for (int i = 0; i < half; i++) sys.Execute(repo, dt);
+            var mid = repo.GetComponent<LinkTraversal>(e);
+            Assert.Equal(LinkTraversals.At(in mid, mid.Elapsed / mid.Duration), repo.GetComponent<SimTransform>(e).Position.AsVector3);
+            for (int i = 0; i < half * 2 + 10 && repo.HasComponent<LinkTraversal>(e); i++) sys.Execute(repo, dt);
+            Assert.False(repo.HasComponent<LinkTraversal>(e), "the crossing ends");
+            Assert.Equal(LinkEnd, repo.GetComponent<SimTransform>(e).Position.AsVector3);
             repo.Bus.SwapBuffers();
-            system.Execute(repo, 0.1f);
-
-            // Event must have been published with TraversalKind.Jump.
-            repo.Bus.SwapBuffers();
-            var events = repo.Bus.Read<OffMeshTraversalStartedEvent>().ToArray();
-            Assert.Single(events);
-            Assert.Equal(TraversalKind.Jump, events[0].TraversalKind);
+            var ended = Assert.Single(repo.Bus.Read<OffMeshTraversalEndedEvent>().ToArray());
+            Assert.Equal(1, ended.Success); Assert.Equal(TraversalKind.Ladder, ended.Kind);
+            Assert.Equal(NavigationPhase.Following, repo.GetComponent<NavigationStatus>(e).Phase);
+            Assert.True(repo.HasComponent<CrowdAgent>(e), "back in the crowd");
+            Assert.True(crowd.TryGetAgentSnapshot(e, out _), "registered again, at the far end");
         }
 
-        // ── Test 5: CrowdAgent tag removed after detection ──────────────────────────
-
-        /// <summary>
-        /// DD-Tests-Nav §4.1 row 5: LinkDetected_CrowdAgentTagRemovedViaECB.
-        /// After detection, entity no longer has CrowdAgent (removed directly or via ECB flush).
-        /// </summary>
+        /// <summary>⭐ A JUMP link is the animals' (LT-11): a crowd man does not take it as a crossing. 🔴 Red-proof: any non-walk waypoint begun (the old rule) ⇒ red.</summary>
         [Fact]
-        public void LinkDetected_CrowdAgentTagRemoved()
+        public void AJumpLink_IsNotACrowdMansCrossing()
         {
             using var repo = CreateWorld();
-            var registry = CreateRegistryWithOffMeshLink(
-                walkPos: new Vector3(0, 0, 0), jumpPos: new Vector3(5, 0, 0));
-            var (entity, crowd) = CreateCrowdAgentEntity(repo, position: new Vector3(4, 0, 0));
-            var system = new OffMeshLinkDetectionSystem(registry, crowd, Lookahead);
-
-            repo.Bus.SwapBuffers();
-            system.Execute(repo, 0.1f);
-
-            // CrowdAgent must be gone.
-            Assert.False(repo.HasComponent<CrowdAgent>(entity));
+            var crowd = new FakeDtCrowdProvider();
+            var e = Agent(repo, crowd, new Vector3(4.7f, 0f, 0f));
+            new OffMeshLinkDetectionSystem(Path(TraversalKind.Jump), crowd, Lookahead).Execute(repo, 0.1f);
+            Assert.False(repo.HasComponent<LinkTraversal>(e));
+            Assert.Equal(NavigationPhase.Following, repo.GetComponent<NavigationStatus>(e).Phase);
         }
 
-        // ── Test 6: Event emitted with LinkWorldPos ─────────────────────────────────
-
-        /// <summary>
-        /// DD-Tests-Nav §4.1 row 6: LinkDetected_OffMeshTraversalStartedEventEmitted.
-        /// Event carries correct TraversalKind and LinkWorldPos.
-        /// </summary>
+        /// <summary>⭐ LT-5 — a man DOWN on it stays where he is; the crossing ends unsuccessful. 🔴 Red-proof: no down check ⇒ he climbs on.</summary>
         [Fact]
-        public void LinkDetected_OffMeshTraversalStartedEventEmitted()
+        public void AManDownOnIt_StaysWhereHeIs()
         {
             using var repo = CreateWorld();
-            var jumpPos = new Vector3(5, 0, 0);
-            var registry = CreateRegistryWithOffMeshLink(
-                walkPos: new Vector3(0, 0, 0), jumpPos: jumpPos);
-            var (entity, crowd) = CreateCrowdAgentEntity(repo, position: new Vector3(4, 0, 0));
-            var system = new OffMeshLinkDetectionSystem(registry, crowd, Lookahead);
-
+            var crowd = new FakeDtCrowdProvider();
+            var e = Agent(repo, crowd, new Vector3(4.7f, 0f, 0f));
+            repo.AddComponent(e, new Fdp.Toolkit.Combat.Components.Health { Current = 100f, Max = 100f });
+            var sys = new OffMeshLinkDetectionSystem(Path(), crowd, Lookahead);
+            for (int i = 0; i < 30; i++) sys.Execute(repo, 1f / 60f);
+            var was = repo.GetComponent<SimTransform>(e).Position.AsVector3;
+            repo.GetComponentRW<Fdp.Toolkit.Combat.Components.Health>(e).Current = 0f;
+            sys.Execute(repo, 1f / 60f);
+            Assert.False(repo.HasComponent<LinkTraversal>(e));
+            Assert.Equal(was, repo.GetComponent<SimTransform>(e).Position.AsVector3);
             repo.Bus.SwapBuffers();
-            system.Execute(repo, 0.1f);
-
-            // Events are visible after the next SwapBuffers.
-            repo.Bus.SwapBuffers();
-            var events = repo.Bus.Read<OffMeshTraversalStartedEvent>().ToArray();
-            Assert.Single(events);
-            Assert.Equal(entity, events[0].Target);
-            Assert.Equal(jumpPos, events[0].LinkWorldPos);
-            Assert.Equal(TraversalKind.Jump, events[0].TraversalKind);
+            Assert.Equal(0, Assert.Single(repo.Bus.Read<OffMeshTraversalEndedEvent>().ToArray()).Success);
         }
 
-        // ── Test 7: Multiple agents at same link -> both detected ────────────────────
-
-        /// <summary>
-        /// DD-Tests-Nav §4.1 row 7: MultipleAgentsAtSameLink_AllDetectedSameTick.
-        /// Two agents close to the same jump link; both trigger detection in the same tick.
-        /// </summary>
+        /// <summary>⭐ Two agents at the same link: both begin in the same tick.</summary>
         [Fact]
-        public void MultipleAgentsAtSameLink_AllDetectedSameTick()
+        public void TwoAgentsAtTheSameLink_BothBegin()
         {
             using var repo = CreateWorld();
-            var registry = CreateRegistryWithOffMeshLink(
-                walkPos: new Vector3(0, 0, 0), jumpPos: new Vector3(5, 0, 0));
-
-            var (entity1, crowd1) = CreateCrowdAgentEntity(
-                repo, position: new Vector3(4, 0, 0));
-            var (entity2, crowd2) = CreateCrowdAgentEntity(
-                repo, position: new Vector3(3.5f, 0, 0));
-
-            // Use entity1's crowd provider for both; entity2 registered with crowd1 too.
-            crowd1.RegisterAgent(entity2, new CrowdAgentParams
-            {
-                Radius = 0.4f, Height = 1.8f, MaxSpeed = 5f, MaxAcceleration = 20f,
-            });
-
-            var system = new OffMeshLinkDetectionSystem(registry, crowd1, Lookahead);
-
-            repo.Bus.SwapBuffers();
-            system.Execute(repo, 0.1f);
-
-            // Both entities should be in AwaitingTraversal.
-            Assert.Equal(NavigationPhase.AwaitingTraversal,
-                repo.GetComponent<NavigationStatus>(entity1).Phase);
-            Assert.Equal(NavigationPhase.AwaitingTraversal,
-                repo.GetComponent<NavigationStatus>(entity2).Phase);
+            var crowd = new FakeDtCrowdProvider();
+            var a = Agent(repo, crowd, new Vector3(4.7f, 0f, 0f));
+            var b = Agent(repo, crowd, new Vector3(5f, 0.3f, 0f));
+            new OffMeshLinkDetectionSystem(Path(), crowd, Lookahead).Execute(repo, 0.1f);
+            Assert.True(repo.HasComponent<LinkTraversal>(a));
+            Assert.True(repo.HasComponent<LinkTraversal>(b));
         }
     }
 }
