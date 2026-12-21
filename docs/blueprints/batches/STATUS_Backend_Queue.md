@@ -10,6 +10,25 @@ Handoff: [`HANDOFF_Coordinator_To_Backend_Bug_Queue.md`](HANDOFF_Coordinator_To_
 Self-wake-up: ✅ the scheduled task `backend self-wake-up` (`trig_01Tiv57vi46ehyxagfrY9one`, hourly at :09, into session `session_01K2t99mVJpUyjiSMGLvv9TT`), created `2026-12-04 15:09 UTC` on the user's ask; its message is the §1a text verbatim. ⛔ NEVER deleted (R-4292). *(The `2026-11-18` one at :58 is no longer listed as enabled.)*
 
 ## 1. Now
+⭐⭐⭐ `2026-12-21` OVERNIGHT — THE DRONE WAR (user: *"build all of them one by one. Work autonomously overnight. Do not stop. If you get stuck on some item or
+need decision, record that, skip that item and go to the next one. Enable the usual hourly wakeup checking for notes and handoffs"*). Self-wake-up: ✅
+`trig_01Tiv57vi46ehyxagfrY9one` (hourly :09). A decision ⇒ [DECISIONS_Backend.md](DECISIONS_Backend.md) with a lean, skip, go on. Design:
+[Drone_War §14](../../designs/modern-front/DESIGN_Drone_War_Behaviours.md), [Combat_Ugv](../../designs/modern-front/DESIGN_Combat_Ugv.md).
+
+| # | row | state |
+|---|---|---|
+| 1 | CE-13088 drones as a stock; a strike creates its group | ⏳ next |
+| 2 | CE-13083 the drone control model (feeds the muscle's `RadioLink`, CE-13077) | queued |
+| 3 | CE-13082 part 2 the aimed dive (bearing · aim part · arrival time) | queued |
+| 4 | CE-13090 launch from any platform (truck, helicopter) | queued |
+| 5 | CE-13024 the drone kinds differ (TKB values) | queued |
+| 6 | CE-13025 the concealment factor | queued |
+| 7 | CE-13026 thermal — the face and the cloak | queued |
+| 8 | CE-13044 the hand jammer | queued |
+| 9 | CE-13067 the two robot types | queued |
+| 10 | CE-13068 remote control for a ground robot (now widens `RadioLink` / the muscle battery) | queued |
+| 11 | behaviors' NOTE Grazing_Rocket_Under_The_Ground — the ground stop tests the segment | queued |
+
 ⭐⭐ `2026-12-20` OVERNIGHT (user: *"Do your items one by one, work autonomously overnight, Decide whether to merge to jump detector or retire, prefer unified solution"*). Self-wake-up re-enabled (`trig_01Tiv57vi46ehyxagfrY9one`, hourly :09). Queue, in order — design: [DESIGN_Link_Traversal §5](../../designs/motion-models/DESIGN_Link_Traversal.md), [PLAN_Buried_And_Moving_Buildings §2](../../designs/underground/PLAN_Buried_And_Moving_Buildings.md):
 
 | row | state |
