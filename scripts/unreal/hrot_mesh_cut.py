@@ -5,6 +5,8 @@
     profile   the vertices binned along one axis (0 x, 1 y, 2 z): per bin the count and the other two axes' ranges — where a body ends
               and a wing begins (the dragon's wings: a static mesh, no skeleton — U-17i)
     parts     a new static mesh per part: the triangles whose 3 corners lie in any of `boxes` (mesh space), or — `invert` — all the others;
+              a box may be {"box": [min, max], "materials": [slot ids]} = only those material slots' triangles in it (U-39: a gun
+              out of its tub);
               the part keeps the source's materials and its vertices stay where they were (the kit places parts at the origin)
 """
 import json, os, traceback
@@ -64,12 +66,20 @@ def pick(res, type_name):
 
 def cut(sm, P):
     dm = load_dm(sm)
-    boxes = [unreal.Box(unreal.Vector(*b[0]), unreal.Vector(*b[1])) for b in P["boxes"]]
+    MS, SEL = unreal.GeometryScript_MeshSelection, "GeometryScriptMeshSelection"
+    add = lambda a, b: pick(MS.combine_mesh_selections(a, b, unreal.GeometryScriptCombineSelectionMode.ADD), SEL)
     sel = None
-    for b in boxes:
-        r = unreal.GeometryScript_MeshSelection.select_mesh_elements_in_box(dm, b, unreal.GeometryScriptMeshSelectionType.TRIANGLES, False, 3)
-        s = pick(r, "GeometryScriptMeshSelection")
-        sel = s if sel is None else pick(unreal.GeometryScript_MeshSelection.combine_mesh_selections(sel, s, unreal.GeometryScriptCombineSelectionMode.ADD), "GeometryScriptMeshSelection")
+    for spec in P["boxes"]:   # [min, max] — or (U-39) {"box": [min, max], "materials": [slot ids]}: only those slots' triangles in the box
+        bx = spec["box"] if isinstance(spec, dict) else spec
+        r = MS.select_mesh_elements_in_box(dm, unreal.Box(unreal.Vector(*bx[0]), unreal.Vector(*bx[1])), unreal.GeometryScriptMeshSelectionType.TRIANGLES, False, 3)
+        s = pick(r, SEL)
+        if isinstance(spec, dict) and spec.get("materials") is not None:
+            ms = None
+            for mid in spec["materials"]:
+                one = pick(MS.select_mesh_elements_by_material_id(dm, int(mid), unreal.GeometryScriptMeshSelectionType.TRIANGLES), SEL)
+                ms = one if ms is None else add(ms, one)
+            s = pick(MS.combine_mesh_selections(s, ms, unreal.GeometryScriptCombineSelectionMode.INTERSECTION), SEL)
+        sel = s if sel is None else add(sel, s)
     if not P.get("invert"):   # keep the selection: delete the rest
         sel = pick(unreal.GeometryScript_MeshSelection.invert_mesh_selection(dm, sel), "GeometryScriptMeshSelection")
     r = unreal.GeometryScript_MeshEdits.delete_selected_triangles_from_mesh(dm, sel)
