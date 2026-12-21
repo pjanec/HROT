@@ -937,6 +937,37 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-13015</c> (R-2148 ④) — a man who ARRIVED where he is to stay (a squad's "hold here", <c>Stay</c>) is HOLDING there: threatened in
+        /// the open he lies down, as the posture's Hold does; with no threat he is not made to. 📐 front-trench-occupy: both Grenadiers reached their
+        /// spot before the first round and stood crouched in the open for a minute. 🔴 Red-proof: the arrived branch without the rule ⇒ no prone.
+        /// </summary>
+        [Fact]
+        public unsafe void CE13015_AManArrivedWhereHeStays_ThreatenedInTheOpen_LiesDown()
+        {
+            Fdp.Toolkit.Tkb.Domain.StanceId Arrive(World w)
+            {
+                w.Repo.AddComponent(w.Unit, new Hrot.MuscleCharacter.Animation.Components.StanceIntent { TargetStance = Fdp.Toolkit.Tkb.Domain.StanceId.Crouched });
+                var p = new AdvanceParams { Objective = new Vector3(80f, 100f, 0f), Speed = 2f, ArrivalRadius = 1f, Stay = 1, Here = 1 };
+                var ws = new AdvanceState();
+                Assert.Equal(Fbt.NodeStatus.Running, PostureNodes.AdvanceAndAttack(ref p, ref ws, w.Unit, w.Repo));
+                w.Repo.GetComponentRW<LocomotionChannel>(w.Unit).Status = Fbt.NodeStatus.Success;   // there
+                Assert.Equal(Fbt.NodeStatus.Running, PostureNodes.AdvanceAndAttack(ref p, ref ws, w.Unit, w.Repo));
+                return w.Repo.GetComponentRO<Hrot.MuscleCharacter.Animation.Components.StanceIntent>(w.Unit).TargetStance;
+            }
+            var threatened = new World();
+            threatened.Repo.AddComponent(threatened.Unit, new SimTransform { Position = new Vector3(80f, 100f, 0f), Rotation = Quaternion.Identity });
+            threatened.Contact(armed: true);
+            ref var mem = ref threatened.Repo.GetComponentRW<TargetMemory>(threatened.Unit);
+            mem.PositionsX[0] = 100f; mem.PositionsY[0] = 100f; mem.PositionsZ[0] = 0f;
+            Assert.True(PostureNodes.MustGoDown(threatened.Repo, threatened.Unit));
+            Assert.Equal(Fdp.Toolkit.Tkb.Domain.StanceId.Prone, Arrive(threatened));
+
+            var calm = new World();
+            calm.Repo.AddComponent(calm.Unit, new SimTransform { Position = new Vector3(80f, 100f, 0f), Rotation = Quaternion.Identity });
+            Assert.NotEqual(Fdp.Toolkit.Tkb.Domain.StanceId.Prone, Arrive(calm));   // no threat: not made to lie down
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-8315</c> — a BLIND round at an unseen man UPSTAIRS goes through the window, not into the wall under it: bt-range House A, the
         /// ia-house-hunt attacker's firing spot (104, 77.5) prone and the defender's remembered spot (107.1, 100.9, z 3). The spot + 0.5 m is
         /// behind the wall; <c>AimPoint.BlindAt</c> answers a point in an opening of House A on that storey that his eye reaches.

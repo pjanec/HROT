@@ -93,6 +93,14 @@ CROUCHED at their open posts all the time (the riflemen beside them go prone) �
 under fire that near would crawl or rush into it. The two Grenadiers' constant crouch, and the Team Leader with no task, are separate defects.
 ⏭ Next step: read why only 3 posts are bays, then why a Grenadier never drops. CE-13015 is still open.
 
+📐 **Third probe (23:22, with `HROT_TRACE_BEHAVIOR_NETIDS=*`) and the two fixes it led to:**
+
+| finding | cause | done |
+|---|---|---|
+| only 4 bay posts | `DefencePlan.Step` asks `FindFightingPosition` from the FIRST man; `CoverPointsGenerator` centres on the asker ⇒ a circle round a man 20 m short of the trench | ✅ fixed (`2026-12-21`): radius widened by his distance, bays kept only inside the defended area — now **5** bay posts; the other 4 men still get no post (a `Hold` "here") ⇒ ⚠ the search still returns too few — likely its path test with the climb closed (the 12-20 note); not yet measured |
+| both Grenadiers crouched for a minute | they reached their "hold here" spot BEFORE the first round; the under-fire drop acts on a MOVING man only, and the arrived `AdvanceAndAttack` (Stay) never asked a stance (`StanceIntent` version 1 = the spawn crouch) | ✅ fixed: an arrived, staying, non-hunting man applies the Hold's rule (`MustGoDown` ⇒ prone; R-2148 ④). Rail `CE13015_AManArrivedWhereHeStays_ThreatenedInTheOpen_LiesDown` |
+| the A Team Leader "loses his behaviour" at 11.5 s | the trace shows a plain `clear` at frame 692 — the brain tick clears a DEAD man's task the same way; ⚠ his `Health` was not read — most likely he was shot, which is not a defect | ⏭ confirm with a probe reading `Health` |
+
 ## Lane merges
 
 | when (UTC) | merged | notes to behaviors |
