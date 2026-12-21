@@ -38,12 +38,6 @@ namespace HrotDpsPeople
 		// U-42 (DD-045): on a crossing the KIND decides the pose (never his change of height): a ladder upright, facing the rungs, hands on it
 		// (no rifle drawn in the hands, no aim); a climb LOW over the lip (HROT keeps him crouched and unable to fire) - out (up) or in (down)
 		// U-43 (DD-045 §10): SWIMMING - no weapon, no aim; a stroke above a small speed, treading water below it (the guide: his speed tells which)
-		if (In.bSwimming)
-		{
-			L.bSwimming = true; L.Stance = Standing; L.bLoops = true; L.BlendTime = 0.4f;
-			L.Base = In.Speed > 0.25f ? FName(TEXT("Swim.Move")) : FName(TEXT("Swim.Tread"));
-			return L;
-		}
 		// U-43: OVER THE SIDE of a boat into the water (a low vault over the gunwale, ~1.5 s down): the lowering clip, as a climb into a trench
 		if ((In.LinkKind == LinkLadder || In.LinkKind == LinkClimb || In.LinkKind == LinkOverSide) && In.LinkDuration > 0)
 		{
@@ -52,6 +46,14 @@ namespace HrotDpsPeople
 			if (In.LinkKind == LinkLadder) { L.Stance = Standing; L.Base = TEXT("Cross.Ladder"); L.bLoops = true; }
 			else { L.Stance = Crouched; L.Base = (In.LinkKind == LinkClimb && In.LinkTo.Z > In.LinkFrom.Z) ? FName(TEXT("Cross.ClimbOut")) : FName(TEXT("Cross.ClimbIn")); L.bLoops = false; }
 			L.BlendTime = 0.15f;
+			return L;
+		}
+		// ⚠ live 2026-12-21 (CE-3737, climbing aboard): HROT still flags him SWIMMING while he climbs the side up to his seat - the CROSSING decides the pose,
+		// so it is read before the swim (a man is never both drawn)
+		if (In.bSwimming)
+		{
+			L.bSwimming = true; L.Stance = Standing; L.bLoops = true; L.BlendTime = 0.4f;
+			L.Base = In.Speed > 0.25f ? FName(TEXT("Swim.Move")) : FName(TEXT("Swim.Tread"));
 			return L;
 		}
 		const bool bArmed = In.Held == HeldWeapon;

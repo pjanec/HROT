@@ -1663,12 +1663,19 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 	// U-43 (live 2026-12-21, the first boat pictures: three men drawn STRIDING on the water beside the hull): OVER A BOAT'S SIDE (HROT CE-3735,
 	// LinkKind OverSide, ~1.5 s down) is drawn as the trench climb-in - the climbing-down clip on HROT's timeline, his back to the water, FACING the
 	// hull (From is the boat, To his point in the water) - lowered from the seat he was drawn on into the water (below)
+	// ⭐ CE-3737: UP the side is the same crossing with a seat already given (HROT seats him first) - the pull-up clip (Cross.ClimbOut, hands on the
+	// gunwale, ~3 s), from chest deep up to the seat, facing the hull (To is his seat)
 	const bool bOver = L.bCrossing && E.Person.LinkKind == HrotDpsPeople::LinkOverSide && Base;
+	const bool bOverUp = bOver && E.SeatVehicleId != 0;
+	UAnimSequence* Up = bOverUp ? K->Clip(TEXT("Cross.ClimbOut")) : nullptr;
+	if (Up) { if (St->BaseAnim != Up) Count(TEXT("drawn: aboard over the side")); St->BaseAnim = Up; St->bBaseLoops = false; }
 	if (bOver)
 	{
-		St->BaseTimeForced = (0.06f + L.CrossProgress * 0.5f) * float(Base->GetPlayLength());
+		UAnimSequence* Clip = Up ? Up : Base;
+		St->BaseTimeForced = (Up ? L.CrossProgress * 0.72f : 0.06f + L.CrossProgress * 0.5f) * float(Clip->GetPlayLength());
 		St->PlayRate = 1.f;
-		const double Dx = E.Person.LinkFrom.X - E.Person.LinkTo.X, Dy = E.Person.LinkFrom.Y - E.Person.LinkTo.Y;
+		const double Sg = bOverUp ? -1.0 : 1.0;   // face the boat end: From when going down, To when going up
+		const double Dx = Sg * (E.Person.LinkFrom.X - E.Person.LinkTo.X), Dy = Sg * (E.Person.LinkFrom.Y - E.Person.LinkTo.Y);
 		if (Dx * Dx + Dy * Dy > 1e-4)
 		{
 			FQuat R = HrotDpsMotion::ToUnreal(FQuat4d(FVector3d::UnitZ(), FMath::Atan2(Dy, Dx)));
@@ -1696,9 +1703,9 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 		if (bOver)   // U-43: his lowest bone from the seat's floor (his hips seated 12 cm over the cushion) down to chest deep in the water, eased
 		{
 			const double Surface = HrotDpsMotion::ToUnreal(E.Shown.P, OriginCm).Z;
-			const double From = E.SeatHipZ > TNumericLimits<double>::Lowest() ? E.SeatHipZ - 12.0 : Surface;
+			const double Seat = E.SeatHipZ > TNumericLimits<double>::Lowest() ? E.SeatHipZ - 12.0 : Surface + 40.0;
 			const float P = FMath::SmoothStep(0.f, 1.f, L.CrossProgress);
-			const double Goal = FMath::Lerp(From, Surface - 120.0, double(P));
+			const double Goal = bOverUp ? FMath::Lerp(Surface - 120.0, Seat, double(P)) : FMath::Lerp(Seat, Surface - 120.0, double(P));
 			double Low = TNumericLimits<double>::Max();
 			static const FName Bones[] = { TEXT("foot_l"), TEXT("foot_r"), TEXT("calf_l"), TEXT("calf_r"), TEXT("pelvis") };
 			for (const FName& B : Bones) if (Lead->GetBoneIndex(B) != INDEX_NONE) Low = FMath::Min(Low, Lead->GetBoneLocation(B, EBoneSpaces::WorldSpace).Z);
@@ -2783,6 +2790,11 @@ void UHrotDpsWorld::TickWaves(double SimNow)
 	for (int32 I = 0; I < 3; ++I)
 		UKismetMaterialLibrary::SetVectorParameterValue(W, Mpc, Names[I], FLinearColor(G[I].DirU.X, G[I].DirU.Y, G[I].KCm, G[I].AmpCm));
 	UKismetMaterialLibrary::SetVectorParameterValue(W, Mpc, TEXT("Phase"), FLinearColor(G[0].PhaseNow, G[1].PhaseNow, G[2].PhaseNow, 0.f));
+	// U-40 (user: "the water is perfectly still like a mirror"): the wind's ripples - look only (a normal, no height): a calm floor, plus HROT's wind
+	// (FHrotWeatherPick::At - 15 m/s = full); they run with the waves, else along +x
+	const float Wind = Weather.Num() ? Weather.At(FVector2D(E.X, E.Y)).Wind : 0.f;
+	const FVector2D RDir = N ? FVector2D(G[0].DirU.X, G[0].DirU.Y) : FVector2D(1, 0);
+	UKismetMaterialLibrary::SetVectorParameterValue(W, Mpc, TEXT("Ripple"), FLinearColor(RDir.X, RDir.Y, 0.15f + 0.85f * Wind, 0.f));
 	const FString Shown = N ? FString::Printf(TEXT("%.2f m from %.0f deg, period %.2f s"), H, F, HrotWaves::ResolvedPeriod(Sea)) : TEXT("flat");
 	if (Shown != WavesShown) { WavesShown = Shown; UE_LOG(LogHrotDpsWorld, Display, TEXT("sea: %s"), *Shown); Count(N ? TEXT("sea: waves") : TEXT("sea: flat")); }
 }
@@ -4119,10 +4131,13 @@ void UHrotDpsWorld::UpdateRiding(FEnt& E)
 	// a kit names only OPEN seats (an animal's saddle, a motorcycle's driver and pillion — U-17j / U-17l); a closed seat (an APC's) has
 	// none, so its man stays hidden inside. ⚠ HROT's SeatExposed is per seat RULE, not "visible": a pillion's firing seat says it, a
 	// motorcycle driver's need not — the kit's seat list decides
-	const bool bCan = Mount && Seats.IsValidIndex(Seat);
+	// U-43 (HROT CE-3737): aboard a boat from the water HROT SEATS him first and then plays OverSide up to the seat - he sits only when it ends
+	const bool bClimbingAboard = E.Person.LinkKind == HrotDpsPeople::LinkOverSide && E.Person.LinkDuration > 0;
+	const bool bSeatDrawn = Mount && Seats.IsValidIndex(Seat);
+	const bool bCan = bSeatDrawn && !bClimbingAboard;
 	// live 2026-12-11 (user's picture: "funny legs peeking out at the bottom" of the HMMWV - its RWS gunner, an EXPOSED seat): a vehicle model with no
 	// such seat cannot show him where HROT seats him - he stood at HROT's point, inside the stand-in, legs out below ⇒ drawn as inside (hidden)
-	E.bNoDrawnSeat = Mount && !bAnimal && !bCan;
+	E.bNoDrawnSeat = Mount && !bAnimal && !bSeatDrawn;   // (not bCan: a man climbing aboard has a seat - he is not hidden inside)
 	if (E.bNoDrawnSeat) E.Person.bSeatExposed = false;
 	if (E.bRiding && (!bCan || E.RidingOn.Get() != Mount || E.RidingSeat != E.SeatIndex))
 	{

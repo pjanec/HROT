@@ -75,7 +75,8 @@ def plan_fixed():
         eye, at = w.enu_m_to_unreal(unreal.Vector(*v["eye"])), w.enu_m_to_unreal(unreal.Vector(*v["at"]))
         if v.get("whenCross"):   # U-42: shot `after` s after person `whenCross` STARTS a crossing (his look turns Cross.*) - a 1-2.5 s climb has no fixed time
             S.setdefault("cross", []).append({"name": v["name"], "eye": eye, "rot": unreal.MathLibrary.find_look_at_rotation(eye, at), "fov": float(v.get("fov", 70.0)),
-                                              "pid": int(v["whenCross"]), "after": float(v.get("after", 0.5)), "at": None})
+                                              "pid": int(v["whenCross"]), "after": float(v.get("after", 0.5)), "at": None,
+                                              "nb": S["go_at"] + float(v.get("notBefore", 0))})   # U-43: a LATER crossing (aboard again after the first, over the side)
             continue
         S["queue"].append((v["name"], eye, unreal.MathLibrary.find_look_at_rotation(eye, at), float(v.get("fov", 70.0)), "", S["go_at"] + float(v.get("after", 0))))
 
@@ -84,7 +85,7 @@ def shoot_cross():
     """U-42: the crossing shots - the camera waits on its place; the shot is taken `after` s after the person's look turns Cross.*"""
     for c in list(S.get("cross") or []):
         if c["at"] is None:
-            if "Cross." in (S["w"].person_look(c["pid"]) or ""):
+            if time.time() >= c.get("nb", 0) and "Cross." in (S["w"].person_look(c["pid"]) or ""):
                 c["at"] = time.time() + c["after"]; cam().place_at_rotator(c["eye"], c["rot"], c["fov"]); log(f"{c['name']}: person {c['pid']} crossing - shot in {c['after']} s")
             continue
         if time.time() < c["at"] or S.get("pending"): continue
@@ -104,7 +105,7 @@ def shoot():
         elif time.time() - t0 > 60: log(f"shot timed out {path}"); S["pending"] = None
         return
     if not S["queue"]:
-        if S.get("cross") and time.time() - S.get("go_at", 0) < 90: return   # U-42: still waiting for a crossing
+        if S.get("cross") and time.time() - max([S.get("go_at", 0) + 90] + [c.get("nb", 0) + 60 for c in S["cross"]]) < 0: return   # U-42: still waiting for a crossing (U-43: a late one 60 s past its notBefore)
         finish("done"); return
     if time.time() < S.get("next", 0): return
     if not S.get("placed"):

@@ -1145,9 +1145,11 @@ formula evaluated from the weather row; nothing per frame crosses the wire, and 
 | the height | HROT's z is the water surface (waves included) ⇒ the body is lowered so the HEAD bone sits 6 cm above it |
 | wading | nothing new — HROT walks him on the bed, `Swimming` false |
 | the stroke's depth | ⚠ live 2026-12-21 (swimmers lay ON the water like rocks): the stroke clip is horizontal ⇒ head ≤ the line and the chest (spine_03) 10 cm under it; treading keeps the head 6 cm above |
+| aboard from the water | HROT CE-3737: seated first, then OverSide UP (3 s) — no seat drawn until it ends (`UpdateRiding`); the pull-up clip (`Cross.ClimbOut`, 0–72 %), facing the hull, his lowest bone eased from chest deep to the seat; ⚠ live: HROT still flags him swimming meanwhile ⇒ the look reads the CROSSING before the swim |
+| wind ripples (U-40) | ⚠ live (user: "the water is perfectly still like a mirror"): `M_HrotWaterWaves` adds two panning tiles of the engine's water normal (3.5 m, 9 m) — a NORMAL only, no height (HROT's surface stays HROT's); strength `MPC.Ripple.z` = 0.15 + 0.85 × HROT's wind (15 m/s = full), along the waves; roughness 0.05 + 0.08 × it |
 | over a boat's side | HROT `LinkKind` OverSide (8, CE-3735, ~1.5 s): the climbing-down clip on HROT's timeline, FACING the hull, his lowest bone eased from the seat he was drawn on (`SeatHipZ` − 12 cm) to chest deep (surface − 1.2 m) — ⚠ live: first drawn striding on the water |
 
-✅ Measured live (`ig-swim-ashore`, coast): the flag arrives, Treading Water plays, head at the surface, no rifle. ✅ Live (`ig-boat-to-beach`, local: a speedboat 60 m off, 3 riflemen): seated aboard → over the side → swim → wade → walk out — with the infantry flag set by hand in the scene (CE-12032).
+✅ Measured live (`ig-swim-ashore`, coast): the flag arrives, Treading Water plays, head at the surface, no rifle. ✅ Live (`ig-boat-to-beach`, local: a speedboat 60 m off, 3 riflemen): seated aboard → over the side → swim → wade → walk out — since CE-3743 with no hand-set flag; back in, swim, climb aboard, seated (CE-3737; leftovers CE-12033).
 ⛔ **The swim stroke, the wade and the walk out are not yet seen:** HROT fails a move order given in deep water (`FailedUnreachable` at route
 planning, 0.55 s) — reported in [NOTE_UnrealIg_To_Backend_Swim_Order_Unreachable](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Swim_Order_Unreachable.md) (CE-12032).
 ⛔ The client never infers swimming from a height (it never masks or guesses HROT's state).
