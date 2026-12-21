@@ -909,6 +909,10 @@ namespace Hrot.AI.Behaviors.Brains
                 var c = pool[i];
                 if ((c.Flags & SquadContact.AnonymousFlag) != 0 || c.EntityId <= 0) continue;
                 if (liveOnly && !Injury.IsInTheFight(ctx.World, new Entity((ulong)c.EntityId))) continue;
+                // ⭐⭐ CE-13075 (R-4420) — a squad's ground fight never picks an AIRCRAFT: who fires at a drone or a helicopter is each man's air rule
+                //   (AirDefenceWeapons.MayNotFireAtAircraft). 📐 front-trench-assault-under-drone: the squad's Suppress aimed at the hovering RECON drone
+                //   (a point 80 m up) — area fire bypasses the per-target gate.
+                if (Fdp.Toolkit.Motion.Locomotions.IsAircraft(ctx.World, new Entity((ulong)c.EntityId))) continue;
                 if (radius > 0f)
                 {
                     float dx = c.PositionX - near.X, dy = c.PositionY - near.Y;
