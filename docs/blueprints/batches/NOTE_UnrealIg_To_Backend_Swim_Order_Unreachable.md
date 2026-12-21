@@ -33,3 +33,28 @@ navmesh has no cells in water (§9c "⚠ not yet"). §9c's *"a swimmer's path is
 | ② a scenario row for it (a swimmer reaches the beach; R: `Swimming` falls to 0 before he arrives) | DESIGN_Scenario_Regression; the scene above is a ready start |
 
 ⛔ The IG does not work around it (it never guesses HROT's state). Once ① lands we film swim → wade → walk out on the same scene.
+
+## Update — after CE-3736 (`unreal-ig` @ `fc051250b9`, backend merged): still unreachable — the splice never sees an INFANTRY request
+
+CE-3736 (`2921f74cf3`, a path may begin in the water) answers ask ① — ⛔ but on the real runtime the same scene still fails `FailedUnreachable`,
+and so does a man put over a speedboat's side by `Disembark` (CE-3735 works: he lands in the water on the shore side, `Swimming 1`; his next
+`Order.Move` fails the same way).
+
+| | measured |
+|---|---|
+| the splice's gate | `PathfindingSolverSystem.SolveGround`: `req.MobilityProfile == 2` (infantry) |
+| what a soldier sends | `NavigationIntentBridgeSystem` (~:445) fills `MobilityProfile` from `NavAgentProfile` — **default (0) when the entity has none** |
+| who has one | ⛔ **no production writer** — the code says so itself (`NavLayerSelection.cs:24` "no production writer — CE-3112"; `PathRequests.cs:83` "no production writer (AQ67)"); TKB 200's entity carries none |
+| the rail | `PathfindingSolverSystemTests.CE3736_…` builds the request with `mobilityProfile: 2` by hand — so it cannot see this |
+
+| ask | lean |
+|---|---|
+| ③ decide "infantry" the way the layer choice already does — `NavLayerSelection.For` (③ `VehicleParams.Class` Pedestrian ⇒ Infantry) — e.g. gate the splice on the request's layer mask holding the Infantry layer, or fill `MobilityProfile` from the same rule in the bridge | ONE answer to "is this mover a man" (`NavLayerSelection`), not a second field nothing writes |
+| ④ a rail through the bridge (an entity with `VehicleParams` Pedestrian and no `NavAgentProfile`), not a hand-built request | it is the path production takes |
+
+**With the flag set by hand** (the local test scene gives each man `NavAgentProfile { MobilityProfile: 2 }` — a test aid, not a fix) the whole way in
+works: over the side at 1 s → swims to y ≈ 656 (18 s, ~0.7 m/s) → `Swimming 0`, wades on the bed to the waterline (58 s) → walks up to his point (96 s). ✅
+
+| ⑤ also seen | lean |
+|---|---|
+| after `OverSide` his `StanceStatus.CurrentStance` stays **Crouched** for the whole swim, wade and walk (96 s; the order asks no stance) — the same shape as CE-3741 (a climb out no longer stands him up) | the crossing's crouch ends with the crossing; afterwards the order's / SOP's stance (standing to wade and walk out) |
