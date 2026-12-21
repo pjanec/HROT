@@ -449,6 +449,13 @@ and TWO permissions (a boat's exit may be the water; an Embark order may enter i
 | **BW-3** | **an Embark order on a Surface vessel may ENTER the water** (the one exception to CE-4695's "never wades in from dry ground"); a man ordered to a LAND point from the water moves straight to the nearest walkable bank point, then the navmesh path | §5 "unless he is ORDERED to swim"; the ground mesh has no water cells | water cells in the ground navmesh |
 | **BW-4** | **passenger or deck**: a free seat ⇒ `TryEmbark` (a passenger); a framed vessel's deck (W5, CE-13097) ⇒ he stands aboard, carried — no seat limit | the seats and the carry exist | a boat-only passenger list |
 
+⭐ **AS BUILT — CE-3735 (backend `2026-12-21`):** `TraversalKind.OverSide` (8, appended) with its profile in `LinkTraversals` (down 1.5 s, up 3 s, crouched, no fire);
+`Embarkation.Disembark` from a boat (`Embarkation.IsBoat` = a `Surface` locomotion) leaves him at his SEAT and starts the crossing to `Embarkation.WaterSide` — the
+CE-321 column's point (`DismountPoint`, now with a side) on the side toward the disembark's `target` (none ⇒ the right side), at `WaterSurface.HeightAt` there; the
+walker's step plays it (`StepClimb`), then the swim rule (§9c) decides swim or wade. ⚠ As `Leave` does, the crossing starts only where his position is owned (the
+carrier's owner = the Muscle on a cluster, the same node). ⚠ Not yet: the crossing is not carried with a boat that MOVES during its 1.5 s (a stopped boat is the case);
+the "nearer bank" when no target is given (BW-2) — the right side instead. ✅ Rail `CarKinematicsSystemTests.CE3735_OutOfABoat_HeGoesOverTheSide_…`.
+
 **Feature scenarios** *(`scenarios/demos/naval/…`, on `coast`'s sandy beach — the bed 1 : 40, ≈ 1.2 m deep 48 m out; rows in the checks grammar, ⚠ = a cue to add)*
 
 | scenario | the scene | success — machine-checked rows |
