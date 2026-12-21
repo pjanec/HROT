@@ -6,7 +6,8 @@
     and which way it faces) — or "skeletal" + "anim" (+ "loop": false = hold the last frame): an animal playing its own clip;
     "heading" = the actor's yaw (default −60: three-quarter toward the camera); "at": [x, y, z] places it (a grid) and "rowAt"
     aims the row picture at the grid's centre; "animal": a UHrotAnimalKind + "state" (+ "then": {"state", "after"}
-    = a change in play, by game time) spawns an AHrotAnimal; "views": [{"name", "label" | "at", "back", "up", "lookZ", "az"}] = more pictures, any framing; "person": a soldier
+    = a change in play, by game time) spawns an AHrotAnimal; on a kit vehicle "open": 0..1 (U-39: its hinged parts, a ramp) and
+    "aimSeats": [{"seat", "at": [x, y, z]}] (its seat guns aimed at a world point); "views": [{"name", "label" | "at", "back", "up", "lookZ", "az"}] = more pictures, any framing; "person": a soldier
     (hrot_person); "groundFire": {"radius", "intensity"}; on any entry, in play: "burn": intensity (UHrotBurning), "flamethrower":
     {"socket", "loc", "rot", "size", "firing"} (UHrotFlamethrower; a person's goes on its weapon); "missile": a UHrotMissileKind ("fly" = a test flight in play); job "floor": [x, y, size]; job "guns": a vehicle's gun firing (fire_guns, "from" / "until" s);
     job "explode": timed explosions; job "record": s of the audio recorded to <shots>/audio.wav; job "hold": s to keep playing;
@@ -298,6 +299,11 @@ def step():
                 ft.set_firing(bool(f.get("firing", True))); S.setdefault("flames", {})[v["label"]] = ft
                 log(f"{v['label']}: flamethrower on {parent.get_name()} socket {f.get('socket', 'None')}")
         for v in JOB["vehicles"]:   # ⭐ riders (U-17j): "ride": {"mount": <label>, "seat": n} — seated in play, as HROT would
+            if v["label"] in S["v"] and ("open" in v or v.get("aimSeats")):   # U-39: a kit's hinged parts (a ramp) / its seat guns aimed at a point
+                a = S["v"][v["label"]]
+                if "open" in v: a.set_open(float(v["open"]))
+                for g in v.get("aimSeats") or []:
+                    log(f"{v['label']}: seat {g['seat']} gun aimed -> {a.aim_seat_gun(int(g['seat']), unreal.Vector(*g['at']))}")
             if v.get("ride") and v["label"] in S["v"]:
                 ok = unreal.HrotRiding.sit_on(S["v"][v["label"]], S["v"][v["ride"]["mount"]], int(v["ride"].get("seat", 0)))
                 log(f"{v['label']}: seat {v['ride'].get('seat', 0)} on {v['ride']['mount']} -> {ok}")

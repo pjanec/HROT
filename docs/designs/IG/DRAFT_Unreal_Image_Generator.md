@@ -1034,6 +1034,48 @@ graph LR
 | ⚠ applied to every `M_HrotGround*` (12) | the run also added U-21's grass rule (no grass blades on dug soil) to the 10 levels' materials that never had it, and the slope normal to the base `M_HrotGround` — the same patch, never run on them before |
 |---|---|
 
+## ⭐ U-39 Boats — four vehicle kits: gunner-aimed MGs, a turret, a lowering ramp, seated passengers *(unreal-ig, `2026-12-21`; build-state: BUILT, waits for HROT's types)*
+
+🔒 User `2026-12-21`: *"swift boat is with 2 machine guns i need them to be turnable · Sweeden Military Boat has turrent with cannon - should be
+turnable · HROT did not yet assigned DIS types so it is now just about 3d model preparation · the landing craft shouldl support lowering the ramp ·
+Drivable Speed Boat should support seating passengers"* → *"for HROT define the boat model properly … where the usual water surface height is on the
+ship"* ⇒ 📄 [NOTE to backend: the four models](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Boat_Models.md) (sizes, weapons, seats, water line).
+
+```mermaid
+classDiagram
+    class UHrotVehicleKit { Parts[] · TurretPivot · GunPivot · Muzzle · Seats[] }
+    class FHrotVehiclePart { Mesh · Parent · Transform · Materials
+      AimSeat · AimPivot · AimBarrel (NEW) · Aim limits
+      OpenAngle · HingePivot · HingeAxis (NEW) }
+    class AHrotVehicle { TurretYaw · GunPitch · Open (NEW)
+      SetAim() · AimSeatGun(seat, point) · SetOpen(0..1) (NEW) · ApplyState() }
+    UHrotVehicleKit "1" *-- "many" FHrotVehiclePart
+    AHrotVehicle --> UHrotVehicleKit : builds its parts from
+```
+
+*What the picture shows that prose hid: every boat feature is an existing kit mechanism except two fields — a part's barrel axis and a hinged part;
+no boat class, no second turret system.*
+
+| boat (kit, `/Game/Hrot/Vehicles/Boats/`) | made from | moving parts |
+|---|---|---|
+| `DA_Boat_Swift` | Fab *Swift Boat* — ONE mesh ⇒ cut (`hrot_mesh_cut.py`, a box ∩ material slots) into body, forward twin MG + cradle, aft MG + cradle | both MGs `AimSeat` 1 / 2 (`AimBarrel` −X / +X: the mesh's barrels) |
+| `DA_Boat_CB90` | Fab *Sweeden Military Boat* — ONE mesh, one material ⇒ cut into body, turret house, twin barrels | the kit turret + gun; ⚠ modelled facing AFT ⇒ `turretTurn` 180 bakes it facing forward at yaw 0 |
+| `DA_Boat_LandingCraft` | *Landing Craft 2* — the vendor Blueprint's 31 parts, as placed | the bow ramp (`SM_Door`): `OpenAngle` 95° about the hull's +Y through its own origin (the hinge at the well floor) |
+| `DA_Boat_Speed` | *ShipAndSea* `SM_SpeedBoat` | 5 seated seats (`RTG_Driving`) |
+
+| decision | why |
+|---|---|
+| ⭐ kit frame z 0 = the WATER LINE (each kit's "lift" = −scale × (water line − lowest point)) | the user: HROT places the ship on the water ⇒ the entity's z is the water surface, nothing else needed |
+| ⭐ scaled to the real type's length (Swift ×0.82 → 15.4 m, CB90 ×0.65 → 15.8 m); landing craft and speedboat ×1 | measured beside a soldier: the two Fab boats were 20–50 % too big |
+| ⭐ a flat paint (`hrot_paint.py`: navy grey / hull black / gunmetal / CB90 green), on OUR cut meshes | both Fab packs ship NO textures (FBX Lambert placeholder colours; a white glTF material) |
+| ⭐ a cut part keeps the source's coordinates and is placed with the WHOLE boat's offset | 📌 measured: `"ground"` centred each cut part on its own bounds — the guns landed at the boat's centre |
+| ⭐ one generator owns every number (cut boxes, pivots, seats, the HROT table) | the NOTE and the kits cannot disagree |
+| ⭐ fixed on the way: a damage change reset every part to the mesh's own material, dropping a kit's livery (U-18k) | `ApplyState` now restores `Part.Materials` when not a wreck |
+
+| ✅ pictured, `2026-12-21` (`hrot_vehiclelab.py`: `"open"`, `"aimSeats"`) | the Swift's two MGs aimed from their gunners; the CB90 turret at yaw 60 / pitch 30; the ramp lowered flat; troops standing in the well; the speedboat's riders seated |
+|---|---|
+| ⏳ | HROT's types (DIS) and the ramp's wire state (asked in the NOTE); the CB90's barrels rest ~8° up in the model (GunPitch 0 is not level); no water drawn under them yet |
+
 ## ⭐ Filming terrains — `demo-city-green`: parks, paths and greenery as HROT data *(unreal-ig, `2026-12-11`; build-state: BUILT)*
 
 🔒 User, `2026-12-11`: *"the test ones use little minimalistic terrain, which looks ugly and empty as there is no vegetation, no grass, lots of flat
