@@ -1030,6 +1030,42 @@ sequenceDiagram
 | **CE-13085** (behaviors) | the HQ asks for a group per request (the `OneManCommand` pattern) and gives it `DroneStrike` once it exists; seats count across the HQ's groups |
 | **CE-13087** (behaviors) | + `front-two-strikes` — one post, two FireSupport requests ⇒ two groups strike two vehicles at once; the stock falls by the drones launched and rises by the ones that land unused |
 
+#### 14.10-AB AS BUILT — CE-13088 the stock and the strike group *(backend `2026-12-21`)*
+
+```mermaid
+classDiagram
+  class DroneStockDto { <<NEW TKB Gen.DroneStock>> Entries: type, count }
+  class DroneStock { <<NEW 199, unmanaged, recorded, Brain, dtDroneStock 274>> 4 slots type+count · Launched · Recovered }
+  class PendingStrikeGroups { <<NEW 241, managed record, brain-local>> group name · drone names+types · play · asked at }
+  class DroneStrikeGroups { <<NEW static, Hrot.AI.Behaviors>> Request(hq, types+counts, play, params) }
+  class DroneStrikeGroupSystem { <<NEW, CgfLogicPack sim>> assign · take back · dissolve }
+  class DroneHqLink { <<existing>> NOW replicated dtDroneHqLink 273, Brain }
+  class DroneHqs { <<existing>> + CanLaunch · LaunchPointOf }
+  class EntityCreationRequest { <<existing>> }
+  DroneStrikeGroups ..> DroneHqs : CanLaunch, launch point
+  DroneStrikeGroups --> DroneStock : takes
+  DroneStrikeGroups ..> EntityCreationRequest : 1 group + N drones naming the HQ
+  DroneStrikeGroups --> PendingStrikeGroups : appends
+  DroneStrikeGroupSystem --> PendingStrikeGroups : settles
+  DroneStrikeGroupSystem --> DroneStock : puts back
+```
+
+*What it shows: the caller (CE-13085's HQ play) makes ONE call; everything after it — waiting for the cross-cluster creation, the assignment, the return of
+unused drones, the end of the group — is the system's, so no play keeps that bookkeeping.*
+
+| design said | built | why |
+|---|---|---|
+| DW-28 "a strike group (a unit)" | an `Unit_InfantrySquad` unit named `<HQ> strike <n>` (the drone team is that class today); drones `<group> #k`, assigned `Wingman` | the `OneManCommand` recognition by name (no creation result reaches the brain) |
+| DW-29 "a drone that lands unused goes back" | taken back when alive, `FlightState.Airborne` 0, battery below 0.999 (it has flown — the motion node drains only in the air), within 25 m of the launch point; removed through `NetworkEntityDestroy` | no new "has flown" state; a freshly created drone on the pad is never taken back |
+| DW-29 "the group dissolves when empty" | a strike-named unit whose roster has no live member | an authored squad is never touched (the name) |
+| creation is asynchronous | not all there in 20 s ⇒ the drones that never came go back into the stock | the stock never leaks |
+| §12.2 slice ③ (moved here) | `DroneHqs.CanLaunch`: damaged ⇒ no launch until `RepairSeconds` after it was first damaged (`Health.StateSince`); a launcher with no `DroneHqDto` launches while it stands | — |
+| — | ⭐ `DroneHqLink` is now REPLICATED (273): CE-13077 moved the radio model to the motion node, which on a split cluster never had it (an AI drone would read lost) | found while building this row |
+| the post's stock | `Facility_DroneTeamPost`: 6 FPV + 2 recon (⚠ design values) | — |
+
+Rails: `DroneStrikeGroupsTests` (the request, two groups at once, the give-up, the take-back, the dissolve, `CanLaunch`, 0 B a steady frame) ·
+`EntityDroneTranslatorTests.CE13088_*` (273 to the muscle, 274 to every node). ⏭ `front-two-strikes` is behaviors' (CE-13087) once CE-13085 calls `Request`.
+
 ### 14.10a AS BUILT — CE-13023: the HQ's FireSupport tasks a drone HQ, after the kill chain's delay *(backend `2026-12-21`, option B)*
 
 🔒 User, `2026-12-21`: *"dont do anything which is already planned for retirement, so likely option B"* · *"shorten the delay to under one minute max to

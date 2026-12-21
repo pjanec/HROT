@@ -184,6 +184,8 @@ public static class NedOwnershipGroupBinding
         map.RegisterMapping((long)EDescriptorType.dtDroneLink, GlobalComponentIds.DroneLink);                     // ⭐ CE-2502 - a drone's telemetry (Brain) — ⭐ CE-13077 its radio is dtRadioLink
         map.RegisterMapping((long)EDescriptorType.dtDroneBattery, GlobalComponentIds.DroneBattery);               // ⭐ CE-2502 - a drone's battery — ⭐ CE-13077 (R-4) the Muscle's
         map.RegisterMapping((long)EDescriptorType.dtRadioLink, GlobalComponentIds.RadioLink);                     // ⭐ CE-13077 - a drone's radio, modelled by the node that moves it (Muscle)
+        map.RegisterMapping((long)EDescriptorType.dtDroneHqLink, GlobalComponentIds.DroneHqLink);                 // ⭐ CE-13088 - which drone HQ a drone belongs to (Brain)
+        map.RegisterMapping((long)EDescriptorType.dtDroneStock, GlobalComponentIds.DroneStock);                   // ⭐ CE-13088 - a drone HQ's live stock (Brain)
         map.RegisterMapping((long)EDescriptorType.dtFlightState, GlobalComponentIds.FlightState);                 // ⭐ CE-2502 - a flyer's Airborne flag (Muscle)
         map.RegisterMapping((long)EDescriptorType.dtMalfunctions, Fdp.Core.GlobalComponentIds.Malfunctions);       // ⭐ CE-2505 - an entity's malfunction registry (Brain)
         map.RegisterMapping((long)EDescriptorType.dtAirframeCondition, GlobalComponentIds.AirframeCondition);     // ⭐ CE-2509 - an aircraft's physical condition (Brain)

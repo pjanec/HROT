@@ -835,6 +835,12 @@ namespace Fdp.Core
         /// <summary><c>RadioLink</c> — ⭐ CE-13077 (Drone_War §13.9b): a drone's radio, modelled by the MOTION node (walls, ground, range, jamming), read by the brain. Unmanaged, recorded, the
         /// Muscle group (dtRadioLink 272). 198 measured production-free on six lanes 2026-12-21 (only Fdp.Core.Tests' TestUnmanagedComponent fixture uses it).</summary>
         public const int RadioLink = 198;
+        /// <summary><c>DroneStock</c> — ⭐ CE-13088 (Drone_War §14.10 DW-27): a drone HQ's live count of drones per type, like a weapon's ammunition. Unmanaged, recorded,
+        /// the Brain group (dtDroneStock 274). 199 measured free on every origin branch 2026-12-21 (<c>ComponentIdCatalogueTests</c>).</summary>
+        public const int DroneStock = 199;
+        /// <summary><c>PendingStrikeGroups</c> — ⭐ CE-13088 (§14.10 DW-28 / DW-29): the strike groups a drone HQ asked to be created and is waiting for (brain-local,
+        /// managed, not recorded). 241 measured free on every origin branch 2026-12-21.</summary>
+        public const int PendingStrikeGroups = 241;
 
         /// <summary><c>LinkTraversal</c> — a body crossing an off-mesh link over time (a trench edge, a ladder, a low wall, a lift; <c>CE-13062</c>, DESIGN_Link_Traversal LT-1).
         /// 13 measured production-free on backend, behaviors, ui, coordinator, terrain and unreal-ig <c>2026-12-20</c> (the catalogue rail's FREE list + a per-branch

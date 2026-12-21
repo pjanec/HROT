@@ -2290,6 +2290,11 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithBehavior(type)
                 .WithDisType(type, Hrot.Core.Tkb.BuiltInDisTypes.Of(type));
             tkbDb.GetByType(type)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.DroneHqDto());
+            // ⭐ CE-13088 (Drone_War §14.10 DW-27) — its STOCK: drones as ammunition, launched as a strike group per request (⚠ design values: six FPVs, two recon)
+            tkbDb.GetByType(type)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.DroneStockDto
+            {
+                Entries = new() { new() { Type = TkbEntityTypes.Drone_Fpv, Count = 6 }, new() { Type = TkbEntityTypes.Drone_Recon, Count = 2 } },
+            });
         }
 
         /// <summary>

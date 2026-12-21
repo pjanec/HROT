@@ -143,6 +143,10 @@ public static class HrotOwnershipGroups
         // ⭐ CE-2502 (drone §13.5) — a ground station's command: the station device's own brain writes it (dtRemoteControl); the drone's brain, maybe on another node, reads it.
         //   DroneBattery / DroneLink above now travel too (dtDroneBattery / dtDroneLink); FlightState's Airborne flag travels from the Muscle (dtFlightState).
         brain.SetBit(GlobalComponentIds.RemoteControl);
+        // ⭐ CE-13088 (Drone_War §14.10) — a drone HQ's live stock (its brain launches and takes back; dtDroneStock) and which HQ a drone belongs to (set at its creation
+        //   by its HQ's brain; dtDroneHqLink — ⭐ the motion node's radio model reads it for the station, CE-13077, so it must travel).
+        brain.SetBit(GlobalComponentIds.DroneStock);
+        brain.SetBit(GlobalComponentIds.DroneHqLink);
         // ⭐ CE-2509 (drone §13.10, MF-3) — an aircraft's physical condition: the drone's brain writes it from its motor-failure / gust rows (dtAirframeCondition); the muscle applies it.
         brain.SetBit(GlobalComponentIds.AirframeCondition);
         // ⭐ CE-2510 (drone §13.4, MF-4) — the reactions to an entity's malfunctions: its own brain's judge writes them (dtMalfunctionReactions); the measure and the debrief read them.
