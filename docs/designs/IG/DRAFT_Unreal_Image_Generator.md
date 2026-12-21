@@ -1107,6 +1107,11 @@ formula evaluated from the weather row; nothing per frame crosses the wire, and 
 | ⭐ the shoal (last 3 m) and the sea / lake rule are per VERTEX (UV1, the existing tile trailer) | HROT: a beach is flat; a river and a pond never wave; ⛔ no C++ change to the tile reader |
 | ⭐ a body with a level is FLAT at it | 📐 measured `coast`: every water vertex at 0.0 m; ⛔ SUPERSEDED for such bodies: U-19h's sheet `lift` m over the DEM (the DEM was the water's surface before W1) |
 | `coast` imported in HROT-live (`hrot-terrain-import`, 62 s, navmesh 9000 tiles), `hrot-ig-export all`, the look level `coast_look` | core 2001² at 1 m + HROT's band; 4 water bodies → 22 tiles, 777 k triangles |
+| ⭐ Štěchovice (user `2026-12-21`: *"river bed and small waves … also on the river in stechovice"*): HROT's importer (revision 7, the same that re-imports it on first use) into a scratch folder, 591 s; `terrain-to-unreal.py` → `hrot_water_mesh.py` → `hrot_add_water.py` with `heights` | 📐 14 beds carved (992 k posts); levels 198.5–200.4 m on the Vltava; depth p50 3–4.8 m, max 8.2 m; 39 tiles |
+| ⭐ the bed goes INTO the existing level (`HrotTerrainLibrary::ReplaceHeights`, the landscape's own encoding, its transform kept; the U-29 core export's grid, HROT's posts at +40 m) | ⛔ no look-level rebuild (buildings, roads, bridges, trees untouched); 📐 the core matched HROT's pre-W1 heights to 2 mm; the U-29 range starts at 151.7 m, so the whole bed fits (992 k posts changed, none clamped) |
+| ⚠ found: since the U-29 rebuild (`2026-12-19`) the level had NO water sheets (`hrot_add_water` was not re-run) — the river was the ground material's dark tint, a still mirror | the sheets are back: flat at HROT's levels, `M_HrotWaterWaves` (HROT's waves on its lakes, the wind's ripples everywhere) |
+| ✅ live (`ig-stech-river`, local: a speedboat on the Vltava 28 m off the east bank, 3 riflemen; 0.3 m sea, wind 7 m/s): HROT's waves and the ripples on the river, over the side, swim, wade, ashore, back, all three seated again | ⛔ HROT's data, drawn as sent ([CE-12035](../../blueprints/batches/NOTE_UnrealIg_To_Terrain_Stechovice_Water_Beds.md)): ① the carve cuts the dry bank inside the OSM polygon — a 4–5 m wall along the west bank (my ground material paints it with the water tint: streaks); ② `lake 0` / `river 10` overlap, 22 cm apart — a straight step across the water |
+| ⭐ a STEEP face inside the water mask is a bank: rock, not water (user `2026-12-21`: *"if it looked like a rock which such a big walls usually are - some brown rock texture would help"*) | `hrot_look.py` ground material: water tint and gloss weighted by cover G × (1 − steep); `"only": "ground_material"` rebuilds just that material on an existing level (Štěchovice done, 223 s). ⚠ the rock is projected from above, so a vertical face shows it stretched (a triplanar projection would fix it) |
 
 | ⏳ open | |
 |---|---|
@@ -1134,11 +1139,77 @@ formula evaluated from the weather row; nothing per frame crosses the wire, and 
 | ⛔ HROT's data vs the intent | the stance right after a climb-out arrives STANDING (he walks off upright) where R-2177 says crouched / prone ⇒ [NOTE_UnrealIg_To_Backend_Climb_Out_Low](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Climb_Out_Low.md) |
 | fallback | no clip ⇒ `Unarmed.Stand.Idle` (ladder), `Rifle.Crouch.Idle` (lip) |
 
-## ⭐ U-43 Swimming — clips ready, waiting for HROT's state *(unreal-ig, `2026-12-21`; build-state: DESIGN)*
+## ⭐ U-43 Swimming — drawn from HROT's flag; a swimmer's ORDER is blocked in HROT *(unreal-ig, `2026-12-21`; build-state: BUILT)*
 
-🔒 User `2026-12-21`: *"i also added swimming animation and treading water as we need swimming for soldiers"*. Kit roles `Swim.Move` / `Swim.Tread`
-are built. ⛔ HROT has no swim state yet (DESIGN_Water_And_Boats §5: depth > ~1.2 m, 0.7 m/s, head on the surface) and ⛔ the client does not infer
-it from a height (the client never masks or guesses HROT's state) ⇒ asked in [NOTE_UnrealIg_To_Backend_Swimming_And_Boats](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Swimming_And_Boats.md).
+🔒 User `2026-12-21`: *"i also added swimming animation and treading water as we need swimming for soldiers"* · *"hrot has some swimming stuff for you"*.
+
+| | as built |
+|---|---|
+| the state | `PersonState.Swimming` (gateway T-109, HROT `StanceStatus.Swimming`, CE-13095) → `FIn.bSwimming` → `FLook.bSwimming`; a log line on each change |
+| the clip | `Swim.Move` when his speed > 0.25 m/s, else `Swim.Tread` (both loop); fallbacks `Swim.Move` → `Swim.Tread` → `Unarmed.Stand.Idle`; ⛔ no weapon drawn |
+| the height | HROT's z is the water surface (waves included) ⇒ the body is lowered so the HEAD bone sits 6 cm above it |
+| wading | nothing new — HROT walks him on the bed, `Swimming` false |
+| the stroke's depth | ⚠ live 2026-12-21 ("like rocks", then user: "like a floating corpse"): the crawl drawn TILTED 25° head-up (`SwimPitch`, eased) with the head 12 cm above the line - a soldier in kit swims head up, legs low; treading keeps the head 6 cm above |
+| aboard from the water | HROT CE-3737: seated first, then OverSide UP (3 s) — no seat drawn until it ends (`UpdateRiding`); the pull-up clip (`Cross.ClimbOut`, 0–72 %), facing the hull, his lowest bone eased from chest deep to the seat; ⚠ live: HROT still flags him swimming meanwhile ⇒ the look reads the CROSSING before the swim |
+| wind ripples (U-40) | ⚠ live (user: "the water is perfectly still like a mirror"): `M_HrotWaterWaves` adds two panning tiles of the engine's water normal (3.5 m, 9 m) — a NORMAL only, no height (HROT's surface stays HROT's); strength `MPC.Ripple.z` = 0.15 + 0.85 × HROT's wind (15 m/s = full), along the waves; roughness 0.05 + 0.08 × it |
+| over a boat's side | HROT `LinkKind` OverSide (8, CE-3735, ~1.5 s): the climbing-down clip on HROT's timeline, FACING the hull, his lowest bone eased from the seat he was drawn on (`SeatHipZ` − 12 cm) to chest deep (surface − 1.2 m) — ⚠ live: first drawn striding on the water |
+
+✅ Measured live (`ig-swim-ashore`, coast): the flag arrives, Treading Water plays, head at the surface, no rifle. ✅ Live (`ig-boat-to-beach`, local: a speedboat 60 m off, 3 riflemen): seated aboard → over the side → swim → wade → walk out — since CE-3743 with no hand-set flag; back in, swim, climb aboard, seated (CE-3737; leftovers CE-12033).
+⛔ **The swim stroke, the wade and the walk out are not yet seen:** HROT fails a move order given in deep water (`FailedUnreachable` at route
+planning, 0.55 s) — reported in [NOTE_UnrealIg_To_Backend_Swim_Order_Unreachable](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Swim_Order_Unreachable.md) (CE-12032).
+⛔ The client never infers swimming from a height (it never masks or guesses HROT's state).
+
+## ⭐ U-44 Wakes — foam behind a moving boat or swimmer *(unreal-ig, `2026-12-21`; build-state: BUILT — the quick version)*
+
+🔒 User `2026-12-21`: *"any chance of rendering some kind of wake behind a moving floating object in the water? ship, soldier..."* → *"let's start with the quick version"*.
+
+```mermaid
+graph LR
+  T["HROT track: position, velocity (DPS)"] --> W["UHrotDpsWorld::TickWakes (each frame)"]
+  K["KitsByType: a kit under /Vehicles/Boats/"] --> W
+  S["PersonState.Swimming"] --> W
+  W -->|"a unit grid per hull / swimmer, at the STILL level behind him, along his velocity, scaled by speed"| M["UProceduralMeshComponent + MID(Strength)"]
+  M --> MAT["M_HrotWake (hrot_water_wake.py)"]
+  G["hrot_wave_graph.wave_sum (ONE wave graph)"] --> MAT
+  G --> WAT["M_HrotWaterWaves (hrot_water_waves.py)"]
+```
+
+*What the picture shows: the wake knows only what HROT sends (where he is, how fast, which way) - it is a look layer; and it rides the sea through the SAME
+wave graph as the water (shared module), so foam and water cannot disagree.*
+
+| | as built |
+|---|---|
+| who | a vehicle whose kit is a boat (`/Vehicles/Boats/`, types 124–127) · a person HROT marks swimming (not seated) |
+| shape | a 40 × 14 unit grid, u along (0 at the BOW - ⚠ user: "it should start on the front"; the churn from the stern, `SternU`), v across; boat: length = hull × (1.2 + 0.25 × speed), 6–90 m, width 0.72 × length (the Kelvin wedge); swimmer 3.5 × 1.4 m |
+| strength | boat: speed / 7 m/s; swimmer: speed / 0.7 × 0.45; eased (1.5 / s) - none below ~0.05 m/s |
+| height | the still level + the waves (material, + 8 cm): a swimmer's = his z minus `HrotWaves::Wave` there (HROT's z is the surface at his point); ⚠ a HULL's z is its float over four samples, so its still level is its z averaged over ~6 s (measured live: the point formula sank half the foam) |
+| material | translucent: the V's two arms + the churn behind the stern, fading along u, broken up by the Water plugin's foam texture (world-anchored); white with a little emissive |
+| ⚠ limits | a rigid V: it does not curve with a turn and does not persist (step 2 would paint a fading foam map); the material always applies the waves (a river with a sea state set would lift it - not met yet) |
+
+✅ Live (`ig-boat-wake`, local: a speedboat at 8 m/s across coast's bay, a swimmer ashore; 0.6 m sea): the V seen from above and the side, the swimmer's short trail.
+
+## ⭐ U-45 Splashes — a round or a blast into water *(unreal-ig, `2026-12-21`; build-state: BUILT, live ⏳ — HROT never sends it yet, CE-12034)*
+
+🔒 User `2026-12-21`: *"And splash particle effect when a bullet hits the water surface?"*
+
+```mermaid
+graph LR
+  B["HROT BallisticsSystem: the round stops in the GROUND (since W1: the bed)"] -->|"⛔ today: Surface Ground, under the water"| E["Effect / Impact (DPS)"]
+  B -.->|"CE-12034 asked: at WaterSurface.HeightAt, Surface Water"| E
+  E -->|"Surface Water"| W["UHrotDpsWorld::OnEffect"]
+  W --> R["UHrotShotRenderer::AddSplash: spray thrown up, falling to the water; a ring of mist"]
+  E -->|"Impact, Surface Water"| I["UHrotDpsWorld::OnImpact: no stone chips, no hard hit sound"]
+```
+
+*What the picture shows: the splash hangs on HROT's surface value alone — the IG never compares HROT's point with its own water, so until
+backend reports water the river stays silent (the dotted edge).*
+
+| | as built |
+|---|---|
+| look | 7 spray clusters thrown up (peak ≈ 0.5 + 1.1 × size m: a rifle round ~1 m, a mortar ~9 m), sinking back, never below the water; 8 mist puffs spreading on it — the shot renderer's puffs (one instanced mesh, the dust puff's cost) |
+| a bigger blast | the splash, then its own fire and sound above it |
+| ⚠ sound | the library has no water hit — a water impact is silent for now |
+| ⚠ HROT | [NOTE_UnrealIg_To_Backend_Rounds_Into_Water](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Rounds_Into_Water.md) (CE-12034) |
 
 ## ⭐ Filming terrains — `demo-city-green`: parks, paths and greenery as HROT data *(unreal-ig, `2026-12-11`; build-state: BUILT)*
 

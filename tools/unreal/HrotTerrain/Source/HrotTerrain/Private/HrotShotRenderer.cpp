@@ -134,6 +134,28 @@ void UHrotShotRenderer::AddPuffTinted(const FVector& At, float Size0, float Size
 	Puffs.Add({ At, Now() + FMath::Max(Delay, 0.f), FMath::Max(Life, 0.1f), Size0, Size1, FMath::FRand(), Color, Rise, Opacity, FMath::Clamp(Hold, 0.f, 0.9f), FloorZ, Velocity, FMath::Max(Drag, 0.01f) });
 }
 
+void UHrotShotRenderer::AddSplash(const FVector& At, float SizeM)
+{
+	const float S = FMath::Clamp(SizeM, 0.2f, 20.f);
+	const float H = 50.f + 110.f * S;   // the spray's height, cm: a rifle round ~0.8 m, a mortar (~8 m effect) ~9 m
+	const FLinearColor Spray(0.80f, 0.84f, 0.86f), Mist(0.72f, 0.77f, 0.80f);
+	// the column: droplet clusters thrown up (a throw V with drag D peaks near V / D), sinking back, never below the water
+	for (int32 i = 0; i < 7; ++i)
+	{
+		const float D = 3.f, Up = H * D * FMath::FRandRange(0.6f, 1.1f);
+		const FVector2D Side = FVector2D(FMath::FRandRange(-1.f, 1.f), FMath::FRandRange(-1.f, 1.f)) * Up * 0.18f;
+		AddPuffTinted(At, 6.f + 6.f * S, 18.f + 28.f * S, FMath::FRandRange(0.9f, 1.3f) * (0.8f + 0.1f * S), Spray, -H * 0.9f, 0.9f, 0.15f, At.Z,
+			FVector(Side.X, Side.Y, Up), D, i * 0.015f);
+	}
+	// the ring: low mist spreading on the water
+	for (int32 i = 0; i < 8; ++i)
+	{
+		const float A = (i + FMath::FRand() * 0.5f) * UE_TWO_PI / 8.f, Out = H * 1.2f;
+		AddPuffTinted(At + FVector(0, 0, 4.f), 10.f + 8.f * S, 35.f + 45.f * S, 1.2f + 0.15f * S, Mist, 4.f, 0.45f, 0.1f, At.Z,
+			FVector(FMath::Cos(A) * Out, FMath::Sin(A) * Out, 0.f), 4.f, 0.05f);
+	}
+}
+
 void UHrotShotRenderer::PlaySound(USoundBase* Sound, const FVector& At, USoundAttenuation* Attenuation, USoundConcurrency* Concurrency, float Volume, float Pitch)
 {
 	if (!Sound || !GetWorld()) return;

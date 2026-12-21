@@ -5,6 +5,9 @@
 #include "Engine/World.h"
 #include "Landscape.h"
 #include "LandscapeProxy.h"
+#include "LandscapeInfo.h"
+#include "LandscapeEdit.h"
+#include "LandscapeEditLayer.h"
 #include "Misc/FileHelper.h"
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -73,6 +76,37 @@ ALandscape* UHrotTerrainLibrary::ImportHeights(const FString& R16Path, int32 Siz
 	UE_LOG(LogHrotTerrain, Log, TEXT("imported %s: %d x %d vertices, %d x %d components of %d quads, at %s, scale %s"), *Label, SizeX, SizeY,
 		(SizeX - 1) / ComponentQuads, (SizeY - 1) / ComponentQuads, ComponentQuads, *LocationCm.ToString(), *ScaleCm.ToString());
 	return Landscape;
+}
+
+int32 UHrotTerrainLibrary::ReplaceHeights(ALandscape* Landscape, const FString& R16Path, int32 SizeX, int32 SizeY)
+{
+	ULandscapeInfo* Info = Landscape ? Landscape->GetLandscapeInfo() : nullptr;
+	if (!Info) { UE_LOG(LogHrotTerrain, Error, TEXT("ReplaceHeights: no landscape")); return -1; }
+	int32 MinX, MinY, MaxX, MaxY;
+	if (!Info->GetLandscapeExtent(MinX, MinY, MaxX, MaxY) || MaxX - MinX + 1 != SizeX || MaxY - MinY + 1 != SizeY)
+	{
+		UE_LOG(LogHrotTerrain, Error, TEXT("ReplaceHeights: the landscape is %d x %d posts, the file %d x %d"), MaxX - MinX + 1, MaxY - MinY + 1, SizeX, SizeY);
+		return -1;
+	}
+	TArray<uint8> Bytes;
+	if (!FFileHelper::LoadFileToArray(Bytes, *R16Path) || Bytes.Num() != SizeX * SizeY * 2)
+	{
+		UE_LOG(LogHrotTerrain, Error, TEXT("ReplaceHeights: cannot read %d x %d heights from %s"), SizeX, SizeY, *R16Path);
+		return -1;
+	}
+	TArray<uint16> New, Old;
+	New.SetNumUninitialized(SizeX * SizeY); Old.SetNumZeroed(SizeX * SizeY);
+	FMemory::Memcpy(New.GetData(), Bytes.GetData(), Bytes.Num());
+	const ULandscapeEditLayerBase* Layer = Landscape->GetEditLayerConst(0);
+	FScopedSetLandscapeEditingLayer Scope(Landscape, Layer ? Layer->GetGuid() : FGuid(), [Landscape] { Landscape->RequestLayersContentUpdateForceAll(); });
+	FLandscapeEditDataInterface Edit(Info);
+	Edit.GetHeightDataFast(MinX, MinY, MaxX, MaxY, Old.GetData(), 0);
+	int32 Changed = 0;
+	for (int32 i = 0; i < New.Num(); ++i) Changed += New[i] != Old[i];
+	Edit.SetHeightData(MinX, MinY, MaxX, MaxY, New.GetData(), 0, true);
+	Edit.Flush();
+	UE_LOG(LogHrotTerrain, Log, TEXT("ReplaceHeights %s: %d of %d posts changed"), *Landscape->GetActorLabel(), Changed, New.Num());
+	return Changed;
 }
 
 AActor* UHrotTerrainLibrary::ScatterInstances(const FString& BinPath, UStaticMesh* Mesh, UMaterialInterface* Material, const FString& Label,

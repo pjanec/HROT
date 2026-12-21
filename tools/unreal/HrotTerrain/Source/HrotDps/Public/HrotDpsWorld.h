@@ -333,6 +333,8 @@ private:
 		// clamp((t - ChangedAt) / Seconds)) (HROT's VehicleOpenings.Progress); drives the kit's hinged parts (AHrotVehicle::SetOpen)
 		// U-42: a crossing's body kept on HROT's ground (the clip's lowest bone eased onto his feet point) - the leader mesh's own offset and the lift
 		bool bLeaderBase = false; FVector LeaderBase = FVector::ZeroVector; float CrossDrop = 0.f;
+		double SeatHipZ = TNumericLimits<double>::Lowest();
+		float SwimPitch = 0.f;   // U-43: a swimmer's body tilted head-up (deg) - a soldier in kit swims head up, legs low   // U-43: where his hips were drawn on his last seat (world cm) - over a boat's side he starts from there
 		bool bHasOpening0 = false; float Open0Target = 0.f, Open0Seconds = 0.f, Open0Shown = -1.f; double Open0ChangedAt = 0;
 		bool bLadderLinked = false;
 		FVector3d LadderFoot = FVector3d::ZeroVector, LadderTop = FVector3d::ZeroVector;
@@ -461,6 +463,12 @@ private:
 	bool bGizmosDirty = false;
 	/** the camera the lines' widths were built for (px -> cm depends on distance and FOV): rebuilt when it moves > 10 % of the nearest line's distance, or the FOV / viewport changes > 15 % */
 	FVector GizmoBuiltFwd = FVector::ForwardVector;   // the ribbons face the camera: rebuilt when it turns > 2 deg
+	// U-44 (user: "a wake behind a moving floating object in the water? ship, soldier"): the foam behind a moving boat or swimmer - look only
+	struct FWake { TWeakObjectPtr<class UProceduralMeshComponent> Mesh; TWeakObjectPtr<class UMaterialInstanceDynamic> Mid; float Strength = 0.f; float HalfLenCm = -1.f; double StillZ = TNumericLimits<double>::Lowest(); };
+	TMap<int32, FWake> Wakes;
+	TWeakObjectPtr<AActor> WakeHolder;
+	void TickWakes(double SimNow, float Dt);
+	bool IsBoat(const FEnt& E) const;
 	TWeakObjectPtr<class UProceduralMeshComponent> GizmoMesh;   // the thick anti-aliased lines: one camera-facing ribbon quad per segment (M_HrotGizmoLine)
 	TArray<FVector> GizVerts, GizNormals; TArray<int32> GizTris; TArray<FVector2D> GizUv; TArray<FColor> GizCols;   // reused, never shrunk (R-2084)
 	int32 GizSectionVerts = -1;
