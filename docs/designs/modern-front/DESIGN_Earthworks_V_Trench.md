@@ -257,6 +257,23 @@ board lies UNDER the wall's earth, with **0.3 m (at 0.7 m out) to 1.3 m (at 0.95
 
 **Task:** **CE-13065** (backend) — VT-16…VT-18; with the visuals.
 
+#### 10a. ⏸ CE-13065 STOPPED `2026-12-21` (backend) — the wider slab covers the SIDE DUGOUT's steps; a decision is needed
+
+📐 **Built and measured** (then reverted — nothing of it is on `backend`): the slab derived per VT-16 (1.97 m), `OpenHalfWidth` = 0.625 for the climb
+links' board end (VT-18) and the slot rescue, on V trenches at five headings + a zig-zag, flat and rolling ground (the CE13056 rail's world):
+
+| check | result |
+|---|---|
+| ① no open slot — wherever the V's ground is below the boards' top, a board covers it | ✅ 0 slots |
+| ② no walkable navmesh where earth lies over the board | ✅ 0 vertices |
+| ③ every board-level walkable vertex ≥ 0.25 m from the wall's foot | ⚠ 11 of 221 closer — all at a trench's END or a zig-zag's CORNER (the 0.3 m erosion is one 0.3 m voxel: ± half a cell) |
+| ⛔ **the side dugout** (§11 / `UndergroundFeatures.SideDugout`, CE-3602 / CE-3705) | 🔴 **13 route rails red**: its first two steps are cut into the V's wall from 0.5 to 1.0 m out (floors 0.35 / 0.70 under the boards); the slab now reaches 0.98 m and lies OVER them — no route from the boards into the room |
+
+⇒ **§10 never met the side dugout.** ⭐ **Lean (for the user / terrain lane): the dugout's entry starts at the OPEN floor's edge (0.625) on a landing at
+the boards' level** — the slab already is that landing — and its steps go down beyond the slab's edge (0.98), inside the buried volume that already
+makes the earth air there; ⛔ not a slab notched per dugout (the board generator cannot see the dugout: a second feature would have to cut the first).
+⚠ It changes a built terrain-lane feature (its steps' positions), so it is not done silently. Until then **VT-14 (§9a) keeps men out of the slot.**
+
 ## 11. The side dugout — a chamber beside the trench, entered from its side *(user `2026-12-19`; CE-3590, as built)*
 
 > ⛔ **SHAPE SUPERSEDED `2026-12-19`** (user: *"Tunnels do not modify the ground above them. They are invisible from top, which is exactly what we want here."*): the carve + thin roof below is the v1 as built; the side dugout is being rebuilt as a buried one-room building + an infantry tunnel to the trench face, the ground untouched — [DESIGN_Buried_Buildings_And_Moving_Rooms §6](../underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md) (CE-3591). Quote the section below as history only.
