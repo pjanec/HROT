@@ -118,6 +118,8 @@ namespace Fdp.Toolkit.Behavior
             if (Fdp.Toolkit.Combat.Items.IsMountable(repo, passenger) && Has<IsEmbarkedTag>(repo, passenger)
                 && repo.GetComponentRO<IsEmbarkedTag>(passenger).VehicleEntity is var from && from != vehicle && OwnsVehicle(repo, from))
                 Unlist(repo, passenger, from);
+            // ⭐ CE-3737 — boarding a boat FROM THE WATER seats him as always; the climb over the side is the MUSCLE's (CarrySystem: it sees a man just seated who is
+            //   still in the water and plays the OverSide crossing to his seat) — ⛔ this runs on the carrier's owner, which may be the brain: it reads no terrain (R-2037)
             return Seat(repo, passenger, vehicle, seat, mode, assistant);
         }
 
@@ -663,8 +665,7 @@ namespace Fdp.Toolkit.Behavior
 
         /// <summary>
         /// ⭐ CE-3735 (§9d BW-2) — where a man leaving a boat enters the water: beside the hull at his seat's place in the column (<see cref="DismountPoint"/>), on the
-        /// side toward <paramref name="target"/> (a disembark's destination; none ⇒ the right side), at the water's surface there (<see cref="Fdp.Toolkit.Terrain.WaterSurface"/>;
-        /// no water ⇒ the boat's water line).
+        /// side toward <paramref name="target"/> (a disembark's destination; none ⇒ the right side), at the boat's water line (⭐ CE-3737: no terrain read — R-2037).
         /// </summary>
         public static Vector3 WaterSide(EntityRepository repo, Entity vehicle, int index, int count, Vector3 target = default)
         {
@@ -678,20 +679,15 @@ namespace Fdp.Toolkit.Behavior
                 side = Vector2.Dot(right, toTarget) >= 0f ? 1f : -1f;
             }
             var at = DismountPoint(repo, vehicle, index, count, side);
-            if (Has<SimTransform>(repo, vehicle)) at.Z = repo.GetComponentRO<SimTransform>(vehicle).Position.Z;   // the boat's water line
-            if (repo.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() && repo.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() is { } world)
-            {
-                var sea = Fdp.Toolkit.Terrain.SeaState.Of(Fdp.Toolkit.Weather.WeatherField.GlobalOf(repo, out _));
-                double t = repo.HasSingleton<GlobalTime>() ? repo.GetSingleton<GlobalTime>().TotalTime : 0d;
-                float h = Fdp.Toolkit.Terrain.WaterSurface.HeightAt(world, sea, at.X, at.Y, t);
-                if (!float.IsNaN(h)) at.Z = h;
-            }
+            // the boat's WATER LINE (its reference point — the muscle floats it on the water, HullFloat): ⛔ no terrain read — this runs on the carrier's owner,
+            //   which may be the brain (R-2037); the swim rule on the muscle puts him on the surface on his first step
+            if (Has<SimTransform>(repo, vehicle)) at.Z = repo.GetComponentRO<SimTransform>(vehicle).Position.Z;
             return at;
         }
 
         /// <summary>⭐ CE-3735 (§9d BW-1) — the crossing over the side, from <paramref name="seat"/> to <paramref name="water"/>; added only where his position is owned
         /// (as <see cref="Leave"/> moves him only there); the walker's step plays it (<c>CarKinematicsSystem.StepClimb</c>).</summary>
-        private static void StartOverSide(EntityRepository repo, Entity passenger, Vector3 seat, Vector3 water)
+        public static void StartOverSide(EntityRepository repo, Entity passenger, Vector3 seat, Vector3 water)
         {
             if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.LinkTraversal>() || !OwnsPosition(repo, passenger)) return;
             if (Fdp.Toolkit.Navigation.LinkTraversals.Begin(Fdp.Toolkit.Navigation.TraversalKind.OverSide, seat, water, 0, 0f) is not { } c) return;

@@ -451,7 +451,8 @@ and TWO permissions (a boat's exit may be the water; an Embark order may enter i
 
 ⭐ **AS BUILT — CE-3735 (backend `2026-12-21`):** `TraversalKind.OverSide` (8, appended) with its profile in `LinkTraversals` (down 1.5 s, up 3 s, crouched, no fire);
 `Embarkation.Disembark` from a boat (`Embarkation.IsBoat` = a `Surface` locomotion) leaves him at his SEAT and starts the crossing to `Embarkation.WaterSide` — the
-CE-321 column's point (`DismountPoint`, now with a side) on the side toward the disembark's `target` (none ⇒ the right side), at `WaterSurface.HeightAt` there; the
+CE-321 column's point (`DismountPoint`, now with a side) on the side toward the disembark's `target` (none ⇒ the right side), at the boat's water line (⭐ CE-3737: ⛔ was
+`WaterSurface.HeightAt` — a terrain read on the carrier's owner, which may be the brain, R-2037; the boat's z IS the water line, the muscle floats it); the
 walker's step plays it (`StepClimb`), then the swim rule (§9c) decides swim or wade. ⚠ As `Leave` does, the crossing starts only where his position is owned (the
 carrier's owner = the Muscle on a cluster, the same node). ⚠ Not yet: the crossing is not carried with a boat that MOVES during its 1.5 s (a stopped boat is the case);
 the "nearer bank" when no target is given (BW-2) — the right side instead. ✅ Rail `CarKinematicsSystemTests.CE3735_OutOfABoat_HeGoesOverTheSide_…`.
@@ -463,6 +464,12 @@ ordered to a point in the water (to swim, or to a boat) walks to the bank and in
 the water (`nav.FinalDestination` under water) — he wades in. A vehicle's request is not spliced. ⚠ The bank is the NEAREST walkable point — it may be a steep
 shore the man cannot climb out on (a climb link is LT's later work); the "nearest way out" by EQS (CE-13100) stays behaviors'. ✅ Rails
 `PathfindingSolverSystemTests.CE3736_…` (begin / end in the water, a vehicle unspliced) and `CarKinematicsSystemTests.CE3736_…` (ordered in, he swims to his point).
+
+⭐ **AS BUILT — CE-3737 (backend `2026-12-21`):** boarding a boat from the water: `Embarkation.TryEmbark` seats him as always (⛔ it reads no terrain: it runs on the carrier's
+owner, which may be the brain — R-2037, user `2026-12-21`: *"brain needs to ask the muscle about any terrain or cover or point on an entity"*); the MUSCLE's carry
+(`CarrySystem.SeatOne`, only where his position is owned) sees a man just seated in a boat who is still in the water more than `BoardFromWaterM` (1 m) from his seat and
+starts the `OverSide` crossing from there to the seat; it plays it with the ONE crossing step (`LinkTraversals.Advance`), retargeted to the seat each tick (the boat may
+move), then removes it and he sits. ✅ Rail `CarrySystemTests.CE3737_AboardFromTheWater_…` (red with the carry's water test dropped).
 
 **Feature scenarios** *(`scenarios/demos/naval/…`, on `coast`'s sandy beach — the bed 1 : 40, ≈ 1.2 m deep 48 m out; rows in the checks grammar, ⚠ = a cue to add)*
 
