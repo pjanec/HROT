@@ -666,6 +666,32 @@ namespace Fdp.Toolkit.Combat.Tests
             Assert.DoesNotContain(Impacts(), i => i.Kind == (byte)ImpactKind.Stop && i.Y < 11f);   // stopped by the wall: its burst draws
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-3744</c> (behaviors' NOTE_Behaviors_To_Backend_Grazing_Rocket_Under_The_Ground) — a round GRAZING into a RISE stops where it enters the slope: the ground rises at 5°
+        /// from y 50; a segment descending ~1° from (60, 45, 0.9) to (60, 85, 0.2) — its end under the rise, its start BELOW the ground at the end's xy (the old test's blind spot) — stops
+        /// at y ≈ 57.7 on the slope, a bullet and a warhead round alike. 🔴 Red-proof: the end-only test ⇒ it flies on inside the earth.
+        /// </summary>
+        [Fact]
+        public void CE3744_ARoundGrazingIntoARise_StopsOnTheSlope_NotInsideIt()
+        {
+            const int n = 121;
+            var h = new float[n * n];
+            for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) h[y * n + x] = MathF.Max(0f, (y - 50) * MathF.Tan(5f * MathF.PI / 180f));
+            _world.SetSingletonManaged(new Fdp.Toolkit.Terrain.TerrainWorld { Name = "rise", BoundsMin = Vector2.Zero, BoundsMax = new Vector2(120f),
+                                                                              Height = new Fdp.Toolkit.Terrain.TerrainHeightGrid(Vector2.Zero, 1f, n, n, h) });
+            var bullet = SpawnRound(new Vector3(60, 45, 0.9f), new Vector3(60, 85, 0.2f), damage: 25f, penetration: 5f);
+            var shell = SpawnRound(new Vector3(70, 45, 0.9f), new Vector3(70, 85, 0.2f), damage: 25f, penetration: 5f);
+            _world.GetComponentRW<BallisticProjectile>(shell).Warhead = WarheadRound.Area;
+            RunAndReadEvents();
+            foreach (var r in new[] { bullet, shell })
+            {
+                Assert.NotEqual(0u, _world.GetComponent<BallisticProjectile>(r).StoppedTick);
+                var at = _world.GetComponent<SimTransform>(r).Position;
+                Assert.InRange(at.Y, 56.5f, 59f);                                                        // on the slope's face, not 85 m in the earth
+                Assert.InRange(at.Z - MathF.Max(0f, (at.Y - 50f) * MathF.Tan(5f * MathF.PI / 180f)), -0.3f, 0.3f);   // at the ground there
+            }
+        }
+
         [Fact]
         public void R217_AConcreteWall_EndsTheSegmentAtTheWall_FreezesTheRound_AndRemovesItAfterTheGrace()
         {

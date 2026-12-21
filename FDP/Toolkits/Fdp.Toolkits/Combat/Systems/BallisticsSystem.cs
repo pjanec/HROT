@@ -301,23 +301,11 @@ namespace Fdp.Toolkit.Combat.Systems
                 bool groundStop = false;
                 if (terrain != null && (proj.Warhead & WarheadRound.Area) == 0 && proj.StoppedTick != (currentTick == 0 ? 1u : currentTick))
                 {
-                    float gz = terrain.GroundHeightAt(end.X, end.Y);
-                    // ⭐ CE-3594 (underground A2) — in a world with buried volumes the stop is the EARTH rule (InEarth): the round flies on where the ground lies inside a volume (a tunnel mouth, a room) and stops where it enters
-                    //   earth from air or from inside a volume (a tunnel's ceiling); ⛔ the old test needed the START above the ground at the END's xy, which a round fired from a trench never satisfied
-                    if (terrain.HasBuried)
+                    // ⭐ CE-3594 (underground A2) — the stop is the EARTH rule (InEarth): a round flies on where the ground lies inside a volume (a tunnel mouth, a room) and stops where it enters
+                    //   earth from air or from inside a volume (a tunnel's ceiling). ⭐⭐ CE-3744 — ONE rule for every world, along the WHOLE segment (IWorldQuery.GroundEntry, the terrain's ground
+                    //   trace): ⛔ the flat-world test compared the START with the ground at the END's xy, so a round grazing into a rise flew on inside the earth (📐 behaviors: a Hydra 128 m under)
+                    if (EarthEntry(terrain, proj.PreviousPosition, ref end))
                     {
-                        if (EarthEntry(terrain, proj.PreviousPosition, ref end))
-                        {
-                            proj.StoppedTick = currentTick == 0 ? 1u : currentTick;
-                            repo.GetComponentRW<SimTransform>(entity).Position = end;
-                            if (repo.HasComponent<SimVelocity>(entity)) repo.GetComponentRW<SimVelocity>(entity).Linear = System.Numerics.Vector3.Zero;
-                            groundStop = true;
-                        }
-                    }
-                    else if (end.Z < gz && proj.PreviousPosition.Z >= gz)
-                    {
-                        float t = (proj.PreviousPosition.Z - gz) / (proj.PreviousPosition.Z - end.Z);
-                        end = System.Numerics.Vector3.Lerp(proj.PreviousPosition, end, t);
                         proj.StoppedTick = currentTick == 0 ? 1u : currentTick;
                         repo.GetComponentRW<SimTransform>(entity).Position = end;
                         if (repo.HasComponent<SimVelocity>(entity)) repo.GetComponentRW<SimVelocity>(entity).Linear = System.Numerics.Vector3.Zero;
@@ -353,12 +341,11 @@ namespace Fdp.Toolkit.Combat.Systems
                 //   LANDS and waits. Its last raycast still goes out (a unit in the way is struck first — a contact burst).
                 if ((proj.Warhead & WarheadRound.Area) != 0)
                 {
-                    // ⚠ the ground under the round's end (TH-D will make this a real ground trace — the ground is not flat, R-248)
-                    float groundZ = terrain?.GroundHeightAt(end.X, end.Y) ?? 0f;
+                    // ⭐ CE-3744 — the ground along the WHOLE segment (the terrain's ground trace; ⛔ was the ground under the end only — "TH-D will make this a real ground trace"); with no world, flat ground at 0
                     bool stoppedHere = proj.StoppedTick == (currentTick == 0 ? 1u : currentTick);
-                    if (!stoppedHere && terrain != null && terrain.HasBuried)
+                    if (!stoppedHere && terrain != null)
                     {
-                        if (EarthEntry(terrain, proj.PreviousPosition, ref end))   // ⭐ CE-3594 — a warhead round meets earth, not the ground's height, where there are buried volumes
+                        if (EarthEntry(terrain, proj.PreviousPosition, ref end))   // ⭐ CE-3594 — a warhead round meets earth, not the ground's height
                         {
                             proj.StoppedTick = currentTick == 0 ? 1u : currentTick;
                             repo.GetComponentRW<SimTransform>(entity).Position = end;
@@ -366,9 +353,9 @@ namespace Fdp.Toolkit.Combat.Systems
                             stoppedHere = true;
                         }
                     }
-                    else if (!stoppedHere && end.Z < groundZ && proj.PreviousPosition.Z >= groundZ)
+                    else if (!stoppedHere && end.Z < 0f && proj.PreviousPosition.Z >= 0f)
                     {
-                        float t = (proj.PreviousPosition.Z - groundZ) / (proj.PreviousPosition.Z - end.Z);
+                        float t = proj.PreviousPosition.Z / (proj.PreviousPosition.Z - end.Z);
                         end = System.Numerics.Vector3.Lerp(proj.PreviousPosition, end, t);
                         proj.StoppedTick = currentTick == 0 ? 1u : currentTick;
                         ref var at = ref repo.GetComponentRW<SimTransform>(entity);
@@ -669,10 +656,8 @@ namespace Fdp.Toolkit.Combat.Systems
         private static bool EarthEntry(Fdp.Toolkit.World.IWorldQuery w, Fdp.Core.WorldPoint prev, ref Fdp.Core.WorldPoint end)
         {
             System.Numerics.Vector3 pv = prev, ev = end;
-            if (!w.InEarth(ev) || w.InEarth(pv)) return false;
-            var lo = pv; var hi = ev;
-            for (int i = 0; i < 12; i++) { var mid = (lo + hi) * 0.5f; if (w.InEarth(mid)) hi = mid; else lo = mid; }
-            end = lo;   // the last point before the earth (WorldPoint takes the vector)
+            if (!w.GroundEntry(pv, ev, out float t)) return false;   // ⭐ CE-3744 — anywhere on the segment (the one ground trace)
+            end = System.Numerics.Vector3.Lerp(pv, ev, t);            // where it enters the earth (WorldPoint takes the vector)
             return true;
         }
     }
