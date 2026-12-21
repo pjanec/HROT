@@ -55,6 +55,15 @@ namespace Fdp.Toolkit.Motion
         /// come from its <paramref name="airframe"/> (the brain turns its malfunctions into it — the muscle never reads a malfunction, marksmanship §26).
         /// </summary>
         public static RadioLink Of(EntityRepository w, Entity drone, Vector3 at, Vector3? station, float rangeM, in AirframeCondition airframe, Fdp.Toolkit.World.IWorldQuery? world)
+            => Of(w, drone, at, station, rangeM, in airframe, world, Fdp.Toolkit.Tkb.Domain.DroneLinkSource.Hq);
+
+        /// <summary>
+        /// ⭐ <c>CE-13083</c> (Drone_War §14.3 DW-24) — the same, by the control model's LINK SOURCE: <c>Hq</c> — the station as above; <c>Relay</c> — the station or the best
+        /// relay of its side, whichever gives the better signal, the walls and the ground then counted to THAT end; <c>Satellite</c> — full everywhere, no walls, no ground, cut
+        /// only by a satcom jammer. Every source still needs a standing controller (<paramref name="station"/> null ⇒ lost): a satellite link ends at somebody.
+        /// </summary>
+        public static RadioLink Of(EntityRepository w, Entity drone, Vector3 at, Vector3? station, float rangeM, in AirframeCondition airframe, Fdp.Toolkit.World.IWorldQuery? world,
+                                   Fdp.Toolkit.Tkb.Domain.DroneLinkSource source)
         {
             var r = new RadioLink { GpsSats = airframe.GpsLost != 0 ? (byte)0 : RemoteLinks.GpsSatsHealthy };
             if (station is not { } st) { r.Lost = 1; return r; }
@@ -62,9 +71,15 @@ namespace Fdp.Toolkit.Motion
             float q = RemoteLinks.Quality(Vector3.Distance(at, s), rangeM);
             // ⭐ a drone a DEVICE flies (the trainee's) is ALWAYS radio — the fibre share is the AI drones' (SD-S2c D-106: "a radio link, not the AI's optical fibre", red-proved)
             bool fibre = Fdp.Toolkit.Behavior.Devices.ControlledBy.Of(w, drone).IsNull && DroneJamming.IsFibre(w, drone);
-            if (!fibre)
+            if (!fibre && source == Fdp.Toolkit.Tkb.Domain.DroneLinkSource.Satellite)
             {
-                r.Jammed = DroneJamming.InBubble(w, drone, at) ? (byte)1 : (byte)0;
+                q = 1f;   // the sky is everywhere: no range, no walls, no ground
+                r.Jammed = DroneJamming.InBubble(w, drone, at, satellite: true) ? (byte)1 : (byte)0;
+            }
+            else if (!fibre)
+            {
+                if (source == Fdp.Toolkit.Tkb.Domain.DroneLinkSource.Relay && DroneJamming.BestRelay(w, drone, at, out var mast, out float rq) && rq > q) { q = rq; s = mast; }
+                r.Jammed = DroneJamming.InBubble(w, drone, at, satellite: false) ? (byte)1 : (byte)0;
                 if (world is Fdp.Toolkit.Terrain.TerrainWorldQuery tq && q > 0f)
                 {
                     var fire = t_fire ??= new List<Fdp.Toolkit.Terrain.TerrainWorld.FireCrossing>(16);
@@ -129,8 +144,34 @@ namespace Fdp.Toolkit.Motion
             var (_, at) = DroneHqs.StationOf(repo, drone);
             var airframe = repo.IsComponentTypeRegistered<AirframeCondition>() && repo.HasComponent<AirframeCondition>(drone)
                 ? repo.GetComponentRO<AirframeCondition>(drone) : AirframeCondition.Healthy;
-            var r = RadioLinks.Of(repo, drone, repo.GetComponentRO<SimTransform>(drone).Position, at, RemoteLinks.RangeOf(repo, drone), in airframe, world);
+            var control = DroneControls.Of(repo, drone);   // ⭐ CE-13083 — the link source and range are the control model's
+            float range = control.LinkRangeM > 0f ? control.LinkRangeM : RemoteLinks.RangeOf(repo, drone);
+            var r = RadioLinks.Of(repo, drone, repo.GetComponentRO<SimTransform>(drone).Position, at, range, in airframe, world, control.LinkSource);
             RadioLinks.Write(repo, drone, in r);
+        }
+    }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-13083</c> (Drone_War §14.2 / DW-23) — THE control model of a drone: its HQ type's <see cref="Fdp.Toolkit.Tkb.Domain.DroneControlDto"/> (the controller decides the
+    /// link), else its own type's, else <see cref="Fdp.Toolkit.Tkb.Domain.DroneControlDto.Default"/> (piloted from its HQ). The radio model, the strike play's seats and its
+    /// link-loss policy, and the dive's recognition all read THIS — the three modes differ only in its values. No allocation (the TKB's own record is returned).
+    /// </summary>
+    public static class DroneControls
+    {
+        public static Fdp.Toolkit.Tkb.Domain.DroneControlDto Of(EntityRepository w, Entity drone)
+        {
+            var hq = DroneHqs.HqOf(w, drone);
+            return OfType(w, hq) ?? OfType(w, drone) ?? Fdp.Toolkit.Tkb.Domain.DroneControlDto.Default;
+        }
+
+        /// <summary>The control model <paramref name="e"/>'s own TKB type carries, or null.</summary>
+        public static Fdp.Toolkit.Tkb.Domain.DroneControlDto? OfType(EntityRepository w, Entity e)
+        {
+            if (e.IsNull || !w.IsAlive(e) || !w.IsComponentTypeRegistered<Fdp.Toolkit.Replication.Components.TkbIdentity>()
+                || !w.HasComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>(e) || !w.HasSingletonManaged<Fdp.Interfaces.ITkbDatabase>()) return null;
+            var db = w.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>();
+            return db != null && db.TryGetByType((long)w.GetComponentRO<Fdp.Toolkit.Replication.Components.TkbIdentity>(e).TkbType, out var t)
+                ? t?.GetDescriptor<Fdp.Toolkit.Tkb.Domain.DroneControlDto>() : null;
         }
     }
 }

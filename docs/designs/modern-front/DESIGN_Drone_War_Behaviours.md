@@ -868,6 +868,20 @@ classDiagram
 *What the picture shows that prose hid: the ONLY new logic boxes are the play and the pure attack plan; the mode lives in one data box that three
 existing seams read.*
 
+#### 14.4a AS BUILT — CE-13083 the control model *(backend `2026-12-21`)*
+
+| design said | built | why |
+|---|---|---|
+| `DroneControlDto` on the HQ type and the drone type | `Gen.DroneControl`: `Mode` (Piloted · Supervised · Autonomous) · `Seats` (0 = no limit) · `LinkSource` (Hq · Relay · Satellite) · `LinkRangeM` (0 = the drone's own) · `ReactionDelayS` 0.4 · `CommitDelayS` 0.7 · `LatencyS` · `OnLinkLost` (Failsafe · LastTaskThenHome · Continue) · `LastTaskSeconds` 30 · `Recognition` (Pilot · Onboard) · `ConfusionChance`. ONE reader, `DroneControls.Of(drone)`: the HQ type's, else the drone type's, else `Default` (piloted from its HQ) | the controller decides the link; a drone type still carries its onboard abilities |
+| "`RemoteLinks.Of` takes its station point and range from it" | ⛔ SUPERSEDED by CE-13077 — the radio is the MUSCLE's `RadioLinks.Of`; it now takes the link SOURCE and range from the control model (`RadioLinkSystem.Update`) | the brain computes no radio (R-4) |
+| a satellite: everywhere, a latency, jammed only by a satcom / GNSS jammer | quality 1 at any range, no walls, no ground; cut only by a jammer whose `JammerDto.Satcom` is true (and an ordinary jammer never cuts it); `LatencyS` is data for the readers | the sky is everywhere; ⚠ a drone indoors still links by satellite — a roof is not modelled |
+| a relay | `Electronic.RadioRelay` (`RadioRelayDto.RangeM`) on a type; the drone links to its HQ or the best relay of its side, whichever is better, and the walls and the ground are counted to THAT end. Relays are indexed in `DroneJamming`'s one pass over the typed entities | ⚠ the relay's own link to the HQ is assumed (a mast, a satcom terminal) |
+| — | the drone team post: `Piloted`, 3 seats | DW-22 |
+| the link-loss policy, the seats, the recognition | data only — read by behaviors' strike play (CE-13085) and swarm (CE-13089); ⚠ no AI drone reads `RadioLink.Lost` yet (only the trainee's pilot) | the play is behaviors' |
+
+Rails: `RadioLinkSystemTests.CE13083_*` (the model's precedence; a satellite link 50 km out, cut only by a satcom jammer, a radio drone untouched by one; a relay
+extends the link, an enemy relay does not; 0 B on the relay path).
+
 ### 14.5 The strike, end to end
 
 ```mermaid

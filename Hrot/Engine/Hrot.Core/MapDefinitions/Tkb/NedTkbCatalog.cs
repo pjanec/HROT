@@ -2290,6 +2290,8 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithBehavior(type)
                 .WithDisType(type, Hrot.Core.Tkb.BuiltInDisTypes.Of(type));
             tkbDb.GetByType(type)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.DroneHqDto());
+            // ⭐ CE-13083 (Drone_War §14.3 DW-22 / DW-23) — its CONTROL MODEL: piloted, three pilot seats, the link from the post, a pilot's 0.4 s + 0.7 s (R-4420), the failsafe on loss
+            tkbDb.GetByType(type)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.DroneControlDto { Mode = Fdp.Toolkit.Tkb.Domain.DroneControlMode.Piloted, Seats = 3 });
             // ⭐ CE-13088 (Drone_War §14.10 DW-27) — its STOCK: drones as ammunition, launched as a strike group per request (⚠ design values: six FPVs, two recon)
             tkbDb.GetByType(type)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.DroneStockDto
             {
