@@ -1,6 +1,7 @@
 <!--STATUS
-state: LIVE
+state: SUPERSEDED
 updated: 2026-12-21
+superseded-by: backend CE-3770 (the same fix + EverySystemDeclaresItsTickModeTests over Fdp.Toolkits); merged into behaviors at the merge after cd37f56424
 current-answer: all
 related-designs:
   - ../../designs/modern-front/DESIGN_Drone_War_Behaviours.md — §13.9b the radio (CE-13077)
