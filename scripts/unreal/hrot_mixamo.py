@@ -1,6 +1,6 @@
 """hrot_mixamo.py — runs in the Unreal editor COMMANDLET (CE-4651, U-16): Mixamo animations onto the UE5 mannequin.
 
-    UnrealEditor-Cmd <project> -run=pythonscript -script=<this> -nullrhi      HROT_MIXAMO_JOB = { "folder", "out" }
+    UnrealEditor-Cmd <project> -run=pythonscript -script=<this> -nullrhi      HROT_MIXAMO_JOB = { "folder", "out" [, "mesh": an existing Mixamo mesh (a later batch), "retargetedDest": its own folder] }
 
 1. imports every Mixamo FBX of `folder` (downloaded WITH skin): the first one with its mesh (the Mixamo skeleton, /Game/Mixamo/Mesh),
    every one as an animation on that skeleton (/Game/Mixamo/Anims) — the legacy FBX importer (Interchange off for the run)
@@ -46,10 +46,13 @@ def main():
     unreal.SystemLibrary.execute_console_command(None, "Interchange.FeatureFlags.Import.FBX false")   # the legacy importer's options
     files = sorted(glob.glob(os.path.join(JOB["folder"], "*.fbx")))
     if not files: raise RuntimeError("no FBX in " + JOB["folder"])
-    # 1. the mesh + skeleton from the first file
-    first = import_fbx(files[0], "/Game/Mixamo/Mesh", True)
-    log(f"mesh import: {first}")
-    mesh = next((unreal.load_asset(p) for p in first if isinstance(unreal.load_asset(p), unreal.SkeletalMesh)), None)
+    # 1. the mesh + skeleton from the first file - or (U-42) a later batch onto the EXISTING Mixamo mesh (JOB "mesh"): nothing re-imported
+    if JOB.get("mesh"):
+        mesh = unreal.load_asset(JOB["mesh"]); log(f"mesh: the existing {JOB['mesh']}")
+    else:
+        first = import_fbx(files[0], "/Game/Mixamo/Mesh", True)
+        log(f"mesh import: {first}")
+        mesh = next((unreal.load_asset(p) for p in first if isinstance(unreal.load_asset(p), unreal.SkeletalMesh)), None)
     if mesh is None: raise RuntimeError("no skeletal mesh imported from " + files[0])
     skel = mesh.get_editor_property("skeleton")
     anims = []
@@ -93,13 +96,14 @@ def main():
     except Exception as e: log(f"auto_align_bones arms: {e}")
     EAL.save_loaded_asset(rig); EAL.save_loaded_asset(rtg)
     # 4. retarget every animation onto SKM_Manny
-    if EAL.does_directory_exist("/Game/Mixamo/Retargeted"):   # regenerate (the batch retarget does not overwrite)
-        EAL.delete_directory("/Game/Mixamo/Retargeted")
+    dest = JOB.get("retargetedDest", "/Game/Mixamo/Retargeted")   # U-42: a later batch into its own folder - the earlier clips stay
+    if not JOB.get("retargetedDest") and EAL.does_directory_exist(dest):   # regenerate (the batch retarget does not overwrite)
+        EAL.delete_directory(dest)
     data = [unreal.EditorAssetLibrary.find_asset_data(p) for p in anims]
     try:
         res = unreal.IKRetargetBatchOperation.duplicate_and_retarget(
             assets_to_retarget=data, source_mesh=mesh, target_mesh=manny, ik_retarget_asset=rtg, search="", replace="",
-            prefix="RTG_", suffix="", target_path="/Game/Mixamo/Retargeted", include_referenced_assets=False)
+            prefix="RTG_", suffix="", target_path=dest, include_referenced_assets=False)
     except TypeError:
         log("duplicate_and_retarget signature: " + (unreal.IKRetargetBatchOperation.duplicate_and_retarget.__doc__ or "?"))
         raise
