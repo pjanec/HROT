@@ -27,8 +27,9 @@ need decision, record that, skip that item and go to the next one. Enable the us
 | 8 | CE-13044 the hand jammer | queued |
 | 9 | CE-13067 the two robot types | queued |
 | 10 | CE-13068 remote control for a ground robot (now widens `RadioLink` / the muscle battery) | queued |
-| 11 | behaviors' NOTE Grazing_Rocket_Under_The_Ground — the ground stop tests the segment | queued |
+| 11 | behaviors' NOTE Grazing_Rocket_Under_The_Ground — the ground stop tests the segment | ✅ already CE-3744 (`6162f4ab11`) |
 | 12 | found: `EntityClassTableTests.CE2138` red since CE-13094 — the four boats (DIS categories 7, 11, 84) resolve to no class path | queued (mine; red at `f9f9c8ca0e` too) |
+| 13 | found: CE-3770 — every node refused to boot (`RadioLinkSystem` had no `[TickMode]`, CE-13077) | ✅ (this commit) — NOTE to behaviors (merged the broken commit) |
 
 ⭐⭐ `2026-12-20` OVERNIGHT (user: *"Do your items one by one, work autonomously overnight, Decide whether to merge to jump detector or retire, prefer unified solution"*). Self-wake-up re-enabled (`trig_01Tiv57vi46ehyxagfrY9one`, hourly :09). Queue, in order — design: [DESIGN_Link_Traversal §5](../../designs/motion-models/DESIGN_Link_Traversal.md), [PLAN_Buried_And_Moving_Buildings §2](../../designs/underground/PLAN_Buried_And_Moving_Buildings.md):
 

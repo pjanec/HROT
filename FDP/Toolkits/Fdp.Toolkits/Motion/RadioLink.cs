@@ -124,6 +124,7 @@ namespace Fdp.Toolkit.Motion
     /// Registered by the motion node's pack after the air motion (the pose of THIS frame).
     /// </summary>
     [UpdateInPhase(SystemPhase.PostSimulation)]
+    [TickMode(TickPolicy.WhenTimeAdvances)]   // ⭐ CE-3770 — the poses it reads move only when time does (the battery's policy); ⛔ without it every node refused to boot
     public sealed class RadioLinkSystem : IEcsModuleSystem
     {
         private EntityQuery? _drones;
