@@ -847,6 +847,7 @@ public sealed class EntityTypeCatalogTests
         8824 Barrel, sand-filled | dis 5.1.0.5.54.0.2 | family Unknown | folder Cultural Feature/Land/Obstacle | icon -
         8825 Assault bridge | dis 5.1.0.1.11.0.0 | family LaidAssaultBridge | folder Cultural Feature/Land/Bridge | icon -
         8826 Floating bridge | dis 5.1.0.1.12.0.0 | family LaidFloatingBridge | folder Cultural Feature/Land/Bridge | icon -
+        8827 Ladder | dis 5.1.0.5.201.0.0 | family Unknown | folder Cultural Feature/Land/Obstacle | icon -
         8830 Minefield | dis 5.1.0.5.11.0.0 | family Unknown | folder Cultural Feature/Land/Obstacle | icon -
         8840 Air Arena | dis - | family Unknown | folder Other | icon -
         8841 Ambience Layer | dis - | family Unknown | folder Other | icon -

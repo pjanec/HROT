@@ -417,6 +417,11 @@ namespace Fdp.Toolkit.Terrain
                                 // ⭐ CE-4369 (R-4190) — a wood's trees per hectare and canopy height; the defaults where absent
                                 Density = props["density"] is JsonNode dn ? ReadFloat(dn, where + ".density") : TerrainWoods.DefaultDensity,
                                 Canopy = props["canopy"] is JsonNode cn ? ReadFloat(cn, where + ".canopy") : TerrainWoods.DefaultCanopy,
+                                // ⭐ CE-13092 (DESIGN_Water_And_Boats §3a) — a water body's kind, its stored level, an authored depth / slope
+                                WaterKind = type == TerrainSurfaceType.Water ? WaterBed.KindOf((string?)props["water"], (string?)props["label"]) : null,
+                                WaterLevel = type == TerrainSurfaceType.Water && props["level"] is JsonNode lv ? ReadFloat(lv, where + ".level") : float.NaN,
+                                WaterDepth = type == TerrainSurfaceType.Water && props["depth"] is JsonNode dp ? ReadFloat(dp, where + ".depth") : float.NaN,
+                                WaterSlope = type == TerrainSurfaceType.Water && props["slope"] is JsonNode sl ? ReadFloat(sl, where + ".slope") : float.NaN,
                             });
                         }
                         break;

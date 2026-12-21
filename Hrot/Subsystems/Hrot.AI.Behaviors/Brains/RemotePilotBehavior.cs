@@ -99,13 +99,10 @@ namespace Hrot.AI.Behaviors.Brains
             var station = ControlledBy.Of(world, self);
             st.Station = station;
             RemoteControl rc = default;
-            Vector3? stationAt = null;
             if (!station.IsNull && world.IsAlive(station) && world.IsComponentTypeRegistered<RemoteControl>() && world.HasComponent<RemoteControl>(station))
-            {
                 rc = world.GetComponentRO<RemoteControl>(station);
-                // the radio is where the station is (its SimTransform — placed at its carrier's station each frame; its look offset is centimetres)
-                if (rc.Mode != RemoteMode.Off && world.HasComponent<SimTransform>(station)) stationAt = world.GetComponentRO<SimTransform>(station).Position;
-            }
+            // ⭐ CE-13027 (Drone_War §12.2) — the radio's end from the ONE station rule: the device (where it is, none while it is off), else the drone's HQ
+            var stationAt = Fdp.Toolkit.Motion.DroneHqs.StationOf(world, self).At;
             // ⭐ CE-2509 (drone §10.2, MF-3) — its own malfunctions, read once: the link and GPS kinds act in THIS tick, the motor and gust kinds become its airframe condition
             var faults = Fdp.Toolkit.Malfunctions.DroneMalfunctions.Of(world, self, at);
             var link = RemoteLinks.Of(world, self, at, stationAt, st.RangeM, faults.LinkFault);
@@ -163,10 +160,7 @@ namespace Hrot.AI.Behaviors.Brains
         }
 
         /// <summary>The drone type's radio link (<see cref="RemoteLinkDto"/>), or null (a type with none: the defaults).</summary>
-        public static RemoteLinkDto? LinkOf(EntityRepository world, Entity self)
-            => world.IsComponentTypeRegistered<TkbIdentity>() && world.HasComponent<TkbIdentity>(self) && world.HasSingletonManaged<ITkbDatabase>()
-               && world.GetSingletonManaged<ITkbDatabase>() is { } db && db.TryGetByType((long)world.GetComponentRO<TkbIdentity>(self).TkbType, out var t)
-                ? t?.GetDescriptor<RemoteLinkDto>() : null;
+        public static RemoteLinkDto? LinkOf(EntityRepository world, Entity self) => RemoteLinks.LinkOf(world, self);   // ⭐ CE-13027 — the one read, shared with the AI drones
 
         /// <summary>The phase a command asks for: FLY from the ground takes off (the launch point and heading noted), in the air flies the sticks.</summary>
         private static PilotPhase PhaseFor(RemoteMode mode, ref RemotePilotState st, Vector3 at, float heading, bool onGround, PilotPhase otherwise)

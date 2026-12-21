@@ -85,7 +85,9 @@ public sealed class TerrainLoadStep : ILoadPartProvider
         //    present or genuinely absent. 📄 docs/DESIGN_Cluster_Load_Phase.md §7.3 ④.
         // ⭐ O-4 (CE-4415) — the scenario's terrain overlay, staged beside the terrain by its content hash; a hash named but no folder found is a broken deployment, like a missing terrain
         string? overlayFolder = null;
-        string? overlayHash = context.IsReplayWorld ? context.OverlayHash : ScenarioTerrainName.ReadOverlayHash(_stagingRoot);
+        string? overlayHash = context.IsReplayWorld ? context.OverlayHash
+            : _residency.FeaturesFromLiveOverlay ? null   // ⭐ CE-3731 (B-3) — the editor's features come from its live overlay: never merged twice
+            : ScenarioTerrainName.ReadOverlayHash(_stagingRoot);
         // ⭐ CE-11025 — a replay's additions missing on this machine: the base terrain, with a warning (as the Replay Browser does, CE-4420 O-8) —
         //   the recording still plays; ⛔ a LIVE load stays strict below (a broken deployment)
         if (context.IsReplayWorld && !string.IsNullOrWhiteSpace(requested) && !string.IsNullOrEmpty(overlayHash)
@@ -102,6 +104,8 @@ public sealed class TerrainLoadStep : ILoadPartProvider
         // ⭐ CE-11071 — the run's variant (the same arg every node's scenario load reads): overlay features that variant leaves out are not merged
         //   (a replay's context carries the recording's args when it has them; none ⇒ variant 0, every feature)
         int variant = Fdp.Toolkit.Scenario.ScenarioVariants.VariantOf(context.ScenarioArgsJson);
+        // ⭐ CE-3731 — which terrain and which overlay this node loads, and from which staging root (📐 a node that silently loaded the base without its overlay was found only by probing its world)
+        Fdp.Core.Logging.FdpLog<TerrainLoadStep>.Info($"[Terrain] load: terrain '{requested}', overlay {overlayHash ?? "none"}, staging '{_stagingRoot}'.");
         var staged = _residency.Prepare(requested, overlayFolder, variant);
         if (staged.HasWork)
             lock (_stagedGate) _staged[context.TransactionId] = staged;

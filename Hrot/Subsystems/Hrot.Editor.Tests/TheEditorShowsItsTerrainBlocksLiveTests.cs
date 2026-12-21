@@ -20,6 +20,8 @@ public sealed class TheEditorShowsItsTerrainBlocksLiveTests
             editor.Initialize(new SubsystemConfig { Headless = true });
             var bake = editor.EntityCreation!.ObstacleBakeSystem;
             Assert.NotNull(bake.LiveOverlay);
+            // ⭐ CE-3731 (B-3) — and its load merges NO compiled overlay (the live one already shows the features; both = every trench / house twice). 🔴 Red-proof: drop the flag in BuildOrchestration.
+            Assert.True(editor.TerrainResidency!.FeaturesFromLiveOverlay);
         }
         finally { editor.Shutdown(); }
     }

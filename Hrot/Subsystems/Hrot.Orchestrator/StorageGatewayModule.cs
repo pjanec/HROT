@@ -431,6 +431,7 @@ public sealed class StorageGatewayModule
         // ⭐ O-4 (CE-4415) — the scenario's terrain overlay folder, if it has one: it travels beside the terrain, keyed by its content hash
         var overlayDir = Path.Combine(sourceDir, OverlayFolderName);
         var overlayHeader = Path.Combine(overlayDir, Fdp.Toolkit.Terrain.TerrainOverlayHeader.FileName);
+        if (artifactNames.Any && scenarioFileFrom == null && !File.Exists(overlayHeader)) CompileMissingOverlay(sourceDir, scenarioId, nasBasePath);
         if (artifactNames.Any && File.Exists(overlayHeader))
         {
             var hash = Fdp.Toolkit.Terrain.TerrainOverlayHeader.Parse(File.ReadAllText(overlayHeader), overlayHeader).ContentHash;
@@ -755,6 +756,31 @@ public sealed class StorageGatewayModule
 
     /// <summary>⭐ O-4 — the folder beside a scenario's files holding its compiled terrain overlay.</summary>
     public const string OverlayFolderName = "terrain-overlay";
+
+    /// <summary>
+    /// ⭐⭐ CE-3731 — a scenario that reached the NAS WITHOUT a save (the dev seed from git — <c>**/terrain-overlay/</c> is never committed, O-6 — or a file copied in by
+    /// hand) has terrain blocks / features but no compiled overlay, so every node loaded the BASE terrain only: its houses and ladders existed on no node (📐 measured:
+    /// <c>lt-ladder-roof</c> on <c>--mode all</c>, <c>GET /terrain/levels</c> at the ladder-house = the ground alone on every perspective). The load compiles it here,
+    /// once, through THE ONE compile (<see cref="StorageProcessManager.CompileOverlay"/> — the save's), so the nodes get it as if it had been saved.
+    /// ⭐ WITHOUT the navtile bake (📐 the bake is ~20 s on city-battle and every editor load passes through here — the editor tier's loads stalled past 30 s): the expansion alone
+    /// is ~0.1 s (T-6), and a node bakes the touched tiles at load, as for any overlay with no <c>navtiles/</c>. No blocks ⇒ the compile writes nothing (cheap). ⚠ A failure is LOGGED and the load goes on with the base terrain, as before.
+    /// </summary>
+    private static void CompileMissingOverlay(string sourceDir, string scenarioId, string nasBasePath)
+    {
+        var file = Path.Combine(sourceDir, ContentLayout.ScenarioFileName);
+        if (!File.Exists(file)) return;
+        try
+        {
+            if (System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(file)) is not System.Text.Json.Nodes.JsonObject canonical) return;
+            var r = StorageProcessManager.CompileOverlay(canonical, sourceDir, scenarioId, nasBasePath, bakeNavtiles: false);
+            if (r.Wrote)
+                FdpLog<StorageGatewayModule>.Info($"[Gateway] PrefetchScenario: '{scenarioId}' had terrain blocks / features but no compiled overlay — compiled it now ({r.Houses} house(s)).");
+        }
+        catch (Exception ex) when (ex is IOException or System.Text.Json.JsonException or InvalidOperationException or ArgumentException or InvalidCastException or UnauthorizedAccessException)
+        {
+            FdpLog<StorageGatewayModule>.Error("[Gateway] PrefetchScenario: could not compile the missing terrain overlay of '{0}' — the nodes load the base terrain only: {1}", scenarioId, ex.Message);
+        }
+    }
 
     /// <summary>The header file the node-side terrain reader opens. ⛔ One definition of the name.</summary>
     public const string StagedScenarioHeaderFileName = "ScenarioHeader.json";

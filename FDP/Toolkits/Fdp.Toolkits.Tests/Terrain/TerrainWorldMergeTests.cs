@@ -1125,6 +1125,36 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.Contains(layout.Portals, p => p.Kind == BuildingPortalKind.Door && (p.RoomA == -1 || p.RoomB == -1));   // … with a doorway
         }
 
+        /// <summary>
+        /// ⭐⭐ CE-13106 — the walker's slot rescue (VT-14, <see cref="CarKinem.Systems.CarKinematicsSystem.TrySlotRescue"/>) does NOT take a man off the side dugout's
+        /// notch steps: they are built floors 0.35 / 0.70 m under the boards inside the V, not the V's ground; a step from the boards into the SLOT (the V's ground beside
+        /// them) is still rescued. 🔴 Red-proofs: drop the on-the-ground guard ⇒ the notch step is "rescued"; drop the room-air probe ⇒ the step's EDGE is (📐 the as-measured landing, front-side-dugout row (1) red).
+        /// </summary>
+        [Fact]
+        public void CE13106_TheSlotRescue_LeavesAManOnTheSideDugoutsSteps_ButStillCatchesADropIntoTheSlot()
+        {
+            const float ground = 2f;
+            var w = TrenchWithSideDugout(ground, 0f);
+            var q = Fdp.Toolkit.Terrain.TerrainWorldQuery.For(w);
+            float boards = ground - DitchPresets.BoardDepth;
+            var steps = w.Buried.OrderBy(v => v.Min.Y).Take(2).ToArray();
+            foreach (var step in steps)
+            {
+                float midX = (step.Min.X + step.Max.X) * 0.5f;
+                // the centre AND the trench-side EDGE (📐 front-side-dugout: he steps onto the first step at its edge, y 100.52, where the V's floor is only ~0.1 under it)
+                foreach (var c in new[] { new Vector2(midX, (step.Min.Y + step.Max.Y) * 0.5f), new Vector2(midX - 0.3f, step.Min.Y + 0.03f), new Vector2(midX + 0.3f, step.Min.Y + 0.03f) })
+                {
+                    Assert.True(Fdp.Toolkit.Terrain.FightingPositions.TryBoardPoint(w, c, out _), $"{step.Label} at {c}: the step lies inside the V (the rescue's reach)");
+                    Assert.False(global::CarKinem.Systems.CarKinematicsSystem.TrySlotRescue(w, q, c, boards, step.FloorZ, out _), $"{step.Label} at {c}: a man going down the dugout's step is not lifted back");
+                }
+            }
+            var slot = new Vector2(15f, DitchPresets.BoardWidth * 0.5f + 0.02f);
+            float slotZ = w.GroundHeightAt(slot.X, slot.Y);
+            Assert.True(slotZ < boards - 0.25f, "the fixture's slot lies under the boards' level");
+            Assert.True(global::CarKinem.Systems.CarKinematicsSystem.TrySlotRescue(w, q, slot, boards, slotZ, out var onBoards), "a drop into the slot is still rescued");
+            Assert.Equal(boards, onBoards.Z, 2);
+        }
+
         /// <summary>⭐ CE-3705 — a side dugout ANYWHERE has all seven volumes and its route: off the origin and turned (📐 city-battle's dugout at y 100.5 lost both notch steps — the earth-cover sampling's fixed 0.5 m lattice put no sample in a
         /// 0.25 m tread there, so it got no volume, silently, while the rails at the origin passed). 🔴 Red-proof: the old lattice (min + 0.25, every 0.5) ⇒ fewer volumes at an offset.</summary>
         [Theory]

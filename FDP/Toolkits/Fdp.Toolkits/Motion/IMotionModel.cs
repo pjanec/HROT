@@ -19,6 +19,11 @@ namespace Fdp.Toolkit.Motion
         /// <summary>⭐ Air Ops slice 2 — the terrain the body flies over (null ⇒ flat ground at 0): heights for a route, and the
         /// ground a landing sets down on.</summary>
         public Fdp.Toolkit.World.IWorldQuery? Terrain;
+        /// <summary>⭐ <c>CE-13094</c> part 2 (NV-3, NV-5) — the water a surface body floats on: the terrain's water bodies (null ⇒ no water), the
+        /// global sea state and the sim time (s) the wave term is evaluated at (<c>WaterSurface.HeightAt</c>). Set by <c>NavalMotionSystem</c>.</summary>
+        public Fdp.Toolkit.Terrain.TerrainWorld? Water;
+        public Fdp.Toolkit.Terrain.SeaState Sea;
+        public double Time;
 
         /// <summary>The ground height under (x, y).</summary>
         public readonly float Ground(float x, float y) => Terrain?.GroundHeightAt(x, y) ?? 0f;
@@ -30,6 +35,9 @@ namespace Fdp.Toolkit.Motion
             Transform = ref transform;
             Velocity = ref velocity;
             Terrain = null;
+            Water = null;
+            Sea = default;
+            Time = 0d;
         }
     }
 
@@ -62,6 +70,7 @@ namespace Fdp.Toolkit.Motion
         private static readonly IMotionModel Rope = new RopeSlideModel();          // ⭐ airborne insertion B-2
         private static readonly IMotionModel Parachute = new ParachuteModel();     // ⭐ airborne insertion B-2
         private static readonly IMotionModel Bird = new BirdFlightModel();         // ⭐ CE-4623 AB-2 (AR-2) — a bird, never an aircraft
+        private static readonly IMotionModel Boat = new NavalMotionModel();        // ⭐ CE-13094 part 2 (NV-8) — a surface vessel
 
         /// <summary>The model of <paramref name="c"/>; null for a ground class (CarKinematics moves it in v1).</summary>
         /// <exception cref="NotSupportedException">a class whose model is not built yet.</exception>
@@ -72,10 +81,11 @@ namespace Fdp.Toolkit.Motion
             LocomotionClass.Rope => Rope,
             LocomotionClass.Parachute => Parachute,
             LocomotionClass.Bird => Bird,
+            LocomotionClass.Surface => Boat,
             // ⭐ CE-4623 AB-2 — a Quadruped is a GROUND body: CarKinematics moves it (its own preset, VehicleClass.Quadruped)
             LocomotionClass.Pedestrian or LocomotionClass.Wheeled or LocomotionClass.Tracked or LocomotionClass.Quadruped or LocomotionClass.Unknown => null,
             _ => throw new NotSupportedException(
-                $"no motion model for {c} yet (DESIGN_Motion_Domains.md MD-H: FixedWing / Surface / Amphibious are table rows until built)"),
+                $"no motion model for {c} yet (DESIGN_Motion_Domains.md MD-H: Amphibious is a table row until built)"),
         };
     }
 }

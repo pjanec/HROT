@@ -69,12 +69,18 @@ namespace Fdp.Toolkit.Navigation.Executors
             intent.Flags            = p.Flags;
             intent.MaxReplans       = p.MaxReplans;
             intent.RouteHandle      = p.RouteHandle;
-            intent.LayerMask        = p.LayerMask;      // CE-3026 — the vehicle side plans on what the Brain asked for
+            intent.LayerMask        = p.LayerMask != 0 ? p.LayerMask : OwnProfileMask(world, entity);   // CE-3026 — the vehicle side plans on what the Brain asked for
+            //   ⭐ CE-3733 — none asked ⇒ the man's OWN authored profile (NavAgentProfile, e.g. a scenario opening the climb): it lives where the scenario lives (the brain) and is not
+            //   replicated, so on a split cluster the planner (SimHost) never saw it — 📐 lt-trench-climb-out: FailedUnreachable at 2.5 s. On the intent it travels to whoever plans.
             intent.BackendForce     = p.BackendForce;
             intent.ReplanTimeBudget = 0f;  // no time limit by default; set post-enter if needed
             world.SetComponent(entity, intent);
             return intent.IntentId;
         }
+
+        /// <summary>⭐ CE-3733 — the man's own authored default mask (<see cref="NavAgentProfile.PreferredLayerMask"/>), or 0 (the planner decides, NavLayerSelection.ForMover).</summary>
+        private static uint OwnProfileMask(EntityRepository world, Entity entity)
+            => world.IsComponentTypeRegistered<NavAgentProfile>() && world.HasComponent<NavAgentProfile>(entity) ? world.GetComponent<NavAgentProfile>(entity).PreferredLayerMask : 0u;
 
         /// <summary>⭐ AQ96 C2 — stops the body where it stands without ending the move: the intent goes to <c>Mode None</c> (a new id).
         /// The caller marks the id as a hold (<see cref="UnderFireMove.HoldIntentId"/>), so <see cref="Execute"/> keeps the move Running.</summary>

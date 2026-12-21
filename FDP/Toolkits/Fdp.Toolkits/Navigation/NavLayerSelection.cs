@@ -90,7 +90,9 @@ namespace Fdp.Toolkit.Navigation
             var mask = (uint)ForMover(repo, entity, explicitMask);
             // ⭐ CE-3721 (LT-4) — every PERSON walking the infantry mesh may take ladders, whatever his move asks for (an animal or a vehicle never; a
             //   person sent on the vehicle layer by an explicit order keeps that order as it is — a ladder is an infantry link)
-            if ((mask & (uint)NavLayerMask.Infantry) != 0 && repo.IsComponentTypeRegistered<VehicleParams>() && repo.HasComponent<VehicleParams>(entity) && repo.GetComponentRO<VehicleParams>(entity).Class == VehicleClass.Pedestrian)
+            //   ⭐ CE-3730 — "a person" by the ONE locomotion rule (Locomotions.Of: the type's Locomotion, then VehicleParams) — 📐 on a split cluster the path request is built
+            //   on a node with no VehicleParams on the body, so the old VehicleParams-only test gave no ladder permission there: a man walked to a ladder's foot and stopped
+            if ((mask & (uint)NavLayerMask.Infantry) != 0 && Fdp.Toolkit.Motion.Locomotions.Of(repo, entity) == Fdp.Toolkit.Tkb.Domain.LocomotionClass.Pedestrian)
                 mask |= LadderModifier;
             if ((mask & SideMask) == 0 && repo.IsComponentTypeRegistered<EntityInfo>() && repo.HasComponent<EntityInfo>(entity))
                 mask |= SideBits((int)repo.GetComponentRO<EntityInfo>(entity).ForceId);

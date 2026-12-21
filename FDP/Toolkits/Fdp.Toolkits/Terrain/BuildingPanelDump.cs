@@ -112,6 +112,19 @@ namespace Fdp.Toolkit.Terrain
                         w.WriteEndObject();
                     }
                     w.WriteEndArray();
+                    if (r.Ladders is { Count: > 0 } ladders)
+                    {
+                        w.WriteStartArray("ladders");   // ⭐ CE-3725 — every ladder the building owns: on the wall line at `at` (z its foot's floor) up to `topZ`, the climber facing `facing`
+                        foreach (var l in ladders)
+                        {
+                            w.WriteStartObject();
+                            w.WriteStartArray("at"); w.WriteNumberValue(l.At.X); w.WriteNumberValue(l.At.Y); w.WriteNumberValue(l.At.Z); w.WriteEndArray();
+                            w.WriteNumber("topZ", l.TopZ);
+                            w.WriteStartArray("facing"); w.WriteNumberValue(l.Facing.X); w.WriteNumberValue(l.Facing.Y); w.WriteEndArray();
+                            w.WriteEndObject();
+                        }
+                        w.WriteEndArray();
+                    }
                 }
                 w.WriteEndObject();
             }

@@ -169,7 +169,8 @@ namespace Hrot.SimHost.Tests
             // ⭐ CE-2468 (backend, 2026-11-21) — stale again: +3 the flame lane's NapalmSystem, StructureFlameSystem, GroundFireSystem (CE-3487 / CE-3488, DamageAssessmentModule)
             //   and +2 UnderFireWriter, UnderFireSightSystem (UF-2 / UF-4) ⇒ 28.
             //   ⭐ CE-6512 (backend, 2026-12-05) — stale again at 29 (red at base f2c18948e, one system since added elsewhere); +1 PlaceRequestSystem in GroundKinematicsModule (a brain's request to put a body somewhere) ⇒ 30.
-            Assert.Equal(30, pack.SimulationSystems.Count);
+            //   ⭐ CE-3718 (backend, 2026-12-21) — stale again at 30: +1 SolidDamageSystem (CE-11116, 2026-12-14 — the solid buildings that collapse).
+            Assert.Equal(31, pack.SimulationSystems.Count);
             // ⭐ CE-2468 — every system the pack registers declares its tick mode (CE-3293): 📌 UnderFireSightSystem shipped without one and every node aborted on its first frame
             //   while the pack's rails stayed green (they never reach the scheduler). 🔴 Red-proof: drop its [TickMode] ⇒ this throws naming it.
             foreach (var s in pack.InputSystems) Fdp.ModuleHost.Abstractions.TickModes.OfSystem(s.GetType());
@@ -193,6 +194,8 @@ namespace Hrot.SimHost.Tests
             int air = pack.PostSimulationSystems.ToList().FindIndex(s => s is Fdp.Toolkit.Motion.AirMotionSystem);
             int impact = pack.PostSimulationSystems.ToList().FindIndex(s => s is Fdp.Toolkit.Motion.DroneImpactSystem);
             Assert.True(air >= 0 && impact > air, $"air motion at {air}, drone impact at {impact}");
+            // ⭐ CE-13094 part 2 (MD-B) — and the NAVAL domain: the boats are moved on the same Muscle
+            Assert.Contains(pack.PostSimulationSystems, s => s is Fdp.Toolkit.Motion.NavalMotionSystem);
 
             // Cleanup
             roadNetwork.Dispose();

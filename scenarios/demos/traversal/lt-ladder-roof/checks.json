@@ -75,6 +75,14 @@
     "op": "<",
     "value": 1.8
    }
+  },
+  {
+   "name": "(R3) Blue Climber is SEEN on the ladder: his crossing (LinkTraversal, kind Ladder) is on the node the verifier reads \u2014 in the cluster tier that is another node than the one moving him (CE-3725, LT-8: the crossing replicated)",
+   "on": "field",
+   "who": "Blue Climber",
+   "path": "LinkTraversal.Kind",
+   "op": "==",
+   "value": "Ladder"
   }
  ]
 }

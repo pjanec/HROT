@@ -1,0 +1,130 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "front-line",
+    "description": "What: the DRONE TEAM POST is its drones' link station (CE-13027; docs/designs/modern-front/DESIGN_Drone_War_Behaviours.md \u00a712.1 DW-9 / DW-10, \u00a712.2). On front-line a Blue drone team post (type 8828, a bunker with antennas) stands at (200, 200); two Blue recon drones (407, a 5 km radio) name it as their HQ (DroneHqLink) and orbit where they are: Near Drone 500 m from it, Far Drone at (3900, 3900), 5.2 km away - beyond its radio. At 10 s the post is destroyed. Judge: (F1) Near Drone keeps its link while the post stands; (F2) Far Drone has lost its link (beyond the range) from the start; (F3) once the post is destroyed Near Drone loses its link too. (What a drone does with a lost link - hover, fly home - is the drone behaviour's, behaviors' lane.)"
+  },
+  "entities": {
+    "f1302700-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          200,
+          200,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8828
+      },
+      "EntityInfo": {
+        "Name": "Drone Team Post",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 800,
+        "Max": 800
+      }
+    },
+    "f1302700-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          700,
+          200,
+          90
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 407
+      },
+      "EntityInfo": {
+        "Name": "Near Drone",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "DroneHqLink": {
+        "Hq": "f1302700-0000-4000-8000-000000000001"
+      },
+      "Behavior": {
+        "Name": "DroneRecon",
+        "Params": {
+          "Location": [
+            700,
+            200,
+            0
+          ],
+          "RadiusM": 100,
+          "HeightAgl": 80
+        },
+        "Origin": "Superior"
+      }
+    },
+    "f1302700-0000-4000-8000-000000000003": {
+      "SimTransform": {
+        "Position": [
+          3900,
+          3900,
+          90
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 407
+      },
+      "EntityInfo": {
+        "Name": "Far Drone",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "DroneHqLink": {
+        "Hq": "f1302700-0000-4000-8000-000000000001"
+      },
+      "Behavior": {
+        "Name": "DroneRecon",
+        "Params": {
+          "Location": [
+            3900,
+            3900,
+            0
+          ],
+          "RadiusM": 100,
+          "HeightAgl": 80
+        },
+        "Origin": "Superior"
+      }
+    }
+  }
+}

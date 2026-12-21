@@ -83,6 +83,12 @@ namespace CarKinem.Systems
             _climbs = repo.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.LinkTraversal>();
             _stances = repo.IsComponentTypeRegistered<Hrot.MuscleCharacter.Animation.Components.StanceStatus>() && repo.IsComponentTypeRegistered<Hrot.MuscleCharacter.Animation.Components.StanceIntent>();
             _water = _terrainWorld != null ? Fdp.Toolkit.Terrain.TerrainWater.Of(_terrainWorld) : null;   // ⭐ CE-4695 (built once per surface list; read-only in the parallel update)
+            // ⭐ CE-13095 — a swimmer rides the water's surface: the sea state and the sim time, read once per tick (the parallel update only reads them)
+            if (_water is { Any: true })
+            {
+                _sea = Fdp.Toolkit.Terrain.SeaState.Of(Fdp.Toolkit.Weather.WeatherField.GlobalOf(repo, out _));
+                _seaTime = repo.HasSingleton<GlobalTime>() ? repo.GetSingleton<GlobalTime>().TotalTime : 0d;
+            }
             // ⭐ CE-1034 H1 (R-249) — an entity's runtime ground-clamping flag decides whether the movement model holds it to the
             //   surface; no flag = clamped, as before. Read once per tick: the parallel update only reads it.
             _clampFlags = repo.IsComponentTypeRegistered<Fdp.Modules.Geographic.Components.GroundClampingConfig>();
@@ -195,6 +201,8 @@ namespace CarKinem.Systems
         [ThreadStatic] private static Fdp.Core.Jobs.BatchContext? t_ctx;
         /// <summary>⭐ CE-4695 — the terrain's water (<see cref="Fdp.Toolkit.Terrain.TerrainWater"/>), taken with <see cref="_terrainWorld"/>.</summary>
         private Fdp.Toolkit.Terrain.TerrainWater? _water;
+        private Fdp.Toolkit.Terrain.SeaState _sea;   // ⭐ CE-13095
+        private double _seaTime;
         // ⭐ CE-4621 MC-2 — the surface-class grid and what it was built from (the terrain world, the road network's segment count)
         private Fdp.Toolkit.Terrain.SurfaceClassGrid? _surface;
         private Fdp.Toolkit.Terrain.TerrainWorld? _surfaceWorld;
@@ -1061,13 +1069,34 @@ namespace CarKinem.Systems
                 if (wps[i].CumulativeDistance < nav.ProgressS - 2f) continue;
                 if (wps[i].CumulativeDistance > nav.ProgressS + 4f) break;
                 var kind = (Fdp.Toolkit.Navigation.TraversalKind)wps[i].Traversal;
-                if (kind != Fdp.Toolkit.Navigation.TraversalKind.Climb && kind != Fdp.Toolkit.Navigation.TraversalKind.Ladder) continue;   // the kinds a man crosses (a Jump link is the animals', crossed inline — LT-11)
+                if (!Fdp.Toolkit.Navigation.LinkTraversals.IsMansCrossing(kind)) continue;   // the kinds a man crosses (a Jump link is the animals', crossed inline — LT-11); ⭐ CE-3724 the one test
                 if (Vector2.Distance(here, new Vector2(wps[i].Position.X, wps[i].Position.Y)) > Fdp.Toolkit.Navigation.LinkTraversals.StartReachM) continue;
+                if (kind == Fdp.Toolkit.Navigation.TraversalKind.Ladder && PlacedLadderGone(repo, wps[i].Position, wps[i + 1].Position)) continue;   // ⭐ CE-3723 — its ladder was taken away: he does not climb air
                 if (Fdp.Toolkit.Navigation.LinkTraversals.Begin(kind, at, wps[i + 1].Position, nav.TrajectoryId, wps[i + 1].CumulativeDistance) is not { } crossing) continue;
                 var started = new Fdp.Toolkit.Navigation.OffMeshTraversalStartedEvent { Target = entity, LinkWorldPos = wps[i].Position, TraversalKind = kind };
                 if (t_ctx is { } c) { c.Commands.AddComponent(entity, in crossing); c.Commands.PublishEvent(in started); }
                 else { repo.AddComponent(entity, crossing); repo.Bus.Publish(started); }
                 return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3723</c> (DESIGN_Link_Traversal LT-12 B) — is the link from <paramref name="from"/> to <paramref name="to"/> a PLACED ladder whose entity is no longer standing (removed or destroyed, its rebake not committed
+        /// yet)? Then nobody begins it: the move waits at its foot, the watchdog re-plans, and the committed bake has no link there. A template ladder (part of a building) is never gone this way.
+        /// Read-only over the committed world's list and the entity table, no allocation.
+        /// </summary>
+        private bool PlacedLadderGone(EntityRepository repo, Vector3 from, Vector3 to)
+        {
+            var placed = _terrainWorld?.PlacedLadders;
+            if (placed == null || placed.Count == 0) return false;
+            for (int k = 0; k < placed.Count; k++)
+            {
+                var p = placed[k];
+                var at = new Vector2(p.At.X, p.At.Y);
+                // the link's ends lie 0.6 m either side of the ladder's place on the wall line: either end (up or down) within a metre of it names this ladder
+                if (Vector2.Distance(at, new Vector2(from.X, from.Y)) > 1f && Vector2.Distance(at, new Vector2(to.X, to.Y)) > 1f) continue;
+                return !repo.IsAlive(p.Entity) || repo.GetLifecycleState(p.Entity) != Fdp.Core.EntityLifecycle.Active;
             }
             return false;
         }
@@ -1096,10 +1125,7 @@ namespace CarKinem.Systems
                     st.AckVersion = repo.GetComponentRO<Hrot.MuscleCharacter.Animation.Components.StanceIntent>(entity).Version - 1;   // the request applies again after the climb
             }
             var was = tf.Position.AsVector3;
-            float elapsed = c.Elapsed + MathF.Max(dt, 0f);
-            bool done = elapsed >= c.Duration;
-            var pos = done ? c.To : Fdp.Toolkit.Navigation.LinkTraversals.At(in c, elapsed / c.Duration);
-            var facing = Fdp.Toolkit.Navigation.LinkTraversals.Facing(in c);   // across the link; on a ladder toward the rungs
+            bool done = Fdp.Toolkit.Navigation.LinkTraversals.Advance(ref c, dt, out var pos, out var facing);   // ⭐ CE-3724 — the ONE step (the crowd's too); facing across the link, on a ladder toward the rungs
             tf.Position = pos;
             tf.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.Atan2(facing.Y, facing.X));
             vel.Linear = dt > 0f ? (pos - was) / dt : Vector3.Zero;
@@ -1116,7 +1142,6 @@ namespace CarKinem.Systems
                 }
                 return;
             }
-            c.Elapsed = elapsed; c.Phase = 1;
             repo.SetComponent(entity, c);
         }
 
@@ -1127,6 +1152,29 @@ namespace CarKinem.Systems
             var ended = new Fdp.Toolkit.Navigation.OffMeshTraversalEndedEvent { Target = entity, Kind = kind, Success = success ? (byte)1 : (byte)0 };
             if (t_ctx is { } ctx) { ctx.Commands.RemoveComponent<Fdp.Toolkit.Navigation.LinkTraversal>(entity); ctx.Commands.PublishEvent(in ended); }
             else { repo.RemoveComponent<Fdp.Toolkit.Navigation.LinkTraversal>(entity); repo.Bus.Publish(ended); }
+        }
+
+        /// <summary>⭐ VT-14 — a drop (m) larger than this, inside a V to below its boards, is the slot: the step puts him on the boards instead.</summary>
+        public const float SlotDropM = 0.25f;
+
+        /// <summary>⭐ CE-13106 — how far over a landing the rescue looks for a buried room's air (m): a man standing in a room (the side dugout's steps) is never in the slot.</summary>
+        public const float SlotRoomProbeM = 1.0f;
+
+        /// <summary>
+        /// ⭐⭐ VT-14 — the walker's slot rule, one function: a person's step from <paramref name="fromZ"/> that lands at <paramref name="landingZ"/> more than
+        /// <see cref="SlotDropM"/> lower, inside a V earthwork, below its boards, ON THE V's GROUND ⇒ <paramref name="onBoards"/> (the nearest board point) instead.
+        /// ⭐ CE-13106 — only on the GROUND (<see cref="GroundGrade.OnGround"/>) and NOT standing in a buried room's air (<see cref="SlotRoomProbeM"/> over the landing): the side dugout's first two
+        /// steps are BUILT floors cut 0.35 / 0.70 m under the boards in the V's wall, and a man going down them is not falling into the slot (📐 coordinator:
+        /// <c>front-side-dugout</c> row (1) red once the rescue lifted him back). No query ⇒ the old rule (any landing).
+        /// </summary>
+        public static bool TrySlotRescue(Fdp.Toolkit.Terrain.TerrainWorld world, Fdp.Toolkit.World.IWorldQuery? query, Vector2 at, float fromZ, float landingZ, out Vector3 onBoards)
+        {
+            onBoards = default;
+            if (landingZ >= fromZ - SlotDropM) return false;
+            if (!Fdp.Toolkit.Terrain.FightingPositions.TryBoardPoint(world, at, out onBoards) || landingZ >= onBoards.Z - SlotDropM) return false;
+            // ⭐ CE-13106 — ⛔ "on the ground" alone was not enough: 📐 he trips it on the first notch step's EDGE (y 100.52, landing 0.15) where the V's floor lies 0.06–0.11 under it —
+            //   within the floor tolerance, and the ground point is UNDER the step's box, not in it. ⭐ The decisive fact: he stands INSIDE a buried room's air (a point at his waist is in a volume)
+            return query == null || (GroundGrade.OnGround(query, at, landingZ) && !query.InVolume(new Vector3(at, landingZ + SlotRoomProbeM)));
         }
 
         /// <summary>⭐ How close to a frame's deck a body must stand to be aboard it (m): the floor tolerance of a man's step.</summary>
@@ -1170,6 +1218,43 @@ namespace CarKinem.Systems
             float z = _terrain != null && Clamped(repo, entity)
                 ? (person ? _terrain.SurfaceZ(pos2D.X, pos2D.Y, tf.Position.Z) : _terrain.HullSurfaceZ(pos2D.X, pos2D.Y, tf.Position.Z))
                 : tf.Position.Z;
+            // ⭐⭐ CE-13095 (Water_And_Boats §5, NV-1) — A MAN OUT OF HIS DEPTH SWIMS (Swim.Deep): his step is held to swim speed, he rides the water's surface
+            //   (WaterSurface.HeightAt — the waves too), and his stance says so (Swimming — no weapon, the IG's swim clip). Shallower he wades on the bed as before.
+            //   ⛔ Entering is unchanged: CE-4695 below still keeps a walker from wading in from dry ground (he is in the water only where he was put, or thrown).
+            byte swimming = 0;
+            if (person && _terrainWorld != null && _water is { Any: true } swimWater && Fdp.Toolkit.Terrain.Swim.Deep(_terrainWorld, swimWater, pos2D))
+            {
+                var here = new Vector2(tf.Position.X, tf.Position.Y);
+                var step = pos2D - here;
+                float most = Fdp.Toolkit.Terrain.Swim.SpeedMps * dt;
+                if (step.LengthSquared() > most * most)
+                {
+                    pos2D = here + step * (most / step.Length());
+                    planar = Vector2.Normalize(step) * Fdp.Toolkit.Terrain.Swim.SpeedMps;
+                }
+                state.Speed = MathF.Min(state.Speed, Fdp.Toolkit.Terrain.Swim.SpeedMps);
+                float surface = Fdp.Toolkit.Terrain.WaterSurface.HeightAt(_terrainWorld, _sea, pos2D.X, pos2D.Y, _seaTime);
+                if (!float.IsNaN(surface)) { z = surface; swimming = 1; }
+            }
+            // ⭐ CE-13095 — and in water up to his depth he WADES (user: out of a boat onto a beach, or swimming in, he stands up and wades): on the bed, slowed
+            else if (person && _terrainWorld != null && _water is { Any: true } wadeWater && Fdp.Toolkit.Terrain.Swim.Wading(_terrainWorld, wadeWater, pos2D))
+            {
+                var here = new Vector2(tf.Position.X, tf.Position.Y);
+                var step = pos2D - here;
+                float most = Fdp.Toolkit.Terrain.Swim.WadeSpeedMps * dt;
+                if (step.LengthSquared() > most * most)
+                {
+                    pos2D = here + step * (most / step.Length());
+                    planar = Vector2.Normalize(step) * Fdp.Toolkit.Terrain.Swim.WadeSpeedMps;
+                    z = _terrain != null && Clamped(repo, entity) ? _terrain.SurfaceZ(pos2D.X, pos2D.Y, tf.Position.Z) : z;
+                }
+                state.Speed = MathF.Min(state.Speed, Fdp.Toolkit.Terrain.Swim.WadeSpeedMps);
+            }
+            if (person && _stances && repo.HasComponent<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(entity))
+            {
+                ref var stance = ref repo.GetComponentRW<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(entity);
+                if (stance.Swimming != swimming) stance.Swimming = swimming;
+            }
             // ⭐ CE-3145 (R-247) — A PERSON NEVER STEPS OFF A LEDGE: standing on a floor, a step whose floor is more than
             //   HumanGait.MaxStepDown lower is not taken (he stays, stopped). Stairs and ramps descend in small steps, so they pass.
             //   📐 bt-window-duel: the path skirts House A's stairwell by 5 cm and a cut corner dropped A 3 m to the ground floor.
@@ -1183,6 +1268,14 @@ namespace CarKinem.Systems
                     state.Speed = 0f;
                     planar = Vector2.Zero;
                 }
+            }
+            // ⭐⭐ VT-14 (📄 DESIGN_Earthworks_V_Trench §9; backend `2026-12-21`) — A PERSON NEVER DROPS INTO A V's SLOT: a step that would take him down
+            //   more than SlotDropM inside a V earthwork to below its boards puts him on the NEAREST BOARD POINT instead. 📐 Found by behaviors (front-trench-occupy):
+            //   a man who climbed in stepped 0.1 m off the 1 m boards' edge (a 0.48 m drop, inside MaxStepDown) and stood on the V's floor for good.
+            if (person && _terrainWorld != null && TrySlotRescue(_terrainWorld, _terrain, pos2D, tf.Position.Z, z, out var onBoards))
+            {
+                pos2D = new Vector2(onBoards.X, onBoards.Y);
+                z = onBoards.Z;
             }
             // ⭐⭐ CE-13003 (MF-1a SL-3; 📄 docs/DESIGN_Terrain_Height.md §10) — A PERSON NEVER GOES ONTO GROUND STEEPER THAN HumanGait.MaxSlopeDegrees (45°): a
             //   step on the ground whose grade along it is steeper than that is not taken — except DOWNHILL by a man already standing on such ground (he may

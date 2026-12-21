@@ -122,6 +122,8 @@ namespace Hrot.Map.Common.Translators
             yield return new EntityGroundHeatMarksEgressTranslator(participant);
             yield return new EntityGroundHeatMarksIngressTranslator(participant, entityMap, ghostCreationSystem, localNodeId);
             // ⭐ CE-4657 (thermal drivers TD-3 / TD-6) — an entity's heat source (the moving node → every node) and its fire spots (the Health owner → every node)
+            yield return new EntityLinkTraversalEgressTranslator(participant);   // ⭐ CE-3725 (LT-8)
+            yield return new EntityLinkTraversalIngressTranslator(participant, entityMap, ghostCreationSystem, localNodeId);
             yield return new EntityHeatSourceEgressTranslator(participant);
             yield return new EntityHeatSourceIngressTranslator(participant, entityMap, ghostCreationSystem, localNodeId);
             yield return new EntityFireStateEgressTranslator(participant);

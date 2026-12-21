@@ -1091,6 +1091,60 @@ public sealed class StorageGatewayTkbConsensusTests
     }
 
     /// <summary>
+    /// ⭐⭐ <c>CE-3731</c> — a scenario that reached the NAS WITHOUT a save (the dev seed from git never carries <c>terrain-overlay/</c>, O-6) and holds a terrain
+    /// FEATURE gets its overlay compiled by the load, through the save's one compile, and every node is staged with it (the header names its hash) — so its house
+    /// exists on the nodes — and the overlay CARRIES the shared template it places (a node has no shared <c>assets/buildings</c>). A scenario with no blocks / features compiles nothing. 🔴 Red-proofs: drop the <c>CompileMissingOverlay</c> call ⇒ no overlay, no hash; drop <c>OverlayCompiler.CopySharedTemplates</c> ⇒ the node's read throws (template not found).
+    /// </summary>
+    [Fact(Timeout = 60_000)]
+    public async Task PrefetchScenario_ASeededScenarioWithAFeatureButNoOverlay_IsCompiledAndStaged_CE3731()
+    {
+        const string hut = "{\"footprint\":[[0,0],[10,0],[10,8],[0,8]],\"storeys\":[{\"height\":3,\"walls\":[{\"from\":[0,0],\"to\":[10,0],\"openings\":[{\"kind\":\"door\",\"at\":4.4,\"width\":1.2,\"doorId\":\"front\"}]},{\"from\":[10,0],\"to\":[10,8]},{\"from\":[10,8],\"to\":[0,8]},{\"from\":[0,8],\"to\":[0,0]}]}]}";
+        string nas = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+        var root = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+        try
+        {
+            string terrain = Path.Combine(ContentLayout.TerrainAssets(nas), "base-t");
+            Directory.CreateDirectory(terrain); Directory.CreateDirectory(ContentLayout.BuildingAssets(nas));
+            File.WriteAllText(Path.Combine(terrain, "terrain.json"), "{\"schemaVersion\":2,\"world\":\"w.geojson\"}");
+            File.WriteAllText(Path.Combine(terrain, "w.geojson"), "{\"type\":\"FeatureCollection\",\"hrot\":{\"schemaVersion\":1,\"bounds\":[0,0,300,300],\"groundZ\":0},\"features\":[]}");
+            File.WriteAllText(Path.Combine(ContentLayout.BuildingAssets(nas), "hut.building.json"), hut);
+            foreach (var (name, entities) in new[]
+            {
+                ("seeded", "{\"f0000000-0000-4000-8000-000000000001\":{\"TerrainFeature\":{\"Kind\":1,\"Template\":\"hut\",\"HeadingDeg\":0,\"Pad\":0,\"Seed\":1},\"SimTransform\":{\"Position\":[150,150,0]}}}"),
+                ("bare", "{}"),
+            })
+            {
+                string dir = Path.Combine(nas, OrchestrationConstants.ScenariosDirectoryName, name);
+                Directory.CreateDirectory(dir);
+                File.WriteAllText(Path.Combine(dir, "scenario.json"), "{\"header\":{\"terrainName\":\"base-t\"},\"entities\":" + entities + "}");
+            }
+
+            var gateway = new StorageGatewayModule();
+            var result = await gateway.PrefetchScenarioAsync("seeded", new List<NodeDistributionTarget> { TargetIn(root, 1, "seeded"), TargetIn(root, 2, "seeded") }, nas);
+            Assert.Equal(0, result.FailureCount);
+            string headerFile = Path.Combine(nas, OrchestrationConstants.ScenariosDirectoryName, "seeded", "terrain-overlay", "overlay.json");
+            Assert.True(File.Exists(headerFile), "the load compiled the missing overlay");
+            var header = Fdp.Toolkit.Terrain.TerrainOverlayHeader.Parse(File.ReadAllText(headerFile), headerFile);
+            Assert.Equal("base-t", header.BaseName);
+            foreach (int node in new[] { 1, 2 })
+            {
+                var nodeRoot = OrchestrationConstants.GetNodeStagingRoot(root, node);
+                Assert.Equal(header.ContentHash, Fdp.Toolkit.Terrain.ScenarioTerrainName.ReadOverlayHash(nodeRoot));
+                var staged = Path.Combine(nodeRoot, Fdp.Toolkit.Terrain.TerrainCatalog.StagingDirectoryName, "overlays", header.ContentHash);
+                Assert.True(File.Exists(Path.Combine(staged, "overlay.json")));
+                // ⭐ the node has NO shared assets/buildings: the overlay carries the template its house is built from, so it reads there (📐 lt-ladder-roof: "template 'ladder-house' was not found")
+                var read = Fdp.Toolkit.Terrain.TerrainFolderWorld.ReadOverlay(staged, "base-t", Path.Combine(root, "no-shared-buildings"));
+                Assert.Single(read.World.Buildings);
+            }
+
+            await gateway.PrefetchScenarioAsync("bare", new List<NodeDistributionTarget> { TargetIn(root, 1, "bare") }, nas);
+            Assert.False(Directory.Exists(Path.Combine(nas, OrchestrationConstants.ScenariosDirectoryName, "bare", "terrain-overlay")), "nothing authored ⇒ nothing compiled");
+            Assert.Null(Fdp.Toolkit.Terrain.ScenarioTerrainName.ReadOverlayHash(OrchestrationConstants.GetNodeStagingRoot(root, 1)));
+        }
+        finally { Cleanup(nas, root); }
+    }
+
+    /// <summary>
     /// ⭐⭐ <c>CE-3075</c> — a scenario naming NO artifacts, staged after one that named some, must not leave the
     /// previous header behind: the node's terrain step falls back to it when the load message is silent.
     /// 📐 Measured live <c>2026-10-05</c>: <c>hill-attack-close</c> after <c>ua-posture</c> kept test-town on CGF.

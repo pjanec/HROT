@@ -103,6 +103,27 @@ namespace CarKinem.Tests.Systems
         internal static Vector3 At(World w) => w.Repo.GetComponent<SimTransform>(w.Man).Position.AsVector3;
 
         /// <summary>
+        /// ⭐ <c>VT-14</c> (DESIGN_Earthworks_V_Trench §9; behaviors' NOTE_Behaviors_To_Backend_Men_Under_The_Boards) — the rescue's rule: a point in the SLOT beside the boards (inside the V, past
+        /// the 1 m boards' edge, the V's ground under the boards' level) has a nearest board point — across the line, 0.15 m inside the edge, at the boards' height; a point outside every V has none.
+        /// The walker's step uses it (a drop into the slot puts him there); ⚠ the walk itself is proven live (front-trench-occupy): in this fixture the navmesh keeps him on the boards anyway.
+        /// 🔴 Red-proof: the lateral clamp out ⇒ the "board point" is the slot point.
+        /// </summary>
+        [Fact]
+        public void VT14_APointInTheSlot_HasItsNearestBoardPoint_APointOutsideTheVNone()
+        {
+            var (terrain, _) = Trench();
+            float y = DitchPresets.BoardWidth * 0.5f + 0.02f;                                                  // just past the boards' edge (the V's wall rises above them a little further out)
+            Assert.True(terrain.GroundHeightAt(3f, y) < Boards - 0.25f, "the fixture's slot lies under the boards' level");
+            Assert.True(FightingPositions.TryBoardPoint(terrain, new Vector2(3f, y), out var b));
+            Assert.Equal(3f, b.X, 2);
+            Assert.Equal(DitchPresets.BoardWidth * 0.5f - FightingPositions.BoardRescueMarginM, b.Y, 2);
+            Assert.Equal(Boards, b.Z, 2);
+            Assert.True(FightingPositions.TryBoardPoint(terrain, new Vector2(3f, -y), out var b2));
+            Assert.Equal(-(DitchPresets.BoardWidth * 0.5f - FightingPositions.BoardRescueMarginM), b2.Y, 2);    // the near side's boards
+            Assert.False(FightingPositions.TryBoardPoint(terrain, new Vector2(3f, 5f), out _), "outside the V");
+        }
+
+        /// <summary>
         /// ⭐ C ①②⑦ — with the climb opened, a man walks from the ground 5 m off the trench INTO it (onto the boards) and another from the boards OUT onto
         /// the ground: each crosses ONE climb link, never standing while on it (his stance low), within the time, and the crossing tells it (one Started,
         /// one Ended, Success). 🔴 Red-proofs: the crossing never begun ⇒ he stops at the lip; the posture not set ⇒ standing on the lip.

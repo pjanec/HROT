@@ -1763,6 +1763,69 @@ namespace CarKinem.Tests.Systems
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-13095</c> (📄 docs/designs/naval/DESIGN_Water_And_Boats.md §5, §9c; NV-1) — A MAN OUT OF HIS DEPTH SWIMS: put in a sea 2 m deep (level 2 over ground 0,
+        /// y 0…20) and sent north to dry land, he swims at no more than 0.7 m/s ON the surface (z 2) with his stance marked Swimming and his hands busy (no fire), then
+        /// stands up in the 0.9 m shallows and WADES (on the bed, ≤ 1 m/s, unmarked — user: "he should stand up when the depth allows for it and be wading"), then walks out onto the land. 🔴 Red-proofs: the swim rule dropped ⇒ he walks the bed at 2 m/s; the flag never written ⇒ no Swimming.
+        /// </summary>
+        [Fact]
+        public void CE13095_AManOutOfHisDepth_Swims_OnTheSurface_SlowAndUnarmed_ThenWalksOut()
+        {
+            var world = Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("""{"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[-50,-50,50,50],"groundZ":0},"features":[""" +
+                """{"type":"Feature","properties":{"kind":"surface","surface":"water","water":"sea","level":2,"label":"sea 0"},"geometry":{"type":"Polygon","coordinates":[[[-20,0],[20,0],[20,20],[-20,20],[-20,0]]]}},""" +
+                """{"type":"Feature","properties":{"kind":"surface","surface":"water","water":"lake","level":0.9,"label":"shallows 1"},"geometry":{"type":"Polygon","coordinates":[[[-20,20],[20,20],[20,25],[-20,25],[-20,20]]]}}]}""", "sea");
+            var route = new[] { new Vector3(0f, 5f, 2f), new Vector3(0f, 30f, 0f) };
+            var (repo, e, pool) = TrajectoryWorld(targetSpeed: 2f, startSpeed: 0f, facing: SimMath.FromYaw(MathF.PI / 2f),
+                vehicle: VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+            repo.RegisterComponent<Hrot.MuscleCharacter.Animation.Components.StanceStatus>();
+            repo.RegisterComponent<Hrot.MuscleCharacter.Animation.Components.StanceIntent>();
+            repo.AddComponent(e, new Hrot.MuscleCharacter.Animation.Components.StanceStatus());
+            repo.AddComponent(e, new Hrot.MuscleCharacter.Animation.Components.StanceIntent());
+            pool.RegisterTrajectoryWithKey(route, 9);
+            ref var tf0 = ref repo.GetComponentRW<SimTransform>(e);
+            tf0.Position = route[0];
+            ref var nav0 = ref repo.GetComponentRW<NavState>(e);
+            nav0.TrajectoryId = 9;
+            nav0.FinalDestination = route[^1];
+            nav0.ArrivalRadius = 0.5f;
+            repo.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainWorld>();
+            repo.SetSingletonManaged(world);
+            var spatial = new SpatialHashSystem();
+            var kin     = new CarKinematicsSystem(pool);
+            int swamFrames = 0, wadeFrames = 0;
+            float lastY = 5f;
+            for (int i = 0; i < 60 * 60; i++)
+            {
+                spatial.Execute(repo, 1f / 60f);
+                kin.Execute(repo, 1f / 60f);
+                var at = repo.GetComponent<SimTransform>(e).Position;
+                if (at.Y < 19.5f && at.Y > 5.5f)
+                {
+                    Assert.Equal(2f, at.Z, 3);                                                                           // on the surface, not the bed
+                    Assert.True(at.Y - lastY <= Fdp.Toolkit.Terrain.Swim.SpeedMps / 60f + 1e-4f, $"swam {(at.Y - lastY) * 60f:F2} m/s");
+                    Assert.Equal((byte)1, repo.GetComponent<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(e).Swimming);
+                    Assert.False(Fdp.Toolkit.Navigation.LinkTraversals.HandsFree(repo, e));                             // no weapon
+                    swamFrames++;
+                }
+                if (at.Y > 20.5f && at.Y < 24.5f)   // ⭐ the shallows (0.9 m): he STANDS UP and wades — on the bed, slowed, not swimming, hands free
+                {
+                    Assert.Equal(0f, at.Z, 3);
+                    Assert.Equal((byte)0, repo.GetComponent<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(e).Swimming);
+                    Assert.True(at.Y - lastY <= Fdp.Toolkit.Terrain.Swim.WadeSpeedMps / 60f + 1e-4f, $"waded {(at.Y - lastY) * 60f:F2} m/s");
+                    Assert.True(Fdp.Toolkit.Navigation.LinkTraversals.HandsFree(repo, e));
+                    wadeFrames++;
+                }
+                lastY = at.Y;
+            }
+            Assert.True(swamFrames > 60 * 15, $"swam only {swamFrames} frames");
+            Assert.True(wadeFrames > 60 * 3, $"waded only {wadeFrames} frames");
+            Assert.True(repo.GetComponent<SimTransform>(e).Position.Y > 29f, $"walked out to y {repo.GetComponent<SimTransform>(e).Position.Y:F2}");
+            Assert.Equal((byte)0, repo.GetComponent<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(e).Swimming);
+            Assert.True(Fdp.Toolkit.Navigation.LinkTraversals.HandsFree(repo, e));
+            pool.Dispose();
+            repo.Dispose();
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-3145</c> — A PERSON ON THE REAL HOUSE: from House A's upstairs window (107.1, 100.9, 3) along the route the navmesh
         /// plans to the ground-floor east window (109.1, 103.6, 0) — east past the stairwell's edge (5 cm away), north, down the stairs —
         /// he arrives downstairs and never drops more than a step (`HumanGait.MaxStepDown`) in one frame; and sent STRAIGHT across the stairwell he never falls

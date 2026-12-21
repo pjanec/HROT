@@ -260,6 +260,14 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.Obstacle_BarrelSand] = D(5, 1, 0, 5, 54, 0, 2),   // Barrel, sand-filled — HROT Barrels + extra 2 = sand-filled
             [TkbEntityTypes.Obstacle_AssaultBridge] = D(5, 1, 0, 1, 11, 0, 0),   // Assault bridge — SISO Bridge · AVLB
             [TkbEntityTypes.Obstacle_FloatingBridge] = D(5, 1, 0, 1, 12, 0, 0),   // Floating bridge — SISO Bridge · ribbon bridge
+            [TkbEntityTypes.Obstacle_Ladder] = D(5, 1, 0, 5, 201, 0, 0),   // Ladder — HROT Obstacle · 201 = a placed ladder (CE-3723; SISO has none)
+            // ⭐ CE-13094 — the boats: Platform · Surface (1.3); categories from the SISO surface table (open-dis7 PlatformSurfaceCategory, read 2026-12-21): 7 Light/Patrol Craft,
+            //   11 Landing Craft, 84 Private Motorboat (subcategory 1 = small, up to 7.9 m); countries 225 US, 205 Sweden, 0 none (a civilian boat)
+            [TkbEntityTypes.Boat_Swift] = D(1, 3, 225, 7, 0, 0, 0),          // Swift boat — SISO US Light/Patrol Craft (PCF Mk I)
+            [TkbEntityTypes.Boat_Cb90] = D(1, 3, 205, 7, 0, 0, 0),           // CB90 — SISO Sweden Light/Patrol Craft (Stridsbåt 90)
+            [TkbEntityTypes.Boat_LandingCraft] = D(1, 3, 225, 11, 0, 0, 0),  // Landing craft — SISO US Landing Craft (LCM class)
+            [TkbEntityTypes.Boat_Speed] = D(1, 3, 0, 84, 1, 0, 0),           // Speedboat — SISO Private Motorboat · Small (up to 7.9 m)
+            [TkbEntityTypes.Facility_DroneTeamPost] = D(5, 1, 0, 30, 201, 0, 0),   // Drone team post — HROT Temporary building structure · 201 = a drone team post, a bunker with antennas (CE-13027; SISO has none)
             [TkbEntityTypes.Minefield] = D(5, 1, 0, 5, 11, 0, 0),   // Minefield — SISO Minefield, prepared (was HROT 5.0.*.91)
             [TkbEntityTypes.TrafficCar] = D(1, 1, 0, 81, 0, 0, 200),   // SUMO car — HROT Car + extra 200 = SUMO traffic car
         };

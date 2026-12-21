@@ -202,8 +202,14 @@ namespace Hrot.Network.NED.SimHost
                         positions[w] = anchor3D + new Vector3(rel.East, rel.North, rel.Up);
                     }
 
-                    // Register in the local pool; get a new local handle.
-                    localRouteHandle = _trajectoryPool.RegisterTrajectory(positions);
+                    // Register in the local pool; get a new local handle. ⭐ CE-3729 — with each waypoint's crossing kind, as the solver holds it
+                    byte[]? kinds = null;
+                    if (ddsResult.Traversals is { Count: > 0 } wire && wire.Count == positions.Length)
+                    {
+                        kinds = new byte[wire.Count];
+                        for (int w = 0; w < kinds.Length; w++) kinds[w] = (byte)wire[w];
+                    }
+                    localRouteHandle = _trajectoryPool.RegisterTrajectory(positions, kinds);
                 }
 
                 batch.Results[slot] = new PathResult
@@ -313,6 +319,14 @@ namespace Hrot.Network.NED.SimHost
     /// </summary>
     public sealed class PathResponseSolverEgressTranslator : IDescriptorTranslator
     {
+        /// <summary>⭐ CE-3729 — the kinds list padded with Walk (0) to <paramref name="count"/> waypoints; null (all Walk) stays null.</summary>
+        internal static List<short>? PadTraversals(List<short>? kinds, int count)
+        {
+            if (kinds == null) return null;
+            while (kinds.Count < count) kinds.Add(0);
+            return kinds;
+        }
+
         private readonly DdsWriter<PathResponseBatch>? _writer;
         private readonly TrajectoryPoolManager _trajectoryPool;
 
@@ -378,6 +392,7 @@ namespace Hrot.Network.NED.SimHost
                 }
 
                 List<RelativeVector3>? coarseWaypoints = null;
+                List<short>? traversals = null;
                 if (evt.IsReachable && evt.RouteHandle >= 0
                     && _trajectoryPool.TryGetTrajectory(evt.RouteHandle, out var traj) && traj.Waypoints.Length > 0)
                 {
@@ -393,6 +408,12 @@ namespace Hrot.Network.NED.SimHost
                     coarseWaypoints = new List<RelativeVector3>(traj.Waypoints.Length);
                     for (int w = 0; w < traj.Waypoints.Length; w++)
                     {
+                        if (traj.Waypoints[w].Traversal != 0)   // ⭐ CE-3729 — the crossing kinds travel with the path (only when it has one)
+                        {
+                            traversals ??= new List<short>(traj.Waypoints.Length);
+                            while (traversals.Count < w) traversals.Add(0);
+                            traversals.Add(traj.Waypoints[w].Traversal);
+                        }
                         var wp = traj.Waypoints[w].Position;
                         coarseWaypoints.Add(new RelativeVector3
                         {
@@ -410,6 +431,7 @@ namespace Hrot.Network.NED.SimHost
                     TotalDistanceMeters = evt.TotalDistanceMeters,
                     RouteHandle         = evt.RouteHandle,
                     CoarseWaypoints     = coarseWaypoints!,
+                    Traversals          = PadTraversals(traversals, coarseWaypoints?.Count ?? 0)!,
                 });
             }
 

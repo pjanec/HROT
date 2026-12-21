@@ -198,6 +198,7 @@ public static class HrotOwnershipGroups
         // ⭐ CE-1223 (Entity Control §8k S-2, R-1010) — when a man was last under fire: stamped on the Muscle (near miss / hit), read by every node's
         //   hit model (a remote station's spread ring) — dtUnderFire.
         muscle.SetBit(GlobalComponentIds.UnderFire);
+        muscle.SetBit(GlobalComponentIds.LinkTraversal);   // ⭐ CE-3725 (LT-8) — a body's crossing, written by the node that moves it (dtLinkTraversal)
         muscle.SetBit(GlobalComponentIds.HeatSource);   // ⭐ CE-4657 (TD-3) — the engine / body state, written by the node that moves the entity (dtHeatSource)
 
         // ── Perception (§1.2b, R-171) — perception EXECUTION ─────────────────────────────────────────
@@ -242,6 +243,7 @@ public static class HrotOwnershipGroups
     //   Without it the turret's pose stays with the node that created the weapon, and on a split cluster the Muscle never fires it.
     private static bool HasKinematics(TkbTemplate t)
         => t.GetDescriptor<VehicleParametersDto>() != null || t.GetDescriptor<FlightParamsDto>() != null
+           || t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.HullParamsDto>() != null   // ⭐ CE-13094 part 2 — a BOAT: the Muscle's NavalMotionSystem moves it
            || t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.WeaponSystemDto>() != null
            // ⭐ CE-3538 (devices R7-8: "LaserSpot a muscle-owned group by a device descriptor (a device has no kinematics descriptor)") — and a DEVICE: the muscle
            //   traces its laser (LaserSpotSystem, CombatModule) and writes LaserSpot ON it. Measured on the split before: a device carried no ownership map at all

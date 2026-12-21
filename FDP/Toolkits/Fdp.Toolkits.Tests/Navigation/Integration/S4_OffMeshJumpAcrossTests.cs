@@ -7,10 +7,9 @@ using Xunit;
 namespace Fdp.Toolkit.Navigation.Tests.Integration
 {
     /// <summary>
-    /// S4 -- Off-mesh jump link detection integration test.
-    /// Verifies that OffMeshLinkDetectionSystem fires OffMeshTraversalStartedEvent,
-    /// sets Phase=AwaitingTraversal, and removes CrowdAgent when a Jump waypoint
-    /// is within the look-ahead distance.
+    /// S4 -- a crowd agent at an off-mesh link, through the whole navigation harness (the bridge, the crowd update, the detector).
+    /// ⭐ CE-3724 (DESIGN_Link_Traversal LT-7): a crowd man crosses a LADDER on the ONE crossing (<see cref="LinkTraversal"/>) — the Started event, AwaitingTraversal, the crowd lets go;
+    /// ⛔ SUPERSEDED: a JUMP link within 3 m (the animals' link, LT-11) is no man's crossing.
     /// </summary>
     public sealed class S4_OffMeshJumpAcrossTests
     {
@@ -19,8 +18,8 @@ namespace Fdp.Toolkit.Navigation.Tests.Integration
         {
             using var h = new NavTestHarness(NavTestMaps.LoadOffMeshJump());
 
-            // Entity inside polygon 0 (X: 0..10, Z: 0..10), 2 m from the Jump waypoint.
-            var entity = h.SpawnInfantry(new Vector2(7f, 0f));
+            // Entity inside polygon 0 (X: 0..10, Z: 0..10), 0.3 m from the ladder's foot.
+            var entity = h.SpawnInfantry(new Vector2(8.7f, 0f));
 
             // Allocate a route handle and seed the path registry directly,
             // bypassing the solver so the test is hermetic.
@@ -28,7 +27,8 @@ namespace Fdp.Toolkit.Navigation.Tests.Integration
             h.PathRegistry.Muscle.StoreOrReplace(handle, new[]
             {
                 new NavWaypoint { Position = new Vector3(5f, 0f, 0f), Traversal = TraversalKind.Walk },
-                new NavWaypoint { Position = new Vector3(9f, 0f, 0f), Traversal = TraversalKind.Jump },
+                new NavWaypoint { Position = new Vector3(9f, 0f, 0f), Traversal = TraversalKind.Ladder },
+                new NavWaypoint { Position = new Vector3(10.2f, 0f, 3f), Traversal = TraversalKind.Walk },
             });
 
             // Attach the corridor component (not added by SpawnInfantry).
@@ -36,7 +36,7 @@ namespace Fdp.Toolkit.Navigation.Tests.Integration
             {
                 RouteHandle         = handle,
                 CurrentSegmentIndex = 0,
-                TotalSegmentCount   = 2,
+                TotalSegmentCount   = 3,
             });
 
             // Place the entity into Following phase so OffMeshDetect will process it.
@@ -47,7 +47,8 @@ namespace Fdp.Toolkit.Navigation.Tests.Integration
 
             // OffMeshTraversalStartedEvent must have been captured.
             Assert.True(h.EventLog.HasOffMeshTraversalStarted(),
-                "Expected OffMeshTraversalStartedEvent to be captured after detecting Jump waypoint.");
+                "Expected OffMeshTraversalStartedEvent to be captured at the ladder's foot.");
+            Assert.Equal(TraversalKind.Ladder, h.Repo.GetComponent<LinkTraversal>(entity).Kind);   // ⭐ CE-3724 — the ONE crossing
 
             // Phase must have been set to AwaitingTraversal.
             var updatedStatus = h.Repo.GetComponent<NavigationStatus>(entity);

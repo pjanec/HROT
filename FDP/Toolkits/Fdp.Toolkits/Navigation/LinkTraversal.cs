@@ -129,9 +129,29 @@ namespace Fdp.Toolkit.Navigation
             return d.LengthSquared() > 1e-6f ? Vector2.Normalize(d) : Vector2.UnitX;
         }
 
-        /// <summary>⭐ LT-4 — may <paramref name="e"/> fire now? Not while on a crossing whose profile has his hands busy (a ladder, a climb).</summary>
+        /// <summary>⭐ <c>CE-3724</c> — the link kinds a MAN crosses on a <see cref="LinkTraversal"/> (a climb, a ladder); a Jump link is the animals', crossed inline (LT-11). The ONE test, for the walker and the crowd.</summary>
+        public static bool IsMansCrossing(TraversalKind kind) => kind == TraversalKind.Climb || kind == TraversalKind.Ladder;
+
+        /// <summary>
+        /// ⭐ <c>CE-3724</c> (LT-7) — ONE TICK of a crossing, the ONE rule for every mover that carries one (the walker, <c>CarKinematicsSystem</c>; a crowd agent, <see cref="Systems.OffMeshLinkDetectionSystem"/>):
+        /// the time on it advances by <paramref name="dt"/>, <paramref name="position"/> is where he is now (<see cref="At"/>; the far end once done), <paramref name="facing"/> the way he faces
+        /// (<see cref="Facing"/>). Returns true when the crossing is over (the caller removes it); otherwise <paramref name="c"/> is the advanced value to store. Pure: no world, no allocation.
+        /// </summary>
+        public static bool Advance(ref LinkTraversal c, float dt, out Vector3 position, out Vector2 facing)
+        {
+            float elapsed = c.Elapsed + MathF.Max(dt, 0f);
+            bool done = elapsed >= c.Duration;
+            position = done ? c.To : At(in c, elapsed / c.Duration);
+            facing = Facing(in c);
+            c.Elapsed = elapsed; c.Phase = 1;
+            return done;
+        }
+
+        /// <summary>⭐ LT-4 — may <paramref name="e"/> fire now? Not while on a crossing whose profile has his hands busy (a ladder, a climb) — ⭐ CE-13095 — nor
+        /// while he SWIMS (<see cref="Fdp.Toolkit.Terrain.Swim"/>).</summary>
         public static bool HandsFree(EntityRepository repo, Entity e)
-            => !repo.IsComponentTypeRegistered<LinkTraversal>() || !repo.HasComponent<LinkTraversal>(e)
-               || (Of(repo.GetComponentRO<LinkTraversal>(e).Kind) is not { } p || p.CanFire);
+            => !Fdp.Toolkit.Terrain.Swim.IsSwimming(repo, e)
+               && (!repo.IsComponentTypeRegistered<LinkTraversal>() || !repo.HasComponent<LinkTraversal>(e)
+                   || (Of(repo.GetComponentRO<LinkTraversal>(e).Kind) is not { } p || p.CanFire));
     }
 }

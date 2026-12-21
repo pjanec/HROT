@@ -99,6 +99,18 @@ namespace Fdp.Toolkit.Motion
             return link;
         }
 
+        /// <summary>⭐ <c>CE-13027</c> — the drone type's radio range (<see cref="Fdp.Toolkit.Tkb.Domain.RemoteLinkDto.RangeM"/>), the default when its type has none: the ONE read
+        /// (the trainee's drone and an AI drone).</summary>
+        public static float RangeOf(EntityRepository w, Entity drone) => LinkOf(w, drone)?.RangeM ?? DefaultLink.RangeM;
+
+        private static readonly Fdp.Toolkit.Tkb.Domain.RemoteLinkDto DefaultLink = new();   // ⛔ R-2084 — the default read without an allocation per call
+
+        /// <summary>⭐ <c>CE-13027</c> — the drone type's radio link data, or null (a type with none: the defaults). Moved here from <c>RemotePilotBehavior.LinkOf</c>.</summary>
+        public static Fdp.Toolkit.Tkb.Domain.RemoteLinkDto? LinkOf(EntityRepository w, Entity drone)
+            => w.IsComponentTypeRegistered<Fdp.Toolkit.Replication.Components.TkbIdentity>() && w.HasComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>(drone) && w.HasSingletonManaged<Fdp.Interfaces.ITkbDatabase>()
+               && w.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>() is { } db && db.TryGetByType((long)w.GetComponentRO<Fdp.Toolkit.Replication.Components.TkbIdentity>(drone).TkbType, out var t)
+                ? t?.GetDescriptor<Fdp.Toolkit.Tkb.Domain.RemoteLinkDto>() : null;
+
         /// <summary>The drone's link, or a lost one when it has none.</summary>
         public static DroneLink Read(EntityRepository w, Entity drone)
             => !drone.IsNull && w.IsAlive(drone) && w.IsComponentTypeRegistered<DroneLink>() && w.HasComponent<DroneLink>(drone)

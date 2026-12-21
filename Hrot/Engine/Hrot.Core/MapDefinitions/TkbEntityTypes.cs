@@ -64,6 +64,13 @@ namespace Hrot.Map.Common
         /// <summary>⭐ <c>CE-4693</c> (BL-S4) — the FLOATING-BRIDGE ENGINEER: a wheeled bridge transporter laying a floating span (8826) as long as its river.
         /// DIS 1.1.*.7.1 (a large wheeled utility vehicle), class <c>"FloatingBridgeEngineer"</c>. ⛔ A permanent wire value (119 measured free on every lane 2026-11-25).</summary>
         public const long Engineer_FloatingBridge = 119;
+        /// <summary>⭐ <c>CE-13094</c> (docs/designs/naval/DESIGN_Water_And_Boats.md §9 W2; unreal-ig's NOTE_UnrealIg_To_Backend_Boat_Models) — the four BOATS the IG has kits for:
+        /// the SWIFT boat (PCF Mk I patrol craft, two .50 cal stations), the CB90 (Swedish fast combat boat, a 120 mm mortar turret), an LCM-class LANDING CRAFT (a bow ramp)
+        /// and a civilian SPEEDBOAT. ⛔ PERMANENT WIRE VALUES; 124–127 measured free on every origin branch's TkbEntityTypes.cs, 2026-12-21.</summary>
+        public const long Boat_Swift = 124;
+        public const long Boat_Cb90 = 125;
+        public const long Boat_LandingCraft = 126;
+        public const long Boat_Speed = 127;
 
         // ⛔ PERMANENT WIRE VALUES. ⭐ CE-4623 AB-1 (docs/designs/animals/DESIGN_Animals.md §4a, R-4269) — the ANIMALS: 700…711 the species
         //   (TKB order = AnimalSpecies, the sound block's species index), 712 the domestic animal AREA. 700–799 measured free on every lane 2026-11-16.
@@ -263,6 +270,13 @@ namespace Hrot.Map.Common
         /// vehicle launches, and the FLOATING span (pontoon bays). ⚠ Placeholder figures until Q-6 (BL-S3) fills them from open sources.</summary>
         public const long Obstacle_AssaultBridge  = 8825;
         public const long Obstacle_FloatingBridge = 8826;
+        /// <summary>⭐ <c>CE-3723</c> (docs/designs/motion-models/DESIGN_Link_Traversal.md LT-12 B) — a PLACED LADDER (a ladder static obstacle): put against any wall in a scenario, removed or destroyed in play.
+        /// ⛔ PERMANENT WIRE VALUE; 8827 measured free on every origin branch's TkbEntityTypes.cs and in every .cs of the tree, 2026-12-20.</summary>
+        public const long Obstacle_Ladder = 8827;
+        /// <summary>⭐ <c>CE-13027</c> (docs/designs/modern-front/DESIGN_Drone_War_Behaviours.md §12.1 DW-9, R-4409) — the DRONE TEAM POST: ONE static, sided entity — a covered bunker
+        /// with antennas on it, its crew inside — the drone HQ its drones launch from and link to (§12.2). ⛔ PERMANENT WIRE VALUE; 8828 measured free on every origin branch's
+        /// TkbEntityTypes.cs and in every .cs of the tree, 2026-12-21.</summary>
+        public const long Facility_DroneTeamPost = 8828;
 
         /// <summary>The starter obstacle types (O4; ⭐ CE-5010 adds the barrel, the jersey barrier and the guard booth — seven).</summary>
         public static readonly long[] Obstacles = { Obstacle_Car, Obstacle_SandbagWall, Obstacle_ConcreteBlock, Obstacle_Crate, Obstacle_Barrel, Obstacle_JerseyBarrier, Obstacle_GuardBooth, Obstacle_BarrelWater, Obstacle_BarrelSand };

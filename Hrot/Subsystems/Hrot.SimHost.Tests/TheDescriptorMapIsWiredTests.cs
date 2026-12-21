@@ -356,7 +356,7 @@ public class TheDescriptorMapIsWiredTests
                     D(Hrot.NED.Descriptors.EDescriptorType.dtTargetMechanism),   // ⭐ CE-11088 (250) — a pop-up target's changing state, written by the muscle
                     D(Hrot.NED.Descriptors.EDescriptorType.dtFlightState),
                     D(Hrot.NED.Descriptors.EDescriptorType.dtLaserSpot),
-                    D(Hrot.NED.Descriptors.EDescriptorType.dtFightingPosition) },   // ⭐ CE-13010 (270, MF-1 B-3) — a man in a hole, the muscle → every node       // ⭐ CE-3538 (266) — where a device's laser lands, the muscle → its brain;     // ⭐ CE-2502 (259) — a flyer's Airborne flag, the muscle → every node (TargetMechanismSystem). ⛔ CE-3533 — no course here: it runs on the brain
+                    D(Hrot.NED.Descriptors.EDescriptorType.dtFightingPosition), D(Hrot.NED.Descriptors.EDescriptorType.dtLinkTraversal) },   // ⭐ CE-3725 (271, LT-8) — a body's crossing (the muscle)  // ⭐ CE-13010 (270, MF-1 B-3) — a man in a hole, the muscle → every node       // ⭐ CE-3538 (266) — where a device's laser lands, the muscle → its brain;     // ⭐ CE-2502 (259) — a flyer's Airborne flag, the muscle → every node (TargetMechanismSystem). ⛔ CE-3533 — no course here: it runs on the brain
             map.DescriptorsOf(Fdp.Core.NodeRole.MuscleGround).ToArray());
         Assert.Equal(
             new[] { D(Hrot.NED.Descriptors.EDescriptorType.dtEqsResult) },

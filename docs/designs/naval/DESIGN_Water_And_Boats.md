@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-20
-build-state: DESIGN — NV-1…NV-14 APPROVED by the user's answers (R-4426); tasks CE-13092…CE-13104 filed (§9); W1 (the bed, the surface function, the test terrain `coast`) → the TERRAIN lane (user `2026-12-20`); not dispatched beyond the handoffs named there
-current-answer: §2 the picture (classes, modules) · §3 decisions · §4 the water surface and the hull · §5 swimming · §6 sinking · §7 the landing craft and ship to shore · §8 scenarios · §9 stages and tasks
+updated: 2026-12-21
+build-state: W1 BUILT (terrain, §3a / §3b); W2 part 1 BUILT (backend, §9a: the four boat TYPES); W2 part 2 BUILT (backend, §9b: the boats move and float — HullState / the Naval path not yet); W3 part 1 BUILT (backend, §9c: swimming and wading) — NV-1…NV-14 APPROVED by the user's answers (R-4426); tasks CE-13092…CE-13104 filed (§9); W1 (the bed, the surface function, the test terrain `coast`) → the TERRAIN lane (user `2026-12-20`); not dispatched beyond the handoffs named there
+current-answer: §9d the approved plan for boarding from / leaving to the water (CE-3735…CE-3739) · §9c swimming and wading as built (CE-13095) · §9b the as-built motion (CE-13094 part 2) · §2 the picture (classes, modules) · §3 decisions · §4 the water surface and the hull · §5 swimming · §6 sinking · §7 the landing craft and ship to shore · §8 scenarios · §9 stages and tasks
 stale-below: nothing
 known-rot: none
 known-conflict: none
@@ -113,6 +113,103 @@ editor, the IG through the gateway) evaluates the same pure function with the sa
 | **NV-13** | **behaviours**: `BoatCrew` (MoveBoat, Beach, PullBack, Launch, Recover) for the craft's crew; `AmphibiousLanding` — a play on `SquadManeuverRunner` (embark, run in, beach, disembark, assault); a man in the water picks the nearest way out (an EQS ask the muscle answers) | the runner and EQS exist | a scripted landing |
 | **NV-14** | ⏭ **later**: river currents (a drift per water body, inside `NavalMotionModel`), a real sea-state wave spectrum, amphibious vehicles, swimmers' exhaustion; the IG's waves follow `SeaState` through the gateway | the user: currents later; waves need the function now, the spectrum later | — |
 
+## 3a. W1 — the bed, the depth and the surface, as designed by the terrain lane *(CE-13092 / CE-13093, `2026-12-20`)*
+
+🔒 User, `2026-12-20` (the two leans): *"go ahead with both leans"* — ① the bed is CARVED INTO THE GROUND HEIGHTS AT IMPORT, ② the test terrain
+`coast` is SYNTHESIZED (CE-13104).
+
+📐 **Measured first (the handoff's "measure first"):** inside every water polygon of `Stechovice` and `front-line` the ground sits ABOVE the water
+level — mean 0.4…2.1 m, up to 29 m (the DEM is the water's surface, the level is the lowest bank − 0.15 m) ⇒ `level − ground` is negative
+almost everywhere: there is NO depth, not even a wrong one. The drawn ground hides it (`TerrainWorldMesh` cuts the cells under water) and the
+navmesh is baked from that cut mesh, so nothing walks there.
+
+```mermaid
+classDiagram
+  class TerrainSurface { <<existing, extended>> Type · Polygon · +WaterKind · +WaterLevel · +WaterDepth · +WaterSlope }
+  class TerrainWater { <<existing, extended>> Contains · LevelOf - the stored level, else the old bank rule · +At(p) · +LevelAt · +BedAt · +DepthAt }
+  class WaterBed { <<NEW, shared - Fdp.Toolkits>> Defaults(kind) · DepthAt(kind, depth, slope, distanceToShore) }
+  class WaterBedCarver { <<NEW - Hrot.Terrain.Import>> per water polygon: the level, a distance-to-shore raster, the posts lowered to the bed }
+  class TerrainImporter { <<existing>> heights · roads · corridors · pads · +water bed · store · net · write }
+  class TerrainFolderWriter { <<existing>> the water feature gets water, level (+ depth, slope when authored) }
+  class WaterSurface { <<NEW, pure, shared - Fdp.Toolkits>> HeightAt(world, sea, x, y, t) · WaveAt(sea, depth, x, y, t) }
+  class SeaState { <<NEW readonly struct>> height m · period s · from deg · Of(WeatherConditions) }
+  class WeatherConditions { <<existing, APPENDED>> +WaveHeightM · +WavePeriodS · +WaveFromDeg }
+  class EntityWeather { <<existing wire, APPENDED>> +WaveHeight · +WavePeriod · +WaveFrom - radians }
+  TerrainImporter --> WaterBedCarver
+  WaterBedCarver ..> WaterBed : the profile
+  TerrainImporter --> TerrainFolderWriter
+  TerrainWater ..> TerrainSurface
+  TerrainWater ..> WaterBed : no - the bed IS the carved ground
+  WaterSurface ..> TerrainWater : the still level, the depth
+  WaterSurface ..> SeaState
+  SeaState ..> WeatherConditions
+  EntityWeather ..> WeatherConditions : the weather translators
+```
+
+*What the picture shows that prose hid: the bed has no runtime representation of its own — after the import it IS the ground (`GroundHeightAt`
+inside the polygon), so every reader (movement, sight, the gateway, the editor) sees one bed; and the sea state rides the weather that already
+replicates to every node, so the SimHost, the editor and the IG evaluate the same pure function.*
+
+```mermaid
+sequenceDiagram
+  participant I as TerrainImporter
+  participant C as WaterBedCarver
+  participant B as WaterBed
+  participant W as TerrainFolderWriter
+  I->>I: heights, roads, corridors, pads (the final dry ground)
+  I->>C: carve(posts, water polygons with kind / authored depth, slope, level)
+  loop each water polygon
+    C->>C: level = authored, else the lowest bank post - 0.15 m (the old rule, on the final ground)
+    C->>C: distance to shore per post inside (a two-pass chamfer over the polygon's box)
+    C->>B: depth(kind, depth, slope, distance)
+    C->>C: post = min(post, level - depth) - a road post (a ford) is kept
+  end
+  C-->>I: the levels
+  I->>W: the water features with water, level (+ depth, slope)
+```
+
+| rule | value / why |
+|---|---|
+| **the profile** | `depth(d) = min(maxDepth, slope × d)` — `d` the distance to the shore; a bank falls at `slope`, the middle is flat at `maxDepth` |
+| **the defaults per kind** (`WaterBed.Defaults`) | river 1 : 3, max 3 m · lake 1 : 8, max 8 m · pond 1 : 3, max 1.5 m · sea 1 : 40 (a beach), max 30 m · unknown = river. ⭐ An input feature's `depth` / `slope` override them (the coast's ford, its deep reach) |
+| **the level** | an input feature's `level` (the sea: its sea level), else the CE-11074 rule — the lowest bank post − 0.15 m — taken ONCE at import, on the final ground BEFORE the carve, and stored; `TerrainWater.LevelOf` reads the stored level (the old computation stays for a world file that has none) |
+| **a road crossing water** | its locked posts are not carved — a ford; a bridged edge is not levelled (G-22), so the bed runs under a bridge |
+| **the kind at runtime** | the world feature's `water` (`river` · `lake` · `pond` · `sea`); a file without it falls back to the label's first word (`"river 3"`) |
+| **the progress** | the carve reports per row (the CE-5066 lesson: a load's import must move the count) |
+| **⚠ cost** | the importer's `Revision` moves ⇒ every imported terrain re-imports on its next use (Stechovice ~4 min, once) |
+| **the waves** (`WaterSurface`) | still level + `Σ aᵢ sin(kᵢ (dᵢ·p) − ωᵢ t + φᵢ)` — three trains (from + 180°, ±25°), periods `T`, `0.75 T`, `1.3 T`, amplitudes `0.6 / 0.25 / 0.15 × H/2`, deep-water `k = ω² / g`; only on `sea` and `lake`; damped to 0 in the last 3 m of depth (a wave dies on a beach); sea state 0 ⇒ the still level exactly |
+| **the boats' layer** (NV-8, as built) | `NavLayerMask.Naval` is baked from the WATER's SURFACE (`WaterTileTriangles`: a 2 m grid, each wet cell a quad at its body's level, kept where the depth ≥ `RecastNavmeshFactory.NavalDraughtM`, 1 m), never from the ground (which cuts the water out); the factory bakes it whenever the world has water. ONE draught class for now (patrol boats, landing craft) — a deeper hull checks `TerrainWater.DepthAt` itself, and beaching (NV-9) runs the last metres off the mesh; ⏭ more classes need more `NavLayerMask` bits (an IDL enum on the wire) |
+| **the sea from OSM** (NV-7, as built) | `CoastlineRules`: `natural=coastline` ways chained end to start (node ids), clipped to the area, each piece closed along the edge CLOCKWISE (OSM: the land on the LEFT ⇒ the sea on the right), closed coastline rings inside = islands cut out; the sea is a `sea` water body (level 0 m) like any other |
+
+## 3b. The coastal test terrain `coast` — synthesized *(CE-13104, terrain, `2026-12-20`)*
+
+🔒 User, `2026-12-20`: *"creating a terrain that contains the sea, the shore, and the river flowing into the sea. Where we can test all the stuff"* ·
+the lean approved: *"go ahead with both leans"* — SYNTHESIZED (a real coast's DEM has no bathymetry, and every feature must sit where the §8
+scenarios need it). ⭐ A real coast can follow as a second terrain once the OSM `natural=coastline` assembly lands (CE-13092's next step).
+
+```mermaid
+graph TD
+  G["CoastSynth - Hrot.Terrain.Synth (a designed layout, no seed)"] --> W["the shared writers: HeightsWriter · GeoJsonWriter · TreesCsv · SumoWriter + netconvert · Manifest"]
+  W --> S["assets/terrain-input/coast (committed, 4 MB)"]
+  S --> I["TerrainImporter on first use - the bed carved (CE-13092)"]
+  I --> T["assets/terrain/coast - the world every node loads"]
+  T --> R["CoastTerrainTests - every feature measured through the real importer"]
+```
+
+*What it shows: `coast` is an ordinary input set — the same files a real import reads, through the same writers — so nothing downstream knows it
+is synthetic; the generator is the source (`hrot-terrain-synth --preset coast --out assets/terrain-input/coast`).*
+
+| feature (input frame, the set spans ±1000 m) | the numbers (`CoastSynth` constants) | for (§8) |
+|---|---|---|
+| the SEA, south | level 0 m; one `sea` body | everything afloat |
+| a SANDY BEACH, west | shore near y −300; land 1 : 25 up from 0.4 m; the bed 1 : 40 (≈ 1 m deep 40 m out) | `nv-landing-craft-beach`, `nv-ship-to-shore` |
+| a ROCKY SHORE, east | a cliff to 16 m within 17 m; the bed −2 m at once, falling to 25 m | `nv-boat-aground`, a man climbing out |
+| a QUAY, x 450…600 | its wall along y −180; the apron 2 m up; 4.5 m of water at its foot; the LADDER spot (525, −180) facing south — ⏳ a template / placed ladder once link traversal's LT-4 is built (CE-3720…) | `nv-ladder-aboard`, a moored boat |
+| a RIVER into the sea | 30 m wide in a flat valley (floor 1.2 m, banks 1 : 4 beyond 20 m); its water at sea level (an estuary); a DEEP reach (the river's 3 m), a FORD between y −120 and −90 (an authored 0.6 m), the upper river | `nv-boat-river`, `nv-swim-to-bank`, wading |
+| ROADS | a tertiary road behind the beach (y −150, west of the river), a lane down to the beach, a lane to the quay | vehicles ashore |
+| trees | lone trees on a lattice on the hills | cover, looks |
+| ⚠ the river's MOUTH | where the river meets the sea, both bodies' beds rise to their shores ⇒ a shallow BAR at the mouth (a real river has one) | ✅ `nv-boat-aground` can use it; ⚠ a boat entering the river must cross it |
+
 ## 4. The water surface and the hull
 
 ```mermaid
@@ -206,6 +303,161 @@ Ship to shore: the craft rides in the ship's frame (a frame in a frame); LAUNCH 
 | `nv-ship-to-shore` | a ship launches 2 craft; a squad embarks each on the deck; both beach and land | F both launched (afloat) · F both Beached · F both squads ashore |
 | `nv-waves` | a moored boat with SeaState 2; then 0 | F its z rises and falls with the wave function's period (⚠ a "z within band" cue over time) · F flat at sea state 0 · F the same on a `--mode all` cluster (SimHost moves it; the editor's drawn water agrees) |
 
+## 9a. AS BUILT — W2 part 1: the four boat TYPES (CE-13094, backend `2026-12-21`)
+
+🔒 User, `2026-12-21`: *"pls check unreal-ig branch for description of boat models available and add them to HROT's TKB including their weapons. also the landing
+craft needs movable ramp so we might need some flag saying the ramp should open; the same might be useful for APC to open their ramp/door."*
+⭐ The numbers are unreal-ig's kits ([NOTE_UnrealIg_To_Backend_Boat_Models](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Boat_Models.md)), so HROT and the picture agree.
+
+| type | id · DIS (SISO surface table, read from open-dis7's generated source) | what |
+|---|---|---|
+| Swift boat (PCF) | 124 · 1.3.225.**7** (Light/Patrol Craft) | crew 3; seat 1's twin .50 in the tub (yaw ±150° from the bow) and seat 2's .50 aft (±150° from astern = 30°…330°) — **M2 weapon-system stations operated by their gunner seats**, the UH-60 door-gun pattern (one M2 stands for the twin mount ⚠) |
+| CB90 | 125 · 1.3.**205** (Sweden).7 | driver + commander enclosed; **turret 0** (ring −0.99 / 1.51, all round, −5…85°) with a 120 mm mortar mount (AMOS-like, the library's 120 mm HE, ⚠ magazine / reload design values) — the M109's pattern |
+| Landing craft (LCM) | 126 · 1.3.225.**11** (Landing Craft) | coxswain + **11 troops** standing in the well (⚠ the passenger buffer holds 12 — the IG offers 24, the LCM carries ~60: widening is a recorded-state change, asked in DECISIONS_Backend) · **the BOW RAMP = a `Ramp` opening** (below) |
+| Speedboat | 127 · 1.3.0.**84**.1 (Private Motorboat · small) | driver + 4 seated; Neutral |
+
+| | as built |
+|---|---|
+| the frame | reference point = the centre in plan AT THE WATER LINE (the IG's origin; `ReferencePointKind.GroundCentre` with the water line as its "ground"); the hull box from the draft to the top; the IG's Y negated (its Y is starboard, HROT's is left) |
+| locomotion | `Surface` (the naval domain) — ⛔ no ground physics. ⛔ SUPERSEDED by part 2 (§9b): `NedTkbBuilder.WithHull` states the class AND `Gen.Hull`, and `NavalMotionModel` moves it |
+| ⭐ **the ramp flag — NOT new** | the vehicle OPENINGS (CE-4670, `VehicleOpenings` + `Gen.Openings`, replicated as `dtVehicleOpenings` 243, progress 0…1) already carry a `Ramp` kind: the landing craft declares opening 0 `Ramp` (passengers, 8 s ⚠, socket `Ramp`); 📐 the **APC already has one** — the `Afv` body profile's opening 1 `Ramp` (passengers) in `bodies.json`. Opened by a passenger boarding / leaving, or an `OpeningRequestEvent` (5018). ⇒ ⛔ no `ArticulationKind.Ramp`, no new state |
+| sound / armour | ⚠ design values; a boat's motor is heard as the `WheeledEngine` class (600 m; the speedboat 400 m) — no boat sound class exists |
+| picker | a **Boats** group (`assets/thumbnails/groups.json`, mask `1.3`) — before, they fell into Other |
+| rails | `NedTkbBuilderCombatTests.CE13094_*` (red-proved: the ramp not added ⇒ red); the indirect-fire rail's list gains the CB90 |
+| ✅ part 2 | `NavalMotionModel` + `HullFloat` — §9b (`HullState` deferred there, with the reason) |
+
+## 9b. AS BUILT — W2 part 2: the boats MOVE and FLOAT (CE-13094, backend `2026-12-21`)
+
+```mermaid
+classDiagram
+  class IMotionModel { <<existing, MD-C>> Autonomous · Manual }
+  class MotionModelTable { <<existing>> +Surface row }
+  class MotionFrame { <<existing ref struct>> +Water TerrainWorld · +Sea SeaState · +Time }
+  class NavalMotionSystem { <<NEW, PostSimulation, owned SimTransform>> }
+  class NavalMotionModule { <<NEW>> beside Ground and Air }
+  class NavalMotionModel { <<NEW IMotionModel, Surface>> rudder · accel · arrive · aground }
+  class HullFloat { <<NEW static, pure>> Place - 4 samples - z, pitch, roll }
+  class WaterSurface { <<existing, terrain CE-13093>> HeightAt }
+  class TerrainWater { <<existing>> Contains · DepthAt }
+  class HullParamsDto { <<NEW TKB Gen.Hull>> speed · turn · accel · draught }
+  class HullTkbTranslator { <<NEW>> NavigationIntent + NavigationStatus }
+  class HrotOwnershipGroups { <<existing>> HasKinematics +Gen.Hull }
+  IMotionModel <|.. NavalMotionModel
+  MotionModelTable ..> NavalMotionModel
+  NavalMotionModule --> NavalMotionSystem
+  NavalMotionSystem ..> MotionModelTable
+  NavalMotionSystem ..> MotionFrame
+  NavalMotionModel ..> HullFloat : every tick
+  NavalMotionModel ..> TerrainWater : bow depth vs draught
+  HullFloat ..> WaterSurface
+  NavalMotionModel ..> HullParamsDto : from the TKB
+  HullTkbTranslator ..> HullParamsDto
+  HrotOwnershipGroups ..> HullParamsDto : the Muscle owns the position
+```
+
+*What it shows that prose hid: the boat is ONE new model behind the existing seam — the module, the table row and the frame are the air domain's shape,
+so a behaviour's `MoveTo` and an operator's `ManualDrive` reach a boat unchanged; nothing is added to the wire except one appended phase value.*
+
+```mermaid
+graph TD
+  P["SimHostCoreLogicPack (SimHost, the editor's Muscle)"] -->|registers| NM["NavalMotionModule"]
+  NM --> NS["NavalMotionSystem - PostSimulation, after the air module, every advancing tick"]
+  NS -->|"each owned Surface body"| MD["NavalMotionModel"]
+  B["Brain: MoveTo / Order.Move"] -->|"NavigationIntent (replicated)"| NS
+  MD -->|"NavigationStatus: Arrived / FailedBlocked + Aground"| B
+```
+
+*Who calls it each frame: the Muscle pack — the SimHost on a cluster, the editor's Muscle alone. Gated `WithOwned<SimTransform>`, so on a split cluster
+only the node owning the boat's position (the one Muscle role, R-3005 — `Gen.Hull` joins `HasKinematics`) moves it.*
+
+| design said | built | why |
+|---|---|---|
+| `HullState` — a NEW unmanaged, recorded component (Afloat · Aground · Beached · Flooding · OnTheBed) | ⏭ **not yet**: aground is reported on the existing `NavigationStatus` — `FailedBlocked` + a new appended `NavigationPhase.Aground` (12) | 📐 the production component-id space is FULL (0–495: the free-id scan of every lane found no id, `2026-12-21`); aground needs no state the status cannot carry until BEACHING (W5) and SINKING (W4) do — they decide the id (or widen the space) |
+| `NavalMotionModel` parameters | the TKB's `Gen.Hull` (`HullParamsDto`: top speed, rudder rate, acceleration, draught) + the body's length / beam, **read from the template** each tick — no params component | the same id shortage; the template read is allocation-free (rail) |
+| NV-8 "goes only where depth ≥ draught (the `Naval` navmesh layer)" | ✅ the **bow** (half a length ahead, astern when going astern) and the centre must float (`TerrainWater` depth ≥ draught); otherwise the boat stops — AGROUND, the order fails blocked. ⏭ **No path**: a boat steers STRAIGHT at its point (a rudder-limited turn) — the Naval-layer path is the next slice | the stop is the contact NV-9's beaching reuses; a path needs the layer baked per draught class (terrain CE-13092's step) |
+| NV-5 `HullFloat` | ✅ bow / stern / port / starboard of `WaterSurface.HeightAt` ⇒ z (the mean), pitch, roll; a sample over dry land takes the centre's water | — |
+| turning | the rudder rate falls below 2 m/s (no turning on the spot); the speed eases at the type's acceleration and brakes for the point (√(2·a·d)); default arrival 12 m | ⚠ design values |
+| the manual drive | `Forward` = throttle (astern to −0.3), `Yaw` = rudder | the station's scheme for a boat is ui's (not built) |
+| boat values | Swift 13 m/s · 12°/s; CB90 20 m/s · 25°/s; LCM 5 m/s · 8°/s; speedboat 18 m/s · 30°/s; draughts = the IG kits' | ⚠ design values |
+
+✅ Rails: `NavalMotionTests` (sails to its point at its rudder's rate and arrives on the water line · ordered onto land stops aground at the shore · rides a 2 m
+sea, pitching and rolling · a steady frame allocates nothing · the table row) · `HrotOwnershipGroupsTests.CE13094_*` (the Muscle owns a boat) ·
+`NedTkbBuilderCombatTests.CE13094_*` (each boat's hull, its draught = the body's) · `SimHostCoreLogicPackTests` (the module is in the pack).
+
+## 9c. AS BUILT — W3 part 1: a man out of his depth SWIMS, up to it he WADES (CE-13095, backend `2026-12-21`)
+
+🔒 User, `2026-12-21`: *"read unreal-ig notes and add swimming support for the soldiers"* · *"When soldier jumps out of a boat landing on the shore he should not
+switch to swimming when the depth is low. You should be wading. To the beach. Same when he is swimming to the beach. He should stand up when the depth allows
+for it and be wading."* · unreal-ig asked ([NOTE](https://github.com/pjanec/HROT/blob/unreal-ig/docs/blueprints/batches/NOTE_UnrealIg_To_Backend_Swimming_And_Boats.md)):
+the swim on `PersonState`, z = the water's surface, wading = nothing new.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Walking
+  Walking --> Wading : depth over 0.5 m (from a boat, or walking in where he may)
+  Wading --> Swimming : depth over 1.2 m
+  Swimming --> Wading : depth 1.2 m or less - he stands up
+  Wading --> Walking : depth 0.5 m or less
+```
+
+*What it shows: ONE depth rule (`Swim`) decides the three ways a man moves in water, in both directions — so a man off a beached craft wades ashore and a
+swimmer stands up as soon as he can, with no extra state.*
+
+| | as built |
+|---|---|
+| the rule | `Fdp.Toolkit.Terrain.Swim`: depth (`TerrainWater.DepthAt`) > **1.2 m** ⇒ swims; > **0.5 m** ⇒ wades; else walks |
+| where | the walker's step (`CarKinematicsSystem.FinishMove` — AI and possessed alike): a swimmer's step ≤ **0.7 m/s**, his z = `WaterSurface.HeightAt` (the waves too); a wader stays on the bed, ≤ **1.0 m/s** |
+| the flag | `StanceStatus.Swimming` (a padding byte — the component keeps its size), written by the step, sent in `DdsStanceStatus.Swimming` (the former `Pad1`'s other byte — the message keeps its size) ⇒ the gateway's `PersonState` |
+| no weapon | `LinkTraversals.HandsFree` (the ladder's gate) is false while he swims ⇒ his carried weapons hold (`WeaponHold.HandsBusy`) |
+| ⛔ entering | unchanged: CE-4695 keeps a WALKER from wading in from dry ground; a man is in the water where he was put, off a boat, or (later) off a sinking deck. ⏭ "ordered to swim" (§5) and the way out (EQS, CE-13100) are next |
+| ⚠ not yet | the navmesh has no water cells: a swimmer's path is the order's straight line; a swimmer's exposure (his head only) is not modelled — the body is the target |
+
+✅ Rail `CarKinematicsSystemTests.CE13095_AManOutOfHisDepth_Swims_…` (swims on the surface ≤ 0.7 m/s, marked, no fire · stands up in the 0.9 m shallows and wades on
+the bed ≤ 1 m/s · walks out unmarked).
+
+## 9d. PLAN — over the side and back: a small boat's men into the water, to the beach, and aboard from the water *(✅ APPROVED, user `2026-12-21`)*
+
+🔒 User, `2026-12-21`: *"how can we implement the jumping out of a speedboat to the water and going to the beach? And maybe the reverse, like going from the beach
+to the water and climbing to the speedboat and becoming a passenger or the one who is on the deck"* → *"the speedboat boarding from the water and disembarking to
+the water and coming to the beach accepted, pls add to your plan including feature test scenarios with success conditions - create tracked items"*.
+
+```mermaid
+sequenceDiagram
+  participant B as Brain - the man's order
+  participant E as Embarkation (existing)
+  participant L as LinkTraversal (existing crossings)
+  participant W as Walker step - Swim rule (CE-13095)
+  Note over B,W: OUT - off a boat to the beach
+  B->>E: Disembark (from a Surface vessel)
+  E->>L: OverSide down - from his seat over the gunwale to the water beside the hull, the shore side
+  L->>W: in the water - deep: swims · shallow: stands and wades
+  W->>W: straight to the nearest walkable bank, then the ground path
+  Note over B,W: IN - from the beach into the boat
+  B->>W: Embark on a Surface vessel - he may enter the water (the order says so)
+  W->>W: wades, then swims, to the hull's side
+  W->>L: OverSide up - over the gunwale, ~3 s, hands busy
+  L->>E: TryEmbark - a seat (passenger) · or the deck (a framed vessel, W5)
+```
+
+*What it shows: every step is an existing seam — the get-out, the crossings, the swim rule, the get-in; the new pieces are ONE crossing kind (over the side)
+and TWO permissions (a boat's exit may be the water; an Embark order may enter it).*
+
+| # | decision | why | rejected |
+|---|---|---|---|
+| **BW-1** | **one new crossing kind, `OverSide`** (`TraversalKind`, appended): from a seat over the gunwale to the water beside the hull (down ~1.5 s) and back (up ~3 s), hands busy, carried by the boat's motion — the ladder / trench-climb profile shape | LT's crossings already time, place and replicate a man (DD-045's `LinkKind` reaches the IG) | a teleport to the seat / beside the hull (today's get-in / get-out) |
+| **BW-2** | **a Surface vessel's exit is the water**: `Disembark` from a boat drops him over the SHORE side (the side nearer the order's point, else the nearer bank) — never inside the hull's footprint | the column beside a car's hull (CE-321) is the land rule | a beach landing point |
+| **BW-3** | **an Embark order on a Surface vessel may ENTER the water** (the one exception to CE-4695's "never wades in from dry ground"); a man ordered to a LAND point from the water moves straight to the nearest walkable bank point, then the navmesh path | §5 "unless he is ORDERED to swim"; the ground mesh has no water cells | water cells in the ground navmesh |
+| **BW-4** | **passenger or deck**: a free seat ⇒ `TryEmbark` (a passenger); a framed vessel's deck (W5, CE-13097) ⇒ he stands aboard, carried — no seat limit | the seats and the carry exist | a boat-only passenger list |
+
+**Feature scenarios** *(`scenarios/demos/naval/…`, on `coast`'s sandy beach — the bed 1 : 40, ≈ 1.2 m deep 48 m out; rows in the checks grammar, ⚠ = a cue to add)*
+
+| scenario | the scene | success — machine-checked rows |
+|---|---|---|
+| **`nv-speedboat-to-beach`** | a speedboat stopped 70 m off the beach (≈ 1.75 m deep), 4 soldiers aboard; at 5 s all ordered to disembark and move to a point 20 m up the beach | F each man `field LinkTraversal.Kind == OverSide` before 10 s (over the side, not teleported) · F each man `field StanceStatus.Swimming == 1` before 20 s (out of his depth) · F all four `near` the beach point (on land, `within 3`) before 150 s · R `never` a man `field StanceStatus.Swimming == 1` once `near` the waterline (⚠ a depth cue: "swimming where depth ≤ 1.2 m") · R `never` a `shot` by a man while swimming (⚠ a "while field" qualifier) |
+| **`nv-wade-ashore`** *(the user's point)* | the same boat 25 m off (≈ 0.6 m deep) | F all four `near` the beach point before 60 s · R `never` any man `field StanceStatus.Swimming == 1` (he lands in his depth and wades) · R `never` a man `slow`er than walking for more than his wade (⚠) |
+| **`nv-board-speedboat`** | 4 soldiers on the beach; a speedboat 50 m off (≈ 1.25 m deep); at 5 s all ordered to embark it | F each man `field StanceStatus.Swimming == 1` before 60 s (he went in) · F each man `field LinkTraversal.Kind == OverSide` before 120 s (climbed the side) · F the boat's `PassengerBuffer.Count == 5` before 150 s (driver + 4) · R `never` a man embarked while more than 3 m from the hull (⚠ a distance-at-event cue) |
+| **`nv-board-and-stand`** *(with W5)* | the landing craft 40 m off; 15 men ordered aboard | F 11 seated (`PassengerBuffer`) and the rest `field Aboard` the craft's frame before 240 s · R `never` a man inside the hull's walls (the frame's guard) |
+
 ## 9. Stages and tasks
 
 | stage | id | lane | what | needs |
@@ -215,6 +467,11 @@ Ship to shore: the craft rides in the ship's frame (a frame in a frame); LAUNCH 
 | **W1 the test ground** | **CE-13104** | ⭐ **terrain** | a COASTAL TEST TERRAIN `coast`: the sea, a gentle sandy beach (beaching), a steep / rocky shore (no beaching — aground), a river flowing into the sea with banks and a ford, a quay / harbour wall with a ladder; the bed carved under all of it (CE-13092); every §8 scenario runs on it | CE-13092 |
 | **W2 boats** | **CE-13094** | backend | NV-5 / NV-8 / NV-9 `NavalMotionModel` + `HullFloat` + `HullState` (afloat, aground, beached) on the SimHost; boat TKB types (a patrol boat, a landing craft) with DIS surface codes | CE-13092, CE-13093 |
 | **W3 swimming** | **CE-13095** | backend | NV-1 / NV-2 the Swim mode; out by walking, climbing or a ladder link (LT-4) | CE-13093, link traversal (CE-3720…) |
+| **W3b over the side** | **CE-3735** | backend | BW-1 / BW-2 the `OverSide` crossing (down) and a Surface vessel's exit into the water, shore side | CE-13095 |
+| | **CE-3736** | backend | BW-3 an Embark order on a vessel may enter the water; from the water to a land point: straight to the nearest walkable bank, then the path | CE-13095 |
+| | **CE-3737** | backend | BW-1 / BW-4 aboard from the water: to the hull's side, `OverSide` up, a seat | CE-3735, CE-3736 |
+| | **CE-3738** | backend | BW-4 the deck: aboard a framed vessel standing (with W5) | CE-3737, CE-13097 |
+| | **CE-3739** | backend | the four §9d scenarios and their cues (⚠ rows) | the stage each needs |
 | **W4 sinking** | **CE-13096** | backend | NV-10 flooding, the settle to the bed, the carry down, men to the water | CE-13094, CE-13095 |
 | **W5 landing craft** | **CE-13097** | backend | NV-11 a framed landing craft with a bow ramp (a door + a ramp link); a vehicle drives off a deck over it | CE-13094, underground stage C/E, link traversal |
 | **W6 ship to shore** | **CE-13098** | backend | NV-12 launch / recover a craft from a ship's frame | CE-13097, underground §7.9 |

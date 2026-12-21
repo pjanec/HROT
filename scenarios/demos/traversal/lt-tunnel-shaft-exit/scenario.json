@@ -1,0 +1,105 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "city-battle",
+  "description": "What: a man leaves a TUNNEL up the LADDER in the SHAFT it ends in (CE-3722; docs/designs/motion-models/DESIGN_Link_Traversal.md section 4a, 5). On city-battle's open ground (2.0 m) an infantry tunnel (template tunnel-infantry-shaft: its first end closed under the ground, a 1.5 m shaft at its last) from (610, 140) to (640, 140), floor -1.1 (1 m of earth over its 2.1 m); the shaft rises from the tunnel floor to the ground at x 640-641.65 with a ladder on its far wall, its top on the ground at (642.25, 140, 2.0). Blue Climber stands inside the tunnel near its closed end at (612, 140, -1.1) - the shaft is the only way out - and is ordered (Order.Move) to (646, 140, 2.0) on the ground beyond the shaft. Judge: (F1) he is on the ground at (646, 140) - within 1 m - before 60 s, (F1b) at the ground's height at the end; (R1) he never leaves over the top: inside the tunnel's line before the shaft (x 600-639) he is never above 0.5 m; (R2) he is upright on the ladder."
+ },
+ "entities": {
+  "f3722000-0000-4000-8000-000000000002": {
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "TerrainFeature": {
+    "Kind": 13,
+    "Template": "tunnel-infantry-shaft",
+    "HeadingDeg": 0,
+    "Pad": 0,
+    "Seed": 372202
+   },
+   "SimTransform": {
+    "Position": [
+     610,
+     140,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EditablePolyline": {
+    "Points": [
+     {
+      "X": 0,
+      "Y": 0
+     },
+     {
+      "X": 30,
+      "Y": 0
+     }
+    ],
+    "Version": 0
+   },
+   "EntityInfo": {
+    "Name": "Tunnel",
+    "ForceId": "Neutral"
+   }
+  },
+  "f3722000-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     612,
+     140,
+     -1.1
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Climber",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "f3722000-0000-4000-8000-000000000912",
+       "executingEngine": "",
+       "behaviorName": "Order.Move",
+       "behaviorParams": {
+        "Location": [
+         646,
+         140,
+         2.0
+        ],
+        "Speed": 1.5,
+        "ArrivalRadius": 0,
+        "RoadUse": "Unspecified",
+        "Lights": "Unset"
+       },
+       "triggers": []
+      }
+     ]
+    }
+   }
+  }
+ }
+}

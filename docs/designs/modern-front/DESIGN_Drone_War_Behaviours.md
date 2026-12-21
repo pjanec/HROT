@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-20
+updated: 2026-12-21 (§14.10a CE-13023 as built, backend)
 build-state: DESIGN — DW-1…DW-8 APPROVED (R-4408, user `2026-12-17`: "Agreed."); §12.1 the drone team post — DW-9…DW-12 APPROVED as ONE entity (R-4409, user: "The one block drone team post is approved. It should be one entity."); dispatched: backend CE-13023…CE-13027, behaviors CE-13028…CE-13034, unreal-ig CE-13035; not dispatched
-current-answer: §14.11 the proof — launch platforms and the autonomous swarm, built now, with its scenarios (DW-30, DW-31) · §14.10 drones as a stock, a strike group created per strike (DW-27…DW-29, supersedes DW-21) · §14 coordinated drone strikes, the drone HQ, piloted and autonomous swarms (R-4423) · §13 drones inside buildings + no dodge (R-4422) · §6.4 the one gate for every shot at an aircraft + the quadcopter reach (R-4420) · §6.3 a drone and a ground fight at once (R-4416) · §12 the drone team's position (targets for the drones) · §1 goal · §2 module diagram · §3 classes · §4 the behaviour catalogue · §5 the drones' state machines · §6 the soldier's · §7 the kill chain · §8 decisions · §9 perception and type data · §10 scenarios · §11 build order
+current-answer: §14.10a the kill chain as built (CE-13023) · §14.11 the proof — launch platforms and the autonomous swarm, built now, with its scenarios (DW-30, DW-31) · §14.10 drones as a stock, a strike group created per strike (DW-27…DW-29, supersedes DW-21) · §14 coordinated drone strikes, the drone HQ, piloted and autonomous swarms (R-4423) · §13 drones inside buildings + no dodge (R-4422) · §6.4 the one gate for every shot at an aircraft + the quadcopter reach (R-4420) · §6.3 a drone and a ground fight at once (R-4416) · §12 the drone team's position (targets for the drones) · §1 goal · §2 module diagram · §3 classes · §4 the behaviour catalogue · §5 the drones' state machines · §6 the soldier's · §7 the kill chain · §8 decisions · §9 perception and type data · §10 scenarios · §11 build order
 stale-below: nothing
 supersedes: IDEA_Drones_Hide_Spot_Fire.md (the idea, its independent review §8 and the user's revisions are folded in here)
 known-rot: §6 assumed every shot at a drone goes through EngageAircraft / ShelterFromAir — measured `2026-12-20` (CE-13075) the firefight target lock fires at drones too, with no drone gate; §6.4 records it
@@ -331,6 +331,7 @@ sequenceDiagram
 ```
 *What it shows: the only new link is H→T — the drone team answering a request it already sits beside in the HQ's roster. The delay sits in the
 TEAM, so a target that moves or hides in those minutes is really lost (LOITER and LINGER exist for exactly that).*
+⛔ *SUPERSEDED in part by §14.10a (CE-13023, as built): the delay is held by the HQ (one timer, whoever executes), 45 s by default; the point is still the one reported, so the target is still really lost.*
 
 ## 8. Decisions — ✅ DW-1…DW-8 approved (R-4408; 🔒 user `2026-12-17`: *"Agreed."*)
 
@@ -453,6 +454,78 @@ detector on a camera.
 **Its scenarios:** `front-hunt-the-team` — a recon drone follows an enemy FPV home and the post is recognised; an FPV strikes the post first
 (before the riflemen); once it is destroyed its drones in the air go to failsafe · `front-team-post` — the post launches its drones, they fly
 inside its range, a drone sent beyond it loses the link.
+
+### 12.2 BUILD DESIGN — CE-13027 the post *(backend `2026-12-21`; build-state: READY-TO-BUILD)*
+
+**INVENTORY** — `search_graph name_pattern=".*(DroneTeam|DroneOperator|DroneLink|RemoteLink|DroneStation|Jammer|DroneCrew).*" label=Class` → **24**
+(`has_more:false`): `DroneLink` + `RemoteLinks` (`DroneLink.cs:52-120`), `RemoteLinkDto`, `JammerDto`, `DroneTeamBehavior`, `DroneOperatorBehavior`,
+`DroneStationBehavior` (+ state, HUD), `EntityDroneLink` (wire). grep `DroneCrew|DroneStock|DroneHq|DroneControlDto` → **0**. ⚠ only
+`RemotePilotBehavior.cs:111` writes a `DroneLink` (the trainee's drone, its station = `ControlledBy.Of`) — **AI-flown drones carry no link today.**
+
+| the lean rests on | code — how it IS | design basis |
+|---|---|---|
+| a commanding UNIT has no body | ✅ `CombatEffective.IsUnit` (`CombatEffective.cs:82`: "a body-less unit commander") | ✅ §14.10: the HQ is "a role of an existing unit" — a post, a launcher VEHICLE |
+| the HQ needs no roster: a strike CREATES its own group | ✅ `OneManCommand.cs:37-54` | ✅ DW-28 ("its HQ stays the launcher — the link source, the seats") |
+| a body type gets a brain from its type | ✅ `NedTkbBuilder.WithBehavior` (`:596`) | — |
+| one station per drone, found from the DRONE | ✅ `ControlledBy.Of` (`RemotePilotBehavior.cs:99`); a station's list has 4 slots (`ControlledEntities.cs:26`) — a pairing, not a stock | ✅ DW-24: "`RemoteLinks.Of` already takes a station point and a range — the control model supplies them" |
+| the proven solution | a GCS (ground control station) with its antennas IS the link end; the airframe's radio sets the range | ⭐ adopted: range stays the DRONE's `RemoteLinkDto`, the station POINT becomes its HQ |
+
+```mermaid
+classDiagram
+  class DronePostType { <<NEW TKB type 8828>> Drone team post - static, sided, a brain, a bunker body }
+  class DroneHqDto { <<NEW TKB data>> launch offset · repair seconds }
+  class JammerDto { <<existing>> optional bubble on the post }
+  class DroneHqLink { <<NEW unmanaged, recorded>> on a drone - its HQ (EntityLink) }
+  class DroneHqs { <<NEW pure>> StationOf(drone) · CanLaunch(hq) · LaunchPoint(hq) }
+  class RemoteLinks { <<existing, extended>> Of(drone, at, station, range) }
+  class ControlledBy { <<existing>> the device flying a drone }
+  class DroneLink { <<existing>> quality · jammed · lost }
+  class DroneLinkSystem { <<NEW, per drone>> writes DroneLink for an AI drone }
+  class RemotePilotBehavior { <<existing>> the trainee's drone - unchanged }
+  DronePostType --> DroneHqDto
+  DronePostType --> JammerDto : optional
+  DroneHqLink --> DronePostType : names
+  DroneHqs ..> ControlledBy : a device first
+  DroneHqs ..> DroneHqLink : else its HQ
+  DroneLinkSystem ..> DroneHqs : StationOf
+  DroneLinkSystem ..> RemoteLinks : Of
+  RemotePilotBehavior ..> RemoteLinks : Of (unchanged)
+  RemoteLinks ..> DroneLink : writes
+```
+*What the picture shows that prose hid: ONE station rule (`DroneHqs.StationOf`) — the device flying a drone, else its HQ — and ONE link rule
+(`RemoteLinks.Of`); the post adds data and a reference, never a second link path. CE-13083 later makes the station selectable (relay, satellite).*
+
+```mermaid
+sequenceDiagram
+  participant D as an AI drone (its brain's node)
+  participant L as DroneLinkSystem
+  participant H as DroneHqs
+  participant P as the post
+  L->>H: StationOf(drone)
+  H->>P: alive and not destroyed? its position
+  H-->>L: station point (or none)
+  L->>L: RemoteLinks.Of(drone, at, station, the drone's range)
+  L->>D: DroneLink (on change) - lost when the post is gone, out of range or jammed
+  Note over D: the brain's flight reads DroneLink.Lost - failsafe (behaviors)
+```
+
+```mermaid
+graph TD
+  BP[BrainPhase - the drone's owner node] --> LS[DroneLinkSystem - NEW, every frame, drones with DroneHqLink]
+  LS --> SR[DroneHqs.StationOf]
+  LS --> RL[RemoteLinks.Of]
+  RP[RemotePilotBehavior - the trainee drone] --> RL
+  HQ[the post's brain - its HQ play, behaviors CE-13085] --> CL[DroneHqs.CanLaunch / LaunchPoint]
+```
+*Who calls it each frame: the link update runs where the drone's brain runs (the owner writes its own `DroneLink`, R-4212); the post's own launches
+are its brain's, through the same `CanLaunch` rule.*
+
+| slice | what | owner | judged by |
+|---|---|---|---|
+| ① ✅ | type 8828 *Drone team post* (`NedTkbCatalog.DroneTeamPost`): the vehicle composition with speed 0, faction 1, `WithBehavior`, a 6 × 4 × 2.2 m body (⚠ design armour 40 / top 25, 800 hp), structure DIS 5.1.0.30.201, `DroneHqDto` (launch 6 m ahead, repair 120 s). ⭐ AS BUILT: **no `DroneCrew` role field** — DW-4's "drone crew" IS a type carrying `DroneHqDto` (EW: one carrying `JammerDto`); one fact, read by `DroneTargets` (behaviors) | backend | rail `NedTkbBuilderCombatTests.CE13027_*` (red-proved) |
+| ② ✅ | `DroneHqLink` (component 14, authored on a drone, recorded) + `DroneHqs` (`HqOf` · `Stands` · `StationOf`) + `DroneLinkSystem` (serial, CGF pack beside the battery, gated on the link's authority; skips a device-flown drone) — `Fdp.Toolkits/Motion/DroneHq.cs`. ⭐ AS BUILT: `RemotePilotBehavior` now takes its radio end from `DroneHqs.StationOf` too, and the type's range read moved to `RemoteLinks.RangeOf` / `LinkOf` (one read for both) | backend | rails `DroneLinkSystemTests` ×2 (in range 1 · beyond lost · post destroyed lost · unlinked untouched · 0 B a steady frame), red-proved |
+| ③ ⏭ | `DroneHqs.CanLaunch`: damaged ⇒ no launch until `RepairSeconds` pass (DW-10) — ⏭ MOVED to CE-13088 (the stock, the first launcher): 📐 nothing records a body's last-hit time (grep `LastHitAt|DamagedAt|LastDamage` → one air-combat field only), so the rule needs its own state and writer, and nothing would call it before launches exist — a rule with no consumer is dormant code | backend (rule) · behaviors (the launches obey it) | rails |
+| ④ ✅ | `front-team-post` (`scenarios/demos/modern-front/`, front-line): a post, a recon drone 500 m from it and one 5.2 km away (beyond its 5 km radio), the post destroyed at 10 s — rows F1 near keeps its link · F1b its quality > 0.9 · F2 far has lost it · F3 near has lost it once the post is destroyed. ⭐ AS BUILT: an HQ named but not yet on this node is UNKNOWN, not gone — no link written (`NetworkIdResolver.IsKnownDeadAnchor` tells them apart); and a drone carries a creation-default `DroneLink` (lost) before its first tick, so F1 starts at 0.5 s. What a drone DOES with a lost link (hover, fly home) is behaviors' | backend | 4 / 4, red-proved (the link system unregistered ⇒ F1 / F1b red) |
 
 ## 13. Drones inside buildings, and a drone that does not dodge *(R-4422, user `2026-12-20`)*
 
@@ -766,6 +839,16 @@ graph TD
 | 5 | **CE-13086** | behaviors | DW-23 / DW-25 the control model's reads in the play and the drone (link-loss policy, autonomy, recognition) | CE-13083, CE-13085 |
 | 6 | **CE-13087** | behaviors | the scenarios of §14.8 | CE-13082…13086, CE-13023 |
 
+### 14.9a AS BUILT — CE-13082 part 1: the burst lands on the part it met *(backend `2026-12-21`)*
+
+| | |
+|---|---|
+| 📐 measured first ("measure, do not assume") | a drone's burst published its `DetonationNotification` with **no part** (`DroneImpactSystem`, `HasBodyPart` unset) and the blast splits over parts only for a PERSON (`AreaEffectSystem` CE-3212) ⇒ **a drone never damaged a vehicle part** — a burst low on a tank's side took only the total |
+| the rule | `DroneImpactSystem.PartMet`: the drone's own flight line, 1.5 m before the contact point to 6 m into the body, through THE part rule a bullet uses (`BodyPartRay.TryHit`); the burst carries the part and the face ⇒ `DamageCalculationSystem` applies that zone, the Health owner adds it to `PartDamage` |
+| measured result | low on a tank's side ⇒ `RunningGearL/R`; down onto the rear deck ⇒ `Engine`; down onto the front deck ⇒ not the engine |
+| rails | `BodyPartDamageTests.CE13082_*` (the rule on a class-kit tank) · `DroneImpactSystemTests.CE13082_*` (the system: a low side run bursts on the running gear) — both red-proved |
+| ⏭ part 2 | the dive's BEARING, AIM PART and ARRIVAL TIME (`AirAttackNodes`, `AirAttackBehaviors.cs:777` aims at the hull's middle) |
+
 ### 14.10 Drones are a STOCK; a strike CREATES its group *(DW-27…DW-29, R-4424 — supersedes DW-21)*
 
 🔒 **User, `2026-12-20`:** *"How can we repeat the attack with another set of drones if no group is created per order? How do we create a new
@@ -835,6 +918,38 @@ sequenceDiagram
 | **CE-13088** (backend, NEW) | DW-27 `DroneStockDto` + the live `DroneStock`; DW-28 / DW-29 the launch: ONE creation of a strike group + N drones beside the HQ, the return of an unused drone to the stock, the group dissolved when it is empty — rails: two requests ⇒ two groups at once; replay holds both |
 | **CE-13085** (behaviors) | the HQ asks for a group per request (the `OneManCommand` pattern) and gives it `DroneStrike` once it exists; seats count across the HQ's groups |
 | **CE-13087** (behaviors) | + `front-two-strikes` — one post, two FireSupport requests ⇒ two groups strike two vehicles at once; the stock falls by the drones launched and rises by the ones that land unused |
+
+### 14.10a AS BUILT — CE-13023: the HQ's FireSupport tasks a drone HQ, after the kill chain's delay *(backend `2026-12-21`, option B)*
+
+🔒 User, `2026-12-21`: *"dont do anything which is already planned for retirement, so likely option B"* · *"shorten the delay to under one minute max to
+avoid the test scenarios running long"*.
+
+```mermaid
+sequenceDiagram
+  participant S as Staff - SPOT, FireSupport request (existing)
+  participant H as SupportCommand (HQ)
+  participant T as Drone HQ - a drone team (today) or the post
+  S->>H: FireSupport at P
+  Note over H: helicopter free? it searches P (unchanged)
+  H->>H: else a drone HQ free - ACCEPT: pending P, due = now + delay (D-5)
+  Note over H: a second request meanwhile goes to the battery
+  H->>T: at due - team: DroneTeam on P · post: the neutral Order.Strike on P
+  Note over T: a target that moved or hid since is really lost
+```
+
+*What it shows that prose hid: the delay is the HQ's — the command post's authorisation (RESEARCH §kill chain) — so no executor keeps a timer: today's
+`DroneTeam` and CE-13085's strike play take the order the same way, at the same time.*
+
+| design said | built | why |
+|---|---|---|
+| §7: "the delay sits in the TEAM"; DECISIONS lean B: a new neutral `DroneStrikeOrder { Point, NotBefore }` carrying the delay | ⛔ SUPERSEDED — the HQ holds the delay (one pending drone strike: point, due time) and orders at the due time; ⭐ no new order type: the post gets the existing neutral `StrikeOrder` (`Order.Strike`, which every receiver fulfils by its own play) | ONE timer instead of one per executor; the existing neutral order already is the "strike this point" message (shared, never duplicated). The point is still the one REPORTED, so a target that moved is lost — the design's intent kept |
+| D-5: 3–5 min default | **45 s** (`SupportCommandParamsJsonDto.DroneStrikeDelaySeconds`, 0 ⇒ 45) — a 2023 front states 180–300 | the user (above); RESEARCH: ≤ 1 min on a 2026 networked front |
+| DW-26: any drone HQ | `SupportAsset.DroneHq` = a UNIT whose roster holds a drone (the authored drone team — before `GroundUnit`) or a type carrying `Gen.DroneHq` (the post); answered after the helicopter, before the battery; smoke stays the guns' | the coordinator's ranking (NOTE CE-13023); one line in `Command` to change |
+| — | the team is given `DroneTeam` (watch and strike at P); ⚠ it then runs for good, so it is busy — one strike per team until the stock (CE-13088) | the retiring path gets only this call; CE-13085 replaces it |
+| — | ⏳ the POST's `Order.Strike` has no play until CE-13085 — it is refused (logged, the refusal reaches the HQ) | stated, not hidden |
+
+✅ Rail `SquadManeuverTests.CE13023_FireSupport_ADroneTeamStrikes_AfterTheKillChainsDelay_BeforeTheBattery` (accepted, not struck before the delay, the
+team ordered on the point after it, a second request to the battery).
 
 ### 14.11 Proving the architecture — launch platforms and an autonomous swarm, BUILT now *(DW-30, DW-31, R-4425)*
 
