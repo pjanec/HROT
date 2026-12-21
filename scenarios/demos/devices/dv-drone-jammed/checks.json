@@ -59,13 +59,13 @@
       "name": "the link is JAMMED in the bubble",
       "on": "field",
       "who": "Drone",
-      "path": "DroneLink.Jammed",
+      "path": "RadioLink.Jammed",
       "op": "==",
       "value": 1,
       "after": "fly",
       "also": [
         {
-          "path": "DroneLink.Lost",
+          "path": "RadioLink.Lost",
           "op": "==",
           "value": 1
         }

@@ -241,6 +241,18 @@ emitter like a jammer, so a robot driven for long reveals its operators, and kil
 | 6 | **CE-13072** | ui | UG-5 the remote console for a ground robot (drive, gun, link state) | CE-13068 |
 | 7 | **CE-13073** | unreal-ig | the gun robot's turret driven by HROT's aim, the kamikaze body, the burst | CE-13067 |
 
+### 10a AS BUILT — CE-13067 the two robots *(backend `2026-12-21`)*
+
+| design said | built | why |
+|---|---|---|
+| two TKB types on one body | `Ugv_Gun` **129**, `Ugv_Kamikaze` **130** — ONE helper `NedTkbCatalog.Ugv`: 1.5 × 1.0 × 0.8 m, tracked (skid-steer), 3.2 m/s (~11.5 km/h), turns on the spot, 700 kg, armour 6 / 5 / 5 / 3 mm (fragments), health 200, a camera at 0.7 m seeing 800 m, an electric drive heard 100 m, a brain | one body, the difference is the station |
+| the gun: a self-operated MG mount (UG-2, CE-8333) | `WeaponSystem_UgvMg` **627** (the RWS 7.62 with a 700-round belt, 800 m, its ring −10…+75° all round) in the robot's ONLY seat, a ring station started `RemoteOperated`, `OperatesItself` — its own controller, `CanShoot` kept (rail: the CE-8333 theory's third row) | no crew seat, no hidden gunner |
+| the kamikaze: a carried charge (UG-12) | its ONLY seat a stowed, concealed CARGO station starting with `WeaponSystem_ExplosiveCharge` — the car bomb's boot | `RamTarget` + `DetonateCharge` find it as they find a car's |
+| DIS (R-4421) | 1.1.0.50.200 / 1.1.0.50.201 (`BuiltInDisTypes`); the class table gains `Ugv` (1.1.*.50), `GunUgv` (…50.200), `KamikazeUgv` (…50.201); the MG 1.1.0.42.3.1 (a sentry-class gun) | the IG keeps land 50 as the shared body ([NOTE](../../blueprints/batches/NOTE_Backend_To_Ui_UnrealIg_Robots_Built.md)) |
+| ⏭ the remote control, link, failsafe, battery, jamming | not yet — CE-13068 widens the drone's | the robot has no battery today |
+
+Rails: `NedTkbBuilderCombatTests.CE13067_TheTwoRobots_…`, `CreateEntityRequestSystemTests.CE8333_…` (the gun robot's ring row).
+
 ⚠ Order: after the visuals and behaviors' group A (user `2026-12-18`) — backend after CE-13048 / CE-3588; behaviors after its modern-front queue's
 group C (the drone rules it reuses).
 

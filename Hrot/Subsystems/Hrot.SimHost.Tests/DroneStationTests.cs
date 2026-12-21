@@ -245,6 +245,7 @@ namespace Hrot.SimHost.Tests
             r.W.AddComponent(jammer, new SimTransform { Position = new Vector3(0f, 300f, 0f), Rotation = Quaternion.Identity });
             r.W.AddComponent(jammer, new TkbIdentity { TkbType = (TkbTypeId)TkbEntityTypes.Ew_DroneJammer });
             r.W.AddComponent(jammer, new EntityInfo { ForceId = ForceId.Neutral });
+            new JammerEmissionSystem().Execute(r.W, 0f);   // ⭐ CE-13044 — a vehicle jammer transmits through its emission record, started by its system
             BrainPhase.Prepare(r.W);
             Assert.True(DroneJamming.IsFibre(r.W, r.Drone));   // no FibreOpticShare ⇒ 1.0: the AI drones are fibre, the radio link above is still cut
             var inBubble = RadioLinks.Of(r.W, r.Drone, new Vector3(0f, 0f, 20f), new Vector3(1f, 0f, 0f), 5000f, AirframeCondition.Healthy, null);

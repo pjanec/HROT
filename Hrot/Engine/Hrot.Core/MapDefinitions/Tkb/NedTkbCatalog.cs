@@ -551,6 +551,10 @@ namespace Hrot.Map.Definitions.Tkb
                     Outputs = { new Fdp.Toolkit.Tkb.Domain.DeviceOutputDto { Name = "HeartRate", Unit = "bpm", Index = 0 } },
                 })
                 .HiddenFromPalette(TkbEntityTypes.Device_HeartRateBelt);   // issued at a check-in (a replica) or by DeviceEquip, never placed alone
+            // ⭐ CE-13044 (Trench_Fighting §6 TF-6) — the HAND-HELD drone JAMMER: carried in a kit station like any hand-held device (its JammerDto is added in RegisterAll);
+            //   no controls of its own yet — behaviors' UseJammer (CE-13053) switches it, by JammerEmissions.Switch
+            builder.DefineVehicle(TkbEntityTypes.Device_HandJammer, "Hand jammer", DevicesFolder)
+                .WithDevice(TkbEntityTypes.Device_HandJammer, new Fdp.Toolkit.Tkb.Domain.DeviceDefDto { Look = "Box" });
             // SD-S4 (sec 3.13b D-92 / D-93 / D-172) - the launcher SIGHT UNIT (the TOW's TAS): the ONE fire-control unit in its mounted one-weapon profile. Four buttons (the sight
             //   sheet's chips, mockup panels 7-10; the hotkeys are proposals): POWER, ARM, FIRE, VIEW (FireControlUnitChannels); a 10x optic; a 3 s power-up self-test. Its FireControl
             //   and GuidedFlight exist from creation (the weapon's controller and the muscle read / write them across entities)
@@ -918,6 +922,14 @@ namespace Hrot.Map.Definitions.Tkb
                     DispersionMils = 3f, MagazineSize = 200, ReloadSeconds = 6f, FireOnMove = true, Category = WeaponCategory.MachineGun, TurretIndex = 0,
                     AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_762Ball), MuzzleOffset = new System.Numerics.Vector3(0.7f, 0f, 0f) },
                 Pintle(-20f, 60f, 90f, 60f, 0.2f), new(0.3f, 1f, 30f), report: MgReport);
+            // ⭐ CE-13067 (Combat_Ugv UG-1) — the GUN ROBOT's 7.62 mm MG: the RWS gun with a longer belt (~700 rounds), ~800 m, its ring −10…+75° all round; no sensor of its
+            //   own (the robot's optic sees), worked by the robot's own brain (UG-2, the CE-8333 self-operated station mount)
+            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_UgvMg, "Gun robot 7.62 mm MG",
+                new WeaponSystemDto { NeedsOperator = false, Portable = WeaponPortability.Static, MountKinds = MountKinds.Pintle },
+                new WeaponMount { WeaponType = "7.62mm_RWS", Ammunition = 700, Range = 800, RateOfFire = 600, Penetration = 8, DamagePerHit = 30,
+                    DispersionMils = 3f, MagazineSize = 350, ReloadSeconds = 6f, FireOnMove = true, Category = WeaponCategory.MachineGun, TurretIndex = 0,
+                    AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_762Ball), MuzzleOffset = new System.Numerics.Vector3(0.5f, 0f, 0f) },
+                Pintle(-10f, 75f, 90f, 60f, 0.15f), new(0.2f, 0.6f, 30f), report: MgReport);
             // SD-S4b (devices sec 3.13b D-97, sec 3.13f D-155) - the 9M14 Malyutka suitcase launcher: uncrewed (NeedsOperator = false, no sensor), commanded by a 9S415 box via RemoteOperated.
             WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_Malyutka, "Malyutka (suitcase)",
                 new WeaponSystemDto { NeedsOperator = false, Portable = WeaponPortability.OneMan, MountKinds = MountKinds.Ground, DeploySeconds = 20f, PackSeconds = 15f, CarrySpeedFactor = 0.7f },
@@ -1084,6 +1096,49 @@ namespace Hrot.Map.Definitions.Tkb
         /// exposed. No faction: the side comes from the scenario. SUMO drives it as a <c>motorcycle</c> with weight 0 (never spawned by SUMO; OUR
         /// bike handed to traffic drives as itself, MV-10). Starter values — lane decisions.
         /// </summary>
+        /// <summary>
+        /// ⭐⭐ <c>CE-13067</c> (📄 docs/designs/modern-front/DESIGN_Combat_Ugv.md §4, §8 UG-1 / UG-2 / UG-12; R-4419, R-4421) — the two COMBAT ROBOTS on ONE body: ~1.5 × 1.0 × 0.8 m,
+        /// skid-steer tracks, ~11.5 km/h, fragment armour, a camera at 0.7 m, an electric drive heard ~100 m. The GUN robot carries <see cref="TkbEntityTypes.WeaponSystem_UgvMg"/> in
+        /// its ring station, worked by its OWN brain (<c>RemoteOperated</c>, <c>OperatesItself</c> — the CE-8333 self-operated station mount: no crew seat, no hidden gunner); the
+        /// KAMIKAZE robot an explosive charge in its cargo station (the car bomb's pair: <c>RamTarget</c> + <c>DetonateCharge</c>). Both have a brain (their plays are behaviors').
+        /// ⏭ The remote control, link, failsafe, battery and jamming are the drone's, widened by CE-13068. ⚠ Design values from the design's sources, to tune.
+        /// </summary>
+        private static void Ugv(NedTkbBuilder builder, long type, string name, bool gun)
+        {
+            var station = gun
+                ? new SeatDto
+                {
+                    Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = MountKinds.Pintle, Exposed = true,
+                    X = 0f, Z = 0.8f, StartWith = TkbEntityTypes.WeaponSystem_UgvMg,
+                    StartTask = Hrot.Map.Definitions.Behavior.BehaviorNames.RemoteOperated, OperatesItself = true,   // ⭐ UG-2 — its own brain works it
+                }
+                : new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = MountKinds.Cargo, Stowed = true, Concealed = true, Exposed = false,
+                                StartWith = TkbEntityTypes.WeaponSystem_ExplosiveCharge };   // ⭐ UG-12 — the charge rides its cargo station, as a car bomb's
+            builder
+                .DefineVehicle(type, name)
+                .WithVisual(type, v => { v.SymbolCode = "SFGPUCUG-------"; v.ColorHex = "#4B5320"; v.Scale = 0.5f; v.ShowLabel = true; })
+                .WithPhysics(type, p =>
+                {
+                    p.Mass = 700; p.Length = 1.5f; p.Width = 1.0f; p.Height = 0.8f;
+                    p.MaxSpeed = 3.2f; p.MaxSpeedRev = 2f; p.Acceleration = 1.5f; p.TurnRate = 90f;   // ~11.5 km/h, turns on the spot
+                    p.Mobility = TerrainMobility.Tracked;
+                })
+                .WithCombat(type, c =>
+                {
+                    c.ArmorFront = 6; c.ArmorSide = 5; c.ArmorRear = 5; c.ArmorTop = 3;   // fragment protection: a rifle round goes through only close, a fragment does not
+                    c.MaxHealth = 200;
+                    c.BlastSusceptibility = 0.7f;
+                    c.MobilityKillBelowFraction = 0.6f;
+                    c.EyeHeight = 0.7f;      // its camera mast
+                    c.SensorRange = 800;
+                })
+                .WithCarrier(type, new CarrierDefDto { Exposure = Fdp.Toolkit.Behavior.Components.PassengerExposure.Enclosed, Seats = { station } })
+                .WithSignatures(type, Heard(100f, SoundSourceClass.TrackedEngine))   // an electric drive: quiet
+                .WithFaction(type, 1)
+                .WithBehavior(type)
+                .WithDisType(type, Hrot.Core.Tkb.BuiltInDisTypes.Of(type));
+        }
+
         private static void Motorcycle(NedTkbBuilder builder)
         {
             const long type = TkbEntityTypes.Motorcycle;
@@ -1634,6 +1689,8 @@ namespace Hrot.Map.Definitions.Tkb
             Hmmwv(builder, TkbEntityTypes.Truck_DroneLauncher, "HMMWV (drone launcher)", crewed: true);
             RadarSam(builder);
             Motorcycle(builder);   // ⭐ CE-4621 MC-1
+            Ugv(builder, TkbEntityTypes.Ugv_Gun, "Gun robot", gun: true);             // ⭐ CE-13067 (Combat_Ugv UG-1 / UG-2)
+            Ugv(builder, TkbEntityTypes.Ugv_Kamikaze, "Kamikaze robot", gun: false);  // ⭐ CE-13067 (UG-1 / UG-12)
             DroneTeamPost(builder, tkbDb);   // ⭐ CE-13027 (Drone_War §12.1 DW-9)
             Boats(builder, tkbDb);           // ⭐ CE-13094 (Water_And_Boats W2) — the four boats the IG has kits for
             
@@ -1699,6 +1756,8 @@ namespace Hrot.Map.Definitions.Tkb
             //   now the station's) + a rifleman. Orders go to the pickup; its weapon brain fires the station weapon (WS-3).
             RegisterWeaponSystems(builder);
             RegisterDevices(builder);   // ⭐ Simulated devices S1e-1 — before the observer HMMWV, whose station starts with one
+            // ⭐ CE-13044 (Trench_Fighting §6 TF-6, R-5) — the hand jammer's bubble: 150 m (a vehicle's is 400), SILENT until a behaviour switches it on
+            tkbDb.GetByType(TkbEntityTypes.Device_HandJammer)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.JammerDto { RadiusM = 150f, StartsOn = false });
             Pickup(builder, TkbEntityTypes.Pickup_Toyota, "Pickup (Toyota)", "hmmwv");
             Pickup(builder, TkbEntityTypes.Technical_Hmg, "Technical (HMG)", "hmmwv",
                 weapon: TkbEntityTypes.WeaponSystem_M2Hmg, gunner: TkbEntityTypes.Infantry_Rifleman);
@@ -2518,25 +2577,27 @@ namespace Hrot.Map.Definitions.Tkb
         {
             const long type = TkbEntityTypes.Drone_Fpv;
             // ⭐ R-3007 — the drone IS its warhead (meeting something bursts it); it is nimble: 15 m/s² against a helicopter's 3
-            var flight = new FlightParamsDto { AccelMps2 = 15f, DetonatesOnImpact = true };
+            var flight = new FlightParamsDto { AccelMps2 = 15f, DetonatesOnImpact = true,
+                MaxSpeedMps = DroneKinds.FpvSpeed, HoverHeightM = DroneKinds.FpvCruise, BodyRadiusM = DroneKinds.FpvSize * 0.5f, BodyHeightM = DroneKinds.FpvHeight };   // ⭐ CE-13024
             builder
                 .DefineVehicle(type, "FPV drone")
                 .WithVisual(type, v => { v.SymbolCode = "SHAPMFQ-------"; v.ColorHex = "#4A4A4A"; v.Scale = 0.3f; v.ShowLabel = true; })
                 .WithFlight(type, LocomotionClass.Rotorcraft, flight)
                 // ⭐ CE-7026 (City Battle R-1a) — its four feet: a drone LANDED beside its operator (Airborne 0) can take off on its strike order
                 //   (RotorcraftModel takes off only a body with ground contacts; without them a landed drone stayed down for good)
-                .WithBodyGeometry(type, QuadcopterBody())
+                .WithBodyGeometry(type, QuadcopterBody(DroneKinds.FpvSize, DroneKinds.FpvHeight))
                 .WithCombat(type, c =>
                 {
                     c.MaxHealth = 10;
                     c.BlastSusceptibility = 1f;   // ⭐ R-2019 D-M2 (AE3) — a drone: plastic and foam
                     c.EyeHeight = 0.1f;   // the camera on its nose
-                    c.SensorRange = 1500;
+                    c.SensorRange = DroneKinds.FpvCamera;
                     c.Weapons.Add(new WeaponMount { WeaponType = "FPV_warhead", Ammunition = 1, Range = flight.ContactRadiusM, DamagePerHit = 450,
                         AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_FpvWarhead) });   // penetration: the warhead's own (400 mm)
                 })
                 .WithSignatures(type, new SignaturesDto { Acoustic = new AcousticSignatureDto
-                    { MovingAudibleRange = 300f, MovingClass = SoundSourceClass.Rotor, DetonationAudibleRange = 800f, DetonationClass = SoundSourceClass.Explosion },
+                    { MovingAudibleRange = DroneKinds.FpvHeard, MovingClass = SoundSourceClass.Rotor, MovingBand = SoundBand.High,   // ⭐ CE-13024 — a high whine
+                      DetonationAudibleRange = 800f, DetonationClass = SoundSourceClass.Explosion },
                     // ⭐ CE-3579 — spent on its burst: no lasting fire (was the aircraft default's 900 s)
                     Thermal = Fdp.Toolkit.Perception.Signatures.ThermalDefaults.SmallDrone with { FireSeconds = 0f } })
                 .WithFaction(type, 2)
@@ -2570,20 +2631,21 @@ namespace Hrot.Map.Definitions.Tkb
         private static void DefineReconDrone(NedTkbBuilder builder)
         {
             const long type = TkbEntityTypes.Drone_Recon;
-            var flight = new FlightParamsDto { AccelMps2 = 15f, DetonatesOnImpact = false, EnduranceSeconds = 1800f };
+            var flight = new FlightParamsDto { AccelMps2 = 15f, DetonatesOnImpact = false, EnduranceSeconds = 1800f,
+                MaxSpeedMps = DroneKinds.ReconSpeed, HoverHeightM = DroneKinds.ReconCruise, BodyRadiusM = DroneKinds.ReconSize * 0.5f, BodyHeightM = DroneKinds.ReconHeight };   // ⭐ CE-13024
             builder
                 .DefineVehicle(type, "Recon drone")
                 .WithVisual(type, v => { v.SymbolCode = "SFAPMFQR------"; v.ColorHex = "#4A4A4A"; v.Scale = 0.3f; v.ShowLabel = true; })
                 .WithFlight(type, LocomotionClass.Rotorcraft, flight)
-                .WithBodyGeometry(type, QuadcopterBody())
+                .WithBodyGeometry(type, QuadcopterBody(DroneKinds.ReconSize, DroneKinds.ReconHeight))
                 .WithCombat(type, c =>
                 {
                     c.MaxHealth = 10;
                     c.BlastSusceptibility = 1f;
                     c.EyeHeight = 0.1f;
-                    c.SensorRange = 1500;
+                    c.SensorRange = DroneKinds.ReconCamera;   // ⭐ CE-13024 — its zoom
                 })
-                .WithSignatures(type, new SignaturesDto { Acoustic = new AcousticSignatureDto { MovingAudibleRange = 300f, MovingClass = SoundSourceClass.Rotor },
+                .WithSignatures(type, new SignaturesDto { Acoustic = new AcousticSignatureDto { MovingAudibleRange = DroneKinds.ReconHeard, MovingClass = SoundSourceClass.Rotor, MovingBand = SoundBand.High },
                     Thermal = Fdp.Toolkit.Perception.Signatures.ThermalDefaults.SmallDrone })   // ⭐ CE-3579 — shot down, its battery burns 30 s, not an aircraft's 900 s
                 .WithFaction(type, 1)
                 .WithBehavior(type)
@@ -2594,18 +2656,34 @@ namespace Hrot.Map.Definitions.Tkb
 
         /// <summary>⭐ <c>CE-7026</c> / <c>CE-7027</c> / <c>CE-7028</c> — the quadcopters' one airframe body: 0.35 m square, four fixed feet (a
         /// drone landed beside its operator can take off; <c>RotorcraftModel</c> takes off only a body with ground contacts).</summary>
-        private static Fdp.Toolkit.Tkb.Domain.BodyGeometryDto QuadcopterBody() => new()
+        /// <para>⭐ <c>CE-13024</c> (Drone_War §9.3 DW-6) — SIZED per kind: <paramref name="size"/> square, <paramref name="height"/> tall, the feet at a third of the size in.</para>
+        private static Fdp.Toolkit.Tkb.Domain.BodyGeometryDto QuadcopterBody(float size = 0.35f, float height = 0.15f)
         {
-            ReferencePoint = Fdp.Toolkit.Tkb.Domain.ReferencePointKind.CentreOfGravity,
-            Length = 0.35f, Width = 0.35f, Height = 0.15f, BodyCentreZ = 0f,
-            GroundContacts =
+            float f = size * 0.34f, z = -height * 0.5f;
+            return new()
             {
-                Wheel("foot front left",   0.12f,  0.12f, -0.075f, 0.01f, 0.02f, retractable: false),
-                Wheel("foot front right",  0.12f, -0.12f, -0.075f, 0.01f, 0.02f, retractable: false),
-                Wheel("foot rear left",   -0.12f,  0.12f, -0.075f, 0.01f, 0.02f, retractable: false),
-                Wheel("foot rear right",  -0.12f, -0.12f, -0.075f, 0.01f, 0.02f, retractable: false),
-            },
-        };
+                ReferencePoint = Fdp.Toolkit.Tkb.Domain.ReferencePointKind.CentreOfGravity,
+                Length = size, Width = size, Height = height, BodyCentreZ = 0f,
+                GroundContacts =
+                {
+                    Wheel("foot front left",   f,  f, z, 0.01f, 0.02f, retractable: false),
+                    Wheel("foot front right",  f, -f, z, 0.01f, 0.02f, retractable: false),
+                    Wheel("foot rear left",   -f,  f, z, 0.01f, 0.02f, retractable: false),
+                    Wheel("foot rear right",  -f, -f, z, 0.01f, 0.02f, retractable: false),
+                },
+            };
+        }
+
+        /// <summary>⭐ <c>CE-13024</c> (Drone_War §9.3 DW-6; ⚠ design values from general knowledge, to tune) — the three kinds' own numbers, in one place.</summary>
+        internal static class DroneKinds
+        {
+            // size (m) · height (m) · top speed (m/s) · hover / cruise height (m) · heard to (m) · day camera (m)
+            public const float FpvSize = 0.25f, FpvHeight = 0.12f, FpvSpeed = 40f, FpvCruise = 30f, FpvHeard = 400f, FpvCamera = 1500f;
+            public const float ReconSize = 0.35f, ReconHeight = 0.15f, ReconSpeed = 20f, ReconCruise = 120f, ReconHeard = 100f, ReconCamera = 3000f;   // zoom ~3 km (L22)
+            public const float BomberSize = 1.2f, BomberHeight = 0.4f, BomberSpeed = 15f, BomberCruise = 50f, BomberHeard = 500f, BomberCamera = 1500f;
+            /// <summary>The bomber's THERMAL camera: ~1 000 m, 2 K of contrast — it works mostly at night (L78).</summary>
+            public const float BomberThermal = 1000f, BomberThermalMinK = 2f;
+        }
 
         /// <summary>
         /// ⭐ <c>CE-7027</c> (City Battle §11 R-1b) — the BOMBER quadcopter: the quadcopter airframe (30 m/s, nimble, four feet) with a DROP RACK of
@@ -2615,23 +2693,26 @@ namespace Hrot.Map.Definitions.Tkb
         private static void DefineBomberDrone(NedTkbBuilder builder)
         {
             const long type = TkbEntityTypes.Drone_Bomber;
-            var flight = new FlightParamsDto { AccelMps2 = 15f, DetonatesOnImpact = false, EnduranceSeconds = 1200f };
+            var flight = new FlightParamsDto { AccelMps2 = 15f, DetonatesOnImpact = false, EnduranceSeconds = 1200f,
+                MaxSpeedMps = DroneKinds.BomberSpeed, HoverHeightM = DroneKinds.BomberCruise, BodyRadiusM = DroneKinds.BomberSize * 0.5f, BodyHeightM = DroneKinds.BomberHeight };   // ⭐ CE-13024
             builder
                 .DefineVehicle(type, "Bomber drone")
                 .WithVisual(type, v => { v.SymbolCode = "SHAPMFQ-------"; v.ColorHex = "#4A4A4A"; v.Scale = 0.3f; v.ShowLabel = true; })
                 .WithFlight(type, LocomotionClass.Rotorcraft, flight)
-                .WithBodyGeometry(type, QuadcopterBody())
+                .WithBodyGeometry(type, QuadcopterBody(DroneKinds.BomberSize, DroneKinds.BomberHeight))
                 .WithCombat(type, c =>
                 {
                     c.MaxHealth = 10;
                     c.BlastSusceptibility = 1f;
                     c.EyeHeight = 0.1f;
-                    c.SensorRange = 1500;
+                    c.SensorRange = DroneKinds.BomberCamera;
+                    c.ThermalRange = DroneKinds.BomberThermal; c.ThermalMinContrastK = DroneKinds.BomberThermalMinK;   // ⭐ CE-13024 — its thermal camera
                     c.Weapons.Add(new WeaponMount { WeaponType = "Grenade drop rack", Ammunition = 2, Range = 200f,
                         AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_M67Grenade), Category = WeaponCategory.Bomb });
                 })
                 .WithSignatures(type, new SignaturesDto { Acoustic = new AcousticSignatureDto   // its grenades heard where they burst (CE-3281)
-                    { MovingAudibleRange = 300f, MovingClass = SoundSourceClass.Rotor, DetonationAudibleRange = 800f, DetonationClass = SoundSourceClass.Explosion },
+                    { MovingAudibleRange = DroneKinds.BomberHeard, MovingClass = SoundSourceClass.Rotor, MovingBand = SoundBand.Low,   // ⭐ CE-13024 — a low hum
+                      DetonationAudibleRange = 800f, DetonationClass = SoundSourceClass.Explosion },
                     Thermal = Fdp.Toolkit.Perception.Signatures.ThermalDefaults.SmallDrone })   // ⭐ CE-3579 — shot down, its battery burns 30 s
                 .WithFaction(type, 2)
                 .WithBehavior(type)

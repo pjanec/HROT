@@ -75,7 +75,7 @@
       "name": "no satellites",
       "on": "field",
       "who": "Drone",
-      "path": "DroneLink.GpsSats",
+      "path": "RadioLink.GpsSats",
       "op": "==",
       "value": 0,
       "after": "gpsloss+0.5"
