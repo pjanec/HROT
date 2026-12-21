@@ -84,6 +84,25 @@ namespace Fdp.Toolkit.Navigation.Tests.ExecutorTests
             Assert.Equal(NodeStatus.Running, channel.Status);
         }
 
+        /// <summary>
+        /// ⭐⭐ CE-3733 — a move that names NO layer mask carries the man's OWN authored profile (<see cref="NavAgentProfile.PreferredLayerMask"/>) on its intent, so the permission
+        /// reaches whichever node plans (📐 lt-trench-climb-out on a split cluster: the profile lives on the brain, the SimHost planned without the climb ⇒ FailedUnreachable);
+        /// a move that names one keeps it. 🔴 Red-proof: copy p.LayerMask alone ⇒ the profile's mask is lost.
+        /// </summary>
+        [Fact]
+        public unsafe void CE3733_AMoveWithNoMask_CarriesTheMansOwnProfileMask_AMaskedMoveKeepsItsOwn()
+        {
+            const uint climb = (uint)NavLayerMask.Infantry | NavLayerSelection.ClimbModifier;
+            var (world, entity, channel) = BuildWorld(new Vector2(10f, 0f), 0.5f, 1.5f);
+            world.AddComponent(entity, new NavAgentProfile { PreferredLayerMask = climb });
+            var p = new MoveToParams { Destination = new Vector3(10f, 0f, 2f), Speed = 1.5f };   // no mask
+            MoveToExecutor.WriteIntent(world, entity, in p);
+            Assert.Equal(climb, world.GetComponent<NavigationIntent>(entity).LayerMask);
+            p.LayerMask = (uint)NavLayerMask.Vehicle;
+            MoveToExecutor.WriteIntent(world, entity, in p);
+            Assert.Equal((uint)NavLayerMask.Vehicle, world.GetComponent<NavigationIntent>(entity).LayerMask);
+        }
+
         // ── Test 2: Execute returns Success when status is Arrived ────────────────────────────────
 
         /// <summary>
