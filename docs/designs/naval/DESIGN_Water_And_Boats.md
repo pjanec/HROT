@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-20
-build-state: W1 BUILT (terrain, §3a / §3b) — NV-1…NV-14 APPROVED by the user's answers (R-4426); tasks CE-13092…CE-13104 filed (§9); W1 (the bed, the surface function, the test terrain `coast`) → the TERRAIN lane (user `2026-12-20`); not dispatched beyond the handoffs named there
+updated: 2026-12-21
+build-state: W1 BUILT (terrain, §3a / §3b); W2 part 1 BUILT (backend, §9a: the four boat TYPES) — NV-1…NV-14 APPROVED by the user's answers (R-4426); tasks CE-13092…CE-13104 filed (§9); W1 (the bed, the surface function, the test terrain `coast`) → the TERRAIN lane (user `2026-12-20`); not dispatched beyond the handoffs named there
 current-answer: §2 the picture (classes, modules) · §3 decisions · §4 the water surface and the hull · §5 swimming · §6 sinking · §7 the landing craft and ship to shore · §8 scenarios · §9 stages and tasks
 stale-below: nothing
 known-rot: none
@@ -302,6 +302,29 @@ Ship to shore: the craft rides in the ship's frame (a frame in a frame); LAUNCH 
 | `nv-ladder-aboard` | a swimmer beside a moored ship with a side ladder | F on the deck (`near`, in the frame) before T — through the ladder link |
 | `nv-ship-to-shore` | a ship launches 2 craft; a squad embarks each on the deck; both beach and land | F both launched (afloat) · F both Beached · F both squads ashore |
 | `nv-waves` | a moored boat with SeaState 2; then 0 | F its z rises and falls with the wave function's period (⚠ a "z within band" cue over time) · F flat at sea state 0 · F the same on a `--mode all` cluster (SimHost moves it; the editor's drawn water agrees) |
+
+## 9a. AS BUILT — W2 part 1: the four boat TYPES (CE-13094, backend `2026-12-21`)
+
+🔒 User, `2026-12-21`: *"pls check unreal-ig branch for description of boat models available and add them to HROT's TKB including their weapons. also the landing
+craft needs movable ramp so we might need some flag saying the ramp should open; the same might be useful for APC to open their ramp/door."*
+⭐ The numbers are unreal-ig's kits ([NOTE_UnrealIg_To_Backend_Boat_Models](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Boat_Models.md)), so HROT and the picture agree.
+
+| type | id · DIS (SISO surface table, read from open-dis7's generated source) | what |
+|---|---|---|
+| Swift boat (PCF) | 124 · 1.3.225.**7** (Light/Patrol Craft) | crew 3; seat 1's twin .50 in the tub (yaw ±150° from the bow) and seat 2's .50 aft (±150° from astern = 30°…330°) — **M2 weapon-system stations operated by their gunner seats**, the UH-60 door-gun pattern (one M2 stands for the twin mount ⚠) |
+| CB90 | 125 · 1.3.**205** (Sweden).7 | driver + commander enclosed; **turret 0** (ring −0.99 / 1.51, all round, −5…85°) with a 120 mm mortar mount (AMOS-like, the library's 120 mm HE, ⚠ magazine / reload design values) — the M109's pattern |
+| Landing craft (LCM) | 126 · 1.3.225.**11** (Landing Craft) | coxswain + **11 troops** standing in the well (⚠ the passenger buffer holds 12 — the IG offers 24, the LCM carries ~60: widening is a recorded-state change, asked in DECISIONS_Backend) · **the BOW RAMP = a `Ramp` opening** (below) |
+| Speedboat | 127 · 1.3.0.**84**.1 (Private Motorboat · small) | driver + 4 seated; Neutral |
+
+| | as built |
+|---|---|
+| the frame | reference point = the centre in plan AT THE WATER LINE (the IG's origin; `ReferencePointKind.GroundCentre` with the water line as its "ground"); the hull box from the draft to the top; the IG's Y negated (its Y is starboard, HROT's is left) |
+| locomotion | `Surface` (the naval domain) through a new `NedTkbBuilder.WithLocomotion` — ⛔ no ground physics; nothing moves a boat until `NavalMotionModel` (W2 part 2) — only the air domain asks the model table, so a placed boat simply stays put |
+| ⭐ **the ramp flag — NOT new** | the vehicle OPENINGS (CE-4670, `VehicleOpenings` + `Gen.Openings`, replicated as `dtVehicleOpenings` 243, progress 0…1) already carry a `Ramp` kind: the landing craft declares opening 0 `Ramp` (passengers, 8 s ⚠, socket `Ramp`); 📐 the **APC already has one** — the `Afv` body profile's opening 1 `Ramp` (passengers) in `bodies.json`. Opened by a passenger boarding / leaving, or an `OpeningRequestEvent` (5018). ⇒ ⛔ no `ArticulationKind.Ramp`, no new state |
+| sound / armour | ⚠ design values; a boat's motor is heard as the `WheeledEngine` class (600 m; the speedboat 400 m) — no boat sound class exists |
+| picker | a **Boats** group (`assets/thumbnails/groups.json`, mask `1.3`) — before, they fell into Other |
+| rails | `NedTkbBuilderCombatTests.CE13094_*` (red-proved: the ramp not added ⇒ red); the indirect-fire rail's list gains the CB90 |
+| ⏭ part 2 | `NavalMotionModel` + `HullFloat` (z = the water surface, `WaterSurface.HeightAt`) + `HullState` — the rest of CE-13094 |
 
 ## 9. Stages and tasks
 

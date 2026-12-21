@@ -760,7 +760,8 @@ namespace Hrot.Map.Common.Tests
 
             // no existing type moved: every mount outside the new guns declares no arc (ThrowArc keeps flying it)
             var fresh = new System.Collections.Generic.HashSet<long> { TkbEntityTypes.WeaponSystem_Mortar60, TkbEntityTypes.WeaponSystem_Mortar81,
-                TkbEntityTypes.WeaponSystem_Mortar120, TkbEntityTypes.WeaponSystem_Howitzer105, TkbEntityTypes.Sph_M109 };
+                TkbEntityTypes.WeaponSystem_Mortar120, TkbEntityTypes.WeaponSystem_Howitzer105, TkbEntityTypes.Sph_M109,
+                TkbEntityTypes.Boat_Cb90 };   // ⭐ CE-13094 — the CB90's turret mortar (AMOS-like) is an indirect gun too
             foreach (var t in db.GetAll())
                 if (!fresh.Contains(t.TkbType) && t.GetDescriptor<WeaponSuiteDto>() is { } suite)
                     Assert.All(suite.Mounts, m => Assert.Equal(IndirectArc.Unset, m.Arc));
@@ -849,6 +850,52 @@ namespace Hrot.Map.Common.Tests
             Assert.Null(hmmwv.GetDescriptor<Fdp.Toolkit.Tkb.Domain.JammerDto>());
             Assert.Equal((hmmwv.DisType.Kind, hmmwv.DisType.Domain, hmmwv.DisType.Category), (jammer.DisType.Kind, jammer.DisType.Domain, jammer.DisType.Category));
             Assert.NotEqual(hmmwv.DisType, jammer.DisType);   // ⭐ R-1067 — its own DIS (SISO M1165 + HROT extra 200), no longer a subcategory 9
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13094</c> (Water_And_Boats W2; unreal-ig's boat note) — the FOUR BOATS as the IG's kits describe them: each a surface platform (DIS 1.3.*,
+        /// each its own), locomotion <c>Surface</c> (no ground physics), its hull box from the draft to its top about the water line; the Swift's two .50
+        /// stations aimed by seats 1 and 2 (the aft one facing aft, 30°…330°); the CB90's turret mortar; the landing craft's BOW RAMP (a Ramp opening) and
+        /// a crew within the passenger buffer; the speedboat neutral with five seats; the IG's Y negated (HROT's Y is left). 🔴 Red-proof: the ramp not added ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13094_TheFourBoats_AsTheIgKitsDescribeThem()
+        {
+            var db = BuildDatabase();
+            foreach (long boat in new[] { TkbEntityTypes.Boat_Swift, TkbEntityTypes.Boat_Cb90, TkbEntityTypes.Boat_LandingCraft, TkbEntityTypes.Boat_Speed })
+            {
+                var t = db.GetByType(boat)!;
+                Assert.Equal(((byte)1, (byte)3), (t.DisType.Kind, t.DisType.Domain));
+                Assert.Equal(LocomotionClass.Surface, t.GetDescriptor<LocomotionDto>()!.Class);
+                Assert.True(t.GetDescriptor<CarrierDefDto>()!.Seats.Count <= Fdp.Toolkit.Behavior.Components.PassengerBuffer.Capacity);
+            }
+            var dis = new[] { TkbEntityTypes.Boat_Swift, TkbEntityTypes.Boat_Cb90, TkbEntityTypes.Boat_LandingCraft, TkbEntityTypes.Boat_Speed }.Select(b => db.GetByType(b)!.DisType).ToList();
+            Assert.Equal(4, dis.Distinct().Count());
+
+            var swift = db.GetByType(TkbEntityTypes.Boat_Swift)!;
+            var hull = swift.GetDescriptor<BodyGeometryDto>()!;
+            Assert.Equal((15.4f, 8.6f), (hull.Length, hull.Height));
+            Assert.Equal(-1.25f, hull.BodyCentreZ - hull.Height * 0.5f, 2);   // the box's bottom is the draft below the water line
+            var seats = swift.GetDescriptor<CarrierDefDto>()!.Seats;
+            var stations = seats.Where(x => x.Role == Fdp.Toolkit.Behavior.Components.SeatRole.Station).ToList();
+            Assert.Equal(2, stations.Count);
+            Assert.All(stations, x => Assert.Equal(TkbEntityTypes.WeaponSystem_M2Hmg, x.StartWith));
+            Assert.Equal(new[] { 1, 2 }, stations.Select(x => x.OperatedBy).ToArray());
+            var aft = stations.Single(x => x.OperatedBy == 2);
+            Assert.Equal((180f, 30f, 330f), (aft.FacingDegrees, aft.TraverseMinDeg!.Value, aft.TraverseMaxDeg!.Value));
+
+            var cb90 = db.GetByType(TkbEntityTypes.Boat_Cb90)!;
+            Assert.Single(cb90.GetDescriptor<TurretSuiteDto>()!.Turrets);
+            Assert.Contains(cb90.GetDescriptor<WeaponSuiteDto>()!.Mounts, m => m.Category == WeaponCategory.Mortar && m.TurretIndex == 0);
+            Assert.Equal(-0.38f * -1f, cb90.GetDescriptor<CarrierDefDto>()!.Seats[0].Y, 3);   // the IG's starboard -0.38 ⇒ HROT +0.38 (left)
+
+            var lcm = db.GetByType(TkbEntityTypes.Boat_LandingCraft)!;
+            var ramp = Assert.Single(lcm.GetDescriptor<VehicleOpeningsDto>()!.Openings);
+            Assert.Equal(OpeningKind.Ramp, ramp.Kind);
+
+            var speed = db.GetByType(TkbEntityTypes.Boat_Speed)!;
+            Assert.Equal(5, speed.GetDescriptor<CarrierDefDto>()!.Seats.Count);
+            Assert.Equal((byte)84, speed.DisType.Category);
         }
 
         /// <summary>

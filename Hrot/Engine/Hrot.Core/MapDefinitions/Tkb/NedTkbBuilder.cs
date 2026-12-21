@@ -462,6 +462,18 @@ namespace Hrot.Map.Definitions.Tkb
             return this;
         }
 
+        /// <summary>⭐ <c>CE-13094</c> (Motion Domains MD-A; Water_And_Boats NV-8) — a type's <c>Gen.Locomotion</c> alone: a BOAT states <see cref="LocomotionClass.Surface"/>
+        /// (⛔ not <see cref="WithPhysics"/>, which is ground physics). Its domain's parameters arrive with its motion model (the naval one, CE-13094's next slice);
+        /// until then nothing moves it (only the air domain asks the model table).</summary>
+        public NedTkbBuilder WithLocomotion(long tkbId, LocomotionClass cls)
+        {
+            var template = _db.GetByType(tkbId);
+            if (template == null)
+                throw new InvalidOperationException($"Template {tkbId} not found");
+            template.AddDescriptor(new LocomotionDto { Class = cls });
+            return this;
+        }
+
         /// <summary>⭐ M7 / CE-2168 (Motion Domains MD-A) — a FLYER: <c>Gen.Locomotion</c> (<paramref name="cls"/>, an air class) and
         /// <c>Gen.Flight</c>. ⛔ Not <see cref="WithPhysics"/> — that is ground physics.</summary>
         public NedTkbBuilder WithFlight(long tkbId, LocomotionClass cls, FlightParamsDto flight)

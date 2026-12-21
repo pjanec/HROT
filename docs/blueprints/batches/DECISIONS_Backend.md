@@ -5,7 +5,20 @@ related-designs:
 -->
 # DECISIONS — backend (newest at the top)
 
-## CE-13023 — the kill chain: what the HQ's FireSupport orders a drone asset to do, and where D-5's delay lives · `2026-12-21` · ⏳ **OPEN — needs decision**
+## CE-13094 — how many troops a landing craft carries: the passenger buffer is 12 seats · `2026-12-21` · ⏳ **OPEN — needs decision**
+
+**The question:** the IG's landing craft offers 24 standing troops (the real LCM carries ~60); HROT's carrier holds **12 seats** (`PassengerBuffer.Capacity`, an inline array recorded and replicated). Built today: coxswain + 11.
+
+| the lean rests on | code | design basis |
+|---|---|---|
+| the buffer is fixed at 12 | ✅ `InteractionComponents.cs:20` (`PassengerBuffer.Capacity = 12`); `WeaponSystems.MaxControlled = Capacity + 1` | ✅ UH-60: *"the passenger list is 12 wide"* (user, 2026-10-14) |
+| the landing craft is a framed building (a deck men stand on) | — | ✅ NV-11: *"the landing craft is a framed building … on a naval body"* (underground §7, `Aboard` + the carry, CE-3719) |
+
+**Lean — B:** keep 12 seats for the crew and the men who RIDE; the troops in the well are men STANDING ON A DECK (NV-11's framed building, carried by the frame — no seat limit), which W5 (CE-13097) builds. **A:** widen the buffer to 32 (every recorded carrier grows; a recording format change). **C:** keep 11 seats and stop there.
+
+## CE-13023 — the kill chain: what the HQ's FireSupport orders a drone asset to do, and where D-5's delay lives · `2026-12-21` · ✅ **DECIDED by the user: B**
+
+🔒 User, verbatim (`2026-12-21`): *"dont do anything which is already planned for retirement, so likely option B."* ⇒ B as leaned below; ⛔ nothing new built into the retiring `DroneTeam` / `DroneOperator` path beyond reading the neutral order.
 
 **The question:** §7 (written `2026-12-17`) has the squad-style `DroneTeam` take the order, wait the scenario delay (D-5, 3–5 min) and have its OPERATOR launch; §14 (`2026-12-20`, R-4423/R-4424) folds `DroneTeam` / `DroneOperator` into the drone HQ's `DroneStrike` play and makes a strike CREATE its group from a stock (behaviors' CE-13085, backend's CE-13088). Building §7 now builds the path §14 retires.
 
