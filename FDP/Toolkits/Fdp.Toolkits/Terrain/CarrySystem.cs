@@ -136,6 +136,10 @@ namespace Fdp.Toolkit.Terrain
                 if (repo.Bus.IsRegistered<Fdp.Toolkit.Navigation.OffMeshTraversalEndedEvent>())
                     repo.Bus.Publish(new Fdp.Toolkit.Navigation.OffMeshTraversalEndedEvent { Target = p, Kind = c.Kind, Success = 1 });
             }
+            // ⭐ CE-3739 (unreal-ig's NOTE Aboard_From_Water ②) — a SEATED man is not swimming: the walker that set the flag does not run for a passenger, so
+            //   nothing cleared it and the wire said "swimming" for the whole ride. Cleared here, where his position is owned (checked above).
+            if (repo.HasComponent<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(p) && repo.GetComponentRO<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(p).Swimming != 0)
+                repo.GetComponentRW<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(p).Swimming = 0;
             Write(repo, p, pos, rot, vehicle);
         }
 

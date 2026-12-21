@@ -491,7 +491,7 @@ move), then removes it and he sits. ✅ Rail `CarrySystemTests.CE3737_AboardFrom
 ⛔ **Found by the first run, fixed:** a man CREATED aboard (genesis — a scenario's or a save's boarding) kept his SPAWN pose; in a boat the carry then
 read him as a man boarding from the water (CE-3737) and every boat's men climbed over its side at t 0. ⇒ genesis seats him (`Embarkation.PlaceInSeat`,
 the one seat formula, only where his position is owned); rail `GenesisMaterializationSystemTests.CE3739_AManLoadedAboard_StartsInHisSeat`; the
-realism row R2 above keeps it. ⏳ The ⚠ cues (depth, "while field", distance-at-event) are not built; their rows wait.
+realism row R2 above keeps it. ⭐ And a SEATED man is not swimming: the walker that sets `StanceStatus.Swimming` does not run for a passenger, so after the climb back in it stayed 1 for the whole ride (unreal-ig measured it) ⇒ the carry clears it (rail `CarrySystemTests.CE3737_*`). ⏳ The ⚠ cues (depth, "while field", distance-at-event) are not built; their rows wait.
 
 ## 9. Stages and tasks
 
