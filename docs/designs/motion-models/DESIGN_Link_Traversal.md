@@ -173,6 +173,7 @@ a window) within reach above the ladder's height over its foot — so the same l
 ⭐ Every task ships machine-checked feature scenarios (R-4277) under `scenarios/demos/traversal/`; realism rows strict, timing rows outcomes (R-3130).
 ⚠ The trench scenarios open the climb with the man's own `NavAgentProfile.PreferredLayerMask = Infantry | ClimbModifier` — a TEST SET-UP: in
 play the brain opens it per move (behaviors' CE-13040; ⛔ never a per-man default in production). Ladders need no permission (LT-4).
+⭐ CE-3733 — the profile rides the MOVE: `MoveToExecutor.WriteIntent` (the one brain-side intent write) puts the man's own `PreferredLayerMask` on `NavigationIntent.LayerMask` when the move names none, because the profile lives where the scenario lives (the brain) and is not replicated — 📐 on a split cluster the SimHost planned without the climb (`lt-trench-climb-out`: FailedUnreachable at 2.5 s). The per-move mask CE-13040 will set uses the same field and wins.
 
 | task | what | ✅ success conditions (rails — each red-proved by a compiling mutation) | 🎬 scenarios (rows) |
 |---|---|---|---|
