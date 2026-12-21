@@ -56,6 +56,48 @@ namespace Fdp.Toolkit.Terrain
         private static readonly double[] Phase = { 0.0, 2.1, 4.4 };
 
         /// <summary>
+        /// ⭐ <c>CE-3769</c> (unreal-ig's NOTE Rounds_Into_Water) — where the segment <paramref name="from"/> → <paramref name="to"/> goes DOWN through the water's surface
+        /// (from above it, or from dry land, to below it): <paramref name="t"/> 0..1 along it. Sampled every metre, then bisected to the surface (~1 cm) — the
+        /// ground entry's method (<c>IWorldQuery.GroundEntry</c>). False on dry land or a segment that stays above (or under) the water. ⛔ No allocation.
+        /// </summary>
+        public static bool Entry(TerrainWorld world, in SeaState sea, double time, Vector3 from, Vector3 to, out float t)
+        {
+            t = 0f;
+            if (!TerrainWater.Of(world).Any) return false;
+            float len = Vector3.Distance(from, to);
+            int n = Math.Max(1, (int)MathF.Ceiling(len / EntryStepM));
+            float prev = Below(world, sea, time, from);
+            if (prev < 0f) return false;   // it starts in the water: not an entry
+            for (int i = 1; i <= n; i++)
+            {
+                float s = (float)i / n;
+                float d = Below(world, sea, time, Vector3.Lerp(from, to, s));
+                if (d < 0f)
+                {
+                    float lo = (float)(i - 1) / n, hi = s;
+                    for (int k = 0; k < 12; k++)
+                    {
+                        float mid = (lo + hi) / 2f;
+                        if (Below(world, sea, time, Vector3.Lerp(from, to, mid)) < 0f) hi = mid; else lo = mid;
+                    }
+                    t = hi;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>How finely <see cref="Entry"/> samples a segment for the surface (m).</summary>
+        public const float EntryStepM = 1f;
+
+        // how far ABOVE the water's surface p is (negative: under it); +∞ over dry land
+        private static float Below(TerrainWorld world, in SeaState sea, double time, Vector3 p)
+        {
+            float h = HeightAt(world, sea, p.X, p.Y, time);
+            return float.IsNaN(h) ? float.PositiveInfinity : p.Z - h;
+        }
+
+        /// <summary>
         /// The water's surface at (<paramref name="x"/>, <paramref name="y"/>) at sim time <paramref name="t"/> (s): the still level, plus the waves on the
         /// SEA and on a LAKE (a river and a pond stay flat — currents are later, NV-14); NaN on dry land.
         /// </summary>

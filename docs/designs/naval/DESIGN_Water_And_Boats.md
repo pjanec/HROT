@@ -494,6 +494,18 @@ read him as a man boarding from the water (CE-3737) and every boat's men climbed
 the one seat formula, only where his position is owned); rail `GenesisMaterializationSystemTests.CE3739_AManLoadedAboard_StartsInHisSeat`; the
 realism row R2 above keeps it. ⭐ And a SEATED man is not swimming: the walker that sets `StanceStatus.Swimming` does not run for a passenger, so after the climb back in it stayed 1 for the whole ride (unreal-ig measured it) ⇒ the carry clears it (rail `CarrySystemTests.CE3737_*`). ⏳ The ⚠ cues (depth, "while field", distance-at-event) are not built; their rows wait.
 
+## 9e. AS BUILT — rounds and blasts into water (CE-3769, backend `2026-12-21`)
+
+🔒 Via unreal-ig ([NOTE](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Rounds_Into_Water.md)), user: *"splash particle effect when a bullet hits the water surface?"*
+
+| | as built |
+|---|---|
+| where a line meets the water | `WaterSurface.Entry(world, sea, t, from, to)` — the segment going DOWN through `HeightAt` (the waves included), sampled every metre then bisected — the ground entry's method |
+| a round | `BallisticsSystem` 2a″: after the walls and the earth, a round whose segment enters the water splashes AT the surface (an Entry `RoundImpact`, `ImpactMaterial.Water`, normal up) and stops `WaterStopM` (1 m, ⚠ design value) further on — a swimmer at the surface can still be struck; ⛔ never the bed (and no Soil stop there) |
+| a warhead | an impact-fuzed round meets the surface BEFORE the bed under it ⇒ it stops (and bursts) there |
+| the IG's effect | `EffectRules`: an impact of material Water ⇒ `EffectSurface.Water` (a splash); a burst within `WaterBurstBandM` (1 m) of a water body's still level ⇒ Water (a column), no mark on the bed |
+| rails | `BallisticsSystemTests.CE3769_ARoundIntoALake_…` · `EffectRulesTests.CE3769_…` (red-proved) |
+
 ## 9. Stages and tasks
 
 | stage | id | lane | what | needs |
