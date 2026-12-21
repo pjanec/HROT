@@ -1063,11 +1063,32 @@ namespace CarKinem.Systems
                 var kind = (Fdp.Toolkit.Navigation.TraversalKind)wps[i].Traversal;
                 if (kind != Fdp.Toolkit.Navigation.TraversalKind.Climb && kind != Fdp.Toolkit.Navigation.TraversalKind.Ladder) continue;   // the kinds a man crosses (a Jump link is the animals', crossed inline — LT-11)
                 if (Vector2.Distance(here, new Vector2(wps[i].Position.X, wps[i].Position.Y)) > Fdp.Toolkit.Navigation.LinkTraversals.StartReachM) continue;
+                if (kind == Fdp.Toolkit.Navigation.TraversalKind.Ladder && PlacedLadderGone(repo, wps[i].Position, wps[i + 1].Position)) continue;   // ⭐ CE-3723 — its ladder was taken away: he does not climb air
                 if (Fdp.Toolkit.Navigation.LinkTraversals.Begin(kind, at, wps[i + 1].Position, nav.TrajectoryId, wps[i + 1].CumulativeDistance) is not { } crossing) continue;
                 var started = new Fdp.Toolkit.Navigation.OffMeshTraversalStartedEvent { Target = entity, LinkWorldPos = wps[i].Position, TraversalKind = kind };
                 if (t_ctx is { } c) { c.Commands.AddComponent(entity, in crossing); c.Commands.PublishEvent(in started); }
                 else { repo.AddComponent(entity, crossing); repo.Bus.Publish(started); }
                 return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3723</c> (DESIGN_Link_Traversal LT-12 B) — is the link from <paramref name="from"/> to <paramref name="to"/> a PLACED ladder whose entity is no longer standing (removed or destroyed, its rebake not committed
+        /// yet)? Then nobody begins it: the move waits at its foot, the watchdog re-plans, and the committed bake has no link there. A template ladder (part of a building) is never gone this way.
+        /// Read-only over the committed world's list and the entity table, no allocation.
+        /// </summary>
+        private bool PlacedLadderGone(EntityRepository repo, Vector3 from, Vector3 to)
+        {
+            var placed = _terrainWorld?.PlacedLadders;
+            if (placed == null || placed.Count == 0) return false;
+            for (int k = 0; k < placed.Count; k++)
+            {
+                var p = placed[k];
+                var at = new Vector2(p.At.X, p.At.Y);
+                // the link's ends lie 0.6 m either side of the ladder's place on the wall line: either end (up or down) within a metre of it names this ladder
+                if (Vector2.Distance(at, new Vector2(from.X, from.Y)) > 1f && Vector2.Distance(at, new Vector2(to.X, to.Y)) > 1f) continue;
+                return !repo.IsAlive(p.Entity) || repo.GetLifecycleState(p.Entity) != Fdp.Core.EntityLifecycle.Active;
             }
             return false;
         }

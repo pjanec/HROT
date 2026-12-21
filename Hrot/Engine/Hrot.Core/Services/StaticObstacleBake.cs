@@ -110,6 +110,7 @@ public sealed class StaticObstacleBakeSystem : IEcsModuleSystem
     private readonly List<TerrainPrism> _prisms = new();
     [Fdp.Core.WorldDerived("deck scratch cleared and refilled when a bake starts (CE-4692)")]
     private readonly List<TerrainWalkable> _decks = new();
+    private readonly List<TerrainPlacedLadder> _ladders = new();   // ⭐ CE-3723 — the placed ladders
     [Fdp.Core.WorldDerived("pending-entity scratch cleared and refilled every frame")]
     private readonly List<Entity> _pending = new();
     private readonly ObstacleSignatureProbe _probe = new();   // ⭐ CE-3436 — the cached query the per-frame signature walks
@@ -317,9 +318,10 @@ public sealed class StaticObstacleBakeSystem : IEcsModuleSystem
     /// </summary>
     private void StartBake(EntityRepository world, TerrainResidency residency, BuildingDamageTable? damage, ulong signature, bool hasOverlay, CraterTable? craters, FelledTrees? trees, MinefieldSet? minefields, CollapsedSolids? solids)
     {
-        CollectPrisms(world, _prisms, _decks);   // ⭐ CE-3436 — only now (a bake is starting), never per frame; ⭐ CE-4692 — and the laid bridges' decks
+        CollectPrisms(world, _prisms, _decks, _ladders, null);   // ⭐ CE-3436 — only now (a bake is starting), never per frame; ⭐ CE-4692 — and the laid bridges' decks; ⭐ CE-3723 — and the placed ladders
         var prisms = new List<TerrainPrism>(_prisms);
         var decks = new List<TerrainWalkable>(_decks);
+        var ladders = new List<TerrainPlacedLadder>(_ladders);
         _runningOn = residency;
         _runningBatch = new List<Entity>(_pending);
         _runningSignature = signature;
@@ -336,7 +338,7 @@ public sealed class StaticObstacleBakeSystem : IEcsModuleSystem
                 var (@base, version, folder) = residency.ExpansionBase();
                 expanded = overlay.Expand(sources, @base, version, folder);
             }
-            return residency.BakeObstacles(prisms, damage, expanded, craters, trees, minefields, decks, solids);
+            return residency.BakeObstacles(prisms, damage, expanded, craters, trees, minefields, decks, solids, ladders);
         });
     }
 
@@ -441,9 +443,14 @@ public sealed class StaticObstacleBakeSystem : IEcsModuleSystem
     /// (<see cref="TerrainObstacles.DeckOf"/>, laid on the world's ground) instead of a prism. <paramref name="decks"/> null ⇒ a deck is skipped (a caller that bakes no walkables).
     /// </summary>
     public static void CollectPrisms(EntityRepository world, List<TerrainPrism> prisms, List<TerrainWalkable>? decks, List<Entity>? pending = null)
+        => CollectPrisms(world, prisms, decks, null, pending);
+
+    /// <summary>⭐ <c>CE-3723</c> (DESIGN_Link_Traversal LT-12 B) — as above, and every PLACED LADDER (<see cref="ObstacleKind.Ladder"/>) into <paramref name="ladders"/> (its foot on the wall line, its heading, its reach = <see cref="ObstacleShape.Height"/>) instead of a prism. <paramref name="ladders"/> null ⇒ a ladder is skipped.</summary>
+    public static void CollectPrisms(EntityRepository world, List<TerrainPrism> prisms, List<TerrainWalkable>? decks, List<TerrainPlacedLadder>? ladders, List<Entity>? pending)
     {
         prisms.Clear();
         decks?.Clear();
+        ladders?.Clear();
         pending?.Clear();
         if (!world.IsComponentTypeRegistered<StaticObstacle>() || !world.IsComponentTypeRegistered<ObstacleShape>()) return;
         var library = (world.HasSingletonManaged<TerrainWorld>() ? world.GetSingletonManaged<TerrainWorld>()?.Materials : null) ?? TerrainMaterialLibrary.Shared;
@@ -459,6 +466,11 @@ public sealed class StaticObstacleBakeSystem : IEcsModuleSystem
             ref readonly var t = ref world.GetComponentRO<SimTransform>(e);
             ref readonly var shape = ref world.GetComponentRO<ObstacleShape>(e);
             ref readonly var obstacle = ref world.GetComponentRO<StaticObstacle>(e);
+            if (obstacle.Kind == ObstacleKind.Ladder)   // ⭐ CE-3723 — a ladder you climb, never a box
+            {
+                ladders?.Add(new TerrainPlacedLadder(t.Position, TerrainObstacles.Yaw(t.Rotation), shape.Height, e));
+                continue;
+            }
             if (obstacle.Kind == ObstacleKind.WalkableDeck)   // ⭐ CE-4692 BL-1 — a deck you stand on, never a box
             {
                 if (decks != null)

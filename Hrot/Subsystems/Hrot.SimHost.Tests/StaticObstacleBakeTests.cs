@@ -399,6 +399,55 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-3723</c> (DESIGN_Link_Traversal LT-12 B) — a PLACED LADDER (a Ladder obstacle) against house-2f's east wall is baked by the INCREMENTAL bake as a ladder (<see cref="TerrainWorld.PlacedLadders"/>, never a box):
+        /// after it commits a PERSON has a path from the ground onto the roof (the house has no stair to it), its construction is acked only then; once the ladder is gone the next incremental bake leaves NO way up.
+        /// 🔴 Red-proof: leave <c>LadderDirt</c> out of <c>TerrainResidency.BakeObstacles</c> ⇒ the bake reuses the house's old tiles ⇒ no path up the ladder.
+        /// </summary>
+        [Fact]
+        public void CE3723_APlacedLadder_IsBakedIncrementally_AndClimbable_UntilItIsGone()
+        {
+            var assets = TerrainAssets.ForFolder(Path.Combine(Fdp.Toolkit.Orchestration.ContentLayout.TerrainAssets(Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!), "bt-range"));
+            var terrain = TerrainWorldParser.Parse("""
+                { "type": "FeatureCollection", "hrot": { "schemaVersion": 1, "bounds": [-40, -40, 40, 40], "groundZ": 0 }, "features": [
+                  { "type": "Feature", "properties": { "kind": "building", "template": "house-2f", "label": "H", "rotation": 0 }, "geometry": { "type": "Point", "coordinates": [0, 0] } } ] }
+                """, "house", assets);
+            var factory = new Fdp.Toolkit.Navigation.Recast.RecastNavmeshFactory { Layers = Fdp.Toolkit.Navigation.NavLayerMask.Infantry, TileCache = new Fdp.Toolkit.Navigation.Recast.NavTileCache() };
+            var node = new Fdp.Toolkit.Navigation.SwitchableNavmeshProvider();
+            var residency = new TerrainResidency(_staging, new RoadNetworkHolder());
+            var baseline = factory.Build(terrain);
+            residency.AttachNavmesh(factory, node);
+            residency.Commit(_world, new TerrainResidency.Staged { Definition = new TerrainDefinition { Name = "house" }, World = terrain, TerrainName = "house", Navmesh = baseline, BakeSerial = factory.BakeSerial });
+            uint person = (uint)Fdp.Toolkit.Navigation.NavLayerMask.Infantry | Fdp.Toolkit.Navigation.NavLayerSelection.LadderModifier;
+            var from = new Vector3(15, 4, 0); var roof = new Vector3(5, 4, 6);
+            Assert.False(node.PathExists(from, roof, person), "the house alone has a way onto its roof");
+
+            var sys = System();
+            var crate = Obstacle(-30f);
+            sys.Execute(_world, 0.016f); _wall += 1.0;
+            RunUntilBaked(sys, 1);
+            var ladder = _world.CreateEntity();
+            _world.AddComponent(ladder, new SimTransform { Position = new Vector3(10, 4, 0), Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI) });   // on the east wall, the climber facing west
+            _world.AddComponent(ladder, new StaticObstacle { Material = new FixedString32("timber"), Kind = ObstacleKind.Ladder });
+            _world.AddComponent(ladder, new ObstacleShape { Length = 0.5f, Width = 0.6f, Height = 7f });
+            _world.SetLifecycleState(ladder, EntityLifecycle.Constructing);
+            sys.Execute(_world, 0.016f); _wall += 1.0;
+            RunUntilBaked(sys, 2);
+            Assert.Contains(ladder.Index, Acked());
+            Assert.NotNull(_world.GetSingletonManaged<LiveTerrainBakeInfo>().Dirty);                     // ⭐ the INCREMENTAL bake
+            var world = _world.GetSingletonManaged<TerrainWorld>();
+            Assert.Equal(ladder, Assert.Single(world.PlacedLadders).Entity);
+            Assert.DoesNotContain(world.Prisms, p => p.Label == TerrainObstacles.LabelPrefix + ladder.Index);   // ⛔ never a box
+            Assert.True(node.PathExists(from, roof, person), "up the placed ladder onto the roof");
+
+            _world.DestroyEntity(ladder);
+            sys.Execute(_world, 0.016f); _wall += 1.0;
+            RunUntilBaked(sys, 3);
+            Assert.Empty(_world.GetSingletonManaged<TerrainWorld>().PlacedLadders);
+            Assert.False(node.PathExists(from, roof, person), "the removed ladder still carries");
+            GC.KeepAlive(crate);
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-4696</c> (backend, cross-lane — user "fix yourself") — BOTH laid-bridge types carry a man AND a vehicle: the assault span (4 m wide, 1.2 m up) and the
         /// FLOATING span (4.5 m wide, 0.6 m up). 📌 bl-floating-bridge: a tank's path never used the floating deck — 📐 measured here, by height not width: every 0.6 m deck
         /// (2.4 m ramps) had no vehicle path, 0.9 m and 1.2 m did. 🔴 Red-proof: <c>DeckGeometry.MinRampLength</c> back to 1 m ⇒ the 0.6 m case is red.

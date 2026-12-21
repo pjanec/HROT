@@ -221,4 +221,29 @@ play the brain opens it per move (behaviors' CE-13040; ⛔ never a per-man defau
 | gates | red-proved by 4 compiling mutations (the shaft not added · 1 m short of the ground · the tunnel walled into it · no ladder); the Terrain suite 859 / 0; the picker's catalogue / name rails 21 / 0 (including CE-3721's two templates); `ug-tunnel-under-river` PASS |
 | scenario | `lt-tunnel-shaft-exit` ✅ (out on the ground at 30 s) — a man inside a closed tunnel ordered onto the ground beyond its shaft. 📌 Its first draft (an entry PIT) let him walk out over the pit's 45° bank and along the surface — the R1 row caught it; the shaft is now the only way out |
 
+### 5d. AS BUILT — CE-3723, placed ladders (backend `2026-12-20`)
+
+```mermaid
+graph TD
+  E[a Ladder entity: TKB 8827, StaticObstacle kind Ladder] -->|CollectPrisms, a bake starts| L[TerrainPlacedLadder: at the wall, yaw, reach, entity]
+  L -->|BakeObstacles ... ladders; LadderDirt marks its tiles| W[TerrainWorld.PlacedLadders]
+  W --> LL[LadderLinks.For + TryPlaced: the top FOUND]
+  T[TerrainBuilding.Ladders - templates, shafts] --> LL
+  LL --> NAV[navmesh link, flag Ladder]
+  W -->|PlacedLadderGone: its entity gone?| CK[CarKinematicsSystem.TryBeginClimb]
+```
+*What it shows: a placed ladder reaches the ONE link builder through the obstacle bake (the bridge's path), and the walker reads the same committed list to refuse a ladder already taken away.*
+
+| | as built |
+|---|---|
+| the type | `ObstacleKind.Ladder` = 2; TKB `Ladder` (`TkbEntityTypes.Obstacle_Ladder` = **8827**, measured free on every branch; DIS `5.1.0.5.201`): Length 0.5, Width 0.6, **Height = its reach, 7 m**, timber, 100 hp (destructible by the obstacle blast law) — ⚠ design values. No movement collider (`ObstacleTkbTranslator`: only a SOLID obstacle gets one); never a road blocker (`RoadBlockage`: only a SOLID one) |
+| the entity | on the WALL LINE at the ladder's foot; its heading the way the climber faces (toward the wall) |
+| the bake | `StaticObstacleBakeSystem.CollectPrisms` gathers it into a `TerrainPlacedLadder` list (never a prism) → `TerrainResidency.BakeObstacles(…, ladders)` → `TerrainObstacles.With(…, ladders)` sets `TerrainWorld.PlacedLadders`; `LadderDirt` marks ±1.6 m round each ladder added / moved / gone, so the incremental bake rebuilds the tiles that hold its link |
+| the top FOUND | `LadderLinks.TryPlaced`: the foot 0.6 m out on the surface there; the top 0.6 m beyond the wall on the highest surface within the reach (`SurfaceZ` with the reach as the hint), at least 1 m over the foot (`MinRiseM`), and stepped onto OVER the wall or through an opening (`StepOverM` 1.2 m: nothing in the way at that height). 📐 Found by the rail: without the over-the-wall test a 3 m ladder on a blank wall linked to the first floor BEHIND it |
+| taken away | destroyed (Health 0 ⇒ the obstacle-removal path) or deleted ⇒ the next bake has no link; until it commits, `CarKinematicsSystem.PlacedLadderGone` (the committed list + the entity table) stops anyone STARTING up it — the move waits at the foot, the watchdog re-plans on the rebaked world. ⚠ A man already ON it finishes his climb (no fall) |
+| rails | `LadderTests.CE3723_*` (the link and its found top; a short ladder reaches nothing; no ladder, no way up · a ladder taken away is not climbed, a standing one is) · `StaticObstacleBakeTests.CE3723_APlacedLadder_IsBakedIncrementally_AndClimbable_UntilItIsGone` · the catalogue snapshot (8827) |
+| gates | Traffic 101 / 0; red-proved by 6 compiling mutations (placed ladders not read · the reach not checked · the over-the-wall test dropped · `LadderDirt` left out · the walker not asking · the bake not gathering); the Toolkits movement / navigation / terrain / behaviour / combat suites under the parallel checks 3248 / 3250 (the two reds: `PersonHandsTests.CE3248_AThrow` = CE-3485, pre-existing; `PathfindingSolverSystemTests.CE11076` a time budget, green alone); SimHost obstacle / bridge / embark / overlay 117 / 0; catalogue + picker 77 / 0; `bl-assault-crossing`, `bl-placed-bridge`, `bl-blow-the-bridge`, the ladder and shaft scenarios PASS |
+| scenarios | `lt-placed-ladder` ✅ (on the roof at 21 s) · `lt-ladder-removed` ✅ (Order.Move from 34 m; the ladder destroyed at 10 s on his way: the move ends, never on the roof, never climbs) — red-proved: without the destroy he climbs at 23 s and is on the roof at 32 s. 📌 Its first draft ordered `MoveToLocation` (the blueprint MoveTo node's deliberately 2-D contract, `CgfNodes.cs:85`): he walked to the ground under the roof and every row passed vacuously — the red-proof caught it |
+| ui | [NOTE_Backend_To_Ui_Placed_Ladders](../../blueprints/batches/NOTE_Backend_To_Ui_Placed_Ladders.md): a wall-snapping placement, and the drawing (with CE-3725) |
+
 ⛔ HISTORY — the first build order (before the tasks): ① core + Climb · ② Ladder · ③ the player's Space · ④ replication · ⑤ Lift and Vault — folded into the table above.

@@ -47,8 +47,9 @@ namespace Fdp.Toolkit.Terrain
                 else repo.AddComponent(entity, shape);
             }
 
-            // ⭐ CE-4692 BL-1 — a walkable DECK has no movement collider: a mover crosses a bridge, it does not steer round it (the deck is terrain, baked)
-            if (repo.IsComponentTypeRegistered<PhysicsCollider>() && dto.Kind != ObstacleKind.WalkableDeck)
+            // ⭐ CE-4692 BL-1 — a walkable DECK has no movement collider: a mover crosses a bridge, it does not steer round it (the deck is terrain, baked);
+            //   ⭐ CE-3723 — nor a LADDER (a link, not a box): only a SOLID obstacle is steered round
+            if (repo.IsComponentTypeRegistered<PhysicsCollider>() && dto.Kind == ObstacleKind.Solid)
                 repo.AddComponent(entity, new PhysicsCollider
                 {
                     Radius         = 0.5f * MathF.Sqrt(shape.Length * shape.Length + shape.Width * shape.Width),

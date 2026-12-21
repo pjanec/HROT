@@ -131,5 +131,73 @@ namespace CarKinem.Tests.Systems
             Assert.True(MathF.Abs(end.Z - Roof) < 0.3f, $"he stays up on the roof, not {end}");
             Assert.True(Vector2.Distance(new Vector2(end.X, end.Y), new Vector2(OnRoof.X, OnRoof.Y)) < 1f, $"and walks on to its middle, not {end}");
         }
+    
+        // ── ⭐ CE-3723 — PLACED ladders (LT-12 B): a ladder ENTITY leaning on house-2f's east wall (10 × 8 m, roof 6 m, no stair to the roof) ─────────────────────────
+
+        private static TerrainWorld? s_plain;
+        private static TerrainWorld Plain()
+            => s_plain ??= TerrainWorldParser.Parse("""
+                {"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[-60,-60,60,60],"groundZ":0},"features":[
+                 {"type":"Feature","properties":{"kind":"building","template":"house-2f","label":"H","rotation":0},"geometry":{"type":"Point","coordinates":[0,0]}}]}
+                """, "placed", TerrainAssets.ForFolder(Path.Combine(ContentLayout.TerrainAssets(ContentLayout.TryFindSourceTree()!), "bt-range")));
+
+        /// <summary>The house with one placed ladder on its east wall's middle (10, 4), the climber facing west, reaching <paramref name="reach"/> m — the world the obstacle bake would make (<see cref="TerrainObstacles.With(TerrainWorld, System.Collections.Generic.IReadOnlyList{TerrainPrism}, BuildingDamageTable?, CraterTable?, FelledTrees?, MinefieldSet?, System.Collections.Generic.IReadOnlyList{TerrainWalkable}?, CollapsedSolids?, System.Collections.Generic.IReadOnlyList{TerrainPlacedLadder}?)"/>).</summary>
+        private static TerrainWorld WithLadder(float reach, Entity entity = default)
+            => TerrainObstacles.With(Plain(), Array.Empty<TerrainPrism>(), null, null, null, null, null, null, new[] { new TerrainPlacedLadder(new Vector3(10f, 4f, 0f), MathF.PI, reach, entity) });
+
+        private static readonly Vector3 East = new(15f, 4f, 0f), HouseRoof = new(5f, 4f, 6f);
+
+        /// <summary>
+        /// ⭐ <c>CE-3723</c> ① ③ — a placed ladder's link: its foot 0.6 m out on the ground, its top FOUND 0.6 m in on the roof (6 m, within its 7 m reach); a person's path from the ground to the roof climbs it;
+        /// the same ladder reaching 3 m finds nothing within reach — no link; and the house with no ladder has no way up. 🔴 Red-proof: placed ladders not read by the link builder ⇒ no link; the reach not checked ⇒ the short ladder links.
+        /// </summary>
+        [Fact]
+        public void CE3723_APlacedLadder_LinksTheGroundToTheRoof_ItsTopFound_AShortOneReachesNothing()
+        {
+            var w = WithLadder(7f);
+            var link = Assert.Single(LadderLinks.For(w));
+            Assert.Equal(10.6f, link.X0, 2); Assert.Equal(0f, link.Y0, 1); Assert.Equal(4f, link.Z0, 2);   // the foot (Recast: Y up, Z north)
+            Assert.Equal(9.4f, link.X1, 2); Assert.Equal(6f, link.Y1, 1); Assert.Equal(4f, link.Z1, 2);    // the top, on the roof — found
+            var nav = new Fdp.Toolkit.Navigation.Recast.RecastNavmeshFactory { TileCache = null }.Build(w)!;
+            Span<NavWaypoint> wp = new NavWaypoint[128];
+            int n = nav.PlanPath(East, HouseRoof, wp, Person);
+            Assert.True(ReachesRoof6(wp, n), "a person climbs the placed ladder onto the roof: " + Describe(wp, n));
+            bool ladder = false; for (int k = 0; k < n; k++) ladder |= wp[k].Traversal == TraversalKind.Ladder;
+            Assert.True(ladder, Describe(wp, n));
+
+            Assert.Empty(LadderLinks.For(WithLadder(3f)));                                                   // a wall too tall for it
+            Assert.Empty(LadderLinks.For(WithLadder(5.8f)));                                                 // 0.2 m short of the eave: within a step of it, still out of reach
+            var bare = new Fdp.Toolkit.Navigation.Recast.RecastNavmeshFactory { TileCache = null }.Build(Plain())!;
+            int m = bare.PlanPath(East, HouseRoof, wp, Person);
+            Assert.False(ReachesRoof6(wp, m), "no ladder, no way up: " + Describe(wp, m));
+        }
+
+        private static bool ReachesRoof6(Span<NavWaypoint> w, int n) => n > 2 && MathF.Abs(w[n - 1].Position.Z - 6f) < 0.3f && MathF.Abs(w[n - 2].Position.Z - 6f) < 0.3f;
+
+        /// <summary>
+        /// ⭐ <c>CE-3723</c> ② — the ladder is TAKEN AWAY before its rebake lands (its entity gone, the committed world still holding it): a man at its foot does NOT climb (he waits; the watchdog re-plans on the rebaked
+        /// world). While it stands, he climbs. 🔴 Red-proof: the walker not asking whether its ladder still stands ⇒ he climbs air.
+        /// </summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CE3723_ALadderTakenAway_IsNotClimbed_OneStandingIs(bool stands)
+        {
+            var w0 = WithLadder(7f);
+            var nav = new Fdp.Toolkit.Navigation.Recast.RecastNavmeshFactory { TileCache = null }.Build(w0)!;
+            using var w = LinkTraversalTests.Walk(w0, nav, East, HouseRoof, Person);
+            var ladderEntity = w.Repo.CreateEntity();
+            w.Repo.SetSingletonManaged(WithLadder(7f, ladderEntity));                                         // the committed world names the ladder's entity
+            if (!stands) w.Repo.DestroyEntity(ladderEntity);
+            bool climbed = false;
+            for (int i = 0; i < 25 * 60; i++)
+            {
+                LinkTraversalTests.Tick(w);
+                climbed |= w.Repo.HasComponent<LinkTraversal>(w.Man);
+            }
+            Assert.Equal(stands, climbed);
+            if (stands) Assert.True(LinkTraversalTests.At(w).Z > 5.7f, $"he is up on the roof: {LinkTraversalTests.At(w)}");
+            else Assert.True(LinkTraversalTests.At(w).Z < 0.3f, $"he stays on the ground: {LinkTraversalTests.At(w)}");
+        }
     }
 }
