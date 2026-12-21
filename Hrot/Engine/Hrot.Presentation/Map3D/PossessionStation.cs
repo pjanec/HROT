@@ -1237,11 +1237,20 @@ namespace Hrot.UI.Common.Map3D
             return Fdp.Toolkit.Combat.WeaponSystems.InTraverse(azimuthDeg * D, minDeg * D, maxDeg * D);
         }
 
+        /// <summary>⭐ <c>CE-2597</c> — where a FIXED mount's round goes for the crosshair's point (<see cref="Fdp.Toolkit.Combat.BodyAim.IntoFixedCone"/>):
+        /// the point itself inside the cone, else along the bore at its distance.</summary>
+        public static Vector3 FixedMountPoint(EntityRepository w, Entity unit, Fdp.Toolkit.Tkb.Domain.WeaponMountDto dto, Vector3 aimAt)
+            => Fdp.Toolkit.Combat.BodyAim.IntoFixedCone(w, unit, dto, aimAt);
+
         public static Vector3? BarrelPoint(EntityRepository w, Entity unit, int mount, Vector3 aimAt)
         {
             (unit, mount) = Hud.Resolve(w, unit, mount);   // ⭐ CE-1158 — a controlled weapon's own turret
-            if (!w.IsComponentTypeRegistered<TurretPose>() || !w.HasComponent<SimTransform>(unit)) return null;
+            if (!w.HasComponent<SimTransform>(unit)) return null;
             var dto = Fdp.Toolkit.Combat.CombatTkb.MountOf(w, unit, mount);
+            // ⭐ CE-2597 (user: "the aiming cross shown when rockets weapon is selected needs to be adjusted accordingly") — a FIXED mount with a cone
+            //   (a pod, a fighter's gun): where its round goes — the crosshair's point inside the cone, else along its bore (which may point below the nose)
+            if (dto is { TurretIndex: < 0, FixedConeDeg: > 0f }) return FixedMountPoint(w, unit, dto, aimAt);
+            if (!w.IsComponentTypeRegistered<TurretPose>()) return null;
             if (dto is not { TurretIndex: >= 0 } || Fdp.Toolkit.Combat.CombatTkb.TurretOf(w, unit, dto.TurretIndex) is not { } turret) return null;
             var part = Fdp.Toolkit.Combat.TurretParts.Find(w, unit, dto.TurretIndex);
             if (part.IsNull || !w.HasComponent<TurretPose>(part)) return null;

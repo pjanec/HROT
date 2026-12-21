@@ -77,6 +77,9 @@ namespace Hrot.Map.Definitions.Tkb
         /// <c>WeaponMountDto.FixedConeDeg</c>.</summary>
         public float FixedConeDeg { get; set; }
 
+        /// <summary>⭐ <c>CE-2597</c> — how far below the nose a FIXED mount points, degrees (<c>WeaponMountDto.BoreDownDeg</c>).</summary>
+        public float BoreDownDeg { get; set; }
+
         /// <summary>⭐ <c>CE-3254</c> (BR-9) — a scope on this mount: its magnification (0 = none) and field of view, degrees.
         /// <c>WeaponMountDto.ScopeMagnification</c> / <c>ScopeFovDegrees</c>.</summary>
         public float ScopeMagnification { get; set; }
