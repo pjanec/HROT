@@ -85,6 +85,30 @@ namespace Fdp.Toolkit.Tests.Motion
             return (_w.Bus.Read<DetonationNotification>().ToArray(), _w.Bus.Read<DamageAssessedEvent>().ToArray());
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-13082</c> (Drone_War §14.3 DW-19) — the SYSTEM path: an FPV flown LOW into a tank's SIDE publishes its burst ON A PART — the running gear (the part its
+        /// flight line met, <see cref="DroneImpactSystem.PartMet"/>) — so the Health owner adds it to that part. 📐 Before: no part (HasBodyPart 0). 🔴 Red-proof: the burst
+        /// published without the part ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13082_ALowRunOnATanksSide_BurstsOnItsRunningGear()
+        {
+            const long tankType = 77;
+            var db = (TkbDatabase)_w.GetSingletonManaged<ITkbDatabase>()!;
+            var t = new TkbTemplate("Tank", tankType) { DisType = new DISEntityType { Kind = 1, Domain = 1, Category = 1 } };   // the class kit of a tank (BodyZones by DIS)
+            t.AddDescriptor(new CombatPlatformDefDto { MaxHealth = 2500f, ArmorFront = 500f, ArmorSide = 80f, ArmorRear = 40f, ArmorTop = 30f });
+            db.Register(t);
+            var tank = Tank(new Vector3(100, 0, 0));
+            _w.AddComponent(tank, new TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)tankType });
+            var drone = Drone(new Vector3(100, -2.2f, 0.45f), new Vector3(0, 25f, 0));   // level, low, at the side: this frame it entered the hull band
+
+            var det = Assert.Single(Step().Detonations);
+            Assert.Equal(tank, det.Target);
+            Assert.Equal((byte)1, det.HasBodyPart);
+            Assert.Contains(det.BodyPart, new[] { Fdp.Toolkit.Physics.BodyParts.VehiclePart.RunningGearL, Fdp.Toolkit.Physics.BodyParts.VehiclePart.RunningGearR });
+            _ = drone;
+        }
+
         /// <summary>⭐⭐ M7 — a 60° dive onto a tank: the segment of this frame enters the roof band ⇒ the warhead's detonation on the TANK
         /// (6016-like: 400 mm, 450), travelling DOWN (≥ 45° — the Top face in DamageCalculation), a lethal hit on the drone, and it stops.</summary>
         [Fact]

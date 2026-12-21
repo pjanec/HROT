@@ -523,8 +523,8 @@ are its brain's, through the same `CanLaunch` rule.*
 |---|---|---|---|
 | ① ✅ | type 8828 *Drone team post* (`NedTkbCatalog.DroneTeamPost`): the vehicle composition with speed 0, faction 1, `WithBehavior`, a 6 × 4 × 2.2 m body (⚠ design armour 40 / top 25, 800 hp), structure DIS 5.1.0.30.201, `DroneHqDto` (launch 6 m ahead, repair 120 s). ⭐ AS BUILT: **no `DroneCrew` role field** — DW-4's "drone crew" IS a type carrying `DroneHqDto` (EW: one carrying `JammerDto`); one fact, read by `DroneTargets` (behaviors) | backend | rail `NedTkbBuilderCombatTests.CE13027_*` (red-proved) |
 | ② ✅ | `DroneHqLink` (component 14, authored on a drone, recorded) + `DroneHqs` (`HqOf` · `Stands` · `StationOf`) + `DroneLinkSystem` (serial, CGF pack beside the battery, gated on the link's authority; skips a device-flown drone) — `Fdp.Toolkits/Motion/DroneHq.cs`. ⭐ AS BUILT: `RemotePilotBehavior` now takes its radio end from `DroneHqs.StationOf` too, and the type's range read moved to `RemoteLinks.RangeOf` / `LinkOf` (one read for both) | backend | rails `DroneLinkSystemTests` ×2 (in range 1 · beyond lost · post destroyed lost · unlinked untouched · 0 B a steady frame), red-proved |
-| ③ | `DroneHqs.CanLaunch`: damaged ⇒ no launch until `RepairSeconds` pass (DW-10) | backend (rule) · behaviors (the launches obey it) | rails |
-| ④ | `front-team-post`: drones fly inside the range; one sent beyond loses the link (and, once behaviors' failsafe reads it, hovers / returns) | backend | scenario rows |
+| ③ ⏭ | `DroneHqs.CanLaunch`: damaged ⇒ no launch until `RepairSeconds` pass (DW-10) — ⏭ MOVED to CE-13088 (the stock, the first launcher): 📐 nothing records a body's last-hit time (grep `LastHitAt|DamagedAt|LastDamage` → one air-combat field only), so the rule needs its own state and writer, and nothing would call it before launches exist — a rule with no consumer is dormant code | backend (rule) · behaviors (the launches obey it) | rails |
+| ④ ✅ | `front-team-post` (`scenarios/demos/modern-front/`, front-line): a post, a recon drone 500 m from it and one 5.2 km away (beyond its 5 km radio), the post destroyed at 10 s — rows F1 near keeps its link · F1b its quality > 0.9 · F2 far has lost it · F3 near has lost it once the post is destroyed. ⭐ AS BUILT: an HQ named but not yet on this node is UNKNOWN, not gone — no link written (`NetworkIdResolver.IsKnownDeadAnchor` tells them apart); and a drone carries a creation-default `DroneLink` (lost) before its first tick, so F1 starts at 0.5 s. What a drone DOES with a lost link (hover, fly home) is behaviors' | backend | 4 / 4, red-proved (the link system unregistered ⇒ F1 / F1b red) |
 
 ## 13. Drones inside buildings, and a drone that does not dodge *(R-4422, user `2026-12-20`)*
 
@@ -837,6 +837,16 @@ graph TD
 | 4 | **CE-13085** | behaviors | DW-20…DW-22 `DroneStrikePlay`; the drone team becomes the HQ running plays with its seats (`DroneTeam` / `DroneOperator` folded in) | CE-13084, CE-13027 |
 | 5 | **CE-13086** | behaviors | DW-23 / DW-25 the control model's reads in the play and the drone (link-loss policy, autonomy, recognition) | CE-13083, CE-13085 |
 | 6 | **CE-13087** | behaviors | the scenarios of §14.8 | CE-13082…13086, CE-13023 |
+
+### 14.9a AS BUILT — CE-13082 part 1: the burst lands on the part it met *(backend `2026-12-21`)*
+
+| | |
+|---|---|
+| 📐 measured first ("measure, do not assume") | a drone's burst published its `DetonationNotification` with **no part** (`DroneImpactSystem`, `HasBodyPart` unset) and the blast splits over parts only for a PERSON (`AreaEffectSystem` CE-3212) ⇒ **a drone never damaged a vehicle part** — a burst low on a tank's side took only the total |
+| the rule | `DroneImpactSystem.PartMet`: the drone's own flight line, 1.5 m before the contact point to 6 m into the body, through THE part rule a bullet uses (`BodyPartRay.TryHit`); the burst carries the part and the face ⇒ `DamageCalculationSystem` applies that zone, the Health owner adds it to `PartDamage` |
+| measured result | low on a tank's side ⇒ `RunningGearL/R`; down onto the rear deck ⇒ `Engine`; down onto the front deck ⇒ not the engine |
+| rails | `BodyPartDamageTests.CE13082_*` (the rule on a class-kit tank) · `DroneImpactSystemTests.CE13082_*` (the system: a low side run bursts on the running gear) — both red-proved |
+| ⏭ part 2 | the dive's BEARING, AIM PART and ARRIVAL TIME (`AirAttackNodes`, `AirAttackBehaviors.cs:777` aims at the hull's middle) |
 
 ### 14.10 Drones are a STOCK; a strike CREATES its group *(DW-27…DW-29, R-4424 — supersedes DW-21)*
 

@@ -13,7 +13,7 @@ namespace Fdp.Toolkit.Motion
         Ground = 1,
         /// <summary>Rotorcraft, fixed-wing — <c>AirMotionModule</c>.</summary>
         Air = 2,
-        /// <summary>Surface vessels — later.</summary>
+        /// <summary>Surface vessels — <c>NavalMotionModule</c> (CE-13094).</summary>
         Naval = 3,
     }
 
