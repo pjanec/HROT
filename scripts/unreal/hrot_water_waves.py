@@ -10,8 +10,10 @@
                                  and UE5's large-world position do not mix). A tile with no trailer (UV1 = 0) stays flat.
 Ported formula proved on the CPU against HROT's own numbers (Hrot.Dps.Waves, wave-vectors-v1.json); this graph is the same sum.
 """
-import math, traceback
+import math, os, sys, traceback
 import unreal
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from hrot_wave_graph import Graph, wave_sum
 
 EAL = unreal.EditorAssetLibrary
 MEL = unreal.MaterialEditingLibrary
@@ -39,38 +41,13 @@ def material(c):
     m = AT.create_asset("M_HrotWaterWaves", "/Game/Hrot/Water", unreal.Material, unreal.MaterialFactoryNew())
     m.set_editor_property("two_sided", True)
     m.set_editor_property("tangent_space_normal", False)   # the normal below is in world space
-    E = lambda cls, x, y: MEL.create_material_expression(m, cls, x, y)
-    def coll(name, x, y):
-        e = E(unreal.MaterialExpressionCollectionParameter, x, y)
-        e.set_editor_property("collection", c); e.set_editor_property("parameter_name", name); return e
-    def mask(src, r, g, b, a, x, y, out=""):
-        e = E(unreal.MaterialExpressionComponentMask, x, y)
-        for k, v in (("r", r), ("g", g), ("b", b), ("a", a)): e.set_editor_property(k, v)
-        MEL.connect_material_expressions(src, out, e, ""); return e
-    def op(cls, a, b, x, y, ao="", bo=""):
-        e = E(cls, x, y); MEL.connect_material_expressions(a, ao, e, "A"); MEL.connect_material_expressions(b, bo, e, "B"); return e
+    g = Graph(m, c)
+    E, coll, mask, op = g.E, g.coll, g.mask, g.op
     wp = E(unreal.MaterialExpressionWorldPosition, -1800, 0)
     pxy = mask(wp, True, True, False, False, -1600, 0)
-    phase = coll("Phase", -1800, 600)
     uv1 = E(unreal.MaterialExpressionTextureCoordinate, -1800, 900); uv1.set_editor_property("coordinate_index", 1)
     damp = op(unreal.MaterialExpressionMultiply, mask(uv1, True, False, False, False, -1600, 900), mask(uv1, False, True, False, False, -1600, 1000), -1400, 900)
-    h_sum = None; gx_sum = None; gy_sum = None
-    for i in range(3):
-        y0 = i * 260
-        t = coll(f"Train{i}", -1800, 200 + y0)
-        d = mask(t, True, True, False, False, -1600, 200 + y0)
-        k = mask(t, False, False, True, False, -1600, 260 + y0)
-        amp = mask(t, False, False, False, True, -1600, 320 + y0)
-        dot = op(unreal.MaterialExpressionDotProduct, pxy, d, -1400, 200 + y0)
-        arg = op(unreal.MaterialExpressionAdd, op(unreal.MaterialExpressionMultiply, dot, k, -1250, 200 + y0),
-                 mask(phase, i == 0, i == 1, i == 2, False, -1400, 330 + y0), -1100, 200 + y0)
-        s = E(unreal.MaterialExpressionSine, -950, 200 + y0); s.set_editor_property("period", 2 * math.pi); MEL.connect_material_expressions(arg, "", s, "")
-        co = E(unreal.MaterialExpressionCosine, -950, 280 + y0); co.set_editor_property("period", 2 * math.pi); MEL.connect_material_expressions(arg, "", co, "")
-        h = op(unreal.MaterialExpressionMultiply, s, amp, -800, 200 + y0)
-        g = op(unreal.MaterialExpressionMultiply, op(unreal.MaterialExpressionMultiply, co, amp, -800, 280 + y0),
-               op(unreal.MaterialExpressionMultiply, d, k, -800, 340 + y0), -650, 280 + y0)   # d(h)/d(xy) = A cos(arg) K dir
-        h_sum = h if h_sum is None else op(unreal.MaterialExpressionAdd, h_sum, h, -500, 200 + y0)
-        gx_sum = g if gx_sum is None else op(unreal.MaterialExpressionAdd, gx_sum, g, -500, 280 + y0)
+    h_sum, gx_sum = wave_sum(g, pxy)   # the ONE wave graph (hrot_wave_graph.py) - the wake's foam rides the same sum
     hz = op(unreal.MaterialExpressionMultiply, h_sum, damp, -300, 200)
     zero = E(unreal.MaterialExpressionConstant2Vector, -300, 120)
     wpo = op(unreal.MaterialExpressionAppendVector, zero, hz, -150, 200)

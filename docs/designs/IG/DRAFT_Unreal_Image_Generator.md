@@ -1154,6 +1154,35 @@ formula evaluated from the weather row; nothing per frame crosses the wire, and 
 planning, 0.55 s) — reported in [NOTE_UnrealIg_To_Backend_Swim_Order_Unreachable](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Swim_Order_Unreachable.md) (CE-12032).
 ⛔ The client never infers swimming from a height (it never masks or guesses HROT's state).
 
+## ⭐ U-44 Wakes — foam behind a moving boat or swimmer *(unreal-ig, `2026-12-21`; build-state: BUILT — the quick version)*
+
+🔒 User `2026-12-21`: *"any chance of rendering some kind of wake behind a moving floating object in the water? ship, soldier..."* → *"let's start with the quick version"*.
+
+```mermaid
+graph LR
+  T["HROT track: position, velocity (DPS)"] --> W["UHrotDpsWorld::TickWakes (each frame)"]
+  K["KitsByType: a kit under /Vehicles/Boats/"] --> W
+  S["PersonState.Swimming"] --> W
+  W -->|"a unit grid per hull / swimmer, at the STILL level behind him, along his velocity, scaled by speed"| M["UProceduralMeshComponent + MID(Strength)"]
+  M --> MAT["M_HrotWake (hrot_water_wake.py)"]
+  G["hrot_wave_graph.wave_sum (ONE wave graph)"] --> MAT
+  G --> WAT["M_HrotWaterWaves (hrot_water_waves.py)"]
+```
+
+*What the picture shows: the wake knows only what HROT sends (where he is, how fast, which way) - it is a look layer; and it rides the sea through the SAME
+wave graph as the water (shared module), so foam and water cannot disagree.*
+
+| | as built |
+|---|---|
+| who | a vehicle whose kit is a boat (`/Vehicles/Boats/`, types 124–127) · a person HROT marks swimming (not seated) |
+| shape | a 40 × 14 unit grid, u along (0 at the stern), v across; boat: length = hull × (1.2 + 0.25 × speed), 6–90 m, width 0.72 × length (the Kelvin wedge); swimmer 3.5 × 1.4 m |
+| strength | boat: speed / 7 m/s; swimmer: speed / 0.7 × 0.45; eased (1.5 / s) - none below ~0.05 m/s |
+| height | the grid at HROT's z minus HROT's wave term there (`HrotWaves::Wave`) = the still level; the material adds the waves (+ 4 cm) |
+| material | translucent: the V's two arms + the churn behind the stern, fading along u, broken up by the Water plugin's foam texture (world-anchored); white with a little emissive |
+| ⚠ limits | a rigid V: it does not curve with a turn and does not persist (step 2 would paint a fading foam map); the material always applies the waves (a river with a sea state set would lift it - not met yet) |
+
+✅ Live (`ig-boat-wake`, local: a speedboat at 8 m/s across coast's bay, a swimmer ashore; 0.6 m sea): the V seen from above and the side, the swimmer's short trail.
+
 ## ⭐ Filming terrains — `demo-city-green`: parks, paths and greenery as HROT data *(unreal-ig, `2026-12-11`; build-state: BUILT)*
 
 🔒 User, `2026-12-11`: *"the test ones use little minimalistic terrain, which looks ugly and empty as there is no vegetation, no grass, lots of flat

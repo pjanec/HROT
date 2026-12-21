@@ -2799,6 +2799,109 @@ void UHrotDpsWorld::TickWaves(double SimNow)
 	if (Shown != WavesShown) { WavesShown = Shown; UE_LOG(LogHrotDpsWorld, Display, TEXT("sea: %s"), *Shown); Count(N ? TEXT("sea: waves") : TEXT("sea: flat")); }
 }
 
+// U-44 (user 2026-12-21: "any chance of rendering some kind of wake behind a moving floating object in the water? ship, soldier..."): the foam behind
+// a moving BOAT (a vehicle kit under /Vehicles/Boats/) or a SWIMMER (HROT's Swimming flag) - LOOK ONLY, nothing in HROT knows of it. A unit grid
+// (u along, v across) of M_HrotWake laid on the still water behind him, along his velocity (HROT's track), scaled by his speed; the material rides
+// HROT's waves with the water's own wave graph, so the grid sits at the STILL level (his z minus HROT's wave term there).
+bool UHrotDpsWorld::IsBoat(const FEnt& E) const
+{
+	const TSoftObjectPtr<UHrotVehicleKit>* K = KitsByType.Find(E.TypeId);
+	return K && K->ToSoftObjectPath().ToString().Contains(TEXT("/Vehicles/Boats/"));
+}
+
+void UHrotDpsWorld::TickWakes(double SimNow, float Dt)
+{
+	static UMaterialInterface* Mat = HrotLoadRooted<UMaterialInterface>(TEXT("/Game/Hrot/Water/M_HrotWake.M_HrotWake"));
+	UWorld* W = GetWorld();
+	if (!Mat || !W) return;
+	if (!WakeHolder.IsValid())
+	{
+		FActorSpawnParameters Sp; Sp.Name = MakeUniqueObjectName(W, AActor::StaticClass(), TEXT("HrotWakes")); Sp.ObjectFlags |= RF_Transient;
+		AActor* H = W->SpawnActor<AActor>(AActor::StaticClass(), FTransform::Identity, Sp);
+		if (!H) return;
+		USceneComponent* Root = NewObject<USceneComponent>(H, TEXT("Root")); H->SetRootComponent(Root); Root->RegisterComponent();
+		WakeHolder = H;
+	}
+	static TArray<FVector> V; static TArray<int32> Tri; static TArray<FVector> Nrm; static TArray<FVector2D> Uv;
+	if (V.Num() == 0)   // the unit grid: u 0..1 along (+x), v -0.5..0.5 across (+y), UV0 = (u, v + 0.5)
+	{
+		constexpr int32 NU = 40, NV = 14;
+		for (int32 I = 0; I <= NU; ++I) for (int32 J = 0; J <= NV; ++J)
+		{
+			const float U = float(I) / NU, Vv = float(J) / NV;
+			V.Add(FVector(U, Vv - 0.5f, 0)); Nrm.Add(FVector::UpVector); Uv.Add(FVector2D(U, Vv));
+		}
+		for (int32 I = 0; I < NU; ++I) for (int32 J = 0; J < NV; ++J)
+		{
+			const int32 A0 = I * (NV + 1) + J, B0 = A0 + NV + 1;
+			Tri.Append({ A0, B0, A0 + 1, A0 + 1, B0, B0 + 1 });
+		}
+	}
+	HrotWaves::FSea Sea;
+	TSet<int32> Seen;
+	for (TPair<int32, FEnt>& It : Ents)
+	{
+		FEnt& E = It.Value;
+		if (!E.bHasState || !E.Actor.IsValid()) continue;
+		const bool bBoat = IsBoat(E), bSwimmer = E.bHasPerson && E.Person.bSwimming && E.SeatVehicleId == 0;
+		if (!bBoat && !bSwimmer) continue;
+		const FVector2D Vel(E.Track.V.X, E.Track.V.Y);
+		const float Speed = float(Vel.Size());
+		const float Want = bBoat ? FMath::Clamp(Speed / 7.f, 0.f, 1.f) : FMath::Clamp(Speed / 0.7f, 0.f, 1.f) * 0.45f;
+		FWake* Wk = Wakes.Find(It.Key);
+		if (!Wk && Want < 0.02f) continue;
+		Seen.Add(It.Key);
+		if (!Wk)
+		{
+			Wk = &Wakes.Add(It.Key);
+			UProceduralMeshComponent* M = NewObject<UProceduralMeshComponent>(WakeHolder.Get());
+			M->SetupAttachment(WakeHolder->GetRootComponent());
+			M->SetCollisionEnabled(ECollisionEnabled::NoCollision); M->SetGenerateOverlapEvents(false); M->SetCanEverAffectNavigation(false);
+			M->SetCastShadow(false); M->bReceivesDecals = false; M->bVisibleInRayTracing = false;
+			M->BoundsScale = 4.f;   // the material lifts it by the waves (WPO) - keep it from being culled on a crest
+			M->CreateMeshSection(0, V, Tri, Nrm, Uv, TArray<FColor>(), TArray<FProcMeshTangent>(), false);
+			UMaterialInstanceDynamic* Mid = UMaterialInstanceDynamic::Create(Mat, M);
+			M->SetMaterial(0, Mid);
+			M->RegisterComponent();
+			Wk->Mesh = M; Wk->Mid = Mid;
+			Count(bBoat ? TEXT("wake: a boat") : TEXT("wake: a swimmer"));
+		}
+		UProceduralMeshComponent* M = Wk->Mesh.Get();
+		if (!M) continue;
+		Wk->Strength = Dt > 0 ? FMath::FInterpTo(Wk->Strength, Want, Dt, 1.5f) : Want;
+		const bool bShow = Wk->Strength > 0.02f && Speed > 0.05f;
+		M->SetVisibility(bShow);
+		if (!bShow) continue;
+		if (bBoat && Wk->HalfLenCm < 0)
+		{
+			FVector O, X; E.Actor->GetActorBounds(true, O, X);
+			Wk->HalfLenCm = FMath::Max(150.f, float(FMath::Max(X.X, X.Y)));
+		}
+		const FVector2D DirE = Vel / FMath::Max(Speed, 1e-3f);            // sim frame
+		const FVector DirU(DirE.X, -DirE.Y, 0);                           // Unreal axes (x, -y)
+		float H = 0, Pd = 0, F = 0;
+		if (Weather.SeaAt(FVector2D(E.Shown.P.X, E.Shown.P.Y), H, Pd, F)) Sea = { double(H), double(Pd), double(F) }; else Sea = {};
+		const double Still = E.Shown.P.Z - HrotWaves::Wave(Sea, HrotWaves::ShoalMetres, E.Shown.P.X, E.Shown.P.Y, SimNow);
+		const FVector At = HrotDpsMotion::ToUnreal(FVector3d(E.Shown.P.X, E.Shown.P.Y, Still), OriginCm);
+		const float Len = bBoat ? FMath::Clamp(Wk->HalfLenCm * 2.f * (1.2f + 0.25f * Speed), 600.f, 9000.f) : 350.f;
+		const float Wid = bBoat ? Len * 0.72f : 140.f;
+		const FVector Stern = At - DirU * (bBoat ? Wk->HalfLenCm * 0.85f : 40.f);
+		M->SetWorldTransform(FTransform((-DirU).Rotation(), Stern, FVector(Len, Wid, 1.f)));
+		static double LastWakeLog = -1.0;
+		if (FPlatformTime::Seconds() - LastWakeLog > 1.0)
+		{
+			LastWakeLog = FPlatformTime::Seconds();
+			FVector O, X; E.Actor->GetActorBounds(false, O, X);
+			UE_LOG(LogHrotDpsWorld, Display, TEXT("wake: %d %s speed %.1f m/s strength %.2f len %.1f m wid %.1f m half %.1f m stern (%.0f, %.0f, %.0f) actor (%.0f, %.0f, %.0f) bounds %.0f x %.0f"),
+				It.Key, bBoat ? TEXT("boat") : TEXT("swimmer"), Speed, Wk->Strength, Len / 100, Wid / 100, Wk->HalfLenCm / 100, Stern.X, Stern.Y, Stern.Z,
+				E.Actor->GetActorLocation().X, E.Actor->GetActorLocation().Y, E.Actor->GetActorLocation().Z, X.X * 2 / 100, X.Y * 2 / 100);
+		}
+		if (UMaterialInstanceDynamic* Mid = Wk->Mid.Get()) Mid->SetScalarParameterValue(TEXT("Strength"), Wk->Strength);
+	}
+	for (auto It = Wakes.CreateIterator(); It; ++It)   // a hull or swimmer gone (or no longer swimming): its wake goes
+		if (!Seen.Contains(It.Key())) { if (UProceduralMeshComponent* M = It.Value().Mesh.Get()) M->DestroyComponent(); It.RemoveCurrent(); }
+}
+
 void UHrotDpsWorld::TickClouds(double SimNow, float Dt)
 {
 	UHrotShotRenderer* R = UHrotShotRenderer::Get(GetWorld());
@@ -3042,7 +3145,7 @@ void UHrotDpsWorld::Tick(float)
 		ApplyFlight(E, float(Dt));
 		if (E.bJet || E.JetComp.IsValid() || E.bPersonBurning != E.bShownBurning || (!E.bFlamerLook && E.bHasPerson && !E.bFlamerChecked)) { ApplyFlame(E); E.bFlamerChecked = true; }
 	}
-	{ CSV_SCOPED_TIMING_STAT(HrotDps, StreamsSpots); DrawStreams(Placed); TickSpots(Placed); TickWallMarks(Placed); TickHouseFires(Placed); TickClouds(Placed, float(Dt)); TickWaves(Placed); TickOpenings(Placed); }
+	{ CSV_SCOPED_TIMING_STAT(HrotDps, StreamsSpots); DrawStreams(Placed); TickSpots(Placed); TickWallMarks(Placed); TickHouseFires(Placed); TickClouds(Placed, float(Dt)); TickWaves(Placed); TickWakes(Placed, float(Dt)); TickOpenings(Placed); }
 	TickFlyOuts(R);
 	{ CSV_SCOPED_TIMING_STAT(HrotDps, Movers); TickMovers(R); }
 	{ CSV_SCOPED_TIMING_STAT(HrotDps, Gizmos); SendGizmoView(R);   // U-18z
