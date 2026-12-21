@@ -39,6 +39,9 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Person") float AimPitch = 0.f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Person") float PlayRate = 1.f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Person") float TimeOffset = 0.f;
+	/** U-42: >= 0 = the base clip is shown AT this time (seconds) instead of its own clock - a crossing maps HROT's progress onto the clip;
+	 *  -1 = the clip runs by itself */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Person") float BaseTimeForced = -1.f;
 	/** seconds a clip change takes to crossfade (stance, gait, weapon state) */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Person") float BlendTime = 0.25f;
 	/** degrees a second the aim turns toward AimYaw / AimPitch (0 = at once) */
@@ -132,6 +135,9 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Person") float PlayRate = 1.f;
 	/** where in the loops to start (a contact sheet sets it so neighbours are not in step) */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Person") float TimeOffset = 0.f;
+	/** U-42: >= 0 = the base clip is shown AT this time (seconds) instead of its own clock - a crossing maps HROT's progress onto the clip;
+	 *  -1 = the clip runs by itself */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Person") float BaseTimeForced = -1.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Person") float BlendTime = 0.25f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Person") float AimTurnRate = 240.f;

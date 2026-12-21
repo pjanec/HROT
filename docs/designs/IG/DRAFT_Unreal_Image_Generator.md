@@ -1034,6 +1034,112 @@ graph LR
 | ⚠ applied to every `M_HrotGround*` (12) | the run also added U-21's grass rule (no grass blades on dug soil) to the 10 levels' materials that never had it, and the slope normal to the base `M_HrotGround` — the same patch, never run on them before |
 |---|---|
 
+## ⭐ U-39 Boats — four vehicle kits: gunner-aimed MGs, a turret, a lowering ramp, seated passengers *(unreal-ig, `2026-12-21`; build-state: BUILT, waits for HROT's types)*
+
+🔒 User `2026-12-21`: *"swift boat is with 2 machine guns i need them to be turnable · Sweeden Military Boat has turrent with cannon - should be
+turnable · HROT did not yet assigned DIS types so it is now just about 3d model preparation · the landing craft shouldl support lowering the ramp ·
+Drivable Speed Boat should support seating passengers"* → *"for HROT define the boat model properly … where the usual water surface height is on the
+ship"* ⇒ 📄 [NOTE to backend: the four models](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Boat_Models.md) (sizes, weapons, seats, water line).
+
+```mermaid
+classDiagram
+    class UHrotVehicleKit { Parts[] · TurretPivot · GunPivot · Muzzle · Seats[] }
+    class FHrotVehiclePart { Mesh · Parent · Transform · Materials
+      AimSeat · AimPivot · AimBarrel (NEW) · Aim limits
+      OpenAngle · HingePivot · HingeAxis (NEW) }
+    class AHrotVehicle { TurretYaw · GunPitch · Open (NEW)
+      SetAim() · AimSeatGun(seat, point) · SetOpen(0..1) (NEW) · ApplyState() }
+    UHrotVehicleKit "1" *-- "many" FHrotVehiclePart
+    AHrotVehicle --> UHrotVehicleKit : builds its parts from
+```
+
+*What the picture shows that prose hid: every boat feature is an existing kit mechanism except two fields — a part's barrel axis and a hinged part;
+no boat class, no second turret system.*
+
+| boat (kit, `/Game/Hrot/Vehicles/Boats/`) | made from | moving parts |
+|---|---|---|
+| `DA_Boat_Swift` | Fab *Swift Boat* — ONE mesh ⇒ cut (`hrot_mesh_cut.py`, a box ∩ material slots) into body, forward twin MG + cradle, aft MG + cradle | both MGs `AimSeat` 1 / 2 (`AimBarrel` −X / +X: the mesh's barrels) |
+| `DA_Boat_CB90` | Fab *Sweeden Military Boat* — ONE mesh, one material ⇒ cut into body, turret house, twin barrels | the kit turret + gun; ⚠ modelled facing AFT ⇒ `turretTurn` 180 bakes it facing forward at yaw 0 |
+| `DA_Boat_LandingCraft` | *Landing Craft 2* — the vendor Blueprint's 31 parts, as placed | the bow ramp (`SM_Door`): `OpenAngle` 95° about the hull's +Y through its own origin (the hinge at the well floor) |
+| `DA_Boat_Speed` | *ShipAndSea* `SM_SpeedBoat` | 5 seated seats (`RTG_Driving`) |
+
+| decision | why |
+|---|---|
+| ⭐ kit frame z 0 = the WATER LINE (each kit's "lift" = −scale × (water line − lowest point)) | the user: HROT places the ship on the water ⇒ the entity's z is the water surface, nothing else needed |
+| ⭐ scaled to the real type's length (Swift ×0.82 → 15.4 m, CB90 ×0.65 → 15.8 m); landing craft and speedboat ×1 | measured beside a soldier: the two Fab boats were 20–50 % too big |
+| ⭐ a flat paint (`hrot_paint.py`: navy grey / hull black / gunmetal / CB90 green), on OUR cut meshes | both Fab packs ship NO textures (FBX Lambert placeholder colours; a white glTF material) |
+| ⭐ a cut part keeps the source's coordinates and is placed with the WHOLE boat's offset | 📌 measured: `"ground"` centred each cut part on its own bounds — the guns landed at the boat's centre |
+| ⭐ one generator owns every number (cut boxes, pivots, seats, the HROT table) | the NOTE and the kits cannot disagree |
+| ⭐ fixed on the way: a damage change reset every part to the mesh's own material, dropping a kit's livery (U-18k) | `ApplyState` now restores `Part.Materials` when not a wreck |
+
+| ✅ pictured, `2026-12-21` (`hrot_vehiclelab.py`: `"open"`, `"aimSeats"`) | the Swift's two MGs aimed from their gunners; the CB90 turret at yaw 60 / pitch 30; the ramp lowered flat; troops standing in the well; the speedboat's riders seated |
+|---|---|
+| ⛔ ~~⏳ HROT's types (DIS) and the ramp's wire state~~ | SUPERSEDED `2026-12-21`: answered (row below) |
+| ✅ HROT's types (CE-13094, [NOTE_Backend_To_UnrealIg_Boat_Types](../../blueprints/batches/NOTE_Backend_To_UnrealIg_Boat_Types.md)) | `KitsByType` 124 Swift · 125 CB90 · 126 LCM · 127 speedboat (`UHrotDpsWorld`); ⭐ the RAMP needs no new wire field: it is the landing craft's **opening 0** in `VehicleLook.Openings` - `TickOpenings` sets `AHrotVehicle::SetOpen` from `lerp(1 − target, target, clamp((t − ChangedAt) / Seconds))` (HROT's `VehicleOpenings.Progress`, 8 s); the Swift kit gained HROT's two STATION seats (3 / 4, unseated) so the seat order is HROT's |
+| ⏳ | the boats MOVE and bob once backend's naval motion (CE-13094 part 2) places them with `WaterSurface.HeightAt`; the CB90's barrels rest ~8° up in the model (GunPitch 0 is not level) |
+
+## ⭐ U-40 Water as HROT has it — beds, still levels and HROT's waves; the `coast` terrain *(unreal-ig, `2026-12-21`; build-state: BUILT offline, live ⏳)*
+
+🔒 User `2026-12-21`: *"please check hrot and gateway they added climbing, ladders, waves, and seashore terrain we would like to render"* ⇒
+[NOTE_UiIntegration_To_UnrealIg_Climbs_Ladders_Water](../../blueprints/batches/NOTE_UiIntegration_To_UnrealIg_Climbs_Ladders_Water.md) (CE-11131),
+gateway T-108 / DD-045; HROT's model: [DESIGN_Water_And_Boats](../naval/DESIGN_Water_And_Boats.md) §3a, §3b.
+
+```mermaid
+graph TD
+  W["HROT world: water surface + kind + level (W1: the bed CARVED into the ground at import)"] --> T2U["terrain-to-unreal.py: the surface keeps water / level / depth / slope"]
+  T2U --> WM["hrot_water_mesh.py: a body with a level = a FLAT sheet at it, one cell past the shore; per vertex UV1 = (shoal = clamp((level − bed) / 3), waves = sea|lake)"]
+  WM --> AW["hrot_add_water.py → M_HrotWaterWaves"]
+  DPS["DPS Weather.WaveHeightM / WavePeriodS / WaveFromDeg"] --> TW["UHrotDpsWorld::TickWaves: the sea state at the camera (region, else global)"]
+  TW --> GT["HrotWaves::GpuTrains: HROT's three trains, the phase folded in DOUBLE"]
+  GT --> MPC["MPC_HrotWaves: Train0..2 (dir, k, amp) · Phase"]
+  MPC --> AW
+  HW["HrotWaves::Wave (the port)"] -.proved by.-> V["wave-vectors-v1.json: 1152 cases (Hrot.Dps.Waves)"]
+```
+
+*What the picture shows that prose hid: the water's shape is HROT's twice over — its still level and bed come with the terrain, its motion is HROT's
+formula evaluated from the weather row; nothing per frame crosses the wire, and a boat HROT floats rides the same surface.*
+
+| decision | why |
+|---|---|
+| ⭐ the waves are HROT's function, ported once (`HrotWaves.h`), proved against HROT's numbers | the guide: *"so your water moves exactly as HROT moves hulls and swimmers"*; 📐 measured: 1152 cases, worst 0.00004 m (tolerance 0.0005); the GPU form (float, a level origin 1.2 km off) worst 0.00008 m |
+| ⭐ the phase `−ωt + φ − k·(dir·origin)` is folded on the CPU in double, wrapped to 2π | ⛔ a float sim time of hours on the GPU loses the phase |
+| ⭐ the material is standard nodes (dot, sine, cosine), no Custom HLSL | UE5's large-world position and a Custom node do not mix |
+| ⭐ the shoal (last 3 m) and the sea / lake rule are per VERTEX (UV1, the existing tile trailer) | HROT: a beach is flat; a river and a pond never wave; ⛔ no C++ change to the tile reader |
+| ⭐ a body with a level is FLAT at it | 📐 measured `coast`: every water vertex at 0.0 m; ⛔ SUPERSEDED for such bodies: U-19h's sheet `lift` m over the DEM (the DEM was the water's surface before W1) |
+| `coast` imported in HROT-live (`hrot-terrain-import`, 62 s, navmesh 9000 tiles), `hrot-ig-export all`, the look level `coast_look` | core 2001² at 1 m + HROT's band; 4 water bodies → 22 tiles, 777 k triangles |
+
+| ⏳ open | |
+|---|---|
+| the coast's FIRST picture shows a long dark straight band across the sea and a dark band beside the river | the water sheets measured flat ⇒ landscape or lighting — being measured |
+| a sandy beach | no sand surface in the project (asked the user); every other terrain with water needs its ground re-exported once (the guide) |
+| live: waves seen moving, a boat riding them | needs a coast scenario and backend's naval motion |
+
+## ⭐ U-41 Ladders — a building's, a placed one, an unlinked one: ONE shape *(unreal-ig, `2026-12-21`; build-state: BUILT, live ✅ lt-ladder-roof, lt-placed-ladder, lt-tower-lookout)*
+
+| source (DD-045) | drawn |
+|---|---|
+| `DPS_BuildingPanels.Ladders` (`Foot` on the wall LINE, `TopZ`, facing) | `HrotLadder::Fixed` in the parts mesh (the frame look): rails 0.5 m apart, rungs every 0.3 m, from `Foot.Z` to `TopZ` + 0.9 m (a hand-hold), standing 0.1 m off the wall's FACE — the half thickness from the panel through the foot. 📐 measured live: 0.1 m off the LINE put it inside the 0.3 m wall |
+| a placed ladder (TKB 8827), `Obstacle.LadderLinked` | linked: on the wall line at the entity's position, from `LadderFoot`'s height to `LadderTop`'s + 0.9 m, its base 0.5 m off the wall face, its top on the face (the roof HROT found, never re-derived, R-157); unlinked: leaning at 75° at its reach on its heading; rebuilt when HROT re-sends the answer. ⛔ SUPERSEDED: drawn BETWEEN `LadderFoot` and `LadderTop` - 📐 measured live, those are the climber's STAND points (0.6 m out / 0.6 m in), so the ladder ran through the wall and its upper half was hidden |
+
+## ⭐ U-42 A man on a crossing — the ladder and the trench lip *(unreal-ig, `2026-12-21`; build-state: BUILT, live ✅ lt-ladder-roof, lt-placed-ladder, lt-tower-lookout, lt-trench-climb-out, lt-trench-jump-in)*
+
+| | |
+|---|---|
+| input | `PersonState.LinkKind` / `LinkFrom` / `LinkTo` / `LinkStart` / `LinkDuration` → `HrotDpsPeople::FIn` (the FIRST `LinkStart` of a crossing kept, the guide) |
+| ⭐ the kind decides, never the height | Ladder: `Cross.Ladder` upright, no rifle, no aim, the body turned from the LOWER stand point to the HIGHER one; the loop slowed to HROT's 0.5 m/s rise (one Mixamo cycle ≈ 0.8 m), reversed going down. Climb: crouched, `Cross.ClimbOut` (up) / `Cross.ClimbIn` (down) once over `LinkDuration` |
+| ⭐ which clip (the contact sheet, `animlab.py --only climb-*`) | ladder = *Climbing Ladder*; OUT = *Climbing (2)* (onto the hands, a leg swung over the rim — user: *"crawl over the rim … ideal for climbing out of trenches and holes"*); IN = *Climbing Down* (lowered from a crouch on the lip); `Cross.Slide` = *Climbing Down (1)* (stretched flat — user: *"sliding down good for going down steep hills"*; no HROT state yet). ⛔ SUPERSEDED: OUT = *Climbing To Top* (a sheer-wall climb) |
+| ⭐ facing | 📐 measured (user: *"his back facing the ladder"*): *Climbing Ladder*'s ROOT was at yaw −177 at t = 0 (every other clip 3..30) — the clip turned him away; fixed IN THE ASSET once (`hrot_clip_turn.py`: the root track pre-rotated 180°, −177 → 3), so a correctly authored clip in another kit still works; the body's heading goes through the same mapping as `Place()` (contract → `ToUnreal` → `MeshYaw`) |
+| clips | the user's Mixamo set (`Climbing Ladder`, `Climbing To Top`, `Climbing Down` + 3 more, `Swimming`, `Treading Water`) → `hrot_mixamo.py` (a fresh Mixamo skeleton: 📐 the old one no longer exists) → `hrot_retarget.py` onto the US soldier (new `keep`: ADD to `Anims_USSoldier`, never clear it — ⚠ it used to delete the folder) → `hrot_person_kit.py` (31 roles, none missing). 📐 measured: pelvis and root stay put in every clip (in place) ⇒ HROT's path is not doubled |
+| ⭐ a CLIMB, LOW and ON the ground | 🔒 user (the first picture: he floated upright over the lip): *"the guy is meant to be crawling on the ground surface on top of the trench … he should not draw himself upright"* ⇒ OUT: over HROT's first 30 % only the climb clip's crouch on the lip (hands on the edge; `UHrotPersonAnimInstance.BaseTimeForced` holds it at 33–37 % of *Climbing (2)*), then his own PRONE CRAWL (`Rifle.Prone.Walk`) up the V's sloped wall and over the rim; IN: *Climbing Down* shown at HROT's progress. ⭐ The body is kept on HROT's ground: the posed clip's LOWEST bone eased onto his feet point, applied to the whole actor in `Place()` (`FEnt.CrossDrop`). 📐 measured live, in order: ① Mixamo's climbs are authored hanging on a ledge (hips at standing height while the body lies forward: ~1 m over the grass); ② moving only the leader mesh did nothing (the outfit parts copy its pose but keep their place); ③ past ~40 % *Climbing (2)* stands him up — a stand-up from a ledge, never a crawl; ④ the crawl over only the last 30 % (0.75 s) was never seen. ✅ at 0.2× (`/sim/timescale`, four pictures through the climb): low at the lip → in the trench → flat on the rim. ⚠ a high-res capture stalls the game ~1 s, so a 2.5 s crossing is pictured slowed (the rig's `-Scale`) |
+| ⛔ HROT's data vs the intent | the stance right after a climb-out arrives STANDING (he walks off upright) where R-2177 says crouched / prone ⇒ [NOTE_UnrealIg_To_Backend_Climb_Out_Low](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Climb_Out_Low.md) |
+| fallback | no clip ⇒ `Unarmed.Stand.Idle` (ladder), `Rifle.Crouch.Idle` (lip) |
+
+## ⭐ U-43 Swimming — clips ready, waiting for HROT's state *(unreal-ig, `2026-12-21`; build-state: DESIGN)*
+
+🔒 User `2026-12-21`: *"i also added swimming animation and treading water as we need swimming for soldiers"*. Kit roles `Swim.Move` / `Swim.Tread`
+are built. ⛔ HROT has no swim state yet (DESIGN_Water_And_Boats §5: depth > ~1.2 m, 0.7 m/s, head on the surface) and ⛔ the client does not infer
+it from a height (the client never masks or guesses HROT's state) ⇒ asked in [NOTE_UnrealIg_To_Backend_Swimming_And_Boats](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Swimming_And_Boats.md).
+
 ## ⭐ Filming terrains — `demo-city-green`: parks, paths and greenery as HROT data *(unreal-ig, `2026-12-11`; build-state: BUILT)*
 
 🔒 User, `2026-12-11`: *"the test ones use little minimalistic terrain, which looks ugly and empty as there is no vegetation, no grass, lots of flat

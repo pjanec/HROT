@@ -59,6 +59,8 @@ def load_templates(dirs):
 
 
 def place(export, terrain, templates, seed=1):
+    if not os.path.exists(os.path.join(export, f"{terrain}.buildings.geojson")):   # a terrain with no buildings (coast): no furniture
+        return {}
     ix = json.load(open(os.path.join(export, f"{terrain}.buildings-index.json"), encoding="utf-8"))
     geo = json.load(open(os.path.join(export, f"{terrain}.buildings.geojson"), encoding="utf-8"))
     placement = {f["properties"].get("name"): f["properties"] for f in geo["features"]}

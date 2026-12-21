@@ -328,6 +328,14 @@ private:
 		bool bObstacle = false;
 		FVector ObstacleSize = FVector::ZeroVector;
 		uint8 ObstacleShownDamage = 255;
+		// U-41 (DD-045): a PLACED LADDER's ends as HROT found them (Obstacle.LadderLinked / LadderFoot / LadderTop; never re-derived, R-157)
+		// U-39 (HROT CE-13094): opening 0's motion (VehicleLook.Openings - the landing craft's RAMP): progress = lerp(1 - target, target,
+		// clamp((t - ChangedAt) / Seconds)) (HROT's VehicleOpenings.Progress); drives the kit's hinged parts (AHrotVehicle::SetOpen)
+		// U-42: a crossing's body kept on HROT's ground (the clip's lowest bone eased onto his feet point) - the leader mesh's own offset and the lift
+		bool bLeaderBase = false; FVector LeaderBase = FVector::ZeroVector; float CrossDrop = 0.f;
+		bool bHasOpening0 = false; float Open0Target = 0.f, Open0Seconds = 0.f, Open0Shown = -1.f; double Open0ChangedAt = 0;
+		bool bLadderLinked = false;
+		FVector3d LadderFoot = FVector3d::ZeroVector, LadderTop = FVector3d::ZeroVector;
 		// U-18h — an animal: Animal's state, its flock's birds
 		bool bAnimal = false, bHasAnimal = false, bDangerous = false, bAirborne = false;
 		uint8 AnimalMode = 0, FlockMode = 0, Family = 0;
@@ -508,7 +516,8 @@ private:
 	struct FPanelIn { FVector2d A, B; float Base = 0, Top = 0, Thickness = 0; FString Material; int32 OpeningsFirst = 0, OpeningsCount = 0; };
 	struct FOpeningIn { uint8 Kind = 0; float At = 0, Width = 0, Sill = 0, Head = 0; bool bGlazed = false; };
 	struct FWalkIn { uint8 Kind = 0; int32 VerticesFirst = 0, VerticesCount = 0, TrianglesFirst = 0, TrianglesCount = 0; };
-	struct FBuildingIn { FString Label; TArray<FPanelIn> Panels; TArray<FOpeningIn> Openings; TArray<FWalkIn> Walkables; TArray<FVector3d> Vertices; TArray<int32> Triangles; };
+	struct FLadderIn { FVector3d Foot = FVector3d::ZeroVector; double TopZ = 0, FacingX = 0, FacingY = 0; };   // U-41 (DD-045): BuildingPanels.Ladders
+	struct FBuildingIn { FString Label; TArray<FPanelIn> Panels; TArray<FOpeningIn> Openings; TArray<FWalkIn> Walkables; TArray<FVector3d> Vertices; TArray<int32> Triangles; TArray<FLadderIn> Ladders; };
 	TMap<FString, FBuildingIn> BuildingPanels;
 	double PartsChangedAt = -1.0;
 	TWeakObjectPtr<AActor> PartsActor;
@@ -623,6 +632,12 @@ private:
 	TMap<int32, FCloud> Clouds;
 	void OnCloud(const FHrotDpsSample& S);
 	void TickClouds(double SimNow, float Dt);
+	/** U-40 (DD-045): HROT's sea state at the camera -> the water material's three wave trains (MPC_HrotWaves), each frame; the phase is folded
+	 *  here in double (HrotWaves::GpuTrains), so the GPU never sees a large time */
+	void TickWaves(double SimNow);
+	/** U-39: each kit vehicle's hinged parts (a ramp) follow its opening 0 (VehicleLook.Openings) */
+	void TickOpenings(double SimNow);
+	FString WavesShown;
 	bool NearestMountedGunTip(const FVector& Around, AActor* Prefer, FVector& OutTip, FVector& OutDir) const;
 	UPROPERTY(Transient) TObjectPtr<class UHrotBuildingDamage> BuildingDamage;
 	UPROPERTY(Transient) TObjectPtr<class UHrotGroundChange> GroundChange;   // U-21

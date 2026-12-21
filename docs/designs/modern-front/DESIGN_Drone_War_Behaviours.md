@@ -5,7 +5,7 @@ build-state: DESIGN — DW-1…DW-8 APPROVED (R-4408, user `2026-12-17`: "Agreed
 current-answer: §14.10a the kill chain as built (CE-13023) · §14.11 the proof — launch platforms and the autonomous swarm, built now, with its scenarios (DW-30, DW-31) · §14.10 drones as a stock, a strike group created per strike (DW-27…DW-29, supersedes DW-21) · §14 coordinated drone strikes, the drone HQ, piloted and autonomous swarms (R-4423) · §13 drones inside buildings + no dodge (R-4422) · §6.4 the one gate for every shot at an aircraft + the quadcopter reach (R-4420) · §6.3 a drone and a ground fight at once (R-4416) · §12 the drone team's position (targets for the drones) · §1 goal · §2 module diagram · §3 classes · §4 the behaviour catalogue · §5 the drones' state machines · §6 the soldier's · §7 the kill chain · §8 decisions · §9 perception and type data · §10 scenarios · §11 build order
 stale-below: nothing
 supersedes: IDEA_Drones_Hide_Spot_Fire.md (the idea, its independent review §8 and the user's revisions are folded in here)
-known-rot: §6 assumed every shot at a drone goes through EngageAircraft / ShelterFromAir — measured `2026-12-20` (CE-13075) the firefight target lock fires at drones too, with no drone gate; §6.4 records it
+known-rot: §7's DroneTeam-takes-the-order path is superseded by §14 (CE-13023 decided B, 2026-12-21) · §6 assumed every shot at a drone goes through EngageAircraft / ShelterFromAir — measured `2026-12-20` (CE-13075) the firefight target lock fires at drones too, with no drone gate; §6.4 records it
 known-conflict: none
 related-designs:
   - ../naval/DESIGN_Water_And_Boats.md — boats and ships: vehicle targets for drones and launch platforms (DW-31)
@@ -309,6 +309,13 @@ insurgent's rifle at 150–200 m. Three men fired while `CombatPosture` ran, BEF
 Rails `ShelterFromAirNodesTests.CE13029_AManUnderADrone_GetsDown_FreezesWithNoRoofNear_TakesOneWithinAFewMetres` (red-proved), `CE13009_…` (its out-of-the-hole end now the man's drill: a roof 22 m off is not taken, he lies down). Scenarios: `front-dugout-vs-bomber`, `front-foxhole-vs-fpv`, `ug-fpv-into-dugout`, `city-battle`, `cc-battalion`, `ac-guns-drone`, `ua-drone-shelter` ✅. ⏳ Not built: back to the bay he LEFT (CE-13057 ③) — a man in a hole never leaves it (CE-13009), so it is moot until a man leaves a bay for a roof; ⏳ "his group" (§6.4) — `AttackingMe` is per man.
 
 ## 7. The kill chain — a recon sighting becomes a strike (MF-2a)
+
+> ⭐ **`2026-12-21` — the H→T link is built against §14, not the squad-style `DroneTeam` below** (coordinator, deciding backend's CE-13023
+> question — option B, [DECISIONS_Backend](../../blueprints/batches/DECISIONS_Backend.md)): the staff's FireSupport tasks a **drone HQ** asset
+> (`SupportAsset.DroneHq` — a type carrying the drone HQ data, CE-13027's post or a launcher) with ONE neutral `DroneStrikeOrder { Point, NotBefore }`
+> (`NotBefore` carries D-5's delay); the HQ answers with a strike group (§14.10 DW-28) once behaviors' CE-13085 lands. ⚠ **Drones rank AFTER the
+> helicopter and BEFORE the battery** in `SupportCommand`'s answer order (the modern front's strike; 0 of 14 existing scenarios change) — a new
+> detail, told to the user. ⛔ The `DroneTeam`-takes-the-order, operator-launches path drawn below is SUPERSEDED by §14 (DW-21′/DW-26/DW-28).
 
 ```mermaid
 sequenceDiagram

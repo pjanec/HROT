@@ -1,6 +1,6 @@
 """hrot_retarget.py — runs in the Unreal editor COMMANDLET (CE-4651, U-16 step 3): the mannequin's animations onto another body.
 
-    UnrealEditor-Cmd <project> -run=pythonscript -script=<this> -nullrhi      HROT_RETARGET_JOB = { "target", "rig", "anims", "dest", "out" }
+    UnrealEditor-Cmd <project> -run=pythonscript -script=<this> -nullrhi      HROT_RETARGET_JOB = { "target", "rig", "anims", "dest", "out" [, "keep": add, never clear; "sources": more folders] }
 
     target   the body's skeletal mesh (e.g. a City Sample crowd body, MetaHuman skeleton)
     rig      where its IK rig goes (made once, chains auto-generated — the MetaHuman / mannequin template is recognised)
@@ -99,8 +99,8 @@ def main():
     EAL.save_loaded_asset(rig); EAL.save_loaded_asset(rtg)
     # 3. the animations, by name
     paths = list(EAL.list_assets("/Game/Characters", recursive=True, include_folder=False))
-    if EAL.does_directory_exist("/Game/Mixamo/Retargeted"):
-        paths += list(EAL.list_assets("/Game/Mixamo/Retargeted", recursive=True, include_folder=False))
+    for src in ["/Game/Mixamo/Retargeted"] + list(JOB.get("sources") or []):   # U-42: a later Mixamo batch's own folder too
+        if EAL.does_directory_exist(src): paths += list(EAL.list_assets(src, recursive=True, include_folder=False))
     names = {p.rsplit(".", 1)[-1]: p.rsplit(".", 1)[0] for p in paths}
     want, missing = [], []
     for rx in JOB["anims"]:
@@ -112,7 +112,12 @@ def main():
             if names[n] not in want: want.append(names[n])
     log(f"{len(want)} animations to retarget; not found: {missing}")
     R["missing"] = missing
-    if EAL.does_directory_exist(JOB["dest"]):   # regenerate: the batch retarget does not overwrite (it would add suffixed copies)
+    if JOB.get("keep"):   # U-42: ADD to dest (new names only) - the clips already there stay; one already there is skipped, never suffixed
+        have = set(n.rsplit(".", 1)[-1] for n in EAL.list_assets(JOB["dest"], recursive=True, include_folder=False)) if EAL.does_directory_exist(JOB["dest"]) else set()
+        skip = [w for w in want if w.rsplit("/", 1)[-1] in have]
+        want = [w for w in want if w not in skip]
+        log(f"keep: {len(skip)} already in {JOB['dest']} skipped")
+    elif EAL.does_directory_exist(JOB["dest"]):   # regenerate: the batch retarget does not overwrite (it would add suffixed copies)
         EAL.delete_directory(JOB["dest"]); log(f"cleared {JOB['dest']}")
     data = [EAL.find_asset_data(p) for p in want]
     res = unreal.IKRetargetBatchOperation.duplicate_and_retarget(
