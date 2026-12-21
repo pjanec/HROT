@@ -153,6 +153,29 @@ namespace Hrot.SimHost.Tests
             Assert.False(caps.HasFlag(ActorCapabilities.CanShoot), "nor shoot from inside");
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-3739</c> — a man CREATED aboard starts in his seat. 🔴 Before: genesis boarded him but left his body where it was spawned, so in
+        /// a boat the carry took him for a man boarding from the water (CE-3737) and every man placed in a boat climbed over its side at t 0
+        /// (measured on <c>nv-speedboat-to-beach</c>). ✅ Red-proof: drop the <c>PlaceInSeat</c> call in genesis ⇒ he stays at his spawn point.
+        /// </summary>
+        [Fact]
+        public void CE3739_AManLoadedAboard_StartsInHisSeat()
+        {
+            _repo.RegisterComponent<SimTransform>();
+            var vehicle = CreateNetworkedEntity(77);
+            _repo.AddComponent(vehicle, new PassengerBuffer());
+            _repo.AddComponent(vehicle, new SimTransform { Position = new System.Numerics.Vector3(10, 20, 0), Rotation = System.Numerics.Quaternion.Identity });
+            var soldier = CreateNetworkedEntity(42);
+            _repo.AddComponent(soldier, new SimTransform { Position = new System.Numerics.Vector3(0, 0, -2), Rotation = System.Numerics.Quaternion.Identity });
+            _repo.SetManagedComponent(soldier, new InitialVehicleIntent { VehicleNetworkId = new EntityRef(77) });
+
+            CreateAndStartSystem().Execute(_repo, 0.016f);
+
+            var tag = _repo.GetComponent<IsEmbarkedTag>(soldier);
+            Fdp.Toolkit.Behavior.Systems.EmbarkedStateSystem.SeatPose(_repo, vehicle, in tag, in _repo.GetComponentRO<SimTransform>(vehicle), false, out var seat, out _);
+            Assert.Equal(seat, _repo.GetComponent<SimTransform>(soldier).Position.AsVector3);
+        }
+
         // â”€â”€ Test 4: VisHierarchyNode written from InitialHierarchyIntent â”€â”€â”€â”€â”€â”€â”€
 
         /// <summary>

@@ -1,0 +1,34 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - boats and the water (DESIGN_Water_And_Boats \u00a79d, CE-3739). R-3130: realism rows strict; arrival is the feature here.",
+ "runFor": 180,
+ "golden": false,
+ "expect": [
+  {
+   "name": "(F1) a boarder swims (he went in)",
+   "on": "field",
+   "who": "*Boarder",
+   "path": "StanceStatus.Swimming",
+   "op": "==",
+   "value": 1,
+   "before": 90
+  },
+  {
+   "name": "(F2) a boarder climbs over the side (OverSide)",
+   "on": "field",
+   "who": "*Boarder",
+   "path": "LinkTraversal.Kind",
+   "op": "==",
+   "value": "OverSide",
+   "before": 150
+  },
+  {
+   "name": "(F3) all four aboard: the boat's passenger list holds 4",
+   "on": "field",
+   "who": "Blue Speedboat",
+   "path": "PassengerBuffer.Count",
+   "op": "==",
+   "value": 4,
+   "before": 175
+  }
+ ]
+}

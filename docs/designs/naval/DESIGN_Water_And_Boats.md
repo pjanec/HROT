@@ -480,6 +480,19 @@ move), then removes it and he sits. ✅ Rail `CarrySystemTests.CE3737_AboardFrom
 | **`nv-board-speedboat`** | 4 soldiers on the beach; a speedboat 50 m off (≈ 1.25 m deep); at 5 s all ordered to embark it | F each man `field StanceStatus.Swimming == 1` before 60 s (he went in) · F each man `field LinkTraversal.Kind == OverSide` before 120 s (climbed the side) · F the boat's `PassengerBuffer.Count == 5` before 150 s (driver + 4) · R `never` a man embarked while more than 3 m from the hull (⚠ a distance-at-event cue) |
 | **`nv-board-and-stand`** *(with W5)* | the landing craft 40 m off; 15 men ordered aboard | F 11 seated (`PassengerBuffer`) and the rest `field Aboard` the craft's frame before 240 s · R `never` a man inside the hull's walls (the frame's guard) |
 
+⭐ **AS BUILT (CE-3739, `2026-12-21`) — three of the four, green** (`scenarios/demos/naval/`; the table above is the plan, these are the rows that run):
+
+| scenario | as built | the rows (all PASS) |
+|---|---|---|
+| `nv-speedboat-to-beach` | boat at (300, 640) ≈ 1.75 m; Disembark at 3 s, MoveToLocation (300, 735) at 7 s | F OverSide after 3 s · F swims (4.75 s) · F all four within 4 m of the beach point (86 s) · R never under the bed · ⭐ R never OverSide before 2.9 s |
+| `nv-wade-ashore` | boat at y 686 ≈ 0.6 m | F all ashore (31.75 s) · R never swims |
+| `nv-board-speedboat` | 4 men on the sand; the boat moved to (300, 640) ≈ 1.75 m — ⚠ at the planned 1.25 m the hull's shore side is in a man's depth, so he WADES up (a swim row cannot hold there) | F swims (50 s) · F OverSide (75 s) · F 4 aboard (77 s) — no driver authored, so 4 not 5 |
+
+⛔ **Found by the first run, fixed:** a man CREATED aboard (genesis — a scenario's or a save's boarding) kept his SPAWN pose; in a boat the carry then
+read him as a man boarding from the water (CE-3737) and every boat's men climbed over its side at t 0. ⇒ genesis seats him (`Embarkation.PlaceInSeat`,
+the one seat formula, only where his position is owned); rail `GenesisMaterializationSystemTests.CE3739_AManLoadedAboard_StartsInHisSeat`; the
+realism row R2 above keeps it. ⏳ The ⚠ cues (depth, "while field", distance-at-event) are not built; their rows wait.
+
 ## 9. Stages and tasks
 
 | stage | id | lane | what | needs |
