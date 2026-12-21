@@ -5,8 +5,9 @@ build-state: W1 BUILT (terrain, §3a / §3b); W2 part 1 BUILT (backend, §9a: th
 current-answer: §9d the approved plan for boarding from / leaving to the water (CE-3735…CE-3739) · §9c swimming and wading as built (CE-13095) · §9b the as-built motion (CE-13094 part 2) · §2 the picture (classes, modules) · §3 decisions · §4 the water surface and the hull · §5 swimming · §6 sinking · §7 the landing craft and ship to shore · §8 scenarios · §9 stages and tasks
 stale-below: nothing
 known-rot: none
-known-conflict: none
+known-conflict: NV-11 "a door + a ramp link" — DESIGN_Vehicles_With_Decks.md §3 H-7 proposes the ramp as a shaped OPENING (a baked link cannot reach a moving frame); pending the user (D-1)
 related-designs:
+  - DESIGN_Vehicles_With_Decks.md — OWNS how a boat carries men / a jeep on a DECK and its ramp as a shaped opening (CE-13097 W5 detail; measured seams, leans D-1…D-5)
   - ../underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md — §7 OWNS moving buildings (frames, decks, the carry, rooms in a frame, a frame in a frame) — a ship and a landing craft ARE framed buildings; this design adds what moves them on water
   - ../motion-models/DESIGN_Link_Traversal.md — OWNS ladders, climbs and ramps as links (LT-4 template ladders) — a swimmer climbs a ship's side ladder and a landing craft's ramp is a link through it
   - ../engineering/DESIGN_Bridge_Laying.md — OWNS laid / floating bridges and the "nothing swims in v1" rule (Q-3) this design retires (NV-1)

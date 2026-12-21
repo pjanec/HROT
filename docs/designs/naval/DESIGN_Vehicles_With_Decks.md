@@ -1,0 +1,170 @@
+<!--STATUS
+state: LIVE
+updated: 2026-12-21
+build-state: DESIGN — measured (§2), leans awaiting the user (§6); nothing built
+current-answer: §1 the concept · §2 the measured seams (every row file:line) · §3 the rules that make the hybrid work · §5 the slices · §6 the decisions with leans
+stale-below: nothing
+known-rot: none
+known-conflict: ../underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md §7.5 makes a frame's ramp a DOOR (C5) and DESIGN_Water_And_Boats.md NV-11 / R-4426 a "door + a ramp link"; this design makes the ramp a piece driven by the vehicle's OPENING (§3 H-7) — resolved here once the user approves, then both are marked
+related-designs:
+  - DESIGN_Water_And_Boats.md — OWNS the boats (motion, floating, swimming, the landing craft's role NV-11, CE-13097 W5); this design is HOW its landing craft carries men and a jeep on a deck
+  - ../underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md — §7 OWNS the frame machinery this reuses (FramedBuilding, FramePieces, FramePoses, Aboard, CarrySystem; C1–C4 built); this design adds what a frame needs when its carrier is a VEHICLE
+  - ../../DESIGN_Entity_Interactions.md — §7 OWNS seats (IsEmbarkedTag, PassengerExposure); "rides with" is widened here to men standing aboard (§3 H-2)
+  - ../vehicle-appearance/DESIGN_Vehicle_Appearance_State.md — VA-4 / §6a OWNS VehicleOpenings (the ramp's state); §3 H-7 gives a Ramp opening geometry
+  - ../engineering/DESIGN_Bridge_Laying.md — the laid bridge deck: the nearest precedent of a structure an entity owns (static, rebaked — not a moving one)
+  - ../../DESIGN_Map_3D_Mode.md — CE-4656 / CE-8309: the parked car, the only true DrawnByEntity precedent ("the self-drawn car stays SOLID; only the DRAWN soup skips it")
+-->
+# Vehicles with decks — a ship is still a ship
+
+🔒 **User, `2026-12-21`:** *"in slice B (moving building), how will we allow unreal to still render it like a ship 3d model with a tiltable ramp? btw how
+such a 'moving building' would respond to ammunition hits? ship with a building inside with the roof as the topmost ship board not really a moving
+building, it is still a ship. How to approach it?"* · *"i feel it might need quite a few measurements before we get to some level of certainty about how
+to implement that; all code we have now is either vehicle or a building, no hybrid, so i expect a lot of edge cases"*
+
+## 1. The concept
+
+⭐ **The vehicle is the one thing.** Its TKB type, hull, armour, health, motion, openings and its 3-D model stay exactly what a vehicle is. A type MAY name a
+**deck layout** — a building template (the frame machinery, underground §7) that gives the simulation the surfaces men and vehicles stand on and the walls
+that hold them, inside the vehicle. The layout has **no health of its own, draws nothing, and is never sent as a building.**
+
+```mermaid
+classDiagram
+  class VehicleType { <<existing TKB>> hull, armour, health, motion, openings, model }
+  class DeckLayoutDto { <<NEW TKB descriptor>> Template : string }
+  class DeckLayoutTkbTranslator { <<NEW, every node - ObstacleTkbTranslator precedent>> }
+  class FramedBuilding { <<existing C1, id 244>> Template }
+  class FramePieces { <<existing C1>> the template expanded once, in the vehicle's frame }
+  class FramePoses { <<existing C1>> per view: the vehicle's pose each tick }
+  class Aboard { <<existing C3, id 196>> Frame, Local, LocalYaw }
+  class CarrySystem { <<existing C4>> seats + Aboard, by depth }
+  class OpeningDto { <<existing, CE-4670>> +Hinge +Length +Width +DownDeg - NEW (H-7) }
+  class RampPiece { <<NEW, derived each query>> a slope from the hinge at the opening's progress }
+  class RidesWith { <<existing LineOfFire / LosStrategies>> +Aboard - widened (H-2) }
+  VehicleType --> DeckLayoutDto : may name
+  DeckLayoutTkbTranslator ..> FramedBuilding : adds on spawn, every node
+  FramedBuilding --> FramePieces
+  FramePoses ..> FramedBuilding
+  OpeningDto ..> RampPiece : geometry
+  RampPiece ..> FramePoses : read with the frame's pieces
+  Aboard --> FramedBuilding : the vehicle he stands in
+  CarrySystem ..> Aboard
+  RidesWith ..> Aboard
+```
+
+*What the picture shows: nothing new is a "ship class" — the vehicle keeps everything; the deck is the existing frame machinery attached BY THE TYPE, and
+the ramp is the existing opening given a shape. Two new things only: the TKB descriptor (+ its translator) and the ramp's geometry.*
+
+## 2. The seams — measured *(`2026-12-21`; four read-only sweeps + spot-checks; every row file:line)*
+
+**INVENTORY** — queries run: `search_graph` `.*(Frame|Aboard|Deck).*` Class (80 rows, none hybrid); grep `FramedBuilding` (no production writer —
+only `FramedBuildingTests`, `FrameReaderTests`, `CarrySystemTests`, `FrameRiderTests`); grep `Frames` over `Combat/` (empty); the four sweeps' reads
+listed per row. ⚠ `check_index_coverage` is not available through the CLI — the "nothing else" rows rest on grep + the graph, not on a coverage check.
+
+| # | seam | today (code) | what breaks for a vehicle with a deck |
+|---|---|---|---|
+| S1 | **who adds the layout** | ⛔ nothing in production (spot-checked: no `new FramedBuilding` outside tests); no wire descriptor (`AllDescriptors.cs`, `NedOwnershipGroupBinding.cs`) | ⭐ a TKB translator on every node (the `ObstacleTkbTranslator` path, `TkbTranslatorSet.cs:118`, also handed to spawning / lifecycle / ghost promotion `:84-88`) needs no wire |
+| S2 | **the deck's height** | the lowest floor is at the frame origin z 0 (`FramedBuildings.cs:112` `baseZ:0`); a boat's origin is its WATER LINE | the LCM's well is 0.27 m up (unreal-ig's hinge) — men would stand 27 cm low |
+| S3 | **a man on a deck over deep water** | 🔴 `FinishMove` puts a person in the water when `Swim.Deep(pos2D)` — DEPTH under his x, y only (`CarKinematicsSystem.cs:1232`, `Swim.cs:37`); then `MarkAboard` finds no deck and drops `Aboard` | he falls through the boat into the sea the first tick he stands aboard |
+| S4 | **the carrier's own deck** | every frame reader loops over EVERY frame, its carrier's own included (`ConsiderFrames`, `FloorFrameAt` `TerrainWorld.cs:746`, `FramesBlock`, `AddFrameCrossings :1624`) | boat: harmless (the naval mover reads water only, `NavalMotion.cs:22-44`). ⚠ a GROUND vehicle with a deck (truck, APC): its own clamp finds its own slab (inference), and `MarkAboard` runs for non-persons (`:1454`) ⇒ it can be marked `Aboard` ITSELF — ⛔ unmeasured, a rail first |
+| S5 | **the boat's collider** | the LCM has no physics / body kit ⇒ `CombatTkbTranslator.cs:76-81`: a 2.5 m CIRCLE, height 0 = "blocks at every height" (spot-checked) | a wrong shape for a 16 × 5 m hull; and every rule below that meets it |
+| S6 | **"rides with"** — who ignores whom | built ONLY from `IsEmbarkedTag` (seats): fire `LineOfFire.cs:388-397` (spot-checked), sight `LosStrategies.cs:374-386`, avoidance `CarKinematicsSystem.cs:1801`, crush `VehicleImpactSystem.cs:104` | a man STANDING aboard is not a rider: his own boat's circle blinds him (`SegmentCircle` from inside, `LosStrategies.cs:559`), holds his fire as "a friendly on the line", shields him from fragments, RVO pushes him off its centre point; a heavy deck vehicle would CRUSH its own riders (`VehicleImpactSystem.cs:139-157`) |
+| S7 | **hits on the hull** | bullets: terrain + frames first, a stop truncates the entity raycast (`BallisticsSystem.cs:286-295, 389-395`); a pass hits the entity and the walls in front only lower the damage (`HitResolutionSystem.cs:143-148`) then the vehicle's armour applies AGAIN (`DamageCalculationSystem.cs:75-109`); a frame crossing loses its entity (`Piece = -1`, spot-checked `TerrainWorld.cs:1638`) | a round that STOPS in the side wall never damages the boat; one that passes is armoured twice. ⚠ a wall face exactly on the collider face: a float tie, unmeasured |
+| S8 | **damage to the layout's walls** | bullets never damage building pieces; blasts breach / collapse only the WORLD's tables (`AreaEffectSystem.cs:576-701`); the frame's query runs with `doors = null` (`TerrainWorld.cs:1633`) | the deck's walls are indestructible — ✅ right for a steel hull (the vehicle owns the damage), ⚠ wrong for a ship's inner walls (C5) |
+| S9 | **sight with smoke** | `SightBlocked` → `SegmentBlocked` (frames ✅) but with a cloud on the line → `QuerySight`, which has NO frames (`TerrainWorldQuery.cs:126-133`, spot-checked) | in smoke the hull walls stop blocking sight — an existing defect of every frame |
+| S10 | **the ramp** | `VehicleOpenings` state only (`VehicleOpeningsSystem.cs`); opened AFTER a seat changes hands (`:84-113`); an `OpeningRequestEvent` masks out everything but hatches (`:138`, spot-checked — the TKB comment says otherwise); the hinge (7.54, 0, 0.27) and the 95° exist ONLY in a comment and the IG's note; nothing waits for it before a man leaves | a man is out before the ramp is down; the crew cannot lower it; the simulation has no ramp shape to walk on |
+| S11 | **drawing** | frame pieces are drawn nowhere (editor) and never sent (`ScenarioTerrain.BuildingsOf` takes the merged world only); `DrawnByEntity` is set only by the obstacle bake; the template expander drops it (`TerrainBuildingExpander.cs:362-366`, spot-checked) | ✅ by luck the IG and the editor already draw only the vehicle; ⚠ a template cannot SAY so (the flag is lost) — needed only once a layout is ever drawn (a ship's cabins) |
+| S12 | **carry order** | `CarrySystem` is after Car / Linear / Air / Descent (`CarrySystem.cs:30-33`, spot-checked) — ⛔ NOT after `NavalMotionSystem` | a rider on a boat may be placed from the boat's LAST pose — a one-tick lag (5 m/s ⇒ 8 cm) |
+| S13 | **paths from a deck** | the world navmesh knows no frame (`TerrainWorld.cs:760`); a person's path from a deck point over water splices "start in the water → nearest bank" (`PathfindingSolverSystem.cs:249-293`) — a straight leg through the hull walls, held only by the near-frame step trace | walking off over the bow needs the ramp's foot as his first point (a behaviour step, underground §7.4); a jeep gets no splice at all |
+| S14 | **save / replication of riders** | `FramedBuilding`, `Aboard` recorded, not replicated (C7 CE-3611 unbuilt); `Aboard.Frame` is an `EntityRef` the auto-serializer does not patch | split clusters and saves of men standing aboard — C7's |
+
+## 3. The rules *(each answers rows of §2)*
+
+| id | rule | answers |
+|---|---|---|
+| **H-1** | ⭐ **the type names the layout**: `DeckLayoutDto { Template }` in the TKB; a translator in `TkbTranslatorSet.Base()` adds `FramedBuilding` at spawn on EVERY node (no wire, a ghost too); ⛔ never authored per scenario | S1 |
+| **H-2** | ⭐ **"rides with" = seated OR standing aboard**: one helper — *e rides with x* when they share a carrier by seat (today) OR one stands `Aboard` the other OR both stand aboard the same frame — used by fire (`RidesWith`), sight (`RideGroups`), avoidance (skip the frame you stand in, keep the other riders), the crush rule (a striker never strikes what stands on it), the fragment collider shield. ⭐ The layout's PIECES stay real for everyone: a man crouched behind the gunwale is hidden by it and shot over it | S6 |
+| **H-3** | ⭐ **one damage owner — the vehicle**: a frame crossing keeps its frame's ENTITY (`FireCrossing.Frame`); a crossing on a SHELL piece (a template piece marked `shell`) is a hit on that entity (its armour by the side the normal faces), and the entity's own collider is skipped for that round (the parked-car skip, `RaycastSolverSystem.cs:242`) ⇒ no double armour, no "stopped in a wall that is not the boat". Inner pieces stop / pass rounds as walls (no damage until C5). Blast: the vehicle by its points, as today; the walls shield what is behind them (as today) | S7, S8 |
+| **H-4** | ⭐ **depth is measured from what he stands on**: swim / wade only when no floor (a frame's deck, a static deck) holds him above the water; a man aboard a boat over the sea is DRY | S3 |
+| **H-5** | ⭐ **a carrier never stands on, rides or is traced by its own layout**: the frame readers take the asking entity and skip the frame it carries (floors, `FloorFrameAt`, hull traces) | S4 |
+| **H-6** | **the template states its deck height**: a top-level `frameZ` (m, default 0) — the frame's lowest floor above the vehicle's origin | S2 |
+| **H-7** | ⭐ **the ramp is the OPENING, given a shape**: `OpeningDto` gains `Hinge (x, y, z)`, `Length`, `Width`, `DownDeg` (the IG's 95° turn, the same numbers it uses); each frame query adds ONE derived piece — closed: a wall across the bow gap; at progress p: a slab turned `p × DownDeg` about the hinge — walkable when down. ⛔ No door entity (underground §7.5 is for INNER doors), no baked link (§7.4 R11 — impossible on a moving frame), no template swap. ⭐ The same rule gives an APC's rear ramp and a transport aircraft's | S10, the three-answers conflict |
+| **H-8** | **the ramp before the man**: a Disembark through a Ramp opening OPENS it first and the man leaves when it is down (progress 1); an `OpeningRequestEvent` may lower a ramp (the crew's / a behaviour's order) | S10 |
+| **H-9** | `CarrySystem` `[UpdateAfter(NavalMotionSystem)]` | S12 |
+| **H-10** | the frame readers include frames in `QuerySight` too (smoke) | S9 |
+| **H-11** | **a vehicle's collider is its hull**: a boat type gets its box (`CollisionShapeDto` from its geometry), not the 2.5 m fallback | S5 |
+| **H-12** | **off the deck = a behaviour step** (underground §7.4): walk to the ramp's FOOT in world space, then the ordinary path; a jeep drives the same two legs | S13 |
+| **H-13** | **drawing stays the vehicle's**: the layout is never sent as a building; the expander KEEPS `drawnByEntity` (a template key) for the day a layout is drawn (a ship's cabins — unreal-ig's call, §7.8) | S11 |
+
+```mermaid
+sequenceDiagram
+  participant B as Brain - squad order
+  participant E as Embarkation - Disembark
+  participant O as VehicleOpenings - the ramp
+  participant W as CarKinematicsSystem - the man's step
+  participant F as Frame readers - deck, walls, ramp piece
+  participant C as CarrySystem - after NavalMotion
+  B->>E: Disembark (landing craft, ramp exit)
+  E->>O: open the ramp (H-8)
+  O-->>E: down (progress 1, ~8 s)
+  E->>W: he stands Aboard at his place (no seat), first point = the ramp's foot (H-12)
+  loop each tick
+    W->>F: floor under him: deck, then the ramp slab (H-7), never the sea while on it (H-4)
+    W->>W: step, traced against the hull walls
+    C->>C: place riders from the boat's pose THIS tick (H-9)
+  end
+  W->>F: past the foot: the world's floor - Aboard removed
+  W->>W: the ordinary path to the order's point (wade if the bed is wet)
+```
+
+*What the picture shows: the man is never "teleported to the beach" — he walks the deck and the ramp because the readers he already uses now see the
+ramp; the only new call is the ramp wait.*
+
+```mermaid
+graph TD
+  TKB[TKB type - DeckLayoutDto + OpeningDto geometry] -->|TkbTranslatorSet.Base - every node| FB[FramedBuilding on the vehicle]
+  FB --> FP[FramePoses - per view]
+  VO[VehicleOpenings - Brain group, replicated 243] --> RP[ramp piece - derived per query]
+  FP --> RD[frame readers: floors, walls, fire, sight]
+  RP --> RD
+  RD --> CK[CarKinematicsSystem - Muscle, each tick]
+  RD --> BS[BallisticsSystem / AreaEffect - each tick]
+  RD --> LOS[perception LOS - Brain and Muscle]
+  NM[NavalMotionSystem - SimHost PostSimulation] --> CS[CarrySystem - every host, after NM]
+  CK --> CS
+```
+
+*What the picture shows: every node derives the layout from the TKB and the ramp from the replicated opening, so the frame readers agree on every node
+with no new wire; the carry must sort after the naval mover (H-9).*
+
+## 4. Claim table *(the leans rest on these)*
+
+| claim | code — how it IS | design — how it was MEANT |
+|---|---|---|
+| a frame on a vehicle is the designed way | ✅ the frame machinery takes any entity with `SimTransform` (`FramedBuildings.cs:206`) | ✅ underground §7.0 table: "a ship — a Naval body"; NV-11 |
+| the IG already draws only the boat + its ramp | ✅ frame pieces sent nowhere (S11); `dtVehicleOpenings` 243 replicated | ✅ §7.8 "the entity's own model"; ⚠ the IG's use of `OpenSeconds` not measured |
+| bullets would bypass the boat today | ✅ S7 (`BallisticsSystem.cs:286-395`) | ⛔ searched `docs/`, `.dev/`: no design of hull-vs-wall damage (the sweep's finding) |
+| a man aboard over the sea swims | ✅ S3 `Swim.Deep` reads depth only | ⛔ none — NV-1 assumed a man IN the water |
+| the ramp has no shape anywhere in the sim | ✅ S10 | ⚠ three conflicting designs (NV-11, §7.5, §9a) — H-7 picks one |
+| a ground vehicle with a deck rides itself | ⛔ **inference** (S4) — a rail decides it | ⛔ not designed |
+| the proven solution for this class | ⭐ engines attach a "movement base" / platform to an actor (Unreal's based movement, Unity's moving platforms): the actor owns the mesh, physics and damage; standing characters are based on it and move with it; collision with your own base is ignored | we ADOPT it: H-1 (the actor owns it), H-2 (ignore your base), H-3 (the actor takes damage) — because S6/S7 measured exactly the failures it prevents |
+
+## 5. Slices *(each ends green on its rails + a scenario)*
+
+| slice | what | proves | needs |
+|---|---|---|---|
+| **A** | ⭐ the troops SEATED (as today) leave over the ramp: H-7's geometry in the TKB (no piece yet), H-8 the wait, the leave point at the ramp's FOOT; H-9 | `nv-landing-craft-beach` men rows (beached, ramp down, all ashore, none swims) | — |
+| **B1** | H-1 + H-6 + H-4 + H-9: the LCM carries its well as a deck layout; a man stands aboard, dry, carried | `nv-board-and-stand` (CE-3738) | A |
+| **B2** | H-2 + H-11: riders ignore their boat (sight, fire, avoidance, crush, fragments) | rails per rule (red-proved) + a man in the well fires over the gunwale | B1 |
+| **B3** | H-7's piece + H-12: men walk off down the ramp; the ramp closed is a wall | `nv-landing-craft-beach` with standing men | B1 |
+| **B4** | H-3 (+ H-10): hits on the hull are the boat's | rails: a round into the side wall damages the boat once; a man behind it is shielded | B1 |
+| **B5** | H-5 + a jeep aboard driving off (underground E5) | the jeep row of `nv-landing-craft-beach` | B3, measured S4 first |
+
+## 6. Decisions — the user's *(leans)*
+
+| # | question | ⭐ lean | why / blast radius |
+|---|---|---|---|
+| D-1 | the ramp: an OPENING with a shape (H-7) — retiring "a door + a ramp link" (NV-11, R-4426) and §7.5's ramp-as-door | ✅ yes | a baked link cannot reach a moving frame (§7.4 measured); a door entity duplicates the opening that is already replicated and drawn — two states for one ramp |
+| D-2 | one damage owner (H-3): the shell is the vehicle's armour; the layout's walls take no damage | ✅ yes | otherwise a round is armoured twice or lost in a wall; inner walls of a big ship wait for C5 |
+| D-3 | "rides with" widened to standing aboard (H-2) | ✅ yes | touches four shared rules (fire, sight, avoidance, crush) — each gets a rail; behaviour lane informed (squads in vehicles) |
+| D-4 | the layout comes from the TYPE only (H-1), never per scenario | ✅ yes | no wire, every node identical by construction; a scenario cannot give a jeep a deck |
+| D-5 | slice order A → B1 → B2 → B3 → B4 → B5 | ✅ | A is small and useful alone; B2/B4 are the edge cases the user expected, each proven by rails before a scenario |
