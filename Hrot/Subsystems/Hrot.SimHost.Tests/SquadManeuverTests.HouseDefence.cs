@@ -256,6 +256,29 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-13015</c> — an answer holds the ~8 bays nearest its ASKER (16 points, one per lip), so one ask posts a squad on a short stretch
+        /// and leaves the rest in the open; the men still without a post ask again from where they stand, while a round finds new bays. A 50 m
+        /// trench, six men along 10 m: every man gets a bay, ≥ 5 m apart. 📐 front-trench-occupy: 5 of 9 men got a bay. 🔴 Red-proof: one round only ⇒
+        /// a man without a bay.
+        /// </summary>
+        [Fact]
+        public void CE13015_MenLeftWithoutABay_AskAgain_FromWhereTheyStand()
+        {
+            var s = new Squad(members: 6);
+            NorthArc(s, new Vector3(5, 20, 0));
+            for (int i = 0; i < 6; i++) s.Teleport(s.Members[i], new Vector3(2f * i, 0f, 0f));
+            var trench = Enumerable.Range(0, 21).Select(k => new Vector3(-20f + 2.5f * k, 24f, -1.5f)).ToArray();
+            s.HolesNear = at => trench.OrderBy(b => Vector3.Distance(b, at)).Take(8).SelectMany(b => new[] { b, b }).ToArray();
+            s.Order("{\"Position\":[5,20,0],\"SearchRadius\":30}", BehaviorNames.SquadDefend);
+            s.Sense(Fdp.Toolkit.Perception.Events.SensorChange.SquadUnderFire);
+            AnswerAsks(s, 60, (site, q) => Array.Empty<Vector3>());
+            var posts = s.Members.Select(m => (Vector3)PostureOf(s, m).Post.Point).ToArray();
+            Assert.All(posts, p => Assert.Contains(p, trench));
+            for (int i = 0; i < posts.Length; i++)
+                for (int j = i + 1; j < posts.Length; j++) Assert.True(Vector3.Distance(posts[i], posts[j]) >= 5f - 1e-3f, $"{posts[i]} {posts[j]}");
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-13015</c> (DA-108) — a squad 16 m short of its defended point but inside its area (radius 25): marching in while quiet; once
         /// it is FIRED ON it stops the march and takes its posts from where it stands (the post asks go out). 📐 front-trench-occupy: fired on 20 m
         /// short of its trench, the march never arrived and the squad stood in the open for 180 s. 🔴 Red-proof: drop the rule ⇒ still Moving.

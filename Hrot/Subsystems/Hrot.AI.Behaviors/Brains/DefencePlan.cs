@@ -41,6 +41,9 @@ namespace Hrot.AI.Behaviors.Brains
         bool Support(int i);
         /// <summary>Slot 0 of the asks (the origin they are measured from); null ⇒ nothing to plan this frame.</summary>
         Entity Origin();
+        /// <summary>⭐ <c>CE-13015</c> — the entity of live member <paramref name="i"/> (an ask may be made from him); <see cref="Origin"/> for a
+        /// crew without bodies; null when he is not live.</summary>
+        Entity Member(int i);
         /// <summary>The tier the window way is chosen by (D-2b, D-2j, D-2l).</summary>
         ProficiencyTier MedianTier();
         /// <summary>⭐ D-11 B — the point the posts FACE (a sector plan: the window / roof / cover asks and the gun fan aim at it); false ⇒ an
@@ -77,6 +80,7 @@ namespace Hrot.AI.Behaviors.Brains
         }
         public bool Support(int i) => SquadRoles.CarriesSupportWeapon(SquadRoles.Of(_ctx.World, in _ctx.Roster, i));
         public Entity Origin() => SquadManeuverRunner.FirstLive(in _ctx);
+        public Entity Member(int i) => _ctx.Live(i, out var m) ? m : Entity.Null;
         public bool Facing(out Vector3 at) => EngagementAreas.TryAllowPoint(_ctx.World, _ctx.Commander, out at);
         public bool FacingEdges(out Vector3 left, out Vector3 right) => EngagementAreas.TryAllowEdges(_ctx.World, _ctx.Commander, out left, out right);
         public bool HoldsBuilding => true;
@@ -132,6 +136,7 @@ namespace Hrot.AI.Behaviors.Brains
         }
         public bool Support(int i) => _slots.Slots[i].Role == Fdp.Toolkit.Aggregate.SlotRole.MachineGunner;
         public Entity Origin() => _unit;
+        public Entity Member(int i) => Live(i) ? _unit : Entity.Null;   // no bodies: every ask is the unit's
         public ProficiencyTier MedianTier() => ProficiencyOf.Tier(_world, _unit);
         public bool Facing(out Vector3 at) => EngagementAreas.TryAllowPoint(_world, _unit, out at);
         public bool FacingEdges(out Vector3 left, out Vector3 right) => EngagementAreas.TryAllowEdges(_world, _unit, out left, out right);
@@ -247,23 +252,36 @@ namespace Hrot.AI.Behaviors.Brains
             //   answer is read only once they are in (HolesFirst).
             if (posts.HoleStage == 1 || (posts.HoleStage == 0 && AnyWithoutPost(ref posts, in crew)))
             {
-                if (posts.HoleStage == 0) { posts.HoleStage = 1; posts.StageSince = (SimInstant)crew.Now; }
+                if (posts.HoleStage == 0) { posts.HoleStage = 1; posts.StageSince = (SimInstant)crew.Now; posts.HoleAsker = 0; }
                 var child = EqsChildSensor.Find(crew.World, crew.Carrier, SquadDefendPlay.HoleSite);
                 var holeAsk = new DefenceAsk { Sensor = child.IsNull ? default : new EqsSensorHandle(child) };
                 // ⭐ CE-13015 — the search is centred on its SELF (the first man; the cover generator's rule), but the bays belong to the DEFENDED
                 //   POSITION: the circle is widened by his distance from it so it holds the whole area, and only the bays inside the area are kept.
                 //   📐 front-trench-occupy: fired on 20 m short of the trench, a 30 m circle round the first man held 4 of its ~24 bays ⇒ five men
                 //   were posted in the open beside it.
-                Vector3 fromAt = crew.World.HasComponent<SimTransform>(from) ? (Vector3)crew.World.GetComponentRO<SimTransform>(from).Position : position;
+                //   ⭐ An answer holds at most 16 points nearest the asker, and a bay comes back once per lip ⇒ ~8 bays within ~20 m of him
+                //   (📐 front-trench-occupy: 5 of 9 men got one). So the men still without a post ask again, one round each from such a man
+                //   (HoleAsker = his index + 1), while a round still finds new bays — at most HoleRounds rounds.
+                var asker = posts.HoleAsker == 0 ? from : crew.Member(posts.HoleAsker - 1);
+                if (asker.IsNull) asker = from;
+                Vector3 fromAt = crew.World.HasComponent<SimTransform>(asker) ? (Vector3)crew.World.GetComponentRO<SimTransform>(asker).Position : position;
                 float reach = radius + new Vector2(fromAt.X - position.X, fromAt.Y - position.Y).Length();
                 bool answered = SquadManeuverRunner.AskTerrainAll(crew.World, crew.Carrier, ref holeAsk.Sensor, ref holeAsk.LastAnswerTick,
-                    FindFightingPosition.BlueprintId, SquadDefendPlay.HoleSite, reach, from, hasEa ? ea : position, out var holes);
+                    FindFightingPosition.BlueprintId, SquadDefendPlay.HoleSite, reach, asker, hasEa ? ea : position, out var holes);
                 int before = posts.Count;
                 if (Settle(ref posts, ref holeAsk, in crew, answered, in holes, window: false, dedupe: true, within: position, withinRadius: radius))
                 {
                     for (int k = before; k < posts.Count; k++) unsafe { posts.Hole[k] = 1; }   // ⭐ CE-13040 — his move there may climb in
                     posts.HoleStage = 2;
                     if (posts.Count > 0) PickAll(ref posts, in crew);
+                    int next = posts.Count > before && ++posts.HoleRound < HoleRounds ? FirstWithoutPost(ref posts, in crew) : -1;
+                    if (next >= 0 && !crew.Member(next).IsNull && crew.Member(next) != asker)
+                    {
+                        posts.HoleAsker = (byte)(next + 1);
+                        posts.HoleStage = 1;   // another round, from him
+                        posts.StageSince = (SimInstant)crew.Now;
+                        return false;
+                    }
                 }
             }
             if (posts.WindowStage < 2 && AnyWithoutPost(ref posts, in crew))
@@ -826,6 +844,18 @@ namespace Hrot.AI.Behaviors.Brains
         {
             for (int k = 0; k < posts.Count; k++)
                 spread[k] = posts.Window[k] == 0 && posts.Roof[k] == 0 && posts.Authored[k] == 0;
+        }
+
+        /// <summary>⭐ <c>CE-13015</c> — the hole ask's rounds at most (the first from the origin, the rest from a man still without a post).</summary>
+        public const int HoleRounds = 3;
+
+        /// <summary>⭐ <c>CE-13015</c> — the first live man without a post, or -1.</summary>
+        private static unsafe int FirstWithoutPost<TCrew>(ref DefencePosts posts, in TCrew crew)
+            where TCrew : struct, IDefenceCrew
+        {
+            for (int i = 0; i < crew.Count && i < DefencePosts.Capacity; i++)
+                if (crew.Live(i) && posts.PostOf[i] == DefencePosts.None) return i;
+            return -1;
         }
 
         private static unsafe bool AnyWithoutPost<TCrew>(ref DefencePosts posts, in TCrew crew)

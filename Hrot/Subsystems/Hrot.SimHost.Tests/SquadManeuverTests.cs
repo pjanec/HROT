@@ -142,6 +142,8 @@ namespace Hrot.SimHost.Tests
             /// <summary>⭐ <c>CE-13015</c> (DA-107) — the answer the defence's fighting-position ask gets at once (standing in for SimHost's solve):
             /// none by default (no trench, no foxhole); null = never answered (the ask's timeout).</summary>
             public Vector3[]? Holes = Array.Empty<Vector3>();
+            /// <summary>⭐ <c>CE-13015</c> — when set, the hole answer is computed from the ASKER's position (overrides <see cref="Holes"/>' points).</summary>
+            public Func<Vector3, Vector3[]>? HolesNear;
 
             private void AnswerHoles()
             {
@@ -149,9 +151,15 @@ namespace Hrot.SimHost.Tests
                 var child = Fdp.Toolkit.Spatial.Eqs.EqsChildSensor.Find(Repo, Commander, SquadDefendPlay.HoleSite);
                 if (child.IsNull || !Repo.IsAlive(child) || !Repo.HasComponent<Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer>(child)
                     || Repo.GetComponentRO<Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer>(child).IsReady) return;
-                var buf = new Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer { Count = Holes.Length, LastUpdateTick = 7 };
-                for (int i = 0; i < Holes.Length; i++)
-                    buf.GetSpanRW()[i] = new Fdp.Toolkit.Spatial.Eqs.EqsResult { PositionX = Holes[i].X, PositionY = Holes[i].Y, PositionZ = Holes[i].Z, Score = 1f - i * 0.1f };
+                var answer = Holes;
+                if (HolesNear != null)   // ⭐ CE-13015 — the solver's answer depends on who asks (slot 0): the bays nearest him
+                {
+                    var asker = Repo.GetComponentRO<Fdp.Toolkit.Spatial.Eqs.EqsSensor>(child).ContextSlot0;
+                    answer = HolesNear(Repo.HasComponent<SimTransform>(asker) ? (Vector3)Repo.GetComponentRO<SimTransform>(asker).Position : default);
+                }
+                var buf = new Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer { Count = answer.Length, LastUpdateTick = 7 };
+                for (int i = 0; i < answer.Length; i++)
+                    buf.GetSpanRW()[i] = new Fdp.Toolkit.Spatial.Eqs.EqsResult { PositionX = answer[i].X, PositionY = answer[i].Y, PositionZ = answer[i].Z, Score = 1f - i * (HolesNear != null ? 0.01f : 0.1f) };
                 Repo.SetComponent(child, buf);
             }
 

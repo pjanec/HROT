@@ -179,6 +179,8 @@ namespace Hrot.AI.Behaviors.Brains
         public byte CoverageStage;
         /// <summary>⭐ <c>CE-13015</c> (DA-107) — the fighting-position ask (a trench's bays, a foxhole): 0 not asked · 1 asked · 2 done.</summary>
         public byte HoleStage;
+        /// <summary>⭐ <c>CE-13015</c> — the hole ask's rounds made so far, and who asks the current one (member index + 1; 0 = the origin).</summary>
+        public byte HoleRound, HoleAsker;
         /// <summary>⭐ D-2m — the candidates in coverage order (the first <see cref="RankCount"/>; the rest keep their ask order).</summary>
         public fixed byte Rank[Capacity];
         public byte RankCount;
