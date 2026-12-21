@@ -250,10 +250,16 @@ namespace Hrot.AI.Behaviors.Brains
                 if (posts.HoleStage == 0) { posts.HoleStage = 1; posts.StageSince = (SimInstant)crew.Now; }
                 var child = EqsChildSensor.Find(crew.World, crew.Carrier, SquadDefendPlay.HoleSite);
                 var holeAsk = new DefenceAsk { Sensor = child.IsNull ? default : new EqsSensorHandle(child) };
+                // ⭐ CE-13015 — the search is centred on its SELF (the first man; the cover generator's rule), but the bays belong to the DEFENDED
+                //   POSITION: the circle is widened by his distance from it so it holds the whole area, and only the bays inside the area are kept.
+                //   📐 front-trench-occupy: fired on 20 m short of the trench, a 30 m circle round the first man held 4 of its ~24 bays ⇒ five men
+                //   were posted in the open beside it.
+                Vector3 fromAt = crew.World.HasComponent<SimTransform>(from) ? (Vector3)crew.World.GetComponentRO<SimTransform>(from).Position : position;
+                float reach = radius + new Vector2(fromAt.X - position.X, fromAt.Y - position.Y).Length();
                 bool answered = SquadManeuverRunner.AskTerrainAll(crew.World, crew.Carrier, ref holeAsk.Sensor, ref holeAsk.LastAnswerTick,
-                    FindFightingPosition.BlueprintId, SquadDefendPlay.HoleSite, radius, from, hasEa ? ea : position, out var holes);
+                    FindFightingPosition.BlueprintId, SquadDefendPlay.HoleSite, reach, from, hasEa ? ea : position, out var holes);
                 int before = posts.Count;
-                if (Settle(ref posts, ref holeAsk, in crew, answered, in holes, window: false, dedupe: true))
+                if (Settle(ref posts, ref holeAsk, in crew, answered, in holes, window: false, dedupe: true, within: position, withinRadius: radius))
                 {
                     for (int k = before; k < posts.Count; k++) unsafe { posts.Hole[k] = 1; }   // ⭐ CE-13040 — his move there may climb in
                     posts.HoleStage = 2;
@@ -551,7 +557,7 @@ namespace Hrot.AI.Behaviors.Brains
 
         /// <summary>True once the ask is over: its points kept (append), or it timed out (the sensor goes).</summary>
         private static bool Settle<TCrew>(ref DefencePosts posts, ref DefenceAsk ask, in TCrew crew, bool answered, in EqsCognitiveBuffer buffer, bool window, bool roof = false,
-                                          bool dedupe = false, WorldSurveyPayload? home = null)
+                                          bool dedupe = false, WorldSurveyPayload? home = null, Vector3 within = default, float withinRadius = 0f)
             where TCrew : struct, IDefenceCrew
         {
             if (!answered)
@@ -570,6 +576,7 @@ namespace Hrot.AI.Behaviors.Brains
                 if (shallow && posts.FrameWanted == 0) continue;
                 var p = new Vector3(points[k].PositionX, points[k].PositionY, points[k].PositionZ);
                 if (dedupe && Known(ref posts, p)) continue;   // ⭐ CE-2555 (DA-104) — a window an earlier pass already gave
+                if (withinRadius > 0f && new Vector2(p.X - within.X, p.Y - within.Y).Length() > withinRadius) continue;   // ⭐ CE-13015 — inside the defended area only
                 if (home != null && !HouseSurvey.Holds(home, posts.HomePlusOne - 1, p)) continue;   // ⭐ CE-2555 (DA-105) — inside the house only
                 int added = posts.Count;
                 posts.Add(p, window, roof);
