@@ -84,7 +84,7 @@ public static class CoastSynth
         var list = new List<AreaFeature>
         {
             new(SeaRing(), "sea") { Level = SeaLevel },
-            new(Reach(mouth, FordFromY), "river") { Level = RiverLevel },
+            new(Reach(mouth, FordFromY, atTheSea: true), "river") { Level = RiverLevel },
             new(Reach(FordFromY, FordToY), "river") { Level = RiverLevel, Depth = FordDepth },
             new(Reach(FordToY, MaxY), "river") { Level = RiverLevel },
         };
@@ -106,9 +106,14 @@ public static class CoastSynth
     }
 
     /// <summary>The river between two y (input frame): its two banks every 10 m, closed.</summary>
-    private static List<(double, double)> Reach(double fromY, double toY)
+    /// <remarks>⭐ CE-5069 — the reach <paramref name="atTheSea"/> begins ON the sea's own shoreline (its 10 m vertices, <see cref="SeaShore"/>): the two
+    /// bodies SHARE that edge. A straight mouth overlapped the sea's curved shore by a square metre or two, and the import (one body per water) merged the
+    /// river into the sea.</remarks>
+    private static List<(double, double)> Reach(double fromY, double toY, bool atTheSea = false)
     {
         var west = new List<(double, double)>(); var east = new List<(double, double)>();
+        double xw = RiverX(fromY) - RiverHalfWidth, xe = RiverX(fromY) + RiverHalfWidth;
+        if (atTheSea) { west.Add((xw, SeaShore(xw))); east.Add((xe, SeaShore(xe))); fromY = Math.Max(SeaShore(xw), SeaShore(xe)) + 10; }
         for (double y = fromY; ; y = Math.Min(toY, y + 10))
         {
             double cx = RiverX(y);
@@ -116,8 +121,18 @@ public static class CoastSynth
             if (y >= toY) break;
         }
         east.Reverse();
-        var ring = new List<(double, double)>(west); ring.AddRange(east); ring.Add(west[0]);
+        var ring = new List<(double, double)>(west); ring.AddRange(east);
+        if (atTheSea)   // back along the shore, east to west, through the sea's own vertices
+            for (double x = Math.Floor(xe / 10) * 10; x > xw; x -= 10) if (x < xe) ring.Add((x, ShoreY(x)));
+        ring.Add(west[0]);
         return Ccw(ring);
+    }
+
+    /// <summary>The sea polygon's shoreline at x: its 10 m vertices joined straight (what <see cref="SeaRing"/> writes), not the smooth <see cref="ShoreY"/>.</summary>
+    private static double SeaShore(double x)
+    {
+        double x0 = Math.Floor(x / 10) * 10;
+        return ShoreY(x0) + (ShoreY(x0 + 10) - ShoreY(x0)) * (x - x0) / 10;
     }
 
     /// <summary>A closed ring turned counter-clockwise (the input set's rule) — reversed when its signed area is negative.</summary>
