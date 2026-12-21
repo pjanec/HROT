@@ -201,6 +201,32 @@ strengths: `car-body` 120, `fence-metal-sheet` 200, `steel-plate` 1000 mm RHA / 
 | ⚠ **the IG** | a building's holes reach the IG by `dtBuildingDamage`; a vehicle's would need the same record in the vehicle's frame — whether and how the IG cuts its boat / bus model is unreal-ig's call (a decal is enough) |
 | **a destroyed vehicle** | a hull past its health is destroyed as a vehicle (catastrophic kill: riders, the layout, sinking NV-10) — C6's rules; holes never "collapse" a vehicle (the collapse rule is for solid buildings) |
 
+## 3d. Damage inside — the layout's rooms map to the vehicle's PARTS *(user, `2026-12-21`)*
+
+🔒 **User:** *"if the shell goes inside and hits inner wall/floor/roof there (like to the armory ammo storage on a ship), we need to map this damage to the vehicle
+total damage somehow (via zones maybe)"*
+
+**Measured — the vehicle zone model exists (hit location S2 / S2b / S2c / S3, CE-3211…3215):** a vehicle's body PROFILE (`bodies.json`, by DIS class; a type
+overrides it sparsely, `Combat.BodyZones`) names a KIT of part BOXES in the body frame and ZONES over them — each zone: its parts, armour per face, a damage
+multiplier, an EFFECT at a threshold (`Mobility` ⇒ `CanMove` off · `Firepower` ⇒ `CanShoot` off · `Catastrophic` ⇒ `Health` 0) (`BodyZonesDto.cs:10-61`); 📌
+the Tank: Hull, Turret (Firepower at 160), Gun, RunningGear (Mobility at 32), Engine (Mobility at 96), `ammoStowage: [1]`, `fuelStowage: [5]`. Damage is kept
+PER PART (`PartDamage`, replicated). A KILLING hit on an ammo-stowage part ⇒ `Catastrophic` (the cook-off), on fuel ⇒ `BurntOut` (`DestructionKinds.cs:18-28`).
+A burst's fragments land on the parts that FACE it, by projected area (S3, `FragmentSplit`). ⚠ Boats and buses have NO profile yet (no `1.3.*`, no bus kit) ⇒
+they are hit as one plain cylinder (§2 S5).
+
+⭐ **So the rooms do not get health — the PARTS do, and they already drive the vehicle's total.** The layout and the kit share ONE frame (the body frame),
+so a point inside the vehicle IS inside some part box:
+
+| | rule | new / reused |
+|---|---|---|
+| **one coordinate system** | a type with a layout also has a kit; its part boxes are authored in the same body frame as the template (the magazine box fills the magazine room); a rail asserts every part box lies inside the shell | reused: the kit, `VehicleBody` |
+| **a round past the shell** | it does not stop at "the vehicle was hit": it carries on through the layout (§3a); EVERY part box its path crosses is struck with what is left (penetration and damage after each wall it passed — the walls in between subtract, `TerrainPenetration`), each a `DamageAssessedEvent` with that part — like the men on its line | ⭐ NEW: today a vehicle hit is ONE point → one part (the raycast's closest box); inside a layout the path continues |
+| **a burst inside** | S3 as is: fragments land on the parts facing the burst by area — ⭐ but each part's line is TRACED through the inner walls (a bulkhead shields the magazine behind it; an open hatch does not) | reused S3; the trace through frame walls already exists (`QueryFire` + frames) |
+| **the total** | every part's damage × its zone multiplier feeds `Health` as today; the zone effects follow (engine room ⇒ Mobility, the gun deck ⇒ Firepower, the bridge ⇒ a Catastrophic or a control kill); the magazine is `ammoStowage` ⇒ a killing hit there is the cook-off; fuel tanks `fuelStowage` ⇒ burnt out | reused: zones, `PartDamage`, `DestructionKinds` |
+| **inner walls themselves** | take holes (§3c), never health | — |
+| ⚠ **a ship's magazine should detonate on enough damage, not only on the KILLING hit** | today ammo stowage matters only when the killing blow lands there | ⏳ decide with the ship (a zone `Catastrophic` effect at a threshold already expresses "a magazine hit past N kills the ship" — data, no new rule) |
+| **authoring** | the template MAY name a room's part (`"part": 7` on a room) so an author sees which box it is; a rail checks the room and the box agree | ⛔ never a second source: the kit's boxes decide |
+
 ## 4. Claim table *(the leans rest on these)*
 
 | claim | code — how it IS | design — how it was MEANT |
@@ -223,6 +249,7 @@ strengths: `car-body` 120, `fence-metal-sheet` 200, `steel-plate` 1000 mm RHA / 
 | **B3** | H-7's piece + H-12: men walk off down the ramp; the ramp closed is a wall | `nv-landing-craft-beach` with standing men | B1 |
 | **B4** | H-3 (+ H-10): hits on the hull are the boat's | rails: a round into the side wall damages the boat once; a man behind it is shielded | B1 |
 | **B5** | H-5 + a jeep aboard driving off (underground E5) | the jeep row of `nv-landing-craft-beach` | B3, measured S4 first |
+| **B4′** | §3d: a profile + kit for the landing craft / a bus; a round's path through the parts inside; S3 bursts traced through inner walls | rails: a round through the side reaches the engine-room box behind a bulkhead weakened; a burst inside reaches the magazine part only through an open door | B4 |
 | **B6** | §3b + §3c: windows, doors and HOLES keyed by the vehicle (one pane / door / breach state per frame) | rails: a bus window shatters; an HE round on a bus side leaves a hole men are then hit through; a burst inside breaches a partition | B4, C5 (CE-3609) |
 
 ## 6. Decisions — ✅ APPROVED as leaned (user `2026-12-21`: *"ok … the decisions are settled"*)
