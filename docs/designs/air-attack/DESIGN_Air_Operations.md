@@ -1159,11 +1159,11 @@ from 670 m short to 2 km long; 3 of 7 never burst near anything, so the pass loo
 ```mermaid
 stateDiagram-v2
   [*] --> Low : the run-in, farther than 3.8 km
-  Low --> Up : 3.8 km, climb to 200 m above the point
-  Up --> Down : 1.7 km, down the line towards 30 m at its descent rate
-  [*] --> LowRun : the pass begins inside 1.7 km, no room to climb
+  Low --> Up : 3.8 km, climb to the dive's top (from the pod's TKB tilt and cone)
+  Up --> Down : 1.5 km, down the line towards 30 m at its descent rate
+  [*] --> LowRun : the pass begins inside 1.5 km, no room to climb
   LowRun --> Out : the 400 m break
-  Down --> Down : the rockets from 1.3 km (line about 6 degrees), then the gun
+  Down --> Down : the rockets from 1.1 km (AH-64 line about 11 degrees), then the gun
   Down --> Out : the 400 m break, as before (back to 60 m)
 ```
 
@@ -1178,6 +1178,7 @@ ordered inside 2.5 km of a point issued no run-in move at all, and the helicopte
 | a pass that begins inside 1.7 km has no room to climb: it flies the LOW run (leg 3, 60 m), never down to the dive's 30 m floor; the leg resets at the break and after an escape (`ws.DiveLeg = 0`) | 📐 `sam-site`: from 1.1 km the first build dived to 30 m — under the SAM's lock floor, so the SAM never fired (a red the baseline does not have) |
 | ✅ `2026-12-21` (user: *"remove the moving-factor doubling for the rocket pod"*): `HitModel.MadeToFireOnTheMove` — a Rocket mount that fires on the move (`CombatTkb.FiresOnTheMove`) keeps its rated spread on a moving carrier; the Hydra pod fires at 10 mils, not 20. Rail `HitModelTests.CE2597_ARocketPodMadeToFireOnTheMove_…` | `MovingFactor` is a man firing as he walks; a pod is made to fire from a flying aircraft |
 | ✅ `2026-12-21` (user: *"turn the rockets pods down a bit (and the aiming cross … adjusted accordingly)"* · *"shouldn't the tilt be in TKB"*): **`WeaponMountDto.BoreDownDeg`** — TKB data per mount: how far below the nose a FIXED mount points (`SimCombatDef` → `NedTkbBuilder`); the AH-64's Hydra pod 6°. `BodyAim.Bore` is the ONE line the cone is measured round (`OutsideFixedCone`) and an off-cone round flies along (`IntoFixedCone`), so the AI, the operator's fire and the HUD agree by construction; the station's yellow ring (`PossessionStation.BarrelPoint` → `FixedMountPoint`) now shows a fixed mount's point too — the crosshair's point inside the cone, else on the lowered bore (before: a turret only). Rails `AimAndFireExecutorTests.F1_…` (extended), `PossessionStationTests.CE2597_ARocketPodsRing_…` | the player's nose pitches only with speed (≤ 20° at top speed), so the level-nose cone (±8°) missed anything nearer than ~430 m at 60 m up; lowered 6°, it reaches 2° above … 14° below the nose. ⚠ not built: an ARTICULATED pylon (aims within a range) — a fixed tilt is what was asked |
+| ✅ `2026-12-21` (user: steepen the dive now the pods point down — *"ok"*) — **⛔ SUPERSEDES the fixed 200 m top, the 1.7 km dive start and the 1.3 km rocket range above**: `AirAttackNodes.DiveTop(world, self, mount, speed)` sets the top from the POD's TKB data — the line `BoreDownDeg + 0.6 × FixedConeDeg` (3°…20°) at `RunningFireRocketM` 1 100 m, reached by coming down from `RunningFireDiveStartM` 1 500 m at its climb rate over its speed; ≤ 400 m. AH-64: a 10.8° line, top ≈ 270 m | a 10 mrad pod's long/short scatter ≈ range × σ / tan(line): ~55 m at 1.1 km / 10.8°, where 1.3 km / 7° gave ~105. ⛔ not closer than 1.1 km: heavy-MG reach. A pod with no tilt dives at 4.8° by itself |
 | rails: `AirAttackNodesTests.S6_ARunningFire_…` (rockets in [400, 1 300] m, the first on a line ≥ 5°) · `CE2597_ARunningFireOrderedClose_SteersAtThePointAtOnce`; the evasion rails `S7e_…`, `CE4617_…` fly the low run (`AttackHeightAgl` 60) | a pop-up costs time to get back down — realistic, not what those rails test |
 
 ### 9e. Slice 6c (behaviors) — `AirPlatformAttack` on an entity, GunRun, the lead, the weapon choice — BUILT `2026-10-15`

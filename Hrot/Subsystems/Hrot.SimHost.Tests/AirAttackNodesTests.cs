@@ -54,7 +54,7 @@ namespace Hrot.SimHost.Tests
             {
                 new Fdp.Toolkit.Tkb.Domain.WeaponMountDto { Category = Fdp.Toolkit.Tkb.Domain.WeaponCategory.MachineGun, TurretIndex = 0,
                     Range = 1000f, InitialAmmunition = 4000, DamagePerHit = 30 },
-                new Fdp.Toolkit.Tkb.Domain.WeaponMountDto { Category = Fdp.Toolkit.Tkb.Domain.WeaponCategory.Rocket, FixedConeDeg = 8f,
+                new Fdp.Toolkit.Tkb.Domain.WeaponMountDto { Category = Fdp.Toolkit.Tkb.Domain.WeaponCategory.Rocket, FixedConeDeg = 8f, BoreDownDeg = 6f,   // ⭐ CE-2597 — as the AH-64's
                     Range = 4000f, InitialAmmunition = 38, DamagePerHit = 400 },
             } });
             db.Register(h);
@@ -486,7 +486,7 @@ namespace Hrot.SimHost.Tests
 
         /// <summary>
         /// ⭐⭐ Slice 6 — RunningFire: a helicopter runs in low (60 m above the point) from 4 km, ⭐ CE-2597: climbs to its dive's top and ripples
-        /// its 8 rockets down the dive (1.3 km down to the 400 m break, the line ≥ 5°), then its gun from 900 m (0.9 × its range), and at 400 m it breaks away to the right — it is
+        /// its 8 rockets down the dive (1.1 km down to the 400 m break, the line ≥ 9° — the pod points 6° down), then its gun from 900 m (0.9 × its range), and at 400 m it breaks away to the right — it is
         /// never nearer the point than the break; the attack succeeds when it reaches the break-away point.
         /// ✅ Red-proofs: no break (the run-in kept) ⇒ the helicopter flies over the point ⇒ red on the closest pass; the window's far edge
         /// at the pod's 4 km range instead of the fire range ⇒ rockets beyond 2.5 km ⇒ red; the gun not started after the rockets ⇒ red.
@@ -517,13 +517,13 @@ namespace Hrot.SimHost.Tests
             var rockets = shots.FindAll(s => s.Mount == 1);
             var gun = shots.FindAll(s => s.Mount == 0);
             Assert.Equal(AirAttackNodes.DefaultRipple, rockets.Count);
-            Assert.All(rockets, s => Assert.InRange(s.Distance, AirAttackNodes.DefaultBreakM, AirAttackNodes.RunningFireRocketM));   // ⭐ CE-2597: from the dive
+            Assert.All(rockets, s => Assert.InRange(s.Distance, AirAttackNodes.DefaultBreakM, AirAttackNodes.RunningFireRocketM + 1f));   // ⭐ CE-2597: from the dive
             Assert.Equal(38 - AirAttackNodes.DefaultRipple, _w.GetComponentRO<WeaponState>(pod).Ammo);
             Assert.Equal(AirAttackNodes.GunBurst, gun.Count);
             Assert.All(gun, s => Assert.InRange(s.Distance, AirAttackNodes.DefaultBreakM, 900f));
             Assert.True(shots.FindLastIndex(s => s.Mount == 1) < shots.FindIndex(s => s.Mount == 0), "the rockets first, then the gun");
-            // ⭐ CE-2597 — the rockets leave from the dive: the line to the point at least 5° down (the level 60 m run's was 1.6° at 2.2 km), inside the pod's 8° cone
-            Assert.True(heightAtFire / rockets[0].Distance >= MathF.Tan(5f * MathF.PI / 180f), $"first rocket from {heightAtFire:F0} m at {rockets[0].Distance:F0} m");
+            // ⭐ CE-2597 — the rockets leave from the dive: the line to the point at least 9° down (the level 60 m run's was 1.6° at 2.2 km), inside the lowered pod's cone
+            Assert.True(heightAtFire / rockets[0].Distance >= MathF.Tan(9f * MathF.PI / 180f), $"first rocket from {heightAtFire:F0} m at {rockets[0].Distance:F0} m");   // ⭐ CE-2597: the steeper dive the lowered pod allows
             Assert.True(closest >= AirAttackNodes.DefaultBreakM - 5f, $"closest {closest} m — it must break off at the 400 m break");
             Assert.Equal(NodeStatus.Success, status);
         }
@@ -548,7 +548,8 @@ namespace Hrot.SimHost.Tests
             var move = MoveOf(heli);
             Assert.True(move.Destination.X > 0f && MathF.Abs(move.Destination.Y) < 1f, $"the run-in steers {move.Destination}, not beyond the point on its line");
             Assert.True(AirAttackNodes.DivesForRockets(in p, in ws), "a running fire with rockets dives for them");
-            Assert.Equal(AirAttackNodes.RunningFireDiveTopAgl, move.Destination.Z, 1);   // 2 km out: room to climb to the dive's top
+            Assert.Equal(AirAttackNodes.DiveTop(_w, heli, ws.Mount, p.Speed), move.Destination.Z, 1);   // 2 km out: room to climb to the dive's top
+            Assert.InRange(move.Destination.Z, 150f, 400f);
 
             // from 1.1 km there is no room to climb: the low run, never down to the dive's floor (📐 sam-site: under the SAM's lock floor)
             var close = SpawnHeli(new Vector3(-1100f, 0f, 60f), out var pod2);

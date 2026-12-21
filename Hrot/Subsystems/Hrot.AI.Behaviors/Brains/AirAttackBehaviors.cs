@@ -378,8 +378,13 @@ namespace Hrot.AI.Behaviors.Brains
         public const float RocketIntervalS = 0.25f;
         /// <summary>⭐ <c>CE-2597</c> — a helicopter's rocket dive: it climbs from its low run-in from this far out (m) to the dive's top (m above the
         /// point), noses down the line from <see cref="RunningFireDiveStartM"/> towards the floor (descending at its climb rate, ~8° for an AH-64), and
-        /// ripples its rockets from <see cref="RunningFireRocketM"/> in — the line to the point ~6°, not the level run's 1.6°, and inside the fixed pod's 8° cone (the body flies the descent nose-level: <c>BodyAim.OutsideFixedCone</c>).</summary>
-        public const float RunningFirePopUpM = 3800f, RunningFireDiveTopAgl = 200f, RunningFireDiveStartM = 1700f, RunningFireDiveFloorAgl = 30f, RunningFireRocketM = 1300f;
+        /// ripples its rockets from <see cref="RunningFireRocketM"/> in — on the line <see cref="DiveTop"/> sets from the pod's TKB tilt and cone (the body flies the descent nose-level: <c>BodyAim.OutsideFixedCone</c>).</summary>
+        public const float RunningFirePopUpM = 3800f, RunningFireDiveStartM = 1500f, RunningFireDiveFloorAgl = 30f, RunningFireRocketM = 1100f;
+
+        /// <summary>⭐ <c>CE-2597</c> (user, `2026-12-21`: steepen the dive now the pods point down) — the line the rockets leave on is aimed this share
+        /// of the way through the pod's cone below its bore (TKB <c>BoreDownDeg</c> + share × <c>FixedConeDeg</c>), between
+        /// <see cref="DiveLineMinDeg"/> and <see cref="DiveLineMaxDeg"/>; the dive's top is never above <see cref="RunningFireDiveTopMaxAgl"/>.</summary>
+        public const float DiveLineConeShare = 0.6f, DiveLineMinDeg = 3f, DiveLineMaxDeg = 20f, RunningFireDiveTopMaxAgl = 400f;
         /// <summary>⭐ Slice 6 — a running fire's gun burst (rounds) and the seconds between them.</summary>
         public const int GunBurst = 30;
         public const float GunIntervalS = 0.1f;
@@ -1619,7 +1624,7 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>⭐ CE-2597 — the run-in's steer: at the dive leg's height when the pass dives for its rockets (<see cref="DivesForRockets"/>), else the pass height.</summary>
         private static bool FlyRunIn(EntityRepository world, Entity self, Vector3 to, in AirAttackParams p, in AirAttackState ws)
             => DivesForRockets(in p, in ws)
-                ? LocomotionMoveTo.Issue(world, self, new Vector3(to.X, to.Y, p.Point.Z + DiveLegHeight(ws.DiveLeg)), p.Speed, AirOrderNodes.DefaultArrivalRadius, source: MoveSource.Attack)
+                ? LocomotionMoveTo.Issue(world, self, new Vector3(to.X, to.Y, p.Point.Z + (ws.DiveLeg == 1 ? DiveTop(world, self, ws.Mount, p.Speed) : DiveLegHeight(ws.DiveLeg))), p.Speed, AirOrderNodes.DefaultArrivalRadius, source: MoveSource.Attack)
                 : Fly(world, self, to, in p, ws.Profile);
 
         /// <summary>
@@ -1638,7 +1643,26 @@ namespace Hrot.AI.Behaviors.Brains
 
         /// <summary>⭐ CE-2597 — the height above the point each leg steers at (3, the low run, as 0).</summary>
         public static float DiveLegHeight(byte leg)
-            => leg == 1 ? RunningFireDiveTopAgl : leg == 2 ? RunningFireDiveFloorAgl : DefaultRunningFireHeightAgl;
+            => leg == 2 ? RunningFireDiveFloorAgl : DefaultRunningFireHeightAgl;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-2597</c> — the dive's TOP (m above the point), from the POD's own TKB data (user: <i>"shouldn't the tilt be in TKB"</i>): high enough
+        /// that, coming down from <see cref="RunningFireDiveStartM"/> at its climb rate over its speed, it is on the line
+        /// (<see cref="DiveLineConeShare"/> through the cone below the bore) at <see cref="RunningFireRocketM"/>. 📐 The AH-64 (pod 6° down, 8° cone, climb
+        /// 12 m/s, 80 m/s): a 10.8° line, top ≈ 270 m — the long/short scatter of a 10 mrad pod at 1.1 km ~55 m, where the 7° line at 1.3 km gave ~105.
+        /// A pod with no tilt dives shallower by itself (4.8°). Weapon data, never the world's geometry (R-2037).
+        /// </summary>
+        public static float DiveTop(EntityRepository world, Entity self, byte mount, float speed)
+        {
+            var dto = CombatTkb.MountOf(world, self, mount);
+            float cone = dto != null && dto.FixedConeDeg > 0f ? dto.FixedConeDeg : 8f;
+            float lineDeg = Math.Clamp((dto?.BoreDownDeg ?? 0f) + DiveLineConeShare * cone, DiveLineMinDeg, DiveLineMaxDeg);
+            var flight = world.HasComponent<FlightParams>(self) ? world.GetComponentRO<FlightParams>(self) : default;
+            float climb = flight.ClimbMps > 0f ? flight.ClimbMps : 8f;
+            float v = speed > 0f ? speed : flight.MaxSpeedMps > 0f ? flight.MaxSpeedMps : 60f;
+            float top = RunningFireRocketM * MathF.Tan(lineDeg * MathF.PI / 180f) + (RunningFireDiveStartM - RunningFireRocketM) * climb / v;
+            return Math.Clamp(top, DefaultRunningFireHeightAgl, RunningFireDiveTopMaxAgl);
+        }
 
         /// <summary>The height (m) above the target's ground a pass of <paramref name="profile"/> flies at: the order's, else the profile's default.</summary>
         private static float AttackHeight(in AirAttackParams p, AirAttackProfile profile)

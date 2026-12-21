@@ -83,14 +83,14 @@
       }
     },
     {
-      "name": "no Apache burst lands 200 m+ beyond its point (CE-4867: rockets landed 240-390 m long; CE-2597: fired level from 2.2 km they landed up to 2 km long - from the dive they land within the pod's spread, measured 157 m long to 146 m short at 1.2 km)",
+      "name": "no Apache burst lands 100 m+ beyond its point (CE-4867: rockets landed 240-390 m long; CE-2597: fired level from 2.2 km they landed up to 2 km long - from the dive, the pods 6 degrees down, measured 32 m long to 41 m short at 1.1 km)",
       "never": {
         "on": "blast",
         "by": "Apache",
         "where": {
           "burst.1": [
             "<",
-            200
+            300
           ]
         }
       }
