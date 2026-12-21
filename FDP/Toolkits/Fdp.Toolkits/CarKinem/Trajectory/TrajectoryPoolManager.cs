@@ -62,13 +62,21 @@ namespace CarKinem.Trajectory
             lock (_lock) { if (id >= _nextId) _nextId = id + 1; }
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-3729</c> — registers a path that arrived from ANOTHER node (the navigation solver's reply) with each waypoint's crossing kind (<c>TraversalKind</c> as a byte; null = all Walk),
+        /// exactly as the solver's own <see cref="RegisterTrajectoryWithKey(Vector3[], int, byte[])"/> holds it — so a climb or a ladder on the route is crossed on a split cluster too.
+        /// </summary>
+        public int RegisterTrajectory(Vector3[] positions, byte[]? traversals)
+            => Register(null, positions, null, false, TrajectoryInterpolation.Linear, null, traversals);
+
         private int Register(
             int? at,
             Vector3[] positions,
             float[]? speeds,
             bool looped,
             TrajectoryInterpolation interpolation,
-            Vector2[]? tangents)
+            Vector2[]? tangents,
+            byte[]? traversals = null)
         {
             if (positions == null || positions.Length < 2)
                 throw new ArgumentException("Trajectory must have at least 2 waypoints", nameof(positions));
@@ -131,7 +139,8 @@ namespace CarKinem.Trajectory
                         Position = positions[i],   // full 3D position (Sim Z-up); Z carried
                         Tangent = tangent,  // Now actually used!
                         DesiredSpeed = speeds?[i] ?? 10.0f,
-                        CumulativeDistance = cumulativeDistance
+                        CumulativeDistance = cumulativeDistance,
+                        Traversal = traversals != null && i < traversals.Length ? traversals[i] : (byte)0,   // ⭐ CE-3729
                     };
                 }
                 

@@ -297,6 +297,9 @@ namespace Hrot.NED.Descriptors
         // ⭐ CE-13010 (MF-1 B-3, FP-3; R-4405; backend's ordinals from 264; 270 measured free on behaviors, ui, coordinator, unreal-ig, terrain, convoy 2026-12-17) — a man IN a
         //   fighting position (FightingPositionOccupant), the Muscle → every node: the brain's only view of a hole (docs/designs/modern-front/DESIGN_Fighting_Position.md).
         dtFightingPosition            = 270,
+        // ⭐ CE-3725 (docs/designs/motion-models/DESIGN_Link_Traversal.md LT-8; backend's ordinals from 264; 271 measured free on every origin branch 2026-12-21) — a body's CROSSING
+        //   (LinkTraversal: a climb, a ladder), the Muscle (the node that moves it) → every node: the brain knows his hands are busy, the IG and the map draw the climb from its kind and progress.
+        dtLinkTraversal               = 271,
         // etc., all known descriptor types here
     }
 

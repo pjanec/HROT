@@ -1148,6 +1148,30 @@ namespace Hrot.NED.Descriptors
         public double MotionSince;
     }
 
+    // ⭐ CE-3725 (docs/designs/motion-models/DESIGN_Link_Traversal.md LT-8) — a body's CROSSING of an off-mesh link (a climb over a trench's edge, a ladder): the node that moves it
+    //   → every node (an image generator included), sent when it STARTS and when it ENDS (Active 0) — never per tick: a reader's progress is (now − Start) ÷ Duration along From → To,
+    //   the walker's own path rule (LinkTraversals.At). Reliable + TransientLocal + KeepLast 1 keyed by entity: a late joiner sees a man already on a ladder.
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityLinkTraversal
+    {
+        [DdsKey] public int EntityId;
+        /// <summary>1 while he is on it, 0 once it has ended.</summary>
+        public byte Active;
+        /// <summary><c>TraversalKind</c>: 2 Climb · 5 Ladder · 6 Vault · 7 Lift.</summary>
+        public byte Kind;
+        public float FromX;
+        public float FromY;
+        public float FromZ;
+        public float ToX;
+        public float ToY;
+        public float ToZ;
+        /// <summary>The sim time (s) it started; the reader's progress is (now − Start) ÷ Duration.</summary>
+        public double Start;
+        public float Duration;
+    }
+
     /// <summary>⭐ CE-4657 (TD-6, §3c) — one fire spot of <see cref="EntityFireState"/>, in the holder's coordinates; it goes out at <c>Since + Seconds</c>.</summary>
     [DdsStruct]
     public partial struct DdsFireSpot
@@ -2126,6 +2150,9 @@ namespace Hrot.NED.Descriptors
         public float  TotalDistanceMeters;
         public int    RouteHandle;
         [DdsManaged] public List<RelativeVector3> CoarseWaypoints;
+        /// <summary>⭐ CE-3729 — per waypoint, how it is passed (<c>TraversalKind</c>: 0 Walk · 2 Climb · 5 Ladder …), parallel to <see cref="CoarseWaypoints"/>; null / empty = all Walk.
+        /// ⛔ Before: positions only — on a split cluster the walker never saw a climb or a ladder on its route and never crossed one.</summary>
+        [DdsManaged] public List<short> Traversals;
     }
 
     /// <summary>Batched path results returned by the Navigation Solver to the requesting node.</summary>

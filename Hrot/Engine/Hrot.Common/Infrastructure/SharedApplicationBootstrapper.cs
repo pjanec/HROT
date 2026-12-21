@@ -277,7 +277,10 @@ public abstract class SharedApplicationBootstrapper
 
             PopulateSystems(context, inputSystems, simSystems, postSimSystems);
             // ⭐ CE-4013 — the capabilities' systems, after the host's own (where every host already walked them).
-            _walk!.PopulateSystems(context, inputSystems, simSystems, postSimSystems);
+            // ⭐ CE-3728 — a host that builds NO post-simulation group (CGF as the Brain alone) hands the capabilities NO post-simulation list: an OPTIONAL contribution (`postSimulation?.Add`,
+            //   the Interactions carry — a no-op on a node that moves no body) is not made; one that REQUIRES the tier fails loudly at boot (a null list), never dropped silently.
+            //   📐 Found by the cluster tier (lt-ladder-roof, --mode all): CE-3719's carry in Interactions threw the guard below on the CGF node — every cluster run.
+            _walk!.PopulateSystems(context, inputSystems, simSystems, BuildsPostSimGroup ? postSimSystems : null!);
 
             // ⭐ CE-1446 B2 (CE-165) — a node that composes BOTH the Brain and the MuscleGround packs (the editor) gets each shared system once: opt in with
             //   DeduplicateSystemsByType; the FIRST in plan order wins. Off by default — every other host's lists are untouched.
