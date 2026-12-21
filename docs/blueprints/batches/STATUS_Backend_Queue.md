@@ -19,6 +19,8 @@ Self-wake-up: ✅ the scheduled task `backend self-wake-up` (`trig_01Tiv57vi46eh
 | CE-3722 tunnel ending in a ladder shaft (`lt-tunnel-shaft-exit`) | ✅ (this commit) |
 | CE-3723 placed ladders (`lt-placed-ladder`, `lt-ladder-removed`; note to ui) | ✅ (this commit) |
 | CE-3724 the crowd off-mesh detector — USER DECIDED: unify where possible, else retire (prefer unified) | ✅ (this commit) — UNIFIED |
+| CE-3727 VT-14 the slot rescue (behaviors' NOTE Men_Under_The_Boards; merged `behaviors@c2ee24c6e5`) | ✅ (this commit) |
+| CE-13065 the boards reach the walls (V-trench §10, VT-16…18 — dispatched 12-18) | ⏸ STOPPED (R-106) — built and measured, then reverted: no slot ✅, nothing walkable under the earth ✅, but the wider slab covers the SIDE DUGOUT's first steps (13 route rails red); §10 never met the dugout ⇒ a DECISION, lean in [V-trench §10a](../../designs/modern-front/DESIGN_Earthworks_V_Trench.md); VT-14 keeps men out of the slot meanwhile |
 | CE-3725 LinkTraversal replicated + drawn; the template ladder drawn | ⏳ NEXT |
 | CE-3726 the player's climb (needs ui CE-13063 — skip if not there) | queued |
 | CE-3718 stale SimHost system counts | queued |

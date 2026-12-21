@@ -125,6 +125,43 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>⭐ CE-13036 — the BOARD surface at <paramref name="p"/>: the highest surface within reach of a hint 2.8 m over the V's ground — the boards (1.5 m down), not the V's own floor below them and not a screen overhead.</summary>
         public static float BoardZ(TerrainWorld world, Vector2 p) => world.SurfaceZ(p.X, p.Y, world.GroundHeightAt(p.X, p.Y) + 2.8f);
 
+        /// <summary>
+        /// ⭐ <c>VT-14</c> (📄 docs/designs/modern-front/DESIGN_Earthworks_V_Trench.md §9 VT-14, VT-19; backend `2026-12-21`) — is <paramref name="p"/> inside a V earthwork (within <see cref="GroundShapes.VHalfWidth"/>
+        /// of its line)? Then <paramref name="onBoards"/> is the NEAREST BOARD POINT: across the line, kept <see cref="BoardRescueMarginM"/> inside the boards' edge, at <see cref="BoardZ"/>. The walker puts a man
+        /// there instead of letting him drop into the slot beside / under the boards. Loops only, no allocation (the walker's step calls it on a drop).
+        /// </summary>
+        public static bool TryBoardPoint(TerrainWorld world, Vector2 p, out Vector3 onBoards)
+        {
+            onBoards = default;
+            float best = float.MaxValue; Vector2 at = default;
+            var shapes = world.GroundShapes;
+            for (int k = 0; k < shapes.Count; k++)
+            {
+                var s = shapes[k];
+                if (s.Mode != GroundShapeMode.V || s.Polygon.Length < 2) continue;
+                for (int i = 0; i + 1 < s.Polygon.Length; i++)
+                {
+                    var a = s.Polygon[i]; var d = s.Polygon[i + 1] - a; float len = d.Length(); if (len < 1e-3f) continue;
+                    d /= len;
+                    float along = Math.Clamp(Vector2.Dot(p - a, d), 0f, len);
+                    var c = a + d * along;
+                    var n = new Vector2(-d.Y, d.X);
+                    float across = Vector2.Dot(p - c, n);
+                    float dist = Vector2.Distance(p, c);
+                    if (dist > GroundShapes.VHalfWidth || dist >= best) continue;
+                    best = dist;
+                    float half = DitchPresets.BoardWidth * 0.5f - BoardRescueMarginM;
+                    at = c + n * Math.Clamp(across, -half, half);
+                }
+            }
+            if (best == float.MaxValue) return false;
+            onBoards = new Vector3(at, BoardZ(world, at));
+            return true;
+        }
+
+        /// <summary>⭐ VT-14 — how far inside the boards' edge the rescue puts a man (m): clear of the edge he stepped off.</summary>
+        public const float BoardRescueMarginM = 0.15f;
+
         private static void AddOnBoards(TerrainWorld world, List<FightingPosition> into, Vector2 p, Vector2 facing, FightingPositionKind kind)
             => into.Add(new FightingPosition(new Vector3(p, BoardZ(world, p)), facing, DitchPresets.BoardDepth, kind));
 

@@ -220,6 +220,16 @@ the edge down); nothing new goes on the wire (`ManualDrive.Vertical` exists).*
 | **CE-13063** | ui | VT-12 Space → `Vertical` for a man on foot (the station; the gamepad A too); VT-15 the HUD hint and the climb drawn in the map |
 | **CE-13064** | unreal-ig | the climb-out and drop-in drawn (a clip or a blend from the replicated stance and z) for a player and an AI alike |
 
+### 9a. AS BUILT — VT-14, the slot rescue (backend `2026-12-21`)
+
+| | as built |
+|---|---|
+| the rule | `CarKinematicsSystem.FinishMove`: a PERSON's step that would drop him more than `SlotDropM` (0.25 m) inside a V to below its boards puts him on the NEAREST BOARD POINT instead (`FightingPositions.TryBoardPoint`: across the line, 0.15 m inside the boards' edge, at `BoardZ`). Loops only, on a drop only |
+| 📐 why | behaviors' [NOTE](../../blueprints/batches/NOTE_Behaviors_To_Backend_Men_Under_The_Boards.md), measured live on `front-trench-occupy`: a man who climbed in (the AI climb, DESIGN_Link_Traversal CE-3720) stepped 0.1 m off the 1 m boards' edge — a 0.48 m drop, inside the ledge rule's `MaxStepDown` (1 m) — and stood on the V's floor (z 0.02) for good. With the rule: on the boards (z 0.5), the same two men. 📐 Their posts are ON the zig-zag line (0.03 m); the drop was at 0.50 m out — the boards' edge at a bend (VT-19's case) |
+| rail | `LinkTraversalTests.VT14_APointInTheSlot_HasItsNearestBoardPoint_APointOutsideTheVNone` (red-proved: the lateral clamp out). ⚠ The WALK is proven live only: in the rail's fixture the navmesh keeps a man on the boards (CE-2304), so a walker rail passed with the rule out — a vacuous rail, removed |
+| ⏳ still open | CE-13065 (§10): the boards reach the walls, so the slot no longer exists; VT-14 stays as the safety net (VT-19) |
+| ⛔ not built yet | VT-12 / VT-13 (the player's Space at the lip, walking over the edge drops in) — DESIGN_Link_Traversal CE-3726, waits on ui's CE-13063 |
+
 ## 10. The boards reach the walls — no slot, the trench as narrow as before *(user `2026-12-18`, R-4418)*
 
 > 🔒 User: *"The unreal likely mentioned also widening the board. I told him not to because I thought it meant widening the width of the floor in the
@@ -246,6 +256,23 @@ board lies UNDER the wall's earth, with **0.3 m (at 0.7 m out) to 1.3 m (at 0.95
 | Unreal | the boards read as a floor wall to wall (unreal-ig draws whatever `PartsOf` lists — nothing changes on its side) |
 
 **Task:** **CE-13065** (backend) — VT-16…VT-18; with the visuals.
+
+#### 10a. ⏸ CE-13065 STOPPED `2026-12-21` (backend) — the wider slab covers the SIDE DUGOUT's steps; a decision is needed
+
+📐 **Built and measured** (then reverted — nothing of it is on `backend`): the slab derived per VT-16 (1.97 m), `OpenHalfWidth` = 0.625 for the climb
+links' board end (VT-18) and the slot rescue, on V trenches at five headings + a zig-zag, flat and rolling ground (the CE13056 rail's world):
+
+| check | result |
+|---|---|
+| ① no open slot — wherever the V's ground is below the boards' top, a board covers it | ✅ 0 slots |
+| ② no walkable navmesh where earth lies over the board | ✅ 0 vertices |
+| ③ every board-level walkable vertex ≥ 0.25 m from the wall's foot | ⚠ 11 of 221 closer — all at a trench's END or a zig-zag's CORNER (the 0.3 m erosion is one 0.3 m voxel: ± half a cell) |
+| ⛔ **the side dugout** (§11 / `UndergroundFeatures.SideDugout`, CE-3602 / CE-3705) | 🔴 **13 route rails red**: its first two steps are cut into the V's wall from 0.5 to 1.0 m out (floors 0.35 / 0.70 under the boards); the slab now reaches 0.98 m and lies OVER them — no route from the boards into the room |
+
+⇒ **§10 never met the side dugout.** ⭐ **Lean (for the user / terrain lane): the dugout's entry starts at the OPEN floor's edge (0.625) on a landing at
+the boards' level** — the slab already is that landing — and its steps go down beyond the slab's edge (0.98), inside the buried volume that already
+makes the earth air there; ⛔ not a slab notched per dugout (the board generator cannot see the dugout: a second feature would have to cut the first).
+⚠ It changes a built terrain-lane feature (its steps' positions), so it is not done silently. Until then **VT-14 (§9a) keeps men out of the slot.**
 
 ## 11. The side dugout — a chamber beside the trench, entered from its side *(user `2026-12-19`; CE-3590, as built)*
 
