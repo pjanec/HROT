@@ -586,6 +586,30 @@ namespace Fdp.Toolkit.Physics.Tests
 
         private static readonly Vector3 AlongX0 = new(-60f, 0f, 0.8f), AlongX1 = new(60f, 0f, 0.8f);   // through a tank's hull, low
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-13082</c> (Drone_War §14.3 DW-19; the handoff: "prove … the part met decides — measure, do not assume") — a drone's BURST lands on the part its flight line
+        /// met (<see cref="Fdp.Toolkit.Motion.DroneImpactSystem.PartMet"/>, the bullet's part rule): low on a tank's SIDE ⇒ its running gear; down onto the REAR deck ⇒ its engine;
+        /// down onto the FRONT deck ⇒ not the engine. 📐 Before, a burst named no part at all. 🔴 Red-proof: PartMet answering false ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13082_ADroneBurst_LandsOnThePartItMet_LowSideRunningGear_RearDeckEngine()
+        {
+            if (!_world.IsComponentTypeRegistered<SimTransform>()) _world.RegisterComponent<SimTransform>();
+            var tank = Body(Tank, health: 1000f);
+            _world.AddComponent(tank, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+            var size = VehicleBody.SizeOf(_world, tank, VehicleBody.Of(_world, tank)!);
+            var scratch = new BodyBox[VehicleBody.MaxBoxes];
+
+            Assert.True(Fdp.Toolkit.Motion.DroneImpactSystem.PartMet(_world, tank, new Vector3(0f, -size.Y * 0.5f, size.Z * 0.15f), new Vector3(0f, 20f, 0f), scratch, out var side));
+            Assert.Contains(side.Part, new[] { VehiclePart.RunningGearL, VehiclePart.RunningGearR });
+
+            Assert.True(Fdp.Toolkit.Motion.DroneImpactSystem.PartMet(_world, tank, new Vector3(-size.X * 0.4f, 0f, size.Z * 0.6f), new Vector3(0f, 0f, -20f), scratch, out var rear));
+            Assert.Equal(VehiclePart.Engine, rear.Part);
+
+            Assert.True(Fdp.Toolkit.Motion.DroneImpactSystem.PartMet(_world, tank, new Vector3(size.X * 0.4f, 0f, size.Z * 0.6f), new Vector3(0f, 0f, -20f), scratch, out var front));
+            Assert.NotEqual(VehiclePart.Engine, front.Part);
+        }
+
         private (BodyPartTest Test, BodyPartHitResult Hit) ShootTank(Entity tank, Quaternion rotation, Entity? turretPart = null)
         {
             var shape = VehicleBody.Of(_world, tank)!;

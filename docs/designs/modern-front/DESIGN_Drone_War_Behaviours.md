@@ -838,6 +838,16 @@ graph TD
 | 5 | **CE-13086** | behaviors | DW-23 / DW-25 the control model's reads in the play and the drone (link-loss policy, autonomy, recognition) | CE-13083, CE-13085 |
 | 6 | **CE-13087** | behaviors | the scenarios of §14.8 | CE-13082…13086, CE-13023 |
 
+### 14.9a AS BUILT — CE-13082 part 1: the burst lands on the part it met *(backend `2026-12-21`)*
+
+| | |
+|---|---|
+| 📐 measured first ("measure, do not assume") | a drone's burst published its `DetonationNotification` with **no part** (`DroneImpactSystem`, `HasBodyPart` unset) and the blast splits over parts only for a PERSON (`AreaEffectSystem` CE-3212) ⇒ **a drone never damaged a vehicle part** — a burst low on a tank's side took only the total |
+| the rule | `DroneImpactSystem.PartMet`: the drone's own flight line, 1.5 m before the contact point to 6 m into the body, through THE part rule a bullet uses (`BodyPartRay.TryHit`); the burst carries the part and the face ⇒ `DamageCalculationSystem` applies that zone, the Health owner adds it to `PartDamage` |
+| measured result | low on a tank's side ⇒ `RunningGearL/R`; down onto the rear deck ⇒ `Engine`; down onto the front deck ⇒ not the engine |
+| rails | `BodyPartDamageTests.CE13082_*` (the rule on a class-kit tank) · `DroneImpactSystemTests.CE13082_*` (the system: a low side run bursts on the running gear) — both red-proved |
+| ⏭ part 2 | the dive's BEARING, AIM PART and ARRIVAL TIME (`AirAttackNodes`, `AirAttackBehaviors.cs:777` aims at the hull's middle) |
+
 ### 14.10 Drones are a STOCK; a strike CREATES its group *(DW-27…DW-29, R-4424 — supersedes DW-21)*
 
 🔒 **User, `2026-12-20`:** *"How can we repeat the attack with another set of drones if no group is created per order? How do we create a new
