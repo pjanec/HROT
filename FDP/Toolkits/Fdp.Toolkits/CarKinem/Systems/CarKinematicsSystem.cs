@@ -83,6 +83,12 @@ namespace CarKinem.Systems
             _climbs = repo.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.LinkTraversal>();
             _stances = repo.IsComponentTypeRegistered<Hrot.MuscleCharacter.Animation.Components.StanceStatus>() && repo.IsComponentTypeRegistered<Hrot.MuscleCharacter.Animation.Components.StanceIntent>();
             _water = _terrainWorld != null ? Fdp.Toolkit.Terrain.TerrainWater.Of(_terrainWorld) : null;   // ⭐ CE-4695 (built once per surface list; read-only in the parallel update)
+            // ⭐ CE-13095 — a swimmer rides the water's surface: the sea state and the sim time, read once per tick (the parallel update only reads them)
+            if (_water is { Any: true })
+            {
+                _sea = Fdp.Toolkit.Terrain.SeaState.Of(Fdp.Toolkit.Weather.WeatherField.GlobalOf(repo, out _));
+                _seaTime = repo.HasSingleton<GlobalTime>() ? repo.GetSingleton<GlobalTime>().TotalTime : 0d;
+            }
             // ⭐ CE-1034 H1 (R-249) — an entity's runtime ground-clamping flag decides whether the movement model holds it to the
             //   surface; no flag = clamped, as before. Read once per tick: the parallel update only reads it.
             _clampFlags = repo.IsComponentTypeRegistered<Fdp.Modules.Geographic.Components.GroundClampingConfig>();
@@ -195,6 +201,8 @@ namespace CarKinem.Systems
         [ThreadStatic] private static Fdp.Core.Jobs.BatchContext? t_ctx;
         /// <summary>⭐ CE-4695 — the terrain's water (<see cref="Fdp.Toolkit.Terrain.TerrainWater"/>), taken with <see cref="_terrainWorld"/>.</summary>
         private Fdp.Toolkit.Terrain.TerrainWater? _water;
+        private Fdp.Toolkit.Terrain.SeaState _sea;   // ⭐ CE-13095
+        private double _seaTime;
         // ⭐ CE-4621 MC-2 — the surface-class grid and what it was built from (the terrain world, the road network's segment count)
         private Fdp.Toolkit.Terrain.SurfaceClassGrid? _surface;
         private Fdp.Toolkit.Terrain.TerrainWorld? _surfaceWorld;
@@ -1210,6 +1218,38 @@ namespace CarKinem.Systems
             float z = _terrain != null && Clamped(repo, entity)
                 ? (person ? _terrain.SurfaceZ(pos2D.X, pos2D.Y, tf.Position.Z) : _terrain.HullSurfaceZ(pos2D.X, pos2D.Y, tf.Position.Z))
                 : tf.Position.Z;
+            // ⭐⭐ CE-13095 (Water_And_Boats §5, NV-1) — A MAN OUT OF HIS DEPTH SWIMS (Swim.Deep): his step is held to swim speed, he rides the water's surface
+            //   (WaterSurface.HeightAt — the waves too), and his stance says so (Swimming — no weapon, the IG's swim clip). Shallower he wades on the bed as before.
+            //   ⛔ Entering is unchanged: CE-4695 below still keeps a walker from wading in from dry ground (he is in the water only where he was put, or thrown).
+            byte swimming = 0;
+            if (person && _terrainWorld != null && _water is { Any: true } swimWater && Fdp.Toolkit.Terrain.Swim.Deep(_terrainWorld, swimWater, pos2D))
+            {
+                var here = new Vector2(tf.Position.X, tf.Position.Y);
+                var step = pos2D - here;
+                float most = Fdp.Toolkit.Terrain.Swim.SpeedMps * dt;
+                if (step.LengthSquared() > most * most)
+                {
+                    pos2D = here + step * (most / step.Length());
+                    planar = Vector2.Normalize(step) * Fdp.Toolkit.Terrain.Swim.SpeedMps;
+                }
+                state.Speed = MathF.Min(state.Speed, Fdp.Toolkit.Terrain.Swim.SpeedMps);
+                float surface = Fdp.Toolkit.Terrain.WaterSurface.HeightAt(_terrainWorld, _sea, pos2D.X, pos2D.Y, _seaTime);
+                if (!float.IsNaN(surface)) { z = surface; swimming = 1; }
+            }
+            // ⭐ CE-13095 — and in water up to his depth he WADES (user: out of a boat onto a beach, or swimming in, he stands up and wades): on the bed, slowed
+            else if (person && _terrainWorld != null && _water is { Any: true } wadeWater && Fdp.Toolkit.Terrain.Swim.Wading(_terrainWorld, wadeWater, pos2D))
+            {
+                var here = new Vector2(tf.Position.X, tf.Position.Y);
+                var step = pos2D - here;
+                float most = Fdp.Toolkit.Terrain.Swim.WadeSpeedMps * dt;
+                if (step.LengthSquared() > most * most)
+                {
+                    pos2D = here + step * (most / step.Length());
+                    planar = Vector2.Normalize(step) * Fdp.Toolkit.Terrain.Swim.WadeSpeedMps;
+                    z = _terrain != null && Clamped(repo, entity) ? _terrain.SurfaceZ(pos2D.X, pos2D.Y, tf.Position.Z) : z;
+                }
+                state.Speed = MathF.Min(state.Speed, Fdp.Toolkit.Terrain.Swim.WadeSpeedMps);
+            }
             // ⭐ CE-3145 (R-247) — A PERSON NEVER STEPS OFF A LEDGE: standing on a floor, a step whose floor is more than
             //   HumanGait.MaxStepDown lower is not taken (he stays, stopped). Stairs and ramps descend in small steps, so they pass.
             //   📐 bt-window-duel: the path skirts House A's stairwell by 5 cm and a cut corner dropped A 3 m to the ground floor.
@@ -1262,14 +1302,24 @@ namespace CarKinem.Systems
             if (_terrainWorld != null && _water is { Any: true } water)
             {
                 var from = new Vector2(tf.Position.X, tf.Position.Y);
-                if (water.Contains(pos2D) && !water.Contains(from) && z <= _terrainWorld.GroundHeightAt(pos2D.X, pos2D.Y) + HumanGait.OnFloorTolerance
+                // ⭐ CE-3736 (§9d BW-3) — except a MAN whose move ENDS in the water: ordered to swim, or to board a boat — he wades in (the swim rule takes over)
+                bool ordered = person && water.Contains(new Vector2(nav.FinalDestination.X, nav.FinalDestination.Y));
+                if (!ordered && water.Contains(pos2D) && !water.Contains(from)
+                    && (swimming != 0 || z <= _terrainWorld.GroundHeightAt(pos2D.X, pos2D.Y) + HumanGait.OnFloorTolerance)   // ⭐ CE-3736 — a step that would make him SWIM counts too: his z is the surface then, not the bed (without it a man pushed off a deck into deep water swam away — CE-4695's case)
                     && !_terrainWorld.InVolume(new Vector3(pos2D.X, pos2D.Y, z)))   // ⭐ CE-3593 (A3) — a man inside a buried volume (a tunnel under the river) is under it, not wading into it
                 {
                     pos2D = from;
                     z = tf.Position.Z;
                     state.Speed = 0f;
                     planar = Vector2.Zero;
+                    swimming = 0;
                 }
+            }
+            // ⭐ CE-13095 — his stance says whether he swims (after the entry rule: a refused step leaves him dry)
+            if (person && _stances && repo.HasComponent<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(entity))
+            {
+                ref var stance = ref repo.GetComponentRW<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(entity);
+                if (stance.Swimming != swimming) stance.Swimming = swimming;
             }
             // ⭐ CE-2198 — A VEHICLE NEVER ENTERS A BUILDING: a step whose hull-height line crosses a CLOSED BARRIER (a building's wall, a
             //   closed door — R-252's meaning, never a geometry type), or that rises like a wall (steeper than VehicleMaxClimbSlope and

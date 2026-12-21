@@ -16,7 +16,8 @@ using Hrot.Map.Definitions.Behavior;
 namespace Hrot.AI.Behaviors.Brains
 {
     /// <summary>⭐ <c>CE-2312</c> (HQ-6) — what an HQ's asset is, for the answers.</summary>
-    public enum SupportAsset : byte { None = 0, AttackHelicopter = 1, StrikePlane = 2, Battery = 3, GroundUnit = 4, /** ⭐ CE-2442 D-2 — a unit with a TKB 116 clearer */ Engineers = 5 }
+    public enum SupportAsset : byte { None = 0, AttackHelicopter = 1, StrikePlane = 2, Battery = 3, GroundUnit = 4, /** ⭐ CE-2442 D-2 — a unit with a TKB 116 clearer */ Engineers = 5,
+        /** ⭐ CE-13023 (Drone_War §7 / §14 DW-26) — a DRONE HQ: a drone team (a unit whose roster holds a drone) or a type carrying Gen.DroneHq (the post) */ DroneHq = 6 }
 
     /// <summary>⭐ <c>CE-2312</c> (HQ-6) — the HQ's task: how near an air defence counts, and how long a reported one stays a threat.</summary>
     [StructLayout(LayoutKind.Sequential)]
@@ -26,6 +27,8 @@ namespace Hrot.AI.Behaviors.Brains
         public SimDuration AirDefenceFreshSeconds;
         /// <summary>⭐ <c>CE-4589</c> (HQ-11) — the roster slots held as the RESERVE (bit k = slot k): set ⇒ a Reinforce is answered only from them; 0 ⇒ any free ground unit.</summary>
         public int Reserve;
+        /// <summary>⭐ <c>CE-13023</c> (D-5) — the kill chain's delay: a FireSupport a drone HQ answers is struck this long after the HQ accepted it.</summary>
+        public SimDuration DroneStrikeDelaySeconds;
     }
 
     /// <summary>⭐ <c>CE-2312</c> — what the HQ keeps: the answers it gave, the air-defence strikes it ordered (a test / diagnostics probe).</summary>
@@ -45,6 +48,12 @@ namespace Hrot.AI.Behaviors.Brains
         public SimInstant EngSince;
         /// <summary>Engineer jobs started (a test / diagnostics probe).</summary>
         public int EngineerJobs;
+        /// <summary>⭐ <c>CE-13023</c> — ONE drone strike accepted and waiting out the kill chain's delay: 1 while pending; the point as reported; when it is due.</summary>
+        public byte DronePending;
+        public Vector3 DronePoint;
+        public SimInstant DroneDue;
+        /// <summary>Drone strikes ordered (a test / diagnostics probe).</summary>
+        public int DroneStrikes;
     }
 
     /// <summary>
@@ -52,12 +61,15 @@ namespace Hrot.AI.Behaviors.Brains
     /// — <c>SupportCommand</c>, the headquarters' task: its roster holds the platoons and the support ASSETS; it answers the requests in its
     /// picture with what is FREE (an asset still running the order this run gave it is busy — <see cref="CommandOrders.Busy"/>, or ordered within <see cref="OrderGraceSeconds"/>).
     /// <b>FireSupport</b>: an air defence reported near the point ⇒ a strike plane on it first and the request waits; else an attack
-    /// helicopter searches the point (<c>AirArmedSearch</c>), else a battery fires for effect on it. <b>Reinforce</b>: a free ground unit
+    /// helicopter searches the point (<c>AirArmedSearch</c>), else a DRONE HQ strikes it after the kill chain's delay (<c>CE-13023</c>), else a battery fires for effect on it. <b>Reinforce</b>: a free ground unit
     /// (not the requester) defends at the requester's point. Running for good. Nothing here reads another brain but the asset's busy state.
     /// </summary>
     public static class SupportCommandBehavior
     {
         public const float DefaultAirDefenceMetres = 2000f, DefaultAirDefenceFreshSeconds = 120f;
+        /// <summary>⭐ <c>CE-13023</c> (D-5) — the default kill-chain delay (s): the research's networked 2026 front (≤ 1 min); 🔒 user <c>2026-12-21</c>: <i>"shorten
+        /// the delay to under one minute max"</i>. A 2023 scenario states 180–300 (RESEARCH_Modern_Battlefield: 3–5 min).</summary>
+        public const float DefaultDroneStrikeDelaySeconds = 45f;
         /// <summary>The reinforcement's search radius at the point: a platoon, a squad (m).</summary>
         public const float PlatoonDefendMetres = 60f, SquadDefendMetres = 40f;
 
@@ -76,6 +88,7 @@ namespace Hrot.AI.Behaviors.Brains
                 AirDefenceMetres = authored.AirDefenceMetres > 0f ? authored.AirDefenceMetres : DefaultAirDefenceMetres,
                 AirDefenceFreshSeconds = authored.AirDefenceFreshSeconds > 0f ? authored.AirDefenceFreshSeconds : DefaultAirDefenceFreshSeconds,
                 Reserve = authored.Reserve,
+                DroneStrikeDelaySeconds = authored.DroneStrikeDelaySeconds > 0f ? authored.DroneStrikeDelaySeconds : DefaultDroneStrikeDelaySeconds,
             };
             block.State = default;
         }
@@ -115,7 +128,17 @@ namespace Hrot.AI.Behaviors.Brains
                 else
                 {
                     var heli = smoke ? Entity.Null : Free(world, self, SupportAsset.AttackHelicopter, Entity.Null);   // ⭐ CE-7025 — smoke is the guns' only
-                    var battery = heli.IsNull ? Free(world, self, SupportAsset.Battery, Entity.Null) : Entity.Null;
+                    // ⭐ CE-13023 (DW-26) — a drone HQ next, before the battery: ACCEPTED now, struck after the kill chain's delay (one pending at a time)
+                    bool drone = heli.IsNull && !smoke && ws.DronePending == 0 && !Free(world, self, SupportAsset.DroneHq, Entity.Null).IsNull;
+                    if (drone)
+                    {
+                        ws.DronePending = 1;
+                        ws.DronePoint = point;
+                        ws.DroneDue = now + p.DroneStrikeDelaySeconds;
+                        CommandPictureOps.Answered(world, self, fire);
+                        ws.Answered++;
+                    }
+                    var battery = heli.IsNull && !drone ? Free(world, self, SupportAsset.Battery, Entity.Null) : Entity.Null;
                     if (!heli.IsNull)
                         CommandOrders.Assign(world, self, heli, BehaviorNames.AirArmedSearch,
                             JsonSerializer.Serialize(new AirArmedSearchOrder { Location = point }, json), newOrder: true);
@@ -152,7 +175,30 @@ namespace Hrot.AI.Behaviors.Brains
                 }
             }
             Engineers(ref ws, self, world, now);   // ⭐ CE-2442 D-2
+            DroneStrike(ref ws, self, world, now);   // ⭐ CE-13023
             return NodeStatus.Running;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13023</c> (📄 docs/designs/modern-front/DESIGN_Drone_War_Behaviours.md §7, §14.10a) — the accepted drone strike, once its kill-chain delay
+        /// (D-5) has passed: the first free drone HQ is tasked on the point AS REPORTED (a target that moved or hid in the meantime is really lost). The
+        /// delay is the HQ's — the command post's authorisation — so no executor keeps a timer. A drone TEAM (a unit) is given its <c>DroneTeam</c> play
+        /// on the point (watch and strike there); any other drone HQ (the post) the neutral <c>Order.Strike</c> (<see cref="StrikeOrder"/>), which its
+        /// strike play (CE-13085) fulfils. None free when due ⇒ it waits.
+        /// </summary>
+        private static void DroneStrike(ref SupportCommandState ws, Entity self, EntityRepository world, SimInstant now)
+        {
+            if (ws.DronePending == 0 || now < ws.DroneDue) return;
+            var hq = Free(world, self, SupportAsset.DroneHq, Entity.Null);
+            if (hq.IsNull) return;
+            var json = Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed;
+            if (SquadManeuverRunner.IsUnit(world, hq))
+                CommandOrders.Assign(world, self, hq, BehaviorNames.DroneTeam,
+                    JsonSerializer.Serialize(new DroneTeamParamsJsonDto { Watch = ws.DronePoint, Strike = ws.DronePoint }, json), newOrder: true);
+            else
+                CommandOrders.Order(world, self, hq, nameof(OrderKind.Strike), JsonSerializer.Serialize(new StrikeOrder { Location = ws.DronePoint }, json), newOrder: true);
+            ws.DronePending = 0;
+            ws.DroneStrikes++;
         }
 
         /// <summary>
@@ -372,6 +418,8 @@ namespace Hrot.AI.Behaviors.Brains
         public static SupportAsset KindOf(EntityRepository world, Entity a)
         {
             if (SquadManeuverRunner.IsUnit(world, a) && EngineersAnswer.HasClearer(world, a)) return SupportAsset.Engineers;   // ⭐ CE-2442 D-2 — before GroundUnit
+            if (SquadManeuverRunner.IsUnit(world, a) && DroneTeamBehavior.IsDroneTeam(world, a)) return SupportAsset.DroneHq;   // ⭐ CE-13023 — before GroundUnit
+            if (CombatTkb.TryGetTemplate(world, a, out var hqType) && hqType.GetDescriptor<Fdp.Toolkit.Tkb.Domain.DroneHqDto>() != null) return SupportAsset.DroneHq;   // the post
             if (SquadManeuverRunner.IsUnit(world, a))
                 return world.HasComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>(a)
                        && world.GetComponentRO<Fdp.Toolkit.Replication.Components.TkbIdentity>(a).TkbType == Hrot.Map.Common.TkbEntityTypes.Unit_ArtilleryBattery
@@ -452,5 +500,10 @@ namespace Hrot.AI.Behaviors.Orders
         /// them. 0 = any free ground unit (as before).</summary>
         [System.Text.Json.Serialization.JsonPropertyName("Reserve")]
         public int Reserve;
+
+        /// <summary>⭐ <c>CE-13023</c> (D-5) — the kill chain's delay: a FireSupport a drone HQ answers is struck this long after the HQ accepted it (s).
+        /// 0 = 45 (a networked front); a 2023 front 180–300.</summary>
+        [System.Text.Json.Serialization.JsonPropertyName("DroneStrikeDelaySeconds")]
+        public float DroneStrikeDelaySeconds;
     }
 }

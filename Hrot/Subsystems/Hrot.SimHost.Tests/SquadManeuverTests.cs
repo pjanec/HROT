@@ -5212,6 +5212,53 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-13023</c> (📄 docs/designs/modern-front/DESIGN_Drone_War_Behaviours.md §7, §14.10a; DW-26) — the KILL CHAIN: the helicopter busy, a FireSupport
+        /// is ACCEPTED by the drone team (a unit whose roster holds a drone — before the battery) and struck only after the kill chain's delay (D-5,
+        /// default 45 s): nothing before it, then the team's <c>DroneTeam</c> play on the point AS REPORTED; the battery is never ordered. A second request
+        /// while one drone strike is pending goes to the battery. 🔴 Red-proofs: the drone-team class dropped ⇒ the battery takes the first; the delay
+        /// dropped ⇒ the team is ordered at once.
+        /// </summary>
+        [Fact]
+        public void CE13023_FireSupport_ADroneTeamStrikes_AfterTheKillChainsDelay_BeforeTheBattery()
+        {
+            var p = Headquarters();
+            Entity heli = p.S.Members[1], battery = p.S.Members[2], team = p.S.Members[3];
+            var repo = p.S.Repo;
+            var drone = repo.CreateEntity();   // the team's drone: an aircraft member
+            repo.AddComponent(drone, new Fdp.Toolkit.Motion.Locomotion { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.Rotorcraft });
+            var roster = repo.GetComponentRO<UnitRoster>(team);
+            UnitRoster.Add(ref roster, drone);
+            repo.SetComponent(team, roster);
+            Assert.Equal(SupportAsset.DroneHq, SupportCommandBehavior.KindOf(repo, team));
+            Running(p, heli, BehaviorNames.AirArmedSearch);   // the helicopter is out
+
+            var post = new Vector3(400f, 1500f, 0f);
+            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.FireSupport, post);
+            p.Ticks(4);
+            Assert.Equal(0, Requests(PictureOf(p, p.S.Commander)).Length);       // accepted
+            Assert.Equal(0, p.OrdersTo(team, BehaviorNames.DroneTeam));          // …but not yet struck
+            Assert.Equal(0, p.OrdersTo(battery, StrikeIntent));
+
+            p.S.Pause(3.0);
+            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.FireSupport, post + new Vector3(500f, 0f, 0f));
+            p.Ticks(4);
+            Assert.Equal(1, p.OrdersTo(battery, StrikeIntent));                  // one drone strike pending: the next goes to the guns
+            Running(p, battery, BehaviorNames.ArtilleryUnitStrike);
+
+            p.S.Pause(SupportCommandBehavior.DefaultDroneStrikeDelaySeconds - 10.0);
+            p.Ticks(4);
+            Assert.Equal(0, p.OrdersTo(team, BehaviorNames.DroneTeam));          // the kill chain still running
+
+            p.S.Pause(10.0);
+            p.Ticks(4);
+            Assert.Equal(1, p.OrdersTo(team, BehaviorNames.DroneTeam));
+            var order = System.Text.Json.JsonSerializer.Deserialize<DroneTeamParamsJsonDto>(
+                p.S.Orders.Last(o => o.Entity.Equals(team)).JsonParams, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed);
+            Assert.True(Vector3.Distance(order.Strike, post) < 1f, $"strikes {order.Strike}");
+            Assert.Equal(1, p.OrdersTo(battery, StrikeIntent));
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-5047</c> (Command Chain §8d, the Free/Busy gap; found on the Stechovice showcase) — an asset already on a FIRE MISSION it did
         /// not get from this HQ (the scenario's author gave the helicopter an attack) is not taken off it: the request goes to the battery. An asset
         /// on an authored PATROL (the plane's FollowRoute — uc-a10-zu23-dry, uc-urban-battle) is still the HQ's: the air-defence strike takes it.
