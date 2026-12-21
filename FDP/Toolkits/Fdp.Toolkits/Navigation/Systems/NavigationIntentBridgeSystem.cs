@@ -544,9 +544,13 @@ namespace Fdp.Toolkit.Navigation.Systems
 
         /// <summary>Infantry (no <see cref="VehicleState"/>) on a crowd host joins the crowd, targeted at the intent's
         /// destination. Returns false only when the crowd is not initialised yet (no navmesh baked) — retry next tick.</summary>
-        private bool JoinCrowd(EntityRepository repo, Entity entity, in NavigationIntent intent)
+        private bool JoinCrowd(EntityRepository repo, Entity entity, in NavigationIntent intent) => JoinCrowd(_dtCrowd, repo, entity, in intent);
+
+        /// <summary>⭐ <c>CE-3724</c> — the ONE crowd join (the bridge's, and a crowd agent's return to the crowd at a crossing's far end, <see cref="OffMeshLinkDetectionSystem"/>): registered at its
+        /// real position, targeted at the intent's destination, tagged <see cref="CrowdAgent"/>. No crowd, or a vehicle ⇒ nothing to join (true). False only when the crowd is not initialised yet.</summary>
+        public static bool JoinCrowd(IDtCrowdProvider? crowd, EntityRepository repo, Entity entity, in NavigationIntent intent)
         {
-            if (_dtCrowd == null || repo.HasComponent<VehicleState>(entity)) return true;
+            if (crowd == null || repo.HasComponent<VehicleState>(entity)) return true;
             var from = repo.HasComponent<SimTransform>(entity)
                 ? repo.GetComponent<SimTransform>(entity).Position
                 : WorldPoint.Zero;
@@ -557,7 +561,7 @@ namespace Fdp.Toolkit.Navigation.Systems
             float maxSpd = intent.TargetSpeed > 0f ? intent.TargetSpeed : 5f;
 
             // BATCH-26 / STR-D20: start the agent at its real position, or DtCrowd plans from (0,0,0).
-            bool registered = _dtCrowd.RegisterAgent(entity, new CrowdAgentParams
+            bool registered = crowd.RegisterAgent(entity, new CrowdAgentParams
             {
                 Radius           = radius,
                 Height           = profile.AgentHeight > 0f ? profile.AgentHeight : 1.8f,
@@ -566,7 +570,7 @@ namespace Fdp.Toolkit.Navigation.Systems
                 SeparationWeight = 2,
             }, from);
 
-            if (!registered && !_dtCrowd.TryGetAgentSnapshot(entity, out _))
+            if (!registered && !crowd.TryGetAgentSnapshot(entity, out _))
             {
                 // Crowd not initialised yet (no navmesh baked) — the caller retries every tick (STR-D21 F6).
                 Log.Debug("[BridgeReg] entity #{0} RegisterAgent deferred (crowd not initialized yet).", entity.Index);
@@ -574,7 +578,7 @@ namespace Fdp.Toolkit.Navigation.Systems
             }
 
             // Registered now, or already registered: (re)target it and tag it crowd-managed.
-            _dtCrowd.SetAgentTarget(entity, NavigationDestination.Of(repo, entity, intent));   // carries real Z (P3D-302); ⭐ CE-1035 Q0b
+            crowd.SetAgentTarget(entity, NavigationDestination.Of(repo, entity, intent));   // carries real Z (P3D-302); ⭐ CE-1035 Q0b
             if (!repo.HasComponent<CrowdAgent>(entity))
                 repo.AddComponent(entity, default(CrowdAgent));
             Log.Info("[BridgeReg] entity #{0} crowd target: radius={1:F2} maxSpd={2:F1} dest=({3:F1},{4:F1}) intent={5}",

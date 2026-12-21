@@ -1,0 +1,60 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - link traversal (DESIGN_Link_Traversal section 5). R-3130: realism rows strict, outcome rows do not block a behaviour change.",
+ "runFor": 70,
+ "golden": false,
+ "expect": [
+  {
+   "name": "(F1) his move to the roof ENDS (unreachable) - it is not still running after 55 s",
+   "never": {
+    "on": "task",
+    "who": "Blue Climber",
+    "is": "PersonMove"
+   },
+   "after": 55
+  },
+  {
+   "name": "(R1) Blue Climber never gets onto the roof (never above 6 m)",
+   "never": {
+    "on": "field",
+    "who": "Blue Climber",
+    "path": "SimTransform.Position.2",
+    "op": ">",
+    "value": 6.0
+   }
+  },
+  {
+   "name": "(R2) he never climbs - no ladder crossing once the ladder is gone",
+   "never": {
+    "on": "field",
+    "who": "Blue Climber",
+    "path": "LinkTraversal.Kind",
+    "op": "==",
+    "value": "Ladder"
+   },
+   "after": 10
+  },
+  {
+   "name": "(R3) Blue Climber never sinks below the ground (below 1.8 m)",
+   "never": {
+    "on": "field",
+    "who": "Blue Climber",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": 1.8
+   }
+  }
+ ],
+ "do": [
+  {
+   "name": "the ladder destroyed",
+   "at": 10,
+   "set": {
+    "who": "Ladder",
+    "component": "Health",
+    "patch": {
+     "Current": 0
+    }
+   }
+  }
+ ]
+}

@@ -617,6 +617,7 @@ public sealed class TerrainResidency
         internal CollapsedSolids? Solids;   // ⭐ CE-11116 — the solid buildings this bake swapped for their mounds
         internal MinefieldSet? Minefields;   // ⭐ CE-4624 MS-T3 — the minefields (and lanes) this bake stamped into its navmesh
         internal List<TerrainWalkable> Decks = new();   // ⭐ CE-4692 BL-5 — the laid bridges' decks this bake added
+        internal List<TerrainPlacedLadder> Ladders = new();   // ⭐ CE-3723 — the placed ladders this bake laid in
         /// <summary>
         /// ⭐ O-7 B (B-5) — where this bake differs from the last one committed on the same base (obstacle prisms, building damage, live-overlay parts): the rectangles a 3-D chunk rebuild must redo.
         /// Null = unknown (the first bake after a base change, or another bake in between) = everything. Set on every bake, whether or not this node bakes a navmesh.
@@ -684,8 +685,14 @@ public sealed class TerrainResidency
     /// <summary>⭐ <c>CE-11116</c> (R-11025) — and the view's COLLAPSED SOLID buildings swapped for their rubble mounds in the world (<see cref="TerrainObstacles.With(TerrainWorld, IReadOnlyList{TerrainPrism}, BuildingDamageTable?, CraterTable?, FelledTrees?, MinefieldSet?, IReadOnlyList{TerrainWalkable}?, CollapsedSolids?)"/>); the dirty region gains the box of every solid collapsed or standing again (a seek back).</summary>
     public ObstacleBake BakeObstacles(IReadOnlyList<TerrainPrism> obstacles, BuildingDamageTable? damage, LiveOverlayResult? overlay, CraterTable? craters, FelledTrees? trees, MinefieldSet? minefields,
                                       IReadOnlyList<TerrainWalkable>? decks, CollapsedSolids? solids)
+        => BakeObstacles(obstacles, damage, overlay, craters, trees, minefields, decks, solids, null);
+
+    /// <summary>⭐ <c>CE-3723</c> (DESIGN_Link_Traversal LT-12 B) — and the PLACED LADDERS laid into the world (<see cref="TerrainWorld.PlacedLadders"/>) on every node; the dirty region gains the place of every ladder added, moved or gone (its foot and its reach), so the incremental bake rebuilds the tiles that hold its link.</summary>
+    public ObstacleBake BakeObstacles(IReadOnlyList<TerrainPrism> obstacles, BuildingDamageTable? damage, LiveOverlayResult? overlay, CraterTable? craters, FelledTrees? trees, MinefieldSet? minefields,
+                                      IReadOnlyList<TerrainWalkable>? decks, CollapsedSolids? solids, IReadOnlyList<TerrainPlacedLadder>? ladders)
     {
         decks ??= System.Array.Empty<TerrainWalkable>();
+        ladders ??= System.Array.Empty<TerrainPlacedLadder>();
         if (!BakesDamage) { damage = null; minefields = null; }
         var sw = System.Diagnostics.Stopwatch.StartNew();
         var baseWorld = overlay?.Base ?? _baseWorld;
@@ -699,11 +706,12 @@ public sealed class TerrainResidency
         var damageNow = DamageHashes(terrain, damage);
         var dirty = DirtyRegions(obstacles, damageNow, terrain, baseVersion, parts, out bool diffed);
         Fdp.Core.LoadProgress.Report();   // ⭐ CE-3564 — a stage done (free unless a step-landing wait or a load watches)
-        if (diffed) { CraterDirt(craters, dirty); TreeDirt(trees, terrain, dirty); SolidDirt(solids, terrain, dirty); MinefieldDirt(minefields, dirty); DeckDirt(decks, dirty); }   // ⭐ CE-4591 (V-4), CE-4603, CE-4624, CE-4692
+        if (diffed) { CraterDirt(craters, dirty); TreeDirt(trees, terrain, dirty); SolidDirt(solids, terrain, dirty); MinefieldDirt(minefields, dirty); DeckDirt(decks, dirty); LadderDirt(ladders, dirty); }   // ⭐ CE-4591 (V-4), CE-4603, CE-4624, CE-4692, CE-3723
         bake.Decks = new List<TerrainWalkable>(decks);
+        bake.Ladders = new List<TerrainPlacedLadder>(ladders);
         bake.Prisms = new List<TerrainPrism>(obstacles); bake.Damage = damageNow; bake.Parts = parts; bake.Craters = craters; bake.Trees = trees; bake.Solids = solids; bake.Minefields = minefields;
         bake.Dirty = diffed ? dirty : null;
-        bake.World = Indexed(TerrainObstacles.With(terrain, obstacles, damage, craters, trees, minefields, decks, solids));   // ⭐ CE-3279 (a) — a derived world gets its own index
+        bake.World = Indexed(TerrainObstacles.With(terrain, obstacles, damage, craters, trees, minefields, decks, solids, ladders));   // ⭐ CE-3279 (a) — a derived world gets its own index
         Fdp.Core.LoadProgress.Report();   // ⭐ CE-3564 — a stage done (free unless a step-landing wait or a load watches)
         // ⭐⭐ CE-3569 — a terrain with NO world (flat ground, R-211: "no navmesh") gets no navmesh from its obstacles either. 📐 Measured (dv-lock-lost on berlin): a
         //   navmesh built over a world that holds ONLY the baked obstacles covers just their footprint, so every vehicle elsewhere planned nothing and stood still
@@ -740,7 +748,7 @@ public sealed class TerrainResidency
     public bool CommitObstacles(EntityRepository world, ObstacleBake bake)
     {
         if (bake.BaseVersion != BaseVersion) return false;
-        lock (_dirtyGate) { _lastPrisms = bake.Prisms; _lastDamage = bake.Damage; _lastParts = bake.Parts; _lastCraters = bake.Craters; _lastTrees = bake.Trees; _lastSolids = bake.Solids; _lastMinefields = bake.Minefields; _lastDecks = bake.Decks; _lastBakeBase = bake.BaseVersion; _committedSerial = bake.Navmesh != null ? bake.BakeSerial : -1; }   // ⭐ O-7 A — the next bake diffs against this one
+        lock (_dirtyGate) { _lastPrisms = bake.Prisms; _lastDamage = bake.Damage; _lastParts = bake.Parts; _lastCraters = bake.Craters; _lastTrees = bake.Trees; _lastSolids = bake.Solids; _lastMinefields = bake.Minefields; _lastDecks = bake.Decks; _lastLadders = bake.Ladders; _lastBakeBase = bake.BaseVersion; _committedSerial = bake.Navmesh != null ? bake.BakeSerial : -1; }   // ⭐ O-7 A — the next bake diffs against this one
         world.RegisterManagedComponent<TerrainWorld>();
         // ⭐ CE-4427 R-4 — a world that numbers its buildings / panels differently replaces the old one: every BuildingDamage entity is re-keyed to it BEFORE it is published (main thread, here)
         var replaced = world.HasSingletonManaged<TerrainWorld>() ? world.GetSingletonManaged<TerrainWorld>() : null;
@@ -789,6 +797,27 @@ public sealed class TerrainResidency
     /// ⭐ <c>CE-4692</c> BL-5 — adds to <paramref name="rects"/> the box (grown 1 m: the walkable's edge cells) of every deck walkable added, moved or gone since the last committed bake (old place and new):
     /// only the navmesh tiles under a laid or a fallen bridge rebake.
     /// </summary>
+    private List<TerrainPlacedLadder> _lastLadders = new();
+
+    /// <summary>
+    /// ⭐ <c>CE-3723</c> — adds to <paramref name="rects"/> the place of every placed ladder added, moved or gone since the last committed bake (old place and new): its foot and its top's place, grown by its reach —
+    /// the tiles that hold its link (a link lives in the tile of its start) rebake.
+    /// </summary>
+    internal void LadderDirt(IReadOnlyList<TerrainPlacedLadder> now, List<(System.Numerics.Vector2 Min, System.Numerics.Vector2 Max)> rects)
+    {
+        List<TerrainPlacedLadder> was;
+        lock (_dirtyGate) was = _lastLadders;
+        static (System.Numerics.Vector2, System.Numerics.Vector2) Box(TerrainPlacedLadder l)
+        {
+            var c = new System.Numerics.Vector2(l.At.X, l.At.Y); var g = new System.Numerics.Vector2(Fdp.Toolkit.Navigation.LadderLinks.StandOffM + 1f);
+            return (c - g, c + g);
+        }
+        var before = new HashSet<TerrainPlacedLadder>(was);
+        var after = new HashSet<TerrainPlacedLadder>(now);
+        foreach (var l in now) if (!before.Contains(l)) rects.Add(Box(l));
+        foreach (var l in was) if (!after.Contains(l)) rects.Add(Box(l));
+    }
+
     internal void DeckDirt(IReadOnlyList<TerrainWalkable> now, List<(System.Numerics.Vector2 Min, System.Numerics.Vector2 Max)> rects)
     {
         List<TerrainWalkable> was;

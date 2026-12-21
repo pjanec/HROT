@@ -2,7 +2,7 @@
 state: LIVE
 updated: 2026-12-20
 build-state: READY-TO-BUILD — LT-1…LT-12 APPROVED (user 2026-12-20: "approve all leans" · "approve template ladders and placed ladders"); tasks CE-3720…CE-3726 (§5)
-current-answer: §1 the concept · §2 classes · §3 the sequence · §3a modules · §4 decisions (approved) · §4a how a ladder is defined (LT-12, approved A + B) · §5 tasks and success conditions
+current-answer: §1 the concept · §2 classes · §3 the sequence · §3a modules · §4 decisions (approved; LT-7 decided UNIFY) · §4a how a ladder is defined (LT-12, approved A + B) · §5 tasks and success conditions · §5a–§5e as built (CE-3720…CE-3724)
 stale-below: nothing
 known-conflict: the V-trench design §9 VT-11 names the traversal `EarthworkClimb` (trench-only); this design generalises it — VT-11's behaviour is kept, its name is not
 related-designs:
@@ -10,6 +10,7 @@ related-designs:
   - ../modern-front/DESIGN_Earthworks_V_Trench.md — §4, §9 VT-11…VT-17: the trench climb (low, the brain's stance at the end) — the FIRST kind built on this
   - ../underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md — §7.6 lift links and the ride step: a later kind (Lift) on the same entry
   - ../animals/DESIGN_Animals.md — AB-6 jump links (JumpLinks, JumpModifier): the low-wall jump; today crossed inline by the barrier rule, no traversal time
+  - ../navig-2/Navigation_Design_v2_0.md — the live navigation design; its §11 points here for the traversal as built (reciprocal, CE-3724)
   - ../../../.dev/_DONE/navig-2/Navigation_Design_v2_0.md — §11 "discrete traversal": the off-mesh link kind on the waypoint, a clip per kind, Started / Ended events (the implemented intent this follows)
   - ../../blueprints/batches/NOTE_Behaviors_To_Backend_The_AI_Climb.md — behaviors' A1–A6: what the AI needs from the first kind
 -->
@@ -118,6 +119,7 @@ composed nowhere — it is not this design's producer.*
 | **LT-5** | interruption | ⭐ only his going down ends it (he stays where he is and falls by the ground rule); a new order waits for the end | an order aborting mid-climb (left hanging on a wall) |
 | **LT-6** | brain-visible events | ⭐ the walker publishes the existing `OffMeshTraversalStarted/Ended` — the dormant events get their live producer | new events (two of one) |
 | **LT-7** | the old crowd detector | ⭐ leave it, file a row to unify or retire it (it serves the crowd-agent path only) | delete now (unreferenced is not unintentional — navig-2 §11 designed it) |
+| | ✅ **DECIDED `2026-12-21` (user: *"decide whether to merge … or retire, prefer unified solution"*): UNIFY** — R-1070 keeps the crowd provider as a seam, so its crossing joins the ONE crossing (§5e) | | ⛔ retire: would remove the link handling of a kept seam |
 | **LT-8** | across nodes / replay | ⭐ the component is recorded and REPLICATED (Muscle group): the IG / map draw the crossing from its kind and progress | presentation guessing from the position alone (a climb looks like a teleporting z) |
 | **LT-9** | the player | ⭐ the same traversal: Space within reach of a link's start (any family whose far end is higher, or a ladder) begins it (V-trench VT-12); walking over a trench edge begins the down one (VT-13) | a player-only climb |
 | **LT-10** | lifts | ⭐ same entry and component, a `Phase` (wait / enter / ride / exit) instead of a timed path — built with stage D | a separate lift-ride mechanism |
@@ -221,5 +223,58 @@ play the brain opens it per move (behaviors' CE-13040; ⛔ never a per-man defau
 | rails | `TunnelTests.CE3722_*` ×3: ① ③ the shaft's volume reaches the ground, air in it and earth beside it, no wall into it, its far wall, ONE ladder at the asked points, a line up the shaft sees the sky and one up from the tunnel the earth · ② a person's path out of a closed tunnel climbs the ladder; without the permission no way out · the two refusals |
 | gates | red-proved by 4 compiling mutations (the shaft not added · 1 m short of the ground · the tunnel walled into it · no ladder); the Terrain suite 859 / 0; the picker's catalogue / name rails 21 / 0 (including CE-3721's two templates); `ug-tunnel-under-river` PASS |
 | scenario | `lt-tunnel-shaft-exit` ✅ (out on the ground at 30 s) — a man inside a closed tunnel ordered onto the ground beyond its shaft. 📌 Its first draft (an entry PIT) let him walk out over the pit's 45° bank and along the surface — the R1 row caught it; the shaft is now the only way out |
+
+### 5d. AS BUILT — CE-3723, placed ladders (backend `2026-12-20`)
+
+```mermaid
+graph TD
+  E[a Ladder entity: TKB 8827, StaticObstacle kind Ladder] -->|CollectPrisms, a bake starts| L[TerrainPlacedLadder: at the wall, yaw, reach, entity]
+  L -->|BakeObstacles ... ladders; LadderDirt marks its tiles| W[TerrainWorld.PlacedLadders]
+  W --> LL[LadderLinks.For + TryPlaced: the top FOUND]
+  T[TerrainBuilding.Ladders - templates, shafts] --> LL
+  LL --> NAV[navmesh link, flag Ladder]
+  W -->|PlacedLadderGone: its entity gone?| CK[CarKinematicsSystem.TryBeginClimb]
+```
+*What it shows: a placed ladder reaches the ONE link builder through the obstacle bake (the bridge's path), and the walker reads the same committed list to refuse a ladder already taken away.*
+
+| | as built |
+|---|---|
+| the type | `ObstacleKind.Ladder` = 2; TKB `Ladder` (`TkbEntityTypes.Obstacle_Ladder` = **8827**, measured free on every branch; DIS `5.1.0.5.201`): Length 0.5, Width 0.6, **Height = its reach, 7 m**, timber, 100 hp (destructible by the obstacle blast law) — ⚠ design values. No movement collider (`ObstacleTkbTranslator`: only a SOLID obstacle gets one); never a road blocker (`RoadBlockage`: only a SOLID one) |
+| the entity | on the WALL LINE at the ladder's foot; its heading the way the climber faces (toward the wall) |
+| the bake | `StaticObstacleBakeSystem.CollectPrisms` gathers it into a `TerrainPlacedLadder` list (never a prism) → `TerrainResidency.BakeObstacles(…, ladders)` → `TerrainObstacles.With(…, ladders)` sets `TerrainWorld.PlacedLadders`; `LadderDirt` marks ±1.6 m round each ladder added / moved / gone, so the incremental bake rebuilds the tiles that hold its link |
+| the top FOUND | `LadderLinks.TryPlaced`: the foot 0.6 m out on the surface there; the top 0.6 m beyond the wall on the highest surface within the reach (`SurfaceZ` with the reach as the hint), at least 1 m over the foot (`MinRiseM`), and stepped onto OVER the wall or through an opening (`StepOverM` 1.2 m: nothing in the way at that height). 📐 Found by the rail: without the over-the-wall test a 3 m ladder on a blank wall linked to the first floor BEHIND it |
+| taken away | destroyed (Health 0 ⇒ the obstacle-removal path) or deleted ⇒ the next bake has no link; until it commits, `CarKinematicsSystem.PlacedLadderGone` (the committed list + the entity table) stops anyone STARTING up it — the move waits at the foot, the watchdog re-plans on the rebaked world. ⚠ A man already ON it finishes his climb (no fall) |
+| rails | `LadderTests.CE3723_*` (the link and its found top; a short ladder reaches nothing; no ladder, no way up · a ladder taken away is not climbed, a standing one is) · `StaticObstacleBakeTests.CE3723_APlacedLadder_IsBakedIncrementally_AndClimbable_UntilItIsGone` · the catalogue snapshot (8827) |
+| gates | Traffic 101 / 0; red-proved by 6 compiling mutations (placed ladders not read · the reach not checked · the over-the-wall test dropped · `LadderDirt` left out · the walker not asking · the bake not gathering); the Toolkits movement / navigation / terrain / behaviour / combat suites under the parallel checks 3248 / 3250 (the two reds: `PersonHandsTests.CE3248_AThrow` = CE-3485, pre-existing; `PathfindingSolverSystemTests.CE11076` a time budget, green alone); SimHost obstacle / bridge / embark / overlay 117 / 0; catalogue + picker 77 / 0; `bl-assault-crossing`, `bl-placed-bridge`, `bl-blow-the-bridge`, the ladder and shaft scenarios PASS |
+| scenarios | `lt-placed-ladder` ✅ (on the roof at 21 s) · `lt-ladder-removed` ✅ (Order.Move from 34 m; the ladder destroyed at 10 s on his way: the move ends, never on the roof, never climbs) — red-proved: without the destroy he climbs at 23 s and is on the roof at 32 s. 📌 Its first draft ordered `MoveToLocation` (the blueprint MoveTo node's deliberately 2-D contract, `CgfNodes.cs:85`): he walked to the ground under the roof and every row passed vacuously — the red-proof caught it |
+| ui | [NOTE_Backend_To_Ui_Placed_Ladders](../../blueprints/batches/NOTE_Backend_To_Ui_Placed_Ladders.md): a wall-snapping placement, and the drawing (with CE-3725) |
+
+### 5e. AS BUILT — CE-3724, the crowd path on the one crossing (backend `2026-12-21`)
+
+```mermaid
+sequenceDiagram
+  participant D as OffMeshLinkDetectionSystem
+  participant L as LinkTraversals
+  participant C as IDtCrowdProvider
+  participant B as NavigationIntentBridgeSystem.JoinCrowd
+  Note over D: a crowd agent within StartReachM of a climb / ladder link
+  D->>L: IsMansCrossing(kind), Begin(kind, here, far end)
+  D->>C: UnregisterAgent, remove CrowdAgent, phase AwaitingTraversal, Started
+  loop every tick (phase AwaitingTraversal + LinkTraversal)
+    D->>L: Advance(ref crossing, dt) - the walker's own step
+  end
+  D->>B: at the far end - remove the crossing, Ended(success), phase Following, rejoin
+  B->>C: RegisterAgent at the far end, SetAgentTarget(destination)
+```
+*What it shows: the crowd path and the walker now share the begin test, the step and the profile; the only crowd-specific parts are letting go of the agent and taking it back.*
+
+| | as built |
+|---|---|
+| the decision | LT-7 ⇒ **UNIFY** (user `2026-12-21`). 📐 Measured first: the crowd path is composed by no production host today (`SimHostCoreLogicPack.cs:138` builds the bridge without a crowd ⇒ `JoinCrowd` returns at once; its host was the Stride editor, retired), but R-1070 KEEPS the crowd provider as a general seam ⇒ its crossing must be the real one. ⚠ And the old detector's resume was an EMPTY handler (`HandleMontageEndedEvents`): a crowd agent reaching any link froze for good |
+| shared now | `LinkTraversals.IsMansCrossing` (climb, ladder — a Jump is the animals') · `LinkTraversals.Advance` (one tick: time, position, facing; `CarKinematicsSystem.StepClimb` uses it) · `NavigationIntentBridgeSystem.JoinCrowd(crowd, repo, entity, intent)` (the bridge's join, now static: the crowd agent rejoins at the far end the same way it joined) |
+| the detector | begins at `StartReachM` (the walker's 0.6 m), not 3 m ahead; only a man's crossing; steps every crowd crossing (phase `AwaitingTraversal` + a `LinkTraversal` — the walker never sets that phase); a man down on it stays where he is, `Ended.Success = 0` (LT-5) |
+| rails | `OffMeshLinkDetectionSystemTests` rewritten ×7 (no link · short of it · begins and the crowd lets go · stepped by the walker's rule to the far end and rejoins · a Jump is not a man's · a man down · two at once) · `S4_OffMeshJumpAcrossTests` on a ladder; red-proved by 5 compiling mutations |
+| gates | the Toolkits movement / navigation / terrain suites under the parallel checks 1760 / 0; `lt-trench-climb-out`, `lt-ladder-roof`, `lt-placed-ladder` PASS (the walker's step now `Advance`) |
+| ⛔ superseded | the pause 3 m before ANY non-walk waypoint and the montage wait (DD-Tests-Nav §4.1's rows) |
 
 ⛔ HISTORY — the first build order (before the tasks): ① core + Climb · ② Ladder · ③ the player's Space · ④ replication · ⑤ Lift and Vault — folded into the table above.

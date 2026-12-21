@@ -2225,6 +2225,9 @@ namespace Hrot.Map.Definitions.Tkb
             //   a light car stays as it is). A host whose smaller catalogue lacks a type skips it.
             RegisterObstacle(tkbDb, "Wreck", TkbEntityTypes.Obstacle_Wreck, 6.5f, 3.4f, 2.4f, "car-body", maxHealth: 600f);
             RegisterBridges(tkbDb);   // ⭐ CE-4692 BL-1
+            // ⭐ CE-3723 (DESIGN_Link_Traversal LT-12 B) — the PLACED LADDER: Length 0.5 m (off the wall), Width 0.6 m, Height = its REACH 7 m (an assault / builder's extension ladder
+            //   reaches a two-storey eave); timber; destructible (100 hp: a grenade at its foot takes it away — the obstacle blast law). ⚠ Design values, not sourced.
+            tkbDb.Register(LadderTemplate());
             foreach (long heavy in new[] { TkbEntityTypes.Tank_M1Abrams, TkbEntityTypes.Tank_T72, TkbEntityTypes.IFV_Bradley })
                 if (tkbDb.TryGetByType(heavy, out var vehicle) && vehicle.GetDescriptor<Fdp.Toolkit.Tkb.Domain.WreckObstacleDto>() == null)
                     vehicle.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.WreckObstacleDto { ObstacleType = TkbEntityTypes.Obstacle_Wreck });
@@ -2242,6 +2245,17 @@ namespace Hrot.Map.Definitions.Tkb
             //   ESTIMATE, said — a laid floating span's ObstacleShape is its river's width, BL-20). The deck heights stay terrain's.
             RegisterBridge(tkbDb, "Assault bridge",  TkbEntityTypes.Obstacle_AssaultBridge,  26f,  4f,   1.2f, maxHealth: 600f);
             RegisterBridge(tkbDb, "Floating bridge", TkbEntityTypes.Obstacle_FloatingBridge, 100f, 4.5f, 0.6f, maxHealth: 600f);
+        }
+
+        private static TkbTemplate LadderTemplate()
+        {
+            var t = new TkbTemplate("Ladder", TkbEntityTypes.Obstacle_Ladder);
+            t.DisType = Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Obstacle_Ladder);
+            t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.StaticObstacleDto
+            {
+                Length = 0.5f, Width = 0.6f, Height = 7f, Material = "timber", MaxHealth = 100f, Kind = Fdp.Toolkit.Terrain.ObstacleKind.Ladder,
+            });
+            return t;
         }
 
         private static void RegisterBridge(TkbDatabase tkbDb, string name, long type, float span, float width, float deckHeight, float maxHealth)

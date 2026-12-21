@@ -113,4 +113,12 @@ namespace Fdp.Toolkit.Terrain
     /// starts from) and where he steps off at its TOP (0.6 m in over the roof edge / the floor beyond); the heights are the floors' (the link builder asks the surface there).
     /// </summary>
     public sealed record TerrainLadder(Vector3 Bottom, Vector3 Top);
+
+    /// <summary>
+    /// ⭐ <c>CE-3723</c> (📄 docs/designs/motion-models/DESIGN_Link_Traversal.md LT-12 B) — a PLACED ladder: a scenario entity (<see cref="ObstacleKind.Ladder"/>) leaning on a wall. <paramref name="At"/> = where it
+    /// meets the wall line on the ground, <paramref name="Yaw"/> = the way the climber faces (rad, about +Z from +X), <paramref name="Reach"/> = how high it reaches over its foot (m),
+    /// <paramref name="Entity"/> = the ladder entity. Its TOP is FOUND at bake time (<see cref="Fdp.Toolkit.Navigation.LadderLinks"/>): the highest surface within its reach 0.6 m beyond the wall —
+    /// so the same ladder works against any wall, and against a wall too tall for it there is no link.
+    /// </summary>
+    public sealed record TerrainPlacedLadder(Vector3 At, float Yaw, float Reach, Fdp.Core.Entity Entity);
 }

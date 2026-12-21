@@ -1,0 +1,114 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "city-battle",
+  "description": "What: a man climbs a PLACED LADDER (a scenario entity, TKB Ladder) leaning on a house's wall onto its roof (CE-3723; docs/designs/motion-models/DESIGN_Link_Traversal.md LT-12 B). On city-battle's open ground (2.0 m) a house-2f (10 x 8 m, two storeys of 3 m, a flat roof at 8.0 m, no stair to the roof) stands at (700, 40); a ladder entity stands against its east wall at (710, 44), its reach 7 m - its top is FOUND on the roof. Blue Climber, on the ground east of it at (716, 44), is ordered (Order.Move) to the roof's middle (705, 44, 8.0). Judge: (F1) he reaches the roof's middle - within 1 m - before 40 s, (F1b) above 7.5 m at the end; (R1) he is upright on the ladder; (R2) he never sinks below the ground. (That he cannot fire on it is the rail PersonCarrierTests.CE3721_AManOnALadder_CannotFire_HisHandsAreBusy.)"
+ },
+ "entities": {
+  "f3723000-0000-4000-8000-000000000001": {
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "TerrainFeature": {
+    "Kind": 1,
+    "Template": "house-2f",
+    "HeadingDeg": 0,
+    "Pad": 0,
+    "Seed": 372301
+   },
+   "SimTransform": {
+    "Position": [
+     700,
+     40,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EntityInfo": {
+    "Name": "House",
+    "ForceId": "Neutral"
+   }
+  },
+  "f3723000-0000-4000-8000-000000000002": {
+   "TkbIdentity": {
+    "TkbType": 8827
+   },
+   "SimTransform": {
+    "Position": [
+     710,
+     44,
+     2.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     1,
+     0
+    ]
+   },
+   "EntityInfo": {
+    "Name": "Ladder",
+    "ForceId": "Neutral"
+   }
+  },
+  "f3723000-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     716,
+     44,
+     2.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Climber",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "f3723000-0000-4000-8000-000000000912",
+       "executingEngine": "",
+       "behaviorName": "Order.Move",
+       "behaviorParams": {
+        "Location": [
+         705,
+         44,
+         8.0
+        ],
+        "Speed": 1.5,
+        "ArrivalRadius": 0,
+        "RoadUse": "Unspecified",
+        "Lights": "Unset"
+       },
+       "triggers": []
+      }
+     ]
+    }
+   }
+  }
+ }
+}

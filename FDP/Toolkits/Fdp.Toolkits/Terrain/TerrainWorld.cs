@@ -1069,6 +1069,9 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>The buried volumes (one per storey whose space reaches under the ground); empty ⇒ every query below is the plain ground's, with no extra work.</summary>
         public IReadOnlyList<BuriedVolume> Buried { get; init; } = Array.Empty<BuriedVolume>();
 
+        /// <summary>⭐ <c>CE-3723</c> (LT-12 B) — the PLACED ladders (ladder entities), laid in by the obstacle bake (<see cref="TerrainObstacles.With(TerrainWorld, IReadOnlyList{TerrainPrism}, BuildingDamageTable?, CraterTable?, FelledTrees?, MinefieldSet?, IReadOnlyList{TerrainWalkable}?, CollapsedSolids?, IReadOnlyList{TerrainPlacedLadder}?)"/>); the navmesh's <see cref="Fdp.Toolkit.Navigation.LadderLinks"/> reads them beside the buildings' ladders.</summary>
+        public IReadOnlyList<TerrainPlacedLadder> PlacedLadders { get; init; } = Array.Empty<TerrainPlacedLadder>();
+
         /// <summary>⭐ Is <paramref name="p"/> inside some buried volume (its space — NOT earth though the ground lies above it)? No allocation.</summary>
         public bool InVolume(Vector3 p)
         {
