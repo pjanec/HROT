@@ -506,10 +506,10 @@ realism row R2 above keeps it. ⭐ And a SEATED man is not swimming: the walker 
 | **W3b over the side** | **CE-3735** | backend | BW-1 / BW-2 the `OverSide` crossing (down) and a Surface vessel's exit into the water, shore side | CE-13095 |
 | | **CE-3736** | backend | BW-3 an Embark order on a vessel may enter the water; from the water to a land point: straight to the nearest walkable bank, then the path | CE-13095 |
 | | **CE-3737** | backend | BW-1 / BW-4 aboard from the water: to the hull's side, `OverSide` up, a seat | CE-3735, CE-3736 |
-| | **CE-3738** | backend | BW-4 the deck: aboard a framed vessel standing (with W5) | CE-3737, CE-13097 |
+| | **CE-3738** | backend | BW-4 the deck: aboard a framed vessel standing (with W5) | CE-3737, CE-3747 (the deck) |
 | | **CE-3739** | backend | the four §9d scenarios and their cues (⚠ rows) | the stage each needs |
 | **W4 sinking** | **CE-13096** | backend | NV-10 flooding, the settle to the bed, the carry down, men to the water | CE-13094, CE-13095 |
-| **W5 landing craft** | **CE-13097** | backend | NV-11 a framed landing craft with a bow ramp (a door + a ramp link); a vehicle drives off a deck over it | CE-13094, underground stage C/E, link traversal |
+| **W5 landing craft** | **CE-13097** → ⭐ broken down into **CE-3745…CE-3761** ([DESIGN_Vehicles_With_Decks](DESIGN_Vehicles_With_Decks.md) §5) | backend | NV-11 the landing craft as a VEHICLE WITH A DECK (a ship is still a ship): the deck layout, riders, the ramp as a shaped opening, hits on the merged shell, damage inside by parts, the magazine, a jeep off | CE-13094 |
 | **W6 ship to shore** | **CE-13098** | backend | NV-12 launch / recover a craft from a ship's frame | CE-13097, underground §7.9 |
 | **W7 behaviours** | **CE-13099** | behaviors | NV-13 `BoatCrew` (MoveBoat, Beach, PullBack, Launch, Recover) | CE-13094 |
 | | **CE-13100** | behaviors | NV-13 `AmphibiousLanding` play; a man in the water goes to the nearest way out | CE-13097, CE-13099, CE-13095 |
