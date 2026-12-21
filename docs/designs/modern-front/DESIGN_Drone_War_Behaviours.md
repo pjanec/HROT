@@ -788,6 +788,50 @@ frame), `DroneStationTests` (the whole station / pilot suite on the new split), 
 **Scenarios (unchanged, §13.7):** `front-drone-house-look` and `front-drone-house-radio` (backend's rows: enters by the open door · ≥ 3 rooms on 2 storeys ·
 never passes a closed door, a wall or an intact pane · the radio drone loses its link inside, the fibre one does not).
 
+#### 13.10 AS BUILT — CE-13078, the drone in a house (behaviors `2026-12-21`)
+
+```mermaid
+classDiagram
+  class DroneClearBuildingBehavior { <<NEW behaviour, Uav>> Survey · Enter · Look · Strike · Exit · Down }
+  class RoomOrder { <<existing, extended>> Next(answer, building, states, from, way, flyer) }
+  class SurveyPortal { <<existing, +Flyable>> }
+  class WorldSurveySolve { <<existing>> Flyable = IndoorFlight.Passable }
+  class IndoorFlight { <<existing, CE-13076>> Passable · Plan }
+  class LocomotionMoveTo { <<existing, +indoors>> Issue(..., indoors) }
+  class MoveToExecutor { <<existing>> BackendForce FlyerIndoors ⇒ NavigationMode.FlyIndoors }
+  class DroneTargets { <<existing>> Pick — the dive's target priority }
+  DroneClearBuildingBehavior ..> RoomOrder : flyer = true
+  RoomOrder ..> SurveyPortal : Flyable
+  WorldSurveySolve ..> IndoorFlight : the ONE passability rule
+  DroneClearBuildingBehavior ..> LocomotionMoveTo : a room's look point, indoors
+  LocomotionMoveTo ..> MoveToExecutor
+  DroneClearBuildingBehavior ..> DroneTargets : an enemy inside the house
+```
+
+*What the picture shows that prose hid: the flyer's "may I pass it" lives ONCE, in the muscle's `IndoorFlight.Passable`, and reaches the brain only as
+the survey's `Flyable` — the brain's room walk never reasons about panes or door states itself; and the indoor move is the SAME MoveTo action with a
+backend choice, so its status, owner stamps and journal are the ordinary ones.*
+
+| as built | why / deviation |
+|---|---|
+| `SurveyPortal.Flyable` (WorldSurveySolve: `IndoorFlight.Passable(world, doors, p)`; a breach portal true) | ⛔ not a second rule in the brain: the brain never reads the walls (R-2037) and the window's pane is the muscle's fact |
+| `RoomOrder.Next(…, flyer: true)` — the ways are the `Flyable` ones (a paneless or broken window, an open door, a gap, a stair, a breach); the first room may be any storey | DW-15: ONE walk; the squad's call is unchanged (`flyer` defaults false) |
+| `DroneClearBuilding` (Uav): survey round the point (site `0x13078001`) → the building nearest it, its extent (the rooms' corners) → for each room the walk picks, `LocomotionMoveTo.Issue(…, indoors: true)` to its LOOK POINT (the room's middle, 1.5 m over its floor, from the survey) → a 3 s hover (the camera fills its memory: the observer chain reports it, as `DroneRecon`) → the next; none left ⇒ back to where it began, indoors ⇒ Success. A move that fails (no way now) marks the room Blocked | §13.4. ⚠ Deviation: no separate Approach stage — the indoor flight plans "over the roof first when it comes from outside" (§13.9a) |
+| strike (an armed drone — `DetonatesOnImpact` — unless `LookOnly`): in Enter or Look, `DroneTargets.Pick` over the house's extent ⇒ fly INDOORS at the man (1 m over his feet, re-aimed every 0.5 s) — the impact arm bursts it on him | ⚠ deviation from §13.3's `AirAttackNodes` Dive: a dive climbs to 60 m first, which indoors is a ceiling. The pick is the dive's own (target priority, CE-13034 improves both) |
+| down: battery out, a jammer's bubble, or `RadioLink.Lost` (only a drone that HAS one — `RadioLinks.Read` reports a missing one as lost) ⇒ down where it is | CE-13077: the brain reads the radio, never computes it |
+| `NavigationBackend.FlyerIndoors` (5) on `MoveToParams.BackendForce` → `MoveToExecutor` writes `FlyIndoors` and sends backend 0 on | ⚠ named `FlyerIndoors`: the DDS IDL rejects a second `Indoor` (as §13.9a's `FlyIndoors`) |
+| rails: `DroneClearBuildingTests` ×3 (the walk: a flyer takes the paneless window, not the shut door · a recon looks into both rooms indoors and comes back out · a strike FPV flies indoors at the enemy inside, not the one outside) · `WorldSurveySolveTests.CE3249_TheBuildingSurvey_…` (Flyable: locked door no, destroyed yes, glazed windows no, stair yes) | live: CE-13080's scenarios |
+
+⭐ **As built `2026-12-21` (behaviors, CE-13079) — drone first, then the squad:**
+
+| | as built |
+|---|---|
+| `ClearBuildingPlay.DroneLooks` (before the survey) | a live AIRCRAFT member (`Locomotions.IsAircraft`) of the squad ⇒ `CommandOrders.Assign` it `DroneClearBuilding` (look only) on the building, after 5 s; the men are ordered `Stay` (`OrderFor`) until it ends (Success, Failure, or 180 s) — then the drill begins. No drone ⇒ unchanged |
+| the first room | `Begin` with nothing cleared yet: `RoomOrder.Next(…, prefer)` ranks first a room the squad's pool knows a hostile in (`RoomSuspicion` HostileKnown) — the drone's report reaches the pool as any observer's; nothing reported ⇒ the nearest, as before |
+| the drill counts men only | `RoomDrill.InDrill` and the squad centre skip an aircraft member — 📌 measured: counted as a man, the drone left the stack short and the clear failed |
+| ⚠ a drone with no HQ has NO link | CE-13077: `RadioLinkSystem` gives every drone a `RadioLink`, and one with no station (no `DroneHqLink`, no device) is `Lost` ⇒ `DroneClearBuilding` goes down at once. ⇒ a scenario's indoor drone names its drone-team post (`DroneHqLink`) — the realistic case (every drone has an operator) |
+| rails | `SquadManeuverTests.CE13079_ASquadWithADrone_SendsItInFirst_AndHoldsOutsideUntilItIsDone` · `DroneClearBuildingTests.CE13079_TheRoomWalk_TakesAPreferredRoomFirst` |
+
 ## 14. Coordinated drone strikes — the drone HQ, piloted today, autonomous swarms tomorrow *(R-4423, user `2026-12-20`)*
 
 🔒 **User, `2026-12-20`:** *"Can a drone immobilize a vehicle by attacking his wheels or tracks? … How do drones choose the type of attack against

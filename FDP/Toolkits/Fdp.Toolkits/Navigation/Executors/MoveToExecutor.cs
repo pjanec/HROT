@@ -61,6 +61,8 @@ namespace Fdp.Toolkit.Navigation.Executors
             intent.Mode             = NavigationMode.PathToPoint;   // CE-3026 — a MoveTo FINDS A PATH (the vehicle side plans)
             // ⭐ AQ93 R-4023 — "in traffic": SUMO drives it on its own roads; the result (Arrived) comes back the same way.
             if (NavigationConstants.RoadUseOf(p.Flags) is RoadUse.InTraffic or RoadUse.InTrafficPriority) intent.Mode = NavigationMode.Traffic;   // ⭐ CE-9000 — the escort too
+            bool indoors = p.BackendForce == (byte)NavigationBackend.FlyerIndoors;   // ⭐ CE-13078 — a flyer's move inside buildings (CE-13076)
+            if (indoors) intent.Mode = NavigationMode.FlyIndoors;
             intent.FinalDestination = p.Destination;   // raw Cartesian copy — no geo conversion
             intent.RouteEntityId    = 0;   // ⭐ Q94 C — a plain point: never a door (or route) left from an earlier move
             intent.TargetSpeed      = p.Speed;
@@ -72,7 +74,7 @@ namespace Fdp.Toolkit.Navigation.Executors
             intent.LayerMask        = p.LayerMask != 0 ? p.LayerMask : OwnProfileMask(world, entity);   // CE-3026 — the vehicle side plans on what the Brain asked for
             //   ⭐ CE-3733 — none asked ⇒ the man's OWN authored profile (NavAgentProfile, e.g. a scenario opening the climb): it lives where the scenario lives (the brain) and is not
             //   replicated, so on a split cluster the planner (SimHost) never saw it — 📐 lt-trench-climb-out: FailedUnreachable at 2.5 s. On the intent it travels to whoever plans.
-            intent.BackendForce     = p.BackendForce;
+            intent.BackendForce     = indoors ? (byte)0 : p.BackendForce;
             intent.ReplanTimeBudget = 0f;  // no time limit by default; set post-enter if needed
             world.SetComponent(entity, intent);
             return intent.IntentId;

@@ -7142,6 +7142,45 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-13079</c> (📄 Drone War §13.5, DW-18 — drone first, then the squad) — a squad that has a drone among its members sends it into the
+        /// house first (<c>DroneClearBuilding</c>, look only, at the building's point) and holds OUTSIDE while the drone is busy with it — no door is
+        /// breached; once the drone's order is done the squad clears the house as before, and the drone is never given another order (it Stays).
+        /// ✅ Red-proof (mutant): the wait dropped (<c>DroneLooks</c> false) ⇒ the front door is breached while the drone still looks ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13079_ASquadWithADrone_SendsItInFirst_AndHoldsOutsideUntilItIsDone()
+        {
+            var s = HouseSquad();
+            var drone = s.Members[5];
+            s.Repo.AddComponent(drone, new Fdp.Toolkit.Motion.Locomotion { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.Rotorcraft });
+            var opts = Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed;
+            AssignTacticalIntentEvent? look = null;
+            for (int t = 0; t < 60 && look == null; t++)
+            {
+                s.Tick();
+                look = s.Orders.FirstOrDefault(o => o.Entity.Equals(drone) && o.IntentId == BehaviorNames.DroneClearBuilding);
+            }
+            Assert.NotNull(look);
+            var order = System.Text.Json.JsonSerializer.Deserialize<DroneClearBuildingOrder>(look!.JsonParams, opts);
+            Assert.True(order.LookOnly);
+            Assert.Equal(new Vector3(3f, 9f, 0f), (Vector3)order.Location);
+
+            // the drone is busy with the look: 30 s, and nobody goes in
+            s.Repo.AddComponent(drone, new BehaviorState { ActiveBehaviorHash = 1, Origin = BehaviorOrigin.Superior });
+            int before = s.Orders.Count;
+            for (int t = 0; t < (int)(30 / 0.016); t++) s.Tick();
+            Assert.DoesNotContain(s.Orders.Skip(before), o => o.IntentId == BehaviorNames.BreachDoor);
+            Assert.DoesNotContain(Progress(s), r => r.Kind == Fdp.Toolkit.Squad.Command.ProgressKind.RoomClear);
+
+            // done: the squad goes in and clears the house; the drone is left to its own order
+            s.Repo.SetComponent(drone, new BehaviorState());
+            int droneOrders = s.Orders.Count(o => o.Entity.Equals(drone));
+            var (done, result) = Obey(s, 90, new List<(string, Entity)>());
+            Assert.True(done && result == Fbt.NodeStatus.Success, $"the building ends: done {done}, {result}");
+            Assert.Equal(droneOrders, s.Orders.Count(o => o.Entity.Equals(drone)));
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-2259</c> BC-3 (CB-58) — the side door stays locked: after 12 s PROGRESS RoomBlocked for the side room, and the squad goes on
         /// — the upstairs room is still cleared, then BuildingClear and success; the side room is never reported clear. ✅ Red-proof: the
         /// blocked branch failing the play (BC-1's single-room rule) ⇒ the run fails.
