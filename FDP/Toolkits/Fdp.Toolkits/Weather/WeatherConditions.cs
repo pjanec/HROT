@@ -114,6 +114,14 @@ namespace Fdp.Toolkit.Weather
         /// <c>max(0, now − Since)</c>.</summary>
         public SimInstant Since;
 
+        /// <summary>⭐⭐ <c>CE-13093</c> (NV-3 / NV-4, 📄 docs/designs/naval/DESIGN_Water_And_Boats.md §3a; APPENDED, on the wire — <c>EntityWeather.WaveHeight</c>) — the
+        /// SEA STATE: the significant wave height, m (crest to trough; 0 = flat water, the default). Read through <see cref="Fdp.Toolkit.Terrain.SeaState.Of"/>.</summary>
+        public float WaveHeightM;
+        /// <summary>⭐ <c>CE-13093</c> — the waves' period, s (0 ⇒ a period that suits the height, <see cref="Fdp.Toolkit.Terrain.SeaState"/>).</summary>
+        public float WavePeriodS;
+        /// <summary>⭐ <c>CE-13093</c> — the direction the waves come FROM, compass degrees (0 = from the north).</summary>
+        public float WaveFromDeg;
+
         /// <summary>
         /// The built-in weather (C-3, the default World Environment, and what a world without one reads): an ISA day — 15 °C, 6.5 K/km,
         /// 1013.25 hPa, 60 % humidity, CALM, a few cumulus at 1500 m, 20 km visibility, no fog, no precipitation. ⭐ Calm on purpose: the

@@ -132,6 +132,8 @@ public class ImporterTests : IDisposable
             double x = info.OriginX + c * info.CellSize - input.Manifest.MinX, y = info.OriginY + r * info.CellSize - input.Manifest.MinY;
             // ⭐ CE-4403 (P-1) — a house's PAD cuts the ground under it and its skirt (≤ 3 m deep, ≤ 4.5 m wide): those posts are the pad rails' to check
             if (world.Buildings.Any(b => b.Footprint.Length > 2 && BreachRule.DistanceToFootprint(b.Footprint, new Vector2((float)x, (float)y)) < 5f)) continue;
+            // ⭐ CE-13092 — the water's BED is carved under a water polygon: those posts are the bed rails' (WaterBedImportTests) to check
+            if (Fdp.Toolkit.Terrain.TerrainWater.Of(world).Contains(new Vector2((float)x, (float)y))) continue;
             Assert.Equal(z[r * info.Cols + c], world.Height!.Sample((float)x, (float)y), 2);
             compared++;
         }

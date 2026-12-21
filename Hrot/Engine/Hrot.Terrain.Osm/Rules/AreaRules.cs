@@ -140,6 +140,9 @@ public static class WaterRules
             double width = BuildingRules.ParseNumber(OsmTags.Get(line.Tags, "width")) is double w && w > 0 ? w : (line.Tags["waterway"] == "canal" ? 8.0 : 10.0);
             Add("river", Polygons.Buffer(line.Points, width));
         }
+        // ⭐⭐ CE-13092 (NV-7) — the SEA, assembled from natural=coastline (land on the left; the sea's level is 0 m, the import's rule)
+        var sea = CoastlineRules.Sea(model, bounds);
+        if (sea.Count > 0) Add("sea", sea);
         var result = new List<AreaDraft>();
         foreach (var (kind, regions) in byKind)
         {

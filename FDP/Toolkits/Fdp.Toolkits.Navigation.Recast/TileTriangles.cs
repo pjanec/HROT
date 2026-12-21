@@ -117,3 +117,70 @@ public sealed class TerrainTileTriangles : ITileTriangles
         }
     }
 }
+
+/// <summary>
+/// ⭐⭐ <c>CE-13092</c> (NV-8, 📄 docs/designs/naval/DESIGN_Water_And_Boats.md §3a) — the BOATS' bake geometry: the water's SURFACE (each body at its still level,
+/// <see cref="TerrainWater.LevelOf(TerrainWorld, TerrainSurface)"/>) wherever the water is at least <see cref="DraughtM"/> deep (<see cref="TerrainWater.DepthAt"/>) — a
+/// <see cref="CellMetres"/> grid on the world's origin, one quad per wet cell, in the grid's one fixed order (a tile's content never depends on how it is asked for).
+/// ⛔ Never the ground: the ground mesh cuts the water out, so a <see cref="NavLayerMask.Naval"/> layer baked from it had nothing to float on.
+/// </summary>
+public sealed class WaterTileTriangles : ITileTriangles
+{
+    /// <summary>The grid's cell (m) — fine enough for a 15 m wide river to keep a channel after the Naval layer's 1 m erosion.</summary>
+    public const float CellMetres = 2f;
+
+    private readonly TerrainWorld _world;
+    private readonly TerrainWater _water;
+
+    /// <summary>The least depth a cell keeps (m) — the draught of the hulls this layer serves.</summary>
+    public float DraughtM { get; }
+
+    public WaterTileTriangles(TerrainWorld world, float draughtM)
+    {
+        _world = world ?? throw new ArgumentNullException(nameof(world));
+        _water = TerrainWater.Of(world);
+        DraughtM = draughtM;
+    }
+
+    public bool TryGetBounds(out RcVec3f min, out RcVec3f max)
+    {
+        min = max = default;
+        if (!_water.Any) return false;
+        float x0 = float.MaxValue, y0 = float.MaxValue, x1 = float.MinValue, y1 = float.MinValue, lo = float.MaxValue, hi = float.MinValue;
+        foreach (var s in _world.Surfaces)
+        {
+            if (s.Type != TerrainSurfaceType.Water || s.Polygon.Length < 3) continue;
+            float level = TerrainWater.LevelOf(_world, s);
+            if (!float.IsFinite(level)) continue;
+            x0 = MathF.Min(x0, s.Min.X); y0 = MathF.Min(y0, s.Min.Y); x1 = MathF.Max(x1, s.Max.X); y1 = MathF.Max(y1, s.Max.Y);
+            lo = MathF.Min(lo, level); hi = MathF.Max(hi, level);
+        }
+        if (x0 > x1) return false;
+        min = new RcVec3f(x0, lo - 1f, y0);
+        max = new RcVec3f(x1, hi + 1f, y1);
+        return true;
+    }
+
+    public void Gather(float x0, float z0, float x1, float z1, List<float> verts, List<int> indices)
+    {
+        int c0 = (int)MathF.Floor(x0 / CellMetres), c1 = (int)MathF.Ceiling(x1 / CellMetres);
+        int r0 = (int)MathF.Floor(z0 / CellMetres), r1 = (int)MathF.Ceiling(z1 / CellMetres);
+        for (int r = r0; r < r1; r++)
+            for (int c = c0; c < c1; c++)
+            {
+                float ax = c * CellMetres, ay = r * CellMetres, bx = ax + CellMetres, by = ay + CellMetres;
+                var centre = new Vector2(ax + CellMetres * 0.5f, ay + CellMetres * 0.5f);
+                if (_water.At(centre) is not { } body) continue;
+                if (_water.DepthAt(_world, centre) < DraughtM) continue;
+                float level = TerrainWater.LevelOf(_world, body);
+                int b = verts.Count / 3;
+                // Recast space (x east, y up, z north); wound as TerrainTileTriangles leaves its triangles (up-facing)
+                verts.Add(ax); verts.Add(level); verts.Add(ay);
+                verts.Add(bx); verts.Add(level); verts.Add(ay);
+                verts.Add(bx); verts.Add(level); verts.Add(by);
+                verts.Add(ax); verts.Add(level); verts.Add(by);
+                indices.Add(b); indices.Add(b + 2); indices.Add(b + 1);
+                indices.Add(b); indices.Add(b + 3); indices.Add(b + 2);
+            }
+    }
+}

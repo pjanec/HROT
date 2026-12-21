@@ -862,6 +862,13 @@ namespace Hrot.NED.Descriptors
 
         /// <summary>⭐ CE-4662 (thermal drivers TD-8) — the sim time the current weather began, SECONDS (APPENDED, R-169).</summary>
         public double Since;
+
+        /// <summary>⭐ CE-13093 (DESIGN_Water_And_Boats §3a; APPENDED, R-169) — the sea state: the significant wave height, m (0 = flat).</summary>
+        public float WaveHeight;
+        /// <summary>⭐ CE-13093 — the waves' period, SECONDS (0 = one that suits the height).</summary>
+        public float WavePeriod;
+        /// <summary>⭐ CE-13093 — the direction the waves come FROM, RADIANS (compass: 0 = from the north, clockwise — AQ107 I).</summary>
+        public float WaveFrom;
     }
 
     // ⭐ WL-1b (CE-1049) — a turret's pose (its part child's TurretPose), published by the node owning dtTurretPose (the Muscle) and
