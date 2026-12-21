@@ -156,6 +156,22 @@ building"* (`CarrySystem` — H-2 only USES `Aboard`, it adds no carry)
 | ⚠ **glass** | a frame's window panes never crack (`Piece = -1` is skipped, `BallisticsSystem.cs:471`) — a bus window is then an open hole or a glazed one that never breaks; panes need the frame-keyed pane table (C5's family) | ⏳ C5 / B4 |
 | **seated passengers in such a vehicle** | ⭐ lean: once a type has a layout, its seated men are placed IN it and the walls decide who is seen and hit (the cabin's exposure flag stops applying) — one rule for a man in a seat and a man standing next to him | ⏳ decide at B2 |
 
+## 3b. Windows, doors, seats — what a vehicle with a layout reuses *(user, `2026-12-21`)*
+
+🔒 **User:** *"the windows of a building can break today, cant they be 'merged' with the bus windows? For usual personal cars no change is necessary … trucks
+with closed cargo space or train cars (both closed or open) or cargo planes could reuse the building inside including the door concept. Maybe just the ramp
+door is something new? Do we have a fixed in-vehicle location of a seated passenger? … can seated passenger fire from the vehicle using his own weapon? Can we
+turn seated passenger into freely-moving one and back and is it worth the effort?"*
+
+| question | measured | ⭐ lean |
+|---|---|---|
+| **windows** | a building's panes crack and shatter by their index in the WORLD's pane table (`TerrainWorld.cs:365` `PaneLeaves`, `AreaEffectSystem.cs:576-604`); a frame's pane crossing has no index (`Piece = -1`) and is skipped (`BallisticsSystem.cs:471`) | ✅ the SAME pane state, keyed (frame entity, pane index) — the C5 keying (CE-3609) applied to panes; no second glass mechanism |
+| **cars** | a car has a body kit, seats, openings — no room to stand | ✅ unchanged; a layout is only for types with space (trucks with a cargo box, buses, train cars, cargo aircraft, boats) |
+| **doors** | the vehicle's doors / ramps are `VehicleOpenings` (state, replicated 243, drawn by the IG); a building's doors are `DoorState` entities (C5 plans them for frames) | ⭐ **ONE state per door**: a template door that IS a vehicle opening names its opening id, and its open state is READ from `VehicleOpenings` (no second door entity); doors the vehicle does not declare (a ship's cabin doors) are C5's `DoorState`. ⭐ The RAMP is then only a door whose leaf swings DOWN to become a floor — the one new thing (H-7's piece) |
+| **seat place** | ⚠ an ordinary passenger is placed at the vehicle's REFERENCE POINT (`EmbarkedStateSystem.cs:184`); only a weapon STATION or a FIRING seat stands at its declared place (`:176-181, :251`). The TKB declares every seat's place (`CarrierDefDto.Seats` x, y, z, pose — `NedTkbCatalog.cs:2316`); the IG draws by those | ✅ for a type with a layout, EVERY seat stands at its declared place (the station formula) — the walls then decide who is seen and hit (§3a last row) |
+| **firing from a seat** | only a FIRING seat (CE-4621: a pillion, a pickup bed — with an arc) or a station keeps `CanShoot`; an ordinary passenger loses it (`Embarkation.StrippedOn`); an enclosed passenger is hidden, and a penetrating hit on a soft skin hits ONE occupant by a 30 % roll (`EmbarkedStateSystem.cs:189-198`, CE-4622) | ⭐ with a layout the roll retires: the round meets the man where he sits; a seat by a window can be a firing seat (an arc through the window) — data, per type |
+| **seated ⇄ standing** | both exist: a seat (`IsEmbarkedTag`) and standing aboard (`Aboard`), carried by the ONE `CarrySystem` | ⭐ worth it ONLY for layout vehicles, after B1–B2: **stand up** = leave the seat, `Aboard` at the seat's place; **sit** = take a free seat. Gains: passengers drop to the floor / break for the door under fire, board through the door and walk to a seat, a bus that empties through its doors; ⛔ the reactions themselves are behaviours (behaviors lane) |
+
 ## 4. Claim table *(the leans rest on these)*
 
 | claim | code — how it IS | design — how it was MEANT |
