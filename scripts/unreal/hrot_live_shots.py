@@ -93,7 +93,7 @@ def shoot_cross():
         unreal.SystemLibrary.execute_console_command(gw(), f'HighResShot 1 filename="{path}"')
         S["pending"] = (path, time.time()); S["cross"].remove(c); log(f"{c['name']}: shot ({S['w'].person_look(c['pid'])[:80]})")
         return True
-    return bool(S.get("cross"))
+    return any(c["at"] is not None for c in S.get("cross") or [])   # only an ARMED crossing shot holds the timed ones back (a waiting one held "aboard" past the get-out)
 
 
 def shoot():
