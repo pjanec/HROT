@@ -924,6 +924,31 @@ namespace Hrot.Map.Common.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-13090</c> (Drone_War §14.11 DW-31) — the two LAUNCH PLATFORMS: the drone-launcher HMMWV (128, a crewed HMMWV with a brain) and the drone-carrier Black
+        /// Hawk (414, it FLIES), each a drone HQ with a stock of FPVs (6 / 4) and the AUTONOMOUS control model (no seats, the mission goes on, onboard recognition); the
+        /// post stays piloted. 🔴 Red-proof: the launcher's control model not added ⇒ it reads the post's default (Piloted) ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13090_TheLaunchPlatforms_AreAutonomousDroneHqsWithAStock()
+        {
+            var db = BuildDatabase();
+            Assert.Equal((128L, 414L), (TkbEntityTypes.Truck_DroneLauncher, TkbEntityTypes.Heli_UH60_DroneCarrier));   // permanent wire values
+            foreach (var (type, fpvs) in new[] { (TkbEntityTypes.Truck_DroneLauncher, 6), (TkbEntityTypes.Heli_UH60_DroneCarrier, 4) })
+            {
+                var t = db.GetByType(type)!;
+                Assert.NotNull(t.GetDescriptor<DroneHqDto>());
+                var c = t.GetDescriptor<DroneControlDto>()!;
+                Assert.Equal((DroneControlMode.Autonomous, 0, DroneLinkLossPolicy.Continue, DroneRecognition.Onboard), (c.Mode, c.Seats, c.OnLinkLost, c.Recognition));
+                var stock = t.GetDescriptor<DroneStockDto>()!;
+                Assert.Equal((TkbEntityTypes.Drone_Fpv, fpvs), (stock.Entries.Single().Type, stock.Entries.Single().Count));
+                Assert.NotNull(t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.BehaviorProfileDto>());   // a brain: it takes orders
+                Assert.Equal((byte)201, t.DisType.Extra);
+            }
+            Assert.NotNull(db.GetByType(TkbEntityTypes.Heli_UH60_DroneCarrier)!.GetDescriptor<FlightParamsDto>());   // it flies
+            Assert.Equal(DroneControlMode.Piloted, db.GetByType(TkbEntityTypes.Facility_DroneTeamPost)!.GetDescriptor<DroneControlDto>()!.Mode);
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-4617</c> (B-2, RS-1 / RS-3 / RV-2 / RV-15 / RV-17; docs/designs/air-attack/DESIGN_Radar_SAM.md §2a) — the radar SAM vehicle as
         /// the ids note fixed it: type 114, DIS 1.1.Russia.28.1, the class <c>AirDefenceVehicle</c> (the key ui maps to a 3-D family); ONE weapon
         /// — four ready missiles on turret 0, a salvo of two 2 s apart, no reload — whose round is the radar SAM missile (6050: radar seeker,

@@ -71,6 +71,10 @@ namespace Hrot.Map.Common
         public const long Boat_Cb90 = 125;
         public const long Boat_LandingCraft = 126;
         public const long Boat_Speed = 127;
+        /// <summary>⭐ <c>CE-13090</c> (docs/designs/modern-front/DESIGN_Drone_War_Behaviours.md §14.11 DW-31) — the DRONE LAUNCHER TRUCK: an HMMWV carrying a stock of
+        /// autonomous FPVs (<c>Gen.DroneStock</c>), released beside it when it stands. DIS 1.1.225.6.1.18 extra 201. ⛔ A permanent wire value (128 measured free on every
+        /// origin branch's TkbEntityTypes.cs, 2026-12-21).</summary>
+        public const long Truck_DroneLauncher = 128;
 
         // ⛔ PERMANENT WIRE VALUES. ⭐ CE-4623 AB-1 (docs/designs/animals/DESIGN_Animals.md §4a, R-4269) — the ANIMALS: 700…711 the species
         //   (TKB order = AnimalSpecies, the sound block's species index), 712 the domestic animal AREA. 700–799 measured free on every lane 2026-11-16.
@@ -384,6 +388,9 @@ namespace Hrot.Map.Common
         public const long Heli_AH64Flame = 412;
         /// <summary>SD-S6b (devices sec 3.13d D-118) - the A-10 with a GBU-12 Paveway II laser-guided bomb rack (munition 6074) in place of the Mk-82s; DIS 1.2.225.2.0.2 (specific 2).</summary>
         public const long Jet_AttackA10Gbu12 = 413;
+        /// <summary>⭐ <c>CE-13090</c> (Drone_War §14.11 DW-31) — the DRONE CARRIER HELICOPTER: the flying UH-60 (doors off) carrying a stock of autonomous FPVs it
+        /// releases IN FLIGHT, at its height and speed. DIS 1.2.225.21.2.1 extra 201. ⛔ A permanent wire value (414 measured free on every origin branch, 2026-12-21).</summary>
+        public const long Heli_UH60_DroneCarrier = 414;
 
         // Composite Units
         public const long Unit_TankPlatoon = 301;
