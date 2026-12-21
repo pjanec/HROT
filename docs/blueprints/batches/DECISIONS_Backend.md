@@ -22,7 +22,7 @@ framed building. The speedboat's five seats (driver + 4) already match its five 
 
 ## CE-13023 — the kill chain: what the HQ's FireSupport orders a drone asset to do, and where D-5's delay lives · `2026-12-21` · ✅ **DECIDED by the user: B**
 
-🔒 User, verbatim (`2026-12-21`): *"dont do anything which is already planned for retirement, so likely option B."* ⇒ B as leaned below; ⛔ nothing new built into the retiring `DroneTeam` / `DroneOperator` path beyond reading the neutral order.
+🔒 User, verbatim (`2026-12-21`): *"dont do anything which is already planned for retirement, so likely option B."* ⇒ B as leaned below; ⛔ nothing new built into the retiring `DroneTeam` / `DroneOperator` path beyond reading the neutral order. ⭐ **As built (§14.10a):** the delay is held by the HQ, not carried on a new order — no `DroneStrikeOrder` type; the post gets the existing neutral `StrikeOrder`; default 45 s (user: *"shorten the delay to under one minute max"*).
 
 **The question:** §7 (written `2026-12-17`) has the squad-style `DroneTeam` take the order, wait the scenario delay (D-5, 3–5 min) and have its OPERATOR launch; §14 (`2026-12-20`, R-4423/R-4424) folds `DroneTeam` / `DroneOperator` into the drone HQ's `DroneStrike` play and makes a strike CREATE its group from a stock (behaviors' CE-13085, backend's CE-13088). Building §7 now builds the path §14 retires.
 

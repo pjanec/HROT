@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-20
+updated: 2026-12-21 (§14.10a CE-13023 as built, backend)
 build-state: DESIGN — DW-1…DW-8 APPROVED (R-4408, user `2026-12-17`: "Agreed."); §12.1 the drone team post — DW-9…DW-12 APPROVED as ONE entity (R-4409, user: "The one block drone team post is approved. It should be one entity."); dispatched: backend CE-13023…CE-13027, behaviors CE-13028…CE-13034, unreal-ig CE-13035; not dispatched
-current-answer: §14.11 the proof — launch platforms and the autonomous swarm, built now, with its scenarios (DW-30, DW-31) · §14.10 drones as a stock, a strike group created per strike (DW-27…DW-29, supersedes DW-21) · §14 coordinated drone strikes, the drone HQ, piloted and autonomous swarms (R-4423) · §13 drones inside buildings + no dodge (R-4422) · §6.4 the one gate for every shot at an aircraft + the quadcopter reach (R-4420) · §6.3 a drone and a ground fight at once (R-4416) · §12 the drone team's position (targets for the drones) · §1 goal · §2 module diagram · §3 classes · §4 the behaviour catalogue · §5 the drones' state machines · §6 the soldier's · §7 the kill chain · §8 decisions · §9 perception and type data · §10 scenarios · §11 build order
+current-answer: §14.10a the kill chain as built (CE-13023) · §14.11 the proof — launch platforms and the autonomous swarm, built now, with its scenarios (DW-30, DW-31) · §14.10 drones as a stock, a strike group created per strike (DW-27…DW-29, supersedes DW-21) · §14 coordinated drone strikes, the drone HQ, piloted and autonomous swarms (R-4423) · §13 drones inside buildings + no dodge (R-4422) · §6.4 the one gate for every shot at an aircraft + the quadcopter reach (R-4420) · §6.3 a drone and a ground fight at once (R-4416) · §12 the drone team's position (targets for the drones) · §1 goal · §2 module diagram · §3 classes · §4 the behaviour catalogue · §5 the drones' state machines · §6 the soldier's · §7 the kill chain · §8 decisions · §9 perception and type data · §10 scenarios · §11 build order
 stale-below: nothing
 supersedes: IDEA_Drones_Hide_Spot_Fire.md (the idea, its independent review §8 and the user's revisions are folded in here)
 known-rot: §7's DroneTeam-takes-the-order path is superseded by §14 (CE-13023 decided B, 2026-12-21) · §6 assumed every shot at a drone goes through EngageAircraft / ShelterFromAir — measured `2026-12-20` (CE-13075) the firefight target lock fires at drones too, with no drone gate; §6.4 records it
@@ -338,6 +338,7 @@ sequenceDiagram
 ```
 *What it shows: the only new link is H→T — the drone team answering a request it already sits beside in the HQ's roster. The delay sits in the
 TEAM, so a target that moves or hides in those minutes is really lost (LOITER and LINGER exist for exactly that).*
+⛔ *SUPERSEDED in part by §14.10a (CE-13023, as built): the delay is held by the HQ (one timer, whoever executes), 45 s by default; the point is still the one reported, so the target is still really lost.*
 
 ## 8. Decisions — ✅ DW-1…DW-8 approved (R-4408; 🔒 user `2026-12-17`: *"Agreed."*)
 
@@ -924,6 +925,38 @@ sequenceDiagram
 | **CE-13088** (backend, NEW) | DW-27 `DroneStockDto` + the live `DroneStock`; DW-28 / DW-29 the launch: ONE creation of a strike group + N drones beside the HQ, the return of an unused drone to the stock, the group dissolved when it is empty — rails: two requests ⇒ two groups at once; replay holds both |
 | **CE-13085** (behaviors) | the HQ asks for a group per request (the `OneManCommand` pattern) and gives it `DroneStrike` once it exists; seats count across the HQ's groups |
 | **CE-13087** (behaviors) | + `front-two-strikes` — one post, two FireSupport requests ⇒ two groups strike two vehicles at once; the stock falls by the drones launched and rises by the ones that land unused |
+
+### 14.10a AS BUILT — CE-13023: the HQ's FireSupport tasks a drone HQ, after the kill chain's delay *(backend `2026-12-21`, option B)*
+
+🔒 User, `2026-12-21`: *"dont do anything which is already planned for retirement, so likely option B"* · *"shorten the delay to under one minute max to
+avoid the test scenarios running long"*.
+
+```mermaid
+sequenceDiagram
+  participant S as Staff - SPOT, FireSupport request (existing)
+  participant H as SupportCommand (HQ)
+  participant T as Drone HQ - a drone team (today) or the post
+  S->>H: FireSupport at P
+  Note over H: helicopter free? it searches P (unchanged)
+  H->>H: else a drone HQ free - ACCEPT: pending P, due = now + delay (D-5)
+  Note over H: a second request meanwhile goes to the battery
+  H->>T: at due - team: DroneTeam on P · post: the neutral Order.Strike on P
+  Note over T: a target that moved or hid since is really lost
+```
+
+*What it shows that prose hid: the delay is the HQ's — the command post's authorisation (RESEARCH §kill chain) — so no executor keeps a timer: today's
+`DroneTeam` and CE-13085's strike play take the order the same way, at the same time.*
+
+| design said | built | why |
+|---|---|---|
+| §7: "the delay sits in the TEAM"; DECISIONS lean B: a new neutral `DroneStrikeOrder { Point, NotBefore }` carrying the delay | ⛔ SUPERSEDED — the HQ holds the delay (one pending drone strike: point, due time) and orders at the due time; ⭐ no new order type: the post gets the existing neutral `StrikeOrder` (`Order.Strike`, which every receiver fulfils by its own play) | ONE timer instead of one per executor; the existing neutral order already is the "strike this point" message (shared, never duplicated). The point is still the one REPORTED, so a target that moved is lost — the design's intent kept |
+| D-5: 3–5 min default | **45 s** (`SupportCommandParamsJsonDto.DroneStrikeDelaySeconds`, 0 ⇒ 45) — a 2023 front states 180–300 | the user (above); RESEARCH: ≤ 1 min on a 2026 networked front |
+| DW-26: any drone HQ | `SupportAsset.DroneHq` = a UNIT whose roster holds a drone (the authored drone team — before `GroundUnit`) or a type carrying `Gen.DroneHq` (the post); answered after the helicopter, before the battery; smoke stays the guns' | the coordinator's ranking (NOTE CE-13023); one line in `Command` to change |
+| — | the team is given `DroneTeam` (watch and strike at P); ⚠ it then runs for good, so it is busy — one strike per team until the stock (CE-13088) | the retiring path gets only this call; CE-13085 replaces it |
+| — | ⏳ the POST's `Order.Strike` has no play until CE-13085 — it is refused (logged, the refusal reaches the HQ) | stated, not hidden |
+
+✅ Rail `SquadManeuverTests.CE13023_FireSupport_ADroneTeamStrikes_AfterTheKillChainsDelay_BeforeTheBattery` (accepted, not struck before the delay, the
+team ordered on the point after it, a second request to the battery).
 
 ### 14.11 Proving the architecture — launch platforms and an autonomous swarm, BUILT now *(DW-30, DW-31, R-4425)*
 

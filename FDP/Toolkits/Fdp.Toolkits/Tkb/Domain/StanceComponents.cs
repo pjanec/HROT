@@ -68,6 +68,11 @@ namespace Hrot.MuscleCharacter.Animation.Components
         /// LOGICAL stance (<see cref="LogicalStance"/>) sees him crouched. 0 otherwise. Sits in the padding after <see cref="Phase"/> (the struct stays 32 B); rides the wire in a byte of <c>DdsStanceStatus.Pad1</c>.</summary>
         public byte ProneBlocked;
 
+        /// <summary>⭐ <c>CE-13095</c> (Water_And_Boats §5, NV-1) — 1 while he SWIMS (out of his depth: <c>Swim.Deep</c>), written by the muscle's walker step; he moves at
+        /// swim speed on the water's surface and has no weapon. Sits in the last padding byte before <see cref="TransitionProgress"/> (the struct keeps its size);
+        /// rides the wire in <c>DdsStanceStatus.Swimming</c> (the former <c>Pad1</c>).</summary>
+        public byte Swimming;
+
         /// <summary>Progress of active transition blend (0.0 = start, 1.0 = complete).</summary>
         public float TransitionProgress;
 
