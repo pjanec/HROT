@@ -303,6 +303,10 @@ namespace Hrot.NED.Descriptors
         // ⭐ CE-13077 (docs/designs/modern-front/DESIGN_Drone_War_Behaviours.md §13.9b; 272 measured free on every origin branch 2026-12-21) — a drone's RADIO (RadioLink),
         //   the Muscle (the node that moves it, which models it: range, walls, the ground, jamming) → every node: the pilot's failsafe, the station and its OSD read it.
         dtRadioLink                   = 272,
+        // ⭐ CE-13088 (docs/designs/modern-front/DESIGN_Drone_War_Behaviours.md §14.10; 273 / 274 measured free on every origin branch 2026-12-21) — which drone HQ a drone
+        //   belongs to (DroneHqLink; its HQ's brain sets it at creation — the motion node's radio model needs the station) and a drone HQ's live stock (DroneStock), the Brain → every node.
+        dtDroneHqLink                 = 273,
+        dtDroneStock                  = 274,
         // etc., all known descriptor types here
     }
 

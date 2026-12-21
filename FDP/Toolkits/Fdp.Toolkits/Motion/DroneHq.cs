@@ -21,7 +21,7 @@ namespace Fdp.Toolkit.Motion
 
     /// <summary>
     /// ⭐⭐ <c>CE-13027</c> (§12.2) — THE drone-HQ rules, pure: where a drone's link ends (<see cref="StationOf"/> — the device flying it, else its HQ) and whether an HQ stands.
-    /// One station rule for the trainee's drone (<c>RemotePilotBehavior</c>) and an AI drone (<see cref="DroneLinkSystem"/>). Loops only, no allocation.
+    /// One station rule for the trainee's drone and an AI drone (both through <see cref="RadioLinkSystem"/>, CE-13077). Loops only, no allocation.
     /// </summary>
     public static class DroneHqs
     {
@@ -48,6 +48,29 @@ namespace Fdp.Toolkit.Motion
             if (!repo.IsComponentTypeRegistered<DroneHqLink>() || !repo.HasComponent<DroneHqLink>(drone)) return false;
             int nid = repo.GetComponentRO<DroneHqLink>(drone).Hq.Ref.NetworkId;
             return nid != 0 && HqOf(repo, drone).IsNull && !Fdp.Toolkit.Replication.Services.NetworkIdResolver.IsKnownDeadAnchor(repo, nid);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13088</c> (§12.2 slice ③, moved here from CE-13027; DroneHqDto.RepairSeconds) — may <paramref name="hq"/> launch now? It stands, and it is not damaged —
+        /// or it was first damaged at least <c>RepairSeconds</c> ago (the injury state's own time, <c>Health.StateSince</c>: a later hit does not restart it). A type with no
+        /// <see cref="Fdp.Toolkit.Tkb.Domain.DroneHqDto"/> (a launcher truck) launches while it stands.
+        /// </summary>
+        public static bool CanLaunch(EntityRepository w, Entity hq, double now, Fdp.Toolkit.Tkb.Domain.DroneHqDto? type)
+        {
+            if (!Stands(w, hq)) return false;
+            if (type == null || !w.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.Health>() || !w.HasComponent<Fdp.Toolkit.Combat.Components.Health>(hq)) return true;
+            ref readonly var h = ref w.GetComponentRO<Fdp.Toolkit.Combat.Components.Health>(hq);
+            return h.Current >= h.Max || now - h.StateSince >= type.RepairSeconds;
+        }
+
+        /// <summary>⭐ <c>CE-13088</c> — where <paramref name="hq"/>'s drones launch and land: <paramref name="forwardM"/> ahead of it on its heading, at its height.</summary>
+        public static Vector3 LaunchPointOf(EntityRepository w, Entity hq, float forwardM)
+        {
+            ref readonly var tf = ref w.GetComponentRO<SimTransform>(hq);
+            var fwd = Vector3.Transform(Vector3.UnitX, tf.Rotation);
+            fwd.Z = 0f;
+            if (fwd.LengthSquared() < 1e-6f) fwd = Vector3.UnitX; else fwd = Vector3.Normalize(fwd);
+            return tf.Position + fwd * forwardM;
         }
 
         public static (Entity Station, Vector3? At) StationOf(EntityRepository w, Entity drone)

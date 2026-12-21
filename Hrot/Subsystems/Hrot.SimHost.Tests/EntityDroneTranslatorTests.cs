@@ -37,6 +37,8 @@ namespace Hrot.SimHost.Tests
             w.RegisterComponent<RemoteControl>();
             w.RegisterComponent<DroneLink>();
             w.RegisterComponent<RadioLink>();   // ⭐ CE-13077
+            w.RegisterComponent<DroneHqLink>();  // ⭐ CE-13088
+            w.RegisterComponent<DroneStock>();   // ⭐ CE-13088
             w.RegisterComponent<DroneBattery>();
             w.RegisterComponent<FlightState>();
             w.RegisterComponent<AirframeCondition>();   // ⭐ CE-2509
@@ -59,12 +61,14 @@ namespace Hrot.SimHost.Tests
             w.AddComponent(drone, new DroneBattery { Remaining01 = 1f });
             w.AddComponent(drone, new FlightState { Airborne = 0, VerticalSpeed = 0f });
             // the descriptor owners, as the ownership grants make them: A owns the station's command, B the drone's link and battery, M the drone's flight state
-            w.SetManagedComponent(station, new DescriptorOwnership { Map = new Dictionary<long, int> { [OwnershipExtensions.PackKey((long)EDescriptorType.dtRemoteControl, 0)] = A } });
+            w.SetManagedComponent(station, new DescriptorOwnership { Map = new Dictionary<long, int> { [OwnershipExtensions.PackKey((long)EDescriptorType.dtRemoteControl, 0)] = A,
+                [OwnershipExtensions.PackKey((long)EDescriptorType.dtDroneStock, 0)] = A } });   // ⭐ CE-13088 — here the station stands in for a drone HQ
             w.SetManagedComponent(drone, new DescriptorOwnership
             {
                 Map = new Dictionary<long, int>
                 {
                     [OwnershipExtensions.PackKey((long)EDescriptorType.dtDroneLink, 0)] = B,
+                    [OwnershipExtensions.PackKey((long)EDescriptorType.dtDroneHqLink, 0)] = B,    // ⭐ CE-13088 — its HQ's brain names the HQ
                     [OwnershipExtensions.PackKey((long)EDescriptorType.dtDroneBattery, 0)] = M,   // ⭐ CE-13077 (R-4) — the muscle drains it
                     [OwnershipExtensions.PackKey((long)EDescriptorType.dtRadioLink, 0)] = M,      // ⭐ CE-13077 — the muscle models the radio
                     [OwnershipExtensions.PackKey((long)EDescriptorType.dtFlightState, 0)] = M,
@@ -288,6 +292,38 @@ namespace Hrot.SimHost.Tests
                 cmd.Playback(w);
             }
             Assert.Equal((byte)1, w.GetComponentRO<FlightState>(drone).Airborne);   // the owner keeps its own state
+        }
+    
+        /// <summary>
+        /// ⭐ <c>CE-13088</c> (Drone_War §14.10) — which HQ a drone belongs to (273) reaches the MUSCLE (its radio model needs the station — CE-13077 broke without it on a split
+        /// cluster), and an HQ's live stock (274) reaches every node; neither is echoed by a node that does not own it.
+        /// </summary>
+        [Fact]
+        public void CE13088_TheDronesHq_ReachesTheMuscle_AndTheStockEveryNode()
+        {
+            Assert.Equal(273L, (long)EDescriptorType.dtDroneHqLink);
+            Assert.Equal(274L, (long)EDescriptorType.dtDroneStock);
+            using var participant = new DdsParticipant(178u);
+            using var a = Node(A, out _, out var aStation, out _);
+            using var b = Node(B, out var bMap, out var bStation, out var bDrone);
+            using var m = Node(M, out var mMap, out _, out var mDrone);
+            var hqOut = new EntityDroneHqLinkEgressTranslator(participant);
+            var hqIn = new EntityDroneHqLinkIngressTranslator(participant, mMap);
+            var stockOut = new EntityDroneStockEgressTranslator(participant);
+            var stockIn = new EntityDroneStockIngressTranslator(participant, bMap);
+            Thread.Sleep(200);
+            b.AddComponent(bDrone, new DroneHqLink { Hq = new Fdp.Toolkit.Replication.EntityLink(new Fdp.Toolkit.Replication.EntityRef(StationId)) });
+            var stock = default(DroneStock);
+            stock.Set(0, 403, 5); stock.Set(1, 407, 2); stock.Launched = 3; stock.Recovered = 1;
+            a.AddComponent(aStation, stock);
+            Hop(() => hqOut.ScanAndPublish(b), cmd => hqIn.PollIngress(cmd, m), m);
+            Assert.Equal(StationId, m.GetComponentRO<DroneHqLink>(mDrone).Hq.Ref.NetworkId);
+            Hop(() => stockOut.ScanAndPublish(a), cmd => stockIn.PollIngress(cmd, b), b);
+            Assert.Equal(stock, b.GetComponentRO<DroneStock>(bStation));
+            Assert.Equal(1, hqOut.SentSampleCount);
+            hqOut.ScanAndPublish(m);
+            stockOut.ScanAndPublish(b);
+            Assert.Equal((1L, 1L), (hqOut.SentSampleCount, stockOut.SentSampleCount));   // not the owners: never echoed
         }
     }
 }

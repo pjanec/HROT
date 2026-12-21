@@ -108,6 +108,30 @@ namespace Hrot.Map.Common.Replication.Egress
         };
     }
 
+    /// <summary>⭐ CE-13088 — which drone HQ a drone belongs to (dtDroneHqLink 273), its HQ's brain → every node (the motion node's radio model reads it).</summary>
+    public sealed class EntityDroneHqLinkEgressTranslator : DroneStateEgressTranslator<EntityDroneHqLink, DroneHqLink>
+    {
+        public EntityDroneHqLinkEgressTranslator(DdsParticipant? participant) : this(participant is not null ? new DdsWriterAdapter<EntityDroneHqLink>(participant) : null) { }
+        internal EntityDroneHqLinkEgressTranslator(IDdsWriter<EntityDroneHqLink>? writer)
+            : base(writer, EDescriptorType.dtDroneHqLink, GlobalComponentIds.DroneHqLink, static k => new EntityDroneHqLink { EntityId = (int)k }) { }
+        protected override EntityDroneHqLink ToSample(int netId, in DroneHqLink c) => Sample(netId, in c);
+        internal static EntityDroneHqLink Sample(int netId, in DroneHqLink c) => new() { EntityId = netId, HqNetworkId = c.Hq.Ref.NetworkId };
+    }
+
+    /// <summary>⭐ CE-13088 — a drone HQ's live stock (dtDroneStock 274), its brain → every node.</summary>
+    public sealed class EntityDroneStockEgressTranslator : DroneStateEgressTranslator<EntityDroneStock, DroneStock>
+    {
+        public EntityDroneStockEgressTranslator(DdsParticipant? participant) : this(participant is not null ? new DdsWriterAdapter<EntityDroneStock>(participant) : null) { }
+        internal EntityDroneStockEgressTranslator(IDdsWriter<EntityDroneStock>? writer)
+            : base(writer, EDescriptorType.dtDroneStock, GlobalComponentIds.DroneStock, static k => new EntityDroneStock { EntityId = (int)k }) { }
+        protected override EntityDroneStock ToSample(int netId, in DroneStock c) => Sample(netId, in c);
+        internal static EntityDroneStock Sample(int netId, in DroneStock c) => new()
+        {
+            EntityId = netId, Type0 = c.Type0, Type1 = c.Type1, Type2 = c.Type2, Type3 = c.Type3,
+            Count0 = c.Count0, Count1 = c.Count1, Count2 = c.Count2, Count3 = c.Count3, Launched = c.Launched, Recovered = c.Recovered,
+        };
+    }
+
     /// <summary>⭐ CE-2502 — a drone's battery (dtDroneBattery 258).</summary>
     public sealed class EntityDroneBatteryEgressTranslator : DroneStateEgressTranslator<EntityDroneBattery, DroneBattery>
     {
@@ -242,6 +266,28 @@ namespace Hrot.Map.Common.Replication.Ingress
         internal static RadioLink Component(in EntityRadioLink s) => new()
         {
             Quality = s.Quality, Jammed = s.Jammed, Lost = s.Lost, GpsSats = s.GpsSats, Walls = s.Walls, TerrainBlocked = s.TerrainBlocked,
+        };
+    }
+
+    /// <summary>⭐ CE-13088 — which drone HQ a drone belongs to, applied where the radio model and the HQ's brain read it.</summary>
+    public sealed class EntityDroneHqLinkIngressTranslator : DroneStateIngressTranslator<EntityDroneHqLink, DroneHqLink>
+    {
+        public EntityDroneHqLinkIngressTranslator(DdsParticipant? participant, NetworkEntityMap entityMap) : base(participant, entityMap, EDescriptorType.dtDroneHqLink) { }
+        protected override int KeyOf(in EntityDroneHqLink s) => s.EntityId;
+        protected override DroneHqLink FromSample(in EntityDroneHqLink s, in DroneHqLink current) => Component(in s);
+        internal static DroneHqLink Component(in EntityDroneHqLink s) => new() { Hq = new Fdp.Toolkit.Replication.EntityLink(new Fdp.Toolkit.Replication.EntityRef(s.HqNetworkId)) };
+    }
+
+    /// <summary>⭐ CE-13088 — a drone HQ's live stock.</summary>
+    public sealed class EntityDroneStockIngressTranslator : DroneStateIngressTranslator<EntityDroneStock, DroneStock>
+    {
+        public EntityDroneStockIngressTranslator(DdsParticipant? participant, NetworkEntityMap entityMap) : base(participant, entityMap, EDescriptorType.dtDroneStock) { }
+        protected override int KeyOf(in EntityDroneStock s) => s.EntityId;
+        protected override DroneStock FromSample(in EntityDroneStock s, in DroneStock current) => Component(in s);
+        internal static DroneStock Component(in EntityDroneStock s) => new()
+        {
+            Type0 = s.Type0, Type1 = s.Type1, Type2 = s.Type2, Type3 = s.Type3,
+            Count0 = s.Count0, Count1 = s.Count1, Count2 = s.Count2, Count3 = s.Count3, Launched = s.Launched, Recovered = s.Recovered,
         };
     }
 

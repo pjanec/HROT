@@ -30,6 +30,8 @@ namespace Fdp.Toolkit.Tests.Motion
             _w.RegisterComponent<DroneHqLink>();
             _w.RegisterComponent<AirframeCondition>();
             _w.RegisterComponent<FibreOpticShare>();
+            _w.RegisterComponent<TkbIdentity>();   // ⭐ CE-13083 — the control model is TKB data
+            _w.RegisterComponent<EntityInfo>();
         }
 
         public void Dispose() => _w.Dispose();
@@ -169,6 +171,108 @@ namespace Fdp.Toolkit.Tests.Motion
             for (int i = 0; i < 8; i++) Drone(new Vector3(100f + i, 101.5f + i, 1.5f), post);
             var sys = new RadioLinkSystem();
             ControlledBy.PrepareFrame(_w); sys.Execute(_w, 1f / 60f); sys.Execute(_w, 1f / 60f);
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 10; i++) sys.Execute(_w, 1f / 60f);
+            Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
+        }
+    
+        // ── ⭐ CE-13083 (Drone_War §14.3 DW-23 / DW-24) — the control model's link source ──────────────────────────────────────────────────────────────
+
+        private const long SatPost = 91001, RelayPost = 91002, RelayTruck = 91003, Jammer = 91004, SatJammer = 91005, SwarmDrone = 91006;
+
+        private void Types()
+        {
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            void T<D>(long id, D d) where D : notnull { var t = new Fdp.Interfaces.TkbTemplate("t" + id, id); t.AddDescriptor(d); db.Register(t); }   // typed: a descriptor is keyed by its type
+            T(SatPost, new Fdp.Toolkit.Tkb.Domain.DroneControlDto { Mode = Fdp.Toolkit.Tkb.Domain.DroneControlMode.Supervised, LinkSource = Fdp.Toolkit.Tkb.Domain.DroneLinkSource.Satellite, Seats = 0 });
+            T(RelayPost, new Fdp.Toolkit.Tkb.Domain.DroneControlDto { LinkSource = Fdp.Toolkit.Tkb.Domain.DroneLinkSource.Relay });
+            T(RelayTruck, new Fdp.Toolkit.Tkb.Domain.RadioRelayDto { RangeM = 5000f });
+            T(Jammer, new Fdp.Toolkit.Tkb.Domain.JammerDto { RadiusM = 400f });
+            T(SatJammer, new Fdp.Toolkit.Tkb.Domain.JammerDto { RadiusM = 400f, Satcom = true });
+            T(SwarmDrone, new Fdp.Toolkit.Tkb.Domain.DroneControlDto { Mode = Fdp.Toolkit.Tkb.Domain.DroneControlMode.Autonomous, OnLinkLost = Fdp.Toolkit.Tkb.Domain.DroneLinkLossPolicy.Continue });
+            _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+        }
+
+        private Entity Typed(Entity e, long type, ForceId force = ForceId.Friend)
+        {
+            _w.AddComponent(e, new TkbIdentity { TkbType = (TkbTypeId)type });
+            _w.AddComponent(e, new EntityInfo { ForceId = force });
+            return e;
+        }
+
+        private Entity Thing(Vector3 at, long type, ForceId force)
+        {
+            var e = _w.CreateEntity();
+            _w.AddComponent(e, new SimTransform { Position = at });
+            return Typed(e, type, force);
+        }
+
+        /// <summary>⭐ DW-23 — the control model is the HQ type's, else the drone type's, else piloted from the HQ. 🔴 Red-proof: the HQ not asked ⇒ the satellite post's drone
+        /// reads the default ⇒ red.</summary>
+        [Fact]
+        public void CE13083_TheControlModel_IsTheHqs_ElseTheDrones_ElsePiloted()
+        {
+            Types();
+            var sat = Typed(Post(Vector3.Zero), SatPost);
+            var plain = Post(new Vector3(50f, 0f, 0f));
+            var a = Typed(Drone(new Vector3(0f, 0f, 50f), sat), SwarmDrone);
+            var b = Typed(Drone(new Vector3(0f, 0f, 50f), plain), SwarmDrone);
+            var c = Drone(new Vector3(0f, 0f, 50f), plain);
+            Assert.Equal(Fdp.Toolkit.Tkb.Domain.DroneControlMode.Supervised, DroneControls.Of(_w, a).Mode);    // the HQ's wins
+            Assert.Equal(Fdp.Toolkit.Tkb.Domain.DroneControlMode.Autonomous, DroneControls.Of(_w, b).Mode);    // its own
+            Assert.Same(Fdp.Toolkit.Tkb.Domain.DroneControlDto.Default, DroneControls.Of(_w, c));
+            Assert.Equal(Fdp.Toolkit.Tkb.Domain.DroneLinkSource.Hq, DroneControls.Of(_w, c).LinkSource);
+        }
+
+        /// <summary>
+        /// ⭐⭐ DW-24 — a SATELLITE link: full 50 km out and behind the ground, an ordinary jammer cannot cut it, a satcom jammer does; and a radio drone in a satcom jammer's
+        /// bubble keeps its link. 🔴 Red-proof: the satellite branch dropped (the range rule) ⇒ 50 km out is lost ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13083_ASatelliteLink_ReachesEverywhere_AndOnlyASatcomJammerCutsIt()
+        {
+            Types();
+            RadioOnly();
+            var post = Typed(Post(Vector3.Zero), SatPost);
+            var far = Typed(Drone(new Vector3(50_000f, 0f, 80f), post), SwarmDrone, ForceId.Friend);
+            Tick();
+            Assert.Equal((1f, (byte)0, (byte)0), (R(far).Quality, R(far).Lost, R(far).Jammed));
+            Thing(new Vector3(50_000f, 100f, 0f), Jammer, ForceId.Hostile);
+            Tick();
+            Assert.Equal((byte)0, R(far).Lost);   // an ordinary jammer: not its kind
+            Thing(new Vector3(50_000f, -100f, 0f), SatJammer, ForceId.Hostile);
+            Tick();
+            Assert.Equal(((byte)1, (byte)1), (R(far).Jammed, R(far).Lost));
+            // a radio drone (piloted from a plain post) in only the satcom bubble keeps its link
+            var plain = Post(new Vector3(60_000f, 0f, 0f));
+            var radio = Drone(new Vector3(60_000f, -1_000f, 80f), plain);
+            Thing(new Vector3(60_000f, -1_000f, 0f), SatJammer, ForceId.Hostile);
+            Tick();
+            Assert.Equal((byte)0, R(radio).Lost);
+        }
+
+        /// <summary>
+        /// ⭐ DW-24 — a RELAY: 6 km from its post (beyond its 3 km range) a relay-linked drone is lost; a relay of its side 1 km away gives it a full link; an ENEMY relay does
+        /// not. 🔴 Red-proof: the relay never asked ⇒ still lost ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13083_ARelayOfItsSide_ExtendsTheLink()
+        {
+            Types();
+            RadioOnly();
+            var post = Typed(Post(Vector3.Zero), RelayPost);
+            var drone = Typed(Drone(new Vector3(6_000f, 0f, 60f), post), SwarmDrone, ForceId.Friend);
+            Tick();
+            Assert.Equal((byte)1, R(drone).Lost);
+            var enemy = Thing(new Vector3(5_000f, 0f, 0f), RelayTruck, ForceId.Hostile);
+            Tick();
+            Assert.Equal((byte)1, R(drone).Lost);
+            Thing(new Vector3(5_000f, 10f, 0f), RelayTruck, ForceId.Friend);
+            Tick();
+            Assert.Equal((1f, (byte)0), (R(drone).Quality, R(drone).Lost));
+            // ⛔ R-2084 — the relay path allocates nothing on a steady frame
+            var sys = new RadioLinkSystem();
+            sys.Execute(_w, 1f / 60f); sys.Execute(_w, 1f / 60f);
             long before = GC.GetAllocatedBytesForCurrentThread();
             for (int i = 0; i < 10; i++) sys.Execute(_w, 1f / 60f);
             Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);

@@ -2578,6 +2578,39 @@ namespace Hrot.NED.Descriptors
         public float DrainFactor;   // ⭐ CE-13077 (R-4) — the battery's drain multiplier (the motion node's battery reads it)
     }
 
+    // ⭐ CE-13088 (Drone_War §14.10) — which drone HQ a drone BELONGS to (DroneHqLink), the Brain group's (its HQ's brain sets it when the strike group is created; a scenario
+    //   may author it), applied on every other node — ⭐ the motion node's radio model (CE-13077) needs the HQ as the link's station. Keyed by the drone's network id. Ordinal 273.
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityDroneHqLink
+    {
+        [DdsKey]
+        public int EntityId;
+        public int HqNetworkId;   // the HQ's network id, 0 = none
+    }
+
+    // ⭐ CE-13088 (Drone_War §14.10 DW-27) — a drone HQ's live STOCK (DroneStock), the Brain group's (its HQ's brain launches and takes back), applied on every other node.
+    //   Keyed by the HQ's network id. On change. Ordinal 274.
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityDroneStock
+    {
+        [DdsKey]
+        public int EntityId;
+        public long Type0;
+        public long Type1;
+        public long Type2;
+        public long Type3;
+        public ushort Count0;
+        public ushort Count1;
+        public ushort Count2;
+        public ushort Count3;
+        public ushort Launched;
+        public ushort Recovered;
+    }
+
     // ⭐ CE-13077 (Drone_War §13.9b; user: "the whole radio signal strength is nothing for the brain") — a drone's RADIO (RadioLink), the MUSCLE group's (RadioLinkSystem
     //   on the node that moves it: range, walls, the ground, jamming), applied on every other node — the drone's brain (the pilot's failsafe), the station and its OSD read it.
     //   Keyed by the drone's network id. On change. Ordinal 272.
