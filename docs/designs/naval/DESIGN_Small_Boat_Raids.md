@@ -203,6 +203,16 @@ layer every node already bakes.
 Water_And_Boats §10 at raid scale (CE-13107…CE-13112, a platoon top commander) → CE-13120…CE-13124. The company-scale landing (§10.6's LCM
 scenarios) comes after.
 
+## 9a. AS BUILT — CE-13118 / CE-13116, the two craft *(backend `2026-12-22`)*
+
+| | |
+|---|---|
+| the Assault RHIB | **TKB 131**, DIS 1.3.225.18 (SISO Utility — ⚠ backend's pick: a patrol craft's category would give it the Swift's kit and zones), class `AssaultBoat`; 11.0 × 3.4, draught 0.6, 25 m/s, turn 30°/s; GRP + tubes 2 mm, 300 health; seats: 0 coxswain · 1 bow gunner · 2 the bow MG station (±120°, worked by seat 1) · 3–11 nine troops — 12, the passenger buffer's width |
+| ⭐ a new weapon | **TKB 628 `WeaponSystem_PintleMg`**, DIS 1.1.0.42.8: a CREWED 7.62 mm GPMG on a pintle (M240 class, NeedsOperator) — the RWS / robot MGs are uncrewed, so none fitted the SR-2 "gunner's seat" |
+| the small ship | **TKB 132**, DIS 1.3.225.16 (SISO Auxiliary — ⚠ backend's pick), class `SmallShip`; 60 × 9.5, draught 3.0, 11 m/s, turn 4°/s; steel 10 mm, 6000 health; a bridge crew of two. Its RHIBs are a STOCK (CE-13109, behaviors' generic carrier stock), not seats |
+| proof | `NedTkbBuilderCombatTests.CE13118_TheAssaultRhib_AndTheSmallShip_*` (red-proved: a troop seat dropped) |
+| ⏳ | no visual family yet (the map draws them generic until CE-13119's models and ui's families); no body profile (hit whole) — a kit and zones come with the models |
+
 ## 10. Claim table
 
 | claim | code — how it IS | design — how it was MEANT |

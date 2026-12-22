@@ -90,6 +90,7 @@ namespace Hrot.Editor.Director
         private byte _useSeq;
         private int _useTarget;
         private (float Forward, float Yaw, byte Use) _sentBody = (float.NaN, float.NaN, 0);
+        private bool _climb, _sentClimb;   // ⭐ CE-13062 — the UP key held (the frame's Vertical), and what was last sent
 
         /// <summary>⭐ SD-S5e — a walk ends within this of its target (m, in the plane): inside a man's reach of a lying item (<c>PickUpExecutor.DefaultReach</c> 1.5 m).</summary>
         public const float ArriveM = 0.9f;
@@ -134,6 +135,7 @@ namespace Hrot.Editor.Director
                 _walkTo = id; _walkPoint = null;
             }
             else if (action.WalkPoint is { } p) { _walkPoint = p; _walkTo = 0; }
+            if (action.Climb is { } climb) _climb = climb;   // ⭐ CE-13062 — held until a body step lets it go
             if (action.UseOn is { } on)
             {
                 int id = IdOf(w, on);
@@ -167,12 +169,14 @@ namespace Hrot.Editor.Director
                 yaw = MathF.Atan2(f.Y, f.X);
             }
             yaw = MathF.Round(yaw * 50f) / 50f;   // a change smaller than 0.02 rad is no change (on-change sends, never frame-paced)
-            if (_sentBody.Forward == forward && _sentBody.Yaw == yaw && _sentBody.Use == _useSeq) return null;
+            if (_sentBody.Forward == forward && _sentBody.Yaw == yaw && _sentBody.Use == _useSeq && _sentClimb == _climb) return null;
             _sentBody = (forward, yaw, _useSeq);
+            _sentClimb = _climb;
             return _control!(_body, new OperatorControlFrameEvent
             {
                 Seq = ++_bodySeq, Forward = forward, Yaw = yaw, Gait = _run ? (byte)0 : (byte)1,
                 UseSeq = _useSeq, UseVerb = 0, UseTarget = _useTarget,
+                Vertical = _climb ? 1f : 0f,   // ⭐ CE-13062 — the UP key (Space), as ui's station sends it for a man on foot (CE-13063)
             });
         }
 

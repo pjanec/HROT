@@ -44,16 +44,14 @@
        "at": 0.6,
        "width": 1.1,
        "doorId": "front",
-       "initial": "closed",
-       "headZ": 2.0
+       "initial": "closed"
       },
       {
        "kind": "door",
        "at": 5.4,
        "width": 1.2,
        "doorId": "middle",
-       "initial": "closed",
-       "headZ": 2.0
+       "initial": "closed"
       },
       {
        "kind": "window",
