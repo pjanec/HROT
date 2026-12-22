@@ -5342,6 +5342,46 @@ namespace Hrot.SimHost.Tests
             Assert.Empty(Requests(PictureOf(p, p.S.Commander)));
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-13143</c> (Airfields §12b R-4, S8) — a FireSupport with the helicopter and the battery busy ⇒ the strike plane bombs the point; while the plane goes home or is turned round, while it taxies, or with nothing left to drop the
+        /// next request WAITS, and it is answered once the plane is ready. The helicopter still comes first. 🔴 Red-proof: <c>PlaneReady ⇒ true</c> ⇒ it is ordered off its turnaround ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13143_AStrikePlane_AnswersWhenNothingNearerIsFree_AndNeverFromItsTurnaround()
+        {
+            var p = Headquarters();
+            var repo = p.S.Repo;
+            Entity heli = p.S.Members[1], battery = p.S.Members[2], plane = p.S.Members[4];
+            Running(p, heli, BehaviorNames.AirArmedSearch); Running(p, battery, BehaviorNames.AirPlatformStrike);
+            var first = new Vector3(0f, 1200f, 0f); var second = new Vector3(900f, 1500f, 0f);
+            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.FireSupport, first);
+            p.Ticks(4);
+            Assert.Equal(1, p.OrdersTo(plane, StrikeIntent));
+            Assert.True(Vector3.Distance(StrikePointOf(p, plane), first) < 1f);
+            Assert.Equal(0, p.OrdersTo(battery, StrikeIntent));
+
+            Running(p, plane, BehaviorNames.ReturnToBase);
+            repo.GetComponentRW<BehaviorState>(plane).Origin = BehaviorOrigin.Sop;      // its own standing orders sent it home: nobody's order keeps it busy
+            p.S.Pause(5.0);
+            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.FireSupport, second);
+            p.Ticks(4);
+            Assert.Equal(1, p.OrdersTo(plane, StrikeIntent));
+            Assert.Single(Requests(PictureOf(p, p.S.Commander)));                       // it waits
+
+            repo.GetComponentRW<BehaviorState>(plane).ActiveBehaviorHash = BehaviorIds.None;
+            if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.NavigationStatus>()) repo.RegisterComponent<Fdp.Toolkit.Navigation.NavigationStatus>();
+            if (!repo.HasComponent<Fdp.Toolkit.Navigation.NavigationStatus>(plane)) repo.AddComponent(plane, new Fdp.Toolkit.Navigation.NavigationStatus());
+            repo.GetComponentRW<Fdp.Toolkit.Navigation.NavigationStatus>(plane).Phase = Fdp.Toolkit.Navigation.NavigationPhase.Taxiing;
+            p.Ticks(4);
+            Assert.Equal(1, p.OrdersTo(plane, StrikeIntent));
+
+            repo.GetComponentRW<Fdp.Toolkit.Navigation.NavigationStatus>(plane).Phase = Fdp.Toolkit.Navigation.NavigationPhase.Landed;
+            p.Ticks(4);
+            Assert.Equal(2, p.OrdersTo(plane, StrikeIntent));
+            Assert.True(Vector3.Distance(StrikePointOf(p, plane), second) < 1f);
+            Assert.Empty(Requests(PictureOf(p, p.S.Commander)));
+        }
+
         /// <summary>⭐⭐ <c>CE-4617</c> (B-5, RS-7) — SEAD FIRST: a fresh air-defence SPOT with NO fire-support request ⇒ the free strike plane strikes it;
         /// with the plane busy the battery fires for effect on it. ✅ Red-proof: the SEAD rule dropped ⇒ no strike without a request.</summary>
         [Fact]
