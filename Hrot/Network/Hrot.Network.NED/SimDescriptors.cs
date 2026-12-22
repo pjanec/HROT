@@ -392,6 +392,17 @@ namespace Hrot.NED.Descriptors
         public uint Seq;
     }
 
+    // ⭐ CE-13030 (Drone_War §6.2a) — a soldier's "watching the sky" mark (AirWatch), the Brain group's, applied on every other node (the perception node reads it): the PlaceRequest shape.
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityAirWatch
+    {
+        [DdsKey]
+        public int EntityId;
+        public byte On;
+    }
+
     // ⭐ CE-4622 K-2 — a hull's ram order (RamOrder), the Brain group's, applied on every other node (the node that moves the hull reads it): the MineClearing shape.
     [DdsTopic]
     [DdsIdlFile("hrot-sim-desc")]

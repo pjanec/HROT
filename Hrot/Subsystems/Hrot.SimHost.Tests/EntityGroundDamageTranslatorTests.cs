@@ -276,6 +276,24 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐ <c>CE-13030</c> (Drone_War §6.2a) — a soldier's <c>AirWatch</c> mark crosses the wire on <c>dtAirWatch</c> = 276 (component 99); an unchanged one matches
+        /// its last sample (no resend), switching it off differs (it is sent). 🔴 Red-proof: drop the <c>On</c> copy in <c>FromSample</c> ⇒ the bytes differ.
+        /// </summary>
+        [Fact]
+        public void CE13030_TheAirWatch_RoundTripsByteForByte_OnOrdinal276()
+        {
+            Assert.Equal(276L, (long)Hrot.NED.Descriptors.EDescriptorType.dtAirWatch);
+            Assert.Equal(99, GlobalComponentIds.AirWatch);
+            var watch = new Fdp.Toolkit.Perception.Components.AirWatch { On = 1 };
+            var s = EntityAirWatchEgressTranslator.ToSample(7107, in watch);
+            Assert.Equal(7107, s.EntityId);
+            Assert.True(EntityAirWatchEgressTranslator.Same(in s, in watch));
+            Assert.True(SameBytes(in watch, EntityAirWatchIngressTranslator.FromSample(in s)));
+            var off = watch; off.On = 0;
+            Assert.False(EntityAirWatchEgressTranslator.Same(in s, in off));
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-6512</c> (training §48 LR-1) — a brain's <c>PlaceRequest</c> (the point, the yaw, the <c>Seq</c>) crosses the wire byte for byte on <c>dtPlaceRequest</c> = 267 (component 94); the same sample
         /// matches its last (no resend), a NEW <c>Seq</c> differs (it is sent) — a repeated request would never move the body twice.
         /// 🔴 Red-proof: drop the <c>Seq</c> copy in <c>FromSample</c> ⇒ the bytes differ.

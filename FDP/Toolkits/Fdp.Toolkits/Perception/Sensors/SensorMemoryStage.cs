@@ -59,6 +59,7 @@ namespace Fdp.Toolkit.Perception.Sensors
             // ⭐ CE-13025 fix — the live TKB and occupancy for the concealment factor: Observe runs on a SNAPSHOT view that has no singletons
             _tkb = TkbSource?.Invoke() ?? (repo.HasSingletonManaged<Fdp.Interfaces.ITkbDatabase>() ? repo.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>() : null);
             _holes = repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.FightingPositionOccupant>();
+            _airWatch = repo.IsComponentTypeRegistered<AirWatch>();
         }
 
         [Fdp.Core.WorldDerived("the live TKB, read at Begin")] private Fdp.Interfaces.ITkbDatabase? _tkb;
@@ -67,6 +68,7 @@ namespace Fdp.Toolkit.Perception.Sensors
         /// "none" live, front-still-vs-recon). Set by the host that builds the module (<c>EqsModule.ForTerrainHost</c>, as <c>BeyondThreatRangeTest.InjectTkb</c>).</summary>
         [field: Fdp.Core.WorldDerived("a reader of the live world's TKB")] public Func<Fdp.Interfaces.ITkbDatabase?>? TkbSource { get; set; }
         private bool _holes;
+        private bool _airWatch;
 
         /// <summary>True when <paramref name="sensor"/> is a perception sensor whose answers are sightings.</summary>
         public static bool IsPerceptionSensor(ISimulationView view, Entity sensor)
@@ -94,6 +96,8 @@ namespace Fdp.Toolkit.Perception.Sensors
             var from = placed ? view.GetComponentRO<SimTransform>(unit).Position : default;
             float factor = placed ? Acquisition.ObserverFactor(view, unit) : 1f;
             var modality = view.GetComponentRO<SensorTag>(sensor).Kind;   // ⭐ CE-13025 — camouflage fools a daylight eye, not a thermal camera
+            // ⭐ CE-13030 (D-16) — a man watching the sky acquires an aircraft sooner; read once per call
+            bool watching = _airWatch && placed && view.HasComponent<AirWatch>(unit) && view.GetComponentRO<AirWatch>(unit).On != 0;
             foreach (ref readonly var r in results)
             {
                 if (r.EntityId <= 0) continue;
@@ -103,6 +107,7 @@ namespace Fdp.Toolkit.Perception.Sensors
                 float dwell = Acquisition.DwellOf(in r, range, factor);
                 // ⭐ CE-13025 (DW-8) — × his concealment (still, camouflage, a hole, leaves; 0 when he just fired): ONE factor on the ONE delay
                 if (Acquisition.Carries(in r)) dwell *= Concealment.FactorOf(view, target, modality, _now, _tkb, _holes);
+                if (watching && view.IsAlive(target) && Fdp.Toolkit.Motion.Locomotions.IsAircraft(view, target)) dwell *= Acquisition.AirWatchDwellFactor;
                 SensorContactList.UpdateSighting(ref list, r.EntityId, tick, (float)_now, dwell);
             }
             Span<(long, SensorTrackStatus)> ignored = stackalloc (long, SensorTrackStatus)[PerceptionConstants.MaxTrackedTargets];

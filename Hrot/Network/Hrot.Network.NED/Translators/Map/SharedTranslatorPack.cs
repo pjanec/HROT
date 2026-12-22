@@ -107,6 +107,8 @@ namespace Hrot.Map.Common.Translators
             yield return new EntityRamOrderIngressTranslator(participant, entityMap);
             yield return new EntityPlaceRequestEgressTranslator(participant);                    // ⭐ CE-6512 (training §48) — a brain's request to put a body at a point (Brain group → the SimTransform owner, the ManualDrive pair)
             yield return new EntityPlaceRequestIngressTranslator(participant, entityMap);
+            yield return new EntityAirWatchEgressTranslator(participant);                        // ⭐ CE-13030 (Drone_War §6.2a) — the sky-watcher's mark (Brain group → the perception node)
+            yield return new EntityAirWatchIngressTranslator(participant, entityMap);
             yield return new EntityLethalitySettingsEgressTranslator(participant);                // ⭐ CE-6016 — the scenario's lethality scales (Brain group, the TrafficDemand pair)
             yield return new EntityLethalitySettingsIngressTranslator(participant, entityMap);
             // ⭐ CE-4601 (B-4) — a bulldozer's blade-cut marker, its brain → the Muscle that cuts.

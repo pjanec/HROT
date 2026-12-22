@@ -307,6 +307,9 @@ namespace Hrot.NED.Descriptors
         //   belongs to (DroneHqLink; its HQ's brain sets it at creation — the motion node's radio model needs the station) and a drone HQ's live stock (DroneStock), the Brain → every node.
         dtDroneHqLink                 = 273,
         dtDroneStock                  = 274,
+        // ⭐ CE-13030 (docs/designs/modern-front/DESIGN_Drone_War_Behaviours.md §6.2a; 276 measured free on the origin branches 2026-12-22 — 275 is backend's dtAboard) — a soldier's
+        //   "watching the sky" mark (AirWatch), his Brain → the perception node (the dtPlaceRequest shape).
+        dtAirWatch                    = 276,
         // etc., all known descriptor types here
     }
 

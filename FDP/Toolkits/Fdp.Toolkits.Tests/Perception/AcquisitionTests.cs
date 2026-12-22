@@ -159,6 +159,77 @@ namespace Fdp.Toolkit.Perception.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-13030</c> (D-16) — a man watching the sky (<c>AirWatch.On</c>) acquires an AIRCRAFT after a quarter of the dwell; the same man off
+        /// watch, and any other target, wait as before. 🔴 Red-proof: the factor's condition made false ⇒ the watched drone keeps its full dwell.
+        /// </summary>
+        [Fact]
+        public void CE13030_AWatcherAcquiresAnAircraftAfterAQuarterOfTheDwell_NothingElseChanges()
+        {
+            var w = new EntityRepository();
+            w.RegisterComponent<SimTransform>();
+            w.RegisterComponent<SensorTag>();
+            w.RegisterComponent<PartMetadata>();
+            w.RegisterComponent<SensorContactList>();
+            w.RegisterComponent<EqsSensor>();
+            w.RegisterComponent<NetworkIdentity>();
+            w.RegisterComponent<Fdp.Toolkit.Motion.Locomotion>();
+            w.RegisterComponent<AirWatch>();
+            w.RegisterEvent<SensorTrackStateEvent>();
+            var unit = w.CreateEntity();
+            w.AddComponent(unit, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+            var sensor = w.CreateEntity();
+            w.AddComponent(sensor, new SensorTag { Kind = SensorModality.Visual });
+            w.AddComponent(sensor, new PartMetadata { ParentEntity = unit });
+            w.AddComponent(sensor, new EqsSensor());
+            Entity Target(Fdp.Toolkit.Tkb.Domain.LocomotionClass c)
+            {
+                var e = w.CreateEntity();
+                w.AddComponent(e, new SimTransform { Position = new Vector3(300f, 0f, 0f), Rotation = Quaternion.Identity });
+                w.AddComponent(e, new Fdp.Toolkit.Motion.Locomotion { Class = c });
+                return e;
+            }
+            var drone = Target(Fdp.Toolkit.Tkb.Domain.LocomotionClass.Rotorcraft);
+            var man = Target(Fdp.Toolkit.Tkb.Domain.LocomotionClass.Pedestrian);
+            Assert.True(Fdp.Toolkit.Motion.Locomotions.IsAircraft((ISimulationView)w, drone));
+            var stage = new SensorMemoryStage();
+            uint tick = 0;
+
+            (float Drone, float Man) Dwell()
+            {
+                var results = new[] { new EqsResult { EntityId = (long)drone.PackedValue }, new EqsResult { EntityId = (long)man.PackedValue } };
+                for (int i = 0; i < results.Length; i++) Acquisition.Encode(ref results[i], 3, 3);
+                stage.Begin(w);
+                stage.Observe(w, sensor, ++tick, results);
+                using var cmd = new EntityCommandBuffer();
+                stage.Flush(w, cmd);
+                cmd.Playback(w);
+                var list = w.GetComponentRO<SensorContactList>(sensor);
+                float d = -1f, m = -1f;
+                unsafe
+                {
+                    for (int i = 0; i < list.Count; i++)
+                    {
+                        if (list.EntityIds[i] == (long)drone.PackedValue) d = list.AcquireAfter[i];
+                        if (list.EntityIds[i] == (long)man.PackedValue) m = list.AcquireAfter[i];
+                    }
+                }
+                return (d, m);
+            }
+
+            var unmarked = Dwell();
+            Assert.True(unmarked.Drone > 0f && unmarked.Man > 0f);
+            w.AddComponent(unit, new AirWatch { On = 1 });
+            var watching = Dwell();
+            Assert.Equal(unmarked.Drone * 0.25f, watching.Drone, 4);
+            Assert.Equal(unmarked.Man, watching.Man, 4);
+            w.SetComponent(unit, new AirWatch { On = 0 });
+            var off = Dwell();
+            Assert.Equal(unmarked.Drone, off.Drone, 4);
+            Assert.Equal(unmarked.Man, off.Man, 4);
+            w.Dispose();
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-3267</c> — the memory stage as the EQS solver runs it: on a MODULE SNAPSHOT of the world, re-taken each tick, its answers
         /// played back into the live world. A fully exposed man at 113 m (a dwell of ≈ 0.07 s) is acquired within two ticks. 📌 Found live by
         /// behaviors (ld-sentry-surprise, NOTE_Behaviors_To_Backend_Sight_Beyond_100m): a snapshot carried no clock, the stage read time 0,
