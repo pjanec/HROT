@@ -224,3 +224,4 @@ within min(1.5 m, the post radius 4 m) (`OffPost`, CE-2588). ✅ Fixed: a bay's 
 | CE-13017 (cont.) | `front-trench-exit` after the climb: 📐 in and out, but man by man via the trench's ends (row 4 red, row 3 at 147 s). Built `129c5ba584`: a squad's order (AdvanceTo) to a man in a fighting position climbs from the first try. Re-run ⏳ |
 | CE-13109 | ✅ `c1da87161b` — `DroneStock` 8 slots (appended; B6 extend, never rename); wire + translators; 55/55 |
 | found, for backend | ⚠ `Hrot.Network.NED.Tests.TheEntityKeyedSetIsExactlyTheProtocolsEntityKeyedRows` red: `EntityAboard` (backend's dtAboard 275) is missing from NED_DDS_Protocol's rows — pre-existing, not behaviors' |
+| CE-13017 (end of the afternoon) | `129c5ba584` in; `front-trench-exit` still (2) only — 📐 the men on the trench floor never get a planned route (re-issued every ~2 s, RouteHandle 0, climb mask or not). Recorded on the CE-13017 row; ⏭ next session item |
