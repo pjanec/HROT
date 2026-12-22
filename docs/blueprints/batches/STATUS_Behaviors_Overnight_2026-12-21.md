@@ -227,7 +227,7 @@ within min(1.5 m, the post radius 4 m) (`OffPost`, CE-2588). ✅ Fixed: a bay's 
 | CE-13017 (end of the afternoon) | `129c5ba584` in; `front-trench-exit` still (2) only — 📐 the men on the trench floor never get a planned route (re-issued every ~2 s, RouteHandle 0, climb mask or not). Recorded on the CE-13017 row; ⏭ next session item |
 | 14:40 | coordinator, backend, ui → `419fe1f6ee` | terrain/backend: boat navigation (CE-13126…13130) + beaching (CE-13107) BUILT — raid items 5–11 still wait on backend's RHIB (CE-13118), small ship (CE-13116), creation with men aboard (CE-13108). CE-13017's floor-route stall: no re-issue in the bound reflex; ⏭ suspect the navigation ending an unplanned route as blocked every ~2 s (backend's solver) |
 | CE-13110 | 📐 designed (Water & Boats §10.10, UML): one `IsStowed`, three readers; ⏸ build waits on backend's CE-13108 |
-| CE-13140 | ✅ the rule `ee8b38c51c` — `CoverClaim` runway fields + `RunwayClaims` (older holds, same tick ⇒ landing, lower index; active end = holder's); ⏭ the writer with CE-13141, which waits on terrain's runway EQS (CE-13134…13137) |
+| CE-13140 | ✅ the rule `ee8b38c51c` — `CoverClaim` runway fields + `RunwayClaims` (older holds, same tick ⇒ landing, lower index; active end = holder's); ⏭ the writer with CE-13141, which waits on terrain's runway EQS (CE-13134…13137) · ⭐ **CE-13141 take-off half `2b35bb5e7b`** (`AirfieldUseSystem`: runway from HomeRunway / EQS, end = holder's or into the wind, TakeOff claim, `RunwayEnd` + `ReleaseHold`); S7 af-two-planes ✅, S10 af-shot-down ✅, S6 af-sortie lift-off + bomb ✅ (touchdown / parked wait on aero's CE-13142); the landing half in work |
 
 ### ⏸ What waits on other lanes now
 | item | waits on |

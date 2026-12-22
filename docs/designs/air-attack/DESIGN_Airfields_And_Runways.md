@@ -395,6 +395,11 @@ graph TD
 - **two passes**: all claims, then all releases — so two planes ordered on one tick never both get the runway, whichever the loop meets first.
 - **the end is un-named when the claim ends** (a later landing must not inherit a take-off end: the motion node's approach reads it and would wait for a release nobody gives).
 - **the runway is learned while parked** (an EQS ask before any order): the motion node reads `RunwayEnd` once, at departure.
+- **step ③ landing half** (same day): a `Land` order names its end AT ONCE (the motion node reads it once, when the approach starts) with the claim written
+  but not live (`Use = Landing`, `Until = now`); it goes live within `GateClaimMetres` = gate + 2 km of the threshold (so it has won before the gate, where the motion
+  node asks for the release once a circuit) and stays live until the plane taxies more than 25 m off the centreline, or parks. A named end is never moved.
+  ⏳ Without a `HomeRunway` (or a cached runway within 3 km) a landing names nothing — the motion node picks, as before; the EQS ask from the order's
+  destination is not built. ⏳ The spot claim (`FindParkingSpots`, `Parked`) is not built.
 - Rails: `RunwayClaimsTests.CE13141_*` (Hrot.SimHost.Tests).
 
 ⏭ **Build order:** ① `RunwayEndRule` (pure, rails) → ② `AirfieldUseSystem` take-off half (ask, end, claim, intent, release) — S7 / S10 keep passing → ③ the landing half + the spot (FindParkingSpots, the `Parked` claim) → ④ a save mid-sortie reloads with the plane re-claiming its
