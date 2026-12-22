@@ -723,14 +723,14 @@ namespace Fdp.Toolkit.Terrain
                 if (d.Z < 0.2f) continue;   // a frame on its side has no deck under a vertical (beyond ~78°)
                 float lb = float.NegativeInfinity, ll = float.PositiveInfinity; bool ls = false;
                 // the local reach: the world step, measured along the frame's tilted vertical
-                f.Pieces.Local.ConsiderPieces(o.X, o.Y, o.Z + (reach - zHint) * d.Z, hull, null, ref lb, ref ll, ref ls);
+                f.Pieces.Local.ConsiderPieces(o.X, o.Y, o.Z + (reach - zHint) * d.Z, hull, f.Doors, ref lb, ref ll, ref ls);
                 if (!float.IsNegativeInfinity(lb))
                 {
                     // re-ask once where the world vertical meets that floor's plane (a tilted frame moves the point along the deck)
                     float t = (lb - o.Z) / d.Z;
                     var hit = o + t * d;
                     float lb2 = float.NegativeInfinity, ll2 = float.PositiveInfinity; bool ls2 = false;
-                    f.Pieces.Local.ConsiderPieces(hit.X, hit.Y, hit.Z + StepHeight, hull, null, ref lb2, ref ll2, ref ls2);
+                    f.Pieces.Local.ConsiderPieces(hit.X, hit.Y, hit.Z + StepHeight, hull, f.Doors, ref lb2, ref ll2, ref ls2);
                     if (!float.IsNegativeInfinity(lb2)) lb = lb2;
                     Consider(zHint + (lb - o.Z) / d.Z, reach, ref best, ref lowest);
                 }
@@ -754,7 +754,7 @@ namespace Fdp.Toolkit.Terrain
                 if (!f.BoxHolds(at, StepHeight + FrameReachMargin)) continue;
                 var o = f.ToLocal(at);
                 float lb = float.NegativeInfinity, ll = float.PositiveInfinity; bool ls = false;
-                f.Pieces.Local.ConsiderPieces(o.X, o.Y, o.Z + tolerance, false, null, ref lb, ref ll, ref ls);
+                f.Pieces.Local.ConsiderPieces(o.X, o.Y, o.Z + tolerance, false, f.Doors, ref lb, ref ll, ref ls);
                 if (!float.IsNegativeInfinity(lb) && MathF.Abs(lb - o.Z) <= tolerance) return i;
                 if (f.RampDown != 0 && f.RampFloorAt(o, out float rz) && MathF.Abs(rz - o.Z) <= tolerance) return i;   // ⭐ CE-3749 — on the lowered ramp: still aboard
             }
@@ -1157,7 +1157,7 @@ namespace Fdp.Toolkit.Terrain
                 if (Skipped(in f)) continue;   // ⭐ CE-3753 (H-5) — never its own layout
                 if (hi.X < f.WorldMin.X || lo.X > f.WorldMax.X || hi.Y < f.WorldMin.Y || lo.Y > f.WorldMax.Y || hi.Z < f.WorldMin.Z || lo.Z > f.WorldMax.Z) continue;
                 var lf = f.ToLocal(from); var lt = f.ToLocal(to);
-                if (f.Pieces.Local.SegmentBlockedCore(lf, lt, null)) return true;
+                if (f.Pieces.Local.SegmentBlockedCore(lf, lt, f.Doors)) return true;   // ⭐ CE-3609 (C5) — its own doors as this view sees them
                 if (f.RampOn != 0 && f.RampSegment(lf, lt, out _, out _)) return true;   // ⭐ CE-3749 — the ramp's steel slab
             }
             return false;
@@ -1653,7 +1653,7 @@ namespace Fdp.Toolkit.Terrain
                 if (hi.X < f.WorldMin.X || lo.X > f.WorldMax.X || hi.Y < f.WorldMin.Y || lo.Y > f.WorldMax.Y || hi.Z < f.WorldMin.Z || lo.Z > f.WorldMax.Z) continue;
                 var lf = f.ToLocal(from); var lt = f.ToLocal(to);
                 var scratch = t_frameCrossings ??= new List<FireCrossing>(16);
-                f.Pieces.Local.QueryFire(lf, lt, scratch, null);
+                f.Pieces.Local.QueryFire(lf, lt, scratch, f.Doors);
                 for (int k = 0; k < scratch.Count; k++)
                 {
                     var c = scratch[k];

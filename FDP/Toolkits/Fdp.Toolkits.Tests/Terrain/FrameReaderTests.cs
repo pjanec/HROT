@@ -436,5 +436,88 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
             Assert.True(sum > 0f);
         }
-    }
+    
+        /// <summary>
+        /// ⭐⭐ <c>CE-3609</c> (C5 ① ②; design §7.5a) — a MOVING building's own door is an ordinary door entity keyed <c>frame/&lt;id&gt;/&lt;index&gt;</c>: the shed on a frame,
+        /// its front door as authored (closed) blocks a sight line through the doorway; <c>DoorCommandSystem</c> opens it like any door and the same line is clear; shut
+        /// again it blocks. The world's door table never sees it. 🔴 Red-proofs: the frame readers handed no door table (the authored states) ⇒ the open row red;
+        /// the pose cache not refilled on a door write within a frame ⇒ the open row red.
+        /// </summary>
+        [Fact]
+        public void CE3609_AFramesOwnDoor_IsADoorEntity_ItsCommandOpensIt_AndSightFollows()
+        {
+            var t = Flat();
+            using var repo = new EntityRepository();
+            repo.RegisterComponent<DoorState>();
+            repo.RegisterManagedComponent<TerrainObjectKey>();
+            repo.RegisterComponent<FramedBuilding>();
+            repo.RegisterComponent<SimTransform>();
+            repo.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
+            repo.RegisterEvent<DoorCommandEvent>();
+            repo.SetSingletonManaged(t);
+            var frame = repo.CreateEntity();
+            repo.AddComponent(frame, new FramedBuilding { Template = new FixedString32("shed") });
+            repo.AddComponent(frame, new SimTransform { Position = new Vector3(100f, 50f, 0f), Rotation = Quaternion.Identity });
+            repo.AddComponent(frame, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = 77 });
+            var from = new Vector3(102.75f, 45f, 1.2f); var to = new Vector3(102.75f, 52.5f, 1.2f);   // through the front doorway into the shed
+            Assert.True(t.SegmentBlocked(from, to, DoorStates.Of(repo, t)), "the authored (closed) door must block");
+            var door = repo.CreateEntity();
+            repo.AddComponent(door, new DoorState { State = TerrainDoorState.Closed });
+            repo.SetManagedComponent(door, new TerrainObjectKey { Key = FrameDoors.KeyOf(77, 0) });
+            Assert.Equal(-1, t.DoorIndexOf(FrameDoors.KeyOf(77, 0)));   // never a world door
+            Assert.True(t.SegmentBlocked(from, to, DoorStates.Of(repo, t)));
+            repo.Tick(); repo.Tick();   // a later frame: the poses below are filled once and then CACHED within it (a door write must still refill them)
+            Assert.True(t.SegmentBlocked(from, to, DoorStates.Of(repo, t)));
+            repo.Bus.Publish(new DoorCommandEvent { Door = door, Verb = DoorVerb.Open });
+            repo.Bus.SwapBuffers();
+            new DoorCommandSystem().Execute(repo, 0f);
+            Assert.Equal(TerrainDoorState.Open, repo.GetComponentRO<DoorState>(door).State);
+            Assert.False(t.SegmentBlocked(from, to, DoorStates.Of(repo, t)), "the frame's open door must let sight through");
+            repo.SetComponent(door, new DoorState { State = TerrainDoorState.Closed });
+            Assert.True(t.SegmentBlocked(from, to, DoorStates.Of(repo, t)), "shut again, it blocks");
+            Assert.True(FrameDoors.TryParse(FrameDoors.KeyOf(77, 3), out int id, out int ix) && id == 77 && ix == 3);
+            Assert.False(FrameDoors.TryParse("c2/house/front", out _, out _));
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3609</c> (C5) — <c>FrameDoorSpawnSystem</c>: a doored frame (the shed, one door) asks for one door entity, keyed by its network id, in the template's
+        /// state — ONCE; a frame that already has its door entities asks for none. 🔴 Red-proof: the "already has doors" check dropped ⇒ the second frame asks.
+        /// </summary>
+        [Fact]
+        public void CE3609_ADooredFrame_AsksForItsDoorsOnce_AndNotWhenTheyExist()
+        {
+            var t = Flat();
+            using var repo = new EntityRepository();
+            repo.RegisterComponent<DoorState>();
+            repo.RegisterManagedComponent<TerrainObjectKey>();
+            repo.RegisterComponent<FramedBuilding>();
+            repo.RegisterComponent<SimTransform>();
+            repo.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
+            repo.RegisterManagedEvent<Fdp.Toolkit.NetworkSpawning.Events.EntityCreationRequest>();
+            repo.SetSingletonManaged(t);
+            Entity Frame(int id)
+            {
+                var f = repo.CreateEntity();
+                repo.AddComponent(f, new FramedBuilding { Template = new FixedString32("shed") });
+                repo.AddComponent(f, new SimTransform { Position = new Vector3(id, 0f, 0f), Rotation = Quaternion.Identity });
+                repo.AddComponent(f, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = id });
+                return f;
+            }
+            Frame(41); Frame(42);
+            var made = repo.CreateEntity();
+            repo.AddComponent(made, new DoorState { State = TerrainDoorState.Open });
+            repo.SetManagedComponent(made, new TerrainObjectKey { Key = FrameDoors.KeyOf(42, 0) });
+            var sys = new FrameDoorSpawnSystem();
+            sys.Execute(repo, 0f);
+            sys.Execute(repo, 0f);
+            Assert.Equal(1, sys.Requested);
+            repo.Bus.SwapBuffers();
+            var asked = repo.Bus.ReadManaged<Fdp.Toolkit.NetworkSpawning.Events.EntityCreationRequest>().ToArray();
+            Assert.Single(asked);
+            var c = asked[0].InitialComponents;
+            Assert.Contains(c, o => o is TerrainObjectKey k && k.Key == FrameDoors.KeyOf(41, 0));
+            Assert.Contains(c, o => o is DoorState d && d.State == TerrainDoorState.Closed);   // the shed's front door, as authored
+            Assert.Equal(FrameDoors.DoorTkbType, (long)asked[0].TkbType);
+        }
+}
 }

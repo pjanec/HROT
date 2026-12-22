@@ -21,6 +21,10 @@ namespace Hrot.Core.Tests
         private static HashSet<long> TkbEntityTypesIds() => typeof(TkbEntityTypes).GetFields(BindingFlags.Public | BindingFlags.Static)
             .Where(f => f.IsLiteral && f.FieldType == typeof(long)).Select(f => (long)f.GetRawConstantValue()!).ToHashSet();
 
+        /// <summary>⭐ CE-3609 — a moving building's door entities are created by the toolkit with the ONE door type (it cannot see <c>TkbEntityTypes</c>).</summary>
+        [Xunit.Fact]
+        public void CE3609_TheFrameDoorType_IsTheDoorType() => Xunit.Assert.Equal(TkbEntityTypes.Door, Fdp.Toolkit.Terrain.FrameDoors.DoorTkbType);
+
         /// <summary>The FDP record types' own ids (<c>public const long TkbType</c>), the stated exception.</summary>
         private static Dictionary<long, string> FdpRecordIds()
             => typeof(Fdp.Toolkit.Terrain.TreeDamage).Assembly.GetTypes()

@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-20
-build-state: STAGE A BUILT (backend, 2026-12-19, CE-3593…3600; §4.1 AS BUILT) · STAGE B BUILT (2026-12-20; B1 §3.1, B2 §6.1, B3 §6.2 AS BUILT; §8.1 the record for clients BUILT) · STAGE C BUILDING (C1 §7.1a, C2 §7.1b, C3 §7.2b, C4 §7.3a AS BUILT) · stages D–E DESIGN
+updated: 2026-12-22
+build-state: C5 slice 1 BUILT (2026-12-22, CE-3609 — a frame's doors, §7.5a AS BUILT) · STAGE A BUILT (backend, 2026-12-19, CE-3593…3600; §4.1 AS BUILT) · STAGE B BUILT (2026-12-20; B1 §3.1, B2 §6.1, B3 §6.2 AS BUILT; §8.1 the record for clients BUILT) · STAGE C BUILDING (C1 §7.1a, C2 §7.1b, C3 §7.2b, C4 §7.3a AS BUILT) · stages D–E DESIGN
 current-answer: §0 (decisions) · §3 + §3.1 (the model, the tunnel as built) · §4 (the ground rule) · §6.1 (the side dugout as built — §6's heights are SUPERSEDED) · §7 (moving buildings and their riders) · §2a (the open points, measured) · §9 → the PLAN (stages, tasks, scenarios)
 stale-below: nothing yet
 known-conflict: ../../blueprints/batches/NOTE_Coordinator_To_Backend_Side_Dugout_Earth_Lid.md — leans to an EARTH LID (a slab over a carve) and asked that terrain holes wait for the user; the user decided for the ground exception (§0, R-3131), so the lid is rejected (§2)
@@ -628,6 +628,56 @@ traced against closed barriers (`CarKinematicsSystem.cs:1094`). A moving buildin
 | the frame's own doors (a cabin's inner door, a ship's hatches, an aircraft ramp) | ⭐ the EXISTING door mechanism (R7): `DoorState` entities, `DoorCommandSystem`, `DoorPassageSystem`, `NavDoorways` — each frame door keyed (frame entity, door index in the template) instead of a world door index. Its walls in the existing damage table keyed the same way, so breaching reaches them. ⛔ No door bits. Plain openings need nothing |
 | landing doors | doors of the STATIC building that holds the shaft (existing door entities) |
 | the interlock | a lift leaves a stop only with its door and the landing door shut; ⚠ **a door that closes only when its doorway is clear does not exist** (searched: no occupancy check before a door closes) ⇒ built with the lift |
+
+### 7.5a A frame's own doors — AS BUILT *(C5 slice 1, `CE-3609`, `2026-12-22`)*
+
+```mermaid
+classDiagram
+    class DoorState { <<existing component>> State }
+    class TerrainObjectKey { <<existing managed>> Key = "frame/<frame net id>/<door index>" }
+    class DoorCommandSystem { <<existing>> opens / shuts any DoorState entity it owns }
+    class FrameDoors { <<NEW static, Terrain/FrameDoors.cs>> KeyOf(id, i) · TryParse · HasDoors · StatesOf(view, frame, local, previous) }
+    class FrameDoorSpawnSystem { <<NEW, cross-role Interactions>> the frame's owner asks once per frame }
+    class FramePose { <<existing>> + Doors : DoorStates? }
+    class FramePoses { <<existing>> Fill sets Doors · refilled on a DoorState write within a frame }
+    class DoorStates { <<existing>> + OfFrame(states) (internal) }
+    class TerrainWorld { <<existing>> frame readers pass f.Doors to the local world (was null) }
+    FrameDoorSpawnSystem ..> EntityCreationRequest : one per template door (DoorState, TerrainObjectKey, SimTransform)
+    FrameDoors ..> DoorState : reads
+    FrameDoors ..> TerrainObjectKey : parses once per structural change
+    FramePoses --> FramePose : fills
+    FramePose --> DoorStates : Doors
+    TerrainWorld ..> FramePose : ConsiderPieces · SegmentBlockedCore · QueryFire(local, f.Doors)
+    DoorCommandSystem ..> DoorState : writes
+```
+*What the picture shows that prose hid: nothing new answers a door command — the frame door is an ordinary door entity, and only the READ side (the frame pose) learns to look it up.*
+
+```mermaid
+sequenceDiagram
+    participant O as frame owner node
+    participant S as FrameDoorSpawnSystem
+    participant C as creation (ELM)
+    participant D as DoorCommandSystem
+    participant P as FramePoses.Of / Fill
+    participant R as a sight / fire / floor reader
+    O->>S: a FramedBuilding with a NetworkIdentity, template has doors, none exist
+    S->>C: EntityCreationRequest × doors (the authored state, key frame/<id>/<i>)
+    Note over C: replicates like any terrain door (the door egress / ingress)
+    D->>D: DoorCommandEvent{Door} → DoorState Open (the owner of the door)
+    R->>P: DoorStates.Of(view, world) → Frames
+    P->>P: FrameDoors.StatesOf(frame) → FramePose.Doors (same instance while unchanged)
+    R->>R: f.Pieces.Local.SegmentBlockedCore(lf, lt, f.Doors) — an open door is a gap
+```
+
+| ⭐ rule | why |
+|---|---|
+| the key is `frame/<frame NetworkIdentity>/<index in the template's local world>` | a string door key already rides the wire (`EntityDoorState`); ⛔ the world's `DoorIndexOf` answers −1, so no world table sees it |
+| the frame's OWNER creates the doors, once (`HasAuthority(frame)`; skipped when they exist) | one owner per door, like a terrain door; a replica only reads |
+| not saved (`TerrainObjectsSection` skips the key) and not reconciled (`TerrainObjectReconcile` skips it) | ⚠ the id is a runtime one; a frame's doors are remade, as the template authored them, with the frame |
+| the pose cache refills on a DoorState write within a frame | 📌 red-proved: without it the opened door still blocks until the next frame |
+| a frame with no `NetworkIdentity` (an editor-only test frame) has no door entities | its doors stay as authored |
+| ⏭ slice 2 (C5 ③): a frame's walls in the damage table, keyed the same way | the readers already pass `f.Doors`, so its `Damage` reaches them once filled |
+| ⏭ a frame door's entity sits at the frame's spawn point (its `SimTransform` does not ride) | the readers never ask it; an AI door executor that walks to a door by its transform needs it carried (with the lift work, §7.6) |
 
 ### 7.6 The shaft, the lift links and the AI
 

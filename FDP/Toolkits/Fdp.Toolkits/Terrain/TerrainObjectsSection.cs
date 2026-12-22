@@ -39,7 +39,7 @@ namespace Fdp.Toolkit.Terrain
                 {
                     if (!repo.HasAuthority(e)) continue;
                     string key = repo.GetComponent<TerrainObjectKey>(e).Key;
-                    if (string.IsNullOrEmpty(key)) continue;
+                    if (string.IsNullOrEmpty(key) || FrameDoors.TryParse(key, out _, out _)) continue;   // ⭐ CE-3609 — a moving building's door is remade with its frame (its id is a runtime one)
                     var state = repo.GetComponentRO<DoorState>(e).State;
                     int i = terrain?.DoorIndexOf(key) ?? -1;
                     if (i >= 0 && terrain!.Doors[i].Initial == state) continue;   // as authored — nothing to say
