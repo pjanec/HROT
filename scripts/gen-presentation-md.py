@@ -16,6 +16,7 @@ OVERVIEW = [
     ("02-what-it-is", "What it is", "One simulation at the centre — the AI forces, the world, trainees, the instructor, your image generator and the record share it."),
     ("03-why-it-stands-out", "Why it stands out", "Eight reasons, each a capability that can be demonstrated."),
     ("04-what-it-covers", "What it covers", "Most of it built and proven by scenarios the machine judges — and every line says whether it is built, in development or experimental."),
+    ("04b-land-sea-and-air", "Land, sea and air — in one world", "Boats, airfields, soldiers aboard moving vehicles and the drone war — the same world, the same damage."),
     ("05-an-exercise-end-to-end", "An exercise, end to end", "From the plan to the debrief on one continuous record — and any moment can become a new start."),
     ("06-people-in-the-loop", "People in the loop", "Trainees fight beside the AI, or train alone at a managed station."),
     ("07-your-world-your-systems", "Your world, your systems", "It fits what you already run: terrain, image generator, DIS / HLA, your own models."),
@@ -69,6 +70,12 @@ DEEP = [
         ("18-dynamic-terrain", "The world changes while the simulation runs", "Breaches, craters, bridges laid and blown — at runtime, the same on every node."),
         ("29-terrain-from-osm", "A terrain from OpenStreetMap", "Search, draw, preview, import — every house enterable."),
         ("30-sumo-traffic", "Living roads", "SUMO traffic that reacts to the fight."),
+    ]),
+    ("Land, sea and air", [
+        ("35-sea-and-rivers", "Sea, rivers and the shore", "Boats that fight, find their way over connected water and land troops."),
+        ("36-riding-and-fighting-aboard", "Aboard a moving vehicle", "A bus, a boat's deck, a landing craft, a transport aircraft — one concept."),
+        ("37-airfields-and-runways", "Airfields", "Draw a runway; aircraft taxi, take off, land and park on their own."),
+        ("38-the-drone-war", "The drone war", "Soldiers under drones, the drones themselves, and the strikes and swarms coming next."),
     ]),
     ("Trust — proven, watched, automated", [
         ("12-numbers", "Trust, in numbers", "The same result at 1, 4 or 8 threads; tests and machine-judged scenarios."),

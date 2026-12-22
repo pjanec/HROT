@@ -1,0 +1,45 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1600' height='900' viewBox='0 0 1600 900' font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title>HROT — sea, rivers and the shore</title>
+<defs><marker id='ar' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#5B6B82'/></marker><marker id='arB' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#2F6FDB'/></marker><marker id='arM' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#E07A1F'/></marker><marker id='arP' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#8E44AD'/></marker><marker id='arG' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#1E9E6A'/></marker><filter id='sh' x='-5%' y='-5%' width='110%' height='120%'><feDropShadow dx='0' dy='2' stdDeviation='3' flood-opacity='0.12'/></filter></defs>
+<rect width='1600' height='900' fill='#FFFFFF'/>
+<text x='60' y='72' fill='#1B2430' font-size='40' text-anchor='start' font-weight='bold' opacity='1'>Sea, rivers and the shore — boats that fight, land troops and find their way</text>
+<text x='60' y='110' fill='#4A5566' font-size='21' text-anchor='start' font-weight='normal' opacity='1'>The water is part of the same world: one sea, river and lake network, the same damage, the same soldiers in and out of it</text>
+<rect x='60' y='140' width='470' height='330' rx='14' fill='#FDF1E6' stroke='#E07A1F' stroke-width='2' filter='url(#sh)'/>
+<text x='84' y='180' fill='#E07A1F' font-size='21' text-anchor='start' font-weight='bold' opacity='1'>BOATS</text>
+<text x='84' y='220' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>✅ patrol boat — two .50 machine guns</text>
+<text x='84' y='251' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>✅ combat boat — 120 mm mortar turret</text>
+<text x='84' y='282' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>✅ landing craft — a bow ramp, 11 troops</text>
+<text x='84' y='313' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>✅ speedboat · assault RHIB · small ship</text>
+<text x='84' y='344' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>✅ float and ride the waves</text>
+<text x='84' y='375' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>✅ hull hits, engine kills, sinking to the bed</text>
+<rect x='565' y='140' width='470' height='330' rx='14' fill='#EAF1FD' stroke='#2F6FDB' stroke-width='2' filter='url(#sh)'/>
+<text x='589' y='180' fill='#2F6FDB' font-size='21' text-anchor='start' font-weight='bold' opacity='1'>FINDING THE WAY</text>
+<text x='589' y='220' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>✅ routes over sea, river and lake as one</text>
+<text x='589' y='251' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>✅ only where deep enough for the hull</text>
+<text x='589' y='282' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>✅ a ship refused a shallow river</text>
+<text x='589' y='313' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>✅ round islands, along winding rivers</text>
+<text x='589' y='344' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>✅ beaching on a sandy shore</text>
+<text x='589' y='375' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>✅ under bridges, between the piers</text>
+<rect x='1070' y='140' width='470' height='330' rx='14' fill='#E7F6EF' stroke='#1E9E6A' stroke-width='2' filter='url(#sh)'/>
+<text x='1094' y='180' fill='#1E9E6A' font-size='21' text-anchor='start' font-weight='bold' opacity='1'>PEOPLE AND WATER</text>
+<text x='1094' y='220' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>✅ swim out of their depth, wade in it</text>
+<text x='1094' y='251' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>✅ over the side and ashore</text>
+<text x='1094' y='282' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>✅ standing in a moving landing craft</text>
+<text x='1094' y='313' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>✅ fighting from its well</text>
+<text x='1094' y='344' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>✅ a sinking boat&#x27;s men swim off</text>
+<text x='1094' y='375' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>✅ aboard again from the water</text>
+<rect x='60' y='500' width='1480' height='200' rx='14' fill='#FFFFFF' stroke='#8E44AD' stroke-width='2' filter='url(#sh)'/>
+<text x='90' y='545' fill='#8E44AD' font-size='21' text-anchor='start' font-weight='bold' opacity='1'>🚧 SHIP TO SHORE — a small ship, boats with one squad each, a gunboat covering them</text>
+<circle cx='95' cy='584' r='4' fill='#8E44AD'/>
+<text x='110' y='590' fill='#1B2430' font-size='17.5' text-anchor='start' font-weight='normal' opacity='1'>the HQ&#x27;s plan: waves by time or on call, beach lanes, an exit line; the ship answers as a support asset</text>
+<circle cx='95' cy='614' r='4' fill='#8E44AD'/>
+<text x='110' y='620' fill='#1B2430' font-size='17.5' text-anchor='start' font-weight='normal' opacity='1'>boats and their squads created beside the ship — no soldiers stored on board; the boats go back to the stock</text>
+<circle cx='95' cy='644' r='4' fill='#8E44AD'/>
+<text x='110' y='650' fill='#1B2430' font-size='17.5' text-anchor='start' font-weight='normal' opacity='1'>the gunboat: overwatch from the water, fire that shifts as the boats close, a firing pass, drive through an ambush</text>
+<circle cx='95' cy='674' r='4' fill='#8E44AD'/>
+<text x='110' y='680' fill='#1B2430' font-size='17.5' text-anchor='start' font-weight='normal' opacity='1'>the same plan scales to a large landing</text>
+<rect x='60' y='725' width='1480' height='75' rx='14' fill='#E7F6EF' stroke='#1E9E6A' stroke-width='2'/>
+<text x='90' y='770' fill='#1B2430' font-size='15.5' text-anchor='start' font-weight='bold' opacity='1'>Proven by scenarios the machine judges: nav-sea-to-lake (also on a cluster) · nav-ship-too-deep · nav-beach · nv-deck-ride · nv-well-firefight · nv-boat-sinks · br-boat-under-bridge</text>
+<line x1='60' y1='838' x2='1540' y2='838' stroke='#C9D1DD'/>
+<text x='60' y='872' fill='#8A94A6' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>DESIGN_Water_And_Boats · DESIGN_Small_Boat_Raids · docs/CAPABILITIES.md §2e · ✅ built (scenario or rails) · 🚧 in development · 📋 designed</text>
+</svg>

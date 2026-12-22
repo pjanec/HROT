@@ -1,0 +1,47 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1600' height='900' viewBox='0 0 1600 900' font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title>HROT — land, sea and air</title>
+<defs><marker id='ar' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#8C9AB0'/></marker><marker id='arB' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#5B95F5'/></marker><marker id='arM' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#F0954A'/></marker><marker id='arP' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#B77BD8'/></marker><marker id='arG' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#38C48D'/></marker><filter id='sh' x='-5%' y='-5%' width='110%' height='120%'><feDropShadow dx='0' dy='2' stdDeviation='3' flood-opacity='0'/></filter></defs>
+<rect width='1600' height='900' fill='#000000'/>
+<text x='60' y='72' fill='#E8ECF2' font-size='40' text-anchor='start' font-weight='bold' opacity='1'>Land, sea and air — in one world</text>
+<text x='60' y='110' fill='#A9B3C2' font-size='21' text-anchor='start' font-weight='normal' opacity='1'>Boats, aircraft, drones and soldiers aboard moving vehicles share the same terrain, damage, sight and fire</text>
+<rect x='60' y='150' width='355' height='520' rx='16' fill='#12161D' stroke='#5B95F5' stroke-width='2' filter='url(#sh)'/>
+<circle cx='237' cy='235' r='48' fill='#0E1C33' stroke='#5B95F5' stroke-width='2.5'/>
+<text x='237' y='252.28' fill='#E8ECF2' font-size='48' text-anchor='middle' font-weight='normal' opacity='1'>⚓</text>
+<text x='237' y='335' fill='#5B95F5' font-size='24' text-anchor='middle' font-weight='bold' opacity='1'>Sea and rivers</text>
+<text x='237' y='385' fill='#A9B3C2' font-size='17' text-anchor='middle' font-weight='normal' opacity='1'>boats find their way over sea,</text>
+<text x='237' y='412' fill='#A9B3C2' font-size='17' text-anchor='middle' font-weight='normal' opacity='1'>rivers and lakes; they fight,</text>
+<text x='237' y='439' fill='#A9B3C2' font-size='17' text-anchor='middle' font-weight='normal' opacity='1'>sink and land troops on a beach</text>
+<text x='237' y='510' fill='#E8ECF2' font-size='15.5' text-anchor='middle' font-weight='bold' opacity='1'>✅ navigation · damage · landings</text>
+<text x='237' y='536' fill='#E8ECF2' font-size='15.5' text-anchor='middle' font-weight='bold' opacity='1'>🚧 raids from a ship · gunboat duels</text>
+<rect x='435' y='150' width='355' height='520' rx='16' fill='#12161D' stroke='#F0954A' stroke-width='2' filter='url(#sh)'/>
+<circle cx='612' cy='235' r='48' fill='#27180A' stroke='#F0954A' stroke-width='2.5'/>
+<text x='612' y='252.28' fill='#E8ECF2' font-size='48' text-anchor='middle' font-weight='normal' opacity='1'>✈️</text>
+<text x='612' y='335' fill='#F0954A' font-size='24' text-anchor='middle' font-weight='bold' opacity='1'>Airfields</text>
+<text x='612' y='385' fill='#A9B3C2' font-size='17' text-anchor='middle' font-weight='normal' opacity='1'>draw a runway; aircraft taxi,</text>
+<text x='612' y='412' fill='#A9B3C2' font-size='17' text-anchor='middle' font-weight='normal' opacity='1'>take off, fly the task, land,</text>
+<text x='612' y='439' fill='#A9B3C2' font-size='17' text-anchor='middle' font-weight='normal' opacity='1'>go round and park — no tower</text>
+<text x='612' y='510' fill='#E8ECF2' font-size='15.5' text-anchor='middle' font-weight='bold' opacity='1'>✅ take-off · landing · go-around</text>
+<text x='612' y='536' fill='#E8ECF2' font-size='15.5' text-anchor='middle' font-weight='bold' opacity='1'>🚧 return home · HQ sorties</text>
+<rect x='810' y='150' width='355' height='520' rx='16' fill='#12161D' stroke='#B77BD8' stroke-width='2' filter='url(#sh)'/>
+<circle cx='987' cy='235' r='48' fill='#1F122C' stroke='#B77BD8' stroke-width='2.5'/>
+<text x='987' y='252.28' fill='#E8ECF2' font-size='48' text-anchor='middle' font-weight='normal' opacity='1'>🚌</text>
+<text x='987' y='335' fill='#B77BD8' font-size='24' text-anchor='middle' font-weight='bold' opacity='1'>Aboard</text>
+<text x='987' y='385' fill='#A9B3C2' font-size='17' text-anchor='middle' font-weight='normal' opacity='1'>troops ride and fight inside</text>
+<text x='987' y='412' fill='#A9B3C2' font-size='17' text-anchor='middle' font-weight='normal' opacity='1'>a landing craft, on a boat&#x27;s deck,</text>
+<text x='987' y='439' fill='#A9B3C2' font-size='17' text-anchor='middle' font-weight='normal' opacity='1'>in a bus or a transport aircraft</text>
+<text x='987' y='510' fill='#E8ECF2' font-size='15.5' text-anchor='middle' font-weight='bold' opacity='1'>✅ ride · walk · fire from inside</text>
+<text x='987' y='536' fill='#E8ECF2' font-size='15.5' text-anchor='middle' font-weight='bold' opacity='1'>🚧 a firefight on a moving bus</text>
+<rect x='1185' y='150' width='355' height='520' rx='16' fill='#12161D' stroke='#38C48D' stroke-width='2' filter='url(#sh)'/>
+<circle cx='1362' cy='235' r='48' fill='#0B2218' stroke='#38C48D' stroke-width='2.5'/>
+<text x='1362' y='252.28' fill='#E8ECF2' font-size='48' text-anchor='middle' font-weight='normal' opacity='1'>📡</text>
+<text x='1362' y='335' fill='#38C48D' font-size='24' text-anchor='middle' font-weight='bold' opacity='1'>The drone war</text>
+<text x='1362' y='385' fill='#A9B3C2' font-size='17' text-anchor='middle' font-weight='normal' opacity='1'>soldiers hide and watch the sky;</text>
+<text x='1362' y='412' fill='#A9B3C2' font-size='17' text-anchor='middle' font-weight='normal' opacity='1'>recon, FPV and bomber drones;</text>
+<text x='1362' y='439' fill='#A9B3C2' font-size='17' text-anchor='middle' font-weight='normal' opacity='1'>jammers; drones in buildings</text>
+<text x='1362' y='510' fill='#E8ECF2' font-size='15.5' text-anchor='middle' font-weight='bold' opacity='1'>✅ kill chain · jammers · drones in houses</text>
+<text x='1362' y='536' fill='#E8ECF2' font-size='15.5' text-anchor='middle' font-weight='bold' opacity='1'>🚧 coordinated strikes · swarms</text>
+<rect x='60' y='700' width='1480' height='80' rx='12' fill='#0B2218' stroke='#38C48D' stroke-width='2'/>
+<text x='800' y='748' fill='#E8ECF2' font-size='17' text-anchor='middle' font-weight='bold' opacity='1'>One simulation: a boat&#x27;s gun, a plane&#x27;s bomb, a drone&#x27;s burst and a rifleman&#x27;s round all meet the same walls, armour and people</text>
+<line x1='60' y1='838' x2='1540' y2='838' stroke='#2C3442'/>
+<text x='60' y='872' fill='#7F8A9C' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>README.md — &#x27;Land, sea and air in one world&#x27; · every ✅ line proven by a scenario: docs/CAPABILITIES.md §2c, §2e, §10 · 🚧 in development</text>
+</svg>
