@@ -106,7 +106,7 @@ public static class HrotForms
         return plan switch
         {
             Fdp.Toolkit.Physics.BodyParts.BodyPlan.Person => Fdp.Toolkit.Physics.BodyParts.PersonPart.NameOf(p),
-            Fdp.Toolkit.Physics.BodyParts.BodyPlan.TrackedVehicle or Fdp.Toolkit.Physics.BodyParts.BodyPlan.WheeledVehicle => Fdp.Toolkit.Physics.BodyParts.VehiclePart.NameOf(p),
+            Fdp.Toolkit.Physics.BodyParts.BodyPlan.TrackedVehicle or Fdp.Toolkit.Physics.BodyParts.BodyPlan.WheeledVehicle or Fdp.Toolkit.Physics.BodyParts.BodyPlan.Watercraft => Fdp.Toolkit.Physics.BodyParts.VehiclePart.NameOf(p),
             Fdp.Toolkit.Physics.BodyParts.BodyPlan.Rotorcraft or Fdp.Toolkit.Physics.BodyParts.BodyPlan.FixedWing => Fdp.Toolkit.Physics.BodyParts.AircraftPart.NameOf(p),
             Fdp.Toolkit.Physics.BodyParts.BodyPlan.WeaponSystem => Fdp.Toolkit.Physics.BodyParts.WeaponPart.NameOf(p),
             _ => PartWords[part],

@@ -26,7 +26,7 @@ public class VehicleBodyParityTests
     /// <summary>The families S2 covers (S2-1), in the generated table's order.</summary>
     private static readonly VisualFamily[] Families =
         { VisualFamily.Tank, VisualFamily.Afv, VisualFamily.SpArtillery, VisualFamily.WheeledCar, VisualFamily.WheeledUtility,
-          VisualFamily.Helicopter, VisualFamily.AttackHelicopter, VisualFamily.Jet, VisualFamily.AttackJet, VisualFamily.CargoPlane, VisualFamily.TwinEngineJet, VisualFamily.Bulldozer };   // ⭐ CE-3215 · ⭐ CE-4647 the MiG's twin-fin kit (appended: the generated table's order)
+          VisualFamily.Helicopter, VisualFamily.AttackHelicopter, VisualFamily.Jet, VisualFamily.AttackJet, VisualFamily.CargoPlane, VisualFamily.TwinEngineJet, VisualFamily.Bulldozer, VisualFamily.LandingCraft };   // ⭐ CE-3751 — the LCM's kit (ui's BoatKits, CE-3781; appended)   // ⭐ CE-3215 · ⭐ CE-4647 the MiG's twin-fin kit (appended: the generated table's order)
 
     /// <summary>
     /// ⭐ <c>CE-3215</c> (§12 S2c-2) — an AIRCRAFT kit's part ids, by the index of its colliding parts: the air kits carry no roles that name
@@ -44,7 +44,18 @@ public class VehicleBodyParityTests
             { 0, 0, 1, 1, 1, 3, 3, 3, 3, 4, 4, 4, 2, 2, 7, 7, 7, 7, 5, 6 },          //   boom, fin, stabiliser, 2 stub wings, 2 pods, 2 rails, turret, barrel
     };
 
-    private static byte IdOf(VisualFamily family, int i, KitPart p) => AircraftIds.TryGetValue(family, out var ids) ? ids[i] : IdOf(p);
+    /// <summary>
+    /// ⭐ <c>CE-3751</c> (Vehicles_With_Decks §3d) — a WATERCRAFT kit's part ids, by the index of its colliding parts (ui's <c>BoatKits.LandingCraftPartNames</c> order): the hull is
+    /// many boxes (an open well), so the engine and the fuel tanks are named explicitly — never the "largest hull box" engine region of a ground vehicle.
+    /// </summary>
+    private static readonly Dictionary<VisualFamily, byte[]> NavalIds = new()
+    {
+        // Bottom, Skeg, SideL, SideR, WellRear, WellDeck, FuelL, FuelR, AftDeck, AftSideL, AftSideR, AftWall, AftRoof, Engine, TowerCab, TowerGlass, TowerRoof
+        [VisualFamily.LandingCraft] = new byte[] { 0, 0, 0, 0, 0, 0, VehiclePart.Fuel, VehiclePart.Fuel, 0, 0, 0, 0, 0, VehiclePart.Engine, 0, 0, 0 },
+    };
+
+    private static byte IdOf(VisualFamily family, int i, KitPart p)
+        => AircraftIds.TryGetValue(family, out var ids) ? ids[i] : NavalIds.TryGetValue(family, out var naval) ? naval[i] : IdOf(p);
 
     private static void CheckAircraftIds(VisualFamily family, KitPart[] drawn)
     {
@@ -75,6 +86,37 @@ public class VehicleBodyParityTests
     /// <summary>The turret poses checked — ⭐ the last two are a gun LAID as a howitzer is (25°, 60°): ui's CE-1114 draws the SP gun from the
     /// replicated <c>TurretPose</c>, so the drawn lay and the sim's boxes must agree there too (ui steer, `2026-10-15`).</summary>
     private static readonly (float Az, float El)[] Poses = { (0f, 0f), (0.7f, 0.1f), (-1.9f, 0.25f), (0.3f, 0.436f), (0f, 1.047f) };
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-3751</c> (Vehicles_With_Decks §3d ③; slice 1) — the LANDING CRAFT (TKB 126) is hit as its PARTS: its catalog type gets the <c>LandingCraft</c> kit (a Watercraft profile), and
+    /// every posed part box lies inside the HULL — the TKB 126 box (16.1 × 4.9 m, the bottom running on to the bow lip), from the keel to the tower's top (body frame: z 0 = the water line); the ENGINE box
+    /// (<c>VehiclePart.Engine</c>) is aft of the well, the two FUEL boxes (<c>VehiclePart.Fuel</c>) under its deck. 🔴 Red-proofs: the profile missing ⇒ no shape; the naval ids not used ⇒
+    /// no engine / fuel box.
+    /// </summary>
+    [Fact]
+    public void CE3751_TheLandingCraft_IsHitAsItsParts_EveryBoxInsideTheHull_TheEngineAft_TheFuelUnderTheDeck()
+    {
+        var db = Map3DTests.BuiltIn();
+        Assert.True(db.TryGetByType(126, out var lcm) && lcm != null);
+        var shape = VehicleBody.Of(lcm);
+        Assert.NotNull(shape);
+        Assert.Equal("LandingCraft", shape!.Kit.Name);
+        Assert.Equal(BodyPlan.Watercraft, shape.Plan);
+        var look = EntityBodyLayer3D.Resolve(lcm!);
+        Span<BodyBox> boxes = stackalloc BodyBox[VehicleBody.MaxBoxes];
+        int n = VehicleBody.Pose(shape, look.Size, 0f, 0f, boxes);
+        Assert.Equal(17, n);
+        int engines = 0, fuels = 0;
+        for (int i = 0; i < n; i++)
+        {
+            var b = boxes[i];
+            var lo = b.Centre - b.Half; var hi = b.Centre + b.Half;
+            Assert.True(lo.X >= -8.06f && hi.X <= 8.06f && lo.Y >= -2.46f && hi.Y <= 2.46f && lo.Z >= -1.46f && hi.Z <= 3.61f, $"box {i} ({VehiclePart.NameOf(b.Part)}) {lo}..{hi} is outside the hull");
+            if (b.Part == VehiclePart.Engine) { engines++; Assert.True(hi.X <= -4.6f + 0.01f, $"the engine box {lo}..{hi} is aft of the well"); }
+            if (b.Part == VehiclePart.Fuel) { fuels++; Assert.True(hi.Z <= 0.28f, $"a fuel box {lo}..{hi} is under the deck (0.27)"); }
+        }
+        Assert.Equal((1, 2), (engines, fuels));
+    }
 
     [Fact]
     public void CE3211_TheBoxesTheRoundsMeet_AreThePartsTheMapDraws_ForEveryCatalogVehicle()   // ⭐ CE-3215 — and every catalog aircraft
@@ -301,7 +343,7 @@ public class VehicleBodyParityTests
             {
                 var p = parts[i];
                 float v = p.Extent.X * p.Extent.Y * p.Extent.Z;
-                if (!AircraftIds.ContainsKey(family) && p.Shape == PartShape.Box && IdOf(p) == VehiclePart.Hull && v > best) { best = v; engine = i; }
+                if (!AircraftIds.ContainsKey(family) && !NavalIds.ContainsKey(family) && p.Shape == PartShape.Box && IdOf(p) == VehiclePart.Hull && v > best) { best = v; engine = i; }   // ⭐ CE-3751 — a boat names its engine box
             }
             sb.AppendLine($"            new(\"{family}\", new({F(size.X)}, {F(size.Y)}, {F(size.Z)}), new({F(kit.Pivots.Turret.X)}, {F(kit.Pivots.Turret.Y)}), " +
                           $"new({F(kit.Pivots.GunTrunnionXZ.X)}, {F(kit.Pivots.GunTrunnionXZ.Y)}), new VehicleKitPart[]");

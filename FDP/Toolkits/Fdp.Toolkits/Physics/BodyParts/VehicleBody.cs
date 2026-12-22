@@ -18,11 +18,13 @@ namespace Fdp.Toolkit.Physics.BodyParts
     public static class VehiclePart
     {
         public const byte Hull = 0, Turret = 1, Gun = 2, RunningGearL = 3, RunningGearR = 4, Engine = 5;
-        public const int Count = 6;
+        /// <summary>⭐ CE-3751 — a FUEL TANK of its own (a boat's tanks under the deck); a ground vehicle keeps its fuel in the engine bay (its profiles' <c>fuelStowage: [5]</c>).</summary>
+        public const byte Fuel = 6;
+        public const int Count = 7;
 
         public static string NameOf(byte part) => part switch
         {
-            Hull => "Hull", Turret => "Turret", Gun => "Gun", RunningGearL => "RunningGearL", RunningGearR => "RunningGearR", Engine => "Engine",
+            Hull => "Hull", Turret => "Turret", Gun => "Gun", RunningGearL => "RunningGearL", RunningGearR => "RunningGearR", Engine => "Engine", Fuel => "Fuel",
             _ => "None",
         };
     }

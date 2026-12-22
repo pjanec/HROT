@@ -228,6 +228,17 @@ so a point inside the vehicle IS inside some part box:
 | ⭐ **a magazine blows on enough damage** (user `2026-12-21`: *"magazine would blow on enough damage"*) | today ammo stowage matters only when the killing blow lands there | ✅ CE-3752: an ammo-stowage zone is `Catastrophic` at its threshold — for every type with ammo stowage |
 | **authoring** | the template MAY name a room's part (`"part": 7` on a room) so an author sees which box it is; a rail checks the room and the box agree | ⛔ never a second source: the kit's boxes decide |
 
+### 3d-1 As built — slice 1: the LCM's parts *(`CE-3751`, `2026-12-22`)*
+
+| | as built |
+|---|---|
+| the plan | `BodyPlan.Watercraft` (7) — a boat or a ship; its part ids are the VEHICLE ones (`HitMarkPlace`, the forms treat it as a vehicle) |
+| a fuel part | `VehiclePart.Fuel` (6, `Count` 7) — a boat's tanks are boxes of their own; a ground vehicle still keeps its fuel in the engine bay (`fuelStowage: [5]`) |
+| the profile | `bodies.json` `LandingCraft` (DIS `1.3.*.11`): zones Hull [0] ×1.0 · Engine [5] ×0.8 ⇒ Mobility at 96 · Fuel [6] ×0.8; `fuelStowage: [6]` (⚠ design values, the bulldozer's engine numbers) |
+| the kit | GENERATED from ui's `BoatKits.LandingCraft` (17 colliding boxes, CE-3781) — ⭐ explicit naval ids in the parity rail (`NavalIds`: the engine box 13 ⇒ Engine, the fuel boxes 6 / 7 ⇒ Fuel, the rest Hull); a boat has no "largest hull box" engine region |
+| ③ every part box inside the hull | ✅ rail `VehicleBodyParityTests.CE3751_*` — every posed box inside the TKB 126 box, the engine aft of the well, the fuel under its deck (red-proved: the profile unmatched; the engine id lost) |
+| ⏳ slice 2 | ① a round PAST the shell strikes every part box on its path (today a vehicle hit is one point); ② a burst's line to each part traced through the inner walls |
+
 ## 4. Claim table *(the leans rest on these)*
 
 | claim | code — how it IS | design — how it was MEANT |

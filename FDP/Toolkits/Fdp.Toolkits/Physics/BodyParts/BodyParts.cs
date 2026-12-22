@@ -8,7 +8,7 @@ namespace Fdp.Toolkit.Physics.BodyParts
     /// ⭐⭐ <c>CE-3209</c> (docs/designs/hit-location/DESIGN_Body_Parts_And_Hit_Location.md HL-3) — the body plans: each has its own fixed
     /// part ids (a byte), the same on every node and on the wire. S1 builds <see cref="Person"/>; the vehicle plans are S2.
     /// </summary>
-    public enum BodyPlan : byte { None = 0, Person = 1, TrackedVehicle = 2, WheeledVehicle = 3, Rotorcraft = 4, WeaponSystem = 5, FixedWing = 6 }   // ⭐ CE-3215 — FixedWing appended
+    public enum BodyPlan : byte { None = 0, Person = 1, TrackedVehicle = 2, WheeledVehicle = 3, Rotorcraft = 4, WeaponSystem = 5, FixedWing = 6, Watercraft = 7 }   // ⭐ CE-3215 — FixedWing appended · ⭐ CE-3751 — Watercraft (a boat, a ship; the VehiclePart ids)
 
     /// <summary>
     /// ⭐ <c>CE-3209</c> (HL-3) — a PERSON's part ids: the block figure's shared part order (Map 3D §6, <c>BlockFigure</c>), so the drawing,

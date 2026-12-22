@@ -40,7 +40,7 @@ namespace Fdp.Toolkit.Physics.BodyParts
             if (VehicleBody.Of(world, body) is not { } shape) return default;
             int count = shape.Plan switch
             {
-                BodyPlan.TrackedVehicle or BodyPlan.WheeledVehicle => VehiclePart.Count,
+                BodyPlan.TrackedVehicle or BodyPlan.WheeledVehicle or BodyPlan.Watercraft => VehiclePart.Count,   // ⭐ CE-3751 — a boat
                 BodyPlan.WeaponSystem => WeaponPart.Count,
                 BodyPlan.Rotorcraft or BodyPlan.FixedWing => AircraftPart.Count,
                 _ => 0,
@@ -54,7 +54,7 @@ namespace Fdp.Toolkit.Physics.BodyParts
         {
             var (parts, pivotF, trunnionF) = VehicleBody.Placed(shape, size);
             var toBody = Matrix4x4.CreateTranslation(shape.KitToBody);
-            bool vehicle = shape.Plan is BodyPlan.TrackedVehicle or BodyPlan.WheeledVehicle;
+            bool vehicle = shape.Plan is BodyPlan.TrackedVehicle or BodyPlan.WheeledVehicle or BodyPlan.Watercraft;
             int best = Recorded(parts, shape, vehicle, part, ordinal);   // ⭐ the box the round entered, when the ring says (kit part index + 1)
             float bestVolume = -1f;
             for (int i = 0; best < 0 && i < parts.Length; i++)
@@ -101,7 +101,7 @@ namespace Fdp.Toolkit.Physics.BodyParts
             box = default; frame = MarkFrame.Unknown; frameOrigin = default;
             var (parts, pivotF, trunnionF) = VehicleBody.Placed(shape, size);
             var toBody = Matrix4x4.CreateTranslation(shape.KitToBody);
-            bool vehicle = shape.Plan is BodyPlan.TrackedVehicle or BodyPlan.WheeledVehicle;
+            bool vehicle = shape.Plan is BodyPlan.TrackedVehicle or BodyPlan.WheeledVehicle or BodyPlan.Watercraft;
             float bestVolume = -1f; int best = Recorded(parts, shape, vehicle, part, ordinal);
             if (best >= 0) box = VehicleBody.BoxOf(parts[best].Part, parts[best].Shape, VehicleBody.PartTransform(parts[best], size, pivotF, trunnionF, 0f, 0f) * toBody);
             for (int i = 0; best < 0 && i < parts.Length; i++)
