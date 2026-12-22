@@ -445,3 +445,43 @@ graph TD
 | go home | mode `Land`, `RunwayEnd`, `FinalDestination` = the claimed spot, `ReleaseHold` when the claim wins. Not released ⇒ it circles at the gate, `AwaitingClearance` |
 | know where it is | `NavigationStatus.Phase`: Taxiing · AwaitingClearance · TakingOff · Landing · Landed; `RunwayLog` (motion node) for what happened |
 | divert | a new `Land` order naming another runway, any time above 30 m |
+
+## 17. AS-BUILT — the editor half *(`ui` lane, CE-13144, `2026-12-22`)*
+
+📄 Mockup: [`runway-editor.svg`](runway-editor.svg) (`scripts/gen-runway-editor-mockup.py`).
+
+```mermaid
+classDiagram
+  class TerrainPickCatalog { <<existing>> + Earthworks Runway, a Line }
+  class TerrainDrawOptions { <<existing>> + IsRunway, Height = width }
+  class TerrainFeatureDetailsView { <<existing>> + Width, Length, Ends, warnings }
+  class ScenarioProblems { <<existing>> + Runway, RunwayNotBuilt }
+  class RunwayChecks { <<NEW, the one owner>> UsesRunway, PlacedPlanes, Check, Text, RunwayOf }
+  class Airfields { <<existing>> + LongEnoughToTakeOff, LongEnoughToLand }
+  class FixedWingModel { <<existing muscle>> }
+  class RunwayParking { <<NEW>> Find(cursor) = the nearest free Spot }
+  class EntityPlacementGizmo { <<existing>> + parkSnap }
+  class ScenarioSpawnAdapter { <<existing>> hands a runway plane the snap }
+  TerrainPickCatalog --> TerrainDrawOptions
+  TerrainFeatureDetailsView --> RunwayChecks
+  ScenarioProblems --> RunwayChecks
+  RunwayChecks --> Airfields
+  FixedWingModel --> Airfields
+  ScenarioSpawnAdapter --> EntityPlacementGizmo
+  EntityPlacementGizmo --> RunwayParking
+  RunwayParking --> TerrainRunway
+```
+
+*What the picture shows that prose hid:* the editor's "too short" warning and the muscle's refusal are ONE rule (`Airfields`), and the Details tab and the Problems window are two readers of ONE check.
+
+| §14 done-when | as built | rail |
+|---|---|---|
+| *Runway* in the terrain-feature palette | Earthworks ▸ *Runway*: drawn as a line (its first and last points are the thresholds), the draw panel sets the width (the feature's `Pad`, no second field); not snapped to roads or walls | `TheRunwayAuthoringTests.CE13144_TheRunway_…`, `TerrainDrawPanelFrameRail.CE13144_…` |
+| the drawn runway shows its pads | ✅ already: the compiled `paved` surfaces are drawn by the 2-D plan and the 3-D mesh — measured live, no outline added | — |
+| a warning when the strip is shorter than a placed type's run | `TakeOffShort` (strip < take-off run) · `LandingShort` (strip < 300 m + landing run), one line per placed type, in the runway's Terrain tab and the Problems window | `RunwayChecksTests.CE13144_AStrip…` (red-proved), `TerrainFeatureDetailsViewTests.CE13144_…` |
+| … or an obstacle under the approach / climb-out | **the surface:** from EACH threshold outward along the extended centreline, at the threshold's height, rising at tan(glide) (the shallowest placed plane's, 3° with none), strip width + a 10 % splay, out to 150 m high. Obstacles: solids (buildings, walls, lone trees, clutter) and woods (ground + canopy); the worst per end. ⚠ The bare ground is not checked | `RunwayChecksTests.CE13144_AnObstacle…` |
+| — | a placed runway the terrain did not build (< 300 m or < 10 m wide) is listed too | `…_TheScenarioProblems_…` |
+| a plane placed on a pad | within 60 m of a FREE spot (no body within 12 m) the ghost stands on it and the click parks it there, nose along the pad's end; Ctrl = free. Only a fixed-wing type with gear | `…CE13144_APlaneNearAPad_…`, `…TheAdapter_…` |
+| the `HomeRunway` field | ⛔ NOT built: the component is behaviors' (CE-13141) and does not exist yet | — |
+
+⚠ **Found, not fixed:** an aircraft parked on the ground in the editor is drawn half sunk (its reference point is the centre of gravity, placed at the ground; the muscle lifts it onto its gear only when the sim runs) — true of the existing Shift-parked placement and of `af-takeoff`'s authored A-10 too.

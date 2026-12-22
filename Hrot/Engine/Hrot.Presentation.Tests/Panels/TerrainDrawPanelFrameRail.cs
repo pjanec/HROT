@@ -193,6 +193,26 @@ public sealed class TerrainDrawPanelFrameRail
     /// 🔴 Mutation: the Facing button not setting <c>Facing</c> ⇒ the click assert fails.
     /// </summary>
     [SkippableFact]
+    public void CE13144_TheRunwayPanel_HasTheMockupsWordsAndWidth()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        string? shots = Environment.GetEnvironmentVariable("HROT_RAIL_SHOTS");
+        using var frame = UiFrameHarness.Begin(900, 520);
+        new Fdp.Presentation.Fonts.EditorFontService().Initialize(1f, 1f);
+        var src = new Source { Options = TerrainDrawOptions.From("feature:17::Line") };
+        src.PlacedPoints.Add(new Vector2(0, 0));
+        var panel = new TerrainDrawPanel(() => src);
+        for (int i = 0; i < 6; i++) frame.Step(panel.Draw);
+        Assert.Equal("Runway — click the other end", panel.Lines[0]);
+        src.PlacedPoints.Add(new Vector2(1200, 0));
+        for (int i = 0; i < 4; i++) frame.Step(panel.Draw);
+        if (shots is { Length: > 0 }) { Directory.CreateDirectory(shots); frame.Screenshot(Path.Combine(shots, "ce13144-panel-runway.png")); }
+        Assert.Contains("1200 m · Enter ends", panel.Lines);
+        Assert.Contains("300 m or longer; pads are added", panel.Lines);
+        Assert.True(panel.Rects.ContainsKey("width"));
+    }
+
+    [SkippableFact]
     public void CE5008_TheTreeRowGroupAndObstacleRowPanels_HaveTheMockupsRowsAndWords()
     {
         Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);

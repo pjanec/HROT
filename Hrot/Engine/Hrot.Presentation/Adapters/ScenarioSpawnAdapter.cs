@@ -267,10 +267,19 @@ namespace Hrot.UI.Common.Adapters
                 macroPreview:          macroPath is null ? null : (() => previewCache ??= PreviewOf(macroPath, "{}")),
                 terrain:               terrainPlacement,
                 // ⭐ CE-6565 — a ladder's ghost snaps live, by the click's own rule
-                wallSnap:              tkbType != TkbEntityTypes.Obstacle_Ladder ? null : cursor => Hrot.UI.Common.AddEntity.LadderBirth.Ghost(_ladderSnap, TerrainContext?.Invoke()?.Base, cursor));
+                wallSnap:              tkbType != TkbEntityTypes.Obstacle_Ladder ? null : cursor => Hrot.UI.Common.AddEntity.LadderBirth.Ghost(_ladderSnap, TerrainContext?.Invoke()?.Base, cursor),
+                // ⭐ CE-13144 — a plane that uses a runway parks on a free spot near a pad
+                parkSnap:              ParkSnapOf(tkbType));
             _globalGizmoManager!.Register(id, gizmo);
             LastPlacementGizmo = gizmo;
             return Hrot.ScenarioEditor.Tools.ToolActivationOutcome.Armed;
+        }
+
+        private Func<Fdp.Core.EntityRepository?, System.Numerics.Vector2, (System.Numerics.Vector2 At, float Yaw)?>? ParkSnapOf(long tkbType)
+        {
+            if (_tkbDb == null || !_tkbDb.TryGetByType(tkbType, out var t) || !Fdp.Toolkit.Motion.RunwayChecks.UsesRunway(t, out _)) return null;
+            var parking = new Hrot.UI.Common.AddEntity.RunwayParking();
+            return parking.Find;
         }
 
         /// <summary>⭐ CE-6565 — the point gizmo the last <see cref="ArmPlacement"/> armed (a forwarding rail reads what it was given).</summary>

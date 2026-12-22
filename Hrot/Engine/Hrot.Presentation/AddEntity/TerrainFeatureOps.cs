@@ -95,6 +95,7 @@ public static class TerrainFeatureOps
         TerrainFeature.Wall or TerrainFeature.Fence or TerrainFeature.Hedge => DefaultHeight(f.Kind),
         TerrainFeature.Row => FeatureExpander.DefaultRowSpacing,
         TerrainFeature.Group => FeatureExpander.DefaultGroupCount,
+        TerrainFeature.Runway => TerrainRunway.DefaultWidth,
         _ => 0f,
     };
 
@@ -158,6 +159,7 @@ public static class TerrainFeatureOps
     {
         TerrainFeature.Wall or TerrainFeature.Fence or TerrainFeature.Hedge => v >= 0.1f && v <= 50f,   // height
         TerrainFeature.Wood => v >= 1f && v <= 10000f,                                                    // trees per ha
+        TerrainFeature.Runway => v >= TerrainRunway.MinWidth && v <= 100f,                                  // ⭐ CE-13144 — width
         TerrainFeature.Row => v >= 0.5f && v <= 100f,                                                     // spacing
         TerrainFeature.Group => v >= 1f && v <= FeatureExpander.MaxScatterItems && v == MathF.Floor(v),  // count
         TerrainFeature.Scatter => v > 0f && v <= 1000f,                                                   // items per 100 m²
@@ -170,7 +172,7 @@ public static class TerrainFeatureOps
         if (!IsEditable(world, e)) return false;
         var f = world.GetComponentRO<TerrainFeature>(e);
         if (!PadInRange(f.Kind, value) || f.Pad == value) return false;
-        EditSteps.Begin(world, f.Kind switch { TerrainFeature.Row => "Set tree spacing", TerrainFeature.Group => "Set tree count", TerrainFeature.Wood or TerrainFeature.Scatter => "Set density", _ => "Set height" });
+        EditSteps.Begin(world, f.Kind switch { TerrainFeature.Row => "Set tree spacing", TerrainFeature.Group => "Set tree count", TerrainFeature.Wood or TerrainFeature.Scatter => "Set density", TerrainFeature.Runway => "Set runway width", _ => "Set height" });
         try { world.GetComponentRW<TerrainFeature>(e).Pad = value; }
         finally { EditSteps.End(world); }
         return true;

@@ -125,6 +125,12 @@ namespace Fdp.Toolkit.Motion
 
         public static IReadOnlyList<TerrainRunway> Table(IWorldQuery? world) => world is TerrainWorldQuery q ? q.World.Runways : Array.Empty<TerrainRunway>();
 
+        /// <summary>⭐ CE-13144 — the ONE length rules (§16c refusals), asked by the muscle and by the editor's warnings.</summary>
+        public static bool LongEnoughToTakeOff(TerrainRunway r, in FlightParams p) => r.Length >= p.TakeOffRun;
+        /// <summary>The aim point inside the threshold plus the landing run.</summary>
+        public static float LandingNeed(in FlightParams p) => FixedWingModel.AimM + p.LandingRun;
+        public static bool LongEnoughToLand(TerrainRunway r, in FlightParams p) => r.Length >= LandingNeed(in p);
+
         /// <summary>The runway whose strip or pads are nearest to <paramref name="p"/> within <paramref name="within"/> m, else −1.</summary>
         public static int Near(IReadOnlyList<TerrainRunway> table, Vector2 p, float within)
         {
