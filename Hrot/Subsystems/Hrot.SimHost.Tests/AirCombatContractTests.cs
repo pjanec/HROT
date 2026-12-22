@@ -57,6 +57,17 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(NavigationMode.FlyIndoors, Hrot.Map.Common.Replication.Ingress.NavigationIntentIngressTranslator.MapMode(ENavigationMode.NAV_INDOOR));
         }
 
+        /// <summary>⭐ CE-13137 — landing crosses the wire by its own value both ways, and so does the clearance hold's.</summary>
+        [Fact]
+        public void TheLandMode_IsWireIdentical_AndMapsBothWays()
+        {
+            Assert.Equal(10, (int)NavigationMode.Land);
+            Assert.Equal(10, (int)ENavigationMode.NAV_LAND);
+            Assert.Equal(ENavigationMode.NAV_LAND, Hrot.Map.Common.Replication.Egress.NavigationIntentEgressTranslator.MapMode(NavigationMode.Land));
+            Assert.Equal(NavigationMode.Land, Hrot.Map.Common.Replication.Ingress.NavigationIntentIngressTranslator.MapMode(ENavigationMode.NAV_LAND));
+            Assert.Equal(6, (int)RouteHold.Clearance);
+        }
+
         [Fact]
         public void ThePilotReport_IsRounded_SoASteadyTurnSendsFewSamples()
         {

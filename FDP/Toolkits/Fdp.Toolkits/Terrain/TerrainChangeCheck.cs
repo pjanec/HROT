@@ -146,7 +146,7 @@ namespace Fdp.Toolkit.Terrain
             }
             foreach (var p in w.Prisms) if (p.Building < 0 && p.Panel < 0 && p.Footprint.Length >= 3) Add("p", p.Label, p.Footprint);
             foreach (var s in w.Surfaces)
-                if (s.Type != TerrainSurfaceType.Open && s.Polygon.Length >= 3)   // water blocks; a wood / scrub is an AREA a mission may overlap (informational), not an obstacle
+                if (s.Type != TerrainSurfaceType.Open && s.Type != TerrainSurfaceType.Paved && s.Polygon.Length >= 3)   // water blocks; a wood / scrub is an AREA a mission may overlap (informational), not an obstacle
                 {
                     long h = 17; foreach (var v in s.Polygon) h = h * 31 + (long)MathF.Round(v.X * 100f) * 7919 + (long)MathF.Round(v.Y * 100f);
                     Add("s", s.Type.ToString().ToLowerInvariant() + ":" + h, s.Polygon, blocks: s.Type == TerrainSurfaceType.Water);

@@ -1,6 +1,6 @@
 {
  "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - boats find their way on a REAL terrain (DESIGN_Water_And_Boats §9g, CE-13126). Realism rows strict.",
- "runFor": 420,
+ "runFor": 360,
  "golden": false,
  "do": [
   {
@@ -13,8 +13,8 @@
     "params": {
      "arrivalRadius": 15,
      "target": [
-      478,
-      3005,
+      238,
+      365,
       0
      ]
     }
@@ -23,15 +23,15 @@
  ],
  "expect": [
   {
-   "name": "(F1) the speedboat reaches the reservoir (478, 3005) within 20 m",
+   "name": "(F1) the speedboat reaches the reservoir (238, 365) within 20 m",
    "on": "near",
    "who": "Blue Speedboat",
    "point": [
-    478,
-    3005
+    238,
+    365
    ],
    "within": 20,
-   "before": 415
+   "before": 355
   },
   {
    "name": "(F2) its move reports Arrived",
@@ -40,7 +40,7 @@
    "path": "NavigationStatus.Result",
    "op": "==",
    "value": "Arrived",
-   "before": 415
+   "before": 355
   },
   {
    "name": "(R1) it never runs aground on its way",

@@ -86,6 +86,8 @@ namespace Fdp.Toolkit.Terrain
                     return new[] { Ditch(key + "/0", template, pad > 0f ? pad : preset.Depth, preset.Width, seed, at, headingDeg, points, where) };   // ⭐ CE-4593 (P-6)
                 case TerrainFeature.Ground:
                     return new[] { Ground(key + "/0", template, pad, seed, points, where) };
+                case TerrainFeature.Runway:
+                    return Runway(key, points, pad, seed, baseWorld, where);   // ⭐ CE-13133 (AF-16)
                 case TerrainFeature.Edit:
                     return Edit(key, template, target ?? "", baseWorld, where, at, unique);   // ⭐ CE-5025 BE-1, CE-5029 BE-3
                 default:
@@ -112,10 +114,10 @@ namespace Fdp.Toolkit.Terrain
 
         /// <summary>True for the kinds that carry a shape (a polyline beside the component): they are the line and area kinds.</summary>
         public static bool NeedsShape(byte kind) => kind is TerrainFeature.Wall or TerrainFeature.Fence or TerrainFeature.Hedge or TerrainFeature.Wood or TerrainFeature.Scrub or TerrainFeature.Water or TerrainFeature.Lane
-                                                       or TerrainFeature.Bridge or TerrainFeature.Scatter or TerrainFeature.Ground or TerrainFeature.Row or TerrainFeature.Group;
+                                                       or TerrainFeature.Bridge or TerrainFeature.Scatter or TerrainFeature.Ground or TerrainFeature.Row or TerrainFeature.Group or TerrainFeature.Runway;
 
         /// <summary>True when <paramref name="kind"/> is one this expander knows (the others are ignored by a caller, as before).</summary>
-        public static bool IsKnown(byte kind) => kind is >= TerrainFeature.House and <= TerrainFeature.Edit;
+        public static bool IsKnown(byte kind) => kind is >= TerrainFeature.House and <= TerrainFeature.Runway;
 
         /// <summary>The draw order of an edit's levelled ground: above every authored shape (a removed footprint is levelled whatever was drawn there before).</summary>
         public const uint EditGroundOrder = uint.MaxValue;

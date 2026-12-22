@@ -70,5 +70,27 @@ namespace Fdp.Toolkit.Tkb.Domain
 
         [EditUnit("deg/s")] [Description("Roll rate (0 = 60 deg/s).")]
         public float RollRateDeg { get; init; } = 0f;
+
+        // ⭐ CE-13138 (docs/designs/air-attack/DESIGN_Airfields_And_Runways.md §12a C4) — a plane that uses runways. 0 = derived from the stall speed (FlightParams.VrMps, .ApproachMps) or the default named.
+        [EditUnit("m/s")] [Description("Rotation speed: it lifts off the runway from this (0 = 1.15 x stall).")]
+        public float RotateSpeedMps { get; init; } = 0f;
+
+        [EditUnit("m/s")] [Description("Speed on the final approach (0 = 1.3 x stall).")]
+        public float ApproachSpeedMps { get; init; } = 0f;
+
+        [EditUnit("deg")] [Description("Glide path angle of the final approach (0 = 3 deg).")]
+        public float GlideDeg { get; init; } = 0f;
+
+        [EditUnit("m")] [Description("Take-off run: brakes off to lift-off (0 = 900 m).")]
+        public float TakeOffRunM { get; init; } = 0f;
+
+        [EditUnit("m")] [Description("Landing run: touchdown to taxi speed (0 = 800 m).")]
+        public float LandingRunM { get; init; } = 0f;
+
+        [EditUnit("m/s")] [Description("Taxi speed (0 = 8 m/s).")]
+        public float TaxiSpeedMps { get; init; } = 0f;
+
+        [EditUnit("s")] [Description("How long it stands parked before it is rearmed and refuelled (0 = 600 s).")]
+        public float TurnaroundSeconds { get; init; } = 0f;
     }
 }

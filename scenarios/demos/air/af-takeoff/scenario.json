@@ -1,0 +1,124 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "airfield",
+    "description": "What: an A-10 parked on the west pad of runway 1 is ordered to a point 6 km east (CE-13136, S1). It taxis to the threshold, lines up, rolls, rotates and climbs straight out before it turns to its order. Judge: it lifts off before the far threshold at 69 m/s or more; it is never faster than a taxi off the strip; its heading stays within 5 degrees of the runway's until 150 m up; it reaches the point."
+  },
+  "entities": {
+    "af000001-0000-4000-8000-0000000000a1": {
+      "TkbIdentity": {
+        "TkbType": 8818
+      },
+      "EntityInfo": {
+        "Name": "Runway 1",
+        "ForceId": "Neutral"
+      },
+      "TerrainFeature": {
+        "Kind": 17,
+        "Template": "",
+        "HeadingDeg": 0,
+        "Pad": 45,
+        "Seed": 0
+      },
+      "SimTransform": {
+        "Position": [
+          2400,
+          1100,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "EditablePolyline": {
+        "Points": [
+          {
+            "X": 0,
+            "Y": 0
+          },
+          {
+            "X": 2000,
+            "Y": 0
+          }
+        ],
+        "Version": 0
+      }
+    },
+    "af000001-0000-4000-8000-0000000000a2": {
+      "TkbIdentity": {
+        "TkbType": 8818
+      },
+      "EntityInfo": {
+        "Name": "Runway 2",
+        "ForceId": "Neutral"
+      },
+      "TerrainFeature": {
+        "Kind": 17,
+        "Template": "",
+        "HeadingDeg": 0,
+        "Pad": 45,
+        "Seed": 0
+      },
+      "SimTransform": {
+        "Position": [
+          5200,
+          2900,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "EditablePolyline": {
+        "Points": [
+          {
+            "X": 0,
+            "Y": 0
+          },
+          {
+            "X": 1600,
+            "Y": 200
+          }
+        ],
+        "Version": 0
+      }
+    },
+    "af000001-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          2437.5,
+          1032.5,
+          101.75
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.707107,
+          0.707107
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 405
+      },
+      "EntityInfo": {
+        "Name": "A-10",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 1500,
+        "Max": 1500
+      }
+    }
+  }
+}

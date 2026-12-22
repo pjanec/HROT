@@ -6,9 +6,11 @@ Plain Python (numpy), outside Unreal: writes one Wavefront OBJ per variant + bur
 
     python hrot_burnt_trees.py --out <dir> [--tall 8] [--trunk 6] [--stump 5] [--log 8] [--seed 31]
 
-Kinds (the names hrot_look.step_burnt sorts by): Tall = a dead snag, tapering, short broken stubs low, bare forked branches and twigs high (the
+Kinds (the names hrot_add_burnt sorts by): Tall = a dead snag, tapering, short broken stubs low, bare forked branches and twigs high (the
 first picture); Trunk = snapped part-way, a jagged broken top, sometimes a side leader carrying on up (the second picture); Stump = a low jagged
-stump; Log = a fallen trunk lying along +X, broken at both ends, a few stubs, sunk a little into the ground.
+stump; Log = a clean fallen trunk lying along +X, broken at both ends, a few stubs, sunk a little into the ground; Fallen = a whole Tall or Trunk
+snapped at its foot and lying along +X, its branches sticking out (U-31b, user 2026-12-22: "those with the branches pointing out of the tree
+trunk (not just clean logs)").
 
 Each mesh: metres in the generator, written in Unreal centimetres (x, -y, z) with z up; pivot at the foot (standing) or the middle of the
 underside (log); the root flare sinks 0.4 m under 0 so a slope does not show a gap. LOOK ONLY - HROT's sight reads the wood's density, nothing
@@ -162,13 +164,15 @@ def roots(m, r_base, rng, n):
         tube(m, Q, np.linspace(rng.uniform(0.015, 0.03), 0.004, 4), 4, rng, end="point")
 
 
-def standing(rng, kind, height):
-    """A standing dead tree of `height` m. kind: tall | trunk | stump."""
+def standing(rng, kind, height, fallen=False):
+    """A standing dead tree of `height` m. kind: tall | trunk | stump. fallen: snapped off at the foot (no root flare, a broken base) -
+    lay_down() then puts it on the ground."""
     m = Mesh()
     r_base = {"tall": rng.uniform(0.22, 0.32), "trunk": rng.uniform(0.18, 0.30), "stump": rng.uniform(0.18, 0.32)}[kind]
     lean = unit_dir(rng.uniform(0, 2 * math.pi), math.radians(90 - rng.uniform(0, 6 if kind != "stump" else 10)))
+    if fallen: lean = np.array([0, 0, 1.0])   # lying: no lean, or its top would dive into the ground (or float)
     n = max(6, int(height / 0.45)) + 2
-    P = spine((0, 0, -0.4), lean, height + 0.4, n, rng, wander=0.018 if kind == "tall" else 0.03)
+    P = spine((0, 0, 0.0 if fallen else -0.4), lean, height + (0.0 if fallen else 0.4), n, rng, wander=0.018 if kind == "tall" else 0.03)
     z = P[:, 2]; f = (z - z[0]) / (z[-1] - z[0])
     if kind == "tall": R = r_base * (1 - 0.93 * f ** 0.85)              # tapers almost to a point
     else: R = r_base * (1 - rng.uniform(0.15, 0.4) * f)               # snapped: still thick at the break
@@ -177,9 +181,10 @@ def standing(rng, kind, height):
         h = max(0.0, P[i][2]); e = math.exp(-h / 0.35)
         return 1 + e * (0.45 + 0.3 * max(0.0, math.cos(lobes * t + lph)))
     sides = 14 if kind != "stump" else 12
-    tube(m, P, R, sides, rng, furrow=0.06, flare=flare, end="point" if kind == "tall" and rng.random() < 0.6 else "broken",
-         splinter=2.0 if kind == "stump" else 5.0)   # a stump's splinters stay short against its height
-    roots(m, r_base * 1.4, rng, rng.integers(5, 10))
+    # a trunk snapped by a shell: its splinters anywhere from short to violently long (shattered); a stump's stay short against its height
+    tube(m, P, R, sides, rng, furrow=0.06, flare=None if fallen else flare, end="point" if kind == "tall" and rng.random() < 0.6 else "broken",
+         splinter=2.0 if kind == "stump" else (rng.uniform(4.0, 10.0) if kind == "trunk" else 5.0), start_cap=fallen)
+    if not fallen: roots(m, r_base * 1.4, rng, rng.integers(5, 10))
     if kind == "tall":
         for _ in range(rng.integers(3, 7)):   # short broken stubs, low
             branch(m, P, R, rng, rng.uniform(0.2, 0.55), rng.uniform(0.15, 0.6), r_base * rng.uniform(0.15, 0.25), math.radians(rng.uniform(5, 35)), 6, 0, True)
@@ -203,6 +208,14 @@ def standing(rng, kind, height):
     return m
 
 
+def lay_down(m, length, r):
+    """A fallen tree: the standing mesh turned onto its side - its foot at -length/2 on X, its top at +length/2, the trunk's underside ~20 % of
+    its radius in the ground; branches that point down go into the ground (as a fallen crown does)."""
+    m.v = [np.array([z - length / 2, y, -x + r * 0.8]) for x, y, z in m.v]
+    m.n = [np.array([nz, ny, -nx]) for nx, ny, nz in m.n]
+    return m
+
+
 def log(rng, length):
     """A fallen trunk along +X: broken at both ends, a few stubs, its underside about 20 % of its radius under 0."""
     m = Mesh()
@@ -220,17 +233,24 @@ def log(rng, length):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
-    ap.add_argument("--tall", type=int, default=8); ap.add_argument("--trunk", type=int, default=6)
-    ap.add_argument("--stump", type=int, default=5); ap.add_argument("--log", type=int, default=8)
+    ap.add_argument("--tall", type=int, default=10); ap.add_argument("--trunk", type=int, default=12)
+    ap.add_argument("--stump", type=int, default=8); ap.add_argument("--log", type=int, default=6); ap.add_argument("--fallen", type=int, default=14)
     ap.add_argument("--seed", type=int, default=31)
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     spec = {"meshes": []}
-    for kind, count, size in (("Tall", a.tall, (9.0, 15.0)), ("Trunk", a.trunk, (3.0, 7.0)), ("Stump", a.stump, (0.6, 1.6)), ("Log", a.log, (3.5, 10.0))):
+    kinds = ("Tall", "Trunk", "Stump", "Log", "Fallen")
+    for kind, count, size in (("Tall", a.tall, (9.0, 15.0)), ("Trunk", a.trunk, (1.8, 7.0)), ("Stump", a.stump, (0.6, 1.6)), ("Log", a.log, (3.5, 10.0)),
+                              ("Fallen", a.fallen, (4.0, 14.0))):
         for i in range(count):
-            rng = np.random.default_rng([a.seed, ["Tall", "Trunk", "Stump", "Log"].index(kind), i])
+            rng = np.random.default_rng([a.seed, kinds.index(kind), i])
             s = float(rng.uniform(*size))
-            m = log(rng, s) if kind == "Log" else standing(rng, kind.lower(), s)
+            if kind == "Log": m = log(rng, s)
+            elif kind == "Fallen":   # every other one a whole crowned snag, the rest snapped trunks (often with their leader)
+                k_ = "tall" if i % 2 == 0 else "trunk"
+                m = standing(rng, k_, s, fallen=True)
+                m = lay_down(m, s, 0.27 if k_ == "tall" else 0.24)
+            else: m = standing(rng, kind.lower(), s)
             name = f"SM_HrotBurnt_{kind}_{i + 1:02d}"
             m.write(os.path.join(a.out, name + ".obj"))
             spec["meshes"].append({"name": name, "kind": kind, "file": name + ".obj", "size": round(s, 2), "triangles": m.tris()})

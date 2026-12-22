@@ -1,0 +1,261 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "airfield",
+    "description": "What: the landing of af-landing with an 8 m/s wind from the west (CE-13137, S4; its twin has the wind the other way). A plane lands INTO the wind. Judge: it touches down in the first third from the east threshold, heading west, and parks.",
+    "world": {
+      "WeatherConditions": {
+        "GroundTemperatureC": 15,
+        "LapseRateKPerKm": 6.5,
+        "SeaLevelPressureHpa": 1013.25,
+        "RelativeHumidity": 0.6,
+        "WindCount": 1,
+        "CloudCount": 0,
+        "VisibilityM": 20000,
+        "FogTopM": 0,
+        "FogVisibilityM": 200,
+        "Precipitation": 0,
+        "PrecipitationMmPerHour": 0,
+        "FeatherM": 0,
+        "WindAltitudeM": [
+          -1000,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "WindFromDeg": [
+          270,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "WindSpeedMps": [
+          8,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "WindGustMps": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "CloudBaseM": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "CloudThicknessM": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "CloudOctas": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "CloudKind": [
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    }
+  },
+  "entities": {
+    "af000005-0000-4000-8000-0000000000a1": {
+      "TkbIdentity": {
+        "TkbType": 8818
+      },
+      "EntityInfo": {
+        "Name": "Runway 1",
+        "ForceId": "Neutral"
+      },
+      "TerrainFeature": {
+        "Kind": 17,
+        "Template": "",
+        "HeadingDeg": 0,
+        "Pad": 45,
+        "Seed": 0
+      },
+      "SimTransform": {
+        "Position": [
+          2400,
+          1100,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "EditablePolyline": {
+        "Points": [
+          {
+            "X": 0,
+            "Y": 0
+          },
+          {
+            "X": 2000,
+            "Y": 0
+          }
+        ],
+        "Version": 0
+      }
+    },
+    "af000005-0000-4000-8000-0000000000a2": {
+      "TkbIdentity": {
+        "TkbType": 8818
+      },
+      "EntityInfo": {
+        "Name": "Runway 2",
+        "ForceId": "Neutral"
+      },
+      "TerrainFeature": {
+        "Kind": 17,
+        "Template": "",
+        "HeadingDeg": 0,
+        "Pad": 45,
+        "Seed": 0
+      },
+      "SimTransform": {
+        "Position": [
+          5200,
+          2900,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "EditablePolyline": {
+        "Points": [
+          {
+            "X": 0,
+            "Y": 0
+          },
+          {
+            "X": 1600,
+            "Y": 200
+          }
+        ],
+        "Version": 0
+      }
+    },
+    "af000005-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          -5600,
+          1100,
+          500
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 405
+      },
+      "EntityInfo": {
+        "Name": "A-10",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 1500,
+        "Max": 1500
+      },
+      "SimVelocity": {
+        "Linear": [
+          150.0,
+          0.0,
+          0
+        ]
+      },
+      "Behavior": {
+        "Name": "FollowRoute",
+        "Params": {
+          "routeEntityId": "af000005-0000-4000-8000-000000000002",
+          "Speed": 150
+        },
+        "Origin": "Superior"
+      }
+    },
+    "af000005-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          -2600,
+          1100,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8802
+      },
+      "EntityInfo": {
+        "Name": "Landing route",
+        "ForceId": "Friend"
+      },
+      "RoutePlan": {
+        "Waypoints": [
+          {
+            "X": -2600,
+            "Y": 1100,
+            "Z": 0,
+            "TargetSpeed": 150,
+            "HeightAgl": 400
+          },
+          {
+            "X": 2487.5,
+            "Y": 1032.5,
+            "Z": 0,
+            "TargetSpeed": 80,
+            "HeightAgl": 0,
+            "Kind": "Ground"
+          }
+        ],
+        "IsLoop": false
+      }
+    }
+  }
+}

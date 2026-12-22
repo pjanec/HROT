@@ -118,6 +118,7 @@ namespace Fdp.Toolkit.Terrain
             var surfaces = new List<TerrainSurface>();
             var groundShapes = new List<GroundShape>();   // ⭐ CE-4592 (P-5)
             var roadCorridors = new List<RoadCorridor>();   // ⭐ CE-4592 (G-24)
+            var runways = new List<TerrainRunway>();   // ⭐ CE-13133
             var removed = new List<string>();   // ⭐ CE-5025 BE-1 — base buildings this overlay removes
             // ⭐ O-2 (CE-4416) — "structure": "<key>" groups slab / ramp / polygon-building parts into ONE collapsible TerrainBuilding (no panels)
             var structures = new Dictionary<string, StructureAcc>(StringComparer.Ordinal);
@@ -364,11 +365,34 @@ namespace Fdp.Toolkit.Terrain
                                 groundShapes.Add(new GroundShape(mode, quad, value, order, (string?)props["label"] ?? "") { Obstacle = preset.Obstacle });
                             break;
                         }
+                        Vector4 axis = default; Vector2 axisZ = default;
+                        if (mode == GroundShapeMode.Grade)
+                        {
+                            // ⭐ CE-13133 — a graded plane: its axis and the height at each end
+                            if (props["axis"] is not JsonArray ax || ax.Count != 4 || props["zA"] is not JsonNode za || props["zB"] is not JsonNode zb)
+                                throw new ArgumentException($"Terrain world {where}: a grade needs 'properties.axis' [x0, y0, x1, y1], 'zA' and 'zB'.");
+                            axis = new Vector4(ReadFloat(ax[0]!, where + ".axis"), ReadFloat(ax[1]!, where + ".axis"), ReadFloat(ax[2]!, where + ".axis"), ReadFloat(ax[3]!, where + ".axis"));
+                            axisZ = new Vector2(ReadFloat(za, where + ".zA"), ReadFloat(zb, where + ".zB"));
+                        }
                         foreach (var ring in OuterRings(geometry, geomType, where))
                         {
                             var flatRing = Flatten(ring);
-                            groundShapes.Add(new GroundShape(mode, flatRing, value, order, (string?)props["label"] ?? "") { Group = (string?)props["group"] });
+                            groundShapes.Add(new GroundShape(mode, flatRing, value, order, (string?)props["label"] ?? "") { Group = (string?)props["group"], Axis = axis, AxisZ = axisZ });
                         }
+                        break;
+                    }
+                    case "runway":
+                    {
+                        // ⭐ CE-13133 (AF-16) — a row of the RUNWAY TABLE: the centreline between the thresholds (canonical order), the width and the height at each
+                        if (geomType != "LineString") throw new ArgumentException($"Terrain world {where}: a runway is a LineString.");
+                        if (props["width"] is not JsonNode rw || props["zA"] is not JsonNode rza || props["zB"] is not JsonNode rzb)
+                            throw new ArgumentException($"Terrain world {where}: a runway needs 'properties.width', 'zA' and 'zB'.");
+                        var line = ReadPositions(geometry["coordinates"], where);
+                        if (line.Count != 2) throw new ArgumentException($"Terrain world {where}: a runway has two points (got {line.Count}).");
+                        // the feature's key, without the part number
+                        string part = (string?)props["label"] ?? ""; int slash = part.LastIndexOf('/');
+                        runways.Add(new TerrainRunway(slash > 0 ? part[..slash] : part, new Vector3(line[0].X, line[0].Y, ReadFloat(rza, where + ".zA")), new Vector3(line[1].X, line[1].Y, ReadFloat(rzb, where + ".zB")),
+                                                      ReadFloat(rw, where + ".width")));
                         break;
                     }
                     case "remove":
@@ -404,8 +428,9 @@ namespace Fdp.Toolkit.Terrain
                             "forest" => TerrainSurfaceType.Forest,
                             "water" => TerrainSurfaceType.Water,
                             "scrub" => TerrainSurfaceType.Scrub,   // ⭐ T-2 (CE-4429) — low brush: a surface that is drawn and walked on
+                            "paved" => TerrainSurfaceType.Paved,   // ⭐ CE-13133 — a runway's strip and pads (⛔ never a road: CE-3128)
                             _ => throw new ArgumentException(
-                                $"Terrain world {where}: unknown surface '{surface}' (open, forest, water, scrub)."),
+                                $"Terrain world {where}: unknown surface '{surface}' (open, forest, water, scrub, paved)."),
                         };
                         foreach (var ring in OuterRings(geometry, geomType, where))
                         {
@@ -429,7 +454,7 @@ namespace Fdp.Toolkit.Terrain
                     }
                     default:
                         throw new ArgumentException(
-                            $"Terrain world {where}: unknown kind '{kind}' (building, wall, fence, tree, prism, slab, ramp, surface, ground).");
+                            $"Terrain world {where}: unknown kind '{kind}' (building, wall, fence, tree, prism, slab, ramp, surface, ground, runway).");
                 }
             }
 
@@ -476,6 +501,7 @@ namespace Fdp.Toolkit.Terrain
                 Prisms = prisms,
                 Walkables = walkables,
                 Surfaces = surfaces,
+                Runways = runways,   // ⭐ CE-13133
                 GroundShapes = groundShapes,   // ⭐ CE-4592 (P-5)
                 RoadCorridors = roadCorridors,   // ⭐ CE-4592 (G-24)
                 RemovedBuildings = removed,   // ⭐ CE-5025 BE-1

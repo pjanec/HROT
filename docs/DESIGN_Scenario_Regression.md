@@ -51,6 +51,7 @@ from a command line."*
 | **the editor's stepped preview** | the run that repeats (R-3035/R-3038). ⛔ The cluster is not judged here — its live checks stay its acceptance |
 | **a fresh process per scenario** | until CE-3294 (a system's per-entity state outlives a reload) is fixed. `--verify a,b,c` runs each scenario in a child process of its own |
 | **a golden only where a scenario shows ONE feature** | a demo that mixes many things carries conditions only (§5) |
+| ⭐ **a feature test runs on a LIGHT terrain** *(user, `2026-12-22`: "stechovice is one the heaviest showcase terrain. for feature tests i suggest using much lighter ones (create those if needed) to speed up all the tests")* | ⭐ the smallest terrain that has the feature's ground: a synthesized one (`coast`, `te-osm-bridge`) or a CUT of a real one (`hrot-terrain-synth --crop SRC --box … --name …`, `TerrainCrop`: its heights, water, woods and trees in the box; no buildings or roads). ⛔ a showcase terrain (Štěchovice: 4 × 4.3 km, 4 822 buildings) only for a showcase. 📐 the same boat route: 2 192 s on Štěchovice — `nav-river-to-reservoir` on `vltava-reach` (a 1.53 km cut) instead |
 
 ## 1. The picture
 

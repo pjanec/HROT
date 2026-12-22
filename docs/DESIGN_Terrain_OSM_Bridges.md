@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 build-state: BUILT (2026-11-27) — the synthetic net (A-1…A-4) and Stechovice (A-5: the Vltava crossings are decks; stechovice-battle's bridge rows pass on them)
-updated: 2026-12-22 (§3.2: the parts are built on the carved ground, CE-12038, revision 9) · 2026-11-27 (§8a: a fallen OSM bridge closes its road, revision 6; CE-11077 / CE-11078 answered) · 2026-11-26 (§8 as built — the synthetic net) · 2026-11-26 (first version)
-current-answer: §8 as built (+ §8a) · §2 the decision · §3 the UML · §4 the claim table · §5 open questions with leans · §6 acceptance
+updated: 2026-12-22 (§9 PIERS — the design, awaiting P-1…P-6) · 2026-12-22 (§3.2: the parts are built on the carved ground, CE-12038, revision 9) · 2026-11-27 (§8a: a fallen OSM bridge closes its road, revision 6; CE-11077 / CE-11078 answered) · 2026-11-26 (§8 as built — the synthetic net) · 2026-11-26 (first version)
+current-answer: ⭐ §9 piers (DESIGN, P-1…P-7 APPROVED) · §8 as built (+ §8a) · §2 the decision · §3 the UML · §4 the claim table · §5 open questions with leans · §6 acceptance
 stale-below: nothing
 known-rot: none
 known-conflict: DESIGN_Terrain_From_OSM.md §5.3 says "a bridge stays SUMO-elevated with the valley under it untouched" — the valley stays untouched here too, but the importer's net re-elevation (G-25) DRAPES the bridge's road onto the valley today (measured, §1); this design makes the bridge's road follow its deck
@@ -11,6 +11,9 @@ related-designs:
   - DESIGN_Terrain_Import_UTM.md — OWNS the importer's stages and its revision (§13: a revision bump re-imports); a new stage "bridges" and revision 5
   - designs/engineering/DESIGN_Bridge_Laying.md — OWNS the ONE deck geometry (DeckGeometry, BL-4) and decks as walkables / hull decks (BL-12, CE-4694); this adds a deck ALONG a polyline at given heights
   - DESIGN_Ground_Patches_And_Road_Blockage.md — OWNS the road corridors (G-21…G-25, V-15: a bridge edge levels no corridor; G-25: the net re-elevated over the levelled ground)
+  - designs/naval/DESIGN_Water_And_Boats.md — OWNS the boats' layers (§9g); §9 here cuts the piers out of them (P-5)
+  - designs/IG/DRAFT_Unreal_Image_Generator.md — the IG's look-only piers (`add_piers`), to be replaced by §9's (P-6)
+  - DESIGN_Terrain_Height.md — the prior art: `highway-rest`'s overpass piers (`wall` features, §TH H5d)
   - DESIGN_Terrain_Authoring.md §8 — OWNS the AUTHORED bridge feature (a deck 1.5 m above the ground under it, ramps); an OSM bridge is written with the same parts and the same structure rule
 -->
 # OSM bridges become terrain bridges — a deck from bank to bank (CE-11063 (unreal-ig) · CE-5057)
@@ -215,6 +218,93 @@ shape (`4412124_0` lowest 211.03 vs its edge 211.14; `26476508_0` 202.75 vs 202.
 `TerrainCatalog.SharedImportTarget`, CE-11039 / CE-11061). `data/shared/…` and `data/nodes/*/Terrain/…` are a run's copies; a copy whose recorded input manifest or importer revision
 differs from the input set is STALE and is never used — the stale hit re-imports into the machine root (exactly what the live run did). ⛔ Not determinable here: what wrote the
 older `fe13be9c…` import into `data/shared` at that editor's start (on this machine every copy is `7a73289d…`) — the editor log's terrain lines of that start would say.
+
+## 9. DESIGN — PIERS: a bridge describes its piers, and every consumer adapts *(terrain, `2026-12-22`; CE-5070…CE-5073 — ✅ P-1…P-7 APPROVED, user `2026-12-22`: "other leans approved")*
+
+🔒 User, `2026-12-22` (unreal-ig's NOTE): *"a technically perfect solution would be if the bridge can describe its pylons in its data so that every part can
+adapt to it (navmesh for boats and cars, visibility/hit checks....) … note there are dynamic bridges (likely floating ones - not needing pylons) and maybe also
+static bridges added to scenario as part of terrain editing"* · *"needs analysis first how to approach it"*. 📄 [NOTE_UnrealIg_To_Terrain_Bridge_Piers](blueprints/batches/NOTE_UnrealIg_To_Terrain_Bridge_Piers.md).
+
+**INVENTORY** *(`2026-12-22`; ⚠ the graph holds no `DeckGeometry`, `Bridges`, `FeatureKinds` or `WaterTileTriangles` — grep rows; coverage not checkable from the CLI)*
+
+| query | found |
+|---|---|
+| `search_graph .*(Deck\|Bridge\|Pier\|Pylon\|Span).*` (Class) | `TerrainOverlay.OverlayBridge` / `TerrainBridges` (authored), `BridgeRoads`, `BridgeClosureSystem`, `BridgeNetBuilder`, `TownPlan.TownBridge` — no pier anywhere |
+| grep `DeckGeometry.Build(Along)?` (3 production callers) | ① the OSM import (`TerrainImporter.cs:148`, `BuildAlong` on the carved ground) · ② the AUTHORED bridge feature (`FeatureKinds.cs:529`, a deck 1.5 m over each bank) — also the random town's bridges (`TownPlan.cs:81`, feature kind 10) · ③ a LAID bridge (`StaticObstacles.cs:153`, floating / assault) |
+| grep `pier` in `docs/` | ⭐ **prior art**: `DESIGN_Terrain_Height.md:181` "piers ✅ `building` / `wall` prisms" — `highway-rest`'s overpass has two, written as `wall` features (`Pier south` / `north`: 1 m thick, 5.5 m, concrete) · unreal-ig's look-only blade piers (`DRAFT_Unreal_Image_Generator.md:796`: spans ≤ 40 m, none within 10 m of an end, only where the underside clears the ground by ≥ 2.5 m; 60 % of the width across, 1.4 m along — 13 piers on 5 Štěchovice bridges) |
+| the solids a pier could be | `kind: "prism"` (`TerrainWorldParser.cs:290`: polygon, height, baseZ, material — a static, non-destructible solid, G-15; the authored compile already writes them, `FeatureKinds.cs:325, 393, 463`) · `kind: "building"` (joins a `structure`, `:212`) · `kind: "wall"` (a line; joins no structure) |
+| who sees a solid | ✅ sight / fire (`TerrainWorld.SegmentBlockedCore` walks the prisms) · ✅ the ground navmesh (`TerrainTileTriangles` → `TerrainWorldMesh.BuildRegion`, the drawn pieces) · ✅ the 3-D map (the same mesh) · ⛔ **the boats' layers** (`WaterTileTriangles`: water cells only) · ⛔ a boat's bow check (`NavalMotionModel.Floats`: depth only) |
+| a deck seen from below | ✅ already blocks: the trace walks the walkables (`TerrainWorld.cs` `SegmentBlockedCore`, the walkable loop) — ⛔ the NOTE's point 5 (an underside solid) is not needed |
+| a structure's collapse | generic over its parts: a collapsed structure's walkables and solids are dropped from sight, the navmesh and the mesh (`DamagedBuildings.cs:17-24`, `StaticObstacles.cs:246`) |
+
+```mermaid
+classDiagram
+  class DeckGeometry { <<existing, changed>> Build · BuildAlong · +Piers(line, width, zAt, groundAt, spec, blocked) }
+  class PierSpec { <<NEW>> Exact points · or Count · or the default }
+  class PierDefaults { <<NEW static>> Count(length) · Span 40 · EndClear 10 · MinClearance 2.5 }
+  class Pier { <<NEW record struct>> Footprint (4 pts) · BaseZ · TopZ }
+  class TerrainImporter { <<existing, changed>> bridge parts + piers on the STORED ground }
+  class TerrainFolderWriter { <<existing, changed>> WriteWorld(+piers) - prism features }
+  class FeatureKinds { <<existing, changed>> Bridge - + pier prisms where it clears }
+  class StaticObstacles { <<existing>> a laid deck - no piers }
+  class TerrainWorldParser { <<existing>> prism -> TerrainPrism Wall }
+  class WaterTileTriangles { <<existing, changed>> a wet cell under a solid is dropped }
+  class TerrainWorld { <<existing>> Prisms · SegmentBlocked }
+  DeckGeometry --> Pier
+  DeckGeometry ..> PierSpec
+  DeckGeometry ..> PierDefaults
+  TerrainImporter ..> DeckGeometry : PiersAlong
+  FeatureKinds ..> DeckGeometry : PiersAlong
+  StaticObstacles ..> DeckGeometry : Build only
+  TerrainImporter ..> TerrainFolderWriter
+  TerrainFolderWriter ..> TerrainWorldParser : world.geojson prism
+  FeatureKinds ..> TerrainWorldParser : overlay prism
+  TerrainWorldParser --> TerrainWorld
+  WaterTileTriangles ..> TerrainWorld : Prisms
+```
+
+*What it shows that prose hid: a pier is NOT a new kind of thing — it is the existing static solid, placed by one new function beside the deck it carries;
+every consumer but the boats' bake already sees it.*
+
+```mermaid
+sequenceDiagram
+  participant I as TerrainImporter (base) / FeatureKinds (authored)
+  participant D as DeckGeometry
+  participant W as world.geojson / the overlay
+  participant P as TerrainWorldParser (every node)
+  participant N as RecastNavmeshFactory
+  I->>D: PiersAlong(the deck's line, width, zAt, ground, the roads under it)
+  D-->>I: piers - stations, each a footprint from the ground to the deck's underside
+  I->>W: prism features (concrete), labelled the deck's key /pier/k
+  P->>P: TerrainPrism (Wall) - sight, fire, the 3-D mesh
+  N->>N: ground layers - the pier is in the mesh (walkers and vehicles go round)
+  N->>N: boats' layers - wet cells under a solid dropped (boats go between the piers)
+```
+
+*What it shows that prose hid: the piers travel as ordinary terrain data — the base terrain's file and the scenario's compiled overlay, both read by every
+node's parser — so a cluster needs no new message.*
+
+| # | decision | lean ⭐ / why | rejected — one line each |
+|---|---|---|---|
+| **P-1** | **where the rule lives** | ⭐ `DeckGeometry.PiersAlong` — the ONE deck geometry (BL-4, ruling 9); the OSM import and the authored compile call it; a laid bridge does not | the importer alone — the authored bridge over a dip would have none; Unreal's script — HROT must own the data (user) |
+| **P-2** | **what a pier IS** | ⭐ a **`prism`** (a static solid of `concrete`: sight, fire, the ground navmesh, the 3-D mesh — all existing) | a `wall` line (`highway-rest`'s form) — a line footprint is a blade with no width choice; a `building` — it brings floors, panels and breaching a pier does not have |
+| **P-3** | ✅ **a pier does NOT fall with its deck** (user `2026-12-22`: *"PIERS DO NOT NEED TO FALL WITH THE BRIDGE"*) — a prism takes no `structure`; a blown bridge drops its spans and keeps its piers | the NOTE's lean (a pier in the deck's `structure`) |
+| **P-4** | ✅ **WHERE piers go is DATA** (user `2026-12-22`: *"must be possible to describe exactly by the terrain/bridge data - to mimic real bridges. Unreal will adapt to it. terrain definition makes sure the piers are not located in the middle of a road or a house. if exact data is missing, at least the number of piers should be specifiable and as a fallback some default should be assumed using a shared function (number of piers depending of the bridge length)"*) — three levels, the first given wins: ① **EXACT** piers (position; optional `across` / `along` size, `headingDeg` — default a blade across the deck) · ② a **COUNT** (evenly spaced) · ③ the **DEFAULT**: `PierDefaults.Count(length)` (one per started 40 m of span past the first, none within 10 m of an end). ② and ③ are placed by the shared rule, a station SHIFTED (≤ half a span) or dropped where its footprint would stand on a road, a rail or a house, or where the deck clears the ground by < 2.5 m; ① is placed as given (the data's author answers for it) and the import REPORTS an exact pier on a road or a house | a fixed rule only (the first lean) — no real bridge could be mimicked |
+| **P-7** | ✅ **where the pier data lives** | ⭐ **base terrain**: an optional input-set file `bridges/piers.geojson` — a `Point` per exact pier (it belongs to the deck whose line it stands on: no key), or `{"bridge": "osm-bridge/<edge>", "piers": N}` (a count); ⏳ later the OSM stage fills it from OSM's `bridge:support=pier` · **a scenario's bridge** (`TerrainFeature` kind 10 — no free numeric field, the component-id space is full): its polyline's INTERIOR points are its exact piers (drawn bank → pier → … → bank), its `Template` `piers:N` a count · **the output**: concrete `prism` features in `world.geojson` / the compiled overlay (`<deck key>/pier/<k>`), what every node's parser — and Unreal — reads | a new component for an authored bridge's piers — no id is free |
+| **P-5** | **the boats** | ⭐ `WaterTileTriangles` drops a wet cell whose centre lies in a solid standing above the water (the piers, a quay's prisms, anything) — so the boats' layers go round them, and a pier never closes a river (40 m spans, 1.4 m piers) | a pier cut only for bridges — any solid in water stops a boat the same way |
+| **P-6** | **the IG and the editor** | ⭐ base terrain: the prisms are in `world.geojson` (Unreal builds its level from it — it drops `add_piers` and draws ours); a scenario's authored bridge: the overlay's compiled prisms — ⏳ how they reach Unreal goes through the gateway session (a NOTE) | the gateway sending pier parameters — the rule would live twice |
+
+**Scenarios (on LIGHT terrains — the user's rule, `DESIGN_Scenario_Regression` §0):** the scenarios place an AUTHORED bridge over `coast`'s river (deck 1.5 m over the banks ⇒ ~6 m over the bed: piers in the river) — the authored path, the boats and sight in one (the OSM path is railed on the importer's mini sets). `br-boat-under-bridge` — a speedboat up the river under the bridge:
+F arrives · R never aground · R never within 1 m of a pier · `br-pier-cover` — a rifleman on the bank behind a pier from a shooter across the river: F the pier
+blocks the line (`exposed` false) · `br-blown-bridge-piers-stand` — the deck collapses (a demolition): F the deck is gone · F a pier still blocks the line.
+
+| task | lane | what | done when |
+|---|---|---|---|
+| **CE-5070** | terrain | P-1 / P-2 / P-4 / P-7 `DeckGeometry.Piers` + `PierDefaults` + `bridges/piers.geojson` + the OSM import writes the piers (revision 11) | rails: exact / count / default, the clearance, the ends, a road and a house under; Štěchovice's counts reported |
+| **CE-5071** | terrain | P-5 the boats' layers drop the cells under a solid | rail: a boat's path runs between two piers, never through one |
+| **CE-5072** | terrain | P-1 / P-7 the authored bridge writes its piers: its interior points (exact), `piers:N`, or the default | rails: exact, count and default; over flat ground none |
+| **CE-5073** | terrain | the `coast` bridge + the three scenarios | `scripts/scenario-regression.sh br-*` pass |
+| — | unreal-ig / gateway | P-6 draw HROT's piers (drop `add_piers`); the authored bridge's piers over the gateway | a NOTE from terrain with the format, once built |
 
 ## 7. INVENTORY
 

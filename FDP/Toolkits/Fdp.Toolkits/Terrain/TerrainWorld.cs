@@ -14,7 +14,7 @@ namespace Fdp.Toolkit.Terrain
 
     /// <summary>The ground cover of a flat surface area.</summary>
     /// <summary>A ground surface's type. ⛔ <c>Road = 1</c> retired with CE-3128 (R-231): roads are the terrain's road graph.</summary>
-    public enum TerrainSurfaceType : byte { Open = 0, Forest = 2, Water = 3, /* ⭐ T-2 (CE-4429) — low brush: drawn, walkable, no concealment (yet) */ Scrub = 4 }
+    public enum TerrainSurfaceType : byte { Open = 0, Forest = 2, Water = 3, /* ⭐ T-2 (CE-4429) — low brush: drawn, walkable, no concealment (yet) */ Scrub = 4, /* ⭐ CE-13133 — a runway's strip and pads: driven as a road, drawn and sensed as asphalt */ Paved = 5 }
 
     /// <summary>
     /// A SOLID extruded polygon — a building or a wall: blocks movement and sight from <see cref="BaseZ"/>
@@ -258,6 +258,9 @@ namespace Fdp.Toolkit.Terrain
 
         /// <summary>⭐ <c>CE-4592</c> (P-5, G-14) — the authored GROUND shapes of this world (an overlay's), applied to the height grid where it is merged (before the pads, G-18).</summary>
         public IReadOnlyList<GroundShape> GroundShapes { get; init; } = Array.Empty<GroundShape>();
+
+        /// <summary>⭐ <c>CE-13133</c> (AF-16) — the RUNWAY TABLE: every runway of the base and of the scenario's overlay, by label (<see cref="TerrainRunway"/>). Terrain data: the muscle and the EQS solver read it; the brain asks EQS (AF-17, R-4405).</summary>
+        public IReadOnlyList<TerrainRunway> Runways { get; init; } = Array.Empty<TerrainRunway>();
 
         /// <summary>⭐ <c>CE-4592</c> (P-5, G-24) — the base's road corridors an overlay's ground change touches (its <c>corridor</c> parts): re-levelled where the world is merged, after the shapes and the pads.</summary>
         public IReadOnlyList<RoadCorridor> RoadCorridors { get; init; } = Array.Empty<RoadCorridor>();

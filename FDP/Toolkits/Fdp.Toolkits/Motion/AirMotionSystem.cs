@@ -67,7 +67,15 @@ namespace Fdp.Toolkit.Motion
             if (model == null) return;
 
             var intent = intents && repo.HasComponent<NavigationIntent>(e) ? repo.GetComponentRO<NavigationIntent>(e) : default;
-            if (intent.Mode == NavigationMode.FollowRoute) EnsurePath(repo, e, in intent, terrain, cls);
+            // ⭐ CE-13135 — a plane in a runway procedure is not on its route; the climb-out's end asks for a fresh path from where it is then
+            bool fresh = false, onField = false;
+            if (cls == LocomotionClass.FixedWing && repo.IsComponentTypeRegistered<FieldProcedure>() && repo.HasComponent<FieldProcedure>(e))
+            {
+                var field = repo.GetComponentRO<FieldProcedure>(e);
+                onField = field.Stage != FieldStage.None;
+                if (!onField && field.Replan) { fresh = true; repo.GetComponentRW<FieldProcedure>(e).Replan = false; }
+            }
+            if (intent.Mode == NavigationMode.FollowRoute && !onField) EnsurePath(repo, e, in intent, terrain, cls, fresh);
             else if (intent.Mode == NavigationMode.FlyIndoors) EnsureIndoor(repo, e, in intent, terrain);   // ⭐ CE-13076
             var frame = new MotionFrame(repo, e, ref repo.GetComponentRW<SimTransform>(e), ref repo.GetComponentRW<SimVelocity>(e)) { Terrain = terrain };
             if (intent.Mode == NavigationMode.Manual && drives && repo.HasComponent<ManualDrive>(e))
@@ -104,13 +112,13 @@ namespace Fdp.Toolkit.Motion
         /// <summary>⭐ Air Ops slice 2 — (re)compiles the body's <see cref="AirPath"/> when the order, the route or its version changed
         /// (<see cref="AirRoute.Compile"/>, from where the body is); keeps it while they hold.</summary>
         private void EnsurePath(EntityRepository repo, Entity e, in NavigationIntent intent, Fdp.Toolkit.World.IWorldQuery? terrain,
-                                LocomotionClass cls)
+                                LocomotionClass cls, bool fresh = false)
         {
             if (RouteSource == null || intent.RouteEntityId == 0) return;
             if (!RouteSource.TryGetRoute(repo, intent.RouteEntityId, _waypoints, out bool loop, out int version)) return;
             bool table = repo.TryGetTable(typeof(AirPath), out _);
             int resumeAt = 0;
-            if (table && repo.HasManagedComponent<AirPath>(e))
+            if (table && !fresh && repo.HasManagedComponent<AirPath>(e))
             {
                 var have = ((ISimulationView)repo).GetManagedComponentRO<AirPath>(e);
                 if (have.IntentId == intent.IntentId && have.RouteEntityId == intent.RouteEntityId && have.RouteVersion == version) return;
@@ -127,6 +135,14 @@ namespace Fdp.Toolkit.Motion
             }
             if (!table) repo.RegisterManagedComponent<AirPath>();
             // ⭐ Air Ops slice 4 (B9) — planes do not land or hover in v1: a Ground waypoint is flown over, a hold is ignored (warned)
+            //   ⭐ CE-13137 — unless the route ENDS on the ground by a runway: then it lands there (FixedWingModel's field procedures)
+            bool lands = false, waits = false; System.Numerics.Vector3 spot = default;
+            if (cls == LocomotionClass.FixedWing && !loop && _waypoints.Count > 0 && _waypoints[^1] is { Kind: RouteWaypointKind.Ground } last
+                && Airfields.Near(Airfields.Table(terrain), new System.Numerics.Vector2(last.Position.X, last.Position.Y), Airfields.NearM) >= 0)
+            {
+                lands = true; waits = last.Hold == RouteHold.Clearance; spot = last.Position;
+                _waypoints.RemoveAt(_waypoints.Count - 1);
+            }
             if (cls == LocomotionClass.FixedWing)
                 for (int i = 0; i < _waypoints.Count; i++)
                 {
@@ -144,10 +160,11 @@ namespace Fdp.Toolkit.Motion
                 ? p.ClimbMps / MathF.Max(1f, p.CruiseSpeedMps > 0f ? p.CruiseSpeedMps : p.MaxSpeedMps) : 0f;
             int routeCount = _waypoints.Count;
             if (resumeAt > 0) AirRoute.ResumeAt(_waypoints, resumeAt, loop);
-            var path = AirRoute.Compile(repo.GetComponentRO<SimTransform>(e).Position, _waypoints, loop, p.TurnRadius, p.HoverHeightM,
+            var path = _waypoints.Count == 0 ? new AirPath() : AirRoute.Compile(repo.GetComponentRO<SimTransform>(e).Position, _waypoints, loop, p.TurnRadius, p.HoverHeightM,
                 terrain == null ? null : terrain.GroundHeightAt, climbSlope);
             if (resumeAt > 0) path = AirRoute.RenumberStops(path, resumeAt, routeCount);   // a stop still names its ROUTE waypoint (holds key on it)
-            repo.SetManagedComponent(e, path with { IntentId = intent.IntentId, RouteEntityId = intent.RouteEntityId, RouteVersion = version });
+            repo.SetManagedComponent(e, path with { IntentId = intent.IntentId, RouteEntityId = intent.RouteEntityId, RouteVersion = version,
+                                                      Lands = lands, LandingSpot = spot, LandingWaits = waits });
             // ⭐ CE-4046 ② — a new path starts a fresh follower (the managed path carried it, and was new each compile)
             if (!repo.IsComponentTypeRegistered<AirFollower>()) repo.RegisterComponent<AirFollower>();
             repo.SetComponent(e, AirFollower.Start);

@@ -223,6 +223,28 @@ def features(folder, terrain, world):
     return feats, counts
 
 
+def dug_keepout(folder, terrain, margin=1.5):
+    """U-31b: the ground a STANDING tree must keep off - HROT's own dug features (the world's hrot.features, CE-12022): a trench (ditch
+    template) by its centreline, V half-width 1 m + skirt 1 m (DESIGN_Earthworks_V_Trench VT-1), a foxhole 2 m and a dugout 4 m round their
+    'at', a raw ground line (anti-tank ditch, berm) by its width or 6 m - each + margin. A shapely geometry in local metres, or None."""
+    if not folder or not terrain: return None
+    fn = os.path.join(folder, f"{terrain}.world.geojson")
+    if not os.path.exists(fn): return None
+    from shapely.geometry import LineString, Point, shape
+    from shapely.ops import unary_union
+    w = json.load(open(fn, encoding="utf-8"))
+    parts = []
+    for f in (w.get("hrot") or {}).get("features") or []:
+        t = f.get("template")
+        if t == "ditch" and len(f.get("points") or []) >= 2: parts.append(LineString(f["points"]).buffer(2.0 + margin))
+        elif t in ("foxhole", "dugout") and f.get("at"): parts.append(Point(f["at"]).buffer((2.0 if t == "foxhole" else 4.0) + margin))
+    for f in w.get("features") or []:
+        pr = f.get("properties") or {}
+        if pr.get("kind") == "ground" and f["geometry"]["type"] == "LineString":
+            parts.append(shape(f["geometry"]).buffer(float(pr.get("width") or 6.0) / 2 + margin))
+    return unary_union(parts) if parts else None
+
+
 def write_look(out, name, feats, z, x0, y0, cell, rows, cols, unreal, de, dn, tree_spacing=5.0, mask_cell=2.0, seed=4651,
                folder=None, terrain=None):
     """UL-10, the LOOK inputs — all from OUR data, so the picture follows the simulation's map:
@@ -424,10 +446,14 @@ def write_look(out, name, feats, z, x0, y0, cell, rows, cols, unreal, de, dn, tr
     roads = np.asarray(roads_img)[..., :2].max(-1) > 127
 
     # U-31 BURNT woods (user 2026-12-18): standing dead trees at HROT's own density (one per 10000 / density m²) in three kinds with REAL
-    # heights - tall dead trees 50 % (8-14 m), trunks 30 % (3-7 m), stumps 20 % (0.6-1.5 m); hrot_look scales each mesh to them by its bounds -
-    # and lying logs, one per ~180 m². Kept 2 m off every lane (an OSM wood often covers its field track). Records as trees.bin; for the three
-    # standing kinds field 5 is the HEIGHT in metres (as lone trees).
-    for fn_ in (f"{name}.burnt.bin", f"{name}.burnt-tall.bin", f"{name}.burnt-trunk.bin", f"{name}.burnt-stump.bin", f"{name}.burntlogs.bin"):
+    # heights - tall dead trees 50 % (8-14 m), trunks 30 % (1.8-7 m: snapped at any height, U-31b), stumps 20 % (0.6-1.5 m); hrot_look scales
+    # each mesh to them by its bounds - and on the ground (U-31b, user 2026-12-22 "more of them ... those with the branches pointing out of the
+    # tree trunk (not just clean logs)"): FALLEN trees one per ~120 m² and clean logs one per ~400 m², each at its own mesh's size.
+    # Kept 2 m off every lane (an OSM wood often covers its field track); the STANDING ones also off every trench / foxhole / dugout (user:
+    # "trees standing in a trench is not good. but fallen trees over the trench is no issue" - dug_keepout). Records as trees.bin; for the
+    # three standing kinds field 5 is the HEIGHT in metres (as lone trees).
+    for fn_ in (f"{name}.burnt.bin", f"{name}.burnt-tall.bin", f"{name}.burnt-trunk.bin", f"{name}.burnt-stump.bin", f"{name}.burntlogs.bin",
+                f"{name}.burnt-fallen.bin"):
         if os.path.exists(os.path.join(out, fn_)): os.remove(os.path.join(out, fn_))
     if burnt.any():
         near_road = roads.copy()
@@ -441,17 +467,25 @@ def write_look(out, name, feats, z, x0, y0, cell, rows, cols, unreal, de, dn, tr
             rci = np.clip((BX - x0).astype(int), 0, near_road.shape[1] - 1); rri = np.clip((y0 + H - BY).astype(int), 0, near_road.shape[0] - 1)
             kb = burnt[bri, bci] & ~near_road[rri, rci]
             return BX[kb], BY[kb]
+        dug = dug_keepout(folder, name)   # name: the world file is <name>.world.geojson (`terrain` is terrain.json)
         dens = [float(f["properties"].get("density") or 150.0) for f in feats if f["properties"]["hrot_kind"] == "surface"
                 and f["properties"].get("class") == "forest" and f["properties"].get("look") == "burnt"]
         BX, BY = burnt_points(math.sqrt(10000.0 / max(min(dens), 1.0)))
+        if dug is not None:
+            import shapely
+            keep = ~shapely.contains_xy(dug, BX, BY)
+            print(f"burnt woods: {int((~keep).sum())} standing dead trees off the trenches / foxholes / dugouts")
+            BX, BY = BX[keep], BY[keep]
         kind = rng.choice(3, len(BX), p=[0.5, 0.3, 0.2])
-        for k_, fn_, (hlo, hhi) in ((0, f"{name}.burnt-tall.bin", (8.0, 14.0)), (1, f"{name}.burnt-trunk.bin", (3.0, 7.0)), (2, f"{name}.burnt-stump.bin", (0.6, 1.5))):
+        for k_, fn_, (hlo, hhi) in ((0, f"{name}.burnt-tall.bin", (8.0, 14.0)), (1, f"{name}.burnt-trunk.bin", (1.8, 7.0)), (2, f"{name}.burnt-stump.bin", (0.6, 1.5))):
             X_, Y_ = BX[kind == k_], BY[kind == k_]; n_ = len(X_)
             if n_: np.stack([X_ * 100, -Y_ * 100, ground_at(X_, Y_) * 100 - 30, rng.uniform(0, 360, n_), rng.uniform(0.85, 1.15, n_), rng.uniform(hlo, hhi, n_)], 1) \
                        .astype("<f4").tofile(os.path.join(out, fn_))
-        LX, LY = burnt_points(math.sqrt(180.0)); n_ = len(LX)
-        if n_: np.stack([LX * 100, -LY * 100, ground_at(LX, LY) * 100 - 8, rng.uniform(0, 360, n_), rng.uniform(0.85, 1.15, n_), rng.uniform(0.9, 1.1, n_)], 1) \
-                   .astype("<f4").tofile(os.path.join(out, f"{name}.burntlogs.bin"))
+        rl = np.random.default_rng(seed + 31)   # its own stream: the fallen trees do not shift any other record
+        for fn_, area in ((f"{name}.burntlogs.bin", 400.0), (f"{name}.burnt-fallen.bin", 120.0)):
+            LX, LY = burnt_points(math.sqrt(area)); n_ = len(LX)
+            if n_: np.stack([LX * 100, -LY * 100, ground_at(LX, LY) * 100 - 8, rl.uniform(0, 360, n_), rl.uniform(0.85, 1.15, n_), rl.uniform(0.9, 1.1, n_)], 1) \
+                       .astype("<f4").tofile(os.path.join(out, fn_))
     if lanes and bc is not None:
         tx, ty = views[0]["target"][:2]
         best = None
