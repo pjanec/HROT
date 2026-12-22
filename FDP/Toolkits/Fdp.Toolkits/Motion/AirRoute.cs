@@ -24,7 +24,9 @@ namespace Fdp.Toolkit.Motion
     }
 
     /// <summary>What the follower is doing — the reported <see cref="NavigationPhase"/> derives from it.</summary>
-    public enum AirStage : byte { Start, TakingOff, Flying, Landing, Holding, Done }
+    /// <remarks>⭐ CE-13107 (Water_And_Boats §9g NB-7) — a BOAT's follower adds <see cref="Beached"/> (its bow on the bed at the end of a beach leg, held) and
+    /// <see cref="Refloating"/> (backing off astern after a later order, until it floats).</remarks>
+    public enum AirStage : byte { Start, TakingOff, Flying, Landing, Holding, Done, Beached, Refloating }
 
     /// <summary>
     /// ⭐⭐ Air Ops slice 2 (docs/designs/air-attack/DESIGN_Air_Operations.md §5, as-built §5b) — an aircraft's route as the Muscle flies
@@ -59,6 +61,10 @@ namespace Fdp.Toolkit.Motion
         public ImmutableArray<AirStop> Stops { get; init; } = ImmutableArray<AirStop>.Empty;
 
         public float Length => S.IsDefaultOrEmpty ? 0f : S[S.Length - 1];
+
+        /// <summary>⭐ CE-13129 (Water_And_Boats §9g NB-1) — the point a BOAT's order named (a beach order's point ashore): a re-sent move to it keeps the path and
+        /// the follower's place on it.</summary>
+        public Vector3 Goal { get; init; }
     }
 
     /// <summary>
@@ -166,7 +172,7 @@ namespace Fdp.Toolkit.Motion
         /// when the body is not at the first waypoint). <paramref name="ground"/> null ⇒ flat ground at 0.
         /// </summary>
         public static AirPath Compile(Vector3 from, IReadOnlyList<NavRouteWaypoint> waypoints, bool loop, float turnRadius, float hoverAgl,
-                                      Func<float, float, float>? ground, float climbSlope = 0f)
+                                      Func<float, float, float>? ground, float climbSlope = 0f, INavmeshProvider? navmesh = null, uint layerMask = 0u)
         {
             ground ??= static (_, _) => 0f;
             int n = waypoints.Count;
@@ -190,7 +196,9 @@ namespace Fdp.Toolkit.Motion
 
             var rounded = new List<Vector3>();
             var roundedMarks = new List<byte>();
-            CornerRounding.Round(Flat(pts), marks, turnRadius, null, 0u, rounded, roundedMarks, shiftOut: false);   // a plain fillet: no ground clearance to buy
+            // a plain fillet for a flyer (no ground clearance to buy); ⭐ CE-13130 — a BOAT passes its navmesh + layer: each corner is shifted OUT where the
+            //   water has room (CornerRounding C3/C4), so the arc does not cut into the inside bank
+            CornerRounding.Round(Flat(pts), marks, turnRadius, navmesh, layerMask, rounded, roundedMarks, shiftOut: navmesh != null);
 
             // each listed point's place along the rounded line (a kept vertex projects onto itself; a rounded one onto its arc's apex)
             var sAt = new float[pts.Count];

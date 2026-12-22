@@ -221,3 +221,7 @@ within min(1.5 m, the post radius 4 m) (`OffPost`, CE-2588). ✅ Fixed: a bay's 
 | `front-trench-exit` setup | Squad 2 holds fire (`ca52d061fd`) — since CE-13008 it opened fire and the exit became a firefight |
 | CE-2599 (filed) | a squad under unseen fire 20 m short of its trench moves AWAY from it — realism defect, not root-caused |
 | CE-13115 | ✅ `25824986a2` — a boat afloat is not on the ground; a squad under fire stays aboard |
+| CE-13017 (cont.) | `front-trench-exit` after the climb: 📐 in and out, but man by man via the trench's ends (row 4 red, row 3 at 147 s). Built `129c5ba584`: a squad's order (AdvanceTo) to a man in a fighting position climbs from the first try. Re-run ⏳ |
+| CE-13109 | ✅ `c1da87161b` — `DroneStock` 8 slots (appended; B6 extend, never rename); wire + translators; 55/55 |
+| found, for backend | ⚠ `Hrot.Network.NED.Tests.TheEntityKeyedSetIsExactlyTheProtocolsEntityKeyedRows` red: `EntityAboard` (backend's dtAboard 275) is missing from NED_DDS_Protocol's rows — pre-existing, not behaviors' |
+| CE-13017 (end of the afternoon) | `129c5ba584` in; `front-trench-exit` still (2) only — 📐 the men on the trench floor never get a planned route (re-issued every ~2 s, RouteHandle 0, climb mask or not). Recorded on the CE-13017 row; ⏭ next session item |

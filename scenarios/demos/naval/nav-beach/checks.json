@@ -1,0 +1,92 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - boats find their way (DESIGN_Water_And_Boats §9g, CE-13126). Realism rows strict: a boat never runs aground on its own path.",
+ "runFor": 300,
+ "golden": false,
+ "do": [
+  {
+   "name": "beach",
+   "at": 2,
+   "order": {
+    "who": "Blue Landing craft",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "arrivalRadius": 3,
+     "target": [
+      300,
+      712,
+      0
+     ]
+    }
+   }
+  },
+  {
+   "name": "pull back",
+   "at": 150,
+   "order": {
+    "who": "Blue Landing craft",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "arrivalRadius": 12,
+     "target": [
+      300,
+      450,
+      0
+     ]
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) beached: the phase is Unloading",
+   "on": "field",
+   "who": "Blue Landing craft",
+   "path": "NavigationStatus.Phase",
+   "op": "==",
+   "value": "Unloading",
+   "before": 140
+  },
+  {
+   "name": "(F2) held on the beach while beached: it stays within 5 m of where it stopped for 20 s",
+   "on": "still",
+   "who": "Blue Landing craft",
+   "m": 5,
+   "for": 20,
+   "before": 150
+  },
+  {
+   "name": "(F3) back out at (300, 450) within 20 m",
+   "on": "near",
+   "who": "Blue Landing craft",
+   "point": [
+    300,
+    450
+   ],
+   "within": 20,
+   "after": 150,
+   "before": 295
+  },
+  {
+   "name": "(R1) it never runs aground on its way",
+   "never": {
+    "on": "field",
+    "who": "Blue Landing craft",
+    "path": "NavigationStatus.Phase",
+    "op": "==",
+    "value": "Aground"
+   }
+  },
+  {
+   "name": "(R2) its centre never comes up onto the sand (y above 700)",
+   "never": {
+    "on": "field",
+    "who": "Blue Landing craft",
+    "path": "SimTransform.Position.1",
+    "op": ">",
+    "value": 700
+   }
+  }
+ ]
+}

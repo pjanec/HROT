@@ -1,0 +1,36 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "coast",
+  "description": "What: On coast's sandy beach (x 300, the waterline at y ~710), a landing craft (LCM, draught 1.45 m) lies 260 m out (300, 450), bow north. At 2 s it is ordered to a point just up the beach (300, 712): it runs in, slows for the last leg, and its bow meets the bed - BEACHED (its move Arrived, the phase Unloading), held there. At 150 s it is ordered back out to (300, 450): it backs off astern until it floats, then goes. Judge: (F1) beached (NavigationStatus.Phase Unloading) before 140 s; (F2) held beached - still within 5 m of where it stopped 20 s later; (F3) back out at (300, 450) within 20 m before 295 s; (R1) it never runs AGROUND (an unplanned stop) - the beaching is the order's end, not a failure; (R2) its centre never comes up onto the sand (y < 700). Fail: it stops aground offshore, drives onto the land, or stays stuck on the beach. CE-13126 / CE-13107 (DESIGN_Water_And_Boats §9g NB-7, NV-9)."
+ },
+ "entities": {
+  "c1312606-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     300,
+     450,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 126
+   },
+   "EntityInfo": {
+    "Name": "Blue Landing craft",
+    "ForceId": "Friend"
+   }
+  }
+ }
+}

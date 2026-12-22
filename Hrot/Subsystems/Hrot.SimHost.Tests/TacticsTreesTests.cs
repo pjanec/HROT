@@ -2093,6 +2093,25 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-13017</c> — the squad's order to move on (it reaches its men as <c>AdvanceTo</c>) lets a man standing IN a fighting position climb out
+        /// from the first try — the squad leaves its trench as one act; a man not in one gets no climb. 🔴 Red-proof: the resolve's MayClimb dropped ⇒ 0.
+        /// </summary>
+        [Fact]
+        public void CE13017_AnAdvanceToOrderedToAManInAFightingPosition_MayClimbOut()
+        {
+            var w = new World();
+            w.Arm();
+            if (!w.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.FightingPositionOccupant>()) w.Repo.RegisterComponent<Fdp.Toolkit.Terrain.FightingPositionOccupant>();
+            var dto = new AdvanceToParamsJsonDto { Objective = new Vector3(0f, 150f, 0f) };
+            var block = new AdvanceToBehavior.AdvanceToBlackboard();
+            AdvanceToBehavior.Resolve(in dto, ref block, w.Repo, w.Unit);
+            Assert.Equal(0, block.Advance.MayClimb);                                         // on open ground: no climb
+            w.Repo.AddComponent(w.Unit, new Fdp.Toolkit.Terrain.FightingPositionOccupant { At = Vector3.Zero, LipFacing = Vector2.UnitY, Depth = 1.5f });
+            AdvanceToBehavior.Resolve(in dto, ref block, w.Repo, w.Unit);
+            Assert.Equal(1, block.Advance.MayClimb);                                         // in his bay: out over the edge
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-13017</c> (VT-4: the order opens the climb) — an ordered move that fails UNREACHABLE is sent again AT ONCE over an earthwork's edge
         /// (the climb modifier), once: into a trench (the defend's march to a point on its floor) or out of one (the squad's move out of its bays), a
         /// man in a hole or not. Its first try never carries it (a way along the floor or round the trench is kept — front-trench-move); a second

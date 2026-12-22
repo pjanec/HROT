@@ -2652,6 +2652,15 @@ namespace Hrot.NED.Descriptors
         public ushort Count3;
         public ushort Launched;
         public ushort Recovered;
+        // ⭐ CE-13109 (Water & Boats §10.9 B6) — slots 4–7, appended: a ship's boats in the same stock
+        public long Type4;
+        public long Type5;
+        public long Type6;
+        public long Type7;
+        public ushort Count4;
+        public ushort Count5;
+        public ushort Count6;
+        public ushort Count7;
     }
 
     // ⭐ CE-13077 (Drone_War §13.9b; user: "the whole radio signal strength is nothing for the brain") — a drone's RADIO (RadioLink), the MUSCLE group's (RadioLinkSystem
