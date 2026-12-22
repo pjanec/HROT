@@ -539,6 +539,13 @@ namespace Hrot.SimHost.Tests
             UseJammer.Step(_w, man, 10.0);
             Assert.True(On(man), "an FPV diving at him: on");
 
+            // ⭐ the drone strikes and leaves his memory at once: the burst still lasts 20 s from switching on
+            var keep = _w.GetComponentRO<TargetMemory>(man);
+            _w.SetComponent(man, new TargetMemory());
+            At(15.0);
+            UseJammer.Step(_w, man, 15.0);
+            Assert.True(On(man), "the drone gone from his memory 5 s after on: still on");
+            _w.SetComponent(man, keep);
             At(20.0);   // still something in the air 10 s ago
             UseJammer.Step(_w, man, 20.0);
             Assert.True(On(man), "the air was busy 10 s ago: still on");

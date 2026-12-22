@@ -73,6 +73,21 @@ riflemen in the open; one FPV dives from 460 m on one of them, from 5 bearings. 
 
 Reply with the reach (or "keep 0 %") and it is re-run; the scenarios and the script are committed either way.
 
+### ⏸ CE-13053 — should a soldier switch his jammer on for a drone he only HEARS diving close?
+
+📐 `front-jammer-burst` (batch 2): he switched on at 13.75 s — the FPV had been within 25 m since 12.5 s and struck him. A fast FPV is HEARD long
+before it is identified; the approved rule (TF-6) switches on only for an IDENTIFIED attacking drone (`AirThreat.AttackingMe`), so it fires in
+the dive's last second and the jammer never saves him.
+
+| option | what it changes | lean |
+|---|---|---|
+| **A** — also ON for a heard (unknown) air contact within ~150 m that is closing | the jammer becomes a real counter to an FPV; the price is more jamming time (a recon drone heard nearby also costs emission seconds and may draw a fix) | ⭐ **lean A** — the research's "you hear it before you see it"; the burst rule (off 20 s after) keeps the cost small |
+| B — keep TF-6; make identification faster | that is CE-13030 (SkyWatch's acquisition factor, above) | only if A is rejected |
+| C — keep both as they are | the jammer works only against slow / hovering drones (a bomber) | — |
+
+Reply A / B / C. Built and committed either way: the rule as designed (TF-6) + the burst fix (switching on counts as an air contact, so the drone
+leaving his memory does not end the burst at 1.25 s).
+
 ### 🔎 `front-trench-occupy` — measured `2026-12-21` 22:50 (probe, behaviors HEAD `16cde5b0e2`)
 
 Rows (1)/(1b) were already red on `2026-12-20`; row (3) is now broken by `A Grenadier` at 7.75 s (was `B Team Leader`).

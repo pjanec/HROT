@@ -75,6 +75,10 @@ namespace Hrot.AI.Behaviors.Brains
             return false;
         }
 
+        /// <summary>When the jammer was switched on (its emission record's <c>OnSince</c>); 0 with no record.</summary>
+        public static double OnSince(EntityRepository world, Entity jammer)
+            => world.HasComponent<Fdp.Toolkit.Perception.Radar.RadarEmission>(jammer) ? (double)world.GetComponentRO<Fdp.Toolkit.Perception.Radar.RadarEmission>(jammer).OnSince : 0d;
+
         /// <summary>One frame of the rule for <paramref name="man"/> — ⛔ serial (it writes his jammer's emission record, another entity: R-5).</summary>
         public static void Step(EntityRepository world, Entity man, double now)
         {
@@ -83,7 +87,10 @@ namespace Hrot.AI.Behaviors.Brains
             if (jammer.IsNull) return;
             bool on = Fdp.Toolkit.Motion.JammerEmissions.Transmits(world, jammer);
             if (!on && UnderAttack(world, man)) Fdp.Toolkit.Motion.JammerEmissions.Switch(world, jammer, on: true, now);
-            else if (on && !AirWithin(world, man, OffAfterSeconds)) Fdp.Toolkit.Motion.JammerEmissions.Switch(world, jammer, on: false, now);
+            // ⭐ the moment he switched it on counts as an air contact too: a drone that struck or fell leaves his memory at once (📐 front-jammer-burst:
+            //   off 1.25 s after on), and "20 s after the last air contact" must not end the burst before 20 s
+            else if (on && !AirWithin(world, man, OffAfterSeconds) && now - OnSince(world, jammer) > OffAfterSeconds)
+                Fdp.Toolkit.Motion.JammerEmissions.Switch(world, jammer, on: false, now);
         }
     }
 
