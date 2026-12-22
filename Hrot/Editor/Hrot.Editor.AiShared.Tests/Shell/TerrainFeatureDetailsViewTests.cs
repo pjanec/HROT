@@ -315,6 +315,63 @@ public sealed class TerrainFeatureDetailsViewTests
     }
 
     /// <summary>
+    /// ⭐ CE-13144 (mockup docs/designs/air-attack/runway-editor.svg c) — the plane's Home runway tab in a REAL frame: offered for a plane that uses a runway only; the closed pick names the home runway; a click in the open list sets it, and "none" clears it.
+    /// 🔴 Red-proof: the list's rows not writing ⇒ the component is never set. Shot: <c>ce13144-home-runway.png</c>.
+    /// </summary>
+    [SkippableFact]
+    public void CE13144_APlanesHomeRunwayTab_PicksTheRunway_AndNoneClearsIt()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        var w = World();
+        w.RegisterComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>(); w.RegisterComponent<Fdp.Toolkit.Motion.HomeRunway>();
+        var tkb = new Fdp.Toolkit.Tkb.TkbDatabase();
+        var plane = new Fdp.Interfaces.TkbTemplate("A-10C", (TkbTypeId)4242);
+        plane.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.LocomotionDto { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.FixedWing });
+        plane.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.FlightParamsDto { StallSpeedMps = 60f });
+        var body = new Fdp.Toolkit.Tkb.Domain.BodyGeometryDto();
+        body.GroundContacts.Add(new Fdp.Toolkit.Tkb.Domain.GroundContactPoint());
+        plane.AddDescriptor(body);
+        tkb.Register(plane);
+        w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(tkb);
+        var runway = new TerrainRunway("r", new Vector3(0, 0, 0), new Vector3(700, 0, 0), 45f);
+        w.SetSingletonManaged(new TerrainWorld { Name = "t", BoundsMin = new Vector2(-9000), BoundsMax = new Vector2(9000), Runways = new[] { runway } });
+        Feature(w, TerrainFeature.Runway, "", 0f, 0, "Main strip", new Vector2(0, 0), new Vector2(0, 0), new Vector2(700, 0));
+        var a10 = w.CreateEntity();
+        w.AddComponent(a10, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (TkbTypeId)4242 });
+        var d = HomeRunwayDetailsViewDescriptor.For(() => w);
+        Assert.True(d.AppliesTo(Context(a10)));
+        Assert.False(d.AppliesTo(Context(Wall(w))));
+        Assert.True(NodeEditor.Core.Widgets.Icons.TryGet(HomeRunwayDetailsView.NoneIcon, out _) && NodeEditor.Core.Widgets.Icons.TryGet(HomeRunwayDetailsView.RunwayIcon, out _));
+        var view = new HomeRunwayDetailsView(() => w);
+        using var frame = UiFrameHarness.Begin(600, 420);
+        new EditorFontService().Initialize(1f, 1f);
+        void Draw()
+        {
+            ImGui.SetNextWindowPos(new Vector2(10, 10)); ImGui.SetNextWindowSize(new Vector2(460, 130));
+            ImGui.Begin("Details — A-10C##ce13144h");
+            view.Draw(Context(a10), "rail");
+            ImGui.End();
+        }
+        frame.StepN(6, Draw);
+        Assert.Equal(HomeRunwayOps.None, view.Preview);
+        var (min, max) = view.PickRect;
+        Vector2 Row(int k) => (view.RowRects[k].Min + view.RowRects[k].Max) * 0.5f;
+        Click(frame, Draw, (min + max) * 0.5f);
+        string? shots = Environment.GetEnvironmentVariable("HROT_RAIL_SHOTS");
+        if (shots is { Length: > 0 }) { Directory.CreateDirectory(shots); frame.Screenshot(Path.Combine(shots, "ce13144-home-runway.png")); }
+        Click(frame, Draw, Row(1));
+        Assert.Equal(HomeRunwayOps.Of(runway), w.GetComponentRO<Fdp.Toolkit.Motion.HomeRunway>(a10));
+        Assert.Equal("Main strip · 09/27 (700 m)", view.Preview);
+        Click(frame, Draw, (min + max) * 0.5f);
+        Click(frame, Draw, Row(0));
+        Assert.False(w.GetComponentRO<Fdp.Toolkit.Motion.HomeRunway>(a10).IsSet);
+
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 20; i++) frame.Step(Draw);
+        Assert.True((GC.GetAllocatedBytesForCurrentThread() - before) / 20 < 256, "a steady closed frame allocates nothing of the form's own");
+    }
+
+    /// <summary>
     /// ⭐⭐ CE-5030 BE-4 part 2 (📄 docs/DESIGN_Terrain_Base_Edits.md §5; mockup <c>docs/UX/terrain-base-edits.svg</c> "Details — Building edit") — a REMOVE edit's tab in a REAL frame: the
     /// <i>Edit</i> section with Action · Building · Ground · Goes with it (the mockup's order, one value column), then <b>Restore building</b> and <b>Show on map</b> on one row; no Kind row.
     /// A click on Restore deletes the edit (the building comes back with the next bake). 🔴 Mutation: Restore not deleting ⇒ the alive assert fails. Shot: <c>ce5030-edit-details.png</c>.

@@ -6,6 +6,20 @@ related-designs:
 # DECISIONS — backend (newest at the top)
 
 
+## CE-3792 — how a man who steps off a ramp clears a vehicle's exit lane · `2026-12-22` · ⏳ **OPEN — asked in chat, skipped until DECIDED**
+
+**The question:** a man leaving over a ramp is set down at its foot (`VehicleOpeningsCatalog.RampFootLocal`: the lip + 0.6 m, lanes ±0.3 × width) and stays there; a vehicle
+driving off behind him stalls (📐 `nv-landing-craft-jeep` with `lcm-well` opted in). With paths aboard off the scenario passed only by accident (troopers wrongly planned on the
+beach mesh crowded him aside) — CE-3792, measured by logging every path request.
+
+| option | cost | gives |
+|---|---|---|
+| **A — the dismount clears the lane**: a man leaving over a ramp walks on to a point beside the lane (beyond the ramp's half-width + ~1 m, a few metres out), the way men leave a landing craft | small, backend (the dismount's foot) | ramps never leave a man in the exit lane — every ramp (LCM, C-130) |
+| **B — infantry give way to an approaching vehicle** (a general behaviour) | behaviors lane, larger | also covers roads, gates, a man standing in any vehicle's way |
+
+**Lean: A now, B as a behaviors item** — A removes the measured cause where it is made; B is the general rule and belongs to behaviors. ⇒ CE-3792 skipped until DECIDED; `lcm-well` stays opted out of paths aboard.
+
+
 ## CE-3756 — a BUS needs 30 seats; a carrier holds 12 · `2026-12-22` · ✅ **DECIDED `2026-12-22` by the user: B** *(A first, then revised)*
 
 **The question:** CE-3756 ② asks for *"the bus's 30 seats at their declared places"*, and its scenario `bus-ride` seats 20 soldiers. 📐 Measured: a carrier's

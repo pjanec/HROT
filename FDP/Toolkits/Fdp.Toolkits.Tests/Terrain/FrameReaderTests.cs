@@ -289,6 +289,8 @@ namespace Fdp.Toolkit.Terrain.Tests
                 var (repo, t, doors) = Hold(Fdp.Toolkit.Behavior.Components.OpeningState.Closed, 0);
                 using var _ = repo;
                 Assert.True(t.SegmentBlocked(chest, behind, doors), "up: the ramp closes the hold's rear");
+                // ⭐ CE-12040 — the closed ramp's top is 3.0 m over the floor, the flight deck storey starts 3.35 m over it: a lintel closes the slot between
+                Assert.True(t.SegmentBlocked(new Vector3(-7f, 0f, -3.25f + 3.2f), new Vector3(-17f, 0f, -3.25f + 3.2f), doors), "up: the lintel closes the slot over the ramp");
             }
             {
                 var (repo, t, doors) = Hold(Fdp.Toolkit.Behavior.Components.OpeningState.Open, 0);
@@ -691,7 +693,7 @@ namespace Fdp.Toolkit.Terrain.Tests
         public void CE11133_AMovingBuildingsLayout_IsRecordsInTheVehicleFrame_EachPieceMarkedMerged()
         {
             var c130 = Assert.Single(FrameLayouts.RecordsOf(Assets(), "c130-hold"));
-            Assert.Equal(7, c130.Panels.Count);   // ⭐ CE-3785 — the hold's rear wall is gone (the shaped ramp, the aircraft's opening, closes it)
+            Assert.Equal(8, c130.Panels.Count);   // ⭐ CE-3785 — the hold's rear is open (the shaped ramp closes it); ⭐ CE-12040 — under the flight-deck storey, a lintel over the ramp
             Assert.All(c130.Panels, p => Assert.True(p.Merged, $"hull wall {p.Rank} merged"));
             Assert.Contains(c130.Panels, p => p.A == new System.Numerics.Vector2(-9.0f, -1.6f));   // the vehicle's own frame
             Assert.DoesNotContain(c130.Panels.SelectMany(p => p.Openings), o => o.Kind == "door");   // ⭐ CE-3785 — no frame door: the ramp is VehicleOpenings' (slot 1)

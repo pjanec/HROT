@@ -49,6 +49,9 @@ namespace Fdp.Toolkit.Physics.BodyParts
         public IReadOnlyList<ResolvedZone> Zones { get; init; } = Array.Empty<ResolvedZone>();
         /// <summary>⭐ <c>CE-3211</c> (S2-5) — the vehicle kit its parts are shaped by (<see cref="VehicleBody"/>), null for a person.</summary>
         public string? Kit { get; init; }
+        /// <summary>⭐ <c>CE-6581</c> — the kit of a type of this class that carries a TURRET (the CB90 of the patrol craft), null when the class has one kit for both.
+        /// The same rule the map's family uses (<c>VisualFamilies.Of</c>: a patrol craft with a turret is a <c>CombatBoat</c>).</summary>
+        public string? TurretedKit { get; init; }
         /// <summary>⭐ <c>CE-3211</c> (S2-4) — which end of the main hull box holds the engine.</summary>
         public EngineEnd EngineEnd { get; init; }
 
@@ -89,7 +92,7 @@ namespace Fdp.Toolkit.Physics.BodyParts
     {
         private sealed record Profile(string Name, BodyPlan Plan, int?[][] Dis, List<BodyZoneDto> Zones, string? Kit = null,
                                       EngineEnd EngineEnd = EngineEnd.None, bool InheritArmour = false, List<OpeningDto>? Openings = null,
-                                      List<LightDto>? Lights = null, uint AmmoMask = 0, uint FuelMask = 0, float? Smoulder = null);
+                                      List<LightDto>? Lights = null, uint AmmoMask = 0, uint FuelMask = 0, float? Smoulder = null, string? TurretedKit = null);
 
         /// <summary>
         /// ⭐ <c>CE-4670</c> (VA-8; HL-12's rule) — the hatches / doors / ramps of the CLASS <paramref name="dis"/> belongs to: the matched body profile's
@@ -205,7 +208,7 @@ namespace Fdp.Toolkit.Physics.BodyParts
                 if (!z.Sources.ContainsKey("Armour.Bottom")) { z.Armour[4] = z.Armour[2]; z.Sources["Armour.Bottom"] = (ParameterProvenance.EngineFallback, "the zone's Armour.Rear"); }
                 zones.Add(z);
             }
-            return new ResolvedBody { Plan = plan, Profile = source, ProfileProvenance = prov, Zones = zones, Kit = profile?.Kit,
+            return new ResolvedBody { Plan = plan, Profile = source, ProfileProvenance = prov, Zones = zones, Kit = profile?.Kit, TurretedKit = profile?.TurretedKit,
                                       EngineEnd = profile?.EngineEnd ?? EngineEnd.None,
                                       // ⭐ CE-4670 (VA-S1) — stowage and smoulder: the type's platform when it states them, else the class's (HL-12's rule)
                                       AmmoStowageMask = platform?.AmmoStowage is { } am ? MaskOf(am) : profile?.AmmoMask ?? 0u,
@@ -364,7 +367,7 @@ namespace Fdp.Toolkit.Physics.BodyParts
                                      patterns.ToArray(), zones, n["kit"]?.GetValue<string>(),
                                      n["engine"] is { } en ? Enum.Parse<EngineEnd>(en.GetValue<string>(), ignoreCase: true) : EngineEnd.None,
                                      n["inheritArmour"]?.GetValue<bool>() ?? false, openings, lights,
-                                     MaskOf(n["ammoStowage"]), MaskOf(n["fuelStowage"]), F(n["smoulderSeconds"])));
+                                     MaskOf(n["ammoStowage"]), MaskOf(n["fuelStowage"]), F(n["smoulderSeconds"]), n["turretedKit"]?.GetValue<string>()));
             }
             return list.ToArray();
         }

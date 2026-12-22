@@ -353,8 +353,8 @@ public sealed class EntityTypeCatalogTests
         // ⭐ CE-4273 (Next_2 A-10) — the seed's 75 + the Car. ⛔ SUPERSEDED: "slot = position in sorted order" — true of the seed only; §2j says a name
         //   KEEPS its slot and an addition takes the next free one (the Car sorts among the C's and sits in slot 75). The invariant now: one cell per
         //   name, on the grid, inside the pages.
-        Assert.Equal(177, idx.Count);   // ⭐ CE-4987 — + the US grenadier (216, behaviors `3e91ad81`) and the infantry machine gunner (2028, ui `thumbnails.py --types 2028 --pack`); ⭐ CE-6521 — + the 21 terrain-pick renders (blocks, houses: page 2);// ⭐ U-1b — + the 6 shooting-range targets (page 1, row 7-8); ⭐ CE-4648 — + the 6 Afghan civilians and 3 Afghan fighters (R-1066); + the 6 Middle-East civilians and 3 fighters (the Insurgent REPLACED, not added); ⭐ CE-4623 AU-2 — + the 11 animal thumbnails (80cc7fdda); ⭐ CE-6007 — + the bulldozer (page 1, slot 4/1); ⭐ CE-4618 — + the radar SAM truck (page 1, slot 5/1); ⭐ CE-4621 — + the motorcycle (page 1, slot 0/2); ⭐ CE-4624 — + the mine clearer (page 1, slot 2/2)
-        Assert.Equal(177, ThumbnailAtlas.Shared.Count);   // ⭐ CE-4967 (W-2) — + the 30 captures of the types that had a model and no photo (page 2): animals, soldiers, aircraft, ground vehicles
+        Assert.Equal(179, idx.Count);   // ⭐ CE-6579 — + the Assault RHIB and the small ship (page 2); ⭐ CE-4987 — + the US grenadier (216, behaviors `3e91ad81`) and the infantry machine gunner (2028, ui `thumbnails.py --types 2028 --pack`); ⭐ CE-6521 — + the 21 terrain-pick renders (blocks, houses: page 2);// ⭐ U-1b — + the 6 shooting-range targets (page 1, row 7-8); ⭐ CE-4648 — + the 6 Afghan civilians and 3 Afghan fighters (R-1066); + the 6 Middle-East civilians and 3 fighters (the Insurgent REPLACED, not added); ⭐ CE-4623 AU-2 — + the 11 animal thumbnails (80cc7fdda); ⭐ CE-6007 — + the bulldozer (page 1, slot 4/1); ⭐ CE-4618 — + the radar SAM truck (page 1, slot 5/1); ⭐ CE-4621 — + the motorcycle (page 1, slot 0/2); ⭐ CE-4624 — + the mine clearer (page 1, slot 2/2)
+        Assert.Equal(179, ThumbnailAtlas.Shared.Count);   // ⭐ CE-4967 (W-2) — + the 30 captures of the types that had a model and no photo (page 2): animals, soldiers, aircraft, ground vehicles
         Assert.True(idx.TryGet("Car", out _, out _, out _, out _, out _));
 
         var names = idx.Names.ToList();
@@ -700,6 +700,8 @@ public sealed class EntityTypeCatalogTests
         128 HMMWV (drone launcher) | dis 1.1.225.6.1.18.201 | family WheeledUtility | folder Platform/Land/United States/Small Wheeled Utility Vehicle | icon _wheeled
         129 Gun robot | dis 1.1.0.50.200.0.0 | family Ugv | folder Platform/Land/Unmanned Ground Vehicle | icon -
         130 Kamikaze robot | dis 1.1.0.50.201.0.0 | family Ugv | folder Platform/Land/Unmanned Ground Vehicle | icon -
+        131 Assault RHIB | dis 1.3.225.18.0.0.0 | family AssaultRhib | folder Platform/Surface/United States/Assault Boat | icon -
+        132 Small ship (patrol / support) | dis 1.3.225.16.0.0.0 | family SmallShip | folder Platform/Surface/United States/Small Ship | icon -
         200 Rifleman | dis 3.1.225.11.5.42.0 | family Person | folder Life Form/Land/United States/Army | icon _person
         201 Officer | dis 3.1.225.11.150.30.0 | family Person | folder Life Form/Land/United States/Army | icon _person
         202 Rifleman (Stinger) | dis 3.1.225.11.85.2.0 | family Person | folder Life Form/Land/United States/Army | icon _person
@@ -766,6 +768,7 @@ public sealed class EntityTypeCatalogTests
         625 M4A1 | dis 1.1.0.42.6.1.0 | family WeaponSystem | folder Platform/Land/Fixed Gun | icon -
         626 Glock 17 | dis 1.1.0.42.7.1.0 | family WeaponSystem | folder Platform/Land/Fixed Gun | icon -
         627 Gun robot 7.62 mm MG | dis 1.1.0.42.3.1.0 | family WeaponSystem | folder Platform/Land/Fixed Gun | icon -
+        628 7.62 mm MG (pintle) | dis 1.1.0.42.8.0.0 | family WeaponSystem | folder Platform/Land/Fixed Gun | icon -
         640 Laser rangefinder | dis - | family Device | folder Devices | icon -
         641 Binoculars | dis - | family Device | folder Devices | icon -
         642 Drone station | dis - | family Device | folder Devices | icon -
@@ -915,6 +918,8 @@ public sealed class EntityTypeCatalogTests
         1.3 Surface
         1.3.*.7 Patrol Craft
         1.3.*.11 Landing Craft
+        1.3.*.16 Small Ship
+        1.3.*.18 Assault Boat
         1.3.*.84 Private Motorboat
         1.4 Subsurface
         1.5 Space

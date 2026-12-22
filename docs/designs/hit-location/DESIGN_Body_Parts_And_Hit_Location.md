@@ -2,7 +2,7 @@
 state: LIVE
 updated: 2026-10-28 (§14: a degenerate pose is a miss, never a throw - CE-4080); 2026-10-19 (§13: lean — a man leaning round a corner, CE-3257); 2026-10-16 (§9b: a vehicle part's face is the armour ARC, CE-2217 — supersedes HL-5 / S2-7 for vehicles)
 build-state: BUILDING — S1a BUILT 2026-10-16 (§7, CE-3209); S1b BUILT 2026-10-16 (§8, CE-3210); S2 (ground vehicles) BUILT 2026-10-16 (§9a, CE-3211); S3 BUILT 2026-10-16 (§10a, CE-3212); S2b (weapon systems) BUILT 2026-10-16 (§11a, CE-3214); S2c (aircraft) BUILT 2026-10-16 (§12a, CE-3215); §13 lean BUILT 2026-10-19 (CE-3257); 🔒 user, 2026-10-15: "approved, write the design" (S1 = people first: "Especially people will benefit from more precise collisions, i need it in slice 1"); ruling R-3010
-current-answer: §14 (the part test never throws on a degenerate pose; the zero rotation a late-joining node holds - CE-4080) · §2 classes · §3 sequence · §4 modules · §5 decisions · §6 slices and rails · §7 S1a as built · §8 S1b as built · §9 S2 (ground vehicles) design · §9a S2 as built · §10 S3 (fragments per part) · §10a S3 as built · §11 S2b (weapon systems by part) · §11a S2b as built · §12 S2c (aircraft by part) · §12a S2c as built · §13 lean (BR-5). §1 is the measured ground.
+current-answer: §19 (the floating-bridge truck, buses and cargo trucks by part) · §14 (the part test never throws on a degenerate pose; the zero rotation a late-joining node holds - CE-4080) · §2 classes · §3 sequence · §4 modules · §5 decisions · §6 slices and rails · §7 S1a as built · §8 S1b as built · §9 S2 (ground vehicles) design · §9a S2 as built · §10 S3 (fragments per part) · §10a S3 as built · §11 S2b (weapon systems by part) · §11a S2b as built · §12 S2c (aircraft by part) · §12a S2c as built · §13 lean (BR-5). §1 is the measured ground.
 stale-below: nothing.
 known-rot: HL-5 and S2-7 below say a VEHICLE part is scored on "the face entered" and that "no armour number moves" — SUPERSEDED for vehicles by §9b (CE-2217): a vehicle part's face is the armour model's arc in the part's frame. People keep HL-5.
 known-conflict: none.
@@ -784,4 +784,17 @@ flowchart LR
 **Consumers measured (CE-11119, `CE11119_TheKitPrisms_...` rail, a 4.5 x 1.8 x 1.5 m car, 6 kit boxes):** hull guard head-on stops at the same place as the box (the guard's own stand-off dominates); sight at body height is blocked as before and passes over the kit's top + 0.3 m; the navmesh's solid soup still holds the car (298 -> 348 triangles); contact strength and key identical to the box (324 / one key); cover points round the car 6 -> 16 (one ring per kit box - wheels and cabin add points).
 
 **Deviation / note:** a sloped kit box is NOT rotated in the footprint (its hull is axis-free but its z extent is min..max), so a pitched hood is a flat slab at its highest point over its hull - a round skimming just above a pitched windscreen can meet the slab. `HitMarkPlace`'s box-rotation step was measured to be a no-op on the tank and car kits (a mutation that skips it survives): what makes a turret / gun mark turret- / gun-frame is storing the direction in the box axes (a mutation storing it in the body frame is red).
+
+## 19. The floating-bridge truck, buses and cargo trucks are hit as drawn — `CE-3788` / `CE-11115` *(`2026-12-22`; build-state: BUILT)*
+
+Four catalogue types were drawn with one kit and hit with another, or with none. Data only (`bodies.json`; tables regenerated):
+
+| profile | DIS | kit | notes |
+|---|---|---|---|
+| `FloatingBridge` | `1.1.*.7.200` | `FloatingBridge` (generated from ui's `ShapeKit.FloatingBridge`) | more specific than `WheeledUtility`; its zones, openings and lights are unchanged from that profile. ⭐ The engine box is the CAB (the rail's generator skips the larger folded ribbon bay) |
+| `BusAndTruck` | `1.1.*.82`, `1.1.*.83` | `WheeledCar` | zones as `Car`. ⛔ NO class openings or lights: the bus's doors are its own `Gen.VehicleOpenings` (CE-3757), and class doors would merge into them |
+
+⚠ Limits: a bus, van or truck is DRAWN with its body STYLE's kit (`CarKits`) but hit as the family's `WheeledCar` boxes, as sedans are; style kits are
+`CE-3756`. Air-defence vehicle, motorcycle, mine clearer and assault bridge layer have no profile: hit as a whole body.
+Rail: `VehicleBodyParityTests.CE3211_…` (red with the `FloatingBridge` profile removed). The five `bus-*` scenarios give the same rows before and after.
 

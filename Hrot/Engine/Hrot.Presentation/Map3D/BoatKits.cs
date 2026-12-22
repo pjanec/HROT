@@ -128,12 +128,70 @@ public static class BoatKits
     /// <summary>⭐ CE-3781 — the speedboat (class <c>Motorboat</c>): see <see cref="MotorboatParts"/>.</summary>
     public static readonly ShapeKit Motorboat = new(MotorboatParts(), default);
 
+    // ── ⭐ CE-6579 — the raid's boats (Small_Boat_Raids SR-2 / SR-4), in BODY metres like the landing craft's: x forward, y left, z above the WATER LINE ──
+
+    private const float RhibL = 11f, RhibW = 3.4f, RhibH = 3.2f, RhibDraught = 0.6f;
+    private const float ShipL = 60f, ShipW = 9.5f, ShipH = 19f, ShipDraught = 3f;
+
+    private static KitPart Rh(float x, float y, float z, float lx, float ly, float lz, ColourRole c)
+        => ShapeKits.Box(x / RhibL, y / RhibW, (z + RhibDraught) / RhibH, lx / RhibL, ly / RhibW, lz / RhibH, c);
+
+    private static KitPart Sh(float x, float y, float z, float lx, float ly, float lz, ColourRole c)
+        => ShapeKits.Box(x / ShipL, y / ShipW, (z + ShipDraught) / ShipH, lx / ShipL, ly / ShipW, lz / ShipH, c);
+
+    private static (string Name, KitPart Part)[] RhibNamed() => new[]
+    {
+        ("Bottom",        Rh(-0.2f, 0f, -0.35f, 10.0f, 2.1f, 0.5f, ColourRole.Dark)),      // the V hull under the water line
+        ("TubeLeft",      Rh(-0.4f, 1.38f, 0.35f, 9.2f, 0.62f, 0.55f, ColourRole.Body)),   // the two tubes the troops sit astride
+        ("TubeRight",     Rh(-0.4f, -1.38f, 0.35f, 9.2f, 0.62f, 0.55f, ColourRole.Body)),
+        ("BowTubes",      Rh(4.55f, 0f, 0.38f, 1.3f, 2.3f, 0.5f, ColourRole.Body)),        // the tubes closing at the bow …
+        ("BowTip",        Rh(5.35f, 0f, 0.42f, 0.3f, 1.1f, 0.42f, ColourRole.Body)),       // … and their point
+        ("Transom",       Rh(-5.05f, 0f, 0.2f, 0.2f, 2.3f, 0.8f, ColourRole.Dark)),
+        ("Deck",          Rh(-0.3f, 0f, 0.12f, 9.4f, 2.15f, 0.1f, ColourRole.Dark)),
+        ("Console",       Rh(-0.6f, 0f, 0.65f, 0.7f, 0.8f, 1.0f, ColourRole.Body)),        // ahead of the coxswain (x −1.2)
+        ("Screen",        Rh(-0.3f, 0f, 1.3f, 0.06f, 0.8f, 0.3f, ColourRole.Glass)),
+        ("BowPost",       Rh(4.15f, 0f, 0.65f, 0.16f, 0.16f, 0.95f, ColourRole.Metal)),     // the bow gun's post (the MG is its own entity)
+        ("OutboardLeft",  Rh(-5.31f, 0.55f, 0.35f, 0.36f, 0.4f, 1.0f, ColourRole.Metal)),
+        ("OutboardRight", Rh(-5.31f, -0.55f, 0.35f, 0.36f, 0.4f, 1.0f, ColourRole.Metal)),
+        ("Arch",          Rh(-4.3f, 0f, 1.95f, 0.14f, 2.5f, 0.12f, ColourRole.Metal)),      // the radar arch over the stern
+    };
+
+    private static (string Name, KitPart Part)[] ShipNamed() => new[]
+    {
+        ("Hull",        Sh(-3.0f, 0f, 0f, 50f, 9.5f, 6f, ColourRole.Body)),               // keel −3 to the deck +3
+        ("Bow",         Sh(25.0f, 0f, 0.3f, 6f, 6.6f, 5.6f, ColourRole.Body)),
+        ("BowTip",      Sh(29.0f, 0f, 0.6f, 2f, 3.0f, 5.0f, ColourRole.Body)),
+        ("Deck",        Sh(-3.0f, 0f, 3.05f, 50f, 9.3f, 0.12f, ColourRole.Dark)),
+        ("Deckhouse",   Sh(9.0f, 0f, 5.55f, 15f, 7.6f, 4.9f, ColourRole.Body)),            // under the bridge deck (z 8)
+        ("BridgeFront", Sh(15.0f, 0f, 8.55f, 0.2f, 7.0f, 1.1f, ColourRole.Body)),          // the open bridge the crew stand on (x 12, z 8)
+        ("BridgeLeft",  Sh(12.0f, 3.45f, 8.55f, 6f, 0.15f, 1.1f, ColourRole.Body)),
+        ("BridgeRight", Sh(12.0f, -3.45f, 8.55f, 6f, 0.15f, 1.1f, ColourRole.Body)),
+        ("BridgePostLeft",  Sh(14.9f, 3.35f, 10.0f, 0.18f, 0.18f, 1.9f, ColourRole.Metal)),   // the roof stands on them
+        ("BridgePostRight", Sh(14.9f, -3.35f, 10.0f, 0.18f, 0.18f, 1.9f, ColourRole.Metal)),
+        ("BridgeRoof",  Sh(12.0f, 0f, 11.0f, 6.6f, 7.4f, 0.2f, ColourRole.Dark)),
+        ("Funnel",      Sh(-1.0f, 0f, 6.0f, 3.2f, 2.6f, 6f, ColourRole.Dark)),
+        ("AftHouse",    Sh(-12.0f, 0f, 4.6f, 9f, 6.4f, 3f, ColourRole.Body)),
+        ("Mast",        Sh(8.5f, 0f, 13.55f, 0.35f, 0.35f, 4.9f, ColourRole.Metal)),       // to the 16 m top
+        ("RadarBar",    Sh(8.5f, 0f, 15.85f, 0.25f, 3.4f, 0.25f, ColourRole.Metal)),
+    };
+
+    /// <summary>⭐ CE-6579 — the raid boats' part names, in kit order (≤ 16, so backend may give them damage parts later).</summary>
+    public static readonly string[] AssaultRhibPartNames = NamesOf(RhibNamed()), SmallShipPartNames = NamesOf(ShipNamed());
+
+    /// <summary>⭐ CE-6579 — the Assault RHIB: see <see cref="RhibNamed"/>.</summary>
+    public static readonly ShapeKit AssaultRhib = new(PartsOf(RhibNamed()), default);
+
+    /// <summary>⭐ CE-6579 — the small ship: see <see cref="ShipNamed"/>. Its bridge men are inside it (the carrier encloses them).</summary>
+    public static readonly ShapeKit SmallShip = new(PartsOf(ShipNamed()), default);
+
     /// <summary>A boat's box when the TKB gives none: the Swift boat's 15.4 × 4.5 and a mast's height (the TKB's own wins).</summary>
     public static Vector3 SizeOf(VisualFamily family) => family switch
     {
         VisualFamily.LandingCraft => new Vector3(LcL, LcW, LcH),
         VisualFamily.CombatBoat => new Vector3(15.8f, 4.4f, 5.2f),
         VisualFamily.Motorboat => new Vector3(6.7f, 2.1f, 1.4f),
+        VisualFamily.AssaultRhib => new Vector3(RhibL, RhibW, RhibH),
+        VisualFamily.SmallShip => new Vector3(ShipL, ShipW, ShipH),
         _ => new Vector3(15.6f, 4.5f, 6.5f),
     };
 }

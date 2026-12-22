@@ -183,15 +183,8 @@ namespace Fdp.Toolkit.Motion
             return true;
         }
 
-        /// <summary>The end whose landing and take-off run INTO the wind; false when the wind along the runway is calm (<see cref="CalmMps"/>).</summary>
-        private static bool IntoWind(in MotionFrame f, TerrainRunway r, out int end)
-        {
-            end = 0;
-            var toward = WeatherField.WindOf(WeatherField.GlobalOf(f.World, out _), r.A.Z + 10f, r.A.Z, out _);
-            float along = Vector2.Dot(toward, r.Along);
-            end = along <= 0f ? 0 : 1;   // it blows toward B ⇒ use B, rolling toward A
-            return MathF.Abs(along) > CalmMps;
-        }
+        /// <summary>The end whose landing and take-off run INTO the wind; false when the wind along the runway is calm (<see cref="CalmMps"/>). ⭐ CE-13141 — the ONE rule, shared with the brain's choice (<see cref="Airfields.IntoWind"/>).</summary>
+        private static bool IntoWind(in MotionFrame f, TerrainRunway r, out int end) => Airfields.IntoWind(f.World, r.A, r.B, out end);
 
         // ── the departure ─────────────────────────────────────────────────────────────────────────────────────────────────────
 

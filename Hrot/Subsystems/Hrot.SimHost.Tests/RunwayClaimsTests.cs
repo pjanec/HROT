@@ -63,6 +63,178 @@ namespace Hrot.SimHost.Tests
             Assert.False(default(Fdp.Toolkit.Motion.HomeRunway).IsSet);
         }
 
+        // ── CE-13141 (§14b) — the claim's writer: AirfieldUseSystem ──────────────────────────────────────────────────────────────────
+
+        private static EntityRepository Field(out Entity[] planes, int count, float windFrom = 0f, float windMps = 0f)
+        {
+            var w = new EntityRepository();
+            w.RegisterComponent<CoverClaim>(); w.RegisterComponent<SimTransform>(); w.RegisterComponent<Fdp.Toolkit.Motion.Locomotion>();
+            w.RegisterComponent<Fdp.Toolkit.Navigation.NavigationIntent>(); w.RegisterComponent<Fdp.Toolkit.Navigation.NavigationStatus>();
+            w.RegisterComponent<Fdp.Toolkit.Motion.HomeRunway>();
+            w.SetSingletonUnmanaged(new GlobalTime { TotalTime = 0 });
+            if (windMps > 0f)
+            {
+                w.RegisterComponent<Fdp.Toolkit.Weather.WeatherConditions>(); w.RegisterComponent<Fdp.Toolkit.Weather.ScenarioClock>();
+                var env = w.CreateEntity(); var c = Fdp.Toolkit.Weather.WeatherConditions.Standard;
+                unsafe { c.WindCount = 1; c.WindAltitudeM[0] = -1000f; c.WindFromDeg[0] = windFrom; c.WindSpeedMps[0] = windMps; }
+                w.AddComponent(env, new Fdp.Toolkit.Weather.ScenarioClock { StartUtcTicks = Fdp.Toolkit.Weather.ScenarioClock.DefaultStartUtc.Ticks }); w.AddComponent(env, c);
+            }
+            planes = new Entity[count];
+            for (int i = 0; i < count; i++)
+            {
+                var p = planes[i] = w.CreateEntity();
+                w.AddComponent(p, new SimTransform { Position = new Vector3(400f + 100f * i, -60f, 0f), Rotation = Quaternion.Identity });
+                w.AddComponent(p, new Fdp.Toolkit.Motion.Locomotion { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.FixedWing });
+                w.AddComponent(p, new Fdp.Toolkit.Navigation.NavigationIntent());
+                w.AddComponent(p, new Fdp.Toolkit.Navigation.NavigationStatus { Phase = Fdp.Toolkit.Navigation.NavigationPhase.Landed });
+                w.AddComponent(p, new Fdp.Toolkit.Motion.HomeRunway { RunwayA = West, RunwayB = East });
+            }
+            return w;
+        }
+
+        private static void Order(EntityRepository w, Entity p)
+            => w.SetComponent(p, new Fdp.Toolkit.Navigation.NavigationIntent { IntentId = 1, Mode = Fdp.Toolkit.Navigation.NavigationMode.DirectPoint, FinalDestination = new Vector3(8000, 0, 600) });
+
+        private static Fdp.Toolkit.Navigation.NavigationIntent Intent(EntityRepository w, Entity p) => w.GetComponentRO<Fdp.Toolkit.Navigation.NavigationIntent>(p);
+
+        /// <summary>Ticks the system each second up to <paramref name="t"/> (a claim lives 3 s past its last refresh; a real brain ticks far oftener).</summary>
+        private static void Tick(EntityRepository w, AirfieldUseSystem s, double t)
+        {
+            double from = w.HasSingleton<GlobalTime>() ? w.GetSingleton<GlobalTime>().TotalTime : 0;
+            for (double k = System.Math.Min(from + 1, t); ; k = System.Math.Min(k + 1, t))
+            {
+                w.SetSingletonUnmanaged(new GlobalTime { TotalTime = k });
+                s.Execute(w, 1f);
+                if (k >= t) break;
+            }
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13141</c> (§14b, AF-8, R-2) — two planes ordered off on ONE tick: both name the same end, exactly one is released (the lower index — the claims'
+        /// total order); the other is released once the first's climb-out ends and its claim lapses. 🔴 Red-proof: ignore the holder (<c>Holds ⇒ true</c>) ⇒ both released.
+        /// (Two passes matter once a LANDING claims on the same tick: <c>CE13141_OnOneTick_ALandingBeatsATakeOff_WhicheverTheLoopMeetsFirst</c>.)
+        /// </summary>
+        [Fact]
+        public void CE13141_TwoPlanesOrderedOnOneTick_OneIsReleased_TheOtherWhenTheFirstHasClimbedOut()
+        {
+            using var w = Field(out var p, 2);
+            var s = new AirfieldUseSystem();
+            Order(w, p[1]); Order(w, p[0]);
+            Tick(w, s, 1.0);
+            Assert.Equal((Vector3)Intent(w, p[0]).RunwayEnd, (Vector3)Intent(w, p[1]).RunwayEnd);
+            Assert.Equal(West, (Vector3)Intent(w, p[0]).RunwayEnd);   // calm: the nearer threshold
+            Assert.True(Intent(w, p[0]).ReleaseHold);
+            Assert.False(Intent(w, p[1]).ReleaseHold);
+            // the first rolls and climbs out; the second still waits
+            w.GetComponentRW<Fdp.Toolkit.Navigation.NavigationStatus>(p[0]).Phase = Fdp.Toolkit.Navigation.NavigationPhase.TakingOff;
+            Tick(w, s, 20.0);
+            Assert.True(Intent(w, p[0]).ReleaseHold);
+            Assert.False(Intent(w, p[1]).ReleaseHold);
+            // climb-out over: its claim lapses, its end is un-named, the second gets the runway
+            w.GetComponentRW<Fdp.Toolkit.Navigation.NavigationStatus>(p[0]).Phase = Fdp.Toolkit.Navigation.NavigationPhase.Following;
+            Tick(w, s, 40.0);
+            Assert.Equal(default, (Vector3)Intent(w, p[0]).RunwayEnd);
+            Assert.False(Intent(w, p[0]).ReleaseHold);
+            Assert.True(Intent(w, p[1]).ReleaseHold);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13141</c> (§12a C6, R-2) — no holder: the end into the wind (the motion node's own rule, <c>Airfields.IntoWind</c>); a holder there: its end, whatever
+        /// the wind says. 🔴 Red-proof: ignore the holder's end ⇒ the second plane names East.
+        /// </summary>
+        [Fact]
+        public void CE13141_TheEndIsIntoTheWind_UnlessSomeoneHoldsTheRunway()
+        {
+            using var w = Field(out var p, 2, windFrom: 90f, windMps: 8f);   // from the east: roll toward it, from West
+            var s = new AirfieldUseSystem();
+            Order(w, p[0]);
+            Tick(w, s, 1.0);
+            Assert.Equal(West, (Vector3)Intent(w, p[0]).RunwayEnd);
+            using var w2 = Field(out var q, 2, windFrom: 270f, windMps: 8f);   // from the west: from East
+            Order(w2, q[1]);
+            Tick(w2, s = new AirfieldUseSystem(), 1.0);
+            Assert.Equal(East, (Vector3)Intent(w2, q[1]).RunwayEnd);
+            // a holder on East; the wind turns: a newcomer still follows the holder's end
+            unsafe { foreach (var env in w2.Query().With<Fdp.Toolkit.Weather.WeatherConditions>().Build()) w2.GetComponentRW<Fdp.Toolkit.Weather.WeatherConditions>(env).WindFromDeg[0] = 90f; }
+            Order(w2, q[0]);
+            Tick(w2, s, 2.0);
+            Assert.Equal(East, (Vector3)Intent(w2, q[0]).RunwayEnd);
+            Assert.False(Intent(w2, q[0]).ReleaseHold);
+        }
+
+        private static void LandOrder(EntityRepository w, Entity p, Vector3 at)
+        {
+            w.GetComponentRW<SimTransform>(p).Position = at;
+            w.SetComponent(p, new Fdp.Toolkit.Navigation.NavigationIntent { IntentId = 7, Mode = Fdp.Toolkit.Navigation.NavigationMode.Land, FinalDestination = new Vector3(400, -60, 0) });
+            w.SetComponent(p, new Fdp.Toolkit.Navigation.NavigationStatus { Phase = Fdp.Toolkit.Navigation.NavigationPhase.Landing });
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13141</c> (AF-8) — a LANDING names its end at once and holds the runway only from <see cref="AirfieldUse.GateClaimMetres"/> out; it holds it until it
+        /// has taxied off the strip; meanwhile a departer waits. 🔴 Red-proof: claim a landing from the order (no gate distance) ⇒ the departer is held at once.
+        /// </summary>
+        [Fact]
+        public void CE13141_ALanding_HoldsTheRunwayFromTheGate_UntilItHasVacatedTheStrip()
+        {
+            using var w = Field(out var p, 2);
+            var s = new AirfieldUseSystem();
+            LandOrder(w, p[1], new Vector3(-12000, 0, 600));   // 12 km west: the end nearer to it is West
+            Order(w, p[0]);
+            Tick(w, s, 1.0);
+            Assert.Equal(West, (Vector3)Intent(w, p[1]).RunwayEnd);
+            Assert.False(Intent(w, p[1]).ReleaseHold);
+            Assert.True(Intent(w, p[0]).ReleaseHold);   // the lander is far: the departer goes
+            // the departer has climbed out; the lander is 5 km out: it claims and is cleared
+            w.GetComponentRW<Fdp.Toolkit.Navigation.NavigationStatus>(p[0]).Phase = Fdp.Toolkit.Navigation.NavigationPhase.Following;
+            w.GetComponentRW<SimTransform>(p[1]).Position = new Vector3(-5000, 0, 300);
+            Tick(w, s, 2.0);
+            Assert.True(Intent(w, p[1]).ReleaseHold);
+            Assert.Equal(West, (Vector3)Intent(w, p[1]).RunwayEnd);   // ⛔ never moved once named
+            // a second departer, ordered now, waits while the lander rolls out and taxies on the strip
+            Order(w, p[0]); w.SetComponent(p[0], new Fdp.Toolkit.Navigation.NavigationStatus { Phase = Fdp.Toolkit.Navigation.NavigationPhase.Landed });
+            w.GetComponentRW<SimTransform>(p[1]).Position = new Vector3(800, 5, 0);
+            w.GetComponentRW<Fdp.Toolkit.Navigation.NavigationStatus>(p[1]).Phase = Fdp.Toolkit.Navigation.NavigationPhase.Taxiing;
+            Tick(w, s, 5.0);
+            Assert.False(Intent(w, p[0]).ReleaseHold);
+            // off the strip: vacated, the departer goes, the lander's end is un-named
+            w.GetComponentRW<SimTransform>(p[1]).Position = new Vector3(800, -45, 0);
+            Tick(w, s, 6.0);
+            Assert.True(Intent(w, p[0]).ReleaseHold);
+            Assert.Equal(default, (Vector3)Intent(w, p[1]).RunwayEnd);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13141</c> (AF-8) — claimed on ONE tick, the landing beats the take-off even when the departer is the lower index (met first by the loop): the release
+        /// is decided only once every claim of the tick is written. 🔴 Red-proof: release in the claim pass (one pass) ⇒ the departer, met first, is released.
+        /// </summary>
+        [Fact]
+        public void CE13141_OnOneTick_ALandingBeatsATakeOff_WhicheverTheLoopMeetsFirst()
+        {
+            using var w = Field(out var p, 2);
+            var s = new AirfieldUseSystem();
+            Order(w, p[0]);
+            LandOrder(w, p[1], new Vector3(-5000, 0, 300));
+            Tick(w, s, 1.0);
+            Assert.False(Intent(w, p[0]).ReleaseHold);
+            Assert.True(Intent(w, p[1]).ReleaseHold);
+            Assert.Equal(West, (Vector3)Intent(w, p[0]).RunwayEnd);   // R-2: the departer follows the lander's end
+        }
+
+        /// <summary>⭐ <c>CE-13141</c> — a parked plane with no order, or one whose order is done, claims nothing and names no end. 🔴 Red-proof: drop the "done" test ⇒ a claim.</summary>
+        [Fact]
+        public void CE13141_NoOrder_OrAFinishedOne_ClaimsNothing()
+        {
+            using var w = Field(out var p, 1);
+            var s = new AirfieldUseSystem();
+            Tick(w, s, 1.0);
+            Assert.False(w.HasComponent<CoverClaim>(p[0]) && w.GetComponentRO<CoverClaim>(p[0]).Until > 1.0);
+            Order(w, p[0]);
+            w.SetComponent(p[0], new Fdp.Toolkit.Navigation.NavigationStatus { IntentId = 1, Result = Fdp.Toolkit.Navigation.NavigationResult.FailedUnreachable, Phase = Fdp.Toolkit.Navigation.NavigationPhase.Landed });
+            Tick(w, s, 2.0);
+            Assert.Equal(default, (Vector3)Intent(w, p[0]).RunwayEnd);
+            Assert.False(w.HasComponent<CoverClaim>(p[0]) && w.GetComponentRO<CoverClaim>(p[0]).Until > 2.0);
+        }
+
         [Fact]
         public void CE13140_TheOlderClaimHolds_ATakeOffFromLineUpIsCommitted()
         {
