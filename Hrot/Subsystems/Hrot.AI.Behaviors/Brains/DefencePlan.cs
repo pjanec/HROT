@@ -843,7 +843,10 @@ namespace Hrot.AI.Behaviors.Brains
         internal static unsafe void CoverPosts(ref DefencePosts posts, Span<bool> spread)
         {
             for (int k = 0; k < posts.Count; k++)
-                spread[k] = posts.Window[k] == 0 && posts.Roof[k] == 0 && posts.Authored[k] == 0;
+                // ⭐ CE-13015 — a trench's bay (a dug fighting position, Hole) is no open cover post either: its traverses part the bays, which the
+                //   earthwork places every 2.5 m as the defender's places (Trench_Fighting FP-1) — 📐 front-trench-occupy: spread 8 m / 5 m apart, 16
+                //   bays in the answer gave 4 men a bay and left five in the open
+                spread[k] = posts.Window[k] == 0 && posts.Roof[k] == 0 && posts.Authored[k] == 0 && posts.Hole[k] == 0;
         }
 
         /// <summary>⭐ <c>CE-13015</c> — the hole ask's rounds at most (the first from the origin, the rest from a man still without a post).</summary>
