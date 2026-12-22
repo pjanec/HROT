@@ -28,6 +28,16 @@ Selector c2080000-0000-0000-0000-000000000002 "Rows — first true wins"
     Condition c3454000-0000-0000-0000-000000000003 call Hrot.AI.Behaviors.Brains.CoverFightConditions.NoTask "No task"
     Condition c3454000-0000-0000-0000-000000000004 call Hrot.AI.Behaviors.Brains.CoverFightConditions.MayFire "May fire (ROE)"
     Action c3454000-0000-0000-0000-000000000005 sop React:FireFromSeat:Contact "React: FireFromSeat"
+  Sequence c3761000-0000-0000-0000-000000000001 "In a bus under fire → to the floor, out by the far door"
+    # CE-3761 (Fighting_Aboard §11e J): above 'under command' and 'aboard' — nobody waits for an order to get off a bus being shot to pieces. Only a vehicle with a cabin and doors: a truck's bed, a helicopter and an APC keep their squads' own dismount.
+    Condition c3761000-0000-0000-0000-000000000002 call Hrot.AI.Behaviors.Brains.PassengerUnderFireBehavior.UnderFireInACabin "In a cabin, the vehicle or he shot at (3 s)"
+    Action c3761000-0000-0000-0000-000000000003 sop React:PassengerUnderFire:UnderFire "React: PassengerUnderFire"
+  Sequence c1314800-0000-0000-0000-000000000001 "Standing aboard + a fight → fight over the side"
+    # CE-13148 (Fighting_Aboard §11e K): a man on a boat's deck, in a landing craft's well or in a bus has no cover to run to — he crouches behind the side, fires over it and ducks. Above 'under command': his unit's plays cannot move him either while he rides.
+    Condition c1314800-0000-0000-0000-000000000002 call Hrot.AI.Behaviors.Brains.FireFromSeatBehavior.FightFromDeck "Standing on a deck, an enemy seen or rounds close"
+    Condition c1314800-0000-0000-0000-000000000003 call Hrot.AI.Behaviors.Brains.FireFromSeatBehavior.NoTaskButAReaction "No task"
+    Condition c1314800-0000-0000-0000-000000000004 call Hrot.AI.Behaviors.Brains.CoverFightConditions.MayFire "May fire (ROE)"
+    Action c1314800-0000-0000-0000-000000000005 sop React:FireFromSeat:Contact "React: FireFromSeat"
   Condition c2080000-0000-0000-0000-0000000000c1 call Fdp.Toolkit.Behavior.SopConditions.UnderCommand "Under command → his unit reacts for him"
     # CE-2322 (AQ97 A, R-2062): true = the row wins and nothing is ordered — a man under a live commander gets his reactions from his unit (its SOP, its plays); with no commander (or his commander out of the fight) the rows below are his.
   Condition c2080000-0000-0000-0000-0000000000c2 call Fdp.Toolkit.Behavior.SopConditions.Aboard "Aboard a vehicle → the vehicle decides"

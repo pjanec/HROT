@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-22
-build-state: APPROVED 2026-12-22 (FA-1…FA-12, revised by FA-13…FA-16 §10; CE-3756 → B, 12 seats); the review was stopped by safeguards
-current-answer: ⭐ §11 how it is built (ship, 2026-12-22) · §10 the user's revisions (OVERRIDE §2–§9) · the whole file — §2 what exists and what is missing · §3 decisions · §4 classes · §5 sequences · §6 who runs what · §7 the boat duel · §8 scenarios (regression set) · §9 tasks
+build-state: BUILT 2026-12-22 (ship; as built in §11e / §11f) · APPROVED 2026-12-22 (FA-1…FA-12, revised by FA-13…FA-16 §10; CE-3756 → B, 12 seats); the review was stopped by safeguards
+current-answer: ⭐ §11 how it is built (ship, 2026-12-22; §11e the rules, §11f what the scenarios found) · §10 the user's revisions (OVERRIDE §2–§9) · the whole file — §2 what exists and what is missing · §3 decisions · §4 classes · §5 sequences · §6 who runs what · §7 the boat duel · §8 scenarios (regression set) · §9 tasks
 stale-below: nothing
 known-rot: none
 known-conflict: none
@@ -233,7 +233,7 @@ needed"*. ⚠ The independent review was stopped by the model's safeguards befor
 
 **Dispatched `2026-12-22` to the `ship` lane** (user) — CE-13146…CE-13149 + the bus rows CE-3754, CE-3756…CE-3759, CE-3761 ([HANDOFF](../../blueprints/batches/HANDOFF_Coordinator_To_Ship_Fighting_Aboard.md)). **What remains** (§9 re-cut): T1 the scenarios first (B5, G1, G4–G8; G2 / G3 dropped) · T2 the bus (CE-3756 with 12 seats, CE-3754, CE-3757, CE-3758, CE-3759) · T3 the `swift-deck` template · T6 measure the riders' fire (FA-15) and the two guns' independent targets (FA-7) · T7 `BoatDuel` · T8 the passengers' reaction (CE-3761).
 
-## 11. How it is built — ship's design *(`2026-12-22`; build-state: READY-TO-BUILD per item, as-built marks added as each lands)*
+## 11. How it is built — ship's design *(`2026-12-22`; BUILT, ✅ per item in §11e)*
 
 **INVENTORY** *(graph index of `63d9df3d`, run after the build; `search_graph`, Class and Interface; the CLI cannot report index coverage)* — `.*(Embark|Cabin|Aboard|Openings).*`: the seams below, and `CabinOf` / `CabinViews` / `CabinVehicleBehavior`,
 which are the training stations' cabins (which seat a trainee's screen stands for), not a room men walk in · `.*(Duel|BoatFight|NavalFight).*` 11: `BoatDuel` and `WindowDuel` (a man at a window), no second boat fight · `.*(RideGroups|Riding).*` 3: the one rule and its batch form ·
