@@ -93,13 +93,14 @@ public sealed class DoorSwing
 {
     private struct State { public float Angle; public double At; }
 
-    private readonly Dictionary<Entity, State> _states = new();
-    private readonly List<Entity> _gone = new();
+    private readonly Dictionary<(Entity Owner, int Door), State> _states = new();
+    private readonly List<(Entity Owner, int Door)> _gone = new();
 
-    /// <summary>The angle <paramref name="e"/>'s leaf is drawn at this frame, moving toward <paramref name="target"/>.</summary>
-    public float Angle(Entity e, float target, double simTime)
+    /// <summary>The angle <paramref name="e"/>'s leaf is drawn at this frame, moving toward <paramref name="target"/>. <paramref name="door"/> distinguishes the leaves of
+    /// one owner (⭐ CE-6571 — a vehicle's own doors; a door entity is its own leaf, 0).</summary>
+    public float Angle(Entity e, float target, double simTime, int door = 0)
     {
-        if (!_states.TryGetValue(e, out var st) || simTime < st.At || simTime - st.At > 5.0)
+        if (!_states.TryGetValue((e, door), out var st) || simTime < st.At || simTime - st.At > 5.0)
             st = new State { Angle = target, At = simTime };   // first seen, a clock jump or a long gap: no swing
         else
         {
@@ -108,18 +109,18 @@ public sealed class DoorSwing
             st.Angle = MathF.Abs(d) <= step ? target : st.Angle + MathF.Sign(d) * step;
             st.At = simTime;
         }
-        _states[e] = st;
+        _states[(e, door)] = st;
         return st.Angle;
     }
 
     /// <summary>The angle last drawn for <paramref name="e"/>, or <paramref name="fallback"/> when it has not been drawn.</summary>
-    public float Current(Entity e, float fallback) => _states.TryGetValue(e, out var st) ? st.Angle : fallback;
+    public float Current(Entity e, float fallback) => _states.TryGetValue((e, 0), out var st) ? st.Angle : fallback;
 
     /// <summary>Forgets everyone not drawn this frame.</summary>
     public void EndFrame(HashSet<Entity> drawn)
     {
         _gone.Clear();
-        foreach (var e in _states.Keys) if (!drawn.Contains(e)) _gone.Add(e);
-        foreach (var e in _gone) _states.Remove(e);
+        foreach (var k in _states.Keys) if (!drawn.Contains(k.Owner)) _gone.Add(k);
+        foreach (var k in _gone) _states.Remove(k);
     }
 }

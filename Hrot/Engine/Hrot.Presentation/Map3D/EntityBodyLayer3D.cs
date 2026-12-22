@@ -566,7 +566,9 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
             // ⭐ CE-1193 — a man leaning round a corner, sheared as the sim shears him; his eyes and muzzle tip go with it (they read kitToBody)
             if (leans) kitToBody *= LeanShear(world, e);
             if (crewEye is { } eyeKit) _eyes[e] = Vector3.Transform(eyeKit, kitToBody);   // ⭐ CE-1200 — the station puts the camera there
-            int stains = look.Family == VisualFamily.Person ? Bloodied(world, e, hasNet, parts, size) : 0;   // ⭐ CE-1098 (§6p)
+            int stains = look.Family == VisualFamily.Person ? Bloodied(world, e, hasNet, parts, size)   // ⭐ CE-1098 (§6p)
+                       : !animal ? HolesOf(world, e, tkb != null && tkb.TryGetByType(type, out var holeType) ? holeType : null, parts, size, pivots,
+                                           geometry == null ? Matrix4x4.Identity : kitToBody) : 0;   // ⭐ CE-6572 — the bullet holes of a vehicle
             // ⭐ CE-1099 (§6q) — what he wears: each part's colour and the outfit's details, from his seed
             Outfit? outfit = null;
             var headFace = FaceOn.Front;
@@ -646,6 +648,7 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
         _down.EndFrame(_drawn);
         _drops.EndFrame(_drawn);
         _doors.EndFrame(_drawn);
+        DropHoles();
         _tipsGone.Clear();
         foreach (var k in _weaponTips.Keys) if (!_drawn.Contains(k)) _tipsGone.Add(k);
         foreach (var k in _tipsGone) _weaponTips.Remove(k);
@@ -805,7 +808,7 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
                 if (_stains[k].Part == pi)
                 {
                     Submit(_cube, HrotToRaylib.ModelFromHrot(BlockFigure.StainDetail(_stains[k], placed)),
-                           _stains[k].Char ? Charred : _stains[k].Fresh ? BloodFresh : BloodDark, BodySurface.PlainData);
+                           _stains[k].Char ? Charred : _stains[k].Hole ? HoleColour : _stains[k].Fresh ? BloodFresh : BloodDark, BodySurface.PlainData);
                     StainsDrawn++;
                 }
         }
@@ -2172,6 +2175,104 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
             into.Add(BlockFigure.MarkStain(part, local, kind, fresh: seq >= last - 3, parts[part].Extent * size));
         }
         return into.Count;
+    }
+
+    // ── ⭐ CE-6572 (docs/DESIGN_Map_3D_Mode.md §6y, vehicles) — bullet holes: the same replicated HitMarks, on a vehicle's parts ────────────
+
+    /// <summary>A vehicle's holes, built once per new mark (<c>NextSeq</c>) and per drawn kit — a steady frame allocates nothing.</summary>
+    private readonly record struct Holes(ushort Seq, int Parts, Vector3 Size, Stain[] Stains);
+    private readonly Dictionary<Entity, Holes> _holes = new();
+    private readonly List<Entity> _holesGone = new();
+
+    /// <summary>⭐ CE-6572 — a bullet hole's colour.</summary>
+    public static readonly Color HoleColour = new(12, 10, 9, 255);
+
+    /// <summary>⭐ CE-6572 — the holes of vehicle <paramref name="e"/> into <see cref="_stains"/> (cached); returns the count.</summary>
+    internal int HolesOf(EntityRepository world, Entity e, TkbTemplate? template, KitPart[] parts, Vector3 size, KitPivots pivots, Matrix4x4 kitToBody)
+    {
+        if (template == null || !world.IsComponentTypeRegistered<Fdp.Toolkit.Physics.BodyParts.HitMarks>() || !world.HasComponent<Fdp.Toolkit.Physics.BodyParts.HitMarks>(e)) return 0;
+        ushort seq = world.GetComponentRO<Fdp.Toolkit.Physics.BodyParts.HitMarks>(e).NextSeq;
+        if (!_holes.TryGetValue(e, out var holes) || holes.Seq != seq || holes.Parts != parts.Length || holes.Size != size)
+        {
+            var built = new List<Stain>(Fdp.Toolkit.Physics.BodyParts.HitMarks.Capacity);
+            VehicleHoles(world, e, template, parts, size, pivots, kitToBody, built);
+            _holes[e] = holes = new Holes(seq, parts.Length, size, built.ToArray());
+        }
+        _stains.Clear();
+        for (int i = 0; i < holes.Stains.Length; i++) _stains.Add(holes.Stains[i]);
+        return holes.Stains.Length;
+    }
+
+    /// <summary>⭐ CE-6572 — the holes <see cref="HolesOf"/> gave last (rails).</summary>
+    internal IReadOnlyList<Stain> LastStains => _stains;
+
+    private void DropHoles()
+    {
+        if (_holes.Count == 0) return;
+        _holesGone.Clear();
+        foreach (var e in _holes.Keys) if (!_drawn.Contains(e)) _holesGone.Add(e);
+        foreach (var e in _holesGone) _holes.Remove(e);
+    }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-6572</c> — the replicated marks of a vehicle as holes on its DRAWN parts. Where a mark is, is the ONE rule
+    /// (<see cref="Fdp.Toolkit.Physics.BodyParts.HitMarkPlace"/>: the struck box, body / turret / gun frame, metres); the hole lies on the drawn colliding part
+    /// of that role nearest to the point — the struck part itself when the drawn kit is the sim's (parity rail), the nearest surface for a styled car kit
+    /// (<c>CarKits</c>). Being on a part, it turns with the turret and is thrown with it.
+    /// </summary>
+    public static int VehicleHoles(EntityRepository world, Entity e, TkbTemplate template, KitPart[] parts, Vector3 size, KitPivots pivots, Matrix4x4 kitToBody, List<Stain> into)
+    {
+        into.Clear();
+        if (Fdp.Toolkit.Physics.BodyParts.VehicleBody.Of(template) is not { } shape) return 0;
+        ref readonly var marks = ref world.GetComponentRO<Fdp.Toolkit.Physics.BodyParts.HitMarks>(e);
+        int last = marks.NextSeq;
+        for (int seq = Math.Max(0, last - Fdp.Toolkit.Physics.BodyParts.HitMarks.Capacity); seq < last; seq++)
+        {
+            if (!marks.TryGet(seq, out byte part, out var local, out _, out var kind)) continue;
+            byte box = marks.BoxOf(seq);
+            var placed = Fdp.Toolkit.Physics.BodyParts.HitMarkPlace.Place(shape, size, part, local, box);
+            if (placed.Frame == Fdp.Toolkit.Physics.BodyParts.MarkFrame.Unknown
+                || !Fdp.Toolkit.Physics.BodyParts.HitMarkPlace.TryBoxOf(shape, size, part, out _, out _, out var origin, box)) continue;
+            if (HoleOnParts(parts, size, pivots, kitToBody, placed.Frame, placed.Metres + origin, kind) is { } hole) into.Add(hole);
+        }
+        return into.Count;
+    }
+
+    /// <summary>The hole on the drawn colliding part of the mark's role whose surface is nearest <paramref name="point"/> (body metres, neutral pose).</summary>
+    private static Stain? HoleOnParts(KitPart[] parts, Vector3 size, KitPivots pivots, Matrix4x4 kitToBody, Fdp.Toolkit.Physics.BodyParts.MarkFrame frame, Vector3 point,
+                                      Fdp.Toolkit.Physics.BodyParts.HitMarkKind kind)
+    {
+        var wanted = frame switch
+        {
+            Fdp.Toolkit.Physics.BodyParts.MarkFrame.Turret => PartRole.Turret,
+            Fdp.Toolkit.Physics.BodyParts.MarkFrame.Gun => PartRole.Gun,
+            _ => PartRole.Hull,
+        };
+        int best = -1; bool bestRole = false; float bestDistance = float.MaxValue; Vector3 bestLocal = default, bestHalf = default;
+        for (int i = 0; i < parts.Length; i++)
+        {
+            var p = parts[i];
+            if (p.Role is not (PartRole.Hull or PartRole.Turret or PartRole.Gun)) continue;
+            var box = Fdp.Toolkit.Physics.BodyParts.VehicleBody.BoxOf(0, p.Shape == PartShape.Box ? Fdp.Toolkit.Physics.BodyParts.KitShape.Box : Fdp.Toolkit.Physics.BodyParts.KitShape.Cylinder,
+                                                                       p.BodyTransform(size, pivots, ArticulationPose.Neutral) * kitToBody);
+            if (box.Half.X <= 1e-4f || box.Half.Y <= 1e-4f || box.Half.Z <= 1e-4f) continue;
+            var q = Vector3.Transform(point - box.Centre, Quaternion.Inverse(box.Rotation));
+            var clamped = Vector3.Clamp(q, -box.Half, box.Half);
+            float d = Vector3.Distance(q, clamped);
+            if (d <= 0f) d = MathF.Min(box.Half.X - MathF.Abs(q.X), MathF.Min(box.Half.Y - MathF.Abs(q.Y), box.Half.Z - MathF.Abs(q.Z)));   // inside: its depth
+            bool role = p.Role == wanted;
+            if (best >= 0 && (bestRole && !role || bestRole == role && d >= bestDistance)) continue;
+            best = i; bestRole = role; bestDistance = d; bestLocal = clamped; bestHalf = box.Half;
+        }
+        if (best < 0) return null;
+        // on the nearest face of that box, in its unit frame
+        var gap = bestHalf - Vector3.Abs(bestLocal);
+        int axis = gap.X <= gap.Y && gap.X <= gap.Z ? 0 : gap.Y <= gap.Z ? 1 : 2;
+        var unit = new Vector3(bestLocal.X / (2f * bestHalf.X), bestLocal.Y / (2f * bestHalf.Y), bestLocal.Z / (2f * bestHalf.Z));
+        if (axis == 0) unit.X = MathF.CopySign(0.5f, unit.X); else if (axis == 1) unit.Y = MathF.CopySign(0.5f, unit.Y); else unit.Z = MathF.CopySign(0.5f, unit.Z);
+        var stain = BlockFigure.HoleStain(best, unit, axis, kind, bestHalf * 2f);
+        // a cylinder's / cone's unit mesh runs 0 … 1 along its own z
+        return parts[best].Shape == PartShape.Box ? stain : stain with { Centre = stain.Centre + new Vector3(0f, 0f, 0.5f) };
     }
 
     /// <summary>⭐ CE-1098 / CE-1099 — a man's seed: his network id (the same on every node), else his entity index.</summary>

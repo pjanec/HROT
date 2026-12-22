@@ -2809,6 +2809,65 @@ public sealed class Map3DFrameRail
     }
 
     /// <summary>
+    /// ⭐ CE-6572 (docs/DESIGN_Map_3D_Mode.md §6y, vehicles) — bullet holes in a parked car and a sedan, seen from the shot side: every mark is a hole
+    /// drawn. Screenshot <c>vehicle-holes.png</c>.
+    /// </summary>
+    [SkippableFact]
+    public void CE6572_V_BulletHolesOnCars()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        string shots = Environment.GetEnvironmentVariable("HROT_RAIL_SHOTS") is { Length: > 0 } d ? d : Path.Combine(Path.GetTempPath(), "hrot-map3d");
+        Directory.CreateDirectory(shots);
+
+        var terrain = Map3DTests.TestTown();
+        var world = Map3DTests.WorldWith(terrain);
+        world.RegisterComponent<SimTransform>();
+        world.RegisterComponent<TkbIdentity>();
+        world.RegisterComponent<Fdp.Toolkit.Physics.BodyParts.HitMarks>();
+        var tkb = Map3DTests.BuiltIn();
+        world.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(tkb);
+        world.SetSingletonUnmanaged(new GlobalTime { TotalTime = 10.0 });
+        var query = WorldQuery.Of(world)!;
+        var spot = FindOpenGround(terrain, query);
+        float G(float x, float y) => query.GroundHeightAt(x, y);
+        int marks = 0;
+        void Car(float dx, long type)
+        {
+            var c = world.CreateEntity();
+            float x = spot.X + dx, y = spot.Y;
+            world.AddComponent(c, new SimTransform { Position = new Vector3(x, y, G(x, y)), Rotation = Quaternion.Identity });
+            world.AddComponent(c, new TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)type });
+            Span<Fdp.Toolkit.Physics.BodyParts.BodyBox> boxes = stackalloc Fdp.Toolkit.Physics.BodyParts.BodyBox[Fdp.Toolkit.Physics.BodyParts.VehicleBody.MaxBoxes];
+            foreach (var (hx, hz) in new[] { (-1.2f, 0.6f), (-0.4f, 0.75f), (0.2f, 0.5f), (0.5f, 1.15f), (1.4f, 0.7f) })   // from the north, into the left side
+                if (Fdp.Toolkit.Physics.BodyParts.BodyPartRay.TryHit(world, c, new Vector3(x + hx, y + 10f, G(x, y) + hz), new Vector3(x + hx, y - 10f, G(x, y) + hz), boxes, out var hit, out _))
+                {
+                    Fdp.Toolkit.Physics.BodyParts.HitMarksWriter.Mark(world, c, hit.Part, hit.LocalPoint, (byte)hit.Face, Fdp.Toolkit.Physics.BodyParts.HitMarkKind.Bullet, hit.Box, hit.Dir);
+                    marks++;
+                }
+        }
+        Car(-2.8f, TkbEntityTypes.Obstacle_Car);
+        Car(2.8f, TkbEntityTypes.Urban_CivilianCar);   // drawn with a sedan kit, hit as the generic car
+
+        using var frame = UiFrameHarness.Begin(1280, 800);
+        LitShader.Reset();
+        var canvas = new MapCanvas(input: null);
+        var two = new MapCamera();
+        canvas.Camera = two;
+        var bodies = new EntityBodyLayer3D(() => world, () => tkb);
+        var sw = new MapViewSwitch(canvas, two);
+        sw.Camera3D.GroundHeight = (x, y) => G(x, y);
+        canvas.AddLayer(new TerrainLayer3D(() => WorldQuery.RenderGeometryOf(world)));
+        canvas.AddLayer(bodies);
+        sw.Set(true, animate: false);
+        sw.Camera3D.Pose = new CameraPose(new Vector3(spot.X, spot.Y, G(spot.X, spot.Y) + 0.7f), 8f, MathF.PI * 1.5f, -0.2f);
+        frame.Step(canvas.Draw);
+        frame.Step(canvas.Draw);
+        frame.Screenshot(Path.Combine(shots, "vehicle-holes.png"));
+        Assert.True(marks >= 6, $"marks {marks}");
+        Assert.Equal(marks, bodies.StainsDrawn);
+    }
+
+    /// <summary>
     /// ⭐ CE-1146 (docs/DESIGN_Map_3D_Mode.md §6aa) — the weather's sky at eye height over the town: a clear noon, a sunset (the warm horizon,
     /// the sun's disc), the darkest night (still a dusk — the user's twilight floor), and a 150 m fog. The production camera, shader and
     /// layers; the atmosphere set as WeatherSkyLayer sets it in first person. Screenshots <c>weather-*.png</c>.

@@ -2600,6 +2600,19 @@ spot.
 
 *Three hit men and a dead one, facing the camera: a chest, upper-arm and shin hit; a fragment in the side and the face; a bullet in the chest of a man burned on his back; the dead man's marks where he fell.*
 
+#### 6y AS BUILT — vehicles: bullet holes `2026-12-22` (ui, CE-6572; 🔒 user: *"yes, add the vehicle hit marks after the interior"*)
+
+⛔ SUPERSEDES, for vehicles only, *"a hole as well as the blood"* (rejected above for a block figure): a vehicle has no blood, so its mark IS the hole.
+A man's marks are unchanged.
+
+| built | rule | rail |
+|---|---|---|
+| `EntityBodyLayer3D.VehicleHoles` | WHERE is the one rule `HitMarkPlace` (struck box, body / turret / gun frame, metres); the hole lies on the drawn colliding part of that role nearest the point — the struck part itself when the drawn kit is the sim's, the nearest surface for a styled car kit (`CarKits`, the floating-bridge engineer) whose boxes are not the sim's | `Map3DTests.CE6572_AVehiclesMark_…` (red-proved: the ring's box ordinal ignored ⇒ 0.7 m off), `CE6572_AParkedCar_AndAStyledCar_GetTheirHoles` |
+| `BlockFigure.HoleStain` | a dark slab a few mm thick, in metres: bullet 5 cm, fragment 4 cm, penetration 9 cm, a burn chars 16 cm; no minimum share of the part (a man's 5 % clamp is 20 cm of a hull) | same |
+| one draw path | the holes are `Stain`s drawn by `DrawParts` with the part, so they turn with the turret and are thrown with it | frame rail `Map3DFrameRail.CE6572_V_BulletHolesOnCars` (`vehicle-holes.png`, not committed) |
+| steady frame | built once per new mark (`NextSeq`) and drawn kit ⇒ 0 B | `CE6572_ASteadyFrameOfHoles_AllocatesNothing` |
+| ⛔ not done | a mark on a hatch or door leaf drawn by the fittings pass lies on the hull part behind it; the far (one-box) band shows none | |
+
 ### 6z. CE-1136 · CE-1138 · CE-1142 · CE-1145 — the 3-D marquee, a wheel and keys that accelerate, the FPS counter and render telemetry — AS-BUILT `2026-10-16` (ui)
 
 🔒 User, manual test `2026-10-16` ([tracker](blueprints/Blueprint_Issues_Tracker.md) CE-1136, CE-1138, CE-1142, CE-1145): *"the 3d map has no
