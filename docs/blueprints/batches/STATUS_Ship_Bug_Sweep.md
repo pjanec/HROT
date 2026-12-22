@@ -22,7 +22,7 @@ state: TODO / IN PROGRESS / ✅ CLOSED (still valid? no — evidence) / 🔧 FIX
 | 1 | CE-088 | TODO | |
 | 2 | CE-394 | TODO | |
 | 3 | CE-2061 | ✅ CLOSED? | `dotnet test Fdp.Core.Tests --filter ~EventBusTests` **26 passed / 0 failed / 2 skipped** at `150bef8ea8`. ⚠ the row is a RACE seen once under load — a loop run is queued before closing |
-| 4 | CE-4005 | TODO | |
+| 4 | CE-4005 | ✅ CLOSED | the suite NO LONGER EXISTS: `find . -name "Hrot.ExCon.Tests.csproj"` → nothing. ExCon was retired whole by `Architect_Question_109_Retire_ExCon.md` (**build-state: BUILT `2026-10-30`**, X1–X5). A crashing ExCon test host cannot crash |
 | 5 | CE-4006 | TODO | |
 | 6 | CE-1392 | TODO | |
 | 7 | CE-3355 | ✅ CLOSED | `--filter ~EveryEcsHostComposes` **18 passed / 0 failed**. Both source-text rails were re-pointed; they are no longer stale |
@@ -33,7 +33,7 @@ state: TODO / IN PROGRESS / ✅ CLOSED (still valid? no — evidence) / 🔧 FIX
 | 12 | CE-1980 | TODO | |
 | 13 | CE-3476 | TODO | |
 | 14 | CE-3481 | ❌ STILL VALID | `--filter ~NedTkbBuilderCombatTests` **2 failed / 71 passed**: F-16C (401) Autocannon/6064 + AirToAir/6060,6061 · MiG-29 (409) Autocannon/6065 + AirToAir/6062,6063 · Archer (2013) Bow/6066 · Crossbowman (2014) Bow/6067 · Native American warrior (2016) Bow/6066 + Grenade/6044 all fire (and burst) unheard |
-| 15 | CE-3482 | ❌ STILL VALID | same run: `CE4621_TheMotorcycle_…` `Assert.Equal` Expected 2, Actual 3 at `NedTkbBuilderCombatTests.cs:1124` |
+| 15 | CE-3482 | ✏ RE-DESCRIBE + 🔧 stale test | cause measured: the motorcycle has **3** seats, not 2 — `NedTkbCatalog.cs:1192` appends a third `SeatDto` (`Role = Station`, `Accepts = Cargo`, `Stowed`, `Concealed`): the PANNIER, added deliberately by CE-4621 **IM-2** / R-3088 so a `ParkedBomb` charge can ride the bike. `DESIGN_Motorcycle.md:373` records it as as-built; only MC-1 (`:361`) still says two seats. The rail `NedTkbBuilderCombatTests.cs:1124` asserts `Equal(2, seats.Count)` ⇒ **the TEST is stale, the code is right** |
 | 16 | CE-3485 | ✅ CLOSED | `--filter ~PersonHandsTests` **8 passed / 0 failed**. The throw rail is green on the merged tree — fixed by someone between 2026-11-19 and now |
 | 17 | CE-3489 | TODO | |
 | 18 | CE-3509 | ❌ STILL VALID | `FdpRecordingHarness.cs:11-29` still declares ids **296–299**, and `GlobalComponentIds.cs:1082/1085/1088/1090` now gives those to production `DeviceParams` / `DeviceInputBinding` / `CabinOf` / `CabinPosition`. The `~ReplayBrowser` filter run: **6 failed / 266 passed** |
@@ -43,13 +43,13 @@ state: TODO / IN PROGRESS / ✅ CLOSED (still valid? no — evidence) / 🔧 FIX
 | 22 | CE-4793 | TODO | |
 | 23 | CE-6509 | ✅ filtered green | `--filter ~OneWindowPerProcessTests` **1 passed / 0 failed** under `xvfb-run -a`. Row says RED IN THE FULL RUN — full run queued |
 | 24 | CE-3523 | TODO | |
-| 25 | CE-11012 | ❌ STILL VALID | `--filter ~EffectTests` **1 failed / 64 passed**: `LR1_EveryBuiltInMountLoadsAMunitionType_AndNoCombatNumberMoved`. ⚠ the row named THREE rails; only LR1 is still red |
+| 25 | CE-11012 | ✏ RE-DESCRIBE + 🔧 stale test | only LR1 of the three rails the row named is red. Cause measured: `MunitionTkbCatalog.cs:314-316` gives the **vehicle smoke grenade** (6068) an explicit `WarheadDto` — deliberate, CE-4670 VA-S5/VA-9, a screening round that blocks thermal — and the M1 Abrams mounts it (`NedTkbCatalog.cs:36-42` `SmokeDischargers`). LR1 is a census: `EffectTests.cs:1149` asserts `(warhead != null) == explosive.Contains(ammo)` and the `explosive` list was never extended. ⇒ **the TEST is one entry short, the code is right** |
 | 26 | CE-11062 | TODO | |
 | 27 | CE-6544 | ⚠ PARTLY VALID | same run: of the four the row named, `CE4865_ASmokeObscurant…` is still red; `ADeadJet_FallsWithFire…` is not. Two reds the row never named are also there: `CE4388_TheCachedWireSphere…`, `CE4582_TheCardsHideBehindTheRidge…` ⇒ RE-DESCRIBE |
 | 28 | CE-6550 | TODO | |
 | 29 | CE-11118 | TODO | |
 | 30 | CE-518 | TODO | |
-| 31 | CE-3570 | ❌ STILL VALID | `--filter ~BlockOperationsTests` **1 failed / 7 passed**: `T3_ABlockOfEveryElementKind_UnpacksToTheSameShape` |
+| 31 | CE-3570 | ❌ STILL VALID | `--filter ~BlockOperationsTests.T3` red: `Assert.Equal` on the shape string at pos 4276 — a panel's **Thickness** is `0.3` in the block's EXPANSION and `0.4` after the UNPACK (`Shape()` at `BlockOperationsTests.cs:115` formats `P {Material} {A} {B} {Thickness} …`). Suspected seam: `FeatureKinds.WallThicknessOf` (`FeatureKinds.cs:103-108`, CE-11069) returns `ConcreteWallThickness = 0.4f` for `"concrete"` and `0f` (⇒ the parser's 0.3 default) otherwise — the two paths resolve the material differently. ⇒ a REAL unpack round-trip defect |
 | 32 | CE-5020 | TODO | |
 | 33 | CE-5021 | TODO | |
 | 34 | CE-5037 | TODO | |
@@ -67,8 +67,8 @@ state: TODO / IN PROGRESS / ✅ CLOSED (still valid? no — evidence) / 🔧 FIX
 | 46 | CE-6541 | TODO | |
 | 47 | CE-6542 | TODO | |
 | 48 | CE-5061 | TODO | |
-| 49 | CE-9006 | TODO | |
-| 50 | CE-9011 | TODO | |
+| 49 | CE-9006 | ⏭ SKIPPED — blocked | the fix is in the terrain ASSET (a gap or gate where the hedge meets the road) + a compile check. ⛔ Regenerating it needs SUMO `netconvert`, not installed on this VM. Noted beside CE-9011 in `DECISIONS_Ship.md` |
+| 50 | CE-9011 | ⏭ SKIPPED — needs decision + blocked | mechanism measured exactly (`NetRoadNetwork.cs:71-73` discards lane 0's two END points and substitutes the junction CENTRE). Written up with three options and a lean in `DECISIONS_Ship.md`. ⛔ Also unverifiable here: regenerating `city-battle-ground.roads.json` needs SUMO `netconvert`, not installed on this VM |
 | 51 | CE-4853 | TODO | |
 | 52 | CE-2427 | ✅ CLOSED | `--filter ~Map3DFrameRail` under `xvfb-run -a`: **53 passed / 3 failed / 1 skipped**, and `CE1227_V_DemoCity_TheTerrainIsARetainedLayer_UnderTheGizmos` is NOT among the three. The row's own rail passes |
 
