@@ -23,9 +23,15 @@ def _hash01(s):
 
 
 # ── roads (UL-12) ────────────────────────────────────────────────────────────────────────────────────────────────────────────
-def sumo_lanes(net_path, de, dn, frame_utm):
+DECK_RISE = 0.5   # m: a lane point this far above the ground runs on a bridge deck (a deck stands ≥ 0.3 m over it, Bridges.MinClearance)
+
+
+def sumo_lanes(net_path, de, dn, frame_utm, on_deck=None):
     """The non-internal lanes of a SUMO net as HROT-local polylines + widths. Georeferenced UTM nets: local = net − netOffset − (E0, N0)
-    (Hrot.Traffic SumoNetPlacement, the same zone ⇒ a translation); a plain net: local = net − anchor (handled by the caller)."""
+    (Hrot.Traffic SumoNetPlacement, the same zone ⇒ a translation); a plain net: local = net − anchor (handled by the caller).
+    on_deck(x, y, z) → True where a lane point (local x, y; the net's z) runs on a bridge deck, not the ground (HROT puts a bridged lane on its
+    deck, DESIGN_Terrain_OSM_Bridges.md D-7): such points are dropped, a lane split around them - the ground under a bridge is not a road
+    (user 2026-12-22: "brown bands ... under the bridge")."""
     text = open(net_path, encoding="utf-8").read()
     m = re.search(r'<location netOffset="([-\d.]+),([-\d.]+)"[^>]*projParameter="([^"]*)"', text)
     if not m:
@@ -46,9 +52,18 @@ def sumo_lanes(net_path, de, dn, frame_utm):
             wm = re.search(r'width="([\d.]+)"', tag)
             w = float(wm.group(1)) if wm else (3.2 if cls == "asphalt" else 2.2)
             shape = lm.group(1) or lm.group(2)
-            pts = [(float(p.split(",")[0]) - ox - de, float(p.split(",")[1]) - oy - dn) for p in shape.split()]
-            if len(pts) >= 2:
-                lanes.append((pts, w, cls))
+            raw = [tuple(float(c) for c in p.split(",")) for p in shape.split()]
+            pts = [(q[0] - ox - de, q[1] - oy - dn) for q in raw]
+            if on_deck is None or len(raw[0]) < 3:
+                if len(pts) >= 2: lanes.append((pts, w, cls))
+                continue
+            run = []
+            for (x, y), q in zip(pts, raw):
+                if on_deck(x, y, q[2]):
+                    if len(run) >= 2: lanes.append((run, w, cls))
+                    run = []
+                else: run.append((x, y))
+            if len(run) >= 2: lanes.append((run, w, cls))
     # the JUNCTION areas (SUMO's own polygon of each crossing; the user: "without them roads look ugly segmented"): painted in the
     # surface of the roads that meet there — asphalt when any street enters it, else dirt. Internal junctions are skipped (their
     # area is inside their parent's polygon).
@@ -57,8 +72,10 @@ def sumo_lanes(net_path, de, dn, frame_utm):
         if jtype == "internal" or jid.startswith(":"): continue
         sm = re.search(r'shape="([^"]+)"', attrs); im = re.search(r'incLanes="([^"]*)"', attrs)
         if not sm: continue
-        pts = [(float(p.split(",")[0]) - ox - de, float(p.split(",")[1]) - oy - dn) for p in sm.group(1).split()]
+        raw = [tuple(float(c) for c in p.split(",")) for p in sm.group(1).split()]
+        pts = [(q[0] - ox - de, q[1] - oy - dn) for q in raw]
         if len(pts) < 3: continue
+        if on_deck is not None and len(raw[0]) >= 3 and all(on_deck(x, y, q[2]) for (x, y), q in zip(pts, raw)): continue   # a junction on a deck
         inc = [edge_class.get(l.rsplit("_", 1)[0]) for l in (im.group(1).split() if im else [])]
         cls = "asphalt" if "asphalt" in inc else "dirt"
         lanes.append((pts, 0.0, cls + "-area"))

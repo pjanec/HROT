@@ -329,6 +329,22 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐ <c>CE-6569</c> — the scenario's fibre-optic share and the deconflicted switch cross the wire byte for byte on <c>dtFibreOpticShare</c> = 277; a changed share differs (it is sent).
+        /// 🔴 Red-proof: drop the <c>Deconflicted</c> copy in <c>FromSample</c> ⇒ the bytes differ ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE6569_TheFibreOpticShare_RoundTripsByteForByte_OnOrdinal277()
+        {
+            Assert.Equal(277L, (long)Hrot.NED.Descriptors.EDescriptorType.dtFibreOpticShare);
+            var share = new Fdp.Toolkit.Motion.FibreOpticShare { Share = 0.35f, Deconflicted = 1 };
+            var s = EntityFibreOpticShareEgressTranslator.ToSample(7109, in share);
+            Assert.Equal((7109, 0.35f, (byte)1), (s.EntityId, s.Share, s.Deconflicted));
+            Assert.True(SameBytes(in share, EntityFibreOpticShareIngressTranslator.FromSample(in s)));
+            var next = share; next.Share = 1f;
+            Assert.NotEqual(EntityFibreOpticShareEgressTranslator.ToSample(7109, in next).Share, s.Share);
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-4693</c> (bridge laying BL-S3) — a bridge engineer's <c>BridgeCarried</c> (count, order, the span type, both banks, the target) crosses the wire byte for byte
         /// on <c>dtBridgeCarried</c> = 247, component 292; an unchanged one matches its last sample (no resend); a changed order differs (it is sent).
         /// 🔴 Red-proof: drop the far bank's copy in <c>FromSample</c> ⇒ the bytes differ.

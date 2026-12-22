@@ -71,6 +71,13 @@ namespace Hrot.Map.Common
         public const long Boat_Cb90 = 125;
         public const long Boat_LandingCraft = 126;
         public const long Boat_Speed = 127;
+        /// <summary>⭐ <c>CE-13118</c> (docs/designs/naval/DESIGN_Small_Boat_Raids.md SR-2) — the ASSAULT RHIB: an ~11 m rigid-hull inflatable insertion craft, a coxswain, a bow
+        /// 7.62 mm MG station on its gunner's seat (<see cref="WeaponSystem_PintleMg"/>) and 9 troop seats (one squad). ⛔ A permanent wire value (131 measured free on every origin
+        /// branch, 2026-12-22).</summary>
+        public const long Boat_AssaultRhib = 131;
+        /// <summary>⭐ <c>CE-13116</c> (Small_Boat_Raids SR-4) — the SMALL SHIP: a ~60 m patrol / support vessel, draught ~3 m, that carries the raid's RHIBs (its stock: CE-13109, behaviors).
+        /// ⛔ A permanent wire value (132 measured free on every origin branch, 2026-12-22).</summary>
+        public const long Ship_Small = 132;
         /// <summary>⭐ <c>CE-13090</c> (docs/designs/modern-front/DESIGN_Drone_War_Behaviours.md §14.11 DW-31) — the DRONE LAUNCHER TRUCK: an HMMWV carrying a stock of
         /// autonomous FPVs (<c>Gen.DroneStock</c>), released beside it when it stands. DIS 1.1.225.6.1.18 extra 201. ⛔ A permanent wire value (128 measured free on every
         /// origin branch's TkbEntityTypes.cs, 2026-12-21).</summary>
@@ -141,6 +148,9 @@ namespace Hrot.Map.Common
         /// <summary>⭐ <c>CE-13067</c> (Combat_Ugv UG-1) — the GUN ROBOT's 7.62 mm MG: the RWS gun on a ring 360° / −10…+75°, ~700 rounds, ~800 m. DIS 1.1.0.42.3.1. ⛔ A permanent wire value
         /// (627 measured free on every origin branch, 2026-12-21).</summary>
         public const long WeaponSystem_UgvMg = 627;
+        /// <summary>⭐ <c>CE-13118</c> (Small_Boat_Raids SR-2) — a CREWED 7.62 mm general-purpose MG on a pintle (an M240 class): a gunner's seat works it (the Swift's M2 station pattern);
+        /// the RHIB's bow gun. ⛔ A permanent wire value (628 measured free on every origin branch, 2026-12-22).</summary>
+        public const long WeaponSystem_PintleMg = 628;
         /// <summary>SD-S4b (devices sec 3.13b D-97, sec 3.13f D-155) - the 9M14 MALYUTKA suitcase launcher: uncrewed (<c>NeedsOperator = false</c>), commanded by a <see cref="Device_MalyutkaBox"/> through <c>ControlledEntities</c> + <c>RemoteOperated</c>.</summary>
         public const long WeaponSystem_Malyutka = 621;
         /// <summary>SD-S4d (devices sec 3.13g D-176 / D-179) - a tripod ATGM launcher loaded with a linked fire-and-forget missile (<c>TkbSpikeMissile</c>, <c>GuidanceLink.Wire</c>) and a <see cref="Device_LockMissileUnit"/> in its device station.</summary>

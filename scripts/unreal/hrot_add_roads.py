@@ -1,7 +1,8 @@
 """hrot_add_roads.py - CE-4651 (U-19h): lay HROT's road scene into an EXISTING look level (only the roads; nothing else is rebuilt).
 
     UnrealEditor.exe <project> -ExecutePythonScript=<this> -unattended -nosplash
-        HROT_ROADS_JOB = { "level": "/Game/Maps/demo_city_look", "meshes": <hrot-ig-export roads out folder>, "terrain": "demo-city", "out": <json> }
+        HROT_ROADS_JOB = { "level": "/Game/Maps/demo_city_look", "meshes": <hrot-ig-export roads out folder>, "terrain": "demo-city", "out": <json>,
+                           "roadsMask"?: <terrain-to-unreal's <name>.roads.png, re-imported as the ground's road mask> }
 
 The meshes are `hrot-ig-export roads` tiles (HROT's own TrafficRoadScene laid on our ground, Hrot/Tools/Hrot.Tools.IgExport) - the same as
 hrot_look.py's step_roads (UL-14) builds for a NEW level. Here the level exists (demo-city was built before UL-14, the user: "so many sumo
@@ -42,13 +43,32 @@ def main():
     if not les.load_level(JOB["level"]): raise RuntimeError("load_level failed: " + JOB["level"])
     eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
     old = [a for a in eas.get_all_level_actors() if a.get_actor_label().startswith("Road_")]
+    kept = {}   # ⭐ re-laying a level's roads keeps the materials its roads already had (a hrot_look.py level draws them with its road material)
+    for a in old:
+        c = a.get_component_by_class(unreal.StaticMeshComponent)
+        kind = a.get_actor_label().split("_")[1] if a.get_actor_label().count("_") >= 3 else None
+        if c and kind and kind not in kept and c.get_material(0): kept[kind] = c.get_material(0)
     for a in old: eas.destroy_actor(a)
+    if kept: log("keeping the level's road materials: " + ", ".join(f"{k} {m.get_name()}" for k, m in sorted(kept.items())))
     log(f"removed {len(old)} earlier Road_* actors")
     t = JOB["terrain"].replace("-", "_")
     asphalt = flat(f"M_HrotAsphalt_{t}", (0.045, 0.045, 0.048), 0.85)
     walk = flat(f"M_HrotSidewalk_{t}", (0.32, 0.31, 0.29), 0.9)
     paint = flat(f"M_HrotRoadPaint_{t}", (0.82, 0.82, 0.80), 0.55)
     by_kind = {"Asphalt": asphalt, "Junction": asphalt, "Sidewalk": walk, "LaneMarking": paint, "Crosswalk": paint}
+    by_kind.update(kept)
+    if JOB.get("roadsMask"):   # the ground's painted road mask (terrain-to-unreal.py <name>.roads.png), re-imported over the level's T_HrotRoads_<terrain>
+        rt = unreal.AssetImportTask()
+        rt.set_editor_property("filename", JOB["roadsMask"]); rt.set_editor_property("destination_path", "/Game/Hrot")
+        rt.set_editor_property("destination_name", f"T_HrotRoads_{t}"); rt.set_editor_property("replace_existing", True)
+        rt.set_editor_property("automated", True); rt.set_editor_property("save", True)
+        ASSETS.import_asset_tasks([rt])
+        tex = unreal.load_asset(f"/Game/Hrot/T_HrotRoads_{t}")   # the settings hrot_look.py's step_ground_material gives it
+        tex.set_editor_property("srgb", False); tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_DEFAULT)
+        tex.set_editor_property("mip_gen_settings", unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS)
+        tex.set_editor_property("address_x", unreal.TextureAddress.TA_CLAMP); tex.set_editor_property("address_y", unreal.TextureAddress.TA_CLAMP)
+        unreal.EditorAssetLibrary.save_loaded_asset(tex)
+        log(f"road mask re-imported: T_HrotRoads_{t}")
     spec = json.load(open(os.path.join(JOB["meshes"], f"{JOB['terrain']}.roads-mesh.json"), encoding="utf-8"))
     n, tris = 0, 0
     for tile in spec["tiles"]:

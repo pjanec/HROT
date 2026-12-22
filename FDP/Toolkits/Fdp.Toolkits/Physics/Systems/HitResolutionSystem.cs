@@ -194,6 +194,11 @@ namespace Fdp.Toolkit.Physics.Systems
                         RequestId   = requestId, BurstIndex = burstIndex,   // ⭐ CE-3533 (§26 D-2) — the shot, for a node with no copy of the round
                     });
 
+                    // ⭐⭐ CE-3791 (Vehicles_With_Decks §3d-1) — a round on a WATERCRAFT's hull box (a boat with no layout: the CB90) goes on inside: it crosses the hull's armour on the
+                    //   face it entered (the carry's own plate rule, TerrainPenetration.Cross) and strikes the parts inside on its way (InnerParts.Walk — the one walk) — its magazine, its engine.
+                    if (hit.HasBodyPart != 0 && hit.BodyPart == BodyParts.VehiclePart.Hull && penetration > 0f && travel.LengthSquared() > 1e-10f)
+                        StrikeInnerParts(repo, in hit, hitPos, travel, penetration, damage, ammo, bulletEntity, originalShooter, requestId, burstIndex);
+
                     // ⭐ CE-3210 (HL-8) — the mark the round left on the part, written here because this node resolved the hit (the
                     //   Muscle owns HitMarks). Added on the first hit; a body never struck carries none.
                     //   ⭐ CE-4649 (bows BW-5) — an ARROW / a crossbow BOLT (a round whose look Sticks) leaves a mark of its own kind: the viewer draws the
@@ -219,5 +224,28 @@ namespace Fdp.Toolkit.Physics.Systems
             => Fdp.Toolkit.Combat.CombatTkb.VisualOf(repo, ammo) is { Sticks: true } v
                 ? (v.Bolt ? BodyParts.HitMarkKind.Bolt : BodyParts.HitMarkKind.Arrow)
                 : BodyParts.HitMarkKind.Bullet;
+
+        /// <summary>⭐ CE-3791 — the inner walk of a round that struck a watercraft's hull box (see the call). 0 B (stack spans).</summary>
+        private static void StrikeInnerParts(EntityRepository repo, in RaycastHit hit, Vector3 hitPos, Vector3 travel, float penetration, float damage, long ammo,
+                                             Entity round, Entity originalShooter, uint requestId, byte burstIndex)
+        {
+            if (BodyParts.VehicleBody.Of(repo, hit.HitEntity) is not { Plan: BodyParts.BodyPlan.Watercraft }) return;
+            float armour = Fdp.Toolkit.Combat.ArmorModel.ArmourFor(Fdp.Toolkit.Combat.CombatTkb.PlatformOf(repo, hit.HitEntity), (Fdp.Toolkit.Combat.Facing)hit.Face,
+                Fdp.Toolkit.Combat.CombatTkb.PenetratorOf(repo, ammo)) * Fdp.Toolkit.Combat.LethalityScales.Armour(repo);
+            if (!Fdp.Toolkit.Combat.TerrainPenetration.Cross(armour, ref damage, ref penetration)) return;   // the hull stopped it
+            var dir = Vector3.Normalize(travel);
+            System.Span<Fdp.Toolkit.Combat.InnerHit> hits = stackalloc Fdp.Toolkit.Combat.InnerHit[BodyParts.PartDamage.MaxParts];
+            int n = Fdp.Toolkit.Combat.InnerParts.Walk(repo, hit.HitEntity, hitPos, hitPos, dir, damage, penetration, null, hits);
+            for (int i = 0; i < n; i++)
+                repo.Bus.Publish(new DetonationNotification
+                {
+                    TravelX = dir.X, TravelY = dir.Y, TravelZ = dir.Z,
+                    Shooter = hit.IgnoreEntity, Round = round, Target = hit.HitEntity,
+                    HitX = hits[i].At.X, HitY = hits[i].At.Y, HitZ = hits[i].At.Z,
+                    Penetration = hits[i].Penetration, Damage = hits[i].Damage, Ammo = ammo,
+                    OriginalShooter = originalShooter, HasBodyPart = 1, BodyPart = hits[i].Part, Face = (byte)hits[i].Face,
+                    RequestId = requestId, BurstIndex = burstIndex,
+                });
+        }
     }
 }

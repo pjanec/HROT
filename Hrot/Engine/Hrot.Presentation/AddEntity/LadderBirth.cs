@@ -35,6 +35,15 @@ public static class LadderBirth
         return true;
     }
 
+    /// <summary>⭐ <c>CE-6565</c> — the SAME rule as the click's, asked by the placement ghost every cursor move: where a ladder placed at <paramref name="cursor"/> would stand and face, or null
+    /// when no wall lies within <see cref="ReachM"/>. The index re-prepares only when the terrain changed (0 B steady).</summary>
+    public static (Vector2 At, float Yaw)? Ghost(TerrainSnap snap, TerrainWorld? baseWorld, Vector2 cursor)
+    {
+        if (baseWorld is null) return null;
+        snap.Prepare(baseWorld, (IReadOnlyList<RoadCorridor>?)null);
+        return Snap(snap, cursor, out var at, out float yaw) ? (at, yaw) : null;
+    }
+
     /// <summary>Snaps the ladder <paramref name="cmd"/> places (a Ladder type; any other is untouched) to the wall nearest its click in <paramref name="baseWorld"/>.</summary>
     public static void BornAt(TerrainSnap snap, TerrainWorld? baseWorld, ref SpawnEntityCommand cmd)
     {

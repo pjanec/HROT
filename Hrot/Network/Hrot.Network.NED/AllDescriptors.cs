@@ -313,6 +313,9 @@ namespace Hrot.NED.Descriptors
         // ⭐ CE-13030 (docs/designs/modern-front/DESIGN_Drone_War_Behaviours.md §6.2a; 276 measured free on the origin branches 2026-12-22 — 275 is backend's dtAboard) — a soldier's
         //   "watching the sky" mark (AirWatch), his Brain → the perception node (the dtPlaceRequest shape).
         dtAirWatch                    = 276,
+        // ⭐ CE-6569 (from CE-13022; 277 measured free on every origin branch 2026-12-22) — the scenario's fibre-optic share (FibreOpticShare) on the World Environment, the Brain
+        //   group → every node: a drone's brain on another node than the loader reads it.
+        dtFibreOpticShare             = 277,
         // etc., all known descriptor types here
     }
 

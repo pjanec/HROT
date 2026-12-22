@@ -31,6 +31,12 @@ namespace Hrot.AI.Behaviors.Brains
                 Speed           = authored.Speed > 0f ? authored.Speed : 3f,
                 ArrivalRadius   = authored.ArrivalRadius > 0f ? authored.ArrivalRadius : 3f,
                 CooldownSeconds = authored.CooldownSeconds > 0f ? authored.CooldownSeconds : 1f,
+                // ⭐⭐ CE-13017 (VT-4: "an ordered climb out"; the trench handoff: "on the move order the squad climbs out as one act, never each man
+                //   walking off") — a man ordered on while he stands IN a fighting position climbs out over its edge from the first try. 📐
+                //   front-trench-exit: with only the no-way rule, a trench whose ends run out gave every man SOME way along the floor, so nobody
+                //   climbed: each walked off to an end, the last 20 s+ after the first was out. ⭐ A lone man's own move (PersonMove,
+                //   front-trench-move) keeps to the floor; a squad's order reaches its men as AdvanceTo
+                MayClimb        = PeekAndFireNodes.InAHole(world, self) ? (byte)1 : (byte)0,
             };
             block.State = default;
         }

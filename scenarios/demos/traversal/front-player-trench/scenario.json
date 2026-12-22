@@ -1,0 +1,81 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "city-battle",
+  "description": "What: the PLAYER climbs out of a V trench (CE-13062 / CE-3726; docs/designs/motion-models/DESIGN_Link_Traversal.md LT-9; V-trench VT-12). On city-battle's open ground (2.0 m) a straight 40 m V trench along y = 100 from x 600 to 640, its board floor at 0.5 m. The Player (a rifleman, no orders) stands on the boards at (621.25, 100), at a climb link (every 2.5 m from 601.25; \u26a0 ClimbReach's 1 m reach leaves 0.5 m of every 2.5 m with none in reach - reported to ui). At 0.5 s station 1 possesses him; at 1 s his body walks toward (621.25, 106) on the ground north of the trench and HOLDS the UP key (Space - the frame's Vertical, as ui's station sends it, CE-13063). The walker holds him on the boards' edge (the bank is not walkable) and, at the foot of a climb link facing it (ClimbReach, the HUD's rule), he climbs by the SAME crossing the AI's path uses. At 14 s he lets go of Space and walks back toward (621.25, 99.6): stepping toward a downward link at the lip he goes DOWN by the same crossing - no key (VT-13). Judge: (F1) he is on the ground near (621.25, 106) - within 1.5 m - before 20 s, (F1b) at the ground's height before he walks back; (F2) after it, down on the boards (below 0.8 m) before 30 s; (R1) he is never upright on the trench's edge; (R2) never under the boards. Fail: he slides along the boards' edge and never leaves the trench (the key does nothing), or the mesh holds him at the lip."
+ },
+ "entities": {
+  "f3730620-0000-4000-8000-000000000001": {
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "TerrainFeature": {
+    "Kind": 13,
+    "Template": "ditch",
+    "HeadingDeg": 0,
+    "Pad": 0,
+    "Seed": 372001
+   },
+   "SimTransform": {
+    "Position": [
+     600,
+     100,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EditablePolyline": {
+    "Points": [
+     {
+      "X": 0,
+      "Y": 0
+     },
+     {
+      "X": 40,
+      "Y": 0
+     }
+    ],
+    "Version": 0
+   },
+   "EntityInfo": {
+    "Name": "Trench",
+    "ForceId": "Neutral"
+   }
+  },
+  "f3730620-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     621.25,
+     100,
+     0.5
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.70710678,
+     0.70710678
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Player",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  }
+ }
+}

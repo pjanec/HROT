@@ -922,6 +922,14 @@ namespace Hrot.Map.Definitions.Tkb
                     DispersionMils = 3f, MagazineSize = 200, ReloadSeconds = 6f, FireOnMove = true, Category = WeaponCategory.MachineGun, TurretIndex = 0,
                     AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_762Ball), MuzzleOffset = new System.Numerics.Vector3(0.7f, 0f, 0f) },
                 Pintle(-20f, 60f, 90f, 60f, 0.2f), new(0.3f, 1f, 30f), report: MgReport);
+            // ⭐ CE-13118 (Small_Boat_Raids SR-2) — a CREWED 7.62 mm MG on a pintle (an M240 class): its gunner's seat works it (NeedsOperator, the M2's way); a 200-round belt, ~1100 m
+            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_PintleMg, "7.62 mm MG (pintle)",
+                new WeaponSystemDto { Portable = WeaponPortability.Static, MountKinds = MountKinds.Pintle },
+                new WeaponMount { WeaponType = "7.62mm_M240", Ammunition = 800, Range = 1100, RateOfFire = 650, Penetration = 8, DamagePerHit = 30,
+                    DispersionMils = 4f, MagazineSize = 200, ReloadSeconds = 7f, FireOnMove = true, Category = WeaponCategory.MachineGun, TurretIndex = 0,
+                    AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_762Ball), TracerAmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_762Tracer), TracerEvery = 5,
+                    MuzzleOffset = new System.Numerics.Vector3(0.9f, 0f, 0f) },
+                Pintle(-15f, 60f, 90f, 60f, 0.25f), new(0.3f, 1f, 30f), report: MgReport);
             // ⭐ CE-13067 (Combat_Ugv UG-1) — the GUN ROBOT's 7.62 mm MG: the RWS gun with a longer belt (~700 rounds), ~800 m, its ring −10…+75° all round; no sensor of its
             //   own (the robot's optic sees), worked by the robot's own brain (UG-2, the CE-8333 self-operated station mount)
             WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_UgvMg, "Gun robot 7.62 mm MG",
@@ -2542,6 +2550,58 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithFaction(TkbEntityTypes.Boat_Speed, 3)
                 .WithBehavior(TkbEntityTypes.Boat_Speed)
                 .WithDisType(TkbEntityTypes.Boat_Speed, Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Boat_Speed));
+
+            // ── ⭐ CE-13118 (Small_Boat_Raids SR-2) the ASSAULT RHIB: 11.0 × 3.4, draught 0.6, console top 2.6; a coxswain at the console, a bow 7.62 mm MG worked by the gunner's
+            //    seat, 9 troops on the tubes (one squad) — ⚠ design values; the IG's kit is CE-13119 (unreal-ig) ──
+            var rhib = new CarrierDefDto { Exposure = Fdp.Toolkit.Behavior.Components.PassengerExposure.Open };
+            rhib.Seats.Add(Seat(Fdp.Toolkit.Behavior.Components.SeatRole.Driver, -1.2f, 0f, 0.55f, Fdp.Toolkit.Tkb.Domain.SeatPose.Stand, startWith: TkbEntityTypes.Infantry_Rifleman));   // 0 the coxswain
+            rhib.Seats.Add(Seat(Fdp.Toolkit.Behavior.Components.SeatRole.Gunner, 3.9f, 0f, 0.6f, Fdp.Toolkit.Tkb.Domain.SeatPose.Stand, startWith: TkbEntityTypes.Infantry_MachineGunnerPkm));   // 1 the bow gunner
+            // 2 the bow MG, aimed by seat 1: ±120° from the bow
+            rhib.Seats.Add(new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = Fdp.Toolkit.Tkb.Domain.MountKinds.Pintle, OperatedBy = 1, NeedsGunner = true,
+                                         StartWith = TkbEntityTypes.WeaponSystem_PintleMg, X = 4.4f, Y = 0f, Z = 1.25f, TraverseMinDeg = -120f, TraverseMaxDeg = 120f });
+            foreach (float x in new[] { 2.4f, 1.2f, 0.0f, -2.4f })   // the troops astride the tubes, both sides
+                foreach (float y in new[] { 1.25f, -1.25f })
+                    if (rhib.Seats.Count < 11) rhib.Seats.Add(Seat(Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, x, y, 0.55f, Fdp.Toolkit.Tkb.Domain.SeatPose.Sit));
+            rhib.Seats.Add(Seat(Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, -3.6f, 0f, 0.55f, Fdp.Toolkit.Tkb.Domain.SeatPose.Sit));   // the ninth, at the stern
+            builder.DefineVehicle(TkbEntityTypes.Boat_AssaultRhib, "Assault RHIB")
+                .WithVisual(TkbEntityTypes.Boat_AssaultRhib, v => { v.SymbolCode = "SFSPCU---------"; v.ColorHex = "#3C4148"; v.ShowLabel = true; })
+                .WithHull(TkbEntityTypes.Boat_AssaultRhib, new Fdp.Toolkit.Tkb.Domain.HullParamsDto { MaxSpeedMps = 25f, TurnRateDeg = 30f, AccelMps2 = 3f, DraughtM = 0.6f })   // ⚠ design values (SR-2)
+                .WithBodyGeometry(TkbEntityTypes.Boat_AssaultRhib, Hull(11.0f, 3.4f, 0.6f, 2.6f))
+                .WithCombat(TkbEntityTypes.Boat_AssaultRhib, c =>
+                {
+                    c.ArmorFront = 2; c.ArmorSide = 2; c.ArmorRear = 2; c.ArmorTop = 0;   // ⚠ design: a GRP hull and rubber tubes
+                    c.MaxHealth = 300; c.BlastSusceptibility = 1f; c.EyeHeight = 2.0f; c.SensorRange = 1500;
+                })
+                .WithCarrier(TkbEntityTypes.Boat_AssaultRhib, rhib)
+                .WithSignatures(TkbEntityTypes.Boat_AssaultRhib, Heard(BoatEngineRange, SoundSourceClass.WheeledEngine, MgReport))
+                .WithFaction(TkbEntityTypes.Boat_AssaultRhib, 1)
+                .WithBehavior(TkbEntityTypes.Boat_AssaultRhib)
+                .WithDisType(TkbEntityTypes.Boat_AssaultRhib, Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Boat_AssaultRhib));
+
+            // ── ⭐ CE-13116 (Small_Boat_Raids SR-4) the SMALL SHIP: 60 × 9.5, draught 3.0, mast top 16; a bridge crew of two; the raid's RHIBs are its STOCK (CE-13109, behaviors' generic
+            //    carrier stock) launched beside the hull — ⚠ design values; the IG's model is CE-13119 ──
+            builder.DefineVehicle(TkbEntityTypes.Ship_Small, "Small ship (patrol / support)")
+                .WithVisual(TkbEntityTypes.Ship_Small, v => { v.SymbolCode = "SFSPCU---------"; v.ColorHex = "#5A6066"; v.ShowLabel = true; })
+                .WithHull(TkbEntityTypes.Ship_Small, new Fdp.Toolkit.Tkb.Domain.HullParamsDto { MaxSpeedMps = 11f, TurnRateDeg = 4f, AccelMps2 = 0.25f, DraughtM = 3.0f })   // ⚠ design values (SR-4)
+                .WithBodyGeometry(TkbEntityTypes.Ship_Small, Hull(60f, 9.5f, 3.0f, 16f))
+                .WithCombat(TkbEntityTypes.Ship_Small, c =>
+                {
+                    c.ArmorFront = 10; c.ArmorSide = 10; c.ArmorRear = 10; c.ArmorTop = 8;   // ⚠ design: a steel hull
+                    c.MaxHealth = 6000; c.BlastSusceptibility = 0.3f; c.EyeHeight = 10f; c.SensorRange = 8000;
+                })
+                .WithCarrier(TkbEntityTypes.Ship_Small, new CarrierDefDto
+                {
+                    Exposure = Fdp.Toolkit.Behavior.Components.PassengerExposure.Enclosed,
+                    Seats =
+                    {
+                        Seat(Fdp.Toolkit.Behavior.Components.SeatRole.Driver, 12f, 0f, 9f, Fdp.Toolkit.Tkb.Domain.SeatPose.Stand, startWith: TkbEntityTypes.Infantry_Rifleman),        // the bridge
+                        Seat(Fdp.Toolkit.Behavior.Components.SeatRole.Commander, 12f, 1.5f, 9f, Fdp.Toolkit.Tkb.Domain.SeatPose.Stand, startWith: TkbEntityTypes.Infantry_Officer),
+                    },
+                })
+                .WithSignatures(TkbEntityTypes.Ship_Small, Heard(BoatEngineRange * 2f, SoundSourceClass.WheeledEngine))
+                .WithFaction(TkbEntityTypes.Ship_Small, 1)
+                .WithBehavior(TkbEntityTypes.Ship_Small)
+                .WithDisType(TkbEntityTypes.Ship_Small, Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Ship_Small));
         }
 
         private static TkbTemplate LadderTemplate()

@@ -144,6 +144,8 @@ namespace Fdp.Toolkit.Diagnostics.Gizmos
         // SubElementId: used by interactive EntityLocal primitives to distinguish handles.
         [FieldOffset(52)] public ushort SubElementId;
         [FieldOffset(54)] public LineStyle LineStyle;
+        /// <summary>⭐ CE-6551 — a <see cref="DebugPrimitiveShape.Line"/>'s extra flags (a Line reads no byte 55; the wire sends the 64 bytes as they are).</summary>
+        [FieldOffset(55)] public LineFlags LineFlags;
         [FieldOffset(56)] public Rgba32 FillColor;
 
         // Text payload: 2D position at 24/28, content at 32 (ends at 64 exactly)

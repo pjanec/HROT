@@ -445,7 +445,7 @@ public sealed class Map3DTests
     /// <summary>⭐ CE-3781 — the boats, the robots and the drone team post have the families their classes name (a TKB box is the kit's frame).</summary>
     [Theory]
     [InlineData(TkbEntityTypes.Boat_Swift, VisualFamily.PatrolCraft)]
-    [InlineData(TkbEntityTypes.Boat_Cb90, VisualFamily.PatrolCraft)]
+    [InlineData(TkbEntityTypes.Boat_Cb90, VisualFamily.CombatBoat)]
     [InlineData(TkbEntityTypes.Boat_LandingCraft, VisualFamily.LandingCraft)]
     [InlineData(TkbEntityTypes.Boat_Speed, VisualFamily.Motorboat)]
     [InlineData(TkbEntityTypes.Ugv_Gun, VisualFamily.Ugv)]
@@ -528,6 +528,49 @@ public sealed class Map3DTests
         var down = panel.Hinge + panel.AcrossAt(1f);
         Assert.True(MathF.Abs(shut.X - o.HingeX) < 1e-3f && MathF.Abs(shut.Z - (o.HingeZ + o.LengthM)) < 1e-3f, "shut, the ramp stands up at the bow");
         Assert.True(down.X > o.HingeX + o.LengthM * 0.99f && MathF.Abs(down.Z - o.HingeZ) < 0.3f, "down, it lies ahead of the hinge");
+    }
+
+    /// <summary>
+    /// ⭐ CE-6564 — the CB90 is drawn with a turret kit of its own (the Swift keeps the plain one): placed from its TKB <c>TurretDto</c>, its barrels turn with the turret's
+    /// azimuth about the TKB's pivot, the hull does not move; its parts are named (≤ 16, Engine / Fuel / Magazine inside the hull).
+    /// 🔴 Red-proof: the turret split of <c>VisualFamilies.Of</c> dropped (CB90 = PatrolCraft) ⇒ no turret part.
+    /// </summary>
+    [Fact]
+    public void CE6564_TheCB90sTurret_TurnsAboutItsTkbPivot_TheSwiftHasNone()
+    {
+        var db = BuiltIn();
+        var cb = db.GetByType(TkbEntityTypes.Boat_Cb90)!;
+        var look = EntityBodyLayer3D.Resolve(cb);
+        var kit = EntityBodyLayer3D.KitOf(look);
+        Assert.True(kit.IsArticulated, "the CB90's kit has no turret");
+        Assert.False(EntityBodyLayer3D.KitOf(EntityBodyLayer3D.Resolve(db.GetByType(TkbEntityTypes.Boat_Swift))).IsArticulated, "the Swift has no turret");
+
+        var names = BoatKits.CombatBoatPartNames;
+        Assert.Equal(names.Length, BoatKits.CombatBoat.Parts.Length);
+        Assert.Equal(names.Length, names.Distinct().Count());
+        Assert.True(names.Length <= Fdp.Toolkit.Physics.BodyParts.PartDamage.MaxParts);
+        KitPart Named(KitPart[] parts, string n) => parts[Array.IndexOf(names, n)];
+        var hull = Named(BoatKits.CombatBoat.Parts, "Hull");
+        foreach (var n in new[] { "Engine", "Fuel", "Magazine" })
+        {
+            var p = Named(BoatKits.CombatBoat.Parts, n);
+            Assert.True(MathF.Abs(p.Centre.X - hull.Centre.X) + p.Extent.X / 2f <= hull.Extent.X / 2f && MathF.Abs(p.Centre.Z - hull.Centre.Z) + p.Extent.Z / 2f <= hull.Extent.Z / 2f, n + " not inside the hull");
+        }
+
+        var (parts, pivots) = KitFromTkb.For(kit, cb, look.Size);
+        var turret = cb.GetDescriptor<Fdp.Toolkit.Tkb.Domain.TurretSuiteDto>()!.Turrets[0];
+        var g = look.Geometry!;
+        var kitToBody = Matrix4x4.CreateTranslation(g.BodyCentreX, g.BodyCentreY, g.BodyCentreZ - look.Size.Z / 2f);
+        Vector3 At(int i, float az) => Vector3.Transform(Vector3.Zero, parts[i].BodyTransform(look.Size, pivots, new ArticulationPose(az, 0f)) * kitToBody);
+        int barrel = Array.IndexOf(names, "BarrelLeft"), body = Array.IndexOf(names, "Hull");
+        var ahead = At(barrel, 0f);
+        var port = At(barrel, MathF.PI / 2f);   // turned 90° left
+        Assert.True(ahead.X > turret.PivotX + 1f, $"forward: {ahead}");
+        Assert.True(port.Y > turret.PivotY + 1f && MathF.Abs(port.X - turret.PivotX) < 0.3f, $"turned left about the pivot: {port}");
+        Assert.Equal(At(body, 0f), At(body, MathF.PI / 2f));
+        // the barrel's tip is the TKB's muzzle (trunnion + 2.79 m), within a few centimetres
+        var tip = Vector3.Transform(new Vector3(0.5f, 0f, 0f), parts[barrel].BodyTransform(look.Size, pivots, ArticulationPose.Neutral) * kitToBody);
+        Assert.InRange(tip.X - (turret.PivotX + turret.TrunnionX), 2.7f, 2.9f);
     }
 
     /// <summary>
@@ -691,7 +734,7 @@ public sealed class Map3DTests
                         var now = VisualFamilies.Of(new TkbTemplate("sweep", 9999) { DisType = d });
                         if (now == VisualFamily.BridgeLayer && d.Kind == 1 && d.Domain == 1 && d.Category == 9) continue;   // ⭐ CE-6502 — 1.1.*.9.3 is the assault bridge layer's own family now, on purpose
                         if (now == VisualFamily.Ugv && d.Kind == 1 && d.Domain == 1 && d.Category == 50) continue;   // ⭐ CE-3781 — the combat robots (1.1.*.50) have their own family now, on purpose
-                        if (now is VisualFamily.PatrolCraft or VisualFamily.LandingCraft or VisualFamily.Motorboat && d.Kind == 1 && d.Domain == 3 && d.Category is 7 or 11 or 84) continue;   // ⭐ CE-3781 — the boats (1.3.*.7 / .11 / .84), likewise
+                        if (now is VisualFamily.PatrolCraft or VisualFamily.CombatBoat or VisualFamily.LandingCraft or VisualFamily.Motorboat && d.Kind == 1 && d.Domain == 3 && d.Category is 7 or 11 or 84) continue;   // ⭐ CE-3781 — the boats (1.3.*.7 / .11 / .84), likewise
                         if (now != OldFamily(d)) moved.Add($"{d}: {OldFamily(d)} -> {now}");
                     }
         Assert.True(moved.Count == 0, string.Join(", ", moved.Take(20)));
@@ -4919,6 +4962,73 @@ public sealed class Map3DTests
         Assert.InRange(Vector2.Distance(two2.ScreenToWorld(Viewport / 2f), new Vector2(-80f, 60f)), 0f, 0.1f);
     }
 
+    /// <summary>
+    /// ⭐ CE-6552 — the saved view comes back when a scenario is reopened: a saved camera WINS over the terrain framing (the terrain is resident
+    /// before the scenario's entities arrive, so the framing runs first), and a scenario with no camera still frames the terrain. The real map
+    /// layers, attached by the pack. 🔒 §6i as-built.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CE6552_ReopeningAScenario_RestoresItsSavedView_OverTheTerrainFraming(bool in3D)
+    {
+        var saved = in3D
+            ? new CameraPose(new Vector3(500f, 200f, 0f), 350f, 1.1f, -0.5f)
+            : new CameraPose(new Vector3(-80f, 60f, 0f), 400f, MapCamera3D.NorthUpYaw, MapCamera3D.OverheadPitch);
+        using var w = CameraWorld();
+        var (canvas, sw) = PackMap(w);
+        Resident(w);                                                   // the terrain loads first
+        for (int i = 0; i < 3; i++) OpenViewFrame(canvas);
+        sw.Camera2D.ViewportOverride = sw.Camera3D.ViewportOverride = new Vector2(Viewport.X - 200f, Viewport.Y);   // the panels dock: not a move
+        OpenViewFrame(canvas);
+        sw.Camera2D.ViewportOverride = sw.Camera3D.ViewportOverride = Viewport;
+        OpenViewFrame(canvas);
+        SaveCamera(w, saved);                                          // then the scenario's entities
+        for (int i = 0; i < 6; i++) OpenViewFrame(canvas);
+
+        Assert.Equal(in3D, sw.Is3D);
+        if (in3D) { AssertPose(saved, sw.CurrentPose); return; }
+        var shown = sw.CurrentPose;                                    // 2-D: the look-at's height is the ground's
+        Assert.InRange(Vector2.Distance(new(saved.LookAt.X, saved.LookAt.Y), new(shown.LookAt.X, shown.LookAt.Y)), 0f, 0.05f);
+        Assert.InRange(MathF.Abs(saved.Distance - shown.Distance), 0f, 0.5f);
+    }
+
+    [Fact]
+    public void CE6552_AScenarioWithNoSavedCamera_StillFramesItsTerrain_AndSavesNoView()
+    {
+        using var w = CameraWorld();
+        var (canvas, sw) = PackMap(w);
+        Resident(w);
+        for (int i = 0; i < 8; i++) OpenViewFrame(canvas);
+
+        Assert.False(sw.Is3D);
+        Assert.InRange(Vector2.Distance(sw.Camera2D.ScreenToWorld(Viewport / 2f), new Vector2(1000f, 800f)), 0f, 1f);
+        Assert.Null(Hrot.UI.Common.Map3D.MapCameraLayer.Find(w));
+            }
+
+    private static (Fdp.Toolkit.Vis2D.MapCanvas Canvas, MapViewSwitch Switch) PackMap(EntityRepository w)
+    {
+        var canvas = new Fdp.Toolkit.Vis2D.MapCanvas(input: null);
+        var layers = Hrot.ScenarioEditor.Map.MapInteractionPack.AttachMapLayers(
+            canvas, new Fdp.Toolkit.Diagnostics.Gizmos.DebugPrimitiveBuffer(64), new FdpEventBus(), () => w);
+        layers.ViewSwitch.Camera2D.ViewportOverride = Viewport;
+        layers.ViewSwitch.Camera3D.ViewportOverride = Viewport;
+        return (canvas, layers.ViewSwitch);
+    }
+
+    /// <summary>The two layers that decide the opening view, in the pack's order (the others draw, and need a window).</summary>
+    private static void OpenViewFrame(Fdp.Toolkit.Vis2D.MapCanvas canvas)
+    {
+        foreach (var layer in canvas.Layers)
+            if (layer is Hrot.UI.Common.Map3D.MapCameraLayer or Hrot.UI.Common.Map2D.TerrainFramingLayer)
+                layer.Update(0.5f);
+    }
+
+    private static void Resident(EntityRepository w)
+    {
+        w.SetSingletonManaged(new Fdp.Toolkit.Terrain.TerrainDefinition { ResolvedName = "t" });
+        w.SetSingletonManaged(new Fdp.Toolkit.Terrain.TerrainWorld { Name = "t", BoundsMin = Vector2.Zero, BoundsMax = new Vector2(2000f, 1600f) });
+    }
     /// <summary>
     /// ⭐ CE-1221 (R-260's open question: a scenario with NO saved camera) — once the load settles, the 2-D map frames every placed
     /// entity, centred on them; a saved camera wins; a map the user already moved is left alone; SUMO's traffic is not framed. 🔒 User,
