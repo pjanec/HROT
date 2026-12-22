@@ -66,4 +66,6 @@ the jammer's bubble itself.
 | CE-15000's rail | ✅ red without the fix, green with it |
 | `Hrot.SimHost.Tests` PeekAndFire / FightFromCover / Posture / AirDefence / ShelterFromAir / SquadManeuver, same checks | 648 / 649: `X2_ASteadyFrame_AllocatesNothing` red — see the next row |
 | `SquadManeuverTests` repeated | with the fix, scenario runs beside it: 1 red (`ST0_TheStochasticReaders_Allocate_ZeroBytes`), then 486 / 486; with the fix, machine idle: 486 / 486 ×3; the base `92115197e`, mostly idle: 486 / 486 ×3 ⇒ load-sensitive, filed CE-15001 |
-| ⏭ `stepped-hash.py --threads 1,4,8` | not run |
+| `stepped-hash.py --verify front-fpv-bait --threads 1,4,8` (all lanes merged) | ✅ STATE EQUAL, 0 types differ (`EntityGuid`, random by design, excluded); the scenario passes at every count |
+| `stepped-hash.py --verify front-jammer-burst --threads 1,4,8` (all lanes merged) | ✅ STATE EQUAL, 0 types differ; the scenario passes at every count |
+| PeekAndFire + AirDefenceNodes + ShelterFromAir after the merge, same checks | ✅ 105 / 105 / 0 skipped |
