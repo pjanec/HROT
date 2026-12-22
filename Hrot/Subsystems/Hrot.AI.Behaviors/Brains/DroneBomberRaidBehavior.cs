@@ -135,7 +135,7 @@ namespace Hrot.AI.Behaviors.Brains
                             p.Stage = DroneRaidParams.StageDrop;
                             return AirAttackNodes.Run(ref p.Attack, ref p.State, self, world);
                         }
-                        return Steer(ref p, world, self, now, Above(world, AirAttackNodes.SearchCircle(at, p.Area, p.RadiusM), SearchHeightAgl), AirOrderNodes.DefaultArrivalRadius);
+                        return Steer(ref p, world, self, now, Above(world, AirAttackNodes.SearchCircle(at, p.Area, p.RadiusM), SearchHeightAgl), AirAttackNodes.CircleArrivalM(p.RadiusM));
                     }
             }
         }

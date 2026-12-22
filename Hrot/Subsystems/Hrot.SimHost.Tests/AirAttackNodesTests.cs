@@ -1778,6 +1778,35 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(man, p.Attack.Target);
         }
 
+        [Fact]
+        public void CE17000_DroneFpvHunt_LoiterCircle_SweepsAroundTheLostTarget_InsteadOfHoveringStill()
+        {
+            var drone = SpawnDrone(new Vector3(40f + DroneFpvHuntBehavior.LoiterRadiusM, 0f, DroneFpvHuntBehavior.LoiterHeightAgl));
+            var man = SpawnGround(new Vector3(40f, 0f, 0f), 100f, vehicle: false, ForceId.Friend);
+            var p = new DroneHuntParams
+            {
+                Area = Vector3.Zero, RadiusM = 150f, Stage = DroneHuntParams.StageLoiter, Started = 1,
+                Lost = man, Spot = new Vector3(40f, 0f, 0f), Until = (SimInstant)120.0,
+            };
+            float swept = 0f, last = float.NaN;
+            for (int frame = 600; frame < 600 + 60 * 15; frame++)
+            {
+                HuntStep(ref p, drone, frame);
+                var at = _w.GetComponentRO<SimTransform>(drone).Position;
+                float b = MathF.Atan2(at.Y, at.X - 40f);
+                if (!float.IsNaN(last))
+                {
+                    float d = b - last;
+                    if (d > MathF.PI) d -= 2f * MathF.PI;
+                    if (d < -MathF.PI) d += 2f * MathF.PI;
+                    swept += d;
+                }
+                last = b;
+            }
+            Assert.Equal(DroneHuntParams.StageLoiter, p.Stage);
+            Assert.True(MathF.Abs(swept) > MathF.PI, $"the 30 m loiter circle sweeps round the spot instead of stalling on arrival: {swept:F2} rad");
+        }
+
         /// <summary>
         /// ⭐ <c>CE-13032</c> — with nothing SEEN, a spot it only HEARD (an anonymous contact) is BAITED: the drone comes down to hover low (15 m) over
         /// it; the man who fires at it is seen and dived on. A heard spot it has baited is not baited again.
