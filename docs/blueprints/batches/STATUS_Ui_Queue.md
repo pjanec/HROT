@@ -10,6 +10,8 @@ self-wake-up: `ui self-wake-up` (trig_01GvCYzQ23HCAw1cumGaHcRB, hourly at :15, i
 
 ## 1. Now
 
+⏳ **IN WORK `2026-12-22`** — the recent leftovers (user: *"yes, take the recent leftovers as a batch"*), started at `6b4f469d4c` (merged coordinator, behaviors, backend, unreal-ig): CE-6564 · CE-6565 · CE-6551 · CE-6569 · CE-6548 · CE-6568 step 1 · CE-6566 / CE-6567 live. Not in it: CE-6570 (waits on CE-13062), CE-6549 (no medic kit), CE-6546 (on recurrence), CE-6552 (user decision).
+
 ✅ **DONE `2026-12-22`** — CE-6571 the vehicle interior in 3-D `adca064de7` (Decks §3e) · CE-6572 bullet holes on vehicles `158ca784d2` (Map 3D §6y) · CE-6573 pre-existing frame-rail reds filed. Idle — waiting for a handoff.
 
 ✅ **BOAT AND BUS PART KITS DONE `2026-12-22`** ([NOTE](NOTE_Coordinator_To_Ui_Boat_And_Bus_Kits_Decided.md), CE-3751 / CE-3756 A) — `7656b87668`: the patrol craft 16 named parts (engine, fuel, magazine inside), bus / box truck named parts with engine + fuel → [NOTE → backend](NOTE_Ui_To_Backend_Boat_And_Bus_Kits.md). Idle — waiting for a handoff; deck-interior rendering awaits the user.
