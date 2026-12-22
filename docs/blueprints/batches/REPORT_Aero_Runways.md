@@ -18,7 +18,9 @@ Design and as-built: [DESIGN_Airfields_And_Runways §16](../../designs/air-attac
 | `Hrot.Presentation.Tests` map `FrameRail` classes, under `xvfb-run` | 130 / 2 | built | both red at the base too, the second with the identical number: `CE4388_TheCachedWireSphere…` (a speed ratio), `E2b_V_ARandomTerrain…` (a road vertex 0.86712646 m off the ground) |
 | after merging `origin/coordinator` (`cfa2ecc504`): `Fdp.Toolkits.Tests` whole | 6374 / 40 / 2 skipped | built | 21 of the 40 were red before the merge too. 19 are new: 18 in `EngagementFigureSystemTests` (component id collision 294, below) and `MissionDirector_DoesNotAdvance_WhenHealthAboveThreshold`. The 8 `BTreeHostsBTreeTests` reds went away. All three classes are green when run alone |
 | after the merge: `Hrot.Map.Common.Tests` · `Hrot.SimHost.Tests` (same filter) | 106 / 0 · 137 / 0 | built | |
-| cluster run | ⏳ PENDING | | |
+| cluster run (`TIER=cluster`) `af-takeoff` | first run 1 row RED: `F LIFT-OFF…` read `RunwayLog`, which lives only on the motion node (the plane itself flew: 150 m at 85.6 s). Fixed in the checker (below); rerun ⏳ PENDING, `af-landing` ⏳ PENDING | | |
+| two nodes: `CE13134_TheRunwaysAndTheSpots_ReachTheBrainAcrossHosts` | ⏳ PENDING (first run red by a fault in the test's own message) | | |
+| save and load: `T2_ATerrainFeature…` now also for a runway | ⏳ PENDING | | |
 
 Red-proofs (each breaks one line, the named rail goes red): 9 of 9 — busy at 30 m · cleared always · waits ignored on taxi · wind sign · flare ignores the slope · body ahead ignored · re-task ignored · a route does not land · the crash exemption anywhere
 
@@ -27,6 +29,8 @@ Red-proofs (each breaks one line, the named rail goes red): 9 of 9 — busy at 3
 - `NavigationIntentEgressTranslator` re-sent an order only on a new id or flag, so a runway named later stayed on the brain's node. Fixed.
 - `af-go-around`, first run: the truck faces south; ordered back NORTH it drove forward off the strip (clear by ~89 s) and stopped between y 1050 and 1070 without turning round, so the row's window (truck at y 1250) never closed. The plane was right: go-around at 69.75 s, touchdown at 229.25 s on a clear strip. The scenario now sends the truck straight on south; no row was changed. ⚠ The truck that does not turn round is a ground-vehicle matter, not investigated here.
 - ⚠ For the coordinator (no row filed: `aero` has no id block): two TEST structs sit on production component ids — `CachedSpeedComponent` on 294 (`TraineeOf`) and `ChangeCheckPos` on 498 (`RadarSignature`). The registry is process-wide, so whichever class runs first breaks the others: 8 reds before the merge, 18 different ones after it. Both pairs were there at the base. Not fixed here: the few ids still free belong to other lanes.
+- Cross-lane edit: `ClusterVerifyWorld` / `ClusterVerifyRunner` (the scenario checker's cluster tier) answer a row that reads `RunwayLog` from the motion node, as they already do for combat rows; only for scenarios whose checks name it.
+- ⚠ `EqsDistributedTests.CE13010…` is red: it expects a foxhole 1 m deep and gets 1.5 m. By reading, not by a base run: the preset is already 1.5 m at the base (CE-13036 reshaped it), and my ground change leaves every shape but a runway's alone.
 
 ## Not done
 - The scenarios were written before the motion code but not RUN before it, so no "red before" run is recorded.

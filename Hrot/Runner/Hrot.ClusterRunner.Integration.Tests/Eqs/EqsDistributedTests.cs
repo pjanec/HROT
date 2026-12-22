@@ -657,7 +657,7 @@ public sealed class EqsDistributedTests
             cgf.AddComponent(e, sensor);
             cgf.AddComponent(e, new EqsCognitiveBuffer());
             Assert.True(harness.PumpUntil(() => cgf.GetComponentRO<EqsCognitiveBuffer>(e).IsReady && cgf.GetComponentRO<EqsCognitiveBuffer>(e).Count > 0, timeoutFrames: 3000),
-                "The SimHost must answer the Brain's question. " + DiagnoseCover(harness, e));
+                "The SimHost must answer the Brain's question.");
             var b = cgf.GetComponentRO<EqsCognitiveBuffer>(e);
             return b.GetSpanRO().Slice(0, b.Count).ToArray();
         }
