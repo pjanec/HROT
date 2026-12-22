@@ -1279,6 +1279,32 @@ entity every RWS ring already is.*
 | ⚠ not the real one | HROT's robots are TRACKED; the only robot model we have runs on wheels — a stand-in until a tracked body is found |
 | live | ✅ pictured `2026-12-22` on a local `ig-ugv` (HROT-live, city-battle): both robots driving north, the gun robot firing at a Red rifleman (tracers). 📐 HROT seats the MG 0.8 m up and its pintle pivots 0.3 m above (1.1 m) - the drawn deck is ~0.6 m, so a pedestal fills the gap (drawing only). ⚠ the rover mast was first taken for the roof (the gun on the mast top) ⇒ a robot's gun keeps HROT's pivot |
 
+## ⭐ U-48 A possessed jet — the camera in step, its cannon's stream from its gun, a whole MiG-29 *(unreal-ig, `2026-12-22`; build-state: BUILT, live ⏳)*
+
+🔒 User `2026-12-22`: *"the aircraft model. Jumping around a little bit, not in sync with camera … the tracers, when I fire the cannon of the aircraft, are drawn
+somewhat from the behind of the aircraft … one of the jet aircraft is missing its left wing."*
+
+```mermaid
+sequenceDiagram
+  participant TO as Tickables (UHrotDpsWorld::Tick)
+  participant CM as UpdateCameraManager (LevelTick.cpp:1847)
+  participant PU as TG_PostUpdateWork (LevelTick.cpp:1877)
+  TO->>TO: Place every body at PlacedReal (PoseAt)
+  CM->>CM: AHrotDpsCamera::CalcCamera - the camera carried by its unit's move since it was placed (CarryId / CarryAtM)
+  CM-->>CM: the frame's view CACHED here
+  PU->>PU: AHrotDpsCamera::Tick - input, PlacePlayer / PlaceFollow on PoseNow (= PlacedReal), NoteCarry
+```
+
+*What the picture shows: the camera pawn places the camera AFTER the engine has cached the view, so without the carry the view was always the frame before
+while the bodies were this frame's — `v × frame time` (4 m at 250 m/s, 60 fps), changing with each frame's length. A slow helicopter hid it.*
+
+| | as built |
+|---|---|
+| the jitter | `PoseNow` answers at the time the bodies were placed (`PlacedReal`, was a fresh `RealNow()` a few ms later: 25 cm per ms at 250 m/s); `CalcCamera` carries the camera by its unit's move inside the camera cache (Player and Follow) |
+| the cannon's stream | `FStream.Carry`: a mounted gun's drawn tip rides its carrier's actor (1); no drawn gun ⇒ HROT's muzzle point in the shooter's body frame AT THE SHOT (its track run back / on to the shot's time), drawn on its pose now (2). Was a fixed world point: a jet left it ~90 m behind over the stream's 0.35 s |
+| the MiG-29 | `DA_Air_F22` (was `DA_Air_Typhoon` — U-17e had measured that vendor FBX broken: one wing, its stores in the air). The F-16 and F-22 were pictured whole from above (`hrot_vehiclelab.py`) |
+| rails | `Hrot.Dps.LiveFix.*` 9/9 (the Aircraft rail's MiG-29 row moved to the F-22; its dragon row read the stale `20.99` since CE-6557 — now the generated constant) |
+
 ## ⭐ Filming terrains — `demo-city-green`: parks, paths and greenery as HROT data *(unreal-ig, `2026-12-11`; build-state: BUILT)*
 
 🔒 User, `2026-12-11`: *"the test ones use little minimalistic terrain, which looks ugly and empty as there is no vegetation, no grass, lots of flat

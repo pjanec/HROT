@@ -1,10 +1,10 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-21
-build-state: W1 BUILT (terrain, §3a / §3b); W2 part 1 BUILT (backend, §9a: the four boat TYPES); W2 part 2 BUILT (backend, §9b: the boats move and float — HullState / the Naval path not yet); W3 part 1 BUILT (backend, §9c: swimming and wading) — NV-1…NV-14 APPROVED by the user's answers (R-4426); tasks CE-13092…CE-13104 filed (§9); W1 (the bed, the surface function, the test terrain `coast`) → the TERRAIN lane (user `2026-12-20`); not dispatched beyond the handoffs named there
-current-answer: §9d the approved plan for boarding from / leaving to the water (CE-3735…CE-3739) · §9c swimming and wading as built (CE-13095) · §9b the as-built motion (CE-13094 part 2) · §2 the picture (classes, modules) · §3 decisions · §4 the water surface and the hull · §5 swimming · §6 sinking · §7 the landing craft and ship to shore · §8 scenarios · §9 stages and tasks
+updated: 2026-12-22 (§10 ship to shore as a landing plan — NV-15…NV-23 approved, R-4428; tests first, §10.6a)
+build-state: §10 READY-TO-BUILD (CE-13107…CE-13114, the scenarios FIRST — CE-13113); W1 BUILT (terrain, §3a / §3b); W2 part 1 BUILT (backend, §9a: the four boat TYPES); W2 part 2 BUILT (backend, §9b: the boats move and float — HullState / the Naval path not yet); W3 part 1 BUILT (backend, §9c: swimming and wading) — NV-1…NV-14 APPROVED by the user's answers (R-4426); tasks CE-13092…CE-13104 filed (§9); W1 (the bed, the surface function, the test terrain `coast`) → the TERRAIN lane (user `2026-12-20`); not dispatched beyond the handoffs named there
+current-answer: ⭐ §10 ship to shore as a LANDING PLAN (NV-15…NV-23, supersedes NV-12) — ⭐ §10.9 the review's corrections OVERRIDE §10.1–§10.7 where they differ; R-1…R-7 there await the user · §9d the approved plan for boarding from / leaving to the water (CE-3735…CE-3739) · §9c swimming and wading as built (CE-13095) · §9b the as-built motion (CE-13094 part 2) · §2 the picture (classes, modules) · §3 decisions · §4 the water surface and the hull · §5 swimming · §6 sinking · §7 the landing craft and ship to shore · §8 scenarios · §9 stages and tasks
 stale-below: nothing
-known-rot: none
+known-rot: NV-12 (boats carried aboard and lowered) and §7's "Ship to shore" paragraph are SUPERSEDED by §10 NV-15 (user 2026-12-22): boats are created beside the ship; the lowering is a later realism step
 known-conflict: NV-11, §7's sequence and R-4426 say "a door + a ramp link" — ⭐ SUPERSEDED by DESIGN_Vehicles_With_Decks.md D-1 (approved 2026-12-21): the ramp is the vehicle's OPENING with a shape (a baked link cannot reach a moving frame); NV-2's ship-side ladder likewise becomes a crossing toward a moving target (its §7.2); the text below is amended when CE-3746 / CE-3749 land
 related-designs:
   - DESIGN_Vehicles_With_Decks.md — OWNS how a boat carries men / a jeep on a DECK and its ramp as a shaped opening (CE-13097 W5 detail; measured seams, leans D-1…D-5)
@@ -110,7 +110,7 @@ editor, the IG through the gateway) evaluates the same pure function with the sa
 | **NV-9** | **beaching** is the same contact made on purpose: a craft ordered to BEACH runs at a gentle shore at low speed until its bow meets the bed ⇒ Beached (held, bow on the bed, stern afloat) | it falls out of NV-5 + NV-6 | a scripted snap to the shore |
 | **NV-10** | **sinking**: damage floods a hull (`Flooding` 0…1); flooded ⇒ it settles to the BED at a sink rate, listing; its frame (decks, men, vehicles aboard) goes with it; men on deck end up SWIMMING (NV-1); a vehicle in deep water is lost (as today); the wreck rests on the bed — an obstacle to boats | user: "sinking a ship by moving it down to the bottom" | removing the ship · a fall to the bed in one frame |
 | **NV-11** | **the landing craft is a framed building** (underground §7) on a naval body, with a BOW RAMP — a door whose open state makes a ramp link from the deck to the ground ahead (LT); men walk off, vehicles drive off the deck over it; embark / disembark are the existing ones | the frame, the decks, the links and the seats exist | a landing-craft class |
-| **NV-12** | **ship to shore**: boats are carried aboard a ship (a frame in a frame, underground §7.9), LAUNCHED by lowering them to the water at a launch point and RECOVERED the reverse way; troops embark on the ship's deck | the nesting is designed | boats spawned beside the ship |
+| **NV-12** | ⛔ **SUPERSEDED `2026-12-22` by §10 NV-15** (boats created beside the ship per wave) — was: **ship to shore**: boats are carried aboard a ship (a frame in a frame, underground §7.9), LAUNCHED by lowering them to the water at a launch point and RECOVERED the reverse way; troops embark on the ship's deck | the nesting is designed | boats spawned beside the ship |
 | **NV-13** | **behaviours**: `BoatCrew` (MoveBoat, Beach, PullBack, Launch, Recover) for the craft's crew; `AmphibiousLanding` — a play on `SquadManeuverRunner` (embark, run in, beach, disembark, assault); a man in the water picks the nearest way out (an EQS ask the muscle answers) | the runner and EQS exist | a scripted landing |
 | **NV-14** | ⏭ **later**: river currents (a drift per water body, inside `NavalMotionModel`), a real sea-state wave spectrum, amphibious vehicles, swimmers' exhaustion; the IG's waves follow `SeaState` through the gateway | the user: currents later; waves need the function now, the spectrum later | — |
 
@@ -178,6 +178,7 @@ sequenceDiagram
 | ⭐ **no step at the edge** (CE-5069) | no post inside falls steeper than 1 : 1 below the ground just OUTSIDE the polygon (the outside is never carved) — a lake whose level sits at its lowest rim no longer gets a 1–2 m vertical step round the rest of it |
 | ⭐ **one water, one body** (CE-5069) | bodies whose polygons overlap (> 1 m²) are UNIONED before any level is taken (the largest's kind and authored values); when the union is not one simple ring, the largest keeps its shape, the others lose the overlap, and all share the largest's LEVEL. 📐 Štěchovice: the Vltava's reservoir area, riverbank area and lower lake are one level, 198.51 m (were two sheets 22 cm apart) |
 | **a road crossing water** | its locked posts are not carved — a ford; a bridged edge is not levelled (G-22), so the bed runs under a bridge |
+| **a bridge over the bed** (CE-12038, `2026-12-22`) | the OSM deck's parts are built AFTER the carve: their corners are stored as ground + above, so `above` is measured on the CARVED ground — measured before it, the deck sagged by the bed's depth mid-river (📄 [DESIGN_Terrain_OSM_Bridges §3.2](../../DESIGN_Terrain_OSM_Bridges.md)); importer revision 9 |
 | **the kind at runtime** | the world feature's `water` (`river` · `lake` · `pond` · `sea`); a file without it falls back to the label's first word (`"river 3"`) |
 | **the progress** | the carve reports per row (the CE-5066 lesson: a load's import must move the count) |
 | **⚠ cost** | the importer's `Revision` moves ⇒ every imported terrain re-imports on its next use (Stechovice ~4 min, once) |
@@ -601,3 +602,229 @@ graph TD
 | **render** | **CE-13101** | unreal-ig | boats and the landing craft (ramp state), a sunk wreck, swimmers; waves from the same `SeaState` (the gateway sends it) | CE-13093, CE-13094 |
 | | **CE-13102** | ui | the editor: water bodies' depth and kind, the sea state, placing boats and launch points | CE-13092, CE-13093 |
 | **scenarios** | **CE-13103** | behaviors (+ coordinator for the rows) | the eight scenarios of §8 | the stage each needs |
+
+## 10. Ship to shore as a LANDING PLAN — waves created beside the ship, the landing force commanded by its own HQ *(`2026-12-22`)*
+
+🔒 **User, `2026-12-22`:** *"Should let the big ship … create a small boat and move the soldiers from the big boat to those small boats … the ship can somehow play
+the role of the headquarters … creating the smaller boats on demand next to the big ship … The soldiers likely do not need to exist as individual entities on
+the big ship. They might be created together with the small boats, because the goal is to simulate how they move over the water to the land"* · on the leans:
+*"Write it up with those leans"* · *"After the landing, how can they continue? Who will give them the plan? They still need the HQ to command them. So I guess
+the plan needs to be for the HQ, correct? And what happens on the ground is unrelated to how the landing procedure works"*.
+
+⭐ **The proven solution** *(amphibious doctrine — the ship-to-shore movement plan)*: the NAVY moves the force (boats, waves, a rendezvous area, a line of
+departure, H-hour, scheduled and on-call waves, a boat lane per beach); the LANDING FORCE owns the scheme of manoeuvre ashore and the LANDING TABLE (which
+unit goes in which wave to which beach), and the landing plan is planned BACKWARD from the objectives ashore. ⭐ **Adopted:** the same split, mapped onto
+HROT's existing pieces below. ⛔ **Not adopted (yet):** control craft, beachmasters, the wave guide — their job is done by the wave play's timing.
+
+### 10.1 Decisions
+
+| # | decision | status |
+|---|---|---|
+| **NV-15** | ⭐ **boats are CREATED beside the ship per wave** (the drone-stock pattern, R-4424 / Drone War §14.10: an `EntityCreationRequest`, asynchronous, the `OneManCommand` shape), at the ship's launch point; ⛔ **supersedes NV-12** — the frame-in-frame launch (underground §7.9) becomes a later realism step, not a prerequisite | ✅ user `2026-12-22` |
+| **NV-16** | ⭐ **ONE generic STOCK** for everything a carrier hands out — drones (today's `DroneStock`), boats, and later anything similar: a TKB `…StockDto` (type ⇒ count) + one unmanaged recorded live-count component; the drone code moves onto it | ✅ user `2026-12-22` (lean 2) |
+| **NV-17** | a WAVE starts at a TIME (from the plan's H-hour) **or** after an earlier wave has BEACHED — scheduled and on-call waves | ✅ user (lean 3) |
+| **NV-18** | an empty boat PULLS BACK, returns to the ship and goes back into the stock (the entity removed, the count +1) — the unused-drone rule; a sunk boat is gone; men lost are gone | ✅ user (lean 4, boats) |
+| **NV-19** | the men are CREATED WITH THEIR BOAT, already aboard (`InitialPassengersIntent`, the genesis path) — they never exist on the ship | ✅ user |
+| **NV-20** | ⭐ **the landing force is an AUTHORED ORBAT whose men are not yet placed**: its company / platoon / squad UNIT entities are authored as today (abstract units, TKB 302 squad / 305 platoon …, `UnitSubordinate` chains), each squad marked **stowed aboard the ship** with its COMPOSITION (the squad's members by type); the men are created from it when the squad's boat is created and join that squad (`UnitSubordinate` → the squad) — so every man has his chain of command the moment he exists. ⭐ A created man gets a DETERMINISTIC name — `<squad name> <slot name>` from the composition (e.g. *Alpha 1 Rifleman 2*) — so a scenario's checks can name him, and the same run names him the same on every node and in replay. ⚠ refines lean 4 for TROOPS: they are not a count in the stock but authored units, because they must be commanded ashore | ✅ user `2026-12-22` (R-4428) |
+| **NV-21** | ⭐ **the PLAN belongs to the landing force's TOP commander** (the company — CC rule §7b: *"Mission plans stay the OPERATOR's surface, on the TOP commander"*): task 1 is **`AmphibiousAssault`** (the landing table: which squads in which wave, which beach lane, H-hour), then the ground tasks (move to an assembly area, `CompanyAttack` the houses …) advanced by the plan's existing `finished` trigger. ⛔ **the ship has no plan of its own** — it ANSWERS the company's requests, as the drone HQ answers strike requests | ✅ user `2026-12-22` (R-4428) |
+| **NV-22** | **the boundary**: `AmphibiousAssault` FINISHES when every squad of its landing table is ashore, out of its boat and re-formed at the beach (a short `Consolidate` — LACE, 360) — what happens next is ordinary ground behaviour, untouched by anything naval | ✅ user `2026-12-22` (R-4428) |
+| **NV-23** | a squad gets OUT by its own SOP when its boat is BEACHED and its ramp OPEN (the air-assault pattern, `ua-air-assault`: *"dismounts on landing"*); from a speedboat over the side (§9d, built) — no new troop behaviour | ✅ user `2026-12-22` (R-4428) |
+
+### 10.2 Classes
+
+```mermaid
+classDiagram
+  class Ship { <<existing vehicle type>> launch point }
+  class CarrierStock { <<NEW, unmanaged, recorded>> live counts per type }
+  class CarrierStockDto { <<NEW TKB, generalises DroneStockDto>> type to count }
+  class ShipToShore { <<NEW play on the ship>> answers wave requests }
+  class Company { <<existing unit>> top commander of the landing force }
+  class MissionPlanQueue { <<existing>> AmphibiousAssault then ground tasks }
+  class AmphibiousAssault { <<NEW company play>> owns the landing table }
+  class LandingTable { <<NEW params>> beach lanes, H-hour, waves }
+  class Squad { <<existing unit>> }
+  class StowedAboard { <<NEW authored component>> the ship, the composition }
+  class WaveGroup { <<runtime unit>> created per wave, dissolved after }
+  class BoatWave { <<NEW play>> rendezvous, line of departure, run in, beach, pull back }
+  class BoatCrew { <<NEW steps, CE-13099>> MoveBoat Beach PullBack Return }
+  class NavalMotionModel { <<existing>> + Beach NV-9 }
+  class VehicleOpenings { <<existing>> the ramp }
+  class EntityCreationRequest { <<existing>> the one creation path }
+  class InitialPassengersIntent { <<existing>> men created aboard }
+  class SquadSop { <<existing>> + get out when beached and ramp open }
+  class CompanyAttack { <<existing>> objectives, base of fire, assault }
+  Ship --> CarrierStock
+  Ship --> CarrierStockDto : its type
+  Ship --> ShipToShore : runs
+  Company --> MissionPlanQueue
+  MissionPlanQueue --> AmphibiousAssault : task 1
+  MissionPlanQueue --> CompanyAttack : a later task
+  AmphibiousAssault --> LandingTable
+  AmphibiousAssault ..> ShipToShore : requests a wave
+  Squad --> StowedAboard : until landed
+  ShipToShore ..> EntityCreationRequest : boats and men
+  EntityCreationRequest ..> InitialPassengersIntent
+  ShipToShore --> WaveGroup : creates
+  WaveGroup --> BoatWave : runs
+  BoatWave --> BoatCrew
+  BoatCrew --> NavalMotionModel
+  BoatCrew --> VehicleOpenings
+  Squad --> SquadSop
+```
+
+*What the picture shows that prose hid:* the ship and the company are two TOP commanders with one request between them — the ship owns HOW (boats), the
+company owns WHO and WHERE (the landing table) and everything after; the only new pieces are three plays, one generalised stock, one authored marker and
+the beach step — the creation path, the passengers, the ramp, the dismount and the attack all exist.
+
+### 10.3 Sequence — one wave, then the attack
+
+```mermaid
+sequenceDiagram
+  participant O as the operator's plan
+  participant C as Company - AmphibiousAssault
+  participant S as Ship - ShipToShore
+  participant G as genesis - creation
+  participant W as WaveGroup - BoatWave
+  participant N as NavalMotionModel
+  participant Q as the squads - SOP
+  O->>C: task 1 AmphibiousAssault with the landing table
+  C->>S: request wave 1 - squads A and B, lane 1
+  S->>G: create 2 landing craft with crews, A and B aboard
+  S->>S: stock minus 2
+  G-->>S: boats and men exist
+  S->>W: a WaveGroup runs BoatWave
+  W->>N: rendezvous, cross the line of departure, run in
+  W->>N: beach on lane 1
+  N-->>W: Beached
+  W->>W: open the ramps
+  Q->>Q: beached and ramp open - get out
+  Q-->>C: ashore - staff reports
+  W->>N: pull back, return to the ship
+  W-->>S: boats back into the stock
+  C->>S: request wave 2 - after wave 1 beached
+  C->>C: all squads ashore - consolidate at the beach
+  C-->>O: task finished
+  O->>C: task 2 move to the assembly area, task 3 CompanyAttack the houses
+```
+
+### 10.4 Who runs what each frame
+
+```mermaid
+graph TD
+  subgraph CGF["CGF brain node"]
+    MD["MissionDirectorSystem - advances the company plan"]
+    CP["company play AmphibiousAssault, later CompanyAttack"]
+    SP["ship play ShipToShore"]
+    WP["WaveGroup play BoatWave"]
+    SQ["squad SOP and plays"]
+    GEN["GenesisMaterializationSystem - creation, passengers"]
+  end
+  subgraph SIM["SimHost"]
+    NM["NavalMotionModel + HullFloat - beach NV-9"]
+    OP["vehicle openings - the ramp"]
+  end
+  MD --> CP
+  CP --> SP
+  SP --> GEN
+  SP --> WP
+  WP --> NM
+  WP --> OP
+  SQ --> OP
+```
+
+*Caption:* every brain piece runs on the CGF node and every motion piece on the SimHost — the same split as every vehicle today; nothing new is scheduled
+anywhere, the new plays run inside the existing play runner.
+
+### 10.5 In a scenario — what the author writes
+
+| what | how |
+|---|---|
+| the ship | one entity of a ship type; its type's stock gives the boats (e.g. landing craft × 4, speedboat × 2), the scenario may override the counts; its launch point is on the type (or authored) |
+| the landing force | the company → platoons → squads as UNIT entities, as today (no men); each squad gets `StowedAboard { ship, composition }` (⏳ NV-20) |
+| the company's plan | ① `AmphibiousAssault` { H-hour, lanes (beach points), waves: [{ when: time \| after wave k beached, boat type, squads, lane }] } ② `Move` to the assembly area ③ `CompanyAttack` { objectives = the houses } — each advanced by `finished` |
+| the enemy | defenders in the houses, as in any attack scenario (`SquadDefend`, window posts) |
+
+### 10.6 Feature scenarios *(`scenarios/demos/naval/`, `coast`; R = realism, F = feature)*
+
+| scenario | what | machine rows |
+|---|---|---|
+| `nv-wave-landing` | one wave: 2 landing craft, 2 squads, lane 1 | F 2 boats exist beside the ship before 10 s · F both Beached before T · F every man of both squads on land before T + 60 s · R never a man out of a boat afloat · F both boats back at the ship and removed (stock +2) before T2 |
+| `nv-two-waves` | wave 2 starts after wave 1 beached | F wave 2's boats created only after wave 1's first Beached · F all 4 squads ashore |
+| `nv-speedboat-wave` | speedboats, no ramp | F the men leave over the side and wade ashore · R never a man swimming in water deeper than he can wade by choice |
+| `nv-landing-then-attack` | a company lands in two waves, moves to an assembly area, attacks two defended houses | F the company's plan reaches `CompanyAttack` · F the assembly area reached · realism rows from the realism pack (no man upright in the open in an enemy's sight …) · outcome band, never blocking (R-3130) |
+
+### 10.6a The rows, written FIRST *(the checks grammar; ⚠ = a cue CE-13113 adds; names per NV-20)*
+
+`nv-wave-landing` — the ship *LHD*, company *Alpha* → squads *Alpha 1*, *Alpha 2* stowed aboard; wave 1 = 2 × LCM, lane 1 at the beach point B:
+
+| # | row | kind |
+|---|---|---|
+| 1 | ⚠ `count` of LCM-type entities ≥ 2 within 10 s, both `near` the ship's launch point (≤ 60 m) | F |
+| 2 | `field` *Alpha 1 Rifleman 1* exists and `embark` is true (aboard) at its first frame — never on the ship, never in the water | F |
+| 3 | `never` `embark` false for any *Alpha** man while his craft's `HullState` ≠ Beached | R (strict) |
+| 4 | `field` both crafts `HullState` == Beached, `near` B ≤ 40 m, before T | F |
+| 5 | every *Alpha 1* / *Alpha 2* man `embark` false, `near` B ≤ 60 m, on land (⚠ an "on land" cue), before T + 60 s | F |
+| 6 | `never` a man `Swim` | R |
+| 7 | both crafts gone (⚠ `exists` false) and the ship's stock back at its start (⚠ `field` on `CarrierStock`) before T2 | F |
+| 8 | the company's plan reaches task 2 (⚠ `field` on `MissionPlanQueue` current index) before T + 120 s | F |
+
+`nv-two-waves` — rows 1–5 per wave + ⚠ wave 2's first craft created only AFTER wave 1's first Beached (an `after` anchor). `nv-speedboat-wave` — rows 1–6 with speedboats; row 5 via `OverSide` + wading; R `never` a man swimming where the depth exceeds wading (⚠). `nv-landing-then-attack` — rows 1–8, then F the assembly area reached, F the company's plan at `CompanyAttack`, the realism pack rows (strict), the attack's outcome as a band (never blocking, R-3130).
+
+### 10.7 Work *(filed `2026-12-22`; ⭐ order: the scenarios FIRST — user: "Maybe make the tests first")*
+
+| id | lane | what | needs |
+|---|---|---|---|
+| ⭐ **CE-13113** | behaviors (+ coordinator rows) | **FIRST**: the four §10.6 scenarios and their `checks.json`, from the §10.6a rows — authored before the code, red until it lands; each lane's acceptance | `coast` (CE-13104) |
+| **CE-13107** | backend | NV-9 `Beach` + `HullState` Beached (bow on the bed, held); a beached craft pulls back on order | CE-13094 |
+| **CE-13108** | backend | a vehicle CREATED MID-RUN with men aboard (`InitialPassengersIntent` on a runtime `EntityCreationRequest` — one rail); a boat returned into a stock (the entity removed) | — |
+| **CE-13109** | behaviors | NV-16 the ONE generic carrier stock (`CarrierStockDto` + `CarrierStock`); the drone code moved onto it (its rails unchanged) | — |
+| **CE-13110** | behaviors | NV-20 `StowedAboard { ship, composition }` on an authored squad; its men created into the squad, deterministically named; the ship's stock of troops is the set of squads stowed aboard it | CE-13108 |
+| **CE-13111** | behaviors | `ShipToShore` (ship) + `BoatWave` (wave group) + the `BoatCrew` steps — re-scopes **CE-13099** | CE-13107, CE-13108, CE-13109 |
+| **CE-13112** | behaviors | `AmphibiousAssault` + the landing table (company) + NV-23 the SOP's beached-and-ramp-open trigger — re-scopes **CE-13100** | CE-13110, CE-13111 |
+| **CE-13114** | ui | the editor: a squad's *Stowed aboard* field and the landing table form on the company's plan task | CE-13110, CE-13112 |
+| *CE-13098* | backend | NV-12's lowering — ⏭ later realism, not on this path | — |
+
+### 10.8 Claim table *(what the leans rest on)*
+
+| claim | code — how it IS | design — how it was MEANT |
+|---|---|---|
+| a commander creates a unit at run time, then gives it a play | ✅ `OneManCommand.cs:37-54`, `DroneStrikeGroups.cs` | ✅ R-4424, Drone War §14.10 DW-28 |
+| a vehicle can be created with men aboard | ✅ `GenesisMaterializationSystem.cs:71-101` (`InitialPassengersIntent`, any entity carrying it) · ⚠ proven at LOAD only — a mid-run creation needs one rail | ⛔ searched `docs/`: no design for a mid-run creation with passengers |
+| a squad gets out by itself when its transport lands | ✅ `ua-air-assault` passes | ✅ Air Ops (CAPABILITIES "Air assault") |
+| squads and platoons are abstract unit entities, men join by `UnitSubordinate` | ✅ `of-platoon-attack` (TKB 305 / 302 units without bodies) | ✅ Command Chain §1a |
+| a mission plan lives on the TOP commander and advances by `finished` | ✅ `MissionPlanQueue`, `MissionTriggerHelper.ResolveTrigger` | ✅ Command Chain §7b |
+| a company attacks up to 4 objectives with fires and a base of fire | ✅ `CompanyBehaviors.cs:28-67` (`CompanyAttackPlan`, `MaxObjectives = 4`) | ✅ City Battle §6 |
+| beaching | ⛔ not built (no `Beached` in code) | ✅ NV-9 |
+| a squad authored with no men yet, created later into it | ⛔ not built — NV-20 is new | ⛔ searched: none (aggregated units materialise men, but split one level at a time on contact — a different trigger) |
+
+### 10.9 Independent review `2026-12-22` — findings and what changed *(a read-only reviewer; spot-checked by the coordinator: `AirHolds.cs:101`, `CombatEffective.cs:58-60`, `CompositeMembers.cs` confirmed)*
+
+**Folded — corrections inside the approved idea (they override §10.1–§10.7 where they differ):**
+
+| # | finding | ⭐ the design now says |
+|---|---|---|
+| A1 | `AirHolds.OnTheGround` is true for anything not flying (`AirHolds.cs:101`) ⇒ the SOP's under-fire dismount (`SquadDismountBehavior.cs:154, :330-342`) puts a squad out of a stopped boat into deep water — ⚠ also live today for §9d's boats | a hull AFLOAT is not "on the ground" — only Beached / Aground; a rail: an afloat LCM's squad under fire stays aboard. ⇒ **CE-13115** (now, independent of §10) |
+| A3 | "men created aboard" via two requests cannot work — `InitialPassengersIntent` needs the men's ids and runtime creation returns none (`DroneStrikeGroups.cs:23`) | ⭐ **ONE boat request carries its load**: the creating system spawns the boat's men in the same request, seated by the boat's pre-allocated id (the seat-preset precedent, `CreateEntityRequestSystem.cs:444-494`) and subordinated to their squad. CE-13108 re-scoped to that |
+| A4 | a squad with no men reads as WIPED OUT (`CombatEffective.cs:58-60`) ⇒ stowed units go Black, the centroid breaks | a stowed unit is neither in the fight nor destroyed: `CombatEffective` and `UnitCentroidSystem` skip a unit marked stowed (CE-13110) |
+| A5 | `AmphibiousAssault` never finishes if a boat sinks or stock runs short | done when every squad of the table is ashore **or out of the fight**; Succeeded when ≥ the table's `minLanded`, else Failed (the plan's existing Failed path, `MissionDirectorSystem.cs:122-147`); a give-up time; short stock ⇒ the wave WAITS for returning boats |
+| A6 | a mid-run save writes the created men AND the stowed marker ⇒ a reload creates the squad twice | `StowedAboard` is removed the moment the squad's men are requested; a save-mid-run-and-reload rail |
+| A7 | `StowedAboard { ship, composition }` would be managed (a recorded-component rule breach) | unmanaged `StowedAboard { EntityLink Ship }`; the composition is the squad's TKB composition |
+| B1 | NV-20's naming is not new: `CompositeMembers.Of` already creates a unit's men named `<unit> [A\|B ]<role> n` | ⭐ REUSE `CompositeMembers` / `SpawnMembers` with a "seated in a host" variant — ⛔ no third naming scheme (ruling 9). Names follow it (e.g. *Alpha 1 A Rifleman 2*) |
+| B2 | "the ship — an existing vehicle type" is false: only the four boats exist | a SHIP type (TKB, launch point BESIDE the hull, a picture for the IG) ⇒ **CE-13116** backend, + unreal-ig's model |
+| B3 | NV-23's new SOP trigger duplicates built behaviour: the SOP dismounts on the carrier's `Unloading` phase (`SquadDismountBehavior.cs:164`), a ramp disembark waits for the ramp (CE-3746) | ⛔ no new trigger: a beached craft holds `NavigationPhase.Unloading` (CE-13107) |
+| B5 | parallel safety unstated; the copied name lookup builds a query per call (`DroneStrikeGroups.cs:281`) | the ship's creation and the company's stock read are follow-ups / declared reads; the query built once (no per-frame allocation) |
+| B6 | NV-16 renames a REPLICATED, recorded component (`dtDroneStock 274`, 4 slots) | ⭐ EXTEND the existing component (its slots to 8, its drone counters kept, a boat type allowed) — ⛔ no rename; the wire / recording change is stated in CE-13109 |
+| C | rows not expressible: no `count` / `exists` cue, boats unnamed, created units not in `later`, row 3 a cross-unit condition, row 3 wrong for speedboats, `*Alpha 1` matches too much | boats named `<ship> W<wave> <type> <n>` (e.g. *LHD W1 LCM 2*); created entities listed in `later`; cues to add: `exists`, a carrier's hull state (the CE-3746 cue); row 3 does not apply to speedboats; name patterns with the `fighting` filter; row 8 uses the existing `task` cue |
+
+**⏳ For the user — the reviewer's design-level points, each with the coordinator's lean:**
+
+| # | point | lean |
+|---|---|---|
+| R-1 (A2) | two TOP commanders cannot talk: staff requests only go UP the chain (Command Chain §8d); "nothing reads another brain" (`CompanyBehaviors.cs:83`) | ⭐ the ship is a SUPPORT ASSET of the landing force: a new `RequestKind.Lift` answered by the ship's `SupportCommand`-style staff (the drone HQ's own route, Drone War §14.10a); the wave group REPORTS beached / landed to the company |
+| R-2 (B4) | the company reaches past its platoons: the table names squads, but `CompanyAttack` orders platoons | ⭐ the landing table is per PLATOON (its boat teams); a platoon task `Land` reports to the company |
+| R-3 (D) | waves only "after wave k beached" leave long gaps; doctrine runs scheduled waves at fixed intervals | ⭐ a wave starts at H + offset (scheduled) **or** on call; "after k beached" stays as on-call |
+| R-4 (D) | a 360 at the waterline is backwards: first waves push INLAND to clear the beach | ⭐ "ashore" = past a BEACH EXIT line the table names; the platoon consolidates there, not at the water |
+| R-5 (D) | boats: capacity (LCM 11 troops vs a 9-man squad; a speedboat 4) | ⭐ one squad per LCM; on speedboats a squad splits by fire team (2–3 boats), its leader with team A |
+| R-6 (D) | realism left out: pre-landing fires and smoke, escorts (the Swift / CB90 exist), evasive run-in, an abort for a damaged craft, a launch rate (N boats at once), a damaged boat returning repaired | ⭐ later — each a separate row; the first slice keeps a launch rate (one boat per 20 s, spaced) and a damaged boat stays out of the stock |
+| R-7 (D) | the company HQ is body-less and sits at its units' centroid — at sea while aboard | ⭐ accept: the centroid counts only landed units; a physical company HQ (a commander man) is later |
+| ⚠ | not verified by the reviewer: that a runtime-created boat's motion is owned by the SimHost; that `NavalMotionModel` publishes `NavigationStatus` | one rail each before CE-13111 |

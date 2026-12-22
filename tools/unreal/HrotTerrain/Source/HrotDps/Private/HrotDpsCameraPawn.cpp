@@ -207,10 +207,38 @@ void AHrotDpsCamera::Tick(float Dt)
 			LeavePlayerView();
 		}
 	}
-	if (Mode == EHrotCameraMode::Player) { TickPlayer(Dt, Cast<APlayerController>(GetController())); return; }
+	if (Mode == EHrotCameraMode::Player) { TickPlayer(Dt, Cast<APlayerController>(GetController())); NoteCarry(); return; }
 	TickInput(Dt);
 	if (Mode == EHrotCameraMode::Follow) PlaceFollow(Dt);
 	else if (Mode == EHrotCameraMode::Director) PlaceDirector(Dt);
+	NoteCarry();
+}
+
+void AHrotDpsCamera::NoteCarry()
+{
+	CarryId = Mode == EHrotCameraMode::Player ? PlayerUnit : Mode == EHrotCameraMode::Follow ? FollowId : 0;
+	FVector PosM; FQuat Rot; int32 Domain = 0;
+	UHrotDpsWorld* W = UHrotDpsWorld::Get(this);
+	if (CarryId && W && W->PoseNow(CarryId, PosM, Rot, Domain)) CarryAtM = PosM; else CarryId = 0;
+}
+
+void AHrotDpsCamera::CalcCamera(float DeltaTime, FMinimalViewInfo& OutResult)
+{
+	// live 2026-12-22 (user: a possessed jet "jumping around a little bit, not in sync with camera"): the engine caches the frame's view in
+	// UpdateCameraManager (LevelTick.cpp) AFTER the tickables - this world placed the bodies there - but BEFORE TG_PostUpdateWork, where Tick
+	// places the camera. So the view showed the camera of the frame before over the bodies of this one: v x frame time off (4 m at 250 m/s,
+	// 60 fps), changing with every frame's length. Here, inside that cache, the camera is carried by its unit's move since Tick placed it.
+	if (CarryId)
+		if (UHrotDpsWorld* W = UHrotDpsWorld::Get(this))
+		{
+			FVector PosM; FQuat Rot; int32 Domain = 0;
+			if (W->PoseNow(CarryId, PosM, Rot, Domain))
+			{
+				Cam->SetWorldLocation(Cam->GetComponentLocation() + (W->EnuMToUnreal(PosM) - W->EnuMToUnreal(CarryAtM)));
+				CarryAtM = PosM;
+			}
+		}
+	Super::CalcCamera(DeltaTime, OutResult);
 }
 
 float AHrotDpsCamera::HeightAboveGround(const FVector& At) const

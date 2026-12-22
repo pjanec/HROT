@@ -163,6 +163,43 @@ namespace Fdp.Toolkit.Terrain
         }
 
         /// <summary>
+        /// ⭐ <c>CE-6571</c> (📄 docs/designs/naval/DESIGN_Vehicles_With_Decks.md §3e) — the INTERIOR of a vehicle's layout (<paramref name="local"/> = <see cref="FramePieces.Local"/>):
+        /// only the pieces the vehicle's model does NOT draw — no <c>merged</c> wall panel (its prisms are not <see cref="TerrainPrism.DrawnByEntity"/>, the panel carries the mark),
+        /// no merged floor / roof, and ⛔ no ground (the frame's scratch ground is not part of the vehicle). Under <paramref name="damage"/> a breached inner panel is re-cut, as a
+        /// building's (<see cref="DamagedBuildings"/>). The same <c>AddPrism</c> / <c>AddWalkable</c> as the terrain's — one mesher.
+        /// </summary>
+        public static void BuildInterior(TerrainWorld local, BuildingDamageTable? damage, List<Vector3> v, List<int> t, List<TerrainTriangleTag> g)
+        {
+            foreach (var prism in local.Prisms)
+            {
+                if (!IsDrawn(prism) || IsMergedPanel(local, prism.Panel) || (damage != null && !DamagedBuildings.Keeps(prism, damage))) continue;
+                AddPrism(prism, v, t, g);
+            }
+            if (damage != null)
+            {
+                var panels = new List<int>();
+                DamagedBuildings.BreachedPanels(damage, panels);
+                var pieces = new List<TerrainPrism>();
+                foreach (int pi in panels)
+                {
+                    if ((uint)pi >= (uint)local.Panels.Count || IsMergedPanel(local, pi) || !DamagedBuildings.IsRecut(local, damage, pi)) continue;
+                    pieces.Clear();
+                    DamagedBuildings.RecutPanel(local, damage, pi, pieces);
+                    foreach (var piece in pieces) AddPrism(piece, v, t, g);
+                    foreach (var breach in damage.BreachesOf(pi))
+                    {
+                        AddScorch(local.Panels[pi], breach, v, t, g);
+                        AddBrokenRim(local.Panels[pi], breach, v, t, g);
+                    }
+                }
+            }
+            foreach (var w in local.Walkables)
+                if (!w.DrawnByEntity && (damage == null || DamagedBuildings.Keeps(w, damage))) AddWalkable(w, v, t, g);
+        }
+
+        private static bool IsMergedPanel(TerrainWorld world, int panel) => panel >= 0 && world.Panels[panel].Merged;
+
+        /// <summary>
         /// ⭐ CE-1033 S4 (moved here by CE-3423 so the whole build and the chunks share it) — a water surface as flat triangles at the lowest ground height round its edge,
         /// a little below the bank, wound up (+Z).
         /// </summary>

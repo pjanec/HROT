@@ -176,6 +176,8 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Camera") float AboveGround = 0.3f;
 
 	virtual void Tick(float DeltaSeconds) override;
+	/** carries the camera by its unit's move since Tick placed it - see the .cpp (UpdateCameraManager caches the view before TG_PostUpdateWork) */
+	virtual void CalcCamera(float DeltaTime, FMinimalViewInfo& OutResult) override;
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type Why) override;
 	/** draw the HUD onto the viewport when there is no player controller (the debug-draw path; on by default) */
@@ -213,6 +215,10 @@ private:
 	bool bLookCaptured = false; FVector2D RmbPressAt = FVector2D::ZeroVector;   // U-19g: RMB held for look: the mouse is captured, the press point is restored on release
 	// the player
 	int32 PossessWanted = 0, PlayerUnit = 0;
+	/** the unit the camera was last placed on (Player / Follow; 0 = none) and its position then (ENU m) - CalcCamera carries the camera by its move */
+	int32 CarryId = 0;
+	FVector CarryAtM = FVector::ZeroVector;
+	void NoteCarry();
 	FString Notice; double NoticeAt = -100.0;
 	/** possess when HROT offers the unit to this station (PlayerSlot.Offers, free); otherwise only says why — the P key and the offer keys */
 	void TryPossess(int32 EntityId);

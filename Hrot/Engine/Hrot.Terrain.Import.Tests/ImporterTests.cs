@@ -299,6 +299,27 @@ public class ImporterTests : IDisposable
     }
 
     /// <summary>
+    /// <summary>
+    /// ⭐⭐ <c>CE-12038</c> (DESIGN_Terrain_OSM_Bridges.md §2, DESIGN_Water_And_Boats §3a) — an OSM bridge over a RIVER stays level: the world stores each deck part as
+    /// ground + above, and the ground it stores is the CARVED bed — so <c>above</c> must be measured on that ground, not on the levelled one before the carve.
+    /// 🔴 Mutation: the parts built before <c>WaterBedCarver.Carve</c> (on the uncarved ground) ⇒ the deck mid-river sits the bed's depth below the banks.
+    /// </summary>
+    [Fact]
+    public async Task CE12038_AnOsmBridgeOverACarvedRiver_StaysLevel()
+    {
+        var river = new AreaFeature(new (double, double)[] { (-12, -60), (12, -60), (12, 60), (-12, 60), (-12, -60) }, "river") { Depth = 2 };
+        // the crossing BENDS over the river (as a real one does): its slabs' corners stand mid-river, on the carved bed — a straight one-slab deck has corners only on the banks
+        const string bent = "<edge id=\"e2\" from=\"b\" to=\"c\"><lane id=\"e2_0\" index=\"0\" width=\"7\" shape=\"-20,0 -6,0.5 0,0 6,-0.5 20,0\"/>{tag}</edge>";
+        var mini = new MiniSet { Ground = Dip, Net = true, NetXml = BridgeNet(bent), Water = new List<AreaFeature> { river } };
+        var (_, world, rep) = await Import(mini, "wet");
+        float Deck(double x) => world.DeckSurfaceAt((float)(x - mini.MinX), (float)(0 - mini.MinY), null);
+        float L(double x) => world.Height!.Sample((float)(x - mini.MinX), (float)(0 - mini.MinY));
+        Assert.Equal(1, rep.Bridges);
+        Assert.True(L(0) < 3.0f, $"the river's bed is carved under the bridge (ground {L(0):F2})");
+        foreach (var x in new[] { -17.0, -10, -6, -3, 0, 3, 6, 10, 17 })
+            Assert.True(MathF.Abs(Deck(x) - L(-30)) <= 0.1f, $"the deck at x {x:F0} is at {Deck(x):F2}, not the banks' {L(-30):F2} (it sags over the carved bed)");
+    }
+
     /// ⭐ <c>CE-11075</c> (DESIGN_Terrain_OSM_Bridges.md §8) — the import writes each deck's BRIDGE ROW into <c>terrain.json</c>: keyed by the deck's structure label (what a collapse
     /// names), with BOTH directions' SUMO edges and the road-graph segments over the river — so <c>BridgeClosureSystem</c> closes a fallen OSM bridge like an authored one.
     /// 🔴 Red-proof: write no rows ⇒ <c>Bridges</c> is empty.

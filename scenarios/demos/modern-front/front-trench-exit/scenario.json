@@ -1956,6 +1956,12 @@
     "IdleSeconds": 0,
     "ActiveMount": 0,
     "HeldItem": "None"
+   },
+   "Roe": {
+    "Fire": "HoldFire",
+    "Reactions": "StayOnTask",
+    "SetBy": "Operator",
+    "ForceLevel": "Lethal"
    }
   },
   "406dd4e5-75a9-5201-a6b0-0ecbfaa73a84": {
@@ -2148,6 +2154,12 @@
     "DragBehindMetres": 1,
     "StretcherSpeedFactor": 0.6,
     "AssistantBehindMetres": 2
+   },
+   "Roe": {
+    "Fire": "HoldFire",
+    "Reactions": "StayOnTask",
+    "SetBy": "Operator",
+    "ForceLevel": "Lethal"
    }
   },
   "730c3be5-6ef4-54ff-88d2-88ac74061fd9": {
@@ -2341,6 +2353,12 @@
     "DragBehindMetres": 1,
     "StretcherSpeedFactor": 0.6,
     "AssistantBehindMetres": 2
+   },
+   "Roe": {
+    "Fire": "HoldFire",
+    "Reactions": "StayOnTask",
+    "SetBy": "Operator",
+    "ForceLevel": "Lethal"
    }
   },
   "1b6c2b60-54c0-5202-9ddc-d33bf08a9c2b": {
@@ -2534,6 +2552,12 @@
     "DragBehindMetres": 1,
     "StretcherSpeedFactor": 0.6,
     "AssistantBehindMetres": 2
+   },
+   "Roe": {
+    "Fire": "HoldFire",
+    "Reactions": "StayOnTask",
+    "SetBy": "Operator",
+    "ForceLevel": "Lethal"
    }
   },
   "78063f7b-57f5-5f78-9776-dbb99ee574af": {
@@ -2723,6 +2747,12 @@
     "DragBehindMetres": 1,
     "StretcherSpeedFactor": 0.6,
     "AssistantBehindMetres": 2
+   },
+   "Roe": {
+    "Fire": "HoldFire",
+    "Reactions": "StayOnTask",
+    "SetBy": "Operator",
+    "ForceLevel": "Lethal"
    }
   },
   "97c33eea-8775-549a-b35d-75a608e5fe56": {
@@ -2916,6 +2946,12 @@
     "DragBehindMetres": 1,
     "StretcherSpeedFactor": 0.6,
     "AssistantBehindMetres": 2
+   },
+   "Roe": {
+    "Fire": "HoldFire",
+    "Reactions": "StayOnTask",
+    "SetBy": "Operator",
+    "ForceLevel": "Lethal"
    }
   },
   "659e43cf-4eab-557e-bbba-64b4be0ef9b1": {
@@ -3109,6 +3145,12 @@
     "DragBehindMetres": 1,
     "StretcherSpeedFactor": 0.6,
     "AssistantBehindMetres": 2
+   },
+   "Roe": {
+    "Fire": "HoldFire",
+    "Reactions": "StayOnTask",
+    "SetBy": "Operator",
+    "ForceLevel": "Lethal"
    }
   },
   "15043787-5f96-5aab-bc45-93d27376dea9": {
@@ -3302,6 +3344,12 @@
     "DragBehindMetres": 1,
     "StretcherSpeedFactor": 0.6,
     "AssistantBehindMetres": 2
+   },
+   "Roe": {
+    "Fire": "HoldFire",
+    "Reactions": "StayOnTask",
+    "SetBy": "Operator",
+    "ForceLevel": "Lethal"
    }
   },
   "9b36552f-5264-52e5-b9ec-b5411316959f": {
@@ -3491,6 +3539,12 @@
     "DragBehindMetres": 1,
     "StretcherSpeedFactor": 0.6,
     "AssistantBehindMetres": 2
+   },
+   "Roe": {
+    "Fire": "HoldFire",
+    "Reactions": "StayOnTask",
+    "SetBy": "Operator",
+    "ForceLevel": "Lethal"
    }
   },
   "d6d4a645-cf73-5c38-ab3e-3ae7c1c8ae80": {
@@ -3684,6 +3738,12 @@
     "DragBehindMetres": 1,
     "StretcherSpeedFactor": 0.6,
     "AssistantBehindMetres": 2
+   },
+   "Roe": {
+    "Fire": "HoldFire",
+    "Reactions": "StayOnTask",
+    "SetBy": "Operator",
+    "ForceLevel": "Lethal"
    }
   },
   "48c8fcf7-92aa-541d-a712-ccae06952f31": {
@@ -3827,6 +3887,6 @@
     ]
    }
   },
-  "Description": "What: Infantry Squad 1 defends a zig-zag trench (ditch 2 m wide, 1 m deep; bays every 2.5 m) from (590,100) via (605,110), (620,100), (635,110) to (650,100) on city-battle's open ground (radius 12) for 90 s, then its plan moves it 150 m north to (620,250); Infantry Squad 2 waits 230 m north with no order. Judge: (1) the squad is in the trench before it leaves (at least 6 men in fighting positions by 80 s \u2014 needs CE-13015); (2) nobody leaves the trench before the order (no man north of y 115 before 90 s); (3) on the order the squad climbs out: at least 6 men north of y 115 within 45 s; (4) it leaves TOGETHER \u2014 no man still in a fighting position 20 s after the first is out (CE-13017: today nothing makes the exit a squad act). Check: scripts/scenario-regression.sh front-trench-exit"
+  "Description": "What: Infantry Squad 1 defends a zig-zag trench (ditch 2 m wide, 1 m deep; bays every 2.5 m) from (590,100) via (605,110), (620,100), (635,110) to (650,100) on city-battle's open ground (radius 12) for 90 s, then its plan moves it 150 m north to (620,250); Infantry Squad 2 waits 230 m north with no order, HOLDING FIRE (Roe HoldFire, StayOnTask: it marks the enemy's side; this scenario judges the exit, not a fight \u2014 since CE-13008 an enemy squad left free opens fire at 230 m and the exit became a firefight). Judge: (1) the squad is in the trench before it leaves (at least 6 men in fighting positions by 80 s \u2014 needs CE-13015); (2) nobody leaves the trench before the order (no man north of y 115 before 90 s); (3) on the order the squad climbs out: at least 6 men north of y 115 within 45 s; (4) it leaves TOGETHER \u2014 no man still in a fighting position 20 s after the first is out (CE-13017: today nothing makes the exit a squad act). Check: scripts/scenario-regression.sh front-trench-exit"
  }
 }

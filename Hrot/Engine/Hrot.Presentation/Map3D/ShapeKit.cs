@@ -52,7 +52,7 @@ public readonly record struct FacePart(Vector3 Centre, Vector3 Extent, FaceShade
 
 /// <summary>⭐ CE-1098 (docs/DESIGN_Map_3D_Mode.md §6p) — one blood spot: a flat box in figure part <paramref name="Part"/>'s unit frame
 /// (the shared part order), on one of its sides; <paramref name="Fresh"/> brighter red, else darker.</summary>
-public readonly record struct Stain(int Part, Vector3 Centre, Vector3 Extent, bool Fresh, bool Char = false);
+public readonly record struct Stain(int Part, Vector3 Centre, Vector3 Extent, bool Fresh, bool Char = false, bool Hole = false);   // ⭐ CE-6572 — Hole: a vehicle's bullet hole (dark), not blood
 
 /// <summary>
 /// ⭐ CE-1033 — which articulated assembly a part belongs to. A <see cref="Turret"/> part turns with the turret's azimuth about the
@@ -1222,6 +1222,39 @@ public static partial class BlockFigure
             default: centre.Z = MathF.CopySign(Proud, local.Z); extent.Z = Thin; break;
         }
         return new Stain(part, centre, extent, fresh, kind == Fdp.Toolkit.Physics.BodyParts.HitMarkKind.Burn);
+    }
+
+    /// <summary>⭐ <c>CE-6572</c> (§6y, vehicles) — a hole's size across (m) on a vehicle: a bullet's, a fragment's, a through-penetration's (a burn chars <see cref="BurnMarkM"/>).</summary>
+    public const float BulletHoleM = 0.05f, FragmentHoleM = 0.04f, PenetrationHoleM = 0.09f;
+
+    /// <summary>
+    /// ⭐ <c>CE-6572</c> — a hit mark on a VEHICLE part as a small dark hole: <paramref name="local"/> the point in the part's unit box, on the face of axis
+    /// <paramref name="axis"/>; the slab is a few millimetres thick and sized in METRES on a part <paramref name="partMetres"/> big (⛔ not <see cref="MarkStain"/>'s
+    /// limb clamp — 5 % of a hull is 20 cm).
+    /// </summary>
+    public static Stain HoleStain(int part, Vector3 local, int axis, Fdp.Toolkit.Physics.BodyParts.HitMarkKind kind, Vector3 partMetres)
+    {
+        float across = kind switch
+        {
+            Fdp.Toolkit.Physics.BodyParts.HitMarkKind.Burn => BurnMarkM,
+            Fdp.Toolkit.Physics.BodyParts.HitMarkKind.Fragment => FragmentHoleM,
+            Fdp.Toolkit.Physics.BodyParts.HitMarkKind.Penetration => PenetrationHoleM,
+            _ => BulletHoleM,
+        };
+        float U(float metres, float m) => metres > 1e-4f ? Math.Min(m / metres, 0.9f) : 0.5f;
+        var extent = new Vector3(U(partMetres.X, across), U(partMetres.Y, across), U(partMetres.Z, across));
+        var centre = local;
+        float n = axis == 0 ? partMetres.X : axis == 1 ? partMetres.Y : partMetres.Z;
+        float side = axis == 0 ? local.X : axis == 1 ? local.Y : local.Z;
+        float proud = 0.5f + (n > 1e-4f ? 0.002f / n : 0f), thin = U(n, 0.008f);
+        switch (axis)
+        {
+            case 0: centre.X = MathF.CopySign(proud, side); extent.X = thin; break;
+            case 1: centre.Y = MathF.CopySign(proud, side); extent.Y = thin; break;
+            default: centre.Z = MathF.CopySign(proud, side); extent.Z = thin; break;
+        }
+        bool burn = kind == Fdp.Toolkit.Physics.BodyParts.HitMarkKind.Burn;
+        return new Stain(part, centre, extent, Fresh: false, Char: burn, Hole: !burn);
     }
 
     /// <summary>⭐ CE-1098 — where spot <paramref name="st"/> is drawn: a unit box sized and placed in its part's frame, carried by that part's

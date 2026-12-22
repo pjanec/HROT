@@ -256,7 +256,7 @@ classDiagram
     class FrameInteriorLayer3D { <<NEW, Hrot.Presentation/Map3D>> per framed vehicle: its type's interior mesh at the vehicle's transform; its doors }
     class FrameInteriorMeshes { <<NEW>> cache: template → mesh (shared) · (vehicle, damage version) → mesh (breached, own copy) · built OFF the frame thread }
     class FramePieces { <<existing, FDP>> Local — the template's TerrainWorld in the vehicle's frame }
-    class TerrainWorldMesh { <<existing, FDP>> BuildDrawn(world) — skips DrawnByEntity prisms }
+    class TerrainWorldMesh { <<existing, FDP>> BuildInterior(local, damage) — NEW entry, same AddPrism/AddWalkable; no ground, no merged piece }
     class BuildingDamageTable { <<existing, FDP>> OfFrame(frame) — CE-3609 slice 2 }
     class FramePose { <<existing>> Doors (frame/id/DoorIndex states) }
     class DoorLeaf3D { <<existing>> a door leaf turned about its hinge }
@@ -264,7 +264,7 @@ classDiagram
     FrameInteriorMeshes ..> FramePieces
     FrameInteriorMeshes ..> TerrainWorldMesh : the ONE mesh builder
     FrameInteriorMeshes ..> BuildingDamageTable : a breached vehicle
-    FrameInteriorLayer3D ..> FramePose : door states
+    FrameInteriorLayer3D ..> FramePose : FramePoses.Of — pose, door states, damage
     FrameInteriorLayer3D ..> DoorLeaf3D : the doors, posed per frame
 ```
 *What the picture shows that prose hid: no second building mesher — the interior is the template's local world through the SAME builder the terrain uses; the
@@ -296,8 +296,19 @@ sequenceDiagram
 | ⭐ one mesh per TEMPLATE, shared, drawn at each vehicle's transform | a ship's hundreds of pieces in one draw; a moving vehicle costs a matrix, never a rebuild (R-2084) |
 | ⭐ doors are separate leaves, posed each frame from that vehicle's door states | the only per-vehicle difference besides damage |
 | ⭐ a vehicle with frame damage gets its OWN mesh, rebuilt off the frame thread when its table changes; the old one drawn meanwhile | the terrain chunks' rule (`TerrainChunks3D.SetDamage`) |
-| ⚠ a merged WALL marks its panel only (`TerrainWallPanel.Merged`), its prism is not `DrawnByEntity` ⇒ the build skips merged panels' prisms itself | measured `TerrainBuildingExpander.cs:140` vs `TerrainWorldMesh.IsDrawn` |
+| ⚠ a merged WALL marks its panel only (`TerrainWallPanel.Merged`), its prism is not `DrawnByEntity` ⇒ `BuildInterior` skips merged panels' prisms (and a merged panel's breach is not drawn — the hull is the vehicle's) | measured `TerrainBuildingExpander.cs:140` vs `TerrainWorldMesh.IsDrawn` |
 | ⚠ the hull may not hide the interior perfectly (a kit is boxes; the template's outline is its own) | the rail checks the interior lies inside the type's box |
+
+### 3e AS BUILT — CE-6571 *(ui `2026-12-22`)*
+
+| built | where / note | rail |
+|---|---|---|
+| `TerrainWorldMesh.BuildInterior(local, damage)` | the existing mesher with the merged pieces and the scratch ground left out; ⚠ **deviation:** not `BuildDrawn` (it lays the ±1 000 m scratch ground and draws merged walls) — a new entry over the same `AddPrism` / `AddWalkable` / breach pieces | `FrameInteriorTests.CE6571_TheInterior_IsWhatTheHullDoesNotDraw` (red-proved: the merged-panel filter returning false), `…_TheC130Interior_LiesInsideItsBox`, `…_AFrameBreach_RecutsAnInnerWall` |
+| `FrameInteriorMeshes` | shared per `FramePieces`; a vehicle with a damage table its own, built off the frame (`BackgroundMeshBuild`), the shared one drawn meanwhile; repaired ⇒ released | `…_FrameDamage_RebuildsOnlyThatVehiclesMesh` |
+| `FrameInteriorLayer3D` | poses, door states and damage from `FramePoses.Of` (the simulation's own table); added after the body layer by `MapInteractionPack`, hidden with Units ▸ Entities | `…_TheLayer_SharesOneMeshPerType_…_AllocatesNothingWhenSteady` (0 B over 200 steady frames and 50 frames of a moving aircraft) |
+| door leaves | every template door, posed by `DoorLeaf3D.Box`; `DoorSwing` now keys (owner, door), so a frame door swings like a world door. ⚠ they include the C-130's ramp door, which sits in a merged (hull) wall: it is how an open ramp shows. ⛔ a destroyed door draws nothing; no picking or selection of frame doors | same; `FrameInteriorFrameRail` (Xvfb, the C-130 seen without its hull) |
+| one upload | `TerrainLayer3D.UploadStreams`, now shared by the whole terrain, the chunks and the interiors | — |
+| ⛔ not done | a frame's glazed panes (no template has one) · no frustum cull (one draw per vehicle) | |
 
 ## 4. Claim table *(the leans rest on these)*
 

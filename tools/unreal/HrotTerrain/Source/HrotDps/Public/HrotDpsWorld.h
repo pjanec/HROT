@@ -513,6 +513,8 @@ private:
 	TArray<TPair<FString, int32>> Subs;
 	int32 Spawned = 0, Removed = 0, Resets = 0;
 	double Placed = 0;
+	/** the real time this frame's bodies were placed at (Tick); PoseNow answers at it, so a camera on a unit sees it exactly where it is drawn */
+	double PlacedReal = -1.0;
 	TMap<FString, int32> Events;
 	struct FRoundLook { float Length = 0, Diameter = 0; bool bSmokeTrail = false, bTracer = false; };
 	TMap<int64, FRoundLook> RoundLooks;   // MunitionLook, by munition type
@@ -550,7 +552,11 @@ private:
 	FString NetBayAt(double Xm, double Ym) const;
 	/** U-18f — an automatic weapon's tracer STREAM (HROT's FireStreams): who fired (his gun's muzzle NOW starts the dashes), where it ran
 	 *  to (Unreal cm; zero = along the shot), the shot's line as fallback, and when (sim s) */
-	struct FStream { int32 Shooter = 0; FVector Origin, Along, Toward; double Born = 0; };
+	/** Carry: 0 = the origin stays where it was fired (a person's / a kit gun's is re-read from its drawn muzzle anyway), 1 = Local (cm) in the
+	 *  shooter's ACTOR frame (a mounted gun's drawn tip), 2 = LocalM (m) in the shooter's HROT body frame at the shot (HROT's own muzzle point) -
+	 *  live 2026-12-22 (user: a possessed jet's cannon tracers "drawn somewhat from the behind of the aircraft"): a jet leaves a fixed origin
+	 *  ~90 m behind in the stream's 0.35 s */
+	struct FStream { int32 Shooter = 0; FVector Origin, Along, Toward; double Born = 0; uint8 Carry = 0; FVector Local = FVector::ZeroVector; FVector3d LocalM = FVector3d::ZeroVector; };
 	TArray<FStream> Streams;
 	void DrawStreams(double SimNow);   // TkbType: a type's weapon mounts' categories, lower case ("smallarms", "rocket" …)
 	/** U-25: HROT's tracer streak (Hrot.Look RoundLook.TracerOf) behind a tracer round in flight, this frame */
