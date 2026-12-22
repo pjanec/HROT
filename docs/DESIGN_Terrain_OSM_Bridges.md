@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 build-state: BUILT (2026-11-27) — the synthetic net (A-1…A-4) and Stechovice (A-5: the Vltava crossings are decks; stechovice-battle's bridge rows pass on them)
-updated: 2026-11-27 (§8a: a fallen OSM bridge closes its road, revision 6; CE-11077 / CE-11078 answered) · 2026-11-26 (§8 as built — the synthetic net) · 2026-11-26 (first version)
+updated: 2026-12-22 (§3.2: the parts are built on the carved ground, CE-12038, revision 9) · 2026-11-27 (§8a: a fallen OSM bridge closes its road, revision 6; CE-11077 / CE-11078 answered) · 2026-11-26 (§8 as built — the synthetic net) · 2026-11-26 (first version)
 current-answer: §8 as built (+ §8a) · §2 the decision · §3 the UML · §4 the claim table · §5 open questions with leans · §6 acceptance
 stale-below: nothing
 known-rot: none
@@ -123,13 +123,14 @@ sequenceDiagram
   I->>B: Plan(edges, junctions, levelled ground)
   B->>C: the same edges, PairTwoWay
   B-->>I: decks (chained, paired, ends at the bank heights)
-  I->>D: BuildAlong per deck
+  I->>I: WaterBedCarver.Carve — the river bed cut into the ground (CE-13092)
+  I->>D: BuildAlong per deck, on the STORED (carved) ground (CE-12038)
   D-->>I: slab and ramp parts, ground-relative corners
   I->>W: WriteWorld(..., bridges)
   I->>N: Apply(net, levelled ground, force, edgeHeight = deck ZAt on bridged edges)
 ```
 
-*What the picture shows:* the decks are planned on the LEVELLED ground (the bank heights are the corridor's), and the net is re-elevated AFTER the decks exist, so its bridged lanes take the deck's height.
+*What the picture shows:* the decks are planned on the LEVELLED ground (the bank heights are the corridor's), and the net is re-elevated AFTER the decks exist, so its bridged lanes take the deck's height. ⭐ **CE-12038 (`2026-12-22`):** the deck's PARTS are built AFTER the water bed is carved — the world stores each corner as ground + above on the carved ground, so an `above` measured on the uncarved ground sank the deck by the bed's depth mid-river (Štěchovice `osm-bridge/4412124` dipped to 209.1 m between 213 m and 216 m ends). The deck's line and heights stay planned before the carve: its ends sit on the bank roads, which the carve never lowers.
 
 ### 3.3 Modules — who reads what the bridge stage writes
 
