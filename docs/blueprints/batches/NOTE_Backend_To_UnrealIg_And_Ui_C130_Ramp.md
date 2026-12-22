@@ -1,8 +1,10 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-22
-current-answer: whole file
+current-answer: whole file, with the hinge and floor numbers of NOTE_Backend_To_UnrealIg_C130_Fitted.md
+known-rot: the hinge (−6.2, 0, −1.6), the floor −1.6 and the ~20° — superseded by CE-12040 (hinge (−9.0, 0, −3.25), ~22°)
 related-designs:
+  - NOTE_Backend_To_UnrealIg_C130_Fitted.md — the current numbers (CE-12040)
   - ../../designs/underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md — §7.4b the as-built (CE-3785)
   - NOTE_Backend_To_UnrealIg_Frame_Layouts.md — the layout records this changes for the C-130
 -->
