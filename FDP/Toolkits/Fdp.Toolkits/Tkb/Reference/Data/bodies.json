@@ -46,7 +46,7 @@
       ],
       "zones": [
         { "zone": "Hull",        "parts": [0],    "multiplier": 1.0 },
-        { "zone": "Turret",      "parts": [1],    "multiplier": 1.0, "effect": "Firepower", "woundedAt": 160 },
+        { "zone": "Turret",      "parts": [1],    "multiplier": 1.0, "effect": "Firepower", "woundedAt": 160, "stages": [{ "effect": "Catastrophic", "at": 200 }] },
         { "zone": "Gun",         "parts": [2],    "multiplier": 0.2, "effect": "Firepower", "woundedAt": 32 },
         { "zone": "RunningGear", "parts": [3, 4], "multiplier": 0.3, "effect": "Mobility",  "woundedAt": 32 },
         { "zone": "Engine",      "parts": [5],    "multiplier": 0.8, "effect": "Mobility",  "woundedAt": 96 }
@@ -76,7 +76,7 @@
       ],
       "zones": [
         { "zone": "Hull",        "parts": [0],    "multiplier": 1.0 },
-        { "zone": "Turret",      "parts": [1],    "multiplier": 1.0, "effect": "Firepower", "woundedAt": 160 },
+        { "zone": "Turret",      "parts": [1],    "multiplier": 1.0, "effect": "Firepower", "woundedAt": 160, "stages": [{ "effect": "Catastrophic", "at": 200 }] },
         { "zone": "Gun",         "parts": [2],    "multiplier": 0.2, "effect": "Firepower", "woundedAt": 32 },
         { "zone": "RunningGear", "parts": [3, 4], "multiplier": 0.3, "effect": "Mobility",  "woundedAt": 32 },
         { "zone": "Engine",      "parts": [5],    "multiplier": 0.8, "effect": "Mobility",  "woundedAt": 96 }
@@ -104,8 +104,8 @@
         { "id": 3, "kind": "Hatch", "roles": ["Gunner"], "openSeconds": 1.5, "socket": "hatch_gunner" }
       ],
       "zones": [
-        { "zone": "Hull",        "parts": [0],    "multiplier": 1.0 },
-        { "zone": "Turret",      "parts": [1],    "multiplier": 1.0, "effect": "Firepower", "woundedAt": 160 },
+        { "zone": "Hull",        "parts": [0],    "multiplier": 1.0, "stages": [{ "effect": "Catastrophic", "at": 200 }] },
+        { "zone": "Turret",      "parts": [1],    "multiplier": 1.0, "effect": "Firepower", "woundedAt": 160, "stages": [{ "effect": "Catastrophic", "at": 200 }] },
         { "zone": "Gun",         "parts": [2],    "multiplier": 0.2, "effect": "Firepower", "woundedAt": 32 },
         { "zone": "RunningGear", "parts": [3, 4], "multiplier": 0.3, "effect": "Mobility",  "woundedAt": 32 },
         { "zone": "Engine",      "parts": [5],    "multiplier": 0.8, "effect": "Mobility",  "woundedAt": 96 }
@@ -378,7 +378,7 @@
         { "zone": "Tail",     "parts": [4], "multiplier": 0.7, "effect": "Catastrophic", "woundedAt": 128 },
         { "zone": "Turret",   "parts": [5], "multiplier": 1.0, "effect": "Firepower",    "woundedAt": 64 },
         { "zone": "Gun",      "parts": [6], "multiplier": 0.3, "effect": "Firepower",    "woundedAt": 32 },
-        { "zone": "Stores",   "parts": [7], "multiplier": 0.5 }
+        { "zone": "Stores",   "parts": [7], "multiplier": 0.5, "stages": [{ "effect": "Catastrophic", "at": 160 }] }
       ]
     },
     {
@@ -406,7 +406,7 @@
         { "zone": "Tail",     "parts": [4], "multiplier": 0.7, "effect": "Catastrophic", "woundedAt": 128 },
         { "zone": "Turret",   "parts": [5], "multiplier": 1.0, "effect": "Firepower",    "woundedAt": 64 },
         { "zone": "Gun",      "parts": [6], "multiplier": 0.3, "effect": "Firepower",    "woundedAt": 32 },
-        { "zone": "Stores",   "parts": [7], "multiplier": 0.5 }
+        { "zone": "Stores",   "parts": [7], "multiplier": 0.5, "stages": [{ "effect": "Catastrophic", "at": 160 }] }
       ]
     },
     {
@@ -434,7 +434,7 @@
         { "zone": "Tail",     "parts": [4], "multiplier": 0.7, "effect": "Catastrophic", "woundedAt": 128 },
         { "zone": "Turret",   "parts": [5], "multiplier": 1.0, "effect": "Firepower",    "woundedAt": 64 },
         { "zone": "Gun",      "parts": [6], "multiplier": 0.3, "effect": "Firepower",    "woundedAt": 32 },
-        { "zone": "Stores",   "parts": [7], "multiplier": 0.5 }
+        { "zone": "Stores",   "parts": [7], "multiplier": 0.5, "stages": [{ "effect": "Catastrophic", "at": 160 }] }
       ]
     },
     {
@@ -462,7 +462,7 @@
         { "zone": "Tail",     "parts": [4], "multiplier": 0.7, "effect": "Catastrophic", "woundedAt": 128 },
         { "zone": "Turret",   "parts": [5], "multiplier": 1.0, "effect": "Firepower",    "woundedAt": 64 },
         { "zone": "Gun",      "parts": [6], "multiplier": 0.3, "effect": "Firepower",    "woundedAt": 32 },
-        { "zone": "Stores",   "parts": [7], "multiplier": 0.5 }
+        { "zone": "Stores",   "parts": [7], "multiplier": 0.5, "stages": [{ "effect": "Catastrophic", "at": 160 }] }
       ]
     },
     {
@@ -490,7 +490,7 @@
         { "zone": "Tail",     "parts": [4], "multiplier": 0.7, "effect": "Catastrophic", "woundedAt": 128 },
         { "zone": "Turret",   "parts": [5], "multiplier": 1.0, "effect": "Firepower",    "woundedAt": 64 },
         { "zone": "Gun",      "parts": [6], "multiplier": 0.3, "effect": "Firepower",    "woundedAt": 32 },
-        { "zone": "Stores",   "parts": [7], "multiplier": 0.5 }
+        { "zone": "Stores",   "parts": [7], "multiplier": 0.5, "stages": [{ "effect": "Catastrophic", "at": 160 }] }
       ]
     },
     {
@@ -531,7 +531,7 @@
       "inheritArmour": true,
       "zones": [
         { "zone": "Hull",   "parts": [0], "multiplier": 1.0 },
-        { "zone": "Engine", "parts": [5], "multiplier": 0.8, "effect": "Mobility", "woundedAt": 96 },
+        { "zone": "Engine", "parts": [5], "multiplier": 0.8, "effect": "Mobility", "woundedAt": 48 },
         { "zone": "Fuel",   "parts": [6], "multiplier": 0.8 }
       ]
     }
