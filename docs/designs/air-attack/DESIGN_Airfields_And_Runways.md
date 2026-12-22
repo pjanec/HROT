@@ -317,6 +317,79 @@ defining in the scenario as many other terrain features."* · *"Yes, Keep the ru
 ⭐ **Order:** CE-13131 + CE-13139 (scenarios) → CE-13132, CE-13133, CE-13138 → CE-13134, CE-13135 → CE-13136, CE-13137 → CE-13140, CE-13141 →
 CE-13142, CE-13143; CE-13144 / CE-13145 alongside once CE-13133 lands.
 
+## 14b. CE-13141 — the plane's airfield use, designed *(behaviors `2026-12-22`; build-state: READY-TO-BUILD — the claim rule CE-13140 and `HomeRunway` already built)*
+
+📐 **INVENTORY** (`2026-12-22`): ⚠ the graph predates aero's merge (no runway class found) — grep: `RunwayClaims` / `RunwayClaimKey` / `HomeRunway` (behaviors,
+built) · `EqsRunway`, `FindRunways`, `FindParkingSpots`, `RunwayEndsGenerator`, `RunwayUsableTest`, `ParkingSpotsGenerator`, `SpotClearTest` (aero, EQS) ·
+`NavigationIntent.RunwayEnd` / `.ReleaseHold`, `FieldProcedure`, `FieldStage`, `RunwayLog`, `Airfields` (aero, motion) · `WeatherConditions.WindFromDeg`
+(the scenario's wind). ⛔ No end-into-the-wind rule exists anywhere (searched `Motion/`, `Spatial/Eqs/`); the motion node with no `RunwayEnd` picks its own.
+
+```mermaid
+classDiagram
+  class AirfieldUseSystem { <<NEW, behaviors, CgfLogicPack, serial>> per fixed-wing plane: ask, pick the end, claim, write the intent }
+  class AirfieldAsk { <<NEW, per plane EQS child sensor>> FindRunways from the plane / FindParkingSpots at the runway }
+  class RunwayEndRule { <<NEW, pure>> into the wind, at most 3 m/s keeps the active end, hysteresis }
+  class RunwayClaims { <<built CE-13140>> Holder · Holds · Beats }
+  class CoverClaim { <<built>> Use · RunwaySince · RunwayA/B · Peek = the end }
+  class HomeRunway { <<built>> RunwayA/B }
+  class NavigationIntent { <<aero>> RunwayEnd · ReleaseHold }
+  class FindRunways { <<aero, EQS>> runway pairs }
+  class FindParkingSpots { <<aero, EQS>> free spots }
+  AirfieldUseSystem --> AirfieldAsk : asks, reads once
+  AirfieldUseSystem --> RunwayEndRule : the end
+  AirfieldUseSystem --> RunwayClaims : who holds it
+  AirfieldUseSystem --> CoverClaim : writes its OWN
+  AirfieldUseSystem --> NavigationIntent : RunwayEnd + ReleaseHold on its OWN plane
+  AirfieldUseSystem ..> HomeRunway : the runway, else the nearest answered
+  AirfieldAsk ..> FindRunways
+  AirfieldAsk ..> FindParkingSpots
+```
+*What the picture shows: ONE new system and one pure rule; everything it reads or writes already exists. The brain reads no terrain (R-4405): runways and
+spots come from aero's EQS queries, the holder from last tick's claims.*
+
+```mermaid
+sequenceDiagram
+  participant S as AirfieldUseSystem (plane P)
+  participant E as EQS (FindRunways / FindParkingSpots)
+  participant C as RunwayClaims (last tick's claims)
+  participant N as NavigationIntent (P's own)
+  participant M as motion node (FixedWingModel)
+  S->>E: ask once (runways near P, or HomeRunway's)
+  E-->>S: the runway's two thresholds
+  S->>C: Holder(runway)? its active end
+  S->>S: the end = holder's, else into the wind (RunwayEndRule)
+  S->>N: RunwayEnd = the end (with the order)
+  S->>S: CoverClaim Use TakeOff (or Landing), RunwaySince kept, Until = now + TTL
+  M-->>N: phase AwaitingClearance (holds off the strip)
+  S->>C: Holds(P)?
+  S->>N: ReleaseHold = true
+  M-->>S: TakingOff, then airborne past the far end - or Landed and vacated
+  S->>S: the claim kept ONE tick more, then Until = 0 (released)
+```
+
+```mermaid
+graph TD
+  CGF["CgfLogicPack (the brain node)"] -->|registers, serial, after the order executors| AUS[AirfieldUseSystem]
+  AUS -->|writes| NI["NavigationIntent (replicated, Brain to Muscle)"]
+  NI -->|read each tick| FW["FixedWingModel (motion node)"]
+  AUS -->|writes, brain-local| CC[CoverClaim]
+  ED["the editor: Brain + Muscle in one world"] -.->|same pack| CGF
+```
+*Who calls it each frame: the CGF pack on the brain node — the editor and every split cluster alike; the motion node never reads a claim (AF-14).*
+
+| rule | value | basis |
+|---|---|---|
+| which planes | a FIXED-WING body (its `Locomotion` class) that is parked, taxiing, holding, or has a `Land` intent | AF-9, R-1 |
+| the runway | `HomeRunway` when set; else the nearest the EQS answers (the one it stands at); a `Land` order naming a threshold wins | AF-9, §16d |
+| the end | the live holder's end while anyone holds the runway (R-2); else into the wind — the threshold the wind blows FROM the far end toward; wind ≤ 3 m/s keeps the last active end; a 20° band of hysteresis | §14 row, R-2 |
+| the claim | `TakeOff` from the order until 500 m past the far end; `Landing` from the gate until vacated (AF-8); `Until = now + 3 s`, refreshed each brain tick; released one tick after it last won (R-3) | AF-8, R-3 |
+| release | `ReleaseHold = RunwayClaims.Holds(P)` every tick (a level, as the route hold is) | §16d, Air Ops §9b |
+| the spot | `FindParkingSpots` at the landing end, the nearest unclaimed; a `Parked` claim on it (`Hide` = the spot) — ⏳ second slice | AF-7 |
+| ⛔ parallel | serial system; it writes only its own plane's claim and intent; reads last tick's claims (a total order, `RunwayClaims`) | the parallel rule |
+
+⏭ **Build order:** ① `RunwayEndRule` (pure, rails) → ② `AirfieldUseSystem` take-off half (ask, end, claim, intent, release) — S7 / S10 keep passing → ③ the landing half + the spot (FindParkingSpots, the `Parked` claim) → ④ a save mid-sortie reloads with the plane re-claiming its
+spot (B2).
+
 ## 15. Feature test scenarios — the regression set *(`scenarios/demos/air/af-*`, the `airfield` terrain; R = realism, strict; F = feature; O = outcome band, never blocking (R-3130); ⚠ = a cue the scenario task adds)*
 
 | # | scenario | setup | pass conditions |
