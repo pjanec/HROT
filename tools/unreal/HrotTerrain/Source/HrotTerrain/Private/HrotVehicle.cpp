@@ -203,7 +203,7 @@ bool AHrotVehicle::AimSeatGun(int32 Seat, FVector WorldTarget)
 		// in the Lift's frame: the pivot and the barrel of the kit pose, the wanted direction, the yaw / pitch between them (clamped)
 		const FTransform Base = P.Transform;
 		const FVector Pivot = Base.TransformPosition(P.AimPivot);
-		const FVector Barrel = Base.TransformVectorNoScale(FVector(0, 1, 0)).GetSafeNormal();
+		const FVector Barrel = Base.TransformVectorNoScale(P.AimBarrel).GetSafeNormal();
 		const FVector Want = (Lift->GetComponentTransform().InverseTransformPosition(WorldTarget) - Pivot).GetSafeNormal();
 		if (Want.IsNearlyZero()) continue;
 		const float Yaw = FMath::Clamp(FMath::FindDeltaAngleDegrees(Barrel.Rotation().Yaw, Want.Rotation().Yaw), P.AimYawLimits.X, P.AimYawLimits.Y);
@@ -220,6 +220,12 @@ bool AHrotVehicle::AimSeatGun(int32 Seat, FVector WorldTarget)
 		bAny = true;
 	}
 	return bAny;
+}
+
+void AHrotVehicle::SetOpen(float NewOpen)
+{
+	Open = FMath::Clamp(NewOpen, 0.f, 1.f);
+	ApplyState();
 }
 
 void AHrotVehicle::SetFlying(bool bNewFlying)
@@ -292,6 +298,18 @@ void AHrotVehicle::ApplyState()
 	FTransform G = Kit->GunPivot;
 	G.SetRotation(G.GetRotation() * FRotator(GunPitch, 0.f, 0.f).Quaternion());
 	Gun->SetRelativeTransform(G);
+	for (int32 I = 0; I < PartComps.Num() && I < PartOfComp.Num(); ++I)   // U-39: hinged parts (a ramp) about their pin, in the Lift's frame
+	{
+		const FHrotVehiclePart& P = Kit->Parts[PartOfComp[I]];
+		if (P.OpenAngle == 0.f || !PartComps[I] || P.Parent != EHrotVehicleParent::Hull) continue;
+		const FTransform& Base = P.Transform;
+		const FVector Pivot = Base.TransformPosition(P.HingePivot);
+		const FQuat Q(P.HingeAxis.GetSafeNormal(), FMath::DegreesToRadians(Open * P.OpenAngle));
+		FTransform H = Base;
+		H.SetRotation(Q * Base.GetRotation());
+		H.SetTranslation(Pivot + Q.RotateVector(Base.GetTranslation() - Pivot));
+		PartComps[I]->SetRelativeTransform(H);
+	}
 	if (Flame) Flame->SetFiring(bFlaming && !bWreck);
 	const bool bFlap = bFlying && !bWreck && Kit->FlapAmplitude > 0.f;
 	if (!bFlap) { ApplyWings(0.f); Lift->SetRelativeLocation(FVector::ZeroVector); }   // at rest: the modelled pose, no bob
@@ -303,10 +321,13 @@ void AHrotVehicle::ApplyState()
 	// ---- the damage look, only when it changes ----------------------------------------------------------------------------------
 	ClearDamageFx();
 	static UMaterialInterface* Burnt = HrotLoadRooted<UMaterialInterface>(BurntMaterial);   // rooted: a plain static of an unrooted asset dangled once it was collected (crash in ApplyState, live 2026-11-23)
-	for (UStaticMeshComponent* C : PartComps)
+	for (int32 K = 0; K < PartComps.Num(); ++K)
 	{
+		UStaticMeshComponent* C = PartComps[K];
 		if (!C) continue;
-		for (int32 I = 0; I < C->GetNumMaterials(); ++I) C->SetMaterial(I, bWreck && !Kit->bCreature ? Burnt : nullptr);   // nullptr = the mesh's own; a creature has no wreck colour
+		const TArray<TObjectPtr<UMaterialInterface>>* Livery = PartOfComp.IsValidIndex(K) ? &Kit->Parts[PartOfComp[K]].Materials : nullptr;
+		for (int32 I = 0; I < C->GetNumMaterials(); ++I)   // a creature has no wreck colour; not a wreck = the kit's livery (U-18k), else the mesh's own (nullptr)
+			C->SetMaterial(I, bWreck && !Kit->bCreature ? Burnt : (Livery && Livery->IsValidIndex(I) ? (*Livery)[I].Get() : nullptr));
 	}
 	if (SkinnedComp)
 		for (int32 I = 0; I < SkinnedComp->GetNumMaterials(); ++I) SkinnedComp->SetMaterial(I, bWreck && !Kit->bCreature ? Burnt : nullptr);

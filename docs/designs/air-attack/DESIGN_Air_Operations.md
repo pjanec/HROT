@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-10-15
+updated: 2026-12-21
 build-state: BUILDING — 🔒 user, 2026-10-14: A1–A9 "Approved" (with the laser out of slice 1), B1–B11 "Approved" (R-2015). Backend slices 1, 2, 4, the backend half of 6 and 6a's F1–F4 (§7a) BUILT 2026-10-14 (as-built §5a, §5b, §6a, §6b, §8a); behaviors: slice 3's first half (SquadEmbark, LoadCasualty) and slice 5's order set (Strike, AirPlatformMove) BUILT (§9a), slice 5's LevelBomb strike (§9c) and slice 6's RocketRun / RunningFire (§9d, 2026-10-15) BUILT; the rest of 3, the ui half of 1, and slice 6c's AirPlatformAttack + GunRun + the lead (§9e, 2026-10-15) BUILT; slice 6d's DoorGunOrbit (§9f, 2026-10-15) BUILT; ua-air-attack LIVE (§9g, 2026-10-15); CE-2191's aircraft evasion BUILT (§7e, 2026-10-15) and its ground half BUILT (§7f); air defence framed (§7d, AD1–AD6 leans; the engine half dispatched to backend as CE-2187…CE-2190); PopUp, Dive and the battle position (W4) remain
 current-answer: §2 the picture (modules), §3 classes, §4 sequences, §5 the aircraft route (as-built §5a slice 1, §5b slice 2), §6a the plane as built, §6b the pilots as built, §8a the bomb as built, §6 flight models, §7 orders and the one attack behaviour, §7b weapon choice (B12–B14 and W1–W4 approved), §7c what can hit an aircraft (measured; AT1–AT4 approved, with backend), §7d the air-defence frame, §7e the aircraft's evasion as built, §7f the ground engaging the aircraft, §8 the bomb, §9 the air assault and the rescue round trip (as-built §9a), the attack profiles as built (§9c LevelBomb, §9d RocketRun / RunningFire, §9e GunRun, §9f DoorGunOrbit), §9g the live showcase, §10 decisions, §11 slices and rails — §1 is the measured ground.
 stale-below: nothing.
@@ -343,6 +343,42 @@ only the way out. Every hold kind (Seconds, Unload, Pickup, none) leaves the sam
 | `FlightParamsDto` + `HoverHeightM` (30) · `TurnRadiusM` (0 ⇒ top speed / turn rate); the doors-off UH-60 (404): `Gen.Locomotion` Rotorcraft + `Gen.Flight` (70 m/s, climb 8, hover 30 m, turns 60 m) | the plain UH-60 (400) stays a static body |
 | rails: `RotorcraftModelTests.B7_ARouteFromTheGround_TakesOff_FliesAndLands_OnItsGear` · `B7_AGroundWaypoint_HoldsUntilReleased_ThenTakesOff` · `B2_TheSmoothedPath_PassesEveryWaypoint_WithinTheTurnRadius` (all three red with the follower off) · `NedTkbBuilderCombatTests.B7_TheDoorsOffBlackHawk_FliesRoutes_OnItsGear` | — |
 | ⚠ not built here: a route change mid-flight restarts the follower from where the body is (the hold state is not carried over); the brain's release (slice 3, behaviors) | — |
+
+### 5c. A point move clears what stands on its line (CE-3740, `2026-12-21`) — build-state: BUILT
+
+📐 **Why:** an FPV cruising 60 m above the ground on its way to a mortar flew into a 73.5 m office tower (demo-city, `front-seen-then-struck`) —
+a rotorcraft's point move held its height above the ground and saw no structure. The brain never reads the geometry (R-2037), so the clearance
+is the motion's, as GCAS is the fixed-wing autopilot's (`DESIGN_Air_Combat.md` AC-4). User: *"yes, build the climb-over rule"*.
+
+```mermaid
+sequenceDiagram
+    participant A as AirMotionSystem
+    participant R as RotorcraftModel.Autonomous (point move)
+    participant C as RotorcraftModel.ClearAhead
+    participant W as IWorldQuery
+    A->>R: the frame
+    R->>R: heading, speed and climb toward the point (as before)
+    R->>C: nose direction, flat distance to the point, speed, climb rate
+    C->>W: SurfaceZ(here, top) above its height? (under a roof: no rule)
+    loop every 4 m, up to 6 s ahead (30-250 m), never the last 20 m
+        C->>W: SurfaceZ(x, y, top) — the roof, tower or hill there
+    end
+    C-->>R: climb to the highest top + its clearance, and the speed the climb makes in time
+    R->>R: vz = max(vz, climb), along = min(along, that speed — braking at its acceleration)
+```
+
+*What the picture shows that prose hid: the rule sits AFTER the move's own height control, so it only ever raises the climb and lowers the speed —
+the move is otherwise unchanged; and the last 20 m before the point are never looked at, so a strike onto a roof still lands.*
+
+| rule | why |
+|---|---|
+| over what stands on its line it keeps the height it has above the ground here, at most 10 m (at least 1 m) | a drone 2 m above open ground stays there (and follows a rise 2 m over it); a 60 m cruise passes a 40 m roof untouched. ⛔ First build counted a top only when it reached the flyer's height less 3 m — over the roof it then stopped counting it and sank to 2.9 m above it (the rail caught it) |
+| a flyer under a roof (indoors, a hangar) is left alone | the top there is its own ceiling |
+| only the POINT move; the route (§5b) is unchanged, and it climbs OVER, never around | the measured case; flying around a tower is a route's business |
+| allocation-free: `SurfaceZ` with a top hint, not `DescentRules.HighestSurface` (it allocates the surface list) | the hot path rule |
+
+rails: `RotorcraftModelTests.CE3740_APointMove_ClimbsOverATowerOnItsLine_AndArrives` · `CE3740_ALowFlyerStaysLow_AndAStrikeStillComesDownOntoARoof`;
+live: `front-seen-then-struck` row (5).
 
 ## 6. Flight models (A1, A8, A9, B2, B3)
 
@@ -1113,6 +1149,37 @@ channel. A helicopter never reaches the point; a plane does, and a pass with not
 | a plane's rockets stop at 800 m (`DefaultPlaneBreakM`) and it flies through to the run-out point 4 km beyond (as LevelBomb) | the plane pulls out over the point |
 | rails: `AirAttackNodesTests.S6_ARunningFire_RipplesTheRocketsThenTheGun_AndBreaksOffShort` (8 rockets in [400, 2 500] m, then 30 rounds in [400, 900] m, the rockets first, fired at 60 m, never nearer than the break, Success at the break-away) · `S6_ARocketRun_RipplesInsideTheWindow_AndFliesThrough` (8 rockets in [800, 2 500] m, fired at 150 m, overflies, Success) · `B4_TheProfile_IsPickedFromTheAircraftAndItsWeapons` (+ the helicopter, the rocket plane, the gun plane, a given profile with no weapon) — the helicopter's pod is a mount child, as `CombatTkbTranslator` spawns it | red-proved by 5 mutants: no helicopter break, the rocket window at the pod's 4 km range, the gun never started after the rockets, no profile for a rotorcraft, the rocket run flown at the bomb run's 300 m |
 | ⏸ not built: `AirPlatformAttack` (Attack on an entity) — now unblocked: a helicopter has a profile · GunRun · PopUp · DoorGunOrbit · Dive · the `ua-air-attack` demo (slice 6b) | — |
+
+#### 9d-1. As-built `2026-12-21` — the helicopter's rocket DIVE (CE-2597) — ⛔ SUPERSEDES the level 60 m rocket ripple from 2.5 km above
+
+📐 **Why** (user, `2026-12-21`: *"an apache … attack … clicked a ground target, the helicopter turned back and flied away"*): flown level at
+59 m, the Apache rippled from 2.24–2.13 km — a **1.6°** line to the point. Its pod's spread (10 mils, ×2 moving = 20 mrad) moved the bursts
+from 670 m short to 2 km long; 3 of 7 never burst near anything, so the pass looked like nothing, and the break-away looked like leaving.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Low : the run-in, farther than 3.8 km
+  Low --> Up : 3.8 km, climb to the dive's top (from the pod's TKB tilt and cone)
+  Up --> Down : 1.5 km, down the line towards 30 m at its descent rate
+  [*] --> LowRun : the pass begins inside 1.5 km, no room to climb
+  LowRun --> Out : the 400 m break
+  Down --> Down : the rockets from 1.1 km (AH-64 line about 11 degrees), then the gun
+  Down --> Out : the 400 m break, as before (back to 60 m)
+```
+
+*What the picture shows that prose hid: each leg change re-aims the run-in ONCE even inside the 2.5 km steer freeze — before, an attack
+ordered inside 2.5 km of a point issued no run-in move at all, and the helicopter flew on with whatever it had been doing.*
+
+| as built | why / deviation |
+|---|---|
+| `AirAttackNodes.DivesForRockets(p, ws)`: a RunningFire with rockets still to fire and no `AttackHeightAgl` in its order | an ordered height means the author chose the pass; a gun-only pass stays low |
+| legs `DiveLegAt(distance)` (`RunningFirePopUpM` 3 800, `RunningFireDiveStartM` 1 700) at `DiveLegHeight` 60 / 200 / 30 m, steered by `FlyRunIn`; `AirAttackState.DiveLeg` | the motion descends at its climb rate (AH-64 12 m/s ⇒ ~8.5° at 80 m/s) |
+| the rocket window of a RunningFire is `RunningFireRocketM` 1 300 m (was `DefaultRocketFireM` 2 500) | ⚠ **the line stays ≤ ~7°**: the pod is FIXED with an 8° cone against the body's 3-D nose (`BodyAim.OutsideFixedCone`), and the rotorcraft flies its descent nose-level — a steeper dive would hold its rockets. A nose that follows the dive is a motion change, not made here |
+| a pass that begins inside 1.7 km has no room to climb: it flies the LOW run (leg 3, 60 m), never down to the dive's 30 m floor; the leg resets at the break and after an escape (`ws.DiveLeg = 0`) | 📐 `sam-site`: from 1.1 km the first build dived to 30 m — under the SAM's lock floor, so the SAM never fired (a red the baseline does not have) |
+| ✅ `2026-12-21` (user: *"remove the moving-factor doubling for the rocket pod"*): `HitModel.MadeToFireOnTheMove` — a Rocket mount that fires on the move (`CombatTkb.FiresOnTheMove`) keeps its rated spread on a moving carrier; the Hydra pod fires at 10 mils, not 20. Rail `HitModelTests.CE2597_ARocketPodMadeToFireOnTheMove_…` | `MovingFactor` is a man firing as he walks; a pod is made to fire from a flying aircraft |
+| ✅ `2026-12-21` (user: *"turn the rockets pods down a bit (and the aiming cross … adjusted accordingly)"* · *"shouldn't the tilt be in TKB"*): **`WeaponMountDto.BoreDownDeg`** — TKB data per mount: how far below the nose a FIXED mount points (`SimCombatDef` → `NedTkbBuilder`); the AH-64's Hydra pod 6°. `BodyAim.Bore` is the ONE line the cone is measured round (`OutsideFixedCone`) and an off-cone round flies along (`IntoFixedCone`), so the AI, the operator's fire and the HUD agree by construction; the station's yellow ring (`PossessionStation.BarrelPoint` → `FixedMountPoint`) now shows a fixed mount's point too — the crosshair's point inside the cone, else on the lowered bore (before: a turret only). Rails `AimAndFireExecutorTests.F1_…` (extended), `PossessionStationTests.CE2597_ARocketPodsRing_…` | the player's nose pitches only with speed (≤ 20° at top speed), so the level-nose cone (±8°) missed anything nearer than ~430 m at 60 m up; lowered 6°, it reaches 2° above … 14° below the nose. ⚠ not built: an ARTICULATED pylon (aims within a range) — a fixed tilt is what was asked |
+| ✅ `2026-12-21` (user: steepen the dive now the pods point down — *"ok"*) — **⛔ SUPERSEDES the fixed 200 m top, the 1.7 km dive start and the 1.3 km rocket range above**: `AirAttackNodes.DiveTop(world, self, mount, speed)` sets the top from the POD's TKB data — the line `BoreDownDeg + 0.6 × FixedConeDeg` (3°…20°) at `RunningFireRocketM` 1 100 m, reached by coming down from `RunningFireDiveStartM` 1 500 m at its climb rate over its speed; ≤ 400 m. AH-64: a 10.8° line, top ≈ 270 m | a 10 mrad pod's long/short scatter ≈ range × σ / tan(line): ~55 m at 1.1 km / 10.8°, where 1.3 km / 7° gave ~105. ⛔ not closer than 1.1 km: heavy-MG reach. A pod with no tilt dives at 4.8° by itself |
+| rails: `AirAttackNodesTests.S6_ARunningFire_…` (rockets in [400, 1 300] m, the first on a line ≥ 5°) · `CE2597_ARunningFireOrderedClose_SteersAtThePointAtOnce`; the evasion rails `S7e_…`, `CE4617_…` fly the low run (`AttackHeightAgl` 60) | a pop-up costs time to get back down — realistic, not what those rails test |
 
 ### 9e. Slice 6c (behaviors) — `AirPlatformAttack` on an entity, GunRun, the lead, the weapon choice — BUILT `2026-10-15`
 

@@ -142,6 +142,8 @@ namespace Hrot.SimHost.Tests
             /// <summary>⭐ <c>CE-13015</c> (DA-107) — the answer the defence's fighting-position ask gets at once (standing in for SimHost's solve):
             /// none by default (no trench, no foxhole); null = never answered (the ask's timeout).</summary>
             public Vector3[]? Holes = Array.Empty<Vector3>();
+            /// <summary>⭐ <c>CE-13015</c> — when set, the hole answer is computed from the ASKER's position (overrides <see cref="Holes"/>' points).</summary>
+            public Func<Vector3, Vector3[]>? HolesNear;
 
             private void AnswerHoles()
             {
@@ -149,9 +151,15 @@ namespace Hrot.SimHost.Tests
                 var child = Fdp.Toolkit.Spatial.Eqs.EqsChildSensor.Find(Repo, Commander, SquadDefendPlay.HoleSite);
                 if (child.IsNull || !Repo.IsAlive(child) || !Repo.HasComponent<Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer>(child)
                     || Repo.GetComponentRO<Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer>(child).IsReady) return;
-                var buf = new Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer { Count = Holes.Length, LastUpdateTick = 7 };
-                for (int i = 0; i < Holes.Length; i++)
-                    buf.GetSpanRW()[i] = new Fdp.Toolkit.Spatial.Eqs.EqsResult { PositionX = Holes[i].X, PositionY = Holes[i].Y, PositionZ = Holes[i].Z, Score = 1f - i * 0.1f };
+                var answer = Holes;
+                if (HolesNear != null)   // ⭐ CE-13015 — the solver's answer depends on who asks (slot 0): the bays nearest him
+                {
+                    var asker = Repo.GetComponentRO<Fdp.Toolkit.Spatial.Eqs.EqsSensor>(child).ContextSlot0;
+                    answer = HolesNear(Repo.HasComponent<SimTransform>(asker) ? (Vector3)Repo.GetComponentRO<SimTransform>(asker).Position : default);
+                }
+                var buf = new Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer { Count = answer.Length, LastUpdateTick = 7 };
+                for (int i = 0; i < answer.Length; i++)
+                    buf.GetSpanRW()[i] = new Fdp.Toolkit.Spatial.Eqs.EqsResult { PositionX = answer[i].X, PositionY = answer[i].Y, PositionZ = answer[i].Z, Score = 1f - i * (HolesNear != null ? 0.01f : 0.1f) };
                 Repo.SetComponent(child, buf);
             }
 
@@ -188,6 +196,8 @@ namespace Hrot.SimHost.Tests
                     {
                         BehaviorNames.CombatPosture => (o.IntentId, System.Text.Json.JsonSerializer.Deserialize<CombatPostureParamsJsonDto>(o.JsonParams, opts).Advance.Objective),
                         BehaviorNames.AdvanceTo     => (o.IntentId, System.Text.Json.JsonSerializer.Deserialize<AdvanceToParamsJsonDto>(o.JsonParams, opts).Objective),
+                        BehaviorNames.AirPlatformMove => (o.IntentId, (Vector3)System.Text.Json.JsonSerializer.Deserialize<Hrot.AI.Behaviors.Orders.MoveOrder>(o.JsonParams, opts).Location),   // ⭐ CE-13085 — an aircraft member
+                        BehaviorNames.AirPlatformAttack => (o.IntentId, Vector3.Zero),   // ⭐ CE-13085 — a drone sent to strike
                         _ => throw new Xunit.Sdk.XunitException("unexpected order " + o.IntentId),
                     };
                 }
@@ -7156,6 +7166,203 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(0f, upstairs.Stack(0).Z);
             Assert.Contains(posts, q => Vector3.Distance(q, upstairs.Stack(0)) < 0.05f);   // the stair's stack, on the floor below
             Assert.Contains(posts, q => Vector3.Distance(q, upstairs.Point(0)) < 0.05f);   // then up, to the points upstairs
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13079</c> (📄 Drone War §13.5, DW-18 — drone first, then the squad) — a squad that has a drone among its members sends it into the
+        /// house first (<c>DroneClearBuilding</c>, look only, at the building's point) and holds OUTSIDE while the drone is busy with it — no door is
+        /// breached; once the drone's order is done the squad clears the house as before, and the drone is never given another order (it Stays).
+        /// ✅ Red-proof (mutant): the wait dropped (<c>DroneLooks</c> false) ⇒ the front door is breached while the drone still looks ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13079_ASquadWithADrone_SendsItInFirst_AndHoldsOutsideUntilItIsDone()
+        {
+            var s = HouseSquad();
+            var drone = s.Members[5];
+            s.Repo.AddComponent(drone, new Fdp.Toolkit.Motion.Locomotion { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.Rotorcraft });
+            var opts = Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed;
+            AssignTacticalIntentEvent? look = null;
+            for (int t = 0; t < 60 && look == null; t++)
+            {
+                s.Tick();
+                look = s.Orders.FirstOrDefault(o => o.Entity.Equals(drone) && o.IntentId == BehaviorNames.DroneClearBuilding);
+            }
+            Assert.NotNull(look);
+            var order = System.Text.Json.JsonSerializer.Deserialize<DroneClearBuildingOrder>(look!.JsonParams, opts);
+            Assert.True(order.LookOnly);
+            Assert.Equal(new Vector3(3f, 9f, 0f), (Vector3)order.Location);
+
+            // the drone is busy with the look: 30 s, and nobody goes in
+            s.Repo.AddComponent(drone, new BehaviorState { ActiveBehaviorHash = 1, Origin = BehaviorOrigin.Superior });
+            int before = s.Orders.Count;
+            for (int t = 0; t < (int)(30 / 0.016); t++) s.Tick();
+            Assert.DoesNotContain(s.Orders.Skip(before), o => o.IntentId == BehaviorNames.BreachDoor);
+            Assert.DoesNotContain(Progress(s), r => r.Kind == Fdp.Toolkit.Squad.Command.ProgressKind.RoomClear);
+
+            // done: the squad goes in and clears the house; the drone is left to its own order
+            s.Repo.SetComponent(drone, new BehaviorState());
+            int droneOrders = s.Orders.Count(o => o.Entity.Equals(drone));
+            var (done, result) = Obey(s, 90, new List<(string, Entity)>());
+            Assert.True(done && result == Fbt.NodeStatus.Success, $"the building ends: done {done}, {result}");
+            Assert.Equal(droneOrders, s.Orders.Count(o => o.Entity.Equals(drone)));
+        }
+
+        /// <summary>The squad's members become FPV drones (403, the real catalogue) over a Hostile tank 300 m north that every drone's camera sees.</summary>
+        private static unsafe (Squad S, Entity Tank) DroneGroup(int drones)
+        {
+            var s = new Squad(members: drones);
+            var db = Hrot.Map.Common.HrotEnvironment.CreateTkb();
+            s.Repo.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+            if (!s.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Replication.Components.TkbIdentity>()) s.Repo.RegisterComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>();
+            var tank = s.Repo.CreateEntity();
+            s.Repo.AddComponent(tank, new SimTransform { Position = new Vector3(0f, 300f, 0f), Rotation = Quaternion.Identity });
+            s.Repo.AddComponent(tank, new SimVelocity { Linear = new Vector3(6f, 0f, 0f) });
+            s.Repo.AddComponent(tank, new Fdp.Toolkit.Combat.Components.Health { Current = 1000f, Max = 1000f });
+            s.Repo.AddComponent(tank, new EntityInfo { ForceId = ForceId.Hostile });
+            s.Repo.AddComponent(tank, new global::CarKinem.Core.VehicleParams { Class = global::CarKinem.Core.VehicleClass.Tank });
+            foreach (var m in s.Members)
+            {
+                s.Repo.AddComponent(m, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (TkbTypeId)TkbEntityTypes.Drone_Fpv });
+                s.Repo.AddComponent(m, new EntityInfo { ForceId = ForceId.Friend });
+                s.Repo.AddComponent(m, new Fdp.Toolkit.Motion.Locomotion { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.Rotorcraft });
+                s.Repo.GetComponentRW<SimTransform>(m).Position += new Vector3(0f, 0f, 60f);
+                var mem = new Fdp.Toolkit.Perception.Components.TargetMemory();
+                mem.EntityIds[0] = (long)tank.PackedValue; mem.PositionsX[0] = 0f; mem.PositionsY[0] = 300f; mem.Freshness[0] = 1f; mem.Count = 1;
+                if (s.Repo.HasComponent<Fdp.Toolkit.Perception.Components.TargetMemory>(m)) s.Repo.SetComponent(m, mem); else s.Repo.AddComponent(m, mem);
+            }
+            return (s, tank);
+        }
+
+        private static List<AssignTacticalIntentEvent> StrikesIn(Squad s, int from)
+            => s.Orders.Skip(from).Where(o => o.IntentId == BehaviorNames.AirPlatformAttack).ToList();
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13085</c> (Drone_War §14.6, DW-20) — <c>DroneStrike</c> in SEQUENCE: three FPVs ASSEMBLE on standoff points 250 m out on their own
+        /// bearings, ≥ 60° apart, the first on the stop's approach (the tank's rear quarter); assembled ⇒ ONE drone strikes (AirPlatformAttack on the tank),
+        /// the others wait; that drone spent and the tank stopped ⇒ the NEXT drone strikes (the finisher); the tank destroyed ⇒ Success.
+        /// ✅ Red-proofs (compiling mutants): every unsent drone sent at once in Stop ⇒ red; Assess never waits for the spent drone ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13085_ADroneStrike_AssemblesOnItsBearings_StopsTheTank_ThenFinishesIt()
+        {
+            var (s, tank) = DroneGroup(3);
+            s.Order("{\"Location\":[0,300,0]}", BehaviorNames.DroneStrike);
+            s.Tick(); s.Tick(); s.Tick();
+            var points = s.LastObjectives();
+            Assert.Equal(3, points.Count);
+            Assert.All(s.LastOrders().Values, o => Assert.Equal(BehaviorNames.AirPlatformMove, o.Intent));   // the aircraft's own move
+            var bearings = s.Members.Select(m => MathF.Atan2(points[m].Y - 300f, points[m].X)).ToArray();
+            foreach (var m in s.Members) Assert.Equal(250f, new Vector2(points[m].X, points[m].Y - 300f).Length(), 1);
+            for (int a = 0; a < 3; a++)
+                for (int b = a + 1; b < 3; b++)
+                {
+                    float d = MathF.Abs(bearings[a] - bearings[b]); if (d > MathF.PI) d = 2f * MathF.PI - d;
+                    Assert.True(d >= MathF.PI / 3f - 1e-3f, $"bearings {a},{b} {d * 180f / MathF.PI:F0}° apart");
+                }
+            Assert.Empty(StrikesIn(s, 0));
+            foreach (var m in s.Members) s.Teleport(m, points[m]);
+            int before = s.Orders.Count;
+            for (int t = 0; t < 3; t++) s.Tick();
+            var first = StrikesIn(s, before);
+            Assert.Single(first);                                                        // one stopper, the rest wait
+            var stopper = first[0].Entity;
+            s.Repo.DestroyEntity(stopper);                                               // it burst on the tank
+            s.Repo.SetComponent(tank, new SimVelocity());                                // and stopped it
+            before = s.Orders.Count;
+            for (int t = 0; t < 4; t++) s.Tick();
+            var second = StrikesIn(s, before);
+            Assert.Single(second);                                                       // the finisher
+            Assert.NotEqual(stopper, second[0].Entity);
+            s.Repo.SetComponent(tank, new Fdp.Toolkit.Combat.Components.Health { Current = 0f, Max = 1000f });
+            bool done = false; Fbt.NodeStatus result = default;
+            for (int t = 0; t < 4 && !done; t++) { s.Tick(); done = s.Finished(out result); }
+            Assert.True(done && result == Fbt.NodeStatus.Success, $"the tank destroyed ends the strike: {done} {result}");
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13085</c> — CONVERGE: assembled, ALL three strike at once from their bearings (it splits the defenders' fire, R-4420).
+        /// ✅ Red-proof (compiling mutant): converge read as sequence ⇒ one strike ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13085_AConvergingDroneStrike_SendsEveryDroneAtOnce()
+        {
+            var (s, _) = DroneGroup(3);
+            s.Order("{\"Location\":[0,300,0],\"Converge\":true}", BehaviorNames.DroneStrike);
+            s.Tick(); s.Tick(); s.Tick();
+            var points = s.LastObjectives();
+            foreach (var m in s.Members) s.Teleport(m, points[m]);
+            int before = s.Orders.Count;
+            for (int t = 0; t < 3; t++) s.Tick();
+            Assert.Equal(3, StrikesIn(s, before).Select(o => o.Entity).Distinct().Count());
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13089</c> (Drone_War §14.11 DW-30) — <c>SwarmDefendArea</c>: three autonomous FPVs LOITER on a ring over the area (half its radius,
+        /// spread 120° apart, at the loiter height); a hostile tank their cameras see inside it ⇒ ONE drone strikes (the strike play's own step), the rest
+        /// stay over the area; the tank destroyed ⇒ all back to the ring; a second tank ⇒ another drone strikes it. A tank OUTSIDE the area is ignored.
+        /// ✅ Red-proofs (compiling mutants): the area test dropped (a tank outside is struck) ⇒ red; never back to Loiter ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13089_ASwarm_LoitersOverItsArea_StrikesAHostileInside_ThenLoitersAgain()
+        {
+            var (s, tank) = DroneGroup(3);
+            s.Repo.GetComponentRW<SimTransform>(tank).Position = new Vector3(0f, 1000f, 0f);   // OUTSIDE the 300 m area at (0, 300)
+            foreach (var m in s.Members)
+            {
+                var mem = s.Repo.GetComponentRO<Fdp.Toolkit.Perception.Components.TargetMemory>(m);
+                unsafe { mem.PositionsY[0] = 1000f; }
+                s.Repo.SetComponent(m, mem);
+            }
+            s.Order("{\"Location\":[0,300,0],\"RadiusM\":300,\"HeightAgl\":80}", BehaviorNames.SwarmDefendArea);
+            s.Tick(); s.Tick(); s.Tick();
+            var ring = s.LastObjectives();
+            Assert.Equal(3, ring.Count);
+            foreach (var m in s.Members)
+            {
+                Assert.Equal(150f, new Vector2(ring[m].X, ring[m].Y - 300f).Length(), 1);
+                Assert.Equal(80f, ring[m].Z, 1);
+            }
+            for (int t = 0; t < 10; t++) s.Tick();
+            Assert.Empty(StrikesIn(s, 0));                                                   // the tank outside the area: ignored
+            // it drives in
+            s.Repo.GetComponentRW<SimTransform>(tank).Position = new Vector3(0f, 320f, 0f);
+            foreach (var m in s.Members)
+            {
+                var mem = s.Repo.GetComponentRO<Fdp.Toolkit.Perception.Components.TargetMemory>(m);
+                unsafe { mem.PositionsY[0] = 320f; }
+                s.Repo.SetComponent(m, mem);
+            }
+            int before = s.Orders.Count;
+            for (int t = 0; t < 3; t++) s.Tick();
+            var first = StrikesIn(s, before);
+            Assert.Single(first);
+            s.Repo.DestroyEntity(first[0].Entity);                                           // it burst on the tank
+            s.Repo.SetComponent(tank, new Fdp.Toolkit.Combat.Components.Health { Current = 0f, Max = 1000f });
+            before = s.Orders.Count;
+            for (int t = 0; t < 3; t++) s.Tick();
+            Assert.Empty(StrikesIn(s, before));
+            var back = s.Orders.Skip(before).Where(o => o.IntentId == BehaviorNames.AirPlatformMove).Select(o => o.Entity).Distinct().ToList();
+            Assert.Equal(2, back.Count);                                                     // the two left fly back over the area
+            // a second tank in the area
+            var tank2 = s.Repo.CreateEntity();
+            s.Repo.AddComponent(tank2, new SimTransform { Position = new Vector3(50f, 300f, 0f), Rotation = Quaternion.Identity });
+            s.Repo.AddComponent(tank2, new SimVelocity());
+            s.Repo.AddComponent(tank2, new Fdp.Toolkit.Combat.Components.Health { Current = 1000f, Max = 1000f });
+            s.Repo.AddComponent(tank2, new EntityInfo { ForceId = ForceId.Hostile });
+            s.Repo.AddComponent(tank2, new global::CarKinem.Core.VehicleParams { Class = global::CarKinem.Core.VehicleClass.Tank });
+            foreach (var m in s.Members)
+            {
+                if (!s.Repo.IsAlive(m)) continue;
+                var mem = new Fdp.Toolkit.Perception.Components.TargetMemory();
+                unsafe { mem.EntityIds[0] = (long)tank2.PackedValue; mem.PositionsX[0] = 50f; mem.PositionsY[0] = 300f; mem.Freshness[0] = 1f; }
+                mem.Count = 1;
+                s.Repo.SetComponent(m, mem);
+            }
+            before = s.Orders.Count;
+            for (int t = 0; t < 3; t++) s.Tick();
+            var second = StrikesIn(s, before);
+            Assert.Single(second);
+            Assert.NotEqual(first[0].Entity, second[0].Entity);
         }
 
         /// <summary>

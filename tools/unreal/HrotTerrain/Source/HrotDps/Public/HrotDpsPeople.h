@@ -45,7 +45,16 @@ namespace HrotDpsPeople
 		double Now = 0;               // sim s
 		float Speed = 0;              // m/s over the ground
 		EGait LastGait = EGait::Idle; // the gait shown last frame (hysteresis)
+		// U-42 (DD-045): the crossing he is on - PersonState.LinkKind (0 Walk = none, 2 Climb, 5 Ladder; any other = not animated), its ends
+		// (sim frame), start (sim s) and length; HROT moves his body along it, the look takes the pose and the clip from it
+		uint8 LinkKind = 0;
+		FVector3d LinkFrom = FVector3d::ZeroVector, LinkTo = FVector3d::ZeroVector;
+		double LinkStart = 0;
+		float LinkDuration = 0;
+		// U-43 (DD-045 §10): HROT's StanceStatus.Swimming - deeper than 1.2 m; his position is his HEAD on the water's surface
+		bool bSwimming = false;
 	};
+	inline constexpr uint8 LinkClimb = 2, LinkLadder = 5, LinkOverSide = 8;
 
 	struct FLook
 	{
@@ -60,6 +69,9 @@ namespace HrotDpsPeople
 		uint8 Stance = Standing; // the stance drawn (the transition's target once it has begun)
 		bool bTransition = false;// inside a stated stance transition
 		double TransitionLeft = 0; // its seconds still to run
+		bool bSwimming = false;  // U-43: in the water - his head at the entity's z (the body hangs below)
+		bool bCrossing = false;  // U-42: on a ladder / over a lip — CrossProgress 0..1 of HROT's crossing
+		float CrossProgress = 0;
 	};
 
 	HROTDPS_API EGait GaitOf(float Speed, EGait Last);

@@ -125,6 +125,129 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐ <c>CE-13085</c> (DW-22, DW-28) — a drone POST answers a <c>Strike</c> (<c>CulturalFeatureStrike</c>): ONE strike group of FPVs, as many as its pilot
+        /// seats (3 when its control model states none) and no more than its stock — 6 FPVs ⇒ two strikes of 3, the third finds none and fails.
+        /// 🔴 Red-proof (compiling mutant): the seat cap dropped (the whole stock) ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13085_APostAnswersAStrike_WithOneGroupOfAsManyFpvsAsItsSeats()
+        {
+            var post = Post();
+            var a = new Hrot.AI.Behaviors.Brains.DroneHqStrikeBehavior.HqStrikeState { Location = new Vector3(400f, 300f, 0f) };
+            Assert.Equal(Fbt.NodeStatus.Success, Hrot.AI.Behaviors.Brains.DroneHqStrikeBehavior.Strike(ref a, post, _w));
+            Assert.Equal(3, DroneStocks.CountOf(Stock(post), Fpv));
+            var asked = Asked();
+            Assert.Equal(4, asked.Length);                                                      // the group and its 3 FPVs
+            Assert.Equal(3, asked.Count(r => (long)r.TkbType == Fpv));
+            Assert.Equal(Fbt.NodeStatus.Success, Hrot.AI.Behaviors.Brains.DroneHqStrikeBehavior.Strike(ref a, post, _w));   // asked once: no second group
+            Assert.Empty(Asked());
+            var b = new Hrot.AI.Behaviors.Brains.DroneHqStrikeBehavior.HqStrikeState { Location = new Vector3(0f, 300f, 0f) };
+            Assert.Equal(Fbt.NodeStatus.Success, Hrot.AI.Behaviors.Brains.DroneHqStrikeBehavior.Strike(ref b, post, _w));
+            Assert.Equal(0, DroneStocks.CountOf(Stock(post), Fpv));
+            var c = new Hrot.AI.Behaviors.Brains.DroneHqStrikeBehavior.HqStrikeState { Location = new Vector3(0f, 300f, 0f) };
+            Assert.Equal(Fbt.NodeStatus.Failure, Hrot.AI.Behaviors.Brains.DroneHqStrikeBehavior.Strike(ref c, post, _w));   // none left
+        }
+
+        /// <summary>A drone naming <paramref name="post"/> (its <c>DroneHqLink</c>), in the air when <paramref name="airborne"/>.</summary>
+        private Entity DroneOf(Entity post, bool airborne)
+        {
+            var d = _w.CreateEntity();
+            _w.AddComponent(d, new SimTransform { Position = new Vector3(120f, 100f, airborne ? 50f : 0f), Rotation = Quaternion.Identity });
+            _w.AddComponent(d, new TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)Fpv });
+            _w.AddComponent(d, new DroneHqLink { Hq = new Fdp.Toolkit.Replication.EntityLink(new Fdp.Toolkit.Replication.EntityRef(_w.GetComponentRO<NetworkIdentity>(post).Value)) });
+            _w.AddComponent(d, new FlightState { Airborne = airborne ? (byte)1 : (byte)0 });
+            _w.AddComponent(d, new Health { Current = 10f, Max = 10f });
+            return d;
+        }
+
+        /// <summary>The post's type carries a control model (<c>Gen.DroneControl</c>) with <paramref name="seats"/> and <paramref name="lost"/>.</summary>
+        private void PostControl(Entity post, int seats, Fdp.Toolkit.Tkb.Domain.DroneLinkLossPolicy lost)
+        {
+            const long PostType = 9465;
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            var t = new Fdp.Interfaces.TkbTemplate("test post 3", PostType);
+            t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.DroneControlDto { Seats = seats, OnLinkLost = lost, LastTask = 30f });
+            db.Register(t);
+            _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+            _w.AddComponent(post, new TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)PostType });
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13086</c> (DW-22) — the SEATS count drones in the AIR across all the post's groups: 3 seats, 2 of its drones already flying (a third on the
+        /// ground does not count) ⇒ a strike asks ONE FPV; all 3 flying ⇒ none. 🔴 Red-proof (compiling mutant): the airborne count dropped ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13086_ThePostsSeats_CountItsDronesInTheAirAcrossGroups()
+        {
+            var post = Post();
+            PostControl(post, 3, Fdp.Toolkit.Tkb.Domain.DroneLinkLossPolicy.Failsafe);
+            DroneOf(post, airborne: true); DroneOf(post, airborne: true); DroneOf(post, airborne: false);
+            Assert.Equal(2, Hrot.AI.Behaviors.Brains.DroneHqStrikeBehavior.Airborne(_w, post));
+            var a = new Hrot.AI.Behaviors.Brains.DroneHqStrikeBehavior.HqStrikeState { Location = new Vector3(400f, 300f, 0f) };
+            Assert.Equal(Fbt.NodeStatus.Success, Hrot.AI.Behaviors.Brains.DroneHqStrikeBehavior.Strike(ref a, post, _w));
+            Assert.Equal(1, Asked().Count(r => (long)r.TkbType == Fpv));
+            DroneOf(post, airborne: true);
+            var b = new Hrot.AI.Behaviors.Brains.DroneHqStrikeBehavior.HqStrikeState { Location = new Vector3(400f, 300f, 0f) };
+            Assert.Equal(Fbt.NodeStatus.Failure, Hrot.AI.Behaviors.Brains.DroneHqStrikeBehavior.Strike(ref b, post, _w));   // every seat is flying
+            Assert.Empty(Asked());
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13086</c> (DW-23, DW-25) — THE link-loss rule, by the control model: <b>Failsafe</b> (piloted) ⇒ Hold, then Down after its 5 s; <b>LastTaskThenHome</b>
+        /// (supervised) ⇒ Fly for its 30 s, then Home; <b>Continue</b> (autonomous) ⇒ Fly; the link back ⇒ Fly and the clock reset; a drone naming NO station (an
+        /// authored drone of an older scenario) ⇒ Fly. 🔴 Red-proof (compiling mutant): the policy ignored (always the failsafe) ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13086_TheLinkLossRule_FollowsTheControlModel()
+        {
+            if (!_w.IsComponentTypeRegistered<RadioLink>()) _w.RegisterComponent<RadioLink>();
+            var post = Post();
+            var drone = DroneOf(post, airborne: true);
+            _w.AddComponent(drone, new RadioLink { Lost = 1 });
+            SimInstant since = default;
+            Assert.Equal(Hrot.AI.Behaviors.Brains.DroneLinkAction.Hold, Hrot.AI.Behaviors.Brains.DroneLinkPolicy.Decide(_w, drone, ref since, 10.0));
+            Assert.Equal(Hrot.AI.Behaviors.Brains.DroneLinkAction.Hold, Hrot.AI.Behaviors.Brains.DroneLinkPolicy.Decide(_w, drone, ref since, 14.0));
+            Assert.Equal(Hrot.AI.Behaviors.Brains.DroneLinkAction.Down, Hrot.AI.Behaviors.Brains.DroneLinkPolicy.Decide(_w, drone, ref since, 15.1));
+            _w.SetComponent(drone, new RadioLink { Lost = 0, Quality = 1f });
+            Assert.Equal(Hrot.AI.Behaviors.Brains.DroneLinkAction.Fly, Hrot.AI.Behaviors.Brains.DroneLinkPolicy.Decide(_w, drone, ref since, 16.0));
+            Assert.Equal(0d, (double)since);
+            PostControl(post, 0, Fdp.Toolkit.Tkb.Domain.DroneLinkLossPolicy.LastTaskThenHome);
+            _w.SetComponent(drone, new RadioLink { Lost = 1 });
+            Assert.Equal(Hrot.AI.Behaviors.Brains.DroneLinkAction.Fly, Hrot.AI.Behaviors.Brains.DroneLinkPolicy.Decide(_w, drone, ref since, 20.0));
+            Assert.Equal(Hrot.AI.Behaviors.Brains.DroneLinkAction.Fly, Hrot.AI.Behaviors.Brains.DroneLinkPolicy.Decide(_w, drone, ref since, 49.0));
+            Assert.Equal(Hrot.AI.Behaviors.Brains.DroneLinkAction.Home, Hrot.AI.Behaviors.Brains.DroneLinkPolicy.Decide(_w, drone, ref since, 50.5));
+            var db = (Fdp.Toolkit.Tkb.TkbDatabase)_w.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>();
+            db.TryGetByType(9465, out var t);
+            t!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.DroneControlDto { OnLinkLost = Fdp.Toolkit.Tkb.Domain.DroneLinkLossPolicy.Continue });
+            Assert.Equal(Hrot.AI.Behaviors.Brains.DroneLinkAction.Fly, Hrot.AI.Behaviors.Brains.DroneLinkPolicy.Decide(_w, drone, ref since, 200.0));
+            var authored = _w.CreateEntity();
+            _w.AddComponent(authored, new RadioLink { Lost = 1 });
+            SimInstant s2 = default;
+            Assert.Equal(Hrot.AI.Behaviors.Brains.DroneLinkAction.Fly, Hrot.AI.Behaviors.Brains.DroneLinkPolicy.Decide(_w, authored, ref s2, 100.0));
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13089</c> (DW-30 / DW-31) — a LAUNCHER launches its whole FPV stock as ONE swarm group running <c>SwarmDefendArea</c>: 6 FPVs ⇒ one group,
+        /// 6 drones, the stock 0; asked once; a second launch with nothing left fails. 🔴 Red-proof (compiling mutant): a partial launch ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13089_ALauncher_LaunchesItsWholeFpvStockAsOneSwarm()
+        {
+            var post = Post();
+            var a = new Hrot.AI.Behaviors.Brains.DroneLaunchSwarmBehavior.LaunchState { Location = new Vector3(1000f, 0f, 0f), RadiusM = 300f };
+            Assert.Equal(Fbt.NodeStatus.Success, Hrot.AI.Behaviors.Brains.DroneLaunchSwarmBehavior.Launch(ref a, post, _w));
+            Assert.Equal(0, DroneStocks.CountOf(Stock(post), Fpv));
+            Assert.Equal(2, DroneStocks.CountOf(Stock(post), Recon));                       // only the FPVs
+            var asked = Asked();
+            Assert.Equal(7, asked.Length);
+            Assert.Equal(6, asked.Count(r => (long)r.TkbType == Fpv));
+            Assert.Equal(Fbt.NodeStatus.Success, Hrot.AI.Behaviors.Brains.DroneLaunchSwarmBehavior.Launch(ref a, post, _w));   // asked once
+            Assert.Empty(Asked());
+            var b = new Hrot.AI.Behaviors.Brains.DroneLaunchSwarmBehavior.LaunchState { Location = new Vector3(1000f, 0f, 0f), RadiusM = 300f };
+            Assert.Equal(Fbt.NodeStatus.Failure, Hrot.AI.Behaviors.Brains.DroneLaunchSwarmBehavior.Launch(ref b, post, _w));
+        }
+
+        /// <summary>
         /// ⭐⭐ DW-28 — TWO requests ⇒ TWO groups at once: nothing is assigned while they do not exist here; once they do, each group gets ITS drones (and only its) and its
         /// play, and the wait is over. 🔴 Red-proof: assigning without waiting for every drone ⇒ red.
         /// </summary>

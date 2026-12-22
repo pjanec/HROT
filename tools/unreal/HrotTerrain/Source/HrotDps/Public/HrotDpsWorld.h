@@ -208,6 +208,8 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "HROT|DPS") class UHrotFelledTrees* Trees();
 	/** U-21: the drawn ground's change at an Unreal location (cm) - a trace against the Landscape's collision adds it */
 	float GroundChangeCmAt(const FVector& Unreal) const;
+	/** U-46: the DRAWN ground under an Unreal point (cm): the landscape's collision plus the scenario's reshaping (a trench); false off the landscape */
+	bool DrawnGroundCm(const FVector& Unreal, double& OutZ) const;
 	/** U-18t — show a terrain by NAME without a station (a preview; the packaged client's -HrotIgTerrain=<name>): resolve it like a Session's
 	 *  (mounting its package) and open its level unless it is this one. "" = done or already here, else why not */
 	UFUNCTION(BlueprintCallable, Category = "HROT|DPS") FString ShowTerrain(const FString& Terrain);
@@ -328,6 +330,22 @@ private:
 		bool bObstacle = false;
 		FVector ObstacleSize = FVector::ZeroVector;
 		uint8 ObstacleShownDamage = 255;
+		// U-41 (DD-045): a PLACED LADDER's ends as HROT found them (Obstacle.LadderLinked / LadderFoot / LadderTop; never re-derived, R-157)
+		// U-39 (HROT CE-13094): opening 0's motion (VehicleLook.Openings - the landing craft's RAMP): progress = lerp(1 - target, target,
+		// clamp((t - ChangedAt) / Seconds)) (HROT's VehicleOpenings.Progress); drives the kit's hinged parts (AHrotVehicle::SetOpen)
+		// U-42: a crossing's body kept on HROT's ground (the clip's lowest bone eased onto his feet point) - the leader mesh's own offset and the lift
+		bool bLeaderBase = false; FVector LeaderBase = FVector::ZeroVector; float CrossDrop = 0.f;
+		double SeatHipZ = TNumericLimits<double>::Lowest();
+		// U-46: a climb OUT of a trench drawn at the trench wall, not along HROT's straight line - the actor's offset from HROT's pose (world cm),
+		// and the lip measured once per crossing (keyed by its LinkStart): the anchor where he stands facing the wall, the lip, the drawn heights
+		FVector CrossShift = FVector::ZeroVector;
+		double LipFor = -1.0; FVector LipAnchor = FVector::ZeroVector; FVector LipDir = FVector::ForwardVector; double LipTopZ = 0.0;
+		FVector LastTrenchAt = FVector::ZeroVector;   // U-46: where the climb last drew his feet - held while the clip's pose still shows (the anim lags the actor)
+		double LipEnd = -1.0;   // U-46: when the measured climb ends (sim s) - the 1.5 s after it are logged (live: "teleports few meters above and then falls")
+		float SwimPitch = 0.f;   // U-43: a swimmer's body tilted head-up (deg) - a soldier in kit swims head up, legs low   // U-43: where his hips were drawn on his last seat (world cm) - over a boat's side he starts from there
+		bool bHasOpening0 = false; float Open0Target = 0.f, Open0Seconds = 0.f, Open0Shown = -1.f; double Open0ChangedAt = 0;
+		bool bLadderLinked = false;
+		FVector3d LadderFoot = FVector3d::ZeroVector, LadderTop = FVector3d::ZeroVector;
 		// U-18h — an animal: Animal's state, its flock's birds
 		bool bAnimal = false, bHasAnimal = false, bDangerous = false, bAirborne = false;
 		uint8 AnimalMode = 0, FlockMode = 0, Family = 0;
@@ -453,6 +471,12 @@ private:
 	bool bGizmosDirty = false;
 	/** the camera the lines' widths were built for (px -> cm depends on distance and FOV): rebuilt when it moves > 10 % of the nearest line's distance, or the FOV / viewport changes > 15 % */
 	FVector GizmoBuiltFwd = FVector::ForwardVector;   // the ribbons face the camera: rebuilt when it turns > 2 deg
+	// U-44 (user: "a wake behind a moving floating object in the water? ship, soldier"): the foam behind a moving boat or swimmer - look only
+	struct FWake { TWeakObjectPtr<class UProceduralMeshComponent> Mesh; TWeakObjectPtr<class UMaterialInstanceDynamic> Mid; float Strength = 0.f; float HalfLenCm = -1.f; double StillZ = TNumericLimits<double>::Lowest(); };
+	TMap<int32, FWake> Wakes;
+	TWeakObjectPtr<AActor> WakeHolder;
+	void TickWakes(double SimNow, float Dt);
+	bool IsBoat(const FEnt& E) const;
 	TWeakObjectPtr<class UProceduralMeshComponent> GizmoMesh;   // the thick anti-aliased lines: one camera-facing ribbon quad per segment (M_HrotGizmoLine)
 	TArray<FVector> GizVerts, GizNormals; TArray<int32> GizTris; TArray<FVector2D> GizUv; TArray<FColor> GizCols;   // reused, never shrunk (R-2084)
 	int32 GizSectionVerts = -1;
@@ -508,7 +532,8 @@ private:
 	struct FPanelIn { FVector2d A, B; float Base = 0, Top = 0, Thickness = 0; FString Material; int32 OpeningsFirst = 0, OpeningsCount = 0; };
 	struct FOpeningIn { uint8 Kind = 0; float At = 0, Width = 0, Sill = 0, Head = 0; bool bGlazed = false; };
 	struct FWalkIn { uint8 Kind = 0; int32 VerticesFirst = 0, VerticesCount = 0, TrianglesFirst = 0, TrianglesCount = 0; };
-	struct FBuildingIn { FString Label; TArray<FPanelIn> Panels; TArray<FOpeningIn> Openings; TArray<FWalkIn> Walkables; TArray<FVector3d> Vertices; TArray<int32> Triangles; };
+	struct FLadderIn { FVector3d Foot = FVector3d::ZeroVector; double TopZ = 0, FacingX = 0, FacingY = 0; };   // U-41 (DD-045): BuildingPanels.Ladders
+	struct FBuildingIn { FString Label; TArray<FPanelIn> Panels; TArray<FOpeningIn> Openings; TArray<FWalkIn> Walkables; TArray<FVector3d> Vertices; TArray<int32> Triangles; TArray<FLadderIn> Ladders; };
 	TMap<FString, FBuildingIn> BuildingPanels;
 	double PartsChangedAt = -1.0;
 	TWeakObjectPtr<AActor> PartsActor;
@@ -623,6 +648,12 @@ private:
 	TMap<int32, FCloud> Clouds;
 	void OnCloud(const FHrotDpsSample& S);
 	void TickClouds(double SimNow, float Dt);
+	/** U-40 (DD-045): HROT's sea state at the camera -> the water material's three wave trains (MPC_HrotWaves), each frame; the phase is folded
+	 *  here in double (HrotWaves::GpuTrains), so the GPU never sees a large time */
+	void TickWaves(double SimNow);
+	/** U-39: each kit vehicle's hinged parts (a ramp) follow its opening 0 (VehicleLook.Openings) */
+	void TickOpenings(double SimNow);
+	FString WavesShown;
 	bool NearestMountedGunTip(const FVector& Around, AActor* Prefer, FVector& OutTip, FVector& OutDir) const;
 	UPROPERTY(Transient) TObjectPtr<class UHrotBuildingDamage> BuildingDamage;
 	UPROPERTY(Transient) TObjectPtr<class UHrotGroundChange> GroundChange;   // U-21

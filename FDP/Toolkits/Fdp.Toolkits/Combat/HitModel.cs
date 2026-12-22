@@ -53,7 +53,7 @@ namespace Fdp.Toolkit.Combat
             float sigma = mils / 1000f;
 
             var body = BodyOf(repo, shooter);   // ⭐ WS-3 — a station / carried weapon system shakes with its carrier
-            if (IsMoving(repo, body))
+            if (IsMoving(repo, body) && !MadeToFireOnTheMove(mount))
                 sigma *= MovingFactor;
             if (repo.HasComponent<UnderFire>(body) && now - repo.GetComponentRO<UnderFire>(body).LastTime < UnderFireSeconds)
                 sigma *= UnderFireFactor;
@@ -64,6 +64,15 @@ namespace Fdp.Toolkit.Combat
             sigma *= Fdp.Toolkit.Behavior.Components.ProficiencyOf.SpreadFactor(repo, body);
             return sigma;
         }
+
+        /// <summary>
+        /// ⭐ <c>CE-2597</c> (user, `2026-12-21`: <i>"remove the moving-factor doubling for the rocket pod"</i>) — a ROCKET mount marked to fire
+        /// on the move (<see cref="CombatTkb.FiresOnTheMove"/>: an aircraft's pod) is made to be fired from a moving carrier: its rated spread
+        /// already IS its spread in flight, so <see cref="MovingFactor"/> (a man firing as he walks) is not applied. 📐 The Apache's Hydra pod
+        /// (10 mils) fired at 20 because the helicopter was moving.
+        /// </summary>
+        public static bool MadeToFireOnTheMove(WeaponMountDto? mount)
+            => mount != null && mount.Category == WeaponCategory.Rocket && CombatTkb.FiresOnTheMove(mount);
 
         /// <summary>
         /// ⭐ Weapon systems WS-3 (DESIGN_Weapon_Systems §6) — the body a round's spread is judged on: for a WEAPON SYSTEM aboard a host (an

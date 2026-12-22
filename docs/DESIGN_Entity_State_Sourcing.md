@@ -96,6 +96,17 @@ loaded equally by all nodes needing them. Their saving to the scenario is an err
 at runtime**. A design that reads the scenario on the receiver works for scenario load and fails for every
 other spawn.
 
+### 3.0 ✅ AS-BUILT — **ruling ② enforced for the derived set, on save AND on load** *(`CE-168`, behaviors, `2026-12-21`)*
+
+🔒 User, `2026-12-21`: *"In scenario, we certainly doesn't want to save derived data."*
+
+| piece | as built |
+|---|---|
+| ⭐ not saved | `[DataPolicy(NoScenario)]` on the type-derived `PerceptionReceptor`, `PhysicsCollider`, `VisualData` and the runtime `TargetMemory`, `NavState`, `VehicleState`, `NavigationIntent` (with `VehicleParams`, CE-113) — the save already intersects with `GetSaveableMask()` |
+| ⭐⭐ ignored on LOAD | `ScenarioSerializer.Deserialize` / `DeserializeWith` skip a component that is not scenario-saveable (`NotScenarioState`): ~250–320 old files carry these blocks, and NetworkSpawningSystem applies `InitialComponents` AFTER the translators, so a fossil used to WIN (📐 CE-2596's men frozen upright, CE-167's `MaxSpeedRev` 8 vs 12, hill-attack's 100 m vision). ⛔ No file is rewritten: a block vanishes on the file's next save |
+| ⭐ kept (authored) | `Health` (a damaged start, `Health.Current`), `WeaponState` (an authored ammo count), `SimVelocity` (`[PerInstanceValue]`, a spawn velocity), `ActorCapabilityState` (move / shoot / interact may be authored; its BODY flags are always the type's — CE-2596: `BehaviorTkbTranslator.BodyCapabilities` OR'd in by `CreateEntityRequestSystem`) |
+| ⏳ not done | a field-level split of `Health` / `WeaponState` (their type constants, e.g. `Health.Max`, still travel in the file) |
+
 ### 3.1 ✅ AS-BUILT — **ruling ④ satisfied: the TKB can now express a Tank** *(`CE-113`, `2026-08-28`)*
 
 ⚠⚠ **The build deviated from the plan in four ways, each measured. This section is the truth; the plan's

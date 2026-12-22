@@ -125,6 +125,14 @@ namespace Fdp.Toolkit.Tkb.Domain
         public float FixedConeDeg { get; init; }
 
         /// <summary>
+        /// ⭐ <c>CE-2597</c> (user, `2026-12-21`: <i>"turn the rockets pods down a bit (and the aiming cross … adjusted accordingly)"</i>) — how far
+        /// BELOW the body's nose a FIXED mount points, degrees (a helicopter's rocket pylons): the <see cref="FixedConeDeg"/> cone is measured round
+        /// this line, and a round fired outside it flies along it. <b>0 = along the nose</b>, as before.
+        /// </summary>
+        [EditUnit("deg")]
+        public float BoreDownDeg { get; init; }
+
+        /// <summary>
         /// ⭐ Indirect fire IF-1 (I2, IF-C; docs/designs/indirect-fire/DESIGN_Indirect_Fire.md §3.3) — which arcs an INDIRECT round from this
         /// mount may fly: a mortar <see cref="IndirectArc.HighOnly"/>, a howitzer <see cref="IndirectArc.Both"/>. <b><see cref="IndirectArc.Unset"/>
         /// = today's rule</b> (<c>ThrowArc</c>: a launcher high, a throw low unless masked) and no fire solution — a hand throw and every mount

@@ -34,6 +34,23 @@ ROLES = {
     "Dying": "RTG_Dying.*", "Transition.CrouchToProne": "RTG_Crouch_To_Prone.*",
     "Phone": "RTG_Talking_On_Phone.*", "Gesture.Wave": "RTG_Waving.*", "Gesture.Throw": "RTG_Throw.*",
     "Action.Fire": "MM_Rifle_Fire", "Hit.Front": "MM_HitReact_Front_Hvy_01",   # U-18e: the kick (an ADDITIVE clip) and the flinch
+    # U-42 (DD-045): the user's Mixamo climbs, picked from the contact sheet (animlab --only climb-*): up / down a ladder (down = reversed);
+    # OUT of a trench = "Climbing (2)" - leaning onto the hands and swinging a leg over (user: "crawl over the rim ... ideal for climbing out of
+    # trenches and holes"); IN = "Climbing Down" - lowered from a crouch on the lip; the SLIDE = "Climbing Down (1)" - the body stretched out
+    # flat (user: "sliding down good for going down steep hills": no HROT state for it yet)
+    "Cross.Ladder": "RTG_Climbing_Ladder_mixamo.*", "Cross.ClimbOut": "RTG_Climbing_2_mixamo.*", "Cross.ClimbIn": "RTG_Climbing_Down_mixamo.*",
+    "Cross.Slide": "RTG_Climbing_Down_1_mixamo.*",
+    # U-46 (user 2026-12-22: "play step out of a trench.fbx ... it ends just before the crawling over the lip, where it could blend into the prone
+    # posture on the top"): the climb OUT of a trench - feet on the wall, hands on the lip, pulling up to the rim
+    "Cross.TrenchOut": "RTG_Step_Out_Of_Trench.*",
+    # U-46 (user 2026-12-22: "took the animation from frame 46 ... raised hands to shoulder level ... the final left-leg-up-over-the-rim ... for the
+    # last phase of up climbing on the ladder when almost on the top"): the leg over the rim - it ends with the standing foot still below
+    "Cross.RimStep": "RTG_Step_Over_The_Rim.*",
+    # U-46 (user 2026-12-22: "final-phase-of-climb-up-over-rim-to-crouch.fbx is even better - ends up in crouch which looks realistic - might be
+    # used for the trench climb"): up over the rim and into a crouch on the top
+    "Cross.RimCrouch": "RTG_Rim_To_Crouch.*",
+    # U-43: swimming (HROT DESIGN_Water_And_Boats §5 - not on the wire yet): moving, and treading water in place
+    "Swim.Move": "RTG_Swimming.*", "Swim.Tread": "RTG_Treading_Water.*",
 }
 
 

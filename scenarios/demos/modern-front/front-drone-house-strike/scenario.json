@@ -1,0 +1,205 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "bt-range",
+  "description": "What: CE-13078 (DW-18, Drone_War \u00a713) - a Blue FPV (403, fibre, armed) 17 m north of House A (bt-range, house-2f at (100,100), 10 x 8 m: ground WEST room x 100-105, EAST room x 105-110 with the stair, the inner 'hall' door at (105,106.15) open; the UPPER storey one room; the front door (103.75,100) LOCKED, the back door (107.85,108) open, every window glazed) is ordered DroneClearBuilding on the house; its post stands 40 m off; a Blue rifleman waits outside 10 m from the drone. A Hostile rifleman holds the back (west) room on the ground floor. The FPV flies in by the back door, looks, finds him through the hall door and flies at him indoors - the impact arm bursts it on him. Judge: (1) it enters by the back door; (2) it bursts in the west room, on the enemy; (3) the enemy is down; (4) the Blue rifleman is unhurt. Check: scripts/scenario-regression.sh front-drone-house-strike"
+ },
+ "entities": {
+  "f1308020-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     130,
+     140,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8828
+   },
+   "EntityInfo": {
+    "Name": "Drone Team Post",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 800,
+    "Max": 800
+   }
+  },
+  "f1308020-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     108,
+     125,
+     15
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 403
+   },
+   "EntityInfo": {
+    "Name": "Drone",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "DroneHqLink": {
+    "Hq": "f1308020-0000-4000-8000-000000000001"
+   },
+   "Behavior": {
+    "Name": "DroneClearBuilding",
+    "Params": {
+     "Location": [
+      105,
+      104,
+      0
+     ]
+    },
+    "Origin": "Superior"
+   }
+  },
+  "f1308020-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     102,
+     106,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Enemy",
+    "ForceId": "Hostile"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Sop": {
+    "Name": "InertSop",
+    "Params": {},
+    "Origin": "Superior"
+   },
+   "Roe": {
+    "Fire": "FireAtWill",
+    "Reactions": "StayOnTask",
+    "SetBy": "Operator",
+    "ForceLevel": "Lethal"
+   },
+   "Proficiency": "Militia",
+   "Behavior": {
+    "Name": "CombatPosture",
+    "Params": {
+     "Advance": {
+      "Objective": [
+       102,
+       106,
+       0
+      ],
+      "ArrivalRadius": 1
+     },
+     "Stay": true,
+     "Post": {
+      "Point": [
+       102,
+       106,
+       0
+      ],
+      "Radius": 2.0
+     }
+    },
+    "Origin": "Superior"
+   }
+  },
+  "f1308020-0000-4000-8000-000000000004": {
+   "SimTransform": {
+    "Position": [
+     118,
+     126,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Blue Rifleman",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Roe": {
+    "Fire": "FireAtWill",
+    "Reactions": "StayOnTask",
+    "SetBy": "Operator",
+    "ForceLevel": "Lethal"
+   },
+   "Behavior": {
+    "Name": "CombatPosture",
+    "Params": {
+     "Advance": {
+      "Objective": [
+       118,
+       126,
+       0
+      ],
+      "ArrivalRadius": 1
+     },
+     "Stay": true,
+     "Post": {
+      "Point": [
+       118,
+       126,
+       0
+      ],
+      "Radius": 2.0
+     }
+    },
+    "Origin": "Superior"
+   }
+  }
+ }
+}

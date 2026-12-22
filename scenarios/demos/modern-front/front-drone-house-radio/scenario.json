@@ -1,0 +1,153 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "bt-range",
+  "description": "What: CE-13080 (DW-17, Drone_War \u00a713.9b) - front-drone-house-look with every drone RADIO-guided (World.FibreOpticShare.Share = 0) and its post 4.7 km south, near the edge of the recon drone's 5 km radio: in the open the link holds (quality ~0.28), but a wall panel between the drone and the post costs 0.34 (RadioLinkSystem). The drone flies at the house; once a wall stands between it and the post its link is lost and it comes down where it is (the failsafe). Its fibre twin, front-drone-house-look, completes the look. Judge: (1) the link holds in the open at the start; (2) the link is lost at the house; (3) it never reaches the upper room; (4) it ends on the ground at the house. Check: scripts/scenario-regression.sh front-drone-house-radio",
+  "World": {
+   "FibreOpticShare": {
+    "Share": 0
+   }
+  }
+ },
+ "entities": {
+  "f1308030-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     105,
+     -4596,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8828
+   },
+   "EntityInfo": {
+    "Name": "Drone Team Post",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 800,
+    "Max": 800
+   }
+  },
+  "f1308030-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     108,
+     125,
+     15
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 407
+   },
+   "EntityInfo": {
+    "Name": "Drone",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "DroneHqLink": {
+    "Hq": "f1308030-0000-4000-8000-000000000001"
+   },
+   "Behavior": {
+    "Name": "DroneClearBuilding",
+    "Params": {
+     "Location": [
+      105,
+      104,
+      0
+     ],
+     "LookOnly": true
+    },
+    "Origin": "Superior"
+   }
+  },
+  "f1308030-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     103,
+     104,
+     3
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Enemy",
+    "ForceId": "Hostile"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Sop": {
+    "Name": "InertSop",
+    "Params": {},
+    "Origin": "Superior"
+   },
+   "Roe": {
+    "Fire": "FireAtWill",
+    "Reactions": "StayOnTask",
+    "SetBy": "Operator",
+    "ForceLevel": "Lethal"
+   },
+   "Proficiency": "Militia",
+   "Behavior": {
+    "Name": "CombatPosture",
+    "Params": {
+     "Advance": {
+      "Objective": [
+       103,
+       104,
+       3
+      ],
+      "ArrivalRadius": 1
+     },
+     "Stay": true,
+     "Post": {
+      "Point": [
+       103,
+       104,
+       3
+      ],
+      "Radius": 2.0
+     }
+    },
+    "Origin": "Superior"
+   }
+  }
+ }
+}

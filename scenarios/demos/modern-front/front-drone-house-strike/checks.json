@@ -1,0 +1,67 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 CE-13080 (docs/designs/modern-front/DESIGN_Drone_War_Behaviours.md \u00a713.7): the drone in a house, DroneClearBuilding (CE-13078). Its link station is a drone-team post (DroneHqLink): a drone with no station has no link (CE-13077).",
+ "runFor": 120,
+ "golden": false,
+ "expect": [
+  {
+   "name": "it enters by the open back door (the front is locked, the windows glazed)",
+   "on": "near",
+   "who": "Drone",
+   "point": [
+    107.85,
+    108.3,
+    1.5
+   ],
+   "within": 1.5,
+   "dz": 1.5
+  },
+  {
+   "name": "(2) it bursts in the west room (west of the inner wall)",
+   "on": "blast",
+   "by": "Drone",
+   "where": {
+    "burst.0": [
+     "<",
+     105.2
+    ],
+    "burst.1": [
+     ">",
+     99.8
+    ]
+   }
+  },
+  {
+   "name": "(2) ... inside the house (north edge)",
+   "on": "blast",
+   "by": "Drone",
+   "where": {
+    "burst.0": [
+     ">",
+     99.8
+    ],
+    "burst.1": [
+     "<",
+     108.2
+    ]
+   }
+  },
+  {
+   "name": "(3) the enemy is down (health under 30 %)",
+   "on": "field",
+   "who": "Enemy",
+   "path": "Health.Current",
+   "op": "<",
+   "value": 30,
+   "atEnd": true
+  },
+  {
+   "name": "(4) the Blue rifleman outside is unhurt",
+   "on": "field",
+   "who": "Blue Rifleman",
+   "path": "Health.Current",
+   "op": "==",
+   "value": 100,
+   "atEnd": true
+  }
+ ]
+}

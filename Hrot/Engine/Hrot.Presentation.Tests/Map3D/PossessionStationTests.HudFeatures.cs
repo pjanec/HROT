@@ -1,3 +1,4 @@
+using System;
 using System.Numerics;
 using Fdp.Core;
 using Fdp.ModuleHost;
@@ -95,5 +96,39 @@ public sealed partial class PossessionStationTests
         var (station, _, _, _, _) = KilledSetup(null, out var owner);
         using (owner)
             foreach (var id in HudFeatures.All) Assert.True(station.HudOn(id), id);
+    }
+
+    /// <summary>
+    /// ⭐ <c>CE-2597</c> (user, `2026-12-21`: <i>"turn the rockets pods down a bit (and the aiming cross shown when rockets weapon is selected needs to be
+    /// adjusted accordingly)"</i>) — with a FIXED pod selected the ring shows where its rockets go: ON the crosshair's point while it is inside the pod's
+    /// cone (now round a line 6° below the nose, so 10° below the level nose is in reach), else along the lowered bore — never nothing, as before.
+    /// ✅ Red-proof (mutant): the fixed-mount branch removed ⇒ null ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE2597_ARocketPodsRing_ShowsWhereItsRocketsGo_AlongTheLoweredBore()
+    {
+        var (w, unit, _) = World();
+        using (w)
+        {
+            w.RegisterComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>();
+            w.GetComponentRW<SimTransform>(unit).Position = new Vector3(0f, 0f, 100f);
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            var type = new Fdp.Interfaces.TkbTemplate("PodHeli", 4714);
+            type.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.WeaponSuiteDto { Mounts =
+            {
+                new Fdp.Toolkit.Tkb.Domain.WeaponMountDto { Category = Fdp.Toolkit.Tkb.Domain.WeaponCategory.Rocket, TurretIndex = -1, FixedConeDeg = 8f, BoreDownDeg = 6f },
+            } });
+            db.Register(type);
+            w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+            w.AddComponent(unit, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)(4714) });
+
+            float t10 = MathF.Tan(10f * MathF.PI / 180f);
+            var inReach = new Vector3(1000f, 0f, 100f - 1000f * t10);                       // 10° below the level nose: 4° off the lowered bore
+            Assert.Equal(inReach, PossessionStation.BarrelPoint(w, unit, 0, inReach));
+            var above = PossessionStation.BarrelPoint(w, unit, 0, new Vector3(1000f, 0f, 200f));   // ~5.7° ABOVE the nose: out of the cone
+            Assert.NotNull(above);
+            float d6 = 6f * MathF.PI / 180f, dist = Vector3.Distance(new Vector3(0f, 0f, 100f), new Vector3(1000f, 0f, 200f));
+            Assert.True(Vector3.Distance(new Vector3(dist * MathF.Cos(d6), 0f, 100f - dist * MathF.Sin(d6)), above!.Value) < 0.01f, $"the ring on the lowered bore: {above}");
+        }
     }
 }

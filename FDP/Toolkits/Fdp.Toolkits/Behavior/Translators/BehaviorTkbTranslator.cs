@@ -19,6 +19,20 @@ namespace Fdp.Toolkit.Behavior.Translators
     /// </summary>
     public sealed class BehaviorTkbTranslator : ITkbEntityTranslator
     {
+        /// <summary>⭐⭐ <c>CE-2596</c> (user 2026-12-21, point 1: "the body capabilities always come from the type") — what the BODY of
+        /// <paramref name="template"/> can do, the ONE rule: ⭐ CE-2121 — more than one stance in its animation definition ⇒ it can change stance
+        /// (without the flag StanceTransitionSystem acks every request and ignores it, 📄 DESIGN_Decision_Layer §3.3g); ⭐ CE-3252 (LD-F, G3) — an
+        /// animation definition ⇒ it can be told where to look. These are never authored: a scenario's saved capability list gets them OR'd in
+        /// at creation (CreateEntityRequestSystem), so a list saved before the type gained a body cannot freeze its men upright.</summary>
+        public static ActorCapabilities BodyCapabilities(TkbTemplate template)
+        {
+            var anim = template.GetDescriptor<Fdp.Toolkit.Tkb.Domain.CharacterAnimationDefDto>();
+            if (anim == null) return ActorCapabilities.None;
+            var caps = ActorCapabilities.CanAim;
+            if (anim.SupportedStances.Count > 1) caps |= ActorCapabilities.CanChangeStance;
+            return caps;
+        }
+
         public IEnumerable<Type> GetConsumedDescriptors()
         {
             yield return typeof(BehaviorProfileDto);
@@ -79,13 +93,7 @@ namespace Fdp.Toolkit.Behavior.Translators
             if (dto.CanMove)     caps |= ActorCapabilities.CanMove;
             if (dto.CanShoot)    caps |= ActorCapabilities.CanShoot;
             if (dto.CanInteract) caps |= ActorCapabilities.CanInteract;
-            // ⭐ CE-2121 — a body with more than one stance in its animation definition can change stance; without this flag
-            //   StanceTransitionSystem acks every request and ignores it. 📄 docs/DESIGN_Decision_Layer.md §3.3g.
-            var anim = template.GetDescriptor<Fdp.Toolkit.Tkb.Domain.CharacterAnimationDefDto>();
-            if (anim != null && anim.SupportedStances.Count > 1) caps |= ActorCapabilities.CanChangeStance;
-            // ⭐ CE-3252 (LD-F, G3) — a body with an animation definition can be told where to look; ⛔ without CanAim
-            //   LookAtDispatcherSystem failed every look request.
-            if (anim != null) caps |= ActorCapabilities.CanAim;
+            caps |= BodyCapabilities(template);   // ⭐ CE-2121 / CE-3252 — what the BODY can do (CE-2596: the ONE rule)
 
             if (repo.IsComponentTypeRegistered<ActorCapabilityState>() && !repo.HasComponent<ActorCapabilityState>(entity))
                 repo.AddComponent(entity, new ActorCapabilityState { Capabilities = caps });

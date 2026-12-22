@@ -173,6 +173,9 @@ namespace Fdp.Toolkit.Perception.Survey
         /// <summary>⭐ <c>CE-2257</c> BC-1 (CB-56; behaviors, cross-lane) — a door's terrain-object key (<c>TerrainObjectRef</c>), the handle a
         /// brain commands the door by; "" for anything that is not a door.</summary>
         public string DoorKey { get; set; } = "";
+        /// <summary>⭐ <c>CE-13078</c> (DW-14, DW-15) — a FLYER may pass it NOW: the muscle's own rule (<c>IndoorFlight.Passable</c>: an open or destroyed
+        /// door, a gap, a stair, a breach, a window without its pane or with a broken one) — so the brain's room walk never re-derives it.</summary>
+        public bool Flyable { get; set; }
     }
 
     /// <summary>An outside face of a building.</summary>

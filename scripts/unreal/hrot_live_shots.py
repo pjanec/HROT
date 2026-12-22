@@ -68,25 +68,52 @@ def plan():
 
 
 def plan_fixed():
-    """U-33: fixed cameras in HROT metres - JOB["fixed"] = [{name, eye: [x, y, z], at: [x, y, z]}] (a net, a roof: what has no person to follow)."""
+    """U-33: fixed cameras in HROT metres - JOB["fixed"] = [{name, eye: [x, y, z], at: [x, y, z]}] (a net, a roof: what has no person to follow);
+    U-42: "after" = not before that many (real) seconds after the go - a crossing pictured as it happens"""
     w = S["w"]
     for v in JOB.get("fixed") or []:
         eye, at = w.enu_m_to_unreal(unreal.Vector(*v["eye"])), w.enu_m_to_unreal(unreal.Vector(*v["at"]))
-        S["queue"].append((v["name"], eye, unreal.MathLibrary.find_look_at_rotation(eye, at), float(v.get("fov", 70.0)), ""))
+        if v.get("whenCross"):   # U-42: shot `after` s after person `whenCross` STARTS a crossing (his look turns Cross.*) - a 1-2.5 s climb has no fixed time
+            S.setdefault("cross", []).append({"name": v["name"], "eye": eye, "rot": unreal.MathLibrary.find_look_at_rotation(eye, at), "fov": float(v.get("fov", 70.0)),
+                                              "pid": int(v["whenCross"]), "after": float(v.get("after", 0.5)), "at": None,
+                                              "nb": S["go_at"] + float(v.get("notBefore", 0))})   # U-43: a LATER crossing (aboard again after the first, over the side)
+            continue
+        S["queue"].append((v["name"], eye, unreal.MathLibrary.find_look_at_rotation(eye, at), float(v.get("fov", 70.0)), "", S["go_at"] + float(v.get("after", 0))))
+
+
+def shoot_cross():
+    """U-42: the crossing shots - the camera waits on its place; the shot is taken `after` s after the person's look turns Cross.*"""
+    for c in list(S.get("cross") or []):
+        if c["at"] is None:
+            if time.time() >= c.get("nb", 0) and "Cross." in (S["w"].person_look(c["pid"]) or ""):
+                c["at"] = time.time() + c["after"]; cam().place_at_rotator(c["eye"], c["rot"], c["fov"]); log(f"{c['name']}: person {c['pid']} crossing - shot in {c['after']} s")
+            continue
+        if time.time() < c["at"] or S.get("pending"): continue
+        path = os.path.join(JOB["shots"], c["name"] + ".png").replace("\\", "/")
+        if os.path.exists(path): os.remove(path)
+        unreal.SystemLibrary.execute_console_command(gw(), f'HighResShot 1 filename="{path}"')
+        S["pending"] = (path, time.time()); S["cross"].remove(c); log(f"{c['name']}: shot ({S['w'].person_look(c['pid'])[:80]})")
+        return True
+    return any(c["at"] is not None for c in S.get("cross") or [])   # only an ARMED crossing shot holds the timed ones back (a waiting one held "aboard" past the get-out)
 
 
 def shoot():
+    if S.get("cross") and shoot_cross() and not S.get("pending"): return
     if S.get("pending"):
         path, t0 = S["pending"]
         if os.path.exists(path) and os.path.getsize(path) > 0: R["shots"].append(path); log(f"shot {os.path.basename(path)}"); S["pending"] = None
         elif time.time() - t0 > 60: log(f"shot timed out {path}"); S["pending"] = None
         return
-    if not S["queue"]: finish("done"); return
+    if not S["queue"]:
+        if S.get("cross") and time.time() - max([S.get("go_at", 0) + 90] + [c.get("nb", 0) + 60 for c in S["cross"]]) < 0: return   # U-42: still waiting for a crossing (U-43: a late one 60 s past its notBefore)
+        finish("done"); return
     if time.time() < S.get("next", 0): return
     if not S.get("placed"):
-        name, at, rot, fov, note = S["queue"][0]
+        name, at, rot, fov, note = S["queue"][0][:5]
+        if len(S["queue"][0]) > 5 and time.time() < S["queue"][0][5] - 3: return   # U-42: its time has not come (placed 3 s ahead)
         cam().place_at_rotator(at, rot, fov)
         if note: log(f"{name}: {note[:120]}")
+        if len(S["queue"][0]) > 5: log(f"{name}: at {time.time() - S['go_at']:.1f} s after the go")
         S["placed"] = True; S["next"] = time.time() + 3; return
     name, *_ = S["queue"].pop(0); S["placed"] = False
     path = os.path.join(JOB["shots"], name + ".png").replace("\\", "/")
@@ -98,7 +125,7 @@ def shoot():
 def run():
     if S["phase"] == "wait_go":
         if os.path.exists(JOB["go"]):
-            S.update(phase="settle", until=time.time() + float(JOB.get("settle", 30))); log("go")
+            S.update(phase="settle", until=time.time() + float(JOB.get("settle", 30)), go_at=time.time()); log("go")
             for b in JOB.get("buriedTest") or []:   # U-35: a test volume [x, y, size x, size y, floor z, ceiling z] in HROT metres, beside HROT's own
                 S["w"].ground().test_buried(*[float(v) for v in b]); log(f"buried test volume {b}")
     elif S["phase"] == "settle":

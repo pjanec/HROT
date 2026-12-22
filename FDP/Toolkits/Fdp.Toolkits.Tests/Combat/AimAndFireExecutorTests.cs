@@ -2629,6 +2629,19 @@ namespace Fdp.Toolkit.Combat.Tests
             Assert.Equal(new Vector3(800f, 0f, 300f), behind);
             var near = new Vector3(1000f, 30f, 300f);   // ~1.7° off the nose: inside the 5° cone
             Assert.Equal(near, BodyAim.IntoFixedCone(_world, plane, mount, near));
+
+            // ⭐ CE-2597 (user: "turn the rockets pods down a bit") — a mount pointed 6° BELOW the nose: its cone is round that line, so a point 8° below
+            //   the level nose is in reach (2° off the bore) where the nose-line cone holds it, and one 3° above is out (9° off); a round fired outside
+            //   goes along the lowered bore. ✅ Red-proof (mutant): Bore ignoring BoreDownDeg ⇒ red.
+            var lowered = mount with { BoreDownDeg = 6f };
+            float t8 = MathF.Tan(8f * MathF.PI / 180f), t3 = MathF.Tan(3f * MathF.PI / 180f);
+            var below8 = new Vector3(1000f, 0f, 300f - 1000f * t8);
+            Assert.True(BodyAim.OutsideFixedCone(_world, plane, mount, below8), "the nose-line cone does not reach 8° below");
+            Assert.False(BodyAim.OutsideFixedCone(_world, plane, lowered, below8), "the lowered pod reaches 8° below the nose");
+            Assert.True(BodyAim.OutsideFixedCone(_world, plane, lowered, new Vector3(1000f, 0f, 300f + 1000f * t3)), "3° above is out of the lowered cone");
+            var along = BodyAim.IntoFixedCone(_world, plane, lowered, new Vector3(-800f, 0f, 300f));
+            float d6 = 6f * MathF.PI / 180f;
+            Assert.True(Vector3.Distance(new Vector3(800f * MathF.Cos(d6), 0f, 300f - 800f * MathF.Sin(d6)), along) < 0.01f, $"along the lowered bore: {along}");
         }
 
         // ── WL-4 W-12e (docs/DESIGN_Weapon_Layers.md §5f, L-2/L-3) — a hidden target gets a grenade at its last-known spot ────

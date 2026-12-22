@@ -320,7 +320,7 @@ namespace Fdp.Toolkit.Combat
         /// <summary>
         /// ⭐ D-L (DESIGN_Missiles_And_Ammo §4) — may this mount fire while its unit moves? Its own <see cref="WeaponMountDto.FireOnMove"/>,
         /// else by category: an ATGM or a mortar must stand; small arms, machine guns, autocannon, grenades and a stabilised tank gun
-        /// fire on the move (at twice the spread — <see cref="HitModel"/>). An unknown mount fires as before.
+        /// fire on the move (at twice the spread — <see cref="HitModel"/>; ⭐ CE-2597: a rocket pod keeps its own, <see cref="HitModel.MadeToFireOnTheMove"/>). An unknown mount fires as before.
         /// </summary>
         public static bool FiresOnTheMove(WeaponMountDto? mount)
             => mount?.FireOnMove ?? mount?.Category switch { WeaponCategory.Atgm or WeaponCategory.Sam or WeaponCategory.Mortar or WeaponCategory.Howitzer => false, _ => true };

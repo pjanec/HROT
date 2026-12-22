@@ -62,6 +62,7 @@ struct HROTTERRAIN_API FHrotWeatherPick
 		TArray<FVector2D> Outline;   // metres, the gateway's ground plane; empty = the global row
 		float FeatherM = 0.f, WindSpeedMps = 0.f, PrecipMmPerHour = 0.f;
 		bool bRain = false;          // the precipitation falls as rain-like (drizzle, rain, sleet, hail) - snow does not
+		float WaveHeightM = 0.f, WavePeriodS = 0.f, WaveFromDeg = 0.f;   // U-40 (DD-045): the sea state as authored
 	};
 	struct FOut { float Rain = 0.f, Wind = 0.f; bool bAny = false; };
 
@@ -70,6 +71,8 @@ struct HROTTERRAIN_API FHrotWeatherPick
 	int32 Num() const { return Rows.Num(); }
 	/** A-6: the region whose outline holds the point (its feather blending toward the global row), else the global row; bAny false = no rows at all */
 	FOut At(const FVector2D& PointM) const;
+	/** U-40: the sea state at a point - the region holding it, else the global row (the DPS guide: "the area of the camera, else the global one"); false = no row */
+	bool SeaAt(const FVector2D& PointM, float& HeightM, float& PeriodS, float& FromDeg) const;
 	static float RainOf(const FRow& R) { return R.bRain ? FMath::Clamp(R.PrecipMmPerHour / 8.f, 0.f, 1.f) : 0.f; }
 	static float WindOf(const FRow& R) { return FMath::Clamp(R.WindSpeedMps / 15.f, 0.f, 1.f); }
 	static bool Inside(const TArray<FVector2D>& Poly, const FVector2D& P);

@@ -36,6 +36,9 @@ public:
 	/** a puff of a given colour (base colour, lit) - a collapsing building's dust in the colour of its walls (2026-12-15); `Rise` cm/s, `Opacity` its peak, `Hold` the share of its life it stays at the peak before thinning; a negative `Rise` sinks it, no lower than `FloorZ` (world cm); `Velocity` (cm/s) a throw slowed by `Drag` (1/s) - it travels Velocity / Drag; `Delay` s before it appears */
 	void AddPuffTinted(const FVector& At, float Size0, float Size1, float Life, const FLinearColor& Color, float Rise = 25.f, float Opacity = 1.f, float Hold = 0.f, float FloorZ = -1e9f,
 		const FVector& Velocity = FVector::ZeroVector, float Drag = 1.f, float Delay = 0.f);
+	/** U-45 a SPLASH where a round or a blast meets WATER (HROT's surface Water): spray thrown up that falls back to the water at `At.Z`, and a low ring
+	 *  of mist spreading on it - puffs like every other, so it costs what a dust puff costs. `SizeM` = HROT's effect size (m across; a rifle round ~0.3). */
+	UFUNCTION(BlueprintCallable, Category = "HROT|Shots") void AddSplash(const FVector& At, float SizeM);
 	/** ⭐ A SOUND in the world (U-17k): heard from the view (each IG channel its own camera — the listener), arriving after the time
 	 *  sound takes from `At` to the view (SpeedOfSound) — the flash first, the bang later. Null sound = nothing. */
 	void PlaySound(USoundBase* Sound, const FVector& At, USoundAttenuation* Attenuation = nullptr, USoundConcurrency* Concurrency = nullptr,

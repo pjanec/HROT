@@ -54,6 +54,19 @@ namespace Fdp.Toolkit.Combat.Tests
             Assert.Equal(0.0102f, HitModel.Sigma(repo, e, Rifle, 16), 6);   // × 0.85
         }
 
+        /// <summary>⭐ CE-2597 — an aircraft's rocket pod (a Rocket mount made to fire on the move) keeps its rated spread when its carrier moves;
+        /// a rifle, and a rocket mount NOT marked to fire on the move, still double. ✅ Red-proof (mutant): the exemption removed ⇒ 0.02 ⇒ red.</summary>
+        [Fact]
+        public void CE2597_ARocketPodMadeToFireOnTheMove_KeepsItsSpreadWhenItsCarrierMoves()
+        {
+            var (repo, e) = Unit();
+            repo.AddComponent(e, new SimVelocity { Linear = new Vector3(80, 0, 0) });
+            var pod = new WeaponMountDto { DispersionMils = 10f, Category = WeaponCategory.Rocket, FireOnMove = true };
+            Assert.Equal(0.010f, HitModel.Sigma(repo, e, pod, 0), 6);
+            Assert.Equal(0.020f, HitModel.Sigma(repo, e, new WeaponMountDto { DispersionMils = 10f, Category = WeaponCategory.Rocket, FireOnMove = false }, 0), 6);
+            Assert.Equal(0.012f, HitModel.Sigma(repo, e, Rifle, 0), 6);
+        }
+
         [Fact]
         public void HitChance_IsTheDesignedCalibration_HalfAt100m_AboutAllAt37m()
         {
