@@ -2,12 +2,13 @@
 state: LIVE
 updated: 2026-12-22 (§10 canopy routes) · 2026-10-16
 build-state: BUILDING (§10 canopy routes, team flight and the C-130 drop: APPROVED 2026-12-22, R-4432 — CE-13153…CE-13158) — H-1/H-3 BUILT 2026-10-16 (as-built §6.7, live pending); B-1…B-4 BUILT 2026-10-16 (as-built §7a), B-5 BUILT but the scenario wind (§7b D-13, open), B-6 BUILT (§7c), B-7…B-9 BUILT (§7d) — §3 APPROVED 2026-10-15 (R-1003); slice 3 DESIGN
-current-answer: ⭐ §10 canopy routes, team flight, the C-130 drop (DESIGN) · §1 the diagrams, §3 the decisions (approved), §5 the descent models, §6.1–§6.6 the drills' design (H-1/H-3, behaviors), §7 the slices per lane, §7a the as-built of B-1…B-4 and §7b of B-5 (win over §1/§5 where they differ), §8 the three demos, §9 hit by part during a descent.
+current-answer: ⭐ §11 heavy drop and the full cycle (HD-1…HD-7 approved; §11.4 the ground plan, leans) · ⭐ §10 canopy routes, team flight, the C-130 drop (DESIGN) · §1 the diagrams, §3 the decisions (approved), §5 the descent models, §6.1–§6.6 the drills' design (H-1/H-3, behaviors), §7 the slices per lane, §7a the as-built of B-1…B-4 and §7b of B-5 (win over §1/§5 where they differ), §8 the three demos, §9 hit by part during a descent.
 stale-below: nothing.
 known-rot: ⛔ 2026-10-27 (CE-1410, R-1042): the shipped trees named here as `*.btree.json` (Library/Sop · Library/Tactics · Demos/HillAttack) are C#-built since — `Hrot.AI.Behaviors/Brains/{BasicInfantrySop,BasicSquadSop,BasicPlatoonSop,BasicVehicleSop,CivilianInertPilotSops,LibraryTactics,DangerCrossing,HillAttackTrees}.cs`, same names, ids and AssetIds (blueprints/DESIGN_Behavior_Self_Registration.md §10d); `.btree.json` is what the EDITOR saves. Read those file paths as history. · none.
 known-conflict: DESIGN_Map_3D_Mode.md §6m C-4 rejects "a jump in the simulation" — this design keeps that for a short hop (≤ 3 m) and
   SIMULATES a rope or parachute descent (D-8); the ui lane amends §6m when slice 1 lands.
 related-designs:
+  - ../naval/DESIGN_Water_And_Boats.md — §10 the same shape on water: the plan on the top commander, the insertion as its first task (R-4428)
   - ../air-attack/DESIGN_Air_Operations.md — §5 OWNS the route a canopy now flies (AB-1); §6a the fixed-wing model the C-130 drop hold extends (AB-7)
   - ../underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md — §7.4c the C-130's hold and rear ramp the stick leaves over (AB-7)
   - docs/OVERVIEW_Rules_And_Demos.md — the INDEX of the rules and demos built across the behaviour designs (rule → what implements it → demo); this design OWNS the rows that cite it
@@ -853,3 +854,125 @@ distance between two entities over time (S4, S5 — an `apart` cue); the heading
 | **T4** | AB-6 / AB-8: free fall toward the first waypoint; the release point aimed at it | S5 | aero |
 | **T5** | AB-5: `CanopyTeamFlight` (the stack offsets, the landing spots, then `AssembleAfterDrop`) | S4 | behaviors (or aero with behaviors' review) |
 | **T6** | AB-7: the `Drop` hold for planes in `FixedWingModel`; the stick over the C-130's rear ramp | S6 | aero (the plane) + behaviors (the ramp exit in `SquadAirborneExit`) |
+
+## 11. Heavy drop and the full cycle — a C-130 drops two Humvees and a squad, which drives off and clears a house *(`2026-12-22`)*
+
+🔒 **User, `2026-12-22`:** *"Is C-130 capable of dropping a vehicle with its own parachute? … I would like to create a scenario where a flying C-130 drops
+not just paratroopers but also a vehicle on its own parachute"* · *"the scenario contain the full cycle … the people on the ground will embark the vehicle,
+and the vehicle will go somewhere away with the people, where the people disembarks and will do something like attack a house. Let's say it's a squad."* ·
+on the leans: *"approved. Just please minimize the de-rig time to 30 seconds"* · on the release: *"The split is good. Record the design"* · *"Where this
+mission plan is stored, it cannot be the aircraft … when will it be activated?"*
+
+### 11.1 INVENTORY *(queries run `2026-12-22`)*
+
+| query | found |
+|---|---|
+| `DescentKind` (`Descent.cs:9-17`) | FastRope · StaticLine · FreeFall — ⛔ no cargo |
+| `ReleasePoint.For` (`DescentModels.cs:143-146`) | a jumper's release point from his canopy, the wind and the carrier's velocity — the CARP for one man |
+| the bomb release (Air_Operations §8a) | ⭐ the PRECEDENT: the brain flies the run-in; the weapon executor (`AimAndFireExecutor` + `BombBallistics.ReleaseCue`) predicts each frame where a bomb released NOW lands and releases in the frame it reaches the target |
+| the jumpmaster today (§6.4, D-21) | the squad's play `SquadAirborneExit` (brain) spaces landing points along the hand-placed Drop leg and sends one man per second; in `ua-airborne-drop` the squad's standing orders start it when the carrier's phase is `Dropping` |
+| `MissionPlanQueue` / `MissionTrigger` (`MissionComponents.cs:11-51`) | a plan of tasks on ANY entity, each a behaviour, advanced by `TimerElapsed`, `UnderAttack`, `HealthCritical`, `BehaviorFinished` or a stored `Condition` (CE-4298) |
+| the squad unit | a body-less unit entity (TKB 302) with its roster — `of-platoon-attack` authors `Behavior` on such units |
+| squad steps | `SquadEmbark` (each soldier gets `Embark`), `SquadDismount` (and the SOP dismount when the carrier halts), `AssembleAfterDrop`, `ClearBuilding` |
+| the HMMWV (`NedTkbCatalog.cs:236-262`) | three passenger seats, a gunner standing in the roof ring with an M2, a driver seat — 5 men |
+| a vehicle inside a flying aircraft | ⏳ CE-3623 (E5 vehicles aboard and nesting) planned, not built; the LCM carries a jeep on its deck (`nv-landing-craft-jeep`, ⚠ it stalls at the ramp's foot) |
+| the precedent for the ground plan | ⭐ ship to shore (Water_And_Boats §10, R-4428): the plan lives on the landing force's TOP commander, its FIRST task is the insertion, the ground tasks follow — the same shape here |
+
+### 11.2 How the real thing works *(public figures, rounded)*
+
+**Heavy-equipment airdrop:** the vehicle is lashed to a platform on crushable honeycomb; over the DZ at ~300–400 m the ramp opens, an extraction chute
+pulls the platform out, three large round cargo canopies open (a HMMWV: three), it sinks ~8 m/s and the honeycomb absorbs the landing. The jumpers leave
+right after it; they de-rig it (10–15 min) and drive off. **The release:** the navigator computes the **CARP** (computed air release point) from the wind
+and each load's parachute; the aircraft flies a straight, level run-in from an **initial point**; at the CARP the green light comes on and the
+loadmaster (cargo) and the jumpmaster (men) dispatch. A C-130 drops light vehicles (HMMWV, light trucks, light howitzers); a Stryker or heavier needs a
+C-17. ⭐ **Adopted.** ⛔ **Not adopted:** the extraction's physics in detail (a few seconds of pull, then the canopies), LAPES (a low-level extraction).
+
+### 11.3 Decisions *(✅ the user's, `2026-12-22`)*
+
+| # | decision |
+|---|---|
+| **HD-1** ✅ | the load: **two HMMWVs** (5 seats each) for a 9-man squad, dropped first, then the squad |
+| **HD-2** ✅ | **a cargo descent**: `DescentKind.CargoDrop` — the extraction over the ramp, then a cluster of round cargo canopies (no steering, the wind drift, ~8 m/s); the landing judged by its speed: ≤ the platform's rating (8.5 m/s) ⇒ intact, above ⇒ damaged — the same `ParachuteModel` with a cargo parameter set (`ParachuteDto` on the platform) |
+| **HD-3** ✅ | the vehicles ride IN the C-130's hold (finishing CE-3623 for the C-130) and leave over its rear ramp |
+| **HD-4** ✅ | the vehicles drop EMPTY; the squad crews them (a driver and a gunner per vehicle) |
+| **HD-5** ✅ | **de-rig time: a scenario setting — 30 s in this demo** (user: unrealistic, for the impression; the default stays 10 min) — the vehicle cannot move until it has been de-rigged |
+| **HD-6** ✅ | the C-130 starts airborne in v1; a variant takes off from a runway once aero's airfield work lands |
+| **HD-7** ✅ | ⭐ **the release split — as bombing**: the C-130's BRAIN runs a mission task **`AirDrop`** that plans the run-in: from the DZ point it computes the run-in line (into the wind, or a heading), each load's landing point along the track (speed × gap apart, the vehicles first), each load's release point (its CARP, by its own parachute) and an **initial point** far enough back to be straight, level and at speed — reachable BY CONSTRUCTION, never a hand-placed waypoint; then it flies to the initial point and onto the line. A **drop dispatcher on the aircraft** (the weapon executor's role; the MANIFEST is its ammunition) predicts each frame where the next load released NOW would land and releases it when that reaches its point and the minimum gap (1 s) has passed — vehicles over the ramp first, then the men. The muscle flies and the loads fall by their models. `SquadAirborneExit` keeps only the squad's side (its men onto the manifest, in order) — ONE release mechanism for helicopter and plane (`ua-airborne-drop` must stay green) |
+
+### 11.4 The ground plan — who knows what to do after landing *(⭐ leans, for the user)*
+
+⭐ **The "virtual commander" already exists: it is the SQUAD's unit entity** (body-less, its roster the nine men). ⭐ **The plan is stored on it**, a
+`MissionPlanQueue` authored in the scenario like any unit's (Command_Chain §7b: the plan on the top commander). ⭐ **It is active from the scenario's
+start** — its FIRST task is the jump itself, which simply waits while the men ride in the C-130; each later task starts when the one before finishes
+(`BehaviorFinished`). ⇒ ⛔ **nothing has to "activate" the plan after the landing**: the landing is the END of task 1.
+
+| # | task on the squad | its behaviour | finishes when | built? |
+|---|---|---|---|---|
+| 1 | **Jump** | `AirborneJump` — the squad's side of the drop: its men on the C-130's manifest (in order), then wait | every man has landed and is out of his harness | ⚠ today the SOP starts the jump; 🆕 a plan task that ENDS on landing (GP-1) |
+| 2 | **Rally at the vehicles and de-rig** | `AssembleAfterDrop` with its rally point = the dropped vehicles (named in the plan, their landing place read when they land) | all at the vehicles AND both de-rigged (the 30 s counts while ≥ 2 men are beside a vehicle) | ✅ assembling; 🆕 rally at a vehicle + de-rig (GP-2) |
+| 3 | **Mount** | `SquadEmbark` onto the named vehicles: a driver and a roof gunner in each, the rest as passengers | everyone aboard | ✅ boarding; ⚠ measure that it fills the DRIVER and GUNNER seats (GP-3) |
+| 4 | **Drive to the dismount point** | `MountedMove` — the squad orders its two vehicles to the point, in column (a command to each vehicle; the parallel rule) | both vehicles stopped at the point | 🆕 (GP-4) — ⚠ measure that a vehicle needs its driver seat filled to move |
+| 5 | **Dismount** | `SquadDismount` (and the SOP's dismount at the halt) | everyone out | ✅ |
+| 6 | **Clear the house** | `ClearBuilding` (the house named in the plan) | the house cleared | ✅ |
+
+**What is missing in the engine (and only this):** GP-1 a jump task that finishes on landing · GP-2 rally at a vehicle and the de-rig state · GP-3
+the driver / gunner seats in boarding (measure first) · GP-4 a squad's mounted move · plus the drop itself (HD-2, HD-3, HD-7). ⭐ Everything else — the
+plan, its triggers, the squad as commander, assembling, boarding, dismounting, clearing — is built.
+
+```mermaid
+sequenceDiagram
+  participant P as the squad's plan - on the squad unit
+  participant A as C-130 - AirDrop task and dispatcher
+  participant V as the two HMMWVs
+  participant S as the nine men
+  P->>S: task 1 Jump - onto the manifest, wait
+  A->>A: initial point, run-in, green light
+  A->>V: release - over the ramp, cargo canopies
+  A->>S: release - one per second
+  V-->>P: landed intact - rigged
+  S-->>P: all landed - task 1 finished
+  P->>S: task 2 rally at the vehicles - de-rig 30 s
+  P->>S: task 3 mount - drivers, gunners, passengers
+  P->>V: task 4 drive in column to the dismount point
+  P->>S: task 5 dismount
+  P->>S: task 6 clear the house
+```
+
+### 11.5 In the scenario — what the author writes
+
+| entity | authored |
+|---|---|
+| the C-130 | a short route to the area + the mission task **`AirDrop`** { `dropZone`, `runIn` (into the wind or a heading), height 400 m, speed 60 m/s, gap 1 s, **manifest**: HMMWV 1, HMMWV 2, squad Alpha } |
+| the two HMMWVs | placed **in the C-130's hold**, rigged (`deRigSeconds` 30 — the scenario setting) |
+| squad Alpha | the unit + its nine men placed **aboard the C-130**; its **plan**: Jump → Rally at the vehicles → Mount → Drive to the dismount point → Dismount → Clear the house |
+| the house | two Red defenders inside |
+
+### 11.6 The scenario — `ab-c130-heavy-drop-raid` *(R = realism, strict; F = feature; O = outcome band)*
+
+| # | row |
+|---|---|
+| F1 | the C-130 reaches the initial point and flies the run-in straight and level (heading within 5°, height within 30 m of 400 m AGL, speed ≥ stall) |
+| F2 | HMMWV 1, then HMMWV 2, then the nine men leave — in that order, at least 1 s apart, every one over the rear ramp (`near` the ramp opening as it exits) |
+| F3 | both HMMWVs land intact (`Health` unchanged; landing speed ≤ 8.5 m/s), each within 150 m of its landing point |
+| F4 | all nine men land within 300 m of the drop-zone point |
+| F5 | the plan reaches task 3 (mount) only after both vehicles are de-rigged (≥ 30 s after their landing, men beside them) |
+| F6 | all nine aboard the two HMMWVs, a driver and a gunner in each, before either moves |
+| F7 | both HMMWVs stopped within 30 m of the dismount point |
+| F8 | all nine dismounted there |
+| F9 | the plan reaches task 6 (clear the house) |
+| R1 | `never` a vehicle falling faster than 15 m/s once its canopies are out (no free fall to the ground) |
+| R2 | `never` anyone or anything leaving the C-130 except over the ramp |
+| R3 | `never` a HMMWV moving while rigged, or before everyone is aboard |
+| R4 | the realism pack's rows in the house fight (no man upright in the open in an enemy's sight …) |
+| O1 | the house cleared before T — a band, never blocking (R-3130) |
+
+### 11.7 Tasks *(filed when the user approves §11.4; ⭐ the scenario FIRST)*
+
+| # | task | done when | lean lane |
+|---|---|---|---|
+| H1 | ⭐ the scenario `ab-c130-heavy-drop-raid` and its cues (exit order, over the ramp, landing speed, plan task index) | committed, red for the right reason | aero |
+| H2 | HD-2 the cargo descent (`CargoDrop`, the cargo `ParachuteDto`, landing judged by speed) | rails; F3, R1 | aero |
+| H3 | HD-3 the HMMWVs in the C-130's hold and out over the ramp (CE-3623 for the C-130) | F2's vehicle half, R2 | aero (or terrain — the frames) |
+| H4 | HD-7 the C-130's `AirDrop` task (the run-in, the CARPs, the initial point) and the aircraft's drop dispatcher with the manifest; `SquadAirborneExit` reduced to the squad's side, `ua-airborne-drop` still green | F1, F2 | aero (the plane, the dispatcher) + behaviors (the squad's side) |
+| H5 | GP-1 the `AirborneJump` task (finishes on landing) · GP-2 rally at the vehicles + de-rig (HD-5) | F4, F5 | behaviors |
+| H6 | GP-3 boarding fills the driver and gunner seats (measure first) · GP-4 `MountedMove` | F6, F7, R3 | behaviors |
