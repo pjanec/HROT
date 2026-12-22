@@ -362,15 +362,15 @@ namespace Fdp.Toolkit.Motion
     public sealed class NavalMotionSystem : IEcsModuleSystem
     {
         // ⭐ CE-13129 — the planner's scratch (one per system: the naval phase is serial); allocations happen per ORDER, never per frame
-        [Fdp.Core.WorldDerived("route planner scratch; rebuilt per order")]
-        private readonly RoutePlanner _planner = new();
+        [Fdp.Core.WorldDerived("navmesh path scratch; refilled per order")]
+        private readonly NavWaypoint[] _buf = new NavWaypoint[256];
         [Fdp.Core.WorldDerived("planner scratch points")]
         private readonly List<Vector3> _points = new();
         [Fdp.Core.WorldDerived("planner scratch waypoints")]
         private readonly List<NavRouteWaypoint> _waypoints = new();
 
         private void EnsurePlan(EntityRepository repo, Entity e, in NavigationIntent intent, TerrainWorld world, INavmeshProvider navmesh)
-            => NavalPlanner.Ensure(repo, e, in intent, world, navmesh, _planner, _points, _waypoints);
+            => NavalPlanner.Ensure(repo, e, in intent, world, navmesh, _buf, _points, _waypoints);
 
         public void Execute(ISimulationView view, float deltaTime)
         {
@@ -382,7 +382,6 @@ namespace Fdp.Toolkit.Motion
             double t = repo.HasSingleton<GlobalTime>() ? repo.GetSingleton<GlobalTime>().TotalTime : 0d;
             var terrain = Fdp.Toolkit.World.WorldQuery.Of(repo);
             var navmesh = repo.HasSingletonManaged<INavmeshProvider>() ? repo.GetSingletonManaged<INavmeshProvider>() : null;
-            _planner.World = terrain;   // the silent-default rule: the planner gets the world this node has
             var query = repo.Query().With<Locomotion>().With<SimTransform>().WithOwned<SimTransform>().With<SimVelocity>().Build();
             foreach (var e in query)
             {
@@ -405,7 +404,7 @@ namespace Fdp.Toolkit.Motion
 
     /// <summary>
     /// ⭐⭐ <c>CE-13129</c> (SR-5; 📄 docs/designs/naval/DESIGN_Water_And_Boats.md §9g NB-1 / NB-2 / NB-7) — a boat's move is PLANNED on its draught class's
-    /// layer (<see cref="NavalClasses.LayerFor"/>) through the ONE route planner (<see cref="RoutePlanner"/>, no roads), once per order, on the node that moves
+    /// layer (<see cref="NavalClasses.LayerFor"/>) with the navmesh's own path query (legs chained past its corridor cap), once per order, on the node that moves
     /// it — and kept as the Muscle's per-order path (<see cref="AirPath"/>, rounded for the hull's turn by <see cref="AirRoute.Compile"/>, the corners shifted
     /// out where the water has room) with its follower (<see cref="AirFollower"/>). A point ashore within <see cref="NavalMotionModel.BeachReachM"/> of the
     /// layer is a BEACH order: the path to the nearest water, then a straight leg to the point (the stop before the end marks it). No water reaches the point ⇒
@@ -417,7 +416,7 @@ namespace Fdp.Toolkit.Motion
         public const int MaxLegs = 8;
 
         public static void Ensure(EntityRepository repo, Entity e, in NavigationIntent intent, TerrainWorld world, INavmeshProvider navmesh,
-                                  RoutePlanner planner, List<Vector3> scratch, List<NavRouteWaypoint> wps)
+                                  NavWaypoint[] buf, List<Vector3> scratch, List<NavRouteWaypoint> wps)
         {
             bool table = repo.TryGetTable(typeof(AirPath), out _);
             var goal = (Vector3)intent.FinalDestination;
@@ -437,7 +436,7 @@ namespace Fdp.Toolkit.Motion
             var frame = new MotionFrame(repo, e, ref repo.GetComponentRW<SimTransform>(e), ref repo.GetComponentRW<SimVelocity>(e)) { Water = world };
             NavalMotionModel.Read(frame, out var p, out float length, out _);
             uint layer = (uint)NavalClasses.LayerFor(p.DraughtM);
-            var path = Plan(world, navmesh, planner, scratch, wps, at, goal, layer, length, p.TurnRateDeg) ?? new AirPath();
+            var path = Plan(world, navmesh, buf, scratch, wps, at, goal, layer, length, p.TurnRateDeg) ?? new AirPath();
             if (!table) repo.RegisterManagedComponent<AirPath>();
             repo.SetManagedComponent(e, path with { IntentId = intent.IntentId, Goal = goal });
             if (!registered) repo.RegisterComponent<AirFollower>();
@@ -460,7 +459,7 @@ namespace Fdp.Toolkit.Motion
         }
 
         /// <summary>The path from <paramref name="at"/> to <paramref name="goal"/> on <paramref name="layer"/>, or null when no water reaches it.</summary>
-        internal static AirPath? Plan(TerrainWorld world, INavmeshProvider navmesh, RoutePlanner planner, List<Vector3> pts, List<NavRouteWaypoint> wps,
+        internal static AirPath? Plan(TerrainWorld world, INavmeshProvider navmesh, NavWaypoint[] buf, List<Vector3> pts, List<NavRouteWaypoint> wps,
                                       Vector3 at, Vector3 goal, uint layer, float length, float turnRateDeg)
         {
             var water = TerrainWater.Of(world);
@@ -481,12 +480,14 @@ namespace Fdp.Toolkit.Motion
             var cur = start;
             for (int leg = 0; leg < MaxLegs; leg++)
             {
-                if (planner.Plan(new RouteQuery(cur, end, RoadUse.Never, NavigationBackend.Navmesh, layer), default, navmesh, null, out _) == null) return null;
-                var got = planner.Points;
-                if (got.Count < 2) return null;
-                for (int k = 0; k < got.Count; k++)
-                    if (Vector2.Distance(new Vector2(got[k].X, got[k].Y), new Vector2(pts[^1].X, pts[^1].Y)) > 0.5f) pts.Add(got[k]);
-                var last = got[got.Count - 1];
+                // ⭐ the navmesh's own query, which returns a PARTIAL corridor when the route is longer than its cap — ⛔ not RoutePlanner: it asks PathCost
+                //   first, and a corridor past the cap costs MaxValue ⇒ "unreachable" for any mover but a vehicle (📐 Štěchovice: the river → the reservoir was
+                //   refused outright); its roads, doors and vehicle fallbacks do not apply to water
+                int n = navmesh.PlanPath(cur, end, buf, layer);
+                if (n < 2) return null;
+                for (int k = 0; k < n; k++)
+                    if (Vector2.Distance(new Vector2(buf[k].Position.X, buf[k].Position.Y), new Vector2(pts[^1].X, pts[^1].Y)) > 0.5f) pts.Add(buf[k].Position);
+                var last = buf[n - 1].Position;
                 if (Vector2.Distance(new Vector2(last.X, last.Y), new Vector2(end.X, end.Y)) < 2f) break;
                 if (Vector2.Distance(new Vector2(last.X, last.Y), new Vector2(cur.X, cur.Y)) < 5f) return null;   // no way on: a partial path that ends short
                 if (leg == MaxLegs - 1) return null;

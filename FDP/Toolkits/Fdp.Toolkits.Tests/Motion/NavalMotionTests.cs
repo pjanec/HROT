@@ -351,5 +351,31 @@ namespace Fdp.Toolkit.Tests.Motion
             Tick();
             Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
         }
+    
+        /// <summary>
+        /// ⭐ <c>CE-13129</c> (§9g.1) — a route LONGER than the navmesh's corridor (256 polygons) is planned whole: one query comes back partial (📐 a 2.7 km zigzag
+        /// river: 1031 m short) and the planner chains its legs to the end. 📐 Štěchovice's river → the reservoir is such a route.
+        /// 🔴 Red-proof: one leg only (<c>MaxLegs</c> 1) ⇒ no path.
+        /// </summary>
+        [Fact]
+        public void CE13129_ARouteLongerThanTheNavmeshCorridor_IsPlannedWhole()
+        {
+            var north = new System.Collections.Generic.List<string>(); var south = new System.Collections.Generic.List<string>();
+            for (int i = 0; i <= 20; i++) { float x = i * 100f, y = (i % 2) * 120f; north.Add($"[{x},{y + 40}]"); south.Add($"[{x},{y}]"); }
+            south.Reverse();
+            string ring = string.Join(",", north) + "," + string.Join(",", south) + "," + north[0];
+            var world = TerrainWorldParser.Parse("{\"type\":\"FeatureCollection\",\"features\":[{\"type\":\"Feature\",\"properties\":{\"kind\":\"surface\",\"surface\":\"water\",\"water\":\"river\",\"level\":3,\"label\":\"river 0\"},\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[" + ring + "]]}}]}");
+            var nav = new Fdp.Toolkit.Navigation.Recast.RecastNavmeshFactory { TileCache = null, Layers = NavLayerMask.Naval }.Build(world)!;
+            uint m = (uint)NavLayerMask.Naval;
+            var a = new Vector3(10, 20, 3); var b = new Vector3(1990, 20, 3);
+            var one = new NavWaypoint[256];
+            int k = nav.PlanPath(a, b, one, m);
+            Assert.True(Vector2.Distance(new Vector2(one[k - 1].Position.X, one[k - 1].Position.Y), new Vector2(b.X, b.Y)) > 100f, "one query stops short (the corridor's cap)");
+            var path = NavalPlanner.Plan(world, nav, new NavWaypoint[256], new System.Collections.Generic.List<Vector3>(), new System.Collections.Generic.List<NavRouteWaypoint>(), a, b, m, 8f, 20f);
+            Assert.NotNull(path);
+            var end = path!.Points[^1];
+            Assert.True(Vector2.Distance(new Vector2(end.X, end.Y), new Vector2(b.X, b.Y)) < 3f, $"the path ends at {end}");
+            Assert.True(path.Length > 2500f, $"the whole zigzag: {path.Length:0} m");
+        }
     }
 }
