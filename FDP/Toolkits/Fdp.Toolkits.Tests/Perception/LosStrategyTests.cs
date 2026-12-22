@@ -62,12 +62,12 @@ namespace Fdp.Toolkit.Perception.Tests
             world.RegisterManagedComponent<TerrainObjectKey>();
             world.SetSingletonManaged(flat);
             var aircraft = world.CreateEntity();
-            world.AddComponent(aircraft, new SimTransform { Position = new Vector3(0f, 0f, 4.4f), Rotation = Quaternion.Identity });   // parked: its centre of gravity 4.4 m up
+            world.AddComponent(aircraft, new SimTransform { Position = new Vector3(0f, 0f, 2.7f), Rotation = Quaternion.Identity });   // parked: its centre of gravity 2.7 m up
             world.AddComponent(aircraft, new FramedBuilding { Template = new FixedString32("c130-hold") });
             var man = world.CreateEntity();
-            world.AddComponent(man, new SimTransform { Position = new Vector3(-3f, 0f, 1.15f), Rotation = Quaternion.Identity });   // on the hold's floor (4.4 - 3.25)
+            world.AddComponent(man, new SimTransform { Position = new Vector3(-3f, 0f, 1.05f), Rotation = Quaternion.Identity });   // on the hold's floor (2.7 - 1.65)
             var observer = world.CreateEntity();
-            world.AddComponent(observer, new SimTransform { Position = new Vector3(-3f, 60f, 1.15f), Rotation = Quaternion.Identity });   // 60 m off its left side
+            world.AddComponent(observer, new SimTransform { Position = new Vector3(-3f, 60f, 1.05f), Rotation = Quaternion.Identity });   // 60 m off its left side
             var sight = TerrainWorldLosStrategy.ForLiveWorld(world);
             Assert.True(Sees(world, sight, observer, aircraft), "the aircraft is seen past its own hull");
             Assert.False(Sees(world, sight, observer, man), "the man in its hold is hidden by the hull");

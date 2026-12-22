@@ -48,7 +48,7 @@ namespace HrotDpsPeople
 			else if (Ph == PhaseFlare) L.Base = In.DescentKind == DescentEjection ? FName(TEXT("Descent.Seated")) : FName(TEXT("Descent.Flare"));
 			else if (Ph == PhaseLanding) { L.Base = TEXT("Descent.Roll"); L.bLoops = false; L.BlendTime = 0.6f; }
 			else L.Base = TEXT("Descent.SitOut");   // Landed: sitting out, the canopy behind him
-			if (L.Base == TEXT("Descent.Seated") || L.Base == TEXT("Descent.SitOut")) L.bLoops = false;   // a held frame
+			if (L.Base == TEXT("Descent.Seated") || L.Base == TEXT("Descent.SitOut") || L.Base == TEXT("Descent.Arch")) L.bLoops = false;   // a held frame (the arch: the prone death, lying face down)
 			return L;
 		}
 		// U-42 (DD-045): on a crossing the KIND decides the pose (never his change of height): a ladder upright, facing the rungs, hands on it

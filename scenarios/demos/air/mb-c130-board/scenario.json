@@ -1,0 +1,183 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "basic-desert",
+    "description": "What: a C-130 parked on flat ground (its origin, the centre of gravity, 2.7 m up) with its rear ramp up. At 1 s the loadmaster aboard gets out, which lowers the ramp (8 s); it comes up again by itself after he has left. At 2 s four riflemen standing about 25 m behind it are each ordered to a place in its hold (MoveToLocation on the aircraft). Judge: (F1) each man stands at his place in the hold before 60 s; (F2) all four are aboard at the end. (R1) nobody passes a wall of the hull; (R2) nobody is ever under the cargo floor; (R3) each man came in over the ramp, never over the side. Fail: a man left on the ground, standing under the fuselage, or passing through the hull. CE-3622 (E4, PLAN_Buried_And_Moving_Buildings §2)."
+  },
+  "entities": {
+    "c1303622-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          300.0,
+          300.0,
+          2.7
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 402
+      },
+      "EntityInfo": {
+        "Name": "Blue C-130",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 2000,
+        "Max": 2000
+      },
+      "PassengerBuffer": {
+        "Count": 1,
+        "Passengers": [
+          "c1303622-0000-4000-8000-000000000006"
+        ],
+        "Seats": [
+          0
+        ]
+      }
+    },
+    "c1303622-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          269.0,
+          301.5,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Rifleman 1",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      }
+    },
+    "c1303622-0000-4000-8000-000000000003": {
+      "SimTransform": {
+        "Position": [
+          269.0,
+          298.5,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Rifleman 2",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      }
+    },
+    "c1303622-0000-4000-8000-000000000004": {
+      "SimTransform": {
+        "Position": [
+          267.0,
+          301.5,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Rifleman 3",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      }
+    },
+    "c1303622-0000-4000-8000-000000000005": {
+      "SimTransform": {
+        "Position": [
+          267.0,
+          298.5,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Rifleman 4",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      }
+    },
+    "c1303622-0000-4000-8000-000000000006": {
+      "SimTransform": {
+        "Position": [
+          297.0,
+          300.0,
+          1.05
+        ],
+        "Rotation": [
+          0,
+          0,
+          1,
+          0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Loadmaster",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "c1303622-0000-4000-8000-000000000001",
+        "Seat": 0
+      }
+    }
+  }
+}

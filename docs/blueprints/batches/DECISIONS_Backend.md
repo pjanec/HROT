@@ -6,7 +6,7 @@ related-designs:
 # DECISIONS — backend (newest at the top)
 
 
-## CE-3792 — how a man who steps off a ramp clears a vehicle's exit lane · `2026-12-22` · ⏳ **OPEN — asked in chat, skipped until DECIDED**
+## CE-3792 — how a man who steps off a ramp clears a vehicle's exit lane · `2026-12-22` · ✅ **DECIDED `2026-12-22` by the user: A** (*"agreed with the side step for 3792"*)
 
 **The question:** a man leaving over a ramp is set down at its foot (`VehicleOpeningsCatalog.RampFootLocal`: the lip + 0.6 m, lanes ±0.3 × width) and stays there; a vehicle
 driving off behind him stalls (📐 `nv-landing-craft-jeep` with `lcm-well` opted in). With paths aboard off the scenario passed only by accident (troopers wrongly planned on the

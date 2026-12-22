@@ -50,10 +50,10 @@ public sealed class FrameInteriorTests
         Assert.NotEmpty(t);
         Assert.DoesNotContain(g, x => x.Kind == TerrainTriangleKind.Wall);
         var tris = Triangles(v, t).ToList();
-        Assert.Contains(tris, x => Flat(x, -3.25f));                                          // the cargo floor
-        Assert.Contains(tris, x => Flat(x, 0.1f));                                            // the flight deck
+        Assert.Contains(tris, x => Flat(x, -1.65f));                                          // the cargo floor
+        Assert.Contains(tris, x => Flat(x, -0.55f));                                          // the flight-deck platform
         Assert.Contains(tris, x => MathF.Abs(x.A.Z - x.B.Z) > 0.5f || MathF.Abs(x.A.Z - x.C.Z) > 0.5f);   // the stair's ramp
-        Assert.DoesNotContain(tris, x => x.A.Z > 0.2f || x.B.Z > 0.2f || x.C.Z > 0.2f);       // no roof (2.6 m)
+        Assert.DoesNotContain(tris, x => x.A.Z > -0.4f || x.B.Z > -0.4f || x.C.Z > -0.4f);    // no roof (1.55 m)
 
         static bool Flat((Vector3 A, Vector3 B, Vector3 C) x, float z)
             => MathF.Abs(x.A.Z - z) < 0.01f && MathF.Abs(x.B.Z - z) < 0.01f && MathF.Abs(x.C.Z - z) < 0.01f;

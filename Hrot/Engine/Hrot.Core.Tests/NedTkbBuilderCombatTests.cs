@@ -1590,14 +1590,14 @@ namespace Hrot.Map.Common.Tests
             Assert.Contains(db.GetByType(TkbEntityTypes.Technical_Zu23)!.GetDescriptor<CarrierDefDto>()!.Seats, x => x.StartWith == TkbEntityTypes.WeaponSystem_Zu23);
         }
 
-        /// <summary>⭐ Airborne insertion B-5 (docs/designs/airborne/DESIGN_Airborne_Insertion.md §4) — the paratrooper jumps under a ROUND
-        /// canopy, the SF operator under a RAM-AIR one (every figure the canopy's default); the doors-off Black Hawk carries a fast rope over
+        /// <summary>⭐ Airborne insertion B-5 (docs/designs/airborne/DESIGN_Airborne_Insertion.md §4) — the paratrooper (⭐ CE-12043, user 2026-12-22: was round)
+        /// and the SF operator jump under RAM-AIR canopies (every figure the canopy's default); the doors-off Black Hawk carries a fast rope over
         /// each cabin door — left (+y) then right, clear of its door guns — 60 ft long; the plain one (400) carries nobody, so no ropes.</summary>
         [Fact]
         public void B5_TheJumpersCarryTheirCanopies_AndTheDoorsOffBlackHawkItsRopes()
         {
             var db = BuildDatabase();
-            Assert.Equal(Fdp.Toolkit.Motion.CanopyKind.Round, db.GetByType(TkbEntityTypes.Infantry_Paratrooper)!.GetDescriptor<ParachuteDto>()!.Canopy);
+            Assert.Equal(Fdp.Toolkit.Motion.CanopyKind.RamAir, db.GetByType(TkbEntityTypes.Infantry_Paratrooper)!.GetDescriptor<ParachuteDto>()!.Canopy);
             Assert.Equal(Fdp.Toolkit.Motion.CanopyKind.RamAir, db.GetByType(TkbEntityTypes.Infantry_SfOperator)!.GetDescriptor<ParachuteDto>()!.Canopy);
             foreach (var t in new[] { TkbEntityTypes.Infantry_Paratrooper, TkbEntityTypes.Infantry_SfOperator })
             {
@@ -1614,6 +1614,8 @@ namespace Hrot.Map.Common.Tests
             Assert.True(System.Math.Abs(heli.RopeAnchors[0].Y) > System.Math.Abs(doorGun.Y), "the rope hangs outboard of the door gun");
             Assert.Equal(18.3f, heli.RopeLengthM);
             Assert.Null(db.GetByType(TkbEntityTypes.Heli_UH60)!.GetDescriptor<CarrierDefDto>());
+            // ⭐ CE-3622 — the C-130 carries (passenger seats to the wire maximum): without a carrier its ramp has no arbiter and never lowers
+            Assert.Equal(Fdp.Toolkit.Behavior.Components.PassengerBuffer.Capacity, db.GetByType(TkbEntityTypes.Cargo_C130)!.GetDescriptor<CarrierDefDto>()!.Seats.Count);
         }
 
         /// <summary>⭐ Airborne insertion B-7 (design §7d) — the A-10 carries an ejection seat for a Pilot (206, a round canopy opening in 1.5 s)

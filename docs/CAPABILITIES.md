@@ -396,6 +396,8 @@ little a soldier shows. Every bullet below runs on all nodes and reaches the ima
   patrol boat's deck (the Swift), a transport aircraft's hold and upper deck (the C-130) and a city bus's saloon (12 seats, the rest stand). ▶ `nv-deck-ride` ✅ ·
   `nv-well-firefight` ✅ · `gb-deck-walk` ✅ (three men walk a turning boat's deck) · 🚧 the fighting-aboard set — `bus-firefight-moving`, `bus-ride`,
   `gb-duel` and the rest (ship lane, [DESIGN_Fighting_Aboard](designs/naval/DESIGN_Fighting_Aboard.md)) · 📋 lifts and a tunnel train (terrain lane, stage D)
+- **Boarding a parked transport:** men ordered to places in a C-130's hold walk up its lowered rear ramp and stand there. ▶ `mb-c130-board` ✅ (⚠ the order
+  itself does not lower the ramp; a man aboard getting out does)
 
 
 ## 2e. Sea, rivers and the shore *(added `2026-12-22` — [DESIGN_Water_And_Boats](designs/naval/DESIGN_Water_And_Boats.md), [DESIGN_Small_Boat_Raids](designs/naval/DESIGN_Small_Boat_Raids.md))*
