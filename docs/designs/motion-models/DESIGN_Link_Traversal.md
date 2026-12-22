@@ -316,3 +316,13 @@ sequenceDiagram
 | cluster acceptance | `lt-ladder-roof` / `lt-tower-lookout` row **R3** — *he is SEEN on the ladder* (`LinkTraversal.Kind == Ladder` on the node the verifier reads): in the cluster tier (`TIER=cluster`) that node is not the one moving him ⇒ the row passes only when the crossing crossed the wire |
 
 ⛔ HISTORY — the first build order (before the tasks): ① core + Climb · ② Ladder · ③ the player's Space · ④ replication · ⑤ Lift and Vault — folded into the table above.
+### 5g. AS BUILT — CE-3726 / CE-13062, the player's climb (backend `2026-12-22`)
+
+| | |
+|---|---|
+| ⭐ UP = Space (VT-12) | an OPERATOR's man on foot holding UP (`ManualDrive.Vertical` > 0.5, ui's Space — CE-13063) asks **`ClimbReach.TryFindUp`** (ui's — the hint's rule, never a second one) and begins the ONE climb (`LinkTraversals.Begin`, Climb) from where he stands to the link's far end; `StepClimb` carries him (low, VT-17) and hands him back to his operator at the top (no trajectory). `CarKinematicsSystem.TryBeginOperatorClimb`, in the manual walker before `ManualMotion.Person`; the climb links built in the serial pre-pass |
+| proof | rail `LinkTraversalTests.CE13062_TheOperatorsMan_HoldsSpaceAtALink_AndClimbsOut` (Space at a link facing it ⇒ out; no Space / facing along ⇒ stays; red-proved) · scenario **`front-player-trench`** PASS (out at 6.25 s, never upright on the lip) — the grammar's `body` step gained `climb: true/false` (the frame's `Vertical`) |
+| 📐 finding → ui | the links stand every 2.5 m and `ClimbReach.ReachM` is 1 m ⇒ 0.5 m of every 2.5 m has none in reach (no hint, no climb): [NOTE](../../blueprints/batches/NOTE_Backend_To_Ui_Player_Climb_Built.md), lean `ReachM` ≥ 1.3 |
+| ⭐ DOWN = walking (VT-13) | his step goes TOWARD a downward climb link in reach ⇒ he goes down it by the one climb, no key: **`ClimbReach.TryFindDown`** (added beside ui's `TryFindUp` — the mirror, the same constants and links: one rule; cross-lane, named), checked on the step before the mesh rule (the link's foot is the lip, the mesh's edge). Rail `CE13062_TheOperatorsMan_WalksOverTheLip_AndDropsIn` (toward ⇒ on the boards; along ⇒ stays; red-proved); `front-player-trench` F2 (down at 17.5 s) |
+| 📐 a trap, measured | `scripts/scenario-regression.sh` with `NO_BUILD=1` runs the HOST as last built — building the `Hrot.Editor` library does not refresh it; the first walk-in run tested the old walker and failed |
+

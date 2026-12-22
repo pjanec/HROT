@@ -82,6 +82,7 @@ namespace CarKinem.Systems
             _aboard = repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.Aboard>();
             // ⭐ CE-13062 (V-trench VT-11) — the earthwork climb: registered ⇒ a walker's path may cross a climb link; the stance it holds him in
             _climbs = repo.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.LinkTraversal>();
+            if (_climbs && _terrainWorld != null) Fdp.Toolkit.Navigation.ClimbReach.LinksOf(_terrainWorld);   // ⭐ CE-13062 (VT-12) — the player's climb links, built here (serial), never lazily in the parallel move
             _stances = repo.IsComponentTypeRegistered<Hrot.MuscleCharacter.Animation.Components.StanceStatus>() && repo.IsComponentTypeRegistered<Hrot.MuscleCharacter.Animation.Components.StanceIntent>();
             _water = _terrainWorld != null ? Fdp.Toolkit.Terrain.TerrainWater.Of(_terrainWorld) : null;   // ⭐ CE-4695 (built once per surface list; read-only in the parallel update)
             // ⭐ CE-13095 — a swimmer rides the water's surface: the sea state and the sim time, read once per tick (the parallel update only reads them)
@@ -385,11 +386,29 @@ namespace CarKinem.Systems
                         var asked = ahead * drive.Forward + new Vector2(-ahead.Y, ahead.X) * drive.Lateral;
                         if (asked.LengthSquared() > 1e-6f) top = HumanGait.SlopeSpeed(top, GroundGrade.Along(_terrain, pos2D, Vector2.Normalize(asked)));
                     }
+                    // ⭐⭐ CE-13062 / CE-3726 (V-trench VT-12; DESIGN_Link_Traversal LT-9) — UP = Space: the operator's man asks to climb (Vertical, ui's CE-13063) and an upward climb
+                    //   link is in reach by THE rule the HUD's hint asks (ClimbReach.TryFindUp — never a second reach rule) ⇒ he begins the SAME crossing the AI's path does
+                    //   (LinkTraversals.Begin → StepClimb above, low, over the lip). No link in reach ⇒ the key does nothing.
+                    if (hasDrive && drive.Vertical > 0.5f && TryBeginOperatorClimb(repo, entity, tf.Position, new Vector2(MathF.Cos(yawTo), MathF.Sin(yawTo))))
+                    {
+                        vel.Linear = Vector3.Zero;
+                        repo.SetComponent(entity, vel);
+                        return;
+                    }
                     var before = pos2D;
                     turnRate = ManualMotion.Person(ref pos2D, ref fwd2D, ref planar, ref state, drive.Forward, drive.Lateral, yawTo,
                         top, MathF.Max(@params.MaxAccel, HumanGait.StopDecel), dt);
                     // ⭐ CE-3181 (M-5) — never off the walkable mesh: slide along it, or stop. The navmesh is this host's world singleton
                     //   (EngineBackedNavigationModule); a host without one walks freely, as before.
+                    // ⭐⭐ CE-13062 (V-trench VT-13) — DOWN = walking: his step goes TOWARD a downward climb link in reach (ClimbReach.TryFindDown, the mirror of the hint's rule — its foot is the
+                    //   lip, the mesh's edge) ⇒ he goes down it by the one climb — no key, no refusal
+                    if (pos2D != before && TryBeginOperatorDrop(repo, entity, tf.Position, pos2D - before))
+                    {
+                        pos2D = before;
+                        vel.Linear = Vector3.Zero;
+                        repo.SetComponent(entity, vel);
+                        return;
+                    }
                     if (repo.HasSingletonManaged<Fdp.Toolkit.Navigation.INavmeshProvider>()
                         && ManualMotion.KeepOnNavmesh(repo.GetSingletonManaged<Fdp.Toolkit.Navigation.INavmeshProvider>()!,
                             (uint)Fdp.Toolkit.Navigation.NavLayerSelection.For(repo, entity, MoveMask(repo, entity)), before, ref pos2D, tf.Position.Z))
@@ -1138,6 +1157,37 @@ namespace CarKinem.Systems
                 return true;
             }
             return false;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13062</c> / <c>CE-3726</c> (VT-12, LT-9) — an OPERATOR's man asked to climb: the upward climb link in reach by <see cref="Fdp.Toolkit.Navigation.ClimbReach.TryFindUp"/>
+        /// (the HUD's rule), crossed by the one climb (<see cref="Fdp.Toolkit.Navigation.LinkTraversals.Begin"/>) from where he stands to the link's far end. No trajectory (he resumes
+        /// manual control at the top). Own entity only; the links were built in the serial pre-pass.
+        /// </summary>
+        private bool TryBeginOperatorClimb(EntityRepository repo, Entity entity, Vector3 at, Vector2 facing)
+        {
+            if (!_climbs || _terrainWorld == null || (_health && !Fdp.Toolkit.Combat.Injury.IsInTheFight(repo, entity))) return false;
+            if (!Fdp.Toolkit.Navigation.ClimbReach.TryFindUp(_terrainWorld, at, facing, out var link)) return false;
+            var to = new Vector3(link.X1, link.Z1, link.Y1);   // Recast (Y up) → Hrot (z up)
+            if (Fdp.Toolkit.Navigation.LinkTraversals.Begin(Fdp.Toolkit.Navigation.TraversalKind.Climb, at, to, 0, 0f) is not { } crossing) return false;
+            var started = new Fdp.Toolkit.Navigation.OffMeshTraversalStartedEvent { Target = entity, LinkWorldPos = new Vector3(link.X0, link.Z0, link.Y0), TraversalKind = Fdp.Toolkit.Navigation.TraversalKind.Climb };
+            if (t_ctx is { } c) { c.Commands.AddComponent(entity, in crossing); c.Commands.PublishEvent(in started); }
+            else { repo.AddComponent(entity, crossing); repo.Bus.Publish(started); }
+            return true;
+        }
+
+        /// <summary>⭐ <c>CE-13062</c> (VT-13) — an operator's step held at a lip toward a downward climb link in reach (<see cref="Fdp.Toolkit.Navigation.ClimbReach.TryFindDown"/>): he goes down it
+        /// by the one climb. Own entity only.</summary>
+        private bool TryBeginOperatorDrop(EntityRepository repo, Entity entity, Vector3 at, Vector2 step)
+        {
+            if (!_climbs || _terrainWorld == null || (_health && !Fdp.Toolkit.Combat.Injury.IsInTheFight(repo, entity))) return false;
+            if (!Fdp.Toolkit.Navigation.ClimbReach.TryFindDown(_terrainWorld, at, step, out var link)) return false;
+            var to = new Vector3(link.X1, link.Z1, link.Y1);
+            if (Fdp.Toolkit.Navigation.LinkTraversals.Begin(Fdp.Toolkit.Navigation.TraversalKind.Climb, at, to, 0, 0f) is not { } crossing) return false;
+            var started = new Fdp.Toolkit.Navigation.OffMeshTraversalStartedEvent { Target = entity, LinkWorldPos = new Vector3(link.X0, link.Z0, link.Y0), TraversalKind = Fdp.Toolkit.Navigation.TraversalKind.Climb };
+            if (t_ctx is { } c) { c.Commands.AddComponent(entity, in crossing); c.Commands.PublishEvent(in started); }
+            else { repo.AddComponent(entity, crossing); repo.Bus.Publish(started); }
+            return true;
         }
 
         /// <summary>
