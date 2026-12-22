@@ -376,5 +376,42 @@ namespace Hrot.SimHost.Tests
             for (int k = 0; k < 6; k++) s.Tick();
             Assert.Equal(Fdp.Toolkit.Squad.Maneuvers.SquadDefendManeuver.PhasePosting, s.Phase);
         }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13017</c> — the march IN to a defended point the lead cannot step onto (a trench's floor): stuck 4 m short, INSIDE the area,
+        /// he has arrived — the squad takes its posts, and the lead is NOT handed on. Stuck 25 m short (outside the 12 m area) he is still handed
+        /// on (CE-5051). 📐 front-trench-exit: each hand-over re-slotted the squad behind the next lead and it crept 100 m south of its trench.
+        /// 🔴 Red-proof: drop the near-enough arrival ⇒ the near lead is handed on and the squad stays Moving.
+        /// </summary>
+        [Fact]
+        public void CE13017_AMarchLeadStuckInsideTheDefendedArea_HasArrived_NotHandedOn()
+        {
+            static Entity LeadOf(Squad q) => q.LastOrders().First(kv => Vector2.Distance(new Vector2(kv.Value.Objective.X, kv.Value.Objective.Y), new Vector2(5f, 20f)) < 0.5f).Key;
+            Squad Start()
+            {
+                var q = new Squad(members: 3);
+                NorthArc(q, new Vector3(5, 20, 0));
+                for (int i = 0; i < 3; i++) q.Teleport(q.Members[i], new Vector3(3f + 2f * i, -10f, 0f));
+                q.Order("{\"Position\":[5,20,0],\"SearchRadius\":12}", BehaviorNames.SquadDefend);
+                for (int k = 0; k < 6; k++) q.Tick();
+                Assert.Equal(Fdp.Toolkit.Squad.Maneuvers.SquadDefendManeuver.PhaseMoving, q.Phase);
+                return q;
+            }
+            var near = Start();
+            var lead = LeadOf(near);
+            near.Teleport(lead, new Vector3(5f, 16f, 0f));   // the lip: 4 m short, inside the 12 m area, and no further
+            foreach (var m in near.Members) if (m != lead) near.Teleport(m, new Vector3(m == near.Members[0] || (lead == near.Members[0] && m == near.Members[1]) ? 2f : 8f, 12f, 0f));   // the others close behind (not lagging: no halt)
+            for (int k = 0; k < 400; k++) near.Tick();      // > LeadStuckSeconds (5 s): stuck — and NOT handed on
+            Assert.Equal(lead, LeadOf(near));
+            for (int k = 0; k < 1300; k++) near.Tick();     // the march's settle (SettleSeconds 20 s): it ends, the squad posts
+            Assert.NotEqual(Fdp.Toolkit.Squad.Maneuvers.SquadDefendManeuver.PhaseMoving, near.Phase);
+
+            var far = Start();
+            var farLead = LeadOf(far);
+            far.Teleport(farLead, new Vector3(5f, -5f, 0f));   // stuck 25 m short: outside the area (the others 5 m behind: no halt)
+            for (int k = 0; k < 900; k++) far.Tick();
+            Assert.NotEqual(farLead, LeadOf(far));             // ⭐ CE-5051 — handed on, as before
+            Assert.Equal(Fdp.Toolkit.Squad.Maneuvers.SquadDefendManeuver.PhaseMoving, far.Phase);
+        }
     }
 }

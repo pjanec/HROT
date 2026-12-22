@@ -15,7 +15,7 @@
      "y": 650.0,
      "z": 0.9,
      "mount": 0,
-     "rounds": 8,
+     "rounds": 30,
      "cooldownSeconds": 0.1
     }
    }
@@ -38,7 +38,7 @@
    "before": 80
   },
   {
-   "name": "(R1) the craft still floats",
+   "name": "(R1) the craft still floats - 30 heavy-MG holes above the waterline do not sink it (CE-3790: a boat founders by flooding)",
    "never": {
     "on": "field",
     "who": "Blue Landing craft",

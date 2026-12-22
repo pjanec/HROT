@@ -173,6 +173,8 @@ namespace Hrot.Core.Tkb
             yield return C("PatrolCraft", "Patrol Craft", "1.3.*.7");          // the Swift boat, the CB90
             yield return C("LandingCraft", "Landing Craft", "1.3.*.11");       // the LCM
             yield return C("Motorboat", "Private Motorboat", "1.3.*.84");      // the speedboat
+            yield return C("AssaultBoat", "Assault Boat", "1.3.*.18");         // ⭐ CE-13118 — the Assault RHIB
+            yield return C("SmallShip", "Small Ship", "1.3.*.16");             // ⭐ CE-13116 — the raid's small ship
 
             // Land platforms: groups, then categories
             yield return C("Armor", "Armor", "1.1.*.1,2");

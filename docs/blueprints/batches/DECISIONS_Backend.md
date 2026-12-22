@@ -6,6 +6,25 @@ related-designs:
 # DECISIONS — backend (newest at the top)
 
 
+## CE-3756 — a BUS needs 30 seats; a carrier holds 12 · `2026-12-22` · ⏳ **OPEN — skipped until DECIDED**
+
+**The question:** CE-3756 ② asks for *"the bus's 30 seats at their declared places"*, and its scenario `bus-ride` seats 20 soldiers. 📐 Measured: a carrier's
+seat list is `PassengerBuffer.Passengers`, an inline array of `PassengerBuffer.Capacity = 12` (`InteractionComponents.cs:20, :71, :131, :321`) — a RECORDED
+component, and its wire topic's width (`SimDescriptors.cs`, `EntityPassengersTranslators.cs`); ~130 references. The last change of it was F4 (Air Ops §7a,
+user `2026-10-14`: *"extend the wire capacity … No problem extending"*, 8 → 12).
+
+| option | cost | gives |
+|---|---|---|
+| **A — Capacity 12 → 32** (the IDL, the three inline arrays, the seat-indexed code) | a wire + recording change every node and the IG take; +160 B per carrier (every vehicle) | the bus's 30 seats + a driver; room for a train car / a C-130 (64 — a later question) |
+| **B — a bus with 12 seats, the rest stand** (`Aboard`, CE-3748 — no cap) | none | `bus-ride` becomes 11 seated + 15 standing; ⚠ a bus full of standing soldiers is less realistic |
+| **C — a second, larger list for big carriers only** | a second seat mechanism | ⛔ two implementations of one concept (ruling 9) |
+
+**Lean: A** — the F4 precedent was this exact change and the user called it no problem; the list is sent only on change, so the wire cost is a size, not a rate.
+⇒ CE-3756 skipped until DECIDED. 📐 Drafted meanwhile (data only, attached to no type yet): `assets/buildings/bus-saloon.building.json` (a low floor 0.35 m,
+windows both sides, two doors on the kerb side) and `box-truck-cargo.building.json` (the cargo box, a rear roll-up door) — the truck needs no decision and can be
+attached on its own.
+
+
 ## CE-3609 slice 2 — how a MOVING building's wall breach is told apart from a world building's · `2026-12-22` · ✅ **DECIDED `2026-12-22` by the user: A**
 
 **The question:** C5 ③ (a frame's wall breached by a charge lets sight through). Slice 1 (its doors) is BUILT. A breach lives in a `BuildingDamage` record — a

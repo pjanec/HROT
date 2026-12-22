@@ -8114,6 +8114,31 @@ namespace Hrot.SimHost.Tests
             Assert.False(AirHolds.ShouldRelease(s.Repo, heli, 2179));                                // flying: nothing to release
         }
 
+        /// <summary>⭐ <c>CE-13115</c> (Water &amp; Boats §10.9 A1) — a BOAT afloat is not "on the ground", so the SOP's under-fire dismount keeps its squad
+        /// aboard (a stopped boat in deep water is no place to get out); aground (bow on the bed) it is. A ground vehicle still always is.
+        /// 🔴 Red-proof: the naval branch dropped ⇒ a boat afloat counts as on the ground ⇒ red.</summary>
+        [Fact]
+        public void CE13115_ABoatAfloat_IsNotOnTheGround_AgroundItIs()
+        {
+            var s = new Squad(members: 1);
+            if (!s.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Motion.Locomotion>()) s.Repo.RegisterComponent<Fdp.Toolkit.Motion.Locomotion>();
+            if (!s.Repo.IsComponentTypeRegistered<NavigationStatus>()) s.Repo.RegisterComponent<NavigationStatus>();
+            var boat = s.Repo.CreateEntity();
+            s.Repo.AddComponent(boat, new SimTransform { Position = new Vector3(0f, 0f, 0f), Rotation = Quaternion.Identity });
+            s.Repo.AddComponent(boat, new Fdp.Toolkit.Motion.Locomotion { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.Surface });
+            s.Repo.AddComponent(boat, new NavigationStatus { Phase = NavigationPhase.Following });
+            Assert.False(AirHolds.OnTheGround(s.Repo, boat));                                      // afloat, under way
+            s.Repo.GetComponentRW<NavigationStatus>(boat).Phase = NavigationPhase.Idle;
+            Assert.False(AirHolds.OnTheGround(s.Repo, boat));                                      // afloat, stopped: still deep water
+            s.Repo.GetComponentRW<NavigationStatus>(boat).Phase = NavigationPhase.Aground;
+            Assert.True(AirHolds.OnTheGround(s.Repo, boat));                                       // the bow on the bed
+
+            var truck = s.Repo.CreateEntity();
+            s.Repo.AddComponent(truck, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+            s.Repo.AddComponent(truck, new Fdp.Toolkit.Motion.Locomotion { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.Wheeled });
+            Assert.True(AirHolds.OnTheGround(s.Repo, truck));                                      // a ground vehicle, as ever
+        }
+
         /// <summary>⭐ Airborne insertion B-3 (docs/designs/airborne/DESIGN_Airborne_Insertion.md D-7) — a ROPE hold ends only when nobody is
         /// aboard AND nobody hangs on its ropes (a fast-rope Descent anchored to it, short of Landed): the men leave the passenger list at
         /// the door, so Unload's rule alone would fly off with them on the ropes. A DROP leg ends when nobody is aboard. Neither is "on the

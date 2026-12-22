@@ -45,5 +45,33 @@ namespace Fdp.Toolkit.Navigation
             }
             return found;
         }
+
+        /// <summary>
+        /// ⭐ <c>CE-13062</c> (backend; V-trench VT-13 — 🔒 user: <i>"going down is something automatic … So I would allow it"</i>) — the DOWNWARD climb link a man at <paramref name="at"/> walking
+        /// <paramref name="heading"/> (a horizontal direction) is stepping onto: its foot (on the ground at the lip) within <see cref="ReachM"/>, its far end lower, and it lies about AHEAD of
+        /// his step (± <see cref="HalfAngleDeg"/>) — the mirror of <see cref="TryFindUp"/>, the same constants and the same links (one rule). The nearest when several.
+        /// </summary>
+        public static bool TryFindDown(TerrainWorld world, Vector3 at, Vector2 heading, out JumpLinks.Link link)
+        {
+            link = default;
+            var links = LinksOf(world);
+            float best = ReachM * ReachM, cosMin = MathF.Cos(HalfAngleDeg * MathF.PI / 180f);
+            float hl = heading.Length();
+            if (hl < 1e-4f) return false;
+            heading /= hl;
+            bool found = false;
+            for (int i = 0; i < links.Count; i++)
+            {
+                var l = links[i];
+                if (l.Y1 > l.Y0 - MinRiseM || MathF.Abs(at.Z - l.Y0) > FeetBandM) continue;   // a downward link only, and he stands at its foot (on the ground)
+                float dx = l.X0 - at.X, dy = l.Z0 - at.Y, d2 = dx * dx + dy * dy;
+                if (d2 > best) continue;
+                var toEnd = new Vector2(l.X1 - at.X, l.Z1 - at.Y);
+                float el = toEnd.Length();
+                if (el > 1e-4f && Vector2.Dot(toEnd / el, heading) < cosMin) continue;   // his step goes toward it
+                best = d2; link = l; found = true;
+            }
+            return found;
+        }
     }
 }

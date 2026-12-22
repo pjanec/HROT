@@ -28,6 +28,9 @@ internal static class RoadsVerb
     }
 
     /// <summary>Writes the road tiles of a prepared net (<see cref="Loaded.PrepareNet"/>).</summary>
+    /// <summary>How far (m) above our ground a road vertex must stand to be ON a bridge deck (a deck stands ≥ 0.3 m over the ground, Bridges.MinClearance).</summary>
+    public const double DeckRise = 0.5;
+
     public static int Write(TrafficNetCache cache, string name, TerrainWorld world, string outDir, double tile, double lift, long builtMs)
     {
         Console.WriteLine($"road scene built in {builtMs} ms: {cache.Roads.TriangleCount} triangles");
@@ -71,7 +74,11 @@ internal static class RoadsVerb
                         if (!remap.TryGetValue(vi, out int ni))
                         {
                             var v = mesh.Vertices[vi];
-                            double z = world.GroundHeightAt(v.X, v.Y) + l;
+                            // ⭐ a bridged lane runs on its DECK (DESIGN_Terrain_OSM_Bridges.md D-7: the net's z is the deck's there) — keep the scene's own
+                            //   height where it stands clear of the ground; elsewhere lay it on our ground as before (user 2026-12-22: the roads drawn
+                            //   "under the bridge" and "across the water" were the decks' roads laid on the river bed)
+                            double g = world.GroundHeightAt(v.X, v.Y);
+                            double z = (v.Z - g > DeckRise ? v.Z : g) + l;
                             remap[vi] = ni = verts.Count; verts.Add((v.X, v.Y, z)); oz = Math.Min(oz, z);
                         }
                         idx.Add(ni);

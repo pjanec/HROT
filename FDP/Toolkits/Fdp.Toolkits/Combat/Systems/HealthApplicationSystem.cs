@@ -126,7 +126,11 @@ namespace Fdp.Toolkit.Combat.Systems
                 // Apply damage with a floor of 0.
                 ref var health = ref repo.GetComponentRW<Health>(targetEntity);
                 bool wasAlive = health.Current > 0f;   // ⭐ CE-4670 (VA-S1) — for the kill kind, decided below on the hit that kills
-                health.Current = MathF.Max(NonLethalFloor(repo, targetEntity, in health, evt.Effect), health.Current - evt.TotalDamage);
+                // ⭐⭐ CE-3790 — a boat's PART inside (its engine, a tank) is wrecked by the full dose (the part's level below), but wrecking it floods nothing: the craft's health takes a share (Flooding)
+                float healthDamage = evt.HasBodyPart != 0 && evt.BodyPart != Fdp.Toolkit.Physics.BodyParts.VehiclePart.Hull
+                    && Fdp.Toolkit.Physics.BodyParts.BodyZones.Of(repo, targetEntity) is { Plan: Fdp.Toolkit.Physics.BodyParts.BodyPlan.Watercraft }
+                    ? evt.TotalDamage * Fdp.Toolkit.Physics.BodyParts.Flooding.InnerPartShare : evt.TotalDamage;
+                health.Current = MathF.Max(NonLethalFloor(repo, targetEntity, in health, evt.Effect), health.Current - healthDamage);
 
                 // ⭐⭐ CE-3210 (hit location HL-6) — the part it landed on keeps a damage level (its share of the body's health × 255),
                 //   beside Health, written by the same owner: a man's wounds (S2: a vehicle's compartments). Added on the first part hit.

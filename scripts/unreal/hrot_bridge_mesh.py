@@ -13,6 +13,13 @@ buried 0.3 m as HROT's parser does (TerrainWorldParser.Buried, TH-K). ⇒ the de
 look only. Slot 0 = the deck's top (the road surface), slot 1 = its sides and underside.
 ⛔ Nothing comes from OSM here: every height is HROT's (the user's "prepare, do not invent").
 
+⭐ PIERS (user, 2026-12-22: "some supporting pylons ... just a few not to block the river ... simple thin blocks/towers rising from ground to the
+top surface") - drawn for the look ONLY, slot 1 (the concrete): HROT has no pier (DESIGN_Terrain_OSM_Bridges.md - a deck is a walkable, nothing
+stands under it), so a pier is not an obstacle there: a man or a boat may pass through one (asked of the terrain lane). Along each deck's centre
+line (the slabs' start / end edge midpoints - DeckGeometry.BuildAlong's corner order: left-start, left-end, right-end, right-start), evenly spaced at
+no more than --span m, none within --abutment m of a deck end, and only where the underside clears the ground by --min-clearance m: one blade
+(--pier-across of the deck's width across it, --pier-along m along it), from --pier-sink m under the lowest ground of its footprint up to the underside.
+
 Writes one HrotTerrain.BuildMesh file per bridge (structure), <name>.bridge_<edge>.bin (int32 vertices, int32 triangles, float32 xyz Unreal cm
 relative to the bridge's origin, int32 a b c, uint8 slot per triangle) + <name>.bridges-mesh.json, beside the export (never in git).
 The mapping is the client's: Unreal (x, -y, z) * 100 of HROT's local metres.
@@ -43,10 +50,47 @@ def ground_sampler(export, name):
     return at
 
 
+def add_piers(parts, vtx, T, M, ground, a):
+    """The look-only piers of one deck (see the module doc); appends a box per pier to the mesh, returns [{s, at, clearance, height}]."""
+    slabs = sorted((p for p in parts if len(p[2]) == 4), key=lambda p: int(str(p[1]).rsplit("/", 1)[-1]) if str(p[1]).rsplit("/", 1)[-1].isdigit() else 0)
+    line = []   # (x, y, top z, width) at each slab's start and end edge
+    for _, _, (c0, c1, c2, c3) in slabs:
+        for u, v in ((c0, c3), (c1, c2)):
+            q = ((u[0] + v[0]) / 2, (u[1] + v[1]) / 2, (u[2] + v[2]) / 2, ((u[0] - v[0]) ** 2 + (u[1] - v[1]) ** 2) ** 0.5)
+            if not line or (q[0] - line[-1][0]) ** 2 + (q[1] - line[-1][1]) ** 2 > 1e-4: line.append(q)
+    if len(line) < 2: return []
+    S = [0.0]
+    for i in range(1, len(line)): S.append(S[-1] + ((line[i][0] - line[i - 1][0]) ** 2 + (line[i][1] - line[i - 1][1]) ** 2) ** 0.5)
+    L = S[-1]; inner = L - 2 * a.abutment
+    if inner <= 0: return []
+    n = max(1, int(-(-inner // a.span)))   # spans between the abutments
+    stations = [a.abutment + inner * k / n for k in range(1, n)] if n > 1 else [L / 2]
+    out = []
+    for s in stations:
+        i = next(k for k in range(1, len(S)) if S[k] >= s); f = (s - S[i - 1]) / max(S[i] - S[i - 1], 1e-9)
+        x, y, z, w = (line[i - 1][j] + f * (line[i][j] - line[i - 1][j]) for j in range(4))
+        dx, dy = line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]; d = max((dx * dx + dy * dy) ** 0.5, 1e-9); dx, dy = dx / d, dy / d
+        ha, hc = a.pier_along / 2, a.pier_across * w / 2   # half along, half across
+        foot = [(x + sa * ha * dx - sc * hc * dy, y + sa * ha * dy + sc * hc * dx) for sa, sc in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        g = min(ground(px, py) for px, py in foot + [(x, y)])
+        under = z - a.thickness
+        if under - g < a.min_clearance: continue
+        bot = [vtx(px, py, g - a.pier_sink) for px, py in foot]; top = [vtx(px, py, under + 0.05) for px, py in foot]
+        if (foot[1][0] - foot[0][0]) * (foot[2][1] - foot[0][1]) - (foot[1][1] - foot[0][1]) * (foot[2][0] - foot[0][0]) < 0: bot, top = bot[::-1], top[::-1]
+        for k in range(4):   # the four outward faces (no top / bottom: buried and under the deck)
+            j = (k + 1) % 4
+            T += [(bot[k], bot[j], top[j]), (bot[k], top[j], top[k])]; M += [1, 1]
+        out.append({"s": round(s, 1), "at": [round(x, 1), round(y, 1)], "clearance": round(under - g, 2), "height": round(under - g + a.pier_sink, 2)})
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("terrain"); ap.add_argument("export")
     ap.add_argument("--thickness", type=float, default=0.6); ap.add_argument("--structure", default="osm-bridge/")
+    ap.add_argument("--span", type=float, default=40.0); ap.add_argument("--abutment", type=float, default=10.0)
+    ap.add_argument("--min-clearance", type=float, default=2.5); ap.add_argument("--pier-across", type=float, default=0.6)
+    ap.add_argument("--pier-along", type=float, default=1.4); ap.add_argument("--pier-sink", type=float, default=1.0)
     a = ap.parse_args()
     terrain = json.load(open(os.path.join(a.terrain, "terrain.json"), encoding="utf-8"))
     name = terrain.get("name") or os.path.basename(os.path.normpath(a.terrain))
@@ -89,6 +133,7 @@ def main():
                 T += [(bot[i], bot[j], top[j]), (bot[i], top[j], top[i])]; M += [1, 1]
             for x, y, z in pts:
                 lo_above = min(lo_above, z - ground(x, y)); hi_above = max(hi_above, z - ground(x, y))
+        piers = add_piers(parts, vtx, T, M, ground, a)
         xs = [x for _, _, pts in parts for x, _, _ in pts]; ys = [y for _, _, pts in parts for _, y, _ in pts]
         fn = f"{name}.bridge_{edge.replace('-', 'm')}.bin"
         with open(os.path.join(a.export, fn), "wb") as f:
@@ -96,11 +141,11 @@ def main():
             f.write(np.asarray(V, dtype="<f4").tobytes()); f.write(np.asarray(T, dtype="<i4").tobytes()); f.write(np.asarray(M, dtype="u1").tobytes())
         spec["bridges"].append({"structure": structure, "edge": edge, "file": fn, "locationCm": [ox * 100.0, -oy * 100.0, oz * 100.0],
                                 "slabs": sum(1 for k, _, _ in parts if k == "slab"), "ramps": sum(1 for k, _, _ in parts if k == "ramp"),
-                                "triangles": len(T), "aboveGround": [round(lo_above, 2), round(hi_above, 2)],
+                                "triangles": len(T), "piers": piers, "aboveGround": [round(lo_above, 2), round(hi_above, 2)],
                                 "extent": [round(max(xs) - min(xs), 1), round(max(ys) - min(ys), 1)], "centre": [round((max(xs) + min(xs)) / 2, 1), round((max(ys) + min(ys)) / 2, 1)]})
     json.dump(spec, open(os.path.join(a.export, f"{name}.bridges-mesh.json"), "w", encoding="utf-8"), indent=1)
     for b in spec["bridges"]:
-        print(f"{b['structure']}: {b['slabs']} slabs, {b['ramps']} ramps, {b['triangles']} triangles, {b['aboveGround'][0]}..{b['aboveGround'][1]} m above the ground, "
+        print(f"{b['structure']}: {b['slabs']} slabs, {b['ramps']} ramps, {b['triangles']} triangles, {len(b['piers'])} piers, {b['aboveGround'][0]}..{b['aboveGround'][1]} m above the ground, "
               f"extent {b['extent']} m at {b['centre']}")
     print(f"{len(spec['bridges'])} bridges -> {os.path.join(a.export, name + '.bridges-mesh.json')}")
 

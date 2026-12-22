@@ -22,7 +22,7 @@ internal sealed record WorldWater(IReadOnlyList<(double X, double Y)> Ring, stri
 /// surface stands above the level (📐 Štěchovice: the interior 0.2…1.1 m above it, the banks to 4.7 m and more). A post is wet when it stands at most
 /// <see cref="WetThreshold"/> above the level (from the body's own interior); a higher post is BANK and is never carved to the bed — ⛔ carving it made
 /// a 4–5 m wall along the polygon's edge;</item>
-/// <item>every wet post is lowered to <c>level − WaterBed.DepthAt(distance to the BANK or the polygon's edge)</c>, and a bank post near the water is cut
+/// <item>every wet post is lowered to <c>level − WaterBed.DepthAt(distance to the BANK or the LAND)</c> — ⭐ CE-13127: across an edge shared with another water body the water goes on (no bar at a river's mouth), and a bank post near the water is cut
 /// (never raised) to a 1 : 1 slope up from the waterline, so no step is left at the waterline either.</item>
 /// </list>
 /// ⭐ After this the bed IS the ground, so every reader sees one bed. A road post (a ford — <paramref name="roadLock"/>) is kept. Distances are two-pass
@@ -45,11 +45,18 @@ internal static class WaterBedCarver
         for (int i = 0; i < levels.Count; i++)
             if (levels[i].Group >= 0 && !float.IsFinite(merged[i].Level))
                 levels[i] = levels[i] with { Level = levels.First(l => l.Group == levels[i].Group).Level };
+        // ⭐ CE-13127 (§9g) — every post inside ANY water: where two bodies share an edge (a river's mouth on the sea, a channel into a lake) the water goes ON
+        //   — the distance to the shore and the 1 : 1 limit at the edge are measured to the LAND, never to the neighbour's water (📐 coast: a 0.7 m bar
+        //   between a 2.5 m channel and a 3 m river, 1.3 m at the river's mouth — no boat path left the sea)
+        var anyWater = new bool[(long)cols * rows];
+        foreach (var body in levels)
+            if (body.Ring.Count >= 3 && float.IsFinite(body.Level))
+                Fill(body.Ring, 0, cols - 1, 0, rows - 1, (r, c) => anyWater[(long)r * cols + c] = true);
         for (int b = 0; b < levels.Count; b++)
         {
             var body = levels[b];
             if (body.Ring.Count < 3 || !float.IsFinite(body.Level)) continue;
-            rep.WaterPostsCarved += CarveOne(posts, cols, rows, body, roadLock, b, levels.Count);
+            rep.WaterPostsCarved += CarveOne(posts, cols, rows, body, roadLock, anyWater, b, levels.Count);
         }
         rep.WaterBodies = levels.Count;
         return levels;
@@ -129,7 +136,7 @@ internal static class WaterBedCarver
         return Math.Clamp(t, 0.5f, 2f);
     }
 
-    private static int CarveOne(float[] posts, int cols, int rows, WorldWater body, bool[]? roadLock, int index, int count)
+    private static int CarveOne(float[] posts, int cols, int rows, WorldWater body, bool[]? roadLock, bool[] anyWater, int index, int count)
     {
         var ring = body.Ring;
         double minX = double.MaxValue, minY = double.MaxValue, maxX = double.MinValue, maxY = double.MinValue;
@@ -142,29 +149,14 @@ internal static class WaterBedCarver
         long cells = (long)w * h;
         long Post(long i) => (long)(r0 + i / w) * cols + (c0 + i % w);
 
-        // ① inside the polygon, by scanline: per row, the ring's crossings, filled between pairs (even-odd)
+        // ① inside the polygon, by scanline (even-odd)
         var inside = new bool[cells];
-        var xs = new List<double>(16);
-        for (int r = r0; r <= r1; r++)
-        {
-            xs.Clear();
-            double py = r;
-            for (int i = 0, j = ring.Count - 1; i < ring.Count; j = i++)
-            {
-                var (xi, yi) = ring[i]; var (xj, yj) = ring[j];
-                if ((yi > py) != (yj > py)) xs.Add(xi + (py - yi) * (xj - xi) / (yj - yi));
-            }
-            xs.Sort();
-            long row = (long)(r - r0) * w;
-            for (int k = 0; k + 1 < xs.Count; k += 2)
-            {
-                int a = Math.Max(c0, (int)Math.Ceiling(xs[k])), z = Math.Min(c1, (int)Math.Floor(xs[k + 1]));
-                for (int c = a; c <= z; c++) inside[row + (c - c0)] = true;
-            }
-        }
+        Fill(ring, c0, c1, r0, r1, (r, c) => inside[(long)(r - r0) * w + (c - c0)] = true);
+        // ⭐ CE-13127 — a post of ANOTHER body: the water goes on there (counted as wet for the distances below)
+        bool Other(long i) => !inside[i] && anyWater[Post(i)];
 
-        // ② the distance to the polygon's EDGE ⇒ its interior ⇒ the wet threshold ⇒ which posts are WET (the rest inside are bank)
-        var (edge, edgeHeight) = Chamfer(w, h, i => inside[i], i => posts[Post(i)]);
+        // ② the distance to the LAND (outside every water — CE-13127) ⇒ its interior ⇒ the wet threshold ⇒ which posts are WET (the rest inside are bank)
+        var (edge, edgeHeight) = Chamfer(w, h, i => inside[i] || Other(i), i => posts[Post(i)]);
         var interior = new List<float>(); var all = new List<float>();
         for (long i = 0; i < cells; i++)
         {
@@ -178,8 +170,8 @@ internal static class WaterBedCarver
         for (long i = 0; i < cells; i++) wet[i] = inside[i] && posts[Post(i)] - body.Level <= wetAbove;
 
         // ③ the bed: each wet post at level − depth(distance to the bank or the edge); ④ the bank near the water cut to a 1 : 1 slope up from the waterline
-        var (shore, _) = Chamfer(w, h, i => wet[i], null);
-        var (fromWater, _) = Chamfer(w, h, i => !wet[i], null);   // a bank post's distance to the nearest WET post (⛔ not to the polygon's edge: that would cut a new wall there)
+        var (shore, _) = Chamfer(w, h, i => wet[i] || Other(i), null);
+        var (fromWater, _) = Chamfer(w, h, i => !(wet[i] || Other(i)), null);   // a bank post's distance to the nearest WET post (⛔ not to the polygon's edge: that would cut a new wall there)
         int carved = 0;
         for (long i = 0; i < cells; i++)
         {
@@ -202,6 +194,31 @@ internal static class WaterBedCarver
     /// A two-pass chamfer (1, √2): each cell where <paramref name="member"/> holds gets its distance (m) to the nearest cell where it does not (others 0) — and,
     /// when <paramref name="value"/> is given, that nearest cell's value carried along (null otherwise).
     /// </summary>
+    /// <summary>The posts (row, col) inside <paramref name="ring"/> within the box, by scanline: per row the ring's crossings, filled between pairs (even-odd).</summary>
+    private static void Fill(IReadOnlyList<(double X, double Y)> ring, int c0, int c1, int r0, int r1, Action<int, int> post)
+    {
+        double minY = double.MaxValue, maxY = double.MinValue;
+        foreach (var (_, y) in ring) { minY = Math.Min(minY, y); maxY = Math.Max(maxY, y); }
+        r0 = Math.Max(r0, (int)Math.Floor(minY)); r1 = Math.Min(r1, (int)Math.Ceiling(maxY));
+        var xs = new List<double>(16);
+        for (int r = r0; r <= r1; r++)
+        {
+            xs.Clear();
+            double py = r;
+            for (int i = 0, j = ring.Count - 1; i < ring.Count; j = i++)
+            {
+                var (xi, yi) = ring[i]; var (xj, yj) = ring[j];
+                if ((yi > py) != (yj > py)) xs.Add(xi + (py - yi) * (xj - xi) / (yj - yi));
+            }
+            xs.Sort();
+            for (int k = 0; k + 1 < xs.Count; k += 2)
+            {
+                int a = Math.Max(c0, (int)Math.Ceiling(xs[k])), z = Math.Min(c1, (int)Math.Floor(xs[k + 1]));
+                for (int c = a; c <= z; c++) post(r, c);
+            }
+        }
+    }
+
     private static (float[] Distance, float[]? Source) Chamfer(int w, int h, Func<long, bool> member, Func<long, float>? value)
     {
         const float D1 = 1f, D2 = 1.41421356f;

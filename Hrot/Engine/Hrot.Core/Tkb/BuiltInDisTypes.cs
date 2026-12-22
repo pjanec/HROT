@@ -106,6 +106,7 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.WeaponSystem_PickUpPistol] = D(1, 1, 0, 42, 7, 0, 0),   // Pistol (pick-up) — HROT Fixed gun · 7 pick-up pistol
             [TkbEntityTypes.WeaponSystem_ExplosiveCharge] = D(1, 1, 0, 43, 4, 0, 0),   // Explosive charge — HROT Fixed launcher · 4 explosive charge
             [TkbEntityTypes.WeaponSystem_TowTripodSight] = D(1, 1, 0, 43, 1, 3, 1),   // TOW (tripod, sight unit) — HROT … TOW (sight unit)
+            [TkbEntityTypes.WeaponSystem_PintleMg] = D(1, 1, 0, 42, 8, 0, 0),   // ⭐ CE-13118 pintle 7.62 mm MG — HROT Fixed gun · 8 crewed GPMG
             [TkbEntityTypes.WeaponSystem_UgvMg] = D(1, 1, 0, 42, 3, 1, 0),   // Gun robot's 7.62 mm MG — HROT Fixed gun · 3 RWS 7.62 MG · specific 1 (CE-13067)
             [TkbEntityTypes.WeaponSystem_RwsMg] = D(1, 1, 0, 42, 3, 0, 0),   // RWS 7.62 mm MG — HROT Fixed gun · 3 RWS 7.62 MG
             [TkbEntityTypes.WeaponSystem_Malyutka] = D(1, 1, 0, 43, 1, 4, 0),   // Malyutka (suitcase) — HROT … Malyutka
@@ -272,6 +273,8 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.Boat_Cb90] = D(1, 3, 205, 7, 0, 0, 0),           // CB90 — SISO Sweden Light/Patrol Craft (Stridsbåt 90)
             [TkbEntityTypes.Boat_LandingCraft] = D(1, 3, 225, 11, 0, 0, 0),  // Landing craft — SISO US Landing Craft (LCM class)
             [TkbEntityTypes.Boat_Speed] = D(1, 3, 0, 84, 1, 0, 0),           // Speedboat — SISO Private Motorboat · Small (up to 7.9 m)
+            [TkbEntityTypes.Boat_AssaultRhib] = D(1, 3, 225, 18, 0, 0, 0),   // ⭐ CE-13118 Assault RHIB — SISO US Utility (⚠ the category is backend's pick: not a patrol craft's kit or zones)
+            [TkbEntityTypes.Ship_Small] = D(1, 3, 225, 16, 0, 0, 0),         // ⭐ CE-13116 Small ship — SISO US Auxiliary (⚠ backend's pick: a ~60 m support vessel)
             [TkbEntityTypes.Facility_DroneTeamPost] = D(5, 1, 0, 30, 201, 0, 0),   // Drone team post — HROT Temporary building structure · 201 = a drone team post, a bunker with antennas (CE-13027; SISO has none)
             [TkbEntityTypes.Minefield] = D(5, 1, 0, 5, 11, 0, 0),   // Minefield — SISO Minefield, prepared (was HROT 5.0.*.91)
             [TkbEntityTypes.TrafficCar] = D(1, 1, 0, 81, 0, 0, 200),   // SUMO car — HROT Car + extra 200 = SUMO traffic car

@@ -315,6 +315,7 @@ namespace Hrot.SimHost.Tests
             b.AddComponent(bDrone, new DroneHqLink { Hq = new Fdp.Toolkit.Replication.EntityLink(new Fdp.Toolkit.Replication.EntityRef(StationId)) });
             var stock = default(DroneStock);
             stock.Set(0, 403, 5); stock.Set(1, 407, 2); stock.Launched = 3; stock.Recovered = 1;
+            stock.Set(6, 9301, 4);   // ⭐ CE-13109 — a ship's boats in an appended slot cross the wire too
             a.AddComponent(aStation, stock);
             Hop(() => hqOut.ScanAndPublish(b), cmd => hqIn.PollIngress(cmd, m), m);
             Assert.Equal(StationId, m.GetComponentRO<DroneHqLink>(mDrone).Hq.Ref.NetworkId);

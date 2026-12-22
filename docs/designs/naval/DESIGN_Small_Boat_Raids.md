@@ -57,8 +57,8 @@ casualty evacuation, currents.
 | **SR-2** ⭐ | a NEW armed insertion craft **"Assault RHIB"** (~11 m, ~25 m/s, draught ~0.6 m): coxswain + **bow MG gunner** (a 7.62 mm MG station on his seat — the Swift's gun-station pattern) + **9 troop seats** (one squad) | a real insertion craft carries a team AND its own gun; the speedboat seats 4, a squad is 9 | arming the civilian speedboat (4 seats — a squad in 3 boats) · the CB90 (no troop seats in our type, a mortar not an MG) |
 | **SR-3** ✅ | the **gunboat** is the Swift (twin .50 + .50, built) — and any armed boat (the RHIB's bow gun) covers too | user: "the speedboat with a machine gun that can cover the soldiers" | a new gunboat type |
 | **SR-4** ⭐ | the **small ship** (CE-13116): a ~60 m patrol / support vessel, draught ~3 m, a stock of 2–4 RHIBs, the launch point beside the hull | user: "smaller ship" | a landing ship |
-| **SR-5** ✅ | **boat PATHS on water**: a boat's move plans on the `Naval` layer — ONE network over every water body that touches another (sea ↔ river mouth ↔ river ↔ lake) wherever the depth ≥ the draught — and the rudder steering follows the path's corners (the car pattern); the beaching leg leaves the layer for the last ~30 m | user: "sea, rivers, lakes, all those connectable"; the layer is already baked | a separate water graph · straight lines (today) |
-| **SR-6** ⭐ | **two draught classes** baked: small craft (1.0 m, today's) and ship (4.0 m); a boat plans on the class its draught needs | a 3 m ship on a 1 m layer runs aground in a river | one layer per type |
+| **SR-5** ✅ | **boat PATHS on water**: a boat's move plans on the `Naval` layer — ONE network over every water body that touches another (sea ↔ river mouth ↔ river ↔ lake) wherever the depth ≥ the draught — and the rudder steering follows the path's corners (the car pattern); the beaching leg leaves the layer for the last ~30 m | user: "sea, rivers, lakes, all those connectable"; the layer is already baked | a separate water graph · straight lines (today) | ⭐ **AS BUILT (terrain, `2026-12-22`, CE-13127/13129/13130/13107): 📄 [Water_And_Boats §9g](DESIGN_Water_And_Boats.md) — planned once per order on the motion node, followed by pure pursuit with speed by curvature; beaching is a move to a point ashore.**
+| **SR-6** ⭐ | **two draught classes** baked: small craft (1.0 m, today's) and ship (4.0 m); a boat plans on the class its draught needs — ⭐ **AS BUILT (terrain, `2026-12-22`, CE-13128): small craft 1.5 m** (the Swift draws 1.25, the LCM 1.45 — on a 1 m layer they ran aground on their own path), ship 4.0 m; 📄 [Water_And_Boats §9g](DESIGN_Water_And_Boats.md) | a 3 m ship on a 1 m layer runs aground in a river | one layer per type |
 | **SR-7** ⭐ | the gunboat is a **SUPPORT ASSET** (`SupportAsset.Gunboat`): `SupportCommand` answers a squad's **FireSupport** request with a free gunboat — the attack helicopter's route, with its danger-close check | troops ashore call for fire the way they do now | a radio net of its own |
 | **SR-8** ⭐ | **overwatch from the water = `VehicleSupportByFire` extended to boats**: its station picked on the `Naval` layer (line of sight to the target area, 300–1000 m off it, the guns' arcs bearing), the boat holding there by slow repositioning and MOVING after it is fired on or every ~60 s | one support-by-fire behaviour (ruling 9) | a boat-only overwatch |
 | **SR-9** ⭐ | **suppress the landing, then SHIFT fire**: while the transports run in the gunboat fires on known / suspected positions at the landing site; when a transport is within ~200 m of the beach it shifts to the flanks and depth; it never fires where a friendly is within the danger-close distance (`Endangering`) | the shift/lift control measure | firing until the men land (fratricide) |
@@ -202,6 +202,16 @@ layer every node already bakes.
 ⭐ **Order for the raid path:** CE-13125 + CE-13126 (scenarios) → CE-13127…CE-13130 + CE-13107 (terrain: paths, beaching) + CE-13118 / CE-13116 (types) + CE-13115 (afloat ≠ on the ground) →
 Water_And_Boats §10 at raid scale (CE-13107…CE-13112, a platoon top commander) → CE-13120…CE-13124. The company-scale landing (§10.6's LCM
 scenarios) comes after.
+
+## 9a. AS BUILT — CE-13118 / CE-13116, the two craft *(backend `2026-12-22`)*
+
+| | |
+|---|---|
+| the Assault RHIB | **TKB 131**, DIS 1.3.225.18 (SISO Utility — ⚠ backend's pick: a patrol craft's category would give it the Swift's kit and zones), class `AssaultBoat`; 11.0 × 3.4, draught 0.6, 25 m/s, turn 30°/s; GRP + tubes 2 mm, 300 health; seats: 0 coxswain · 1 bow gunner · 2 the bow MG station (±120°, worked by seat 1) · 3–11 nine troops — 12, the passenger buffer's width |
+| ⭐ a new weapon | **TKB 628 `WeaponSystem_PintleMg`**, DIS 1.1.0.42.8: a CREWED 7.62 mm GPMG on a pintle (M240 class, NeedsOperator) — the RWS / robot MGs are uncrewed, so none fitted the SR-2 "gunner's seat" |
+| the small ship | **TKB 132**, DIS 1.3.225.16 (SISO Auxiliary — ⚠ backend's pick), class `SmallShip`; 60 × 9.5, draught 3.0, 11 m/s, turn 4°/s; steel 10 mm, 6000 health; a bridge crew of two. Its RHIBs are a STOCK (CE-13109, behaviors' generic carrier stock), not seats |
+| proof | `NedTkbBuilderCombatTests.CE13118_TheAssaultRhib_AndTheSmallShip_*` (red-proved: a troop seat dropped) |
+| ⏳ | no visual family yet (the map draws them generic until CE-13119's models and ui's families); no body profile (hit whole) — a kit and zones come with the models |
 
 ## 10. Claim table
 
