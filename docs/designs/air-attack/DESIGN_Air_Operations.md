@@ -7,6 +7,7 @@ stale-below: nothing.
 known-rot: none.
 known-conflict: DESIGN_FPV_Drone.md §2 draws FpvAttackNodes as its own behaviour — SUPERSEDED by B5 (the FPV attack is AirAttack's Dive profile); its Muscle half stands.
 related-designs:
+  - DESIGN_Airfields_And_Runways.md — OWNS runways, take-off / landing for PLANES, the simple uncontrolled field, parking and runway claims, return to base (lifts B9 once built)
   - ../underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md — §7 OWNS a transport aircraft as a MOVING BUILDING (a framed template whose riders walk aboard, CE-3592)
   - ../../designs/modern-front/DESIGN_Drone_War_Behaviours.md — the drone war's named behaviours (DroneRecon / DroneFpvHunt / DroneBomberRaid, ShelterFromAir revised, SkyWatch, the kill chain); DroneFpvHunt / DroneBomberRaid reuse AirArmedSearch's pick loop and AirAttack's profiles
   - DESIGN_Breath_Attack.md — two more attack profiles (BreathPass, BreathHover) for a rotorcraft with a flamethrower (CE-3490)
