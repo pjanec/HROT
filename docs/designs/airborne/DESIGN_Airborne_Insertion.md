@@ -1084,3 +1084,13 @@ sequenceDiagram
 | platform | 5.6 × 2.8 × 0.35 m under a HMMWV (4.6 × 2.2 m), with its honeycomb; sized from the carried vehicle's box, so a larger load gets a larger one |
 | skirt height | 20 m above the deck |
 | phases | as the personnel canopy: they grow from streamers while deploying, and collapse onto the ground behind the platform on landing |
+
+### 11.11 CE-13159 (H0) — the C-130 flies *(`aero`, `2026-12-22`; build-state: BUILT, rail `CE13159_…`)*
+
+| point | as built | why |
+|---|---|---|
+| flight | fixed wing: stall 50, cruise 150, bank 30°, climb 9 m/s, Vr 58, approach 65; the run-in's 67 m/s is 1.3 × its stall | public figures, rounded; ⚠ a mid-weight aircraft's runs |
+| brain | `PlaneSop` (Airfields §19), the dispenser its only mount | it goes home like the other planes |
+| seats | the twelve backend declared (CE-3622), now with PLACES: four along the left wall ahead of the platforms, eight on the flight-deck platform | 📐 two HMMWVs (4.6 m each) fill the hold from x −5.6 to 4.1 of its 6.5: the men cannot get past them, so the vehicles MUST leave first (R-3's order) |
+| para doors | the hold template's openings 2 (left) and 3 (right), middle x −4.55, 0.9 m wide, 2.1 m high; exits `RopeAnchors` 0 / 1 just outside them | ⚠ PROVISIONAL. The NOTE's x −7.9 was for the hold before CE-12042: the hinge is now at x −5.6, so −7.9 is behind the aircraft's floor. unreal-ig's measurements replace it |
+| ⛔ the doors have NO seat role | the NOTE asked for `Passenger` | a role opens its door for everyone who boards or leaves; parked, the sill is 1 m up. The drop opens them (CE-13163) |
