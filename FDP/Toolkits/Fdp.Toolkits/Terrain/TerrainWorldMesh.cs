@@ -621,7 +621,11 @@ namespace Fdp.Toolkit.Terrain
         public static bool IsSolid(TerrainPrism prism) => !IsVolumeEffect(prism);
 
         /// <summary>⭐ CE-4656 — the ONE test of whether the terrain mesh draws <paramref name="prism"/>: not a volume effect, and not a baked entity that draws itself.</summary>
-        public static bool IsDrawn(TerrainPrism prism) => !IsVolumeEffect(prism) && !prism.DrawnByEntity;
+        public static bool IsDrawn(TerrainPrism prism) => (!IsVolumeEffect(prism) || IsRoofOfBranches(prism)) && !prism.DrawnByEntity;
+
+        /// <summary>⭐ <c>CE-13060</c> (ui; a cross-lane edit — Trench_Fighting §14 VS-5) — a foxhole's thin roof (<see cref="DitchPresets.DugoutRoofMaterial"/>: sight 0.1, blocks no movement) passes <see cref="IsVolumeEffect"/> — so it is out of the
+        /// navmesh soup (the boards under it stay walkable, as designed) — but it is NOT a cloud: it is a roof, and the map must show it. 📐 Found drawing the earthworks: the roof was in no mesh and in no layer, so a roofed foxhole drew OPEN.</summary>
+        public static bool IsRoofOfBranches(TerrainPrism prism) => prism.Material?.Name == DitchPresets.DugoutRoofMaterial;
 
         private static void AddPrism(TerrainPrism prism, List<Vector3> v, List<int> t, List<TerrainTriangleTag>? g)
         {

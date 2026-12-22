@@ -119,6 +119,28 @@ namespace Hrot.Player.Tests.Gizmos
             throw new Xunit.Sdk.XunitException($"no text '{text}' in the HUD run: [{string.Join(" | ", Texts(run))}]");
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-13072</c> (Combat_Ugv UG-5, the ui half) — the SAME console drives a ground robot: its readout row drops the altitude a robot has not (the slot says <c>UGV</c>), keeps speed, home and link;
+        /// the drone's keeps <c>ALT</c>. 🔴 Red-proof: the class test removed ⇒ the robot's console reads <c>ALT 0 m</c>.
+        /// </summary>
+        [Theory]
+        [InlineData(129L, true)]    // the gun robot
+        [InlineData(130L, true)]    // the kamikaze robot
+        [InlineData(4L, false)]     // anything that is not a robot keeps the altitude (no TKB identity at all: the drone of the fixture)
+        public void CE13072_AConsoleDrivingAGroundRobot_ShowsUgvInsteadOfTheAltitude(long type, bool robot)
+        {
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            Hrot.Map.Common.HrotEnvironment.RegisterBuiltInTkb(db);
+            _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+            _w.RegisterComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>();
+            _w.AddComponent(_drone, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)type });
+            Station(DroneStationMode.Flying, RemoteMode.Fly);
+            var texts = Texts(Frame());
+            Assert.Equal(robot, texts.Contains("UGV"));
+            Assert.Equal(!robot, texts.Contains("ALT"));
+            Assert.Contains("SPD", texts);
+        }
+
         [Fact]
         public void SDS2d_TheRule_IsDeviceInfoAndPossessedBy_AHudOnTheDeviceHudLayer()
         {
