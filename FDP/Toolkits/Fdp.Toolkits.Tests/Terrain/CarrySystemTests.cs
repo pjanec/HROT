@@ -553,6 +553,10 @@ namespace Fdp.Toolkit.Terrain.Tests
                 Assert.False(repo.HasComponent<Aboard>(truck), $"frame {i}: the truck is aboard itself");
             }
             Assert.True(repo.GetComponent<SimTransform>(truck).Position.X > 90f, "it drove its 100 m");
+            // ⭐ CE-16003 — nor while the world is PAUSED (the clamp that runs then): 60 paused frames, still on the ground. 🔴 Red-proof: the clamp not naming the vehicle ⇒ 0.27 m up on the first
+            var clamp = new global::CarKinem.Systems.GroundClampWhilePausedSystem();
+            for (int i = 0; i < 60; i++) { repo.Tick(); clamp.Execute(repo, 0f); }
+            Assert.True(MathF.Abs(repo.GetComponent<SimTransform>(truck).Position.Z) < 0.05f, $"paused, the truck climbed to z {repo.GetComponent<SimTransform>(truck).Position.Z:F2}");
         }
 
         /// <summary>

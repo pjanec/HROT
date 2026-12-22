@@ -1,6 +1,7 @@
 using System.Numerics;
 using Fbt;
 using Fdp.Core;
+using Hrot.MuscleCharacter.Animation.Components;
 using Fdp.Toolkit.Behavior;
 using Fdp.Toolkit.Behavior.Components;
 using Fdp.Toolkit.Behavior.Executors;
@@ -10,6 +11,7 @@ using Fdp.Toolkit.Combat;
 using Fdp.Toolkit.Combat.Components;
 using Fdp.Toolkit.Combat.Translators;
 using Fdp.Toolkit.Navigation;
+using Fdp.Toolkit.Navigation.Executors;
 using Fdp.Toolkit.Tkb.Domain;
 using Fdp.Interfaces;
 using Hrot.AI.Behaviors.Brains;
@@ -49,6 +51,81 @@ namespace Hrot.SimHost.Tests
             _w.AddComponent(s, new LocomotionChannel());
             _w.AddComponent(s, new InteractionChannel());
             return s;
+        }
+
+        /// <summary>⭐ <c>CE-3759</c> (Fighting_Aboard §11e F) — a man in the queue goes through an open door from where the man in front stopped him, not only from the exact place before it (📌 bus-stand-and-sit:
+        /// two of four stood 0.7 m short of it for ever); beside the door, or along the wall, he does not cut the corner through the wall. 🔴 Red-proof: back to "he stands on the place" ⇒ the queue row.</summary>
+        [Fact]
+        public void CE3759_ThroughAnOpenDoor_FromTheQueue_NeverThroughTheWall()
+        {
+            var door = new CabinDoor(1, new Vector3(-1.97f, -0.45f, 0.37f), new Vector3(-1.97f, -2.25f, 0f));   // the bus' middle door
+            bool Out(float x, float y) => CabinNodes.ClearThrough(in door, new Vector3(x, y, 0.37f), door.Inside, door.Outside, VehicleCabins.InsideM, VehicleCabins.OutsideM);
+            bool In(float x, float y) => CabinNodes.ClearThrough(in door, new Vector3(x, y, 0f), door.Outside, door.Inside, VehicleCabins.OutsideM, VehicleCabins.InsideM);
+            Assert.True(Out(-1.97f, -0.45f));
+            Assert.True(Out(-2.32f, 0.17f), "the second in the queue");
+            Assert.False(Out(-0.7f, -0.45f), "beside the door");
+            Assert.False(Out(-3.4f, 0.6f), "from the back of the saloon");
+            Assert.True(In(-1.97f, -2.25f));
+            Assert.True(In(-1.7f, -2.9f), "the second in the queue outside");
+            Assert.False(In(0.2f, -1.9f), "along the outside of the wall");
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3761</c> (Fighting_Aboard §11e J) — in a bus under fire: a seated man gets up; standing, he lies on the floor while the bus drives; once it stands he waits his moment and walks to a door,
+        /// asking for it; when no round has come for a while it is over. In a truck (no cabin) the row is silent. 🔴 Red-proofs: the bus' own senses not read ⇒ the first row; the "it stands" test dropped ⇒ he
+        /// walks in a moving bus.
+        /// </summary>
+        [Fact]
+        public unsafe void CE3761_UnderFireInABus_HeGetsUp_LiesOnTheFloor_AndLeavesOnlyOnceItStands()
+        {
+            _w.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("{\"type\":\"FeatureCollection\",\"features\":[]}", "range"));
+            var bus = Vehicle(Vector3.Zero);
+            _w.AddComponent(bus, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = 3761 });
+            _w.AddComponent(bus, new Fdp.Toolkit.Terrain.FramedBuilding { Template = new FixedString32("bus-saloon") });
+            _w.AddComponent(bus, new SimVelocity { Linear = new Vector3(10f, 0f, 0f) });
+            _w.AddComponent(bus, new RecentSenses());
+            var man = Soldier(new Vector3(-4f, 0f, 0.4f));
+            _w.AddComponent(man, new StanceIntent { TargetStance = StanceId.Standing });
+            _w.AddComponent(man, new IsEmbarkedTag { VehicleEntity = bus, Seat = 3 });
+            double now = 0;
+            void At(double t) { now = t; _w.SetSingleton(new GlobalTime { TotalTime = t, DeltaTime = 0.1f, TimeScale = 1f }); _w.SetSimulationTime((float)t); }
+            void Hit() { ref var s = ref _w.GetComponentRW<RecentSenses>(bus); s.Record(Fdp.Toolkit.Perception.Events.SensorChange.Hit, now); s.SeenMask |= 1u << (int)Fdp.Toolkit.Perception.Events.SensorChange.Hit; }
+            At(10);
+            Assert.False(PassengerUnderFireBehavior.UnderFireInACabin(man, _w), "nobody shoots");
+            Hit();
+            Assert.True(PassengerUnderFireBehavior.UnderFireInACabin(man, _w), "the bus is hit: that is reason enough");
+
+            PassengerUnderFireBehavior.State ws = default;
+            Assert.Equal(NodeStatus.Running, PassengerUnderFireBehavior.Run(ref ws, man, _w));
+            ref readonly var ask = ref _w.GetComponentRO<InteractionChannel>(man);
+            Assert.Equal(BehaviorConstants.ActionIdDisembark, ask.ActiveAction);
+            fixed (byte* b = ask.Params) Assert.Equal(Fdp.Toolkit.Motion.ExitKind.StandUp, ((DisembarkParams*)b)->Exit);
+
+            _w.RemoveComponent<IsEmbarkedTag>(man);   // up
+            _w.AddComponent(man, new Fdp.Toolkit.Terrain.Aboard { Frame = new Fdp.Toolkit.Replication.EntityRef(3761), Local = new Vector3(-4f, 0f, 0.37f) });
+            for (double t = 11; t < 20; t += 0.5)
+            {
+                At(t); Hit();
+                Assert.Equal(NodeStatus.Running, PassengerUnderFireBehavior.Run(ref ws, man, _w));
+                Assert.Equal(StanceId.Prone, _w.GetComponent<StanceIntent>(man).TargetStance);
+                Assert.NotEqual(NavigationConstants.ActionIdMoveAboard, _w.GetComponent<LocomotionChannel>(man).ActiveAction);
+            }
+            _w.SetComponent(bus, new SimVelocity());   // it stops
+            At(20.5); Hit();
+            Assert.Equal(NodeStatus.Running, PassengerUnderFireBehavior.Run(ref ws, man, _w));
+            Assert.Equal(StanceId.Crouched, _w.GetComponent<StanceIntent>(man).TargetStance);
+            ref readonly var loco = ref _w.GetComponentRO<LocomotionChannel>(man);
+            Assert.Equal(NavigationConstants.ActionIdMoveAboard, loco.ActiveAction);
+            fixed (byte* b = loco.Params) Assert.True(((MoveAboardParams*)b)->Local.X is > -2.8f and < -1.1f, "to the middle door, the nearest");
+
+            At(21 + PassengerUnderFireBehavior.QuietSeconds);
+            Assert.Equal(NodeStatus.Success, PassengerUnderFireBehavior.Run(ref ws, man, _w));
+
+            var truck = Vehicle(new Vector3(50f, 0f, 0f));
+            _w.AddComponent(truck, new RecentSenses { Hit = now, SeenMask = 1u << (int)Fdp.Toolkit.Perception.Events.SensorChange.Hit });
+            var rider = Soldier(new Vector3(50f, 0f, 0f));
+            _w.AddComponent(rider, new IsEmbarkedTag { VehicleEntity = truck, Seat = 1 });
+            Assert.False(PassengerUnderFireBehavior.UnderFireInACabin(rider, _w), "no cabin, no doors: the crew decides");
         }
 
         /// <summary>What the interaction dispatcher does for the action the node just put on the channel: enter, execute, let the

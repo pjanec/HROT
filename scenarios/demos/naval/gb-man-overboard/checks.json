@@ -36,9 +36,11 @@
    "order": {
     "who": "Red Gunner",
     "kind": "behavior",
-    "behavior": "PersonAttack",
+    "behavior": "FireAtTarget",
     "params": {
-     "target": "unit:Rider 1"
+     "targetNetworkId": "unit:Rider 1",
+     "maxRounds": 0,
+     "cooldownSeconds": 0.2
     }
    }
   }

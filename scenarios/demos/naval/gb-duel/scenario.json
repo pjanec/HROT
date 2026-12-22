@@ -7,7 +7,7 @@
     "subsystemType": "Hrot.Scenario",
     "schemaVersion": "1.0",
     "terrainName": "coast",
-    "description": "What: Two Swift boats, one Blue and one Red, meet at sea 1300 m apart, each with two riders on deck, both ordered to fight the other (BoatDuel). Judge: each closes to where its heavy guns are effective and fights beam-on, so that both its guns bear, for at least half the time (F1); a boat below 40 % health turns away (F2). (R1) no boat fit to move lies stopped for 10 s in the fight - a stopped boat is a dead one; (R3) none comes within 150 m of an enemy still fighting. (O) who wins, and when, is an outcome: only that somebody is badly hurt. Fail: two boats running bow to bow, stopping to shoot, or a wreck charging on. CE-13149, FA-9 / FA-16."
+    "description": "What: Two Swift boats, one Blue and one Red, meet at sea 1300 m apart, each with two riders on deck, the Red one already damaged (330 of 700), both ordered to fight the other (BoatDuel). Judge: each closes to where its heavy guns are effective and fights beam-on, so that both its guns bear, for at least half the time (F1); a boat below 40 % health turns away (F2). (R1) no boat fit to move lies stopped for 10 s in the fight - a stopped boat is a dead one; (R3) none comes within 150 m of an enemy still fighting. (O) who wins, and when, is an outcome: only that somebody is badly hurt. Fail: two boats running bow to bow, stopping to shoot, or a wreck charging on. CE-13149, FA-9 / FA-16."
   },
   "entities": {
     "fb131491-0000-4000-8000-000000000001": {
@@ -74,7 +74,7 @@
         "TkbType": 200
       },
       "EntityInfo": {
-        "Name": "Blue Swift Coxswain",
+        "Name": "Blue Coxswain",
         "ForceId": "Friend"
       },
       "Health": {
@@ -104,7 +104,7 @@
         "TkbType": 200
       },
       "EntityInfo": {
-        "Name": "Blue Swift Tub Gunner",
+        "Name": "Blue Tub Gunner",
         "ForceId": "Friend"
       },
       "Health": {
@@ -134,7 +134,7 @@
         "TkbType": 200
       },
       "EntityInfo": {
-        "Name": "Blue Swift Aft Gunner",
+        "Name": "Blue Aft Gunner",
         "ForceId": "Friend"
       },
       "Health": {
@@ -164,7 +164,7 @@
         "TkbType": 600
       },
       "EntityInfo": {
-        "Name": "Blue Swift Tub Gun",
+        "Name": "Blue Tub Gun",
         "ForceId": "Friend"
       },
       "IsEmbarkedTag": {
@@ -190,7 +190,7 @@
         "TkbType": 600
       },
       "EntityInfo": {
-        "Name": "Blue Swift Aft Gun",
+        "Name": "Blue Aft Gun",
         "ForceId": "Friend"
       },
       "IsEmbarkedTag": {
@@ -272,7 +272,7 @@
         "ForceId": "Hostile"
       },
       "Health": {
-        "Current": 700,
+        "Current": 330,
         "Max": 700
       },
       "SeatPresetsFilled": {
@@ -314,7 +314,7 @@
         "TkbType": 200
       },
       "EntityInfo": {
-        "Name": "Red Swift Coxswain",
+        "Name": "Red Coxswain",
         "ForceId": "Hostile"
       },
       "Health": {
@@ -344,7 +344,7 @@
         "TkbType": 200
       },
       "EntityInfo": {
-        "Name": "Red Swift Tub Gunner",
+        "Name": "Red Tub Gunner",
         "ForceId": "Hostile"
       },
       "Health": {
@@ -374,7 +374,7 @@
         "TkbType": 200
       },
       "EntityInfo": {
-        "Name": "Red Swift Aft Gunner",
+        "Name": "Red Aft Gunner",
         "ForceId": "Hostile"
       },
       "Health": {
@@ -404,7 +404,7 @@
         "TkbType": 600
       },
       "EntityInfo": {
-        "Name": "Red Swift Tub Gun",
+        "Name": "Red Tub Gun",
         "ForceId": "Hostile"
       },
       "IsEmbarkedTag": {
@@ -430,7 +430,7 @@
         "TkbType": 600
       },
       "EntityInfo": {
-        "Name": "Red Swift Aft Gun",
+        "Name": "Red Aft Gun",
         "ForceId": "Hostile"
       },
       "IsEmbarkedTag": {

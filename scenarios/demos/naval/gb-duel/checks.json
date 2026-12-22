@@ -7,6 +7,20 @@
    "on": "shot",
    "by": "*Gun"
   },
+  "Red Swift is out": {
+   "on": "field",
+   "who": "Red Swift",
+   "path": "Health.Current",
+   "op": "<",
+   "value": 1
+  },
+  "Blue Swift is out": {
+   "on": "field",
+   "who": "Blue Swift",
+   "path": "Health.Current",
+   "op": "<",
+   "value": 1
+  },
   "Blue Swift badly hurt": {
    "on": "field",
    "who": "Blue Swift",
@@ -58,6 +72,7 @@
     "for": 10
    },
    "after": "the fight",
+   "before": "Red Swift is out",
    "while": {
     "on": "field",
     "who": "Blue Swift",
@@ -91,6 +106,7 @@
     "for": 10
    },
    "after": "the fight",
+   "before": "Blue Swift is out",
    "while": {
     "on": "field",
     "who": "Red Swift",

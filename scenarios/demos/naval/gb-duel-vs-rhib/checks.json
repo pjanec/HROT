@@ -6,6 +6,13 @@
   "the fight": {
    "on": "shot",
    "by": "*Gun"
+  },
+  "Red Rhib is out": {
+   "on": "field",
+   "who": "Red Rhib",
+   "path": "Health.Current",
+   "op": "<",
+   "value": 1
   }
  },
  "do": [
@@ -44,6 +51,7 @@
     "for": 10
    },
    "after": "the fight",
+   "before": "Red Rhib is out",
    "while": {
     "on": "field",
     "who": "Blue Swift",

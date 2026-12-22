@@ -356,5 +356,6 @@ graph TD
 | **H** over the rail (CE-16001) | a man KNOCKED DOWN by a hit while within 0.6 m of the edge of a deck over water, the gunwale there lower than his hips, goes over it: placed beside the hull, he swims (or floats, if badly hurt) | a physical ragdoll |
 | **I** `BoatDuel` (CE-13149) | §7 + FA-16. The boat steers a course relative to the enemy's bearing: outside the band it closes at 50° off the bow (both guns bear), in the band it runs at 90° ± the jink, always at half speed or more | orbiting a fixed ring round the enemy (it moves) |
 | **J** passengers under fire (CE-3761) | an SOP row for a man in a layout vehicle: under fire he leaves the seat; the vehicle moving ⇒ he drops to the floor, or fires from a window if he has a target; standing ⇒ he goes out by the door away from the fire | — |
+| **K** a man on a deck fights over its side (CE-13148) | standing aboard he CROUCHES behind the side and fires over it (stands only where it is too high to see over), drops flat 1–3 s when rounds come close, then comes up for at least 3 s. The `FireFromSeat` reaction, extended | 📐 `gb-deck-rifles`: the fight-from-cover reaction laid three of four riders flat behind the 0.6 m gunwale; they saw nothing and never fired |
 
 **Ids:** `CE-16000` the over-moving-frame destination (B) · `CE-16001` over the rail (H).

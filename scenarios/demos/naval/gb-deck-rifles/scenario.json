@@ -74,7 +74,7 @@
         "TkbType": 200
       },
       "EntityInfo": {
-        "Name": "Blue Swift Coxswain",
+        "Name": "Blue Coxswain",
         "ForceId": "Friend"
       },
       "Health": {
@@ -104,7 +104,7 @@
         "TkbType": 200
       },
       "EntityInfo": {
-        "Name": "Blue Swift Tub Gunner",
+        "Name": "Blue Tub Gunner",
         "ForceId": "Friend"
       },
       "Health": {
@@ -134,7 +134,7 @@
         "TkbType": 200
       },
       "EntityInfo": {
-        "Name": "Blue Swift Aft Gunner",
+        "Name": "Blue Aft Gunner",
         "ForceId": "Friend"
       },
       "Health": {
@@ -164,7 +164,7 @@
         "TkbType": 600
       },
       "EntityInfo": {
-        "Name": "Blue Swift Tub Gun",
+        "Name": "Blue Tub Gun",
         "ForceId": "Friend"
       },
       "IsEmbarkedTag": {
@@ -190,7 +190,7 @@
         "TkbType": 600
       },
       "EntityInfo": {
-        "Name": "Blue Swift Aft Gun",
+        "Name": "Blue Aft Gun",
         "ForceId": "Friend"
       },
       "IsEmbarkedTag": {

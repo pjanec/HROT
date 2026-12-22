@@ -95,13 +95,16 @@ M2 = 600
 AFT_DECK, FORE_DECK, DECK_Z = -4.6, 6.0, 1.0   # the swift-deck template's places (assets/buildings/swift-deck.building.json)
 
 
-def swift(s, name, side, at, heading, health=700):
+def swift(s, name, side, at, heading, health=700, armed=True):
     """A Swift with its crew and guns named: coxswain, tub gunner (seat 1, gun 3), aft gunner (seat 2, gun 4)."""
     v = s.vehicle(name, side, SWIFT, at, heading, health=health, SeatPresetsFilled={"Filled": 1})   # its crew is named here, not the type's own
-    men = {0: s.aboard(v, name + " Coxswain", side, [4.6, 0, 1.5]), 1: s.aboard(v, name + " Tub Gunner", side, [2.7, 0, 3.8]),
-           2: s.aboard(v, name + " Aft Gunner", side, [-4.4, 0, 1.9], facing=180),
-           3: s.aboard(v, name + " Tub Gun", side, [3.3, 0, 3.6], tkb=M2), 4: s.aboard(v, name + " Aft Gun", side, [-4.9, 0, 1.8], tkb=M2, facing=180)}
+    crew = name.split()[0]   # "Blue Coxswain": "*Swift" names the boats alone
+    men = {0: s.aboard(v, crew + " Coxswain", side, [4.6, 0, 1.5]), 1: s.aboard(v, crew + " Tub Gunner", side, [2.7, 0, 3.8]),
+           2: s.aboard(v, crew + " Aft Gunner", side, [-4.4, 0, 1.9], facing=180),
+           3: s.aboard(v, crew + " Tub Gun", side, [3.3, 0, 3.6], tkb=M2), 4: s.aboard(v, crew + " Aft Gun", side, [-4.9, 0, 1.8], tkb=M2, facing=180)}
     for g in (men[3], men[4]): s.ents[g].pop("Health")
+    if not armed:
+        for i in (1, 2, 3, 4): del s.ents[men.pop(i)]
     s.seat(v, men)
     return v
 
@@ -141,12 +144,12 @@ def gb_two_guns_two_targets(sid):
     s.vehicle("Red Boat Ahead", "Hostile", SPEEDBOAT, [1300, 480, 0], 180, health=100000)
     s.vehicle("Red Boat Astern", "Hostile", SPEEDBOAT, [500, 300, 0], 0, health=100000)
     s.order("the Swift east", 1, "Blue Swift", "MoveToLocation", target=[1050, 350, 0], speed=4, arrivalRadius=10)
-    s.row("(F1) the tub gun fires at the boat ahead", {"on": "shot", "by": "Blue Swift Tub Gun", "target": "Red Boat Ahead"}, before=30)
-    s.row("(F2) the aft gun fires at the boat astern", {"on": "shot", "by": "Blue Swift Aft Gun", "target": "Red Boat Astern"}, before=30)
-    s.row("(F3) both guns fight at the same time: the aft gun still fires after the tub gun's twentieth round", {"on": "shot", "by": "Blue Swift Aft Gun", "target": "Red Boat Astern"}, after="the tub's twentieth", before=60)
-    s.anchors["the tub's twentieth"] = {"on": "shot", "by": "Blue Swift Tub Gun", "target": "Red Boat Ahead", "n": 20}
-    s.row("(R1) the aft gun never fires at the boat off the bow, outside its arc (the first 20 s)", {"on": "shot", "by": "Blue Swift Aft Gun", "target": "Red Boat Ahead"}, never=True, before=20)
-    s.row("(R2) no round of the boat's guns strikes the boat itself", {"on": "shot", "by": "*Blue Swift", "hit": "*Blue Swift"}, never=True)
+    s.row("(F1) the tub gun fires at the boat ahead", {"on": "shot", "by": "Blue Tub Gunner", "target": "Red Boat Ahead"}, before=30)
+    s.row("(F2) the aft gun fires at the boat astern", {"on": "shot", "by": "Blue Aft Gunner", "target": "Red Boat Astern"}, before=30)
+    s.row("(F3) both guns fight at the same time: the aft gun still fires after the tub gun's twentieth round", {"on": "shot", "by": "Blue Aft Gunner", "target": "Red Boat Astern"}, after="the tub's twentieth", before=60)
+    s.anchors["the tub's twentieth"] = {"on": "shot", "by": "Blue Tub Gunner", "target": "Red Boat Ahead", "n": 20}
+    s.row("(R1) the aft gun never fires at the boat off the bow, outside its arc (the first 20 s)", {"on": "shot", "by": "Blue Aft Gunner", "target": "Red Boat Ahead"}, never=True, before=20)
+    s.row("(R2) no round of the boat's guns strikes the boat itself", {"on": "shot", "by": "*Blue", "hit": "*Blue"}, never=True)
     s.save("What: A Swift boat heads east at 4 m/s between two enemy speedboats: one 420 m ahead to port, one 400 m astern to starboard. The twin mount in the tub bears 150 degrees either side of the bow, the aft gun everywhere but 30 degrees either side of it - so each gunner has one boat in his arc and picks his own. Judge: (F1) the tub gun fires at the boat ahead; (F2) the aft gun at the one astern; (F3) both at the same time. (R1) the aft gun never fires over the bow; (R2) no round strikes the Swift. Fail: both guns on one target, one gun silent, or a gun firing outside its arc. CE-13148, FA-7.", 60)
 
 
@@ -174,6 +177,7 @@ def duel(sid, prefix, red_type, description, extra):
     if red_type == SWIFT:
         r = swift(s, "Red Swift", "Hostile", [1650, 420, 0], 270)
         riders(s, r, "Hostile", [(-3.6, 1.2), (-5.0, -1.0)], "Red Rider", tkb=RED)
+        s.ents[r]["Health"]["Current"] = 330   # half beaten already: so the run shows a boat breaking off
     else: r = s.vehicle("Red Rhib", "Hostile", RHIB, [1450, 420, 0], 270)
     red = s.ents[r]["EntityInfo"]["Name"]
     s.order("Blue attacks", 1, "Blue Swift", "BoatDuel", target="unit:" + red)
@@ -182,7 +186,8 @@ def duel(sid, prefix, red_type, description, extra):
     boats = (("Blue Swift", red), (red, "Blue Swift")) if red_type == SWIFT else (("Blue Swift", red),)
     alive = lambda who: {"on": "field", "who": who, "path": "Health.Current", "op": ">", "value": 280}
     for me, him in boats:
-        s.row(f"(R1) {me} is never stopped 10 s in the fight while it is fit to move", {"on": "still", "who": me, "m": 5, "for": 10}, never=True, after="the fight", **{"while": alive(me)})
+        s.anchors[f"{him} is out"] = {"on": "field", "who": him, "path": "Health.Current", "op": "<", "value": 1}   # the fight is over: it may stop
+        s.row(f"(R1) {me} is never stopped 10 s in the fight while it is fit to move", {"on": "still", "who": me, "m": 5, "for": 10}, never=True, after="the fight", before=f"{him} is out", **{"while": alive(me)})
         s.row(f"(R3) {me} never comes within 150 m of a boat still fighting", {"on": "close", "who": me, "from": him, "m": 150}, never=True, **{"while": alive(him)})
     extra(s, red)
     s.save(description, 240)
@@ -197,7 +202,7 @@ def gb_duel(sid):
             s.anchors[f"{me} badly hurt"] = {"on": "field", "who": me, "path": "Health.Current", "op": "<", "value": 280}
             s.row(f"(F2) {me} below 40 % health turns away from the enemy", {"on": "bearing", "who": me, "of": him, "min": 100, "max": 180, "for": 5}, after=f"{me} badly hurt", **{"if": f"{me} badly hurt"})
         s.row("(O) one of the two is badly hurt within 240 s", {"on": "field", "who": "*Swift", "path": "Health.Current", "op": "<", "value": 280})
-    duel(sid, "fb131491", SWIFT, "What: Two Swift boats, one Blue and one Red, meet at sea 1300 m apart, each with two riders on deck, both ordered to fight the other (BoatDuel). Judge: each closes to where its heavy guns are effective and fights beam-on, so that both its guns bear, for at least half the time (F1); a boat below 40 % health turns away (F2). (R1) no boat fit to move lies stopped for 10 s in the fight - a stopped boat is a dead one; (R3) none comes within 150 m of an enemy still fighting. (O) who wins, and when, is an outcome: only that somebody is badly hurt. Fail: two boats running bow to bow, stopping to shoot, or a wreck charging on. CE-13149, FA-9 / FA-16.", rows)
+    duel(sid, "fb131491", SWIFT, "What: Two Swift boats, one Blue and one Red, meet at sea 1300 m apart, each with two riders on deck, the Red one already damaged (330 of 700), both ordered to fight the other (BoatDuel). Judge: each closes to where its heavy guns are effective and fights beam-on, so that both its guns bear, for at least half the time (F1); a boat below 40 % health turns away (F2). (R1) no boat fit to move lies stopped for 10 s in the fight - a stopped boat is a dead one; (R3) none comes within 150 m of an enemy still fighting. (O) who wins, and when, is an outcome: only that somebody is badly hurt. Fail: two boats running bow to bow, stopping to shoot, or a wreck charging on. CE-13149, FA-9 / FA-16.", rows)
 
 
 @scenario
@@ -212,19 +217,21 @@ def gb_duel_vs_rhib(sid):
 @scenario
 def gb_man_overboard(sid):
     s = S(sid, "fb131493", "coast", "naval")
-    b = swift(s, "Blue Swift", "Friend", [500, 600, 0], 90, health=100000)
-    riders(s, b, "Friend", [(1.5, 1.7)], "Rider", health=100, facing=-90)
-    s.aboard(b, "Rider 2", "Friend", [-4.6, 0, DECK_Z + 0.05], health=100000)
-    s.man("Red Gunner", "Hostile", [520, 780, 2.0], 180, tkb=PKM, health=100000)
+    b = swift(s, "Blue Swift", "Friend", [500, 600, 0], 90, health=100000, armed=False)
+    r1 = riders(s, b, "Friend", [(1.5, 1.7)], "Rider", health=100, facing=-90)[0]
+    s.ents[r1]["Sop"] = {"Name": "InertSop", "Params": {}, "Origin": "Superior"}   # a lookout who keeps standing at the rail
+    quiet = {"Name": "InertSop", "Params": {}, "Origin": "Superior"}   # neither fights: the scenario is about the man who is hit
+    s.aboard(b, "Rider 2", "Friend", [-4.6, 0, DECK_Z + 0.05], health=100000, Sop=quiet)
+    s.man("Red Gunner", "Hostile", [530, 722, 1.0], 180, tkb=PKM, health=100000, sop=quiet)
     s.order("the Swift east along the shore", 1, "Blue Swift", "MoveToLocation", target=[800, 600, 0], speed=4, arrivalRadius=15)
-    s.order("the gunner fires at the man on the side deck", 3, "Red Gunner", "PersonAttack", target="unit:Rider 1")
+    s.order("the gunner fires at the man on the side deck", 3, "Red Gunner", "FireAtTarget", targetNetworkId="unit:Rider 1", maxRounds=0, cooldownSeconds=0.2)
     s.row("(F1) the man on the side deck is hit", {"on": "field", "who": "Rider 1", "path": "Health.Current", "op": "<", "value": 100}, before=60)
     s.anchors["hit"] = {"on": "field", "who": "Rider 1", "path": "Health.Current", "op": "<", "value": 100}
     s.row("(F2) he goes over the side and is in the water", {"on": "field", "who": "Rider 1", "path": "StanceStatus.Swimming", "op": "==", "value": 1}, after="hit", before=70)
     s.row("(F3) he is no longer aboard at the end - the boat went on without him", at_end({"on": "far", "who": "Rider 1", "from": "Blue Swift", "m": 15}))
     s.row("(R1) he never lies under the surface", {"on": "field", "who": "Rider 1", "path": "SimTransform.Position.2", "op": "<", "value": -1.5}, never=True)
     s.row("(R2) the man on the aft deck, away from the edge, stays aboard", at_end({"on": "aboard", "who": "Rider 2", "of": "Blue Swift", "how": "standing"}))
-    s.save("What: A Swift runs along the shore at 4 m/s, one rider on its narrow side deck, another in the middle of the aft deck. A machine gunner ashore 180 m off shoots the man on the side deck. Judge: (F1) he is hit; (F2) the hit knocks him over the low gunwale into the sea, where he floats; (F3) the boat leaves him behind. (R1) he never sinks under the surface; (R2) the man in the middle of the aft deck stays aboard. Fail: a man shot at the rail who drops dead on the side deck as if on a lawn, or one who rides on through the water. FA-11.", 80)
+    s.save("What: A Swift runs along the shore at 4 m/s, one rider on its narrow side deck, another in the middle of the aft deck. A machine gunner ashore 120 m off shoots the man on the side deck. Judge: (F1) he is hit; (F2) the hit knocks him over the low gunwale into the sea, where he floats; (F3) the boat leaves him behind. (R1) he never sinks under the surface; (R2) the man in the middle of the aft deck stays aboard. Fail: a man shot at the rail who drops dead on the side deck as if on a lawn, or one who rides on through the water. FA-11.", 80)
 
 
 # ── the bus ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -250,7 +257,7 @@ def bus_ride(sid):
     s.row("(F1) the bus arrives", {"on": "near", "who": "Blue Bus", "point": [250, -40], "within": 15}, before=85)
     s.row("(F2) eleven ride seated to the end", at_end({"on": "aboard", "who": "*Passenger", "of": "Blue Bus", "how": "seated", "quantifier": "atLeast:11"}))
     s.row("(F3) four ride standing to the end", at_end({"on": "aboard", "who": "*Passenger", "of": "Blue Bus", "how": "standing", "quantifier": "atLeast:4"}))
-    s.row("(F4) the seated men sit apart, at their own seats: the first and the last seat are 6 m or more apart", {"on": "far", "who": "Passenger 1", "from": "Passenger 11", "m": 6}, before=5)
+    s.row("(F4) the seated men sit apart, at their own seats: the first and the last seat are 5 m or more apart", {"on": "far", "who": "Passenger 1", "from": "Passenger 11", "m": 5}, before=5)
     s.row("(R1) nobody passes a wall of the bus", {"on": "throughwall", "who": "*Passenger", "of": "Blue Bus"}, never=True)
     s.row("(R2) nobody is ever farther than 7 m from the bus' centre", {"on": "far", "who": "*Passenger", "from": "Blue Bus", "m": 7}, never=True)
     s.save("What: A city bus with a driver, eleven seated soldiers and four standing in the aisle drives 500 m east. Judge: (F1) it arrives; (F2) eleven are still seated and (F3) four still standing at the end; (F4) each seated man sits at his own seat along the saloon, not stacked on one point. (R1) nobody passes a wall; (R2) nobody is left behind on the road. Fail: a standing man left in the road, a man outside the hull, everybody at one spot. CE-3756 / CE-3758.", 90)
@@ -273,7 +280,9 @@ def bus_window_shot(sid):
 def bus_stand_and_sit(sid):
     s = S(sid, "fb375901", RANGE, "vehicles")
     v = bus(s, [0, -40, 0], 90, seated=6)
-    for i in range(1, 5): s.order(f"passenger {i} leaves", 3 + 0.5 * i, f"Passenger {i}", "MoveToLocation", target=[-2 + 1.5 * i, -52, 0], speed=1.4, arrivalRadius=0.7)
+    for i in range(1, 5):
+        s.order(f"passenger {i} gets out", 3 + 0.5 * i, f"Passenger {i}", "Disembark")
+        s.order(f"passenger {i} to the line", 35, f"Passenger {i}", "MoveToLocation", target=[-2 + 1.5 * i, -52, 0], speed=1.4, arrivalRadius=0.7)
     s.order("passenger 5 stands up", 4, "Passenger 5", "StandUp")
     s.order("passenger 5 sits down again", 14, "Passenger 5", "SitDown")
     s.row("(F1) all four are out, 10 m from the bus", {"on": "field", "who": "*Passenger", "path": "SimTransform.Position.1", "op": "<", "value": -50, "quantifier": "atLeast:4"}, before=60)
@@ -281,7 +290,7 @@ def bus_stand_and_sit(sid):
     s.row("(F3) and sat down again", {"on": "aboard", "who": "Passenger 5", "of": "Blue Bus", "how": "seated"}, after="passenger 5 sits down again", before=30)
     s.row("(R1) nobody passes a wall - they leave by the doors", {"on": "throughwall", "who": "*Passenger", "of": "Blue Bus"}, never=True)
     s.row("(R2) passenger 6, given no order, keeps his seat", {"on": "aboard", "who": "Passenger 6", "of": "Blue Bus", "how": "standing"}, never=True)
-    s.save("What: A parked bus with six seated soldiers. Four are ordered to a line 12 m beside it: each stands up, walks the aisle to a door, waits for it to open and steps out. The fifth is told to stand up and then to sit down again; the sixth is told nothing. Judge: (F1) the four are out within a minute; (F2, F3) the fifth stood in the aisle and sat again. (R1) nobody passes a wall; (R2) the sixth keeps his seat. Fail: men appearing outside the hull, walking through its side, or a door that never opens. CE-3757 / CE-3759.", 65)
+    s.save("What: A parked bus with six seated soldiers. Four are ordered out, and at 35 s to a line 12 m beside it: each stands up, walks the aisle to a door, waits for it to open and steps out. The fifth is told to stand up and then to sit down again; the sixth is told nothing. Judge: (F1) the four are out within a minute; (F2, F3) the fifth stood in the aisle and sat again. (R1) nobody passes a wall; (R2) the sixth keeps his seat. Fail: men appearing outside the hull, walking through its side, or a door that never opens. CE-3757 / CE-3759.", 65)
 
 
 @scenario

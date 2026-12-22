@@ -228,6 +228,9 @@ namespace Fdp.Toolkit.Behavior
             }
             else mode = CarryMode.Seated;
             seat = FreeSeat(repo, vehicle, role);   // ⭐ CE-2151 — the type's seats, by role
+            // ⭐ CE-3759 — a man already STANDING in the vehicle sits down on the free seat nearest him (he walked to it)
+            if (role == SeatRole.Passenger && VehicleCabins.StandsIn(repo, passenger) == vehicle
+                && VehicleCabins.NearestFreeSeat(repo, vehicle, repo.GetComponentRO<Fdp.Toolkit.Terrain.Aboard>(passenger).Local, out _) is var beside && beside >= 0) seat = beside;
             return seat < 0 ? EmbarkResult.Full : EmbarkResult.Applied;
         }
 
@@ -390,6 +393,7 @@ namespace Fdp.Toolkit.Behavior
             if (vehicle.IsNull && Has<IsEmbarkedTag>(repo, passenger)) vehicle = repo.GetComponentRO<IsEmbarkedTag>(passenger).VehicleEntity;
             int slot = SlotOf(repo, passenger, vehicle);
             if (slot < 0) return false;
+            if (exit == ExitKind.StandUp) return StandUp(repo, passenger, vehicle, slot);   // ⭐ CE-3759
             ref var buffer = ref repo.GetComponentRW<PassengerBuffer>(vehicle);
             var at = exit != ExitKind.StepOut && DescentRules.DoorPoint(repo, vehicle, anchorIndex, out var door)
                 ? door : LeavePoint(repo, vehicle, passenger, slot, buffer.Count);
@@ -415,6 +419,22 @@ namespace Fdp.Toolkit.Behavior
             if (exit != ExitKind.StepOut) ExitIntoDescent(repo, passenger, vehicle, exit, anchorIndex, target);
             if (IsPersonCarrier(repo, vehicle)) DropAssistant(repo, vehicle);   // ⭐ T-a — a person carries one load: the team ends with it
             ReleaseCarrier(repo, vehicle);
+            return true;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3759</c> (📄 docs/designs/naval/DESIGN_Fighting_Aboard.md §11e F) — out of seat <paramref name="slot"/> and still aboard, standing at the seat's place: the seat empties, he gets his legs and his
+        /// weapon back, and the floor under him makes him <see cref="Fdp.Toolkit.Terrain.Aboard"/> on his own next step. False on a vehicle men do not walk about in.
+        /// </summary>
+        private static bool StandUp(EntityRepository repo, Entity passenger, Entity vehicle, int slot)
+        {
+            if (!Has<SimTransform>(repo, passenger) || VehicleCabins.Of(repo, vehicle) == null) return false;
+            var at = repo.GetComponentRO<SimTransform>(passenger).Position;   // his seat's place (CE-3758): his next step puts his feet on the floor under it
+            ref var buffer = ref repo.GetComponentRW<PassengerBuffer>(vehicle);
+            buffer.Passengers[slot] = Entity.Null;
+            buffer.SetMode(slot, CarryMode.Seated);
+            buffer.Count--;
+            Leave(repo, passenger, at);
             return true;
         }
 
