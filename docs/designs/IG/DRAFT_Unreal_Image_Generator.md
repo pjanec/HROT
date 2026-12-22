@@ -1322,7 +1322,7 @@ while the bodies were this frame's — `v × frame time` (4 m at 250 m/s, 60 fps
 | the MiG-29 | `DA_Air_F22` (was `DA_Air_Typhoon` — U-17e had measured that vendor FBX broken: one wing, its stores in the air). The F-16 and F-22 were pictured whole from above (`hrot_vehiclelab.py`) |
 | rails | `Hrot.Dps.LiveFix.*` 9/9 (the Aircraft rail's MiG-29 row moved to the F-22; its dragon row read the stale `20.99` since CE-6557 — now the generated constant) |
 
-## ⭐ U-49 Moving buildings and airborne descent — decisions *(unreal-ig, `2026-12-22`, CE-12039; build-state: DESIGN)*
+## ⭐ U-49 Moving buildings and airborne descent *(unreal-ig, `2026-12-22`, CE-12039; build-state: BUILDING — as-built below the decisions)*
 
 Contracts: gateway DD-046 (moving buildings, [NOTE](../../blueprints/batches/NOTE_UiIntegration_To_UnrealIg_Render_Moving_Buildings.md), CE-11133) and DD-047
 (descent, [NOTE](../../blueprints/batches/NOTE_UiIntegration_To_UnrealIg_Render_Paratroopers_Fast_Rope_Ejection.md), CE-11134). ⚠ first: the client's DPS code
@@ -1336,6 +1336,34 @@ predates both (no `AboardVehicleId` / `DescentKind` in `DpsTopics.h`) ⇒ regene
 | the C-130 | 🔒 *"c130 without interior is what fits - we can render inner floor ourself; we will need the ramp"* · *"should c130 have side walls? i guess there are none … not sure if anything actually needs rendering besides the ramp - maybe the cargo floor"* · *"i do not have any other c130 model; so let's tell hrot where to put ramp hinges and the floor to match our model"* ⇒ the Fab AC-130 stays: we lower it 1.15 m and raise its main tyres into the belly (they hung 1.15 m low; measured), flip it nose onto +X if the asset still has it at −X (measured: props and cockpit at −X), put the proposed CG at the actor origin + 4.4 m; we draw ONLY the ramp and the cargo floor (+ stair, flight deck floor), no walls; the skin two-sided. HROT asked to match ([NOTE](../../blueprints/batches/NOTE_UnrealIg_To_Backend_C130_Match_Our_Model.md), CE-12040). ⛔ SUPERSEDED: the inside lining and "a realistic model is wanted" |
 | a breached vehicle wall | 🔒 *"scorched hole mark on the hull is ok for now … would likely lead to destruction of the whole plane so no hole simulation necessary"* ⇒ a decal at `Centre` / `Normal` |
 | men standing aboard | attached under the vehicle actor at `AboardLocal` / `AboardYaw` (the seated riders' mechanism) |
+
+
+**As built** *(`2026-12-22`; ⏳ not yet seen live)*
+
+```mermaid
+graph TD
+    PS[DPS PersonState: Aboard*, Descent*] --> OPS[UHrotDpsWorld::OnPersonState]
+    VL[DPS VehicleLook: Layout, RopesOut, RopeAnchors, Openings] --> OVL[OnVehicleLook]
+    BP[DPS BuildingPanels key terrain/frame/template] --> OBP[OnBuildingPanels: frame keys bump LayoutVersion, never the world builder]
+    T[UHrotDpsWorld::Tick, every frame] --> PL[Place: a man aboard = the vehicle's PoseAt x AboardLocal]
+    T --> TL[TickLayouts: once per layout version - not-merged walkables and panels, a mesh under the vehicle actor]
+    T --> TD[TickDescent: canopy / fallen sheet / seat on the man; ropes and coils on the helicopter]
+    OPS --> LK[HrotDpsPeople::Look: Descent.* roles, before crossings and swimming]
+    OVL --> AV[AHrotVehicle::SetOpen - the FIRST opening drives the hinged parts; SetFlight hides bGear parts]
+```
+*What the picture shows: nothing new is scheduled - all three new passes ride the client's one Tick, and a layout never reaches TickParts (the
+world's buildings), which would have drawn the C-130's floor at the map origin.*
+
+| piece | as built |
+|---|---|
+| men aboard | `FEnt.AboardVehicleId / AboardLocal / AboardYaw`; `Place` draws him at `PoseAt(vehicle) x Local`, heading + AboardYaw - one smoothing |
+| layouts | `FPanelIn / FWalkIn.bMerged`; `TickLayouts` builds once per `LayoutVersion`: floors face up, unmerged walls both faces (no openings cut), dark grey, no collision; placed at the inverse of the actor's model offsets (MeshYaw, MeshZ, the CG drop) |
+| hinged parts | follow opening 0, else the lowest id (the C-130's ramp is opening 1) |
+| landing gear (CE-13145) | `FHrotVehiclePart.bGear`: hidden while flying (`VehicleLook.Airborne`); kit job `"gear": true` |
+| the C-130 kit | the Fab AC-130 cut (`hrot_mesh_cut.py`) into body, main gear, nose gear, ramp (`/Game/Hrot/Vehicles/C130`); nose onto +X (📐 it flew tail-first: props and cockpit at -X), the proposed CG over the origin, lowered 1.15 m with the main tyres raised 1.15 m (they hung that low), the ramp hinged at the belly's upsweep, 33° down |
+| descent poses | `Descent.Rope` / `Hang` / `Seated` = the user's Mixamo *Hanging (rope)*, *Hanging (parachute)*, *Sitting Idle* (`hrot_person_kit.py`); `Arch`, `Flare` fall back to `Hang`, `Tuck`, `Roll` to the crouch, `SitOut` to `Seated` (a held frame) |
+| canopies, seat, ropes | `hrot_parachutes.py` (OBJ) → `hrot_parachute_assets.py` (`/Game/Hrot/Airborne`, flat paint, fabric and lines two-sided); `TickDescent` runs the guide's three formulas: the canopy at his shoulders in his body frame scaled (opening, opening, 1), sinking with the collapse, the fallen sheet from collapse 0.5; the seat while Ejection + Exit; a rope per anchor down to the first static surface, the coil when ≥ 0.2 m is spare. ⏳ the seat's rocket flame, the empty seat tumbling (optional) |
+| ⏳ | pictures of each; the descent vectors (`descent-vectors-v1.json`) not yet run against our port |
 
 ## ⭐ Filming terrains — `demo-city-green`: parks, paths and greenery as HROT data *(unreal-ig, `2026-12-11`; build-state: BUILT)*
 

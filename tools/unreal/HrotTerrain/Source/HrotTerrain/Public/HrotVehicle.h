@@ -52,6 +52,9 @@ struct FHrotVehiclePart
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Vehicle") float OpenAngle = 0.f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Vehicle") FVector HingePivot = FVector::ZeroVector;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Vehicle") FVector HingeAxis = FVector(0.f, 1.f, 0.f);
+	/** U-49 / CE-13145 (aero: "gear and wheels from FlightState.Airborne") - LANDING GEAR: hidden while the vehicle flies (retracted), shown on
+	 *  the ground (the C-130's main tyres; a gear cut out of a merged model) */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Vehicle") bool bGear = false;
 };
 
 UCLASS(BlueprintType)
