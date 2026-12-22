@@ -1,0 +1,66 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1240' height='470' viewBox='0 0 1240 470'>
+<rect x='0' y='0' width='1240' height='470' fill='#1B1B1F' rx='0' opacity='1'/>
+<text x='20' y='26' fill='#E8E8EE' font-size='14' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Runway in the editor (CE-13144) - scope: the palette entry, the draw panel, the Details tab, the plane's snap. Everything else is unchanged context.</text>
+<text x='20' y='44' fill='#8A8A96' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Annotations in grey are not drawn by the app.</text>
+<text x='20' y='76' fill='#C8C8D0' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>a  Editor Toolbar > Earthworks</text>
+<rect x='20' y='86' width='190' height='83' fill='#141418' rx='3' stroke='#4A4A55' stroke-width='1' opacity='1'/>
+<path d='M256 416Q276 415 287 399L503 54Q512 40 512 24Q511 0 496 -16Q480 -31 456 -32H56Q32 -31 16 -16Q1 0 0 24Q0 40 9 54L225 399Q236 415 256 416ZM321 224 256 328 321 224 256 328 177 201 195 177Q208 164 221 177L246 211Q256 224 272 224H321Z' fill='#F29B38' fill-opacity='1' transform='translate(30,105.2060546875) scale(0.0244140625,-0.0244140625)'/>
+<text x='50' y='105' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Berm</text>
+<path d='M256 416Q276 415 287 399L503 54Q512 40 512 24Q511 0 496 -16Q480 -31 456 -32H56Q32 -31 16 -16Q1 0 0 24Q0 40 9 54L225 399Q236 415 256 416ZM321 224 256 328 321 224 256 328 177 201 195 177Q208 164 221 177L246 211Q256 224 272 224H321Z' fill='#F29B38' fill-opacity='1' transform='translate(30,127.2060546875) scale(0.0244140625,-0.0244140625)'/>
+<text x='50' y='127' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Bunker</text>
+<line x1='26' y1='138' x2='204' y2='138' stroke='#4A4A55' stroke-width='1'/>
+<path d='M482 256Q511 255 542 237Q573 219 576 192Q573 164 542 146Q511 129 482 128H366L265 -48Q256 -63 237 -64H181Q163 -61 166 -44L215 128H112L69 70Q64 64 56 64H14Q1 65 0 78Q0 80 1 82L32 192L1 302Q0 304 0 306Q1 319 14 320H56Q64 320 69 314L112 256H215L166 428Q163 445 181 448H237Q256 447 265 432L366 256H482Z' fill='#5AA9FF' fill-opacity='1' transform='translate(30,158.2060546875) scale(0.0244140625,-0.0244140625)'/>
+<text x='50' y='158' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Runway</text>
+<rect x='20' y='210' width='270' height='92' fill='#141418' rx='4' stroke='#4296FA' stroke-width='1' opacity='1'/>
+<path d='M482 256Q511 255 542 237Q573 219 576 192Q573 164 542 146Q511 129 482 128H366L265 -48Q256 -63 237 -64H181Q163 -61 166 -44L215 128H112L69 70Q64 64 56 64H14Q1 65 0 78Q0 80 1 82L32 192L1 302Q0 304 0 306Q1 319 14 320H56Q64 320 69 314L112 256H215L166 428Q163 445 181 448H237Q256 447 265 432L366 256H482Z' fill='#5AA9FF' fill-opacity='1' transform='translate(32,231.654296875) scale(0.025390625,-0.025390625)'/>
+<text x='52' y='231' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Runway — click the other end</text>
+<text x='32' y='258' fill='#C8C8D0' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Width</text>
+<rect x='92' y='244' width='60' height='19' fill='#1D2F48' rx='0' opacity='1'/>
+<text x='97' y='258' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>45 m</text>
+<text x='164' y='258' fill='#8A8A96' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>1 200 m · Enter ends</text>
+<text x='32' y='286' fill='#8A8A96' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>300 m or longer; pads are added</text>
+<rect x='310' y='66' width='420' height='300' fill='#0F0F0F' rx='0' stroke='#3A3A44' stroke-width='1' opacity='1'/>
+<rect x='310' y='66' width='420' height='20' fill='#294A7A' rx='0' opacity='1'/>
+<text x='318' y='80' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Details — Runway</text>
+<path d='M318 113 L318 96 Q318 92 322 92 L402.1 92 Q406.1 92 406.1 96 L406.1 113 Z' fill='#3A3A48'/>
+<rect x='320' y='92' width='84.1' height='2' fill='#3369AD' rx='0' opacity='1'/>
+<path d='M256 416Q276 415 287 399L503 54Q512 40 512 24Q511 0 496 -16Q480 -31 456 -32H56Q32 -31 16 -16Q1 0 0 24Q0 40 9 54L225 399Q236 415 256 416ZM321 224 256 328 321 224 256 328 177 201 195 177Q208 164 221 177L246 211Q256 224 272 224H321Z' fill='#F29B38' fill-opacity='1' transform='translate(326,107.2060546875) scale(0.0244140625,-0.0244140625)'/>
+<text x='345' y='107' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Terrain</text>
+<rect x='318' y='113' width='404' height='1.5' fill='#3369AD' rx='0' opacity='1'/>
+<text x='322' y='140' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Width</text>
+<rect x='432' y='126' width='70' height='19' fill='#1D2F48' rx='0' opacity='1'/>
+<text x='437' y='140' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>45.0 m</text>
+<text x='322' y='168' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Length</text>
+<text x='432' y='168' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>700 m</text>
+<text x='322' y='196' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Ends</text>
+<text x='432' y='196' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>09 · 27, pads on the right of 09, 6 spots each</text>
+<text x='322' y='226' fill='#9FB7D8' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Contents</text>
+<line x1='386.9' y1='222' x2='718' y2='222' stroke='#4A4A55' stroke-width='1'/>
+<text x='322' y='248' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>700 × 45 m paved, graded (at most 1.5 %) · planes park on its pads</text>
+<path d='M256 416Q279 415 291 396L507 28Q517 8 507 -12Q495 -31 472 -32H40Q17 -31 5 -12Q-5 8 5 28L222 396Q234 415 256 416ZM256 288Q234 286 232 264V152Q234 130 256 128Q278 130 280 152V264Q278 286 256 288ZM288 64Q288 78 279 87Q270 96 256 96Q242 96 233 87Q224 78 224 64Q224 50 233 41Q242 32 256 32Q270 32 279 41Q288 50 288 64Z' fill='#E65555' fill-opacity='1' transform='translate(322,280.7578125) scale(0.0234375,-0.0234375)'/>
+<text x='342' y='281' fill='#E65555' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>700 m is shorter than A-10C's take-off run (950 m)</text>
+<path d='M256 416Q279 415 291 396L507 28Q517 8 507 -12Q495 -31 472 -32H40Q17 -31 5 -12Q-5 8 5 28L222 396Q234 415 256 416ZM256 288Q234 286 232 264V152Q234 130 256 128Q278 130 280 152V264Q278 286 256 288ZM288 64Q288 78 279 87Q270 96 256 96Q242 96 233 87Q224 78 224 64Q224 50 233 41Q242 32 256 32Q270 32 279 41Q288 50 288 64Z' fill='#E65555' fill-opacity='1' transform='translate(322,302.7578125) scale(0.0234375,-0.0234375)'/>
+<text x='342' y='303' fill='#E65555' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>700 m is shorter than A-10C's landing need (1 050 m)</text>
+<path d='M256 416Q279 415 291 396L507 28Q517 8 507 -12Q495 -31 472 -32H40Q17 -31 5 -12Q-5 8 5 28L222 396Q234 415 256 416ZM256 288Q234 286 232 264V152Q234 130 256 128Q278 130 280 152V264Q278 286 256 288ZM288 64Q288 78 279 87Q270 96 256 96Q242 96 233 87Q224 78 224 64Q224 50 233 41Q242 32 256 32Q270 32 279 41Q288 50 288 64Z' fill='#E65555' fill-opacity='1' transform='translate(322,324.7578125) scale(0.0234375,-0.0234375)'/>
+<text x='342' y='325' fill='#E65555' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>building 9 m above the 3.0° approach to 27, 180 m out</text>
+<text x='322' y='350' fill='#8A8A96' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>red lines: the same text the Problems window lists</text>
+<text x='760' y='76' fill='#C8C8D0' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>b  placing a plane near a pad (2-D map)</text>
+<rect x='750' y='86' width='470' height='330' fill='#33452C' rx='0' opacity='1'/>
+<rect x='770' y='290' width='440' height='60' fill='#4E5056' rx='0' opacity='1'/>
+<rect x='770' y='350' width='200' height='56' fill='#4E5056' rx='0' opacity='1'/>
+<rect x='778' y='376' width='22' height='22' fill='none' rx='0' stroke='#9A9CA6' stroke-width='1' stroke-dasharray='3 2' opacity='1'/>
+<rect x='809' y='376' width='22' height='22' fill='none' rx='0' stroke='#9A9CA6' stroke-width='1' stroke-dasharray='3 2' opacity='1'/>
+<rect x='840' y='376' width='22' height='22' fill='none' rx='0' stroke='#9A9CA6' stroke-width='1' stroke-dasharray='3 2' opacity='1'/>
+<rect x='871' y='376' width='22' height='22' fill='none' rx='0' stroke='#9A9CA6' stroke-width='1' stroke-dasharray='3 2' opacity='1'/>
+<rect x='902' y='376' width='22' height='22' fill='none' rx='0' stroke='#9A9CA6' stroke-width='1' stroke-dasharray='3 2' opacity='1'/>
+<rect x='933' y='376' width='22' height='22' fill='none' rx='0' stroke='#9A9CA6' stroke-width='1' stroke-dasharray='3 2' opacity='1'/>
+<line x1='780' y1='320' x2='1200' y2='320' stroke='#E8E8EE' stroke-width='2' stroke-dasharray='14 10'/>
+<path d='M482 256Q511 255 542 237Q573 219 576 192Q573 164 542 146Q511 129 482 128H366L265 -48Q256 -63 237 -64H181Q163 -61 166 -44L215 128H112L69 70Q64 64 56 64H14Q1 65 0 78Q0 80 1 82L32 192L1 302Q0 304 0 306Q1 319 14 320H56Q64 320 69 314L112 256H215L166 428Q163 445 181 448H237Q256 447 265 432L366 256H482Z' fill='#A0A0AA' fill-opacity='0.95' transform='translate(809,395.72265625) scale(0.04296875,-0.04296875)'/>
+<path d='M482 256Q511 255 542 237Q573 219 576 192Q573 164 542 146Q511 129 482 128H366L265 -48Q256 -63 237 -64H181Q163 -61 166 -44L215 128H112L69 70Q64 64 56 64H14Q1 65 0 78Q0 80 1 82L32 192L1 302Q0 304 0 306Q1 319 14 320H56Q64 320 69 314L112 256H215L166 428Q163 445 181 448H237Q256 447 265 432L366 256H482Z' fill='#5AA9FF' fill-opacity='0.55' transform='translate(841,395.72265625) scale(0.04296875,-0.04296875)'/>
+<rect x='838' y='373' width='28' height='28' fill='none' rx='0' stroke='#5BD06A' stroke-width='1.6' opacity='1'/>
+<path d='M905 366 l0 14 4 -3 3 7 3 -1 -3 -7 5 0 z' fill='#FFFFFF'/>
+<text x='905' y='340' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>A-10C</text>
+<text x='905' y='356' fill='#C8C8D0' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>snapped: a parking spot · Ctrl: free</text>
+<text x='760' y='440' fill='#8A8A96' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>dashed = TerrainRunway.Spot (not drawn). Nearest FREE spot within 60 m,</text>
+<text x='760' y='454' fill='#8A8A96' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>parked, nose along the runway. Ctrl: as today (airborne over the click).</text>
+</svg>

@@ -6,6 +6,7 @@ current-answer: §0 (decisions) · §3 + §3.1 (the model, the tunnel as built) 
 stale-below: nothing yet
 known-conflict: ../../blueprints/batches/NOTE_Coordinator_To_Backend_Side_Dugout_Earth_Lid.md — leans to an EARTH LID (a slab over a carve) and asked that terrain holes wait for the user; the user decided for the ground exception (§0, R-3131), so the lid is rejected (§2)
 related-designs:
+  - ../airborne/DESIGN_Airborne_Insertion.md — §10 AB-7: a paratrooper stick leaves over the C-130's rear ramp
   - ../naval/DESIGN_Fighting_Aboard.md — uses frames for a bus and a gunboat's deck; proves §7.4b's open item (walking a path on a turning frame)
   - ../naval/DESIGN_Vehicles_With_Decks.md — OWNS a frame whose carrier is a VEHICLE (a boat, a truck): the measured seams (riders vs their own vehicle, hulls vs walls, depth on a deck) and the ramp as a shaped opening, not a §7.5 door (pending the user, D-1)
   - ../naval/DESIGN_Water_And_Boats.md — OWNS what moves a framed ship or landing craft on water (NavalMotionModel, the water surface, sinking, beaching, swimming) — §7's ship / stage E

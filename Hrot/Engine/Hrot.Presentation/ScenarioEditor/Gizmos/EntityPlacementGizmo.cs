@@ -80,6 +80,8 @@ namespace Hrot.ScenarioEditor.Gizmos
 
         // ⭐ CE-6565 — a placed LADDER's ghost snaps live by the click's own rule (LadderBirth.Ghost); Ctrl held = free
         private readonly Func<Vector2, (Vector2 At, float Yaw)?>? _wallSnap;
+        private readonly Func<EntityRepository?, Vector2, (Vector2 At, float Yaw)?>? _parkSnap;   // ⭐ CE-13144 — a plane's parking spot (it is then PARKED)
+        private EntityRepository? _repo;
         private bool _ctrlHeld;
 
         /// <summary>⭐ CE-6565 — the last placing click was made with Ctrl: the commit leaves it where clicked.</summary>
@@ -87,6 +89,7 @@ namespace Hrot.ScenarioEditor.Gizmos
 
         /// <summary>⭐ CE-6565 — the host handed this tool the wall snap (a forwarding rail).</summary>
         internal bool HasWallSnap => _wallSnap is not null;
+        internal bool HasParkSnap => _parkSnap is not null;
 
         /// <summary>⭐ CE-6565 — where the last drawn ghost stood and whether it snapped to a wall (rails).</summary>
         internal Vector3 GhostAt { get; private set; }
@@ -156,9 +159,10 @@ namespace Hrot.ScenarioEditor.Gizmos
             string?                    displayName           = null,
             Func<Hrot.Common.Macros.MacroPreviewResult?>? macroPreview = null,
             Hrot.UI.Common.AddEntity.TerrainPlacement? terrain = null,
-            Func<Vector2, (Vector2 At, float Yaw)?>? wallSnap = null)
+            Func<Vector2, (Vector2 At, float Yaw)?>? wallSnap = null, Func<EntityRepository?, Vector2, (Vector2 At, float Yaw)?>? parkSnap = null)
         {
             _wallSnap              = wallSnap;
+            _parkSnap              = parkSnap;
             _terrain               = terrain;
             _macroPreview          = macroPreview;
             _displayName           = displayName;
@@ -197,10 +201,19 @@ namespace Hrot.ScenarioEditor.Gizmos
                 ghostAt = new Vector3(snapped.At.X, snapped.At.Y, ghostAt.Z);
                 dragYaw = SnappedYaw = snapped.Yaw;
             }
+            // ⭐ CE-13144 — a plane's ghost stands on the free parking spot the click will take, on the ground, nose along the runway (Ctrl: free)
+            _repo = view as EntityRepository;
+            bool parked = false;
+            if (_parkSnap is not null && !_ctrlHeld && _parkSnap(_repo, new Vector2(ghostAt.X, ghostAt.Y)) is { } spot)
+            {
+                ghostAt = new Vector3(spot.At.X, spot.At.Y, ghostAt.Z);
+                dragYaw = SnappedYaw = spot.Yaw;
+                parked = true;
+            }
             GhostAt = ghostAt;
             // ⭐ B-17 P7 ① — NO ball any more (the 3 px sphere). The ghost is the entity's FOOTPRINT, as the 2-D map will draw it (EntityFootprint's one rule, read from the TKB template),
             //   turned to the pending heading with a notch at the front; an aircraft stands at its altitude over a drop line and a ground ring (its shadow).
-            float lift = _session.AirborneHeight ?? 0f;
+            float lift = parked ? 0f : _session.AirborneHeight ?? 0f;
             if (_terrain is not null)
             {
                 // ⭐ Terrain authoring U-2 — no entity footprint: the block's own ghost, fitted to the site under the cursor (the pure expander), turned by the drag and by R
@@ -225,7 +238,7 @@ namespace Hrot.ScenarioEditor.Gizmos
                 _label ??= string.IsNullOrWhiteSpace(_displayName) ? _tkbType.ToString() : _displayName!,   // ⭐ cached: a per-frame ToString() allocated
                 Rgba32.White, style: GizmoTextStyle.Backdrop);
             if (SnappedYaw is not null)   // ⭐ CE-6565 — the TerrainSnap hint line ("snapped: a house wall · Ctrl: free"), a constant string
-                draw.DrawTextLong(_cursorWorld.X, _cursorWorld.Y - 4 * GhostLabelOffsetY, Hrot.UI.Common.AddEntity.TerrainSnap.Hint(Fdp.Toolkit.Vis2D.Gizmos.SnapKind.Wall), Rgba32.White, style: GizmoTextStyle.Cursor);
+                draw.DrawTextLong(_cursorWorld.X, _cursorWorld.Y - 4 * GhostLabelOffsetY, parked ? Hrot.UI.Common.AddEntity.RunwayParking.Hint : Hrot.UI.Common.AddEntity.TerrainSnap.Hint(Fdp.Toolkit.Vis2D.Gizmos.SnapKind.Wall), Rgba32.White, style: GizmoTextStyle.Cursor);
             var key = (_session.AirborneHeight, _session.Level, _session.LevelCount, _session.Below);
             if (key != _hintKey) { _hintKey = key; _hint = _session.Hint(_autoPopOnPlace ? "click: place" : MultiPlacementHint); }   // ⭐ CE-4309 — rebuilt only when a choice moves (0 B steady)
             if (!_autoPopOnPlace || _hint.Second != null)
@@ -426,6 +439,13 @@ namespace Hrot.ScenarioEditor.Gizmos
             //   a 2-D click on a stacked place takes the chosen level, a 3-D click its own level (CE-1033 M20), a drag sets the heading.
             int? levelOf3D = worldPos.Z != 0f && _world != null ? Fdp.Toolkit.World.Levels.LevelOf(_world, worldPos) : null;
             var (position, height, rotation) = _session.Resolve(worldPos, shift, levelOf3D);
+            // ⭐ CE-13144 — a plane near a pad parks on the free spot the ghost showed (the SAME rule), unless Ctrl freed the click
+            if (_parkSnap is not null && !ClickedFree && _parkSnap(_repo, new Vector2(position.X, position.Y)) is { } spot)
+            {
+                position = new Vector3(spot.At.X, spot.At.Y, 0f);
+                height = Fdp.Toolkit.NetworkSpawning.SpawnHeight.OnGround;
+                rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, spot.Yaw);
+            }
 
             var cmd = new SpawnEntityCommand
             {

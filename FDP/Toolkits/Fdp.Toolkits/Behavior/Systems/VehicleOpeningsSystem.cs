@@ -58,6 +58,7 @@ namespace Fdp.Toolkit.Behavior.Systems
                 _for = repo;
                 _tracks.Clear();
                 _vehicles = repo.Query().With<PassengerBuffer>().With<TkbIdentity>().Build();
+                _people = null; _aboard = null;
             }
             if (!repo.HasSingletonUnmanaged<GlobalTime>() || !repo.HasSingletonManaged<ITkbDatabase>() || repo.GetSingletonManaged<ITkbDatabase>() is not { } tkb) return;
             double now = repo.GetSingletonUnmanagedRO<GlobalTime>().TotalTime;
@@ -74,9 +75,7 @@ namespace Fdp.Toolkit.Behavior.Systems
                 if (!_tracks.TryGetValue(v, out var track))
                 {
                     // ⭐ first sight: remember who sits where; a vehicle without the component gets it, every opening closed (added with its final value, D-31)
-                    track = new Track();
-                    for (int s = 0; s < PassengerBuffer.Capacity; s++) track.Occupant[s] = list.Passengers[s];
-                    _tracks[v] = track;
+                    track = NewTrack(v, in list);
                     if (!repo.HasComponent<VehicleOpenings>(v)) repo.AddComponent(v, new VehicleOpenings { Count = (byte)openings.Length });
                     continue;
                 }
@@ -101,8 +100,12 @@ namespace Fdp.Toolkit.Behavior.Systems
                 {
                     bool open = cur.IsOpenOrOpening(i);
                     if ((used & (1 << i)) != 0) { if (!open) toOpen |= 1 << i; }
-                    else if (open && !cur.Slots[i].CrewExposed && now - track.LastUse[i] >= openings[i].OpenSeconds + HoldSeconds
-                             && !SomeoneOnRamp(repo, v, openings[i])) toClose |= 1 << i;   // ⭐ CE-3749 (C-5) — never shut on a man walking off
+                    else if (open && !cur.Slots[i].CrewExposed && now - track.LastUse[i] >= openings[i].OpenSeconds + HoldSeconds)
+                    {
+                        if (SomeoneOnRamp(repo, v, openings[i])) continue;   // ⭐ CE-3749 (C-5) — never shut on a man walking off
+                        if (InDoorway(repo, v, openings[i])) track.LastUse[i] = now;   // ⭐ CE-3757 — never shut on a man in the doorway; the hold restarts when he leaves
+                        else toClose |= 1 << i;
+                    }
                 }
                 int exposedUsed = 0;
                 for (int i = 0; i < openings.Length && i < cur.Count; i++) if ((used & (1 << i)) != 0 && cur.Slots[i].CrewExposed) exposedUsed |= 1 << i;
@@ -146,6 +149,9 @@ namespace Fdp.Toolkit.Behavior.Systems
         /// ⭐ VA-4 — apply the head-out / head-in requests for vehicles this node arbitrates (others' were carried to their arbiter by the transport): the man must
         /// sit in the vehicle; the HATCHES serving his seat's role open (Opening since now, unless already open) and are marked exposed, or — head in — close
         /// (Closing since now) and are unmarked.
+        /// <para>⭐ <c>CE-3757</c> — a request may NAME an opening (<see cref="OpeningRequestEvent.DoorPlus1"/>): a man seated, standing <c>Aboard</c> or within
+        /// <see cref="ReachM"/> of the hull asks. A door of the vehicle's layout (a template door naming it) opens only while the vehicle is slower than
+        /// <see cref="MovingMps"/>, is not pinned open (the idle close shuts it after the hold) and never closes on a man in its doorway.</para>
         /// </summary>
         private void ApplyRequests(EntityRepository repo, ITkbDatabase tkb, double now, bool seatRoles)
         {
@@ -157,23 +163,40 @@ namespace Fdp.Toolkit.Behavior.Systems
                 if (!Embarkation.OwnsVehicle(repo, v) || !repo.HasComponent<TkbIdentity>(v)
                     || !tkb.TryGetByType(repo.GetComponentRO<TkbIdentity>(v).TkbType, out var type)) continue;
                 var openings = VehicleOpeningsCatalog.Of(type);
-                if (openings.Length == 0) continue;
-                int seat = SeatOf(repo.GetComponentRO<PassengerBuffer>(v), req.Man);
-                if (seat < 0) continue;   // not aboard: nothing of his to open
-                var role = seatRoles && repo.HasComponent<CarrierSeats>(v) ? repo.GetComponentRO<CarrierSeats>(v).Roles[seat] : SeatRole.Passenger;
-                int mask = VehicleOpeningsCatalog.ServingMask(openings, role);
-                // ⭐ CE-3745 (H-8) — HeadOut / HeadIn work the HATCHES; Lower / Raise the ramps and doors (a ramp is no hatch to put a head out of)
+                if (openings.Length == 0 || !repo.HasComponent<PassengerBuffer>(v)) continue;
                 bool way = req.Verb == OpeningVerb.Lower || req.Verb == OpeningVerb.Raise;
+                int mask;
+                int seat = SeatOf(repo.GetComponentRO<PassengerBuffer>(v), req.Man);
+                if (req.DoorPlus1 != 0)
+                {
+                    int named = -1;
+                    for (int i = 0; i < openings.Length; i++) if (openings[i].Id == req.DoorPlus1 - 1) { named = i; break; }
+                    if (named < 0 || (seat < 0 && !(way && Reaches(repo, v, type, req.Man)))) continue;
+                    mask = 1 << named;
+                }
+                else
+                {
+                    if (seat < 0) continue;   // not aboard: nothing of his to open
+                    var role = seatRoles && repo.HasComponent<CarrierSeats>(v) ? repo.GetComponentRO<CarrierSeats>(v).Roles[seat] : SeatRole.Passenger;
+                    mask = VehicleOpeningsCatalog.ServingMask(openings, role);
+                }
+                // ⭐ CE-3745 (H-8) — HeadOut / HeadIn work the HATCHES; Lower / Raise the ramps and doors (a ramp is no hatch to put a head out of)
                 for (int i = 0; i < openings.Length; i++) if ((openings[i].Kind == OpeningKind.Hatch) == way) mask &= ~(1 << i);
-                if (mask == 0) continue;   // his seat has no such opening (a passenger in the back, a car)
+                if (mask == 0) continue;   // no such opening for him (a passenger in the back, a car)
                 bool opens = req.Verb == OpeningVerb.HeadOut || req.Verb == OpeningVerb.Lower;
+                int layout = LayoutDoors(repo, v, openings);
+                if (opens && (mask & layout) != 0 && Speed(repo, v) >= MovingMps) mask &= ~layout;   // ⭐ CE-3757 — no door opens on a moving vehicle
+                if (mask == 0) continue;
+
+                if (!_tracks.TryGetValue(v, out var track)) track = NewTrack(v, in repo.GetComponentRO<PassengerBuffer>(v));
+                if (opens) for (int i = 0; i < openings.Length; i++) if ((mask & (1 << i)) != 0) track.LastUse[i] = now;
 
                 if (!repo.HasComponent<VehicleOpenings>(v))
                 {
                     var fresh = new VehicleOpenings { Count = (byte)openings.Length };
                     if (opens)
                         for (int i = 0; i < openings.Length; i++)
-                            if ((mask & (1 << i)) != 0) { fresh.Slots[i] = new OpeningSlot { State = OpeningState.Opening, Since = now, CrewExposed = true }; Opened++; }
+                            if ((mask & (1 << i)) != 0) { fresh.Slots[i] = new OpeningSlot { State = OpeningState.Opening, Since = now, CrewExposed = (layout & (1 << i)) == 0 }; Opened++; }
                     repo.AddComponent(v, fresh);   // with its final value (D-31)
                     Requests++;
                     continue;
@@ -186,17 +209,114 @@ namespace Fdp.Toolkit.Behavior.Systems
                     if (opens)
                     {
                         if (!open) { rw.Slots[i] = new OpeningSlot { State = OpeningState.Opening, Since = now }; Opened++; }
-                        rw.Slots[i].CrewExposed = true;   // ⭐ CE-3745 — a LOWERED ramp exposes the compartment behind it, and the mark holds it down (the idle close spares it) until Raise
+                        rw.Slots[i].CrewExposed = (layout & (1 << i)) == 0;   // ⭐ CE-3745 — a LOWERED ramp exposes the compartment behind it, and the mark holds it down (the idle close spares it) until Raise; ⭐ CE-3757 — a layout door closes by itself
                     }
                     else
                     {
                         rw.Slots[i].CrewExposed = false;
-                        if (open && !SomeoneOnRamp(repo, v, openings[i])) rw.Slots[i] = new OpeningSlot { State = OpeningState.Closing, Since = now };   // ⭐ CE-3749 (C-5)
+                        if (open && !SomeoneOnRamp(repo, v, openings[i]) && !InDoorway(repo, v, openings[i]))
+                            rw.Slots[i] = new OpeningSlot { State = OpeningState.Closing, Since = now };   // ⭐ CE-3749 (C-5), CE-3757
                     }
                 }
                 Requests++;
             }
         }
+
+        private Track NewTrack(Entity v, in PassengerBuffer list)
+        {
+            var track = new Track();
+            for (int s = 0; s < PassengerBuffer.Capacity; s++) track.Occupant[s] = list.Passengers[s];
+            _tracks[v] = track;
+            return track;
+        }
+
+        /// <summary>⭐ CE-3757 — how near the hull a man must be to work a door from outside (m).</summary>
+        public const float ReachM = 3f;
+        /// <summary>⭐ CE-3757 — a layout door opens only below this speed (m/s).</summary>
+        public const float MovingMps = 0.5f;
+        /// <summary>⭐ CE-3757 — how near the doorway a live man keeps a layout door open (m).</summary>
+        public const float DoorwayM = 0.6f;
+
+        private static float Speed(EntityRepository repo, Entity v)
+        {
+            if (!repo.IsComponentTypeRegistered<SimVelocity>() || !repo.HasComponent<SimVelocity>(v)) return 0f;
+            var l = repo.GetComponentRO<SimVelocity>(v).Linear;
+            return MathF.Sqrt(l.X * l.X + l.Y * l.Y);
+        }
+
+        /// <summary>The template layout of the vehicle (its frame's pieces), or null when it carries none.</summary>
+        private static Fdp.Toolkit.Terrain.FramePieces? Layout(EntityRepository repo, Entity v)
+            => repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.FramedBuilding>() && repo.HasComponent<Fdp.Toolkit.Terrain.FramedBuilding>(v)
+               && repo.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() && repo.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() is { } world
+                ? Fdp.Toolkit.Terrain.FramePieces.Of(world.FrameAssets, repo.GetComponentRO<Fdp.Toolkit.Terrain.FramedBuilding>(v).Template.ToString()) : null;
+
+        /// <summary>The slots of <paramref name="openings"/> that a door of the vehicle's layout names.</summary>
+        private static int LayoutDoors(EntityRepository repo, Entity v, Fdp.Toolkit.Tkb.Domain.OpeningDto[] openings)
+        {
+            if (Layout(repo, v) is not { } pieces) return 0;
+            var doors = pieces.Local.Doors;
+            int mask = 0;
+            for (int d = 0; d < doors.Count; d++)
+                for (int i = 0; i < openings.Length; i++) if (openings[i].Id == doors[d].VehicleOpening) mask |= 1 << i;
+            return mask;
+        }
+
+        private static System.Numerics.Vector3 InFrame(EntityRepository repo, Entity v, System.Numerics.Vector3 world)
+        {
+            var tr = repo.GetComponentRO<SimTransform>(v);
+            System.Numerics.Quaternion r = tr.Rotation;
+            var q = r.LengthSquared() > 1e-12f ? System.Numerics.Quaternion.Normalize(r) : System.Numerics.Quaternion.Identity;
+            return System.Numerics.Vector3.Transform(world - tr.Position.AsVector3, System.Numerics.Quaternion.Conjugate(q));
+        }
+
+        /// <summary>⭐ CE-3757 — <paramref name="man"/> stands <c>Aboard</c> <paramref name="v"/>, or within <see cref="ReachM"/> of its hull (the layout's box; else the
+        /// type's length and width).</summary>
+        private static bool Reaches(EntityRepository repo, Entity v, TkbTemplate type, Entity man)
+        {
+            if (man.IsNull || !repo.IsAlive(man)) return false;
+            if (repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.Aboard>() && repo.HasComponent<Fdp.Toolkit.Terrain.Aboard>(man)
+                && repo.GetComponentRO<Fdp.Toolkit.Terrain.Aboard>(man).Frame.Resolve(repo) == v) return true;
+            if (!repo.HasComponent<SimTransform>(man) || !repo.HasComponent<SimTransform>(v)) return false;
+            var at = InFrame(repo, v, repo.GetComponentRO<SimTransform>(man).Position.AsVector3);
+            System.Numerics.Vector2 min, max;
+            if (Layout(repo, v) is { } pieces) { min = new(pieces.Min.X, pieces.Min.Y); max = new(pieces.Max.X, pieces.Max.Y); }
+            else if (type.GetDescriptor<Fdp.Toolkit.Tkb.Domain.VehicleParametersDto>() is { } p) { max = new(p.Length * 0.5f, p.Width * 0.5f); min = -max; }
+            else return false;
+            var here = new System.Numerics.Vector2(at.X, at.Y);
+            return System.Numerics.Vector2.Distance(here, System.Numerics.Vector2.Clamp(here, min, max)) <= ReachM;
+        }
+
+        /// <summary>⭐ CE-3757 — a live man (not seated) stands within <see cref="DoorwayM"/> of the layout doorway of opening <paramref name="o"/>, inside or outside
+        /// (generalises <see cref="SomeoneOnRamp"/>). Asked only when a door is about to close.</summary>
+        private bool InDoorway(EntityRepository repo, Entity v, Fdp.Toolkit.Tkb.Domain.OpeningDto o)
+        {
+            if (o.Kind != OpeningKind.Door || Layout(repo, v) is not { } pieces || !repo.HasComponent<SimTransform>(v)
+                || !repo.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.Health>()) return false;
+            var local = pieces.Local;
+            for (int d = 0; d < local.Doors.Count; d++)
+            {
+                var door = local.Doors[d];
+                if (door.VehicleOpening != o.Id) continue;
+                var panel = local.Panels[door.Panel];
+                var along = System.Numerics.Vector2.Normalize(panel.B - panel.A) * (panel.Openings[door.Opening].Width * 0.5f);
+                var a = door.Center - along; var ab = along * 2f;
+                _people ??= repo.Query().With<SimTransform>().With<Fdp.Toolkit.Combat.Components.Health>().Build();
+                foreach (var man in _people)
+                {
+                    if (man == v || !People.IsPersonBody(repo, man) || repo.GetComponentRO<Fdp.Toolkit.Combat.Components.Health>(man).Current <= 0f) continue;
+                    if (repo.IsComponentTypeRegistered<IsEmbarkedTag>() && repo.HasComponent<IsEmbarkedTag>(man)) continue;
+                    var at = InFrame(repo, v, repo.GetComponentRO<SimTransform>(man).Position.AsVector3);
+                    if (MathF.Abs(at.Z - door.SillZ) > 2f) continue;
+                    var here = new System.Numerics.Vector2(at.X, at.Y);
+                    float t = Math.Clamp(System.Numerics.Vector2.Dot(here - a, ab) / ab.LengthSquared(), 0f, 1f);
+                    if (System.Numerics.Vector2.Distance(here, a + ab * t) <= DoorwayM) return true;
+                }
+            }
+            return false;
+        }
+
+        [Fdp.Core.WorldDerived("a cached query, rebuilt from the world")]
+        private EntityQuery? _people;
 
         private static int SeatOf(in PassengerBuffer list, Entity man)
         {

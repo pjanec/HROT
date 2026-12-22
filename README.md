@@ -55,6 +55,7 @@ from real places, navigation meshes, physics, line of sight — is a sophisticat
 | **Training managed, not just run** | A trainee logs in at a station, holding his real rifle or binoculars replica, and the training service gives him the next step of his plan, briefs him, runs it, judges it against its standards and keeps his progress — every attempt a recorded run he can watch again. Instructors steer it from a web app. |
 | **Review without stopping** | Pause a live exercise, rewind to show the trainee what happened, then carry on live — or branch a new exercise from any recorded moment. |
 | **Built for today's battlefield** | The war in Ukraine as a training ground: V trenches with board floors, dugouts, bunkers, buried posts and tunnels on a real front-line terrain, under a sky full of drones. Soldiers hide, keep still and report a drone, and only the right weapons engage one that attacks. Coordinated drone strikes — and future autonomous swarms — are designed into the same machinery. |
+| **Land, sea and air in one world** | Boats find their way over connected sea, rivers and lakes, fight, sink and land troops on a beach; aircraft taxi, take off and land on runways drawn in the scenario; soldiers ride, walk and fight aboard moving vehicles — a landing craft, a patrol boat's deck, a bus, a transport aircraft. All in the same world, with the same damage, sight and fire. |
 | **Echelons from team to battalion** | Higher echelons can run as aggregated units that fight as numbers and **deaggregate into individual soldiers and vehicles on contact**, keeping every identity. |
 | **Objective evaluation** | Exercises are scored by measurable objectives and standards, live and in the debrief, and every score traces back to the recorded moment that earned it. |
 | **Deterministic and verifiable** | The same scenario gives the same result at 1, 4 or 8 threads, and every scenario states its expectations as machine-checked conditions. |
@@ -115,6 +116,7 @@ from real places, navigation meshes, physics, line of sight — is a sophisticat
 | ✅ **Convoys and checkpoints** | a convoy that pushes through or dismounts under attack; a checkpoint that ladders a car by its time to stand-off (warning shot, disabling fire, lethal fire) |
 | ✅ **Crews and lights** | hatches, ramps and doors that open as the squad dismounts; light discipline (normal, convoy, blackout) by SOP and darkness |
 | ✅ **Breaching** | a tank breaks fences and walls; a bulldozer clears roadblocks; wrecks and craters re-route traffic |
+| ✅ **Riding and fighting aboard** | a vehicle can carry a building inside it — floors, walls, windows, doors: troops stand in a landing craft's well and fight from it, men walk a patrol boat's deck while it turns, a transport aircraft has its hold and upper deck, a bus its saloon; fire passes windows and doors and stops at walls · 🚧 a firefight on a moving bus, lifts and trains |
 
 ### Air and air defence
 | | |
@@ -125,6 +127,17 @@ from real places, navigation meshes, physics, line of sight — is a sophisticat
 | ✅ **Air defence** | AA guns and a radar SAM site (search and tracking radar); the HQ suppresses air defence before sending aircraft |
 | ✅ **Drones** | FPV drones with the operator's delay, which a hard-turning vehicle can defeat; recon and bomber drones; drone teams; jammers and fibre-optic drones; counter-drone fire with real fire discipline; vehicles that hear a drone and hide |
 | ✅ **Airborne** | rope and parachute descent drifting on the wind; pilot ejection |
+| ✅ **Airfields** | draw a runway (graded and paved); aircraft taxi, take off into the wind, fly their task, return on a 3° approach, go round when the strip is blocked, land and park on a free spot — one runway, several aircraft, no tower to author · 🚧 returning home by themselves, HQ sorties, helicopters at the field |
+
+### Sea, rivers and the shore
+| | |
+|---|---|
+| ✅ **Boats** | a patrol boat with two machine guns, a combat boat with a mortar turret, a landing craft with a bow ramp, a speedboat, an assault RHIB and a small ship; they float and ride the waves |
+| ✅ **Navigation on water** | routes over sea, river mouths, rivers and lakes as one network, only where deep enough for the hull; round islands, along winding rivers, under bridges between the piers; a ship refused a shallow river; beaching on a gentle shore |
+| ✅ **Damage at sea** | hits through the hull count on the boat, an engine can be knocked out, a flooded boat settles to the bottom and the men aboard swim off as the deck goes under |
+| ✅ **People and water** | soldiers swim out of their depth and wade in it; a landing craft carries a squad standing in its well, beaches and lets it out; a squad fights from the well |
+| 🚧 **Ship to shore** | a small ship sends boats with one squad each, waves by time or on call, a gunboat covering the landing from the water and shifting its fire as the boats close; the same plan scales to a large landing |
+| 🚧 **Gunboats** | a patrol boat's two guns fight independently; a duel between gunboats — hold the range, keep the guns bearing, never stop under fire |
 
 ### Fires, obstacles and effects
 | | |
@@ -143,8 +156,9 @@ from real places, navigation meshes, physics, line of sight — is a sophisticat
 | ✅ **Dugouts, bunkers and cover** | branch-roofed dugouts that hide a man from a drone but stop nothing; side dugouts off the trench; log-and-earth bunkers; felled trunks as cover |
 | ✅ **Underground** | buried rooms, two-storey underground posts and infantry tunnels under rivers — the earth hides and protects everyone inside, and the doorway is the way in for a rifle or a drone |
 | ✅ **Life under drones** | soldiers hide, freeze and report; only the machine gunner and the shotgun man engage — and only a drone that attacks, within 100 m; anti-drone nets over roads; fibre-optic drones that a jammer cannot stop |
+| ✅ **Drones in the fight** | a sky watcher in each fireteam, a hand jammer for a closing attack drone, a recon sighting turned into the HQ's strike, a drone team's hidden post, drones that fly into a house and look room by room |
 | ✅ **Drawn for the image generator** | soil trench walls, board floors, roofs, nets, burnt woods and every buried room, sent through the gateway with DIS codes |
-| 📋 **Next — designed and scheduled** | coordinated drone strikes (stop the vehicle by its tracks, finish it with the next drone, several drones converging at once), drones as a stock at a post or launch platform, drones searching buildings room by room, future autonomous swarms on the same code, combat ground robots, trench clearing · 🚧 buildings that move (platforms, then lifts, trains, ships and aircraft) |
+| 📋 **Next — designed and scheduled** | coordinated drone strikes (stop the vehicle by its tracks, finish it with the next drone, several drones converging at once), drones as a stock at a post or launch platform, future autonomous swarms on the same code, combat ground robots, trench clearing · 🚧 lifts and a tunnel train (moving buildings are built — see *Riding and fighting aboard*) |
 
 ### Civilians and the asymmetric fight
 | | |

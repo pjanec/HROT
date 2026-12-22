@@ -63,6 +63,11 @@ slide: `mgmt-dark/04-what-it-covers.svg`
 
 This is the map of what HROT covers, from the individual soldier to squads and platoons, built-up areas, vehicles, air and air defence, fires, civilians and sensors, through to running an exercise, training people, and integrating with other systems. Green means built and proven by scenarios that the machine judges. Amber is in development. Purple is experimental. Most of it is green, and every line says honestly which it is.
 
+### M04b · Land, sea and air, in one world
+slide: `mgmt-dark/04b-land-sea-and-air.svg`
+
+HROT is not only a land simulation. Boats find their way over the sea, rivers and lakes as one network; they fight, sink, and land troops on a beach. Aircraft use runways drawn in the scenario: they taxi, take off, fly their task, land, go round when the strip is blocked, and park, with no tower to author. Soldiers ride and fight inside moving vehicles: a landing craft, a boat's deck, a bus or a transport aircraft. And the drone war of today's front is there, with soldiers who hide and watch the sky. Most of this is already proven by scenarios. Raids from a ship, gunboat duels, aircraft that return home by themselves and coordinated drone strikes are being built now. It is one simulation: a boat's gun, a plane's bomb, a drone's burst and a rifleman's round all meet the same walls, armour and people.
+
 ### M05 · An exercise, end to end
 slide: `mgmt-dark/05-an-exercise-end-to-end.svg`
 
@@ -287,6 +292,26 @@ Buildings become enterable houses with storeys, doors and windows. Roads become 
 slide: `diagrams-dark/30-sumo-traffic.svg`
 
 The roads are alive. SUMO, the open-source traffic simulator, drives cars and pedestrians on the terrain's own road network, and every node follows them. Near any HROT unit a car becomes a full entity, seen by sensors and hit by fire. A shot nearby makes pedestrians panic and become civilians. Blocked roads make the traffic swerve or re-route. A convoy can drive in the flow. And if the traffic node stops, nothing else breaks.
+
+### D31a · Sea, rivers and the shore
+slide: `diagrams-dark/35-sea-and-rivers.svg`
+
+The water is part of the same world. There are patrol boats with two machine guns, a combat boat with a mortar, landing craft with a bow ramp, speedboats, an assault boat and a small ship. A boat plans its route over the sea, river mouths, rivers and lakes as one network, only where the water is deep enough for its hull: round an island, along a winding river, under a bridge between its piers. A ship is refused a river too shallow for it. Hits through the hull damage the boat; a flooded boat settles to the bottom and the men aboard swim off. Soldiers swim and wade, ride standing in a landing craft and fight from it. Being built now: raids from a small ship, with a boat for each squad and a gunboat covering the landing.
+
+### D31b · Aboard a moving vehicle
+slide: `diagrams-dark/36-riding-and-fighting-aboard.svg`
+
+A bus, a boat's deck, a landing craft and a transport aircraft are one concept: a building attached to a vehicle and carried with it. People aboard walk on it with their own navigation, and they are carried as it moves. Sight and fire pass its windows and doors and stop at its walls, and a hit through the hull is a hit on the vehicle. There is no special code for buses, ships or aircraft: only a template and a vehicle. Today troops ride and fight in a landing craft and walk a turning boat's deck. A firefight on a moving bus and a duel between gunboats are being built, and lifts and trains come next, on the same concept.
+
+### D31c · Airfields
+slide: `diagrams-dark/37-airfields-and-runways.svg`
+
+Draw a runway as a line with a width, and the ground is graded and paved, with a parking pad at each end. A parked aircraft given a task taxis to the end into the wind, takes off, and flies the task. Told to land, it flies a three-degree approach, goes round if something is on the strip, lands, brakes and taxis to a free spot. Several aircraft share one runway without a tower: each claims its spot and its turn, and landing goes first. The motion model flies every manoeuvre; the aircraft's brain only decides which end, which spot and whose turn; the headquarters only gives the task. Six scenarios prove it today.
+
+### D31d · The drone war
+slide: `diagrams-dark/38-the-drone-war.svg`
+
+The sky over today's front. Soldiers hide, freeze and report a drone; a sky watcher in each fireteam spots it early; only the drone gunner fires, and only at a drone that attacks. A hand jammer goes on for a closing attack drone. FPV drones fly with the operator's delay, bombers drop into open holes, fibre-optic drones defy the jammer, and a drone can fly into a house and look room by room. A recon sighting becomes the headquarters' strike. Coming next: coordinated strikes that stop a vehicle by its tracks and finish it with the next drone, drones kept as a stock and launched from a truck or a helicopter, and autonomous swarms, on the same code with different data.
 
 ### D32 · Trust, in numbers
 slide: `diagrams-dark/12-numbers.svg`

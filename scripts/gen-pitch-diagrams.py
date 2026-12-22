@@ -1319,6 +1319,130 @@ def debriefs():
     s.footer("Debrief pages from the design mockups (docs/designs/training/mockups) · names and numbers in them are invented examples")
     s.save("34-debriefs.svg")
 
+
+# ── 35. sea and rivers ────────────────────────────────────────────────────────────────────────────────
+def card_list(s, x, y, w, h, title, c, bg, items, sz=16.5, lead=31):
+    s.box(x, y, w, h, bg, c)
+    s.text(x + 24, y + 40, title, c, 21, weight="bold")
+    for i, it in enumerate(items):
+        s.text(x + 24, y + 80 + i * lead, it, INK, sz)
+
+
+def sea_and_rivers():
+    s = Svg("HROT — sea, rivers and the shore")
+    s.header("Sea, rivers and the shore — boats that fight, land troops and find their way",
+             "The water is part of the same world: one sea, river and lake network, the same damage, the same soldiers in and out of it")
+    card_list(s, 60, 140, 470, 330, "BOATS", MUSCLE, MUSCLE_BG,
+              ["✅ patrol boat — two .50 machine guns", "✅ combat boat — 120 mm mortar turret", "✅ landing craft — a bow ramp, 11 troops",
+               "✅ speedboat · assault RHIB · small ship", "✅ float and ride the waves", "✅ hull hits, engine kills, sinking to the bed"])
+    card_list(s, 565, 140, 470, 330, "FINDING THE WAY", BRAIN, BRAIN_BG,
+              ["✅ routes over sea, river and lake as one", "✅ only where deep enough for the hull", "✅ a ship refused a shallow river",
+               "✅ round islands, along winding rivers", "✅ beaching on a sandy shore", "✅ under bridges, between the piers"])
+    card_list(s, 1070, 140, 470, 330, "PEOPLE AND WATER", GOOD, GOOD_BG,
+              ["✅ swim out of their depth, wade in it", "✅ over the side and ashore", "✅ standing in a moving landing craft",
+               "✅ fighting from its well", "✅ a sinking boat's men swim off", "✅ aboard again from the water"])
+    s.box(60, 500, 1480, 200, "#FFFFFF", CUST)
+    s.text(90, 545, "🚧 SHIP TO SHORE — a small ship, boats with one squad each, a gunboat covering them", CUST, 21, weight="bold")
+    bullets(s, 90, 590, ["the HQ's plan: waves by time or on call, beach lanes, an exit line; the ship answers as a support asset",
+                         "boats and their squads created beside the ship — no soldiers stored on board; the boats go back to the stock",
+                         "the gunboat: overwatch from the water, fire that shifts as the boats close, a firing pass, drive through an ambush",
+                         "the same plan scales to a large landing"], INK, 17.5, 30, CUST)
+    s.box(60, 725, 1480, 75, GOOD_BG, GOOD, shadow=False)
+    s.text(90, 770, "Proven by scenarios the machine judges: nav-sea-to-lake (also on a cluster) · nav-ship-too-deep · nav-beach · nv-deck-ride · nv-well-firefight · nv-boat-sinks · br-boat-under-bridge",
+           INK, 15.5, weight="bold")
+    s.footer("DESIGN_Water_And_Boats · DESIGN_Small_Boat_Raids · docs/CAPABILITIES.md §2e · ✅ built (scenario or rails) · 🚧 in development · 📋 designed")
+    s.save("35-sea-and-rivers.svg")
+
+
+# ── 36. riding and fighting aboard ────────────────────────────────────────────────────────────────────
+def fighting_aboard():
+    s = Svg("HROT — riding and fighting aboard")
+    s.header("Aboard a moving vehicle — a building that moves",
+             "A bus, a boat's deck, a landing craft, a transport aircraft: one concept — a building attached to a vehicle, carried with it")
+    s.box(60, 140, 700, 400, WIRE_BG, WIRE)
+    s.text(90, 185, "ONE CONCEPT", WIRE, 22, weight="bold")
+    s.box(110, 240, 600, 170, "#FFFFFF", MUSCLE, rx=40)
+    s.text(410, 228, "the vehicle moves it", MUSCLE, 16, anchor="middle", weight="bold")
+    for x in (200, 330, 460, 590):
+        s.box(x, 270, 70, 50, BRAIN_BG, BRAIN, rx=6, shadow=False)
+    s.text(410, 350, "floors · walls · windows · doors — the building inside", INK, 16, anchor="middle")
+    s.text(410, 380, "its outside drawn by the vehicle's own model", SUB, 15, anchor="middle")
+    for i, (x, y) in enumerate(((240, 302), (360, 300), (500, 304))):
+        s.raw(f"<circle cx='{x}' cy='{y}' r='9' fill='{GOOD}'/>")
+    bullets(s, 90, 450, ["people walk on it on its own navmesh, and are carried", "sight and fire pass its windows and doors, stop at its walls",
+                         "a hit through the hull is a hit on the vehicle"], INK, 16.5, 28, WIRE)
+    card_list(s, 800, 140, 740, 400, "WHAT IT GIVES", GOOD, GOOD_BG,
+              ["✅ a landing craft: troops stand in the well, ride, fight", "✅ a patrol boat's deck: men walk it while it turns",
+               "✅ a transport aircraft's hold and upper deck", "✅ a vehicle's doors, breaches and inner walls hit-tested",
+               "✅ a bus carries its saloon — 12 seats, the rest stand", "🚧 a bus firefight on the move: in, ride, fire out, hit",
+               "🚧 a boat duel — two gunboats, two guns each", "📋 lifts and a tunnel train — the same concept"], 17, 40)
+    s.box(60, 565, 1480, 120, BRAIN_BG, BRAIN, shadow=False)
+    bullets(s, 90, 610, ["one implementation for every moving building — no bus class, ship class or aircraft class: a template and a vehicle",
+                         "frames nest: a jeep in an aircraft, a man in the jeep — carried in order, deterministic at any thread count"], INK, 18, 38, BRAIN)
+    s.box(60, 710, 1480, 75, GOOD_BG, GOOD, shadow=False)
+    s.text(90, 755, "Proven by: nv-deck-ride · nv-well-firefight · gb-deck-walk · the frame rails (sight, fire, doors, breaches, the carry)", INK, 16, weight="bold")
+    s.footer("DESIGN_Buried_Buildings_And_Moving_Rooms §7 · DESIGN_Vehicles_With_Decks · DESIGN_Fighting_Aboard · ✅ built (scenario or rails) · 🚧 in development · 📋 designed")
+    s.save("36-riding-and-fighting-aboard.svg")
+
+
+# ── 37. airfields and runways ─────────────────────────────────────────────────────────────────────────
+def airfields():
+    s = Svg("HROT — airfields and runways")
+    s.header("Airfields — planes that taxi, take off, land and park on their own",
+             "Draw a runway; the aircraft use it — no tower, no parking spots and no scripts to author")
+    s.box(60, 140, 900, 330, "#FFFFFF", LINE)
+    s.raw(f"<rect x='140' y='300' width='700' height='46' rx='4' fill='#5B6370'/>")
+    for x in range(170, 820, 60):
+        s.raw(f"<rect x='{x}' y='320' width='30' height='5' fill='#FFFFFF'/>")
+    for x in (95, 860):
+        s.raw(f"<rect x='{x}' y='360' width='60' height='40' rx='4' fill='{GOOD_BG}' stroke='{GOOD}'/>")
+    s.text(125, 420, "pad", GOOD, 14, anchor="middle"); s.text(890, 420, "pad", GOOD, 14, anchor="middle")
+    s.raw(f"<path d='M 840 320 Q 900 250 940 170' stroke='{BRAIN}' stroke-width='3' fill='none' stroke-dasharray='8 6'/>")
+    s.text(905, 160, "climb-out", BRAIN, 15, anchor="middle")
+    s.raw(f"<path d='M 90 200 L 140 300' stroke='{MUSCLE}' stroke-width='3' fill='none' stroke-dasharray='8 6'/>")
+    s.text(80, 188, "3° approach", MUSCLE, 15)
+    s.text(490, 290, "the runway — a drawn line and a width; graded and paved", INK, 16, anchor="middle", weight="bold")
+    s.text(490, 245, "take-off and landing into the wind — the end picked by the aircraft", SUB, 15, anchor="middle")
+    card_list(s, 990, 140, 550, 330, "WHAT THE AIRCRAFT DO", GOOD, GOOD_BG,
+              ["✅ taxi to the runway, take off into the wind", "✅ fly the task, return on a 3° approach", "✅ go round if the strip is blocked",
+               "✅ land, brake, taxi to a free spot, park", "✅ one runway, many aircraft — no tower", "🚧 go home by themselves; the HQ's sorties",
+               "🚧 helicopters at the field; runways from maps"], 16.5, 31)
+    s.box(60, 500, 1480, 170, BRAIN_BG, BRAIN, shadow=False)
+    s.text(90, 545, "THE SPLIT", BRAIN, 21, weight="bold")
+    bullets(s, 90, 585, ["the motion model flies every manoeuvre — taxi, roll, rotate, approach, flare, touchdown, go-around",
+                         "the aircraft's brain only decides: which end, which spot, whose turn — first claim wins, landing before take-off",
+                         "the HQ only tasks: \"strike X\" launches a parked plane, and it comes back by itself"], INK, 17.5, 30, BRAIN)
+    s.box(60, 695, 1480, 75, GOOD_BG, GOOD, shadow=False)
+    s.text(90, 740, "Proven by: af-takeoff · af-landing (both also on a cluster) · af-go-around · af-wind-east · af-wind-west · af-ground", INK, 16, weight="bold")
+    s.footer("DESIGN_Airfields_And_Runways · docs/CAPABILITIES.md §10 · ✅ built (scenario or rails) · 🚧 in development · 📋 designed")
+    s.save("37-airfields-and-runways.svg")
+
+
+# ── 38. the drone war ─────────────────────────────────────────────────────────────────────────────────
+def drone_war():
+    s = Svg("HROT — the drone war")
+    s.header("The drone war — the sky over today's front",
+             "Recon, FPV and bomber drones; soldiers who hide, watch the sky and only fire when it pays; drones as a stock")
+    card_list(s, 60, 140, 470, 400, "THE SOLDIER", GOOD, GOOD_BG,
+              ["✅ hides, freezes, reports a drone", "✅ only the drone gunner fires — inside 100 m",
+               "✅ a sky watcher in each fireteam", "✅ a hand jammer for a closing FPV", "✅ dugouts, roofs, nets over roads",
+               "✅ a still, hidden man is found later", "✅ fires at a drone only when it attacks"], 16.5, 40)
+    card_list(s, 565, 140, 470, 400, "THE DRONES", MUSCLE, MUSCLE_BG,
+              ["✅ FPV with the operator's delay", "🚧 recon: follow, linger, report", "✅ bomber: drops into an open hole",
+               "✅ fibre or radio — jammers matter", "✅ into a house, room by room", "✅ the HQ's strike after a sighting",
+               "✅ a drone team's hidden post"], 16.5, 40)
+    card_list(s, 1070, 140, 470, 400, "COMING", CUST, CUST_BG,
+              ["🚧 strikes: stop by the tracks, then finish", "🚧 several drones converging at once", "🚧 drones as a stock at a post",
+               "🚧 launched from a truck or a helicopter", "🚧 autonomous swarms defending an area", "🚧 the same code, other data"], 16.5, 40)
+    s.box(60, 565, 1480, 110, BRAIN_BG, BRAIN, shadow=False)
+    bullets(s, 90, 610, ["piloted today, autonomous tomorrow: the mode is data — the same strike, the same drones, another control model",
+                         "every drone is a real entity: perceived, heard, shot at, jammed, recorded and replayed"], INK, 18, 38, BRAIN)
+    s.box(60, 700, 1480, 75, GOOD_BG, GOOD, shadow=False)
+    s.text(90, 745, "Proven by: front-dugout-vs-bomber · front-still-vs-recon · front-fibre-vs-jammer · front-jammer-burst · front-drone-house-strike · ua-drone-shelter",
+           INK, 15.5, weight="bold")
+    s.footer("DESIGN_Drone_War_Behaviours · docs/CAPABILITIES.md §2c, §10 · ✅ built (scenario or rails) · 🚧 in development · 📋 designed")
+    s.save("38-the-drone-war.svg")
+
 if __name__ == "__main__":
     brain_muscle(); deployment(); apis(); replaceable(); middleware(); animated_loop()
     capabilities(); command_chain(); review(); authoring(); editor_modes(); numbers(); centralized(); flexible(); network_plugin()
@@ -1328,3 +1452,4 @@ if __name__ == "__main__":
     observability(); terrain_osm(); sumo_traffic()
     component_catalogue(); component_model()
     devices(); debriefs()
+    sea_and_rivers(); fighting_aboard(); airfields(); drone_war()

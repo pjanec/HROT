@@ -25,7 +25,9 @@ public sealed class TerrainDrawOptions
 
     /// <summary>The options of a <c>feature:&lt;kind&gt;:&lt;template&gt;:&lt;Shape&gt;</c> spec of a LINE or an AREA; null for anything else (a point is one click and has nothing to set).</summary>
     public static TerrainDrawOptions? From(string? spec)
-        => TerrainBirth.FeatureOf(spec) is { Shape: not TerrainShape.Point } f ? new TerrainDrawOptions(spec!, f.Kind, f.Template, f.Shape, TerrainBirth.NewSeed()) : null;
+        => TerrainBirth.FeatureOf(spec) is { Shape: not TerrainShape.Point } f
+            ? new TerrainDrawOptions(spec!, f.Kind, f.Template, f.Shape, TerrainBirth.NewSeed()) { Snap = f.Kind != TerrainFeature.Runway }   // ⭐ CE-13144 — a runway is not laid along roads or walls
+            : null;
 
     public byte Kind { get; private set; }
     /// <summary>The material of a wall / fence / hedge (empty = the kind's), a scatter's recipe id.</summary>
@@ -52,13 +54,15 @@ public sealed class TerrainDrawOptions
     /// <summary>The 10 m bays a netting line of <paramref name="lengthM"/> is built in (the expander's own count: ceil(length / bay), at least 1).</summary>
     public static int BaysOf(float lengthM) => Math.Max(1, (int)MathF.Ceiling(lengthM / FeatureExpander.NetBay - 1e-3f));
     public bool IsBridge => Kind == TerrainFeature.Bridge;
+    /// <summary>⭐ CE-13144 — a runway: its Height is its WIDTH; drawn end to end (the first and last points are the thresholds).</summary>
+    public bool IsRunway => Kind == TerrainFeature.Runway;
     public bool IsScatter => Kind == TerrainFeature.Scatter;
     /// <summary>⭐ CE-4592 (P-5 2b, mockup B) — a ground AREA (Level / Raise / Lower).</summary>
     public bool IsGround => Kind == TerrainFeature.Ground && Shape == TerrainShape.Area;
     /// <summary>⭐ CE-4593 (P-6, mockup D) — a ditch LINE (Ditch / Anti-tank ditch).</summary>
     public bool IsDitch => Kind == TerrainFeature.Ground && Shape == TerrainShape.Line;
     /// <summary>Whether a panel has anything to ask: the line kinds, the bridge, the scatter, a ground area, a ditch. A wood, scrub or water area is just drawn.</summary>
-    public bool HasPanel => IsLine || IsBridge || IsScatter || IsGround || IsDitch || IsTreeRow || IsTreeGroup;
+    public bool HasPanel => IsLine || IsBridge || IsScatter || IsGround || IsDitch || IsTreeRow || IsTreeGroup || IsRunway;
 
     /// <summary>⭐ CE-5008 (TE-3, mockup B) — a ROW of lone trees along a line.</summary>
     public bool IsTreeRow => Kind == TerrainFeature.Row;
@@ -125,7 +129,7 @@ public sealed class TerrainDrawOptions
             foreach (var (k, n) in LineKinds) if (k == Kind) return n;
             if (IsGround) return "Ground";
             if (IsDitch) { foreach (var (m, n) in DitchModes) if (m == Template) return n; return "Ditch"; }
-            return IsBridge ? "Bridge" : IsScatter ? "Scatter" : "Terrain feature";
+            return IsBridge ? "Bridge" : IsScatter ? "Scatter" : IsRunway ? "Runway" : "Terrain feature";
         }
     }
 
@@ -134,7 +138,7 @@ public sealed class TerrainDrawOptions
     public void Reroll() => Seed = TerrainBirth.NewSeed();
 
     /// <summary>The height the kind gives when none was typed (metres).</summary>
-    public float DefaultHeight => IsNetting ? FeatureExpander.NetHeight : Kind switch { TerrainFeature.Wall => FeatureExpander.DefaultWallHeight, TerrainFeature.Fence => FeatureExpander.DefaultFenceHeight, TerrainFeature.Hedge => FeatureExpander.DefaultHedgeHeight, TerrainFeature.Bridge => FeatureExpander.DefaultBridgeWidth, _ => 0f };
+    public float DefaultHeight => IsNetting ? FeatureExpander.NetHeight : Kind switch { TerrainFeature.Wall => FeatureExpander.DefaultWallHeight, TerrainFeature.Fence => FeatureExpander.DefaultFenceHeight, TerrainFeature.Hedge => FeatureExpander.DefaultHedgeHeight, TerrainFeature.Bridge => FeatureExpander.DefaultBridgeWidth, TerrainFeature.Runway => TerrainRunway.DefaultWidth, _ => 0f };
     public float HeightShown => Height > 0f ? Height : DefaultHeight;
 
     /// <summary>A scatter's items per 100 m²: the chosen recipe's own density × the density row's factor.</summary>
@@ -241,7 +245,7 @@ public sealed class TerrainDrawPanel
         {
             Rects.Clear(); Glyphs.Clear(); Lines.Clear();
             Rects["panel"] = (ImGui.GetWindowPos(), ImGui.GetWindowPos() + ImGui.GetWindowSize());
-            if (row is not null) ObstacleRow(src, row, s); else if (o!.IsTreeRow) TreeRow(src, o, s); else if (o.IsTreeGroup) TreeGroup(src, o, s); else if (o.IsLine) Line(src, o, s); else if (o.IsBridge) Bridge(src, o, s); else if (o.IsGround || o.IsDitch) Ground(src, o, s); else Scatter(src, o, s);
+            if (row is not null) ObstacleRow(src, row, s); else if (o!.IsTreeRow) TreeRow(src, o, s); else if (o.IsTreeGroup) TreeGroup(src, o, s); else if (o.IsLine) Line(src, o, s); else if (o.IsBridge) Bridge(src, o, s); else if (o.IsRunway) Runway(src, o, s); else if (o.IsGround || o.IsDitch) Ground(src, o, s); else Scatter(src, o, s);
         }
         ImGui.End();
         ImGui.PopStyleVar(3); ImGui.PopStyleColor(2);
@@ -329,6 +333,27 @@ public sealed class TerrainDrawPanel
             ImGui.EndDisabled();
             Rects["offset"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
         }
+    }
+
+    // ── ⭐ CE-13144 (mockup docs/designs/air-attack/runway-editor.svg a) ──
+
+    /// <summary><i>Runway — click the other end</i>, the Width, <i>1 200 m · Enter ends</i>, and what a runway needs.</summary>
+    private void Runway(ITerrainDrawSource src, TerrainDrawOptions o, float s)
+    {
+        var pts = src.Points;
+        Title("terrain/runway", pts.Count == 0 ? "Runway — click one end" : pts.Count == 1 ? "Runway — click the other end" : "Runway");
+        ImGui.Spacing();
+        float x0 = 60f * s;
+        ImGui.AlignTextToFramePadding(); ImGui.TextColored(SUB, "Width");
+        ImGui.SameLine(x0); ImGui.SetNextItemWidth(60f * s);
+        float w = o.HeightShown;
+        if (ImGui.InputFloat("##runwaywidth", ref w, 0f, 0f, "%.0f m") && w >= TerrainRunway.MinWidth && w <= 100f) o.Height = w;
+        Rects["width"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        ImGui.SameLine(x0 + 70f * s); ImGui.AlignTextToFramePadding();
+        string tail = TailText(pts, false);
+        ImGui.TextColored(NOTE, tail); Lines.Add(tail);
+        const string need = "300 m or longer; pads are added";
+        ImGui.TextColored(NOTE, need); Lines.Add(need);
     }
 
     // ── ⭐ CE-5008 (TE-3 / TE-5; mockups B and D) ─────────────────────────────────────────────────────────────────

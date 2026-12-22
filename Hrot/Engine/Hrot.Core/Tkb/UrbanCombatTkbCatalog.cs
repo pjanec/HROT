@@ -638,6 +638,15 @@ namespace Hrot.Core.Tkb
                      })
                 seats.Seats.Add(BusSeat(Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, x, y));
             bus.AddDescriptor(seats);
+            // ⭐ CE-3757 — the two doors are the bus's OPENINGS (bus-saloon's doors name these ids): one state each, drawn and replicated with the vehicle
+            bus.AddDescriptor(new VehicleOpeningsDto
+            {
+                Openings = new List<OpeningDto>
+                {
+                    new() { Id = 0, Kind = OpeningKind.Door, OpenSeconds = 1.5f, Roles = new() { Fdp.Toolkit.Behavior.Components.SeatRole.Driver, Fdp.Toolkit.Behavior.Components.SeatRole.Passenger } },   // front
+                    new() { Id = 1, Kind = OpeningKind.Door, OpenSeconds = 1.5f, Roles = new() { Fdp.Toolkit.Behavior.Components.SeatRole.Passenger } },   // middle
+                },
+            });
         }
 
         private const float BusDriverX = 5.2f, BusDriverY = 0.7f, BusColumnY = 0.8f;

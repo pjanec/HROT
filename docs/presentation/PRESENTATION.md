@@ -16,8 +16,8 @@ related-designs:
 
 ## Contents
 
-- [Part 1 — Overview](#part-1--overview) (10 slides)
-- [Part 2 — The deep dive](#part-2--the-deep-dive) (34 slides)
+- [Part 1 — Overview](#part-1--overview) (11 slides)
+- [Part 2 — The deep dive](#part-2--the-deep-dive) (38 slides)
   - [Architecture — the brain and the muscle](#architecture--the-brain-and-the-muscle)
   - [The data model](#the-data-model)
   - [Middleware — your image generator](#middleware--your-image-generator)
@@ -25,6 +25,7 @@ related-designs:
   - [The behaviour library](#the-behaviour-library)
   - [Training and evaluation](#training-and-evaluation)
   - [A world that changes, on real ground](#a-world-that-changes-on-real-ground)
+  - [Land, sea and air](#land-sea-and-air)
   - [Trust — proven, watched, automated](#trust--proven-watched-automated)
 
 ---
@@ -55,37 +56,43 @@ related-designs:
 
 *Most of it built and proven by scenarios the machine judges — and every line says whether it is built, in development or experimental.*
 
-### 5. An exercise, end to end
+### 5. Land, sea and air — in one world
+
+<img alt="Land, sea and air — in one world" src="mgmt-dark/04b-land-sea-and-air.svg" width="100%">
+
+*Boats, airfields, soldiers aboard moving vehicles and the drone war — the same world, the same damage.*
+
+### 6. An exercise, end to end
 
 <img alt="An exercise, end to end" src="mgmt-dark/05-an-exercise-end-to-end.svg" width="100%">
 
 *From the plan to the debrief on one continuous record — and any moment can become a new start.*
 
-### 6. People in the loop
+### 7. People in the loop
 
 <img alt="People in the loop" src="mgmt-dark/06-people-in-the-loop.svg" width="100%">
 
 *Trainees fight beside the AI, or train alone at a managed station.*
 
-### 7. Your world, your systems
+### 8. Your world, your systems
 
 <img alt="Your world, your systems" src="mgmt-dark/07-your-world-your-systems.svg" width="100%">
 
 *It fits what you already run: terrain, image generator, DIS / HLA, your own models.*
 
-### 8. From squad to battalion — and an enemy that thinks
+### 9. From squad to battalion — and an enemy that thinks
 
 <img alt="From squad to battalion — and an enemy that thinks" src="mgmt-dark/08-scale-and-a-thinking-enemy.svg" width="100%">
 
 *Two experimental capabilities that change what a small team can run.*
 
-### 9. Proven, not promised
+### 10. Proven, not promised
 
 <img alt="Proven, not promised" src="mgmt-dark/09-proven-not-promised.svg" width="100%">
 
 *What stays true as the code grows — every claim has a scenario the machine judges.*
 
-### 10. Built for development with AI agents
+### 11. Built for development with AI agents
 
 <img alt="Built for development with AI agents" src="mgmt-dark/10-built-for-ai-agents.svg" width="100%">
 
@@ -311,21 +318,49 @@ related-designs:
 
 [↑ contents](#contents)
 
+## Land, sea and air
+
+### 32. Sea, rivers and the shore
+
+<img alt="Sea, rivers and the shore" src="diagrams-dark/35-sea-and-rivers.svg" width="100%">
+
+*Boats that fight, find their way over connected water and land troops.*
+
+### 33. Aboard a moving vehicle
+
+<img alt="Aboard a moving vehicle" src="diagrams-dark/36-riding-and-fighting-aboard.svg" width="100%">
+
+*A bus, a boat's deck, a landing craft, a transport aircraft — one concept.*
+
+### 34. Airfields
+
+<img alt="Airfields" src="diagrams-dark/37-airfields-and-runways.svg" width="100%">
+
+*Draw a runway; aircraft taxi, take off, land and park on their own.*
+
+### 35. The drone war
+
+<img alt="The drone war" src="diagrams-dark/38-the-drone-war.svg" width="100%">
+
+*Soldiers under drones, the drones themselves, and the strikes and swarms coming next.*
+
+[↑ contents](#contents)
+
 ## Trust — proven, watched, automated
 
-### 32. Trust, in numbers
+### 36. Trust, in numbers
 
 <img alt="Trust, in numbers" src="diagrams-dark/12-numbers.svg" width="100%">
 
 *The same result at 1, 4 or 8 threads; tests and machine-judged scenarios.*
 
-### 33. An AI agent can run the whole loop
+### 37. An AI agent can run the whole loop
 
 <img alt="An AI agent can run the whole loop" src="diagrams-dark/24-ai-agent-loop.svg" width="100%">
 
 *Design, build, author a scenario, judge it, keep it as a regression test — over HTTP.*
 
-### 34. Built to be watched
+### 38. Built to be watched
 
 <img alt="Built to be watched" src="diagrams-dark/28-observability.svg" width="100%">
 

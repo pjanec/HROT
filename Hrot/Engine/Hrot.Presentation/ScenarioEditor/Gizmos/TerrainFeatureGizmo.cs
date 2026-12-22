@@ -14,7 +14,7 @@ namespace Hrot.ScenarioEditor.Gizmos
     {
         public static readonly Rgba32 Tree = new(91, 208, 106, 255), Wall = new(176, 176, 190, 255), Fence = new(196, 150, 90, 255), Hedge = new(96, 190, 96, 255), Wood = new(60, 170, 70, 255),
                                       Scrub = new(130, 190, 90, 255), Water = new(70, 140, 230, 255), Bridge = new(86, 150, 210, 255), Scatter = new(200, 170, 90, 255), Clutter = new(170, 170, 170, 255),
-                                      House = new(230, 150, 70, 255), Ground = new(150, 120, 80, 255), Other = new(200, 180, 120, 255);
+                                      House = new(230, 150, 70, 255), Ground = new(150, 120, 80, 255), Runway = new(150, 160, 185, 255), Other = new(200, 180, 120, 255);
 
         /// <summary>The colour of a feature of <paramref name="kind"/> (a family colour; a wood and a tree row are both greens).</summary>
         public static Rgba32 ColourOf(byte kind) => kind switch
@@ -22,7 +22,7 @@ namespace Hrot.ScenarioEditor.Gizmos
             TerrainFeature.Tree or TerrainFeature.Row or TerrainFeature.Group => Tree,
             TerrainFeature.Wall => Wall, TerrainFeature.Fence => Fence, TerrainFeature.Hedge => Hedge,
             TerrainFeature.Wood => Wood, TerrainFeature.Scrub => Scrub, TerrainFeature.Water => Water, TerrainFeature.Bridge => Bridge,
-            TerrainFeature.Scatter => Scatter, TerrainFeature.Clutter => Clutter, TerrainFeature.House => House, TerrainFeature.Ground => Ground,
+            TerrainFeature.Scatter => Scatter, TerrainFeature.Runway => Runway, TerrainFeature.Clutter => Clutter, TerrainFeature.House => House, TerrainFeature.Ground => Ground,
             _ => Other,
         };
 
@@ -32,7 +32,7 @@ namespace Hrot.ScenarioEditor.Gizmos
 
         /// <summary>A drawn LINE (open): a wall / fence / hedge, a bridge, a tree row, a ditch.</summary>
         public static bool IsLine(byte kind, string template)
-            => kind is TerrainFeature.Wall or TerrainFeature.Fence or TerrainFeature.Hedge or TerrainFeature.Bridge or TerrainFeature.Row || (kind == TerrainFeature.Ground && template is "ditch" or "at-ditch" or "berm");
+            => kind is TerrainFeature.Wall or TerrainFeature.Fence or TerrainFeature.Hedge or TerrainFeature.Bridge or TerrainFeature.Row or TerrainFeature.Runway || (kind == TerrainFeature.Ground && template is "ditch" or "at-ditch" or "berm");
     }
 
     /// <summary>

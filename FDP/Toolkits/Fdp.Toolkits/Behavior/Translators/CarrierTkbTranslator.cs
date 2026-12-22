@@ -42,12 +42,15 @@ namespace Fdp.Toolkit.Behavior.Translators
             if (repo.IsComponentTypeRegistered<PassengerBuffer>() && !repo.HasComponent<PassengerBuffer>(entity))
                 repo.AddComponent(entity, new PassengerBuffer());
 
+            // ⭐ CE-3758 — a type with a LAYOUT: every seat stands at its declared place and nobody is hidden by "enclosed" — the walls decide
+            bool layout = template.GetDescriptor<Fdp.Toolkit.Terrain.DeckLayoutDto>() is { Template.Length: > 0 };
+
             // ⭐ The seats are a pure TYPE fact: always (re)written from the TKB — never trusted from a saved scenario, whose auto-serialiser
             //   skips the role array ([ScenarioIgnore]) and would otherwise leave every seat a passenger seat.
             if (repo.IsComponentTypeRegistered<CarrierSeats>())
             {
-                if (repo.HasComponent<CarrierSeats>(entity)) repo.SetComponent(entity, Seats(dto));
-                else repo.AddComponent(entity, Seats(dto));
+                if (repo.HasComponent<CarrierSeats>(entity)) repo.SetComponent(entity, Seats(dto, layout));
+                else repo.AddComponent(entity, Seats(dto, layout));
             }
 
             // ⭐ CE-2152 (R-2011 C1) — a PERSON carrier's factors and offsets: a type fact, always (re)written like the seats.
@@ -64,7 +67,7 @@ namespace Fdp.Toolkit.Behavior.Translators
             }
 
             // ⭐ Weapon systems WS-1 (R-2016) — a host's STATION seats: a type fact, always (re)written like the seats.
-            if (repo.IsComponentTypeRegistered<CarrierStations>() && Stations(dto) is { } stations)
+            if (repo.IsComponentTypeRegistered<CarrierStations>() && Stations(dto, layout) is { } stations)
             {
                 if (repo.HasComponent<CarrierStations>(entity)) repo.SetComponent(entity, stations);
                 else repo.AddComponent(entity, stations);
@@ -77,7 +80,7 @@ namespace Fdp.Toolkit.Behavior.Translators
         }
 
         /// <summary>⭐ WS-1 — the station seats a descriptor declares, or null when it declares none (the component is then absent).</summary>
-        public static CarrierStations? Stations(CarrierDefDto dto)
+        public static CarrierStations? Stations(CarrierDefDto dto, bool layout = false)
         {
             var stations = new CarrierStations();
             const float deg = MathF.PI / 180f;
@@ -89,7 +92,15 @@ namespace Fdp.Toolkit.Behavior.Translators
                 if (seat.Role != SeatRole.Station)
                 {
                     bool firing = seat.TraverseMinDeg.HasValue || seat.TraverseMaxDeg.HasValue;
-                    if (!firing || seat.Role == SeatRole.Gunner) continue;   // a gunner seat operates a station; its arc is the station's
+                    if (!firing || seat.Role == SeatRole.Gunner)   // a gunner seat operates a station; its arc is the station's
+                    {
+                        if (layout && seat.HasPlace)   // ⭐ CE-3758 — a layout vehicle's ordinary seat: its place
+                        {
+                            stations.PlacedMask |= (ushort)(1 << i);
+                            stations.Seats[i] = new StationSeat { OperatedBy = -1, X = seat.X, Y = seat.Y, Z = seat.Z, Facing = seat.FacingDegrees * deg };
+                        }
+                        continue;
+                    }
                     stations.FiringMask |= (ushort)(1 << i);
                     if (seat.FiresStoppedOnly) stations.StoppedOnlyMask |= (ushort)(1 << i);
                     stations.Seats[i] = new StationSeat
@@ -118,11 +129,11 @@ namespace Fdp.Toolkit.Behavior.Translators
                     X = seat.X, Y = seat.Y, Z = seat.Z, Facing = seat.FacingDegrees * deg,
                 };
             }
-            return stations.StationMask == 0 && stations.FiringMask == 0 ? null : stations;
+            return stations.StationMask == 0 && stations.FiringMask == 0 && stations.PlacedMask == 0 ? null : stations;
         }
 
         /// <summary>The component a descriptor projects to.</summary>
-        public static CarrierSeats Seats(CarrierDefDto dto)
+        public static CarrierSeats Seats(CarrierDefDto dto, bool layout = false)
         {
             var seats = new CarrierSeats
             {
@@ -132,7 +143,7 @@ namespace Fdp.Toolkit.Behavior.Translators
             for (int i = 0; i < seats.SeatCount; i++)
             {
                 seats.Roles[i] = dto.Seats[i].Role;
-                bool exposed = dto.Seats[i].Exposed ?? dto.Exposure == PassengerExposure.Open;
+                bool exposed = dto.Seats[i].Exposed ?? (layout || dto.Exposure == PassengerExposure.Open);
                 if (exposed) seats.ExposedMask |= (ushort)(1 << i);
             }
             return seats;

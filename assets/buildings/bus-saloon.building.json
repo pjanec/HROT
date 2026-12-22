@@ -45,6 +45,7 @@
        "at": 0.6,
        "width": 1.1,
        "doorId": "front",
+       "opening": 0,
        "initial": "closed"
       },
       {
@@ -52,6 +53,7 @@
        "at": 5.4,
        "width": 1.2,
        "doorId": "middle",
+       "opening": 1,
        "initial": "closed"
       },
       {

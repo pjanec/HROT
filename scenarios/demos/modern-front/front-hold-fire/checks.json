@@ -1,0 +1,82 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3; docs/designs/modern-front/DESIGN_Drone_War_Behaviours.md 6.1 / 6.4 / 10. R-3130: realism rows.",
+ "runFor": 45,
+ "golden": false,
+ "anchors": {
+  "closing": {
+   "on": "close",
+   "who": "FPV",
+   "from": "Gunner",
+   "m": 300
+  },
+  "burst": {
+   "on": "blast",
+   "by": "FPV"
+  }
+ },
+ "expect": [
+  {
+   "name": "(1) setup: the recon drone is overhead (within 130 m of the gunner)",
+   "on": "close",
+   "who": "Recon",
+   "from": "Gunner",
+   "m": 130,
+   "before": 15
+  },
+  {
+   "name": "(1) nobody ever fires at the recon drone",
+   "never": {
+    "on": "shot",
+    "at": "Recon"
+   }
+  },
+  {
+   "name": "(1) nor at its sound: no round at all from anybody before the FPV is inside 300 m",
+   "never": {
+    "on": "shot"
+   },
+   "before": "closing"
+  },
+  {
+   "name": "(3) no other man fires a round at all (a blind burst names no target)",
+   "never": {
+    "on": "shot",
+    "by": "*Blue"
+   }
+  },
+  {
+   "name": "(2) setup: the FPV closes on the gunner (inside 300 m)",
+   "on": "close",
+   "who": "FPV",
+   "from": "Gunner",
+   "m": 300
+  },
+  {
+   "name": "(2) the gunner fires at the FPV",
+   "on": "shot",
+   "by": "Gunner",
+   "at": "FPV"
+  },
+  {
+   "name": "(3) no other man fires at the FPV",
+   "never": {
+    "on": "shot",
+    "by": "*Blue",
+    "at": "FPV"
+   }
+  },
+  {
+   "name": "(4) the others are not standing upright while it closes",
+   "never": {
+    "on": "field",
+    "who": "*Blue",
+    "path": "StanceStatus.CurrentStance",
+    "op": "==",
+    "value": "Standing",
+    "fighting": true
+   },
+   "after": "closing+3",
+   "before": "burst"
+  }
+ ]
+}

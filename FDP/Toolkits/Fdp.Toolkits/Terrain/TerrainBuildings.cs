@@ -72,6 +72,9 @@ namespace Fdp.Toolkit.Terrain
         public TerrainDoorState Initial { get; init; }
         public Vector2 Center { get; init; }
         public float SillZ { get; init; }
+        /// <summary>⭐ <c>CE-3757</c> — this door IS the carrying vehicle's opening of this id (<c>"opening": id</c> on a template door): its state is read from
+        /// <c>VehicleOpenings</c>, never from a door entity. −1 = none (an ordinary door).</summary>
+        public int VehicleOpening { get; init; } = -1;
     }
 
     /// <summary>

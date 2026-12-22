@@ -9,6 +9,7 @@ The detailed deck for engineers is `../diagrams/` with `../SCREENPLAY_HROT.md`; 
 | 2 | [What it is](02-what-it-is.svg) | One simulation at the centre — AI, world, trainees, instructor, your IG and the record share it. |
 | 3 | [Why it stands out](03-why-it-stands-out.svg) | Eight reasons, each a capability we can demonstrate. |
 | 4 | [What it covers](04-what-it-covers.svg) | Most of it built and proven by scenarios — and every line says which. |
+| 4b | [Land, sea and air — in one world](04b-land-sea-and-air.svg) | Boats, airfields, soldiers aboard moving vehicles and the drone war — one world. |
 | 5 | [An exercise, end to end](05-an-exercise-end-to-end.svg) | Plan to debrief on one continuous record; any moment can become a new start. |
 | 6 | [People in the loop](06-people-in-the-loop.svg) | Trainees fight beside the AI, or train alone at a managed station. |
 | 7 | [Your world, your systems](07-your-world-your-systems.svg) | It fits what you already run: terrain, image generator, DIS/HLA, your own models. |

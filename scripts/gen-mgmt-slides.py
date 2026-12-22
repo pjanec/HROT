@@ -106,8 +106,8 @@ def m04_coverage():
     s = Svg("HROT — what it covers")
     s.header("Most of it built and proven — and every line says which", "Each capability of the README by its status mark: ✅ built and proven by its scenarios · 🚧 in development · 🧪 experimental")
     groups = [("THE FIGHT", BLUE, [("Individual soldier", 7, 0, 0), ("Squad and platoon", 6, 0, 0), ("Built-up areas", 6, 1, 0),
-                                   ("Vehicles and armour", 7, 0, 0), ("Air and air defence", 6, 0, 0), ("Fires and obstacles", 6, 0, 0),
-                                   ("Civilians", 5, 0, 0), ("Sensors and environment", 5, 0, 0), ("Aggregated units", 0, 0, 3)]),
+                                   ("Vehicles and armour", 8, 0, 0), ("Air and air defence", 7, 0, 0), ("Fires and obstacles", 6, 0, 0),
+                                   ("Civilians", 5, 0, 0), ("Sensors and environment", 5, 0, 0), ("Aggregated units", 0, 0, 3), ("Sea and rivers", 4, 2, 0)]),
               ("THE EXERCISE", GREEN, [("Running an exercise", 8, 0, 0), ("Mission planning", 6, 1, 0), ("Evaluation and scoring", 5, 1, 0),
                                       ("Authoring", 6, 0, 0)]),
               ("PEOPLE", PURPLE, [("Serious gaming", 10, 0, 0), ("Individual training", 12, 4, 0)]),
@@ -132,6 +132,27 @@ def m04_coverage():
         s.text(x + 24, y + 22, lab, INK, 18, weight="bold")
     s.footer("Itemised, with the proving scenario for every line: docs/CAPABILITIES.md")
     s.save("04-what-it-covers.svg")
+
+
+# ── 4b. land, sea and air ─────────────────────────────────────────────────────────────────────────────
+def m04b_land_sea_air():
+    s = Svg("HROT — land, sea and air")
+    s.header("Land, sea and air — in one world", "Boats, aircraft, drones and soldiers aboard moving vehicles share the same terrain, damage, sight and fire")
+    tiles = [("⚓", "Sea and rivers", "boats find their way over sea,\nrivers and lakes; they fight,\nsink and land troops on a beach", "✅ navigation · damage · landings\n🚧 raids from a ship · gunboat duels", BLUE, BLUE_BG),
+             ("✈️", "Airfields", "draw a runway; aircraft taxi,\ntake off, fly the task, land,\ngo round and park — no tower", "✅ take-off · landing · go-around\n🚧 return home · HQ sorties", ORANGE, ORANGE_BG),
+             ("🚌", "Aboard", "troops ride and fight inside\na landing craft, on a boat's deck,\nin a bus or a transport aircraft", "✅ ride · walk · fire from inside\n🚧 a firefight on a moving bus", PURPLE, PURPLE_BG),
+             ("📡", "The drone war", "soldiers hide and watch the sky;\nrecon, FPV and bomber drones;\njammers; drones in buildings", "✅ kill chain · jammers · drones in houses\n🚧 coordinated strikes · swarms", GREEN, GREEN_BG)]
+    for i, (g, t, d, st, c, bg) in enumerate(tiles):
+        x, y = 60 + i * 375, 150
+        s.box(x, y, 355, 520, "#FFFFFF", c, rx=16)
+        icon(s, x + 177, y + 85, 48, g, c, bg)
+        s.text(x + 177, y + 185, t, c, 24, "middle", weight="bold")
+        lines(s, x + 177, y + 235, d, SUB, 17, 27, "middle")
+        lines(s, x + 177, y + 360, st, INK, 15.5, 26, "middle", weight="bold")
+    s.box(60, 700, 1480, 80, GREEN_BG, GREEN, rx=12, shadow=False)
+    s.text(800, 748, "One simulation: a boat's gun, a plane's bomb, a drone's burst and a rifleman's round all meet the same walls, armour and people", INK, 17, "middle", weight="bold")
+    s.footer("README.md — 'Land, sea and air in one world' · every ✅ line proven by a scenario: docs/CAPABILITIES.md §2c, §2e, §10 · 🚧 in development")
+    s.save("04b-land-sea-and-air.svg")
 
 
 # ── 5. an exercise, end to end ────────────────────────────────────────────────────────────────────────
@@ -309,4 +330,4 @@ def m11_ai_dev():
 
 if __name__ == "__main__":
     m01_title(); m02_what_it_is(); m03_why(); m04_coverage()
-    m06_exercise(); m07_people(); m08_your_world(); m09_scale_and_llm(); m10_proven(); m11_ai_dev()
+    m04b_land_sea_air(); m06_exercise(); m07_people(); m08_your_world(); m09_scale_and_llm(); m10_proven(); m11_ai_dev()

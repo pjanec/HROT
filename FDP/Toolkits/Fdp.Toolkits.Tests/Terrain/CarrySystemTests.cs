@@ -384,7 +384,7 @@ namespace Fdp.Toolkit.Terrain.Tests
         /// <summary>
         /// ⭐⭐ <c>CE-13148</c> (FA-15) and <c>CE-16001</c> (📄 docs/designs/naval/DESIGN_Fighting_Aboard.md §11a, §11e H), on a Swift under way at 8 m/s over a 2 m sea: ① a man STANDING on its deck is not a
         /// "moving shooter" though he crosses the world at 8 m/s — his aim's spread is a man standing still's; ② a man knocked down at the side deck's low gunwale goes OVER it: no longer aboard, a crossing
-        /// into the water beside the hull; ③ one knocked down in the middle of the aft deck, and one LYING at the gunwale, stay aboard. 🔴 Red-proofs: his velocity taken from the boat ⇒ ①; the rail test
+        /// into the water beside the hull; ④ (CE-16002) his velocity THROUGH THE WORLD — what a gunner ashore leads him by — is the boat's; ③ one knocked down in the middle of the aft deck, and one LYING at the gunwale, stay aboard. 🔴 Red-proofs: his velocity taken from the boat ⇒ ①; the rail test
         /// dropped ⇒ ②; its distance not read ⇒ ③.
         /// </summary>
         [Fact]
@@ -430,6 +430,7 @@ namespace Fdp.Toolkit.Terrain.Tests
             foreach (var m in new[] { side, aft, lying }) Assert.True(repo.HasComponent<Aboard>(m), "aboard under way");
             var rifle = new Fdp.Toolkit.Tkb.Domain.WeaponMountDto { DispersionMils = 2f };
             Assert.Equal(0.002f, Fdp.Toolkit.Combat.HitModel.Sigma(repo, aft, rifle, 0d), 5);   // ① as a man standing still
+            Assert.True(ReplicatedMotion.Of(repo, aft, out _, out var through) && MathF.Abs(through.X - 8f) < 0.05f, $"CE-16002: but whoever fires at him leads him by the boat's way: {through}");
             foreach (var m in new[] { side, aft, lying }) repo.GetComponentRW<Fdp.Toolkit.Combat.EffectState>(m).KnockedDownUntil = (SimInstant)12.0;
             Frame();
             Assert.False(repo.HasComponent<Aboard>(side), "② over the rail");
@@ -456,6 +457,63 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.Equal("lcm-well", repo.GetComponent<FramedBuilding>(a).Template.ToString());
             Assert.False(repo.HasComponent<FramedBuilding>(b));
             Assert.Equal("frame-platform", repo.GetComponent<FramedBuilding>(c).Template.ToString());
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3758</c> (Vehicles_With_Decks §5j) — every seat of a vehicle with a LAYOUT stands at its declared place (a moving, turning bus carries its
+        /// seated man there this frame) and he is not hidden as an "enclosed" passenger: sight through his side window reaches him, the hull below the sill and the
+        /// far side's low wall do not let it, and a round through his window meets only glass. 🔴 Red-proof: <c>PlacedOf</c> answering null ⇒ he sits at the
+        /// reference point ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE3758_ASeatedMan_SitsAtHisSeatsPlace_WhileTheBusMoves_AndIsSeenThroughItsWalls()
+        {
+            using var repo = Repo();
+            repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>();
+            repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.CarrierSeats>();
+            repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.CarrierStations>();
+            var terrain = Flat();
+            repo.RegisterManagedComponent<TerrainWorld>();
+            repo.SetSingletonManaged(terrain);
+            var type = new Fdp.Interfaces.TkbTemplate("Bus", 3758);
+            type.AddDescriptor(new DeckLayoutDto { Template = "bus-saloon" });
+            type.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.CarrierDefDto
+            {
+                Seats =
+                {
+                    new Fdp.Toolkit.Tkb.Domain.SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Driver, X = 5.2f, Y = 0.7f, Z = 0.85f },
+                    new Fdp.Toolkit.Tkb.Domain.SeatDto { X = -1.7f, Y = -0.8f, Z = 0.85f },
+                },
+            });
+            var bus = repo.CreateEntity();
+            repo.AddComponent(bus, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+            repo.AddComponent(bus, new FramedBuilding { Template = new FixedString32("bus-saloon") });
+            new Fdp.Toolkit.Behavior.Translators.CarrierTkbTranslator().Inject(repo, bus, type);
+            var man = repo.CreateEntity();
+            repo.AddComponent(man, new SimTransform { Position = new Vector3(0f, -4f, 0f), Rotation = Quaternion.Identity });
+            repo.AddComponent(man, new SimVelocity());
+            Fdp.Toolkit.Behavior.Embarkation.Board(repo, man, bus, 1);
+            Assert.Equal((byte)1, repo.GetComponent<IsEmbarkedTag>(man).Exposed);                 // nobody hidden by an "enclosed" flag
+            Assert.False(Fdp.Toolkit.Perception.PhysicalPresence.IsHidden(repo, man));
+
+            var carry = new CarrySystem();
+            var at = new Vector3(100f, 50f, 0f);
+            var yaw = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI / 2f);
+            repo.Tick();
+            repo.SetComponent(bus, new SimTransform { Position = at, Rotation = yaw });
+            carry.Execute(repo, 1f / 60f);
+            var seat = at + Vector3.Transform(new Vector3(-1.7f, -0.8f, 0.85f), yaw);
+            Assert.True(Vector3.Distance(seat, repo.GetComponent<SimTransform>(man).Position.AsVector3) < 1e-3f, "at his seat this frame");
+
+            var doors = DoorStates.Of(repo, terrain);
+            Vector3 World(float x, float y, float z) => at + Vector3.Transform(new Vector3(x, y, z), yaw);
+            var chest = World(-1.45f, -0.8f, 1.75f);   // beside him, inside a window's span (x −2.1 … −0.8)
+            Assert.False(terrain.SegmentBlocked(World(-1.45f, -5f, 1.75f), chest, doors), "seen through his window");
+            Assert.True(terrain.SegmentBlocked(World(-1.45f, -5f, 0.6f), World(-1.45f, -0.8f, 0.6f), doors), "the hull below the sill");
+            Assert.True(terrain.SegmentBlocked(World(-1.45f, 5f, 0.6f), World(-1.45f, -0.8f, 0.6f), doors), "the far side's wall");
+            var glass = terrain.QueryFire(World(-1.45f, -5f, 1.75f), chest, doors);
+            Assert.All(glass, c => Assert.Equal(TerrainWorld.PaneKind, c.Kind));
+            Assert.Contains(terrain.QueryFire(World(-1.45f, -5f, 0.6f), World(-1.45f, -0.8f, 0.6f), doors), c => c.Kind == "panel" && c.ResistanceMmRha > 0f);
         }
 
         /// <summary>

@@ -447,7 +447,7 @@ namespace Fdp.Toolkit.Terrain
                 PoseRamp(ref p, view, e, ref table._moving);
                 PoseArmour(ref p, view, e);
                 if (pieces.Local.Doors.Count > 0 || pieces.Local.Panels.Count > 0) table._doored = true;
-                p.Doors = pieces.Local.Doors.Count > 0 || pieces.Local.Panels.Count > 0 ? FrameDoors.StatesOf(view, e, pieces.Local, p.Doors) : null;   // ⭐ CE-3609 (C5) — its doors and (slice 2) its breaches
+                p.Doors = pieces.Local.Doors.Count > 0 || pieces.Local.Panels.Count > 0 ? FrameDoors.StatesOf(view, e, pieces.Local, p.Doors, ref table._moving) : null;   // ⭐ CE-3609 (C5) — its doors and (slice 2) its breaches
                 Box(ref p);
             }
             for (int i = n; i < table.Count; i++) table._poses[i] = default;

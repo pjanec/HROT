@@ -139,7 +139,7 @@ namespace Fdp.Toolkit.Motion
                 r = table[i];
                 if (!IntoWind(in f, r, out end)) end = r.ToLocal(at).X <= r.Length * 0.5f ? 0 : 1;
             }
-            if (r.Length < p.TakeOffRun || !Gear(in f, out _)) return Refuse(ref f, ref s, in intent, "take off from", r);
+            if (!Airfields.LongEnoughToTakeOff(r, in p) || !Gear(in f, out _)) return Refuse(ref f, ref s, in intent, "take off from", r);
             var l = r.ToLocal(at);
             s = new FieldProcedure
             {
@@ -166,7 +166,7 @@ namespace Fdp.Toolkit.Motion
                 r = table[i];
                 if (!IntoWind(in f, r, out end)) end = PlanJoin(in f, r, 0, radius, out _) <= PlanJoin(in f, r, 1, radius, out _) ? 0 : 1;
             }
-            if (r.Length < AimM + p.LandingRun || !Gear(in f, out _)) return !Refuse(ref f, ref s, in intent, "land on", r);
+            if (!Airfields.LongEnoughToLand(r, in p) || !Gear(in f, out _)) return !Refuse(ref f, ref s, in intent, "land on", r);
             PlanJoin(in f, r, end, radius, out var join);
             join.Stage = FieldStage.Join; join.IntentId = join.LandIntent = intent.IntentId; join.DoneIntent = s.DoneIntent; join.Threshold = r.Threshold(end); join.Spot = spot;
             join.Waits = named || path is { LandingWaits: true }; join.Speed = MathF.Max(HorizontalSpeed(f), Stall(in p)); join.Roll = (Angle)RotorcraftModel.TiltOf(f.Transform.Rotation).Roll;
