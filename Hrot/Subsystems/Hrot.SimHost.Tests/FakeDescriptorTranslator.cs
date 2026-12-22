@@ -92,5 +92,9 @@ internal sealed class FakeDescriptorTranslator : IDescriptorTranslator
             new FakeDescriptorTranslator(
                 (long)Hrot.NED.Descriptors.EDescriptorType.dtAggregateUnit,
                 GlobalComponentIds.AggregateUnit),
+            // ⭐ CE-6569 — EntityFibreOpticShareEgressTranslator declares dtFibreOpticShare → FibreOpticShare (the scenario form's "Fibre-optic drones" row)
+            new FakeDescriptorTranslator(
+                (long)Hrot.NED.Descriptors.EDescriptorType.dtFibreOpticShare,
+                GlobalComponentIds.FibreOpticShare),
         });
 }

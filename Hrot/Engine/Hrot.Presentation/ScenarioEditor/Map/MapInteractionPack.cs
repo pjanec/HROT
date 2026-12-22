@@ -680,7 +680,8 @@ namespace Hrot.ScenarioEditor.Map
             canvas.AddLayer(viewMode);
             // ⭐ CE-1033 S5 (R-260) — the scenario's camera entity, the same on every host: adopted when the scenario opens, REQUESTED
             //   (unowned, so the default processor creates and owns it — R-140) on the first camera move, moved by its owner.
-            canvas.AddLayer(new Hrot.UI.Common.Map3D.MapCameraLayer(viewSwitch, worldProvider));
+            var openingView = new Hrot.UI.Common.Map3D.MapCameraLayer(viewSwitch, worldProvider);
+            canvas.AddLayer(openingView);
             canvas.AddLayer(new MapCanvasLink(canvas, worldProvider));   // ⭐ CE-1134 — Center View finds this canvas by the world
             // ⭐ CE-3370 (Player Join S3-d) — the Player's spawn area is chosen by a click on the 2-D map: its outlines while the deploy flow is Choosing. Here, so no map host can lack it; only a node with a DeployFlowSystem (the Player) ever acts. Added after the gizmo layer, so its click is offered first.
             canvas.AddLayer(Hrot.UI.Common.Map2D.DeployAreaMapLayer.ForWorld(worldProvider, () => !viewSwitch.Is3D));
@@ -719,7 +720,7 @@ namespace Hrot.ScenarioEditor.Map
             canvas.AddLayer(possession);
             // ⭐ CE-1462 (W-B1) — the 2-D map frames its terrain when one is loaded (and when it changes), on EVERY host: here, so no host can lack it. Never a camera the user or a station owns (3-D on screen, a driver, first person).
             canvas.AddLayer(new Hrot.UI.Common.Map2D.TerrainFramingLayer(worldProvider, () => viewSwitch.Camera2D,
-                leaveAlone: () => viewSwitch.Is3D || viewSwitch.Camera3D.Driver != null || possession.InFps, switching: () => viewSwitch.IsSwitching));
+                leaveAlone: () => viewSwitch.Is3D || viewSwitch.Camera3D.Driver != null || possession.InFps, switching: () => viewSwitch.IsSwitching, openingView));
             // ⭐ L-12 / CE-4311 (LC-1) — an empty scenario says what to do next, on EVERY map host (here, beside the framing)
             canvas.AddLayer(new Hrot.UI.Common.Map2D.EmptyScenarioHintLayer(worldProvider,
                 toolArmed: () => MapUiStates.ToolsOf(worldProvider())?.ActiveModal is { } armed && armed.Id != Hrot.ScenarioEditor.Tools.ScenarioToolIds.RtsCommand));   // ⭐ CE-4958 (U-7) — steps aside while a tool is armed (the placement tooltip)

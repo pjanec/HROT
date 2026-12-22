@@ -10,7 +10,7 @@ self-wake-up: `ui self-wake-up` (trig_01GvCYzQ23HCAw1cumGaHcRB, hourly at :15, i
 
 ## 1. Now
 
-⏳ **IN WORK `2026-12-22`** — the recent leftovers (user: *"yes, take the recent leftovers as a batch"*), started at `6b4f469d4c` (merged coordinator, behaviors, backend, unreal-ig): CE-6564 · CE-6565 · CE-6551 · CE-6569 · CE-6548 · CE-6568 step 1 · CE-6566 / CE-6567 live. Not in it: CE-6570 (waits on CE-13062), CE-6549 (no medic kit), CE-6546 (on recurrence), CE-6552 (user decision).
+✅ **LEFTOVERS BATCH DONE `2026-12-22`** (started `6b4f469d4c`, last `9f602bc269`): CE-6564 `78ab9af616` · CE-6565 `193ab76810` · CE-6551 `55179d4603` · CE-6569 `6120d99d93` (+ goldens `3147475edd`) · CE-6548 rail `5003d08f22` · CE-6568 step 1 `5807457df0` · CE-6552 `1886251ec7` (the saved camera restored; note → unreal-ig) · CE-6566 five frames shot (CE-6574 net look, CE-6575 dugout man through the roof filed) · CE-6567 blocked: the scenario does not exist (CE-6576). Idle — waiting for a handoff.
 
 ✅ **DONE `2026-12-22`** — CE-6571 the vehicle interior in 3-D `adca064de7` (Decks §3e) · CE-6572 bullet holes on vehicles `158ca784d2` (Map 3D §6y) · CE-6573 pre-existing frame-rail reds filed. Idle — waiting for a handoff.
 

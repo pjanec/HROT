@@ -4963,6 +4963,73 @@ public sealed class Map3DTests
     }
 
     /// <summary>
+    /// ⭐ CE-6552 — the saved view comes back when a scenario is reopened: a saved camera WINS over the terrain framing (the terrain is resident
+    /// before the scenario's entities arrive, so the framing runs first), and a scenario with no camera still frames the terrain. The real map
+    /// layers, attached by the pack. 🔒 §6i as-built.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CE6552_ReopeningAScenario_RestoresItsSavedView_OverTheTerrainFraming(bool in3D)
+    {
+        var saved = in3D
+            ? new CameraPose(new Vector3(500f, 200f, 0f), 350f, 1.1f, -0.5f)
+            : new CameraPose(new Vector3(-80f, 60f, 0f), 400f, MapCamera3D.NorthUpYaw, MapCamera3D.OverheadPitch);
+        using var w = CameraWorld();
+        var (canvas, sw) = PackMap(w);
+        Resident(w);                                                   // the terrain loads first
+        for (int i = 0; i < 3; i++) OpenViewFrame(canvas);
+        sw.Camera2D.ViewportOverride = sw.Camera3D.ViewportOverride = new Vector2(Viewport.X - 200f, Viewport.Y);   // the panels dock: not a move
+        OpenViewFrame(canvas);
+        sw.Camera2D.ViewportOverride = sw.Camera3D.ViewportOverride = Viewport;
+        OpenViewFrame(canvas);
+        SaveCamera(w, saved);                                          // then the scenario's entities
+        for (int i = 0; i < 6; i++) OpenViewFrame(canvas);
+
+        Assert.Equal(in3D, sw.Is3D);
+        if (in3D) { AssertPose(saved, sw.CurrentPose); return; }
+        var shown = sw.CurrentPose;                                    // 2-D: the look-at's height is the ground's
+        Assert.InRange(Vector2.Distance(new(saved.LookAt.X, saved.LookAt.Y), new(shown.LookAt.X, shown.LookAt.Y)), 0f, 0.05f);
+        Assert.InRange(MathF.Abs(saved.Distance - shown.Distance), 0f, 0.5f);
+    }
+
+    [Fact]
+    public void CE6552_AScenarioWithNoSavedCamera_StillFramesItsTerrain_AndSavesNoView()
+    {
+        using var w = CameraWorld();
+        var (canvas, sw) = PackMap(w);
+        Resident(w);
+        for (int i = 0; i < 8; i++) OpenViewFrame(canvas);
+
+        Assert.False(sw.Is3D);
+        Assert.InRange(Vector2.Distance(sw.Camera2D.ScreenToWorld(Viewport / 2f), new Vector2(1000f, 800f)), 0f, 1f);
+        Assert.Null(Hrot.UI.Common.Map3D.MapCameraLayer.Find(w));
+            }
+
+    private static (Fdp.Toolkit.Vis2D.MapCanvas Canvas, MapViewSwitch Switch) PackMap(EntityRepository w)
+    {
+        var canvas = new Fdp.Toolkit.Vis2D.MapCanvas(input: null);
+        var layers = Hrot.ScenarioEditor.Map.MapInteractionPack.AttachMapLayers(
+            canvas, new Fdp.Toolkit.Diagnostics.Gizmos.DebugPrimitiveBuffer(64), new FdpEventBus(), () => w);
+        layers.ViewSwitch.Camera2D.ViewportOverride = Viewport;
+        layers.ViewSwitch.Camera3D.ViewportOverride = Viewport;
+        return (canvas, layers.ViewSwitch);
+    }
+
+    /// <summary>The two layers that decide the opening view, in the pack's order (the others draw, and need a window).</summary>
+    private static void OpenViewFrame(Fdp.Toolkit.Vis2D.MapCanvas canvas)
+    {
+        foreach (var layer in canvas.Layers)
+            if (layer is Hrot.UI.Common.Map3D.MapCameraLayer or Hrot.UI.Common.Map2D.TerrainFramingLayer)
+                layer.Update(0.5f);
+    }
+
+    private static void Resident(EntityRepository w)
+    {
+        w.SetSingletonManaged(new Fdp.Toolkit.Terrain.TerrainDefinition { ResolvedName = "t" });
+        w.SetSingletonManaged(new Fdp.Toolkit.Terrain.TerrainWorld { Name = "t", BoundsMin = Vector2.Zero, BoundsMax = new Vector2(2000f, 1600f) });
+    }
+    /// <summary>
     /// ⭐ CE-1221 (R-260's open question: a scenario with NO saved camera) — once the load settles, the 2-D map frames every placed
     /// entity, centred on them; a saved camera wins; a map the user already moved is left alone; SUMO's traffic is not framed. 🔒 User,
     /// 2026-10-19: <i>"After loading the scenario, please position the 2D map to the center of all the entities in the scenario … Only if

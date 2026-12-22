@@ -290,6 +290,13 @@ public sealed class LiveOverlay
             }
             else
                 entry.Features.AddRange(OverlayExpansion.Feature(new OverlayExpansion.FeatureSpec(s.Key, s.Kind, s.Name, s.HeadingDeg, s.Pad, s.Seed, s.At, s.Points ?? Array.Empty<Vector2>(), s.Target ?? ""), baseWorld, _assets!, _roots!, Unique));
+            // ⭐ CE-6568 — a buried feature without its earth would fail the WHOLE overlay's parse: it alone is left unbaked (the Details view says why)
+            if (BuriedRefusal.Of(entry.Features, baseWorld, _assets!.WithInlineTemplates(entry.Templates)) is { } refusal)
+            {
+                Failures++;
+                FdpLog<LiveOverlay>.Warn($"[LiveOverlay] Block / feature {s.Key} ('{s.Name}') is left out of the live terrain: {refusal}.");
+                return null;
+            }
             foreach (var f in entry.Features)
             {
                 var (min, max) = OverlayExpansion.BoundsOf(f);
