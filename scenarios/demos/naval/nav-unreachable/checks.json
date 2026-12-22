@@ -1,0 +1,57 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - boats find their way (DESIGN_Water_And_Boats §9g, CE-13126). Realism rows strict: a boat never runs aground on its own path.",
+ "runFor": 40,
+ "golden": false,
+ "do": [
+  {
+   "name": "to the tarn (no way there)",
+   "at": 2,
+   "order": {
+    "who": "Blue Speedboat",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "arrivalRadius": 10,
+     "target": [
+      1150,
+      1260,
+      0
+     ]
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) its move fails UNREACHABLE",
+   "on": "field",
+   "who": "Blue Speedboat",
+   "path": "NavigationStatus.Result",
+   "op": "==",
+   "value": "FailedUnreachable",
+   "before": 12
+  },
+  {
+   "name": "(R1) it never runs aground on its way",
+   "never": {
+    "on": "field",
+    "who": "Blue Speedboat",
+    "path": "NavigationStatus.Phase",
+    "op": "==",
+    "value": "Aground"
+   }
+  },
+  {
+   "name": "(R2) it never leaves the spot (20 m from (150, 785))",
+   "never": {
+    "on": "far",
+    "who": "Blue Speedboat",
+    "point": [
+     150,
+     785
+    ],
+    "m": 20
+   }
+  }
+ ]
+}

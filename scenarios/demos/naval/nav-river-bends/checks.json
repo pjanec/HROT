@@ -1,0 +1,69 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - boats find their way (DESIGN_Water_And_Boats §9g, CE-13126). Realism rows strict: a boat never runs aground on its own path.",
+ "runFor": 180,
+ "golden": false,
+ "do": [
+  {
+   "name": "up the river and into the channel",
+   "at": 2,
+   "order": {
+    "who": "Blue Swift",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "arrivalRadius": 10,
+     "target": [
+      400,
+      785,
+      0
+     ]
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) the Swift reaches the channel's middle (400, 785) within 15 m",
+   "on": "near",
+   "who": "Blue Swift",
+   "point": [
+    400,
+    785
+   ],
+   "within": 15,
+   "before": 175
+  },
+  {
+   "name": "(F2) its move reports Arrived",
+   "on": "field",
+   "who": "Blue Swift",
+   "path": "NavigationStatus.Result",
+   "op": "==",
+   "value": "Arrived",
+   "before": 175
+  },
+  {
+   "name": "(R1) it never runs aground on its way",
+   "never": {
+    "on": "field",
+    "who": "Blue Swift",
+    "path": "NavigationStatus.Phase",
+    "op": "==",
+    "value": "Aground"
+   }
+  },
+  {
+   "name": "(R2) its move never fails",
+   "never": {
+    "on": "field",
+    "who": "Blue Swift",
+    "path": "NavigationStatus.Result",
+    "op": "in",
+    "value": [
+     "FailedBlocked",
+     "FailedUnreachable"
+    ]
+   }
+  }
+ ]
+}

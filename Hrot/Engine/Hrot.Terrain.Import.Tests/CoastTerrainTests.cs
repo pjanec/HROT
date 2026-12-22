@@ -1,4 +1,6 @@
 using System.Numerics;
+using Fdp.Toolkit.Navigation;
+using Fdp.Toolkit.Navigation.Recast;
 using Fdp.Toolkit.Terrain;
 using Hrot.Tools.TerrainSynth;
 using Xunit;
@@ -74,8 +76,48 @@ public sealed class CoastTerrainTests : IDisposable
         var ford = L(CoastSynth.RiverX((CoastSynth.FordFromY + CoastSynth.FordToY) / 2), (CoastSynth.FordFromY + CoastSynth.FordToY) / 2);
         Assert.InRange(water.DepthAt(w, ford), 0.4f, (float)CoastSynth.FordDepth + 0.05f);
         // the valley's banks are dry above the water
-        var bank = L(CoastSynth.RiverX(-200) - CoastSynth.RiverHalfWidth - 10, -200);
+        var bank = L(CoastSynth.RiverX(-260) - CoastSynth.RiverHalfWidth - 10, -260);   // south of the channel (CE-13126)
         Assert.False(water.Contains(bank));
         Assert.True(w.GroundHeightAt(bank.X, bank.Y) > 0.5f);
+    }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-13127</c> (§9g, SR-5) — the coast's water is ONE network for a boat: on the small craft's layer a path runs from the sea through the estuary, up
+    /// the river and along the channel into the lagoon (and round the lagoon's island); the tarn on the hill joins nothing, and the ford (0.6 m) closes the upper river.
+    /// 🔴 Red-proof: the carve's depth measured to the body's own edge again (<c>WaterBedCarver</c> <c>Other</c> ⇒ false) ⇒ a bar at every seam ⇒ no path leaves the sea.
+    /// </summary>
+    [Fact]
+    public async Task CE13127_TheCoastsWater_IsOneNetwork_SeaRiverChannelLagoon_TheTarnAlone()
+    {
+        var w = await World();
+        var water = TerrainWater.Of(w);
+        var nav = new RecastNavmeshFactory { TileCache = null, Layers = NavLayerMask.Naval }.Build(w)!;
+        uint m = (uint)NavLayerMask.Naval;
+        Vector3 P(double x, double y) { var p = L(x, y); float lv = water.LevelAt(w, p); return new Vector3(p, float.IsNaN(lv) ? 0 : lv); }
+        var sea = P(-520, -420);
+        var lagoonW = P(CoastSynth.LagoonCentre.X - 80, CoastSynth.LagoonCentre.Y);
+        var lagoonE = P(CoastSynth.LagoonCentre.X + 70, CoastSynth.LagoonCentre.Y);
+        var wp = new NavWaypoint[512];
+        float End(Vector3 a, Vector3 b)
+        {
+            int n = nav.PlanPath(a, b, wp, m);
+            return n > 0 ? Vector2.Distance(new Vector2(wp[n - 1].Position.X, wp[n - 1].Position.Y), new Vector2(b.X, b.Y)) : float.MaxValue;
+        }
+        Assert.True(End(sea, lagoonW) < 2f, $"sea -> river -> channel -> lagoon: the path ends {End(sea, lagoonW):0.0} m short");
+        // round the island, never onto it
+        int k = nav.PlanPath(lagoonW, lagoonE, wp, m);
+        Assert.True(k > 2, "the way across the lagoon bends round the island");
+        var island = L(CoastSynth.LagoonCentre.X, CoastSynth.LagoonCentre.Y);
+        float shallowest = float.MaxValue;
+        for (int i = 0; i + 1 < k; i++)
+            for (float t = 0; t <= 1f; t += 0.05f)
+            {
+                var q = Vector3.Lerp(wp[i].Position, wp[i + 1].Position, t);
+                shallowest = MathF.Min(shallowest, water.DepthAt(w, new Vector2(q.X, q.Y)));
+            }
+        // ⚠ the layer's edge is as fine as its 2 m cells and Recast's simplification (~1-2 m): the path keeps to WATER round the island (never its land)
+        Assert.True(shallowest > 0.5f, $"the path keeps to the water round the island: {shallowest:0.00} m at its shallowest");
+        Assert.True(End(sea, P(CoastSynth.TarnCentre.X, CoastSynth.TarnCentre.Y)) > 100f, "no water joins the tarn");
+        Assert.True(End(sea, P(CoastSynth.RiverX(50), 50)) > 100f, "the ford (0.6 m) closes the upper river to a small craft");
     }
 }

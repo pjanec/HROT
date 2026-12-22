@@ -1,0 +1,36 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "coast",
+  "description": "What: On coast, a Swift patrol boat (15 m, draught 1.25 m, 12 deg/s rudder) lies at sea off the river's mouth (480, 580). At 2 s it is ordered to the channel's middle (400, 785): in through the estuary, up the river's bending deep reach, then a hard turn west into the 2.5 m channel. Judge: (F1) it arrives within 15 m; (F2) its move reports Arrived; (R1) it never runs aground - it takes the bends and the turn inside the banks, slowing for them; (R2) its move never fails. Fail: it cuts a bend onto the bank, overshoots the turn into the channel, or stops. CE-13126 / CE-13130 (DESIGN_Water_And_Boats §9g NB-5)."
+ },
+ "entities": {
+  "c1312602-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     480,
+     580,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 124
+   },
+   "EntityInfo": {
+    "Name": "Blue Swift",
+    "ForceId": "Friend"
+   }
+  }
+ }
+}

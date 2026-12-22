@@ -1,0 +1,27 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "coast",
+  "description": "What: On coast, a speedboat lies at sea 120 m off the river's mouth (480, 580). At 2 s it is ordered to the lagoon's west end (150, 785): the only way is through the estuary, up the river's deep reach and west along the 2.5 m channel into the lagoon (~470 m of water; the straight line crosses the beach and the land). Judge: (F1) it arrives within 15 m of the point; (F2) its move reports Arrived; (R1) it never runs aground (NavigationStatus.Phase Aground) and its move never fails. Fail: it steers straight at the point and stops aground on the beach, or stops short. CE-13126 / CE-13127 / CE-13129 / CE-13130 (DESIGN_Water_And_Boats \u00a79g)."
+ },
+ "entities": {
+  "c1312601-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [480, 580, 0],
+    "Rotation": [0, 0, 0.7071068, 0.7071068]
+   },
+   "TkbIdentity": {
+    "TkbType": 127
+   },
+   "EntityInfo": {
+    "Name": "Blue Speedboat",
+    "ForceId": "Friend"
+   }
+  }
+ }
+}

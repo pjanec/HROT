@@ -1,0 +1,81 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - boats find their way (DESIGN_Water_And_Boats §9g, CE-13126). Realism rows strict: a boat never runs aground on its own path.",
+ "runFor": 120,
+ "golden": false,
+ "do": [
+  {
+   "name": "round the island",
+   "at": 2,
+   "order": {
+    "who": "Blue Speedboat",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "arrivalRadius": 10,
+     "target": [
+      310,
+      785,
+      0
+     ]
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) the speedboat reaches the lagoon's east side (310, 785) within 12 m",
+   "on": "near",
+   "who": "Blue Speedboat",
+   "point": [
+    310,
+    785
+   ],
+   "within": 12,
+   "before": 115
+  },
+  {
+   "name": "(F2) its move reports Arrived",
+   "on": "field",
+   "who": "Blue Speedboat",
+   "path": "NavigationStatus.Result",
+   "op": "==",
+   "value": "Arrived",
+   "before": 115
+  },
+  {
+   "name": "(R1) it never runs aground on its way",
+   "never": {
+    "on": "field",
+    "who": "Blue Speedboat",
+    "path": "NavigationStatus.Phase",
+    "op": "==",
+    "value": "Aground"
+   }
+  },
+  {
+   "name": "(R2) its move never fails",
+   "never": {
+    "on": "field",
+    "who": "Blue Speedboat",
+    "path": "NavigationStatus.Result",
+    "op": "in",
+    "value": [
+     "FailedBlocked",
+     "FailedUnreachable"
+    ]
+   }
+  },
+  {
+   "name": "(R3) it never comes within 20 m of the island's centre (230, 785)",
+   "never": {
+    "on": "near",
+    "who": "Blue Speedboat",
+    "point": [
+     230,
+     785
+    ],
+    "within": 20
+   }
+  }
+ ]
+}

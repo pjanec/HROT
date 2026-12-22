@@ -25,6 +25,10 @@
     "design": "docs/designs/naval/DESIGN_Water_And_Boats.md \u00A73b"
   },
   "files": {
+    ".gitattributes": {
+      "sha256": "d2eec0f545bd003662acc2864b01c756e3b75632c20dda6369c98a8a444bf5b8",
+      "bytes": 90
+    },
     "buildings/buildings.geojson": {
       "sha256": "40c4f12562d56f517a54822c0d60ac6bffcd08b0c015b9c133f80d020c83172e",
       "bytes": 199,
@@ -36,7 +40,7 @@
       "features": 0
     },
     "heights/heights.f32": {
-      "sha256": "0de200eda4c9b2ca6cc617663378c037c2212374b5dfa823c7aa352eb9670500",
+      "sha256": "3febc5f3fe0fbf7263a244d45bf1cc139120f9434495542ad780937f78ddf7cc",
       "bytes": 4008004,
       "rows": 1001,
       "cols": 1001
@@ -50,25 +54,25 @@
       "bytes": 372
     },
     "roads/roads.edg.xml": {
-      "sha256": "691f5041d951967f2cd1caa6c518c8c1db7d1bc8ead4c50fc3fac08567645c78",
-      "bytes": 797
+      "sha256": "ca42d183b4459f34ca2c8bff4b8fad92755374d71777222a33a7ccac423226a4",
+      "bytes": 923
     },
     "roads/roads.net.xml": {
-      "sha256": "4023a3c83551f214cb6099a7d56c8cad1cbcdb34a7689a593037722a66790afd",
-      "bytes": 16349
+      "sha256": "462fb7604b67737490d509e0c65422132c97b7bdb8bf16e98920ffd50c0dcde5",
+      "bytes": 18768
     },
     "roads/roads.nod.xml": {
-      "sha256": "0b75c4a550187be62916a62475bb2e7bedc468070ea0bdda51cff536ba796aa8",
-      "bytes": 364
+      "sha256": "e5062352154eeff73fe5f0a4e1879b992cba0934c3b29a2265cb9ae37c0f9eda",
+      "bytes": 408
     },
     "roads/roads.typ.xml": {
       "sha256": "37b193a05467ec985dc7070cc3ef97e1175ca6441a2322c98869c66f8af273f2",
       "bytes": 687
     },
     "trees/trees.csv": {
-      "sha256": "9afb7aff697149bbffd8c4f6c4bd415f29e93573ed5eb3e1e50b8cbed98fcb0c",
-      "bytes": 3738,
-      "rows": 185
+      "sha256": "b8d3b8a911a455a83bb6ff3c85967fb4cb4e152e88260ea35b4e55b9d0a27abe",
+      "bytes": 3718,
+      "rows": 184
     },
     "walls/walls.geojson": {
       "sha256": "507ae38e11f5897a0c9fafe5e5d84f2ee8aa7825388cfcaf010adef3e0ceacaf",
@@ -76,9 +80,9 @@
       "features": 0
     },
     "water/water.geojson": {
-      "sha256": "20ba21486dd5c57b9f745a0b7318518d7909715483aa63cdf90cf2e05b8bd4d4",
-      "bytes": 13152,
-      "features": 4
+      "sha256": "4fc2301e2280337fe78d15512814b4e02618fc6066b2f214b8cde5980a262378",
+      "bytes": 17062,
+      "features": 7
     }
   }
 }
