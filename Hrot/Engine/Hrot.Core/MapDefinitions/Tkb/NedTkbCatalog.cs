@@ -2144,13 +2144,13 @@ namespace Hrot.Map.Definitions.Tkb
             // ⭐ CE-3621 (Buried_And_Moving E3) — the C-130H's HOLD and FLIGHT DECK are a moving building (assets/buildings/c130-hold.building.json): men walk its
             //   decks (paths aboard, E2); its closed hull hides its riders, not the aircraft (CE-3786)
             tkbDb.GetByType(TkbEntityTypes.Cargo_C130)!.AddDescriptor(new Fdp.Toolkit.Terrain.DeckLayoutDto { Template = "c130-hold" });
-            // ⭐ CE-3785 — its REAR RAMP has a SHAPE (the CargoPlane class's opening 1, "ramp_rear", overridden by id): hinged at the hold floor's aft edge (−7.8, 0, −1.65 —
-            //   the layout's frameZ), 3.2 m long and 3.0 wide, opening AFT (facing 180°) and turning down until its lip meets the ground (C-5; ⚠ design: the floor is 1.05 m above
+            // ⭐ CE-3785 — its REAR RAMP has a SHAPE (the CargoPlane class's opening 1, "ramp_rear", overridden by id): hinged at the hold floor's aft edge (−5.6, 0, −1.65 —
+            //   the layout's frameZ), 3.2 m long and 3.1 wide, opening AFT (facing 180°) and turning down until its lip meets the ground (C-5; ⚠ design: the floor is 1.05 m above
             //   the ground (CE-12042, unreal-ig's model), so the lowered ramp lies at ~19° to the ground). Up it closes the hold's open rear; down men walk off it (the LCM's bow ramp, CE-3749)
             tkbDb.GetByType(TkbEntityTypes.Cargo_C130)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.VehicleOpeningsDto
             {
                 Openings = { new Fdp.Toolkit.Tkb.Domain.OpeningDto { Id = 1, Kind = Fdp.Toolkit.Tkb.Domain.OpeningKind.Ramp, Roles = { Fdp.Toolkit.Behavior.Components.SeatRole.Passenger }, OpenSeconds = 8f, Socket = "ramp_rear",
-                    HingeX = -7.8f, HingeY = 0f, HingeZ = -1.65f, LengthM = 3.2f, WidthM = 3.1f, DownDegrees = 120f, FacingDegrees = 180f } },   // ⭐ 3.1 (the model's ramp is 3.0): the sim's closed ramp spans the 3.08 m between the hull walls' inner faces — no 4 cm slits either side (the IG draws its own 3.0)
+                    HingeX = -5.6f, HingeY = 0f, HingeZ = -1.65f, LengthM = 3.2f, WidthM = 3.1f, DownDegrees = 120f, FacingDegrees = 180f } },   // ⭐ 3.1 (the model's underside strips): the closed ramp spans the 3.08 m between the hull walls' inner faces — no slits either side
             });
             DroneLauncher(tkbDb, TkbEntityTypes.Truck_DroneLauncher, fpvs: 6);      // ⭐ CE-13090 (DW-31)
             DroneLauncher(tkbDb, TkbEntityTypes.Heli_UH60_DroneCarrier, fpvs: 4);   // ⭐ CE-13090 (DW-31)

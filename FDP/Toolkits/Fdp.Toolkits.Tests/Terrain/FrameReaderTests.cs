@@ -249,7 +249,7 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.True(maxSide < 2.2f, $"he walked into the gunwale (|y| {maxSide:F2})");
         }
 
-        /// <summary>⭐ CE-3785 — the C-130's hold (`c130-hold`) as a frame, its REAR ramp shaped as the catalog's (hinge (−7.8, 0, −1.65), 3.2 m long, 3.0 wide, down 120°, opening AFT),
+        /// <summary>⭐ CE-3785 — the C-130's hold (`c130-hold`) as a frame, its REAR ramp shaped as the catalog's (hinge (−5.6, 0, −1.65), 3.2 m long, 3.1 wide, down 120°, opening AFT),
         /// the ground 2.7 m under the aircraft's origin (its centre of gravity: the hold floor 1.05 m up; CE-12042).</summary>
         private static (EntityRepository Repo, TerrainWorld World, DoorStates Doors) Hold(Fdp.Toolkit.Behavior.Components.OpeningState state, double since)
         {
@@ -261,7 +261,7 @@ namespace Fdp.Toolkit.Terrain.Tests
             var c130 = new Fdp.Interfaces.TkbTemplate("C130", 402) { DisType = new Fdp.Core.DISEntityType { Kind = 1, Domain = 2, Category = 4 } };
             c130.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.VehicleOpeningsDto { Openings = new List<Fdp.Toolkit.Tkb.Domain.OpeningDto> {
                 new() { Id = 1, Kind = Fdp.Toolkit.Tkb.Domain.OpeningKind.Ramp, Roles = new() { Fdp.Toolkit.Behavior.Components.SeatRole.Passenger }, OpenSeconds = 8f,
-                        HingeX = -7.8f, HingeZ = -1.65f, LengthM = 3.2f, WidthM = 3.0f, DownDegrees = 120f, FacingDegrees = 180f } } });
+                        HingeX = -5.6f, HingeZ = -1.65f, LengthM = 3.2f, WidthM = 3.1f, DownDegrees = 120f, FacingDegrees = 180f } } });
             db.Register(c130);
             repo.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
             repo.SetSingletonUnmanaged(new GlobalTime { TotalTime = 10.0, DeltaTime = 1f / 60f, TimeScale = 1f });
@@ -284,13 +284,13 @@ namespace Fdp.Toolkit.Terrain.Tests
         [Fact]
         public void CE3785_TheC130sRearRamp_IsAWallUp_AFloorDownToTheGroundBehindIt()
         {
-            var chest = new Vector3(-5.8f, 0f, -0.25f); var behind = new Vector3(-15.8f, 0f, -0.25f);
+            var chest = new Vector3(-3.6f, 0f, -0.25f); var behind = new Vector3(-13.6f, 0f, -0.25f);
             {
                 var (repo, t, doors) = Hold(Fdp.Toolkit.Behavior.Components.OpeningState.Closed, 0);
                 using var _ = repo;
                 Assert.True(t.SegmentBlocked(chest, behind, doors), "up: the ramp closes the hold's rear");
                 // ⭐ CE-12042 — the closed ramp (3.2 m) reaches the 3.2 m roof: no slot over it
-                Assert.True(t.SegmentBlocked(new Vector3(-5.8f, 0f, -1.65f + 3.15f), new Vector3(-15.8f, 0f, -1.65f + 3.15f), doors), "up: no slot between the ramp's top and the roof");
+                Assert.True(t.SegmentBlocked(new Vector3(-3.6f, 0f, -1.65f + 3.15f), new Vector3(-13.6f, 0f, -1.65f + 3.15f), doors), "up: no slot between the ramp's top and the roof");
             }
             {
                 var (repo, t, doors) = Hold(Fdp.Toolkit.Behavior.Components.OpeningState.Open, 0);
@@ -298,9 +298,9 @@ namespace Fdp.Toolkit.Terrain.Tests
                 Assert.False(t.SegmentBlocked(chest, behind, doors), "down: the rear is open");
                 var f = doors.Frames![0];
                 var lip = f.RampHinge + f.RampLength * f.RampOut(f.RampSin, f.RampCos);
-                Assert.True(lip.X < -10.5f, $"the lip lies BEHIND the aircraft (x {lip.X:F2})");
+                Assert.True(lip.X < -8.3f, $"the lip lies BEHIND the aircraft (x {lip.X:F2})");
                 Assert.InRange(lip.Z, -2.75f, -2.6f);                                          // it rests on the ground (2.7 under the origin)
-                var mid = new Vector3(-7.8f - 1.5f, 0f, -1.65f);                                // half way down
+                var mid = new Vector3(-5.6f - 1.5f, 0f, -1.65f);                                // half way down
                 float z = t.SurfaceZ(mid.X, mid.Y, -1.45f, doors);
                 Assert.InRange(z, -2.35f, -2.0f);
                 Assert.True(TerrainWorld.FloorFrameAt(doors.Frames!, new Vector3(mid.X, mid.Y, z), 0.15f) >= 0, "on the ramp he is aboard");
@@ -328,11 +328,11 @@ namespace Fdp.Toolkit.Terrain.Tests
             repo.AddComponent(plane, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = 3785 });
             var man = repo.CreateEntity();
             repo.AddComponent(man, new global::CarKinem.Core.VehicleState());
-            repo.AddComponent(man, new SimTransform { Position = new Vector3(-3.6f, 1.0f, -1.6f), Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI) });
+            repo.AddComponent(man, new SimTransform { Position = new Vector3(-1.4f, 1.0f, -1.6f), Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI) });
             repo.SetAuthority<SimTransform>(man, true);
             repo.AddComponent(man, new SimVelocity());
             repo.AddComponent(man, global::CarKinem.Core.VehiclePresets.GetPreset(global::CarKinem.Core.VehicleClass.Pedestrian));
-            repo.AddComponent(man, new global::CarKinem.Core.NavState { Mode = global::CarKinem.Core.KinematicsMode.Direct, FinalDestination = new Vector3(-27.6f, 1.0f, -2.7f), TargetSpeed = 1.5f, ArrivalRadius = 1f });
+            repo.AddComponent(man, new global::CarKinem.Core.NavState { Mode = global::CarKinem.Core.KinematicsMode.Direct, FinalDestination = new Vector3(-25.4f, 1.0f, -2.7f), TargetSpeed = 1.5f, ArrivalRadius = 1f });
             using var pool = new global::CarKinem.Trajectory.TrajectoryPoolManager();
             var spatial = new global::CarKinem.Systems.SpatialHashSystem();
             var kin = new global::CarKinem.Systems.CarKinematicsSystem(pool);
@@ -343,10 +343,10 @@ namespace Fdp.Toolkit.Terrain.Tests
                 repo.Tick();
                 spatial.Execute(repo, dt); kin.Execute(repo, dt);
                 var p = repo.GetComponent<SimTransform>(man).Position;
-                if (p.X < -8.4f && p.X > -10.0f && p.Z < -1.8f && p.Z > -2.55f) onSlope = true;   // part-way down the ramp
+                if (p.X < -6.2f && p.X > -7.8f && p.Z < -1.8f && p.Z > -2.55f) onSlope = true;   // part-way down the ramp
             }
             var end = repo.GetComponent<SimTransform>(man).Position;
-            Assert.True(end.X < -11.6f, $"he never left the aircraft: at ({end.X:F2}, {end.Y:F2}, {end.Z:F2})");
+            Assert.True(end.X < -9.4f, $"he never left the aircraft: at ({end.X:F2}, {end.Y:F2}, {end.Z:F2})");
             Assert.True(onSlope, "his height never followed the ramp's slope");
             Assert.InRange(end.Z, -2.8f, -2.6f);   // on the ground
         }
@@ -647,10 +647,10 @@ namespace Fdp.Toolkit.Terrain.Tests
             //   only in its own local world — the terrain mesh never sees them, so only the aircraft's model draws them.)
             var inside = new Vector3(-4f, 0f, hold + 1.2f);
             Assert.True(local.SegmentBlocked(new Vector3(-4f, 6f, hold + 1.2f), inside));
-            Assert.False(local.SegmentBlocked(new Vector3(-11.5f, 0f, hold + 1.2f), inside));   // ⭐ CE-3785 — the layout's rear is open; the ramp up / down is CE3785_TheC130sRearRamp_*
+            Assert.False(local.SegmentBlocked(new Vector3(-9.3f, 0f, hold + 1.2f), inside));   // ⭐ CE-3785 — the layout's rear is open; the ramp up / down is CE3785_TheC130sRearRamp_*
             var nav = new Fdp.Toolkit.Navigation.Recast.RecastNavmeshFactory { Layers = Fdp.Toolkit.Navigation.NavLayerMask.Infantry, TileCache = null }.Build(pieces.NavWorld)!;
-            float cost = nav.PathCost(new Vector3(-7f, 0.5f, hold), new Vector3(8f, 0.5f, deck), (uint)Fdp.Toolkit.Navigation.NavLayerMask.Infantry);
-            Assert.True(cost > 15f && cost < 30f, $"a path from the ramp end of the hold up the stairs to the flight deck: cost {cost}");
+            float cost = nav.PathCost(new Vector3(-5f, 0.5f, hold), new Vector3(8f, 0.5f, deck), (uint)Fdp.Toolkit.Navigation.NavLayerMask.Infantry);
+            Assert.True(cost > 13f && cost < 30f, $"a path from the ramp end of the hold up the stairs to the flight deck: cost {cost}");
         }
 
         /// <summary>
@@ -695,7 +695,7 @@ namespace Fdp.Toolkit.Terrain.Tests
             var c130 = Assert.Single(FrameLayouts.RecordsOf(Assets(), "c130-hold"));
             Assert.Equal(3, c130.Panels.Count);   // ⭐ CE-12042 — one storey: two sides and the front; ⭐ CE-3785 — the rear is open (the shaped ramp closes it)
             Assert.All(c130.Panels, p => Assert.True(p.Merged, $"hull wall {p.Rank} merged"));
-            Assert.Contains(c130.Panels, p => p.A == new System.Numerics.Vector2(-7.8f, -1.6f));   // the vehicle's own frame
+            Assert.Contains(c130.Panels, p => p.A == new System.Numerics.Vector2(-5.6f, -1.6f));   // the vehicle's own frame
             Assert.DoesNotContain(c130.Panels.SelectMany(p => p.Openings), o => o.Kind == "door");   // ⭐ CE-3785 — no frame door: the ramp is VehicleOpenings' (slot 1)
             Assert.Contains(c130.Walkables, w => w.Kind == "ramp" && !w.Merged);   // the stairs: drawn by the client
             Assert.Contains(c130.Walkables, w => w.Kind == "slab" && !w.Merged && w.Vertices.All(v => MathF.Abs(v.Z + 1.65f) < 0.01f));   // the cargo floor

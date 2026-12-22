@@ -17,13 +17,13 @@ gravity, 2.7 m above the ground parked.
 |---|---|
 | tyres | nose (6.7, 0, −2.7) r 0.45 · mains (−1.2, ±0.83, −2.7) r 0.55 (your narrow track; one contact per side for the tandem pair) |
 | body box | Length 29.7 · Width 38.8 · Height 10.0 · centre (−3.5, 0, +2.3) |
-| cargo floor | z −1.65 · x −7.8 … +4.5 · y ±1.6 |
-| hull (merged walls, roof) | one storey, 3.2 m · x −7.8 … +9.5 · y ±1.6 |
-| ramp (opening 1) | hinge (−7.8, 0, −1.65) · 3.2 long × 3.0 wide · facing 180° · down up to 120°, stops on the ground (~19° parked) |
+| cargo floor | z −1.65 · x −5.6 … +6.5 · y ±1.6 *(corrected to your amended note, `648f00468d`)* |
+| hull (merged walls, roof) | one storey, 3.2 m · x −5.6 … +9.5 · y ±1.6 |
+| ramp (opening 1) | hinge (−5.6, 0, −1.65) · 3.2 long × 3.1 wide · facing 180° · down up to 120°, stops on the ground (~19° parked) |
 | flight-deck platform | z **−0.55** (1.1 m above the cargo floor) · x +6.5 … +9.5 · y ±1.6 |
 | stair | x +4.0 → +6.5 at y −0.9, 0.9 wide |
 
 **The platform is 0.25 m lower than you asked** (−0.3): under the 3.2 m roof it must leave 2.1 m, the headroom the men's navmesh needs.
 
 **The closed ramp** is a vertical barrier at the hinge in the simulation (nobody passes, rounds meet steel); it reaches the roof. Your drawing of
-it lying ~19° up along the belly is yours — sim and drawing agree from the moment it opens past that angle; open, both rest on the ground.
+it lying ~12° up along the belly, and the upper cargo door, are yours — sim and drawing agree from the moment it opens past that angle; open, both rest on the ground.
