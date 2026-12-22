@@ -41,6 +41,10 @@ namespace Hrot.Map.Definitions.Behavior
         /// Default false: the posture ends when its winner does. 📄 docs/designs/look-direction/DESIGN_Look_Direction_And_FOV.md §3.3a.</summary>
         [JsonPropertyName("stay")]
         public bool Stay;
+        /// <summary>⭐ <c>CE-13030</c> (D-16; Drone_War §6.2a) — he is his fireteam's SKY WATCHER: he keeps the <c>AirWatch</c> mark on (a drone is
+        /// acquired after a quarter of the dwell) while he holds his post.</summary>
+        [JsonPropertyName("skyWatch")]
+        public bool SkyWatch;
         /// <summary>⭐ <c>CE-2275</c> D-2a (PC-14) — his POST: he takes cover only on it or his alternate. A squad defence sends it; none
         /// (radius 0) = anywhere. 📄 docs/designs/group-maneuvers/DESIGN_Defend_And_Attack_Position.md §8c D-2a.</summary>
         [JsonPropertyName("post")]
