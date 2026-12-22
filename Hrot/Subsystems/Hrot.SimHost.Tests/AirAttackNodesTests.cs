@@ -2161,6 +2161,52 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-13068</c> slice 2 (Combat_Ugv UG-11, R-4415's rule) — A ROBOT'S CONTROL LINK IS AN EMITTER: a radio robot DRIVEN (moving, its link up) makes its
+        /// station — its HQ, the cell — radiate a control link (no radar: <c>IsOn</c> false, it jams nothing); stopped, the station goes quiet; and the ONE direction
+        /// finding fixes the CELL after 30 s continuous, as a contact naming no equipment. 🔴 Red-proofs: the system not registering a station ⇒ no emission; the
+        /// locator's class rule dropped ⇒ the cell reported as air defence.
+        /// </summary>
+        [Fact]
+        public void CE13068_ADrivenRobotsControlLink_RadiatesFromItsCell_AndIsFixedAfter30s()
+        {
+            SetShare(0f);
+            Reg<Fdp.Toolkit.Perception.Radar.RadarEmission>();
+            Reg<Fdp.Toolkit.Motion.DroneLink>();
+            Reg<Fdp.Toolkit.Motion.RadioLink>();
+            Reg<Fdp.Toolkit.Motion.DroneHqLink>();
+            Reg<SimVelocity>();
+            Reg<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
+            var hq = _w.CreateEntity();
+            _w.AddComponent(hq, new SimTransform { Position = new Vector3(-300f, 0f, 0f), Rotation = Quaternion.Identity });
+            _w.AddComponent(hq, new EntityInfo { ForceId = ForceId.Friend });
+            _w.AddComponent(hq, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = 13068 });
+            var robot = _w.CreateEntity();
+            _w.AddComponent(robot, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+            _w.AddComponent(robot, new EntityInfo { ForceId = ForceId.Friend });
+            Reg<Fdp.Toolkit.Scenario.EntityGuid>();
+            _w.AddComponent(robot, new Fdp.Toolkit.Scenario.EntityGuid { Value = new System.Guid("13068000-0000-4000-8000-000000000001") });   // a radio robot (no GUID = fibre)
+            _w.AddComponent(robot, new Fdp.Toolkit.Motion.DroneLink());
+            _w.AddComponent(robot, new Fdp.Toolkit.Motion.RadioLink { Quality = 1f });
+            _w.AddComponent(robot, new SimVelocity { Linear = new Vector3(2f, 0f, 0f) });
+            _w.AddComponent(robot, new Fdp.Toolkit.Motion.DroneHqLink { Hq = new Fdp.Toolkit.Replication.EntityLink(new Fdp.Toolkit.Replication.EntityRef(13068)) });
+            var sys = new Fdp.Toolkit.Motion.ControlLinkEmissionSystem();
+            _w.SetSingleton(new GlobalTime { TotalTime = 5.0 });
+            sys.Execute(_w, 0f);
+            Assert.True(_w.HasComponent<Fdp.Toolkit.Perception.Radar.RadarEmission>(hq), "the driven robot's cell does not radiate");
+            var e = _w.GetComponentRO<Fdp.Toolkit.Perception.Radar.RadarEmission>(hq);
+            Assert.Equal((Fdp.Toolkit.Perception.Radar.RadarMode.Link, Fdp.Toolkit.Perception.Radar.RadarEmitterClass.ControlLink, 5.0), (e.Mode, e.EmitterClass, (double)e.OnSince));
+            Assert.False(Fdp.Toolkit.Perception.Radar.RadarEmissions.IsOn(_w, hq));   // no radar
+            Assert.True(Fdp.Toolkit.Perception.Radar.RadarEmissions.Radiates(_w, hq, in e));   // but radiating: the direction finding hears it
+
+            _w.SetComponent(robot, new SimVelocity());                                        // it stops
+            _w.SetSingleton(new GlobalTime { TotalTime = 6.0 });
+            sys.Execute(_w, 0f);
+            Assert.Equal(Fdp.Toolkit.Perception.Radar.RadarMode.Off, _w.GetComponentRO<Fdp.Toolkit.Perception.Radar.RadarEmission>(hq).Mode);
+            Assert.Equal(Fdp.Toolkit.Squad.Command.ElementEquipment.NoEquipment, Fdp.Toolkit.Squad.Command.EmitterLocatingSystem.EquipmentOf(Fdp.Toolkit.Perception.Radar.RadarEmitterClass.ControlLink));
+            Assert.NotEqual(Fdp.Toolkit.Squad.Command.ElementEquipment.NoEquipment, Fdp.Toolkit.Squad.Command.EmitterLocatingSystem.EquipmentOf(Fdp.Toolkit.Perception.Radar.RadarEmitterClass.AirDefence));
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-13044</c> (Trench_Fighting §6, §11 R-1 / R-5) — a HAND jammer (its type <c>StartsOn = false</c>) jams NOTHING until it is switched on; switched on, its ONE
         /// emission record says <c>Jam</c>, class <c>Jammer</c>, its radius as range, and an enemy radio drone in its bubble is jammed; switched off, nothing again — and the
         /// start system never turns a silent jammer on. A jammer is no RADAR: the radar rule (<c>RadarEmissions.IsOn</c>) says off while it jams. 🔴 Red-proof: the

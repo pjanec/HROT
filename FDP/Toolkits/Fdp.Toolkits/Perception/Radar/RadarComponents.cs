@@ -16,6 +16,9 @@ namespace Fdp.Toolkit.Perception.Radar
         /// <summary>⭐ <c>CE-13044</c> (Trench_Fighting §11 R-1) — a JAMMER transmitting: it radiates (the direction finding locates it) but it is no radar —
         /// no radar sensor runs on it and no warning receiver reports it (<see cref="RadarEmission.IsRadar"/>).</summary>
         Jam = 3,
+        /// <summary>⭐ <c>CE-13068</c> (Combat_Ugv UG-11) — a CONTROL LINK transmitting (an operator's station driving a robot): it radiates (the direction finding
+        /// locates it — the fix names the cell) but it is no radar and jams nothing.</summary>
+        Link = 4,
     }
 
     /// <summary>The class of an emitter, as a passive receiver tells it apart.</summary>
@@ -26,6 +29,8 @@ namespace Fdp.Toolkit.Perception.Radar
         AirDefence = 1,
         /// <summary>⭐ <c>CE-13044</c> — a drone JAMMER (a vehicle's, a hand-held one): the ONE emission record carries it, so the ONE direction finding locates it (R-1).</summary>
         Jammer = 2,
+        /// <summary>⭐ <c>CE-13068</c> (UG-11) — a robot's CONTROL LINK at its operator's station.</summary>
+        ControlLink = 3,
     }
 
     /// <summary>

@@ -151,6 +151,7 @@ public static class CoreInfrastructureCapabilities
     {
         private readonly Fdp.Toolkit.Behavior.Systems.EmbarkedStateSystem _passengerSide = new();
         private readonly Fdp.Toolkit.Terrain.DoorCommandSystem            _doors         = new();
+        private readonly Fdp.Toolkit.Terrain.FrameDoorSpawnSystem         _frameDoors    = new();   // ⭐ CE-3609 (C5) — a moving building's doors are ordinary door entities
         private readonly Fdp.Toolkit.Behavior.Systems.EmbarkationSystem   _embarkation   = new();
         private readonly Fdp.Toolkit.Combat.WeaponDeploySystem            _deploy        = new();   // ⭐ Weapon systems WS-1 (W-C)
         private readonly Hrot.Common.EntityCreation.EjectionSystem        _ejection      = new();   // ⭐ Airborne insertion B-8 (§7d D-14)
@@ -171,7 +172,7 @@ public static class CoreInfrastructureCapabilities
         public IReadOnlyList<string> Needs { get; } = Array.Empty<string>();
 
         /// <summary>The systems, for a hand-wired harness that must match production (CE-493).</summary>
-        public IReadOnlyList<IEcsModuleSystem> Systems => new IEcsModuleSystem[] { _passengerSide, _doors, _embarkation, _deploy, _ejection, _clouds, _ambience, _pickUp, _handsFuze, _stations, _charges, _custody, _seed, _openings, _lights, _carry };
+        public IReadOnlyList<IEcsModuleSystem> Systems => new IEcsModuleSystem[] { _passengerSide, _frameDoors, _doors, _embarkation, _deploy, _ejection, _clouds, _ambience, _pickUp, _handsFuze, _stations, _charges, _custody, _seed, _openings, _lights, _carry };
 
         public void PopulateSystems(
             HrotNodeContext context,
@@ -182,6 +183,7 @@ public static class CoreInfrastructureCapabilities
             if (input is null) throw new ArgumentNullException(nameof(input));
             if (simulation is null) throw new ArgumentNullException(nameof(simulation));
             input.Add(_passengerSide);
+            simulation.Add(_frameDoors);
             simulation.Add(_doors);
             simulation.Add(_embarkation);
             simulation.Add(_deploy);

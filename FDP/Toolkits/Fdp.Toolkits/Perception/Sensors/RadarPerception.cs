@@ -36,6 +36,16 @@ namespace Fdp.Toolkit.Perception.Sensors
         /// <summary>Below this height above the ground an aircraft is lost in the clutter (m) — a pop-up attacker's way in (RS-6).</summary>
         public const float ClutterFloorM = 15f;
 
+        /// <summary>⭐ CE-3774 — THE clutter-floor rule (the radar sensor's filter and a radar's track both read it): a point at least <see cref="ClutterFloorM"/>
+        /// over the ground under it is seen by a radar; lower, it is lost in the clutter.</summary>
+        public static bool AboveClutter(Fdp.Toolkit.World.IWorldQuery? world, System.Numerics.Vector3 p)
+            => p.Z - (world?.GroundHeightAt(p.X, p.Y) ?? 0f) >= ClutterFloorM;
+
+        /// <summary>⭐ CE-3774 — <see cref="AboveClutter(Fdp.Toolkit.World.IWorldQuery?, System.Numerics.Vector3)"/> for a live body.</summary>
+        public static bool AboveClutter(EntityRepository world, Entity target)
+            => world.IsAlive(target) && world.HasComponent<SimTransform>(target)
+               && AboveClutter(Fdp.Toolkit.World.WorldQuery.Of(world), world.GetComponentRO<SimTransform>(target).Position);
+
         /// <summary>The farthest a radar reaches as a multiple of its stated range — the biggest cross-section we carry (a C-130, 40 m²) is
         /// ~1.41×; the generator gathers to this and the filter decides per target.</summary>
         public const float MaxRangeFactor = 1.5f;
@@ -187,8 +197,7 @@ namespace Fdp.Toolkit.Perception.Sensors
                 var target = new Entity((ulong)c.EntityId);
                 if (!ok || !view.IsAlive(target) || !view.HasComponent<SimTransform>(target)) { c.EntityId = -1; continue; }
                 var p = view.GetComponentRO<SimTransform>(target).Position;
-                float ground = world?.GroundHeightAt(p.X, p.Y) ?? 0f;
-                if (p.Z - ground < RadarPerception.ClutterFloorM) { c.EntityId = -1; continue; }
+                if (!RadarPerception.AboveClutter(world, p)) { c.EntityId = -1; continue; }   // ⭐ CE-3774 — the one rule
                 float rcs = signatures && view.HasComponent<RadarSignature>(target) ? view.GetComponentRO<RadarSignature>(target).RcsM2 : RadarPerception.ReferenceRcsM2;
                 float reach = RadarPerception.DetectionRange(range, rcs);
                 if (Vector3.DistanceSquared(from, p) > reach * reach) c.EntityId = -1;

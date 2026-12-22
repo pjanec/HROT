@@ -39,6 +39,7 @@ public static class TerrainObjectReconcile
                 string key = world.GetComponent<TerrainObjectKey>(e).Key;
                 bool owned = world.HasAuthority(e);
                 ownsADoor |= owned;
+                if (Fdp.Toolkit.Terrain.FrameDoors.TryParse(key, out _, out _)) continue;   // ⭐ CE-3609 — a MOVING building's door: the frame's, never the terrain's to reconcile
                 if (!string.IsNullOrEmpty(key) && terrain.DoorIndexOf(key) >= 0) { keys.Add(key); continue; }
                 if (owned) doomed.Add(e); else if (!string.IsNullOrEmpty(key)) keys.Add(key);   // another node's: its owner removes it
             }

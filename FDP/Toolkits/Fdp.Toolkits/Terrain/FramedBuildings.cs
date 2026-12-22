@@ -146,6 +146,9 @@ namespace Fdp.Toolkit.Terrain
         public Quaternion Inverse;
         /// <summary>The pieces' box in the world (the frame box's eight corners, posed).</summary>
         public Vector3 WorldMin, WorldMax;
+        /// <summary>⭐ <c>CE-3609</c> (C5) — the frame's OWN doors as this view sees them (index-aligned with <c>Pieces.Local.Doors</c>; <see cref="FrameDoors"/>), or null
+        /// (no door entities: the doors as the template authored them).</summary>
+        public DoorStates? Doors;
         /// <summary>The template's pieces.</summary>
         public FramePieces Pieces;
 
@@ -305,6 +308,7 @@ namespace Fdp.Toolkit.Terrain
             if (ReferenceEquals(assets, slot.Assets) && repo.StructuralChanges == slot.Structural
                 && slot.Stamp.Holds(repo, typeof(SimTransform)) && slot.Stamp.Holds(repo, typeof(FramedBuilding))
                 && (!openings || slot.Stamp.Holds(repo, typeof(Fdp.Toolkit.Behavior.Components.VehicleOpenings)))   // ⭐ CE-3749 — a ramp asked down or up
+                && (!table._doored || !repo.IsComponentTypeRegistered<DoorState>() || slot.Stamp.Holds(repo, typeof(DoorState)))   // ⭐ CE-3609 — a frame door opened or shut
                 && !(table._moving && now != slot.Time))   // ⭐ CE-3749 — a ramp turning: its pose moves with sim time
                 return table;
             slot.Query ??= repo.Query().With<FramedBuilding>().With<SimTransform>().Build();
@@ -316,6 +320,7 @@ namespace Fdp.Toolkit.Terrain
 
         /// <summary>⭐ CE-3749 — true while a ramp of this table is still turning (its pose changes with sim time alone, not with a component).</summary>
         private bool _moving;
+        private bool _doored;   // ⭐ CE-3609 — a frame of this table has doors of its own
 
         /// <summary>
         /// ⭐⭐ CE-3749 (H-7, C-5) — the frame's RAMP posed from its type's shaped ramp opening (<see cref="Fdp.Toolkit.Behavior.VehicleOpeningsCatalog"/>) and its replicated
@@ -377,6 +382,7 @@ namespace Fdp.Toolkit.Terrain
         {
             int n = 0;
             table._moving = false;
+            table._doored = false;
             foreach (var e in query)
             {
                 if (n == table._poses.Length) Array.Resize(ref table._poses, n * 2);   // growth only — never in the steady state
@@ -391,6 +397,8 @@ namespace Fdp.Toolkit.Terrain
                 p.Inverse = Quaternion.Conjugate(p.Rotation);
                 PoseRamp(ref p, view, e, ref table._moving);
                 PoseArmour(ref p, view, e);
+                if (pieces.Local.Doors.Count > 0) table._doored = true;
+                p.Doors = pieces.Local.Doors.Count > 0 ? FrameDoors.StatesOf(view, e, pieces.Local, p.Doors) : null;   // ⭐ CE-3609 (C5)
                 Box(ref p);
             }
             for (int i = n; i < table.Count; i++) table._poses[i] = default;

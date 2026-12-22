@@ -122,6 +122,11 @@ namespace Fdp.Toolkit.Terrain
         public int Count => _states.Length;
 
         /// <summary>The doors of <paramref name="world"/> as the terrain authored them (no door entity says otherwise).</summary>
+        /// <summary>⭐ <c>CE-3609</c> (C5) — a MOVING building's own doors (a frame's template, index-aligned with its local world's doors): the states only.</summary>
+        internal static DoorStates OfFrame(byte[] states) => new(states);
+        /// <summary>⭐ <c>CE-3609</c> — the states, for a frame's table to be compared before it is rebuilt.</summary>
+        internal ReadOnlySpan<byte> States => _states;
+
         public static DoorStates Authored(TerrainWorld world)
         {
             var a = new byte[world.Doors.Count];

@@ -93,7 +93,8 @@ namespace Fdp.Toolkit.Squad.Command
                             Activity = ElementActivity.Static,
                             // ⭐ CE-13044 — a located JAMMER is a CONTACT at its place (Trench_Fighting §6), never air defence (the same 30 s rule, U-2); ⚠ the equipment
                             //   byte has no free bit on the wire (IDL signed byte), so it names no equipment
-                            Equipment = r.EmitterClass == RadarEmitterClass.Jammer ? ElementEquipment.NoEquipment : ElementEquipment.AirDefence | ElementEquipment.Vehicle,
+                            // ⭐ CE-13068 (UG-11) — a located CONTROL LINK is the operators' CELL: a contact at its place, the same
+                            Equipment = EquipmentOf(r.EmitterClass),
                             ObservedAt = now, Synthetic = 1,
                         },
                     });
@@ -102,6 +103,11 @@ namespace Fdp.Toolkit.Squad.Command
                 if (any || !_sent.ContainsKey(e)) _sent[e] = now;
             }
         }
+
+        /// <summary>⭐ CE-13044 / CE-13068 — what a located emitter's SPOT names: a radar ⇒ air defence (a vehicle); a jammer or a control link (the operators' cell)
+        /// ⇒ a contact at its place, naming no equipment (the equipment byte has no free bit on the wire).</summary>
+        public static ElementEquipment EquipmentOf(RadarEmitterClass c)
+            => c is RadarEmitterClass.Jammer or RadarEmitterClass.ControlLink ? ElementEquipment.NoEquipment : ElementEquipment.AirDefence | ElementEquipment.Vehicle;
 
         /// <summary>The commanders with no superior (the top of each chain).</summary>
         private void FindTops(EntityRepository repo)
