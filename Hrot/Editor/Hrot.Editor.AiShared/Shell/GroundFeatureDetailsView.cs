@@ -23,9 +23,25 @@ public sealed class GroundFeatureDetailsView : IDetailsViewInstance
     private const string Form = "terrain.ground";
     /// <summary>The ground area's Mode row, as the mockup labels it.</summary>
     public static readonly (string Mode, string Name)[] Modes = { ("level", "Level to Z"), ("raise", "Raise by dZ"), ("lower", "Lower by dZ") };
-    public static readonly (string Mode, string Name)[] Presets = { ("ditch", "Ditch"), ("at-ditch", "Anti-tank ditch"), ("foxhole", "Foxhole") };
-    private static readonly string[] ButtonIds = { "Level to Z##m_level", "Raise by dZ##m_raise", "Lower by dZ##m_lower", "Ditch##m_ditch", "Anti-tank ditch##m_at-ditch", "Foxhole##m_foxhole" };
-    private static readonly string[] RectIds = { "mode:Level to Z", "mode:Raise by dZ", "mode:Lower by dZ", "mode:Ditch", "mode:Anti-tank ditch", "mode:Foxhole" };
+    public static readonly (string Mode, string Name)[] Presets = { ("ditch", "Ditch"), ("at-ditch", "Anti-tank ditch"), ("foxhole", "Foxhole"), ("dugout", "Dugout") };   // ⭐ CE-13020 — the dugout joins the foxhole's row
+    private static readonly string[] ButtonIds = { "Level to Z##m_level", "Raise by dZ##m_raise", "Lower by dZ##m_lower", "Ditch##m_ditch", "Anti-tank ditch##m_at-ditch", "Foxhole##m_foxhole", "Dugout##m_dugout" };
+    private static readonly string[] RectIds = { "mode:Level to Z", "mode:Raise by dZ", "mode:Lower by dZ", "mode:Ditch", "mode:Anti-tank ditch", "mode:Foxhole", "mode:Dugout" };
+
+    /// <summary>⭐ CE-3715 — which form a Ground template gets: the shaping <see cref="Modes"/> (a ground patch), the earthwork <see cref="Presets"/> row (a ditch, an anti-tank ditch, a foxhole, a dugout), or the read-only
+    /// <see cref="FormShape.Underground"/> one (a buried room, a tunnel, a post: ⛔ never a ditch, level, raise or lower button).</summary>
+    public enum FormShape { Modes, Presets, Underground }
+
+    /// <summary>The form of <paramref name="template"/> — ONE table the view and its rail read.</summary>
+    public static FormShape ShapeOf(string template)
+        => IsUnderground(template) ? FormShape.Underground : template == DitchPresets.Dugout || DitchPresets.Of(template) is not null ? FormShape.Presets : FormShape.Modes;
+
+    /// <summary>A buried kind: a side dugout, a tunnel, an underground post (either), a buried room.</summary>
+    public static bool IsUnderground(string template)
+        => template is DitchPresets.SideDugout or DitchPresets.BuriedRoom or FeatureExpander.UndergroundPostTemplate or FeatureExpander.UndergroundPostZigzag
+           || template.StartsWith(FeatureExpander.TunnelPrefix, StringComparison.Ordinal);
+
+    /// <summary>A kind placed by ONE click and a heading (not a line): a foxhole, a dugout and every buried kind but a tunnel.</summary>
+    public static bool IsPointKind(string template) => template is "foxhole" or DitchPresets.Dugout || (IsUnderground(template) && !template.StartsWith(FeatureExpander.TunnelPrefix, StringComparison.Ordinal));
     private static readonly string[] EffectIds = { "effect:0", "effect:1", "effect:2", "effect:3", "effect:4", "effect:5", "effect:6" };
     public const string CraterNote = "a crater is a crater RECORD, not a ground shape — later (V-14)";
 
@@ -78,11 +94,13 @@ public sealed class GroundFeatureDetailsView : IDetailsViewInstance
         if (!GroundFeatureOps.IsGround(world, e)) { ImGui.TextDisabled("Select one ground shape."); return; }
         var f = world.GetComponentRO<TerrainFeature>(e);
         string mode = f.Template.ToString() ?? "raise";
-        bool ditch = DitchPresets.Of(mode) is not null;
-        if (e != _entity || !ImGui.IsAnyItemActive()) _value = ditch && f.Pad == 0f ? DitchPresets.Of(mode)!.Value.Depth : f.Pad;
+        var shape = ShapeOf(mode);
+        bool ditch = shape == FormShape.Presets;   // the Preset row (a dugout has no DitchPresets entry: it is the foxhole's click)
+        if (e != _entity || !ImGui.IsAnyItemActive()) _value = DitchPresets.Of(mode) is { } preset && f.Pad == 0f ? preset.Depth : mode == DitchPresets.BuriedRoom && f.Pad == 0f ? DitchPresets.BuriedDepth : f.Pad;
         _entity = e;
         Rects.Clear();
         ImGui.PushID(idScope); ImGui.PushID("ground");
+        if (shape == FormShape.Underground) { DrawUnderground(world, e, mode); ImGui.PopID(); ImGui.PopID(); return; }
 
         var ctx = _context();
         var pts = CachedPoints(world, e);
@@ -91,13 +109,13 @@ public sealed class GroundFeatureDetailsView : IDetailsViewInstance
         // the Mode / Preset row — one row of buttons, the current one selected
         FormGrid.BeginField(Form, ditch ? "Preset" : "Mode");
         var row = ditch ? Presets : Modes;
-        bool foxhole = mode == "foxhole";
+        bool foxhole = IsPointKind(mode);   // a foxhole and a dugout are a click
         for (int i = 0; i < row.Length; i++)
         {
             var (m, name) = row[i];
             if (i > 0) ImGui.SameLine();
             bool sel = m == mode;
-            bool enabled = ditch ? (foxhole ? m == "foxhole" : m != "foxhole") : true;   // a foxhole is a click, a ditch a line: neither turns into the other
+            bool enabled = ditch ? (foxhole ? IsPointKind(m) : !IsPointKind(m)) : true;   // a foxhole / dugout is a click, a ditch a line: neither turns into the other
             ImGui.BeginDisabled(!enabled);
             if (sel) ImGui.PushStyleColor(ImGuiCol.Button, ImGui.GetStyle().Colors[(int)ImGuiCol.ButtonActive]);
             if (ImGui.Button(ButtonIds[(ditch ? 3 : 0) + i]) && !sel) GroundFeatureOps.SetMode(world, e, m, DefaultValue(m, world, e, ctx));
@@ -117,6 +135,7 @@ public sealed class GroundFeatureDetailsView : IDetailsViewInstance
         // the value
         string label = mode switch { "raise" => "Raise by", "lower" => "Lower by", "level" => "Level to", _ => "Depth" };
         FormGrid.BeginField(Form, label);
+        if (mode == DitchPresets.Dugout && ImGui.IsItemHovered()) ImGui.SetTooltip("The hole's depth; the thin roof is laid on the natural ground.");
         ImGui.SetNextItemWidth(90f * ImGui.GetFontSize() / 14f);
         ImGui.InputFloat("##value", ref _value, 0f, 0f, "%.1f m");
         if (ImGui.IsItemDeactivatedAfterEdit()) GroundFeatureOps.SetValue(world, e, _value);
@@ -138,6 +157,38 @@ public sealed class GroundFeatureDetailsView : IDetailsViewInstance
         }
         ImGui.PopID(); ImGui.PopID();
     }
+
+    /// <summary>⭐ CE-3715 — the read-only form of a buried kind: what it is, its heading, its size, the earth over it and the way in; a buried room's depth is the one editable row. No Mode / Preset buttons.</summary>
+    private void DrawUnderground(EntityRepository world, Entity e, string mode)
+    {
+        var (what, size, wayIn) = UndergroundFacts(mode);
+        ReadOut("Kind", what, "");
+        float heading = world.HasComponent<SimTransform>(e) ? MathF.Round(WorldRotation.ToHeadingDeg(world.GetComponentRO<SimTransform>(e).Rotation)) : 0f;
+        if (!mode.StartsWith(FeatureExpander.TunnelPrefix, StringComparison.Ordinal)) ReadOut("Heading", $"{heading:0}°", "");
+        ReadOut("Size", size, "");
+        ReadOut("Earth", "under ≥ 1 m of earth", "(a shortfall is refused when the terrain is expanded)");
+        ReadOut("Way in", wayIn, "");
+        if (mode == DitchPresets.BuriedRoom)
+        {
+            FormGrid.BeginField(Form, "Floor depth");
+            ImGui.SetNextItemWidth(90f * ImGui.GetFontSize() / 14f);
+            ImGui.InputFloat("##value", ref _value, 0f, 0f, "%.1f m");
+            if (ImGui.IsItemDeactivatedAfterEdit()) GroundFeatureOps.SetValue(world, e, _value);
+            Rects["value"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            FormGrid.EndField();
+        }
+    }
+
+    /// <summary>What a buried kind is, its size and its way in — read off the backend's constants (never copied numbers).</summary>
+    public static (string What, string Size, string WayIn) UndergroundFacts(string mode) => mode switch
+    {
+        DitchPresets.SideDugout => ("Side dugout", $"{FeatureExpander.DugoutRoomLength:0.#} × {FeatureExpander.DugoutRoomWidth:0.#} m room", "the trench boards, down a stepped passage"),
+        DitchPresets.BuriedRoom => ("Buried room", $"{FeatureExpander.DugoutRoomLength:0.#} × {FeatureExpander.DugoutRoomWidth:0.#} m room", "a board approach out of its north-wall door"),
+        FeatureExpander.UndergroundPostTemplate => ("Underground post", "two buried storeys, two rooms each", "a stair hut on the surface toward the heading"),
+        FeatureExpander.UndergroundPostZigzag => ("Underground post (zigzag)", "two buried storeys, a two-flight shaft", "a stair hut on the surface toward the heading"),
+        FeatureExpander.TunnelPrefix + "vehicle" => ("Vehicle tunnel", $"{FeatureExpander.VehicleTunnelWidth:0.#} × {FeatureExpander.VehicleTunnelHeight:0.#} m clear", "open ends where it meets air"),
+        _ => ("Infantry tunnel", $"{FeatureExpander.InfantryTunnelWidth:0.#} × 2.1 m clear", "open ends where it meets air"),
+    };
 
     private static void ReadOut(string label, string value, string note)
     {
@@ -162,15 +213,15 @@ public sealed class GroundFeatureDetailsView : IDetailsViewInstance
         ulong key = GroundEffect.KeyOf(mode, f.Pad, pts) ^ ((ulong)(uint)e.Index << 32) ^ f.Seed;
         if (key == _key && ReferenceEquals(ctx, _keyCtx) && _effect.Count > 0) return;
         _key = key; _keyCtx = ctx;
-        bool ditch = DitchPresets.Of(mode) is not null;
+        bool ditch = DitchPresets.Of(mode) is not null || mode == DitchPresets.Dugout;
         try { _fx = ctx is null || pts.Length < 2 ? GroundEffect.None : GroundEffect.Of(ctx.Base, ctx.Roads, ctx.Assets, mode, f.Pad, pts); }
         catch (ArgumentException) { _fx = GroundEffect.None; }
         _effect.Clear(); _readOuts.Clear();
         if (ditch)
         {
-            var p = DitchPresets.Of(mode)!.Value;
+            var p = DitchPresets.Of(mode == DitchPresets.Dugout ? "foxhole" : mode)!.Value;   // a dugout is the foxhole's V (CE-13036 VT-6)
             float depth = f.Pad > 0f ? f.Pad : p.Depth, bank = 0.6f * depth + 0.3f;
-            _readOuts.Add(("Width", mode == "foxhole" ? $"{p.Width:0.0} × {DitchPresets.FoxholeLength:0.0} m" : $"{p.Width:0.0} m", "the preset's"));
+            _readOuts.Add(("Width", mode is "foxhole" or DitchPresets.Dugout ? $"{p.Width:0.0} × {DitchPresets.FoxholeLength:0.0} m" : $"{p.Width:0.0} m", "the preset's"));
             _readOuts.Add(("Bank slope", $"{MathF.Atan2(depth, bank) * 180f / MathF.PI:0}°", "walls ≤ 60°: infantry climb"));
         }
         else _readOuts.Add(("Skirt", mode == "level" ? "≥ 4 m" : $"{MathF.Max(GroundPatches.MinSkirt, GroundPatches.SkirtPerMetreOfCut * MathF.Abs(f.Pad)):0.#} m", "the blend to natural ground"));
@@ -193,6 +244,8 @@ public sealed class GroundFeatureDetailsView : IDetailsViewInstance
 
     private void DitchRows(string mode, in TerrainFeature f, Vector2[] pts, int older, int newer)
     {
+        bool dugout = mode == DitchPresets.Dugout;
+        if (dugout) mode = "foxhole";   // the dugout's hole IS the foxhole's; its roof is one more row
         var p = DitchPresets.Of(mode)!.Value;
         float depth = f.Pad > 0f ? f.Pad : p.Depth;
         // ⭐ G-37 — the honest limit, first: on a coarse grid the ditch / foxhole does not form
@@ -209,6 +262,7 @@ public sealed class GroundFeatureDetailsView : IDetailsViewInstance
         {
             _effect.Add(("earth/cover", $"cover: 4 points all round · {stance}", "(the defence takes them — V-29)", false));
             _effect.Add(("earth/vehicle", "vehicles: not closed (a dip)", null, false));
+            if (dugout) _effect.Add(("earth/cover", "thin roof — hides, stops nothing", "(branches: sight 0.1, a few mm of steel — the boards under it stay walkable)", false));   // ⭐ CE-13020 / CE-3715
         }
         else
         {

@@ -113,6 +113,7 @@ public static class AttributeVocabulary
         new("Temperament.Nerve",          AttributeIds.TemperamentNerve,          AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Behavior.Components.CombatTemperament), BrainLocal: true, Unit: "0-1"),
         new("Temperament.Resolve",        AttributeIds.TemperamentResolve,        AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Behavior.Components.CombatTemperament), BrainLocal: true, Unit: "0-1"),
         // the authored scalars of the GLOBAL weather and of a weather region (one component, DESIGN_Weather_And_Time §2); the wind levels and cloud layers are lists, not scalars — not attributes (yet)
+        new("World.FibreOpticShare",          AttributeIds.WorldFibreOpticShare,          AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Motion.FibreOpticShare), Unit: "0-1"),   // ⭐ CE-13022 (FS-5)
         new("Weather.GroundTemperatureC",     AttributeIds.WeatherGroundTemperatureC,     AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Weather.WeatherConditions), Unit: "°C"),
         new("Weather.LapseRateKPerKm",        AttributeIds.WeatherLapseRateKPerKm,        AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Weather.WeatherConditions), Unit: "K/km"),
         new("Weather.SeaLevelPressureHpa",    AttributeIds.WeatherSeaLevelPressureHpa,    AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Weather.WeatherConditions), Unit: "hPa"),

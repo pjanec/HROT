@@ -609,6 +609,17 @@ need no new wire; the two dashed edges are the gaps: the map does not draw a fel
 | 4 | **CE-13048** | backend | VS-4: the foliage state + season + the sight factor; the map draws bare / burnt | rails + a `front-line-terrain` row variant (a burnt tree line hides less) |
 | 5 | **CE-13061** | unreal-ig | the gateway field for foliage (a gateway design); Unreal draws bare / burnt trees, the bunker's parts (`log-earth`, the door), the authored `log` parts — and does NOT double-draw a live felled log | the Unreal level on `front-line` |
 
+**⭐ AS BUILT — CE-13060 (VS-5), ui `2026-12-22`.**
+
+| design said | built | rail (red-proved) |
+|---|---|---|
+| the table gains `boards` (wood), `branches` (dark green-brown), `log-earth` (earth) | `TerrainLayer3D.ColourOf` / `CodeOf`: boards = wood (152, 116, 72) with the wood grain (pattern 244), branches = (88, 72, 38) with the leaf pattern (242), log-earth = (112, 90, 62) with the mottled earth (243) — none the default concrete grey | `ModernFrontVisualsRail.TheEarthworkMaterials_…` (colour + code) · the frame rail reads the log-earth and branches tops off the real frame |
+| `anti-drone-net` TRANSLUCENT "through the glass layer's path" | the net's triangles are left out of the opaque mesh (`TerrainLayer3D.IsTranslucent`, also the burnt net) and drawn by the new **`NetLayer3D`** — an own pass after the terrain and the bodies, depth test on / write off, `NetColour` alpha 72 — registered beside `GlassLayer3D` in `MapInteractionPack`. It reads the net PRISMS (`TerrainWorld.Prisms`, material `anti-drone-net`), cached per world: a net is drawn once, here | the frame rail: the same view with and without the net — the pixel under it is the ground pulled ~28 % toward the net's tint (0.12 < t < 0.55); red-proved with `NetColour` opaque (t = 1) |
+| ⭐ **found, not in the design:** a dugout's `branches` roof was in NO mesh | `TerrainWorldMesh.IsVolumeEffect` (CE-1165: sight > 0, blocks no movement, catches no flyer = a gas cloud, "drawn by its own layer") also caught the foxhole's thin roof (sight 0.1) — so it was neither in the navmesh soup (intended: the boards under it stay walkable) NOR drawn: a roofed foxhole drew OPEN. `TerrainWorldMesh.IsDrawn` now also draws a prism of `DitchPresets.DugoutRoofMaterial` (`IsRoofOfBranches`); `IsSolid` / the navmesh unchanged (a cross-lane one-line edit) | the frame rail (the branches box shows; without the change it is the grass) |
+| `boards` | a slab's material (never a prism's: not in `materials.json`) — only its colour / pattern are tested (the pure rail); no frame of a board floor | — |
+| the scenario frames of `front-dugout-vs-bomber`, `front-netted-road`, `front-trench-move` and the CE-13046 / 13045 / 13048 look | ⚠ **not shot** — they need a launched editor; the rail's synthetic frame is the proof (CE-6566) | — |
+
+
 ### 14.3 As built — CE-13046: a felled trunk lies as a log; an authored log *(backend, `2026-12-18`)*
 
 **INVENTORY** *(queries run `2026-12-18`)*: `search_graph name_pattern=".*(Felled|TreeDamage|Trunk|TreeFell|Stump).*" label=Class` ⇒ 12 (`TreeDamage`, `TreeDamages`,

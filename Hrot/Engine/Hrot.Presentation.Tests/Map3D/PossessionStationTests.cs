@@ -1616,6 +1616,39 @@ public sealed partial class PossessionStationTests
         }
     }
 
+    /// <summary>
+    /// ⭐ <c>CE-13063</c> (VT-12, R-4417) — a possessed MAN sends the UP half of the climb axis (Space; Q; the pad's A): <c>Vertical</c> 1. C / Z (bound to both crouch / prone and the climb axis's negative half) send NO down — they stay
+    /// stance keys for him — and a vehicle sends none at all. 🔴 Red-proof: the man's <c>Vertical</c> back to <c>IsFlyer ? … : 0</c> ⇒ Space sends nothing, red.
+    /// </summary>
+    [Fact]
+    public void CE13063_AManOnFoot_SendsSpaceAsTheUpHalfOfTheClimb_NeverADown()
+    {
+        OperatorControlFrameEvent Frame(EntityRepository w, PossessionStation st, MapViewSwitch sw, params Raylib_cs.KeyboardKey[] held)
+        {
+            var input = new Input();
+            foreach (var k in held) input.Keys.Add((int)k);
+            st.Update(0.016f);
+            sw.Camera3D.HandleInput(input);
+            w.Bus.SwapBuffers();
+            return w.Bus.Read<OperatorControlFrameEvent>().ToArray()[^1];
+        }
+        var (w, unit, _) = World();
+        using (w)
+        {
+            w.AddComponent(unit, new PossessedBy { StationNodeId = (Fdp.Core.StationId)(0), Mode = PossessionMode.Fps, Epoch = 1 });
+            var (_, sw, _) = Map();
+            var station = new PossessionStation(sw, () => w) { OverShoulder = false };
+            station.Update(0.016f);
+            var driver = Assert.IsType<FpsCameraDriver>(sw.Camera3D.Driver);
+            Assert.Equal(ControlScheme.Person, driver.Scheme);
+            Assert.Equal(1f, Frame(w, station, sw, Raylib_cs.KeyboardKey.Space).Vertical);
+            Assert.Equal(0f, Frame(w, station, sw, Raylib_cs.KeyboardKey.C).Vertical);   // crouch is not "down"
+            Assert.Equal(0f, Frame(w, station, sw, Raylib_cs.KeyboardKey.Z).Vertical);   // nor is prone
+            Assert.Equal(0f, Frame(w, station, sw).Vertical);                            // nothing held, nothing sent
+            Assert.Null(station.ClimbHint(w));                                           // no terrain in this world: no hint
+        }
+    }
+
     /// <summary>⭐ <c>CE-1352</c> — the sim moves a possessed vehicle AFTER the map placed its camera; just before the frame is drawn the
     /// camera is put back on it, so the two are never a step apart (the stutter). Over the shoulder (the chase camera) and at the eyes.
     /// ✅ Red-proof: <c>BeforeDraw</c> emptied ⇒ the camera stays 3 m behind where it should be.</summary>

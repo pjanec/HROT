@@ -408,6 +408,28 @@ public sealed class TerrainAuthoringPickerTests : IDisposable
     /// ⭐ Gap C (mockup 3 ① ③) — a wall drawn after the panel switched it to a Wall of 3 m is BORN a Wall of 3 m (not the hedge the pick said), named Wall; a scatter's density row and seed are what the entity carries.
     /// 🔴 Mutation: <c>TerrainDrawOptions.Born</c> not writing the panel's kind (<c>f.Kind = Kind</c> removed) ⇒ the kind assertion red.
     /// </summary>
+    /// <summary>
+    /// ⭐ <c>CE-13021</c> (NR-2; NOTE_Backend_To_Ui_Netting_Form) — the Netting pick's panel: a Fence whose height row is the CANOPY (4.5 m by default, typed overrides), a Width row that WRITES THE TEMPLATE (<c>netting</c> = 7 m,
+    /// <c>netting:&lt;w&gt;</c>), and the bays the expander will build (ceil(length / 10 m), at least 1). 🔴 Red-proof: <c>SetNetWidth</c> not writing the template ⇒ the commit keeps 7 m, red.
+    /// </summary>
+    [Fact]
+    public void CE13021_TheNettingPanel_HasTheCanopyHeight_TheWidthInTheTemplate_AndTheBays()
+    {
+        var o = TerrainDrawOptions.From($"feature:{TerrainFeature.Fence}:netting:Line")!;
+        Assert.True(o.IsNetting && o.IsLine);
+        Assert.Equal(FeatureExpander.NetHeight, o.HeightShown);
+        Assert.Equal(FeatureExpander.NetWidth, o.NetWidthShown);
+        o.SetNetWidth(9f); o.Height = 5f;
+        Assert.Equal("netting:9", o.Template);
+        Assert.Equal(9f, FeatureExpander.NettingWidthOf(o.Template));   // the expander reads back what the panel wrote
+        o.SetNetWidth(7f);
+        Assert.Equal("netting", o.Template);
+        Assert.Equal(new[] { 1, 1, 1, 2, 4 }, new[] { 0f, 3f, 10f, 10.5f, 35f }.Select(TerrainDrawOptions.BaysOf).ToArray());
+        Assert.False(TerrainDrawOptions.From($"feature:{TerrainFeature.Fence}::Line")!.IsNetting);   // an ordinary fence is not
+        var plain = TerrainDrawOptions.From($"feature:{TerrainFeature.Fence}::Line")!;
+        Assert.Equal(FeatureExpander.DefaultFenceHeight, plain.HeightShown);
+    }
+
     [Fact]
     public void U7_TheDrawingPanelsChoices_AreWhatTheCommitReads_KindHeightDensitySeed()
     {
@@ -526,7 +548,7 @@ public sealed class TerrainAuthoringPickerTests : IDisposable
     {
         Assert.Equal(TerrainPickCatalog.Earthworks, TerrainPickCatalog.Groups[^1]);
         var earth = TerrainPickCatalog.FeaturePicks().Where(p => p.Group == TerrainPickCatalog.Earthworks).ToList();
-        Assert.Equal(new[] { "Level", "Raise", "Lower", "Crater", "Ditch", "Anti-tank ditch", "Berm", "Foxhole", "Dugout", "Side dugout", "Tunnel", "Vehicle tunnel", "Underground post", "Underground post (zigzag shaft)", "Bunker" }, earth.Select(p => p.Name).ToArray());   // ⭐ CE-13045 — the bunker; ⭐ CE-3601 / CE-3603 — the tunnels (lines) and the underground post (points)
+        Assert.Equal(new[] { "Level", "Raise", "Lower", "Crater", "Ditch", "Anti-tank ditch", "Berm", "Foxhole", "Dugout", "Side dugout", "Buried room", "Tunnel", "Vehicle tunnel", "Underground post", "Underground post (zigzag shaft)", "Bunker" }, earth.Select(p => p.Name).ToArray());   // ⭐ CE-13045 — the bunker; ⭐ CE-3601 / CE-3603 — the tunnels (lines) and the underground post (points)
         Assert.Equal(TerrainShape.Line, earth.Single(p => p.Name == "Tunnel").Shape);
         Assert.Equal(TerrainShape.Point, earth.Single(p => p.Name == "Underground post").Shape);
         Assert.All(earth.Take(3), p => { Assert.Null(p.Disabled); Assert.Equal(TerrainShape.Area, p.Shape); Assert.Equal(TerrainFeature.Ground, p.FeatureKind); Assert.Equal("terrain/source", p.GlyphKey); });

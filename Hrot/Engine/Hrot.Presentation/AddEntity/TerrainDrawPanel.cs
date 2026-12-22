@@ -43,6 +43,14 @@ public sealed class TerrainDrawOptions
     public bool IsLine => Kind is TerrainFeature.Wall or TerrainFeature.Fence or TerrainFeature.Hedge;
     /// <summary>⭐ CE-5012 (TE-7) — <i>Wall around a plot</i>: a wall drawn as an area, stored as a closed line (the first point repeated).</summary>
     public bool IsClosedWall => IsLine && Shape == TerrainShape.Area;
+    /// <summary>⭐ CE-13021 (NR-2) — an anti-drone NETTING line: a Fence whose template is <c>netting[:width]</c>. Its height is the CANOPY's, its width rides in the template, it is built in 10 m bays.</summary>
+    public bool IsNetting => Kind == TerrainFeature.Fence && Template.StartsWith(FeatureExpander.NettingTemplate, StringComparison.Ordinal);
+    /// <summary>The netting's width (m): the template's, else the default 7.</summary>
+    public float NetWidthShown => FeatureExpander.NettingWidthOf(Template);
+    /// <summary>⭐ CE-13021 — sets the netting's width: it IS the template (<c>netting</c> for the default, <c>netting:&lt;w&gt;</c> else) — never a second field.</summary>
+    public void SetNetWidth(float width) => Template = Math.Abs(width - FeatureExpander.NetWidth) < 0.05f ? FeatureExpander.NettingTemplate : FeatureExpander.NettingTemplate + ":" + width.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+    /// <summary>The 10 m bays a netting line of <paramref name="lengthM"/> is built in (the expander's own count: ceil(length / bay), at least 1).</summary>
+    public static int BaysOf(float lengthM) => Math.Max(1, (int)MathF.Ceiling(lengthM / FeatureExpander.NetBay - 1e-3f));
     public bool IsBridge => Kind == TerrainFeature.Bridge;
     public bool IsScatter => Kind == TerrainFeature.Scatter;
     /// <summary>⭐ CE-4592 (P-5 2b, mockup B) — a ground AREA (Level / Raise / Lower).</summary>
@@ -126,7 +134,7 @@ public sealed class TerrainDrawOptions
     public void Reroll() => Seed = TerrainBirth.NewSeed();
 
     /// <summary>The height the kind gives when none was typed (metres).</summary>
-    public float DefaultHeight => Kind switch { TerrainFeature.Wall => FeatureExpander.DefaultWallHeight, TerrainFeature.Fence => FeatureExpander.DefaultFenceHeight, TerrainFeature.Hedge => FeatureExpander.DefaultHedgeHeight, TerrainFeature.Bridge => FeatureExpander.DefaultBridgeWidth, _ => 0f };
+    public float DefaultHeight => IsNetting ? FeatureExpander.NetHeight : Kind switch { TerrainFeature.Wall => FeatureExpander.DefaultWallHeight, TerrainFeature.Fence => FeatureExpander.DefaultFenceHeight, TerrainFeature.Hedge => FeatureExpander.DefaultHedgeHeight, TerrainFeature.Bridge => FeatureExpander.DefaultBridgeWidth, _ => 0f };
     public float HeightShown => Height > 0f ? Height : DefaultHeight;
 
     /// <summary>A scatter's items per 100 m²: the chosen recipe's own density × the density row's factor.</summary>
@@ -246,6 +254,19 @@ public sealed class TerrainDrawPanel
         ImGui.SameLine(); ImGui.TextUnformatted(text); Lines.Add(text);
     }
 
+    private string _lineTailText = ""; private int _lineTailKey = -1;
+    /// <summary>The line's tail text — length, a netting's bays, <i>Enter ends</i> — rebuilt only when the line changes (0 B steady, R-2084).</summary>
+    private string TailText(IReadOnlyList<Vector2> pts, bool netting)
+    {
+        int key = ((int)Math.Round(TerrainDrawOptions.Length(pts)) * 64 + pts.Count) * 2 + (netting ? 1 : 0);
+        if (key != _lineTailKey)
+        {
+            _lineTailKey = key;
+            _lineTailText = (pts.Count > 1 ? Len(pts) + (netting ? $" · {TerrainDrawOptions.BaysOf(TerrainDrawOptions.Length(pts))} bays" : "") + " · " : "") + "Enter ends";
+        }
+        return _lineTailText;
+    }
+
     private string Len(IReadOnlyList<Vector2> pts)
     {
         int key = (int)Math.Round(TerrainDrawOptions.Length(pts)) * 64 + pts.Count;
@@ -276,14 +297,22 @@ public sealed class TerrainDrawPanel
             Rects["kind:" + name] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
         }
         // Height
-        ImGui.AlignTextToFramePadding(); ImGui.TextColored(SUB, "Height");
+        ImGui.AlignTextToFramePadding(); ImGui.TextColored(SUB, o.IsNetting ? "Canopy" : "Height");   // ⭐ CE-13021 — a netting's height is its canopy's
         ImGui.SameLine(x0); ImGui.SetNextItemWidth(60f * s);
         float h = o.HeightShown;
         if (ImGui.InputFloat("##height", ref h, 0f, 0f, "%.1f m") && h > 0f && h < 50f) o.Height = h;
         Rects["height"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
         ImGui.SameLine(x0 + 70f * s); ImGui.AlignTextToFramePadding();
-        string tail = (pts.Count > 1 ? Len(pts) + " · " : "") + "Enter ends";
+        string tail = TailText(pts, o.IsNetting);
         ImGui.TextColored(NOTE, tail); Lines.Add(tail);
+        if (o.IsNetting)   // ⭐ CE-13021 — the Width row writes the template
+        {
+            ImGui.AlignTextToFramePadding(); ImGui.TextColored(SUB, "Width");
+            ImGui.SameLine(x0); ImGui.SetNextItemWidth(60f * s);
+            float nw = o.NetWidthShown;
+            if (ImGui.InputFloat("##netwidth", ref nw, 0f, 0f, "%.1f m") && nw > 1f && nw < 50f) o.SetNetWidth(nw);
+            Rects["netwidth"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        }
         // ⭐ CE-5009 (TE-6) — Snap: on by default; the road offset beside it (a closed wall round a plot does not snap, so it has neither)
         if (!o.IsClosedWall)
         {

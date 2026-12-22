@@ -321,6 +321,8 @@ public static class AttributeReaders
         Trait(AttributeIds.TemperamentNerve, TemperamentOf.Nerve);
         Trait(AttributeIds.TemperamentResolve, TemperamentOf.Resolve);
 
+        D<Fdp.Toolkit.Motion.FibreOpticShare>(AttributeIds.WorldFibreOpticShare, static c => c.Share);   // ⭐ CE-13022 (FS-5) — absent reads nothing (the form shows the default 1 itself)
+
         // ── the weather scalars ──
         D<Fdp.Toolkit.Weather.WeatherConditions>(AttributeIds.WeatherGroundTemperatureC, static c => c.GroundTemperatureC);
         D<Fdp.Toolkit.Weather.WeatherConditions>(AttributeIds.WeatherLapseRateKPerKm, static c => c.LapseRateKPerKm);

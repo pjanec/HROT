@@ -62,7 +62,7 @@ namespace Hrot.AI.Behaviors.Devices.DroneStation
         /// <summary>The heading tape: degrees either side, canvas px per degree (mockup px × K).</summary>
         public const float TapeHalfDeg = 60f, TapePxPerDeg = 2.1f;
 
-        private static readonly HudText Armed = new("ARMED"), Disarmed = new("DISARMED"), AltLabel = new("ALT"), SpdLabel = new("SPD"), Cam = new("CAM"),
+        private static readonly HudText Armed = new("ARMED"), Disarmed = new("DISARMED"), AltLabel = new("ALT"), UgvLabel = new("UGV"), SpdLabel = new("SPD"), Cam = new("CAM"),
             LinkLostText = new("LINK LOST"), JammedText = new("JAMMED"), OutOfRange = new("OUT OF RANGE"), NoDrone = new("NO DRONE"),
             BatteryLowText = new("BATTERY LOW — RETURN HOME"), BatteryEmptyText = new("BATTERY EMPTY"), QueuedText = new("queued"),
             ReturnHomeStep = new("return home"), LandStep = new("land"), FailsafeLanding = new("FAILSAFE: landing"), FailsafeHoverDone = new("FAILSAFE: hover"),
@@ -120,6 +120,8 @@ namespace Hrot.AI.Behaviors.Devices.DroneStation
         public struct Telemetry
         {
             public bool HasDrone, Lost, Jammed, HasBattery;
+            /// <summary>⭐ CE-13072 (Combat_Ugv UG-5) — the controlled machine is a GROUND robot (class <c>Ugv</c>): the readout row says so and drops the altitude (a robot has none).</summary>
+            public bool Ground;
             public float Quality, Battery01, AltM, SpeedMps, HomeM, HeadingDeg;
             public PilotPhase Phase;
             /// <summary>⭐ CE-2509 — the telemetry's GPS status and the airframe's warnings (<see cref="DroneLink"/>).</summary>
@@ -142,6 +144,7 @@ namespace Hrot.AI.Behaviors.Devices.DroneStation
             var drone = st.Drone;
             if (drone.IsNull || !w.IsAlive(drone)) return t;
             t.HasDrone = true;
+            t.Ground = IsGroundRobot(w, drone);
             var link = RemoteLinks.Read(w, drone);
             var radio = Fdp.Toolkit.Motion.RadioLinks.Read(w, drone);   // ⭐ CE-13077 — the radio is the motion node's model
             t.Lost = radio.Lost != 0; t.Jammed = radio.Jammed != 0; t.Quality = radio.Quality; t.Phase = link.Phase;
@@ -179,6 +182,16 @@ namespace Hrot.AI.Behaviors.Devices.DroneStation
             if (Fdp.Toolkit.Replication.Attributes.FormAttributes.TimeAdvances(w) && Fdp.Toolkit.Replication.ReplicatedMotion.Of(w, drone, out _, out var v))
                 t.SpeedMps = v.Length();
             return t;
+        }
+
+        /// <summary>⭐ CE-13072 (UG-5) — is <paramref name="machine"/> a ground robot: its DIS type's class chain names <c>Ugv</c> (the ONE class table the 3-D family and the behaviours read).</summary>
+        public static bool IsGroundRobot(EntityRepository w, Entity machine)
+        {
+            if (!w.IsComponentTypeRegistered<Fdp.Toolkit.Replication.Components.TkbIdentity>() || !w.HasComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>(machine)
+                || !w.HasSingletonManaged<Fdp.Interfaces.ITkbDatabase>()) return false;
+            long type = w.GetComponentRO<Fdp.Toolkit.Replication.Components.TkbIdentity>(machine).TkbType;
+            return w.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>() is { } db && db.TryGetByType(type, out var t) && t != null
+                && Hrot.Core.Tkb.EntityClassTable.Default.ChainContains(t.DisType, "Ugv");
         }
 
         // ── the held readouts (the last values the link carried) and the number texts, kept until they change ─────────────────────────
@@ -221,7 +234,7 @@ namespace Hrot.AI.Behaviors.Devices.DroneStation
             LinkBars(draw, in t);
             if (!t.Lost) Gps(draw, in t);   // ⭐ CE-2509 — the GPS status (the link's telemetry: unknown while it is lost)
             var readout = t.Lost ? Label : White;
-            Readouts(draw, alt, spd, home, readout);
+            Readouts(draw, alt, spd, home, readout, t.Ground);
 
             if (t.Lost) { LinkLost(draw, in t); return; }   // the gimbal, the centre and the commands are hidden while the link is lost
 
@@ -442,11 +455,16 @@ namespace Hrot.AI.Behaviors.Devices.DroneStation
         }
 
         /// <summary>ALT · SPD · ⌂ distance home, bottom-centre (baseline 340).</summary>
-        private void Readouts(IDebugDrawBuilder draw, float alt, float spd, float home, Rgba32 c)
+        private void Readouts(IDebugDrawBuilder draw, float alt, float spd, float home, Rgba32 c, bool ground = false)
         {
             const float cx = MockupWidth / 2f, yb = MockupHeight - 20;
-            draw.EmitRaw(ViewCanvas.Text((cx - 150) * K, yb * K, AltLabel, Label, 10.5f * K, L, ViewCanvasAlign.Right));
-            draw.EmitRaw(ViewCanvas.Text((cx - 145) * K, yb * K, Text(ref _alt, (int)MathF.Round(alt), " m"), c, 15 * K, L, style: GizmoTextStyle.HaloBold));
+            if (ground)   // ⭐ CE-13072 — a robot has no altitude: the slot names the machine instead
+                draw.EmitRaw(ViewCanvas.Text((cx - 145) * K, yb * K, UgvLabel, c, 15 * K, L, style: GizmoTextStyle.HaloBold));
+            else
+            {
+                draw.EmitRaw(ViewCanvas.Text((cx - 150) * K, yb * K, AltLabel, Label, 10.5f * K, L, ViewCanvasAlign.Right));
+                draw.EmitRaw(ViewCanvas.Text((cx - 145) * K, yb * K, Text(ref _alt, (int)MathF.Round(alt), " m"), c, 15 * K, L, style: GizmoTextStyle.HaloBold));
+            }
             draw.EmitRaw(ViewCanvas.Text((cx - 20) * K, yb * K, SpdLabel, Label, 10.5f * K, L, ViewCanvasAlign.Right));
             draw.EmitRaw(ViewCanvas.Text((cx - 15) * K, yb * K, Speed(ref _spd, spd), c, 15 * K, L, style: GizmoTextStyle.HaloBold));
             HouseGlyph(draw, cx + 98, yb - 13, 13, Label);
