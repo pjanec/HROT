@@ -73,19 +73,26 @@ namespace Fdp.Toolkit.Behavior
 
         /// <summary>Beyond the lip, where a man steps off (m).</summary>
         public const float StepOffM = 0.6f;
+        /// <summary>⭐ CE-3792 — how far beyond the ramp's edge (its half-width from the lane's centre line) a man stands clear of the vehicles' exit lane (m).</summary>
+        public const float ClearOfLaneM = 1.0f;
+        /// <summary>⭐ CE-3792 — each further pair of men leaving stands this much further out (m), so they never stack.</summary>
+        public const float RowM = 0.8f;
 
         /// <summary>
         /// ⭐ <c>CE-3746</c> — where a man leaving over <paramref name="ramp"/> stands, in the VEHICLE's frame: the lip of the lowered ramp (the hinge turned
         /// <see cref="OpeningDto.DownDegrees"/> outward — the way it opens, <see cref="OpeningDto.FacingDegrees"/> — from up) and <see cref="StepOffM"/> on, spread across its width by <paramref name="index"/> of
         /// <paramref name="count"/> (men leaving together do not stack), at the lip's height.
+        /// ⭐⭐ <c>CE-3792</c> (🔒 user `2026-12-22`: <i>"agreed with the side step"</i>) — CLEAR OF THE EXIT LANE: he stands BESIDE the ramp's lane, never in it — alternate men to
+        /// either side, <see cref="ClearOfLaneM"/> beyond the ramp's half-width, each pair a <see cref="RowM"/> further out — the way men leave a landing craft. 📐 Measured: set down in
+        /// the lane he stayed there and a jeep driving off behind him stalled for good (<c>nv-landing-craft-jeep</c>, CE-3785's opt-in).
         /// </summary>
         public static System.Numerics.Vector3 RampFootLocal(OpeningDto ramp, int index, int count)
         {
             float a = ramp.DownDegrees * (MathF.PI / 180f);
             float dirX = MathF.Sin(a), dirZ = MathF.Cos(a);
-            float reach = ramp.LengthM * dirX + StepOffM;
-            int lanes = Math.Max(1, Math.Min(3, count));
-            float lane = lanes == 1 ? 0f : ((index % lanes) / (float)(lanes - 1) - 0.5f) * ramp.WidthM * 0.6f;
+            int row = Math.Max(0, index) / 2;
+            float reach = ramp.LengthM * dirX + StepOffM + row * RowM;
+            float lane = (index % 2 == 0 ? 1f : -1f) * (ramp.WidthM * 0.5f + ClearOfLaneM);   // beside the lane, alternate sides
             float facing = ramp.FacingDegrees * (MathF.PI / 180f);   // ⭐ CE-3785 — out the way it opens, lanes across it
             float ox = MathF.Cos(facing), oy = MathF.Sin(facing);
             return new System.Numerics.Vector3(ramp.HingeX + reach * ox - lane * oy, ramp.HingeY + reach * oy + lane * ox, ramp.HingeZ + ramp.LengthM * dirZ);
