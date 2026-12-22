@@ -171,11 +171,18 @@ namespace Fdp.Toolkit.Vis3D
             out Vector3[] positions, out Vector3[] normals, out Color[] colors)
         {
             int tris = indices.Length / 3;
-            positions = new Vector3[tris * 3];
-            normals = new Vector3[tris * 3];
-            colors = new Color[tris * 3];
+            // ⭐ CE-13060 (VS-5) — the anti-drone net is TRANSLUCENT: it is not in the opaque mesh (a box over the road hid it); the net layer draws it
+            int kept = tris;
+            if (materials != null)
+                for (int t = 0; t < tris; t++)
+                    if (t < materials.Length && IsTranslucent(materials[t])) kept--;
+            positions = new Vector3[kept * 3];
+            normals = new Vector3[kept * 3];
+            colors = new Color[kept * 3];
+            int o = 0;
             for (int t = 0; t < tris; t++)
             {
+                if (materials != null && t < materials.Length && IsTranslucent(materials[t])) continue;
                 var a = HrotToRaylib.Position(verts[indices[3 * t]]);
                 var b = HrotToRaylib.Position(verts[indices[3 * t + 1]]);
                 var c = HrotToRaylib.Position(verts[indices[3 * t + 2]]);
@@ -186,11 +193,16 @@ namespace Fdp.Toolkit.Vis3D
                 string? material = materials != null && t < materials.Length ? materials[t] : null;
                 var colour = ColourOf(kind, material);
                 colour.A = MaterialCode(kind, material);   // ⭐ CE-1333 — the shader's pattern, carried in the alpha (the terrain draws opaque)
-                positions[3 * t] = a; positions[3 * t + 1] = b; positions[3 * t + 2] = c;
-                normals[3 * t] = normals[3 * t + 1] = normals[3 * t + 2] = n;
-                colors[3 * t] = colors[3 * t + 1] = colors[3 * t + 2] = colour;
+                positions[3 * o] = a; positions[3 * o + 1] = b; positions[3 * o + 2] = c;
+                normals[3 * o] = normals[3 * o + 1] = normals[3 * o + 2] = n;
+                colors[3 * o] = colors[3 * o + 1] = colors[3 * o + 2] = colour;
+                o++;
             }
         }
+
+        /// <summary>⭐ CE-13060 (VS-5) — a material the opaque mesh leaves out because a translucent pass draws it (the anti-drone net, also burnt).</summary>
+        public static bool IsTranslucent(string? material)
+            => material != null && (Burnt(material, out var unburnt, out _) ? unburnt : material) == Fdp.Toolkit.Terrain.FeatureExpander.NetMaterial;
 
         public static Color ColourOf(TerrainSurfaceKind kind) => kind switch
         {
@@ -235,6 +247,10 @@ namespace Fdp.Toolkit.Vis3D
                 "hedge" => new Color(56, 94, 46, 255),
                 "sandbags" => new Color(182, 162, 112, 255),
                 "earth-berm" => new Color(128, 108, 78, 255),
+                // ⭐ CE-13060 (docs/designs/modern-front/DESIGN_Trench_Fighting.md §14 VS-5) — the earthworks: board floors, a dugout's thin roof, a log-and-earth roof (the net is drawn by NetLayer3D, not here)
+                "boards" => new Color(152, 116, 72, 255),
+                "branches" => new Color(88, 72, 38, 255),   // dark green-brown: cut branches, olive going brown
+                "log-earth" => new Color(112, 90, 62, 255),
                 "car-body" => new Color(92, 98, 112, 255),
                 // ⭐ CE-4377 (§6ai T-4) — the drawn trees: bark, two crown greens, the far canopy
                 "tree-trunk" => new Color(96, 72, 52, 255),
@@ -282,10 +298,10 @@ namespace Fdp.Toolkit.Vis3D
             null or "concrete" => 247,
             "brick" => 248,
             "sandbags" => 246,
-            "fence-wood" or "door-wood" or "tree-trunk" => 244,
+            "fence-wood" or "door-wood" or "tree-trunk" or "boards" => 244,   // ⭐ CE-13060 — boards: the wood grain
             "tree-crown" or "tree-crown-dark" or "canopy" => 242,   // ⭐ CE-4377 — the leaf pattern (the hedge's)
-            "earth-berm" or "rubble" or "scorch" or "scorch-light" => 243,   // ⭐ CE-4392 — rubble: the mottled earth
-            "hedge" => 242,
+            "earth-berm" or "rubble" or "scorch" or "scorch-light" or "log-earth" => 243,   // ⭐ CE-13060 — log-earth: the mottled earth   // ⭐ CE-4392 — rubble: the mottled earth
+            "hedge" or "branches" => 242,   // ⭐ CE-13060 — a dugout's branch roof: the leaf pattern
             // ⭐ CE-1985 (DESIGN_Sensor_View §5c) — codes below 239.5 draw no pattern (LitShader.materialDetail), so these change nothing in the
             //   normal view; they let the THERMAL pass tell the classes apart (⛔ every one of them, and water, shared 255)
             "apron" => 239,                                                                                       // asphalt
