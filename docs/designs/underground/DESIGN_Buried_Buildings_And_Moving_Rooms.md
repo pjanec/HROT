@@ -707,6 +707,36 @@ classDiagram
 | proof | `FrameReaderTests.CE3621_TheC130Hold_…` — the decks, the stairs, the ramp door, a path from the ramp end up to the flight deck on its mesh, a solid shell, the ramp opening the rear (red-proved: no `pathsAboard`) |
 | ② "not drawn by the terrain mesh" | by construction: a frame's pieces live only in its local world (`FramePieces.Local`), never in the world the terrain mesh is built from |
 
+### 7.4d E6 — the small ship's decks *(`CE-3624`, `2026-12-22`; ✅ BUILT; re-scoped: the ship sails on terrain's navigation, not a path track)*
+
+```mermaid
+graph TD
+    C[TKB 132 Ship_Small<br/>Gen.DeckLayout small-ship-decks] --> F[FramedBuilding on the ship<br/>pathsAboard]
+    N[NavalPlanner + NavalMotionModel<br/>terrain, existing] --> C
+    M[MoveToLocation with on = the ship<br/>CE-16000, existing] --> P[the frame's navmesh<br/>deck - door - stair - cabin]
+    F --> P
+```
+
+| | as built (ship's frame: x forward, y left, z up; origin amidships at the water line) |
+|---|---|
+| hull | tapered bow: x −30 … +18 full 9.5 m, to 1.6 m at x +30; hull walls merged |
+| cabin | x −4 … +4, full beam, floor **0.3**, headroom 2.4 m, plain bulkheads at both ends |
+| weather deck | **2.7**, gunwale 1.0 m |
+| companionway | stair x −2 → +2 on the centre line, 1.0 wide, rising from the cabin floor to the deck; the deck is open over it |
+| deckhouse | x −2.6 … +3.4, y ±1.2, 2.3 m high; one 1.0 m door in its forward wall, **authored shut** (the walker opens it, `CE-3796`) |
+| proof | `FrameReaderTests.CE3624_*` (red without the stair) · scenario `nv-ship-decks`: three sailors walk from the foredeck into the cabin by t ≈ 24 s while the ship sails |
+
+**AS BUILT — a man opens a vehicle's own shut door** *(`CE-3796`, `2026-12-22`; ⛔ SUPERSEDES the interim "authored open")*. 📐 Before, `DoorPassageSystem`
+read only the terrain's doors: men stopped before a shut frame door for good.
+
+| | |
+|---|---|
+| one rule, two door sets | `DoorSpace` (`CarKinem/Systems/DoorSpace.cs`) says whose doors a path goes through: the terrain's, or — a path on a moving building — the building's own (`Pieces.Local.Doors`) with the path and the man in the BUILDING's coordinates (the pool's frame-local points: no pose error at any speed) |
+| the door | the frame's ordinary door entity, found by `FrameDoors.Find(repo, frame id, index)` (no key string built); opened, held, turns and time-out as a terrain door. `DoorPassage.FrameId` tells the two apart |
+| the walk | the door funnel (`CarKinematicsSystem.TryDoorFunnel`) reads the same `DoorSpace` |
+| not covered | a door that IS a vehicle opening (a bus's) stays the arbiter's; a straight leg boarding from outside the template carries no door mark, so it opens nothing |
+| proof | `DoorPassageSystemTests.CE3796_*` (ship still, and turned 90° sailing 8 m/s; 0 B in a steady frame; red with frame doors unread) · `nv-ship-decks`, `gb-deck-walk`, `bus-ride`, `mb-c130-board` pass |
+
 ### 7.5 Doors and openings
 
 | | rule |
@@ -949,6 +979,19 @@ itself be `Aboard` another frame (a train car in a tunnel is NOT aboard anything
 | a jeep in an aircraft, a lift cabin in a ship, a plane on a carrier's deck | the inner frame is `Aboard` the outer one; a man in it is `Aboard` the inner one |
 | the carry | `CarrySystem` (§7.3) runs **by depth**: frames aboard nothing first, then what stands in them, then what stands in those (each pass per-entity, writing only itself). A man in a jeep in an aircraft is placed after the jeep, the jeep after the aircraft. Depth capped (4) — a deeper chain is refused at boarding |
 | sight and fire | a ray is tested against every frame whose box it crosses, in any order: the walls of the car, of the tunnel and of the world all block |
+
+**AS BUILT — the cap at boarding** *(`CE-3623` ②, `2026-12-22`)*. The rule: a body may board a carrier while it would have at most **4 carriers**
+(`Riding.MaxDepth`, the one constant — `CarrySystem.MaxDepth` refers to it): `Riding.CarrierDepth` (the carrier and every carrier above it, seats or
+`Aboard`) ≤ 4, `Riding.MayBoard`. Two doors into a carrier, both closed:
+
+| way aboard | refusal |
+|---|---|
+| a SEAT (`Embarkation.TryEmbark` / `TryEmbarkAt` / `CanEmbark`) | `EmbarkResult.TooDeep` (appended); the use menu and the forms show it as not possible |
+| a STEP onto a deck (`CarKinematicsSystem.FinishMove`) | held like a closed barrier; a body already aboard it is never thrown off. The carrier chain is read from the tick-start view (`Aboard` declared) |
+
+Each refusal is logged once per body and carrier (`[Boarding] refused: … would nest 5 deep (max 4)`). Rails `FrameRiderTests.CE3623_*`,
+`EmbarkationTests.CE3623_*` (red with `MayBoard` always true). ⚠ Only the chain ABOVE the carrier counts: a jeep with men in it boarding at depth 4
+still takes its men to 5 (the carry places them at the cap). Part ① (a jeep in a flying transport) is aero's `CE-13162`.
 
 ```mermaid
 graph TD
