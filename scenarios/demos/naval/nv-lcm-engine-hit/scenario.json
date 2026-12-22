@@ -1,0 +1,74 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "coast",
+  "description": "What: A landing craft (LCM) lies moored at (300, 650) on coast's sea, bow east, its engine house aft (x 292..295.4). A technical with a 12.7 mm heavy machine gun on the shore 250 m north (293.6, 900) is ordered at 3 s to fire 8 rounds at the engine house (293.6, 650, 0.9): they cross the house's north side - the hull. Judge: (F1) it fires; (F2) the ENGINE is struck through the house's side - a round past the hull goes on to the part boxes inside, weakened by the plate - until the Engine zone is past its Mobility threshold (PartDamage.Levels.5 at 48: the craft can no longer move). (R1) it still floats (Health above 0, its catalog 1000). Fail: the engine is never struck (a round stops at 'the craft was hit' as one point) or the craft sinks. CE-3751 (Vehicles_With_Decks \u00a73d, damage inside to the parts)."
+ },
+ "entities": {
+  "fe375101-0000-4000-8000-000000000700": {
+   "SimTransform": {
+    "Position": [
+     300,
+     650,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 126
+   },
+   "EntityInfo": {
+    "Name": "Blue Landing craft",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 1000,
+    "Max": 1000
+   }
+  },
+  "fe375101-0000-4000-8000-000000000701": {
+   "SimTransform": {
+    "Position": [
+     293.6,
+     900,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.70710678,
+     0.70710678
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 104
+   },
+   "EntityInfo": {
+    "Name": "Gunner",
+    "ForceId": "Hostile"
+   },
+   "Health": {
+    "Current": 100000,
+    "Max": 100000
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Sop": {
+    "Name": "InertSop",
+    "Params": {},
+    "Origin": "Superior"
+   }
+  }
+ }
+}

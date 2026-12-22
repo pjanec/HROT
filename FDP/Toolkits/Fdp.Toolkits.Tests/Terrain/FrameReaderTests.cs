@@ -141,6 +141,10 @@ namespace Fdp.Toolkit.Terrain.Tests
                 new() { Id = 0, Kind = Fdp.Toolkit.Tkb.Domain.OpeningKind.Ramp, Roles = new() { Fdp.Toolkit.Behavior.Components.SeatRole.Passenger }, OpenSeconds = 8f,
                         HingeX = 7.54f, HingeZ = 0.27f, LengthM = 2.6f, WidthM = 3.4f, DownDegrees = 95f } } });
             lcm.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.CombatPlatformDefDto { ArmorFront = 10f, ArmorSide = 8f, ArmorRear = 6f, MaxHealth = 800f });   // ⭐ CE-3750 — the hull's TKB armour
+            lcm.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.BodyGeometryDto   // ⭐ CE-3751 — the catalog's Hull(16.1, 4.9, 1.45, 3.6): the water line is its ground (the kit's keel 1.45 m below)
+            {
+                ReferencePoint = Fdp.Toolkit.Tkb.Domain.ReferencePointKind.GroundCentre, Length = 16.1f, Width = 4.9f, Height = 5.05f, BodyCentreZ = (3.6f - 1.45f) * 0.5f,
+            });
             db.Register(lcm);
             repo.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
             repo.SetSingletonUnmanaged(new GlobalTime { TotalTime = 10.0 });
@@ -634,6 +638,81 @@ namespace Fdp.Toolkit.Terrain.Tests
             var panels = new System.Collections.Generic.List<string>();
             for (int i = 0; i < rec.Count; i++) { var b = rec.Get(i); panels.Add($"{b.Panel}:{b.From:0.0}-{b.To:0.0}x{b.Bottom:0.0}-{b.Top:0.0}"); }
             Assert.True(t.SegmentBlocked(new Vector3(102f, 52.5f, 1.0f), new Vector3(102f, 60f, 1.0f), view), "the frame's NORTH wall (unbreached) still blocks; breaches " + string.Join(",", panels));
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3751</c> slice 2 (Vehicles_With_Decks §3d ①) — A ROUND PAST THE SHELL strikes the parts inside: a 30 mm round from astern through the landing craft's engine house
+        /// (its aft wall is the hull: the hull hit) goes on and meets the ENGINE box — a part hit on the Engine (the zone that is Mobility) with LESS penetration than it arrived with
+        /// (the plate took its share), on the face it entered; the hull's own boxes are never struck again (the hull hit is that). 🔴 Red-proofs: the inner carry skipped (the round as
+        /// it arrived) ⇒ the weakened row; the hull filter dropped ⇒ hull boxes struck too.
+        /// </summary>
+        [Fact]
+        public void CE3751_ARoundPastTheShell_StrikesTheEngineBehindIt_Weakened()
+        {
+            var (repo, t, doors) = Craft(Fdp.Toolkit.Behavior.Components.OpeningState.Closed, 0);
+            using var _r = repo;
+            repo.RegisterEvent<Fdp.Toolkit.Combat.Contracts.DetonationNotification>();
+            var world = new TerrainWorldQuery(t, doors);
+            var from = new Vector3(-20f, 0f, 1.0f); var to = new Vector3(-6.0f, 0f, 1.0f);   // from astern, 1 m above the water line
+            var bodies = new List<Fdp.Toolkit.Combat.BodyHit>();
+            float damage = 60f, penetration = 30f;
+            Fdp.Toolkit.Combat.TerrainPenetration.Carry(world, from, to, ref damage, ref penetration, out _, null, null, null, bodies);
+            var h = Assert.Single(bodies);   // the engine house's aft wall: the hull hit
+            Assert.InRange(h.At.X, -8.2f, -7.9f);
+            using (var cmd = new EntityCommandBuffer())
+            {
+                Fdp.Toolkit.Combat.Systems.BallisticsSystem.StrikeInnerParts(repo, cmd, world, in h, to - from, Entity.Null, new Fdp.Toolkit.Combat.Components.BallisticProjectile { Ammo = 7 });
+                cmd.Playback(repo);
+            }
+            repo.Bus.SwapBuffers();
+            var parts = repo.Bus.Read<Fdp.Toolkit.Combat.Contracts.DetonationNotification>().ToArray();
+            var engine = Assert.Single(parts, d => d.HasBodyPart == 1 && d.BodyPart == Fdp.Toolkit.Physics.BodyParts.VehiclePart.Engine);
+            Assert.True(engine.Penetration < h.Penetration, $"the engine is struck weakened: {engine.Penetration} after the plate, {h.Penetration} on it");
+            Assert.InRange(engine.HitX, -7.7f, -5.1f);   // the engine box, inside the house
+            Assert.DoesNotContain(parts, d => d.BodyPart == Fdp.Toolkit.Physics.BodyParts.VehiclePart.Hull);
+            Assert.Equal((byte)Fdp.Toolkit.Combat.Facing.Rear, engine.Face);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3751</c> slice 2 (§3d ②) — A BURST'S FRAGMENTS REACH AN INNER PART ONLY WHERE NOTHING SHIELDS IT: a hand grenade (M67) bursting INSIDE the landing craft's engine house puts an
+        /// ENGINE share on the Engine part; the same grenade bursting in the WELL, behind the house's steel bulkhead, puts none there (the hull takes it all, the same total). 🔴 Red-proofs: the
+        /// split not tracing (every inner part reached) ⇒ the well burst damages the engine; no split at all ⇒ the house burst has no engine row. (The hull is unarmoured here: CE-3789.)
+        /// </summary>
+        [Fact]
+        public void CE3751_ABurstReachesTheEngine_OnlyWhereTheBulkheadDoesNotShieldIt()
+        {
+            float EngineDamageFrom(Vector3 burst)
+            {
+                var (repo, t, doors) = Craft(Fdp.Toolkit.Behavior.Components.OpeningState.Closed, 0, groundZ: -30f);
+                using var _r = repo;
+                repo.RegisterComponent<Fdp.Toolkit.Combat.Components.Health>(); repo.RegisterComponent<Fdp.Toolkit.Physics.Components.PhysicsCollider>();
+                repo.RegisterComponent<Hrot.MuscleCharacter.Animation.Components.StanceIntent>();
+                repo.RegisterComponent<BuildingDamage>(); repo.RegisterComponent<GroundDamage>(); repo.RegisterComponent<TreeDamage>();
+                repo.RegisterEvent<Fdp.Toolkit.Combat.Contracts.DetonationNotification>(); repo.RegisterEvent<Fdp.Toolkit.Combat.Events.DamageAssessedEvent>(); repo.RegisterEvent<DoorCommandEvent>();
+                repo.RegisterEvent<BuildingDamageEvent>(); repo.RegisterEvent<CraterEvent>(); repo.RegisterEvent<TreeFellEvent>();
+                var db = (Fdp.Toolkit.Tkb.TkbDatabase)repo.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>();
+                db.Register(new Fdp.Interfaces.TkbTemplate("M67 grenade", 6105) { DisType = new DISEntityType { Kind = 2 } });
+                // ⚠ an unarmoured hull here: a burst INSIDE a vehicle still meets its OUTSIDE armour (CE-3789) — this rail isolates the split and the bulkhead
+                db.TryGetByType(126, out var lcmType);
+                lcmType!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.CombatPlatformDefDto { MaxHealth = 800f });
+                Entity craft = Entity.Null;
+                foreach (var c in repo.Query().With<FramedBuilding>().Build()) craft = c;
+                repo.AddComponent(craft, new Fdp.Toolkit.Combat.Components.Health { Current = 100000f, Max = 100000f });
+                repo.AddComponent(craft, new Fdp.Toolkit.Physics.Components.PhysicsCollider { Radius = 8f, Height = 5f });   // a hull, as the catalog's LCM has
+                repo.Bus.Publish(new Fdp.Toolkit.Combat.Contracts.DetonationNotification { Target = Entity.Null, HitX = burst.X, HitY = burst.Y, HitZ = burst.Z, Ammo = 6105 });
+                repo.Bus.SwapBuffers(); new Fdp.Toolkit.Combat.Systems.AreaEffectSystem().Execute(repo, 0.016f); repo.Bus.SwapBuffers();
+                float engine = 0f, all = 0f;
+                foreach (var d in repo.Bus.Read<Fdp.Toolkit.Combat.Events.DamageAssessedEvent>())
+                {
+                    if (d.HitEntity != craft) continue;
+                    all += d.TotalDamage;
+                    if (d.HasBodyPart == 1 && d.BodyPart == Fdp.Toolkit.Physics.BodyParts.VehiclePart.Engine) engine += d.TotalDamage;
+                }
+                Assert.True(all > 0f, $"the burst at {burst} reaches the craft");
+                return engine;
+            }
+            Assert.True(EngineDamageFrom(new Vector3(-7.5f, 1.6f, 1.0f)) > 0f, "a burst inside the engine house reaches the engine");
+            Assert.Equal(0f, EngineDamageFrom(new Vector3(-2.5f, 0f, 1.0f)));   // in the well: the bulkhead shields it
         }
 }
 }
