@@ -11,8 +11,8 @@ related-designs:
 
 ## 1. Now
 
-Item 4 (the re-runs) is run and reported below; `front-jammer-burst` waits on a decision (§2). Lanes merged `2026-12-22`: coordinator, backend, ui, terrain, aero, unreal-ig (behaviors already in; convoy skipped — last commit `2026-11-17`, no shared history in this shallow clone). Items 1–3 (19 new scenarios) are **not started**: the session's safety classifier stopped the work on the
-strike scenarios (item 1); who authors them is with the user. No engine code changed; no ids allocated.
+Item 4 (the re-runs) is run and reported below; `front-jammer-burst` now passes (§2). Lanes merged `2026-12-22`: coordinator, backend, ui, terrain, aero, unreal-ig (behaviors already in; convoy skipped — last commit `2026-11-17`, no shared history in this shallow clone). Items 1–3 (19 new scenarios) are **not started**: the session's safety classifier stopped the work on the
+strike scenarios (item 1); who authors them is with the user. Engine code changed: `UseJammer`, `AirThreat.FpvClosing` (R-15000, the one id allocated).
 
 ## 2. Item 4 — the re-runs (HEAD `b9f02e8f`, coordinator `7991a072`; editor tier, headless, each in a fresh process)
 
@@ -39,9 +39,11 @@ The jammer now leads the 25 m line by 0.5 s (was 1.25 s behind) — not enough.
 | 41.0 | burst |
 
 ⇒ **identification is no longer what is late; the attack rule is.** `AirThreat.AttackingMe` needs the FPV's line of flight to pass within 10 m of him
-(`FpvMissMetres`); one that flies in level at 60 m meets that only as it noses down, 4 s after it entered the bubble. ⏸ **Needs a decision** (it changes the
-approved TF-6 rule): the jammer alone switches on for an IDENTIFIED FPV within 150 m and closing, whatever its line. ⛔ Not the shared `AttackingMe`: the
-fire gate reads it too. ⚠ `RadioLink.Jammed` was never seen set; this drone names no station, so whether it can be is not checked.
+(`FpvMissMetres`); one that flies in level at 60 m meets that only as it noses down, 4 s after it entered the bubble. ✅ **DECIDED `2026-12-22` (R-15000: *"Switch on at 150 m"*) and built:** the jammer alone switches on for an IDENTIFIED FPV within 150 m and closing, whatever its line. ⛔ Not the shared `AttackingMe`: the
+fire gate reads it too. `RadioLink.Jammed` is never set here because the drone names no station; its attack asks
+the jammer's bubble itself.
+
+⭐ **With R-15000: PASS 5 / 5** — on at 35.5 s · the FPV never within 25 m · its burst short of him at 38.5 s · off at 55.5 s.
 
 ⚠ The set was started twice by mistake and both runs wrote to one folder; the times above are from the reports as read after the first finished.
 
@@ -50,4 +52,6 @@ fire gate reads it too. ⚠ `RadioLink.Jammed` was never seen set; this drone na
 | gate | result |
 |---|---|
 | `dotnet build Hrot/Runner/Hrot.ClusterRunner` | ✅ |
-| `python3 scripts/rulings-check.py` | ✅ 858 / 858; `tracker-counts.py --check` OK. No rail run — no code changed |
+| `python3 scripts/rulings-check.py` | ✅ 858 / 858; `tracker-counts.py --check` OK. |
+| `Hrot.SimHost.Tests` `AirDefenceNodesTests` + `ShelterFromAir*` (`HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1`; test project built first) | ✅ 28 / 28 / 0 skipped; the new level-flight step needs the new rule (it asserts `AttackingMe` false and the jammer on) — not run against the old code |
+| ⏭ `stepped-hash.py --threads 1,4,8` | not run |

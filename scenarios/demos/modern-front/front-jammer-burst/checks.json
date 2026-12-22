@@ -22,7 +22,7 @@
    "before": 30
   },
   {
-   "name": "(1) he switches his jammer ON when the FPV dives at him",
+   "name": "(1) he switches his jammer ON when the FPV closes inside 150 m (R-15000)",
    "on": "field",
    "who": "Hand jammer",
    "path": "RadarEmission.Mode",

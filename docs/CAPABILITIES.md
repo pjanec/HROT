@@ -355,6 +355,8 @@ little a soldier shows. Every bullet below runs on all nodes and reaches the ima
   drives on; a burst tears its bay, so the next drone goes through. ▶ `front-netted-road` ✅ (4 / 4)
 - **Fibre against the jammer:** a scenario sets the share of fibre-optic drones; a radio drone dies in an enemy jammer's bubble, a fibre drone
   flies on. ▶ `front-fibre-vs-jammer` ✅ (3 / 3) · `front-radio-vs-jammer` ✅ (3 / 3)
+- **The hand jammer:** a soldier carrying one switches it on when an attack drone he has identified closes inside 150 m, and off 20 s after the sky is
+  clear, so the other side cannot find him by it. ▶ `front-jammer-burst` ✅ (5 / 5)
 - **Fire discipline under drones** *(R-4420)*: a small drone is not a big aircraft — soldiers hide, keep still and report a drone; only the
   machine gunner and the shotgun man fire, and only at a drone that is ATTACKING them, inside 100 m (a rifle 20 m); a recon drone overhead is
   never shot at, and the defence keeps fighting the ground attack under it. Every air contact is classified (recon, FPV, bomber; attacking or
