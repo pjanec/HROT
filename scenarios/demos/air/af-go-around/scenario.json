@@ -7,7 +7,7 @@
     "subsystemType": "Hrot.Scenario",
     "schemaVersion": "1.0",
     "terrainName": "airfield",
-    "description": "What: the landing of af-landing, but as the A-10 comes down through 200 m a truck drives onto the strip and stays until the A-10 has broken off (CE-13137, S3). Judge: the A-10 goes around; it lands on a later approach, once the truck is gone; it is never on the ground while the truck is on the strip."
+    "description": "What: the landing of af-landing, but as the A-10 comes down through 200 m a truck drives onto the strip and stays until the A-10 has broken off, then drives on across (CE-13137, S3). Judge: the A-10 goes around; it lands on a later approach, once the truck is gone; it is never on the ground while the truck is on the strip."
   },
   "entities": {
     "af000003-0000-4000-8000-0000000000a1": {

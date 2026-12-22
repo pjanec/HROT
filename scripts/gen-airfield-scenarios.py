@@ -179,16 +179,16 @@ def s3():
     spot, ents = lander(s)
     ents[gid(s, 3)] = truck((3300, 1180), -90)
     write("af-go-around",
-          "What: the landing of af-landing, but as the A-10 comes down through 200 m a truck drives onto the strip and stays until the A-10 has broken off (CE-13137, S3). "
+          "What: the landing of af-landing, but as the A-10 comes down through 200 m a truck drives onto the strip and stays until the A-10 has broken off, then drives on across (CE-13137, S3). "
           "Judge: the A-10 goes around; it lands on a later approach, once the truck is gone; it is never on the ground while the truck is on the strip.",
           base(s, ents),
           {"$doc": "DESIGN_Airfields_And_Runways §15 S3", "runFor": 700, "golden": False,
            "anchors": {"low200": field("A-10", "SimTransform.Position.2", "<", GROUND + 200),
                        "around": field("A-10", "RunwayLog.GoArounds", ">=", 1),
                        "truckOn": {"on": "near", "who": "Truck", "point": [3300, 1100], "within": 22},
-                       "truckOff": {"on": "near", "who": "Truck", "point": [3300, 1250], "within": 10}},
+                       "truckOff": {"on": "near", "who": "Truck", "point": [3300, 1000], "within": 10}},
            "do": [{"name": "truck in", "at": "low200+0", "order": {"who": "Truck", "kind": "behavior", "behavior": "MoveToLocation", "params": {"target": [3300, 1100, GROUND], "arrivalRadius": 3}}},
-                  {"name": "truck out", "at": "around+15", "order": {"who": "Truck", "kind": "behavior", "behavior": "MoveToLocation", "params": {"target": [3300, 1250, GROUND], "arrivalRadius": 3}}}],
+                  {"name": "truck out", "at": "around+15", "order": {"who": "Truck", "kind": "behavior", "behavior": "MoveToLocation", "params": {"target": [3300, 1000, GROUND], "arrivalRadius": 3}}}],
            "expect": [{"name": "F the truck is on the strip", "on": "near", "who": "Truck", "point": [3300, 1100], "within": 22, "before": "around"},
                       {"name": "F GO-AROUND", **field("A-10", "RunwayLog.GoArounds", ">=", 1), "after": "truckOn", "before": 250},
                       touchdown(True, 600, after="truckOff"),

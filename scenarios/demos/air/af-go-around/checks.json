@@ -31,7 +31,7 @@
       "who": "Truck",
       "point": [
         3300,
-        1250
+        1000
       ],
       "within": 10
     }
@@ -64,7 +64,7 @@
         "params": {
           "target": [
             3300,
-            1250,
+            1000,
             100
           ],
           "arrivalRadius": 3
