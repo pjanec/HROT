@@ -67,6 +67,90 @@ namespace Fdp.Toolkit.Navigation.Tests
             return _world.GetSingleton<PathfindingBatchData>().Results[slot];
         }
 
+        // ── CE-3620 (E2): a path inside a moving building ──────────────────────────
+
+        private static Fdp.Toolkit.Terrain.TerrainWorld FrameTerrain()
+        {
+            var assets = Fdp.Toolkit.Terrain.TerrainAssets.ForFolder(System.IO.Path.Combine(
+                Fdp.Toolkit.Orchestration.ContentLayout.TerrainAssets(Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!), "bt-range"));
+            return Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("""{"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[-500,-500,500,500],"groundZ":0},"features":[]}""", "e2", assets);
+        }
+
+        private Entity FrameOn(Fdp.Toolkit.Terrain.TerrainWorld t, Vector3 at, float yawDeg)
+        {
+            _world.RegisterComponent<Fdp.Toolkit.Terrain.FramedBuilding>();
+            _world.RegisterComponent<SimTransform>();
+            _world.RegisterComponent<Fdp.Toolkit.Terrain.DoorState>();
+            _world.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainObjectKey>();
+            _world.SetSingletonManaged(t);
+            var f = _world.CreateEntity();
+            _world.AddComponent(f, new Fdp.Toolkit.Terrain.FramedBuilding { Template = new FixedString32("house-2f") });
+            _world.AddComponent(f, new SimTransform { Position = at, Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, yawDeg * MathF.PI / 180f) });
+            return f;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3620</c> (E2 ①; design §7.4b) — a request whose start (the ground floor) and end (the upper floor) are both inside a MOVING building — `house-2f`
+        /// carried as a frame, turned 30° — is planned on the TEMPLATE's navmesh (baked once), up its stairs: reachable, a frame path in the pool, its world points
+        /// inside the building's turned box, climbing to the upper floor. 🔴 Red-proofs: the frame routing dropped ⇒ no world navmesh, unreachable; the frame path
+        /// registered as a world one ⇒ not a frame trajectory.
+        /// </summary>
+        [Fact]
+        public void CE3620_APathBetweenTheDecksOfAMovingBuilding_IsPlannedOnItsTemplateMesh()
+        {
+            var t = FrameTerrain();
+            var at = new Vector3(200f, 100f, 0f);
+            var frame = FrameOn(t, at, 30f);
+            var q = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, 30f * MathF.PI / 180f);
+            Vector3 W(Vector3 local) => at + Vector3.Transform(local, q);
+            var pool = new TrajectoryPoolManager();
+            var meshes = new Fdp.Toolkit.Navigation.Recast.RecastFrameNavmeshes();
+            var solver = new PathfindingSolverSystem(default, pool) { FrameNavmeshes = meshes };
+            long id = PathfindingBatchHelper.RequestPath(_world, entityIndex: 1, from: W(new Vector3(2f, 2f, 0.3f)), to: W(new Vector3(2f, 6f, 3.3f)));
+            var r = RunSolverPipeline(solver, id);
+            Assert.True(r.IsReachable, "a path between the decks of the moving building");
+            Assert.Equal(1, meshes.Bakes);
+            Assert.True(pool.IsFrameTrajectory(r.RouteHandle, out var on) && on == frame);
+            Assert.True(pool.TryGetTrajectory(r.RouteHandle, out var traj));
+            Assert.True(traj.Waypoints.Length > 2, "up the stairs, not a straight line");
+            float top = float.MinValue;
+            for (int i = 0; i < traj.Waypoints.Length; i++)
+            {
+                var local = Vector3.Transform(traj.Waypoints[i].Position - at, Quaternion.Conjugate(q));
+                Assert.InRange(local.X, -0.6f, 10.6f); Assert.InRange(local.Y, -0.6f, 8.6f);   // inside the turned house (10 x 8 m)
+                top = MathF.Max(top, traj.Waypoints[i].Position.Z);
+            }
+            Assert.True(top > 2.5f, $"the path reaches the upper floor (top {top:0.00})");
+            pool.Dispose();
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3620</c> (E2 ②, the pool half) — a frame path follows its building: after the frame TURNS 90° (and moves), <c>PoseFrameTrajectories</c> puts every
+        /// world waypoint at the new pose of its frame-local point, and the XY arc length a walker's progress is measured on is unchanged. 🔴 Red-proof: the re-pose
+        /// skipped ⇒ the points stay where the frame was.
+        /// </summary>
+        [Fact]
+        public void CE3620_AFramePath_IsReposedWithItsBuilding_AndKeepsItsLength()
+        {
+            var t = FrameTerrain();
+            var frame = FrameOn(t, new Vector3(50f, 0f, 0f), 0f);
+            var pool = new TrajectoryPoolManager();
+            var local = new[] { new Vector3(1f, 1f, 0.3f), new Vector3(6f, 1f, 0.3f), new Vector3(6f, 5f, 0.3f) };
+            var frames = Fdp.Toolkit.Terrain.DoorStates.Of(_world, t).Frames!;
+            pool.RegisterFrameTrajectory(local, 7, frame, in frames[0]);
+            Assert.True(pool.TryGetTrajectory(7, out var before));
+            float length = before.TotalLength;
+            _world.Tick();
+            var to = new Vector3(80f, 20f, 0f); var q = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI / 2f);
+            _world.SetComponent(frame, new SimTransform { Position = to, Rotation = q });
+            pool.PoseFrameTrajectories(Fdp.Toolkit.Terrain.DoorStates.Of(_world, t).Frames);
+            Assert.True(pool.TryGetTrajectory(7, out var after));
+            for (int i = 0; i < local.Length; i++)
+                Assert.True(Vector3.Distance(after.Waypoints[i].Position, to + Vector3.Transform(local[i], q)) < 1e-3f, $"waypoint {i} rides the building");
+            Assert.Equal(length, after.Waypoints[local.Length - 1].CumulativeDistance, 3);
+            pool.Dispose();
+        }
+
         // ── Test 1: route found ───────────────────────────────────────────────────
 
         [Fact]
