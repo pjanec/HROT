@@ -2095,13 +2095,14 @@ namespace Hrot.Map.Definitions.Tkb
                 new Fdp.Toolkit.Tkb.Domain.BodyGeometryDto
                 {
                     ReferencePoint = Fdp.Toolkit.Tkb.Domain.ReferencePointKind.CentreOfGravity,
-                    Length = 29.79f, Width = 40.41f, Height = 11.66f,
-                    BodyCentreX = 1.50f, BodyCentreZ = 2.83f,          // box bottom = the tyres (−3.00)
+                    Length = 29.79f, Width = 40.41f, Height = 12.4f,
+                    BodyCentreX = -1.5f, BodyCentreZ = 1.8f,           // box bottom = the tyres (−4.4); the box is −4.4 … +8.0 (z 1.8 ± 6.2)
+                    // ⭐ CE-12040 — fitted to unreal-ig's 3-D model (NOTE_UnrealIg_To_Backend_C130_Match_Our_Model.md); the origin (CG) is 4.4 m above the ground parked
                     GroundContacts =
                     {
-                        Wheel("nose",        9.4f,  0f,    -3.00f, 0.50f, 1.6f, retractable: true),
-                        Wheel("main left",  -0.3f,  2.18f, -3.00f, 0.60f, 1.2f, retractable: true),
-                        Wheel("main right", -0.3f, -2.18f, -3.00f, 0.60f, 1.2f, retractable: true),
+                        Wheel("nose",        9.8f,  0f,    -4.4f, 0.50f, 1.6f, retractable: true),
+                        Wheel("main left",  -0.6f,  2.15f, -4.4f, 0.65f, 1.2f, retractable: true),
+                        Wheel("main right", -0.6f, -2.15f, -4.4f, 0.65f, 1.2f, retractable: true),
                     },
                 });
             DefineFpvDrone(builder);   // ⭐ M7
@@ -2141,8 +2142,16 @@ namespace Hrot.Map.Definitions.Tkb
                    .WithRadarCrossSection(TkbEntityTypes.Drone_Recon, 0.05f)
                    .WithRadarCrossSection(TkbEntityTypes.Drone_Bomber, 0.3f);
             // ⭐ CE-3621 (Buried_And_Moving E3) — the C-130H's HOLD and FLIGHT DECK are a moving building (assets/buildings/c130-hold.building.json): men walk its
-            //   decks (paths aboard, E2), its rear ramp is a frame door (CE-3609); its closed hull hides its riders, not the aircraft (CE-3786)
+            //   decks (paths aboard, E2); its closed hull hides its riders, not the aircraft (CE-3786)
             tkbDb.GetByType(TkbEntityTypes.Cargo_C130)!.AddDescriptor(new Fdp.Toolkit.Terrain.DeckLayoutDto { Template = "c130-hold" });
+            // ⭐ CE-3785 — its REAR RAMP has a SHAPE (the CargoPlane class's opening 1, "ramp_rear", overridden by id): hinged at the hold floor's aft edge (−9.0, 0, −3.25 —
+            //   the layout's frameZ), 3.0 m long and 3.2 wide, opening AFT (facing 180°) and turning down until its lip meets the ground (C-5; ⚠ design: the floor is 1.15 m above
+            //   the ground (CE-12040, unreal-ig's model), so the lowered ramp lies at ~22° to the ground). Up it closes the hold's open rear; down men walk off it (the LCM's bow ramp, CE-3749)
+            tkbDb.GetByType(TkbEntityTypes.Cargo_C130)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.VehicleOpeningsDto
+            {
+                Openings = { new Fdp.Toolkit.Tkb.Domain.OpeningDto { Id = 1, Kind = Fdp.Toolkit.Tkb.Domain.OpeningKind.Ramp, Roles = { Fdp.Toolkit.Behavior.Components.SeatRole.Passenger }, OpenSeconds = 8f, Socket = "ramp_rear",
+                    HingeX = -9.0f, HingeY = 0f, HingeZ = -3.25f, LengthM = 3.0f, WidthM = 3.2f, DownDegrees = 120f, FacingDegrees = 180f } },
+            });
             DroneLauncher(tkbDb, TkbEntityTypes.Truck_DroneLauncher, fpvs: 6);      // ⭐ CE-13090 (DW-31)
             DroneLauncher(tkbDb, TkbEntityTypes.Heli_UH60_DroneCarrier, fpvs: 4);   // ⭐ CE-13090 (DW-31)
             // ⭐⭐ CE-2188 / CE-1111 (BS-1-DESIGN §5.4c) — the crewed aircraft with a brain carry a flare / chaff DISPENSER as their last
@@ -2444,10 +2453,10 @@ namespace Hrot.Map.Definitions.Tkb
                         Seat(Fdp.Toolkit.Behavior.Components.SeatRole.Gunner, 2.72f, 0f, 3.82f, Fdp.Toolkit.Tkb.Domain.SeatPose.Stand, startWith: TkbEntityTypes.Infantry_Rifleman),          // 1 the tub's gunner
                         Seat(Fdp.Toolkit.Behavior.Components.SeatRole.Gunner, -4.41f, 0f, 1.93f, Fdp.Toolkit.Tkb.Domain.SeatPose.Stand, 180f, TkbEntityTypes.Infantry_Rifleman),             // 2 the aft gunner, facing aft
                         // 3 the tub's twin .50 (⚠ one M2 weapon system stands for the twin mount), aimed by seat 1: yaw ±150° from the bow
-                        new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = Fdp.Toolkit.Tkb.Domain.MountKinds.Pintle, OperatedBy = 1, NeedsGunner = true,
+                        new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = Fdp.Toolkit.Tkb.Domain.MountKinds.Pintle, OperatedBy = 1, NeedsGunner = true, GunnerFires = true,   // ⭐ CE-13148
                                       StartWith = TkbEntityTypes.WeaponSystem_M2Hmg, X = 3.31f, Y = 0f, Z = 3.57f, TraverseMinDeg = -150f, TraverseMaxDeg = 150f },
                         // 4 the aft .50, aimed by seat 2: yaw ±150° from astern (30° … 330°, through 180)
-                        new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = Fdp.Toolkit.Tkb.Domain.MountKinds.Pintle, OperatedBy = 2, NeedsGunner = true,
+                        new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = Fdp.Toolkit.Tkb.Domain.MountKinds.Pintle, OperatedBy = 2, NeedsGunner = true, GunnerFires = true,   // ⭐ CE-13148
                                       StartWith = TkbEntityTypes.WeaponSystem_M2Hmg, X = -4.90f, Y = 0f, Z = 1.80f, FacingDegrees = 180f, TraverseMinDeg = 30f, TraverseMaxDeg = 330f },
                     },
                 })
@@ -2455,6 +2464,8 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithFaction(TkbEntityTypes.Boat_Swift, 1)
                 .WithBehavior(TkbEntityTypes.Boat_Swift)
                 .WithDisType(TkbEntityTypes.Boat_Swift, Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Boat_Swift));
+            // ⭐ CE-13147 (Fighting_Aboard §11e A) — its DECK: men stand and walk on it (assets/buildings/swift-deck.building.json); up to 6 riders besides the crew (FA-4)
+            tkbDb.GetByType(TkbEntityTypes.Boat_Swift)!.AddDescriptor(new Fdp.Toolkit.Terrain.DeckLayoutDto { Template = "swift-deck" });
 
             // ── the CB90: 15.8 × 4.4, draft 0.9, top 4.3; a turret (ring at −0.99, 1.51) with twin 120 mm mortar barrels (AMOS-like) ──
             builder.DefineVehicle(TkbEntityTypes.Boat_Cb90, "CB90 combat boat")
@@ -2557,7 +2568,7 @@ namespace Hrot.Map.Definitions.Tkb
             rhib.Seats.Add(Seat(Fdp.Toolkit.Behavior.Components.SeatRole.Driver, -1.2f, 0f, 0.55f, Fdp.Toolkit.Tkb.Domain.SeatPose.Stand, startWith: TkbEntityTypes.Infantry_Rifleman));   // 0 the coxswain
             rhib.Seats.Add(Seat(Fdp.Toolkit.Behavior.Components.SeatRole.Gunner, 3.9f, 0f, 0.6f, Fdp.Toolkit.Tkb.Domain.SeatPose.Stand, startWith: TkbEntityTypes.Infantry_MachineGunnerPkm));   // 1 the bow gunner
             // 2 the bow MG, aimed by seat 1: ±120° from the bow
-            rhib.Seats.Add(new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = Fdp.Toolkit.Tkb.Domain.MountKinds.Pintle, OperatedBy = 1, NeedsGunner = true,
+            rhib.Seats.Add(new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = Fdp.Toolkit.Tkb.Domain.MountKinds.Pintle, OperatedBy = 1, NeedsGunner = true, GunnerFires = true,   // ⭐ CE-13148
                                          StartWith = TkbEntityTypes.WeaponSystem_PintleMg, X = 4.4f, Y = 0f, Z = 1.25f, TraverseMinDeg = -120f, TraverseMaxDeg = 120f });
             foreach (float x in new[] { 2.4f, 1.2f, 0.0f, -2.4f })   // the troops astride the tubes, both sides
                 foreach (float y in new[] { 1.25f, -1.25f })

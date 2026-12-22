@@ -89,7 +89,30 @@ internal sealed class ClusterVerifyWorld : IVerifyWorld, IShotWorld, IDisposable
         if (comps?["BehaviorState"]?["ActiveBehaviorHash"] is { } h && comps["BehaviorStartRecord"]?["BehaviorName"]?.ToString() is { Length: > 0 } name
             && ConditionBook.Num(h) is { } hash && hash != 0)
             _taskNames[(int)hash] = name;
+        if (comps != null) AddOwnerOnly(comps, networkId);
         return comps;
+    }
+
+    /// <summary>
+    /// ⭐ CE-13137 (aero lane, cross-lane; measured on af-takeoff: the A-10 lifted off in the cluster and "F LIFT-OFF" still read nothing) — components that are never replicated and live only on the node that computes them
+    /// (the Muscle). A row that reads one is answered through that node's perspective. Asked for ONLY when the scenario's checks name it (<see cref="OwnerOnly"/>), so no other scenario pays the extra reads.
+    /// </summary>
+    internal static readonly string[] OwnerOnlyComponents = { "RunwayLog" };
+
+    /// <summary>The <see cref="OwnerOnlyComponents"/> this scenario's checks read.</summary>
+    public IReadOnlyList<string> OwnerOnly { get; init; } = Array.Empty<string>();
+
+    private void AddOwnerOnly(JsonObject comps, int networkId)
+    {
+        if (OwnerOnly.All(comps.ContainsKey) || !comps.ContainsKey("FlightState")) return;   // only a flyer has one
+        foreach (var owner in OwnerPerspectives)
+        {
+            Post("/perspective", new JsonObject { ["name"] = owner });
+            var there = Get($"/entities/{networkId}")?["Components"] as JsonObject;
+            Post("/perspective", new JsonObject { ["name"] = "Scenario" });
+            foreach (var name in OwnerOnly)
+                if (!comps.ContainsKey(name) && there?[name] is { } found) comps[name] = found.DeepClone();
+        }
     }
 
     /// <summary>

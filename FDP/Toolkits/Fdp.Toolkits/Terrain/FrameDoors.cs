@@ -4,6 +4,8 @@ using System.Globalization;
 using System.Numerics;
 using Fdp.Core;
 using Fdp.ModuleHost.Abstractions;
+using Fdp.Toolkit.Behavior;
+using Fdp.Toolkit.Behavior.Components;
 using Fdp.Toolkit.NetworkSpawning.Events;
 using Fdp.Toolkit.Replication.Components;
 
@@ -74,28 +76,56 @@ namespace Fdp.Toolkit.Terrain
         /// authored one; null when the frame has no door entity (the readers then take the authored states). <paramref name="previous"/> is handed back while
         /// nothing changed — no allocation in the steady state (R-2084).
         /// </summary>
-        internal static DoorStates? StatesOf(ISimulationView view, Entity frame, TerrainWorld local, DoorStates? previous)
+        internal static DoorStates? StatesOf(ISimulationView view, Entity frame, TerrainWorld local, DoorStates? previous, ref bool moving)
         {
             if (view is not EntityRepository repo || !repo.IsComponentTypeRegistered<NetworkIdentity>() || !repo.HasComponent<NetworkIdentity>(frame)) return null;
             int id = repo.GetComponentRO<NetworkIdentity>(frame).Value;
             // ⭐ CE-3609 slice 2 — its BREACHES (its own damage table, frame/<id> records), then its doors
             var damage = BuildingDamageTable.OfFrame(repo, local, id, previous?.Damage);
             Refresh(repo);
-            if (t_count == 0 && damage == null) return null;
+            bool openings = false;   // ⭐ CE-3757 — a door that IS the vehicle's opening has no door entity: its state is the vehicle's
+            for (int i = 0; i < local.Doors.Count; i++) if (local.Doors[i].VehicleOpening >= 0) openings = true;
+            if (t_count == 0 && damage == null && !openings) return null;
             int n = local.Doors.Count;
             var a = t_scratch is { } sc && sc.Length == n ? sc : (t_scratch = new byte[n]);
             for (int i = 0; i < n; i++) a[i] = (byte)local.Doors[i].Initial;
             bool any = false;
+            if (openings)
+                for (int i = 0; i < n; i++)
+                {
+                    if (local.Doors[i].VehicleOpening < 0) continue;
+                    a[i] = (byte)(IsOpeningOpen(repo, frame, local.Doors[i].VehicleOpening, ref moving) ? TerrainDoorState.Open : TerrainDoorState.Closed);
+                    any |= a[i] != (byte)local.Doors[i].Initial;
+                }
             for (int k = 0; k < t_count; k++)
             {
                 ref readonly var d = ref t_known![k];
-                if (d.Frame != id || d.Index >= n || !repo.IsAlive(d.Door) || !repo.HasComponent<DoorState>(d.Door)) continue;
+                if (d.Frame != id || d.Index >= n || local.Doors[d.Index].VehicleOpening >= 0 || !repo.IsAlive(d.Door) || !repo.HasComponent<DoorState>(d.Door)) continue;
                 a[d.Index] = (byte)repo.GetComponentRO<DoorState>(d.Door).State;
                 any = true;
             }
             if (!any && damage == null) return null;
             if (previous != null && ReferenceEquals(previous.Damage, damage) && previous.States.SequenceEqual(a)) return previous;
             return DoorStates.OfFrame(a.ToArray(), damage);
+        }
+
+        /// <summary>⭐ <c>CE-3757</c> — the vehicle's opening <paramref name="openingId"/> is fully open (progress 1) at the view's sim time; <paramref name="moving"/> is set
+        /// while its leaf is still turning (the pose is then re-read with time alone).</summary>
+        private static bool IsOpeningOpen(EntityRepository repo, Entity frame, int openingId, ref bool moving)
+        {
+            if (!repo.IsComponentTypeRegistered<VehicleOpenings>() || !repo.HasComponent<VehicleOpenings>(frame)
+                || !repo.HasComponent<TkbIdentity>(frame) || !repo.HasSingletonManaged<Fdp.Interfaces.ITkbDatabase>()
+                || repo.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>() is not { } tkb
+                || !tkb.TryGetByType(repo.GetComponentRO<TkbIdentity>(frame).TkbType, out var type)) return false;
+            var list = VehicleOpeningsCatalog.Of(type);
+            int slot = -1;
+            for (int i = 0; i < list.Length; i++) if (list[i].Id == openingId) { slot = i; break; }
+            ref readonly var o = ref repo.GetComponentRO<VehicleOpenings>(frame);
+            if (slot < 0 || slot >= o.Count) return false;
+            double now = repo.HasSingletonUnmanaged<GlobalTime>() ? repo.GetSingletonUnmanagedRO<GlobalTime>().TotalTime : 0d;
+            var st = o.Slots[slot].State;
+            if (st is OpeningState.Opening or OpeningState.Closing && now - o.Slots[slot].Since < list[slot].OpenSeconds) moving = true;
+            return o.ProgressAt(slot, list[slot].OpenSeconds, now) >= 1f;
         }
     }
 
@@ -134,6 +164,7 @@ namespace Fdp.Toolkit.Terrain
                 var at = repo.GetComponentRO<SimTransform>(f).Position.AsVector3;
                 for (int i = 0; i < local.Doors.Count; i++)
                 {
+                    if (local.Doors[i].VehicleOpening >= 0) continue;   // ⭐ CE-3757 — the vehicle's opening: no second door state
                     repo.Bus.PublishManaged(new EntityCreationRequest
                     {
                         RequestId = Guid.NewGuid(),

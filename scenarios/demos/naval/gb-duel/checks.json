@@ -1,0 +1,189 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - fighting aboard (docs/designs/naval/DESIGN_Fighting_Aboard.md §8/§10, CE-13146). R-3130: (R) realism rows strict, (F) feature rows, (O) outcome bands.",
+ "runFor": 240,
+ "golden": false,
+ "anchors": {
+  "the fight": {
+   "on": "shot",
+   "by": "*Gun"
+  },
+  "Blue Swift badly hurt": {
+   "on": "field",
+   "who": "Blue Swift",
+   "path": "Health.Current",
+   "op": "<",
+   "value": 280
+  },
+  "Red Swift badly hurt": {
+   "on": "field",
+   "who": "Red Swift",
+   "path": "Health.Current",
+   "op": "<",
+   "value": 280
+  }
+ },
+ "do": [
+  {
+   "name": "Blue attacks",
+   "at": 1,
+   "order": {
+    "who": "Blue Swift",
+    "kind": "behavior",
+    "behavior": "BoatDuel",
+    "params": {
+     "target": "unit:Red Swift"
+    }
+   }
+  },
+  {
+   "name": "Red attacks",
+   "at": 1,
+   "order": {
+    "who": "Red Swift",
+    "kind": "behavior",
+    "behavior": "BoatDuel",
+    "params": {
+     "target": "unit:Blue Swift"
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(R1) Blue Swift is never stopped 10 s in the fight while it is fit to move",
+   "never": {
+    "on": "still",
+    "who": "Blue Swift",
+    "m": 5,
+    "for": 10
+   },
+   "after": "the fight",
+   "while": {
+    "on": "field",
+    "who": "Blue Swift",
+    "path": "Health.Current",
+    "op": ">",
+    "value": 280
+   }
+  },
+  {
+   "name": "(R3) Blue Swift never comes within 150 m of a boat still fighting",
+   "never": {
+    "on": "close",
+    "who": "Blue Swift",
+    "from": "Red Swift",
+    "m": 150
+   },
+   "while": {
+    "on": "field",
+    "who": "Red Swift",
+    "path": "Health.Current",
+    "op": ">",
+    "value": 280
+   }
+  },
+  {
+   "name": "(R1) Red Swift is never stopped 10 s in the fight while it is fit to move",
+   "never": {
+    "on": "still",
+    "who": "Red Swift",
+    "m": 5,
+    "for": 10
+   },
+   "after": "the fight",
+   "while": {
+    "on": "field",
+    "who": "Red Swift",
+    "path": "Health.Current",
+    "op": ">",
+    "value": 280
+   }
+  },
+  {
+   "name": "(R3) Red Swift never comes within 150 m of a boat still fighting",
+   "never": {
+    "on": "close",
+    "who": "Red Swift",
+    "from": "Blue Swift",
+    "m": 150
+   },
+   "while": {
+    "on": "field",
+    "who": "Blue Swift",
+    "path": "Health.Current",
+    "op": ">",
+    "value": 280
+   }
+  },
+  {
+   "name": "(F1) Blue Swift keeps the enemy where both guns bear (30-150 degrees off its bow) for half the time inside 900 m",
+   "on": "share",
+   "cue": {
+    "on": "bearing",
+    "who": "Blue Swift",
+    "of": "Red Swift",
+    "min": 30,
+    "max": 150
+   },
+   "while": {
+    "on": "close",
+    "who": "Blue Swift",
+    "from": "Red Swift",
+    "m": 900
+   },
+   "op": ">=",
+   "value": 0.5,
+   "atEnd": true
+  },
+  {
+   "name": "(F2) Blue Swift below 40 % health turns away from the enemy",
+   "on": "bearing",
+   "who": "Blue Swift",
+   "of": "Red Swift",
+   "min": 100,
+   "max": 180,
+   "for": 5,
+   "after": "Blue Swift badly hurt",
+   "if": "Blue Swift badly hurt"
+  },
+  {
+   "name": "(F1) Red Swift keeps the enemy where both guns bear (30-150 degrees off its bow) for half the time inside 900 m",
+   "on": "share",
+   "cue": {
+    "on": "bearing",
+    "who": "Red Swift",
+    "of": "Blue Swift",
+    "min": 30,
+    "max": 150
+   },
+   "while": {
+    "on": "close",
+    "who": "Red Swift",
+    "from": "Blue Swift",
+    "m": 900
+   },
+   "op": ">=",
+   "value": 0.5,
+   "atEnd": true
+  },
+  {
+   "name": "(F2) Red Swift below 40 % health turns away from the enemy",
+   "on": "bearing",
+   "who": "Red Swift",
+   "of": "Blue Swift",
+   "min": 100,
+   "max": 180,
+   "for": 5,
+   "after": "Red Swift badly hurt",
+   "if": "Red Swift badly hurt"
+  },
+  {
+   "name": "(O) one of the two is badly hurt within 240 s",
+   "on": "field",
+   "who": "*Swift",
+   "path": "Health.Current",
+   "op": "<",
+   "value": 280
+  }
+ ]
+}

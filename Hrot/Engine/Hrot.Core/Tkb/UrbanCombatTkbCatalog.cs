@@ -196,6 +196,7 @@ namespace Hrot.Core.Tkb
             TrafficCar(tkb, "DeliveryVan", TkbEntityTypes.Urban_TrafficVan, 5.3f, 2.0f, 2.3f, 20f, "delivery", 1.5f, "Van");
             TrafficCar(tkb, "CityBus", TkbEntityTypes.Urban_TrafficBus, 12.0f, 2.55f, 3.0f, 15f, "bus", 0.4f, "Bus");
             TrafficCar(tkb, "BoxTruck", TkbEntityTypes.Urban_TrafficTruck, 8.0f, 2.5f, 3.4f, 18f, "truck", 0.6f, "BoxTruck");
+            VehicleInteriors(tkb);
 
             // MilitaryAPC (2001)
             {
@@ -617,6 +618,43 @@ namespace Hrot.Core.Tkb
             t.AddDescriptor(SoftSkinCar());   // ⭐ CE-4030 — it can be hit
             tkb.Register(t);
         }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3756</c> (docs/designs/naval/DESIGN_Vehicles_With_Decks.md §3b, §5j) — the two traffic types with room inside carry their layout
+        /// (<see cref="Fdp.Toolkit.Terrain.DeckLayoutDto"/>), and the bus its seats: the driver, then 11 passengers in two columns beside the aisle, clear of both doors.
+        /// </summary>
+        private static void VehicleInteriors(ITkbDatabase tkb)
+        {
+            if (tkb.TryGetByType(TkbEntityTypes.Urban_TrafficTruck, out var truck)) truck.AddDescriptor(new Fdp.Toolkit.Terrain.DeckLayoutDto { Template = "box-truck-cargo" });
+            if (!tkb.TryGetByType(TkbEntityTypes.Urban_TrafficBus, out var bus)) return;
+            bus.AddDescriptor(new Fdp.Toolkit.Terrain.DeckLayoutDto { Template = "bus-saloon" });
+            var seats = new CarrierDefDto();
+            seats.Seats.Add(BusSeat(Fdp.Toolkit.Behavior.Components.SeatRole.Driver, BusDriverX, BusDriverY));
+            // ⭐ the passengers, front to back: the kerb (right) column keeps the two doorways (x 4.3…5.4 and −0.6…0.6) and the aisle (|y| < 0.45) free
+            foreach (var (x, y) in new[]
+                     {
+                         (3.4f, BusColumnY), (3.4f, -BusColumnY), (1.7f, BusColumnY), (1.7f, -BusColumnY), (0f, BusColumnY), (-1.7f, BusColumnY), (-1.7f, -BusColumnY),
+                         (-3.4f, BusColumnY), (-3.4f, -BusColumnY), (-5f, BusColumnY), (-5f, -BusColumnY),
+                     })
+                seats.Seats.Add(BusSeat(Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, x, y));
+            bus.AddDescriptor(seats);
+            // ⭐ CE-3757 — the two doors are the bus's OPENINGS (bus-saloon's doors name these ids): one state each, drawn and replicated with the vehicle
+            bus.AddDescriptor(new VehicleOpeningsDto
+            {
+                Openings = new List<OpeningDto>
+                {
+                    new() { Id = 0, Kind = OpeningKind.Door, OpenSeconds = 1.5f, Roles = new() { Fdp.Toolkit.Behavior.Components.SeatRole.Driver, Fdp.Toolkit.Behavior.Components.SeatRole.Passenger } },   // front
+                    new() { Id = 1, Kind = OpeningKind.Door, OpenSeconds = 1.5f, Roles = new() { Fdp.Toolkit.Behavior.Components.SeatRole.Passenger } },   // middle
+                },
+            });
+        }
+
+        private const float BusDriverX = 5.2f, BusDriverY = 0.7f, BusColumnY = 0.8f;
+        /// <summary>The bus floor over the road (the layout's <c>frameZ</c>) plus a sitting man's pelvis.</summary>
+        private const float BusSeatZ = 0.35f + 0.5f;
+
+        private static SeatDto BusSeat(Fdp.Toolkit.Behavior.Components.SeatRole role, float x, float y)
+            => new() { Role = role, X = x, Y = y, Z = BusSeatZ, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit };
 
         /// <summary>⭐ R-1067 (CE-6557) — the type's DIS is its <see cref="BuiltInDisTypes"/> row (one table for every built-in type).</summary>
         internal static void Master(TkbTemplate t, string name)

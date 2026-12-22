@@ -40,6 +40,7 @@
 <rect x='1090' y='204' width='9' height='22' rx='2' fill='#1E9E6A'/>
 <rect x='1102' y='204' width='9' height='22' rx='2' fill='#1E9E6A'/>
 <rect x='1114' y='204' width='9' height='22' rx='2' fill='#1E9E6A'/>
+<rect x='1126' y='204' width='9' height='22' rx='2' fill='#1E9E6A'/>
 <rect x='1294' y='160' width='250' height='84' rx='10' fill='#FFFFFF' stroke='#2F6FDB' stroke-width='2'/>
 <text x='1308' y='188' fill='#1B2430' font-size='15' text-anchor='start' font-weight='bold' opacity='1'>Air and air defence</text>
 <rect x='1308' y='204' width='9' height='22' rx='2' fill='#1E9E6A'/>
@@ -48,6 +49,7 @@
 <rect x='1344' y='204' width='9' height='22' rx='2' fill='#1E9E6A'/>
 <rect x='1356' y='204' width='9' height='22' rx='2' fill='#1E9E6A'/>
 <rect x='1368' y='204' width='9' height='22' rx='2' fill='#1E9E6A'/>
+<rect x='1380' y='204' width='9' height='22' rx='2' fill='#1E9E6A'/>
 <rect x='230' y='256' width='250' height='84' rx='10' fill='#FFFFFF' stroke='#2F6FDB' stroke-width='2'/>
 <text x='244' y='284' fill='#1B2430' font-size='15' text-anchor='start' font-weight='bold' opacity='1'>Fires and obstacles</text>
 <rect x='244' y='300' width='9' height='22' rx='2' fill='#1E9E6A'/>
@@ -75,6 +77,14 @@
 <rect x='1042' y='300' width='9' height='22' rx='2' fill='#8E44AD'/>
 <rect x='1054' y='300' width='9' height='22' rx='2' fill='#8E44AD'/>
 <rect x='1066' y='300' width='9' height='22' rx='2' fill='#8E44AD'/>
+<rect x='1294' y='256' width='250' height='84' rx='10' fill='#FFFFFF' stroke='#2F6FDB' stroke-width='2'/>
+<text x='1308' y='284' fill='#1B2430' font-size='15' text-anchor='start' font-weight='bold' opacity='1'>Sea and rivers</text>
+<rect x='1308' y='300' width='9' height='22' rx='2' fill='#1E9E6A'/>
+<rect x='1320' y='300' width='9' height='22' rx='2' fill='#1E9E6A'/>
+<rect x='1332' y='300' width='9' height='22' rx='2' fill='#1E9E6A'/>
+<rect x='1344' y='300' width='9' height='22' rx='2' fill='#1E9E6A'/>
+<rect x='1356' y='300' width='9' height='22' rx='2' fill='#D9A21B'/>
+<rect x='1368' y='300' width='9' height='22' rx='2' fill='#D9A21B'/>
 <text x='60' y='400' fill='#1E9E6A' font-size='17' text-anchor='start' font-weight='bold' opacity='1'>THE EXERCISE</text>
 <rect x='230' y='374' width='250' height='84' rx='10' fill='#FFFFFF' stroke='#1E9E6A' stroke-width='2'/>
 <text x='244' y='402' fill='#1B2430' font-size='15' text-anchor='start' font-weight='bold' opacity='1'>Running an exercise</text>

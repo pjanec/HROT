@@ -56,6 +56,9 @@ namespace Fdp.Toolkit.Navigation
         /// </summary>
         public const ushort ActionIdApproachDoor     = 10;
 
+        /// <summary>⭐ <c>CE-16000</c> — walk to a place in a VEHICLE's own frame, which moves with it (<see cref="Executors.MoveAboardParams"/>).</summary>
+        public const ushort ActionIdMoveAboard       = 11;
+
         // ── Frustration guard ─────────────────────────────────────────────────────
 
         /// <summary>

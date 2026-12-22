@@ -78,5 +78,40 @@ namespace Fdp.Toolkits.Tests.Navigation.Recast
             Assert.Equal(NavLayerMask.Naval, NavalClasses.LayerFor(0.4f));
             Assert.Equal(NavLayerMask.Ship, NavalClasses.LayerFor(3f));
         }
+    
+        /// <summary>A 40 m river (x 0…40, y 0…300, 3 m deep) under a bridge with two concrete piers (blades 4.8 × 1.4 m at x 13 and 27, y 150) — prisms from the bed up.</summary>
+        private const string RiverWithPiers = """
+            {"type":"FeatureCollection","features":[
+             {"type":"Feature","properties":{"kind":"surface","surface":"water","water":"river","level":3,"label":"river 0"},
+              "geometry":{"type":"Polygon","coordinates":[[[0,0],[40,0],[40,300],[0,300],[0,0]]]}},
+             {"type":"Feature","properties":{"kind":"prism","material":"concrete","height":11,"baseZ":-1,"label":"bridge/pier/0"},
+              "geometry":{"type":"Polygon","coordinates":[[[10.6,149.3],[15.4,149.3],[15.4,150.7],[10.6,150.7],[10.6,149.3]]]}},
+             {"type":"Feature","properties":{"kind":"prism","material":"concrete","height":11,"baseZ":-1,"label":"bridge/pier/1"},
+              "geometry":{"type":"Polygon","coordinates":[[[24.6,149.3],[29.4,149.3],[29.4,150.7],[24.6,150.7],[24.6,149.3]]]}}]}
+            """;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-5071</c> (DESIGN_Terrain_OSM_Bridges §9 P-5) — a SOLID standing in the water (a bridge's pier) is no water for a boat: the layer has a hole there, the
+        /// river stays ONE water round it, and a boat's path runs between the piers, never through one.
+        /// 🔴 Red-proof: <c>UnderSolid</c> ⇒ false ⇒ the layer covers the piers ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE5071_APierInTheRiver_IsNoWaterForABoat_TheRiverStaysOne()
+        {
+            var nav = Assert.IsType<DotRecastNavmeshProvider>(new RecastNavmeshFactory { TileCache = null, Layers = NavLayerMask.Naval }.Build(TerrainWorldParser.Parse(RiverWithPiers)));
+            uint m = (uint)NavLayerMask.Naval;
+            Assert.False(nav.ProjectNear(new Vector3(13, 150, 3), 0.5f, out var q0, m) && Vector2.Distance(new Vector2(q0.X, q0.Y), new Vector2(13, 150)) < 0.6f, "no layer on the first pier");
+            Assert.False(nav.ProjectNear(new Vector3(27, 150, 3), 0.5f, out var q1, m) && Vector2.Distance(new Vector2(q1.X, q1.Y), new Vector2(27, 150)) < 0.6f, "no layer on the second pier");
+            Span<NavWaypoint> wp = stackalloc NavWaypoint[256];
+            int n = nav.PlanPath(new Vector3(20, 10, 3), new Vector3(20, 290, 3), wp, m);
+            Assert.True(n >= 2 && Vector2.Distance(new Vector2(wp[n - 1].Position.X, wp[n - 1].Position.Y), new Vector2(20, 290)) < 2f, "the river is still one water past the bridge");
+            for (int i = 0; i + 1 < n; i++)
+                for (float t = 0; t <= 1f; t += 0.02f)
+                {
+                    var p = Vector3.Lerp(wp[i].Position, wp[i + 1].Position, t);
+                    bool inPier = MathF.Abs(p.Y - 150f) < 0.7f && (MathF.Abs(p.X - 13f) < 2.4f || MathF.Abs(p.X - 27f) < 2.4f);
+                    Assert.False(inPier, $"the path runs through a pier at ({p.X:0.0}, {p.Y:0.0})");
+                }
+        }
     }
 }

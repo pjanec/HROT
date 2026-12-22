@@ -61,6 +61,8 @@ public sealed class ImportReport
     public int RoadCorridors { get; set; }
     /// <summary>⭐ CE-5057 — the OSM bridges made decks (one per bridged edge chain).</summary>
     public int Bridges { get; set; }
+    /// <summary>⭐ CE-5070 — the piers written under the decks (exact, counted or the default).</summary>
+    public int Piers { get; set; }
     public int RoadJunctions { get; set; }
     public long RoadPostsLevelled { get; set; }
     public long RoadPostsKeptNatural { get; set; }
@@ -90,7 +92,7 @@ public static class ImportReportText
         w.WriteLine(string.Create(inv, $"openings: {r.OpeningsPlaced} placed, {r.OpeningsDropped} dropped (off wall {r.OpeningsDroppedOffWall}, party wall {r.OpeningsDroppedOnPartyWall}, overlap {r.OpeningsDroppedOverlap}, other {r.OpeningsDroppedOther}); {r.UnassignedSkipped} unassigned points ignored"));
         w.WriteLine(string.Create(inv, $"vegetation: {r.WoodsPolygons} wood polygons + {r.WoodsFromPoints} clustered from points, {r.LoneTrees} lone trees, {r.WaterAreas} water areas ({r.WaterBodies} beds carved, {r.WaterPostsCarved} posts — CE-13092; {r.WaterBodiesMerged} merged into an overlapping one, {r.WaterOverlapsSplit} overlaps split (one level) — CE-5069), {r.Walls} walls, {r.ScrubSkipped} scrub skipped, {r.GroundFeatures} earthworks"));
         w.WriteLine(string.Create(inv, $"pads: {r.Pads} house pads, {r.PadPostsCut} posts cut, {r.PadsWidened} skirts widened for a deep cut"));
-        w.WriteLine(string.Create(inv, $"roads: {r.RoadCorridors} corridors, {r.RoadJunctions} junctions levelled ({r.RoadPostsLevelled} posts; {r.RoadPostsKeptNatural} kept natural past 6 m; {r.RoadPostsUnderHouses} under houses); {r.NetPointsElevated} net points re-elevated; {r.Bridges} bridges"));
+        w.WriteLine(string.Create(inv, $"roads: {r.RoadCorridors} corridors, {r.RoadJunctions} junctions levelled ({r.RoadPostsLevelled} posts; {r.RoadPostsKeptNatural} kept natural past 6 m; {r.RoadPostsUnderHouses} under houses); {r.NetPointsElevated} net points re-elevated; {r.Bridges} bridges ({r.Piers} piers)"));
         if (r.NavmeshTiles > 0)
             w.WriteLine(string.Create(inv, $"navmesh: {r.NavmeshTiles} tiles ({r.NavmeshBaked} baked), {r.NavmeshFiles} files, {r.NavmeshBytes / 1e6:0.0} MB in navtiles/"));
         string stages = string.Join(", ", r.StageSeconds.Select(kv => string.Create(inv, $"{kv.Key} {kv.Value:0.0}")));

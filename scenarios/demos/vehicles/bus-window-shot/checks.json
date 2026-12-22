@@ -1,0 +1,69 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - fighting aboard (docs/designs/naval/DESIGN_Fighting_Aboard.md §8/§10, CE-13146). R-3130: (R) realism rows strict, (F) feature rows, (O) outcome bands.",
+ "runFor": 35,
+ "golden": false,
+ "do": [
+  {
+   "name": "the rifleman fires at the fourth window",
+   "at": 3,
+   "order": {
+    "who": "Red Rifleman",
+    "kind": "behavior",
+    "behavior": "FireAtPoint",
+    "params": {
+     "x": 599.85,
+     "y": 111.22,
+     "z": 1.35,
+     "mount": 0,
+     "rounds": 10,
+     "cooldownSeconds": 0.4
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) the pane is whole before the shots",
+   "on": "window",
+   "of": "Blue Bus",
+   "point": [
+    0.05,
+    1.22
+   ],
+   "within": 1,
+   "is": "intact",
+   "before": 2
+  },
+  {
+   "name": "(F2) he fires",
+   "on": "shot",
+   "by": "Red Rifleman",
+   "before": 15
+  },
+  {
+   "name": "(F3) that pane is broken",
+   "on": "window",
+   "of": "Blue Bus",
+   "point": [
+    -0.15,
+    1.22
+   ],
+   "within": 1,
+   "is": "broken",
+   "before": 30
+  },
+  {
+   "name": "(R1) the window at the back of the bus, never fired at, stays whole",
+   "never": {
+    "on": "window",
+    "of": "Blue Bus",
+    "point": [
+     4.65,
+     1.22
+    ],
+    "within": 0.8,
+    "is": "broken"
+   }
+  }
+ ]
+}

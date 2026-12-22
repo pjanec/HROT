@@ -309,7 +309,8 @@ namespace CarKinem.Systems
                 {
                     var pos2D = new Vector2(tf.Position.X, tf.Position.Y);
                     // Arrival check is 2D-projected (§0.2): project the 3D destination to XY.
-                    var destXY = new Vector2(intent.FinalDestination.X, intent.FinalDestination.Y);
+                    var goal = NavigationDestination.Of(repo, entity, intent);   // ⭐ CE-16000 — a goal in a vehicle's frame, a door's side
+                    var destXY = new Vector2(goal.X, goal.Y);
                     float dist = Vector2.Distance(pos2D, destXY);
                     arrived = dist <= intent.ArrivalRadius;
                 }

@@ -126,8 +126,49 @@ namespace Fdp.Toolkit.Navigation.Tests
         }
 
         /// <summary>
-        /// ⭐ <c>CE-3620</c> — frame paths are an OPT-IN of the template (`pathsAboard`): a man's request inside the LCM's well (open at the bow; not opted in) is NOT
-        /// planned on its mesh — no frame path, no bake. 📐 Without it an under-fire trooper's cover move walked over the bow into the sea (nv-well-firefight R2).
+        /// ⭐⭐ <c>CE-16000</c> (📄 docs/designs/naval/DESIGN_Fighting_Aboard.md §11e B) — a goal IN A VEHICLE's frame: ① <c>NavigationDestination</c> puts it at the vehicle's pose NOW (it moved 8 m and turned
+        /// 90° since the order); ② the request carries both ends LOCAL, so a path planned after the vehicle moved on is still planned inside it and is a frame path; ③ an end outside the template's box
+        /// (one step out of a door) is one straight leg, not "unreachable". 🔴 Red-proof: the request built from the world points ⇒ ② no frame path.
+        /// </summary>
+        [Fact]
+        public void CE16000_AGoalInAVehiclesFrame_IsPlannedInItsFrame_WhereverTheVehicleHasGotTo()
+        {
+            var t = FrameTerrain();
+            var at = new Vector3(200f, 100f, 0f);
+            var frame = FrameOn(t, at, 30f);
+            if (!_world.IsComponentTypeRegistered<Fdp.Toolkit.Replication.Components.NetworkIdentity>()) _world.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
+            if (_world.HasComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>(frame)) _world.SetComponent(frame, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = 4242 });
+            else _world.AddComponent(frame, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = 4242 });
+            var man = _world.CreateEntity();
+            var q0 = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, 30f * MathF.PI / 180f);
+            var start = new Vector3(2f, 2f, 0.3f); var goal = new Vector3(2f, 6f, 3.3f);
+            var from = at + Vector3.Transform(start, q0);
+            var intent = new NavigationIntent { Mode = NavigationMode.PathToPoint, RouteEntityId = 4242, FinalDestination = goal, IntentId = 1, LayerMask = (uint)NavLayerMask.Infantry | NavLayerSelection.LadderModifier };
+            var req = PathRequests.FromIntent(_world, man, in intent, from);
+            Assert.Equal(4242, req.FrameId);
+            Assert.True(Vector3.Distance(start, req.Start) < 1e-3f && Vector3.Distance(goal, req.End) < 1e-3f, $"both ends local: {req.Start} {req.End}");
+
+            var moved = new Vector3(208f, 100f, 0f); var q1 = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, 120f * MathF.PI / 180f);
+            _world.SetComponent(frame, new SimTransform { Position = moved, Rotation = q1 });
+            Assert.True(Vector3.Distance(moved + Vector3.Transform(goal, q1), NavigationDestination.Of(_world, man, in intent)) < 1e-3f, "the goal rides the vehicle");
+
+            var pool = new TrajectoryPoolManager();
+            var solver = new PathfindingSolverSystem(default, pool) { FrameNavmeshes = new Fdp.Toolkit.Navigation.Recast.RecastFrameNavmeshes() };
+            _world.Bus.Publish(req);
+            var r = RunSolverPipeline(solver, req.RequestId);
+            Assert.True(r.IsReachable && pool.IsFrameTrajectory(r.RouteHandle, out var on) && on == frame, "planned in the vehicle after it moved");
+            Assert.True(pool.TryGetTrajectory(r.RouteHandle, out var traj) && traj.Waypoints.Length > 2, "up its stairs");
+
+            var step = req; step.RequestId = req.RequestId + 1; step.End = new Vector3(2f, -2f, 0f);
+            _world.Bus.Publish(step);
+            var o = RunSolverPipeline(solver, step.RequestId);
+            Assert.True(o.IsReachable && pool.TryGetTrajectory(o.RouteHandle, out var leg) && leg.Waypoints.Length == 2, "one straight leg out");
+            pool.Dispose();
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3620</c> — frame paths are an OPT-IN of the template (`pathsAboard`): a man's request inside a template that does not opt in (`shed` carried as a frame)
+        /// is NOT planned on its mesh — no frame path, no bake. ⭐ CE-3785: the rail uses `shed` (the LCM's well is to opt in once its jeep scenario is understood).
         /// 🔴 Red-proof: the opt-in check dropped ⇒ a frame path.
         /// </summary>
         [Fact]
@@ -141,16 +182,39 @@ namespace Fdp.Toolkit.Navigation.Tests
             _world.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainObjectKey>();
             _world.SetSingletonManaged(t);
             var f = _world.CreateEntity();
-            _world.AddComponent(f, new Fdp.Toolkit.Terrain.FramedBuilding { Template = new FixedString32("lcm-well") });
+            _world.AddComponent(f, new Fdp.Toolkit.Terrain.FramedBuilding { Template = new FixedString32("shed") });
             _world.AddComponent(f, new SimTransform { Position = at, Rotation = Quaternion.Identity });
             var pool = new TrajectoryPoolManager();
             var meshes = new Fdp.Toolkit.Navigation.Recast.RecastFrameNavmeshes();
             var solver = new PathfindingSolverSystem(default, pool) { FrameNavmeshes = meshes };
-            long id = PathfindingBatchHelper.RequestPath(_world, entityIndex: 1, from: at + new Vector3(-3f, 0f, 0.6f), to: at + new Vector3(5f, 1f, 0.6f),
+            long id = PathfindingBatchHelper.RequestPath(_world, entityIndex: 1, from: at + new Vector3(1f, 1f, 0.3f), to: at + new Vector3(2.5f, 2f, 0.3f),
                 navLayerMask: (int)((uint)NavLayerMask.Infantry | NavLayerSelection.LadderModifier));
             var r = RunSolverPipeline(solver, id);
-            Assert.False(r.IsReachable && pool.IsFrameTrajectory(r.RouteHandle, out _), "the LCM's well must get no frame path");
+            Assert.False(r.IsReachable && pool.IsFrameTrajectory(r.RouteHandle, out _), "a template that does not opt in gets no frame path");
             Assert.Equal(0, meshes.Bakes);
+            pool.Dispose();
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3785</c> (Buried_And_Moving §7.4b) — a goal a man cannot STAND on aboard is UNREACHABLE on a frame, as on the world's mesh: in `house-2f` carried as a frame (it opts
+        /// in), a goal on its ground floor ⇒ a frame path; a goal 0.4 m OUTSIDE its wall (inside the frame box's margin) ⇒ not the frame's — never a frame path (the world plans it, as any other). 📐 Before, Detour snapped such a goal onto the
+        /// nearest deck edge and the walker's last leg went on to it — with the LCM opted in, a trooper under fire stepped over its open bow into the sea (nv-well-firefight R2, 90 s).
+        /// ⏳ the LCM itself opts in once its jeep scenario is understood. 🔴 Red-proof: the stand-on check dropped ⇒ a frame path to the outside goal.
+        /// </summary>
+        [Fact]
+        public void CE3785_AGoalNobodyCanStandOnAboard_IsNotTheFramesToPlan()
+        {
+            var t = FrameTerrain();
+            var at = new Vector3(-100f, 40f, 0f);
+            var frame = FrameOn(t, at, 0f);
+            var pool = new TrajectoryPoolManager();
+            var meshes = new Fdp.Toolkit.Navigation.Recast.RecastFrameNavmeshes();
+            var solver = new PathfindingSolverSystem(default, pool) { FrameNavmeshes = meshes };
+            int mask = (int)((uint)NavLayerMask.Infantry | NavLayerSelection.LadderModifier);
+            var inside = RunSolverPipeline(solver, PathfindingBatchHelper.RequestPath(_world, entityIndex: 1, from: at + new Vector3(2f, 2f, 0.3f), to: at + new Vector3(4f, 3f, 0.3f), navLayerMask: mask));
+            Assert.True(inside.IsReachable && pool.IsFrameTrajectory(inside.RouteHandle, out var on) && on == frame, "a goal on its floor: a frame path");
+            var outside = RunSolverPipeline(solver, PathfindingBatchHelper.RequestPath(_world, entityIndex: 2, from: at + new Vector3(2f, 2f, 0.3f), to: at + new Vector3(2f, -0.4f, 0.3f), navLayerMask: mask));
+            Assert.False(outside.IsReachable && pool.IsFrameTrajectory(outside.RouteHandle, out _), "0.4 m outside its wall is not aboard: never a frame path (the world plans it)");
             pool.Dispose();
         }
 

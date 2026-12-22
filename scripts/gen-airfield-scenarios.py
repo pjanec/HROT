@@ -154,7 +154,7 @@ def s1():
           "What: an A-10 parked on the west pad of runway 1 is ordered to a point 6 km east (CE-13136, S1). It taxis to the threshold, lines up, rolls, rotates and climbs straight out before it turns to its order. "
           "Judge: it lifts off before the far threshold at 69 m/s or more; it is never faster than a taxi off the strip; its heading stays within 5 degrees of the runway's until 150 m up; it reaches the point.",
           base(s, {gid(s, 1): a10((SPOTS_W[1], SPOT_Y, GROUND + GEAR), 90)}),
-          {"$doc": "DESIGN_Airfields_And_Runways §15 S1", "runFor": 240, "golden": False,
+          {"$doc": "DESIGN_Airfields_And_Runways §15 S1", "runFor": 240, "golden": {"every": 10},
            "do": [{"name": "go", "at": 2, "order": {"who": "A-10", "kind": "move", "x": SPOTS_W[1] + 6000, "y": 1100, "speed": 150}}],
            "anchors": {"rolling": field("A-10", "SimVelocity.Linear.0", ">", 30), "up150": field("A-10", "SimTransform.Position.2", ">", GROUND + 155)},
            "expect": lift_off(150) + [
@@ -170,7 +170,7 @@ def s2():
           "What: an A-10 8 km west of runway 1 flies a route whose last waypoint is on the ground, a parking spot of the west pad (CE-13137, S2). It joins final, glides at 3 degrees, touches down, brakes, taxis back and parks. "
           "Judge: it touches down in the first third; on final it is never more than 30 m below the path; it stops before the far threshold; it parks within 5 m of its spot.",
           base(s, ents),
-          {"$doc": "DESIGN_Airfields_And_Runways §15 S2", "runFor": 400, "golden": False, "anchors": DOWN_ANCHOR,
+          {"$doc": "DESIGN_Airfields_And_Runways §15 S2", "runFor": 400, "golden": {"every": 10}, "anchors": DOWN_ANCHOR,
            "expect": [touchdown(True, 200)] + parked(spot, 400) + glide_rows() + realism()})
 
 
@@ -182,7 +182,7 @@ def s3():
           "What: the landing of af-landing, but as the A-10 comes down through 200 m a truck drives onto the strip and stays until the A-10 has broken off, then drives on across (CE-13137, S3). "
           "Judge: the A-10 goes around; it lands on a later approach, once the truck is gone; it is never on the ground while the truck is on the strip.",
           base(s, ents),
-          {"$doc": "DESIGN_Airfields_And_Runways §15 S3", "runFor": 700, "golden": False,
+          {"$doc": "DESIGN_Airfields_And_Runways §15 S3", "runFor": 700, "golden": {"every": 10},
            "anchors": {"low200": field("A-10", "SimTransform.Position.2", "<", GROUND + 200),
                        "around": field("A-10", "RunwayLog.GoArounds", ">=", 1),
                        "truckOn": {"on": "near", "who": "Truck", "point": [3300, 1100], "within": 22},
@@ -204,7 +204,7 @@ def s4(k, name, from_deg, eastbound):
           f"What: the landing of af-landing with an 8 m/s wind from the {'east' if eastbound else 'west'} (CE-13137, S4; its twin has the wind the other way). A plane lands INTO the wind. "
           f"Judge: it touches down in the first third from the {end} threshold, heading {'east' if eastbound else 'west'}, and parks.",
           base(s, ents),
-          {"$doc": "DESIGN_Airfields_And_Runways §15 S4", "runFor": 500, "golden": False,
+          {"$doc": "DESIGN_Airfields_And_Runways §15 S4", "runFor": 500, "golden": {"every": 10},
            "expect": [touchdown(eastbound, 350)] + parked(spot, 500) + realism()}, wind(from_deg, 8))
 
 
@@ -214,7 +214,7 @@ def s5():
           "What: an A-10 parked at the far end of the west pad is ordered off; as it taxis, a truck drives across its taxi line (CE-13135, S5). "
           "Judge: the plane never runs into the truck (centres never closer than 9 m, neither is hurt) and still lifts off.",
           base(s, {gid(s, 1): a10((SPOTS_W[5], SPOT_Y, GROUND + GEAR), 90), gid(s, 3): truck((2470, 995), 90)}),
-          {"$doc": "DESIGN_Airfields_And_Runways §15 S5", "runFor": 240, "golden": False,
+          {"$doc": "DESIGN_Airfields_And_Runways §15 S5", "runFor": 240, "golden": {"every": 10},
            "anchors": {"taxi": field("A-10", "NavigationStatus.Phase", "==", "Taxiing")},
            "do": [{"name": "go", "at": 2, "order": {"who": "A-10", "kind": "move", "x": 8400, "y": 1100, "speed": 150}},
                   {"name": "truck crosses", "at": "taxi+1", "order": {"who": "Truck", "kind": "behavior", "behavior": "MoveToLocation", "params": {"target": [2470, 1200, GROUND], "arrivalRadius": 3}}}],

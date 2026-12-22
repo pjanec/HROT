@@ -1,0 +1,276 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "coast",
+    "description": "What: A Swift boat against an assault RHIB whose only gun is in the bow (120 degrees either side). Both are ordered to fight (BoatDuel). Judge: (F1) the Swift works round to the RHIB's quarter, abaft its beam, and stays there for at least half of the time it is within 900 m. (R1) the Swift is never stopped 10 s while fit to move; (R3) it never comes within 150 m of a RHIB still fighting. (O) the RHIB is badly hurt. Fail: the Swift trading fire down the RHIB's bow. CE-13149."
+  },
+  "entities": {
+    "fb131492-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          350,
+          300,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 124
+      },
+      "EntityInfo": {
+        "Name": "Blue Swift",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 700,
+        "Max": 700
+      },
+      "SeatPresetsFilled": {
+        "Filled": 1
+      },
+      "PassengerBuffer": {
+        "Count": 5,
+        "Passengers": [
+          "fb131492-0000-4000-8000-000000000002",
+          "fb131492-0000-4000-8000-000000000003",
+          "fb131492-0000-4000-8000-000000000004",
+          "fb131492-0000-4000-8000-000000000005",
+          "fb131492-0000-4000-8000-000000000006"
+        ],
+        "Seats": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      }
+    },
+    "fb131492-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          354.6,
+          300.0,
+          1.5
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Swift Coxswain",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "fb131492-0000-4000-8000-000000000001",
+        "Seat": 0
+      }
+    },
+    "fb131492-0000-4000-8000-000000000003": {
+      "SimTransform": {
+        "Position": [
+          352.7,
+          300.0,
+          3.8
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Swift Tub Gunner",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "fb131492-0000-4000-8000-000000000001",
+        "Seat": 1
+      }
+    },
+    "fb131492-0000-4000-8000-000000000004": {
+      "SimTransform": {
+        "Position": [
+          345.6,
+          300.0,
+          1.9
+        ],
+        "Rotation": [
+          0,
+          0,
+          -1.0,
+          0.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Swift Aft Gunner",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "fb131492-0000-4000-8000-000000000001",
+        "Seat": 2
+      }
+    },
+    "fb131492-0000-4000-8000-000000000005": {
+      "SimTransform": {
+        "Position": [
+          353.3,
+          300.0,
+          3.6
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 600
+      },
+      "EntityInfo": {
+        "Name": "Blue Swift Tub Gun",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "fb131492-0000-4000-8000-000000000001",
+        "Seat": 3
+      }
+    },
+    "fb131492-0000-4000-8000-000000000006": {
+      "SimTransform": {
+        "Position": [
+          345.1,
+          300.0,
+          1.8
+        ],
+        "Rotation": [
+          0,
+          0,
+          -1.0,
+          0.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 600
+      },
+      "EntityInfo": {
+        "Name": "Blue Swift Aft Gun",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "fb131492-0000-4000-8000-000000000001",
+        "Seat": 4
+      }
+    },
+    "fb131492-0000-4000-8000-000000000007": {
+      "SimTransform": {
+        "Position": [
+          346.4,
+          301.2,
+          1.05
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Rider 1",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      }
+    },
+    "fb131492-0000-4000-8000-000000000008": {
+      "SimTransform": {
+        "Position": [
+          345.0,
+          299.0,
+          1.05
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Rider 2",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      }
+    },
+    "fb131492-0000-4000-8000-000000000009": {
+      "SimTransform": {
+        "Position": [
+          1450,
+          420,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -1.0,
+          0.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 131
+      },
+      "EntityInfo": {
+        "Name": "Red Rhib",
+        "ForceId": "Hostile"
+      }
+    }
+  }
+}

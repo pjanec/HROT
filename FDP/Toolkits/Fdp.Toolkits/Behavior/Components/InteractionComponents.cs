@@ -239,6 +239,13 @@ namespace Fdp.Toolkit.Behavior.Components
         /// <summary>⭐ <c>CE-4621</c> PF-4 — bit i = the firing seat i fires only while its vehicle is STOPPED (the rider: he drives). Appended.</summary>
         public ushort StoppedOnlyMask;
 
+        /// <summary>⭐ <c>CE-3758</c> — bit i = seat i of a vehicle with a LAYOUT has its place in <see cref="Seats"/>[i] (an ordinary seat: not a station, not a
+        /// firing seat): its man sits there, not at the reference point. Appended.</summary>
+        public ushort PlacedMask;
+
+        /// <summary>Does seat <paramref name="seat"/> carry a place (CE-3758)?</summary>
+        public readonly bool IsPlaced(int seat) => seat >= 0 && seat < PassengerBuffer.Capacity && (PlacedMask & (1 << seat)) != 0;
+
         /// <summary>Is seat <paramref name="seat"/> a firing seat (PF-1)?</summary>
         public readonly bool IsFiringSeat(int seat) => seat >= 0 && seat < PassengerBuffer.Capacity && (FiringMask & (1 << seat)) != 0;
 
@@ -304,6 +311,8 @@ namespace Fdp.Toolkit.Behavior.Components
         public byte HasArc;
         /// <summary>⭐ CE-8333 — 1 when its weapon operates itself (a remote weapon station's gun worked by its own brain from a console): its own controller.</summary>
         public byte OperatesItself;
+        /// <summary>⭐ CE-13148 — 1 when the man in <see cref="OperatedBy"/> controls its weapon himself (a gunboat's mounts), not the host.</summary>
+        public byte GunnerFires;
         public Angle TraverseMin, TraverseMax, ElevationMin, ElevationMax;
         /// <summary>Where the weapon stands, metres in the host's frame (x forward, y left, z up), and which way it faces (radians, CCW).</summary>
         public float X, Y, Z, Facing;

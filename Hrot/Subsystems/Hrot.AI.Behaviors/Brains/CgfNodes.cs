@@ -80,6 +80,10 @@ namespace Hrot.AI.Behaviors.Brains
             public float ArrivalRadius;
             /// <summary>⭐ CE-3130 — the actor's road use for this move (R-230); Unspecified ⇒ by the unit's class.</summary>
             public RoadUse RoadUse;
+            /// <summary>⭐ CE-16000 — the network id of the vehicle X / Y / <see cref="Z"/> are a place on (0 = the world).</summary>
+            public int OnVehicle;
+            /// <summary>⭐ CE-16000 — the place's height in the vehicle's frame (read only with <see cref="OnVehicle"/>).</summary>
+            public float Z;
         }
 
         /// <summary>
@@ -187,6 +191,8 @@ namespace Hrot.AI.Behaviors.Brains
                 X = authored.Location.Local.X,
                 Y = authored.Location.Local.Y,
                 RoadUse = authored.RoadUse,   // CE-3130
+                OnVehicle = authored.On.IsNone ? 0 : authored.On.Ref.NetworkId,   // ⭐ CE-16000
+                Z = authored.Location.Local.Z,
             };
             return p;
         }
@@ -314,7 +320,8 @@ namespace Hrot.AI.Behaviors.Brains
         [SharedAiAction]
         public static NodeStatus Action_WriteMoveToChannel(ref MoveToLocationParams p, Entity self, EntityRepository world)
             // blueprint-authored 2-D destination: its height is not given — ⭐ CE-1035 Q0b (R-252): the motion side puts it on the surface
-            => WriteMoveTo(world, self, p.X, p.Y, new Vector3(p.X, p.Y, 0f), onSurface: true, p.Speed, p.ArrivalRadius, p.RoadUse);
+            => p.OnVehicle != 0 ? LocomotionMoveTo.WalkAboard(world, self, p.OnVehicle, new Vector3(p.X, p.Y, p.Z), p.Speed, p.ArrivalRadius)   // ⭐ CE-16000 — a place on a vehicle
+            : WriteMoveTo(world, self, p.X, p.Y, new Vector3(p.X, p.Y, 0f), onSurface: true, p.Speed, p.ArrivalRadius, p.RoadUse);
 
         /// <summary>
         /// ⭐ <c>CE-3710</c> — BTree action node for an ORDER's move (<c>PersonMove</c> / <c>PlatformMove</c>): as <see cref="Action_WriteMoveToChannel"/>, but the order's

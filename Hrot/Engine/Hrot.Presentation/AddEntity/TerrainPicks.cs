@@ -36,6 +36,7 @@ public sealed record TerrainPick(TerrainPickKind Kind, string Id, string Name, s
         Fdp.Toolkit.Terrain.TerrainFeature.Tree or Fdp.Toolkit.Terrain.TerrainFeature.Row or Fdp.Toolkit.Terrain.TerrainFeature.Group => "terrain/vegetation",
         Fdp.Toolkit.Terrain.TerrainFeature.Water => "terrain/water",
         Fdp.Toolkit.Terrain.TerrainFeature.Bridge => "terrain/bridge",
+        Fdp.Toolkit.Terrain.TerrainFeature.Runway => "terrain/runway",
         Fdp.Toolkit.Terrain.TerrainFeature.Scatter => "terrain/clutter",
         Fdp.Toolkit.Terrain.TerrainFeature.Ground => "terrain/source",   // ⭐ CE-4592 (P-5) — the earthworks: the mountain glyph
         _ => null,
@@ -125,6 +126,8 @@ public static class TerrainPickCatalog
             F(Earthworks, TerrainFeature.Ground, "Underground post", "underground-post", TerrainShape.Point, "two buried storeys (two rooms each) under 1 m of earth, entered down a stair from a hut on the surface toward its heading (CE-3603)"),
             F(Earthworks, TerrainFeature.Ground, "Underground post (zigzag shaft)", "underground-post-zigzag", TerrainShape.Point, "the underground post with a two-flight shaft: half the length on the surface (CE-3603)"),
             F(Earthworks, TerrainFeature.Ground, "Bunker", "bunker", TerrainShape.Point, "a one-room log-earth bunker sunk to the trench's board level under a 0.7 m roof, its door toward its heading (CE-13045)"),
+            // ⭐ CE-13144 — the runway: a line whose first and last points are its thresholds; the strip is graded and paved, pads at both ends
+            F(Earthworks, TerrainFeature.Runway, "Runway", "", TerrainShape.Line, "a graded paved strip between two points, at least 300 m, 45 m wide, parking pads at both ends"),
         };
         foreach (var t in Fdp.Toolkit.Terrain.ClutterTypes.All)
             l.Add(F(Clutter, TerrainFeature.Clutter, t.Name, t.Id, TerrainShape.Point, $"{t.Length:0.#} × {t.Width:0.#} m, {t.Material}"));

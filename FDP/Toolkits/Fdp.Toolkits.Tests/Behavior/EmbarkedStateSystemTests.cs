@@ -366,9 +366,10 @@ namespace Fdp.Toolkit.Behavior.Tests
             return (w, car, driver, rider);
         }
 
-        private static int OccupantHitsOf(float sideArmourMm, Fdp.Toolkit.Combat.HitEffect effect, out int onDriver, out int onRider)
+        private static int OccupantHitsOf(float sideArmourMm, Fdp.Toolkit.Combat.HitEffect effect, out int onDriver, out int onRider, bool layout = false)
         {
             var (w, car, driver, rider) = Car(sideArmourMm);
+            if (layout) { w.RegisterComponent<Fdp.Toolkit.Terrain.FramedBuilding>(); w.AddComponent(car, new Fdp.Toolkit.Terrain.FramedBuilding { Template = new FixedString32("bus-saloon") }); }
             var sys = new EmbarkedStateSystem();
             onDriver = onRider = 0;
             for (int f = 1; f <= 200; f++)
@@ -401,6 +402,7 @@ namespace Fdp.Toolkit.Behavior.Tests
             Assert.Equal(soft, d + r);
             Assert.Equal(soft, OccupantHitsOf(5f, Fdp.Toolkit.Combat.HitEffect.Kinetic, out _, out _));   // seeded: the same again
             Assert.Equal(0, OccupantHitsOf(30f, Fdp.Toolkit.Combat.HitEffect.Kinetic, out _, out _));
+            Assert.Equal(0, OccupantHitsOf(5f, Fdp.Toolkit.Combat.HitEffect.Kinetic, out _, out _, layout: true));   // ⭐ CE-3758 — a layout vehicle's men are met where they sit
             Assert.Equal(0, OccupantHitsOf(5f, Fdp.Toolkit.Combat.HitEffect.Blunt, out _, out _));
         }
 

@@ -37,5 +37,5 @@
 <line x1='1150' y1='408' x2='1150' y2='466' stroke='#B77BD8' stroke-width='3' marker-end='url(#ar)' stroke-dasharray='8 5'/>
 <text x='800' y='450' fill='#7F8A9C' font-size='18' text-anchor='middle' font-weight='normal' opacity='1'>either one</text>
 <line x1='60' y1='838' x2='1540' y2='838' stroke='#2C3442'/>
-<text x='60' y='872' fill='#7F8A9C' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>Proof in code: the raycast seam already has a second backend on another engine&#x27;s physics (Stride/Hrot.Stride.Core/StrideRaycastBackend.cs)</text>
+<text x='60' y='872' fill='#7F8A9C' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>Proof in history: the raycast seam had a second backend on another engine&#x27;s physics (StrideRaycastBackend, retired 2026-12-17)</text>
 </svg>

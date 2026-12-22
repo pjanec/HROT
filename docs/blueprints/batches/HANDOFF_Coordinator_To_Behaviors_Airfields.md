@@ -3,6 +3,7 @@ state: LIVE
 updated: 2026-12-22
 current-answer: the queue below, in order
 stale-below: nothing
+known-conflict: items 4–5 WITHDRAWN 2026-12-22 → aero (STEER_Coordinator_To_Behaviors_Airfields_Items_Moved.md)
 related-designs:
   - docs/designs/air-attack/DESIGN_Airfields_And_Runways.md — §13 the runway a terrain feature + EQS, §14 the tasks with their done-when conditions, §15 the scenarios (regression set), §12 the review's corrections
   - docs/designs/air-attack/DESIGN_Air_Operations.md — §5b the helicopter's take-off / landing pattern to copy, §6a FixedWingModel
@@ -27,7 +28,7 @@ an item is done when its rows pass (`scripts/scenario-regression.sh <name>`), re
 | 1 | **CE-13139** — FIRST: the brain scenarios S6–S10 (§15) |
 | 2 | **CE-13140** — the claim: `CoverClaim` extended (Use, RunwaySince, the runway key), the rules, 1 / 4 / 8 threads |
 | 3 | **CE-13141** — the plane's airfield use: EQS queries, the end, the spot, `HomeRunway`, the hold release |
-| 4 | **CE-13142** — going home: the drones' return home and endurance extended to planes; divert after 5 min |
-| 5 | **CE-13143** — the HQ: field stages busy, no ordnance not free, the turnaround |
+| ~~4~~ | ⛔ **WITHDRAWN AND REPLACED `2026-12-22` → aero** ([STEER](STEER_Coordinator_To_Behaviors_Airfields_Items_Moved.md)) — was: **CE-13142** — going home: the drones' return home and endurance extended to planes; divert after 5 min |
+| ~~5~~ | ⛔ **WITHDRAWN AND REPLACED `2026-12-22` → aero** ([STEER](STEER_Coordinator_To_Behaviors_Airfields_Items_Moved.md)) — was: **CE-13143** — the HQ: field stages busy, no ordnance not free, the turnaround |
 
 **Report**: the gate contract (CLAUDE.md rule 8), the scenarios' results, the ids you allocated; fold the as-built into the design (§14 rows → as built).

@@ -1,133 +1,133 @@
 {
-  "$comment": "CE-3747 (docs/designs/naval/DESIGN_Vehicles_With_Decks.md slice B1, H-1/H-6) - the LANDING CRAFT's (LCM, type 126) troop well, carried by the craft (Gen.DeckLayout -> FramedBuilding): a steel deck 12.1 x 4.6 m (aft of it the coxswain's tower, not walkable), a 1.6 m gunwale on both sides and across the stern end, the BOW open (the ramp is CE-3749's piece). CE-3750: the gunwales and the stern wall are the HULL (materials hull-side / hull-rear: they resist by the LCM's TKB armour for that face, and a round through them is a hit on the craft). Local metres in the CRAFT's frame (x forward, origin on the keel line at the WATER LINE); frameZ lifts the deck 0.27 m above it (unreal-ig's well floor, the ramp's hinge height). CE-3751 slice 2 (2026-12-22): the ENGINE HOUSE aft of the well (x -8.05..-4.6, ui's kit parts 8-12) is part of the layout too - its sides and aft wall are the hull (a round from astern crosses them and then meets the engine box), the well's rear wall is the house's full-height front BULKHEAD, its roof covers the house only; every piece merged (the craft's model draws it). The BULKHEAD (x -4.6) is plain steel, 12 mm (a design estimate: ~10 mm on the LCM) - an inner wall, not the hull: it stops a burst's fragments in the well and weakens a round.",
-  "name": "lcm-well",
-  "material": "steel-plate",
-  "roof": [
-    [
-      [
-        -8.05,
-        -2.3
-      ],
-      [
-        -4.6,
-        -2.3
-      ],
-      [
-        -4.6,
-        2.3
-      ],
-      [
-        -8.05,
-        2.3
-      ]
-    ]
+ "$comment": "CE-3747 (docs/designs/naval/DESIGN_Vehicles_With_Decks.md slice B1, H-1/H-6) - the LANDING CRAFT's (LCM, type 126) troop well, carried by the craft (Gen.DeckLayout -> FramedBuilding): a steel deck 12.1 x 4.6 m (aft of it the coxswain's tower, not walkable), a 1.6 m gunwale on both sides and across the stern end, the BOW open (the ramp is CE-3749's piece). CE-3750: the gunwales and the stern wall are the HULL (materials hull-side / hull-rear: they resist by the LCM's TKB armour for that face, and a round through them is a hit on the craft). Local metres in the CRAFT's frame (x forward, origin on the keel line at the WATER LINE); frameZ lifts the deck 0.27 m above it (unreal-ig's well floor, the ramp's hinge height). CE-3751 slice 2 (2026-12-22): the ENGINE HOUSE aft of the well (x -8.05..-4.6, ui's kit parts 8-12) is part of the layout too - its sides and aft wall are the hull (a round from astern crosses them and then meets the engine box), the well's rear wall is the house's full-height front BULKHEAD, its roof covers the house only; every piece merged (the craft's model draws it). The BULKHEAD (x -4.6) is plain steel, 12 mm (a design estimate: ~10 mm on the LCM) - an inner wall, not the hull: it stops a burst's fragments in the well and weakens a round.",
+ "name": "lcm-well",
+ "material": "steel-plate",
+ "roof": [
+  [
+   [
+    -8.05,
+    -2.3
+   ],
+   [
+    -4.6,
+    -2.3
+   ],
+   [
+    -4.6,
+    2.3
+   ],
+   [
+    -8.05,
+    2.3
+   ]
+  ]
+ ],
+ "frameZ": 0.27,
+ "footprint": [
+  [
+   -8.05,
+   -2.3
   ],
-  "frameZ": 0.27,
-  "footprint": [
-    [
-      -8.05,
-      -2.3
-    ],
-    [
-      7.54,
-      -2.3
-    ],
-    [
-      7.54,
-      2.3
-    ],
-    [
-      -8.05,
-      2.3
-    ]
+  [
+   7.54,
+   -2.3
   ],
-  "storeys": [
+  [
+   7.54,
+   2.3
+  ],
+  [
+   -8.05,
+   2.3
+  ]
+ ],
+ "storeys": [
+  {
+   "height": 2.5,
+   "floorMerged": true,
+   "walls": [
     {
-      "height": 2.5,
-      "floorMerged": true,
-      "walls": [
-        {
-          "from": [
-            -4.6,
-            -2.3
-          ],
-          "to": [
-            7.54,
-            -2.3
-          ],
-          "thickness": 0.15,
-          "height": 1.6,
-          "material": "hull-side",
-          "merged": true
-        },
-        {
-          "from": [
-            7.54,
-            2.3
-          ],
-          "to": [
-            -4.6,
-            2.3
-          ],
-          "thickness": 0.15,
-          "height": 1.6,
-          "material": "hull-side",
-          "merged": true
-        },
-        {
-          "from": [
-            -8.05,
-            -2.3
-          ],
-          "to": [
-            -4.6,
-            -2.3
-          ],
-          "thickness": 0.15,
-          "material": "hull-side",
-          "merged": true
-        },
-        {
-          "from": [
-            -4.6,
-            2.3
-          ],
-          "to": [
-            -8.05,
-            2.3
-          ],
-          "thickness": 0.15,
-          "material": "hull-side",
-          "merged": true
-        },
-        {
-          "from": [
-            -8.05,
-            2.3
-          ],
-          "to": [
-            -8.05,
-            -2.3
-          ],
-          "thickness": 0.15,
-          "material": "hull-rear",
-          "merged": true
-        },
-        {
-          "from": [
-            -4.6,
-            2.3
-          ],
-          "to": [
-            -4.6,
-            -2.3
-          ],
-          "thickness": 0.012,
-          "material": "steel-plate",
-          "merged": true
-        }
-      ]
+     "from": [
+      -4.6,
+      -2.3
+     ],
+     "to": [
+      7.54,
+      -2.3
+     ],
+     "thickness": 0.15,
+     "height": 1.6,
+     "material": "hull-side",
+     "merged": true
+    },
+    {
+     "from": [
+      7.54,
+      2.3
+     ],
+     "to": [
+      -4.6,
+      2.3
+     ],
+     "thickness": 0.15,
+     "height": 1.6,
+     "material": "hull-side",
+     "merged": true
+    },
+    {
+     "from": [
+      -8.05,
+      -2.3
+     ],
+     "to": [
+      -4.6,
+      -2.3
+     ],
+     "thickness": 0.15,
+     "material": "hull-side",
+     "merged": true
+    },
+    {
+     "from": [
+      -4.6,
+      2.3
+     ],
+     "to": [
+      -8.05,
+      2.3
+     ],
+     "thickness": 0.15,
+     "material": "hull-side",
+     "merged": true
+    },
+    {
+     "from": [
+      -8.05,
+      2.3
+     ],
+     "to": [
+      -8.05,
+      -2.3
+     ],
+     "thickness": 0.15,
+     "material": "hull-rear",
+     "merged": true
+    },
+    {
+     "from": [
+      -4.6,
+      2.3
+     ],
+     "to": [
+      -4.6,
+      -2.3
+     ],
+     "thickness": 0.012,
+     "material": "steel-plate",
+     "merged": true
     }
-  ],
-  "roofMerged": true
+   ]
+  }
+ ],
+ "roofMerged": true
 }

@@ -3,6 +3,7 @@ using System.Numerics;
 using Fdp.Core;
 using Fdp.Core.CommandHierarchy;
 using Fdp.ModuleHost.Abstractions;
+using Fdp.Toolkit.Squad.Components;
 
 namespace Fdp.Toolkit.Squad.Systems
 {
@@ -10,7 +11,7 @@ namespace Fdp.Toolkit.Squad.Systems
     /// ⭐⭐ <c>CE-2125</c> / <c>CE-514</c> (R-272, R-175) — a unit's body-less commander stands at the CENTROID of its LIVE members (the
     /// leader soldier included). Runs on the unit's OWNER (the creator — CGF on a scenario load): only an OWNED
     /// <see cref="SimTransform"/> is written, and the owner's egress carries it to every other node. No live member ⇒ it stays where
-    /// it is. 📄 docs/designs/group-maneuvers/DESIGN_Squad_Tactics.md §7.1 C-3.
+    /// it is. ⭐ CE-13110: a STOWED unit (men still aboard) stands at its ship instead (naval §10.10). 📄 docs/designs/group-maneuvers/DESIGN_Squad_Tactics.md §7.1 C-3.
     /// </summary>
     /// <remarks>
     /// ⭐ CE-3293 S5 (R-3036 §1b, approved "split") — <see cref="TickPolicy.EveryFrame"/>: its whole work is the paused-time duty
@@ -29,6 +30,7 @@ namespace Fdp.Toolkit.Squad.Systems
     public sealed class UnitCentroidSystem : IEcsModuleSystem
     {
         private EntityQuery? _units;
+        private EntityQuery? _stowed;
         [Fdp.Core.FrameScratch("entity-index to pass stamp: valid only for the current _pass, grown never shrunk")]
         private int[] _placed = Array.Empty<int>();   // entity index → the pass that placed it (grown, never shrunk)
         [Fdp.Core.FrameScratch("pass counter that invalidates _placed each run")]
@@ -43,7 +45,26 @@ namespace Fdp.Toolkit.Squad.Systems
             if (!repo.IsComponentTypeRegistered<UnitEntity>() || !repo.IsComponentTypeRegistered<UnitRoster>()) return;
             _units ??= repo.Query().With<UnitEntity>().With<UnitRoster>().WithOwned<SimTransform>().Build();
             if (++_pass == int.MaxValue) { Array.Clear(_placed); _pass = 1; }
+            // ⭐ CE-13110 (naval §10.10) — a STOWED squad stands where its ship is. Placed FIRST (it depends on no unit), so a platoon
+            // reads it of THIS pass; it has no men, usually no roster at all, so it is outside the query below.
+            if (repo.IsComponentTypeRegistered<StowedAboard>())
+            {
+                _stowed ??= repo.Query().With<UnitEntity>().With<StowedAboard>().WithOwned<SimTransform>().Build();
+                foreach (var unit in _stowed) PlaceOnShip(repo, unit);
+            }
             foreach (var unit in _units) Place(repo, unit, 0);
+        }
+
+        // A stowed unit at its ship's position. An unresolved ship (not yet on this node, or gone) ⇒ it stays where it is.
+        private void PlaceOnShip(EntityRepository repo, Entity unit)
+        {
+            var ship = repo.GetComponentRO<StowedAboard>(unit).Ship.Ref.Resolve(repo);
+            if (ship.IsNull || !repo.IsAlive(ship) || !repo.HasComponent<SimTransform>(ship)) return;
+            if (unit.Index >= _placed.Length) Array.Resize(ref _placed, Math.Max(unit.Index + 1, _placed.Length * 2));
+            _placed[unit.Index] = _pass;   // the roster pass must not overwrite it
+            var at = repo.GetComponentRO<SimTransform>(ship).Position;
+            if (repo.GetComponentRO<SimTransform>(unit).Position != at)
+                repo.GetComponentRW<SimTransform>(unit).Position = at;
         }
 
         // The unit at its live members' centroid — its owned sub-units placed first (the query's rule: a UnitEntity with a roster and an

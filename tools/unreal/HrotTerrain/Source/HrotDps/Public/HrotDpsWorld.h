@@ -44,6 +44,7 @@
 #include "HrotDpsWorld.generated.h"
 
 class UHrotVehicleKit;
+class UProceduralMeshComponent;
 class UHrotPersonKit;
 class UHrotMissileKind;
 class UHrotAnimalKind;
@@ -365,6 +366,12 @@ private:
 		TWeakObjectPtr<UHrotPersonKit> Kit;
 		int32 SeatVehicleId = 0;
 		uint8 SeatIndex = 255, RidingSeat = 255;
+		// U-49 (DD-046): a man STANDING in a moving building (PersonState.AboardVehicleId / AboardLocal / AboardYaw) - drawn at the vehicle's pose x Local
+		FString Layout;                                  // U-49: VehicleLook.Layout ("" = none)
+		TWeakObjectPtr<UProceduralMeshComponent> LayoutMesh; int32 LayoutBuilt = -1;
+		int32 AboardVehicleId = 0;
+		FVector3d AboardLocal = FVector3d::ZeroVector;   // contract m, the vehicle's frame (x forward, y left, z up from its origin)
+		float AboardYaw = 0;                             // rad, CCW from the vehicle's +X
 		double ThrowAt = -1; bool bThrowing = false; bool bFlamerLook = false, bFlamerChecked = false;   // the flamethrower man by his mount category - looked up once   // CE-12016: a grenade / stone thrown (its Fire), drawn for the throw clip's length
 		bool bRiding = false, bNoSeatCounted = false;
 		TWeakObjectPtr<AActor> RidingOn;
@@ -534,9 +541,9 @@ private:
 	/** U-37 — DPS_BuildingPanels (gateway DD-044, HROT CE-3708): a scenario building AS HROT BUILDS IT - its wall panels with their openings, its
 	 *  floors and stairs - by sample key (`<terrain>/<label>`, or `…#k` for a chunk; every chunk is self-contained: its opening and vertex runs index
 	 *  its own lists). A label that has one is drawn from its walls, never as the TerrainPart's solid block (tunnels, the side dugout, the post) */
-	struct FPanelIn { FVector2d A, B; float Base = 0, Top = 0, Thickness = 0; FString Material; int32 OpeningsFirst = 0, OpeningsCount = 0; };
+	struct FPanelIn { FVector2d A, B; float Base = 0, Top = 0, Thickness = 0; FString Material; int32 OpeningsFirst = 0, OpeningsCount = 0; bool bMerged = false; };   // U-49: Merged = the vehicle model draws it
 	struct FOpeningIn { uint8 Kind = 0; float At = 0, Width = 0, Sill = 0, Head = 0; bool bGlazed = false; };
-	struct FWalkIn { uint8 Kind = 0; int32 VerticesFirst = 0, VerticesCount = 0, TrianglesFirst = 0, TrianglesCount = 0; };
+	struct FWalkIn { uint8 Kind = 0; int32 VerticesFirst = 0, VerticesCount = 0, TrianglesFirst = 0, TrianglesCount = 0; bool bMerged = false; };
 	struct FLadderIn { FVector3d Foot = FVector3d::ZeroVector; double TopZ = 0, FacingX = 0, FacingY = 0; };   // U-41 (DD-045): BuildingPanels.Ladders
 	struct FBuildingIn { FString Label; TArray<FPanelIn> Panels; TArray<FOpeningIn> Openings; TArray<FWalkIn> Walkables; TArray<FVector3d> Vertices; TArray<int32> Triangles; TArray<FLadderIn> Ladders; };
 	TMap<FString, FBuildingIn> BuildingPanels;
@@ -640,6 +647,10 @@ private:
 	void OnBuildingPanels(const FHrotDpsSample& S);   // U-37 (DD-044): a scenario building's walls, openings, floors and stairs
 	void OnTerrainPart(const FHrotDpsSample& S);   // U-30 live (CE-13041): a terrain's derived parts - trench boards, thin roofs, nets
 	void TickParts(double Real);
+	/** U-49 (DD-046 ①②): each vehicle's LAYOUT (VehicleLook.Layout = a BuildingPanels key `<terrain>/frame/<template>`) drawn UNDER its actor -
+	 *  only the pieces NOT merged (the model draws the rest): the C-130's cargo floor, stair and flight deck; rebuilt when its panels change */
+	void TickLayouts();
+	int32 LayoutVersion = 0;
 	void OnGroundDamage(const FHrotDpsSample& S);   // U-21 (craters)
 	void OnFelledTrees(const FHrotDpsSample& S);   // CE-11110
 	/** CE-12006: new people built per frame (a person's construction dresses him, 25-60 ms); 0 = no limit */

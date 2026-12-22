@@ -1,0 +1,146 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - fighting aboard (docs/designs/naval/DESIGN_Fighting_Aboard.md §8/§10, CE-13146). R-3130: (R) realism rows strict, (F) feature rows, (O) outcome bands.",
+ "runFor": 65,
+ "golden": false,
+ "do": [
+  {
+   "name": "passenger 1 leaves",
+   "at": 3.5,
+   "order": {
+    "who": "Passenger 1",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "target": [
+      599.5,
+      98,
+      0
+     ],
+     "speed": 1.4,
+     "arrivalRadius": 0.7
+    }
+   }
+  },
+  {
+   "name": "passenger 2 leaves",
+   "at": 4.0,
+   "order": {
+    "who": "Passenger 2",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "target": [
+      601.0,
+      98,
+      0
+     ],
+     "speed": 1.4,
+     "arrivalRadius": 0.7
+    }
+   }
+  },
+  {
+   "name": "passenger 3 leaves",
+   "at": 4.5,
+   "order": {
+    "who": "Passenger 3",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "target": [
+      602.5,
+      98,
+      0
+     ],
+     "speed": 1.4,
+     "arrivalRadius": 0.7
+    }
+   }
+  },
+  {
+   "name": "passenger 4 leaves",
+   "at": 5.0,
+   "order": {
+    "who": "Passenger 4",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "target": [
+      604.0,
+      98,
+      0
+     ],
+     "speed": 1.4,
+     "arrivalRadius": 0.7
+    }
+   }
+  },
+  {
+   "name": "passenger 5 stands up",
+   "at": 4,
+   "order": {
+    "who": "Passenger 5",
+    "kind": "behavior",
+    "behavior": "StandUp",
+    "params": {}
+   }
+  },
+  {
+   "name": "passenger 5 sits down again",
+   "at": 14,
+   "order": {
+    "who": "Passenger 5",
+    "kind": "behavior",
+    "behavior": "SitDown",
+    "params": {}
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) all four are out, 10 m from the bus",
+   "on": "field",
+   "who": "*Passenger",
+   "path": "SimTransform.Position.1",
+   "op": "<",
+   "value": 100,
+   "quantifier": "atLeast:4",
+   "before": 60
+  },
+  {
+   "name": "(F2) passenger 5 stood in the aisle",
+   "on": "aboard",
+   "who": "Passenger 5",
+   "of": "Blue Bus",
+   "how": "standing",
+   "after": "passenger 5 stands up",
+   "before": 14
+  },
+  {
+   "name": "(F3) and sat down again",
+   "on": "aboard",
+   "who": "Passenger 5",
+   "of": "Blue Bus",
+   "how": "seated",
+   "after": "passenger 5 sits down again",
+   "before": 30
+  },
+  {
+   "name": "(R1) nobody passes a wall - they leave by the doors",
+   "never": {
+    "on": "throughwall",
+    "who": "*Passenger",
+    "of": "Blue Bus"
+   }
+  },
+  {
+   "name": "(R2) passenger 6, given no order, keeps his seat",
+   "never": {
+    "on": "aboard",
+    "who": "Passenger 6",
+    "of": "Blue Bus",
+    "how": "standing"
+   }
+  }
+ ]
+}

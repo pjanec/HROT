@@ -31,6 +31,38 @@ namespace Hrot.SimHost.Tests
             return w;
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-13141</c> (Airfields §12a B2) — <c>HomeRunway</c> is SAVED: a scenario authors it and a reload keeps the plane's home runway (its two thresholds);
+        /// a default one names none. 🔴 Red-proof: the component marked <c>NoScenario</c> ⇒ nothing in the reloaded world.
+        /// </summary>
+        [Fact]
+        public void CE13141_TheScenarioKeepsThePlanesHomeRunway()
+        {
+            Fdp.Toolkit.Scenario.ScenarioSerializer serializer;
+            System.Text.Json.Nodes.JsonObject dom;
+            using (var repo = new EntityRepository())
+            {
+                repo.RegisterComponent<Fdp.Toolkit.Scenario.EntityGuid>();
+                repo.RegisterComponent<Fdp.Toolkit.Motion.HomeRunway>();
+                var plane = repo.CreateEntity();
+                repo.AddComponent(plane, new Fdp.Toolkit.Scenario.EntityGuid(new System.Guid(13141, 0, 0, new byte[8])));
+                repo.AddComponent(plane, new Fdp.Toolkit.Motion.HomeRunway { RunwayA = West, RunwayB = East });
+                serializer = new Fdp.Toolkit.Scenario.ScenarioSerializerBuilder("Test.Scenario").Build();
+                dom = serializer.Serialize(repo, new Fdp.Toolkit.Scenario.ScenarioHeader("Test.Scenario"));
+            }
+            using var fresh = new EntityRepository();
+            fresh.RegisterComponent<Fdp.Toolkit.Scenario.EntityGuid>();
+            fresh.RegisterComponent<Fdp.Toolkit.Motion.HomeRunway>();
+            serializer.Deserialize(fresh, dom);
+            Entity loaded = Entity.Null;
+            foreach (var e in fresh.Query().With<Fdp.Toolkit.Motion.HomeRunway>().WithLifecycle(EntityLifecycle.All).Build()) loaded = e;
+            Assert.False(loaded.IsNull);
+            var home = fresh.GetComponentRO<Fdp.Toolkit.Motion.HomeRunway>(loaded);
+            Assert.Equal((West, East), (home.RunwayA, home.RunwayB));
+            Assert.True(home.IsSet);
+            Assert.False(default(Fdp.Toolkit.Motion.HomeRunway).IsSet);
+        }
+
         [Fact]
         public void CE13140_TheOlderClaimHolds_ATakeOffFromLineUpIsCommitted()
         {

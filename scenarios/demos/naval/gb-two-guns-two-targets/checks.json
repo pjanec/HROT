@@ -1,0 +1,74 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - fighting aboard (docs/designs/naval/DESIGN_Fighting_Aboard.md §8/§10, CE-13146). R-3130: (R) realism rows strict, (F) feature rows, (O) outcome bands.",
+ "runFor": 60,
+ "golden": false,
+ "anchors": {
+  "the tub's twentieth": {
+   "on": "shot",
+   "by": "Blue Swift Tub Gun",
+   "target": "Red Boat Ahead",
+   "n": 20
+  }
+ },
+ "do": [
+  {
+   "name": "the Swift east",
+   "at": 1,
+   "order": {
+    "who": "Blue Swift",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "target": [
+      1050,
+      350,
+      0
+     ],
+     "speed": 4,
+     "arrivalRadius": 10
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) the tub gun fires at the boat ahead",
+   "on": "shot",
+   "by": "Blue Swift Tub Gun",
+   "target": "Red Boat Ahead",
+   "before": 30
+  },
+  {
+   "name": "(F2) the aft gun fires at the boat astern",
+   "on": "shot",
+   "by": "Blue Swift Aft Gun",
+   "target": "Red Boat Astern",
+   "before": 30
+  },
+  {
+   "name": "(F3) both guns fight at the same time: the aft gun still fires after the tub gun's twentieth round",
+   "on": "shot",
+   "by": "Blue Swift Aft Gun",
+   "target": "Red Boat Astern",
+   "after": "the tub's twentieth",
+   "before": 60
+  },
+  {
+   "name": "(R1) the aft gun never fires at the boat off the bow, outside its arc (the first 20 s)",
+   "never": {
+    "on": "shot",
+    "by": "Blue Swift Aft Gun",
+    "target": "Red Boat Ahead"
+   },
+   "before": 20
+  },
+  {
+   "name": "(R2) no round of the boat's guns strikes the boat itself",
+   "never": {
+    "on": "shot",
+    "by": "*Blue Swift",
+    "hit": "*Blue Swift"
+   }
+  }
+ ]
+}

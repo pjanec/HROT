@@ -240,7 +240,7 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // ‚≠
             long seed = SeedOf(world, e, hasNet);
             var outfit = Outfits.For(seed, type, look.Soldier, look.Child, OwnColourOf(world, e, look).ToRgba(), SideOf(world, e), look.Kit, look.Elderly, look.Sex, look.Wardrobe);
             colour = FarColour(outfit, colour);
-            var stance = LogicalStance.Of(world, e);
+            var stance = DrawnStanceOf(world, e);
             if (Fdp.Toolkit.Combat.CombatLife.IsDestroyed(world, e)) stance = StanceId.Prone;   // a dead man lies
             local = FarBox(stance, look.Soldier, size);
         }
@@ -871,7 +871,7 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // ‚≠
     private MotionPose FigureMotion(EntityRepository world, Entity e, MotionPose motion, bool soldier, in SimTransform tf, Vector3 size, double simTime,
                                     float aimed, float crouchRun = 0f)
     {
-        var stance = LogicalStance.Of(world, e);
+        var stance = DrawnStanceOf(world, e);
         if (stance == StanceId.Prone || Fdp.Toolkit.Combat.CombatLife.IsDestroyed(world, e))
         {
             if (soldier) _postures.Aim(e, 0f, 0f, simTime);
@@ -953,7 +953,7 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // ‚≠
     /// </summary>
     public static Matrix4x4 LeanShear(EntityRepository world, Entity e)
     {
-        var stance = LogicalStance.Of(world, e);
+        var stance = DrawnStanceOf(world, e);
         int sign = Fdp.Toolkit.Combat.Leans.SignOf(world, e, stance);
         if (sign == 0) return Matrix4x4.Identity;
         float eye = stance == StanceId.Crouched ? Fdp.Toolkit.Tkb.Parameters.EngineFallbacks.EyeHeightCrouched
@@ -973,7 +973,7 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // ‚≠
     {
         bool baton = type == TkbEntityTypes.Security_Baton, shield = type == TkbEntityTypes.Security_Shield;
         if ((!baton && !shield) || carriage.Kind != CarriageKind.Free || Fdp.Toolkit.Combat.CombatLife.IsDestroyed(world, e)) return parts;
-        var stance = LogicalStance.Of(world, e);
+        var stance = DrawnStanceOf(world, e);
         if (stance is not (StanceId.Standing or StanceId.Crouched)) return parts;
         return baton ? BlockFigure.BatonInHand(parts) : BlockFigure.ShieldOnArm(parts, stance == StanceId.Crouched);
     }
@@ -990,7 +990,7 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // ‚≠
         var item = Fdp.Toolkit.Combat.HeldItems.Of(world, e);
         if (!BlockFigure.IsPocketOrThrowable(item) || carriage.Kind != CarriageKind.Free) return (parts, none);
         if (Fdp.Toolkit.Combat.CombatLife.IsDestroyed(world, e) || Cowers(world, e, soldier)) return (parts, none);
-        var stance = LogicalStance.Of(world, e);
+        var stance = DrawnStanceOf(world, e);
         if (stance is not (StanceId.Standing or StanceId.Crouched)) return (parts, none);
         // ‚≠ê SD-S5d (D-164 ‚ë†) ‚Äî a RAISED device is drawn as itself (its kind), not as the generic binoculars; his own binoculars (no device) as before
         Hrot.Look.Devices.DeviceKind? device = item == Fdp.Toolkit.Combat.Components.HeldItemKind.Binoculars && Hrot.Look.Devices.DeviceLooks.RaisedBy(world, e, out _)
@@ -1021,7 +1021,7 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // ‚≠
         if (!shots.TryGet(e, out int mount, out double at) || simTime < at || simTime - at > BlockFigure.ThrowSeconds) return parts;
         if (mount != Fdp.Toolkit.Combat.PersonHands.MountIndex(world, e)) return parts;
         if (Fdp.Toolkit.Combat.CombatLife.IsDestroyed(world, e) || Cowers(world, e, soldier)) return parts;
-        var stance = LogicalStance.Of(world, e);
+        var stance = DrawnStanceOf(world, e);
         if (stance is not (StanceId.Standing or StanceId.Crouched)) return parts;
         return BlockFigure.ThrowArms(parts, stance == StanceId.Crouched, soldier, (float)((simTime - at) / BlockFigure.ThrowSeconds));
     }
@@ -1037,7 +1037,7 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // ‚≠
         if (carriage.Kind != CarriageKind.Free || Hrot.UI.Common.Effects.StrikeTracker.Of(world) is not { } strikes) return parts;
         if (!strikes.StruckWithin(e, simTime, BlockFigure.StrikeSeconds, out var weapon, out double at)) return parts;
         if (Fdp.Toolkit.Combat.CombatLife.IsDestroyed(world, e) || Cowers(world, e, soldier)) return parts;
-        var stance = LogicalStance.Of(world, e);
+        var stance = DrawnStanceOf(world, e);
         if (stance is not (StanceId.Standing or StanceId.Crouched)) return parts;
         return BlockFigure.StrikeArms(parts, stance == StanceId.Crouched, soldier, weapon, (float)((simTime - at) / BlockFigure.StrikeSeconds));
     }
@@ -1054,7 +1054,7 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // ‚≠
         var kind = Fdp.Toolkit.Combat.Gestures.Of(world, e);
         if (kind == Fdp.Toolkit.Combat.GestureKind.None || carriage.Kind != CarriageKind.Free) return parts;
         if (Fdp.Toolkit.Combat.CombatLife.IsDestroyed(world, e) || Cowers(world, e, soldier)) return parts;
-        var stance = LogicalStance.Of(world, e);
+        var stance = DrawnStanceOf(world, e);
         if (stance is not (StanceId.Standing or StanceId.Crouched)) return parts;
         float t = GestureClock(world, e, simTime);
         // ‚≠ê CE-1308 (People Display ¬ß7d U19; behaviors' CE-2368) ‚Äî an IDLE mood (smoking, shifting weight, a stretch, looking about) is
@@ -1117,6 +1117,18 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // ‚≠
     /// </summary>
     public static bool Cowers(EntityRepository world, Entity e, bool soldier) => !soldier && Fdp.Toolkit.Combat.Effects.IsCowering(world, e);
 
+    /// <summary>
+    /// ‚≠ê <c>CE-6570</c> ‚Äî the stance the figure is DRAWN toward: the logical one, except where the body is settled LOWER than asked ‚Äî the muscle idle in Crouched while the order says Standing (a climb keeps him low,
+    /// and he stays low on top: V-trench VT-17; <c>StanceStatus</c> is replicated, so every node draws the same). üìå Was: the climbing man drawn upright on the trench's edge.
+    /// </summary>
+    public static StanceId DrawnStanceOf(EntityRepository world, Entity e)
+    {
+        var logical = LogicalStance.Of(world, e);
+        return logical == StanceId.Standing && world.IsComponentTypeRegistered<StanceStatus>() && world.HasComponent<StanceStatus>(e)
+               && world.GetComponentRO<StanceStatus>(e) is { Phase: not StanceTransitionPhase.Transitioning, CurrentStance: StanceId.Crouched }
+            ? StanceId.Crouched : logical;
+    }
+
     private static float AimedNow(WeaponPostureKind posture) => posture == WeaponPostureKind.Aimed ? 1f : 0f;
 
     /// <returns>The parts, how AIMED he is standing (0..1, the posture blend) ‚Äî the athletic stance and the glide follow it ‚Äî and
@@ -1133,7 +1145,7 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // ‚≠
     private (KitPart[] Parts, float Aimed, float CrouchRun) FigurePose(EntityRepository world, Entity e, bool soldier, double simTime, in MotionPose motion)
     {
         float stride = motion.Stride;
-        var target = LogicalStance.Of(world, e);
+        var target = DrawnStanceOf(world, e);
         var posture = soldier ? PostureOf(world, e) : WeaponPostureKind.AtEase;   // ‚≠ê WL-6 ‚Äî the rifle in the weapon brain's posture
         // ‚≠ê WL-6b ‚Äî moved there over PostureBlend.Seconds of sim time, not snapped
         var (postureFrom, postureTo, postureT) = soldier ? _postures.Posture(e, posture, simTime) : (posture, posture, 1f);
@@ -1450,7 +1462,7 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // ‚≠
                 return BlockFigure.Collapse(BlockFigure.Parts(from, soldier, PostureOf(world, e)), t, soldier);
             }
             default:
-                _down.Alive(e, LogicalStance.Of(world, e), simTime);
+                _down.Alive(e, DrawnStanceOf(world, e), simTime);
                 return null;
         }
     }
@@ -1463,7 +1475,7 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // ‚≠
     public static (KitPart[] Parts, MotionPose Motion) Burdened(EntityRepository world, Entity e, in FigureCarriage carriage, bool soldier,
                                                                 KitPart[] parts, MotionPose motion)
     {
-        if (LogicalStance.Of(world, e) != StanceId.Standing || Fdp.Toolkit.Combat.CombatLife.IsDestroyed(world, e)) return (parts, motion);
+        if (DrawnStanceOf(world, e) != StanceId.Standing || Fdp.Toolkit.Combat.CombatLife.IsDestroyed(world, e)) return (parts, motion);
         if (carriage.Kind is CarriageKind.Carrying or CarriageKind.Dragging)
         {
             bool drag = carriage.Kind == CarriageKind.Dragging;

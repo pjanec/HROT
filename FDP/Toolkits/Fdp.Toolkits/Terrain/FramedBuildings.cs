@@ -207,8 +207,19 @@ namespace Fdp.Toolkit.Terrain
         public byte RampDown;
         /// <summary>The hinge, in the frame.</summary>
         public Vector3 RampHinge;
-        /// <summary>The slab's direction from the hinge: (sin a, 0, cos a).</summary>
+        /// <summary>The slab's turn from up: sin a, cos a (a = 0 up, closed).</summary>
         public float RampSin, RampCos;
+        /// <summary>⭐ CE-3785 — the way the ramp opens, a unit direction in the frame's plane (forward (1, 0) for the LCM's bow; aft (−1, 0) for a rear ramp).</summary>
+        public float RampDirX, RampDirY;
+
+        /// <summary>⭐ CE-3785 — the slab's direction from the hinge at the turn (<paramref name="sin"/>, <paramref name="cos"/>): outward by its sine, up by its cosine.</summary>
+        public readonly Vector3 RampOut(float sin, float cos) => new(RampDirX * sin, RampDirY * sin, cos);
+        /// <summary>⭐ CE-3785 — across the ramp (its width), in the frame's plane.</summary>
+        public readonly Vector3 RampAcross => new(-RampDirY, RampDirX, 0f);
+        /// <summary>⭐ CE-3785 — how far <paramref name="local"/> lies OUT from the hinge (along the way the ramp opens), and how far across it.</summary>
+        public readonly float RampAlong(Vector3 local) => (local.X - RampHinge.X) * RampDirX + (local.Y - RampHinge.Y) * RampDirY;
+        /// <inheritdoc cref="RampAlong"/>
+        public readonly float RampSide(Vector3 local) => -(local.X - RampHinge.X) * RampDirY + (local.Y - RampHinge.Y) * RampDirX;
         /// <summary>Its length and width (m).</summary>
         public float RampLength, RampWidth;
 
@@ -228,8 +239,8 @@ namespace Fdp.Toolkit.Terrain
         {
             z = 0f;
             if (RampDown == 0 || RampSin < 0.2f) return false;
-            float s = (local.X - RampHinge.X) / RampSin;
-            if (s < 0f || s > RampLength || MathF.Abs(local.Y - RampHinge.Y) > RampWidth * 0.5f) return false;
+            float s = RampAlong(local) / RampSin;
+            if (s < 0f || s > RampLength || MathF.Abs(RampSide(local)) > RampWidth * 0.5f) return false;
             z = RampHinge.Z + s * RampCos;
             return true;
         }
@@ -240,16 +251,17 @@ namespace Fdp.Toolkit.Terrain
         {
             t = 0f; normal = default;
             if (RampOn == 0) return false;
-            var d = new Vector3(RampSin, 0f, RampCos);
-            var n = new Vector3(-RampCos, 0f, RampSin);   // the top face's normal (a = 90°: up)
+            var d = RampOut(RampSin, RampCos);
+            var n = RampOut(-RampCos, RampSin);   // the top face's normal (a = 90°: up)
+            var across = RampAcross;
             var r0 = from - RampHinge; var r1 = to - RampHinge;
             float t0 = 0f, t1 = 1f; int axis = -1; float sign = 0f;
             // u along the slab [0, L], v across [-W/2, W/2], w through it [-T, 0]
             if (!Clip(Vector3.Dot(r0, d), Vector3.Dot(r1, d), 0f, RampLength, 0, ref t0, ref t1, ref axis, ref sign)) return false;
-            if (!Clip(r0.Y, r1.Y, -RampWidth * 0.5f, RampWidth * 0.5f, 1, ref t0, ref t1, ref axis, ref sign)) return false;
+            if (!Clip(Vector3.Dot(r0, across), Vector3.Dot(r1, across), -RampWidth * 0.5f, RampWidth * 0.5f, 1, ref t0, ref t1, ref axis, ref sign)) return false;
             if (!Clip(Vector3.Dot(r0, n), Vector3.Dot(r1, n), -RampThickness, 0f, 2, ref t0, ref t1, ref axis, ref sign)) return false;
             t = t0;
-            normal = axis switch { 0 => d * sign, 1 => Vector3.UnitY * sign, _ => n * sign };
+            normal = axis switch { 0 => d * sign, 1 => across * sign, _ => n * sign };
             return true;
         }
 
@@ -379,6 +391,8 @@ namespace Fdp.Toolkit.Terrain
             float a = progress * ramp.DownDegrees * (MathF.PI / 180f);
             p.RampOn = 1;
             p.RampHinge = new Vector3(ramp.HingeX, ramp.HingeY, ramp.HingeZ);
+            float facing = ramp.FacingDegrees * (MathF.PI / 180f);   // ⭐ CE-3785 — the way it opens (0 = forward)
+            p.RampDirX = MathF.Cos(facing); p.RampDirY = MathF.Sin(facing);
             p.RampLength = ramp.LengthM; p.RampWidth = ramp.WidthM;
             // C-5 — the lip stops on the ground (the bed under water, the sand on a beach): the first angle at which it touches
             if (repo.HasSingletonManaged<TerrainWorld>() && repo.GetSingletonManaged<TerrainWorld>() is { } world && a > 0f)
@@ -386,7 +400,7 @@ namespace Fdp.Toolkit.Terrain
                 var pose = p;
                 float Gap(float ang)
                 {
-                    var lip = pose.ToWorld(pose.RampHinge + ramp.LengthM * new Vector3(MathF.Sin(ang), 0f, MathF.Cos(ang)));
+                    var lip = pose.ToWorld(pose.RampHinge + ramp.LengthM * pose.RampOut(MathF.Sin(ang), MathF.Cos(ang)));
                     return lip.Z - world.GroundHeightAt(lip.X, lip.Y);
                 }
                 if (Gap(a) < 0f)
@@ -433,7 +447,7 @@ namespace Fdp.Toolkit.Terrain
                 PoseRamp(ref p, view, e, ref table._moving);
                 PoseArmour(ref p, view, e);
                 if (pieces.Local.Doors.Count > 0 || pieces.Local.Panels.Count > 0) table._doored = true;
-                p.Doors = pieces.Local.Doors.Count > 0 || pieces.Local.Panels.Count > 0 ? FrameDoors.StatesOf(view, e, pieces.Local, p.Doors) : null;   // ⭐ CE-3609 (C5) — its doors and (slice 2) its breaches
+                p.Doors = pieces.Local.Doors.Count > 0 || pieces.Local.Panels.Count > 0 ? FrameDoors.StatesOf(view, e, pieces.Local, p.Doors, ref table._moving) : null;   // ⭐ CE-3609 (C5) — its doors and (slice 2) its breaches
                 Box(ref p);
             }
             for (int i = n; i < table.Count; i++) table._poses[i] = default;
@@ -452,10 +466,10 @@ namespace Fdp.Toolkit.Terrain
             }
             if (p.RampOn != 0)   // ⭐ CE-3749 (C-4) — a lowered ramp's outer half lies outside the template: the box grows by its slab, or every reader skips it
             {
-                var d = new Vector3(p.RampSin, 0f, p.RampCos); var nrm = new Vector3(-p.RampCos, 0f, p.RampSin);
+                var d = p.RampOut(p.RampSin, p.RampCos); var nrm = p.RampOut(-p.RampCos, p.RampSin);
                 for (int c = 0; c < 8; c++)
                 {
-                    var local = p.RampHinge + ((c & 1) == 0 ? 0f : p.RampLength) * d + ((c & 2) == 0 ? -0.5f : 0.5f) * p.RampWidth * Vector3.UnitY
+                    var local = p.RampHinge + ((c & 1) == 0 ? 0f : p.RampLength) * d + ((c & 2) == 0 ? -0.5f : 0.5f) * p.RampWidth * p.RampAcross
                                 + ((c & 4) == 0 ? 0f : -FramePose.RampThickness) * nrm;
                     var w = p.ToWorld(local);
                     min = Vector3.Min(min, w); max = Vector3.Max(max, w);
