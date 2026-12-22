@@ -248,8 +248,9 @@ def s8():
             if key[-3:] == "710":
                 u["Behavior"]["Params"]["Position"] = [ox + 8, oy + 8, GROUND]
             if key[-3:] == "760":
-                x += 6 if second else 0
-                if second:                       # it calls its mortar two minutes in
+                if second:                       # it calls its mortar two minutes in, from well away from where the first one's rounds land
+                    x, y = -200, 300
+                    u["SimTransform"]["Rotation"] = yaw(-55)
                     call, tid = u.pop("Behavior"), "af000008-0000-4000-8000-0000000086a"
                     u["MissionPlan"] = {"PlanData": {"activeTaskId": "00000000-0000-0000-0000-000000000000", "tasks": [
                         {"taskId": tid + "1", "executingEngine": "", "behaviorName": "HoldStance", "behaviorParams": {"stance": "Prone"}, "triggers": [{"type": "TimerElapsed", "params": "120"}]},
