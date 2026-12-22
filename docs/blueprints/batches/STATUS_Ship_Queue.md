@@ -10,7 +10,11 @@ related-designs:
 # STATUS — ship, fighting aboard
 
 ## 1. Now
+**idle — waiting for a handoff** (checked `2026-12-22` 21:32 UTC: nothing addressed to ship on any lane).
+
 Started at `eb00ae44` (`coordinator`). **DONE `2026-12-22`: the whole queue is built and merged with `coordinator` (`ac89340e`).** Left: the user's answer on the box truck (`DECISIONS_Ship.md`); the duel's winner as a band over 5 seeds is not measured (a verify run is one deterministic fight).
+
+Checks: the same world at 1 / 4 / 8 threads under `HROT_READ_CHECK=1` on `gb-two-guns-two-targets`, `bus-under-fire`, `bus-stand-and-sit`. Running: the full SimHost suite (two sweeps over every scenario in the repo take over half an hour).
 
 Self-wake-up: `ship self-wake-up`, hourly (asked for by the user `2026-12-22`; PROTOCOL_Autonomous_Lanes §1a) — never deleted.
 
