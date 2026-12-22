@@ -109,6 +109,20 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.True(Vector3.Dot(wall.EntryNormal, wallTo - wallFrom) < 0f, "the entry normal faces the shooter, in WORLD axes");
             t.QueryFire(gapFrom, gapTo, hits, doors);
             Assert.DoesNotContain(hits, c => c.Material == "steel-plate");
+
+            // ⭐ CE-3745 (Vehicles_With_Decks H-10) — the same with a thin SMOKE cloud on both lines: the wall still blocks (QuerySight had no frames), the gap does not
+            repo.RegisterComponent<Fdp.Toolkit.Combat.AreaEffectCloud>();
+            repo.RegisterComponent<GlobalTime>();
+            repo.SetSingletonUnmanaged(new GlobalTime { TotalTime = 1.0 });
+            var smoke = repo.CreateEntity();
+            repo.AddComponent(smoke, new SimTransform { Position = L(3.5f, -4f) - new Vector3(0f, 0f, 1.3f), Rotation = Quaternion.Identity });
+            repo.AddComponent(smoke, new Fdp.Toolkit.Combat.AreaEffectCloud { Kind = Fdp.Toolkit.Combat.CloudKind.Smoke, Radius = 3f, Height = 3f, SightTransmittance = 0.8f, Seconds = 60f });
+            var clouds = Fdp.Toolkit.Combat.AreaEffectClouds.Of(repo);
+            Assert.NotNull(clouds);
+            var smoky = new TerrainWorldQuery(t, doors, clouds);
+            Assert.True(smoky.SightBlocked(wallFrom, wallTo), "the wall, in smoke");
+            Assert.False(smoky.SightBlocked(gapFrom, gapTo), "the gap, in thin smoke");
+            Assert.False(new TerrainWorldQuery(t, noFrame, clouds).SightBlocked(wallFrom, wallTo), "no frame, thin smoke");
         }
 
         /// <summary>

@@ -12,6 +12,10 @@ namespace Fdp.Toolkit.Behavior
         HeadOut = 0,
         /// <summary>Go back in: the hatch closes.</summary>
         HeadIn = 1,
+        /// <summary>⭐ <c>CE-3745</c> (Vehicles_With_Decks H-8) — LOWER the ramp / open the door serving his seat (the crew's or a behaviour's order); it stays down (marked exposed: the compartment behind it shows) until <see cref="Raise"/>.</summary>
+        Lower = 2,
+        /// <summary>⭐ <c>CE-3745</c> — RAISE that ramp / close that door.</summary>
+        Raise = 3,
     }
 
     /// <summary>

@@ -267,6 +267,15 @@ so a point inside the vehicle IS inside some part box:
 | **CE-3760** | **a NOTE to unreal-ig**: the ramp's numbers are the TKB's now (one source), a layout is never a building on the wire, a vehicle's holes (whether and how the IG draws them) | the note pushed | — | CE-3746, CE-3755 |
 | **CE-3761** | **→ behaviors: passengers react under fire** — drop to the floor, break for the door, board through a door to a seat | ⏳ theirs | theirs (`bus-under-fire` reaction rows) | CE-3759 |
 
+### 5a AS BUILT — CE-3745 the groundwork *(backend `2026-12-22`)*
+
+| design said | built | rail (red-proved) |
+|---|---|---|
+| H-9 the carry after the naval mover | `CarrySystem` `[UpdateAfter(NavalMotionSystem)]` — a rider is placed from the boat's pose THIS tick | `CarrySystemTests.CE3608_TheCarry_RunsAfterEveryMoverOfItsPhase` — the `NavalMotionSystem` row |
+| H-10 sight in smoke sees frames | `TerrainWorldQuery.SightBlocked` asks the frames (`TerrainWorld.FramesBlock`, now internal) before `QuerySight` when a cloud is on the line | `FrameReaderTests.CE3606_TheFramesWallsBlockSightAndFire_…` — the smoke lines |
+| H-8 ③ an `OpeningRequestEvent` may lower a ramp | `OpeningVerb.Lower` / `Raise`: the RAMPS and DOORS serving his seat (HeadOut / HeadIn keep the hatches); a lowered ramp is held (marked exposed — the compartment behind it shows) past the idle close until Raise | `VehicleOpeningsTests.CE3745_ALowerRequest_…` |
+| H-8 ①② a Disembark through a Ramp waits until it is down | ⏭ CE-3746 (with C-6: held on the node that moves him) | — |
+
 ### ⛔ HISTORY — the first slice plan (superseded by the items above)
 
 | slice | was |

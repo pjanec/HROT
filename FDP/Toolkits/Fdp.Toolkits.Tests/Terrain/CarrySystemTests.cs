@@ -59,7 +59,7 @@ namespace Fdp.Toolkit.Terrain.Tests
         /// ⭐ C4 (design §7.3, §7.11) — the scheduler puts the carry AFTER every mover in its phase whatever the registration order: the walkers' step,
         /// the linear movers, the air bodies, a landing — each mover alone with the carry registered first. 🔴 Red-proof: an <c>[UpdateAfter]</c> removed ⇒ that mover sorts after the carry.
         /// </summary>
-        public static TheoryData<string> Movers => new() { nameof(CarKinematicsSystem), "LinearKinematicsSystem", "AirMotionSystem", "DescentLandingSystem" };
+        public static TheoryData<string> Movers => new() { nameof(CarKinematicsSystem), "LinearKinematicsSystem", "AirMotionSystem", "DescentLandingSystem", "NavalMotionSystem" };   // ⭐ CE-3745 (H-9) — the boats
 
         [Theory]
         [MemberData(nameof(Movers))]
@@ -71,6 +71,7 @@ namespace Fdp.Toolkit.Terrain.Tests
                 nameof(CarKinematicsSystem) => new CarKinematicsSystem(pool),
                 "LinearKinematicsSystem" => new Fdp.Toolkit.CarKinem.Systems.LinearKinematicsSystem(),
                 "AirMotionSystem" => new Fdp.Toolkit.Motion.AirMotionSystem(),
+                "NavalMotionSystem" => new Fdp.Toolkit.Motion.NavalMotionSystem(),
                 _ => new Fdp.Toolkit.Motion.DescentLandingSystem(),
             };
             var scheduler = new Fdp.ModuleHost.Scheduling.SystemScheduler();
