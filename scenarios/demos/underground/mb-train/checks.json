@@ -5,7 +5,7 @@
  "do": [
   {
    "name": "the Walker to car 2",
-   "at": 13,
+   "at": 18,
    "order": {
     "who": "Walker Trooper",
     "kind": "behavior",
@@ -14,7 +14,7 @@
      "on": "unit:Train Car 2",
      "target": [
       1.0,
-      0.3,
+      0.0,
       0.0
      ],
      "speed": 1.4,
@@ -23,112 +23,213 @@
    }
   },
   {
-   "name": "Walker Trooper out to station B",
-   "at": 32,
-   "order": {
-    "who": "Walker Trooper",
-    "kind": "behavior",
-    "behavior": "MoveToLocation",
-    "params": {
-     "target": [
-      684,
-      140,
-      -2.5
-     ],
-     "speed": 1.4,
-     "arrivalRadius": 1.0
-    }
-   }
-  },
-  {
-   "name": "Second Trooper out to station B",
-   "at": 32,
+   "name": "Second Trooper into his car's south doorway",
+   "at": 39,
    "order": {
     "who": "Second Trooper",
     "kind": "behavior",
     "behavior": "MoveToLocation",
     "params": {
      "target": [
-      684,
-      140,
+      696,
+      138.8,
       -2.5
      ],
      "speed": 1.4,
-     "arrivalRadius": 1.0
+     "arrivalRadius": 0.3
     }
    }
   },
   {
-   "name": "Third Trooper out to station B",
-   "at": 32,
+   "name": "Walker Trooper into his car's south doorway",
+   "at": 39,
+   "order": {
+    "who": "Walker Trooper",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "target": [
+      687.4,
+      138.8,
+      -2.5
+     ],
+     "speed": 1.4,
+     "arrivalRadius": 0.3
+    }
+   }
+  },
+  {
+   "name": "Third Trooper into his car's south doorway",
+   "at": 39,
    "order": {
     "who": "Third Trooper",
     "kind": "behavior",
     "behavior": "MoveToLocation",
     "params": {
      "target": [
-      684,
-      140,
+      687.4,
+      138.8,
       -2.5
      ],
      "speed": 1.4,
-     "arrivalRadius": 1.0
+     "arrivalRadius": 0.3
     }
    }
   },
   {
-   "name": "Fourth Trooper out to station B",
-   "at": 32,
+   "name": "Fourth Trooper into his car's NORTH doorway",
+   "at": 39,
    "order": {
     "who": "Fourth Trooper",
     "kind": "behavior",
     "behavior": "MoveToLocation",
     "params": {
      "target": [
-      684,
-      140,
+      687.4,
+      141.2,
       -2.5
      ],
      "speed": 1.4,
-     "arrivalRadius": 1.0
+     "arrivalRadius": 0.3
+    }
+   }
+  },
+  {
+   "name": "Second Trooper out onto the platform",
+   "at": 44,
+   "order": {
+    "who": "Second Trooper",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "target": [
+      696,
+      136.3,
+      -2.5
+     ],
+     "speed": 1.4,
+     "arrivalRadius": 0.5
+    }
+   }
+  },
+  {
+   "name": "Walker Trooper out onto the platform",
+   "at": 44,
+   "order": {
+    "who": "Walker Trooper",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "target": [
+      687.4,
+      136.3,
+      -2.5
+     ],
+     "speed": 1.4,
+     "arrivalRadius": 0.5
+    }
+   }
+  },
+  {
+   "name": "Third Trooper out onto the platform",
+   "at": 44,
+   "order": {
+    "who": "Third Trooper",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "target": [
+      687.4,
+      136.3,
+      -2.5
+     ],
+     "speed": 1.4,
+     "arrivalRadius": 0.5
+    }
+   }
+  },
+  {
+   "name": "Fourth Trooper out onto the north platform",
+   "at": 44,
+   "order": {
+    "who": "Fourth Trooper",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "target": [
+      687.4,
+      143.7,
+      -2.5
+     ],
+     "speed": 1.4,
+     "arrivalRadius": 0.5
     }
    }
   }
  ],
  "expect": [
   {
-   "name": "(F1) all four reach station B's pit (684, 140) before 120 s",
+   "name": "(F1) the man from car 1 stands on the platform beside its door (696, 136.3), off the train, before 120 s",
    "on": "near",
-   "who": "*Trooper",
-   "quantifier": "all",
+   "who": "Second Trooper",
    "point": [
-    684,
-    140,
+    696,
+    136.3,
     -2.5
    ],
-   "within": 2.5,
+   "within": 1.5,
    "dz": 0.8,
+   "after": 39,
    "before": 120
   },
   {
-   "name": "(F2) Walker Trooper is aboard car 2, standing, before 28 s",
+   "name": "(F1b) two from car 2 stand on the south platform beside its door (687.4, 136.3), off the train, before 120 s",
+   "on": "near",
+   "who": "*Trooper",
+   "quantifier": "atLeast:2",
+   "point": [
+    687.4,
+    136.3,
+    -2.5
+   ],
+   "within": 2.0,
+   "dz": 0.8,
+   "after": 39,
+   "before": 120
+  },
+  {
+   "name": "(F1c) the third from car 2 stands on the north platform beside its other door (687.4, 143.7), off the train, before 120 s",
+   "on": "near",
+   "who": "Fourth Trooper",
+   "point": [
+    687.4,
+    143.7,
+    -2.5
+   ],
+   "within": 1.5,
+   "dz": 0.8,
+   "after": 39,
+   "before": 120
+  },
+  {
+   "name": "(F2) Walker Trooper is aboard car 2, standing, before 36 s",
    "on": "aboard",
    "who": "Walker Trooper",
    "of": "Train Car 2",
    "how": "standing",
-   "before": 28
+   "before": 36
   },
   {
-   "name": "(F3) car 1 stood at station B (676, 140) before 30 s",
+   "name": "(F3) car 1 stood at station B (696, 140) before 40 s",
    "on": "near",
    "who": "Train Car 1",
    "point": [
-    676,
+    696,
     140,
     -2.5
    ],
    "within": 0.3,
-   "before": 30
+   "before": 40
   },
   {
    "name": "(R1) nobody falls through a car's floor (never below -2.8 m)",
@@ -157,19 +258,19 @@
    }
   },
   {
-   "name": "(R4) nobody is left at station A after 30 s",
+   "name": "(R4) nobody is left at station A after 40 s",
    "never": {
     "on": "near",
     "who": "*Trooper",
     "point": [
-     630,
+     600,
      140,
      -2.5
     ],
-    "within": 4.0,
+    "within": 6.0,
     "dz": 1.0
    },
-   "after": 30
+   "after": 40
   }
  ]
 }

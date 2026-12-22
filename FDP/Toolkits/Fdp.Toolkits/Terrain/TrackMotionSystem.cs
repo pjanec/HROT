@@ -174,8 +174,11 @@ namespace Fdp.Toolkit.Terrain
                     float goal = plan.StopS[st.Target];
                     float dist = goal - st.S;
                     var tf = repo.GetComponentRO<SimTransform>(car);
-                    if (!PathClear(repo, car, in track, tf.Position.AsVector3, MathF.Sign(dist))) { Held++; Speed(repo, car, Vector3.Zero); break; }
-                    float speed = MathF.Min(track.Speed, MathF.Sqrt(2f * AccelMps2 * MathF.Abs(dist)) + 0.05f);
+                    if (!PathClear(repo, car, in track, tf.Position.AsVector3, MathF.Sign(dist))) { Held++; st.V = 0f; Speed(repo, car, Vector3.Zero); break; }
+                    // it brakes into the stop (√(2·a·d)) and ⭐ starts the same way: never more than AccelMps2 faster than its last tick (📐 a train went 0 → 8 m/s in one tick)
+                    //   (its own speed, TrackState.V: 📐 a car TYPE carries no SimVelocity — read from there, the limit did nothing)
+                    float speed = MathF.Min(MathF.Min(track.Speed, st.V + AccelMps2 * dt), MathF.Sqrt(2f * AccelMps2 * MathF.Abs(dist)) + 0.05f);
+                    st.V = speed;
                     float step = speed * dt;
                     if (MathF.Abs(dist) <= MathF.Max(ArriveM, step))
                     {
@@ -192,7 +195,7 @@ namespace Fdp.Toolkit.Terrain
                     break;
                 }
             }
-            if (st.Phase != TrackPhase.Moving) Speed(repo, car, Vector3.Zero);
+            if (st.Phase != TrackPhase.Moving) { st.V = 0f; Speed(repo, car, Vector3.Zero); }
             repo.SetComponent(car, st);
         }
 
@@ -381,6 +384,7 @@ namespace Fdp.Toolkit.Terrain
         private bool DoorwaysClear(EntityRepository repo, Entity car, Plan plan, byte at)
         {
             if (_bodies == null || at >= plan.Stops.Length || plan.LandingKeys.Length == 0) return true;
+            if (repo.GetComponentRO<Track>(car).Kind != TrackKind.Vertical) return true;   // ⭐ a train's side openings are GAPS, not doors: its riders' own walk judges them. 📐 mb-train: riders standing 1 m ahead of car 1's middle held the train 9 s
             var stop = plan.Stops[at];
             var tf = repo.GetComponentRO<SimTransform>(car);
             var fwd = TrackStops.Forward(YawOf(tf.Rotation));
