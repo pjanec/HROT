@@ -150,6 +150,14 @@ lies down, and fires later from prone). R-3130: a TIMING row, not realism — �
 | front-jammer-burst (2) / (3) / (4) | ❌ (2)/(3) the identification-timing decision above; (4) now red because the FPV KILLED him — a dead man's jammer stays on (the rule skips him). Follows from (2) |
 | ia-area-defend | ❌ as batch 2 (East pre-existing; South the prone-guard timing — ⏭ look) |
 
+## Scenario batch 4 — `2026-12-22` 02:25 (HEAD: + the 0.5 m arrival into a bay)
+
+`front-trench-occupy`: (1)/(1b) still 6 men only at 113 s; (3) the B Rifleman at 15 s. ⇒ the 0.5 m arrival did NOT move it — the men beside
+their bays (0.9–1.2 m off, `nav None`) are not stopping early: they cannot get nearer. ⏭ **suspect the navmesh at a bay** (the board floor's edge, the
+bay point on the boards vs the walkable polygon) — backend's area (`FightingPositions` / the V's boards, CE-13039 / VT-9). Not chased further tonight:
+⚠ R-3130 — "≥ 6 men in their fighting positions within 60 s" partly measures the occupancy MODEL (7 men are IN the trench by 40 s). Lean: hand the
+"bay point unreachable within 0.8 m" measurement to backend once confirmed; keep the arrival fix (harmless, matches the occupant radius).
+
 ## Lane merges
 
 | when (UTC) | merged | notes to behaviors |
