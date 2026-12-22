@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-22
-build-state: DESIGN — FA-1…FA-12 leans for the user; the bus half waits on DECISIONS_Backend CE-3756 (the seat capacity, lean A)
+build-state: APPROVED 2026-12-22 (FA-1…FA-12, user: "approved"; CE-3756 decided A) — an independent review runs before the tasks are filed
 current-answer: the whole file — §2 what exists and what is missing · §3 decisions · §4 classes · §5 sequences · §6 who runs what · §7 the boat duel · §8 scenarios (regression set) · §9 tasks
 stale-below: nothing
 known-rot: none
@@ -50,7 +50,7 @@ enemy ship/speed boat with machine guns; also some boat maneuvering behavior for
 | walk the deck and fire own weapons at an enemy boat | firing from a frame is proven (moored) | ⚠ measure: a rider's own aim while the deck moves (his world velocity is the boat's — the moving-shooter penalty should apply, as realistic); a moving boat as the target (lead) |
 | a boat duel | boat motion and paths ✅ | ⛔ **a boat-versus-boat fighting behaviour** (§7) and an enemy armed boat (the RHIB, or a second Swift) |
 
-## 3. Decisions *(⭐ coordinator leans, for the user)*
+## 3. Decisions *(✅ approved by the user `2026-12-22`)*
 
 | # | decision | why | rejected |
 |---|---|---|---|
