@@ -2,7 +2,7 @@
 state: LIVE
 updated: 2026-12-22
 build-state: DESIGN, APPROVED 2026-12-22 (R-4430: AF-1…AF-12, AF-13…AF-15; the flight manoeuvres → terrain) — an independent review runs before the work is filed
-current-answer: ⭐ §12 the review (12a folded; 12b R-1…R-5 for the user) OVERRIDES §3–§9 · §3a the claim, replication and EQS rulings (OVERRIDE §4's conditions) · the whole file — §3 decisions · §4 the simple field (the user's question) · §5 classes · §6 sequences · §7 who runs what · §8 the scenario · §9 scenarios (first) · §10 work · §11 claim table
+current-answer: ⭐ §12 the review (12a folded; 12b R-1…R-5 approved) OVERRIDES §3–§9 · §3a the claim, replication and EQS rulings (OVERRIDE §4's conditions) · the whole file — §3 decisions · §4 the simple field (the user's question) · §5 classes · §6 sequences · §7 who runs what · §8 the scenario · §9 scenarios (first) · §10 work · §11 claim table
 stale-below: nothing
 known-rot: none
 known-conflict: Air_Operations B9 ("planes do not land in v1 … runways and taxiing") and §6a's "a Ground waypoint … is flown over / ignored" — RETIRED for planes by AF-3 once built
@@ -266,7 +266,7 @@ reaches every node as a terrain feature does today.
 | C6 | gusty wind flips the end | a tailwind / calm threshold (≤ 3 m/s ⇒ keep the active end) and hysteresis; the end is fixed while any claim lives |
 | D | build `RunwayGeometry` in the brain's serial pre-pass; picking allocation-free; a plane placed off a pad | as said; the editor places planes on a pad |
 
-### 12b. ⏳ For the user — the design-level points, with the coordinator's leans
+### 12b. ✅ The design-level points — APPROVED as leaned by the user `2026-12-22` (*"agreed"* ×4, *"approved"*)
 
 | # | point | lean |
 |---|---|---|
