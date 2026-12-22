@@ -274,6 +274,23 @@ namespace Fdp.Toolkit.Combat.Systems
                     }
                     if (blastDamage > 0f) repo.Bus.Publish(new DamageAssessedEvent { HitEntity = e, TotalDamage = blastDamage, Effect = dmgEffect, Source = evt.Shooter, OriginalSource = evt.OriginalShooter });
                 }
+                // ⭐⭐ CE-3751 slice 2 (Vehicles_With_Decks §3d ②) — a vehicle WITH A LAYOUT: its inner parts (the engine, the fuel, a magazine) take their share of the fragments by
+                //   their area facing the burst, each share TRACED through the layout's walls (a bulkhead shields the engine; an open hatch does not); the hull keeps the rest — the same total
+                //   ⭐ a part's dose is the FULLY exposed one (its own line decides what reaches it — the hull's exposure points are not its), times its area share and its line's transmission
+                if (!split && fragFall > 0f && kind != AreaEffect.FragmentTarget.Person && world != null && Fdp.Toolkit.Terrain.TerrainObstacles.IsFramed(repo, e)
+                    && SplitInnerParts(repo, e, in tf, burst, w, world))
+                {
+                    float full = AreaEffect.Fragments(w, kind, area, atDistance, armour, 1f)?.Damage ?? w.FragmentDamage * fragFall * armourChance;
+                    float innerShare = 0f;
+                    for (byte p = 0; p < _partDamage.Length; p++)
+                    {
+                        if (_partDamage[p] <= 0f) continue;
+                        float d = full * _partDamage[p];
+                        innerShare += _partDamage[p];
+                        if (d > 0f) repo.Bus.Publish(new DamageAssessedEvent { HitEntity = e, TotalDamage = d, HasBodyPart = 1, BodyPart = p, Effect = dmgEffect, Source = evt.Shooter, OriginalSource = evt.OriginalShooter });
+                    }
+                    fragDamage *= MathF.Max(0f, 1f - innerShare);   // the hull keeps the rest of its own dose, part-less with the blast below
+                }
                 float total = fragDamage + blastDamage;
                 if (!split && total > 0f) repo.Bus.Publish(new DamageAssessedEvent { HitEntity = e, TotalDamage = total, Effect = dmgEffect, Source = evt.Shooter, OriginalSource = evt.OriginalShooter });   // ⭐ CE-3237 (B-15, DS-1) — every burst event names who fired it
                 // ⭐ CE-3219 (civilians B-1, CV-6) — a STUN burst stuns everyone its blast reaches, for its EffectSeconds scaled by the same blast
@@ -423,6 +440,43 @@ namespace Fdp.Toolkit.Combat.Systems
                 meanChance += _shares[p] * chance;
                 _partDamage[p] = hits * _shares[p] * perHit * chance * ((zone?.Multiplier ?? 1f) / mean) * MathF.Max(exposure, 0f);
             }
+            return true;
+        }
+
+        /// <summary>
+        /// ⭐ CE-3751 slice 2 — fills <c>_partDamage</c> with each INNER part's fraction (0…1) of a framed vehicle's fragment damage: its posed boxes' area facing the burst over all of the kit's,
+        /// times the fragments that get through on the line from the burst to the box's centre (the layout's walls in between, <c>FragmentTransmission</c>). Hull boxes get none here (the hull
+        /// keeps the rest). False when the vehicle has no part kit or no inner part is reached.
+        /// </summary>
+        private bool SplitInnerParts(EntityRepository repo, Entity e, in SimTransform tf, Vector3 burst, Tkb.Domain.WarheadDto w, IWorldQuery world)
+        {
+            Array.Clear(_partDamage);
+            if (Fdp.Toolkit.Physics.BodyParts.VehicleBody.Of(repo, e) is not { } shape) return false;
+            Span<Fdp.Toolkit.Physics.BodyParts.BodyBox> boxes = stackalloc Fdp.Toolkit.Physics.BodyParts.BodyBox[Fdp.Toolkit.Physics.BodyParts.VehicleBody.MaxBoxes];
+            int nb = Fdp.Toolkit.Physics.BodyParts.VehicleBody.Pose(shape, Fdp.Toolkit.Physics.BodyParts.VehicleBody.SizeOf(repo, e, shape), 0f, shape.Kit.RestElevation, boxes);
+            var placed = Fdp.Toolkit.Physics.BodyParts.BodyPartHit.Placed(in tf);
+            var d = Vector3.Transform(burst - placed.Position.AsVector3, Quaternion.Inverse(placed.Rotation));
+            if (d.LengthSquared() < 1e-12f) return false;
+            d = Vector3.Normalize(d);
+            float total = 0f;
+            bool any = false;
+            for (int i = 0; i < nb; i++)
+            {
+                var b = boxes[i];
+                var x = Vector3.Transform(Vector3.UnitX, b.Rotation); var y = Vector3.Transform(Vector3.UnitY, b.Rotation); var z = Vector3.Transform(Vector3.UnitZ, b.Rotation);
+                float area = 4f * (b.Half.Y * b.Half.Z * MathF.Abs(Vector3.Dot(d, x)) + b.Half.X * b.Half.Z * MathF.Abs(Vector3.Dot(d, y)) + b.Half.X * b.Half.Y * MathF.Abs(Vector3.Dot(d, z)));
+                total += area;
+                byte part = Fdp.Toolkit.Physics.BodyParts.VehicleBody.PartOf(shape, b.Part, Vector3.Zero);
+                if (part == Fdp.Toolkit.Physics.BodyParts.VehiclePart.Hull || part >= _partDamage.Length) continue;
+                var centre = placed.Position.AsVector3 + Vector3.Transform(b.Centre, placed.Rotation);
+                world.Trace(burst, centre, TracePurpose.Fire, _traces);
+                float ft = AreaEffect.FragmentTransmission(_traces, w.FragmentPenetrationMm);
+                if (ft <= 0f) continue;
+                _partDamage[part] += area * ft;
+                any = true;
+            }
+            if (!any || total <= 0f) { Array.Clear(_partDamage); return false; }
+            for (int p = 0; p < _partDamage.Length; p++) _partDamage[p] /= total;
             return true;
         }
 
