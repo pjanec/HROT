@@ -168,7 +168,7 @@ namespace Fdp.Toolkit.Terrain.Tests
         /// <summary>
         /// ⭐⭐ <c>CE-13036</c> (VT-6, VT-10) — the dugout's THIN roof of branches HIDES and stops nothing: sight straight up through it is 0.1 (blocked: a drone overhead does not see the man below), a man on the boards under it stands there
         /// (the screen is no solid: <c>TryStandAt</c> true, <c>SurfaceZ</c> from the natural level drops to the boards, never onto the roof), a man beside the hole is seen. 🔴 Red-proofs: the roof a log-earth prism ⇒ sight 0.1 still but he cannot
-        /// stand · <c>IsScreen</c> dropped ⇒ the roof's top is a surface.
+        /// stand · <c>IsScreen</c> dropped ⇒ the roof's top is a surface · ⭐ CE-6575 the dugout's boards at the trench's 1.5 m ⇒ a standing man's head through the roof.
         /// </summary>
         [Fact]
         public void CE13036_TheThinRoof_HidesTheManUnderIt_AndIsNoFloorAndNoSolid()
@@ -176,13 +176,16 @@ namespace Fdp.Toolkit.Terrain.Tests
             var w = DugoutTestWorld.MergedOn(2f);
             IWorldQuery q = new TerrainWorldQuery(w, DoorStates.Authored(w));
             var at = DugoutTestWorld.At;
-            var man = new Vector3(at.X - 0.5f, at.Y, 2f - DitchPresets.BoardDepth + 1.1f);   // a crouched eye on the boards, under the roof (u −0.5 of the centre)
+            var man = new Vector3(at.X - 0.5f, at.Y, 2f - DitchPresets.DugoutBoardDepth + 1.1f);   // a crouched eye on the boards, under the roof (u −0.5 of the centre)
             var drone = new Vector3(at.X - 0.5f, at.Y, 62f);
             Assert.True(q.SightBlocked(man, drone));
             Assert.Equal(0.1f, w.QuerySight(man, drone, DoorStates.Authored(w)).Transmittance, 3);
             Assert.False(q.SightBlocked(new Vector3(at.X + 4f, at.Y, 2f + 1.1f), drone));                // beside the hole: seen
-            Assert.True(q.TryStandAt(at.X - 0.5f, at.Y, 2f - DitchPresets.BoardDepth, out float z)); Assert.Equal(2f - DitchPresets.BoardDepth, z, 2);
-            Assert.Equal(2f - DitchPresets.BoardDepth, q.SurfaceZ(at.X - 0.5f, at.Y, 2f), 2);            // from the natural level: onto the boards, not the roof
+            Assert.True(q.TryStandAt(at.X - 0.5f, at.Y, 2f - DitchPresets.DugoutBoardDepth, out float z)); Assert.Equal(2f - DitchPresets.DugoutBoardDepth, z, 2);
+            Assert.Equal(2f - DitchPresets.DugoutBoardDepth, q.SurfaceZ(at.X - 0.5f, at.Y, 2f), 2);            // from the natural level: onto the boards, not the roof
+            // ⭐ CE-6575 — a STANDING man (1.8 m) on the dugout's boards is under its flush roof: his head below the roof's base (the user: "a geometry (hole depth issue)")
+            var roof = w.Prisms.Single(p => p.Label.StartsWith(DitchPresets.DugoutThinRoofLabel, StringComparison.Ordinal));
+            Assert.True(2f - DitchPresets.DugoutBoardDepth + 1.8f < roof.BaseZ, $"a standing man's head {2f - DitchPresets.DugoutBoardDepth + 1.8f:0.00} is under the roof at {roof.BaseZ:0.00}");
             Assert.True(TerrainWorld.IsScreen(w.Prisms.Single(p => p.Label.StartsWith(DitchPresets.DugoutThinRoofLabel, StringComparison.Ordinal))));
         }
         // ── ⭐⭐ CE-3593 (underground stage A1; DESIGN_Buried_Buildings_And_Moving_Rooms §4) — the ground rule: earth is solid everywhere EXCEPT inside a buried volume ──────────────

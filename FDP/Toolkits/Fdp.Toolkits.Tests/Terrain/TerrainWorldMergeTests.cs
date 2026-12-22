@@ -923,7 +923,7 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.Equal(ground, roof.BaseZ, 2);
             var boards = dugout.Where(p => p.Label.Contains("/boards/", StringComparison.Ordinal)).ToList();
             Assert.NotEmpty(boards);
-            Assert.All(boards, b => { Assert.Equal(ScenarioPartKind.Slab, b.Kind); Assert.Equal(DitchPresets.BoardMaterial, b.Material); Assert.All(b.Points, q => Assert.Equal(ground - DitchPresets.BoardDepth, q.Z, 2)); });
+            Assert.All(boards, b => { Assert.Equal(ScenarioPartKind.Slab, b.Kind); Assert.Equal(DitchPresets.BoardMaterial, b.Material); Assert.All(b.Points, q => Assert.Equal(ground - DitchPresets.DugoutBoardDepth, q.Z, 2)); });   // ⭐ CE-6575 — a dugout's floor is its own depth
         }
 
         /// <summary>

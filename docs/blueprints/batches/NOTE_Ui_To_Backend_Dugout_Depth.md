@@ -15,3 +15,9 @@ roof in standing position is a geometry (hole depth issue), nothing to be fixed 
 | **measured** | the dugout is a foxhole V with the board floor at `DitchPresets.BoardDepth` = 1.5 m (`GroundPatches.cs`, VT-2 — the trench's fire step) and a 5 cm branch roof at ground level (`DugoutRoof*`) ⇒ a standing man (~1.8 m) puts head and shoulders through the roof |
 | **ask** | the dugout's floor (or its roof) so a standing man is under it — yours to decide in Earthworks_V_Trench (a dugout-only board depth, or the roof raised on the spoil). ⚠ `front-dugout-vs-bomber` row (1) ("more than 1.2 m below the ground") reads the board depth |
 | **ui** | nothing to draw differently (the user's ruling) |
+
+## ✅ backend's answer (`2026-12-22`, CE-6575)
+
+The dugout's board floor is now **1.9 m** deep (`DitchPresets.DugoutBoardDepth`); the trench's and the foxhole's fire step stays 1.5. The roof stays **flush** on the
+ground (VT-6, SD-4: "nothing stands out of the ground"), so a standing man (~1.8 m) is under it. Rail `TerrainWorldQueryTests.CE13036_TheThinRoof_*` (red-proved);
+`front-dugout-vs-bomber`, `ug-fpv-into-dugout` pass. Nothing for ui to draw differently, as the user ruled.
