@@ -333,7 +333,7 @@ so a point inside the vehicle IS inside some part box:
 | H-3 a frame crossing keeps its vehicle | `FireCrossing.Body` → `TraceCrossing.Body` (R-252: a MEANING — "a hit here is a hit on that entity"); the ramp's crossing is the hull's front | same rail (body) |
 | a hit on the shell is the vehicle's, ONCE; the round continues | ⚠ **not through the raycast** (`HitResolutionSystem` ends a round at its first entity hit — the men inside could then never be hit): `TerrainPenetration.Carry` reports the body crossing with the round as it ARRIVED; `BallisticsSystem` publishes the vehicle's `DetonationNotification` once per round (`TerrainFlags` bit 2) — its own armour model takes it — and the round flies on with what the plate left. A warhead round bursts where it stops, never here | same rail (one body hit, the round on at 20 − 8 mm) |
 | ④ a man behind the gunwale hidden, a man above it hit | the walls are real pieces (CE-3747 / CE-3748 — sight and fire meet them, the collider is gone) | — (no own rail) |
-| the scenario `nv-boat-under-fire` | written — ⏳ first run | — |
+| the scenario `nv-boat-under-fire` | ✅ PASS `2026-12-22` (a PKM at 300 m: the craft's Health falls 0.67 s after the first shot; it still floats) | `scripts/scenario-regression.sh nv-boat-under-fire` |
 | ⚠ the "count of events" row (the craft hit once per round) | not expressible in the grammar; the once-per-round rule is the rail's | — |
 
 ### ⛔ HISTORY — the first slice plan (superseded by the items above)
