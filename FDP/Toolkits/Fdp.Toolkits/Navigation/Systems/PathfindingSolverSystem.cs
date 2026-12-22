@@ -249,6 +249,7 @@ namespace Fdp.Toolkit.Navigation.Systems
             uint tileSequence = _navmesh is INavmeshTileVersions tiles ? tiles.ChangeSequence : 0u;   // ⭐ CE-4391 S-3 — read BEFORE planning: a swap mid-plan reads as stale, never as fresh
             if (_doors?.Damage is { CollapsedCount: > 0 } collapsed && _terrain != null && collapsed.InsideCollapsed(_terrain, req.Start))
                 return Unreachable(in req, handle, NavigationBackend.Navmesh, tileSequence);
+            if (_doors?.Frames is { Count: > 0 } frames && SolveOnFrame(in req, handle, frames, out var onFrame)) return onFrame;   // ⭐ CE-3620 (E2) — a path inside a moving building
             // ⭐⭐ CE-3736 (📄 docs/designs/naval/DESIGN_Water_And_Boats.md §9d BW-3) — A MAN'S PATH MAY BEGIN OR END IN THE WATER: the ground mesh has no water
             //   cells, so the route is planned from the BANK nearest his start (he swims or wades straight to it) and to the bank nearest an end in the water (he
             //   walks in from it — ordered to swim, or to board a boat); the water legs are prepended / appended. The swim rule (Swim) does the rest.
@@ -314,6 +315,63 @@ namespace Fdp.Toolkit.Navigation.Systems
                 TileSequenceAtPlan   = backend == NavigationBackend.NavRoadGraph ? 0u : tileSequence,
             };
         }
+
+        /// <summary>⭐ CE-3620 (E2) — the navmeshes of moving buildings' templates (null: none composed — a path aboard is then the straight traced walk).</summary>
+        public IFrameNavmeshes? FrameNavmeshes { get; set; }
+
+        /// <summary>How far outside a template's box a point still counts as inside its frame (m).</summary>
+        private const float FrameBoxMarginM = 0.5f;
+
+        /// <summary>
+        /// ⭐⭐ CE-3620 (E2; design §7.4b) — a request whose start AND end are inside ONE moving building is planned on that template's navmesh in the FRAME's
+        /// coordinates (its own doors), and registered as a frame path (the pool re-poses its world points each tick). The mesh still baking ⇒ the straight walk
+        /// (the step trace guards it, §7.4). Boarding / leaving (one end outside) is not this planner's (E4). False: not a request inside one frame.
+        /// </summary>
+        private bool SolveOnFrame(in PathfindingRequestEvent req, int handle, Fdp.Toolkit.Terrain.FramePoses frames, out PathfindingResultEvent result)
+        {
+            result = default;
+            for (int i = 0; i < frames.Count; i++)
+            {
+                ref readonly var f = ref frames[i];
+                if (f.Pieces == null) continue;
+                var ls = f.ToLocal(req.Start); var le = f.ToLocal(req.End);
+                if (!InBox(ls, f.Pieces) || !InBox(le, f.Pieces)) continue;
+                uint mask = req.NavLayerMask != 0 ? (uint)req.NavLayerMask : 0xFFFFFFFFu;
+                Vector3[] local;
+                byte[]? traversals = null;
+                float distance;
+                var mesh = FrameNavmeshes?.For(f.Pieces);
+                var query = new RouteQuery(ls, le, RoadUse.Never, NavigationBackend.Navmesh, mask);
+                if (mesh != null && _planner.Plan(in query, in _emptyRoads, mesh, f.Doors, out distance) != null)
+                {
+                    var pts = _planner.Points;
+                    local = new Vector3[pts.Count];
+                    for (int k = 0; k < pts.Count; k++) local[k] = pts[k];
+                    traversals = _planner.TraversalsOrNull();
+                }
+                else if (mesh != null) { result = Unreachable(in req, handle, NavigationBackend.Navmesh, 0u); return true; }   // baked, and no way there
+                else
+                {
+                    local = new[] { ls, le };   // still baking (or none composed): the straight walk, traced against the frame's walls
+                    distance = Vector2.Distance(new Vector2(ls.X, ls.Y), new Vector2(le.X, le.Y));
+                }
+                if (local.Length < 2) local = new[] { ls, le };
+                _trajectoryPool.RegisterFrameTrajectory(local, handle, f.Entity, in f, traversals);
+                result = new PathfindingResultEvent
+                {
+                    RequestId = req.RequestId, IsReachable = true, TotalDistanceMeters = distance, RouteHandle = handle, SourceNodeId = req.SourceNodeId,
+                    NavmeshVersionAtPlan = 0, PrimaryBackend = NavigationBackend.Navmesh, FailureReason = NavigationFailureReason.NoFailure,
+                    TileSequenceAtPlan = 0u,   // the world's tiles do not concern a frame path: never replanned for a world rebake
+                };
+                return true;
+            }
+            return false;
+        }
+        private static readonly RoadNetworkBlob _emptyRoads = default;
+
+        private static bool InBox(Vector3 p, Fdp.Toolkit.Terrain.FramePieces pieces)
+            => p.X >= pieces.Min.X - FrameBoxMarginM && p.X <= pieces.Max.X + FrameBoxMarginM && p.Y >= pieces.Min.Y - FrameBoxMarginM && p.Y <= pieces.Max.Y + FrameBoxMarginM
+               && p.Z >= pieces.Min.Z - FrameBoxMarginM && p.Z <= pieces.Max.Z + FrameBoxMarginM;
 
         // ── Volumetric backend ─────────────────────────────────────────────────────
 

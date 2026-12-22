@@ -67,7 +67,10 @@ public static class MuscleRoleInputs
         var pool = trajectoryPool.Pool;
         var pack = new SimHostCoreLogicPack(entityMap, roadNetwork, pool);
         var navModule = new EngineBackedNavigationModule(roadNetwork, pool, navmesh);
-        NavigationSolverModule BuildSolver() => new(roadNetwork, pool, navmesh, roadNetworkHolder: orchestration()?.RoadNetworkHolder);
+        NavigationSolverModule BuildSolver() => new(roadNetwork, pool, navmesh, roadNetworkHolder: orchestration()?.RoadNetworkHolder)
+        {
+            FrameNavmeshes = new Fdp.Toolkit.Navigation.Recast.RecastFrameNavmeshes(),   // ⭐ CE-3620 (E2) — paths inside a moving building, on its template's mesh
+        };
         return new Parts(pack, navModule, BuildSolver);
     }
 

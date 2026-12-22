@@ -78,6 +78,7 @@ namespace CarKinem.Systems
             _terrainWorld = repo.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() ? repo.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() : null;
             // ⭐ CE-3607 (C3; design §7.3) — the moving buildings AT THE TICK'S START (the frames move after the walkers): read once here, only read by the parallel move
             _frames = (_terrain as Fdp.Toolkit.Terrain.TerrainWorldQuery)?.Doors?.Frames;
+            _trajectoryPool.PoseFrameTrajectories(_frames);   // ⭐ CE-3620 (E2) — a path on a moving building: its world points from the frame's tick-start pose (serial, before the move)
             _aboard = repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.Aboard>();
             // ⭐ CE-13062 (V-trench VT-11) — the earthwork climb: registered ⇒ a walker's path may cross a climb link; the stance it holds him in
             _climbs = repo.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.LinkTraversal>();
