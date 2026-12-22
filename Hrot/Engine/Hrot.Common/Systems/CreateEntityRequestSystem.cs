@@ -251,6 +251,10 @@ namespace Hrot.Common.Systems
                 List<object> allComponents = pending.Request.InitialComponents != null
                     ? new List<object>(pending.Request.InitialComponents)
                     : new List<object>();
+                // ⭐ CE-13108 (W&B §10.9 A3) — a carried LOAD is request-only: taken off here (it never reaches the host), filled at 3.6 / 4c as seat presets
+                Hrot.Common.EntityCreation.CarriedLoad? carriedLoad = null;
+                for (int k = allComponents.Count - 1; k >= 0; k--)
+                    if (allComponents[k] is Hrot.Common.EntityCreation.CarriedLoad cl) { carriedLoad = cl; allComponents.RemoveAt(k); }
 
                 // 1b. ⭐ CE-4153 (S2) — a scenario load carries the file key as an EntityGuid (StagingEntityExtractor keeps every staging
                 //     component). An entity AUTHORED now gets its identity minted ONCE at step 4 below, where this system decides to materialise it
@@ -348,6 +352,17 @@ namespace Hrot.Common.Systems
                 //   rifleman for its gunner seat) are filled ONCE, here, by the node servicing its creation: the host is marked filled
                 //   (SeatPresetsFilled, saved), so a scenario load — whose request carries that mark — never fills them again.
                 var seatPresets = Hrot.Common.EntityCreation.SeatPresets.ToFill(parentTemplate, allComponents);
+                // ⭐ CE-13108 — the carried load's men take the host's free passenger seats, as more presets (subordinated at 4c)
+                HashSet<int>? loadSeats = null;
+                if (carriedLoad != null && carriedLoad.Men.Count > 0)
+                {
+                    var load = Hrot.Common.EntityCreation.SeatPresets.LoadSeats(parentTemplate, carriedLoad, seatPresets, out int notPlaced);
+                    if (notPlaced > 0)
+                        FdpLog<CreateEntityRequestSystem>.Warn($"[CreateEntityRequest] {pending.TkbType}: {notPlaced} of the carried load's {carriedLoad.Men.Count} men have no free passenger seat — not created.");
+                    loadSeats = new HashSet<int>();
+                    foreach (var (s, _) in load) loadSeats.Add(s);
+                    seatPresets.AddRange(load);
+                }
                 if (seatPresets.Count > 0)
                 {
                     fallbackComponents ??= new List<object>();
@@ -470,6 +485,9 @@ namespace Hrot.Common.Systems
                                 string slot = $"{host} — {role}";
                                 presetComponents.Add(new Hrot.Common.Playable { Side = vehiclePlayable.Side, SlotName = new Fdp.Core.FixedString32(slot.Length > 31 ? slot[..31] : slot) });
                             }
+                            // ⭐ CE-13108 — a man of the carried load belongs to its squad (resolved where the squad lives, GenesisMaterializationSystem)
+                            if (loadSeats != null && loadSeats.Contains(seat) && carriedLoad!.SquadNetworkId != 0)
+                                presetComponents.Add(new Hrot.Common.Serializers.InitialUnitSubordinateIntent { CommanderNetworkId = new Fdp.Toolkit.Replication.EntityLink(new Fdp.Toolkit.Replication.EntityRef(carriedLoad.SquadNetworkId)) });
                             int commanded = Hrot.Common.EntityCreation.SeatPresets.ControlsOf(parentTemplate, seat);
                             if (commanded >= 0 && presetIds.TryGetValue(commanded, out int commandedId))
                                 presetComponents.Add(Fdp.Toolkit.Behavior.Devices.ControlledEntities.Of(commandedId));
