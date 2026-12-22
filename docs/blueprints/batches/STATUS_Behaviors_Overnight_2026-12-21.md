@@ -132,6 +132,13 @@ under fire that near would crawl or rush into it. The two Grenadiers' constant c
 | trench (3) "no defender upright in sight 5 s" | ⚠ no longer the Grenadiers ✅ — now the **Automatic Riflemen** (B AR at 12 s in `front-trench-occupy`, A AR at 8 s in `-assault-under-drone`): crouched at his arrived hold spot, prone only by ~30 s (probe 00:45) | ⏭ measure what sets his stance — the fire step's "stance that reaches" (an AR firing) is the suspect, not the arrived-hold rule (MustGoDown) |
 | trench (1) / (1b) "≥ 6 men in bays" | ❌ unchanged: still 4 men sent to bays (Leader, A TL, A AR, B TL); the other 5 hold "here" 25–30 m south (y 72–80), inside the order's area (620, 100) r 30 — so the extra hole-ask rounds (`985fc4c069`) did not add bays in the live run though the rail passes | ⏭ measure each round's asker and answer count (a temporary log, after batch 2 frees the runner) — suspects: the round's ask answered from the previous round's still-alive sensor, or the path test from a man in the open |
 
+**Batch 2, the rest:** ✅ front-radio-vs-jammer (after the backend merge) · sq-defend-house · tut-2-squad-house.
+❌ front-jammer-burst (2)/(3) — switched on at 13.75 s, the FPV within 25 m since 12.5 s (⏸ decision above); (4) passed only because the burst
+ended at 1.25 s — fixed (`switching on counts as an air contact`).
+❌ ts-house-defenders (1)/(2) — the SAME rows red on `2026-12-20` (pre-existing). ❌ ia-area-defend (1) "Blue East" — red on `2026-12-20` too; ⚠ NEW:
+(1) "Blue South is not within 30 m before the guard fires" (32 s) — likely tonight's arrived-hold rule (a threatened guard holding in the open now
+lies down, and fires later from prone). R-3130: a TIMING row, not realism — ⏭ look at the guard before rewording it; not reverted.
+
 ## Lane merges
 
 | when (UTC) | merged | notes to behaviors |
