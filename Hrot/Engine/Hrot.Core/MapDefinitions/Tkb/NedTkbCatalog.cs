@@ -2086,7 +2086,7 @@ namespace Hrot.Map.Definitions.Tkb
                     c.RadarRange = 40000;
                     c.Weapons.Add(Dispenser(flares: 30, chaff: 30));
                 })
-                .WithBehavior(jet);
+                .WithBehavior(jet, Hrot.Map.Definitions.Behavior.BehaviorNames.PlaneSop);   // ⭐ CE-13142 — it goes home when idle, out of fuel or out of ordnance
             // ⭐ CE-10001 — the F-16's ejection seat: the A-10's (Airborne insertion B-7), the seat 4 m ahead of the CG
             builder.WithEjection(TkbEntityTypes.Jet_F16, new Fdp.Toolkit.Tkb.Domain.EjectionDto
                 { PilotType = TkbEntityTypes.Infantry_Pilot, SeatX = 4f, SeatZ = 1.1f, AutoEjectBelowFraction = 0.2f });
@@ -2885,7 +2885,7 @@ namespace Hrot.Map.Definitions.Tkb
                     });
                     c.Weapons.Add(Dispenser(flares: 120, chaff: 240));   // ⭐ CE-2188 (BS-1 §5.4c) — the LAST mount
                 })
-                .WithBehavior(type)
+                .WithBehavior(type, Hrot.Map.Definitions.Behavior.BehaviorNames.PlaneSop)   // ⭐ CE-13142
                 // ⭐ Airborne insertion B-7…B-9 (§7d D-16) — an ejection seat: the pilot (206) leaves from the cockpit (4.5 m ahead of the CG,
                 //   1.2 m up — ⚠ estimated from the drawn airframe, the GAU-8 muzzle is at 7.5 m) and ejects on his own at 20 % health
                 //   (⚠ a chosen threshold, not a published figure; a behaviour may order it any time).
