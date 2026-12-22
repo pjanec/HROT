@@ -232,7 +232,8 @@ namespace Hrot.UI.Common.Adapters
 
             var id = GlobalGizmoManager.NewId();
             Hrot.Common.Macros.MacroPreviewResult? previewCache = null;
-            var gizmo = new EntityPlacementGizmo(
+            EntityPlacementGizmo? gizmo = null;
+            gizmo = new EntityPlacementGizmo(
                 onEntityCreated: cmd =>
                 {
                     cmd.InitialComponents ??= new System.Collections.Generic.List<object>();
@@ -245,7 +246,7 @@ namespace Hrot.UI.Common.Adapters
                     var clickAt = cmd.InitialTransform?.Position ?? default;
                     if (!Hrot.UI.Common.AddEntity.TerrainBirth.ResolveEdit(TerrainContext?.Invoke()?.Base, new System.Numerics.Vector2(clickAt.X, clickAt.Y), cmd.InitialComponents)) return;
 
-                    Hrot.UI.Common.AddEntity.LadderBirth.BornAt(_ladderSnap, TerrainContext?.Invoke()?.Base, ref cmd);   // ⭐ CE-3723 — a placed ladder lands on the wall line, facing the wall
+                    if (!gizmo!.ClickedFree) Hrot.UI.Common.AddEntity.LadderBirth.BornAt(_ladderSnap, TerrainContext?.Invoke()?.Base, ref cmd);   // ⭐ CE-3723 — a placed ladder lands on the wall line, facing the wall
                     NameNew(ref cmd);
                     Hrot.UI.Common.AddEntity.PlayableBirth.BornWith(_tkbDb, cmd.TkbType, cmd.InitialComponents!);   // ⭐ CE-11098 (Player Join D-9) — a person, ground vehicle or aircraft is born Playable (its side, its name as the slot); the author may untick it
 
@@ -264,10 +265,16 @@ namespace Hrot.UI.Common.Adapters
                                             && !string.IsNullOrWhiteSpace(shown.Name) ? shown.Name : null,
                 // ⭐ CE-4244 (MA-10 MP-2 a) — a macro placement shows its ghosts at the cursor: expanded ONCE (at the origin), moved with the cursor
                 macroPreview:          macroPath is null ? null : (() => previewCache ??= PreviewOf(macroPath, "{}")),
-                terrain:               terrainPlacement);
+                terrain:               terrainPlacement,
+                // ⭐ CE-6565 — a ladder's ghost snaps live, by the click's own rule
+                wallSnap:              tkbType != TkbEntityTypes.Obstacle_Ladder ? null : cursor => Hrot.UI.Common.AddEntity.LadderBirth.Ghost(_ladderSnap, TerrainContext?.Invoke()?.Base, cursor));
             _globalGizmoManager!.Register(id, gizmo);
+            LastPlacementGizmo = gizmo;
             return Hrot.ScenarioEditor.Tools.ToolActivationOutcome.Armed;
         }
+
+        /// <summary>⭐ CE-6565 — the point gizmo the last <see cref="ArmPlacement"/> armed (a forwarding rail reads what it was given).</summary>
+        internal EntityPlacementGizmo? LastPlacementGizmo { get; private set; }
 
         /// <summary>The name a placed unit is born with: its TKB type's name, numbered unique in the scenario (a resolver's or the JSON's own name is kept), and the JSON overrides applied — shared by a click and by an obstacle row.</summary>
         private void NameNew(ref SpawnEntityCommand cmd)
