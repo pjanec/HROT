@@ -12,9 +12,11 @@ Design and as-built: [DESIGN_Airfields_And_Runways §16](../../designs/air-attac
 | `Hrot.Map.Common.Tests` | 106 / 0 | built | the runway end crosses, also when named later |
 | `Hrot.Terrain.Import.Tests` `AirfieldTerrainTests` | 1 / 0 | built | |
 | `EqsFlatTerrainGoldenTests` | 19 / 3 | built | the 3 reds are red at the base (vehicle hide, vehicle firing point, four templates of other lanes without a golden). Goldens: 2 files ADDED, none changed |
-| scenarios (deterministic editor run) | `af-takeoff`, `af-landing`, `af-wind-east`, `af-wind-west`, `af-ground` pass. `af-go-around`: first run RED (a scenario fault, below); the corrected one ⏳ PENDING | built | |
+| scenarios (deterministic editor run) | `af-takeoff`, `af-landing`, `af-wind-east`, `af-wind-west`, `af-ground` pass. `af-go-around`: first run RED (a scenario fault, below), the corrected one passes 12/12 | built | |
 | flight and runway rails with `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1` | 92 / 0 | no (`--no-build`) | |
-| thread counts 1 / 4 / 8, cluster run | ⏳ PENDING | | |
+| `stepped-hash.py --verify af-landing --threads 1,1,4,8` | STATE EQUAL (0 types differ) | no | |
+| `Hrot.Presentation.Tests` map `FrameRail` classes, under `xvfb-run` | 130 / 2 | built | both red at the base too, the second with the identical number: `CE4388_TheCachedWireSphere…` (a speed ratio), `E2b_V_ARandomTerrain…` (a road vertex 0.86712646 m off the ground) |
+| cluster run | ⏳ PENDING | | |
 
 Red-proofs (each breaks one line, the named rail goes red): 9 of 9 — busy at 30 m · cleared always · waits ignored on taxi · wind sign · flare ignores the slope · body ahead ignored · re-task ignored · a route does not land · the crash exemption anywhere
 
