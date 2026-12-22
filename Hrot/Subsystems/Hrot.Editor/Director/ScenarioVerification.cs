@@ -230,6 +230,18 @@ namespace Hrot.Editor.Director
         private List<Fdp.Toolkit.Spatial.Eqs.CoverPoint>? _vehiclePoints;
         // ⭐ CE-2458 — the unit that made each per-unit cue hold THIS sample, and who broke each never row
         private readonly Dictionary<CheckCue, int> _holder = new();
+        // ⭐⭐ CE-13146 — fighting aboard: the throughwall cues' last place per (cue, unit, vehicle) and who crossed a wall since the last sample (and, for the sample
+        //   being judged, during it); the event cues' while intervals (sample intervals in which the inner cue held); the share rows' counted and held seconds
+        private readonly CheckCue[] _wallCues, _whileEventCues;
+        private readonly Dictionary<(CheckCue Cue, int Unit, int Vehicle), (System.Numerics.Vector3 Local, bool Seated)> _wallPrev = new();
+        private HashSet<(CheckCue, int)> _crossed = new(), _crossedNow = new();
+        private readonly List<Fdp.Toolkit.Terrain.TerrainWorld.FireCrossing> _wallScratch = new();
+        private readonly Dictionary<CheckCue, List<(double Start, double End)>> _whileSpans = new();
+        private readonly Dictionary<Expectation, (double Held, double Total)> _shares = new(ReferenceEqualityComparer.Instance);
+        private double _prevSample = double.NegativeInfinity;
+        private bool _gateShut;   // a while cue is not holding: every Lasted of the gated cue reads false (its for starts again)
+        private readonly bool _readsCrossings;
+        private readonly Dictionary<long, JsonArray> _crossings = new();
         private readonly Dictionary<string, string> _brokenBy = new(StringComparer.Ordinal);
 
         /// <param name="t0">The sim time the run started at (rows carry absolute sim times).</param>
@@ -245,9 +257,13 @@ namespace Hrot.Editor.Director
             _w = world ?? throw new ArgumentNullException(nameof(world));
             _t0 = t0;
             // ⚠ the logs live beside the world and outlast a load: only what happens from now on counts
-            _headingCues = checks.Expect.Select(e => e.Cue).Concat(checks.Anchors.Values).Where(c => c.On == "heading").ToArray();
+            var cues = checks.Expect.Select(e => e.Cue).Concat(checks.Anchors.Values).SelectMany(c => c.Tree()).ToArray();
+            _headingCues = cues.Where(c => c.On == "heading").ToArray();
+            _wallCues = cues.Where(c => c.On == "throughwall").ToArray();
+            _whileEventCues = cues.Where(c => c.While != null && CheckCue.IsEvent(c.On)).ToArray();
+            _readsCrossings = cues.Any(c => c.ThroughText != null || c.NotThrough != null);
             _shotFloor = MaxSeq(world.Shots());
-            _hitCues = checks.Expect.Any(e => e.Cue.On == "shot" && e.Cue.Hit != null) || checks.Anchors.Values.Any(a => a.On == "shot" && a.Hit != null);
+            _hitCues = cues.Any(c => c.On == "shot" && c.Hit != null);
             _blastFloor = MaxSeq(world.Blasts());
         }
 
@@ -278,6 +294,10 @@ namespace Hrot.Editor.Director
             if (_hitCues) foreach (var id in _nameOf.Keys) if (!_diedAt.ContainsKey(id) && HealthOf(id) is <= 0f) _diedAt[id] = rel;
             ReadRows();
             for (int i = 0; i < _headingCues.Length; i++) CaptureHeading(_headingCues[i]);
+            TrackFrame();
+            (_crossed, _crossedNow) = (_crossedNow, _crossed);
+            _crossed.Clear();
+            foreach (var cue in _whileEventCues) RecordSpan(cue, rel);
             foreach (var (name, cue) in _checks.Anchors)
                 if (!_times.ContainsKey(name) && When(cue) is { } t) _times[name] = t;
             foreach (var e in _checks.Expect)
@@ -305,6 +325,8 @@ namespace Hrot.Editor.Director
                 else if (!_times.ContainsKey(e.Name) && !_outside.ContainsKey(e.Name) && When(e.Cue) is { } any)
                     _outside[e.Name] = any;   // held, but not in its window — kept to tell "moved" from "never"
             }
+            SampleShares(rel);
+            _prevSample = rel;
         }
 
         /// <summary>
@@ -331,7 +353,7 @@ namespace Hrot.Editor.Director
                 }
             }
             foreach (var e in _checks.Expect.Where(x => x.AtEnd))
-                if (When(e.Cue) is not null) _times[e.Name] = rel;
+                if (e.Cue.On == "share" ? ShareHolds(e) : When(e.Cue) is not null) _times[e.Name] = rel;
         }
 
         public IReadOnlyList<Verdict> Verdicts() => _checks.Expect.Select(e =>
@@ -348,14 +370,25 @@ namespace Hrot.Editor.Director
         /// <summary>When the cue holds in this run (for an event, the n-th at or after <paramref name="from"/>); null when not (yet).</summary>
         private double? When(CheckCue c, double? from = null)
         {
+            // ⭐ CE-13146 — while: a state cue holds only at a sample where the inner cue holds too (its own event filter is InWhile)
+            if (c.While is not { } gate || CheckCue.IsEvent(c.On) || c.On == "share") return Holds(c, from);
+            bool open = When(gate) is not null;
+            _gateShut = !open;
+            var t = Holds(c, from);
+            _gateShut = false;
+            return open ? t : null;
+        }
+
+        private double? Holds(CheckCue c, double? from)
+        {
             var a = c.Spec;
             switch (c.On)
             {
                 case "shot":
                 {
-                    var rows = _shots.Values.Where(r => (a.By == null || Is(r["shooter"], a.By)) && (a.Target == null || Is(r["target"], a.Target))
-                                                        && (c.Hit == null || (Is(r["hit"], c.Hit) && !OnABody(r))) && WhereOk(r, c.Where))
-                        .Select(r => Rel(r["firedAt"])).Where(t => from is null || t >= from - 1e-9).ToList();
+                    var rows = _shots.Where(kv => (a.By == null || Is(kv.Value["shooter"], a.By)) && (a.Target == null || Is(kv.Value["target"], a.Target))
+                                                        && (c.Hit == null || (Is(kv.Value["hit"], c.Hit) && !OnABody(kv.Value))) && WhereOk(kv.Value, c.Where) && ThroughOk(kv.Key, c))
+                        .Select(kv => Rel(kv.Value["firedAt"])).Where(t => InWhile(c, t) && (from is null || t >= from - 1e-9)).ToList();
                     return rows.Count >= a.N ? rows[a.N - 1] : null;
                 }
                 case "request":   // ⭐ CE-2504 (DESIGN_Malfunctions.md §8b) — the LATEST outcome of a malfunction request a do-row sent to who: its status is one of is, its reason matches
@@ -385,13 +418,13 @@ namespace Hrot.Editor.Director
                 {
                     var rows = _reports.Where(r => (a.By == null || Is(r["from"], a.By)) && (a.Target == null || Is(r["to"], a.Target))
                                                    && (a.Is == null || KindIs(r["kind"]?.ToString(), a.Is)))
-                        .Select(r => Num(r["t"])!.Value).Where(t => from is null || t >= from - 1e-9).ToList();
+                        .Select(r => Num(r["t"])!.Value).Where(t => InWhile(c, t) && (from is null || t >= from - 1e-9)).ToList();
                     return rows.Count >= a.N ? rows[a.N - 1] : null;
                 }
                 case "blast":
                 {
                     var rows = _blasts.Where(r => (a.By == null || Is(r["shooter"], a.By)) && WhereOk(r, c.Where))
-                        .Select(r => Num(r["seenAt"])!.Value).Where(t => from is null || t >= from - 1e-9).ToList();
+                        .Select(r => Num(r["seenAt"])!.Value).Where(t => InWhile(c, t) && (from is null || t >= from - 1e-9)).ToList();
                     return rows.Count >= a.N ? rows[a.N - 1] : null;
                 }
                 case "hit":
@@ -402,7 +435,7 @@ namespace Hrot.Editor.Director
                         .Concat(_blasts.Where(r => Is(r["struck"], a.Target)
                                                    || r["effects"] is JsonArray fx && fx.Any(x => Is(x?["entity"], a.Target) && Num(x?["totalDamage"]) > 0))
                                        .Select(r => Num(r["seenAt"])!.Value))
-                        .Where(t => from is null || t >= from - 1e-9).OrderBy(t => t).ToList();
+                        .Where(t => InWhile(c, t) && (from is null || t >= from - 1e-9)).OrderBy(t => t).ToList();
                     return hits.Count >= a.N ? hits[a.N - 1] : null;
                 }
                 case "field":
@@ -425,7 +458,17 @@ namespace Hrot.Editor.Director
                 case "knowledge":
                     return Lasted(c, -1, _w.World is { } kw && KnowledgeHolds(kw, c)) ? _rel : null;
                 case "window":
-                    return Lasted(c, -1, _w.World is { } ww && WindowHolds(ww, c)) ? _rel : null;
+                    return Lasted(c, -1, _w.World is { } ww && (c.Of != null ? FrameWindowHolds(ww, c) : WindowHolds(ww, c))) ? _rel : null;
+                case "aboard":
+                    return AboardHolds(c) ? _rel : null;       // ⭐ CE-13146 — per unit
+                case "throughwall":
+                    return ThroughWallHolds(c) ? _rel : null;  // ⭐ CE-13146 — per unit
+                case "bearing":
+                    return BearingHolds(c) ? _rel : null;      // ⭐ CE-13146 — per unit
+                case "share":
+                    return null;                               // ⭐ CE-13146 — judged at the end (ShareHolds)
+                case "near" when c.In != null:
+                    return NearInHolds(c) ? _rel : null;       // ⭐ CE-13146 — per unit, in the vehicle's frame
                 case "solid":   // ⭐ CE-11116 — a solid building (garage, shed) standing / collapsed, as the record says
                     return Lasted(c, -1, _w.World is { } sw && SolidHolds(sw, c)) ? _rel : null;
                 case "far":
@@ -533,7 +576,28 @@ namespace Hrot.Editor.Director
             if (terrain == null) return false;
             int building = Fdp.Toolkit.Terrain.BuildingDamages.IndexOfKey(terrain, key);
             if (building < 0) return false;
-            var windows = WindowsNow(world);
+            return AnyPane(terrain, building, WindowsNow(world), c);
+        }
+
+        /// <summary>⭐ CE-13146 — <c>window</c> with <c>of</c>: a pane of the vehicle's own layout (<c>point</c> in the vehicle's frame), its state read from the
+        /// frame's window table (<c>FramePose.Doors.Windows</c>; null until CE-3754 ⇒ every pane is intact).</summary>
+        private bool FrameWindowHolds(EntityRepository world, CheckCue c)
+        {
+            if (c.Of is not { } of || Frames(world) is not { } frames) return false;
+            foreach (var id in UnitsNamed(of))
+            {
+                int at = frames.IndexOf(new Fdp.Toolkit.Replication.EntityRef(id).Resolve(world));
+                if (at < 0) continue;
+                ref readonly var pose = ref frames[at];
+                if (AnyPane(pose.Pieces.Local, pose.Pieces.Building, pose.Doors?.Windows, c)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>The ONE pane test of the two <c>window</c> forms: some glazed window of <paramref name="building"/> (or, with a <c>point</c>, the one whose pane is
+        /// nearest to it horizontally, within <c>within</c> m) is in the state the cue names.</summary>
+        private static bool AnyPane(Fdp.Toolkit.Terrain.TerrainWorld terrain, int building, Fdp.Toolkit.Terrain.WindowTable? windows, CheckCue c)
+        {
             string state = c.Spec.Is is JsonValue sv ? sv.ToString() : "";
             int hits = c.Spec.N;
             float within = c.Spec.Within;
@@ -1079,11 +1143,226 @@ namespace Hrot.Editor.Director
             return false;
         }
 
+        // ── ⭐⭐ CE-13146 — fighting aboard a moving vehicle (docs/DESIGN_Scenario_Regression.md §3) ─────────────────────────
+
+        /// <summary>The moving buildings as the engine's readers see them now (<c>DoorStates.Frames</c>), or null.</summary>
+        private static Fdp.Toolkit.Terrain.FramePoses? Frames(EntityRepository world)
+            => world.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() && world.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() is { } terrain
+                ? Fdp.Toolkit.Terrain.DoorStates.Of(world, terrain).Frames : null;
+
+        /// <summary>The entities a name (or <c>*part</c>) matches in the live world.</summary>
+        private List<Entity> EntitiesNamed(EntityRepository world, string name)
+        {
+            var list = new List<Entity>();
+            foreach (var id in UnitsNamed(name))
+            {
+                var e = new Fdp.Toolkit.Replication.EntityRef(id).Resolve(world);
+                if (!e.IsNull && world.IsAlive(e)) list.Add(e);
+            }
+            return list;
+        }
+
+        private static bool Seated(EntityRepository world, Entity e)
+            => world.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>() && world.HasComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(e);
+
+        /// <summary><c>near</c> with <c>in</c>: the unit's position taken into the vehicle's <c>SimTransform</c> frame passes <see cref="AnchorSpec.NearHolds"/>. Editor tier only.</summary>
+        private bool NearInHolds(CheckCue c)
+        {
+            if (c.Spec.Who is not { } who || c.In is not { } vehicle || _w.World is not { } world) return false;
+            var vehicles = EntitiesNamed(world, vehicle);
+            int units = 0, held = 0;
+            foreach (var id in UnitsNamed(who))
+            {
+                if (c.Fighting && !InTheFight(id)) continue;
+                units++;
+                bool near = false;
+                if (PositionOf(id) is { } at)
+                    foreach (var v in vehicles)
+                    {
+                        if (!world.HasComponent<SimTransform>(v)) continue;
+                        var tr = world.GetComponentRO<SimTransform>(v);
+                        var local = System.Numerics.Vector3.Transform(at - tr.Position.AsVector3, System.Numerics.Quaternion.Conjugate(LevelIfUnset(tr.Rotation)));
+                        if (c.Spec.NearHolds(local)) { near = true; break; }
+                    }
+                if (Lasted(c, id, near)) held++;
+            }
+            return Quantified(c.Quantifier, units, held);
+        }
+
+        private static System.Numerics.Quaternion LevelIfUnset(System.Numerics.Quaternion q)
+            => q.LengthSquared() > 1e-12f ? System.Numerics.Quaternion.Normalize(q) : System.Numerics.Quaternion.Identity;
+
+        /// <summary><c>aboard</c>: <c>standing</c> = his <c>Aboard.Frame</c> is the vehicle; <c>seated</c> = <c>IsEmbarkedTag</c> on it. Editor tier only.</summary>
+        private bool AboardHolds(CheckCue c)
+        {
+            if (c.Spec.Who is not { } who || c.Of is not { } of || _w.World is not { } world) return false;
+            var vehicles = EntitiesNamed(world, of);
+            int units = 0, held = 0;
+            foreach (var id in UnitsNamed(who))
+            {
+                if (c.Fighting && !InTheFight(id)) continue;
+                units++;
+                var me = new Fdp.Toolkit.Replication.EntityRef(id).Resolve(world);
+                bool alive = !me.IsNull && world.IsAlive(me);
+                bool standing = alive && world.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.Aboard>() && world.HasComponent<Fdp.Toolkit.Terrain.Aboard>(me)
+                                && vehicles.Contains(world.GetComponentRO<Fdp.Toolkit.Terrain.Aboard>(me).Frame.Resolve(world));
+                bool seated = alive && Seated(world, me) && vehicles.Contains(world.GetComponentRO<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(me).VehicleEntity);
+                if (Lasted(c, id, c.How switch { "standing" => standing, "seated" => seated, _ => standing || seated })) held++;
+            }
+            return Quantified(c.Quantifier, units, held);
+        }
+
+        /// <summary>
+        /// ⭐ CE-13146 — <c>throughwall</c>'s track: called EVERY frame by the run (and by <see cref="Observe(double)"/>): each unit's place in each vehicle's frame
+        /// against his place the frame before (the vehicle's motion cancels). A segment 0.4 m above his feet that meets a wall panel, a shut door of the vehicle's
+        /// layout or its raised ramp marks him until the next sample. A man seated at either end is skipped; the first frame of a unit never holds.
+        /// ⚠ Editor tier only (the live repository); at a sample cadence a corner cut of a doorway jamb could be a false hit, so it is sampled per frame.
+        /// </summary>
+        public void TrackFrame()
+        {
+            if (_wallCues.Length == 0 || _w.InReview || _w.World is not { } world || Frames(world) is not { } frames) return;
+            foreach (var c in _wallCues)
+            {
+                if (c.Spec.Who is not { } who || c.Of is not { } of) continue;
+                foreach (var vid in UnitsNamed(of))
+                {
+                    int at = frames.IndexOf(new Fdp.Toolkit.Replication.EntityRef(vid).Resolve(world));
+                    if (at < 0) continue;
+                    ref readonly var pose = ref frames[at];
+                    foreach (var id in UnitsNamed(who))
+                    {
+                        if (id == vid) continue;
+                        var me = new Fdp.Toolkit.Replication.EntityRef(id).Resolve(world);
+                        if (me.IsNull || !world.IsAlive(me) || PositionOf(id) is not { } p) continue;
+                        bool seated = Seated(world, me);
+                        var local = pose.ToLocal(p) + new System.Numerics.Vector3(0f, 0f, WallProbeM);
+                        if (_wallPrev.TryGetValue((c, id, vid), out var was) && !seated && !was.Seated && (!c.Fighting || InTheFight(id))
+                            && System.Numerics.Vector3.DistanceSquared(was.Local, local) > 1e-8f && CrossesWall(in pose, was.Local, local))
+                            _crossed.Add((c, id));
+                        _wallPrev[(c, id, vid)] = (local, seated);
+                    }
+                }
+            }
+        }
+
+        /// <summary>The height above the feet the <c>throughwall</c> segment is taken at (m).</summary>
+        private const float WallProbeM = 0.4f;
+
+        private bool CrossesWall(in Fdp.Toolkit.Terrain.FramePose pose, System.Numerics.Vector3 from, System.Numerics.Vector3 to)
+        {
+            // the terrain's own closed-barrier rule (the walker's), without floors and stairs; the frame's raised ramp is not a template piece
+            pose.Pieces.Local.QueryFire(from, to, _wallScratch, pose.Doors);
+            foreach (var x in _wallScratch)
+                if (x.Kind is not ("slab" or "ramp") && Fdp.Toolkit.Terrain.TerrainWorldQuery.IsClosedBarrier(x.Kind, x.Building, x.Label)) return true;
+            return pose.RampOn != 0 && pose.RampDown == 0 && pose.RampSegment(from, to, out _, out _);
+        }
+
+        private bool ThroughWallHolds(CheckCue c)
+        {
+            if (c.Spec.Who is not { } who || _w.World is null) return false;
+            int units = 0, held = 0;
+            foreach (var id in UnitsNamed(who))
+            {
+                if (c.Fighting && !InTheFight(id)) continue;
+                units++;
+                if (Lasted(c, id, _crossedNow.Contains((c, id)))) held++;
+            }
+            return Quantified(c.Quantifier, units, held);
+        }
+
+        /// <summary><c>bearing</c>: the angle (0..180°) between the unit's heading (its <c>SimTransform</c> +X, level) and the horizontal direction to the nearest
+        /// live unit <c>of</c> names lies in [min, max], with the distance within / beyond. Editor tier only.</summary>
+        private bool BearingHolds(CheckCue c)
+        {
+            if (c.Spec.Who is not { } who || c.Of is not { } of || _w.World is not { } world) return false;
+            int units = 0, held = 0;
+            foreach (var id in UnitsNamed(who))
+            {
+                if (c.Fighting && !InTheFight(id)) continue;
+                var me = new Fdp.Toolkit.Replication.EntityRef(id).Resolve(world);
+                if (me.IsNull || !world.HasComponent<SimTransform>(me)) continue;
+                units++;
+                var tr = world.GetComponentRO<SimTransform>(me);
+                System.Numerics.Vector2? nearest = null;
+                foreach (var other in UnitsNamed(of))
+                {
+                    if (other == id || HealthOf(other) is <= 0f || PositionOf(other) is not { } q) continue;
+                    var d = new System.Numerics.Vector2(q.X - tr.Position.AsVector3.X, q.Y - tr.Position.AsVector3.Y);
+                    if (nearest is not { } n || d.LengthSquared() < n.LengthSquared()) nearest = d;
+                }
+                bool ok = false;
+                var fwd = System.Numerics.Vector3.Transform(System.Numerics.Vector3.UnitX, LevelIfUnset(tr.Rotation));
+                var f = new System.Numerics.Vector2(fwd.X, fwd.Y);
+                if (nearest is { } to && f.LengthSquared() > 1e-8f && to.LengthSquared() > 1e-8f)
+                {
+                    float deg = MathF.Acos(Math.Clamp(System.Numerics.Vector2.Dot(f, to) / (f.Length() * to.Length()), -1f, 1f)) * (180f / MathF.PI);
+                    ok = deg >= c.Min - 1e-3f && deg <= c.Max + 1e-3f && (c.WithinM is not { } w || to.Length() <= w) && (c.BeyondM is not { } b || to.Length() >= b);
+                }
+                if (Lasted(c, id, ok)) held++;
+            }
+            return Quantified(c.Quantifier, units, held);
+        }
+
+        /// <summary>⭐ CE-13146 — the sample intervals in which an event cue's <c>while</c> held: (previous sample, this sample], merged.</summary>
+        private void RecordSpan(CheckCue c, double rel)
+        {
+            if (c.While is not { } gate || When(gate) is null) return;
+            if (!_whileSpans.TryGetValue(c, out var spans)) _whileSpans[c] = spans = new();
+            if (spans.Count > 0 && spans[^1].End >= _prevSample - 1e-9) spans[^1] = (spans[^1].Start, rel);
+            else spans.Add((_prevSample, rel));
+        }
+
+        private bool InWhile(CheckCue c, double t)
+        {
+            if (c.While is null) return true;
+            if (!_whileSpans.TryGetValue(c, out var spans)) return false;
+            foreach (var (start, end) in spans) if (t > start + 1e-9 && t <= end + 1e-9) return true;
+            return false;
+        }
+
+        /// <summary>⭐ CE-13146 — <c>share</c>: the sim time between samples is weighed to the sample that ends it, inside the row's after / before window.</summary>
+        private void SampleShares(double rel)
+        {
+            foreach (var e in _checks.Expect)
+            {
+                if (e.Cue is not { On: "share", Inner: { } inner }) continue;
+                double? lo = TimeOf(e.After), hi = TimeOf(e.Before);
+                if ((e.After is { Anchor: not null } && lo is null) || double.IsNegativeInfinity(_prevSample) || (hi is { } h && rel > h + 1e-9)) continue;
+                double weight = rel - Math.Max(_prevSample, lo ?? _prevSample);
+                if (weight <= 0d || (e.Cue.While is { } gate && When(gate) is null)) continue;
+                var (held, total) = _shares.TryGetValue(e, out var v) ? v : default;
+                _shares[e] = (When(inner) is not null ? held + weight : held, total + weight);
+            }
+        }
+
+        private bool ShareHolds(Expectation e)
+        {
+            var (held, total) = _shares.TryGetValue(e, out var v) ? v : default;
+            return total > 0d && total >= e.Cue.AtLeastSeconds - 1e-9 && Compare(JsonValue.Create(held / total), e.Cue.Op, e.Cue.Value);
+        }
+
+        /// <summary>⭐ CE-13146 — <c>through</c> / <c>notThrough</c>: the round's PASSED crossings (kind or material) contain / contain no such text.</summary>
+        private bool ThroughOk(long seq, CheckCue c)
+        {
+            if (c.ThroughText is null && c.NotThrough is null) return true;
+            _crossings.TryGetValue(seq, out var list);
+            bool Has(string text)
+            {
+                if (list != null)
+                    foreach (var x in list)
+                        if (x is JsonObject o && o["passed"] is JsonValue p && p.TryGetValue<bool>(out var ok) && ok
+                            && ((o["kind"]?.ToString() ?? "").Contains(text, StringComparison.Ordinal) || (o["material"]?.ToString() ?? "").Contains(text, StringComparison.Ordinal))) return true;
+                return false;
+            }
+            return (c.ThroughText is not { } t || Has(t)) && (c.NotThrough is not { } n || !Has(n));
+        }
+
         /// <summary>⭐ <c>CE-2455</c> — <paramref name="holds"/> for <paramref name="unit"/> (−1 = the cue itself) at this sample, and it has held at every sample
         /// for <see cref="CheckCue.For"/> s; a break starts it again. 0 ⇒ at once.</summary>
         private bool Lasted(CheckCue c, int unit, bool holds)
         {
             var key = (c, unit);
+            holds &= !_gateShut;   // ⭐ CE-13146 — while: not counted, and for starts again
             if (!holds) { _heldSince.Remove(key); return false; }
             if (!_heldSince.TryGetValue(key, out var since)) _heldSince[key] = since = _rel;
             bool lasted = _rel - since >= c.For - 1e-9;
@@ -1402,6 +1681,7 @@ namespace Hrot.Editor.Director
                 if (seq <= _shotFloor) continue;
                 // ⚠ a round is logged when FIRED and ends later in place: keep its latest row
                 var row = (JsonObject)r.DeepClone();
+                if (_readsCrossings && row["crossings"] is JsonArray cr) _crossings[seq] = (JsonArray)cr.DeepClone();   // ⭐ CE-13146 — through
                 row.Remove("crossings");
                 foreach (var k in new[] { "shooter", "target", "hit" })
                     if (Num(row[k]) is { } id && _nameEver.TryGetValue((int)id, out var n)) row[k] = n;
@@ -2008,6 +2288,7 @@ namespace Hrot.Editor.Director
             }
             if ((_w.SimWorld ?? _w.World) is { } faultWorld) _book.Faults.Observe(faultWorld);   // ⭐ CE-2515 B — every frame (the cue reads what the run saw of each episode's malfunctions)
             _frame++;
+            _book.TrackFrame();   // ⭐ CE-13146 — throughwall is tracked every frame, not only at the samples
             LandFrameRelativeActions(rel);
             bool paused = _pauseLeft > 0 && PauseHeld;   // ⭐ CE-3536 — a live host counts paused frames only once its clock really stands
             if (paused)
@@ -2049,10 +2330,10 @@ namespace Hrot.Editor.Director
         public const double VerifyPausedStep = 1.0 / 60.0;
         private bool _clockFixed;
         // ⭐ SD-S5v — a do: click reads the HUD too (its PanelButtons): the gizmo feed must be drawing when the click lands
-        private bool _readsHud => _hudChecks ??= _checks.Expect.Any(e => e.Cue.On == "hud") || _checks.Anchors.Values.Any(c => c.On == "hud")
+        private bool _readsHud => _hudChecks ??= _checks.Expect.Select(e => e.Cue).Concat(_checks.Anchors.Values).SelectMany(c => c.Tree()).Any(c => c.On == "hud")
                                               || _checks.Do.Any(a => a.Station?.Kind == "click");
         private bool? _hudChecks;
-        private bool _readsGizmo => _gizmoChecks ??= _checks.Expect.Any(e => e.Cue.On == "gizmo") || _checks.Anchors.Values.Any(c => c.On == "gizmo");
+        private bool _readsGizmo => _gizmoChecks ??= _checks.Expect.Select(e => e.Cue).Concat(_checks.Anchors.Values).SelectMany(c => c.Tree()).Any(c => c.On == "gizmo");
         private bool? _gizmoChecks;
         private string? _pauseName;
 

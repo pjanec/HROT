@@ -895,6 +895,273 @@ public sealed class ScenarioChecksTests
         Assert.Equal(0, HudRuns.Read(frame, 0, texts, ref a, ref b));
     }
 
+    // ── ⭐⭐ CE-13146 — fighting aboard a moving vehicle ─────────────────────────────────────────
+
+    /// <summary>A flat world with one framed vehicle (<paramref name="template"/>) named <c>Boat</c> (id 1) and the units a test adds.</summary>
+    private sealed class Deck : IDisposable
+    {
+        public readonly EntityRepository W = new();
+        public readonly FakeWorld F = new();
+        public readonly Entity Vehicle;
+        private readonly Fdp.Toolkit.Replication.Services.NetworkEntityMap _map = new();
+
+        public Deck(string template = "lcm-well")
+        {
+            W.RegisterComponent<NetworkIdentity>(); W.RegisterComponent<SimTransform>();
+            W.RegisterComponent<Fdp.Toolkit.Terrain.FramedBuilding>(); W.RegisterComponent<Fdp.Toolkit.Terrain.Aboard>();
+            W.RegisterComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>();
+            W.RegisterComponent<Fdp.Toolkit.Terrain.DoorState>(); W.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainObjectKey>();
+            W.SetSingletonManaged(_map);
+            var folder = System.IO.Path.Combine(Fdp.Toolkit.Orchestration.ContentLayout.TerrainAssets(Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!), "bt-range");
+            W.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("""{"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[-500,-500,500,500],"groundZ":0},"features":[]}""",
+                "c13146", Fdp.Toolkit.Terrain.TerrainAssets.ForFolder(folder)));
+            F.World = W;
+            Vehicle = Unit(1, "Boat", Vector3.Zero);
+            W.AddComponent(Vehicle, new Fdp.Toolkit.Terrain.FramedBuilding { Template = new Fdp.Core.FixedString32(template) });
+        }
+
+        public Entity Unit(int id, string name, Vector3 at, float yawDeg = 0f)
+        {
+            var e = W.CreateEntity();
+            W.AddComponent(e, new NetworkIdentity { Value = id });
+            W.AddComponent(e, new SimTransform { Position = at, Rotation = Yawed(yawDeg) });
+            _map.Register(id, e);
+            F.U.Ids[name] = id;
+            return e;
+        }
+
+        public void Move(Entity e, Vector3 at, float yawDeg = 0f)
+        {
+            W.Tick();
+            W.SetComponent(e, new SimTransform { Position = at, Rotation = Yawed(yawDeg) });
+        }
+
+        private static Quaternion Yawed(float deg) => Quaternion.CreateFromAxisAngle(Vector3.UnitZ, deg * MathF.PI / 180f);
+        public void Dispose() => W.Dispose();
+    }
+
+    private static ConditionBook Book(string json, FakeWorld w)
+    {
+        var checks = Parse(json, out var problems);
+        Assert.Empty(problems);
+        return new ConditionBook(checks, w, 0);
+    }
+
+    private static Verdict Of(ConditionBook book, string name) => book.Verdicts().Single(v => v.Name == name);
+
+    /// <summary>🔴 Red-proof: <c>NearInHolds</c> not taking the position into the vehicle's frame ⇒ the turned boat's man is not at the frame point ⇒ red.</summary>
+    [Fact]
+    public void CE13146_NearIn_TakesThePointInTheTurningVehiclesOwnFrame()
+    {
+        using var d = new Deck();
+        d.Move(d.Vehicle, new Vector3(100f, 100f, 0f), 90f);
+        d.Unit(2, "Man", new Vector3(100f, 103f, 0.27f));
+        const string json = """
+            { "runFor": 10, "expect": [{"name": "forward", "on": "near", "who": "Man", "in": "Boat", "point": [3, 0], "within": 0.5},
+                                       {"name": "not left", "on": "near", "who": "Man", "in": "Boat", "point": [0, 3], "within": 0.5},
+                                       {"name": "wrong height", "on": "near", "who": "Man", "in": "Boat", "point": [3, 0, 3], "within": 0.5},
+                                       {"name": "all aboard", "on": "near", "who": "*Man", "in": "Boat", "point": [3, 0], "within": 0.5, "quantifier": "all"}] }
+            """;
+        var book = Book(json, d.F);
+        book.Observe(1);
+        Assert.True(Of(book, "forward").Ok); Assert.False(Of(book, "not left").Ok); Assert.False(Of(book, "wrong height").Ok); Assert.True(Of(book, "all aboard").Ok);
+        // the boat turns and the man does not: he is no longer forward of it
+        var later = Book(json, d.F);
+        d.Move(d.Vehicle, new Vector3(100f, 100f, 0f), 0f);
+        later.Observe(1);
+        Assert.False(Of(later, "forward").Ok); Assert.True(Of(later, "not left").Ok);
+        Assert.Equal(new[] { "Man", "Boat" }.OrderBy(x => x), Parse(json.Replace("*Man", "Man"), out _).Expect[0].Cue.Names().OrderBy(x => x));
+    }
+
+    [Fact]
+    public void CE13146_Aboard_StandingSeatedOrEither_OnTheNamedVehicleOnly()
+    {
+        using var d = new Deck();
+        var stands = d.Unit(2, "Stander", Vector3.Zero);
+        var sits = d.Unit(3, "Sitter", Vector3.Zero);
+        d.Unit(4, "Ashore", Vector3.Zero);
+        d.W.AddComponent(stands, new Fdp.Toolkit.Terrain.Aboard { Frame = new Fdp.Toolkit.Replication.EntityRef(1) });
+        d.W.AddComponent(sits, new Fdp.Toolkit.Behavior.Components.IsEmbarkedTag { VehicleEntity = d.Vehicle });
+        var book = Book("""
+            { "runFor": 10, "expect": [{"name": "stand", "on": "aboard", "who": "Stander", "of": "Boat", "how": "standing"},
+                {"name": "stand is not seated", "on": "aboard", "who": "Stander", "of": "Boat", "how": "seated"},
+                {"name": "sit", "on": "aboard", "who": "Sitter", "of": "Boat", "how": "seated"},
+                {"name": "both", "on": "aboard", "who": "*S", "of": "Boat", "quantifier": "all"},
+                {"name": "ashore", "on": "aboard", "who": "Ashore", "of": "Boat"},
+                {"name": "not the man", "on": "aboard", "who": "Stander", "of": "Sitter"}] }
+            """, d.F);
+        book.Observe(1);
+        Assert.True(Of(book, "stand").Ok); Assert.False(Of(book, "stand is not seated").Ok); Assert.True(Of(book, "sit").Ok);
+        Assert.True(Of(book, "both").Ok); Assert.False(Of(book, "ashore").Ok); Assert.False(Of(book, "not the man").Ok);
+    }
+
+    /// <summary>🔴 Red-proof: the segment traced from the current place only (no previous) ⇒ the gunwale crossing is never seen ⇒ red.</summary>
+    [Fact]
+    public void CE13146_ThroughWall_AWalkThroughTheGunwale_NotThroughTheOpenBow_NorTheBoatsOwnMotion()
+    {
+        const string json = """{ "runFor": 10, "expect": [{"name": "w", "never": {"on": "throughwall", "who": "Man", "of": "Boat"}}] }""";
+        bool Walk(Vector3 from, Vector3 to, bool seated = false, bool moveBoat = false)
+        {
+            using var d = new Deck();
+            var man = d.Unit(2, "Man", from);
+            if (seated) d.W.AddComponent(man, new Fdp.Toolkit.Behavior.Components.IsEmbarkedTag { VehicleEntity = d.Vehicle });
+            var book = Book(json, d.F);
+            book.Observe(0);
+            Assert.True(Of(book, "w").Ok);   // the first sample never holds
+            if (moveBoat) d.Move(d.Vehicle, new Vector3(0f, 3f, 0f));
+            d.Move(man, to);
+            book.Observe(0.25);
+            return !Of(book, "w").Ok;
+        }
+        Assert.True(Walk(new Vector3(0f, 0f, 0.27f), new Vector3(0f, 3.5f, 0.27f)));        // through the side
+        Assert.False(Walk(new Vector3(6f, 0f, 0.27f), new Vector3(9f, 0f, 0.27f)));          // out over the open bow
+        Assert.False(Walk(new Vector3(0f, 0f, 0.27f), new Vector3(0f, 1f, 0.27f)));          // across the deck
+        Assert.False(Walk(new Vector3(0f, 0f, 0.27f), new Vector3(0f, 3.5f, 0.27f), seated: true));
+        Assert.False(Walk(new Vector3(0f, 0f, 0.27f), new Vector3(0f, 3f, 0.27f), moveBoat: true));   // the boat carried him
+
+        // tracked every FRAME: out and back between two samples is still seen
+        using var f = new Deck();
+        var m = f.Unit(2, "Man", new Vector3(0f, 0f, 0.27f));
+        var b = Book(json, f.F);
+        b.Observe(0);
+        f.Move(m, new Vector3(0f, 3.5f, 0.27f)); b.TrackFrame();
+        f.Move(m, new Vector3(0f, 0f, 0.27f)); b.TrackFrame();
+        b.Observe(0.25);
+        var v = Of(b, "w");
+        Assert.False(v.Ok); Assert.Equal("Man", v.By);
+    }
+
+    [Fact]
+    public void CE13146_WindowOf_ReadsTheVehiclesOwnPanes_IntactWithNoWindowTable()
+    {
+        using var d = new Deck("bus-saloon");
+        var book = Book("""
+            { "runFor": 10, "expect": [{"name": "intact", "on": "window", "of": "Boat", "is": "intact"},
+                {"name": "broken", "on": "window", "of": "Boat", "is": "broken"},
+                {"name": "a pane by the point", "on": "window", "of": "Boat", "is": "intact", "point": [1, 1.22], "within": 3},
+                {"name": "no pane out there", "on": "window", "of": "Boat", "is": "intact", "point": [50, 0], "within": 3}] }
+            """, d.F);
+        book.Observe(1);
+        Assert.True(Of(book, "intact").Ok); Assert.False(Of(book, "broken").Ok);
+        Assert.True(Of(book, "a pane by the point").Ok); Assert.False(Of(book, "no pane out there").Ok);
+    }
+
+    [Fact]
+    public void CE13146_Bearing_TheAngleOffTheBowToTheNearestLiveEnemy_WithinAndBeyond()
+    {
+        using var d = new Deck();
+        d.Unit(2, "Enemy A", new Vector3(0f, 100f, 0f));
+        d.Unit(3, "Enemy B", new Vector3(-20f, 0f, 0f));   // nearer, astern
+        const string json = """
+            { "runFor": 10, "expect": [{"name": "astern", "on": "bearing", "who": "Boat", "of": "*Enemy", "min": 170, "max": 180, "within": 25},
+                {"name": "abeam", "on": "bearing", "who": "Boat", "of": "*Enemy", "min": 30, "max": 150},
+                {"name": "too far", "on": "bearing", "who": "Boat", "of": "*Enemy", "min": 170, "max": 180, "beyond": 30}] }
+            """;
+        var book = Book(json, d.F);
+        book.Observe(1);
+        Assert.True(Of(book, "astern").Ok); Assert.False(Of(book, "abeam").Ok); Assert.False(Of(book, "too far").Ok);
+        d.F.Comps[3] = new JsonObject { ["Health"] = new JsonObject { ["Current"] = 0 } };   // B dead: the nearest live one is abeam
+        var second = Book(json, d.F);
+        second.Observe(1);
+        Assert.False(Of(second, "astern").Ok); Assert.True(Of(second, "abeam").Ok);
+    }
+
+    private static JsonObject ShotAt(int seq, double t, int shooter, params (string Kind, string Material, bool Passed)[] crossed) => new()
+    {
+        ["seq"] = seq, ["firedAt"] = t, ["shooter"] = shooter,
+        ["crossings"] = new JsonArray(crossed.Select(c => (JsonNode)new JsonObject { ["kind"] = c.Kind, ["material"] = c.Material, ["passed"] = c.Passed }).ToArray()),
+    };
+
+    /// <summary>🔴 Red-proof: <c>InWhile</c> always true ⇒ the shot outside the interval counts ⇒ red.</summary>
+    [Fact]
+    public void CE13146_While_AShotCountsOnlyInASampleIntervalWhereTheInnerCueHeld_AndAStateCueOnlyWhileItHolds()
+    {
+        var w = new FakeWorld().Unit("Man", 1, 100, 0).Unit("Gate", 2, 100, 0);
+        var book = Book("""
+            { "runFor": 10, "expect": [{"name": "one", "on": "shot", "by": "Man", "while": {"on": "health", "who": "Gate", "below": 0.5}},
+                {"name": "two", "on": "shot", "by": "Man", "n": 2, "while": {"on": "health", "who": "Gate", "below": 0.5}},
+                {"name": "quiet", "never": {"on": "shot", "by": "Man"}, "while": {"on": "health", "who": "Gate", "below": 0.5}},
+                {"name": "field gated", "on": "field", "who": "Man", "path": "Health.Current", "op": ">", "value": 0, "while": {"on": "health", "who": "Gate", "below": 0.5}}] }
+            """, w);
+        void Gate(int hp) => w.Comps[2] = new JsonObject { ["Health"] = new JsonObject { ["Current"] = hp, ["Max"] = 100 } };
+        w.Comps[1] = new JsonObject { ["Health"] = new JsonObject { ["Current"] = 100, ["Max"] = 100 } };
+        Gate(100); book.Observe(0); book.Observe(1);
+        w.ShotRows.Add(ShotAt(1, 0.5, 1));                 // fired while the gate was up
+        book.Observe(1);
+        Assert.False(book.Times.ContainsKey("field gated"));
+        Gate(10); book.Observe(2);                          // the inner cue holds for (1, 2]
+        w.ShotRows.Add(ShotAt(2, 1.5, 1)); book.Observe(2);
+        Gate(100); book.Observe(3);
+        w.ShotRows.Add(ShotAt(3, 2.5, 1)); book.Observe(4);
+        book.Finish(5);
+        Assert.Equal(1.5, Of(book, "one").Time);
+        Assert.False(Of(book, "two").Ok);                   // only one qualifying shot
+        Assert.False(Of(book, "quiet").Ok); Assert.Equal(1.5, Of(book, "quiet").Time);
+        Assert.Equal(2d, Of(book, "field gated").Time);
+    }
+
+    /// <summary>🔴 Red-proof: each sample weighing 1 instead of the sim time since the last ⇒ the uneven-step share is wrong ⇒ red.</summary>
+    [Fact]
+    public void CE13146_Share_TheTimeWeightedShareOfTheWindow_WhereTheCueHeld_AmongWhereWhileHeld()
+    {
+        var w = new FakeWorld().Unit("Man", 1, 100, 0).Unit("Gate", 2, 100, 0);
+        var book = Book("""
+            { "runFor": 20, "expect": [{"name": "half", "on": "share", "cue": {"on": "health", "who": "Man", "below": 0.5}, "value": 0.5, "atEnd": true},
+                {"name": "over half", "on": "share", "cue": {"on": "health", "who": "Man", "below": 0.5}, "op": ">", "value": 0.5, "atEnd": true},
+                {"name": "of the gated time", "on": "share", "cue": {"on": "health", "who": "Man", "below": 0.5}, "while": {"on": "health", "who": "Gate", "below": 0.5}, "value": 0.9, "atEnd": true},
+                {"name": "too little time", "on": "share", "cue": {"on": "health", "who": "Man", "below": 0.5}, "value": 0.5, "atLeast": 30, "atEnd": true}] }
+            """, w);
+        void Hp(int unit, int hp) => w.Comps[unit] = new JsonObject { ["Health"] = new JsonObject { ["Current"] = hp, ["Max"] = 100 } };
+        Hp(1, 100); Hp(2, 100); book.Observe(0);
+        Hp(1, 10); Hp(2, 10); book.Observe(6);      // 6 s held (and gated)
+        Hp(1, 100); Hp(2, 100); book.Observe(8);    // 2 s not held, not gated
+        book.Observe(12);                           // 4 s not held, not gated
+        book.Finish(12);
+        Assert.True(Of(book, "half").Ok);           // 6 of 12 s = 0.5 exactly
+        Assert.False(Of(book, "over half").Ok);
+        Assert.True(Of(book, "of the gated time").Ok);   // 6 of 6 gated seconds
+        Assert.False(Of(book, "too little time").Ok);
+    }
+
+    [Fact]
+    public void CE13146_Through_APassedCrossingByKindOrMaterial()
+    {
+        var w = new FakeWorld().Unit("Man", 1, 100, 0);
+        var book = Book("""
+            { "runFor": 10, "expect": [{"name": "glass", "on": "shot", "by": "Man", "through": "glass"},
+                {"name": "stopped is not through", "on": "shot", "by": "Man", "through": "steel"},
+                {"name": "clean", "on": "shot", "by": "Man", "notThrough": "steel"},
+                {"name": "never clean", "never": {"on": "shot", "by": "Man", "notThrough": "glass"}}] }
+            """, w);
+        book.Observe(0);
+        w.ShotRows.Add(ShotAt(1, 0.5, 1, ("window", "glass", true), ("panel", "hull-side", false)));
+        book.Observe(1); book.Finish(10);
+        Assert.True(Of(book, "glass").Ok); Assert.False(Of(book, "stopped is not through").Ok); Assert.True(Of(book, "clean").Ok); Assert.True(Of(book, "never clean").Ok);
+        Assert.All(book.ShotRows, r => Assert.False(r.ContainsKey("crossings")));   // the golden rows stay as they were
+    }
+
+    [Fact]
+    public void CE13146_TheNewKeys_AreRefusedWithAReason()
+    {
+        Parse("""
+            { "runFor": 10, "anchors": {"s": {"on": "share", "cue": {"on": "near", "who": "A", "point": [1, 1]}, "value": 1}},
+              "expect": [{"name": "a", "on": "aboard", "who": "A"}, {"name": "b", "on": "aboard", "who": "A", "of": "B", "how": "lying"},
+                {"name": "c", "on": "window", "is": "intact"}, {"name": "d", "on": "window", "is": "intact", "building": "x", "of": "B"},
+                {"name": "e", "on": "bearing", "who": "A", "of": "B", "min": 90, "max": 30}, {"name": "f", "on": "near", "who": "A", "in": "B"},
+                {"name": "g", "on": "health", "who": "A", "below": 0.5, "in": "B"}, {"name": "h", "on": "share", "cue": {"on": "shot", "by": "A"}, "value": 2},
+                {"name": "i", "on": "health", "who": "A", "below": 0.5, "while": {"on": "hit", "target": "B"}},
+                {"name": "j", "on": "task", "who": "A", "is": "Move", "through": "glass", "of": "B", "beyond": 3}] }
+            """, out var problems);
+        string all = string.Join(" | ", problems);
+        foreach (var expected in new[]
+        {
+            "a share cue is judged by an atEnd expect row, not as an anchor", "an aboard cue needs of", "how is standing", "exactly one", "needs min and max",
+            "a near cue with in needs who and point", "in belongs to a near cue", "takes a state cue, not a shot", "value is a share", "a share cue is judged with atEnd",
+            "takes a state cue, not a hit", "through is true or false", "of belongs to", "beyond belongs to",
+        })
+            Assert.True(all.Contains(expected, StringComparison.Ordinal), expected + " — got: " + all);
+    }
+
     private sealed class Units : IShotWorld
     {
         public readonly Dictionary<string, int> Ids = new(StringComparer.Ordinal);
