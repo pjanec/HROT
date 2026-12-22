@@ -31,7 +31,7 @@
     "kind": "behavior",
     "behavior": "BoatDuel",
     "params": {
-     "target": "fb131491-0000-4000-8000-000000000009"
+     "target": "unit:Red Swift"
     }
    }
   },
@@ -43,7 +43,7 @@
     "kind": "behavior",
     "behavior": "BoatDuel",
     "params": {
-     "target": "fb131491-0000-4000-8000-000000000001"
+     "target": "unit:Blue Swift"
     }
    }
   }

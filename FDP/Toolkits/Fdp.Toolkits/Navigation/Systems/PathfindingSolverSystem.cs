@@ -157,6 +157,7 @@ namespace Fdp.Toolkit.Navigation.Systems
         {
             // Read all accumulated request events since the last solver tick.
             var requests = view.ReadEvents<PathfindingRequestEvent>();
+            _view = view;   // ⭐ CE-16000 — a request in a vehicle's frame names the vehicle
 
             // ⭐ CE-11076 ② — requests carried from an older timeline (a load, a preview Stop) name entities of a world that is gone
             if (_carriedEpoch != Fdp.ModuleHost.Abstractions.ModuleRunContext.TimelineEpoch)
@@ -247,6 +248,7 @@ namespace Fdp.Toolkit.Navigation.Systems
             // ⭐ CE-4391 S-3 (P3-e) — whoever stands inside a COLLAPSED building is a casualty: no path is planned from there (a request still in flight when the building fell
             //   is answered unreachable at once — never a crash on a start polygon that is gone, never a replan loop)
             uint tileSequence = _navmesh is INavmeshTileVersions tiles ? tiles.ChangeSequence : 0u;   // ⭐ CE-4391 S-3 — read BEFORE planning: a swap mid-plan reads as stale, never as fresh
+            if (req.FrameId != 0) return SolveInFrame(in req, handle);   // ⭐ CE-16000 — both ends are in a vehicle's frame
             if (_doors?.Damage is { CollapsedCount: > 0 } collapsed && _terrain != null && collapsed.InsideCollapsed(_terrain, req.Start))
                 return Unreachable(in req, handle, NavigationBackend.Navmesh, tileSequence);
             if (_doors?.Frames is { Count: > 0 } frames && SolveOnFrame(in req, handle, frames, out var onFrame)) return onFrame;   // ⭐ CE-3620 (E2) — a path inside a moving building
@@ -340,36 +342,59 @@ namespace Fdp.Toolkit.Navigation.Systems
                 if (f.Pieces == null || !f.Pieces.PathsAboard) continue;
                 var ls = f.ToLocal(req.Start); var le = f.ToLocal(req.End);
                 if (!InBox(ls, f.Pieces) || !InBox(le, f.Pieces)) continue;
-                uint mask = req.NavLayerMask != 0 ? (uint)req.NavLayerMask : 0xFFFFFFFFu;
-                Vector3[] local;
-                byte[]? traversals = null;
-                float distance;
-                var mesh = FrameNavmeshes?.For(f.Pieces);
-                var query = new RouteQuery(ls, le, RoadUse.Never, NavigationBackend.Navmesh, mask);
-                if (mesh != null && _planner.Plan(in query, in _emptyRoads, mesh, f.Doors, out distance) != null)
-                {
-                    var pts = _planner.Points;
-                    local = new Vector3[pts.Count];
-                    for (int k = 0; k < pts.Count; k++) local[k] = pts[k];
-                    traversals = _planner.TraversalsOrNull();
-                }
-                else if (mesh != null) { result = Unreachable(in req, handle, NavigationBackend.Navmesh, 0u); return true; }   // baked, and no way there
-                else
-                {
-                    local = new[] { ls, le };   // still baking (or none composed): the straight walk, traced against the frame's walls
-                    distance = Vector2.Distance(new Vector2(ls.X, ls.Y), new Vector2(le.X, le.Y));
-                }
-                if (local.Length < 2) local = new[] { ls, le };
-                _trajectoryPool.RegisterFrameTrajectory(local, handle, f.Entity, in f, traversals);
-                result = new PathfindingResultEvent
-                {
-                    RequestId = req.RequestId, IsReachable = true, TotalDistanceMeters = distance, RouteHandle = handle, SourceNodeId = req.SourceNodeId,
-                    NavmeshVersionAtPlan = 0, PrimaryBackend = NavigationBackend.Navmesh, FailureReason = NavigationFailureReason.NoFailure,
-                    TileSequenceAtPlan = 0u,   // the world's tiles do not concern a frame path: never replanned for a world rebake
-                };
+                result = PlanOnFrame(in req, handle, in f, ls, le);
                 return true;
             }
             return false;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-16000</c> (📄 docs/designs/naval/DESIGN_Fighting_Aboard.md §11e B) — a request whose ends are given in ONE vehicle's frame: planned on its template's mesh when both lie inside the
+        /// template's box, else ONE straight leg (stepping in or out through a door, traced against the walls by the walker's own step), registered as a frame path either way. The vehicle gone ⇒
+        /// unreachable.
+        /// </summary>
+        private PathfindingResultEvent SolveInFrame(in PathfindingRequestEvent req, int handle)
+        {
+            if (_doors?.Frames is { Count: > 0 } frames && _view is EntityRepository repo)
+            {
+                int i = frames.IndexOf(new Fdp.Toolkit.Replication.EntityRef(req.FrameId).Resolve(repo));
+                if (i >= 0 && frames[i].Pieces != null) return PlanOnFrame(in req, handle, in frames[i], req.Start, req.End);
+            }
+            return Unreachable(in req, handle, NavigationBackend.Navmesh, 0u);
+        }
+
+        private ISimulationView? _view;
+
+        /// <summary>One path in a vehicle's frame, from <paramref name="ls"/> to <paramref name="le"/> (local), registered as a frame path (re-posed each tick).</summary>
+        private PathfindingResultEvent PlanOnFrame(in PathfindingRequestEvent req, int handle, in Fdp.Toolkit.Terrain.FramePose f, Vector3 ls, Vector3 le)
+        {
+            uint mask = req.NavLayerMask != 0 ? (uint)req.NavLayerMask : 0xFFFFFFFFu;
+            Vector3[] local;
+            byte[]? traversals = null;
+            float distance;
+            var mesh = f.Pieces.PathsAboard && InBox(ls, f.Pieces) && InBox(le, f.Pieces) ? FrameNavmeshes?.For(f.Pieces) : null;
+            var query = new RouteQuery(ls, le, RoadUse.Never, NavigationBackend.Navmesh, mask);
+            if (mesh != null && _planner.Plan(in query, in _emptyRoads, mesh, f.Doors, out distance) != null)
+            {
+                var pts = _planner.Points;
+                local = new Vector3[pts.Count];
+                for (int k = 0; k < pts.Count; k++) local[k] = pts[k];
+                traversals = _planner.TraversalsOrNull();
+            }
+            else if (mesh != null) return Unreachable(in req, handle, NavigationBackend.Navmesh, 0u);   // baked, and no way there
+            else
+            {
+                local = new[] { ls, le };   // still baking (or none composed): the straight walk, traced against the frame's walls
+                distance = Vector2.Distance(new Vector2(ls.X, ls.Y), new Vector2(le.X, le.Y));
+            }
+            if (local.Length < 2) local = new[] { ls, le };
+            _trajectoryPool.RegisterFrameTrajectory(local, handle, f.Entity, in f, traversals);
+            return new PathfindingResultEvent
+            {
+                RequestId = req.RequestId, IsReachable = true, TotalDistanceMeters = distance, RouteHandle = handle, SourceNodeId = req.SourceNodeId,
+                NavmeshVersionAtPlan = 0, PrimaryBackend = NavigationBackend.Navmesh, FailureReason = NavigationFailureReason.NoFailure,
+                TileSequenceAtPlan = 0u,   // the world's tiles do not concern a frame path: never replanned for a world rebake
+            };
         }
         private static readonly RoadNetworkBlob _emptyRoads = default;
 

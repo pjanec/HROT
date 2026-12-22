@@ -235,7 +235,7 @@ needed"*. ⚠ The independent review was stopped by the model's safeguards befor
 
 ## 11. How it is built — ship's design *(`2026-12-22`; build-state: READY-TO-BUILD per item, as-built marks added as each lands)*
 
-**INVENTORY** *(graph `search_graph` over `Frame|Aboard|Embark|Opening|Station`, + grep; `check_index_coverage` is not available in the CLI)* — every seam below exists
+**INVENTORY** *(⚠ grep and file reads only — the graph index did not finish on this machine, so "nothing else" below is unconfirmed by it)* — every seam below exists
 except the four boxes marked NEW.
 
 ### 11a. What the measurement said *(before any code)*
@@ -346,8 +346,8 @@ graph TD
 
 | # | rule | why (the rejected one) |
 |---|---|---|
-| **A** `swift-deck` (CE-13147) | deck 1.0 m over the water line (the seats' pelvis heights 1.93 standing / 1.52 seated put the feet there); foredeck, two 0.8 m side decks, aft deck; a pilot house x −1.2 … 5.0, 2.6 m wide, one shut door aft; gunwale 0.6 m, `hull-side`; every piece merged; `pathsAboard` | — |
-| **B** the goal in a frame (CE-3768 ①) | `MoveToLocation` gains `on`: the vehicle, `target` in its frame. On the wire: `RouteEntityId` = its network id, `FinalDestination` = the local point — ⛔ no new wire field (the door's precedent, Q94 C). The request carries the frame id and local ends, so the plan does not depend on where the boat is when the solver runs. An end outside the template's box (a step out of a door) is a straight leg | a world point re-sent as the boat moves: re-plans every tick, and lags by the solver's delay |
+| ✅ **A** `swift-deck` (CE-13147) | deck 1.0 m over the water line (the seats' pelvis heights 1.93 standing / 1.52 seated put the feet there); foredeck, two side decks 1.1 m clear (📐 at 0.8 m the navmesh had no path past the house), aft deck; a pilot house x −1.1 … 5.0, 1.9 m wide, one shut door aft; under it the HOLD (keel to deck): without it a round at the hull under the deck met nothing, the boat's collider being off (C-2); gunwale 0.6 m, `hull-side`; every piece merged; `pathsAboard` | — |
+| ✅ **B** the goal in a frame (CE-16000, = CE-3768 ①) | `MoveToLocation` gains `on`: the vehicle, `target` in its frame. On the wire: `RouteEntityId` = its network id, `FinalDestination` = the local point — ⛔ no new wire field (the door's precedent, Q94 C). The request carries the frame id and local ends, so the plan does not depend on where the boat is when the solver runs. An end outside the template's box (a step out of a door) is a straight leg | a world point re-sent as the boat moves: re-plans every tick, and lags by the solver's delay |
 | **C** doors = openings (CE-3757) | a template door names its opening (`"opening": 1`); its state is read from `VehicleOpenings`; `FrameDoorSpawnSystem` makes no entity for it; anyone beside or in the vehicle may ask for a door; it never closes on a man in the doorway; it opens only while the vehicle stands | a `DoorState` entity beside the opening: two states for one door |
 | **D** seats at their places (CE-3758) | the one seat formula places every seat of a layout vehicle; its occupants are seen and hit through the walls only — the 30 % roll and the "enclosed" flag retire for these vehicles | — |
 | **E** windows (CE-3754) | `WindowDamage` gains `FrameId`, as `BuildingDamage` did (CE-3609, user DECIDED A) | — |

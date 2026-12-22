@@ -4,6 +4,7 @@ using Fdp.Core;
 using Fdp.Toolkit.Behavior.Components;
 using Fdp.Toolkit.Behavior.Diagnostics;
 using Fdp.Toolkit.Navigation;
+using Fdp.Toolkit.Navigation.Executors;
 using Fbt.Kernel;
 using Fdp.Toolkit.Combat;
 using Fdp.Toolkit.Perception.Components;
@@ -191,6 +192,41 @@ namespace Hrot.AI.Behaviors.Brains
             if (!world.HasComponent<LocomotionChannel>(self)) return;
             ref var loco = ref world.GetComponentRW<LocomotionChannel>(self);
             if (loco.ActiveAction != NavigationConstants.ActionIdMoveTo) return;
+            loco.ActiveAction = 0;
+            unchecked { loco.ActionInstanceId++; }
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-16000</c> (📄 docs/designs/naval/DESIGN_Fighting_Aboard.md §11e B) — walk to <paramref name="local"/>, a place in the frame of the vehicle <paramref name="vehicleNetworkId"/>, which moves with
+        /// it: ticked until it answers Success (there) or Failure (no way there, the vehicle gone). The walk to one place is issued once; another place issues a new one.
+        /// ⚠ The under-fire reflex (AQ96) does not touch this walk: it works on <c>MoveTo</c> only — a man on a deck has no cover to crawl to but the one he walks to.
+        /// </summary>
+        public static unsafe NodeStatus WalkAboard(EntityRepository world, Entity self, int vehicleNetworkId, Vector3 local, float speed, float arrivalRadius)
+        {
+            if (!world.HasComponent<LocomotionChannel>(self)) return NodeStatus.Failure;
+            uint owner = world.HasComponent<BehaviorState>(self) ? world.GetComponentRO<BehaviorState>(self).InstanceId : 0u;
+            ref readonly var now = ref world.GetComponentRO<LocomotionChannel>(self);
+            if (now.ActiveAction == NavigationConstants.ActionIdMoveAboard && now.BehaviorInstanceId == owner)
+            {
+                MoveAboardParams issued;
+                fixed (byte* src = now.Params) issued = *(MoveAboardParams*)src;
+                if (issued.VehicleNetworkId == vehicleNetworkId && issued.Local == local) return now.Status;
+            }
+            ref var channel = ref world.GetComponentRW<LocomotionChannel>(self);
+            channel.BehaviorInstanceId = owner;
+            unchecked { channel.ActionInstanceId++; }
+            channel.ActiveAction = NavigationConstants.ActionIdMoveAboard;
+            channel.Status = NodeStatus.Running;
+            fixed (byte* dst = channel.Params)
+                *(MoveAboardParams*)dst = new MoveAboardParams { Local = local, VehicleNetworkId = vehicleNetworkId, Speed = speed, ArrivalRadius = arrivalRadius };
+            return NodeStatus.Running;
+        }
+
+        /// <summary>⭐ CE-3761 — stops the unit's walk aboard, if one is active.</summary>
+        public static void StopAboard(EntityRepository world, Entity self)
+        {
+            if (!world.HasComponent<LocomotionChannel>(self) || world.GetComponentRO<LocomotionChannel>(self).ActiveAction != NavigationConstants.ActionIdMoveAboard) return;
+            ref var loco = ref world.GetComponentRW<LocomotionChannel>(self);
             loco.ActiveAction = 0;
             unchecked { loco.ActionInstanceId++; }
         }

@@ -2373,6 +2373,24 @@ namespace Hrot.Editor.Director
             }
         }
 
+        /// <summary>⭐ <c>CE-13146</c> (ship) — an order given during the run names other units as <c>"unit:&lt;name&gt;"</c> anywhere in its params (a vehicle to board, an enemy to fight): each becomes that
+        /// unit's network id here. ⛔ A scenario GUID is resolved only when a scenario loads — in an order it named nobody, silently.</summary>
+        private JsonObject WithUnits(JsonObject order, double rel)
+        {
+            if (order["params"] is not JsonObject ps || !ps.Any(p => p.Value is JsonValue v && v.TryGetValue<string>(out var s) && s.StartsWith("unit:", StringComparison.Ordinal))) return order;
+            var o = (JsonObject)order.DeepClone();
+            var into = (JsonObject)o["params"]!;
+            foreach (var (key, value) in ps)
+            {
+                if (value is not JsonValue v || !v.TryGetValue<string>(out var s) || !s.StartsWith("unit:", StringComparison.Ordinal)) continue;
+                var name = s["unit:".Length..];
+                int id = _w.Named().Where(x => string.Equals(x.Name, name, StringComparison.Ordinal)).Select(x => x.Id).FirstOrDefault();
+                if (id == 0) ActionProblems.Add($"do at {rel:0.###} s: {NoMan(name, "unit")}");
+                into[key] = id;
+            }
+            return o;
+        }
+
         private void Apply(CheckAction a, double rel)
         {
             {
@@ -2402,7 +2420,7 @@ namespace Hrot.Editor.Director
                         if (merr != null) ActionProblems.Add($"do at {rel:0.###} s: {a.Who}.malfunction: {merr}");
                         continue;
                     }
-                    string? why = a.Order is { } order ? _w.Order(id, order)
+                    string? why = a.Order is { } order ? _w.Order(id, WithUnits(order, rel))
                                 : a.Resume ? _w.ResumePlan(id)
                                 : a.Revive ? _w.Revive(id)
                                 : _w.SetComponent(id, a.Component, a.Patch);

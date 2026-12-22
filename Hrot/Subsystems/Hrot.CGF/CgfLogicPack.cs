@@ -172,6 +172,7 @@ namespace Hrot.CGF
                 {
                     (NavigationConstants.ActionIdMoveTo,        new MoveToExecutor()),
                     (NavigationConstants.ActionIdApproachDoor,  new Fdp.Toolkit.Navigation.Executors.ApproachDoorExecutor()),   // ⭐ Q94 C — the muscle picks the door's side
+                    (NavigationConstants.ActionIdMoveAboard,    new Fdp.Toolkit.Navigation.Executors.MoveAboardExecutor()),   // ⭐ CE-16000
                     (NavigationConstants.ActionIdFollowRoute,   new FollowRouteExecutor()),
                     (NavigationConstants.ActionIdJoinFormation, new JoinFormationExecutor(vehicleApi, entityMap)),
                 },

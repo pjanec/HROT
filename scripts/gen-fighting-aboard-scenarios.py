@@ -55,8 +55,6 @@ class S(Scn):
         self.ents[vehicle]["PassengerBuffer"] = {"Count": len(seats), "Passengers": [men[i] for i in seats], "Seats": seats}
         for i in seats: self.ents[men[i]]["IsEmbarkedTag"] = {"Vehicle": vehicle, "Seat": i}
 
-    def guid_of(self, name): return next(g for g, e in self.ents.items() if e["EntityInfo"]["Name"] == name)
-
     def order(self, name, at, who, behavior, **params):
         self.do.append({"name": name, "at": at, "order": {"who": who, "kind": "behavior", "behavior": behavior, "params": params}})
 
@@ -127,7 +125,7 @@ def gb_deck_walk(sid):
     s.order("north at 8 m/s", 1, "Blue Swift", "MoveToLocation", target=[600, 480, 0], speed=8, arrivalRadius=15)
     s.order("the turn to the east", 14, "Blue Swift", "MoveToLocation", target=[900, 420, 0], speed=8, arrivalRadius=15)
     for i, y in enumerate((0.8, -0.8, 0.0)):
-        s.order(f"rider {i + 1} to the aft deck", 14, f"Rider {i + 1}", "MoveToLocation", on=b, target=[AFT_DECK + 0.6 * (i == 2), y, DECK_Z], speed=1.4, arrivalRadius=0.4)
+        s.order(f"rider {i + 1} to the aft deck", 14, f"Rider {i + 1}", "MoveToLocation", on="unit:Blue Swift", target=[AFT_DECK + 0.6 * (i == 2), y, DECK_Z], speed=1.4, arrivalRadius=0.4)
     s.row("(F1) all three stand on the aft deck, walked while the boat turned", {"on": "near", "in": "Blue Swift", "who": "*Rider", "quantifier": "all", "point": [AFT_DECK, 0, DECK_Z], "within": 1.6, "dz": 0.5}, before=40)
     s.row("(F2) the boat turned 80 degrees or more while they walked", {"on": "heading", "who": "Blue Swift", "since": "the turn to the east", "op": ">=", "value": 80}, before=40)
     s.row("(F3) all three are aboard, standing, at the end", at_end({"on": "aboard", "who": "*Rider", "of": "Blue Swift", "how": "standing", "quantifier": "all"}))
@@ -178,8 +176,8 @@ def duel(sid, prefix, red_type, description, extra):
         riders(s, r, "Hostile", [(-3.6, 1.2), (-5.0, -1.0)], "Red Rider", tkb=RED)
     else: r = s.vehicle("Red Rhib", "Hostile", RHIB, [1450, 420, 0], 270)
     red = s.ents[r]["EntityInfo"]["Name"]
-    s.order("Blue attacks", 1, "Blue Swift", "BoatDuel", target=r)
-    s.order("Red attacks", 1, red, "BoatDuel", target=b)
+    s.order("Blue attacks", 1, "Blue Swift", "BoatDuel", target="unit:" + red)
+    s.order("Red attacks", 1, red, "BoatDuel", target="unit:Blue Swift")
     s.anchors["the fight"] = {"on": "shot", "by": "*Gun"}
     boats = (("Blue Swift", red), (red, "Blue Swift")) if red_type == SWIFT else (("Blue Swift", red),)
     alive = lambda who: {"on": "field", "who": who, "path": "Health.Current", "op": ">", "value": 280}
@@ -219,7 +217,7 @@ def gb_man_overboard(sid):
     s.aboard(b, "Rider 2", "Friend", [-4.6, 0, DECK_Z + 0.05], health=100000)
     s.man("Red Gunner", "Hostile", [520, 780, 2.0], 180, tkb=PKM, health=100000)
     s.order("the Swift east along the shore", 1, "Blue Swift", "MoveToLocation", target=[800, 600, 0], speed=4, arrivalRadius=15)
-    s.order("the gunner fires at the man on the side deck", 3, "Red Gunner", "PersonAttack", target=s.guid_of("Rider 1"))
+    s.order("the gunner fires at the man on the side deck", 3, "Red Gunner", "PersonAttack", target="unit:Rider 1")
     s.row("(F1) the man on the side deck is hit", {"on": "field", "who": "Rider 1", "path": "Health.Current", "op": "<", "value": 100}, before=60)
     s.anchors["hit"] = {"on": "field", "who": "Rider 1", "path": "Health.Current", "op": "<", "value": 100}
     s.row("(F2) he goes over the side and is in the water", {"on": "field", "who": "Rider 1", "path": "StanceStatus.Swimming", "op": "==", "value": 1}, after="hit", before=70)
@@ -310,7 +308,7 @@ def bus_firefight_moving(sid):
     for i in range(5):
         s.man(f"Red {i + 1}", "Hostile", [60 + 6 * i, -5 + 2 * (i % 2), 0], 200, tkb=RED, health=400)
     s.order("the bus pulls in", 1, "Blue Bus", "MoveToLocation", target=[-200, -40, 0], speed=8, arrivalRadius=2)
-    for i in range(8): s.order(f"Trooper {i + 1} boards", 14, f"Trooper {i + 1}", "Embark", vehicle=v, speed=2)
+    for i in range(8): s.order(f"Trooper {i + 1} boards", 14, f"Trooper {i + 1}", "Embark", vehicle="unit:Blue Bus", speed=2)
     s.order("the bus drives off", 50, "Blue Bus", "MoveToLocation", target=[260, -40, 0], speed=10, arrivalRadius=8)
     moving = {"while": {"on": "field", "who": "Blue Bus", "path": "SimVelocity.Linear.0", "op": ">", "value": 5}}
     s.row("(F1) all eight are aboard before it leaves", {"on": "aboard", "who": "*Trooper", "of": "Blue Bus", "quantifier": "atLeast:8"}, before="the bus drives off")

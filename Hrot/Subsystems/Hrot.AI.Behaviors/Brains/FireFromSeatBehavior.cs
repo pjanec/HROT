@@ -66,7 +66,7 @@ namespace Hrot.AI.Behaviors.Brains
         [SharedAiAction]
         public static NodeStatus Run(ref EngageParams p, ref FireFromSeatState ws, Entity self, EntityRepository world)
         {
-            if (!OnFiringSeat(self, world)) { PostureNodes.StopFiring(world, self, ref ws.Fire); return NodeStatus.Failure; }
+            if (!OnFiringSeat(self, world) && GunOf(self, world).IsNull) { PostureNodes.StopFiring(world, self, ref ws.Fire); return NodeStatus.Failure; }
             double now = world.SimulationTime > 0 ? world.SimulationTime : 1e-6;
             if (ws.LastSeen <= 0) ws.LastSeen = (SimInstant)now;
             var target = TargetInArc(self, world, ws.Fire.Threat);
@@ -87,6 +87,22 @@ namespace Hrot.AI.Behaviors.Brains
             ws = default;
         }
 
+        /// <summary>⭐ CE-13148 — the farthest a gunner opens fire with his own station's gun (m), and the share of the gun's range he uses: past it a burst from a moving boat hits nothing (Fighting_Aboard §7).</summary>
+        public const float GunnerRangeM = 1000f, GunnerRangeShare = 0.8f;
+
+        /// <summary>⭐⭐ <c>CE-13148</c> (📄 docs/designs/naval/DESIGN_Fighting_Aboard.md §11e G) — the station gun this man fires FOR HIMSELF (<c>SeatDto.GunnerFires</c>: a gunboat's mounts), or null: aboard, his
+        /// own weapon hand taken by the crew seat, and the weapon systems he controls name one that may fire. ⚠ Reads his host's stations: ask only once an enemy is in his memory (see
+        /// <see cref="OnFiringSeat"/>'s spawn-frame note). 0 B.</summary>
+        public static Entity GunOf(Entity self, EntityRepository world)
+        {
+            if (!world.IsComponentTypeRegistered<IsEmbarkedTag>() || !world.HasComponent<IsEmbarkedTag>(self)
+                || WeaponSystems.IsWeaponSystem(world, world.GetComponentRO<IsEmbarkedTag>(self).VehicleEntity) || !WeaponSystems.OperatesAStation(world, self)) return Entity.Null;
+            System.Span<Entity> guns = stackalloc Entity[WeaponSystems.MaxControlled];
+            int n = WeaponSystems.Controlled(world, self, guns);
+            for (int k = 0; k < n; k++) if (WeaponSystems.CanFire(world, guns[k])) return guns[k];
+            return Entity.Null;
+        }
+
         /// <summary>He sits aboard in a FIRING seat (PF-1) — not a closed hull's passenger, not a weapon's gunner. ⭐ Read from HIS OWN state: boarding
         /// strips <c>CanShoot</c> everywhere but a firing seat or a weapon's gunner seat (<see cref="Embarkation.StrippedOn"/>), so a man aboard who
         /// can still shoot sits in one of those two; the weapon's gunner keeps his own rows (CE-4035 G-11). 📐 Reading the host's stations here
@@ -105,7 +121,9 @@ namespace Hrot.AI.Behaviors.Brains
         /// and the escape failed). ⚠ The host's stations are read only once an enemy qualifies — never on the spawn frame.</summary>
         [SharedAiCondition]
         public static bool EnemyInArc(Entity self, EntityRepository world)
-            => OnFiringSeat(self, world) && !TargetInArc(self, world, Entity.Null).IsNull && !Embarkation.FiresStoppedOnly(world, self);
+            => Aboard(self, world) && !TargetInArc(self, world, Entity.Null).IsNull && (OnFiringSeat(self, world) ? !Embarkation.FiresStoppedOnly(world, self) : !GunOf(self, world).IsNull);
+
+        private static bool Aboard(Entity self, EntityRepository world) => world.IsComponentTypeRegistered<IsEmbarkedTag>() && world.HasComponent<IsEmbarkedTag>(self);
 
         /// <summary>
         /// The enemy to fire at: <paramref name="current"/> while it still qualifies (no flip-flop), else the first qualifying memory slot
@@ -115,8 +133,23 @@ namespace Hrot.AI.Behaviors.Brains
         /// </summary>
         public static unsafe Entity TargetInArc(Entity self, EntityRepository world, Entity current)
         {
-            if (!world.IsComponentTypeRegistered<TargetMemory>() || !world.HasComponent<TargetMemory>(self)) return Entity.Null;
-            ref readonly var mem = ref world.GetComponentRO<TargetMemory>(self);
+            if (OnFiringSeat(self, world)) return Pick(self, self, world, current, self, OwnInitiativeRangeM);
+            // ⭐⭐ CE-13148 (Fighting_Aboard §11e G) — a gunner at his own station: what HE sees, then what the BOAT's lookout sees (its own sensor reaches 2.5 km, a man's eyes 500 m — the crew calls targets to
+            //   its guns); each gunner takes the first in HIS arc, so two guns fight two enemies
+            var gun = GunOf(self, world);
+            if (gun.IsNull) return Entity.Null;
+            float reach = System.MathF.Min(GunnerRangeM, GunnerRangeShare * (CombatTkb.MountOf(world, gun, 0)?.Range ?? 0f));
+            var own = Pick(self, self, world, current, gun, reach);
+            if (!own.IsNull && own.Equals(current)) return own;
+            var called = Pick(self, world.GetComponentRO<IsEmbarkedTag>(self).VehicleEntity, world, current, gun, reach);
+            return !called.IsNull && called.Equals(current) ? called : own.IsNull ? called : own;
+        }
+
+        /// <summary>The first enemy in <paramref name="who"/>'s memory that <paramref name="self"/> may fire at with <paramref name="arcOf"/> (himself in a firing seat, his station's gun) within <paramref name="reach"/>.</summary>
+        private static unsafe Entity Pick(Entity self, Entity who, EntityRepository world, Entity current, Entity arcOf, float reach)
+        {
+            if (!world.IsComponentTypeRegistered<TargetMemory>() || !world.IsAlive(who) || !world.HasComponent<TargetMemory>(who)) return Entity.Null;
+            ref readonly var mem = ref world.GetComponentRO<TargetMemory>(who);
             uint now = PerceptionClock.Now(world);
             Entity first = Entity.Null;
             bool placed = world.HasComponent<SimTransform>(self);
@@ -130,8 +163,8 @@ namespace Hrot.AI.Behaviors.Brains
                 if (!world.IsAlive(e) || !Injury.IsInTheFight(world, e) || !KillZone.Hostile(world, self, e)) continue;
                 if (!EngagementAreas.Allows(world, self, e)) continue;
                 var where = new Vector3(mem.PositionsX[i], mem.PositionsY[i], mem.PositionsZ[i]);
-                if (placed && Vector3.DistanceSquared(at, where) > OwnInitiativeRangeM * OwnInitiativeRangeM) continue;   // R-2136 — close range only
-                if (!WeaponSystems.InStationArc(world, self, where)) continue;
+                if (placed && Vector3.DistanceSquared(at, where) > reach * reach) continue;   // R-2136 — on his own initiative, close range only
+                if (!WeaponSystems.InStationArc(world, arcOf, where)) continue;
                 if (e.Equals(current)) return e;
                 if (first.IsNull) first = e;
             }
