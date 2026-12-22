@@ -424,7 +424,8 @@ namespace Hrot.SimHost.Tests
             Assert.True(AirDefenceWeapons.CanEngageDrone(_w, mg, 80f));
             Assert.False(AirDefenceWeapons.CanEngageDrone(_w, mg, 200f));   // ⭐ CE-13029 (R-4420) — an MG reaches a drone at 100 m, not its ground range
             Assert.True(AirDefenceWeapons.CanEngageDrone(_w, rifle, 15f));
-            Assert.False(AirDefenceWeapons.CanEngageDrone(_w, rifle, 30f));
+            Assert.True(AirDefenceWeapons.CanEngageDrone(_w, rifle, 40f));    // ⭐ CE-13081 (R-4427): a rifle inside 50 m
+            Assert.False(AirDefenceWeapons.CanEngageDrone(_w, rifle, 60f));
             Assert.True(AirDefenceWeapons.CanEngageDrone(_w, stinger, 300f));
             Assert.True(AirDefenceWeapons.IsDroneGunner(_w, shotgun));
             Assert.True(AirDefenceWeapons.IsDroneGunner(_w, mg));
@@ -466,7 +467,8 @@ namespace Hrot.SimHost.Tests
             var shotgun = Place(TkbEntityTypes.Infantry_AntiDrone, Vector3.Zero);
             var bare = _w.CreateEntity();
             _w.AddComponent(bare, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
-            Assert.False(AirSense.MayFireAtDrone(_w, rifle, new Vector3(0, 40, 10)));
+            Assert.True(AirSense.MayFireAtDrone(_w, rifle, new Vector3(0, 40, 10)));    // ⭐ CE-13081 (R-4427): a rifle inside 50 m
+            Assert.False(AirSense.MayFireAtDrone(_w, rifle, new Vector3(0, 60, 10)));   // …not beyond it
             Assert.True(AirSense.MayFireAtDrone(_w, rifle, new Vector3(0, 12, 8)));
             Assert.True(AirSense.MayFireAtDrone(_w, shotgun, new Vector3(0, 40, 10)));
             Assert.True(AirSense.MayFireAtDrone(_w, bare, new Vector3(0, 400, 10)));

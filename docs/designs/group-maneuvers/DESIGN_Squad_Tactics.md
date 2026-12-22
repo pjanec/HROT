@@ -1191,6 +1191,62 @@ buddy)` (the live men of the half by rank parity) · in `Rush_e` the set gate is
 pairs are an authored choice for now. Rail `SquadManeuverTests.CE2158_FireAndMovement_InPairs_OneBuddyUpWhileTheOtherFires_ThenTheOther`
 (red-proved: pairs ignored ⇒ red); the four halves rails unchanged.
 
+#### 7.6.5 The individual's bound — "I'm up, he sees me, I'm down" for ONE man *(behaviors, `2026-12-22`, `CE-13015` row (3); build-state: READY-TO-BUILD — ✅ DECIDED by the user `2026-12-22` (D-16): A, refined)*
+
+📐 **Measured** (`front-trench-occupy`, probe `2026-12-22` 03:40): a man given a post 30 m off walks there crouched at ~3 m/s, 10 s in the enemy's sight. The
+reflex (`UnderFireMoveSystem`, AQ96) makes a threatened move a RUSH and drops him only REACTIVELY — a fresh near miss or hit. §7.6's bounds are the
+SQUAD's (an element rushes while the other fires); nothing bounds ONE man moving alone.
+
+```mermaid
+classDiagram
+  class UnderFireMoveSystem { <<existing, serial, CGF pack>> Execute(): UnderFire.Step per stamped move }
+  class UnderFire { <<existing>> Step() · GoDown() · Rise() · +Exposed() NEW · +BoundUp(self, upSince) NEW · +BoundDown(self, downSince) NEW }
+  class UnderFireMove { <<existing component, not replicated>> Phase · UpSince · DownSince · +Bounding NEW · +ExposureAskedAt NEW }
+  class MoverExposure { <<NEW EQS template, FDP StarterTemplates>> OffsetFromContextGenerator (0,0) on slot 0 · ThreatExposureTest }
+  class ThreatExposureTest { <<existing>> flag IsExposedFromKnownThreat · IsInCover · reads EqsKnownThreats }
+  class EqsChildSensor { <<existing>> Ensure · Find }
+  class StressModel { <<existing>> InCover(self, at) }
+  UnderFireMoveSystem --> UnderFire
+  UnderFire --> UnderFireMove
+  UnderFire ..> EqsChildSensor : asks MoverExposure ~1 s while threatened and moving
+  EqsChildSensor ..> MoverExposure
+  MoverExposure ..> ThreatExposureTest
+  UnderFire ..> StressModel : no known threat ⇒ open ground = no cover at hand
+```
+*What the picture shows: no new system and no geometry in the brain — the exposure is ONE more EQS ask on the man's own spot (the SimHost answers it,
+R-2037 / R-4405), and the bound is two more states of the reflex that already owns his move.*
+
+```mermaid
+sequenceDiagram
+  participant P as his play (a post, a move)
+  participant R as UnderFire.Step (Moving)
+  participant Q as MoverExposure (EQS, SimHost)
+  participant M as the mover
+  P->>R: a threatened move (Rushing)
+  loop every ~1 s while Moving and threatened
+    R->>Q: is my spot seen by a threat I know of?
+    Q-->>R: exposed / hidden (flags) · or no known threat
+  end
+  Note over R: exposed = flagged exposed, else (no known threat) = no cover at hand (StressModel.InCover false)
+  R->>M: up ≥ BoundUp (seeded 3-5 s) and exposed and not arriving ⇒ GoDown (Bounding = 1)
+  Note over R: Down: prone, the move halted
+  R->>M: down ≥ BoundDown (seeded 2-3 s) ⇒ Rise: rush on (UpSince = now) — even under fire
+  R->>M: hidden (behind a wall, dead ground) ⇒ no bound, he keeps moving
+```
+*What the picture shows: the bound runs BESIDE the reactive drop — a near miss still drops him at once; the bound drops him on a timer only where his
+own knowledge says he is seen.*
+
+| rule | value | why |
+|---|---|---|
+| when | a THREATENED move (`TacticalGait.Threatened`), on his feet, outdoors (`GrenadeRules.Indoors` false), not within `ArrivingMetres` of its end | the decision (D-16); indoors the crouched rush stays (CE-2366) |
+| exposed | the EQS `ThreatExposureTest` on his own spot: flagged exposed ⇒ yes, flagged hidden ⇒ no; no known threat (only heard, a near miss) ⇒ open ground (no cover at hand) | 🔒 user: *"How does he know he is in enemy sight?"* — by his own knowledge, never the check's ground truth, never a terrain ask from the brain |
+| up | seeded per man 3–5 s from `UpSince` | Squad Tactics §7.6: the rush 3–5 s |
+| down | seeded per man 2–3 s, then up and on — even under fire | a man who waits for the fire to lapse never arrives (the reactive drop keeps its own lapse rule) |
+| the ask | one `MoverExposure` child sensor per moving threatened man, re-asked every ~1 s; dropped when the move ends | the answer is a tick stale at most — a bound timer, not an instant |
+
+⛔ Rejected: his own eyes only (CE-2472's `InAnEnemysSight` — he walks upright toward an unseen sniper) · contact alone (he would bound behind a wall).
+⚠ Row (3) may still catch a man seen by an enemy nobody knew of — a fair red (R-3130).
+
 ### 7.7 Danger-area crossing — the squad drill *(behaviors, `2026-10-13`; build-state: BUILT (§7.7.6; X-a … X-d, `-contact` §7.8.4) — ✅ approved 2026-10-13 (R-2014))*
 
 ⭐ **Status for whoever returns:** measured `2026-10-13` (§7.7.1), approved; nothing built. It reuses §7.6's pattern (the commander reads

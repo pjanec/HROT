@@ -241,6 +241,12 @@ emitter like a jammer, so a robot driven for long reveals its operators, and kil
 | 6 | **CE-13072** | ui | UG-5 the remote console for a ground robot (drive, gun, link state) | CE-13068 |
 | 7 | **CE-13073** | unreal-ig | the gun robot's turret driven by HROT's aim, the kamikaze body, the burst | CE-13067 |
 
+### 10b AS BUILT — CE-13072 the console for a robot, the ui half *(ui `2026-12-22`)*
+
+| design said | built | rail (red-proved) |
+|---|---|---|
+| UG-5 possession THROUGH the console — the ground station's view and sticks, as a drone | ⭐ the station / `RemoteControl` / link / battery are the drone's, widened by backend (CE-13068, UG-4): ui adds only what the OSD showed wrongly — `DroneStationHudGizmo.Telemetry.Ground` (the controlled machine's class chain names `Ugv`, the ONE class table): the readout row's ALT slot says **UGV** (a robot has no altitude), speed / home / link / battery / failsafe are the drone's own rows. ⚠ **DEVIATION:** no new console panel and no mockup — nothing else differs on screen; the gun is the console's existing weapon control (UG-2: the robot's own brain works the station mount) — ⚠ `front-ugv-possessed` was NOT run here (it needs a launched cluster) | `DroneStationHudGizmoTests.CE13072_…` (gun / kamikaze robot ⇒ `UGV`, no `ALT`; a drone ⇒ `ALT`) |
+
 ### 10a AS BUILT — CE-13067 the two robots *(backend `2026-12-21`)*
 
 | design said | built | why |
