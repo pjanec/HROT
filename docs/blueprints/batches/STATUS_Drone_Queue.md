@@ -11,8 +11,8 @@ related-designs:
 
 ## 1. Now
 
-Item 4 (the re-runs) is run and reported below. Items 1–3 (19 new scenarios) are **not started**: the session's safety classifier stopped the work on the
-strike scenarios (item 1); who authors them is with the user. No code changed; no ids allocated.
+Item 4 (the re-runs) is run and reported below; `front-jammer-burst` waits on a decision (§2). Lanes merged `2026-12-22`: coordinator, backend, ui, terrain, aero, unreal-ig (behaviors already in; convoy skipped — last commit `2026-11-17`, no shared history in this shallow clone). Items 1–3 (19 new scenarios) are **not started**: the session's safety classifier stopped the work on the
+strike scenarios (item 1); who authors them is with the user. No engine code changed; no ids allocated.
 
 ## 2. Item 4 — the re-runs (HEAD `b9f02e8f`, coordinator `7991a072`; editor tier, headless, each in a fresh process)
 
@@ -22,9 +22,26 @@ strike scenarios (item 1); who authors them is with the user. No code changed; n
 | `front-jammer-burst` (CE-13053) | (1) ✅ on at 13.75 s · (2) ❌ the FPV within 25 m at 12.5 s · (3) ❌ · (4) ❌ | unchanged, to the hundredth: SkyWatch did not move it |
 | `front-trench-assault-under-drone` | (1) (2, both fireteams) (4) (5) ✅ · (3) ❌ the A Rifleman upright in an enemy's sight 5 s, at 17.5 s | was the B Team Leader at 7 s; the individual bounds (`e540bb6aa5`) are in this build, so they moved it but did not close it. ⚠ the scenario has no separate trench-occupation row — (3) is the one that waited on CE-13015 |
 
-**Why SkyWatch cannot help `front-jammer-burst`** (read, not probed): the faster identification applies only to a man MARKED as a watcher, and a squad's Hold
-order names him (Drone_War §6.2a). This scenario's cast is one rifleman with no squad, so nobody marks him. ⇒ D-16's answer B for CE-13053 does not reach a
-lone man. **Needs a decision:** give the scenario a squad, let a lone man watch for himself, or reopen option A.
+### `front-jammer-burst` with a squad *(user, `2026-12-22`: "give him a squad"; merged tree, build 0 errors)*
+
+The lone rifleman was never a sky watcher (a squad's Hold order names him, Drone_War §6.2a). He now belongs to a three-man squad defending in place; the FPV
+starts 1.5 km out. New row (0). **(0) ✅ watcher at 0.25 s · (1) ✅ on at 39.75 s · (2) ❌ within 25 m at 40.25 s · (3) ❌ · (4) ❌.**
+The jammer now leads the 25 m line by 0.5 s (was 1.25 s behind) — not enough.
+
+📐 Probe (same scene, a temporary copy, sampled every 0.25 s):
+
+| t (s) | |
+|---|---|
+| 27.0 | he has IDENTIFIED the drone (more than 300 m out) |
+| 35.5 | it is within 150 m (`AirThreat.FpvAttackMetres`, and the jammer's bubble) |
+| 39.0 | it drops below 55 m: the nose-down begins |
+| 39.75 | jammer ON (it is about 40 m up, inside 50 m) |
+| 41.0 | burst |
+
+⇒ **identification is no longer what is late; the attack rule is.** `AirThreat.AttackingMe` needs the FPV's line of flight to pass within 10 m of him
+(`FpvMissMetres`); one that flies in level at 60 m meets that only as it noses down, 4 s after it entered the bubble. ⏸ **Needs a decision** (it changes the
+approved TF-6 rule): the jammer alone switches on for an IDENTIFIED FPV within 150 m and closing, whatever its line. ⛔ Not the shared `AttackingMe`: the
+fire gate reads it too. ⚠ `RadioLink.Jammed` was never seen set; this drone names no station, so whether it can be is not checked.
 
 ⚠ The set was started twice by mistake and both runs wrote to one folder; the times above are from the reports as read after the first finished.
 
