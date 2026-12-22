@@ -195,6 +195,7 @@ public static class Icons
             case "graphic/zone": icon = new("\uf0ac", IconPalette.Teal); return true;   // Globe
             case "graphic/point": icon = new("\uf3c5", IconPalette.Teal); return true;   // LocationDot
             case "graphic/airarena": icon = new("\uf072", IconPalette.Teal); return true;   // Plane
+            case "graphic/ladder": icon = new("\uf5c5", IconPalette.Orange); return true;   // LadderWater (a placed ladder: CE-3723)
             case "graphic/fireline": icon = new("\uf06d", IconPalette.Red); return true;   // Fire
             case "gallery/device": icon = new("\uf2db", IconPalette.Blue); return true;   // Microchip
             case "terrain/block": icon = new("\uf64f", IconPalette.Orange); return true;   // City

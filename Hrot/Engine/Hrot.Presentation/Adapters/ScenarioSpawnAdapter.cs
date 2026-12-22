@@ -210,6 +210,8 @@ namespace Hrot.UI.Common.Adapters
         /// <para>⚠ Reached either through <c>ToolController.Activate</c> (production) or directly when no
         /// arbiter was wired. It CONSUMES <c>_pendingPropertiesJson</c> — see the field's remarks.</para>
         /// </summary>
+        private readonly Hrot.UI.Common.AddEntity.TerrainSnap _ladderSnap = new();   // ⭐ CE-3723 — the wall index a placed ladder snaps to
+
         public Hrot.ScenarioEditor.Tools.ToolActivationOutcome ArmPlacement()
         {
             if (_globalGizmoManager == null)
@@ -243,6 +245,7 @@ namespace Hrot.UI.Common.Adapters
                     var clickAt = cmd.InitialTransform?.Position ?? default;
                     if (!Hrot.UI.Common.AddEntity.TerrainBirth.ResolveEdit(TerrainContext?.Invoke()?.Base, new System.Numerics.Vector2(clickAt.X, clickAt.Y), cmd.InitialComponents)) return;
 
+                    Hrot.UI.Common.AddEntity.LadderBirth.BornAt(_ladderSnap, TerrainContext?.Invoke()?.Base, ref cmd);   // ⭐ CE-3723 — a placed ladder lands on the wall line, facing the wall
                     NameNew(ref cmd);
                     Hrot.UI.Common.AddEntity.PlayableBirth.BornWith(_tkbDb, cmd.TkbType, cmd.InitialComponents!);   // ⭐ CE-11098 (Player Join D-9) — a person, ground vehicle or aircraft is born Playable (its side, its name as the slot); the author may untick it
 
