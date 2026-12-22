@@ -1681,10 +1681,10 @@ namespace Fdp.Toolkit.Terrain
                 {
                     // ⭐⭐ CE-3749 (H-7) — the ramp: up or part-way a DOOR (a closed barrier — nobody passes the bow, a round meets steel), down a SLAB (walked on, still steel)
                     float perMetre = f.Pieces.Local.Materials.TryGet(RampMaterial, out var steel) ? steel.ResistanceMmRhaPerMetre : 1500f;
-                    into.Add(new FireCrossing(rt, FramePose.RampThickness, f.HasArmour != 0 ? f.ArmourOf(0) : perMetre * FramePose.RampThickness, f.RampDown != 0 ? "slab" : "door", "ramp", RampMaterial, null, 0)
+                    into.Add(new FireCrossing(rt, FramePose.RampThickness, f.HasArmour != 0 ? f.ArmourOf(f.RampDirX > 0.7f ? 0 : f.RampDirX < -0.7f ? 2 : 1) : perMetre * FramePose.RampThickness, f.RampDown != 0 ? "slab" : "door", "ramp", RampMaterial, null, 0)
                     {
-                        Body = f.Entity,   // ⭐ CE-3750 — the bow ramp is the hull's front
-                        TopZ = f.ToWorld(f.RampHinge + f.RampLength * new Vector3(f.RampSin, 0f, f.RampCos)).Z,
+                        Body = f.Entity,   // ⭐ CE-3750 — the bow ramp is the hull's front (⭐ CE-3785 — a rear ramp its rear: the face by the way it opens)
+                        TopZ = f.ToWorld(f.RampHinge + f.RampLength * f.RampOut(f.RampSin, f.RampCos)).Z,
                         EntryNormal = Vector3.Transform(rn, f.Rotation),
                         ExitNormal = Vector3.Transform(-rn, f.Rotation),
                     });
