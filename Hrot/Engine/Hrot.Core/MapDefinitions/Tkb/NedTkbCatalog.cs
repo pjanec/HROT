@@ -1802,7 +1802,9 @@ namespace Hrot.Map.Definitions.Tkb
             ManpadsGunner(builder, TkbEntityTypes.Infantry_IglaGunner, "Rifleman (Igla)", TkbEntityTypes.WeaponSystem_Igla, Russia, faction: 2);
             // ⭐ Airborne insertion B-5 (DESIGN_Airborne_Insertion §4) — the jumpers: a rifleman with a parachute. Every figure is the canopy's
             //   default (ParachuteModel.Defaults, design §2: T-11 class round, MC-4 class ram-air) — nothing invented per type.
-            Jumper(builder, TkbEntityTypes.Infantry_Paratrooper, "Paratrooper", Fdp.Toolkit.Motion.CanopyKind.Round);
+            // ⭐ CE-12043 (user, 2026-12-22: "do they use the ram air canopy? … I think this is a good default, and only the ejected pilot really needs his own round
+            //   parachute") — the PARATROOPER jumps free-fall under a STEERABLE ram-air canopy (was the T-11 class round, static line).
+            Jumper(builder, TkbEntityTypes.Infantry_Paratrooper, "Paratrooper", Fdp.Toolkit.Motion.CanopyKind.RamAir);
             Jumper(builder, TkbEntityTypes.Infantry_SfOperator, "SF operator", Fdp.Toolkit.Motion.CanopyKind.RamAir);
             // ⭐ Airborne insertion B-7 (§7d D-16) — the PILOT: a jumper whose round canopy opens fast off the seat (1.5 s ⇒ open by ~3 s
             //   after the ejection, §7 B-7); he carries the rifleman's carbine (USAF aircrew carry an M4-class survival rifle). Spawned by
