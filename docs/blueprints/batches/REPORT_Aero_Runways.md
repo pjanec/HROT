@@ -1,4 +1,4 @@
-# REPORT (DRAFT — results pending) — aero: runways and planes on the ground *(`2026-12-22`; built CE-13131…CE-13138; scope frozen at `d1ac6323b0` + `f8f69490`; branch `aero`, base `660c272a`)*
+# REPORT — aero: runways and planes on the ground *(`2026-12-22`; built CE-13131…CE-13138; scope frozen at `d1ac6323b0` + `f8f69490`; branch `aero`, base `660c272a`)*
 
 Design and as-built: [DESIGN_Airfields_And_Runways §16](../../designs/air-attack/DESIGN_Airfields_And_Runways.md) (the deviations are its §16a / §16c tables). Ids allocated: none new (rows CE-13131…13138). Ruling ids: none.
 
@@ -18,9 +18,9 @@ Design and as-built: [DESIGN_Airfields_And_Runways §16](../../designs/air-attac
 | `Hrot.Presentation.Tests` map `FrameRail` classes, under `xvfb-run` | 130 / 2 | built | both red at the base too, the second with the identical number: `CE4388_TheCachedWireSphere…` (a speed ratio), `E2b_V_ARandomTerrain…` (a road vertex 0.86712646 m off the ground) |
 | after merging `origin/coordinator` (`cfa2ecc504`): `Fdp.Toolkits.Tests` whole | 6374 / 40 / 2 skipped | built | 21 of the 40 were red before the merge too. 19 are new: 18 in `EngagementFigureSystemTests` (component id collision 294, below) and `MissionDirector_DoesNotAdvance_WhenHealthAboveThreshold`. The 8 `BTreeHostsBTreeTests` reds went away. All three classes are green when run alone |
 | after the merge: `Hrot.Map.Common.Tests` · `Hrot.SimHost.Tests` (same filter) | 106 / 0 · 137 / 0 | built | |
-| cluster run (`TIER=cluster`) `af-takeoff` | first run 1 row RED: `F LIFT-OFF…` read `RunwayLog`, which lives only on the motion node (the plane itself flew: 150 m at 85.6 s). Fixed in the checker (below); rerun ⏳ PENDING, `af-landing` ⏳ PENDING | | |
-| two nodes: `CE13134_TheRunwaysAndTheSpots_ReachTheBrainAcrossHosts` | ⏳ PENDING (first run red by a fault in the test's own message) | | |
-| save and load: `T2_ATerrainFeature…` now also for a runway | ⏳ PENDING | | |
+| cluster run (`TIER=cluster`): `af-takeoff`, `af-landing` | 2 of 2 pass | built | the first run had 1 red row in each: both read `RunwayLog`, which only the motion node holds; fixed in the checker (below). The other four scenarios were not run in a cluster |
+| two nodes: `CE13134_TheRunwaysAndTheSpots_ReachTheBrainAcrossHosts` | 1 / 0 | | |
+| save and load: `T2_ATerrainFeature…` now also for a runway | 2 / 0 | | |
 
 Red-proofs (each breaks one line, the named rail goes red): 9 of 9 — busy at 30 m · cleared always · waits ignored on taxi · wind sign · flare ignores the slope · body ahead ignored · re-task ignored · a route does not land · the crash exemption anywhere
 
