@@ -54,7 +54,7 @@ namespace Hrot.SimHost.Tests
             {
                 new Fdp.Toolkit.Tkb.Domain.WeaponMountDto { Category = Fdp.Toolkit.Tkb.Domain.WeaponCategory.MachineGun, TurretIndex = 0,
                     Range = 1000f, InitialAmmunition = 4000, DamagePerHit = 30 },
-                new Fdp.Toolkit.Tkb.Domain.WeaponMountDto { Category = Fdp.Toolkit.Tkb.Domain.WeaponCategory.Rocket, FixedConeDeg = 8f,
+                new Fdp.Toolkit.Tkb.Domain.WeaponMountDto { Category = Fdp.Toolkit.Tkb.Domain.WeaponCategory.Rocket, FixedConeDeg = 8f, BoreDownDeg = 6f,   // ⭐ CE-2597 — as the AH-64's
                     Range = 4000f, InitialAmmunition = 38, DamagePerHit = 400 },
             } });
             db.Register(h);
@@ -314,6 +314,72 @@ namespace Hrot.SimHost.Tests
             Assert.True(new Vector2(end.X - home.X, end.Y - home.Y).Length() <= AirOrderNodes.DefaultArrivalRadius + 1f, $"ended at {end}");
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-13033</c> (Drone_War §5.3) — <c>DroneBomberRaid</c>: a bomber quadcopter (two rounds on its rack) raids an area: of a man its camera
+        /// sees STANDING STILL (a hole's occupant) and a truck DRIVING through, it hovers over the still man and drops; with a round left it does NOT
+        /// fly home — it searches on and drops its second; the rack empty, it flies home to re-arm.
+        /// ✅ Red-proofs (compiling mutants): the still filter off ⇒ it may take the truck ⇒ red; home after every drop ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13033_ABomberRaid_DropsOnStillTargets_UntilItsRackIsEmpty_ThenFliesHomeToRearm()
+        {
+            var home = new Vector3(-120f, 30f, 0f);
+            var drone = SpawnPlane(home, Plane, 2, Fdp.Toolkit.Tkb.Domain.LocomotionClass.Rotorcraft);
+            var man = SpawnGround(new Vector3(10f, -10f, 0f), 100f, vehicle: false, ForceId.Friend);
+            var truck = SpawnGround(new Vector3(-20f, 40f, 0f), 300f, vehicle: true, ForceId.Friend);
+            _w.SetComponent(truck, new SimVelocity { Linear = new Vector3(6f, 0f, 0f) });
+            var p = new DroneRaidParams { Area = Vector3.Zero, RadiusM = 150f };
+            var executor = new FireAtPointExecutor();
+            uint entered = 0;
+            var shots = new System.Collections.Generic.List<(int Mount, float Distance)>();
+            var dropped = new System.Collections.Generic.List<Vector3>();
+            byte afterFirst = 255;
+            NodeStatus status = NodeStatus.Running;
+            for (int frame = 0; frame < 60 * 120 && status == NodeStatus.Running && p.Stage != DroneRaidParams.StageRearm; frame++)
+            {
+                _w.SetSingleton(new GlobalTime { TotalTime = frame * Dt, FrameNumber = frame });
+                See(drone, frame, man, _w.GetComponentRO<SimTransform>(man).Position);
+                _w.GetComponentRW<SimTransform>(truck).Position += new Vector3(6f * Dt, 0f, 0f);
+                See(drone, frame, truck, _w.GetComponentRO<SimTransform>(truck).Position);
+                int before = shots.Count;
+                status = DroneBomberRaidBehavior.Raid(ref p, drone, _w);
+                ref var wc = ref _w.GetComponentRW<WeaponChannel>(drone);
+                if (wc.ActiveAction == CombatConstants.ActionIdFireAtPoint)
+                {
+                    if (wc.ActionInstanceId != entered) { executor.OnEnter(drone, ref wc, _w); entered = wc.ActionInstanceId; }
+                    executor.Execute(drone, ref wc, _w, Dt);
+                    AnswerFired();
+                }
+                _w.Bus.SwapBuffers();
+                foreach (ref readonly var i in _w.Bus.Read<WeaponFireIntent>()) { shots.Add((i.WeaponIndex, 0f)); dropped.Add(i.TargetPoint); }
+                if (shots.Count == 1 && before == 0) afterFirst = 254;
+                if (afterFirst == 254 && p.Stage != DroneRaidParams.StageDrop) afterFirst = p.Stage;
+                // the stand-in rotorcraft (CE7027's): straight at the MoveTo at 15 m/s, climbing at up to 10 m/s, a hover on its arrival radius
+                var move = MoveOf(drone);
+                ref var tr = ref _w.GetComponentRW<SimTransform>(drone);
+                var to = move.Destination - tr.Position;
+                var flat = new Vector2(to.X, to.Y);
+                Vector3 v = Vector3.Zero;
+                if (flat.Length() > MathF.Max(move.ArrivalRadius, 0.25f))
+                {
+                    v = new Vector3(Vector2.Normalize(flat) * MathF.Min(15f, flat.Length() / Dt), 0f);
+                    _w.GetComponentRW<LocomotionChannel>(drone).Status = NodeStatus.Running;
+                }
+                else _w.GetComponentRW<LocomotionChannel>(drone).Status = NodeStatus.Success;
+                if (MathF.Abs(to.Z) > 0.05f) v.Z = MathF.Sign(to.Z) * MathF.Min(MathF.Abs(to.Z) / Dt, 10f);
+                _w.GetComponentRW<SimVelocity>(drone).Linear = v;
+                tr.Position += v * Dt;
+            }
+            Assert.Equal(2, dropped.Count);
+            foreach (var d in dropped) Assert.True(new Vector2(d.X - 10f, d.Y + 10f).Length() < 3f, $"dropped on the still man: {d}");
+            Assert.Equal(DroneRaidParams.StageSearch, afterFirst);   // a round left: it searched on, not home
+            Assert.Equal(DroneRaidParams.StageRearm, p.Stage);
+            Assert.Equal(0, _w.GetComponentRO<WeaponState>(drone).Ammo);
+            for (int frame = 0; frame < 2; frame++) { _w.SetSingleton(new GlobalTime { TotalTime = (60 * 130 + frame) * Dt, FrameNumber = 60 * 130 + frame }); DroneBomberRaidBehavior.Raid(ref p, drone, _w); }
+            var dest = MoveOf(drone).Destination;
+            Assert.True(new Vector2(dest.X - home.X, dest.Y - home.Y).Length() < 1f, $"home to re-arm: {dest}");
+        }
+
         /// <summary>⭐ The profile (Air Operations §7's table): a plane with a bomb ⇒ LevelBomb (that mount); a plane with a rocket pod ⇒
         /// RocketRun; a helicopter with rockets and a gun ⇒ RunningFire (the pod and the gun). A helicopter with only a bomb, or a plane with
         /// only a gun (GunRun, not built), has no profile ⇒ the attack fails at once (loudly) instead of flying somewhere and doing nothing;
@@ -485,11 +551,12 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
-        /// ⭐⭐ Slice 6 — RunningFire: a helicopter runs in low (60 m above the point) from 4 km, ripples its 8 rockets inside the window
-        /// (2.5 km down to the 400 m break), then its gun from 900 m (0.9 × its range), and at 400 m it breaks away to the right — it is
+        /// ⭐⭐ Slice 6 — RunningFire: a helicopter runs in low (60 m above the point) from 4 km, ⭐ CE-2597: climbs to its dive's top and ripples
+        /// its 8 rockets down the dive (1.1 km down to the 400 m break, the line ≥ 9° — the pod points 6° down), then its gun from 900 m (0.9 × its range), and at 400 m it breaks away to the right — it is
         /// never nearer the point than the break; the attack succeeds when it reaches the break-away point.
         /// ✅ Red-proofs: no break (the run-in kept) ⇒ the helicopter flies over the point ⇒ red on the closest pass; the window's far edge
         /// at the pod's 4 km range instead of the fire range ⇒ rockets beyond 2.5 km ⇒ red; the gun not started after the rockets ⇒ red.
+        /// ✅ CE-2597 red-proof: <c>DivesForRockets</c> false (the level run) ⇒ the first rocket from 60 m at 1.3 km (2.6°) ⇒ red.
         /// </summary>
         [Fact]
         public void S6_ARunningFire_RipplesTheRocketsThenTheGun_AndBreaksOffShort()
@@ -516,14 +583,51 @@ namespace Hrot.SimHost.Tests
             var rockets = shots.FindAll(s => s.Mount == 1);
             var gun = shots.FindAll(s => s.Mount == 0);
             Assert.Equal(AirAttackNodes.DefaultRipple, rockets.Count);
-            Assert.All(rockets, s => Assert.InRange(s.Distance, AirAttackNodes.DefaultBreakM, AirAttackNodes.DefaultRocketFireM));
+            Assert.All(rockets, s => Assert.InRange(s.Distance, AirAttackNodes.DefaultBreakM, AirAttackNodes.RunningFireRocketM + 1f));   // ⭐ CE-2597: from the dive
             Assert.Equal(38 - AirAttackNodes.DefaultRipple, _w.GetComponentRO<WeaponState>(pod).Ammo);
             Assert.Equal(AirAttackNodes.GunBurst, gun.Count);
             Assert.All(gun, s => Assert.InRange(s.Distance, AirAttackNodes.DefaultBreakM, 900f));
             Assert.True(shots.FindLastIndex(s => s.Mount == 1) < shots.FindIndex(s => s.Mount == 0), "the rockets first, then the gun");
-            Assert.InRange(heightAtFire, 60f - 5f, 60f + 5f);
+            // ⭐ CE-2597 — the rockets leave from the dive: the line to the point at least 9° down (the level 60 m run's was 1.6° at 2.2 km), inside the lowered pod's cone
+            Assert.True(heightAtFire / rockets[0].Distance >= MathF.Tan(9f * MathF.PI / 180f), $"first rocket from {heightAtFire:F0} m at {rockets[0].Distance:F0} m");   // ⭐ CE-2597: the steeper dive the lowered pod allows
             Assert.True(closest >= AirAttackNodes.DefaultBreakM - 5f, $"closest {closest} m — it must break off at the 400 m break");
             Assert.Equal(NodeStatus.Success, status);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-2597</c> (user, `2026-12-21`: an Apache ordered to attack "turned back and flew away from the target") — a running fire
+        /// ordered INSIDE the old steer freeze (2 km from a point) steers its run-in at once, at and beyond the point. 📐 Before: inside 2.5 km
+        /// the run-in issued no move at all, so the helicopter flew on with whatever it was doing.
+        /// From 1.1 km — no room to climb — it flies the low run, not down to the dive's floor.
+        /// ✅ Red-proofs (mutants): no re-aim on a new dive leg ⇒ no move issued ⇒ red; the down leg without the climb ⇒ 30 m from 1.1 km ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE2597_ARunningFireOrderedClose_SteersAtThePointAtOnce()
+        {
+            var heli = SpawnHeli(new Vector3(-2000f, 0f, 60f), out var pod);
+            var p = new AirAttackParams { Point = Vector3.Zero };
+            var ws = default(AirAttackState);
+            var executor = new FireAtPointExecutor();
+            var shots = new System.Collections.Generic.List<(int Mount, float Distance)>();
+            uint entered = 0;
+            for (int frame = 0; frame < 3; frame++) Step(ref p, ref ws, heli, executor, ref entered, shots, heli, pod);
+            var move = MoveOf(heli);
+            Assert.True(move.Destination.X > 0f && MathF.Abs(move.Destination.Y) < 1f, $"the run-in steers {move.Destination}, not beyond the point on its line");
+            Assert.True(AirAttackNodes.DivesForRockets(in p, in ws), "a running fire with rockets dives for them");
+            Assert.Equal(AirAttackNodes.DiveTop(_w, heli, ws.Mount, p.Speed), move.Destination.Z, 1);   // 2 km out: room to climb to the dive's top
+            Assert.InRange(move.Destination.Z, 150f, 400f);
+
+            // from 1.1 km there is no room to climb: the low run, never down to the dive's floor (📐 sam-site: under the SAM's lock floor)
+            var close = SpawnHeli(new Vector3(-1100f, 0f, 60f), out var pod2);
+            var p2 = new AirAttackParams { Point = Vector3.Zero };
+            var ws2 = default(AirAttackState);
+            uint entered2 = 0;
+            for (int frame = 0; frame < 3; frame++) Step(ref p2, ref ws2, close, executor, ref entered2, shots, close, pod2);
+            Assert.Equal(AirAttackNodes.DefaultRunningFireHeightAgl, MoveOf(close).Destination.Z, 1);
+
+            // the leg after a dive does not carry into the next pass: from 1.5 km after a break it is the low run again
+            Assert.Equal((byte)3, AirAttackNodes.DiveLegAt(1500f, 0));
+            Assert.Equal((byte)2, AirAttackNodes.DiveLegAt(1500f, 1));
         }
 
         /// <summary>
@@ -1035,7 +1139,7 @@ namespace Hrot.SimHost.Tests
         {
             Reg<RadarWarning>();
             var heli = SpawnCmHeli(new Vector3(-4000f, 300f, 60f), out var pod, out var dispenser);
-            var p = new AirAttackParams { Point = Vector3.Zero };
+            var p = new AirAttackParams { Point = Vector3.Zero, AttackHeightAgl = 60f /* CE-2597: the low run; this rail tests the evasion, not the rocket dive */ };
             var ws = default(AirAttackState);
             var executor = new FireAtPointExecutor();
             var intents = new System.Collections.Generic.List<(int Mount, long Ammo, int Frame)>();
@@ -1081,7 +1185,7 @@ namespace Hrot.SimHost.Tests
         public void S7e_AWarnedHelicopter_StopsFiring_DropsFlares_BreaksOntoTheMissilesBeam_ThenComesRound()
         {
             var heli = SpawnCmHeli(new Vector3(-4000f, 300f, 60f), out var pod, out var dispenser);
-            var p = new AirAttackParams { Point = Vector3.Zero };
+            var p = new AirAttackParams { Point = Vector3.Zero, AttackHeightAgl = 60f /* CE-2597: the low run; this rail tests the evasion, not the rocket dive */ };
             var ws = default(AirAttackState);
             var executor = new FireAtPointExecutor();
             var intents = new System.Collections.Generic.List<(int Mount, long Ammo, int Frame)>();
@@ -1581,6 +1685,190 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(Vector3.Zero + new Vector3(80f, 40f, 0f), p.Point);
         }
 
+        private NodeStatus HuntStep(ref DroneHuntParams p, Entity drone, int frame)
+        {
+            _w.SetSingleton(new GlobalTime { TotalTime = frame * Dt, FrameNumber = frame });   // the perception clock (LastSeenTick) is the frame
+            var status = DroneFpvHuntBehavior.Hunt(ref p, drone, _w);
+            FlyDrone(drone);
+            return status;
+        }
+
+        /// <summary>The drone's camera sees <paramref name="contact"/> NOW (its slot stamped this frame) — or, <paramref name="heard"/>, only hears
+        /// something at <paramref name="at"/> (an anonymous slot).</summary>
+        private unsafe void See(Entity drone, int frame, Entity contact, Vector3 at, bool heard = false)
+        {
+            var mem = _w.HasComponent<Fdp.Toolkit.Perception.Components.TargetMemory>(drone)
+                ? _w.GetComponentRO<Fdp.Toolkit.Perception.Components.TargetMemory>(drone) : new Fdp.Toolkit.Perception.Components.TargetMemory();
+            long id = heard ? -7 : (long)contact.PackedValue;
+            int i = 0;
+            while (i < mem.Count && mem.EntityIds[i] != id) i++;
+            if (i == mem.Count) mem.Count++;
+            mem.EntityIds[i] = id;
+            mem.PositionsX[i] = at.X; mem.PositionsY[i] = at.Y; mem.PositionsZ[i] = at.Z;
+            mem.Freshness[i] = 1f;
+            mem.LastSeenTick[i] = (uint)frame;
+            mem.Anonymous[i] = heard ? (byte)1 : (byte)0;
+            mem.Radius[i] = heard ? 10f : 0f;
+            if (_w.HasComponent<Fdp.Toolkit.Perception.Components.TargetMemory>(drone)) _w.SetComponent(drone, mem); else _w.AddComponent(drone, mem);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13032</c> (Drone_War §5.2) — the hunt TRANSITS low and fast (20 m) to an area 800 m off, then SEARCHES it high (60 m): every
+        /// transit frame outside the area flies under 26 m; inside, it climbs over 50 m.
+        /// ✅ Red-proof (compiling mutant): the transit at the search height ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13032_TheHunt_TransitsLow_ThenSearchesTheAreaHigh()
+        {
+            var drone = SpawnDrone(new Vector3(-800f, 0f, 20f));
+            var p = new DroneHuntParams { Area = Vector3.Zero, RadiusM = 150f };
+            float highOutside = 0f, highInside = 0f;
+            for (int frame = 0; frame < 60 * 60; frame++)
+            {
+                Assert.Equal(NodeStatus.Running, HuntStep(ref p, drone, frame));
+                var at = _w.GetComponentRO<SimTransform>(drone).Position;
+                float r = new Vector2(at.X, at.Y).Length();
+                if (frame > 60 && r > 250f) highOutside = MathF.Max(highOutside, at.Z);
+                if (r < 140f) highInside = MathF.Max(highInside, at.Z);
+            }
+            Assert.True(highOutside is > 0f and < 26f, $"the transit flies low: {highOutside:F1} m");
+            Assert.True(highInside > 50f, $"the search flies high: {highInside:F1} m");
+            Assert.Equal(DroneHuntParams.StageSearch, p.Stage);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13032</c> — a man the drone SEES is dived on; one it LOSES SIGHT OF before the commit (he dropped into a hole) is not dived on
+        /// blind: the drone turns to LOITER over his last spot — circling it, never below 30 m — and when he shows again it dives once more. A man it
+        /// saw minutes ago is never picked at all.
+        /// ✅ Red-proofs (compiling mutants): the lost-sight check off ⇒ it dives on the stale spot ⇒ red; the fresh-only pick off ⇒ it picks the old
+        /// contact ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13032_ATargetItLosesSightOf_IsLoiteredOver_ThenDivedOnWhenItShowsAgain()
+        {
+            var drone = SpawnDrone(new Vector3(0f, -700f, 60f));   // far enough that the lost sight comes before the commit
+            var man = SpawnGround(new Vector3(40f, 0f, 0f), 100f, vehicle: false, ForceId.Friend);
+            var old = SpawnGround(new Vector3(-40f, 0f, 0f), 100f, vehicle: false, ForceId.Friend);
+            var p = new DroneHuntParams { Area = Vector3.Zero, RadiusM = 800f, Stage = DroneHuntParams.StageSearch, Started = 1 };
+            int frame = 600;
+            See(drone, 0, old, new Vector3(-40f, 0f, 0f));   // seen ten seconds ago: never picked
+            for (int k = 0; k < 120; k++, frame++) Assert.Equal(NodeStatus.Running, HuntStep(ref p, drone, frame));
+            Assert.Equal(DroneHuntParams.StageSearch, p.Stage);
+            See(drone, frame, man, new Vector3(40f, 0f, 0f));
+            HuntStep(ref p, drone, frame++);
+            Assert.Equal(DroneHuntParams.StagePursue, p.Stage);
+            Assert.Equal(man, p.Attack.Target);
+            for (int k = 0; k < 30; k++, frame++) { See(drone, frame, man, new Vector3(40f, 0f, 0f)); HuntStep(ref p, drone, frame); }
+            // he drops out of sight: no more sightings
+            float lowest = float.MaxValue;
+            for (int k = 0; k < 60 * 45; k++, frame++)   // ~600 m to come: 20 s at 30 m/s, then the circle
+            {
+                HuntStep(ref p, drone, frame);
+                if (p.Stage == DroneHuntParams.StageLoiter) lowest = MathF.Min(lowest, _w.GetComponentRO<SimTransform>(drone).Position.Z);
+            }
+            Assert.Equal(DroneHuntParams.StageLoiter, p.Stage);
+            Assert.Equal(man, p.Lost);
+            Assert.True(new Vector2(p.Spot.X - 40f, p.Spot.Y).Length() < 0.5f, "it loiters over where it last saw him");
+            Assert.True(lowest > 30f, $"it never dives on the stale spot: lowest {lowest:F1} m");
+            var at = _w.GetComponentRO<SimTransform>(drone).Position;
+            Assert.True(new Vector2(at.X - 40f, at.Y).Length() < 60f, "it circles his spot");
+            See(drone, frame, man, new Vector3(40f, 0f, 0f));
+            HuntStep(ref p, drone, frame++);
+            Assert.Equal(DroneHuntParams.StagePursue, p.Stage);
+            Assert.Equal(man, p.Attack.Target);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13032</c> — with nothing SEEN, a spot it only HEARD (an anonymous contact) is BAITED: the drone comes down to hover low (15 m) over
+        /// it; the man who fires at it is seen and dived on. A heard spot it has baited is not baited again.
+        /// ✅ Red-proof (compiling mutant): no bait (the heard spot ignored) ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13032_AHeardSpot_IsBaitedLow_AndTheManWhoShowsIsDivedOn()
+        {
+            var drone = SpawnDrone(new Vector3(0f, -100f, 60f));
+            var man = SpawnGround(new Vector3(30f, 30f, 0f), 100f, vehicle: false, ForceId.Friend);
+            var p = new DroneHuntParams { Area = Vector3.Zero, RadiusM = 150f };
+            int frame = 600;
+            See(drone, frame, Entity.Null, new Vector3(30f, 30f, 0f), heard: true);
+            HuntStep(ref p, drone, frame++);
+            Assert.Equal(DroneHuntParams.StageBait, p.Stage);
+            for (int k = 0; k < 60 * 15; k++, frame++) HuntStep(ref p, drone, frame);
+            var at = _w.GetComponentRO<SimTransform>(drone).Position;
+            Assert.True(at.Z < 20f && new Vector2(at.X - 30f, at.Y - 30f).Length() < 25f, $"it hovers low over the heard spot: {at}");
+            See(drone, frame, man, new Vector3(30f, 30f, 0f));
+            HuntStep(ref p, drone, frame++);
+            Assert.Equal(DroneHuntParams.StagePursue, p.Stage);
+            Assert.Equal(man, p.Attack.Target);
+            var q = new DroneHuntParams { Area = Vector3.Zero, RadiusM = 150f, Stage = DroneHuntParams.StageSearch, Started = 1, BaitedCount = 1, Baited0 = new Vector3(30f, 30f, 0f) };
+            _w.RemoveComponent<Fdp.Toolkit.Perception.Components.TargetMemory>(drone);
+            See(drone, frame, Entity.Null, new Vector3(35f, 28f, 0f), heard: true);
+            HuntStep(ref q, drone, frame++);
+            Assert.Equal(DroneHuntParams.StageSearch, q.Stage);   // the same spot: not baited twice
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13084</c> (Drone_War §14.3 DW-19) — THE attack choice: a tank DRIVING east, a drone north of it (its left) ⇒ STOP it — the LEFT
+        /// running gear, low (15°), from its left rear quarter; a drone behind it ⇒ the engine, low, from behind; the same tank STOPPED (or a
+        /// finisher's role) ⇒ FINISH it — the engine deck, steep (70°); a man ⇒ the middle. ✅ Red-proof (compiling mutant): moving ignored ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13084_TheAttackChoice_StopsAMovingVehicle_FinishesAStoppedOne()
+        {
+            var tank = SpawnGround(Vector3.Zero, 1000f, vehicle: true, ForceId.Friend);
+            _w.SetComponent(tank, new SimVelocity { Linear = new Vector3(8f, 0f, 0f) });
+            var a = DroneAttackPlan.For(_w, new Vector3(20f, 200f, 60f), tank, DroneStrikeRole.Any);
+            Assert.True(a.Stops);
+            Assert.Equal(Fdp.Toolkit.Physics.BodyParts.VehiclePart.RunningGearL, a.Part);
+            Assert.Equal(DroneAttackPlan.LowDiveDeg, a.DiveAngleDeg);
+            Assert.True(a.From.Y > 0.5f && a.From.X < 0f, $"from its left rear quarter: {a.From}");
+            var behind = DroneAttackPlan.For(_w, new Vector3(-300f, 5f, 60f), tank, DroneStrikeRole.Any);
+            Assert.Equal(Fdp.Toolkit.Physics.BodyParts.VehiclePart.Engine, behind.Part);
+            Assert.True(behind.Stops && behind.From.X < -0.9f);
+            var right = DroneAttackPlan.For(_w, new Vector3(20f, -200f, 60f), tank, DroneStrikeRole.Any);
+            Assert.Equal(Fdp.Toolkit.Physics.BodyParts.VehiclePart.RunningGearR, right.Part);
+            var finisher = DroneAttackPlan.For(_w, new Vector3(20f, 200f, 60f), tank, DroneStrikeRole.Finisher);
+            Assert.False(finisher.Stops);
+            Assert.Equal(Fdp.Toolkit.Physics.BodyParts.VehiclePart.Engine, finisher.Part);
+            Assert.Equal(DroneAttackPlan.SteepDiveDeg, finisher.DiveAngleDeg);
+            _w.SetComponent(tank, new SimVelocity());
+            var stopped = DroneAttackPlan.For(_w, new Vector3(20f, 200f, 60f), tank, DroneStrikeRole.Any);
+            Assert.False(stopped.Stops);
+            Assert.Equal(Fdp.Toolkit.Physics.BodyParts.VehiclePart.Engine, stopped.Part);
+            var man = SpawnGround(new Vector3(50f, 0f, 0f), 100f, vehicle: false, ForceId.Friend);
+            Assert.Equal(DroneAttack.NoPart, DroneAttackPlan.For(_w, new Vector3(20f, 200f, 60f), man, DroneStrikeRole.Any).Part);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13034</c> (DW-4, research L167) — what an FPV picks first: of the enemy's drone team POST (a type carrying <c>DroneHqDto</c>, 800 hp:
+        /// the warhead is 0.56 of its kill), a light truck it kills outright (300 hp, a vehicle) and a rifleman, it picks the POST; without the post, a
+        /// JAMMER (<c>JammerDto</c>, 1000 hp) over the truck; without both, the truck over the man (unchanged).
+        /// ✅ Red-proof (compiling mutant): <c>IsDroneCell</c> ⇒ false ⇒ the truck wins (1.0 &gt; 0.56) ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13034_AnFpvPicksTheDroneCellFirst_ThenEw_ThenVehicles_ThenMen()
+        {
+            Reg<Fdp.Toolkit.Replication.Components.TkbIdentity>();
+            var db = (Fdp.Toolkit.Tkb.TkbDatabase)_w.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>();
+            const long PostType = 9461, JammerType = 9462;
+            var pt = new Fdp.Interfaces.TkbTemplate("test post", PostType); pt.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.DroneHqDto()); db.Register(pt);
+            var jt = new Fdp.Interfaces.TkbTemplate("test jammer 3", JammerType); jt.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.JammerDto { RadiusM = 100f }); db.Register(jt);
+            var drone = SpawnDrone(new Vector3(-600f, 0f, 60f));
+            var post = SpawnGround(new Vector3(30f, 0f, 0f), 800f, vehicle: false, ForceId.Friend);
+            _w.AddComponent(post, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)PostType });
+            var jammer = SpawnGround(new Vector3(-30f, 0f, 0f), 1000f, vehicle: true, ForceId.Friend);
+            _w.AddComponent(jammer, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)JammerType });
+            var truck = SpawnGround(new Vector3(0f, 30f, 0f), 300f, vehicle: true, ForceId.Friend);
+            var man = SpawnGround(new Vector3(0f, -30f, 0f), 100f, vehicle: false, ForceId.Friend);
+            Assert.True(DroneTargets.IsDroneCell(_w, post) && DroneTargets.IsDroneCell(_w, jammer) && !DroneTargets.IsDroneCell(_w, truck));
+            Remember(drone, man, truck, jammer, post);
+            Assert.Equal(post, DroneTargets.Pick(_w, drone, Vector3.Zero, AirAttackNodes.DefaultSearchRadiusM));
+            Remember(drone, man, truck, jammer);
+            Assert.Equal(jammer, DroneTargets.Pick(_w, drone, Vector3.Zero, AirAttackNodes.DefaultSearchRadiusM));
+            Remember(drone, man, truck);
+            Assert.Equal(truck, DroneTargets.Pick(_w, drone, Vector3.Zero, AirAttackNodes.DefaultSearchRadiusM));
+        }
+
         /// <summary>
         /// ⭐ §9i ② (the search) — with nothing remembered in the area the drone CIRCLES the point at the cruise height (150 m round it), it
         /// does not hover on it; ⭐ ③ the battery — at <c>EnduranceSeconds</c> airborne its <c>DroneBattery</c> is empty (SD-S2b) and it dives straight down where it is.
@@ -1620,7 +1908,7 @@ namespace Hrot.SimHost.Tests
 
         /// <summary>
         /// ⭐⭐ <c>CE-7028</c> (City Battle R-1c) — the RECON drone circles the area at its height (150 m round the point, it does not hover on it,
-        /// it never dives), and at its battery's end comes down where it is. ✅ Red-proof: the orbit steered at the point ⇒ it hovers on it ⇒ red.
+        /// it never dives), ⭐ CE-13031 turns HOME at its battery's reserve, and at its battery's end comes down where it is. ✅ Red-proof: the orbit steered at the point ⇒ it hovers on it ⇒ red.
         /// </summary>
         [Fact]
         public void CE7028_AReconDrone_CirclesTheArea_ThenItsBatteryBringsItDown()
@@ -1629,7 +1917,7 @@ namespace Hrot.SimHost.Tests
             var p = new DroneReconParams { Point = Vector3.Zero, RadiusM = 150f, HeightAgl = 80f };
             float minR = float.MaxValue, maxR = 0f, swept = 0f, last = float.NaN, maxZ = 0f;
             int frame = 0;
-            for (; frame < 60 * 59; frame++)
+            for (; frame < 60 * 47; frame++)
             {
                 _w.SetSingleton(new GlobalTime { TotalTime = frame * Dt });
                 DroneReconBehavior.Recon(ref p, drone, _w);
@@ -1649,11 +1937,140 @@ namespace Hrot.SimHost.Tests
             Assert.True(MathF.Abs(swept) > MathF.PI / 2f, $"it went round: {swept:F2} rad");
             Assert.True(maxZ > 60f, $"at its height: {maxZ:F0} m");
             Assert.Equal(0, p.Down);
+            // ⭐ CE-13031 — at its battery's reserve (20 %: 48 s of 60) it turns HOME (where it began, 600 m west); the battery ends on the way
+            for (; frame < 60 * 50; frame++) { _w.SetSingleton(new GlobalTime { TotalTime = frame * Dt }); DroneReconBehavior.Recon(ref p, drone, _w); FlyDrone(drone); }
+            Assert.Equal(DroneReconParams.StageHome, p.Stage);
+            Assert.True(MoveOf(drone).Destination.X < -500f, $"it flies home: dest {MoveOf(drone).Destination}");
             for (; frame < 60 * 62; frame++) { _w.SetSingleton(new GlobalTime { TotalTime = frame * Dt }); DroneReconBehavior.Recon(ref p, drone, _w); FlyDrone(drone); }
             Assert.Equal(1, p.Down);
             var here = _w.GetComponentRO<SimTransform>(drone).Position;
             var dest = MoveOf(drone).Destination;
             Assert.True(new Vector2(dest.X - here.X, dest.Y - here.Y).Length() < 1f && dest.Z <= 0.01f, $"straight down: dest {dest}, at {here}");
+        }
+
+        private void ReconStep(ref DroneReconParams p, Entity drone, int frame)
+        {
+            _w.SetSingleton(new GlobalTime { TotalTime = frame * Dt, FrameNumber = frame });
+            DroneReconBehavior.Recon(ref p, drone, _w);
+            FlyDrone(drone);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13031</c> (Drone_War §5.1) — the recon drone FOLLOWS a man its camera sees MOVING (a walker at 2 m/s): its circle moves with him (60 m
+        /// round him); when it has not seen him for 8 s it goes back to circling the area. A man standing still is not followed.
+        /// ✅ Red-proof (compiling mutant): no Follow (the mover never picked) ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13031_AReconDrone_FollowsAManItSeesMoving_ThenReturnsToTheArea()
+        {
+            var drone = SpawnDrone(new Vector3(150f, 0f, 80f));
+            var still = SpawnGround(new Vector3(-50f, 0f, 0f), 100f, vehicle: false, ForceId.Friend);
+            var walker = SpawnGround(new Vector3(50f, 50f, 0f), 100f, vehicle: false, ForceId.Friend);
+            _w.SetComponent(walker, new SimVelocity { Linear = new Vector3(2f, 0f, 0f) });
+            var p = new DroneReconParams { Point = Vector3.Zero, RadiusM = 150f, HeightAgl = 80f };
+            int frame = 600;
+            See(drone, frame, still, new Vector3(-50f, 0f, 0f));
+            ReconStep(ref p, drone, frame++);
+            Assert.Equal(DroneReconParams.StageOrbit, p.Stage);   // the still man: no follow
+            for (int k = 0; k < 60 * 40; k++, frame++)
+            {
+                var w = _w.GetComponentRW<SimTransform>(walker).Position += new Vector3(2f * Dt, 0f, 0f);
+                See(drone, frame, walker, w);
+                ReconStep(ref p, drone, frame);
+            }
+            Assert.Equal(DroneReconParams.StageFollow, p.Stage);
+            Assert.Equal(walker, p.Followed);
+            var at = _w.GetComponentRO<SimTransform>(drone).Position;
+            var wa = _w.GetComponentRO<SimTransform>(walker).Position;
+            Assert.True(new Vector2(at.X - wa.X, at.Y - wa.Y).Length() < 100f, $"it keeps him in its circle: {at} vs {wa}");
+            for (int k = 0; k < 60 * 10; k++, frame++) ReconStep(ref p, drone, frame);   // he is out of its sight
+            Assert.Equal(DroneReconParams.StageOrbit, p.Stage);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13031</c> — a spot it only HEARD in the area is LINGERED over (a 40 m circle round it) until the camera recognises a man there or 45 s
+        /// pass; then back to the area, and that spot is not lingered over again. ✅ Red-proof (compiling mutant): no linger ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13031_AReconDrone_LingersOverASpotItOnlyHeard_UntilItRecognisesWhatIsThere()
+        {
+            var drone = SpawnDrone(new Vector3(150f, 0f, 80f));
+            var man = SpawnGround(new Vector3(-60f, 40f, 0f), 100f, vehicle: false, ForceId.Friend);
+            var p = new DroneReconParams { Point = Vector3.Zero, RadiusM = 150f, HeightAgl = 80f };
+            int frame = 600;
+            See(drone, frame, Entity.Null, new Vector3(-60f, 40f, 0f), heard: true);
+            ReconStep(ref p, drone, frame++);
+            Assert.Equal(DroneReconParams.StageLinger, p.Stage);
+            for (int k = 0; k < 60 * 20; k++, frame++) ReconStep(ref p, drone, frame);
+            var at = _w.GetComponentRO<SimTransform>(drone).Position;
+            Assert.True(new Vector2(at.X + 60f, at.Y - 40f).Length() < 70f, $"it circles the heard spot: {at}");
+            See(drone, frame, man, new Vector3(-60f, 40f, 0f));   // recognised
+            ReconStep(ref p, drone, frame++);
+            Assert.Equal(DroneReconParams.StageOrbit, p.Stage);
+            for (int k = 0; k < 60; k++, frame++) ReconStep(ref p, drone, frame);
+            Assert.Equal(DroneReconParams.StageOrbit, p.Stage);   // the same heard spot is not lingered over twice
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13031</c> — EVADE: a hostile JAMMER it knows of (a remembered contact whose type carries <c>JammerDto</c>, a 100 m bubble) beside its
+        /// orbit: the orbit never takes it inside the bubble plus a 50 m margin. ✅ Red-proof (compiling mutant): no keep-out ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13031_AReconDrone_KeepsOutOfAKnownJammersBubble()
+        {
+            Reg<Fdp.Toolkit.Replication.Components.TkbIdentity>();
+            const long JammerType = 9463;
+            var db = (Fdp.Toolkit.Tkb.TkbDatabase)_w.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>();
+            var jt = new Fdp.Interfaces.TkbTemplate("test jammer 4", JammerType); jt.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.JammerDto { RadiusM = 100f }); db.Register(jt);
+            var jammer = SpawnGround(new Vector3(150f, 0f, 0f), 1000f, vehicle: true, ForceId.Friend);
+            _w.AddComponent(jammer, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)JammerType });
+            var drone = SpawnDrone(new Vector3(-150f, 0f, 80f));
+            var p = new DroneReconParams { Point = Vector3.Zero, RadiusM = 150f, HeightAgl = 80f };
+            float nearest = float.MaxValue;
+            for (int frame = 600; frame < 600 + 60 * 90; frame++)
+            {
+                See(drone, 600, jammer, new Vector3(150f, 0f, 0f));   // known (seen once, kept)
+                ReconStep(ref p, drone, frame);
+                var at = _w.GetComponentRO<SimTransform>(drone).Position;
+                nearest = MathF.Min(nearest, new Vector2(at.X - 150f, at.Y).Length());
+            }
+            Assert.True(nearest > 120f, $"never inside the bubble: nearest {nearest:F0} m");
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13031</c> — RETURN HOME: at its battery's reserve (20 %) the recon drone flies to its drone post's LAUNCH POINT (the post's
+        /// <c>DroneHqDto</c>: 6 m ahead of it) and lands there — Success. ✅ Red-proof (compiling mutant): home = where it began ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13031_AReconDrone_FliesHomeToItsPostAtItsReserve_AndLands()
+        {
+            Reg<Fdp.Toolkit.Replication.Components.TkbIdentity>();
+            const long PostType = 9464;
+            var db = (Fdp.Toolkit.Tkb.TkbDatabase)_w.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>();
+            var pt = new Fdp.Interfaces.TkbTemplate("test post 2", PostType); pt.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.DroneHqDto()); db.Register(pt);
+            var post = SpawnGround(new Vector3(300f, 300f, 0f), 800f, vehicle: false, ForceId.Hostile);
+            _w.AddComponent(post, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)PostType });
+            var drone = SpawnDrone(new Vector3(0f, -150f, 80f), enduranceSeconds: 600f);
+            Reg<Fdp.Toolkit.Motion.DroneHqLink>();
+            Reg<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
+            _w.AddComponent(post, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = 7700 });
+            _w.AddComponent(drone, new Fdp.Toolkit.Motion.DroneHqLink { Hq = new Fdp.Toolkit.Replication.EntityLink(new Fdp.Toolkit.Replication.EntityRef(7700)) });
+            _w.SetComponent(drone, new Fdp.Toolkit.Motion.DroneBattery { Remaining01 = 0.19f });
+            var p = new DroneReconParams { Point = Vector3.Zero, RadiusM = 150f, HeightAgl = 80f };
+            var status = NodeStatus.Running;
+            for (int frame = 600; frame < 600 + 60 * 60 && status == NodeStatus.Running; frame++)
+            {
+                _w.SetSingleton(new GlobalTime { TotalTime = frame * Dt, FrameNumber = frame });
+                status = DroneReconBehavior.Recon(ref p, drone, _w);
+                FlyDrone(drone);
+                _w.SetComponent(drone, new Fdp.Toolkit.Motion.DroneBattery { Remaining01 = 0.19f });   // held: this rail is about the way home
+                var at = _w.GetComponentRO<SimTransform>(drone).Position;
+                if (at.Z < 0.3f) _w.SetComponent(drone, new Fdp.Toolkit.Motion.FlightState { Airborne = 0 });
+            }
+            Assert.Equal(DroneReconParams.StageHome, p.Stage);
+            Assert.Equal(NodeStatus.Success, status);
+            var home = _w.GetComponentRO<SimTransform>(drone).Position;
+            Assert.True(new Vector2(home.X - 306f, home.Y - 300f).Length() < 15f, $"landed at the post's launch point: {home}");
         }
 
         /// <summary>⭐ <c>CE-7026</c> (City Battle R-1a) — a LANDED drone (its feet on the ground, <c>Airborne</c> 0) given a strike on a point takes off

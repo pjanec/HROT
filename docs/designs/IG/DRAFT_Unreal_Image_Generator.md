@@ -627,6 +627,8 @@ sequenceDiagram
 
 ## ⭐ U-26 Bullet holes on buildings — HROT's impact marks *(unreal-ig, `2026-12-14`; build-state: BUILT)*
 
+⚠ live `2026-12-22` (user, Štěchovice: "when firing with HEAT MP into a building i get a huge dark decal instead of a hole"): a big mark (> 0.5 m) was a SOLID dark sheet of HROT's size × 1.4 in front of the wall, covering the breach HROT cut. ⭐ now a RING (`HoleFrac` 0.45: its middle open, the hole behind shows) of at most 2.5 m.
+
 > 🔒 **User:** *"What about bullet holes on the buildings? Hrot supports them, unreal shows just small dust cloud"*
 
 ```mermaid
@@ -781,6 +783,15 @@ side's hidden part is sunk 30 m below the lowest post so no trace (men, vehicles
 Measured on city-battle: core 1652 × 1652 at 1 m, band 253 × 253 at 40 m to 4 km (`sumo-field`); probes collar −40 m 2.006, ring −20 m 2.003,
 band −100 m 2.639 — continuous; the foxhole at (620, 60) −1.0 m with soil 1.0 as before. ⚠ `ground.json` `commit` reads `unknown` from a git
 worktree (`.git` is a file there) — told HROT.
+⛔ **What the U-29 rebuild LOST, found `2026-12-22`** (user, live on Štěchovice: a shot building collapsed in HROT kept standing; a HEAT hole drawn as a
+wall-size dark patch; "cars crossing the river fly above the road"; "the river water surface is flat"): the levels were built from exports in a scratch
+folder, and three things the look build did not make itself never came along — ① **the building index**: the client reads `<project>/Data/<terrain>/
+<terrain>.buildings-index.json` (`HrotBuildingDamage::LoadIndex`), which stayed the OLD export's (Štěchovice 403 of 4844 buildings at the same tile / index;
+cqb-village-green, demo-city-green 0; city-battle, demo-city, farm, test-town none) ⇒ HROT's damage was drawn on the wrong building or not at all;
+② **the water sheets** and ③ **the bridges** — their tile files are made by their own scripts (`hrot_water_mesh.py`, `hrot_bridge_mesh.py`), so the level was
+built without them ("no bridges-mesh.json - no bridges") ⇒ Štěchovice's river was the ground's dark tint and every car on HROT's bridge deck drove 1–2 m
+above the drawn road. ⭐ Fixed: the seven indexes copied into `Data`, Štěchovice's 9 bridges and its water laid back in; ⭐ `look.py` now MAKES the water
+tiles and (with `--terrain`) the bridge decks from the export it builds, and copies its building index into `Data` - a rebuild can no longer drop them.
 All ten levels rebuilt this way. ⚠ basic-desert (`of-squad-meets-fire-team`): HROT's `HeightPatch` there is still on **10 m posts** (its stored
 grid), so its foxholes arrive 0.06 m deep / flat — HROT's data, drawn as sent; HROT's CE-11123 (every terrain at 1 m) fixes it at the source.
 Frame time there: 17.0 / 16.9 ms mean (ground / 60 m up), ~59 fps both — capped, so no loss shown, not headroom.
@@ -1107,6 +1118,13 @@ formula evaluated from the weather row; nothing per frame crosses the wire, and 
 | ⭐ the shoal (last 3 m) and the sea / lake rule are per VERTEX (UV1, the existing tile trailer) | HROT: a beach is flat; a river and a pond never wave; ⛔ no C++ change to the tile reader |
 | ⭐ a body with a level is FLAT at it | 📐 measured `coast`: every water vertex at 0.0 m; ⛔ SUPERSEDED for such bodies: U-19h's sheet `lift` m over the DEM (the DEM was the water's surface before W1) |
 | `coast` imported in HROT-live (`hrot-terrain-import`, 62 s, navmesh 9000 tiles), `hrot-ig-export all`, the look level `coast_look` | core 2001² at 1 m + HROT's band; 4 water bodies → 22 tiles, 777 k triangles |
+| ⭐ Štěchovice (user `2026-12-21`: *"river bed and small waves … also on the river in stechovice"*): HROT's importer (revision 7, the same that re-imports it on first use) into a scratch folder, 591 s; `terrain-to-unreal.py` → `hrot_water_mesh.py` → `hrot_add_water.py` with `heights` | 📐 14 beds carved (992 k posts); levels 198.5–200.4 m on the Vltava; depth p50 3–4.8 m, max 8.2 m; 39 tiles |
+| ⭐ the bed goes INTO the existing level (`HrotTerrainLibrary::ReplaceHeights`, the landscape's own encoding, its transform kept; the U-29 core export's grid, HROT's posts at +40 m) | ⛔ no look-level rebuild (buildings, roads, bridges, trees untouched); 📐 the core matched HROT's pre-W1 heights to 2 mm; the U-29 range starts at 151.7 m, so the whole bed fits (992 k posts changed, none clamped) |
+| ⚠ found: since the U-29 rebuild (`2026-12-19`) the level had NO water sheets (`hrot_add_water` was not re-run) — the river was the ground material's dark tint, a still mirror | the sheets are back: flat at HROT's levels, `M_HrotWaterWaves` (HROT's waves on its lakes, the wind's ripples everywhere) |
+| ✅ live `2026-12-21` on importer revision 8 (terrain CE-5069: only WET posts carved, the bank cut 1 : 1 and never a wall; overlapping bodies one level, the Vltava 198.51 m; backend CE-3739): `ig-stech-river` - a speedboat 28 m off the east bank, out over the side, swim, wade, up the 1 m bank, back, all three seated (Swimming cleared); the steps over 2 m between posts back to the pre-W1 count (6 205) | ⛔ still: every man's climb aboard starts at one point ~5 m out (CE-12033 ③) |
+| ⭐ the water MASK follows HROT's wet line: `terrain-to-unreal.py` paints a body with a level as water only where HROT's ground is ≤ level + 0.1 m | OSM's area also holds dry bank (left ground by CE-5069) - it was drawn as glossy water; 📐 Štěchovice 251 912 → 169 143 water pixels; the ground material rebuilt alone (`"only": "ground_material"`) |
+| ⚠ live `2026-12-22` (user, Štěchovice battle - no weather in it: "the river water surface is flat and reflective as a mirror, some little waves necessary") | the wind ripples' calm floor 0.15 → 0.45 (`TickWaves`, `MPC_HrotWaves.Ripple`); the wind adds the rest - look only, HROT's surface unchanged |
+| ⭐ a STEEP face inside the water mask is a bank: rock, not water (user `2026-12-21`: *"if it looked like a rock which such a big walls usually are - some brown rock texture would help"*) | `hrot_look.py` ground material: water tint and gloss weighted by cover G × (1 − steep); `"only": "ground_material"` rebuilds just that material on an existing level (Štěchovice done, 223 s). ⚠ the rock is projected from above, so a vertical face shows it stretched (a triplanar projection would fix it) |
 
 | ⏳ open | |
 |---|---|
@@ -1134,11 +1152,107 @@ formula evaluated from the weather row; nothing per frame crosses the wire, and 
 | ⛔ HROT's data vs the intent | the stance right after a climb-out arrives STANDING (he walks off upright) where R-2177 says crouched / prone ⇒ [NOTE_UnrealIg_To_Backend_Climb_Out_Low](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Climb_Out_Low.md) |
 | fallback | no clip ⇒ `Unarmed.Stand.Idle` (ladder), `Rifle.Crouch.Idle` (lip) |
 
-## ⭐ U-43 Swimming — clips ready, waiting for HROT's state *(unreal-ig, `2026-12-21`; build-state: DESIGN)*
+## ⭐ U-43 Swimming — drawn from HROT's flag; a swimmer's ORDER is blocked in HROT *(unreal-ig, `2026-12-21`; build-state: BUILT)*
 
-🔒 User `2026-12-21`: *"i also added swimming animation and treading water as we need swimming for soldiers"*. Kit roles `Swim.Move` / `Swim.Tread`
-are built. ⛔ HROT has no swim state yet (DESIGN_Water_And_Boats §5: depth > ~1.2 m, 0.7 m/s, head on the surface) and ⛔ the client does not infer
-it from a height (the client never masks or guesses HROT's state) ⇒ asked in [NOTE_UnrealIg_To_Backend_Swimming_And_Boats](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Swimming_And_Boats.md).
+🔒 User `2026-12-21`: *"i also added swimming animation and treading water as we need swimming for soldiers"* · *"hrot has some swimming stuff for you"*.
+
+| | as built |
+|---|---|
+| the state | `PersonState.Swimming` (gateway T-109, HROT `StanceStatus.Swimming`, CE-13095) → `FIn.bSwimming` → `FLook.bSwimming`; a log line on each change |
+| the clip | `Swim.Move` when his speed > 0.25 m/s, else `Swim.Tread` (both loop); fallbacks `Swim.Move` → `Swim.Tread` → `Unarmed.Stand.Idle`; ⛔ no weapon drawn |
+| the height | HROT's z is the water surface (waves included) ⇒ the body is lowered so the HEAD bone sits 6 cm above it |
+| wading | nothing new — HROT walks him on the bed, `Swimming` false |
+| the stroke's depth | ⚠ live 2026-12-21 ("like rocks", then user: "like a floating corpse"): the crawl drawn TILTED 25° head-up (`SwimPitch`, eased) with the head 12 cm above the line - a soldier in kit swims head up, legs low; treading keeps the head 6 cm above |
+| aboard from the water | HROT CE-3737: seated first, then OverSide UP (3 s) — no seat drawn until it ends (`UpdateRiding`); the pull-up clip (`Cross.ClimbOut`, 0–72 %), facing the hull, his lowest bone eased from chest deep to the seat; ⚠ live: HROT still flags him swimming meanwhile ⇒ the look reads the CROSSING before the swim |
+| wind ripples (U-40) | ⚠ live (user: "the water is perfectly still like a mirror"): `M_HrotWaterWaves` adds two panning tiles of the engine's water normal (3.5 m, 9 m) — a NORMAL only, no height (HROT's surface stays HROT's); strength `MPC.Ripple.z` = 0.15 + 0.85 × HROT's wind (15 m/s = full), along the waves; roughness 0.05 + 0.08 × it |
+| over a boat's side | HROT `LinkKind` OverSide (8, CE-3735, ~1.5 s): the climbing-down clip on HROT's timeline, FACING the hull, his lowest bone eased from the seat he was drawn on (`SeatHipZ` − 12 cm) to chest deep (surface − 1.2 m) — ⚠ live: first drawn striding on the water |
+
+✅ Measured live (`ig-swim-ashore`, coast): the flag arrives, Treading Water plays, head at the surface, no rifle. ✅ Live (`ig-boat-to-beach`, local: a speedboat 60 m off, 3 riflemen): seated aboard → over the side → swim → wade → walk out — since CE-3743 with no hand-set flag; back in, swim, climb aboard, seated (CE-3737; leftovers CE-12033).
+⛔ **The swim stroke, the wade and the walk out are not yet seen:** HROT fails a move order given in deep water (`FailedUnreachable` at route
+planning, 0.55 s) — reported in [NOTE_UnrealIg_To_Backend_Swim_Order_Unreachable](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Swim_Order_Unreachable.md) (CE-12032).
+⛔ The client never infers swimming from a height (it never masks or guesses HROT's state).
+
+## ⭐ U-44 Wakes — foam behind a moving boat or swimmer *(unreal-ig, `2026-12-21`; build-state: BUILT — the quick version)*
+
+🔒 User `2026-12-21`: *"any chance of rendering some kind of wake behind a moving floating object in the water? ship, soldier..."* → *"let's start with the quick version"*.
+
+```mermaid
+graph LR
+  T["HROT track: position, velocity (DPS)"] --> W["UHrotDpsWorld::TickWakes (each frame)"]
+  K["KitsByType: a kit under /Vehicles/Boats/"] --> W
+  S["PersonState.Swimming"] --> W
+  W -->|"a unit grid per hull / swimmer, at the STILL level behind him, along his velocity, scaled by speed"| M["UProceduralMeshComponent + MID(Strength)"]
+  M --> MAT["M_HrotWake (hrot_water_wake.py)"]
+  G["hrot_wave_graph.wave_sum (ONE wave graph)"] --> MAT
+  G --> WAT["M_HrotWaterWaves (hrot_water_waves.py)"]
+```
+
+*What the picture shows: the wake knows only what HROT sends (where he is, how fast, which way) - it is a look layer; and it rides the sea through the SAME
+wave graph as the water (shared module), so foam and water cannot disagree.*
+
+| | as built |
+|---|---|
+| who | a vehicle whose kit is a boat (`/Vehicles/Boats/`, types 124–127) · a person HROT marks swimming (not seated) |
+| shape | a 40 × 14 unit grid, u along (0 at the BOW - ⚠ user: "it should start on the front"; the churn from the stern, `SternU`), v across; boat: length = hull × (1.2 + 0.25 × speed), 6–90 m, width 0.72 × length (the Kelvin wedge); swimmer 3.5 × 1.4 m |
+| strength | boat: speed / 7 m/s; swimmer: speed / 0.7 × 0.45; eased (1.5 / s) - none below ~0.05 m/s |
+| height | the still level + the waves (material, + 8 cm): a swimmer's = his z minus `HrotWaves::Wave` there (HROT's z is the surface at his point); ⚠ a HULL's z is its float over four samples, so its still level is its z averaged over ~6 s (measured live: the point formula sank half the foam) |
+| material | translucent: the V's two arms + the churn behind the stern, fading along u, broken up by the Water plugin's foam texture (world-anchored); white with a little emissive |
+| ⚠ limits | a rigid V: it does not curve with a turn and does not persist (step 2 would paint a fading foam map); the material always applies the waves (a river with a sea state set would lift it - not met yet) |
+
+✅ Live (`ig-boat-wake`, local: a speedboat at 8 m/s across coast's bay, a swimmer ashore; 0.6 m sea): the V seen from above and the side, the swimmer's short trail.
+
+## ⭐ U-45 Splashes — a round or a blast into water *(unreal-ig, `2026-12-21`; build-state: BUILT, live ✅ `ig-stech-splash` — backend CE-3769 sends Water)*
+
+🔒 User `2026-12-21`: *"And splash particle effect when a bullet hits the water surface?"*
+
+```mermaid
+graph LR
+  B["HROT BallisticsSystem"] -->|"CE-3769: the Entry impact AT WaterSurface.HeightAt, Surface Water; the round stops 1 m under"| E["Effect / Impact (DPS)"]
+  E -->|"Surface Water"| W["UHrotDpsWorld::OnEffect"]
+  W --> R["UHrotShotRenderer::AddSplash: spray thrown up, falling to the water; a ring of mist"]
+  E -->|"Impact, Surface Water"| I["UHrotDpsWorld::OnImpact: no stone chips, no hard hit sound"]
+```
+
+*What the picture shows: the splash hangs on HROT's surface value alone — the IG never compares HROT's point with its own water.*
+
+✅ Live (`ig-stech-splash`, local: a hostile speedboat's crew swims for the bank under three Blue riflemen's fire): spray columns around the swimmers and the boat; a grenade sets the boat burning.
+
+| | as built |
+|---|---|
+| look | 7 spray clusters thrown up (peak ≈ 0.5 + 1.1 × size m: a rifle round ~1 m, a mortar ~9 m), sinking back, never below the water; 8 mist puffs spreading on it — the shot renderer's puffs (one instanced mesh, the dust puff's cost) |
+| a bigger blast | the splash, then its own fire and sound above it |
+| ⚠ sound | the library has no water hit — a water impact is silent for now |
+| HROT | asked in [NOTE_UnrealIg_To_Backend_Rounds_Into_Water](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Rounds_Into_Water.md) (CE-12034), built by backend CE-3769 |
+
+## ⭐ U-46 Climbing out of a trench — tuned in an Unreal lab, its path handed to HROT *(unreal-ig, `2026-12-22`; build-state: BUILT in the IG, HROT ⏳ CE-12036)*
+
+🔒 User `2026-12-22` (phased stills): *"when climbing he is not animated at all (frozen posture) and just gets dragged along the trench wall up - then
+weirdly rotates and then weirdly gets dragged prone"* → *"final-phase-of-climb-up-over-rim-to-crouch.fbx is even better - ends up in crouch"* →
+*"what about developing the whole movement in unreal and then simply tell HROT how to move the character"* → *"show just the trench model and animation
+completely without HROT - much easier to iterate"* → *"ok looks good"*.
+
+```mermaid
+graph LR
+  FBX["the user's Mixamo edit (Downloads)"] --> IMP["hrot_mixamo → hrot_retarget → hrot_person_kit: role Cross.RimCrouch"]
+  IMP --> LAB["/Game/Maps/TrenchLab (hrot_trenchlab.py): HROT's V trench as one mesh, the soldier, LS_TrenchOut in Sequencer"]
+  LAB -->|"the user tunes: clip, root offset"| PTS["timed points: hips from the lip, hips and head over the floor (11 rows, 2.87 s)"]
+  PTS -->|"NOTE CE-12036"| HROT["HROT LinkTraversals.At / the Climb profile"]
+  HROT -->|"From · To · Start · Duration (DPS)"| IG["UHrotDpsWorld::ApplyPerson: the clip anchored at the drawn lip"]
+  IMP --> IG
+```
+
+*What the picture shows: the animation is authored ONCE, in the lab, on HROT's own trench numbers - the client plays it and HROT gets its path from
+the same clip, so the drawn climb and the simulated one cannot drift apart.*
+
+| | as built |
+|---|---|
+| the lab | `scripts/unreal/hrot_trenchlab.py` + a job (trench numbers, stand, clips, root keys): HROT's V (VT-1 / VT-2: floor 1.5 m under the ground, the wall 0.625 → 1.0 m off the centre line) as one mesh (`HrotTerrain.BuildMesh`), the US soldier (his LEADER mesh driven in single-node mode - ⚠ his own Anim BP ignores Sequencer; ⚠ held still: a Character falls in Play), `LS_TrenchOut` with the clip and a transform track; the editor stays open for the user |
+| the clip | `Cross.RimCrouch` (RTG_Rim_To_Crouch, 2.87 s): authored on a 2.45 m wall ⇒ its ROOT sits 2.45 m under the top and 0.07 m past the lip (the user: "10 cm farther from the wall") - hands start on the rim, it ends crouched on the ground, for any depth |
+| live | HROT's crossing time plays it over the first 85 %; the last 15 % slides the crouch to HROT's `To` until HROT takes the clip's path (CE-12036); facing the wall; the drawn lip found by walking From→To on the drawn ground to within 3 cm of the top (⚠ under a V trench the landscape is cut deep: the floor is HROT's From) |
+| fallback | no `Cross.RimCrouch` in a kit ⇒ the step-out clip (`Cross.TrenchOut` = Mixamo "Climbing (2)") at the wall, then the prone crawl |
+| ⚠ live `2026-12-22` (user: "he suddenly teleports to deep inside the trench wall (just backpack visible)", "teleports few meters above and then falls") | measured (a per-frame log of his hips / head against the lip): ① the actor was placed at the clip's root, not his feet + MeshZ (0.9 m low); ② the person's clips play IN PLACE, so his hips stayed where the root was - in the wall; ③ the next pose BLENDED in from the clip, whose root sits 2.45 m under the top (the hips 2.74 m over his feet for ~0.1 s). ⭐ now: his hips at HROT's own position (HROT follows the clip's path since CE-12036), only the height anchored to the top; no blend in or out of the clip. ✅ re-filmed: hips 91 → 37 cm short of the lip, then 36 cm past it; 51 → 190 cm over the floor - the lab's numbers; ⚠ the pose lags the actor 2-3 frames after the crossing ends ⇒ he stays where the climb last drew him while his drawn hips are > 1.5 m over his feet (only the clip does that), and moves to HROT's point in the frame they drop. 📐 re-filmed: 108 of 110 frames after the end at the normal 81 cm; ⏳ a 2-frame step remains (the measured pose is a frame old) |
+| ⛔ unchanged | getting IN (user: "the jump in looks quite good") |
+| also found | ⚠ city-battle (user: "a lot of grass underground"): HROT's band landscape lies sunk under the core and grew the engine's landscape grass - `hrot_look.py` `ground_clip` now cuts the grass weight with the same keep as the surface (city-battle rebuilt; every U-29 level takes it on its next ground-material rebuild) |
 
 ## ⭐ Filming terrains — `demo-city-green`: parks, paths and greenery as HROT data *(unreal-ig, `2026-12-11`; build-state: BUILT)*
 

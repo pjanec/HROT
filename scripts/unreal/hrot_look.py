@@ -198,6 +198,12 @@ def ground_clip(m):
            par("HrotClipBias", 0.0, X + 750, Y + 120), X + 850, Y)
     keep = E(unreal.MaterialExpressionSaturate, X + 1050, Y)
     link(op(unreal.MaterialExpressionAdd, op(unreal.MaterialExpressionMultiply, v, c1(10.0, X + 850, Y + 120), X + 950, Y), c1(0.5, X + 950, Y + 120), X + 1000, Y), keep, "")
+    # ⚠ live 2026-12-22 (user, city-battle: "a lot of grass underground"): the opacity mask hides the band's SURFACE inside the core, but the
+    # engine grows landscape grass from the grass output regardless - the band (40 m, under the core) grew a meadow under the ground. The same
+    # keep goes onto the grass weight
+    if state.get("grass_out") is not None:
+        gw = op(unreal.MaterialExpressionMultiply, state["grass_weight"], keep, X + 1200, Y + 200)
+        MEL.connect_material_expressions(gw, "", state["grass_out"], "Meadow")
     old = MEL.get_material_property_input_node(m, unreal.MaterialProperty.MP_OPACITY_MASK)
     if old is not None:
         pin = ""
@@ -312,11 +318,13 @@ def step_ground_material():
     water = c3((0.02, 0.05, 0.06), -400, -200)
     rock = c3((0.30, 0.28, 0.25), -400, -100)
     col = lerp(grass, forest, ts, -200, -400, out_alpha="R")
-    col = lerp(col, water, ts, 0, -350, out_alpha="G")
+    dry = E(unreal.MaterialExpressionOneMinus, -200, -150); link(steep, dry, "")
+    wet = op(unreal.MaterialExpressionMultiply, ts, dry, -100, -200, out_a="G")   # U-40: a steep bank inside the water mask is rock
+    col = lerp(col, water, wet, 0, -350)
     col = lerp(col, rock, steep, 200, -300)
     col = lerp(col, c3((0.20, 0.13, 0.07), 200, -200), ground_change(m, E, link, op, c1), 300, -300)   # U-21: dug soil
     MEL.connect_material_property(col, "", unreal.MaterialProperty.MP_BASE_COLOR)
-    rough = lerp(c1(0.92, 0, 100), c1(0.06, 0, 160), ts, 200, 100, out_alpha="G")
+    rough = lerp(c1(0.92, 0, 100), c1(0.06, 0, 160), wet, 200, 100)
     MEL.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
     ground_slope(m)   # U-28b
     MEL.recompile_material(m)
@@ -381,6 +389,7 @@ def landscape_grass(m, E, link, op, c1, ts, steep, roads):
         gi.set_editor_property("name", "Meadow"); gi.set_editor_property("grass_type", lgt)
         out.set_editor_property("grass_types", [gi])
         MEL.connect_material_expressions(sat, "", out, "Meadow")
+        state["grass_weight"], state["grass_out"] = sat, out   # U-29: ground_clip cuts the band's grass inside the core too
         state["landscape_grass"] = len(varieties)
         log(f"landscape grass: {len(varieties)} varieties ({lgt.get_path_name()}) on the open ground")
     except Exception:
@@ -461,14 +470,17 @@ def textured_ground(m, E, link, op, lerp, c1, c2, c3, ts, steep, wp, noise, road
             if ch == "B": dv = op(unreal.MaterialExpressionMultiply, dv, c3((0.62, 0.50, 0.40), -580, -1300 + k * 40), -560, -1290 + k * 40)
             res[ch] = lerp(res[ch], dv, dug, -540, -1200 + k * 500)
     water = c3((0.02, 0.05, 0.06), -800, 900)
-    res["B"] = lerp(res["B"], water, ts, -600, -1200, out_alpha="G")
+    # U-40 (user 2026-12-21: "some brown rock texture would help there"): a steep face inside the water mask is a bank, not water - its rock shows
+    dry = E(unreal.MaterialExpressionOneMinus, -800, 1000); link(steep, dry, "")
+    wet = op(unreal.MaterialExpressionMultiply, ts, dry, -650, 950, out_a="G")
+    res["B"] = lerp(res["B"], water, wet, -600, -1200)
     rough = E(unreal.MaterialExpressionComponentMask, -600, -200)
     for p_, v in (("r", False), ("g", True), ("b", False), ("a", False)): rough.set_editor_property(p_, v)
     link(res["ORM"], rough, "")
     ao = E(unreal.MaterialExpressionComponentMask, -600, -100)
     for p_, v in (("r", True), ("g", False), ("b", False), ("a", False)): ao.set_editor_property(p_, v)
     link(res["ORM"], ao, "")
-    rough_w = lerp(rough, c1(0.05, -600, 0), ts, -400, -200, out_alpha="G")
+    rough_w = lerp(rough, c1(0.05, -600, 0), wet, -400, -200)
     return res["B"], res["N"], rough_w, ao
 
 
@@ -804,7 +816,21 @@ def step_save():
     log(f"saved the map and every new asset ({'ok' if ok else 'some packages FAILED to save'})")
 
 
+def step_open():
+    """`"only": "ground_material"` (U-40, 2026-12-21): an EXISTING look level - its landscapes (labelled <terrain> and <terrain>-band) are found, so
+    the ground material alone is rebuilt from the same recipe and re-assigned; nothing else in the level is touched"""
+    les = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
+    if not les.load_level(JOB["level"]): raise RuntimeError("load_level failed: " + JOB["level"])
+    eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    by = {a.get_actor_label(): a for a in eas.get_all_level_actors() if isinstance(a, unreal.Landscape)}
+    state["landscape"] = by.get(JOB["terrain"])
+    state["band"] = by.get(JOB["terrain"] + "-band")
+    if state["landscape"] is None: raise RuntimeError(f"no landscape labelled {JOB['terrain']} (found {sorted(by)})")
+    log(f"opened {JOB['level']}: landscape {JOB['terrain']}" + (" + band" if state["band"] else ""))
+
+
 STEPS = [step_level, step_ground, step_sky, step_ground_material, step_trees, step_burnt, step_lone_trees, step_buildings, step_furniture, step_bridges, step_parts, step_roads, step_grass, step_shots, None, step_save]
+if JOB.get("only") == "ground_material": STEPS = [step_open, step_ground_material, step_save]
 
 
 def tick(dt):

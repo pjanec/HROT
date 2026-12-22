@@ -6,6 +6,8 @@
 Earlier Water_* actors of the level are removed; each tile becomes /Game/Hrot/Water/SM_<terrain>_Water_<tx>_<ty> at its origin with the
 terrain's own water material (M_HrotWater_<terrain>: a dark green-blue, glossy, two-sided - the sheet is drawn from both sides), then the
 level and the new assets are saved. Nothing else in the level is touched.
+U-40: with "heights": { "r16", "sizeX", "sizeY" } the landscape labelled <terrain> first takes HROT's new ground (W1: the beds carved at import) in
+place - HrotTerrain.ReplaceHeights, the landscape's own encoding, its transform kept - so a level built before W1 needs no rebuild.
 """
 import json, os, traceback
 import unreal
@@ -46,6 +48,13 @@ def main():
     old = [a for a in eas.get_all_level_actors() if a.get_actor_label().startswith("Water_")]
     for a in old: eas.destroy_actor(a)
     log(f"removed {len(old)} earlier Water_* actors")
+    if JOB.get("heights"):
+        h = JOB["heights"]
+        ls = [a for a in eas.get_all_level_actors() if isinstance(a, unreal.Landscape) and a.get_actor_label() == JOB["terrain"]]
+        if len(ls) != 1: raise RuntimeError(f"{len(ls)} landscapes labelled {JOB['terrain']}")
+        n = unreal.HrotTerrainLibrary.replace_heights(ls[0], h["r16"], h["sizeX"], h["sizeY"])
+        if n < 0: raise RuntimeError("ReplaceHeights failed (LogHrotTerrain)")
+        log(f"ground: {n} posts changed")
     t = JOB["terrain"].replace("-", "_")
     mat = water_material(t)
     spec = json.load(open(os.path.join(JOB["export"], f"{JOB['terrain']}.water-mesh.json"), encoding="utf-8"))

@@ -580,8 +580,10 @@ namespace Hrot.AI.Behaviors.Brains
         /// <see cref="Fdp.Toolkit.Behavior.Components.Stresses.IsBroken"/>). CB-73 counts a man down out of the stack; a broken man can no more
         /// take his place. 📌 `ts-house-defenders` (stepped, after D-9): a broken entry man, counted in by <c>ctx.Live</c> (casualties only), kept
         /// the entry "not placed" for good — the room never cleared. ⛔ <c>ctx.Live</c> itself stays casualties only (the other plays, the SITREP).</summary>
+        /// ⭐ <c>CE-13079</c> — and not the squad's DRONE: it flies its own look (<c>DroneClearBuilding</c>), it never stacks or enters.
         private static bool InDrill(in SquadPlayContext ctx, int i, out Entity member)
-            => ctx.Live(i, out member) && !Fdp.Toolkit.Behavior.Components.Stresses.IsBroken(ctx.World, member);
+            => ctx.Live(i, out member) && !Fdp.Toolkit.Behavior.Components.Stresses.IsBroken(ctx.World, member)
+               && !Fdp.Toolkit.Motion.Locomotions.IsAircraft(ctx.World, member);
 
         private static ushort LiveMask(in SquadPlayContext ctx)
         {
@@ -630,7 +632,7 @@ namespace Hrot.AI.Behaviors.Brains
             var sum = Vector3.Zero;
             int n = 0;
             for (int i = 0; i < ctx.Roster.Count; i++)
-                if (ctx.Live(i, out var m)) { sum += ctx.At(m); n++; }
+                if (ctx.Live(i, out var m) && !Fdp.Toolkit.Motion.Locomotions.IsAircraft(ctx.World, m)) { sum += ctx.At(m); n++; }   // ⭐ CE-13079 — the men, not the drone
             return n == 0 ? Vector3.Zero : sum / n;
         }
 

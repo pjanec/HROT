@@ -65,6 +65,9 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>⭐ <c>CE-2257</c> BC-1 (CB-53) — open <see cref="MemberOrder.Door"/>, breaching it when it is locked: the library
         /// <c>BreachDoor</c>. A unit member holds.</summary>
         OperateDoor = 9,
+        /// <summary>⭐ <c>CE-13085</c> (Drone_War §14.6) — an aircraft member strikes <see cref="MemberOrder.Target"/>: the library <c>AirPlatformAttack</c>
+        /// (a drone dives on it). A unit member holds.</summary>
+        AirStrike = 10,
     }
 
     /// <summary>⭐ <c>CE-2123</c> — one member's order, as a play computes it. The runner turns a hold into the library CombatPosture at
@@ -571,6 +574,7 @@ namespace Hrot.AI.Behaviors.Brains
                 else if (order.Kind == MemberOrderKind.CarryCasualty) Carry(ctx.World, ctx.Commander, m, order.Target, order.Point, at, order.Speed, order.Keep != 0);
                 else if (order.Kind == MemberOrderKind.FireAtPoint) Fire(ctx.World, ctx.Commander, m, in order, at);
                 else if (order.Kind == MemberOrderKind.OperateDoor) OperateDoor(ctx.World, ctx.Commander, m, order.Door, order.Speed, at);
+                else if (order.Kind == MemberOrderKind.AirStrike) AirStrike(ctx.World, ctx.Commander, m, order.Target, at);
                 else
                 {
                     Move(ctx.World, ctx.Commander, m, point, order.Speed, order.ArrivalRadius);
@@ -588,13 +592,18 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>HOLD: the library CombatPosture at the member's own position — with the enemy in sight it suppresses (or lies prone)
         /// and stays (measured, §2). From the commander; the intent id IS the behaviour (no mapper). ⭐ <c>CE-2141</c> (A4): a member
         /// that is itself a UNIT gets the order <c>Order.Hold</c> and decides for itself how to hold.</summary>
+        /// <summary>⭐ <c>CE-13015</c> — the arrival radius (m) of a move into a dug fighting position: inside its occupant radius.</summary>
+        public const float HoleArrivalMetres = 0.5f;
+
         public static void Hold(EntityRepository world, Entity commander, Entity member, Vector3 at, float speed, in MemberPost post = default, bool here = true)
         {
             if (IsUnit(world, member)) { Order(world, commander, member, nameof(OrderKind.Hold), "{}"); return; }
             Keep(world, commander, member, BehaviorNames.CombatPosture, JsonSerializer.Serialize(new CombatPostureParamsJsonDto
             {
                 // ⭐ CE-2549 (R-2161) — Here: the point is his own spot (a WATCH sends him somewhere: here = false)
-                Advance = new CombatPostureAdvanceJsonDto { Objective = at, Speed = speed, ArrivalRadius = 1f, Here = here },
+                // ⭐ CE-13015 — into a dug fighting position he arrives INSIDE its occupant radius (FightingPositions.OccupantRadius 0.8 m), or he
+                //   stands in the trench beside his bay without holding it (📐 front-trench-occupy: the Leader 0.9 m, a rifleman 1.2 m from theirs)
+                Advance = new CombatPostureAdvanceJsonDto { Objective = at, Speed = speed, ArrivalRadius = post.Hole != 0 ? HoleArrivalMetres : 1f, Here = here },
                 Stay = true,   // ⭐ CE-2297 slice 2a (R-2055) — he holds there until the squad's next order, eyes and fight with him
                 Post = post.Set == 0 ? default : new CombatPosturePostJsonDto   // ⭐ CE-2275 D-2a (PC-14) — he fights from his post
                 {
@@ -621,6 +630,15 @@ namespace Hrot.AI.Behaviors.Brains
             if (IsUnit(world, member))
             {
                 Order(world, commander, member, nameof(OrderKind.Move), JsonSerializer.Serialize(new MoveOrder
+                {
+                    Location = point, Speed = speed, ArrivalRadius = arrival,
+                }, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed));
+                return;
+            }
+            // ⭐ CE-13085 — an AIRCRAFT member (a strike group's drone) flies there: the aircraft's own move, never the infantry AdvanceTo
+            if (Fdp.Toolkit.Motion.Locomotions.IsAircraft(world, member))
+            {
+                Keep(world, commander, member, BehaviorNames.AirPlatformMove, JsonSerializer.Serialize(new MoveOrder
                 {
                     Location = point, Speed = speed, ArrivalRadius = arrival,
                 }, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed));
@@ -666,6 +684,18 @@ namespace Hrot.AI.Behaviors.Brains
             Publish(world, commander, member, BehaviorNames.CarryCasualty, JsonSerializer.Serialize(new CarryCasualtyParamsJsonDto
             {
                 Casualty = Fdp.Toolkit.Replication.EntityRef.Of(world, casualty), X = to.X, Y = to.Y, Speed = speed, Keep = keep,
+            }, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed));
+        }
+
+        /// <summary>⭐ <c>CE-13085</c> (DW-20) — AIR STRIKE: the library <c>AirPlatformAttack</c> on <paramref name="target"/> (a drone dives on it, the
+        /// ONE drone attack); a member that is a UNIT holds.</summary>
+        public static void AirStrike(EntityRepository world, Entity commander, Entity member, Entity target, Vector3 at)
+        {
+            if (IsUnit(world, member) || target.IsNull) { Hold(world, commander, member, at, 0f); return; }
+            // Keep: a drone already diving on it is never re-sent (a re-send would restart its dive)
+            Keep(world, commander, member, BehaviorNames.AirPlatformAttack, JsonSerializer.Serialize(new Hrot.AI.Behaviors.Orders.AttackOrder
+            {
+                Target = new Fdp.Toolkit.Replication.EntityLink(Fdp.Toolkit.Replication.EntityRef.Of(world, target)),
             }, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed));
         }
 

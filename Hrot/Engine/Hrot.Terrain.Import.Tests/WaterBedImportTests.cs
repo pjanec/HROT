@@ -20,9 +20,11 @@ public sealed class WaterBedImportTests : IDisposable
     private static AreaFeature Area(string kind, double x0, double y0, double x1, double y1, double? depth = null, double? level = null)
         => new(new (double, double)[] { (x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0) }, kind) { Depth = depth, Level = level };
 
-    private async Task<(TerrainWorld World, string Definition)> Import(params AreaFeature[] water)
+    private Task<(TerrainWorld World, string Definition)> Import(params AreaFeature[] water) => Import((x, y) => 10f, water);
+
+    private async Task<(TerrainWorld World, string Definition)> Import(Func<double, double, float> ground, params AreaFeature[] water)
     {
-        var mini = new MiniSet { Ground = (x, y) => 10f, Water = water.ToList() };
+        var mini = new MiniSet { Ground = ground, Water = water.ToList() };
         string folder = await new TerrainImporter(_env.Terrains, _env.Scenarios).ImportAsync(mini.Write(Path.Combine(_env.Root, "set")), "wet", false, null, default);
         string def = Path.Combine(folder, "terrain.json");
         return (TerrainFolderWorld.ReadWorld(def, TerrainFolderWorld.ReadDefinition(def), "wet")!, def);
@@ -57,5 +59,37 @@ public sealed class WaterBedImportTests : IDisposable
         var json = JsonNode.Parse(File.ReadAllText(Path.Combine(Path.GetDirectoryName(def)!, "wet.world.geojson")))!;
         var sea = json["features"]!.AsArray().First(f => (string?)f!["properties"]!["water"] == "sea")!["properties"]!;
         Assert.Equal(9.0, (double)sea["level"]!, 2);
+    }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-5069</c> (unreal-ig, Štěchovice) — OSM's water area is often wider than the wet water (the bank up to a road inside it): the BANK is not carved to the
+    /// bed (a post standing clearly above the level stays ground, cut only to a 1 : 1 slope at the waterline), so there is no wall at the polygon's edge — and the wet
+    /// middle is still deep. A river 20 m wide whose east 6 m rise 4 m inside the polygon.
+    /// 🔴 Red-proof: every post inside carved (the wet test gone) ⇒ a ~4 m step at the polygon's edge ⇒ red.
+    /// </summary>
+    [Fact]
+    public async Task CE5069_TheBankInsideTheWaterArea_IsNotCarved_NoWallAtItsEdge()
+    {
+        var (w, _) = await Import((x, y) => x <= 4 ? 10f : (float)(10 + Math.Min(4, (x - 4) * 4 / 6.0)), Area("river", -10, -100, 10, 100));   // local x 90…110
+        float worst = 0;
+        for (int x = 85; x < 116; x++) worst = MathF.Max(worst, MathF.Abs(w.GroundHeightAt(x + 1, 100) - w.GroundHeightAt(x, 100)));
+        Assert.True(worst <= 1.5f, $"the steepest step across the river and its bank: {worst:0.00} m (the old carve left a ~4 m wall at the polygon's edge)");
+        Assert.True(TerrainWater.Of(w).DepthAt(w, new Vector2(96, 100)) > 1.5f, "the wet middle is still deep");
+        Assert.True(w.GroundHeightAt(109.5f, 100) > 11f, "the bank inside the area is still bank");
+    }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-5069</c> (unreal-ig, Štěchovice: the Vltava as a reservoir's area AND a riverbank's, two sheets 22 cm apart) — overlapping water areas import as ONE body
+    /// with ONE level (the larger's kind).
+    /// 🔴 Red-proof: <c>WaterBedCarver.Merge</c> returning its input ⇒ two bodies ⇒ red.
+    /// </summary>
+    [Fact]
+    public async Task CE5069_OverlappingWaterAreas_AreOneBody_WithOneLevel()
+    {
+        var (w, _) = await Import(Area("lake", -10, -100, 10, 100), Area("river", -8, -50, 12, 50));
+        var bodies = w.Surfaces.Where(s => s.Type == TerrainSurfaceType.Water).ToList();
+        var only = Assert.Single(bodies);
+        Assert.Equal(WaterBed.Lake, only.WaterKind);
+        Assert.True(TerrainWater.Of(w).Contains(new Vector2(111.5f, 100)), "the union keeps the river's part outside the lake");
     }
 }

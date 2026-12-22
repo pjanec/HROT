@@ -45,8 +45,19 @@ namespace Fdp.Toolkit.Navigation
     /// <summary>⭐ <c>CE-13062</c> — the profiles and the crossing's path (DESIGN_Link_Traversal §2).</summary>
     public static class LinkTraversals
     {
-        /// <summary>The trench edge (V-trench VT-11, VT-17): out ~2.5 s rolling over the lip, in ~1 s sliding; LOW; no fire.</summary>
-        public static readonly TraversalProfile Climb = new(2.5f, 1.0f, 0f, 0f, Fdp.Toolkit.Tkb.Domain.StanceId.Crouched, false);
+        /// <summary>The trench edge (V-trench VT-11, VT-17): out <see cref="ClimbOutSeconds"/> up over the lip into a crouch (⭐ CE-12036, the tuned clip), in ~1 s sliding; LOW; no fire.</summary>
+        public static readonly TraversalProfile Climb = new(ClimbOutSeconds, 1.0f, 0f, 0f, Fdp.Toolkit.Tkb.Domain.StanceId.Crouched, false);
+
+        /// <summary>
+        /// ⭐ <c>CE-12036</c> (unreal-ig; 🔒 user <c>2026-12-22</c>: <i>"developing the whole movement in unreal and then simply tell HROT how to move the character"</i> →
+        /// <i>"can you implement the HROT backend change yourself"</i>) — the climb OUT is the clip tuned in the image generator's trench lab on HROT's own V (VT-1 / VT-2):
+        /// up the wall, over the lip, into a crouch on the ground. Its timed points: when (a share of the time), how far his hips still are BEFORE the far end (m) and how
+        /// far up he is (a share of the rise). The far end lies where the clip's crouch ends (<see cref="ClimbLinks.ReachOutM"/>: 0.45 m past the lip).
+        /// </summary>
+        public const float ClimbOutSeconds = 2.87f;
+        private static readonly float[] ClimbOutT = { 0f, 0.10f, 0.20f, 0.30f, 0.40f, 0.50f, 0.60f, 0.70f, 0.80f, 0.90f, 1f };
+        private static readonly float[] ClimbOutBackM = { 0.74f, 0.85f, 0.84f, 0.77f, 0.60f, 0.46f, 0.32f, 0.22f, 0.13f, 0.04f, 0f };
+        private static readonly float[] ClimbOutRise = { 0f, 0.13f, 0.18f, 0.44f, 0.75f, 0.87f, 0.92f, 1f, 1f, 1f, 1f };
         /// <summary>A ladder (LT-4): mount and dismount ~1 s each, ~0.5 m/s on the rungs; UPRIGHT facing them; no fire (hands on the rungs).</summary>
         public static readonly TraversalProfile Ladder = new(0f, 0f, 0.5f, 1.0f, Fdp.Toolkit.Tkb.Domain.StanceId.Standing, false);
         /// <summary>A low wall (LT-11): ~0.8 s over it, posture kept (a crouched man vaults crouched).</summary>
@@ -83,7 +94,7 @@ namespace Fdp.Toolkit.Navigation
         /// <summary>
         /// Where he is <paramref name="t"/> (0…1) along the crossing:
         /// <list type="bullet">
-        /// <item><b>Climb up</b> — he RISES over the first 70 % close to the wall (a quarter of the way across), then rolls over onto the ground.</item>
+        /// <item><b>Climb up</b> — ⭐ CE-12036: the tuned clip's points (up the wall, over the lip, into a crouch at the far end).</item>
         /// <item><b>Climb down</b> — he slides across and down together, falling faster at the end.</item>
         /// <item><b>Ladder</b> — he steps to the rungs (the mount), goes straight up or down them, steps off (the dismount).</item>
         /// <item><b>Vault</b> — an arc over the top, half a metre above the higher end.</item>
@@ -115,7 +126,18 @@ namespace Fdp.Toolkit.Navigation
                     return new Vector3(xy, z);
                 }
                 default:
-                    if (c.To.Z > c.From.Z)
+                    if (c.To.Z > c.From.Z && c.Kind == TraversalKind.Climb)   // ⭐ CE-12036 — a TRENCH climb out: the tuned clip's points (SUPERSEDES the hand-made shape below for it)
+                    {
+                        int k = 0; while (k + 2 < ClimbOutT.Length && t > ClimbOutT[k + 1]) k++;
+                        float u = Math.Clamp((t - ClimbOutT[k]) / (ClimbOutT[k + 1] - ClimbOutT[k]), 0f, 1f);
+                        float back = ClimbOutBackM[k] + (ClimbOutBackM[k + 1] - ClimbOutBackM[k]) * u;
+                        float rise = ClimbOutRise[k] + (ClimbOutRise[k + 1] - ClimbOutRise[k]) * u;
+                        var d = b - a; float span = d.Length();
+                        var onPath = span > 1e-4f ? b - d / span * MathF.Min(back, span) : b;
+                        var xy = t < ClimbOutT[1] ? Vector2.Lerp(a, onPath, t / ClimbOutT[1]) : onPath;   // from where he began (the boards' edge) to the clip's first point
+                        return new Vector3(xy, c.From.Z + (c.To.Z - c.From.Z) * rise);
+                    }
+                    if (c.To.Z > c.From.Z)   // up over a boat's side (CE-3737) - the hand-made rise: over the first 70 % close to the hull (a quarter of the way across), then over
                     {
                         const float Rise = 0.7f;
                         float across = t < Rise ? 0.25f * (t / Rise) : 0.25f + 0.75f * ((t - Rise) / (1f - Rise));

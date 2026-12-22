@@ -110,9 +110,15 @@ namespace Fdp.Toolkit.Perception.Survey.Tests
             var front = Assert.Single(answer.Portals, p => p.IsDoor && p.RoomB == -1 && p.X < 105f);
             Assert.Equal((byte)TerrainDoorState.Locked, front.DoorState);
 
+            // ⭐ CE-13078 (DW-14) — a flyer's way NOW, by the muscle's own rule: the locked door no, House A's glazed windows no, its stair yes
+            Assert.False(front.Flyable);
+            Assert.All(answer.Portals.Where(p => p.Kind == (byte)BuildingPortalKind.Window), p => Assert.False(p.Flyable));
+            Assert.All(answer.Portals.Where(p => p.Kind == (byte)BuildingPortalKind.Stair), p => Assert.True(p.Flyable));
+
             Door("front", TerrainDoorState.Destroyed);
             var after = WorldSurveySolve.Solve(_w, WorldSurveyRequest.OfBuildings(HouseA));
             Assert.Equal((byte)TerrainDoorState.Destroyed, Assert.Single(after.Portals, p => p.IsDoor && p.RoomB == -1 && p.X < 105f).DoorState);
+            Assert.True(Assert.Single(after.Portals, p => p.IsDoor && p.RoomB == -1 && p.X < 105f).Flyable);   // ⭐ CE-13078 — destroyed: a way in
         }
 
         /// <summary>

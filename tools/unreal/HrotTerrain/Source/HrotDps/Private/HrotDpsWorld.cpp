@@ -834,6 +834,8 @@ void UHrotDpsWorld::OnImpact(const FHrotDpsSample& S)
 		}
 	// the puff comes as an Effect (HROT's one rule); the impact adds what only the surface knows: its sound and, near the view, the
 	// chips / dust of Lyra's impact system (the shot renderer's budget)
+	// U-45: a round into WATER - its splash comes as the Effect; no stone chips and no hard hit sound (the library has no water hit yet)
+	if (D.Surface == SimNetGateway_Protocol_DdsPlayer_EffectSurfaceWater) { Count(TEXT("impact on water")); return; }
 	if (R)
 	{
 		// U-18n: the surface's own hit (metal, armour, stone, wood, glass, flesh) from the IG's library, else Lyra's default
@@ -1066,6 +1068,13 @@ void UHrotDpsWorld::OnEffect(const FHrotDpsSample& S)
 	{
 		const EBlastLook Look = BlastLookOf(D.EffectType, D.Size);
 		const bool bOnMetal = D.Surface == SimNetGateway_Protocol_DdsPlayer_EffectSurfaceVehicle;
+		// U-45: on WATER (HROT's surface) a splash instead of dust; a larger blast keeps its own fire and sound above it
+		if (D.Surface == SimNetGateway_Protocol_DdsPlayer_EffectSurfaceWater && R)
+		{
+			R->AddSplash(At, D.Size * (Look == EBlastLook::Puff ? PuffSizeScale : 1.f));
+			Count(TEXT("splash"));
+			if (Look == EBlastLook::Puff || Look == EBlastLook::Dust) return;
+		}
 		if (Look == EBlastLook::Puff || Look == EBlastLook::Dust)
 		{
 			if (!R) return;
@@ -1422,6 +1431,8 @@ void UHrotDpsWorld::OnPersonState(const FHrotDpsSample& S)
 	P.StanceChangedAt = D.StanceChangedAt; P.StanceSeconds = D.StanceSeconds;
 	P.Posture = uint8(D.Posture); P.Held = uint8(D.Held); P.Injury = uint8(D.Injury); P.Gesture = uint8(D.Gesture);
 	P.bInSeat = D.SeatVehicleId != 0; P.bSeatExposed = D.SeatExposed && !E.bNoDrawnSeat;   // live 2026-12-11: no drawn seat for him ⇒ inside (UpdateRiding)
+	if (D.Swimming != P.bSwimming) { Count(D.Swimming ? TEXT("swimming: in") : TEXT("swimming: out")); UE_LOG(LogHrotDpsWorld, Display, TEXT("swimming: person %d %s"), D.EntityId, D.Swimming ? TEXT("in the water") : TEXT("out of it")); }
+	P.bSwimming = D.Swimming;   // U-43 (DD-045 §10)
 	{   // U-42 (DD-045): his crossing - the guide: take the FIRST LinkStart of a crossing (it may differ by float rounding between samples)
 		const uint8 K = uint8(D.LinkKind);
 		const FVector3d From(D.LinkFrom.X, D.LinkFrom.Y, D.LinkFrom.Z), To(D.LinkTo.X, D.LinkTo.Y, D.LinkTo.Z);
@@ -1636,7 +1647,119 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 	// HROT's ground: the clip's LOWEST bone eased onto his feet point (Mixamo's climbs are authored hanging on a ledge: their hips stay at
 	// standing height while the body lies forward - measured live, he floated ~1 m over the grass)
 	const bool bClimb = L.bCrossing && E.Person.LinkKind == HrotDpsPeople::LinkClimb && Base;
-	if (bClimb)
+	// U-46 (user 2026-12-22, phased stills: "when climbing he is not animated at all (frozen posture) and just gets dragged along the trench wall up -
+	// then weirdly rotates and then weirdly gets dragged prone horizontally" → "play step out of a trench.fbx ... it ends just before the crawling
+	// over the lip, where it could blend into the prone posture on the top and keep crawling forward (1 meter max from the side of the trench)"):
+	// a climb OUT is drawn AT THE WALL, not along HROT's straight From→To line - he stands short of the drawn lip facing it and the clip plays at
+	// its own pace over HROT's first 70 % (hands on the lip, a knee up, leaning over it), raised only by what the wall is taller than the clip's
+	// ~95 cm ledge; then the prone crawl from where his hips are to HROT's end point. HROT's timing and end point are kept; only the path is drawn
+	// ⭐ U-46 b (user 2026-12-22, the TRENCH LAB - "final-phase-of-climb-up-over-rim-to-crouch.fbx is even better - ends up in crouch which looks realistic"
+	// → "ok looks good"): the clip tuned in /Game/Maps/TrenchLab (LS_TrenchOut) - authored on a 2.45 m wall, so its ROOT sits 2.45 m under the top and 7 cm
+	// past the lip: its hands start on the rim, it ends crouched on the ground for ANY trench depth. HROT's crossing time plays it (the first 85 %); the
+	// last 15 % slides the crouch to HROT's end point until HROT takes the clip's own path (NOTE CE-12036). The older step-out + crawl stays the fallback
+	const bool bClimbOut = bClimb && E.Person.LinkTo.Z > E.Person.LinkFrom.Z;
+	UAnimSequence* RimCrouch = bClimbOut ? K->Clip(TEXT("Cross.RimCrouch")) : nullptr;
+	UAnimSequence* TrenchOut = bClimbOut ? (RimCrouch ? RimCrouch : K->Clip(TEXT("Cross.TrenchOut"))) : nullptr;
+	bool bTrenchCrawl = false; FVector TrenchAt = FVector::ZeroVector;
+	if (TrenchOut)
+	{
+		if (E.LipFor != E.Person.LinkStart)   // the lip, once per crossing: walk From→To on the DRAWN ground until it reaches the top
+		{
+			const FVector Fu = HrotDpsMotion::ToUnreal(FVector3d(E.Person.LinkFrom), OriginCm), Tu = HrotDpsMotion::ToUnreal(FVector3d(E.Person.LinkTo), OriginCm);
+			FVector D = Tu - Fu; D.Z = 0; const double Span = D.Size(); D = Span > 1.0 ? D / Span : FVector::ForwardVector;
+			double TopZ = Tu.Z; DrawnGroundCm(Tu, TopZ);
+			double LipS = Span;
+			for (double S = 0; S <= Span; S += 5.0) { double Z; if (DrawnGroundCm(Fu + D * S, Z) && Z >= TopZ - 3.0) { LipS = S; break; } }
+			// ⚠ live 2026-12-22 (the first try drew him 1.4 m under the floor): a V trench's walls and boards are their OWN meshes over a landscape
+			// cut deep below them - the drawn ground under the trench is not its floor. ⇒ the floor is HROT's (From), the top the ground beside it;
+			// the walk above only finds where the ground reaches the top (the lip)
+			FVector Lip = Fu + D * LipS; Lip.Z = Fu.Z;
+			E.LipFor = E.Person.LinkStart; E.LipAnchor = Lip; E.LipDir = D; E.LipTopZ = TopZ; E.LipEnd = E.Person.LinkStart + E.Person.LinkDuration;
+			UE_LOG(LogHrotDpsWorld, Display, TEXT("trench climb-out: person %d lip %.0f cm along (of %.0f), wall %.0f cm, top z %.0f, clip %s"), int32(EntityOfActor(A)), LipS, Span, TopZ - Fu.Z, TopZ, *TrenchOut->GetName());
+		}
+		const float P = L.CrossProgress, Len = float(TrenchOut->GetPlayLength());
+		if (TrenchOut == RimCrouch)
+		{
+			// ⚠ live 2026-12-22 (user: "he suddenly teleports to deep inside the trench wall (just backpack visible)"; measured: his hips stayed 7 cm past the lip
+			// all climb): the person's clips play IN PLACE - their hips' horizontal motion is not drawn (HROT moves the body) - so anchoring the clip's root
+			// at the lip hung him in the wall. ⭐ HROT's own position is now the clip's hip path (CE-12036, LinkTraversals.At) ⇒ his hips go where HROT has
+			// him; only the HEIGHT is the clip's, its root 2.45 m under the top (authored on a 2.45 m wall). The clip over HROT's whole crossing (2.87 s = 2.87 s)
+			static constexpr double RimAboveRootCm = 245.0;
+			if (St->BaseAnim != TrenchOut) { Count(TEXT("drawn: trench climb-out (rim to crouch)")); St->BlendTime = 0.f; }   // no blend in: his standing pose at this anchor is underground
+			St->BaseAnim = TrenchOut; St->bBaseLoops = false; St->PlayRate = 1.f;
+			St->BaseTimeForced = P * Len * 0.999f;
+			const FVector Hrot = HrotDpsMotion::ToUnreal(E.Shown.P, OriginCm);
+			TrenchAt = FVector(Hrot.X, Hrot.Y, E.LipTopZ - RimAboveRootCm);
+		}
+		else if (P < 0.7f)
+		{
+			if (St->BaseAnim != TrenchOut) Count(TEXT("drawn: trench climb-out"));
+			St->BaseAnim = TrenchOut; St->bBaseLoops = false; St->BlendTime = 0.15f; St->PlayRate = 1.f;
+			St->BaseTimeForced = (P / 0.7f) * Len * 0.999f;
+			const FVector Stand = E.LipAnchor - E.LipDir * 85.0;   // short of the lip, facing it (the step-out clip's reach)
+			const double Lift = FMath::Max(0.0, E.LipTopZ - Stand.Z - 95.0) * FMath::SmoothStep(0.4f, 1.f, P / 0.7f);
+			TrenchAt = Stand + FVector(0, 0, Lift);
+		}
+		else
+		{
+			UAnimSequence* Crawl = K->Clip(TEXT("Rifle.Prone.Walk")) ? K->Clip(TEXT("Rifle.Prone.Walk")) : K->Clip(TEXT("Unarmed.Prone.Walk"));
+			if (Crawl) { if (St->BaseAnim != Crawl) Count(TEXT("drawn: crawl over the rim")); St->BaseAnim = Crawl; St->bBaseLoops = true; St->BlendTime = 0.3f; St->BaseTimeForced = -1.f; St->PlayRate = 1.f; }
+			bTrenchCrawl = true;
+			const FVector Tu = HrotDpsMotion::ToUnreal(FVector3d(E.Person.LinkTo), OriginCm);
+			const FVector From = E.LipAnchor - E.LipDir * 5.0;   // where his hips are at the step-out clip's end
+			TrenchAt = FMath::Lerp(FVector(From.X, From.Y, 0), FVector(Tu.X, Tu.Y, 0), double((P - 0.7f) / 0.3f));
+			double Z = E.LipTopZ;   // short of the lip the drawn ground is the cut under the trench mesh: the top's height there
+			if (FVector::DotProduct(TrenchAt - E.LipAnchor, E.LipDir) > 0.0) DrawnGroundCm(TrenchAt, Z);
+			TrenchAt.Z = Z;
+		}
+		// facing the wall (the ladder's mapping: a contract heading, ToUnreal, then the model's own facing)
+		const double Dx = E.Person.LinkTo.X - E.Person.LinkFrom.X, Dy = E.Person.LinkTo.Y - E.Person.LinkFrom.Y;
+		if (Dx * Dx + Dy * Dy > 1e-4)
+		{
+			FQuat R = HrotDpsMotion::ToUnreal(FQuat4d(FVector3d::UnitZ(), FMath::Atan2(Dy, Dx)));
+			if (E.MeshYaw != 0) R = R * FQuat(FVector::UpVector, FMath::DegreesToRadians(E.MeshYaw));
+			A->SetActorRotation(R);
+		}
+		FVector BaseAt = HrotDpsMotion::ToUnreal(E.Shown.P, OriginCm); BaseAt.Z += E.MeshZ;
+		// ⚠ live 2026-12-22 (user: "90% of the climb up time immersed in the wall"): TrenchAt is his FEET; the actor stands MeshZ above them (a
+		// Character Blueprint's origin is its capsule's centre) - placing the ACTOR there drew the whole climb ~0.9 m low
+		E.LastTrenchAt = TrenchAt;
+		E.CrossShift = TrenchAt + FVector(0, 0, E.MeshZ) - BaseAt;   // the crawl's lowest-bone drop (below) still goes on top; on the stand it eases to 0
+		A->SetActorLocation(BaseAt + E.CrossShift + FVector(0, 0, E.CrossDrop));
+	}
+	else
+	{
+		E.CrossShift = FVector::ZeroVector;
+		// ⚠ live 2026-12-22 (user: "when the climbing animation ends, he teleports few meters above and then falls back down"; measured: the hips 2.74 m over his
+		// feet for ~0.1 s): the next pose BLENDED in from the climb clip, whose root sat 2.45 m under the top - no blend out of it (the crouch is where he is)
+		if (E.LipEnd >= 0.0 && SimNow >= E.LipEnd - 0.05 && SimNow < E.LipEnd + 0.3)
+		{
+			St->BlendTime = 0.f;
+			// ⚠ measured (re-filmed): even unblended, the pose shows the climb's last frame for 2-3 frames after the actor moved to HROT's point - the hips
+			// 2.74 m over his feet. ⇒ while the drawn hips are still that high (only the clip does that), he stays where the climb last drew him
+			if (USkeletalMeshComponent* Lv = St->FindLeader())
+				if (Lv->GetBoneIndex(TEXT("pelvis")) != INDEX_NONE)
+				{
+					FVector BaseAt = HrotDpsMotion::ToUnreal(E.Shown.P, OriginCm); BaseAt.Z += E.MeshZ;
+					if (Lv->GetBoneLocation(TEXT("pelvis"), EBoneSpaces::WorldSpace).Z - (A->GetActorLocation().Z - E.MeshZ) > 150.0)
+					{
+						E.CrossShift = E.LastTrenchAt + FVector(0, 0, E.MeshZ) - BaseAt;
+						A->SetActorLocation(BaseAt + E.CrossShift);
+					}
+					else A->SetActorLocation(BaseAt);   // the pose is his own again: he goes where HROT has him in the SAME frame (measured: 1-2 frames under the ground otherwise)
+				}
+		}
+		if (E.LipEnd >= 0.0 && SimNow >= E.LipEnd - 0.05 && SimNow < E.LipEnd + 1.5)   // U-46: what the end of a climb-out draws
+		{
+			USkeletalMeshComponent* Lv = St->FindLeader();
+			const double Hz = HrotDpsMotion::ToUnreal(E.Shown.P, OriginCm).Z;
+			UE_LOG(LogHrotDpsWorld, Display, TEXT("climb end: person %d sim %+.3f s after: HROT z %.0f, actor z %.0f (MeshZ %.0f, drop %.0f), hips %.0f cm over HROT's z, clip %s, crossing %d kind %d"),
+				int32(EntityOfActor(A)), SimNow - E.LipEnd, Hz, A->GetActorLocation().Z, E.MeshZ, E.CrossDrop,
+				Lv && Lv->GetBoneIndex(TEXT("pelvis")) != INDEX_NONE ? Lv->GetBoneLocation(TEXT("pelvis"), EBoneSpaces::WorldSpace).Z - Hz : -1.0,
+				St->BaseAnim ? *St->BaseAnim->GetName() : TEXT("-"), int32(L.bCrossing), int32(E.Person.LinkKind));
+		}
+	}
+	if (bClimb && !TrenchOut)
 	{
 		const float P = L.CrossProgress, Len = float(Base->GetPlayLength());
 		const bool bOut = E.Person.LinkTo.Z > E.Person.LinkFrom.Z;
@@ -1658,15 +1781,63 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 			St->PlayRate = 1.f;
 		}
 	}
-	else St->BaseTimeForced = -1.f;
+	// U-43 (live 2026-12-21, the first boat pictures: three men drawn STRIDING on the water beside the hull): OVER A BOAT'S SIDE (HROT CE-3735,
+	// LinkKind OverSide, ~1.5 s down) is drawn as the trench climb-in - the climbing-down clip on HROT's timeline, his back to the water, FACING the
+	// hull (From is the boat, To his point in the water) - lowered from the seat he was drawn on into the water (below)
+	// ⭐ CE-3737: UP the side is the same crossing with a seat already given (HROT seats him first) - the pull-up clip (Cross.ClimbOut, hands on the
+	// gunwale, ~3 s), from chest deep up to the seat, facing the hull (To is his seat)
+	const bool bOver = L.bCrossing && E.Person.LinkKind == HrotDpsPeople::LinkOverSide && Base;
+	const bool bOverUp = bOver && E.SeatVehicleId != 0;
+	UAnimSequence* Up = bOverUp ? K->Clip(TEXT("Cross.ClimbOut")) : nullptr;
+	if (Up) { if (St->BaseAnim != Up) Count(TEXT("drawn: aboard over the side")); St->BaseAnim = Up; St->bBaseLoops = false; }
+	if (bOver)
+	{
+		UAnimSequence* Clip = Up ? Up : Base;
+		St->BaseTimeForced = (Up ? L.CrossProgress * 0.72f : 0.06f + L.CrossProgress * 0.5f) * float(Clip->GetPlayLength());
+		St->PlayRate = 1.f;
+		const double Sg = bOverUp ? -1.0 : 1.0;   // face the boat end: From when going down, To when going up
+		const double Dx = Sg * (E.Person.LinkFrom.X - E.Person.LinkTo.X), Dy = Sg * (E.Person.LinkFrom.Y - E.Person.LinkTo.Y);
+		if (Dx * Dx + Dy * Dy > 1e-4)
+		{
+			FQuat R = HrotDpsMotion::ToUnreal(FQuat4d(FVector3d::UnitZ(), FMath::Atan2(Dy, Dx)));
+			if (E.MeshYaw != 0) R = R * FQuat(FVector::UpVector, FMath::DegreesToRadians(E.MeshYaw));
+			A->SetActorRotation(R);
+		}
+	}
+	else if (!bClimb) St->BaseTimeForced = -1.f;
 	// ⚠ measured live: moving the LEADER mesh alone left the body in the air - the soldier's outfit parts copy its pose but keep their own
 	// place - so the drop goes onto the whole actor, in Place() (E.CrossDrop), measured here from the posed bones
-	if (USkeletalMeshComponent* Lead = (bClimb || E.CrossDrop != 0.f) ? St->FindLeader() : nullptr)   // only around a climb (no per-frame churn otherwise)
+	const bool bSwim = L.bSwimming;
+	if (USkeletalMeshComponent* Lead = (bClimb || bOver || bSwim || E.CrossDrop != 0.f) ? St->FindLeader() : nullptr)   // only around a climb / a swim (no per-frame churn otherwise)
 	{
 		float Want = 0.f;
-		if (bClimb)
+		if (bSwim && Lead->GetBoneIndex(TEXT("head")) != INDEX_NONE)   // U-43 (the DPS guide): his HEAD at the entity's z - the water's surface, waves included
 		{
-			const double Ground = HrotDpsMotion::ToUnreal(E.Shown.P, OriginCm).Z;
+			const double Surface = HrotDpsMotion::ToUnreal(E.Shown.P, OriginCm).Z;
+			// ⚠ live 2026-12-21 (the first boat pictures: swimmers lay ON the water like rocks): the stroke clip is horizontal, so the head on the line
+			// left the whole back out - a swimmer's back is under it: head ≤ the line, the chest (spine_03) 10 cm below; treading (upright) keeps the head 6 cm above
+			// ⚠ live 2026-12-21 (user: "the swimming soldier is shown like a floating corpse"): face down and flat, with the chest held under, only a still back and
+			// helmet showed - a soldier in kit swims HEAD UP: the stroke is drawn tilted 25 deg head-up (SwimPitch, Place) with the head 12 cm above the line
+			const bool bStroke = St->BaseAnim && K->Clip(TEXT("Swim.Move")) == St->BaseAnim;
+			E.SwimPitch = Dt > 0 ? FMath::FInterpTo(E.SwimPitch, bStroke ? 25.f : 0.f, float(Dt), 3.f) : (bStroke ? 25.f : 0.f);
+			const double Over = Lead->GetBoneLocation(TEXT("head"), EBoneSpaces::WorldSpace).Z - Surface - (bStroke ? 12.0 : 6.0);
+			Want = FMath::Clamp(float(E.CrossDrop - Over), -220.f, 30.f);
+		}
+		if (bOver)   // U-43: his lowest bone from the seat's floor (his hips seated 12 cm over the cushion) down to chest deep in the water, eased
+		{
+			const double Surface = HrotDpsMotion::ToUnreal(E.Shown.P, OriginCm).Z;
+			const double Seat = E.SeatHipZ > TNumericLimits<double>::Lowest() ? E.SeatHipZ - 12.0 : Surface + 40.0;
+			const float P = FMath::SmoothStep(0.f, 1.f, L.CrossProgress);
+			const double Goal = bOverUp ? FMath::Lerp(Surface - 120.0, Seat, double(P)) : FMath::Lerp(Seat, Surface - 120.0, double(P));
+			double Low = TNumericLimits<double>::Max();
+			static const FName Bones[] = { TEXT("foot_l"), TEXT("foot_r"), TEXT("calf_l"), TEXT("calf_r"), TEXT("pelvis") };
+			for (const FName& B : Bones) if (Lead->GetBoneIndex(B) != INDEX_NONE) Low = FMath::Min(Low, Lead->GetBoneLocation(B, EBoneSpaces::WorldSpace).Z);
+			if (Low < TNumericLimits<double>::Max()) Want = FMath::Clamp(float(E.CrossDrop - (Low - Goal - 8.0)), -220.f, 200.f);
+		}
+		if (TrenchOut && !bTrenchCrawl) Want = 0.f;   // U-46: the clip on his stand - the shift carries the height
+		else if (bClimb)
+		{
+			const double Ground = TrenchOut ? TrenchAt.Z : HrotDpsMotion::ToUnreal(E.Shown.P, OriginCm).Z;   // U-46: the crawl on the drawn top
 			double Low = TNumericLimits<double>::Max();
 			static const FName Bones[] = { TEXT("hand_l"), TEXT("hand_r"), TEXT("foot_l"), TEXT("foot_r"), TEXT("calf_l"), TEXT("calf_r"), TEXT("pelvis"), TEXT("spine_03"), TEXT("head") };
 			for (const FName& B : Bones) if (Lead->GetBoneIndex(B) != INDEX_NONE) Low = FMath::Min(Low, Lead->GetBoneLocation(B, EBoneSpaces::WorldSpace).Z);
@@ -1679,8 +1850,17 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 			LastClimbLog = FPlatformTime::Seconds();
 			UE_LOG(LogHrotDpsWorld, Display, TEXT("climb drawn: person %d sim %.3f progress %.2f clip %s forced %.2f drop %.0f cm (want %.0f) dt %.3f"), int32(EntityOfActor(A)), SimNow, L.CrossProgress,
 				St->BaseAnim ? *St->BaseAnim->GetName() : TEXT("-"), St->BaseTimeForced, E.CrossDrop, Want, Dt);
+			if (TrenchOut && Lead->GetBoneIndex(TEXT("pelvis")) != INDEX_NONE)   // U-46: where his body really is against the lip (the lab: hips -29 cm past it at 0.51 m over the floor ... +45 cm at 1.79 m)
+			{
+				const FVector Pv = Lead->GetBoneLocation(TEXT("pelvis"), EBoneSpaces::WorldSpace), Hd = Lead->GetBoneLocation(TEXT("head"), EBoneSpaces::WorldSpace);
+				const double Floor = HrotDpsMotion::ToUnreal(FVector3d(E.Person.LinkFrom), OriginCm).Z;
+				UE_LOG(LogHrotDpsWorld, Display, TEXT("climb body: person %d hips %.0f cm past the lip, %.0f cm over the floor; head %.0f cm over the floor; actor yaw %.0f, facing the lip %.2f"), int32(EntityOfActor(A)),
+					FVector::DotProduct(Pv - E.LipAnchor, E.LipDir), Pv.Z - Floor, Hd.Z - Floor, A->GetActorRotation().Yaw,
+					FVector::DotProduct(Lead->GetComponentTransform().GetRotation().GetRightVector(), E.LipDir));
+			}
 		}
-		if (!bClimb && FMath::Abs(E.CrossDrop) < 0.5f) E.CrossDrop = 0.f;   // back on his own feet: done
+		if (!bClimb && !bOver && !bSwim && FMath::Abs(E.CrossDrop) < 0.5f) E.CrossDrop = 0.f;
+		if (!bSwim) E.SwimPitch = 0.f;   // back on his own feet: done
 	}
 	const bool bHide = L.bHidden && !E.bRiding;   // a rider is in an open seat: seen
 	if (A->IsHidden() != bHide) A->SetActorHiddenInGame(bHide);
@@ -2039,6 +2219,16 @@ void UHrotDpsWorld::ApplyFelledCell(const FString& Cell)
 }
 
 float UHrotDpsWorld::GroundChangeCmAt(const FVector& Unreal) const { return GroundChange ? GroundChange->ChangeCmAt(Unreal) : 0.f; }
+bool UHrotDpsWorld::DrawnGroundCm(const FVector& Unreal, double& OutZ) const
+{
+	UWorld* W = GetWorld();
+	if (!W) return false;
+	TArray<FHitResult> Hits;
+	W->LineTraceMultiByObjectType(Hits, FVector(Unreal.X, Unreal.Y, OriginCm.Z + 50000.0), FVector(Unreal.X, Unreal.Y, OriginCm.Z - 50000.0), FCollisionObjectQueryParams(ECC_WorldStatic),
+		FCollisionQueryParams(SCENE_QUERY_STAT(HrotDrawnGround), false));
+	for (const FHitResult& H : Hits) if (Cast<ALandscapeProxy>(H.GetActor())) { OutZ = H.ImpactPoint.Z + GroundChangeCmAt(H.ImpactPoint); return true; }
+	return false;
+}
 
 void UHrotDpsWorld::OnHeightPatch(const FHrotDpsSample& S)
 {
@@ -2743,8 +2933,128 @@ void UHrotDpsWorld::TickWaves(double SimNow)
 	for (int32 I = 0; I < 3; ++I)
 		UKismetMaterialLibrary::SetVectorParameterValue(W, Mpc, Names[I], FLinearColor(G[I].DirU.X, G[I].DirU.Y, G[I].KCm, G[I].AmpCm));
 	UKismetMaterialLibrary::SetVectorParameterValue(W, Mpc, TEXT("Phase"), FLinearColor(G[0].PhaseNow, G[1].PhaseNow, G[2].PhaseNow, 0.f));
+	// U-40 (user: "the water is perfectly still like a mirror"): the wind's ripples - look only (a normal, no height): a calm floor, plus HROT's wind
+	// (FHrotWeatherPick::At - 15 m/s = full); they run with the waves, else along +x
+	const float Wind = Weather.Num() ? Weather.At(FVector2D(E.X, E.Y)).Wind : 0.f;
+	const FVector2D RDir = N ? FVector2D(G[0].DirU.X, G[0].DirU.Y) : FVector2D(1, 0);
+	// ⚠ live 2026-12-22 (user, Štěchovice battle - a scenario with no weather: "the river water surface is flat and reflective as a mirror, some little waves
+	// necessary"): the calm floor 0.15 → 0.45 - open water is rarely glassy; the wind adds the rest
+	UKismetMaterialLibrary::SetVectorParameterValue(W, Mpc, TEXT("Ripple"), FLinearColor(RDir.X, RDir.Y, 0.45f + 0.55f * Wind, 0.f));
 	const FString Shown = N ? FString::Printf(TEXT("%.2f m from %.0f deg, period %.2f s"), H, F, HrotWaves::ResolvedPeriod(Sea)) : TEXT("flat");
 	if (Shown != WavesShown) { WavesShown = Shown; UE_LOG(LogHrotDpsWorld, Display, TEXT("sea: %s"), *Shown); Count(N ? TEXT("sea: waves") : TEXT("sea: flat")); }
+}
+
+// U-44 (user 2026-12-21: "any chance of rendering some kind of wake behind a moving floating object in the water? ship, soldier..."): the foam behind
+// a moving BOAT (a vehicle kit under /Vehicles/Boats/) or a SWIMMER (HROT's Swimming flag) - LOOK ONLY, nothing in HROT knows of it. A unit grid
+// (u along, v across) of M_HrotWake laid on the still water behind him, along his velocity (HROT's track), scaled by his speed; the material rides
+// HROT's waves with the water's own wave graph, so the grid sits at the STILL level (his z minus HROT's wave term there).
+bool UHrotDpsWorld::IsBoat(const FEnt& E) const
+{
+	const TSoftObjectPtr<UHrotVehicleKit>* K = KitsByType.Find(E.TypeId);
+	return K && K->ToSoftObjectPath().ToString().Contains(TEXT("/Vehicles/Boats/"));
+}
+
+void UHrotDpsWorld::TickWakes(double SimNow, float Dt)
+{
+	static UMaterialInterface* Mat = HrotLoadRooted<UMaterialInterface>(TEXT("/Game/Hrot/Water/M_HrotWake.M_HrotWake"));
+	UWorld* W = GetWorld();
+	if (!Mat || !W) return;
+	if (!WakeHolder.IsValid())
+	{
+		FActorSpawnParameters Sp; Sp.Name = MakeUniqueObjectName(W, AActor::StaticClass(), TEXT("HrotWakes")); Sp.ObjectFlags |= RF_Transient;
+		AActor* H = W->SpawnActor<AActor>(AActor::StaticClass(), FTransform::Identity, Sp);
+		if (!H) return;
+		USceneComponent* Root = NewObject<USceneComponent>(H, TEXT("Root")); H->SetRootComponent(Root); Root->RegisterComponent();
+		WakeHolder = H;
+	}
+	static TArray<FVector> V; static TArray<int32> Tri; static TArray<FVector> Nrm; static TArray<FVector2D> Uv;
+	if (V.Num() == 0)   // the unit grid: u 0..1 along (+x), v -0.5..0.5 across (+y), UV0 = (u, v + 0.5)
+	{
+		constexpr int32 NU = 40, NV = 14;
+		for (int32 I = 0; I <= NU; ++I) for (int32 J = 0; J <= NV; ++J)
+		{
+			const float U = float(I) / NU, Vv = float(J) / NV;
+			V.Add(FVector(U, Vv - 0.5f, 0)); Nrm.Add(FVector::UpVector); Uv.Add(FVector2D(U, Vv));
+		}
+		for (int32 I = 0; I < NU; ++I) for (int32 J = 0; J < NV; ++J)
+		{
+			const int32 A0 = I * (NV + 1) + J, B0 = A0 + NV + 1;
+			Tri.Append({ A0, B0, A0 + 1, A0 + 1, B0, B0 + 1 });
+		}
+	}
+	HrotWaves::FSea Sea;
+	TSet<int32> Seen;
+	for (TPair<int32, FEnt>& It : Ents)
+	{
+		FEnt& E = It.Value;
+		if (!E.bHasState || !E.Actor.IsValid()) continue;
+		const bool bBoat = IsBoat(E), bSwimmer = E.bHasPerson && E.Person.bSwimming && E.SeatVehicleId == 0;
+		if (!bBoat && !bSwimmer) continue;
+		const FVector2D Vel(E.Track.V.X, E.Track.V.Y);
+		const float Speed = float(Vel.Size());
+		const float Want = bBoat ? FMath::Clamp(Speed / 7.f, 0.f, 1.f) : FMath::Clamp(Speed / 0.7f, 0.f, 1.f) * 0.45f;
+		FWake* Wk = Wakes.Find(It.Key);
+		if (!Wk && Want < 0.02f) continue;
+		Seen.Add(It.Key);
+		if (!Wk)
+		{
+			Wk = &Wakes.Add(It.Key);
+			UProceduralMeshComponent* M = NewObject<UProceduralMeshComponent>(WakeHolder.Get());
+			M->SetupAttachment(WakeHolder->GetRootComponent());
+			M->SetCollisionEnabled(ECollisionEnabled::NoCollision); M->SetGenerateOverlapEvents(false); M->SetCanEverAffectNavigation(false);
+			M->SetCastShadow(false); M->bReceivesDecals = false; M->bVisibleInRayTracing = false;
+			M->BoundsScale = 4.f;   // the material lifts it by the waves (WPO) - keep it from being culled on a crest
+			M->CreateMeshSection(0, V, Tri, Nrm, Uv, TArray<FColor>(), TArray<FProcMeshTangent>(), false);
+			UMaterialInstanceDynamic* Mid = UMaterialInstanceDynamic::Create(Mat, M);
+			M->SetMaterial(0, Mid);
+			M->RegisterComponent();
+			Wk->Mesh = M; Wk->Mid = Mid;
+			Count(bBoat ? TEXT("wake: a boat") : TEXT("wake: a swimmer"));
+		}
+		UProceduralMeshComponent* M = Wk->Mesh.Get();
+		if (!M) continue;
+		Wk->Strength = Dt > 0 ? FMath::FInterpTo(Wk->Strength, Want, Dt, 1.5f) : Want;
+		const bool bShow = Wk->Strength > 0.02f && Speed > 0.05f;
+		M->SetVisibility(bShow);
+		if (!bShow) continue;
+		if (bBoat && Wk->HalfLenCm < 0)
+		{
+			FVector O, X; E.Actor->GetActorBounds(true, O, X);
+			Wk->HalfLenCm = FMath::Max(150.f, float(FMath::Max(X.X, X.Y)));
+		}
+		const FVector2D DirE = Vel / FMath::Max(Speed, 1e-3f);            // sim frame
+		const FVector DirU(DirE.X, -DirE.Y, 0);                           // Unreal axes (x, -y)
+		float H = 0, Pd = 0, F = 0;
+		if (Weather.SeaAt(FVector2D(E.Shown.P.X, E.Shown.P.Y), H, Pd, F)) Sea = { double(H), double(Pd), double(F) }; else Sea = {};
+		// the STILL level under him: a swimmer's z is HROT's surface at his point (WaveAt) - exact; ⚠ live (the foam half sunk, seen from above): a HULL's z is
+		// its float over four samples (CE-13094), not the surface at its centre - its still level is its z averaged over the waves (~6 s; the sum is zero-mean)
+		const double Point = E.Shown.P.Z - HrotWaves::Wave(Sea, HrotWaves::ShoalMetres, E.Shown.P.X, E.Shown.P.Y, SimNow);
+		if (!bBoat || Wk->StillZ == TNumericLimits<double>::Lowest()) Wk->StillZ = Point;
+		else Wk->StillZ += (E.Shown.P.Z - Wk->StillZ) * FMath::Min(1.0, double(Dt) / 6.0);
+		const double Still = Wk->StillZ;
+		const FVector At = HrotDpsMotion::ToUnreal(FVector3d(E.Shown.P.X, E.Shown.P.Y, Still), OriginCm);
+		const float Len = bBoat ? FMath::Clamp(Wk->HalfLenCm * 2.f * (1.2f + 0.25f * Speed), 600.f, 9000.f) : 350.f;
+		const float Wid = bBoat ? Len * 0.72f : 140.f;
+		// ⚠ user 2026-12-21: "the v-wake now starts at the rear of the ship, it should start on the front" - a Kelvin wedge springs from the BOW (the bow
+		// wave; the hull rides inside it); only the churn starts at the stern: the grid's apex at the bow, SternU = where the stern falls along it
+		const float HullCm = bBoat ? Wk->HalfLenCm * 1.8f : 0.f;
+		const FVector Bow = At + DirU * (bBoat ? Wk->HalfLenCm * 0.9f : -40.f);
+		const float LenAll = Len + HullCm;
+		M->SetWorldTransform(FTransform((-DirU).Rotation(), Bow, FVector(LenAll, Wid * LenAll / Len, 1.f)));
+		const FVector Stern = Bow - DirU * HullCm;
+		static double LastWakeLog = -1.0;
+		if (FPlatformTime::Seconds() - LastWakeLog > 1.0)
+		{
+			LastWakeLog = FPlatformTime::Seconds();
+			FVector O, X; E.Actor->GetActorBounds(false, O, X);
+			UE_LOG(LogHrotDpsWorld, Display, TEXT("wake: %d %s speed %.1f m/s strength %.2f len %.1f m wid %.1f m half %.1f m stern (%.0f, %.0f, %.0f) actor (%.0f, %.0f, %.0f) bounds %.0f x %.0f"),
+				It.Key, bBoat ? TEXT("boat") : TEXT("swimmer"), Speed, Wk->Strength, Len / 100, Wid / 100, Wk->HalfLenCm / 100, Stern.X, Stern.Y, Stern.Z,
+				E.Actor->GetActorLocation().X, E.Actor->GetActorLocation().Y, E.Actor->GetActorLocation().Z, X.X * 2 / 100, X.Y * 2 / 100);
+		}
+		if (UMaterialInstanceDynamic* Mid = Wk->Mid.Get()) { Mid->SetScalarParameterValue(TEXT("Strength"), Wk->Strength); Mid->SetScalarParameterValue(TEXT("SternU"), HullCm / LenAll); }
+	}
+	for (auto It = Wakes.CreateIterator(); It; ++It)   // a hull or swimmer gone (or no longer swimming): its wake goes
+		if (!Seen.Contains(It.Key())) { if (UProceduralMeshComponent* M = It.Value().Mesh.Get()) M->DestroyComponent(); It.RemoveCurrent(); }
 }
 
 void UHrotDpsWorld::TickClouds(double SimNow, float Dt)
@@ -2897,9 +3207,15 @@ void UHrotDpsWorld::Place(FEnt& E, double Real)
 		FHrotDpsPose Drawn = Pose;
 		Drawn.Q = HrotDpsMotion::WithBank(Pose.Q, E.Bank);
 		FTransform T = HrotDpsMotion::ToUnreal(Drawn, OriginCm);
+		if (E.SwimPitch != 0.f)   // U-43: tilted head-up about his own right axis (a world rotation that lifts his heading by SwimPitch)
+		{
+			const float Yaw = T.GetRotation().Rotator().Yaw;
+			T.SetRotation(FRotator(E.SwimPitch, Yaw, 0).Quaternion() * FRotator(0, Yaw, 0).Quaternion().Inverse() * T.GetRotation());
+		}
 		if (E.MeshYaw != 0) T.SetRotation(T.GetRotation() * FQuat(FVector::UpVector, FMath::DegreesToRadians(E.MeshYaw)));   // the model's own facing
 		if (E.MeshZ != 0) T.AddToTranslation(FVector(0, 0, E.MeshZ));                                                          // and its origin
 		if (E.CrossDrop != 0.f) T.AddToTranslation(FVector(0, 0, E.CrossDrop));   // U-42: a climb's body kept on HROT's ground (ApplyPerson measures it)
+		if (!E.CrossShift.IsZero()) T.AddToTranslation(E.CrossShift);             // U-46: a trench climb-out drawn at the wall (ApplyPerson)
 		if (const float* Drop = RestDropCm.Find(E.TypeId)) T.AddToTranslation(T.GetRotation().RotateVector(FVector(0, 0, *Drop)));   // a CG body: its feet
 		T.SetScale3D(A->GetActorScale3D());   // ⚠ measured (U-18e): the full transform reset a sized body (a grenade, the unknown-type box) to scale 1
 		if (E.bGun) GunOnCarrier(E, T);   // U-19h (live: the technical's gun was hidden inside the pickup): on its carrier's roof line
@@ -2990,7 +3306,7 @@ void UHrotDpsWorld::Tick(float)
 		ApplyFlight(E, float(Dt));
 		if (E.bJet || E.JetComp.IsValid() || E.bPersonBurning != E.bShownBurning || (!E.bFlamerLook && E.bHasPerson && !E.bFlamerChecked)) { ApplyFlame(E); E.bFlamerChecked = true; }
 	}
-	{ CSV_SCOPED_TIMING_STAT(HrotDps, StreamsSpots); DrawStreams(Placed); TickSpots(Placed); TickWallMarks(Placed); TickHouseFires(Placed); TickClouds(Placed, float(Dt)); TickWaves(Placed); TickOpenings(Placed); }
+	{ CSV_SCOPED_TIMING_STAT(HrotDps, StreamsSpots); DrawStreams(Placed); TickSpots(Placed); TickWallMarks(Placed); TickHouseFires(Placed); TickClouds(Placed, float(Dt)); TickWaves(Placed); TickWakes(Placed, float(Dt)); TickOpenings(Placed); }
 	TickFlyOuts(R);
 	{ CSV_SCOPED_TIMING_STAT(HrotDps, Movers); TickMovers(R); }
 	{ CSV_SCOPED_TIMING_STAT(HrotDps, Gizmos); SendGizmoView(R);   // U-18z
@@ -3433,7 +3749,10 @@ void UHrotDpsWorld::AddWallMark(FVector At, FVector N, float SizeM, double Born,
 		: Sf == HrotMark::ESurface::Wood ? FLinearColor(0.55f, 0.42f, 0.27f)
 		: FLinearColor(0.62f, 0.6f, 0.56f);   // plaster (and anything else)
 	Count(FString::Printf(TEXT("wall mark material %s"), MatName.IsEmpty() ? TEXT("(none)") : *MatName));
-	const double Cm = bGlass ? FMath::Max(SizeM * 100.0 * 3.3, 12.0) : bScorch ? FMath::Max(SizeM * 100.0 * WallMarkScale, 5.0) : FMath::Max(SizeM * 100.0 * WallChipScale, 5.0);
+	// ⚠ live 2026-12-22 (user, Štěchovice: "when firing with HEAT MP into a building i get a huge dark decal instead of a hole (maybe the hole is there just not
+	// seen because of the decal as big as the whole building wall)"): a big mark was a SOLID dark sheet in front of the wall, HROT's size × 1.4 - it covered the
+	// breach HROT cut. ⇒ a scorch is a RING (its middle open: the hole behind shows) and at most 2.5 m across
+	const double Cm = bGlass ? FMath::Max(SizeM * 100.0 * 3.3, 12.0) : bScorch ? FMath::Clamp(SizeM * 100.0 * WallMarkScale, 5.0, 250.0) : FMath::Max(SizeM * 100.0 * WallChipScale, 5.0);
 	UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(WallMarkHolder.Get());
 	C->SetMobility(EComponentMobility::Movable);
 	C->SetStaticMesh(Sheet);
@@ -3450,7 +3769,7 @@ void UHrotDpsWorld::AddWallMark(FVector At, FVector N, float SizeM, double Born,
 	C->SetWorldScale3D(FVector(Cm / 100.0, Cm / 100.0, 1.0));
 	UMaterialInstanceDynamic* Mi = UMaterialInstanceDynamic::Create(HoleMat, C);
 	Mi->SetVectorParameterValue(TEXT("Color"), bScorch ? FLinearColor(0.03f, 0.027f, 0.024f) : Fresh);
-	Mi->SetScalarParameterValue(TEXT("HoleFrac"), bScorch ? 0.f : bGlass ? 0.07f : bWood ? 0.1f : 0.2f);
+	Mi->SetScalarParameterValue(TEXT("HoleFrac"), bScorch ? 0.45f : bGlass ? 0.07f : bWood ? 0.1f : 0.2f);
 	// M_HrotHole's Style: 1 glass · 3 scorch · 4 wood (a tear and splinters along the grain) · 5 plaster over brick (plaster flaked off, red brick
 	// bared, an angular crater) · 2 other masonry - brick, concrete, stone (the angular crater of the wall's own material)
 	Mi->SetScalarParameterValue(TEXT("Style"), bScorch ? 3.f : bGlass ? 1.f : bWood ? 4.f : Sf == HrotMark::ESurface::Plaster ? 5.f : 2.f);
@@ -4079,10 +4398,13 @@ void UHrotDpsWorld::UpdateRiding(FEnt& E)
 	// a kit names only OPEN seats (an animal's saddle, a motorcycle's driver and pillion — U-17j / U-17l); a closed seat (an APC's) has
 	// none, so its man stays hidden inside. ⚠ HROT's SeatExposed is per seat RULE, not "visible": a pillion's firing seat says it, a
 	// motorcycle driver's need not — the kit's seat list decides
-	const bool bCan = Mount && Seats.IsValidIndex(Seat);
+	// U-43 (HROT CE-3737): aboard a boat from the water HROT SEATS him first and then plays OverSide up to the seat - he sits only when it ends
+	const bool bClimbingAboard = E.Person.LinkKind == HrotDpsPeople::LinkOverSide && E.Person.LinkDuration > 0;
+	const bool bSeatDrawn = Mount && Seats.IsValidIndex(Seat);
+	const bool bCan = bSeatDrawn && !bClimbingAboard;
 	// live 2026-12-11 (user's picture: "funny legs peeking out at the bottom" of the HMMWV - its RWS gunner, an EXPOSED seat): a vehicle model with no
 	// such seat cannot show him where HROT seats him - he stood at HROT's point, inside the stand-in, legs out below ⇒ drawn as inside (hidden)
-	E.bNoDrawnSeat = Mount && !bAnimal && !bCan;
+	E.bNoDrawnSeat = Mount && !bAnimal && !bSeatDrawn;   // (not bCan: a man climbing aboard has a seat - he is not hidden inside)
 	if (E.bNoDrawnSeat) E.Person.bSeatExposed = false;
 	if (E.bRiding && (!bCan || E.RidingOn.Get() != Mount || E.RidingSeat != E.SeatIndex))
 	{
@@ -4099,6 +4421,7 @@ void UHrotDpsWorld::UpdateRiding(FEnt& E)
 		E.bRiding = true; E.RidingOn = Mount; E.RidingSeat = E.SeatIndex; E.SeatPose = Seats[Seat].Pose.Get();
 		Count(FString::Printf(TEXT("rider on %s seat %d"), bAnimal ? TEXT("an animal") : TEXT("a vehicle"), Seat));
 	}
+	if (E.bRiding) E.SeatHipZ = A->GetActorLocation().Z;   // U-43: the drawn seat (over a boat's side he starts from it)
 	else if (!E.bRiding && E.SeatVehicleId != 0 && Mount && !bCan && bAnimal && !E.bNoSeatCounted)
 	{
 		E.bNoSeatCounted = true;

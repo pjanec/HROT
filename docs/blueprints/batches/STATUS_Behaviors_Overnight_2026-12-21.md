@@ -1,0 +1,191 @@
+<!--STATUS
+state: LIVE
+updated: 2026-12-21
+current-answer: the queue table; the blockers and decisions below it
+related-designs:
+  - ../../designs/modern-front/DESIGN_Drone_War_Behaviours.md — §13 drones indoors (CE-13078…13081), §4–§7 the drone behaviours
+  - ../../designs/modern-front/DESIGN_Earthworks_V_Trench.md — the trench (CE-13015 row 3)
+-->
+# STATUS — behaviors, overnight `2026-12-21`
+
+🔒 User, `2026-12-21`: *"merge lanes. enable usual hourly wake up for checking the notes and handoffs from other lanes. work autonomously
+overnight, go over these items one by one, do not stop, if you get stuck or need decision, record it and go to another item. other lanes might
+provide their own fixes and features which unlocks what you need."*
+
+## The queue
+
+| # | item | state |
+|---|---|---|
+| 1 | CE-13078 — a drone clears a house (`RoomOrder` flyer + `DroneClearBuilding`) | ✅ built — rails 600/600 (squad, drone, air attack; parallel checks), survey 57/57; mutants red |
+| 2 | CE-13079 — `ClearBuildingPlay` sends its drone first | ✅ built (same gates) |
+| 3 | CE-13080 — the indoor drone scenarios | ⚠ strike ✅ · drone-first ✅ · look: all rows but (4) (backend: flying DOWN a stair lands the drone — NOTE) · radio ✅ |
+| 4 | CE-13015 row 3 — B Team Leader upright crossing the open ground (front-trench-occupy) | 🔎 measured (below); fix after the drone items |
+| 5 | CE-13034 — what an FPV picks first | ✅ built — `DroneTargets.IsDroneCell` ×3 (post / jammer), rail `CE13034_*` |
+| 6 | CE-13032 — the FPV hunt | ✅ built — `DroneFpvHunt` (Transit · Search · Pursue/Dive via the ONE attack · Loiter · Bait), rails `CE13032_*` ×3 |
+| 7 | CE-13030 — SkyWatch | ⏸ decision (below) |
+| 8 | CE-13031 — the recon drone extended | ✅ built — `DroneRecon` Follow · Linger · Evade (known jammer) · ReturnHome at 20 %; rails `CE13031_*` ×4 |
+| 9 | CE-13033 — the bomber raid | ✅ built — `DroneBomberRaid` (still targets, drops until the rack is empty, home to re-arm), rail `CE13033_*` |
+| 10 | CE-13081 — the FPV-vs-rifles calibration | ⚠ built; band measured **0 of 5** (outside 10–40 %) — decision below |
+| 11 | CE-2597 rest — the Orbit Truck survives the UH-60's door guns | ✅ measured: the door guns HIT it (8000 → 6560 by 120 s); its authored 8000 health (10× a pickup) is why it lives — row reworded to the realism (R-3130) |
+| 12 | CE-13085 — the drone strike play (DW-20…22) — added: CE-13089 needs it | ✅ built (+ CE-13084's pure plan; the dive's aim part waits for backend's CE-13082 part 2) |
+| 13 | CE-13086 — the control model's reads (DW-23, DW-25) | ✅ built (recognition not — no decoys exist) |
+| 14 | CE-13089 — `SwarmDefendArea` + the launcher's Defend (backend's NOTE, launch platforms built) | ✅ built (`DroneLaunchSwarm` by name; the `Defend` routing — decision below) |
+
+## Blockers and decisions for the user
+
+### ⏸ CE-13030 (SkyWatch) — what makes a sky-watcher see a drone sooner?
+
+§6.2 says *"his sensor faces up; he raises the AirThreat sense for his group before anyone else hears it"*. The reporting half exists: any member's
+`AirThreat` edge is already re-published on his commander (`SquadSensing.AirThreat`). ⛔ What does NOT exist is anything that makes a WATCHER perceive
+a drone sooner. Vision has no pitch or facing to point up. The one per-observer seam is the acquisition delay (`Acquisition.ObserverFactor`, applied
+in `SensorMemoryStage.Observe`).
+
+| | lean |
+|---|---|
+| ① the sensor effect | ⭐ a new unmanaged `AirWatch` mark the man's brain writes on HIMSELF; `SensorMemoryStage` multiplies the acquisition dwell of an AIRCRAFT contact by 0.25 for a marked observer. ⚠ A perception (toolkit) change, cross-lane, and a new recorded component |
+| ② who watches | ⭐ the squad play names one man per fireteam (its `TeamLeader`'s wingman), rotated every 10 min; a man in a hole: one watches, the other rests |
+| ③ what he does | ⭐ a sub-slot (like `SkyWatch` over `CombatPosture`): stays in his post, scans (the gesture), keeps the mark on; the AirThreat edge does the reporting |
+
+⛔ Not built: ① is a perception-model choice with a recorded component, and the answer is what makes the behaviour mean anything. Without ① SkyWatch
+is cosmetic. Reply "approved" (or change ①) and it is built next.
+
+### ⏸ CE-13089 — how should a plain `Defend` order reach a drone LAUNCHER?
+
+The order's name rule (`<Class><Order>`) would need a `LandPlatformDefend` (the truck) and an `AirPlatformDefend` (the helicopter), which offers Defend
+to EVERY vehicle and aircraft in the menu; every one without a drone stock would then refuse it at run time.
+
+| option | lean |
+|---|---|
+| ⭐ keep `DroneLaunchSwarm` assigned by name (a scenario, a mission task) and route `Defend` through a `ResolutionRoutingTable` ROW for the launcher types' own class (a new class for "a type carrying `DroneStockDto`") | ⭐ only launchers get Defend; no menu noise |
+| `LandPlatformDefend` / `AirPlatformDefend` on every vehicle | ⛔ menu noise, a refusal for every vehicle without a stock |
+
+### ⏸ CE-13081 — the FPV-vs-rifles band is 0 %, not 10–40 %: which input moves it?
+
+📐 `python3 scripts/outcome-band.py "the defenders down the FPV" 0.10 0.40 front-fpv-vs-rifles-share-1,…,-5` (behaviors `16cde5b0e2`). Four Blue
+riflemen in the open; one FPV dives from 460 m on one of them, from 5 bearings. **In 0 of 5 runs did any rifleman even FIRE at it** (the
+`fire at the FPV` row is red in all five). ⛔ Per the handoff, no dodge was added.
+
+| the input | why it decides | lean |
+|---|---|---|
+| ⭐ R-4420's reach for a small arm against a drone: **20 m** | the FPV dives at ~30 m/s, so it is inside 20 m for ~0.7 s, less than a man's reaction (the acquisition delay plus the aim). ⛔ assumed, not probed | ⭐ widen a rifle's reach against a drone ATTACKING him to ~50 m (its last ~1.7 s) — the research's ~25 % small-arms success (L74) needs some chance. ⚠ R-4420 is your ruling (*"almost impossible to hit at larger distances"*) |
+| the dive's 0.4 s + 0.7 s | they set when the line is fixed, not when it is in reach | keep |
+| `AirFactor` (the hit chance on a small flyer) | moot until anyone fires | keep |
+
+Reply with the reach (or "keep 0 %") and it is re-run; the scenarios and the script are committed either way.
+
+### ⏸ CE-13053 — should a soldier switch his jammer on for a drone he only HEARS diving close?
+
+📐 `front-jammer-burst` (batch 2): he switched on at 13.75 s — the FPV had been within 25 m since 12.5 s and struck him. A fast FPV is HEARD long
+before it is identified; the approved rule (TF-6) switches on only for an IDENTIFIED attacking drone (`AirThreat.AttackingMe`), so it fires in
+the dive's last second and the jammer never saves him.
+
+| option | what it changes | lean |
+|---|---|---|
+| **A** — also ON for a heard (unknown) air contact within ~150 m that is closing | the jammer becomes a real counter to an FPV; the price is more jamming time (a recon drone heard nearby also costs emission seconds and may draw a fix) | ⭐ **lean A** — the research's "you hear it before you see it"; the burst rule (off 20 s after) keeps the cost small |
+| B — keep TF-6; make identification faster | that is CE-13030 (SkyWatch's acquisition factor, above) | only if A is rejected |
+| C — keep both as they are | the jammer works only against slow / hovering drones (a bomber) | — |
+
+Reply A / B / C. Built and committed either way: the rule as designed (TF-6) + the burst fix (switching on counts as an air contact, so the drone
+leaving his memory does not end the burst at 1.25 s).
+
+### ⏸ CE-13015 row (3) — should a man crossing the open under fire move in BOUNDS (up ≤ 4 s, down, up again)?
+
+📐 Probe (03:40, HEAD `d52276a0af`): the B Rifleman lies prone in the open until 10 s, is then given a bay 30 m away, and walks there crouched at
+~3 m/s for 10 s straight in the enemy's sight (the climb in at 20 s takes 1 s — not the exposure). The under-fire reflex (`UnderFireMoveSystem`,
+AQ96 / R-2061 / CE-2538) makes a threatened move a crouched RUSH and drops him only REACTIVELY — on a fresh near miss or hit. With no round close,
+he stays up the whole way. Row (3) ("no defender upright in an enemy's sight for 5 s") is red for exactly this; so is `-assault-under-drone` (B TL, 7 s).
+
+| option | what it changes | lean |
+|---|---|---|
+| **A** — **proactive bounds**: a threatened move in the open, in an enemy's sight, goes down after ≤ 4 s up (seeded 3–5 s), stays down 2–3 s, rises and rushes on — until he reaches cover or his destination | every threatened move in every scenario (a new phase beside the reactive drop; "I'm up, he sees me, I'm down" — the doctrine CE-2494 already cites). ⚠ slower arrivals ⇒ outcome / timing rows may move (R-3130: they never block) | ⭐ **lean A** — the realism row asks for it, and it is standard fire-and-movement |
+| B — crawl the last stretch when he is in an enemy's sight | very slow (a crawl ~0.5 m/s: 60 s for 30 m) | — |
+| C — keep as is; reword row (3) for moving men | ⛔ an upright man walking 10 s in the enemy's sight is unrealistic | — |
+
+⚠ Large blast radius (every threatened move) ⇒ not built without your nod. Reply A / B / C.
+
+### 🔎 `front-trench-occupy` — measured `2026-12-21` 22:50 (probe, behaviors HEAD `16cde5b0e2`)
+
+Rows (1)/(1b) were already red on `2026-12-20`; row (3) is now broken by `A Grenadier` at 7.75 s (was `B Team Leader`).
+
+| t | what Squad 1 does |
+|---|---|
+| 0–8 s | fired on 15–25 m SOUTH of its trench (y 75–90 vs the bays at y ~100–108), on the open ground (z 2); seven of nine go prone; ⚠ **both Grenadiers stay CROUCHED in the open for the whole minute** (row 3) |
+| 15 s | the Leader is in a bay (z 0.5); ⚠ **A Team Leader has NO behaviour from here on** (`BehaviorStartRecord` gone) |
+| 30–60 s | only 3 men in bays (Leader, A Automatic Rifleman, B Team Leader); the other 6 lie or crouch where they were fired on |
+
+📐 **Second probe (23:15) — each man's order:** only FOUR men are given a bay (objectives at z 0.5: Leader, A Team Leader, A Automatic Rifleman,
+B Team Leader); the other five get a `Here` post on the open ground where they stand (z 2). The trench is ~72 m with a bay every 2.5 m (both banks),
+so ~12+ bays lie inside the 30 m radius ⇒ ⚠ the fighting-position ask (`FindFightingPosition`, `MayClimb` already on) returns too few, or the plan
+keeps too few — not yet measured which. The A Team Leader LOSES his behaviour at ~12 s, 15 m short of his bay, and lies there. Both Grenadiers request
+CROUCHED at their open posts all the time (the riflemen beside them go prone) — the cause is not yet found (no launcher stance rule turned up).
+
+⇒ DA-108 ("fired on inside the defended area ⇒ take your posts where you stand") posts six men in the OPEN 20 m from the trench. A real squad
+under fire that near would crawl or rush into it. The two Grenadiers' constant crouch, and the Team Leader with no task, are separate defects.
+⏭ Next step: read why only 3 posts are bays, then why a Grenadier never drops. CE-13015 is still open.
+
+📐 **Third probe (23:22, with `HROT_TRACE_BEHAVIOR_NETIDS=*`) and the two fixes it led to:**
+
+| finding | cause | done |
+|---|---|---|
+| only 4 bay posts | `DefencePlan.Step` asks `FindFightingPosition` from the FIRST man; `CoverPointsGenerator` centres on the asker ⇒ a circle round a man 20 m short of the trench | ✅ fixed (`2026-12-21`): radius widened by his distance, bays kept only inside the defended area — now **5** bay posts; the other 4 men still got no post (a `Hold` "here") ⇒ 📐 the cause: an answer holds 16 points nearest the ASKER and a bay comes back once per lip ⇒ ~8 bays within ~20 m of him ⇒ ✅ fixed: the men left without a bay ask again from where they stand (≤ 3 rounds; rail `CE13015_MenLeftWithoutABay_AskAgain_FromWhereTheyStand`) |
+| both Grenadiers crouched for a minute | they reached their "hold here" spot BEFORE the first round; the under-fire drop acts on a MOVING man only, and the arrived `AdvanceAndAttack` (Stay) never asked a stance (`StanceIntent` version 1 = the spawn crouch) | ✅ fixed: an arrived, staying, non-hunting man applies the Hold's rule (`MustGoDown` ⇒ prone; R-2148 ④). Rail `CE13015_AManArrivedWhereHeStays_ThreatenedInTheOpen_LiesDown` |
+| the A Team Leader "loses his behaviour" at 11.5 s | the trace shows a plain `clear` at frame 692 — the brain tick clears a DEAD man's task the same way; ⚠ his `Health` was not read — most likely he was shot, which is not a defect | ✅ **not a defect** — probe 23:55: his `Health` is 0 from 11.53 s (`StateSince` = the clear's time): he was shot dead, and the brain tick ends a dead man's task. ⚠ Side observation: both Grenadiers carry `Health` 100/100 where every other man of the squad has 25 — the Grenadier's type body differs; not chased (no row yet) |
+
+## Scenario batch 1 — `2026-12-21` 23:14 → `2026-12-22` (built from the bay-radius fix, BEFORE the Grenadier fix and the bay rounds)
+
+| scenario | verdict |
+|---|---|
+| ua-air-attack (the reworded Orbit Truck row, CE-2597) · ua-drone-shelter · front-team-post · front-fibre-vs-jammer · front-radio-vs-jammer · front-seen-then-struck · front-drone-house-strike · front-house-drone-first · front-foxhole-vs-fpv | ✅ pass |
+| pc-defend-house · sq-defend-house · ts-three-defenders (the house defences after the bay-search change) | ✅ pass |
+| front-trench-occupy | ❌ (1) / (1b) / (3) — (3) the A Grenadier: fixed after this build (`80c71e4bcd`); (1) / (1b) the bay rounds `985fc4c069` — ⏭ batch 2 |
+| front-trench-assault-under-drone | ❌ (3) the A Grenadier — ⏭ batch 2 |
+
+## Scenario batch 2 — `2026-12-22` 00:16 (HEAD `b8228baf03`: the Grenadier fix + the bay rounds + UseJammer)
+
+| row | result | next |
+|---|---|---|
+| trench (3) "no defender upright in sight 5 s" | ⚠ no longer the Grenadiers ✅ — now the **Automatic Riflemen** (B AR at 12 s in `front-trench-occupy`, A AR at 8 s in `-assault-under-drone`): crouched at his arrived hold spot, prone only by ~30 s (probe 00:45) | ⏭ measure what sets his stance — the fire step's "stance that reaches" (an AR firing) is the suspect, not the arrived-hold rule (MustGoDown) |
+| trench (1) / (1b) "≥ 6 men in bays" | ❌ unchanged: still 4 men sent to bays (Leader, A TL, A AR, B TL); the other 5 hold "here" 25–30 m south (y 72–80), inside the order's area (620, 100) r 30 — so the extra hole-ask rounds (`985fc4c069`) did not add bays in the live run though the rail passes | 📐 measured (temporary log, 01:20): round 0 answered 16 bays, round 1 (from the A Rifleman) a FRESH answer — the search was never the cap. ✅ The cap was the PICKER: bays were spread as open cover posts (8 m / 5 m). Fixed — bays keep the 2.5 m post spacing (`DA-107 ③`). ⏭ batch 3 |
+
+**Batch 2, the rest:** ✅ front-radio-vs-jammer (after the backend merge) · sq-defend-house · tut-2-squad-house.
+❌ front-jammer-burst (2)/(3) — switched on at 13.75 s, the FPV within 25 m since 12.5 s (⏸ decision above); (4) passed only because the burst
+ended at 1.25 s — fixed (`switching on counts as an air contact`).
+❌ ts-house-defenders (1)/(2) — the SAME rows red on `2026-12-20` (pre-existing). ❌ ia-area-defend (1) "Blue East" — red on `2026-12-20` too; ⚠ NEW:
+(1) "Blue South is not within 30 m before the guard fires" (32 s). ⛔ ~~likely tonight's arrived-hold rule~~ — 📐 probe 03:55: the guard STANDS (never prone), upstairs (z 3), stuck 2.3 m from his post with a move that never completes (`PathToPoint InProgress` 10–33 s), weapon AtEase with Blue South 32 m off. None of tonight's changes reach that path (they act on bays, arrived men, the jammer). It passed on `2026-12-20` ⇒ a change since then, likely via a lane merge. ⏭ bisect `2026-12-20`…HEAD on `ia-area-defend` (one run ~4 min per step). Candidates (≈40 commits since 12-20 15:00 touch behaviour / navigation / motion): our `a653453892` (CE-2596 + CE-168 — body capabilities always the type's; the guard is TKB 2002) is the first to try; then backend's navigation commits (`9462857fb2` the V-trench climb ends 1.4 m beyond the lip · `2921f74cf3` / `aefcd83ee6` paths into water · `116379f501` rotorcraft moves).
+
+## Scenario batch 3 — `2026-12-22` 01:25 (HEAD: the bay spacing fix + the jammer burst floor; BEFORE the 01:40 lane merge)
+
+| scenario | verdict |
+|---|---|
+| front-drone-house-look | ✅ **now passes** — backend's CE-3778 / CE-3779 (stair descent, landing) |
+| pc-defend-house · sq-defend-house · ts-three-defenders | ✅ still pass |
+| front-trench-occupy (1) / (1b) | ⚠ **6 men in bays on the boards — at 113 s**, outside the row's 60 s (was: never). 📐 probe at the merged HEAD (02:20): 7 men IN the trench by 40 s, but 2 of them 0.9–1.2 m from their bay — the posture arrives within 1 m, a bay counts its occupant within 0.8 m. ✅ fixed: a move into a bay arrives within 0.5 m. Still: the A team first lies prone in the open on "hold here" spots and two of them are given bays later (they cross the open crouched — the row (3) exposure) |
+| trench (3) "no defender upright in sight 5 s" | ❌ a different man each run: B Team Leader 7 s (assault), B Rifleman 15 s (occupy) — men MOVING to the trench under fire, not holding. ⏭ the under-fire move (crouched gait in the enemy's sight) |
+| front-jammer-burst (2) / (3) / (4) | ❌ (2)/(3) the identification-timing decision above; (4) now red because the FPV KILLED him — a dead man's jammer stays on (the rule skips him). Follows from (2) |
+| ia-area-defend | ❌ as batch 2 (East pre-existing; South the prone-guard timing — ⏭ look) |
+
+## Scenario batch 4 — `2026-12-22` 02:25 (HEAD: + the 0.5 m arrival into a bay)
+
+`front-trench-occupy`: (1)/(1b) still 6 men only at 113 s; (3) the B Rifleman at 15 s. ⇒ the 0.5 m arrival did NOT move it — the men beside
+their bays (0.9–1.2 m off, `nav None`) are not stopping early: they cannot get nearer. ⛔ SUPERSEDED by the probe below — ~~suspect the navmesh at a bay~~ (the board floor's edge, the
+bay point on the boards vs the walkable polygon) — backend's area (`FightingPositions` / the V's boards, CE-13039 / VT-9). Not chased further tonight:
+⚠ R-3130 — "≥ 6 men in their fighting positions within 60 s" partly measures the occupancy MODEL (7 men are IN the trench by 40 s). Lean: hand the
+"bay point unreachable within 0.8 m" measurement to backend once confirmed; keep the arrival fix (harmless, matches the occupant radius).
+
+📐 **Probe 02:50 (arrival 0.5 confirmed on every man):** the Leader 0.9 m from his bay has NO move (`nav None`) — the posture counts him ON his post
+within min(1.5 m, the post radius 4 m) (`OffPost`, CE-2588). ✅ Fixed: a bay's post radius is 0.6 m (inside the 0.8 m occupant radius). ⏭ batch 5.
+
+## Scenario batch 5 — `2026-12-22` 03:10 (HEAD `d52276a0af`; re-run after a container restart and a full disk — 3 GB of old `.staging` copies freed)
+
+| scenario | verdict |
+|---|---|
+| **front-trench-occupy (1) / (1b)** | ✅ **PASS** — ≥ 6 men hold their bays on the boards within 60 s (was: never, then 113 s) |
+| front-trench-occupy (3) · front-trench-assault-under-drone (3) | ❌ the B Rifleman at 15 s / the B Team Leader at 7 s — men MOVING to their bay across the open under fire, crouched in the enemy's sight > 5 s. ⏭ the under-fire move (rush or crawl the last stretch), the remaining trench-row-3 item |
+| sq-defend-house · pc-defend-house | ✅ pass |
+
+## Lane merges
+
+| when (UTC) | merged | notes to behaviors |
+|---|---|---|
+| 21:05 | backend `b12d706ff6`, coordinator, unreal-ig | indoor flight built (CE-13076), the radio on the muscle (CE-13077), the grazing round (CE-3744) |
+| 22:30 | backend `8f43d649be` → CE-3770, CE-13090 | the RadioLinkSystem tick mode (the same fix as ours, taken theirs); launch platforms built — CE-13089's Defend moved to behaviors |

@@ -2875,6 +2875,7 @@ namespace Hrot.Map.Definitions.Tkb
                         Penetration = Hrot.Core.Tkb.MunitionTkbCatalog.LibraryPenetration(Hrot.Core.Tkb.MunitionTkbCatalog.Hydra70LibraryName),
                         DamagePerHit = Hrot.Core.Tkb.MunitionTkbCatalog.LibraryDamage(Hrot.Core.Tkb.MunitionTkbCatalog.Hydra70LibraryName),
                         Category = WeaponCategory.Rocket, FixedConeDeg = 8f, FireOnMove = true,
+                        BoreDownDeg = 6f,   // ⭐ CE-2597 (user: "turn the rockets pods down a bit") — the cone 2° above … 14° below the nose
                         AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_Hydra70Rocket),
                         MuzzleOffset = new System.Numerics.Vector3(0.5f, 1.8f, -0.6f),   // the left stub wing
                     });

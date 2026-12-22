@@ -41,20 +41,32 @@ namespace Hrot.AI.Behaviors.Brains
         /// how many cleared.</summary>
         public int Current, Turn, ClearedCount;
         public RoomDrillState Drill;
+        /// <summary>⭐ <c>CE-13079</c> (DW-18) — the squad's drone (packed id, 0 none) · 0 not asked, 1 looking, 2 done (or none) · 1 once seen busy
+        /// with the look · when it was sent.</summary>
+        public long Drone;
+        public byte DroneStage, DroneSeenBusy;
+        public SimInstant DroneSince;
+        /// <summary>⭐ CE-13079 — 1 once the squad has begun a room its drone reported an enemy in (the report is acted on).</summary>
+        public byte DroneReportTaken;
     }
 
     /// <summary>
     /// ⭐ <c>CE-2259</c> BC-3 (CB-59) — pure: the next room to clear — among the building's indoor rooms not yet cleared or blocked, those
     /// reached by a door, gap or stair from a cleared room (or, before any room is cleared, a door or gap from outside); the lowest storey
     /// first, then the one whose way in is nearest the squad.
+    /// ⭐ <c>CE-13078</c> (DW-15, R-4422) — ONE room walk for a squad and a drone: with <c>flyer</c> the ways are those a flyer may pass NOW
+    /// (<see cref="SurveyPortal.Flyable"/> — an open door, a gap, a stair, a paneless or broken window, a breach), so a window is a way in and
+    /// a closed door is not; the first room may be on any storey (an upper window).
     /// </summary>
     public static class RoomOrder
     {
         public const byte Unknown = 0, Cleared = 1, Blocked = 2;
 
         /// <summary>The next room and the portal it is entered by; <c>false</c> when none is left to reach.</summary>
-        public static bool Next(WorldSurveyPayload answer, int building, ReadOnlySpan<byte> states, Vector3 squad, out SurveyRoom room, out SurveyPortal way)
+        public static bool Next(WorldSurveyPayload answer, int building, ReadOnlySpan<byte> states, Vector3 squad, out SurveyRoom room, out SurveyPortal way, bool flyer = false,
+                                ReadOnlySpan<byte> prefer = default)
         {
+            bool bestPreferred = false;
             room = null!;
             way = null!;
             bool anyCleared = false;
@@ -64,7 +76,8 @@ namespace Hrot.AI.Behaviors.Brains
             foreach (var p in answer.Portals)
             {
                 if (p.Building != building) continue;
-                if (p.Kind != (byte)BuildingPortalKind.Door && p.Kind != (byte)BuildingPortalKind.Gap && p.Kind != (byte)BuildingPortalKind.Stair) continue;
+                if (flyer ? !p.Flyable
+                          : p.Kind != (byte)BuildingPortalKind.Door && p.Kind != (byte)BuildingPortalKind.Gap && p.Kind != (byte)BuildingPortalKind.Stair) continue;
                 for (int side = 0; side < 2; side++)
                 {
                     int target = side == 0 ? p.RoomA : p.RoomB, from = side == 0 ? p.RoomB : p.RoomA;
@@ -74,9 +87,11 @@ namespace Hrot.AI.Behaviors.Brains
                     var r = RoomOf(answer, building, target);
                     if (r == null || !r.Indoors || r.Corners.Length < 8) continue;
                     float d = Vector2.Distance(new Vector2(p.X, p.Y), new Vector2(squad.X, squad.Y));
-                    if (r.Level < bestLevel || (r.Level == bestLevel && d < bestDistance))
+                    // ⭐ CE-13079 (DW-18) — a room the caller PREFERS (its drone saw an enemy in it) comes before every other it may enter
+                    bool preferred = target < prefer.Length && prefer[target] != 0;
+                    if (preferred != bestPreferred ? preferred : r.Level < bestLevel || (r.Level == bestLevel && d < bestDistance))
                     {
-                        bestLevel = r.Level; bestDistance = d; room = r; way = p;
+                        bestLevel = r.Level; bestDistance = d; room = r; way = p; bestPreferred = preferred;
                     }
                 }
             }
@@ -152,6 +167,7 @@ namespace Hrot.AI.Behaviors.Brains
         public void Update(ref ClearBuildingParams p, ref SquadPlayState ws, in SquadPlayContext ctx)
         {
             AreaAlert.KeepInArea(in ctx, p.Point, ClearBuildingParams.AlertMetres);   // ⭐ CE-2371 (AQ104 D) — an enemy in the building stays known until down
+            if (p.Planned == 0 && p.Failed == 0 && DroneLooks(ref p, in ctx)) return;   // ⭐ CE-13079 — drone first, then the squad
             if (p.Planned == 0 && p.Failed == 0) { Survey(ref p, ref ws, in ctx); return; }
             if (p.Planned == 0 || p.Done != 0) return;
             byte before = p.Drill.Reported;
@@ -189,7 +205,9 @@ namespace Hrot.AI.Behaviors.Brains
         public void BeginIssue(ref ClearBuildingParams p, ref SquadPlayState ws, in SquadPlayContext ctx) { }
 
         public MemberOrder OrderFor(ref ClearBuildingParams p, ref SquadPlayState ws, in SquadPlayContext ctx, int member, byte element, Vector3 at)
-            => p.Planned == 0 || p.Current < 0
+            => p.Drone != 0 && ctx.Live(member, out var m) && m.PackedValue == (ulong)p.Drone
+                ? new MemberOrder { Kind = MemberOrderKind.Stay, RoleId = StackAndRoomEntryManeuver.RoleUnassigned }   // ⭐ CE-13079 — the drone runs its own order
+             : p.Planned == 0 || p.Current < 0
                 ? new MemberOrder { Kind = MemberOrderKind.Hold, Speed = p.Speed, RoleId = StackAndRoomEntryManeuver.RoleUnassigned }
                 : RoomDrill.OrderFor(ref p.Drill, in ctx, member, p.Speed);
 
@@ -235,6 +253,48 @@ namespace Hrot.AI.Behaviors.Brains
             ws.Reissue = 1;
         }
 
+        /// <summary>⭐ CE-13079 — how long the squad waits for its drone's look before it goes in anyway (s), and for the look to start.</summary>
+        public const float DroneLookTimeoutSeconds = 180f, DroneStartSeconds = 5f;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13079</c> (📄 Drone War §13.5, DW-18; the 225th's pattern — the drone scouts ahead, then the squad) — a squad with a drone sends it
+        /// into the building first (<c>DroneClearBuilding</c>, look only) and holds outside until the drone is done (its order finished), gone, or
+        /// <see cref="DroneLookTimeoutSeconds"/> have passed; what it saw is in the squad's picture by then (its memory merges into the pool), and
+        /// <see cref="Begin"/> takes a room it saw an enemy in first. True while the squad waits.
+        /// </summary>
+        private static bool DroneLooks(ref ClearBuildingParams p, in SquadPlayContext ctx)
+        {
+            if (p.DroneStage == 2) return false;
+            if (p.DroneStage == 0)
+            {
+                var drone = DroneOf(in ctx);
+                if (drone.IsNull) { p.DroneStage = 2; return false; }
+                p.Drone = (long)drone.PackedValue;
+                p.DroneStage = 1;
+                p.DroneSince = (SimInstant)ctx.Now;
+                var json = System.Text.Json.JsonSerializer.Serialize(new DroneClearBuildingOrder { Location = p.Point, LookOnly = true },
+                                                                     Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed);
+                CommandOrders.Assign(ctx.World, ctx.Commander, drone, BehaviorNames.DroneClearBuilding, json, newOrder: true);
+                return true;
+            }
+            var d = new Entity((ulong)p.Drone);
+            bool busy = CommandOrders.Busy(ctx.World, ctx.Commander, d);
+            if (busy) p.DroneSeenBusy = 1;
+            double waited = ctx.Now - p.DroneSince;
+            bool done = !ctx.World.IsAlive(d) || p.DroneSeenBusy != 0 && !busy || waited >= DroneLookTimeoutSeconds
+                        || p.DroneSeenBusy == 0 && waited >= DroneStartSeconds;
+            if (done) p.DroneStage = 2;
+            return !done;
+        }
+
+        /// <summary>⭐ CE-13079 — the squad's drone: a live member that flies (<c>Locomotions.IsAircraft</c>).</summary>
+        private static Entity DroneOf(in SquadPlayContext ctx)
+        {
+            for (int i = 0; i < ctx.Roster.Count; i++)
+                if (ctx.Live(i, out var m) && Fdp.Toolkit.Motion.Locomotions.IsAircraft(ctx.World, m)) return m;
+            return Entity.Null;
+        }
+
         /// <summary>The room in hand is finished: its state.</summary>
         private static unsafe void Finish(ref ClearBuildingParams p, byte state)
         {
@@ -260,14 +320,32 @@ namespace Hrot.AI.Behaviors.Brains
         private static unsafe bool Begin(ref ClearBuildingParams p, in SquadPlayContext ctx, WorldSurveyPayload answer)
         {
             Reopen(ref p, in ctx, answer);   // ⭐ CE-2261 (CB-74)
+            // ⭐ CE-13079 — the first room: one the squad's picture holds an enemy in (its drone's look) comes first; ⭐ with a drone, its report
+            //   stands until the squad has entered a room it reported (📐 front-house-drone-first: the enemy upstairs, the stair room is always the
+            //   first one entered — dropped after it, the report sent the men into the west room first)
+            Span<byte> prefer = stackalloc byte[ClearBuildingParams.MaxRooms];
+            if (p.ClearedCount == 0 || p.Drone != 0 && p.DroneReportTaken == 0) Known(answer, p.Building, in ctx, prefer);
             fixed (byte* rooms = p.Rooms)
             {
                 if (!RoomOrder.Next(answer, p.Building, new ReadOnlySpan<byte>(rooms, ClearBuildingParams.MaxRooms), RoomDrill.SquadCentre(in ctx),
-                                    out var room, out var way)) return false;
+                                    out var room, out var way, prefer: prefer)) return false;
+                if (room.Index >= 0 && room.Index < prefer.Length && prefer[room.Index] != 0) p.DroneReportTaken = 1;
                 p.Current = room.Index;
                 RoomDrill.Begin(ref p.Drill, in ctx, room, way, p.Turn, RoomDrill.StackRoom(answer, room, way));
                 RoomDrill.Arm(ref p.Drill, p.Intensity, p.Suspected != 0);   // ⭐ CE-2260 (CB-65)
                 return true;
+            }
+        }
+
+        /// <summary>⭐ CE-13079 — per room of the building: 1 when the squad's picture knows a hostile in it (<see cref="RoomSuspicion"/>).</summary>
+        private static void Known(WorldSurveyPayload answer, int building, in SquadPlayContext ctx, Span<byte> into)
+        {
+            Span<float> corners = stackalloc float[8];
+            foreach (var r in answer.Rooms)
+            {
+                if (r.Building != building || r.Index < 0 || r.Index >= into.Length || r.Corners.Length < 8) continue;
+                for (int c = 0; c < 8; c++) corners[c] = r.Corners[c];
+                if (RoomSuspicion.Of(ctx.World, ctx.Commander, corners, r.FloorZ, false, false).HostileKnown) into[r.Index] = 1;
             }
         }
 

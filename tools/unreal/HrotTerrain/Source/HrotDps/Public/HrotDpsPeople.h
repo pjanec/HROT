@@ -51,8 +51,10 @@ namespace HrotDpsPeople
 		FVector3d LinkFrom = FVector3d::ZeroVector, LinkTo = FVector3d::ZeroVector;
 		double LinkStart = 0;
 		float LinkDuration = 0;
+		// U-43 (DD-045 §10): HROT's StanceStatus.Swimming - deeper than 1.2 m; his position is his HEAD on the water's surface
+		bool bSwimming = false;
 	};
-	inline constexpr uint8 LinkClimb = 2, LinkLadder = 5;
+	inline constexpr uint8 LinkClimb = 2, LinkLadder = 5, LinkOverSide = 8;
 
 	struct FLook
 	{
@@ -67,6 +69,7 @@ namespace HrotDpsPeople
 		uint8 Stance = Standing; // the stance drawn (the transition's target once it has begun)
 		bool bTransition = false;// inside a stated stance transition
 		double TransitionLeft = 0; // its seconds still to run
+		bool bSwimming = false;  // U-43: in the water - his head at the entity's z (the body hangs below)
 		bool bCrossing = false;  // U-42: on a ladder / over a lip — CrossProgress 0..1 of HROT's crossing
 		float CrossProgress = 0;
 	};

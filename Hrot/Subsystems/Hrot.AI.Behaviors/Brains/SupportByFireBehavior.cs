@@ -98,6 +98,7 @@ namespace Hrot.AI.Behaviors.Brains
             for (int i = 0; i < Count; i++) if (Live(i)) return CommandPictureOps.Subordinate(_world, _squad, i);
             return Entity.Null;
         }
+        public Entity Member(int i) => Live(i) ? CommandPictureOps.Subordinate(_world, _squad, i) : Entity.Null;
         public ProficiencyTier MedianTier()
         {
             Span<Entity> men = stackalloc Entity[DefencePosts.Capacity];

@@ -245,6 +245,10 @@ namespace Fdp.Toolkit.Navigation
 
         /// <summary>3-D volumetric pathfinding for aerial/sub-surface agents via <c>IVolumetricPathProvider</c>.</summary>
         Volumetric = 4,
+
+        /// <summary>⭐ <c>CE-13078</c> — a flyer INSIDE buildings: the MoveTo executor writes <see cref="NavigationMode.FlyIndoors"/> (CE-13076: room to room
+        /// through open ways, the motion node plans it) and never sends this value on.</summary>
+        FlyerIndoors = 5,
     }
 
     /// <summary>

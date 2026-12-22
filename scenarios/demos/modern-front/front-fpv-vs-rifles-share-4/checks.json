@@ -1,0 +1,19 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 CE-13081 (DW-13). Every row is an OUTCOME row: read together over the 5 variants by scripts/outcome-band.py (R-3130 \u2014 never a blocker on its own).",
+ "runFor": 40,
+ "golden": false,
+ "expect": [
+  {
+   "name": "(outcome) the defenders fire at the FPV",
+   "on": "shot",
+   "by": "*Blue Rifleman",
+   "at": "Drone"
+  },
+  {
+   "name": "(outcome) the defenders down the FPV (a round hits it)",
+   "on": "shot",
+   "by": "*Blue Rifleman",
+   "hit": "Drone"
+  }
+ ]
+}
