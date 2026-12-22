@@ -7,6 +7,7 @@ stale-below: nothing
 known-rot: none
 known-conflict: ../underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md §7.5 makes a frame's ramp a DOOR (C5) and DESIGN_Water_And_Boats.md NV-11 / R-4426 a "door + a ramp link"; this design makes the ramp a piece driven by the vehicle's OPENING (§3 H-7) — resolved here once the user approves, then both are marked
 related-designs:
+  - DESIGN_Fighting_Aboard.md — the SCENARIOS of fighting aboard: a moving-bus firefight (B5), a gunboat's deck, manning its guns, a boat duel
   - DESIGN_Water_And_Boats.md — OWNS the boats (motion, floating, swimming, the landing craft's role NV-11, CE-13097 W5); this design is HOW its landing craft carries men and a jeep on a deck
   - ../underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md — §7 OWNS the frame machinery this reuses (FramedBuilding, FramePieces, FramePoses, Aboard, CarrySystem; C1–C4 built); this design adds what a frame needs when its carrier is a VEHICLE
   - ../../DESIGN_Entity_Interactions.md — §7 OWNS seats (IsEmbarkedTag, PassengerExposure); "rides with" is widened here to men standing aboard (§3 H-2)

@@ -1,0 +1,218 @@
+<!--STATUS
+state: LIVE
+updated: 2026-12-22
+build-state: DESIGN — FA-1…FA-12 leans for the user; the bus half waits on DECISIONS_Backend CE-3756 (the seat capacity, lean A)
+current-answer: the whole file — §2 what exists and what is missing · §3 decisions · §4 classes · §5 sequences · §6 who runs what · §7 the boat duel · §8 scenarios (regression set) · §9 tasks
+stale-below: nothing
+known-rot: none
+known-conflict: none
+related-designs:
+  - DESIGN_Vehicles_With_Decks.md — OWNS a vehicle's deck / saloon (D-1…D-5), the merged shell (§5f, CE-3750), windows and holes (CE-3754 / CE-3755), seats at their places and stand / sit (CE-3758 / CE-3759), the planned bus scenarios this design extends
+  - ../underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md — §7 OWNS moving buildings: the frame, `Aboard`, the carry, walking inside and the per-template navmesh (§7.4b, `pathsAboard`)
+  - DESIGN_Water_And_Boats.md — the boat types (§9a: the Swift's two gun stations), the naval motion (§9b), swimming (§9c)
+  - DESIGN_Small_Boat_Raids.md — SR-10 / SR-11 (the firing pass, afloat under fire) and the Assault RHIB (SR-2) — the enemy boat here
+  - ../../DESIGN_Peek_And_Fire.md — §10.7 cover; Moving Rooms §7.12 "cover inside a moving platform is a last resort" (on a boat at sea there is no other)
+-->
+# Fighting aboard — a moving bus and a gunboat's deck: board, ride, walk, man the guns, fire out, get hit, and a boat duel
+
+🔒 **User, `2026-12-22`:** *"do we have some scenarios using those moving buildings? like a city bus with indoor building, with the walls/floor/roof and
+windows merged with bus hull, and with doors, to demonstrate the soldiers can get on a bus and ride there and shoot from inside and get hit from outside
+all that on a moving bus?"* · *"pls write a design for such a scenarios. i will also need similar scenario for people moving on board of a ship - like the
+gun boat with two machine guns we already have as a model in unreal; i would like few soldiers to be moving on the ship (the ship having its own navmesh
+so the people can navigate) - a pretty simple movable building that allows the people walking on the top board; pls find what is missing for that; being
+able to take the gunner seats and fire from the board machine guns (2 independent ones) as well as walking on the board and firing their own weapons to an
+enemy ship/speed boat with machine guns; also some boat maneuvering behavior for such a ship duel"*
+
+## 1. INVENTORY *(queries run `2026-12-22`)*
+
+| query | found |
+|---|---|
+| `ls assets/buildings` (frame templates) | `lcm-well` (attached to the LCM), `c130-hold` (the C-130), `frame-platform` (rails), **`bus-saloon`** and `box-truck-cargo` (drafted, attached to NOTHING — CE-3756 waits on the seat decision) · ⛔ **no Swift / gunboat deck** |
+| grep `DeckLayoutDto` in the catalogue | only the C-130 (`NedTkbCatalog.cs:2145`) and the LCM (`:2519`) |
+| the Swift (`NedTkbCatalog.cs:2428-2456`) | a carrier: seat 0 driver, seat 1 the tub gunner (standing, 3.82 m up), seat 2 the aft gunner (facing aft); seat 3 the tub's .50 station (operated by 1, yaw ±150° from the bow), seat 4 the aft .50 (operated by 2, 30°…330°) — ✅ **two independent gun stations, each its own gunner**; no troop seats, no deck |
+| moving-building readers (Moving Rooms §7.1b) | ✅ sight and fire tested against each frame in its own axes; ✅ `Aboard` set by the rider's own step (§7.2b); ✅ the carry (§7.3a) |
+| the navmesh per template (§7.4b) | ✅ BUILT: a template that opts in (`pathsAboard: true`) gets its own mesh; men only; paths re-posed each tick. ⏳ not yet proven end to end: a man WALKING a path while the frame turns |
+| scenarios | ✅ `nv-well-firefight` PASS (men standing in a MOORED LCM fire out, the enemy fires in) · `nv-deck-ride` (standing men ride a moving LCM) · `nv-boat-under-fire` (hull hits count on the craft) · ⛔ **no bus scenario exists**; the planned ones (Vehicles_With_Decks §5: `bus-ride`, `bus-window-shot`, `bus-stand-and-sit`, `bus-under-fire`) are unbuilt |
+| a seat taken from standing (CE-3759 stand / sit) | ⛔ planned (backend), not built |
+| a man taking an empty gunner seat (grep `ReplaceGunner`, `ManTheGun`, `TakeOverStation`) | ⛔ none |
+| a boat-against-boat fighting behaviour | ⛔ none (Small_Boat_Raids SR-10 / SR-11 are boat-against-SHORE, planned) |
+| boat paths | ✅ terrain's CE-13126…CE-13130 (the `nav-*` scenarios pass) |
+| an armed enemy boat | the Swift itself; the Assault RHIB (bow MG, CE-13118) planned, not built |
+
+## 2. What exists and what is missing
+
+| the user's need | today | missing |
+|---|---|---|
+| **bus**: the interior merged with the hull, windows, doors | the `bus-saloon` template drafted (floor 0.35 m, windows both sides, two kerb-side doors, every piece merged) | ⚠ attaching it to the bus (CE-3756) — **blocked on the seat decision** (DECISIONS_Backend CE-3756, lean A: capacity 12 → 32); windows (CE-3754), holes (CE-3755), doors as openings (CE-3757), seats at their places (CE-3758), stand / sit (CE-3759) |
+| board, ride, fire out, get hit **while moving** | proven only on a MOORED craft (`nv-well-firefight`) | a scenario on a moving vehicle; the passengers' reaction (CE-3761, behaviors) |
+| **gunboat**: soldiers walk the top deck, on its own navmesh | the deck rules and the per-template navmesh exist (frames, `Aboard`, `pathsAboard`) | ⛔ **a `swift-deck` template** + `DeckLayoutDto` on the Swift (the deck, side decks, the aft deck, the pilot house as a solid with a door, low gunwales; merged — the model draws them) |
+| take the gunner seats, two independent MGs | ✅ the two stations exist, each operated by its seat | ⛔ **a man on deck taking an EMPTY gunner seat** (stand / sit CE-3759 for a gunner seat) + ⛔ **the behaviour** that sends him (the gunner is down, or "man the guns") |
+| walk the deck and fire own weapons at an enemy boat | firing from a frame is proven (moored) | ⚠ measure: a rider's own aim while the deck moves (his world velocity is the boat's — the moving-shooter penalty should apply, as realistic); a moving boat as the target (lead) |
+| a boat duel | boat motion and paths ✅ | ⛔ **a boat-versus-boat fighting behaviour** (§7) and an enemy armed boat (the RHIB, or a second Swift) |
+
+## 3. Decisions *(⭐ coordinator leans, for the user)*
+
+| # | decision | why | rejected |
+|---|---|---|---|
+| **FA-1** | the **bus** keeps its planned design (Vehicles_With_Decks D-1…D-5) — this design adds ONE scenario on a MOVING bus and its rows (§8 B5) | everything else is already designed | a second bus design |
+| **FA-2** | ⭐ the bus waits on **CE-3756 decided A** (the seat list 12 → 32 — wire + recording, the F4 precedent) | backend's lean; a bus of standing soldiers is unrealistic; a second seat list breaks ruling 9 | B (12 seated, the rest stand) · C (two seat lists) |
+| **FA-3** | a **`swift-deck` template** — ⭐ deliberately SIMPLE: the foredeck, two side decks, the aft deck as walkables; the pilot house a solid box with one door; gunwales 0.6 m; the tub reached only by its gunner seat (no ladder link); every piece merged (the IG's model draws it); `pathsAboard: true` | the user: "a pretty simple movable building that allows the people walking on the top board" | modelling the cabin interior · a ladder to the tub |
+| **FA-4** | the Swift carries **up to 6 riders standing** (`Aboard`, no seats needed — CE-3748's riding rule) besides its crew of 3 | riders on a deck stand; no seat-capacity change | troop seats on a patrol boat |
+| **FA-5** | ⭐ **taking a gun seat = CE-3759's "sit down" applied to a GUNNER seat whose occupant is gone**: a man aboard walks to the seat's place on the deck and takes it; the station's `OperatedBy` then works as today | one seat mechanism (ruling 9) | a special "gun takeover" teleport |
+| **FA-6** | ⭐ **the behaviour `ManTheGuns`** (behaviors): a unit aboard a vehicle whose gunner seat is EMPTY (gunner down, or none at the start) sends its nearest able man to it; also an explicit order "man the guns" | the drill every crew has (the next man takes the gun) | only scripted seat assignments |
+| **FA-7** | the **two MGs fight independently**: each gunner picks his own target inside his mount's arc (the existing per-station targeting); one target bearing ahead and one astern ⇒ each gun takes its own | the mounts' arcs already differ (§9a) | one fire controller for both |
+| **FA-8** | **riders on deck fire their own weapons** as men in the open: their perception and fire are their own; their shots pay the moving-shooter penalty from the boat's speed; behind the gunwale crouched or prone they are covered (the deck is their only cover — Moving Rooms §7.12's last resort applies at sea by definition) | realism; no new fire rule | a "passenger fire" special case |
+| **FA-9** | ⭐ **a boat duel behaviour** — §7 | doctrine of small-craft surface action | — |
+| **FA-10** | the enemy boat: ⭐ **a second Swift** for v1 (it exists, two MGs), the Assault RHIB (CE-13118) when built | no wait on another type | waiting for the RHIB |
+| **FA-11** | **a man hit or blown off the deck** goes into the water and SWIMS (NV-1, built) — no new rule | built | — |
+| **FA-12** | the scenarios are written FIRST (R-4277), and the deck-walk scenario proves §7.4b's open item (a man walking a path while the frame turns) | the per-template navmesh's ⏳ | — |
+
+## 4. Classes
+
+```mermaid
+classDiagram
+  class Swift { <<existing type>> seats 0 driver, 1 and 2 gunners, stations 3 and 4 the MGs }
+  class SwiftDeck { <<NEW template swift-deck>> decks, pilot house, gunwales, merged, pathsAboard }
+  class DeckLayoutDto { <<existing>> attaches a template to a type }
+  class FramedBuilding { <<existing>> the deck on the moving boat }
+  class Aboard { <<existing>> riders on the deck }
+  class FrameNavmesh { <<existing 7.4b>> the deck's own mesh }
+  class SitDown { <<CE-3759 planned>> a free seat taken from standing }
+  class ManTheGuns { <<NEW behaviour>> an empty gunner seat gets the nearest man }
+  class StationTargeting { <<existing>> each gun station its own target in its arc }
+  class BoatDuel { <<NEW behaviour>> range band, beam on, jink, disengage }
+  class NavalMotionModel { <<existing>> + paths }
+  class BusSaloon { <<drafted template>> attached by CE-3756 }
+  class PassengerReaction { <<CE-3761 behaviors>> drop, break for the door, board through a door }
+  Swift --> DeckLayoutDto
+  DeckLayoutDto --> SwiftDeck
+  Swift --> FramedBuilding
+  FramedBuilding --> FrameNavmesh
+  Aboard --> FramedBuilding
+  ManTheGuns --> SitDown
+  ManTheGuns --> FrameNavmesh : walks to the seat
+  SitDown --> Swift : a gunner seat
+  Swift --> StationTargeting
+  BoatDuel --> NavalMotionModel
+  BoatDuel ..> StationTargeting : keeps both arcs bearing
+  BusSaloon ..> DeckLayoutDto : the bus type
+  PassengerReaction --> Aboard
+```
+
+*What the picture shows that prose hid:* the gunboat needs one template, one seat step (already planned for the bus) and two behaviours; the guns, the
+deck rules, the deck's navmesh, the hull hits and swimming all exist. The bus and the boat share every new piece except the duel.
+
+## 5. Sequences
+
+### 5a. A gunner falls, a man on deck takes the gun
+
+```mermaid
+sequenceDiagram
+  participant G as aft gunner - seat 2
+  participant U as the boat's unit - ManTheGuns
+  participant M as a rider on deck
+  participant N as the deck navmesh
+  participant S as seat 2 - SitDown
+  G-->>U: down - seat 2 empty
+  U->>M: nearest able man - take the aft gun
+  M->>N: path to seat 2's place, on the moving deck
+  M->>S: sit down - a free gunner seat
+  S-->>M: seated - he operates station 4
+  M->>M: picks his own target in 30 to 330 deg
+```
+
+### 5b. The duel
+
+```mermaid
+sequenceDiagram
+  participant A as Swift A - BoatDuel
+  participant B as enemy boat
+  participant G as A's two gunners
+  participant R as A's riders on deck
+  A->>A: enemy seen at 1400 m - close to the band 600 to 900 m
+  A->>A: turn beam-on - both arcs bear
+  G->>B: both guns fire, each its own target
+  R->>B: rifles from the deck, crouched behind the gunwale
+  B-->>A: rounds hit A
+  A->>A: jink - change course and speed every 20 to 40 s
+  A->>A: enemy disabled - close to 300 m to finish
+  A->>A: or own damage high - turn away at full speed, aft gun covering
+```
+
+## 6. Who runs what
+
+```mermaid
+graph TD
+  subgraph CGF["CGF brain node"]
+    BD["BoatDuel - the boat's driver brain"]
+    MG["ManTheGuns - the boat's unit"]
+    GN["gunners: station targeting"]
+    RD["riders: their own perception and fire"]
+  end
+  subgraph SIM["SimHost"]
+    NM["NavalMotionModel + paths"]
+    CR["the carry + the deck navmesh walk"]
+    ST["seats and stations"]
+  end
+  BD --> NM
+  MG --> CR
+  MG --> ST
+  GN --> ST
+  RD --> CR
+```
+
+*Caption:* nothing new is scheduled — the two behaviours run in the existing brains; the deck walk, the seats and the boat's motion are the existing
+SimHost systems.
+
+## 7. The boat duel — how small craft fight each other *(FA-9; ⭐ lean, doctrine of small-craft surface action)*
+
+| rule | what the boat does | why |
+|---|---|---|
+| **range band** | close to, and hold, the band where its guns are effective and the enemy's no better: for two .50-armed boats ~600–900 m | inside ~300 m everyone hits everyone; beyond ~1200 m a .50 from a moving boat hits nothing |
+| **beam on** | steer so the enemy stays where BOTH mounts bear — for the Swift the beam (90° ± 60° off the bow: the tub ±150° from the bow, the aft gun 30°–330°); a type's arcs decide its own best bearing | bring every gun to bear (the "broadside") |
+| **never stop, jink** | keep at least half speed; under fire change course 20–40° and speed every 20–40 s (seeded per boat) | a moving, turning boat is a hard target |
+| **use the enemy's blind arc** | against a boat whose gun bears only forward (the RHIB's bow MG), stay on its quarter (abaft its beam) | its gun cannot bear there |
+| **finish** | the enemy stopped or silent for 15 s ⇒ close to ~300 m and keep firing until it is destroyed or surrenders | — |
+| **disengage** | own health < 40 % or both guns out of ammunition or unmanned ⇒ turn away at full speed, the aft gun covering, open the range past 1500 m | survive |
+| **with riders** | riders crouch behind the gunwale; they fire when the boat is beam-on (the mounts' arcs, not the pilot house, between them and the enemy) | the deck is their only cover |
+
+Muscle side: nothing new — the behaviour issues move points (the naval paths) and speeds; the turns, the speed limits and the hull's turning circle are
+`NavalMotionModel`'s. ⚠ Outcome rows (who wins) are bands, never blocking (R-3130); the realism rows (never stopped under fire, beam-on share) are strict.
+
+## 8. Scenarios — the regression set *(R = realism, strict; F = feature; O = outcome band; ⚠ = a cue to add — Moving Rooms CE-3612's frame cue among them)*
+
+### 8a. The bus *(`scenarios/demos/vehicles/bus-*`; the four of Vehicles_With_Decks §5 + one)*
+
+| # | scenario | pass conditions |
+|---|---|---|
+| B1 | `bus-ride` (planned) | 20 seated + 6 standing ride 1 km: F all `near` the bus at the end · R `never` a standing man more than 3 m from the bus |
+| B2 | `bus-window-shot` (planned) | a rifleman fires at a parked bus: F a pane shattered (⚠ a pane cue) before 30 s |
+| B3 | `bus-stand-and-sit` (planned) | 4 seated men stand, walk out of the door and away: F all `near` a point 10 m off before 60 s · R `never` through a wall (⚠ the frame-solid cue) |
+| B4 | `bus-under-fire` (planned, behaviors' reaction rows) | the passengers react: drop to the floor, break for the door |
+| **B5** | ⭐ **`bus-firefight-moving`** (NEW) — a Blue squad waits at a stop; the bus pulls in, the squad boards through the doors, the bus drives off at 10 m/s; a Red team ambushes from the roadside 150 m on | F every Blue man boards (`embark` / ⚠ `aboard`) before the bus leaves · R `never` a man passes a wall (only the doors) · F Blue men fire (`shot`) while the bus moves > 5 m/s · F a Red round hits the bus (its `Health` falls) while it moves · F a pane shattered · F a Blue man hit through a window (the round crossed a pane, not the hull) · R `never` a Blue man outside the bus while it moves · O the bus drives through or stops — a band |
+
+### 8b. The gunboat *(`scenarios/demos/naval/gb-*`, the `coast` terrain)*
+
+| # | scenario | pass conditions |
+|---|---|---|
+| **G1** | `gb-deck-walk` — a Swift at 8 m/s turning 90°; three riders walk from the foredeck to the aft deck | F all three `near` the aft-deck point in the frame (⚠ CE-3612's frame cue) before 40 s · R `never` off the deck (z under the deck or in the water) · R `never` through the pilot house |
+| **G2** | `gb-man-the-guns` — a Swift with its two gunner seats EMPTY and four riders on deck, an enemy boat 800 m off | F both gunner seats occupied before 20 s · F station 3 and station 4 each fire (`shot` by each gun) before 40 s · R `never` a seat taken by a man who did not walk there (he is `near` the seat's place first) |
+| **G3** | `gb-gunner-down` — the aft gunner is killed mid-fight | F the aft seat re-manned within 15 s · F the aft gun fires again |
+| **G4** | `gb-two-guns-two-targets` — enemy boats ahead-left and astern-right | F the tub gun fires at the one ahead and the aft gun at the one astern (each `shot` toward its own target) — the guns independent |
+| **G5** | `gb-deck-rifles` — a Swift at 8 m/s, four riders on deck, an enemy boat 500 m abeam | F the riders fire (`shot` by each) · R `never` a round from a rider into his own boat (the pilot house) · R riders crouched or prone while under fire |
+| **G6** | `gb-duel` — two Swifts, one Blue, one Red, 2 km apart, both with riders | R `never` a boat stopped more than 10 s while under fire · F beam-on (both guns bearing) for ≥ 50 % of the time in the band · R `never` closer than 150 m unless the enemy is disabled · F the boat at < 40 % health turns away · O the winner and the time — a band over 5 seeds |
+| **G7** | `gb-duel-vs-rhib` *(when CE-13118 exists)* — a Swift against an armed RHIB | F the Swift holds the RHIB's quarter (abaft its beam) ≥ 50 % of the time · the G6 realism rows |
+| **G8** | `gb-man-overboard` — a rider is hit on the side deck | F he is in the water (`Swim`) · F he swims to the nearest bank or is recovered (later) |
+
+## 9. Tasks *(filed when the user approves; ⭐ the scenarios FIRST)*
+
+| id | what | done when | lean lane |
+|---|---|---|---|
+| T1 | ⭐ FIRST: the §8 scenarios (B5, G1–G8) and their cues (frame-relative `near`, `aboard`, a pane, the frame solid) | committed, red for the right reason | the lane that builds the behaviours below |
+| T2 | the decision CE-3756 (A), then the bus attached (CE-3756), its windows (CE-3754), doors (CE-3757), seats (CE-3758), stand / sit (CE-3759) | B1–B3 pass | backend (planned there) — ⚠ busy |
+| T3 | `swift-deck` template + `DeckLayoutDto` on the Swift (FA-3, FA-4) | G1 passes; the IG's layout shows the deck merged | the lane that built the LCM well's deck (backend) or terrain |
+| T4 | FA-5: sit down on a free GUNNER seat (CE-3759 extended to gunner seats) | a rail: a man aboard takes an empty gunner seat; its station fires | with T2's CE-3759 |
+| T5 | FA-6 `ManTheGuns` | G2, G3 pass | behaviors |
+| T6 | FA-7 / FA-8: measure the independent targeting and the riders' fire from a moving deck (fix what the measurement shows) | G4, G5 pass | behaviors |
+| T7 | FA-9 `BoatDuel` | G6 passes (G7 with the RHIB) | behaviors |
+| T8 | the passengers' reaction (CE-3761) | B4, B5 pass | behaviors |
