@@ -3672,7 +3672,9 @@ public sealed class Map3DTests
         // The size box's bottom is where the tyres touch: the drawing and the landing agree on the ground line.
         float lowestTyre = g.GroundContacts.Min(c => c.Z);
         Assert.InRange(g.BodyCentreZ - g.Height / 2f - lowestTyre, -0.05f, 0.05f);
-        Assert.InRange(BodyGeometry.RestingHeight(g), 1f, 4f);
+        // ⭐ CE-12040 — the C-130H is fitted to unreal-ig's model: its centre of gravity is 4.4 m above the ground parked.
+        if (type == TkbEntityTypes.Cargo_C130) Assert.Equal(4.4f, BodyGeometry.RestingHeight(g), 2);
+        else Assert.InRange(BodyGeometry.RestingHeight(g), 1f, 4f);
 
         // ⭐ The map sizes the kit from the geometry, not the family default.
         var look = EntityBodyLayer3D.Resolve(t);

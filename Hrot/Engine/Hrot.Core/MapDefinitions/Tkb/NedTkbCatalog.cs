@@ -2095,13 +2095,14 @@ namespace Hrot.Map.Definitions.Tkb
                 new Fdp.Toolkit.Tkb.Domain.BodyGeometryDto
                 {
                     ReferencePoint = Fdp.Toolkit.Tkb.Domain.ReferencePointKind.CentreOfGravity,
-                    Length = 29.79f, Width = 40.41f, Height = 11.66f,
-                    BodyCentreX = 1.50f, BodyCentreZ = 2.83f,          // box bottom = the tyres (−3.00)
+                    Length = 29.79f, Width = 40.41f, Height = 12.4f,
+                    BodyCentreX = -1.5f, BodyCentreZ = 1.8f,           // box bottom = the tyres (−4.4); the box is −4.4 … +8.0 (z 1.8 ± 6.2)
+                    // ⭐ CE-12040 — fitted to unreal-ig's 3-D model (NOTE_UnrealIg_To_Backend_C130_Match_Our_Model.md); the origin (CG) is 4.4 m above the ground parked
                     GroundContacts =
                     {
-                        Wheel("nose",        9.4f,  0f,    -3.00f, 0.50f, 1.6f, retractable: true),
-                        Wheel("main left",  -0.3f,  2.18f, -3.00f, 0.60f, 1.2f, retractable: true),
-                        Wheel("main right", -0.3f, -2.18f, -3.00f, 0.60f, 1.2f, retractable: true),
+                        Wheel("nose",        9.8f,  0f,    -4.4f, 0.50f, 1.6f, retractable: true),
+                        Wheel("main left",  -0.6f,  2.15f, -4.4f, 0.65f, 1.2f, retractable: true),
+                        Wheel("main right", -0.6f, -2.15f, -4.4f, 0.65f, 1.2f, retractable: true),
                     },
                 });
             DefineFpvDrone(builder);   // ⭐ M7
@@ -2143,13 +2144,13 @@ namespace Hrot.Map.Definitions.Tkb
             // ⭐ CE-3621 (Buried_And_Moving E3) — the C-130H's HOLD and FLIGHT DECK are a moving building (assets/buildings/c130-hold.building.json): men walk its
             //   decks (paths aboard, E2); its closed hull hides its riders, not the aircraft (CE-3786)
             tkbDb.GetByType(TkbEntityTypes.Cargo_C130)!.AddDescriptor(new Fdp.Toolkit.Terrain.DeckLayoutDto { Template = "c130-hold" });
-            // ⭐ CE-3785 — its REAR RAMP has a SHAPE (the CargoPlane class's opening 1, "ramp_rear", overridden by id): hinged at the hold floor's aft edge (−6.2, 0, −1.6 —
-            //   the layout's frameZ), 3.0 m long and 3.2 wide, opening AFT (facing 180°) and turning down until its lip meets the ground (C-5; ⚠ design: a parked C-130H's
-            //   floor is ~1 m up, so the ramp lies at ~20° to the ground). Up it closes the hold's open rear; down men walk off it (the LCM's bow ramp, CE-3749)
+            // ⭐ CE-3785 — its REAR RAMP has a SHAPE (the CargoPlane class's opening 1, "ramp_rear", overridden by id): hinged at the hold floor's aft edge (−9.0, 0, −3.25 —
+            //   the layout's frameZ), 3.0 m long and 3.2 wide, opening AFT (facing 180°) and turning down until its lip meets the ground (C-5; ⚠ design: the floor is 1.15 m above
+            //   the ground (CE-12040, unreal-ig's model), so the lowered ramp lies at ~22° to the ground). Up it closes the hold's open rear; down men walk off it (the LCM's bow ramp, CE-3749)
             tkbDb.GetByType(TkbEntityTypes.Cargo_C130)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.VehicleOpeningsDto
             {
                 Openings = { new Fdp.Toolkit.Tkb.Domain.OpeningDto { Id = 1, Kind = Fdp.Toolkit.Tkb.Domain.OpeningKind.Ramp, Roles = { Fdp.Toolkit.Behavior.Components.SeatRole.Passenger }, OpenSeconds = 8f, Socket = "ramp_rear",
-                    HingeX = -6.2f, HingeY = 0f, HingeZ = -1.6f, LengthM = 3.0f, WidthM = 3.2f, DownDegrees = 120f, FacingDegrees = 180f } },
+                    HingeX = -9.0f, HingeY = 0f, HingeZ = -3.25f, LengthM = 3.0f, WidthM = 3.2f, DownDegrees = 120f, FacingDegrees = 180f } },
             });
             DroneLauncher(tkbDb, TkbEntityTypes.Truck_DroneLauncher, fpvs: 6);      // ⭐ CE-13090 (DW-31)
             DroneLauncher(tkbDb, TkbEntityTypes.Heli_UH60_DroneCarrier, fpvs: 4);   // ⭐ CE-13090 (DW-31)
