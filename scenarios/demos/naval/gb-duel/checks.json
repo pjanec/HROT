@@ -14,12 +14,26 @@
    "op": "<",
    "value": 280
   },
+  "Blue Swift's engine is out": {
+   "on": "field",
+   "who": "Blue Swift",
+   "path": "ActorCapabilityState.Capabilities",
+   "op": "==",
+   "value": "CanShoot, CanInteract"
+  },
   "Red Swift badly hurt": {
    "on": "field",
    "who": "Red Swift",
    "path": "Health.Current",
    "op": "<",
    "value": 280
+  },
+  "Red Swift's engine is out": {
+   "on": "field",
+   "who": "Red Swift",
+   "path": "ActorCapabilityState.Capabilities",
+   "op": "==",
+   "value": "CanShoot, CanInteract"
   }
  },
  "do": [
@@ -65,7 +79,7 @@
     "for": 10
    },
    "after": "the fight",
-   "before": "Blue Swift badly hurt",
+   "before": "Blue Swift's engine is out",
    "while": {
     "on": "task",
     "who": "Blue Swift",

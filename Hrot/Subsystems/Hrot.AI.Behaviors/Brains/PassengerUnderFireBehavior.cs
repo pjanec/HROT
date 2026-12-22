@@ -45,7 +45,7 @@ namespace Hrot.AI.Behaviors.Brains
 
         [Behavior(BehaviorNames.PassengerUnderFire, Classes = new[] { "Infantry", "SecurityForce", "Civilian" }, Params = typeof(NoParams), Categories = BehaviorCategory.AllMilitary | BehaviorCategory.Civilian,
             Description = "In a bus under fire: drops to the floor, and breaks out by the door away from the fire once it stands.")]
-        [BTreeDefinition(BehaviorNames.PassengerUnderFire, Curated = true, Group = "Library/Weapons and vehicles", ParamsType = typeof(Blackboard))]
+        [BTreeDefinition(BehaviorNames.PassengerUnderFire, Curated = true, Group = "Library/Reactions", ParamsType = typeof(Blackboard))]
         public static BTreeBuilder<Blackboard, BTreeContext> BuildTree()
             => new BTreeBuilder<Blackboard, BTreeContext>().Action(bb => bb.State, Run);
 

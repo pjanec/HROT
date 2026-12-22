@@ -188,8 +188,9 @@ def duel(sid, prefix, red_type, description, extra):
     alive = lambda who: {"on": "field", "who": who, "path": "Health.Current", "op": ">", "value": 280}
     for me, him in boats:
         s.anchors[f"{me} badly hurt"] = {"on": "field", "who": me, "path": "Health.Current", "op": "<", "value": 280}
+        s.anchors[f"{me}'s engine is out"] = {"on": "field", "who": me, "path": "ActorCapabilityState.Capabilities", "op": "==", "value": "CanShoot, CanInteract"}   # shot out: it can only lie there
         s.row(f"(F0) {me}'s forward guns are in the fight: the fifth round within 60 s", {"on": "shot", "by": me.split()[0] + " Tub Gun", "n": 5}, before=60)
-        s.row(f"(R1) {me} is never stopped 10 s while it fights the duel, fit to move", {"on": "still", "who": me, "m": 5, "for": 10}, never=True, after="the fight", before=f"{me} badly hurt", **{"while": {"on": "task", "who": me, "is": "BoatDuel"}})
+        s.row(f"(R1) {me} is never stopped 10 s while it fights the duel, fit to move", {"on": "still", "who": me, "m": 5, "for": 10}, never=True, after="the fight", before=f"{me} badly hurt" if me.startswith("Red") else f"{me}'s engine is out", **{"while": {"on": "task", "who": me, "is": "BoatDuel"}})
         s.row(f"(R3) {me} never comes within 150 m of a boat still fighting", {"on": "close", "who": me, "from": him, "m": 150}, never=True, **{"while": alive(him)})
     extra(s, red)
     s.save(description, 240)

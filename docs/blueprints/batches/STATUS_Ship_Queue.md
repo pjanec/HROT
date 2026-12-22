@@ -24,7 +24,7 @@ Started at `eb00ae44` (`coordinator`). **DONE `2026-12-22`: the whole queue is b
 
 ## 3. Notes sent / received
 - received: `NOTE_UnrealIg_To_Ship_Bus_And_Truck_Models.md` — the bus is refitted to it
-- sent: `NOTE_Ship_To_UnrealIg_Bus_Refitted.md`
+- sent: `NOTE_Ship_To_UnrealIg_Bus_Refitted.md` · `NOTE_Ship_To_Coordinator_Fighting_Aboard_Done.md`
 - open for the user: `DECISIONS_Ship.md` — the box truck
 
 ## 4. Ids allocated
