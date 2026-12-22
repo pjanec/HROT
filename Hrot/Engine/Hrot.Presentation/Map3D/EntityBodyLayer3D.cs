@@ -2569,6 +2569,9 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
         VisualFamily.Bulldozer => new Color(227, 176, 28, 255),   // ⭐ CE-6007 — construction yellow (the TKB's own colour wins)
         VisualFamily.MineClearer or VisualFamily.BridgeLayer or VisualFamily.FloatingBridge or VisualFamily.LaidFloatingBridge => new Color(98, 108, 66, 255),   // ⭐ CE-6503 — the floating bridge's pontoons too
         VisualFamily.LaidAssaultBridge => new Color(122, 126, 112, 255),   // ⭐ CE-6503 — bare steel   // ⭐ CE-6502 — the bridge engineers too   // ⭐ CE-4624 — engineer olive (the mockup's; the faction / TKB colour wins)
+        VisualFamily.Ugv => new Color(75, 83, 32, 255),   // ⭐ CE-3781 — the TKB's own #4B5320 (it wins anyway)
+        VisualFamily.DroneTeamPost => new Color(90, 74, 50, 255),   // ⭐ CE-3781 — log and earth, #5A4A32
+        VisualFamily.PatrolCraft or VisualFamily.LandingCraft or VisualFamily.Motorboat => new Color(98, 107, 102, 255),   // ⭐ CE-3781 — a naval grey (the TKB's own wins)
         VisualFamily.Motorcycle => new Color(96, 104, 84, 255),   // ⭐ CE-4621 — a drab bike (the faction / TKB colour wins)
         VisualFamily.AirDefenceVehicle => new Color(92, 104, 76, 255),   // ⭐ CE-4618 — army olive (the faction / TKB colour wins)
         (>= VisualFamily.Cattle and <= VisualFamily.Goat) or VisualFamily.Rabbit => AnimalKits.DefaultColour(family),   // ⭐ CE-4623 — an animal's own coat (a seeded one wins, below)

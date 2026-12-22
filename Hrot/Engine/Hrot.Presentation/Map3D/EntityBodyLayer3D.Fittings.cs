@@ -84,7 +84,13 @@ public sealed partial class EntityBodyLayer3D
             }
         foreach (var o in openings)
         {
-            if (!VehicleSockets.Opening(o.Socket, o.Kind, boxes, out var panel)) continue;
+            HingedPanel panel;
+            if (o is { Kind: OpeningKind.Ramp, LengthM: > 0f })   // ⭐ CE-3781 — a ramp with a SHAPE (the LCM's bow ramp): at its hinge in the vehicle's frame, not the socket rule's stern
+            {
+                var shift = new Vector3(kitToBody.M41, kitToBody.M42, kitToBody.M43);   // the kit's box sits at BodyCentre − (0, 0, h/2): the hinge is read from the reference point
+                panel = VehicleSockets.ShapedRamp(new Vector3(o.HingeX, o.HingeY, o.HingeZ) - shift, o.WidthM, o.LengthM, o.DownDegrees);
+            }
+            else if (!VehicleSockets.Opening(o.Socket, o.Kind, boxes, out panel)) continue;
             float progress = VehicleLook.OpeningProgress(world, e, o.Id, simTime);
             var frame = panel.OnTurret ? turretPlaced : placed;
             var (centre, basis, half) = panel.BoxAt(progress);
