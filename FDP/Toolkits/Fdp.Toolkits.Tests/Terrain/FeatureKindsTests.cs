@@ -697,5 +697,30 @@ namespace Fdp.Toolkit.Terrain.Tests
             var level = new TerrainWorld { Height = new TerrainHeightGrid(Vector2.Zero, 1f, 201, 51, Enumerable.Repeat(8f, 201 * 51).ToArray()) };
             Assert.Empty(PiersOfBridge(level, "", A, B));
         }
+    
+        /// <summary>
+        /// ⭐⭐ <c>CE-5072</c> (§9 P-3; user: <i>"PIERS DO NOT NEED TO FALL WITH THE BRIDGE"</i>) — a bridge with a pier mid-river: when the bridge COLLAPSES its deck is gone,
+        /// but its pier STANDS — it belongs to no structure and still blocks a line through it.
+        /// 🔴 Red-proof: the pier written into the deck's <c>structure</c> ⇒ it goes with the collapse ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE5072_WhenTheBridgeCollapses_ItsPierStands()
+        {
+            var bridge = OverlayFixture.Feature(TerrainFeature.Bridge, 198, 200, "", 0, 4f, 0, (0, 0), (17, 0), (34, 0));   // the interior point: an exact pier mid-river
+            var world = Merged((G1, River()), (G2, bridge));
+            int building = world.Buildings.ToList().FindIndex(b => b.Label == G2);
+            var pier = Assert.Single(world.Prisms, p => p.Label == G2 + "/pier/0");
+            Assert.Equal(-1, pier.Building);
+            var a = new Vector3(215f, 196f, 0.5f); var b = new Vector3(215f, 204f, 0.5f);   // a line through the pier, under the deck
+            Assert.True(world.SegmentBlocked(a, b), "the pier blocks the line");
+
+            using var repo = BreachFixtures.World(world);
+            BreachFixtures.Collapsed(repo, world, building);
+            var doors = DoorStates.Of(repo, world);
+            var derived = TerrainObstacles.With(world, Array.Empty<TerrainPrism>(), doors.Damage);
+            Assert.True(derived.SurfaceZ(215f, 200f, 1.5f) < 1.0f, "the deck is gone");
+            Assert.Contains(derived.Prisms, p => p.Label == G2 + "/pier/0");
+            Assert.True(derived.SegmentBlocked(a, b, doors), "the pier still blocks the line after the collapse");
+        }
     }
 }
