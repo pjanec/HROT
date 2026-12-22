@@ -106,7 +106,8 @@ namespace Fdp.Toolkit.Navigation.Tests
             var pool = new TrajectoryPoolManager();
             var meshes = new Fdp.Toolkit.Navigation.Recast.RecastFrameNavmeshes();
             var solver = new PathfindingSolverSystem(default, pool) { FrameNavmeshes = meshes };
-            long id = PathfindingBatchHelper.RequestPath(_world, entityIndex: 1, from: W(new Vector3(2f, 2f, 0.3f)), to: W(new Vector3(2f, 6f, 3.3f)));
+            long id = PathfindingBatchHelper.RequestPath(_world, entityIndex: 1, from: W(new Vector3(2f, 2f, 0.3f)), to: W(new Vector3(2f, 6f, 3.3f)),
+                navLayerMask: (int)((uint)NavLayerMask.Infantry | NavLayerSelection.LadderModifier));   // a man
             var r = RunSolverPipeline(solver, id);
             Assert.True(r.IsReachable, "a path between the decks of the moving building");
             Assert.Equal(1, meshes.Bakes);
