@@ -32,7 +32,7 @@ public sealed class OverpassSource : IOsmSource
         string N(double v) => v.ToString("F6", CultureInfo.InvariantCulture);
         var sb = new StringBuilder();
         sb.Append("[out:xml][timeout:300][bbox:").Append(N(b.South)).Append(',').Append(N(b.West)).Append(',').Append(N(b.North)).Append(',').Append(N(b.East)).Append("];\n(\n");
-        foreach (var key in new[] { "highway", "railway", "building", "building:part", "entrance", "landuse", "natural", "barrier", "waterway" })
+        foreach (var key in new[] { "highway", "railway", "building", "building:part", "entrance", "landuse", "natural", "barrier", "waterway", "aeroway" })
             sb.Append("  nwr[\"").Append(key).Append("\"];\n");
         sb.Append(");\nout meta;\n>;\nout meta qt;\n");
         return sb.ToString();

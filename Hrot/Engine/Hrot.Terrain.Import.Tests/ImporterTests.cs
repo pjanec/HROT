@@ -918,6 +918,34 @@ public class ImporterTests : IDisposable
         Assert.Equal(natural(100) - 2f, loaded.Height!.Sample(100, 40), 0.05f);                  // the anti-tank ditch stays the banked strip
     }
 
+    /// <summary>
+    /// ⭐ CE-13152 (AF-12) — an OSM extract with one runway, through the REAL chain (the OSM reader, the rule, the input set's file, the importer, the terrain's load): the compiled runway table holds it, with its OSM width,
+    /// between its two thresholds, on one graded paved plane — exactly what a drawn runway gives. 🔴 Red-proof: <c>IsRunway</c> ⇒ false in the writer ⇒ the import refuses the mode / the table is empty ⇒ red.
+    /// </summary>
+    [Fact]
+    public async Task CE13152_AnOsmRunway_IsInTheTerrainsRunwayTable()
+    {
+        const string osm = """
+            <osm version="0.6">
+              <node id="1" lat="49.0" lon="14.9945"/><node id="2" lat="49.0" lon="15.0055"/>
+              <way id="7"><nd ref="1"/><nd ref="2"/><tag k="aeroway" v="runway"/><tag k="ref" v="09/27"/><tag k="width" v="30"/><tag k="surface" v="asphalt"/></way>
+            </osm>
+            """;
+        var frame = new UtmFrame(33, false, 500000, Math.Round(Fdp.Modules.Geographic.Transforms.Utm.FromGeodetic(49.0, 15.0, 33, false).Northing / 100) * 100);
+        var model = Hrot.Terrain.Osm.OsmXmlReader.Read(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(osm)), frame);
+        var found = Hrot.Terrain.Osm.RunwayRules.Apply(model, new Hrot.Terrain.Osm.AreaBounds(frame, -600, -200, 600, 200));
+        string file = Path.Combine(_env.Root, "ground.geojson");
+        GeoJsonWriter.WriteGround(file, found);
+        var (folder, _, _) = await Import(new MiniSet { MinX = -600, MinY = -200, MaxX = 600, MaxY = 200, GroundGeoJson = File.ReadAllText(file) });
+        string def = Path.Combine(folder, "terrain.json");
+        var world = TerrainFolderWorld.ReadWorld(def, TerrainDefinitionParser.Parse(File.ReadAllText(def)), "mini")!;
+        var r = Assert.Single(world.Runways);
+        Assert.Equal(30f, r.HalfWidth * 2f);
+        Assert.InRange(r.Length, 795f, 815f);                                                    // 0.011° of longitude at 49° N
+        Assert.Equal(TerrainSurfaceType.Paved, world.SurfaceTypeAt(r.At(400f, 0f).X, r.At(400f, 0f).Y));
+        Assert.Equal(r.HeightAt(new Vector2(r.A.X, r.A.Y)), world.GroundHeightAt(r.A.X + 1f, r.A.Y), 0.05f);
+    }
+
     [Fact]
     public void CE12020_AnAreaEarthworkWithNoValue_IsAFormatProblem()
     {

@@ -24,6 +24,16 @@ namespace Hrot.Editor.Director
             return list;
         }
 
+        /// <summary>⭐ CE-13151 — every unit of a TKB type, named or not (<see cref="IVerifyWorld.OfType"/>).</summary>
+        public static IReadOnlyList<int> OfType(EntityRepository? w, long type)
+        {
+            var list = new List<int>();
+            if (w is null || !w.IsComponentTypeRegistered<NetworkIdentity>() || !w.IsComponentTypeRegistered<TkbIdentity>()) return list;
+            foreach (var e in w.Query().With<TkbIdentity>().With<NetworkIdentity>().Build())
+                if ((long)w.GetComponentRO<TkbIdentity>(e).TkbType == type) list.Add(w.GetComponentRO<NetworkIdentity>(e).Value);
+            return list;
+        }
+
         /// <summary>The name of the unit at entity index <paramref name="index"/> (<see cref="IVerifyWorld.NameOfEntityIndex"/>).</summary>
         public static string? NameOfEntityIndex(EntityRepository? w, int index)
         {

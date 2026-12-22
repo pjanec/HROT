@@ -34,6 +34,9 @@ namespace Hrot.Editor.Director
         /// <c>test-fire</c>'s two Bradleys) — a name in a check matches every unit that carries it.</summary>
         IReadOnlyList<(int Id, string Name)> Named();
 
+        /// <summary>⭐ CE-13151 — the network ids of every unit of a TKB type, named or not (the <c>type:&lt;n&gt;</c> selector); empty where the host cannot say.</summary>
+        IReadOnlyList<int> OfType(long type) => Array.Empty<int>();
+
         /// <summary>The name of the unit at entity INDEX <paramref name="index"/> (the dump writes a held handle as <c>"[index, vGen]"</c>);
         /// null when it has none.</summary>
         string? NameOfEntityIndex(int index);
@@ -1585,6 +1588,12 @@ namespace Hrot.Editor.Director
 
         internal IEnumerable<int> UnitsNamed(string who)
         {
+            if (TypeRef.Is(who))   // ⭐ CE-13151 — the units of a type, a nameless one born during the run included
+            {
+                if (TypeRef.TryParse(who, out long type))
+                    foreach (int id in _w.OfType(type)) yield return id;
+                yield break;
+            }
             if (SideRef.Is(who))   // ⭐ CE-2524 — the units of a side, narrowed by a name or *part; a side that does not parse names nobody
             {
                 if (!SideRef.TryParse(who, out var side, out var pattern)) yield break;
@@ -1668,7 +1677,7 @@ namespace Hrot.Editor.Director
                 return false;
             }
             // ⭐ CE-2539 — "side:<Force>[:<name>]" (the realism pack's rows): the round's unit is one of the side's units, by network id or by name
-            if (SideRef.Is(who))
+            if (SideRef.Is(who) || TypeRef.Is(who))
             {
                 foreach (int member in UnitsNamed(who))
                     if (Num(unit) is { } sid ? (int)sid == member : _nameOf.TryGetValue(member, out var snm) && string.Equals(snm, unit.ToString(), StringComparison.Ordinal)) return true;

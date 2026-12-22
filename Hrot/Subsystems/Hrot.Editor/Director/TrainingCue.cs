@@ -77,6 +77,16 @@ namespace Hrot.Editor.Director
         public static string? NamePart(string who) => TryParse(who, out _, out var p) && p != "*" ? p : null;
     }
 
+    /// <summary>⭐ <c>CE-13151</c> (aero lane; docs/DESIGN_Scenario_Regression.md §3) — <c>who: "type:&lt;TKB type number&gt;"</c>: every unit of a TYPE, a unit born during the run and carrying no name included
+    /// (📌 the pilot an <c>EjectionSystem</c> spawns: <c>type:206</c>). Read from the world at every sample, so it finds a unit the moment it exists; the cast check asks nothing of it.</summary>
+    public static class TypeRef
+    {
+        public const string Prefix = "type:";
+        public static bool Is(string? who) => who is not null && who.StartsWith(Prefix, StringComparison.Ordinal);
+        public static bool TryParse(string who, out long type)
+            => long.TryParse(who.AsSpan(Prefix.Length), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out type);
+    }
+
     /// <summary>The answers a run's training do-rows got, by the row's name — what the training cue and a check-out read.</summary>
     public sealed class TrainingAnswers
     {
