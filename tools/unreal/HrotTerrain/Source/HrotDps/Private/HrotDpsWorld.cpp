@@ -1726,7 +1726,9 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 			A->SetActorRotation(R);
 		}
 		FVector BaseAt = HrotDpsMotion::ToUnreal(E.Shown.P, OriginCm); BaseAt.Z += E.MeshZ;
-		E.CrossShift = TrenchAt - BaseAt;   // the crawl's lowest-bone drop (below) still goes on top; on the stand it eases to 0
+		// ⚠ live 2026-12-22 (user: "90% of the climb up time immersed in the wall"): TrenchAt is his FEET; the actor stands MeshZ above them (a
+		// Character Blueprint's origin is its capsule's centre) - placing the ACTOR there drew the whole climb ~0.9 m low
+		E.CrossShift = TrenchAt + FVector(0, 0, E.MeshZ) - BaseAt;   // the crawl's lowest-bone drop (below) still goes on top; on the stand it eases to 0
 		A->SetActorLocation(BaseAt + E.CrossShift + FVector(0, 0, E.CrossDrop));
 	}
 	else
@@ -1824,6 +1826,14 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 			LastClimbLog = FPlatformTime::Seconds();
 			UE_LOG(LogHrotDpsWorld, Display, TEXT("climb drawn: person %d sim %.3f progress %.2f clip %s forced %.2f drop %.0f cm (want %.0f) dt %.3f"), int32(EntityOfActor(A)), SimNow, L.CrossProgress,
 				St->BaseAnim ? *St->BaseAnim->GetName() : TEXT("-"), St->BaseTimeForced, E.CrossDrop, Want, Dt);
+			if (TrenchOut && Lead->GetBoneIndex(TEXT("pelvis")) != INDEX_NONE)   // U-46: where his body really is against the lip (the lab: hips -29 cm past it at 0.51 m over the floor ... +45 cm at 1.79 m)
+			{
+				const FVector Pv = Lead->GetBoneLocation(TEXT("pelvis"), EBoneSpaces::WorldSpace), Hd = Lead->GetBoneLocation(TEXT("head"), EBoneSpaces::WorldSpace);
+				const double Floor = HrotDpsMotion::ToUnreal(FVector3d(E.Person.LinkFrom), OriginCm).Z;
+				UE_LOG(LogHrotDpsWorld, Display, TEXT("climb body: person %d hips %.0f cm past the lip, %.0f cm over the floor; head %.0f cm over the floor; actor yaw %.0f, facing the lip %.2f"), int32(EntityOfActor(A)),
+					FVector::DotProduct(Pv - E.LipAnchor, E.LipDir), Pv.Z - Floor, Hd.Z - Floor, A->GetActorRotation().Yaw,
+					FVector::DotProduct(Lead->GetComponentTransform().GetRotation().GetRightVector(), E.LipDir));
+			}
 		}
 		if (!bClimb && !bOver && !bSwim && FMath::Abs(E.CrossDrop) < 0.5f) E.CrossDrop = 0.f;
 		if (!bSwim) E.SwimPitch = 0.f;   // back on his own feet: done
