@@ -267,6 +267,18 @@ namespace Fdp.Toolkit.Perception.Tests
             Assert.Equal(0f, Concealment.FactorOf(w, shooter, SensorModality.Visual, 10.0));                      // fired 5 s ago: given away
             Assert.Equal(Concealment.StillOpen * 2f, Concealment.FactorOf(w, shooter, SensorModality.Visual, 20.0));   // 15 s ago: hidden again
 
+            // ⭐ CE-13025 fix (found by front-still-vs-recon) — on the perception SNAPSHOT (a world with no TKB singleton) the stage hands the live TKB in:
+            //   the camouflage still counts (📐 live it read "none" and the ghillie man was acquired at 1.25×, not 2.5×)
+            var snap = new EntityRepository();
+            snap.RegisterComponent<SimVelocity>();
+            snap.RegisterComponent<TkbIdentity>();
+            snap.RegisterComponent<Fdp.Toolkit.Terrain.FightingPositionOccupant>();
+            var snapCamo = snap.CreateEntity();
+            snap.AddComponent(snapCamo, new SimVelocity());
+            snap.AddComponent(snapCamo, new TkbIdentity { TkbType = (TkbTypeId)9801 });
+            Assert.Equal(Concealment.StillOpen * 2f, Concealment.FactorOf(snap, snapCamo, SensorModality.Visual, 10.0, db, holes: true));
+            snap.Dispose();
+
             // through the memory stage: the still camouflaged man, 1 of 3 points at 300 m — 2.33 s × 2.5 = 5.8 s
             var unit = w.CreateEntity();
             w.AddComponent(unit, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });

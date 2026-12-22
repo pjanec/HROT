@@ -423,8 +423,15 @@ component gives perception a target's speed.
 | firing ⇒ the observer keeps him | a shot in the last 10 s (`WeaponAmmo.LastShotAt*`) ⇒ × 0 — acquired at once | the position is known (L171) |
 | "still = no movement for a few seconds" | ⚠ "not moving NOW" — no still-for-N-seconds clock exists | a clock needs state per man; not built |
 
-Rail `AcquisitionTests.CE13025_…` (red-proved: the factor not applied ⇒ red). ⏳ The feature scenario `front-still-vs-recon` is owed (a recon drone over a
-still, camouflaged team vs a moving one).
+Rail `AcquisitionTests.CE13025_…` (red-proved: the factor not applied ⇒ red).
+
+⛔⛔ **FOUND BY THE SCENARIO `front-still-vs-recon` (`2026-12-22`) — the camouflage and the hole did NOTHING live.** 📐 A camouflaged sniper standing still at 500 m was
+acquired at 2.75 s against a walker's 2.25 s — the 1.25 "still" alone, never × 2. ⭐ Cause: the memory stage observes on the perception module's SNAPSHOT, a world
+with NO singletons ⇒ `CamouflageOf` (a TKB read) and the occupancy test answered "none". The rail passed because it handed the stage the live world.
+⚠ **The first fix was not enough** (📐 still 2.75 s): `Begin` is handed the SAME snapshot repository. ⭐ **The working fix:** the stage reads the LIVE TKB through `SensorMemoryStage.TkbSource`, set by `EqsModule.ForTerrainHost` (`CombatTkb.Live(world)` — the precedent `BeyondThreatRangeTest.InjectTkb` already used for this snapshot) ⇒ 📐 the sniper is acquired at **5.25 s** vs the walker's 2.25 s. The stage also captures and whether occupancy is registered; `Concealment.FactorOf(view, target,
+modality, now, db, holes)` reads the target's own components through the view. The rail now asserts the factor on a world WITHOUT a TKB singleton (red-proved:
+the old snapshot-blind read ⇒ 1.25). Scenario `front-still-vs-recon` — the observer, a walker and a still camouflaged sniper at 500 m, on coast — rows: the walker
+within 4.5 s, the sniper not before 3.5 s, and acquired within 30 s (concealment delays, never hides) — ✅ PASS (hearing off: it judges sight).
 
 ### 9.2 Thermal (DW-7)
 

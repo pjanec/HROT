@@ -40,15 +40,28 @@ namespace Fdp.Toolkit.Perception.Sensors
         /// </summary>
         public static float FactorOf(ISimulationView view, Entity target, SensorModality modality, double now)
         {
+            var repo = view as EntityRepository;
+            var db = repo != null && repo.HasSingletonManaged<ITkbDatabase>() ? repo.GetSingletonManaged<ITkbDatabase>() : null;
+            bool holes = repo != null && repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.FightingPositionOccupant>();
+            return FactorOf(view, target, modality, now, db, holes);
+        }
+
+        /// <summary>
+        /// ⭐⭐ CE-13025 fix (found by <c>front-still-vs-recon</c>) — the factor on a SNAPSHOT view too: perception observes on the module's snapshot, which has no
+        /// singletons ⇒ the camouflage (a TKB read) and the fighting-position test silently read "none" (📐 the camouflaged sniper took 1.25×, not 2.5×). The
+        /// stage hands in the live TKB and whether occupancy is registered (<c>SensorMemoryStage.Begin</c> holds the live repository); the target's own
+        /// components are read through the view.
+        /// </summary>
+        public static float FactorOf(ISimulationView view, Entity target, SensorModality modality, double now, ITkbDatabase? db, bool holes)
+        {
             if (!view.IsAlive(target)) return 1f;
             if (FiredWithin(view, target, now, FiredGivesAwayS)) return 0f;
             // his speed must be KNOWN to call him still: no velocity ⇒ treated as moving (× 1), so a body with no motion state keeps its old delay
             if (view is EntityRepository vr && !vr.IsComponentTypeRegistered<SimVelocity>()) return 1f;
             if (!view.HasComponent<SimVelocity>(target) || view.GetComponentRO<SimVelocity>(target).Linear.LengthSquared() > MovingMps * MovingMps) return 1f;
             float f = StillOpen;
-            if (modality == SensorModality.Visual) f *= CamouflageOf(view, target);
-            if (view is EntityRepository r && r.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.FightingPositionOccupant>()
-                && r.HasComponent<Fdp.Toolkit.Terrain.FightingPositionOccupant>(target)) f *= InHole;
+            if (modality == SensorModality.Visual) f *= CamouflageOf(view, target, db);
+            if (holes && view.HasComponent<Fdp.Toolkit.Terrain.FightingPositionOccupant>(target)) f *= InHole;
             if (view.HasComponent<SimTransform>(target) && Fdp.Toolkit.World.WorldQuery.Of(view) is Fdp.Toolkit.Terrain.TerrainWorldQuery q)
             {
                 var at = view.GetComponentRO<SimTransform>(target).Position;
@@ -73,12 +86,15 @@ namespace Fdp.Toolkit.Perception.Sensors
 
         /// <summary>His type's camouflage factor (1 = none), cached per type per thread.</summary>
         public static float CamouflageOf(ISimulationView view, Entity target)
+            => CamouflageOf(view, target, view is EntityRepository r && r.HasSingletonManaged<ITkbDatabase>() ? r.GetSingletonManaged<ITkbDatabase>() : null);
+
+        /// <summary>⭐ CE-13025 fix — the camouflage with the TKB handed in (a snapshot view has none of its own).</summary>
+        public static float CamouflageOf(ISimulationView view, Entity target, ITkbDatabase? db)
         {
-            if (view is not EntityRepository r || !r.IsComponentTypeRegistered<TkbIdentity>() || !r.HasComponent<TkbIdentity>(target)
-                || !r.HasSingletonManaged<ITkbDatabase>() || r.GetSingletonManaged<ITkbDatabase>() is not { } db) return 1f;
+            if (db == null || (view is EntityRepository r && !r.IsComponentTypeRegistered<TkbIdentity>()) || !view.HasComponent<TkbIdentity>(target)) return 1f;
             var cache = t_camoOfType ??= new Dictionary<long, float>();
             if (!ReferenceEquals(t_db, db)) { cache.Clear(); t_db = db; }
-            long type = (long)r.GetComponentRO<TkbIdentity>(target).TkbType;
+            long type = (long)view.GetComponentRO<TkbIdentity>(target).TkbType;
             if (!cache.TryGetValue(type, out float f))
             {
                 f = db.TryGetByType(type, out var t) && t?.GetDescriptor<Fdp.Toolkit.Tkb.Domain.CamouflageDto>() is { } c ? MathF.Max(1f, c.Factor) : 1f;

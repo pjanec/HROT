@@ -56,7 +56,17 @@ namespace Fdp.Toolkit.Perception.Sensors
             _enabled = repo.IsComponentTypeRegistered<SensorContactList>() && repo.IsComponentTypeRegistered<SensorTag>();
             _tracing = repo.IsComponentTypeRegistered<HeardTraces>();
             _now = repo.HasSingleton<GlobalTime>() ? repo.GetSingleton<GlobalTime>().TotalTime : 0d;
+            // ⭐ CE-13025 fix — the live TKB and occupancy for the concealment factor: Observe runs on a SNAPSHOT view that has no singletons
+            _tkb = TkbSource?.Invoke() ?? (repo.HasSingletonManaged<Fdp.Interfaces.ITkbDatabase>() ? repo.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>() : null);
+            _holes = repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.FightingPositionOccupant>();
         }
+
+        [Fdp.Core.WorldDerived("the live TKB, read at Begin")] private Fdp.Interfaces.ITkbDatabase? _tkb;
+
+        /// <summary>⭐ CE-13025 fix — where the LIVE TKB is read from: the solver runs on the module's snapshot, which carries no singletons (📐 the camouflage read
+        /// "none" live, front-still-vs-recon). Set by the host that builds the module (<c>EqsModule.ForTerrainHost</c>, as <c>BeyondThreatRangeTest.InjectTkb</c>).</summary>
+        [field: Fdp.Core.WorldDerived("a reader of the live world's TKB")] public Func<Fdp.Interfaces.ITkbDatabase?>? TkbSource { get; set; }
+        private bool _holes;
 
         /// <summary>True when <paramref name="sensor"/> is a perception sensor whose answers are sightings.</summary>
         public static bool IsPerceptionSensor(ISimulationView view, Entity sensor)
@@ -92,7 +102,7 @@ namespace Fdp.Toolkit.Perception.Sensors
                     ? System.Numerics.Vector3.Distance(from, view.GetComponentRO<SimTransform>(target).Position) : 0f;
                 float dwell = Acquisition.DwellOf(in r, range, factor);
                 // ⭐ CE-13025 (DW-8) — × his concealment (still, camouflage, a hole, leaves; 0 when he just fired): ONE factor on the ONE delay
-                if (Acquisition.Carries(in r)) dwell *= Concealment.FactorOf(view, target, modality, _now);
+                if (Acquisition.Carries(in r)) dwell *= Concealment.FactorOf(view, target, modality, _now, _tkb, _holes);
                 SensorContactList.UpdateSighting(ref list, r.EntityId, tick, (float)_now, dwell);
             }
             Span<(long, SensorTrackStatus)> ignored = stackalloc (long, SensorTrackStatus)[PerceptionConstants.MaxTrackedTargets];

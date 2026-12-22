@@ -235,6 +235,9 @@ namespace Fdp.Toolkit.Navigation.Systems
             return SolveGround(in req, handle);
         }
 
+        /// <summary>⭐ CE-3753 — how far above the still water a VEHICLE's start must be to stand on a deck over it (m); at the surface or below it is in the water.</summary>
+        private const float DeckClearanceM = 0.1f;
+
         // ── Ground: navmesh, road graph, or the splice — one planner ─────────────────────
 
         private Fdp.Toolkit.Terrain.TerrainWorld? _terrain;
@@ -253,10 +256,15 @@ namespace Fdp.Toolkit.Navigation.Systems
             Vector3 start = req.Start, end = req.End;
             bool swimIn = false, swimOut = false;
             // ⭐ CE-3743 — "a man" by the request's mask (NavLayerSelection.IsPerson), as production builds it: 📐 the MobilityProfile gate never fired live (no writer)
-            if (NavLayerSelection.IsPerson((uint)req.NavLayerMask) && _terrain != null && _navmesh != null && Fdp.Toolkit.Terrain.TerrainWater.Of(_terrain) is { Any: true } water)
+            if (_terrain != null && _navmesh != null && Fdp.Toolkit.Terrain.TerrainWater.Of(_terrain) is { Any: true } water)
             {
-                if (water.Contains(new Vector2(start.X, start.Y)) && _navmesh.ProjectNear(start, BankSearchM, out var outBank, mask)) { start = outBank; swimOut = true; }
-                if (water.Contains(new Vector2(end.X, end.Y)) && _navmesh.ProjectNear(end, BankSearchM, out var inBank, mask)) { end = inBank; swimIn = true; }
+                // ⭐ CE-3753 (Vehicles_With_Decks H-12 — "a jeep drives the same two legs") — a START in the water is a man swimming OR anything standing on a deck
+                //   over it (a jeep in a landing craft's well): planned from the bank, the leg to it prepended. A boat never asks this planner (its intent is direct).
+                var at = new Vector2(start.X, start.Y);
+                if (water.Contains(at) && (NavLayerSelection.IsPerson((uint)req.NavLayerMask) || start.Z > water.LevelAt(_terrain, at) + DeckClearanceM)   // a vehicle: only ON a deck above it — it never swims
+                    && _navmesh.ProjectNear(start, BankSearchM, out var outBank, mask)) { start = outBank; swimOut = true; }
+                // an END in the water: only a man walks / swims in (ordered to swim, or to board a boat) — a vehicle never drives into the water
+                if (NavLayerSelection.IsPerson((uint)req.NavLayerMask) && water.Contains(new Vector2(end.X, end.Y)) && _navmesh.ProjectNear(end, BankSearchM, out var inBank, mask)) { end = inBank; swimIn = true; }
             }
             var query = new RouteQuery(start, end, req.RoadUse, req.BackendForce, mask);
             var backend = _planner.Plan(in query, in _activeRoadNetwork, _navmesh, _doors, out float distance);
