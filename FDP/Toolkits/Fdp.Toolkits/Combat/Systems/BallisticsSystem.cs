@@ -484,54 +484,27 @@ namespace Fdp.Toolkit.Combat.Systems
         [Fdp.Core.WorldDerived("thread-static scratch list")]
         [ThreadStatic] private static List<BodyHit>? t_hulls;   // ⭐ CE-3750
 
-        /// <summary>How far past the hull a round is followed for the parts inside, at most (m) — a ship's beam.</summary>
-        private const float InnerReachM = 40f;
-
         /// <summary>
-        /// ⭐⭐ CE-3751 slice 2 (📄 docs/designs/naval/DESIGN_Vehicles_With_Decks.md §3d ①) — a round PAST a vehicle's hull strikes EVERY part box on its way inside (the engine, the fuel, a
-        /// magazine — never the hull's own boxes: the hull hit above is that), decided ONCE, when it crosses the hull: its way is followed from the plate on, through the inner walls by the
-        /// SAME carry rule (a bulkhead weakens it, a wall it cannot pass ends it), and each part box it enters takes a part hit with what the round has LEFT there, on the face it entered.
-        /// A vehicle with no part kit is not followed (its hull hit is the whole story, as before). Allocation-free (stack spans).
+        /// ⭐⭐ CE-3751 slice 2 (📄 docs/designs/naval/DESIGN_Vehicles_With_Decks.md §3d ①) — a round PAST a vehicle's hull strikes EVERY part box on its way inside, decided ONCE, when it crosses
+        /// the hull: <see cref="InnerParts.Walk"/> (the one walk, CE-3791) carried through the inner walls from just before the plate; each part takes a part detonation with what the round has
+        /// left there, on the face it entered. A vehicle with no part kit is not followed. Allocation-free.
         /// </summary>
         internal static void StrikeInnerParts(EntityRepository repo, Fdp.Interfaces.IEntityCommandBuffer cmd, Fdp.Toolkit.World.IWorldQuery terrain, in BodyHit h, System.Numerics.Vector3 travel, Entity round, in BallisticProjectile proj)
         {
-            if (travel.LengthSquared() < 1e-10f || !repo.IsAlive(h.Body) || !repo.HasComponent<SimTransform>(h.Body)
-                || Fdp.Toolkit.Physics.BodyParts.VehicleBody.Of(repo, h.Body) is not { } shape) return;
+            if (travel.LengthSquared() < 1e-10f) return;
             var dir = System.Numerics.Vector3.Normalize(travel);
-            var start = h.At - dir * 0.01f;   // just before the plate: the carry counts it
-            // where the round ends inside: the first wall it cannot pass, else InnerReachM on
-            var far = h.At + dir * InnerReachM;
-            float d0 = h.Damage, p0 = h.Penetration;
-            if (TerrainPenetration.Carry(terrain, start, far, ref d0, ref p0, out float stopT)) far = System.Numerics.Vector3.Lerp(start, far, stopT);
-            var tf = Fdp.Toolkit.Physics.BodyParts.BodyPartHit.Placed(repo.GetComponentRO<SimTransform>(h.Body));
-            Span<Fdp.Toolkit.Physics.BodyParts.BodyBox> boxes = stackalloc Fdp.Toolkit.Physics.BodyParts.BodyBox[Fdp.Toolkit.Physics.BodyParts.VehicleBody.MaxBoxes];
-            int nb = Fdp.Toolkit.Physics.BodyParts.VehicleBody.Pose(shape, Fdp.Toolkit.Physics.BodyParts.VehicleBody.SizeOf(repo, h.Body, shape), 0f, shape.Kit.RestElevation, boxes);
-            Span<Fdp.Toolkit.Physics.BodyParts.BodyPartHitResult> entries = stackalloc Fdp.Toolkit.Physics.BodyParts.BodyPartHitResult[Fdp.Toolkit.Physics.BodyParts.VehicleBody.MaxBoxes];
-            int ne = Fdp.Toolkit.Physics.BodyParts.BodyPartHit.Entries(boxes[..nb], tf.Position, tf.Rotation, h.At, far, entries);
-            Span<byte> struck = stackalloc byte[Fdp.Toolkit.Physics.BodyParts.PartDamage.MaxParts];
-            int ns = 0;
-            for (int i = 0; i < ne; i++)
-            {
-                var e = entries[i];
-                byte part = Fdp.Toolkit.Physics.BodyParts.VehicleBody.PartOf(shape, e.Part, e.LocalPoint);
-                if (part == Fdp.Toolkit.Physics.BodyParts.VehiclePart.Hull) continue;
-                bool seen = false;
-                for (int k = 0; k < ns; k++) if (struck[k] == part) { seen = true; break; }
-                if (seen || ns == struck.Length) continue;   // one hit per PART (two fuel tanks on one line are one Fuel hit)
-                var at = System.Numerics.Vector3.Lerp(h.At, far, e.T);
-                float dmg = h.Damage, pen = h.Penetration;
-                if (TerrainPenetration.Carry(terrain, start, at, ref dmg, ref pen, out _)) break;   // stopped before this box: nothing beyond
-                struck[ns++] = part;
+            Span<InnerHit> hits = stackalloc InnerHit[Fdp.Toolkit.Physics.BodyParts.PartDamage.MaxParts];
+            int n = InnerParts.Walk(repo, h.Body, h.At - dir * 0.01f, h.At, dir, h.Damage, h.Penetration, terrain, hits);   // from just before the plate: the carry counts it
+            for (int i = 0; i < n; i++)
                 cmd.PublishEvent(new DetonationNotification
                 {
                     TravelX = dir.X, TravelY = dir.Y, TravelZ = dir.Z,
                     Shooter = proj.Shooter, Round = round, Target = h.Body,
-                    HitX = at.X, HitY = at.Y, HitZ = at.Z,
-                    Penetration = pen, Damage = dmg, Ammo = proj.Ammo,
-                    HasBodyPart = 1, BodyPart = part, Face = (byte)e.Face,
+                    HitX = hits[i].At.X, HitY = hits[i].At.Y, HitZ = hits[i].At.Z,
+                    Penetration = hits[i].Penetration, Damage = hits[i].Damage, Ammo = proj.Ammo,
+                    HasBodyPart = 1, BodyPart = hits[i].Part, Face = (byte)hits[i].Face,
                     OriginalShooter = proj.OriginalShooter, RequestId = proj.RequestId, BurstIndex = proj.BurstIndex,
                 });
-            }
         }
 
         /// <summary>

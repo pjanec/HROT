@@ -1,0 +1,115 @@
+{
+ "$comment": "CE-3756 (docs/designs/naval/DESIGN_Vehicles_With_Decks.md \u00a73b) - the BOX TRUCK's (type 1053) closed CARGO BOX, carried by the truck: its floor 1.15 m above the road (frameZ), 5.4 x 2.4 m inside, 2.2 m high; the cab ahead of it is seats, not layout. Its walls and roof are the HULL (hull-*, merged - the truck's model draws them); a ROLL-UP DOOR across the rear (closed at spawn; CE-3757). Local metres in the TRUCK's frame: x forward, y left, origin on the ground under its centre. Design values.",
+ "name": "box-truck-cargo",
+ "material": "steel-plate",
+ "frameZ": 1.15,
+ "footprint": [
+  [
+   -4.0,
+   -1.2
+  ],
+  [
+   1.4,
+   -1.2
+  ],
+  [
+   1.4,
+   1.2
+  ],
+  [
+   -4.0,
+   1.2
+  ]
+ ],
+ "storeys": [
+  {
+   "height": 2.2,
+   "floorMerged": true,
+   "walls": [
+    {
+     "from": [
+      1.4,
+      -1.2
+     ],
+     "to": [
+      -4.0,
+      -1.2
+     ],
+     "thickness": 0.04,
+     "material": "hull-side",
+     "merged": true
+    },
+    {
+     "from": [
+      -4.0,
+      1.2
+     ],
+     "to": [
+      1.4,
+      1.2
+     ],
+     "thickness": 0.04,
+     "material": "hull-side",
+     "merged": true
+    },
+    {
+     "from": [
+      1.4,
+      1.2
+     ],
+     "to": [
+      1.4,
+      -1.2
+     ],
+     "thickness": 0.04,
+     "material": "hull-front",
+     "merged": true
+    },
+    {
+     "from": [
+      -4.0,
+      -1.2
+     ],
+     "to": [
+      -4.0,
+      1.2
+     ],
+     "thickness": 0.04,
+     "material": "hull-rear",
+     "merged": true,
+     "openings": [
+      {
+       "kind": "door",
+       "at": 0.1,
+       "width": 2.2,
+       "doorId": "rear",
+       "initial": "closed",
+       "headZ": 2.1
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "roof": [
+  [
+   [
+    -4.0,
+    -1.2
+   ],
+   [
+    1.4,
+    -1.2
+   ],
+   [
+    1.4,
+    1.2
+   ],
+   [
+    -4.0,
+    1.2
+   ]
+  ]
+ ],
+ "roofMerged": true
+}
