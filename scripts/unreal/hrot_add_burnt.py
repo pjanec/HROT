@@ -11,7 +11,7 @@ import glob, json, os, traceback
 import unreal
 
 R = {"log": []}
-LABELS = ("BurntTall_", "BurntTrunk_", "BurntStump_", "BurntLogs_")
+LABELS = ("BurntTall_", "BurntTrunk_", "BurntStump_", "BurntLogs_", "BurntFallen_")
 
 
 def log(m):
@@ -20,7 +20,7 @@ def log(m):
 
 def generated(content_dir):
     """The generated meshes (/Game/Hrot/BurntTrees/SM_HrotBurnt_<Kind>_NN), by kind; empty when hrot_burnt_assets.py has not run."""
-    out = {"Tall": [], "Trunk": [], "Stump": [], "Log": []}
+    out = {"Tall": [], "Trunk": [], "Stump": [], "Log": [], "Fallen": []}
     for p in sorted(glob.glob(os.path.join(content_dir, "Hrot", "BurntTrees", "SM_HrotBurnt_*.uasset"))):
         n = os.path.basename(p)[:-len(".uasset")]
         k = n.split("_")[2]
@@ -29,8 +29,8 @@ def generated(content_dir):
 
 
 def burnt_into(job, assets, logf=log):
-    """job: burntTall / burntTrunk / burntStump / burntLogs (record files); assets: burntTrees / burntLogs (mesh paths - look.py prefers the
-    generated set). Earlier Burnt* actors are removed first. Returns (standing, lying)."""
+    """job: burntTall / burntTrunk / burntStump / burntLogs / burntFallen (record files); assets: burntTrees / burntLogs / burntFallen (the
+    generated meshes, look.py). Earlier Burnt* actors are removed first. Returns (standing, lying)."""
     import sys
     sys.path.insert(0, os.path.dirname(burnt_into.__code__.co_filename))   # no __file__ under -ExecutePythonScript
     import hrot_scatter
@@ -45,9 +45,11 @@ def burnt_into(job, assets, logf=log):
         if job.get(key) and meshes: n += hrot_scatter.scatter_to_height(job[key], meshes, key[0].upper() + key[1:], 800000.0) or 0
     if job.get("burntLogs") and assets.get("burntLogs"):
         m = hrot_scatter.scatter_split(job["burntLogs"], assets["burntLogs"], "BurntLogs", 300000.0, {})
+    if job.get("burntFallen") and assets.get("burntFallen"):   # U-31b: fallen trees, branches and all, each at its own mesh's size
+        m += hrot_scatter.scatter_split(job["burntFallen"], assets["burntFallen"], "BurntFallen", 300000.0, {})
     if n or m or old:
-        logf(f"burnt woods: {n} standing dead trees / trunks / stumps over {sum(len(x) for _, x in kinds)} meshes, {m} lying logs over "
-             f"{len(assets.get('burntLogs') or [])} meshes (removed {len(old)} earlier Burnt* actors)")
+        logf(f"burnt woods: {n} standing dead trees / trunks / stumps over {sum(len(x) for _, x in kinds)} meshes, {m} lying logs and fallen trees "
+             f"over {len(assets.get('burntLogs') or []) + len(assets.get('burntFallen') or [])} meshes (removed {len(old)} earlier Burnt* actors)")
     return n, m
 
 
@@ -60,10 +62,10 @@ def main():
     if not g["Tall"]: raise RuntimeError("no generated burnt trees under /Game/Hrot/BurntTrees - run hrot_burnt_assets.py first")
     name = JOB["terrain"]; ex = JOB["export"]
     job = {}
-    for key, fn_ in (("burntTall", "burnt-tall"), ("burntTrunk", "burnt-trunk"), ("burntStump", "burnt-stump"), ("burntLogs", "burntlogs")):
+    for key, fn_ in (("burntTall", "burnt-tall"), ("burntTrunk", "burnt-trunk"), ("burntStump", "burnt-stump"), ("burntLogs", "burntlogs"), ("burntFallen", "burnt-fallen")):
         p = os.path.join(ex, f"{name}.{fn_}.bin")
         if os.path.exists(p): job[key] = p.replace("\\", "/")
-    burnt_into(job, {"burntTrees": g["Tall"] + g["Trunk"] + g["Stump"], "burntLogs": g["Log"]})
+    burnt_into(job, {"burntTrees": g["Tall"] + g["Trunk"] + g["Stump"], "burntLogs": g["Log"], "burntFallen": g["Fallen"]})
     les.save_current_level()
     ok = unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)
     log("saved" if ok else "some packages FAILED to save")
