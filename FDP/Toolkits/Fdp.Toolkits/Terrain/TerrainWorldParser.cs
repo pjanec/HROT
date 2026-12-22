@@ -330,7 +330,7 @@ namespace Fdp.Toolkit.Terrain
                                     float under = ground?.Sample(ring[i].X, ring[i].Y) ?? groundZ;
                                     ring[i] = new Vector3(ring[i].X, ring[i].Y, under + above);
                                 }
-                            var walkable = MakeWalkable(walkableKind, ring, relative ? null : flatZ, where);
+                            var walkable = MakeWalkable(walkableKind, ring, relative ? null : flatZ, where, (string?)props["material"]);
                             // ⭐ CE-5056 ④ — a flight of STEPS ("steps": true; the importer's entrance steps) is for feet: too steep for a vehicle by design, so no warning
                             if (walkableKind == TerrainWalkableKind.Ramp && props["steps"]?.GetValue<bool>() != true && MaxSlopeDegrees(walkable) > VehicleRampMaxSlopeDegrees)
                                 (warnings ??= new List<string>()).Add(
@@ -417,6 +417,7 @@ namespace Fdp.Toolkit.Terrain
                                 // ⭐ CE-4369 (R-4190) — a wood's trees per hectare and canopy height; the defaults where absent
                                 Density = props["density"] is JsonNode dn ? ReadFloat(dn, where + ".density") : TerrainWoods.DefaultDensity,
                                 Canopy = props["canopy"] is JsonNode cn ? ReadFloat(cn, where + ".canopy") : TerrainWoods.DefaultCanopy,
+                                Look = (string?)props["look"] == FeatureExpander.BurntLook ? TerrainWoodLook.Burnt : TerrainWoodLook.Summer,   // ⭐ CE-6577
                                 // ⭐ CE-13092 (DESIGN_Water_And_Boats §3a) — a water body's kind, its stored level, an authored depth / slope
                                 WaterKind = type == TerrainSurfaceType.Water ? WaterBed.KindOf((string?)props["water"], (string?)props["label"]) : null,
                                 WaterLevel = type == TerrainSurfaceType.Water && props["level"] is JsonNode lv ? ReadFloat(lv, where + ".level") : float.NaN,
@@ -610,7 +611,7 @@ namespace Fdp.Toolkit.Terrain
             return max;
         }
 
-        private static TerrainWalkable MakeWalkable(TerrainWalkableKind kind, List<Vector3> ring, float? flatZ, string where)
+        private static TerrainWalkable MakeWalkable(TerrainWalkableKind kind, List<Vector3> ring, float? flatZ, string where, string? material = null)
         {
             var verts = new Vector3[ring.Count];
             for (int i = 0; i < ring.Count; i++)
@@ -630,7 +631,7 @@ namespace Fdp.Toolkit.Terrain
             foreach (var v in verts) { minZ = MathF.Min(minZ, v.Z); maxZ = MathF.Max(maxZ, v.Z); }
             return new TerrainWalkable
             {
-                Kind = kind, Vertices = verts, Triangles = tris, Min = min, Max = max, MinZ = minZ, MaxZ = maxZ,
+                Kind = kind, Vertices = verts, Triangles = tris, Min = min, Max = max, MinZ = minZ, MaxZ = maxZ, Material = material,
             };
         }
 

@@ -40,8 +40,13 @@ namespace Fdp.Toolkit.Terrain
         private readonly float[] _density;   // trees / ha, 0 = no wood
         private readonly float[] _canopy;    // the canopy top above the ground (m)
 
-        private TerrainWoods(Vector2 origin, int nx, int ny, float[] density, float[] canopy)
-        { _origin = origin; _nx = nx; _ny = ny; _density = density; _canopy = canopy; }
+        private readonly bool[] _burnt;      // ⭐ CE-6577 — drawn as a burnt wood (the map's only; no query reads it)
+
+        private TerrainWoods(Vector2 origin, int nx, int ny, float[] density, float[] canopy, bool[] burnt)
+        { _origin = origin; _nx = nx; _ny = ny; _density = density; _canopy = canopy; _burnt = burnt; }
+
+        /// <summary>⭐ CE-6577 — is cell (<paramref name="column"/>, <paramref name="row"/>) a burnt wood's (false outside the grid).</summary>
+        public bool BurntAt(int column, int row) => column >= 0 && row >= 0 && column < _nx && row < _ny && _burnt[row * _nx + column];
 
         /// <summary>Cells across (west → east) and down (south → north).</summary>
         public int Columns => _nx;
@@ -67,6 +72,7 @@ namespace Fdp.Toolkit.Terrain
             int nx = Math.Max(1, (int)MathF.Ceiling((hi.X - origin.X) / Cell)), ny = Math.Max(1, (int)MathF.Ceiling((hi.Y - origin.Y) / Cell));
             var density = new float[nx * ny];
             var canopy = new float[nx * ny];
+            var burnt = new bool[nx * ny];
             foreach (var s in world.Surfaces)
             {
                 if (s.Type != TerrainSurfaceType.Forest) continue;
@@ -79,9 +85,10 @@ namespace Fdp.Toolkit.Terrain
                         if (!PolygonMath.Contains(s.Polygon, centre)) continue;
                         density[r * nx + c] = s.Density;
                         canopy[r * nx + c] = s.Canopy;
+                        burnt[r * nx + c] = s.Look == TerrainWoodLook.Burnt;
                     }
             }
-            return new TerrainWoods(origin, nx, ny, density, canopy);
+            return new TerrainWoods(origin, nx, ny, density, canopy, burnt);
         }
 
         /// <summary>The trees per hectare at (x, y) — 0 outside every wood.</summary>

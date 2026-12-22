@@ -29,5 +29,33 @@ namespace Fdp.Toolkit.Combat.Components
         /// parallel phase two squad-mates can commit to one point in the same tick (each sees the other's claim a tick late, R-4212 ①): the
         /// OLDER claim keeps it (equal ⇒ the lower entity index), the younger re-picks — deterministic at any thread count.</summary>
         public SimInstant Since;
+        /// <summary>⭐ <c>CE-13140</c> (Airfields AF-13, R-4430) — what the claim is for. Cover (0, the default: every existing claim) · a plane's parking spot
+        /// (<see cref="Hide"/>) · the runway for a TAKE-OFF or a LANDING (<see cref="Peek"/> = the threshold of the end it uses).</summary>
+        public ClaimUse Use;
+        /// <summary>⭐ <c>CE-13140</c> (AF-13, §12b R-3) — sim time this unit first claimed the RUNWAY (a TakeOff / Landing claim): the older one holds it.</summary>
+        public SimInstant RunwaySince;
+        /// <summary>⭐ <c>CE-13140</c> (AF-18) — the runway, NAMED by its two threshold points in canonical order (<see cref="RunwayClaimKey"/>): two brains
+        /// given the same runway get the same key.</summary>
+        public Vector3 RunwayA, RunwayB;
+    }
+
+    /// <summary>⭐ <c>CE-13140</c> (AF-13) — what a <see cref="CoverClaim"/> is for.</summary>
+    public enum ClaimUse : byte
+    {
+        Cover = 0,
+        Parked = 1,
+        TakeOff = 2,
+        Landing = 3,
+    }
+
+    /// <summary>⭐ <c>CE-13140</c> (AF-18) — a runway's key: its two thresholds in one order (x, then y), whichever end a brain names first.</summary>
+    public static class RunwayClaimKey
+    {
+        public static void Of(Vector3 end1, Vector3 end2, out Vector3 a, out Vector3 b)
+        {
+            bool first = end1.X < end2.X || (end1.X == end2.X && end1.Y <= end2.Y);
+            a = first ? end1 : end2;
+            b = first ? end2 : end1;
+        }
     }
 }

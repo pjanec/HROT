@@ -620,6 +620,25 @@ need no new wire; the two dashed edges are the gaps: the map does not draw a fel
 | the scenario frames of `front-dugout-vs-bomber`, `front-netted-road`, `front-trench-move` and the CE-13046 / 13045 / 13048 look | ⚠ **not shot** — they need a launched editor; the rail's synthetic frame is the proof (CE-6566) | — |
 
 
+**⭐ AS BUILT — CE-6574, ui `2026-12-22`** *(user: the net a bit darker; the cut walls brownish)*.
+
+| built | where | rail (red-proved) |
+|---|---|---|
+| the CUT side of dug ground is earth brown: a steep ground triangle (classed Wall) tagged dug soil takes `SoilColor`, the mottled-earth pattern. A wall with no material is unchanged | `TerrainLayer3D.ColourOf` | `ModernFrontVisualsRail.CE6574_…` |
+| every cut face IS tagged: a STEEP cell whose centre is off the dug mask takes the soil of its most-dug corner (a trench off the grid left every other face white) | `TerrainWorldMesh` `GroundBins.CellMaterial` | `FeatureKindsTests.CE6574_…` (a trench running off the grid) |
+| ⭐ **found: the board floor was never drawn as boards** — a walkable carried no material, so it drew as a slate roof. `TerrainWalkable.Material` (from the slab's `"material"`), tagged on the mesh; the sim never reads it. ⛔ Supersedes CE-13060's "`boards` … only its colour / pattern are tested" | parser · merge · expander · `AddWalkable` | the same two |
+| the net's tint (168,184,150) → (118,132,102), alpha and bay lines kept | `NetLayer3D.NetColour` | the CE-13060 frame rail (still in its see-through band) |
+
+**⭐ AS BUILT — CE-6577, the MAP half of VS-4 for `burnt`, ui `2026-12-22`** *(user: burnt trees as a type of wood, static)*. ⛔ Not built: `bare`, the season, the sight factor (CE-13048), the gateway field (CE-13061).
+
+| built | where | rail (red-proved) |
+|---|---|---|
+| the mark: an authored wood's `Template` = `burnt` ⇒ the forest part's `look` (the same property the importer writes, CE-12023) ⇒ `TerrainSurface.Look` (`TerrainWoodLook`) ⇒ `TerrainWoods.BurntAt` per cell. No new struct field | `FeatureKinds` · parser · `TerrainWoods` | `FeatureKindsTests.CE6577_…` |
+| drawn: black trunks (`tree-trunk-scorched`) to 0.8 of the tree's height, no crown; no canopy sheet far off — the bare trunks are drawn there instead | `TerrainWorldMesh.Trees` | the same |
+| authoring: a wood's Terrain tab has a **Look** row, Summer · Burnt (one undo step) | `TerrainFeatureDetailsView` / `TerrainFeatureOps.SetBurnt` | `TerrainFeatureDetailsViewTests.TheForm_…` |
+
+⚠ The ground under a burnt wood stays the forest green, and sight through it is a living wood's until CE-13048. One wood at a time: the several-selected form has no Look row.
+
 ### 14.3 As built — CE-13046: a felled trunk lies as a log; an authored log *(backend, `2026-12-18`)*
 
 **INVENTORY** *(queries run `2026-12-18`)*: `search_graph name_pattern=".*(Felled|TreeDamage|Trunk|TreeFell|Stump).*" label=Class` ⇒ 12 (`TreeDamage`, `TreeDamages`,

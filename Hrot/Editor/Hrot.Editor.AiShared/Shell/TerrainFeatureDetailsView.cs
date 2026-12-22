@@ -142,6 +142,7 @@ public sealed class TerrainFeatureDetailsView : IDetailsViewInstance
         else if (f.Kind is TerrainFeature.Wood or TerrainFeature.Scrub or TerrainFeature.Scatter)
         {
             if (f.Kind == TerrainFeature.Scatter) Recipe(world, e, f);
+            if (f.Kind == TerrainFeature.Wood) LookRow(world, e, f);   // ⭐ CE-6577
             if (f.Kind != TerrainFeature.Scrub) PadRow(world, e, f.Kind == TerrainFeature.Scatter ? "Density" : "Trees per ha", "density", "%.1f", f.Kind == TerrainFeature.Scatter ? "items per 100 m² · 0 = the recipe's" : "0 = the default");
         }
         else if (f.Kind == TerrainFeature.Row) PadRow(world, e, "Spacing", "spacing", "%.1f m", "");
@@ -166,6 +167,23 @@ public sealed class TerrainFeatureDetailsView : IDetailsViewInstance
         GateText = GateLineOf(world, e);
         if (GateText.Length > 0) { ImGui.TextDisabled(GateText); Rects["gate"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax()); }
         ImGui.PopID(); ImGui.PopID();
+    }
+
+    /// <summary>⭐ CE-6577 — a wood's Look: Summer · Burnt (drawn as black trunks, no crowns; sight is unchanged, CE-13048).</summary>
+    private void LookRow(EntityRepository world, Entity e, in TerrainFeature f)
+    {
+        FormGrid.BeginField(Form, "Look");
+        bool burnt = TerrainFeatureOps.IsBurnt(f);
+        for (int i = 0; i < 2; i++)
+        {
+            if (i > 0) ImGui.SameLine();
+            bool sel = burnt == (i == 1);
+            if (sel) ImGui.PushStyleColor(ImGuiCol.Button, ImGui.GetStyle().Colors[(int)ImGuiCol.ButtonActive]);
+            if (ImGui.Button(i == 0 ? "Summer##look_summer" : "Burnt##look_burnt") && !sel) TerrainFeatureOps.SetBurnt(world, e, i == 1);
+            if (sel) ImGui.PopStyleColor();
+            Rects[i == 0 ? "look:summer" : "look:burnt"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        }
+        FormGrid.EndField();
     }
 
     /// <summary>⭐ CE-5030 (BE-4 part 2, 📄 docs/DESIGN_Terrain_Base_Edits.md §5; mockup "Details — Building edit") — the edit's rows, then <b>Restore building</b> (deletes the edit, one

@@ -31,6 +31,66 @@ namespace Fdp.Toolkit.Terrain.Tests
 
         private static INavmeshProvider Nav(TerrainWorld w) => new RecastNavmeshFactory { Layers = NavLayerMask.Infantry, TileCache = new NavTileCache() }.Build(w) ?? throw new InvalidOperationException("no navmesh");
 
+        /// <summary>⭐ CE-6574 — what the map colours a trench by: its steep ground (the V's cut faces) is tagged dug soil, and its board floor is tagged <c>boards</c>.
+        /// 🔴 Red-proof: tag a walkable with no material ⇒ no <c>boards</c> triangle.</summary>
+        [Fact]
+        public void CE6574_ATrenchsCutFacesAreTaggedSoil_AndItsBoardsAreTaggedBoards()
+        {
+            // a trench that runs OFF the grid (as front-trench-move does): its cells' centres are not all on the dug mask
+            var world = Merged((G1, OverlayFixture.Feature(TerrainFeature.Ground, 100, 100, "ditch", 0, 0, 0, (0, 0.45f), (60, 14.45f))));
+            var mesh = (Fdp.Toolkit.World.ITerrainChunkedGeometry)new TerrainWorldQuery(world);
+            int cut = 0, boards = 0;
+            for (int cy = 0; cy < mesh.Chunks.Ny; cy++)
+                for (int cx = 0; cx < mesh.Chunks.Nx; cx++)
+                    foreach (var part in new[] { Fdp.Toolkit.World.TerrainChunkPart.ChunkGround, Fdp.Toolkit.World.TerrainChunkPart.ChunkObjects })
+                    {
+                        mesh.BuildChunk(cx, cy, 0, part, out var v, out var i, out var kinds, out var materials);
+                        for (int t = 0; t < kinds.Length; t++)
+                        {
+                            var c = (v[i[3 * t]] + v[i[3 * t + 1]] + v[i[3 * t + 2]]) / 3f;
+                            if (c.X < 100 || c.X > 160 || MathF.Abs(c.Y - (100.45f + (c.X - 100) * 14f / 60f)) > 3) continue;
+                            if (materials[t] == DitchPresets.BoardMaterial) boards++;
+                            if (part == Fdp.Toolkit.World.TerrainChunkPart.ChunkGround && kinds[t] == Fdp.Toolkit.World.TerrainSurfaceKind.Wall)
+                            {
+                                Assert.StartsWith(TerrainWorldMesh.SoilMaterialPrefix, materials[t] ?? "");
+                                cut++;
+                            }
+                        }
+                    }
+            Assert.True(cut > 20, $"the V has cut faces: {cut}");
+            Assert.True(boards > 20, $"the board floor is tagged: {boards}");
+        }
+
+        /// <summary>
+        /// ⭐ CE-6577 — a wood authored burnt keeps its look through the load (compile → overlay file → parse → merge) and is DRAWN as black trunks with no crown and no canopy, near and far; the living wood beside it keeps both.
+        /// 🔴 Red-proof: draw a burnt tree's crown ⇒ crown triangles over the burnt wood.
+        /// </summary>
+        [Fact]
+        public void CE6577_ABurntWood_SurvivesTheLoad_AndIsDrawnAsBlackTrunksWithNoCrown()
+        {
+            var world = Merged((G1, OverlayFixture.Feature(TerrainFeature.Wood, 100, 100, "burnt", 0, 200, 0, (-40, -40), (40, -40), (40, 40), (-40, 40))),
+                               (G2, OverlayFixture.Feature(TerrainFeature.Wood, 250, 100, "", 0, 200, 0, (-40, -40), (40, -40), (40, 40), (-40, 40))));
+            Assert.Single(world.Surfaces, s => s.Type == TerrainSurfaceType.Forest && s.Look == TerrainWoodLook.Burnt);
+            Assert.Single(world.Surfaces, s => s.Type == TerrainSurfaceType.Forest && s.Look == TerrainWoodLook.Summer);
+            var mesh = (Fdp.Toolkit.World.ITerrainChunkedGeometry)new TerrainWorldQuery(world);
+            foreach (var part in new[] { Fdp.Toolkit.World.TerrainChunkPart.ChunkTrees, Fdp.Toolkit.World.TerrainChunkPart.ChunkCanopy })
+            {
+                var burnt = new System.Collections.Generic.HashSet<string>(); var living = new System.Collections.Generic.HashSet<string>();
+                for (int cy = 0; cy < mesh.Chunks.Ny; cy++)
+                    for (int cx = 0; cx < mesh.Chunks.Nx; cx++)
+                    {
+                        mesh.BuildChunk(cx, cy, 0, part, out var v, out var i, out _, out var materials);
+                        for (int t = 0; t < materials.Length; t++)
+                        {
+                            var c = (v[i[3 * t]] + v[i[3 * t + 1]] + v[i[3 * t + 2]]) / 3f;
+                            if (c.X < 130) burnt.Add(materials[t]!); else if (c.X > 220) living.Add(materials[t]!);
+                        }
+                    }
+                Assert.Equal(new[] { TerrainWorldMesh.BurntTrunkMaterial }, burnt);
+                Assert.Contains(living, m => m == TerrainWorldMesh.CrownMaterial || m == TerrainWorldMesh.CrownDarkMaterial || m == TerrainWorldMesh.CanopyMaterial);
+            }
+        }
+
         // ── a hedge blocks movement ───────────────────────────────────────────────────────────────────────────────
 
         /// <summary>
