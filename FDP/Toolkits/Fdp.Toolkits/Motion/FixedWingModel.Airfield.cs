@@ -43,7 +43,6 @@ namespace Fdp.Toolkit.Motion
             var table = Airfields.Table(f.Terrain);
             var w = f.World;
             bool has = w.IsComponentTypeRegistered<FieldProcedure>() && w.HasComponent<FieldProcedure>(f.Self);
-            if (table.Count == 0 && !has) return false;
             if (!Alive(f))
             {
                 if (has && w.GetComponentRO<FieldProcedure>(f.Self).Stage != FieldStage.None) w.GetComponentRW<FieldProcedure>(f.Self).Stage = FieldStage.None;
@@ -51,7 +50,7 @@ namespace Fdp.Toolkit.Motion
             }
             if (!has)
             {
-                if (!Parked(ref f, table) && !Lands(in f, in intent, 0u, dt)) return false;
+                if (!Parked(ref f, table) && (table.Count == 0 || !Lands(in f, in intent, 0u, dt))) return false;
                 if (!w.IsComponentTypeRegistered<FieldProcedure>()) w.RegisterComponent<FieldProcedure>();
                 w.AddComponent(f.Self, default(FieldProcedure));   // stage None IS its first value: parked, or about to start its landing
             }
@@ -100,15 +99,16 @@ namespace Fdp.Toolkit.Motion
 
         // ── beginning ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-        /// <summary>Does this plane stand on its gear by a runway? Then it is DOWN (<c>Airborne</c> 0) and set on its wheels. A plane spawned beside a runway is found here on its first step.</summary>
+        /// <summary>Does this plane stand still on its gear? Then it is DOWN (<c>Airborne</c> 0) and set on its wheels — found here on its first step. ⭐ <c>CE-4272</c> — on ANY ground, not only by a runway: an A-10 placed on a bare field flew off its
+        /// spawn point at once and crashed into the ground it stood on. Away from a runway it stays where it is; an order to fly is refused (<see cref="Depart"/>).</summary>
         private static bool Parked(ref MotionFrame f, IReadOnlyList<TerrainRunway> table)
         {
             if (f.Velocity.Linear.LengthSquared() > 0.25f) return false;
             var at = f.Transform.Position; var p = new Vector2(at.X, at.Y);
             int i = Airfields.Near(table, p, Airfields.NearM);
-            if (i < 0 || !Gear(in f, out float gear) || at.Z - (table[i].OnPaved(p, 1f) ? table[i].HeightAt(p) : f.Ground(at.X, at.Y)) > gear + 1f) return false;
+            if (!Gear(in f, out float gear) || at.Z - (i >= 0 && table[i].OnPaved(p, 1f) ? table[i].HeightAt(p) : f.Ground(at.X, at.Y)) > gear + 1f) return false;
             SetDown(ref f);
-            Rest(ref f, table[i], p, RotorcraftModel.YawOf(f.Transform.Rotation), gear);
+            Rest(ref f, i < 0 ? null : table[i], p, RotorcraftModel.YawOf(f.Transform.Rotation), gear);
             return true;
         }
 
@@ -135,7 +135,7 @@ namespace Fdp.Toolkit.Motion
             else
             {
                 int i = Airfields.Near(table, at, Airfields.NearM);
-                if (i < 0) return true;   // down, and nowhere near a runway: it stays where it is
+                if (i < 0) return Refuse(ref f, ref s, in intent, "take off from", null);   // down, and nowhere near a runway: it stays where it is, and says so once
                 r = table[i];
                 if (!IntoWind(in f, r, out end)) end = r.ToLocal(at).X <= r.Length * 0.5f ? 0 : 1;
             }
@@ -485,10 +485,10 @@ namespace Fdp.Toolkit.Motion
         }
 
         /// <summary>Sets the body on its wheels at <paramref name="p"/>: on the runway's plane where it is paved, else on the ground.</summary>
-        private static void Rest(ref MotionFrame f, TerrainRunway r, Vector2 p, float yaw, float gear, float noseUp = 0f)
+        private static void Rest(ref MotionFrame f, TerrainRunway? r, Vector2 p, float yaw, float gear, float noseUp = 0f)
         {
             float z = f.Ground(p.X, p.Y), pitch = 0f, roll = 0f;
-            if (r.OnPaved(p, 1f))
+            if (r != null && r.OnPaved(p, 1f))
             {
                 z = r.HeightAt(p);
                 float slope = (r.B.Z - r.A.Z) / MathF.Max(1f, r.Length);

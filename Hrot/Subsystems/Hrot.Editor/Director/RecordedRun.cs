@@ -91,6 +91,7 @@ namespace Hrot.Editor.Director
         public EntityRepository? World => _repo;
         public IShotWorld Units { get; }
         public IReadOnlyList<(int Id, string Name)> Named() => VerifyWorldNames.Named(_repo);
+        public IReadOnlyList<int> OfType(long type) => VerifyWorldNames.OfType(_repo, type);
         public string? NameOfEntityIndex(int index) => VerifyWorldNames.NameOfEntityIndex(_repo, index);
         public string? BehaviourName(int hash) => _behaviourName(hash);
 

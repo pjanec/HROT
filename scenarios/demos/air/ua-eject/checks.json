@@ -1,6 +1,6 @@
 {
-  "$doc": "docs/DESIGN_Scenario_Regression.md §3 — Air Ops (CE-1118 H-2): a jet's mission ejects its pilot after 40 s. Only Judge (3) is expressible: the jet is abandoned (health 0) and down (below 20 m), and not before its 40 s timer. The new Pilot (type 206) is spawned unnamed, so (1) one pilot, (2) canopy within ~3-4.5 s and (4) landing >= 100 m from the patrol cannot be addressed by a check.",
-  "runFor": 75,
+  "$doc": "docs/DESIGN_Scenario_Regression.md §3 — Air Ops (CE-1118 H-2, CE-13151): a jet's mission ejects its pilot after 40 s. The pilot is born nameless during the run, so the rows find him by type (type:206).",
+  "runFor": 150,
   "golden": {
     "every": 10
   },
@@ -31,6 +31,71 @@
       "path": "SimTransform.Position.2",
       "op": "<",
       "value": 20
+    },
+    {
+      "name": "R nobody leaves the jet before its 40 s timer",
+      "never": {
+        "on": "exists",
+        "who": "type:206"
+      },
+      "before": 39
+    },
+    {
+      "name": "R never two pilots from one aircraft",
+      "never": {
+        "on": "exists",
+        "who": "type:206",
+        "quantifier": "atLeast:2"
+      }
+    },
+    {
+      "name": "R his canopy is open within 4.5 s of leaving the aircraft",
+      "on": "field",
+      "who": "type:206",
+      "path": "Descent.Phase",
+      "op": "==",
+      "value": "Canopy",
+      "before": "pilotOut+4.5"
+    },
+    {
+      "name": "R he is never killed",
+      "never": {
+        "on": "field",
+        "who": "type:206",
+        "path": "Health.Current",
+        "op": "<=",
+        "value": 0
+      }
+    },
+    {
+      "name": "F he lands alive under it",
+      "on": "field",
+      "who": "type:206",
+      "path": "Descent.Phase",
+      "op": "==",
+      "value": "Landed",
+      "also": [
+        {
+          "path": "Health.Current",
+          "op": ">",
+          "value": 0
+        },
+        {
+          "path": "SimTransform.Position.2",
+          "op": "<",
+          "value": 3
+        }
+      ],
+      "after": "pilotOut"
     }
-  ]
+  ],
+  "anchors": {
+    "pilotOut": {
+      "on": "field",
+      "who": "type:206",
+      "path": "Health.Current",
+      "op": ">",
+      "value": 0
+    }
+  }
 }

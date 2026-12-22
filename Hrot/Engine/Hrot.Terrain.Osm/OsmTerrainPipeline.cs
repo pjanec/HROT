@@ -58,7 +58,7 @@ public sealed class OsmTerrainPipeline : IOsmTerrainPipeline
             var water = options.Water ? WaterRules.Apply(model, bounds, ref filled) : new List<AreaDraft>();
             var roads = RoadRules.PreviewLines(model, bounds);
             progress?.Report(new OsmProgress(OsmStage.Vegetation, 1, "Rules applied"));
-            return new AreaAnalysis { Bounds = bounds, OsmFile = file, Model = model, Buildings = buildings, Vegetation = veg, Walls = walls, Water = water, Roads = roads, FilledHoles = filled };
+            return new AreaAnalysis { Bounds = bounds, OsmFile = file, Model = model, Buildings = buildings, Vegetation = veg, Walls = walls, Water = water, Runways = RunwayRules.Apply(model, bounds), Roads = roads, FilledHoles = filled };
         }, ct).ConfigureAwait(false);
     }
 
@@ -130,6 +130,7 @@ public sealed class OsmTerrainPipeline : IOsmTerrainPipeline
             TreesCsv.Write(Path.Combine(dir, InputSetLayout.Trees), trees);
             GeoJsonWriter.WriteWalls(Path.Combine(dir, InputSetLayout.Walls), a.Walls.Select(w => w.ToFeature()).ToList(), "no walls or fences in this area");
             if (a.Water.Count > 0) GeoJsonWriter.WriteAreas(Path.Combine(dir, InputSetLayout.Water), a.Water.Select(w => w.ToFeature()).ToList());
+            if (a.Runways.Count > 0) GeoJsonWriter.WriteGround(Path.Combine(dir, InputSetLayout.Ground), a.Runways);   // ⭐ CE-13152
             if (a.Vegetation.Scrub.Count > 0) GeoJsonWriter.WriteAreas(Path.Combine(dir, InputSetLayout.Scrub), a.Vegetation.Scrub.Select(w => w.ToFeature()).ToList());
             if (a.Vegetation.Woods.Count > 0) GeoJsonWriter.WriteAreas(Path.Combine(dir, InputSetLayout.Woods), a.Vegetation.Woods.Select(w => w.ToFeature()).ToList());
             ct.ThrowIfCancellationRequested();

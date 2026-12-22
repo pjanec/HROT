@@ -54,6 +54,8 @@ namespace Hrot.Editor.Director
 
         public System.Collections.Generic.IReadOnlyList<(int Id, string Name)> Named() => VerifyWorldNames.Named(_world());
 
+        public System.Collections.Generic.IReadOnlyList<int> OfType(long type) => VerifyWorldNames.OfType(_world(), type);
+
         public string? NameOfEntityIndex(int index) => VerifyWorldNames.NameOfEntityIndex(_world(), index);
 
         /// <summary>⭐ CE-1996 / TI-4 — through the debug service's <c>/ui</c> handlers (the routes an agent calls), on this frame's UI thread.</summary>

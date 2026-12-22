@@ -425,7 +425,7 @@ namespace Fdp.Core
         /// <summary><c>StowedAboard</c> — ⭐ CE-13110 (naval §10.10): on a squad unit with no men yet, the ship that carries them until its wave is launched. Unmanaged, recorded, scenario-authored;
         /// Brain group, replicated (<c>dtStowedAboard</c>, 278). Id measured FREE 2026-12-22 by <c>ComponentIdCatalogueTests</c> and on origin/backend, ui, coordinator, unreal-ig, behaviors (97: its only other use is an
         /// <c>Fdp.ModuleHost.Tests</c> fixture; max + 1 = 500 is the test-only range).</summary>
-        public const int StowedAboard            = 97;
+        public const int StowedAboard            = 102;   // ⭐ moved from 97 `2026-12-22`: aero's RunwayLog took 97 first (f5a53e43ee, 15:04) — ours came an hour later
         /// <summary><c>HomeRunway</c> — ⭐ CE-13141 (Airfields §12a B2, AF-18): an aircraft's home runway, its two thresholds. Unmanaged, saved, brain-local.
         /// Id measured FREE 2026-12-22 by <c>ComponentIdCatalogueTests</c> (fresh build) and in every lane's table (backend, ui, coordinator, unreal-ig, aero).</summary>
         public const int HomeRunway              = 101;

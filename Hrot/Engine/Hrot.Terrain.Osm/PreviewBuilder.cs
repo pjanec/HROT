@@ -1,3 +1,4 @@
+using Hrot.Terrain.InputSet;
 using System.Globalization;
 using System.Numerics;
 using Clipper2Lib;
@@ -49,6 +50,8 @@ internal sealed class AreaAnalysis
     public required VegetationResult Vegetation { get; init; }
     public required List<WallDraft> Walls { get; init; }
     public required List<AreaDraft> Water { get; init; }
+    /// <summary>⭐ CE-13152 — the <c>aeroway=runway</c> lines (<see cref="RunwayRules"/>).</summary>
+    public List<GroundFeature> Runways { get; init; } = new();
     public required List<RoadLine> Roads { get; init; }
     public int FilledHoles { get; init; }
 }

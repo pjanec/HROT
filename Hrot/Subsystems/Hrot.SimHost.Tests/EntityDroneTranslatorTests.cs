@@ -296,14 +296,14 @@ namespace Hrot.SimHost.Tests
         }
     
         /// <summary>
-        /// ⭐ <c>CE-13110</c> (naval §10.10) — a stowed squad's ship (<c>dtStowedAboard</c> = 278, component 97) reaches the other nodes, and a node that does not own it
+        /// ⭐ <c>CE-13110</c> (naval §10.10) — a stowed squad's ship (<c>dtStowedAboard</c> = 278, component 102) reaches the other nodes, and a node that does not own it
         /// never echoes it. 🔴 Red-proof: the ingress keeps no ship id ⇒ red.
         /// </summary>
         [Fact]
         public void CE13110_AStowedSquadsShip_ReachesTheOtherNodes()
         {
             Assert.Equal(278L, (long)EDescriptorType.dtStowedAboard);
-            Assert.Equal(97, GlobalComponentIds.StowedAboard);
+            Assert.Equal(102, GlobalComponentIds.StowedAboard);
             using var participant = new DdsParticipant(178u);
             using var a = Node(A, out _, out var aSquad, out _);   // the station stands in for the squad: its primary owner is A
             using var b = Node(B, out var bMap, out var bSquad, out _);

@@ -1,0 +1,85 @@
+{
+ "$doc": "DESIGN_Airfields_And_Runways \u00a715 S6; written FIRST (CE-13139, R-4402) \u2014 red until CE-13140\u202613143. R-3130: realism strict, outcome rows a band.",
+ "runFor": 900,
+ "golden": false,
+ "anchors": {
+  "struck": {
+   "on": "blast",
+   "by": "A-10"
+  }
+ },
+ "expect": [
+  {
+   "name": "F1 it lifts off",
+   "on": "field",
+   "who": "A-10",
+   "path": "RunwayLog.LiftOffs",
+   "op": ">=",
+   "value": 1,
+   "before": 120
+  },
+  {
+   "name": "F2 its bomb bursts within 150 m of the point",
+   "on": "blast",
+   "by": "A-10",
+   "where": {
+    "burst.0": [
+     ">",
+     7287.5
+    ],
+    "burst.1": [
+     ">",
+     950
+    ]
+   },
+   "before": 600
+  },
+  {
+   "name": "F3 it touches down after the strike (on runway 1: inside its first 2 km)",
+   "on": "field",
+   "who": "A-10",
+   "path": "RunwayLog.Touchdowns",
+   "op": ">=",
+   "value": 1,
+   "also": [
+    {
+     "path": "RunwayLog.TouchdownPoint.0",
+     "op": "<=",
+     "value": 4400
+    },
+    {
+     "path": "RunwayLog.TouchdownPoint.0",
+     "op": ">=",
+     "value": 2400
+    }
+   ],
+   "after": "struck"
+  },
+  {
+   "name": "F4 parked: on the ground within 60 m of the west pad",
+   "on": "field",
+   "who": "A-10",
+   "path": "FlightState.Airborne",
+   "op": "==",
+   "value": 0,
+   "also": [
+    {
+     "path": "SimTransform.Position.0",
+     "op": "<",
+     "value": 2500
+    }
+   ],
+   "after": "struck"
+  },
+  {
+   "name": "R A-10 is never lost",
+   "never": {
+    "on": "field",
+    "who": "A-10",
+    "path": "Health.Current",
+    "op": "<=",
+    "value": 0
+   }
+  }
+ ]
+}
