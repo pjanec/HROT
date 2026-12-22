@@ -223,6 +223,7 @@ public static class Icons
             case "terrain/roadblock": icon = new("\ue562", IconPalette.Orange); return true;   // RoadBarrier
             case "terrain/roads": icon = new("\uf018", IconPalette.Amber); return true;   // Road
             case "terrain/bridge": icon = new("\ue4c8", IconPalette.Blue); return true;   // Bridge
+            case "terrain/runway": icon = new("\uf5b0", IconPalette.Blue); return true;   // PlaneDeparture
             case "terrain/remove-building": icon = new("\uf1f8", IconPalette.Red); return true;   // Trash
             case "terrain/make-enterable": icon = new("\uf0d0", IconPalette.Green); return true;   // WandMagicSparkles
             case "terrain/add-door": icon = new("\uf52b", IconPalette.Teal); return true;   // DoorOpen
@@ -401,6 +402,7 @@ public static class Icons
         "terrain/roadblock",
         "terrain/roads",
         "terrain/bridge",
+        "terrain/runway",
         "terrain/remove-building",
         "terrain/make-enterable",
         "terrain/add-door",
