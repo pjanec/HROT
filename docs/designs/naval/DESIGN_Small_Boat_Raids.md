@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-22
-build-state: READY-TO-BUILD (CE-13117…CE-13125; the scenarios FIRST — CE-13125)
+build-state: READY-TO-BUILD (CE-13116, CE-13118…CE-13130; the scenarios FIRST — CE-13125, CE-13126); ⭐ boat navigation is TERRAIN's (CE-13126…CE-13130, CE-13107 — user 2026-12-22, CE-13117 split)
 current-answer: the whole file — §2 the proven solution · §3 decisions SR-1…SR-12 · §4 classes · §5 sequences · §6 who runs what · §7 the gunboat's behaviours · §8 scenarios (written first) · §9 work · §10 claim table
 stale-below: nothing
 known-rot: none
@@ -184,7 +184,12 @@ layer every node already bakes.
 | id | lane | what | needs |
 |---|---|---|---|
 | ⭐ **CE-13125** | behaviors (+ coordinator rows) | **FIRST**: the six §8 scenarios and their checks — red until built | `coast` |
-| **CE-13117** | backend | SR-5 / SR-6 boat PATHS on the `Naval` layer across connected water; the ship draught class; path following in `NavalMotionModel`; a rail that a path joins sea → river → lake | CE-13092 |
+| ⭐ **CE-13126** | ⭐ **terrain** | the NAVIGATION scenarios first (`nav-sea-to-lake`, `nav-river-bends`, `nav-ship-too-deep`, `nav-around-island`, `nav-unreachable`, `nav-beach`) | `coast` |
+| **CE-13127** | terrain | the water network is ONE (sea ↔ river ↔ lake), gaps fixed | CE-13092 |
+| **CE-13128** | terrain | SR-6 the ship draught class | — |
+| **CE-13129** | terrain | SR-5 a boat's move plans a path; no path ⇒ fails, reported | CE-13127 |
+| **CE-13130** | terrain | `NavalMotionModel` follows the path | CE-13129 |
+| **CE-13107** | terrain | beaching (moved from backend with the boat motion) | CE-13130 |
 | **CE-13118** | backend | SR-2 the Assault RHIB type (bow MG station, 9 troop seats, DIS) | — |
 | **CE-13116** | backend | SR-4 the small ship type (re-scoped from "a ship type") | — |
 | **CE-13119** | unreal-ig | models for the Assault RHIB and the small ship | CE-13116, CE-13118 |
@@ -194,7 +199,7 @@ layer every node already bakes.
 | **CE-13123** | behaviors | SR-10 the firing pass | CE-13117 |
 | **CE-13124** | behaviors | SR-11 / SR-12 contact afloat, escort, holding | CE-13117, CE-13115 |
 
-⭐ **Order for the raid path:** CE-13125 (scenarios) → CE-13117 (paths) + CE-13118 / CE-13116 (types) + CE-13115 (afloat ≠ on the ground) →
+⭐ **Order for the raid path:** CE-13125 + CE-13126 (scenarios) → CE-13127…CE-13130 + CE-13107 (terrain: paths, beaching) + CE-13118 / CE-13116 (types) + CE-13115 (afloat ≠ on the ground) →
 Water_And_Boats §10 at raid scale (CE-13107…CE-13112, a platoon top commander) → CE-13120…CE-13124. The company-scale landing (§10.6's LCM
 scenarios) comes after.
 

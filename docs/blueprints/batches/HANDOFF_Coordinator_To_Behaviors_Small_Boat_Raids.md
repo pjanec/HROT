@@ -6,7 +6,8 @@ stale-below: nothing
 related-designs:
   - docs/designs/naval/DESIGN_Small_Boat_Raids.md — the raid design (SR-1…SR-12): the scenarios (§8), the gunboat (§7), the work (§9)
   - docs/designs/naval/DESIGN_Water_And_Boats.md — §10 the landing plan run at raid scale; ⭐ §10.9 the review's corrections OVERRIDE §10.1–§10.7
-  - HANDOFF_Coordinator_To_Backend_Small_Boat_Raids.md — the backend half (paths, the RHIB and the small ship, beaching, creation with men aboard)
+  - HANDOFF_Coordinator_To_Backend_Small_Boat_Raids.md — the backend half (the RHIB and the small ship, creation with men aboard)
+  - HANDOFF_Coordinator_To_Terrain_Boat_Navigation.md — the terrain half (boat paths sea ↔ river ↔ lake, beaching, the nav-* scenarios)
 -->
 # HANDOFF coordinator → behaviors — small-boat raids from the sea and rivers, and the ship-to-shore landing plan
 
@@ -35,5 +36,5 @@ rows pass (`scripts/scenario-regression.sh <name>`), realism rows strict, outcom
 | **10** | **CE-13124 — afloat under fire, escort, holding** | Raids SR-11, SR-12 | `sr-river-ambush`, `sr-river-transit`'s lead row |
 | **11** | **CE-13123 — the firing pass** | Raids SR-10 | `sr-gun-run` |
 
-**Depends on backend** (its handoff): items 5–11 need CE-13117 (paths), CE-13118 (the RHIB), CE-13116 (the small ship), CE-13107 (beaching), CE-13108
-(creation with men aboard). Items 1–4 do not — start there. **Report**: the gate contract (CLAUDE.md rule 8) and the ids you allocated.
+**Depends on terrain** ([its handoff](HANDOFF_Coordinator_To_Terrain_Boat_Navigation.md): CE-13126…CE-13130 paths, CE-13107 beaching) **and backend** (CE-13118 the RHIB, CE-13116 the small ship, CE-13108
+creation with men aboard): items 5–11. Items 1–4 do not — start there. **Report**: the gate contract (CLAUDE.md rule 8) and the ids you allocated.
