@@ -353,8 +353,8 @@ public sealed class EntityTypeCatalogTests
         // ⭐ CE-4273 (Next_2 A-10) — the seed's 75 + the Car. ⛔ SUPERSEDED: "slot = position in sorted order" — true of the seed only; §2j says a name
         //   KEEPS its slot and an addition takes the next free one (the Car sorts among the C's and sits in slot 75). The invariant now: one cell per
         //   name, on the grid, inside the pages.
-        Assert.Equal(168, idx.Count);   // ⭐ CE-4987 — + the US grenadier (216, behaviors `3e91ad81`) and the infantry machine gunner (2028, ui `thumbnails.py --types 2028 --pack`); ⭐ CE-6521 — + the 21 terrain-pick renders (blocks, houses: page 2);// ⭐ U-1b — + the 6 shooting-range targets (page 1, row 7-8); ⭐ CE-4648 — + the 6 Afghan civilians and 3 Afghan fighters (R-1066); + the 6 Middle-East civilians and 3 fighters (the Insurgent REPLACED, not added); ⭐ CE-4623 AU-2 — + the 11 animal thumbnails (80cc7fdda); ⭐ CE-6007 — + the bulldozer (page 1, slot 4/1); ⭐ CE-4618 — + the radar SAM truck (page 1, slot 5/1); ⭐ CE-4621 — + the motorcycle (page 1, slot 0/2); ⭐ CE-4624 — + the mine clearer (page 1, slot 2/2)
-        Assert.Equal(168, ThumbnailAtlas.Shared.Count);   // ⭐ CE-4967 (W-2) — + the 30 captures of the types that had a model and no photo (page 2): animals, soldiers, aircraft, ground vehicles
+        Assert.Equal(177, idx.Count);   // ⭐ CE-4987 — + the US grenadier (216, behaviors `3e91ad81`) and the infantry machine gunner (2028, ui `thumbnails.py --types 2028 --pack`); ⭐ CE-6521 — + the 21 terrain-pick renders (blocks, houses: page 2);// ⭐ U-1b — + the 6 shooting-range targets (page 1, row 7-8); ⭐ CE-4648 — + the 6 Afghan civilians and 3 Afghan fighters (R-1066); + the 6 Middle-East civilians and 3 fighters (the Insurgent REPLACED, not added); ⭐ CE-4623 AU-2 — + the 11 animal thumbnails (80cc7fdda); ⭐ CE-6007 — + the bulldozer (page 1, slot 4/1); ⭐ CE-4618 — + the radar SAM truck (page 1, slot 5/1); ⭐ CE-4621 — + the motorcycle (page 1, slot 0/2); ⭐ CE-4624 — + the mine clearer (page 1, slot 2/2)
+        Assert.Equal(177, ThumbnailAtlas.Shared.Count);   // ⭐ CE-4967 (W-2) — + the 30 captures of the types that had a model and no photo (page 2): animals, soldiers, aircraft, ground vehicles
         Assert.True(idx.TryGet("Car", out _, out _, out _, out _, out _));
 
         var names = idx.Names.ToList();
@@ -380,7 +380,7 @@ public sealed class EntityTypeCatalogTests
             Assert.True(bytes!.Length > 1000 && bytes[0] == 0xFF && bytes[1] == 0xD8, pg + " is not a JPEG");
             total += bytes.Length;
         }
-        Assert.True(total < 1_400_000, "the shipped atlas grew to "   // ⭐ CE-6521 — 1 MB → 1.25 MB for the 21 terrain-pick renders (1.16 MB measured); ⭐ CE-4967 (W-2) — 1.25 → 1.4 MB for the 30 type photos (1.38 MB measured, page 2 grew 155 → 312 KB; JPEG q85 unchanged)
+        Assert.True(total < 1_600_000, "the shipped atlas grew to "   // ⭐ CE-3781 — 1.4 → 1.6 MB for the 9 renders of the boats, robots, drone team post and drone carriers (1.50 MB measured); ⭐ CE-6521 — 1 MB → 1.25 MB for the 21 terrain-pick renders (1.16 MB measured); ⭐ CE-4967 (W-2) — 1.25 → 1.4 MB for the 30 type photos (1.38 MB measured, page 2 grew 155 → 312 KB; JPEG q85 unchanged)
              + total + " bytes");
     }
 
@@ -693,13 +693,13 @@ public sealed class EntityTypeCatalogTests
         121 HMMWV (RWS) | dis 1.1.225.6.1.32.0 | family WheeledUtility | folder Platform/Land/United States/Small Wheeled Utility Vehicle | icon _wheeled
         122 HMMWV (cabin) | dis 1.1.225.6.1.7.0 | family WheeledUtility | folder Platform/Land/United States/Small Wheeled Utility Vehicle | icon _wheeled
         123 HMMWV (cabin, RWS) | dis 1.1.225.6.1.32.200 | family WheeledUtility | folder Platform/Land/United States/Small Wheeled Utility Vehicle | icon _wheeled
-        124 Swift boat (PCF) | dis 1.3.225.7.0.0.0 | family Unknown | folder Platform/Surface/United States/Patrol Craft | icon -
-        125 CB90 combat boat | dis 1.3.205.7.0.0.0 | family Unknown | folder Platform/Surface/Sweden/Patrol Craft | icon -
-        126 Landing craft (LCM) | dis 1.3.225.11.0.0.0 | family Unknown | folder Platform/Surface/United States/Landing Craft | icon -
-        127 Speedboat | dis 1.3.0.84.1.0.0 | family Unknown | folder Platform/Surface/Private Motorboat | icon -
+        124 Swift boat (PCF) | dis 1.3.225.7.0.0.0 | family PatrolCraft | folder Platform/Surface/United States/Patrol Craft | icon -
+        125 CB90 combat boat | dis 1.3.205.7.0.0.0 | family PatrolCraft | folder Platform/Surface/Sweden/Patrol Craft | icon -
+        126 Landing craft (LCM) | dis 1.3.225.11.0.0.0 | family LandingCraft | folder Platform/Surface/United States/Landing Craft | icon -
+        127 Speedboat | dis 1.3.0.84.1.0.0 | family Motorboat | folder Platform/Surface/Private Motorboat | icon -
         128 HMMWV (drone launcher) | dis 1.1.225.6.1.18.201 | family WheeledUtility | folder Platform/Land/United States/Small Wheeled Utility Vehicle | icon _wheeled
-        129 Gun robot | dis 1.1.0.50.200.0.0 | family Unknown | folder Platform/Land/Unmanned Ground Vehicle | icon -
-        130 Kamikaze robot | dis 1.1.0.50.201.0.0 | family Unknown | folder Platform/Land/Unmanned Ground Vehicle | icon -
+        129 Gun robot | dis 1.1.0.50.200.0.0 | family Ugv | folder Platform/Land/Unmanned Ground Vehicle | icon -
+        130 Kamikaze robot | dis 1.1.0.50.201.0.0 | family Ugv | folder Platform/Land/Unmanned Ground Vehicle | icon -
         200 Rifleman | dis 3.1.225.11.5.42.0 | family Person | folder Life Form/Land/United States/Army | icon _person
         201 Officer | dis 3.1.225.11.150.30.0 | family Person | folder Life Form/Land/United States/Army | icon _person
         202 Rifleman (Stinger) | dis 3.1.225.11.85.2.0 | family Person | folder Life Form/Land/United States/Army | icon _person
@@ -858,7 +858,7 @@ public sealed class EntityTypeCatalogTests
         8825 Assault bridge | dis 5.1.0.1.11.0.0 | family LaidAssaultBridge | folder Cultural Feature/Land/Bridge | icon -
         8826 Floating bridge | dis 5.1.0.1.12.0.0 | family LaidFloatingBridge | folder Cultural Feature/Land/Bridge | icon -
         8827 Ladder | dis 5.1.0.5.201.0.0 | family Unknown | folder Cultural Feature/Land/Obstacle | icon -
-        8828 Drone team post | dis 5.1.0.30.201.0.0 | family Unknown | folder Cultural Feature/Land/Temporary Building Structure | icon -
+        8828 Drone team post | dis 5.1.0.30.201.0.0 | family DroneTeamPost | folder Cultural Feature/Land/Temporary Building Structure | icon -
         8830 Minefield | dis 5.1.0.5.11.0.0 | family Unknown | folder Cultural Feature/Land/Obstacle | icon -
         8840 Air Arena | dis - | family Unknown | folder Other | icon -
         8841 Ambience Layer | dis - | family Unknown | folder Other | icon -

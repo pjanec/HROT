@@ -442,6 +442,94 @@ public sealed class Map3DTests
         Assert.True(missing.Count == 0, "types drawn as an unknown box: " + string.Join(", ", missing));
     }
 
+    /// <summary>⭐ CE-3781 — the boats, the robots and the drone team post have the families their classes name (a TKB box is the kit's frame).</summary>
+    [Theory]
+    [InlineData(TkbEntityTypes.Boat_Swift, VisualFamily.PatrolCraft)]
+    [InlineData(TkbEntityTypes.Boat_Cb90, VisualFamily.PatrolCraft)]
+    [InlineData(TkbEntityTypes.Boat_LandingCraft, VisualFamily.LandingCraft)]
+    [InlineData(TkbEntityTypes.Boat_Speed, VisualFamily.Motorboat)]
+    [InlineData(TkbEntityTypes.Ugv_Gun, VisualFamily.Ugv)]
+    [InlineData(TkbEntityTypes.Ugv_Kamikaze, VisualFamily.Ugv)]
+    [InlineData(TkbEntityTypes.Facility_DroneTeamPost, VisualFamily.DroneTeamPost)]
+    public void CE3781_TheNewTypes_MapToTheirFamily_AndTheirKitIsDrawn(long type, VisualFamily expected)
+    {
+        var t = BuiltIn().GetByType(type);
+        Assert.Equal(expected, VisualFamilies.Of(t));
+        Assert.NotEmpty(ShapeKits.For(expected).Parts);
+        var look = EntityBodyLayer3D.Resolve(t);
+        foreach (var p in ShapeKits.For(expected).Parts)   // every part inside the type's box (a fraction in −½…½ across and 0…1 up)
+        {
+            Assert.InRange(MathF.Abs(p.Centre.X) + p.Extent.X / 2f, 0f, 0.5001f);
+            Assert.InRange(MathF.Abs(p.Centre.Y) + p.Extent.Y / 2f, 0f, 0.5001f);
+            Assert.InRange(p.Centre.Z - p.Extent.Z / 2f, -0.0001f, 1f);
+            Assert.InRange(p.Centre.Z + p.Extent.Z / 2f, 0f, 1.0001f);
+        }
+        Assert.True(look.Size.X > 0f && look.Size.Z > 0f);
+    }
+
+    /// <summary>
+    /// ⭐ CE-3781 / CE-3751 (NOTE_Backend_To_Ui_Boat_Kits) — the landing craft's kit is an OPEN hull with its engine and fuel inside: the names match the parts, every part lies in the TKB's box,
+    /// the well (12.1 × 4.6 m, 1.6 m of gunwale over the deck at frameZ 0.27 — <c>assets/buildings/lcm-well.building.json</c>) is EMPTY — no part enters its volume —, the engine sits aft in the house under the
+    /// tower, the fuel between the bottom and the deck, and the bow ramp, posed from the type's shaped opening, stands up shut and lies forward of its hinge when down.
+    /// </summary>
+    [Fact]
+    public void CE3781_TheLandingCraftKit_IsAnOpenHull_WithTheEngineAndFuelInside()
+    {
+        var db = BuiltIn();
+        var lcm = db.GetByType(TkbEntityTypes.Boat_LandingCraft);
+        var size = EntityBodyLayer3D.Resolve(lcm).Size;
+        Assert.Equal(new Vector3(BoatKits.LcL, BoatKits.LcW, BoatKits.LcH), size);   // the kit's frame is the TKB's box: keel to the tower's top
+        var parts = ShapeKits.For(VisualFamily.LandingCraft).Parts;
+        Assert.Equal(BoatKits.LandingCraftPartNames.Length, parts.Length);
+
+        // the parts in BODY metres: x forward, y left, z above the water line (the box bottom is the keel, 1.45 m under it)
+        (Vector3 Min, Vector3 Max) Box(string name)
+        {
+            var p = parts[Array.IndexOf(BoatKits.LandingCraftPartNames, name)];
+            var c = new Vector3(p.Centre.X * size.X, p.Centre.Y * size.Y, p.Centre.Z * size.Z - BoatKits.LcDraught);
+            var h = p.Extent * size * 0.5f;
+            return (c - h, c + h);
+        }
+        foreach (var n in BoatKits.LandingCraftPartNames)
+        {
+            var (min, max) = Box(n);
+            Assert.True(min.X >= -size.X / 2f - 1e-3f && max.X <= size.X / 2f + 1e-3f && MathF.Max(-min.Y, max.Y) <= size.Y / 2f + 1e-3f
+                        && min.Z >= -BoatKits.LcDraught - 1e-3f && max.Z <= size.Z - BoatKits.LcDraught + 1e-3f, n + " is outside the craft's box");
+        }
+
+        // the well is open: no part enters its inside (x −4.3…7.3, y ±2.1, z 0.4…1.8 above the water — the deck's top is 0.27, the gunwale's 1.87)
+        var wellMin = new Vector3(-4.3f, -2.1f, 0.4f);
+        var wellMax = new Vector3(7.3f, 2.1f, 1.8f);
+        foreach (var n in BoatKits.LandingCraftPartNames)
+        {
+            var (min, max) = Box(n);
+            bool inside = min.X < wellMax.X && max.X > wellMin.X && min.Y < wellMax.Y && max.Y > wellMin.Y && min.Z < wellMax.Z && max.Z > wellMin.Z;
+            Assert.False(inside, n + " fills the well (the men stand in it)");
+        }
+        var deck = Box("WellDeck");
+        Assert.InRange(deck.Max.Z, 0.269f, 0.271f);   // men stand on the layout's frameZ 0.27
+        var side = Box("SideLeft");
+        Assert.InRange(side.Max.Z - deck.Max.Z, 1.59f, 1.61f);   // the 1.6 m gunwale
+
+        // the engine: aft, in the house under the tower; the fuel: under the well's deck, over the bottom
+        var engine = Box("Engine"); var house = Box("AftRoof"); var tower = Box("TowerRoof");
+        Assert.True(engine.Max.X < -4.6f && engine.Min.X > -8.05f && engine.Max.Z < house.Max.Z, "the engine is aft, under the house's roof");
+        Assert.True(tower.Max.X < engine.Max.X + 1.5f && tower.Max.Z > house.Max.Z, "the coxswain's tower stands over the engine house");
+        foreach (var f in new[] { "FuelLeft", "FuelRight" })
+        {
+            var fuel = Box(f);
+            Assert.True(fuel.Min.Z > Box("Bottom").Max.Z && fuel.Max.Z < deck.Min.Z && fuel.Min.X > -4.6f && fuel.Max.X < 7.54f, f + " lies under the well's deck, over the bottom");
+        }
+
+        // the ramp: the type's shaped opening — shut it stands up from the hinge, down it lies ahead of it
+        var o = Fdp.Toolkit.Behavior.VehicleOpeningsCatalog.Of(lcm).Single(x => x.Kind == OpeningKind.Ramp);
+        var panel = Hrot.Look.Vehicles.VehicleSockets.ShapedRamp(new Vector3(o.HingeX, o.HingeY, o.HingeZ), o.WidthM, o.LengthM, o.DownDegrees);
+        var shut = panel.Hinge + panel.AcrossAt(0f);
+        var down = panel.Hinge + panel.AcrossAt(1f);
+        Assert.True(MathF.Abs(shut.X - o.HingeX) < 1e-3f && MathF.Abs(shut.Z - (o.HingeZ + o.LengthM)) < 1e-3f, "shut, the ramp stands up at the bow");
+        Assert.True(down.X > o.HingeX + o.LengthM * 0.99f && MathF.Abs(down.Z - o.HingeZ) < 0.3f, "down, it lies ahead of the hinge");
+    }
+
     [Theory]
     [InlineData(TkbEntityTypes.Tank_M1Abrams, VisualFamily.Tank)]
     [InlineData(TkbEntityTypes.Tank_T72, VisualFamily.Tank)]
@@ -562,6 +650,8 @@ public sealed class Map3DTests
                         if (VisualFamilies.IsAnimal(VisualFamilies.Of(d))) continue;   // ⭐ CE-4623 — Kind 3 categories 200-208 are the ANIMALS now (AnimalModelRail), no longer the man the old switch fell up to
                         var now = VisualFamilies.Of(new TkbTemplate("sweep", 9999) { DisType = d });
                         if (now == VisualFamily.BridgeLayer && d.Kind == 1 && d.Domain == 1 && d.Category == 9) continue;   // ⭐ CE-6502 — 1.1.*.9.3 is the assault bridge layer's own family now, on purpose
+                        if (now == VisualFamily.Ugv && d.Kind == 1 && d.Domain == 1 && d.Category == 50) continue;   // ⭐ CE-3781 — the combat robots (1.1.*.50) have their own family now, on purpose
+                        if (now is VisualFamily.PatrolCraft or VisualFamily.LandingCraft or VisualFamily.Motorboat && d.Kind == 1 && d.Domain == 3 && d.Category is 7 or 11 or 84) continue;   // ⭐ CE-3781 — the boats (1.3.*.7 / .11 / .84), likewise
                         if (now != OldFamily(d)) moved.Add($"{d}: {OldFamily(d)} -> {now}");
                     }
         Assert.True(moved.Count == 0, string.Join(", ", moved.Take(20)));
