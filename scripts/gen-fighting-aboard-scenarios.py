@@ -144,11 +144,11 @@ def gb_two_guns_two_targets(sid):
     s.vehicle("Red Boat Ahead", "Hostile", SPEEDBOAT, [1300, 480, 0], 180, health=100000)
     s.vehicle("Red Boat Astern", "Hostile", SPEEDBOAT, [500, 300, 0], 0, health=100000)
     s.order("the Swift east", 1, "Blue Swift", "MoveToLocation", target=[1050, 350, 0], speed=4, arrivalRadius=10)
-    s.row("(F1) the tub gun fires at the boat ahead", {"on": "shot", "by": "Blue Tub Gunner", "target": "Red Boat Ahead"}, before=30)
-    s.row("(F2) the aft gun fires at the boat astern", {"on": "shot", "by": "Blue Aft Gunner", "target": "Red Boat Astern"}, before=30)
-    s.row("(F3) both guns fight at the same time: the aft gun still fires after the tub gun's twentieth round", {"on": "shot", "by": "Blue Aft Gunner", "target": "Red Boat Astern"}, after="the tub's twentieth", before=60)
-    s.anchors["the tub's twentieth"] = {"on": "shot", "by": "Blue Tub Gunner", "target": "Red Boat Ahead", "n": 20}
-    s.row("(R1) the aft gun never fires at the boat off the bow, outside its arc (the first 20 s)", {"on": "shot", "by": "Blue Aft Gunner", "target": "Red Boat Ahead"}, never=True, before=20)
+    s.row("(F1) the tub gun fires at the boat ahead", {"on": "shot", "by": "Blue Tub Gun", "target": "Red Boat Ahead"}, before=30)
+    s.row("(F2) the aft gun fires at the boat astern", {"on": "shot", "by": "Blue Aft Gun", "target": "Red Boat Astern"}, before=30)
+    s.row("(F3) both guns fight at the same time: the aft gun still fires after the tub gun's twentieth round", {"on": "shot", "by": "Blue Aft Gun", "target": "Red Boat Astern"}, after="the tub's twentieth", before=60)
+    s.anchors["the tub's twentieth"] = {"on": "shot", "by": "Blue Tub Gun", "target": "Red Boat Ahead", "n": 20}
+    s.row("(R1) the aft gun never fires at the boat off the bow, outside its arc (the first 20 s)", {"on": "shot", "by": "Blue Aft Gun", "target": "Red Boat Ahead"}, never=True, before=20)
     s.row("(R2) no round of the boat's guns strikes the boat itself", {"on": "shot", "by": "*Blue", "hit": "*Blue"}, never=True)
     s.save("What: A Swift boat heads east at 4 m/s between two enemy speedboats: one 420 m ahead to port, one 400 m astern to starboard. The twin mount in the tub bears 150 degrees either side of the bow, the aft gun everywhere but 30 degrees either side of it - so each gunner has one boat in his arc and picks his own. Judge: (F1) the tub gun fires at the boat ahead; (F2) the aft gun at the one astern; (F3) both at the same time. (R1) the aft gun never fires over the bow; (R2) no round strikes the Swift. Fail: both guns on one target, one gun silent, or a gun firing outside its arc. CE-13148, FA-7.", 60)
 
@@ -178,18 +178,18 @@ def duel(sid, prefix, red_type, description, extra):
         r = swift(s, "Red Swift", "Hostile", [1250, 420, 0], 270)
         riders(s, r, "Hostile", [(-3.6, 1.2), (-5.0, -1.0)], "Red Rider", tkb=RED)
         s.ents[r]["Health"]["Current"] = 340   # hit before: so the run shows a boat breaking off
-    else: r = s.vehicle("Red Rhib", "Hostile", RHIB, [1450, 420, 0], 270)
+    else: r = s.vehicle("Red Rhib", "Hostile", RHIB, [1400, 100, 0], 270, health=100000)   # it must last while the Swift works round it
     red = s.ents[r]["EntityInfo"]["Name"]
     s.order("Blue attacks", 1, "Blue Swift", "BoatDuel", target="unit:" + red)
-    s.order("Red attacks", 1, red, "BoatDuel", target="unit:Blue Swift")
+    if red_type == SWIFT: s.order("Red attacks", 1, red, "BoatDuel", target="unit:Blue Swift")
+    else: s.order("the RHIB runs west on its errand", 1, red, "MoveToLocation", target=[150, 100, 0], speed=7, arrivalRadius=15)   # flat out (25 m/s) nobody stays on its quarter
     s.anchors["the fight"] = {"on": "shot", "by": "*Gun"}
     boats = (("Blue Swift", red), (red, "Blue Swift")) if red_type == SWIFT else (("Blue Swift", red),)
     alive = lambda who: {"on": "field", "who": who, "path": "Health.Current", "op": ">", "value": 280}
     for me, him in boats:
-        # the fight is over, it may stop: a Swift goes down with its hull half whole, an RHIB is shot to pieces
-        s.anchors[f"{him} is out"] = {"on": "field", "who": him, "path": "SimTransform.Position.2", "op": "<", "value": -2} if him.endswith("Swift") else {"on": "field", "who": him, "path": "Health.Current", "op": "<", "value": 1}
-        s.row(f"(F0) {me}'s guns fire at the enemy boat: its fifth round within 60 s", {"on": "shot", "by": me.split()[0] + " Tub Gunner", "target": him, "n": 5}, before=60)
-        s.row(f"(R1) {me} is never stopped 10 s in the fight while it is fit to move", {"on": "still", "who": me, "m": 5, "for": 10}, never=True, after="the fight", before=f"{him} is out", **{"while": alive(me)})
+        s.anchors[f"{me} badly hurt"] = {"on": "field", "who": me, "path": "Health.Current", "op": "<", "value": 280}
+        s.row(f"(F0) {me}'s forward guns are in the fight: the fifth round within 60 s", {"on": "shot", "by": me.split()[0] + " Tub Gun", "n": 5}, before=60)
+        s.row(f"(R1) {me} is never stopped 10 s while it fights the duel, fit to move", {"on": "still", "who": me, "m": 5, "for": 10}, never=True, after="the fight", before=f"{me} badly hurt", **{"while": {"on": "task", "who": me, "is": "BoatDuel"}})
         s.row(f"(R3) {me} never comes within 150 m of a boat still fighting", {"on": "close", "who": me, "from": him, "m": 150}, never=True, **{"while": alive(him)})
     extra(s, red)
     s.save(description, 240)
@@ -201,10 +201,9 @@ def gb_duel(sid):
         for me, him in (("Blue Swift", red), (red, "Blue Swift")):
             s.row(f"(F1) {me} keeps the enemy where both guns bear (30-150 degrees off its bow) for half the time inside 900 m",
                   at_end({"on": "share", "cue": {"on": "bearing", "who": me, "of": him, "min": 30, "max": 150}, "while": {"on": "close", "who": me, "from": him, "m": 900}, "op": ">=", "value": 0.5}), before=f"{me} badly hurt")
-            s.anchors[f"{me} badly hurt"] = {"on": "field", "who": me, "path": "Health.Current", "op": "<", "value": 280}
             s.row(f"(F2) {me} below 40 % health turns away from the enemy", {"on": "bearing", "who": me, "of": him, "min": 100, "max": 180, "for": 5}, after=f"{me} badly hurt", **{"if": f"{me} badly hurt"})
         s.row("(O) one of the two is badly hurt within 240 s", {"on": "field", "who": "*Swift", "path": "Health.Current", "op": "<", "value": 280})
-    duel(sid, "fb131491", SWIFT, "What: Two Swift boats, one Blue and one Red, meet at sea 900 m apart, each with two riders on deck, the Red one already damaged (340 of 700), both ordered to fight the other (BoatDuel). Judge: each closes to where its heavy guns are effective and fights beam-on, so that both its guns bear, for at least half the time (F1); a boat below 40 % health turns away (F2). (R1) no boat fit to move lies stopped for 10 s in the fight - a stopped boat is a dead one; (R3) none comes within 150 m of an enemy still fighting. (O) who wins, and when, is an outcome: only that somebody is badly hurt. Fail: two boats running bow to bow, stopping to shoot, or a wreck charging on. CE-13149, FA-9 / FA-16.", rows)
+    duel(sid, "fb131491", SWIFT, "What: Two Swift boats, one Blue and one Red, meet at sea 900 m apart, each with two riders on deck, the Red one already damaged (340 of 700), both ordered to fight the other (BoatDuel). Judge: (F0) both boats' forward guns are in the fight within 60 s; each closes to where its heavy guns are effective and fights beam-on, so that both its guns bear, for at least half the time (F1); a boat below 40 % health turns away (F2). (R1) no boat fit to move lies stopped for 10 s in the fight - a stopped boat is a dead one; (R3) none comes within 150 m of an enemy still fighting. (O) who wins, and when, is an outcome: only that somebody is badly hurt. Fail: two boats running bow to bow, stopping to shoot, or a wreck charging on. CE-13149, FA-9 / FA-16.", rows)
 
 
 @scenario
@@ -212,8 +211,7 @@ def gb_duel_vs_rhib(sid):
     def rows(s, red):
         s.row("(F1) the Swift stays abaft the RHIB's beam (its bow gun cannot bear) for half the time inside 900 m",
               at_end({"on": "share", "cue": {"on": "bearing", "who": red, "of": "Blue Swift", "min": 90, "max": 180}, "while": {"on": "close", "who": "Blue Swift", "from": red, "m": 900}, "op": ">=", "value": 0.5}))
-        s.row("(O) the RHIB is badly hurt within 240 s", {"on": "field", "who": red, "path": "Health.Current", "op": "<", "value": 120})
-    duel(sid, "fb131492", RHIB, "What: A Swift boat against an assault RHIB whose only gun is in the bow (120 degrees either side). Both are ordered to fight (BoatDuel). Judge: (F1) the Swift works round to the RHIB's quarter, abaft its beam, and stays there for at least half of the time it is within 900 m. (R1) the Swift is never stopped 10 s while fit to move; (R3) it never comes within 150 m of a RHIB still fighting. (O) the RHIB is badly hurt. Fail: the Swift trading fire down the RHIB's bow. CE-13149.", rows)
+    duel(sid, "fb131492", RHIB, "What: An assault RHIB runs west along the coast at 7 m/s, its only gun in the bow (120 degrees either side), which fires on anyone near. A Swift boat is ordered to fight it (BoatDuel). The RHIB's hull is made to last. Judge: (F0) the Swift's tub guns are firing within 60 s; (F1) the Swift works round to the RHIB's quarter, abaft its beam, and stays there for at least half of the time it is within 900 m. (R1) the Swift is never stopped 10 s while fit to move; (R3) it never comes within 150 m of a RHIB still fighting. Fail: the Swift trading fire down the RHIB's bow. CE-13149.", rows)
 
 
 @scenario

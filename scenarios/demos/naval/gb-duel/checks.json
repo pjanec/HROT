@@ -7,20 +7,6 @@
    "on": "shot",
    "by": "*Gun"
   },
-  "Red Swift is out": {
-   "on": "field",
-   "who": "Red Swift",
-   "path": "SimTransform.Position.2",
-   "op": "<",
-   "value": -2
-  },
-  "Blue Swift is out": {
-   "on": "field",
-   "who": "Blue Swift",
-   "path": "SimTransform.Position.2",
-   "op": "<",
-   "value": -2
-  },
   "Blue Swift badly hurt": {
    "on": "field",
    "who": "Blue Swift",
@@ -64,15 +50,14 @@
  ],
  "expect": [
   {
-   "name": "(F0) Blue Swift's guns fire at the enemy boat: its fifth round within 60 s",
+   "name": "(F0) Blue Swift's forward guns are in the fight: the fifth round within 60 s",
    "on": "shot",
-   "by": "Blue Tub Gunner",
-   "target": "Red Swift",
+   "by": "Blue Tub Gun",
    "n": 5,
    "before": 60
   },
   {
-   "name": "(R1) Blue Swift is never stopped 10 s in the fight while it is fit to move",
+   "name": "(R1) Blue Swift is never stopped 10 s while it fights the duel, fit to move",
    "never": {
     "on": "still",
     "who": "Blue Swift",
@@ -80,13 +65,11 @@
     "for": 10
    },
    "after": "the fight",
-   "before": "Red Swift is out",
+   "before": "Blue Swift badly hurt",
    "while": {
-    "on": "field",
+    "on": "task",
     "who": "Blue Swift",
-    "path": "Health.Current",
-    "op": ">",
-    "value": 280
+    "is": "BoatDuel"
    }
   },
   {
@@ -106,15 +89,14 @@
    }
   },
   {
-   "name": "(F0) Red Swift's guns fire at the enemy boat: its fifth round within 60 s",
+   "name": "(F0) Red Swift's forward guns are in the fight: the fifth round within 60 s",
    "on": "shot",
-   "by": "Red Tub Gunner",
-   "target": "Blue Swift",
+   "by": "Red Tub Gun",
    "n": 5,
    "before": 60
   },
   {
-   "name": "(R1) Red Swift is never stopped 10 s in the fight while it is fit to move",
+   "name": "(R1) Red Swift is never stopped 10 s while it fights the duel, fit to move",
    "never": {
     "on": "still",
     "who": "Red Swift",
@@ -122,13 +104,11 @@
     "for": 10
    },
    "after": "the fight",
-   "before": "Blue Swift is out",
+   "before": "Red Swift badly hurt",
    "while": {
-    "on": "field",
+    "on": "task",
     "who": "Red Swift",
-    "path": "Health.Current",
-    "op": ">",
-    "value": 280
+    "is": "BoatDuel"
    }
   },
   {

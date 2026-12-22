@@ -7,7 +7,7 @@
     "subsystemType": "Hrot.Scenario",
     "schemaVersion": "1.0",
     "terrainName": "coast",
-    "description": "What: Two Swift boats, one Blue and one Red, meet at sea 900 m apart, each with two riders on deck, the Red one already damaged (340 of 700), both ordered to fight the other (BoatDuel). Judge: each closes to where its heavy guns are effective and fights beam-on, so that both its guns bear, for at least half the time (F1); a boat below 40 % health turns away (F2). (R1) no boat fit to move lies stopped for 10 s in the fight - a stopped boat is a dead one; (R3) none comes within 150 m of an enemy still fighting. (O) who wins, and when, is an outcome: only that somebody is badly hurt. Fail: two boats running bow to bow, stopping to shoot, or a wreck charging on. CE-13149, FA-9 / FA-16."
+    "description": "What: Two Swift boats, one Blue and one Red, meet at sea 900 m apart, each with two riders on deck, the Red one already damaged (340 of 700), both ordered to fight the other (BoatDuel). Judge: (F0) both boats' forward guns are in the fight within 60 s; each closes to where its heavy guns are effective and fights beam-on, so that both its guns bear, for at least half the time (F1); a boat below 40 % health turns away (F2). (R1) no boat fit to move lies stopped for 10 s in the fight - a stopped boat is a dead one; (R3) none comes within 150 m of an enemy still fighting. (O) who wins, and when, is an outcome: only that somebody is badly hurt. Fail: two boats running bow to bow, stopping to shoot, or a wreck charging on. CE-13149, FA-9 / FA-16."
   },
   "entities": {
     "fb131491-0000-4000-8000-000000000001": {

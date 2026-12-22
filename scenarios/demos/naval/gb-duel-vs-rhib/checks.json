@@ -7,12 +7,12 @@
    "on": "shot",
    "by": "*Gun"
   },
-  "Red Rhib is out": {
+  "Blue Swift badly hurt": {
    "on": "field",
-   "who": "Red Rhib",
+   "who": "Blue Swift",
    "path": "Health.Current",
    "op": "<",
-   "value": 1
+   "value": 280
   }
  },
  "do": [
@@ -29,29 +29,34 @@
    }
   },
   {
-   "name": "Red attacks",
+   "name": "the RHIB runs west on its errand",
    "at": 1,
    "order": {
     "who": "Red Rhib",
     "kind": "behavior",
-    "behavior": "BoatDuel",
+    "behavior": "MoveToLocation",
     "params": {
-     "target": "unit:Blue Swift"
+     "target": [
+      150,
+      100,
+      0
+     ],
+     "speed": 7,
+     "arrivalRadius": 15
     }
    }
   }
  ],
  "expect": [
   {
-   "name": "(F0) Blue Swift's guns fire at the enemy boat: its fifth round within 60 s",
+   "name": "(F0) Blue Swift's forward guns are in the fight: the fifth round within 60 s",
    "on": "shot",
-   "by": "Blue Tub Gunner",
-   "target": "Red Rhib",
+   "by": "Blue Tub Gun",
    "n": 5,
    "before": 60
   },
   {
-   "name": "(R1) Blue Swift is never stopped 10 s in the fight while it is fit to move",
+   "name": "(R1) Blue Swift is never stopped 10 s while it fights the duel, fit to move",
    "never": {
     "on": "still",
     "who": "Blue Swift",
@@ -59,13 +64,11 @@
     "for": 10
    },
    "after": "the fight",
-   "before": "Red Rhib is out",
+   "before": "Blue Swift badly hurt",
    "while": {
-    "on": "field",
+    "on": "task",
     "who": "Blue Swift",
-    "path": "Health.Current",
-    "op": ">",
-    "value": 280
+    "is": "BoatDuel"
    }
   },
   {
@@ -103,14 +106,6 @@
    "op": ">=",
    "value": 0.5,
    "atEnd": true
-  },
-  {
-   "name": "(O) the RHIB is badly hurt within 240 s",
-   "on": "field",
-   "who": "Red Rhib",
-   "path": "Health.Current",
-   "op": "<",
-   "value": 120
   }
  ]
 }

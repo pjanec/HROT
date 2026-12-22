@@ -7,7 +7,7 @@
     "subsystemType": "Hrot.Scenario",
     "schemaVersion": "1.0",
     "terrainName": "coast",
-    "description": "What: A Swift boat against an assault RHIB whose only gun is in the bow (120 degrees either side). Both are ordered to fight (BoatDuel). Judge: (F1) the Swift works round to the RHIB's quarter, abaft its beam, and stays there for at least half of the time it is within 900 m. (R1) the Swift is never stopped 10 s while fit to move; (R3) it never comes within 150 m of a RHIB still fighting. (O) the RHIB is badly hurt. Fail: the Swift trading fire down the RHIB's bow. CE-13149."
+    "description": "What: An assault RHIB runs west along the coast at 7 m/s, its only gun in the bow (120 degrees either side), which fires on anyone near. A Swift boat is ordered to fight it (BoatDuel). The RHIB's hull is made to last. Judge: (F0) the Swift's tub guns are firing within 60 s; (F1) the Swift works round to the RHIB's quarter, abaft its beam, and stays there for at least half of the time it is within 900 m. (R1) the Swift is never stopped 10 s while fit to move; (R3) it never comes within 150 m of a RHIB still fighting. Fail: the Swift trading fire down the RHIB's bow. CE-13149."
   },
   "entities": {
     "fb131492-0000-4000-8000-000000000001": {
@@ -253,8 +253,8 @@
     "fb131492-0000-4000-8000-000000000009": {
       "SimTransform": {
         "Position": [
-          1450,
-          420,
+          1400,
+          100,
           0
         ],
         "Rotation": [
@@ -270,6 +270,10 @@
       "EntityInfo": {
         "Name": "Red Rhib",
         "ForceId": "Hostile"
+      },
+      "Health": {
+        "Current": 100000,
+        "Max": 100000
       }
     }
   }

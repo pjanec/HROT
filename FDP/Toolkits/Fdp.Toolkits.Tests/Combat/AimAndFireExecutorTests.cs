@@ -3923,6 +3923,15 @@ namespace Fdp.Toolkit.Combat.Tests
             }
             Assert.True(FireControlSight.Sees(_world, gunner, seen, null), "the boat sees it");
 
+            // and he fires the station's gun, not the rifle on his back; the gun dry, the rifle. 🔴 Red-proof: the station gun not asked first ⇒ his rifle
+            if (!_world.HasComponent<WeaponState>(gunner)) _world.AddComponent(gunner, new WeaponState { Ammo = 30, MaxAmmo = 30 });
+            Assert.True(WeaponSystems.IsControlledIndex(WeaponChoice.Choose(_world, gunner, seen, out var chosen)));
+            Assert.Equal(m2, chosen);
+            int rounds = _world.GetComponentRO<WeaponState>(m2).Ammo;
+            _world.GetComponentRW<WeaponState>(m2).Ammo = 0;
+            Assert.True(WeaponSystems.StationGunOf(_world, gunner, out _) < 0, "a dry gun is no gun");
+            _world.GetComponentRW<WeaponState>(m2).Ammo = rounds;
+
             if (_world.HasComponent<Health>(gunner)) _world.GetComponentRW<Health>(gunner).Current = 0f; else _world.AddComponent(gunner, new Health { Current = 0f, Max = 100f });
             Assert.True(WeaponSystems.ControllerOf(_world, m2).IsNull, "a gun with its gunner down is nobody's");
             Assert.False(WeaponSystems.CanFire(_world, m2, out _));
