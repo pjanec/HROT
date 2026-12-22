@@ -151,8 +151,7 @@ under fire that near would crawl or rush into it. The two Grenadiers' constant c
 ❌ front-jammer-burst (2)/(3) — switched on at 13.75 s, the FPV within 25 m since 12.5 s (⏸ decision above); (4) passed only because the burst
 ended at 1.25 s — fixed (`switching on counts as an air contact`).
 ❌ ts-house-defenders (1)/(2) — the SAME rows red on `2026-12-20` (pre-existing). ❌ ia-area-defend (1) "Blue East" — red on `2026-12-20` too; ⚠ NEW:
-(1) "Blue South is not within 30 m before the guard fires" (32 s) — likely tonight's arrived-hold rule (a threatened guard holding in the open now
-lies down, and fires later from prone). R-3130: a TIMING row, not realism — ⏭ look at the guard before rewording it; not reverted.
+(1) "Blue South is not within 30 m before the guard fires" (32 s). ⛔ ~~likely tonight's arrived-hold rule~~ — 📐 probe 03:55: the guard STANDS (never prone), upstairs (z 3), stuck 2.3 m from his post with a move that never completes (`PathToPoint InProgress` 10–33 s), weapon AtEase with Blue South 32 m off. None of tonight's changes reach that path (they act on bays, arrived men, the jammer). It passed on `2026-12-20` ⇒ a change since then, likely via a lane merge. ⏭ bisect `2026-12-20`…HEAD on `ia-area-defend` (one run ~4 min per step).
 
 ## Scenario batch 3 — `2026-12-22` 01:25 (HEAD: the bay spacing fix + the jammer burst floor; BEFORE the 01:40 lane merge)
 
