@@ -576,19 +576,16 @@ MEADOW_SCALE = {"Rough_Meadow_Grass": 0.8, "Tall_Grass": 1.0, "Wild_Grass": 1.6}
 
 
 def scatter_split(bin_path, meshes, label, cull_cm, scale=None):
-    data = open(bin_path, "rb").read(); rec = 24; n = len(data) // rec; k = len(meshes)
-    total = 0
-    for i, path in enumerate(meshes):
-        part = b"".join(data[j * rec:(j + 1) * rec] for j in range(i, n, k))
-        if not part: continue
-        fn = bin_path[:-4] + f".v{i}.bin"; open(fn, "wb").write(part)
-        # live 2026-11-25 (Stechovice): the Megascans meadow grass is up to 1.7 m tall and the tall grass / ferns about 1 m - drawn at full size it stood
-        # as high as a soldier ("the grass is giant"); scaled to knee / waist height. The short wild grass keeps its size.
-        k_ = next((v for key, v in (scale or PLANT_SCALE).items() if key in path), 1.0)
-        a = unreal.HrotTerrainLibrary.scatter_instances(fn, unreal.load_asset(path), None, f"{label}_{i}", cull_cm, unreal.Vector(k_, k_, k_), 0.0)
-        if not a: raise RuntimeError("ScatterInstances failed: " + path)
-        total += len(part) // rec
-    return total
+    # live 2026-11-25 (Stechovice): the Megascans meadow grass is up to 1.7 m tall and the tall grass / ferns about 1 m - drawn at full size it stood
+    # as high as a soldier ("the grass is giant"); scaled to knee / waist height (PLANT_SCALE). The short wild grass keeps its size.
+    return _scatter().scatter_split(bin_path, meshes, label, cull_cm, PLANT_SCALE if scale is None else scale)
+
+
+def _scatter():
+    import sys
+    sys.path.insert(0, os.path.dirname(_scatter.__code__.co_filename))   # no __file__ under -ExecutePythonScript
+    import hrot_scatter
+    return hrot_scatter
 
 
 def road_material():
@@ -699,16 +696,11 @@ def step_parts():
 
 def step_burnt():
     """U-31 (user 2026-12-18 "burnt wood / tree line"): a burnt wood's standing dead trees, trunks and stumps at HROT's own density, and lying logs
-    (terrain-to-unreal's <name>.burnt.bin / .burntlogs.bin) - the Megascans burnt set + the Nordic log, round-robin."""
-    A = JOB.get("assets") or {}
-    n = m = 0
-    bt = A.get("burntTrees") or []
-    kinds = (("burntTall", [p for p in bt if "Stump" not in p and "Trunk" not in p]), ("burntTrunk", [p for p in bt if "Trunk" in p]),
-             ("burntStump", [p for p in bt if "Stump" in p]))
-    for key, meshes in kinds:   # each record's field 5 = its HEIGHT (m): every mesh scaled to it by its own bounds
-        if JOB.get(key) and meshes: n += scatter_to_height(JOB[key], meshes, key[0].upper() + key[1:], 800000.0) or 0
-    if JOB.get("burntLogs") and A.get("burntLogs"): m = scatter_split(JOB["burntLogs"], A["burntLogs"], "BurntLogs", 300000.0, scale={})
-    if n or m: log(f"burnt woods: {n} standing dead trees / trunks / stumps, {m} lying logs")
+    (terrain-to-unreal's <name>.burnt-*.bin / .burntlogs.bin) - hrot_add_burnt.burnt_into, the same code that re-lays them in an existing level."""
+    import sys
+    sys.path.insert(0, os.path.dirname(step_burnt.__code__.co_filename))   # no __file__ under -ExecutePythonScript
+    import hrot_add_burnt
+    hrot_add_burnt.burnt_into(JOB, JOB.get("assets") or {}, log)
 
 
 def step_furniture():
@@ -730,24 +722,7 @@ def two_sided_instance_of(parent_path, name):
 
 
 def scatter_to_height(bin_path, meshes, label, cull_cm):
-    """Records whose field 5 is a target HEIGHT in metres (lone trees, shrubs): split round-robin over the meshes, each record's scale = its
-    height over the mesh's own height (its bounds), the width scale kept as a ratio of that."""
-    import struct
-    data = open(bin_path, "rb").read(); rec = 24; n = len(data) // rec; k = len(meshes); total = 0
-    for i, path in enumerate(meshes):
-        mesh = unreal.load_asset(path)
-        native = max(1.0, mesh.get_bounds().box_extent.z * 2.0 / 100.0)
-        out = bytearray()
-        for j in range(i, n, k):
-            x, y, z, yaw, w, h = struct.unpack_from("<6f", data, j * rec)
-            sc = h / native
-            out += struct.pack("<6f", x, y, z, yaw, w * sc, sc)
-        if not out: continue
-        fn = bin_path[:-4] + f".v{i}.bin"; open(fn, "wb").write(bytes(out))
-        if not unreal.HrotTerrainLibrary.scatter_instances(fn, mesh, None, f"{label}_{i}", cull_cm, unreal.Vector(1, 1, 1), 0.0):
-            raise RuntimeError("ScatterInstances failed: " + path)
-        total += len(out) // rec
-    return total
+    return _scatter().scatter_to_height(bin_path, meshes, label, cull_cm)
 
 
 def step_lone_trees():
