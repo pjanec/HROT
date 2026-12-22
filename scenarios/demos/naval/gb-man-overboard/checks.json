@@ -1,0 +1,93 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - fighting aboard (docs/designs/naval/DESIGN_Fighting_Aboard.md §8/§10, CE-13146). R-3130: (R) realism rows strict, (F) feature rows, (O) outcome bands.",
+ "runFor": 80,
+ "golden": false,
+ "anchors": {
+  "hit": {
+   "on": "field",
+   "who": "Rider 1",
+   "path": "Health.Current",
+   "op": "<",
+   "value": 100
+  }
+ },
+ "do": [
+  {
+   "name": "the Swift east along the shore",
+   "at": 1,
+   "order": {
+    "who": "Blue Swift",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "target": [
+      800,
+      600,
+      0
+     ],
+     "speed": 4,
+     "arrivalRadius": 15
+    }
+   }
+  },
+  {
+   "name": "the gunner fires at the man on the side deck",
+   "at": 3,
+   "order": {
+    "who": "Red Gunner",
+    "kind": "behavior",
+    "behavior": "PersonAttack",
+    "params": {
+     "target": "unit:Rider 1"
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) the man on the side deck is hit",
+   "on": "field",
+   "who": "Rider 1",
+   "path": "Health.Current",
+   "op": "<",
+   "value": 100,
+   "before": 60
+  },
+  {
+   "name": "(F2) he goes over the side and is in the water",
+   "on": "field",
+   "who": "Rider 1",
+   "path": "StanceStatus.Swimming",
+   "op": "==",
+   "value": 1,
+   "after": "hit",
+   "before": 70
+  },
+  {
+   "name": "(F3) he is no longer aboard at the end - the boat went on without him",
+   "on": "far",
+   "who": "Rider 1",
+   "from": "Blue Swift",
+   "m": 15,
+   "atEnd": true
+  },
+  {
+   "name": "(R1) he never lies under the surface",
+   "never": {
+    "on": "field",
+    "who": "Rider 1",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": -1.5
+   }
+  },
+  {
+   "name": "(R2) the man on the aft deck, away from the edge, stays aboard",
+   "on": "aboard",
+   "who": "Rider 2",
+   "of": "Blue Swift",
+   "how": "standing",
+   "atEnd": true
+  }
+ ]
+}

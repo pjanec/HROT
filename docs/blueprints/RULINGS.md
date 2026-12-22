@@ -125,6 +125,7 @@ note: every quote is verified verbatim by scripts/rulings-check.py; a rotted quo
 | `aero` *(added `2026-12-22` by aero; airfields and runways)* | **`R-14000` – `R-14999`** | `R-14000` *(none yet)* |
 | `drone` *(added `2026-12-22` by drone; the drone-war scenarios)* | **`R-15000` – `R-15999`** | `R-15001` *(R-15000 the hand jammer goes on for an FPV closing inside 150 m, `2026-12-22`)* |
 | *a new lane* | the next free thousand: the SAME thousand as its `CE-` block in the tracker's "ID blocks" table; **add its row here first** | |
+| `ship` *(added `2026-12-22` by ship; fighting aboard)* | **`R-16000` – `R-16999`** | `R-16000` *(none yet)* |
 
 - ⭐ **The same thousands as the tracker's `CE-` blocks**, so a lane's ids are recognisable on sight (`CE-2130`, `R-2001`).
 - ⭐ **Inside a block, plain incrementing numbers.** ⛔ No letter suffixes on NEW rows.

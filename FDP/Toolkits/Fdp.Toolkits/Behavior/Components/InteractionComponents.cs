@@ -304,6 +304,8 @@ namespace Fdp.Toolkit.Behavior.Components
         public byte HasArc;
         /// <summary>⭐ CE-8333 — 1 when its weapon operates itself (a remote weapon station's gun worked by its own brain from a console): its own controller.</summary>
         public byte OperatesItself;
+        /// <summary>⭐ CE-13148 — 1 when the man in <see cref="OperatedBy"/> controls its weapon himself (a gunboat's mounts), not the host.</summary>
+        public byte GunnerFires;
         public Angle TraverseMin, TraverseMax, ElevationMin, ElevationMax;
         /// <summary>Where the weapon stands, metres in the host's frame (x forward, y left, z up), and which way it faces (radians, CCW).</summary>
         public float X, Y, Z, Facing;

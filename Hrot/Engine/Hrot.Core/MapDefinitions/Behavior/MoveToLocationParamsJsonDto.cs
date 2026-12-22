@@ -71,5 +71,13 @@ namespace Hrot.Map.Definitions.Behavior
         [JsonConverter(typeof(JsonStringEnumConverter))]
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public Fdp.Toolkit.Navigation.RoadUse RoadUse;
+
+        /// <summary>
+        /// ⭐ <c>CE-16000</c> (📄 docs/designs/naval/DESIGN_Fighting_Aboard.md §11e B) — the VEHICLE whose own frame <see cref="Location"/> is given in: <c>target</c> is then a place on it (x forward, y left,
+        /// z up from its origin) and moves with it — "to the aft deck". Omitted ⇒ a place in the world.
+        /// </summary>
+        [JsonPropertyName("on")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public Fdp.Toolkit.Replication.EntityLink On;
     }
 }

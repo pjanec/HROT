@@ -2452,10 +2452,10 @@ namespace Hrot.Map.Definitions.Tkb
                         Seat(Fdp.Toolkit.Behavior.Components.SeatRole.Gunner, 2.72f, 0f, 3.82f, Fdp.Toolkit.Tkb.Domain.SeatPose.Stand, startWith: TkbEntityTypes.Infantry_Rifleman),          // 1 the tub's gunner
                         Seat(Fdp.Toolkit.Behavior.Components.SeatRole.Gunner, -4.41f, 0f, 1.93f, Fdp.Toolkit.Tkb.Domain.SeatPose.Stand, 180f, TkbEntityTypes.Infantry_Rifleman),             // 2 the aft gunner, facing aft
                         // 3 the tub's twin .50 (⚠ one M2 weapon system stands for the twin mount), aimed by seat 1: yaw ±150° from the bow
-                        new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = Fdp.Toolkit.Tkb.Domain.MountKinds.Pintle, OperatedBy = 1, NeedsGunner = true,
+                        new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = Fdp.Toolkit.Tkb.Domain.MountKinds.Pintle, OperatedBy = 1, NeedsGunner = true, GunnerFires = true,   // ⭐ CE-13148
                                       StartWith = TkbEntityTypes.WeaponSystem_M2Hmg, X = 3.31f, Y = 0f, Z = 3.57f, TraverseMinDeg = -150f, TraverseMaxDeg = 150f },
                         // 4 the aft .50, aimed by seat 2: yaw ±150° from astern (30° … 330°, through 180)
-                        new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = Fdp.Toolkit.Tkb.Domain.MountKinds.Pintle, OperatedBy = 2, NeedsGunner = true,
+                        new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = Fdp.Toolkit.Tkb.Domain.MountKinds.Pintle, OperatedBy = 2, NeedsGunner = true, GunnerFires = true,   // ⭐ CE-13148
                                       StartWith = TkbEntityTypes.WeaponSystem_M2Hmg, X = -4.90f, Y = 0f, Z = 1.80f, FacingDegrees = 180f, TraverseMinDeg = 30f, TraverseMaxDeg = 330f },
                     },
                 })
@@ -2463,6 +2463,8 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithFaction(TkbEntityTypes.Boat_Swift, 1)
                 .WithBehavior(TkbEntityTypes.Boat_Swift)
                 .WithDisType(TkbEntityTypes.Boat_Swift, Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Boat_Swift));
+            // ⭐ CE-13147 (Fighting_Aboard §11e A) — its DECK: men stand and walk on it (assets/buildings/swift-deck.building.json); up to 6 riders besides the crew (FA-4)
+            tkbDb.GetByType(TkbEntityTypes.Boat_Swift)!.AddDescriptor(new Fdp.Toolkit.Terrain.DeckLayoutDto { Template = "swift-deck" });
 
             // ── the CB90: 15.8 × 4.4, draft 0.9, top 4.3; a turret (ring at −0.99, 1.51) with twin 120 mm mortar barrels (AMOS-like) ──
             builder.DefineVehicle(TkbEntityTypes.Boat_Cb90, "CB90 combat boat")
@@ -2565,7 +2567,7 @@ namespace Hrot.Map.Definitions.Tkb
             rhib.Seats.Add(Seat(Fdp.Toolkit.Behavior.Components.SeatRole.Driver, -1.2f, 0f, 0.55f, Fdp.Toolkit.Tkb.Domain.SeatPose.Stand, startWith: TkbEntityTypes.Infantry_Rifleman));   // 0 the coxswain
             rhib.Seats.Add(Seat(Fdp.Toolkit.Behavior.Components.SeatRole.Gunner, 3.9f, 0f, 0.6f, Fdp.Toolkit.Tkb.Domain.SeatPose.Stand, startWith: TkbEntityTypes.Infantry_MachineGunnerPkm));   // 1 the bow gunner
             // 2 the bow MG, aimed by seat 1: ±120° from the bow
-            rhib.Seats.Add(new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = Fdp.Toolkit.Tkb.Domain.MountKinds.Pintle, OperatedBy = 1, NeedsGunner = true,
+            rhib.Seats.Add(new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station, Accepts = Fdp.Toolkit.Tkb.Domain.MountKinds.Pintle, OperatedBy = 1, NeedsGunner = true, GunnerFires = true,   // ⭐ CE-13148
                                          StartWith = TkbEntityTypes.WeaponSystem_PintleMg, X = 4.4f, Y = 0f, Z = 1.25f, TraverseMinDeg = -120f, TraverseMaxDeg = 120f });
             foreach (float x in new[] { 2.4f, 1.2f, 0.0f, -2.4f })   // the troops astride the tubes, both sides
                 foreach (float y in new[] { 1.25f, -1.25f })

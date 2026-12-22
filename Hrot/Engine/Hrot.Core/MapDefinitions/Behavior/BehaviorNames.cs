@@ -151,6 +151,14 @@ namespace Hrot.Map.Definitions.Behavior
 
         /// <summary>⭐ <c>CE-1056</c> I-2d — a passenger leaves its vehicle, beside the hull (DESIGN_Entity_Interactions §7.3).</summary>
         public const string Disembark = "Disembark";
+        /// <summary>⭐ CE-3759 — stand up from a seat of a vehicle with a cabin or a deck (he stays aboard, standing).</summary>
+        public const string StandUp = "StandUp";
+        /// <summary>⭐ CE-3759 — take a free seat of the vehicle he stands in.</summary>
+        public const string SitDown = "SitDown";
+        /// <summary>⭐ CE-3761 — a passenger in a bus under fire: to the floor, then out by the door away from the fire.</summary>
+        public const string PassengerUnderFire = "PassengerUnderFire";
+        /// <summary>⭐ CE-13149 — a boat fights another boat: the range band, both guns bearing, never stopped, the jink, the enemy's blind arc, breaking off.</summary>
+        public const string BoatDuel = "BoatDuel";
 
         /// <summary>⭐ <c>CE-2152</c> C-b — a soldier walks to a man who is down, drags (or carries) him to a point and puts him down
         /// (DESIGN_Entity_Interactions §7.4.10).</summary>

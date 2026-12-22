@@ -126,6 +126,47 @@ namespace Fdp.Toolkit.Navigation.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-16000</c> (📄 docs/designs/naval/DESIGN_Fighting_Aboard.md §11e B) — a goal IN A VEHICLE's frame: ① <c>NavigationDestination</c> puts it at the vehicle's pose NOW (it moved 8 m and turned
+        /// 90° since the order); ② the request carries both ends LOCAL, so a path planned after the vehicle moved on is still planned inside it and is a frame path; ③ an end outside the template's box
+        /// (one step out of a door) is one straight leg, not "unreachable". 🔴 Red-proof: the request built from the world points ⇒ ② no frame path.
+        /// </summary>
+        [Fact]
+        public void CE16000_AGoalInAVehiclesFrame_IsPlannedInItsFrame_WhereverTheVehicleHasGotTo()
+        {
+            var t = FrameTerrain();
+            var at = new Vector3(200f, 100f, 0f);
+            var frame = FrameOn(t, at, 30f);
+            if (!_world.IsComponentTypeRegistered<Fdp.Toolkit.Replication.Components.NetworkIdentity>()) _world.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
+            if (_world.HasComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>(frame)) _world.SetComponent(frame, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = 4242 });
+            else _world.AddComponent(frame, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = 4242 });
+            var man = _world.CreateEntity();
+            var q0 = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, 30f * MathF.PI / 180f);
+            var start = new Vector3(2f, 2f, 0.3f); var goal = new Vector3(2f, 6f, 3.3f);
+            var from = at + Vector3.Transform(start, q0);
+            var intent = new NavigationIntent { Mode = NavigationMode.PathToPoint, RouteEntityId = 4242, FinalDestination = goal, IntentId = 1, LayerMask = (uint)NavLayerMask.Infantry | NavLayerSelection.LadderModifier };
+            var req = PathRequests.FromIntent(_world, man, in intent, from);
+            Assert.Equal(4242, req.FrameId);
+            Assert.True(Vector3.Distance(start, req.Start) < 1e-3f && Vector3.Distance(goal, req.End) < 1e-3f, $"both ends local: {req.Start} {req.End}");
+
+            var moved = new Vector3(208f, 100f, 0f); var q1 = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, 120f * MathF.PI / 180f);
+            _world.SetComponent(frame, new SimTransform { Position = moved, Rotation = q1 });
+            Assert.True(Vector3.Distance(moved + Vector3.Transform(goal, q1), NavigationDestination.Of(_world, man, in intent)) < 1e-3f, "the goal rides the vehicle");
+
+            var pool = new TrajectoryPoolManager();
+            var solver = new PathfindingSolverSystem(default, pool) { FrameNavmeshes = new Fdp.Toolkit.Navigation.Recast.RecastFrameNavmeshes() };
+            _world.Bus.Publish(req);
+            var r = RunSolverPipeline(solver, req.RequestId);
+            Assert.True(r.IsReachable && pool.IsFrameTrajectory(r.RouteHandle, out var on) && on == frame, "planned in the vehicle after it moved");
+            Assert.True(pool.TryGetTrajectory(r.RouteHandle, out var traj) && traj.Waypoints.Length > 2, "up its stairs");
+
+            var step = req; step.RequestId = req.RequestId + 1; step.End = new Vector3(2f, -2f, 0f);
+            _world.Bus.Publish(step);
+            var o = RunSolverPipeline(solver, step.RequestId);
+            Assert.True(o.IsReachable && pool.TryGetTrajectory(o.RouteHandle, out var leg) && leg.Waypoints.Length == 2, "one straight leg out");
+            pool.Dispose();
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-3620</c> — frame paths are an OPT-IN of the template (`pathsAboard`): a man's request inside a template that does not opt in (`shed` carried as a frame)
         /// is NOT planned on its mesh — no frame path, no bake. ⭐ CE-3785: the rail uses `shed` (the LCM's well is to opt in once its jeep scenario is understood).
         /// 🔴 Red-proof: the opt-in check dropped ⇒ a frame path.
