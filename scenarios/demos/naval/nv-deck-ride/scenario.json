@@ -1,0 +1,192 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "coast",
+    "description": "What: On coast's sea, a landing craft (LCM) at (300, 250) heading north carries six troopers STANDING in its well (not seated). At 2 s it is ordered 300 m north to (300, 550). Judge: (F1) the craft arrives; (F2) all six arrive with it, still standing in the well; (R1) nobody ever swims - a man on the deck over 2+ m of sea is dry; (R2) nobody falls into the sea. Fail: a trooper swimming, left behind in the water, or the craft arriving without them. CE-3747 (Vehicles_With_Decks B1: the deck carried, depth measured from what he stands on)."
+  },
+  "entities": {
+    "fe374701-0000-4000-8000-000000000300": {
+      "SimTransform": {
+        "Position": [
+          300,
+          250,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.70710678,
+          0.70710678
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 126
+      },
+      "EntityInfo": {
+        "Name": "Blue Landing craft",
+        "ForceId": "Friend"
+      }
+    },
+    "fe374701-0000-4000-8000-000000000301": {
+      "SimTransform": {
+        "Position": [
+          301.0,
+          250.0,
+          0.32
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.70710678,
+          0.70710678
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Trooper 1",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      }
+    },
+    "fe374701-0000-4000-8000-000000000302": {
+      "SimTransform": {
+        "Position": [
+          299.0,
+          250.0,
+          0.32
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.70710678,
+          0.70710678
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Trooper 2",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      }
+    },
+    "fe374701-0000-4000-8000-000000000303": {
+      "SimTransform": {
+        "Position": [
+          301.0,
+          251.5,
+          0.32
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.70710678,
+          0.70710678
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Trooper 3",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      }
+    },
+    "fe374701-0000-4000-8000-000000000304": {
+      "SimTransform": {
+        "Position": [
+          299.0,
+          251.5,
+          0.32
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.70710678,
+          0.70710678
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Trooper 4",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      }
+    },
+    "fe374701-0000-4000-8000-000000000305": {
+      "SimTransform": {
+        "Position": [
+          301.0,
+          253.0,
+          0.32
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.70710678,
+          0.70710678
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Trooper 5",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      }
+    },
+    "fe374701-0000-4000-8000-000000000306": {
+      "SimTransform": {
+        "Position": [
+          299.0,
+          253.0,
+          0.32
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.70710678,
+          0.70710678
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Trooper 6",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      }
+    }
+  }
+}

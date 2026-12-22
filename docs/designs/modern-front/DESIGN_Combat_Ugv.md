@@ -241,6 +241,30 @@ emitter like a jammer, so a robot driven for long reveals its operators, and kil
 | 6 | **CE-13072** | ui | UG-5 the remote console for a ground robot (drive, gun, link state) | CE-13068 |
 | 7 | **CE-13073** | unreal-ig | the gun robot's turret driven by HROT's aim, the kamikaze body, the burst | CE-13067 |
 
+### 10a AS BUILT — CE-13067 the two robots *(backend `2026-12-21`)*
+
+| design said | built | why |
+|---|---|---|
+| two TKB types on one body | `Ugv_Gun` **129**, `Ugv_Kamikaze` **130** — ONE helper `NedTkbCatalog.Ugv`: 1.5 × 1.0 × 0.8 m, tracked (skid-steer), 3.2 m/s (~11.5 km/h), turns on the spot, 700 kg, armour 6 / 5 / 5 / 3 mm (fragments), health 200, a camera at 0.7 m seeing 800 m, an electric drive heard 100 m, a brain | one body, the difference is the station |
+| the gun: a self-operated MG mount (UG-2, CE-8333) | `WeaponSystem_UgvMg` **627** (the RWS 7.62 with a 700-round belt, 800 m, its ring −10…+75° all round) in the robot's ONLY seat, a ring station started `RemoteOperated`, `OperatesItself` — its own controller, `CanShoot` kept (rail: the CE-8333 theory's third row) | no crew seat, no hidden gunner |
+| the kamikaze: a carried charge (UG-12) | its ONLY seat a stowed, concealed CARGO station starting with `WeaponSystem_ExplosiveCharge` — the car bomb's boot | `RamTarget` + `DetonateCharge` find it as they find a car's |
+| DIS (R-4421) | 1.1.0.50.200 / 1.1.0.50.201 (`BuiltInDisTypes`); the class table gains `Ugv` (1.1.*.50), `GunUgv` (…50.200), `KamikazeUgv` (…50.201); the MG 1.1.0.42.3.1 (a sentry-class gun) | the IG keeps land 50 as the shared body ([NOTE](../../blueprints/batches/NOTE_Backend_To_Ui_UnrealIg_Robots_Built.md)) |
+| ⏭ the remote control, link, failsafe, battery, jamming | not yet — CE-13068 widens the drone's | the robot has no battery today |
+
+Rails: `NedTkbBuilderCombatTests.CE13067_TheTwoRobots_…`, `CreateEntityRequestSystemTests.CE8333_…` (the gun robot's ring row).
+
+### 10b AS BUILT — CE-13068 slice 1, the robot's battery and radio *(backend `2026-12-22`)*
+
+| design said (UG-4) | built | why |
+|---|---|---|
+| the battery and the link are the drone's, widened to "unmanned" | a NON-flying type with `Gen.Battery` (`BatteryDto.EnduranceSeconds`) gets `DroneBattery`, `RadioLink` and (with `RemoteLinkDto`) `DroneLink` at creation — `GroundBatteryTkbTranslator`, beside `FlightTkbTranslator` | `RadioLinkSystem` keys on the battery ⇒ the station rule, the walls, the ground, the JAMMER and the control model reach the robot unchanged |
+| its battery | drained by the SAME `DroneBatterySystem`: a flyer in the air by its flight's endurance; a ground robot on TIME while it stands (its drive, gun and radio run whether it moves or not) | ⚠ design value: 4 h |
+| the robots | both: `RemoteLinkDto` 3 km, failsafe 5 s; `Gen.Battery` 4 h | ⚠ design values |
+| ✅ UG-11 the control link as an emitter *(slice 2, `2026-12-22`)* | `ControlLinkEmissionSystem` (the CGF pack, beside the jammer's): while a RADIO robot (not fibre — `DroneJamming.IsFibre`, the frame prepared by the system itself) is DRIVEN — moving > 0.5 m/s with its link up — its STATION (`DroneHqs.StationOf`: the device flying it, else its HQ — the cell) radiates `RadarEmission{Link, ControlLink}` (no radar, jams nothing; a station's own radar / jammer never overwritten); stopped ⇒ quiet, its clock restarts. The ONE `EmitterLocatingSystem` fixes it after 30 s as a contact naming no equipment (`EquipmentOf`, shared with the jammer). ⚠ "driven" = moving with a live link until UG-6's ground mode gives an explicit one | `AirAttackNodesTests.CE13068_ADrivenRobotsControlLink_…` (red-proved: no station; the class rule) |
+| ⏭ the ground mode (UG-6) — and with it the robot scenario | behaviors' `RemotePilot` (CE-13069) | — |
+
+Rails: `DroneBatterySystemTests.CE13068_AGroundRobot_…` (red-proved), `NedTkbBuilderCombatTests.CE13067_…` (battery + link rows).
+
 ⚠ Order: after the visuals and behaviors' group A (user `2026-12-18`) — backend after CE-13048 / CE-3588; behaviors after its modern-front queue's
 group C (the drone rules it reuses).
 

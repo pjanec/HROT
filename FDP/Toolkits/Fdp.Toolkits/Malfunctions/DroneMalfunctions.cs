@@ -63,6 +63,11 @@ namespace Fdp.Toolkit.Malfunctions
                 else if (r.Kind == WindGust) gust = MathF.Max(gust, MathF.Max(0f, r.Severity));
             }
             if (f.GpsLost) f.Alerts |= DroneAlerts.Gps;
+            // ⭐ CE-13077 (Drone_War §13.9b) — the radio, the GPS and the battery are the MOTION node's models now: it learns this drone's faults from its airframe condition
+            //   (the muscle never reads a malfunction row, marksmanship §26)
+            f.Airframe.RadioFault = f.LinkFault ? (byte)1 : (byte)0;
+            f.Airframe.GpsLost = f.GpsLost ? (byte)1 : (byte)0;
+            f.Airframe.DrainFactor = DrainFactor(w, self);
             if (lost > 0f)
             {
                 f.Alerts |= DroneAlerts.Motor;
@@ -101,7 +106,8 @@ namespace Fdp.Toolkit.Malfunctions
             if (w.HasComponent<AirframeCondition>(self))
             {
                 ref readonly var now = ref w.GetComponentRO<AirframeCondition>(self);
-                if (now.ThrustFactor == next.ThrustFactor && now.YawDriftDegS == next.YawDriftDegS && now.GustMps == next.GustMps) return;
+                if (now.ThrustFactor == next.ThrustFactor && now.YawDriftDegS == next.YawDriftDegS && now.GustMps == next.GustMps
+                    && now.RadioFault == next.RadioFault && now.GpsLost == next.GpsLost && now.DrainFactor == next.DrainFactor) return;   // ⭐ CE-13077
                 w.SetComponent(self, next);
             }
             else if (!next.IsHealthy) w.AddComponent(self, next);

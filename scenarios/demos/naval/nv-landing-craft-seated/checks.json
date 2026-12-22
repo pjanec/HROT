@@ -1,0 +1,369 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - vehicles with decks slice A (docs/designs/naval/DESIGN_Vehicles_With_Decks.md CE-3746). R-3130: realism rows strict.",
+ "runFor": 120,
+ "golden": false,
+ "do": [
+  {
+   "name": "Trooper 1 out",
+   "at": 3,
+   "order": {
+    "who": "Blue Trooper 1",
+    "kind": "behavior",
+    "behavior": "Disembark",
+    "params": {}
+   }
+  },
+  {
+   "name": "Trooper 1 up the beach",
+   "at": 15,
+   "order": {
+    "who": "Blue Trooper 1",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "speed": 2,
+     "arrivalRadius": 3,
+     "target": [
+      300,
+      740,
+      1.4
+     ]
+    }
+   }
+  },
+  {
+   "name": "Trooper 2 out",
+   "at": 3,
+   "order": {
+    "who": "Blue Trooper 2",
+    "kind": "behavior",
+    "behavior": "Disembark",
+    "params": {}
+   }
+  },
+  {
+   "name": "Trooper 2 up the beach",
+   "at": 15,
+   "order": {
+    "who": "Blue Trooper 2",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "speed": 2,
+     "arrivalRadius": 3,
+     "target": [
+      300,
+      740,
+      1.4
+     ]
+    }
+   }
+  },
+  {
+   "name": "Trooper 3 out",
+   "at": 3,
+   "order": {
+    "who": "Blue Trooper 3",
+    "kind": "behavior",
+    "behavior": "Disembark",
+    "params": {}
+   }
+  },
+  {
+   "name": "Trooper 3 up the beach",
+   "at": 15,
+   "order": {
+    "who": "Blue Trooper 3",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "speed": 2,
+     "arrivalRadius": 3,
+     "target": [
+      300,
+      740,
+      1.4
+     ]
+    }
+   }
+  },
+  {
+   "name": "Trooper 4 out",
+   "at": 3,
+   "order": {
+    "who": "Blue Trooper 4",
+    "kind": "behavior",
+    "behavior": "Disembark",
+    "params": {}
+   }
+  },
+  {
+   "name": "Trooper 4 up the beach",
+   "at": 15,
+   "order": {
+    "who": "Blue Trooper 4",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "speed": 2,
+     "arrivalRadius": 3,
+     "target": [
+      300,
+      740,
+      1.4
+     ]
+    }
+   }
+  },
+  {
+   "name": "Trooper 5 out",
+   "at": 3,
+   "order": {
+    "who": "Blue Trooper 5",
+    "kind": "behavior",
+    "behavior": "Disembark",
+    "params": {}
+   }
+  },
+  {
+   "name": "Trooper 5 up the beach",
+   "at": 15,
+   "order": {
+    "who": "Blue Trooper 5",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "speed": 2,
+     "arrivalRadius": 3,
+     "target": [
+      300,
+      740,
+      1.4
+     ]
+    }
+   }
+  },
+  {
+   "name": "Trooper 6 out",
+   "at": 3,
+   "order": {
+    "who": "Blue Trooper 6",
+    "kind": "behavior",
+    "behavior": "Disembark",
+    "params": {}
+   }
+  },
+  {
+   "name": "Trooper 6 up the beach",
+   "at": 15,
+   "order": {
+    "who": "Blue Trooper 6",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "speed": 2,
+     "arrivalRadius": 3,
+     "target": [
+      300,
+      740,
+      1.4
+     ]
+    }
+   }
+  },
+  {
+   "name": "Trooper 7 out",
+   "at": 3,
+   "order": {
+    "who": "Blue Trooper 7",
+    "kind": "behavior",
+    "behavior": "Disembark",
+    "params": {}
+   }
+  },
+  {
+   "name": "Trooper 7 up the beach",
+   "at": 15,
+   "order": {
+    "who": "Blue Trooper 7",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "speed": 2,
+     "arrivalRadius": 3,
+     "target": [
+      300,
+      740,
+      1.4
+     ]
+    }
+   }
+  },
+  {
+   "name": "Trooper 8 out",
+   "at": 3,
+   "order": {
+    "who": "Blue Trooper 8",
+    "kind": "behavior",
+    "behavior": "Disembark",
+    "params": {}
+   }
+  },
+  {
+   "name": "Trooper 8 up the beach",
+   "at": 15,
+   "order": {
+    "who": "Blue Trooper 8",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "speed": 2,
+     "arrivalRadius": 3,
+     "target": [
+      300,
+      740,
+      1.4
+     ]
+    }
+   }
+  },
+  {
+   "name": "Trooper 9 out",
+   "at": 3,
+   "order": {
+    "who": "Blue Trooper 9",
+    "kind": "behavior",
+    "behavior": "Disembark",
+    "params": {}
+   }
+  },
+  {
+   "name": "Trooper 9 up the beach",
+   "at": 15,
+   "order": {
+    "who": "Blue Trooper 9",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "speed": 2,
+     "arrivalRadius": 3,
+     "target": [
+      300,
+      740,
+      1.4
+     ]
+    }
+   }
+  },
+  {
+   "name": "Trooper 10 out",
+   "at": 3,
+   "order": {
+    "who": "Blue Trooper 10",
+    "kind": "behavior",
+    "behavior": "Disembark",
+    "params": {}
+   }
+  },
+  {
+   "name": "Trooper 10 up the beach",
+   "at": 15,
+   "order": {
+    "who": "Blue Trooper 10",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "speed": 2,
+     "arrivalRadius": 3,
+     "target": [
+      300,
+      740,
+      1.4
+     ]
+    }
+   }
+  },
+  {
+   "name": "Trooper 11 out",
+   "at": 3,
+   "order": {
+    "who": "Blue Trooper 11",
+    "kind": "behavior",
+    "behavior": "Disembark",
+    "params": {}
+   }
+  },
+  {
+   "name": "Trooper 11 up the beach",
+   "at": 15,
+   "order": {
+    "who": "Blue Trooper 11",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "speed": 2,
+     "arrivalRadius": 3,
+     "target": [
+      300,
+      740,
+      1.4
+     ]
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) the ramp first: no trooper is past the bow (y > 707) before it is down (3 s order + 8 s ramp)",
+   "never": {
+    "on": "field",
+    "who": "*Trooper",
+    "path": "SimTransform.Position.1",
+    "op": ">",
+    "value": 707
+   },
+   "before": 10.9
+  },
+  {
+   "name": "(F2) out at the ramp's foot: a trooper stands past the bow (y > 708) soon after the ramp is down",
+   "on": "field",
+   "who": "*Trooper",
+   "path": "SimTransform.Position.1",
+   "op": ">",
+   "value": 708,
+   "before": 20
+  },
+  {
+   "name": "(F3) all eleven reach the beach point (300, 740) within 5 m",
+   "on": "near",
+   "who": "*Trooper",
+   "quantifier": "all",
+   "point": [
+    300,
+    740
+   ],
+   "within": 5,
+   "before": 110
+  },
+  {
+   "name": "(R1) nobody ever swims - they step off the ramp, never over the side",
+   "never": {
+    "on": "field",
+    "who": "*Trooper",
+    "path": "StanceStatus.Swimming",
+    "op": "==",
+    "value": 1
+   }
+  },
+  {
+   "name": "(R2) nobody is ever below the sea bed (z < -3 here)",
+   "never": {
+    "on": "field",
+    "who": "*Trooper",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": -3
+   }
+  }
+ ]
+}

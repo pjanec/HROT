@@ -26,10 +26,12 @@ namespace Fdp.Toolkit.Time
         /// <para>A view with no repository behind it reports halted rather than throwing: a clock
         /// nobody is driving is not advancing, and that is the honest answer.</para>
         /// </summary>
-        public static ISimClock Of(ISimulationView? view) => new WorldSimClock(view as EntityRepository);
+        /// <para>⭐ <c>CE-3775</c> (R-2084) — returns the STRUCT clock: <c>SimClock.Of(view).TotalTime</c> is a plain call, no 24 B box (📐 CE-3772: every
+        /// <c>WorldQuery.Of</c> paid one). A caller that keeps an <see cref="ISimClock"/> boxes once, where it stores it.</para>
+        public static WorldSimClock Of(ISimulationView? view) => new WorldSimClock(view as EntityRepository);
 
         /// <summary>Reads the clock of <paramref name="world"/> directly.</summary>
-        public static ISimClock Of(EntityRepository? world) => new WorldSimClock(world);
+        public static WorldSimClock Of(EntityRepository? world) => new WorldSimClock(world);   // ⭐ CE-3775 — the struct, no box
 
         /// <summary>
         /// ⭐ CE-4635 (a cross-lane edit, ui) — the world's <see cref="ISimClock.TotalTime"/> WITHOUT the 24 B box <see cref="Of(EntityRepository?)"/> costs (the struct clock is

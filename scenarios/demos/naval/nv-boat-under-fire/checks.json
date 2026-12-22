@@ -1,0 +1,51 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - vehicles with decks B4 (docs/designs/naval/DESIGN_Vehicles_With_Decks.md CE-3750).",
+ "runFor": 90,
+ "golden": false,
+ "do": [
+  {
+   "name": "the gunner fires at the gunwale",
+   "at": 3,
+   "order": {
+    "who": "Gunner",
+    "kind": "behavior",
+    "behavior": "FireAtPoint",
+    "params": {
+     "x": 302.0,
+     "y": 652.3,
+     "z": 1.0,
+     "mount": 0,
+     "rounds": 60,
+     "cooldownSeconds": 0.1
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) the gunner fires",
+   "on": "shot",
+   "by": "Gunner",
+   "before": 30
+  },
+  {
+   "name": "(F2) the craft takes damage through its hull's wall",
+   "on": "field",
+   "who": "Blue Landing craft",
+   "path": "Health.Current",
+   "op": "<",
+   "value": 1000,
+   "before": 80
+  },
+  {
+   "name": "(R1) the craft still floats",
+   "never": {
+    "on": "field",
+    "who": "Blue Landing craft",
+    "path": "Health.Current",
+    "op": "<=",
+    "value": 0
+   }
+  }
+ ]
+}

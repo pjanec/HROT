@@ -277,6 +277,9 @@ namespace Hrot.CGF
             // ⭐⭐ CE-2293 CC-C (Command Chain §5) — the staff: compose and send the standing reports, then fold the ones that arrived into
             //   each commander's picture — after the merge (the pool is fresh), before the brain tick (this frame's guards see it).
             // ⭐ CE-4617 (B-5, DESIGN_Radar_SAM RS-7) — a radar radiating 30 s is located: a SPOT to the other sides' top commanders, before the inbox folds it
+            // ⭐ CE-13044 (Trench_Fighting R-1) — a jammer that starts on transmits through the emission record, before the direction finding reads it
+            simList.Add(new Fdp.Toolkit.Motion.JammerEmissionSystem(gateOnAuthority));
+            simList.Add(new Fdp.Toolkit.Motion.ControlLinkEmissionSystem(gateOnAuthority));   // ⭐ CE-13068 (UG-11) — a driven robot's station radiates: the direction finding fixes the cell
             simList.Add(new Fdp.Toolkit.Squad.Command.EmitterLocatingSystem(gateOnAuthority));
             simList.Add(new Fdp.Toolkit.Squad.Command.StaffComposerSystem(gateOnAuthority));
             simList.Add(new Fdp.Toolkit.Squad.Command.StaffInboxSystem(gateOnAuthority));
@@ -349,8 +352,7 @@ namespace Hrot.CGF
             // ⭐ N-11 (CE-4473) — the rules' tree is an index the rule brains read: refreshed serially before the phase (BrainPhase). ⭐ CE-3448 — now
             //   contributed by AiBrainReads.Contribute (CgfBehaviorSetup.LoadFromAiAssembly), the loader every host and rail goes through
             // ⭐ devices SD-S2b (§3.13c D-108) — the drones' ONE battery, drained while airborne (WhenTimeAdvances: frozen in pause), before the brain tick reads it
-            simList.Add(new Fdp.Toolkit.Motion.DroneBatterySystem(gateOnAuthority));
-            simList.Add(new Fdp.Toolkit.Motion.DroneLinkSystem(gateOnAuthority));   // ⭐ CE-13027 (Drone_War §12.2) — an AI drone's link to its HQ (the post)
+            // ⛔ CE-13077 (Drone_War §13.9b, R-4) — the battery and the radio (DroneBatterySystem, the retired DroneLinkSystem) are the MOTION node's models now (SimHostCoreLogicPack)
             foreach (var s in _cognitiveRuntimeModule.SimulationSystems) simList.Add(s);
             // ⭐ rules S2 ⑨ (SR-116) — the exercise ended ⇒ ask the cluster to pause, once; after the brain tick that ran EndExercise. [NodeFeature("exercise.pause-on-end")], default ON.
             simList.Add(new Hrot.AI.Behaviors.Brains.Objectives.ExercisePauseOnEndSystem(nodeBus));   // ⭐ the NODE bus — a production host passes HrotNodeContext.EventBus
@@ -366,6 +368,7 @@ namespace Hrot.CGF
             simList.Add(new Hrot.AI.Behaviors.Brains.RestlessSystem(gateOnAuthority));
             // ⭐ CE-2375 (AQ104 A-1, R-2081) — a lone man's area order: once the squad asked for him exists here, assign him and give it the play.
             simList.Add(new Hrot.AI.Behaviors.Brains.OneManCommandSystem(gateOnAuthority));
+            simList.Add(new Hrot.AI.Behaviors.Brains.DroneStrikeGroupSystem(gateOnAuthority));   // ⭐ CE-13088 (Drone_War §14.10) — a drone HQ's strike groups: assign, take back, dissolve
             // ⭐ CE-2372 (AQ105 B, R-2080) — the squad calls whose moment happens in engine code: a new contact, a throw, a reload, a man down.
             simList.Add(new Hrot.AI.Behaviors.Brains.CalloutSystem(gateOnAuthority));
             simList.Add(_routeContextSystem);

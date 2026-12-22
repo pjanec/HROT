@@ -55,6 +55,7 @@ namespace Fdp.Toolkit.Behavior.Systems
                     ref readonly var c = ref leaves[i];
                     var vehicle = VehicleOf(repo, c.Passenger, c.Vehicle);
                     if (!Embarkation.OwnsVehicle(repo, vehicle)) continue;
+                    if (HoldForRamp(repo, in c, vehicle)) { Held++; continue; }   // ⭐ CE-3746 (H-8) — the ramp first, then the man
                     bool left = Embarkation.Disembark(repo, c.Passenger, vehicle, c.Exit, c.AnchorIndex, c.Target);
                     Count(left);
                     if (left) Fdp.Toolkit.Replication.Edits.InteractionOutcomes.Applied(repo, c.RequestId, vehicle);   // ⭐ edit framework F4
@@ -83,6 +84,33 @@ namespace Fdp.Toolkit.Behavior.Systems
                     Applied++;
                 }
             }
+        }
+
+        /// <summary>⭐ CE-3746 — dismounts held this node until a ramp was down (a rail and a diagnostics counter read it).</summary>
+        [field: Fdp.Core.WorldDerived("diagnostic counter — read by tests and diagnostics only")]
+        public long Held { get; private set; }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3746</c> (Vehicles_With_Decks H-8 ①②, C-6) — a man stepping out of a seat a RAMP serves leaves only once it is DOWN: under progress 1 his
+        /// ramp is asked down (<see cref="OpeningVerb.Lower"/>, the arbiter's own request) and his command is carried to the next frame, unchanged. ⭐ C-6 — the
+        /// hold is on the VEHICLE's owner, which is also the ramp's arbiter (both gate on <see cref="Embarkation.OwnsVehicle"/>): it reads the authoritative
+        /// ramp, never a replica a frame behind ⇒ he cannot leave into a ramp still up. A rope / door exit, a seat no ramp serves, a vehicle without one: not held.
+        /// </summary>
+        private static bool HoldForRamp(EntityRepository repo, in DisembarkEntityCommand c, Entity vehicle)
+        {
+            if (c.Exit != Fdp.Toolkit.Motion.ExitKind.StepOut || !repo.HasSingletonUnmanaged<GlobalTime>()) return false;
+            int seat = Embarkation.SlotOf(repo, c.Passenger, vehicle);
+            if (seat < 0 || !VehicleOpeningsCatalog.RampServing(repo, vehicle, seat, out int slot, out var ramp)) return false;
+            double now = repo.GetSingletonUnmanagedRO<GlobalTime>().TotalTime;
+            if (VehicleOpeningsCatalog.RampProgress(repo, vehicle, slot, ramp, now) >= 1f) return false;
+            if (repo.Bus.IsRegistered<OpeningRequestEvent>()
+                && !(repo.IsComponentTypeRegistered<Components.VehicleOpenings>() && repo.HasComponent<Components.VehicleOpenings>(vehicle)
+                     && repo.GetComponentRO<Components.VehicleOpenings>(vehicle).IsOpenOrOpening(slot)))
+                repo.Bus.Publish(new OpeningRequestEvent { Vehicle = vehicle, Man = c.Passenger, Verb = OpeningVerb.Lower });
+            var again = c;
+            again.Vehicle = vehicle;
+            repo.Bus.Publish(again);   // next frame — the transport sends nothing (this node owns the vehicle)
+            return true;
         }
 
         /// <summary>The vehicle a disembark targets: the command's, else the one the passenger's tag names.</summary>

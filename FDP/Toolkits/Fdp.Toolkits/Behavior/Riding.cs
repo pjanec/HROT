@@ -1,0 +1,54 @@
+using Fdp.Core;
+
+namespace Fdp.Toolkit.Behavior
+{
+    /// <summary>
+    /// ⭐⭐ <c>CE-3748</c> (📄 docs/designs/naval/DESIGN_Vehicles_With_Decks.md H-2 / C-1, slice B2) — WHO RIDES WITH WHOM, the ONE rule (it replaces the copies in
+    /// <c>LineOfFire</c>, <c>FlameJets</c>, <c>Engagement</c>, <c>LosStrategies.RideGroups</c>, the mine trigger, the crush and avoidance). A body's CARRIER is the
+    /// vehicle its seat is in (<see cref="Components.IsEmbarkedTag"/>), else the frame it STANDS in (<see cref="Fdp.Toolkit.Terrain.Aboard"/>); the chain goes on to
+    /// the ROOT (a man in a jeep in a landing craft is carried by both). ⭐ C-1: a rider rides with his carriers and his SEAT-MATES only — two men standing in one
+    /// frame are ordinary bodies to each other (an enemy boarding party is not untouchable). Allocation-free; reads only the bodies' own tags.
+    /// </summary>
+    public static class Riding
+    {
+        /// <summary>How deep a carrier chain is followed (a man · a jeep · a landing craft · a ship).</summary>
+        public const int MaxDepth = 4;
+
+        /// <summary>The body carrying <paramref name="e"/> directly: its seat's vehicle, else the frame it stands in; <see cref="Entity.Null"/> when none.</summary>
+        public static Entity CarrierOf(EntityRepository repo, Entity e)
+        {
+            if (repo.IsComponentTypeRegistered<Components.IsEmbarkedTag>() && repo.HasComponent<Components.IsEmbarkedTag>(e))
+                return repo.GetComponentRO<Components.IsEmbarkedTag>(e).VehicleEntity;
+            if (repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.Aboard>() && repo.HasComponent<Fdp.Toolkit.Terrain.Aboard>(e))
+                return repo.GetComponentRO<Fdp.Toolkit.Terrain.Aboard>(e).Frame.Resolve(repo);
+            return Entity.Null;
+        }
+
+        /// <summary>True when <paramref name="carrier"/> carries <paramref name="e"/>, at any depth of its chain.</summary>
+        public static bool CarriedBy(EntityRepository repo, Entity e, Entity carrier)
+        {
+            if (carrier.IsNull) return false;
+            var c = e;
+            for (int i = 0; i < MaxDepth; i++)
+            {
+                c = CarrierOf(repo, c);
+                if (c.IsNull) return false;
+                if (c == carrier) return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// True when <paramref name="a"/> and <paramref name="b"/> ride together: one carries the other (any depth), or they sit in the SAME vehicle (seat-mates —
+        /// the pickup's gunner and its M2, a door gunner and his helicopter's crew). ⛔ Two men standing in one frame do NOT.
+        /// </summary>
+        public static bool RidesWith(EntityRepository repo, Entity a, Entity b)
+        {
+            if (a.IsNull || b.IsNull || a == b) return false;
+            if (CarriedBy(repo, a, b) || CarriedBy(repo, b, a)) return true;
+            if (!repo.IsComponentTypeRegistered<Components.IsEmbarkedTag>() || !repo.HasComponent<Components.IsEmbarkedTag>(a) || !repo.HasComponent<Components.IsEmbarkedTag>(b)) return false;
+            var va = repo.GetComponentRO<Components.IsEmbarkedTag>(a).VehicleEntity;
+            return !va.IsNull && va == repo.GetComponentRO<Components.IsEmbarkedTag>(b).VehicleEntity;
+        }
+    }
+}

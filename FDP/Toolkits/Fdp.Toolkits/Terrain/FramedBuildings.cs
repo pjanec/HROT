@@ -104,17 +104,63 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>Half the extent of the scratch world a template is expanded in (a ship or a carrier fits).</summary>
         private const float Extent = 1000f;
 
+        /// <summary>
+        /// ⭐ <c>CE-3747</c> (Vehicles_With_Decks H-6, S2) — the template's top-level <c>frameZ</c> (m, default 0): its lowest floor above the carrier's origin (a boat's
+        /// origin is its WATER LINE — the LCM's well is 0.27 m up). Read once, with the expansion.
+        /// </summary>
+        /// <summary>
+        /// ⭐ <c>CE-3620</c> (E2) — the template's top-level <c>pathsAboard</c> (default false): men aboard get paths planned on its navmesh. ⭐ An OPT-IN, because a template
+        /// is not always a closed space — 📐 the LCM's well is open at the bow (the ramp is the pose's, not the template's) and a trooper's cover move walked off it
+        /// into the sea; a closed multi-deck hull (a ship, a transport) opts in.
+        /// </summary>
+        public bool PathsAboard { get; private set; }
+
+        public static float FrameZOf(TerrainAssets assets, string template)
+        {
+            var text = assets.Templates?.Invoke(template);
+            if (string.IsNullOrEmpty(text)) return 0f;
+            try
+            {
+                return System.Text.Json.Nodes.JsonNode.Parse(text)?["frameZ"] is System.Text.Json.Nodes.JsonValue v && v.TryGetValue<float>(out float z) ? z : 0f;
+            }
+            catch (System.Text.Json.JsonException) { return 0f; }   // the expander names a malformed template
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3620</c> (E2, design §7.4b) — the template expanded on a scratch world SIZED TO IT (its box + <see cref="NavMarginM"/>), for the navmesh bake:
+        /// 📐 the readers' ±1 000 m world baked in 6.1 s, this one in 0.2 s (`house-2f`), the same deck-to-deck path. Built on first ask.
+        /// </summary>
+        public TerrainWorld NavWorld => _navWorld ??= Expand(_assets!, Template, NavExtent());
+        private TerrainWorld? _navWorld;
+        private TerrainAssets? _assets;
+        /// <summary>The scratch margin round the template's box in its bake world (m).</summary>
+        public const float NavMarginM = 10f;
+        private float NavExtent() => MathF.Max(MathF.Max(MathF.Abs(Min.X), MathF.Abs(Max.X)), MathF.Max(MathF.Abs(Min.Y), MathF.Abs(Max.Y))) + NavMarginM;
+
         private static FramePieces Build(TerrainAssets assets, string template)
+        {
+            var local = Expand(assets, template, Extent);
+            if (local.Buildings.Count != 1) throw new InvalidOperationException($"Framed building template '{template}' expanded to {local.Buildings.Count} buildings, not one.");
+            return new FramePieces(template, local) { _assets = assets, PathsAboard = PathsAboardOf(assets, template) };
+        }
+
+        private static bool PathsAboardOf(TerrainAssets assets, string template)
+        {
+            var text = assets.Templates?.Invoke(template);
+            if (string.IsNullOrEmpty(text)) return false;
+            try { return System.Text.Json.Nodes.JsonNode.Parse(text)?["pathsAboard"] is System.Text.Json.Nodes.JsonValue v && v.TryGetValue<bool>(out bool b) && b; }
+            catch (System.Text.Json.JsonException) { return false; }
+        }
+
+        private static TerrainWorld Expand(TerrainAssets assets, string template, float extent)
         {
             string doc = string.Format(CultureInfo.InvariantCulture,
                 """
                 {{"type":"FeatureCollection","hrot":{{"schemaVersion":1,"bounds":[{1},{1},{2},{2}],"groundZ":{3}}},"features":[
-                 {{"type":"Feature","properties":{{"kind":"building","template":"{0}","label":"frame","rotation":0,"baseZ":0}},
+                 {{"type":"Feature","properties":{{"kind":"building","template":"{0}","label":"frame","rotation":0,"baseZ":{4}}},
                   "geometry":{{"type":"Point","coordinates":[0,0]}}}}]}}
-                """, System.Text.Json.JsonEncodedText.Encode(template).ToString(), -Extent, Extent, -GroundDepth);
-            var local = TerrainWorldParser.Parse(doc, "frame:" + template, assets);
-            if (local.Buildings.Count != 1) throw new InvalidOperationException($"Framed building template '{template}' expanded to {local.Buildings.Count} buildings, not one.");
-            return new FramePieces(template, local);
+                """, System.Text.Json.JsonEncodedText.Encode(template).ToString(), -extent, extent, -GroundDepth, FrameZOf(assets, template));   // ⭐ CE-3747 (H-6) — baseZ = frameZ
+            return TerrainWorldParser.Parse(doc, "frame:" + template, assets);
         }
     }
 
@@ -131,6 +177,9 @@ namespace Fdp.Toolkit.Terrain
         public Quaternion Inverse;
         /// <summary>The pieces' box in the world (the frame box's eight corners, posed).</summary>
         public Vector3 WorldMin, WorldMax;
+        /// <summary>⭐ <c>CE-3609</c> (C5) — the frame's OWN doors as this view sees them (index-aligned with <c>Pieces.Local.Doors</c>; <see cref="FrameDoors"/>), or null
+        /// (no door entities: the doors as the template authored them).</summary>
+        public DoorStates? Doors;
         /// <summary>The template's pieces.</summary>
         public FramePieces Pieces;
 
@@ -144,6 +193,74 @@ namespace Fdp.Toolkit.Terrain
         public readonly Vector3 ToWorld(Vector3 local) => Position + Vector3.Transform(local, Rotation);
 
         /// <summary>True when the world box holds <paramref name="world"/> (grown by <paramref name="margin"/>).</summary>
+        // ── ⭐⭐ CE-3749 (📄 docs/designs/naval/DESIGN_Vehicles_With_Decks.md H-7, C-4, C-5, slice B3) — the RAMP: the craft's ramp OPENING given its shape
+        //    (OpeningDto hinge / length / width / down°), posed with the frame each fill: a hinged steel slab, its TOP face on the line from the hinge along
+        //    (sin a, 0, cos a) in the frame — a = 0 up (closed, a wall across the bow), a = the turn at its progress, stopped where its lip meets the ground
+        //    (C-5). ⛔ Not a template piece and not a door entity: every frame reader asks it beside the template's pieces. ──
+
+        /// <summary>1 when this frame carries a shaped ramp.</summary>
+        public byte RampOn;
+        /// <summary>1 when the ramp is fully DOWN (progress 1): a floor men walk on. Up or part-way it is a wall.</summary>
+        public byte RampDown;
+        /// <summary>The hinge, in the frame.</summary>
+        public Vector3 RampHinge;
+        /// <summary>The slab's direction from the hinge: (sin a, 0, cos a).</summary>
+        public float RampSin, RampCos;
+        /// <summary>Its length and width (m).</summary>
+        public float RampLength, RampWidth;
+
+        /// <summary>⭐ CE-3750 (C-7) — 1 when the frame's vehicle has a combat platform: its shell pieces resist by its armour.</summary>
+        public byte HasArmour;
+        /// <summary>⭐ CE-3750 (C-7) — the vehicle's armour by face (mm RHA, kinetic): front, side, rear, top, bottom — filled with the pose, once per fill.</summary>
+        public float ArmourFront, ArmourSide, ArmourRear, ArmourTop, ArmourBottom;
+
+        /// <summary>The armour of face <paramref name="face"/> (the <c>Facing</c> order).</summary>
+        public readonly float ArmourOf(int face) => face switch { 0 => ArmourFront, 1 => ArmourSide, 2 => ArmourRear, 3 => ArmourTop, _ => ArmourBottom };
+
+        /// <summary>The slab's thickness (m) — a steel ramp's plate and ribs.</summary>
+        public const float RampThickness = 0.12f;
+
+        /// <summary>⭐ CE-3749 — the lowered ramp's floor under the frame point <paramref name="local"/> (its top face's height, in the frame), when it is DOWN.</summary>
+        public readonly bool RampFloorAt(Vector3 local, out float z)
+        {
+            z = 0f;
+            if (RampDown == 0 || RampSin < 0.2f) return false;
+            float s = (local.X - RampHinge.X) / RampSin;
+            if (s < 0f || s > RampLength || MathF.Abs(local.Y - RampHinge.Y) > RampWidth * 0.5f) return false;
+            z = RampHinge.Z + s * RampCos;
+            return true;
+        }
+
+        /// <summary>⭐ CE-3749 — where the frame segment <paramref name="from"/> → <paramref name="to"/> enters the ramp's slab (<paramref name="t"/> 0..1), and the
+        /// face's outward normal there (in the frame).</summary>
+        public readonly bool RampSegment(Vector3 from, Vector3 to, out float t, out Vector3 normal)
+        {
+            t = 0f; normal = default;
+            if (RampOn == 0) return false;
+            var d = new Vector3(RampSin, 0f, RampCos);
+            var n = new Vector3(-RampCos, 0f, RampSin);   // the top face's normal (a = 90°: up)
+            var r0 = from - RampHinge; var r1 = to - RampHinge;
+            float t0 = 0f, t1 = 1f; int axis = -1; float sign = 0f;
+            // u along the slab [0, L], v across [-W/2, W/2], w through it [-T, 0]
+            if (!Clip(Vector3.Dot(r0, d), Vector3.Dot(r1, d), 0f, RampLength, 0, ref t0, ref t1, ref axis, ref sign)) return false;
+            if (!Clip(r0.Y, r1.Y, -RampWidth * 0.5f, RampWidth * 0.5f, 1, ref t0, ref t1, ref axis, ref sign)) return false;
+            if (!Clip(Vector3.Dot(r0, n), Vector3.Dot(r1, n), -RampThickness, 0f, 2, ref t0, ref t1, ref axis, ref sign)) return false;
+            t = t0;
+            normal = axis switch { 0 => d * sign, 1 => Vector3.UnitY * sign, _ => n * sign };
+            return true;
+        }
+
+        private static bool Clip(float a, float b, float lo, float hi, int ax, ref float t0, ref float t1, ref int axis, ref float sign)
+        {
+            float delta = b - a;
+            if (MathF.Abs(delta) < 1e-9f) return a >= lo && a <= hi;
+            float ta = (lo - a) / delta, tb = (hi - a) / delta;
+            float enter = MathF.Min(ta, tb), leave = MathF.Max(ta, tb);
+            if (enter > t0) { t0 = enter; axis = ax; sign = delta > 0f ? -1f : 1f; }
+            if (leave < t1) t1 = leave;
+            return t0 <= t1;
+        }
+
         public readonly bool BoxHolds(Vector3 world, float margin = 0f)
             => world.X >= WorldMin.X - margin && world.X <= WorldMax.X + margin
             && world.Y >= WorldMin.Y - margin && world.Y <= WorldMax.Y + margin
@@ -182,6 +299,7 @@ namespace Fdp.Toolkit.Terrain
             public long Structural;
             public TerrainAssets? Assets;
             public EntityQuery? Query;
+            public double Time;   // ⭐ CE-3749 — the sim time of the last fill
         }
 
         /// <summary>⭐ How many views one thread keeps a table for at once (a module's snapshot, the live world, an editor's second world …).</summary>
@@ -216,19 +334,86 @@ namespace Fdp.Toolkit.Terrain
                 Array.Clear(slot.Table._poses); slot.Table.Count = 0;   // another view's entities: an entity id here may name another template
             }
             var table = slot.Table;
+            double now = repo.HasSingletonUnmanaged<GlobalTime>() ? repo.GetSingletonUnmanagedRO<GlobalTime>().TotalTime : 0d;
+            bool openings = repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.VehicleOpenings>();
             if (ReferenceEquals(assets, slot.Assets) && repo.StructuralChanges == slot.Structural
-                && slot.Stamp.Holds(repo, typeof(SimTransform)) && slot.Stamp.Holds(repo, typeof(FramedBuilding)))
+                && slot.Stamp.Holds(repo, typeof(SimTransform)) && slot.Stamp.Holds(repo, typeof(FramedBuilding))
+                && (!openings || slot.Stamp.Holds(repo, typeof(Fdp.Toolkit.Behavior.Components.VehicleOpenings)))   // ⭐ CE-3749 — a ramp asked down or up
+                && (!table._doored || !repo.IsComponentTypeRegistered<DoorState>() || slot.Stamp.Holds(repo, typeof(DoorState)))   // ⭐ CE-3609 — a frame door opened or shut
+                && !(table._moving && now != slot.Time))   // ⭐ CE-3749 — a ramp turning: its pose moves with sim time
                 return table;
             slot.Query ??= repo.Query().With<FramedBuilding>().With<SimTransform>().Build();
             Fill(table, slot.Query, repo, assets);
-            slot.Stamp.Take(repo); slot.Structural = repo.StructuralChanges; slot.Assets = assets;
+            slot.Stamp.Take(repo); slot.Structural = repo.StructuralChanges; slot.Assets = assets; slot.Time = now;
             t_fills++;
             return table;
+        }
+
+        /// <summary>⭐ CE-3749 — true while a ramp of this table is still turning (its pose changes with sim time alone, not with a component).</summary>
+        private bool _moving;
+        private bool _doored;   // ⭐ CE-3609 — a frame of this table has doors of its own
+
+        /// <summary>
+        /// ⭐⭐ CE-3749 (H-7, C-5) — the frame's RAMP posed from its type's shaped ramp opening (<see cref="Fdp.Toolkit.Behavior.VehicleOpeningsCatalog"/>) and its replicated
+        /// progress (<see cref="Fdp.Toolkit.Behavior.Components.VehicleOpenings"/>, sim time): turned progress × its down angle about the hinge, and STOPPED where its
+        /// lip meets the ground under it (C-5: on a beach the lip rests on the sand). No shaped ramp ⇒ none.
+        /// </summary>
+        private static void PoseRamp(ref FramePose p, ISimulationView view, Entity e, ref bool moving)
+        {
+            p.RampOn = 0; p.RampDown = 0;
+            if (view is not EntityRepository repo || !repo.HasComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>(e)
+                || !repo.HasSingletonManaged<Fdp.Interfaces.ITkbDatabase>() || repo.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>() is not { } tkb
+                || !tkb.TryGetByType(repo.GetComponentRO<Fdp.Toolkit.Replication.Components.TkbIdentity>(e).TkbType, out var type)) return;
+            var openings = Fdp.Toolkit.Behavior.VehicleOpeningsCatalog.Of(type);
+            int slot = -1;
+            for (int i = 0; i < openings.Length; i++) if (openings[i].Kind == Fdp.Toolkit.Tkb.Domain.OpeningKind.Ramp && openings[i].LengthM > 0f) { slot = i; break; }
+            if (slot < 0) return;
+            var ramp = openings[slot];
+            double now = repo.HasSingletonUnmanaged<GlobalTime>() ? repo.GetSingletonUnmanagedRO<GlobalTime>().TotalTime : 0d;
+            float progress = Fdp.Toolkit.Behavior.VehicleOpeningsCatalog.RampProgress(repo, e, slot, ramp, now);
+            if (progress > 0f && progress < 1f) moving = true;
+            float a = progress * ramp.DownDegrees * (MathF.PI / 180f);
+            p.RampOn = 1;
+            p.RampHinge = new Vector3(ramp.HingeX, ramp.HingeY, ramp.HingeZ);
+            p.RampLength = ramp.LengthM; p.RampWidth = ramp.WidthM;
+            // C-5 — the lip stops on the ground (the bed under water, the sand on a beach): the first angle at which it touches
+            if (repo.HasSingletonManaged<TerrainWorld>() && repo.GetSingletonManaged<TerrainWorld>() is { } world && a > 0f)
+            {
+                var pose = p;
+                float Gap(float ang)
+                {
+                    var lip = pose.ToWorld(pose.RampHinge + ramp.LengthM * new Vector3(MathF.Sin(ang), 0f, MathF.Cos(ang)));
+                    return lip.Z - world.GroundHeightAt(lip.X, lip.Y);
+                }
+                if (Gap(a) < 0f)
+                {
+                    float lo = 0f, hi = a;
+                    for (int k = 0; k < 16; k++) { float mid = 0.5f * (lo + hi); if (Gap(mid) < 0f) hi = mid; else lo = mid; }
+                    a = lo;
+                }
+            }
+            p.RampSin = MathF.Sin(a); p.RampCos = MathF.Cos(a);
+            p.RampDown = progress >= 1f ? (byte)1 : (byte)0;
+        }
+
+        /// <summary>⭐ CE-3750 (C-7) — the frame vehicle's armour by face, from its type's combat platform (the one number the vehicle itself is struck by).</summary>
+        private static void PoseArmour(ref FramePose p, ISimulationView view, Entity e)
+        {
+            p.HasArmour = 0;
+            if (view is not EntityRepository repo || Fdp.Toolkit.Combat.CombatTkb.PlatformOf(repo, e) is not { } platform) return;
+            p.HasArmour = 1;
+            p.ArmourFront = Fdp.Toolkit.Combat.ArmorModel.ArmourFor(platform, Fdp.Toolkit.Combat.Facing.Front, Fdp.Toolkit.Combat.Penetrator.Kinetic);
+            p.ArmourSide = Fdp.Toolkit.Combat.ArmorModel.ArmourFor(platform, Fdp.Toolkit.Combat.Facing.Side, Fdp.Toolkit.Combat.Penetrator.Kinetic);
+            p.ArmourRear = Fdp.Toolkit.Combat.ArmorModel.ArmourFor(platform, Fdp.Toolkit.Combat.Facing.Rear, Fdp.Toolkit.Combat.Penetrator.Kinetic);
+            p.ArmourTop = Fdp.Toolkit.Combat.ArmorModel.ArmourFor(platform, Fdp.Toolkit.Combat.Facing.Top, Fdp.Toolkit.Combat.Penetrator.Kinetic);
+            p.ArmourBottom = Fdp.Toolkit.Combat.ArmorModel.ArmourFor(platform, Fdp.Toolkit.Combat.Facing.Bottom, Fdp.Toolkit.Combat.Penetrator.Kinetic);
         }
 
         private static FramePoses Fill(FramePoses table, EntityQuery query, ISimulationView view, TerrainAssets assets)
         {
             int n = 0;
+            table._moving = false;
+            table._doored = false;
             foreach (var e in query)
             {
                 if (n == table._poses.Length) Array.Resize(ref table._poses, n * 2);   // growth only — never in the steady state
@@ -241,6 +426,10 @@ namespace Fdp.Toolkit.Terrain
                 Quaternion q = tr.Rotation;
                 p.Rotation = q.LengthSquared() > 1e-12f ? Quaternion.Normalize(q) : Quaternion.Identity;   // an unset rotation is level
                 p.Inverse = Quaternion.Conjugate(p.Rotation);
+                PoseRamp(ref p, view, e, ref table._moving);
+                PoseArmour(ref p, view, e);
+                if (pieces.Local.Doors.Count > 0) table._doored = true;
+                p.Doors = pieces.Local.Doors.Count > 0 ? FrameDoors.StatesOf(view, e, pieces.Local, p.Doors) : null;   // ⭐ CE-3609 (C5)
                 Box(ref p);
             }
             for (int i = n; i < table.Count; i++) table._poses[i] = default;
@@ -256,6 +445,17 @@ namespace Fdp.Toolkit.Terrain
             {
                 var w = p.ToWorld(new Vector3((c & 1) == 0 ? a.X : b.X, (c & 2) == 0 ? a.Y : b.Y, (c & 4) == 0 ? a.Z : b.Z));
                 min = Vector3.Min(min, w); max = Vector3.Max(max, w);
+            }
+            if (p.RampOn != 0)   // ⭐ CE-3749 (C-4) — a lowered ramp's outer half lies outside the template: the box grows by its slab, or every reader skips it
+            {
+                var d = new Vector3(p.RampSin, 0f, p.RampCos); var nrm = new Vector3(-p.RampCos, 0f, p.RampSin);
+                for (int c = 0; c < 8; c++)
+                {
+                    var local = p.RampHinge + ((c & 1) == 0 ? 0f : p.RampLength) * d + ((c & 2) == 0 ? -0.5f : 0.5f) * p.RampWidth * Vector3.UnitY
+                                + ((c & 4) == 0 ? 0f : -FramePose.RampThickness) * nrm;
+                    var w = p.ToWorld(local);
+                    min = Vector3.Min(min, w); max = Vector3.Max(max, w);
+                }
             }
             p.WorldMin = min; p.WorldMax = max;
         }

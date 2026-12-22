@@ -229,6 +229,7 @@ namespace Fdp.Toolkit.Terrain
             }
             if (repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>() && repo.HasComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(e)) return false;   // its vehicle is the body
             if (repo.IsComponentTypeRegistered<StaticObstacle>() && repo.HasComponent<StaticObstacle>(e)) return false;
+            if (repo.IsComponentTypeRegistered<Aboard>() && repo.HasComponent<Aboard>(e)) return false;   // ⭐ CE-3748 (C-1) — standing on a truck's bed / a craft's deck: its carrier meets the ground
             return true;
         }
 

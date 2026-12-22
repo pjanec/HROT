@@ -45,6 +45,50 @@ namespace Fdp.Toolkit.Behavior
             return list.ToArray();
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-3746</c> (Vehicles_With_Decks H-8, slice A) — the RAMP with a shape (<see cref="OpeningDto.LengthM"/> &gt; 0) serving <paramref name="seat"/> of
+        /// <paramref name="vehicle"/> (its seat's role, as the arbiter reads it): its slot and its entry. False for a vehicle with none (a boat without a ramp goes
+        /// over the side; a land vehicle steps out beside the hull). Allocation-free once the type is resolved.
+        /// </summary>
+        public static bool RampServing(Fdp.Core.EntityRepository repo, Fdp.Core.Entity vehicle, int seat, out int slot, out OpeningDto ramp)
+        {
+            slot = -1; ramp = null!;
+            if (!repo.HasComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>(vehicle) || !repo.HasSingletonManaged<ITkbDatabase>()
+                || repo.GetSingletonManaged<ITkbDatabase>() is not { } tkb
+                || !tkb.TryGetByType(repo.GetComponentRO<Fdp.Toolkit.Replication.Components.TkbIdentity>(vehicle).TkbType, out var type)) return false;
+            var openings = Of(type);
+            if (openings.Length == 0) return false;
+            var role = repo.IsComponentTypeRegistered<CarrierSeats>() && repo.HasComponent<CarrierSeats>(vehicle) && (uint)seat < (uint)PassengerBuffer.Capacity
+                ? repo.GetComponentRO<CarrierSeats>(vehicle).Roles[seat] : SeatRole.Passenger;
+            int mask = ServingMask(openings, role);
+            for (int i = 0; i < openings.Length; i++)
+                if ((mask & (1 << i)) != 0 && openings[i].Kind == OpeningKind.Ramp && openings[i].LengthM > 0f) { slot = i; ramp = openings[i]; return true; }
+            return false;
+        }
+
+        /// <summary>⭐ <c>CE-3746</c> — the ramp's progress (0 up … 1 down) on <paramref name="vehicle"/> at <paramref name="now"/>; 0 while it has no openings state yet.</summary>
+        public static float RampProgress(Fdp.Core.EntityRepository repo, Fdp.Core.Entity vehicle, int slot, OpeningDto ramp, double now)
+            => repo.IsComponentTypeRegistered<VehicleOpenings>() && repo.HasComponent<VehicleOpenings>(vehicle)
+                ? repo.GetComponentRO<VehicleOpenings>(vehicle).ProgressAt(slot, ramp.OpenSeconds, now) : 0f;
+
+        /// <summary>Beyond the lip, where a man steps off (m).</summary>
+        public const float StepOffM = 0.6f;
+
+        /// <summary>
+        /// ⭐ <c>CE-3746</c> — where a man leaving over <paramref name="ramp"/> stands, in the VEHICLE's frame: the lip of the lowered ramp (the hinge turned
+        /// <see cref="OpeningDto.DownDegrees"/> outward along +x from up) and <see cref="StepOffM"/> on, spread across its width by <paramref name="index"/> of
+        /// <paramref name="count"/> (men leaving together do not stack), at the lip's height.
+        /// </summary>
+        public static System.Numerics.Vector3 RampFootLocal(OpeningDto ramp, int index, int count)
+        {
+            float a = ramp.DownDegrees * (MathF.PI / 180f);
+            float dirX = MathF.Sin(a), dirZ = MathF.Cos(a);
+            float reach = ramp.LengthM * dirX + StepOffM;
+            int lanes = Math.Max(1, Math.Min(3, count));
+            float lane = lanes == 1 ? 0f : ((index % lanes) / (float)(lanes - 1) - 0.5f) * ramp.WidthM * 0.6f;
+            return new System.Numerics.Vector3(ramp.HingeX + reach, ramp.HingeY + lane, ramp.HingeZ + ramp.LengthM * dirZ);
+        }
+
         /// <summary>The bit mask of the openings in <paramref name="openings"/> that serve seat role <paramref name="role"/> (bit i = slot i).</summary>
         public static int ServingMask(OpeningDto[] openings, SeatRole role)
         {

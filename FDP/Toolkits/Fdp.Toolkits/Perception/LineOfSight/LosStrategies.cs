@@ -67,6 +67,7 @@ namespace Fdp.Toolkit.Perception.LineOfSight
             {
                 if (!view.IsAlive(c)) continue;
                 if (PhysicalPresence.IsHidden(view, c)) continue;   // ⭐ CE-3110 I-2c (R-271) — an enclosed passenger is no cover
+                if (Fdp.Toolkit.Terrain.TerrainObstacles.IsFramed(view, c)) continue;   // ⭐ CE-3748 (C-2)
                 var p = view.GetComponentRO<SimTransform>(c).Position;
                 colliders.Add((c, new Vector2(p.X, p.Y), _radius?.Invoke(view, c) ?? 0f));
             }
@@ -344,18 +345,25 @@ namespace Fdp.Toolkit.Perception.LineOfSight
                 foreach (float _ in BodyProfile.Fractions(stance, collider > 0f)) total++;
                 return 0;
             }
-            // ⭐ Stage 4 — SEEN when ANY body point's line is clear (a standing man's head over a 1.2 m wall is seen); ⭐ CE-3260 — and HOW MANY
-            foreach (float f in BodyProfile.Fractions(stance, collider > 0f))
+            // ⭐ CE-3786 — the observer's and the target's OWN frames are skipped (a carrier sees out of, and is seen past, its own hull); restored after
+            var askerBefore = Fdp.Toolkit.Terrain.TerrainWorld.Asker; var targetBefore = Fdp.Toolkit.Terrain.TerrainWorld.Target;
+            Fdp.Toolkit.Terrain.TerrainWorld.Asker = observer; Fdp.Toolkit.Terrain.TerrainWorld.Target = target;
+            try
             {
-                total++;
-                var aim = basePos with { Z = basePos.Z + f * scale };
-                if (leans) aim += Fdp.Toolkit.Combat.Leans.Offset(view, target, stance, f * scale, scale);
-                if (world != null && world.SightBlocked(eye, aim)) continue;
-                if (occlusion.Blocking(eye, aim, observer, target, out _) != null) continue;
-                clear++;
-                if (firstOnly) return clear;
+                // ⭐ Stage 4 — SEEN when ANY body point's line is clear (a standing man's head over a 1.2 m wall is seen); ⭐ CE-3260 — and HOW MANY
+                foreach (float f in BodyProfile.Fractions(stance, collider > 0f))
+                {
+                    total++;
+                    var aim = basePos with { Z = basePos.Z + f * scale };
+                    if (leans) aim += Fdp.Toolkit.Combat.Leans.Offset(view, target, stance, f * scale, scale);
+                    if (world != null && world.SightBlocked(eye, aim)) continue;
+                    if (occlusion.Blocking(eye, aim, observer, target, out _) != null) continue;
+                    clear++;
+                    if (firstOnly) return clear;
+                }
+                return clear;
             }
-            return clear;
+            finally { Fdp.Toolkit.Terrain.TerrainWorld.Asker = askerBefore; Fdp.Toolkit.Terrain.TerrainWorld.Target = targetBefore; }
         }
     }
 
@@ -369,21 +377,49 @@ namespace Fdp.Toolkit.Perception.LineOfSight
     public sealed class RideGroups
     {
         private readonly Dictionary<int, int> _carrierOf = new();
+        private readonly Dictionary<int, int> _frameOf = new();   // ⭐ CE-3748 — who stands in which frame (Aboard)
 
-        /// <summary>Records every embarked entity's carrier (by index — the skip convention of the colliders).</summary>
+        /// <summary>Records every embarked entity's carrier and every standing body's frame (by index — the skip convention of the colliders).</summary>
         public void Build(ISimulationView view)
         {
             _carrierOf.Clear();
-            if (view is EntityRepository repo && !repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>()) return;
-            foreach (var e in view.Query().With<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>().Build())
-                _carrierOf[e.Index] = view.GetComponentRO<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(e).VehicleEntity.Index;
+            _frameOf.Clear();
+            var repo = view as EntityRepository;
+            if (repo == null || repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>())
+                foreach (var e in view.Query().With<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>().Build())
+                    _carrierOf[e.Index] = view.GetComponentRO<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(e).VehicleEntity.Index;
+            // ⭐⭐ CE-3748 (Vehicles_With_Decks H-2 / C-1) — a man STANDING in a frame (a landing craft's well) rides with it: its hull does not blind him
+            if (repo == null || repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.Aboard>())
+                foreach (var e in view.Query().With<Fdp.Toolkit.Terrain.Aboard>().Build())
+                {
+                    var f = view.GetComponentRO<Fdp.Toolkit.Terrain.Aboard>(e).Frame.Resolve(view);
+                    if (!f.IsNull) _frameOf[e.Index] = f.Index;
+                }
         }
 
-        /// <summary>The index of the body <paramref name="index"/> rides as: its carrier's, or its own.</summary>
+        /// <summary>The index of the body <paramref name="index"/> rides as: its SEAT carrier's, or its own.</summary>
         public int GroupOf(int index) => _carrierOf.TryGetValue(index, out var carrier) ? carrier : index;
 
-        /// <summary>Does collider <paramref name="collider"/> ride with <paramref name="skip"/> (its carrier, its rider, a co-rider)?</summary>
-        public bool Together(Entity collider, Entity skip) => skip.Index >= 0 && GroupOf(collider.Index) == GroupOf(skip.Index);
+        /// <summary>
+        /// Does collider <paramref name="collider"/> ride with <paramref name="skip"/> — its carrier at any depth (seat or frame), its rider, a seat-mate?
+        /// ⭐ C-1: two men standing in one frame do not (the <see cref="Fdp.Toolkit.Behavior.Riding"/> rule, on the batch's index maps).
+        /// </summary>
+        public bool Together(Entity collider, Entity skip)
+            => skip.Index >= 0 && (GroupOf(collider.Index) == GroupOf(skip.Index) || Carries(collider.Index, skip.Index) || Carries(skip.Index, collider.Index));
+
+        private int Up(int index) => _carrierOf.TryGetValue(index, out var c) ? c : _frameOf.TryGetValue(index, out var f) ? f : -1;
+
+        private bool Carries(int carrier, int index)
+        {
+            if (_frameOf.Count == 0) return false;   // no one stands in a frame: the seat groups already answer
+            for (int i = 0; i < Fdp.Toolkit.Behavior.Riding.MaxDepth; i++)
+            {
+                index = Up(index);
+                if (index < 0) return false;
+                if (index == carrier) return true;
+            }
+            return false;
+        }
     }
 
     /// <summary>
@@ -424,6 +460,7 @@ namespace Fdp.Toolkit.Perception.LineOfSight
                 if (!view.IsAlive(c)) continue;
                 if (PhysicalPresence.IsHidden(view, c)) continue;   // ⭐ CE-3110 I-2c (R-271) — an enclosed passenger is no cover
                 if (Fdp.Toolkit.Terrain.TerrainObstacles.IsObstacle(view, c)) continue;   // ⭐ CE-3136 P-7a — terrain now (R-243), by its material
+                if (Fdp.Toolkit.Terrain.TerrainObstacles.IsFramed(view, c)) continue;     // ⭐ CE-3748 (C-2) — its layout's pieces hide and shield, not its collider
                 if (include != null && !include(view, c)) continue;
                 _colliders.Add((c, view.GetComponentRO<SimTransform>(c).Position,
                     radius?.Invoke(view, c) ?? 0f, height?.Invoke(view, c) ?? 0f));

@@ -52,7 +52,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
                 if (!drone.IsNull)
                 {
                     var link = world.GetComponentRO<DroneLink>(drone);
-                    bool lost = link.Lost != 0, flying = link.Phase != PilotPhase.Grounded;
+                    bool lost = Fdp.Toolkit.Motion.RadioLinks.Read(world, drone).Lost != 0, flying = link.Phase != PilotPhase.Grounded;   // ⭐ CE-13077 — the radio is the motion node's
                     if (b.Seen != 0 && lost && b.PrevLost == 0 && b.PrevFlying != 0 && !Injected(world, drone)) b.Count++;
                     b.Seen = 1; b.PrevLost = (byte)(lost ? 1 : 0); b.PrevFlying = (byte)(flying ? 1 : 0);
                 }

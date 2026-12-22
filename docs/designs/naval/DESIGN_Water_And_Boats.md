@@ -376,7 +376,7 @@ only the node owning the boat's position (the one Muscle role, R-3005 — `Gen.H
 
 | design said | built | why |
 |---|---|---|
-| `HullState` — a NEW unmanaged, recorded component (Afloat · Aground · Beached · Flooding · OnTheBed) | ⏭ **not yet**: aground is reported on the existing `NavigationStatus` — `FailedBlocked` + a new appended `NavigationPhase.Aground` (12) | 📐 the production component-id space is FULL (0–495: the free-id scan of every lane found no id, `2026-12-21`); aground needs no state the status cannot carry until BEACHING (W5) and SINKING (W4) do — they decide the id (or widen the space) |
+| `HullState` — a NEW unmanaged, recorded component (Afloat · Aground · Beached · Flooding · OnTheBed) | ⏭ **not yet**: aground is reported on the existing `NavigationStatus` — `FailedBlocked` + a new appended `NavigationPhase.Aground` (12) | 📐 the production component-id space is FULL (0–495: the free-id scan of every lane found no id, `2026-12-21`) — ⚠ re-measured the same day on `backend` (CE-13044): `ComponentIdCatalogueTests` prints **26 FREE** (8, 15–19, 97–102, 242, 243, 245–250, 252–255, 280, 458); check them on every lane before taking one; aground needs no state the status cannot carry until BEACHING (W5) and SINKING (W4) do — they decide the id (or widen the space) |
 | `NavalMotionModel` parameters | the TKB's `Gen.Hull` (`HullParamsDto`: top speed, rudder rate, acceleration, draught) + the body's length / beam, **read from the template** each tick — no params component | the same id shortage; the template read is allocation-free (rail) |
 | NV-8 "goes only where depth ≥ draught (the `Naval` navmesh layer)" | ✅ the **bow** (half a length ahead, astern when going astern) and the centre must float (`TerrainWater` depth ≥ draught); otherwise the boat stops — AGROUND, the order fails blocked. ⏭ **No path**: a boat steers STRAIGHT at its point (a rudder-limited turn) — the Naval-layer path is the next slice | the stop is the contact NV-9's beaching reuses; a path needs the layer baked per draught class (terrain CE-13092's step) |
 | NV-5 `HullFloat` | ✅ bow / stern / port / starboard of `WaterSurface.HeightAt` ⇒ z (the mean), pitch, roll; a sample over dry land takes the centre's water | — |
@@ -508,6 +508,76 @@ realism row R2 above keeps it. ⭐ And a SEATED man is not swimming: the walker 
 | a warhead | an impact-fuzed round meets the surface BEFORE the bed under it ⇒ it stops (and bursts) there |
 | the IG's effect | `EffectRules`: an impact of material Water ⇒ `EffectSurface.Water` (a splash); a burst within `WaterBurstBandM` (1 m) of a water body's still level ⇒ Water (a column), no mark on the bed |
 | rails | `BallisticsSystemTests.CE3769_ARoundIntoALake_…` · `EffectRulesTests.CE3769_…` (red-proved) |
+
+## 9f. DESIGN + AS BUILT — W4 sinking (CE-13096, NV-10) and men off a sunk deck (CE-3762) *(backend `2026-12-22`)*
+
+**INVENTORY** (`search_graph` `.*Flood.*` / `.*Sink.*` / `.*HullState.*` + grep `Flooding`, `HullState`, `sink`): nothing floods or sinks a hull today; §5's
+`HullState` (Afloat · Aground · Beached · Flooding · OnTheBed) is "not yet" (line 376). The seams it builds on: `NavalMotionModel.Move` places a hull ON the
+water (`HullFloat.Place`); `Health` (the combat platform's) is what damage lowers, now also through the hull's walls (CE-3750); the carry moves the frame's
+riders with it (`CarrySystem`); a man swims only on the bed (CE-3747's floor test).
+
+```mermaid
+classDiagram
+    class HullFlooding {
+      <<component, unmanaged, recorded, id 98>>
+      float Flooding  0..1
+      float Settled  m below the water line
+    }
+    class HullParamsDto {
+      <<TKB Gen.Hull>>
+      float FloodSeconds
+      float FreeboardM
+      float SinkRateMps
+      float ListDegrees
+    }
+    class NavalMotionModel {
+      Move(frame) : places the hull, now Settled below the surface, listing
+      Flood(frame, dt) : NEW
+    }
+    class Health { <<existing>> }
+    class CarrySystem { <<existing: riders follow the frame>> }
+    class CarKinematicsSystem { <<existing walker>> FinishMove : swims when the floor is under water }
+    NavalMotionModel --> HullFlooding : writes (owner)
+    NavalMotionModel ..> Health : reads
+    NavalMotionModel ..> HullParamsDto : reads
+    CarrySystem ..> NavalMotionModel : runs after (H-9)
+```
+
+*What the picture shows that prose hid: flooding is the NAVAL MOVER's own state (one writer, the hull's owner) — no new system, no wire (the position is what
+replicates); the walker's swim rule is the only other reader-side change.*
+
+```mermaid
+sequenceDiagram
+    participant D as damage (rounds, blasts)
+    participant N as NavalMotionModel (owner, each tick)
+    participant C as CarrySystem
+    participant W as the walker (a man on deck)
+    D->>N: Health falls (CE-3750: through the hull)
+    N->>N: Flooding += (1 - Health/Max) / FloodSeconds · dt
+    N->>N: Settled → Flooding·Freeboard (lower, slower), at Flooding 1 → the bed, at SinkRateMps, listing to ListDegrees
+    N->>C: the hull's pose (z = surface - Settled)
+    C->>W: riders carried down with the deck
+    W->>W: the deck more than DeepM under the surface ⇒ he SWIMS (at the surface) ⇒ his Aboard ends (no floor under him)
+```
+
+```mermaid
+graph TD
+    SH[SimHostCoreLogicPack] -->|registers| NM[NavalMotionModule: NavalMotionSystem]
+    NM -->|calls each tick| MM[NavalMotionModel.Move + Flood]
+    MM -->|writes| HF[HullFlooding]
+    GK[GroundKinematicsModule: CarKinematicsSystem] -->|reads the water + frames| SW[the swim rule]
+```
+
+*Who calls it each frame: the naval module on the hull's owner (SimHost / the editor's Muscle) — the same caller that already floats it.*
+
+| rule | lean (built) | why |
+|---|---|---|
+| **what floods** | a hull below full Health takes water at `(1 − Health/Max) / FloodSeconds` per second — a wreck (Health 0) floods in `FloodSeconds`; a scratched one slowly | damage is the hull's holes; no repair yet ⇒ flooding never falls |
+| **while flooding** | it rides `Flooding × FreeboardM` lower and its top speed falls by `(1 − Flooding)` | a waterlogged hull sits low and slow (NV-10 "flooded ⇒ settles") |
+| **flooded (1)** | it settles to the BED at `SinkRateMps`, listing to `ListDegrees`; on the bed it stays (a wreck) | user: *"sinking a ship by moving it down to the bottom"* — never removed, never a fall in one frame |
+| **men aboard** (CE-3762) | a man whose floor is more than `Swim.DeepM` under the water's surface SWIMS (at the surface); off the floor his `Aboard` ends — ⛔ never inside a VOLUME (a tunnel under a river stays dry, CE-3595) | NV-10 "men on deck end up swimming"; ⛔ CE-3747's on-the-bed test alone would keep him standing under water |
+| ⏭ not here | a wreck as an obstacle to boats · steeper-than-walkable decks (capsizing) · repair / pumps | NV-10's later halves |
+| ✅ the scenario | **`nv-boat-sinks`** PASS `2026-12-22` — a wrecked LCM goes down, its four standing troopers swim off as the deck goes under, none carried down | `scripts/scenario-regression.sh nv-boat-sinks` |
 
 ## 9. Stages and tasks
 

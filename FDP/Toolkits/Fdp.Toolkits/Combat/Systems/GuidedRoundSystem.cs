@@ -113,7 +113,13 @@ namespace Fdp.Toolkit.Combat.Systems
                 var pos = repo.GetComponentRO<SimTransform>(e).Position;
                 ref var vel = ref repo.GetComponentRW<SimVelocity>(e).Linear;
                 if (!g.Device.IsNull) ReportSeeker(repo, world, in g, pos, vel, _crossings);
-                bool steered = Steer(repo, world, ref g, pos, vel, deltaTime, isArc, out var desired);
+                // ⭐ CE-3786 — the seeker's / gunner's lines to the target skip the TARGET's own hull (a carrier's aim point is inside it), restored after
+                var targetBefore = Fdp.Toolkit.Terrain.TerrainWorld.Target;
+                Fdp.Toolkit.Terrain.TerrainWorld.Target = g.Target;
+                bool steered;
+                Vector3 desired;
+                try { steered = Steer(repo, world, ref g, pos, vel, deltaTime, isArc, out desired); }
+                finally { Fdp.Toolkit.Terrain.TerrainWorld.Target = targetBefore; }
                 if (isArc)
                 {
                     if (steered)

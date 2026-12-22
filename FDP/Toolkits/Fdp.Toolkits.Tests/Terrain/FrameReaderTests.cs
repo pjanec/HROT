@@ -109,6 +109,263 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.True(Vector3.Dot(wall.EntryNormal, wallTo - wallFrom) < 0f, "the entry normal faces the shooter, in WORLD axes");
             t.QueryFire(gapFrom, gapTo, hits, doors);
             Assert.DoesNotContain(hits, c => c.Material == "steel-plate");
+
+            // ⭐ CE-3745 (Vehicles_With_Decks H-10) — the same with a thin SMOKE cloud on both lines: the wall still blocks (QuerySight had no frames), the gap does not
+            repo.RegisterComponent<Fdp.Toolkit.Combat.AreaEffectCloud>();
+            repo.RegisterComponent<GlobalTime>();
+            repo.SetSingletonUnmanaged(new GlobalTime { TotalTime = 1.0 });
+            var smoke = repo.CreateEntity();
+            repo.AddComponent(smoke, new SimTransform { Position = L(3.5f, -4f) - new Vector3(0f, 0f, 1.3f), Rotation = Quaternion.Identity });
+            repo.AddComponent(smoke, new Fdp.Toolkit.Combat.AreaEffectCloud { Kind = Fdp.Toolkit.Combat.CloudKind.Smoke, Radius = 3f, Height = 3f, SightTransmittance = 0.8f, Seconds = 60f });
+            var clouds = Fdp.Toolkit.Combat.AreaEffectClouds.Of(repo);
+            Assert.NotNull(clouds);
+            var smoky = new TerrainWorldQuery(t, doors, clouds);
+            Assert.True(smoky.SightBlocked(wallFrom, wallTo), "the wall, in smoke");
+            Assert.False(smoky.SightBlocked(gapFrom, gapTo), "the gap, in thin smoke");
+            Assert.False(new TerrainWorldQuery(t, noFrame, clouds).SightBlocked(wallFrom, wallTo), "no frame, thin smoke");
+        }
+
+        /// <summary>A landing craft's well (lcm-well) at the origin, bow +X, with the LCM's shaped bow ramp at <paramref name="state"/> (since <paramref name="since"/>; now 10 s),
+        /// over ground at <paramref name="groundZ"/>.</summary>
+        private static (EntityRepository Repo, TerrainWorld World, DoorStates Doors) Craft(Fdp.Toolkit.Behavior.Components.OpeningState state, double since, float groundZ = -2f)
+        {
+            var t = TerrainWorldParser.Parse("{\"type\":\"FeatureCollection\",\"hrot\":{\"schemaVersion\":1,\"bounds\":[-500,-500,500,500],\"groundZ\":"
+                + groundZ.ToString(System.Globalization.CultureInfo.InvariantCulture) + "},\"features\":[]}", "c3749", Assets());
+            var repo = World(t, false, Vector3.Zero, Quaternion.Identity);
+            repo.RegisterComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>();
+            repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.VehicleOpenings>();
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            var lcm = new Fdp.Interfaces.TkbTemplate("Lcm", 126) { DisType = new Fdp.Core.DISEntityType { Kind = 1, Domain = 3, Category = 11 } };
+            lcm.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.VehicleOpeningsDto { Openings = new List<Fdp.Toolkit.Tkb.Domain.OpeningDto> {
+                new() { Id = 0, Kind = Fdp.Toolkit.Tkb.Domain.OpeningKind.Ramp, Roles = new() { Fdp.Toolkit.Behavior.Components.SeatRole.Passenger }, OpenSeconds = 8f,
+                        HingeX = 7.54f, HingeZ = 0.27f, LengthM = 2.6f, WidthM = 3.4f, DownDegrees = 95f } } });
+            lcm.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.CombatPlatformDefDto { ArmorFront = 10f, ArmorSide = 8f, ArmorRear = 6f, MaxHealth = 800f });   // ⭐ CE-3750 — the hull's TKB armour
+            db.Register(lcm);
+            repo.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+            repo.SetSingletonUnmanaged(new GlobalTime { TotalTime = 10.0 });
+            var e = repo.CreateEntity();
+            repo.AddComponent(e, new FramedBuilding { Template = new FixedString32("lcm-well") });
+            repo.AddComponent(e, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+            repo.AddComponent(e, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)126 });
+            var o = new Fdp.Toolkit.Behavior.Components.VehicleOpenings { Count = 1 };
+            o.Slots[0] = new Fdp.Toolkit.Behavior.Components.OpeningSlot { State = state, Since = since };
+            repo.AddComponent(e, o);
+            return (repo, t, DoorStates.Of(repo, t));
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3749</c> (Vehicles_With_Decks H-7, C-4, C-5, slice B3) — the landing craft's RAMP as a piece every frame reader asks: UP it is a wall across the
+        /// bow (a line out of the well at chest height is blocked, a round meets a closed barrier); HALF-way still a wall; DOWN it is a FLOOR — the line passes,
+        /// a point on it stands on its slope (between the deck 0.27 and its lip), is ABOARD the craft, and lies beyond the template's own box (C-4); on raised
+        /// ground the lip RESTS on it (C-5). 🔴 Red-proofs: the ramp's floor not asked ⇒ no floor on it; the box not grown ⇒ the outer half is skipped; the
+        /// slab not asked by the sight reader ⇒ the up ramp lets the line through.
+        /// </summary>
+        [Fact]
+        public void CE3749_TheRamp_IsAWallUpAndHalfway_AFloorDown_ItsLipRestsOnTheGround()
+        {
+            var chest = new Vector3(6f, 0f, 1.5f); var outside = new Vector3(12f, 0f, 1.5f);
+            {
+                var (repo, t, doors) = Craft(Fdp.Toolkit.Behavior.Components.OpeningState.Closed, 0);
+                using var _ = repo;
+                Assert.True(t.SegmentBlocked(chest, outside, doors), "up: the ramp closes the bow");
+                var hits = new List<TerrainWorld.FireCrossing>();
+                t.QueryFire(chest, outside, hits, doors);
+                Assert.Contains(hits, c => c.Label == "ramp" && c.Kind == "door");
+            }
+            {
+                var (repo, t, doors) = Craft(Fdp.Toolkit.Behavior.Components.OpeningState.Opening, 6.0);   // 4 of 8 s: half-way
+                using var _ = repo;
+                Assert.True(t.SegmentBlocked(new Vector3(6f, 0f, 1.0f), new Vector3(12f, 0f, 1.0f), doors), "half-way: still a wall");
+            }
+            {
+                var (repo, t, doors) = Craft(Fdp.Toolkit.Behavior.Components.OpeningState.Open, 0);
+                using var _ = repo;
+                Assert.False(t.SegmentBlocked(chest, outside, doors), "down: the bow is open");
+                var mid = new Vector3(7.54f + 1.3f, 0f, 1f);                                   // half way down the ramp
+                float z = t.SurfaceZ(mid.X, mid.Y, 1f, doors);
+                Assert.InRange(z, 0.10f, 0.20f);                                              // 0.27 + 1.3·cos 95° = 0.157
+                Assert.True(TerrainWorld.FloorFrameAt(doors.Frames!, new Vector3(mid.X, mid.Y, z), 0.15f) >= 0, "on the ramp he is aboard");
+                Assert.True(doors.Frames![0].WorldMax.X > 9.9f, $"the box holds the lowered ramp (max x {doors.Frames![0].WorldMax.X:F2})");
+            }
+            {
+                var (repo, t, doors) = Craft(Fdp.Toolkit.Behavior.Components.OpeningState.Open, 0, groundZ: 0.2f);   // a beach under the bow
+                using var _ = repo;
+                var f = doors.Frames![0];
+                var lip = f.RampHinge + f.RampLength * new Vector3(f.RampSin, 0f, f.RampCos);
+                Assert.InRange(lip.Z, 0.17f, 0.23f);                                          // it rests on the sand, never under it
+            }
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3749</c> (Vehicles_With_Decks H-12, B3) — OFF THE DECK: a man standing at the SIDE of the landing craft's well (local y 2.0, outside the ramp's width, beside the
+        /// gunwale's line of the bow), sent to a point 30 m ahead ashore, walks into the middle of the bow, down the lowered ramp (his height follows its slope)
+        /// and off its foot — never through a gunwale, never stuck in the well. 🔴 Red-proof: the ramp leg dropped ⇒ he walks straight at the goal into the
+        /// bow's corner and never leaves the well.
+        /// </summary>
+        [Fact]
+        public void CE3749_AManStandingInTheWell_WalksOffDownTheRamp()
+        {
+            var (repo, t, _) = Craft(Fdp.Toolkit.Behavior.Components.OpeningState.Open, 0, groundZ: 0f);
+            using var _r = repo;
+            repo.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
+            repo.RegisterComponent<global::CarKinem.Core.VehicleState>();
+            repo.RegisterComponent<global::CarKinem.Core.NavState>();
+            repo.RegisterComponent<global::CarKinem.Core.VehicleParams>();
+            repo.RegisterComponent<SimVelocity>();
+            repo.RegisterComponent<global::CarKinem.Spatial.SpatialGridData>();
+            repo.RegisterComponent<Aboard>();
+            var craft = Entity.Null;
+            foreach (var c in repo.Query().With<FramedBuilding>().Build()) craft = c;
+            repo.AddComponent(craft, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = 3749 });
+            repo.SetSingletonUnmanaged(new GlobalTime { TotalTime = 10.0, DeltaTime = 1f / 60f, TimeScale = 1f });
+            var man = repo.CreateEntity();
+            repo.AddComponent(man, new global::CarKinem.Core.VehicleState());
+            repo.AddComponent(man, new SimTransform { Position = new Vector3(4f, 2.0f, 0.32f), Rotation = Quaternion.Identity });
+            repo.SetAuthority<SimTransform>(man, true);
+            repo.AddComponent(man, new SimVelocity());
+            repo.AddComponent(man, global::CarKinem.Core.VehiclePresets.GetPreset(global::CarKinem.Core.VehicleClass.Pedestrian));
+            repo.AddComponent(man, new global::CarKinem.Core.NavState { Mode = global::CarKinem.Core.KinematicsMode.Direct, FinalDestination = new Vector3(34f, 2.0f, 0f), TargetSpeed = 1.5f, ArrivalRadius = 1f });
+            using var pool = new global::CarKinem.Trajectory.TrajectoryPoolManager();
+            var spatial = new global::CarKinem.Systems.SpatialHashSystem();
+            var kin = new global::CarKinem.Systems.CarKinematicsSystem(pool);
+            const float dt = 1f / 60f;
+            bool onSlope = false; float maxSide = 0f;
+            for (int i = 0; i < 60 * 25; i++)
+            {
+                repo.Tick();
+                spatial.Execute(repo, dt); kin.Execute(repo, dt);
+                var p = repo.GetComponent<SimTransform>(man).Position;
+                if (p.X > 8.2f && p.X < 9.8f && p.Z < 0.22f && p.Z > 0.05f) onSlope = true;   // part-way down the ramp
+                if (p.X > 4.5f && p.X < 7.5f) maxSide = MathF.Max(maxSide, MathF.Abs(p.Y));
+            }
+            var end = repo.GetComponent<SimTransform>(man).Position;
+            Assert.True(end.X > 11f, $"he never left the craft: at ({end.X:F2}, {end.Y:F2}, {end.Z:F2})");
+            Assert.True(onSlope, "his height never followed the ramp's slope");
+            Assert.True(maxSide < 2.2f, $"he walked into the gunwale (|y| {maxSide:F2})");
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3750</c> (Vehicles_With_Decks §3a, H-3, C-7, B4 ①③) — THE MERGED SHELL: a round through the landing craft's side gunwale crosses a piece whose BODY is the
+        /// craft and which resists by the TKB's SIDE armour (8 mm — never the wall's 0.15 m of steel-plate, 150 mm); the bow ramp by the FRONT armour, with the craft as
+        /// its body; the one penetration rule reports the hull hit ONCE with the round as it arrived and carries the round on, weakened. 🔴 Red-proofs: the face armour
+        /// not applied ⇒ the side resists 150 mm; the body not named ⇒ no hull hit.
+        /// </summary>
+        [Fact]
+        public void CE3750_TheHullsWalls_AreTheCraftsBody_ByItsTkbArmour()
+        {
+            var (repo, t, doors) = Craft(Fdp.Toolkit.Behavior.Components.OpeningState.Closed, 0);
+            using var _r = repo;
+            Entity craft = Entity.Null;
+            foreach (var c in repo.Query().With<FramedBuilding>().Build()) craft = c;
+            var outside = new Vector3(3f, -8f, 1.2f); var inside = new Vector3(3f, 0f, 1.2f);
+            var hits = new List<TerrainWorld.FireCrossing>();
+            t.QueryFire(outside, inside, hits, doors);
+            var side = hits.Find(c => c.Material == "hull-side");
+            Assert.Equal(craft, side.Body);
+            Assert.Equal(8f, side.ResistanceMmRha, 3);
+            t.QueryFire(new Vector3(6f, 0f, 1.5f), new Vector3(12f, 0f, 1.5f), hits, doors);
+            var ramp = hits.Find(c => c.Label == "ramp");
+            Assert.Equal(craft, ramp.Body);
+            Assert.Equal(10f, ramp.ResistanceMmRha, 3);
+
+            var world = new TerrainWorldQuery(t, doors);
+            var bodies = new List<Fdp.Toolkit.Combat.BodyHit>();
+            float damage = 40f, penetration = 20f;
+            bool stopped = Fdp.Toolkit.Combat.TerrainPenetration.Carry(world, outside, inside, ref damage, ref penetration, out _, null, null, null, bodies);
+            Assert.False(stopped, "a 20 mm round passes the 8 mm side");
+            Assert.Single(bodies);
+            Assert.Equal(craft, bodies[0].Body);
+            Assert.Equal(40f, bodies[0].Damage, 3);                                       // as it arrived
+            Assert.Equal(12f, penetration, 3);                                            // it goes on with 20 − 8 mm (a sure pass keeps its damage — the one rule)
+        }
+
+        private static Entity Jeep(EntityRepository repo, Vector3 at, Vector3 destination, float speed)
+        {
+            var j = repo.CreateEntity();
+            repo.AddComponent(j, new global::CarKinem.Core.VehicleState());
+            repo.AddComponent(j, new SimTransform { Position = at, Rotation = Quaternion.Identity });
+            repo.SetAuthority<SimTransform>(j, true);
+            repo.AddComponent(j, new SimVelocity());
+            repo.AddComponent(j, global::CarKinem.Core.VehiclePresets.GetPreset(global::CarKinem.Core.VehicleClass.PersonalCar));
+            repo.AddComponent(j, new global::CarKinem.Core.NavState { Mode = global::CarKinem.Core.KinematicsMode.Direct, FinalDestination = destination, TargetSpeed = speed, ArrivalRadius = 1.5f });
+            return j;
+        }
+
+        private static (EntityRepository Repo, TerrainWorld World, Entity Craft) MovingCraft(Fdp.Toolkit.Behavior.Components.OpeningState ramp, float groundZ)
+        {
+            var (repo, t, _) = Craft(ramp, 0, groundZ);
+            repo.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
+            repo.RegisterComponent<global::CarKinem.Core.VehicleState>();
+            repo.RegisterComponent<global::CarKinem.Core.NavState>();
+            repo.RegisterComponent<global::CarKinem.Core.VehicleParams>();
+            repo.RegisterComponent<SimVelocity>();
+            repo.RegisterComponent<global::CarKinem.Spatial.SpatialGridData>();
+            repo.RegisterComponent<Aboard>();
+            repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>();
+            Entity craft = Entity.Null;
+            foreach (var c in repo.Query().With<FramedBuilding>().Build()) craft = c;
+            repo.AddComponent(craft, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = 3753 });
+            repo.SetSingletonUnmanaged(new GlobalTime { TotalTime = 10.0, DeltaTime = 1f / 60f, TimeScale = 1f });
+            return (repo, t, craft);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3753</c> (Vehicles_With_Decks B5 ②③) — A JEEP ABOARD: standing in the landing craft's well it rides 300 m with the craft (moved at 5 m/s) within
+        /// 5 cm of its spot, every frame; then, on the beach, the raised ramp holds it in and the lowered ramp lets it drive off onto the sand ahead. 🔴 Red-proofs: a hull never
+        /// marked aboard ⇒ it is left behind; the ramp never turns (always up) ⇒ it stays at the bow.
+        /// </summary>
+        [Fact]
+        public void CE3753_AJeepAboard_RidesWithTheCraft_ThenDrivesDownTheRamp()
+        {
+            {
+                var (repo, t, craft) = MovingCraft(Fdp.Toolkit.Behavior.Components.OpeningState.Closed, -3f);
+                using var _r = repo;
+                var jeep = Jeep(repo, new Vector3(2f, 0f, 0.3f), new Vector3(2f, 0f, 0.3f), 0f);
+                using var pool = new global::CarKinem.Trajectory.TrajectoryPoolManager();
+                var spatial = new global::CarKinem.Systems.SpatialHashSystem();
+                var kin = new global::CarKinem.Systems.CarKinematicsSystem(pool);
+                var carry = new Fdp.Toolkit.Terrain.CarrySystem();
+                const float dt = 1f / 60f;
+                spatial.Execute(repo, dt); kin.Execute(repo, dt); carry.Execute(repo, dt);
+                Assert.True(repo.HasComponent<Aboard>(jeep), "the jeep stands in the well and is not aboard");
+                var spot = repo.GetComponent<Aboard>(jeep).Local;
+                for (int i = 0; i < 60 * 60; i++)   // 60 s at 5 m/s = 300 m
+                {
+                    repo.Tick();
+                    spatial.Execute(repo, dt); kin.Execute(repo, dt);
+                    var ft = repo.GetComponent<SimTransform>(craft);
+                    ft.Position = ft.Position.AsVector3 + new Vector3(5f * dt, 0f, 0f);
+                    repo.SetComponent(craft, ft);
+                    carry.Execute(repo, dt);
+                    var want = repo.GetComponent<SimTransform>(craft).Position.AsVector3 + spot;
+                    var got = repo.GetComponent<SimTransform>(jeep).Position.AsVector3;
+                    Assert.True(Vector3.Distance(want, got) < 0.05f, $"frame {i}: {Vector3.Distance(want, got) * 100f:0.0} cm off its spot");
+                }
+            }
+            {
+                var (repo, t, craft) = MovingCraft(Fdp.Toolkit.Behavior.Components.OpeningState.Closed, 0f);   // beached, the ramp UP: it cannot leave
+                using var _r = repo;
+                var jeep = Jeep(repo, new Vector3(2f, 0f, 0.3f), new Vector3(30f, 0f, 0f), 4f);
+                using var pool = new global::CarKinem.Trajectory.TrajectoryPoolManager();
+                var spatial = new global::CarKinem.Systems.SpatialHashSystem();
+                var kin = new global::CarKinem.Systems.CarKinematicsSystem(pool);
+                const float dt = 1f / 60f;
+                for (int i = 0; i < 60 * 20; i++) { repo.Tick(); spatial.Execute(repo, dt); kin.Execute(repo, dt); }
+                Assert.True(repo.GetComponent<SimTransform>(jeep).Position.X < 7.6f, "the jeep drove through the raised ramp");
+            }
+            {
+                var (repo, t, craft) = MovingCraft(Fdp.Toolkit.Behavior.Components.OpeningState.Open, 0f);   // beached, the ramp down onto the sand
+                using var _r = repo;
+                var jeep = Jeep(repo, new Vector3(2f, 0f, 0.3f), new Vector3(30f, 0f, 0f), 4f);
+                using var pool = new global::CarKinem.Trajectory.TrajectoryPoolManager();
+                var spatial = new global::CarKinem.Systems.SpatialHashSystem();
+                var kin = new global::CarKinem.Systems.CarKinematicsSystem(pool);
+                const float dt = 1f / 60f;
+                for (int i = 0; i < 60 * 20; i++) { repo.Tick(); spatial.Execute(repo, dt); kin.Execute(repo, dt); }
+                var end = repo.GetComponent<SimTransform>(jeep).Position;
+                Assert.True(end.X > 14f, $"the jeep never left down the ramp: at ({end.X:F2}, {end.Y:F2}, {end.Z:F2})");
+                Assert.InRange(end.Z, -0.05f, 0.05f);                                         // on the sand
+            }
         }
 
         /// <summary>
@@ -179,5 +436,118 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
             Assert.True(sum > 0f);
         }
-    }
+    
+        /// <summary>
+        /// ⭐⭐ <c>CE-3609</c> (C5 ① ②; design §7.5a) — a MOVING building's own door is an ordinary door entity keyed <c>frame/&lt;id&gt;/&lt;index&gt;</c>: the shed on a frame,
+        /// its front door as authored (closed) blocks a sight line through the doorway; <c>DoorCommandSystem</c> opens it like any door and the same line is clear; shut
+        /// again it blocks. The world's door table never sees it. 🔴 Red-proofs: the frame readers handed no door table (the authored states) ⇒ the open row red;
+        /// the pose cache not refilled on a door write within a frame ⇒ the open row red.
+        /// </summary>
+        [Fact]
+        public void CE3609_AFramesOwnDoor_IsADoorEntity_ItsCommandOpensIt_AndSightFollows()
+        {
+            var t = Flat();
+            using var repo = new EntityRepository();
+            repo.RegisterComponent<DoorState>();
+            repo.RegisterManagedComponent<TerrainObjectKey>();
+            repo.RegisterComponent<FramedBuilding>();
+            repo.RegisterComponent<SimTransform>();
+            repo.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
+            repo.RegisterEvent<DoorCommandEvent>();
+            repo.SetSingletonManaged(t);
+            var frame = repo.CreateEntity();
+            repo.AddComponent(frame, new FramedBuilding { Template = new FixedString32("shed") });
+            repo.AddComponent(frame, new SimTransform { Position = new Vector3(100f, 50f, 0f), Rotation = Quaternion.Identity });
+            repo.AddComponent(frame, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = 77 });
+            var from = new Vector3(102.75f, 45f, 1.2f); var to = new Vector3(102.75f, 52.5f, 1.2f);   // through the front doorway into the shed
+            Assert.True(t.SegmentBlocked(from, to, DoorStates.Of(repo, t)), "the authored (closed) door must block");
+            var door = repo.CreateEntity();
+            repo.AddComponent(door, new DoorState { State = TerrainDoorState.Closed });
+            repo.SetManagedComponent(door, new TerrainObjectKey { Key = FrameDoors.KeyOf(77, 0) });
+            Assert.Equal(-1, t.DoorIndexOf(FrameDoors.KeyOf(77, 0)));   // never a world door
+            Assert.True(t.SegmentBlocked(from, to, DoorStates.Of(repo, t)));
+            repo.Tick(); repo.Tick();   // a later frame: the poses below are filled once and then CACHED within it (a door write must still refill them)
+            Assert.True(t.SegmentBlocked(from, to, DoorStates.Of(repo, t)));
+            repo.Bus.Publish(new DoorCommandEvent { Door = door, Verb = DoorVerb.Open });
+            repo.Bus.SwapBuffers();
+            new DoorCommandSystem().Execute(repo, 0f);
+            Assert.Equal(TerrainDoorState.Open, repo.GetComponentRO<DoorState>(door).State);
+            Assert.False(t.SegmentBlocked(from, to, DoorStates.Of(repo, t)), "the frame's open door must let sight through");
+            repo.SetComponent(door, new DoorState { State = TerrainDoorState.Closed });
+            Assert.True(t.SegmentBlocked(from, to, DoorStates.Of(repo, t)), "shut again, it blocks");
+            Assert.True(FrameDoors.TryParse(FrameDoors.KeyOf(77, 3), out int id, out int ix) && id == 77 && ix == 3);
+            Assert.False(FrameDoors.TryParse("c2/house/front", out _, out _));
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3609</c> (C5) — <c>FrameDoorSpawnSystem</c>: a doored frame (the shed, one door) asks for one door entity, keyed by its network id, in the template's
+        /// state — ONCE; a frame that already has its door entities asks for none. 🔴 Red-proof: the "already has doors" check dropped ⇒ the second frame asks.
+        /// </summary>
+        [Fact]
+        public void CE3609_ADooredFrame_AsksForItsDoorsOnce_AndNotWhenTheyExist()
+        {
+            var t = Flat();
+            using var repo = new EntityRepository();
+            repo.RegisterComponent<DoorState>();
+            repo.RegisterManagedComponent<TerrainObjectKey>();
+            repo.RegisterComponent<FramedBuilding>();
+            repo.RegisterComponent<SimTransform>();
+            repo.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
+            repo.RegisterManagedEvent<Fdp.Toolkit.NetworkSpawning.Events.EntityCreationRequest>();
+            repo.SetSingletonManaged(t);
+            Entity Frame(int id)
+            {
+                var f = repo.CreateEntity();
+                repo.AddComponent(f, new FramedBuilding { Template = new FixedString32("shed") });
+                repo.AddComponent(f, new SimTransform { Position = new Vector3(id, 0f, 0f), Rotation = Quaternion.Identity });
+                repo.AddComponent(f, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = id });
+                return f;
+            }
+            Frame(41); Frame(42);
+            var made = repo.CreateEntity();
+            repo.AddComponent(made, new DoorState { State = TerrainDoorState.Open });
+            repo.SetManagedComponent(made, new TerrainObjectKey { Key = FrameDoors.KeyOf(42, 0) });
+            var sys = new FrameDoorSpawnSystem();
+            sys.Execute(repo, 0f);
+            sys.Execute(repo, 0f);
+            Assert.Equal(1, sys.Requested);
+            repo.Bus.SwapBuffers();
+            var asked = repo.Bus.ReadManaged<Fdp.Toolkit.NetworkSpawning.Events.EntityCreationRequest>().ToArray();
+            Assert.Single(asked);
+            var c = asked[0].InitialComponents;
+            Assert.Contains(c, o => o is TerrainObjectKey k && k.Key == FrameDoors.KeyOf(41, 0));
+            Assert.Contains(c, o => o is DoorState d && d.State == TerrainDoorState.Closed);   // the shed's front door, as authored
+            Assert.Equal(FrameDoors.DoorTkbType, (long)asked[0].TkbType);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3621</c> (E3 ①; design §7.4c) — the C-130H's hold as a moving building's layout (`c130-hold`): it expands to the hold (its floor 1.6 m under the aircraft's centre of gravity, frameZ),
+        /// the raised flight deck forward, the stairs between them and the cargo RAMP DOOR in the rear wall (a frame door, closed); it opts in to paths aboard; and the
+        /// template's navmesh joins the rear of the hold to the flight deck (E2 on a real hull); ② its hull is solid and its ramp door opens the rear. 🔴 Red-proof: the template without `pathsAboard` ⇒ the opt-in row.
+        /// </summary>
+        [Fact]
+        public void CE3621_TheC130Hold_HasItsDecksStairsAndRampDoor_AndAPathFromTheRampToTheFlightDeck()
+        {
+            var pieces = FramePieces.Of(Assets(), "c130-hold");
+            var local = pieces.Local;
+            Assert.True(pieces.PathsAboard);
+            var ramp = Assert.Single(local.Doors);
+            Assert.EndsWith("ramp", ramp.Key);
+            Assert.Equal(TerrainDoorState.Closed, ramp.Initial);
+            Assert.InRange(ramp.Center.X, -6.4f, -6.0f);   // in the rear wall
+            float hold = local.SurfaceZ(-4f, 0.5f, -1.1f, null);
+            float deck = local.SurfaceZ(8f, 0.5f, 1.4f, null);
+            Assert.InRange(hold, -1.65f, -1.25f);   // the hold's floor, 1.6 m under the aircraft's centre of gravity (frameZ)
+            Assert.InRange(deck, 1.05f, 1.45f);     // the flight deck, a storey (2.7 m) above it
+            // ② the shell is SOLID: a line through the hull's side is blocked; the ramp door, closed, blocks the rear; opened, the rear is clear. (The frame's pieces live
+            //   only in its own local world — the terrain mesh never sees them, so only the aircraft's model draws them.)
+            var inside = new Vector3(-4f, 0f, hold + 1.2f);
+            Assert.True(local.SegmentBlocked(new Vector3(-4f, 6f, hold + 1.2f), inside));
+            Assert.True(local.SegmentBlocked(new Vector3(-10f, 0f, hold + 1.2f), inside));
+            Assert.False(local.SegmentBlocked(new Vector3(-10f, 0f, hold + 1.2f), inside, DoorStates.OfFrame(new[] { (byte)TerrainDoorState.Open })));
+            var nav = new Fdp.Toolkit.Navigation.Recast.RecastNavmeshFactory { Layers = Fdp.Toolkit.Navigation.NavLayerMask.Infantry, TileCache = null }.Build(pieces.NavWorld)!;
+            float cost = nav.PathCost(new Vector3(-5f, 0.5f, hold), new Vector3(8f, 0.5f, deck), (uint)Fdp.Toolkit.Navigation.NavLayerMask.Infantry);
+            Assert.True(cost > 13f && cost < 40f, $"a path from the ramp end of the hold up the stairs to the flight deck: cost {cost}");
+        }
+}
 }

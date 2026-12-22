@@ -740,5 +740,28 @@ namespace Fdp.Toolkit.Physics.Tests
             Assert.Equal(Facing.Top, BodyPartHit.ArcFaceOf(new System.Numerics.Vector3(0, 0, -1)));
             Assert.Equal(Facing.Front, BodyPartHit.ArcFaceOf(new System.Numerics.Vector3(-1, 0, 0)));
         }
+
+        /// <summary>
+        /// ⭐ <c>CE-3765</c> (📄 docs/designs/naval/DESIGN_Vehicles_With_Decks.md C-9 — 🔒 <i>"go with stages"</i>) — ONE zone, rising STAGES: a turret with Firepower at 160
+        /// and Catastrophic at 200 (the magazine in it) — at 170 a firepower kill and no brew-up; at 210 both; <c>ZoneOf</c> names the zone that passed. A zone with no
+        /// stages is the one-stage shorthand, unchanged. 🔴 Red-proof: the stages not read ⇒ 210 is no brew-up.
+        /// </summary>
+        [Fact]
+        public void CE3765_AZonesStages_AFirepowerKillThenABrewUp()
+        {
+            var turret = new ResolvedZone { Name = "Turret", PartMask = 1u << 1, Effect = Fdp.Toolkit.Tkb.Domain.WoundEffect.Firepower, WoundedAt = 160,
+                Stages = new[] { new Fdp.Toolkit.Tkb.Domain.WoundStageDto { Effect = Fdp.Toolkit.Tkb.Domain.WoundEffect.Catastrophic, At = 200 } } };
+            var engine = new ResolvedZone { Name = "Engine", PartMask = 1u << 2, Effect = Fdp.Toolkit.Tkb.Domain.WoundEffect.Mobility, WoundedAt = 96 };
+            var body = new ResolvedBody { Zones = new[] { turret, engine } };
+            var d = new PartDamage();
+            d.Add(1, 170);
+            Assert.Same(turret, Wounds.ZoneOf(body, in d, Fdp.Toolkit.Tkb.Domain.WoundEffect.Firepower));
+            Assert.Null(Wounds.ZoneOf(body, in d, Fdp.Toolkit.Tkb.Domain.WoundEffect.Catastrophic));
+            d.Add(1, 40);
+            Assert.Same(turret, Wounds.ZoneOf(body, in d, Fdp.Toolkit.Tkb.Domain.WoundEffect.Catastrophic));
+            Assert.Null(Wounds.ZoneOf(body, in d, Fdp.Toolkit.Tkb.Domain.WoundEffect.Mobility));
+            d.Add(2, 100);
+            Assert.Same(engine, Wounds.ZoneOf(body, in d, Fdp.Toolkit.Tkb.Domain.WoundEffect.Mobility));
+        }
     }
 }

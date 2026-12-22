@@ -184,5 +184,34 @@ namespace Fdp.Toolkit.Tests.Motion
             Assert.True(Vector3.Distance(_w.GetComponent<SimTransform>(drone).Position.AsVector3, target) <= IndoorFlight.ReachM + 0.05f);
             Assert.InRange(fastestInside, 0.5f, IndoorFlight.SpeedMps + 0.05f);
         }
+
+        /// <summary>
+        /// ⭐ ④ <c>CE-3779</c> (behaviors' NOTE Indoor_Flight_Stair_And_Landing ①) — the flight BACK OUT: from the upper room's look point DOWN the stair and out of
+        /// House A to where ③ began — airborne all the way (never set down on a step), arriving outside. 📐 front-drone-house-look: down at (107.8, 103.0, 1.17),
+        /// <c>Airborne</c> 0, over the stair at t 40 s.
+        /// </summary>
+        [Fact]
+        public void CE3779_AnIndoorOrder_FromTheUpperRoom_FliesDownTheStairAndOut_NeverSetDown()
+        {
+            var w = BtRange();
+            _w.RegisterManagedComponent<TerrainWorld>();
+            _w.SetSingletonManaged(w);
+            var (b, l) = HouseA(w);
+            int up = l.RoomAt(new Vector2(A(2.5f, 4f, 0).X, A(2.5f, 4f, 0).Y), 1);
+            var start = IndoorFlight.LookPoint(w, b, up);
+            var outside = A(8f, 25f, 15f);
+            var drone = Drone(start);
+            _w.SetComponent(drone, new NavigationIntent { Mode = NavigationMode.FlyIndoors, IntentId = 8, FinalDestination = outside });
+            var air = new AirMotionSystem();
+            var impact = new DroneImpactSystem();
+            for (int i = 0; i < 60 * 120 && _w.GetComponent<NavigationStatus>(drone).Result != NavigationResult.Arrived; i++)
+            {
+                air.Execute(_w, Dt);
+                impact.Execute(_w, Dt);
+                var p = _w.GetComponent<SimTransform>(drone).Position.AsVector3;
+                Assert.True(_w.GetComponent<FlightState>(drone).Airborne == 1, $"down at {p} after {i * Dt:0.00} s (route point {_w.GetComponent<NavigationStatus>(drone).ProgressS})");
+            }
+            Assert.Equal(NavigationResult.Arrived, _w.GetComponent<NavigationStatus>(drone).Result);
+        }
     }
 }

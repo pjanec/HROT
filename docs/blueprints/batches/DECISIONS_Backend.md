@@ -6,6 +6,68 @@ related-designs:
 # DECISIONS — backend (newest at the top)
 
 
+## CE-3609 slice 2 — how a MOVING building's wall breach is told apart from a world building's · `2026-12-22` · ⏳ **OPEN — skipped (PROTOCOL §3)**
+
+**The question:** C5 ③ (a frame's wall breached by a charge lets sight through). Slice 1 (its doors) is BUILT. A breach lives in a `BuildingDamage` record — a
+recorded, saved, REPLICATED component (`BuildingDamage.cs:74`, on the wire as `EntityBuildingDamage`) holding a world `Building` index and world `Panel` indices.
+📐 Measured: the world damage table collects EVERY `BuildingDamage` record by index alone (`BuildingDamageTable.Collect`, no key check) ⇒ a frame's record
+(building 0, its local panel k) would be read as the WORLD's building 0, panel k. So the record has to say which frame it belongs to.
+
+| option | cost | gives |
+|---|---|---|
+| **A — a `FrameId` field on `BuildingDamage` (0 = the world)** + its IDL / translators; the world table skips frame records, a per-frame table reads them | a wire change every node and the IG take (one int); the recordings' format | explicit, self-describing; nothing else changes meaning |
+| **B — encode the frame in `Building`** (e.g. `−(frameId + 2)`, panels local) | no wire change | ⚠ a sentinel inside an index: every reader of `Building` must know it (the reconcile already treats `Building < 0` specially — it would DESTROY these) |
+| **C — no breach on a moving building** (its walls only block) | none | ③ dropped; landing craft / ships keep unbreakable hulls (penetration by rounds already works, CE-3750) |
+
+**Lean: A** — B hides a second meaning in an index that already has one (the reconcile's `Building < 0` would delete frame damage on every terrain edit);
+C gives up the plan's ③. ⇒ CE-3609 slice 2 skipped until DECIDED; slice 1 (doors) stands on its own.
+
+## CE-3764 — the PART CAP for a ship (and a NAVAL body plan) · `2026-12-22` · ⏳ **OPEN — skipped (PROTOCOL §3)**
+
+**The question:** C-10 — a ship's compartments exceed `PartDamage.MaxParts = 16` (`BodyPartComponents.cs:19`): a recorded, saved, REPLICATED component (it is in the
+sim descriptors' IDL). 📐 Measured: zones already address 32 parts (`ResolvedZone.PartMask` is a `uint`); only the damage array and its wire hold 16.
+
+| option | cost | gives |
+|---|---|---|
+| **A — keep 16; a ship groups compartments into ≤ 16 parts** (engine room, magazine, bridge, holds…) | none | every vehicle unchanged on the wire; a ship's parts are coarse |
+| **B — 32 parts** | the replicated `PartDamage` doubles (16 → 32 bytes + marks), an IDL change every node and the IG must take, recordings' format | fine-grained compartments |
+
+**Lean: A** — the LCM and the CB90 fit 16 parts comfortably; B is a wire change for a ship nobody has built. ⚠ Either way the CB90's / a ship's KIT is ui's ShapeKit
+(the CE-3751 decision). ⇒ CE-3764 skipped until DECIDED.
+
+## CE-3751 / CE-3756 — the LANDING CRAFT's (and a bus's) PART KIT: who authors it? · `2026-12-22` · ⏳ **OPEN — skipped (PROTOCOL §3)**
+
+**The question:** CE-3751 (Vehicles_With_Decks §3d — damage inside reaches the vehicle's PARTS: engine, fuel, the magazine) needs a part KIT for the LCM. 📐 Measured:
+a vehicle's kit is resolved by NAME only from `VehicleBody.Kits`, a table GENERATED from ui's `ShapeKits` (`VehicleBody.Tables.g.cs`: *"do not edit by hand"*,
+`VehicleBodyParityTests` `HROT_GEN_VEHICLE_BODY=1`) — the same shapes that DRAW the vehicle in 3-D; a TKB type cannot declare its own parts (`BodyZonesDto` holds zones
+over a named kit). ⚠ Boats have no ui 3-D family yet (CE-3781, sent to ui) — so the kit and the family are ONE piece of ui's work.
+
+| option | cost | gives |
+|---|---|---|
+| **A — ui authors the boat (and bus) ShapeKits under CE-3781, backend regenerates and builds CE-3751** | waits on ui | one source for the drawn hull and the struck parts (the parity rail holds) |
+| **B — backend authors the LCM ShapeKit in ui's file (cross-lane edit)** | a day, now | ⛔ backend decides how the boat LOOKS in 3-D — two lanes on one surface |
+| **C — a backend-only kit table for boats** | small | ⛔ a SECOND kit source beside the generated one (ruling 9) |
+
+**Lean: A** — the kit IS the drawn shape; ui owns it and needs it anyway for CE-3781. ⇒ CE-3751 (and its CE-3752, and CE-3756's kit half) skipped until DECIDED or
+ui's kit lands; a NOTE went to ui ([NOTE_Backend_To_Ui_Boat_Kits](NOTE_Backend_To_Ui_Boat_Kits.md)). Backend continues with CE-3753 (a jeep aboard drives off).
+
+## CE-13026 — the THERMAL CLOAK: a kit a man puts on and off, or a cloaked soldier TYPE? · `2026-12-22` · ⏳ **OPEN — skipped (PROTOCOL §3)**
+
+**The question:** DW-7 (Drone_War §9.2) says *"a `ThermalCloak` kit component (unmanaged, replicated) sets body and face to the air + a leak"*. 📐 Measured: no kit
+component exists to carry a flag (search `struct *Kit*`); `ThermalState` — what `ThermalScene.Unit` reads — is stamped from the TKB on EVERY node and is
+neither saved nor replicated. 26 component ids are free (`ComponentIdCatalogueTests`, `2026-12-22`).
+
+| option | cost | gives |
+|---|---|---|
+| **A — a cloaked soldier TYPE** (`Gen.ThermalCloak { Leak }` stamped into `ThermalState`; e.g. "Rifleman (thermal cloak)") | small: no id, no wire — the same on every node by construction | a scenario places a cloaked man; ⛔ he cannot take it off |
+| **B — the kit component** (a new unmanaged `ThermalCloak`, an id, a DDS descriptor + translator, saved) | ~6 files and a wire topic | worn and taken off by an order (a behaviour, later) |
+
+**Lean: A now, B when a behaviour needs to take the cloak off** — the realism the design asks for (the body hidden, the barrel betraying him, the face only
+with a hood) is the same; only the toggle waits. ⇒ ⛔ not built until DECIDED: A deviates from the approved DW-7 text.
+
+
+## CE-13037 — how far beyond a trench's lip a climb ends (`ClimbLinks.ReachM`) · `2026-12-21` · ✅ **DECIDED by the user: 1.4 m beyond (2.4 m)** — 🔒 *"Move it to 1.4 m"* · ⭐ as built (CE-3742): the climb OUT only — one two-way link at 2.4 m turned `lt-trench-jump-in` red (base green), so each climb point is now two ONE-WAY links: out to 2.4 m, in from 1.6 m (the lip, unchanged)
+
 ## CE-13037 — how far beyond a trench's lip a climb ends (`ClimbLinks.ReachM`) · `2026-12-21` · ✅ **DECIDED by the user: 1.4 m beyond (2.4 m)** · ⛔ **SUPERSEDED `2026-12-22` (CE-12036)**: 0.45 m beyond (1.45 m) — the user chose a climb clip that ends CROUCHED (*"ends up in crouch which looks realistic"*) and asked *"can you implement the HROT backend change yourself"*; the roll-and-lie this room was for is gone — 🔒 *"Move it to 1.4 m"* · ⭐ as built (CE-3742): the climb OUT only — one two-way link at 2.4 m turned `lt-trench-jump-in` red (base green), so each climb point is now two ONE-WAY links: out to 2.4 m, in from 1.6 m (the lip, unchanged)
 
 **The question:** unreal-ig asks the climb-out's far end to lie ≥ 1.2–1.5 m beyond the lip, so the roll ends with the whole body on the ground. 📐 Measured: the ground end

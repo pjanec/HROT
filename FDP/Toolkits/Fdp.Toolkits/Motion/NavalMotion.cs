@@ -112,6 +112,8 @@ namespace Fdp.Toolkit.Motion
         private static bool Move(ref MotionFrame f, float yaw, float speed, in HullParamsDto p, float length, float beam, float dt)
         {
             var at = f.Transform.Position;
+            float flooding = Flood(ref f, in p, dt, out float settled);   // ⭐ CE-13096 (NV-10)
+            if (flooding > 0f) speed *= 1f - flooding;                       // waterlogged: slower, stopped when full
             float c = MathF.Cos(yaw), s = MathF.Sin(yaw);
             float nx = at.X + c * speed * dt, ny = at.Y + s * speed * dt;
             bool clear = true;
@@ -126,7 +128,20 @@ namespace Fdp.Toolkit.Motion
             }
             float z = at.Z, pitch = 0f, roll = 0f;
             if (f.Water != null && HullFloat.Place(f.Water, f.Sea, nx, ny, yaw, length, beam, f.Time, out float wz, out float wp, out float wr))
-            { z = wz; pitch = wp; roll = wr; }
+            {
+                z = wz; pitch = wp; roll = wr;
+                if (flooding > 0f)
+                {
+                    // ⭐ CE-13096 — lower as it floods; full, it goes to the BED (keel on it) at its sink rate, listing; never a fall in one frame
+                    float target = flooding < 1f ? flooding * p.FreeboardM : MathF.Max(0f, wz - (f.Water.GroundHeightAt(nx, ny) + p.DraughtM));
+                    float rate = flooding < 1f ? MathF.Max(p.FreeboardM / MathF.Max(1f, p.FloodSeconds), 0.02f) : p.SinkRateMps;
+                    settled += Math.Clamp(target - settled, -rate * dt, rate * dt);
+                    ref var h = ref f.World.GetComponentRW<HullFlooding>(f.Self);
+                    h.Settled = settled;
+                    z = wz - settled;
+                    roll += flooding * p.ListDegrees * (MathF.PI / 180f);
+                }
+            }
             float vz = dt > 0f ? (z - at.Z) / dt : 0f;
             f.Velocity.Linear = new Vector3(c * speed, s * speed, vz);
             f.Transform.Position = new WorldPoint(nx, ny, z);
@@ -135,6 +150,31 @@ namespace Fdp.Toolkit.Motion
         }
 
         /// <summary>Whether a hull drawing <paramref name="draught"/> floats at (x, y): water at least that deep.</summary>
+        /// <summary>
+        /// ⭐⭐ CE-13096 (Water_And_Boats §9f, NV-10) — the hull's water this tick: it floods at <c>(1 − Health/Max) / FloodSeconds</c> per second (a wreck in
+        /// <c>FloodSeconds</c>, a scratched hull slowly; nothing pumps it out), its <see cref="HullFlooding"/> added the first time it takes water. Returns the
+        /// flooding (0 dry) and how far it had settled.
+        /// </summary>
+        private static float Flood(ref MotionFrame f, in HullParamsDto p, float dt, out float settled)
+        {
+            settled = 0f;
+            var w = f.World;
+            if (!w.IsComponentTypeRegistered<HullFlooding>()) return 0f;
+            bool has = w.HasComponent<HullFlooding>(f.Self);
+            float flooding = has ? w.GetComponentRO<HullFlooding>(f.Self).Flooding : 0f;
+            if (has) settled = w.GetComponentRO<HullFlooding>(f.Self).Settled;
+            if (w.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.Health>() && w.HasComponent<Fdp.Toolkit.Combat.Components.Health>(f.Self))
+            {
+                ref readonly var hp = ref w.GetComponentRO<Fdp.Toolkit.Combat.Components.Health>(f.Self);
+                float lost = hp.Max > 0f ? Math.Clamp(1f - hp.Current / hp.Max, 0f, 1f) : 0f;
+                if (lost > 0f) flooding = MathF.Min(1f, flooding + lost / MathF.Max(1f, p.FloodSeconds) * dt);
+            }
+            if (flooding <= 0f) return 0f;
+            if (!has) w.AddComponent(f.Self, new HullFlooding { Flooding = flooding });
+            else w.GetComponentRW<HullFlooding>(f.Self).Flooding = flooding;
+            return flooding;
+        }
+
         public static bool Floats(TerrainWorld world, float x, float y, float draught)
         {
             var w = TerrainWater.Of(world);

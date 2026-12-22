@@ -2460,12 +2460,9 @@ namespace Hrot.NED.Descriptors
     {
         [DdsKey]
         public int EntityId;
-        public float Quality;
-        public byte Jammed;
-        public byte Lost;
+        // ⭐ CE-13077 (Drone_War §13.9b) — ⛔ Quality / Jammed / Lost / GpsSats LEFT for dtRadioLink 272 (the motion node's radio model)
         public byte Phase;
         public uint AckSeq;
-        public byte GpsSats;     // ⭐ CE-2509 (MF-3) — 12, or 0 (GPS lost)
         public byte Alerts;      // ⭐ CE-2509 — DroneAlerts (GPS · motor · wind)
         public byte WindMps;     // ⭐ CE-2509 — the gust it reports
     }
@@ -2514,7 +2511,7 @@ namespace Hrot.NED.Descriptors
         public DdsMalfunctionRow R7;
     }
 
-    // ⭐ CE-2502 — a drone's BATTERY (DroneBattery), the Brain group's (DroneBatterySystem on its brain node), applied on every other node — the station's OSD reads it. Keyed by the drone's
+    // ⭐ CE-2502 — a drone's BATTERY (DroneBattery), ⭐ CE-13077 (R-4) the MUSCLE group's (DroneBatterySystem on the node that moves it), applied on every other node — the station's OSD reads it. Keyed by the drone's
     //   network id. On change. Ordinal 258.
     [DdsTopic]
     [DdsIdlFile("hrot-sim-desc")]
@@ -2576,6 +2573,60 @@ namespace Hrot.NED.Descriptors
         public float YawDriftDegS;
         public float GustX;
         public float GustY;
+        public byte RadioFault;     // ⭐ CE-13077 — the drone's own radio has failed (the motion node's radio model reads it)
+        public byte GpsLost;        // ⭐ CE-13077 — no satellites
+        public float DrainFactor;   // ⭐ CE-13077 (R-4) — the battery's drain multiplier (the motion node's battery reads it)
+    }
+
+    // ⭐ CE-13088 (Drone_War §14.10) — which drone HQ a drone BELONGS to (DroneHqLink), the Brain group's (its HQ's brain sets it when the strike group is created; a scenario
+    //   may author it), applied on every other node — ⭐ the motion node's radio model (CE-13077) needs the HQ as the link's station. Keyed by the drone's network id. Ordinal 273.
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityDroneHqLink
+    {
+        [DdsKey]
+        public int EntityId;
+        public int HqNetworkId;   // the HQ's network id, 0 = none
+    }
+
+    // ⭐ CE-13088 (Drone_War §14.10 DW-27) — a drone HQ's live STOCK (DroneStock), the Brain group's (its HQ's brain launches and takes back), applied on every other node.
+    //   Keyed by the HQ's network id. On change. Ordinal 274.
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityDroneStock
+    {
+        [DdsKey]
+        public int EntityId;
+        public long Type0;
+        public long Type1;
+        public long Type2;
+        public long Type3;
+        public ushort Count0;
+        public ushort Count1;
+        public ushort Count2;
+        public ushort Count3;
+        public ushort Launched;
+        public ushort Recovered;
+    }
+
+    // ⭐ CE-13077 (Drone_War §13.9b; user: "the whole radio signal strength is nothing for the brain") — a drone's RADIO (RadioLink), the MUSCLE group's (RadioLinkSystem
+    //   on the node that moves it: range, walls, the ground, jamming), applied on every other node — the drone's brain (the pilot's failsafe), the station and its OSD read it.
+    //   Keyed by the drone's network id. On change. Ordinal 272.
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityRadioLink
+    {
+        [DdsKey]
+        public int EntityId;
+        public float Quality;
+        public byte Jammed;
+        public byte Lost;
+        public byte GpsSats;
+        public byte Walls;
+        public byte TerrainBlocked;
     }
 
     // ⭐ CE-2502 — whether a flyer is AIRBORNE (FlightState.Airborne), the Muscle group's (the motion model on the node that moves it), applied on every other node's copy — the brain's

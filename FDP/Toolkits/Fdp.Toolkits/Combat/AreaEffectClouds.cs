@@ -159,7 +159,7 @@ namespace Fdp.Toolkit.Combat
 
         internal static CloudTable? Build(ISimulationView view)
         {
-            double now = SimClock.Of(view).TotalTime;
+            double now = SimClock.TotalTimeOf(view as EntityRepository);   // ⭐ CE-3772 — ⛔ SimClock.Of(view) boxed its struct clock: 24 B on EVERY WorldQuery.Of (R-2084)
             if (view is EntityRepository live && t_held && now == t_now && t_stamp.HoldsFrame(live)
                 && live.ComponentsAddedOf(ComponentType<AreaEffectCloud>.ID) == t_added && Unchanged(live))
                 return t_answer;

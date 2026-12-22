@@ -146,6 +146,7 @@ namespace Fdp.Toolkit.Behavior.Systems
                 .Unmanaged<Fdp.Toolkit.Combat.WeaponSystemParams>()
                 .Unmanaged<Fdp.Toolkit.Combat.Mountable>()   // ⭐ C1 — the item facts, split out of WeaponSystemParams
                 .Unmanaged<IsEmbarkedTag>()
+                .Unmanaged<Fdp.Toolkit.Terrain.Aboard>()   // ⭐ CE-3748 — Riding.RidesWith: a man standing in a frame (written by the walkers, never here)
                 .Unmanaged<PassengerBuffer>()
                 .Unmanaged<CarrierStations>()
                 .Unmanaged<Fdp.Toolkit.Behavior.Possession.PossessedBy>()   // SD-S4c (found by dv-rws-mg under HROT_READ_CHECK=1) - ControllerOf asks whether the station's gunner / host is possessed (CE-1210 MS-2); the possession systems write it serially

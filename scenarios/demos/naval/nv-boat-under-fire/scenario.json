@@ -1,0 +1,74 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "coast",
+    "description": "What: A landing craft (LCM) lies moored beam-on at (300, 650) on coast's sea, bow east, its north gunwale toward the shore. A PKM machine gunner 300 m north on the shore (300, 950) is ordered at 3 s to fire 60 rounds at the gunwale's middle (302, 652.3, 1.0). Judge: (F1) he fires; (F2) the craft takes damage - a round through its hull's wall is a hit on the craft, by its TKB side armour (8 mm). (R1) it still floats (Health above 0). Fail: the craft never takes a hit (its walls stop rounds without damaging it, or rounds meet nothing). CE-3750 (Vehicles_With_Decks B4, the merged shell)."
+  },
+  "entities": {
+    "fe375001-0000-4000-8000-000000000600": {
+      "SimTransform": {
+        "Position": [
+          300,
+          650,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 126
+      },
+      "EntityInfo": {
+        "Name": "Blue Landing craft",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 1000,
+        "Max": 1000
+      }
+    },
+    "fe375001-0000-4000-8000-000000000601": {
+      "SimTransform": {
+        "Position": [
+          300,
+          950,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.70710678,
+          0.70710678
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 208
+      },
+      "EntityInfo": {
+        "Name": "Gunner",
+        "ForceId": "Hostile"
+      },
+      "Health": {
+        "Current": 100000,
+        "Max": 100000
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    }
+  }
+}

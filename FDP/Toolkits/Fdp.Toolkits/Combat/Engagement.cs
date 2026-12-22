@@ -112,8 +112,7 @@ namespace Fdp.Toolkit.Combat
 
         /// <summary>⭐ FC-3 — is <paramref name="vehicle"/> the body the shooter <paramref name="except"/> sits in (its own vehicle is never its target)? Only a vehicle can carry him.</summary>
         private static bool CarriesShooter(EntityRepository world, Entity vehicle, Entity except)
-            => !except.IsNull && world.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>() && world.IsAlive(except) && world.HasComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(except)
-               && world.GetComponentRO<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(except).VehicleEntity == vehicle;
+            => !except.IsNull && world.IsAlive(except) && Fdp.Toolkit.Behavior.Riding.CarriedBy(world, except, vehicle);   // ⭐ CE-3748 (C-1) — standing in it too
 
         [ThreadStatic] private static EntityRepository? t_world;
         [ThreadStatic] private static EntityQuery? t_query;

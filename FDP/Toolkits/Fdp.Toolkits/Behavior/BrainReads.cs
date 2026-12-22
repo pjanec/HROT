@@ -73,6 +73,7 @@ namespace Fdp.Toolkit.Behavior
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Devices.RemoteControl>();
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Devices.DriveControl>();   // ⭐ CE-4748 — the cabin vehicle reads its driver device's command
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Motion.DroneLink>();
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Motion.RadioLink>();   // ⭐ CE-13077 — the motion node's radio, read by the pilot
             // ⭐ CE-2503 (DESIGN_Malfunctions.md §3b) — an entity writes its own Malfunctions in its own tick; a measure, a station or a UI reading ANOTHER entity's rows
             //   reads the tick-start view. ⚠ It exists from CREATION (MalfunctionTkbTranslator), never added mid-frame.
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Malfunctions.Malfunctions>();
