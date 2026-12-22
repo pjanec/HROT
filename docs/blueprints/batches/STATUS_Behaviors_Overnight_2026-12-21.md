@@ -139,6 +139,17 @@ ended at 1.25 s — fixed (`switching on counts as an air contact`).
 (1) "Blue South is not within 30 m before the guard fires" (32 s) — likely tonight's arrived-hold rule (a threatened guard holding in the open now
 lies down, and fires later from prone). R-3130: a TIMING row, not realism — ⏭ look at the guard before rewording it; not reverted.
 
+## Scenario batch 3 — `2026-12-22` 01:25 (HEAD: the bay spacing fix + the jammer burst floor; BEFORE the 01:40 lane merge)
+
+| scenario | verdict |
+|---|---|
+| front-drone-house-look | ✅ **now passes** — backend's CE-3778 / CE-3779 (stair descent, landing) |
+| pc-defend-house · sq-defend-house · ts-three-defenders | ✅ still pass |
+| front-trench-occupy (1) / (1b) | ⚠ **6 men in bays on the boards — at 113 s**, outside the row's 60 s (was: never). A TIMING miss now (R-3130) — ⏭ look at HOW they get in (crawl? the climb?) before rewording or fixing |
+| trench (3) "no defender upright in sight 5 s" | ❌ a different man each run: B Team Leader 7 s (assault), B Rifleman 15 s (occupy) — men MOVING to the trench under fire, not holding. ⏭ the under-fire move (crouched gait in the enemy's sight) |
+| front-jammer-burst (2) / (3) / (4) | ❌ (2)/(3) the identification-timing decision above; (4) now red because the FPV KILLED him — a dead man's jammer stays on (the rule skips him). Follows from (2) |
+| ia-area-defend | ❌ as batch 2 (East pre-existing; South the prone-guard timing — ⏭ look) |
+
 ## Lane merges
 
 | when (UTC) | merged | notes to behaviors |
