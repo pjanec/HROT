@@ -109,6 +109,24 @@ namespace Fdp.Toolkit.Motion
             repo.SetComponent(e, AirFollower.Start);
         }
 
+        /// <summary>⭐ <c>CE-13154</c> (AB-1) — the route a CANOPY flies: its waypoints as drawn (it turns in 10 m: nothing to round), the last one the landing point. Allocates per order, never per frame.</summary>
+        private void CanopyPath(EntityRepository repo, Entity e, in NavigationIntent intent, int version)
+        {
+            int n = _waypoints.Count;
+            var pts = System.Collections.Immutable.ImmutableArray.CreateBuilder<System.Numerics.Vector3>(n);
+            var s = System.Collections.Immutable.ImmutableArray.CreateBuilder<float>(n);
+            float run = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                var p = _waypoints[i].Position;
+                if (i > 0) run += System.Numerics.Vector3.Distance(pts[i - 1], p);
+                pts.Add(p); s.Add(run);
+            }
+            repo.SetManagedComponent(e, new AirPath { IntentId = intent.IntentId, RouteEntityId = intent.RouteEntityId, RouteVersion = version, Points = pts.MoveToImmutable(), S = s.MoveToImmutable() });
+            if (!repo.IsComponentTypeRegistered<AirFollower>()) repo.RegisterComponent<AirFollower>();
+            repo.SetComponent(e, AirFollower.Start);
+        }
+
         /// <summary>⭐ Air Ops slice 2 — (re)compiles the body's <see cref="AirPath"/> when the order, the route or its version changed
         /// (<see cref="AirRoute.Compile"/>, from where the body is); keeps it while they hold.</summary>
         private void EnsurePath(EntityRepository repo, Entity e, in NavigationIntent intent, Fdp.Toolkit.World.IWorldQuery? terrain,
@@ -134,6 +152,7 @@ namespace Fdp.Toolkit.Motion
                 }
             }
             if (!table) repo.RegisterManagedComponent<AirPath>();
+            if (cls == LocomotionClass.Parachute) { CanopyPath(repo, e, in intent, version); return; }   // ⭐ CE-13154 (AB-1)
             // ⭐ Air Ops slice 4 (B9) — planes do not land or hover in v1: a Ground waypoint is flown over, a hold is ignored (warned)
             //   ⭐ CE-13137 — unless the route ENDS on the ground by a runway: then it lands there (FixedWingModel's field procedures)
             bool lands = false, waits = false; System.Numerics.Vector3 spot = default;

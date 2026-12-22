@@ -148,6 +148,10 @@ namespace Fdp.Toolkit.Navigation
         Taxiing = 13,
         /// <summary>A plane waiting for its Brain to give it the runway (<c>NavigationIntent.ReleaseHold</c>): short of the strip before a take-off, or orbiting at the approach gate.</summary>
         AwaitingClearance = 14,
+
+        // ⭐ CE-13154 (docs/designs/airborne/DESIGN_Airborne_Insertion.md §10.9, AB-2) — appended.
+        /// <summary>A man under a canopy whose height no longer carries him round his whole route: the remaining waypoints are dropped, he goes straight for the landing point.</summary>
+        RouteCut = 15,
     }
 
     /// <summary>

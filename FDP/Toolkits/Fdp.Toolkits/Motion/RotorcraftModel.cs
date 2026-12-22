@@ -638,7 +638,7 @@ namespace Fdp.Toolkit.Motion
             => f.World.IsComponentTypeRegistered<FlightState>() && f.World.HasComponent<FlightState>(f.Self)
                && f.World.GetComponentRO<FlightState>(f.Self).Airborne == 0;
 
-        private static bool Alive(in MotionFrame f)
+        internal static bool Alive(in MotionFrame f)
         {
             var w = f.World;
             return !w.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.Health>() || !w.HasComponent<Fdp.Toolkit.Combat.Components.Health>(f.Self)
@@ -649,7 +649,7 @@ namespace Fdp.Toolkit.Motion
         private static BodyGeometryDto? Geometry(in MotionFrame f)
             => CombatTkb.TryGetTemplate(f.World, f.Self, out var t) && t.GetDescriptor<BodyGeometryDto>() is { GroundContacts.Count: > 0 } g ? g : null;
 
-        private static AirPath? PathOf(in MotionFrame f)
+        internal static AirPath? PathOf(in MotionFrame f)
             => f.World.TryGetTable(typeof(AirPath), out _) && f.World.HasManagedComponent<AirPath>(f.Self)
                ? ((ISimulationView)f.World).GetManagedComponentRO<AirPath>(f.Self) : null;
 
@@ -675,7 +675,7 @@ namespace Fdp.Toolkit.Motion
             s.VerticalSpeed = vz;
         }
 
-        private static void Report(ref MotionFrame f, in NavigationIntent intent, NavigationResult result, NavigationPhase phase, float progress)
+        internal static void Report(ref MotionFrame f, in NavigationIntent intent, NavigationResult result, NavigationPhase phase, float progress)
         {
             if (!f.World.IsComponentTypeRegistered<NavigationStatus>() || !f.World.HasComponent<NavigationStatus>(f.Self)) return;
             ref var s = ref f.World.GetComponentRW<NavigationStatus>(f.Self);

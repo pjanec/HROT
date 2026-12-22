@@ -1,0 +1,198 @@
+{
+  "$doc": "docs/designs/airborne/DESIGN_Airborne_Insertion.md \u00a710.7 S1",
+  "runFor": 520,
+  "golden": false,
+  "anchors": {
+    "final": {
+      "on": "field",
+      "who": "Jumper",
+      "path": "SimTransform.Position.2",
+      "op": "<",
+      "value": 140
+    },
+    "down": {
+      "on": "field",
+      "who": "Jumper",
+      "path": "Descent.Phase",
+      "op": "==",
+      "value": "Landed"
+    }
+  },
+  "expect": [
+    {
+      "name": "F Jumper passes waypoint 1",
+      "on": "near",
+      "who": "Jumper",
+      "point": [
+        800,
+        700
+      ],
+      "within": 100
+    },
+    {
+      "name": "F Jumper passes waypoint 2",
+      "on": "near",
+      "who": "Jumper",
+      "point": [
+        2270,
+        400
+      ],
+      "within": 100,
+      "after": "F Jumper passes waypoint 1"
+    },
+    {
+      "name": "F Jumper passes waypoint 3",
+      "on": "near",
+      "who": "Jumper",
+      "point": [
+        3740,
+        700
+      ],
+      "within": 100,
+      "after": "F Jumper passes waypoint 2"
+    },
+    {
+      "name": "F Jumper lands within 20 m of his point",
+      "on": "field",
+      "who": "Jumper",
+      "path": "Descent.Phase",
+      "op": "==",
+      "value": "Landed",
+      "also": [
+        {
+          "path": "SimTransform.Position.0",
+          "op": ">",
+          "value": 4280
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": "<",
+          "value": 4320
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": ">",
+          "value": 680
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": "<",
+          "value": 720
+        }
+      ],
+      "before": 520
+    },
+    {
+      "name": "F on final he faces the wind (within 30 deg)",
+      "never": {
+        "on": "bearing",
+        "who": "Jumper",
+        "of": "Upwind marker",
+        "min": 30,
+        "max": 180
+      },
+      "after": "final",
+      "before": "down"
+    },
+    {
+      "name": "R Jumper never sinks faster than 8 m/s in the last 50 m",
+      "never": {
+        "on": "field",
+        "who": "Jumper",
+        "path": "SimVelocity.Linear.2",
+        "op": "<",
+        "value": -8,
+        "also": [
+          {
+            "path": "SimTransform.Position.2",
+            "op": "<",
+            "value": 150
+          },
+          {
+            "path": "SimTransform.Position.2",
+            "op": ">",
+            "value": 101
+          }
+        ]
+      }
+    },
+    {
+      "name": "R Jumper is never lost",
+      "never": {
+        "on": "field",
+        "who": "Jumper",
+        "path": "Health.Current",
+        "op": "<=",
+        "value": 0
+      }
+    },
+    {
+      "name": "R Jumper never lands east of the drop zone",
+      "never": {
+        "on": "field",
+        "who": "Jumper",
+        "path": "Descent.Phase",
+        "op": "==",
+        "value": "Landed",
+        "also": [
+          {
+            "path": "SimTransform.Position.0",
+            "op": ">",
+            "value": 4600
+          }
+        ]
+      }
+    },
+    {
+      "name": "R Jumper never lands west of the drop zone",
+      "never": {
+        "on": "field",
+        "who": "Jumper",
+        "path": "Descent.Phase",
+        "op": "==",
+        "value": "Landed",
+        "also": [
+          {
+            "path": "SimTransform.Position.0",
+            "op": "<",
+            "value": 4000
+          }
+        ]
+      }
+    },
+    {
+      "name": "R Jumper never lands north of the drop zone",
+      "never": {
+        "on": "field",
+        "who": "Jumper",
+        "path": "Descent.Phase",
+        "op": "==",
+        "value": "Landed",
+        "also": [
+          {
+            "path": "SimTransform.Position.1",
+            "op": ">",
+            "value": 1000
+          }
+        ]
+      }
+    },
+    {
+      "name": "R Jumper never lands south of the drop zone",
+      "never": {
+        "on": "field",
+        "who": "Jumper",
+        "path": "Descent.Phase",
+        "op": "==",
+        "value": "Landed",
+        "also": [
+          {
+            "path": "SimTransform.Position.1",
+            "op": "<",
+            "value": 400
+          }
+        ]
+      }
+    }
+  ]
+}

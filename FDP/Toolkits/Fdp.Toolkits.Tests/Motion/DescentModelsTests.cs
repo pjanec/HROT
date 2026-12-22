@@ -19,7 +19,7 @@ namespace Fdp.Toolkit.Tests.Motion
     public sealed class DescentModelsTests : IDisposable
     {
         private readonly EntityRepository _w = new();
-        private readonly AirMotionSystem _air = new();
+        private AirMotionSystem _air = new();
         private readonly DescentLandingSystem _landing = new();
         private double _t;
 
@@ -206,6 +206,102 @@ namespace Fdp.Toolkit.Tests.Motion
             var target = new Vector3(400, -250, 0);
             var at = FlyRamAir(Vector3.Zero, target, 1000f);
             Assert.True(Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(target.X, target.Y)) <= 10f, $"landed at {at}, wind ({windX},{windY})");
+        }
+
+        private sealed class OneRoute : IRouteSource
+        {
+            public Vector3[] Points = Array.Empty<Vector3>();
+            public bool TryGetTrajectory(EntityRepository repo, int id, out int trajectoryId) { trajectoryId = 0; return false; }
+            public bool TryGetRoute(EntityRepository repo, int id, System.Collections.Generic.List<NavRouteWaypoint> into, out bool loop, out int version)
+            {
+                into.Clear(); loop = false; version = 1;
+                for (int i = 0; i < Points.Length; i++) into.Add(new NavRouteWaypoint { Position = Points[i], Kind = i == Points.Length - 1 ? RouteWaypointKind.Ground : RouteWaypointKind.Pass });
+                return true;
+            }
+        }
+
+        /// <summary>A jumper on a route, out of the aircraft <paramref name="height"/> up.</summary>
+        private Entity RouteJumper(float height, params Vector3[] points)
+        {
+            _air = new AirMotionSystem { RouteSource = new OneRoute { Points = points } };
+            _w.RegisterComponent<NavigationStatus>();
+            var man = Body(new Vector3(0, 0, height), new Descent { Kind = DescentKind.FreeFall, Phase = DescentPhase.Exit, Canopy = CanopyKind.RamAir }, new Vector3(35, 0, 0));
+            _w.SetComponent(man, new NavigationIntent { Mode = NavigationMode.FollowRoute, IntentId = 7, RouteEntityId = 50 });
+            _w.AddComponent(man, new NavigationStatus());
+            return man;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13154</c> (AB-1) — a canopy flies a ROUTE: from 2 000 m past every waypoint in order and down on the last one, facing the wind, and it opens high because the route needs the height; the order reads Arrived. Only the
+        /// turns allocate nothing: a steady canopy frame costs 0 bytes. 🔴 Red-proofs: the pattern flown downwind (<c>up</c> = the wind) ⇒ he lands with it · the waypoints ignored ⇒ none passed · pull at 1 100 m only ⇒ the route is cut.
+        /// </summary>
+        [Fact]
+        public void CE13154_ACanopy_FliesItsRoute_AndLandsIntoTheWind()
+        {
+            Weather(WeatherConditions.SteadyWind(new Vector2(3f, 0f)));
+            var way = new Vector3[] { new(500, 0, 0), new(1970, -300, 0), new(3440, 0, 0), new(4000, 0, 0) };
+            var man = RouteJumper(2000f, way);
+            int next = 0; float openAt = 0f; double maxTurn = 0; long bytes = 0; float yawAt40 = 99f;
+            for (int i = 0; i < 30 * 700 && _w.GetComponent<Descent>(man).Phase != DescentPhase.Landed; i++)
+            {
+                if (i == 3000) bytes = GC.GetAllocatedBytesForCurrentThread();
+                Step(1f / 30f);
+                if (i == 3000) bytes = GC.GetAllocatedBytesForCurrentThread() - bytes;
+                var p = (Vector3)_w.GetComponent<SimTransform>(man).Position;
+                if (openAt == 0f && _w.GetComponent<Descent>(man).Phase == DescentPhase.Canopy) openAt = p.Z;
+                if (next < 3 && Vector2.Distance(new Vector2(p.X, p.Y), new Vector2(way[next].X, way[next].Y)) < 60f) next++;
+                Assert.NotEqual(NavigationPhase.RouteCut, _w.GetComponent<NavigationStatus>(man).Phase);
+                if (p.Z < 40f && p.Z > 1f)
+                {
+                    float off = MathF.Abs(MathF.IEEERemainder(RotorcraftModel.YawOf(_w.GetComponent<SimTransform>(man).Rotation) - MathF.PI, 2f * MathF.PI));
+                    maxTurn = Math.Max(maxTurn, off * 180 / Math.PI);
+                }
+                if (p.Z < 40f && yawAt40 == 99f) yawAt40 = p.Z;
+            }
+            var at = _w.GetComponent<SimTransform>(man).Position;
+            Assert.True(openAt > 1500f, $"open at {openAt:F0} m");
+            Assert.Equal(3, next);
+            Assert.True(Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(4000, 0)) <= 15f, $"landed at {at}");
+            Assert.True(maxTurn < 30, $"{maxTurn:F0} deg off the wind on final");
+            Assert.Equal(0, bytes);
+            Step(1f / 30f);
+            var s = _w.GetComponent<NavigationStatus>(man);
+            Assert.Equal((7u, NavigationResult.Arrived, NavigationPhase.Landed), (s.IntentId, s.Result, s.Phase));
+        }
+
+        /// <summary>⭐⭐ <c>CE-13154</c> (AB-2) — a second leg into a 12 m/s wind his 11 m/s canopy cannot make: the route is CUT, he goes for the landing point and lands within 50 m of it. 🔴 Red-proof: no energy check ⇒ he hangs on the leg ⇒ red.</summary>
+        [Fact]
+        public void CE13154_ALegTheWindForbids_CutsTheRoute()
+        {
+            Weather(WeatherConditions.SteadyWind(new Vector2(-12f, 0f)));
+            var man = RouteJumper(1500f, new(-800, 0, 0), new(600, 0, 0), new(600, -400, 0), new(-1700, 0, 0));
+            bool cut = false;
+            for (int i = 0; i < 30 * 500 && _w.GetComponent<Descent>(man).Phase != DescentPhase.Landed; i++)
+            {
+                Step(1f / 30f);
+                cut |= _w.GetComponent<NavigationStatus>(man).Phase == NavigationPhase.RouteCut;
+            }
+            var at = _w.GetComponent<SimTransform>(man).Position;
+            Assert.True(cut);
+            Assert.True(Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(-1700, 0)) <= 50f, $"landed at {at}");
+        }
+
+        /// <summary>⭐ <c>CE-13154</c> (S7) — a man killed under his canopy is not steered: he comes down where it takes him, at its own sink. 🔴 Red-proof: the check dropped ⇒ a dead man lands on his point.</summary>
+        [Fact]
+        public void CE13154_AKilledJumper_IsNoLongerSteered()
+        {
+            var man = RouteJumper(900f, new(600, 0, 0), new(900, 400, 0));
+            _w.AddComponent(man, new Health { Current = 100, Max = 100 });
+            for (int i = 0; i < 30 * 15; i++) Step(1f / 30f);
+            _w.SetComponent(man, new Health { Current = 0, Max = 100 });
+            for (int i = 0; i < 30 * 400 && _w.GetComponent<Descent>(man).Phase != DescentPhase.Landed; i++)
+            {
+                Step(1f / 30f);
+                if (_w.GetComponent<Descent>(man).Phase == DescentPhase.Canopy) Assert.InRange(_w.GetComponent<SimVelocity>(man).Linear.Z, -7f, -3f);
+            }
+            var at = _w.GetComponent<SimTransform>(man).Position;
+            Assert.Equal(DescentPhase.Landed, _w.GetComponent<Descent>(man).Phase);
+            Assert.True(Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(900, 400)) > 200f, $"landed at {at}");
         }
 
         /// <summary>⭐ B-2 (§5.2) — a round canopy cannot fly to a point: it drifts with the wind, so with no point it lands downwind by the

@@ -856,6 +856,53 @@ distance between two entities over time (S4, S5 — an `apart` cue); the heading
 | **T5** | AB-5: `CanopyTeamFlight` (the stack offsets, the landing spots, then `AssembleAfterDrop`) | S4 | behaviors (or aero with behaviors' review) |
 | **T6** | AB-7: the `Drop` hold for planes in `FixedWingModel`; the stick over the C-130's rear ramp | S6 | aero (the plane) + behaviors (the ramp exit in `SquadAirborneExit`) |
 
+### 10.9 How a ram-air canopy is flown *(`aero` lane, CE-13154 / CE-13155 / CE-13156, `2026-12-22`; build-state: BUILDING)*
+
+📐 **INVENTORY** (grep; the graph was not indexed this session, so "none" is grep-only): `ParachuteModel.Guide` (one point; spiral, straight final) · `AirPath` + `AirFollower` + `AirMotionSystem.EnsurePath` (the aircraft's compiled route and its follower) · `Disembark` with `exit: 2` (a man told to jump) · `FollowRoute` (writes `RouteEntityId`) · the check cues `near`, `close`, `far`, `heading`, `bearing`, `field` — no new cue was needed. ⇒ new: `CanopyFlight`, the arithmetic.
+
+⭐ **The one idea: solve the landing in the AIR, not over the ground.** During the time his height lasts, the air he flies in moves by wind × time. Seen from that air the landing point is a fixed point, and the question is always the same: the distance left to fly against the distance the height gives. A headwind stronger than the canopy, far too much height and too little are the same comparison.
+
+```mermaid
+classDiagram
+  class ParachuteModel { <<existing, grows>> the route's legs · the pull · reports }
+  class CanopyFlight { <<NEW, pure>> LegSeconds · Heading · Land }
+  class AirMotionSystem { <<existing, grows>> CanopyPath - the route as drawn }
+  class AirPath { <<existing>> Points, S }
+  class AirFollower { <<existing, grows>> NextStop · Cut }
+  class NavigationStatus { <<existing>> Following · RouteCut NEW · Landed }
+  class WeatherField { <<existing>> WindAt }
+  AirMotionSystem --> AirPath : once per order
+  ParachuteModel --> AirPath
+  ParachuteModel --> AirFollower
+  ParachuteModel --> CanopyFlight
+  ParachuteModel --> WeatherField : here, half way down, the ground
+  ParachuteModel --> NavigationStatus
+```
+*What it shows: a canopy's route is an aircraft's route — the same component and follower, compiled without rounding.*
+
+```mermaid
+stateDiagram-v2
+  [*] --> FreeFall
+  FreeFall --> Route : at the pull height, or earlier when falling on would cost him the route
+  Route --> Route : a waypoint within 50 m - the next leg
+  Route --> Cut : the legs left take longer than his height lasts
+  Route --> Spiral : at the landing point, too high
+  Cut --> Spiral
+  Cut --> Pattern
+  Spiral --> Pattern : the pattern just fits
+  Pattern --> Flare : downwind from 300 m, base from 130 m, final from 80 m
+  Flare --> [*]
+```
+
+| decision | reason |
+|---|---|
+| a HAHO jump is not a setting: he pulls while the route still has 30 % of its time to spare | one rule gives both: a long route opens him high, a short one lets him fall to 1 100 m (HALO) |
+| the pattern is planned at 30 % brakes | room to fly faster and slower, so height errors are trimmed, not turned away |
+| in still air he lands facing east | any fixed direction will do; one that follows him around would never settle |
+| killed under the canopy ⇒ nobody steers | he comes down at the canopy's own sink where it takes him (S7) |
+| `ParachuteModel.Of` merges a type's figures once | it built a new record for every jumper every frame (also §11.8 D) |
+| ⛔ rejected: keep the ground-frame glide solution and add a pattern to it | it has no answer for a wind faster than the canopy, and circling in a wind drifted him off his point |
+
 ## 11. Heavy drop and the full cycle — a C-130 drops two Humvees and a squad, which drives off and clears a house *(`2026-12-22`)*
 
 🔒 **User, `2026-12-22`:** *"Is C-130 capable of dropping a vehicle with its own parachute? … I would like to create a scenario where a flying C-130 drops
