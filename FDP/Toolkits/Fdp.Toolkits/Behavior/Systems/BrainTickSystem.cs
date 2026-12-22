@@ -459,7 +459,12 @@ namespace Fdp.Toolkit.Behavior.Systems
             public void DeclareStableReads(Fdp.Core.Jobs.PhaseReadSet reads) => reads
                 .Unmanaged<Fdp.Toolkit.Combat.AimedShot>()
                 .Unmanaged<Fdp.Toolkit.Combat.EngagementFigure>()
-                .Unmanaged<Fdp.Toolkit.Combat.CourseProgress>();
+                .Unmanaged<Fdp.Toolkit.Combat.CourseProgress>()
+                // ⭐ CE-3759 / CE-3761 / CE-13148 (surveyed on bus-under-fire, bus-stand-and-sit, the gb duels under HROT_READ_CHECK=2) — a man in or beside a vehicle with a cabin reads ITS layout (type data,
+                //   from creation), its doors (VehicleOpeningsSystem) and who stands aboard (the walkers, CarrySystem): serial systems all, nothing in this phase
+                .Unmanaged<Fdp.Toolkit.Terrain.FramedBuilding>()
+                .Unmanaged<Fdp.Toolkit.Behavior.Components.VehicleOpenings>()
+                .Unmanaged<Fdp.Toolkit.Terrain.Aboard>();
             public void Execute(Entity e, int index, BatchContext ctx)
                 => ctx.Defer(e, (index << StatusShift) | System.TickInPhase(index, ctx));
             public void ApplyDeferred(EntityRepository repo, in Deferred d) => System.AfterPhase(repo, in d);

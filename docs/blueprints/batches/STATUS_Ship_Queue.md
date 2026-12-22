@@ -12,6 +12,8 @@ related-designs:
 ## 1. Now
 Started at `eb00ae44` (`coordinator`). **DONE `2026-12-22`: the whole queue is built and merged with `coordinator` (`ac89340e`).** Left: the user's answer on the box truck (`DECISIONS_Ship.md`); the duel's winner as a band over 5 seeds is not measured (a verify run is one deterministic fight).
 
+Self-wake-up: `ship self-wake-up`, hourly (asked for by the user `2026-12-22`; PROTOCOL_Autonomous_Lanes §1a) — never deleted.
+
 ## 2. The queue
 | # | row | state | scenario |
 |---|---|---|---|

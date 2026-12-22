@@ -150,6 +150,7 @@ namespace Fdp.Toolkit.Behavior.Systems
                 .Unmanaged<PassengerBuffer>()
                 .Unmanaged<CarrierStations>()
                 .Unmanaged<Fdp.Toolkit.Behavior.Possession.PossessedBy>()   // SD-S4c (found by dv-rws-mg under HROT_READ_CHECK=1) - ControllerOf asks whether the station's gunner / host is possessed (CE-1210 MS-2); the possession systems write it serially
+                .Unmanaged<Fdp.Toolkit.Perception.Components.ActiveSensorTracks>()   // ⭐ CE-13148 (found by gb-two-guns-two-targets under HROT_READ_CHECK=1) — a gunner reads what his BOAT's lookout sees (FireControlSight); perception writes it, never this phase
                 .Unmanaged<Fdp.Toolkit.Physics.Components.PhysicsCollider>()
                 // ⭐ CE-4988 (found by tut-4b-defend-area-platoon under HROT_READ_CHECK=1: a man leaning out of a window frame on the line of fire) —
                 //   LineOfFire.StrikeRadius reads a body's lean (Leans.Of) to widen its reach; written only by the brain's phase and possession, never here
