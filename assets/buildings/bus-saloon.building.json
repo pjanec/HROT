@@ -1,5 +1,5 @@
 {
- "$comment": "CE-3756 (docs/designs/naval/DESIGN_Vehicles_With_Decks.md \u00a73b, \u00a75j) - the CITY BUS's (type 1052) passenger saloon, carried by the bus (Gen.DeckLayout -> FramedBuilding), fitted to the image generator's City Sample bus (docs/blueprints/batches/NOTE_UnrealIg_To_Ship_Bus_And_Truck_Models.md \u00a71): x -5.55..5.55, inside y +-1.25, a low floor 0.37 m above the road (frameZ), roof 3.05 m. Its sides, front and rear are the HULL (hull-* materials: they resist by the bus's TKB armour, a round through them is a hit on the bus - CE-3750), every piece MERGED (the bus's own model draws it - CE-3787). Glazed bays as the model's (their pane state is CE-3754's), the left side closed opposite the middle door, the driver's window there; two doors on the RIGHT (kerb) side - x 3.98..5.01 and -2.72..-1.22 - the vehicle's openings 0 and 1 (CE-3757). The two front wheel arches stand in the saloon (x 2.54..2.96, |y| 0.47..1.25, top 1.17) as solid blocks. Local metres in the BUS's frame: x forward, y left, origin on the ground under its centre. Seats are the carrier's (UrbanCombatTkbCatalog). The model's raised rear step is not modelled.",
+ "$comment": "CE-3756 (docs/designs/naval/DESIGN_Vehicles_With_Decks.md \u00a73b, \u00a75j) - the CITY BUS's (type 1052) passenger saloon, carried by the bus (Gen.DeckLayout -> FramedBuilding), fitted to the image generator's City Sample bus (docs/blueprints/batches/NOTE_UnrealIg_To_Ship_Bus_And_Truck_Models.md \u00a71): x -5.55..5.55, inside y +-1.25, a low floor 0.37 m above the road (frameZ), roof 3.05 m. Its sides, front and rear are the HULL (hull-* materials: they resist by the bus's TKB armour, a round through them is a hit on the bus - CE-3750), every piece MERGED (the bus's own model draws it - CE-3787). Glazed bays as the model's (their pane state is CE-3754's), the left side closed opposite the middle door, the driver's window there; two doors on the RIGHT (kerb) side, their heads raised from the model's 1.92 m to the 2.1 m the navmesh needs - x 3.98..5.01 and -2.72..-1.22 - the vehicle's openings 0 and 1 (CE-3757). The two front wheel arches stand in the saloon (x 2.54..2.96, |y| 0.47..1.25, top 1.17) as solid blocks. Local metres in the BUS's frame: x forward, y left, origin on the ground under its centre. Seats are the carrier's (UrbanCombatTkbCatalog). The model's raised rear step is not modelled.",
  "name": "bus-saloon",
  "pathsAboard": true,
  "material": "steel-plate",
@@ -51,7 +51,7 @@
        "kind": "door",
        "at": 0.54,
        "width": 1.03,
-       "headZ": 1.93,
+       "headZ": 2.1,
        "doorId": "front",
        "opening": 0,
        "initial": "closed"
@@ -81,7 +81,7 @@
        "kind": "door",
        "at": 6.77,
        "width": 1.5,
-       "headZ": 1.92,
+       "headZ": 2.1,
        "doorId": "middle",
        "opening": 1,
        "initial": "closed"
