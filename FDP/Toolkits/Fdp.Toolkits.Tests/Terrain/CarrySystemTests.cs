@@ -331,6 +331,56 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.Equal((byte)1, repo.GetComponent<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(inSea).Swimming);
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-3611</c> (C7 ②) — save and load put men back aboard WITHOUT saving <see cref="Aboard"/> (it is not saved: <c>NoScenario</c>): a man loaded standing on a frame's deck with no
+        /// <c>Aboard</c>, and one loaded with a STALE link (a network id the load gave to nobody — what a saved link would be), are both aboard THE frame after one step, at its place in it.
+        /// 🔴 Red-proof: the walk keeping an existing Aboard instead of re-marking it ⇒ the stale man stays linked to nothing.
+        /// </summary>
+        [Fact]
+        public void CE3611_AManLoadedOnADeck_IsAboardTheRightFrameAfterOneStep_EvenWithAStaleLink()
+        {
+            Assert.True((typeof(Aboard).GetCustomAttributes(typeof(DataPolicyAttribute), false) is { Length: 1 } a)
+                        && ((DataPolicyAttribute)a[0]).Policy.HasFlag(DataPolicy.NoScenario), "Aboard is not saved");
+            using var repo = Repo();
+            repo.RegisterComponent<VehicleState>();
+            repo.RegisterComponent<NavState>();
+            repo.RegisterComponent<SpatialGridData>();
+            repo.SetSingletonUnmanaged(new GlobalTime { DeltaTime = 1f / 60f, TimeScale = 1.0f });
+            var dry = TerrainWorldParser.Parse("""{"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[-60,-60,60,60],"groundZ":0},"features":[]}""", "c3611",
+                TerrainAssets.ForFolder(Path.Combine(ContentLayout.TerrainAssets(ContentLayout.TryFindSourceTree()!), "bt-range")));
+            repo.SetSingletonManaged(dry);
+            var craft = repo.CreateEntity();
+            repo.AddComponent(craft, new FramedBuilding { Template = new FixedString32("lcm-well") });
+            repo.AddComponent(craft, new SimTransform { Position = new Vector3(0f, 0f, 2f), Rotation = Quaternion.Identity });
+            repo.AddComponent(craft, new NetworkIdentity { Value = 9101 });
+            Entity Man(Vector3 at)
+            {
+                var m = repo.CreateEntity();
+                repo.AddComponent(m, new VehicleState());
+                repo.AddComponent(m, new SimTransform { Position = at, Rotation = Quaternion.Identity });
+                repo.SetAuthority<SimTransform>(m, true);
+                repo.AddComponent(m, new SimVelocity());
+                repo.AddComponent(m, VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+                repo.AddComponent(m, new NavState { Mode = KinematicsMode.None });
+                return m;
+            }
+            var fresh = Man(new Vector3(2f, 0f, 2.27f));
+            var stale = Man(new Vector3(-1f, 1f, 2.27f));
+            repo.AddComponent(stale, new Aboard { Frame = new Fdp.Toolkit.Replication.EntityRef(777), Local = new Vector3(9f, 9f, 9f) });   // a saved link: names nobody after the load
+            using var pool = new TrajectoryPoolManager();
+            var spatial = new SpatialHashSystem();
+            var kin = new CarKinematicsSystem(pool);
+            repo.Tick();
+            spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f);
+            foreach (var (m, local) in new[] { (fresh, new Vector3(2f, 0f, 0.27f)), (stale, new Vector3(-1f, 1f, 0.27f)) })
+            {
+                Assert.True(repo.HasComponent<Aboard>(m));
+                var got = repo.GetComponent<Aboard>(m);
+                Assert.Equal(9101, got.Frame.NetworkId);
+                Assert.True(Vector3.Distance(got.Local, local) < 0.03f, $"his place in the frame {got.Local}");
+            }
+        }
+
         /// <summary>⭐ <c>CE-3747</c> (H-1, S1) — a type naming a deck layout gets its <see cref="FramedBuilding"/> from the translator (every node runs it: a ghost too);
         /// a type without one gets none, and an authored one is kept. 🔴 Red-proof: the translator injects nothing ⇒ red.</summary>
         [Fact]

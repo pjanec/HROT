@@ -368,5 +368,24 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(2, egress.SentSampleCount);
             Assert.Equal(3, replica.GetComponentRO<BuildingDamage>(ghost).Count);
         }
-    }
+    
+        /// <summary>
+        /// ⭐ <c>CE-3609</c> slice 2 — a MOVING building's damage record crosses as the key <c>frame/&lt;id&gt;</c> with its template's own panel numbers: the receiver gets the SAME panels
+        /// (never mapped through its world, which has no such building) and the frame's id back from the key; a world key is unaffected. 🔴 Red-proof: the frame branch dropped ⇒ the
+        /// receiver's world does not know the key and the record is refused.
+        /// </summary>
+        [Fact]
+        public void CE3609_AMovingBuildingsRecord_CrossesWithItsTemplatePanels_AndItsFrameFromTheKey()
+        {
+            var c = new BuildingDamage { FrameId = 77 };
+            BuildingDamages.Add(ref c, new WallBreach(3, 1f, 2.5f, 0f, 2.2f, BreachKind.Passage), null);
+            var sample = EntityBuildingDamageEgressTranslator.ToSample(8100, c, "frame/77");
+            Assert.Equal(3, sample.Breaches[0].Panel);   // the template's own number
+            var world = TerrainWorldParser.Parse("""{"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[-50,-50,50,50],"groundZ":0},"features":[]}""", "w3609");
+            Assert.True(EntityBuildingDamageIngressTranslator.TryFromSample(in sample, world, out var got));
+            Assert.Equal((77, 0, 1), (got.FrameId, got.Building, (int)got.Count));
+            Assert.Equal(c.Get(0), got.Get(0));
+            Assert.Null(EntityBuildingDamageIngressTranslator.FrameIdOf("w3609/house"));
+        }
+}
 }

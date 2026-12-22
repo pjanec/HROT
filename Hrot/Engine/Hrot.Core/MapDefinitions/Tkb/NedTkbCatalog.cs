@@ -2132,6 +2132,9 @@ namespace Hrot.Map.Definitions.Tkb
                    .WithRadarCrossSection(TkbEntityTypes.Drone_Fpv, 0.01f)
                    .WithRadarCrossSection(TkbEntityTypes.Drone_Recon, 0.05f)
                    .WithRadarCrossSection(TkbEntityTypes.Drone_Bomber, 0.3f);
+            // ⭐ CE-3621 (Buried_And_Moving E3) — the C-130H's HOLD and FLIGHT DECK are a moving building (assets/buildings/c130-hold.building.json): men walk its
+            //   decks (paths aboard, E2), its rear ramp is a frame door (CE-3609); its closed hull hides its riders, not the aircraft (CE-3786)
+            tkbDb.GetByType(TkbEntityTypes.Cargo_C130)!.AddDescriptor(new Fdp.Toolkit.Terrain.DeckLayoutDto { Template = "c130-hold" });
             DroneLauncher(tkbDb, TkbEntityTypes.Truck_DroneLauncher, fpvs: 6);      // ⭐ CE-13090 (DW-31)
             DroneLauncher(tkbDb, TkbEntityTypes.Heli_UH60_DroneCarrier, fpvs: 4);   // ⭐ CE-13090 (DW-31)
             // ⭐⭐ CE-2188 / CE-1111 (BS-1-DESIGN §5.4c) — the crewed aircraft with a brain carry a flare / chaff DISPENSER as their last

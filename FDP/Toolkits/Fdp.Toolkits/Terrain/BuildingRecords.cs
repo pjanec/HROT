@@ -5,13 +5,16 @@ using System.Numerics;
 namespace Fdp.Toolkit.Terrain
 {
     /// <summary>One opening of a panel, in the panel's list order (the wire's <c>WindowDamage.Opening</c>).</summary>
-    public sealed record OpeningRecord(int Index, string Kind, float At, float Width, float Sill, float Head, bool Glazed, string? DoorKey, string? DoorId);
+    /// <param name="DoorIndex">⭐ CE-11133 — a MOVING building's door: its index in the layout (a client keys the live door <c>frame/&lt;vehicle network id&gt;/&lt;DoorIndex&gt;</c>, <c>FrameDoors.KeyOf</c>); −1 otherwise.</param>
+    public sealed record OpeningRecord(int Index, string Kind, float At, float Width, float Sill, float Head, bool Glazed, string? DoorKey, string? DoorId, int DoorIndex = -1);
 
     /// <summary>One wall panel of a group, at its <see cref="BuildingPanelIndex"/> rank (the wire's <c>BuildingDamage.Panel</c> / <c>WindowDamage.Panel</c>).</summary>
-    public sealed record PanelRecord(int Rank, Vector2 A, Vector2 B, float Base, float Top, float Thickness, int Storey, string Material, IReadOnlyList<OpeningRecord> Openings);
+    /// <param name="Merged">⭐ CE-11133 — a moving building's wall that IS the vehicle's hull: the vehicle's model draws it, a client must NOT (its openings still say where the vehicle's own are).</param>
+    public sealed record PanelRecord(int Rank, Vector2 A, Vector2 B, float Base, float Top, float Thickness, int Storey, string Material, IReadOnlyList<OpeningRecord> Openings, bool Merged = false);
 
     /// <summary>One walkable a building owns — a storey's floor slab, a stair or ramp, a landing, a roof given as rings — as the world holds it (world-space vertices, triangle indices).</summary>
-    public sealed record WalkableRecord(string Kind, IReadOnlyList<Vector3> Vertices, IReadOnlyList<int> Triangles);
+    /// <param name="Merged">⭐ CE-11133 — a moving building's floor / roof that IS the vehicle's hull (drawn by its model; a client must not).</param>
+    public sealed record WalkableRecord(string Kind, IReadOnlyList<Vector3> Vertices, IReadOnlyList<int> Triangles, bool Merged = false);
 
     /// <summary>One WALL GROUP (<see cref="WallGroups"/>: a building, or a free-wall line) as a client builds it.</summary>
     public sealed record BuildingRecord(string Key, int Group, string Kind, string? Template, float BaseZ, int Storeys, string Label,
@@ -47,15 +50,15 @@ namespace Fdp.Toolkit.Terrain
                     string? id = null;
                     if (op.DoorKey != null) { int slash = op.DoorKey.LastIndexOf('/'); id = slash >= 0 ? op.DoorKey.Substring(slash + 1) : op.DoorKey; }
                     openings[o] = new OpeningRecord(o, op.Kind switch { TerrainOpeningKind.Door => "door", TerrainOpeningKind.Window => "window", _ => "gap" },
-                                                    op.At, op.Width, op.SillZ, op.HeadZ, op.Glazed, op.DoorKey, id);
+                                                    op.At, op.Width, op.SillZ, op.HeadZ, op.Glazed, op.DoorKey, id, op.DoorKey != null ? world.DoorIndexOf(op.DoorKey) : -1);
                 }
-                panels.Add(new PanelRecord(rank, p.A, p.B, p.BaseZ, p.TopZ, p.Thickness, p.Storey, p.Material?.Name ?? "", openings));
+                panels.Add(new PanelRecord(rank, p.A, p.B, p.BaseZ, p.TopZ, p.Thickness, p.Storey, p.Material?.Name ?? "", openings, p.Merged));
             }
             var walkables = new List<WalkableRecord>();
             if (building)
                 foreach (var w in world.Walkables)
                     if (w.Building == group)
-                        walkables.Add(new WalkableRecord(w.Kind == TerrainWalkableKind.Ramp ? "ramp" : "slab", w.Vertices, w.Triangles));
+                        walkables.Add(new WalkableRecord(w.Kind == TerrainWalkableKind.Ramp ? "ramp" : "slab", w.Vertices, w.Triangles, w.DrawnByEntity));
             if (!building) return new BuildingRecord(BuildingDamages.KeyOf(world, group), group, "wallLine", null, 0f, 0, "", panels, walkables);
             var b = world.Buildings[group];
             var ladders = new List<LadderRecord>(b.Ladders.Count);   // ⭐ CE-3725 — drawn like its stairs, from one record

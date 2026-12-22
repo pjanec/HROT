@@ -292,8 +292,51 @@ namespace Fdp.Toolkit.Terrain
             return true;
         }
 
+        /// <summary>
+        /// ⭐ CE-3609 slice 2 — the breaches of the MOVING building <paramref name="frameId"/> as one view sees them, against its template's <paramref name="local"/> world (its panels are the template's own),
+        /// or null when it has none. <paramref name="previous"/> is handed back while the content is the same — no allocation in the steady state (R-2084).
+        /// </summary>
+        internal static BuildingDamageTable? OfFrame(EntityRepository repo, TerrainWorld local, int frameId, BuildingDamageTable? previous)
+        {
+            if (!repo.IsComponentTypeRegistered<BuildingDamage>()) return null;
+            if (!ReferenceEquals(t_frameRepo, repo) || t_frameStructural != repo.StructuralChanges)
+            {
+                t_frameRepo = repo; t_frameStructural = repo.StructuralChanges; t_frameCount = 0;
+                foreach (var e in repo.Query().With<BuildingDamage>().WithLifecycle(EntityLifecycle.All).Build())
+                {
+                    if (repo.GetComponentRO<BuildingDamage>(e).FrameId == 0) continue;
+                    var a = t_frameEntities ??= new Entity[4];
+                    if (t_frameCount == a.Length) Array.Resize(ref t_frameEntities, a.Length * 2);
+                    t_frameEntities![t_frameCount++] = e;
+                }
+            }
+            if (t_frameCount == 0) return null;
+            var list = t_frameScratch ??= new List<WallBreach>(16);
+            var colls = t_frameColl ??= new List<int>(1);
+            list.Clear(); colls.Clear();
+            for (int k = 0; k < t_frameCount; k++)
+            {
+                var e = t_frameEntities![k];
+                if (!repo.IsAlive(e) || !repo.HasComponent<BuildingDamage>(e)) continue;
+                ref readonly var d = ref repo.GetComponentRO<BuildingDamage>(e);
+                if (d.FrameId != frameId) continue;
+                for (int i = 0; i < d.Count; i++) { var b = d.Get(i); if ((uint)b.Panel < (uint)local.Panels.Count) list.Add(b); }
+            }
+            if (list.Count == 0) return null;
+            list.Sort(Order);
+            if (previous != null && previous.SameContent(list, colls, local)) return previous;
+            return new BuildingDamageTable(list.ToArray(), Array.Empty<int>(), local);
+        }
+        [ThreadStatic] private static EntityRepository? t_frameRepo;
+        [ThreadStatic] private static long t_frameStructural;
+        [ThreadStatic] private static Entity[]? t_frameEntities;
+        [ThreadStatic] private static int t_frameCount;
+        [ThreadStatic] private static List<WallBreach>? t_frameScratch;
+        [ThreadStatic] private static List<int>? t_frameColl;
+
         private static void Collect(in BuildingDamage d, TerrainWorld world, List<WallBreach> into, List<int> collapsed)
         {
+            if (d.FrameId != 0) return;   // ⭐ CE-3609 — a moving building's record: its own frame's table reads it, never the world's
             if (d.Collapsed != 0 && (uint)d.Building < (uint)world.Buildings.Count) collapsed.Add(d.Building);
             for (int i = 0; i < d.Count; i++)
             {

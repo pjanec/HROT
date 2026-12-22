@@ -71,8 +71,9 @@ namespace Hrot.Map.Common.Replication.Egress
                 ref readonly var damage = ref view.GetComponentRO<BuildingDamage>(entity);
                 string key = view.GetManagedComponentRO<TerrainObjectKey>(entity).Key;
                 // ⭐ CE-4427 R-3 — compare BEFORE converting: an unchanged component builds no sample (no list, no panel conversion) on a steady tick
-                if (_instances.TryGetLast(netId, out var prev) && Matches(in prev, in damage, key, terrain)) continue;
-                var sample = ToSample(netId, damage, key, terrain);
+                var panels = damage.FrameId != 0 ? null : terrain;   // ⭐ CE-3609 — a moving building's panels are its template's own: they travel as they are (the key frame/<id> names it)
+                if (_instances.TryGetLast(netId, out var prev) && Matches(in prev, in damage, key, panels)) continue;
+                var sample = ToSample(netId, damage, key, panels);
                 _instances.Write(netId, sample);
                 SentSampleCount++;
             }
@@ -283,6 +284,14 @@ namespace Hrot.Map.Common.Replication.Ingress
         internal static bool TryFromSample(in EntityBuildingDamage d, Fdp.Toolkit.Terrain.TerrainWorld terrain, out BuildingDamage c)
         {
             c = default;
+            // ⭐ CE-3609 slice 2 — a MOVING building's record (key frame/<id>): its panels are its template's own, the same on every node — taken as they are, FrameId from the key
+            if (FrameIdOf(d.Key) is int frameId and > 0)
+            {
+                c = FromSample(in d, terrain: null);
+                c.Building = 0;
+                c.FrameId = frameId;
+                return true;
+            }
             int building = BuildingDamages.IndexOfKey(terrain, d.Key);
             if (building < 0) return false;
             c.Building = building;
@@ -302,6 +311,11 @@ namespace Hrot.Map.Common.Replication.Ingress
             c.Count = (byte)k;
             return true;
         }
+
+        /// <summary>⭐ CE-3609 — the network id a moving building's damage key <c>frame/&lt;id&gt;</c> names, or null for any other key.</summary>
+        internal static int? FrameIdOf(string? key)
+            => key != null && key.StartsWith(Fdp.Toolkit.Terrain.FrameDoors.Prefix, StringComparison.Ordinal)
+               && int.TryParse(key.AsSpan(Fdp.Toolkit.Terrain.FrameDoors.Prefix.Length), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int id) ? id : null;
 
         private static Fdp.Toolkit.Terrain.TerrainWorld? TerrainOf(ISimulationView view)
             => view is EntityRepository r && r.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() ? r.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() : null;

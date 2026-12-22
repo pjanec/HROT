@@ -1252,7 +1252,32 @@ the same clip, so the drawn climb and the simulated one cannot drift apart.*
 | fallback | no `Cross.RimCrouch` in a kit ⇒ the step-out clip (`Cross.TrenchOut` = Mixamo "Climbing (2)") at the wall, then the prone crawl |
 | ⚠ live `2026-12-22` (user: "he suddenly teleports to deep inside the trench wall (just backpack visible)", "teleports few meters above and then falls") | measured (a per-frame log of his hips / head against the lip): ① the actor was placed at the clip's root, not his feet + MeshZ (0.9 m low); ② the person's clips play IN PLACE, so his hips stayed where the root was - in the wall; ③ the next pose BLENDED in from the clip, whose root sits 2.45 m under the top (the hips 2.74 m over his feet for ~0.1 s). ⭐ now: his hips at HROT's own position (HROT follows the clip's path since CE-12036), only the height anchored to the top; no blend in or out of the clip. ✅ re-filmed: hips 91 → 37 cm short of the lip, then 36 cm past it; 51 → 190 cm over the floor - the lab's numbers; ⚠ the pose lags the actor 2-3 frames after the crossing ends ⇒ he stays where the climb last drew him while his drawn hips are > 1.5 m over his feet (only the clip does that), and moves to HROT's point in the frame they drop. 📐 re-filmed: 108 of 110 frames after the end at the normal 81 cm; ⏳ a 2-frame step remains (the measured pose is a frame old) |
 | ⛔ unchanged | getting IN (user: "the jump in looks quite good") |
+| ⭐ U-46 c, the blends `2026-12-22` (user: "on top where soldier ends up in crouched position he then immediately switch to standing upright pose ... can you blend the poses? same at the beginning ... suddenly teleports close to the wall") | the climb's start and end are CROSSFADES the client DRIVES (`UHrotPersonState::BaseBlendForced` / `BaseBlendFrom`): 0.35 s in, 0.5 s out, eased, on the real clock; the actor glides from where he was drawn to the clip's anchor (in) and from the crouch's place to HROT's point (out) by the weight the pose on screen was last given, so the fading pose is never drawn at the other pose's anchor (2.45 m apart). ⛔ SUPERSEDES "no blend in" and the end hold (pelvis > 1.5 m ⇒ stay). 📐 measured: a self-run crossfade was restarted by HROT's idle → walk a few frames after the climb, dropping the crouch (the walking body drawn 2 m under the top) ⇒ the from-pose is held through any clip change; a once-clip fading out holds its last frame (it wrapped to the hanging start) |
 | also found | ⚠ city-battle (user: "a lot of grass underground"): HROT's band landscape lies sunk under the core and grew the engine's landscape grass - `hrot_look.py` `ground_clip` now cuts the grass weight with the same keep as the surface (city-battle rebuilt; every U-29 level takes it on its next ground-material rebuild) |
+
+## ⭐ U-47 Combat robots — the gun robot and the kamikaze robot on one rover body *(unreal-ig, `2026-12-22`, CE-13073; build-state: BUILT)*
+
+🔒 User `2026-12-22`: *"yes please draw the robots"* — HROT's [NOTE_Backend_To_Ui_UnrealIg_Robots_Built](../../blueprints/batches/NOTE_Backend_To_Ui_UnrealIg_Robots_Built.md)
+(CE-13067) and [DESIGN_Combat_Ugv](../modern-front/DESIGN_Combat_Ugv.md) §10 task 7.
+
+```mermaid
+graph LR
+  R129["HROT 129 Ugv_Gun · DIS 1.1.0.50.200"] -->|"KitsByDis 1.1.0.50 (land, unmanned)"| KIT["DA_Ugv_Rover (hrot_ugv_kit.py)"]
+  R130["HROT 130 Ugv_Kamikaze · DIS 1.1.0.50.201"] --> KIT
+  MG["HROT 627 WeaponSystem_UgvMg · DIS 1.1.0.42.3.1 (its own entity, ring seat 0)"] -->|"the existing weapon-system path"| GUN["SM_HrotRoofMg on the carrier's roof, turned by the MG's own TurretYaw / GunPitch (GunOnCarrier)"]
+  GUN -->|"carrier DIS land 50 ⇒ x1 (1.08 m), not x1.5"| KIT
+```
+
+*What the picture shows: nothing new is a robot class - one body kit keyed by the DIS category both robots share, and the gun is the same mounted-gun
+entity every RWS ring already is.*
+
+| | as built |
+|---|---|
+| the body | the Fab *Military Robotic Rover* (six wheels, 2.60 × 1.85 × 2.01 m with its mast) turned so its sensor mast leads and scaled to HROT's 1.5 m (×0.576 ⇒ 1.07 m wide, 1.16 m to the mast top); every number in `scripts/unreal/hrot_ugv_kit.py` |
+| the gun | the MG entity, drawn by `GunOnCarrier` like the HMMWV's RWS: on the drawn roof, aimed by HROT's lay; on a land-unmanned carrier at ×1 (a PKT / M240 class gun) |
+| the kamikaze | the same body; its charge is HROT's concealed cargo (not drawn) until it bursts — the burst is HROT's detonation, drawn as every explosion |
+| ⚠ not the real one | HROT's robots are TRACKED; the only robot model we have runs on wheels — a stand-in until a tracked body is found |
+| live | ✅ pictured `2026-12-22` on a local `ig-ugv` (HROT-live, city-battle): both robots driving north, the gun robot firing at a Red rifleman (tracers). 📐 HROT seats the MG 0.8 m up and its pintle pivots 0.3 m above (1.1 m) - the drawn deck is ~0.6 m, so a pedestal fills the gap (drawing only). ⚠ the rover mast was first taken for the roof (the gun on the mast top) ⇒ a robot's gun keeps HROT's pivot |
 
 ## ⭐ Filming terrains — `demo-city-green`: parks, paths and greenery as HROT data *(unreal-ig, `2026-12-11`; build-state: BUILT)*
 

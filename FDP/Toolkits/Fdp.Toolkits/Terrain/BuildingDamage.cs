@@ -114,6 +114,12 @@ namespace Fdp.Toolkit.Terrain
         public byte CollapseCause;
         public float CollapseBlastX, CollapseBlastY, CollapseBlastZ;
         public float CollapseKg;
+        /// <summary>
+        /// ⭐⭐ <c>CE-3609</c> slice 2 (C5 ③; user DECIDED A, `2026-12-22`: <i>"add a field naming the moving building"</i>) — 0: a WORLD building (<see cref="Building"/> indexes the world).
+        /// Otherwise the NETWORK id of the MOVING building (the framed entity) whose template this record breaches: <see cref="Building"/> is 0 and every panel is the template's own (its local
+        /// world, <c>FramePieces.Local</c>). ⛔ The world's damage table never reads such a record. On the wire it travels as the key <c>frame/&lt;id&gt;</c> (no wire change).
+        /// </summary>
+        public int FrameId;
 
         /// <summary>The cause of breach <paramref name="i"/>.</summary>
         public readonly BreachCause CauseOf(int i)
@@ -242,7 +248,7 @@ namespace Fdp.Toolkit.Terrain
         /// </summary>
         public static bool Remap(ref BuildingDamage d, TerrainWorld from, TerrainWorld to, string? key = null)
         {
-            if (ReferenceEquals(from, to)) return false;
+            if (ReferenceEquals(from, to) || d.FrameId != 0) return false;   // ⭐ CE-3609 — a moving building's record is its template's: a world change does not touch it
             int nb = -1;
             // ⭐ CE-3439 — the entity's OWN key (its TerrainObjectKey) wins when it has one: an Unpack re-keys a house, and the old numbering's label no longer names it in the new world
             if (!string.IsNullOrEmpty(key)) nb = IndexOfKey(to, key);

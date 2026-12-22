@@ -293,6 +293,7 @@ namespace Fdp.Toolkit.Terrain
             {
                 if (!BuildingDamageSystem.OwnsDamage(repo, e)) continue;
                 var d = repo.GetComponentRO<BuildingDamage>(e);
+                if (d.FrameId != 0) continue;   // ⭐ CE-3609 — a moving building's breaches are its runtime frame's (its id is a runtime one), never saved as terrain
                 if ((uint)d.Building >= (uint)WallGroups.Count(terrain)) continue;   // ⭐ CE-4599 — free-wall lines are saved too
                 string key = BuildingDamages.KeyOf(terrain, d.Building);
                 if (!result.TryGetValue(key, out var saved)) result[key] = saved = new SavedBuildingDamage();

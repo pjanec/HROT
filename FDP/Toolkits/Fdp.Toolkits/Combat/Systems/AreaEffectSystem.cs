@@ -626,7 +626,7 @@ namespace Fdp.Toolkit.Combat.Systems
             TerrainWorld? terrain, DoorStates? doors, DetonationRecord record)
         {
             _spentOnWall = false;
-            if (terrain == null || terrain.Panels.Count == 0 || w.ExplosiveKg <= 0f || !repo.Bus.IsRegistered<BuildingDamageEvent>()) return;
+            if (terrain == null || (terrain.Panels.Count == 0 && doors?.Frames == null) || w.ExplosiveKg <= 0f || !repo.Bus.IsRegistered<BuildingDamageEvent>()) return;   // ⭐ CE-3609 — a moving building's walls with no world wall
             var table = terrain.Breaches;
             if (w.ExplosiveKg < table.MinKg) return;
             long t0 = Fdp.Toolkit.Diagnostics.QueryTimings.Begin();
@@ -661,6 +661,43 @@ namespace Fdp.Toolkit.Combat.Systems
                 if (FaceDistance(panel, burst) <= CraterRuleTable.Shared.WallContactM) _spentOnWall = true;   // ⭐ CE-5019 — a contact burst: no crater
                 record.BuildingBreaches.Add($"{BuildingDamages.KeyOf(terrain, group)} panel {pi} {breach.Kind} " +
                     $"{breach.From:0.##}..{breach.To:0.##} m x z {breach.Bottom:0.##}..{breach.Top:0.##}");
+            }
+            if (doors?.Frames is { Count: > 0 } frames) BreachFrameWalls(repo, in evt, w, burst, table, frames, reach, record);
+        }
+
+        /// <summary>
+        /// ⭐⭐ CE-3609 slice 2 (C5 ③) — a burst beside a MOVING building breaches ITS walls by the same rule (<c>BreachRule</c>), decided in the frame's coordinates on its template's panels;
+        /// the breach is keyed by the frame (<c>BuildingDamageEvent.FrameId</c>, its network id) and recorded in its own damage record (<c>frame/&lt;id&gt;</c>). A frame without a network id is not breached.
+        /// </summary>
+        private void BreachFrameWalls(EntityRepository repo, in DetonationNotification evt, Tkb.Domain.WarheadDto w, Vector3 burst, BreachTable table, FramePoses frames, float reach, DetonationRecord record)
+        {
+            if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Replication.Components.NetworkIdentity>()) return;
+            for (int fi = 0; fi < frames.Count; fi++)
+            {
+                ref readonly var f = ref frames[fi];
+                var lo = Vector3.Min(f.WorldMin, f.WorldMax) - new Vector3(reach + 1f); var hi = Vector3.Max(f.WorldMin, f.WorldMax) + new Vector3(reach + 1f);
+                if (burst.X < lo.X || burst.X > hi.X || burst.Y < lo.Y || burst.Y > hi.Y || burst.Z < lo.Z || burst.Z > hi.Z) continue;
+                if (!repo.HasComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>(f.Entity)) continue;
+                int frameId = repo.GetComponentRO<Fdp.Toolkit.Replication.Components.NetworkIdentity>(f.Entity).Value;
+                var local = f.Pieces.Local;
+                var lb = f.ToLocal(burst);
+                _panels.Clear();
+                local.BuildingPanels.Near(new Vector2(lb.X, lb.Y), reach + 1f, _panels);
+                for (int k = 0; k < _panels.Count; k++)
+                {
+                    int pi = _panels[k];
+                    var panel = local.Panels[pi];
+                    if (!BreachRule.TryDecide(table, panel, pi, lb, w.ExplosiveKg, w.Fuze, out var breach)) continue;
+                    if (!LineClearToFace(local, f.Doors, panel, lb)) continue;
+                    repo.Bus.Publish(new BuildingDamageEvent
+                    {
+                        FrameId = frameId, Building = 0, Panel = pi, From = breach.From, To = breach.To, Bottom = breach.Bottom, Top = breach.Top,
+                        Kind = (byte)breach.Kind, Shooter = evt.Shooter, BlastX = burst.X, BlastY = burst.Y, BlastZ = burst.Z,
+                        Cause = (byte)Terrain.BreachCause.Detonation, ExplosiveKg = w.ExplosiveKg,
+                    });
+                    if (FaceDistance(panel, lb) <= CraterRuleTable.Shared.WallContactM) _spentOnWall = true;
+                    record.BuildingBreaches.Add($"{BuildingDamageSystem.FrameKeyOf(frameId)} panel {pi} {breach.Kind} {breach.From:0.##}..{breach.To:0.##} m x z {breach.Bottom:0.##}..{breach.Top:0.##}");
+                }
             }
         }
 

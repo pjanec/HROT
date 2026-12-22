@@ -345,18 +345,25 @@ namespace Fdp.Toolkit.Perception.LineOfSight
                 foreach (float _ in BodyProfile.Fractions(stance, collider > 0f)) total++;
                 return 0;
             }
-            // ⭐ Stage 4 — SEEN when ANY body point's line is clear (a standing man's head over a 1.2 m wall is seen); ⭐ CE-3260 — and HOW MANY
-            foreach (float f in BodyProfile.Fractions(stance, collider > 0f))
+            // ⭐ CE-3786 — the observer's and the target's OWN frames are skipped (a carrier sees out of, and is seen past, its own hull); restored after
+            var askerBefore = Fdp.Toolkit.Terrain.TerrainWorld.Asker; var targetBefore = Fdp.Toolkit.Terrain.TerrainWorld.Target;
+            Fdp.Toolkit.Terrain.TerrainWorld.Asker = observer; Fdp.Toolkit.Terrain.TerrainWorld.Target = target;
+            try
             {
-                total++;
-                var aim = basePos with { Z = basePos.Z + f * scale };
-                if (leans) aim += Fdp.Toolkit.Combat.Leans.Offset(view, target, stance, f * scale, scale);
-                if (world != null && world.SightBlocked(eye, aim)) continue;
-                if (occlusion.Blocking(eye, aim, observer, target, out _) != null) continue;
-                clear++;
-                if (firstOnly) return clear;
+                // ⭐ Stage 4 — SEEN when ANY body point's line is clear (a standing man's head over a 1.2 m wall is seen); ⭐ CE-3260 — and HOW MANY
+                foreach (float f in BodyProfile.Fractions(stance, collider > 0f))
+                {
+                    total++;
+                    var aim = basePos with { Z = basePos.Z + f * scale };
+                    if (leans) aim += Fdp.Toolkit.Combat.Leans.Offset(view, target, stance, f * scale, scale);
+                    if (world != null && world.SightBlocked(eye, aim)) continue;
+                    if (occlusion.Blocking(eye, aim, observer, target, out _) != null) continue;
+                    clear++;
+                    if (firstOnly) return clear;
+                }
+                return clear;
             }
-            return clear;
+            finally { Fdp.Toolkit.Terrain.TerrainWorld.Asker = askerBefore; Fdp.Toolkit.Terrain.TerrainWorld.Target = targetBefore; }
         }
     }
 

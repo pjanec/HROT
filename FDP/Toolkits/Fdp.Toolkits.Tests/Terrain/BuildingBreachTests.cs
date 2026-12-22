@@ -289,6 +289,24 @@ namespace Fdp.Toolkit.Terrain.Tests
         /// 🔴 Red-proof: have <c>CrossingBreached</c> in <c>TerrainWorld</c> return false ⇒ the first assertion after the damage fails (the line is still blocked);
         /// have it ignore <c>Opens</c> and return <c>HasBreaches</c> ⇒ the "next to the breach" line passes and that assertion names it.
         /// </summary>
+        /// <summary>
+        /// ⭐ <c>CE-3609</c> slice 2 — a MOVING building's damage record (<c>FrameId</c> set; its panels its template's own) is NEVER read by the world's table, even when its panel number is
+        /// a wall of a world building: the house's south wall stays closed. 🔴 Red-proof: the world's Collect not skipping a frame record ⇒ the house's wall reads as breached.
+        /// </summary>
+        [Fact]
+        public void CE3609_AMovingBuildingsRecord_IsNeverReadByTheWorldsTable()
+        {
+            var w = BreachFixtures.House();
+            int south = BreachFixtures.SouthWall(w);
+            using var repo = BreachFixtures.World(w);
+            var e = BreachFixtures.Damage(repo, w, 0, new WallBreach(south, 4f, 6f, 0f, 2.2f, BreachKind.Passage));
+            var d = repo.GetComponent<BuildingDamage>(e); d.FrameId = 77; repo.SetComponent(e, d);   // the same numbers, but a frame's record
+            var through = (From: new Vector3(25f, 15f, 1.5f), To: new Vector3(25f, 25f, 1.5f));
+            var view = DoorStates.Of(repo, w);
+            Assert.False(view.Damage?.HasBreaches(south) ?? false, "the world's table read a moving building's record");
+            Assert.True(w.SegmentBlocked(through.From, through.To, view));
+        }
+
         [Fact]
         public void Sight_ALineThroughABreach_PassesAtOnce_TheSameWallBesideItStaysBlocked_AndFireMeetsNoPanel()
         {

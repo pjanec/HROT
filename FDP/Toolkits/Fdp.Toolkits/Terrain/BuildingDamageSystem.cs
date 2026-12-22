@@ -53,6 +53,8 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>⭐ <c>CE-11054</c> — a Detonation's explosive kg (the warhead's, as the breach / collapse rule used it); 0 for a contact cause.</summary>
         public float ExplosiveKg;
 
+        /// <summary>⭐ CE-3609 — 0: a world building; else the network id of the MOVING building whose template's panel <see cref="Panel"/> this breaches (<see cref="Building"/> 0).</summary>
+        public int FrameId;
         public readonly WallBreach Breach => new(Panel, From, To, Bottom, Top, (BreachKind)Kind);
         public readonly Vector3 Blast => new(BlastX, BlastY, BlastZ);
     }
@@ -96,6 +98,8 @@ namespace Fdp.Toolkit.Terrain
         private sealed class Pending
         {
             public int Building;
+            public int FrameId;              // ⭐ CE-3609 — a moving building's record (0: the world's)
+            public TerrainWorld? Terrain;    // ⭐ CE-3609 — its template's local world (null: the world)
             public int Age;
             public readonly List<(WallBreach Breach, BreachOrigin Origin)> Later = new();   // ⭐ CE-11051 / CE-11054 — with its origin (time filled when it is applied)
             public readonly List<WindowHitEvent> LaterWindows = new();   // ⭐ CE-5033
@@ -133,6 +137,12 @@ namespace Fdp.Toolkit.Terrain
             for (int i = 0; i < events.Length; i++)
             {
                 ref readonly var evt = ref events[i];
+                if (evt.FrameId != 0)   // ⭐ CE-3609 slice 2 — a breach of a MOVING building's wall: its template's panel, keyed frame/<id>
+                {
+                    if (evt.Collapse == 0 && FrameOf(repo, terrain, evt.FrameId, out var local, out var where) && (uint)evt.Panel < (uint)local.Panels.Count)
+                        Apply(repo, local, 0, evt.Breach, OriginOf(repo, in evt, now), evt.FrameId, where);
+                    continue;
+                }
                 if ((uint)evt.Building >= (uint)WallGroups.Count(terrain)) continue;   // ⭐ CE-4599 — a wall group: a building or a free-wall line
                 if (evt.Collapse != 0) { if (WallGroups.IsBuilding(terrain, evt.Building)) ApplyCollapse(repo, terrain, evt.Building, now, OriginOf(repo, in evt, now)); continue; }
                 if ((uint)evt.Panel >= (uint)terrain.Panels.Count) continue;
@@ -177,7 +187,7 @@ namespace Fdp.Toolkit.Terrain
             Entity target = Entity.Null;
             foreach (var e in Query(repo))
             {
-                if (!OwnsDamage(repo, e) || repo.GetComponentRO<BuildingDamage>(e).Building != f.Building) continue;
+                if (!OwnsDamage(repo, e) || repo.GetComponentRO<BuildingDamage>(e) is var fd && (fd.Building != f.Building || fd.FrameId != 0)) continue;   // ⭐ CE-3609 — a world building's record only
                 if (repo.HasComponent<Fdp.Toolkit.Perception.Signatures.FireState>(e)) { target = e; break; }
                 if (target.IsNull) target = e;
             }
@@ -208,7 +218,7 @@ namespace Fdp.Toolkit.Terrain
             Entity target = Entity.Null;
             foreach (var e in Query(repo))
             {
-                if (!OwnsDamage(repo, e) || repo.GetComponentRO<BuildingDamage>(e).Building != h.Building) continue;
+                if (!OwnsDamage(repo, e) || repo.GetComponentRO<BuildingDamage>(e) is var hd && (hd.Building != h.Building || hd.FrameId != 0)) continue;   // ⭐ CE-3609 — a world building's record only
                 if (repo.HasComponent<WindowDamage>(e)) { target = e; break; }
                 if (target.IsNull) target = e;
             }
@@ -259,9 +269,9 @@ namespace Fdp.Toolkit.Terrain
             return new BreachOrigin(new SimInstant(now), evt.Blast, cause, evt.ExplosiveKg, actor);
         }
 
-        private void Apply(EntityRepository repo, TerrainWorld terrain, int building, in WallBreach breach, in BreachOrigin origin)
+        private void Apply(EntityRepository repo, TerrainWorld terrain, int building, in WallBreach breach, in BreachOrigin origin, int frameId = 0, Vector3? at = null)
         {
-            string key = BuildingDamages.KeyOf(terrain, building);
+            string key = frameId != 0 ? FrameKeyOf(frameId) : BuildingDamages.KeyOf(terrain, building);
             if (_pending.TryGetValue(key, out var waiting)) { waiting.Later.Add((breach, origin)); return; }   // the entity is not here yet: applied when it is
 
             Entity space = Entity.Null;   // the first owned entity of this building with room
@@ -269,14 +279,14 @@ namespace Fdp.Toolkit.Terrain
             {
                 if (!OwnsDamage(repo, e)) continue;
                 var d = repo.GetComponentRO<BuildingDamage>(e);
-                if (d.Building != building) continue;
+                if (d.Building != building || d.FrameId != frameId) continue;
                 bool overlaps = false;
                 for (int i = 0; i < d.Count && !overlaps; i++) overlaps = d.Get(i).Overlaps(breach);
                 if (overlaps) { Write(repo, terrain, e, d, breach, in origin); return; }   // merging never needs room
                 if (space.IsNull && d.Count < BuildingDamage.Capacity) space = e;
             }
             if (!space.IsNull) { Write(repo, terrain, space, repo.GetComponentRO<BuildingDamage>(space), breach, in origin); return; }
-            Request(repo, terrain, building, key, breach, origin.At, origin: origin);   // no entity of ours (or all full): make one — it is born holding this breach
+            Request(repo, terrain, building, key, breach, origin.At, origin: origin, frameId: frameId, at: at);   // no entity of ours (or all full): make one — it is born holding this breach
         }
 
         /// <summary>⭐ S-2 — sets <c>Collapsed = 1</c> on this node's entity for the building (written only when it changes), else asks for one born collapsed.</summary>
@@ -289,7 +299,7 @@ namespace Fdp.Toolkit.Terrain
             {
                 if (!OwnsDamage(repo, e)) continue;
                 var d = repo.GetComponentRO<BuildingDamage>(e);
-                if (d.Building != building) continue;
+                if (d.Building != building || d.FrameId != 0) continue;   // ⭐ CE-3609 — a world building's record only
                 if (d.Collapsed != 0) return;   // already collapsed here
                 mine = e;
             }
@@ -321,7 +331,7 @@ namespace Fdp.Toolkit.Terrain
             {
                 bool here = false;
                 foreach (var e in Query(repo))
-                    if (OwnsDamage(repo, e) && repo.GetComponentRO<BuildingDamage>(e).Building == p.Building) { here = true; break; }
+                    if (OwnsDamage(repo, e) && repo.GetComponentRO<BuildingDamage>(e) is var pd && pd.Building == p.Building && pd.FrameId == p.FrameId) { here = true; break; }
                 if (here || ++p.Age > PendingTimeoutTicks) _done.Add(key);
             }
             foreach (var key in _done)
@@ -329,23 +339,41 @@ namespace Fdp.Toolkit.Terrain
                 var p = _pending[key];
                 _pending.Remove(key);   // first: Apply must not see it as waiting
                 if (p.Collapse) ApplyCollapse(repo, terrain, p.Building, now, p.CollapseOrigin);
-                for (int i = 0; i < p.Later.Count; i++) Apply(repo, terrain, p.Building, p.Later[i].Breach, p.Later[i].Origin with { At = new SimInstant(now) });
+                for (int i = 0; i < p.Later.Count; i++) Apply(repo, p.Terrain ?? terrain, p.Building, p.Later[i].Breach, p.Later[i].Origin with { At = new SimInstant(now) }, p.FrameId);
                 for (int i = 0; i < p.LaterWindows.Count; i++) ApplyWindow(repo, terrain, p.LaterWindows[i], now);   // ⭐ CE-5033
                 for (int i = 0; i < p.LaterFires.Count; i++) ApplyFire(repo, terrain, p.LaterFires[i]);   // ⭐ CE-3488
             }
         }
 
-        private void Request(EntityRepository repo, TerrainWorld terrain, int building, string key, in WallBreach breach, double now, bool collapse = false, WindowDamage? windows = null,
-                             Fdp.Toolkit.Perception.Signatures.FireState? fire = null, BreachOrigin origin = default)
+        /// <summary>⭐ CE-3609 — the key of a moving building's damage record: <c>frame/&lt;network id&gt;</c> (the receiver resolves the frame from it).</summary>
+        public static string FrameKeyOf(int frameId) => FrameDoors.Prefix + frameId.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+        /// <summary>⭐ CE-3609 — the moving building with network id <paramref name="frameId"/>: its template's local world and where it stands; false when it is not here.</summary>
+        internal static bool FrameOf(EntityRepository repo, TerrainWorld world, int frameId, out TerrainWorld local, out Vector3 at)
         {
-            var d = new BuildingDamage { Building = building };
+            local = null!; at = default;
+            if (!repo.IsComponentTypeRegistered<FramedBuilding>() || !repo.IsComponentTypeRegistered<NetworkIdentity>()) return false;
+            foreach (var f in repo.Query().With<FramedBuilding>().With<NetworkIdentity>().With<SimTransform>().Build())
+            {
+                if (repo.GetComponentRO<NetworkIdentity>(f).Value != frameId) continue;
+                local = FramePieces.Of(world.FrameAssets, repo.GetComponentRO<FramedBuilding>(f).Template.ToString()).Local;
+                at = repo.GetComponentRO<SimTransform>(f).Position;
+                return true;
+            }
+            return false;
+        }
+
+        private void Request(EntityRepository repo, TerrainWorld terrain, int building, string key, in WallBreach breach, double now, bool collapse = false, WindowDamage? windows = null,
+                             Fdp.Toolkit.Perception.Signatures.FireState? fire = null, BreachOrigin origin = default, int frameId = 0, Vector3? at = null)
+        {
+            var d = new BuildingDamage { Building = building, FrameId = frameId };
             if (collapse) { d.Collapsed = 1; d.CollapsedAt = now; d.SetCollapse(origin.Cause, origin.Blast, origin.ExplosiveKg); }   // ⭐ CE-11051 / CE-11054 — born stamped
             else if (windows == null && fire == null) BuildingDamages.Add(ref d, in breach, terrain, in origin);
-            var anchor = WallGroups.Anchor(terrain, building);   // ⭐ CE-4599 — a building's position, a line's first post
+            var anchor = at ?? WallGroups.Anchor(terrain, building);   // ⭐ CE-4599 — a building's position, a line's first post; ⭐ CE-3609 — a moving building's: where it is
             int node = repo.HasSingletonManaged<INetworkTopology>() ? (int)(repo.GetSingletonManaged<INetworkTopology>()?.LocalNodeId ?? default) : 0;
             var initial = new List<object> { new SimTransform { Position = anchor, Rotation = Quaternion.Identity }, d, new TerrainObjectKey { Key = key } };
             // ⭐ CE-5033 — every damage entity carries its windows (born with their final value), where the world knows the component
-            if (repo.IsComponentTypeRegistered<WindowDamage>()) initial.Add(windows ?? new WindowDamage { Building = building });
+            if (frameId == 0 && repo.IsComponentTypeRegistered<WindowDamage>()) initial.Add(windows ?? new WindowDamage { Building = building });   // ⭐ CE-3609 — a moving building has no window record (the world's window table would read its building 0)
             if (fire is { } burning) initial.Add(burning);   // ⭐ CE-3488 — born burning (its final value)
             repo.Bus.PublishManaged(new EntityCreationRequest
             {
@@ -356,7 +384,7 @@ namespace Fdp.Toolkit.Terrain
                 IsTransient = true,                  // never written into a scenario as an entity: the terrain-object section saves the breaches (S-4)
                 InitialComponents = initial,
             });
-            _pending[key] = new Pending { Building = building };
+            _pending[key] = new Pending { Building = building, FrameId = frameId, Terrain = frameId != 0 ? terrain : null };
             Requested++;
         }
 

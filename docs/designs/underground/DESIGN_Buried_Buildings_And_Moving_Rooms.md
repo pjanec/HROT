@@ -682,13 +682,15 @@ classDiagram
 | the walk | `CarKinematicsSystem` re-poses the frame paths once per tick, serially, before the parallel move |
 | rails | `PathfindingSolverSystemTests.CE3620_APathBetweenTheDecks…` (① — red-proved: no routing; a world path) · `CE3620_AFramePath_IsReposed…` (② the pool half — red-proved: no re-pose). ⏳ ② end to end (a man walking it while the frame turns) waits for a moving multi-deck template in a scenario (E3 / E6) |
 
-### 7.4c E3 — the transport aircraft's layout *(`CE-3621`, `2026-12-22`; ⚠ the layout BUILT, not yet attached to the type)*
+### 7.4c E3 — the transport aircraft's layout *(`CE-3621`, `2026-12-22`; ✅ BUILT and attached to the C-130 — after CE-3786)*
 
 | | as built |
 |---|---|
 | the layout | `assets/buildings/c130-hold.building.json`: the C-130H's hold (12.3 × 3.2 m, 2.7 m high), the FLIGHT DECK forward a storey up, the stairs on the left of the hold's front, the rear wall's cargo RAMP DOOR (a frame door, §7.5a; 3.0 m wide, closed), hull walls (`hull-side/-front/-rear`, CE-3750), `pathsAboard` (§7.4b) |
 | the origin | ⭐ the C-130's catalog origin is its CENTRE OF GRAVITY (`ReferencePoint.CentreOfGravity`) ⇒ `frameZ` −1.6 (⚠ design estimate: a parked C-130H's cargo floor ~1.03 m above the ground, its centre line ~2.6 m) |
-| ⛔ not attached to type 402 | 📐 the frame readers skip only the ASKER's frame (`TerrainWorld.Asker`); a sensor aiming at a carrier's centre crosses its OWN hull — harmless for the open-topped LCM, but the C-130's closed hold would hide the aircraft from every sensor. ⇒ CE-3786 (a line to an entity skips that entity's frame) first; then one `DeckLayoutDto` line on the type, placed AFTER the aircraft are defined (📐 the boats' section runs first: `KeyNotFoundException` for 402) |
+| attached to type 402 | ✅ one `DeckLayoutDto` line, AFTER the aircraft are defined (📐 the boats' section runs first: `KeyNotFoundException` for 402). It waited on CE-3786 — see the next row |
+| ⭐ CE-3786 — a hull hides its riders, not its carrier | 📐 the frame readers skipped only the ASKER's frame; a sensor aiming at a carrier's centre crossed its OWN hull (harmless for the open-topped LCM; the C-130's closed hold would have hidden it from every sensor). ⇒ `TerrainWorld.Target` (per thread, beside `Asker`): the frame the TARGET carries is skipped. Set by `TerrainWorldLosStrategy.Count` (every visual / thermal / radar sensor: asker = the observer, target = the target) and around a guided round's guidance (`GuidedRoundSystem`: target = its target). A man standing INSIDE a frame is no carrier ⇒ its hull still covers him. ⏳ gun aim points (`AimPoint`) do not set it yet — a gun aiming at a closed-hull carrier picks its aim as if the hull were cover. Rail `LosStrategyTests.CE3786_AClosedHull_HidesItsRiders_NotItsCarrier` (red-proved) |
+| ⭐ the upper storey's hull walls run the WHOLE length | 📐 first built round the flight deck only: the hold was open above 2.7 m and the carrier's higher aim points were seen over the wall — the CE-3786 rail was vacuous until the shell was closed |
 | proof | `FrameReaderTests.CE3621_TheC130Hold_…` — the decks, the stairs, the ramp door, a path from the ramp end up to the flight deck on its mesh, a solid shell, the ramp opening the rear (red-proved: no `pathsAboard`) |
 | ② "not drawn by the terrain mesh" | by construction: a frame's pieces live only in its local world (`FramePieces.Local`), never in the world the terrain mesh is built from |
 
@@ -747,7 +749,8 @@ sequenceDiagram
 | not saved (`TerrainObjectsSection` skips the key) and not reconciled (`TerrainObjectReconcile` skips it) | ⚠ the id is a runtime one; a frame's doors are remade, as the template authored them, with the frame |
 | the pose cache refills on a DoorState write within a frame | 📌 red-proved: without it the opened door still blocks until the next frame |
 | a frame with no `NetworkIdentity` (an editor-only test frame) has no door entities | its doors stay as authored |
-| ⏭ slice 2 (C5 ③): a frame's walls in the damage table, keyed the same way | the readers already pass `f.Doors`, so its `Damage` reaches them once filled |
+| ✅ slice 2 (C5 ③, `2026-12-22`, user DECIDED A): a frame's walls BREACHED | ⭐ `BuildingDamage.FrameId` (0 = the world; else the frame's network id, `Building` 0, panels the template's own). The blast decides it in the frame's coordinates on its template's panels by the same rule (`AreaEffectSystem.BreachFrameWalls`); the damage system keys its record `frame/<id>` (`BuildingDamageSystem.FrameOf` / `FrameKeyOf`; no window record); the frame's own table (`BuildingDamageTable.OfFrame`, the same instance while unchanged) rides on `FramePose.Doors.Damage`, so sight, fire and the floor see the hole. ⛔ The world's table, the world remap, the scenario save and the reconcile never touch a frame record. ⭐ The WIRE is unchanged: the key `frame/<id>` names the frame (`EntityBuildingDamageIngressTranslator.FrameIdOf`) and the panels travel as they are — the decided field lives on the component only |
+| rails (slice 2) | `FrameReaderTests.CE3609_AChargeBreaches…` (a Mk-82 against the shed-on-a-frame: a frame-keyed breach, its record asked for, sight through it; red-proved: no frame loop; no frame table) · `BuildingBreachTests.CE3609_AMovingBuildingsRecord_IsNeverReadByTheWorldsTable` (red-proved) · `EntityBuildingDamageTranslatorTests.CE3609_*` (red-proved: the frame branch dropped) |
 | ⏭ a frame door's entity sits at the frame's spawn point (its `SimTransform` does not ride) | the readers never ask it; an AI door executor that walks to a door by its transform needs it carried (with the lift work, §7.6) |
 
 ### 7.6 The shaft, the lift links and the AI
@@ -765,8 +768,9 @@ sequenceDiagram
 |---|---|
 | the handle | `Aboard.Frame` is an `EntityRef` (`EntityRef.cs:26`), never a raw `Entity` (a local handle means nothing on another node) |
 | who carries | ⭐ the node that OWNS the rider's position carries him (the existing seat rule, `EmbarkedStateSystem`); the world transform replicates as today |
+| ⭐ the wire (CE-3611, as built) | `dtAboard` 275 (`EntityAboard`: Active, FrameId = the frame's network id, Local, LocalYaw), the Muscle group → every node; sent on boarding, on a move in the frame beyond 5 cm / 2°, and on leaving (Active 0) — never while he stands still. Ingress sets / removes it; ⛔ a receiver does not carry him (`CarrySystem` carries only a body whose position it owns). Rails `EntityAboardTranslatorTests` (red-proved: no frame id; an exact compare; no leave). ⏳ ① end to end (a split cluster, 60 s) not run — the wire half is proven, the positions travel as before |
 | the replica's display | a receiver that holds the frame's replica and `Aboard` draws the rider at its frame replica × `Local` (presentation only), so the rider does not drift from the frame by two separate smoothings |
-| save / load | `Aboard` saved with its frame as a link — the `IsEmbarkedTag` translator's shape (`IsEmbarkedTagTranslator`) |
+| save / load | ⛔ SUPERSEDED by the build (CE-3611): ~~`Aboard` saved with its frame as a link (the `IsEmbarkedTag` translator's shape)~~ ⇒ ⭐ `Aboard` is NOT saved (`DataPolicy.NoScenario`): it is DERIVED — the walk sets it from the floor under him on every step (`CarKinematicsSystem.MarkAboard`), and its link is a NETWORK id that a load reallocates (a saved link could name another entity). A loaded man standing on a deck is aboard again on his first step, a stale link corrected (rail `CarrySystemTests.CE3611_*`). Recorded as before |
 | a frame destroyed or collapsing | seated riders: as today (they die with the vehicle). `Aboard` riders: removed; they fall to the surface below (`DescentModels.SurfaceBelow`) and the fall rules apply. Items and bodies the same |
 | proof | a split cluster: a rider owned on one node, the frame on another — he stays inside the cabin on both (item 5) |
 
@@ -786,6 +790,42 @@ sequenceDiagram
 CE-4692 BL-13, a laid bridge's deck; `TerrainWorldMesh.cs:68, :100`). A template marks its shell `drawnByEntity`, and the same rule applies
 inside a frame. The ship's model and the template's outer walls must agree in shape; the template is the truth for the simulation.
 ⚠ How the IG shows the interior when the camera is inside the hull (a cut-away, back faces, a separate interior level) is unreal-ig's call.
+
+### 7.8a The layout as a client builds it — AS BUILT *(`CE-3787`, `2026-12-22`; unreal-ig's CE-11133 rule 2)*
+
+> 🔒 User (via unreal-ig): *"most cases are just that the moving building in a vehicle has no inner walls or floors/roofs as they are merged with vehicle's hull (bus,
+> smaller ships, truck). so unreal must know what walls/floors/roofs are merged to avoid rendering them"* · *"isn't the layout based on some template mentioned in TKB?"*
+
+```mermaid
+classDiagram
+    class FrameLayouts { <<NEW static, Terrain/FrameLayouts.cs>> RecordsOf(pieces) · RecordsOf(assets, template) · RecordsOf(tkb, assets, type) — once per template }
+    class BuildingRecords { <<existing, the ONE walker>> Of(world, group) }
+    class FramePieces { <<existing>> Local — the template in the vehicle's frame }
+    class PanelRecord { <<existing>> + Merged }
+    class WalkableRecord { <<existing>> + Merged }
+    class OpeningRecord { <<existing>> + DoorIndex (the live key frame/<id>/<index>) }
+    class TerrainBuildingExpander { <<existing>> reads "merged" (wall) · "floorMerged" (storey) · "roofMerged" (template) }
+    class TerrainWallPanel { <<existing>> + Merged }
+    class TerrainWalkable { <<existing>> DrawnByEntity (CE-4692) carries the floor / roof mark }
+    FrameLayouts ..> FramePieces
+    FrameLayouts ..> BuildingRecords
+    BuildingRecords ..> PanelRecord
+    BuildingRecords ..> WalkableRecord
+    TerrainBuildingExpander ..> TerrainWallPanel : Merged
+    TerrainBuildingExpander ..> TerrainWalkable : DrawnByEntity
+```
+*What the picture shows that prose hid: no second expansion and no new record type — the template's marks ride the existing pieces into the existing walker.*
+
+| rule | why |
+|---|---|
+| a pure FUNCTION of the type's template, nothing in HROT "sends" — the gateway calls it and publishes once per vehicle TYPE | 🔒 the user's correction; frames are rigid, so one result per template (cached) |
+| every piece included, each `Merged` when the vehicle's model draws it | the user's rule: the IG must know what NOT to render |
+| `lcm-well`: everything merged (its model — ui's kit — draws the well, deck and gunwales) · `c130-hold`: the hull walls and roof merged; the cargo floor, the flight deck and the stairs NOT (the model has no interior) | ④ of the note |
+| a door keeps its place on its panel, merged or not, with its `DoorIndex` ⇒ the live door is `frame/<vehicle network id>/<DoorIndex>` (§7.5a) | per vehicle only its door states and riders differ |
+| ⚠ the simulation ignores the mark (a merged wall blocks and is walked like any) | D-2 unchanged |
+| 📐 the expander's per-building walkable copy dropped `DrawnByEntity` — fixed (red-proved) | the floor mark would never have reached a record |
+| rail | `FrameReaderTests.CE11133_AMovingBuildingsLayout_…` (red-proved: the wall mark unread; the copy dropping the floor mark) |
+| ⏳ rule 1 (`Aboard` replicated) | CE-3611 C7, next |
 
 ### 7.9 A room in a room, a frame in a frame *(user, `2026-12-19`)*
 

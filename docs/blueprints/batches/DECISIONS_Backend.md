@@ -22,7 +22,7 @@ recorded, saved, REPLICATED component (`BuildingDamage.cs:74`, on the wire as `E
 **Lean: A** — B hides a second meaning in an index that already has one (the reconcile's `Building < 0` would delete frame damage on every terrain edit);
 C gives up the plan's ③. ⇒ CE-3609 slice 2 skipped until DECIDED; slice 1 (doors) stands on its own.
 
-✅ **DECIDED `2026-12-22` (user): A** — *"add a field naming the moving building"*: a `FrameId` on `BuildingDamage` (0 = the world), its IDL / translators, the world table skips frame records, a per-frame table reads them. Build slice 2.
+✅ **DECIDED `2026-12-22` (user): A** — *"add a field naming the moving building"*: a `FrameId` on `BuildingDamage` (0 = the world), its IDL / translators, the world table skips frame records, a per-frame table reads them. Build slice 2. ⭐ **BUILT `2026-12-22`** — the field on the component; on the WIRE the existing key `frame/<id>` carries it (no IDL change was needed).
 
 ## CE-3764 — the PART CAP for a ship (and a NAVAL body plan) · `2026-12-22` · ✅ **DECIDED `2026-12-22` by the user: A**
 
