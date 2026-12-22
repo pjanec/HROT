@@ -680,7 +680,19 @@ namespace Hrot.AI.Behaviors.Brains
                     ws.Moving = 2;
                     return NodeStatus.Running;
                 }
-                else { ws.Moving = 0; ws.Unreachable = 0; }   // blocked or taken over: issue it again
+                else if (FailedBlocked(world, self) && world.HasComponent<SimTransform>(self)
+                         && Vector3.Distance(world.GetComponentRO<SimTransform>(self).Position, ws.IssuedFrom) < StuckMetres)
+                {
+                    // ⭐⭐ CE-13017 (the trace, 2026-12-22) — BLOCKED and never moved: 📐 front-trench-exit — the march slot lay on the trench's floor, one man
+                    //   wide, with his squad-mates in their bays across it; the mover answered "blocked" every ~2 s and CE-2450's immediate re-send asked again
+                    //   for ever. Now it counts as CE-2523's give-up — wait, retry, and after UnreachableGiveUp the step fails (his squad posts him elsewhere).
+                    //   ⛔ Not a climb: tried first, it sent a man blocked on the floor under fire OUT over the lip (📐 front-trench-occupy (3) went red — a
+                    //   Rifleman upright in the enemy's sight at 81.5 s). A blocked man who MOVED keeps CE-2450's immediate re-send.
+                    if (++ws.Unreachable >= UnreachableGiveUp) { ws.Moving = 0; ws.Unreachable = 0; StopFiring(world, self, ref ws.Fire); return NodeStatus.Failure; }
+                    ws.Moving = 2;
+                    return NodeStatus.Running;
+                }
+                else { ws.Moving = 0; ws.Unreachable = 0; }   // blocked after moving, or taken over: issue it again
             }
             if (!LocomotionMoveTo.Issue(world, self, objective, p.Speed, p.ArrivalRadius, source: hunting ? MoveSource.Attack : LocomotionMoveTo.OrderSource(world, self),
                                         layerMask: (p.MayClimb != 0 && !hunting) || ws.ClimbOut != 0 ? ClimbMask : 0u)) return NodeStatus.Failure;   // ⭐ CE-13040 — into his fighting position · ⭐ CE-13017 — in or out, when only the climb reaches it
@@ -706,6 +718,15 @@ namespace Hrot.AI.Behaviors.Brains
             //   after a navmesh change) reads InProgress with a re-plan counted, in the same frame. 📐 pc-defend-house's fall-back: every new move
             //   failed unreachable and was re-planned, so this read "blocked" and the advance re-sent it EVERY TICK for 90 s
             return s.Result == NavigationResult.FailedUnreachable || (s.Result == NavigationResult.InProgress && s.ReplanCount > 0);
+        }
+
+        /// <summary>⭐ <c>CE-13017</c> — his current move failed BLOCKED (the mover's own verdict for THIS intent).</summary>
+        internal static bool FailedBlocked(EntityRepository world, Entity self)
+        {
+            if (!world.IsComponentTypeRegistered<NavigationStatus>() || !world.HasComponent<NavigationStatus>(self)
+                || !world.HasComponent<NavigationIntent>(self)) return false;
+            ref readonly var s = ref world.GetComponentRO<NavigationStatus>(self);
+            return s.IntentId == world.GetComponentRO<NavigationIntent>(self).IntentId && s.Result == NavigationResult.FailedBlocked;
         }
 
         /// <summary>⭐ <c>CE-2371</c> (AQ104 I) — a storey is this tall (m): a target this much above or below him is on another floor.</summary>
