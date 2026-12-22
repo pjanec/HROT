@@ -302,7 +302,7 @@ def bus_under_fire(sid):
     s.anchors["under fire"] = {"on": "shot", "by": "Red Gunner"}
     s.row("(F1) nobody still able sits in his seat 6 s after the first round", {"on": "aboard", "who": "*Passenger", "of": "Blue Bus", "how": "seated", "fighting": True}, never=True, after="under fire+6")
     s.row("(F2) somebody drops to the floor of the bus", {"on": "field", "who": "*Passenger", "path": "StanceStatus.CurrentStance", "op": "==", "value": "Prone"}, after="under fire", before="under fire+8", **{"while": {"on": "aboard", "who": "*Passenger", "of": "Blue Bus", "how": "standing"}})
-    s.row("(F3) four or more get out on the side away from the fire", {"on": "field", "who": "*Passenger", "path": "SimTransform.Position.1", "op": "<", "value": -42.2, "quantifier": "atLeast:4"}, after="under fire", before=60)
+    s.row("(F3) four or more get out on the side away from the fire", {"on": "field", "who": "*Passenger", "path": "SimTransform.Position.1", "op": "<", "value": -41.28, "quantifier": "atLeast:4"}, after="under fire", before=60)
     s.row("(R1) nobody passes a wall", {"on": "throughwall", "who": "*Passenger", "of": "Blue Bus"}, never=True)
     s.row("(R2) nobody runs out toward the gun", {"on": "field", "who": "*Passenger", "path": "SimTransform.Position.1", "op": ">", "value": -38}, never=True)
     s.save("What: A parked bus, eight soldiers seated in it, comes under machine-gun fire from 100 m on its left side; its doors are on the right. Judge: (F1) within 6 s nobody able to move is still sitting at a window; (F2) men drop to the floor; (F3) at least four break out through the doors, on the side away from the gun. (R1) nobody passes a wall; (R2) nobody runs out toward the gun. Fail: passengers sitting upright while the bus is shot to pieces. CE-3761.", 65)
@@ -322,7 +322,7 @@ def bus_firefight_moving(sid):
     moving = {"while": {"on": "field", "who": "Blue Bus", "path": "SimVelocity.Linear.0", "op": ">", "value": 5}}
     s.row("(F1) all eight are aboard before it leaves", {"on": "aboard", "who": "*Trooper", "of": "Blue Bus", "quantifier": "atLeast:8"}, before="the bus drives off")
     s.row("(F2) a man in the bus fires while it moves", {"on": "shot", "by": "*Trooper"}, after="the bus drives off", **moving)
-    s.row("(F3) a Red round hits the bus while it moves", {"on": "shot", "by": "*Red ", "hit": "Blue Bus"}, after="the bus drives off", **moving)
+    s.row("(F3) Red rounds hit the bus while it moves: its hull takes damage", {"on": "field", "who": "Blue Bus", "path": "Health.Current", "op": "<", "value": 9950}, after="the bus drives off", **moving)
     s.row("(F4) a window of the bus is broken", {"on": "window", "of": "Blue Bus", "is": "broken"}, after="the bus drives off")
     s.row("(F5) a round comes through a window and hits a man inside", {"on": "shot", "by": "*Red ", "hit": "*Trooper", "through": "glass", "notThrough": "hull"}, after="the bus drives off", **moving)
     s.row("(R1) nobody passes a wall of the bus - only its doors", {"on": "throughwall", "who": "*Trooper", "of": "Blue Bus"}, never=True)

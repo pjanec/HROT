@@ -432,7 +432,16 @@ namespace Fdp.Toolkit.Behavior.Tests
             Assert.Equal(OpeningState.Closed, Slot(v, 0).State);
             Assert.Equal(OpeningState.Closed, Slot(v, 1).State);
 
-            _w.GetComponentRW<SimVelocity>(v).Linear = default;
+            // ⭐ CE-3759 — a man rising from his seat or sitting down uses no door, driving or parked. 🔴 Red-proof: the layout's doors left in the seat rule ⇒ both open at 10 m/s
+            for (int parked = 0; parked < 2; parked++)
+            {
+                _w.GetComponentRW<SimVelocity>(v).Linear = parked == 1 ? default : new System.Numerics.Vector3(10f, 0f, 0f);
+                _w.GetComponentRW<PassengerBuffer>(v).Passengers[3] = aboard; Step();
+                _w.GetComponentRW<PassengerBuffer>(v).Passengers[3] = Entity.Null; Step();
+                Assert.Equal(OpeningState.Closed, Slot(v, 0).State);
+                Assert.Equal(OpeningState.Closed, Slot(v, 1).State);
+            }
+
             AskDoor(v, near, 0); Step();
             AskDoor(v, aboard, 1); Step();
             Assert.Equal(OpeningState.Opening, Slot(v, 0).State);

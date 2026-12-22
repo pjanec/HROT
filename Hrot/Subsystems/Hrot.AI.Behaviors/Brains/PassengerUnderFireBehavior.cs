@@ -17,7 +17,7 @@ namespace Hrot.AI.Behaviors.Brains
 {
     /// <summary>
     /// ⭐⭐ <c>CE-3761</c> (📄 docs/designs/naval/DESIGN_Fighting_Aboard.md §11e J) — <c>PassengerUnderFire</c>: a man riding in a vehicle's cabin (a bus) that is shot at does not sit it out at the window. He gets
-    /// up and DROPS TO THE FLOOR; while the vehicle drives he stays down; once it stands he breaks out through the door AWAY from the fire, the men nearest it first. Outside, his own reactions take over.
+    /// up and DROPS TO THE FLOOR; while the vehicle drives he stays down, or with a rifle fights from the windows; once it stands he breaks out through the door AWAY from the fire, the men nearest it first. Outside, his own reactions take over.
     /// <para>⭐ Parallel contract: reads his vehicle's senses, velocity and openings; writes his own channels and stance; doors and seats by event. No allocation.</para>
     /// </summary>
     public static class PassengerUnderFireBehavior
@@ -49,10 +49,19 @@ namespace Hrot.AI.Behaviors.Brains
         public static BTreeBuilder<Blackboard, BTreeContext> BuildTree()
             => new BTreeBuilder<Blackboard, BTreeContext>().Action(bb => bb.State, Run);
 
-        /// <summary>The SOP row's condition: in a cabin with doors, and he or the vehicle was hit or narrowly missed within <see cref="FreshSeconds"/>.</summary>
+        /// <summary>The SOP row's condition: in a cabin with doors, and he or the vehicle was hit or narrowly missed within <see cref="FreshSeconds"/> — and not on his feet with a rifle in a DRIVING one: he
+        /// cannot get out, so he fights from the windows (<c>FireFromSeat</c>, the row below).</summary>
         [SharedAiCondition]
         public static bool UnderFireInACabin(Entity self, EntityRepository world)
-            => CabinNodes.Inside(world, self) is var vehicle && !vehicle.IsNull && FiredAt(world, self, vehicle, FreshSeconds) && CabinNodes.HasDoors(world, vehicle, out _);
+            => CabinNodes.Inside(world, self) is var vehicle && !vehicle.IsNull && FiredAt(world, self, vehicle, FreshSeconds) && CabinNodes.HasDoors(world, vehicle, out _)
+               && !FightsFromTheWindow(world, self, vehicle);
+
+        private static bool Stands(EntityRepository world, Entity vehicle)
+            => !world.HasComponent<SimVelocity>(vehicle) || world.GetComponentRO<SimVelocity>(vehicle).Linear.Length() < CabinNodes.StandingMps;
+
+        private static bool FightsFromTheWindow(EntityRepository world, Entity self, Entity vehicle)
+            => !Stands(world, vehicle) && FireFromSeatBehavior.StandsAboard(self, world) && CoverFightConditions.MayFire(self, world) && Fdp.Toolkit.Combat.Armament.ArmedByStatus(world, self)
+               && world.HasComponent<ActorCapabilityState>(self) && (world.GetComponentRO<ActorCapabilityState>(self).Capabilities & ActorCapabilities.CanShoot) != 0;
 
         private static bool FiredAt(EntityRepository world, Entity self, Entity vehicle, float seconds)
             => RecentSensesOf.Within(world, self, SensorChange.Hit, seconds) || RecentSensesOf.Within(world, self, SensorChange.NearMiss, seconds)
@@ -71,6 +80,7 @@ namespace Hrot.AI.Behaviors.Brains
             if (ws.LastFire <= 0 || FiredAt(world, self, vehicle, 0.5f)) ws.LastFire = (SimInstant)now;
             if (world.HasComponent<IsEmbarkedTag>(self)) return CabinNodes.Leave(ref ws.Out, self, world, vehicle, cabin, default) == NodeStatus.Failure ? NodeStatus.Failure : NodeStatus.Running;   // up from the seat
             ws.Out.Started = 0;
+            if (FightsFromTheWindow(world, self, vehicle)) return NodeStatus.Success;   // up, and the bus drives on: to the windows
             if (ws.Down <= 0) ws.Down = (SimInstant)now;
             if (now - ws.LastFire >= QuietSeconds)
             {
@@ -79,7 +89,7 @@ namespace Hrot.AI.Behaviors.Brains
             }
             var local = world.GetComponentRO<Fdp.Toolkit.Terrain.Aboard>(self).Local;
             var fire = FireFrom(world, self, vehicle);
-            bool stands = !world.HasComponent<SimVelocity>(vehicle) || world.GetComponentRO<SimVelocity>(vehicle).Linear.Length() < CabinNodes.StandingMps;
+            bool stands = Stands(world, vehicle);
             bool mayGo = stands && VehicleCabins.NearestDoor(cabin, local, fire, out var door)
                          && now - ws.Down >= FloorSeconds + PerMetreSeconds * Vector2.Distance(new Vector2(local.X, local.Y), new Vector2(door.Inside.X, door.Inside.Y));
             if (!mayGo)

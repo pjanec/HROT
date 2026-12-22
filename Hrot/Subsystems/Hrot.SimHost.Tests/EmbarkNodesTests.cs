@@ -110,7 +110,14 @@ namespace Hrot.SimHost.Tests
                 Assert.Equal(StanceId.Prone, _w.GetComponent<StanceIntent>(man).TargetStance);
                 Assert.NotEqual(NavigationConstants.ActionIdMoveAboard, _w.GetComponent<LocomotionChannel>(man).ActiveAction);
             }
+            // the same man with a rifle, the bus still driving: not on the floor — the row is silent and the reaction ends, so FireFromSeat takes him to a window
+            _w.AddComponent(man, new WeaponState { Ammo = 30, MaxAmmo = 30 });
+            Assert.False(PassengerUnderFireBehavior.UnderFireInACabin(man, _w), "armed, on his feet, driving: he fights");
+            var again = ws;
+            Assert.Equal(NodeStatus.Success, PassengerUnderFireBehavior.Run(ref again, man, _w));
+
             _w.SetComponent(bus, new SimVelocity());   // it stops
+            Assert.True(PassengerUnderFireBehavior.UnderFireInACabin(man, _w), "it stands: out, rifle or not");
             At(20.5); Hit();
             Assert.Equal(NodeStatus.Running, PassengerUnderFireBehavior.Run(ref ws, man, _w));
             Assert.Equal(StanceId.Crouched, _w.GetComponent<StanceIntent>(man).TargetStance);

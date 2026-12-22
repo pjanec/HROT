@@ -196,6 +196,9 @@ namespace Hrot.AI.Behaviors.Brains
             unchecked { loco.ActionInstanceId++; }
         }
 
+        /// <summary>How far (m) past the arrival radius a man may be shoved from the place he reached before he walks to it again.</summary>
+        private const float ShovedM = 0.6f;
+
         /// <summary>
         /// ⭐⭐ <c>CE-16000</c> (📄 docs/designs/naval/DESIGN_Fighting_Aboard.md §11e B) — walk to <paramref name="local"/>, a place in the frame of the vehicle <paramref name="vehicleNetworkId"/>, which moves with
         /// it: ticked until it answers Success (there) or Failure (no way there, the vehicle gone). The walk to one place is issued once; another place issues a new one.
@@ -210,7 +213,10 @@ namespace Hrot.AI.Behaviors.Brains
             {
                 MoveAboardParams issued;
                 fixed (byte* src = now.Params) issued = *(MoveAboardParams*)src;
-                if (issued.VehicleNetworkId == vehicleNetworkId && issued.Local == local) return now.Status;
+                // the same place: how that walk goes — unless he arrived and was shoved off it since (📌 bus-under-fire: three men stood 1.5 m from the door they had once reached, "arrived"): then he walks again
+                bool shoved = now.Status == NodeStatus.Success && world.HasComponent<Fdp.Toolkit.Terrain.Aboard>(self)
+                              && Vector3.Distance(world.GetComponentRO<Fdp.Toolkit.Terrain.Aboard>(self).Local, local) > arrivalRadius + ShovedM;
+                if (issued.VehicleNetworkId == vehicleNetworkId && issued.Local == local && !shoved) return now.Status;
             }
             ref var channel = ref world.GetComponentRW<LocomotionChannel>(self);
             channel.BehaviorInstanceId = owner;
