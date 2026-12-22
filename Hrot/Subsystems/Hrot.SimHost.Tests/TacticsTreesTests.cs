@@ -2091,6 +2091,53 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-13017</c> (VT-4) — a man IN A FIGHTING POSITION whose move fails unreachable (no way along the trench's floor) climbs out: the
+        /// move is sent again AT ONCE with the climb modifier. Its first try never carries it (a way along the floor is kept — front-trench-move);
+        /// a man NOT in a hole still waits (CE-2523). 🔴 Red-proof: the climb-out branch dropped ⇒ he waits, no climb modifier.
+        /// </summary>
+        [Fact]
+        public unsafe void CE13017_AManInAFightingPosition_WithNoWayAlongTheTrench_ClimbsOut_AtOnce()
+        {
+            var w = new World();
+            w.Arm();
+            w.Repo.AddComponent(w.Unit, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+            if (!w.Repo.IsComponentTypeRegistered<NavigationIntent>()) w.Repo.RegisterComponent<NavigationIntent>();
+            if (!w.Repo.IsComponentTypeRegistered<NavigationStatus>()) w.Repo.RegisterComponent<NavigationStatus>();
+            if (!w.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.FightingPositionOccupant>()) w.Repo.RegisterComponent<Fdp.Toolkit.Terrain.FightingPositionOccupant>();
+            w.Repo.AddComponent(w.Unit, new NavigationIntent { IntentId = 7 });
+            w.Repo.AddComponent(w.Unit, new NavigationStatus { IntentId = 7, Result = NavigationResult.InProgress });
+            var p = new AdvanceParams { Objective = new Vector3(30f, 0, 8f), Speed = 2f, ArrivalRadius = 1f };
+            uint Sent() => w.Repo.GetComponentRO<LocomotionChannel>(w.Unit).ActionInstanceId;
+            uint Mask() { var ch = w.Repo.GetComponentRO<LocomotionChannel>(w.Unit); return ((MoveToParams*)ch.Params)->LayerMask; }
+            void Unreachable()
+            {
+                w.Repo.GetComponentRW<NavigationStatus>(w.Unit).Result = NavigationResult.FailedUnreachable;
+                w.Repo.GetComponentRW<LocomotionChannel>(w.Unit).Status = Fbt.NodeStatus.Failure;
+            }
+
+            w.Repo.AddComponent(w.Unit, new Fdp.Toolkit.Terrain.FightingPositionOccupant { At = Vector3.Zero, LipFacing = Vector2.UnitY, Depth = 1.5f });
+            var ws = new AdvanceState();
+            Assert.Equal(Fbt.NodeStatus.Running, PostureNodes.AdvanceAndAttack(ref p, ref ws, w.Unit, w.Repo));
+            Assert.Equal(0u, Mask() & Fdp.Toolkit.Navigation.NavLayerSelection.ClimbModifier);        // the first try keeps to the floor
+            uint before = Sent();
+            Unreachable();
+            Assert.Equal(Fbt.NodeStatus.Running, PostureNodes.AdvanceAndAttack(ref p, ref ws, w.Unit, w.Repo));
+            Assert.NotEqual(before, Sent());                                                         // at once — no CE-2523 wait
+            Assert.NotEqual(0u, Mask() & Fdp.Toolkit.Navigation.NavLayerSelection.ClimbModifier);     // and over the edge
+
+            // not in a hole: CE-2523 as before — he waits, and never climbs
+            w.Repo.RemoveComponent<Fdp.Toolkit.Terrain.FightingPositionOccupant>(w.Unit);
+            w.Repo.GetComponentRW<NavigationStatus>(w.Unit).Result = NavigationResult.InProgress;
+            var ws2 = new AdvanceState();
+            PostureNodes.AdvanceAndAttack(ref p, ref ws2, w.Unit, w.Repo);
+            uint b2 = Sent();
+            Unreachable();
+            Assert.Equal(Fbt.NodeStatus.Running, PostureNodes.AdvanceAndAttack(ref p, ref ws2, w.Unit, w.Repo));
+            Assert.Equal(b2, Sent());
+            Assert.Equal(0u, Mask() & Fdp.Toolkit.Navigation.NavLayerSelection.ClimbModifier);
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-2527</c> (CE-4868) — an unreachable failure the navigation layer RE-PLANS in the same frame (CE-4674: the status reads InProgress
         /// with a re-plan counted) is still unreachable: the advance waits, it does not re-send on the next tick. 📐 pc-defend-house's fall-back: three
         /// Red men re-sent one move every tick for 90 s, standing still. 🔴 Red-proof: the re-planned reading removed ⇒ re-sent at once.

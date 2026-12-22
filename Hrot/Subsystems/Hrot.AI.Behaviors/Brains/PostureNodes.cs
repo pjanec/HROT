@@ -223,6 +223,9 @@ namespace Hrot.AI.Behaviors.Brains
         public byte Moving;
         /// <summary>⭐ <c>CE-2523</c> — the unreachable failures in a row for this objective (in the padding after <see cref="Moving"/>: the size is unchanged).</summary>
         public byte Unreachable;
+        /// <summary>⭐ <c>CE-13017</c> — 1 = this advance CLIMBS OUT: he stood in a fighting position and no way along the earthwork's floor reached the
+        /// objective, so the move carries the climb modifier (in the padding after <see cref="Unreachable"/>: the size is unchanged).</summary>
+        public byte ClimbOut;
         /// <summary>What the weapon is aimed at while advancing.</summary>
         public EngageState Fire;
         /// <summary>⭐ <c>CE-3170</c> — where the move was issued to (a hunted target that moves further re-issues it).</summary>
@@ -658,6 +661,16 @@ namespace Hrot.AI.Behaviors.Brains
                 }
                 else if (status == NodeStatus.Success) { ws.Unreachable = 0; StopFiring(world, self, ref ws.Fire); return NodeStatus.Success; }
                 else if (status == NodeStatus.Running) return NodeStatus.Running;
+                else if (FailedUnreachable(world, self) && ws.ClimbOut == 0 && PeekAndFireNodes.InAHole(world, self))
+                {
+                    // ⭐⭐ CE-13017 (VT-4: the order opens the climb) — no way there along the trench's floor: he CLIMBS OUT, at once. ⛔ Never the
+                    //   first try — a move that has a way along the floor keeps to it (front-trench-move: he walks the boards to the trench's far end,
+                    //   never over the top); only the move that cannot be made inside the earthwork leaves it. 📐 front-trench-exit: the squad's
+                    //   move north out of its bays failed unreachable for every man and nobody left the trench
+                    ws.ClimbOut = 1;
+                    ws.Unreachable = 0;
+                    ws.Moving = 0;
+                }
                 else if (FailedUnreachable(world, self))   // ⭐ CE-2523
                 {
                     if (++ws.Unreachable >= UnreachableGiveUp) { ws.Moving = 0; ws.Unreachable = 0; StopFiring(world, self, ref ws.Fire); return NodeStatus.Failure; }
@@ -667,7 +680,7 @@ namespace Hrot.AI.Behaviors.Brains
                 else { ws.Moving = 0; ws.Unreachable = 0; }   // blocked or taken over: issue it again
             }
             if (!LocomotionMoveTo.Issue(world, self, objective, p.Speed, p.ArrivalRadius, source: hunting ? MoveSource.Attack : LocomotionMoveTo.OrderSource(world, self),
-                                        layerMask: p.MayClimb != 0 && !hunting ? ClimbMask : 0u)) return NodeStatus.Failure;   // ⭐ CE-13040 — into his fighting position
+                                        layerMask: (p.MayClimb != 0 && !hunting) || ws.ClimbOut != 0 ? ClimbMask : 0u)) return NodeStatus.Failure;   // ⭐ CE-13040 — into his fighting position · ⭐ CE-13017 — out of it
             ws.Moving = 1;
             ws.IssuedTo = objective;
             ws.IssuedAt = (SimInstant)(world.HasSingleton<GlobalTime>() ? world.GetSingleton<GlobalTime>().TotalTime : 0d);

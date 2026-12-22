@@ -544,6 +544,7 @@ namespace Hrot.AI.Behaviors.Brains
         {
             Objective = p.Position, Shape = SquadMarchManeuver.ShapeWedge, Spacing = MarchSpacingMetres,
             Speed = p.Speed > 0f ? p.Speed : 1.5f, ArrivalRadius = ArrivedMetres * 0.5f, MaxLagMetres = 10f,
+            NearEnoughMetres = MathF.Max(p.SearchRadius, ArrivedMetres),   // ⭐ CE-13017 — stuck inside its own area = there (the area is what it defends)
         };
 
         public unsafe MemberOrder OrderFor(ref SquadDefendParams p, ref SquadPlayState ws, in SquadPlayContext ctx, int member, byte element, Vector3 at)
