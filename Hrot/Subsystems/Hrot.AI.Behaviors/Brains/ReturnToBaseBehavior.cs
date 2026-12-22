@@ -176,7 +176,8 @@ namespace Hrot.AI.Behaviors.Brains
             if (AirHolds.OnTheGround(world, self)) return NodeStatus.Running;
             if (!AirfieldUse.IsPlane(world, self))
             {
-                if (now - (double)ws.Since <= AirfieldUse.ClaimSeconds && Yields(world, self, now)) {   // a tie is only possible at the choice ws.Stage = 0; ws.Since = (SimInstant)now; return NodeStatus.Running; }
+                // a tie is only possible at the choice
+                if (now - (double)ws.Since <= AirfieldUse.ClaimSeconds && Yields(world, self, now)) { ws.Stage = 0; ws.Since = (SimInstant)now; return NodeStatus.Running; }
                 if (world.IsComponentTypeRegistered<CoverClaim>() && world.HasComponent<CoverClaim>(self)) HoldSpot(world, self, world.GetComponentRO<CoverClaim>(self).Hide, now);
                 return NodeStatus.Running;
             }
