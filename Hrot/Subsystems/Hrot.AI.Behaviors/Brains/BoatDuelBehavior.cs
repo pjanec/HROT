@@ -32,6 +32,8 @@ namespace Hrot.AI.Behaviors.Brains
         public const float StoppedMps = 1f, StoppedSeconds = 15f, FinishM = 300f;
         /// <summary>The jink: the course changes by this much (degrees) and the speed to this share of full, for this long (s) at a time.</summary>
         public const float JinkMinDeg = 15f, JinkMaxDeg = 30f, JinkMinS = 20f, JinkMaxS = 40f, JinkMinSpeed = 0.65f;
+        /// <summary>An enemy boat this far (m) below the water I float on has gone down.</summary>
+        public const float SunkM = 3f;
         /// <summary>How far ahead (m) each leg is ordered, how often (s) the course is looked at, and the change (degrees) that is worth a new leg.</summary>
         public const float LegM = 200f, LookSeconds = 1.5f, WorthDeg = 8f;
 
@@ -81,7 +83,7 @@ namespace Hrot.AI.Behaviors.Brains
         public static NodeStatus Run(ref BoatDuelParams p, ref BoatDuelState ws, Entity self, EntityRepository world)
         {
             if (!world.HasComponent<SimTransform>(self) || !world.HasComponent<LocomotionChannel>(self)) return NodeStatus.Failure;
-            if (p.Target.IsNull || !world.IsAlive(p.Target) || !world.HasComponent<SimTransform>(p.Target) || HealthShare(world, p.Target) <= 0f)
+            if (p.Target.IsNull || !world.IsAlive(p.Target) || !world.HasComponent<SimTransform>(p.Target) || HealthShare(world, p.Target) <= 0f || Sunk(world, self, p.Target))
             {
                 LocomotionMoveTo.Stop(world, self);
                 return ws.Started != 0 ? NodeStatus.Success : NodeStatus.Failure;
@@ -172,6 +174,10 @@ namespace Hrot.AI.Behaviors.Brains
             }
             return any;
         }
+
+        /// <summary>He has gone down: well below the water I float on.</summary>
+        private static bool Sunk(EntityRepository world, Entity self, Entity him)
+            => world.GetComponentRO<SimTransform>(him).Position.Z < world.GetComponentRO<SimTransform>(self).Position.Z - SunkM;
 
         private static float HealthShare(EntityRepository world, Entity e)
         {

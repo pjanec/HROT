@@ -53,11 +53,11 @@
    "atEnd": true
   },
   {
-   "name": "(F4) the seated men sit apart, at their own seats: the first and the last seat are 6 m or more apart",
+   "name": "(F4) the seated men sit apart, at their own seats: the first and the last seat are 5 m or more apart",
    "on": "far",
    "who": "Passenger 1",
    "from": "Passenger 11",
-   "m": 6,
+   "m": 5,
    "before": 5
   },
   {

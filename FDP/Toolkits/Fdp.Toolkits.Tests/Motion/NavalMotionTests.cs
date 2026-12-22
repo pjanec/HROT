@@ -215,6 +215,24 @@ namespace Fdp.Toolkit.Tests.Motion
             Assert.InRange(_w.GetComponentRO<SimTransform>(sound).Position.Z, 1.95f, 2.05f);
         }
     
+        /// <summary>⭐⭐ <c>CE-16004</c> (Water_And_Boats §9f: "its TOP speed falls by (1 − Flooding)") — a boat with a little water in it still makes nearly its top speed, a half-full one about half of it, a
+        /// full one lies still. 🔴 Red-proof: the flooding multiplied onto the fed-back speed (as it was) ⇒ 5 % of water leaves 0.7 m/s of 12.</summary>
+        [Theory]
+        [InlineData(0.05f, 10.5f, 11.5f)]
+        [InlineData(0.5f, 5f, 6.1f)]
+        [InlineData(1f, 0f, 0.05f)]
+        public void CE16004_AFloodedBoat_LosesItsTopSpeedByItsShareOfWater_NotNearlyAllOfIt(float flooding, float min, float max)
+        {
+            _w.RegisterComponent<HullFlooding>();
+            _w.RegisterComponent<Fdp.Toolkit.Combat.Components.Health>();
+            var boat = Boat(new Vector3(30f, 200f, 2f));
+            _w.AddComponent(boat, new HullFlooding { Flooding = flooding });
+            _w.AddComponent(boat, new Fdp.Toolkit.Combat.Components.Health { Current = 1000f, Max = 1000f });   // the hole is stopped: the water stays as it is
+            Order(boat, new Vector3(380f, 200f, 2f));
+            for (int i = 0; i < (int)(12f / Dt); i++) Tick();
+            Assert.InRange(_w.GetComponentRO<SimVelocity>(boat).Linear.Length(), min, max);
+        }
+
         // ── CE-13129 / CE-13130 / CE-13107 — boats find their way (DESIGN_Water_And_Boats §9g) ─────────────────────────────────────────────
 
         /// <summary>An L of water 2 m deep (level 2, the ground at 0): a 60 m reach east along y 0…60, then north along x 340…400 to y 400 (land beyond);
