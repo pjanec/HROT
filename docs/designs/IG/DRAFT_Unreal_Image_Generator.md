@@ -800,6 +800,13 @@ under its footprint's lowest ground up to the underside; the stations are in `br
 (most Vltavanů 6, clearances 5.9–18.9 m). ⚠ **HROT has no pier** (`DESIGN_Terrain_OSM_Bridges.md`: a deck is a walkable with nothing under it) ⇒ a pier
 is no obstacle there — a man or a boat may pass through one; a real obstacle is the terrain lane's to add (the same stations, written to
 `world.geojson`), and the client would then draw HROT's piers instead of its own.
+
+⭐ **Roads ON the decks, not under them** *(user, `2026-12-22`: brown bands "under the bridge" and "across the water without being rendered as a
+bridge")*: 📐 the road ribbons (`hrot-ig-export roads`) laid EVERY vertex on our ground, so a bridged lane (on its deck in HROT's net, D-7 — 211–220 m
+on most Vltavanů) was drawn on the river bed (199.5 m in the 17-Dec level, the water's level then; 193–195 m on today's carved bed); and the ground's
+painted road mask (`terrain-to-unreal.py` → `terrain_look.sumo_lanes`) painted the same lanes onto the banks under the deck. ⭐ Fixed: the ribbons keep
+the net's own height where it stands > 0.5 m over the ground (`RoadsVerb.DeckRise`), and the mask drops those lane points (`on_deck`, `DECK_RISE`);
+`hrot_add_roads.py` re-lays a level's ribbons keeping their materials and re-imports the mask (`roadsMask`).
 All ten levels rebuilt this way. ⚠ basic-desert (`of-squad-meets-fire-team`): HROT's `HeightPatch` there is still on **10 m posts** (its stored
 grid), so its foxholes arrive 0.06 m deep / flat — HROT's data, drawn as sent; HROT's CE-11123 (every terrain at 1 m) fixes it at the source.
 Frame time there: 17.0 / 16.9 ms mean (ground / 60 m up), ~59 fps both — capped, so no loss shown, not headroom.
