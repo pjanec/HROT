@@ -159,7 +159,7 @@ public class OverpassTests
         string q = OverpassSource.BuildQuery(new GeoBox(49.020629, 14.995883, 49.025145, 15.004117));
         Assert.Contains("[out:xml]", q);
         Assert.Contains("[bbox:49.020629,14.995883,49.025145,15.004117]", q);
-        foreach (var key in new[] { "highway", "railway", "building", "building:part", "entrance", "landuse", "natural", "barrier", "waterway" })
+        foreach (var key in new[] { "highway", "railway", "building", "building:part", "entrance", "landuse", "natural", "barrier", "waterway", "aeroway" })
             Assert.Contains($"nwr[\"{key}\"];", q);
         Assert.Contains("out meta;\n>;\nout meta qt;", q);   // E-1: the same file serves netconvert
     }

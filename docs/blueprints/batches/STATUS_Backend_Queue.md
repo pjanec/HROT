@@ -133,3 +133,10 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 
 ## 5. Gates (rule 8)
 (per row, in §2)
+
+### `2026-12-22` evening — where the queue stands
+- ✅ CE-3785 (paths aboard; the LCM opts in), CE-3792 (the side step), CE-3788 / CE-11115 (vehicles hit as drawn), CE-12040 → CE-12042 (the C-130 fitted to unreal-ig's model), CE-3609 s2, CE-3751, CE-3752, CE-3790, CE-3791, CE-13062, CE-13108, CE-13116, CE-13118.
+- ⏳ with the Sonnet worker: CE-12042's hinge / floor correction (unreal-ig 648f00468d); CE-12043 the paratrooper's ram-air default.
+- ➡ moved to the ship lane by the user: CE-3756…3759 (the bus); the seat limit stays 12 (DECIDED, user: "we will not raise the bus seat limit").
+- ⏭ next: CE-3622 E4 — mostly in place (CE-16000's walk onto a vehicle + the C-130's shaped ramp); what is missing is its PROOF: a scenario of an AI squad ordered into a parked C-130 walking up the lowered ramp into the hold. Then CE-3623 E5 (nesting depth 4, the refusal message), CE-3624 E6 (a ship on a path track).
+

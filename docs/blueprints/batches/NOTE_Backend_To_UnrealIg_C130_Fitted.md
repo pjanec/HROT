@@ -1,7 +1,9 @@
 <!--STATUS
-state: LIVE
+state: SUPERSEDED
 updated: 2026-12-22
-current-answer: whole file
+current-answer: NOTE_Backend_To_UnrealIg_C130_New_Model_Fitted.md
+superseded-by: NOTE_Backend_To_UnrealIg_C130_New_Model_Fitted.md
+stale-below: every number (CE-12040's, the dropped model)
 related-designs:
   - NOTE_UnrealIg_To_Backend_C130_Match_Our_Model.md — the ask this answers
   - NOTE_Backend_To_UnrealIg_And_Ui_C130_Ramp.md — the ramp itself (CE-3785); its hinge numbers are superseded here
@@ -21,6 +23,7 @@ gravity, 4.4 m above the ground parked.
 | flight deck floor | z +0.1 · x +7.2 … +11.0 |
 | stair | x +1.8 → +7.2 at y −0.9, 0.9 wide (~32°) |
 | hull walls (merged) | y ±1.6 · x −9.0 … +11.0 |
+| rear lintel (merged) | x −9.0, z −0.25 … +0.1 above the ramp doorway (3.0 m wide, open below) — closes the slot over the closed ramp; you draw nothing |
 
 **The one decision:** the CLOSED ramp is a vertical barrier at the hinge in the simulation (nobody passes, rounds meet steel). Your drawing of
 it lying along the belly is yours — sim and drawing agree from the moment it opens past your belly angle; open, both rest on the ground.

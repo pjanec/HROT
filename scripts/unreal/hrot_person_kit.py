@@ -51,6 +51,11 @@ ROLES = {
     "Cross.RimCrouch": "RTG_Rim_To_Crouch.*",
     # U-43: swimming (HROT DESIGN_Water_And_Boats §5 - not on the wire yet): moving, and treading water in place
     "Swim.Move": "RTG_Swimming.*", "Swim.Tread": "RTG_Treading_Water.*",
+    # U-49 (DD-047; the user's Mixamo clips 2026-12-22, "hanging-parachuting and hanging-rope animation"): under a canopy (hands up on the risers),
+    # sliding down a fast rope; the ejected pilot SITS - one held frame of Sitting Idle ("he does not steer his parachute")
+    "Descent.Hang": "RTG_Hanging-parachute.*",
+    # the free-fall ARCH (user 2026-12-22: "the same animation as for the dead soldier who is laying on the ground face down"): the prone death, held lying
+    "Descent.Arch": "RTG_Prone_Death.*", "Descent.Rope": "RTG_Hanging-rope.*", "Descent.Seated": "RTG_Sitting-Idle.*",
 }
 
 

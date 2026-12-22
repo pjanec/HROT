@@ -1,5 +1,5 @@
 {
-  "$doc": "docs/DESIGN_Scenario_Regression.md §3 — CE-4035 G-1: a damaged jet is shot down and its pilot ejects by himself. From the header's Judge (1) only: the air defence fires at the A-10 and hits it. The pilot (type 206) is spawned unnamed, so (2) exactly one pilot, (3) the canopy and (4) he stays down cannot be addressed by a check.",
+  "$doc": "docs/DESIGN_Scenario_Regression.md §3 — CE-4035 G-1, CE-13151: a damaged jet is shot down and its pilot ejects by himself. The pilot is born nameless during the run, so the rows find him by type (type:206). The header's Judge (1)-(4) are all rows.",
   "runFor": 60,
   "golden": {
     "every": 10
@@ -17,6 +17,93 @@
       "path": "Health.Current",
       "op": "<",
       "value": 330
+    },
+    {
+      "name": "R nobody leaves the aircraft before it is hit",
+      "never": {
+        "on": "exists",
+        "who": "type:206"
+      },
+      "before": "hit"
+    },
+    {
+      "name": "F the pilot leaves it, with no order given",
+      "on": "exists",
+      "who": "type:206",
+      "after": "hit"
+    },
+    {
+      "name": "F the aircraft crashes",
+      "on": "field",
+      "who": "A-10",
+      "path": "SimTransform.Position.2",
+      "op": "<",
+      "value": 20,
+      "after": "hit"
+    },
+    {
+      "name": "R never two pilots from one aircraft",
+      "never": {
+        "on": "exists",
+        "who": "type:206",
+        "quantifier": "atLeast:2"
+      }
+    },
+    {
+      "name": "R his canopy is open within 4.5 s of leaving the aircraft",
+      "on": "field",
+      "who": "type:206",
+      "path": "Descent.Phase",
+      "op": "==",
+      "value": "Canopy",
+      "before": "pilotOut+4.5"
+    },
+    {
+      "name": "R he is never killed",
+      "never": {
+        "on": "field",
+        "who": "type:206",
+        "path": "Health.Current",
+        "op": "<=",
+        "value": 0
+      }
+    },
+    {
+      "name": "F he lands alive under it",
+      "on": "field",
+      "who": "type:206",
+      "path": "Descent.Phase",
+      "op": "==",
+      "value": "Landed",
+      "also": [
+        {
+          "path": "Health.Current",
+          "op": ">",
+          "value": 0
+        },
+        {
+          "path": "SimTransform.Position.2",
+          "op": "<",
+          "value": 3
+        }
+      ],
+      "after": "pilotOut"
     }
-  ]
+  ],
+  "anchors": {
+    "hit": {
+      "on": "field",
+      "who": "A-10",
+      "path": "Health.Current",
+      "op": "<",
+      "value": 330
+    },
+    "pilotOut": {
+      "on": "field",
+      "who": "type:206",
+      "path": "Health.Current",
+      "op": ">",
+      "value": 0
+    }
+  }
 }

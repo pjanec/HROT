@@ -1,0 +1,233 @@
+{
+  "$doc": "DESIGN_Airfields_And_Runways \u00a715 S8; written FIRST (R-4277) - red until CE-13141, CE-13142 and CE-13143",
+  "runFor": 1500,
+  "golden": false,
+  "anchors": {
+    "lifted": {
+      "on": "field",
+      "who": "A-10",
+      "path": "RunwayLog.LiftOffs",
+      "op": ">=",
+      "value": 1
+    },
+    "home": {
+      "on": "field",
+      "who": "A-10",
+      "path": "RunwayLog.Touchdowns",
+      "op": ">=",
+      "value": 1
+    },
+    "secondShell": {
+      "on": "shot",
+      "by": "*Second Mortar"
+    }
+  },
+  "expect": [
+    {
+      "name": "F the first request launches it",
+      "on": "field",
+      "who": "A-10",
+      "path": "RunwayLog.LiftOffs",
+      "op": ">=",
+      "value": 1,
+      "before": 150
+    },
+    {
+      "name": "F it bombs the first mortar",
+      "on": "blast",
+      "by": "A-10",
+      "where": {
+        "burst.0": [
+          ">",
+          5980
+        ],
+        "burst.1": [
+          ">",
+          1595
+        ]
+      },
+      "after": "lifted",
+      "before": 500
+    },
+    {
+      "name": "F it comes home: a touchdown on its own runway",
+      "on": "field",
+      "who": "A-10",
+      "path": "RunwayLog.Touchdowns",
+      "op": ">=",
+      "value": 1,
+      "also": [
+        {
+          "path": "RunwayLog.TouchdownPoint.0",
+          "op": ">=",
+          "value": 2400
+        },
+        {
+          "path": "RunwayLog.TouchdownPoint.0",
+          "op": "<=",
+          "value": 4400
+        }
+      ],
+      "after": "lifted"
+    },
+    {
+      "name": "F the second mortar does open fire",
+      "on": "shot",
+      "by": "*Second Mortar",
+      "after": 110,
+      "before": 240
+    },
+    {
+      "name": "R it is not sent again before its turnaround is over",
+      "never": {
+        "on": "field",
+        "who": "A-10",
+        "path": "RunwayLog.LiftOffs",
+        "op": ">=",
+        "value": 2
+      },
+      "before": "home+600"
+    },
+    {
+      "name": "F the second request is answered after the turnaround",
+      "on": "field",
+      "who": "A-10",
+      "path": "RunwayLog.LiftOffs",
+      "op": ">=",
+      "value": 2,
+      "after": "home+600"
+    },
+    {
+      "name": "R the A-10 is never lost",
+      "never": {
+        "on": "field",
+        "who": "A-10",
+        "path": "Health.Current",
+        "op": "<=",
+        "value": 0
+      }
+    },
+    {
+      "name": "R never fast on the ground north of the strip (eastbound)",
+      "never": {
+        "on": "field",
+        "who": "A-10",
+        "path": "SimVelocity.Linear.0",
+        "op": ">",
+        "value": 12.0,
+        "also": [
+          {
+            "path": "FlightState.Airborne",
+            "op": "==",
+            "value": 0
+          },
+          {
+            "path": "SimTransform.Position.1",
+            "op": ">",
+            "value": 1122.5
+          }
+        ]
+      }
+    },
+    {
+      "name": "R never fast on the ground north of the strip (westbound)",
+      "never": {
+        "on": "field",
+        "who": "A-10",
+        "path": "SimVelocity.Linear.0",
+        "op": "<",
+        "value": -12.0,
+        "also": [
+          {
+            "path": "FlightState.Airborne",
+            "op": "==",
+            "value": 0
+          },
+          {
+            "path": "SimTransform.Position.1",
+            "op": ">",
+            "value": 1122.5
+          }
+        ]
+      }
+    },
+    {
+      "name": "R never fast on the ground south of the strip (eastbound)",
+      "never": {
+        "on": "field",
+        "who": "A-10",
+        "path": "SimVelocity.Linear.0",
+        "op": ">",
+        "value": 12.0,
+        "also": [
+          {
+            "path": "FlightState.Airborne",
+            "op": "==",
+            "value": 0
+          },
+          {
+            "path": "SimTransform.Position.1",
+            "op": "<",
+            "value": 1077.5
+          }
+        ]
+      }
+    },
+    {
+      "name": "R never fast on the ground south of the strip (westbound)",
+      "never": {
+        "on": "field",
+        "who": "A-10",
+        "path": "SimVelocity.Linear.0",
+        "op": "<",
+        "value": -12.0,
+        "also": [
+          {
+            "path": "FlightState.Airborne",
+            "op": "==",
+            "value": 0
+          },
+          {
+            "path": "SimTransform.Position.1",
+            "op": "<",
+            "value": 1077.5
+          }
+        ]
+      }
+    },
+    {
+      "name": "R never on the ground past the east threshold",
+      "never": {
+        "on": "field",
+        "who": "A-10",
+        "path": "FlightState.Airborne",
+        "op": "==",
+        "value": 0,
+        "also": [
+          {
+            "path": "SimTransform.Position.0",
+            "op": ">",
+            "value": 4400
+          }
+        ]
+      }
+    },
+    {
+      "name": "R never on the ground past the west threshold",
+      "never": {
+        "on": "field",
+        "who": "A-10",
+        "path": "FlightState.Airborne",
+        "op": "==",
+        "value": 0,
+        "also": [
+          {
+            "path": "SimTransform.Position.0",
+            "op": "<",
+            "value": 2395
+          }
+        ]
+      }
+    }
+  ]
+}

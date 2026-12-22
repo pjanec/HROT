@@ -368,6 +368,12 @@ private:
 		uint8 SeatIndex = 255, RidingSeat = 255;
 		// U-49 (DD-046): a man STANDING in a moving building (PersonState.AboardVehicleId / AboardLocal / AboardYaw) - drawn at the vehicle's pose x Local
 		FString Layout;                                  // U-49: VehicleLook.Layout ("" = none)
+		double DescentPhaseStart = 0;                    // U-49 (DD-047): sim s the phase began
+		TWeakObjectPtr<UStaticMeshComponent> CanopyComp, FallenComp, SeatComp;
+		uint8 CanopyShown = 255;                         // the canopy kind its components were made for
+		bool bRopesOut = false; float RopeLength = 0;   // a helicopter's fast ropes (VehicleLook)
+		TArray<FVector3d> RopeAnchors;                  // vehicle frame, m
+		TArray<TWeakObjectPtr<UStaticMeshComponent>> RopeComps, CoilComps;
 		TWeakObjectPtr<UProceduralMeshComponent> LayoutMesh; int32 LayoutBuilt = -1;
 		int32 AboardVehicleId = 0;
 		FVector3d AboardLocal = FVector3d::ZeroVector;   // contract m, the vehicle's frame (x forward, y left, z up from its origin)
@@ -650,6 +656,10 @@ private:
 	/** U-49 (DD-046 ①②): each vehicle's LAYOUT (VehicleLook.Layout = a BuildingPanels key `<terrain>/frame/<template>`) drawn UNDER its actor -
 	 *  only the pieces NOT merged (the model draws the rest): the C-130's cargo floor, stair and flight deck; rebuilt when its panels change */
 	void TickLayouts();
+	/** U-49 (DD-047): the airborne look - a man's canopy (opening / collapse by HROT's formulas, his body frame), the fallen sheet, the ejection
+	 *  seat; a helicopter's fast ropes (vehicle pose x anchor straight down to the surface, at most RopeLength, the spare coiled at the foot) */
+	void TickDescent(double Real);
+	UStaticMeshComponent* DescentPart(AActor* Owner, TWeakObjectPtr<UStaticMeshComponent>& Slot, const TCHAR* Mesh, bool bAbsolute);
 	int32 LayoutVersion = 0;
 	void OnGroundDamage(const FHrotDpsSample& S);   // U-21 (craters)
 	void OnFelledTrees(const FHrotDpsSample& S);   // CE-11110

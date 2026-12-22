@@ -50,10 +50,10 @@ public sealed class FrameInteriorTests
         Assert.NotEmpty(t);
         Assert.DoesNotContain(g, x => x.Kind == TerrainTriangleKind.Wall);
         var tris = Triangles(v, t).ToList();
-        Assert.Contains(tris, x => Flat(x, -3.25f));                                          // the cargo floor
-        Assert.Contains(tris, x => Flat(x, 0.1f));                                            // the flight deck
+        Assert.Contains(tris, x => Flat(x, -1.65f));                                          // the cargo floor
+        Assert.Contains(tris, x => Flat(x, -0.55f));                                          // the flight-deck platform
         Assert.Contains(tris, x => MathF.Abs(x.A.Z - x.B.Z) > 0.5f || MathF.Abs(x.A.Z - x.C.Z) > 0.5f);   // the stair's ramp
-        Assert.DoesNotContain(tris, x => x.A.Z > 0.2f || x.B.Z > 0.2f || x.C.Z > 0.2f);       // no roof (2.6 m)
+        Assert.DoesNotContain(tris, x => x.A.Z > -0.4f || x.B.Z > -0.4f || x.C.Z > -0.4f);    // no roof (1.55 m)
 
         static bool Flat((Vector3 A, Vector3 B, Vector3 C) x, float z)
             => MathF.Abs(x.A.Z - z) < 0.01f && MathF.Abs(x.B.Z - z) < 0.01f && MathF.Abs(x.C.Z - z) < 0.01f;
@@ -158,22 +158,25 @@ public sealed class FrameInteriorTests
     }
 
     /// <summary>
-    /// ③ Two C-130s and a landing craft: one shared mesh per template, the craft draws nothing, each C-130 draws its interior and its ramp door's leaf; a
-    /// steady frame — and a frame after the aircraft moved — allocates nothing; a door opened moves the leaf.
+    /// ③ Two sheds on frames, two C-130s and a landing craft: one shared mesh per template, the craft draws nothing, each shed draws its interior and its
+    /// door's leaf, each C-130 its interior and NO leaf (⭐ CE-3785 — its ramp is the aircraft's <c>VehicleOpenings</c> slot, not a frame door); a steady
+    /// frame — and a frame after a vehicle moved — allocates nothing; a door opened moves the leaf.
     /// </summary>
     [Fact]
     public void CE6571_TheLayer_SharesOneMeshPerType_PosesTheDoors_AndAllocatesNothingWhenSteady()
     {
         using var repo = Repo();
-        var a = Aircraft(repo, 1, new Vector3(100f, 100f, 50f));
-        Aircraft(repo, 2, new Vector3(200f, 100f, 50f));
+        var a = Aircraft(repo, 1, new Vector3(100f, 100f, 50f), "shed");   // a frame with a door of its own
+        Aircraft(repo, 2, new Vector3(200f, 100f, 50f), "shed");
         Aircraft(repo, 3, new Vector3(300f, 100f, 0f), "lcm-well");
+        Aircraft(repo, 4, new Vector3(400f, 100f, 50f));
+        Aircraft(repo, 5, new Vector3(500f, 100f, 50f));
         var (layer, seen) = Layer(repo);
         Settle(layer);
-        Assert.Equal(2, layer.InteriorsDrawn);
-        Assert.Equal(2, layer.LeavesDrawn);                  // each C-130's ramp door (the craft has none)
-        Assert.Equal(2, layer.Meshes.Uploads);               // c130-hold once, lcm-well once (empty)
-        Assert.Equal(2, layer.Meshes.SharedMeshes);
+        Assert.Equal(4, layer.InteriorsDrawn);
+        Assert.Equal(2, layer.LeavesDrawn);                  // each shed's door (neither the craft nor a C-130 has one)
+        Assert.Equal(3, layer.Meshes.Uploads);               // shed once, c130-hold once, lcm-well once (empty)
+        Assert.Equal(3, layer.Meshes.SharedMeshes);
         Assert.Equal(0, layer.Meshes.OwnMeshes);
 
         for (int k = 0; k < 5; k++) Move(repo, a, k);

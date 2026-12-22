@@ -80,7 +80,7 @@ namespace Hrot.ScenarioEditor.Gizmos
 
         // ⭐ CE-6565 — a placed LADDER's ghost snaps live by the click's own rule (LadderBirth.Ghost); Ctrl held = free
         private readonly Func<Vector2, (Vector2 At, float Yaw)?>? _wallSnap;
-        private readonly Func<EntityRepository?, Vector2, (Vector2 At, float Yaw)?>? _parkSnap;   // ⭐ CE-13144 — a plane's parking spot (it is then PARKED)
+        private readonly Func<EntityRepository?, Vector2, Hrot.UI.Common.AddEntity.RunwayParking.ParkSpot?>? _parkSnap;   // ⭐ CE-13144 — a plane's parking spot (it is then PARKED)
         private EntityRepository? _repo;
         private bool _ctrlHeld;
 
@@ -159,7 +159,7 @@ namespace Hrot.ScenarioEditor.Gizmos
             string?                    displayName           = null,
             Func<Hrot.Common.Macros.MacroPreviewResult?>? macroPreview = null,
             Hrot.UI.Common.AddEntity.TerrainPlacement? terrain = null,
-            Func<Vector2, (Vector2 At, float Yaw)?>? wallSnap = null, Func<EntityRepository?, Vector2, (Vector2 At, float Yaw)?>? parkSnap = null)
+            Func<Vector2, (Vector2 At, float Yaw)?>? wallSnap = null, Func<EntityRepository?, Vector2, Hrot.UI.Common.AddEntity.RunwayParking.ParkSpot?>? parkSnap = null)
         {
             _wallSnap              = wallSnap;
             _parkSnap              = parkSnap;
@@ -440,8 +440,10 @@ namespace Hrot.ScenarioEditor.Gizmos
             int? levelOf3D = worldPos.Z != 0f && _world != null ? Fdp.Toolkit.World.Levels.LevelOf(_world, worldPos) : null;
             var (position, height, rotation) = _session.Resolve(worldPos, shift, levelOf3D);
             // ⭐ CE-13144 — a plane near a pad parks on the free spot the ghost showed (the SAME rule), unless Ctrl freed the click
+            Fdp.Toolkit.Terrain.TerrainRunway? parkedOn = null;
             if (_parkSnap is not null && !ClickedFree && _parkSnap(_repo, new Vector2(position.X, position.Y)) is { } spot)
             {
+                parkedOn = spot.Runway;
                 position = new Vector3(spot.At.X, spot.At.Y, 0f);
                 height = Fdp.Toolkit.NetworkSpawning.SpawnHeight.OnGround;
                 rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, spot.Yaw);
@@ -472,6 +474,13 @@ namespace Hrot.ScenarioEditor.Gizmos
                 {
                     new EntityInfo { Name = new FixedString64(resolved), ForceId = ForceId.Neutral },
                 };
+
+            // ⭐ CE-13144 — a plane parked on a pad is born with that runway as its home runway (a fresh birth has no author's choice to keep)
+            if (parkedOn is not null)
+            {
+                cmd.InitialComponents ??= new System.Collections.Generic.List<object>();
+                cmd.InitialComponents.Add(Hrot.UI.Common.AddEntity.HomeRunwayOps.Of(parkedOn));
+            }
 
             _onEntityCreated(cmd);
             OnCommandPublished?.Invoke(cmd);

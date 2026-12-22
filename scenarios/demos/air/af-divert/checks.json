@@ -1,0 +1,71 @@
+{
+ "$doc": "DESIGN_Airfields_And_Runways \u00a715 S9; written FIRST (CE-13139, R-4402) \u2014 red until CE-13140\u202613143. R-3130: realism strict, outcome rows a band.",
+ "runFor": 900,
+ "golden": false,
+ "expect": [
+  {
+   "name": "R1 never down on runway 1 with the truck on it",
+   "never": {
+    "on": "field",
+    "who": "A-10",
+    "path": "FlightState.Airborne",
+    "op": "==",
+    "value": 0,
+    "also": [
+     {
+      "path": "SimTransform.Position.0",
+      "op": ">=",
+      "value": 2395
+     },
+     {
+      "path": "SimTransform.Position.0",
+      "op": "<=",
+      "value": 4405
+     },
+     {
+      "path": "SimTransform.Position.1",
+      "op": ">=",
+      "value": 1077
+     },
+     {
+      "path": "SimTransform.Position.1",
+      "op": "<=",
+      "value": 1123
+     }
+    ]
+   }
+  },
+  {
+   "name": "F1 it touches down on runway 2 after 5 min",
+   "on": "field",
+   "who": "A-10",
+   "path": "RunwayLog.Touchdowns",
+   "op": ">=",
+   "value": 1,
+   "also": [
+    {
+     "path": "RunwayLog.TouchdownPoint.0",
+     "op": ">",
+     "value": 5150
+    },
+    {
+     "path": "RunwayLog.TouchdownPoint.1",
+     "op": ">",
+     "value": 2850
+    }
+   ],
+   "after": 330,
+   "before": 900
+  },
+  {
+   "name": "R A-10 is never lost",
+   "never": {
+    "on": "field",
+    "who": "A-10",
+    "path": "Health.Current",
+    "op": "<=",
+    "value": 0
+   }
+  }
+ ]
+}

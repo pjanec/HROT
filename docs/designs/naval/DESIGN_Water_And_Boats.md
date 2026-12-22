@@ -999,7 +999,7 @@ so the 49 callers that ask "may it fight?" need no change.*
 
 | piece | where |
 |---|---|
-| `StowedAboard { EntityLink Ship }`, component **97** (max + 1 = 500 is the test-only range), recorded + scenario-saved | `Fdp.Toolkits/Squad/Components/StowedAboard.cs`; registered in `HrotSharedComponentRegistry` |
+| `StowedAboard { EntityLink Ship }`, component **102** (⛔ was 97 — aero's RunwayLog took 97 first; moved `2026-12-22`) (max + 1 = 500 is the test-only range), recorded + scenario-saved | `Fdp.Toolkits/Squad/Components/StowedAboard.cs`; registered in `HrotSharedComponentRegistry` |
 | wire: `dtStowedAboard` **278**, `EntityStowedAboard { EntityId, ShipNetworkId }`, Brain group; the translator pair reuses the drone-state base (the `DroneHqLink` shape) | `EntityStowedAboardTranslators.cs`, `SharedTranslatorPack` |
 | `CombatEffective.IsStowed` (`IsInTheFight` unchanged) | `CombatEffective.cs` |
 | Green | `UnitStrength.ColourOf`, and `StaffComposerSystem.StrengthOf` (its no-roster guard returned *unknown* before reaching `ColourOf`) |

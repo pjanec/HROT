@@ -310,6 +310,8 @@ void AHrotVehicle::ApplyState()
 		H.SetTranslation(Pivot + Q.RotateVector(Base.GetTranslation() - Pivot));
 		PartComps[I]->SetRelativeTransform(H);
 	}
+	for (int32 I = 0; I < PartComps.Num() && I < PartOfComp.Num(); ++I)   // U-49 / CE-13145: the gear retracted in flight (a wreck keeps what it had)
+		if (PartComps[I] && Kit->Parts[PartOfComp[I]].bGear && !bWreck) PartComps[I]->SetVisibility(!bFlying);
 	if (Flame) Flame->SetFiring(bFlaming && !bWreck);
 	const bool bFlap = bFlying && !bWreck && Kit->FlapAmplitude > 0.f;
 	if (!bFlap) { ApplyWings(0.f); Lift->SetRelativeLocation(FVector::ZeroVector); }   // at rest: the modelled pose, no bob
