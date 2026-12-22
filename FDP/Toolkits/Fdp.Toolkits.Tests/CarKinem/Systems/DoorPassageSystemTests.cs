@@ -88,6 +88,84 @@ namespace CarKinem.Tests.Systems
         }
 
         /// <summary>⭐⭐ 5d-3 — a closed door ahead: held at the door, ONE Open after the action time, released when it is open.</summary>
+        /// <summary>
+        /// ⭐⭐ <c>CE-3796</c> — A MOVING BUILDING'S OWN SHUT DOOR: a man on a path aboard the small ship (`small-ship-decks`, from the deck through the deckhouse's
+        /// shut door) stops at it, opens it and walks through — the ship turned 90° and sailing, the path and the man carried with it. 🔴 Red-proof: the passage not
+        /// reading frame doors ⇒ he stands before the shut door for good.
+        /// </summary>
+        [Theory]
+        [InlineData(0f, 0f)]
+        [InlineData(90f, 8f)]
+        public void CE3796_AManAboard_OpensTheVehiclesShutDoor_AndWalksThrough(float yawDeg, float shipSpeed)
+        {
+            const int ShipId = 3796;
+            var assets = TerrainAssets.ForFolder(System.IO.Path.Combine(
+                Fdp.Toolkit.Orchestration.ContentLayout.TerrainAssets(Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!), "bt-range"));
+            using var repo = new EntityRepository();
+            repo.RegisterComponent<NavState>(); repo.RegisterComponent<SimTransform>(); repo.RegisterComponent<SimVelocity>();
+            repo.RegisterComponent<VehicleState>(); repo.RegisterComponent<VehicleParams>(); repo.RegisterComponent<global::CarKinem.Spatial.SpatialGridData>();
+            repo.RegisterComponent<DoorState>(); repo.RegisterComponent<DoorPassage>(); repo.RegisterManagedComponent<TerrainObjectKey>();
+            repo.RegisterComponent<FramedBuilding>(); repo.RegisterComponent<Aboard>();
+            repo.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
+            repo.RegisterEvent<DoorCommandEvent>();
+            repo.SetSingletonUnmanaged(new GlobalTime { DeltaTime = 1f / 60f, TimeScale = 1f });
+            repo.SetSingletonManaged(TerrainWorldParser.Parse(
+                """{"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[-500,-500,500,500],"groundZ":0},"features":[]}""", "c3796", assets));
+
+            var turn = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, yawDeg * System.MathF.PI / 180f);
+            var ship = repo.CreateEntity();
+            repo.AddComponent(ship, new FramedBuilding { Template = new FixedString32("small-ship-decks") });
+            repo.AddComponent(ship, new SimTransform { Position = Vector3.Zero, Rotation = turn });
+            repo.AddComponent(ship, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = ShipId });
+            var door = repo.CreateEntity();
+            repo.AddComponent(door, new DoorState { State = TerrainDoorState.Closed });
+            repo.SetManagedComponent(door, new TerrainObjectKey { Key = FrameDoors.KeyOf(ShipId, 0) });
+
+            var frames = FramePoses.Of(repo, assets);
+            using var pool = new TrajectoryPoolManager();
+            var path = new[] { new Vector3(8f, 0f, 2.7f), new Vector3(3.6f, 0f, 2.7f), new Vector3(3.2f, 0f, 2.7f), new Vector3(1.8f, 0f, 2.7f) };
+            pool.RegisterFrameTrajectory(path, 9, ship, in frames[0], new byte[] { 0, (byte)TraversalKind.Door, (byte)TraversalKind.Door, 0 });
+
+            var man = repo.CreateEntity();
+            repo.AddComponent(man, new VehicleState());
+            repo.AddComponent(man, new SimTransform { Position = Vector3.Transform(path[0], turn), Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, System.MathF.PI + yawDeg * System.MathF.PI / 180f) });
+            repo.SetAuthority<SimTransform>(man, true);
+            repo.AddComponent(man, new SimVelocity());
+            repo.AddComponent(man, VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+            repo.AddComponent(man, new NavState { Mode = KinematicsMode.CustomTrajectory, TrajectoryId = 9, TargetSpeed = 1.2f, ArrivalRadius = 0.3f, FinalDestination = Vector3.Transform(path[^1], turn) });
+
+            var passage = new DoorPassageSystem(pool);
+            var owner = new DoorCommandSystem();
+            var spatial = new SpatialHashSystem();
+            var kin = new CarKinematicsSystem(pool);
+            var carry = new CarrySystem();
+            float nearestWhileShut = float.MaxValue;
+            var local = path[0];
+            for (int i = 0; i < 60 * 12; i++)
+            {
+                repo.Tick();
+                passage.Execute(repo, 1f / 60f);
+                repo.Bus.SwapBuffers();
+                owner.Execute(repo, 1f / 60f);
+                spatial.Execute(repo, 1f / 60f);
+                kin.Execute(repo, 1f / 60f);
+                repo.GetComponentRW<SimTransform>(ship).Position += Vector3.Transform(new Vector3(shipSpeed / 60f, 0f, 0f), turn);
+                carry.Execute(repo, 1f / 60f);
+                var at = repo.GetComponentRO<SimTransform>(ship);
+                local = Vector3.Transform(repo.GetComponentRO<SimTransform>(man).Position.AsVector3 - at.Position.AsVector3, Quaternion.Conjugate(turn));
+                if (repo.GetComponentRO<DoorState>(door).State == TerrainDoorState.Closed) nearestWhileShut = System.MathF.Min(nearestWhileShut, local.X);
+            }
+            // ⭐ R-2084 — a steady frame over a moving building's path allocates nothing
+            passage.Execute(repo, 1f / 60f);
+            long bytes = System.GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 100; i++) passage.Execute(repo, 1f / 60f);
+            Assert.Equal(0, System.GC.GetAllocatedBytesForCurrentThread() - bytes);
+            Assert.Equal(TerrainDoorState.Open, repo.GetComponentRO<DoorState>(door).State);
+            Assert.Equal(1, passage.OpenCommandsSent);
+            Assert.True(nearestWhileShut > 3.45f, $"he passed the shut door (x {nearestWhileShut:F2})");
+            Assert.True(local.X < 2.6f, $"he never got through: at {local}");
+        }
+
         [Fact]
         public void Stage5d_AClosedDoorAhead_HoldsTheAgent_OpensItOnce_AndReleasesItWhenOpen()
         {

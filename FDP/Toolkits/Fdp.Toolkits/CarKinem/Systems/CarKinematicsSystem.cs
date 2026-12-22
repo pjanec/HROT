@@ -497,11 +497,7 @@ namespace CarKinem.Systems
                     {
                         // ⭐ CE-4040 — a PERSON in reach of a door on his path, not yet through it, walks the DOOR FUNNEL (onto the
                         //   doorway's axis, then straight through) instead of cutting to the next corner past the jamb
-                        if (@params.Class == VehicleClass.Pedestrian && repo.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>()
-                            && repo.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() is { Doors.Count: > 0 } doorWorld
-                            && DoorPassageSystem.DoorToPass(pursued, nav.ProgressS, doorWorld, pos2D, out var doorFrom) is int doorAhead
-                            && Vector2.Distance(pos2D, doorWorld.Doors[doorAhead].Center) <= Fdp.Toolkit.Terrain.DoorRules.ReachMetres
-                            && Fdp.Toolkit.Terrain.DoorApproach.Funnel(doorWorld, doorAhead, doorFrom, pos2D, out var doorAim)   // ⭐ CE-2259 — his side is where his path comes from
+                        if (@params.Class == VehicleClass.Pedestrian && TryDoorFunnel(repo, in pursued, in nav, tf.Position, out var doorAim)
                             && Vector2.DistanceSquared(doorAim, pos2D) > 1e-4f)
                         {
                             targetHeading = Vector2.Normalize(doorAim - pos2D);
@@ -1323,6 +1319,23 @@ namespace CarKinem.Systems
             if (has) repo.SetComponent(entity, value);
             else if (t_ctx is { } c) c.Commands.AddComponent(entity, in value);
             else repo.AddComponent(entity, value);
+        }
+
+        /// <summary>⭐ CE-4040 / CE-3796 — the door funnel's aim (world XY) for a man at <paramref name="at"/> in reach of a door on his path (the terrain's, or a
+        /// moving building's own), not yet through it.</summary>
+        private bool TryDoorFunnel(EntityRepository repo, in CustomTrajectory path, in NavState nav, Vector3 at, out Vector2 aim)
+        {
+            aim = default;
+            if (!repo.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() || repo.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() is not { } terrain
+                || !DoorSpace.TryOf(_trajectoryPool, nav.TrajectoryId, terrain, _frames, out var space)) return false;
+            var local = space.Local(at);
+            var here = new Vector2(local.X, local.Y);
+            if (DoorPassageSystem.DoorToPass(path, nav.ProgressS, in space, here, out var from) is not int door
+                || Vector2.Distance(here, space.World.Doors[door].Center) > Fdp.Toolkit.Terrain.DoorRules.ReachMetres
+                || !Fdp.Toolkit.Terrain.DoorApproach.Funnel(space.World, door, from, here, out var localAim)) return false;   // ⭐ CE-2259 — his side is where his path comes from
+            var world = space.ToWorld(new Vector3(localAim, local.Z));
+            aim = new Vector2(world.X, world.Y);
+            return true;
         }
 
         private static bool IsAboard(EntityRepository repo, Entity body, Entity frame)

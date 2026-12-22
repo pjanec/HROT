@@ -1,5 +1,5 @@
 {
- "$comment": "CE-3624 (E6; docs/designs/underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md §7.4d) - the SMALL SHIP's (type 132, 60 x 9.5 m, draught 3.0) decks, carried by the ship (Gen.DeckLayout -> FramedBuilding), deliberately SIMPLE (FA-3). Two storeys: a CABIN amidships (x -4..+4, full beam) with its floor 0.3 m over the water line and 2.4 m headroom; the WEATHER DECK 2.7 m over the water line (a tapered bow, a 1.0 m gunwale all round). A companionway STAIR from the deck down into the cabin, inside a small DECKHOUSE (x -2.6..+3.4, 2.4 m wide) whose one door faces forward, authored OPEN (a walking man does not open a frame's shut door). Every piece merged (the ship's model draws it; the stair is drawn by the client). pathsAboard: men aboard get paths on its own navmesh (CE-3620). Local metres in the SHIP's frame: x forward, y left, origin amidships on the centre line at the WATER LINE; frameZ is the cabin floor. Design values (no IG model yet, CE-13119).",
+ "$comment": "CE-3624 (E6; docs/designs/underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md §7.4d) - the SMALL SHIP's (type 132, 60 x 9.5 m, draught 3.0) decks, carried by the ship (Gen.DeckLayout -> FramedBuilding), deliberately SIMPLE (FA-3). Two storeys: a CABIN amidships (x -4..+4, full beam) with its floor 0.3 m over the water line and 2.4 m headroom; the WEATHER DECK 2.7 m over the water line (a tapered bow, a 1.0 m gunwale all round). A companionway STAIR from the deck down into the cabin, inside a small DECKHOUSE (x -2.6..+3.4, 2.4 m wide) whose one door faces forward, authored shut (the walker opens it, CE-3796). Every piece merged (the ship's model draws it; the stair is drawn by the client). pathsAboard: men aboard get paths on its own navmesh (CE-3620). Local metres in the SHIP's frame: x forward, y left, origin amidships on the centre line at the WATER LINE; frameZ is the cabin floor. Design values (no IG model yet, CE-13119).",
  "name": "small-ship-decks",
  "material": "steel-plate",
  "frameZ": 0.3,
@@ -375,7 +375,7 @@
        "at": 0.7,
        "width": 1.0,
        "doorId": "companionway",
-       "initial": "open"
+       "initial": "closed"
       }
      ]
     },
