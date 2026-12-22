@@ -36,3 +36,20 @@ with the frame's id and the same `Local` (±1 cm) as the owner; ② the C-130 ho
 DD-046: `BuildingPanels` gains a frame vehicle id (0 = the world) with coordinates in that vehicle's frame — sent once per vehicle type instance, the IG
 attaches it under the vehicle's actor; `PersonState` gains "aboard vehicle X" (+ local pose). Then one note to unreal-ig (the interior under the actor,
 riders based on the vehicle, doors inside; the camera inside the hull stays its call, §7.8).
+
+## ⭐ Addendum `2026-12-22` — rule 2 CHANGED by the user: send EVERY frame, each piece marked "merged with the hull"
+
+🔒 User: *"Our vehicles are usually modelled without the interior so sending the inner walls and floors and openings might make sense for rendering
+them. most cases are just that the moving building in a vehicle has no inner walls or floors/roofs as they are merged with vehicle's hull (bus, smaller
+ships, truck). so unreal must know what walls/floors/roofs are merged to avoid rendering them"*
+
+| was (above) | ⭐ now |
+|---|---|
+| send only a template with "an interior to draw"; leave out the `drawnByEntity` pieces; the LCM sends nothing | **send the layout of EVERY framed vehicle** (bus, truck, LCM, ship, C-130) as its `BuildingRecord`s in the vehicle's frame, **every piece included** |
+| — | ⭐ **each panel and each walkable (floor, roof, stair, ramp) carries `Merged`** = the template's `drawnByEntity` mark (the piece IS the hull: the vehicle's model draws it — the IG must NOT render it). A bus's layout is then mostly `Merged` (its sides, floor and roof are the body); what is not merged (an inner wall, a deck, a stair) the IG draws |
+| — | openings stay on their panels whether merged or not (a merged wall's door is the vehicle's own opening — `VehicleOpenings` — and the IG keeps drawing it from its model) |
+
+⇒ ⚠ **this supersedes the Decks design's H-13** ("the layout is never sent as a building") for the IG's sake — the simulation side of H-13 is unchanged
+(the layout still has no health and takes no damage, D-2). Please fold it into `DESIGN_Vehicles_With_Decks.md` H-13 (and §7.8 of the underground design)
+when you build rule 2. ⭐ The `Merged` mark must be TRUE for the vehicles the IG already draws whole: the success condition becomes ④ every piece of
+the LCM's layout that its model draws is `Merged`, and a bus's sides / floor / roof are `Merged` while its seats' deck is not (if it has one).
