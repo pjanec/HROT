@@ -7,6 +7,7 @@ stale-below: nothing
 known-rot: none
 known-conflict: none
 related-designs:
+  - DESIGN_Fighting_Aboard.md — the boat-versus-BOAT duel (this design's SR-10 / SR-11 are boat-versus-shore)
   - DESIGN_Water_And_Boats.md — §10 OWNS the landing plan this design runs at raid scale (the ship's stock, waves, the landing table, `AmphibiousAssault`, §10.9 the review); §9b the as-built `NavalMotionModel` this design adds paths to; §9d over the side and wading
   - DESIGN_Vehicles_With_Decks.md — OWNS how a boat carries men (decks, seats, the ramp opening)
   - ../modern-front/DESIGN_Drone_War_Behaviours.md — §14.10 the stock and the created group (the pattern a ship's boats follow); DW-26 the drone HQ as a support asset (the pattern the gunboat follows)
