@@ -124,6 +124,7 @@ note: every quote is verified verbatim by scripts/rulings-check.py; a rotted quo
 | `unreal-ig` *(added `2026-11-24` by unreal-ig)* | **`R-12000` – `R-12999`** | `R-12000` *(none yet)* |
 | `aero` *(added `2026-12-22` by aero; airfields and runways)* | **`R-14000` – `R-14999`** | `R-14000` *(none yet)* |
 | *a new lane* | the next free thousand: the SAME thousand as its `CE-` block in the tracker's "ID blocks" table; **add its row here first** | |
+| `ship` *(added `2026-12-22` by ship; fighting aboard)* | **`R-16000` – `R-16999`** | `R-16000` *(none yet)* |
 
 - ⭐ **The same thousands as the tracker's `CE-` blocks**, so a lane's ids are recognisable on sight (`CE-2130`, `R-2001`).
 - ⭐ **Inside a block, plain incrementing numbers.** ⛔ No letter suffixes on NEW rows.
