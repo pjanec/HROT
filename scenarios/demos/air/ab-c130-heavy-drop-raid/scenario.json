@@ -1,0 +1,803 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "airfield",
+    "description": "What: the full cycle (CE-13160). A C-130 with two HMMWVs in its hold and nine paratroopers aboard flies a run-in at 400 m. The vehicles leave over the ramp under cargo parachutes, the men by the two side doors 8 s later. They land, gather at the vehicles, take 30 s to free them (a demo setting), mount, drive 750 m, dismount and clear a house held by two men. Judge: the order and the exits; both vehicles land intact; nothing moves while it is rigged or before everyone is aboard; the squad reaches the house. Whether it takes the house is not judged.",
+    "world": {
+      "WeatherConditions": {
+        "GroundTemperatureC": 15,
+        "LapseRateKPerKm": 6.5,
+        "SeaLevelPressureHpa": 1013.25,
+        "RelativeHumidity": 0.6,
+        "WindCount": 1,
+        "CloudCount": 0,
+        "VisibilityM": 20000,
+        "FogTopM": 0,
+        "FogVisibilityM": 200,
+        "Precipitation": 0,
+        "PrecipitationMmPerHour": 0,
+        "FeatherM": 0,
+        "WindAltitudeM": [
+          -1000,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "WindFromDeg": [
+          90,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "WindSpeedMps": [
+          4,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "WindGustMps": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "CloudBaseM": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "CloudThicknessM": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "CloudOctas": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "CloudKind": [
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    }
+  },
+  "entities": {
+    "ab000020-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          -1500,
+          700,
+          500
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 402
+      },
+      "EntityInfo": {
+        "Name": "Hercules",
+        "ForceId": "Friend"
+      },
+      "SimVelocity": {
+        "Linear": [
+          67,
+          0,
+          0
+        ]
+      },
+      "Health": {
+        "Current": 900,
+        "Max": 900
+      },
+      "Behavior": {
+        "Name": "AirDrop",
+        "Params": {
+          "DropZone": [
+            2400,
+            700,
+            100
+          ],
+          "RunInDeg": 0,
+          "Height": 400,
+          "Speed": 67,
+          "GapSeconds": 1,
+          "MenAfterSeconds": 8,
+          "Manifest": [
+            "ab000020-0000-4000-8000-000000000011",
+            "ab000020-0000-4000-8000-000000000012",
+            "ab000020-0000-4000-8000-000000000003"
+          ]
+        },
+        "Origin": "Superior"
+      },
+      "PassengerBuffer": {
+        "Count": 9,
+        "Passengers": [
+          "ab000020-0000-4000-8000-000000000020",
+          "ab000020-0000-4000-8000-000000000021",
+          "ab000020-0000-4000-8000-000000000022",
+          "ab000020-0000-4000-8000-000000000023",
+          "ab000020-0000-4000-8000-000000000024",
+          "ab000020-0000-4000-8000-000000000025",
+          "ab000020-0000-4000-8000-000000000026",
+          "ab000020-0000-4000-8000-000000000027",
+          "ab000020-0000-4000-8000-000000000028"
+        ],
+        "Seats": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ]
+      }
+    },
+    "ab000020-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          -1500,
+          700,
+          500
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 305
+      },
+      "EntityInfo": {
+        "Name": "Raid Platoon",
+        "ForceId": "Friend"
+      },
+      "MissionPlan": {
+        "PlanData": {
+          "activeTaskId": "00000000-0000-0000-0000-000000000000",
+          "tasks": [
+            {
+              "taskId": "ab000020-0000-4000-8000-000000000f01",
+              "executingEngine": "",
+              "behaviorName": "AirborneJump",
+              "behaviorParams": {},
+              "triggers": [
+                {
+                  "type": "BehaviorFinished",
+                  "params": ""
+                }
+              ]
+            },
+            {
+              "taskId": "ab000020-0000-4000-8000-000000000f02",
+              "executingEngine": "",
+              "behaviorName": "AssembleAfterDrop",
+              "behaviorParams": {
+                "vehicles": [
+                  "ab000020-0000-4000-8000-000000000011",
+                  "ab000020-0000-4000-8000-000000000012"
+                ],
+                "timeoutSeconds": 600
+              },
+              "triggers": [
+                {
+                  "type": "BehaviorFinished",
+                  "params": ""
+                }
+              ]
+            },
+            {
+              "taskId": "ab000020-0000-4000-8000-000000000f03",
+              "executingEngine": "",
+              "behaviorName": "SquadEmbark",
+              "behaviorParams": {
+                "vehicles": [
+                  "ab000020-0000-4000-8000-000000000011",
+                  "ab000020-0000-4000-8000-000000000012"
+                ],
+                "timeoutSeconds": 180
+              },
+              "triggers": [
+                {
+                  "type": "BehaviorFinished",
+                  "params": ""
+                }
+              ]
+            },
+            {
+              "taskId": "ab000020-0000-4000-8000-000000000f04",
+              "executingEngine": "",
+              "behaviorName": "PlatoonConvoy",
+              "behaviorParams": {
+                "Destination": [
+                  3150,
+                  700,
+                  100
+                ],
+                "Speed": 12
+              },
+              "triggers": [
+                {
+                  "type": "BehaviorFinished",
+                  "params": ""
+                }
+              ]
+            },
+            {
+              "taskId": "ab000020-0000-4000-8000-000000000f05",
+              "executingEngine": "",
+              "behaviorName": "SquadDismount",
+              "behaviorParams": {},
+              "triggers": [
+                {
+                  "type": "BehaviorFinished",
+                  "params": ""
+                }
+              ]
+            },
+            {
+              "taskId": "ab000020-0000-4000-8000-000000000f06",
+              "executingEngine": "",
+              "behaviorName": "ClearBuilding",
+              "behaviorParams": {
+                "Building": [
+                  3300,
+                  700,
+                  100
+                ],
+                "Speed": 2
+              },
+              "triggers": [
+                {
+                  "type": "BehaviorFinished",
+                  "params": ""
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "ab000020-0000-4000-8000-000000000003": {
+      "SimTransform": {
+        "Position": [
+          -1500,
+          700,
+          500
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 302
+      },
+      "EntityInfo": {
+        "Name": "Alpha",
+        "ForceId": "Friend"
+      },
+      "Sop": {
+        "Name": "BasicSquadSop",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "ab000020-0000-4000-8000-000000000002",
+        "Designation": "Wingman"
+      }
+    },
+    "ab000020-0000-4000-8000-000000000050": {
+      "SimTransform": {
+        "Position": [
+          3300,
+          700,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8818
+      },
+      "EntityInfo": {
+        "Name": "The house",
+        "ForceId": "Neutral"
+      },
+      "TerrainFeature": {
+        "Kind": 1,
+        "Template": "cqb-house",
+        "HeadingDeg": 0,
+        "Pad": 0,
+        "Seed": 131600
+      }
+    },
+    "ab000020-0000-4000-8000-000000000011": {
+      "SimTransform": {
+        "Position": [
+          -1503.2,
+          700,
+          498.35
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 111
+      },
+      "EntityInfo": {
+        "Name": "HMMWV 1",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 300,
+        "Max": 300
+      },
+      "CargoRig": {
+        "DeRigSeconds": 30
+      }
+    },
+    "ab000020-0000-4000-8000-000000000012": {
+      "SimTransform": {
+        "Position": [
+          -1498.4,
+          700,
+          498.35
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 111
+      },
+      "EntityInfo": {
+        "Name": "HMMWV 2",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 300,
+        "Max": 300
+      },
+      "CargoRig": {
+        "DeRigSeconds": 30
+      }
+    },
+    "ab000020-0000-4000-8000-000000000020": {
+      "SimTransform": {
+        "Position": [
+          -1500,
+          700,
+          500
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 204
+      },
+      "EntityInfo": {
+        "Name": "Alpha 1",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "ab000020-0000-4000-8000-000000000003",
+        "Designation": "SquadLeader"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "ab000020-0000-4000-8000-000000000001",
+        "Seat": 0
+      }
+    },
+    "ab000020-0000-4000-8000-000000000021": {
+      "SimTransform": {
+        "Position": [
+          -1500,
+          700,
+          500
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 204
+      },
+      "EntityInfo": {
+        "Name": "Alpha 2",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "ab000020-0000-4000-8000-000000000003",
+        "Designation": "Wingman"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "ab000020-0000-4000-8000-000000000001",
+        "Seat": 1
+      }
+    },
+    "ab000020-0000-4000-8000-000000000022": {
+      "SimTransform": {
+        "Position": [
+          -1500,
+          700,
+          500
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 204
+      },
+      "EntityInfo": {
+        "Name": "Alpha 3",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "ab000020-0000-4000-8000-000000000003",
+        "Designation": "Wingman"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "ab000020-0000-4000-8000-000000000001",
+        "Seat": 2
+      }
+    },
+    "ab000020-0000-4000-8000-000000000023": {
+      "SimTransform": {
+        "Position": [
+          -1500,
+          700,
+          500
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 204
+      },
+      "EntityInfo": {
+        "Name": "Alpha 4",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "ab000020-0000-4000-8000-000000000003",
+        "Designation": "Wingman"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "ab000020-0000-4000-8000-000000000001",
+        "Seat": 3
+      }
+    },
+    "ab000020-0000-4000-8000-000000000024": {
+      "SimTransform": {
+        "Position": [
+          -1500,
+          700,
+          500
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 204
+      },
+      "EntityInfo": {
+        "Name": "Alpha 5",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "ab000020-0000-4000-8000-000000000003",
+        "Designation": "Wingman"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "ab000020-0000-4000-8000-000000000001",
+        "Seat": 4
+      }
+    },
+    "ab000020-0000-4000-8000-000000000025": {
+      "SimTransform": {
+        "Position": [
+          -1500,
+          700,
+          500
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 204
+      },
+      "EntityInfo": {
+        "Name": "Alpha 6",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "ab000020-0000-4000-8000-000000000003",
+        "Designation": "Wingman"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "ab000020-0000-4000-8000-000000000001",
+        "Seat": 5
+      }
+    },
+    "ab000020-0000-4000-8000-000000000026": {
+      "SimTransform": {
+        "Position": [
+          -1500,
+          700,
+          500
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 204
+      },
+      "EntityInfo": {
+        "Name": "Alpha 7",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "ab000020-0000-4000-8000-000000000003",
+        "Designation": "Wingman"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "ab000020-0000-4000-8000-000000000001",
+        "Seat": 6
+      }
+    },
+    "ab000020-0000-4000-8000-000000000027": {
+      "SimTransform": {
+        "Position": [
+          -1500,
+          700,
+          500
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 204
+      },
+      "EntityInfo": {
+        "Name": "Alpha 8",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "ab000020-0000-4000-8000-000000000003",
+        "Designation": "Wingman"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "ab000020-0000-4000-8000-000000000001",
+        "Seat": 7
+      }
+    },
+    "ab000020-0000-4000-8000-000000000028": {
+      "SimTransform": {
+        "Position": [
+          -1500,
+          700,
+          500
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 204
+      },
+      "EntityInfo": {
+        "Name": "Alpha 9",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "ab000020-0000-4000-8000-000000000003",
+        "Designation": "Wingman"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "ab000020-0000-4000-8000-000000000001",
+        "Seat": 8
+      }
+    },
+    "ab000020-0000-4000-8000-000000000040": {
+      "SimTransform": {
+        "Position": [
+          3298,
+          700,
+          100
+        ],
+        "Rotation": [
+          0,
+          0,
+          1.0,
+          0.0
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2003
+      },
+      "EntityInfo": {
+        "Name": "Defender 1",
+        "ForceId": "Hostile"
+      }
+    },
+    "ab000020-0000-4000-8000-000000000041": {
+      "SimTransform": {
+        "Position": [
+          3302,
+          700,
+          100
+        ],
+        "Rotation": [
+          0,
+          0,
+          1.0,
+          0.0
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2003
+      },
+      "EntityInfo": {
+        "Name": "Defender 2",
+        "ForceId": "Hostile"
+      }
+    }
+  }
+}
