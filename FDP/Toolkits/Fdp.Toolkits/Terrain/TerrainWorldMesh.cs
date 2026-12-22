@@ -111,7 +111,7 @@ namespace Fdp.Toolkit.Terrain
             for (int i = 0; i + 2 < w.Triangles.Length; i += 3)
             {
                 AddUp(v, t, b + w.Triangles[i], b + w.Triangles[i + 1], b + w.Triangles[i + 2]);
-                g?.Add(new TerrainTriangleTag(TerrainTriangleKind.Slab, null));
+                g?.Add(new TerrainTriangleTag(TerrainTriangleKind.Slab, w.Material));
             }
         }
 
@@ -378,7 +378,7 @@ namespace Fdp.Toolkit.Terrain
             //   (the ground passing through a room or a tunnel mouth is no ground), the rest kept — a whole-cell drop would open a hole wider than the doorway. The SAME cut mechanism as the solids' and the water's.
             if (excl.CutsCell(x0, y0, x1, y1))
             {
-                var tagC = g == null ? default : new TerrainTriangleTag(TerrainTriangleKind.Ground, excl.GroundMaterialAt(new Vector2((x0 + x1) * 0.5f, (y0 + y1) * 0.5f)));
+                var tagC = g == null ? default : new TerrainTriangleTag(TerrainTriangleKind.Ground, excl.CellMaterial(p00, p10, p11, p01));
                 excl.AddClipped(p00, p10, p11, v, t, g, tagC);
                 excl.AddClipped(p00, p11, p01, v, t, g, tagC);
                 return;
@@ -388,7 +388,7 @@ namespace Fdp.Toolkit.Terrain
             t.Add(b); t.Add(b + 1); t.Add(b + 2);
             t.Add(b); t.Add(b + 2); t.Add(b + 3);
             if (g == null) return;
-            var tag = new TerrainTriangleTag(TerrainTriangleKind.Ground, excl.GroundMaterialAt(new Vector2((x0 + x1) * 0.5f, (y0 + y1) * 0.5f)));
+            var tag = new TerrainTriangleTag(TerrainTriangleKind.Ground, excl.CellMaterial(p00, p10, p11, p01));
             g.Add(tag); g.Add(tag);
         }
 
@@ -499,6 +499,19 @@ namespace Fdp.Toolkit.Terrain
             {
                 if (_soil != null && SoilMaterialOf(_soil.At(p.X, p.Y)) is { } soil) return soil;
                 return InForest(p) ? ForestMaterial : null;
+            }
+            /// <summary>
+            /// ⭐ CE-6574 — a ground cell's material: <see cref="GroundMaterialAt"/> at its centre; a STEEP cell (a cut face — a V's side, over 56° across the cell) whose centre is off the dug mask takes the dug soil of its
+            /// most-dug corner, so no cut face of a trench that runs off the grid is left untagged (📐 the trench-move frame: every other wall triangle stayed white).
+            /// </summary>
+            public string? CellMaterial(Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+            {
+                var material = GroundMaterialAt(new Vector2((a.X + c.X) * 0.5f, (a.Y + c.Y) * 0.5f));
+                if (_soil == null || (material != null && material.StartsWith(SoilMaterialPrefix, StringComparison.Ordinal))) return material;
+                float rise = MathF.Max(MathF.Max(a.Z, b.Z), MathF.Max(c.Z, d.Z)) - MathF.Min(MathF.Min(a.Z, b.Z), MathF.Min(c.Z, d.Z));
+                if (rise < 1.5f * MathF.Max(c.X - a.X, c.Y - a.Y)) return material;
+                byte dug = Math.Max(Math.Max(_soil.At(a.X, a.Y), _soil.At(b.X, b.Y)), Math.Max(_soil.At(c.X, c.Y), _soil.At(d.X, d.Y)));
+                return SoilMaterialOf(dug) ?? material;
             }
             /// <summary>⭐ CE-3599 — does a buried volume's box overlap the cell (x0, y0)–(x1, y1)? No volumes ⇒ false at the cost of one comparison.</summary>
             public bool CutsCell(float x0, float y0, float x1, float y1)

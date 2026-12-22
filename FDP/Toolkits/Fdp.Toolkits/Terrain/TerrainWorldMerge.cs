@@ -96,7 +96,7 @@ namespace Fdp.Toolkit.Terrain
                 if (w.Building >= 0 && B(w.Building) < 0) continue;
                 walkables.Add(B(w.Building) == w.Building ? w : new TerrainWalkable
                 {
-                    Kind = w.Kind, Vertices = w.Vertices, Triangles = w.Triangles, Min = w.Min, Max = w.Max, MinZ = w.MinZ, MaxZ = w.MaxZ, Building = B(w.Building),
+                    Kind = w.Kind, Vertices = w.Vertices, Triangles = w.Triangles, Min = w.Min, Max = w.Max, MinZ = w.MinZ, MaxZ = w.MaxZ, Building = B(w.Building), Material = w.Material,
                 });
             }
 
@@ -205,7 +205,7 @@ namespace Fdp.Toolkit.Terrain
             foreach (var w in overlay.Walkables)
                 walkables.Add(new TerrainWalkable
                 {
-                    Kind = w.Kind, Vertices = w.Vertices, Triangles = w.Triangles, Min = w.Min, Max = w.Max, MinZ = w.MinZ, MaxZ = w.MaxZ, Building = Off(w.Building, bb),
+                    Kind = w.Kind, Vertices = w.Vertices, Triangles = w.Triangles, Min = w.Min, Max = w.Max, MinZ = w.MinZ, MaxZ = w.MaxZ, Building = Off(w.Building, bb), Material = w.Material,
                 });
 
             var panels = new List<TerrainWallPanel>(panb + overlay.Panels.Count);
