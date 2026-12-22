@@ -267,6 +267,7 @@ namespace Fdp.Toolkits.Tests.Replication
             ["DangerAreaDescriptor.AngleRad"] = "the OBB's WORLD yaw (radians) — an orientation of the footprint in the world",
             ["Solution.Elevation"] = "DEGREES above the horizontal (its doc says so) — a unit of its own, like the *Deg fields",
             ["VehicleKit.RestElevation"] = "radians relative, but a record parameter filled by the GENERATED VehicleBody.WeaponKits.g.cs with float literals — it changes with its generator",
+            ["FlightParams.RollAccel"] = "the acceleration of the take-off ROLL along the runway (m/s²), not an angle",
             ["SoundDto.PitchJitter"] = "the pitch of a SOUND (a ratio), not an angle",
         };
 
@@ -480,6 +481,7 @@ namespace Fdp.Toolkits.Tests.Replication
             ["TriggerParamsJsonDto.Delay"] = "the authored (JSON / TKB) form of a duration: a plain float until S-d proves its loader's JSON path round-trips a SimDuration",
             ["WarheadDto.CloudSeconds"] = "the authored (JSON / TKB) form of a duration: a plain float until S-d proves its loader's JSON path round-trips a SimDuration",
             ["WarheadDto.EffectSeconds"] = "the authored (JSON / TKB) form of a duration: a plain float until S-d proves its loader's JSON path round-trips a SimDuration",
+            ["FlightParamsDto.TurnaroundSeconds"] = "the authored (JSON / TKB) form of a duration: a plain float until S-d proves its loader's JSON path round-trips a SimDuration",
             ["WeaponMountDto.AimSeconds"] = "the authored (JSON / TKB) form of a duration: a plain float until S-d proves its loader's JSON path round-trips a SimDuration",
             ["WeaponMountDto.BarrelCoolSeconds"] = "the authored (JSON / TKB) form of a duration: a plain float until S-d proves its loader's JSON path round-trips a SimDuration",
             ["WeaponMountDto.ReloadSeconds"] = "the authored (JSON / TKB) form of a duration: a plain float until S-d proves its loader's JSON path round-trips a SimDuration",

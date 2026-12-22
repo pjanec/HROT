@@ -6,16 +6,16 @@ Design and as-built: [DESIGN_Airfields_And_Runways §16](../../designs/air-attac
 
 | suite | result | built? | note |
 |---|---|---|---|
-| `Fdp.Toolkits.Tests` (whole) | ⏳ PENDING — still running | built | 15 red so far, all 15 red at the base too (`BTreeHostsBTreeTests` ×8 — a component id collision, 498; `TransientMasterBuilderTests` ×5; `SolidCollapseTests` ×1; `S0WalkerTests` ×1) |
+| `Fdp.Toolkits.Tests` (whole) | 6378 / 29 / 2 skipped | built | matched by name: 28 of the 29 are red at the base too. The other, `G42_TheRifleSource_AllocatesNothing…`, was red once in the loaded full run and green 3 times alone. Two of my members had joined two already-red type rails (`FlightParams.RollAccel`, `FlightParamsDto.TurnaroundSeconds`); both are now declared in the rails' lists |
 | — of which new: `RunwayProcedureTests` 20 · `TerrainRunwayTests` 7 · `RunwayQueryTests` 4 | green | | |
 | `Hrot.SimHost.Tests` (EQS, wire contract, overlay bake, ids, TKB) | 135 / 0 | built | |
-| `Hrot.Map.Common.Tests` | ⏳ PENDING — not run yet | built | the runway end crosses, also when named later |
+| `Hrot.Map.Common.Tests` | 106 / 0 | built | the runway end crosses, also when named later |
 | `Hrot.Terrain.Import.Tests` `AirfieldTerrainTests` | 1 / 0 | built | |
 | `EqsFlatTerrainGoldenTests` | 19 / 3 | built | the 3 reds are red at the base (vehicle hide, vehicle firing point, four templates of other lanes without a golden). Goldens: 2 files ADDED, none changed |
-| scenarios (deterministic editor run) | ⏳ `af-takeoff`, `af-landing` pass; the other four PENDING | built | |
+| scenarios (deterministic editor run) | ⏳ `af-takeoff`, `af-landing`, `af-wind-east` pass; the other three PENDING | built | |
 | thread counts 1 / 4 / 8, cluster run | ⏳ PENDING — not run yet | | |
 
-Red-proofs (each breaks one line, the named rail goes red): ⏳ PENDING — running
+Red-proofs (each breaks one line, the named rail goes red): ⏳ 6 proved red (busy at 30 m, cleared always, waits ignored on taxi, wind sign, flare ignores the slope, body ahead ignored); 3 PENDING, one of them a mutation that did not compile
 
 ## Found on the way
 - `EqsSolverSystem`: two askers whose questions differed only in the context POINT shared one answer. Fixed; rail `CE13134_TheContextPoint…`.
