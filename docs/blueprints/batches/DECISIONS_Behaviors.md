@@ -6,7 +6,7 @@ current-answer: the whole file
 
 # DECISIONS — behaviors
 
-## D-16 · the overnight decisions of `2026-12-21` (STATUS_Behaviors_Overnight_2026-12-21.md) — ✅ **DECIDED `2026-12-22` by the user** (one open)
+## D-16 · the overnight decisions of `2026-12-21` (STATUS_Behaviors_Overnight_2026-12-21.md) — ✅ **DECIDED `2026-12-22` by the user** (all six)
 
 The questions are in [STATUS_Behaviors_Overnight_2026-12-21.md](STATUS_Behaviors_Overnight_2026-12-21.md) §"Blockers and decisions for the user".
 
@@ -16,7 +16,7 @@ The questions are in [STATUS_Behaviors_Overnight_2026-12-21.md](STATUS_Behaviors
 | **CE-13053** the hand jammer | ✅ **B — identify faster, not "on for a heard drone"**: keep TF-6 (on only for an identified attacking drone); the faster identification comes from CE-13030's sky watch. ⛔ not option A |
 | **CE-13081** FPV vs rifles | ✅ **approved: the attacked man may fire at a drone diving at HIM from about 50 m** (was: any small arm inside 20 m) — the hit chance stays low (`AirFactor`). Amends R-4420 → **R-4427**. Re-run the outcome band |
 | **CE-13089** a launcher's Defend | ✅ **approved**: `DroneLaunchSwarm` by name, and `Defend` routed by a `ResolutionRoutingTable` row for the launcher types' own class only (no `LandPlatformDefend` / `AirPlatformDefend` on every vehicle) |
-| **CE-13015** row (3), bounds | ⏳ **LEFT OPEN by the user** — asked first: *"How does he know he is in enemy sight?"* (answered in chat by the coordinator; the rule must rest on what HE knows, not on the check's ground truth). Do not build bounds yet |
+| **CE-13015** row (3), bounds | ✅ **DECIDED `2026-12-22` (user): A, refined** — *"Approve option A"*, after asking *"How does he know he is in enemy sight?"*. Proactive bounds (up ≤ 4 s, seeded 3–5 s; down 2–3 s; up and on until cover or the destination) for a THREATENED man (`TacticalGait.Threatened`) whose spot is EXPOSED **by his own knowledge**: exposed to a KNOWN threat by the EQS threat exposure (`EqsKnownThreats` — his and the squad pool's known enemies that see the point); with no known enemy position (only heard, or a near miss), open ground counts as exposed. Behind a wall or in dead ground he keeps moving. ⛔ Never the scenario check's ground truth, never a direct terrain ask (user `2026-11-21`: the brain asks through sensors and EQS). Basis: Squad Tactics §7.6 ("I'm up, he sees me, I'm down", rush 3–5 s), AQ96. Rejected: his own eyes only (CE-2472's `InAnEnemysSight` — a man walks upright toward an unseen sniper); contact alone (he bounds behind a wall). ⚠ Row (3) may still catch a man seen by an enemy nobody knew of — a fair red (R-3130) |
 | **CE-5068** tut-4-defend-area's outcome row | ✅ **yes — reword** it to the realism: *"the attack makes the defence pay: a Squad 1 man is HIT"* ([NOTE](NOTE_Behaviors_To_Coordinator_CE5068_Tut4_Outcome_Row.md)) |
 
 ## D-15 · CE-8311 — a soldier SUPPRESSING a hidden enemy stands upright in the open *(2026-11-20, agg-behaviors)*
