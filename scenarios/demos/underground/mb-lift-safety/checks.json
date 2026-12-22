@@ -5,7 +5,7 @@
  "do": [
   {
    "name": "the Stander into the landing doorway",
-   "at": 2,
+   "at": 7,
    "order": {
     "who": "Blue Stander",
     "kind": "behavior",
