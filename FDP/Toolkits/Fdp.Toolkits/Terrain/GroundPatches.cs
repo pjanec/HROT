@@ -472,10 +472,6 @@ namespace Fdp.Toolkit.Terrain
         public const float DugoutRoofU0 = -1.7f, DugoutRoofU1 = 0.2f, DugoutRoofHalfWidth = 1.4f;
         /// <summary>The roof's thickness (m) and its material (VT-10: sight ≈ 0.1, ≈ 5 mm/m, stops nothing) — a SCREEN (<see cref="TerrainWorld.IsScreen"/>), laid on the natural ground.</summary>
         public const float DugoutRoofThickness = 0.05f;
-        /// <summary>⭐ <c>CE-6575</c> (ui's NOTE_Ui_To_Backend_Dugout_Depth — 🔒 user: <i>"the dugout soldier head poking above the roof in standing position is a geometry (hole depth issue)"</i>) — a DUGOUT's board floor depth (m):
-        /// its roof lies FLUSH on the ground (VT-6, SD-4), so the floor is deep enough for a standing man (~1.8 m) to be under it — 1.9, where a trench's / foxhole's fire step is <see cref="BoardDepth"/> (1.5). A dugout is a
-        /// shelter (hidden from the drone overhead), not a fire step: standing he no longer sees over the lip.</summary>
-        public const float DugoutBoardDepth = 1.9f;
         public const string DugoutRoofMaterial = "branches";
         /// <summary>The label prefix of a dugout's thin roof part.</summary>
         public const string DugoutThinRoofLabel = "foxhole-roof";

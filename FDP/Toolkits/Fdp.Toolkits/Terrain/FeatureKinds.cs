@@ -251,7 +251,7 @@ namespace Fdp.Toolkit.Terrain
         /// under them minus <see cref="DitchPresets.BoardDepth"/> (the base world's ground — an overlay's own parse has none; the CE-13020 lesson), joint ends overlapping by half a board. A walkable terrain part like a bridge's
         /// deck: the soldier stands, walks and fires from it; never stored (VT-8) — expanded from the feature every time.
         /// </summary>
-        private static IEnumerable<JsonObject> Boards(string key, IReadOnlyList<Vector2> line, TerrainWorld baseWorld, float depth = DitchPresets.BoardDepth)   // ⭐ CE-6575 — a dugout's floor is deeper
+        private static IEnumerable<JsonObject> Boards(string key, IReadOnlyList<Vector2> line, TerrainWorld baseWorld)
         {
             int piece = 0;
             for (int i = 0; i + 1 < line.Count; i++)
@@ -267,7 +267,7 @@ namespace Fdp.Toolkit.Terrain
                     var a2 = (i > 0 || j > 0) ? pa - d * (DitchPresets.BoardWidth * 0.5f) : pa; var b2 = (i + 2 < line.Count || j + 1 < pieces) ? pb + d * (DitchPresets.BoardWidth * 0.5f) : pb;
                     var ring = new[] { a2 + n, a2 - n, b2 - n, b2 + n };
                     var coords = new JsonArray();
-                    foreach (var p in ring.Append(ring[0])) coords.Add(new JsonArray(Round(p.X), Round(p.Y), Round(baseWorld.GroundHeightAt(p.X, p.Y) - depth)));
+                    foreach (var p in ring.Append(ring[0])) coords.Add(new JsonArray(Round(p.X), Round(p.Y), Round(baseWorld.GroundHeightAt(p.X, p.Y) - DitchPresets.BoardDepth)));
                     var props = new JsonObject { ["kind"] = "slab", ["material"] = DitchPresets.BoardMaterial, ["label"] = key + "/boards/" + piece++ };   // ⭐ CE-11126 — named so an image generator draws boards, not a bridge
                     yield return Feature(props, new JsonObject { ["type"] = "Polygon", ["coordinates"] = new JsonArray(coords) });
                 }
@@ -278,7 +278,7 @@ namespace Fdp.Toolkit.Terrain
                     for (int k = 0; k <= 12; k++)
                     {
                         float t = (k % 12) * MathF.PI / 6f + MathF.PI / 12f; var p = a + new Vector2(MathF.Cos(t), MathF.Sin(t)) * r;
-                        joint.Add(new JsonArray(Round(p.X), Round(p.Y), Round(baseWorld.GroundHeightAt(p.X, p.Y) - depth)));
+                        joint.Add(new JsonArray(Round(p.X), Round(p.Y), Round(baseWorld.GroundHeightAt(p.X, p.Y) - DitchPresets.BoardDepth)));
                     }
                     yield return Feature(new JsonObject { ["kind"] = "slab", ["material"] = DitchPresets.BoardMaterial, ["label"] = key + "/boards/j" + i }, new JsonObject { ["type"] = "Polygon", ["coordinates"] = new JsonArray(joint) });
                 }
@@ -295,13 +295,13 @@ namespace Fdp.Toolkit.Terrain
         }
 
         /// <summary>⭐ <c>CE-13036</c> (VT-5) — a FOXHOLE: a V along a <see cref="DitchPresets.FoxholeVLength"/> m segment centred on <paramref name="at"/> along the heading (no vehicle obstacle: its walls close it) + a board floor.</summary>
-        private static List<JsonObject> FoxholeV(string key, string kind, Vector2 at, float headingDeg, float depth, uint seed, TerrainWorld baseWorld, string where, float boardDepth = DitchPresets.BoardDepth)
+        private static List<JsonObject> FoxholeV(string key, string kind, Vector2 at, float headingDeg, float depth, uint seed, TerrainWorld baseWorld, string where)
         {
             float a = headingDeg * MathF.PI / 180f;
             var dir = new Vector2(MathF.Sin(a), MathF.Cos(a));   // heading 0 = north
             var line = new[] { at - dir * (DitchPresets.FoxholeVLength * 0.5f), at + dir * (DitchPresets.FoxholeVLength * 0.5f) };
             var parts = new List<JsonObject> { VPart(key + "/0", key + "/v", line, depth, obstacle: false, seed) };
-            parts.AddRange(Boards(key, line, baseWorld, boardDepth));
+            parts.AddRange(Boards(key, line, baseWorld));
             return parts;
         }
 
@@ -312,7 +312,7 @@ namespace Fdp.Toolkit.Terrain
         /// </summary>
         private static IReadOnlyList<JsonObject> Dugout(string key, float pad, uint seed, Vector2 at, float headingDeg, TerrainWorld baseWorld, string where)
         {
-            var parts = FoxholeV(key, "dugout", at, headingDeg, pad > 0f ? pad : DitchPresets.VDepth, seed, baseWorld, where, DitchPresets.DugoutBoardDepth);   // ⭐ CE-6575 — a standing man under the flush roof
+            var parts = FoxholeV(key, "dugout", at, headingDeg, pad > 0f ? pad : DitchPresets.VDepth, seed, baseWorld, where);
             float a = headingDeg * MathF.PI / 180f;
             var dir = new Vector2(MathF.Sin(a), MathF.Cos(a)); var side = new Vector2(dir.Y, -dir.X);
             Vector2 P(float u, float v) => at + dir * u + side * v;

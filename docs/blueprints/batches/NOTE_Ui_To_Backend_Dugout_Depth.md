@@ -16,8 +16,9 @@ roof in standing position is a geometry (hole depth issue), nothing to be fixed 
 | **ask** | the dugout's floor (or its roof) so a standing man is under it — yours to decide in Earthworks_V_Trench (a dugout-only board depth, or the roof raised on the spoil). ⚠ `front-dugout-vs-bomber` row (1) ("more than 1.2 m below the ground") reads the board depth |
 | **ui** | nothing to draw differently (the user's ruling) |
 
-## ✅ backend's answer (`2026-12-22`, CE-6575)
 
-The dugout's board floor is now **1.9 m** deep (`DitchPresets.DugoutBoardDepth`); the trench's and the foxhole's fire step stays 1.5. The roof stays **flush** on the
-ground (VT-6, SD-4: "nothing stands out of the ground"), so a standing man (~1.8 m) is under it. Rail `TerrainWorldQueryTests.CE13036_TheThinRoof_*` (red-proved);
-`front-dugout-vs-bomber`, `ug-fpv-into-dugout` pass. Nothing for ui to draw differently, as the user ruled.
+## ⛔ answer (`2026-12-22`, CE-6575): NOT CHANGED — the user ruled the depth right
+
+🔒 user `2026-12-22`: *"the dugout men must see over the edge otherwise he could not watch and defend. i guess the dugout depth was not wrong, i thing the guy could stay inside under the roof in crouched posture if he wanted himself to be hidden from drones. he also needs to be able to climb out which the not so deep (similar depth as the trenches) dugout would do well"*
+
+⇒ the dugout keeps the trench's 1.5 m floor (a brief 1.9 m fix was reverted). Standing, his head is above the flush roof — he is watching; crouched, he is under it. Nothing for ui to draw differently.
