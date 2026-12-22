@@ -1247,6 +1247,12 @@ void UHrotDpsWorld::OnVehicleLook(const FHrotDpsSample& S)
 		Count(FString(TEXT("bridge layer ")) + Names[FMath::Min<int32>(Bl, 3)]);
 	}
 	E.BridgeLayer = Bl;
+	{   // U-49 (DD-047 ⑤): the helicopter's fast ropes
+		if (D.RopesOut != E.bRopesOut) { Count(D.RopesOut ? TEXT("ropes out") : TEXT("ropes in")); UE_LOG(LogHrotDpsWorld, Display, TEXT("vehicle %d (%s): ropes %s, %u anchors, %.1f m"), D.EntityId, *E.Name, D.RopesOut ? TEXT("out") : TEXT("in"), D.RopeAnchors._length, D.RopeLength); }
+		E.bRopesOut = D.RopesOut; E.RopeLength = D.RopeLength;
+		E.RopeAnchors.Reset();
+		for (uint32 I = 0; I < D.RopeAnchors._length; ++I) E.RopeAnchors.Add(FVector3d(D.RopeAnchors._buffer[I].X, D.RopeAnchors._buffer[I].Y, D.RopeAnchors._buffer[I].Z));
+	}
 	{   // U-49 (DD-046 ①): the key of its layout's BuildingPanels; TickLayouts draws it under the actor
 		const FString L = UTF8_TO_TCHAR(D.Layout);
 		if (L != E.Layout) { E.Layout = L; E.LayoutBuilt = -1; if (!L.IsEmpty()) UE_LOG(LogHrotDpsWorld, Display, TEXT("vehicle %d (%s): layout %s"), D.EntityId, *E.Name, *L); }
@@ -1460,6 +1466,15 @@ void UHrotDpsWorld::OnPersonState(const FHrotDpsSample& S)
 	P.bInSeat = D.SeatVehicleId != 0; P.bSeatExposed = D.SeatExposed && !E.bNoDrawnSeat;   // live 2026-12-11: no drawn seat for him ⇒ inside (UpdateRiding)
 	if (D.Swimming != P.bSwimming) { Count(D.Swimming ? TEXT("swimming: in") : TEXT("swimming: out")); UE_LOG(LogHrotDpsWorld, Display, TEXT("swimming: person %d %s"), D.EntityId, D.Swimming ? TEXT("in the water") : TEXT("out of it")); }
 	P.bSwimming = D.Swimming;   // U-43 (DD-045 §10)
+	if (uint8(D.DescentKind) != P.DescentKind || uint8(D.DescentPhase) != P.DescentPhase)   // U-49 (DD-047): on change only
+	{
+		static const TCHAR* Kinds[] = { TEXT("none"), TEXT("fast rope"), TEXT("static line"), TEXT("free fall"), TEXT("ejection") };
+		Count(FString::Printf(TEXT("descent: %s phase %d"), Kinds[FMath::Min<int32>(int32(D.DescentKind), 4)], int32(D.DescentPhase)));
+		UE_LOG(LogHrotDpsWorld, Display, TEXT("descent: person %d kind %d phase %d canopy %d start %.2f anchor %d/%d open %.2f s"), D.EntityId, int32(D.DescentKind),
+			int32(D.DescentPhase), int32(D.Canopy), D.DescentPhaseStart, D.DescentAnchorId, int32(D.DescentAnchorIndex), D.CanopyOpenSeconds);
+	}
+	P.DescentKind = uint8(D.DescentKind); P.DescentPhase = uint8(D.DescentPhase); P.Canopy = uint8(D.Canopy); P.CanopyOpenSeconds = D.CanopyOpenSeconds;
+	E.DescentPhaseStart = D.DescentPhaseStart;
 	{   // U-42 (DD-045): his crossing - the guide: take the FIRST LinkStart of a crossing (it may differ by float rounding between samples)
 		const uint8 K = uint8(D.LinkKind);
 		const FVector3d From(D.LinkFrom.X, D.LinkFrom.Y, D.LinkFrom.Z), To(D.LinkTo.X, D.LinkTo.Y, D.LinkTo.Z);
@@ -2380,6 +2395,108 @@ void UHrotDpsWorld::OnBuildingPanels(const FHrotDpsSample& S)
 	if (bFrame) { ++LayoutVersion; Count(TEXT("vehicle layout panels")); UE_LOG(LogHrotDpsWorld, Display, TEXT("vehicle layout %s"), *Key); return; }
 	PartsChangedAt = RealNow();
 	Count(TEXT("building panels"));
+}
+
+UStaticMeshComponent* UHrotDpsWorld::DescentPart(AActor* Owner, TWeakObjectPtr<UStaticMeshComponent>& Slot, const TCHAR* Mesh, bool bAbsolute)
+{
+	if (UStaticMeshComponent* C = Slot.Get()) return C;
+	UStaticMesh* M = HrotLoadRooted<UStaticMesh>(*FString::Printf(TEXT("/Game/Hrot/Airborne/%s.%s"), Mesh, Mesh));
+	if (!M || !Owner) return nullptr;
+	UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(Owner);
+	C->SetStaticMesh(M);
+	C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	C->SetupAttachment(Owner->GetRootComponent());
+	if (bAbsolute) C->SetUsingAbsoluteLocation(true), C->SetUsingAbsoluteRotation(true), C->SetUsingAbsoluteScale(true);
+	C->RegisterComponent();
+	Slot = C;
+	return C;
+}
+
+void UHrotDpsWorld::TickDescent(double Real)
+{
+	// U-49 (DD-047): the three formulas on our clock (the guide; descent-vectors-v1.json pins them). No allocation in the steady state.
+	const double Now = SimNow();
+	UWorld* W = GetWorld();
+	for (TPair<int32, FEnt>& It : Ents)
+	{
+		FEnt& E = It.Value;
+		AActor* A = E.Actor.Get();
+		if (!A) continue;
+		if (E.bHasPerson)
+		{
+			const HrotDpsPeople::FIn& P = E.Person;
+			const bool bOn = P.DescentKind != HrotDpsPeople::DescentNone;
+			if (!bOn && !E.CanopyComp.IsValid() && !E.FallenComp.IsValid() && !E.SeatComp.IsValid()) continue;
+			const uint8 Ph = P.DescentPhase;
+			double Opening = -1, Collapse = 0;
+			if (bOn && P.DescentKind != HrotDpsPeople::DescentFastRope && P.Canopy != 0 && Ph != HrotDpsPeople::PhaseExit && Ph != HrotDpsPeople::PhaseFreeFalling && Ph != HrotDpsPeople::PhaseFalling)
+				Opening = Ph == HrotDpsPeople::PhaseDeploying ? FMath::Clamp((Now - E.DescentPhaseStart) / FMath::Max(0.2, double(P.CanopyOpenSeconds)), 0.05, 1.0) : 1.0;
+			if (bOn) Collapse = Ph == HrotDpsPeople::PhaseLanding ? FMath::Clamp((Now - E.DescentPhaseStart) / 1.2, 0.0, 1.0) : Ph == HrotDpsPeople::PhaseLanded ? 1.0 : 0.0;
+			if (P.Canopy != E.CanopyShown)   // the kind changed (or first): new meshes
+			{
+				if (UStaticMeshComponent* C = E.CanopyComp.Get()) C->DestroyComponent();
+				if (UStaticMeshComponent* C = E.FallenComp.Get()) C->DestroyComponent();
+				E.CanopyComp = nullptr; E.FallenComp = nullptr; E.CanopyShown = P.Canopy;
+			}
+			const bool bRam = P.Canopy == 2;
+			// the canopy: from his shoulders in his body frame; opening squeezes it into a long streamer; collapsing it sinks into the sheet
+			const bool bCanopy = Opening >= 0 && Collapse < 0.5;
+			if (bCanopy || E.CanopyComp.IsValid())
+				if (UStaticMeshComponent* C = DescentPart(A, E.CanopyComp, bRam ? TEXT("SM_HrotCanopy_RamAir") : TEXT("SM_HrotCanopy_Round"), false))
+				{
+					C->SetVisibility(bCanopy);
+					if (bCanopy)
+					{
+						const double K = FMath::Max(Opening, 0.05);
+						C->SetRelativeLocationAndRotation(FVector(0, 0, HrotDpsPeople::ShoulderStanding * 100.0), FRotator(0, -E.MeshYaw, 0));   // his BODY frame (not the model's facing)
+						C->SetRelativeScale3D(FVector(K, K, FMath::Max(0.05, 1.0 - 2.0 * Collapse)));
+					}
+				}
+			const bool bFallen = bOn && Collapse >= 0.5;   // lying flat behind him once it has come down
+			if (bFallen || E.FallenComp.IsValid())
+				if (UStaticMeshComponent* C = DescentPart(A, E.FallenComp, bRam ? TEXT("SM_HrotCanopy_RamAirFallen") : TEXT("SM_HrotCanopy_RoundFallen"), false))
+				{ C->SetVisibility(bFallen); C->SetRelativeRotation(FRotator(0, -E.MeshYaw, 0)); }
+			// the ejection seat: under him while he leaves the aircraft (Exit); not an entity, gone with the phase
+			const bool bSeat = bOn && P.DescentKind == HrotDpsPeople::DescentEjection && Ph == HrotDpsPeople::PhaseExit;
+			if (bSeat || E.SeatComp.IsValid())
+				if (UStaticMeshComponent* C = DescentPart(A, E.SeatComp, TEXT("SM_HrotEjectionSeat"), false))
+				{
+					C->SetVisibility(bSeat);
+					if (bSeat) C->SetRelativeLocationAndRotation(FVector(0, 0, 48.0), FRotator(0, -E.MeshYaw, 0));   // the seat pan under his hips (the sitting clip)
+				}
+			continue;
+		}
+		// a helicopter's ropes: straight down from each anchor to the surface under it, at most RopeLength; the spare coiled at the foot
+		if (!E.bRopesOut && E.RopeComps.IsEmpty()) continue;
+		FHrotDpsPose VP = PoseAt(E, Real);
+		VP.Q = HrotDpsMotion::WithBank(VP.Q, E.Bank);
+		for (int32 I = 0; I < FMath::Max(E.RopeAnchors.Num(), E.RopeComps.Num()); ++I)
+		{
+			if (E.RopeComps.Num() <= I) { E.RopeComps.AddDefaulted(); E.CoilComps.AddDefaulted(); }
+			const bool bShow = E.bRopesOut && E.RopeAnchors.IsValidIndex(I) && E.RopeLength > 0;
+			UStaticMeshComponent* Rope = bShow ? DescentPart(A, E.RopeComps[I], TEXT("SM_HrotRope"), true) : E.RopeComps[I].Get();
+			UStaticMeshComponent* Coil = bShow ? DescentPart(A, E.CoilComps[I], TEXT("SM_HrotRopeCoil"), true) : E.CoilComps[I].Get();
+			if (Rope) Rope->SetVisibility(bShow);
+			if (Coil) Coil->SetVisibility(false);
+			if (!bShow || !Rope) continue;
+			const FVector3d Top = VP.P + VP.Q.RotateVector(E.RopeAnchors[I]);
+			const FVector TopU = HrotDpsMotion::ToUnreal(Top, OriginCm);
+			// the surface: the highest static thing at or below the anchor (a roof, a floor, the ground) - never the helicopter itself
+			double SurfZ = Top.Z - E.RopeLength - 1.0;
+			FHitResult Hit;
+			FCollisionQueryParams Q(SCENE_QUERY_STAT(HrotRope), false, A);
+			if (W && W->LineTraceSingleByObjectType(Hit, TopU - FVector(0, 0, 5), TopU - FVector(0, 0, (E.RopeLength + 50.0) * 100.0), FCollisionObjectQueryParams(ECC_WorldStatic), Q))
+				SurfZ = Top.Z - (TopU.Z - Hit.ImpactPoint.Z) / 100.0;
+			const double Drop = Top.Z - SurfZ;
+			double FootZ, Spare;
+			if (Drop <= 0) { FootZ = Top.Z; Spare = E.RopeLength; }
+			else if (Drop <= E.RopeLength) { FootZ = SurfZ; Spare = E.RopeLength - Drop; }
+			else { FootZ = Top.Z - E.RopeLength; Spare = 0; }
+			Rope->SetWorldLocationAndRotation(TopU, FQuat::Identity);
+			Rope->SetWorldScale3D(FVector(1, 1, FMath::Max(0.01, Top.Z - FootZ)));
+			if (Coil && Spare > 0.2) { Coil->SetVisibility(true); Coil->SetWorldLocationAndRotation(TopU - FVector(0, 0, (Top.Z - FootZ) * 100.0), FQuat::Identity); }
+		}
+	}
 }
 
 void UHrotDpsWorld::TickLayouts()
@@ -3451,6 +3568,7 @@ void UHrotDpsWorld::Tick(float)
 	if (GroundChange) { CSV_SCOPED_TIMING_STAT(HrotDps, Ground); GroundChange->Tick(GetWorld(), OriginCm); }   // U-21
 	if (PartsChangedAt >= 0.0 && R - PartsChangedAt > 0.5) TickParts(R);   // U-30 live: once the parts stop arriving
 	TickLayouts();   // U-49
+	TickDescent(R);  // U-49
 	if (FelledTrees) { CSV_SCOPED_TIMING_STAT(HrotDps, Trees); FelledTrees->Tick(GetWorld(), OriginCm, SimNow(), [this](const FVector& U) { return GroundChangeCmAt(U); }); }   // CE-11110
 	if (Weather.Num() && R >= NextWeatherAt) { NextWeatherAt = R + 1.0; ApplyWeather(); }   // U-19d: the camera moves between regions
 	{   // U-19c: a burst whose rounds stopped is faded out (after the same delay as its start)

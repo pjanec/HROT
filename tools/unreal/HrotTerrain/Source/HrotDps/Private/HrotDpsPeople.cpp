@@ -35,6 +35,22 @@ namespace HrotDpsPeople
 			return L;
 		}
 
+		// U-49 (DD-047, the guide's pose table): COMING DOWN - the phase IS the animation key; no rifle, no aim. The ejected pilot SITS (one held
+		// frame of the sitting clip: he does not steer his round canopy - user 2026-12-22), a jumper hangs with his hands up on the risers
+		if (In.DescentKind != DescentNone && !(In.DescentKind == DescentFastRope && In.DescentPhase == PhaseLanded))
+		{
+			L.bDescent = true; L.Stance = Standing; L.bLoops = true; L.BlendTime = 0.3f;
+			const uint8 Ph = In.DescentPhase;
+			if (In.DescentKind == DescentFastRope) L.Base = Ph == PhaseFalling ? FName(TEXT("Descent.Arch")) : FName(TEXT("Descent.Rope"));
+			else if (Ph == PhaseExit) { L.Base = In.DescentKind == DescentEjection ? FName(TEXT("Descent.Seated")) : In.DescentKind == DescentStaticLine ? FName(TEXT("Descent.Tuck")) : FName(TEXT("Descent.Arch")); }
+			else if (Ph == PhaseFreeFalling || Ph == PhaseFalling) L.Base = TEXT("Descent.Arch");
+			else if (Ph == PhaseDeploying || Ph == PhaseCanopy) { L.Base = In.DescentKind == DescentEjection ? FName(TEXT("Descent.Seated")) : FName(TEXT("Descent.Hang")); if (Ph == PhaseDeploying) L.BlendTime = FMath::Max(0.2f, In.CanopyOpenSeconds); }
+			else if (Ph == PhaseFlare) L.Base = In.DescentKind == DescentEjection ? FName(TEXT("Descent.Seated")) : FName(TEXT("Descent.Flare"));
+			else if (Ph == PhaseLanding) { L.Base = TEXT("Descent.Roll"); L.bLoops = false; L.BlendTime = 0.6f; }
+			else L.Base = TEXT("Descent.SitOut");   // Landed: sitting out, the canopy behind him
+			if (L.Base == TEXT("Descent.Seated") || L.Base == TEXT("Descent.SitOut")) L.bLoops = false;   // a held frame
+			return L;
+		}
 		// U-42 (DD-045): on a crossing the KIND decides the pose (never his change of height): a ladder upright, facing the rungs, hands on it
 		// (no rifle drawn in the hands, no aim); a climb LOW over the lip (HROT keeps him crouched and unable to fire) - out (up) or in (down)
 		// U-43 (DD-045 §10): SWIMMING - no weapon, no aim; a stroke above a small speed, treading water below it (the guide: his speed tells which)
@@ -100,6 +116,11 @@ namespace HrotDpsPeople
 		if (S == TEXT("Transition.CrouchToProne")) return TEXT("Rifle.Prone.Idle");
 		if (S == TEXT("Cross.Ladder")) return TEXT("Unarmed.Stand.Idle");   // U-42: until the kit has a climbing clip
 		if (S == TEXT("Cross.ClimbOut") || S == TEXT("Cross.ClimbIn")) return TEXT("Rifle.Crouch.Idle");
+		// U-49: the descent poses with no clip of their own - the nearest one the kit has
+		if (S == TEXT("Descent.Arch") || S == TEXT("Descent.Flare")) return TEXT("Descent.Hang");
+		if (S == TEXT("Descent.SitOut")) return TEXT("Descent.Seated");
+		if (S == TEXT("Descent.Tuck") || S == TEXT("Descent.Roll")) return TEXT("Unarmed.Crouch.Idle");
+		if (S == TEXT("Descent.Hang") || S == TEXT("Descent.Rope") || S == TEXT("Descent.Seated")) return TEXT("Unarmed.Stand.Idle");
 		if (S == TEXT("Swim.Move")) return TEXT("Swim.Tread");   // U-43
 		if (S == TEXT("Swim.Tread")) return TEXT("Unarmed.Stand.Idle");
 		if (S.StartsWith(TEXT("Unarmed.")) && !S.EndsWith(TEXT(".Idle"))) return FName(*(S.Left(S.Find(TEXT("."), ESearchCase::CaseSensitive, ESearchDir::FromEnd)) + TEXT(".Idle")));

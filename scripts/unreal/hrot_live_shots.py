@@ -72,6 +72,12 @@ def plan_fixed():
     U-42: "after" = not before that many (real) seconds after the go - a crossing pictured as it happens"""
     w = S["w"]
     for v in JOB.get("fixed") or []:
+        if v.get("whenLook"):   # U-49: a MOVING subject (a man under a canopy, on a rope) - the first person whose look contains the text; the camera
+            # at his place + "offset" (m, world: x east, y north, z up), aimed at him + "aimUp" m, `after` s after his look turned; re-aimed at the shot
+            S.setdefault("looks", []).append({"name": v["name"], "look": v["whenLook"], "offset": v.get("offset", [8, -8, 2]), "aimUp": float(v.get("aimUp", 1.0)),
+                                              "fov": float(v.get("fov", 60.0)), "after": float(v.get("after", 0.5)), "pid": None, "at": None,
+                                              "nb": S["go_at"] + float(v.get("notBefore", 0))})
+            continue
         eye, at = w.enu_m_to_unreal(unreal.Vector(*v["eye"])), w.enu_m_to_unreal(unreal.Vector(*v["at"]))
         if v.get("whenCross"):   # U-42: shot `after` s after person `whenCross` STARTS a crossing (his look turns Cross.*) - a 1-2.5 s climb has no fixed time
             S.setdefault("cross", []).append({"name": v["name"], "eye": eye, "rot": unreal.MathLibrary.find_look_at_rotation(eye, at), "fov": float(v.get("fov", 70.0)),
@@ -97,7 +103,32 @@ def shoot_cross():
     return any(c["at"] is not None for c in S.get("cross") or [])   # only an ARMED crossing shot holds the timed ones back (a waiting one held "aboard" past the get-out)
 
 
+def shoot_look():
+    """U-49: the pose shots - wait for any person whose look contains the text, then picture him from an offset that follows him"""
+    w = S["w"]
+    for c in list(S.get("looks") or []):
+        if c["pid"] is None:
+            if time.time() < c["nb"]: continue
+            for pid in w.entity_ids():
+                if c["look"] in (w.person_look(pid) or ""): c["pid"] = pid; c["at"] = time.time() + c["after"]; log(f"{c['name']}: person {pid} is {c['look']} - shot in {c['after']} s"); break
+            continue
+        if time.time() < c["at"] or S.get("pending"): continue
+        a = w.actor_of(c["pid"])
+        if not a: S["looks"].remove(c); log(f"{c['name']}: person {c['pid']} gone"); continue
+        for k in a.get_components_by_class(unreal.SkeletalMeshComponent): k.set_forced_lod(1)
+        p = a.get_actor_location(); o = c["offset"]
+        eye = p + unreal.Vector(o[0] * 100, -o[1] * 100, o[2] * 100)
+        cam().place_at_rotator(eye, unreal.MathLibrary.find_look_at_rotation(eye, p + unreal.Vector(0, 0, c["aimUp"] * 100)), c["fov"])
+        path = os.path.join(JOB["shots"], c["name"] + ".png").replace("\\", "/")
+        if os.path.exists(path): os.remove(path)
+        unreal.SystemLibrary.execute_console_command(gw(), f'HighResShot 1 filename="{path}"')
+        S["pending"] = (path, time.time()); S["looks"].remove(c); log(f"{c['name']}: shot ({(w.person_look(c['pid']) or '')[:80]})")
+        return True
+    return any(c["at"] is not None for c in S.get("looks") or [])
+
+
 def shoot():
+    if S.get("looks") and shoot_look() and not S.get("pending"): return
     if S.get("cross") and shoot_cross() and not S.get("pending"): return
     if S.get("pending"):
         path, t0 = S["pending"]
@@ -105,7 +136,8 @@ def shoot():
         elif time.time() - t0 > 60: log(f"shot timed out {path}"); S["pending"] = None
         return
     if not S["queue"]:
-        if S.get("cross") and time.time() - max([S.get("go_at", 0) + 90] + [c.get("nb", 0) + 60 for c in S["cross"]]) < 0: return   # U-42: still waiting for a crossing (U-43: a late one 60 s past its notBefore)
+        if S.get("cross") and time.time() - max([S.get("go_at", 0) + 90] + [c.get("nb", 0) + 60 for c in S["cross"]]) < 0: return
+        if S.get("looks") and time.time() - (S.get("go_at", 0) + float(JOB.get("lookWait", 120))) < 0: return   # U-49: still waiting for a pose   # U-42: still waiting for a crossing (U-43: a late one 60 s past its notBefore)
         finish("done"); return
     if time.time() < S.get("next", 0): return
     if not S.get("placed"):
