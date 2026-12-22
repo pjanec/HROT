@@ -2,6 +2,12 @@
  "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - CE-13087 coordinated strikes (DESIGN_Drone_War_Behaviours §14.8). R-3130: (F) feature rows, (O) outcome rows do not block a behaviour change.",
  "runFor": 90,
  "golden": false,
+ "later": [
+  "Drone Team Post strike 1",
+  "Drone Team Post strike 1 #1",
+  "Drone Team Post strike 1 #2",
+  "Drone Team Post strike 1 #3"
+ ],
  "anchors": {
   "first": {
    "on": "blast",
