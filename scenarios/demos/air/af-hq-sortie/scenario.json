@@ -967,29 +967,36 @@
       },
       "MissionPlan": {
         "PlanData": {
-          "ActiveTaskId": "af000008-0000-4000-8000-0000000086a1",
-          "Tasks": [
+          "activeTaskId": "00000000-0000-0000-0000-000000000000",
+          "tasks": [
             {
-              "TaskId": "af000008-0000-4000-8000-0000000086a1",
-              "ExecutingEngine": "",
-              "BehaviorName": "CombatPosture",
-              "BehaviorParams": {},
-              "Triggers": [
+              "taskId": "af000008-0000-4000-8000-0000000086a1",
+              "executingEngine": "",
+              "behaviorName": "HoldStance",
+              "behaviorParams": {
+                "stance": "Prone"
+              },
+              "triggers": [
                 {
-                  "Type": "TimerElapsed",
-                  "Params": "120"
+                  "type": "TimerElapsed",
+                  "params": "120"
                 }
               ]
             },
             {
-              "TaskId": "af000008-0000-4000-8000-0000000086a2",
-              "ExecutingEngine": "",
-              "BehaviorName": "SpotForFire",
-              "BehaviorParams": {
+              "taskId": "af000008-0000-4000-8000-0000000086a2",
+              "executingEngine": "",
+              "behaviorName": "SpotForFire",
+              "behaviorParams": {
                 "Battery": "af000008-0000-4000-8000-000000009850",
                 "Rounds": 2
               },
-              "Triggers": []
+              "triggers": [
+                {
+                  "type": "BehaviorFinished",
+                  "params": ""
+                }
+              ]
             }
           ]
         }

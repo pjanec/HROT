@@ -251,9 +251,9 @@ def s8():
                 x += 6 if second else 0
                 if second:                       # it calls its mortar two minutes in
                     call, tid = u.pop("Behavior"), "af000008-0000-4000-8000-0000000086a"
-                    u["MissionPlan"] = {"PlanData": {"ActiveTaskId": tid + "1", "Tasks": [
-                        {"TaskId": tid + "1", "ExecutingEngine": "", "BehaviorName": "CombatPosture", "BehaviorParams": {}, "Triggers": [{"Type": "TimerElapsed", "Params": "120"}]},
-                        {"TaskId": tid + "2", "ExecutingEngine": "", "BehaviorName": call["Name"], "BehaviorParams": call["Params"], "Triggers": []}]}}
+                    u["MissionPlan"] = {"PlanData": {"activeTaskId": "00000000-0000-0000-0000-000000000000", "tasks": [
+                        {"taskId": tid + "1", "executingEngine": "", "behaviorName": "HoldStance", "behaviorParams": {"stance": "Prone"}, "triggers": [{"type": "TimerElapsed", "params": "120"}]},
+                        {"taskId": tid + "2", "executingEngine": "", "behaviorName": call["Name"], "behaviorParams": call["Params"], "triggers": [{"type": "BehaviorFinished", "params": ""}]}]}}
             u["SimTransform"]["Position"] = [round(x + ox, 2), round(y + oy, 2), GROUND]
             if second:
                 u["EntityInfo"]["Name"] = "Second " + u["EntityInfo"]["Name"]
