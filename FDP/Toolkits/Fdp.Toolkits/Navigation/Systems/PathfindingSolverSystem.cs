@@ -345,10 +345,12 @@ namespace Fdp.Toolkit.Navigation.Systems
                 byte[]? traversals = null;
                 float distance;
                 var mesh = FrameNavmeshes?.For(f.Pieces);
-                // ⭐⭐ CE-3785 — a goal a man cannot STAND on aboard (past the deck's edge: over the LCM's open bow, inside the box's margin) is UNREACHABLE here, as on the
-                //   world's mesh (RoutePlanner: "an unreachable order is an answer their behaviours read"). 📐 Before, Detour snapped it onto the deck's edge, the walker's
-                //   last leg went on to the asked point and a trooper under fire stepped over the bow into the sea (nv-well-firefight R2, 90 s, with the LCM's paths aboard).
-                if (mesh != null && !OnFrameMesh(mesh, le, mask)) { result = Unreachable(in req, handle, NavigationBackend.Navmesh, 0u); return true; }
+                // ⭐⭐ CE-3785 — "aboard" is ON THE DECK'S MESH, not merely inside the box: a request whose start or goal a man cannot STAND on aboard is not the frame's —
+                //   the world plans it as any other (an open sea answers unreachable; a ramp, a beach, a quay answers as they always did). 📐 Before, Detour snapped such a
+                //   goal onto the deck's edge: a trooper's cover goal 0.4 m past the LCM's open bow sent him into the sea (nv-well-firefight R2); ⛔ answering it unreachable
+                //   ON the frame instead (the first cut) left a man at the ramp's foot unable to step aside onto the ramp (the ramp is the pose's, not the template mesh's),
+                //   and the jeep driving off stalled behind him (nv-landing-craft-jeep F1).
+                if (mesh != null && (!OnFrameMesh(mesh, le, mask) || !OnFrameMesh(mesh, ls, mask))) continue;
                 var query = new RouteQuery(ls, le, RoadUse.Never, NavigationBackend.Navmesh, mask);
                 if (mesh != null && _planner.Plan(in query, in _emptyRoads, mesh, f.Doors, out distance) != null)
                 {
