@@ -24,11 +24,14 @@ namespace Fdp.Toolkit.Navigation
             var profile = repo.IsComponentTypeRegistered<NavAgentProfile>() && repo.HasComponent<NavAgentProfile>(entity)
                 ? repo.GetComponent<NavAgentProfile>(entity)
                 : default;
+            // ⭐ CE-16000 — a goal in a vehicle's frame: BOTH ends are sent in that frame, so the plan is right wherever the vehicle has got to when the solver runs
+            bool aboard = NavigationDestination.TryFrame(repo, in intent, out var frame);
             return new PathfindingRequestEvent
             {
                 RequestId       = requestId,
-                Start           = from,
-                End             = NavigationDestination.Of(repo, entity, intent),   // real destination Z (Sim Z-up, P3D-302); ⭐ CE-1035 Q0b
+                FrameId         = aboard ? intent.RouteEntityId : 0,
+                Start           = aboard ? NavigationDestination.ToLocal(in frame, from) : from,
+                End             = aboard ? intent.FinalDestination : NavigationDestination.Of(repo, entity, intent),   // real destination Z (Sim Z-up, P3D-302); ⭐ CE-1035 Q0b
                 MobilityProfile = profile.MobilityProfile,
                 BackendForce    = (NavigationBackend)intent.BackendForce,
                 RoadUse         = ResolveRoadUse(repo, entity, intent.RoadUse),

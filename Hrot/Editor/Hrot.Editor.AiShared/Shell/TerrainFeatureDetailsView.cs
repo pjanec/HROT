@@ -64,6 +64,7 @@ public sealed class TerrainFeatureDetailsView : IDetailsViewInstance
             TerrainFeature.Clutter => "one baked clutter item — scenery, inert",
             TerrainFeature.Water => $"{area} · impassable",
             TerrainFeature.Bridge => $"{len} · a deck with ramps, joined to both banks",
+            TerrainFeature.Runway => $"{TerrainDrawOptions.Length(pts).ToString("0", CultureInfo.InvariantCulture)} × {(f.Pad > 0f ? f.Pad : TerrainRunway.DefaultWidth).ToString("0", CultureInfo.InvariantCulture)} m paved, graded (at most 1.5 %) · planes park on its pads",
             TerrainFeature.House => "one house",
             TerrainFeature.Lane => $"{area} · open ground",
             _ => "",
@@ -147,6 +148,7 @@ public sealed class TerrainFeatureDetailsView : IDetailsViewInstance
         }
         else if (f.Kind == TerrainFeature.Row) PadRow(world, e, "Spacing", "spacing", "%.1f m", "");
         else if (f.Kind == TerrainFeature.Group) PadRow(world, e, "Count", "count", "%.0f", "");
+        else if (f.Kind == TerrainFeature.Runway) RunwayRows(world, e);   // ⭐ CE-13144
 
         if (TerrainFeatureOps.HasSeed(f.Kind)) Seed(world, e, f);
 
@@ -164,9 +166,69 @@ public sealed class TerrainFeatureDetailsView : IDetailsViewInstance
         ContentsText = ContentsOf(world, e);
         ImGui.TextUnformatted(ContentsText);
         Rects["contents"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        if (f.Kind == TerrainFeature.Runway) RunwayWarnings();   // ⭐ CE-13144
         GateText = GateLineOf(world, e);
         if (GateText.Length > 0) { ImGui.TextDisabled(GateText); Rects["gate"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax()); }
         ImGui.PopID(); ImGui.PopID();
+    }
+
+    // ── ⭐ CE-13144 (mockup docs/designs/air-attack/runway-editor.svg a) — Width, the length, the ends, the warnings (RunwayChecks, the ONE owner) ──
+
+    private readonly List<(string, Fdp.Toolkit.Motion.FlightParams)> _planes = new();
+    private readonly List<Fdp.Toolkit.Motion.RunwayFinding> _findings = new();
+    /// <summary>The warning lines the last frame showed (rails).</summary>
+    public List<string> Warnings { get; } = new();
+    private string _lengthText = "", _endsText = "";
+    private long _checkedAt = long.MinValue; private Entity _checkedFor;
+
+    private void RunwayRows(EntityRepository world, Entity e)
+    {
+        PadRow(world, e, "Width", "width", "%.1f m", "");
+        // the checks walk the terrain and allocate: once a second and on a change of runway, never every frame
+        long now = System.Diagnostics.Stopwatch.GetTimestamp();
+        if (e != _checkedFor || _checkedAt == long.MinValue || now - _checkedAt >= System.Diagnostics.Stopwatch.Frequency)
+        {
+            _checkedFor = e; _checkedAt = now; CheckRunway(world, e);
+        }
+        Row("Length", _lengthText, "length");
+        Row("Ends", _endsText, "ends");
+
+        void Row(string label, string value, string key)
+        {
+            FormGrid.BeginField(Form, label);
+            ImGui.TextUnformatted(value);
+            Rects[key] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+            FormGrid.EndField();
+        }
+    }
+
+    /// <summary>The runway's warnings, under its Contents line (the mockup's place).</summary>
+    private void RunwayWarnings()
+    {
+        for (int i = 0; i < Warnings.Count; i++)
+        {
+            ImGui.TextColored(new Vector4(0.90f, 0.33f, 0.33f, 1f), Fdp.Presentation.Fonts.IconsFontAwesome6.TriangleExclamation);
+            ImGui.SameLine(); ImGui.TextColored(new Vector4(0.90f, 0.33f, 0.33f, 1f), Warnings[i]);
+            if (i == 0) Rects["warning"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        }
+    }
+
+    /// <summary>Reads the runway the terrain built from <paramref name="e"/> and what is wrong with it.</summary>
+    internal void CheckRunway(EntityRepository world, Entity e)
+    {
+        Warnings.Clear();
+        var pts = PointsOf(world, e);
+        _lengthText = $"{TerrainDrawOptions.Length(pts).ToString("0", CultureInfo.InvariantCulture)} m";
+        if (Fdp.Toolkit.Motion.RunwayChecks.RunwayOf(world, e) is not { } r || world.GetSingletonManaged<TerrainWorld>() is not { } terrain)
+        {
+            _endsText = "not built"; Warnings.Add("not built - a runway is at least 300 m long and 10 m wide");
+            return;
+        }
+        _lengthText = $"{r.Length.ToString("0", CultureInfo.InvariantCulture)} m";
+        _endsText = $"{Fdp.Toolkit.Motion.RunwayChecks.Designator(r, 0)} · {Fdp.Toolkit.Motion.RunwayChecks.Designator(r, 1)}, pads on the right of {Fdp.Toolkit.Motion.RunwayChecks.Designator(r, 0)}, {r.SpotsPerPad.ToString(CultureInfo.InvariantCulture)} spots each";
+        Fdp.Toolkit.Motion.RunwayChecks.PlacedPlanes(world, _planes);
+        Fdp.Toolkit.Motion.RunwayChecks.Check(terrain, r, _planes, _findings);
+        foreach (var finding in _findings) Warnings.Add(Fdp.Toolkit.Motion.RunwayChecks.Text(r, finding));
     }
 
     /// <summary>⭐ CE-6577 — a wood's Look: Summer · Burnt (drawn as black trunks, no crowns; sight is unchanged, CE-13048).</summary>

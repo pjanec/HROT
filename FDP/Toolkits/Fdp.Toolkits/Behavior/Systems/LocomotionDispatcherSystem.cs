@@ -88,7 +88,7 @@ namespace Fdp.Toolkit.Behavior.Systems
                             Fdp.Toolkit.Behavior.Diagnostics.BrainJournalKind.MoveStarted, a: channel.ActiveAction,
                             cause: (byte)Fdp.Toolkit.Behavior.Diagnostics.BrainJournalOf.MoveSourceOf(repo, entity, channel.ActionInstanceId),
                             point: repo.HasComponent<Fdp.Toolkit.Navigation.NavigationIntent>(entity)
-                                ? repo.GetComponentRO<Fdp.Toolkit.Navigation.NavigationIntent>(entity).FinalDestination
+                                ? Fdp.Toolkit.Navigation.NavigationDestination.Of(repo, entity, repo.GetComponentRO<Fdp.Toolkit.Navigation.NavigationIntent>(entity))   // ⭐ CE-16000 — a world point, also for a goal aboard
                                 : default);
 
                     channel.DispatchedInstanceId = channel.ActionInstanceId;

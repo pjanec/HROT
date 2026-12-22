@@ -70,7 +70,7 @@ public static class TerrainBirth
         => f.Kind == TerrainFeature.Clutter && f.Template.Length > 0 ? TerrainPickCatalog.Title(f.Template) : f.Kind switch
         {
             TerrainFeature.Wall => "Wall", TerrainFeature.Fence => f.Template.ToString().StartsWith("netting") ? "Netting" : "Fence", TerrainFeature.Hedge => "Hedge", TerrainFeature.Wood => "Wood", TerrainFeature.Tree => "Tree",
-            TerrainFeature.Scrub => "Scrub", TerrainFeature.Row => "Tree row", TerrainFeature.Group => "Tree group", TerrainFeature.Water => "Water", TerrainFeature.Bridge => "Bridge", TerrainFeature.Scatter => "Scatter",
+            TerrainFeature.Scrub => "Scrub", TerrainFeature.Row => "Tree row", TerrainFeature.Group => "Tree group", TerrainFeature.Water => "Water", TerrainFeature.Bridge => "Bridge", TerrainFeature.Scatter => "Scatter", TerrainFeature.Runway => "Runway",
             TerrainFeature.Ground => f.Template switch { "level" => "Level ground", "lower" => "Lowered ground", "ditch" => "Ditch", "at-ditch" => "Anti-tank ditch", "foxhole" => "Foxhole", "dugout" => "Dugout", "side-dugout" => "Side dugout", "bunker" => "Bunker", var t when t.StartsWith("tunnel-infantry", System.StringComparison.Ordinal) => "Tunnel", var t when t.StartsWith("tunnel-vehicle", System.StringComparison.Ordinal) => "Vehicle tunnel",   /* ⭐ CE-3722 — every end suffix (-open*, -shaft*) by prefix */ "underground-post" or "underground-post-zigzag" => "Underground post", "buried-room" => "Buried room", _ => "Raised ground" },   // ⭐ CE-4592
             TerrainFeature.Edit => f.Template switch { "enterable" => "Building made enterable", "door" => "Door added", _ => "Building removed" },   // ⭐ CE-5030 (BE-4)
             _ => "Terrain feature",

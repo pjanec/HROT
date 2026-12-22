@@ -1,0 +1,121 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "city-battle",
+  "description": "What: CE-13031 (Drone_War 5.1, 10 front-recon-orbit) - a Blue recon drone (407, DroneRecon, 80 m over ground) with its drone team post (8828, within its 5 km radio) circles an area (960,200) of 80 m; an unarmed-inert hostile man stands there and at 20 s jogs 160 m north; at 57 s the drone's battery is set to 20.5 %. Judge: (1) it circles above rifle reach (never under 60 m over the 2 m ground) on its ring, not hovering; (2) it follows the man: its circle moves with him, well outside the original ring; (3) it turns home at its 20 % reserve, not before; (4) it comes down to the ground at its post with battery left (the post then takes it back into stock). NOT covered: lingering over a hidden man it only hears. Check: scripts/scenario-regression.sh front-recon-orbit"
+ },
+ "entities": {
+  "f1309010-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     860,
+     130,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8828
+   },
+   "EntityInfo": {
+    "Name": "Drone Team Post",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 800,
+    "Max": 800
+   }
+  },
+  "f1309010-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     900,
+     200,
+     82
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 407
+   },
+   "EntityInfo": {
+    "Name": "Recon",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "DroneHqLink": {
+    "Hq": "f1309010-0000-4000-8000-000000000001"
+   },
+   "Behavior": {
+    "Name": "DroneRecon",
+    "Params": {
+     "Location": [
+      960,
+      200,
+      0
+     ],
+     "RadiusM": 80,
+     "HeightAgl": 80
+    },
+    "Origin": "Superior"
+   }
+  },
+  "f1309010-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     960,
+     200,
+     2
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Walker",
+    "ForceId": "Hostile"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Sop": {
+    "Name": "InertSop",
+    "Params": {},
+    "Origin": "Superior"
+   },
+   "Roe": {
+    "Fire": "HoldFire",
+    "Reactions": "StayOnTask",
+    "SetBy": "Operator",
+    "ForceLevel": "Lethal"
+   }
+  }
+ }
+}

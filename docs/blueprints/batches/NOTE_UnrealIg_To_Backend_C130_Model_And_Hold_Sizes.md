@@ -1,7 +1,9 @@
 <!--STATUS
-state: LIVE
+state: SUPERSEDED
 updated: 2026-12-22
-current-answer: whole note
+current-answer: §1 the model measurements only
+superseded-by: NOTE_UnrealIg_To_Backend_C130_Match_Our_Model.md (the user has no other model: HROT matches ours)
+known-rot: §1 "we will replace it", §2 the fit to the real aircraft, §3 the inside lining
 related-designs:
   - NOTE_Backend_To_UnrealIg_And_Ui_C130_Ramp.md — the ramp this answers (CE-3785)
   - ../../designs/underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md §7.4c / §7.8a — c130-hold, the layout a client builds

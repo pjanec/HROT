@@ -50,6 +50,10 @@ namespace Fdp.Toolkit.Combat
                 if (Has<PersonCarrier>(world, host)) return p.FireWhileCarried != 0 ? host : Entity.Null;   // carried
                 // ⭐ CE-8333 (devices D-149) — a station whose weapon OPERATES ITSELF (the fire-control cabin's roof RWS gun): its own brain works it from the console
                 if (station.OperatesItself != 0) return weapon;
+                // ⭐⭐ CE-13148 (Fighting_Aboard §11e G) — a gunboat's mount is its GUNNER's: he aims it for himself while he is in the fight, and with him gone it is nobody's (WS-3: the
+                //   gun falls silent). A human driving the HOST takes the guns with it, as on every other vehicle.
+                if (station.GunnerFires != 0 && !IsPossessed(world, host))
+                    return Occupant(world, host, station.OperatedBy) is var gunnerAtIt && InTheFight(world, gunnerAtIt) ? gunnerAtIt : Entity.Null;
                 // ⭐ CE-1210 (DESIGN_Entity_Control §8n MS-2, R-1018; amends W-H for POSSESSED gunners only) — the man in the station's
                 //   operating seat controls it while a station possesses HIM (seat switching: the vehicle is released and flies its order)
                 if (station.OperatedBy >= 0 && Occupant(world, host, station.OperatedBy) is var seated && !seated.IsNull
@@ -221,10 +225,11 @@ namespace Fdp.Toolkit.Combat
         }
 
         /// <summary>⭐ <c>CE-1210</c> (§8n MS-2) — does <paramref name="man"/> fire a station weapon as its possessed gunner? Then he may shoot
-        /// aboard though boarding took his <c>CanShoot</c> (a crew seat's man fires nothing for the AI, W-I).</summary>
+        /// aboard though boarding took his <c>CanShoot</c> (a crew seat's man fires nothing for the AI, W-I). ⭐ CE-13148 — or a gunboat's gunner, whose station is his own
+        /// (<see cref="StationSeat.GunnerFires"/>): <see cref="ControllerOf"/> decides both.</summary>
         public static bool OperatesAStation(EntityRepository world, Entity man)
         {
-            if (!world.IsComponentTypeRegistered<WeaponSystemParams>() || !Has<IsEmbarkedTag>(world, man) || !IsPossessed(world, man)) return false;
+            if (!world.IsComponentTypeRegistered<WeaponSystemParams>() || !Has<IsEmbarkedTag>(world, man)) return false;
             Span<Entity> one = stackalloc Entity[1];
             return StationsOperatedBy(world, man, world.GetComponentRO<IsEmbarkedTag>(man).VehicleEntity, one) > 0;
         }

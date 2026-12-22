@@ -1,0 +1,181 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3; docs/designs/modern-front/DESIGN_Drone_War_Behaviours.md 5.1 / 10 (CE-13031). R-3130: realism rows.",
+ "runFor": 125,
+ "golden": false,
+ "do": [
+  {
+   "name": "walks",
+   "at": 20,
+   "order": {
+    "who": "Walker",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "speed": 4,
+     "arrivalRadius": 2,
+     "target": [
+      960,
+      360,
+      0
+     ]
+    }
+   }
+  },
+  {
+   "name": "low",
+   "at": 57,
+   "set": {
+    "who": "Recon",
+    "component": "DroneBattery",
+    "patch": {
+     "Remaining01": 0.205
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(1) on station it never flies under 60 m over the ground (z < 62, ground 2 m)",
+   "never": {
+    "on": "field",
+    "who": "Recon",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": 62
+   },
+   "before": 60
+  },
+  {
+   "name": "(1) on station it stays on its ring: never more than 115 m from the area's middle",
+   "never": {
+    "on": "far",
+    "who": "Recon",
+    "point": [
+     960,
+     200
+    ],
+    "m": 115
+   },
+   "after": 8,
+   "before": 20
+  },
+  {
+   "name": "(1) on station it stays on its ring: never over the middle (never within 45 m)",
+   "never": {
+    "on": "near",
+    "who": "Recon",
+    "point": [
+     960,
+     200
+    ],
+    "within": 45
+   },
+   "after": 8,
+   "before": 20
+  },
+  {
+   "name": "(1) it circles, it does not hang still (never within 3 m of a spot for 3 s)",
+   "never": {
+    "on": "still",
+    "who": "Recon",
+    "m": 3,
+    "for": 3
+   },
+   "before": 57
+  },
+  {
+   "name": "(2) setup: the man has walked 150 m north",
+   "on": "near",
+   "who": "Walker",
+   "point": [
+    960,
+    360
+   ],
+   "within": 10,
+   "before": 70
+  },
+  {
+   "name": "(2) its circle moved with him: more than 170 m from the original middle",
+   "on": "far",
+   "who": "Recon",
+   "point": [
+    960,
+    200
+   ],
+   "m": 170,
+   "after": 30,
+   "before": 57
+  },
+  {
+   "name": "(2) and it keeps with him: never more than 130 m (3-D) from him while he walks on",
+   "never": {
+    "on": "far",
+    "who": "Recon",
+    "from": "Walker",
+    "m": 130
+   },
+   "after": 40,
+   "before": 57
+  },
+  {
+   "name": "(3) it does not go home before its reserve (never within 30 m of the post before 60 s)",
+   "never": {
+    "on": "near",
+    "who": "Recon",
+    "point": [
+     860,
+     130
+    ],
+    "within": 30
+   },
+   "before": 60
+  },
+  {
+   "name": "(3) at its reserve it flies home: within 30 m of its post",
+   "on": "near",
+   "who": "Recon",
+   "point": [
+    860,
+    130
+   ],
+   "within": 30,
+   "after": 60
+  },
+  {
+   "name": "(4) it comes down to the ground at its post (z < 3, ground 2 m) with battery left",
+   "on": "field",
+   "who": "Recon",
+   "path": "SimTransform.Position.2",
+   "op": "<",
+   "value": 3,
+   "also": [
+    {
+     "path": "DroneBattery.Remaining01",
+     "op": ">",
+     "value": 0
+    },
+    {
+     "path": "SimTransform.Position.0",
+     "op": ">",
+     "value": 830
+    },
+    {
+     "path": "SimTransform.Position.0",
+     "op": "<",
+     "value": 890
+    },
+    {
+     "path": "SimTransform.Position.1",
+     "op": ">",
+     "value": 100
+    },
+    {
+     "path": "SimTransform.Position.1",
+     "op": "<",
+     "value": 160
+    }
+   ],
+   "after": 60
+  }
+ ]
+}

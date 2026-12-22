@@ -1,0 +1,259 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "city-battle",
+  "description": "What: CE-13029 / CE-13075 (Drone_War 6.1, 6.4, 10 front-hold-fire) - a four-man Blue squad with a machine gunner (207) defends in place at (960,60). A hostile recon drone (407) circles overhead at 80 m the whole run; one hostile FPV (403, AirPlatformAttack) starts 1.2 km out and dives at the gunner about 30 s in. Judge: (1) nobody ever fires at the recon drone; (2) the gunner fires at the FPV; (3) no other man fires at it; (4) the others are not standing upright while it closes (from 3 s after it is inside 300 m until it bursts). Hit, miss and who survives are not judged. Check: scripts/scenario-regression.sh front-hold-fire"
+ },
+ "entities": {
+  "f1309020-0000-4000-8000-000000000010": {
+   "SimTransform": {
+    "Position": [
+     960,
+     60,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.707106769,
+     0.707106769
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 302
+   },
+   "EntityInfo": {
+    "Name": "Blue Squad",
+    "ForceId": "Friend"
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "0a7b4e85-c6ae-5bfb-a7b7-130902000001",
+       "executingEngine": "",
+       "behaviorName": "Order.Defend",
+       "behaviorParams": {
+        "Position": [
+         960,
+         60,
+         0
+        ],
+        "SearchRadius": 15,
+        "Speed": 2,
+        "ShootAndMoveSeconds": 0,
+        "Left": 330,
+        "Right": 30,
+        "MaxRange": 0,
+        "FallBackTo": [
+         0,
+         0,
+         0
+        ],
+        "Threat": [
+         0,
+         0,
+         0
+        ],
+        "InPlace": true
+       },
+       "triggers": []
+      }
+     ]
+    }
+   }
+  },
+  "f1309020-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     960,
+     60,
+     2
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 207
+   },
+   "EntityInfo": {
+    "Name": "Gunner",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "f1309020-0000-4000-8000-000000000010",
+    "Designation": "AutomaticRifleman",
+    "FireTeam": "A"
+   }
+  },
+  "f1309020-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     960,
+     50,
+     2
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 201
+   },
+   "EntityInfo": {
+    "Name": "Blue Leader",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "f1309020-0000-4000-8000-000000000010",
+    "Designation": "SquadLeader"
+   }
+  },
+  "f1309020-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     950,
+     58,
+     2
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Team Leader",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "f1309020-0000-4000-8000-000000000010",
+    "Designation": "TeamLeader",
+    "FireTeam": "A"
+   }
+  },
+  "f1309020-0000-4000-8000-000000000004": {
+   "SimTransform": {
+    "Position": [
+     971,
+     56,
+     2
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Rifleman",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "f1309020-0000-4000-8000-000000000010",
+    "Designation": "Wingman",
+    "FireTeam": "A"
+   }
+  },
+  "f1309020-0000-4000-8000-000000000005": {
+   "SimTransform": {
+    "Position": [
+     960,
+     120,
+     82
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 407
+   },
+   "EntityInfo": {
+    "Name": "Recon",
+    "ForceId": "Hostile"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Behavior": {
+    "Name": "DroneRecon",
+    "Params": {
+     "Location": [
+      960,
+      60,
+      0
+     ],
+     "RadiusM": 60,
+     "HeightAgl": 80
+    },
+    "Origin": "Superior"
+   }
+  },
+  "f1309020-0000-4000-8000-000000000006": {
+   "SimTransform": {
+    "Position": [
+     960,
+     1260,
+     60
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 403
+   },
+   "EntityInfo": {
+    "Name": "FPV",
+    "ForceId": "Hostile"
+   },
+   "Behavior": {
+    "Name": "AirPlatformAttack",
+    "Params": {
+     "Target": "f1309020-0000-4000-8000-000000000001"
+    },
+    "Origin": "Superior"
+   }
+  }
+ }
+}

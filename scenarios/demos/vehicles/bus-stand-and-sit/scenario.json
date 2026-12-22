@@ -1,0 +1,267 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "indirect-fire-range",
+    "description": "What: A parked bus with six seated soldiers. Four are ordered to a line 12 m beside it: each stands up, walks the aisle to a door, waits for it to open and steps out. The fifth is told to stand up and then to sit down again; the sixth is told nothing. Judge: (F1) the four are out within a minute; (F2, F3) the fifth stood in the aisle and sat again. (R1) nobody passes a wall; (R2) the sixth keeps his seat. Fail: men appearing outside the hull, walking through its side, or a door that never opens. CE-3757 / CE-3759."
+  },
+  "entities": {
+    "fb375901-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          600,
+          110,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1052
+      },
+      "EntityInfo": {
+        "Name": "Blue Bus",
+        "ForceId": "Friend"
+      },
+      "PassengerBuffer": {
+        "Count": 7,
+        "Passengers": [
+          "fb375901-0000-4000-8000-000000000002",
+          "fb375901-0000-4000-8000-000000000003",
+          "fb375901-0000-4000-8000-000000000004",
+          "fb375901-0000-4000-8000-000000000005",
+          "fb375901-0000-4000-8000-000000000006",
+          "fb375901-0000-4000-8000-000000000007",
+          "fb375901-0000-4000-8000-000000000008"
+        ],
+        "Seats": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ]
+      }
+    },
+    "fb375901-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          605.2,
+          110.7,
+          0.9
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 2004
+      },
+      "EntityInfo": {
+        "Name": "Bus Driver",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100000,
+        "Max": 100000
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "fb375901-0000-4000-8000-000000000001",
+        "Seat": 0
+      }
+    },
+    "fb375901-0000-4000-8000-000000000003": {
+      "SimTransform": {
+        "Position": [
+          603.7,
+          110.8,
+          0.9
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 2004
+      },
+      "EntityInfo": {
+        "Name": "Passenger 1",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "fb375901-0000-4000-8000-000000000001",
+        "Seat": 1
+      }
+    },
+    "fb375901-0000-4000-8000-000000000004": {
+      "SimTransform": {
+        "Position": [
+          602.9,
+          109.2,
+          0.9
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 2004
+      },
+      "EntityInfo": {
+        "Name": "Passenger 2",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "fb375901-0000-4000-8000-000000000001",
+        "Seat": 2
+      }
+    },
+    "fb375901-0000-4000-8000-000000000005": {
+      "SimTransform": {
+        "Position": [
+          602.1,
+          110.8,
+          0.9
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 2004
+      },
+      "EntityInfo": {
+        "Name": "Passenger 3",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "fb375901-0000-4000-8000-000000000001",
+        "Seat": 3
+      }
+    },
+    "fb375901-0000-4000-8000-000000000006": {
+      "SimTransform": {
+        "Position": [
+          601.3,
+          109.2,
+          0.9
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 2004
+      },
+      "EntityInfo": {
+        "Name": "Passenger 4",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "fb375901-0000-4000-8000-000000000001",
+        "Seat": 4
+      }
+    },
+    "fb375901-0000-4000-8000-000000000007": {
+      "SimTransform": {
+        "Position": [
+          600.5,
+          110.8,
+          0.9
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 2004
+      },
+      "EntityInfo": {
+        "Name": "Passenger 5",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "fb375901-0000-4000-8000-000000000001",
+        "Seat": 5
+      }
+    },
+    "fb375901-0000-4000-8000-000000000008": {
+      "SimTransform": {
+        "Position": [
+          599.7,
+          109.2,
+          0.9
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 2004
+      },
+      "EntityInfo": {
+        "Name": "Passenger 6",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "fb375901-0000-4000-8000-000000000001",
+        "Seat": 6
+      }
+    }
+  }
+}

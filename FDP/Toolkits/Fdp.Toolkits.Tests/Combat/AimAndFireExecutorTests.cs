@@ -3894,6 +3894,27 @@ namespace Fdp.Toolkit.Combat.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-13148</c> (📄 docs/designs/naval/DESIGN_Fighting_Aboard.md §11e G) — a station flagged <c>GunnerFires</c> (a gunboat's mount) is its GUNNER's: he controls it with no human in him, the host
+        /// does not; with him out of the fight it is nobody's and falls silent (never the host's). 🔴 Red-proof: the GunnerFires branch in ControllerOf removed ⇒ the pickup ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13148_AGunboatsGunner_ControlsHisOwnMount_AndWithHimDownItIsNobodys()
+        {
+            var (pickup, m2, gunner, _, _) = Technical(rounds: 1);
+            int seat = _world.GetComponentRO<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(m2).Seat;
+            _world.GetComponentRW<Fdp.Toolkit.Behavior.Components.CarrierStations>(pickup).Seats[seat].GunnerFires = 1;
+            Assert.Equal(gunner, WeaponSystems.ControllerOf(_world, m2));
+            Assert.True(WeaponSystems.OperatesAStation(_world, gunner));
+            Assert.True(WeaponSystems.CanFire(_world, m2, out var why), $"held by {why}");
+            Span<Entity> keys = stackalloc Entity[4];
+            Assert.Equal(0, WeaponSystems.Controlled(_world, pickup, keys));
+
+            if (_world.HasComponent<Health>(gunner)) _world.GetComponentRW<Health>(gunner).Current = 0f; else _world.AddComponent(gunner, new Health { Current = 0f, Max = 100f });
+            Assert.True(WeaponSystems.ControllerOf(_world, m2).IsNull, "a gun with its gunner down is nobody's");
+            Assert.False(WeaponSystems.CanFire(_world, m2, out _));
+        }
+
+        /// <summary>
         /// ⭐⭐ WS-3 (W-E; §4c) — an AUTOMATIC weapon system nobody operates is its own controller: its own brain fires its mount 0. A
         /// MANUAL one nobody mans has no controller: its brain holds (W-D — a brain on the weapon never fights its operator's).
         /// ✅ Red-proof: ControllerOf returning the weapon for a manual one too ⇒ the manual sentry fires ⇒ red.
