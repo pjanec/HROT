@@ -110,6 +110,29 @@ public class AreaRulesTests
         Assert.DoesNotContain(water, w => Polygons.Contains(w.Ring, 200, 125));   // the stream (150,100)→(250,150)
     }
 
+    /// <summary>⭐ CE-13152 — a runway mapped in two ways end to end (one drawn backwards) is ONE; the width tag, else grass 30 m / paved 45 m; a taxiway, a water runway, an area and a stump cut below 300 m by the edge are none.
+    /// 🔴 Red-proof: drop the joining ⇒ two short pieces ⇒ red.</summary>
+    [Fact]
+    public void Runways_AreJoined_TakeTheirWidth_AndTheRestIsLeftOut()
+    {
+        var mb = new ModelBuilder();
+        long mid = mb.Node(0, 0);
+        mb.Way(new[] { mb.Node(-280, 0), mid }, T("aeroway", "runway"), T("ref", "09/27"), T("width", "60"));
+        mb.Way(new[] { mb.Node(280, 5), mid }, T("aeroway", "runway"), T("ref", "09/27"), T("width", "60"));
+        mb.Line(new double[] { -250, 100, 250, 100 }, T("aeroway", "runway"), T("surface", "grass"));
+        mb.Line(new double[] { -900, -100, 900, -100 }, T("aeroway", "runway"), T("surface", "asphalt"));      // leaves the area on both sides
+        mb.Line(new double[] { 100, 200, 900, 200 }, T("aeroway", "runway"));                                  // 200 m of it lie inside
+        mb.Line(new double[] { -250, 150, 250, 150 }, T("aeroway", "taxiway"));
+        mb.Line(new double[] { -250, 160, 250, 160 }, T("aeroway", "runway"), T("surface", "water"));
+        mb.Rect(-250, -200, 250, -170, T("aeroway", "runway"));
+        var r = RunwayRules.Apply(mb.Model, ModelBuilder.Bounds);
+        Assert.Equal(new double?[] { 60, 30, 45 }, r.Select(x => x.Width).ToArray());
+        Assert.Equal("runway 09/27", r[0].Label);
+        Assert.Equal(new[] { -280.0, 280.0 }, r[0].Points.Select(p => p.X).OrderBy(x => x).ToArray());
+        Assert.Equal(new[] { -300.0, 300.0 }, r[2].Points.Select(p => p.X).OrderBy(x => x).ToArray());
+        Assert.All(r, x => Assert.False(x.Area));
+    }
+
     [Fact]
     public void RiverWidthTag_AndCanalDefault()
     {

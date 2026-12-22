@@ -49,7 +49,7 @@ internal static class TerrainFolderWriter
         int earthwork = 0;
         foreach (var g in ground ?? Array.Empty<GroundFeature>())
         {
-            if (IsVEarthwork(g)) vLines.Add((g, earthwork)); else plain.Add(g);
+            if (IsVEarthwork(g) || IsRunway(g)) vLines.Add((g, earthwork)); else plain.Add(g);
             earthwork++;
         }
         if (vLines.Count > 0)
@@ -237,9 +237,23 @@ internal static class TerrainFolderWriter
     /// The anti-tank ditch, the berm and every area mode stay raw ground shapes.</summary>
     public static bool IsVEarthwork(GroundFeature g) => !g.Area && g.Mode is "ditch" or "foxhole" or "dugout";   // a dugout: a foxhole + its thin roof (VT-6)
 
+    /// <summary>⭐ CE-13152 — a RUNWAY line (from OSM, or authored by hand): a placed feature too, expanded on load by the one runway maker (<c>FeatureExpander.Runway</c>).</summary>
+    public static bool IsRunway(GroundFeature g) => !g.Area && g.Mode == "runway";
+
     private static void WriteVFeature(Utf8JsonWriter w, GroundFeature g, int index)
     {
         w.WriteStartObject();
+        if (IsRunway(g))
+        {
+            w.WriteString("key", $"runway-{index}");
+            w.WriteString("kind", nameof(TerrainFeature.Runway));
+            if (g.Width is double width) w.WriteNumber("pad", width);
+            w.WriteStartArray("points");
+            foreach (var (x, y) in g.Points) { w.WriteStartArray(); w.WriteNumberValue(x); w.WriteNumberValue(y); w.WriteEndArray(); }
+            w.WriteEndArray();
+            w.WriteEndObject();
+            return;
+        }
         w.WriteString("key", $"earthwork-{index}");
         w.WriteString("kind", "ground");
         w.WriteString("template", g.Mode);

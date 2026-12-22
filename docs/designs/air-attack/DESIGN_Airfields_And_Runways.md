@@ -2,7 +2,7 @@
 state: LIVE
 updated: 2026-12-22
 build-state: BUILDING — APPROVED 2026-12-22 (R-4430, R-4431); ⭐ the terrain / motion half (CE-13131…CE-13138, the `aero` lane) is BUILT: §16; the brains (CE-13139…13143), the editor (13144) and unreal (13145) are not
-current-answer: ⭐⭐ §16 the AS-BUILT of the muscle half (OVERRIDES §3–§15 where it says so; the brain's interface is §16d) · §13 the runway a terrain feature + EQS (OVERRIDES AF-15 and §12a A12) · §14 the tasks · §15 the scenarios · §12 the review (12a folded; 12b R-1…R-5 approved) OVERRIDES §3–§9 · §3a the claim, replication and EQS rulings (OVERRIDE §4's conditions) · the whole file — §3 decisions · §4 the simple field (the user's question) · §5 classes · §6 sequences · §7 who runs what · §8 the scenario · §9 scenarios (first) · §10 work · §11 claim table
+current-answer: ⭐⭐ §16 the AS-BUILT of the muscle half (OVERRIDES §3–§15 where it says so; the brain's interface is §16d) · §13 the runway a terrain feature + EQS (OVERRIDES AF-15 and §12a A12) · §18 OSM runways and a plane on bare ground · §14 the tasks · §15 the scenarios · §12 the review (12a folded; 12b R-1…R-5 approved) OVERRIDES §3–§9 · §3a the claim, replication and EQS rulings (OVERRIDE §4's conditions) · the whole file — §3 decisions · §4 the simple field (the user's question) · §5 classes · §6 sequences · §7 who runs what · §8 the scenario · §9 scenarios (first) · §10 work · §11 claim table
 stale-below: nothing
 known-rot: none
 known-conflict: Air_Operations B9 ("planes do not land in v1 … runways and taxiing") and §6a's "a Ground waypoint … is flown over / ignored" — RETIRED for planes by AF-3 once built
@@ -485,3 +485,29 @@ classDiagram
 | the `HomeRunway` field | ⛔ NOT built: the component is behaviors' (CE-13141) and does not exist yet | — |
 
 ⚠ **Found, not fixed:** an aircraft parked on the ground in the editor is drawn half sunk (its reference point is the centre of gravity, placed at the ground; the muscle lifts it onto its gear only when the sim runs) — true of the existing Shift-parked placement and of `af-takeoff`'s authored A-10 too.
+
+## 18. AS-BUILT — runways from OSM, and a plane on bare ground *(`aero` lane, CE-13152, CE-4272, `2026-12-22`)*
+
+```mermaid
+graph TD
+  OSM["OSM way aeroway=runway"] --> RR["RunwayRules NEW<br/>join split ways, width, cut to the area"]
+  RR --> GF["ground/ground.geojson<br/>a GroundFeature, mode runway"]
+  HAND["authored by hand"] --> GF
+  GF --> TFW["TerrainFolderWriter<br/>hrot.features: kind Runway, pad = width"]
+  TFW --> BF["BaseFeatures.Expand, on load"]
+  SCN["a runway drawn in a scenario"] --> FE
+  BF --> FE["FeatureExpander.Runway (§16a)<br/>strip, pads, paving"]
+  FE --> TAB["TerrainWorld.Runways"]
+```
+
+*What it shows:* the terrain's own runway and a drawn one meet at ONE maker; nothing expanded is stored. *(Existing before: everything but `RunwayRules`; the same path already carried a terrain's trenches, CE-12022.)*
+
+| rule | why |
+|---|---|
+| ways sharing an end node, within 5° of one direction, are one runway | a mapper splits it at a displaced threshold or a change of surface |
+| width = OSM `width`; else 30 m for grass / earth / gravel, 45 m otherwise | the usual widths |
+| left out: under 300 m inside the area, `surface=water`, a runway mapped only as an area | no strip a plane can use, or no centreline |
+| ⚠ a cached extract fetched before this has no `aeroway` in it | the Overpass query did not ask for it: fetch the area again |
+
+⭐ **CE-4272 — a plane standing still on its gear is PARKED on any ground**, not only beside a runway (§16c said "by a runway"): placed on a bare field an A-10 used to fly off its spawn point at once and crash into the ground it stood on. With no runway within reach it stays; an order to fly is refused once (`FailedUnreachable`). Rail `AGroundSpawnedPlane_StaysParkedAndWhole_WithNoRunwayAnywhere`.
+
