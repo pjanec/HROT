@@ -1,0 +1,117 @@
+"""hrot_gltf_kit.py - U-50 (user 2026-12-22: "are they usable instead of our existing usually much more ugly models?" ... "please keep importing what you
+can"): a downloaded glTF vehicle (Sketchfab, CC-BY) turned into the IG's vehicle-kit PARTS - OBJ per part in HROT's frame (x forward, y left, z up,
+metres -> cm; Unreal's y = -y), the ground at z 0, the origin under the hull's middle - plus its base-colour textures and a json of the pivots.
+
+    python scripts/unreal/hrot_gltf_kit.py --gltf <scene.gltf> --out <dir> --name T72 --length 9.53 --forward +z --spec '<json>'
+
+--forward   which glTF axis the nose points along (+z, -z, +x, -x); glTF is y-up
+--length    the real overall length (m) - the model is scaled to it
+--spec      {"parts": {"Hull": ".*", "Turret": "Turret.*"},        node-name regexes, first match wins (a node matching none goes to the first part)
+             "cuts": [{"from": "Turret", "to": "Gun", "box": [[x0, y0, z0], [x1, y1, z1]]}],   triangles whose centroid lies in the box (OUTPUT frame, m) move
+             "hull": "Hull"}                                       the part whose footprint centres the origin ("*" = the whole model)
+Prints and writes each part's bounds; the turret ring and the gun's trunnion are read off them by the caller (the kit job).
+"""
+import argparse, json, os, re, shutil
+import numpy as np
+
+
+def qm(q):
+    x, y, z, w = q
+    return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)], [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+                     [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
+
+
+def load(path):
+    g = json.load(open(path, encoding="utf-8")); base = os.path.dirname(path)
+    buf = open(os.path.join(base, g["buffers"][0]["uri"]), "rb").read()
+
+    def acc(i):
+        x = g["accessors"][i]; bv = g["bufferViews"][x["bufferView"]]; n = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}[x["type"]]
+        dt = {5126: np.float32, 5123: np.uint16, 5125: np.uint32, 5121: np.uint8}[x["componentType"]]
+        stride = bv.get("byteStride", 0); off = bv.get("byteOffset", 0) + x.get("byteOffset", 0); item = np.dtype(dt).itemsize * n
+        if stride and stride != item:
+            arr = np.stack([np.frombuffer(buf, dt, count=n, offset=off + k * stride) for k in range(x["count"])])
+        else:
+            arr = np.frombuffer(buf, dt, count=x["count"] * n, offset=off).reshape(-1, n)
+        arr = arr.astype(float)
+        if x.get("normalized") and dt in (np.uint16, np.uint8): arr /= np.iinfo(dt).max
+        return arr
+    return g, acc, base
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    for k in ("gltf", "out", "name", "forward", "spec"): ap.add_argument("--" + k, required=True)
+    ap.add_argument("--length", type=float, required=True)
+    a = ap.parse_args(); os.makedirs(a.out, exist_ok=True); spec = json.loads(a.spec)
+    g, acc, base = load(a.gltf)
+    par = {ch: i for i, n in enumerate(g["nodes"]) for ch in n.get("children", [])}
+
+    def M(i):
+        n = g["nodes"][i]
+        if "matrix" in n: m = np.array(n["matrix"]).reshape(4, 4).T
+        else:
+            m = np.eye(4); m[:3, :3] = qm(n.get("rotation", [0, 0, 0, 1])) * np.array(n.get("scale", [1, 1, 1])); m[:3, 3] = n.get("translation", [0, 0, 0])
+        return M(par[i]) @ m if i in par else m
+    # glTF (x, y up, z) -> HROT (x fwd, y left, z up) by the nose axis
+    fwd = {"+z": lambda P: np.c_[P[:, 2], P[:, 0], P[:, 1]], "-z": lambda P: np.c_[-P[:, 2], -P[:, 0], P[:, 1]],
+           "+x": lambda P: np.c_[P[:, 0], -P[:, 2], P[:, 1]], "-x": lambda P: np.c_[-P[:, 0], P[:, 2], P[:, 1]]}[a.forward]
+    names = list(spec["parts"]); tris = {p: [] for p in names}
+    for i, n in enumerate(g["nodes"]):
+        if "mesh" not in n: continue
+        part = next((p for p in names if re.fullmatch(spec["parts"][p], n.get("name", ""))), names[0])
+        W = M(i)
+        for pr in g["meshes"][n["mesh"]]["primitives"]:
+            if pr.get("mode", 4) != 4: continue
+            P = acc(pr["attributes"]["POSITION"]); U = acc(pr["attributes"]["TEXCOORD_0"]) if "TEXCOORD_0" in pr["attributes"] else np.zeros((len(P), 2))
+            H = fwd((W @ np.c_[P, np.ones(len(P))].T).T[:, :3])
+            I = (acc(pr["indices"]).ravel().astype(int) if "indices" in pr else np.arange(len(P))).reshape(-1, 3)
+            tris[part].append([pr.get("material", 0), H, U, I])
+    allp = np.vstack([H for L in tris.values() for _, H, _, _ in L])
+    k = a.length / (allp[:, 0].max() - allp[:, 0].min())
+    hull = allp if spec.get("hull") == "*" else np.vstack([H for _, H, _, _ in tris[spec.get("hull", names[0])]])   # "*": the whole vehicle
+    c = np.array([(hull[:, 0].min() + hull[:, 0].max()) / 2, (hull[:, 1].min() + hull[:, 1].max()) / 2, allp[:, 2].min()])
+    for L in tris.values():
+        for t in L: t[1] = (t[1] - c) * k
+    for cut in spec.get("cuts", []):   # move triangles by centroid
+        lo, hi = np.array(cut["box"][0]), np.array(cut["box"][1]); moved = 0
+        for mat, H, U, I in tris[cut["from"]]:
+            C = H[I].mean(1); inb = np.all((C >= lo) & (C <= hi), 1)
+            if inb.any():
+                tris.setdefault(cut["to"], []).append([mat, H, U, I[inb]]); moved += int(inb.sum())
+            I[:] = I  # (kept below by mask)
+        for t in tris[cut["from"]]:
+            C = t[1][t[3]].mean(1); t[3] = t[3][~np.all((C >= lo) & (C <= hi), 1)]
+        print(f"cut {cut['from']} -> {cut['to']}: {moved} triangles")
+    out = {"name": a.name, "scale": k, "parts": {}, "materials": {}}
+    for part, L in tris.items():
+        if not L: continue
+        fn = f"SM_{a.name}_{part}.obj"; vb = 0; groups = {}
+        P_all = []
+        with open(os.path.join(a.out, fn), "w", encoding="ascii") as o:
+            o.write("# hrot_gltf_kit.py\n")
+            for mat, H, U, I in L:
+                for x, y, z in H: o.write(f"v {x * 100:.3f} {-y * 100:.3f} {z * 100:.3f}\n")
+                for u, w in U: o.write(f"vt {u:.5f} {1 - w:.5f}\n")
+                groups.setdefault(mat, []).append((vb, I)); vb += len(H)
+                if len(I): P_all.append(H[np.unique(I)])
+            for mat, lst in groups.items():
+                o.write(f"g Mat{mat}\nusemtl Mat{mat}\n")
+                for b, I in lst:
+                    for t in I: o.write(f"f {b + t[0] + 1}/{b + t[0] + 1} {b + t[2] + 1}/{b + t[2] + 1} {b + t[1] + 1}/{b + t[1] + 1}\n")
+        P = np.vstack(P_all); n_tris = int(sum(len(I) for _, _, _, I in L))
+        out["parts"][part] = {"file": fn, "tris": n_tris, "min": P.min(0).round(3).tolist(), "max": P.max(0).round(3).tolist(), "materials": sorted(groups)}
+        print(f"{part}: {n_tris} triangles, x {P[:, 0].min():.2f}..{P[:, 0].max():.2f} y {P[:, 1].min():.2f}..{P[:, 1].max():.2f} z {P[:, 2].min():.2f}..{P[:, 2].max():.2f}")
+    for mi, m in enumerate(g.get("materials", [])):
+        t = m.get("pbrMetallicRoughness", {}).get("baseColorTexture"); f = m.get("pbrMetallicRoughness", {}).get("baseColorFactor")
+        if t and g["images"][g["textures"][t["index"]]["source"]].get("uri"):
+            uri = g["images"][g["textures"][t["index"]]["source"]]["uri"]; ext = os.path.splitext(uri)[1] or ".png"
+            dst = f"{a.name}_Mat{mi}{ext}"; shutil.copy(os.path.join(base, uri), os.path.join(a.out, dst)); out["materials"][mi] = {"tex": dst}
+        else:
+            out["materials"][mi] = {"color": f or [0.5, 0.5, 0.5, 1]}
+    json.dump(out, open(os.path.join(a.out, a.name + ".json"), "w"), indent=1)
+    print(f"scale {k:.4f}")
+
+
+if __name__ == "__main__":
+    main()
