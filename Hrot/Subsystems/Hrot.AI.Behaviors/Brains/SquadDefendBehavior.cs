@@ -441,6 +441,8 @@ namespace Hrot.AI.Behaviors.Brains
         public const float AllRoundHalfWidth = 60f;
         /// <summary>⭐ D-2a (PC-14, DA-40) — a hide point this close to his post is one of his post's points (m): the windows of his room.</summary>
         public const float PostRadius = 4f;
+        /// <summary>⭐ <c>CE-13015</c> — a bay's post radius (m): inside <c>FightingPositions.OccupantRadius</c> (0.8 m).</summary>
+        public const float HolePostMetres = 0.6f;
         /// <summary>⭐ D-2c (DA-21, DA-43) — a seen contact this close to a posted man, outside his arc, flanks him (m).</summary>
         public const float FlankedMetres = SquadSenseChanges.FlankedMetres;
         /// <summary>⭐ <c>CE-2283</c> — a flank change this old is still answered (the contact may take a merge to stand where the rule sees it, s).</summary>
@@ -581,7 +583,10 @@ namespace Hrot.AI.Behaviors.Brains
                 Sector = ArcOf(ref p, in ctx, member, spot),
                 Post = new MemberPost   // ⭐ D-2a (PC-14, DA-40) — he fights from his post: its windows or his alternate, never elsewhere
                 {
-                    Set = 1, Window = p.Posts.Window[post], Radius = PostRadius,
+                    // ⭐ CE-13015 — a BAY's radius is inside its occupant radius: the posture counts him on his post within the nearer of 1.5 m
+                    //   and this radius (CE-2588), and a bay holds its occupant only within 0.8 m (📐 front-trench-occupy: the Leader 0.9 m from his
+                    //   bay, "on his post", never holding it). In the hole the peek cycle keeps him there (TakeTheHole), so it cramps nothing
+                    Set = 1, Window = p.Posts.Window[post], Radius = p.Posts.Hole[post] != 0 ? HolePostMetres : PostRadius,
                     // ⭐ D-2b — his own hide ask sets back too; ⭐ D-2f — not at an authored post (the author placed him there);
                     //   ⭐ D-2l — not at a frame post (he stands beside the frame instead)
                     SetBack = p.Posts.Window[post] != 0 && p.Posts.Authored[post] == 0 && p.Posts.Frame[post] == 0 ? p.Posts.SetBack : (byte)0,

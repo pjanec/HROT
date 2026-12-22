@@ -153,10 +153,13 @@ lies down, and fires later from prone). R-3130: a TIMING row, not realism — �
 ## Scenario batch 4 — `2026-12-22` 02:25 (HEAD: + the 0.5 m arrival into a bay)
 
 `front-trench-occupy`: (1)/(1b) still 6 men only at 113 s; (3) the B Rifleman at 15 s. ⇒ the 0.5 m arrival did NOT move it — the men beside
-their bays (0.9–1.2 m off, `nav None`) are not stopping early: they cannot get nearer. ⏭ **suspect the navmesh at a bay** (the board floor's edge, the
+their bays (0.9–1.2 m off, `nav None`) are not stopping early: they cannot get nearer. ⛔ SUPERSEDED by the probe below — ~~suspect the navmesh at a bay~~ (the board floor's edge, the
 bay point on the boards vs the walkable polygon) — backend's area (`FightingPositions` / the V's boards, CE-13039 / VT-9). Not chased further tonight:
 ⚠ R-3130 — "≥ 6 men in their fighting positions within 60 s" partly measures the occupancy MODEL (7 men are IN the trench by 40 s). Lean: hand the
 "bay point unreachable within 0.8 m" measurement to backend once confirmed; keep the arrival fix (harmless, matches the occupant radius).
+
+📐 **Probe 02:50 (arrival 0.5 confirmed on every man):** the Leader 0.9 m from his bay has NO move (`nav None`) — the posture counts him ON his post
+within min(1.5 m, the post radius 4 m) (`OffPost`, CE-2588). ✅ Fixed: a bay's post radius is 0.6 m (inside the 0.8 m occupant radius). ⏭ batch 5.
 
 ## Lane merges
 
