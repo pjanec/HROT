@@ -191,7 +191,12 @@ namespace Fdp.Toolkit.Physics.BodyParts
         private static VehicleShape? Build(TkbTemplate t)
         {
             string kitName; BodyPlan bodyPlan; EngineEnd bodyEngine;
-            if (BodyZones.Of(t) is { Kit: { } ownKit } body) { kitName = ownKit; bodyPlan = body.Plan; bodyEngine = body.EngineEnd; }
+            if (BodyZones.Of(t) is { Kit: { } ownKit } body)
+            {
+                // ⭐ CE-6581 — a class with a turreted variant (the profile's turretedKit): the type with a turret is shaped by it, as the map draws it
+                kitName = body.TurretedKit is { } turreted && t.GetDescriptor<TurretSuiteDto>() is { Turrets.Count: > 0 } ? turreted : ownKit;
+                bodyPlan = body.Plan; bodyEngine = body.EngineEnd;
+            }
             // ⭐ CE-11117 — a static obstacle (a parked car) has no combat platform, so no body zones (HL-12 / S2-5), but it is drawn as its class's kit and a round that enters it marks that kit
             else if (t.GetDescriptor<StaticObstacleDto>() != null && BodyZones.ClassKitOf(t.DisType) is { } classKit) { kitName = classKit.Kit; bodyPlan = classKit.Plan; bodyEngine = classKit.EngineEnd; }
             else return null;

@@ -113,6 +113,10 @@ public enum VisualFamily : byte
     /// <summary>⭐ CE-6564 (DESIGN_Vehicles_With_Decks §5i) — a patrol craft WITH A TURRET (the CB90, TKB 125: its <c>TurretDto</c>): the patrol kit's hull and a turret with twin barrels that
     /// turns (<c>BoatKits.CombatBoat</c>). Decided by the type's turret, not its DIS class. ⛔ Appended (a byte value others may store).</summary>
     CombatBoat,
+    /// <summary>⭐ CE-6579 (Small_Boat_Raids; class <c>AssaultBoat</c>, DIS <c>1.3.*.18</c>, the Assault RHIB): rubber tubes round a low GRP hull, a console, two outboards. ⛔ Appended.</summary>
+    AssaultRhib,
+    /// <summary>⭐ CE-6579 (class <c>SmallShip</c>, DIS <c>1.3.*.16</c>, the small patrol / support ship): a steel hull, a deckhouse, an open bridge, a funnel and a mast. ⛔ Appended.</summary>
+    SmallShip,
 }
 
 /// <summary>
@@ -164,9 +168,7 @@ public static class VisualFamilies
         ["PlacedLadder"] = VisualFamily.PlacedLadder,    // ⭐ CE-3723 — 5.1.*.5.201 (TKB 8827): more specific than the obstacle class above it
         ["DroneTeamPost"] = VisualFamily.DroneTeamPost,  // ⭐ CE-3781 — 5.1.*.30.201 (TKB 8828)
         ["PatrolCraft"] = VisualFamily.PatrolCraft, ["LandingCraft"] = VisualFamily.LandingCraft, ["Motorboat"] = VisualFamily.Motorboat,   // ⭐ CE-3781 — the four boats (TKB 124…127)
-        // ⭐ CE-13118 / CE-13116 — interim until unreal-ig's models (CE-13119) and ui's own families; backend's choice. The kits scale to the type's own box.
-        ["AssaultBoat"] = VisualFamily.Motorboat,   // the Assault RHIB (TKB 131, 11 × 3.4 m)
-        ["SmallShip"] = VisualFamily.PatrolCraft,   // the small ship (TKB 132, 60 × 9.5 m)
+        ["AssaultBoat"] = VisualFamily.AssaultRhib, ["SmallShip"] = VisualFamily.SmallShip,   // ⭐ CE-6579 — the raid's two boats
         ["Cattle"] = VisualFamily.Cattle, ["Sheep"] = VisualFamily.Sheep, ["Horse"] = VisualFamily.Horse, ["Dog"] = VisualFamily.Dog, ["Cat"] = VisualFamily.Cat,
         ["Bird"] = VisualFamily.Bird, ["Poultry"] = VisualFamily.Poultry, ["Pig"] = VisualFamily.Pig, ["Goat"] = VisualFamily.Goat, ["Rabbit"] = VisualFamily.Rabbit, ["Dragon"] = VisualFamily.Dragon,
     };

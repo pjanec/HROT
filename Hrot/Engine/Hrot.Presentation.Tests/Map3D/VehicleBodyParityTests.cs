@@ -26,7 +26,7 @@ public class VehicleBodyParityTests
     /// <summary>The families S2 covers (S2-1), in the generated table's order.</summary>
     private static readonly VisualFamily[] Families =
         { VisualFamily.Tank, VisualFamily.Afv, VisualFamily.SpArtillery, VisualFamily.WheeledCar, VisualFamily.WheeledUtility,
-          VisualFamily.Helicopter, VisualFamily.AttackHelicopter, VisualFamily.Jet, VisualFamily.AttackJet, VisualFamily.CargoPlane, VisualFamily.TwinEngineJet, VisualFamily.Bulldozer, VisualFamily.LandingCraft, VisualFamily.PatrolCraft };   // ⭐ CE-3751 — the LCM's kit (ui's BoatKits, CE-3781; appended)   // ⭐ CE-3215 · ⭐ CE-4647 the MiG's twin-fin kit (appended: the generated table's order)
+          VisualFamily.Helicopter, VisualFamily.AttackHelicopter, VisualFamily.Jet, VisualFamily.AttackJet, VisualFamily.CargoPlane, VisualFamily.TwinEngineJet, VisualFamily.Bulldozer, VisualFamily.LandingCraft, VisualFamily.PatrolCraft, VisualFamily.CombatBoat };   // ⭐ CE-3751 — the LCM's kit (ui's BoatKits, CE-3781; appended)   // ⭐ CE-3215 · ⭐ CE-4647 the MiG's twin-fin kit (appended: the generated table's order)
 
     /// <summary>
     /// ⭐ <c>CE-3215</c> (§12 S2c-2) — an AIRCRAFT kit's part ids, by the index of its colliding parts: the air kits carry no roles that name
@@ -53,6 +53,7 @@ public class VehicleBodyParityTests
         // Bottom, Skeg, SideL, SideR, WellRear, WellDeck, FuelL, FuelR, AftDeck, AftSideL, AftSideR, AftWall, AftRoof, Engine, TowerCab, TowerGlass, TowerRoof
         [VisualFamily.LandingCraft] = new byte[] { 0, 0, 0, 0, 0, 0, VehiclePart.Fuel, VehiclePart.Fuel, 0, 0, 0, 0, 0, VehiclePart.Engine, 0, 0, 0 },
         [VisualFamily.PatrolCraft] = new byte[] { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, VehiclePart.Engine, VehiclePart.Fuel, VehiclePart.Magazine },   // ⭐ CE-3752 — ui's PatrolCraftPartNames: 13 hull pieces, then Engine, Fuel, Magazine
+        [VisualFamily.CombatBoat] = new byte[] { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, VehiclePart.Engine, VehiclePart.Fuel, VehiclePart.Magazine },   // ⭐ CE-6581 — ui's CombatBoatPartNames: 12 hull, turret and barrel pieces (one hull zone, the profile names no turret zone), then Engine, Fuel, Magazine
     };
 
     private static byte IdOf(VisualFamily family, int i, KitPart p)
@@ -120,7 +121,8 @@ public class VehicleBodyParityTests
     }
 
     /// <summary>
-    /// ⭐⭐ <c>CE-3752</c> (Vehicles_With_Decks §3d) — the PATROL CRAFT (the Swift 124, the CB90 125) is hit as its PARTS: both get the <c>PatrolCraft</c> kit (a Watercraft profile), 16 boxes inside
+    /// ⭐⭐ <c>CE-3752</c> (Vehicles_With_Decks §3d) — the PATROL CRAFT (the Swift 124, the CB90 125) is hit as its PARTS: the Swift gets the <c>PatrolCraft</c> kit (16 boxes), the CB90 — it has a turret — the
+    /// <c>CombatBoat</c> kit (15 boxes, <c>CE-6581</c>), both a Watercraft profile and inside
     /// their hull box, ONE engine (aft), ONE fuel tank (forward of the engine) and ONE magazine (forward, under the pilot house) — the magazine is the type's ammunition stowage, so a hit
     /// past its threshold blows the craft. 🔴 Red-proof: the naval ids not used ⇒ no engine / fuel / magazine box.
     /// </summary>
@@ -128,18 +130,18 @@ public class VehicleBodyParityTests
     public void CE3752_ThePatrolCraft_IsHitAsItsParts_TheEngineAft_TheMagazineForward()
     {
         var db = Map3DTests.BuiltIn();
-        foreach (long type in new long[] { 124, 125 })
+        foreach (var (type, kitName, count) in new[] { (124L, "PatrolCraft", 16), (125L, "CombatBoat", 15) })
         {
             Assert.True(db.TryGetByType(type, out var boat) && boat != null);
             var shape = VehicleBody.Of(boat);
             Assert.NotNull(shape);
-            Assert.Equal("PatrolCraft", shape!.Kit.Name);
+            Assert.Equal(kitName, shape!.Kit.Name);
             Assert.Equal(BodyPlan.Watercraft, shape.Plan);
             Assert.True((BodyZones.Of(boat)!.AmmoStowageMask & (1u << VehiclePart.Magazine)) != 0, "the magazine is its ammunition stowage");
             var look = EntityBodyLayer3D.Resolve(boat!);
             Span<BodyBox> boxes = stackalloc BodyBox[VehicleBody.MaxBoxes];
             int n = VehicleBody.Pose(shape, look.Size, 0f, 0f, boxes);
-            Assert.Equal(16, n);
+            Assert.Equal(count, n);
             float engineX = float.NaN, fuelX = float.NaN, magazineX = float.NaN;
             int engines = 0, fuels = 0, magazines = 0;
             for (int i = 0; i < n; i++)
