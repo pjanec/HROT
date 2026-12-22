@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-22
-build-state: DESIGN — leans AF-1…AF-12 for the user's approval; the scenarios (§9) are written first once approved
-current-answer: the whole file — §3 decisions · §4 the simple field (the user's question) · §5 classes · §6 sequences · §7 who runs what · §8 the scenario · §9 scenarios (first) · §10 work · §11 claim table
+build-state: DESIGN, APPROVED 2026-12-22 (R-4430: AF-1…AF-12, AF-13…AF-15; the flight manoeuvres → terrain) — an independent review runs before the work is filed
+current-answer: ⭐ §3a the claim, replication and EQS rulings (OVERRIDE §4's conditions) · the whole file — §3 decisions · §4 the simple field (the user's question) · §5 classes · §6 sequences · §7 who runs what · §8 the scenario · §9 scenarios (first) · §10 work · §11 claim table
 stale-below: nothing
 known-rot: none
 known-conflict: Air_Operations B9 ("planes do not land in v1 … runways and taxiing") and §6a's "a Ground waypoint … is flown over / ignored" — RETIRED for planes by AF-3 once built
@@ -65,7 +65,18 @@ beyond a time / ammunition limit.
 | **AF-11** | a runway CRATERED by a strike (Structure_Damage) is closed: no claim granted, an arriving aircraft diverts to another runway or circles | a runway is already a strike target kind | ignoring damage |
 | **AF-12** | ⏭ **later, the same claims**: the full field — taxiways (a ground route network), authored parking, a TOWER behaviour on an airfield entity that grants the runway claims instead of first-claim-wins; the OSM `aeroway=runway` import; helicopters may use the runway's spots | the simple field is a strict subset | a second system for big airports |
 
-## 4. The simple field — ✅ it works, with two conditions
+## 3a. The claim, replication and EQS — ✅ user `2026-12-22` (R-4430)
+
+🔒 User: *"ok"* (AF-1…AF-12, the flight manoeuvres to terrain) · *"id space is not full, there are holes."* · *"can same component as for the cover be used
+for claiming parking spots and runway?"* · *"we still practically have just one brain node so replication is not mandatory for now - lets skip that part."*
+
+| # | decision | ⛔ overrides |
+|---|---|---|
+| **AF-13** | ⭐ **ONE claim component — `CoverClaim`, extended** with `Use` (Cover · Parked · TakeOff · Landing) and `RunwaySince`: a plane's `Hide` = its parking spot, its `Peek` = the runway threshold it is using (= `Hide` when it uses none — the stance-peek trick); airfield claims carry a long `Until`; a LANDING claim beats a TAKE-OFF claim, then the older `RunwaySince`, then the lower entity index. A soldier's cover pick skipping a point within 1.5 m of a parked plane's spot is correct (the plane is there) | §4's "measure the id space; prefer extending CoverClaim" — the id space has holes (user), but one claim concept wins anyway (ruling 9) |
+| **AF-14** | **no replication now** — every brain runs on ONE node, so brain-local claims see each other. ⏭ Later (a second brain node, or a player-flown plane using a field): replicate only the airfield claims (`Use` ≠ Cover), on change — the `DroneStock` precedent; cover claims stay local (they change every tick) | §4's first condition |
+| **AF-15** | **no EQS** for the simple field: the runway is given, the end is a rule, the spots are ≤ 16 points from `RunwayGeometry` (nearest unclaimed). Reading the runway is reading a replicated scenario entity, not the terrain (R-4405 holds). ⏭ EQS is the tool for two later cases: a full field's spots chosen on several criteria (a spots generator + the existing tests, claims filtered after, as for cover) and an IMPROVISED airstrip search (straight, flat, clear — a new generator and tests) | — |
+
+## 4. The simple field — ✅ it works *(⛔ its two conditions are SUPERSEDED by §3a AF-13 / AF-14)*
 
 | the user's idea | ⭐ how it works | the condition |
 |---|---|---|
@@ -200,14 +211,14 @@ reaches every node as a terrain feature does today.
 | `af-wind` | the same landing with the wind from the east, then the west: F the landing end flips |
 | `af-hq-sortie` | an HQ's FireSupport launches a parked A-10: F it takes off, attacks, returns and parks with no plan authored on it |
 
-## 10. Work *(filed when the user approves)*
+## 10. Work *(approved; filed after the independent review)*
 
 | lane | what |
 |---|---|
 | behaviors (+ coordinator rows) | ⭐ **FIRST** the §9 scenarios and their cues (red until built) |
 | terrain | AF-1 the Runway feature (levelled, paved strip + end pads), `RunwayGeometry` (ends, headings, gates, generated spots) |
-| backend *(busy — or terrain, as for the boats)* | AF-5 / AF-6 the fixed-wing procedures in `FixedWingModel`, `FlightParamsDto` additions, the A-10's numbers |
-| behaviors | AF-7 / AF-8 the claims (measure the id space; `CoverClaim` generalised), `AirfieldUse`, AF-9 / AF-10 `ReturnToBase`, a parked plane as a free asset, AF-11 a closed runway |
+| ⭐ **terrain** (user `2026-12-22`; backend is busy) | AF-5 / AF-6 the fixed-wing procedures in `FixedWingModel`, `FlightParamsDto` additions, the A-10's numbers |
+| behaviors | AF-7 / AF-8 / AF-13 the claims (`CoverClaim` + `Use`, `RunwaySince`), `AirfieldUse`, AF-9 / AF-10 `ReturnToBase`, a parked plane as a free asset, AF-11 a closed runway |
 | ui | the Runway in the editor's feature palette; the take-off / land fields on a waypoint (runway, end) |
 
 ## 11. Claim table
