@@ -346,6 +346,14 @@ so a point inside the vehicle IS inside some part box:
 | ③ drives down the ramp onto the sand | the raised ramp holds it in (a closed barrier for the hull); lowered, it drives off — ⚠ a lowered ramp lies under a hull's probe line, so for a HULL the turn decides, not the floor (a 0.27 m drop is within its step) | same rail (the ramp never turns ⇒ it stays at the bow) |
 | the scenario `nv-landing-craft-jeep` | written — ⏳ first run | — |
 
+### 5h AS BUILT — CE-3765 stages, CE-3766, CE-3767 *(backend `2026-12-22`)*
+
+| item | built | rail (red-proved) |
+|---|---|---|
+| CE-3765 (C-9) stages within one zone | `BodyZoneDto.Stages` [{effect, at}] (rising; `effect` / `woundedAt` stay the first stage) → `ResolvedZone.Stages`; `bodies.json` reads `"stages"`, a type's override replaces the class's; `Wounds.Has` judges every stage, `Wounds.ZoneOf` names the zone that passed (indexed loop, no enumerator) | `BodyPartDamageTests.CE3765_AZonesStages_…` |
+| CE-3766 one rides-with helper | = CE-3748's `Riding` (§5d) | — |
+| CE-3767 a man on a static deck over deep water | 📐 the C-8 inference HELD (he swam on a pier slab over 2 m of sea) — fixed by CE-3747's floor test | `CarrySystemTests.CE3767_…` |
+
 ### ⛔ HISTORY — the first slice plan (superseded by the items above)
 
 | slice | was |
