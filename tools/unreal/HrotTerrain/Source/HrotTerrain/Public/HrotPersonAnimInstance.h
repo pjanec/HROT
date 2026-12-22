@@ -46,6 +46,12 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Person") float BlendTime = 0.25f;
 	/** degrees a second the aim turns toward AimYaw / AimPitch (0 = at once) */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Person") float AimTurnRate = 240.f;
+	/** U-46 c: a crossfade the HOST drives - >= 0 = the base clip's weight (0..1) instead of the BlendTime clock (the host moves the body by the same
+	 *  weight); BaseBlendFrom set = the pose it fades FROM (held at BaseBlendFromTime), kept through any clip change meanwhile (a climb's crouch while
+	 *  HROT goes idle → walk) */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Person") float BaseBlendForced = -1.f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Person") TObjectPtr<UAnimSequence> BaseBlendFrom;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Person") float BaseBlendFromTime = 0.f;
 
 	/** ⭐ the weapon in the hand (null = unarmed / holstered) — PART OF THE PERSON: a component of this actor, so it survives into
 	 *  play (measured: a separate weapon actor attached to a Blueprint body lost its attachment in Simulate) */
@@ -146,8 +152,9 @@ public:
 	float BaseTime = 0.f, UpperTime = 0.f, ActionClock = 0.f;
 	TObjectPtr<UAnimSequence> PrevBaseAnim, PrevUpperAnim;
 	float PrevBaseTime = 0.f, PrevUpperTime = 0.f, BaseBlendAlpha = 1.f, UpperBlendAlpha = 1.f;
-	float AimYawNow = 0.f, AimPitchNow = 0.f;
-	bool bStarted = false;
+	float AimYawNow = 0.f, AimPitchNow = 0.f, BaseBlendForced = -1.f, BaseBlendFromTime = 0.f;
+	TObjectPtr<UAnimSequence> BaseBlendFrom;
+	bool bStarted = false, bPrevBaseLoops = true;
 
 protected:
 	virtual void NativeUpdateAnimation(float DeltaSeconds) override;
