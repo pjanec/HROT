@@ -445,7 +445,7 @@ public sealed class Map3DTests
     /// <summary>⭐ CE-3781 — the boats, the robots and the drone team post have the families their classes name (a TKB box is the kit's frame).</summary>
     [Theory]
     [InlineData(TkbEntityTypes.Boat_Swift, VisualFamily.PatrolCraft)]
-    [InlineData(TkbEntityTypes.Boat_Cb90, VisualFamily.PatrolCraft)]
+    [InlineData(TkbEntityTypes.Boat_Cb90, VisualFamily.CombatBoat)]
     [InlineData(TkbEntityTypes.Boat_LandingCraft, VisualFamily.LandingCraft)]
     [InlineData(TkbEntityTypes.Boat_Speed, VisualFamily.Motorboat)]
     [InlineData(TkbEntityTypes.Ugv_Gun, VisualFamily.Ugv)]
@@ -528,6 +528,49 @@ public sealed class Map3DTests
         var down = panel.Hinge + panel.AcrossAt(1f);
         Assert.True(MathF.Abs(shut.X - o.HingeX) < 1e-3f && MathF.Abs(shut.Z - (o.HingeZ + o.LengthM)) < 1e-3f, "shut, the ramp stands up at the bow");
         Assert.True(down.X > o.HingeX + o.LengthM * 0.99f && MathF.Abs(down.Z - o.HingeZ) < 0.3f, "down, it lies ahead of the hinge");
+    }
+
+    /// <summary>
+    /// ⭐ CE-6564 — the CB90 is drawn with a turret kit of its own (the Swift keeps the plain one): placed from its TKB <c>TurretDto</c>, its barrels turn with the turret's
+    /// azimuth about the TKB's pivot, the hull does not move; its parts are named (≤ 16, Engine / Fuel / Magazine inside the hull).
+    /// 🔴 Red-proof: the turret split of <c>VisualFamilies.Of</c> dropped (CB90 = PatrolCraft) ⇒ no turret part.
+    /// </summary>
+    [Fact]
+    public void CE6564_TheCB90sTurret_TurnsAboutItsTkbPivot_TheSwiftHasNone()
+    {
+        var db = BuiltIn();
+        var cb = db.GetByType(TkbEntityTypes.Boat_Cb90)!;
+        var look = EntityBodyLayer3D.Resolve(cb);
+        var kit = EntityBodyLayer3D.KitOf(look);
+        Assert.True(kit.IsArticulated, "the CB90's kit has no turret");
+        Assert.False(EntityBodyLayer3D.KitOf(EntityBodyLayer3D.Resolve(db.GetByType(TkbEntityTypes.Boat_Swift))).IsArticulated, "the Swift has no turret");
+
+        var names = BoatKits.CombatBoatPartNames;
+        Assert.Equal(names.Length, BoatKits.CombatBoat.Parts.Length);
+        Assert.Equal(names.Length, names.Distinct().Count());
+        Assert.True(names.Length <= Fdp.Toolkit.Physics.BodyParts.PartDamage.MaxParts);
+        KitPart Named(KitPart[] parts, string n) => parts[Array.IndexOf(names, n)];
+        var hull = Named(BoatKits.CombatBoat.Parts, "Hull");
+        foreach (var n in new[] { "Engine", "Fuel", "Magazine" })
+        {
+            var p = Named(BoatKits.CombatBoat.Parts, n);
+            Assert.True(MathF.Abs(p.Centre.X - hull.Centre.X) + p.Extent.X / 2f <= hull.Extent.X / 2f && MathF.Abs(p.Centre.Z - hull.Centre.Z) + p.Extent.Z / 2f <= hull.Extent.Z / 2f, n + " not inside the hull");
+        }
+
+        var (parts, pivots) = KitFromTkb.For(kit, cb, look.Size);
+        var turret = cb.GetDescriptor<Fdp.Toolkit.Tkb.Domain.TurretSuiteDto>()!.Turrets[0];
+        var g = look.Geometry!;
+        var kitToBody = Matrix4x4.CreateTranslation(g.BodyCentreX, g.BodyCentreY, g.BodyCentreZ - look.Size.Z / 2f);
+        Vector3 At(int i, float az) => Vector3.Transform(Vector3.Zero, parts[i].BodyTransform(look.Size, pivots, new ArticulationPose(az, 0f)) * kitToBody);
+        int barrel = Array.IndexOf(names, "BarrelLeft"), body = Array.IndexOf(names, "Hull");
+        var ahead = At(barrel, 0f);
+        var port = At(barrel, MathF.PI / 2f);   // turned 90° left
+        Assert.True(ahead.X > turret.PivotX + 1f, $"forward: {ahead}");
+        Assert.True(port.Y > turret.PivotY + 1f && MathF.Abs(port.X - turret.PivotX) < 0.3f, $"turned left about the pivot: {port}");
+        Assert.Equal(At(body, 0f), At(body, MathF.PI / 2f));
+        // the barrel's tip is the TKB's muzzle (trunnion + 2.79 m), within a few centimetres
+        var tip = Vector3.Transform(new Vector3(0.5f, 0f, 0f), parts[barrel].BodyTransform(look.Size, pivots, ArticulationPose.Neutral) * kitToBody);
+        Assert.InRange(tip.X - (turret.PivotX + turret.TrunnionX), 2.7f, 2.9f);
     }
 
     /// <summary>
@@ -691,7 +734,7 @@ public sealed class Map3DTests
                         var now = VisualFamilies.Of(new TkbTemplate("sweep", 9999) { DisType = d });
                         if (now == VisualFamily.BridgeLayer && d.Kind == 1 && d.Domain == 1 && d.Category == 9) continue;   // ⭐ CE-6502 — 1.1.*.9.3 is the assault bridge layer's own family now, on purpose
                         if (now == VisualFamily.Ugv && d.Kind == 1 && d.Domain == 1 && d.Category == 50) continue;   // ⭐ CE-3781 — the combat robots (1.1.*.50) have their own family now, on purpose
-                        if (now is VisualFamily.PatrolCraft or VisualFamily.LandingCraft or VisualFamily.Motorboat && d.Kind == 1 && d.Domain == 3 && d.Category is 7 or 11 or 84) continue;   // ⭐ CE-3781 — the boats (1.3.*.7 / .11 / .84), likewise
+                        if (now is VisualFamily.PatrolCraft or VisualFamily.CombatBoat or VisualFamily.LandingCraft or VisualFamily.Motorboat && d.Kind == 1 && d.Domain == 3 && d.Category is 7 or 11 or 84) continue;   // ⭐ CE-3781 — the boats (1.3.*.7 / .11 / .84), likewise
                         if (now != OldFamily(d)) moved.Add($"{d}: {OldFamily(d)} -> {now}");
                     }
         Assert.True(moved.Count == 0, string.Join(", ", moved.Take(20)));

@@ -694,7 +694,7 @@ public sealed class EntityTypeCatalogTests
         122 HMMWV (cabin) | dis 1.1.225.6.1.7.0 | family WheeledUtility | folder Platform/Land/United States/Small Wheeled Utility Vehicle | icon _wheeled
         123 HMMWV (cabin, RWS) | dis 1.1.225.6.1.32.200 | family WheeledUtility | folder Platform/Land/United States/Small Wheeled Utility Vehicle | icon _wheeled
         124 Swift boat (PCF) | dis 1.3.225.7.0.0.0 | family PatrolCraft | folder Platform/Surface/United States/Patrol Craft | icon -
-        125 CB90 combat boat | dis 1.3.205.7.0.0.0 | family PatrolCraft | folder Platform/Surface/Sweden/Patrol Craft | icon -
+        125 CB90 combat boat | dis 1.3.205.7.0.0.0 | family CombatBoat | folder Platform/Surface/Sweden/Patrol Craft | icon -
         126 Landing craft (LCM) | dis 1.3.225.11.0.0.0 | family LandingCraft | folder Platform/Surface/United States/Landing Craft | icon -
         127 Speedboat | dis 1.3.0.84.1.0.0 | family Motorboat | folder Platform/Surface/Private Motorboat | icon -
         128 HMMWV (drone launcher) | dis 1.1.225.6.1.18.201 | family WheeledUtility | folder Platform/Land/United States/Small Wheeled Utility Vehicle | icon _wheeled
