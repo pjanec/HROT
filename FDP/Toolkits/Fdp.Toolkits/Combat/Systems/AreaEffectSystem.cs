@@ -629,14 +629,28 @@ namespace Fdp.Toolkit.Combat.Systems
         /// </summary>
         private void ShatterPanes(EntityRepository repo, in DetonationNotification evt, Tkb.Domain.WarheadDto w, Vector3 burst, TerrainWorld? terrain, DoorStates? doors)
         {
-            if (terrain == null || terrain.PaneLeaves.Count == 0 || NonLethalEffectOf(w.Kind) != HitEffect.Kinetic || !repo.Bus.IsRegistered<WindowHitEvent>()) return;
+            if (terrain == null || (terrain.PaneLeaves.Count == 0 && doors?.Frames == null) || NonLethalEffectOf(w.Kind) != HitEffect.Kinetic || !repo.Bus.IsRegistered<WindowHitEvent>()) return;
             var table = GlassShatterTable.Shared;
             float pressure = table.PressureRadius(w.ExplosiveKg);
             float fragments = w.FragmentRadiusM > 0f ? table.FragmentShatterM : 0f;
             float reach = MathF.Max(pressure, fragments);
             if (reach <= 0f) return;
+            ShatterPanesOf(repo, in evt, burst, terrain, doors, doors?.Windows, frameId: 0, pressure, fragments, reach);
+            if (doors?.Frames is not { Count: > 0 } frames || !repo.IsComponentTypeRegistered<Fdp.Toolkit.Replication.Components.NetworkIdentity>()) return;
+            for (int fi = 0; fi < frames.Count; fi++)   // ⭐ CE-3754 — the glass of a moving building, asked in its own coordinates
+            {
+                ref readonly var f = ref frames[fi];
+                if (f.Pieces.Local.PaneLeaves.Count == 0 || !repo.HasComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>(f.Entity)) continue;
+                int frameId = repo.GetComponentRO<Fdp.Toolkit.Replication.Components.NetworkIdentity>(f.Entity).Value;
+                if (frameId == 0) continue;
+                ShatterPanesOf(repo, in evt, f.ToLocal(burst), f.Pieces.Local, f.Doors, f.Doors?.Windows, frameId, pressure, fragments, reach);
+            }
+        }
+
+        private void ShatterPanesOf(EntityRepository repo, in DetonationNotification evt, Vector3 burst, TerrainWorld terrain, DoorStates? doors,
+            WindowTable? windows, int frameId, float pressure, float fragments, float reach)
+        {
             var panes = terrain.PaneLeaves;
-            var windows = doors?.Windows;
             for (int i = 0; i < panes.Count; i++)
             {
                 var pane = panes[i];
@@ -653,7 +667,7 @@ namespace Fdp.Toolkit.Combat.Systems
                     for (int k = 0; k < _crossings.Count && shatter; k++) shatter = _crossings[k].Kind == TerrainWorld.PaneKind;   // only glass between
                 }
                 if (shatter)
-                    repo.Bus.Publish(new WindowHitEvent { Building = pane.Building, Panel = panel, Opening = opening, Shatter = 1, Source = evt.Shooter });
+                    repo.Bus.Publish(new WindowHitEvent { Building = frameId != 0 ? 0 : pane.Building, FrameId = frameId, Panel = panel, Opening = opening, Shatter = 1, Source = evt.Shooter });
             }
         }
 

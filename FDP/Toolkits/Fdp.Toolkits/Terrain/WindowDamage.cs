@@ -32,6 +32,9 @@ namespace Fdp.Toolkit.Terrain
 
         /// <summary>The building's index in <see cref="TerrainWorld.Buildings"/> (the same as its <see cref="BuildingDamage.Building"/>).</summary>
         public int Building;
+        /// <summary>⭐ <c>CE-3754</c> — 0: a world building; else the network id of the MOVING building whose template's panes these are (<see cref="Panel"/> is the template
+        /// world's index, <see cref="Building"/> 0) — the identity <see cref="BuildingDamage.FrameId"/> carries. ⛔ The world's window table never reads such a record.</summary>
+        public int FrameId;
         /// <summary>Windows in use, in the order they were first hit (the oldest first — D-9 evicts from the front).</summary>
         public byte Count;
 
@@ -196,7 +199,7 @@ namespace Fdp.Toolkit.Terrain
         /// </summary>
         public static bool Remap(ref WindowDamage d, TerrainWorld from, TerrainWorld to, string? key = null)
         {
-            if (ReferenceEquals(from, to)) return false;
+            if (ReferenceEquals(from, to) || d.FrameId != 0) return false;   // ⭐ CE-3754 — a moving building's record is its template's
             int nb = -1;
             if (!string.IsNullOrEmpty(key)) nb = BuildingDamages.IndexOfKey(to, key);
             else if ((uint)d.Building < (uint)WallGroups.Count(from)) nb = BuildingDamages.IndexOfKey(to, BuildingDamages.KeyOf(from, d.Building));
@@ -233,6 +236,8 @@ namespace Fdp.Toolkit.Terrain
     public struct WindowHitEvent
     {
         public int Building;
+        /// <summary>⭐ CE-3754 — 0: a world window; else the moving building (network id) whose template's panel <see cref="Panel"/> is (<see cref="Building"/> 0).</summary>
+        public int FrameId;
         /// <summary>The GLOBAL panel index.</summary>
         public int Panel;
         public int Opening;
@@ -374,6 +379,36 @@ namespace Fdp.Toolkit.Terrain
         }
 
         private static void Collect(in WindowDamage d, List<WindowEntry> into)
+        {
+            if (d.FrameId != 0) return;   // ⭐ CE-3754 — a moving building's windows are its own (OfFrame)
+            CollectAll(in d, into);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3754</c> — the damaged windows of the MOVING building <paramref name="frameId"/> as <paramref name="repo"/> sees them (the union of its records);
+        /// <paramref name="previous"/> is handed back while nothing changed, null when none was hit. A frame fill asks it (never per query).
+        /// </summary>
+        internal static WindowTable? OfFrame(EntityRepository repo, int frameId, WindowTable? previous)
+        {
+            if (!repo.IsComponentTypeRegistered<WindowDamage>()) return null;
+            if (!ReferenceEquals(repo, t_frameRepo)) { t_frameRepo = repo; t_frameQuery = repo.Query().With<WindowDamage>().WithLifecycle(EntityLifecycle.All).Build(); }
+            var list = t_frameScratch ??= new List<WindowEntry>(16);
+            list.Clear();
+            foreach (var e in t_frameQuery!)
+            {
+                ref readonly var d = ref repo.GetComponentRO<WindowDamage>(e);
+                if (d.FrameId == frameId) CollectAll(in d, list);
+            }
+            Normalise(list);
+            if (previous != null && previous.Same(list)) return previous;
+            return list.Count == 0 ? null : new WindowTable(list.ToArray());
+        }
+
+        [ThreadStatic] private static EntityRepository? t_frameRepo;
+        [ThreadStatic] private static EntityQuery? t_frameQuery;
+        [ThreadStatic] private static List<WindowEntry>? t_frameScratch;
+
+        private static void CollectAll(in WindowDamage d, List<WindowEntry> into)
         {
             int n = Math.Min((int)d.Count, WindowDamage.Capacity);
             for (int i = 0; i < n; i++) into.Add(d.Get(i));

@@ -104,6 +104,21 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(0, replica.GetComponentRO<WindowDamage>(ghost).Count);
         }
 
+        /// <summary>⭐ CE-3754 — a moving building's record crosses the wire as it is (its template's panels) under its key <c>frame/&lt;id&gt;</c>, to a node with no walls of its own.</summary>
+        [Fact]
+        public void CE3754_AMovingBuildingsWindows_RoundTripUnchanged()
+        {
+            var decided = new WindowDamage { Building = 0, FrameId = 77 };
+            WindowDamages.Break(ref decided, 3, 1, 61d);
+            WindowDamages.Hit(ref decided, 1, 2, 0.25f, 0.75f, 62d);
+            var key = BuildingDamageSystem.FrameKeyOf(77);
+            var sample = EntityWindowDamageEgressTranslator.ToSample(5377, decided, key);
+            Assert.True(EntityWindowDamageIngressTranslator.TryFromSample(in sample, Parse(Garage), out var got));
+            Assert.Equal((77, 0, (byte)2), (got.FrameId, got.Building, got.Count));
+            Assert.Equal(decided.ToArray(), got.ToArray());
+            Assert.Equal((61d, 62d), (got.HitAtOf(0).Seconds, got.HitAtOf(1).Seconds));
+        }
+
         /// <summary>A window the receiver's world has no glass for is dropped, never put on another pane.</summary>
         [Fact]
         public void AWindowTheReceiverHasNoGlassFor_IsDropped()

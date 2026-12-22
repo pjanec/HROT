@@ -1456,6 +1456,10 @@ namespace Fdp.Toolkit.Terrain
         public readonly record struct FireCrossing(float T, float PathMetres, float ResistanceMmRha, string Kind, string? Label,
             string Material, string? Building, int Storey)
         {
+            /// <summary>⭐ <c>CE-3754</c> — the moving building this crossing is a piece of (default: the world's). <see cref="Piece"/> of a frame's pane is then an index in that
+            /// building's own world.</summary>
+            public Entity Frame { get; init; }
+
             /// <summary>⭐ <c>CE-1032</c> (W-7′) — the top of the piece crossed (a wall's top, a slab's level): how tall an obstacle a
             /// blast wave diffracts over.</summary>
             public float TopZ { get; init; }
@@ -1663,7 +1667,8 @@ namespace Fdp.Toolkit.Terrain
                     {
                         ResistanceMmRha = face >= 0 && f.HasArmour != 0 ? f.ArmourOf(face) : c.ResistanceMmRha,
                         Body = face >= 0 ? f.Entity : default,
-                        Piece = -1,
+                        Piece = c.Kind == PaneKind ? c.Piece : -1,   // ⭐ CE-3754 — a pane keeps its index (in the frame's own world)
+                        Frame = f.Entity,
                         TopZ = f.ToWorld(new Vector3(at.X, at.Y, c.TopZ)).Z,
                         EntryNormal = Vector3.Transform(c.EntryNormal, f.Rotation),
                         ExitNormal = Vector3.Transform(c.ExitNormal, f.Rotation),
