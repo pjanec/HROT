@@ -1,0 +1,106 @@
+{
+  "$doc": "docs/designs/airborne/DESIGN_Airborne_Insertion.md \u00a710.7 S3",
+  "runFor": 300,
+  "golden": false,
+  "anchors": {
+    "canopy": {
+      "on": "field",
+      "who": "Jumper",
+      "path": "Descent.Phase",
+      "op": "==",
+      "value": "Canopy"
+    }
+  },
+  "expect": [
+    {
+      "name": "F half round, still above 300 m",
+      "on": "heading",
+      "who": "Jumper",
+      "since": "canopy",
+      "op": ">",
+      "value": 160,
+      "after": "canopy"
+    },
+    {
+      "name": "F and round again to where he started",
+      "on": "heading",
+      "who": "Jumper",
+      "since": "canopy",
+      "op": "<",
+      "value": 20,
+      "after": "F half round, still above 300 m"
+    },
+    {
+      "name": "F he is still above 300 m after that turn",
+      "on": "field",
+      "who": "Jumper",
+      "path": "SimTransform.Position.2",
+      "op": ">",
+      "value": 400,
+      "after": "F and round again to where he started"
+    },
+    {
+      "name": "F Jumper lands within 20 m of his point",
+      "on": "field",
+      "who": "Jumper",
+      "path": "Descent.Phase",
+      "op": "==",
+      "value": "Landed",
+      "also": [
+        {
+          "path": "SimTransform.Position.0",
+          "op": ">",
+          "value": 2380
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": "<",
+          "value": 2420
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": ">",
+          "value": 680
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": "<",
+          "value": 720
+        }
+      ],
+      "before": 300
+    },
+    {
+      "name": "R Jumper never sinks faster than 8 m/s in the last 50 m",
+      "never": {
+        "on": "field",
+        "who": "Jumper",
+        "path": "SimVelocity.Linear.2",
+        "op": "<",
+        "value": -8,
+        "also": [
+          {
+            "path": "SimTransform.Position.2",
+            "op": "<",
+            "value": 150
+          },
+          {
+            "path": "SimTransform.Position.2",
+            "op": ">",
+            "value": 101
+          }
+        ]
+      }
+    },
+    {
+      "name": "R Jumper is never lost",
+      "never": {
+        "on": "field",
+        "who": "Jumper",
+        "path": "Health.Current",
+        "op": "<=",
+        "value": 0
+      }
+    }
+  ]
+}

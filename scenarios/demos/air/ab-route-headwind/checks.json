@@ -1,0 +1,160 @@
+{
+  "$doc": "docs/designs/airborne/DESIGN_Airborne_Insertion.md \u00a710.7 S2",
+  "runFor": 420,
+  "golden": false,
+  "expect": [
+    {
+      "name": "F the route is cut",
+      "on": "field",
+      "who": "Jumper",
+      "path": "NavigationStatus.Phase",
+      "op": "==",
+      "value": "RouteCut",
+      "before": 200
+    },
+    {
+      "name": "F he never flies the leg into the wind",
+      "never": {
+        "on": "near",
+        "who": "Jumper",
+        "point": [
+          4900,
+          700
+        ],
+        "within": 100
+      },
+      "after": "F the route is cut"
+    },
+    {
+      "name": "F Jumper lands within 50 m of his point",
+      "on": "field",
+      "who": "Jumper",
+      "path": "Descent.Phase",
+      "op": "==",
+      "value": "Landed",
+      "also": [
+        {
+          "path": "SimTransform.Position.0",
+          "op": ">",
+          "value": 2550
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": "<",
+          "value": 2650
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": ">",
+          "value": 650
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": "<",
+          "value": 750
+        }
+      ],
+      "before": 420
+    },
+    {
+      "name": "R Jumper never sinks faster than 8 m/s in the last 50 m",
+      "never": {
+        "on": "field",
+        "who": "Jumper",
+        "path": "SimVelocity.Linear.2",
+        "op": "<",
+        "value": -8,
+        "also": [
+          {
+            "path": "SimTransform.Position.2",
+            "op": "<",
+            "value": 150
+          },
+          {
+            "path": "SimTransform.Position.2",
+            "op": ">",
+            "value": 101
+          }
+        ]
+      }
+    },
+    {
+      "name": "R Jumper is never lost",
+      "never": {
+        "on": "field",
+        "who": "Jumper",
+        "path": "Health.Current",
+        "op": "<=",
+        "value": 0
+      }
+    },
+    {
+      "name": "R Jumper never lands east of the drop zone",
+      "never": {
+        "on": "field",
+        "who": "Jumper",
+        "path": "Descent.Phase",
+        "op": "==",
+        "value": "Landed",
+        "also": [
+          {
+            "path": "SimTransform.Position.0",
+            "op": ">",
+            "value": 2900
+          }
+        ]
+      }
+    },
+    {
+      "name": "R Jumper never lands west of the drop zone",
+      "never": {
+        "on": "field",
+        "who": "Jumper",
+        "path": "Descent.Phase",
+        "op": "==",
+        "value": "Landed",
+        "also": [
+          {
+            "path": "SimTransform.Position.0",
+            "op": "<",
+            "value": 2300
+          }
+        ]
+      }
+    },
+    {
+      "name": "R Jumper never lands north of the drop zone",
+      "never": {
+        "on": "field",
+        "who": "Jumper",
+        "path": "Descent.Phase",
+        "op": "==",
+        "value": "Landed",
+        "also": [
+          {
+            "path": "SimTransform.Position.1",
+            "op": ">",
+            "value": 1000
+          }
+        ]
+      }
+    },
+    {
+      "name": "R Jumper never lands south of the drop zone",
+      "never": {
+        "on": "field",
+        "who": "Jumper",
+        "path": "Descent.Phase",
+        "op": "==",
+        "value": "Landed",
+        "also": [
+          {
+            "path": "SimTransform.Position.1",
+            "op": "<",
+            "value": 400
+          }
+        ]
+      }
+    }
+  ]
+}

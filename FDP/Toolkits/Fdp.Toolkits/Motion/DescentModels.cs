@@ -259,7 +259,7 @@ namespace Fdp.Toolkit.Motion
     /// <summary>
     /// ⭐⭐ Airborne insertion B-2 (§5.2) — a man under a PARACHUTE: out of the door (the carrier's speed), a free fall to his pull height
     /// (free fall) or straight into the opening (static line), then the canopy. A ram-air canopy is FLOWN to his landing point (the
-    /// <see cref="Descent.Target"/>, else his intent's): a spiral while too high, then a final into the point trimmed with the brakes, a
+    /// <see cref="Descent.Target"/>, else his intent's): a spiral while too high, then a landing pattern into the wind (<see cref="CanopyFlight"/>), a
     /// flare. A round canopy drifts with the wind, turned into it and slipping toward the point. The bank IS the body's roll (D-5).
     /// </summary>
     public sealed class ParachuteModel : IMotionModel
@@ -279,10 +279,11 @@ namespace Fdp.Toolkit.Motion
         public LocomotionClass Class => LocomotionClass.Parachute;
 
         /// <summary>The figures a canopy flies by when the jumper's <c>Gen.Parachute</c> leaves a field 0 (§2, public figures, rounded).</summary>
-        public static ParachuteDto Defaults(CanopyKind canopy) => canopy == CanopyKind.RamAir
-            ? new ParachuteDto { Canopy = CanopyKind.RamAir, SinkMps = 4.5f, ForwardMps = 11f, TurnRateDeg = 60f, MaxBankDeg = 45f, BrakeSinkFactor = 0.5f,
-                                 FlareHeightM = 4f, OpenSeconds = 3f, PullHeightM = 1100f, LandingSeconds = 10f }
-            : new ParachuteDto { Canopy = CanopyKind.Round, SinkMps = 5.5f, ForwardMps = 0f, TurnRateDeg = 30f, MaxBankDeg = 0f, BrakeSinkFactor = 1f,
+        public static ParachuteDto Defaults(CanopyKind canopy) => canopy == CanopyKind.RamAir ? s_ramAir : s_round;
+        private static readonly ParachuteDto s_ramAir =
+              new ParachuteDto { Canopy = CanopyKind.RamAir, SinkMps = 4.5f, ForwardMps = 11f, TurnRateDeg = 60f, MaxBankDeg = 45f, BrakeSinkFactor = 0.5f,
+                                 FlareHeightM = 4f, OpenSeconds = 3f, PullHeightM = 1100f, LandingSeconds = 10f },
+            s_round = new ParachuteDto { Canopy = CanopyKind.Round, SinkMps = 5.5f, ForwardMps = 0f, TurnRateDeg = 30f, MaxBankDeg = 0f, BrakeSinkFactor = 1f,
                                  FlareHeightM = 0f, OpenSeconds = 4f, PullHeightM = 0f, LandingSeconds = 40f };
 
         /// <summary>The jumper's parachute: his type's <c>Gen.Parachute</c>, its unstated fields from <see cref="Defaults"/>.</summary>
@@ -292,6 +293,16 @@ namespace Fdp.Toolkit.Motion
             var kind = canopy != CanopyKind.NoCanopy ? canopy : own?.Canopy ?? CanopyKind.Round;
             var d = Defaults(kind);
             if (own == null) return d;
+            // ⭐ CE-13154 / CE-13161 — merged ONCE per type and canopy: this runs every frame for every jumper (R-2084)
+            return s_merged[kind == CanopyKind.RamAir ? 1 : 0].GetValue(own, kind == CanopyKind.RamAir ? s_mergeRamAir : s_mergeRound);
+        }
+
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<ParachuteDto, ParachuteDto>[] s_merged = { new(), new() };
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<ParachuteDto, ParachuteDto>.CreateValueCallback
+            s_mergeRound = own => Merge(own, s_round), s_mergeRamAir = own => Merge(own, s_ramAir);
+
+        private static ParachuteDto Merge(ParachuteDto own, ParachuteDto d)
+        {
             static float Or(float v, float dflt) => v > 0f ? v : dflt;
             return d with
             {
@@ -316,11 +327,16 @@ namespace Fdp.Toolkit.Motion
             float surface = DescentRules.SurfaceBelow(in f, pos.X, pos.Y, pos.Z);
             var target = d.Target != Vector3.Zero ? d.Target : intent.Mode != NavigationMode.None ? intent.FinalDestination : Vector3.Zero;
             bool hasTarget = d.Target != Vector3.Zero || intent.Mode != NavigationMode.None;
+            // ⭐ CE-13154 (AB-1) — a route flown under canopy: its last waypoint is the landing point, the ones before it are flown through
+            var route = intent.Mode == NavigationMode.FollowRoute && intent.RouteEntityId != 0 ? RotorcraftModel.PathOf(in f) : null;
+            if (route != null && (route.IntentId != intent.IntentId || route.Points.IsDefaultOrEmpty)) route = null;
+            if (route != null) { target = route.Points[^1]; hasTarget = true; }
 
             switch (d.Phase)
             {
                 case DescentPhase.Landed:
                     f.Velocity.Linear = Vector3.Zero;
+                    if (route != null) RotorcraftModel.Report(ref f, in intent, NavigationResult.Arrived, NavigationPhase.Landed, route.Length);
                     return;
                 case DescentPhase.Falling:
                     if (DescentRules.Fall(ref f, surface, dt)) DescentRules.SetPhase(ref d, DescentPhase.Landed, now);
@@ -354,12 +370,14 @@ namespace Fdp.Toolkit.Motion
                     var track = Vector2.Zero;
                     if (hasTarget)
                     {
-                        var to = new Vector2(target.X - pos.X, target.Y - pos.Y);
+                        var toward = route != null ? route.Points[0] : target;   // ⭐ CE-13156 (AB-6) — toward the route's FIRST waypoint
+                        var to = new Vector2(toward.X - pos.X, toward.Y - pos.Y);
                         if (to.LengthSquared() > 1f) track = Vector2.Normalize(to) * MathF.Min(TrackMps, to.Length() / 4f);
                     }
                     var h = Approach(new Vector2(v.X, v.Y), track + wind, 3f * dt);
                     Step(ref f, new Vector3(h, vz), dt, surface, ref d, now);
-                    if (pos.Z - surface <= p.PullHeightM) DescentRules.SetPhase(ref d, DescentPhase.Deploying, now);
+                    // ⭐ CE-13154 — he pulls at his height, or as soon as falling on would cost him his route (a HAHO jump is one whose route needs the height)
+                    if (pos.Z - surface <= p.PullHeightM || route != null && RouteSeconds(route, 0, pos, wind, p) * PullEarlyShare >= SecondsLeft(pos.Z - surface - OpeningLossM, p)) DescentRules.SetPhase(ref d, DescentPhase.Deploying, now);
                     return;
                 }
                 case DescentPhase.Deploying:
@@ -384,12 +402,14 @@ namespace Fdp.Toolkit.Motion
             var (_, rollNow) = RotorcraftModel.TiltOf(f.Transform.Rotation);
             float u, b;
             Vector2 slip = Vector2.Zero;
-            if (p.Canopy == CanopyKind.RamAir)
+            if (p.Canopy == CanopyKind.RamAir && !RotorcraftModel.Alive(in f)) (u, b) = (0f, 0f);   // ⭐ CE-13154 (S7) — nobody steers it: it glides on as it was, and he comes down as he comes
+            else if (p.Canopy == CanopyKind.RamAir)
             {
                 if (height <= p.FlareHeightM) DescentRules.SetPhase(ref d, DescentPhase.Flare, now);
                 (u, b) = d.Phase == DescentPhase.Flare
                     ? (0f, MathF.Min(1f, (float)(now - d.PhaseSince) / FlareSeconds))
-                    : Guide(pos, psi, target, hasTarget, height, wind, p);
+                    : route != null ? FlyRoute(ref f, in intent, route, pos, psi, height, wind, p)
+                    : Guide(world, pos, psi, target, hasTarget, height, wind, p);
             }
             else
             {
@@ -421,52 +441,54 @@ namespace Fdp.Toolkit.Motion
             Step(ref f, new Vector3(ground, -sink), dt, surface, ref d, now);
         }
 
-        /// <summary>The ram-air guidance (§5.2): the turn <c>u</c> ∈ [−1, 1] and the brakes <c>b</c> ∈ [0, 1] toward <paramref name="target"/>.</summary>
-        internal static (float U, float B) Guide(Vector3 pos, float psi, Vector3 target, bool hasTarget, float height, Vector2 wind, ParachuteDto p)
+        /// <summary>⭐ CE-13154 — free fall: the canopy costs about this much height to open (m); he pulls while his route still has this much time to spare.</summary>
+        public const float OpeningLossM = 150f, PullEarlyShare = 1.3f;
+
+        private static float SecondsLeft(float height, ParachuteDto p) => MathF.Max(0f, height) / CanopyFlight.Sink(p, 0f);
+
+        /// <summary>The time the route from waypoint <paramref name="next"/> on takes from here, unbraked (∞: a leg the wind does not allow).</summary>
+        private static float RouteSeconds(AirPath route, int next, Vector3 pos, Vector2 wind, ParachuteDto p)
+        {
+            float t = 0f; var from = new Vector2(pos.X, pos.Y);
+            for (int i = next; i < route.Points.Length; i++)
+            {
+                var to = new Vector2(route.Points[i].X, route.Points[i].Y);
+                t += CanopyFlight.LegSeconds(to - from, wind, p.ForwardMps);
+                from = to;
+            }
+            return t;
+        }
+
+        /// <summary>⭐⭐ CE-13154 (AB-1, AB-2) — leg by leg; the moment the rest of the route takes longer than his height lasts, the remaining waypoints are dropped and he goes for the landing point.</summary>
+        private static (float U, float B) FlyRoute(ref MotionFrame f, in NavigationIntent intent, AirPath route, Vector3 pos, float psi, float height, Vector2 wind, ParachuteDto p)
+        {
+            ref var fol = ref AirFollowers.Of(ref f);
+            int last = route.Points.Length - 1;
+            int i = Math.Clamp(fol.NextStop, 0, last);
+            var at = new Vector2(pos.X, pos.Y);
+            while (i < last && Vector2.Distance(at, new Vector2(route.Points[i].X, route.Points[i].Y)) <= CanopyFlight.PassM) i++;
+            if (i < last && RouteSeconds(route, i, pos, wind, p) > SecondsLeft(height, p) * CanopyFlight.UsableShare) { i = last; fol.Cut = true; }
+            fol.NextStop = i;
+            fol.Progress = i > 0 ? route.S[i - 1] : 0f;
+            RotorcraftModel.Report(ref f, in intent, NavigationResult.InProgress, fol.Cut ? NavigationPhase.RouteCut : NavigationPhase.Following, fol.Progress);
+            if (i == last) return Guide(f.World, pos, psi, route.Points[last], true, height, wind, p);
+            var leg = new Vector2(route.Points[i].X, route.Points[i].Y) - at;
+            return (CanopyFlight.Steer(CanopyFlight.Heading(leg, wind, p.ForwardMps), psi), 0f);
+        }
+
+        /// <summary>The ram-air guidance (§5.2, ⭐ CE-13155 the landing pattern): the turn <c>u</c> ∈ [−1, 1] and the brakes <c>b</c> ∈ [0, 1] toward <paramref name="target"/>.</summary>
+        internal static (float U, float B) Guide(EntityRepository world, Vector3 pos, float psi, Vector3 target, bool hasTarget, float height, Vector2 wind, ParachuteDto p)
         {
             if (!hasTarget)
             {
                 float into = wind.LengthSquared() > 0.01f ? MathF.Atan2(-wind.Y, -wind.X) : psi;
-                return (Steer(into, psi), 0f);
+                return (CanopyFlight.Steer(into, psi), 0f);
             }
-            var to = new Vector2(target.X - pos.X, target.Y - pos.Y);
-            float dist = to.Length();
-            float toward = dist > 0.1f ? MathF.Atan2(to.Y, to.X) : psi;
-            float hP = MathF.Max(0f, height);
-            // the glide each brake setting gives along the track to the point (crabbed against the wind)
-            float Reach(float b, out float heading)
-            {
-                float v = p.ForwardMps * (1f - 0.6f * b), w = p.SinkMps * (1f - (1f - p.BrakeSinkFactor) * b);
-                heading = toward;
-                if (dist < 0.1f) return 0f;
-                var unit = to / dist;
-                var perp = new Vector2(-unit.Y, unit.X);
-                float wa = Vector2.Dot(wind, unit), wc = Vector2.Dot(wind, perp);
-                if (MathF.Abs(wc) >= v) return MathF.Max(0f, wa) * hP / w;
-                float along = MathF.Sqrt(v * v - wc * wc);
-                var air = unit * along - perp * wc;
-                heading = MathF.Atan2(air.Y, air.X);
-                return MathF.Max(0f, along + wa) * hP / w;
-            }
-            float far = Reach(0f, out float crab0), near = Reach(1f, out _);
-            if (near > dist + 10f)
-            {
-                // too high: get over the point, then spiral down over it
-                return dist > SpiralRadiusM ? (Steer(crab0, psi), 0f) : (SpiralTurn, 0f);
-            }
-            if (far <= dist) return (Steer(crab0, psi), 0f);   // too low: straight in, no brakes
-            // the final: trim the brakes so the glide ends on the point
-            float lo = 0f, hi = 1f, heading = crab0;
-            for (int i = 0; i < 12; i++)
-            {
-                float mid = 0.5f * (lo + hi);
-                if (Reach(mid, out heading) > dist) lo = mid; else hi = mid;
-            }
-            Reach(0.5f * (lo + hi), out heading);
-            return (Steer(heading, psi), 0.5f * (lo + hi));
+            // the air he still has to come down through, on average (Simpson: here, half way, the ground)
+            var half = Fdp.Toolkit.Weather.WeatherField.WindAt(world, new Vector3(pos.X, pos.Y, pos.Z - 0.5f * height));
+            var low = Fdp.Toolkit.Weather.WeatherField.WindAt(world, new Vector3(pos.X, pos.Y, pos.Z - height));
+            return CanopyFlight.Land(new Vector2(pos.X, pos.Y), psi, new Vector2(target.X, target.Y), height, (wind + 4f * half + low) / 6f, p);
         }
-
-        private static float Steer(float want, float psi) => Math.Clamp(MathF.IEEERemainder(want - psi, 2f * MathF.PI) * 1.5f, -1f, 1f);
 
         /// <summary>The fall's net downward acceleration at vertical speed <paramref name="vz"/>: gravity, less drag reaching the terminal speed.</summary>
         private static float Gravity(float vz) => DescentRules.Gravity * (1f - MathF.Min(1f, vz * vz / (FreeFallMps * FreeFallMps)));
