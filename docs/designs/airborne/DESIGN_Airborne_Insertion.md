@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-22 (§10 canopy routes) · 2026-10-16
-build-state: BUILDING (§10 canopy routes, team flight and the C-130 drop: DESIGN, leans AB-1…AB-9 for the user) — H-1/H-3 BUILT 2026-10-16 (as-built §6.7, live pending); B-1…B-4 BUILT 2026-10-16 (as-built §7a), B-5 BUILT but the scenario wind (§7b D-13, open), B-6 BUILT (§7c), B-7…B-9 BUILT (§7d) — §3 APPROVED 2026-10-15 (R-1003); slice 3 DESIGN
+build-state: BUILDING (§10 canopy routes, team flight and the C-130 drop: APPROVED 2026-12-22, R-4432 — CE-13153…CE-13158) — H-1/H-3 BUILT 2026-10-16 (as-built §6.7, live pending); B-1…B-4 BUILT 2026-10-16 (as-built §7a), B-5 BUILT but the scenario wind (§7b D-13, open), B-6 BUILT (§7c), B-7…B-9 BUILT (§7d) — §3 APPROVED 2026-10-15 (R-1003); slice 3 DESIGN
 current-answer: ⭐ §10 canopy routes, team flight, the C-130 drop (DESIGN) · §1 the diagrams, §3 the decisions (approved), §5 the descent models, §6.1–§6.6 the drills' design (H-1/H-3, behaviors), §7 the slices per lane, §7a the as-built of B-1…B-4 and §7b of B-5 (win over §1/§5 where they differ), §8 the three demos, §9 hit by part during a descent.
 stale-below: nothing.
 known-rot: ⛔ 2026-10-27 (CE-1410, R-1042): the shipped trees named here as `*.btree.json` (Library/Sop · Library/Tactics · Demos/HillAttack) are C#-built since — `Hrot.AI.Behaviors/Brains/{BasicInfantrySop,BasicSquadSop,BasicPlatoonSop,BasicVehicleSop,CivilianInertPilotSops,LibraryTactics,DangerCrossing,HillAttackTrees}.cs`, same names, ids and AssetIds (blueprints/DESIGN_Behavior_Self_Registration.md §10d); `.btree.json` is what the EDITOR saves. Read those file paths as history. · none.
@@ -698,7 +698,7 @@ its roof height in the scenario's notes; the rope hold's height is above THAT ro
 | **D-11** the ejection seat | not an entity and not hittable (it is gone in ~1.5 s) | — |
 | **D-12** a man hit on the rope or under the canopy | the existing chain applies (`PartDamage`, `Health`, `Injury`): killed or incapacitated ⇒ the model keeps him on the rope until the bottom / under the canopy to the ground with no steering (§5.3: a man who lets go is `Falling`) | dropping every hit man off the rope — a wound does not open the hands |
 
-## 10. Canopy routes, team flight and the drop from a transport aircraft *(`2026-12-22` — build-state: DESIGN, leans for the user)*
+## 10. Canopy routes, team flight and the drop from a transport aircraft *(`2026-12-22` — ✅ APPROVED by the user: "Approved. Send." — R-4432)*
 
 🔒 **User, `2026-12-22`:** *"do we have any behaviors for paratroopers, something that make them do some operations, at least steering to some point.
 Maybe these are not really behaviors, but maneuvers that the muscle will do. And input could be a route, trajectory with waypoints, including the landing
@@ -724,7 +724,7 @@ and flares. A **HALO** team free-falls, tracks apart, opens low and lands togeth
 one per second, alternating doors (or the ramp), and drift onto their points. ⭐ **Adopted**, all four. ⛔ **Not adopted:** oxygen and cold, canopy
 collisions as physics (the stack spacing avoids them), a reserve canopy (slice 3 stays later).
 
-### 10.3 Decisions *(⭐ leans)*
+### 10.3 Decisions *(✅ approved `2026-12-22`)*
 
 | # | decision | why | rejected — one line each |
 |---|---|---|---|
@@ -843,7 +843,7 @@ model, the team behaviour the existing play runner.
 ⚠ Cues to add with S1–S6 (the scenarios task): `Landed` as a `field` on `Descent.Phase`; "in order" over several `near` rows (anchors); the minimum
 distance between two entities over time (S4, S5 — an `apart` cue); the heading into the wind over a window (S1).
 
-### 10.8 Tasks *(filed when the user approves; ⭐ the scenarios FIRST)*
+### 10.8 Tasks *(filed `2026-12-22`: T1 CE-13153 · T2 CE-13154 · T3 CE-13155 · T4 CE-13156 · T5 CE-13157 · T6 CE-13158; ⭐ the scenarios FIRST)*
 
 | # | task | done when | lean lane |
 |---|---|---|---|
