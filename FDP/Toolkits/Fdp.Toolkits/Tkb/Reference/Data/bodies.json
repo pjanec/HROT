@@ -531,7 +531,7 @@
       "inheritArmour": true,
       "zones": [
         { "zone": "Hull",   "parts": [0], "multiplier": 1.0 },
-        { "zone": "Engine", "parts": [5], "multiplier": 0.8, "effect": "Mobility", "woundedAt": 96 },
+        { "zone": "Engine", "parts": [5], "multiplier": 0.8, "effect": "Mobility", "woundedAt": 48 },
         { "zone": "Fuel",   "parts": [6], "multiplier": 0.8 }
       ]
     }
