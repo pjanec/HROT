@@ -239,6 +239,61 @@ so a point inside the vehicle IS inside some part box:
 | ③ every part box inside the hull | ✅ rail `VehicleBodyParityTests.CE3751_*` — every posed box inside the TKB 126 box, the engine aft of the well, the fuel under its deck (red-proved: the profile unmatched; the engine id lost) |
 | ⏳ slice 2 | ① a round PAST the shell strikes every part box on its path (today a vehicle hit is one point); ② a burst's line to each part traced through the inner walls |
 
+## 3e. The interior in the 3-D map — drawn inside the hull, seen through an opening *(user, `2026-12-22`, CE-6571)*
+
+🔒 **User:** *"The vehicle hull keeps rendering as vehicle hull, and only if some door opens we can see inside, or if we breach the outer hull. we will render only
+the inner part if there are any. And they should be inside the hull … drawn as a building floors and inner walls, not part of the usual vehicle model."*
+· on the mesh: *"yes build it that way"* (one shared mesh per type, doors apart, a breached vehicle its own copy).
+
+```mermaid
+classDiagram
+    class EntityBodyLayer3D { <<existing>> draws the vehicle's ShapeKit — the HULL, unchanged }
+    class FrameInteriorLayer3D { <<NEW, Hrot.Presentation/Map3D>> per framed vehicle: its type's interior mesh at the vehicle's transform; its doors }
+    class FrameInteriorMeshes { <<NEW>> cache: template → mesh (shared) · (vehicle, damage version) → mesh (breached, own copy) · built OFF the frame thread }
+    class FramePieces { <<existing, FDP>> Local — the template's TerrainWorld in the vehicle's frame }
+    class TerrainWorldMesh { <<existing, FDP>> BuildDrawn(world) — skips DrawnByEntity prisms }
+    class BuildingDamageTable { <<existing, FDP>> OfFrame(frame) — CE-3609 slice 2 }
+    class FramePose { <<existing>> Doors (frame/id/DoorIndex states) }
+    class DoorLeaf3D { <<existing>> a door leaf turned about its hinge }
+    FrameInteriorLayer3D ..> FrameInteriorMeshes
+    FrameInteriorMeshes ..> FramePieces
+    FrameInteriorMeshes ..> TerrainWorldMesh : the ONE mesh builder
+    FrameInteriorMeshes ..> BuildingDamageTable : a breached vehicle
+    FrameInteriorLayer3D ..> FramePose : door states
+    FrameInteriorLayer3D ..> DoorLeaf3D : the doors, posed per frame
+```
+*What the picture shows that prose hid: no second building mesher — the interior is the template's local world through the SAME builder the terrain uses; the
+hull stays the vehicle's kit, drawn by the layer that draws it today.*
+
+```mermaid
+sequenceDiagram
+    participant F as frame (render thread)
+    participant L as FrameInteriorLayer3D
+    participant C as FrameInteriorMeshes
+    participant W as worker thread
+    F->>L: Draw(view)
+    L->>L: each entity with FramedBuilding
+    L->>C: MeshFor(template, vehicle, damage version)
+    alt built
+        C-->>L: mesh (shared by type, or the vehicle's own once breached)
+        L->>F: draw mesh at the vehicle's SimTransform (one matrix, no rebuild)
+    else not yet
+        C->>W: build from FramePieces.Local without merged pieces (+ OfFrame damage)
+        C-->>L: none this frame (the old mesh while a breach rebuilds)
+    end
+    L->>F: each door leaf, posed from FramePose.Doors
+```
+
+| rule | why |
+|---|---|
+| ⭐ the HULL is the vehicle's kit, drawn as today; the interior is ADDED inside it, never a cut-away | 🔒 the user: seen only through an opening — an open door or ramp, or a breach in the hull |
+| ⭐ only pieces NOT `Merged` are drawn (§7.8a marks) ⇒ the bus, the truck, the landing craft draw NOTHING extra | the vehicle's model already is their walls, floor and roof |
+| ⭐ one mesh per TEMPLATE, shared, drawn at each vehicle's transform | a ship's hundreds of pieces in one draw; a moving vehicle costs a matrix, never a rebuild (R-2084) |
+| ⭐ doors are separate leaves, posed each frame from that vehicle's door states | the only per-vehicle difference besides damage |
+| ⭐ a vehicle with frame damage gets its OWN mesh, rebuilt off the frame thread when its table changes; the old one drawn meanwhile | the terrain chunks' rule (`TerrainChunks3D.SetDamage`) |
+| ⚠ a merged WALL marks its panel only (`TerrainWallPanel.Merged`), its prism is not `DrawnByEntity` ⇒ the build skips merged panels' prisms itself | measured `TerrainBuildingExpander.cs:140` vs `TerrainWorldMesh.IsDrawn` |
+| ⚠ the hull may not hide the interior perfectly (a kit is boxes; the template's outline is its own) | the rail checks the interior lies inside the type's box |
+
 ## 4. Claim table *(the leans rest on these)*
 
 | claim | code — how it IS | design — how it was MEANT |
@@ -374,6 +429,7 @@ so a point inside the vehicle IS inside some part box:
 | H-7 the ramp is the opening given a shape, drawn by the 3-D map | ⭐ `VehicleSockets.ShapedRamp` poses an opening with `LengthM > 0` at its hinge in the vehicle's frame (before, a shaped ramp took the socket-less rule's STERN place); shut it stands up at the bow, down it lies ahead of the hinge | same rail (the panel shut / down) |
 | the other boats and the robots | families `PatrolCraft` (Swift 124, CB90 125 — one kit; ⚠ the CB90's turret does not turn in 3-D yet), `Motorboat` (127), `Ugv` (the gun / kamikaze robots 129 / 130), `DroneTeamPost` (8828, a new class key `DroneTeamPost` = DIS `5.1.*.30.201` in `EntityClassTable`) — `UgvKits`, `BoatKits` | `Map3DTests.CE3781_TheNewTypes_MapToTheirFamily_…` · `BoatAndRobotModelRail` (the real frame, under `xvfb-run -a`) |
 | the picker's pictures | nine renders of the rail packed into the atlas (R-4117; the rail's PNG stems are the TKB names `scripts/thumbnails.py --add-image` takes): the boats, the robots, the post, the HMMWV drone launcher (128), the Black Hawk drone carrier (414) | `EntityTypeCatalogTests.CE4967_…` |
+| §3d / CE-3764 A the patrol craft's and the bus's part kits (ui authors them, ≤ 16 parts a ship) | ⭐ `BoatKits.PatrolCraft` 16 named parts (`PatrolCraftPartNames`): the 13 drawn + `Engine` aft, `Fuel`, `Magazine` under the pilot house, all inside `Hull`. `CarKits.Bus` / `BoxTruck` name their parts (`BusPartNames` / `BoxTruckPartNames`, wheels after the body) with an `Engine` and a `Fuel` tank. ⚠ the 16 cap is on part IDS (backend's naval plan groups boxes), not boxes; the bus / truck are STYLE kits the sim does not yet resolve ([NOTE](../../blueprints/batches/NOTE_Ui_To_Backend_Boat_And_Bus_Kits.md)) | `Map3DTests.CE3751_ThePatrolCraftBusAndTruckKits_…` |
 
 ### ⛔ HISTORY — the first slice plan (superseded by the items above)
 

@@ -94,17 +94,49 @@ public static class CarKits
         Box(0.375f, 0f, 0.74f, 0.04f, 0.90f, 0.32f, ColourRole.Glass),             // the windscreen
         Box(0.22f, 0f, 0.76f, 0.26f, 1.02f, 0.22f, ColourRole.Glass));             // the cab's side windows
 
-    /// <summary>A long box, a window band, a flat front, two long-spaced axles.</summary>
-    public static readonly ShapeKit Bus = Make(CarBodyStyle.Bus, 0.33f, -0.30f, 0.46f, 0.07f,
-        Box(0f, 0f, 0.53f, 1.0f, 1.0f, 0.72f, ColourRole.Body),
-        Box(-0.01f, 0f, 0.69f, 0.94f, 1.02f, 0.26f, ColourRole.Glass),             // the window band
-        Box(0.497f, 0f, 0.68f, 0.012f, 0.92f, 0.34f, ColourRole.Glass),            // the flat windscreen
-        Box(0f, 0f, 0.905f, 0.98f, 0.9f, 0.04f, ColourRole.Dark));                 // roof gear
+    /// <summary>The wheels' names, in <see cref="Wheels"/>' order (front then rear axle, left then right, each wheel then its spoke).</summary>
+    private static readonly string[] WheelNames =
+        { "WheelFrontLeft", "SpokeFrontLeft", "WheelFrontRight", "SpokeFrontRight", "WheelRearLeft", "SpokeRearLeft", "WheelRearRight", "SpokeRearRight" };
 
-    /// <summary>A cab and a separate cargo box.</summary>
-    public static readonly ShapeKit BoxTruck = Make(CarBodyStyle.BoxTruck, 0.36f, -0.30f, 0.45f, 0.08f,
-        Box(0f, 0f, 0.27f, 1.0f, 0.86f, 0.10f, ColourRole.Dark),                   // the chassis
-        Box(0.38f, 0f, 0.55f, 0.24f, 0.96f, 0.78f, ColourRole.Body),               // the cab
-        Box(0.42f, 0f, 0.70f, 0.17f, 0.98f, 0.30f, ColourRole.Glass),              // its windows
-        Box(-0.14f, 0f, 0.62f, 0.68f, 1.0f, 0.82f, ColourRole.Body));              // the cargo box, apart from the cab
+    /// <summary>A long box, a window band, a flat front, two long-spaced axles — ⭐ CE-3756 / CE-3751: with its ENGINE at the rear and its FUEL tank, inside the body (never seen).</summary>
+    private static readonly (string Name, KitPart Part)[] BusBody =
+    {
+        ("Body",       Box(0f, 0f, 0.53f, 1.0f, 1.0f, 0.72f, ColourRole.Body)),
+        ("Windows",    Box(-0.01f, 0f, 0.69f, 0.94f, 1.02f, 0.26f, ColourRole.Glass)),             // the window band
+        ("Windscreen", Box(0.497f, 0f, 0.68f, 0.012f, 0.92f, 0.34f, ColourRole.Glass)),            // the flat windscreen
+        ("RoofGear",   Box(0f, 0f, 0.905f, 0.98f, 0.9f, 0.04f, ColourRole.Dark)),                  // roof gear
+        ("Engine",     Box(-0.42f, 0f, 0.32f, 0.12f, 0.70f, 0.22f, ColourRole.Dark)),              // the rear engine, under the back seats
+        ("Fuel",       Box(0.05f, -0.36f, 0.24f, 0.08f, 0.20f, 0.08f, ColourRole.Metal)),          // the tank, low on the right between the axles
+    };
+
+    /// <summary>⭐ The bus's part names, in kit order (the wheels and their spokes after the body).</summary>
+    public static readonly string[] BusPartNames = NamesOf(BusBody);
+
+    public static readonly ShapeKit Bus = Make(CarBodyStyle.Bus, 0.33f, -0.30f, 0.46f, 0.07f, PartsOf(BusBody));
+
+    /// <summary>A cab and a separate cargo box — ⭐ CE-3756 / CE-3751: the ENGINE under the cab, the FUEL tank on the frame between the cab and the box.</summary>
+    private static readonly (string Name, KitPart Part)[] BoxTruckBody =
+    {
+        ("Chassis",  Box(0f, 0f, 0.27f, 1.0f, 0.86f, 0.10f, ColourRole.Dark)),                   // the chassis
+        ("Cab",      Box(0.38f, 0f, 0.55f, 0.24f, 0.96f, 0.78f, ColourRole.Body)),               // the cab
+        ("CabGlass", Box(0.42f, 0f, 0.70f, 0.17f, 0.98f, 0.30f, ColourRole.Glass)),              // its windows
+        ("CargoBox", Box(-0.14f, 0f, 0.62f, 0.68f, 1.0f, 0.82f, ColourRole.Body)),               // the cargo box, apart from the cab
+        ("Engine",   Box(0.38f, 0f, 0.40f, 0.16f, 0.60f, 0.18f, ColourRole.Dark)),               // under the cab
+        ("Fuel",     Box(0.23f, -0.40f, 0.30f, 0.05f, 0.12f, 0.08f, ColourRole.Metal)),          // in the gap between the cab and the box, on the right
+    };
+
+    /// <summary>⭐ The box truck's part names, in kit order (the wheels and their spokes after the body).</summary>
+    public static readonly string[] BoxTruckPartNames = NamesOf(BoxTruckBody);
+
+    public static readonly ShapeKit BoxTruck = Make(CarBodyStyle.BoxTruck, 0.36f, -0.30f, 0.45f, 0.08f, PartsOf(BoxTruckBody));
+
+    private static string[] NamesOf((string Name, KitPart Part)[] body)
+    {
+        var r = new string[body.Length + WheelNames.Length];
+        for (int i = 0; i < body.Length; i++) r[i] = body[i].Name;
+        WheelNames.CopyTo(r, body.Length);
+        return r;
+    }
+
+    private static KitPart[] PartsOf((string Name, KitPart Part)[] body) { var r = new KitPart[body.Length]; for (int i = 0; i < body.Length; i++) r[i] = body[i].Part; return r; }
 }

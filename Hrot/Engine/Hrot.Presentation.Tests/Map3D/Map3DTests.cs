@@ -530,6 +530,46 @@ public sealed class Map3DTests
         Assert.True(down.X > o.HingeX + o.LengthM * 0.99f && MathF.Abs(down.Z - o.HingeZ) < 0.3f, "down, it lies ahead of the hinge");
     }
 
+    /// <summary>
+    /// ⭐ CE-3751 / CE-3756 / CE-3764 (NOTE_Coordinator_To_Ui_Boat_And_Bus_Kits_Decided — ui authors the part kits; a ship keeps at most 16 parts) — the patrol craft, the bus and
+    /// the box truck name every part, and their ENGINE / FUEL (and the boat's MAGAZINE) lie inside the hull, the body or the type's box, where a round that gets in strikes them.
+    /// </summary>
+    [Fact]
+    public void CE3751_ThePatrolCraftBusAndTruckKits_NameTheirParts_WithTheEngineFuelAndMagazineInside()
+    {
+        static bool Inside(KitPart inner, KitPart outer)
+        {
+            var a0 = inner.Centre - inner.Extent / 2f; var a1 = inner.Centre + inner.Extent / 2f;
+            var b0 = outer.Centre - outer.Extent / 2f; var b1 = outer.Centre + outer.Extent / 2f;
+            return a0.X >= b0.X && a0.Y >= b0.Y && a0.Z >= b0.Z && a1.X <= b1.X && a1.Y <= b1.Y && a1.Z <= b1.Z;
+        }
+        static KitPart Named(ShapeKit kit, string[] names, string name) => kit.Parts[Array.IndexOf(names, name)];
+
+        // the patrol craft: ≤ 16 parts (PartDamage.MaxParts — CE-3764 A), the compartments enclosed by the hull
+        var boat = BoatKits.PatrolCraft; var bn = BoatKits.PatrolCraftPartNames;
+        Assert.Equal(bn.Length, boat.Parts.Length);
+        Assert.True(boat.Parts.Length <= Fdp.Toolkit.Physics.BodyParts.PartDamage.MaxParts, $"{boat.Parts.Length} parts — a ship groups its compartments into at most 16");
+        Assert.Equal(bn.Length, bn.Distinct().Count());
+        foreach (var n in new[] { "Engine", "Fuel", "Magazine" })
+            Assert.True(Inside(Named(boat, bn, n), Named(boat, bn, "Hull")), n + " is not inside the patrol craft's hull");
+        Assert.True(Named(boat, bn, "Engine").Centre.X < 0f, "the engine room is aft");
+
+        // the bus and the box truck: every part named (the wheels after the body); the engine and fuel inside the type's box
+        foreach (var (kit, names, shell) in new[] { (CarKits.Bus, CarKits.BusPartNames, "Body"), (CarKits.BoxTruck, CarKits.BoxTruckPartNames, "Cab") })
+        {
+            Assert.Equal(names.Length, kit.Parts.Length);
+            Assert.Equal(names.Length, names.Distinct().Count());
+            for (int i = 0; i < names.Length; i++)
+                if (names[i].StartsWith("Spoke")) Assert.Equal(PartRole.WheelSpoke, kit.Parts[i].Role);
+                else if (names[i].StartsWith("Wheel")) Assert.Equal(PartShape.Cylinder, kit.Parts[i].Shape);
+            var engine = Named(kit, names, "Engine"); var fuel = Named(kit, names, "Fuel");
+            Assert.True(Inside(engine, Named(kit, names, shell)), "the engine is not inside the " + shell);
+            Assert.True(MathF.Abs(fuel.Centre.X) + fuel.Extent.X / 2f <= 0.5f && MathF.Abs(fuel.Centre.Y) + fuel.Extent.Y / 2f <= 0.5f && fuel.Centre.Z - fuel.Extent.Z / 2f >= 0f,
+                "the fuel tank is outside the type's box");
+        }
+        Assert.True(Inside(Named(CarKits.Bus, CarKits.BusPartNames, "Fuel"), Named(CarKits.Bus, CarKits.BusPartNames, "Body")), "the bus's tank is not inside its body");
+    }
+
     [Theory]
     [InlineData(TkbEntityTypes.Tank_M1Abrams, VisualFamily.Tank)]
     [InlineData(TkbEntityTypes.Tank_T72, VisualFamily.Tank)]
