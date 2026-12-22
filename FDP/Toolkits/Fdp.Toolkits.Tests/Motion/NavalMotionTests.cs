@@ -1,6 +1,7 @@
 using System;
 using System.Numerics;
 using Fdp.Core;
+using Fdp.ModuleHost.Abstractions;
 using Fdp.Toolkit.Motion;
 using Fdp.Toolkit.Navigation;
 using Fdp.Toolkit.Terrain;
@@ -212,6 +213,143 @@ namespace Fdp.Toolkit.Tests.Motion
             Assert.InRange(MathF.Abs(roll), 8f, 12f);                                        // listing
             Assert.False(_w.HasComponent<HullFlooding>(sound));
             Assert.InRange(_w.GetComponentRO<SimTransform>(sound).Position.Z, 1.95f, 2.05f);
+        }
+    
+        // ── CE-13129 / CE-13130 / CE-13107 — boats find their way (DESIGN_Water_And_Boats §9g) ─────────────────────────────────────────────
+
+        /// <summary>An L of water 2 m deep (level 2, the ground at 0): a 60 m reach east along y 0…60, then north along x 340…400 to y 400 (land beyond);
+        /// and a pond (2 m) at x 100…160, y 200…260 that joins nothing.</summary>
+        private const string Channel = """
+            {"type":"FeatureCollection","features":[
+             {"type":"Feature","properties":{"kind":"surface","surface":"water","water":"river","level":2,"label":"river 0"},
+              "geometry":{"type":"Polygon","coordinates":[[[0,0],[400,0],[400,400],[340,400],[340,60],[0,60],[0,0]]]}},
+             {"type":"Feature","properties":{"kind":"surface","surface":"water","water":"pond","level":2,"label":"pond 1"},
+              "geometry":{"type":"Polygon","coordinates":[[[100,200],[160,200],[160,260],[100,260],[100,200]]]}}]}
+            """;
+
+        private void ChannelWorld()
+        {
+            var world = TerrainWorldParser.Parse(Channel);
+            _w.SetSingletonManaged(world);
+            var nav = new Fdp.Toolkit.Navigation.Recast.RecastNavmeshFactory { TileCache = null, Layers = NavLayerMask.Naval }.Build(world)!;
+            _w.SetSingletonManaged<INavmeshProvider>(nav);
+        }
+
+        private void Order(Entity e, Vector3 to, uint id) => _w.SetComponent(e, new NavigationIntent { Mode = NavigationMode.PathToPoint, FinalDestination = to, IntentId = id });
+
+        private bool Afloat(Entity e) => NavalMotionModel.Floats(_w.GetSingletonManaged<TerrainWorld>(), _w.GetComponentRO<SimTransform>(e).Position.X, _w.GetComponentRO<SimTransform>(e).Position.Y, 0.8f);
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13129</c> / <c>CE-13130</c> (§9g NB-1, NB-5) — ordered to a point whose straight line crosses LAND, a boat plans its way on the water and FOLLOWS it:
+        /// along the reach, round the corner, up the arm — arriving, never aground, its centre always afloat, braking for the bend before it reaches it.
+        /// 🔴 Red-proofs: no plan (<c>EnsurePlan</c> skipped) ⇒ it steers straight at the point and stops aground on the reach's north bank; no speed for the
+        /// bend (<c>bend = top</c>) ⇒ it reaches the bend at full speed.
+        /// </summary>
+        [Fact]
+        public void CE13129_ABoat_PlansRoundTheLand_AndFollowsTheWater_ToItsPoint()
+        {
+            ChannelWorld();
+            var boat = Boat(new Vector3(30f, 30f, 2f));
+            Order(boat, new Vector3(370f, 370f, 2f), 11);
+            float approachSpeed = 0f, straightSpeed = 0f;
+            int frames = 0;
+            while (_w.GetComponentRO<NavigationStatus>(boat).Result != NavigationResult.Arrived && frames++ < 30 * 150)
+            {
+                Tick();
+                var s = _w.GetComponentRO<NavigationStatus>(boat);
+                Assert.NotEqual(NavigationResult.FailedBlocked, s.Result);
+                Assert.NotEqual(NavigationResult.FailedUnreachable, s.Result);
+                Assert.True(Afloat(boat), $"frame {frames}: its centre left the water at {_w.GetComponentRO<SimTransform>(boat).Position}");
+                var at = _w.GetComponentRO<SimTransform>(boat).Position;
+                float v = ((Vector3)_w.GetComponentRO<SimVelocity>(boat).Linear).Length();
+                if (at.X > 330f && at.X < 355f && at.Y < 60f) approachSpeed = MathF.Max(approachSpeed, v);   // still on the straight, the bend ahead
+                if (at.X > 120f && at.X < 220f) straightSpeed = MathF.Max(straightSpeed, v);
+            }
+            Assert.Equal(NavigationResult.Arrived, _w.GetComponentRO<NavigationStatus>(boat).Result);
+            var end = _w.GetComponentRO<SimTransform>(boat).Position;
+            Assert.True(Vector2.Distance(new Vector2(end.X, end.Y), new Vector2(370f, 370f)) <= NavalMotionModel.DefaultArrivalRadiusM + 1f);
+            // it BRAKES FOR THE BEND AHEAD (ω / |κ| over its braking distance) while its heading is still on the straight
+            Assert.True(approachSpeed < straightSpeed - 2f, $"the approach to the bend at {approachSpeed:0.0} m/s, the straight at {straightSpeed:0.0} m/s");
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13129</c> (§9g NB-6) — ordered to water no water joins (the pond), the move fails UNREACHABLE at once and the boat stays where it lay.
+        /// 🔴 Red-proof: an unreachable order planned as the straight line ⇒ it sails off and runs aground.
+        /// </summary>
+        [Fact]
+        public void CE13129_AnOrderToWaterNothingJoins_FailsUnreachable_AndTheBoatStays()
+        {
+            ChannelWorld();
+            var boat = Boat(new Vector3(30f, 30f, 2f));
+            Order(boat, new Vector3(130f, 230f, 2f), 12);
+            for (int i = 0; i < 30 * 5; i++) Tick();
+            Assert.Equal(NavigationResult.FailedUnreachable, _w.GetComponentRO<NavigationStatus>(boat).Result);
+            var at = _w.GetComponentRO<SimTransform>(boat).Position;
+            Assert.True(Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(30f, 30f)) < 1f);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13107</c> (§9g NB-7, NV-9) — ordered to a point ASHORE (20 m past the arm's north end) a boat runs in on its path, slows for the last leg and
+        /// BEACHES: its bow meets the shore, the move ends Arrived + Unloading and it is held there; ordered back out, it backs off astern until it floats and goes.
+        /// 🔴 Red-proofs: the beach leg treated as any contact ⇒ FailedBlocked + Aground; no refloat ⇒ the next order is blocked at the shore.
+        /// </summary>
+        [Fact]
+        public void CE13107_OrderedAshore_ABoatBeaches_IsHeld_ThenBacksOffAstern()
+        {
+            ChannelWorld();
+            var boat = Boat(new Vector3(370f, 250f, 2f));
+            _w.SetComponent(boat, new SimTransform { Position = new Vector3(370f, 250f, 2f), Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI / 2f) });
+            Order(boat, new Vector3(370f, 420f, 2f), 13);
+            int frames = 0;
+            while (_w.GetComponentRO<NavigationStatus>(boat).Phase != NavigationPhase.Unloading && frames++ < 30 * 120) Tick();
+            var s = _w.GetComponentRO<NavigationStatus>(boat);
+            Assert.Equal((NavigationResult.Arrived, NavigationPhase.Unloading), (s.Result, s.Phase));
+            float y = _w.GetComponentRO<SimTransform>(boat).Position.Y;
+            Assert.InRange(y + 4f, 395f, 400.5f);                                             // the bow at the shore, never past it
+            for (int i = 0; i < 30 * 5; i++) Tick();
+            Assert.InRange(_w.GetComponentRO<SimTransform>(boat).Position.Y, y - 0.1f, y + 0.1f);   // held
+            Assert.Equal(NavigationPhase.Unloading, _w.GetComponentRO<NavigationStatus>(boat).Phase);
+
+            Order(boat, new Vector3(370f, 150f, 2f), 14);   // pull back
+            frames = 0;
+            bool Done() { var st = _w.GetComponentRO<NavigationStatus>(boat); return st.IntentId == 14 && st.Result == NavigationResult.Arrived; }
+            while (!Done() && frames++ < 30 * 120)
+            {
+                Tick();
+                Assert.NotEqual(NavigationResult.FailedBlocked, _w.GetComponentRO<NavigationStatus>(boat).Result);
+            }
+            var end = _w.GetComponentRO<SimTransform>(boat).Position;
+            Assert.True(Vector2.Distance(new Vector2(end.X, end.Y), new Vector2(370f, 150f)) <= NavalMotionModel.DefaultArrivalRadiusM + 1f, $"ended at {end}");
+        }
+
+        /// <summary>⭐ <c>CE-13129</c> — a RE-SENT move to the same point (a brain re-issuing its order) keeps the path and the follower's place on it: no stop, no replan.</summary>
+        [Fact]
+        public void CE13129_AReSentMove_KeepsThePathAndItsPlace()
+        {
+            ChannelWorld();
+            var boat = Boat(new Vector3(30f, 30f, 2f));
+            Order(boat, new Vector3(370f, 370f, 2f), 21);
+            for (int i = 0; i < 30 * 10; i++) Tick();
+            float before = _w.GetComponentRO<AirFollower>(boat).Progress;
+            var path = ((ISimulationView)_w).GetManagedComponentRO<AirPath>(boat);
+            Order(boat, new Vector3(370.3f, 370.2f, 2f), 22);
+            Tick();
+            Assert.True(_w.GetComponentRO<AirFollower>(boat).Progress >= before, "its place on the path kept");
+            Assert.True(path.S == ((ISimulationView)_w).GetManagedComponentRO<AirPath>(boat).S, "the same compiled path (not replanned)");
+            Assert.Equal(22u, ((ISimulationView)_w).GetManagedComponentRO<AirPath>(boat).IntentId);
+        }
+
+        /// <summary>⭐ <c>CE-13130</c> — following a path, a steady frame allocates nothing (CLAUDE.md hot path).</summary>
+        [Fact]
+        public void CE13130_FollowingAPath_ASteadyFrame_AllocatesNothing()
+        {
+            ChannelWorld();
+            var boat = Boat(new Vector3(30f, 30f, 2f));
+            Order(boat, new Vector3(370f, 370f, 2f), 31);
+            for (int i = 0; i < 30 * 3; i++) Tick();
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            Tick();
+            Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
         }
     }
 }

@@ -37,7 +37,8 @@ namespace Fdp.Toolkit.Navigation.Recast;
 /// <list type="table">
 ///   <item><term>Infantry</term><description>agent radius 0.3 m, max slope 60°, step 0.4 m, height 1.8 m</description></item>
 ///   <item><term>Vehicle</term> <description>agent radius 1.5 m, max slope 20°, step 0.1 m, height 2.0 m</description></item>
-///   <item><term>Naval</term>   <description>agent radius 1.0 m, max slope 5°,  step 0.05 m, height 1.0 m</description></item>
+///   <item><term>Naval</term>   <description>the small craft (CE-13128): agent radius 2.5 m, max slope 5°, step 1.5 m (a reach's fall), height 2.0 m</description></item>
+///   <item><term>Ship</term>    <description>the ships (CE-13128): agent radius 6 m, max slope 5°, step 1.5 m, height 2.0 m</description></item>
 ///   <item><term>Air</term>     <description>agent radius 2.0 m, max slope 90°, step 0.5 m, height 2.0 m</description></item>
 /// </list>
 /// </para>
@@ -91,12 +92,23 @@ public sealed class RecastNavmeshBaker
         AgentHeight   = 2.0f,
     };
 
+    // ⭐⭐ CE-13128 / CE-13127 (DESIGN_Water_And_Boats §9g NB-3, NB-4) — the boats' classes: eroded by half the class's widest beam (the bank margin by
+    //   construction), and a step of NavalClasses.BodyStepM where two water bodies meet at different levels (a river's reaches; a dam still blocks).
+    //   ⛔ SUPERSEDED: radius 1.0 m, step 0.05 m (one 1 m class, CE-13092)
     private static readonly LayerParams NavalParams = new()
     {
-        AgentRadius   = 1.0f,
+        AgentRadius   = Fdp.Toolkit.Navigation.NavalClasses.SmallCraftClearanceM,
         MaxSlope      = 5f,
-        MaxStepHeight = 0.05f,
-        AgentHeight   = 1.0f,
+        MaxStepHeight = Fdp.Toolkit.Navigation.NavalClasses.BodyStepM,
+        AgentHeight   = 2.0f,
+    };
+
+    private static readonly LayerParams ShipParams = new()
+    {
+        AgentRadius   = Fdp.Toolkit.Navigation.NavalClasses.ShipClearanceM,
+        MaxSlope      = 5f,
+        MaxStepHeight = Fdp.Toolkit.Navigation.NavalClasses.BodyStepM,
+        AgentHeight   = 2.0f,
     };
 
     private static readonly LayerParams AirParams = new()
@@ -622,6 +634,7 @@ public sealed class RecastNavmeshBaker
         NavLayerMask.Vehicle,
         NavLayerMask.Naval,
         NavLayerMask.Air,
+        NavLayerMask.Ship,   // ⭐ CE-13128
     };
 
     // ── Per-layer params lookup ──────────────────────────────────────────────
@@ -632,6 +645,7 @@ public sealed class RecastNavmeshBaker
         NavLayerMask.Infantry => InfantryParams,
         NavLayerMask.Vehicle  => VehicleParams,
         NavLayerMask.Naval    => NavalParams,
+        NavLayerMask.Ship     => ShipParams,
         NavLayerMask.Air      => AirParams,
         _                     => InfantryParams, // fallback
     };
