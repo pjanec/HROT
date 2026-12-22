@@ -138,6 +138,21 @@ public static class TerrainFeatureOps
         return true;
     }
 
+    /// <summary>⭐ CE-6577 — sets a wood's Look (its Template: <c>burnt</c>, or empty = summer) — one edit step; refused for another kind or no change.</summary>
+    public static bool SetBurnt(EntityRepository world, Entity e, bool burnt)
+    {
+        if (!IsEditable(world, e)) return false;
+        var f = world.GetComponentRO<TerrainFeature>(e);
+        if (f.Kind != TerrainFeature.Wood || IsBurnt(f) == burnt) return false;
+        EditSteps.Begin(world, "Set wood look");
+        try { world.GetComponentRW<TerrainFeature>(e).Template = burnt ? new FixedString32(FeatureExpander.BurntLook) : default; }
+        finally { EditSteps.End(world); }
+        return true;
+    }
+
+    /// <summary>⭐ CE-6577 — is this wood authored burnt.</summary>
+    public static bool IsBurnt(in TerrainFeature f) => f.Kind == TerrainFeature.Wood && f.Template.ToString() == FeatureExpander.BurntLook;
+
     /// <summary>The range the Pad may take by kind; 0 is always allowed (= the default).</summary>
     public static bool PadInRange(byte kind, float v) => !float.IsNaN(v) && !float.IsInfinity(v) && (v == 0f || kind switch
     {

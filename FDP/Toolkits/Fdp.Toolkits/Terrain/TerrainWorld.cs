@@ -81,6 +81,9 @@ namespace Fdp.Toolkit.Terrain
         public bool DrawnByEntity { get; init; }
     }
 
+    /// <summary>⭐ CE-6577 — a wood's foliage (<see cref="TerrainSurface.Look"/>).</summary>
+    public enum TerrainWoodLook : byte { Summer = 0, Burnt = 1 }
+
     /// <summary>A flat ground-cover area at ground level (open, forest, water — roads are the road graph, CE-3128).</summary>
     public sealed class TerrainSurface
     {
@@ -89,6 +92,9 @@ namespace Fdp.Toolkit.Terrain
         public int[] Triangles { get; init; } = Array.Empty<int>();
         public Vector2 Min { get; init; }
         public Vector2 Max { get; init; }
+        /// <summary>⭐ <c>CE-6577</c> (DESIGN_Trench_Fighting §14 VS-4) — a wood's foliage as DRAWN (the world file's <c>look</c>, CE-12023; an authored wood's Look): a burnt wood stands as black trunks with no
+        /// crowns. ⛔ The map's only: sight and fire read <see cref="Density"/> (the burnt sight factor and the season are CE-13048).</summary>
+        public TerrainWoodLook Look { get; init; }
         /// <summary>⭐ CE-4369 (R-4190) — a forest's trees per hectare (the world file's <c>density</c>; <see cref="TerrainWoods.DefaultDensity"/>).</summary>
         public float Density { get; init; } = TerrainWoods.DefaultDensity;
         /// <summary>⭐ CE-4369 (R-4190 T-7) — a forest's canopy top above the ground, m (<c>canopy</c>; <see cref="TerrainWoods.DefaultCanopy"/>).</summary>
