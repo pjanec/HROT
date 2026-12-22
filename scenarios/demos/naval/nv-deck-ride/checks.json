@@ -1,0 +1,70 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - vehicles with decks B1 (docs/designs/naval/DESIGN_Vehicles_With_Decks.md CE-3747). R-3130: realism rows strict.",
+ "runFor": 150,
+ "golden": false,
+ "do": [
+  {
+   "name": "the craft north",
+   "at": 2,
+   "order": {
+    "who": "Blue Landing craft",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "speed": 5,
+     "arrivalRadius": 10,
+     "target": [
+      300,
+      550,
+      0
+     ]
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) the craft reaches (300, 550) within 15 m",
+   "on": "near",
+   "who": "Blue Landing craft",
+   "point": [
+    300,
+    550
+   ],
+   "within": 15,
+   "before": 145
+  },
+  {
+   "name": "(F2) all six troopers arrive with it, within 12 m of (300, 550)",
+   "on": "near",
+   "who": "*Trooper",
+   "quantifier": "all",
+   "point": [
+    300,
+    550
+   ],
+   "within": 12,
+   "before": 145
+  },
+  {
+   "name": "(R1) nobody ever swims - the deck over the sea is dry",
+   "never": {
+    "on": "field",
+    "who": "*Trooper",
+    "path": "StanceStatus.Swimming",
+    "op": "==",
+    "value": 1
+   }
+  },
+  {
+   "name": "(R2) nobody falls into the sea (z below the water line, 0)",
+   "never": {
+    "on": "field",
+    "who": "*Trooper",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": -0.2
+   }
+  }
+ ]
+}

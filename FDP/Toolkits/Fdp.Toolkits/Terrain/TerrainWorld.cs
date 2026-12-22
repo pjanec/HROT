@@ -735,6 +735,7 @@ namespace Fdp.Toolkit.Terrain
                 }
                 else if (!float.IsPositiveInfinity(ll)) Consider(zHint + (ll - o.Z) / d.Z, reach, ref best, ref lowest);
                 insideSolid |= ls;
+                if (f.RampDown != 0 && f.RampFloorAt(o, out float rz)) Consider(zHint + (rz - o.Z) / d.Z, reach, ref best, ref lowest);   // ⭐ CE-3749 — down, the ramp is a floor
             }
         }
 
@@ -753,6 +754,7 @@ namespace Fdp.Toolkit.Terrain
                 float lb = float.NegativeInfinity, ll = float.PositiveInfinity; bool ls = false;
                 f.Pieces.Local.ConsiderPieces(o.X, o.Y, o.Z + tolerance, false, null, ref lb, ref ll, ref ls);
                 if (!float.IsNegativeInfinity(lb) && MathF.Abs(lb - o.Z) <= tolerance) return i;
+                if (f.RampDown != 0 && f.RampFloorAt(o, out float rz) && MathF.Abs(rz - o.Z) <= tolerance) return i;   // ⭐ CE-3749 — on the lowered ramp: still aboard
             }
             return -1;
         }
@@ -1150,7 +1152,9 @@ namespace Fdp.Toolkit.Terrain
             {
                 ref readonly var f = ref frames[i];
                 if (hi.X < f.WorldMin.X || lo.X > f.WorldMax.X || hi.Y < f.WorldMin.Y || lo.Y > f.WorldMax.Y || hi.Z < f.WorldMin.Z || lo.Z > f.WorldMax.Z) continue;
-                if (f.Pieces.Local.SegmentBlockedCore(f.ToLocal(from), f.ToLocal(to), null)) return true;
+                var lf = f.ToLocal(from); var lt = f.ToLocal(to);
+                if (f.Pieces.Local.SegmentBlockedCore(lf, lt, null)) return true;
+                if (f.RampOn != 0 && f.RampSegment(lf, lt, out _, out _)) return true;   // ⭐ CE-3749 — the ramp's steel slab
             }
             return false;
         }
@@ -1643,8 +1647,22 @@ namespace Fdp.Toolkit.Terrain
                         ExitNormal = Vector3.Transform(c.ExitNormal, f.Rotation),
                     });
                 }
+                if (f.RampOn != 0 && f.RampSegment(lf, lt, out float rt, out var rn))
+                {
+                    // ⭐⭐ CE-3749 (H-7) — the ramp: up or part-way a DOOR (a closed barrier — nobody passes the bow, a round meets steel), down a SLAB (walked on, still steel)
+                    float perMetre = f.Pieces.Local.Materials.TryGet(RampMaterial, out var steel) ? steel.ResistanceMmRhaPerMetre : 1500f;
+                    into.Add(new FireCrossing(rt, FramePose.RampThickness, perMetre * FramePose.RampThickness, f.RampDown != 0 ? "slab" : "door", "ramp", RampMaterial, null, 0)
+                    {
+                        TopZ = f.ToWorld(f.RampHinge + f.RampLength * new Vector3(f.RampSin, 0f, f.RampCos)).Z,
+                        EntryNormal = Vector3.Transform(rn, f.Rotation),
+                        ExitNormal = Vector3.Transform(-rn, f.Rotation),
+                    });
+                }
             }
         }
+
+        /// <summary>⭐ CE-3749 — a ramp's material (a landing craft's steel bow ramp).</summary>
+        public const string RampMaterial = "steel-plate";
 
         private static readonly Comparison<FireCrossing> ByT = (x, y) => x.T.CompareTo(y.T);
 

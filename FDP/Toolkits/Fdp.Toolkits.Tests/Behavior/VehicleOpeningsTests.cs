@@ -19,7 +19,7 @@ namespace Fdp.Toolkit.Behavior.Tests
     /// </summary>
     public sealed class VehicleOpeningsTests : IDisposable
     {
-        private const long Ifv = 300, Truck = 301, Man = 302;
+        private const long Ifv = 300, Truck = 301, Man = 302, Lcm = 303;
         private readonly EntityRepository _w = new();
         private readonly VehicleOpeningsSystem _sys = new();
         private double _t;
@@ -45,6 +45,17 @@ namespace Fdp.Toolkit.Behavior.Tests
             });
             db.Register(truck);
             db.Register(new TkbTemplate("Man", Man) { DisType = new DISEntityType { Kind = 3, Domain = 1 } });
+            // ⭐ CE-3746 — a landing craft: one bow RAMP with a shape, serving the passengers (the LCM's numbers)
+            var lcm = new TkbTemplate("Lcm", Lcm) { DisType = new DISEntityType { Kind = 1, Domain = 3, Category = 11 } };
+            lcm.AddDescriptor(new VehicleOpeningsDto
+            {
+                Openings = new List<OpeningDto>
+                {
+                    new() { Id = 0, Kind = OpeningKind.Ramp, Roles = new() { SeatRole.Passenger }, OpenSeconds = 8f, Socket = "Ramp",
+                            HingeX = 7.54f, HingeZ = 0.27f, LengthM = 2.6f, WidthM = 3.4f, DownDegrees = 95f },
+                },
+            });
+            db.Register(lcm);
             _w.SetSingletonManaged<ITkbDatabase>(db);
             _w.SetSingletonUnmanaged(new GlobalTime { TotalTime = 0 });
         }
@@ -235,6 +246,73 @@ namespace Fdp.Toolkit.Behavior.Tests
             Assert.Equal(OpeningState.Opening, Slot(v, 0).State);         // held down
             _w.Bus.Publish(new OpeningRequestEvent { Vehicle = v, Man = pax, Verb = OpeningVerb.Raise }); _w.Bus.SwapBuffers(); Step();
             Assert.Equal(OpeningState.Closing, Slot(v, 0).State);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3749</c> (Vehicles_With_Decks C-5) — a lowered SHAPED ramp does not close while a man stands on it (Aboard the craft, his place beyond the hinge):
+        /// a Raise is refused while he is there and obeyed once he has stepped back into the well. 🔴 Red-proof: the occupied check dropped ⇒ it closes on him.
+        /// </summary>
+        [Fact]
+        public void CE3749_ARampWithAManOnIt_DoesNotClose()
+        {
+            _w.RegisterComponent<Fdp.Toolkit.Terrain.Aboard>();
+            _w.RegisterComponent<NetworkIdentity>();
+            var v = Vehicle(Lcm, SeatRole.Driver, SeatRole.Passenger);
+            _w.AddComponent(v, new NetworkIdentity { Value = 3749 });
+            var pax = _w.CreateEntity();
+            Seat(v, 1, pax);
+            Step();
+            _w.Bus.Publish(new OpeningRequestEvent { Vehicle = v, Man = pax, Verb = OpeningVerb.Lower }); _w.Bus.SwapBuffers(); Step();
+            for (int i = 0; i < 20; i++) Step();                                                         // down
+            var walker = _w.CreateEntity();
+            _w.AddComponent(walker, new Fdp.Toolkit.Terrain.Aboard { Frame = new Fdp.Toolkit.Replication.EntityRef(3749), Local = new System.Numerics.Vector3(8.8f, 0.5f, 0.15f) });
+            _w.Bus.Publish(new OpeningRequestEvent { Vehicle = v, Man = pax, Verb = OpeningVerb.Raise }); _w.Bus.SwapBuffers(); Step();
+            Assert.Equal(OpeningState.Opening, Slot(v, 0).State);                                      // he is on it: it stays down
+            _w.GetComponentRW<Fdp.Toolkit.Terrain.Aboard>(walker).Local = new System.Numerics.Vector3(3f, 0f, 0.27f);   // back in the well
+            _w.Bus.Publish(new OpeningRequestEvent { Vehicle = v, Man = pax, Verb = OpeningVerb.Raise }); _w.Bus.SwapBuffers(); Step();
+            Assert.Equal(OpeningState.Closing, Slot(v, 0).State);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3746</c> (Vehicles_With_Decks H-8 ①②, C-6, slice A) — a seated man's step-out of a landing craft is HELD on the craft's owner until its ramp is
+        /// DOWN: the ramp is asked down at once, he stays aboard while it lowers (8 s), and the frame it reaches 1 he leaves — at the ramp's FOOT in the craft's
+        /// frame (the craft turned 90°: the foot is north of it), never over the side. 🔴 Red-proofs: the hold dropped ⇒ he is out at once; the foot dropped ⇒ he
+        /// leaves over the side / beside the hull, not at (100, 60.73).
+        /// </summary>
+        [Fact]
+        public void CE3746_AManLeavingALandingCraft_WaitsForTheRampDown_ThenStepsOffItsFoot()
+        {
+            _w.RegisterComponent<IsEmbarkedTag>();
+            _w.RegisterComponent<Fdp.Core.SimTransform>();
+            _w.RegisterComponent<ActorCapabilityState>();
+            _w.RegisterEvent<Fdp.Toolkit.Behavior.Events.DisembarkEntityCommand>();
+            var embark = new EmbarkationSystem();
+            var v = Vehicle(Lcm, SeatRole.Driver, SeatRole.Passenger);
+            var yaw = System.Numerics.Quaternion.CreateFromAxisAngle(System.Numerics.Vector3.UnitZ, MathF.PI / 2f);   // bow NORTH
+            _w.AddComponent(v, new Fdp.Core.SimTransform { Position = new System.Numerics.Vector3(100f, 50f, 0f), Rotation = yaw });
+            var pax = _w.CreateEntity();
+            _w.AddComponent(pax, new Fdp.Core.SimTransform { Position = new System.Numerics.Vector3(100f, 50f, 0.5f), Rotation = yaw });
+            Assert.Equal(EmbarkResult.Applied, Embarkation.TryEmbark(_w, pax, v));
+            Step();
+
+            _w.Bus.Publish(new Fdp.Toolkit.Behavior.Events.DisembarkEntityCommand { Passenger = pax, Vehicle = v });
+            _w.Bus.SwapBuffers();
+            double asked = _t, outAt = -1;
+            for (int i = 0; i < 40 && outAt < 0; i++)
+            {
+                _t += 0.5;
+                _w.SetSingletonUnmanaged(new GlobalTime { TotalTime = _t });
+                embark.Execute(_w, 0.5f);
+                if (!_w.HasComponent<IsEmbarkedTag>(pax)) outAt = _t;
+                _sys.Execute(_w, 0.5f);
+                _w.Bus.SwapBuffers();
+            }
+            Assert.True(embark.Held > 0, "held");
+            Assert.True(outAt - asked >= 8f, $"he left {outAt - asked:F1} s after asking — before the 8 s ramp was down");
+            Assert.True(outAt - asked <= 9.5f, $"he left {outAt - asked:F1} s after asking");
+            var at = _w.GetComponentRO<Fdp.Core.SimTransform>(pax).Position;
+            Assert.InRange(at.X, 99.9f, 100.1f);
+            Assert.InRange(at.Y, 60.6f, 60.9f);   // 7.54 + 2.6·sin 95° + 0.6 ahead of the bow, turned north
         }
     }
 }

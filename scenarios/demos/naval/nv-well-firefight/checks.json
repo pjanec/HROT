@@ -1,0 +1,49 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - vehicles with decks B2 (docs/designs/naval/DESIGN_Vehicles_With_Decks.md CE-3748). R-3130: realism rows strict; F3 is an outcome row.",
+ "runFor": 180,
+ "golden": false,
+ "do": [],
+ "expect": [
+  {
+   "name": "(F1) a trooper in the well fires (his own craft neither blinds him nor holds his fire)",
+   "on": "shot",
+   "by": "*Trooper",
+   "before": 60
+  },
+  {
+   "name": "(F2) a Red rifleman fires back at the well",
+   "on": "shot",
+   "by": "*Rifleman",
+   "before": 60
+  },
+  {
+   "name": "(F3, outcome) a Red rifleman is hit",
+   "on": "field",
+   "who": "*Rifleman",
+   "path": "Health.Current",
+   "op": "<",
+   "value": 100,
+   "before": 180
+  },
+  {
+   "name": "(R1) no trooper ever swims",
+   "never": {
+    "on": "field",
+    "who": "*Trooper",
+    "path": "StanceStatus.Swimming",
+    "op": "==",
+    "value": 1
+   }
+  },
+  {
+   "name": "(R2) no trooper falls into the sea (z below the water line)",
+   "never": {
+    "on": "field",
+    "who": "*Trooper",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": -0.2
+   }
+  }
+ ]
+}

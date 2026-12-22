@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Fdp.Core;
 using Fdp.Interfaces;
@@ -100,7 +101,8 @@ namespace Fdp.Toolkit.Behavior.Systems
                 {
                     bool open = cur.IsOpenOrOpening(i);
                     if ((used & (1 << i)) != 0) { if (!open) toOpen |= 1 << i; }
-                    else if (open && !cur.Slots[i].CrewExposed && now - track.LastUse[i] >= openings[i].OpenSeconds + HoldSeconds) toClose |= 1 << i;
+                    else if (open && !cur.Slots[i].CrewExposed && now - track.LastUse[i] >= openings[i].OpenSeconds + HoldSeconds
+                             && !SomeoneOnRamp(repo, v, openings[i])) toClose |= 1 << i;   // ⭐ CE-3749 (C-5) — never shut on a man walking off
                 }
                 int exposedUsed = 0;
                 for (int i = 0; i < openings.Length && i < cur.Count; i++) if ((used & (1 << i)) != 0 && cur.Slots[i].CrewExposed) exposedUsed |= 1 << i;
@@ -114,6 +116,29 @@ namespace Fdp.Toolkit.Behavior.Systems
                 }
             }
         }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3749</c> (Vehicles_With_Decks C-5) — a SHAPED ramp does not close while anything stands on it (a body <c>Aboard</c> the vehicle whose place in
+        /// its frame is on the ramp's plan, beyond the hinge): a closing ramp would trap a man or a jeep inside a wall. Asked only when a ramp is about to close.
+        /// </summary>
+        private bool SomeoneOnRamp(EntityRepository repo, Entity v, Fdp.Toolkit.Tkb.Domain.OpeningDto o)
+        {
+            if (o.Kind != Fdp.Toolkit.Tkb.Domain.OpeningKind.Ramp || o.LengthM <= 0f || !repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.Aboard>()) return false;
+            _aboard ??= repo.Query().With<Fdp.Toolkit.Terrain.Aboard>().Build();
+            foreach (var e in _aboard)
+            {
+                ref readonly var a = ref repo.GetComponentRO<Fdp.Toolkit.Terrain.Aboard>(e);
+                if (a.Local.X < o.HingeX - RampClearM || MathF.Abs(a.Local.Y - o.HingeY) > o.WidthM * 0.5f + RampClearM) continue;
+                if (a.Frame.Resolve(repo) == v) return true;
+            }
+            return false;
+        }
+
+        /// <summary>How far round the ramp's plan a body still holds it open (m): his body's half-width.</summary>
+        private const float RampClearM = 0.4f;
+
+        [Fdp.Core.WorldDerived("a cached query, rebuilt from the world")]
+        private EntityQuery? _aboard;
 
         /// <summary>
         /// ⭐ VA-4 — apply the head-out / head-in requests for vehicles this node arbitrates (others' were carried to their arbiter by the transport): the man must
@@ -164,7 +189,7 @@ namespace Fdp.Toolkit.Behavior.Systems
                     else
                     {
                         rw.Slots[i].CrewExposed = false;
-                        if (open) rw.Slots[i] = new OpeningSlot { State = OpeningState.Closing, Since = now };
+                        if (open && !SomeoneOnRamp(repo, v, openings[i])) rw.Slots[i] = new OpeningSlot { State = OpeningState.Closing, Since = now };   // ⭐ CE-3749 (C-5)
                     }
                 }
                 Requests++;

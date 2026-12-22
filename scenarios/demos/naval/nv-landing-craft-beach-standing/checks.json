@@ -1,0 +1,341 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - vehicles with decks B3 (docs/designs/naval/DESIGN_Vehicles_With_Decks.md CE-3749). R-3130: realism rows strict.",
+ "runFor": 180,
+ "golden": false,
+ "do": [
+  {
+   "name": "Trooper 1 out (lowers the ramp)",
+   "at": 2,
+   "order": {
+    "who": "Blue Trooper 1",
+    "kind": "behavior",
+    "behavior": "Disembark",
+    "params": {}
+   }
+  },
+  {
+   "name": "Trooper 1 up the beach",
+   "at": 14,
+   "order": {
+    "who": "Blue Trooper 1",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "speed": 2,
+     "arrivalRadius": 3,
+     "target": [
+      300,
+      740,
+      1.4
+     ]
+    }
+   }
+  },
+  {
+   "name": "Trooper 2 up the beach",
+   "at": 14,
+   "order": {
+    "who": "Blue Trooper 2",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "speed": 2,
+     "arrivalRadius": 3,
+     "target": [
+      300,
+      740,
+      1.4
+     ]
+    }
+   }
+  },
+  {
+   "name": "Trooper 3 up the beach",
+   "at": 14,
+   "order": {
+    "who": "Blue Trooper 3",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "speed": 2,
+     "arrivalRadius": 3,
+     "target": [
+      300,
+      740,
+      1.4
+     ]
+    }
+   }
+  },
+  {
+   "name": "Trooper 4 up the beach",
+   "at": 14,
+   "order": {
+    "who": "Blue Trooper 4",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "speed": 2,
+     "arrivalRadius": 3,
+     "target": [
+      300,
+      740,
+      1.4
+     ]
+    }
+   }
+  },
+  {
+   "name": "Trooper 5 up the beach",
+   "at": 14,
+   "order": {
+    "who": "Blue Trooper 5",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "speed": 2,
+     "arrivalRadius": 3,
+     "target": [
+      300,
+      740,
+      1.4
+     ]
+    }
+   }
+  },
+  {
+   "name": "Trooper 6 up the beach",
+   "at": 14,
+   "order": {
+    "who": "Blue Trooper 6",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "speed": 2,
+     "arrivalRadius": 3,
+     "target": [
+      300,
+      740,
+      1.4
+     ]
+    }
+   }
+  },
+  {
+   "name": "Trooper 7 up the beach",
+   "at": 14,
+   "order": {
+    "who": "Blue Trooper 7",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "speed": 2,
+     "arrivalRadius": 3,
+     "target": [
+      300,
+      740,
+      1.4
+     ]
+    }
+   }
+  },
+  {
+   "name": "Trooper 8 up the beach",
+   "at": 14,
+   "order": {
+    "who": "Blue Trooper 8",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "speed": 2,
+     "arrivalRadius": 3,
+     "target": [
+      300,
+      740,
+      1.4
+     ]
+    }
+   }
+  },
+  {
+   "name": "Trooper 9 up the beach",
+   "at": 14,
+   "order": {
+    "who": "Blue Trooper 9",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "speed": 2,
+     "arrivalRadius": 3,
+     "target": [
+      300,
+      740,
+      1.4
+     ]
+    }
+   }
+  },
+  {
+   "name": "Trooper 10 up the beach",
+   "at": 14,
+   "order": {
+    "who": "Blue Trooper 10",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "speed": 2,
+     "arrivalRadius": 3,
+     "target": [
+      300,
+      740,
+      1.4
+     ]
+    }
+   }
+  },
+  {
+   "name": "Trooper 11 up the beach",
+   "at": 14,
+   "order": {
+    "who": "Blue Trooper 11",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "speed": 2,
+     "arrivalRadius": 3,
+     "target": [
+      300,
+      740,
+      1.4
+     ]
+    }
+   }
+  },
+  {
+   "name": "Trooper 12 up the beach",
+   "at": 14,
+   "order": {
+    "who": "Blue Trooper 12",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "speed": 2,
+     "arrivalRadius": 3,
+     "target": [
+      300,
+      740,
+      1.4
+     ]
+    }
+   }
+  },
+  {
+   "name": "Trooper 13 up the beach",
+   "at": 14,
+   "order": {
+    "who": "Blue Trooper 13",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "speed": 2,
+     "arrivalRadius": 3,
+     "target": [
+      300,
+      740,
+      1.4
+     ]
+    }
+   }
+  },
+  {
+   "name": "Trooper 14 up the beach",
+   "at": 14,
+   "order": {
+    "who": "Blue Trooper 14",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "speed": 2,
+     "arrivalRadius": 3,
+     "target": [
+      300,
+      740,
+      1.4
+     ]
+    }
+   }
+  },
+  {
+   "name": "Trooper 15 up the beach",
+   "at": 14,
+   "order": {
+    "who": "Blue Trooper 15",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "speed": 2,
+     "arrivalRadius": 3,
+     "target": [
+      300,
+      740,
+      1.4
+     ]
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) the ramp first: nobody past the bow (y > 698) before it can be down (2 s order + 8 s ramp)",
+   "never": {
+    "on": "field",
+    "who": "*Trooper",
+    "path": "SimTransform.Position.1",
+    "op": ">",
+    "value": 698
+   },
+   "before": 9.8
+  },
+  {
+   "name": "(F2) the men leave over the bow: a trooper is past the hinge (y > 698.5) - out over the ramp",
+   "on": "field",
+   "who": "*Trooper",
+   "path": "SimTransform.Position.1",
+   "op": ">",
+   "value": 698.5,
+   "before": 60
+  },
+  {
+   "name": "(F3) all fifteen reach the beach point (300, 740) within 6 m",
+   "on": "near",
+   "who": "*Trooper",
+   "quantifier": "all",
+   "point": [
+    300,
+    740
+   ],
+   "within": 6,
+   "before": 175
+  },
+  {
+   "name": "(R1) nobody ever swims",
+   "never": {
+    "on": "field",
+    "who": "*Trooper",
+    "path": "StanceStatus.Swimming",
+    "op": "==",
+    "value": 1
+   }
+  },
+  {
+   "name": "(R2) nobody falls into the sea (z below -0.5)",
+   "never": {
+    "on": "field",
+    "who": "*Trooper",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": -0.5
+   }
+  }
+ ]
+}

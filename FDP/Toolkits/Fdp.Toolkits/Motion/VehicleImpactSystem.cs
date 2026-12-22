@@ -137,6 +137,7 @@ namespace Fdp.Toolkit.Motion
                 {
                     ref var b = ref _bodies[i];
                     if (MathF.Abs(b.P.X - c.X) > reach || MathF.Abs(b.P.Y - c.Y) > reach || MathF.Abs(b.Z - t.Position.Z) > LevelBandM) continue;
+                    if (Fdp.Toolkit.Behavior.Riding.CarriedBy(repo, b.E, v)) continue;   // ⭐ CE-3748 (C-1) — a man standing on its bed rides with it
                     if (!Intersection2D.SweptFrontMeetsCircle(c, fwd, halfL, halfW, sp * deltaTime, b.P, b.R, out _))
                     {
                         // ⭐⭐ CE-1967 (R-2138) — RUN OVER: the front did not reach it this frame, but its centre is UNDER a heavy hull ⇒ crushed, once
