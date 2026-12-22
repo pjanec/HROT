@@ -247,5 +247,54 @@ namespace Fdp.Toolkit.Terrain.Tests
             var fwd = Vector3.Transform(Vector3.UnitX, (Quaternion)_w.GetComponentRO<SimTransform>(tail).Rotation);
             Assert.True(MathF.Abs(fwd.Y) < 0.01f, "it faces along the route");
         }
+    
+        /// <summary>
+        /// ⭐ <c>CE-5075</c> (user <c>2026-12-22</c>: "wrecks stay standable") — a lift car DESTROYED while running stops where it is (its safety brake) and stays there whatever is
+        /// called; it is still a wreck you stand in (it keeps its place, nothing removes it). 🔴 Red-proof: no destroyed check ⇒ it runs on to the top.
+        /// </summary>
+        [Fact]
+        public void CE5075_ADestroyedLiftCar_StopsWhereItIs_AndAnswersNoCall()
+        {
+            var car = Car();
+            _w.AddComponent(car, new Health { Current = 500f, Max = 500f });
+            Tick();
+            Call(car, 2);
+            Assert.True(Run(() => Z(car) > Stops()[0].Z + 1f, 20f), "it is on its way up");
+            _w.SetComponent(car, new Health { Current = 0f, Max = 500f });
+            Tick();
+            float held = Z(car);
+            Call(car, 0);
+            Run(() => false, 10f);
+            Assert.InRange(Z(car), held - 0.01f, held + 0.01f);
+            Assert.Equal(TrackPhase.Idle, State(car).Phase);
+            Assert.True(_w.IsAlive(car), "the wreck stays");
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-5075</c> — a train whose TRAILING car is destroyed stops whole (the lead car holds too): coupled cars never part. 🔴 Red-proof: only the destroyed car itself checked ⇒ the lead runs on.
+        /// </summary>
+        [Fact]
+        public void CE5075_ATrainWithADestroyedCar_StopsWhole()
+        {
+            _w.RegisterManagedComponent<TestAreaOutline>();
+            var lead = _w.CreateEntity();
+            _w.AddComponent(lead, new SimTransform { Position = new Vector3(-20f, 0f, 0f), Rotation = Quaternion.Identity });
+            _w.AddComponent(lead, new Track { Kind = TrackKind.Path, Speed = 8f, Dwell = 1f, DoorSeconds = 0.5f });
+            _w.SetManagedComponent(lead, new TestAreaOutline { Points = new[] { Vector2.Zero, new Vector2(40f, 0f) } });
+            _w.SetAuthority<SimTransform>(lead, true);
+            var tail = _w.CreateEntity();
+            _w.AddComponent(tail, new SimTransform { Position = new Vector3(-28.6f, 0f, 0f), Rotation = Quaternion.Identity });
+            _w.AddComponent(tail, new Track { Kind = TrackKind.Path, Speed = 8f, Dwell = 1f, DoorSeconds = 0.5f });
+            _w.AddComponent(tail, new TrackCoupling { Leader = lead, Behind = 8.6f });
+            _w.AddComponent(tail, new Health { Current = 300f, Max = 300f });
+            _w.SetAuthority<SimTransform>(tail, true);
+            Assert.True(Run(() => _w.GetComponentRO<SimTransform>(lead).Position.X > -15f, 20f), "the train is running");
+            _w.SetComponent(tail, new Health { Current = 0f, Max = 300f });
+            Tick();
+            float held = _w.GetComponentRO<SimTransform>(lead).Position.X;
+            Run(() => false, 10f);
+            Assert.InRange(_w.GetComponentRO<SimTransform>(lead).Position.X, held - 0.01f, held + 0.01f);
+            Assert.InRange(Vector3.Distance(_w.GetComponentRO<SimTransform>(lead).Position.AsVector3, _w.GetComponentRO<SimTransform>(tail).Position.AsVector3), 8.55f, 8.65f);
+        }
     }
 }

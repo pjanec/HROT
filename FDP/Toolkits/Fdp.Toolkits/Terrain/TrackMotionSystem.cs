@@ -81,10 +81,16 @@ namespace Fdp.Toolkit.Terrain
             double now = repo.HasSingletonUnmanaged<GlobalTime>() ? repo.GetSingletonUnmanagedRO<GlobalTime>().TotalTime : 0d;
 
             _calls.Clear();
+            _health = repo.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.Health>();
             if (repo.Bus.IsRegistered<TrackCallEvent>())
                 foreach (ref readonly var c in repo.ReadEvents<TrackCallEvent>()) _calls.Add(c);
 
             bool coupled = repo.IsComponentTypeRegistered<TrackCoupling>();
+            // ⭐ CE-5075 (user 2026-12-22: "wrecks stay standable") — a train with a DESTROYED car stops whole: its lead car is marked here (serial, a reused set — no allocation once grown)
+            _wrecked.Clear();
+            if (coupled && _health)
+                foreach (var car in _cars)
+                    if (repo.HasComponent<TrackCoupling>(car) && Fdp.Toolkit.Combat.CombatLife.IsDestroyed(repo, car)) _wrecked.Add(RootOf(repo, car));
             // leaders first (a car that runs its own route), then the trailing cars on their leaders' routes
             foreach (var car in _cars)
             {
@@ -98,6 +104,22 @@ namespace Fdp.Toolkit.Terrain
         }
 
         // ── a car on its own route ───────────────────────────────────────────────────────────────
+
+        [Fdp.Core.WorldDerived("the lead cars of trains with a destroyed car, rebuilt every tick")]
+        private readonly HashSet<Entity> _wrecked = new();
+        private bool _health;
+
+        /// <summary>The first car of <paramref name="car"/>'s train (itself when it leads).</summary>
+        private static Entity RootOf(EntityRepository repo, Entity car)
+        {
+            for (int d = 0; d < 4 && repo.HasComponent<TrackCoupling>(car); d++)
+            {
+                var up = repo.GetComponentRO<TrackCoupling>(car).Leader;
+                if (!repo.IsAlive(up)) break;
+                car = up;
+            }
+            return car;
+        }
 
         private void StepLeader(EntityRepository repo, TerrainWorld world, Entity car, float dt, double now)
         {
@@ -115,6 +137,18 @@ namespace Fdp.Toolkit.Terrain
                 return;
             }
             var st = repo.GetComponentRO<TrackState>(car);
+            // ⭐⭐ CE-5075 (user 2026-12-22: "wrecks stay standable") — a DESTROYED car (or a train with one) is a WRECK: held where it is (a lift's safety brake, a train on its
+            //   rails), its doors jammed as they are, its calls dropped. ⛔ Its floor still carries: the men in it stand in it and leave by an open door or a breach (design §7.7).
+            if (_health && (Fdp.Toolkit.Combat.CombatLife.IsDestroyed(repo, car) || _wrecked.Contains(car)))
+            {
+                if (st.Phase != TrackPhase.Idle || st.V != 0f || st.CallCount != 0)
+                {
+                    st.V = 0f; st.CallCount = 0; st.Calls = 0; st.Target = TrackState.None; st.Phase = TrackPhase.Idle; st.PhaseTime = 0f;
+                    repo.SetComponent(car, st);
+                }
+                Speed(repo, car, Vector3.Zero);
+                return;
+            }
             for (int i = 0; i < _calls.Count; i++)
                 if (_calls[i].Car == car) st.Enqueue(_calls[i].Stop);
             if (now >= plan.NextResolve) ResolveDoors(repo, world, car, plan, now);
