@@ -18,6 +18,8 @@ namespace Fdp.Toolkit.Navigation
         public const int Climb = 4;
         /// <summary>⭐ CE-13062 (DESIGN_Link_Traversal LT-4) — an off-mesh LADDER link (a template's ladder): OPEN to every man (a ladder is meant to be used), priced slow.</summary>
         public const int Ladder = 8;
+        /// <summary>⭐ <c>CE-3615</c> (underground D3, §7.6a) — an off-mesh LIFT link between two stops of a lift car (<see cref="LiftLinks"/>): OPEN to every man (as a ladder), crossed by the ride (<see cref="TraversalKind.Lift"/>).</summary>
+        public const int Lift = 16;
     }
 
     /// <summary>

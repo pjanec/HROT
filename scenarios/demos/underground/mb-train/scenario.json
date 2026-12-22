@@ -1,0 +1,317 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "city-battle",
+  "description": "What: on city-battle a straight vehicle tunnel (tunnel-vehicle-open, 4.2 m clear, its floor at -2.5 m) runs 72 m east (x 610-682, y 140) between two open STATION pits (22 x 12 m, floor -2.5 m: A at x 588-610, B at x 682-704). A two-car TRAIN (two Train Cars, TKB 8881, 8.6 m apart, their floors meeting on 0.3 m gangway plates; car 1's route its polyline, 92 m east; car 2 coupled 8.6 m behind it) stands in station A carrying four Blue men in its cars. Its doors take 2 s, it dwells 12 s, closes (2 s) and runs to station B (8 m/s, 1 m/s2 up and down: there at ~35 s), stands there 12 s and shuttles back. At 18 s, the train moving, the Walker (in car 1, on its centreline) walks back through the gangways into car 2. At 39 s, the train standing in station B, each man steps into a side doorway of his car (the gap's middle: car 1's south door at x 696; car 2's three use both its doors - two the south, one the north: three men at one doorway jammed and the last was carried back) and at 44 s out onto the platform beside it (y 136.3 south, 143.7 north) - stepping out by the door first, as a squad would (a move from inside a car straight to a world goal is planned on the ground's mesh, which does not know the car: CE-5074). Judge: (F1) the man from car 1 stands on the platform beside its door (within 1.5 m of (696, 136.3)) and (F1b) two from car 2 beside its south door (within 2 m of (687.4, 136.3)) and (F1c) the third beside its north door (within 1.5 m of (687.4, 143.7)), after 39 s, before 120 s; (F2) the Walker is aboard car 2 (standing) before 36 s; (F3) car 1 stood at station B (696, 140) before 40 s; (R1) nobody falls through a car's floor (never below -2.8 m); (R2) nobody passes a wall of either car; (R4) nobody is left at station A after 40 s (nobody rode back). (The cars' spacing within 5 cm is a rail: TrackMotionTests.) Fail: the train never leaves, a car runs away from the other, the Walker falls between the cars or is left in the tunnel, a man walks through a car's wall. CE-3617 / CE-3618."
+ },
+ "entities": {
+  "c3618000-0000-4000-8000-000000000021": {
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "TerrainFeature": {
+    "Kind": 13,
+    "Template": "lower",
+    "HeadingDeg": 0,
+    "Pad": 4.5,
+    "Seed": 36180021
+   },
+   "SimTransform": {
+    "Position": [
+     588,
+     134,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EditablePolyline": {
+    "Points": [
+     {
+      "X": 0,
+      "Y": 0
+     },
+     {
+      "X": 22,
+      "Y": 0
+     },
+     {
+      "X": 22,
+      "Y": 12
+     },
+     {
+      "X": 0,
+      "Y": 12
+     }
+    ],
+    "Version": 0
+   },
+   "EntityInfo": {
+    "Name": "Station A pit",
+    "ForceId": "Neutral"
+   }
+  },
+  "c3618000-0000-4000-8000-000000000022": {
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "TerrainFeature": {
+    "Kind": 13,
+    "Template": "lower",
+    "HeadingDeg": 0,
+    "Pad": 4.5,
+    "Seed": 36180022
+   },
+   "SimTransform": {
+    "Position": [
+     682,
+     134,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EditablePolyline": {
+    "Points": [
+     {
+      "X": 0,
+      "Y": 0
+     },
+     {
+      "X": 22,
+      "Y": 0
+     },
+     {
+      "X": 22,
+      "Y": 12
+     },
+     {
+      "X": 0,
+      "Y": 12
+     }
+    ],
+    "Version": 0
+   },
+   "EntityInfo": {
+    "Name": "Station B pit",
+    "ForceId": "Neutral"
+   }
+  },
+  "c3618000-0000-4000-8000-000000000023": {
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "TerrainFeature": {
+    "Kind": 13,
+    "Template": "tunnel-vehicle-open",
+    "HeadingDeg": 0,
+    "Pad": 0,
+    "Seed": 36180023
+   },
+   "SimTransform": {
+    "Position": [
+     610,
+     140,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EditablePolyline": {
+    "Points": [
+     {
+      "X": 0,
+      "Y": 0
+     },
+     {
+      "X": 72,
+      "Y": 0
+     }
+    ],
+    "Version": 0
+   },
+   "EntityInfo": {
+    "Name": "Rail tunnel",
+    "ForceId": "Neutral"
+   }
+  },
+  "c3618000-0000-4000-8000-000000000024": {
+   "SimTransform": {
+    "Position": [
+     604,
+     140,
+     -2.5
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8881
+   },
+   "EntityInfo": {
+    "Name": "Train Car 1",
+    "ForceId": "Neutral"
+   },
+   "EditablePolyline": {
+    "Points": [
+     {
+      "X": 0,
+      "Y": 0
+     },
+     {
+      "X": 92,
+      "Y": 0
+     }
+    ],
+    "Version": 0
+   }
+  },
+  "c3618000-0000-4000-8000-000000000025": {
+   "SimTransform": {
+    "Position": [
+     595.4,
+     140,
+     -2.5
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8881
+   },
+   "EntityInfo": {
+    "Name": "Train Car 2",
+    "ForceId": "Neutral"
+   },
+   "TrackCoupling": {
+    "Leader": "c3618000-0000-4000-8000-000000000024",
+    "Behind": 8.6
+   }
+  },
+  "c3618000-0000-4000-8000-000000000026": {
+   "SimTransform": {
+    "Position": [
+     606,
+     140.0,
+     -2.5
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Walker Trooper",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c3618000-0000-4000-8000-000000000027": {
+   "SimTransform": {
+    "Position": [
+     602,
+     139.6,
+     -2.5
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Second Trooper",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c3618000-0000-4000-8000-000000000028": {
+   "SimTransform": {
+    "Position": [
+     594,
+     140.4,
+     -2.5
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Third Trooper",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "c3618000-0000-4000-8000-000000000029": {
+   "SimTransform": {
+    "Position": [
+     597,
+     139.6,
+     -2.5
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Fourth Trooper",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  }
+ }
+}

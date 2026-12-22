@@ -290,9 +290,14 @@ namespace Fdp.Toolkit.Navigation
         /// Adds <paramref name="p"/>; a point within 10 cm of the last one REPLACES it (stitched legs share their ends, and the
         /// later point wins — so a route's final point is exactly the requested end, never a road sample a few cm short of it).
         /// </summary>
+        /// <summary>⭐ CE-3616 — two consecutive points this close in height (m) at one x, y are one point; further apart they are two (a lift's landings).</summary>
+        public const float SameLevelM = 0.5f;
+
         public static void Append(List<Vector3> output, Vector3 p)
         {
-            if (output.Count > 0 && Vector2.DistanceSquared(new Vector2(output[^1].X, output[^1].Y), new Vector2(p.X, p.Y)) < 0.01f)
+            // ⭐ CE-3616 — ONE place only when the HEIGHT agrees too: a lift's two landings stand one over the other (the same x, y, a storey apart). 📐 Measured
+            //   (mb-lift-ride): merged by x, y alone, the top landing REPLACED the foot, the path's Lift mark moved 6 m up onto it and the man at the foot never began his ride.
+            if (output.Count > 0 && Vector2.DistanceSquared(new Vector2(output[^1].X, output[^1].Y), new Vector2(p.X, p.Y)) < 0.01f && MathF.Abs(output[^1].Z - p.Z) < SameLevelM)
             {
                 output[^1] = p;
                 return;

@@ -111,7 +111,8 @@ namespace Hrot.Common.EntityCreation
             //   participant that acks below (ObstacleBakeSystem). Both in the pack, so no node can have one without the other.
             //   📄 docs/DESIGN_Peek_And_Fire.md §9.
             ctx.Elm.RegisterTemplateRequirement(
-                t => t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.StaticObstacleDto>() != null,
+                t => t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.StaticObstacleDto>() != null
+                     || t.GetDescriptor<Fdp.Toolkit.Terrain.TrackDto>() is { Kind: Fdp.Toolkit.Terrain.TrackKind.Vertical },   // ⭐ CE-3615 — a LIFT CAR too: its links are terrain (a man's route up must exist before he plans it)
                 Fdp.Toolkit.Terrain.TerrainObstacles.LifecycleModuleId);
             // ⭐ CE-3304 — the bake (wall-clock quiet period + an off-thread build) can outlive 300 frames where frames run unthrottled
             //   (a headless load), and a timeout DESTROYS the obstacle. The bake always acks in the end, even when it fails.

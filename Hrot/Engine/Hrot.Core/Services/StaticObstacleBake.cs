@@ -452,6 +452,7 @@ public sealed class StaticObstacleBakeSystem : IEcsModuleSystem
         decks?.Clear();
         ladders?.Clear();
         pending?.Clear();
+        if (ladders != null) CollectLifts(world, ladders, pending);   // ⭐ CE-3615 (underground D3) — the placed LIFT CARS, into the one placed-links list
         if (!world.IsComponentTypeRegistered<StaticObstacle>() || !world.IsComponentTypeRegistered<ObstacleShape>()) return;
         var library = (world.HasSingletonManaged<TerrainWorld>() ? world.GetSingletonManaged<TerrainWorld>()?.Materials : null) ?? TerrainMaterialLibrary.Shared;
         var tkb = world.HasSingletonManaged<Fdp.Interfaces.ITkbDatabase>() ? world.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>() : null;
@@ -509,6 +510,32 @@ public sealed class StaticObstacleBakeSystem : IEcsModuleSystem
     /// moved by ≥ a few cm, reshaped, re-materialled) and is stable otherwise; ⚠ it is NOT numerically equal to <see cref="SignatureOf"/> (it hashes the inputs, that hashes the derived footprint), and the node's own
     /// system keeps <see cref="SignatureOf"/>. Pass a <paramref name="probe"/> held across calls so the query is built once per world.
     /// </summary>
+    /// <summary>
+    /// ⭐ <c>CE-3615</c> (underground D3, §7.6a TR-1) — every LIFT CAR (a <see cref="Track"/> of kind Vertical) as a placed link source: where it was PLACED (its
+    /// <see cref="TrackState.Origin"/> once it has one — never where it rides now, so a running car never re-bakes the world) and the way its door faces.
+    /// </summary>
+    private static void CollectLifts(EntityRepository world, List<TerrainPlacedLadder> into, List<Entity>? pending)
+    {
+        if (!world.IsComponentTypeRegistered<Track>() || !world.IsComponentTypeRegistered<SimTransform>()) return;
+        bool states = world.IsComponentTypeRegistered<TrackState>();
+        foreach (var e in world.Query().With<Track>().With<SimTransform>().WithLifecycle(EntityLifecycle.All).Build())
+        {
+            if (world.GetComponentRO<Track>(e).Kind != TrackKind.Vertical) continue;
+            var state = world.GetLifecycleState(e);
+            if (state != EntityLifecycle.Active && state != EntityLifecycle.Constructing) continue;
+            if (state == EntityLifecycle.Constructing) pending?.Add(e);
+            PlacementOf(world, e, states, out var at, out float yaw);
+            into.Add(new TerrainPlacedLadder(at, yaw, 0f, e, Lift: true));
+        }
+    }
+
+    private static void PlacementOf(EntityRepository world, Entity car, bool states, out System.Numerics.Vector3 at, out float yaw)
+    {
+        if (states && world.HasComponent<TrackState>(car)) { var st = world.GetComponentRO<TrackState>(car); at = st.Origin; yaw = st.Yaw; return; }
+        ref readonly var t = ref world.GetComponentRO<SimTransform>(car);
+        at = t.Position; yaw = TerrainObstacles.Yaw(t.Rotation);
+    }
+
     public static ulong SignatureOfWorld(EntityRepository world, ObstacleSignatureProbe? probe = null) => SignatureOfWorld(world, probe, null);
 
     /// <summary>⭐ CE-3436 — as above, and the Constructing obstacles are added to <paramref name="constructing"/> (cleared first; a list the caller reuses, so no allocation once it has grown) in the SAME walk.</summary>
@@ -516,10 +543,25 @@ public sealed class StaticObstacleBakeSystem : IEcsModuleSystem
     {
         constructing?.Clear();
         ulong h = EmptySignature;
-        if (!world.IsComponentTypeRegistered<StaticObstacle>() || !world.IsComponentTypeRegistered<ObstacleShape>()) return h;
-        var query = (probe ??= new ObstacleSignatureProbe()).QueryOf(world);
         void Mix(long v) { h ^= (ulong)v; h *= 1099511628211UL; }
         void MixF(float f) => Mix((long)MathF.Round(f * 100f));
+        probe ??= new ObstacleSignatureProbe();
+        // ⭐ CE-3615 (underground D3) — a placed LIFT CAR is a link source the bake must see: where it was placed (never where it rides — a running car re-bakes nothing)
+        if (probe.LiftsOf(world) is { } lifts)
+        {
+            bool states = world.IsComponentTypeRegistered<TrackState>();
+            foreach (var e in lifts)
+            {
+                if (world.GetComponentRO<Track>(e).Kind != TrackKind.Vertical) continue;
+                var state = world.GetLifecycleState(e);
+                if (state != EntityLifecycle.Active && state != EntityLifecycle.Constructing) continue;
+                if (state == EntityLifecycle.Constructing) constructing?.Add(e);   // held until this node's terrain has its links (the creation pack's requirement)
+                PlacementOf(world, e, states, out var at, out float yaw);
+                MixF(at.X); MixF(at.Y); MixF(at.Z); Mix((long)MathF.Round(yaw * 1000f)); Mix(0x11F7);
+            }
+        }
+        if (!world.IsComponentTypeRegistered<StaticObstacle>() || !world.IsComponentTypeRegistered<ObstacleShape>()) return h;
+        var query = probe.QueryOf(world);
         foreach (var e in query)
         {
             var state = world.GetLifecycleState(e);
@@ -565,6 +607,17 @@ public sealed class ObstacleSignatureProbe
 {
     private EntityRepository? _for;
     private EntityQuery? _query;
+
+    private EntityRepository? _liftsFor;
+    private EntityQuery? _lifts;
+
+    /// <summary>⭐ CE-3615 — the cars on tracks (null when the world has none registered).</summary>
+    internal EntityQuery? LiftsOf(EntityRepository world)
+    {
+        if (!world.IsComponentTypeRegistered<Track>() || !world.IsComponentTypeRegistered<SimTransform>()) return null;
+        if (!ReferenceEquals(world, _liftsFor) || _lifts == null) { _lifts = world.Query().With<Track>().With<SimTransform>().WithLifecycle(EntityLifecycle.All).Build(); _liftsFor = world; }
+        return _lifts;
+    }
 
     internal EntityQuery QueryOf(EntityRepository world)
     {

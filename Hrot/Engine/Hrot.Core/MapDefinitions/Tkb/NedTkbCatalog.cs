@@ -2326,6 +2326,9 @@ namespace Hrot.Map.Definitions.Tkb
             // ⭐ CE-3723 (DESIGN_Link_Traversal LT-12 B) — the PLACED LADDER: Length 0.5 m (off the wall), Width 0.6 m, Height = its REACH 7 m (an assault / builder's extension ladder
             //   reaches a two-storey eave); timber; destructible (100 hp: a grenade at its foot takes it away — the obstacle blast law). ⚠ Design values, not sourced.
             tkbDb.Register(LadderTemplate());
+            // ⭐ CE-3613 / CE-3617 (underground stage D, §7.6a) — the lift car (1.5 m/s, called) and the tunnel train car (8 m/s, a shuttle: 12 s at each station)
+            tkbDb.Register(CarTemplate("Lift Car", TkbEntityTypes.LiftCar, "lift-cabin", new Fdp.Toolkit.Terrain.TrackDto { Kind = Fdp.Toolkit.Terrain.TrackKind.Vertical, SpeedMps = 1.5f, DoorSeconds = 2f }));
+            tkbDb.Register(CarTemplate("Train Car", TkbEntityTypes.TrainCar, "train-car", new Fdp.Toolkit.Terrain.TrackDto { Kind = Fdp.Toolkit.Terrain.TrackKind.Path, SpeedMps = 8f, DwellSeconds = 12f, DoorSeconds = 2f }));
             foreach (long heavy in new[] { TkbEntityTypes.Tank_M1Abrams, TkbEntityTypes.Tank_T72, TkbEntityTypes.IFV_Bradley })
                 if (tkbDb.TryGetByType(heavy, out var vehicle) && vehicle.GetDescriptor<Fdp.Toolkit.Tkb.Domain.WreckObstacleDto>() == null)
                     vehicle.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.WreckObstacleDto { ObstacleType = TkbEntityTypes.Obstacle_Wreck });
@@ -2615,6 +2618,17 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithFaction(TkbEntityTypes.Ship_Small, 1)
                 .WithBehavior(TkbEntityTypes.Ship_Small)
                 .WithDisType(TkbEntityTypes.Ship_Small, Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Ship_Small));
+        }
+
+        /// <summary>⭐ <c>CE-3613</c> / <c>CE-3617</c> (§7.6a TR-1) — a car on a track: its cabin (a <see cref="Fdp.Toolkit.Terrain.DeckLayoutDto"/>), its track (<see cref="Fdp.Toolkit.Terrain.TrackDto"/>).
+        /// ⛔ No TkbMasterDto: never a sided unit in the picker's units.</summary>
+        private static TkbTemplate CarTemplate(string name, long type, string cabin, Fdp.Toolkit.Terrain.TrackDto track)
+        {
+            var t = new TkbTemplate(name, type);
+            t.DisType = Hrot.Core.Tkb.BuiltInDisTypes.Of(type);
+            t.AddDescriptor(new Fdp.Toolkit.Terrain.DeckLayoutDto { Template = cabin });
+            t.AddDescriptor(track);
+            return t;
         }
 
         private static TkbTemplate LadderTemplate()

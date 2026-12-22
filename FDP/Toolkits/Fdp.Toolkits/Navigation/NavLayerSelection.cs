@@ -58,7 +58,7 @@ namespace Fdp.Toolkit.Navigation
 
         /// <summary>⭐ <c>CE-3721</c> — the off-mesh link families <paramref name="mask"/> opens (<see cref="NavPolyFlags"/> Jump / Climb / Ladder bits).</summary>
         public static int LinkFlagsOf(uint mask)
-            => ((mask & JumpModifier) != 0 ? NavPolyFlags.Jump : 0) | ((mask & ClimbModifier) != 0 ? NavPolyFlags.Climb : 0) | ((mask & LadderModifier) != 0 ? NavPolyFlags.Ladder : 0);
+            => ((mask & JumpModifier) != 0 ? NavPolyFlags.Jump : 0) | ((mask & ClimbModifier) != 0 ? NavPolyFlags.Climb : 0) | ((mask & LadderModifier) != 0 ? NavPolyFlags.Ladder | NavPolyFlags.Lift : 0);   // ⭐ CE-3615 — a man takes a lift as he takes a ladder
 
         public static uint WoodsFactorBits(float forestFactor)
             => forestFactor <= 0f ? 0u : (uint)Math.Clamp((int)MathF.Round(forestFactor * 15f, MidpointRounding.AwayFromZero), 1, 15) << WoodsFactorShift;
