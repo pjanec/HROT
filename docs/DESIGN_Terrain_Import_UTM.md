@@ -7,6 +7,7 @@ stale-below: nothing
 known-rot: §8.1's NavRebuildRequester and P3-c / P3-d are superseded by §8.2 B-10 (the existing P-7a obstacle bake does both); §1's grid row said the grids were FIXED at 1.5 km — they already fit the terrain (Terrain World §4.4), corrected; the first version missed DESIGN_Terrain_World §9 (sparse terrain), the World Query Seam and the built NavTileCache — §6 corrects §2 / §3; §1's first-version row "⛔ no heightmap" was WRONG (corrected by §5.3) — a single-grid ESRI ASCII height grid exists (CE-1034)
 known-conflict: none
 related-designs:
+  - designs/air-attack/DESIGN_Airfields_And_Runways.md — runways as terrain features; a later OSM `aeroway=runway` import
   - designs/naval/DESIGN_Water_And_Boats.md — the imported OSM water polygons and coastline become water bodies with a bed and a sea level (NV-6, NV-7)
   - designs/structure-damage/DESIGN_Solid_Building_Collapse.md — OWNS collapsing SOLID buildings (garages, sheds: R-4193's solid prisms) by an HE burst or a heavy vehicle's ram, into the house's rubble mound, recorded in its own per-cell `SolidDamage` (a `CellRecordSystem` sibling of `TreeDamage`, CE-11116)
   - DESIGN_Terrain_OSM_Bridges.md — OWNS the importer stage BRIDGES (after the road levelling): revision 5 the decks, ⭐ revision 6 (CE-11075) each deck's bridge row in terrain.json
