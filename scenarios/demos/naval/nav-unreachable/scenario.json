@@ -7,14 +7,14 @@
   "subsystemType": "Hrot.Scenario",
   "schemaVersion": "1.0",
   "terrainName": "coast",
-  "description": "What: On coast's lagoon, a speedboat (150, 785) is ordered at 2 s to the tarn on the eastern hill (1150, 1260) - water, but joined to no other water: no boat can get there. Judge: (F1) its move fails UNREACHABLE (NavigationStatus.Result FailedUnreachable) within 10 s of the order; (R1) it never runs aground; (R2) it never leaves the spot - never more than 20 m from where it lay. Fail: it steers straight at the tarn and runs aground on the lagoon's shore, or reports nothing. CE-13126 / CE-13129 (DESIGN_Water_And_Boats §9g NB-6)."
+  "description": "What: On coast's lagoon, a speedboat (725, 770) is ordered at 2 s to the tarn on the eastern hill (1150, 1260) - water, but joined to no other water: no boat can get there. Judge: (F1) its move fails UNREACHABLE (NavigationStatus.Result FailedUnreachable) within 10 s of the order; (R1) it never runs aground; (R2) it never leaves the spot - never more than 20 m from where it lay. Fail: it steers straight at the tarn and runs aground on the lagoon's shore, or reports nothing. CE-13126 / CE-13129 (DESIGN_Water_And_Boats §9g NB-6)."
  },
  "entities": {
   "c1312604-0000-4000-8000-000000000001": {
    "SimTransform": {
     "Position": [
-     150,
-     785,
+     725,
+     770,
      0
     ],
     "Rotation": [

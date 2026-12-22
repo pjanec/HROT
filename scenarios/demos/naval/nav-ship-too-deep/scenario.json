@@ -7,7 +7,7 @@
   "subsystemType": "Hrot.Scenario",
   "schemaVersion": "1.0",
   "terrainName": "coast",
-  "description": "What: On coast, a landing craft (LCM, draught 1.45 m - the deepest hull there is) lies at sea off the river's mouth (480, 580). At 2 s it is ordered into the lagoon (150, 785): it plans on the SMALL-CRAFT class (water at least 1.5 m deep), so the estuary, the river's deep reach (3 m) and the channel (2.5 m) all carry it. Judge: (F1) it arrives within 15 m; (F2) its move reports Arrived; (R1) it never runs aground. WAITS (CE-13116): a SHIP (draught ~3 m, the 4 m class) ordered the same way is refused at the 2.5 m channel - no ship type exists yet and a hull's draught is TKB data a scenario cannot raise; the class rule itself is railed (NavalClasses). CE-13126 / CE-13128 (DESIGN_Water_And_Boats §9g NB-3)."
+  "description": "What: On coast, a landing craft (LCM, draught 1.45 m - the deepest hull there is) lies at sea off the river's mouth (480, 580). At 2 s it is ordered into the lagoon (725, 770): it plans on the SMALL-CRAFT class (water at least 1.5 m deep), so the estuary, the river's deep reach (3 m) and the channel (2.5 m) all carry it. Judge: (F1) it arrives within 15 m; (F2) its move reports Arrived; (R1) it never runs aground. WAITS (CE-13116): a SHIP (draught ~3 m, the 4 m class) ordered the same way is refused at the 2.5 m channel - no ship type exists yet and a hull's draught is TKB data a scenario cannot raise; the class rule itself is railed (NavalClasses). CE-13126 / CE-13128 (DESIGN_Water_And_Boats §9g NB-3)."
  },
  "entities": {
   "c1312605-0000-4000-8000-000000000001": {

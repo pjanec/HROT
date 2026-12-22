@@ -13,8 +13,8 @@
     "params": {
      "arrivalRadius": 12,
      "target": [
-      150,
-      785,
+      725,
+      770,
       0
      ]
     }
@@ -23,12 +23,12 @@
  ],
  "expect": [
   {
-   "name": "(F1) the landing craft reaches the lagoon (150, 785) within 15 m",
+   "name": "(F1) the landing craft reaches the lagoon (725, 770) within 15 m",
    "on": "near",
    "who": "Blue Landing craft",
    "point": [
-    150,
-    785
+    725,
+    770
    ],
    "within": 15,
    "before": 295

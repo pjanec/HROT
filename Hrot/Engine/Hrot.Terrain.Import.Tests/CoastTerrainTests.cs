@@ -76,7 +76,7 @@ public sealed class CoastTerrainTests : IDisposable
         var ford = L(CoastSynth.RiverX((CoastSynth.FordFromY + CoastSynth.FordToY) / 2), (CoastSynth.FordFromY + CoastSynth.FordToY) / 2);
         Assert.InRange(water.DepthAt(w, ford), 0.4f, (float)CoastSynth.FordDepth + 0.05f);
         // the valley's banks are dry above the water
-        var bank = L(CoastSynth.RiverX(-260) - CoastSynth.RiverHalfWidth - 10, -260);   // south of the channel (CE-13126)
+        var bank = L(CoastSynth.RiverX(-200) - CoastSynth.RiverHalfWidth - 10, -200);
         Assert.False(water.Contains(bank));
         Assert.True(w.GroundHeightAt(bank.X, bank.Y) > 0.5f);
     }

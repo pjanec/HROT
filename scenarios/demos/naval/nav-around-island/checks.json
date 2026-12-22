@@ -13,8 +13,8 @@
     "params": {
      "arrivalRadius": 10,
      "target": [
-      310,
-      785,
+      725,
+      770,
       0
      ]
     }
@@ -23,12 +23,12 @@
  ],
  "expect": [
   {
-   "name": "(F1) the speedboat reaches the lagoon's east side (310, 785) within 12 m",
+   "name": "(F1) the speedboat reaches the lagoon's east side (725, 770) within 12 m",
    "on": "near",
    "who": "Blue Speedboat",
    "point": [
-    310,
-    785
+    725,
+    770
    ],
    "within": 12,
    "before": 115
@@ -66,13 +66,13 @@
    }
   },
   {
-   "name": "(R3) it never comes within 20 m of the island's centre (230, 785)",
+   "name": "(R3) it never comes within 20 m of the island's centre (650, 770)",
    "never": {
     "on": "near",
     "who": "Blue Speedboat",
     "point": [
-     230,
-     785
+     650,
+     770
     ],
     "within": 20
    }

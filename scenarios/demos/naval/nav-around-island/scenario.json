@@ -7,14 +7,14 @@
   "subsystemType": "Hrot.Scenario",
   "schemaVersion": "1.0",
   "terrainName": "coast",
-  "description": "What: On coast's lagoon, a speedboat lies west of the island (150, 785); the island (centre 230, 785, its waterline ~19 m out) stands on the straight line to the lagoon's east side (310, 785). At 2 s it is ordered there. Judge: (F1) it arrives within 12 m; (F2) its move reports Arrived; (R1) it never runs aground; (R3) it never comes within 20 m of the island's centre - it goes ROUND, never onto the island's bank. Fail: it steers straight and stops aground on the island, or never arrives. CE-13126 / CE-13129 / CE-13130 (DESIGN_Water_And_Boats §9g)."
+  "description": "What: On coast's lagoon, a speedboat lies west of the island (575, 770); the island (centre 650, 770, its waterline ~19 m out) stands on the straight line to the lagoon's east side (725, 770). At 2 s it is ordered there. Judge: (F1) it arrives within 12 m; (F2) its move reports Arrived; (R1) it never runs aground; (R3) it never comes within 20 m of the island's centre - it goes ROUND, never onto the island's bank. Fail: it steers straight and stops aground on the island, or never arrives. CE-13126 / CE-13129 / CE-13130 (DESIGN_Water_And_Boats §9g)."
  },
  "entities": {
   "c1312603-0000-4000-8000-000000000001": {
    "SimTransform": {
     "Position": [
-     150,
-     785,
+     575,
+     770,
      0
     ],
     "Rotation": [

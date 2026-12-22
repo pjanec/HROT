@@ -42,13 +42,13 @@
    }
   },
   {
-   "name": "(R2) it never leaves the spot (20 m from (150, 785))",
+   "name": "(R2) it never leaves the spot (20 m from (725, 770))",
    "never": {
     "on": "far",
     "who": "Blue Speedboat",
     "point": [
-     150,
-     785
+     725,
+     770
     ],
     "m": 20
    }

@@ -184,7 +184,7 @@ sequenceDiagram
 | **the progress** | the carve reports per row (the CE-5066 lesson: a load's import must move the count) |
 | **⚠ cost** | the importer's `Revision` moves ⇒ every imported terrain re-imports on its next use (Stechovice ~4 min, once) |
 | **the waves** (`WaterSurface`) | still level + `Σ aᵢ sin(kᵢ (dᵢ·p) − ωᵢ t + φᵢ)` — three trains (from + 180°, ±25°), periods `T`, `0.75 T`, `1.3 T`, amplitudes `0.6 / 0.25 / 0.15 × H/2`, deep-water `k = ω² / g`; only on `sea` and `lake`; damped to 0 in the last 3 m of depth (a wave dies on a beach); sea state 0 ⇒ the still level exactly |
-| **the boats' layer** (NV-8, as built) | `NavLayerMask.Naval` is baked from the WATER's SURFACE (`WaterTileTriangles`: a 2 m grid, each wet cell a quad at its body's level, kept where the depth ≥ `RecastNavmeshFactory.NavalDraughtM`, 1 m), never from the ground (which cuts the water out); the factory bakes it whenever the world has water. ONE draught class for now (patrol boats, landing craft) — a deeper hull checks `TerrainWater.DepthAt` itself, and beaching (NV-9) runs the last metres off the mesh; ⏭ more classes need more `NavLayerMask` bits (an IDL enum on the wire) |
+| **the boats' layer** (NV-8, as built) | `NavLayerMask.Naval` is baked from the WATER's SURFACE (`WaterTileTriangles`: a 2 m grid, each wet cell a quad at its body's level, kept where the depth ≥ `RecastNavmeshFactory.NavalDraughtM`, 1 m), never from the ground (which cuts the water out); the factory bakes it whenever the world has water. ONE draught class for now (patrol boats, landing craft) — a deeper hull checks `TerrainWater.DepthAt` itself, and beaching (NV-9) runs the last metres off the mesh; ⏭ more classes need more `NavLayerMask` bits (an IDL enum on the wire) | ⭐ **SUPERSEDED `2026-12-22` by §9g (CE-13128): two draught classes — `Naval` ≥ 1.5 m and `Ship` ≥ 4 m, eroded by half a beam (2.5 / 6 m), a 1.5 m step between bodies.**
 | **the sea from OSM** (NV-7, as built) | `CoastlineRules`: `natural=coastline` ways chained end to start (node ids), clipped to the area, each piece closed along the edge CLOCKWISE (OSM: the land on the LEFT ⇒ the sea on the right), closed coastline rings inside = islands cut out; the sea is a `sea` water body (level 0 m) like any other |
 
 ## 3b. The coastal test terrain `coast` — synthesized *(CE-13104, terrain, `2026-12-20`)*
@@ -587,7 +587,7 @@ graph TD
 for ships … (sea, rivers, lakes, all those connectable)"* · *"terrain lane can do it all … including testing scenarios"*. ⭐ The motion model is backend's code
 (§9b); terrain owns it for this work (a cross-lane edit, named in each commit).
 
-**INVENTORY** *(`2026-12-22`; ⚠ the graph was re-indexing — the `Naval*` / `Air*` motion classes are grep-only, `scripts/find.sh`-confirmed)*
+**INVENTORY** *(`2026-12-22`; ⚠ the re-indexed graph still holds no `NavalMotion*` / `TerrainWater` / `WaterSurface` class — those rows are grep-only; coverage could not be checked: `check_index_coverage` is not in the CLI)*
 
 | query | found |
 |---|---|
@@ -685,6 +685,25 @@ west of the island to east of it — F arrives · R never inside the island) · 
 FailedUnreachable · R it never moves 20 m) · `nav-ship-too-deep` (the LCM reaches the lagoon; ⏳ a ship refused at the channel waits for CE-13116 — no deep hull
 exists, and a draught is TKB data a scenario cannot raise) · `nav-beach` (an LCM 300 m out runs onto the beach — F Beached (`Unloading`) · R its bow
 never more than 3 m up the beach · then a pull-back afloat).
+
+### 9g.1 AS BUILT *(terrain, `2026-12-22`)* — what the build changed, and what it measured
+
+| design said | built | why (measured) |
+|---|---|---|
+| NB-8 the lagoon WEST of the river | ⭐ **EAST of it** (input centre −350, −230, 100 × 40 m; the channel leaves the river's EAST bank) | ⛔ west of it the lagoon lay behind the landing beach (x −700): the landing scenarios' men walk to (300, 735–740) — inside it — and a beach order's nearest water was the lagoon behind the sand, not the sea |
+| — | ⭐ **CE-13127: the carve measures depth to the LAND** — one mask of every water body; a post of another body counts as water for the shore distance and the 1 : 1 edge limit (importer revision 10) | 📐 each body's depth ran to its OWN edge: a bar at every seam — 0.7 m between a 2.5 m channel and a 3 m river, 1.3 m at the river's mouth; no boat path left the sea |
+| — | ⭐ **the coast's ESTUARY**: the river's channel runs on 3 m deep through the beach (`CoastSynth.EstuaryDepth`) | 📐 the 1 : 40 beach left 0.4 m in front of the mouth. ⚠ An OSM coast has the same shape: a river mouth on a gentle beach is shallow (no bathymetry) — not modelled |
+| NB-3 two classes | ✅ as designed — **`NavalClasses`** (the one table the bake and the planner read); `NavLayerMask.Ship = 16` (a wire enum value — the IDL regenerates) | — |
+| — | ⭐ **NB-9: a 1.5 m step between bodies** (`NavalClasses.BodyStepM`, both boat layers) | 📐 Štěchovice: each reach is flat at ITS level — the Vltava steps 0.78 m and 1.08 m at its seams; the old 0.05 m step split the layer at every seam. A dam (metres) still blocks |
+| NB-1 `RoutePlanner` once per order | ✅ — `NavalPlanner` (`Motion/NavalMotion.cs`); ⭐ **legs CHAINED** (up to 8) | 📐 the navmesh corridor is capped at 256 polygons (`DotRecastNavmeshProvider.cs:204`): Štěchovice's river → reservoir came back 543 m short. ⚠ The ground vehicles' routes hit the same cap (the `nav.PlanPath.truncatedAtMaxPath` counter) — not changed here |
+| NB-1 "the nearest water" | ⭐ **`NavalPlanner.Nearest` widens in steps** (3, 6, 12 … m, the first hit) | one wide `ProjectNear` is not the nearest when water lies on two sides of the point |
+| NB-5 corners `R = clamp(1.5 × length, 10, 40)` | ⭐ **R = 1.2 × the hull's TIGHTEST circle** (`FullRudderMps / ω`; the Swift ~11 m); the bend speed down to `FullRudderMps`; the carrot `max(4 m, min(0.75 L, 1 s))` | 📐 the Swift's 23 m fillet cut 9.5 m inside a 90° turn into the channel: its centre ran aground in the inside corner (depth 1.25 = its draught). Now it slows to 2 m/s, swings wide and turns in |
+| — | ⭐ **slow while far off course** (> 60° ⇒ `≤ 1.5 × FullRudderMps`) | a hard turn is a slow one — after backing off a beach, the bow first swings to the course |
+| NB-7 `BeachReachM` 60 m | ⭐ **150 m** | the 1 : 40 beach: the small craft's layer ends ~65 m out — a run-in of 100 m is normal for a landing craft |
+| NB-7 refloat "until on the layer" | ⭐ **astern 1.5 hull lengths with the bow afloat** (`AirFollower.HoldLeft` counts the metres) | 📐 backed off only until afloat, the LCM set off still facing the shore and its bow met it again |
+| NB-2 `AirPath` + `AirFollower` | ✅ — `AirPath.Goal` (the order's point: a re-sent move keeps the path), `AirStage.Beached` / `Refloating` appended; `AirRoute.Compile` takes an optional navmesh + layer (corners shifted out where the water has room; flyers unchanged) | — |
+
+**Known limits** *(filed in the report, not built)*: ① one flat level per water body — a river split into reaches steps; where a reach's polygon reaches up its valley past its level the seam is DRY (📐 Štěchovice x ≈ 2650: the upper Vltava is cut off) — a sloped river surface is a model change (bed, swimming, the IG); ② no ship type yet (CE-13116) — the Ship layer is baked and railed, no hull plans on it; ③ a boat's path is not compiled on a paused frame for the map (the air domain's `AirRouteCompileSystem` does) — it appears when time runs; ④ `coast`'s `preview.jpg` predates the lagoon.
 
 ## 9. Stages and tasks
 

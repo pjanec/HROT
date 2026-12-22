@@ -63,7 +63,7 @@ namespace Fdp.Toolkit.Motion
         /// <summary>⭐ CE-13107 (§9g NB-7) — a beach order's last leg is run at this speed (m/s) until the bow meets the bed; a beached hull backs off at it.</summary>
         public const float BeachSpeedMps = 1.5f;
         /// <summary>⭐ CE-13107 — a point ashore at most this far (m) from the boat's layer is a BEACH order (the run-in leaves the layer for it); farther, unreachable.</summary>
-        public const float BeachReachM = 60f;
+        public const float BeachReachM = 150f;   // a run-in from the layer's edge up a gentle beach (1 : 40: the small craft's layer ends ~65 m out)
 
         private static readonly HullParamsDto Defaults = new();
 
@@ -201,7 +201,8 @@ namespace Fdp.Toolkit.Motion
             }
 
             // ③ steer at the carrot; the speed the bends ahead allow
-            float look = MathF.Max(0.75f * length, MathF.Abs(speed) * 1f);
+            // the carrot: one second ahead, at least 4 m, never longer than three-quarters of the hull — short in a bend, so it does not cut inside the arc
+            float look = MathF.Max(4f, MathF.Min(0.75f * length, MathF.Abs(speed) * 1f));
             var carrot = AirRoute.Sample(path, fol.Progress + look).Point;
             float course = MathF.Atan2(carrot.Y - at.Y, carrot.X - at.X);
             float off = MathF.Abs(MathF.IEEERemainder(course - yaw, 2f * MathF.PI));
@@ -211,7 +212,7 @@ namespace Fdp.Toolkit.Motion
             float brakeDist = speed * speed / (2f * accel) + length;
             float kappa = AirRoute.MaxCurvature(path, fol.Progress, fol.Progress + brakeDist);
             float omega = MathF.Max(1f, p.TurnRateDeg) * MathF.PI / 180f;
-            float bend = kappa > 1e-4f ? MathF.Max(FullRudderMps * 1.5f, omega / kappa) : top;
+            float bend = kappa > 1e-4f ? MathF.Max(FullRudderMps, omega / kappa) : top;   // down to the rudder's bite: the tightest circle it turns
             float want = onBeachLeg ? BeachSpeedMps
                 : MathF.Min(MathF.Min(top, bend), MathF.Sqrt(2f * accel * MathF.Max(0f, remaining - arrive * 0.5f)));
             if (beach && !onBeachLeg) want = MathF.Min(want, MathF.Sqrt(BeachSpeedMps * BeachSpeedMps + 2f * accel * MathF.Max(0f, beachFrom - length - fol.Progress)));
@@ -436,7 +437,7 @@ namespace Fdp.Toolkit.Motion
             var frame = new MotionFrame(repo, e, ref repo.GetComponentRW<SimTransform>(e), ref repo.GetComponentRW<SimVelocity>(e)) { Water = world };
             NavalMotionModel.Read(frame, out var p, out float length, out _);
             uint layer = (uint)NavalClasses.LayerFor(p.DraughtM);
-            var path = Plan(world, navmesh, planner, scratch, wps, at, goal, layer, length) ?? new AirPath();
+            var path = Plan(world, navmesh, planner, scratch, wps, at, goal, layer, length, p.TurnRateDeg) ?? new AirPath();
             if (!table) repo.RegisterManagedComponent<AirPath>();
             repo.SetManagedComponent(e, path with { IntentId = intent.IntentId, Goal = goal });
             if (!registered) repo.RegisterComponent<AirFollower>();
@@ -444,9 +445,23 @@ namespace Fdp.Toolkit.Motion
             repo.SetComponent(e, was.Stage == AirStage.Beached ? AirFollower.Start with { Stage = AirStage.Refloating } : AirFollower.Start);
         }
 
+        /// <summary>
+        /// The nearest point of <paramref name="layer"/> to <paramref name="p"/> within <paramref name="reach"/> (m): the search WIDENS in steps (3, 6, 12 … m) and
+        /// takes the first hit. ⛔ One wide search is unreliable: 📐 a 150 m box over the coast's tiled sea returned a point in the river ~190 m away (the
+        /// nearest-polygon query weighs a bounded list of the polygons in the box), so a landing craft ordered up a beach went up the river.
+        /// </summary>
+        internal static bool Nearest(INavmeshProvider navmesh, Vector3 p, float reach, uint layer, out Vector3 at)
+        {
+            for (float r = 3f; ; r = MathF.Min(reach, r * 2f))
+            {
+                if (navmesh.ProjectNear(p, r, out at, layer) && Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(p.X, p.Y)) <= r * 1.5f) return true;
+                if (r >= reach) return false;
+            }
+        }
+
         /// <summary>The path from <paramref name="at"/> to <paramref name="goal"/> on <paramref name="layer"/>, or null when no water reaches it.</summary>
         internal static AirPath? Plan(TerrainWorld world, INavmeshProvider navmesh, RoutePlanner planner, List<Vector3> pts, List<NavRouteWaypoint> wps,
-                                      Vector3 at, Vector3 goal, uint layer, float length)
+                                      Vector3 at, Vector3 goal, uint layer, float length, float turnRateDeg)
         {
             var water = TerrainWater.Of(world);
             Vector3 OnWater(Vector3 v, float fallbackZ)
@@ -457,14 +472,10 @@ namespace Fdp.Toolkit.Motion
             var from = OnWater(at, at.Z);
             var to = OnWater(goal, from.Z);
             // the start: on the layer, or (a beached hull, a hull in the shallows) the nearest water of its class
-            if (!navmesh.ProjectNear(from, 3f, out var start, layer) && !navmesh.ProjectNear(from, NavalMotionModel.BeachReachM, out start, layer)) return null;
+            if (!Nearest(navmesh, from, NavalMotionModel.BeachReachM, layer, out var start)) return null;
             // the end: on the layer — or ashore / in the shallows near it (a BEACH order) — or nowhere (unreachable)
-            bool beach = false;
-            if (!navmesh.ProjectNear(to, 3f, out var end, layer))
-            {
-                if (!navmesh.ProjectNear(to, NavalMotionModel.BeachReachM, out end, layer)) return null;
-                beach = true;
-            }
+            if (!Nearest(navmesh, to, NavalMotionModel.BeachReachM, layer, out var end)) return null;
+            bool beach = Vector2.Distance(new Vector2(end.X, end.Y), new Vector2(to.X, to.Y)) > 3f;
             pts.Clear();
             pts.Add(at);
             var cur = start;
@@ -489,7 +500,10 @@ namespace Fdp.Toolkit.Motion
                 bool beachStart = beach && k == pts.Count - 2;   // the last water point: the beach leg begins here (a stop that is not the end)
                 wps.Add(new NavRouteWaypoint(pts[k], 0f, beachStart ? RouteWaypointKind.Ground : RouteWaypointKind.Pass, 0f, RouteHold.None, 0f, 0));
             }
-            float radius = Math.Clamp(1.5f * length, 8f, 30f);
+            // the corners rounded to the hull's TIGHTEST circle (the rudder bites fully from FullRudderMps: R = v / ω there), with a fifth to spare — ⛔ not
+            //   1.5 hull lengths: 📐 the Swift's 23 m fillet cut 9.5 m inside a river's 90° turn into a channel and its centre went aground in the corner
+            float omega = MathF.Max(1f, turnRateDeg) * MathF.PI / 180f;
+            float radius = Math.Clamp(1.2f * NavalMotionModel.FullRudderMps / omega, 4f, 40f);
             return AirRoute.Compile(at, wps, loop: false, turnRadius: radius, hoverAgl: 0f, ground: null, navmesh: navmesh, layerMask: layer);
         }
     }

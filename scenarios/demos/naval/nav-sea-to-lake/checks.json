@@ -1,5 +1,5 @@
 {
- "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - boats find their way (DESIGN_Water_And_Boats \u00a79g, CE-13126). Realism rows strict: a boat never runs aground on its own path.",
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - boats find their way (DESIGN_Water_And_Boats §9g, CE-13126). Realism rows strict: a boat never runs aground on its own path.",
  "runFor": 240,
  "golden": false,
  "do": [
@@ -12,17 +12,24 @@
     "behavior": "MoveToLocation",
     "params": {
      "arrivalRadius": 10,
-     "target": [150, 785, 0]
+     "target": [
+      725,
+      770,
+      0
+     ]
     }
    }
   }
  ],
  "expect": [
   {
-   "name": "(F1) the speedboat reaches the lagoon's west end (150, 785) within 15 m",
+   "name": "(F1) the speedboat reaches the lagoon's east end (725, 770) within 15 m",
    "on": "near",
    "who": "Blue Speedboat",
-   "point": [150, 785],
+   "point": [
+    725,
+    770
+   ],
    "within": 15,
    "before": 235
   },
@@ -52,7 +59,10 @@
     "who": "Blue Speedboat",
     "path": "NavigationStatus.Result",
     "op": "in",
-    "value": ["FailedBlocked", "FailedUnreachable"]
+    "value": [
+     "FailedBlocked",
+     "FailedUnreachable"
+    ]
    }
   }
  ]

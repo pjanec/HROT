@@ -13,8 +13,8 @@
     "params": {
      "arrivalRadius": 10,
      "target": [
-      400,
-      785,
+      533,
+      770,
       0
      ]
     }
@@ -23,12 +23,12 @@
  ],
  "expect": [
   {
-   "name": "(F1) the Swift reaches the channel's middle (400, 785) within 15 m",
+   "name": "(F1) the Swift reaches the channel's middle (533, 770) within 15 m",
    "on": "near",
    "who": "Blue Swift",
    "point": [
-    400,
-    785
+    533,
+    770
    ],
    "within": 15,
    "before": 175

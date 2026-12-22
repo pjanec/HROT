@@ -5,12 +5,10 @@
     <edge id="e1-r" from="n2" to="n1" type="highway.tertiary"/>
     <edge id="e2" from="n2" to="n3" type="highway.tertiary"/>
     <edge id="e2-r" from="n3" to="n2" type="highway.tertiary"/>
-    <edge id="e3" from="n3" to="n4" type="highway.tertiary"/>
-    <edge id="e3-r" from="n4" to="n3" type="highway.tertiary"/>
-    <edge id="e4" from="n1" to="n5" type="highway.unclassified"/>
-    <edge id="e4-r" from="n5" to="n1" type="highway.unclassified"/>
+    <edge id="e3" from="n1" to="n4" type="highway.unclassified"/>
+    <edge id="e3-r" from="n4" to="n1" type="highway.unclassified"/>
+    <edge id="e4" from="n5" to="n6" type="highway.unclassified"/>
+    <edge id="e4-r" from="n6" to="n5" type="highway.unclassified"/>
     <edge id="e5" from="n6" to="n7" type="highway.unclassified"/>
     <edge id="e5-r" from="n7" to="n6" type="highway.unclassified"/>
-    <edge id="e6" from="n7" to="n8" type="highway.unclassified"/>
-    <edge id="e6-r" from="n8" to="n7" type="highway.unclassified"/>
 </edges>
