@@ -285,7 +285,7 @@ namespace Fdp.Toolkit.Terrain
             if (height <= 0f) throw new ArgumentException($"Terrain world {where}: height must be positive.");
 
             var openings = new List<TerrainOpening>();
-            var doorIds = new List<(int Index, string Id, TerrainDoorState State)>();
+            var doorIds = new List<(int Index, string Id, TerrainDoorState State, int Vehicle)>();
             if (openingsJson != null)
                 for (int i = 0; i < openingsJson.Count; i++)
                 {
@@ -313,6 +313,13 @@ namespace Fdp.Toolkit.Terrain
                     if (doorId != null && kind != TerrainOpeningKind.Door)
                         throw new ArgumentException($"Terrain world {ow}: only a door may carry a doorId.");
                     var state = ParseDoorState((string?)o["initial"], ow);
+                    // ⭐ CE-3757 — "opening": id makes this door the carrying vehicle's opening of that id
+                    int vehicleOpening = -1;
+                    if (o["opening"] is JsonNode on)
+                    {
+                        vehicleOpening = on.GetValue<int>();
+                        if (doorId == null || vehicleOpening < 0 || vehicleOpening > 254) throw new ArgumentException($"Terrain world {ow}: 'opening' (0..254) belongs to a door with a doorId.");
+                    }
                     if (doorId != null && doorOverrides != null && doorOverrides.TryGetValue(doorId, out var over)) state = over;
                     string? key = doorId == null ? null : DoorKey(terrainName, label, doorId);
                     bool glazed = o["glazed"] is JsonNode gn ? gn.GetValue<bool>() : kind == TerrainOpeningKind.Window;   // ⭐ CE-5032 GW-1 — a window has glass unless it says not
@@ -321,7 +328,7 @@ namespace Fdp.Toolkit.Terrain
                     {
                         Kind = kind, At = atAlong, Width = width, SillZ = floor + sill, HeadZ = floor + head, DoorKey = key, Glazed = glazed,
                     });
-                    if (doorId != null) doorIds.Add((openings.Count - 1, doorId, state));
+                    if (doorId != null) doorIds.Add((openings.Count - 1, doorId, state, vehicleOpening));
                 }
 
             openings.Sort((x, y) => x.At.CompareTo(y.At));
@@ -340,7 +347,7 @@ namespace Fdp.Toolkit.Terrain
 
             var dirAB = (b - a) / length;
             Vector2 P(float along) => a + dirAB * along;
-            foreach (var (idx, id, state) in doorIds)
+            foreach (var (idx, id, state, vehicleOpening) in doorIds)
             {
                 var op = openings.FindIndex(x => x.DoorKey == DoorKey(terrainName, label, id));
                 var o = openings[op];
@@ -349,7 +356,7 @@ namespace Fdp.Toolkit.Terrain
                 sink.Doors.Add(new TerrainDoorDef
                 {
                     Key = o.DoorKey!, Panel = panelIndex, Opening = op, Initial = state,
-                    Center = P(o.At + o.Width / 2f), SillZ = o.SillZ,
+                    Center = P(o.At + o.Width / 2f), SillZ = o.SillZ, VehicleOpening = vehicleOpening,
                 });
             }
         }

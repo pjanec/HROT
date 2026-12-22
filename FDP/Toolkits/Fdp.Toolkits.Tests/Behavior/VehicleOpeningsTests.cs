@@ -314,5 +314,129 @@ namespace Fdp.Toolkit.Behavior.Tests
             Assert.InRange(at.X, 99.9f, 100.1f);
             Assert.InRange(at.Y, 60.6f, 60.9f);   // 7.54 + 2.6·sin 95° + 0.6 ahead of the bow, turned north
         }
+
+        // ── ⭐⭐ CE-3757 — a layout vehicle's doors ARE its openings ─────────────────────────────────
+
+        private const long Bus = 304;
+
+        /// <summary>A bus at the origin (front door on its right at x 4.85, the middle one at x 0) carrying <c>bus-saloon</c>, on a flat world.</summary>
+        private (Entity Bus, Fdp.Toolkit.Terrain.TerrainWorld Terrain) CityBus()
+        {
+            _w.RegisterComponent<Fdp.Toolkit.Terrain.FramedBuilding>(); _w.RegisterComponent<Fdp.Toolkit.Terrain.Aboard>();
+            _w.RegisterComponent<SimTransform>(); _w.RegisterComponent<SimVelocity>(); _w.RegisterComponent<NetworkIdentity>();
+            _w.RegisterComponent<Fdp.Toolkit.Combat.Components.Health>(); _w.RegisterComponent<Hrot.MuscleCharacter.Animation.Components.StanceIntent>();
+            _w.RegisterComponent<IsEmbarkedTag>(); _w.RegisterComponent<Fdp.Toolkit.Terrain.DoorState>(); _w.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainObjectKey>();
+            var folder = System.IO.Path.Combine(Fdp.Toolkit.Orchestration.ContentLayout.TerrainAssets(Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!), "bt-range");
+            var terrain = Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("""{"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[-500,-500,500,500],"groundZ":0},"features":[]}""",
+                "c3757", Fdp.Toolkit.Terrain.TerrainAssets.ForFolder(folder));
+            _w.SetSingletonManaged(terrain);
+            var bus = new TkbTemplate("Bus", Bus) { DisType = new DISEntityType { Kind = 1, Domain = 1, Category = 82 } };
+            bus.AddDescriptor(new VehicleOpeningsDto
+            {
+                Openings = new List<OpeningDto>
+                {
+                    new() { Id = 0, Kind = OpeningKind.Door, Roles = new() { SeatRole.Driver, SeatRole.Passenger }, OpenSeconds = 1.5f },
+                    new() { Id = 1, Kind = OpeningKind.Door, Roles = new() { SeatRole.Passenger }, OpenSeconds = 1.5f },
+                },
+            });
+            _w.GetSingletonManaged<ITkbDatabase>()!.Register(bus);
+            var v = Vehicle(Bus, SeatRole.Driver, SeatRole.Passenger);
+            _w.AddComponent(v, new NetworkIdentity { Value = 3757 });
+            _w.AddComponent(v, new Fdp.Toolkit.Terrain.FramedBuilding { Template = new FixedString32("bus-saloon") });
+            _w.AddComponent(v, new SimTransform { Position = System.Numerics.Vector3.Zero, Rotation = System.Numerics.Quaternion.Identity });
+            _w.AddComponent(v, new SimVelocity());
+            return (v, terrain);
+        }
+
+        private Entity OnFoot(float x, float y)
+        {
+            var m = _w.CreateEntity();
+            _w.AddComponent(m, new SimTransform { Position = new System.Numerics.Vector3(x, y, 0f), Rotation = System.Numerics.Quaternion.Identity });
+            _w.AddComponent(m, new Fdp.Toolkit.Combat.Components.Health { Current = 100f, Max = 100f });
+            _w.AddComponent(m, new Hrot.MuscleCharacter.Animation.Components.StanceIntent());
+            return m;
+        }
+
+        private void Move(Entity e, float x, float y) { _w.Tick(); _w.SetComponent(e, new SimTransform { Position = new System.Numerics.Vector3(x, y, 0f), Rotation = System.Numerics.Quaternion.Identity }); }
+
+        private void AskDoor(Entity v, Entity man, int id, OpeningVerb verb = OpeningVerb.Lower)
+        {
+            _w.Bus.Publish(new OpeningRequestEvent { Vehicle = v, Man = man, Verb = verb, DoorPlus1 = (byte)(id + 1) });
+            _w.Bus.SwapBuffers();
+        }
+
+        /// <summary>A line at chest height through the front doorway, from the kerb into the saloon.</summary>
+        private bool FrontDoorwayBlocked(Fdp.Toolkit.Terrain.TerrainWorld t)
+        {
+            _w.Tick();
+            return t.SegmentBlocked(new System.Numerics.Vector3(4.85f, -3f, 1.2f), new System.Numerics.Vector3(4.85f, 0f, 1.2f), Fdp.Toolkit.Terrain.DoorStates.Of(_w, t));
+        }
+
+        /// <summary>
+        /// ⭐ §11e C — a closed bus door blocks; asked open it is a gap once it has turned; the door has NO door entity; a man by the doorway keeps it open past the
+        /// hold, and it shuts once he has gone. 🔴 Red-proof: <c>InDoorway</c> answering false ⇒ it shuts on him ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE3757_ABusDoor_IsItsOpening_ClosedBlocks_OpenIsAGap_AndItNeverShutsOnAManInIt()
+        {
+            var (v, t) = CityBus();
+            _w.RegisterManagedEvent<Fdp.Toolkit.NetworkSpawning.Events.EntityCreationRequest>();
+            var man = OnFoot(4.85f, -2.2f);                                            // beside the hull, 1 m out
+            Step();                                                                     // first sight
+            var doorSpawn = new Fdp.Toolkit.Terrain.FrameDoorSpawnSystem();
+            doorSpawn.Execute(_w, 0.1f);
+            Assert.Equal(0, doorSpawn.Requested);                                       // both doors are openings: no door entity
+            Assert.True(FrontDoorwayBlocked(t));
+
+            AskDoor(v, man, 0); Step();
+            Assert.Equal(OpeningState.Opening, Slot(v, 0).State);
+            Assert.False(Slot(v, 0).CrewExposed);                                       // not pinned: it closes by itself
+            Assert.Equal(OpeningState.Closed, Slot(v, 1).State);
+            Assert.True(FrontDoorwayBlocked(t));                                        // still turning
+            Step(); Step(); Step();                                                     // 1.5 s
+            Assert.False(FrontDoorwayBlocked(t));
+
+            Move(man, 4.85f, -1.4f);                                                    // in the doorway
+            for (int i = 0; i < 20; i++) Step();
+            Assert.Equal(OpeningState.Opening, Slot(v, 0).State);
+            AskDoor(v, man, 0, OpeningVerb.Raise); Step();                              // nor on request
+            Assert.Equal(OpeningState.Opening, Slot(v, 0).State);
+
+            Move(man, 20f, 20f);
+            for (int i = 0; i < 10; i++) Step();
+            Assert.Equal(OpeningState.Closing, Slot(v, 0).State);
+            for (int i = 0; i < 4; i++) Step();
+            Assert.True(FrontDoorwayBlocked(t));
+        }
+
+        /// <summary>
+        /// ⭐ §11e C — who may ask for a bus door: a man within 3 m of the hull, one standing Aboard or a seated one; not a man further off, not a non-seated man's
+        /// by-his-seat request; and no door opens while the bus moves. 🔴 Red-proof: the speed test dropped ⇒ the moving bus opens ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE3757_ABusDoorRequest_FromTheKerbOrAboard_NotFromFar_AndNotWhileItDrives()
+        {
+            var (v, _) = CityBus();
+            var far = OnFoot(4.85f, -9f);
+            var near = OnFoot(4.85f, -3.9f);                                            // 2.7 m from the side
+            var aboard = OnFoot(0f, 0f);
+            _w.AddComponent(aboard, new Fdp.Toolkit.Terrain.Aboard { Frame = new Fdp.Toolkit.Replication.EntityRef(3757) });
+            Step();
+            AskDoor(v, far, 0); Step();
+            _w.Bus.Publish(new OpeningRequestEvent { Vehicle = v, Man = near, Verb = OpeningVerb.Lower }); _w.Bus.SwapBuffers(); Step();   // by his seat: he has none
+            Assert.Equal(0L, _sys.Requests);
+
+            _w.GetComponentRW<SimVelocity>(v).Linear = new System.Numerics.Vector3(2f, 0f, 0f);
+            AskDoor(v, near, 0); Step();
+            AskDoor(v, aboard, 1); Step();
+            Assert.Equal(OpeningState.Closed, Slot(v, 0).State);
+            Assert.Equal(OpeningState.Closed, Slot(v, 1).State);
+
+            _w.GetComponentRW<SimVelocity>(v).Linear = default;
+            AskDoor(v, near, 0); Step();
+            AskDoor(v, aboard, 1); Step();
+            Assert.Equal(OpeningState.Opening, Slot(v, 0).State);
+            Assert.Equal(OpeningState.Opening, Slot(v, 1).State);
+        }
     }
 }

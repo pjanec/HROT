@@ -66,5 +66,16 @@ namespace Hrot.Core.Tests
                 for (int k = i + 1; k < seats.Count; k++)
                     Assert.True(Vector2.Distance(new(seats[i].X, seats[i].Y), new(seats[k].X, seats[k].Y)) >= 0.7f, $"seats {i} and {k} overlap");
         }
+
+        /// <summary>⭐ <c>CE-3757</c> — the bus's two doors are openings 0 (front, driver and passengers) and 1 (middle), and the template's doors name them.</summary>
+        [Fact]
+        public void CE3757_TheBusDoors_AreItsOpenings_NamedByTheTemplate()
+        {
+            var bus = Type(HrotEnvironment.CreateTkb(), TkbEntityTypes.Urban_TrafficBus);
+            var openings = Fdp.Toolkit.Behavior.VehicleOpeningsCatalog.Of(bus);
+            Assert.Equal(new byte[] { 0, 1 }, openings.Select(o => o.Id).ToArray());
+            var doors = FramePieces.Of(Assets(), "bus-saloon").Local.Doors.OrderByDescending(d => d.Center.X).Select(d => d.VehicleOpening).ToArray();
+            Assert.Equal(new[] { 0, 1 }, doors);
+        }
     }
 }

@@ -226,6 +226,8 @@ namespace Hrot.NED.Messages
     public partial struct OpeningRequestInteractionPayload
     {
         public byte Verb;
+        /// <summary>⭐ CE-3757 — 0 = the openings serving the man's seat; else the opening's id + 1.</summary>
+        public byte DoorPlus1;
     }
 
     /// <summary>⭐ CE-4670 (VA-3) — the <see cref="EInteractionKind.LightsRequest"/> case: the discipline switched to — 0 Normal · 1 Convoy · 2 Blackout · 3 Off

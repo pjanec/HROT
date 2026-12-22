@@ -835,13 +835,14 @@ namespace Hrot.SimHost.Tests
             brain.AddComponent(brainsTank, new NetworkAuthority(primaryOwnerId: 2, localNodeId: 1));
 
             var writer = new CapturingWriter<EntityInteractionRequest>();
-            Assert.True(Fdp.Toolkit.Behavior.VehicleRequests.HeadOut(brain, brainsTank, brainsCdr, @out: true));
+            brain.Bus.Publish(new Fdp.Toolkit.Behavior.OpeningRequestEvent { Vehicle = brainsTank, Man = brainsCdr, Verb = Fdp.Toolkit.Behavior.OpeningVerb.HeadOut, DoorPlus1 = 2 });   // ⭐ CE-3757 — a named opening
             Assert.True(Fdp.Toolkit.Behavior.VehicleRequests.SwitchLights(brain, brainsTank, Fdp.Toolkit.Behavior.Components.LightDiscipline.Convoy, brainsCdr));
             brain.Bus.SwapBuffers();
             new InteractionEgressTranslator(writer, brainMap).ScanAndPublish(brain);
             Assert.Equal(2, writer.Written.Count);
             var head = Assert.Single(writer.Written, w => w.Payload.Kind == EInteractionKind.OpeningRequest);
             Assert.Equal((840L, 841L, (byte)Fdp.Toolkit.Behavior.OpeningVerb.HeadOut), (head.TargetId, head.ActorId, head.Payload.OpeningRequest.Verb));
+            Assert.Equal((byte)2, head.Payload.OpeningRequest.DoorPlus1);
             var lights = Assert.Single(writer.Written, w => w.Payload.Kind == EInteractionKind.LightsRequest);
             Assert.Equal((840L, (byte)Fdp.Toolkit.Behavior.Components.LightDiscipline.Convoy), (lights.TargetId, lights.Payload.LightsRequest.Discipline));
             using (var cmd = new EntityCommandBuffer())
@@ -854,6 +855,7 @@ namespace Hrot.SimHost.Tests
             owner.Bus.SwapBuffers();
             var h = Assert.Single(owner.Bus.Read<Fdp.Toolkit.Behavior.OpeningRequestEvent>().ToArray());
             Assert.Equal((ownersTank, ownersCdr, Fdp.Toolkit.Behavior.OpeningVerb.HeadOut, true), (h.Vehicle, h.Man, h.Verb, h.IsRemote));
+            Assert.Equal((byte)2, h.DoorPlus1);
             var l = Assert.Single(owner.Bus.Read<Fdp.Toolkit.Behavior.LightsRequestEvent>().ToArray());
             Assert.Equal((ownersTank, ownersCdr, Fdp.Toolkit.Behavior.Components.LightDiscipline.Convoy, true), (l.Vehicle, l.Actor, l.Discipline, l.IsRemote));
 

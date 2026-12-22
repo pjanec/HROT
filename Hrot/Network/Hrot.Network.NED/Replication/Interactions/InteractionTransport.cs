@@ -309,9 +309,9 @@ namespace Hrot.Map.Common.Replication.Interactions
             actor:       static (in Fdp.Toolkit.Behavior.OpeningRequestEvent e) => e.Man,
             isRemote:    static (in Fdp.Toolkit.Behavior.OpeningRequestEvent e) => e.IsRemote,
             ownsTarget:  static (repo, vehicle) => Fdp.Toolkit.Behavior.Embarkation.OwnsVehicle(repo, vehicle),
-            toPayload:   static (in Fdp.Toolkit.Behavior.OpeningRequestEvent e) => new InteractionPayload { OpeningRequest = new OpeningRequestInteractionPayload { Verb = (byte)e.Verb } },
+            toPayload:   static (in Fdp.Toolkit.Behavior.OpeningRequestEvent e) => new InteractionPayload { OpeningRequest = new OpeningRequestInteractionPayload { Verb = (byte)e.Verb, DoorPlus1 = e.DoorPlus1 } },
             fromPayload: static (Entity target, Entity actor, in InteractionPayload p)
-                => new Fdp.Toolkit.Behavior.OpeningRequestEvent { Vehicle = target, Man = actor, Verb = (Fdp.Toolkit.Behavior.OpeningVerb)p.OpeningRequest.Verb, IsRemote = true });
+                => new Fdp.Toolkit.Behavior.OpeningRequestEvent { Vehicle = target, Man = actor, Verb = (Fdp.Toolkit.Behavior.OpeningVerb)p.OpeningRequest.Verb, DoorPlus1 = p.OpeningRequest.DoorPlus1, IsRemote = true });
 
         /// <summary>⭐ CE-4670 (VA-3, §6b) — a station's light switch: to the vehicle's lights owner (<c>dtVehicleLights</c>), which sets the discipline and the
         /// mask by the rule.</summary>
