@@ -875,6 +875,18 @@ namespace Fdp.Toolkit.Terrain.Tests
         /// </summary>
         [Fact]
         public void CE3751_ABurstReachesTheEngine_OnlyWhereTheBulkheadDoesNotShieldIt()
+            => BurstOnTheLcm(armoured: false);
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3789</c> — A BURST INSIDE A VEHICLE MEETS NO OUTSIDE ARMOUR: the same grenade inside the landing craft's engine house, the craft now ARMOURED (10 mm all round —
+        /// the M67's fragments penetrate none of it from outside), still reaches the engine; the well burst is still shielded by the bulkhead. 🔴 Red-proof: the outside armour
+        /// applied to an inside burst ⇒ no engine damage.
+        /// </summary>
+        [Fact]
+        public void CE3789_ABurstInsideTheCraft_IsNotStoppedByItsOutsideArmour()
+            => BurstOnTheLcm(armoured: true);
+
+        private void BurstOnTheLcm(bool armoured)
         {
             float EngineDamageFrom(Vector3 burst)
             {
@@ -889,7 +901,9 @@ namespace Fdp.Toolkit.Terrain.Tests
                 db.Register(new Fdp.Interfaces.TkbTemplate("M67 grenade", 6105) { DisType = new DISEntityType { Kind = 2 } });
                 // ⚠ an unarmoured hull here: a burst INSIDE a vehicle still meets its OUTSIDE armour (CE-3789) — this rail isolates the split and the bulkhead
                 db.TryGetByType(126, out var lcmType);
-                lcmType!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.CombatPlatformDefDto { MaxHealth = 800f });
+                lcmType!.AddDescriptor(armoured
+                    ? new Fdp.Toolkit.Tkb.Domain.CombatPlatformDefDto { MaxHealth = 800f, ArmorFront = 10f, ArmorSide = 10f, ArmorRear = 10f, ArmorTop = 10f, ArmorBottom = 10f }
+                    : new Fdp.Toolkit.Tkb.Domain.CombatPlatformDefDto { MaxHealth = 800f });
                 Entity craft = Entity.Null;
                 foreach (var c in repo.Query().With<FramedBuilding>().Build()) craft = c;
                 repo.AddComponent(craft, new Fdp.Toolkit.Combat.Components.Health { Current = 100000f, Max = 100000f });
