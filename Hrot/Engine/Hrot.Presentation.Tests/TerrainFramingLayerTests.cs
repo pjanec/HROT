@@ -29,7 +29,7 @@ public sealed class TerrainFramingLayerTests
         var world = new EntityRepository();
         var camera = Camera();
         bool leave = false;
-        var layer = new TerrainFramingLayer(() => world, () => camera, () => leave, () => false);
+        var layer = new TerrainFramingLayer(() => world, () => camera, () => leave, () => false, null);
 
         layer.Update(0.016f);
         Assert.Equal(0, layer.Framings);                                     // no terrain yet: nothing moved
@@ -57,7 +57,7 @@ public sealed class TerrainFramingLayerTests
     {
         var world = Resident("cqb-village", 330, 232);
         var camera = Camera();
-        var layer = new TerrainFramingLayer(() => world, () => camera, () => false, () => false);
+        var layer = new TerrainFramingLayer(() => world, () => camera, () => false, () => false, null);
         layer.Update(0.016f);
         Assert.Equal(1, layer.Framings);
 
@@ -82,7 +82,7 @@ public sealed class TerrainFramingLayerTests
         var camera = Camera();
         var before = camera.GetCameraView()!.Value;
         bool leave = true;
-        var layer = new TerrainFramingLayer(() => world, () => camera, () => leave, () => false);
+        var layer = new TerrainFramingLayer(() => world, () => camera, () => leave, () => false, null);
         layer.Update(0.016f);
         Assert.Equal(0, layer.Framings);
         Assert.Equal(before.Target, camera.GetCameraView()!.Value.Target);
@@ -93,7 +93,7 @@ public sealed class TerrainFramingLayerTests
 
         bool switching = true;
         var world2 = Resident("other", 100, 100);
-        var layer2 = new TerrainFramingLayer(() => world2, () => camera, () => false, () => switching);
+        var layer2 = new TerrainFramingLayer(() => world2, () => camera, () => false, () => switching, null);
         layer2.Update(0.016f);
         Assert.Equal(0, layer2.Framings);                                     // mid-switch: wait ...
         switching = false;
@@ -107,7 +107,7 @@ public sealed class TerrainFramingLayerTests
         var world = new EntityRepository();
         world.SetSingletonManaged(new TerrainDefinition { ResolvedName = "roads-only" });   // no TerrainWorld at all
         var camera = Camera();
-        var layer = new TerrainFramingLayer(() => world, () => camera, () => false, () => false);
+        var layer = new TerrainFramingLayer(() => world, () => camera, () => false, () => false, null);
         layer.Update(0.016f);
         Assert.Equal(0, layer.Framings);
         Assert.Null(TerrainFramingLayer.BoundsOf(world));

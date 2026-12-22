@@ -104,6 +104,32 @@ public sealed class TheTaskPickerTests : IDisposable
     }
 
     /// <summary>
+    /// ⭐ <c>CE-6548</c> — NO unit of the catalogue gets an extra root folder: every offered task's folder is one of <see cref="TaskPicker.FolderOrder"/> (R-4184 Q-P4). The groups that
+    /// once rooted their own (Civilian, Engineers, Insurgent) were re-filed by CE-6555; this walks EVERY built-in type, not only the rifleman. ⚠ <c>Animals</c> / <c>Devices</c> /
+    /// <c>Objectives</c> stay by design (DESIGN_Mission_Plan_Editor §5.13, CE-6555): an animal or an objective marker is offered only its own brain.
+    /// 🔴 Red-proof: any curated behaviour's <c>Group</c> set to <c>Library/Civilian</c> ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE6548_NoUnitOfTheCatalogue_GetsAnExtraRootFolder()
+    {
+        var strays = new SortedSet<string>(StringComparer.Ordinal);
+        int units = 0;
+        foreach (var t in _tkb.GetAll().ToList())
+        {
+            foreach (var e in EntriesOf((long)t.TkbType))
+            {
+                var info = (TaskInfo)e.Tag!;
+                if (info.Hidden || string.IsNullOrEmpty(e.Category)) continue;
+                string root = e.Category!.Split('/')[0];
+                if (!TaskPicker.FolderOrder.Contains(root) && root is not ("Animals" or "Devices" or "Objectives")) strays.Add($"{root} ({e.Id})");
+            }
+            units++;
+        }
+        Assert.True(units > 50, $"walked {units} types");
+        Assert.True(strays.Count == 0, string.Join(" | ", strays));
+    }
+
+    /// <summary>
     /// ⭐⭐ <c>CE-6558</c> (docs/DESIGN_Orders_Params_Entity_Classes.md §14.7 D5) — developer mode OFF: the tests, samples and demos are not listed at all and the
     /// picker has no <i>Show tests and demos</i> tick; ON: the same tasks plus the tests behind the tick. 🔒 User, 2026-12-17: <i>"hide demos behind a
     /// developer-mode switch"</i>. 🔴 Red-proof: drop the <c>!dev</c> skip in <c>TaskPicker.Entries</c> ⇒ hidden entries listed with the mode off.

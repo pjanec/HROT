@@ -92,12 +92,17 @@ namespace Hrot.AI.Behaviors.Brains
         }
 
         /// <summary>
-        /// True when <paramref name="vehicle"/> stands on the ground: a ground vehicle always; an aircraft when its route holds it landed
+        /// True when <paramref name="vehicle"/> stands on the ground: a ground vehicle always; a boat only aground (⭐ CE-13115); an aircraft when its route holds it landed
         /// (<see cref="NavigationPhase.Landed"/> / <c>Unloading</c> / <c>Loading</c>), or — no landing phase — when it sits within
         /// <see cref="OnTheGroundMetres"/> of the terrain this node knows. ⛔ Otherwise it is flying, and nobody gets out.
         /// </summary>
         public static bool OnTheGround(EntityRepository world, Entity vehicle)
         {
+            // ⭐ CE-13115 (Water & Boats §10.9 A1, R-4428) — a BOAT stands on the ground only with its bow on the bed (Aground — ⭐ and the beached
+            //   state once CE-13107 adds it); afloat it is not: ⛔ "not flying ⇒ on the ground" let the SOP's under-fire dismount put a stopped
+            //   boat's squad out into deep water
+            if (Locomotions.DomainOf(Locomotions.Of(world, vehicle)) == MotionDomain.Naval)
+                return world.HasComponent<NavigationStatus>(vehicle) && world.GetComponentRO<NavigationStatus>(vehicle).Phase == NavigationPhase.Aground;
             if (!Locomotions.InAir(world, vehicle)) return true;
             if (world.HasComponent<NavigationStatus>(vehicle))
             {

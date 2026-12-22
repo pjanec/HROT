@@ -29,6 +29,10 @@ namespace Hrot.AI.Behaviors.Brains
         public byte DangerAreas;
         /// <summary>⭐ <c>CE-2161</c> — 1 = the danger-area sensor also asks for OPEN GROUND (CE-3081 A5), so D3 can choose Bound.</summary>
         public byte OpenGround;
+        /// <summary>⭐ <c>CE-13017</c> — &gt; 0: a lead that stops making progress within this distance of the objective has ARRIVED (the point
+        /// itself is not walkable from here — 📐 front-trench-exit: the defended point lies on a trench's floor, inside the V, which no plain move
+        /// enters), so the march ends instead of handing the lead on. ⛔ 0: the old rule — only <see cref="ArrivalRadius"/> arrives.</summary>
+        public float NearEnoughMetres;
     }
 
     /// <summary>
@@ -148,6 +152,13 @@ namespace Hrot.AI.Behaviors.Brains
 
             // A lead that makes no progress (not waiting, not there) hands the lead on.
             if (march.LeadHalted != 0 || march.LeadArrivedAt >= 0f || toGo < march.LeadBest - ProgressMetres) { march.LeadBest = MathF.Min(march.LeadBest, toGo); march.LeadProgressAt = t; }
+            else if (t - march.LeadProgressAt > LeadStuckSeconds && p.NearEnoughMetres > 0f && toGo <= p.NearEnoughMetres)
+            {
+                // ⭐ CE-13017 — stuck NEAR ENOUGH: he is there as far as the ground lets him. ⛔ Handing the lead on here is the CE-5051 ratchet in a
+                //   form its guard misses (this lead DID walk, to the lip): each new lead stood in a slot behind, the followers were re-slotted
+                //   behind him, and 📐 front-trench-exit's squad crept 100 m SOUTH of the trench it was to defend in 85 s.
+                march.LeadArrivedAt = t;
+            }
             else if (t - march.LeadProgressAt > LeadStuckSeconds)
             {
                 // ⭐ CE-5051 — a lead that never walked at all: its move found no way there. NoWayLeads such leads in a row ⇒ the objective is

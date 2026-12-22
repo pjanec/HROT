@@ -317,6 +317,11 @@ graph TD
 
 *Every reader is reached through the world the terrain is built into once. No per-frame system is added for buried buildings; they are static.*
 
+⭐ **CE-6568 step 1 `2026-12-22` (ui) — the refusal is SHOWN, and refuses only its own feature.** `BuriedRefusal.Of` (Fdp.Toolkits/Terrain) asks the parser's own earth-cover rule of one feature's
+expansion on the base's relief — never a copy; the Ground Details view shows it as a red line (rail `GroundFeatureDetailsViewTests.CE6568_*`), and `LiveOverlay` leaves that one feature unbaked
+(📐 before: one shallow buried feature failed the WHOLE live overlay's parse; rail `LiveOverlayBakeTests.CE6568_*`). ⚠ The scenario-save compile (`OverlayCompiler`) still throws, loudly. ⛔ Step 2 (a
+*Buried building* pick) not built.
+
 ## 6. The side dugout as the first use — a buried room, NOT a hole *(user, `2026-12-19`)*
 
 > 🔒 *"how will we solve the dugout on the side of the trench? Will it be a classical hole with the flat roof and the side opening as large as

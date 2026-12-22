@@ -12,6 +12,9 @@ namespace Fdp.Toolkit.Vis3D
         /// <summary>A line, its colour blended from <paramref name="ca"/> to <paramref name="cb"/>.</summary>
         void Line(Vector3 a, Vector3 b, Rgba32 ca, Rgba32 cb);
 
+        /// <summary>⭐ CE-6551 — a line drawn over the scene (<see cref="LineFlags.OnTop"/>): by default an ordinary line.</summary>
+        void LineOnTop(Vector3 a, Vector3 b, Rgba32 ca, Rgba32 cb) => Line(a, b, ca, cb);
+
         /// <summary>A filled triangle, visible from both sides.</summary>
         void Triangle(Vector3 a, Vector3 b, Vector3 c, Rgba32 colour);
 
@@ -110,7 +113,11 @@ namespace Fdp.Toolkit.Vis3D
                 int shapeIndex = (int)p.Shape < ShapeTicks.Length ? (int)p.Shape : 0;
                 switch (p.Shape)
                 {
-                    case DebugPrimitiveShape.Line: DrawLine(in t); break;
+                    case DebugPrimitiveShape.Line:
+                        _lineOnTop = (p.LineFlags & LineFlags.OnTop) != 0;
+                        DrawLine(in t);
+                        _lineOnTop = false;
+                        break;
                     case DebugPrimitiveShape.Arrow: DrawArrow(in t); break;
                     case DebugPrimitiveShape.Sphere: DrawSphere(in t); break;
                     case DebugPrimitiveShape.Box2D: DrawBox(in t); break;
@@ -414,9 +421,11 @@ namespace Fdp.Toolkit.Vis3D
             }
         }
 
+        private bool _lineOnTop;   // ⭐ CE-6551 — set while the primitive being drawn carries LineFlags.OnTop
+
         private void Seg(Vector3 a, Vector3 b, Rgba32 ca, Rgba32 cb)
         {
-            _sink.Line(a, b, ca, cb);
+            if (_lineOnTop) _sink.LineOnTop(a, b, ca, cb); else _sink.Line(a, b, ca, cb);
             LinesDrawn++;
         }
 

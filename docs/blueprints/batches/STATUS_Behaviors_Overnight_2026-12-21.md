@@ -210,3 +210,18 @@ within min(1.5 m, the post radius 4 m) (`OffPost`, CE-2588). ✅ Fixed: a bay's 
 | 22:30 | backend `8f43d649be` → CE-3770, CE-13090 | the RadioLinkSystem tick mode (the same fix as ours, taken theirs); launch platforms built — CE-13089's Defend moved to behaviors |
 | 10:40 | backend, ui, unreal-ig → `a21b4a7352` | nothing addressed to behaviors (terrain bridges, boat/bus kits, player climb reach); tracker CE-13072 conflict: kept the row with the real sha |
 | 11:40 | coordinator (ship to shore approved, R-4428), backend, ui, unreal-ig → `85de353834` | ⭐ NEW for behaviors: CE-13113 (the four §10.6 landing scenarios, FIRST) → CE-13109 (one carrier stock) → CE-13110 (squads stowed aboard) → CE-13111 (ShipToShore + BoatWave) → CE-13112 (AmphibiousAssault); CE-13115 (a squad under fire put out of a boat afloat — live bug). Queued after CE-13017 |
+| 12:40 | coordinator (small-boat raids R-4428/R-4429), backend, ui, unreal-ig → `af70542f4b` | ⭐ NEW: [HANDOFF Small_Boat_Raids](HANDOFF_Coordinator_To_Behaviors_Small_Boat_Raids.md) — items 1–4 now (scenarios CE-13125+13113, CE-13115, CE-13109, CE-13110); 5–11 wait on terrain / backend |
+| 13:40 | coordinator (airfields R-4430/R-4431), backend, ui, unreal-ig → `844c9cf5e5` | ⭐ NEW: [HANDOFF Airfields](HANDOFF_Coordinator_To_Behaviors_Airfields.md) — items 1–2 now (scenarios CE-13139, the runway claim CE-13140); 3–5 wait on terrain's EQS seam |
+
+## `2026-12-22` afternoon — CE-13017, CE-13115
+
+| item | state |
+|---|---|
+| CE-13017 (trench: crouch, leave together) | crouch half: `front-trench-move` 5/5 (the bounds). Leave half: 📐 measured the squad never got IN — the defend march's lead, sent to a point ON the trench floor, failed unreachable and never walked; hand-overs ratcheted the squad 100 m south. Built `1e46de7651` (a march lead stuck inside its area has arrived) + `dc08466f0e` (an ordered move with no way there climbs an earthwork edge once, at once — VT-4). Rails red-proved; 627/627. `front-trench-exit` re-run ⏳ |
+| `front-trench-exit` setup | Squad 2 holds fire (`ca52d061fd`) — since CE-13008 it opened fire and the exit became a firefight |
+| CE-2599 (filed) | a squad under unseen fire 20 m short of its trench moves AWAY from it — realism defect, not root-caused |
+| CE-13115 | ✅ `25824986a2` — a boat afloat is not on the ground; a squad under fire stays aboard |
+| CE-13017 (cont.) | `front-trench-exit` after the climb: 📐 in and out, but man by man via the trench's ends (row 4 red, row 3 at 147 s). Built `129c5ba584`: a squad's order (AdvanceTo) to a man in a fighting position climbs from the first try. Re-run ⏳ |
+| CE-13109 | ✅ `c1da87161b` — `DroneStock` 8 slots (appended; B6 extend, never rename); wire + translators; 55/55 |
+| found, for backend | ⚠ `Hrot.Network.NED.Tests.TheEntityKeyedSetIsExactlyTheProtocolsEntityKeyedRows` red: `EntityAboard` (backend's dtAboard 275) is missing from NED_DDS_Protocol's rows — pre-existing, not behaviors' |
+| CE-13017 (end of the afternoon) | `129c5ba584` in; `front-trench-exit` still (2) only — 📐 the men on the trench floor never get a planned route (re-issued every ~2 s, RouteHandle 0, climb mask or not). Recorded on the CE-13017 row; ⏭ next session item |

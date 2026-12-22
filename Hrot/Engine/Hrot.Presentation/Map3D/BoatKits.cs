@@ -80,8 +80,36 @@ public static class BoatKits
     /// <summary>⭐ The patrol craft's part names, in kit order (every part is a hull part: the kit is not articulated).</summary>
     public static readonly string[] PatrolCraftPartNames = NamesOf(PatrolNamed());
 
-    /// <summary>⭐ CE-3781 — the patrol craft (class <c>PatrolCraft</c>, the Swift boat and the CB90): see <see cref="PatrolNamed"/>. ⚠ Not articulated: the CB90's turret is not drawn turning yet.</summary>
+    /// <summary>⭐ CE-3781 — the patrol craft (class <c>PatrolCraft</c>, the Swift boat): see <see cref="PatrolNamed"/>. No turret (the CB90's is <see cref="CombatBoat"/>).</summary>
     public static readonly ShapeKit PatrolCraft = new(PartsOf(PatrolNamed()), default);
+
+    // ── ⭐ CE-6564 — the CB90: the patrol kit's frame (fractions of the box 15.8 × 4.4 × 5.2, z from the KEEL), a turret with twin barrels that turns. The TKB's
+    //   TurretDto (pivot (−0.99, −0.03, 1.51) from the water line = 2.41 m above the keel; trunnion +1.72, +0.54) places the turret part (KitFromTkb). ≤ 16 parts, named like the patrol craft's.
+    private static (string Name, KitPart Part)[] CombatBoatNamed()
+    {
+        var p = PatrolNamed();
+        KitPart Patrol(string name) { foreach (var x in p) if (x.Name == name) return x.Part; throw new System.InvalidOperationException(name); }
+        return new[]
+        {
+            ("Hull",        Patrol("Hull")), ("Bow", Patrol("Bow")), ("Transom", Patrol("Transom")),
+            ("PilotHouse",  ShapeKits.Box(0.18f, 0f, 0.42f, 0.20f, 0.62f, 0.29f, ColourRole.Body)),            // forward, its roof under the barrels
+            ("Windscreen",  ShapeKits.Box(0.282f, 0f, 0.47f, 0.015f, 0.56f, 0.09f, ColourRole.Glass)),
+            ("PilotRoof",   ShapeKits.Box(0.18f, 0f, 0.575f, 0.23f, 0.68f, 0.025f, ColourRole.Dark)),
+            ("TurretRing",  ShapeKits.Cyl(PartAxis.Z, -0.063f, 0f, 0.37f, 0.19f, 0f, 0.13f, ColourRole.Metal)),   // the barbette, deck to the turret
+            ("Turret",      ShapeKits.Box(-0.063f, 0f, 0.56f, 0.19f, 0.50f, 0.19f, ColourRole.Body, role: PartRole.Turret)),
+            ("BarrelLeft",  ShapeKits.Box(0.134f, 0.041f, 0.631f, 0.177f, 0.04f, 0.027f, ColourRole.Metal, role: PartRole.Gun)),   // 0.73 … 3.52 m: trunnion to muzzle
+            ("BarrelRight", ShapeKits.Box(0.134f, -0.041f, 0.631f, 0.177f, 0.04f, 0.027f, ColourRole.Metal, role: PartRole.Gun)),
+            ("Mast",        ShapeKits.Box(-0.25f, 0f, 0.79f, 0.022f, 0.022f, 0.42f, ColourRole.Metal)),
+            ("RadarBar",    ShapeKits.Box(-0.25f, 0f, 0.98f, 0.02f, 0.18f, 0.025f, ColourRole.Metal)),
+            ("Engine",      Patrol("Engine")), ("Fuel", Patrol("Fuel")), ("Magazine", Patrol("Magazine")),
+        };
+    }
+
+    /// <summary>The CB90's part names, in kit order (⚠ kept in step with <see cref="PatrolCraftPartNames"/>' compartments — Engine, Fuel, Magazine).</summary>
+    public static readonly string[] CombatBoatPartNames = NamesOf(CombatBoatNamed());
+
+    /// <summary>⭐ CE-6564 — the CB90: articulated, pivots from the TKB (<see cref="KitFromTkb"/>); the default pivots are the TKB's own numbers as fractions of the box.</summary>
+    public static readonly ShapeKit CombatBoat = new(PartsOf(CombatBoatNamed()), new KitPivots(new Vector2(-0.063f, -0.007f), new Vector2(0.046f, 0.567f)));
 
     private static string[] NamesOf((string Name, KitPart Part)[] n) { var r = new string[n.Length]; for (int i = 0; i < n.Length; i++) r[i] = n[i].Name; return r; }
     private static KitPart[] PartsOf((string Name, KitPart Part)[] n) { var r = new KitPart[n.Length]; for (int i = 0; i < n.Length; i++) r[i] = n[i].Part; return r; }
@@ -104,6 +132,7 @@ public static class BoatKits
     public static Vector3 SizeOf(VisualFamily family) => family switch
     {
         VisualFamily.LandingCraft => new Vector3(LcL, LcW, LcH),
+        VisualFamily.CombatBoat => new Vector3(15.8f, 4.4f, 5.2f),
         VisualFamily.Motorboat => new Vector3(6.7f, 2.1f, 1.4f),
         _ => new Vector3(15.6f, 4.5f, 6.5f),
     };

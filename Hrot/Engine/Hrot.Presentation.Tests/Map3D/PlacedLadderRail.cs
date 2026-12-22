@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Numerics;
 using Fdp.Core;
+using Fdp.Toolkit.Diagnostics.Gizmos;
 using Fdp.Toolkit.NetworkSpawning.Events;
 using Fdp.Toolkit.Orchestration;
 using Fdp.Toolkit.Replication.Components;
@@ -75,6 +76,58 @@ public sealed class PlacedLadderRail
         var crate = new SpawnEntityCommand { TkbType = (TkbTypeId)TkbEntityTypes.Obstacle_Crate, InitialTransform = new SimTransform { Position = new Vector3(11.2f, 5f, 0f), Rotation = Quaternion.Identity } };
         LadderBirth.BornAt(snap, House(), ref crate);
         Assert.Equal(new Vector3(11.2f, 5f, 0f), (Vector3)crate.InitialTransform!.Value.Position);
+    }
+
+    /// <summary>
+    /// ⭐ CE-6565 — the placement ghost snaps LIVE by the click's rule: near a wall it stands on the line facing it, and says so; Ctrl held (or a Ctrl+click) leaves it free; far from
+    /// walls it follows the cursor. A steady ghost allocates nothing. 🔴 Red-proof: the gizmo not handed the snap ⇒ the ghost stays at the cursor.
+    /// </summary>
+    [Fact]
+    public void CE6565_TheGhost_SnapsLiveAsTheClickWill_CtrlFree()
+    {
+        var snap = new TerrainSnap();
+        var tool = new Hrot.ScenarioEditor.Gizmos.EntityPlacementGizmo(_ => { }, TkbEntityTypes.Obstacle_Ladder, autoPopOnPlace: false,
+            wallSnap: p => LadderBirth.Ghost(snap, House(), p));
+        var draw = new Silent();
+        var world = Map3DTests.WorldWith(House());
+        tool.OnDragUpdate(new Vector3(11.5f, 4f, 0f));
+        tool.UpdateAndDraw(world, 0.016f, draw);
+        Assert.Equal(new Vector3(10f, 4f, 0f), tool.GhostAt);
+        Assert.InRange(MathF.Abs(tool.SnappedYaw!.Value), MathF.PI - 1e-3f, MathF.PI + 1e-3f);
+        Assert.Contains("snapped: a house wall · Ctrl: free", draw.Texts);
+
+        tool.OnKeyEvent(Fdp.Toolkit.Diagnostics.Gizmos.Interaction.MapKeyboardKey.LeftControl, true);
+        tool.UpdateAndDraw(world, 0.016f, draw);
+        Assert.Equal(new Vector3(11.5f, 4f, 0f), tool.GhostAt);
+        tool.OnMouseEvent(Fdp.Toolkit.Diagnostics.Gizmos.Interaction.MapMouseButton.Left, false, new Vector3(11.5f, 4f, 0f));
+        Assert.True(tool.ClickedFree);
+        tool.OnKeyEvent(Fdp.Toolkit.Diagnostics.Gizmos.Interaction.MapKeyboardKey.LeftControl, false);
+
+        tool.OnDragUpdate(new Vector3(30f, 4f, 0f));
+        tool.UpdateAndDraw(world, 0.016f, draw);
+        Assert.Null(tool.SnappedYaw);
+
+        tool.OnDragUpdate(new Vector3(11.5f, 4f, 0f));
+        for (int k = 0; k < 10; k++) tool.UpdateAndDraw(world, 0.016f, draw);
+        draw.Keep = false;
+        tool.UpdateAndDraw(world, 0.016f, draw);
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int k = 0; k < 100; k++) tool.UpdateAndDraw(world, 0.016f, draw);
+        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+    }
+
+    /// <summary>⭐ CE-6565 — the PRODUCTION arm hands the ladder's tool the snap (and no other type's): the silent-default rail.</summary>
+    [Fact]
+    public void CE6565_TheAdapter_GivesOnlyALaddersToolTheSnap()
+    {
+        using var world = new EntityRepository();
+        var tkb = Map3DTests.BuiltIn();
+        var adapter = new Hrot.UI.Common.Adapters.ScenarioSpawnAdapter(Hrot.TestShared.TestEntityCreation.For(world, tkb), tkbDb: tkb,
+            globalGizmoManager: new Fdp.Toolkit.Diagnostics.Gizmos.Systems.GlobalGizmoManager(new Fdp.Toolkit.Diagnostics.Gizmos.DebugPrimitiveBuffer()));
+        adapter.StartPlacementMode(TkbEntityTypes.Obstacle_Ladder, "");
+        Assert.True(adapter.LastPlacementGizmo!.HasWallSnap);
+        adapter.StartPlacementMode(TkbEntityTypes.Obstacle_Crate, "");
+        Assert.False(adapter.LastPlacementGizmo!.HasWallSnap);
     }
 
     [Fact]
@@ -152,6 +205,38 @@ public sealed class PlacedLadderRail
         frame.Step(canvas.Draw);
         frame.Screenshot(Path.Combine(shots, "ladder-1-east-wall.png"));
         Assert.Equal(2, bodies.BodiesDrawn);
+    }
+
+    /// <summary>⭐ CE-6565 — a draw sink that keeps the texts (while <see cref="Keep"/>), nothing else.</summary>
+    private sealed class Silent : Fdp.Toolkit.Diagnostics.Gizmos.IDebugDrawBuilder
+    {
+        public bool Keep = true;
+        public readonly HashSet<string> Texts = new();
+
+        public void EmitRaw(in DebugPrimitive prim) { }
+        public void DrawContextMenuBinding(int networkId, string menuJson) { }
+
+        public void DrawLine(Vector3 s, Vector3 e, Rgba32 c, float t = 1f,
+            SizeMode m = SizeMode.ScreenPixels,
+            PipelineTarget tg = PipelineTarget.All, byte l = 0, LineStyle style = LineStyle.Solid) { }
+        public void DrawLineGradient(Vector3 s, Vector3 e, Rgba32 sc, Rgba32 ec, float t = 1f,
+            SizeMode m = SizeMode.ScreenPixels,
+            PipelineTarget tg = PipelineTarget.All, byte l = 0, LineStyle style = LineStyle.Solid) { }
+        public void DrawSphere(Vector3 c, float r, Rgba32 col,
+            float thickness = 0f, SizeMode sm2 = SizeMode.WorldMeters,
+            PipelineTarget tg = PipelineTarget.All, byte l = 0,
+            Rgba32 fillColor = default, LineStyle style = LineStyle.Solid) { }
+        public void DrawArrow(Vector3 f, Vector3 t, Rgba32 c, float h = 1f, byte l = 0) { }
+        public void DrawText(float x, float y, Fdp.Core.FixedString32 t, Rgba32 c,
+            CoordinateSpace sp = CoordinateSpace.World, byte l = 0, float fontSizePx = 0f, float lineOffsetPx = 0f, GizmoTextStyle style = GizmoTextStyle.Plain) { }
+        public void DrawTextLong(float x, float y, string t, Rgba32 c,
+            CoordinateSpace sp = CoordinateSpace.World, byte l = 0, float fontSizePx = 0f, float lineOffsetPx = 0f, GizmoTextStyle style = GizmoTextStyle.Plain) { if (Keep) Texts.Add(t); }
+        public void DrawEntityBadge(Entity e, Fdp.Core.FixedString32 rt,
+            PipelineTarget tg = PipelineTarget.All) { }
+        public void DrawEntityLocal(int a, Vector3 ls, Vector3 le,
+            Rgba32 c, float t = 1f, byte l = 0) { }
+        public void DrawEntityLocalInteractive(int a, Vector3 ls, Vector3 le,
+            Rgba32 c, ushort sid, float t = 1f, byte l = 0) { }
     }
 }
 

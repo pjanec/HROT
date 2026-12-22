@@ -9,7 +9,8 @@ namespace Fdp.Toolkit.Tkb.Domain
 {
     /// <summary>
     /// ⭐ <c>CE-13088</c> (📄 docs/designs/modern-front/DESIGN_Drone_War_Behaviours.md §14.10 DW-27; 🔒 user `2026-12-20`: <i>"the drones are expendables like ammo … just say how
-    /// many drones of what types are available at the operator post or at launch platform"</i>) — a drone HQ / launcher type's STOCK: drone type ⇒ count. The live count is
+    /// many drones of what types are available at the operator post or at launch platform"</i>) — a drone HQ / launcher type's STOCK: drone type ⇒ count (⭐ <c>CE-13109</c>:
+    /// and a ship's boats — any TKB type ⇒ count, one stock for every carrier, B6). The live count is
     /// <see cref="Fdp.Toolkit.Motion.DroneStock"/> on the entity (a scenario may author it instead). At most <see cref="Fdp.Toolkit.Motion.DroneStock.Slots"/> drone types.
     /// </summary>
     [TkbDescriptor("Gen.DroneStock")]
@@ -38,14 +39,19 @@ namespace Fdp.Toolkit.Motion
     [ComponentId(GlobalComponentIds.DroneStock)]
     public struct DroneStock
     {
-        public const int Slots = 4;
+        /// <summary>⭐ <c>CE-13109</c> (Water &amp; Boats §10.9 B6, R-4428) — 8: a ship's stock holds its boats too (a boat type is any TKB type). ⛔ Was 4.</summary>
+        public const int Slots = 8;
         public long Type0, Type1, Type2, Type3;
         public ushort Count0, Count1, Count2, Count3;
         /// <summary>Diagnostic — drones launched from this stock, and drones that came back into it.</summary>
         public ushort Launched, Recovered;
+        /// <summary>⭐ <c>CE-13109</c> — slots 4–7, APPENDED after the original fields (B6: extend, ⛔ never rename or reorder — the recorded layout of slots
+        /// 0–3 keeps its offsets).</summary>
+        public long Type4, Type5, Type6, Type7;
+        public ushort Count4, Count5, Count6, Count7;
 
-        public long TypeAt(int i) => i switch { 0 => Type0, 1 => Type1, 2 => Type2, _ => Type3 };
-        public ushort CountAt(int i) => i switch { 0 => Count0, 1 => Count1, 2 => Count2, _ => Count3 };
+        public long TypeAt(int i) => i switch { 0 => Type0, 1 => Type1, 2 => Type2, 3 => Type3, 4 => Type4, 5 => Type5, 6 => Type6, _ => Type7 };
+        public ushort CountAt(int i) => i switch { 0 => Count0, 1 => Count1, 2 => Count2, 3 => Count3, 4 => Count4, 5 => Count5, 6 => Count6, _ => Count7 };
 
         public void Set(int i, long type, ushort count)
         {
@@ -54,7 +60,11 @@ namespace Fdp.Toolkit.Motion
                 case 0: Type0 = type; Count0 = count; break;
                 case 1: Type1 = type; Count1 = count; break;
                 case 2: Type2 = type; Count2 = count; break;
-                default: Type3 = type; Count3 = count; break;
+                case 3: Type3 = type; Count3 = count; break;
+                case 4: Type4 = type; Count4 = count; break;
+                case 5: Type5 = type; Count5 = count; break;
+                case 6: Type6 = type; Count6 = count; break;
+                default: Type7 = type; Count7 = count; break;
             }
         }
     }

@@ -218,6 +218,25 @@ namespace Fdp.Toolkit.Physics.BodyParts
                 new(0, KitShape.Box, new(-0.34037265f, 0f, 0.8613862f), new(0.001863354f, 0.3265306f, 0.11881188f), KitAxis.Z, 0f, 0f, KitRole.Hull),   // Hull
                 new(0, KitShape.Box, new(-0.38509315f, 0f, 0.99009895f), new(0.099378884f, 0.40816325f, 0.01980198f), KitAxis.Z, 0f, 0f, KitRole.Hull),   // Hull
             }),
+            new("PatrolCraft", new(15.6f, 4.5f, 6.5f), new(0f, 0f), new(0f, 0f), new VehicleKitPart[]
+            {
+                new(0, KitShape.Box, new(-0.06f, 0f, 0.14f), new(0.82f, 0.96f, 0.27f), KitAxis.Z, 0f, 0f, KitRole.Hull),   // Hull
+                new(0, KitShape.Box, new(0.38f, 0f, 0.14f), new(0.24f, 0.56f, 0.24f), KitAxis.Z, 0f, 0f, KitRole.Hull),   // Hull
+                new(0, KitShape.Box, new(-0.46f, 0f, 0.05f), new(0.06f, 0.9f, 0.1f), KitAxis.Z, 0f, 0f, KitRole.Hull),   // Hull
+                new(0, KitShape.Box, new(0.1f, 0f, 0.41f), new(0.3f, 0.56f, 0.18f), KitAxis.Z, 0f, 0f, KitRole.Hull),   // Hull
+                new(0, KitShape.Box, new(0.255f, 0f, 0.43f), new(0.015f, 0.5f, 0.09f), KitAxis.Z, 0f, 0f, KitRole.Hull),   // Hull
+                new(0, KitShape.Box, new(0.1f, 0f, 0.51f), new(0.34f, 0.62f, 0.025f), KitAxis.Z, 0f, 0f, KitRole.Hull),   // Hull
+                new(0, KitShape.Cylinder, new(0.2f, 0f, 0.55f), new(0.07f, 0f, 0.07f), KitAxis.Z, 0f, 0f, KitRole.Hull),   // Hull
+                new(0, KitShape.Cylinder, new(0.245f, 0.012f, 0.58f), new(0.09f, 0f, 0.012f), KitAxis.X, 0f, 0f, KitRole.Hull),   // Hull
+                new(0, KitShape.Cylinder, new(0.245f, -0.012f, 0.58f), new(0.09f, 0f, 0.012f), KitAxis.X, 0f, 0f, KitRole.Hull),   // Hull
+                new(0, KitShape.Cylinder, new(-0.3f, 0f, 0.34f), new(0.04f, 0f, 0.12f), KitAxis.Z, 0f, 0f, KitRole.Hull),   // Hull
+                new(0, KitShape.Cylinder, new(-0.34f, 0f, 0.4f), new(0.07f, 0f, 0.012f), KitAxis.X, 0f, 0f, KitRole.Hull),   // Hull
+                new(0, KitShape.Box, new(-0.12f, 0f, 0.74f), new(0.022f, 0.022f, 0.48f), KitAxis.Z, 0f, 0f, KitRole.Hull),   // Hull
+                new(0, KitShape.Box, new(-0.12f, 0f, 0.93f), new(0.02f, 0.18f, 0.025f), KitAxis.Z, 0f, 0f, KitRole.Hull),   // Hull
+                new(5, KitShape.Box, new(-0.36f, 0f, 0.13f), new(0.14f, 0.5f, 0.18f), KitAxis.Z, 0f, 0f, KitRole.Hull),   // Engine
+                new(6, KitShape.Box, new(-0.22f, 0f, 0.1f), new(0.1f, 0.7f, 0.12f), KitAxis.Z, 0f, 0f, KitRole.Hull),   // Fuel
+                new(7, KitShape.Box, new(0.15f, 0f, 0.14f), new(0.08f, 0.3f, 0.14f), KitAxis.Z, 0f, 0f, KitRole.Hull),   // Magazine
+            }),
         };
     }
 }

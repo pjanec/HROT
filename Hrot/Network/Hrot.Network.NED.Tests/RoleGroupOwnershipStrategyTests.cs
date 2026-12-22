@@ -67,7 +67,7 @@ public sealed class RoleGroupOwnershipStrategyTests
         D(EDescriptorType.dtMalfunctions),      // ⭐ CE-2505 (260)
         D(EDescriptorType.dtAirframeCondition),
         D(EDescriptorType.dtMalfunctionReactions),   // ⭐ CE-2510 (262) — the reactions to its malfunctions
-        D(EDescriptorType.dtLaserPointing), D(EDescriptorType.dtDevicePose), D(EDescriptorType.dtPlaceRequest), D(EDescriptorType.dtLethalitySettings),
+        D(EDescriptorType.dtLaserPointing), D(EDescriptorType.dtDevicePose), D(EDescriptorType.dtPlaceRequest), D(EDescriptorType.dtLethalitySettings), D(EDescriptorType.dtFibreOpticShare),
         D(EDescriptorType.dtDroneHqLink), D(EDescriptorType.dtDroneStock), D(EDescriptorType.dtAirWatch) };   // ⭐ CE-13030 (276) — the sky-watcher's mark   // ⭐ CE-13088 (273 / 274) — which drone HQ a drone belongs to; a drone HQ's live stock (its brain)
           // ⭐ CE-6016 (268, devices §3.13h) — the scenario's lethality scales.    // ⭐ CE-6512 (267, training §48) — a brain's ask to put a body at a point. ⭐ CE-3538 (264 / 265) — a device's laser pointing and pose (its brain);   // ⭐ CE-2509 (261) — an aircraft's physical condition. CE-2505 (260) — an entity's malfunction registry        // ⭐ CE-10000 (AC-10) — the arena (its creator's brain)
     private static readonly long[] Muscle     = { D(EDescriptorType.dtWorldPos), D(EDescriptorType.dtNavigationStatus),
