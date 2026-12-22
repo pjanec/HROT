@@ -56,6 +56,8 @@ namespace Hrot.AI.Behaviors.Brains
         public const float ScootMinMetres = 2f, ScootMaxMetres = 4f;
         /// <summary>⭐ <c>CE-2363</c> — a scoot gives up after this long (s): 4 m at the prone crawl's 1.2 m/s, with room to start.</summary>
         public const float ScootSeconds = 6f;
+        /// <summary>⭐ <c>CE-13015</c> (D-16) — a bound: up 3–5 s (Squad Tactics §7.6: "I'm up, he sees me, I'm down"), down 2–3 s; the exposure re-asked every 1 s.</summary>
+        public const double BoundUpMinSeconds = 3.0, BoundUpMaxSeconds = 5.0, BoundDownMinSeconds = 2.0, BoundDownMaxSeconds = 3.0, ExposureAskSeconds = 1.0;
         /// <summary>⭐ <c>CE-2363</c> — pinned this long (s) with no friend within <see cref="AloneMetres"/>, he looks for cover out to
         /// <see cref="FarCoverMetres"/>.</summary>
         public const double AlonePinnedSeconds = 30.0;
@@ -130,6 +132,7 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>One frame of the reflex for <paramref name="self"/> (the system's body; public for the rails).</summary>
         public static unsafe void Step(EntityRepository world, Entity self, double now)
         {
+            AskExposure(world, self, now);   // ⭐ CE-13015 — before the ref below: the ask may create its sensor
             ref var u = ref world.GetComponentRW<UnderFireMove>(self);
             u.Rushing = 0;   // ⭐ CE-2538 — re-earned below, only on a threatened move under way
             if (u.ActionInstanceId == 0 || !world.HasComponent<LocomotionChannel>(self)) return;
@@ -167,6 +170,14 @@ namespace Hrot.AI.Behaviors.Brains
                         GoDown(world, self, ref u, now);
                         return;
                     }
+                    // ── ⭐ CE-13015 (D-16, Squad Tactics §7.6.5) — the BOUND: up BoundUp (3–5 s), seen by his own knowledge, in the open, not arriving ⇒ down ──
+                    if (threatened && now - u.UpSince >= BoundUp(self, u.UpSince) && Flat(move.Destination - at).Length() > ArrivingMetres
+                        && CarryLoad.Factor(world, self) >= 1f && !Fdp.Toolkit.Combat.GrenadeRules.Indoors(world, at, out _) && Exposed(world, self, in u, at))
+                    {
+                        GoDown(world, self, ref u, now);
+                        u.Bounding = 1;
+                        return;
+                    }
                     // ── B + A: the threat changed mid-move ⇒ the gait and the pace follow it ──
                     byte t = threatened ? (byte)1 : (byte)0;
                     if (t != u.Threatened)
@@ -198,6 +209,12 @@ namespace Hrot.AI.Behaviors.Brains
                         StanceRequest.Set(world, self, StanceId.Prone, DropBlendSeconds);
                     }
                     if (lastFire > u.ReactedFireAt) u.ReactedFireAt = (SimInstant)lastFire;
+                    // ⭐ CE-13015 — a BOUND's drop: up and on after BoundDown (2–3 s), even under fire (he never arrives if he waits for a lapse)
+                    if (u.Bounding != 0 && now - u.DownSince >= BoundDown(self, u.DownSince))
+                    {
+                        Rise(world, self, ref u, ref move, now, threatened);
+                        return;
+                    }
                     bool lapsed = now - lastFire >= LapseSeconds;
                     bool covered = u.CoveredUntil > now;
                     if (lapsed || covered)
@@ -266,6 +283,7 @@ namespace Hrot.AI.Behaviors.Brains
             u.PinnedSince = (SimInstant)now;
             u.Crawled = 0;
             u.Scoots = 0;
+            u.Bounding = 0;   // ⭐ CE-13015 — a reactive drop unless the bound marks it after
         }
 
         private static void CrawlTo(EntityRepository world, Entity self, ref UnderFireMove u, in MoveToParams move, Vector3 at, Vector3 cover, Vector2 facing, double now)
@@ -289,6 +307,71 @@ namespace Hrot.AI.Behaviors.Brains
             u.Phase = phase;
             u.SubSince = (SimInstant)now;
             u.SubSeconds = seconds;
+        }
+
+        /// <summary>⭐ <c>CE-13015</c> — a bound's time up (s): 3–5 s, the same for the same man on the same rise (seeded by his index and when he rose).</summary>
+        public static double BoundUp(Entity self, double upSince)
+        {
+            var rng = Fdp.Toolkit.Determinism.SimRng.FromSim(self.Index, 0x13015, (float)upSince);
+            return BoundUpMinSeconds + rng.NextSingle() * (BoundUpMaxSeconds - BoundUpMinSeconds);
+        }
+
+        /// <summary>⭐ <c>CE-13015</c> — a bound's time down (s): 2–3 s, seeded as <see cref="BoundUp"/>.</summary>
+        public static double BoundDown(Entity self, double downSince)
+        {
+            var rng = Fdp.Toolkit.Determinism.SimRng.FromSim(self.Index, 0x13016, (float)downSince);
+            return BoundDownMinSeconds + rng.NextSingle() * (BoundDownMaxSeconds - BoundDownMinSeconds);
+        }
+
+        /// <summary>⭐ <c>CE-13015</c> — exposure answers: 0 not known · 1 hidden from every known threat · 2 seen by one · 3 no known threat.</summary>
+        public const byte ExposureUnknown = 0, ExposureHidden = 1, ExposureSeen = 2, ExposureNoThreat = 3;
+
+        /// <summary>⭐ <c>CE-13015</c> (D-16) — is his spot EXPOSED by his own knowledge? Seen by a known threat (the EQS exposure on his spot) ⇒ yes; hidden
+        /// from every known one ⇒ no; no known threat (only heard, a near miss) ⇒ open ground: no cover at hand. Not yet answered ⇒ no (no bound on a guess).</summary>
+        public static bool Exposed(EntityRepository world, Entity self, in UnderFireMove u, Vector3 at) => u.Exposure switch
+        {
+            ExposureSeen => true,
+            ExposureNoThreat => !StressModel.InCover(world, self, at),
+            _ => false,
+        };
+
+        /// <summary>⭐ <c>CE-13015</c> — the child sensor site of a moving man's exposure ask (<see cref="Fdp.Toolkit.Spatial.Eqs.MoverExposure"/>).</summary>
+        public const int ExposureSite = 0x13015001;
+
+        /// <summary>⭐ <c>CE-13015</c> — keeps a threatened, moving man's exposure answer fresh: reads an answered ask (once — the sensor goes), and asks again
+        /// every <see cref="ExposureAskSeconds"/> while he is on a threatened move; a man not moving under threat keeps no sensor. Serial (the system's body).</summary>
+        public static unsafe void AskExposure(EntityRepository world, Entity self, double now)
+        {
+            if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Spatial.Eqs.EqsSensor>()) return;
+            var u = world.GetComponentRO<UnderFireMove>(self);   // a copy: the ask below may create an entity
+            var child = Fdp.Toolkit.Spatial.Eqs.EqsChildSensor.Find(world, self, ExposureSite);
+            bool alive = !child.IsNull && world.IsAlive(child);
+            if (alive && world.HasComponent<Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer>(child))
+            {
+                ref readonly var buf = ref world.GetComponentRO<Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer>(child);
+                if (!buf.IsReady || buf.LastUpdateTick == u.ExposureTick) return;   // pending, or already read (its drop is under way)
+                byte answer = ExposureNoThreat;
+                if (buf.Count > 0)
+                {
+                    var r = buf.GetSpanRO()[0];
+                    if ((r.FlagsMeaningful & (1 << 5)) != 0) answer = (r.Flags & (1 << 5)) != 0 ? ExposureSeen : ExposureHidden;
+                }
+                ref var w = ref world.GetComponentRW<UnderFireMove>(self);
+                w.Exposure = answer;
+                w.ExposureTick = buf.LastUpdateTick;
+                Fdp.Toolkit.Spatial.Eqs.EqsChildSensor.Destroy(world, child);
+                return;
+            }
+            if (alive) return;
+            bool moving = u.ActionInstanceId != 0 && u.Phase == UnderFirePhase.Moving && u.Threatened != 0;
+            if (!moving || now - u.ExposureAskedAt < ExposureAskSeconds) return;
+            var config = new Fdp.Toolkit.Spatial.Eqs.EqsSensor
+            {
+                BlueprintId = Fdp.Toolkit.Spatial.Eqs.MoverExposure.BlueprintId, Epoch = 1, SearchRadius = 1f,
+                PublishPolicy = (byte)Fdp.Toolkit.Spatial.Eqs.EqsPublishPolicy.AlwaysPush, ContextSlot0 = self,
+            };
+            Fdp.Toolkit.Spatial.Eqs.EqsChildSensor.Ensure(world, self, ExposureSite, in config);
+            world.GetComponentRW<UnderFireMove>(self).ExposureAskedAt = (SimInstant)now;
         }
 
         /// <summary>⭐ <c>CE-2363</c> — how long (s) a man pinned in the open lies before his next scoot: 6–12 s, the same for the same man
@@ -404,6 +487,7 @@ namespace Hrot.AI.Behaviors.Brains
             u.HoldIntentId = 0;
             u.Phase = UnderFirePhase.Moving;
             u.UpSince = (SimInstant)now;
+            u.Bounding = 0;
             u.CoveredUntil = (SimInstant)0;
             Repace(world, self, ref move, MathF.Max(Pace(u.AskedSpeed, threatened), RushSpeed));   // up and away: a rush
         }

@@ -1191,7 +1191,7 @@ buddy)` (the live men of the half by rank parity) · in `Rush_e` the set gate is
 pairs are an authored choice for now. Rail `SquadManeuverTests.CE2158_FireAndMovement_InPairs_OneBuddyUpWhileTheOtherFires_ThenTheOther`
 (red-proved: pairs ignored ⇒ red); the four halves rails unchanged.
 
-#### 7.6.5 The individual's bound — "I'm up, he sees me, I'm down" for ONE man *(behaviors, `2026-12-22`, `CE-13015` row (3); build-state: READY-TO-BUILD — ✅ DECIDED by the user `2026-12-22` (D-16): A, refined)*
+#### 7.6.5 The individual's bound — "I'm up, he sees me, I'm down" for ONE man *(behaviors, `2026-12-22`, `CE-13015` row (3); build-state: BUILT `2026-12-22` (as drawn — see the as-built line below) — ✅ DECIDED by the user `2026-12-22` (D-16): A, refined)*
 
 📐 **Measured** (`front-trench-occupy`, probe `2026-12-22` 03:40): a man given a post 30 m off walks there crouched at ~3 m/s, 10 s in the enemy's sight. The
 reflex (`UnderFireMoveSystem`, AQ96) makes a threatened move a RUSH and drops him only REACTIVELY — a fresh near miss or hit. §7.6's bounds are the
@@ -1246,6 +1246,12 @@ own knowledge says he is seen.*
 
 ⛔ Rejected: his own eyes only (CE-2472's `InAnEnemysSight` — he walks upright toward an unseen sniper) · contact alone (he would bound behind a wall).
 ⚠ Row (3) may still catch a man seen by an enemy nobody knew of — a fair red (R-3130).
+
+⭐ **As built `2026-12-22`** (behaviors): as drawn. `UnderFire.AskExposure` (serial, first in `Step`, before the component ref — `EqsChildSensor.Ensure`
+creates an entity) keeps a ONE-SHOT ask on site `ExposureSite`: read once (`ExposureTick`), the sensor dropped, re-asked after 1 s while the man is on a
+threatened move; `UnderFireMove` gains `Bounding`, `Exposure`, `ExposureAskedAt`, `ExposureTick` (not replicated). The template is FDP's
+`MoverExposure` (asset `c1301502-…`, id `0x5CEEF63A`). Rails `TacticsTreesTests.CE13015_AManMovingUnderThreat_BoundsWhereHeIsSeen_NotWhereHeIsHidden`,
+`CE13015_TheExposureAsk_ReadsTheEqsFlags_OnceAndDropsTheSensor` (three compiling mutants red).
 
 ### 7.7 Danger-area crossing — the squad drill *(behaviors, `2026-10-13`; build-state: BUILT (§7.7.6; X-a … X-d, `-contact` §7.8.4) — ✅ approved 2026-10-13 (R-2014))*
 
