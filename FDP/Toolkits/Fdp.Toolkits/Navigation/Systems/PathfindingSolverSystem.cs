@@ -330,10 +330,14 @@ namespace Fdp.Toolkit.Navigation.Systems
         private bool SolveOnFrame(in PathfindingRequestEvent req, int handle, Fdp.Toolkit.Terrain.FramePoses frames, out PathfindingResultEvent result)
         {
             result = default;
+            // ⭐ CE-3620 — MEN only: the template mesh is baked for men; a vehicle aboard is E5 (CE-3623). 📐 a jeep in the LCM's well got an infantry path and never left (nv-landing-craft-jeep)
+            if (!NavLayerSelection.IsPerson((uint)req.NavLayerMask)) return false;
             for (int i = 0; i < frames.Count; i++)
             {
                 ref readonly var f = ref frames[i];
-                if (f.Pieces == null) continue;
+                // ⭐ CE-3620 — only a template that OPTS IN (`pathsAboard`, a closed hull): 📐 the LCM's well is open at the bow (the ramp is the pose's — and this solver's
+                //   snapshot cannot even see it: no TKB there), and an under-fire trooper's cover move walked over the bow into the sea (nv-well-firefight R2). ⏳ CE-3785
+                if (f.Pieces == null || !f.Pieces.PathsAboard) continue;
                 var ls = f.ToLocal(req.Start); var le = f.ToLocal(req.End);
                 if (!InBox(ls, f.Pieces) || !InBox(le, f.Pieces)) continue;
                 uint mask = req.NavLayerMask != 0 ? (uint)req.NavLayerMask : 0xFFFFFFFFu;

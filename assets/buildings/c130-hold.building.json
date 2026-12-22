@@ -1,0 +1,29 @@
+{
+  "$comment": "⚠ NOT YET ATTACHED to the C-130 type (CE-3786: a sight line to the aircraft would end inside its own closed hull and be blocked - every sensor would lose it). CE-3621 (docs/designs/underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md stage E, E3) - the C-130H's (type 402) CARGO HOLD and FLIGHT DECK, carried by the aircraft (Gen.DeckLayout -> FramedBuilding): the hold 12.3 x 3.2 m (the C-130H's 12.3 m cargo floor, 3.1 m wide, 2.7 m high), its floor 1.6 m BELOW the aircraft's origin, which is its CENTRE OF GRAVITY (the catalog's ReferencePoint; ⚠ design estimate: a parked C-130H's cargo floor is ~1.03 m above the ground and its centre line ~2.6 m); forward of it the FLIGHT DECK, raised one storey (2.7 m), up a stair on the left of the hold's front; the REAR wall is the cargo RAMP DOOR (a frame door, CE-3609: 3.0 m wide). The hull walls are the aircraft's (hull-* materials: a round through them hits the aircraft, CE-3750). pathsAboard: the hold is a closed hull, so men aboard get paths on its navmesh (CE-3620). Local metres in the AIRCRAFT's frame (x forward, origin at its centre of gravity; the hold is roughly centred on it).",
+  "name": "c130-hold",
+  "material": "steel-plate",
+  "roof": "flat",
+  "frameZ": -1.6,
+  "pathsAboard": true,
+  "footprint": [[-6.2,-1.6],[9.6,-1.6],[9.6,1.6],[-6.2,1.6]],
+  "storeys": [
+    { "height": 2.7,
+      "walls": [
+        { "from": [-6.2,-1.6], "to": [9.6,-1.6], "thickness": 0.12, "material": "hull-side" },
+        { "from": [9.6,1.6], "to": [-6.2,1.6], "thickness": 0.12, "material": "hull-side" },
+        { "from": [9.6,-1.6], "to": [9.6,1.6], "thickness": 0.12, "material": "hull-front" },
+        { "from": [-6.2,1.6], "to": [-6.2,-1.6], "thickness": 0.12, "material": "hull-rear",
+          "openings": [ { "kind": "door", "at": 0.1, "width": 3.0, "doorId": "ramp", "initial": "closed" } ] }
+      ],
+      "stairs": [ { "from": [2.4,-0.9], "to": [6.1,-0.9], "width": 0.9 } ]
+    },
+    { "height": 2.2,
+      "floor": [ [[6.1,-1.6],[9.6,-1.6],[9.6,1.6],[6.1,1.6]] ],
+      "walls": [
+        { "from": [6.1,-1.6], "to": [9.6,-1.6], "thickness": 0.12, "material": "hull-side" },
+        { "from": [9.6,1.6], "to": [6.1,1.6], "thickness": 0.12, "material": "hull-side" },
+        { "from": [9.6,-1.6], "to": [9.6,1.6], "thickness": 0.12, "material": "hull-front" }
+      ]
+    }
+  ]
+}

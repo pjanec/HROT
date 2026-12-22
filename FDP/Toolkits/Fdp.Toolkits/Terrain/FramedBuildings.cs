@@ -108,6 +108,13 @@ namespace Fdp.Toolkit.Terrain
         /// ⭐ <c>CE-3747</c> (Vehicles_With_Decks H-6, S2) — the template's top-level <c>frameZ</c> (m, default 0): its lowest floor above the carrier's origin (a boat's
         /// origin is its WATER LINE — the LCM's well is 0.27 m up). Read once, with the expansion.
         /// </summary>
+        /// <summary>
+        /// ⭐ <c>CE-3620</c> (E2) — the template's top-level <c>pathsAboard</c> (default false): men aboard get paths planned on its navmesh. ⭐ An OPT-IN, because a template
+        /// is not always a closed space — 📐 the LCM's well is open at the bow (the ramp is the pose's, not the template's) and a trooper's cover move walked off it
+        /// into the sea; a closed multi-deck hull (a ship, a transport) opts in.
+        /// </summary>
+        public bool PathsAboard { get; private set; }
+
         public static float FrameZOf(TerrainAssets assets, string template)
         {
             var text = assets.Templates?.Invoke(template);
@@ -134,7 +141,15 @@ namespace Fdp.Toolkit.Terrain
         {
             var local = Expand(assets, template, Extent);
             if (local.Buildings.Count != 1) throw new InvalidOperationException($"Framed building template '{template}' expanded to {local.Buildings.Count} buildings, not one.");
-            return new FramePieces(template, local) { _assets = assets };
+            return new FramePieces(template, local) { _assets = assets, PathsAboard = PathsAboardOf(assets, template) };
+        }
+
+        private static bool PathsAboardOf(TerrainAssets assets, string template)
+        {
+            var text = assets.Templates?.Invoke(template);
+            if (string.IsNullOrEmpty(text)) return false;
+            try { return System.Text.Json.Nodes.JsonNode.Parse(text)?["pathsAboard"] is System.Text.Json.Nodes.JsonValue v && v.TryGetValue<bool>(out bool b) && b; }
+            catch (System.Text.Json.JsonException) { return false; }
         }
 
         private static TerrainWorld Expand(TerrainAssets assets, string template, float extent)

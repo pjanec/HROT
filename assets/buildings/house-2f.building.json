@@ -1,6 +1,7 @@
 {
   "$comment": "Buildings programme Stage 1 — a two-storey house: 10 x 8 m, inner wall with a door, stairs to the upper storey, windows; the upper floor leaves the stairwell open (docs/DESIGN_Building_Interiors.md §3a). Local metres; origin = the south-west corner.",
   "name": "house-2f",
+  "pathsAboard": true,
   "material": "brick",
   "footprint": [[0,0],[10,0],[10,8],[0,8]],
   "storeys": [
