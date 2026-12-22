@@ -2150,7 +2150,7 @@ namespace Hrot.Map.Definitions.Tkb
             tkbDb.GetByType(TkbEntityTypes.Cargo_C130)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.VehicleOpeningsDto
             {
                 Openings = { new Fdp.Toolkit.Tkb.Domain.OpeningDto { Id = 1, Kind = Fdp.Toolkit.Tkb.Domain.OpeningKind.Ramp, Roles = { Fdp.Toolkit.Behavior.Components.SeatRole.Passenger }, OpenSeconds = 8f, Socket = "ramp_rear",
-                    HingeX = -7.8f, HingeY = 0f, HingeZ = -1.65f, LengthM = 3.2f, WidthM = 3.0f, DownDegrees = 120f, FacingDegrees = 180f } },
+                    HingeX = -7.8f, HingeY = 0f, HingeZ = -1.65f, LengthM = 3.2f, WidthM = 3.1f, DownDegrees = 120f, FacingDegrees = 180f } },   // ⭐ 3.1 (the model's ramp is 3.0): the sim's closed ramp spans the 3.08 m between the hull walls' inner faces — no 4 cm slits either side (the IG draws its own 3.0)
             });
             DroneLauncher(tkbDb, TkbEntityTypes.Truck_DroneLauncher, fpvs: 6);      // ⭐ CE-13090 (DW-31)
             DroneLauncher(tkbDb, TkbEntityTypes.Heli_UH60_DroneCarrier, fpvs: 4);   // ⭐ CE-13090 (DW-31)
