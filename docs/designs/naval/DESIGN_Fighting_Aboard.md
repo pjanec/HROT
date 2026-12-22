@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-22
-build-state: DESIGN — FA-1…FA-12 leans for the user; the bus half waits on DECISIONS_Backend CE-3756 (the seat capacity, lean A)
-current-answer: the whole file — §2 what exists and what is missing · §3 decisions · §4 classes · §5 sequences · §6 who runs what · §7 the boat duel · §8 scenarios (regression set) · §9 tasks
+build-state: APPROVED 2026-12-22 (FA-1…FA-12, revised by FA-13…FA-16 §10; CE-3756 → B, 12 seats); the review was stopped by safeguards
+current-answer: ⭐ §10 the user's revisions (OVERRIDE §2–§9) · the whole file — §2 what exists and what is missing · §3 decisions · §4 classes · §5 sequences · §6 who runs what · §7 the boat duel · §8 scenarios (regression set) · §9 tasks
 stale-below: nothing
 known-rot: none
 known-conflict: none
@@ -50,7 +50,7 @@ enemy ship/speed boat with machine guns; also some boat maneuvering behavior for
 | walk the deck and fire own weapons at an enemy boat | firing from a frame is proven (moored) | ⚠ measure: a rider's own aim while the deck moves (his world velocity is the boat's — the moving-shooter penalty should apply, as realistic); a moving boat as the target (lead) |
 | a boat duel | boat motion and paths ✅ | ⛔ **a boat-versus-boat fighting behaviour** (§7) and an enemy armed boat (the RHIB, or a second Swift) |
 
-## 3. Decisions *(⭐ coordinator leans, for the user)*
+## 3. Decisions *(✅ approved by the user `2026-12-22`)*
 
 | # | decision | why | rejected |
 |---|---|---|---|
@@ -216,3 +216,19 @@ Muscle side: nothing new — the behaviour issues move points (the naval paths) 
 | T6 | FA-7 / FA-8: measure the independent targeting and the riders' fire from a moving deck (fix what the measurement shows) | G4, G5 pass | behaviors |
 | T7 | FA-9 `BoatDuel` | G6 passes (G7 with the RHIB) | behaviors |
 | T8 | the passengers' reaction (CE-3761) | B4, B5 pass | behaviors |
+
+## 10. User revisions `2026-12-22` — ⭐ OVERRIDE §2–§9 where they differ
+
+🔒 User: *"maybe we could let the guns onboard of the ship to stay controlled by the ship, no man control, as the uh60 helicopter can do now? a player
+can take the gunner seat but not the soldier on the board."* · *"we do not need to raise the seat number, lets keep what we have … the bus does not need
+to be visually fully occupied"* · *"the precision of the fire of a guy standing on a moving ship could be kept as for normal standing guy, no speed penalty
+needed"*. ⚠ The independent review was stopped by the model's safeguards before it reported — none was folded in.
+
+| # | revision | ⛔ replaces |
+|---|---|---|
+| **FA-13** | ⭐ **the guns stay the BOAT'S, as on the UH-60 today**: each gun's gunner is crew spawned in his seat with the boat (`StartWith`, `NedTkbCatalog.cs:2445-2451` — the door-gun pattern `:2988-3008`); his station fires through the existing station targeting; a gunner hit ⇒ that gun falls silent (`NeedsGunner`, WS-3). A PLAYER may possess a gunner seat (the existing station possession). ⛔ A rider on deck never takes a gun seat | FA-5, FA-6 (`ManTheGuns`), T4, T5; scenarios G2 and G3 |
+| **FA-14** | **the seat list stays 12** (`PassengerBuffer.Capacity = 12`, `InteractionComponents.cs:20` — measured, not 16); the bus gets 12 seats (driver + 11) and the rest of a squad stands (`Aboard`); a bus need not be visually full | FA-2 (A, 12 → 32); DECISIONS_Backend CE-3756 → **B** |
+| **FA-15** | **a rider on a moving deck shoots as a man standing still**: his accuracy penalty comes from his own motion RELATIVE TO THE DECK (walking on it), never from the boat's speed; ⚠ measure first whether today's rule reads his world velocity (then it must subtract the frame's) | FA-8's "pays the moving-shooter penalty from the boat's speed" |
+| **FA-16** | **"beam-on" simplified**: with the Swift's arcs (the tub ±150° from the bow, the aft gun 30°–330°) both guns bear whenever the enemy is 30°–150° off either side of the bow — the rule is ⇒ *keep the enemy off the bow and off the stern* (never point straight at or away from it) | §7's "beam on" row (same intent, stated by the arcs) |
+
+**Dispatched `2026-12-22` to the `ship` lane** (user) — CE-13146…CE-13149 + the bus rows CE-3754, CE-3756…CE-3759, CE-3761 ([HANDOFF](../../blueprints/batches/HANDOFF_Coordinator_To_Ship_Fighting_Aboard.md)). **What remains** (§9 re-cut): T1 the scenarios first (B5, G1, G4–G8; G2 / G3 dropped) · T2 the bus (CE-3756 with 12 seats, CE-3754, CE-3757, CE-3758, CE-3759) · T3 the `swift-deck` template · T6 measure the riders' fire (FA-15) and the two guns' independent targets (FA-7) · T7 `BoatDuel` · T8 the passengers' reaction (CE-3761).
