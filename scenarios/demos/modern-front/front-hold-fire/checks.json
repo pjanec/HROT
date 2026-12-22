@@ -24,6 +24,16 @@
    "before": 15
   },
   {
+   "name": "(1) setup: the gunner knows the recon drone is there (identified) before the FPV is near",
+   "on": "perceives",
+   "who": "Gunner",
+   "truth": "Recon",
+   "metric": "matched",
+   "op": ">=",
+   "value": 1,
+   "before": "closing"
+  },
+  {
    "name": "(1) nobody ever fires at the recon drone",
    "never": {
     "on": "shot",
