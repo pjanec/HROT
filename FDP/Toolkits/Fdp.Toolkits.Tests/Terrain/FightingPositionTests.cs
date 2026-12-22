@@ -233,6 +233,24 @@ namespace Fdp.Toolkit.Terrain.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-13063</c> (VT-12 / VT-15, R-4417) — the ONE rule of "a climb out is in reach": a man on the boards within 1 m of an upward link's foot, the link about AHEAD (± 60°) of him finds it (the HUD says <i>Space: climb out</i>,
+        /// the walker climbs him); facing along the trench, standing on the ground, or far from every link finds none. 🔴 Red-proof: the facing test removed ⇒ the man facing along the trench still "finds" one, red.
+        /// </summary>
+        [Theory]
+        [InlineData(-11.25f, 0.4f, -1.5f, 0f, 1f, true)]      // on the boards at a link (every 2.5 m: −11.25), facing north (toward the north bank)
+        [InlineData(-11.25f, -0.4f, -1.5f, 0f, -1f, true)]    // … facing south
+        [InlineData(-11.25f, 0.4f, -1.5f, 1f, 0f, false)]     // … facing along the trench: the bank is to his side, not ahead
+        [InlineData(-11.25f, 4.0f, 0f, 0f, -1f, false)]       // on the ground beside it: no upward link starts there
+        [InlineData(-11.25f, 0.4f, 0.6f, 0f, 1f, false)]      // standing above the boards (a jump's apex): not at the foot
+        [InlineData(-30f, 0.4f, -1.5f, 0f, 1f, false)]        // beyond the trench's end
+        public void CE13063_AClimbOutIsInReach_OnlyAtTheFootOfAnUpwardLink_AboutAheadOfHim(float x, float y, float z, float fx, float fy, bool found)
+        {
+            var world = DugoutTestWorld.Trench(0f, new Vector2(-20f, 0f), new Vector2(0f, 0f));
+            Assert.Equal(found, Fdp.Toolkit.Navigation.ClimbReach.TryFindUp(world, new Vector3(x, y, z), new Vector2(fx, fy), out var link));
+            if (found) Assert.True(link.Y1 > link.Y0);
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-13037</c> (V-2; DESIGN_Earthworks_V_Trench VT-3) — CLIMB LINKS: every V trench gets an off-mesh link every 2.5 m along EACH side, as TWO one-way links (CE-3742): OUT from the boards' edge to the natural ground 1.45 m from the line (0.45 m beyond the lip, CE-12036), IN from the ground 1.6 m out (the lip) to the boards (flag
         /// <c>Climb</c>, ids from 1 000 000 — the animals' jump links count from 0); a wall's jump links are untouched. 🔴 Red-proof: the spacing doubled ⇒ half the links · the board end at the ground's height ⇒ the first assertion.
         /// </summary>
