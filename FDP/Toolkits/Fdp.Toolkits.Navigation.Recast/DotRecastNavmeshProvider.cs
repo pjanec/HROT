@@ -108,8 +108,9 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
             => !tracked ? FilterFor(doors) : doors == null ? TrackedFilter : _workingTracked.Value!.JudgeBy(doors);
 
         // ⭐ CE-3721 — one filter per combination of open link families (Jump 2 | Climb 4 | Ladder 8), made on the first ask, and its per-thread working copy
-        private readonly DoorAwareQueryFilter?[] _byLinks = new DoorAwareQueryFilter?[16];
-        private readonly ThreadLocal<DoorAwareQueryFilter>?[] _workingByLinks = new ThreadLocal<DoorAwareQueryFilter>?[16];
+        // ⭐ CE-3615 — 32: one slot per combination of the FIVE link families (Jump · Climb · Ladder · Lift; Walk never opened here)
+        private readonly DoorAwareQueryFilter?[] _byLinks = new DoorAwareQueryFilter?[32];
+        private readonly ThreadLocal<DoorAwareQueryFilter>?[] _workingByLinks = new ThreadLocal<DoorAwareQueryFilter>?[32];
         private DoorAwareQueryFilter MakeLinksFilter(int links)
         {
             lock (_byLinks)
@@ -470,6 +471,7 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
         if (poly == null) return TraversalKind.Jump;
         if ((poly.flags & Fdp.Toolkit.Navigation.NavPolyFlags.Climb) != 0) return TraversalKind.Climb;
         if ((poly.flags & Fdp.Toolkit.Navigation.NavPolyFlags.Ladder) != 0) return TraversalKind.Ladder;
+        if ((poly.flags & Fdp.Toolkit.Navigation.NavPolyFlags.Lift) != 0) return TraversalKind.Lift;   // ⭐ CE-3615
         return TraversalKind.Jump;
     }
 
