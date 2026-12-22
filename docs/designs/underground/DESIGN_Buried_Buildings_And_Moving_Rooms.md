@@ -767,8 +767,9 @@ sequenceDiagram
 |---|---|
 | the handle | `Aboard.Frame` is an `EntityRef` (`EntityRef.cs:26`), never a raw `Entity` (a local handle means nothing on another node) |
 | who carries | ⭐ the node that OWNS the rider's position carries him (the existing seat rule, `EmbarkedStateSystem`); the world transform replicates as today |
+| ⭐ the wire (CE-3611, as built) | `dtAboard` 275 (`EntityAboard`: Active, FrameId = the frame's network id, Local, LocalYaw), the Muscle group → every node; sent on boarding, on a move in the frame beyond 5 cm / 2°, and on leaving (Active 0) — never while he stands still. Ingress sets / removes it; ⛔ a receiver does not carry him (`CarrySystem` carries only a body whose position it owns). Rails `EntityAboardTranslatorTests` (red-proved: no frame id; an exact compare; no leave). ⏳ ① end to end (a split cluster, 60 s) not run — the wire half is proven, the positions travel as before |
 | the replica's display | a receiver that holds the frame's replica and `Aboard` draws the rider at its frame replica × `Local` (presentation only), so the rider does not drift from the frame by two separate smoothings |
-| save / load | `Aboard` saved with its frame as a link — the `IsEmbarkedTag` translator's shape (`IsEmbarkedTagTranslator`) |
+| save / load | ⛔ SUPERSEDED by the build (CE-3611): ~~`Aboard` saved with its frame as a link (the `IsEmbarkedTag` translator's shape)~~ ⇒ ⭐ `Aboard` is NOT saved (`DataPolicy.NoScenario`): it is DERIVED — the walk sets it from the floor under him on every step (`CarKinematicsSystem.MarkAboard`), and its link is a NETWORK id that a load reallocates (a saved link could name another entity). A loaded man standing on a deck is aboard again on his first step, a stale link corrected (rail `CarrySystemTests.CE3611_*`). Recorded as before |
 | a frame destroyed or collapsing | seated riders: as today (they die with the vehicle). `Aboard` riders: removed; they fall to the surface below (`DescentModels.SurfaceBelow`) and the fall rules apply. Items and bodies the same |
 | proof | a split cluster: a rider owned on one node, the frame on another — he stays inside the cabin on both (item 5) |
 

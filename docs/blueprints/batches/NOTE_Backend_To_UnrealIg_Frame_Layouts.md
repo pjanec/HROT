@@ -14,4 +14,4 @@ related-designs:
 | ⭐ `Merged` | on `PanelRecord` and `WalkableRecord` — the vehicle's model draws it, do NOT render. `OpeningRecord`s stay on their panel merged or not |
 | doors | `OpeningRecord.DoorIndex` ⇒ the live door entity is keyed `frame/<vehicle network id>/<DoorIndex>` (`FrameDoors.KeyOf`; its `DoorState` replicates like any door) |
 | what the two layouts say | `lcm-well`: every piece merged (ui's kit draws the well, deck, gunwales) · `c130-hold`: the 8 hull walls and the roof merged; the cargo floor, the flight deck and its stairs NOT |
-| ⏳ rule 1 (`Aboard` on the wire) | CE-3611 C7 — next on backend's queue |
+| ✅ rule 1 (`Aboard` on the wire, CE-3611) | `EntityAboard` (dtAboard 275, `hrot-sim-desc`): `EntityId`, `Active` (0 = he left), `FrameId` (the frame's network id), `LocalX/Y/Z`, `LocalYaw` (rad from the frame's +X) — in the frame's coordinates, the same as `FrameLayouts`. Reliable, TransientLocal, KeepLast 1; sent on boarding, on a 5 cm / 2° move in the frame, on leaving — never while he stands still. Draw him at the frame's pose × Local |
