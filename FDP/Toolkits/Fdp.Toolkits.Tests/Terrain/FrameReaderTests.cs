@@ -519,5 +519,35 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.Contains(c, o => o is DoorState d && d.State == TerrainDoorState.Closed);   // the shed's front door, as authored
             Assert.Equal(FrameDoors.DoorTkbType, (long)asked[0].TkbType);
         }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3621</c> (E3 ①; design §7.4c) — the C-130H's hold as a moving building's layout (`c130-hold`): it expands to the hold (its floor 1.6 m under the aircraft's centre of gravity, frameZ),
+        /// the raised flight deck forward, the stairs between them and the cargo RAMP DOOR in the rear wall (a frame door, closed); it opts in to paths aboard; and the
+        /// template's navmesh joins the rear of the hold to the flight deck (E2 on a real hull); ② its hull is solid and its ramp door opens the rear. 🔴 Red-proof: the template without `pathsAboard` ⇒ the opt-in row.
+        /// </summary>
+        [Fact]
+        public void CE3621_TheC130Hold_HasItsDecksStairsAndRampDoor_AndAPathFromTheRampToTheFlightDeck()
+        {
+            var pieces = FramePieces.Of(Assets(), "c130-hold");
+            var local = pieces.Local;
+            Assert.True(pieces.PathsAboard);
+            var ramp = Assert.Single(local.Doors);
+            Assert.EndsWith("ramp", ramp.Key);
+            Assert.Equal(TerrainDoorState.Closed, ramp.Initial);
+            Assert.InRange(ramp.Center.X, -6.4f, -6.0f);   // in the rear wall
+            float hold = local.SurfaceZ(-4f, 0.5f, -1.1f, null);
+            float deck = local.SurfaceZ(8f, 0.5f, 1.4f, null);
+            Assert.InRange(hold, -1.65f, -1.25f);   // the hold's floor, 1.6 m under the aircraft's centre of gravity (frameZ)
+            Assert.InRange(deck, 1.05f, 1.45f);     // the flight deck, a storey (2.7 m) above it
+            // ② the shell is SOLID: a line through the hull's side is blocked; the ramp door, closed, blocks the rear; opened, the rear is clear. (The frame's pieces live
+            //   only in its own local world — the terrain mesh never sees them, so only the aircraft's model draws them.)
+            var inside = new Vector3(-4f, 0f, hold + 1.2f);
+            Assert.True(local.SegmentBlocked(new Vector3(-4f, 6f, hold + 1.2f), inside));
+            Assert.True(local.SegmentBlocked(new Vector3(-10f, 0f, hold + 1.2f), inside));
+            Assert.False(local.SegmentBlocked(new Vector3(-10f, 0f, hold + 1.2f), inside, DoorStates.OfFrame(new[] { (byte)TerrainDoorState.Open })));
+            var nav = new Fdp.Toolkit.Navigation.Recast.RecastNavmeshFactory { Layers = Fdp.Toolkit.Navigation.NavLayerMask.Infantry, TileCache = null }.Build(pieces.NavWorld)!;
+            float cost = nav.PathCost(new Vector3(-5f, 0.5f, hold), new Vector3(8f, 0.5f, deck), (uint)Fdp.Toolkit.Navigation.NavLayerMask.Infantry);
+            Assert.True(cost > 13f && cost < 40f, $"a path from the ramp end of the hold up the stairs to the flight deck: cost {cost}");
+        }
 }
 }
