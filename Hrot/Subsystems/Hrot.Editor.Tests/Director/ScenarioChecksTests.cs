@@ -2355,6 +2355,9 @@ public sealed class ScenarioChecksTests
         public IReadOnlyList<(int Id, string Name)> Named() => U.Ids.Select(kv => (kv.Value, kv.Key)).Concat(Extra).ToList();
         /// <summary>Units that share a name with another (the name index keeps only one).</summary>
         public readonly List<(int Id, string Name)> Extra = new();
+        /// <summary>⭐ CE-13151 — the units of a type, named or not.</summary>
+        public readonly Dictionary<long, List<int>> Types = new();
+        public IReadOnlyList<int> OfType(long type) => Types.TryGetValue(type, out var ids) ? ids : new List<int>();
         public string? NameOfEntityIndex(int index) => U.Ids.FirstOrDefault(kv => kv.Value == index).Key;
         public JsonArray Shots() => (JsonArray)ShotRows.DeepClone();
         public JsonArray Blasts() => (JsonArray)BlastRows.DeepClone();
@@ -3762,6 +3765,30 @@ public sealed class ScenarioChecksTests
         var v = book.Verdicts();
         Assert.True(v.Single(x => x.Name == "the child's key").Ok);
         Assert.False(v.Single(x => x.Name == "a gone id").Ok);
+    }
+
+    /// <summary>
+    /// ⭐ CE-13151 — <c>who: "type:206"</c> finds a unit with NO name, born during the run (an ejected pilot): nothing before it exists, its fields and <c>exists</c> after; the cast check asks nothing; a type that is no number names nobody.
+    /// 🔴 Red-proof: drop the <c>TypeRef</c> arm from <c>UnitsNamed</c> ⇒ the pilot is never found ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE13151_ATypeSelector_FindsANamelessUnitBornDuringTheRun()
+    {
+        var checks = Parse("""{"runFor": 2, "expect": [{"name": "a pilot is down", "on": "field", "who": "type:206", "path": "X.V", "op": "==", "value": 5}, {"name": "never a pilot early", "never": {"on": "exists", "who": "type:206"}, "before": 1}, {"name": "never two", "never": {"on": "exists", "who": "type:206", "quantifier": "atLeast:2"}}, {"name": "no such type", "on": "exists", "who": "type:Pilot"}]}""", out var problems);
+        Assert.Empty(problems);
+        Assert.Empty(checks.Names());
+        var w = new FakeWorld().Unit("A-10", 11, 100, 0);
+        var book = new ConditionBook(checks, w, 0);
+        book.Observe(0.5);
+        w.Types[206] = new() { 40 };
+        w.Comps[40] = new JsonObject { ["X"] = new JsonObject { ["V"] = 5 } };
+        book.Observe(1.5);
+        book.Finish(2);
+        var v = book.Verdicts();
+        Assert.True(v.Single(x => x.Name == "a pilot is down").Ok);
+        Assert.True(v.Single(x => x.Name == "never a pilot early").Ok);
+        Assert.True(v.Single(x => x.Name == "never two").Ok);
+        Assert.False(v.Single(x => x.Name == "no such type").Ok);
     }
 
     /// <summary>

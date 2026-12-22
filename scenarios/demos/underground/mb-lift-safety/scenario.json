@@ -1,0 +1,139 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "city-battle",
+  "description": "What: the lift-house and its Lift Car as in mb-lift-ride. At 2 s a Blue Rider on the ground floor is ordered to the top floor (he calls the car: it stands at the ground floor and opens), and at 7 s - the Rider inside the cabin, the car still open - a Blue Stander steps into the ground floor's LANDING DOORWAY (728, 73) and stands there until 26 s (he waits until the Rider is in: standing in the only way in, he was pushed aside by the man walking through it), when he is ordered back into the room. Judge: (R1) the car never moves while the Stander is in the landing doorway (the landing door cannot close on him, and the car leaves only with both doors shut); (R2) it does not leave the ground floor before 26 s (never above 2.5 m before then); (R3) the Stander never falls (never below 1.7 m); (F1) once he has stepped away the Rider rides up: on the top floor before 110 s. Fail: the car leaves with its door open or with a man in the doorway, or never leaves at all. CE-3614 / CE-3618."
+ },
+ "entities": {
+  "c3618000-0000-4000-8000-000000000011": {
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "TerrainFeature": {
+    "Kind": 1,
+    "Template": "lift-house",
+    "HeadingDeg": 0,
+    "Pad": 0,
+    "Seed": 361801
+   },
+   "SimTransform": {
+    "Position": [
+     720,
+     70,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EntityInfo": {
+    "Name": "Lift House",
+    "ForceId": "Neutral"
+   }
+  },
+  "c3618000-0000-4000-8000-000000000012": {
+   "SimTransform": {
+    "Position": [
+     729,
+     73,
+     2.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     1,
+     0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8880
+   },
+   "EntityInfo": {
+    "Name": "Lift Car",
+    "ForceId": "Neutral"
+   }
+  },
+  "c3618000-0000-4000-8000-000000000013": {
+   "SimTransform": {
+    "Position": [
+     722.5,
+     71.5,
+     2.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Rider",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "c3618000-0000-4000-8000-000000000913",
+       "executingEngine": "",
+       "behaviorName": "Order.Move",
+       "behaviorParams": {
+        "Location": [
+         722.5,
+         73,
+         8.0
+        ],
+        "Speed": 1.5,
+        "ArrivalRadius": 0,
+        "RoadUse": "Unspecified",
+        "Lights": "Unset"
+       },
+       "triggers": []
+      }
+     ]
+    }
+   }
+  },
+  "c3618000-0000-4000-8000-000000000014": {
+   "SimTransform": {
+    "Position": [
+     724.5,
+     74.5,
+     2.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Stander",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  }
+ }
+}

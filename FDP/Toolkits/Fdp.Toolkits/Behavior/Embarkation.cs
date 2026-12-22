@@ -19,6 +19,8 @@ namespace Fdp.Toolkit.Behavior
         /// <summary>Either entity is gone, the vehicle carries no passengers, or either is a body-less UNIT (a squad's commander,
         /// <c>UnitEntity</c>), which neither takes a seat nor carries anyone.</summary>
         Invalid,
+        /// <summary>⭐ <c>CE-3623</c> ② — boarding would nest more than <see cref="Riding.MaxDepth"/> carriers deep (<see cref="Riding.MayBoard"/>). ⛔ Appended.</summary>
+        TooDeep,
     }
 
     /// <summary>
@@ -198,6 +200,7 @@ namespace Fdp.Toolkit.Behavior
             if (Has<Fdp.Core.CommandHierarchy.UnitEntity>(repo, passenger) || Has<Fdp.Core.CommandHierarchy.UnitEntity>(repo, vehicle)) return EmbarkResult.Invalid;
             int aboard = SlotOf(repo, passenger, vehicle);
             if (aboard >= 0) { seat = aboard; return EmbarkResult.AlreadyAboard; }
+            if (!Riding.MayBoard(repo, vehicle)) return EmbarkResult.TooDeep;   // ⭐ CE-3623 ②
             // ⭐⭐ Team carry T-a (R-2017 T4; DESIGN_Entity_Interactions §7.5.3) — a STRETCHER and a TWO-MAN weapon need a named, fit second
             //   man; every other load refuses one. Only a person carries a team load.
             bool team = IsPersonCarrier(repo, vehicle) && (mode == CarryMode.Stretcher || IsTwoManWeapon(repo, passenger));
@@ -319,6 +322,7 @@ namespace Fdp.Toolkit.Behavior
             if (Has<Fdp.Core.CommandHierarchy.UnitEntity>(repo, passenger) || Has<Fdp.Core.CommandHierarchy.UnitEntity>(repo, vehicle)) return EmbarkResult.Invalid;
             int aboard = SlotOf(repo, passenger, vehicle);
             if (aboard >= 0) { Board(repo, passenger, vehicle, aboard); return EmbarkResult.AlreadyAboard; }
+            if (!Riding.MayBoard(repo, vehicle)) return EmbarkResult.TooDeep;   // ⭐ CE-3623 ②
             int seats = Has<CarrierSeats>(repo, vehicle) ? System.Math.Min((int)repo.GetComponentRO<CarrierSeats>(vehicle).SeatCount, PassengerBuffer.Capacity)
                                                          : PassengerBuffer.UndeclaredSeats;
             if (seat < 0 || seat >= seats) return EmbarkResult.Invalid;

@@ -284,11 +284,31 @@ namespace Fdp.Toolkit.Tests.Motion
             Fly(d, 60f, () => Log(d).LiftOffs == 1);
         }
 
-        /// <summary>A plane with no landing gear, one far from the runway, and one flying past it are not touched by any of this; a dead one is not parked. 🔴 Red-proof: drop the <c>Gear</c> test ⇒ red.</summary>
+        /// <summary>
+        /// ⭐ <c>CE-4272</c> — an A-10 spawned on bare ground, on a terrain with NO runway, stays parked and whole for 30 s: no order, then an order to fly, which it refuses (there is nothing to take off from) instead of crashing.
+        /// 🔴 Red-proof: park only beside a runway again ⇒ it flies off its spawn point and is wrecked ⇒ red.
+        /// </summary>
         [Fact]
-        public void OnlyAPlaneWithGearStandingByARunway_IsParked()
+        public void AGroundSpawnedPlane_StaysParkedAndWhole_WithNoRunwayAnywhere()
         {
-            var bare = Plane(R.Spot(0, 0) + new Vector3(0, 0, 1), 0f, gear: false); var far = Plane(new Vector3(-3000, 0, 101), 0f); var past = Plane(new Vector3(500, 0, 160), 0f, 100f);
+            _w.SetSingletonManaged(new TerrainWorld { BoundsMin = new(-9000, -3000), BoundsMax = new(9000, 3000), GroundZ = 100f });
+            var hits = new DroneImpactSystem();
+            var e = Plane(new Vector3(-3000, 0, 100f), 0.7f);   // dropped with its reference point ON the ground, as the editor places it
+            for (float t = 0; t < 30f; t += Dt)
+            {
+                if (t >= 10f && _w.GetComponentRO<NavigationIntent>(e).IntentId == 0) _w.SetComponent(e, new NavigationIntent { IntentId = 5, Mode = NavigationMode.DirectPoint, FinalDestination = new Vector3(3000, 0, 400) });
+                _air.Execute(_w, Dt); hits.Execute(_w, Dt); _w.Bus.SwapBuffers();
+                Assert.Equal(0, _w.Bus.Read<DamageAssessedEvent>().Length);
+                Assert.True(Down(e) && Vel(e) == Vector3.Zero && Vector3.Distance(At(e), new Vector3(-3000, 0, 100f + GearZ)) < 0.01f, $"at {t:0.0} s: {At(e)}, {Vel(e)}");
+            }
+            Assert.Equal(NavigationResult.FailedUnreachable, Status(e).Result);
+        }
+
+        /// <summary>A plane with no landing gear, one hanging still above the ground, and one flying past are not touched by any of this; a dead one is not parked. 🔴 Red-proof: drop the <c>Gear</c> test ⇒ red.</summary>
+        [Fact]
+        public void OnlyAPlaneWithGearStandingOnTheGround_IsParked()
+        {
+            var bare = Plane(R.Spot(0, 0) + new Vector3(0, 0, 1), 0f, gear: false); var far = Plane(new Vector3(-3000, 0, 110), 0f); var past = Plane(new Vector3(500, 0, 160), 0f, 100f);
             var dead = OnSpot(0, 4); _w.GetComponentRW<Health>(dead).Current = 0f;
             _air.Execute(_w, Dt);
             Assert.False(Down(bare)); Assert.False(Down(far)); Assert.False(Down(past));

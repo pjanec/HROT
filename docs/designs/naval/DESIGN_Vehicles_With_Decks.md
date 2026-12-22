@@ -456,6 +456,12 @@ class-table split — no new DIS class, so the picker folders are unchanged), ki
 inside the hull; Turret + two Gun barrels as boxes, pivots from the `TurretDto` through `KitFromTkb`). Rail `Map3DTests.CE6564_*` (red-proved: the split dropped).
 ⚠ Backend's part names for the CB90 are `CombatBoatPartNames`, not `PatrolCraftPartNames`, when the naval plan reads them.
 
+**CE-6581** *(ui `2026-12-22`, cross-lane)* — the sim hits the CB90 as it is drawn. The `PatrolCraft` profile (`bodies.json`) names a
+`turretedKit`: `CombatBoat`; `VehicleBody` takes it for a type with a `TurretSuiteDto` — the map's own rule (`VisualFamilies.Of`). So the
+CB90 is 15 boxes (turret and barrels follow the turret's pose; all non-compartment boxes are the `Hull` part — the profile has no turret
+zone), the Swift stays 16. ⛔ SUPERSEDES §3d's *"the Swift 124 and the CB90 125 share `PatrolCraft`"*. Rails:
+`VehicleBodyParityTests.CE3211` / `CE3752`.
+
 ### 5j AS BUILT — the BUS: CE-3756 · CE-3757 · CE-3758 · CE-3754 *(ship `2026-12-22`)*
 
 | design said | built | rail (red-proved: CE-3756 seat in a doorway · CE-3757 `InDoorway` · CE-3758 no placed seat · CE-3754 world table reading frame records) |

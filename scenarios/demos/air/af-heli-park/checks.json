@@ -1,0 +1,145 @@
+{
+  "$doc": "DESIGN_Airfields_And_Runways \u00a720 (CE-13150)",
+  "runFor": 240,
+  "golden": false,
+  "expect": [
+    {
+      "name": "F Dustoff 1 lands on the first free spot",
+      "on": "field",
+      "who": "Dustoff 1",
+      "path": "FlightState.Airborne",
+      "op": "==",
+      "value": 0,
+      "also": [
+        {
+          "path": "SimTransform.Position.0",
+          "op": ">",
+          "value": 2434.5
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": "<",
+          "value": 2440.5
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": ">",
+          "value": 1029.5
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": "<",
+          "value": 1035.5
+        }
+      ],
+      "for": 5,
+      "before": 200
+    },
+    {
+      "name": "F Dustoff 2 lands on the next one",
+      "on": "field",
+      "who": "Dustoff 2",
+      "path": "FlightState.Airborne",
+      "op": "==",
+      "value": 0,
+      "also": [
+        {
+          "path": "SimTransform.Position.0",
+          "op": ">",
+          "value": 2459.5
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": "<",
+          "value": 2465.5
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": ">",
+          "value": 1029.5
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": "<",
+          "value": 1035.5
+        }
+      ],
+      "for": 5,
+      "before": 200
+    },
+    {
+      "name": "R the parked A-10 is not touched",
+      "never": {
+        "on": "field",
+        "who": "A-10",
+        "path": "Health.Current",
+        "op": "<",
+        "value": 1500
+      }
+    },
+    {
+      "name": "R Dustoff 1 never stands on the strip",
+      "never": {
+        "on": "field",
+        "who": "Dustoff 1",
+        "path": "FlightState.Airborne",
+        "op": "==",
+        "value": 0,
+        "also": [
+          {
+            "path": "SimTransform.Position.1",
+            "op": ">",
+            "value": 1069.5
+          },
+          {
+            "path": "SimTransform.Position.1",
+            "op": "<",
+            "value": 1130.5
+          }
+        ]
+      }
+    },
+    {
+      "name": "R Dustoff 1 is never lost",
+      "never": {
+        "on": "field",
+        "who": "Dustoff 1",
+        "path": "Health.Current",
+        "op": "<=",
+        "value": 0
+      }
+    },
+    {
+      "name": "R Dustoff 2 never stands on the strip",
+      "never": {
+        "on": "field",
+        "who": "Dustoff 2",
+        "path": "FlightState.Airborne",
+        "op": "==",
+        "value": 0,
+        "also": [
+          {
+            "path": "SimTransform.Position.1",
+            "op": ">",
+            "value": 1069.5
+          },
+          {
+            "path": "SimTransform.Position.1",
+            "op": "<",
+            "value": 1130.5
+          }
+        ]
+      }
+    },
+    {
+      "name": "R Dustoff 2 is never lost",
+      "never": {
+        "on": "field",
+        "who": "Dustoff 2",
+        "path": "Health.Current",
+        "op": "<=",
+        "value": 0
+      }
+    }
+  ]
+}

@@ -79,6 +79,7 @@ public static class InputSetChecks
                 string who = $"{InputSetLayout.Ground} '{g.Label ?? "?"}'";
                 if (Array.IndexOf(GroundModes, g.Mode) < 0) { problems.Add($"{who}: mode '{g.Mode}' is not one of {string.Join(", ", GroundModes)}"); continue; }
                 if (g.Points.Count < (g.Area ? 3 : 2)) problems.Add($"{who}: {(g.Area ? "an area needs ≥ 3 points" : "a line needs ≥ 2 points")}");
+                if (g.Mode == "runway" && g.Area) problems.Add($"{who}: a runway is a LineString between its two thresholds, not an area");   // ⭐ CE-13152
                 if (g.Value is < 0 || g.Width is <= 0) problems.Add($"{who}: a negative value or a non-positive width");
                 if (g.Value is null && g.Mode is "level" or "raise" or "lower") problems.Add($"{who}: mode '{g.Mode}' needs a value (the world reads a missing one as 0 — the shape would do nothing)");
             }
@@ -89,7 +90,7 @@ public static class InputSetChecks
     }
 
     /// <summary>⭐ CE-12020 — the <c>ground</c> modes the world parser reads (<c>GroundShapes.ModeOf</c>, Fdp.Toolkits — not referenced from this format library).</summary>
-    public static readonly string[] GroundModes = { "level", "raise", "lower", "ditch", "at-ditch", "foxhole", "dugout", "berm" };   // ⭐ CE-13020 — a dugout is a pick compiled into three parts
+    public static readonly string[] GroundModes = { "level", "raise", "lower", "ditch", "at-ditch", "foxhole", "dugout", "berm", "runway" };   // ⭐ CE-13020 — a dugout is a pick compiled into three parts
 
     private static void Ring(List<string> problems, string who, IReadOnlyList<(double X, double Y)> ring)
     {

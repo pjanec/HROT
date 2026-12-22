@@ -374,6 +374,10 @@ namespace Hrot.Map.Definitions.Behavior
         public const string CivilianSop = "CivilianSop";
         public const string InertSop = "InertSop";
         public const string PilotSop = "PilotSop";
+        /// <summary>⭐ CE-13142 — a plane's standing orders: go home when idle in the air, or out of fuel or ordnance.</summary>
+        public const string PlaneSop = "PlaneSop";
+        /// <summary>⭐ CE-13142 — a plane lands at its home runway, diverts when it cannot, and is turned round.</summary>
+        public const string ReturnToBase = "ReturnToBase";
         public const string TakeCover = "TakeCover";
         public const string FallBack = "FallBack";
         public const string Flank = "Flank";

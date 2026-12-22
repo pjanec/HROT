@@ -2,7 +2,7 @@
 state: LIVE
 updated: 2026-12-22
 build-state: BUILDING — APPROVED 2026-12-22 (R-4430, R-4431); ⭐ the terrain / motion half (CE-13131…CE-13138, the `aero` lane) is BUILT: §16; the brains (CE-13139…13143), the editor (13144) and unreal (13145) are not
-current-answer: ⭐⭐ §16 the AS-BUILT of the muscle half (OVERRIDES §3–§15 where it says so; the brain's interface is §16d) · §13 the runway a terrain feature + EQS (OVERRIDES AF-15 and §12a A12) · §14 the tasks · §15 the scenarios · §12 the review (12a folded; 12b R-1…R-5 approved) OVERRIDES §3–§9 · §3a the claim, replication and EQS rulings (OVERRIDE §4's conditions) · the whole file — §3 decisions · §4 the simple field (the user's question) · §5 classes · §6 sequences · §7 who runs what · §8 the scenario · §9 scenarios (first) · §10 work · §11 claim table
+current-answer: ⭐⭐ §16 the AS-BUILT of the muscle half (OVERRIDES §3–§15 where it says so; the brain's interface is §16d) · §13 the runway a terrain feature + EQS (OVERRIDES AF-15 and §12a A12) · §19 going home · §18 OSM runways and a plane on bare ground · §14 the tasks · §15 the scenarios · §12 the review (12a folded; 12b R-1…R-5 approved) OVERRIDES §3–§9 · §3a the claim, replication and EQS rulings (OVERRIDE §4's conditions) · the whole file — §3 decisions · §4 the simple field (the user's question) · §5 classes · §6 sequences · §7 who runs what · §8 the scenario · §9 scenarios (first) · §10 work · §11 claim table
 stale-below: nothing
 known-rot: none
 known-conflict: Air_Operations B9 ("planes do not land in v1 … runways and taxiing") and §6a's "a Ground waypoint … is flown over / ignored" — RETIRED for planes by AF-3 once built
@@ -317,6 +317,94 @@ defining in the scenario as many other terrain features."* · *"Yes, Keep the ru
 ⭐ **Order:** CE-13131 + CE-13139 (scenarios) → CE-13132, CE-13133, CE-13138 → CE-13134, CE-13135 → CE-13136, CE-13137 → CE-13140, CE-13141 →
 CE-13142, CE-13143; CE-13144 / CE-13145 alongside once CE-13133 lands.
 
+## 14b. CE-13141 — the plane's airfield use, designed *(behaviors `2026-12-22`; build-state: READY-TO-BUILD — the claim rule CE-13140 and `HomeRunway` already built)*
+
+📐 **INVENTORY** (`2026-12-22`): ⚠ the graph predates aero's merge (no runway class found) — grep: `RunwayClaims` / `RunwayClaimKey` / `HomeRunway` (behaviors,
+built) · `EqsRunway`, `FindRunways`, `FindParkingSpots`, `RunwayEndsGenerator`, `RunwayUsableTest`, `ParkingSpotsGenerator`, `SpotClearTest` (aero, EQS) ·
+`NavigationIntent.RunwayEnd` / `.ReleaseHold`, `FieldProcedure`, `FieldStage`, `RunwayLog`, `Airfields` (aero, motion) · `WeatherConditions.WindFromDeg`
+(the scenario's wind). ⛔ No end-into-the-wind rule exists anywhere (searched `Motion/`, `Spatial/Eqs/`); the motion node with no `RunwayEnd` picks its own.
+
+```mermaid
+classDiagram
+  class AirfieldUseSystem { <<NEW, behaviors, CgfLogicPack, serial>> per fixed-wing plane: ask, pick the end, claim, write the intent }
+  class AirfieldAsk { <<NEW, per plane EQS child sensor>> FindRunways from the plane / FindParkingSpots at the runway }
+  class RunwayEndRule { <<NEW, pure>> into the wind, at most 3 m/s keeps the active end, hysteresis }
+  class RunwayClaims { <<built CE-13140>> Holder · Holds · Beats }
+  class CoverClaim { <<built>> Use · RunwaySince · RunwayA/B · Peek = the end }
+  class HomeRunway { <<built>> RunwayA/B }
+  class NavigationIntent { <<aero>> RunwayEnd · ReleaseHold }
+  class FindRunways { <<aero, EQS>> runway pairs }
+  class FindParkingSpots { <<aero, EQS>> free spots }
+  AirfieldUseSystem --> AirfieldAsk : asks, reads once
+  AirfieldUseSystem --> RunwayEndRule : the end
+  AirfieldUseSystem --> RunwayClaims : who holds it
+  AirfieldUseSystem --> CoverClaim : writes its OWN
+  AirfieldUseSystem --> NavigationIntent : RunwayEnd + ReleaseHold on its OWN plane
+  AirfieldUseSystem ..> HomeRunway : the runway, else the nearest answered
+  AirfieldAsk ..> FindRunways
+  AirfieldAsk ..> FindParkingSpots
+```
+*What the picture shows: ONE new system and one pure rule; everything it reads or writes already exists. The brain reads no terrain (R-4405): runways and
+spots come from aero's EQS queries, the holder from last tick's claims.*
+
+```mermaid
+sequenceDiagram
+  participant S as AirfieldUseSystem (plane P)
+  participant E as EQS (FindRunways / FindParkingSpots)
+  participant C as RunwayClaims (last tick's claims)
+  participant N as NavigationIntent (P's own)
+  participant M as motion node (FixedWingModel)
+  S->>E: ask once (runways near P, or HomeRunway's)
+  E-->>S: the runway's two thresholds
+  S->>C: Holder(runway)? its active end
+  S->>S: the end = holder's, else into the wind (RunwayEndRule)
+  S->>N: RunwayEnd = the end (with the order)
+  S->>S: CoverClaim Use TakeOff (or Landing), RunwaySince kept, Until = now + TTL
+  M-->>N: phase AwaitingClearance (holds off the strip)
+  S->>C: Holds(P)?
+  S->>N: ReleaseHold = true
+  M-->>S: TakingOff, then airborne past the far end - or Landed and vacated
+  S->>S: the claim kept ONE tick more, then Until = 0 (released)
+```
+
+```mermaid
+graph TD
+  CGF["CgfLogicPack (the brain node)"] -->|registers, serial, after the order executors| AUS[AirfieldUseSystem]
+  AUS -->|writes| NI["NavigationIntent (replicated, Brain to Muscle)"]
+  NI -->|read each tick| FW["FixedWingModel (motion node)"]
+  AUS -->|writes, brain-local| CC[CoverClaim]
+  ED["the editor: Brain + Muscle in one world"] -.->|same pack| CGF
+```
+*Who calls it each frame: the CGF pack on the brain node — the editor and every split cluster alike; the motion node never reads a claim (AF-14).*
+
+| rule | value | basis |
+|---|---|---|
+| which planes | a FIXED-WING body (its `Locomotion` class) that is parked, taxiing, holding, or has a `Land` intent | AF-9, R-1 |
+| the runway | `HomeRunway` when set; else the nearest the EQS answers (the one it stands at); a `Land` order naming a threshold wins | AF-9, §16d |
+| the end | the live holder's end while anyone holds the runway (R-2); else into the wind — the threshold the wind blows FROM the far end toward; wind ≤ 3 m/s keeps the last active end; a 20° band of hysteresis | §14 row, R-2 |
+| the claim | `TakeOff` from the order until 500 m past the far end; `Landing` from the gate until vacated (AF-8); `Until = now + 3 s`, refreshed each brain tick; released one tick after it last won (R-3) | AF-8, R-3 |
+| release | `ReleaseHold = RunwayClaims.Holds(P)` every tick (a level, as the route hold is) | §16d, Air Ops §9b |
+| the spot | `FindParkingSpots` at the landing end, the nearest unclaimed; a `Parked` claim on it (`Hide` = the spot) — ⏳ second slice | AF-7 |
+| ⛔ parallel | serial system; it writes only its own plane's claim and intent; reads last tick's claims (a total order, `RunwayClaims`) | the parallel rule |
+
+🔨 **As built, step ② (`2026-12-22`, `AirfieldUse.cs`)** — deviations from the table above, each for a measured reason:
+- **the claim lives until the climb-out ends** (the motion node's `TakingOff` phase, which covers the roll and the climb to 150 m), not "500 m past the far
+  end" — the brain has the phase, not the strip's geometry. A go-around's climb (also `TakingOff`) starts no take-off claim.
+- **no 20° / last-end hysteresis**: calm (≤ 3 m/s, the motion node's `CalmMps`) ⇒ the nearer threshold, as the motion node does. The holder's end still wins (R-2).
+- **one wind rule**: `Airfields.IntoWind(world, a, b)` — the motion node's private `IntoWind` now calls it (cross-lane edit in aero's `FixedWingModel.Airfield.cs`).
+- **two passes**: all claims, then all releases — so two planes ordered on one tick never both get the runway, whichever the loop meets first.
+- **the end is un-named when the claim ends** (a later landing must not inherit a take-off end: the motion node's approach reads it and would wait for a release nobody gives).
+- **the runway is learned while parked** (an EQS ask before any order): the motion node reads `RunwayEnd` once, at departure.
+- **step ③ landing half** (same day): a `Land` order names its end AT ONCE (the motion node reads it once, when the approach starts) with the claim written
+  but not live (`Use = Landing`, `Until = now`); it goes live within `GateClaimMetres` = gate + 2 km of the threshold (so it has won before the gate, where the motion
+  node asks for the release once a circuit) and stays live until the plane taxies more than 25 m off the centreline, or parks. A named end is never moved.
+  ⏳ Without a `HomeRunway` (or a cached runway within 3 km) a landing names nothing — the motion node picks, as before; the EQS ask from the order's
+  destination is not built. ⏳ The spot claim (`FindParkingSpots`, `Parked`) is not built.
+- Rails: `RunwayClaimsTests.CE13141_*` (Hrot.SimHost.Tests).
+
+⏭ **Build order:** ① `RunwayEndRule` (pure, rails) → ② `AirfieldUseSystem` take-off half (ask, end, claim, intent, release) — S7 / S10 keep passing → ③ the landing half + the spot (FindParkingSpots, the `Parked` claim) → ④ a save mid-sortie reloads with the plane re-claiming its
+spot (B2).
+
 ## 15. Feature test scenarios — the regression set *(`scenarios/demos/air/af-*`, the `airfield` terrain; R = realism, strict; F = feature; O = outcome band, never blocking (R-3130); ⚠ = a cue the scenario task adds)*
 
 | # | scenario | setup | pass conditions |
@@ -462,6 +550,12 @@ classDiagram
   class RunwayParking { <<NEW>> Find(cursor) = the nearest free Spot }
   class EntityPlacementGizmo { <<existing>> + parkSnap }
   class ScenarioSpawnAdapter { <<existing>> hands a runway plane the snap }
+  class HomeRunway { <<behaviors' CE-13141>> RunwayA, RunwayB }
+  class HomeRunwayOps { <<NEW, the editor's one writer>> Of, Set, Find, Name }
+  class HomeRunwayDetailsView { <<NEW>> the pick }
+  HomeRunwayDetailsView --> HomeRunwayOps
+  EntityPlacementGizmo --> HomeRunwayOps : born parked
+  HomeRunwayOps --> HomeRunway
   TerrainPickCatalog --> TerrainDrawOptions
   TerrainFeatureDetailsView --> RunwayChecks
   ScenarioProblems --> RunwayChecks
@@ -482,6 +576,168 @@ classDiagram
 | … or an obstacle under the approach / climb-out | **the surface:** from EACH threshold outward along the extended centreline, at the threshold's height, rising at tan(glide) (the shallowest placed plane's, 3° with none), strip width + a 10 % splay, out to 150 m high. Obstacles: solids (buildings, walls, lone trees, clutter) and woods (ground + canopy); the worst per end. ⚠ The bare ground is not checked | `RunwayChecksTests.CE13144_AnObstacle…` |
 | — | a placed runway the terrain did not build (< 300 m or < 10 m wide) is listed too | `…_TheScenarioProblems_…` |
 | a plane placed on a pad | within 60 m of a FREE spot (no body within 12 m) the ghost stands on it and the click parks it there, nose along the pad's end; Ctrl = free. Only a fixed-wing type with gear | `…CE13144_APlaneNearAPad_…`, `…TheAdapter_…` |
-| the `HomeRunway` field | ⛔ NOT built: the component is behaviors' (CE-13141) and does not exist yet | — |
+| the `HomeRunway` field | **Home runway** tab of Details for a fixed-wing type with gear (edit mode): a pick of the terrain's runways, named by the placed feature (`name · 09/27 (700 m)`), or *none (the one it starts at)* = the default component. A plane placed on a pad spot is BORN with that runway (a birth has no earlier choice; later picks are the author's). Written only by `HomeRunwayOps` (AF-18 canonical key, one undo step). ⛔ SUPERSEDES *"NOT built"* | `TheRunwayAuthoringTests.CE13144_TheHomeRunway_…` (red-proved: key as drawn; includes the save / load), `…APlaneNearAPad_…` (born with it, Ctrl: not), `TerrainFeatureDetailsViewTests.CE13144_APlanesHomeRunwayTab_…` (frame; red-proved) |
 
 ⚠ **Found, not fixed:** an aircraft parked on the ground in the editor is drawn half sunk (its reference point is the centre of gravity, placed at the ground; the muscle lifts it onto its gear only when the sim runs) — true of the existing Shift-parked placement and of `af-takeoff`'s authored A-10 too.
+
+## 18. AS-BUILT — runways from OSM, and a plane on bare ground *(`aero` lane, CE-13152, CE-4272, `2026-12-22`)*
+
+```mermaid
+graph TD
+  OSM["OSM way aeroway=runway"] --> RR["RunwayRules NEW<br/>join split ways, width, cut to the area"]
+  RR --> GF["ground/ground.geojson<br/>a GroundFeature, mode runway"]
+  HAND["authored by hand"] --> GF
+  GF --> TFW["TerrainFolderWriter<br/>hrot.features: kind Runway, pad = width"]
+  TFW --> BF["BaseFeatures.Expand, on load"]
+  SCN["a runway drawn in a scenario"] --> FE
+  BF --> FE["FeatureExpander.Runway (§16a)<br/>strip, pads, paving"]
+  FE --> TAB["TerrainWorld.Runways"]
+```
+
+*What it shows:* the terrain's own runway and a drawn one meet at ONE maker; nothing expanded is stored. *(Existing before: everything but `RunwayRules`; the same path already carried a terrain's trenches, CE-12022.)*
+
+| rule | why |
+|---|---|
+| ways sharing an end node, within 5° of one direction, are one runway | a mapper splits it at a displaced threshold or a change of surface |
+| width = OSM `width`; else 30 m for grass / earth / gravel, 45 m otherwise | the usual widths |
+| left out: under 300 m inside the area, `surface=water`, a runway mapped only as an area | no strip a plane can use, or no centreline |
+| ⚠ a cached extract fetched before this has no `aeroway` in it | the Overpass query did not ask for it: fetch the area again |
+
+⭐ **CE-4272 — a plane standing still on its gear is PARKED on any ground**, not only beside a runway (§16c said "by a runway"): placed on a bare field an A-10 used to fly off its spawn point at once and crash into the ground it stood on. With no runway within reach it stays; an order to fly is refused once (`FailedUnreachable`). Rail `AGroundSpawnedPlane_StaysParkedAndWhole_WithNoRunwayAnywhere`.
+
+## 19. GOING HOME — a plane's return, the divert, the turnaround *(`aero` lane, CE-13142, `2026-12-22`; build-state: BUILT — as-built §19a)*
+
+📐 **INVENTORY** (grep; the graph was not indexed this session, so every "none" below is grep-only): `RemoteMode.ReturnHome` (a remote-piloted drone's stick mode: a straight line to a hover point), `DroneReconBehavior`'s home stage (a leg to the launch point) — neither lands on a runway · `DroneBattery` + `DroneBatterySystem` (the one endurance, muscle-owned) · `SopActions.DoWhenIdle` / `React` (the SOP rows) · `AirfieldUseSystem` (the runway claim, §14b) · `FindParkingSpots`, `FindRunways` · `MoveToExecutor.WriteIntent` (`NavigationBackend.FlyerIndoors` already picks another intent mode there). No brain code gives a `Land` order; nothing rearms an aircraft.
+
+```mermaid
+classDiagram
+  class PlaneSop { <<NEW, default SOP of the fixed-wing types>> fuel or ordnance out - React · idle in the air - DoWhenIdle }
+  class ReturnToBase { <<NEW behaviour>> spot · land · divert · turnaround }
+  class AirfieldUse { <<existing, behaviors; cross-lane edits>> the home noted at take-off · a divert's runway wins · Hide = the spot }
+  class CoverClaim { <<existing>> Use · RunwayA/B · Peek the end · Hide the spot }
+  class HomeRunway { <<existing>> }
+  class DroneBattery { <<existing, grows>> a plane's fuel too }
+  class MoveToExecutor { <<existing, grows>> NavigationBackend.AirfieldLanding - mode Land }
+  class FixedWingModel { <<existing>> §16c }
+  PlaneSop --> ReturnToBase : starts
+  ReturnToBase --> MoveToExecutor : one landing move
+  ReturnToBase ..> HomeRunway
+  ReturnToBase ..> CoverClaim : reads the spots others hold, writes its own on a divert
+  ReturnToBase ..> DroneBattery : refuels at the end of the turnaround
+  AirfieldUse --> CoverClaim
+  AirfieldUse --> HomeRunway
+  MoveToExecutor ..> FixedWingModel : NavigationIntent
+```
+*What it shows: one new behaviour and one SOP; the landing itself, the claim and the endurance are the existing ones, extended (ruling 9).*
+
+```mermaid
+sequenceDiagram
+  participant S as PlaneSop
+  participant R as ReturnToBase
+  participant E as EQS
+  participant A as AirfieldUse
+  participant M as FixedWingModel
+  S->>R: idle in the air with a home, or fuel / ordnance out
+  R->>E: FindParkingSpots at the home runway
+  E-->>R: spots - the first no other plane's claim holds
+  R->>M: Land, FinalDestination = the spot
+  A->>M: RunwayEnd, ReleaseHold - the claim (§14b)
+  alt 5 min near the gate and still not down (R-5)
+    R->>E: FindRunways
+    R->>A: own claim names the nearest OTHER runway
+    R->>M: a new Land order there
+  end
+  M-->>R: Arrived - parked
+  R->>R: the turnaround (per type, 600 s): refuelled and rearmed, then done
+```
+
+```mermaid
+graph TD
+  TKB["the fixed-wing types' DefaultSop"] --> SOP["PlaneSop - the SOP tick, every 0.2 s"]
+  SOP --> BR["the brain phase ticks ReturnToBase"]
+  BR --> EX["the locomotion executors: Land intent"]
+  EX --> AUS["AirfieldUseSystem - same tick, after them"]
+  AUS --> MU["FixedWingModel on the motion node"]
+```
+*Who calls it each frame: the CGF pack's SOP and brain phases — the editor and every cluster alike. A plane with no home runway runs none of it: the rows are false.*
+
+| decision | reason |
+|---|---|
+| the home is noted when a plane first claims a runway to take off, unless the scenario set one | AF-9: "the one it started at" |
+| a spot is taken when another plane's `Landing` or `Parked` claim holds it (`Hide`); a body standing there is already out of the EQS answer | one component, no second claim |
+| the 5 minutes count from first coming within the claim distance of the gate, whether it is held there or keeps going around | a blocked strip gives go-arounds, not a hold: S9 |
+| no other runway ⇒ it keeps trying at home | R-5 |
+| a plane's fuel is `DroneBattery`, by the type's `EnduranceSeconds`; it turns for home at 20 % | the drones' reserve |
+| ⛔ rejected: a system that writes the plane's intent | it would fight whatever behaviour runs |
+
+### 19a. AS-BUILT *(`2026-12-22`, CE-13142 and CE-13143)*
+
+The three diagrams above are what was built. What the build added or changed:
+
+| point | as built |
+|---|---|
+| who gets `PlaneSop` | the F-16, the MiG-29 and the A-10 (`NedTkbCatalog`). The C-130 has no flight model yet (CE-13159) |
+| the spot | if the spot question is not answered in 10 s it lands with no spot named |
+| the divert | not below 60 m above the runway (committed to the landing); the claim is written by the plane itself, and `AirfieldUse` keeps a live landing claim's runway instead of the home's |
+| the turnaround | the fuel refills on the ground by `DroneBatterySystem` over the type's turnaround; the weapons are rearmed once, at its end |
+| ⚠ what never diverts | a plane whose AUTHORED route ends on a runway flies its own landing, with no claim and no divert ⇒ it goes round for ever on a blocked strip. Found by the first `af-divert` run; **CE-14000**. The scenario's plane now goes home by its SOP; its check rows are unchanged |
+| the HQ (CE-13143) | `SupportCommandBehavior`: a FireSupport goes to the helicopter, the drone team, the battery, then a **strike plane** (never for smoke). `PlaneReady` is false while `ReturnToBase` runs (the turnaround included), while it taxies, waits for clearance, takes off or lands, and with no ordnance left ⇒ the request waits |
+
+Scenarios: S6 `af-sortie` 5/5 (bomb 84 s, touchdown 272 s, parked 373 s) · S9 `af-divert` 3/3 (runway 2 at 417 s). S8 `af-hq-sortie` is not passing yet. Rails: `ReturnToBaseTests`, `RunwayClaimsTests`, `CE13143_…`.
+
+## 20. HELICOPTERS AT A FIELD *(`aero` lane, CE-13150, AF-12, `2026-12-22`; build-state: BUILDING)*
+
+📐 **INVENTORY** (grep; the graph was not indexed this session, so "none" is grep-only): `RotorcraftModel` — a move to a point ON THE GROUND already comes down and lands (CE-3778) · `FindParkingSpots` — clear spots of a named runway · `CoverClaim` with `ClaimUse.Parked` — declared by CE-13140, written by nobody · `ReturnToBase` (§19). ⇒ no motion code and no new behaviour: going home serves a helicopter too.
+
+```mermaid
+classDiagram
+  class ReturnToBase { <<existing, grows>> spot · claim · land · turnaround }
+  class CoverClaim { <<existing>> Use Parked · Hide the spot · Until · Since }
+  class FindParkingSpots { <<existing EQS>> }
+  class RotorcraftModel { <<existing>> a ground point is a landing }
+  class RunwayClaims { <<existing>> TakeOff and Landing claims only }
+  ReturnToBase --> FindParkingSpots
+  ReturnToBase --> CoverClaim : a helicopter writes its own
+  ReturnToBase ..> RotorcraftModel : one ordinary move
+  RunwayClaims ..> CoverClaim : never sees a Parked one
+```
+*What it shows: the helicopter's claim is on the SPOT; the runway's queue does not know about it.*
+
+```mermaid
+sequenceDiagram
+  participant H as helicopter - ReturnToBase
+  participant E as EQS
+  participant C as the claims of others
+  participant M as RotorcraftModel
+  H->>E: FindParkingSpots at the home runway
+  E-->>H: clear spots
+  H->>C: the first one nobody holds
+  H->>H: Parked claim, refreshed each tick while it flies
+  H->>M: move to 30 m over the spot
+  M-->>H: there
+  H->>M: move to the spot - straight down
+  alt another chose the same spot in the same tick
+    H->>H: a plane, the older claim, then the lower index keeps it - else choose again
+  end
+  M-->>H: Landed - turnaround
+```
+
+```mermaid
+graph TD
+  O["an order or a scenario: ReturnToBase + HomeRunway"] --> BR["the brain phase ticks it"]
+  BR --> EX["the locomotion executors: MoveTo"]
+  EX --> RM["RotorcraftModel on the motion node"]
+  AUS["AirfieldUseSystem"] -. "fixed-wing only: never touches it" .-> RM
+```
+*Who calls it each frame: as §19. No helicopter type has it in its standing orders yet: it is given.*
+
+| decision | reason |
+|---|---|
+| no spot free ⇒ it stays where it is and asks again | a helicopter has no runway to fall back on; it can hover |
+| no divert | it does not wait for a strip |
+| two moves: over the spot, then down on it | a point move goes to the point's height at once: sent to the ground from 2 km, both UH-60s skimmed into it at 70 m/s about a kilometre short (first run of `af-heli-park`) |
+| a body with no flight model fails the order | the static UH-60 (400) has no `NavigationIntent`; the MoveTo executor threw and ended the program |
+| the claim lapses once it is down | a body on a spot is already out of the EQS answer |
+| ⛔ rejected: a second behaviour for helicopters | the same three steps (ruling 9) |
+
+Scenario: `af-heli-park` — two UH-60s go home at the same moment, an A-10 on the first spot: each on its own free spot, never standing on the strip.

@@ -161,6 +161,33 @@ public static class GeoJsonWriter
         });
     }
 
+    /// <summary>⭐ CE-13152 — the ground features (§10.11) <see cref="InputSetReader.ReadGround"/> reads.</summary>
+    public static void WriteGround(string path, IReadOnlyList<GroundFeature> ground)
+        => WriteCollection(path, null, w =>
+        {
+            foreach (var g in ground)
+            {
+                w.WriteStartObject();
+                w.WriteString("type", "Feature");
+                w.WriteStartObject("geometry");
+                w.WriteString("type", g.Area ? "Polygon" : "LineString");
+                w.WriteStartArray("coordinates");
+                if (g.Area) w.WriteStartArray();
+                foreach (var (x, y) in g.Area ? g.Points.Append(g.Points[0]) : g.Points) { w.WriteStartArray(); w.WriteNumberValue(x); w.WriteNumberValue(y); w.WriteEndArray(); }
+                if (g.Area) w.WriteEndArray();
+                w.WriteEndArray();
+                w.WriteEndObject();
+                w.WriteStartObject("properties");
+                w.WriteString("mode", g.Mode);
+                if (g.Value is double v) w.WriteNumber("value", v);
+                if (g.Width is double wd) w.WriteNumber("width", wd);
+                if (g.Label != null) w.WriteString("label", g.Label);
+                if (g.Order != 0) w.WriteNumber("order", g.Order);
+                w.WriteEndObject();
+                w.WriteEndObject();
+            }
+        });
+
     public static void WriteEmpty(string path, string note) => WriteCollection(path, note, _ => { });
 
     private static void WriteRing(Utf8JsonWriter w, IReadOnlyList<(double X, double Y)> ring)

@@ -425,7 +425,7 @@ namespace Fdp.Core
         /// <summary><c>StowedAboard</c> — ⭐ CE-13110 (naval §10.10): on a squad unit with no men yet, the ship that carries them until its wave is launched. Unmanaged, recorded, scenario-authored;
         /// Brain group, replicated (<c>dtStowedAboard</c>, 278). Id measured FREE 2026-12-22 by <c>ComponentIdCatalogueTests</c> and on origin/backend, ui, coordinator, unreal-ig, behaviors (97: its only other use is an
         /// <c>Fdp.ModuleHost.Tests</c> fixture; max + 1 = 500 is the test-only range).</summary>
-        public const int StowedAboard            = 97;
+        public const int StowedAboard            = 102;   // ⭐ moved from 97 `2026-12-22`: aero's RunwayLog took 97 first (f5a53e43ee, 15:04) — ours came an hour later
         /// <summary><c>HomeRunway</c> — ⭐ CE-13141 (Airfields §12a B2, AF-18): an aircraft's home runway, its two thresholds. Unmanaged, saved, brain-local.
         /// Id measured FREE 2026-12-22 by <c>ComponentIdCatalogueTests</c> (fresh build) and in every lane's table (backend, ui, coordinator, unreal-ig, aero).</summary>
         public const int HomeRunway              = 101;
@@ -845,6 +845,12 @@ namespace Fdp.Core
         /// terrain and unreal-ig <c>2026-12-20</c> (the catalogue rail's FREE list + a per-branch scan); its only other use is a test struct in
         /// Fdp.Core.Tests, which never registers toolkit types.</summary>
         public const int Aboard = 196;
+        /// <summary>⭐ <c>CE-3613</c> (underground stage D1, terrain lane; docs/designs/underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md §7.6a) — <c>Track</c> (a lift or a train car
+        /// runs on a track: its kind, speed, dwell — from its type), <c>TrackState</c> (where the car is on it, its calls, its doors' phase) and <c>TrackCoupling</c> (a train's
+        /// trailing car: its leader and how far behind). 15–17 measured production-free on backend, behaviors, ui, coordinator, aero, ship, unreal-ig and terrain
+        /// <c>2026-12-22</c>; their only other uses are Fdp.ModuleHost.Tests fixtures (<c>DoubleBufferProviderTests</c>, <c>OnDemandProviderTests</c>), which never
+        /// register terrain types. ⚠ No terrain block exists in this table: holes, as 324–326 were.</summary>
+        public const int Track = 15, TrackState = 16, TrackCoupling = 17;
         /// <summary><c>RadioLink</c> — ⭐ CE-13077 (Drone_War §13.9b): a drone's radio, modelled by the MOTION node (walls, ground, range, jamming), read by the brain. Unmanaged, recorded, the
         /// Muscle group (dtRadioLink 272). 198 measured production-free on six lanes 2026-12-21 (only Fdp.Core.Tests' TestUnmanagedComponent fixture uses it).</summary>
         public const int RadioLink = 198;

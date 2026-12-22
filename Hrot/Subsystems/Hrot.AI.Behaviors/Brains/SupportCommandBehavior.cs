@@ -61,7 +61,7 @@ namespace Hrot.AI.Behaviors.Brains
     /// — <c>SupportCommand</c>, the headquarters' task: its roster holds the platoons and the support ASSETS; it answers the requests in its
     /// picture with what is FREE (an asset still running the order this run gave it is busy — <see cref="CommandOrders.Busy"/>, or ordered within <see cref="OrderGraceSeconds"/>).
     /// <b>FireSupport</b>: an air defence reported near the point ⇒ a strike plane on it first and the request waits; else an attack
-    /// helicopter searches the point (<c>AirArmedSearch</c>), else a DRONE HQ strikes it after the kill chain's delay (<c>CE-13023</c>), else a battery fires for effect on it. <b>Reinforce</b>: a free ground unit
+    /// helicopter searches the point (<c>AirArmedSearch</c>), else a DRONE HQ strikes it after the kill chain's delay (<c>CE-13023</c>), else a battery fires for effect on it, else a strike plane bombs it (<c>CE-13143</c>). <b>Reinforce</b>: a free ground unit
     /// (not the requester) defends at the requester's point. Running for good. Nothing here reads another brain but the asset's busy state.
     /// </summary>
     public static class SupportCommandBehavior
@@ -139,6 +139,8 @@ namespace Hrot.AI.Behaviors.Brains
                         ws.Answered++;
                     }
                     var battery = heli.IsNull && !drone ? Free(world, self, SupportAsset.Battery, Entity.Null) : Entity.Null;
+                    // ⭐ CE-13143 (Airfields §12b R-4, S8) — with nothing nearer free, a strike plane bombs the point (never for smoke)
+                    var plane = heli.IsNull && !drone && battery.IsNull && !smoke ? Free(world, self, SupportAsset.StrikePlane, Entity.Null) : Entity.Null;
                     if (!heli.IsNull)
                         CommandOrders.Assign(world, self, heli, BehaviorNames.AirArmedSearch,
                             JsonSerializer.Serialize(new AirArmedSearchOrder { Location = point }, json), newOrder: true);
@@ -151,7 +153,9 @@ namespace Hrot.AI.Behaviors.Brains
                                                                      //   doctrinal call does; an undeclared strike (an operator's) keeps the battery's refusal
                                                                      DangerClose = true }, json),
                             newOrder: true);
-                    if (!heli.IsNull || !battery.IsNull)
+                    else if (!plane.IsNull)
+                        CommandOrders.Order(world, self, plane, nameof(OrderKind.Strike), JsonSerializer.Serialize(new StrikeOrder { Location = point }, json), newOrder: true);
+                    if (!heli.IsNull || !battery.IsNull || !plane.IsNull)
                     {
                         CommandPictureOps.Answered(world, self, fire);
                         ws.Answered++;
@@ -371,9 +375,20 @@ namespace Hrot.AI.Behaviors.Brains
                 var a = roster.SubordinateEntities[i];
                 if (a.IsNull || a.Equals(not) || !world.IsAlive(a) || !CombatLife.IsAlive(world, a)) continue;
                 if (KindOf(world, a) != kind || CommandOrders.Busy(world, self, a) || OnFireMission(world, a) || JustOrdered(world, self, a)) continue;
+                if (kind == SupportAsset.StrikePlane && !PlaneReady(world, a)) continue;   // ⭐ CE-13143
                 return a;
             }
             return Entity.Null;
+        }
+
+        /// <summary>⭐ <c>CE-13143</c> (Airfields §12b R-4) — a plane can be sent: not going home or being turned round (<see cref="ReturnToBaseBehavior.Runs"/>: refuelled and rearmed at its end), not taxiing, taking off or landing, and with something
+        /// left to drop or fire.</summary>
+        public static bool PlaneReady(EntityRepository world, Entity plane)
+        {
+            if (ReturnToBaseBehavior.Runs(world, plane) || ReturnToBaseBehavior.OrdnanceSpent(world, plane)) return false;
+            return !world.HasComponent<Fdp.Toolkit.Navigation.NavigationStatus>(plane)
+                   || world.GetComponentRO<Fdp.Toolkit.Navigation.NavigationStatus>(plane).Phase is not (Fdp.Toolkit.Navigation.NavigationPhase.Taxiing or Fdp.Toolkit.Navigation.NavigationPhase.AwaitingClearance
+                       or Fdp.Toolkit.Navigation.NavigationPhase.TakingOff or Fdp.Toolkit.Navigation.NavigationPhase.Landing);
         }
 
         private static readonly int[] MoveHashes =

@@ -215,6 +215,13 @@ scenarios) comes after.
 | ⭐ CE-13108 — a boat created WITH its men (W&B §10.9 A3) | the boat's creation request carries a **`CarriedLoad(Men, SquadNetworkId)`** (`Hrot.Common.EntityCreation`, REQUEST-ONLY: `CreateEntityRequestSystem` takes it off the boat's components). Its men take the boat's FREE PASSENGER seats in seat order (`SeatPresets.LoadSeats`) and are spawned by the SAME seat-preset path as the type's crew (pre-allocated ids, `PresetSeatIntent`, the boat's side and owner), each with an `InitialUnitSubordinateIntent` naming the squad — resolved where the squad lives (`GenesisMaterializationSystem`, every tick: `UnitSubordinate` + the squad's roster). Men beyond the free seats are not created (a warning). Rail `CreateEntityRequestSystemTests.CE13108_*` (red-proved). ⏳ the handoff's cluster proof (a boat created mid-run with 9 men, moved by the SimHost on `--mode all`) — no behaviour asks for a boat yet (the wave play is behaviors'); ⏳ a boat returned into a stock is CE-13109's (the stock) |
 | ⏳ | no visual family yet (the map draws them generic until CE-13119's models and ui's families); no body profile (hit whole) — a kit and zones come with the models |
 
+## 9b. AS BUILT — CE-6579, the two craft in the 3-D map *(ui `2026-12-22`)*
+
+| built | where |
+|---|---|
+| families `AssaultRhib` (class `AssaultBoat`, `1.3.*.18`) and `SmallShip` (class `SmallShip`, `1.3.*.16`); box kits of 13 and 15 named parts (≤ 16, so they can take damage parts later); their pictures in the entity atlas | `VisualFamily.cs` · `BoatKits.cs` · `Thumbnails/entities-2.jpg` |
+| ⚠ not built: a sim body-parts table for either — rounds meet their hull box, not these parts | — |
+
 ## 10. Claim table
 
 | claim | code — how it IS | design — how it was MEANT |

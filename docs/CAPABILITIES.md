@@ -358,10 +358,13 @@ little a soldier shows. Every bullet below runs on all nodes and reaches the ima
 - **The hand jammer:** a soldier carrying one switches it on when an attack drone he has identified closes inside 150 m, and off 20 s after the sky is
   clear, so the other side cannot find him by it. ▶ `front-jammer-burst` ✅ (5 / 5)
 - **Fire discipline under drones** *(R-4420)*: a small drone is not a big aircraft — soldiers hide, keep still and report a drone; only the
-  machine gunner and the shotgun man fire, and only at a drone that is ATTACKING them, inside 100 m (a rifle 20 m); a recon drone overhead is
-  never shot at, and the defence keeps fighting the ground attack under it. Every air contact is classified (recon, FPV, bomber; attacking or
+  machine gunner and the shotgun man fire, and only at a drone that is ATTACKING them, inside 100 m (the man it dives at: any small arm from 50 m, R-4427); a recon drone overhead is
+  never shot at, nor is one only heard, and the defence keeps fighting the ground attack under it. Every air contact is classified (recon, FPV, bomber; attacking or
   not). ▶ `front-trench-assault-under-drone` ✅ the drone rows (5 / 6; the remaining row is the trench occupation, CE-13015) · `front-open-fire` ✅
-  (3 / 3)
+  (3 / 3) · `front-hold-fire` ✅ (9 / 9: recon overhead, nobody fires; an FPV at the machine gunner, only he fires) · `front-fpv-bait` ✅ (6 / 6: a low
+  pass, nobody fires; ⏳ the drone's half — a man fires and is recognised — not covered)
+- **The recon drone at work:** it circles high, follows a man who walks off, and flies home at its battery's reserve. ▶ `front-recon-orbit` ✅ (10 / 10);
+  ⏳ lingering over a man it only hears has no scenario
 - **Drawn in Unreal and on the 3-D map:** trench walls in matt soil with grass at the lip, board floors, dugout and bunker roofs, camouflage nets,
   burnt woods, and every buried room and tunnel — sent through the gateway with their DIS codes (unreal-ig U-31…U-38, CE-11128…CE-11130). ⏳ the
   3-D map's colours for the earthworks (ui CE-13060)
@@ -394,11 +397,14 @@ little a soldier shows. Every bullet below runs on all nodes and reaches the ima
   the vehicle's own model): people aboard walk on its own navmesh, stand on tilted floors and are carried; sight and fire pass its windows and doors and stop
   at its walls; a hit through the hull is a hit on the vehicle; a vehicle's doors, breaches and inner walls are its own. Built for a landing craft's well, a
   patrol boat's deck (the Swift), a transport aircraft's hold and upper deck (the C-130) and a city bus's saloon (12 seats, the rest stand). ▶ `nv-deck-ride` ✅ ·
-  `nv-well-firefight` ✅ · `gb-deck-walk` ✅ (three men walk a turning boat's deck) · a city bus rides with 11 men in
-  their own seats and 4 in the aisle ▶ `bus-ride` ✅; men get in and out through its doors, which open for them, stand up and sit down ▶ `bus-stand-and-sit` ✅; its
-  windows break pane by pane ▶ `bus-window-shot` ✅; under fire the men drop to the floor and break out by the door away from the gun ▶ `bus-under-fire` ✅; on the
-  move men with rifles fire back from the windows and rounds come in through the glass ▶ `bus-firefight-moving` ✅
-  ([DESIGN_Fighting_Aboard](designs/naval/DESIGN_Fighting_Aboard.md)) · 📋 lifts and a tunnel train (terrain lane, stage D)
+  `nv-well-firefight` ✅ · `gb-deck-walk` ✅ (three men walk a turning boat's deck) · `nv-ship-decks` ✅ (down a companionway into a sailing ship's cabin) ·
+  a city bus rides with 11 men in their own seats and 4 in the aisle ▶ `bus-ride` ✅; men get in and out through its doors, which open for them, stand up
+  and sit down ▶ `bus-stand-and-sit` ✅; its windows break pane by pane ▶ `bus-window-shot` ✅; under fire the men drop to the floor and break out by the
+  door away from the gun ▶ `bus-under-fire` ✅; on the move men with rifles fire back from the windows and rounds come in through the glass
+  ▶ `bus-firefight-moving` ✅ · 🚧 the gunboat set — `gb-duel` and the rest ([DESIGN_Fighting_Aboard](designs/naval/DESIGN_Fighting_Aboard.md)) ·
+  📋 lifts and a tunnel train (terrain lane, stage D)
+- **Boarding a parked transport:** men ordered to places in a C-130's hold walk up its lowered rear ramp and stand there. ▶ `mb-c130-board` ✅ (⚠ the order
+  itself does not lower the ramp; a man aboard getting out does)
 
 
 ## 2e. Sea, rivers and the shore *(added `2026-12-22` — [DESIGN_Water_And_Boats](designs/naval/DESIGN_Water_And_Boats.md), [DESIGN_Small_Boat_Raids](designs/naval/DESIGN_Small_Boat_Raids.md))*

@@ -77,6 +77,26 @@ internal sealed class ClusterVerifyWorld : IVerifyWorld, IShotWorld, IDisposable
 
     public IReadOnlyList<(int Id, string Name)> Named() { Refresh(); return _named; }
 
+    /// <summary>⭐ CE-13151 — every unit of a TKB type, named or not. The list carries no type, so a unit not yet seen is read once and its type kept (a type never changes).</summary>
+    public IReadOnlyList<int> OfType(long type)
+    {
+        var found = new List<int>();
+        if (Get("/entities") is not JsonArray rows) return found;
+        foreach (var r in rows.OfType<JsonObject>())
+        {
+            int id = (int)(ConditionBook.Num(r["networkId"]) ?? 0);
+            if (id == 0) continue;
+            if (!_typeOf.TryGetValue(id, out long of))
+            {
+                if (ConditionBook.Num((Get($"/entities/{id}")?["Components"] as JsonObject)?["TkbIdentity"]?["TkbType"]) is not { } t) continue;   // not whole yet: asked again next time
+                _typeOf[id] = of = (long)t;
+            }
+            if (of == type) found.Add(id);
+        }
+        return found;
+    }
+    private readonly Dictionary<int, long> _typeOf = new();
+
     /// <summary>Not carried over HTTP (an entity index is the node's own): a golden's <c>@index</c> reads <c>?</c> — this tier keeps no golden.</summary>
     public string? NameOfEntityIndex(int index) => null;
 

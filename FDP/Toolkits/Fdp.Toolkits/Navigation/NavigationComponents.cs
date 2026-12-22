@@ -259,6 +259,9 @@ namespace Fdp.Toolkit.Navigation
         /// <summary>⭐ <c>CE-13078</c> — a flyer INSIDE buildings: the MoveTo executor writes <see cref="NavigationMode.FlyIndoors"/> (CE-13076: room to room
         /// through open ways, the motion node plans it) and never sends this value on.</summary>
         FlyerIndoors = 5,
+
+        /// <summary>⭐ <c>CE-13142</c> — a PLANE's landing: the MoveTo executor writes <see cref="NavigationMode.Land"/> (the destination is the parking spot, zero = none chosen) and never sends this value on.</summary>
+        AirfieldLanding = 6,
     }
 
     /// <summary>

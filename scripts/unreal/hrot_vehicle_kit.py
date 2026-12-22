@@ -107,6 +107,7 @@ def main(JOB):
             p.set_editor_property("open_angle", float(m["openAngle"]))
             p.set_editor_property("hinge_pivot", unreal.Vector(*m.get("hingePivot", (0, 0, 0))))
             p.set_editor_property("hinge_axis", unreal.Vector(*m.get("hingeAxis", (0, 1, 0))))
+        if m.get("gear"): p.set_editor_property("gear", True)   # U-49 / CE-13145: landing gear, hidden while the vehicle flies
         t = T(loc, rot)
         if m.get("scale"): t.scale3d = unreal.Vector(m["scale"], m["scale"], m["scale"])
         if m.get("scale3"): t.scale3d = unreal.Vector(*m["scale3"])   # U-39: a vendor Blueprint's mirrored part (scale -1 on one axis)

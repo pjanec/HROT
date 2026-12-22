@@ -2083,13 +2083,71 @@ namespace Hrot.SimHost.Tests
             Fails(NavigationResult.FailedUnreachable);
             Assert.Equal(Fbt.NodeStatus.Failure, PostureNodes.AdvanceAndAttack(ref p, ref ws, w.Unit, w.Repo));   // the third in a row: gives up
 
-            // a BLOCKED failure: sent again on the same tick, as before
+            // a BLOCKED failure after he moved: sent again on the same tick, as before (⭐ CE-13017: one that never moved counts as above —
+            //   CE13017_ABlockedMoveThatNeverMoved_WaitsAndGivesUpAsAnUnreachableOne)
             var ws2 = new AdvanceState();
             PostureNodes.AdvanceAndAttack(ref p, ref ws2, w.Unit, w.Repo);
             uint b0 = Sent();
+            w.Repo.GetComponentRW<SimTransform>(w.Unit).Position = new Vector3(3f, 0f, 0f);
             Fails(NavigationResult.FailedBlocked);
             Assert.Equal(Fbt.NodeStatus.Running, PostureNodes.AdvanceAndAttack(ref p, ref ws2, w.Unit, w.Repo));
             Assert.NotEqual(b0, Sent());
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13017</c> (the trace) — a move that fails BLOCKED while he has not moved counts toward CE-2523's give-up — waits, retries (never over
+        /// the lip: that sent a blocked man out under fire), fails after <see cref="PostureNodes.UnreachableGiveUp"/>; a blocked man who MOVED is still re-sent at once (CE-2450).
+        /// 📐 front-trench-exit: men on the trench floor, blocked by their squad-mates in the bays, were re-sent every ~2 s for good.
+        /// 🔴 Red-proof: the no-progress branch removed ⇒ re-sent at once for ever, never fails.
+        /// </summary>
+        [Fact]
+        public unsafe void CE13017_ABlockedMoveThatNeverMoved_WaitsAndGivesUpAsAnUnreachableOne()
+        {
+            var w = new World();
+            w.Arm();
+            w.Repo.AddComponent(w.Unit, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+            if (!w.Repo.IsComponentTypeRegistered<NavigationIntent>()) w.Repo.RegisterComponent<NavigationIntent>();
+            if (!w.Repo.IsComponentTypeRegistered<NavigationStatus>()) w.Repo.RegisterComponent<NavigationStatus>();
+            w.Repo.AddComponent(w.Unit, new NavigationIntent { IntentId = 7 });
+            w.Repo.AddComponent(w.Unit, new NavigationStatus { IntentId = 7, Result = NavigationResult.InProgress });
+            var p = new AdvanceParams { Objective = new Vector3(30f, 0, 8f), Speed = 2f, ArrivalRadius = 1f };
+            var ws = new AdvanceState();
+            void Blocked()
+            {
+                ref var st = ref w.Repo.GetComponentRW<NavigationStatus>(w.Unit);
+                st.Result = NavigationResult.FailedBlocked; st.IntentId = w.Repo.GetComponentRO<NavigationIntent>(w.Unit).IntentId;
+                w.Repo.GetComponentRW<LocomotionChannel>(w.Unit).Status = Fbt.NodeStatus.Failure;
+            }
+            uint Sent() => w.Repo.GetComponentRO<LocomotionChannel>(w.Unit).ActionInstanceId;
+            uint Mask() { var ch = w.Repo.GetComponentRO<LocomotionChannel>(w.Unit); return ((MoveToParams*)ch.Params)->LayerMask; }
+
+            Assert.Equal(Fbt.NodeStatus.Running, PostureNodes.AdvanceAndAttack(ref p, ref ws, w.Unit, w.Repo));
+            for (int k = 1; k < PostureNodes.UnreachableGiveUp; k++)
+            {
+                uint before = Sent();
+                Blocked();
+                Assert.Equal(Fbt.NodeStatus.Running, PostureNodes.AdvanceAndAttack(ref p, ref ws, w.Unit, w.Repo));
+                Assert.Equal(before, Sent());                                                            // it waits
+                Assert.Equal(0u, Mask() & Fdp.Toolkit.Navigation.NavLayerSelection.ClimbModifier);        // ⛔ never out over the lip
+                Later(w, PostureNodes.UnreachableRetrySeconds);
+                Assert.Equal(Fbt.NodeStatus.Running, PostureNodes.AdvanceAndAttack(ref p, ref ws, w.Unit, w.Repo));
+                Assert.NotEqual(before, Sent());
+            }
+            Blocked();
+            Assert.Equal(Fbt.NodeStatus.Failure, PostureNodes.AdvanceAndAttack(ref p, ref ws, w.Unit, w.Repo));   // gives up: his squad posts him elsewhere
+
+            // he MOVED before he was blocked: re-sent at once, as CE-2450 says
+            var ws2 = new AdvanceState();
+            PostureNodes.AdvanceAndAttack(ref p, ref ws2, w.Unit, w.Repo);
+            w.Repo.GetComponentRW<SimTransform>(w.Unit).Position = new Vector3(4f, 0f, 0f);
+            for (int k = 0; k < 4; k++)
+            {
+                uint b = Sent();
+                Blocked();
+                Assert.Equal(Fbt.NodeStatus.Running, PostureNodes.AdvanceAndAttack(ref p, ref ws2, w.Unit, w.Repo));
+                Assert.NotEqual(b, Sent());
+                w.Repo.GetComponentRW<SimTransform>(w.Unit).Position += new Vector3(1f, 0f, 0f);
+            }
         }
 
         /// <summary>

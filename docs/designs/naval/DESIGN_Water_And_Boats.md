@@ -7,6 +7,7 @@ stale-below: nothing
 known-rot: NV-12 (boats carried aboard and lowered) and §7's "Ship to shore" paragraph are SUPERSEDED by §10 NV-15 (user 2026-12-22): boats are created beside the ship; the lowering is a later realism step
 known-conflict: NV-11, §7's sequence and R-4426 say "a door + a ramp link" — ⭐ SUPERSEDED by DESIGN_Vehicles_With_Decks.md D-1 (approved 2026-12-21): the ramp is the vehicle's OPENING with a shape (a baked link cannot reach a moving frame); NV-2's ship-side ladder likewise becomes a crossing toward a moving target (its §7.2); the text below is amended when CE-3746 / CE-3749 land
 related-designs:
+  - ../airborne/DESIGN_Airborne_Insertion.md — §11 the same shape from the air: a squad's plan on its unit, the jump as its first task, then the ground tasks
   - ../../DESIGN_Terrain_OSM_Bridges.md — §9 OWNS bridge PIERS; its P-5 drops the boats' layer cells under any solid standing in the water
   - DESIGN_Fighting_Aboard.md — the Swift's walkable deck, manning its two guns, the boat-versus-boat duel
   - DESIGN_Small_Boat_Raids.md — OWNS the RAID scale of §10 (a small ship, RHIBs with one squad each, the gunboat's fire support, boat PATHS on the Naval layer) — the first build of §10
@@ -998,7 +999,7 @@ so the 49 callers that ask "may it fight?" need no change.*
 
 | piece | where |
 |---|---|
-| `StowedAboard { EntityLink Ship }`, component **97** (max + 1 = 500 is the test-only range), recorded + scenario-saved | `Fdp.Toolkits/Squad/Components/StowedAboard.cs`; registered in `HrotSharedComponentRegistry` |
+| `StowedAboard { EntityLink Ship }`, component **102** (⛔ was 97 — aero's RunwayLog took 97 first; moved `2026-12-22`) (max + 1 = 500 is the test-only range), recorded + scenario-saved | `Fdp.Toolkits/Squad/Components/StowedAboard.cs`; registered in `HrotSharedComponentRegistry` |
 | wire: `dtStowedAboard` **278**, `EntityStowedAboard { EntityId, ShipNetworkId }`, Brain group; the translator pair reuses the drone-state base (the `DroneHqLink` shape) | `EntityStowedAboardTranslators.cs`, `SharedTranslatorPack` |
 | `CombatEffective.IsStowed` (`IsInTheFight` unchanged) | `CombatEffective.cs` |
 | Green | `UnitStrength.ColourOf`, and `StaffComposerSystem.StrengthOf` (its no-roster guard returned *unknown* before reaching `ColourOf`) |
@@ -1018,3 +1019,26 @@ counts it as one man).
 | between the removal and the men arriving, a squad with an emptied roster reads *out of the fight*, and the feed's event latches (`SeatRuntime.OutOfFight`) | remove the mark when the men are there, or not before |
 | a platoon whose squads all have EMPTIED rosters and are stowed is not itself marked: it sums 0 authorized → Black / out of the fight | mark the platoon, or make `IsStowed` answer for it |
 | the save-mid-run-and-reload rail (A6) needs the removal — only the authored mark's scenario round trip is railed now | |
+
+### 10.11 CE-13111 / CE-13112 — how the landing force's request reaches the ship *(behaviors `2026-12-22`; build-state: DESIGN — ⚠ one decision for the user)*
+
+📐 **INVENTORY** (`2026-12-22`): `search_graph` `.*(DroneStrikeGroup|SupportCommand|RequestKind|StrikeRequest).*` Class ⇒ 5 (`SupportCommandBehavior` + its
+params/state/DTO); ⚠ the graph predates `DroneStrikeGroups` (grep: `Brains/DroneStrikeGroups.cs`, `DroneStrikeGroupSystem`, `PendingStrikeGroups`). grep:
+`RequestKind` (`Squad/Command/CommandReports.cs:59` — Casevac … Engineers, no `Lift`), `CarriedLoad` (`EntityCreation/SeatPresets.cs:96`, consumed in
+`CreateEntityRequestSystem.cs:255, :357, :489`). Coverage could not be checked (CLI).
+
+**What the code allows** — three facts that decide the route:
+
+| fact | where |
+|---|---|
+| a staff request travels only UP its unit's chain; the answering HQ's `SupportCommand` reads it from ITS picture | `CommandPictureOps.FirstRequest` (`SupportCommandBehavior.cs:111`); Command Chain §8d |
+| in `sr-ship-raid-quiet` the Raid Platoon is the TOP commander and the ship is in nobody's chain | the scenario |
+| the drone HQ answers a strike by writing its OWN stock and asking creation — `DroneStrikeGroups.Request(world, hq, …)` called on the HQ's own tick | `DroneStrikeGroups.cs:39` |
+| a carried load's men are named after their TYPE (`presetTemplate.Name`, "Rifleman") — not `<squad> <role>`; F3's `*Raid ` cannot match them | `CreateEntityRequestSystem.cs:475` |
+
+| ⚠ decision | ⭐ lean | rejected — one line each |
+|---|---|---|
+| **D-1 the route of the Lift** (R-1 says "`RequestKind.Lift` answered by the ship's `SupportCommand`-style staff") | ⭐ **the ship is the landing force's SUPPORT HQ in the ORBAT**: the scenario subordinates the landing force's top unit (here the platoon) to the ship (`UnitSubordinate` → the ship), so the platoon's `Lift` request travels UP to it by the built route and the ship's `ShipToShore` task answers it from its own picture — writing its own stock, asking the creation, exactly as the drone HQ does. Ashore nothing changes: the platoon still runs its own plan (it is the top of its plan, CC §7b) | a direct call from the platoon's play into the ship (a cross-entity write; "nothing reads another brain") · a sideways staff route (a new mechanism for one case) |
+| **D-2 the created men's names** | ⭐ `CarriedLoad` gains the men's NAMES (`<squad> <slot>`, `CompositeMembers`' scheme, B1) — a cross-lane edit in backend's `SeatPresets.cs` / `CreateEntityRequestSystem.cs:475` | a rename after creation (two writes) |
+
+⏭ When approved: classDiagram / sequence of `ShipToShore` (the ship's staff task), `WaveGroup` + `BoatWave`, `AmphibiousAssault` (the platoon task), then the build.

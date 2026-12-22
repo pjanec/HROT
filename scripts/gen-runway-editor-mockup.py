@@ -1,14 +1,14 @@
 # Generates docs/designs/air-attack/runway-editor.svg — CE-13144, the runway in the editor (DESIGN_Airfields_And_Runways §17), house style (R-4143).
 # Regenerate: python3 scripts/gen-runway-editor-mockup.py [out.svg]
 # SCOPE (R-4151): the Earthworks flyout's Runway entry, the draw panel's runway rows, the Terrain Details tab of a runway with its warnings (the same lines
-# appear in the Problems window), and a plane snapping to a parking spot. CONTEXT, unchanged: the Editor Toolbar window, the 2-D terrain plan's paved colour
+# appear in the Problems window), a plane snapping to a parking spot, and (c) the plane's Home runway Details tab (CE-13141's HomeRunway). CONTEXT, unchanged: the Editor Toolbar window, the 2-D terrain plan's paved colour
 # (TerrainPlan2D.PavedFill), the draw panel's frame and place (TerrainDrawPanel.cs), label-first Details, the placement ghost and its hint.
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mockup_kit import Svg, C, FA
 
 PAVED, GROUND = "#4E5056", "#33452C"
-s = Svg(1240, 470, "Runway in the editor (CE-13144) - scope: the palette entry, the draw panel, the Details tab, the plane's snap. Everything else is unchanged context.")
+s = Svg(1240, 660, "Runway in the editor (CE-13144) - scope: the palette entry, the draw panel, the runway's Details tab, the plane's snap, the plane's Home runway tab. Everything else is unchanged context.")
 
 # a1: the Earthworks flyout
 s.text(20, 76, "a  Editor Toolbar > Earthworks", C.SUB, 12)
@@ -48,5 +48,14 @@ s.raw("<path d='M905 366 l0 14 4 -3 3 7 3 -1 -3 -7 5 0 z' fill='#FFFFFF'/>")   #
 s.text(905, 340, "A-10C", C.TXT, 13); s.text(905, 356, "snapped: a parking spot · Ctrl: free", C.SUB, 12)
 s.note(760, 440, ["dashed = TerrainRunway.Spot (not drawn). Nearest FREE spot within 60 m,",
                   "parked, nose along the runway. Ctrl: as today (airborne over the click)."], C.NOTE)
+
+# c: the plane's Details - Home runway tab
+s.text(20, 492, "c  Details of a plane that uses a runway", C.SUB, 12)
+s.window(20, 502, 460, 134, "Details — A-10C", chip=None)
+s.tabs(28, 528, 444, [("Home runway", FA.PLANE, C.BLUE)])
+s.text(32, 576, "Home runway"); s.field(150, 562, 310, "Runway · 09/27 (700 m)        ▾")
+s.note(32, 604, ["parking the plane on a pad spot sets it; the author's choice stays"], C.NOTE)
+s.menu(500, 556, 300, [("none (the one it starts at)", None, FA.XMARK, C.GREY), ("Runway · 09/27 (700 m)", None, 0xf5b0, C.BLUE), ("Runway 2 · 18/36 (1200 m)", None, 0xf5b0, C.BLUE)])
+s.text(500, 548, "the pick: every runway of the scenario", C.SUB, 12)
 
 s.save(sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs", "designs", "air-attack", "runway-editor.svg"))

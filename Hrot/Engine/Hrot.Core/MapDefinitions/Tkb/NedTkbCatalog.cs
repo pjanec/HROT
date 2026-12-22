@@ -1802,7 +1802,9 @@ namespace Hrot.Map.Definitions.Tkb
             ManpadsGunner(builder, TkbEntityTypes.Infantry_IglaGunner, "Rifleman (Igla)", TkbEntityTypes.WeaponSystem_Igla, Russia, faction: 2);
             // ⭐ Airborne insertion B-5 (DESIGN_Airborne_Insertion §4) — the jumpers: a rifleman with a parachute. Every figure is the canopy's
             //   default (ParachuteModel.Defaults, design §2: T-11 class round, MC-4 class ram-air) — nothing invented per type.
-            Jumper(builder, TkbEntityTypes.Infantry_Paratrooper, "Paratrooper", Fdp.Toolkit.Motion.CanopyKind.Round);
+            // ⭐ CE-12043 (user, 2026-12-22: "do they use the ram air canopy? … I think this is a good default, and only the ejected pilot really needs his own round
+            //   parachute") — the PARATROOPER jumps free-fall under a STEERABLE ram-air canopy (was the T-11 class round, static line).
+            Jumper(builder, TkbEntityTypes.Infantry_Paratrooper, "Paratrooper", Fdp.Toolkit.Motion.CanopyKind.RamAir);
             Jumper(builder, TkbEntityTypes.Infantry_SfOperator, "SF operator", Fdp.Toolkit.Motion.CanopyKind.RamAir);
             // ⭐ Airborne insertion B-7 (§7d D-16) — the PILOT: a jumper whose round canopy opens fast off the seat (1.5 s ⇒ open by ~3 s
             //   after the ejection, §7 B-7); he carries the rifleman's carbine (USAF aircrew carry an M4-class survival rifle). Spawned by
@@ -2084,7 +2086,7 @@ namespace Hrot.Map.Definitions.Tkb
                     c.RadarRange = 40000;
                     c.Weapons.Add(Dispenser(flares: 30, chaff: 30));
                 })
-                .WithBehavior(jet);
+                .WithBehavior(jet, Hrot.Map.Definitions.Behavior.BehaviorNames.PlaneSop);   // ⭐ CE-13142 — it goes home when idle, out of fuel or out of ordnance
             // ⭐ CE-10001 — the F-16's ejection seat: the A-10's (Airborne insertion B-7), the seat 4 m ahead of the CG
             builder.WithEjection(TkbEntityTypes.Jet_F16, new Fdp.Toolkit.Tkb.Domain.EjectionDto
                 { PilotType = TkbEntityTypes.Infantry_Pilot, SeatX = 4f, SeatZ = 1.1f, AutoEjectBelowFraction = 0.2f });
@@ -2095,14 +2097,14 @@ namespace Hrot.Map.Definitions.Tkb
                 new Fdp.Toolkit.Tkb.Domain.BodyGeometryDto
                 {
                     ReferencePoint = Fdp.Toolkit.Tkb.Domain.ReferencePointKind.CentreOfGravity,
-                    Length = 29.79f, Width = 40.41f, Height = 12.4f,
-                    BodyCentreX = -1.5f, BodyCentreZ = 1.8f,           // box bottom = the tyres (−4.4); the box is −4.4 … +8.0 (z 1.8 ± 6.2)
-                    // ⭐ CE-12040 — fitted to unreal-ig's 3-D model (NOTE_UnrealIg_To_Backend_C130_Match_Our_Model.md); the origin (CG) is 4.4 m above the ground parked
+                    Length = 29.7f, Width = 38.8f, Height = 10.0f,
+                    BodyCentreX = -3.5f, BodyCentreZ = 2.3f,           // box bottom = the tyres (−2.7); the box is −2.7 … +7.3 (z 2.3 ± 5.0)
+                    // ⭐ CE-12042 — fitted to unreal-ig's new 3-D model (NOTE_UnrealIg_To_Backend_C130_New_Model.md); the origin (CG) is 2.7 m above the ground parked; the main gear has the model's narrow track (±0.83, tandem)
                     GroundContacts =
                     {
-                        Wheel("nose",        9.8f,  0f,    -4.4f, 0.50f, 1.6f, retractable: true),
-                        Wheel("main left",  -0.6f,  2.15f, -4.4f, 0.65f, 1.2f, retractable: true),
-                        Wheel("main right", -0.6f, -2.15f, -4.4f, 0.65f, 1.2f, retractable: true),
+                        Wheel("nose",        6.7f,  0f,    -2.7f, 0.45f, 1.6f, retractable: true),
+                        Wheel("main left",  -1.2f,  0.83f, -2.7f, 0.55f, 1.2f, retractable: true),
+                        Wheel("main right", -1.2f, -0.83f, -2.7f, 0.55f, 1.2f, retractable: true),
                     },
                 });
             DefineFpvDrone(builder);   // ⭐ M7
@@ -2144,13 +2146,16 @@ namespace Hrot.Map.Definitions.Tkb
             // ⭐ CE-3621 (Buried_And_Moving E3) — the C-130H's HOLD and FLIGHT DECK are a moving building (assets/buildings/c130-hold.building.json): men walk its
             //   decks (paths aboard, E2); its closed hull hides its riders, not the aircraft (CE-3786)
             tkbDb.GetByType(TkbEntityTypes.Cargo_C130)!.AddDescriptor(new Fdp.Toolkit.Terrain.DeckLayoutDto { Template = "c130-hold" });
-            // ⭐ CE-3785 — its REAR RAMP has a SHAPE (the CargoPlane class's opening 1, "ramp_rear", overridden by id): hinged at the hold floor's aft edge (−9.0, 0, −3.25 —
-            //   the layout's frameZ), 3.0 m long and 3.2 wide, opening AFT (facing 180°) and turning down until its lip meets the ground (C-5; ⚠ design: the floor is 1.15 m above
-            //   the ground (CE-12040, unreal-ig's model), so the lowered ramp lies at ~22° to the ground). Up it closes the hold's open rear; down men walk off it (the LCM's bow ramp, CE-3749)
+            // ⭐ CE-3622 — it CARRIES: passenger seats to the wire maximum (no crew seat — its flying is abstract, as a car's driver is). Without a carrier it had no
+            //   PassengerBuffer, so the openings' arbiter never saw it: its ramp stood closed for ever and nothing could lower it
+            tkbDb.GetByType(TkbEntityTypes.Cargo_C130)!.AddDescriptor(CarrierDefDto.PassengerSeats(Fdp.Toolkit.Behavior.Components.PassengerBuffer.Capacity));
+            // ⭐ CE-3785 — its REAR RAMP has a SHAPE (the CargoPlane class's opening 1, "ramp_rear", overridden by id): hinged at the hold floor's aft edge (−5.6, 0, −1.65 —
+            //   the layout's frameZ), 3.2 m long and 3.1 wide, opening AFT (facing 180°) and turning down until its lip meets the ground (C-5; ⚠ design: the floor is 1.05 m above
+            //   the ground (CE-12042, unreal-ig's model), so the lowered ramp lies at ~19° to the ground). Up it closes the hold's open rear; down men walk off it (the LCM's bow ramp, CE-3749)
             tkbDb.GetByType(TkbEntityTypes.Cargo_C130)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.VehicleOpeningsDto
             {
                 Openings = { new Fdp.Toolkit.Tkb.Domain.OpeningDto { Id = 1, Kind = Fdp.Toolkit.Tkb.Domain.OpeningKind.Ramp, Roles = { Fdp.Toolkit.Behavior.Components.SeatRole.Passenger }, OpenSeconds = 8f, Socket = "ramp_rear",
-                    HingeX = -9.0f, HingeY = 0f, HingeZ = -3.25f, LengthM = 3.0f, WidthM = 3.2f, DownDegrees = 120f, FacingDegrees = 180f } },
+                    HingeX = -5.6f, HingeY = 0f, HingeZ = -1.65f, LengthM = 3.2f, WidthM = 3.1f, DownDegrees = 120f, FacingDegrees = 180f } },   // ⭐ 3.1 (the model's underside strips): the closed ramp spans the 3.08 m between the hull walls' inner faces — no slits either side
             });
             DroneLauncher(tkbDb, TkbEntityTypes.Truck_DroneLauncher, fpvs: 6);      // ⭐ CE-13090 (DW-31)
             DroneLauncher(tkbDb, TkbEntityTypes.Heli_UH60_DroneCarrier, fpvs: 4);   // ⭐ CE-13090 (DW-31)
@@ -2324,6 +2329,9 @@ namespace Hrot.Map.Definitions.Tkb
             // ⭐ CE-3723 (DESIGN_Link_Traversal LT-12 B) — the PLACED LADDER: Length 0.5 m (off the wall), Width 0.6 m, Height = its REACH 7 m (an assault / builder's extension ladder
             //   reaches a two-storey eave); timber; destructible (100 hp: a grenade at its foot takes it away — the obstacle blast law). ⚠ Design values, not sourced.
             tkbDb.Register(LadderTemplate());
+            // ⭐ CE-3613 / CE-3617 (underground stage D, §7.6a) — the lift car (1.5 m/s, called) and the tunnel train car (8 m/s, a shuttle: 12 s at each station)
+            tkbDb.Register(CarTemplate("Lift Car", TkbEntityTypes.LiftCar, "lift-cabin", new Fdp.Toolkit.Terrain.TrackDto { Kind = Fdp.Toolkit.Terrain.TrackKind.Vertical, SpeedMps = 1.5f, DoorSeconds = 2f }));
+            tkbDb.Register(CarTemplate("Train Car", TkbEntityTypes.TrainCar, "train-car", new Fdp.Toolkit.Terrain.TrackDto { Kind = Fdp.Toolkit.Terrain.TrackKind.Path, SpeedMps = 8f, DwellSeconds = 12f, DoorSeconds = 2f }));
             foreach (long heavy in new[] { TkbEntityTypes.Tank_M1Abrams, TkbEntityTypes.Tank_T72, TkbEntityTypes.IFV_Bradley })
                 if (tkbDb.TryGetByType(heavy, out var vehicle) && vehicle.GetDescriptor<Fdp.Toolkit.Tkb.Domain.WreckObstacleDto>() == null)
                     vehicle.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.WreckObstacleDto { ObstacleType = TkbEntityTypes.Obstacle_Wreck });
@@ -2613,6 +2621,19 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithFaction(TkbEntityTypes.Ship_Small, 1)
                 .WithBehavior(TkbEntityTypes.Ship_Small)
                 .WithDisType(TkbEntityTypes.Ship_Small, Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Ship_Small));
+            // ⭐ CE-3624 (E6) — its DECKS: the weather deck, a cabin below, the companionway stair (assets/buildings/small-ship-decks.building.json)
+            tkbDb.GetByType(TkbEntityTypes.Ship_Small)!.AddDescriptor(new Fdp.Toolkit.Terrain.DeckLayoutDto { Template = "small-ship-decks" });
+        }
+
+        /// <summary>⭐ <c>CE-3613</c> / <c>CE-3617</c> (§7.6a TR-1) — a car on a track: its cabin (a <see cref="Fdp.Toolkit.Terrain.DeckLayoutDto"/>), its track (<see cref="Fdp.Toolkit.Terrain.TrackDto"/>).
+        /// ⛔ No TkbMasterDto: never a sided unit in the picker's units.</summary>
+        private static TkbTemplate CarTemplate(string name, long type, string cabin, Fdp.Toolkit.Terrain.TrackDto track)
+        {
+            var t = new TkbTemplate(name, type);
+            t.DisType = Hrot.Core.Tkb.BuiltInDisTypes.Of(type);
+            t.AddDescriptor(new Fdp.Toolkit.Terrain.DeckLayoutDto { Template = cabin });
+            t.AddDescriptor(track);
+            return t;
         }
 
         private static TkbTemplate LadderTemplate()
@@ -2869,7 +2890,7 @@ namespace Hrot.Map.Definitions.Tkb
                     });
                     c.Weapons.Add(Dispenser(flares: 120, chaff: 240));   // ⭐ CE-2188 (BS-1 §5.4c) — the LAST mount
                 })
-                .WithBehavior(type)
+                .WithBehavior(type, Hrot.Map.Definitions.Behavior.BehaviorNames.PlaneSop)   // ⭐ CE-13142
                 // ⭐ Airborne insertion B-7…B-9 (§7d D-16) — an ejection seat: the pilot (206) leaves from the cockpit (4.5 m ahead of the CG,
                 //   1.2 m up — ⚠ estimated from the drawn airframe, the GAU-8 muzzle is at 7.5 m) and ejects on his own at 20 % health
                 //   (⚠ a chosen threshold, not a published figure; a behaviour may order it any time).

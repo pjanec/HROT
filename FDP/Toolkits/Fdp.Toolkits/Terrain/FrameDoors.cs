@@ -63,6 +63,19 @@ namespace Fdp.Toolkit.Terrain
             }
         }
 
+        /// <summary>⭐ CE-3796 — the door entity of door <paramref name="index"/> of the frame <paramref name="frameId"/> in <paramref name="repo"/>, or
+        /// <see cref="Entity.Null"/>. No allocation (no key string is built).</summary>
+        public static Entity Find(EntityRepository repo, int frameId, int index)
+        {
+            Refresh(repo);
+            for (int i = 0; i < t_count; i++)
+            {
+                ref readonly var d = ref t_known![i];
+                if (d.Frame == frameId && d.Index == index && repo.IsAlive(d.Door) && repo.HasComponent<DoorState>(d.Door)) return d.Door;
+            }
+            return Entity.Null;
+        }
+
         /// <summary>True when the frame with network id <paramref name="frameId"/> has door entities in <paramref name="repo"/>.</summary>
         public static bool HasDoors(EntityRepository repo, int frameId)
         {

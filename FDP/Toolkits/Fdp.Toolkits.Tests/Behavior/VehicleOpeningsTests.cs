@@ -277,7 +277,7 @@ namespace Fdp.Toolkit.Behavior.Tests
         /// ⭐⭐ <c>CE-3746</c> (Vehicles_With_Decks H-8 ①②, C-6, slice A) — a seated man's step-out of a landing craft is HELD on the craft's owner until its ramp is
         /// DOWN: the ramp is asked down at once, he stays aboard while it lowers (8 s), and the frame it reaches 1 he leaves — at the ramp's FOOT in the craft's
         /// frame (the craft turned 90°: the foot is north of it), never over the side. 🔴 Red-proofs: the hold dropped ⇒ he is out at once; the foot dropped ⇒ he
-        /// leaves over the side / beside the hull, not at (100, 60.73).
+        /// leaves over the side / beside the hull, not 60.73 north; ⭐ CE-3792 the side step dropped ⇒ he stands in the exit lane (x 100).
         /// </summary>
         [Fact]
         public void CE3746_AManLeavingALandingCraft_WaitsForTheRampDown_ThenStepsOffItsFoot()
@@ -311,8 +311,9 @@ namespace Fdp.Toolkit.Behavior.Tests
             Assert.True(outAt - asked >= 8f, $"he left {outAt - asked:F1} s after asking — before the 8 s ramp was down");
             Assert.True(outAt - asked <= 9.5f, $"he left {outAt - asked:F1} s after asking");
             var at = _w.GetComponentRO<Fdp.Core.SimTransform>(pax).Position;
-            Assert.InRange(at.X, 99.9f, 100.1f);
             Assert.InRange(at.Y, 60.6f, 60.9f);   // 7.54 + 2.6·sin 95° + 0.6 ahead of the bow, turned north
+            // ⭐ CE-3792 — and BESIDE the ramp's lane, never in it: 3.4/2 + 1.0 m off its centre line (the craft turned north: the lane runs along y, he stands off in x)
+            Assert.InRange(MathF.Abs(at.X - 100f), 2.6f, 2.8f);
         }
 
         // ── ⭐⭐ CE-3757 — a layout vehicle's doors ARE its openings ─────────────────────────────────
