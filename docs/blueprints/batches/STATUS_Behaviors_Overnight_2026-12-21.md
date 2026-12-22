@@ -189,11 +189,18 @@ within min(1.5 m, the post radius 4 m) (`OffPost`, CE-2588). ✅ Fixed: a bay's 
 |---|---|
 | CE-13081 (R-4427, 50 m) | built `8122386b06`. 📐 band re-run: the riflemen fire in 4 / 5 variants (was 0 / 5); "a round HITS the FPV" in **3 / 5 = 60 %** — above the 10–40 % band. ⚠ the row counts ONE hit, not a downed drone; ⏸ the hit chance (`AirFactor`) is a calibration the user owns — not changed |
 | CE-13089 | built `8122386b06` (launcher classes + routing rows; `DroneLaunchSwarm` takes the neutral `DefendOrder`) |
-| CE-13015 row (3) | the individual's bound built `e540bb6aa5` ⏭ scenario batch |
+| CE-13015 row (3) | the individual's bound built `e540bb6aa5`. ✅ `front-trench-occupy` **passes every row incl. (3)** (batch 6, 10:00) |
 | CE-13053 | B — no change (relies on CE-13030) |
 | CE-5068 | already done by coordinator (`4b8b8cca44`, `edc7301aac`) |
-| CE-13030 SkyWatch | ⏭ next |
+| CE-13030 SkyWatch | ✅ built: ① `a21f47c4cf` (AirWatch mark), ②③ `966ef127b2` (rota + posture node), leader fix `2cc6d50664` (a teamless leader watched for good). Rails red-proved; 616/616 suites with the parallel checks. Scenario `front-sky-watch` written, ⏭ run after batch 6 |
 | found | CE-2598 — R-8300's rail red since 12-16 (CompanyDefend refuses CE-4984's MaxRange) |
+
+## Scenario batch 6 — `2026-12-22` 09:34 (HEAD after `e540bb6aa5`: the individual bounds)
+
+| scenario | result |
+|---|---|
+| `front-trench-occupy` | ✅ **all rows pass** — row (3), the B Team Leader upright in the open, is fixed by the bounds |
+| the other nine (trench assault under drone, uf / rf / of / bt / pc / village / sq / pc-defend) | ⏳ running (~15 min each) |
 
 ## Lane merges
 
@@ -201,3 +208,4 @@ within min(1.5 m, the post radius 4 m) (`OffPost`, CE-2588). ✅ Fixed: a bay's 
 |---|---|---|
 | 21:05 | backend `b12d706ff6`, coordinator, unreal-ig | indoor flight built (CE-13076), the radio on the muscle (CE-13077), the grazing round (CE-3744) |
 | 22:30 | backend `8f43d649be` → CE-3770, CE-13090 | the RadioLinkSystem tick mode (the same fix as ours, taken theirs); launch platforms built — CE-13089's Defend moved to behaviors |
+| 10:40 | backend, ui, unreal-ig → `a21b4a7352` | nothing addressed to behaviors (terrain bridges, boat/bus kits, player climb reach); tracker CE-13072 conflict: kept the row with the real sha |
