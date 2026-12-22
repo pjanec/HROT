@@ -274,6 +274,8 @@ namespace Hrot.SimHost.Tests
             var posts = s.Members.Select(m => (Vector3)PostureOf(s, m).Post.Point).ToArray();
             Assert.All(posts, p => Assert.Contains(p, trench));
             Assert.Equal(6, posts.Distinct().Count());
+            // ⭐ and he arrives inside the bay's occupant radius, so he HOLDS it (not 0.9 m beside it, in the trench)
+            Assert.All(s.Members, m => Assert.True(PostureOf(s, m).Advance.ArrivalRadius <= Fdp.Toolkit.Terrain.FightingPositions.OccupantRadius));
         }
 
         /// <summary>

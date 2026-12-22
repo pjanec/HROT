@@ -592,13 +592,18 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>HOLD: the library CombatPosture at the member's own position — with the enemy in sight it suppresses (or lies prone)
         /// and stays (measured, §2). From the commander; the intent id IS the behaviour (no mapper). ⭐ <c>CE-2141</c> (A4): a member
         /// that is itself a UNIT gets the order <c>Order.Hold</c> and decides for itself how to hold.</summary>
+        /// <summary>⭐ <c>CE-13015</c> — the arrival radius (m) of a move into a dug fighting position: inside its occupant radius.</summary>
+        public const float HoleArrivalMetres = 0.5f;
+
         public static void Hold(EntityRepository world, Entity commander, Entity member, Vector3 at, float speed, in MemberPost post = default, bool here = true)
         {
             if (IsUnit(world, member)) { Order(world, commander, member, nameof(OrderKind.Hold), "{}"); return; }
             Keep(world, commander, member, BehaviorNames.CombatPosture, JsonSerializer.Serialize(new CombatPostureParamsJsonDto
             {
                 // ⭐ CE-2549 (R-2161) — Here: the point is his own spot (a WATCH sends him somewhere: here = false)
-                Advance = new CombatPostureAdvanceJsonDto { Objective = at, Speed = speed, ArrivalRadius = 1f, Here = here },
+                // ⭐ CE-13015 — into a dug fighting position he arrives INSIDE its occupant radius (FightingPositions.OccupantRadius 0.8 m), or he
+                //   stands in the trench beside his bay without holding it (📐 front-trench-occupy: the Leader 0.9 m, a rifleman 1.2 m from theirs)
+                Advance = new CombatPostureAdvanceJsonDto { Objective = at, Speed = speed, ArrivalRadius = post.Hole != 0 ? HoleArrivalMetres : 1f, Here = here },
                 Stay = true,   // ⭐ CE-2297 slice 2a (R-2055) — he holds there until the squad's next order, eyes and fight with him
                 Post = post.Set == 0 ? default : new CombatPosturePostJsonDto   // ⭐ CE-2275 D-2a (PC-14) — he fights from his post
                 {

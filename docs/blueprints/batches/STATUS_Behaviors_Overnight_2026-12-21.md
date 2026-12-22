@@ -145,7 +145,7 @@ lies down, and fires later from prone). R-3130: a TIMING row, not realism — �
 |---|---|
 | front-drone-house-look | ✅ **now passes** — backend's CE-3778 / CE-3779 (stair descent, landing) |
 | pc-defend-house · sq-defend-house · ts-three-defenders | ✅ still pass |
-| front-trench-occupy (1) / (1b) | ⚠ **6 men in bays on the boards — at 113 s**, outside the row's 60 s (was: never). A TIMING miss now (R-3130) — ⏭ look at HOW they get in (crawl? the climb?) before rewording or fixing |
+| front-trench-occupy (1) / (1b) | ⚠ **6 men in bays on the boards — at 113 s**, outside the row's 60 s (was: never). 📐 probe at the merged HEAD (02:20): 7 men IN the trench by 40 s, but 2 of them 0.9–1.2 m from their bay — the posture arrives within 1 m, a bay counts its occupant within 0.8 m. ✅ fixed: a move into a bay arrives within 0.5 m. Still: the A team first lies prone in the open on "hold here" spots and two of them are given bays later (they cross the open crouched — the row (3) exposure) |
 | trench (3) "no defender upright in sight 5 s" | ❌ a different man each run: B Team Leader 7 s (assault), B Rifleman 15 s (occupy) — men MOVING to the trench under fire, not holding. ⏭ the under-fire move (crouched gait in the enemy's sight) |
 | front-jammer-burst (2) / (3) / (4) | ❌ (2)/(3) the identification-timing decision above; (4) now red because the FPV KILLED him — a dead man's jammer stays on (the rule skips him). Follows from (2) |
 | ia-area-defend | ❌ as batch 2 (East pre-existing; South the prone-guard timing — ⏭ look) |
