@@ -9,6 +9,11 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>⭐ CE-4377 (DESIGN_Map_3D_Mode §6ai T-4) — the material tags of the drawn trees (presentation only: no prism, no sight or fire).</summary>
         public const string CrownMaterial = "tree-crown", CrownDarkMaterial = "tree-crown-dark", TrunkMaterial = "tree-trunk", CanopyMaterial = "canopy";
 
+        /// <summary>⭐ CE-6577 — a burnt wood's trunk: the bark in the scorched shade (black).</summary>
+        public const string BurntTrunkMaterial = TrunkMaterial + ScorchedSuffix;
+        /// <summary>⭐ CE-6577 — a burnt tree's bare trunk as a share of the tree's height (a living one's reaches 0.55, its crown the rest).</summary>
+        public const float BurntTrunkShare = 0.8f;
+
         /// <summary>T-1 — a lone tree's crown centre and radius as shares of its trunk height.</summary>
         public const float CrownCentreShare = 0.72f, CrownRadiusShare = 0.3f;
 
@@ -37,12 +42,13 @@ namespace Fdp.Toolkit.Terrain
             var o = woods.Origin;
             int c0 = Math.Max(0, (int)MathF.Ceiling(((min.X - o.X) / cell) - 0.5f)), c1 = Math.Min(woods.Columns - 1, (int)MathF.Ceiling(((max.X - o.X) / cell) - 0.5f) - 1);
             int r0 = Math.Max(0, (int)MathF.Ceiling(((min.Y - o.Y) / cell) - 0.5f)), r1 = Math.Min(woods.Rows - 1, (int)MathF.Ceiling(((max.Y - o.Y) / cell) - 0.5f) - 1);
-            if (near) { AddPolygonTrees(world, o, cell, min, max, v, t, g); return; }
+            if (near) { AddPolygonTrees(world, o, cell, min, max, burntOnly: false, v, t, g); return; }
+            AddPolygonTrees(world, o, cell, min, max, burntOnly: true, v, t, g);   // ⭐ CE-6577 — a burnt wood has no canopy to stand for it far off: its bare trunks are drawn
             for (int r = r0; r <= r1; r++)
                 for (int c = c0; c <= c1; c++)
                 {
                     var (density, canopy) = woods.CellAt(c, r);
-                    if (density <= 0f || canopy <= 0f) continue;
+                    if (density <= 0f || canopy <= 0f || woods.BurntAt(c, r)) continue;
                     float x0 = o.X + (c * cell), y0 = o.Y + (r * cell);
                     AddCanopyCell(world, woods, c, r, x0, y0, cell, canopy, v, t, g);
                 }
@@ -55,13 +61,14 @@ namespace Fdp.Toolkit.Terrain
         /// ⛔ Was: a whole 25 m cell planted wherever the cell's CENTRE fell inside the polygon ⇒ trees up to ~12.5 m beyond the edge and bare strips inside it. The SIMULATION's
         /// woods stay per cell (sight, fire, the navmesh — R-4190 T-2), and so does the far canopy sheet; only the drawn trees follow the drawn polygon.
         /// </summary>
-        private static void AddPolygonTrees(TerrainWorld world, Vector2 o, float cell, Vector2 min, Vector2 max, List<Vector3> v, List<int> t, List<TerrainTriangleTag> g)
+        private static void AddPolygonTrees(TerrainWorld world, Vector2 o, float cell, Vector2 min, Vector2 max, bool burntOnly, List<Vector3> v, List<int> t, List<TerrainTriangleTag> g)
         {
             var surfaces = world.Surfaces;
             for (int si = 0; si < surfaces.Count; si++)
             {
                 var s = surfaces[si];
-                if (s.Type != TerrainSurfaceType.Forest || s.Density <= 0f || s.Canopy <= 0f) continue;
+                bool burnt = s.Look == TerrainWoodLook.Burnt;
+                if (s.Type != TerrainSurfaceType.Forest || s.Density <= 0f || s.Canopy <= 0f || (burntOnly && !burnt)) continue;
                 int c0 = (int)MathF.Floor((s.Min.X - o.X) / cell), c1 = (int)MathF.Floor((s.Max.X - o.X) / cell);
                 int r0 = (int)MathF.Floor((s.Min.Y - o.Y) / cell), r1 = (int)MathF.Floor((s.Max.Y - o.Y) / cell);
                 for (int r = r0; r <= r1; r++)
@@ -79,7 +86,8 @@ namespace Fdp.Toolkit.Terrain
                             if (!PolygonMath.Contains(s.Polygon, at) || LaterForestHolds(surfaces, si, at)) continue;
                             float h = s.Canopy * (0.8f + (0.4f * Hash(c, r, (i * 3) + 3)));
                             float z = world.GroundHeightAt(x, y);
-                            AddTrunk(new Vector3(x, y, z), 0.18f, h * 0.55f, v, t, g);
+                            if (burnt) { AddTrunk(new Vector3(x, y, z), 0.18f, h * BurntTrunkShare, BurntTrunkMaterial, v, t, g); continue; }   // ⭐ CE-6577 — no crown
+                            AddTrunk(new Vector3(x, y, z), 0.18f, h * 0.55f, TrunkMaterial, v, t, g);
                             AddCrown(new Vector3(x, y, z + (0.68f * h)), 0.3f * h, Hash(c, r, (i * 3) + 4) < 0.5f ? CrownMaterial : CrownDarkMaterial, v, t, g);
                         }
                     }
@@ -108,11 +116,14 @@ namespace Fdp.Toolkit.Terrain
             AddUp(v, t, b, b + 1, b + 2); AddUp(v, t, b, b + 2, b + 3);
             g.Add(tag); g.Add(tag);
             // the wood's edge: a wall from the crown base to the canopy where the neighbour is open
-            if (woods.CellAt(c - 1, r).Density <= 0f) Edge(Base(x0, y1), Base(x0, y0), Top(x0, y0), Top(x0, y1), v, t, g);
-            if (woods.CellAt(c + 1, r).Density <= 0f) Edge(Base(x1, y0), Base(x1, y1), Top(x1, y1), Top(x1, y0), v, t, g);
-            if (woods.CellAt(c, r - 1).Density <= 0f) Edge(Base(x0, y0), Base(x1, y0), Top(x1, y0), Top(x0, y0), v, t, g);
-            if (woods.CellAt(c, r + 1).Density <= 0f) Edge(Base(x1, y1), Base(x0, y1), Top(x0, y1), Top(x1, y1), v, t, g);
+            if (Open(woods, c - 1, r)) Edge(Base(x0, y1), Base(x0, y0), Top(x0, y0), Top(x0, y1), v, t, g);
+            if (Open(woods, c + 1, r)) Edge(Base(x1, y0), Base(x1, y1), Top(x1, y1), Top(x1, y0), v, t, g);
+            if (Open(woods, c, r - 1)) Edge(Base(x0, y0), Base(x1, y0), Top(x1, y0), Top(x0, y0), v, t, g);
+            if (Open(woods, c, r + 1)) Edge(Base(x1, y1), Base(x0, y1), Top(x0, y1), Top(x1, y1), v, t, g);
         }
+
+        /// <summary>A neighbour with no canopy to join: no wood, or a burnt one (CE-6577).</summary>
+        private static bool Open(TerrainWoods woods, int c, int r) => woods.CellAt(c, r).Density <= 0f || woods.BurntAt(c, r);
 
         private static void Edge(Vector3 a, Vector3 b, Vector3 c, Vector3 d, List<Vector3> v, List<int> t, List<TerrainTriangleTag> g)
         {
@@ -143,9 +154,9 @@ namespace Fdp.Toolkit.Terrain
         }
 
         /// <summary>A 4-sided trunk (8 triangles, no caps).</summary>
-        private static void AddTrunk(Vector3 foot, float radius, float height, List<Vector3> v, List<int> t, List<TerrainTriangleTag> g)
+        private static void AddTrunk(Vector3 foot, float radius, float height, string material, List<Vector3> v, List<int> t, List<TerrainTriangleTag> g)
         {
-            var tag = new TerrainTriangleTag(TerrainTriangleKind.Wall, TrunkMaterial);
+            var tag = new TerrainTriangleTag(TerrainTriangleKind.Wall, material);
             for (int i = 0; i < 4; i++)
             {
                 float a0 = i * MathF.PI / 2f, a1 = (i + 1) * MathF.PI / 2f;

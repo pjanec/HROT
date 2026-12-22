@@ -61,6 +61,36 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.True(boards > 20, $"the board floor is tagged: {boards}");
         }
 
+        /// <summary>
+        /// ⭐ CE-6577 — a wood authored burnt keeps its look through the load (compile → overlay file → parse → merge) and is DRAWN as black trunks with no crown and no canopy, near and far; the living wood beside it keeps both.
+        /// 🔴 Red-proof: draw a burnt tree's crown ⇒ crown triangles over the burnt wood.
+        /// </summary>
+        [Fact]
+        public void CE6577_ABurntWood_SurvivesTheLoad_AndIsDrawnAsBlackTrunksWithNoCrown()
+        {
+            var world = Merged((G1, OverlayFixture.Feature(TerrainFeature.Wood, 100, 100, "burnt", 0, 200, 0, (-40, -40), (40, -40), (40, 40), (-40, 40))),
+                               (G2, OverlayFixture.Feature(TerrainFeature.Wood, 250, 100, "", 0, 200, 0, (-40, -40), (40, -40), (40, 40), (-40, 40))));
+            Assert.Single(world.Surfaces, s => s.Type == TerrainSurfaceType.Forest && s.Look == TerrainWoodLook.Burnt);
+            Assert.Single(world.Surfaces, s => s.Type == TerrainSurfaceType.Forest && s.Look == TerrainWoodLook.Summer);
+            var mesh = (Fdp.Toolkit.World.ITerrainChunkedGeometry)new TerrainWorldQuery(world);
+            foreach (var part in new[] { Fdp.Toolkit.World.TerrainChunkPart.ChunkTrees, Fdp.Toolkit.World.TerrainChunkPart.ChunkCanopy })
+            {
+                var burnt = new System.Collections.Generic.HashSet<string>(); var living = new System.Collections.Generic.HashSet<string>();
+                for (int cy = 0; cy < mesh.Chunks.Ny; cy++)
+                    for (int cx = 0; cx < mesh.Chunks.Nx; cx++)
+                    {
+                        mesh.BuildChunk(cx, cy, 0, part, out var v, out var i, out _, out var materials);
+                        for (int t = 0; t < materials.Length; t++)
+                        {
+                            var c = (v[i[3 * t]] + v[i[3 * t + 1]] + v[i[3 * t + 2]]) / 3f;
+                            if (c.X < 130) burnt.Add(materials[t]!); else if (c.X > 220) living.Add(materials[t]!);
+                        }
+                    }
+                Assert.Equal(new[] { TerrainWorldMesh.BurntTrunkMaterial }, burnt);
+                Assert.Contains(living, m => m == TerrainWorldMesh.CrownMaterial || m == TerrainWorldMesh.CrownDarkMaterial || m == TerrainWorldMesh.CanopyMaterial);
+            }
+        }
+
         // ── a hedge blocks movement ───────────────────────────────────────────────────────────────────────────────
 
         /// <summary>
