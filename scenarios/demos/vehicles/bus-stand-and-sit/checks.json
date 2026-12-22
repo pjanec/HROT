@@ -4,8 +4,18 @@
  "golden": false,
  "do": [
   {
-   "name": "passenger 1 leaves",
+   "name": "passenger 1 gets out",
    "at": 3.5,
+   "order": {
+    "who": "Passenger 1",
+    "kind": "behavior",
+    "behavior": "Disembark",
+    "params": {}
+   }
+  },
+  {
+   "name": "passenger 1 to the line",
+   "at": 35,
    "order": {
     "who": "Passenger 1",
     "kind": "behavior",
@@ -22,8 +32,18 @@
    }
   },
   {
-   "name": "passenger 2 leaves",
+   "name": "passenger 2 gets out",
    "at": 4.0,
+   "order": {
+    "who": "Passenger 2",
+    "kind": "behavior",
+    "behavior": "Disembark",
+    "params": {}
+   }
+  },
+  {
+   "name": "passenger 2 to the line",
+   "at": 35,
    "order": {
     "who": "Passenger 2",
     "kind": "behavior",
@@ -40,8 +60,18 @@
    }
   },
   {
-   "name": "passenger 3 leaves",
+   "name": "passenger 3 gets out",
    "at": 4.5,
+   "order": {
+    "who": "Passenger 3",
+    "kind": "behavior",
+    "behavior": "Disembark",
+    "params": {}
+   }
+  },
+  {
+   "name": "passenger 3 to the line",
+   "at": 35,
    "order": {
     "who": "Passenger 3",
     "kind": "behavior",
@@ -58,8 +88,18 @@
    }
   },
   {
-   "name": "passenger 4 leaves",
+   "name": "passenger 4 gets out",
    "at": 5.0,
+   "order": {
+    "who": "Passenger 4",
+    "kind": "behavior",
+    "behavior": "Disembark",
+    "params": {}
+   }
+  },
+  {
+   "name": "passenger 4 to the line",
+   "at": 35,
    "order": {
     "who": "Passenger 4",
     "kind": "behavior",

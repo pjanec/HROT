@@ -297,6 +297,70 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.Single(_w.Bus.Read<WindowHitEvent>().ToArray(), h => h.Shatter == 1 && h.Panel == _south);
         }
 
+        // ── ⭐⭐ CE-3754 — a moving building's glass ────────────────────────────────────────────
+
+        private const int BusId = 3754;
+        private static readonly Vector3 BusAt = new(100f, 100f, 0f);
+
+        private Entity Bus()
+        {
+            _w.RegisterComponent<FramedBuilding>(); _w.RegisterComponent<NetworkIdentity>();
+            _w.RegisterComponent<SimVelocity>(); _w.RegisterComponent<BallisticProjectile>();
+            _w.RegisterEvent<HitEvent>(); _w.RegisterEvent<Fdp.Toolkit.Physics.RaycastRequestEvent>();
+            var bus = _w.CreateEntity();
+            _w.AddComponent(bus, new FramedBuilding { Template = new FixedString32("bus-saloon") });
+            _w.AddComponent(bus, new SimTransform { Position = BusAt, Rotation = System.Numerics.Quaternion.Identity });
+            _w.AddComponent(bus, new NetworkIdentity { Value = BusId });
+            return bus;
+        }
+
+        /// <summary>A line at head height into the bus through its right (kerb) side at local <paramref name="x"/>.</summary>
+        private static (Vector3 From, Vector3 To) Through(float x) => (BusAt + new Vector3(x, -5f, 1.75f), BusAt + new Vector3(x, 0f, 1.75f));
+
+        private bool GlassAt(float x) { var (a, b) = Through(x); return _terrain.QueryFire(a, b, DoorStates.Of(_w, _terrain)).Any(c => c.Kind == TerrainWorld.PaneKind); }
+
+        private void RoundThrough(float x)
+        {
+            _w.Tick();
+            var (a, b) = Through(x);
+            var bullet = _w.CreateEntity();
+            _w.AddComponent(bullet, new SimTransform { Position = b, Rotation = System.Numerics.Quaternion.Identity });
+            _w.AddComponent(bullet, new SimVelocity { Linear = new Vector3(0f, 300f, 0f) });
+            _w.AddComponent(bullet, new BallisticProjectile { PreviousPosition = a, Damage = 20f, Penetration = 5f });
+            var balls = new BallisticsSystem();
+            balls.Execute(_w, 0.016f);
+            ((EntityCommandBuffer)((Fdp.ModuleHost.Abstractions.ISimulationView)_w).GetCommandBuffer()).Playback(_w);
+            _w.DestroyEntity(bullet);
+            _w.Bus.SwapBuffers();
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3754</c> — a bus window takes rounds as a house window does: two crack it, the third shatters it, a trace then finds no glass there; another window of
+        /// the bus and the world house's window stay whole; the world's window table never reads the bus's record. 🔴 Red-proof: the world's <c>Collect</c> not
+        /// skipping a frame record ⇒ the house's pane reads broken ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE3754_ABusWindow_ShattersAtTheHouseThreshold_TheOthersStayWhole()
+        {
+            Bus();
+            Assert.True(GlassAt(-0.25f) && GlassAt(1.4f), "two whole bus windows");
+            RoundThrough(-0.25f);
+            var hit = Assert.Single(_w.Bus.Read<WindowHitEvent>().ToArray());
+            Assert.Equal(BusId, hit.FrameId);
+            var request = Assert.Single(Tick());
+            Assert.Equal(BuildingDamageSystem.FrameKeyOf(BusId), request.InitialComponents!.OfType<TerrainObjectKey>().Single().Key);
+            var e = Materialise(request);
+            Assert.Equal((BusId, (byte)1), (_w.GetComponentRO<WindowDamage>(e).FrameId, Entry(e).Hits));
+            RoundThrough(-0.25f); Tick();
+            Assert.True(GlassAt(-0.25f), "cracked: still glass");
+            RoundThrough(-0.25f); Tick();
+            Assert.True(Entry(e).Broken);
+            Assert.False(GlassAt(-0.25f), "broken: an open hole");
+            Assert.True(GlassAt(1.4f), "the other window of the bus");
+            Assert.True(PaneInTheWay(), "the house's window");
+            Assert.Null(DoorStates.Of(_w, _terrain).Windows);                       // the world's table holds no bus record
+        }
+
         // ── the save ─────────────────────────────────────────────────────────────────────────
 
         [Fact]

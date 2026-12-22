@@ -14,12 +14,26 @@
    "op": "<",
    "value": 280
   },
+  "Blue Swift's engine is out": {
+   "on": "field",
+   "who": "Blue Swift",
+   "path": "ActorCapabilityState.Capabilities",
+   "op": "==",
+   "value": "CanShoot, CanInteract"
+  },
   "Red Swift badly hurt": {
    "on": "field",
    "who": "Red Swift",
    "path": "Health.Current",
    "op": "<",
    "value": 280
+  },
+  "Red Swift's engine is out": {
+   "on": "field",
+   "who": "Red Swift",
+   "path": "ActorCapabilityState.Capabilities",
+   "op": "==",
+   "value": "CanShoot, CanInteract"
   }
  },
  "do": [
@@ -50,7 +64,14 @@
  ],
  "expect": [
   {
-   "name": "(R1) Blue Swift is never stopped 10 s in the fight while it is fit to move",
+   "name": "(F0) Blue Swift's forward guns are in the fight: the fifth round within 60 s",
+   "on": "shot",
+   "by": "Blue Tub Gun",
+   "n": 5,
+   "before": 60
+  },
+  {
+   "name": "(R1) Blue Swift is never stopped 10 s while it fights the duel, fit to move",
    "never": {
     "on": "still",
     "who": "Blue Swift",
@@ -58,12 +79,11 @@
     "for": 10
    },
    "after": "the fight",
+   "before": "Blue Swift's engine is out",
    "while": {
-    "on": "field",
+    "on": "task",
     "who": "Blue Swift",
-    "path": "Health.Current",
-    "op": ">",
-    "value": 280
+    "is": "BoatDuel"
    }
   },
   {
@@ -83,7 +103,14 @@
    }
   },
   {
-   "name": "(R1) Red Swift is never stopped 10 s in the fight while it is fit to move",
+   "name": "(F0) Red Swift's forward guns are in the fight: the fifth round within 60 s",
+   "on": "shot",
+   "by": "Red Tub Gun",
+   "n": 5,
+   "before": 60
+  },
+  {
+   "name": "(R1) Red Swift is never stopped 10 s while it fights the duel, fit to move",
    "never": {
     "on": "still",
     "who": "Red Swift",
@@ -91,12 +118,11 @@
     "for": 10
    },
    "after": "the fight",
+   "before": "Red Swift badly hurt",
    "while": {
-    "on": "field",
+    "on": "task",
     "who": "Red Swift",
-    "path": "Health.Current",
-    "op": ">",
-    "value": 280
+    "is": "BoatDuel"
    }
   },
   {
@@ -133,7 +159,8 @@
    },
    "op": ">=",
    "value": 0.5,
-   "atEnd": true
+   "atEnd": true,
+   "before": "Blue Swift badly hurt"
   },
   {
    "name": "(F2) Blue Swift below 40 % health turns away from the enemy",
@@ -164,7 +191,8 @@
    },
    "op": ">=",
    "value": 0.5,
-   "atEnd": true
+   "atEnd": true,
+   "before": "Red Swift badly hurt"
   },
   {
    "name": "(F2) Red Swift below 40 % health turns away from the enemy",

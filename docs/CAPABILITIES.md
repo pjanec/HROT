@@ -397,8 +397,11 @@ little a soldier shows. Every bullet below runs on all nodes and reaches the ima
   the vehicle's own model): people aboard walk on its own navmesh, stand on tilted floors and are carried; sight and fire pass its windows and doors and stop
   at its walls; a hit through the hull is a hit on the vehicle; a vehicle's doors, breaches and inner walls are its own. Built for a landing craft's well, a
   patrol boat's deck (the Swift), a transport aircraft's hold and upper deck (the C-130) and a city bus's saloon (12 seats, the rest stand). ▶ `nv-deck-ride` ✅ ·
-  `nv-well-firefight` ✅ · `gb-deck-walk` ✅ (three men walk a turning boat's deck) · 🚧 the fighting-aboard set — `bus-firefight-moving`, `bus-ride`,
-  `gb-duel` and the rest (ship lane, [DESIGN_Fighting_Aboard](designs/naval/DESIGN_Fighting_Aboard.md)) · 📋 lifts and a tunnel train (terrain lane, stage D)
+  `nv-well-firefight` ✅ · `gb-deck-walk` ✅ (three men walk a turning boat's deck) · a city bus rides with 11 men in
+  their own seats and 4 in the aisle ▶ `bus-ride` ✅; men get in and out through its doors, which open for them, stand up and sit down ▶ `bus-stand-and-sit` ✅; its
+  windows break pane by pane ▶ `bus-window-shot` ✅; under fire the men drop to the floor and break out by the door away from the gun ▶ `bus-under-fire` ✅; on the
+  move men with rifles fire back from the windows and rounds come in through the glass ▶ `bus-firefight-moving` ✅
+  ([DESIGN_Fighting_Aboard](designs/naval/DESIGN_Fighting_Aboard.md)) · 📋 lifts and a tunnel train (terrain lane, stage D)
 
 
 ## 2e. Sea, rivers and the shore *(added `2026-12-22` — [DESIGN_Water_And_Boats](designs/naval/DESIGN_Water_And_Boats.md), [DESIGN_Small_Boat_Raids](designs/naval/DESIGN_Small_Boat_Raids.md))*
@@ -422,8 +425,11 @@ of it.
   line; a small ship answers as a support asset and creates the boats with their squads beside it — no soldiers stored on board; a gunboat covers the
   landing from the water, shifts its fire as the boats close, makes firing passes and drives through an ambush. ▶ `sr-ship-raid-quiet` (written, red
   until built) · the raid set of [DESIGN_Small_Boat_Raids §8](designs/naval/DESIGN_Small_Boat_Raids.md)
-- 🚧 **Gunboats** (ship lane): the two guns pick their own targets; a duel between gunboats — hold the range, keep the guns bearing, never stop under
-  fire, finish a disabled enemy, turn away when badly hit. ▶ `gb-two-guns-two-targets` · `gb-duel` (written, red until built)
+- ✅ **Gunboats** *(`2026-12-22`)*: each gunner picks his own target and fires his own gun inside its arc, at what he or the boat's lookout sees
+  ▶ `gb-two-guns-two-targets` ✅ · riflemen on deck fire over the side, duck when rounds come close and come up again ▶ `gb-deck-rifles` ✅ · a man knocked down at
+  the rail goes into the sea and the boat goes on without him ▶ `gb-man-overboard` ✅ · a duel between two gunboats: they keep moving with the enemy on the beam,
+  change course and speed, and turn away when badly hit ▶ `gb-duel` ✅ · the Swift works round to the quarter of an RHIB that cannot fire astern ▶ `gb-duel-vs-rhib` ✅
+  ([DESIGN_Fighting_Aboard](designs/naval/DESIGN_Fighting_Aboard.md))
 
 ## 3. Civilians and crowds
 

@@ -63,7 +63,7 @@ namespace Fdp.Toolkit.Combat
                     impacts?.Add(new RoundImpact(entry, c.EntryNormal, ImpactKind.Stop, ImpactMaterials.Of(c.Material), impacts == null ? -1 : Fdp.Toolkit.Terrain.TerrainObstacles.IndexOfLabel(c.Label)));
                     return true;
                 }
-                if (panes != null && c.Kind == Fdp.Toolkit.Terrain.TerrainWorld.PaneKind && c.Piece >= 0) panes.Add(new PaneHit(c.Piece, entry));   // ⭐ CE-5033
+                if (panes != null && c.Kind == Fdp.Toolkit.Terrain.TerrainWorld.PaneKind && c.Piece >= 0) panes.Add(new PaneHit(c.Piece, entry, c.Frame));   // ⭐ CE-5033
                 // a piece the round was already inside at the segment's start was marked by the segment that entered it (its exit too:
                 // the far face lies on the same straight line, past that segment's end)
                 if (impacts != null && c.T > 1e-5f && c.Stop <= 0f && c.Kind != Fdp.Toolkit.Terrain.TerrainWorld.PaneKind)   // ⭐ CE-5032 — no decal on glass: its cracks are its window's state (GW-2/3)   // ⭐ CE-4369 — a wood is no surface: no entry / exit mark
@@ -108,7 +108,7 @@ namespace Fdp.Toolkit.Combat
     public readonly record struct RoundImpact(Vector3 At, Vector3 Normal, ImpactKind Kind, ImpactMaterial Material = ImpactMaterial.Unknown, int Obstacle = -1);   // ⭐ CE-11117 — Obstacle: the entity index of the static obstacle whose prism it is (-1 none)   // ⭐ CE-11009 (RR-9) — what it struck
 
     /// <summary>⭐ <c>CE-5033</c> GW-2 — a window pane a round passed: the terrain query piece (<see cref="Fdp.Toolkit.Terrain.TerrainWorld.PaneOf"/> after the prisms) and where.</summary>
-    public readonly record struct PaneHit(int Piece, Vector3 At);
+    public readonly record struct PaneHit(int Piece, Vector3 At, Fdp.Core.Entity Frame = default);
 
     /// <summary>⭐ <c>CE-3750</c> — a round met a vehicle's HULL (a crossing with a <c>Body</c>): which vehicle, where, and the round's damage and penetration as it arrived.</summary>
     public readonly record struct BodyHit(Fdp.Core.Entity Body, Vector3 At, float Damage, float Penetration);

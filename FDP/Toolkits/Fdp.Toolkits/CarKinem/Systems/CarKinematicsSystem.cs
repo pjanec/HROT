@@ -165,6 +165,8 @@ namespace CarKinem.Systems
             if (s_declared) return;
             Fdp.Core.ParallelReadCheck.DeclareUnmanaged<SimTransform>();
             Fdp.Core.ParallelReadCheck.DeclareUnmanaged<SimVelocity>();
+            // ⭐ CE-3759 (found by bus-stand-and-sit under HROT_READ_CHECK=1; the read is CE-3748's) — whether a neighbour stands in my frame, or I in his: every walker's own step writes his Aboard here
+            Fdp.Core.ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Terrain.Aboard>();
             s_declared = true;
         }
 

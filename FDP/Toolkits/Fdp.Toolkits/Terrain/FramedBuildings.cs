@@ -356,6 +356,7 @@ namespace Fdp.Toolkit.Terrain
                 && (!openings || slot.Stamp.Holds(repo, typeof(Fdp.Toolkit.Behavior.Components.VehicleOpenings)))   // ⭐ CE-3749 — a ramp asked down or up
                 && (!table._doored || !repo.IsComponentTypeRegistered<DoorState>() || slot.Stamp.Holds(repo, typeof(DoorState)))   // ⭐ CE-3609 — a frame door opened or shut
                 && (!table._doored || !repo.IsComponentTypeRegistered<BuildingDamage>() || slot.Stamp.Holds(repo, typeof(BuildingDamage)))   // ⭐ CE-3609 slice 2 — a frame wall breached
+                && (!table._doored || !repo.IsComponentTypeRegistered<WindowDamage>() || slot.Stamp.Holds(repo, typeof(WindowDamage)))   // ⭐ CE-3754 — a frame pane hit
                 && !(table._moving && now != slot.Time))   // ⭐ CE-3749 — a ramp turning: its pose moves with sim time
                 return table;
             slot.Query ??= repo.Query().With<FramedBuilding>().With<SimTransform>().Build();

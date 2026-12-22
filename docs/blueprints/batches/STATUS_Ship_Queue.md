@@ -5,25 +5,29 @@ current-answer: §1
 stale-below: nothing
 related-designs:
   - HANDOFF_Coordinator_To_Ship_Fighting_Aboard.md — the queue this tracks
-  - ../../designs/naval/DESIGN_Fighting_Aboard.md — the design (§10 overrides)
+  - ../../designs/naval/DESIGN_Fighting_Aboard.md — the design (§10 overrides, §11 as built)
 -->
 # STATUS — ship, fighting aboard
 
 ## 1. Now
-Started at `eb00ae44` (`coordinator`). IN PROGRESS: CE-13146 — the scenarios and their cues.
+Started at `eb00ae44` (`coordinator`). **DONE `2026-12-22`: the whole queue is built and merged with `coordinator` (`ac89340e`).** Left: the user's answer on the box truck (`DECISIONS_Ship.md`); the duel's winner as a band over 5 seeds is not measured (a verify run is one deterministic fight).
+
+Self-wake-up: `ship self-wake-up`, hourly (asked for by the user `2026-12-22`; PROTOCOL_Autonomous_Lanes §1a) — never deleted.
 
 ## 2. The queue
-| # | row | state | rail / scenario |
+| # | row | state | scenario |
 |---|---|---|---|
-| 1 | CE-13146 scenarios + cues | IN PROGRESS | — |
-| 2 | CE-13147 the Swift's deck | TODO | `gb-deck-walk` |
-| 3 | CE-3756, 3757, 3758, 3754, 3759 the bus | TODO | `bus-ride`, `bus-window-shot`, `bus-stand-and-sit` |
-| 4 | CE-13148 fire aboard | TODO | `gb-deck-rifles`, `gb-two-guns-two-targets` |
-| 5 | CE-13149 `BoatDuel` | TODO | `gb-duel` |
-| 6 | CE-3761 the passengers react | TODO | `bus-under-fire`, `bus-firefight-moving` |
+| 1 | CE-13146 scenarios + cues | ✅ built | the twelve below |
+| 2 | CE-13147 the Swift's deck · CE-16000 a walk to a place on a moving vehicle | ✅ | `gb-deck-walk` ✅ |
+| 3 | CE-3756, 3757, 3758, 3754, 3759 the bus | ✅ | `bus-ride` ✅ · `bus-window-shot` ✅ · `bus-stand-and-sit` ✅ |
+| 4 | CE-13148 fire aboard · CE-16001 over the rail · CE-16002 the lead · CE-16003 the paused climb | ✅ | `gb-deck-rifles` ✅ · `gb-two-guns-two-targets` ✅ · `gb-man-overboard` ✅ |
+| 5 | CE-13149 `BoatDuel` | ✅ | `gb-duel` ✅ · `gb-duel-vs-rhib` ✅ |
+| 6 | CE-3761 the passengers react | ✅ | `bus-under-fire` ✅ · `bus-firefight-moving` ✅ |
 
 ## 3. Notes sent / received
-none
+- received: `NOTE_UnrealIg_To_Ship_Bus_And_Truck_Models.md` — the bus is refitted to it
+- sent: `NOTE_Ship_To_UnrealIg_Bus_Refitted.md` · `NOTE_Ship_To_Coordinator_Fighting_Aboard_Done.md`
+- open for the user: `DECISIONS_Ship.md` — the box truck
 
 ## 4. Ids allocated
-none
+`CE-16000` a walk to a place on a moving vehicle · `CE-16001` over the rail · `CE-16002` the lead on a man standing aboard · `CE-16003` a paused vehicle climbs its own floor · `CE-16004` flooding caps a boat's speed · `CE-16005` a man leaves a seat that is under water

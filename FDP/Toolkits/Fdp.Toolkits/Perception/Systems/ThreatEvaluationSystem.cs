@@ -151,7 +151,9 @@ namespace Fdp.Toolkit.Perception.Systems
                 .Unmanaged<Fdp.Toolkit.Motion.FlightState>()
                 // ⭐ CE-3453 (found by the animal feature scenarios) — is the track an animal (a calm one is no contact) or an animal AREA (never one)
                 .Unmanaged<Fdp.Toolkit.Animals.AnimalState>()
-                .Unmanaged<Fdp.Toolkit.Animals.AnimalArea>();
+                .Unmanaged<Fdp.Toolkit.Animals.AnimalArea>()
+                // ⭐ found by bus-under-fire under HROT_READ_CHECK=2 — is the remembered man knocked down (LogicalStance.Of → Effects): written by the hit and effect systems, never inside this phase
+                .Unmanaged<Fdp.Toolkit.Combat.EffectState>();
             public ThreatEvaluationSystem Owner;
             public EntityRepository Repo;
             public float DeltaTime;

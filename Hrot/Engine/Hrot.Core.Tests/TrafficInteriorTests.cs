@@ -56,15 +56,18 @@ namespace Hrot.Core.Tests
             Assert.Equal(2, doors.Count);
             foreach (var s in seats)
             {
-                Assert.InRange(s.X, -5.75f, 5.75f);
-                Assert.InRange(MathF.Abs(s.Y), 0.45f, 1.0f);                       // beside the aisle, inside the sides
-                Assert.InRange(s.Z, 0.8f, 0.9f);                                    // the floor 0.35 + a sitting pelvis
+                Assert.InRange(s.X, -5.3f, 5.3f);
+                if (s.X > -4.5f) Assert.InRange(MathF.Abs(s.Y), 0.3f, 1.0f);       // beside the aisle, inside the sides (the rear bench spans it)
+                Assert.InRange(s.Z, 0.82f, 0.92f);                                  // the floor 0.37 + a sitting pelvis
                 foreach (var d in doors)
                     Assert.False(MathF.Sign(s.Y) == MathF.Sign(d.Center.Y) && MathF.Abs(s.X - d.Center.X) < shell.Panels[d.Panel].Openings[d.Opening].Width * 0.5f + 0.25f, $"seat at {s.X},{s.Y} stands in door {d.Key}");
             }
             for (int i = 0; i < seats.Count; i++)
                 for (int k = i + 1; k < seats.Count; k++)
-                    Assert.True(Vector2.Distance(new(seats[i].X, seats[i].Y), new(seats[k].X, seats[k].Y)) >= 0.7f, $"seats {i} and {k} overlap");
+                    Assert.True(Vector2.Distance(new(seats[i].X, seats[i].Y), new(seats[k].X, seats[k].Y)) >= 0.55f, $"seats {i} and {k} overlap");
+            // ⭐ the seats beside a window are firing seats (an arc out of their side); the two opposite the middle door and the rear bench are not
+            var firing = Fdp.Toolkit.Behavior.Translators.CarrierTkbTranslator.Stations(Type(HrotEnvironment.CreateTkb(), TkbEntityTypes.Urban_TrafficBus).GetDescriptor<CarrierDefDto>()!, layout: true)!.Value;
+            Assert.Equal(new[] { 1, 2, 3, 4, 7, 8 }, Enumerable.Range(0, seats.Count).Where(firing.IsFiringSeat).ToArray());
         }
 
         /// <summary>⭐ <c>CE-3757</c> — the bus's two doors are openings 0 (front, driver and passengers) and 1 (middle), and the template's doors name them.</summary>
