@@ -86,10 +86,69 @@ public sealed class TheRunwayAuthoringTests
         Assert.Equal(next, new Vector2(t.Position.X, t.Position.Y));
         Assert.Equal(SpawnHeight.OnGround, born.Value.SpawnHeight);
         Assert.True(Vector3.Transform(Vector3.UnitX, t.Rotation).X > 0.99f, "nose east");
+        Assert.Equal(HomeRunwayOps.Of(R), born.Value.InitialComponents!.OfType<Fdp.Toolkit.Motion.HomeRunway>().Single());   // parked on R's pad ⇒ R is its home
 
         tool.OnKeyEvent(MapKeyboardKey.LeftControl, true);
         Click();
         Assert.Equal(near, new Vector2(born!.Value.InitialTransform!.Value.Position.X, born.Value.InitialTransform.Value.Position.Y));   // Ctrl: where clicked
+        Assert.DoesNotContain(born.Value.InitialComponents ?? new(), c => c is Fdp.Toolkit.Motion.HomeRunway);   // not parked ⇒ none set
+    }
+
+    /// <summary>
+    /// The Home runway write (<see cref="HomeRunwayOps"/>): canonical thresholds whichever end was drawn first, ONE undo step, "none" clears <c>IsSet</c>, and a scenario save / load keeps it.
+    /// 🔴 Red-proof: the thresholds written as drawn (not through <c>RunwayClaimKey</c>) ⇒ the east end first.
+    /// </summary>
+    [Fact]
+    public void CE13144_TheHomeRunway_IsWrittenCanonical_NoneClearsIt_AndAReloadKeepsIt()
+    {
+        var east = new Vector3(1200, 0, 0);
+        var drawnFromEast = new TerrainRunway("r", east, Vector3.Zero, 45f);
+        using var w = World();
+        w.RegisterComponent<Fdp.Toolkit.Motion.HomeRunway>(); w.RegisterComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>(); w.RegisterComponent<Fdp.Toolkit.Scenario.EntityGuid>();
+        w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(Map3DTests.BuiltIn());
+        w.SetSingletonManaged(new TerrainWorld { Name = "t", BoundsMin = new Vector2(-9000), BoundsMax = new Vector2(9000), Runways = new[] { drawnFromEast } });
+        var plane = w.CreateEntity();
+        w.AddComponent(plane, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (TkbTypeId)TkbEntityTypes.Jet_AttackA10 });
+        w.AddComponent(plane, new Fdp.Toolkit.Scenario.EntityGuid(new Guid(13144, 0, 0, new byte[8])));
+        var crate = w.CreateEntity();
+        w.AddComponent(crate, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (TkbTypeId)TkbEntityTypes.Obstacle_Crate });
+        w.AddComponent(crate, new Fdp.Toolkit.Scenario.EntityGuid(new Guid(13144, 0, 1, new byte[8])));
+        Assert.True(HomeRunwayOps.Applies(w, plane));
+        Assert.False(HomeRunwayOps.Applies(w, crate));
+        var rec = new Steps(); Fdp.Toolkit.Replication.Edits.EditSteps.Install(w, rec);
+
+        Assert.True(HomeRunwayOps.Set(w, plane, HomeRunwayOps.Of(drawnFromEast)));
+        var home = HomeRunwayOps.Read(w, plane);
+        Assert.Equal((Vector3.Zero, east), (home.RunwayA, home.RunwayB));
+        Assert.Equal(new[] { "begin Set home runway", "end" }, rec.Log);
+        Assert.Same(drawnFromEast, HomeRunwayOps.Find(w.GetSingletonManaged<TerrainWorld>(), in home));
+        Assert.Equal("r · 27/09 (1200 m)", HomeRunwayOps.Name(w, drawnFromEast));
+        Assert.False(HomeRunwayOps.Set(w, plane, home));                       // unchanged: no step
+
+        var serializer = new Fdp.Toolkit.Scenario.ScenarioSerializerBuilder("Test.Scenario").Build();
+        var dom = serializer.Serialize(w, new Fdp.Toolkit.Scenario.ScenarioHeader("Test.Scenario"));
+        using var fresh = new EntityRepository();
+        fresh.RegisterComponent<SimTransform>(); fresh.RegisterComponent<Fdp.Toolkit.Scenario.EntityGuid>(); fresh.RegisterComponent<Fdp.Toolkit.Motion.HomeRunway>();
+        fresh.RegisterComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>(); fresh.RegisterComponent<TerrainFeature>();
+        serializer.Deserialize(fresh, dom);
+        var loaded = Entity.Null;
+        foreach (var e in fresh.Query().With<Fdp.Toolkit.Motion.HomeRunway>().WithLifecycle(EntityLifecycle.All).Build()) loaded = e;
+        Assert.Equal(home, fresh.GetComponentRO<Fdp.Toolkit.Motion.HomeRunway>(loaded));
+
+        var born = w.CreateEntity();                                            // the spawn path's write of a birth component (the snap's)
+        Fdp.Toolkit.NetworkSpawning.EntityComponentReflector.SetComponent(w, born, (object)HomeRunwayOps.Of(drawnFromEast));
+        Assert.Equal(home, w.GetComponentRO<Fdp.Toolkit.Motion.HomeRunway>(born));
+
+        Assert.True(HomeRunwayOps.Set(w, plane, default));                     // "none"
+        Assert.False(HomeRunwayOps.Read(w, plane).IsSet);
+    }
+
+    private sealed class Steps : Fdp.Toolkit.Replication.Edits.IEditStepRecorder
+    {
+        public readonly List<string> Log = new();
+        public void Begin(EntityRepository repo, string label) => Log.Add("begin " + label);
+        public void End(EntityRepository repo) => Log.Add("end");
+        public void Cancel(EntityRepository repo) => Log.Add("cancel");
     }
 
     /// <summary>The PRODUCTION arm hands the plane's tool the parking snap (and no other type's): the silent-default rail.</summary>
