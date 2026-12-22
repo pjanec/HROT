@@ -63,6 +63,8 @@ namespace Fdp.Toolkit.Terrain
     public sealed class TerrainWalkable
     {
         public TerrainWalkableKind Kind { get; init; }
+        /// <summary>⭐ <c>CE-6574</c> — the slab's authored <c>"material"</c> (a trench's <c>boards</c>), null = none: the drawn mesh is tagged with it; the sim never reads it.</summary>
+        public string? Material { get; init; }
         /// <summary>Outline, counter-clockwise in plan view, each vertex carrying its Z.</summary>
         public Vector3[] Vertices { get; init; } = Array.Empty<Vector3>();
         public int[] Triangles { get; init; } = Array.Empty<int>();

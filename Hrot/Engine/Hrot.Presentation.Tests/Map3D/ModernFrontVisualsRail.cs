@@ -43,6 +43,25 @@ public sealed class ModernFrontVisualsRail
         Assert.Equal(242, TerrainLayer3D.MaterialCode(TerrainSurfaceKind.Wall, "branches"));    // the leaf pattern
     }
 
+    /// <summary>⭐ CE-6574 — the cut side of a trench or dugout (steep dug ground) is earth brown, the board floor wood; an ordinary wall with no material is unchanged.
+    /// 🔴 Red-proof: drop the Wall + soil rule in <c>TerrainLayer3D.ColourOf</c> ⇒ the cut face is the wall white.</summary>
+    [Fact]
+    public void CE6574_ACutFaceOfDugGround_IsEarthBrown_AndAPlainWallStaysAsItWas()
+    {
+        foreach (var soil in new[] { "soil-1", "soil-2", "soil-3", "soil-4" })
+        {
+            var cut = TerrainLayer3D.ColourOf(TerrainSurfaceKind.Wall, soil);
+            Assert.True(cut.R > cut.G && cut.G > cut.B && cut.R < 150, $"a cut face is earth brown: {cut}");
+            Assert.Equal(243, TerrainLayer3D.MaterialCode(TerrainSurfaceKind.Wall, soil));
+        }
+        Assert.Equal(TerrainLayer3D.WallColor, TerrainLayer3D.ColourOf(TerrainSurfaceKind.Wall, null));
+        foreach (var kind in new[] { TerrainSurfaceKind.Ground, TerrainSurfaceKind.Roof, TerrainSurfaceKind.Wall })
+        {
+            var floor = TerrainLayer3D.ColourOf(kind, "boards");
+            Assert.True(floor.R > floor.G && floor.G > floor.B, $"the board floor is wood as a {kind}: {floor}");
+        }
+    }
+
     [Fact]
     public void TheNet_IsLeftOutOfTheOpaqueMesh_EverythingElseStays()
     {
