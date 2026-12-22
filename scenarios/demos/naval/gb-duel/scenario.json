@@ -7,7 +7,7 @@
     "subsystemType": "Hrot.Scenario",
     "schemaVersion": "1.0",
     "terrainName": "coast",
-    "description": "What: Two Swift boats, one Blue and one Red, meet at sea 1300 m apart, each with two riders on deck, the Red one already damaged (330 of 700), both ordered to fight the other (BoatDuel). Judge: each closes to where its heavy guns are effective and fights beam-on, so that both its guns bear, for at least half the time (F1); a boat below 40 % health turns away (F2). (R1) no boat fit to move lies stopped for 10 s in the fight - a stopped boat is a dead one; (R3) none comes within 150 m of an enemy still fighting. (O) who wins, and when, is an outcome: only that somebody is badly hurt. Fail: two boats running bow to bow, stopping to shoot, or a wreck charging on. CE-13149, FA-9 / FA-16."
+    "description": "What: Two Swift boats, one Blue and one Red, meet at sea 900 m apart, each with two riders on deck, the Red one already damaged (340 of 700), both ordered to fight the other (BoatDuel). Judge: each closes to where its heavy guns are effective and fights beam-on, so that both its guns bear, for at least half the time (F1); a boat below 40 % health turns away (F2). (R1) no boat fit to move lies stopped for 10 s in the fight - a stopped boat is a dead one; (R3) none comes within 150 m of an enemy still fighting. (O) who wins, and when, is an outcome: only that somebody is badly hurt. Fail: two boats running bow to bow, stopping to shoot, or a wreck charging on. CE-13149, FA-9 / FA-16."
   },
   "entities": {
     "fb131491-0000-4000-8000-000000000001": {
@@ -253,7 +253,7 @@
     "fb131491-0000-4000-8000-000000000009": {
       "SimTransform": {
         "Position": [
-          1650,
+          1250,
           420,
           0
         ],
@@ -272,7 +272,7 @@
         "ForceId": "Hostile"
       },
       "Health": {
-        "Current": 330,
+        "Current": 340,
         "Max": 700
       },
       "SeatPresetsFilled": {
@@ -299,7 +299,7 @@
     "fb131491-0000-4000-8000-000000000010": {
       "SimTransform": {
         "Position": [
-          1645.4,
+          1245.4,
           420.0,
           1.5
         ],
@@ -329,7 +329,7 @@
     "fb131491-0000-4000-8000-000000000011": {
       "SimTransform": {
         "Position": [
-          1647.3,
+          1247.3,
           420.0,
           3.8
         ],
@@ -359,7 +359,7 @@
     "fb131491-0000-4000-8000-000000000012": {
       "SimTransform": {
         "Position": [
-          1654.4,
+          1254.4,
           420.0,
           1.9
         ],
@@ -389,7 +389,7 @@
     "fb131491-0000-4000-8000-000000000013": {
       "SimTransform": {
         "Position": [
-          1646.7,
+          1246.7,
           420.0,
           3.6
         ],
@@ -415,7 +415,7 @@
     "fb131491-0000-4000-8000-000000000014": {
       "SimTransform": {
         "Position": [
-          1654.9,
+          1254.9,
           420.0,
           1.8
         ],
@@ -441,7 +441,7 @@
     "fb131491-0000-4000-8000-000000000015": {
       "SimTransform": {
         "Position": [
-          1653.6,
+          1253.6,
           418.8,
           1.05
         ],
@@ -467,7 +467,7 @@
     "fb131491-0000-4000-8000-000000000016": {
       "SimTransform": {
         "Position": [
-          1655.0,
+          1255.0,
           421.0,
           1.05
         ],

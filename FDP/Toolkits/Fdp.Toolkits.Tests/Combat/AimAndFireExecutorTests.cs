@@ -3909,6 +3909,20 @@ namespace Fdp.Toolkit.Combat.Tests
             Span<Entity> keys = stackalloc Entity[4];
             Assert.Equal(0, WeaponSystems.Controlled(_world, pickup, keys));
 
+            // what the BOAT's lookout sees now, its gunner may fire at. 🔴 Red-proof: his own eyes only ⇒ he holds, "not seen" (gb-duel: three minutes at 600 m, not a round)
+            var seen = _world.CreateEntity();
+            if (!_world.IsComponentTypeRegistered<Fdp.Toolkit.Perception.Components.ActiveSensorTracks>()) _world.RegisterComponent<Fdp.Toolkit.Perception.Components.ActiveSensorTracks>();
+            foreach (var who in new[] { pickup, gunner })
+                if (!_world.HasComponent<Fdp.Toolkit.Perception.Components.ActiveSensorTracks>(who)) _world.AddComponent(who, new Fdp.Toolkit.Perception.Components.ActiveSensorTracks());
+            Assert.False(FireControlSight.Sees(_world, gunner, seen, null), "nobody aboard sees it");
+            unsafe
+            {
+                ref var tracks = ref _world.GetComponentRW<Fdp.Toolkit.Perception.Components.ActiveSensorTracks>(pickup);
+                tracks.EntityIds[0] = (long)seen.PackedValue; tracks.Count = 1;
+                tracks.Modalities[0] = (byte)Fdp.Toolkit.Perception.Components.SensorModality.Visual;
+            }
+            Assert.True(FireControlSight.Sees(_world, gunner, seen, null), "the boat sees it");
+
             if (_world.HasComponent<Health>(gunner)) _world.GetComponentRW<Health>(gunner).Current = 0f; else _world.AddComponent(gunner, new Health { Current = 0f, Max = 100f });
             Assert.True(WeaponSystems.ControllerOf(_world, m2).IsNull, "a gun with its gunner down is nobody's");
             Assert.False(WeaponSystems.CanFire(_world, m2, out _));

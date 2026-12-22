@@ -70,6 +70,25 @@ namespace Hrot.SimHost.Tests
             Assert.False(In(0.2f, -1.9f), "along the outside of the wall");
         }
 
+        /// <summary>⭐ <c>CE-3759</c> — a man who reached his place aboard and was shoved off it walks to it again; one who stands at it (as near as the crowd let him) does not. 📌 bus-under-fire: three men
+        /// stood 1.5 m from the door they had once reached, "arrived". 🔴 Red-proof: the shove test dropped ⇒ the last row.</summary>
+        [Fact]
+        public void CE3759_AWalkAboard_IsWalkedAgain_OnceHeIsShovedOffThePlace()
+        {
+            var man = Soldier(Vector3.Zero);
+            var door = new Vector3(-1.97f, -0.45f, 0.37f);
+            _w.AddComponent(man, new Fdp.Toolkit.Terrain.Aboard { Frame = new Fdp.Toolkit.Replication.EntityRef(3759), Local = new Vector3(-2.3f, 0.1f, 0.37f) });
+            LocomotionMoveTo.WalkAboard(_w, man, 3759, door, 1.4f, 0.2f);
+            uint first = (uint)_w.GetComponent<LocomotionChannel>(man).ActionInstanceId;
+            _w.GetComponentRW<LocomotionChannel>(man).Status = NodeStatus.Success;   // the muscle: arrived, a stride short in the crowd
+            Assert.Equal(NodeStatus.Success, LocomotionMoveTo.WalkAboard(_w, man, 3759, door, 1.4f, 0.2f));
+            Assert.Equal(first, (uint)_w.GetComponent<LocomotionChannel>(man).ActionInstanceId);
+
+            _w.GetComponentRW<Fdp.Toolkit.Terrain.Aboard>(man).Local = new Vector3(-1.09f, 0.95f, 0.37f);
+            Assert.Equal(NodeStatus.Running, LocomotionMoveTo.WalkAboard(_w, man, 3759, door, 1.4f, 0.2f));
+            Assert.NotEqual(first, (uint)_w.GetComponent<LocomotionChannel>(man).ActionInstanceId);
+        }
+
         /// <summary>
         /// ⭐ <c>CE-3761</c> (Fighting_Aboard §11e J) — in a bus under fire: a seated man gets up; standing, he lies on the floor while the bus drives; once it stands he waits his moment and walks to a door,
         /// asking for it; when no round has come for a while it is over. In a truck (no cabin) the row is silent. 🔴 Red-proofs: the bus' own senses not read ⇒ the first row; the "it stands" test dropped ⇒ he

@@ -43,6 +43,14 @@
  ],
  "expect": [
   {
+   "name": "(F0) Blue Swift's guns fire at the enemy boat: its fifth round within 60 s",
+   "on": "shot",
+   "by": "Blue Tub Gunner",
+   "target": "Red Rhib",
+   "n": 5,
+   "before": 60
+  },
+  {
    "name": "(R1) Blue Swift is never stopped 10 s in the fight while it is fit to move",
    "never": {
     "on": "still",

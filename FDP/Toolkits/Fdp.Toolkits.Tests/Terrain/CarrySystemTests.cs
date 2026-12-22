@@ -598,6 +598,33 @@ namespace Fdp.Toolkit.Terrain.Tests
             }
         }
 
+        /// <summary>⭐⭐ <c>CE-16005</c> — a man in a SEAT of a boat that has gone down asks to leave it (the disembark command); at his seat above the water he does not. 🔴 Red-proof: the rule dropped ⇒ he
+        /// sits at his gun 12 m down.</summary>
+        [Fact]
+        public void CE16005_AManInASeatOfASunkBoat_LeavesIt()
+        {
+            using var repo = Repo();
+            repo.RegisterComponent<Hrot.MuscleCharacter.Animation.Components.StanceStatus>();
+            repo.RegisterComponent<Fdp.Toolkit.Motion.Locomotion>();
+            if (!repo.Bus.IsRegistered<Fdp.Toolkit.Behavior.Events.DisembarkEntityCommand>()) repo.Bus.Register<Fdp.Toolkit.Behavior.Events.DisembarkEntityCommand>();
+            repo.RegisterManagedComponent<TerrainWorld>();
+            repo.SetSingletonManaged(TerrainWorldParser.Parse("""{"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[-60,-60,60,60],"groundZ":-20},"features":[""" +
+                """{"type":"Feature","properties":{"kind":"surface","surface":"water","water":"sea","level":0,"label":"sea 0"},"geometry":{"type":"Polygon","coordinates":[[[-50,-50],[50,-50],[50,50],[-50,50],[-50,-50]]]}}]}"""));
+            var boat = repo.CreateEntity();
+            repo.AddComponent(boat, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+            repo.AddComponent(boat, new Fdp.Toolkit.Motion.Locomotion { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.Surface });
+            var man = repo.CreateEntity();
+            repo.AddComponent(man, new SimTransform { Position = new Vector3(0f, 0f, 1f), Rotation = Quaternion.Identity });
+            repo.AddComponent(man, new Hrot.MuscleCharacter.Animation.Components.StanceStatus());
+            repo.AddComponent(man, new IsEmbarkedTag { VehicleEntity = boat, Seat = 0 });
+            repo.SetAuthority<SimTransform>(man, true);
+            var carry = new CarrySystem();
+            int Asked() { repo.Tick(); carry.Execute(repo, 1f / 60f); repo.Bus.SwapBuffers(); return repo.ReadEvents<Fdp.Toolkit.Behavior.Events.DisembarkEntityCommand>().Length; }
+            Assert.Equal(0, Asked());
+            repo.SetComponent(boat, new SimTransform { Position = new Vector3(0f, 0f, -12f), Rotation = Quaternion.Identity });
+            Assert.Equal(1, Asked());
+        }
+
         /// <summary>
         /// ⭐ <c>CE-3762</c> (Vehicles_With_Decks, NV-10) — a man standing on a SUNK deck (the craft settled 2.5 m: its deck 2.2 m under the surface) SWIMS at the surface and
         /// is no longer aboard; on the same deck afloat he is dry (CE-3747). 🔴 Red-proof: only the bed counts (no submerged-floor rule) ⇒ he stands under the water.

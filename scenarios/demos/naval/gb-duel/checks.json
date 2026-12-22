@@ -10,16 +10,16 @@
   "Red Swift is out": {
    "on": "field",
    "who": "Red Swift",
-   "path": "Health.Current",
+   "path": "SimTransform.Position.2",
    "op": "<",
-   "value": 1
+   "value": -2
   },
   "Blue Swift is out": {
    "on": "field",
    "who": "Blue Swift",
-   "path": "Health.Current",
+   "path": "SimTransform.Position.2",
    "op": "<",
-   "value": 1
+   "value": -2
   },
   "Blue Swift badly hurt": {
    "on": "field",
@@ -64,6 +64,14 @@
  ],
  "expect": [
   {
+   "name": "(F0) Blue Swift's guns fire at the enemy boat: its fifth round within 60 s",
+   "on": "shot",
+   "by": "Blue Tub Gunner",
+   "target": "Red Swift",
+   "n": 5,
+   "before": 60
+  },
+  {
    "name": "(R1) Blue Swift is never stopped 10 s in the fight while it is fit to move",
    "never": {
     "on": "still",
@@ -96,6 +104,14 @@
     "op": ">",
     "value": 280
    }
+  },
+  {
+   "name": "(F0) Red Swift's guns fire at the enemy boat: its fifth round within 60 s",
+   "on": "shot",
+   "by": "Red Tub Gunner",
+   "target": "Blue Swift",
+   "n": 5,
+   "before": 60
   },
   {
    "name": "(R1) Red Swift is never stopped 10 s in the fight while it is fit to move",
@@ -149,7 +165,8 @@
    },
    "op": ">=",
    "value": 0.5,
-   "atEnd": true
+   "atEnd": true,
+   "before": "Blue Swift badly hurt"
   },
   {
    "name": "(F2) Blue Swift below 40 % health turns away from the enemy",
@@ -180,7 +197,8 @@
    },
    "op": ">=",
    "value": 0.5,
-   "atEnd": true
+   "atEnd": true,
+   "before": "Red Swift badly hurt"
   },
   {
    "name": "(F2) Red Swift below 40 % health turns away from the enemy",

@@ -576,9 +576,9 @@ graph TD
 | rule | lean (built) | why |
 |---|---|---|
 | **what floods** | a hull below full Health takes water at `(1 − Health/Max) / FloodSeconds` per second — a wreck (Health 0) floods in `FloodSeconds`; a scratched one slowly | damage is the hull's holes; no repair yet ⇒ flooding never falls |
-| **while flooding** | it rides `Flooding × FreeboardM` lower and its top speed falls by `(1 − Flooding)` | a waterlogged hull sits low and slow (NV-10 "flooded ⇒ settles") |
+| **while flooding** | it rides `Flooding × FreeboardM` lower and its top speed falls by `(1 − Flooding)` (⭐ CE-16004: a CAP — as built first it multiplied the fed-back speed every tick and 1 % of water all but stopped the boat) | a waterlogged hull sits low and slow (NV-10 "flooded ⇒ settles") |
 | **flooded (1)** | it settles to the BED at `SinkRateMps`, listing to `ListDegrees`; on the bed it stays (a wreck) | user: *"sinking a ship by moving it down to the bottom"* — never removed, never a fall in one frame |
-| **men aboard** (CE-3762) | a man whose floor is more than `Swim.DeepM` under the water's surface SWIMS (at the surface); off the floor his `Aboard` ends — ⛔ never inside a VOLUME (a tunnel under a river stays dry, CE-3595) | NV-10 "men on deck end up swimming"; ⛔ CE-3747's on-the-bed test alone would keep him standing under water |
+| **men aboard** (CE-3762) | a man whose floor is more than `Swim.DeepM` under the water's surface SWIMS (at the surface); off the floor his `Aboard` ends; a man in a SEAT that is 0.3 m under leaves it the same way (CE-16005) — ⛔ never inside a VOLUME (a tunnel under a river stays dry, CE-3595) | NV-10 "men on deck end up swimming"; ⛔ CE-3747's on-the-bed test alone would keep him standing under water |
 | ⏭ not here | a wreck as an obstacle to boats · steeper-than-walkable decks (capsizing) · repair / pumps | NV-10's later halves |
 | ✅ the scenario | **`nv-boat-sinks`** PASS `2026-12-22` — a wrecked LCM goes down, its four standing troopers swim off as the deck goes under, none carried down | `scripts/scenario-regression.sh nv-boat-sinks` |
 

@@ -175,9 +175,9 @@ def duel(sid, prefix, red_type, description, extra):
     b = swift(s, "Blue Swift", "Friend", [350, 300, 0], 90)
     riders(s, b, "Friend", [(-3.6, 1.2), (-5.0, -1.0)], "Blue Rider")
     if red_type == SWIFT:
-        r = swift(s, "Red Swift", "Hostile", [1650, 420, 0], 270)
+        r = swift(s, "Red Swift", "Hostile", [1250, 420, 0], 270)
         riders(s, r, "Hostile", [(-3.6, 1.2), (-5.0, -1.0)], "Red Rider", tkb=RED)
-        s.ents[r]["Health"]["Current"] = 330   # half beaten already: so the run shows a boat breaking off
+        s.ents[r]["Health"]["Current"] = 340   # hit before: so the run shows a boat breaking off
     else: r = s.vehicle("Red Rhib", "Hostile", RHIB, [1450, 420, 0], 270)
     red = s.ents[r]["EntityInfo"]["Name"]
     s.order("Blue attacks", 1, "Blue Swift", "BoatDuel", target="unit:" + red)
@@ -186,7 +186,9 @@ def duel(sid, prefix, red_type, description, extra):
     boats = (("Blue Swift", red), (red, "Blue Swift")) if red_type == SWIFT else (("Blue Swift", red),)
     alive = lambda who: {"on": "field", "who": who, "path": "Health.Current", "op": ">", "value": 280}
     for me, him in boats:
-        s.anchors[f"{him} is out"] = {"on": "field", "who": him, "path": "Health.Current", "op": "<", "value": 1}   # the fight is over: it may stop
+        # the fight is over, it may stop: a Swift goes down with its hull half whole, an RHIB is shot to pieces
+        s.anchors[f"{him} is out"] = {"on": "field", "who": him, "path": "SimTransform.Position.2", "op": "<", "value": -2} if him.endswith("Swift") else {"on": "field", "who": him, "path": "Health.Current", "op": "<", "value": 1}
+        s.row(f"(F0) {me}'s guns fire at the enemy boat: its fifth round within 60 s", {"on": "shot", "by": me.split()[0] + " Tub Gunner", "target": him, "n": 5}, before=60)
         s.row(f"(R1) {me} is never stopped 10 s in the fight while it is fit to move", {"on": "still", "who": me, "m": 5, "for": 10}, never=True, after="the fight", before=f"{him} is out", **{"while": alive(me)})
         s.row(f"(R3) {me} never comes within 150 m of a boat still fighting", {"on": "close", "who": me, "from": him, "m": 150}, never=True, **{"while": alive(him)})
     extra(s, red)
@@ -198,11 +200,11 @@ def gb_duel(sid):
     def rows(s, red):
         for me, him in (("Blue Swift", red), (red, "Blue Swift")):
             s.row(f"(F1) {me} keeps the enemy where both guns bear (30-150 degrees off its bow) for half the time inside 900 m",
-                  at_end({"on": "share", "cue": {"on": "bearing", "who": me, "of": him, "min": 30, "max": 150}, "while": {"on": "close", "who": me, "from": him, "m": 900}, "op": ">=", "value": 0.5}))
+                  at_end({"on": "share", "cue": {"on": "bearing", "who": me, "of": him, "min": 30, "max": 150}, "while": {"on": "close", "who": me, "from": him, "m": 900}, "op": ">=", "value": 0.5}), before=f"{me} badly hurt")
             s.anchors[f"{me} badly hurt"] = {"on": "field", "who": me, "path": "Health.Current", "op": "<", "value": 280}
             s.row(f"(F2) {me} below 40 % health turns away from the enemy", {"on": "bearing", "who": me, "of": him, "min": 100, "max": 180, "for": 5}, after=f"{me} badly hurt", **{"if": f"{me} badly hurt"})
         s.row("(O) one of the two is badly hurt within 240 s", {"on": "field", "who": "*Swift", "path": "Health.Current", "op": "<", "value": 280})
-    duel(sid, "fb131491", SWIFT, "What: Two Swift boats, one Blue and one Red, meet at sea 1300 m apart, each with two riders on deck, the Red one already damaged (330 of 700), both ordered to fight the other (BoatDuel). Judge: each closes to where its heavy guns are effective and fights beam-on, so that both its guns bear, for at least half the time (F1); a boat below 40 % health turns away (F2). (R1) no boat fit to move lies stopped for 10 s in the fight - a stopped boat is a dead one; (R3) none comes within 150 m of an enemy still fighting. (O) who wins, and when, is an outcome: only that somebody is badly hurt. Fail: two boats running bow to bow, stopping to shoot, or a wreck charging on. CE-13149, FA-9 / FA-16.", rows)
+    duel(sid, "fb131491", SWIFT, "What: Two Swift boats, one Blue and one Red, meet at sea 900 m apart, each with two riders on deck, the Red one already damaged (340 of 700), both ordered to fight the other (BoatDuel). Judge: each closes to where its heavy guns are effective and fights beam-on, so that both its guns bear, for at least half the time (F1); a boat below 40 % health turns away (F2). (R1) no boat fit to move lies stopped for 10 s in the fight - a stopped boat is a dead one; (R3) none comes within 150 m of an enemy still fighting. (O) who wins, and when, is an outcome: only that somebody is badly hurt. Fail: two boats running bow to bow, stopping to shoot, or a wreck charging on. CE-13149, FA-9 / FA-16.", rows)
 
 
 @scenario
