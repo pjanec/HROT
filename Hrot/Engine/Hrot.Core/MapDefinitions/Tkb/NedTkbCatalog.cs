@@ -2146,6 +2146,9 @@ namespace Hrot.Map.Definitions.Tkb
             // ⭐ CE-3621 (Buried_And_Moving E3) — the C-130H's HOLD and FLIGHT DECK are a moving building (assets/buildings/c130-hold.building.json): men walk its
             //   decks (paths aboard, E2); its closed hull hides its riders, not the aircraft (CE-3786)
             tkbDb.GetByType(TkbEntityTypes.Cargo_C130)!.AddDescriptor(new Fdp.Toolkit.Terrain.DeckLayoutDto { Template = "c130-hold" });
+            // ⭐ CE-3622 — it CARRIES: passenger seats to the wire maximum (no crew seat — its flying is abstract, as a car's driver is). Without a carrier it had no
+            //   PassengerBuffer, so the openings' arbiter never saw it: its ramp stood closed for ever and nothing could lower it
+            tkbDb.GetByType(TkbEntityTypes.Cargo_C130)!.AddDescriptor(CarrierDefDto.PassengerSeats(Fdp.Toolkit.Behavior.Components.PassengerBuffer.Capacity));
             // ⭐ CE-3785 — its REAR RAMP has a SHAPE (the CargoPlane class's opening 1, "ramp_rear", overridden by id): hinged at the hold floor's aft edge (−5.6, 0, −1.65 —
             //   the layout's frameZ), 3.2 m long and 3.1 wide, opening AFT (facing 180°) and turning down until its lip meets the ground (C-5; ⚠ design: the floor is 1.05 m above
             //   the ground (CE-12042, unreal-ig's model), so the lowered ramp lies at ~19° to the ground). Up it closes the hold's open rear; down men walk off it (the LCM's bow ramp, CE-3749)

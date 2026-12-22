@@ -1614,6 +1614,8 @@ namespace Hrot.Map.Common.Tests
             Assert.True(System.Math.Abs(heli.RopeAnchors[0].Y) > System.Math.Abs(doorGun.Y), "the rope hangs outboard of the door gun");
             Assert.Equal(18.3f, heli.RopeLengthM);
             Assert.Null(db.GetByType(TkbEntityTypes.Heli_UH60)!.GetDescriptor<CarrierDefDto>());
+            // ⭐ CE-3622 — the C-130 carries (passenger seats to the wire maximum): without a carrier its ramp has no arbiter and never lowers
+            Assert.Equal(Fdp.Toolkit.Behavior.Components.PassengerBuffer.Capacity, db.GetByType(TkbEntityTypes.Cargo_C130)!.GetDescriptor<CarrierDefDto>()!.Seats.Count);
         }
 
         /// <summary>⭐ Airborne insertion B-7 (design §7d) — the A-10 carries an ejection seat for a Pilot (206, a round canopy opening in 1.5 s)
