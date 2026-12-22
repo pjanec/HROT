@@ -377,6 +377,18 @@ namespace Hrot.NED.Descriptors
         public float ArmourScale;
     }
 
+    // ⭐ CE-6569 — the scenario's FIBRE-OPTIC SHARE (FibreOpticShare: the share, and the deconflicted switch of CE-13044) on the World Environment, the Brain group's, applied on every other node: the EntityLethalitySettings shape.
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityFibreOpticShare
+    {
+        [DdsKey]
+        public int EntityId;
+        public float Share;
+        public byte Deconflicted;
+    }
+
     // ⭐ CE-6512 (training §48 LR-1) — a brain's ask to put a body at a point (PlaceRequest), the Brain group's, applied on every other node (the node that owns the body's SimTransform reads it): the ManualDrive shape.
     [DdsTopic]
     [DdsIdlFile("hrot-sim-desc")]

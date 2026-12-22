@@ -1019,7 +1019,8 @@ public static class ShapeKits
         VisualFamily.PlacedLadder => LadderKits.PlacedLadder,   // ⭐ CE-3723
         VisualFamily.Ugv => UgvKits.Ugv,                     // ⭐ CE-3781
         VisualFamily.DroneTeamPost => UgvKits.DroneTeamPost, // ⭐ CE-3781
-        VisualFamily.PatrolCraft => BoatKits.PatrolCraft,    // ⭐ CE-3781 — the Swift boat, the CB90
+        VisualFamily.PatrolCraft => BoatKits.PatrolCraft,    // ⭐ CE-3781 — the Swift boat
+        VisualFamily.CombatBoat => BoatKits.CombatBoat,      // ⭐ CE-6564 — the CB90: its turret turns
         VisualFamily.LandingCraft => BoatKits.LandingCraft,  // ⭐ CE-3781 — ALSO backend's part kit (CE-3751)
         VisualFamily.Motorboat => BoatKits.Motorboat,        // ⭐ CE-3781
         VisualFamily.Dragon => DragonKits.Flying,            // ⭐ CE-4634 — the layer picks the folded kit when it stands (DragonKits.For)
@@ -1055,7 +1056,7 @@ public static class ShapeKits
         VisualFamily.PlacedLadder => new Vector3(LadderKits.Length, LadderKits.Width, 7f),   // ⭐ CE-3723 — the TKB 8827 box (its height is its reach; the drawn one is the found top's: LadderKits.FitOf)
         VisualFamily.Ugv => new Vector3(1.5f, 1.0f, 0.8f),              // ⭐ CE-3781 — the TKB 129 / 130 box (the TKB's own wins)
         VisualFamily.DroneTeamPost => new Vector3(6f, 4f, 2.2f),        // ⭐ CE-3781 — the TKB 8828 box
-        VisualFamily.PatrolCraft or VisualFamily.LandingCraft or VisualFamily.Motorboat => BoatKits.SizeOf(family),   // ⭐ CE-3781 — keel to the top (the TKB's own wins)
+        VisualFamily.PatrolCraft or VisualFamily.CombatBoat or VisualFamily.LandingCraft or VisualFamily.Motorboat => BoatKits.SizeOf(family),   // ⭐ CE-3781 — keel to the top (the TKB's own wins)
         VisualFamily.Dragon => DragonKits.Size,   // ⭐ CE-4634 — the TKB 411 box: 20 m long, 26 m span, 6 m tall (the TKB's own wins)
         VisualFamily.Motorcycle => new Vector3(MoL, MoW, MoH),   // ⭐ CE-4621 — 2.1 × 0.8 × 1.15 m (to the bars; the TKB's own wins)
         VisualFamily.Cattle or VisualFamily.Sheep or VisualFamily.Horse or VisualFamily.Dog or VisualFamily.Cat or VisualFamily.Bird

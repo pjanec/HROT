@@ -7,6 +7,7 @@ stale-below: nothing.
 known-rot: none.
 known-conflict: none.
 related-designs:
+  - ../air-attack/DESIGN_Airfields_And_Runways.md — CONSUMES a cratered runway (AF-11: closed, aircraft divert)
   - DESIGN_Solid_Building_Collapse.md — OWNS collapsing SOLID buildings (garages, sheds: R-4193's solid prisms) by an HE burst or a heavy vehicle's ram, into the house's rubble mound, recorded in its own per-cell `SolidDamage` (a `CellRecordSystem` sibling of `TreeDamage`, CE-11116)
   - docs/designs/air-attack/DESIGN_Air_Operations.md — §7b W1 OWNS the point target's kind on a Strike (Building · Fortification · Bridge · Runway) and the weapon choice that reads it; this file owns what the hit DOES to the structure
   - docs/designs/vehicle-tactics/DESIGN_Armour_Hit_Model.md — OWNS blast and fragments through a building's barrier (D-M4: where destructible buildings plug in); this file changes the barrier when the building breaks
