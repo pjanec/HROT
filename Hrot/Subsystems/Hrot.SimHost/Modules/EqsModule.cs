@@ -80,6 +80,7 @@ namespace Hrot.SimHost.Modules
             var registry = (EqsTemplateRegistry)EqsTemplateRegistry.InstallDefault(world);
             // ⭐ CE-2165 V3 — the TKB to every test that reads it (the solver's snapshot has none): the LIVE world's, by reference.
             BeyondThreatRangeTest.InjectTkb(registry, Fdp.Toolkit.Combat.CombatTkb.Live(world));
+            module.Solver.Memory.TkbSource = Fdp.Toolkit.Combat.CombatTkb.Live(world);   // ⭐ CE-13025 fix — the concealment's camouflage reads the live TKB too
             var sight = Fdp.Toolkit.Perception.LineOfSight.TerrainWorldLosStrategy.ForLiveWorld(world);
             Fdp.Toolkit.Perception.Sensors.VisualPerception.Register(registry, module.PerceptionGrid, sight);
             // ⭐ CE-3061 — thermal: vision's chain + the signature filter (docs/DESIGN_Thermal_And_Acoustic_Sensing.md §6 F).

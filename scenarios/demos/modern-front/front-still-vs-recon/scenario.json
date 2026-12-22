@@ -7,7 +7,7 @@
     "subsystemType": "Hrot.Scenario",
     "schemaVersion": "1.0",
     "terrainName": "coast",
-    "description": "What: On coast's open land, a Blue Observer at (300, 850) faces east (vision 700 m). 500 m away two Red men stand in the open in his view: a Walker crossing north at 1.2 m/s and a camouflaged Sniper (type 209: camouflage factor 2) standing STILL. Nobody fires. Judge: the moving man is acquired first (~2 s at 500 m); the still, camouflaged one takes longer (2 x 1.25 x 2 = 5 s: still, in the open, camouflaged - CE-13025's concealment factor) but IS acquired - concealment delays, never hides a man in the open. Fail: the sniper seen as fast as the walker, or never seen."
+    "description": "What: On coast's open land, a Blue Observer at (300, 850) faces east (vision 700 m, hearing off: this judges SIGHT). 500 m away two Red men stand in the open in his view: a Walker crossing north at 1.2 m/s and a camouflaged Sniper (type 209: camouflage factor 2) standing STILL. Nobody fires. Judge: the moving man is acquired first (~2 s at 500 m); the still, camouflaged one takes longer (2 x 1.25 x 2 = 5 s: still, in the open, camouflaged - CE-13025's concealment factor) but IS acquired - concealment delays, never hides a man in the open. Fail: the sniper seen as fast as the walker, or never seen."
   },
   "entities": {
     "fe302501-0000-4000-8000-000000000100": {
@@ -44,7 +44,7 @@
         "Origin": "Superior"
       },
       "PerceptionReceptor": {
-        "HearingRange": 4000,
+        "HearingRange": 0,
         "VisionRange": 700,
         "FieldOfViewCos": -0.173648
       },

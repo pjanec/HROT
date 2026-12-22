@@ -57,11 +57,15 @@ namespace Fdp.Toolkit.Perception.Sensors
             _tracing = repo.IsComponentTypeRegistered<HeardTraces>();
             _now = repo.HasSingleton<GlobalTime>() ? repo.GetSingleton<GlobalTime>().TotalTime : 0d;
             // ⭐ CE-13025 fix — the live TKB and occupancy for the concealment factor: Observe runs on a SNAPSHOT view that has no singletons
-            _tkb = repo.HasSingletonManaged<Fdp.Interfaces.ITkbDatabase>() ? repo.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>() : null;
+            _tkb = TkbSource?.Invoke() ?? (repo.HasSingletonManaged<Fdp.Interfaces.ITkbDatabase>() ? repo.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>() : null);
             _holes = repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.FightingPositionOccupant>();
         }
 
         [Fdp.Core.WorldDerived("the live TKB, read at Begin")] private Fdp.Interfaces.ITkbDatabase? _tkb;
+
+        /// <summary>⭐ CE-13025 fix — where the LIVE TKB is read from: the solver runs on the module's snapshot, which carries no singletons (📐 the camouflage read
+        /// "none" live, front-still-vs-recon). Set by the host that builds the module (<c>EqsModule.ForTerrainHost</c>, as <c>BeyondThreatRangeTest.InjectTkb</c>).</summary>
+        [field: Fdp.Core.WorldDerived("a reader of the live world's TKB")] public Func<Fdp.Interfaces.ITkbDatabase?>? TkbSource { get; set; }
         private bool _holes;
 
         /// <summary>True when <paramref name="sensor"/> is a perception sensor whose answers are sightings.</summary>
