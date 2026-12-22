@@ -94,7 +94,7 @@ listed per row. ⚠ `check_index_coverage` is not available through the CLI — 
 | **H-10** | the frame readers include frames in `QuerySight` too (smoke) | S9 |
 | **H-11** | **a vehicle's collider is its hull**: a boat type gets its box (`CollisionShapeDto` from its geometry), not the 2.5 m fallback | S5 |
 | **H-12** | **off the deck = a behaviour step** (underground §7.4): walk to the ramp's FOOT in world space, then the ordinary path; a jeep drives the same two legs | S13 |
-| **H-13** | **drawing stays the vehicle's**: the layout is never sent as a building; the expander KEEPS `drawnByEntity` (a template key) for the day a layout is drawn (a ship's cabins — unreal-ig's call, §7.8) | S11 |
+| **H-13** | ⛔ SUPERSEDED `2026-12-22` (user via unreal-ig, CE-11133): ~~the layout is never sent as a building~~ ⇒ ⭐ every framed vehicle's layout is available to a client as building records in the vehicle's frame, each piece marked `Merged` when the vehicle's model draws it (`FrameLayouts`, underground §7.8a); the gateway publishes it once per type. The SIMULATION side is unchanged (the layout has no health, D-2) | S11 |
 
 ```mermaid
 sequenceDiagram

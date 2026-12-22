@@ -5,25 +5,26 @@
   "roof": "flat",
   "frameZ": -1.6,
   "pathsAboard": true,
+  "roofMerged": true,
   "footprint": [[-6.2,-1.6],[9.6,-1.6],[9.6,1.6],[-6.2,1.6]],
   "storeys": [
     { "height": 2.7,
       "walls": [
-        { "from": [-6.2,-1.6], "to": [9.6,-1.6], "thickness": 0.12, "material": "hull-side" },
-        { "from": [9.6,1.6], "to": [-6.2,1.6], "thickness": 0.12, "material": "hull-side" },
-        { "from": [9.6,-1.6], "to": [9.6,1.6], "thickness": 0.12, "material": "hull-front" },
-        { "from": [-6.2,1.6], "to": [-6.2,-1.6], "thickness": 0.12, "material": "hull-rear",
+        { "from": [-6.2,-1.6], "to": [9.6,-1.6], "thickness": 0.12, "material": "hull-side", "merged": true },
+        { "from": [9.6,1.6], "to": [-6.2,1.6], "thickness": 0.12, "material": "hull-side", "merged": true },
+        { "from": [9.6,-1.6], "to": [9.6,1.6], "thickness": 0.12, "material": "hull-front", "merged": true },
+        { "from": [-6.2,1.6], "to": [-6.2,-1.6], "thickness": 0.12, "material": "hull-rear", "merged": true,
           "openings": [ { "kind": "door", "at": 0.1, "width": 3.0, "doorId": "ramp", "initial": "closed" } ] }
       ],
       "stairs": [ { "from": [2.4,-0.9], "to": [6.1,-0.9], "width": 0.9 } ]
     },
-    { "height": 2.0,
+    { "height": 2.5,
       "floor": [ [[6.1,-1.6],[9.6,-1.6],[9.6,1.6],[6.1,1.6]] ],
       "walls": [
-        { "from": [-6.2,-1.6], "to": [9.6,-1.6], "thickness": 0.12, "material": "hull-side" },
-        { "from": [9.6,1.6], "to": [-6.2,1.6], "thickness": 0.12, "material": "hull-side" },
-        { "from": [9.6,-1.6], "to": [9.6,1.6], "thickness": 0.12, "material": "hull-front" },
-        { "from": [-6.2,1.6], "to": [-6.2,-1.6], "thickness": 0.12, "material": "hull-rear" }
+        { "from": [-6.2,-1.6], "to": [9.6,-1.6], "thickness": 0.12, "material": "hull-side", "merged": true },
+        { "from": [9.6,1.6], "to": [-6.2,1.6], "thickness": 0.12, "material": "hull-side", "merged": true },
+        { "from": [9.6,-1.6], "to": [9.6,1.6], "thickness": 0.12, "material": "hull-front", "merged": true },
+        { "from": [-6.2,1.6], "to": [-6.2,-1.6], "thickness": 0.12, "material": "hull-rear", "merged": true }
       ]
     }
   ]

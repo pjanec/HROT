@@ -57,7 +57,7 @@ namespace Fdp.Toolkit.Terrain
             for (int i = firstWalkable; i < sink.Walkables.Count; i++)
             {
                 var w = sink.Walkables[i];
-                sink.Walkables[i] = new TerrainWalkable { Kind = w.Kind, Vertices = w.Vertices, Triangles = w.Triangles, Min = w.Min, Max = w.Max, MinZ = w.MinZ, MaxZ = w.MaxZ, Building = building };
+                sink.Walkables[i] = new TerrainWalkable { Kind = w.Kind, Vertices = w.Vertices, Triangles = w.Triangles, Min = w.Min, Max = w.Max, MinZ = w.MinZ, MaxZ = w.MaxZ, Building = building, DrawnByEntity = w.DrawnByEntity };   // ⭐ CE-11133 — a merged floor / roof keeps its mark
             }
         }
 
@@ -136,15 +136,18 @@ namespace Fdp.Toolkit.Terrain
                         }
                         AddPanel(sink, a, b, thickness, floor, top, material, wo["openings"] as JsonArray, buildingIndex, k,
                             at.Label, terrainName, at.DoorOverrides, ww);
+                        if (wo["merged"] is JsonValue mv && mv.TryGetValue<bool>(out bool merged) && merged)   // ⭐ CE-11133 — the vehicle's model draws this wall (a moving building's hull)
+                            sink.Panels[^1].Merged = true;
                     }
 
                 // the floor of every upper storey (the ground storey stands on the ground unless the building is raised)
                 if (k > 0 || at.Buried || MathF.Abs(baseZ - ground) > TerrainWorld.LevelMergeDistance)   // ⭐ CE-3593 — a BURIED building always has its floor (the ground at its mouth is no floor, A3)
                 {
                     var rings = so["floor"] is JsonNode fl ? ReadRings(fl, sw + ".floor") : new List<Vector2[]> { localFootprint };
+                    bool floorMerged = so["floorMerged"] is JsonValue fm && fm.TryGetValue<bool>(out bool fmb) && fmb;   // ⭐ CE-11133 — the vehicle's model draws this floor
                     foreach (var r in rings)
-                        sink.Walkables.Add(TerrainWorldParser.MakeWalkableForExpander(TerrainWalkableKind.Slab,
-                            r.Select(p => { var q = W(p); return new Vector3(q.X, q.Y, floor); }).ToList(), null, sw + ".floor"));
+                        sink.Walkables.Add(Merge(TerrainWorldParser.MakeWalkableForExpander(TerrainWalkableKind.Slab,
+                            r.Select(p => { var q = W(p); return new Vector3(q.X, q.Y, floor); }).ToList(), null, sw + ".floor"), floorMerged));
                 }
 
                 // stairs → ramps from this storey's floor to the target storey's floor
@@ -191,16 +194,17 @@ namespace Fdp.Toolkit.Terrain
             // roof — "flat" (the footprint), "none", or ⭐ UI-2 (Defend §16 DA-22) RINGS like a storey's floor: the roof storey is then
             //   a storey of its own (its floor leaves the stairwell open, its walls a stair house and a parapet) and these rings are
             //   the only lid over it — the stair house's.
+            bool roofMerged = template["roofMerged"] is JsonValue rm && rm.TryGetValue<bool>(out bool rmb) && rmb;   // ⭐ CE-11133 — the vehicle's model draws the roof
             if (template["roof"] is JsonArray roofRings)
                 foreach (var r in ReadRings(roofRings, where + ".roof"))
-                    sink.Walkables.Add(TerrainWorldParser.MakeWalkableForExpander(TerrainWalkableKind.Slab,
-                        r.Select(p => { var q = W(p); return new Vector3(q.X, q.Y, storeyZ[^1]); }).ToList(), null, where + ".roof"));
+                    sink.Walkables.Add(Merge(TerrainWorldParser.MakeWalkableForExpander(TerrainWalkableKind.Slab,
+                        r.Select(p => { var q = W(p); return new Vector3(q.X, q.Y, storeyZ[^1]); }).ToList(), null, where + ".roof"), roofMerged));
             else
             {
                 string roof = (string?)template["roof"] ?? "flat";
                 if (roof == "flat" && !at.Buried)   // ⭐ CE-3596 — a BURIED building's lid is the earth over it (a crater breaks into the volume, not through a slab); a hut above the ground has its own roof rings / storeys
-                    sink.Walkables.Add(TerrainWorldParser.MakeWalkableForExpander(TerrainWalkableKind.Slab,
-                        footprint.Select(p => new Vector3(p.X, p.Y, storeyZ[^1])).ToList(), null, where + ".roof"));
+                    sink.Walkables.Add(Merge(TerrainWorldParser.MakeWalkableForExpander(TerrainWalkableKind.Slab,
+                        footprint.Select(p => new Vector3(p.X, p.Y, storeyZ[^1])).ToList(), null, where + ".roof"), roofMerged));
                 else if (roof != "none" && !(roof == "flat" && at.Buried))
                     throw new ArgumentException($"Terrain world {where}: unknown roof '{roof}' (flat, none, or rings).");
             }
@@ -267,6 +271,10 @@ namespace Fdp.Toolkit.Terrain
         /// One wall panel A→B, floor..ceiling, with openings; its solid pieces become thin prisms (between openings: full
         /// height; under a window's sill and over any opening's head: the remaining strip).
         /// </summary>
+        /// <summary>⭐ CE-11133 — <paramref name="w"/> marked drawn by the entity (a moving building's floor / roof that IS the vehicle's hull) when <paramref name="merged"/>.</summary>
+        private static TerrainWalkable Merge(TerrainWalkable w, bool merged)
+            => !merged ? w : new TerrainWalkable { Kind = w.Kind, Vertices = w.Vertices, Triangles = w.Triangles, Min = w.Min, Max = w.Max, MinZ = w.MinZ, MaxZ = w.MaxZ, Building = w.Building, DrawnByEntity = true };
+
         public static void AddPanel(Sink sink, Vector2 a, Vector2 b, float thickness, float floor, float ceiling,
             TerrainMaterial material, JsonArray? openingsJson, int building, int storey, string? label, string? terrainName,
             IReadOnlyDictionary<string, TerrainDoorState>? doorOverrides, string where)

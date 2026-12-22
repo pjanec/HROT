@@ -789,6 +789,42 @@ CE-4692 BL-13, a laid bridge's deck; `TerrainWorldMesh.cs:68, :100`). A template
 inside a frame. The ship's model and the template's outer walls must agree in shape; the template is the truth for the simulation.
 ⚠ How the IG shows the interior when the camera is inside the hull (a cut-away, back faces, a separate interior level) is unreal-ig's call.
 
+### 7.8a The layout as a client builds it — AS BUILT *(`CE-3787`, `2026-12-22`; unreal-ig's CE-11133 rule 2)*
+
+> 🔒 User (via unreal-ig): *"most cases are just that the moving building in a vehicle has no inner walls or floors/roofs as they are merged with vehicle's hull (bus,
+> smaller ships, truck). so unreal must know what walls/floors/roofs are merged to avoid rendering them"* · *"isn't the layout based on some template mentioned in TKB?"*
+
+```mermaid
+classDiagram
+    class FrameLayouts { <<NEW static, Terrain/FrameLayouts.cs>> RecordsOf(pieces) · RecordsOf(assets, template) · RecordsOf(tkb, assets, type) — once per template }
+    class BuildingRecords { <<existing, the ONE walker>> Of(world, group) }
+    class FramePieces { <<existing>> Local — the template in the vehicle's frame }
+    class PanelRecord { <<existing>> + Merged }
+    class WalkableRecord { <<existing>> + Merged }
+    class OpeningRecord { <<existing>> + DoorIndex (the live key frame/<id>/<index>) }
+    class TerrainBuildingExpander { <<existing>> reads "merged" (wall) · "floorMerged" (storey) · "roofMerged" (template) }
+    class TerrainWallPanel { <<existing>> + Merged }
+    class TerrainWalkable { <<existing>> DrawnByEntity (CE-4692) carries the floor / roof mark }
+    FrameLayouts ..> FramePieces
+    FrameLayouts ..> BuildingRecords
+    BuildingRecords ..> PanelRecord
+    BuildingRecords ..> WalkableRecord
+    TerrainBuildingExpander ..> TerrainWallPanel : Merged
+    TerrainBuildingExpander ..> TerrainWalkable : DrawnByEntity
+```
+*What the picture shows that prose hid: no second expansion and no new record type — the template's marks ride the existing pieces into the existing walker.*
+
+| rule | why |
+|---|---|
+| a pure FUNCTION of the type's template, nothing in HROT "sends" — the gateway calls it and publishes once per vehicle TYPE | 🔒 the user's correction; frames are rigid, so one result per template (cached) |
+| every piece included, each `Merged` when the vehicle's model draws it | the user's rule: the IG must know what NOT to render |
+| `lcm-well`: everything merged (its model — ui's kit — draws the well, deck and gunwales) · `c130-hold`: the hull walls and roof merged; the cargo floor, the flight deck and the stairs NOT (the model has no interior) | ④ of the note |
+| a door keeps its place on its panel, merged or not, with its `DoorIndex` ⇒ the live door is `frame/<vehicle network id>/<DoorIndex>` (§7.5a) | per vehicle only its door states and riders differ |
+| ⚠ the simulation ignores the mark (a merged wall blocks and is walked like any) | D-2 unchanged |
+| 📐 the expander's per-building walkable copy dropped `DrawnByEntity` — fixed (red-proved) | the floor mark would never have reached a record |
+| rail | `FrameReaderTests.CE11133_AMovingBuildingsLayout_…` (red-proved: the wall mark unread; the copy dropping the floor mark) |
+| ⏳ rule 1 (`Aboard` replicated) | CE-3611 C7, next |
+
 ### 7.9 A room in a room, a frame in a frame *(user, `2026-12-19`)*
 
 > 🔒 *"What if there is a tunnel, and in the tunnel there is a train where each car is our moving platform? … A room inside a room?"*

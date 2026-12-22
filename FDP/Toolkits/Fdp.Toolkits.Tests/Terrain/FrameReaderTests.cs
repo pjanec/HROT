@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -548,6 +549,31 @@ namespace Fdp.Toolkit.Terrain.Tests
             var nav = new Fdp.Toolkit.Navigation.Recast.RecastNavmeshFactory { Layers = Fdp.Toolkit.Navigation.NavLayerMask.Infantry, TileCache = null }.Build(pieces.NavWorld)!;
             float cost = nav.PathCost(new Vector3(-5f, 0.5f, hold), new Vector3(8f, 0.5f, deck), (uint)Fdp.Toolkit.Navigation.NavLayerMask.Infantry);
             Assert.True(cost > 13f && cost < 40f, $"a path from the ramp end of the hold up the stairs to the flight deck: cost {cost}");
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-11133</c> rule 2 (unreal-ig's ask; design §7.8a) — a moving building's LAYOUT as a client builds it, in the VEHICLE's frame, each piece marked
+        /// <c>Merged</c> when the vehicle's model draws it: ② the C-130's hold — its hull walls and roof merged, its cargo floor, flight deck and stairs not, the ramp door
+        /// numbered for the live door key; ④ every piece of the LCM's well merged (its model draws it whole); ③ one result per template (the same instance on the next
+        /// ask). 🔴 Red-proofs: the wall mark not read ⇒ the merged rows; the expander's per-building copy dropping the floor mark ⇒ the LCM floor row.
+        /// </summary>
+        [Fact]
+        public void CE11133_AMovingBuildingsLayout_IsRecordsInTheVehicleFrame_EachPieceMarkedMerged()
+        {
+            var c130 = Assert.Single(FrameLayouts.RecordsOf(Assets(), "c130-hold"));
+            Assert.Equal(8, c130.Panels.Count);
+            Assert.All(c130.Panels, p => Assert.True(p.Merged, $"hull wall {p.Rank} merged"));
+            Assert.Contains(c130.Panels, p => p.A == new System.Numerics.Vector2(-6.2f, -1.6f));   // the vehicle's own frame
+            var door = Assert.Single(c130.Panels.SelectMany(p => p.Openings), o => o.Kind == "door");
+            Assert.Equal(0, door.DoorIndex);
+            Assert.Contains(c130.Walkables, w => w.Kind == "ramp" && !w.Merged);   // the stairs: drawn by the client
+            Assert.Contains(c130.Walkables, w => w.Kind == "slab" && !w.Merged && w.Vertices.All(v => MathF.Abs(v.Z + 1.6f) < 0.01f));   // the cargo floor
+            Assert.Contains(c130.Walkables, w => w.Kind == "slab" && w.Merged);   // the roof (the fuselage)
+            var lcm = Assert.Single(FrameLayouts.RecordsOf(Assets(), "lcm-well"));
+            Assert.All(lcm.Panels, p => Assert.True(p.Merged));
+            Assert.All(lcm.Walkables, w => Assert.True(w.Merged, $"the LCM's {w.Kind} is its model's"));
+            Assert.NotEmpty(lcm.Walkables);
+            Assert.Same(FrameLayouts.RecordsOf(Assets(), "c130-hold"), FrameLayouts.RecordsOf(Assets(), "c130-hold"));
         }
 }
 }
