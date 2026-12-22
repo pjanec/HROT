@@ -343,6 +343,7 @@ namespace Fdp.Toolkit.Terrain
                 && slot.Stamp.Holds(repo, typeof(SimTransform)) && slot.Stamp.Holds(repo, typeof(FramedBuilding))
                 && (!openings || slot.Stamp.Holds(repo, typeof(Fdp.Toolkit.Behavior.Components.VehicleOpenings)))   // ⭐ CE-3749 — a ramp asked down or up
                 && (!table._doored || !repo.IsComponentTypeRegistered<DoorState>() || slot.Stamp.Holds(repo, typeof(DoorState)))   // ⭐ CE-3609 — a frame door opened or shut
+                && (!table._doored || !repo.IsComponentTypeRegistered<BuildingDamage>() || slot.Stamp.Holds(repo, typeof(BuildingDamage)))   // ⭐ CE-3609 slice 2 — a frame wall breached
                 && !(table._moving && now != slot.Time))   // ⭐ CE-3749 — a ramp turning: its pose moves with sim time
                 return table;
             slot.Query ??= repo.Query().With<FramedBuilding>().With<SimTransform>().Build();
@@ -431,8 +432,8 @@ namespace Fdp.Toolkit.Terrain
                 p.Inverse = Quaternion.Conjugate(p.Rotation);
                 PoseRamp(ref p, view, e, ref table._moving);
                 PoseArmour(ref p, view, e);
-                if (pieces.Local.Doors.Count > 0) table._doored = true;
-                p.Doors = pieces.Local.Doors.Count > 0 ? FrameDoors.StatesOf(view, e, pieces.Local, p.Doors) : null;   // ⭐ CE-3609 (C5)
+                if (pieces.Local.Doors.Count > 0 || pieces.Local.Panels.Count > 0) table._doored = true;
+                p.Doors = pieces.Local.Doors.Count > 0 || pieces.Local.Panels.Count > 0 ? FrameDoors.StatesOf(view, e, pieces.Local, p.Doors) : null;   // ⭐ CE-3609 (C5) — its doors and (slice 2) its breaches
                 Box(ref p);
             }
             for (int i = n; i < table.Count; i++) table._poses[i] = default;

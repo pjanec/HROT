@@ -575,5 +575,65 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.NotEmpty(lcm.Walkables);
             Assert.Same(FrameLayouts.RecordsOf(Assets(), "c130-hold"), FrameLayouts.RecordsOf(Assets(), "c130-hold"));
         }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3609</c> slice 2 (C5 ③; user DECIDED A) — a MOVING building's wall breached by a charge lets sight through: a Mk-82 against the shed-on-a-frame's south wall (away from
+        /// its door) publishes a breach keyed by the FRAME (its network id, its template's panel); the damage system asks for a record <c>frame/&lt;id&gt;</c> holding it; once that record exists,
+        /// a line through the breach is clear while the wall beside it still blocks, and the WORLD's damage table never reads it. 🔴 Red-proofs: the frame loop dropped from the blast ⇒ no
+        /// frame breach; the frame's own table not built ⇒ the line stays blocked. (The world table never reading a frame record is red-proved in BuildingBreachTests.CE3609_*.)
+        /// </summary>
+        [Fact]
+        public void CE3609_AChargeBreachesAMovingBuildingsWall_KeyedByTheFrame_AndSightPassesTheBreach()
+        {
+            var t = Flat();
+            using var repo = new EntityRepository();
+            repo.RegisterComponent<SimTransform>(); repo.RegisterComponent<Fdp.Toolkit.Combat.Components.Health>(); repo.RegisterComponent<Fdp.Toolkit.Physics.Components.PhysicsCollider>();
+            repo.RegisterComponent<Hrot.MuscleCharacter.Animation.Components.StanceIntent>();
+            repo.RegisterComponent<DoorState>(); repo.RegisterComponent<BuildingDamage>(); repo.RegisterComponent<GroundDamage>(); repo.RegisterComponent<TreeDamage>();
+            repo.RegisterManagedComponent<TerrainObjectKey>();
+            repo.RegisterComponent<FramedBuilding>();
+            repo.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
+            repo.RegisterEvent<Fdp.Toolkit.Combat.Contracts.DetonationNotification>(); repo.RegisterEvent<Fdp.Toolkit.Combat.Events.DamageAssessedEvent>(); repo.RegisterEvent<DoorCommandEvent>();
+            repo.RegisterEvent<BuildingDamageEvent>(); repo.RegisterEvent<CraterEvent>(); repo.RegisterEvent<TreeFellEvent>();
+            repo.RegisterManagedEvent<Fdp.Toolkit.NetworkSpawning.Events.EntityCreationRequest>();
+            const long Bomb = 6106;
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            db.Register(new Fdp.Interfaces.TkbTemplate("Mk-82 bomb", Bomb) { DisType = new DISEntityType { Kind = 2 } });
+            repo.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+            repo.SetSingletonManaged(t);
+            repo.SetSingletonUnmanaged(new GlobalTime { TotalTime = 12.0 });
+            var frame = repo.CreateEntity();
+            repo.AddComponent(frame, new FramedBuilding { Template = new FixedString32("shed") });
+            repo.AddComponent(frame, new SimTransform { Position = new Vector3(100f, 50f, 0f), Rotation = Quaternion.Identity });
+            repo.AddComponent(frame, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = 77 });
+            var through = (From: new Vector3(104.7f, 45f, 1.0f), To: new Vector3(104.7f, 52.5f, 1.0f));   // across the south wall, east of the door
+            Assert.True(t.SegmentBlocked(through.From, through.To, DoorStates.Of(repo, t)));
+
+            // ① the blast decides a breach of the FRAME's wall
+            repo.Bus.Publish(new Fdp.Toolkit.Combat.Contracts.DetonationNotification { Target = Entity.Null, HitX = 104.7f, HitY = 49.8f, HitZ = 0.6f, Ammo = Bomb });
+            repo.Bus.SwapBuffers(); new Fdp.Toolkit.Combat.Systems.AreaEffectSystem().Execute(repo, 0.016f); repo.Bus.SwapBuffers();
+            var breach = Assert.Single(repo.Bus.Read<BuildingDamageEvent>().ToArray(), e => e.FrameId == 77);
+            Assert.Equal(0, breach.Building);
+
+            // ② the damage system asks for the frame's record
+            var damage = new BuildingDamageSystem();
+            damage.Execute(repo, 0.016f);
+            repo.Bus.SwapBuffers();
+            var asked = Assert.Single(repo.Bus.ReadManaged<Fdp.Toolkit.NetworkSpawning.Events.EntityCreationRequest>().ToArray());
+            var rec = (BuildingDamage)asked.InitialComponents.Single(o => o is BuildingDamage);
+            Assert.Equal((77, 0), (rec.FrameId, rec.Building));
+            Assert.Contains(asked.InitialComponents, o => o is TerrainObjectKey k && k.Key == "frame/77");
+
+            // ③ the record made: the line passes the breach, the wall beside it blocks, the world's table does not read it
+            var made = repo.CreateEntity();
+            repo.AddComponent(made, rec);
+            repo.SetManagedComponent(made, new TerrainObjectKey { Key = "frame/77" });
+            var view = DoorStates.Of(repo, t);
+            Assert.Null(view.Damage);   // the world's table: nothing of the frame
+            Assert.False(t.SegmentBlocked(through.From, through.To, view), "a line through the frame's breach passes");
+            var panels = new System.Collections.Generic.List<string>();
+            for (int i = 0; i < rec.Count; i++) { var b = rec.Get(i); panels.Add($"{b.Panel}:{b.From:0.0}-{b.To:0.0}x{b.Bottom:0.0}-{b.Top:0.0}"); }
+            Assert.True(t.SegmentBlocked(new Vector3(102f, 52.5f, 1.0f), new Vector3(102f, 60f, 1.0f), view), "the frame's NORTH wall (unbreached) still blocks; breaches " + string.Join(",", panels));
+        }
 }
 }

@@ -48,7 +48,7 @@ public static class TerrainObjectReconcile
         doomed.Clear();
         if (world.IsComponentTypeRegistered<BuildingDamage>())
             foreach (var e in world.Query().With<BuildingDamage>().Build())
-                if (world.GetComponentRO<BuildingDamage>(e).Building < 0 && BuildingDamageSystem.OwnsDamage(world, e)) doomed.Add(e);
+                if (world.GetComponentRO<BuildingDamage>(e) is { Building: < 0, FrameId: 0 } && BuildingDamageSystem.OwnsDamage(world, e)) doomed.Add(e);   // ⭐ CE-3609 — never a moving building's
         foreach (var e in doomed) { world.DestroyEntity(e); damageGone++; }
 
         // a door asked for by an earlier commit whose entity is not made yet is not asked for again (two bakes can commit before the creation system runs)

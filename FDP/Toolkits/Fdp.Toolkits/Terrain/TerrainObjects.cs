@@ -123,7 +123,7 @@ namespace Fdp.Toolkit.Terrain
 
         /// <summary>The doors of <paramref name="world"/> as the terrain authored them (no door entity says otherwise).</summary>
         /// <summary>⭐ <c>CE-3609</c> (C5) — a MOVING building's own doors (a frame's template, index-aligned with its local world's doors): the states only.</summary>
-        internal static DoorStates OfFrame(byte[] states) => new(states);
+        internal static DoorStates OfFrame(byte[] states, BuildingDamageTable? damage = null) => new(states, damage);   // ⭐ CE-3609 slice 2 — and its breaches
         /// <summary>⭐ <c>CE-3609</c> — the states, for a frame's table to be compared before it is rebuilt.</summary>
         internal ReadOnlySpan<byte> States => _states;
 

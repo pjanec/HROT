@@ -77,9 +77,11 @@ namespace Fdp.Toolkit.Terrain
         internal static DoorStates? StatesOf(ISimulationView view, Entity frame, TerrainWorld local, DoorStates? previous)
         {
             if (view is not EntityRepository repo || !repo.IsComponentTypeRegistered<NetworkIdentity>() || !repo.HasComponent<NetworkIdentity>(frame)) return null;
-            Refresh(repo);
-            if (t_count == 0) return null;
             int id = repo.GetComponentRO<NetworkIdentity>(frame).Value;
+            // ⭐ CE-3609 slice 2 — its BREACHES (its own damage table, frame/<id> records), then its doors
+            var damage = BuildingDamageTable.OfFrame(repo, local, id, previous?.Damage);
+            Refresh(repo);
+            if (t_count == 0 && damage == null) return null;
             int n = local.Doors.Count;
             var a = t_scratch is { } sc && sc.Length == n ? sc : (t_scratch = new byte[n]);
             for (int i = 0; i < n; i++) a[i] = (byte)local.Doors[i].Initial;
@@ -91,9 +93,9 @@ namespace Fdp.Toolkit.Terrain
                 a[d.Index] = (byte)repo.GetComponentRO<DoorState>(d.Door).State;
                 any = true;
             }
-            if (!any) return null;
-            if (previous != null && previous.States.SequenceEqual(a)) return previous;
-            return DoorStates.OfFrame(a.ToArray());
+            if (!any && damage == null) return null;
+            if (previous != null && ReferenceEquals(previous.Damage, damage) && previous.States.SequenceEqual(a)) return previous;
+            return DoorStates.OfFrame(a.ToArray(), damage);
         }
     }
 
