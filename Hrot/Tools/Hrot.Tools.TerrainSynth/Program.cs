@@ -15,6 +15,17 @@ public static class Program
             Console.Out.WriteLine($"coast: written to {dir}" + (problems.Count == 0 ? "" : $" with {problems.Count} problem(s)"));
             return problems.Count == 0 ? 0 : 1;
         }
+        // ⭐ a LIGHT test terrain cut from a real input set (TerrainCrop): --crop SRC --box minX,minY,maxX,maxY --name N [--out DIR]
+        int crop = Array.IndexOf(args, "--crop");
+        if (crop >= 0 && crop + 1 < args.Length)
+        {
+            string Arg(string k, string? d = null) { int i = Array.IndexOf(args, k); return i >= 0 && i + 1 < args.Length ? args[i + 1] : d ?? throw new ArgumentException(k + " is required"); }
+            var box = Arg("--box").Split(',').Select(v => double.Parse(v, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+            string name = Arg("--name");
+            var problems = TerrainCrop.Write(args[crop + 1], Arg("--out", Path.Combine("artifacts", "terrain-crop", name)), name, box[0], box[1], box[2], box[3], Console.Out);
+            foreach (var p in problems) Console.Error.WriteLine("PROBLEM " + p);
+            return problems.Count == 0 ? 0 : 1;
+        }
         SynthOptions options;
         try
         {

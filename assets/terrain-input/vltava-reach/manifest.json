@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "name": "vltava-reach",
+  "frame": {
+    "utm": {
+      "zone": 33,
+      "hemisphere": "N",
+      "e0": 457800,
+      "n0": 5524400
+    }
+  },
+  "axes": "x east, y north, z up (absolute); headings compass degrees, 0 = north, clockwise",
+  "bounds": [
+    -1781,
+    512,
+    -251,
+    2042
+  ],
+  "sumoAnchor": [
+    0,
+    0
+  ],
+  "generator": {
+    "name": "terrain-crop",
+    "source": "Stechovice",
+    "design": "docs/designs/naval/DESIGN_Water_And_Boats.md \u00A79g.1 (a light real terrain for feature tests)"
+  },
+  "files": {
+    "buildings/buildings.geojson": {
+      "sha256": "40c4f12562d56f517a54822c0d60ac6bffcd08b0c015b9c133f80d020c83172e",
+      "bytes": 199,
+      "features": 0
+    },
+    "buildings/unassigned.geojson": {
+      "sha256": "40c4f12562d56f517a54822c0d60ac6bffcd08b0c015b9c133f80d020c83172e",
+      "bytes": 199,
+      "features": 0
+    },
+    "heights/heights.f32": {
+      "sha256": "20b8dfd0eb24a9a86b6bb656c12ad0ac5724e14cb64c41f31357221405a11e5d",
+      "bytes": 10816,
+      "rows": 52,
+      "cols": 52
+    },
+    "heights/heights.hdr": {
+      "sha256": "1ae56f6af3674d89ea69de93acc847012ba95ea05b9fadc45301692229306a68",
+      "bytes": 179
+    },
+    "heights/heights.json": {
+      "sha256": "2c17e740f881c0d9590b9ec256dc12afc55dc076ec4d5258f47a8866f373e7bf",
+      "bytes": 399
+    },
+    "trees/trees.csv": {
+      "sha256": "119b421c7425355be382e417c7a0f7d02e318c088dc5d5eebc08ac2426d1d966",
+      "bytes": 36,
+      "rows": 1
+    },
+    "vegetation/scrub.geojson": {
+      "sha256": "9cf875e313c224f3c4dfee4bb4d19f250a373118149e466a19911343aee1627c",
+      "bytes": 920,
+      "features": 2
+    },
+    "vegetation/woods.geojson": {
+      "sha256": "e31438961ab19d3ac0f78c0fd569017718ad6eba5977072e73bada0be0d22213",
+      "bytes": 10710,
+      "features": 10
+    },
+    "walls/walls.geojson": {
+      "sha256": "507ae38e11f5897a0c9fafe5e5d84f2ee8aa7825388cfcaf010adef3e0ceacaf",
+      "bytes": 213,
+      "features": 0
+    },
+    "water/water.geojson": {
+      "sha256": "f569709f60e600e911e40ae596a8aada906d58f67a135e68db3a30418b8abc52",
+      "bytes": 4886,
+      "features": 6
+    }
+  }
+}
