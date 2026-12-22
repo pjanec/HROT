@@ -156,6 +156,42 @@ public sealed class GroundFeatureDetailsViewTests
     }
 
     /// <summary>
+    /// ⭐ <c>CE-6568</c> step 1 — a buried room with too little earth over it is SHOWN in the Details view as a red line naming the shortfall (the expander's own rule), and a deep one is not.
+    /// 🔴 Red-proof: <c>BuriedRefusal.Of</c> returning null ⇒ no line.
+    /// </summary>
+    [SkippableFact]
+    public void CE6568_ABuriedRoomTooShallow_ShowsTheShortfallInRed()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        var w = World();
+        var shallow = Shape(w, "buried-room", 2.6f, 100, Vector2.Zero, "Shallow room", Square(1f));   // the room is 2.5 m tall: 0.1 m of earth
+        var deep = Shape(w, "buried-room", 4.5f, 101, new Vector2(20f, 0f), "Deep room", Square(1f));
+        var ctx = Flat();
+        var view = new GroundFeatureDetailsView(() => w, () => ctx);
+        using var frame = UiFrameHarness.Begin(460, 520);
+        new EditorFontService().Initialize(1f, 1f);
+        Entity shown = shallow;
+        void Draw()
+        {
+            ImGui.SetNextWindowPos(new Vector2(10, 10)); ImGui.SetNextWindowSize(new Vector2(440, 480));
+            ImGui.Begin("Details — Ground 1##p6");
+            view.Draw(Context(shown), "rail");
+            ImGui.End();
+        }
+        frame.StepN(6, Draw);
+        string? shots = Environment.GetEnvironmentVariable("HROT_RAIL_SHOTS");
+        if (shots is { Length: > 0 }) { Directory.CreateDirectory(shots); frame.Screenshot(Path.Combine(shots, "ground-buried-room-refused.png")); }
+        Assert.NotNull(view.Refusal);
+        Assert.Contains("m of earth over its ceiling", view.Refusal);
+        Assert.True(view.Rects.ContainsKey("refusal"), "the red line is drawn");
+
+        shown = deep;
+        frame.StepN(6, Draw);
+        Assert.Null(view.Refusal);
+        Assert.False(view.Rects.ContainsKey("refusal"));
+    }
+
+    /// <summary>
     /// The form in a REAL frame (Xvfb; a skip is not a pass): the Mode row in ONE row, the value under it, the Skirt read-out; the Effect rows say the area and the raise, what is kept out, that
     /// the shape is drawn over the older one, and the SUMO line — the mound in orange; a click on <i>Lower by dZ</i> lowers by the default 1 m in one step. A ditch shows its Preset row and cover
     /// rows. Shots under <c>HROT_RAIL_SHOTS</c> (never committed).

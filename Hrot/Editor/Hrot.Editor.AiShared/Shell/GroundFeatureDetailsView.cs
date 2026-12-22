@@ -100,7 +100,7 @@ public sealed class GroundFeatureDetailsView : IDetailsViewInstance
         _entity = e;
         Rects.Clear();
         ImGui.PushID(idScope); ImGui.PushID("ground");
-        if (shape == FormShape.Underground) { DrawUnderground(world, e, mode); ImGui.PopID(); ImGui.PopID(); return; }
+        if (shape == FormShape.Underground) { DrawUnderground(world, e, f, mode); ImGui.PopID(); ImGui.PopID(); return; }
 
         var ctx = _context();
         var pts = CachedPoints(world, e);
@@ -159,14 +159,22 @@ public sealed class GroundFeatureDetailsView : IDetailsViewInstance
     }
 
     /// <summary>⭐ CE-3715 — the read-only form of a buried kind: what it is, its heading, its size, the earth over it and the way in; a buried room's depth is the one editable row. No Mode / Preset buttons.</summary>
-    private void DrawUnderground(EntityRepository world, Entity e, string mode)
+    private void DrawUnderground(EntityRepository world, Entity e, in TerrainFeature f, string mode)
     {
+        RefreshRefusal(world, e, f, mode);
         var (what, size, wayIn) = UndergroundFacts(mode);
         ReadOut("Kind", what, "");
         float heading = world.HasComponent<SimTransform>(e) ? MathF.Round(WorldRotation.ToHeadingDeg(world.GetComponentRO<SimTransform>(e).Rotation)) : 0f;
         if (!mode.StartsWith(FeatureExpander.TunnelPrefix, StringComparison.Ordinal)) ReadOut("Heading", $"{heading:0}°", "");
         ReadOut("Size", size, "");
-        ReadOut("Earth", "under ≥ 1 m of earth", "(a shortfall is refused when the terrain is expanded)");
+        ReadOut("Earth", "under ≥ 1 m of earth", "");
+        if (Refusal is { } why)   // ⭐ CE-6568 — the expander's refusal, shown here (the feature stays unbaked)
+        {
+            ImGui.PushStyleColor(ImGuiCol.Text, IconPalette.Red);
+            ImGui.TextWrapped("not placed: " + why);
+            ImGui.PopStyleColor();
+            Rects["refusal"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        }
         ReadOut("Way in", wayIn, "");
         if (mode == DitchPresets.BuriedRoom)
         {
@@ -177,6 +185,31 @@ public sealed class GroundFeatureDetailsView : IDetailsViewInstance
             Rects["value"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
             FormGrid.EndField();
         }
+    }
+
+    private ulong _refusalKey; private TerrainGhostContext? _refusalCtx; private bool _refusalKnown;
+
+    /// <summary>⭐ CE-6568 — why the expander would refuse the shown buried feature (too little earth), or null.</summary>
+    public string? Refusal { get; private set; }
+
+    /// <summary>Asks the expander again only when the feature or the terrain changed (R-2084).</summary>
+    private void RefreshRefusal(EntityRepository world, Entity e, in TerrainFeature f, string mode)
+    {
+        var ctx = _context();
+        var at = world.HasComponent<SimTransform>(e) ? world.GetComponentRO<SimTransform>(e).Position : default;
+        var pts = CachedPoints(world, e);
+        ulong key = GroundEffect.KeyOf(mode, f.Pad, pts) ^ ((ulong)(uint)e.Index << 32) ^ (ulong)(uint)BitConverter.SingleToInt32Bits(at.X) * 31UL
+                    ^ (ulong)(uint)BitConverter.SingleToInt32Bits(at.Y) * 131UL ^ (ulong)(uint)BitConverter.SingleToInt32Bits(f.HeadingDeg) * 1031UL;
+        if (_refusalKnown && key == _refusalKey && ReferenceEquals(ctx, _refusalCtx)) return;
+        _refusalKnown = true; _refusalKey = key; _refusalCtx = ctx;
+        Refusal = null;
+        if (ctx is null) return;
+        try
+        {
+            var parts = OverlayExpansion.Feature(new OverlayExpansion.FeatureSpec("details", f.Kind, mode, f.HeadingDeg, f.Pad, f.Seed, new Vector2(at.X, at.Y), pts, ""), ctx.Base, ctx.Assets, ctx.RecipeRoots);
+            Refusal = BuriedRefusal.Of(parts, ctx.Base, ctx.Assets) is { } why ? System.Text.RegularExpressions.Regex.Replace(why, " of 'details[^']*'", "") : null;   // the scratch label is nobody's
+        }
+        catch (Exception ex) when (ex is ArgumentException or System.IO.IOException) { Refusal = ex.Message; }
     }
 
     /// <summary>What a buried kind is, its size and its way in — read off the backend's constants (never copied numbers).</summary>
