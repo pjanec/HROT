@@ -126,6 +126,35 @@ namespace Fdp.Toolkit.Navigation.Tests
         }
 
         /// <summary>
+        /// ⭐ <c>CE-3620</c> — frame paths are an OPT-IN of the template (`pathsAboard`): a man's request inside the LCM's well (open at the bow; not opted in) is NOT
+        /// planned on its mesh — no frame path, no bake. 📐 Without it an under-fire trooper's cover move walked over the bow into the sea (nv-well-firefight R2).
+        /// 🔴 Red-proof: the opt-in check dropped ⇒ a frame path.
+        /// </summary>
+        [Fact]
+        public void CE3620_ATemplateThatDoesNotOptIn_GetsNoPathsAboard()
+        {
+            var t = FrameTerrain();
+            var at = new Vector3(-100f, 40f, 0f);
+            _world.RegisterComponent<Fdp.Toolkit.Terrain.FramedBuilding>();
+            _world.RegisterComponent<SimTransform>();
+            _world.RegisterComponent<Fdp.Toolkit.Terrain.DoorState>();
+            _world.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainObjectKey>();
+            _world.SetSingletonManaged(t);
+            var f = _world.CreateEntity();
+            _world.AddComponent(f, new Fdp.Toolkit.Terrain.FramedBuilding { Template = new FixedString32("lcm-well") });
+            _world.AddComponent(f, new SimTransform { Position = at, Rotation = Quaternion.Identity });
+            var pool = new TrajectoryPoolManager();
+            var meshes = new Fdp.Toolkit.Navigation.Recast.RecastFrameNavmeshes();
+            var solver = new PathfindingSolverSystem(default, pool) { FrameNavmeshes = meshes };
+            long id = PathfindingBatchHelper.RequestPath(_world, entityIndex: 1, from: at + new Vector3(-3f, 0f, 0.6f), to: at + new Vector3(5f, 1f, 0.6f),
+                navLayerMask: (int)((uint)NavLayerMask.Infantry | NavLayerSelection.LadderModifier));
+            var r = RunSolverPipeline(solver, id);
+            Assert.False(r.IsReachable && pool.IsFrameTrajectory(r.RouteHandle, out _), "the LCM's well must get no frame path");
+            Assert.Equal(0, meshes.Bakes);
+            pool.Dispose();
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-3620</c> (E2 ②, the pool half) — a frame path follows its building: after the frame TURNS 90° (and moves), <c>PoseFrameTrajectories</c> puts every
         /// world waypoint at the new pose of its frame-local point, and the XY arc length a walker's progress is measured on is unchanged. 🔴 Red-proof: the re-pose
         /// skipped ⇒ the points stay where the frame was.

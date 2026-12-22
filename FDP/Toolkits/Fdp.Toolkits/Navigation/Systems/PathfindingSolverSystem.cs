@@ -335,10 +335,9 @@ namespace Fdp.Toolkit.Navigation.Systems
             for (int i = 0; i < frames.Count; i++)
             {
                 ref readonly var f = ref frames[i];
-                if (f.Pieces == null) continue;
-                // ⭐ CE-3620 — a frame whose RAMP is its open edge (the LCM's bow) is skipped: the ramp is the pose's, not the template's, so its mesh runs off the bow.
-                //   📐 an under-fire trooper's cover move walked him over the LCM's bow into the sea (nv-well-firefight R2). ⏳ CE-3785: the ramp's barrier in the mesh
-                if (f.RampOn != 0) continue;
+                // ⭐ CE-3620 — only a template that OPTS IN (`pathsAboard`, a closed hull): 📐 the LCM's well is open at the bow (the ramp is the pose's — and this solver's
+                //   snapshot cannot even see it: no TKB there), and an under-fire trooper's cover move walked over the bow into the sea (nv-well-firefight R2). ⏳ CE-3785
+                if (f.Pieces == null || !f.Pieces.PathsAboard) continue;
                 var ls = f.ToLocal(req.Start); var le = f.ToLocal(req.End);
                 if (!InBox(ls, f.Pieces) || !InBox(le, f.Pieces)) continue;
                 uint mask = req.NavLayerMask != 0 ? (uint)req.NavLayerMask : 0xFFFFFFFFu;
