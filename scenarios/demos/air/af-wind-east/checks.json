@@ -1,7 +1,9 @@
 {
   "$doc": "DESIGN_Airfields_And_Runways \u00a715 S4",
   "runFor": 500,
-  "golden": false,
+  "golden": {
+    "every": 10
+  },
   "expect": [
     {
       "name": "F TOUCHDOWN inside the first third (west end)",
