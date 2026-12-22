@@ -47,33 +47,44 @@ public static class BoatKits
     };
 
     /// <summary>⭐ The landing craft's part names, in kit order (the order backend's <c>Combat.BodyZones</c> indexes — the colliding parts are all of them: every part is a hull part).</summary>
-    public static readonly string[] LandingCraftPartNames = BuildNames();
-    private static string[] BuildNames() { var n = LandingCraftNamed(); var r = new string[n.Length]; for (int i = 0; i < n.Length; i++) r[i] = n[i].Name; return r; }
+    public static readonly string[] LandingCraftPartNames = NamesOf(LandingCraftNamed());
 
     /// <summary>⭐ CE-3781 — the landing craft: see <see cref="LandingCraftNamed"/>. No turret; the bow ramp is the type's opening.</summary>
-    public static readonly ShapeKit LandingCraft = new(BuildParts(), default);
-    private static KitPart[] BuildParts() { var n = LandingCraftNamed(); var r = new KitPart[n.Length]; for (int i = 0; i < n.Length; i++) r[i] = n[i].Part; return r; }
+    public static readonly ShapeKit LandingCraft = new(PartsOf(LandingCraftNamed()), default);
 
     // ── the patrol craft (Swift / CB90) and the speedboat: fractions of the box (x forward, y left, z up from the KEEL) ──────────────────────────────
-    private static KitPart[] PatrolParts() => new[]
+    /// <summary>The patrol craft's parts with their names — ONE list, so the names can never drift from the parts (rail). ⭐ CE-3751 / CE-3764: ALSO backend's
+    /// part kit, at most 16 parts (a ship groups its compartments) — the ENGINE room aft, the FUEL amidships and the MAGAZINE under the pilot house lie inside the hull,
+    /// never seen, struck by what gets in.</summary>
+    private static (string Name, KitPart Part)[] PatrolNamed() => new[]
     {
-        ShapeKits.Box(-0.06f, 0f, 0.14f, 0.82f, 0.96f, 0.27f, ColourRole.Body),                 // the hull
-        ShapeKits.Box(0.38f, 0f, 0.14f, 0.24f, 0.56f, 0.24f, ColourRole.Body),                  // the narrowing bow
-        ShapeKits.Box(-0.46f, 0f, 0.05f, 0.06f, 0.9f, 0.10f, ColourRole.Dark),                  // the transom, down to the screws
-        ShapeKits.Box(0.10f, 0f, 0.41f, 0.30f, 0.56f, 0.18f, ColourRole.Body),                  // the pilot house
-        ShapeKits.Box(0.255f, 0f, 0.43f, 0.015f, 0.50f, 0.09f, ColourRole.Glass),               // its windscreen
-        ShapeKits.Box(0.10f, 0f, 0.51f, 0.34f, 0.62f, 0.025f, ColourRole.Dark),                 // its roof
-        ShapeKits.Cyl(PartAxis.Z, 0.20f, 0f, 0.55f, 0.07f, 0f, 0.07f, ColourRole.Metal),        // the gun tub
-        ShapeKits.Cyl(PartAxis.X, 0.245f, 0.012f, 0.58f, 0.09f, 0f, 0.012f, ColourRole.Metal),  // the twin barrels
-        ShapeKits.Cyl(PartAxis.X, 0.245f, -0.012f, 0.58f, 0.09f, 0f, 0.012f, ColourRole.Metal),
-        ShapeKits.Cyl(PartAxis.Z, -0.30f, 0f, 0.34f, 0.04f, 0f, 0.12f, ColourRole.Metal),       // the pedestal gun aft
-        ShapeKits.Cyl(PartAxis.X, -0.34f, 0f, 0.40f, 0.07f, 0f, 0.012f, ColourRole.Metal),
-        ShapeKits.Box(-0.12f, 0f, 0.74f, 0.022f, 0.022f, 0.48f, ColourRole.Metal),              // the mast
-        ShapeKits.Box(-0.12f, 0f, 0.93f, 0.02f, 0.18f, 0.025f, ColourRole.Metal),               // its radar bar
+        ("Hull",        ShapeKits.Box(-0.06f, 0f, 0.14f, 0.82f, 0.96f, 0.27f, ColourRole.Body)),                 // the hull
+        ("Bow",         ShapeKits.Box(0.38f, 0f, 0.14f, 0.24f, 0.56f, 0.24f, ColourRole.Body)),                  // the narrowing bow
+        ("Transom",     ShapeKits.Box(-0.46f, 0f, 0.05f, 0.06f, 0.9f, 0.10f, ColourRole.Dark)),                  // the transom, down to the screws
+        ("PilotHouse",  ShapeKits.Box(0.10f, 0f, 0.41f, 0.30f, 0.56f, 0.18f, ColourRole.Body)),                  // the pilot house
+        ("Windscreen",  ShapeKits.Box(0.255f, 0f, 0.43f, 0.015f, 0.50f, 0.09f, ColourRole.Glass)),               // its windscreen
+        ("PilotRoof",   ShapeKits.Box(0.10f, 0f, 0.51f, 0.34f, 0.62f, 0.025f, ColourRole.Dark)),                 // its roof
+        ("GunTub",      ShapeKits.Cyl(PartAxis.Z, 0.20f, 0f, 0.55f, 0.07f, 0f, 0.07f, ColourRole.Metal)),        // the gun tub
+        ("BarrelLeft",  ShapeKits.Cyl(PartAxis.X, 0.245f, 0.012f, 0.58f, 0.09f, 0f, 0.012f, ColourRole.Metal)),  // the twin barrels
+        ("BarrelRight", ShapeKits.Cyl(PartAxis.X, 0.245f, -0.012f, 0.58f, 0.09f, 0f, 0.012f, ColourRole.Metal)),
+        ("AftMount",    ShapeKits.Cyl(PartAxis.Z, -0.30f, 0f, 0.34f, 0.04f, 0f, 0.12f, ColourRole.Metal)),       // the pedestal gun aft
+        ("AftBarrel",   ShapeKits.Cyl(PartAxis.X, -0.34f, 0f, 0.40f, 0.07f, 0f, 0.012f, ColourRole.Metal)),
+        ("Mast",        ShapeKits.Box(-0.12f, 0f, 0.74f, 0.022f, 0.022f, 0.48f, ColourRole.Metal)),              // the mast
+        ("RadarBar",    ShapeKits.Box(-0.12f, 0f, 0.93f, 0.02f, 0.18f, 0.025f, ColourRole.Metal)),               // its radar bar
+        // inside the hull (z 0.005 … 0.275 of the box): never seen
+        ("Engine",      ShapeKits.Box(-0.36f, 0f, 0.13f, 0.14f, 0.50f, 0.18f, ColourRole.Dark)),                 // the engine room aft, over the screws
+        ("Fuel",        ShapeKits.Box(-0.22f, 0f, 0.10f, 0.10f, 0.70f, 0.12f, ColourRole.Metal)),                // the tanks forward of it
+        ("Magazine",    ShapeKits.Box(0.15f, 0f, 0.14f, 0.08f, 0.30f, 0.14f, ColourRole.Dark)),                  // the ammunition, under the pilot house and the forward gun
     };
 
-    /// <summary>⭐ CE-3781 — the patrol craft (class <c>PatrolCraft</c>, the Swift boat and the CB90): see <see cref="PatrolParts"/>. ⚠ Not articulated: the CB90's turret is not drawn turning yet.</summary>
-    public static readonly ShapeKit PatrolCraft = new(PatrolParts(), default);
+    /// <summary>⭐ The patrol craft's part names, in kit order (every part is a hull part: the kit is not articulated).</summary>
+    public static readonly string[] PatrolCraftPartNames = NamesOf(PatrolNamed());
+
+    /// <summary>⭐ CE-3781 — the patrol craft (class <c>PatrolCraft</c>, the Swift boat and the CB90): see <see cref="PatrolNamed"/>. ⚠ Not articulated: the CB90's turret is not drawn turning yet.</summary>
+    public static readonly ShapeKit PatrolCraft = new(PartsOf(PatrolNamed()), default);
+
+    private static string[] NamesOf((string Name, KitPart Part)[] n) { var r = new string[n.Length]; for (int i = 0; i < n.Length; i++) r[i] = n[i].Name; return r; }
+    private static KitPart[] PartsOf((string Name, KitPart Part)[] n) { var r = new KitPart[n.Length]; for (int i = 0; i < n.Length; i++) r[i] = n[i].Part; return r; }
 
     private static KitPart[] MotorboatParts() => new[]
     {
