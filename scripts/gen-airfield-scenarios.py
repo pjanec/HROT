@@ -248,8 +248,13 @@ def s8():
             if key[-3:] == "710":
                 u["Behavior"]["Params"]["Position"] = [ox + 8, oy + 8, GROUND]
             if key[-3:] == "760":
-                u.pop("Behavior")                # each spotter calls its mortar when the checks say so
-                x += 6 if second else 0
+                if second:                       # it calls its mortar two minutes in, from well away from where the first one's rounds land
+                    x, y = -200, 300
+                    u["SimTransform"]["Rotation"] = yaw(-55)
+                    call, tid = u.pop("Behavior"), "af000008-0000-4000-8000-0000000086a"
+                    u["MissionPlan"] = {"PlanData": {"activeTaskId": "00000000-0000-0000-0000-000000000000", "tasks": [
+                        {"taskId": tid + "1", "executingEngine": "", "behaviorName": "HoldStance", "behaviorParams": {"stance": "Prone"}, "triggers": [{"type": "TimerElapsed", "params": "120"}]},
+                        {"taskId": tid + "2", "executingEngine": "", "behaviorName": call["Name"], "behaviorParams": call["Params"], "triggers": [{"type": "BehaviorFinished", "params": ""}]}]}}
             u["SimTransform"]["Position"] = [round(x + ox, 2), round(y + oy, 2), GROUND]
             if second:
                 u["EntityInfo"]["Name"] = "Second " + u["EntityInfo"]["Name"]
@@ -258,10 +263,6 @@ def s8():
     ents[gid(s, 1)]["UnitSubordinate"] = {"CommanderGuid": hq, "Designation": "Wingman"}
     ents[gid(s, 1)]["HomeRunway"] = {"RunwayA": [*W1, GROUND], "RunwayB": [*E1, GROUND]}
 
-    def fire(who, battery):
-        return {"who": who, "kind": "behavior", "behavior": "SpotForFire", "params": {"Battery": battery, "Rounds": 2}}
-
-    first, second = move("d0c70000-0000-4000-8000-000000009750", False), move("d0c70000-0000-4000-8000-000000009750", True)
     TURN = 600                                   # FlightParams.Turnaround's default, s
     write("af-hq-sortie",
           "What: a headquarters with ONE strike plane, an A-10 parked at its home runway (CE-13143, S8). A mortar shells the HQ's platoon: the platoon asks for fire support and the HQ sends the A-10. Two minutes later a second mortar "
@@ -271,12 +272,10 @@ def s8():
           {"$doc": "DESIGN_Airfields_And_Runways §15 S8; written FIRST (R-4277) - red until CE-13141, CE-13142 and CE-13143", "runFor": 1500, "golden": False,
            "anchors": {"lifted": field("A-10", "RunwayLog.LiftOffs", ">=", 1), "home": field("A-10", "RunwayLog.Touchdowns", ">=", 1),
                        "secondShell": {"on": "shot", "by": "*Second Mortar"}},
-           "do": [{"name": "the first mortar opens fire", "at": 2, "order": fire("Spotter", first)},
-                  {"name": "the second mortar opens fire", "at": 122, "order": fire("Second Spotter", second)}],
            "expect": [{"name": "F the first request launches it", **field("A-10", "RunwayLog.LiftOffs", ">=", 1), "before": 150},
                       {"name": "F it bombs the first mortar", "on": "blast", "by": "A-10", "where": {"burst.0": [">", 5980], "burst.1": [">", 1595]}, "after": "lifted", "before": 500},
                       {"name": "F it comes home: a touchdown on its own runway", **field("A-10", "RunwayLog.Touchdowns", ">=", 1, also=[also("RunwayLog.TouchdownPoint.0", ">=", W1[0]), also("RunwayLog.TouchdownPoint.0", "<=", E1[0])]), "after": "lifted"},
-                      {"name": "F the second mortar does open fire", "on": "shot", "by": "*Second Mortar", "after": 120, "before": 200},
+                      {"name": "F the second mortar does open fire", "on": "shot", "by": "*Second Mortar", "after": 110, "before": 240},
                       {"name": "R it is not sent again before its turnaround is over", "never": field("A-10", "RunwayLog.LiftOffs", ">=", 2), "before": f"home+{TURN}"},
                       {"name": "F the second request is answered after the turnaround", **field("A-10", "RunwayLog.LiftOffs", ">=", 2), "after": f"home+{TURN}"}] + realism()})
 

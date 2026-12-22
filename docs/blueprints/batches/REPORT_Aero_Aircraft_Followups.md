@@ -18,7 +18,7 @@
 | `Hrot.Terrain.Osm.Tests` | 135 / 0 / 1 skipped | new: `Runways_AreJoined…` |
 | `Hrot.Terrain.Import.Tests` `ImporterTests`, `AirfieldTerrainTests` | 60 / 1 | the red, `TheHeightStore_AtAFewPosts_EqualsTheInputGrid`, is red on `coordinator` too WHEN the road tool (SUMO) is installed, green on both without it: the net's roads re-level a compared post |
 | `ua-shootdown-eject`, `ua-eject` (editor run) | 9 / 9, 8 / 8 | goldens re-captured; before, they differed only by the newly read fields and one shot row. Not run in a cluster |
-| `af-hq-sortie` before its behaviour | ⏳ running | |
+| `af-hq-sortie` before its behaviour | RED as expected on 4 rows (no launch, no strike, no return, no second answer). ⚠ The scenario itself is NOT ready: its second fire support request is never raised in the 170 s probe, so S8 cannot pass yet even with the behaviour built | the first request does reach the HQ's chain (11.5 s) |
 
 ⚠ No red-proof mutation has been run yet for the three finished items. Ids allocated: none.
 ⚠ The merge raised the importer's revision: the first load of `airfield` re-imports it and the scenario runner's 30 s limit stops that. Import it once with `hrot-terrain-import --set assets/terrain-input/airfield --name airfield --replace`.

@@ -918,6 +918,14 @@
       "TargetMemory": {
         "Entries": []
       },
+      "Behavior": {
+        "Name": "SpotForFire",
+        "Params": {
+          "Battery": "af000008-0000-4000-8000-000000009750",
+          "Rounds": 2
+        },
+        "Origin": "Superior"
+      },
       "Sop": {
         "Name": "InertSop",
         "Params": {},
@@ -927,15 +935,15 @@
     "af000008-0000-4000-8000-000000009860": {
       "SimTransform": {
         "Position": [
-          5414,
-          1118,
+          5200,
+          1300,
           100
         ],
         "Rotation": [
           0,
           0,
-          -0.70710678,
-          0.70710678
+          -0.461749,
+          0.887011
         ]
       },
       "TkbIdentity": {
@@ -956,6 +964,42 @@
         "Name": "InertSop",
         "Params": {},
         "Origin": "Superior"
+      },
+      "MissionPlan": {
+        "PlanData": {
+          "activeTaskId": "00000000-0000-0000-0000-000000000000",
+          "tasks": [
+            {
+              "taskId": "af000008-0000-4000-8000-0000000086a1",
+              "executingEngine": "",
+              "behaviorName": "HoldStance",
+              "behaviorParams": {
+                "stance": "Prone"
+              },
+              "triggers": [
+                {
+                  "type": "TimerElapsed",
+                  "params": "120"
+                }
+              ]
+            },
+            {
+              "taskId": "af000008-0000-4000-8000-0000000086a2",
+              "executingEngine": "",
+              "behaviorName": "SpotForFire",
+              "behaviorParams": {
+                "Battery": "af000008-0000-4000-8000-000000009850",
+                "Rounds": 2
+              },
+              "triggers": [
+                {
+                  "type": "BehaviorFinished",
+                  "params": ""
+                }
+              ]
+            }
+          ]
+        }
       }
     }
   }

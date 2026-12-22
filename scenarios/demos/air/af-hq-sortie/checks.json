@@ -22,34 +22,6 @@
       "by": "*Second Mortar"
     }
   },
-  "do": [
-    {
-      "name": "the first mortar opens fire",
-      "at": 2,
-      "order": {
-        "who": "Spotter",
-        "kind": "behavior",
-        "behavior": "SpotForFire",
-        "params": {
-          "Battery": "af000008-0000-4000-8000-000000009750",
-          "Rounds": 2
-        }
-      }
-    },
-    {
-      "name": "the second mortar opens fire",
-      "at": 122,
-      "order": {
-        "who": "Second Spotter",
-        "kind": "behavior",
-        "behavior": "SpotForFire",
-        "params": {
-          "Battery": "af000008-0000-4000-8000-000000009850",
-          "Rounds": 2
-        }
-      }
-    }
-  ],
   "expect": [
     {
       "name": "F the first request launches it",
@@ -102,8 +74,8 @@
       "name": "F the second mortar does open fire",
       "on": "shot",
       "by": "*Second Mortar",
-      "after": 120,
-      "before": 200
+      "after": 110,
+      "before": 240
     },
     {
       "name": "R it is not sent again before its turnaround is over",
