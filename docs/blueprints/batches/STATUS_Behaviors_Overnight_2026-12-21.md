@@ -101,6 +101,15 @@ under fire that near would crawl or rush into it. The two Grenadiers' constant c
 | both Grenadiers crouched for a minute | they reached their "hold here" spot BEFORE the first round; the under-fire drop acts on a MOVING man only, and the arrived `AdvanceAndAttack` (Stay) never asked a stance (`StanceIntent` version 1 = the spawn crouch) | ✅ fixed: an arrived, staying, non-hunting man applies the Hold's rule (`MustGoDown` ⇒ prone; R-2148 ④). Rail `CE13015_AManArrivedWhereHeStays_ThreatenedInTheOpen_LiesDown` |
 | the A Team Leader "loses his behaviour" at 11.5 s | the trace shows a plain `clear` at frame 692 — the brain tick clears a DEAD man's task the same way; ⚠ his `Health` was not read — most likely he was shot, which is not a defect | ✅ **not a defect** — probe 23:55: his `Health` is 0 from 11.53 s (`StateSince` = the clear's time): he was shot dead, and the brain tick ends a dead man's task. ⚠ Side observation: both Grenadiers carry `Health` 100/100 where every other man of the squad has 25 — the Grenadier's type body differs; not chased (no row yet) |
 
+## Scenario batch 1 — `2026-12-21` 23:14 → `2026-12-22` (built from the bay-radius fix, BEFORE the Grenadier fix and the bay rounds)
+
+| scenario | verdict |
+|---|---|
+| ua-air-attack (the reworded Orbit Truck row, CE-2597) · ua-drone-shelter · front-team-post · front-fibre-vs-jammer · front-radio-vs-jammer · front-seen-then-struck · front-drone-house-strike · front-house-drone-first · front-foxhole-vs-fpv | ✅ pass |
+| pc-defend-house · sq-defend-house · ts-three-defenders (the house defences after the bay-search change) | ✅ pass |
+| front-trench-occupy | ❌ (1) / (1b) / (3) — (3) the A Grenadier: fixed after this build (`80c71e4bcd`); (1) / (1b) the bay rounds `985fc4c069` — ⏭ batch 2 |
+| front-trench-assault-under-drone | ❌ (3) the A Grenadier — ⏭ batch 2 |
+
 ## Lane merges
 
 | when (UTC) | merged | notes to behaviors |
