@@ -621,6 +621,24 @@ traced against closed barriers (`CarKinematicsSystem.cs:1094`). A moving buildin
 | moving between frames | lift links (§7.6 — the shaft is static, so its links are baked). ⛔ A link to a SHIP's or AIRCRAFT's door cannot exist: off-mesh links are written only at bake time (`RecastNavmeshBaker.cs:708`, R11) ⇒ boarding / leaving a moving frame is a BEHAVIOUR step: walk to its door point in world space, step aboard, continue on the frame's mesh |
 | paths, trajectories, look, impact | ⚠ world-space today (the trajectory pool, formation targets, steering, `LookFollowSystem`, `VehicleImpactSystem`, `PathTraceSystem`). ⭐ A path planned on a frame's mesh is STORED in frame coordinates and turned into world points each tick by the frame's pose; within one tick every system sees the frame at its tick-start pose, so they agree; the carry then moves everything together. The build lists every world-space consumer first (item 7) |
 
+### 7.4a E1 — measured: who composes the walk, and every world-space system it feeds *(`CE-3619`, `2026-12-22`; no code)*
+
+**CGF does not compose the motion systems.** 📐 `GroundKinematicsModule` is built only by `SimHostCoreLogicPack.cs:131` (the muscle) and the path solver only by
+`MuscleRoleInputs.cs:70` (`NavigationSolverModule`, the muscle's); `Hrot.CGF` references neither (grep: 0 files). ⇒ a rider's walk, path and look are the MUSCLE's —
+the brain (CGF) only asks for a move.
+
+| consumer | where | world-space today | how it takes a frame (E2…E4) |
+|---|---|---|---|
+| the path solver | `PathfindingSolverSystem.cs:64` (one `INavmeshProvider`, injected at `MuscleRoleInputs.cs:70`) | plans on THE world navmesh | ⭐ E2: a second provider per TEMPLATE (`DotRecastNavmeshProvider(meshes)`, `DotRecastNavmeshProvider.cs:289`; baked by `RecastNavmeshBaker.Bake`, `:255`) chosen when the start and end are aboard the same frame; ⚠ the solver holds ONE provider — the routing is the new seam |
+| the trajectory pool | `TrajectoryPoolManager.cs:30` (`Vector3[] positions`) | world points | ⭐ E2: a frame path is stored in FRAME coordinates beside its frame; the follower turns its next point into the world by the tick-start pose (§7.4) |
+| the walk | `CarKinematicsSystem.cs:939` (a person follows `walked`) · `:1048` (`RampLeg`, already frame-local: the first frame-aware step) | follows world points | ⭐ E2: the one place that reads a frame path's next point through `FramePose.ToWorld` |
+| formation slots | `FormationTargetSystem.cs:84` ("ghost rails" on the pool) | world | ⏭ not needed aboard (a squad aboard walks single paths); unchanged |
+| the path record for the map | `PathTraceSystem.cs:35` | world points | ⏭ draws the world points of the current tick — reads the follower's turned points; unchanged |
+| the head | `LookFollowSystem.cs:47,65` | a world target | ✅ works aboard: the target and the body are both world positions of the same tick |
+| the impact | `VehicleImpactSystem.cs:140` | world | ✅ a body carried by the vehicle is skipped (`Riding.CarriedBy`, CE-3748) |
+
+*What the table shows that prose hid: only TWO seams need a frame — the solver's provider choice and the follower's next point; the rest already work aboard or draw what those two produce.*
+
 ### 7.5 Doors and openings
 
 | | rule |
