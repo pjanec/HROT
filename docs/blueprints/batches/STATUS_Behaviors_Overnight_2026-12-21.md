@@ -110,6 +110,13 @@ under fire that near would crawl or rush into it. The two Grenadiers' constant c
 | front-trench-occupy | ❌ (1) / (1b) / (3) — (3) the A Grenadier: fixed after this build (`80c71e4bcd`); (1) / (1b) the bay rounds `985fc4c069` — ⏭ batch 2 |
 | front-trench-assault-under-drone | ❌ (3) the A Grenadier — ⏭ batch 2 |
 
+## Scenario batch 2 — `2026-12-22` 00:16 (HEAD `b8228baf03`: the Grenadier fix + the bay rounds + UseJammer)
+
+| row | result | next |
+|---|---|---|
+| trench (3) "no defender upright in sight 5 s" | ⚠ no longer the Grenadiers ✅ — now the **Automatic Riflemen** (B AR at 12 s in `front-trench-occupy`, A AR at 8 s in `-assault-under-drone`): crouched at his arrived hold spot, prone only by ~30 s (probe 00:45) | ⏭ measure what sets his stance — the fire step's "stance that reaches" (an AR firing) is the suspect, not the arrived-hold rule (MustGoDown) |
+| trench (1) / (1b) "≥ 6 men in bays" | ❌ unchanged: still 4 men sent to bays (Leader, A TL, A AR, B TL); the other 5 hold "here" 25–30 m south (y 72–80), inside the order's area (620, 100) r 30 — so the extra hole-ask rounds (`985fc4c069`) did not add bays in the live run though the rail passes | ⏭ measure each round's asker and answer count (a temporary log, after batch 2 frees the runner) — suspects: the round's ask answered from the previous round's still-alive sensor, or the path test from a man in the open |
+
 ## Lane merges
 
 | when (UTC) | merged | notes to behaviors |
