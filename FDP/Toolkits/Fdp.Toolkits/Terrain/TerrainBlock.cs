@@ -46,6 +46,9 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>⭐ CE-5024 / CE-5025 (📄 docs/DESIGN_Terrain_Base_Edits.md D-1) — an EDIT of a BAKED-IN building: <see cref="Target"/> = the building's label, <see cref="Template"/> = the
         /// action (<c>remove</c> in BE-1; <c>enterable</c> / <c>door</c> in BE-3). The entity stands at the building. A build that predates it ignores the kind.</summary>
         public const byte Edit = 16;
+        /// <summary>⭐ CE-13133 (📄 docs/designs/air-attack/DESIGN_Airfields_And_Runways.md AF-16) — a RUNWAY along the polyline's first → last point: <see cref="Pad"/> = its width (0 = 45 m), <see cref="Seed"/> = its ground's
+        /// draw order (as <see cref="Ground"/>). A graded, paved strip with a parking pad at each end; a build that predates it ignores the kind.</summary>
+        public const byte Runway = 17;
 
         /// <summary>One of the kind constants above; 0 and anything unknown are ignored.</summary>
         public byte Kind;

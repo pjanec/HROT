@@ -78,6 +78,7 @@ namespace Fdp.Toolkit.Perception.Signatures
             "open" or "scrub" => "grass",
             "forest" => "dense-vegetation",
             "water" => "water",
+            "paved" => "asphalt",   // ⭐ CE-13133
             _ => "soil-dry",   // "ground": bare ground
         };
 

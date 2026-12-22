@@ -57,7 +57,7 @@ namespace Fdp.Toolkit.Terrain
             for (int i = firstWalkable; i < sink.Walkables.Count; i++)
             {
                 var w = sink.Walkables[i];
-                sink.Walkables[i] = new TerrainWalkable { Kind = w.Kind, Vertices = w.Vertices, Triangles = w.Triangles, Min = w.Min, Max = w.Max, MinZ = w.MinZ, MaxZ = w.MaxZ, Building = building, DrawnByEntity = w.DrawnByEntity };   // ⭐ CE-11133 — a merged floor / roof keeps its mark
+                sink.Walkables[i] = new TerrainWalkable { Kind = w.Kind, Vertices = w.Vertices, Triangles = w.Triangles, Min = w.Min, Max = w.Max, MinZ = w.MinZ, MaxZ = w.MaxZ, Building = building, DrawnByEntity = w.DrawnByEntity, Material = w.Material };   // ⭐ CE-11133 — a merged floor / roof keeps its mark
             }
         }
 
@@ -273,7 +273,7 @@ namespace Fdp.Toolkit.Terrain
         /// </summary>
         /// <summary>⭐ CE-11133 — <paramref name="w"/> marked drawn by the entity (a moving building's floor / roof that IS the vehicle's hull) when <paramref name="merged"/>.</summary>
         private static TerrainWalkable Merge(TerrainWalkable w, bool merged)
-            => !merged ? w : new TerrainWalkable { Kind = w.Kind, Vertices = w.Vertices, Triangles = w.Triangles, Min = w.Min, Max = w.Max, MinZ = w.MinZ, MaxZ = w.MaxZ, Building = w.Building, DrawnByEntity = true };
+            => !merged ? w : new TerrainWalkable { Kind = w.Kind, Vertices = w.Vertices, Triangles = w.Triangles, Min = w.Min, Max = w.Max, MinZ = w.MinZ, MaxZ = w.MaxZ, Building = w.Building, DrawnByEntity = true, Material = w.Material };
 
         public static void AddPanel(Sink sink, Vector2 a, Vector2 b, float thickness, float floor, float ceiling,
             TerrainMaterial material, JsonArray? openingsJson, int building, int storey, string? label, string? terrainName,

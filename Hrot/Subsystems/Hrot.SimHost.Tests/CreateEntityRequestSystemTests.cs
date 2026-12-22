@@ -609,6 +609,62 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-13108</c> (W&amp;B §10.9 A3; Small_Boat_Raids SR-1) — ONE BOAT REQUEST CARRIES ITS MEN: a boat (its crew presets + three passenger seats) asked with a
+        /// <c>CarriedLoad</c> of four men of squad 777 spawns the boat, its crew presets AND three men — each a seat preset of a FREE PASSENGER seat (3, 4, 5, in order), of the boat's side,
+        /// subordinated to squad 777 (<c>InitialUnitSubordinateIntent</c>); the fourth has no seat and is not created; the load never reaches the boat; the type's crew is not
+        /// subordinated. 🔴 Red-proof: the load not filled ⇒ three commands.
+        /// </summary>
+        [Fact]
+        public void CE13108_ABoatRequest_CarriesItsMen_SeatedInItsFreePassengerSeats_AndSubordinatedToTheirSquad()
+        {
+            const long Boat = 9131L;
+            var db = PresetTkb();
+            var boat = new TkbTemplate("RHIB", Boat);
+            boat.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.CarrierDefDto { Seats =
+            {
+                new Fdp.Toolkit.Tkb.Domain.SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Driver },
+                new Fdp.Toolkit.Tkb.Domain.SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Gunner, StartWith = PresetMan },
+                new Fdp.Toolkit.Tkb.Domain.SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Station,
+                    Accepts = Fdp.Toolkit.Tkb.Domain.MountKinds.Pintle, OperatedBy = 1, NeedsGunner = true, StartWith = PresetGun },
+                new Fdp.Toolkit.Tkb.Domain.SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Passenger },
+                new Fdp.Toolkit.Tkb.Domain.SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Passenger },
+                new Fdp.Toolkit.Tkb.Domain.SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Passenger },
+            } });
+            db.Register(boat);
+            var repo   = CreateWorld();
+            var source = new StubRequestSource();
+            source.Enqueue(new EntityCreationRequest
+            {
+                RequestId = Guid.NewGuid(), OwnerAppInstanceId = LocalNodeId, TkbType = (Fdp.Core.TkbTypeId)(Boat), DisType = ValidDisType,
+                InitialComponents = new List<object>
+                {
+                    new EntityInfo { Name = "RHIB 1", ForceId = ForceId.Friend },
+                    new Hrot.Common.EntityCreation.CarriedLoad(new[] { PresetMan, PresetMan, PresetMan, PresetMan }, 777),
+                },
+            });
+            var (system, _, _) = BuildSystem(db, source);
+
+            system.Execute(repo, 0f);
+            repo.Bus.SwapBuffers();
+            var commands = ((ISimulationView)repo).ReadManagedEvents<SpawnEntityCommand>();
+
+            Assert.Equal(6, commands.Count);   // the boat, its gunner and gun, three of the four men
+            var host = commands.Single(c => c.TkbType == Boat);
+            Assert.DoesNotContain(host.InitialComponents!, c => c is Hrot.Common.EntityCreation.CarriedLoad);
+            var men = commands.Where(c => c.InitialComponents!.Any(x => x is Hrot.Common.Serializers.InitialUnitSubordinateIntent)).ToList();
+            Assert.Equal(3, men.Count);
+            Assert.Equal(new byte[] { 3, 4, 5 }, men.Select(m => ((Fdp.Toolkit.Behavior.Components.PresetSeatIntent)m.InitialComponents!.Single(c => c is Fdp.Toolkit.Behavior.Components.PresetSeatIntent)).Seat).OrderBy(x => x).ToArray());
+            foreach (var m in men)
+            {
+                Assert.Equal(PresetMan, (long)m.TkbType);
+                Assert.Equal(777, ((Hrot.Common.Serializers.InitialUnitSubordinateIntent)m.InitialComponents!.Single(c => c is Hrot.Common.Serializers.InitialUnitSubordinateIntent)).CommanderNetworkId.Ref.NetworkId);
+                Assert.Equal(ForceId.Friend, ((EntityInfo)m.InitialComponents!.Single(c => c is EntityInfo)).ForceId);
+            }
+            var crew = commands.Single(c => c.InitialComponents!.Any(x => x is Fdp.Toolkit.Behavior.Components.PresetSeatIntent p && p.Seat == 1));
+            Assert.DoesNotContain(crew.InitialComponents!, c => c is Hrot.Common.Serializers.InitialUnitSubordinateIntent);   // the type's own crew belongs to no squad
+        }
+
+        /// <summary>
         /// ⭐⭐ WS-4 (W-I, the steer's rail) — a save / load adds NEITHER again: the loaded host's request carries the saved
         /// SeatPresetsFilled, so only the host is spawned (its saved M2 and gunner come back as their own entities, boarded by the saved
         /// passenger list). ✅ Red-proof: ToFill ignoring the mark ⇒ three commands ⇒ red.

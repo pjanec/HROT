@@ -1,0 +1,146 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "airfield",
+    "description": "What: an A-10 parked at the far end of the west pad is ordered off; as it taxis, a truck drives across its taxi line (CE-13135, S5). Judge: the plane never runs into the truck (centres never closer than 9 m, neither is hurt) and still lifts off."
+  },
+  "entities": {
+    "af000006-0000-4000-8000-0000000000a1": {
+      "TkbIdentity": {
+        "TkbType": 8818
+      },
+      "EntityInfo": {
+        "Name": "Runway 1",
+        "ForceId": "Neutral"
+      },
+      "TerrainFeature": {
+        "Kind": 17,
+        "Template": "",
+        "HeadingDeg": 0,
+        "Pad": 45,
+        "Seed": 0
+      },
+      "SimTransform": {
+        "Position": [
+          2400,
+          1100,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "EditablePolyline": {
+        "Points": [
+          {
+            "X": 0,
+            "Y": 0
+          },
+          {
+            "X": 2000,
+            "Y": 0
+          }
+        ],
+        "Version": 0
+      }
+    },
+    "af000006-0000-4000-8000-0000000000a2": {
+      "TkbIdentity": {
+        "TkbType": 8818
+      },
+      "EntityInfo": {
+        "Name": "Runway 2",
+        "ForceId": "Neutral"
+      },
+      "TerrainFeature": {
+        "Kind": 17,
+        "Template": "",
+        "HeadingDeg": 0,
+        "Pad": 45,
+        "Seed": 0
+      },
+      "SimTransform": {
+        "Position": [
+          5200,
+          2900,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "EditablePolyline": {
+        "Points": [
+          {
+            "X": 0,
+            "Y": 0
+          },
+          {
+            "X": 1600,
+            "Y": 200
+          }
+        ],
+        "Version": 0
+      }
+    },
+    "af000006-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          2537.5,
+          1032.5,
+          101.75
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.707107,
+          0.707107
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 405
+      },
+      "EntityInfo": {
+        "Name": "A-10",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 1500,
+        "Max": 1500
+      }
+    },
+    "af000006-0000-4000-8000-000000000003": {
+      "SimTransform": {
+        "Position": [
+          2470,
+          995,
+          100
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.707107,
+          0.707107
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 106
+      },
+      "EntityInfo": {
+        "Name": "Truck",
+        "ForceId": "Friend"
+      }
+    }
+  }
+}

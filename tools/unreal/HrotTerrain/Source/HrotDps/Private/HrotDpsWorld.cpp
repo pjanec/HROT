@@ -1247,10 +1247,18 @@ void UHrotDpsWorld::OnVehicleLook(const FHrotDpsSample& S)
 		Count(FString(TEXT("bridge layer ")) + Names[FMath::Min<int32>(Bl, 3)]);
 	}
 	E.BridgeLayer = Bl;
-	for (uint32 I = 0; I < D.Openings._length; ++I)   // U-39: opening 0 (the landing craft's ramp; an APC's is its opening 1, not drawn yet)
-		if (D.Openings._buffer[I].OpeningId == 0)
+	{   // U-49 (DD-046 ①): the key of its layout's BuildingPanels; TickLayouts draws it under the actor
+		const FString L = UTF8_TO_TCHAR(D.Layout);
+		if (L != E.Layout) { E.Layout = L; E.LayoutBuilt = -1; if (!L.IsEmpty()) UE_LOG(LogHrotDpsWorld, Display, TEXT("vehicle %d (%s): layout %s"), D.EntityId, *E.Name, *L); }
+	}
+	// U-39: the kit's hinged parts follow the vehicle's FIRST opening - 0 (the landing craft's bow ramp) or, when it has no 0, the lowest id
+	// (U-49: the C-130's rear ramp is its opening 1, "ramp_rear"); a kit with no hinged part ignores it
+	int32 First = -1;
+	for (uint32 I = 0; I < D.Openings._length; ++I)
+		if (First < 0 || D.Openings._buffer[I].OpeningId < D.Openings._buffer[First].OpeningId) First = int32(I);
+	if (First >= 0)
 		{
-			const auto& O = D.Openings._buffer[I];
+			const auto& O = D.Openings._buffer[First];
 			if (!E.bHasOpening0 || O.TargetProgress != E.Open0Target) Count(O.TargetProgress > 0.5f ? TEXT("opening 0: lowering") : TEXT("opening 0: raising"));
 			E.bHasOpening0 = true; E.Open0Target = O.TargetProgress; E.Open0ChangedAt = O.ChangedAt; E.Open0Seconds = O.Seconds;
 		}
@@ -1467,6 +1475,12 @@ void UHrotDpsWorld::OnPersonState(const FHrotDpsSample& S)
 	if (E.SeatVehicleId != D.SeatVehicleId || E.SeatIndex != D.SeatIndex)   // the drive check (2026-11-23): who sits where, on change only
 		UE_LOG(LogHrotDpsWorld, Display, TEXT("seat: person %d -> vehicle %d seat %d role %d exposed %d"), D.EntityId, D.SeatVehicleId, int32(D.SeatIndex), int32(D.SeatRole), D.SeatExposed ? 1 : 0);
 	E.SeatVehicleId = D.SeatVehicleId; E.SeatIndex = D.SeatIndex;
+	if (E.AboardVehicleId != D.AboardVehicleId)   // U-49: on change only
+	{
+		Count(D.AboardVehicleId ? TEXT("aboard: on") : TEXT("aboard: off"));
+		UE_LOG(LogHrotDpsWorld, Display, TEXT("aboard: person %d -> vehicle %d at (%.2f, %.2f, %.2f)"), D.EntityId, D.AboardVehicleId, D.AboardLocal.X, D.AboardLocal.Y, D.AboardLocal.Z);
+	}
+	E.AboardVehicleId = D.AboardVehicleId; E.AboardLocal = FVector3d(D.AboardLocal.X, D.AboardLocal.Y, D.AboardLocal.Z); E.AboardYaw = D.AboardYaw;
 	E.bHasPerson = true;
 }
 
@@ -2333,13 +2347,14 @@ void UHrotDpsWorld::OnBuildingPanels(const FHrotDpsSample& S)
 	// U-37 (gateway DD-044, HROT CE-3708): keyed by Key (a chunk `<key>#k` is its own sample, self-contained); a disposed key carries only the key
 	const SimNetGateway_Protocol_DdsPlayer_BuildingPanels& D = *static_cast<const SimNetGateway_Protocol_DdsPlayer_BuildingPanels*>(S.Data);
 	const FString Key = UTF8_TO_TCHAR(D.Key);
-	if (!(S.bValid && S.bAlive)) { if (BuildingPanels.Remove(Key)) PartsChangedAt = RealNow(); return; }
+	const bool bFrame = Key.Contains(TEXT("/frame/"));   // U-49: a vehicle's layout - drawn under the vehicle (TickLayouts), never in the world
+	if (!(S.bValid && S.bAlive)) { if (BuildingPanels.Remove(Key)) { if (bFrame) ++LayoutVersion; else PartsChangedAt = RealNow(); } return; }
 	FBuildingIn B; B.Label = UTF8_TO_TCHAR(D.Label);
 	for (uint32 I = 0; I < D.Panels._length; ++I)
 	{
 		const auto& Q = D.Panels._buffer[I];
 		FPanelIn P; P.A = FVector2d(Q.AX, Q.AY); P.B = FVector2d(Q.BX, Q.BY); P.Base = Q.Base; P.Top = Q.Top; P.Thickness = Q.Thickness;
-		P.Material = UTF8_TO_TCHAR(Q.Material); P.OpeningsFirst = Q.OpeningsFirst; P.OpeningsCount = Q.OpeningsCount;
+		P.Material = UTF8_TO_TCHAR(Q.Material); P.OpeningsFirst = Q.OpeningsFirst; P.OpeningsCount = Q.OpeningsCount; P.bMerged = Q.Merged;
 		B.Panels.Add(MoveTemp(P));
 	}
 	for (uint32 I = 0; I < D.Openings._length; ++I)
@@ -2351,7 +2366,7 @@ void UHrotDpsWorld::OnBuildingPanels(const FHrotDpsSample& S)
 	for (uint32 I = 0; I < D.Walkables._length; ++I)
 	{
 		const auto& Q = D.Walkables._buffer[I];
-		FWalkIn Wk; Wk.Kind = uint8(Q.Kind); Wk.VerticesFirst = Q.VerticesFirst; Wk.VerticesCount = Q.VerticesCount; Wk.TrianglesFirst = Q.TrianglesFirst; Wk.TrianglesCount = Q.TrianglesCount;
+		FWalkIn Wk; Wk.Kind = uint8(Q.Kind); Wk.VerticesFirst = Q.VerticesFirst; Wk.VerticesCount = Q.VerticesCount; Wk.TrianglesFirst = Q.TrianglesFirst; Wk.TrianglesCount = Q.TrianglesCount; Wk.bMerged = Q.Merged;
 		B.Walkables.Add(Wk);
 	}
 	for (uint32 I = 0; I < D.Vertices._length; ++I) B.Vertices.Add(FVector3d(D.Vertices._buffer[I].X, D.Vertices._buffer[I].Y, D.Vertices._buffer[I].Z));
@@ -2362,8 +2377,87 @@ void UHrotDpsWorld::OnBuildingPanels(const FHrotDpsSample& S)
 		B.Ladders.Add({ FVector3d(Q.Foot.X, Q.Foot.Y, Q.Foot.Z), double(Q.TopZ), double(Q.FacingX), double(Q.FacingY) });
 	}
 	BuildingPanels.Add(Key, MoveTemp(B));
+	if (bFrame) { ++LayoutVersion; Count(TEXT("vehicle layout panels")); UE_LOG(LogHrotDpsWorld, Display, TEXT("vehicle layout %s"), *Key); return; }
 	PartsChangedAt = RealNow();
 	Count(TEXT("building panels"));
+}
+
+void UHrotDpsWorld::TickLayouts()
+{
+	// U-49 (DD-046): a vehicle's layout UNDER its actor - the pieces its model does NOT draw (Merged false): floors, stairs, decks as up faces,
+	// walls as both faces (no openings cut: no unmerged wall with openings is known - the bus and the LCM are all merged, the C-130 has none).
+	// Coordinates are the vehicle's HROT frame (x forward, y left, z up from its origin); the actor carries its model's offsets (MeshYaw, MeshZ,
+	// the CG drop), so the mesh sits at their inverse in the actor
+	for (TPair<int32, FEnt>& It : Ents)
+	{
+		FEnt& E = It.Value;
+		if (E.Layout.IsEmpty() || E.LayoutBuilt == LayoutVersion) continue;
+		AActor* A = E.Actor.Get();
+		if (!A) continue;
+		TArray<const FBuildingIn*> Chunks;
+		for (const TPair<FString, FBuildingIn>& B : BuildingPanels)
+			if (B.Key == E.Layout || B.Key.StartsWith(E.Layout + TEXT("#"))) Chunks.Add(&B.Value);
+		if (Chunks.IsEmpty()) continue;   // not arrived yet
+		E.LayoutBuilt = LayoutVersion;
+		TArray<FVector> V; TArray<int32> T; TArray<FVector> N; TArray<FVector2D> UV;
+		auto Add = [&](const FVector3d& Q, const FVector& Nrm) { const FVector X = HrotDpsMotion::ToUnreal(Q); V.Add(X); N.Add(Nrm); UV.Add(FVector2D(X.X / 100.0, X.Y / 100.0)); return V.Num() - 1; };
+		int32 Floors = 0, Walls = 0, Skipped = 0;
+		for (const FBuildingIn* Bd : Chunks)
+		{
+			for (const FWalkIn& Wk : Bd->Walkables)
+			{
+				if (Wk.bMerged) { ++Skipped; continue; }
+				for (int32 K = 0; K + 2 < Wk.TrianglesCount; K += 3)
+				{
+					const int32 Ti = Wk.TrianglesFirst + K;
+					if (!Bd->Triangles.IsValidIndex(Ti + 2)) break;
+					FVector3d P[3];
+					bool bOk = true;
+					for (int32 J = 0; J < 3; ++J) { const int32 Vi = Wk.VerticesFirst + Bd->Triangles[Ti + J]; if (!Bd->Vertices.IsValidIndex(Vi)) { bOk = false; break; } P[J] = Bd->Vertices[Vi]; }
+					if (!bOk) continue;
+					const double Cz = (P[1].X - P[0].X) * (P[2].Y - P[0].Y) - (P[1].Y - P[0].Y) * (P[2].X - P[0].X);
+					if (Cz < 0) Swap(P[1], P[2]);   // counter-clockwise in HROT = clockwise after the y mirror = Unreal's front face, up (as Tri1)
+					const int32 B0 = Add(P[0], FVector::UpVector); Add(P[1], FVector::UpVector); Add(P[2], FVector::UpVector);
+					T.Append({ B0, B0 + 1, B0 + 2 });
+				}
+				++Floors;
+			}
+			for (const FPanelIn& P : Bd->Panels)
+			{
+				if (P.bMerged) { ++Skipped; continue; }
+				const FVector3d Q[4] = { {P.A.X, P.A.Y, P.Base}, {P.B.X, P.B.Y, P.Base}, {P.B.X, P.B.Y, P.Top}, {P.A.X, P.A.Y, P.Top} };
+				for (int32 Side = 0; Side < 2; ++Side)
+				{
+					const int32 B0 = V.Num();
+					for (int32 J = 0; J < 4; ++J) Add(Q[Side ? 3 - J : J], FVector::UpVector);
+					T.Append({ B0, B0 + 1, B0 + 2, B0, B0 + 2, B0 + 3 });
+				}
+				++Walls;
+			}
+		}
+		UProceduralMeshComponent* M = E.LayoutMesh.Get();
+		if (!M)
+		{
+			M = NewObject<UProceduralMeshComponent>(A, TEXT("Layout"));
+			M->SetupAttachment(A->GetRootComponent());
+			M->SetCollisionEnabled(ECollisionEnabled::NoCollision);   // HROT walks the men on it; our traces must still find the ground
+			M->RegisterComponent();
+			if (UMaterialInterface* Base = HrotLoadRooted<UMaterialInterface>(TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial")))
+			{
+				UMaterialInstanceDynamic* Mi = UMaterialInstanceDynamic::Create(Base, M);
+				Mi->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.13f, 0.14f, 0.13f));   // a hold's dark grey floor plates
+				M->SetMaterial(0, Mi);
+			}
+			E.LayoutMesh = M;
+		}
+		M->ClearAllMeshSections();
+		if (T.Num()) { M->CreateMeshSection(0, V, T, N, UV, TArray<FColor>(), TArray<FProcMeshTangent>(), false); M->UpdateBounds(); }
+		const float* Drop = RestDropCm.Find(E.TypeId);
+		M->SetRelativeTransform(FTransform(FRotator(0, -E.MeshYaw, 0), FVector(0, 0, -(E.MeshZ + (Drop ? *Drop : 0.f)))));
+		Count(TEXT("vehicle layout drawn"));
+		UE_LOG(LogHrotDpsWorld, Display, TEXT("vehicle %d (%s): layout %s drawn - %d floors / stairs, %d walls, %d merged pieces skipped (the model draws them)"),
+			It.Key, *E.Name, *E.Layout, Floors, Walls, Skipped);
+	}
 }
 
 void UHrotDpsWorld::TickParts(double)
@@ -2405,7 +2499,7 @@ void UHrotDpsWorld::TickParts(double)
 	if (TerrainParts.IsEmpty() && BuildingPanels.IsEmpty()) return;
 	// U-37: the labels HROT sends as walls (DPS_BuildingPanels) - never their solid block, their bunker dress or a buried volume's plank shell
 	TSet<FString> Paneled;
-	for (const TPair<FString, FBuildingIn>& It : BuildingPanels) Paneled.Add(It.Value.Label);
+	for (const TPair<FString, FBuildingIn>& It : BuildingPanels) if (!It.Value.Label.StartsWith(TEXT("frame/"))) Paneled.Add(It.Value.Label);
 	struct FSec { TArray<FVector> V; TArray<int32> T; TArray<FVector> N; TArray<FVector2D> UV; };
 	constexpr int32 NSec = 11;
 	FSec Sec[NSec];   // 0 floor, 1 roof (the ground's look), 2 net, 3 other, 4 camouflage net, 5 a bunker's plank walls (U-34); U-37 walls: 6 brick, 7 plaster (concrete), 8 old plaster (any other), 9 glass, 10 window frame
@@ -2640,6 +2734,7 @@ void UHrotDpsWorld::TickParts(double)
 	for (const TPair<FString, FBuildingIn>& It : BuildingPanels)
 	{
 		const FBuildingIn& Bd = It.Value;
+		if (Bd.Label.StartsWith(TEXT("frame/"))) continue;   // U-49: a vehicle's layout is drawn under the vehicle (TickLayouts)
 		for (const FLadderIn& Ld : Bd.Ladders)   // U-41 (DD-045): rails and rungs against the wall, the metal frame look (one ladder shape, HrotLadder.h)
 		{
 			double Half = 0.15;   // the wall it stands on: the panel whose line passes through its foot (else a 0.3 m wall)
@@ -3270,6 +3365,16 @@ void UHrotDpsWorld::Place(FEnt& E, double Real)
 	{
 		FHrotDpsPose Drawn = Pose;
 		Drawn.Q = HrotDpsMotion::WithBank(Pose.Q, E.Bank);
+		// U-49 (DD-046 ④): a man standing aboard rides on the vehicle's OWN drawn pose x his Local - one smoothing, he does not slide on a bobbing
+		// deck. The vehicle's pose is computed here (not read from its actor: that carries its model's offsets); until it is known, EntityState.
+		if (E.AboardVehicleId != 0)
+			if (const FEnt* V = Ents.Find(E.AboardVehicleId); V && V->Actor.IsValid())
+			{
+				FHrotDpsPose VP = PoseAt(*V, Real);
+				VP.Q = HrotDpsMotion::WithBank(VP.Q, V->Bank);
+				Drawn.P = VP.P + VP.Q.RotateVector(E.AboardLocal);
+				Drawn.Q = VP.Q * FQuat4d(FVector3d::UnitZ(), double(E.AboardYaw));
+			}
 		FTransform T = HrotDpsMotion::ToUnreal(Drawn, OriginCm);
 		if (E.SwimPitch != 0.f)   // U-43: tilted head-up about his own right axis (a world rotation that lifts his heading by SwimPitch)
 		{
@@ -3345,6 +3450,7 @@ void UHrotDpsWorld::Tick(float)
 	if (BuildingDamage || !ShownTerrain.IsEmpty()) { CSV_SCOPED_TIMING_STAT(HrotDps, Buildings); Buildings()->Tick(GetWorld(), ShownTerrain, SimNow()); }   // U-20; DD-041 draws the doors at once
 	if (GroundChange) { CSV_SCOPED_TIMING_STAT(HrotDps, Ground); GroundChange->Tick(GetWorld(), OriginCm); }   // U-21
 	if (PartsChangedAt >= 0.0 && R - PartsChangedAt > 0.5) TickParts(R);   // U-30 live: once the parts stop arriving
+	TickLayouts();   // U-49
 	if (FelledTrees) { CSV_SCOPED_TIMING_STAT(HrotDps, Trees); FelledTrees->Tick(GetWorld(), OriginCm, SimNow(), [this](const FVector& U) { return GroundChangeCmAt(U); }); }   // CE-11110
 	if (Weather.Num() && R >= NextWeatherAt) { NextWeatherAt = R + 1.0; ApplyWeather(); }   // U-19d: the camera moves between regions
 	{   // U-19c: a burst whose rounds stopped is faded out (after the same delay as its start)

@@ -478,6 +478,10 @@ namespace Hrot.Editor.Director
                     return Lasted(c, -1, BetweenHolds(c)) ? _rel : null;
                 case "cover":
                     return CoverHolds(c) ? _rel : null;      // per unit (CE-2455 for)
+                case "exists":
+                    return ExistsHolds(c) ? _rel : null;     // ⭐ CE-13113 — how many live entities the name matches
+                case "land":
+                    return LandHolds(c) ? _rel : null;       // ⭐ CE-13113 — per unit
                 case "heading":
                     return HeadingHolds(c) ? _rel : null;    // ⭐ CE-4774 — per unit
                 case "grade":
@@ -743,6 +747,41 @@ namespace Hrot.Editor.Director
                 // ⭐ CE-8316 — "upright": a man lying prone uses the ground (never "standing in the open")
                 if (c.Upright && Components(id)?["StanceStatus"]?["CurrentStance"]?.ToString() == "Prone") near = true;
                 if (Lasted(c, id, near != wantOpen)) held++;   // ⭐ CE-2455 — "for": this man, that long
+            }
+            return Quantified(c.Quantifier, units, held);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13113</c> (📄 docs/designs/naval/DESIGN_Water_And_Boats.md §10.6a rows 1 / 7) — <c>exists</c>: the LIVE entities <see cref="AnchorSpec.Who"/> names
+        /// (a unit with no health — a boat, a squad — counts while it exists); <see cref="CheckCue.Quantifier"/> counts them (<c>any</c> · <c>atLeast:n</c>); under
+        /// <c>never</c> it says "gone" (📌 "both landing craft are gone": <c>"never": {"on": "exists", "who": "*W1 LCM"}, "after": …</c>). Both tiers.
+        /// </summary>
+        private bool ExistsHolds(CheckCue c)
+        {
+            if (c.Spec.Who is not { } who) return false;
+            int n = 0;
+            foreach (var id in UnitsNamed(who))
+                if (HealthOf(id) is not { } hp || hp > 0f) n++;
+            return Quantified(c.Quantifier, n, n);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13113</c> (§10.6a row 5) — <c>land</c>: for the LIVE units <see cref="AnchorSpec.Who"/> names, <c>dry</c> holds for a unit whose position is NOT in the
+        /// terrain's water (<c>BridgeLaying.InWater</c>, the one water rule), <c>water</c> for one that is; counted by the quantifier. ⚠ The editor tier only (the
+        /// terrain): false on the cluster tier.
+        /// </summary>
+        private bool LandHolds(CheckCue c)
+        {
+            if (c.Spec.Who is not { } who || _w.World is not { } world || !world.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>()
+                || world.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() is not { } terrain) return false;
+            bool wantWater = c.Spec.Is?.ToString() == "water";
+            int units = 0, held = 0;
+            foreach (var id in UnitsNamed(who))
+            {
+                if (HealthOf(id) is not > 0f || PositionOf(id) is not { } at) continue;
+                units++;
+                bool wet = Fdp.Toolkit.Terrain.BridgeLaying.InWater(terrain, new System.Numerics.Vector2(at.X, at.Y));
+                if (Lasted(c, id, wet == wantWater)) held++;
             }
             return Quantified(c.Quantifier, units, held);
         }

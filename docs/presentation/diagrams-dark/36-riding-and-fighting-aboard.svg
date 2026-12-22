@@ -1,0 +1,45 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1600' height='900' viewBox='0 0 1600 900' font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title>HROT — riding and fighting aboard</title>
+<defs><marker id='ar' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#8C9AB0'/></marker><marker id='arB' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#5B95F5'/></marker><marker id='arM' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#F0954A'/></marker><marker id='arP' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#B77BD8'/></marker><marker id='arG' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#38C48D'/></marker><filter id='sh' x='-5%' y='-5%' width='110%' height='120%'><feDropShadow dx='0' dy='2' stdDeviation='3' flood-opacity='0'/></filter></defs>
+<rect width='1600' height='900' fill='#000000'/>
+<text x='60' y='72' fill='#E8ECF2' font-size='40' text-anchor='start' font-weight='bold' opacity='1'>Aboard a moving vehicle — a building that moves</text>
+<text x='60' y='110' fill='#A9B3C2' font-size='21' text-anchor='start' font-weight='normal' opacity='1'>A bus, a boat&#x27;s deck, a landing craft, a transport aircraft: one concept — a building attached to a vehicle, carried with it</text>
+<rect x='60' y='140' width='700' height='400' rx='14' fill='#141A22' stroke='#8C9AB0' stroke-width='2' filter='url(#sh)'/>
+<text x='90' y='185' fill='#8C9AB0' font-size='22' text-anchor='start' font-weight='bold' opacity='1'>ONE CONCEPT</text>
+<rect x='110' y='240' width='600' height='170' rx='40' fill='#12161D' stroke='#F0954A' stroke-width='2' filter='url(#sh)'/>
+<text x='410' y='228' fill='#F0954A' font-size='16' text-anchor='middle' font-weight='bold' opacity='1'>the vehicle moves it</text>
+<rect x='200' y='270' width='70' height='50' rx='6' fill='#0E1C33' stroke='#5B95F5' stroke-width='2'/>
+<rect x='330' y='270' width='70' height='50' rx='6' fill='#0E1C33' stroke='#5B95F5' stroke-width='2'/>
+<rect x='460' y='270' width='70' height='50' rx='6' fill='#0E1C33' stroke='#5B95F5' stroke-width='2'/>
+<rect x='590' y='270' width='70' height='50' rx='6' fill='#0E1C33' stroke='#5B95F5' stroke-width='2'/>
+<text x='410' y='350' fill='#E8ECF2' font-size='16' text-anchor='middle' font-weight='normal' opacity='1'>floors · walls · windows · doors — the building inside</text>
+<text x='410' y='380' fill='#A9B3C2' font-size='15' text-anchor='middle' font-weight='normal' opacity='1'>its outside drawn by the vehicle&#x27;s own model</text>
+<circle cx='240' cy='302' r='9' fill='#38C48D'/>
+<circle cx='360' cy='300' r='9' fill='#38C48D'/>
+<circle cx='500' cy='304' r='9' fill='#38C48D'/>
+<circle cx='95' cy='444' r='4' fill='#8C9AB0'/>
+<text x='110' y='450' fill='#E8ECF2' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>people walk on it on its own navmesh, and are carried</text>
+<circle cx='95' cy='472' r='4' fill='#8C9AB0'/>
+<text x='110' y='478' fill='#E8ECF2' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>sight and fire pass its windows and doors, stop at its walls</text>
+<circle cx='95' cy='500' r='4' fill='#8C9AB0'/>
+<text x='110' y='506' fill='#E8ECF2' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>a hit through the hull is a hit on the vehicle</text>
+<rect x='800' y='140' width='740' height='400' rx='14' fill='#0B2218' stroke='#38C48D' stroke-width='2' filter='url(#sh)'/>
+<text x='824' y='180' fill='#38C48D' font-size='21' text-anchor='start' font-weight='bold' opacity='1'>WHAT IT GIVES</text>
+<text x='824' y='220' fill='#E8ECF2' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>✅ a landing craft: troops stand in the well, ride, fight</text>
+<text x='824' y='260' fill='#E8ECF2' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>✅ a patrol boat&#x27;s deck: men walk it while it turns</text>
+<text x='824' y='300' fill='#E8ECF2' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>✅ a transport aircraft&#x27;s hold and upper deck</text>
+<text x='824' y='340' fill='#E8ECF2' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>✅ a vehicle&#x27;s doors, breaches and inner walls hit-tested</text>
+<text x='824' y='380' fill='#E8ECF2' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>✅ a bus carries its saloon — 12 seats, the rest stand</text>
+<text x='824' y='420' fill='#E8ECF2' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>🚧 a bus firefight on the move: in, ride, fire out, hit</text>
+<text x='824' y='460' fill='#E8ECF2' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>🚧 a boat duel — two gunboats, two guns each</text>
+<text x='824' y='500' fill='#E8ECF2' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>📋 lifts and a tunnel train — the same concept</text>
+<rect x='60' y='565' width='1480' height='120' rx='14' fill='#0E1C33' stroke='#5B95F5' stroke-width='2'/>
+<circle cx='95' cy='604' r='4' fill='#5B95F5'/>
+<text x='110' y='610' fill='#E8ECF2' font-size='18' text-anchor='start' font-weight='normal' opacity='1'>one implementation for every moving building — no bus class, ship class or aircraft class: a template and a vehicle</text>
+<circle cx='95' cy='642' r='4' fill='#5B95F5'/>
+<text x='110' y='648' fill='#E8ECF2' font-size='18' text-anchor='start' font-weight='normal' opacity='1'>frames nest: a jeep in an aircraft, a man in the jeep — carried in order, deterministic at any thread count</text>
+<rect x='60' y='710' width='1480' height='75' rx='14' fill='#0B2218' stroke='#38C48D' stroke-width='2'/>
+<text x='90' y='755' fill='#E8ECF2' font-size='16' text-anchor='start' font-weight='bold' opacity='1'>Proven by: nv-deck-ride · nv-well-firefight · gb-deck-walk · the frame rails (sight, fire, doors, breaches, the carry)</text>
+<line x1='60' y1='838' x2='1540' y2='838' stroke='#2C3442'/>
+<text x='60' y='872' fill='#7F8A9C' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>DESIGN_Buried_Buildings_And_Moving_Rooms §7 · DESIGN_Vehicles_With_Decks · DESIGN_Fighting_Aboard · ✅ built (scenario or rails) · 🚧 in development · 📋 designed</text>
+</svg>

@@ -7,6 +7,7 @@ stale-below: nothing
 known-rot: NV-12 (boats carried aboard and lowered) and §7's "Ship to shore" paragraph are SUPERSEDED by §10 NV-15 (user 2026-12-22): boats are created beside the ship; the lowering is a later realism step
 known-conflict: NV-11, §7's sequence and R-4426 say "a door + a ramp link" — ⭐ SUPERSEDED by DESIGN_Vehicles_With_Decks.md D-1 (approved 2026-12-21): the ramp is the vehicle's OPENING with a shape (a baked link cannot reach a moving frame); NV-2's ship-side ladder likewise becomes a crossing toward a moving target (its §7.2); the text below is amended when CE-3746 / CE-3749 land
 related-designs:
+  - ../../DESIGN_Terrain_OSM_Bridges.md — §9 OWNS bridge PIERS; its P-5 drops the boats' layer cells under any solid standing in the water
   - DESIGN_Fighting_Aboard.md — the Swift's walkable deck, manning its two guns, the boat-versus-boat duel
   - DESIGN_Small_Boat_Raids.md — OWNS the RAID scale of §10 (a small ship, RHIBs with one squad each, the gunboat's fire support, boat PATHS on the Naval layer) — the first build of §10
   - DESIGN_Vehicles_With_Decks.md — OWNS how a boat carries men / a jeep on a DECK and its ramp as a shaped opening (CE-13097 W5 detail; measured seams, leans D-1…D-5)
@@ -680,8 +681,8 @@ that node bakes. The dotted edge is the one that never fires for a boat.*
 | **NB-8** | **the test ground** | ⭐ `coast` gains a LAGOON joined to the river's deep reach by a 2.5 m channel (sea → river → lake; an ISLAND in it) and a TARN on the hill (joined to nothing); the real case is Štěchovice's Vltava → reservoir (bodies 10/12/13 → 0/1 touch, measured) | a hole in the sea for an island — the input set's water areas have no holes (`AreaFeature` is one ring) |
 
 **Scenarios (CE-13126, `scenarios/demos/naval/nav-*`, rows in the checks grammar):** `nav-sea-to-lake` (coast: a speedboat from the sea, up the river,
-through the channel into the lagoon — F `near` the lagoon point · R never aground · R never on land) · `nav-sea-to-lake-stechovice` (the Vltava → the
-reservoir) · `nav-river-bends` (a Swift up the river's deep reach — F arrives · R never aground · R never beyond the banks) · `nav-around-island` (lagoon,
+through the channel into the lagoon — F `near` the lagoon point · R never aground · R never on land) · `nav-river-to-reservoir` (the Vltava → the
+reservoir, on `vltava-reach` — a light cut of Štěchovice) · `nav-river-bends` (a Swift up the river's deep reach — F arrives · R never aground · R never beyond the banks) · `nav-around-island` (lagoon,
 west of the island to east of it — F arrives · R never inside the island) · `nav-unreachable` (lagoon → the tarn — F `NavigationStatus.Result` =
 FailedUnreachable · R it never moves 20 m) · `nav-ship-too-deep` (the LCM reaches the lagoon; ⏳ a ship refused at the channel waits for CE-13116 — no deep hull
 exists, and a draught is TKB data a scenario cannot raise) · `nav-beach` (an LCM 300 m out runs onto the beach — F Beached (`Unloading`) · R its bow
@@ -703,6 +704,8 @@ never more than 3 m up the beach · then a pull-back afloat).
 | NB-7 `BeachReachM` 60 m | ⭐ **150 m** | the 1 : 40 beach: the small craft's layer ends ~65 m out — a run-in of 100 m is normal for a landing craft |
 | NB-7 refloat "until on the layer" | ⭐ **astern 1.5 hull lengths with the bow afloat** (`AirFollower.HoldLeft` counts the metres) | 📐 backed off only until afloat, the LCM set off still facing the shore and its bow met it again |
 | NB-2 `AirPath` + `AirFollower` | ✅ — `AirPath.Goal` (the order's point: a re-sent move keeps the path), `AirStage.Beached` / `Refloating` appended; `AirRoute.Compile` takes an optional navmesh + layer (corners shifted out where the water has room; flyers unchanged) | — |
+
+| — | ⭐ **the real-terrain scenario on a LIGHT cut**: `vltava-reach` (1.53 × 1.53 km of Štěchovice's heights and OSM water, no buildings or roads — `TerrainCrop`, `hrot-terrain-synth --crop`) | 🔒 user: *"stechovice is one the heaviest showcase terrain. for feature tests i suggest using much lighter ones"* — 📐 on the whole Štěchovice the same route ran 2 192 s |
 
 **Known limits** *(filed in the report, not built)*: ① one flat level per water body — a river split into reaches steps; where a reach's polygon reaches up its valley past its level the seam is DRY (📐 Štěchovice x ≈ 2650: the upper Vltava is cut off) — a sloped river surface is a model change (bed, swimming, the IG); ② no ship type yet (CE-13116) — the Ship layer is baked and railed, no hull plans on it; ③ a boat's path is not compiled on a paused frame for the map (the air domain's `AirRouteCompileSystem` does) — it appears when time runs; ④ `coast`'s `preview.jpg` predates the lagoon.
 
@@ -954,3 +957,64 @@ anywhere, the new plays run inside the existing play runner.
 | R-6 (D) | realism left out: pre-landing fires and smoke, escorts (the Swift / CB90 exist), evasive run-in, an abort for a damaged craft, a launch rate (N boats at once), a damaged boat returning repaired | ⭐ later — each a separate row; the first slice keeps a launch rate (one boat per 20 s, spaced) and a damaged boat stays out of the stock |
 | R-7 (D) | the company HQ is body-less and sits at its units' centroid — at sea while aboard | ⭐ accept: the centroid counts only landed units; a physical company HQ (a commander man) is later |
 | ⚠ | not verified by the reviewer: that a runtime-created boat's motion is owned by the SimHost; that `NavalMotionModel` publishes `NavigationStatus` | one rail each before CE-13111 |
+
+### 10.10 CE-13110 — the STOWED squad: the readers *(behaviors `2026-12-22`; build-state: BUILT (marker + readers) — removal on request with CE-13111)*
+
+📐 **INVENTORY** (`2026-12-22`): `search_graph` `.*(Stowed|CombatEffective|UnitCentroid|CompositeMembers).*` Class → 2 (`CombatEffective`, `UnitCentroidSystem`);
+`CompositeMembers` found by text (`Hrot.Core/MapDefinitions/Tkb/CompositeMembers.cs`); `grep CombatEffective.IsInTheFight` → **52 callers**. ⚠ Coverage could not be
+checked (CLI). ⭐ A squad with NO men already reads **not in the fight** (`CombatEffective.cs:58-60`: an emptied roster) — right for every caller that asks *"may it
+fight / be ordered?"*. ⛔ Wrong only for the readers that take *"not in the fight"* to mean **DESTROYED** — those are A4's three:
+
+| reader | today, for a squad with no men | stowed ⇒ |
+|---|---|---|
+| `UnitStrength.ColourOf` (`UnitStrength.cs:38`) | **Black** | ⭐ **Green** — its men exist only on paper: the squad is at its authorised strength |
+| `CommanderFeedSystem` (`:557`, `:581`, `:671`) | reports *"out of the fight"* (`combat-ineffective`), drops it from the force | ⭐ silent; kept in the force |
+| `UnitCentroidSystem` (`:73`) | skipped by the parent (not in the fight); its own centroid kept (no live man) | ⭐ unchanged for the parent; ⭐ its own position follows its SHIP (so a map symbol sits on the ship) |
+
+```mermaid
+classDiagram
+  class StowedAboard { <<NEW unmanaged, recorded, scenario-authored>> EntityLink Ship }
+  class CombatEffective { <<existing, FDP Squad>> IsInTheFight() unchanged · +IsStowed(view, unit) }
+  class UnitStrength { <<existing>> ColourOf(): stowed => Green }
+  class CommanderFeedSystem { <<existing, CGF>> out-of-the-fight event: skips a stowed squad }
+  class UnitCentroidSystem { <<existing>> a stowed squad's own position = its ship's }
+  class ShipToShore { <<CE-13111>> a wave's request: removes StowedAboard, asks CE-13108 for the boat + its men }
+  CombatEffective ..> StowedAboard : reads
+  UnitStrength ..> CombatEffective : IsStowed
+  CommanderFeedSystem ..> CombatEffective : IsStowed
+  UnitCentroidSystem ..> StowedAboard : the ship
+  ShipToShore --> StowedAboard : removes it as the men are requested - A6
+```
+*What the picture shows that the prose hid: ONE question (`IsStowed`) and three readers — not a fourth meaning of "in the fight". `IsInTheFight` stays as it is,
+so the 49 callers that ask "may it fight?" need no change.*
+
+| ⭐ rule | why |
+|---|---|
+| `StowedAboard` crosses the wire by the `PlaceRequest` recipe (descriptor · translators · pack · descriptor map · ownership bit — the Brain group) | the commander's feed and the strength colour are read on other nodes than the squad's brain |
+| removed in the SAME step that requests the men (A6) | a save between them would hold neither twice |
+| ⛔ no men, no `UnitRoster` members, authored | the composition is the squad's TKB composition (A7) — never stored twice |
+
+**AS BUILT** *(`2026-12-22`)*
+
+| piece | where |
+|---|---|
+| `StowedAboard { EntityLink Ship }`, component **97** (max + 1 = 500 is the test-only range), recorded + scenario-saved | `Fdp.Toolkits/Squad/Components/StowedAboard.cs`; registered in `HrotSharedComponentRegistry` |
+| wire: `dtStowedAboard` **278**, `EntityStowedAboard { EntityId, ShipNetworkId }`, Brain group; the translator pair reuses the drone-state base (the `DroneHqLink` shape) | `EntityStowedAboardTranslators.cs`, `SharedTranslatorPack` |
+| `CombatEffective.IsStowed` (`IsInTheFight` unchanged) | `CombatEffective.cs` |
+| Green | `UnitStrength.ColourOf`, and `StaffComposerSystem.StrengthOf` (its no-roster guard returned *unknown* before reaching `ColourOf`) |
+| the commander's feed: no *out of the fight* event, `inFight` on the board, order kept in force | `CommanderFeedSystem` |
+| a stowed squad stands at its ship, placed BEFORE the roster pass so a platoon over it reads this frame's position | `UnitCentroidSystem` |
+
+⚠ **SUPERSEDED premise** (the table and prose above): an authored squad with no men has **no `UnitRoster` at all** (one is added when the first man joins), so
+today it reads **in the fight** (`CombatEffective.cs`, *composition unknown*), colour *unknown*; *"not in the fight"* holds only for an EMPTIED roster.
+`IsStowed` covers both. The parent platoon therefore does **not** skip a roster-less stowed squad: it counts it (its centroid follows the ship; its strength
+counts it as one man).
+
+⚠ **Open for CE-13111**
+
+| gap | |
+|---|---|
+| removing `StowedAboard` does **not** replicate — neither `DroneHqLink` nor `AirWatch` carries a removal. The in-repo pattern that does is `EntityAboard`'s `Active = 0` sample | a remote node would keep the squad Green / on the ship |
+| between the removal and the men arriving, a squad with an emptied roster reads *out of the fight*, and the feed's event latches (`SeatRuntime.OutOfFight`) | remove the mark when the men are there, or not before |
+| a platoon whose squads all have EMPTIED rosters and are stowed is not itself marked: it sums 0 authorized → Black / out of the fight | mark the platoon, or make `IsStowed` answer for it |
+| the save-mid-run-and-reload rail (A6) needs the removal — only the authored mark's scenario round trip is railed now | |

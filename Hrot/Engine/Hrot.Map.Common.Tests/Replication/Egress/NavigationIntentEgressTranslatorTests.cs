@@ -76,6 +76,27 @@ public sealed class NavigationIntentEgressTranslatorTests
     // ── Tests ─────────────────────────────────────────────────────────────────
 
     /// <summary>
+    /// ⭐ CE-13136 / CE-13137 — a landing order crosses with its runway end, and a runway NAMED (or changed) on the same order crosses too, once.
+    /// 🔴 Red-proof: leave RunwayEnd out of the last-sent fingerprint ⇒ the second publish never comes ⇒ red.
+    /// </summary>
+    [Fact]
+    public void ARunwayEnd_Crosses_AlsoWhenItIsNamedLater()
+    {
+        using var world = CreateWorld();
+        var (translator, writer) = CreateTranslator();
+        var entity = SpawnAuthoritativeEntity(world, netId: 43);
+        var order = new EcsNavigationIntent { IntentId = 1, Mode = EcsNavMode.Land, FinalDestination = new Vector3(2487f, 1032f, 100f) };
+        world.Tick(); world.SetComponent(entity, order); translator.ScanAndPublish(world);
+        world.Tick(); world.SetComponent(entity, order with { RunwayEnd = new Vector3(2400f, 1100f, 100f) }); translator.ScanAndPublish(world);
+        world.Tick(); world.SetComponent(entity, order with { RunwayEnd = new Vector3(2400f, 1100f, 100f) }); translator.ScanAndPublish(world);
+
+        Assert.Equal(2, writer.Publishes.Count);
+        Assert.Equal(ENavigationMode.NAV_LAND, writer.Publishes[1].Mode);
+        var end = Hrot.Map.Common.Replication.Utils.EnuWire.FromWire(writer.Publishes[1].RunwayEnd);
+        Assert.Equal(new Vector3(2400f, 1100f, 100f), (Vector3)end);
+    }
+
+    /// <summary>
     /// A new MoveToExecutor command (IntentId 0 -> 1, Mode = DirectPoint) must
     /// be published exactly once.
     /// </summary>

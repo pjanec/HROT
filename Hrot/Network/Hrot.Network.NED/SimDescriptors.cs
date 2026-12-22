@@ -415,6 +415,18 @@ namespace Hrot.NED.Descriptors
         public byte On;
     }
 
+    // ⭐ CE-13110 (naval §10.10) — the ship a squad's men are still aboard (StowedAboard), the Brain group's, applied on every other node: the DroneHqLink shape. Keyed by the squad's
+    //   network id. Ordinal 278. ⚠ Removal of the component is NOT carried (CE-13111 removes it).
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityStowedAboard
+    {
+        [DdsKey]
+        public int EntityId;
+        public int ShipNetworkId;   // the ship's network id, 0 = none
+    }
+
     // ⭐ CE-4622 K-2 — a hull's ram order (RamOrder), the Brain group's, applied on every other node (the node that moves the hull reads it): the MineClearing shape.
     [DdsTopic]
     [DdsIdlFile("hrot-sim-desc")]
@@ -1921,6 +1933,7 @@ namespace Hrot.NED.Descriptors
         NAV_TRAFFIC         = 7,   // ⭐ AQ93 R-4023 — SUMO drives the body (a shadow car); the owner follows it
         NAV_AIR_COMBAT      = 8,   // ⭐ CE-10000 (AC-2, RV-6) — a fighter flies its brain's AirCombatSteer (the motion node's Fight)
         NAV_INDOOR          = 9,   // ⭐ CE-13076 (Drone_War §13, DW-16) — a flyer goes indoors, room to room through the open ways
+        NAV_LAND            = 10,  // ⭐ CE-13137 (DESIGN_Airfields_And_Runways §16c) — a plane lands on a runway and taxis to a spot (appended)
     }
 
     /// <summary>
@@ -1988,6 +2001,8 @@ namespace Hrot.NED.Descriptors
         /// <summary>⭐⭐ CE-2171 / Air Ops B1 (R-169: APPENDED, reported) — the route ENTITY a FollowRoute follows (network id); the
         /// motion side resolves its own compiled path from it. 0 = none.</summary>
         public int RouteEntityId;
+        /// <summary>⭐ CE-13136 / CE-13137 (DESIGN_Airfields_And_Runways §16c; APPENDED) — the threshold a take-off starts at or a landing crosses, local ENU metres: it names the runway and its end. (0, 0, 0) = none named.</summary>
+        public Vec3d RunwayEnd;
     }
 
     /// <summary>

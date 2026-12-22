@@ -20,6 +20,10 @@ namespace Fdp.Toolkit.Scenario
         MixedSides = 4,
         /// <summary>An objective shown to one side only — a side with no units.</summary>
         ObjectiveSideEmpty = 5,
+        /// <summary>⭐ CE-13144 — a placed runway: a length or an obstacle finding (<see cref="Fdp.Toolkit.Motion.RunwayChecks"/>; <c>Other</c> = which).</summary>
+        Runway = 6,
+        /// <summary>⭐ CE-13144 — a placed runway the terrain did not build (shorter than 300 m, narrower than 10 m).</summary>
+        RunwayNotBuilt = 7,
     }
 
     /// <summary>⭐ <c>CE-4318</c> — one problem: its kind, the entity a click selects, and one number the text names (a network id, a side).</summary>
@@ -42,6 +46,7 @@ namespace Fdp.Toolkit.Scenario
             Rules(world, into);
             Groups(world, into);
             Objectives(world, into);
+            Runways(world, into);
             return into.Count;
         }
 
@@ -56,8 +61,39 @@ namespace Fdp.Toolkit.Scenario
                 ScenarioProblemKind.RosterMemberGone => $"{who}: a member of the group is gone",
                 ScenarioProblemKind.MixedSides => $"{who} is on another side than its group ({(ForceId)p.Other})",
                 ScenarioProblemKind.ObjectiveSideEmpty => $"{who} is shown only to {(ForceId)p.Other}, which has no units",
+                ScenarioProblemKind.Runway => $"{who}: {RunwayText(world, p)}",
+                ScenarioProblemKind.RunwayNotBuilt => $"{who}: not built - a runway is at least 300 m long and 10 m wide",
                 _ => who,
             };
+        }
+
+        // ── ⭐ CE-13144 — the placed runways: RunwayChecks is the owner; here they are only listed ──
+
+        private static void Runways(EntityRepository world, List<ScenarioProblem> into)
+        {
+            if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.TerrainFeature>() || !world.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>()) return;
+            var planes = new List<(string, Fdp.Toolkit.Motion.FlightParams)>();
+            var findings = new List<Fdp.Toolkit.Motion.RunwayFinding>();
+            bool gathered = false;
+            foreach (var e in world.Query().With<Fdp.Toolkit.Terrain.TerrainFeature>().With<SimTransform>().Build())
+            {
+                if (world.GetComponentRO<Fdp.Toolkit.Terrain.TerrainFeature>(e).Kind != Fdp.Toolkit.Terrain.TerrainFeature.Runway) continue;
+                var terrain = world.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>()!;
+                if (Fdp.Toolkit.Motion.RunwayChecks.RunwayOf(world, e) is not { } r) { into.Add(new(ScenarioProblemKind.RunwayNotBuilt, e, 0)); continue; }
+                if (!gathered) { Fdp.Toolkit.Motion.RunwayChecks.PlacedPlanes(world, planes); gathered = true; }
+                Fdp.Toolkit.Motion.RunwayChecks.Check(terrain, r, planes, findings);
+                for (int i = 0; i < findings.Count; i++) into.Add(new(ScenarioProblemKind.Runway, e, i));
+            }
+        }
+
+        private static string RunwayText(EntityRepository world, in ScenarioProblem p)
+        {
+            if (!world.IsAlive(p.Culprit) || Fdp.Toolkit.Motion.RunwayChecks.RunwayOf(world, p.Culprit) is not { } r) return "";
+            var planes = new List<(string, Fdp.Toolkit.Motion.FlightParams)>();
+            var findings = new List<Fdp.Toolkit.Motion.RunwayFinding>();
+            Fdp.Toolkit.Motion.RunwayChecks.PlacedPlanes(world, planes);
+            Fdp.Toolkit.Motion.RunwayChecks.Check(world.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>()!, r, planes, findings);
+            return (uint)p.Other < (uint)findings.Count ? Fdp.Toolkit.Motion.RunwayChecks.Text(r, findings[p.Other]) : "";
         }
 
         private static string NameOf(EntityRepository world, Entity e)

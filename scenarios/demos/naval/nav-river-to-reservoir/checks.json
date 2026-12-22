@@ -1,0 +1,69 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - boats find their way on a REAL terrain (DESIGN_Water_And_Boats §9g, CE-13126). Realism rows strict.",
+ "runFor": 360,
+ "golden": false,
+ "do": [
+  {
+   "name": "into the reservoir",
+   "at": 2,
+   "order": {
+    "who": "Blue Speedboat",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "arrivalRadius": 15,
+     "target": [
+      238,
+      365,
+      0
+     ]
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) the speedboat reaches the reservoir (238, 365) within 20 m",
+   "on": "near",
+   "who": "Blue Speedboat",
+   "point": [
+    238,
+    365
+   ],
+   "within": 20,
+   "before": 355
+  },
+  {
+   "name": "(F2) its move reports Arrived",
+   "on": "field",
+   "who": "Blue Speedboat",
+   "path": "NavigationStatus.Result",
+   "op": "==",
+   "value": "Arrived",
+   "before": 355
+  },
+  {
+   "name": "(R1) it never runs aground on its way",
+   "never": {
+    "on": "field",
+    "who": "Blue Speedboat",
+    "path": "NavigationStatus.Phase",
+    "op": "==",
+    "value": "Aground"
+   }
+  },
+  {
+   "name": "(R2) its move never fails",
+   "never": {
+    "on": "field",
+    "who": "Blue Speedboat",
+    "path": "NavigationStatus.Result",
+    "op": "in",
+    "value": [
+     "FailedBlocked",
+     "FailedUnreachable"
+    ]
+   }
+  }
+ ]
+}

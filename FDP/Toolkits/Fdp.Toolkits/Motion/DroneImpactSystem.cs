@@ -85,12 +85,16 @@ namespace Fdp.Toolkit.Motion
             var flyers = repo.Query().With<FlightState>().With<FlightParams>().With<SimTransform>().WithOwned<SimTransform>().With<SimVelocity>().Build();
             foreach (var d in flyers)
             {
-                if (repo.GetComponentRO<FlightState>(d).Airborne == 0) continue;
+                // ⭐ CE-13135 (DESIGN_Airfields_And_Runways §12a A8, §16c) — a PLANE on the ground still meets bodies while it rolls faster than a taxi (taxiing, it stops for them); the strip and the pads
+                //   under it are no crash site, in any phase — every other ground and obstacle is
+                bool plane = Locomotions.Of(repo, d) == Fdp.Toolkit.Tkb.Domain.LocomotionClass.FixedWing;
+                bool down = repo.GetComponentRO<FlightState>(d).Airborne == 0;
+                if (down && !(plane && repo.GetComponentRO<SimVelocity>(d).Linear.LengthSquared() > RollingMps * RollingMps)) continue;
                 bool alive = !health || !repo.HasComponent<Health>(d) || repo.GetComponentRO<Health>(d).Current > 0f;
                 // ⭐ Air Ops slice 2 — a controlled take-off or landing meets the ground (and whoever waits beside it) on purpose.
                 //   ⭐ CE-2184 (AT3) — only a LIVE one: a helicopter killed on its way down keeps its Landing phase (death ends the move,
                 //   not the reported phase) and would fall through the ground.
-                if (alive && statuses && repo.HasComponent<NavigationStatus>(d) && IsGroundPhase(repo.GetComponentRO<NavigationStatus>(d).Phase)) continue;
+                if (alive && !plane && statuses && repo.HasComponent<NavigationStatus>(d) && IsGroundPhase(repo.GetComponentRO<NavigationStatus>(d).Phase)) continue;
                 var v = repo.GetComponentRO<SimVelocity>(d).Linear;
                 if (v.LengthSquared() < 1e-8f) continue;
                 var p1 = repo.GetComponentRO<SimTransform>(d).Position;
@@ -127,7 +131,7 @@ namespace Fdp.Toolkit.Motion
                 //   comes FIRST along the segment wins — a deck over a parked tank stops the dive even when the same frame's segment also
                 //   enters the hull's band behind it (measured: at a 0.1 s frame the hull won, the deck was flown through).
                 float terrainT = float.MaxValue, groundZ = float.NegativeInfinity;
-                if (world != null)
+                if (world != null && !(alive && plane && (down || Airfields.LowOverField(world, p1))))
                 {
                     groundZ = world.GroundHeightAt(p1.X, p1.Y);
                     if (world.SightBlocked(p0, p1)) terrainT = FirstBlocked(world, p0, p1);
@@ -216,6 +220,9 @@ namespace Fdp.Toolkit.Motion
 
         /// <summary>⭐ SD-S2c — a touch-down's margins over the landing speed, and the horizontal drift it may still have (m/s).</summary>
         public const float GentleShare = 1.25f, GentleHorizontalMps = 3f;
+
+        /// <summary>A plane on the ground faster than this is on its take-off or landing run (m/s): a body it meets wrecks it.</summary>
+        public const float RollingMps = 15f;
 
         public static bool IsGroundPhase(NavigationPhase phase)
             => phase is NavigationPhase.TakingOff or NavigationPhase.Landing or NavigationPhase.Landed

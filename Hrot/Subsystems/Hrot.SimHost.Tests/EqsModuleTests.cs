@@ -478,6 +478,49 @@ namespace Hrot.SimHost.Tests
             Assert.Empty(BufferEntities(other));                            // solved on its own: nothing in area B
         }
 
+        /// <summary>
+        /// ⭐⭐ CE-13134 — two askers whose questions differ ONLY in the context POINT get two answers: the parking spots of two runways. Before, the share key left the point out and the second got the first's answer.
+        /// 🔴 Red-proof: drop <c>Point1</c> from <c>QueryShareKey</c> ⇒ both read the first runway's spots ⇒ red. A parked body takes its own spot's result out, the asker's own body does not.
+        /// </summary>
+        [Fact]
+        public void CE13134_TheContextPoint_IsPartOfTheQuestion_AndABodyTakesItsSpot()
+        {
+            EqsTemplateRegistry.InstallDefault(_world);
+            var one = new Fdp.Toolkit.Terrain.TerrainRunway("one", new(0, 300, 0), new(1000, 300, 0), 45f);
+            var two = new Fdp.Toolkit.Terrain.TerrainRunway("two", new(0, 900, 0), new(1000, 900, 0), 45f);
+            _world.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainWorld>();
+            _world.SetSingletonManaged(new Fdp.Toolkit.Terrain.TerrainWorld { BoundsMin = new(-100), BoundsMax = new(1100), Runways = new[] { one, two } });
+            Entity Body(Vector3 at) { var e = _world.CreateEntity(); _world.AddComponent(e, new SimTransform { Position = at, Rotation = Quaternion.Identity }); return e; }
+            var unit = Body(one.Spot(0, 2)); var other = Body(one.Spot(0, 0));
+            var grid = SpatialHashGrid.Create(300, 300, 5f, 64, Fdp.Core.Collections.Allocator.Persistent);
+            try
+            {
+                grid.Clear();
+                foreach (var e in new[] { unit, other }) { var p = _world.GetComponentRO<SimTransform>(e).Position; grid.Add(e, new Vector2(p.X, p.Y)); }
+                _world.SetSingleton(new SpatialGridData { Grid = grid });
+                Entity Sensor(Vector3 threshold)
+                {
+                    var e = _world.CreateEntity();
+                    _world.AddComponent(e, new EqsSensor { BlueprintId = FindParkingSpots.BlueprintId, Epoch = 1, SearchRadius = 3000f, ContextSlot0 = unit, ContextPoint1 = threshold, ContextPointMask = EqsSensor.Point1Bit });
+                    _world.AddComponent(e, new EqsCognitiveBuffer());
+                    return e;
+                }
+                var first = Sensor(one.A); var second = Sensor(two.A); var twin = Sensor(two.A);
+                var solver = new EqsSolverSystem(); var view = (ISimulationView)_world;
+                solver.Execute(view, 0.1f);
+                ((EntityCommandBuffer)view.GetCommandBuffer()).Playback(_world); _world.Bus.SwapBuffers();
+                new EqsResultUpdateSystem().Execute(view, 0.1f);
+
+                Assert.Equal(1, solver.LastSharedCopies);
+                Assert.Equal(two.Spot(0, 0).Y, _world.GetComponentRO<EqsCognitiveBuffer>(second).GetSpanRO()[0].PositionY, 2);
+                Assert.Equal(two.Spot(0, 0).Y, _world.GetComponentRO<EqsCognitiveBuffer>(twin).GetSpanRO()[0].PositionY, 2);
+                var spots = _world.GetComponentRO<EqsCognitiveBuffer>(first).GetSpanRO();
+                Assert.Equal(new Vector2(one.Spot(0, 1).X, one.Spot(0, 1).Y), new Vector2(spots[0].PositionX, spots[0].PositionY));   // spot 0 is taken
+                Assert.Equal(one.Spot(0, 2).X, spots[1].PositionX, 2);                                                                 // its own body is not in its way
+            }
+            finally { grid.Dispose(); }
+        }
+
         private HashSet<long> BufferEntities(Entity sensor)
         {
             var set = new HashSet<long>();

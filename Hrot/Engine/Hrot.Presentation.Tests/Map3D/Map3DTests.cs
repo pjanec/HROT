@@ -3672,7 +3672,9 @@ public sealed class Map3DTests
         // The size box's bottom is where the tyres touch: the drawing and the landing agree on the ground line.
         float lowestTyre = g.GroundContacts.Min(c => c.Z);
         Assert.InRange(g.BodyCentreZ - g.Height / 2f - lowestTyre, -0.05f, 0.05f);
-        Assert.InRange(BodyGeometry.RestingHeight(g), 1f, 4f);
+        // ⭐ CE-12040 — the C-130H is fitted to unreal-ig's model: its centre of gravity is 4.4 m above the ground parked.
+        if (type == TkbEntityTypes.Cargo_C130) Assert.Equal(4.4f, BodyGeometry.RestingHeight(g), 2);
+        else Assert.InRange(BodyGeometry.RestingHeight(g), 1f, 4f);
 
         // ⭐ The map sizes the kit from the geometry, not the family default.
         var look = EntityBodyLayer3D.Resolve(t);
@@ -4172,6 +4174,25 @@ public sealed class Map3DTests
         Assert.Equal((StanceId.Prone, StanceId.Prone, 1f), blend.Of(man, StanceId.Prone, 22.4, Muscle(StanceId.Prone, false)));   // and held there
         var (from, to, t) = blend.Of(man, StanceId.Crouched, 23.0, Muscle(StanceId.Prone, false));     // ordered up: the body has not started ⇒ a blend from prone
         Assert.Equal((StanceId.Prone, StanceId.Crouched), (from, to)); Assert.True(t < 1f);
+    }
+
+    /// <summary>⭐ CE-6570 — a man climbing (muscle idle Crouched, the order still Standing) is drawn crouched; an ordinary crouch / stand order draws as ordered, also while the muscle is mid-change.
+    /// 🔴 Red-proof: draw the logical stance only ⇒ the climbing man is upright.</summary>
+    [Fact]
+    public void CE6570_AManHeldLowByHisBody_IsDrawnLow()
+    {
+        using var w = new EntityRepository();
+        w.RegisterComponent<Hrot.MuscleCharacter.Animation.Components.StanceIntent>();
+        w.RegisterComponent<Hrot.MuscleCharacter.Animation.Components.StanceStatus>();
+        var e = w.CreateEntity();
+        w.AddComponent(e, new Hrot.MuscleCharacter.Animation.Components.StanceIntent { TargetStance = Fdp.Toolkit.Tkb.Domain.StanceId.Standing });
+        w.AddComponent(e, new Hrot.MuscleCharacter.Animation.Components.StanceStatus { CurrentStance = Fdp.Toolkit.Tkb.Domain.StanceId.Crouched });
+        Assert.Equal(Fdp.Toolkit.Tkb.Domain.StanceId.Crouched, EntityBodyLayer3D.DrawnStanceOf(w, e));
+        w.SetComponent(e, new Hrot.MuscleCharacter.Animation.Components.StanceStatus { CurrentStance = Fdp.Toolkit.Tkb.Domain.StanceId.Crouched, Phase = Hrot.MuscleCharacter.Animation.Components.StanceTransitionPhase.Transitioning });
+        Assert.Equal(Fdp.Toolkit.Tkb.Domain.StanceId.Standing, EntityBodyLayer3D.DrawnStanceOf(w, e));   // standing up: toward the order
+        w.SetComponent(e, new Hrot.MuscleCharacter.Animation.Components.StanceStatus { CurrentStance = Fdp.Toolkit.Tkb.Domain.StanceId.Standing });
+        w.SetComponent(e, new Hrot.MuscleCharacter.Animation.Components.StanceIntent { TargetStance = Fdp.Toolkit.Tkb.Domain.StanceId.Crouched });
+        Assert.Equal(Fdp.Toolkit.Tkb.Domain.StanceId.Crouched, EntityBodyLayer3D.DrawnStanceOf(w, e));
     }
 
     [Fact]

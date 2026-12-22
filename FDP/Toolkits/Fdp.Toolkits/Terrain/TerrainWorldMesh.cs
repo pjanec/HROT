@@ -111,7 +111,7 @@ namespace Fdp.Toolkit.Terrain
             for (int i = 0; i + 2 < w.Triangles.Length; i += 3)
             {
                 AddUp(v, t, b + w.Triangles[i], b + w.Triangles[i + 1], b + w.Triangles[i + 2]);
-                g?.Add(new TerrainTriangleTag(TerrainTriangleKind.Slab, null));
+                g?.Add(new TerrainTriangleTag(TerrainTriangleKind.Slab, w.Material));
             }
         }
 
@@ -378,7 +378,7 @@ namespace Fdp.Toolkit.Terrain
             //   (the ground passing through a room or a tunnel mouth is no ground), the rest kept — a whole-cell drop would open a hole wider than the doorway. The SAME cut mechanism as the solids' and the water's.
             if (excl.CutsCell(x0, y0, x1, y1))
             {
-                var tagC = g == null ? default : new TerrainTriangleTag(TerrainTriangleKind.Ground, excl.GroundMaterialAt(new Vector2((x0 + x1) * 0.5f, (y0 + y1) * 0.5f)));
+                var tagC = g == null ? default : new TerrainTriangleTag(TerrainTriangleKind.Ground, excl.CellMaterial(p00, p10, p11, p01));
                 excl.AddClipped(p00, p10, p11, v, t, g, tagC);
                 excl.AddClipped(p00, p11, p01, v, t, g, tagC);
                 return;
@@ -388,12 +388,15 @@ namespace Fdp.Toolkit.Terrain
             t.Add(b); t.Add(b + 1); t.Add(b + 2);
             t.Add(b); t.Add(b + 2); t.Add(b + 3);
             if (g == null) return;
-            var tag = new TerrainTriangleTag(TerrainTriangleKind.Ground, excl.GroundMaterialAt(new Vector2((x0 + x1) * 0.5f, (y0 + y1) * 0.5f)));
+            var tag = new TerrainTriangleTag(TerrainTriangleKind.Ground, excl.CellMaterial(p00, p10, p11, p01));
             g.Add(tag); g.Add(tag);
         }
 
         /// <summary>The material tag of ground under a forest surface.</summary>
         public const string ForestMaterial = "forest";
+
+        /// <summary>⭐ CE-13133 — the material tag of ground under a <c>paved</c> surface (a runway).</summary>
+        public const string PavedMaterial = "paved";
 
         /// <summary>⭐ CE-11111 (G-39) — the ground-material prefix of dug soil: <c>soil-1</c> … <c>soil-4</c> = a quarter … all of the way from grass to bare soil (the 3-D layer blends the colour by it).</summary>
         public const string SoilMaterialPrefix = "soil-";
@@ -425,7 +428,8 @@ namespace Fdp.Toolkit.Terrain
             private readonly Vector2 _min;
             private readonly int _nx, _ny;
             private readonly List<int>?[] _cut, _forest;
-            private readonly List<(Vector2 Min, Vector2 Max, IReadOnlyList<Vector2> Poly)> _cutPolys = new(), _forestPolys = new();
+            private readonly List<int>?[]? _paved;   // ⭐ CE-13133 — null when the world has no runway: no cost per cell
+            private readonly List<(Vector2 Min, Vector2 Max, IReadOnlyList<Vector2> Poly)> _cutPolys = new(), _forestPolys = new(), _pavedPolys = new();
             private readonly TerrainWater _water;   // ⭐ CE-4695 — the ONE water index (it was a second copy of these bins)
 
             private readonly GroundSoil? _soil;
@@ -455,15 +459,18 @@ namespace Fdp.Toolkit.Terrain
                 {
                     if (s.Type == TerrainSurfaceType.Water) _cutPolys.Add((s.Min, s.Max, s.Polygon));
                     else if (s.Type == TerrainSurfaceType.Forest) _forestPolys.Add((s.Min, s.Max, s.Polygon));
+                    else if (s.Type == TerrainSurfaceType.Paved) _pavedPolys.Add((s.Min, s.Max, s.Polygon));
                 }
                 var lo = world.BoundsMin; var hi = world.BoundsMax;
                 foreach (var (a, b, _) in _cutPolys) { lo = Vector2.Min(lo, a); hi = Vector2.Max(hi, b); }
                 foreach (var (a, b, _) in _forestPolys) { lo = Vector2.Min(lo, a); hi = Vector2.Max(hi, b); }
+                foreach (var (a, b, _) in _pavedPolys) { lo = Vector2.Min(lo, a); hi = Vector2.Max(hi, b); }
                 _min = lo;
                 _nx = Math.Max(1, (int)MathF.Ceiling((hi.X - lo.X) / Bin) + 1);
                 _ny = Math.Max(1, (int)MathF.Ceiling((hi.Y - lo.Y) / Bin) + 1);
                 _cut = File(_cutPolys);
                 _forest = File(_forestPolys);
+                _paved = _pavedPolys.Count > 0 ? File(_pavedPolys) : null;
                 _water = TerrainWater.Of(world);
             }
 
@@ -498,7 +505,21 @@ namespace Fdp.Toolkit.Terrain
             public string? GroundMaterialAt(Vector2 p)
             {
                 if (_soil != null && SoilMaterialOf(_soil.At(p.X, p.Y)) is { } soil) return soil;
+                if (_paved != null && Any(_paved[Row(p.Y) * _nx + Col(p.X)], _pavedPolys, p)) return PavedMaterial;   // ⭐ CE-13133
                 return InForest(p) ? ForestMaterial : null;
+            }
+            /// <summary>
+            /// ⭐ CE-6574 — a ground cell's material: <see cref="GroundMaterialAt"/> at its centre; a STEEP cell (a cut face — a V's side, over 56° across the cell) whose centre is off the dug mask takes the dug soil of its
+            /// most-dug corner, so no cut face of a trench that runs off the grid is left untagged (📐 the trench-move frame: every other wall triangle stayed white).
+            /// </summary>
+            public string? CellMaterial(Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+            {
+                var material = GroundMaterialAt(new Vector2((a.X + c.X) * 0.5f, (a.Y + c.Y) * 0.5f));
+                if (_soil == null || (material != null && material.StartsWith(SoilMaterialPrefix, StringComparison.Ordinal))) return material;
+                float rise = MathF.Max(MathF.Max(a.Z, b.Z), MathF.Max(c.Z, d.Z)) - MathF.Min(MathF.Min(a.Z, b.Z), MathF.Min(c.Z, d.Z));
+                if (rise < 1.5f * MathF.Max(c.X - a.X, c.Y - a.Y)) return material;
+                byte dug = Math.Max(Math.Max(_soil.At(a.X, a.Y), _soil.At(b.X, b.Y)), Math.Max(_soil.At(c.X, c.Y), _soil.At(d.X, d.Y)));
+                return SoilMaterialOf(dug) ?? material;
             }
             /// <summary>⭐ CE-3599 — does a buried volume's box overlap the cell (x0, y0)–(x1, y1)? No volumes ⇒ false at the cost of one comparison.</summary>
             public bool CutsCell(float x0, float y0, float x1, float y1)

@@ -65,6 +65,12 @@ namespace Fdp.Toolkit.Motion
         /// <summary>⭐ CE-13129 (Water_And_Boats §9g NB-1) — the point a BOAT's order named (a beach order's point ashore): a re-sent move to it keeps the path and
         /// the follower's place on it.</summary>
         public Vector3 Goal { get; init; }
+
+        /// <summary>⭐ CE-13137 (DESIGN_Airfields_And_Runways §16c) — a PLANE's drawn route that ends on the ground by a runway: it lands there after the path's end and parks at <see cref="LandingSpot"/>; <see cref="LandingWaits"/> =
+        /// its hold is <see cref="RouteHold.Clearance"/> (it waits at the gate for its Brain).</summary>
+        public bool Lands { get; init; }
+        public Vector3 LandingSpot { get; init; }
+        public bool LandingWaits { get; init; }
     }
 
     /// <summary>

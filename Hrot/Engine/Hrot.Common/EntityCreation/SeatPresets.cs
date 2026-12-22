@@ -54,6 +54,29 @@ namespace Hrot.Common.EntityCreation
             return carrier != null && seat >= 0 && seat < carrier.Seats.Count && !string.IsNullOrEmpty(carrier.Seats[seat].StartTask) ? carrier.Seats[seat].StartTask : null;
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-13108</c> (📄 docs/designs/naval/DESIGN_Water_And_Boats.md §10.9 A3; Small_Boat_Raids SR-1) — the seats a host's CARRIED LOAD fills: each man of <paramref name="load"/>,
+        /// in order, into the host's next free PASSENGER seat (one no preset takes — <paramref name="taken"/>), in seat order. Men beyond the free seats are not placed (<paramref name="left"/>).
+        /// </summary>
+        public static List<(int Seat, long Type)> LoadSeats(TkbTemplate? template, CarriedLoad load, List<(int Seat, long Type)> taken, out int left)
+        {
+            var seats = new List<(int, long)>();
+            left = load.Men.Count;
+            var carrier = template?.GetDescriptor<CarrierDefDto>();
+            if (carrier == null) return seats;
+            int m = 0;
+            for (int i = 0; i < carrier.Seats.Count && i < PassengerBuffer.Capacity && m < load.Men.Count; i++)
+            {
+                if (carrier.Seats[i].Role != SeatRole.Passenger || carrier.Seats[i].StartWith != 0) continue;
+                bool used = false;
+                foreach (var (s, _) in taken) if (s == i) { used = true; break; }
+                if (used) continue;
+                seats.Add((i, load.Men[m++]));
+            }
+            left = load.Men.Count - m;
+            return seats;
+        }
+
         /// <summary>The force a host's preset crew takes: the request's <see cref="EntityInfo"/>, else its type's faction.</summary>
         public static ForceId ForceOf(TkbTemplate? template, IReadOnlyList<object>? components)
         {
@@ -63,6 +86,14 @@ namespace Hrot.Common.EntityCreation
             return template?.GetDescriptor<BehaviorProfileDto>()?.Faction ?? ForceId.Neutral;
         }
     }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-13108</c> (W&amp;B §10.9 A3 — 🔒 the review: <i>"ONE boat request carries its load"</i>) — a REQUEST-ONLY part of a host's creation: the men to create IN it (TKB types, in seat
+    /// order) and the unit they belong to (its network id, 0 = none). <c>CreateEntityRequestSystem</c> takes it OFF the host's components and spawns each man as a seat preset (the same
+    /// path as the type's crew, <see cref="SeatPresets.LoadSeats"/>), subordinated to <see cref="SquadNetworkId"/> (<c>InitialUnitSubordinateIntent</c>). ⛔ Never a component: it is
+    /// consumed by the creation and never reaches an entity. A caller that creates a boat mid-run with a squad aboard passes it (behaviors' wave play, CE-13109's stock).
+    /// </summary>
+    public sealed record CarriedLoad(IReadOnlyList<long> Men, int SquadNetworkId);
 
     /// <summary>
     /// ⭐⭐ WS-4 (W-I) — boards each preset passenger (<see cref="PresetSeatIntent"/>) into its seat once its host is there: a weapon into

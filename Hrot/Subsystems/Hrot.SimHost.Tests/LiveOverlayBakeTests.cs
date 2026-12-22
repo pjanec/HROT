@@ -341,6 +341,7 @@ namespace Hrot.SimHost.Tests
                 (TerrainFeature.Water, 200, 60, "", 0f, 0f, 0, new[] { (-15f, -20f), (15f, -20f), (15f, 20f), (-15f, 20f) }),
                 (TerrainFeature.Bridge, 20, 200, "", 0f, 4f, 0, new[] { (0f, 0f), (34f, 0f) }),
                 (TerrainFeature.Scatter, 300, 60, "litter", 0f, 3.9f, 7, new[] { (-30f, -30f), (30f, -30f), (30f, 30f), (-30f, 30f) }),
+                (TerrainFeature.Runway, 40, 150, "", 0f, 30f, 0, new[] { (0f, 0f), (320f, 20f) }),   // ⭐ CE-13133
             };
             var dom = new System.Text.Json.Nodes.JsonObject();
             var entities = new System.Text.Json.Nodes.JsonObject();

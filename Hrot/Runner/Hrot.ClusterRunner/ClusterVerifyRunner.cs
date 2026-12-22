@@ -81,7 +81,8 @@ internal static class ClusterVerifyRunner
         int port = FreePort();
         var staging = Path.Combine(dir, ".staging", scenario);
         using var proc = Boot(port, 120 + index % 100, staging, log);
-        using var world = new ClusterVerifyWorld(port);
+        string checksText = File.ReadAllText(checksPath);
+        using var world = new ClusterVerifyWorld(port) { OwnerOnly = ClusterVerifyWorld.OwnerOnlyComponents.Where(c => checksText.Contains("\"" + c + ".", StringComparison.Ordinal)).ToArray() };
         try
         {
             var limit = TimeSpan.FromSeconds(BootSeconds + GateSeconds + checks.RunFor * WallPerSimSecond);

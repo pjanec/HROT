@@ -31,6 +31,66 @@ namespace Fdp.Toolkit.Terrain.Tests
 
         private static INavmeshProvider Nav(TerrainWorld w) => new RecastNavmeshFactory { Layers = NavLayerMask.Infantry, TileCache = new NavTileCache() }.Build(w) ?? throw new InvalidOperationException("no navmesh");
 
+        /// <summary>⭐ CE-6574 — what the map colours a trench by: its steep ground (the V's cut faces) is tagged dug soil, and its board floor is tagged <c>boards</c>.
+        /// 🔴 Red-proof: tag a walkable with no material ⇒ no <c>boards</c> triangle.</summary>
+        [Fact]
+        public void CE6574_ATrenchsCutFacesAreTaggedSoil_AndItsBoardsAreTaggedBoards()
+        {
+            // a trench that runs OFF the grid (as front-trench-move does): its cells' centres are not all on the dug mask
+            var world = Merged((G1, OverlayFixture.Feature(TerrainFeature.Ground, 100, 100, "ditch", 0, 0, 0, (0, 0.45f), (60, 14.45f))));
+            var mesh = (Fdp.Toolkit.World.ITerrainChunkedGeometry)new TerrainWorldQuery(world);
+            int cut = 0, boards = 0;
+            for (int cy = 0; cy < mesh.Chunks.Ny; cy++)
+                for (int cx = 0; cx < mesh.Chunks.Nx; cx++)
+                    foreach (var part in new[] { Fdp.Toolkit.World.TerrainChunkPart.ChunkGround, Fdp.Toolkit.World.TerrainChunkPart.ChunkObjects })
+                    {
+                        mesh.BuildChunk(cx, cy, 0, part, out var v, out var i, out var kinds, out var materials);
+                        for (int t = 0; t < kinds.Length; t++)
+                        {
+                            var c = (v[i[3 * t]] + v[i[3 * t + 1]] + v[i[3 * t + 2]]) / 3f;
+                            if (c.X < 100 || c.X > 160 || MathF.Abs(c.Y - (100.45f + (c.X - 100) * 14f / 60f)) > 3) continue;
+                            if (materials[t] == DitchPresets.BoardMaterial) boards++;
+                            if (part == Fdp.Toolkit.World.TerrainChunkPart.ChunkGround && kinds[t] == Fdp.Toolkit.World.TerrainSurfaceKind.Wall)
+                            {
+                                Assert.StartsWith(TerrainWorldMesh.SoilMaterialPrefix, materials[t] ?? "");
+                                cut++;
+                            }
+                        }
+                    }
+            Assert.True(cut > 20, $"the V has cut faces: {cut}");
+            Assert.True(boards > 20, $"the board floor is tagged: {boards}");
+        }
+
+        /// <summary>
+        /// ⭐ CE-6577 — a wood authored burnt keeps its look through the load (compile → overlay file → parse → merge) and is DRAWN as black trunks with no crown and no canopy, near and far; the living wood beside it keeps both.
+        /// 🔴 Red-proof: draw a burnt tree's crown ⇒ crown triangles over the burnt wood.
+        /// </summary>
+        [Fact]
+        public void CE6577_ABurntWood_SurvivesTheLoad_AndIsDrawnAsBlackTrunksWithNoCrown()
+        {
+            var world = Merged((G1, OverlayFixture.Feature(TerrainFeature.Wood, 100, 100, "burnt", 0, 200, 0, (-40, -40), (40, -40), (40, 40), (-40, 40))),
+                               (G2, OverlayFixture.Feature(TerrainFeature.Wood, 250, 100, "", 0, 200, 0, (-40, -40), (40, -40), (40, 40), (-40, 40))));
+            Assert.Single(world.Surfaces, s => s.Type == TerrainSurfaceType.Forest && s.Look == TerrainWoodLook.Burnt);
+            Assert.Single(world.Surfaces, s => s.Type == TerrainSurfaceType.Forest && s.Look == TerrainWoodLook.Summer);
+            var mesh = (Fdp.Toolkit.World.ITerrainChunkedGeometry)new TerrainWorldQuery(world);
+            foreach (var part in new[] { Fdp.Toolkit.World.TerrainChunkPart.ChunkTrees, Fdp.Toolkit.World.TerrainChunkPart.ChunkCanopy })
+            {
+                var burnt = new System.Collections.Generic.HashSet<string>(); var living = new System.Collections.Generic.HashSet<string>();
+                for (int cy = 0; cy < mesh.Chunks.Ny; cy++)
+                    for (int cx = 0; cx < mesh.Chunks.Nx; cx++)
+                    {
+                        mesh.BuildChunk(cx, cy, 0, part, out var v, out var i, out _, out var materials);
+                        for (int t = 0; t < materials.Length; t++)
+                        {
+                            var c = (v[i[3 * t]] + v[i[3 * t + 1]] + v[i[3 * t + 2]]) / 3f;
+                            if (c.X < 130) burnt.Add(materials[t]!); else if (c.X > 220) living.Add(materials[t]!);
+                        }
+                    }
+                Assert.Equal(new[] { TerrainWorldMesh.BurntTrunkMaterial }, burnt);
+                Assert.Contains(living, m => m == TerrainWorldMesh.CrownMaterial || m == TerrainWorldMesh.CrownDarkMaterial || m == TerrainWorldMesh.CanopyMaterial);
+            }
+        }
+
         // ── a hedge blocks movement ───────────────────────────────────────────────────────────────────────────────
 
         /// <summary>
@@ -489,7 +549,7 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.Equal(10, Of(TerrainFeature.Group, 0f, 5, square).Count);   // count 0 = 10
         }
 
-        /// <summary>⭐ A row needs two points and a group three; the new kinds are KNOWN (14, 15) and 16 is not — an older build ignores them, a newer one throws nothing for 16. 🔴 Red-proof: <c>IsKnown</c> back to <c>&lt;= Ground</c> ⇒ red.</summary>
+        /// <summary>⭐ A row needs two points and a group three; the new kinds are KNOWN (14, 15; 16 the base edit, 17 the runway) and 18 is not — an older build ignores them. 🔴 Red-proof: <c>IsKnown</c> back to <c>&lt;= Ground</c> ⇒ red.</summary>
         [Fact]
         public void RowAndGroup_NeedTheirShape_AndAreKnownKinds()
         {
@@ -497,7 +557,8 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.Throws<ArgumentException>(() => Of(TerrainFeature.Group, 5f, 0, new Vector2(1, 1), new Vector2(5, 5)));
             Assert.True(FeatureExpander.IsKnown(14) && FeatureExpander.IsKnown(15));
             Assert.True(FeatureExpander.IsKnown(TerrainFeature.Edit));   // ⭐ CE-5025 BE-1 — 16, the base edit
-            Assert.False(FeatureExpander.IsKnown(17));
+            Assert.True(FeatureExpander.IsKnown(TerrainFeature.Runway) && FeatureExpander.NeedsShape(TerrainFeature.Runway));   // ⭐ CE-13133 — 17, the runway
+            Assert.False(FeatureExpander.IsKnown(18));
             Assert.True(FeatureExpander.NeedsShape(TerrainFeature.Row) && FeatureExpander.NeedsShape(TerrainFeature.Group));
         }
 
@@ -529,6 +590,137 @@ namespace Fdp.Toolkit.Terrain.Tests
             uint a = PlacementGroup.NewId(), b = PlacementGroup.NewId(), c = PlacementGroup.NewId();
             Assert.True(a != 0 && b > a && c > b);
             Assert.True(System.Runtime.CompilerServices.Unsafe.SizeOf<PlacementGroup>() == 4);
+        }
+    
+        // ── CE-5070 — bridge PIERS are data: exact, else a count, else the shared default (DESIGN_Terrain_OSM_Bridges §9 P-4) ─────────────────────────────
+
+        private static readonly Vector2[] Deck120 = { new(0, 0), new(120, 0) };
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-5070</c> — with no pier data a deck gets the SHARED DEFAULT by its length (<see cref="PierDefaults.Count"/>: 0 up to 40 m, 2 for 120 m), evenly
+        /// spaced, each a concrete blade (60 % of the width across, 1.4 m along) from 1 m under the ground up to the deck's underside; a COUNT overrides it.
+        /// 🔴 Red-proof: <c>PierDefaults.Count</c> returning 0 ⇒ no piers.
+        /// </summary>
+        [Fact]
+        public void CE5070_ADeck_GetsTheDefaultPiersByItsLength_OrTheCountItsDataGives()
+        {
+            Assert.Equal(0, PierDefaults.Count(40f));
+            Assert.Equal(1, PierDefaults.Count(60f));
+            Assert.Equal(2, PierDefaults.Count(120f));
+            var piers = DeckGeometry.Piers(Deck120, 8f, _ => 10f, _ => 0f, DeckGeometry.PierSpec.Default);
+            Assert.Equal(2, piers.Count);
+            Assert.Equal(40f, piers[0].Centre.X, 1); Assert.Equal(80f, piers[1].Centre.X, 1);
+            var p = piers[0];
+            Assert.Equal(-PierDefaults.SinkM, p.BaseZ, 3);
+            Assert.Equal(10f - PierDefaults.UnderDeckM, p.TopZ, 3);
+            float along = Vector2.Distance(p.Footprint[0], p.Footprint[1]), across = Vector2.Distance(p.Footprint[1], p.Footprint[2]);
+            Assert.Equal(PierDefaults.AlongM, along, 2);
+            Assert.Equal(8f * PierDefaults.AcrossFraction, across, 2);
+            var four = DeckGeometry.Piers(Deck120, 8f, _ => 10f, _ => 0f, new DeckGeometry.PierSpec(Count: 4));
+            Assert.Equal(new[] { 24f, 48f, 72f, 96f }, four.Select(q => MathF.Round(q.Centre.X)).ToArray());
+            Assert.Empty(DeckGeometry.Piers(new[] { new Vector2(0, 0), new Vector2(40, 0) }, 8f, _ => 10f, _ => 0f, DeckGeometry.PierSpec.Default));
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-5070</c> — EXACT piers are placed as the data gives them — where, how big, which way — even on a road (the data's author answers for it); such a
+        /// pier is REPORTED. 🔴 Red-proof: the exact places ignored (the default used) ⇒ the centres differ.
+        /// </summary>
+        [Fact]
+        public void CE5070_ExactPiers_ArePlacedAsGiven_AndOneOnARoadIsReported()
+        {
+            var places = new[] { new DeckGeometry.PierPlace(new Vector2(30, 0.5f), Across: 6f, Along: 2f), new DeckGeometry.PierPlace(new Vector2(70, 0), HeadingDeg: 45f) };
+            bool Road(Vector2[] fp) => fp.Any(c => c.X > 25f && c.X < 35f);   // a road under the bridge at x 25…35
+            var reported = new System.Collections.Generic.List<DeckGeometry.PierPlace>();
+            var piers = DeckGeometry.Piers(Deck120, 8f, _ => 10f, _ => 0f, new DeckGeometry.PierSpec(Exact: places), Road, reported);
+            Assert.Equal(2, piers.Count);
+            Assert.Equal(new Vector2(30, 0.5f), piers[0].Centre);
+            Assert.Equal(2f, Vector2.Distance(piers[0].Footprint[0], piers[0].Footprint[1]), 2);   // along
+            Assert.Equal(6f, Vector2.Distance(piers[0].Footprint[1], piers[0].Footprint[2]), 2);   // across
+            var u = Vector2.Normalize(piers[1].Footprint[1] - piers[1].Footprint[0]);
+            Assert.Equal(MathF.Sqrt(0.5f), u.X, 3); Assert.Equal(MathF.Sqrt(0.5f), u.Y, 3);        // heading 45° (compass: north-east)
+            Assert.Equal(places[0], Assert.Single(reported));
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-5070</c> (user: <i>"the piers are not located in the middle of a road or a house"</i>) — a DEFAULT pier whose station falls on a road under the bridge
+        /// is SHIFTED off it (≤ half a span); where the deck does not clear the ground by 2.5 m there is none.
+        /// 🔴 Red-proof: the blocked test dropped ⇒ the pier stands on the road.
+        /// </summary>
+        [Fact]
+        public void CE5070_ADefaultPier_IsShiftedOffARoadUnderTheBridge_AndNoneWhereTheDeckIsLow()
+        {
+            bool Road(Vector2[] fp) => fp.Any(c => c.X > 36f && c.X < 44f);   // a road crossing under at x 36…44
+            var piers = DeckGeometry.Piers(Deck120, 8f, _ => 10f, _ => 0f, DeckGeometry.PierSpec.Default, Road);
+            Assert.Equal(2, piers.Count);
+            Assert.False(Road(piers[0].Footprint), $"the pier at x {piers[0].Centre.X:0.0} stands on the road");
+            Assert.InRange(MathF.Abs(piers[0].Centre.X - 40f), 4f, 20f);
+            Assert.Empty(DeckGeometry.Piers(Deck120, 8f, _ => 2f, _ => 0f, DeckGeometry.PierSpec.Default));   // the underside 1.4 m up: no clearance
+        }
+    
+        // ── CE-5072 — a SCENARIO's bridge writes its piers (DESIGN_Terrain_OSM_Bridges §9 P-7) ─────────────────────────────────────────────────────────
+
+        /// <summary>A base 200 × 50 m: banks at 8 m, a valley floor at 0 for |x − 100| ≤ 40 (a straight 1 : 1 side to the banks).</summary>
+        private static TerrainWorld Valley()
+        {
+            int cols = 201, rows = 51; var z = new float[cols * rows];
+            for (int r = 0; r < rows; r++)
+                for (int c = 0; c < cols; c++) { float a = MathF.Abs(c - 100f); z[r * cols + c] = a <= 40f ? 0f : MathF.Min(8f, a - 40f); }
+            return new TerrainWorld { Height = new TerrainHeightGrid(Vector2.Zero, 1f, cols, rows, z) };
+        }
+
+        private List<JsonObject> PiersOfBridge(TerrainWorld baseWorld, string template, params Vector2[] points)
+            => FeatureExpander.OfKind(TerrainFeature.Bridge, "k", template, 0f, 6f, 0, default, points, baseWorld, TerrainAssets.ForFolder(_f.TerrainFolder), new[] { _f.Recipes })
+               .Where(f => ((string?)f["properties"]!["label"] ?? "").StartsWith("k/pier/", StringComparison.Ordinal)).ToList();
+
+        private static float CentreX(JsonObject pier)
+        {
+            var ring = pier["geometry"]!["coordinates"]![0]!.AsArray();
+            float sum = 0; for (int i = 0; i < 4; i++) sum += (float)ring[i]![0]!; return sum / 4f;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-5072</c> (§9 P-7) — a SCENARIO's bridge over a valley writes its piers as concrete prisms (no structure: they stand when the deck falls): its polyline's
+        /// INTERIOR points are its exact piers; its template <c>piers:N</c> a count; otherwise the shared default by length; over level ground (1.5 m up) none.
+        /// 🔴 Red-proof: the bridge compile writes no piers ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE5072_AScenarioBridge_WritesItsPiers_ExactCountOrDefault()
+        {
+            var valley = Valley();
+            Vector2 A = new(30, 25), B = new(170, 25);
+            var byDefault = PiersOfBridge(valley, "", A, B);
+            Assert.Equal(PierDefaults.Count(140f), byDefault.Count);   // 3 for 140 m
+            Assert.All(byDefault, p => { Assert.Equal("prism", (string?)p["properties"]!["kind"]); Assert.Equal("concrete", (string?)p["properties"]!["material"]); Assert.Null(p["properties"]!["structure"]); });
+            Assert.Equal(5, PiersOfBridge(valley, FeatureExpander.PierCountTemplate + "5", A, B).Count);
+            var exact = PiersOfBridge(valley, "", A, new Vector2(80, 25), new Vector2(120, 25), B).Select(CentreX).OrderBy(x => x).ToArray();
+            Assert.Equal(new[] { 80f, 120f }, exact.Select(x => MathF.Round(x)).ToArray());
+            var level = new TerrainWorld { Height = new TerrainHeightGrid(Vector2.Zero, 1f, 201, 51, Enumerable.Repeat(8f, 201 * 51).ToArray()) };
+            Assert.Empty(PiersOfBridge(level, "", A, B));
+        }
+    
+        /// <summary>
+        /// ⭐⭐ <c>CE-5072</c> (§9 P-3; user: <i>"PIERS DO NOT NEED TO FALL WITH THE BRIDGE"</i>) — a bridge with a pier mid-river: when the bridge COLLAPSES its deck is gone,
+        /// but its pier STANDS — it belongs to no structure and still blocks a line through it.
+        /// 🔴 Red-proof: the pier written into the deck's <c>structure</c> ⇒ it goes with the collapse ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE5072_WhenTheBridgeCollapses_ItsPierStands()
+        {
+            var bridge = OverlayFixture.Feature(TerrainFeature.Bridge, 198, 200, "", 0, 4f, 0, (0, 0), (17, 0), (34, 0));   // the interior point: an exact pier mid-river
+            var world = Merged((G1, River()), (G2, bridge));
+            int building = world.Buildings.ToList().FindIndex(b => b.Label == G2);
+            var pier = Assert.Single(world.Prisms, p => p.Label == G2 + "/pier/0");
+            Assert.Equal(-1, pier.Building);
+            var a = new Vector3(215f, 196f, 0.5f); var b = new Vector3(215f, 204f, 0.5f);   // a line through the pier, under the deck
+            Assert.True(world.SegmentBlocked(a, b), "the pier blocks the line");
+
+            using var repo = BreachFixtures.World(world);
+            BreachFixtures.Collapsed(repo, world, building);
+            var doors = DoorStates.Of(repo, world);
+            var derived = TerrainObstacles.With(world, Array.Empty<TerrainPrism>(), doors.Damage);
+            Assert.True(derived.SurfaceZ(215f, 200f, 1.5f) < 1.0f, "the deck is gone");
+            Assert.Contains(derived.Prisms, p => p.Label == G2 + "/pier/0");
+            Assert.True(derived.SegmentBlocked(a, b, doors), "the pier still blocks the line after the collapse");
         }
     }
 }

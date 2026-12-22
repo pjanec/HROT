@@ -422,6 +422,14 @@ namespace Fdp.Core
         /// <c>Fdp.ModuleHost.Tests</c> fixture, a project that never registers a Hrot type).</summary>
         public const int AirWatch                = 99;
 
+        /// <summary><c>StowedAboard</c> — ⭐ CE-13110 (naval §10.10): on a squad unit with no men yet, the ship that carries them until its wave is launched. Unmanaged, recorded, scenario-authored;
+        /// Brain group, replicated (<c>dtStowedAboard</c>, 278). Id measured FREE 2026-12-22 by <c>ComponentIdCatalogueTests</c> and on origin/backend, ui, coordinator, unreal-ig, behaviors (97: its only other use is an
+        /// <c>Fdp.ModuleHost.Tests</c> fixture; max + 1 = 500 is the test-only range).</summary>
+        public const int StowedAboard            = 97;
+        /// <summary><c>HomeRunway</c> — ⭐ CE-13141 (Airfields §12a B2, AF-18): an aircraft's home runway, its two thresholds. Unmanaged, saved, brain-local.
+        /// Id measured FREE 2026-12-22 by <c>ComponentIdCatalogueTests</c> (fresh build) and in every lane's table (backend, ui, coordinator, unreal-ig, aero).</summary>
+        public const int HomeRunway              = 101;
+
         /// <summary><c>MuzzleSweep</c> — ⭐ CE-4810 G-4b (marksmanship §28 G4b-4): on the TRAINEE, how long (and how many times) his rifle's bore line has swept a FRIENDLY man (within 0.5 m of his torso centre, within 50 m). Unmanaged, recorded,
         /// brain-local (written by the one serial <c>EngagementFigureSystem</c>; never replicated). Id 96 measured FREE 2026-12-05 (origin/backend, ui, behaviors, coordinator).</summary>
         public const int MuzzleSweep             = 96;
@@ -843,6 +851,10 @@ namespace Fdp.Core
         /// <summary><c>HullFlooding</c> — ⭐ CE-13096 (Water_And_Boats §9f, NV-10): a hull's water (0…1) and how far it has settled below its water line. Unmanaged, recorded,
         /// written by the naval mover on the hull's owner (the position replicates). 98 measured free on backend, behaviors, ui and coordinator 2026-12-22 (97 is a test struct's).</summary>
         public const int HullFlooding = 98;
+        /// <summary>⭐ CE-13136 / CE-13137 (aero; docs/designs/air-attack/DESIGN_Airfields_And_Runways.md §16c) — <c>RunwayLog</c>: what a plane did on runways (lift-offs, touchdowns, go-arounds with speed and point). 97 free on every lane, 2026-12-22.</summary>
+        public const int RunwayLog = 97;
+        /// <summary>⭐ CE-13135 (aero; the same section) — <c>FieldProcedure</c>: a plane's taxi / take-off / landing state on its motion node. 100 free on every lane, 2026-12-22.</summary>
+        public const int FieldProcedure = 100;
         /// <summary><c>DroneStock</c> — ⭐ CE-13088 (Drone_War §14.10 DW-27): a drone HQ's live count of drones per type, like a weapon's ammunition. Unmanaged, recorded,
         /// the Brain group (dtDroneStock 274). 199 measured free on every origin branch 2026-12-21 (<c>ComponentIdCatalogueTests</c>).</summary>
         public const int DroneStock = 199;

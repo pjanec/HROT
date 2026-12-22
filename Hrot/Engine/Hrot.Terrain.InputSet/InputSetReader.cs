@@ -138,6 +138,26 @@ public sealed class InputSetReader
         return list;
     }
 
+    /// <summary>⭐ CE-5070 — the bridges' piers as data (<see cref="InputSetLayout.Piers"/>); empty when the optional file is absent.</summary>
+    public List<PierFeature> ReadPiers()
+    {
+        var list = new List<PierFeature>();
+        if (!Has(InputSetLayout.Piers)) return list;
+        foreach (var f in Features(InputSetLayout.Piers))
+        {
+            var p = f.GetProperty("properties");
+            (double, double)? at = null;
+            if (f.TryGetProperty("geometry", out var g) && g.ValueKind == JsonValueKind.Object && g.GetProperty("type").GetString() == "Point")
+            {
+                var c = g.GetProperty("coordinates");
+                at = (c[0].GetDouble(), c[1].GetDouble());
+            }
+            int? count = p.TryGetProperty("piers", out var n) && n.ValueKind == JsonValueKind.Number ? n.GetInt32() : null;
+            list.Add(new PierFeature(at, Str(p, "bridge"), count, Num(p, "across"), Num(p, "along"), Num(p, "headingDeg")));
+        }
+        return list;
+    }
+
     private IEnumerable<JsonElement> Features(string relative)
     {
         using var doc = JsonDocument.Parse(File.ReadAllBytes(PathOf(relative)));

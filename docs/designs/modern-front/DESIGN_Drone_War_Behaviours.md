@@ -399,6 +399,8 @@ insurgent's rifle at 150–200 m. Three men fired while `CombatPosture` ran, BEF
 | rails | `AirDefenceNodesTests.CE13029_TheMgManFiresOnlyAtADroneAttackingHim_InsideAHundredMetres` (red-proved: each half, and `MayShoot`), `CE13075_…` (the near drone now diving at him); ⛔ SUPERSEDED in `CE2436_AU7_CanEngageADrone…`: "the M249 at 200 m" ⇒ 80 m yes, 200 m no |
 | scenarios | `front-trench-assault-under-drone` row (5) ✅ (nobody fires at the recon drone); `cc-battalion`, `ua-air-defence`, `ua-drone-shelter`, `front-foxhole-vs-fpv`, `front-foxhole-vs-rifle`, `front-open-fire` ✅. ⚠ `front-hold-fire` has no `checks.json` yet |
 
+⭐ **`2026-12-22` (drone lane, CE-15000) — a drone only HEARD is behind the same rule.** The gate asked for a named target, so a blind burst at a rotor's sound passed it (📐 `front-fpv-bait`: two rounds from the foxhole at ~280 m). `PeekAndFireNodes.StartBurst` now refuses an evidence slot that is a heard aircraft, and `FreshestEvidence` skips it when the threat is something else. Any aircraft, manned too.
+
 ⭐ **As built `2026-12-20` (CE-13029's rest) — `ShelterFromAir` for a MAN on foot** (`ShelterFromAirNodes.OnFoot`: not a vehicle — `Locomotions.IsVehicle`, the one rule — nor a flyer; a vehicle keeps the V8 drill unchanged):
 
 | §6.1 state | as built |

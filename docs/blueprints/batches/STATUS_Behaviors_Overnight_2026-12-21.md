@@ -225,3 +225,19 @@ within min(1.5 m, the post radius 4 m) (`OffPost`, CE-2588). ✅ Fixed: a bay's 
 | CE-13109 | ✅ `c1da87161b` — `DroneStock` 8 slots (appended; B6 extend, never rename); wire + translators; 55/55 |
 | found, for backend | ⚠ `Hrot.Network.NED.Tests.TheEntityKeyedSetIsExactlyTheProtocolsEntityKeyedRows` red: `EntityAboard` (backend's dtAboard 275) is missing from NED_DDS_Protocol's rows — pre-existing, not behaviors' |
 | CE-13017 (end of the afternoon) | `129c5ba584` in; `front-trench-exit` still (2) only — 📐 the men on the trench floor never get a planned route (re-issued every ~2 s, RouteHandle 0, climb mask or not). Recorded on the CE-13017 row; ⏭ next session item |
+| 14:40 | coordinator, backend, ui → `419fe1f6ee` | terrain/backend: boat navigation (CE-13126…13130) + beaching (CE-13107) BUILT — raid items 5–11 still wait on backend's RHIB (CE-13118), small ship (CE-13116), creation with men aboard (CE-13108). CE-13017's floor-route stall: no re-issue in the bound reflex; ⏭ suspect the navigation ending an unplanned route as blocked every ~2 s (backend's solver) |
+| CE-13110 | 📐 designed (Water & Boats §10.10, UML): one `IsStowed`, three readers; ⏸ build waits on backend's CE-13108 |
+| CE-13140 | ✅ the rule `ee8b38c51c` — `CoverClaim` runway fields + `RunwayClaims` (older holds, same tick ⇒ landing, lower index; active end = holder's); ⏭ the writer with CE-13141, which waits on terrain's runway EQS (CE-13134…13137) |
+
+### ⏸ What waits on other lanes now
+| item | waits on |
+|---|---|
+| raid items 1, 5–11 (scenarios, ShipToShore, AmphibiousAssault, gunboat…) | backend CE-13118 (RHIB), CE-13116 (small ship), CE-13108 (a boat created with its men) |
+| CE-13110 build | backend CE-13108 |
+| airfields CE-13139 scenarios, CE-13141…13143 | terrain CE-13131…13137 (the runway feature, its EQS, the procedures) |
+| CE-13017 rows (1)/(3)/(4) | 📐 the men on the trench floor never get a planned route (re-issued ~2 s, RouteHandle 0) — ⏭ trace in the navigation solver (backend's) |
+| 15:40 | coordinator, backend, ui, unreal-ig → `85f4adf01e` | ⭐ [NOTE backend → behaviors](NOTE_Backend_To_Behaviors_Boats_With_Men.md): RHIB TKB 131, small ship TKB 132, and CE-13108 a boat created WITH its squad (`CarriedLoad`) — unblocks CE-13110's build and the raid scenarios. CE-13110 dispatched to a worker (marker + replication + the three readers, per §10.10); ⏭ then the scenario cues CE-13113 needs (`count`, `exists`, on land) and the raid / landing scenarios |
+| CE-13110 | ✅ marker + readers BUILT (`087bdaef56`, worker; reviewed): component 97, `dtStowedAboard` 278, `IsStowed` + strength Green / no out-of-the-fight / position on the ship; 8 mutants red. ⏭ removal-on-request replication with CE-13111 |
+| CgfLogicPackTests | fixed `9467588e27` — CE-13053's UseJammerSystem had left the pinned counts behind (mine) |
+| CE-13113 | the `exists` + `land` cues (`d441226308`); `sr-ship-raid-quiet` written (`6a0a0626b7`) — red for the right reason. ⏭ the other raid / landing scenarios |
+| 16:40 | coordinator, backend, ui, unreal-ig → `bcfe9364ce` | ⭐ [NOTE aero → behaviors](NOTE_Aero_To_Behaviors_Ui_Unreal_Runways_Built.md): the runway half BUILT (CE-13131…13138; `FindRunways` / `FindParkingSpots`, `RunwayEnd` + `ReleaseHold` on the order, phase `AwaitingClearance`; interface Airfields §16, the brain's table §16d) — unblocks CE-13139 (scenarios S6–S10) and CE-13141…13143. ⚠ a brain sharing a runway must ALWAYS name `RunwayEnd`. `coast/preview.jpg` was deleted by a scenario run — restored, not committed |

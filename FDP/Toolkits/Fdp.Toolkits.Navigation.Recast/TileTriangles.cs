@@ -165,6 +165,12 @@ public sealed class WaterTileTriangles : ITileTriangles
     {
         int c0 = (int)MathF.Floor(x0 / CellMetres), c1 = (int)MathF.Ceiling(x1 / CellMetres);
         int r0 = (int)MathF.Floor(z0 / CellMetres), r1 = (int)MathF.Ceiling(z1 / CellMetres);
+        // ⭐ CE-5071 (DESIGN_Terrain_OSM_Bridges §9 P-5) — the SOLIDS in this tile (a bridge's piers, anything standing in the water): a cell they overlap is no water
+        //   for a boat — the layer goes round them (⛔ before, a pier in a river did not stop a boat: the bake saw only water)
+        var solids = new List<Fdp.Toolkit.Terrain.TerrainPrism>();
+        foreach (var pr in _world.Prisms)
+            if (pr.Footprint.Length >= 3 && pr.Max.X >= c0 * CellMetres && pr.Min.X <= c1 * CellMetres && pr.Max.Y >= r0 * CellMetres && pr.Min.Y <= r1 * CellMetres)
+                solids.Add(pr);
         for (int r = r0; r < r1; r++)
             for (int c = c0; c < c1; c++)
             {
@@ -173,6 +179,7 @@ public sealed class WaterTileTriangles : ITileTriangles
                 if (_water.At(centre) is not { } body) continue;
                 if (_water.DepthAt(_world, centre) < DraughtM) continue;
                 float level = TerrainWater.LevelOf(_world, body);
+                if (UnderSolid(solids, ax, ay, bx, by, level)) continue;
                 int b = verts.Count / 3;
                 // Recast space (x east, y up, z north); wound as TerrainTileTriangles leaves its triangles (up-facing)
                 verts.Add(ax); verts.Add(level); verts.Add(ay);
@@ -182,5 +189,39 @@ public sealed class WaterTileTriangles : ITileTriangles
                 indices.Add(b); indices.Add(b + 2); indices.Add(b + 1);
                 indices.Add(b); indices.Add(b + 3); indices.Add(b + 2);
             }
+    }
+
+    /// <summary>⭐ CE-5071 — whether a solid standing out of the water (its foot below the level, its top above it) overlaps the cell [ax, bx] × [ay, by] — a footprint
+    /// corner in the cell, a cell corner in the footprint, or an edge crossing it (a 1.4 m pier is narrower than the 2 m cell: a centre test would miss it).</summary>
+    private static bool UnderSolid(List<Fdp.Toolkit.Terrain.TerrainPrism> solids, float ax, float ay, float bx, float by, float level)
+    {
+        foreach (var pr in solids)
+        {
+            if (pr.TopZ <= level || pr.BaseZ >= level || pr.Max.X < ax || pr.Min.X > bx || pr.Max.Y < ay || pr.Min.Y > by) continue;
+            var fp = pr.Footprint;
+            foreach (var v in fp) if (v.X >= ax && v.X <= bx && v.Y >= ay && v.Y <= by) return true;
+            if (Inside(fp, new Vector2(ax, ay)) || Inside(fp, new Vector2(bx, ay)) || Inside(fp, new Vector2(bx, by)) || Inside(fp, new Vector2(ax, by))) return true;
+            for (int i = 0; i < fp.Length; i++)
+            {
+                var a = fp[i]; var b = fp[(i + 1) % fp.Length];
+                if (Cross(a, b, new Vector2(ax, ay), new Vector2(bx, ay)) || Cross(a, b, new Vector2(bx, ay), new Vector2(bx, by))
+                    || Cross(a, b, new Vector2(bx, by), new Vector2(ax, by)) || Cross(a, b, new Vector2(ax, by), new Vector2(ax, ay))) return true;
+            }
+        }
+        return false;
+
+        static bool Inside(Vector2[] ring, Vector2 p)
+        {
+            bool inside = false;
+            for (int i = 0, j = ring.Length - 1; i < ring.Length; j = i++)
+                if ((ring[i].Y > p.Y) != (ring[j].Y > p.Y) && p.X < (ring[j].X - ring[i].X) * (p.Y - ring[i].Y) / (ring[j].Y - ring[i].Y) + ring[i].X) inside = !inside;
+            return inside;
+        }
+        static bool Cross(Vector2 a, Vector2 b, Vector2 c, Vector2 d)
+        {
+            static float K(Vector2 u, Vector2 v) => u.X * v.Y - u.Y * v.X;
+            float d1 = K(b - a, c - a), d2 = K(b - a, d - a), d3 = K(d - c, a - c), d4 = K(d - c, b - c);
+            return (d1 > 0) != (d2 > 0) && (d3 > 0) != (d4 > 0);
+        }
     }
 }

@@ -228,6 +228,9 @@ namespace Fdp.Toolkit.Vis3D
 
         private static Color Lerp(Color a, Color b, float t) => new((byte)(a.R + (b.R - a.R) * t), (byte)(a.G + (b.G - a.G) * t), (byte)(a.B + (b.B - a.B) * t), (byte)255);
         public static readonly Color ForestColor = new(66, 100, 54, 255);
+        public static readonly Color BoardsColor = new(152, 116, 72, 255);
+        /// <summary>⭐ CE-13133 — a runway's strip and pads (asphalt).</summary>
+        public static readonly Color PavedColor = new(84, 86, 92, 255);
         /// <summary>⭐ The apron round the terrain (<c>TerrainWorldMesh.BuildApron</c>): the ground's grass pattern on a slightly duller, browner green, so
         /// the real terrain's edge stays visible.</summary>
         public static readonly Color ApronColor = new(104, 124, 84, 255);
@@ -243,7 +246,10 @@ namespace Fdp.Toolkit.Vis3D
             if (kind == TerrainSurfaceKind.Water) return WaterColor;
             // ⭐ CE-4591 (V-11) — a crater's soot is GROUND (draped on the bowl) in its own colour: ⛔ was GroundColor, so the soot drew as grass (found by the visual pass,
             //   TheDynamicTerrainLooksTests — the V-11 rail checked the tags, not the frame)
-            if (kind == TerrainSurfaceKind.Ground) return material switch { "forest" => ForestColor, "apron" => ApronColor, "scorch" => new Color(24, 21, 19, 255), "scorch-light" => new Color(70, 58, 50, 255), _ => SoilBlend(material) is float soil ? Lerp(GroundColor, SoilColor, soil) : GroundColor };
+            if (kind == TerrainSurfaceKind.Ground) return material switch { "forest" => ForestColor, "paved" => PavedColor, "apron" => ApronColor, "boards" => BoardsColor, "scorch" => new Color(24, 21, 19, 255), "scorch-light" => new Color(70, 58, 50, 255), _ => SoilBlend(material) is float soil ? Lerp(GroundColor, SoilColor, soil) : GroundColor };
+            // ⭐ CE-6574 (Trench_Fighting §14) — the CUT side of dug ground (a trench's, a dugout's V: steep enough to class as a wall, and tagged dug soil) is bare earth,
+            //   not the default wall white
+            if (kind == TerrainSurfaceKind.Wall && SoilBlend(material) != null) return SoilColor;
             Color? own = material switch
             {
                 "brick" => new Color(172, 96, 72, 255),
@@ -255,7 +261,7 @@ namespace Fdp.Toolkit.Vis3D
                 "sandbags" => new Color(182, 162, 112, 255),
                 "earth-berm" => new Color(128, 108, 78, 255),
                 // ⭐ CE-13060 (docs/designs/modern-front/DESIGN_Trench_Fighting.md §14 VS-5) — the earthworks: board floors, a dugout's thin roof, a log-and-earth roof (the net is drawn by NetLayer3D, not here)
-                "boards" => new Color(152, 116, 72, 255),
+                "boards" => BoardsColor,
                 "branches" => new Color(88, 72, 38, 255),   // dark green-brown: cut branches, olive going brown
                 "log-earth" => new Color(112, 90, 62, 255),
                 "car-body" => new Color(92, 98, 112, 255),
@@ -295,7 +301,7 @@ namespace Fdp.Toolkit.Vis3D
         private static byte CodeFor(TerrainSurfaceKind kind, string? material) => kind switch
         {
             TerrainSurfaceKind.Water => 255,
-            TerrainSurfaceKind.Ground => material switch { "forest" => (byte)249, "scorch" or "scorch-light" or "soil-3" or "soil-4" => (byte)243, _ => (byte)250 },   // ⭐ CE-11111 — mostly-dug ground shows the mottled earth   // ⭐ CE-4591 (V-11) — soot: the mottled earth
+            TerrainSurfaceKind.Ground => material switch { "forest" => (byte)249, "paved" => (byte)239, "scorch" or "scorch-light" or "soil-3" or "soil-4" => (byte)243, _ => (byte)250 },   // ⭐ CE-11111 — mostly-dug ground shows the mottled earth   // ⭐ CE-4591 (V-11) — soot: the mottled earth
             TerrainSurfaceKind.Roof => material == "brick" ? (byte)241 : material == "roof-pitched" ? (byte)240 : material is null or "concrete" ? (byte)245 : CodeOf(material),
             _ => CodeOf(material),
         };
@@ -307,7 +313,7 @@ namespace Fdp.Toolkit.Vis3D
             "sandbags" => 246,
             "fence-wood" or "door-wood" or "tree-trunk" or "boards" => 244,   // ⭐ CE-13060 — boards: the wood grain
             "tree-crown" or "tree-crown-dark" or "canopy" => 242,   // ⭐ CE-4377 — the leaf pattern (the hedge's)
-            "earth-berm" or "rubble" or "scorch" or "scorch-light" or "log-earth" => 243,   // ⭐ CE-13060 — log-earth: the mottled earth   // ⭐ CE-4392 — rubble: the mottled earth
+            "earth-berm" or "rubble" or "scorch" or "scorch-light" or "log-earth" or "soil-1" or "soil-2" or "soil-3" or "soil-4" => 243,   // ⭐ CE-6574 — a cut face: the mottled earth   // ⭐ CE-13060 — log-earth: the mottled earth   // ⭐ CE-4392 — rubble: the mottled earth
             "hedge" or "branches" => 242,   // ⭐ CE-13060 — a dugout's branch roof: the leaf pattern
             // ⭐ CE-1985 (DESIGN_Sensor_View §5c) — codes below 239.5 draw no pattern (LitShader.materialDetail), so these change nothing in the
             //   normal view; they let the THERMAL pass tell the classes apart (⛔ every one of them, and water, shared 255)

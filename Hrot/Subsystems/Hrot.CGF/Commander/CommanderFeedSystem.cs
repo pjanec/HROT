@@ -554,7 +554,8 @@ public sealed class CommanderFeedSystem : IEcsModuleSystem
                         $"{Clock(now)} {split.ToUpperInvariant()}: near the enemy — it has split from an aggregated {seat.Subordinate} into its own units and fights them with its drills; your orders to it stand",
                         new JsonObject { ["kind"] = "event", ["t"] = Round(now), ["event"] = "split", ["unit"] = split }.ToJsonString());
             }
-            bool out_ = !world.IsAlive(squad) || !CombatEffective.IsInTheFight(world, squad);
+            // ⭐ CE-13110 (naval §10.10) — a stowed squad (its men still aboard) is not destroyed: never "out of the fight"
+            bool out_ = !world.IsAlive(squad) || (!CombatEffective.IsInTheFight(world, squad) && !CombatEffective.IsStowed(world, squad));
             if (!out_ || (seat.OutOfFight & bit) != 0) continue;
             seat.OutOfFight |= bit;
             string name = world.IsAlive(squad) ? NameOf(world, squad) : $"squad {i + 1}";
@@ -578,7 +579,7 @@ public sealed class CommanderFeedSystem : IEcsModuleSystem
             if (!world.IsAlive(squad)) continue;
             string name = NameOf(world, squad);
             Vector3 at = world.HasComponent<SimTransform>(squad) ? (Vector3)world.GetComponentRO<SimTransform>(squad).Position : Vector3.Zero;
-            bool inFight = CombatEffective.IsInTheFight(world, squad);
+            bool inFight = CombatEffective.IsInTheFight(world, squad) || CombatEffective.IsStowed(world, squad);   // ⭐ CE-13110 — stowed is not destroyed
             var row = new JsonObject
             {
                 ["name"] = name, ["at"] = new JsonArray(Round(at.X), Round(at.Y)), ["place"] = seat.Places.Describe(new Vector2(at.X, at.Y)), ["inFight"] = inFight,
@@ -668,7 +669,7 @@ public sealed class CommanderFeedSystem : IEcsModuleSystem
             var squad = roster.SubordinateEntities[i];
             if (!world.IsAlive(squad) || !seat.InForce.TryGetValue(squad, out var o)) continue;
             // ⭐ CE-4686 — a unit OUT OF THE FIGHT carries no order in force (📌 Haiku: a destroyed platoon's SupportByFire stayed listed as in force)
-            if (!CombatEffective.IsInTheFight(world, squad)) { seat.InForce.Remove(squad); continue; }
+            if (!CombatEffective.IsInTheFight(world, squad) && !CombatEffective.IsStowed(world, squad)) { seat.InForce.Remove(squad); continue; }   // ⭐ CE-13110 — a stowed squad keeps its order
             radio.Append(first ? " ORDERS IN FORCE:" : ",").Append(' ').Append(NameOf(world, squad).ToUpperInvariant()).Append(' ').Append(o.Text)
                  .Append(" since ").Append(Clock(o.Since)).Append(" (").Append(o.By).Append(')');
             first = false;

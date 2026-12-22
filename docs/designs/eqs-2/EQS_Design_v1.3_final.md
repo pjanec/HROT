@@ -13,6 +13,7 @@ known-rot: §6.1 "registrar ... with RegisterAll" and §6.4 "AiHotReloadCoordina
 known-conflict: Architect_Question_6_Access_Shapes_And_Vocabulary.md Q6-D (keep area query separate) — overtaken by
   the user's 2026-09-30 decision to unify into EQS 1.3 (R-156).
 related-designs:
+  - docs/designs/air-attack/DESIGN_Airfields_And_Runways.md — the runway and parking-spot queries (§16b) and what a plane does with their answers
   - docs/designs/vehicle-tactics/DESIGN_Vehicle_Exposure_Cycle.md — §3: VehicleFootprint generator mode, OverheadCoverTest, templates FindVehicleHide / FindVehicleFiringPoint / FindShelter
   - docs/designs/vehicle-tactics/DESIGN_Urban_Armour_Tactics.md — proposes vehicle-sized cover points and exposure at the querier's sight height (V3)
   - ../group-maneuvers/DESIGN_Squad_Tactics.md — the squad plays' ONE-SHOT cover queries (§7.6.2) — what measured §17.6.1 (a re-made one-shot sensor and ScoreDelta)
@@ -192,7 +193,9 @@ public readonly struct EqsPositionResult
 | 6 | `IsPreferredSide` | DotProduct from forward |
 | 7 | `WasFreshThisRefresh` | Solver lifecycle |
 | 8 | `IsSetBack` *(CE-2275 D-2j, 2026-10-19)* | `CoverPointsGenerator` set-back pass: meaningful on every window point it set back; set when the point really moved back from the sill (`FlagSetBack`) |
-| 9-15 | Reserved | — |
+| 9 / 10 | `EqsRunway.First` / `Second` *(CE-13134, 2026-12-22)* | `RunwayEndsGenerator`: a runway is TWO adjacent results, its thresholds in canonical order |
+| 11 / 12 | `EqsRunway.SpotOfFirst` / `SpotOfSecond` *(CE-13134)* | `ParkingSpotsGenerator`: which threshold's pad the spot is on |
+| 13-15 | Reserved | — |
 
 Context slots are query-template-defined runtime references (typically self, target, leader/squad-mate). Up to 3 LOS contexts simultaneously.
 
@@ -1331,6 +1334,10 @@ milliseconds for a town.
 | `FindSafeRetreatPoint` | `Grid` around self | LOS RequireHidden(slot 1) | Distance(slot 1, FAR) · ThreatExposure · PathCost |
 | `FindThreatsInView` | `EntitiesInRadius` | Faction · Alive · LOS RequireVisible(from self to candidate) | Distance(self, near) |
 | `FindWindowFiringPosition` *(Stage 7a, `CE-3134`)* | `CoverPoints` with `Kind = WindowFiring` | LOS RequireVisible(slot 1, the candidate's standing eye) | Distance(self, near, 3-D — the asker's storey first) · ThreatExposure · PathCost |
+| `FindRunways` *(`CE-13134`)* | `RunwayEnds` — the terrain's runway table, pairs, nearest first | `RunwayUsable` (nothing solid on the strip) | the generator's order |
+| `FindParkingSpots` *(`CE-13134`)* | `ParkingSpots` of the runway the context point (slot 1) names | `SpotClear` (10 m from solids and woods, flat, no body on it) | the generator's order |
+
+⭐ `CE-13134`: the shared-answer key (`QueryShareKey`) now holds the context POINT — two askers with different points used to share one answer. 📄 [`Airfields §16b`](../air-attack/DESIGN_Airfields_And_Runways.md)
 
 ⛔ Not in this slice: `FindNearestAlly` / `FindAllyForFormation` (no consumer named), Tag / DisType tests, accurate LOS rework,
 influence maps (§1 future).

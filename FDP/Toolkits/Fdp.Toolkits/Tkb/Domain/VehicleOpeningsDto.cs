@@ -53,6 +53,9 @@ namespace Fdp.Toolkit.Tkb.Domain
         public float WidthM { get; init; }
         [Description("Ramp: how far it turns from up (closed, vertical) to down (degrees, outward about the hinge).")]
         public float DownDegrees { get; init; } = 90f;
+        // ⭐ CE-3785 — which way it opens, in the vehicle's frame: 0 = forward (+x, the LCM's bow ramp), 180 = aft (a cargo aircraft's or an APC's rear ramp), 90 = to the left
+        [Description("Ramp: the way it opens, in the vehicle's frame (degrees, 0 = forward, 180 = aft, 90 = left).")]
+        public float FacingDegrees { get; init; }
     }
 
     /// <summary>

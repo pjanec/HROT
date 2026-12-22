@@ -1,0 +1,194 @@
+{
+  "$doc": "DESIGN_Airfields_And_Runways \u00a715 S4",
+  "runFor": 500,
+  "golden": {
+    "every": 10
+  },
+  "expect": [
+    {
+      "name": "F TOUCHDOWN inside the first third (west end)",
+      "on": "field",
+      "who": "A-10",
+      "path": "RunwayLog.Touchdowns",
+      "op": ">=",
+      "value": 1,
+      "also": [
+        {
+          "path": "RunwayLog.TouchdownPoint.0",
+          "op": ">=",
+          "value": 2400
+        },
+        {
+          "path": "RunwayLog.TouchdownPoint.0",
+          "op": "<=",
+          "value": 3066.7
+        }
+      ],
+      "before": 350
+    },
+    {
+      "name": "F parked on its spot",
+      "on": "field",
+      "who": "A-10",
+      "path": "FlightState.Airborne",
+      "op": "==",
+      "value": 0,
+      "also": [
+        {
+          "path": "SimTransform.Position.0",
+          "op": ">",
+          "value": 2482.5
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": "<",
+          "value": 2492.5
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": ">",
+          "value": 1027.5
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": "<",
+          "value": 1037.5
+        }
+      ],
+      "for": 5,
+      "before": 500
+    },
+    {
+      "name": "R the A-10 is never lost",
+      "never": {
+        "on": "field",
+        "who": "A-10",
+        "path": "Health.Current",
+        "op": "<=",
+        "value": 0
+      }
+    },
+    {
+      "name": "R never fast on the ground north of the strip (eastbound)",
+      "never": {
+        "on": "field",
+        "who": "A-10",
+        "path": "SimVelocity.Linear.0",
+        "op": ">",
+        "value": 12.0,
+        "also": [
+          {
+            "path": "FlightState.Airborne",
+            "op": "==",
+            "value": 0
+          },
+          {
+            "path": "SimTransform.Position.1",
+            "op": ">",
+            "value": 1122.5
+          }
+        ]
+      }
+    },
+    {
+      "name": "R never fast on the ground north of the strip (westbound)",
+      "never": {
+        "on": "field",
+        "who": "A-10",
+        "path": "SimVelocity.Linear.0",
+        "op": "<",
+        "value": -12.0,
+        "also": [
+          {
+            "path": "FlightState.Airborne",
+            "op": "==",
+            "value": 0
+          },
+          {
+            "path": "SimTransform.Position.1",
+            "op": ">",
+            "value": 1122.5
+          }
+        ]
+      }
+    },
+    {
+      "name": "R never fast on the ground south of the strip (eastbound)",
+      "never": {
+        "on": "field",
+        "who": "A-10",
+        "path": "SimVelocity.Linear.0",
+        "op": ">",
+        "value": 12.0,
+        "also": [
+          {
+            "path": "FlightState.Airborne",
+            "op": "==",
+            "value": 0
+          },
+          {
+            "path": "SimTransform.Position.1",
+            "op": "<",
+            "value": 1077.5
+          }
+        ]
+      }
+    },
+    {
+      "name": "R never fast on the ground south of the strip (westbound)",
+      "never": {
+        "on": "field",
+        "who": "A-10",
+        "path": "SimVelocity.Linear.0",
+        "op": "<",
+        "value": -12.0,
+        "also": [
+          {
+            "path": "FlightState.Airborne",
+            "op": "==",
+            "value": 0
+          },
+          {
+            "path": "SimTransform.Position.1",
+            "op": "<",
+            "value": 1077.5
+          }
+        ]
+      }
+    },
+    {
+      "name": "R never on the ground past the east threshold",
+      "never": {
+        "on": "field",
+        "who": "A-10",
+        "path": "FlightState.Airborne",
+        "op": "==",
+        "value": 0,
+        "also": [
+          {
+            "path": "SimTransform.Position.0",
+            "op": ">",
+            "value": 4400
+          }
+        ]
+      }
+    },
+    {
+      "name": "R never on the ground past the west threshold",
+      "never": {
+        "on": "field",
+        "who": "A-10",
+        "path": "FlightState.Airborne",
+        "op": "==",
+        "value": 0,
+        "also": [
+          {
+            "path": "SimTransform.Position.0",
+            "op": "<",
+            "value": 2395
+          }
+        ]
+      }
+    }
+  ]
+}

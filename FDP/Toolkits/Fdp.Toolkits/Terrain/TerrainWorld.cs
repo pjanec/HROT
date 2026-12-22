@@ -14,7 +14,7 @@ namespace Fdp.Toolkit.Terrain
 
     /// <summary>The ground cover of a flat surface area.</summary>
     /// <summary>A ground surface's type. ⛔ <c>Road = 1</c> retired with CE-3128 (R-231): roads are the terrain's road graph.</summary>
-    public enum TerrainSurfaceType : byte { Open = 0, Forest = 2, Water = 3, /* ⭐ T-2 (CE-4429) — low brush: drawn, walkable, no concealment (yet) */ Scrub = 4 }
+    public enum TerrainSurfaceType : byte { Open = 0, Forest = 2, Water = 3, /* ⭐ T-2 (CE-4429) — low brush: drawn, walkable, no concealment (yet) */ Scrub = 4, /* ⭐ CE-13133 — a runway's strip and pads: driven as a road, drawn and sensed as asphalt */ Paved = 5 }
 
     /// <summary>
     /// A SOLID extruded polygon — a building or a wall: blocks movement and sight from <see cref="BaseZ"/>
@@ -63,6 +63,8 @@ namespace Fdp.Toolkit.Terrain
     public sealed class TerrainWalkable
     {
         public TerrainWalkableKind Kind { get; init; }
+        /// <summary>⭐ <c>CE-6574</c> — the slab's authored <c>"material"</c> (a trench's <c>boards</c>), null = none: the drawn mesh is tagged with it; the sim never reads it.</summary>
+        public string? Material { get; init; }
         /// <summary>Outline, counter-clockwise in plan view, each vertex carrying its Z.</summary>
         public Vector3[] Vertices { get; init; } = Array.Empty<Vector3>();
         public int[] Triangles { get; init; } = Array.Empty<int>();
@@ -79,6 +81,9 @@ namespace Fdp.Toolkit.Terrain
         public bool DrawnByEntity { get; init; }
     }
 
+    /// <summary>⭐ CE-6577 — a wood's foliage (<see cref="TerrainSurface.Look"/>).</summary>
+    public enum TerrainWoodLook : byte { Summer = 0, Burnt = 1 }
+
     /// <summary>A flat ground-cover area at ground level (open, forest, water — roads are the road graph, CE-3128).</summary>
     public sealed class TerrainSurface
     {
@@ -87,6 +92,9 @@ namespace Fdp.Toolkit.Terrain
         public int[] Triangles { get; init; } = Array.Empty<int>();
         public Vector2 Min { get; init; }
         public Vector2 Max { get; init; }
+        /// <summary>⭐ <c>CE-6577</c> (DESIGN_Trench_Fighting §14 VS-4) — a wood's foliage as DRAWN (the world file's <c>look</c>, CE-12023; an authored wood's Look): a burnt wood stands as black trunks with no
+        /// crowns. ⛔ The map's only: sight and fire read <see cref="Density"/> (the burnt sight factor and the season are CE-13048).</summary>
+        public TerrainWoodLook Look { get; init; }
         /// <summary>⭐ CE-4369 (R-4190) — a forest's trees per hectare (the world file's <c>density</c>; <see cref="TerrainWoods.DefaultDensity"/>).</summary>
         public float Density { get; init; } = TerrainWoods.DefaultDensity;
         /// <summary>⭐ CE-4369 (R-4190 T-7) — a forest's canopy top above the ground, m (<c>canopy</c>; <see cref="TerrainWoods.DefaultCanopy"/>).</summary>
@@ -250,6 +258,9 @@ namespace Fdp.Toolkit.Terrain
 
         /// <summary>⭐ <c>CE-4592</c> (P-5, G-14) — the authored GROUND shapes of this world (an overlay's), applied to the height grid where it is merged (before the pads, G-18).</summary>
         public IReadOnlyList<GroundShape> GroundShapes { get; init; } = Array.Empty<GroundShape>();
+
+        /// <summary>⭐ <c>CE-13133</c> (AF-16) — the RUNWAY TABLE: every runway of the base and of the scenario's overlay, by label (<see cref="TerrainRunway"/>). Terrain data: the muscle and the EQS solver read it; the brain asks EQS (AF-17, R-4405).</summary>
+        public IReadOnlyList<TerrainRunway> Runways { get; init; } = Array.Empty<TerrainRunway>();
 
         /// <summary>⭐ <c>CE-4592</c> (P-5, G-24) — the base's road corridors an overlay's ground change touches (its <c>corridor</c> parts): re-levelled where the world is merged, after the shapes and the pads.</summary>
         public IReadOnlyList<RoadCorridor> RoadCorridors { get; init; } = Array.Empty<RoadCorridor>();
@@ -1678,10 +1689,10 @@ namespace Fdp.Toolkit.Terrain
                 {
                     // ⭐⭐ CE-3749 (H-7) — the ramp: up or part-way a DOOR (a closed barrier — nobody passes the bow, a round meets steel), down a SLAB (walked on, still steel)
                     float perMetre = f.Pieces.Local.Materials.TryGet(RampMaterial, out var steel) ? steel.ResistanceMmRhaPerMetre : 1500f;
-                    into.Add(new FireCrossing(rt, FramePose.RampThickness, f.HasArmour != 0 ? f.ArmourOf(0) : perMetre * FramePose.RampThickness, f.RampDown != 0 ? "slab" : "door", "ramp", RampMaterial, null, 0)
+                    into.Add(new FireCrossing(rt, FramePose.RampThickness, f.HasArmour != 0 ? f.ArmourOf(f.RampDirX > 0.7f ? 0 : f.RampDirX < -0.7f ? 2 : 1) : perMetre * FramePose.RampThickness, f.RampDown != 0 ? "slab" : "door", "ramp", RampMaterial, null, 0)
                     {
-                        Body = f.Entity,   // ⭐ CE-3750 — the bow ramp is the hull's front
-                        TopZ = f.ToWorld(f.RampHinge + f.RampLength * new Vector3(f.RampSin, 0f, f.RampCos)).Z,
+                        Body = f.Entity,   // ⭐ CE-3750 — the bow ramp is the hull's front (⭐ CE-3785 — a rear ramp its rear: the face by the way it opens)
+                        TopZ = f.ToWorld(f.RampHinge + f.RampLength * f.RampOut(f.RampSin, f.RampCos)).Z,
                         EntryNormal = Vector3.Transform(rn, f.Rotation),
                         ExitNormal = Vector3.Transform(-rn, f.Rotation),
                     });

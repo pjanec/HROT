@@ -196,7 +196,7 @@ namespace Fdp.Toolkit.Terrain.Tests
                 var (repo, t, doors) = Craft(Fdp.Toolkit.Behavior.Components.OpeningState.Open, 0, groundZ: 0.2f);   // a beach under the bow
                 using var _ = repo;
                 var f = doors.Frames![0];
-                var lip = f.RampHinge + f.RampLength * new Vector3(f.RampSin, 0f, f.RampCos);
+                var lip = f.RampHinge + f.RampLength * f.RampOut(f.RampSin, f.RampCos);
                 Assert.InRange(lip.Z, 0.17f, 0.23f);                                          // it rests on the sand, never under it
             }
         }
@@ -247,6 +247,106 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.True(end.X > 11f, $"he never left the craft: at ({end.X:F2}, {end.Y:F2}, {end.Z:F2})");
             Assert.True(onSlope, "his height never followed the ramp's slope");
             Assert.True(maxSide < 2.2f, $"he walked into the gunwale (|y| {maxSide:F2})");
+        }
+
+        /// <summary>⭐ CE-3785 — the C-130's hold (`c130-hold`) as a frame, its REAR ramp shaped as the catalog's (hinge (−9.0, 0, −3.25), 3.0 × 3.2 m, down 120°, opening AFT),
+        /// the ground 4.4 m under the aircraft's origin (its centre of gravity: the hold floor 1.15 m up; CE-12040).</summary>
+        private static (EntityRepository Repo, TerrainWorld World, DoorStates Doors) Hold(Fdp.Toolkit.Behavior.Components.OpeningState state, double since)
+        {
+            var t = TerrainWorldParser.Parse("{\"type\":\"FeatureCollection\",\"hrot\":{\"schemaVersion\":1,\"bounds\":[-500,-500,500,500],\"groundZ\":-4.4},\"features\":[]}", "c3785", Assets());
+            var repo = World(t, false, Vector3.Zero, Quaternion.Identity);
+            repo.RegisterComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>();
+            repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.VehicleOpenings>();
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            var c130 = new Fdp.Interfaces.TkbTemplate("C130", 402) { DisType = new Fdp.Core.DISEntityType { Kind = 1, Domain = 2, Category = 4 } };
+            c130.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.VehicleOpeningsDto { Openings = new List<Fdp.Toolkit.Tkb.Domain.OpeningDto> {
+                new() { Id = 1, Kind = Fdp.Toolkit.Tkb.Domain.OpeningKind.Ramp, Roles = new() { Fdp.Toolkit.Behavior.Components.SeatRole.Passenger }, OpenSeconds = 8f,
+                        HingeX = -9.0f, HingeZ = -3.25f, LengthM = 3.0f, WidthM = 3.2f, DownDegrees = 120f, FacingDegrees = 180f } } });
+            db.Register(c130);
+            repo.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+            repo.SetSingletonUnmanaged(new GlobalTime { TotalTime = 10.0, DeltaTime = 1f / 60f, TimeScale = 1f });
+            var e = repo.CreateEntity();
+            repo.AddComponent(e, new FramedBuilding { Template = new FixedString32("c130-hold") });
+            repo.AddComponent(e, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+            repo.AddComponent(e, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)402 });
+            var o = new Fdp.Toolkit.Behavior.Components.VehicleOpenings { Count = 1 };
+            o.Slots[0] = new Fdp.Toolkit.Behavior.Components.OpeningSlot { State = state, Since = since };
+            repo.AddComponent(e, o);
+            return (repo, t, DoorStates.Of(repo, t));
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3785</c> — a RAMP THAT OPENS AFT (the ramp's <c>FacingDegrees</c> 180): the C-130's rear ramp UP closes the hold's open rear (a line out of the hold at chest height
+        /// is blocked); DOWN it is a floor sloping AFT to the ground — a point on it stands on its slope between the hold floor (−3.25) and the ground (−4.4), aboard the aircraft; its lip
+        /// rests ON the ground (C-5), behind the aircraft, not in front. 🔴 Red-proof: the facing ignored ⇒ the ramp swings forward into the hold, the rear stays open up and there is no
+        /// slope behind it.
+        /// </summary>
+        [Fact]
+        public void CE3785_TheC130sRearRamp_IsAWallUp_AFloorDownToTheGroundBehindIt()
+        {
+            var chest = new Vector3(-7f, 0f, -1.85f); var behind = new Vector3(-17f, 0f, -1.85f);
+            {
+                var (repo, t, doors) = Hold(Fdp.Toolkit.Behavior.Components.OpeningState.Closed, 0);
+                using var _ = repo;
+                Assert.True(t.SegmentBlocked(chest, behind, doors), "up: the ramp closes the hold's rear");
+            }
+            {
+                var (repo, t, doors) = Hold(Fdp.Toolkit.Behavior.Components.OpeningState.Open, 0);
+                using var _ = repo;
+                Assert.False(t.SegmentBlocked(chest, behind, doors), "down: the rear is open");
+                var f = doors.Frames![0];
+                var lip = f.RampHinge + f.RampLength * f.RampOut(f.RampSin, f.RampCos);
+                Assert.True(lip.X < -11.5f, $"the lip lies BEHIND the aircraft (x {lip.X:F2})");
+                Assert.InRange(lip.Z, -4.45f, -4.3f);                                          // it rests on the ground (4.4 under the origin)
+                var mid = new Vector3(-9.0f - 1.4f, 0f, -3.25f);                                // half way down
+                float z = t.SurfaceZ(mid.X, mid.Y, -3.05f, doors);
+                Assert.InRange(z, -4.0f, -3.6f);
+                Assert.True(TerrainWorld.FloorFrameAt(doors.Frames!, new Vector3(mid.X, mid.Y, z), 0.15f) >= 0, "on the ramp he is aboard");
+            }
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3785</c> (the walk-off, CE-3749 H-12 for an aft ramp) — a man standing in the C-130's hold, sent to a point 20 m BEHIND the aircraft, walks to the ramp, down its slope
+        /// and off its foot onto the ground. 🔴 Red-proof: the walk-off leg measured forward (+x) ⇒ he never takes the ramp and stays in the hold.
+        /// </summary>
+        [Fact]
+        public void CE3785_AManInTheC130sHold_WalksOffDownItsRearRamp()
+        {
+            var (repo, t, _) = Hold(Fdp.Toolkit.Behavior.Components.OpeningState.Open, 0);
+            using var _r = repo;
+            repo.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
+            repo.RegisterComponent<global::CarKinem.Core.VehicleState>();
+            repo.RegisterComponent<global::CarKinem.Core.NavState>();
+            repo.RegisterComponent<global::CarKinem.Core.VehicleParams>();
+            repo.RegisterComponent<SimVelocity>();
+            repo.RegisterComponent<global::CarKinem.Spatial.SpatialGridData>();
+            repo.RegisterComponent<Aboard>();
+            var plane = Entity.Null;
+            foreach (var c in repo.Query().With<FramedBuilding>().Build()) plane = c;
+            repo.AddComponent(plane, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = 3785 });
+            var man = repo.CreateEntity();
+            repo.AddComponent(man, new global::CarKinem.Core.VehicleState());
+            repo.AddComponent(man, new SimTransform { Position = new Vector3(-4.8f, 1.0f, -3.2f), Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI) });
+            repo.SetAuthority<SimTransform>(man, true);
+            repo.AddComponent(man, new SimVelocity());
+            repo.AddComponent(man, global::CarKinem.Core.VehiclePresets.GetPreset(global::CarKinem.Core.VehicleClass.Pedestrian));
+            repo.AddComponent(man, new global::CarKinem.Core.NavState { Mode = global::CarKinem.Core.KinematicsMode.Direct, FinalDestination = new Vector3(-29f, 1.0f, -4.4f), TargetSpeed = 1.5f, ArrivalRadius = 1f });
+            using var pool = new global::CarKinem.Trajectory.TrajectoryPoolManager();
+            var spatial = new global::CarKinem.Systems.SpatialHashSystem();
+            var kin = new global::CarKinem.Systems.CarKinematicsSystem(pool);
+            const float dt = 1f / 60f;
+            bool onSlope = false;
+            for (int i = 0; i < 60 * 25; i++)
+            {
+                repo.Tick();
+                spatial.Execute(repo, dt); kin.Execute(repo, dt);
+                var p = repo.GetComponent<SimTransform>(man).Position;
+                if (p.X < -9.6f && p.X > -11.2f && p.Z < -3.4f && p.Z > -4.15f) onSlope = true;   // part-way down the ramp
+            }
+            var end = repo.GetComponent<SimTransform>(man).Position;
+            Assert.True(end.X < -12.8f, $"he never left the aircraft: at ({end.X:F2}, {end.Y:F2}, {end.Z:F2})");
+            Assert.True(onSlope, "his height never followed the ramp's slope");
+            Assert.InRange(end.Z, -4.5f, -4.3f);   // on the ground
         }
 
         /// <summary>
@@ -526,9 +626,9 @@ namespace Fdp.Toolkit.Terrain.Tests
         }
 
         /// <summary>
-        /// ⭐⭐ <c>CE-3621</c> (E3 ①; design §7.4c) — the C-130H's hold as a moving building's layout (`c130-hold`): it expands to the hold (its floor 1.6 m under the aircraft's centre of gravity, frameZ),
-        /// the raised flight deck forward, the stairs between them and the cargo RAMP DOOR in the rear wall (a frame door, closed); it opts in to paths aboard; and the
-        /// template's navmesh joins the rear of the hold to the flight deck (E2 on a real hull); ② its hull is solid and its ramp door opens the rear. 🔴 Red-proof: the template without `pathsAboard` ⇒ the opt-in row.
+        /// ⭐⭐ <c>CE-3621</c> (E3 ①; design §7.4c) — the C-130H's hold as a moving building's layout (`c130-hold`): it expands to the hold (its floor 3.25 m under the aircraft's centre of gravity, frameZ; CE-12040),
+        /// the raised flight deck forward, the stairs between them and — ⭐ CE-3785 — an OPEN rear (the aircraft's shaped ramp closes it, ⛔ was a frame door); it opts in to paths aboard; and the
+        /// template's navmesh joins the rear of the hold to the flight deck (E2 on a real hull); ② its hull is solid and its rear open. 🔴 Red-proof: the template without `pathsAboard` ⇒ the opt-in row.
         /// </summary>
         [Fact]
         public void CE3621_TheC130Hold_HasItsDecksStairsAndRampDoor_AndAPathFromTheRampToTheFlightDeck()
@@ -536,23 +636,19 @@ namespace Fdp.Toolkit.Terrain.Tests
             var pieces = FramePieces.Of(Assets(), "c130-hold");
             var local = pieces.Local;
             Assert.True(pieces.PathsAboard);
-            var ramp = Assert.Single(local.Doors);
-            Assert.EndsWith("ramp", ramp.Key);
-            Assert.Equal(TerrainDoorState.Closed, ramp.Initial);
-            Assert.InRange(ramp.Center.X, -6.4f, -6.0f);   // in the rear wall
-            float hold = local.SurfaceZ(-4f, 0.5f, -1.1f, null);
-            float deck = local.SurfaceZ(8f, 0.5f, 1.4f, null);
-            Assert.InRange(hold, -1.65f, -1.25f);   // the hold's floor, 1.6 m under the aircraft's centre of gravity (frameZ)
-            Assert.InRange(deck, 1.05f, 1.45f);     // the flight deck, a storey (2.7 m) above it
+            Assert.Empty(local.Doors);   // ⭐ CE-3785 — no door in the rear wall any more: the hold's rear is OPEN in the layout, the aircraft's shaped RAMP (its pose) closes it
+            float hold = local.SurfaceZ(-4f, 0.5f, -2.75f, null);
+            float deck = local.SurfaceZ(8f, 0.5f, 0.4f, null);
+            Assert.InRange(hold, -3.3f, -3.2f);     // the hold's floor, 3.25 m under the aircraft's centre of gravity (frameZ)
+            Assert.InRange(deck, 0.05f, 0.15f);     // the flight deck, a storey (3.35 m) above it
             // ② the shell is SOLID: a line through the hull's side is blocked; the ramp door, closed, blocks the rear; opened, the rear is clear. (The frame's pieces live
             //   only in its own local world — the terrain mesh never sees them, so only the aircraft's model draws them.)
             var inside = new Vector3(-4f, 0f, hold + 1.2f);
             Assert.True(local.SegmentBlocked(new Vector3(-4f, 6f, hold + 1.2f), inside));
-            Assert.True(local.SegmentBlocked(new Vector3(-10f, 0f, hold + 1.2f), inside));
-            Assert.False(local.SegmentBlocked(new Vector3(-10f, 0f, hold + 1.2f), inside, DoorStates.OfFrame(new[] { (byte)TerrainDoorState.Open })));
+            Assert.False(local.SegmentBlocked(new Vector3(-13f, 0f, hold + 1.2f), inside));   // ⭐ CE-3785 — the layout's rear is open; the ramp up / down is CE3785_TheC130sRearRamp_*
             var nav = new Fdp.Toolkit.Navigation.Recast.RecastNavmeshFactory { Layers = Fdp.Toolkit.Navigation.NavLayerMask.Infantry, TileCache = null }.Build(pieces.NavWorld)!;
-            float cost = nav.PathCost(new Vector3(-5f, 0.5f, hold), new Vector3(8f, 0.5f, deck), (uint)Fdp.Toolkit.Navigation.NavLayerMask.Infantry);
-            Assert.True(cost > 13f && cost < 40f, $"a path from the ramp end of the hold up the stairs to the flight deck: cost {cost}");
+            float cost = nav.PathCost(new Vector3(-8f, 0.5f, hold), new Vector3(8f, 0.5f, deck), (uint)Fdp.Toolkit.Navigation.NavLayerMask.Infantry);
+            Assert.True(cost > 16f && cost < 40f, $"a path from the ramp end of the hold up the stairs to the flight deck: cost {cost}");
         }
 
         /// <summary>
@@ -587,21 +683,20 @@ namespace Fdp.Toolkit.Terrain.Tests
 
         /// <summary>
         /// ⭐⭐ <c>CE-11133</c> rule 2 (unreal-ig's ask; design §7.8a) — a moving building's LAYOUT as a client builds it, in the VEHICLE's frame, each piece marked
-        /// <c>Merged</c> when the vehicle's model draws it: ② the C-130's hold — its hull walls and roof merged, its cargo floor, flight deck and stairs not, the ramp door
-        /// numbered for the live door key; ④ every piece of the LCM's well merged (its model draws it whole); ③ one result per template (the same instance on the next
+        /// <c>Merged</c> when the vehicle's model draws it: ② the C-130's hold — its hull walls and roof merged, its cargo floor, flight deck and stairs not (⭐ CE-3785 — no ramp door: the
+        /// aircraft's shaped ramp); ④ every piece of the LCM's well merged (its model draws it whole); ③ one result per template (the same instance on the next
         /// ask). 🔴 Red-proofs: the wall mark not read ⇒ the merged rows; the expander's per-building copy dropping the floor mark ⇒ the LCM floor row.
         /// </summary>
         [Fact]
         public void CE11133_AMovingBuildingsLayout_IsRecordsInTheVehicleFrame_EachPieceMarkedMerged()
         {
             var c130 = Assert.Single(FrameLayouts.RecordsOf(Assets(), "c130-hold"));
-            Assert.Equal(8, c130.Panels.Count);
+            Assert.Equal(7, c130.Panels.Count);   // ⭐ CE-3785 — the hold's rear wall is gone (the shaped ramp, the aircraft's opening, closes it)
             Assert.All(c130.Panels, p => Assert.True(p.Merged, $"hull wall {p.Rank} merged"));
-            Assert.Contains(c130.Panels, p => p.A == new System.Numerics.Vector2(-6.2f, -1.6f));   // the vehicle's own frame
-            var door = Assert.Single(c130.Panels.SelectMany(p => p.Openings), o => o.Kind == "door");
-            Assert.Equal(0, door.DoorIndex);
+            Assert.Contains(c130.Panels, p => p.A == new System.Numerics.Vector2(-9.0f, -1.6f));   // the vehicle's own frame
+            Assert.DoesNotContain(c130.Panels.SelectMany(p => p.Openings), o => o.Kind == "door");   // ⭐ CE-3785 — no frame door: the ramp is VehicleOpenings' (slot 1)
             Assert.Contains(c130.Walkables, w => w.Kind == "ramp" && !w.Merged);   // the stairs: drawn by the client
-            Assert.Contains(c130.Walkables, w => w.Kind == "slab" && !w.Merged && w.Vertices.All(v => MathF.Abs(v.Z + 1.6f) < 0.01f));   // the cargo floor
+            Assert.Contains(c130.Walkables, w => w.Kind == "slab" && !w.Merged && w.Vertices.All(v => MathF.Abs(v.Z + 3.25f) < 0.01f));   // the cargo floor
             Assert.Contains(c130.Walkables, w => w.Kind == "slab" && w.Merged);   // the roof (the fuselage)
             var lcm = Assert.Single(FrameLayouts.RecordsOf(Assets(), "lcm-well"));
             Assert.All(lcm.Panels, p => Assert.True(p.Merged));

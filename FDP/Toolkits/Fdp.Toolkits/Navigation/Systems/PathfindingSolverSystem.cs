@@ -342,7 +342,15 @@ namespace Fdp.Toolkit.Navigation.Systems
                 if (f.Pieces == null || !f.Pieces.PathsAboard) continue;
                 var ls = f.ToLocal(req.Start); var le = f.ToLocal(req.End);
                 if (!InBox(ls, f.Pieces) || !InBox(le, f.Pieces)) continue;
-                result = PlanOnFrame(in req, handle, in f, ls, le);
+                uint mask = req.NavLayerMask != 0 ? (uint)req.NavLayerMask : 0xFFFFFFFFu;
+                var mesh = FrameNavmeshes?.For(f.Pieces);
+                // ⭐⭐ CE-3785 — "aboard" is ON THE DECK'S MESH, not merely inside the box: a request whose start or goal a man cannot STAND on aboard is not the frame's —
+                //   the world plans it as any other (an open sea answers unreachable; a ramp, a beach, a quay answers as they always did). 📐 Before, Detour snapped such a
+                //   goal onto the deck's edge: a trooper's cover goal 0.4 m past the LCM's open bow sent him into the sea (nv-well-firefight R2); ⛔ answering it unreachable
+                //   ON the frame instead (the first cut) left a man at the ramp's foot unable to step aside onto the ramp (the ramp is the pose's, not the template mesh's),
+                //   and the jeep driving off stalled behind him (nv-landing-craft-jeep F1).
+                if (mesh != null && (!OnFrameMesh(mesh, le, mask) || !OnFrameMesh(mesh, ls, mask))) continue;
+                result = PlanOnFrame(in req, handle, in f, ls, le);   // ⭐ CE-16000 — the one frame planner (shared with SolveInFrame)
                 return true;
             }
             return false;
@@ -397,6 +405,13 @@ namespace Fdp.Toolkit.Navigation.Systems
             };
         }
         private static readonly RoadNetworkBlob _emptyRoads = default;
+
+        /// <summary>⭐ CE-3785 — how far (m, horizontally) a goal aboard may lie from the deck's mesh and still be stood on: a man's radius.</summary>
+        public const float FrameGoalToleranceM = 0.35f;
+
+        /// <summary>⭐ CE-3785 — is <paramref name="local"/> (frame coordinates) a point a man stands on: its projection onto the frame's mesh within <see cref="FrameGoalToleranceM"/>.</summary>
+        private static bool OnFrameMesh(INavmeshProvider mesh, Vector3 local, uint mask)
+            => mesh.ProjectToNavmesh(local, out var on, mask) && Vector2.Distance(new Vector2(on.X, on.Y), new Vector2(local.X, local.Y)) <= FrameGoalToleranceM;
 
         private static bool InBox(Vector3 p, Fdp.Toolkit.Terrain.FramePieces pieces)
             => p.X >= pieces.Min.X - FrameBoxMarginM && p.X <= pieces.Max.X + FrameBoxMarginM && p.Y >= pieces.Min.Y - FrameBoxMarginM && p.Y <= pieces.Max.Y + FrameBoxMarginM

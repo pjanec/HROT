@@ -7,6 +7,7 @@ stale-below: nothing.
 known-rot: none.
 known-conflict: DESIGN_FPV_Drone.md §2 draws FpvAttackNodes as its own behaviour — SUPERSEDED by B5 (the FPV attack is AirAttack's Dive profile); its Muscle half stands.
 related-designs:
+  - ../airborne/DESIGN_Airborne_Insertion.md — §10 a parachute canopy flies this route (AB-1) and the C-130 gets the Drop hold for planes (AB-7)
   - DESIGN_Airfields_And_Runways.md — OWNS runways, take-off / landing for PLANES, the simple uncontrolled field, parking and runway claims, return to base (lifts B9 once built)
   - ../underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md — §7 OWNS a transport aircraft as a MOVING BUILDING (a framed template whose riders walk aboard, CE-3592)
   - ../../designs/modern-front/DESIGN_Drone_War_Behaviours.md — the drone war's named behaviours (DroneRecon / DroneFpvHunt / DroneBomberRaid, ShelterFromAir revised, SkyWatch, the kill chain); DroneFpvHunt / DroneBomberRaid reuse AirArmedSearch's pick loop and AirAttack's profiles
@@ -271,7 +272,7 @@ air-assault order.*
 | `AirRoute.Compile`: the waypoints → horizontal arcs of the aircraft's turn radius (`CornerRounding.Round`, navmesh null) → heights sampled above the terrain (`GroundHeightAt`) at each point, blended linearly along the path | B2: a smooth path the AI follows exactly; the existing rounding, no second smoother |
 | a **Ground** waypoint: the helicopter lands on it (Landing → touchdown on `RestingPose` → Landed / Unloading / Loading) and takes off when the hold ends; a route that STARTS on a Ground waypoint with the body landed takes off first | B7: the user's "if it starts on the ground … take off; ends on the ground … land" |
 | holds: **Seconds** is timed by the Muscle; **Unload** (nobody aboard) and **Pickup** (`HoldUnit`'s members aboard) are judged by the helicopter's Brain (it knows rosters), which sets `Flags.ReleaseHold` | the Muscle has no rosters; one bit on an existing field |
-| a fixed-wing aircraft ignores Ground waypoints in v1 (warning) and orbits the last point (B9) | no runways yet |
+| a fixed-wing aircraft ignores Ground waypoints in v1 (warning) and orbits the last point (B9) ⛔ SUPERSEDED `2026-12-22` where the route ENDS on the ground by a runway: it lands ([Airfields §16c](DESIGN_Airfields_And_Runways.md)) | no runways yet |
 | the editor (ui, CE-2172): the gizmo fixed to Z-up, plus per-waypoint height, kind and hold | the route tools cannot set a height today — ⭐ **BUILT `2026-10-14` (ui)**: CE-2172 Z-up in all three route gizmos ([DESIGN_Map_3D_Mode §6n](../../DESIGN_Map_3D_Mode.md)), CE-1096 the waypoint editor on every authoring host ([ROUTES1 §11.4](../routes-1/ROUTES1-DESIGN.md)) |
 
 ### 5a. As-built — slice 1 (E2, `2026-10-14`)
@@ -402,7 +403,7 @@ live: `front-seen-then-struck` row (5).
 |---|---|
 | `FixedWingModel` (MD-H's row in `MotionModelTable`, no longer "fail loudly"): a route = the SAME `AirPath` a helicopter flies, compiled at cruise² / (g·tan max bank) (`FlightParams.TurnRadius`), flown kinematically at the route's / the intent's / the cruise speed clamped to [stall, top] and eased ±5 m/s²; roll −atan(v²κ/g) ≤ max bank, eased at 60°/s; pitch = its climb (capped by `ClimbMps`) | A1 / B2 |
 | the end of a route: a left-hand circle of the turn radius beside the last point, entered with the frame's leftover travel (Arrived, still flying) · a point (`MoveTo`): turn to it at the steepest bank, circle it once there · no order: straight and level | B9: planes never stop |
-| a Ground waypoint or a hold on a plane's route is flown over / ignored, with a warning, when `AirMotionSystem` compiles the path | B9 (v1: no runways) |
+| a Ground waypoint or a hold on a plane's route is flown over / ignored, with a warning, when `AirMotionSystem` compiles the path ⛔ SUPERSEDED `2026-12-22` where the route ENDS on the ground by a runway: it lands ([Airfields §16c](DESIGN_Airfields_And_Runways.md)) | B9 (v1: no runways) |
 | ~~`Manual` = straight and level at cruise until slice 6~~ ⛔ SUPERSEDED by §6b (E5 built the mouse-aim pilot) | — |
 | `FlightParamsDto` + `StallSpeedMps` · `CruiseSpeedMps` · `MaxBankDeg`; the attack plane **405 "A-10C Thunderbolt II"**: FixedWing, cruise 150 / stall 60 / top 200 m/s, bank 60° (≈ 1.3 km turns), routes 300 m over the ground, 600 hp, four Mk-82 on a `Bomb` mount, gear for the 3-D map | §6 "an attack aircraft, not the F-16" |
 | rails: `FixedWingModelTests.A1_APlane_FliesItsRoute_BanksInTheTurns_AndNeverStalls` · `B9_AGroundWaypoint_IsFlownOver_NotLandedOn` · `A1_APlane_ToldAPoint_TurnsToIt_AndCirclesIt` · `NedTkbBuilderCombatTests.A1_TheAttackPlane_IsAFixedWing_WithFourBombs`; `RotorcraftModelTests.CE2168_*` re-pinned (FixedWing is moved now, Surface still fails loudly) | ⚠ the speed floor is checked on displacement per frame to 1 %: a turning frame's chord across a 15°-sampled arc is that much shorter than the distance flown |
@@ -1488,7 +1489,7 @@ remembered — the circle, then the TANK picked (D-5), then the dive · ③ the 
 | **B6** | the first bomb is unguided with an exact AI release | GPS guidance now |
 | **B7** | take-off and landing by the motion model from the waypoint kinds, touchdown on the gear | the behaviour flies the landing |
 | **B8** | the air assault is squad SOP rows (ride; dismount when the carrier is Unloading); the follow-up is the squad's task | the helicopter ejects everyone · a special air-assault order |
-| **B9** | planes do not land in v1 (start airborne, orbit the route's end) | runways and taxiing |
+| **B9** ⛔ SUPERSEDED `2026-12-22` where the route ENDS on the ground by a runway: it lands ([Airfields §16c](DESIGN_Airfields_And_Runways.md)) | planes do not land in v1 (start airborne, orbit the route's end) | runways and taxiing |
 | **B10** | `SquadEmbark` drill; the LZ holds until the named unit is aboard | the helicopter loads the squad · a timed hold |
 | **B11** | the rescue is an authored mission tree | a hard-coded rescue behaviour |
 | **B12** | 🔒 `2026-10-15` (R-2020, §7b) — Attack (an entity) prefers direct fire (gun, rockets); the bomb only if nothing else is aboard; Strike (a point) prefers the bomb — the weapon follows the target's kind, and never an unreasonably strong or expensive one, nor one that endangers others (W2, W3) | the bomb on everything |

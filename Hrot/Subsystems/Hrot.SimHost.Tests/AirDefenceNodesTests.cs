@@ -536,6 +536,23 @@ namespace Hrot.SimHost.Tests
             UseJammer.Step(_w, man, 10.0);
             Assert.False(On(man), "a recon drone over him: no jamming");
 
+            // ⭐ R-15000 — an FPV flying in LEVEL at 60 m: beyond 150 m not yet, flying away never, inside 150 m and closing on (no fire gate opens for it)
+            void Level(float y, float vy, bool on, string why)
+            {
+                var level = Drone(TkbEntityTypes.Drone_Fpv, new Vector3(0, y, 60), new Vector3(0, vy, 0));
+                _w.SetComponent(man, new TargetMemory());
+                Remember(man, level, new Vector3(0, y, 60), Tick());
+                Assert.False(AirThreat.AttackingMe(_w, man, level), "a level pass is not an attack for the fire gate");
+                UseJammer.Step(_w, man, 10.0);
+                Assert.True(On(man) == on, why);
+                _w.DestroyEntity(level);
+            }
+            Level(200, -40, false, "beyond 150 m: off");
+            Level(130, 40, false, "flying away: off");
+            Level(130, -40, true, "closing inside 150 m, level: on");
+            Fdp.Toolkit.Motion.JammerEmissions.Switch(_w, UseJammer.JammerOf(_w, man), on: false, 10.0);
+            _w.SetComponent(man, new TargetMemory());
+
             var fpv = Drone(TkbEntityTypes.Drone_Fpv, new Vector3(0, 100, 30), new Vector3(0, -19, -5.7f));
             Remember(man, fpv, new Vector3(0, 100, 30), Tick());
             UseJammer.Step(_w, man, 10.0);

@@ -61,7 +61,7 @@ namespace Fdp.Toolkit.Terrain
             var woods = world?.Woods;
             if (world != null)
                 foreach (var s in world.Surfaces)
-                    if (s.Type is TerrainSurfaceType.Forest or TerrainSurfaceType.Scrub or TerrainSurfaceType.Open or TerrainSurfaceType.Water)   // ⭐ CE-1987 — fields and water too
+                    if (s.Type is TerrainSurfaceType.Forest or TerrainSurfaceType.Scrub or TerrainSurfaceType.Open or TerrainSurfaceType.Water or TerrainSurfaceType.Paved)   // ⭐ CE-1987 — fields and water too
                     { lo = Vector2.Min(lo, s.Min); hi = Vector2.Max(hi, s.Max); any = true; }
             int segments = roads.Segments.IsCreated ? roads.Segments.Length : 0;
             for (int i = 0; i < segments; i++)
@@ -108,6 +108,10 @@ namespace Fdp.Toolkit.Terrain
                             }
                     }
             }
+            // ⭐ CE-13133 — a runway's strip and pads drive, sound and radiate as a road, whatever they were laid over
+            if (world != null)
+                foreach (var s in world.Surfaces)
+                    if (s.Type == TerrainSurfaceType.Paved) Stamp(s, origin, cell, nx, ny, cls, GroundClass.Road);
             // roads last: a road through a wood or a field is road
             for (int i = 0; i < segments; i++)
             {

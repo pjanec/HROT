@@ -96,7 +96,7 @@ namespace Fdp.Toolkit.Terrain
                 if (w.Building >= 0 && B(w.Building) < 0) continue;
                 walkables.Add(B(w.Building) == w.Building ? w : new TerrainWalkable
                 {
-                    Kind = w.Kind, Vertices = w.Vertices, Triangles = w.Triangles, Min = w.Min, Max = w.Max, MinZ = w.MinZ, MaxZ = w.MaxZ, Building = B(w.Building),
+                    Kind = w.Kind, Vertices = w.Vertices, Triangles = w.Triangles, Min = w.Min, Max = w.Max, MinZ = w.MinZ, MaxZ = w.MaxZ, Building = B(w.Building), Material = w.Material,
                 });
             }
 
@@ -118,7 +118,7 @@ namespace Fdp.Toolkit.Terrain
             {
                 Name = world.Name, SourceFolder = world.SourceFolder, SeedFolders = world.SeedFolders, BoundsMin = world.BoundsMin, BoundsMax = world.BoundsMax,
                 GroundZ = world.GroundZ, Height = world.Height, Warnings = warnings, Prisms = prisms, Walkables = walkables, Surfaces = world.Surfaces,
-                GroundShapes = world.GroundShapes, Panels = panels, Buildings = buildings, Doors = doors, Materials = world.Materials, Breaches = world.Breaches, Solids = world.Solids,
+                GroundShapes = world.GroundShapes, Runways = world.Runways, Panels = panels, Buildings = buildings, Doors = doors, Materials = world.Materials, Breaches = world.Breaches, Solids = world.Solids,
                 BakedCollapsed = baked, RoadCorridors = world.RoadCorridors, BareHeight = world.BareHeight, HeightCraters = world.HeightCraters,
                 BakedPassages = world.BakedPassages, Minefields = world.Minefields, Buried = RemapBuried(world.Buried, B),   // ⭐ CE-3593 — a removed building's volumes go with it
             };
@@ -158,11 +158,11 @@ namespace Fdp.Toolkit.Terrain
             return new TerrainHeightGrid(min, cell, cols, rows, z);
         }
 
-        private static IReadOnlyList<GroundShape> Concat(IReadOnlyList<GroundShape> a, IReadOnlyList<GroundShape> b)
+        private static IReadOnlyList<T> Concat<T>(IReadOnlyList<T> a, IReadOnlyList<T> b)
         {
             if (b.Count == 0) return a;
             if (a.Count == 0) return b;
-            var l = new List<GroundShape>(a.Count + b.Count); l.AddRange(a); l.AddRange(b); return l;
+            var l = new List<T>(a.Count + b.Count); l.AddRange(a); l.AddRange(b); return l;
         }
 
         public static TerrainWorld Merge(TerrainWorld @base, TerrainWorld overlay)
@@ -205,7 +205,7 @@ namespace Fdp.Toolkit.Terrain
             foreach (var w in overlay.Walkables)
                 walkables.Add(new TerrainWalkable
                 {
-                    Kind = w.Kind, Vertices = w.Vertices, Triangles = w.Triangles, Min = w.Min, Max = w.Max, MinZ = w.MinZ, MaxZ = w.MaxZ, Building = Off(w.Building, bb),
+                    Kind = w.Kind, Vertices = w.Vertices, Triangles = w.Triangles, Min = w.Min, Max = w.Max, MinZ = w.MinZ, MaxZ = w.MaxZ, Building = Off(w.Building, bb), Material = w.Material,
                 });
 
             var panels = new List<TerrainWallPanel>(panb + overlay.Panels.Count);
@@ -260,6 +260,7 @@ namespace Fdp.Toolkit.Terrain
                 Prisms = prisms,
                 Walkables = walkables,
                 Surfaces = surfaces,
+                Runways = Concat(@base.Runways, overlay.Runways),   // ⭐ CE-13133
                 GroundShapes = Concat(@base.GroundShapes, shapes),   // ⭐ CE-4593 — the ditches' navmesh areas read them
                 OverlayWorld = overlay,   // ⭐ CE-11074 (DD-036 P-4) — the scenario's own parts stay known beside the merge
                 Panels = panels,

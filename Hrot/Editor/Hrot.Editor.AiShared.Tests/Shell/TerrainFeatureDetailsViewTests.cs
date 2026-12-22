@@ -254,6 +254,64 @@ public sealed class TerrainFeatureDetailsViewTests
         var tree = Feature(w, TerrainFeature.Tree, "", 0f, 0, "Tree", new Vector2(5, 5));
         shown = tree; frame.StepN(5, Draw);
         Assert.True(view.Rects.ContainsKey("heading")); Assert.False(view.Rects.ContainsKey("height"));
+
+        // ⭐ CE-6577 — a wood's Look row: Burnt writes the Template (one step), Summer clears it; a scrub has no Look
+        var wood = Feature(w, TerrainFeature.Wood, "", 0f, 3, "Wood", new Vector2(0, 0), new Vector2(0, 0), new Vector2(50, 0), new Vector2(50, 50));
+        shown = wood; frame.StepN(5, Draw);
+        if (shots is { Length: > 0 }) frame.Screenshot(Path.Combine(shots, "ce6577-wood-look.png"));
+        int steps = rec.Log.Count;
+        Click(frame, Draw, (view.Rects["look:burnt"].Min + view.Rects["look:burnt"].Max) * 0.5f);
+        Assert.Equal(FeatureExpander.BurntLook, w.GetComponentRO<TerrainFeature>(wood).Template.ToString());
+        Assert.Equal(steps + 2, rec.Log.Count);
+        frame.StepN(3, Draw);
+        Click(frame, Draw, (view.Rects["look:summer"].Min + view.Rects["look:summer"].Max) * 0.5f);
+        Assert.Equal("", w.GetComponentRO<TerrainFeature>(wood).Template.ToString());
+        var scrub = Feature(w, TerrainFeature.Scrub, "", 0f, 3, "Scrub", new Vector2(0, 0), new Vector2(0, 0), new Vector2(50, 0), new Vector2(50, 50));
+        shown = scrub; frame.StepN(5, Draw);
+        Assert.False(view.Rects.ContainsKey("look:burnt"));
+    }
+
+    /// <summary>
+    /// ⭐ CE-13144 (mockup docs/designs/air-attack/runway-editor.svg a) — a runway's tab in a REAL frame: Width, Length, Ends, Contents, and one red line per finding (RunwayChecks) for the plane placed in the scenario.
+    /// 🔴 Red-proof: the view not running the checks ⇒ no warning. Shot: <c>ce13144-runway-tab.png</c>.
+    /// </summary>
+    [SkippableFact]
+    public void CE13144_ARunwaysTab_ShowsWidthLengthEnds_AndItsWarnings()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        var w = World();
+        w.RegisterComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>();
+        var tkb = new Fdp.Toolkit.Tkb.TkbDatabase();
+        var plane = new Fdp.Interfaces.TkbTemplate("A-10C", (TkbTypeId)4242);
+        plane.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.LocomotionDto { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.FixedWing });
+        plane.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.FlightParamsDto { StallSpeedMps = 60f, TakeOffRunM = 950f, LandingRunM = 750f, GlideDeg = 3f });
+        var body = new Fdp.Toolkit.Tkb.Domain.BodyGeometryDto();
+        body.GroundContacts.Add(new Fdp.Toolkit.Tkb.Domain.GroundContactPoint());
+        plane.AddDescriptor(body);
+        tkb.Register(plane);
+        w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(tkb);
+        w.SetSingletonManaged(new TerrainWorld { Name = "t", BoundsMin = new Vector2(-9000), BoundsMax = new Vector2(9000), Runways = new[] { new TerrainRunway("r", new Vector3(0, 0, 0), new Vector3(700, 0, 0), 45f) } });
+        var runway = Feature(w, TerrainFeature.Runway, "", 0f, 0, "Runway", new Vector2(0, 0), new Vector2(0, 0), new Vector2(700, 0));
+        var a10 = w.CreateEntity();
+        w.AddComponent(a10, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (TkbTypeId)4242 });
+        var view = new TerrainFeatureDetailsView(() => w, () => Recipes());
+        using var frame = UiFrameHarness.Begin(600, 420);
+        new EditorFontService().Initialize(1f, 1f);
+        void Draw()
+        {
+            ImGui.SetNextWindowPos(new Vector2(10, 10)); ImGui.SetNextWindowSize(new Vector2(560, 260));
+            ImGui.Begin("Details — Runway##ce13144");
+            view.Draw(Context(runway), "rail");
+            ImGui.End();
+        }
+        frame.StepN(6, Draw);
+        string? shots = Environment.GetEnvironmentVariable("HROT_RAIL_SHOTS");
+        if (shots is { Length: > 0 }) { Directory.CreateDirectory(shots); frame.Screenshot(Path.Combine(shots, "ce13144-runway-tab.png")); }
+        var r = view.Rects;
+        Assert.True(r["width"].Min.Y < r["length"].Min.Y && r["length"].Min.Y < r["ends"].Min.Y && r["ends"].Min.Y < r["contents"].Min.Y && r["contents"].Min.Y < r["warning"].Min.Y, "Width, Length, Ends, Contents, warnings (the mockup's order)");
+        Assert.Equal(r["width"].Min.X, r["length"].Min.X, 2f);
+        Assert.Equal(new[] { "700 m is shorter than A-10C's take-off run (950 m)", "700 m is shorter than A-10C's landing need (1050 m)" }, view.Warnings);
+        Assert.StartsWith("700 × 45 m paved", view.ContentsText);
     }
 
     /// <summary>

@@ -2678,6 +2678,62 @@ public sealed class ScenarioChecksTests
     }
 
     /// <summary>
+    /// ⭐⭐ <c>CE-13113</c> (Water &amp; Boats §10.6a rows 1 / 5 / 7) — <c>exists</c> counts the live entities a name matches (a boat with no health counts; a dead man
+    /// does not), and under <c>never</c> says "gone"; <c>land</c> reads each live unit's position against the terrain's water (dry / water). The grammar names a
+    /// land cue with no state and an exists / land cue with no who. 🔴 Red-proof: <c>LandHolds</c> ignoring the water ⇒ the wading man reads dry ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE13113_ExistsCountsAndLandReadsTheWater()
+    {
+        var checks = Parse("""
+            { "runFor": 10, "expect": [
+                {"name": "two craft exist", "on": "exists", "who": "*W1 LCM", "quantifier": "atLeast:2"},
+                {"name": "three craft exist", "on": "exists", "who": "*W1 LCM", "quantifier": "atLeast:3"},
+                {"name": "no speedboat ever", "never": {"on": "exists", "who": "*Speedboat"}},
+                {"name": "the squad is all ashore", "on": "land", "who": "*Alpha 1 ", "is": "dry", "quantifier": "all"},
+                {"name": "someone of the squad is in the water", "on": "land", "who": "*Alpha 1 ", "is": "water"},
+                {"name": "two of the squad are on dry ground", "on": "land", "who": "*Alpha 1 ", "is": "dry", "quantifier": "atLeast:2"}] }
+            """, out var problems);
+        Assert.Empty(problems);
+        var world = new EntityRepository();
+        var sea = new Fdp.Toolkit.Terrain.TerrainSurface
+        {
+            Type = Fdp.Toolkit.Terrain.TerrainSurfaceType.Water,
+            Polygon = new[] { new System.Numerics.Vector2(-100, 0), new System.Numerics.Vector2(100, 0), new System.Numerics.Vector2(100, -100), new System.Numerics.Vector2(-100, -100) },
+            Min = new System.Numerics.Vector2(-100, -100), Max = new System.Numerics.Vector2(100, 0),
+        };
+        world.SetSingletonManaged(new Fdp.Toolkit.Terrain.TerrainWorld { Surfaces = new[] { sea } });
+        var w = new FakeWorld { World = world };
+        void Unit(string name, int id, double? hp, double y)
+        {
+            w.U.Ids[name] = id;
+            var o = new JsonObject { ["SimTransform"] = new JsonObject { ["Position"] = new JsonArray(0, y, 0) } };
+            if (hp is { } h) o["Health"] = new JsonObject { ["Current"] = h, ["Max"] = 100 };
+            w.Comps[id] = o;
+        }
+        Unit("LHD W1 LCM 1", 1, null, -20);         // afloat, no health: exists
+        Unit("LHD W1 LCM 2", 2, null, -1);          // beached at the waterline
+        Unit("Alpha 1 Rifleman 1", 3, 100, 5);      // ashore
+        Unit("Alpha 1 Rifleman 2", 4, 100, 12);     // ashore
+        Unit("Alpha 1 Grenadier 1", 5, 100, -3);    // still wading
+        Unit("Alpha 1 Rifleman 3", 6, 0, -40);      // dead in the water: counts for nothing
+        var book = new ConditionBook(checks, w, 0);
+        book.Observe(1);
+        book.Finish(10);
+        var v = book.Verdicts().ToDictionary(x => x.Name);
+        Assert.True(v["two craft exist"].Ok);
+        Assert.False(v["three craft exist"].Ok);
+        Assert.True(v["no speedboat ever"].Ok);
+        Assert.False(v["the squad is all ashore"].Ok);              // the grenadier wades
+        Assert.True(v["someone of the squad is in the water"].Ok);
+        Assert.True(v["two of the squad are on dry ground"].Ok);
+
+        Parse("""{ "runFor": 1, "expect": [{"name": "x", "on": "land", "who": "A"}, {"name": "y", "on": "exists"}] }""", out var bad);
+        Assert.Contains(bad, p => p.Contains("a land cue's is is one of", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("an exists cue needs who", StringComparison.Ordinal));
+    }
+
+    /// <summary>
     /// ⭐⭐ <c>CE-4672</c> (the street fight, R-4277) — <c>cover</c> reads the terrain's cover database (the world's <c>ICoverProvider</c>): a live man within <c>m</c> of a cover point
     /// is <c>in</c>, one with none is <c>open</c>, counted by the quantifier; a dead one counts for neither. <c>bunched</c> holds when every live man of the group stands within
     /// <c>m</c> of their centre. <c>dead</c> on a field cue judges only the dead the name matches. The grammar names a cover cue with no state or no m.

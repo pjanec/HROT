@@ -109,6 +109,8 @@ namespace Hrot.Map.Common.Translators
             yield return new EntityPlaceRequestIngressTranslator(participant, entityMap);
             yield return new EntityAirWatchEgressTranslator(participant);                        // ⭐ CE-13030 (Drone_War §6.2a) — the sky-watcher's mark (Brain group → the perception node)
             yield return new EntityAirWatchIngressTranslator(participant, entityMap);
+            yield return new EntityStowedAboardEgressTranslator(participant);                    // ⭐ CE-13110 (naval §10.10) — a stowed squad's ship (278)
+            yield return new EntityStowedAboardIngressTranslator(participant, entityMap);
             yield return new EntityLethalitySettingsEgressTranslator(participant);                // ⭐ CE-6016 — the scenario's lethality scales (Brain group, the TrafficDemand pair)
             yield return new EntityLethalitySettingsIngressTranslator(participant, entityMap);
             yield return new EntityFibreOpticShareEgressTranslator(participant);                  // ⭐ CE-6569 — the scenario's fibre-optic share (Brain group, the LethalitySettings pair)
