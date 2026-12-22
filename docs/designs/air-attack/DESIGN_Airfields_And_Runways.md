@@ -441,6 +441,7 @@ graph TD
 | to | write |
 |---|---|
 | take off when given the runway | the task's own order + `RunwayEnd` = the threshold to roll from; `ReleaseHold` when the claim wins. The plane waits OFF the strip, phase `AwaitingClearance` |
+| ⚠ when to name it | WITH the order: the plane reads `RunwayEnd` when it starts the departure or the approach. A later change crosses the wire, but only a new order makes a plane already under way use it |
 | go home | mode `Land`, `RunwayEnd`, `FinalDestination` = the claimed spot, `ReleaseHold` when the claim wins. Not released ⇒ it circles at the gate, `AwaitingClearance` |
 | know where it is | `NavigationStatus.Phase`: Taxiing · AwaitingClearance · TakingOff · Landing · Landed; `RunwayLog` (motion node) for what happened |
 | divert | a new `Land` order naming another runway, any time above 30 m |

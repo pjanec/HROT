@@ -41,9 +41,9 @@ namespace Hrot.Map.Common.Replication.Egress
         // ⭐ CE-2208 — the fingerprint is (IntentId, Flags): a FLAG change on the same command must cross too. The Brain's hold release
         //   (FlagBitReleaseHold, FollowRouteExecutor — a level, written without a new IntentId) never left the Brain node before, so on a
         //   split cluster a helicopter held its Rope / Unload / Drop stop for ever (live ua-fast-rope-roof, 2026-10-16).
-        [Fdp.Core.ProtocolCache("last-sent (IntentId,Flags) per entity for egress change detection")]
-        private readonly System.Collections.Generic.Dictionary<Entity, (uint IntentId, byte Flags)> _lastPublishedIntentId
-            = new System.Collections.Generic.Dictionary<Entity, (uint IntentId, byte Flags)>();
+        [Fdp.Core.ProtocolCache("last-sent (IntentId,Flags,RunwayEnd) per entity for egress change detection")]
+        private readonly System.Collections.Generic.Dictionary<Entity, (uint IntentId, byte Flags, Fdp.Core.WorldPoint RunwayEnd)> _lastPublishedIntentId
+            = new System.Collections.Generic.Dictionary<Entity, (uint IntentId, byte Flags, Fdp.Core.WorldPoint RunwayEnd)>();
 
         public string TopicName { get; } = CycloneDDS.Schema.DdsTopicName.Of<Hrot.NED.Descriptors.NavigationIntent>();
         public long   DescriptorOrdinal => (long)EDescriptorType.dtNavigationIntent;
@@ -144,7 +144,8 @@ namespace Hrot.Map.Common.Replication.Egress
                 //    etc.) on each new navigation command, making it a zero-coupling change
                 //    fingerprint that needs no MarkDirty calls anywhere in the AI layer.
                 if (_lastPublishedIntentId.TryGetValue(entity, out var last)
-                    && last.IntentId == intent.IntentId && last.Flags == intent.Flags)
+                    && last.IntentId == intent.IntentId && last.Flags == intent.Flags
+                    && last.RunwayEnd.Equals(intent.RunwayEnd))   // ⭐ CE-13136 — a runway named or changed on the same order crosses too
                     continue;
 
                 ref readonly var netId = ref view.GetComponentRO<NetworkIdentity>(entity);
@@ -170,7 +171,7 @@ namespace Hrot.Map.Common.Replication.Egress
 
                 SentSampleCount++;
                 // Record the published IntentId so the same command is not resent next frame.
-                _lastPublishedIntentId[entity] = (intent.IntentId, intent.Flags);
+                _lastPublishedIntentId[entity] = (intent.IntentId, intent.Flags, intent.RunwayEnd);
 
                 FdpLog<NavigationIntentEgressTranslator>.Trace(
                     "[Node-{0}] NavigationIntent egress: EntityId={1} IntentId={2} Mode={3}",
