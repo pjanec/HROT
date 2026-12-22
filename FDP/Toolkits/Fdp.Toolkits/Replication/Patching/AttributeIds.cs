@@ -220,6 +220,9 @@ public static class AttributeIds
     /// <summary>⭐ <c>WeatherConditions.RelativeHumidity</c> (0..1). <c>Float64</c>.</summary>
     public const ushort WeatherRelativeHumidity = 60;
 
+    /// <summary>⭐ <c>CE-13022</c> (FS-5) — <c>FibreOpticShare.Share</c> (0..1) on the World Environment: the share of drones guided by fibre. <c>Float64</c>.</summary>
+    public const ushort WorldFibreOpticShare = 502;
+
     /// <summary>⭐ <c>WeatherConditions.VisibilityM</c>. <c>Float64</c>.</summary>
     public const ushort WeatherVisibilityM = 61;
 

@@ -95,6 +95,67 @@ public sealed class GroundFeatureDetailsViewTests
     }
 
     /// <summary>
+    /// ⭐ <c>CE-3715</c> / <c>CE-13020</c> (NOTE_Backend_To_Ui_Underground_Details_And_Buried_Pick, …_Dugout_Details_Presets) — the form of every template: a ground patch its Modes; a ditch, an anti-tank ditch, a foxhole and a DUGOUT the
+    /// Preset row (the foxhole's and the dugout's a click, not a line); a side dugout, a tunnel, an underground post and a buried room the READ-ONLY form — never a Mode or Preset button.
+    /// 🔴 Red-proof: one buried kind mapped back to <c>Modes</c> ⇒ this fails.
+    /// </summary>
+    [Theory]
+    [InlineData("level", GroundFeatureDetailsView.FormShape.Modes, false)]
+    [InlineData("raise", GroundFeatureDetailsView.FormShape.Modes, false)]
+    [InlineData("ditch", GroundFeatureDetailsView.FormShape.Presets, false)]
+    [InlineData("at-ditch", GroundFeatureDetailsView.FormShape.Presets, false)]
+    [InlineData("foxhole", GroundFeatureDetailsView.FormShape.Presets, true)]
+    [InlineData("dugout", GroundFeatureDetailsView.FormShape.Presets, true)]
+    [InlineData("side-dugout", GroundFeatureDetailsView.FormShape.Underground, true)]
+    [InlineData("tunnel-infantry", GroundFeatureDetailsView.FormShape.Underground, false)]
+    [InlineData("tunnel-vehicle", GroundFeatureDetailsView.FormShape.Underground, false)]
+    [InlineData("underground-post", GroundFeatureDetailsView.FormShape.Underground, true)]
+    [InlineData("underground-post-zigzag", GroundFeatureDetailsView.FormShape.Underground, true)]
+    [InlineData("buried-room", GroundFeatureDetailsView.FormShape.Underground, true)]
+    public void CE3715_EveryTemplate_GetsItsForm_NoBuriedKindANormalGroundPatch(string template, GroundFeatureDetailsView.FormShape shape, bool point)
+    {
+        Assert.Equal(shape, GroundFeatureDetailsView.ShapeOf(template));
+        Assert.Equal(point, GroundFeatureDetailsView.IsPointKind(template));
+        if (shape == GroundFeatureDetailsView.FormShape.Underground) Assert.NotEmpty(GroundFeatureDetailsView.UndergroundFacts(template).What);
+    }
+
+    /// <summary>The frame: a dugout shows the Preset row with Dugout selected (Foxhole and Dugout enabled, the lines greyed) and the thin-roof effect row; a buried room shows NO Mode and NO Preset button and its Floor depth.</summary>
+    [SkippableFact]
+    public void CE3715_ADugoutShowsThePresetRowAndTheThinRoof_ABuriedRoomOnlyItsFacts()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        var w = World();
+        var dugout = Shape(w, "dugout", 0f, 100, Vector2.Zero, "Dugout", Square(1f));
+        var room = Shape(w, "buried-room", 0f, 101, new Vector2(20f, 0f), "Buried room", Square(1f));
+        var ctx = Flat();
+        var view = new GroundFeatureDetailsView(() => w, () => ctx);
+        using var frame = UiFrameHarness.Begin(460, 520);
+        new EditorFontService().Initialize(1f, 1f);
+        Entity shown = dugout;
+        void Draw()
+        {
+            ImGui.SetNextWindowPos(new Vector2(10, 10)); ImGui.SetNextWindowSize(new Vector2(440, 480));
+            ImGui.Begin("Details — Ground 1##p5");
+            view.Draw(Context(shown), "rail");
+            ImGui.End();
+        }
+        frame.StepN(6, Draw);
+        string? shots = Environment.GetEnvironmentVariable("HROT_RAIL_SHOTS");
+        if (shots is { Length: > 0 }) { Directory.CreateDirectory(shots); frame.Screenshot(Path.Combine(shots, "ground-dugout-details.png")); }
+        Assert.True(view.Rects.ContainsKey("mode:Dugout") && view.Rects.ContainsKey("mode:Foxhole") && view.Rects.ContainsKey("mode:Ditch"), "the Preset row, the dugout in it");
+        Assert.False(view.Rects.ContainsKey("mode:Level to Z"));
+        Assert.Contains(view.Effect, x => x.Text.StartsWith("thin roof — hides, stops nothing"));
+        Assert.DoesNotContain(view.Effect, x => x.Text.Contains("overhead cover", StringComparison.OrdinalIgnoreCase));
+
+        shown = room;
+        frame.StepN(6, Draw);
+        if (shots is { Length: > 0 }) frame.Screenshot(Path.Combine(shots, "ground-buried-room-details.png"));
+        foreach (var k in new[] { "mode:Level to Z", "mode:Raise by dZ", "mode:Lower by dZ", "mode:Ditch", "mode:Anti-tank ditch", "mode:Foxhole", "mode:Dugout", "mode:Crater" })
+            Assert.False(view.Rects.ContainsKey(k), k + " on a buried room");
+        Assert.True(view.Rects.ContainsKey("value"), "a buried room's floor depth is editable");
+    }
+
+    /// <summary>
     /// The form in a REAL frame (Xvfb; a skip is not a pass): the Mode row in ONE row, the value under it, the Skirt read-out; the Effect rows say the area and the raise, what is kept out, that
     /// the shape is drawn over the older one, and the SUMO line — the mound in orange; a click on <i>Lower by dZ</i> lowers by the default 1 m in one step. A ditch shows its Preset row and cover
     /// rows. Shots under <c>HROT_RAIL_SHOTS</c> (never committed).

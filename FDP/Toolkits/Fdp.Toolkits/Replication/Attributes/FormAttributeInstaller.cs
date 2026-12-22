@@ -88,6 +88,9 @@ public sealed class FormAttributeInstaller : IBinaryAttributeInstaller<EntityAtt
                 FormAttributes.SetAggregate(ref ctx.PatchContext.GetUnmanagedComponent<Fdp.Toolkit.Aggregate.AggregateUnit>(), attribute, FormAttributes.AsDouble(r.Value)));
         }
 
+        // ⭐ CE-13022 (FS-5) — the fibre share: the handler ADDS the component on the World Environment when absent (Ensure), then writes Share clamped 0..1
+        builder.RegisterHandler(AttributeIds.WorldFibreOpticShare, (ctx, r) => FormAttributes.WriteFibreShare(ctx, FormAttributes.AsDouble(r.Value)));
+
         foreach (ushort id in WeatherIds)
         {
             ushort attribute = id;

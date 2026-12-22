@@ -309,6 +309,14 @@ public static class AttributeCompilerFactory
                 kind: def.Kind);
         }
 
+        {   // ⭐ CE-13022 (FS-5) — the world's fibre-optic share (0..1)
+            var def = AttributeVocabulary.All.Single(d => d.AttributeId == AttributeIds.WorldFibreOpticShare);
+            builder.RegisterValuePath<Fdp.Toolkit.Motion.FibreOpticShare>(
+                def.JsonPath,
+                (ref Fdp.Toolkit.Motion.FibreOpticShare c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => c.Share = (float)Math.Clamp(r.GetDouble(), 0.0, 1.0),
+                kind: def.Kind);
+        }
+
         foreach (var id in FormAttributeInstaller.WeatherIds)
         {
             ushort attribute = id;

@@ -219,6 +219,15 @@ public static class FormAttributes
         return true;
     }
 
+    /// <summary>⭐ CE-13022 (FS-5) — writes the World Environment's <see cref="Fdp.Toolkit.Motion.FibreOpticShare"/>: adds it when absent (this node must hold the entity's authority), clamps 0..1.</summary>
+    public static void WriteFibreShare(BinaryPatchContext ctx, double share)
+    {
+        var repo = ctx.Repo;
+        if (repo == null) return;
+        if (!Ensure<Fdp.Toolkit.Motion.FibreOpticShare>(ctx, repo, ctx.Entity)) { ctx.Refusal = "this node may not write the world's fibre-optic share"; return; }
+        ctx.PatchContext.GetUnmanagedComponent<Fdp.Toolkit.Motion.FibreOpticShare>().Share = (float)Math.Clamp(share, 0.0, 1.0);
+    }
+
     /// <summary>The network id slot <paramref name="slot"/> of a device's pairing names (0 = none) — the reader's answer.</summary>
     public static long DeviceRefOf(in Fdp.Toolkit.Replication.EntityLink link) => link.Ref.IsNone ? 0 : link.Ref.NetworkId;
 
