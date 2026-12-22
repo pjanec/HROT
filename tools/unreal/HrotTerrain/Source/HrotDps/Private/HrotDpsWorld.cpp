@@ -3713,12 +3713,12 @@ void UHrotDpsWorld::DefaultLife()
 			AnimalKinds.Add(Family, TSoftObjectPtr<UHrotAnimalKind>(FSoftObjectPath(FString::Printf(TEXT("/Game/Hrot/Animals/%s.%s"), Kind, Kind))));
 			AnimalScales.FindOrAdd(Family, Scale);
 		};
-		K(TEXT("Cattle"), TEXT("DA_Animal_Stag"), 1.25f);
-		K(TEXT("Horse"), TEXT("DA_Animal_Stag"), 1.15f);
+		K(TEXT("Cattle"), TEXT("DA_Animal_Cow"), 1.f);     // U-50: a dairy cow (Rukh3D, CC-BY) at real size (was the stag)
+		K(TEXT("Horse"), TEXT("DA_Animal_Horse"), 1.f);   // U-50: a horse (MAXDESIGN-3D, CC-BY) at real size (was the stag)
 		K(TEXT("Sheep"), TEXT("DA_Animal_Doe"), 0.7f);
 		K(TEXT("Goat"), TEXT("DA_Animal_Doe"), 0.65f);
 		K(TEXT("Pig"), TEXT("DA_Animal_Pig"), 1.f);
-		K(TEXT("Dog"), TEXT("DA_Animal_Wolf"), 0.75f);
+		K(TEXT("Dog"), TEXT("DA_Animal_Dog"), 1.f);       // U-50: a dog (MAXDESIGN-3D, CC-BY) at real size (was the wolf)
 		K(TEXT("Cat"), TEXT("DA_Animal_Fox"), 0.6f);
 		K(TEXT("Rabbit"), TEXT("DA_Animal_Fox"), 0.4f);
 		K(TEXT("Bird"), TEXT("DA_Animal_Crow"), 1.5f);
@@ -3729,7 +3729,7 @@ void UHrotDpsWorld::DefaultLife()
 	// wins. Green = HROT's own side's look; the desert Leclerc stands for the opposing tank (the T-72) so the two sides differ.
 	auto AddDis = [this, &Kit](const TCHAR* Dis, const TCHAR* Name) { if (!KitsByDis.Contains(Dis)) KitsByDis.Add(Dis, Kit(Name)); };
 	AddDis(TEXT("1.1.225.1"), TEXT("DA_FR_Leclerc_Green"));   // M1 Abrams, M67 flame tank (was the Sherman)
-	AddDis(TEXT("1.1.222.1"), TEXT("DA_FR_Leclerc"));         // T-72 (was the BTR-60, the Russian catch-all)
+	AddDis(TEXT("1.1.222.1"), TEXT("DA_Tank_T72"));           // T-72: the T-72M1 (Sketchfab, DustyMojito, CC-BY - U-50; was the Leclerc)
 	AddDis(TEXT("1.1.225.2"), TEXT("DA_FR_VBCI_Green"));      // M2 Bradley IFV (was a box)
 	// HMMWV (was the armoured truck). live 2026-12-11: drawn with TWO guns - the VBL body's own roof MG and HROT's ring weapon (its own entity, drawn by
 	// GunOnCarrier) - so the HMMWV kit is the VBL with that MG cut away (SM_FR_vbl_Body_NoMg: hrot_mesh_cut.py, the SM_HrotRoofMg box inverted)
