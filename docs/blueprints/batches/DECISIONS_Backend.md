@@ -6,6 +6,19 @@ related-designs:
 # DECISIONS — backend (newest at the top)
 
 
+## CE-3764 — the PART CAP for a ship (and a NAVAL body plan) · `2026-12-22` · ⏳ **OPEN — skipped (PROTOCOL §3)**
+
+**The question:** C-10 — a ship's compartments exceed `PartDamage.MaxParts = 16` (`BodyPartComponents.cs:19`): a recorded, saved, REPLICATED component (it is in the
+sim descriptors' IDL). 📐 Measured: zones already address 32 parts (`ResolvedZone.PartMask` is a `uint`); only the damage array and its wire hold 16.
+
+| option | cost | gives |
+|---|---|---|
+| **A — keep 16; a ship groups compartments into ≤ 16 parts** (engine room, magazine, bridge, holds…) | none | every vehicle unchanged on the wire; a ship's parts are coarse |
+| **B — 32 parts** | the replicated `PartDamage` doubles (16 → 32 bytes + marks), an IDL change every node and the IG must take, recordings' format | fine-grained compartments |
+
+**Lean: A** — the LCM and the CB90 fit 16 parts comfortably; B is a wire change for a ship nobody has built. ⚠ Either way the CB90's / a ship's KIT is ui's ShapeKit
+(the CE-3751 decision). ⇒ CE-3764 skipped until DECIDED.
+
 ## CE-3751 / CE-3756 — the LANDING CRAFT's (and a bus's) PART KIT: who authors it? · `2026-12-22` · ⏳ **OPEN — skipped (PROTOCOL §3)**
 
 **The question:** CE-3751 (Vehicles_With_Decks §3d — damage inside reaches the vehicle's PARTS: engine, fuel, the magazine) needs a part KIT for the LCM. 📐 Measured:
