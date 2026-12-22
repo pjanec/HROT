@@ -70,6 +70,7 @@ rail, a signature change) · `RW-L` = real work, low (≲150 lines) · `RW-M` = 
 > | `drone` *(added `2026-12-22` by drone; the drone-war scenarios, CE-13087 / CE-13091 and the §10 four; measured: no `CE-15xxx` / `R-15xxx` in the repo beyond the handoff)* | **`CE-15000` – `CE-15999`** | `CE-15001` *(CE-15000 no blind burst at the sound of rotors)* |
 > | *a new lane* | the next free thousand — **add its row here first** (and the same thousand in `RULINGS.md` §0a for its ruling ids) | |
 > | `ship` *(added `2026-12-22` by ship; fighting aboard, the bus and gunboat decks; measured: no `CE-16xxx` / `R-16xxx` outside its handoff)* | **`CE-16000` – `CE-16999`** | `CE-16002` *(CE-16000 a walk to a place on a moving vehicle; CE-16001 over the rail)* |
+> | `unsafe` *(added `2026-12-22` by unsafe; the remaining drone-war regression scenarios; measured: no `CE-17xxx` / `R-17xxx` anywhere in `docs/`, `.dev/`, `scenarios/`)* | **`CE-17000` – `CE-17999`** | `CE-17000` *(none yet)* |
 >
 > ⭐ Ids below `CE-1000` stay as they are (highest in use `CE-524`, measured `2026-10-02` at the `backend` merge). ⛔ **Never renumber.**
 > ⚠ **Eight ids were allocated twice before the blocks existed** — each row carries a **lane tag** instead:
