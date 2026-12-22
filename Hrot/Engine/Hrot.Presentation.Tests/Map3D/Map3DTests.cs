@@ -5383,6 +5383,153 @@ public sealed class Map3DTests
         Assert.All(stains, s => Assert.Equal(2, s.Part));   // the five first are gone
     }
 
+    // ── ⭐ CE-6572 (docs/DESIGN_Map_3D_Mode.md §6y, vehicles) — bullet holes ─────────────────────────────────────────────────────────
+
+    private static Fdp.Core.EntityRepository HoleWorld(TkbDatabase db)
+    {
+        var world = new Fdp.Core.EntityRepository();
+        world.RegisterComponent<SimTransform>();
+        world.RegisterComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>();
+        world.RegisterComponent<Fdp.Toolkit.Physics.BodyParts.HitMarks>();
+        world.RegisterComponent<Fdp.Toolkit.Terrain.StaticObstacle>();
+        world.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+        return world;
+    }
+
+    private static Fdp.Core.Entity Vehicle(Fdp.Core.EntityRepository world, long type)
+    {
+        var e = world.CreateEntity();
+        world.AddComponent(e, new SimTransform { Position = new Vector3(10f, 20f, 0f), Rotation = Quaternion.Identity });
+        world.AddComponent(e, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)type });
+        return e;
+    }
+
+    /// <summary>The drawn kit of <paramref name="type"/> as the layer draws it, and its kit-to-body offset.</summary>
+    private static (EntityBodyLayer3D Layer, TkbTemplate Template, KitPart[] Parts, KitPivots Pivots, Vector3 Size, Matrix4x4 KitToBody) Drawn(TkbDatabase db, long type)
+    {
+        var layer = new EntityBodyLayer3D(() => null, () => db);
+        var template = db.GetByType(type)!;
+        var look = layer.LookOf(type, db);
+        var (parts, pivots) = layer.PlacedKit(EntityBodyLayer3D.KitOf(look), type, db, look.Size);
+        var kitToBody = look.Geometry is { } g ? Matrix4x4.CreateTranslation(g.BodyCentreX, g.BodyCentreY, g.BodyCentreZ - look.Size.Z / 2f) : Matrix4x4.Identity;
+        return (layer, template, parts, pivots, look.Size, kitToBody);
+    }
+
+    private static Vector3 HoleAt(in Stain hole, KitPart[] parts, Vector3 size, KitPivots pivots, Matrix4x4 kitToBody, ArticulationPose pose)
+        => Vector3.Transform(hole.Centre, parts[hole.Part].BodyTransform(size, pivots, pose) * kitToBody);
+
+    /// <summary>
+    /// ⭐ CE-6572 ① — a tank's mark on kit box k (a hull box, then a turret box) is ONE dark hole on that box's face at the recorded point (body metres,
+    /// against the sim's own posed box); the turret's hole turns with the turret. A man with the same marks still bleeds (the people path is untouched).
+    /// 🔴 Red-proof: <c>VehicleHoles</c> ignoring the ring's box ordinal (the largest box of the part) ⇒ the wrong place.
+    /// </summary>
+    [Fact]
+    public void CE6572_AVehiclesMark_IsAHoleOnItsBoxFace_AndTurnsWithTheTurret()
+    {
+        var db = BuiltIn();
+        long tank = db.GetAll().First(t => EntityBodyLayer3D.Resolve(t).Family == VisualFamily.Tank
+                                           && Fdp.Toolkit.Physics.BodyParts.VehicleBody.Of(t) != null).TkbType;
+        var local = new Vector3(0.1f, 0.5f, 0.2f);
+        using var world = HoleWorld(db);
+        // the car: the SMALLEST hull box, which only the ring's box ordinal finds (a car's kit has several hull boxes); the tank: its turret box
+        foreach (var (type, turretBox) in new[] { ((long)TkbEntityTypes.Obstacle_Car, false), (tank, true) })
+        {
+            var d = Drawn(db, type);
+            var shape = Fdp.Toolkit.Physics.BodyParts.VehicleBody.Of(d.Template)!;
+            Span<Fdp.Toolkit.Physics.BodyParts.BodyBox> boxes = stackalloc Fdp.Toolkit.Physics.BodyParts.BodyBox[Fdp.Toolkit.Physics.BodyParts.VehicleBody.MaxBoxes];
+            int n = Fdp.Toolkit.Physics.BodyParts.VehicleBody.Pose(shape, d.Size, 0f, 0f, boxes);
+            int box = -1;
+            float least = float.MaxValue;
+            for (int i = 0; i < n; i++)
+            {
+                float volume = boxes[i].Half.X * boxes[i].Half.Y * boxes[i].Half.Z;
+                if (turretBox ? boxes[i].Part == Fdp.Toolkit.Physics.BodyParts.VehiclePart.Turret && box < 0
+                              : boxes[i].Part is Fdp.Toolkit.Physics.BodyParts.VehiclePart.Hull or 254 && volume < least) { least = volume; box = i; }
+            }
+            Assert.True(box >= 0, "boxes: " + string.Join(" | ", boxes.Slice(0, n).ToArray().Select(x => $"{x.Part}:{x.Half}")));
+
+            var e = Vehicle(world, type);
+            var marks = new Fdp.Toolkit.Physics.BodyParts.HitMarks();
+            byte part = turretBox ? Fdp.Toolkit.Physics.BodyParts.VehiclePart.Turret : Fdp.Toolkit.Physics.BodyParts.VehiclePart.Hull;
+            marks.Add(part, local, 1, Fdp.Toolkit.Physics.BodyParts.HitMarkKind.Bullet, (byte)(box + 1));
+            world.AddComponent(e, marks);
+            var holes = new List<Stain>();
+            Assert.Equal(1, EntityBodyLayer3D.VehicleHoles(world, e, d.Template, d.Parts, d.Size, d.Pivots, d.KitToBody, holes));
+            Assert.True(holes[0].Hole && !holes[0].Fresh);
+            var want = boxes[box].Centre + Vector3.Transform(local * 2f * boxes[box].Half, boxes[box].Rotation);
+            var got = HoleAt(holes[0], d.Parts, d.Size, d.Pivots, d.KitToBody, ArticulationPose.Neutral);
+            Assert.True(Vector3.Distance(want, got) < 0.02f, $"box {box + 1}: hole at {got}, the sim's point {want}");
+            // small: about 5 cm across on its face, a few millimetres thick
+            var metres = d.Parts[holes[0].Part].Extent * d.Size;
+            var across = holes[0].Extent * metres;
+            Assert.InRange(MathF.Max(across.X, MathF.Max(across.Y, across.Z)), 0.03f, 0.07f);
+
+            if (turretBox)
+            {
+                Span<Fdp.Toolkit.Physics.BodyParts.BodyBox> turned = stackalloc Fdp.Toolkit.Physics.BodyParts.BodyBox[Fdp.Toolkit.Physics.BodyParts.VehicleBody.MaxBoxes];
+                Fdp.Toolkit.Physics.BodyParts.VehicleBody.Pose(shape, d.Size, 0.9f, 0f, turned);
+                var wantTurned = turned[box].Centre + Vector3.Transform(local * 2f * turned[box].Half, turned[box].Rotation);
+                var gotTurned = HoleAt(holes[0], d.Parts, d.Size, d.Pivots, d.KitToBody, new ArticulationPose(0.9f, 0f));
+                Assert.True(Vector3.Distance(wantTurned, gotTurned) < 0.02f, $"turned: {gotTurned} vs {wantTurned}");
+            }
+        }
+    }
+
+    /// <summary>⭐ CE-6572 ② — a PARKED car (a static obstacle) shot by the terrain's own path (<c>ObstacleMarks.Strike</c>) gets its hole where the round
+    /// entered; a styled civilian sedan (drawn with <c>CarKits</c>, not the sim's kit) gets its hole on its own drawn surface near the point.</summary>
+    [Fact]
+    public void CE6572_AParkedCar_AndAStyledCar_GetTheirHoles()
+    {
+        var db = BuiltIn();
+        using var world = HoleWorld(db);
+        foreach (var (type, style) in new[] { ((long)TkbEntityTypes.Obstacle_Car, false), ((long)TkbEntityTypes.Urban_CivilianCar, true) })
+        {
+            var d = Drawn(db, type);
+            var e = Vehicle(world, type);
+            if (!style) world.AddComponent(e, new Fdp.Toolkit.Terrain.StaticObstacle());
+            var from = new Vector3(10f, 30f, 0.6f);
+            var to = new Vector3(10f, 10f, 0.6f);   // across the car's left side
+            Assert.True(Fdp.Toolkit.Physics.BodyParts.ObstacleMarks.Strike(world, e.Index, from, to, new Vector3(10f, 20.9f, 0.6f), Fdp.Toolkit.Physics.BodyParts.HitMarkKind.Bullet)
+                        || Mark(world, e), "the round marks the car");
+            var holes = new List<Stain>();
+            Assert.Equal(1, EntityBodyLayer3D.VehicleHoles(world, e, d.Template, d.Parts, d.Size, d.Pivots, d.KitToBody, holes));
+            var at = HoleAt(holes[0], d.Parts, d.Size, d.Pivots, d.KitToBody, ArticulationPose.Neutral);
+            Assert.InRange(at.Y, 0.5f, d.Size.Y / 2f + 0.05f);   // on the left side, within the car
+            Assert.InRange(at.Z, 0.2f, 1.1f);
+            Assert.InRange(MathF.Abs(at.X), 0f, d.Size.X / 2f);
+        }
+
+        static bool Mark(Fdp.Core.EntityRepository w, Fdp.Core.Entity e)   // the civilian sedan is no obstacle: the moving vehicle's writer, as HitResolutionSystem calls it
+        {
+            Span<Fdp.Toolkit.Physics.BodyParts.BodyBox> boxes = stackalloc Fdp.Toolkit.Physics.BodyParts.BodyBox[Fdp.Toolkit.Physics.BodyParts.VehicleBody.MaxBoxes];
+            if (!Fdp.Toolkit.Physics.BodyParts.BodyPartRay.TryHit(w, e, new Vector3(10f, 30f, 0.6f), new Vector3(10f, 10f, 0.6f), boxes, out var hit, out _)) return false;
+            Fdp.Toolkit.Physics.BodyParts.HitMarksWriter.Mark(w, e, hit.Part, hit.LocalPoint, (byte)hit.Face, Fdp.Toolkit.Physics.BodyParts.HitMarkKind.Bullet, hit.Box, hit.Dir);
+            return true;
+        }
+    }
+
+    /// <summary>⭐ CE-6572 ③ — the layer's holes are built once per new mark: a steady frame allocates nothing (R-2084), a new mark adds its hole.</summary>
+    [Fact]
+    public void CE6572_ASteadyFrameOfHoles_AllocatesNothing()
+    {
+        var db = BuiltIn();
+        using var world = HoleWorld(db);
+        var d = Drawn(db, TkbEntityTypes.Obstacle_Car);
+        var e = Vehicle(world, TkbEntityTypes.Obstacle_Car);
+        var marks = new Fdp.Toolkit.Physics.BodyParts.HitMarks();
+        marks.Add(0, new Vector3(0f, 0.5f, 0f), 1, Fdp.Toolkit.Physics.BodyParts.HitMarkKind.Bullet, 1);
+        world.AddComponent(e, marks);
+        Assert.Equal(1, d.Layer.HolesOf(world, e, d.Template, d.Parts, d.Size, d.Pivots, d.KitToBody));
+        for (int k = 0; k < 20; k++) d.Layer.HolesOf(world, e, d.Template, d.Parts, d.Size, d.Pivots, d.KitToBody);
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int k = 0; k < 200; k++) d.Layer.HolesOf(world, e, d.Template, d.Parts, d.Size, d.Pivots, d.KitToBody);
+        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+
+        world.GetComponentRW<Fdp.Toolkit.Physics.BodyParts.HitMarks>(e).Add(0, new Vector3(0.5f, 0f, 0f), 0, Fdp.Toolkit.Physics.BodyParts.HitMarkKind.Bullet, 1);
+        Assert.Equal(2, d.Layer.HolesOf(world, e, d.Template, d.Parts, d.Size, d.Pivots, d.KitToBody));
+        Assert.Equal(2, d.Layer.LastStains.Count);
+    }
+
     // ── ⭐ CE-1119 (docs/DESIGN_Map_3D_Mode.md §6w) — airborne drawn ─────────────────────────────────────────────────────────────────
 
     private static Fdp.Toolkit.Motion.Descent Descending(Fdp.Toolkit.Motion.DescentKind kind, Fdp.Toolkit.Motion.DescentPhase phase, double since,
