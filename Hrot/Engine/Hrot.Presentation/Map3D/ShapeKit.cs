@@ -1016,6 +1016,11 @@ public static class ShapeKits
         VisualFamily.LaidAssaultBridge => LaidAssaultBridge,     // ⭐ CE-6503
         VisualFamily.LaidFloatingBridge => LaidFloatingBridge,   // ⭐ CE-6503
         VisualFamily.Motorcycle => Motorcycle,               // ⭐ CE-4621
+        VisualFamily.Ugv => UgvKits.Ugv,                     // ⭐ CE-3781
+        VisualFamily.DroneTeamPost => UgvKits.DroneTeamPost, // ⭐ CE-3781
+        VisualFamily.PatrolCraft => BoatKits.PatrolCraft,    // ⭐ CE-3781 — the Swift boat, the CB90
+        VisualFamily.LandingCraft => BoatKits.LandingCraft,  // ⭐ CE-3781 — ALSO backend's part kit (CE-3751)
+        VisualFamily.Motorboat => BoatKits.Motorboat,        // ⭐ CE-3781
         VisualFamily.Dragon => DragonKits.Flying,            // ⭐ CE-4634 — the layer picks the folded kit when it stands (DragonKits.For)
         VisualFamily.Cattle or VisualFamily.Sheep or VisualFamily.Horse or VisualFamily.Dog or VisualFamily.Cat or VisualFamily.Bird
             or VisualFamily.Poultry or VisualFamily.Pig or VisualFamily.Goat or VisualFamily.Rabbit => AnimalKits.For(family),   // ⭐ CE-4623
@@ -1046,6 +1051,9 @@ public static class ShapeKits
         VisualFamily.LaidAssaultBridge => new Vector3(LaL, LaW, LaH),     // ⭐ CE-6503 — the TKB 8825 deck; the entity's ObstacleShape wins
         VisualFamily.LaidFloatingBridge => new Vector3(LfL, LfW, LfH),    // ⭐ CE-6503 — the TKB 8826 deck      // ⭐ CE-6502 — 11.0 × 2.6 × 3.5 m (the TKB's own wins)
         VisualFamily.AirDefenceVehicle => new Vector3(SaL, SaW, SaH),   // ⭐ CE-4618 — 9.1 × 2.8 × 4.2 m (the TKB's box, to the antenna's top; the TKB's own wins)
+        VisualFamily.Ugv => new Vector3(1.5f, 1.0f, 0.8f),              // ⭐ CE-3781 — the TKB 129 / 130 box (the TKB's own wins)
+        VisualFamily.DroneTeamPost => new Vector3(6f, 4f, 2.2f),        // ⭐ CE-3781 — the TKB 8828 box
+        VisualFamily.PatrolCraft or VisualFamily.LandingCraft or VisualFamily.Motorboat => BoatKits.SizeOf(family),   // ⭐ CE-3781 — keel to the top (the TKB's own wins)
         VisualFamily.Dragon => DragonKits.Size,   // ⭐ CE-4634 — the TKB 411 box: 20 m long, 26 m span, 6 m tall (the TKB's own wins)
         VisualFamily.Motorcycle => new Vector3(MoL, MoW, MoH),   // ⭐ CE-4621 — 2.1 × 0.8 × 1.15 m (to the bars; the TKB's own wins)
         VisualFamily.Cattle or VisualFamily.Sheep or VisualFamily.Horse or VisualFamily.Dog or VisualFamily.Cat or VisualFamily.Bird
