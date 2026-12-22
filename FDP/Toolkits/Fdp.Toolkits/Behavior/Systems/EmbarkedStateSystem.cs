@@ -179,6 +179,10 @@ namespace Fdp.Toolkit.Behavior.Systems
                 //   faces its way, in the host's frame (sim, not only drawn): its muzzle and its arc are where the station is.
                 station.Place(v.Position, v.Rotation, out pos, out rot);   // ⭐ SD-S5b — the one formula (DevicePoses walks a stack with it)
             }
+            else if (PlacedOf(repo, vehicle, tag.Seat) is { } placed)
+            {
+                placed.Place(v.Position, v.Rotation, out pos, out rot);   // ⭐ CE-3758 — a layout vehicle: every seat at its declared place
+            }
             else
             {
                 pos = v.Position - Forward(v.Rotation) * (person ? Behind(repo, vehicle, tag.Mode) : 0f);   // ⭐ CE-2152 C10
@@ -213,6 +217,8 @@ namespace Fdp.Toolkit.Behavior.Systems
                 if (ev.TotalDamage <= 0f || ev.Effect != Fdp.Toolkit.Combat.HitEffect.Kinetic || ev.IsRemote) continue;
                 var v = ev.HitEntity;
                 if (!repo.IsAlive(v) || !repo.HasComponent<PassengerBuffer>(v) || Embarkation.IsPersonCarrier(repo, v)) continue;
+                // ⭐ CE-3758 — a vehicle with a layout has no roll: the round meets its men where they sit, through its walls
+                if (repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.FramedBuilding>() && repo.HasComponent<Fdp.Toolkit.Terrain.FramedBuilding>(v)) continue;
                 ref readonly var buf = ref repo.GetComponentRO<PassengerBuffer>(v);
                 if (buf.Count <= 0) continue;
                 if (Fdp.Toolkit.Combat.CombatTkb.PlatformOf(repo, v) is not { } platform || platform.ArmorSide > SoftSkinMaxArmourMm) continue;
@@ -249,6 +255,14 @@ namespace Fdp.Toolkit.Behavior.Systems
             ref readonly var stations = ref repo.GetComponentRO<CarrierStations>(vehicle);
             // ⭐ CE-4621 PF-1 — a FIRING seat's man sits at its place too (his eye and muzzle are where the seat is, not the hull's ground point)
             return stations.IsStation(seat) || stations.IsFiringSeat(seat) ? stations.Seats[seat] : null;
+        }
+
+        /// <summary>⭐ CE-3758 — seat <paramref name="seat"/> of a layout vehicle when it carries a place (a type fact), else null.</summary>
+        private static StationSeat? PlacedOf(EntityRepository repo, Entity vehicle, int seat)
+        {
+            if (!repo.IsComponentTypeRegistered<CarrierStations>() || !repo.HasComponent<CarrierStations>(vehicle)) return null;
+            ref readonly var stations = ref repo.GetComponentRO<CarrierStations>(vehicle);
+            return stations.IsPlaced(seat) ? stations.Seats[seat] : null;
         }
 
         /// <summary>⭐ CE-2152 (R-2011 C9) — the type's passengers survive its destruction (<c>Gen.Carrier.DiesWithCarrier = false</c>).</summary>

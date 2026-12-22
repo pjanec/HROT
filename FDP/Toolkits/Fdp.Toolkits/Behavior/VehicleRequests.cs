@@ -34,6 +34,9 @@ namespace Fdp.Toolkit.Behavior
         public OpeningVerb Verb;
         /// <summary>True when this event came off the network — its egress must not send it again.</summary>
         public bool IsRemote;
+        /// <summary>⭐ <c>CE-3757</c> — WHICH opening: 0 = by his seat (the hatches / doors serving its role); else the opening's <c>Id</c> + 1, which a man not
+        /// aboard, standing <c>Aboard</c> or within 3 m of the hull may ask for too.</summary>
+        public byte DoorPlus1;
     }
 
     /// <summary>
