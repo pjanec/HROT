@@ -2623,6 +2623,13 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithDisType(TkbEntityTypes.Ship_Small, Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Ship_Small));
             // ⭐ CE-3624 (E6) — its DECKS: the weather deck, a cabin below, the companionway stair (assets/buildings/small-ship-decks.building.json)
             tkbDb.GetByType(TkbEntityTypes.Ship_Small)!.AddDescriptor(new Fdp.Toolkit.Terrain.DeckLayoutDto { Template = "small-ship-decks" });
+            // ⭐ CE-13111 (W&B §10.11; behaviors, a cross-lane edit) — its BOATS: the one carrier stock (NV-16, CE-13109) and the launch point (DroneHqs.LaunchPointOf) ahead of the
+            //   bow (hull 60 m ⇒ the bow 30 m ahead). ⚠ Design values: four RHIBs; ⏳ the launch point BESIDE the hull (B2) — later
+            tkbDb.GetByType(TkbEntityTypes.Ship_Small)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.DroneHqDto { LaunchForwardM = 45f });
+            tkbDb.GetByType(TkbEntityTypes.Ship_Small)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.DroneStockDto
+            {
+                Entries = new() { new() { Type = TkbEntityTypes.Boat_AssaultRhib, Count = 4 } },
+            });
         }
 
         /// <summary>⭐ <c>CE-3613</c> / <c>CE-3617</c> (§7.6a TR-1) — a car on a track: its cabin (a <see cref="Fdp.Toolkit.Terrain.DeckLayoutDto"/>), its track (<see cref="Fdp.Toolkit.Terrain.TrackDto"/>).
