@@ -1,0 +1,175 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - underground stage D (docs/designs/underground/PLAN_Buried_And_Moving_Buildings.md section 3, DESIGN_Buried_Buildings_And_Moving_Rooms.md section 7.6a). R-3130: (R) realism rows strict, (F) feature rows.",
+ "runFor": 125,
+ "golden": false,
+ "do": [
+  {
+   "name": "the Walker to car 2",
+   "at": 13,
+   "order": {
+    "who": "Walker Trooper",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "on": "unit:Train Car 2",
+     "target": [
+      1.0,
+      0.3,
+      0.0
+     ],
+     "speed": 1.4,
+     "arrivalRadius": 0.4
+    }
+   }
+  },
+  {
+   "name": "Walker Trooper out to station B",
+   "at": 32,
+   "order": {
+    "who": "Walker Trooper",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "target": [
+      684,
+      140,
+      -2.5
+     ],
+     "speed": 1.4,
+     "arrivalRadius": 1.0
+    }
+   }
+  },
+  {
+   "name": "Second Trooper out to station B",
+   "at": 32,
+   "order": {
+    "who": "Second Trooper",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "target": [
+      684,
+      140,
+      -2.5
+     ],
+     "speed": 1.4,
+     "arrivalRadius": 1.0
+    }
+   }
+  },
+  {
+   "name": "Third Trooper out to station B",
+   "at": 32,
+   "order": {
+    "who": "Third Trooper",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "target": [
+      684,
+      140,
+      -2.5
+     ],
+     "speed": 1.4,
+     "arrivalRadius": 1.0
+    }
+   }
+  },
+  {
+   "name": "Fourth Trooper out to station B",
+   "at": 32,
+   "order": {
+    "who": "Fourth Trooper",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "target": [
+      684,
+      140,
+      -2.5
+     ],
+     "speed": 1.4,
+     "arrivalRadius": 1.0
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) all four reach station B's pit (684, 140) before 120 s",
+   "on": "near",
+   "who": "*Trooper",
+   "quantifier": "all",
+   "point": [
+    684,
+    140,
+    -2.5
+   ],
+   "within": 2.5,
+   "dz": 0.8,
+   "before": 120
+  },
+  {
+   "name": "(F2) Walker Trooper is aboard car 2, standing, before 28 s",
+   "on": "aboard",
+   "who": "Walker Trooper",
+   "of": "Train Car 2",
+   "how": "standing",
+   "before": 28
+  },
+  {
+   "name": "(F3) car 1 stood at station B (676, 140) before 30 s",
+   "on": "near",
+   "who": "Train Car 1",
+   "point": [
+    676,
+    140,
+    -2.5
+   ],
+   "within": 0.3,
+   "before": 30
+  },
+  {
+   "name": "(R1) nobody falls through a car's floor (never below -2.8 m)",
+   "never": {
+    "on": "field",
+    "who": "*Trooper",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": -2.8
+   }
+  },
+  {
+   "name": "(R2) nobody passes a wall of car 1",
+   "never": {
+    "on": "throughwall",
+    "who": "*Trooper",
+    "of": "Train Car 1"
+   }
+  },
+  {
+   "name": "(R2b) nobody passes a wall of car 2",
+   "never": {
+    "on": "throughwall",
+    "who": "*Trooper",
+    "of": "Train Car 2"
+   }
+  },
+  {
+   "name": "(R4) nobody is left at station A after 30 s",
+   "never": {
+    "on": "near",
+    "who": "*Trooper",
+    "point": [
+     630,
+     140,
+     -2.5
+    ],
+    "within": 4.0,
+    "dz": 1.0
+   },
+   "after": 30
+  }
+ ]
+}

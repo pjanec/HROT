@@ -1,0 +1,84 @@
+{
+ "$comment": "CE-3613 (stage D, section 7.6a) - a LIFT CABIN carried by a Lift Car (FramedBuilding): 1.6 x 1.6 m, its origin at its middle (the car's position), its floor at z 0 (a slab: a frame stands on no ground), steel walls 2.4 m high, its DOOR (frame door 0, 'car') in the +X wall - the side the car faces, toward its landings.",
+ "name": "lift-cabin",
+ "material": "steel-plate",
+ "roof": "flat",
+ "footprint": [
+  [
+   -0.8,
+   -0.8
+  ],
+  [
+   0.8,
+   -0.8
+  ],
+  [
+   0.8,
+   0.8
+  ],
+  [
+   -0.8,
+   0.8
+  ]
+ ],
+ "storeys": [
+  {
+   "height": 2.4,
+   "walls": [
+    {
+     "from": [
+      0.8,
+      -0.8
+     ],
+     "to": [
+      0.8,
+      0.8
+     ],
+     "thickness": 0.05,
+     "openings": [
+      {
+       "kind": "door",
+       "at": 0.3,
+       "width": 1.0,
+       "doorId": "car",
+       "initial": "closed"
+      }
+     ]
+    },
+    {
+     "from": [
+      0.8,
+      0.8
+     ],
+     "to": [
+      -0.8,
+      0.8
+     ],
+     "thickness": 0.05
+    },
+    {
+     "from": [
+      -0.8,
+      0.8
+     ],
+     "to": [
+      -0.8,
+      -0.8
+     ],
+     "thickness": 0.05
+    },
+    {
+     "from": [
+      -0.8,
+      -0.8
+     ],
+     "to": [
+      0.8,
+      -0.8
+     ],
+     "thickness": 0.05
+    }
+   ]
+  }
+ ]
+}
