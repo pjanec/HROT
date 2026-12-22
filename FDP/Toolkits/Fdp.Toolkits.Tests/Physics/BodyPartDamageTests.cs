@@ -484,6 +484,62 @@ namespace Fdp.Toolkit.Physics.Tests
             Assert.Equal(DestructionKind.None, _world.GetComponentRO<Health>(man).Destruction);
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-3752</c> (Vehicles_With_Decks §3d, C-9 — 🔒 <i>"magazine would blow on enough damage"</i>) — THE MAGAZINE BLOWS AT ITS THRESHOLD, not only on the killing hit: a tank
+        /// (1000 health) hit 650 on its turret is a firepower kill and still alive (level 165: past Firepower 160, under the magazine's 200); 200 more — not lethal, 150 health left —
+        /// takes the turret to 216 ⇒ Health 0 and DestructionKind.Catastrophic (the brew-up); the same damage on the HULL ⇒ alive, no kind. 🔴 Red-proof: the Tank profile's Turret stage
+        /// removed ⇒ the 216 hit leaves it alive.
+        /// </summary>
+        [Fact]
+        public void CE3752_TheMagazineBlowsAtItsThreshold_ThoughTheHitIsNotLethal()
+        {
+            var tank = Armed(Tank);
+            Apply(tank, VehiclePart.Turret, 650f);
+            Assert.True(_world.GetComponentRO<Health>(tank).Current > 0f);
+            Assert.Equal(DestructionKind.None, _world.GetComponentRO<Health>(tank).Destruction);
+            Apply(tank, VehiclePart.Turret, 200f);   // 150 left: not lethal by itself
+            Assert.Equal(0f, _world.GetComponentRO<Health>(tank).Current);
+            Assert.Equal(DestructionKind.Catastrophic, _world.GetComponentRO<Health>(tank).Destruction);
+
+            var hull = Armed(Tank);
+            Apply(hull, VehiclePart.Hull, 650f);
+            Apply(hull, VehiclePart.Hull, 200f);
+            Assert.Equal(150f, _world.GetComponentRO<Health>(hull).Current, 3);
+            Assert.Equal(DestructionKind.None, _world.GetComponentRO<Health>(hull).Destruction);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3752</c> — "for EVERY type with ammo stowage", by construction: every body profile that names ammunition stowage has a CATASTROPHIC stage (or effect) on each zone holding
+        /// a stowage part. 🔴 Red-proof: a stage removed from one profile ⇒ that profile named.
+        /// </summary>
+        [Fact]
+        public void CE3752_EveryProfileWithAmmoStowage_HasACatastrophicStageOnIt()
+        {
+            var path = System.IO.Path.Combine(Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!, "FDP", "Toolkits", "Fdp.Toolkits", "Tkb", "Reference", "Data", "bodies.json");
+            var doc = System.Text.Json.Nodes.JsonNode.Parse(System.IO.File.ReadAllText(path))!;
+            var missing = new List<string>();
+            foreach (var p in doc["profiles"]!.AsArray())
+            {
+                if (p!["ammoStowage"] is not System.Text.Json.Nodes.JsonArray ammo || ammo.Count == 0) continue;
+                foreach (var a in ammo)
+                {
+                    int part = a!.GetValue<int>();
+                    bool ok = false;
+                    foreach (var z in p["zones"]?.AsArray() ?? new System.Text.Json.Nodes.JsonArray())
+                    {
+                        bool holds = false;
+                        foreach (var q in z!["parts"]!.AsArray()) if (q!.GetValue<int>() == part) holds = true;
+                        if (!holds) continue;
+                        if ((string?)z["effect"] == "Catastrophic") ok = true;
+                        if (z["stages"] is System.Text.Json.Nodes.JsonArray st)
+                            foreach (var x in st) if ((string?)x!["effect"] == "Catastrophic") ok = true;
+                    }
+                    if (!ok) missing.Add($"{p["name"]} part {part}");
+                }
+            }
+            Assert.True(missing.Count == 0, "no Catastrophic stage on the ammunition of: " + string.Join(", ", missing));
+        }
+
         /// <summary>⭐ <c>CE-4670</c> (VA-S1, HL-12's rule) — a TYPE overrides its class's stowage and smoulder on its platform: this tank keeps its
         /// ammunition in the HULL, so a hull kill is Catastrophic and a turret kill only knocks it out.</summary>
         [Fact]

@@ -1,0 +1,51 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - vehicles with decks, damage inside to the parts (docs/designs/naval/DESIGN_Vehicles_With_Decks.md \u00a73d, CE-3751).",
+ "runFor": 90,
+ "golden": false,
+ "do": [
+  {
+   "name": "the gunner fires at the engine house",
+   "at": 3,
+   "order": {
+    "who": "Gunner",
+    "kind": "behavior",
+    "behavior": "FireAtPoint",
+    "params": {
+     "x": 293.6,
+     "y": 650.0,
+     "z": 0.9,
+     "mount": 0,
+     "rounds": 8,
+     "cooldownSeconds": 0.1
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) the technical fires",
+   "on": "shot",
+   "by": "*",
+   "before": 30
+  },
+  {
+   "name": "(F2) a round past the hull strikes the ENGINE until it is past its Mobility threshold (48)",
+   "on": "field",
+   "who": "Blue Landing craft",
+   "path": "PartDamage.Levels.5",
+   "op": ">=",
+   "value": 48,
+   "before": 80
+  },
+  {
+   "name": "(R1) the craft still floats",
+   "never": {
+    "on": "field",
+    "who": "Blue Landing craft",
+    "path": "Health.Current",
+    "op": "<=",
+    "value": 0
+   }
+  }
+ ]
+}
