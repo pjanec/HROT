@@ -1674,27 +1674,22 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 			// cut deep below them - the drawn ground under the trench is not its floor. ⇒ the floor is HROT's (From), the top the ground beside it;
 			// the walk above only finds where the ground reaches the top (the lip)
 			FVector Lip = Fu + D * LipS; Lip.Z = Fu.Z;
-			E.LipFor = E.Person.LinkStart; E.LipAnchor = Lip; E.LipDir = D; E.LipTopZ = TopZ;
+			E.LipFor = E.Person.LinkStart; E.LipAnchor = Lip; E.LipDir = D; E.LipTopZ = TopZ; E.LipEnd = E.Person.LinkStart + E.Person.LinkDuration;
 			UE_LOG(LogHrotDpsWorld, Display, TEXT("trench climb-out: person %d lip %.0f cm along (of %.0f), wall %.0f cm, top z %.0f, clip %s"), int32(EntityOfActor(A)), LipS, Span, TopZ - Fu.Z, TopZ, *TrenchOut->GetName());
 		}
 		const float P = L.CrossProgress, Len = float(TrenchOut->GetPlayLength());
 		if (TrenchOut == RimCrouch)
 		{
-			static constexpr float Hold = 0.85f;   // the clip over HROT's first 85 %, then its crouch slid to HROT's end point
-			static constexpr double RimAboveRootCm = 245.0, PastLipCm = 7.0, CrouchAheadCm = 45.0;   // the lab: LS_TrenchOut (root 7 cm past the lip, 2.45 m under the top); the crouched hips 45 cm ahead of it
-			if (St->BaseAnim != TrenchOut) Count(TEXT("drawn: trench climb-out (rim to crouch)"));
-			St->BaseAnim = TrenchOut; St->bBaseLoops = false; St->BlendTime = 0.15f; St->PlayRate = 1.f;
-			St->BaseTimeForced = FMath::Min(P / Hold, 1.f) * Len * 0.999f;
-			const FVector Root0 = E.LipAnchor + E.LipDir * PastLipCm;
-			TrenchAt = FVector(Root0.X, Root0.Y, E.LipTopZ - RimAboveRootCm);
-			if (P > Hold)
-			{
-				const FVector Tu = HrotDpsMotion::ToUnreal(FVector3d(E.Person.LinkTo), OriginCm);
-				const FVector Root1 = Tu - E.LipDir * CrouchAheadCm;
-				double G = E.LipTopZ; DrawnGroundCm(Tu, G);
-				const double S = FMath::SmoothStep(0.0, 1.0, double((P - Hold) / (1.f - Hold)));
-				TrenchAt = FVector(FMath::Lerp(Root0.X, Root1.X, S), FMath::Lerp(Root0.Y, Root1.Y, S), FMath::Lerp(E.LipTopZ, G, S) - RimAboveRootCm);
-			}
+			// ⚠ live 2026-12-22 (user: "he suddenly teleports to deep inside the trench wall (just backpack visible)"; measured: his hips stayed 7 cm past the lip
+			// all climb): the person's clips play IN PLACE - their hips' horizontal motion is not drawn (HROT moves the body) - so anchoring the clip's root
+			// at the lip hung him in the wall. ⭐ HROT's own position is now the clip's hip path (CE-12036, LinkTraversals.At) ⇒ his hips go where HROT has
+			// him; only the HEIGHT is the clip's, its root 2.45 m under the top (authored on a 2.45 m wall). The clip over HROT's whole crossing (2.87 s = 2.87 s)
+			static constexpr double RimAboveRootCm = 245.0;
+			if (St->BaseAnim != TrenchOut) { Count(TEXT("drawn: trench climb-out (rim to crouch)")); St->BlendTime = 0.f; }   // no blend in: his standing pose at this anchor is underground
+			St->BaseAnim = TrenchOut; St->bBaseLoops = false; St->PlayRate = 1.f;
+			St->BaseTimeForced = P * Len * 0.999f;
+			const FVector Hrot = HrotDpsMotion::ToUnreal(E.Shown.P, OriginCm);
+			TrenchAt = FVector(Hrot.X, Hrot.Y, E.LipTopZ - RimAboveRootCm);
 		}
 		else if (P < 0.7f)
 		{
@@ -1726,12 +1721,26 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 			A->SetActorRotation(R);
 		}
 		FVector BaseAt = HrotDpsMotion::ToUnreal(E.Shown.P, OriginCm); BaseAt.Z += E.MeshZ;
-		E.CrossShift = TrenchAt - BaseAt;   // the crawl's lowest-bone drop (below) still goes on top; on the stand it eases to 0
+		// ⚠ live 2026-12-22 (user: "90% of the climb up time immersed in the wall"): TrenchAt is his FEET; the actor stands MeshZ above them (a
+		// Character Blueprint's origin is its capsule's centre) - placing the ACTOR there drew the whole climb ~0.9 m low
+		E.CrossShift = TrenchAt + FVector(0, 0, E.MeshZ) - BaseAt;   // the crawl's lowest-bone drop (below) still goes on top; on the stand it eases to 0
 		A->SetActorLocation(BaseAt + E.CrossShift + FVector(0, 0, E.CrossDrop));
 	}
 	else
 	{
 		E.CrossShift = FVector::ZeroVector;
+		// ⚠ live 2026-12-22 (user: "when the climbing animation ends, he teleports few meters above and then falls back down"; measured: the hips 2.74 m over his
+		// feet for ~0.1 s): the next pose BLENDED in from the climb clip, whose root sat 2.45 m under the top - no blend out of it (the crouch is where he is)
+		if (E.LipEnd >= 0.0 && SimNow >= E.LipEnd - 0.05 && SimNow < E.LipEnd + 0.3) St->BlendTime = 0.f;
+		if (E.LipEnd >= 0.0 && SimNow >= E.LipEnd - 0.05 && SimNow < E.LipEnd + 1.5)   // U-46: what the end of a climb-out draws
+		{
+			USkeletalMeshComponent* Lv = St->FindLeader();
+			const double Hz = HrotDpsMotion::ToUnreal(E.Shown.P, OriginCm).Z;
+			UE_LOG(LogHrotDpsWorld, Display, TEXT("climb end: person %d sim %+.3f s after: HROT z %.0f, actor z %.0f (MeshZ %.0f, drop %.0f), hips %.0f cm over HROT's z, clip %s, crossing %d kind %d"),
+				int32(EntityOfActor(A)), SimNow - E.LipEnd, Hz, A->GetActorLocation().Z, E.MeshZ, E.CrossDrop,
+				Lv && Lv->GetBoneIndex(TEXT("pelvis")) != INDEX_NONE ? Lv->GetBoneLocation(TEXT("pelvis"), EBoneSpaces::WorldSpace).Z - Hz : -1.0,
+				St->BaseAnim ? *St->BaseAnim->GetName() : TEXT("-"), int32(L.bCrossing), int32(E.Person.LinkKind));
+		}
 	}
 	if (bClimb && !TrenchOut)
 	{
@@ -1824,6 +1833,14 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 			LastClimbLog = FPlatformTime::Seconds();
 			UE_LOG(LogHrotDpsWorld, Display, TEXT("climb drawn: person %d sim %.3f progress %.2f clip %s forced %.2f drop %.0f cm (want %.0f) dt %.3f"), int32(EntityOfActor(A)), SimNow, L.CrossProgress,
 				St->BaseAnim ? *St->BaseAnim->GetName() : TEXT("-"), St->BaseTimeForced, E.CrossDrop, Want, Dt);
+			if (TrenchOut && Lead->GetBoneIndex(TEXT("pelvis")) != INDEX_NONE)   // U-46: where his body really is against the lip (the lab: hips -29 cm past it at 0.51 m over the floor ... +45 cm at 1.79 m)
+			{
+				const FVector Pv = Lead->GetBoneLocation(TEXT("pelvis"), EBoneSpaces::WorldSpace), Hd = Lead->GetBoneLocation(TEXT("head"), EBoneSpaces::WorldSpace);
+				const double Floor = HrotDpsMotion::ToUnreal(FVector3d(E.Person.LinkFrom), OriginCm).Z;
+				UE_LOG(LogHrotDpsWorld, Display, TEXT("climb body: person %d hips %.0f cm past the lip, %.0f cm over the floor; head %.0f cm over the floor; actor yaw %.0f, facing the lip %.2f"), int32(EntityOfActor(A)),
+					FVector::DotProduct(Pv - E.LipAnchor, E.LipDir), Pv.Z - Floor, Hd.Z - Floor, A->GetActorRotation().Yaw,
+					FVector::DotProduct(Lead->GetComponentTransform().GetRotation().GetRightVector(), E.LipDir));
+			}
 		}
 		if (!bClimb && !bOver && !bSwim && FMath::Abs(E.CrossDrop) < 0.5f) E.CrossDrop = 0.f;
 		if (!bSwim) E.SwimPitch = 0.f;   // back on his own feet: done
@@ -2903,7 +2920,9 @@ void UHrotDpsWorld::TickWaves(double SimNow)
 	// (FHrotWeatherPick::At - 15 m/s = full); they run with the waves, else along +x
 	const float Wind = Weather.Num() ? Weather.At(FVector2D(E.X, E.Y)).Wind : 0.f;
 	const FVector2D RDir = N ? FVector2D(G[0].DirU.X, G[0].DirU.Y) : FVector2D(1, 0);
-	UKismetMaterialLibrary::SetVectorParameterValue(W, Mpc, TEXT("Ripple"), FLinearColor(RDir.X, RDir.Y, 0.15f + 0.85f * Wind, 0.f));
+	// ⚠ live 2026-12-22 (user, Štěchovice battle - a scenario with no weather: "the river water surface is flat and reflective as a mirror, some little waves
+	// necessary"): the calm floor 0.15 → 0.45 - open water is rarely glassy; the wind adds the rest
+	UKismetMaterialLibrary::SetVectorParameterValue(W, Mpc, TEXT("Ripple"), FLinearColor(RDir.X, RDir.Y, 0.45f + 0.55f * Wind, 0.f));
 	const FString Shown = N ? FString::Printf(TEXT("%.2f m from %.0f deg, period %.2f s"), H, F, HrotWaves::ResolvedPeriod(Sea)) : TEXT("flat");
 	if (Shown != WavesShown) { WavesShown = Shown; UE_LOG(LogHrotDpsWorld, Display, TEXT("sea: %s"), *Shown); Count(N ? TEXT("sea: waves") : TEXT("sea: flat")); }
 }
@@ -3713,7 +3732,10 @@ void UHrotDpsWorld::AddWallMark(FVector At, FVector N, float SizeM, double Born,
 		: Sf == HrotMark::ESurface::Wood ? FLinearColor(0.55f, 0.42f, 0.27f)
 		: FLinearColor(0.62f, 0.6f, 0.56f);   // plaster (and anything else)
 	Count(FString::Printf(TEXT("wall mark material %s"), MatName.IsEmpty() ? TEXT("(none)") : *MatName));
-	const double Cm = bGlass ? FMath::Max(SizeM * 100.0 * 3.3, 12.0) : bScorch ? FMath::Max(SizeM * 100.0 * WallMarkScale, 5.0) : FMath::Max(SizeM * 100.0 * WallChipScale, 5.0);
+	// ⚠ live 2026-12-22 (user, Štěchovice: "when firing with HEAT MP into a building i get a huge dark decal instead of a hole (maybe the hole is there just not
+	// seen because of the decal as big as the whole building wall)"): a big mark was a SOLID dark sheet in front of the wall, HROT's size × 1.4 - it covered the
+	// breach HROT cut. ⇒ a scorch is a RING (its middle open: the hole behind shows) and at most 2.5 m across
+	const double Cm = bGlass ? FMath::Max(SizeM * 100.0 * 3.3, 12.0) : bScorch ? FMath::Clamp(SizeM * 100.0 * WallMarkScale, 5.0, 250.0) : FMath::Max(SizeM * 100.0 * WallChipScale, 5.0);
 	UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(WallMarkHolder.Get());
 	C->SetMobility(EComponentMobility::Movable);
 	C->SetStaticMesh(Sheet);
@@ -3730,7 +3752,7 @@ void UHrotDpsWorld::AddWallMark(FVector At, FVector N, float SizeM, double Born,
 	C->SetWorldScale3D(FVector(Cm / 100.0, Cm / 100.0, 1.0));
 	UMaterialInstanceDynamic* Mi = UMaterialInstanceDynamic::Create(HoleMat, C);
 	Mi->SetVectorParameterValue(TEXT("Color"), bScorch ? FLinearColor(0.03f, 0.027f, 0.024f) : Fresh);
-	Mi->SetScalarParameterValue(TEXT("HoleFrac"), bScorch ? 0.f : bGlass ? 0.07f : bWood ? 0.1f : 0.2f);
+	Mi->SetScalarParameterValue(TEXT("HoleFrac"), bScorch ? 0.45f : bGlass ? 0.07f : bWood ? 0.1f : 0.2f);
 	// M_HrotHole's Style: 1 glass · 3 scorch · 4 wood (a tear and splinters along the grain) · 5 plaster over brick (plaster flaked off, red brick
 	// bared, an angular crater) · 2 other masonry - brick, concrete, stone (the angular crater of the wall's own material)
 	Mi->SetScalarParameterValue(TEXT("Style"), bScorch ? 3.f : bGlass ? 1.f : bWood ? 4.f : Sf == HrotMark::ESurface::Plaster ? 5.f : 2.f);

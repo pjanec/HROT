@@ -15,9 +15,10 @@ namespace Fdp.Toolkit.Navigation
     {
         /// <summary>The spacing of the links along each side of a V line (m) — the design's "every 2–3 m".</summary>
         public const float SpacingM = 2.5f;
-        /// <summary>⭐ CE-3742 — how far from the line a climb OUT ends on the ground (m): 1.4 m beyond the V's one-cell cut (1 m), so a man who rolls over the lip
-        /// (and lies there, VT-17) has his whole body on the ground (user <c>2026-12-21</c>, unreal-ig's ask; was 1.6 m = 0.6 m beyond, both ways).</summary>
-        public const float ReachOutM = 2.4f;
+        /// <summary>⭐ CE-12036 — how far from the line a climb OUT ends on the ground (m): 0.45 m beyond the V's one-cell cut (1 m), where the tuned clip's CROUCH ends
+        /// (<see cref="LinkTraversals.ClimbOutSeconds"/>; user <c>2026-12-22</c>: "ends up in crouch which looks realistic"). ⛔ SUPERSEDES CE-3742's 2.4 m (1.4 m beyond, room to
+        /// lie after a roll — DECISIONS_Backend CE-13037): the man no longer rolls and lies; 0.45 m beyond keeps the 0.3 m infantry radius clear of the lip.</summary>
+        public const float ReachOutM = 1.45f;
         /// <summary>⭐ CE-3742 — how far from the line a jump IN starts (m): he sits on the lip and slides down — unchanged (0.6 m beyond the cut).</summary>
         public const float ReachInM = 1.6f;
         /// <summary>How far from the line the board end lies (m): the boards' edge (half of <see cref="DitchPresets.BoardWidth"/>).</summary>

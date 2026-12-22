@@ -239,5 +239,33 @@ namespace CarKinem.Tests.Systems
             Assert.Single(w.Ended); Assert.Equal((byte)1, w.Ended[0].Success);
             Assert.True(At(w).Y > c.To.Y + 1f, $"after the climb he did not go on: {At(w)}");
         }
+
+        /// <summary>
+        /// ⭐ <c>CE-12036</c> (🔒 user <c>2026-12-22</c>: "implement the HROT backend change yourself") — the climb OUT follows the clip tuned in the image generator's
+        /// trench lab: 2.87 s; he starts at the boards' edge, leans back to the wall (0.85 m short of the far end at 10 %), is half up at ~33 %, over the lip by
+        /// half time, fully up at 70 % and ends at the far end - never past it, never back down. The far end: 0.45 m beyond the 1 m cut (1.45 m from the line).
+        /// </summary>
+        [Fact]
+        public void CE12036_TheClimbOut_FollowsTheTunedClip()
+        {
+            var from = new Vector3(0f, 0.5f, Boards); var to = new Vector3(0f, ClimbLinks.ReachOutM, 0f);
+            var c = LinkTraversals.Begin(TraversalKind.Climb, from, to, 0, 1f)!.Value;
+            Assert.Equal(2.87f, c.Duration, 3);
+            Assert.Equal(1.45f, ClimbLinks.ReachOutM, 3);
+            Assert.Equal(from, LinkTraversals.At(in c, 0f));
+            Assert.Equal(to, LinkTraversals.At(in c, 1f));
+            var lean = LinkTraversals.At(in c, 0.10f);
+            Assert.Equal(to.Y - 0.85f, lean.Y, 2); Assert.True(lean.Z < Boards + 0.25f, $"low at the wall: {lean}");
+            Assert.Equal(Boards + 0.44f * (0f - Boards), LinkTraversals.At(in c, 0.30f).Z, 2);
+            Assert.True(LinkTraversals.At(in c, 0.50f).Y > 1.0f - 0.02f, "over the lip by half time");
+            Assert.Equal(0f, LinkTraversals.At(in c, 0.70f).Z, 3);
+            float lastZ = float.MinValue;
+            for (int i = 0; i <= 100; i++)
+            {
+                var p = LinkTraversals.At(in c, i / 100f);
+                Assert.True(p.Z >= lastZ - 1e-4f, $"he went back down at {i} %: {p}"); lastZ = p.Z;
+                Assert.True(p.Y <= to.Y + 1e-4f, $"past the far end at {i} %: {p}");
+            }
+        }
     }
 }

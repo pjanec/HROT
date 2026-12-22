@@ -627,6 +627,8 @@ sequenceDiagram
 
 ## ⭐ U-26 Bullet holes on buildings — HROT's impact marks *(unreal-ig, `2026-12-14`; build-state: BUILT)*
 
+⚠ live `2026-12-22` (user, Štěchovice: "when firing with HEAT MP into a building i get a huge dark decal instead of a hole"): a big mark (> 0.5 m) was a SOLID dark sheet of HROT's size × 1.4 in front of the wall, covering the breach HROT cut. ⭐ now a RING (`HoleFrac` 0.45: its middle open, the hole behind shows) of at most 2.5 m.
+
 > 🔒 **User:** *"What about bullet holes on the buildings? Hrot supports them, unreal shows just small dust cloud"*
 
 ```mermaid
@@ -781,6 +783,15 @@ side's hidden part is sunk 30 m below the lowest post so no trace (men, vehicles
 Measured on city-battle: core 1652 × 1652 at 1 m, band 253 × 253 at 40 m to 4 km (`sumo-field`); probes collar −40 m 2.006, ring −20 m 2.003,
 band −100 m 2.639 — continuous; the foxhole at (620, 60) −1.0 m with soil 1.0 as before. ⚠ `ground.json` `commit` reads `unknown` from a git
 worktree (`.git` is a file there) — told HROT.
+⛔ **What the U-29 rebuild LOST, found `2026-12-22`** (user, live on Štěchovice: a shot building collapsed in HROT kept standing; a HEAT hole drawn as a
+wall-size dark patch; "cars crossing the river fly above the road"; "the river water surface is flat"): the levels were built from exports in a scratch
+folder, and three things the look build did not make itself never came along — ① **the building index**: the client reads `<project>/Data/<terrain>/
+<terrain>.buildings-index.json` (`HrotBuildingDamage::LoadIndex`), which stayed the OLD export's (Štěchovice 403 of 4844 buildings at the same tile / index;
+cqb-village-green, demo-city-green 0; city-battle, demo-city, farm, test-town none) ⇒ HROT's damage was drawn on the wrong building or not at all;
+② **the water sheets** and ③ **the bridges** — their tile files are made by their own scripts (`hrot_water_mesh.py`, `hrot_bridge_mesh.py`), so the level was
+built without them ("no bridges-mesh.json - no bridges") ⇒ Štěchovice's river was the ground's dark tint and every car on HROT's bridge deck drove 1–2 m
+above the drawn road. ⭐ Fixed: the seven indexes copied into `Data`, Štěchovice's 9 bridges and its water laid back in; ⭐ `look.py` now MAKES the water
+tiles and (with `--terrain`) the bridge decks from the export it builds, and copies its building index into `Data` - a rebuild can no longer drop them.
 All ten levels rebuilt this way. ⚠ basic-desert (`of-squad-meets-fire-team`): HROT's `HeightPatch` there is still on **10 m posts** (its stored
 grid), so its foxholes arrive 0.06 m deep / flat — HROT's data, drawn as sent; HROT's CE-11123 (every terrain at 1 m) fixes it at the source.
 Frame time there: 17.0 / 16.9 ms mean (ground / 60 m up), ~59 fps both — capped, so no loss shown, not headroom.
@@ -1112,6 +1123,7 @@ formula evaluated from the weather row; nothing per frame crosses the wire, and 
 | ⚠ found: since the U-29 rebuild (`2026-12-19`) the level had NO water sheets (`hrot_add_water` was not re-run) — the river was the ground material's dark tint, a still mirror | the sheets are back: flat at HROT's levels, `M_HrotWaterWaves` (HROT's waves on its lakes, the wind's ripples everywhere) |
 | ✅ live `2026-12-21` on importer revision 8 (terrain CE-5069: only WET posts carved, the bank cut 1 : 1 and never a wall; overlapping bodies one level, the Vltava 198.51 m; backend CE-3739): `ig-stech-river` - a speedboat 28 m off the east bank, out over the side, swim, wade, up the 1 m bank, back, all three seated (Swimming cleared); the steps over 2 m between posts back to the pre-W1 count (6 205) | ⛔ still: every man's climb aboard starts at one point ~5 m out (CE-12033 ③) |
 | ⭐ the water MASK follows HROT's wet line: `terrain-to-unreal.py` paints a body with a level as water only where HROT's ground is ≤ level + 0.1 m | OSM's area also holds dry bank (left ground by CE-5069) - it was drawn as glossy water; 📐 Štěchovice 251 912 → 169 143 water pixels; the ground material rebuilt alone (`"only": "ground_material"`) |
+| ⚠ live `2026-12-22` (user, Štěchovice battle - no weather in it: "the river water surface is flat and reflective as a mirror, some little waves necessary") | the wind ripples' calm floor 0.15 → 0.45 (`TickWaves`, `MPC_HrotWaves.Ripple`); the wind adds the rest - look only, HROT's surface unchanged |
 | ⭐ a STEEP face inside the water mask is a bank: rock, not water (user `2026-12-21`: *"if it looked like a rock which such a big walls usually are - some brown rock texture would help"*) | `hrot_look.py` ground material: water tint and gloss weighted by cover G × (1 − steep); `"only": "ground_material"` rebuilds just that material on an existing level (Štěchovice done, 223 s). ⚠ the rock is projected from above, so a vertical face shows it stretched (a triplanar projection would fix it) |
 
 | ⏳ open | |
@@ -1238,6 +1250,7 @@ the same clip, so the drawn climb and the simulated one cannot drift apart.*
 | the clip | `Cross.RimCrouch` (RTG_Rim_To_Crouch, 2.87 s): authored on a 2.45 m wall ⇒ its ROOT sits 2.45 m under the top and 0.07 m past the lip (the user: "10 cm farther from the wall") - hands start on the rim, it ends crouched on the ground, for any depth |
 | live | HROT's crossing time plays it over the first 85 %; the last 15 % slides the crouch to HROT's `To` until HROT takes the clip's path (CE-12036); facing the wall; the drawn lip found by walking From→To on the drawn ground to within 3 cm of the top (⚠ under a V trench the landscape is cut deep: the floor is HROT's From) |
 | fallback | no `Cross.RimCrouch` in a kit ⇒ the step-out clip (`Cross.TrenchOut` = Mixamo "Climbing (2)") at the wall, then the prone crawl |
+| ⚠ live `2026-12-22` (user: "he suddenly teleports to deep inside the trench wall (just backpack visible)", "teleports few meters above and then falls") | measured (a per-frame log of his hips / head against the lip): ① the actor was placed at the clip's root, not his feet + MeshZ (0.9 m low); ② the person's clips play IN PLACE, so his hips stayed where the root was - in the wall; ③ the next pose BLENDED in from the clip, whose root sits 2.45 m under the top (the hips 2.74 m over his feet for ~0.1 s). ⭐ now: his hips at HROT's own position (HROT follows the clip's path since CE-12036), only the height anchored to the top; no blend in or out of the clip. ✅ re-filmed: hips 91 → 37 cm short of the lip, then 36 cm past it; 51 → 190 cm over the floor - the lab's numbers |
 | ⛔ unchanged | getting IN (user: "the jump in looks quite good") |
 | also found | ⚠ city-battle (user: "a lot of grass underground"): HROT's band landscape lies sunk under the core and grew the engine's landscape grass - `hrot_look.py` `ground_clip` now cuts the grass weight with the same keep as the surface (city-battle rebuilt; every U-29 level takes it on its next ground-material rebuild) |
 

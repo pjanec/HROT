@@ -8,7 +8,7 @@
 Needs the HrotTerrain plugin in the project (tools/unreal/HrotTerrain). The shots land in --shots (never in git); the level is saved as
 /Game/Maps/<name>_look.
 """
-import argparse, json, os, subprocess, time
+import argparse, json, os, subprocess, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -81,9 +81,20 @@ def main():
     ap.add_argument("--placeholders", action="store_true", help="ignore the project's real assets (pass 1/2 look)")
     ap.add_argument("--min-free-gb", type=float, default=3.0, help="stop the editor when free memory falls below this")
     ap.add_argument("--width", type=int, default=1920); ap.add_argument("--height", type=int, default=1080)
+    ap.add_argument("--terrain", help="HROT's imported terrain folder (its world.geojson): its OSM bridge decks are built (hrot_bridge_mesh.py) and laid")
     a = ap.parse_args()
     folder = os.path.abspath(a.export); name = os.path.basename(folder)
     frame = json.load(open(os.path.join(folder, f"{name}.frame.json"), encoding="utf-8"))
+    # ⚠ 2026-12-22 (user, Štěchovice: "cars crossing the river fly above the road", "the river water surface is flat"): the U-29 rebuild (2026-12-19) lost
+    # the river's water sheets AND the bridges - their tile files are made by their own scripts and nothing ran them, so the level was built without
+    # them and no error said so. ⇒ the look build MAKES both itself, every time, from the export it builds (and --terrain for the bridge decks)
+    vec = os.path.join(folder, f"{name}.vectors.geojson")
+    if os.path.exists(vec) and '"water"' in open(vec, encoding="utf-8").read():
+        r = subprocess.run([sys.executable, os.path.join(HERE, "hrot_water_mesh.py"), folder], capture_output=True, text=True, encoding="utf-8", errors="replace")
+        print("water tiles: " + (r.stdout.strip().splitlines() or ["(none)"])[-1] + (f" - exit {r.returncode}: {r.stderr[-300:]}" if r.returncode else ""))
+    if a.terrain:
+        r = subprocess.run([sys.executable, os.path.join(HERE, "hrot_bridge_mesh.py"), os.path.abspath(a.terrain), folder], capture_output=True, text=True, encoding="utf-8", errors="replace")
+        print("bridges: " + (r.stdout.strip().splitlines() or ["(none)"])[-1] + (f" - exit {r.returncode}: {r.stderr[-300:]}" if r.returncode else ""))
     views = json.load(open(os.path.join(folder, f"{name}.views.json"), encoding="utf-8"))
     os.makedirs(a.shots, exist_ok=True)
     fwd = lambda p: os.path.abspath(p).replace("\\", "/")
@@ -160,6 +171,16 @@ def main():
         print(json.dumps({k: r.get(k) for k in ("ok", "why", "seconds", "log", "shots")}, indent=1))
     else:
         print("no result — see look-editor.log")
+    # ⚠ 2026-12-22 (user, Štěchovice: a shot building collapsed in HROT kept standing in Unreal; a hole drawn as a wall-size dark patch): the client reads
+    # the building index from <project>/Data/<terrain> (HrotBuildingDamage::LoadIndex) - the U-29 rebuild built the levels from exports elsewhere and
+    # left Data's OLD index (Štěchovice: 403 of 4844 buildings at the same tile / index; four terrains had none) ⇒ HROT's damage hit the wrong buildings.
+    # The index of the export the level is built from is copied there, always
+    idx = os.path.join(folder, f"{name}.buildings-index.json")
+    data = os.path.join(os.path.dirname(os.path.abspath(a.project)), "Data", name)
+    if os.path.exists(idx) and os.path.abspath(folder) != os.path.abspath(data):
+        import shutil
+        os.makedirs(data, exist_ok=True); shutil.copyfile(idx, os.path.join(data, f"{name}.buildings-index.json"))
+        print(f"building index -> {data}")
     # the water (hrot_water_mesh.py tiles) is laid by its own pass into the finished level - run it whenever the terrain has water tiles, so a
     # rebuild never drops the river (2026-11-25: the Stechovice rebuild lost the Vltava, added by hand on 2026-11-23)
     wm = os.path.join(folder, f"{name}.water-mesh.json")

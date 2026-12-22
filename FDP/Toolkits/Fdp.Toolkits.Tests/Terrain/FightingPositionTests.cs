@@ -233,7 +233,7 @@ namespace Fdp.Toolkit.Terrain.Tests
         }
 
         /// <summary>
-        /// ⭐⭐ <c>CE-13037</c> (V-2; DESIGN_Earthworks_V_Trench VT-3) — CLIMB LINKS: every V trench gets an off-mesh link every 2.5 m along EACH side, as TWO one-way links (CE-3742): OUT from the boards' edge to the natural ground 2.4 m from the line (1.4 m beyond the lip), IN from the ground 1.6 m out (the lip) to the boards (flag
+        /// ⭐⭐ <c>CE-13037</c> (V-2; DESIGN_Earthworks_V_Trench VT-3) — CLIMB LINKS: every V trench gets an off-mesh link every 2.5 m along EACH side, as TWO one-way links (CE-3742): OUT from the boards' edge to the natural ground 1.45 m from the line (0.45 m beyond the lip, CE-12036), IN from the ground 1.6 m out (the lip) to the boards (flag
         /// <c>Climb</c>, ids from 1 000 000 — the animals' jump links count from 0); a wall's jump links are untouched. 🔴 Red-proof: the spacing doubled ⇒ half the links · the board end at the ground's height ⇒ the first assertion.
         /// </summary>
         [Fact]
@@ -248,7 +248,7 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.All(outs, l =>
             {
                 Assert.Equal(-DitchPresets.BoardDepth, l.Y0, 2); Assert.Equal(0f, l.Y1, 2);                                     // from the boards (Recast y = up) up to the natural ground
-                Assert.InRange(MathF.Abs(l.Z0), 0.49f, 0.51f); Assert.InRange(MathF.Abs(l.Z1), 2.39f, 2.41f);                  // 0.5 m → 2.4 m: 1.4 m beyond the 1 m cut (user 2026-12-21)
+                Assert.InRange(MathF.Abs(l.Z0), 0.49f, 0.51f); Assert.InRange(MathF.Abs(l.Z1), 1.44f, 1.46f);                  // 0.5 m → 1.45 m: the tuned clip's crouch, 0.45 m beyond the 1 m cut (CE-12036, user 2026-12-22)
             });
             Assert.All(ins, l =>
             {
