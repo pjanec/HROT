@@ -144,6 +144,24 @@ namespace Hrot.SimHost.Tests
             }
         }
 
+        /// <summary>⭐ <c>CE-13143</c> — a plane PARKED at the start (no phase yet, its reference point 1.75 m up on its gear) is on the ground: its standing orders do not send it home. 🔴 Red-proof: the helicopters' 1.5 m for it ⇒ it "goes home".</summary>
+        [Theory, InlineData(1.75f, false), InlineData(4f, false), InlineData(60f, true)]
+        public void AParkedPlane_IsNotSentHome(float height, bool flying)
+        {
+            _w.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("{\"type\":\"FeatureCollection\",\"hrot\":{\"schemaVersion\":1,\"bounds\":[0,0,60,60],\"groundZ\":0},\"features\":[]}"));
+            Fly(new Vector3(30, 30, height));
+            Assert.Equal(flying, ReturnToBaseBehavior.InTheAirWithAHome(_plane, _w));
+        }
+
+        /// <summary>⭐ <c>CE-13150</c> — a type with no flight model (the static UH-60, 400) given the order fails it. 🔴 Red-proof: the check dropped ⇒ the MoveTo executor throws on its missing <c>NavigationIntent</c> and the program dies.</summary>
+        [Fact]
+        public void ABodyThatCannotMove_FailsTheOrder()
+        {
+            _w.RemoveComponent<NavigationIntent>(_plane);
+            var s = default(ReturnToBaseState);
+            Assert.Equal(NodeStatus.Failure, Step(ref s));
+        }
+
         /// <summary>Nobody answers: after ten seconds it lands all the same, no spot chosen.</summary>
         [Fact]
         public void WithNoAnswer_ItLandsAnyway()

@@ -281,7 +281,7 @@ def s8():
 
 
 def uh60(name, pos):
-    return {"SimTransform": {"Position": [pos[0], pos[1], pos[2]], "Rotation": yaw(0)}, "TkbIdentity": {"TkbType": 400}, "EntityInfo": {"Name": name, "ForceId": "Friend"},
+    return {"SimTransform": {"Position": [pos[0], pos[1], pos[2]], "Rotation": yaw(0)}, "TkbIdentity": {"TkbType": 404}, "EntityInfo": {"Name": name, "ForceId": "Friend"},
             "HomeRunway": {"RunwayA": [*W1, GROUND], "RunwayB": [*E1, GROUND]}, "Behavior": {"Name": "ReturnToBase", "Params": {}, "Origin": "Superior"}}
 
 
