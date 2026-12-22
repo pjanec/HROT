@@ -60,6 +60,19 @@ public sealed class EntityClassShapeLibrary : IEntityShapeLibrary
         } },
     };
 
+    /// <summary>⭐ CE-3723 (NOTE_Backend_To_Ui_Placed_Ladders ②) — the PLACED LADDER's map icon: two rails and four rungs, long axis = the way the climber faces (toward the wall), so the icon also shows which side he starts from.</summary>
+    public const string PlacedLadder = "placed_ladder";
+
+    private static readonly EntityShapeProfile LadderOutline = new()
+    {
+        Name = PlacedLadder, Elements = new[]
+        {
+            Closed((-0.5f, 0.50f), (0.5f, 0.50f), (0.5f, 0.32f), (-0.5f, 0.32f)), Closed((-0.5f, -0.32f), (0.5f, -0.32f), (0.5f, -0.50f), (-0.5f, -0.50f)),   // the rails
+            Closed((-0.38f, 0.32f), (-0.28f, 0.32f), (-0.28f, -0.32f), (-0.38f, -0.32f)), Closed((-0.14f, 0.32f), (-0.04f, 0.32f), (-0.04f, -0.32f), (-0.14f, -0.32f)),   // the rungs
+            Closed((0.10f, 0.32f), (0.20f, 0.32f), (0.20f, -0.32f), (0.10f, -0.32f)), Closed((0.34f, 0.32f), (0.44f, 0.32f), (0.44f, -0.32f), (0.34f, -0.32f)),
+        },
+    };
+
     /// <summary>⭐ CE-4623 — the animal outline of a DIS type, or null when it is no animal.</summary>
     public static string? AnimalProfileNameOf(DISEntityType dis)
     {
@@ -71,6 +84,7 @@ public sealed class EntityClassShapeLibrary : IEntityShapeLibrary
     public EntityShapeProfile GetShape(string? shapeName, ulong fallbackDisType)
     {
         if (!string.IsNullOrEmpty(shapeName) && _outlines.TryGetProfile(shapeName, out var named)) return named;
+        if (Hrot.UI.Common.Map3D.VisualFamilies.Of(new DISEntityType { Value = fallbackDisType }) == Hrot.UI.Common.Map3D.VisualFamily.PlacedLadder) return LadderOutline;   // ⭐ CE-3723 — a ladder, not the obstacle's bare footprint
         if (AnimalProfileNameOf(new DISEntityType { Value = fallbackDisType }) is { } animal) return AnimalOutlines[animal];   // ⭐ CE-4623 — before the class walk: Kind 3 would be the man's line
         var name = ProfileNameOf(new DISEntityType { Value = fallbackDisType });
         return name != null && _outlines.TryGetProfile(name, out var profile)

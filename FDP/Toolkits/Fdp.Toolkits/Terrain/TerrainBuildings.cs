@@ -54,6 +54,9 @@ namespace Fdp.Toolkit.Terrain
         public int Storey { get; init; } = -1;
         public string? Label { get; init; }
         public float Length => Vector2.Distance(A, B);
+        /// <summary>⭐ CE-11133 — a moving building's wall that IS the vehicle's hull (the template's <c>"merged": true</c>): the vehicle's model draws it, a client must not.
+        /// Set once by the expander; the simulation treats it as any wall.</summary>
+        public bool Merged { get; internal set; }
     }
 
     /// <summary>⭐ <c>CE-5030</c> — a base building a merge removed (<see cref="TerrainWorld.Removed"/>): its label, footprint, floor height and how many doors went with it.</summary>

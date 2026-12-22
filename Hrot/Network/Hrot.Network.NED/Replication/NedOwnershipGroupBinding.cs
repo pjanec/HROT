@@ -156,6 +156,7 @@ public static class NedOwnershipGroupBinding
         map.RegisterMapping((long)EDescriptorType.dtWeaponAmmo, GlobalComponentIds.WeaponAmmo);   // ⭐ CE-3174 — the HUD's ammunition
         map.RegisterMapping((long)EDescriptorType.dtOperatorUseStatus, GlobalComponentIds.OperatorUseStatus);   // ⭐ CE-1153 — the use verdict
         map.RegisterMapping((long)EDescriptorType.dtRadarEmission, GlobalComponentIds.RadarEmission);           // ⭐ CE-4617 — a radar's emission
+        map.RegisterMapping((long)EDescriptorType.dtAboard, GlobalComponentIds.Aboard);                         // ⭐ CE-3611 (C7) — a body in a moving building (Muscle)
         map.RegisterMapping((long)EDescriptorType.dtLinkTraversal, GlobalComponentIds.LinkTraversal);           // ⭐ CE-3725 (LT-8) — a body's crossing (Muscle)
         map.RegisterMapping((long)EDescriptorType.dtHeatSource, GlobalComponentIds.HeatSource);                 // ⭐ CE-4657 (TD-3) — the heat source (Muscle)
         map.RegisterMapping((long)EDescriptorType.dtFireState, GlobalComponentIds.FireState);                   // ⭐ CE-4657 (TD-6) — the fire spots (Brain: the Health owner)

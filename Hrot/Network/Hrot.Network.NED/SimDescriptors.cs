@@ -1159,6 +1159,26 @@ namespace Hrot.NED.Descriptors
         public double MotionSince;
     }
 
+    // ⭐ CE-3611 (docs/designs/underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md §7.7, C7; unreal-ig's CE-11133 rule 1) — which MOVING BUILDING a body stands in (FrameId = the frame's
+    //   network id) and where (Local, LocalYaw in the frame's coordinates), the node that moves it → every node: sent when he boards, leaves (Active 0), or his place in the frame moves
+    //   by 5 cm / 2° — never while he stands still. A receiver draws him at the frame's replica × Local (one smoothing, no drift on a bobbing deck). Reliable + TransientLocal + KeepLast 1.
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityAboard
+    {
+        [DdsKey] public int EntityId;
+        /// <summary>1 while he stands in the frame, 0 once he has left it.</summary>
+        public byte Active;
+        /// <summary>The frame's network id.</summary>
+        public int FrameId;
+        public float LocalX;
+        public float LocalY;
+        public float LocalZ;
+        /// <summary>His heading in the frame (rad, from the frame's +X).</summary>
+        public float LocalYaw;
+    }
+
     // ⭐ CE-3725 (docs/designs/motion-models/DESIGN_Link_Traversal.md LT-8) — a body's CROSSING of an off-mesh link (a climb over a trench's edge, a ladder): the node that moves it
     //   → every node (an image generator included), sent when it STARTS and when it ENDS (Active 0) — never per tick: a reader's progress is (now − Start) ÷ Duration along From → To,
     //   the walker's own path rule (LinkTraversals.At). Reliable + TransientLocal + KeepLast 1 keyed by entity: a late joiner sees a man already on a ladder.

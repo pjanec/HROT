@@ -367,6 +367,7 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
                 crewEye = CommanderEye(world, e, look.Family, crewEye.Value, tkb, type);   // ⭐ CE-4670 (§7d D-5) — head out only when he is
             }
             var colour = ColourOf(world, e, look.Colour);
+            if (look.Family == VisualFamily.PlacedLadder && !LadderKits.FitOf(world, e, world.GetComponentRO<SimTransform>(e).Position, world.GetComponentRO<SimTransform>(e).Rotation, look.Size.Z).Found) colour = LadderKits.NoTopColour;   // ⭐ CE-3723 — no top found ⇒ no link: say so
             bool animal = VisualFamilies.IsAnimal(look.Family);   // ⭐ CE-4623
             if (animal && !HasOwnColour(world, e, look)) colour = AnimalCoats.Of(look.Family, SeedOf(world, e, hasNet));   // a seeded coat, the same on every host
             if (look.Family == VisualFamily.WheeledCar)   // ⭐ CE-1100 (§6q O-6) — every personal car its own paint
@@ -2509,6 +2510,11 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
             ref readonly var shape = ref world.GetComponentRO<Fdp.Toolkit.Terrain.ObstacleShape>(e);
             if (shape.Length > 0f && shape.Width > 0f && shape.Height > 0f) return new Vector3(shape.Length, shape.Width, shape.Height);
         }
+        if (look.Family == VisualFamily.PlacedLadder && world.HasComponent<SimTransform>(e))   // ⭐ CE-3723 — as tall as its FOUND top (the one rule, LadderLinks.TryPlaced), else its reach
+        {
+            ref readonly var at = ref world.GetComponentRO<SimTransform>(e);
+            return new Vector3(LadderKits.Length, LadderKits.Width, LadderKits.FitOf(world, e, at.Position, at.Rotation, look.Size.Z).Height);
+        }
         if (look.Family is VisualFamily.Device or VisualFamily.Target) return look.Size;   // a target is its stand's box (TargetKits.SizeOf), whatever prop box its type was defined with   // ⭐ SD-S5d — a device is its kind's size, whatever vehicle box its type was defined with
         if (look.Family == VisualFamily.Person || !world.IsComponentTypeRegistered<CarKinem.Core.VehicleParams>()
             || !world.HasComponent<CarKinem.Core.VehicleParams>(e)) return look.Size;
@@ -2569,6 +2575,7 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
         VisualFamily.Bulldozer => new Color(227, 176, 28, 255),   // ⭐ CE-6007 — construction yellow (the TKB's own colour wins)
         VisualFamily.MineClearer or VisualFamily.BridgeLayer or VisualFamily.FloatingBridge or VisualFamily.LaidFloatingBridge => new Color(98, 108, 66, 255),   // ⭐ CE-6503 — the floating bridge's pontoons too
         VisualFamily.LaidAssaultBridge => new Color(122, 126, 112, 255),   // ⭐ CE-6503 — bare steel   // ⭐ CE-6502 — the bridge engineers too   // ⭐ CE-4624 — engineer olive (the mockup's; the faction / TKB colour wins)
+        VisualFamily.PlacedLadder => new Color(150, 106, 62, 255),   // ⭐ CE-3723 — timber (a ladder that finds no top is LadderKits.NoTopColour)
         VisualFamily.Ugv => new Color(75, 83, 32, 255),   // ⭐ CE-3781 — the TKB's own #4B5320 (it wins anyway)
         VisualFamily.DroneTeamPost => new Color(90, 74, 50, 255),   // ⭐ CE-3781 — log and earth, #5A4A32
         VisualFamily.PatrolCraft or VisualFamily.LandingCraft or VisualFamily.Motorboat => new Color(98, 107, 102, 255),   // ⭐ CE-3781 — a naval grey (the TKB's own wins)

@@ -28,8 +28,11 @@ namespace Fdp.Toolkit.Terrain
     /// <para>⭐ Set and removed by the body's OWN step (<c>CarKinematicsSystem</c>): added WITH its value when the floor under him becomes a frame's,
     /// updated in place while he stays, removed when the floor is the world's. Unmanaged, recorded; a link to the frame, never a local handle (§7.7).</para>
     /// </summary>
+    /// <para>⭐ <c>CE-3611</c> (C7, §7.7) — replicated (<c>dtAboard</c>, the Muscle → every node) and ⛔ NOT SAVED in a scenario (<see cref="DataPolicy.NoScenario"/>): it is DERIVED — the walk sets it
+    /// from the floor under him on every step — and its frame link is a NETWORK id, which a load reallocates (a saved link could name another entity). A loaded man standing on a deck is aboard
+    /// again on his first step (red-proved: <c>CarrySystemTests.CE3611_*</c>). Recorded as before.</para>
     [ComponentId(GlobalComponentIds.Aboard)]
-    [DataPolicy(DataPolicy.Default)]
+    [DataPolicy(DataPolicy.NoScenario)]
     public struct Aboard
     {
         /// <summary>The framed entity he stands in.</summary>

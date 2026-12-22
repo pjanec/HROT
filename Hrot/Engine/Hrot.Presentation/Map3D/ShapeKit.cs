@@ -1016,6 +1016,7 @@ public static class ShapeKits
         VisualFamily.LaidAssaultBridge => LaidAssaultBridge,     // ⭐ CE-6503
         VisualFamily.LaidFloatingBridge => LaidFloatingBridge,   // ⭐ CE-6503
         VisualFamily.Motorcycle => Motorcycle,               // ⭐ CE-4621
+        VisualFamily.PlacedLadder => LadderKits.PlacedLadder,   // ⭐ CE-3723
         VisualFamily.Ugv => UgvKits.Ugv,                     // ⭐ CE-3781
         VisualFamily.DroneTeamPost => UgvKits.DroneTeamPost, // ⭐ CE-3781
         VisualFamily.PatrolCraft => BoatKits.PatrolCraft,    // ⭐ CE-3781 — the Swift boat, the CB90
@@ -1051,6 +1052,7 @@ public static class ShapeKits
         VisualFamily.LaidAssaultBridge => new Vector3(LaL, LaW, LaH),     // ⭐ CE-6503 — the TKB 8825 deck; the entity's ObstacleShape wins
         VisualFamily.LaidFloatingBridge => new Vector3(LfL, LfW, LfH),    // ⭐ CE-6503 — the TKB 8826 deck      // ⭐ CE-6502 — 11.0 × 2.6 × 3.5 m (the TKB's own wins)
         VisualFamily.AirDefenceVehicle => new Vector3(SaL, SaW, SaH),   // ⭐ CE-4618 — 9.1 × 2.8 × 4.2 m (the TKB's box, to the antenna's top; the TKB's own wins)
+        VisualFamily.PlacedLadder => new Vector3(LadderKits.Length, LadderKits.Width, 7f),   // ⭐ CE-3723 — the TKB 8827 box (its height is its reach; the drawn one is the found top's: LadderKits.FitOf)
         VisualFamily.Ugv => new Vector3(1.5f, 1.0f, 0.8f),              // ⭐ CE-3781 — the TKB 129 / 130 box (the TKB's own wins)
         VisualFamily.DroneTeamPost => new Vector3(6f, 4f, 2.2f),        // ⭐ CE-3781 — the TKB 8828 box
         VisualFamily.PatrolCraft or VisualFamily.LandingCraft or VisualFamily.Motorboat => BoatKits.SizeOf(family),   // ⭐ CE-3781 — keel to the top (the TKB's own wins)

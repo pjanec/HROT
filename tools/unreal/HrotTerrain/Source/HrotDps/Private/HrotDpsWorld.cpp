@@ -1658,6 +1658,27 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 	// past the lip: its hands start on the rim, it ends crouched on the ground for ANY trench depth. HROT's crossing time plays it (the first 85 %); the
 	// last 15 % slides the crouch to HROT's end point until HROT takes the clip's own path (NOTE CE-12036). The older step-out + crawl stays the fallback
 	const bool bClimbOut = bClimb && E.Person.LinkTo.Z > E.Person.LinkFrom.Z;
+	// U-46 c: the climb-out's crossfades are DRIVEN here (UHrotPersonState::BaseBlendForced): the weight runs on the real clock (eased), and the actor glides
+	// by the weight the pose on screen was last given (the anim instance updates on its own rate - measured: every ~3 frames - and HROT's idle → walk right
+	// after the climb restarted a self-run crossfade, dropping the crouch: the walking body drawn 2 m underground). Returns the shown weight
+	static constexpr float ClimbBlendInSeconds = 0.35f, ClimbBlendOutSeconds = 0.5f;
+	auto DriveClimbBlend = [&](float Seconds) -> float
+	{
+		const float Clock = FMath::Clamp(float((Real - E.ClimbBlendStart) / Seconds), 0.f, 1.f);
+		St->BaseBlendForced = FMath::SmoothStep(0.f, 1.f, Clock);
+		float Shown = 1.f;
+		if (USkeletalMeshComponent* Lv = St->FindLeader())
+			if (const UHrotPersonAnimInstance* Ai = Cast<UHrotPersonAnimInstance>(Lv->GetAnimInstance()))
+				Shown = Ai->BaseAnim == St->BaseAnim ? Ai->BaseBlendAlpha : 0.f;
+		E.ClimbBlendAlpha = FMath::Clamp(FMath::Max(E.ClimbBlendAlpha, Shown), 0.f, 1.f);
+		if (USkeletalMeshComponent* Lv = St->FindLeader())   // what each blend frame draws (the pelvis is the last evaluated pose)
+			if (Lv->GetBoneIndex(TEXT("pelvis")) != INDEX_NONE)
+				UE_LOG(LogHrotDpsWorld, Display, TEXT("climb blend %s: person %d weight %.2f shown %.2f, actor z %.0f, pelvis %.0f cm over the actor's feet, clip %s"), E.bClimbBlendIn ? TEXT("in") : TEXT("out"),
+					int32(EntityOfActor(A)), St->BaseBlendForced, E.ClimbBlendAlpha, A->GetActorLocation().Z, Lv->GetBoneLocation(TEXT("pelvis"), EBoneSpaces::WorldSpace).Z - (A->GetActorLocation().Z - E.MeshZ),
+					St->BaseAnim ? *St->BaseAnim->GetName() : TEXT("-"));
+		if (Clock >= 1.f && E.ClimbBlendAlpha >= 1.f) { St->BaseBlendForced = -1.f; St->BaseBlendFrom = nullptr; }
+		return E.ClimbBlendAlpha;
+	};
 	UAnimSequence* RimCrouch = bClimbOut ? K->Clip(TEXT("Cross.RimCrouch")) : nullptr;
 	UAnimSequence* TrenchOut = bClimbOut ? (RimCrouch ? RimCrouch : K->Clip(TEXT("Cross.TrenchOut"))) : nullptr;
 	bool bTrenchCrawl = false; FVector TrenchAt = FVector::ZeroVector;
@@ -1675,6 +1696,8 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 			// the walk above only finds where the ground reaches the top (the lip)
 			FVector Lip = Fu + D * LipS; Lip.Z = Fu.Z;
 			E.LipFor = E.Person.LinkStart; E.LipAnchor = Lip; E.LipDir = D; E.LipTopZ = TopZ; E.LipEnd = E.Person.LinkStart + E.Person.LinkDuration;
+			if (TrenchOut == RimCrouch)   // U-46 c: fade in from where he was drawn (standing on the floor) - live: "suddenly teleports close to the wall"
+			{ E.bClimbBlendIn = true; E.bClimbBlendOut = false; E.ClimbBlendFrom = A->GetActorLocation(); E.ClimbBlendAlpha = 0.f; E.ClimbBlendStart = Real; St->BaseBlendFrom = nullptr; }
 			UE_LOG(LogHrotDpsWorld, Display, TEXT("trench climb-out: person %d lip %.0f cm along (of %.0f), wall %.0f cm, top z %.0f, clip %s"), int32(EntityOfActor(A)), LipS, Span, TopZ - Fu.Z, TopZ, *TrenchOut->GetName());
 		}
 		const float P = L.CrossProgress, Len = float(TrenchOut->GetPlayLength());
@@ -1685,7 +1708,10 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 			// at the lip hung him in the wall. ⭐ HROT's own position is now the clip's hip path (CE-12036, LinkTraversals.At) ⇒ his hips go where HROT has
 			// him; only the HEIGHT is the clip's, its root 2.45 m under the top (authored on a 2.45 m wall). The clip over HROT's whole crossing (2.87 s = 2.87 s)
 			static constexpr double RimAboveRootCm = 245.0;
-			if (St->BaseAnim != TrenchOut) { Count(TEXT("drawn: trench climb-out (rim to crouch)")); St->BlendTime = 0.f; }   // no blend in: his standing pose at this anchor is underground
+			if (St->BaseAnim != TrenchOut) Count(TEXT("drawn: trench climb-out (rim to crouch)"));
+			// U-46 c: blended in - SUPERSEDES "no blend in" (his standing pose drawn at the clip's anchor was underground): the actor now glides from his
+			// standing place to the anchor by the crossfade's own weight (below), so the standing pose stays on the floor while it fades
+			St->BlendTime = 0.f;   // the weight is driven (DriveClimbBlend) while it fades in
 			St->BaseAnim = TrenchOut; St->bBaseLoops = false; St->PlayRate = 1.f;
 			St->BaseTimeForced = P * Len * 0.999f;
 			const FVector Hrot = HrotDpsMotion::ToUnreal(E.Shown.P, OriginCm);
@@ -1725,29 +1751,40 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 		// Character Blueprint's origin is its capsule's centre) - placing the ACTOR there drew the whole climb ~0.9 m low
 		E.LastTrenchAt = TrenchAt;
 		E.CrossShift = TrenchAt + FVector(0, 0, E.MeshZ) - BaseAt;   // the crawl's lowest-bone drop (below) still goes on top; on the stand it eases to 0
+		if (TrenchOut == RimCrouch)
+		{
+			E.bClimbDrawn = true;
+			if (E.bClimbBlendIn)
+			{
+				const float Al = DriveClimbBlend(ClimbBlendInSeconds);
+				E.CrossShift = FMath::Lerp(E.ClimbBlendFrom, BaseAt + E.CrossShift, double(Al)) - BaseAt;
+				if (Al >= 1.f) E.bClimbBlendIn = false;
+			}
+		}
 		A->SetActorLocation(BaseAt + E.CrossShift + FVector(0, 0, E.CrossDrop));
 	}
 	else
 	{
 		E.CrossShift = FVector::ZeroVector;
 		// ⚠ live 2026-12-22 (user: "when the climbing animation ends, he teleports few meters above and then falls back down"; measured: the hips 2.74 m over his
-		// feet for ~0.1 s): the next pose BLENDED in from the climb clip, whose root sat 2.45 m under the top - no blend out of it (the crouch is where he is)
-		if (E.LipEnd >= 0.0 && SimNow >= E.LipEnd - 0.05 && SimNow < E.LipEnd + 0.3)
+		// feet for ~0.1 s): the next pose BLENDED in from the climb clip, whose root sat 2.45 m under the top, at HROT's point. The first fix (no blend, then a
+		// hold while the pelvis was high) left an unnatural switch (user 2026-12-22: "immediately switch to standing upright pose ... can you blend the poses?")
+		// ⭐ U-46 c (SUPERSEDES the hold): the crouch fades into his next pose over 0.5 s while the actor glides from where the climb drew him to HROT's point
+		// by the same weight - the fading crouch stays on the top, the coming pose arrives at his feet (the faded clip holds its last frame, the anim instance)
+		if (E.bClimbDrawn)
 		{
-			St->BlendTime = 0.f;
-			// ⚠ measured (re-filmed): even unblended, the pose shows the climb's last frame for 2-3 frames after the actor moved to HROT's point - the hips
-			// 2.74 m over his feet. ⇒ while the drawn hips are still that high (only the clip does that), he stays where the climb last drew him
-			if (USkeletalMeshComponent* Lv = St->FindLeader())
-				if (Lv->GetBoneIndex(TEXT("pelvis")) != INDEX_NONE)
-				{
-					FVector BaseAt = HrotDpsMotion::ToUnreal(E.Shown.P, OriginCm); BaseAt.Z += E.MeshZ;
-					if (Lv->GetBoneLocation(TEXT("pelvis"), EBoneSpaces::WorldSpace).Z - (A->GetActorLocation().Z - E.MeshZ) > 150.0)
-					{
-						E.CrossShift = E.LastTrenchAt + FVector(0, 0, E.MeshZ) - BaseAt;
-						A->SetActorLocation(BaseAt + E.CrossShift);
-					}
-					else A->SetActorLocation(BaseAt);   // the pose is his own again: he goes where HROT has him in the SAME frame (measured: 1-2 frames under the ground otherwise)
-				}
+			E.bClimbDrawn = false; E.bClimbBlendIn = false; E.bClimbBlendOut = true; E.ClimbBlendFrom = E.LastTrenchAt + FVector(0, 0, E.MeshZ); E.ClimbBlendAlpha = 0.f;
+			E.ClimbBlendStart = Real;
+			UAnimSequence* Clip = K->Clip(TEXT("Cross.RimCrouch"));
+			St->BaseBlendFrom = Clip; St->BaseBlendFromTime = Clip ? float(Clip->GetPlayLength()) * 0.999f : 0.f;   // the crouch it ended in
+		}
+		if (E.bClimbBlendOut)
+		{
+			FVector BaseAt = HrotDpsMotion::ToUnreal(E.Shown.P, OriginCm); BaseAt.Z += E.MeshZ;
+			const float Al = DriveClimbBlend(ClimbBlendOutSeconds);
+			E.CrossShift = Al >= 1.f ? FVector::ZeroVector : FMath::Lerp(E.ClimbBlendFrom, BaseAt, double(Al)) - BaseAt;
+			A->SetActorLocation(BaseAt + E.CrossShift);
+			if (Al >= 1.f) E.bClimbBlendOut = false;
 		}
 		if (E.LipEnd >= 0.0 && SimNow >= E.LipEnd - 0.05 && SimNow < E.LipEnd + 1.5)   // U-46: what the end of a climb-out draws
 		{
@@ -3154,7 +3191,12 @@ void UHrotDpsWorld::GunOnCarrier(FEnt& E, FTransform& T)
 		// ⚠ the mesh component IS the actor's root: its "relative" yaw / scale / offset set at spawn are the actor's own transform, which Place
 		// overwrites every frame - so the whole gun transform is made here: HROT's heading turned onto the mesh's barrel (+Y -> +X), the gun's
 		// scale, and its mesh centre (the cut mesh keeps the VBL's origin) on the carrier's roof line
-		constexpr double GunScale = 1.5;
+		// CE-13073 (the combat robot, HROT 129 Ugv_Gun: a 7.62 mm MG on a 1.5 m robot): x1.5 drew the cut roof MG 1.6 m long - longer than its carrier.
+		// On an UNMANNED ground vehicle (DIS land category 50) it is drawn at x1 (1.08 m: a PKT / M240 class gun)
+		const FEnt* CarrierEnt = E.GunCarrier ? Ents.Find(E.GunCarrier) : nullptr;
+		TArray<FString> CarrierDis; if (CarrierEnt) CarrierEnt->Dis.ParseIntoArray(CarrierDis, TEXT("."));
+		const bool bOnUgv = CarrierDis.Num() > 3 && FCString::Atoi(*CarrierDis[1]) == HrotDisCodes::Domain::Land && FCString::Atoi(*CarrierDis[3]) == HrotDisCodes::LandCategory::Unmanned;
+		const double GunScale = bOnUgv ? 1.0 : 1.5;
 		// live 2026-12-11: the RWS gun did not follow its gunner - HROT lays the gun's OWN turret part (TurretPose, turret 0), the gateway sends it as
 		// the gun entity's Articulation (OnArticulation: TurretYaw / GunPitch), which only a vehicle kit applied ⇒ the gun turns by it here
 		T.SetRotation(T.GetRotation() * FQuat(FRotator(E.GunPitch, E.TurretYaw, 0.0)) * FQuat(FVector::UpVector, FMath::DegreesToRadians(-90.0)));
@@ -3162,6 +3204,9 @@ void UHrotDpsWorld::GunOnCarrier(FEnt& E, FTransform& T)
 		// live 2026-12-11 (user's picture: the gun ~0.5 m above the HMMWV's roof): HROT's pivot is the REAL vehicle's; the model drawn is a stand-in
 		// with its own roof ⇒ the gun's mount (the mesh's bottom) goes on the drawn roof under it, kept as a height above the carrier (found once;
 		// antennas stand outside the 40 cm); no roof found ⇒ HROT's pivot as above
+		// CE-13073 live (ig-ugv): the rover's sensor mast is the highest thing within 40 cm - the MG stood on the mast top, 1.16 m up ⇒ on a robot the gun
+		// keeps HROT's own pivot (0.8 m, NedTkbCatalog), never a drawn roof
+		if (!E.bGunRoofDone && bOnUgv) E.bGunRoofDone = true;
 		if (!E.bGunRoofDone)
 		{
 			E.bGunRoofDone = true;
@@ -3444,6 +3489,10 @@ void UHrotDpsWorld::DefaultLife()
 	AddDis(TEXT("1.1.225.6"), TEXT("DA_FR_VBL_Green_NoMg"));
 	AddDis(TEXT("1.1.225.6.1.34.200"), TEXT("DA_FR_Serval_Green"));  // HMMWV drone jammer (CE-6557: M1165 + extra 200; was 1.1.225.6.9)
 	AddDis(TEXT("1.1.222"), TEXT("DA_BTR60"));                // any other Russian ground vehicle
+	// CE-13073 — HROT's COMBAT ROBOTS (NOTE_Backend_To_Ui_UnrealIg_Robots_Built, R-4421): the gun robot 1.1.0.50.200 (TKB 129) and the kamikaze robot 1.1.0.50.201
+	// (TKB 130) share one body - the Fab "Military Robotic Rover" (tracked) at HROT's 1.5 x 1.0 x 0.8 m (scripts/unreal/hrot_ugv_kit.py). The gun robot's MG is its
+	// own entity (TKB 627) drawn on the roof by GunOnCarrier; the kamikaze's charge is not drawn (HROT: a concealed cargo station) until it bursts
+	AddDis(*FString::Printf(TEXT("1.1.0.%d"), HrotDisCodes::LandCategory::Unmanned), TEXT("DA_Ugv_Rover"));
 	// U-19h 20: HROT's AIRCRAFT (NedTkbCatalog) on the pack's air kits - the pack has no exact model for most, so a stand-in each:
 	AddDis(TEXT("1.2.225.20"), TEXT("DA_Air_Apache"));        // AH-64 Apache
 	AddDis(TEXT("1.2.225.2"), TEXT("DA_Air_F16"));            // A-10: no A-10 in the pack, the closest US jet

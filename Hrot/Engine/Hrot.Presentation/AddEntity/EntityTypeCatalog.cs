@@ -138,7 +138,7 @@ public static class EntityTypeCatalog
     }
 
     /// <summary>⭐ CE-4967 (W-2) — the glyph a map graphic's tile draws (the <c>Icons</c> key): its tool's — area, route, zone, point — or its own (air arena, fire line).</summary>
-    public static string GraphicGlyphKey(MapGraphicInfo g) => g.IconName switch
+    public static string GraphicGlyphKey(MapGraphicInfo g) => g.TkbType == (Fdp.Core.TkbTypeId)Hrot.Map.Common.TkbEntityTypes.Obstacle_Ladder ? "graphic/ladder" : g.IconName switch   // ⭐ CE-3723 — a placed ladder has its own glyph (its icon FILE is the point tool's)
     {
         "_airarena" => "graphic/airarena",
         "_fireline" => "graphic/fireline",
