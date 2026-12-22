@@ -28,7 +28,8 @@ public sealed partial class TerrainImporter : ITerrainImporter
         return new Fdp.Toolkit.Terrain.OverlayBridge(d.Id, true, segs.ToArray(), edges);
     }
 
-    public const int Revision = 10;   // ⭐ CE-13127 — 10: across an edge two water bodies share the water goes on (the bed is measured to the LAND — no bar at a river mouth)
+    public const int Revision = 11;   // ⭐ CE-5070 — 11: the bridges' PIERS (concrete prisms, as data or the shared default)
+    // ⭐ CE-13127 — 10: across an edge two water bodies share the water goes on (the bed is measured to the LAND — no bar at a river mouth)
     // ⭐ CE-12038 — 9: a deck part's `above` is measured on the carved (stored) ground, so a deck over water no longer sags
     // ⭐ CE-5069 — 8: the bed carves only the WET posts (the bank inside OSM's area stays, cut to 1 : 1 at the waterline) and overlapping water bodies are one
     // 7:   // ⭐ CE-13092 — 7: the water BED is carved into the heights and the world file carries each body's kind and level (DESIGN_Water_And_Boats §3a)
@@ -147,6 +148,11 @@ public sealed partial class TerrainImporter : ITerrainImporter
             var storedGround = new TerrainHeightGrid(System.Numerics.Vector2.Zero, 1f, postCols, postRows, posts);
             var bridgeParts = decks.Select(d => (d.Id, (IReadOnlyList<Fdp.Toolkit.Terrain.DeckGeometry.Part>)Fdp.Toolkit.Terrain.DeckGeometry.BuildAlong(
                 d.Line, d.Width, d.ZAt, p => storedGround.Sample(p.X, p.Y)))).ToList();
+            // ⭐⭐ CE-5070 (DESIGN_Terrain_OSM_Bridges §9 P-4, P-7) — each deck's PIERS as DATA: the input set's exact piers (by where they stand) or count (by the deck's key),
+            //   else the shared default by its length — on the stored ground, kept off the ground roads / rails and the houses under the deck
+            var bridgePiers = decks.Count == 0 ? new List<(string, IReadOnlyList<Fdp.Toolkit.Terrain.DeckGeometry.Pier>)>()
+                : PierPlan.For(decks, set.ReadPiers(), swX, swY, (x, y) => storedGround.Sample(x, y),
+                               set.RoadsNet is string pierNet ? Corridors.Read(pierNet, ax, ay).Edges : new List<Corridors.Edge>(), built, rep);
             HeightStage.Write(posts, postCols, postRows, Path.Combine(tmp, heightsFile), rep);
             Stage("store"); progress?.Report(new ImportProgress("levelling", 0.8));
             // ⭐ G-25 / V-21 — the copied net re-elevated from the LEVELLED store (forced: netconvert's / the pipeline's old z overwritten; net − anchor = local)
@@ -198,7 +204,7 @@ public sealed partial class TerrainImporter : ITerrainImporter
             ct.ThrowIfCancellationRequested();
 
             string worldFile = name + ".world.geojson";
-            TerrainFolderWriter.WriteWorld(Path.Combine(tmp, worldFile), Describe(set), width, height, heightsFile, water, veg.Woods, built, walls, veg.LoneTrees, entrances, bridgeParts, ground);
+            TerrainFolderWriter.WriteWorld(Path.Combine(tmp, worldFile), Describe(set), width, height, heightsFile, water, veg.Woods, built, walls, veg.LoneTrees, entrances, bridgeParts, ground, bridgePiers);
             TerrainFolderWriter.WriteTerrainJson(Path.Combine(tmp, "terrain.json"), name, worldFile, m.Frame, swX, swY, netFile, ax, ay, roadsFile, Hrot.Terrain.InputSet.Manifest.Sha256(set.PathOf(InputSetLayout.Manifest)), Revision, bridgeRows);
             progress?.Report(new ImportProgress("write", 1));
             Stage("write");

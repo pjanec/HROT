@@ -320,6 +320,63 @@ public class ImporterTests : IDisposable
             Assert.True(MathF.Abs(Deck(x) - L(-30)) <= 0.1f, $"the deck at x {x:F0} is at {Deck(x):F2}, not the banks' {L(-30):F2} (it sags over the carved bed)");
     }
 
+    // ── CE-5070 — bridge PIERS as data (DESIGN_Terrain_OSM_Bridges.md §9) ────────────────────────────────────────────────────────────────
+
+    /// <summary>A 100 m bridge (x −50…50, y 0) over a long dip (the floor at 2 m for |x| ≤ 40, the banks at 10 beyond 48); a GROUND road crosses under it at x −17.</summary>
+    private static float LongDip(double x, double y) { double a = Math.Abs(x); return (float)(a <= 40 ? 2 : a >= 48 ? 10 : 2 + (a - 40)); }
+
+    private const string LongBridgeNet = "<net version=\"1.20\"><location netOffset=\"0,0\"/>" +
+        "<edge id=\"e1\" from=\"a\" to=\"b\"><lane id=\"e1_0\" index=\"0\" width=\"7\" shape=\"-95,0 -50,0\"/></edge>" +
+        "<edge id=\"e2\" from=\"b\" to=\"c\"><lane id=\"e2_0\" index=\"0\" width=\"7\" shape=\"-50,0 50,0\"/><param key=\"bridge\" value=\"yes\"/></edge>" +
+        "<edge id=\"e3\" from=\"c\" to=\"d\"><lane id=\"e3_0\" index=\"0\" width=\"7\" shape=\"50,0 95,0\"/></edge>" +
+        "<edge id=\"e4\" from=\"p\" to=\"q\"><lane id=\"e4_0\" index=\"0\" width=\"7\" shape=\"-17,-95 -17,95\"/></edge>" +
+        "<junction id=\"a\" type=\"dead_end\" x=\"-95\" y=\"0\"/><junction id=\"b\" type=\"priority\" x=\"-50\" y=\"0\"/>" +
+        "<junction id=\"c\" type=\"priority\" x=\"50\" y=\"0\"/><junction id=\"d\" type=\"dead_end\" x=\"95\" y=\"0\"/>" +
+        "<junction id=\"p\" type=\"dead_end\" x=\"-17\" y=\"-95\"/><junction id=\"q\" type=\"dead_end\" x=\"-17\" y=\"95\"/></net>\n";
+
+    private static List<TerrainPrism> PiersOf(TerrainWorld w) => w.Prisms.Where(p => p.Label != null && p.Label.StartsWith("osm-bridge/e2/pier/", StringComparison.Ordinal)).ToList();
+    private static Vector2 CentreOf(TerrainPrism p) => (p.Footprint[0] + p.Footprint[1] + p.Footprint[2] + p.Footprint[3]) * 0.25f;
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-5070</c> (§9 P-4) — with no pier data a 100 m deck gets the SHARED DEFAULT (2 piers), concrete solids from under the dip's floor up to the deck's
+    /// underside — and the one whose station falls on the ground road crossing under the bridge is SHIFTED off it (user: "not in the middle of a road").
+    /// 🔴 Red-proof: the import writes no piers ⇒ none in the world.
+    /// </summary>
+    [Fact]
+    public async Task CE5070_AnOsmDeck_GetsTheDefaultPiers_ShiftedOffTheRoadUnderIt()
+    {
+        var mini = new MiniSet { Ground = LongDip, Net = true, NetXml = LongBridgeNet };
+        var (_, world, rep) = await Import(mini);
+        var piers = PiersOf(world);
+        Assert.Equal(2, piers.Count);
+        Assert.Equal(2, rep.Piers);
+        foreach (var p in piers)
+        {
+            var c = CentreOf(p);
+            Assert.True(MathF.Abs(c.X - (float)(-17 - mini.MinX)) > 3.5f + 0.7f, $"a pier at x {c.X + mini.MinX:0.0} stands on the road at −17");
+            Assert.True(p.BaseZ < 2f && p.TopZ > 8.5f, $"the pier runs from {p.BaseZ:0.0} to {p.TopZ:0.0}");
+        }
+    }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-5070</c> (§9 P-4, P-7) — the input set's pier DATA wins: a COUNT for the deck's key gives that many; EXACT piers are placed where they are given (one
+    /// given on the road under the bridge is written AND reported). 🔴 Red-proof: the data ignored ⇒ the default 2 piers.
+    /// </summary>
+    [Fact]
+    public async Task CE5070_ThePierData_ACountOrExactPiers_WinsOverTheDefault()
+    {
+        var (_, counted, _) = await Import(new MiniSet { Ground = LongDip, Net = true, NetXml = LongBridgeNet, Piers = new() { new PierFeature(null, "osm-bridge/e2", 3) } }, "counted");
+        Assert.Equal(3, PiersOf(counted).Count);
+
+        var mini = new MiniSet { Ground = LongDip, Net = true, NetXml = LongBridgeNet, Piers = new() { new PierFeature((5, 0)), new PierFeature((-17, 0)) } };
+        var (_, exact, rep) = await Import(mini, "exact");
+        var piers = PiersOf(exact).Select(CentreOf).OrderBy(c => c.X).ToList();
+        Assert.Equal(2, piers.Count);
+        Assert.Equal((float)(-17 - mini.MinX), piers[0].X, 1);
+        Assert.Equal((float)(5 - mini.MinX), piers[1].X, 1);
+        Assert.Contains(rep.Warnings, w => w.Contains("osm-bridge/e2") && w.Contains("road"));
+    }
+
     /// ⭐ <c>CE-11075</c> (DESIGN_Terrain_OSM_Bridges.md §8) — the import writes each deck's BRIDGE ROW into <c>terrain.json</c>: keyed by the deck's structure label (what a collapse
     /// names), with BOTH directions' SUMO edges and the road-graph segments over the river — so <c>BridgeClosureSystem</c> closes a fallen OSM bridge like an authored one.
     /// 🔴 Red-proof: write no rows ⇒ <c>Bridges</c> is empty.

@@ -591,5 +591,70 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.True(a != 0 && b > a && c > b);
             Assert.True(System.Runtime.CompilerServices.Unsafe.SizeOf<PlacementGroup>() == 4);
         }
+    
+        // ── CE-5070 — bridge PIERS are data: exact, else a count, else the shared default (DESIGN_Terrain_OSM_Bridges §9 P-4) ─────────────────────────────
+
+        private static readonly Vector2[] Deck120 = { new(0, 0), new(120, 0) };
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-5070</c> — with no pier data a deck gets the SHARED DEFAULT by its length (<see cref="PierDefaults.Count"/>: 0 up to 40 m, 2 for 120 m), evenly
+        /// spaced, each a concrete blade (60 % of the width across, 1.4 m along) from 1 m under the ground up to the deck's underside; a COUNT overrides it.
+        /// 🔴 Red-proof: <c>PierDefaults.Count</c> returning 0 ⇒ no piers.
+        /// </summary>
+        [Fact]
+        public void CE5070_ADeck_GetsTheDefaultPiersByItsLength_OrTheCountItsDataGives()
+        {
+            Assert.Equal(0, PierDefaults.Count(40f));
+            Assert.Equal(1, PierDefaults.Count(60f));
+            Assert.Equal(2, PierDefaults.Count(120f));
+            var piers = DeckGeometry.Piers(Deck120, 8f, _ => 10f, _ => 0f, DeckGeometry.PierSpec.Default);
+            Assert.Equal(2, piers.Count);
+            Assert.Equal(40f, piers[0].Centre.X, 1); Assert.Equal(80f, piers[1].Centre.X, 1);
+            var p = piers[0];
+            Assert.Equal(-PierDefaults.SinkM, p.BaseZ, 3);
+            Assert.Equal(10f - PierDefaults.UnderDeckM, p.TopZ, 3);
+            float along = Vector2.Distance(p.Footprint[0], p.Footprint[1]), across = Vector2.Distance(p.Footprint[1], p.Footprint[2]);
+            Assert.Equal(PierDefaults.AlongM, along, 2);
+            Assert.Equal(8f * PierDefaults.AcrossFraction, across, 2);
+            var four = DeckGeometry.Piers(Deck120, 8f, _ => 10f, _ => 0f, new DeckGeometry.PierSpec(Count: 4));
+            Assert.Equal(new[] { 24f, 48f, 72f, 96f }, four.Select(q => MathF.Round(q.Centre.X)).ToArray());
+            Assert.Empty(DeckGeometry.Piers(new[] { new Vector2(0, 0), new Vector2(40, 0) }, 8f, _ => 10f, _ => 0f, DeckGeometry.PierSpec.Default));
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-5070</c> — EXACT piers are placed as the data gives them — where, how big, which way — even on a road (the data's author answers for it); such a
+        /// pier is REPORTED. 🔴 Red-proof: the exact places ignored (the default used) ⇒ the centres differ.
+        /// </summary>
+        [Fact]
+        public void CE5070_ExactPiers_ArePlacedAsGiven_AndOneOnARoadIsReported()
+        {
+            var places = new[] { new DeckGeometry.PierPlace(new Vector2(30, 0.5f), Across: 6f, Along: 2f), new DeckGeometry.PierPlace(new Vector2(70, 0), HeadingDeg: 45f) };
+            bool Road(Vector2[] fp) => fp.Any(c => c.X > 25f && c.X < 35f);   // a road under the bridge at x 25…35
+            var reported = new System.Collections.Generic.List<DeckGeometry.PierPlace>();
+            var piers = DeckGeometry.Piers(Deck120, 8f, _ => 10f, _ => 0f, new DeckGeometry.PierSpec(Exact: places), Road, reported);
+            Assert.Equal(2, piers.Count);
+            Assert.Equal(new Vector2(30, 0.5f), piers[0].Centre);
+            Assert.Equal(2f, Vector2.Distance(piers[0].Footprint[0], piers[0].Footprint[1]), 2);   // along
+            Assert.Equal(6f, Vector2.Distance(piers[0].Footprint[1], piers[0].Footprint[2]), 2);   // across
+            var u = Vector2.Normalize(piers[1].Footprint[1] - piers[1].Footprint[0]);
+            Assert.Equal(MathF.Sqrt(0.5f), u.X, 3); Assert.Equal(MathF.Sqrt(0.5f), u.Y, 3);        // heading 45° (compass: north-east)
+            Assert.Equal(places[0], Assert.Single(reported));
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-5070</c> (user: <i>"the piers are not located in the middle of a road or a house"</i>) — a DEFAULT pier whose station falls on a road under the bridge
+        /// is SHIFTED off it (≤ half a span); where the deck does not clear the ground by 2.5 m there is none.
+        /// 🔴 Red-proof: the blocked test dropped ⇒ the pier stands on the road.
+        /// </summary>
+        [Fact]
+        public void CE5070_ADefaultPier_IsShiftedOffARoadUnderTheBridge_AndNoneWhereTheDeckIsLow()
+        {
+            bool Road(Vector2[] fp) => fp.Any(c => c.X > 36f && c.X < 44f);   // a road crossing under at x 36…44
+            var piers = DeckGeometry.Piers(Deck120, 8f, _ => 10f, _ => 0f, DeckGeometry.PierSpec.Default, Road);
+            Assert.Equal(2, piers.Count);
+            Assert.False(Road(piers[0].Footprint), $"the pier at x {piers[0].Centre.X:0.0} stands on the road");
+            Assert.InRange(MathF.Abs(piers[0].Centre.X - 40f), 4f, 20f);
+            Assert.Empty(DeckGeometry.Piers(Deck120, 8f, _ => 2f, _ => 0f, DeckGeometry.PierSpec.Default));   // the underside 1.4 m up: no clearance
+        }
     }
 }

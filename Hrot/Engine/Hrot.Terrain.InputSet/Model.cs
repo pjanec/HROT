@@ -49,3 +49,7 @@ public sealed record HeightsInfo(double OriginX, double OriginY, double CellSize
 
 /// <summary>The manifest's fixed head: what every producer writes before its own section.</summary>
 public sealed record ManifestHead(string Name, UtmFrame Frame, double MinX, double MinY, double MaxX, double MaxY, double AnchorX = 0, double AnchorY = 0);
+
+/// <summary>⭐ CE-5070 (DESIGN_Terrain_OSM_Bridges §9 P-7) — one row of <c>bridges/piers.geojson</c>: an EXACT pier (<paramref name="At"/>, input frame; size / heading
+/// optional) or a COUNT for the deck keyed <paramref name="Bridge"/> (<c>osm-bridge/&lt;edge&gt;</c>).</summary>
+public sealed record PierFeature((double X, double Y)? At, string? Bridge = null, int? Count = null, double? Across = null, double? Along = null, double? HeadingDeg = null);
