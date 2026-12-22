@@ -682,13 +682,15 @@ classDiagram
 | the walk | `CarKinematicsSystem` re-poses the frame paths once per tick, serially, before the parallel move |
 | rails | `PathfindingSolverSystemTests.CE3620_APathBetweenTheDecks…` (① — red-proved: no routing; a world path) · `CE3620_AFramePath_IsReposed…` (② the pool half — red-proved: no re-pose). ⏳ ② end to end (a man walking it while the frame turns) waits for a moving multi-deck template in a scenario (E3 / E6) |
 
-### 7.4c E3 — the transport aircraft's layout *(`CE-3621`, `2026-12-22`; ⚠ the layout BUILT, not yet attached to the type)*
+### 7.4c E3 — the transport aircraft's layout *(`CE-3621`, `2026-12-22`; ✅ BUILT and attached to the C-130 — after CE-3786)*
 
 | | as built |
 |---|---|
 | the layout | `assets/buildings/c130-hold.building.json`: the C-130H's hold (12.3 × 3.2 m, 2.7 m high), the FLIGHT DECK forward a storey up, the stairs on the left of the hold's front, the rear wall's cargo RAMP DOOR (a frame door, §7.5a; 3.0 m wide, closed), hull walls (`hull-side/-front/-rear`, CE-3750), `pathsAboard` (§7.4b) |
 | the origin | ⭐ the C-130's catalog origin is its CENTRE OF GRAVITY (`ReferencePoint.CentreOfGravity`) ⇒ `frameZ` −1.6 (⚠ design estimate: a parked C-130H's cargo floor ~1.03 m above the ground, its centre line ~2.6 m) |
-| ⛔ not attached to type 402 | 📐 the frame readers skip only the ASKER's frame (`TerrainWorld.Asker`); a sensor aiming at a carrier's centre crosses its OWN hull — harmless for the open-topped LCM, but the C-130's closed hold would hide the aircraft from every sensor. ⇒ CE-3786 (a line to an entity skips that entity's frame) first; then one `DeckLayoutDto` line on the type, placed AFTER the aircraft are defined (📐 the boats' section runs first: `KeyNotFoundException` for 402) |
+| attached to type 402 | ✅ one `DeckLayoutDto` line, AFTER the aircraft are defined (📐 the boats' section runs first: `KeyNotFoundException` for 402). It waited on CE-3786 — see the next row |
+| ⭐ CE-3786 — a hull hides its riders, not its carrier | 📐 the frame readers skipped only the ASKER's frame; a sensor aiming at a carrier's centre crossed its OWN hull (harmless for the open-topped LCM; the C-130's closed hold would have hidden it from every sensor). ⇒ `TerrainWorld.Target` (per thread, beside `Asker`): the frame the TARGET carries is skipped. Set by `TerrainWorldLosStrategy.Count` (every visual / thermal / radar sensor: asker = the observer, target = the target) and around a guided round's guidance (`GuidedRoundSystem`: target = its target). A man standing INSIDE a frame is no carrier ⇒ its hull still covers him. ⏳ gun aim points (`AimPoint`) do not set it yet — a gun aiming at a closed-hull carrier picks its aim as if the hull were cover. Rail `LosStrategyTests.CE3786_AClosedHull_HidesItsRiders_NotItsCarrier` (red-proved) |
+| ⭐ the upper storey's hull walls run the WHOLE length | 📐 first built round the flight deck only: the hold was open above 2.7 m and the carrier's higher aim points were seen over the wall — the CE-3786 rail was vacuous until the shell was closed |
 | proof | `FrameReaderTests.CE3621_TheC130Hold_…` — the decks, the stairs, the ramp door, a path from the ramp end up to the flight deck on its mesh, a solid shell, the ramp opening the rear (red-proved: no `pathsAboard`) |
 | ② "not drawn by the terrain mesh" | by construction: a frame's pieces live only in its local world (`FramePieces.Local`), never in the world the terrain mesh is built from |
 

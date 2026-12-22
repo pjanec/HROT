@@ -647,7 +647,15 @@ namespace Hrot.AI.Behaviors.Brains
                     ws.RetriedAt = (SimInstant)t;
                     ws.Moving = 0;
                 }
-                else if (status == NodeStatus.Success && (hunting || p.Stay != 0)) { ws.Unreachable = 0; return NodeStatus.Running; }   // there: the fight goes on
+                else if (status == NodeStatus.Success && (hunting || p.Stay != 0))
+                {
+                    ws.Unreachable = 0;
+                    // ⭐ CE-13015 (R-2148 ④, the Hold's rule) — ARRIVED where he stays (not hunting): he is HOLDING there, so threatened in the open
+                    //   he lies down. 📐 front-trench-occupy: both Grenadiers reached their "hold here" spot before the first round and stood
+                    //   crouched in the open for a minute (the under-fire drop acts on a moving man only); the riflemen beside them lay down
+                    if (!hunting && MustGoDown(world, self)) StanceRequest.Set(world, self, StanceId.Prone, GoProneSeconds);
+                    return NodeStatus.Running;   // there: the fight goes on
+                }
                 else if (status == NodeStatus.Success) { ws.Unreachable = 0; StopFiring(world, self, ref ws.Fire); return NodeStatus.Success; }
                 else if (status == NodeStatus.Running) return NodeStatus.Running;
                 else if (FailedUnreachable(world, self))   // ⭐ CE-2523

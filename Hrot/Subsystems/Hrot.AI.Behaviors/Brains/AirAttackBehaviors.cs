@@ -144,6 +144,10 @@ namespace Hrot.AI.Behaviors.Brains
         public SimInstant BreathSince;
         /// <summary>⭐ CE-3490 (BA-3) — 1 once the pass's line was set from a GROUP it remembers (the run-in re-picks it once, the first time it sees one).</summary>
         public byte GroupLine;
+        /// <summary>⭐ CE-2597 — the rocket dive's leg the run-in last steered for (<see cref="AirAttackNodes.DiveLegAt"/>).</summary>
+        public byte DiveLeg;
+        /// <summary>⭐ CE-13086 — since when a drone's radio has been lost (0 = it is not): the ONE link-loss rule's own state (<see cref="DroneLinkPolicy"/>).</summary>
+        public SimInstant LinkLostSince;
     }
 
     /// <summary>⭐ <c>CE-2173</c> slice 5 (B4) / slice 6 / slice 6c (B12, W1) — which profile an aircraft flies (Air Operations §7, §9e):
@@ -374,6 +378,15 @@ namespace Hrot.AI.Behaviors.Brains
         public const float BreakAwayM = 1500f;
         /// <summary>⭐ Slice 6 — seconds between rockets in a ripple (⚠ the TKB has no per-mount rate of fire; the primary's only).</summary>
         public const float RocketIntervalS = 0.25f;
+        /// <summary>⭐ <c>CE-2597</c> — a helicopter's rocket dive: it climbs from its low run-in from this far out (m) to the dive's top (m above the
+        /// point), noses down the line from <see cref="RunningFireDiveStartM"/> towards the floor (descending at its climb rate, ~8° for an AH-64), and
+        /// ripples its rockets from <see cref="RunningFireRocketM"/> in — on the line <see cref="DiveTop"/> sets from the pod's TKB tilt and cone (the body flies the descent nose-level: <c>BodyAim.OutsideFixedCone</c>).</summary>
+        public const float RunningFirePopUpM = 3800f, RunningFireDiveStartM = 1500f, RunningFireDiveFloorAgl = 30f, RunningFireRocketM = 1100f;
+
+        /// <summary>⭐ <c>CE-2597</c> (user, `2026-12-21`: steepen the dive now the pods point down) — the line the rockets leave on is aimed this share
+        /// of the way through the pod's cone below its bore (TKB <c>BoreDownDeg</c> + share × <c>FixedConeDeg</c>), between
+        /// <see cref="DiveLineMinDeg"/> and <see cref="DiveLineMaxDeg"/>; the dive's top is never above <see cref="RunningFireDiveTopMaxAgl"/>.</summary>
+        public const float DiveLineConeShare = 0.6f, DiveLineMinDeg = 3f, DiveLineMaxDeg = 20f, RunningFireDiveTopMaxAgl = 400f;
         /// <summary>⭐ Slice 6 — a running fire's gun burst (rounds) and the seconds between them.</summary>
         public const int GunBurst = 30;
         public const float GunIntervalS = 0.1f;
@@ -601,10 +614,18 @@ namespace Hrot.AI.Behaviors.Brains
                 // ⭐ slice 6c — a moving ENTITY keeps the run-in on it inside the freeze too, while it is still ahead and beyond the break
                 //   (a fixed gun's 5° cone would lose a technical that drifts sideways once the line is frozen)
                 bool track = entity && distance > BreakRange(in p, ws.Profile) && Vector2.Dot(flat, ws.Dir) > 0.5f;
-                if ((distance > SteerFreezeM || track) && now >= ws.NextSteer)
+                // ⭐ CE-2597 (§9d as-built) — a helicopter's rockets are fired from a shallow DIVE: low on the way in, up to the dive's top, then down
+                //   the line at its descent rate; each leg re-aims the run-in once, even inside the steer freeze
+                bool newLeg = false;
+                if (DivesForRockets(in p, in ws))
+                {
+                    byte leg = DiveLegAt(distance, ws.DiveLeg);
+                    if (leg != ws.DiveLeg) { ws.DiveLeg = leg; newLeg = true; }
+                }
+                if ((distance > SteerFreezeM || track || newLeg) && (now >= ws.NextSteer || newLeg))
                 {
                     ws.Dir = flat;
-                    if (!Fly(world, self, target + new Vector3(flat * RunOutM, 0f), in p, ws.Profile)) return NodeStatus.Failure;
+                    if (!FlyRunIn(world, self, target + new Vector3(flat * RunOutM, 0f), in p, in ws)) return NodeStatus.Failure;
                     ws.NextSteer = now + SteerPeriod;
                 }
                 var aim = AimPoint(in p, in ws, self, world);   // ⭐ B13 — the led point (the point itself when it does not move)
@@ -645,6 +666,7 @@ namespace Hrot.AI.Behaviors.Brains
                             if (!Fly(world, self, at + new Vector3(right * BreakAwayM - ws.Dir * (BreakAwayM * 0.25f), 0f), in p, ws.Profile))
                                 return NodeStatus.Failure;
                             ws.Stage = StageOut;
+                            ws.DiveLeg = 0;   // ⭐ CE-2597 — the next pass climbs again before it dives
                             return NodeStatus.Running;
                         }
                         if (ws.Fired != 0)
@@ -728,6 +750,21 @@ namespace Hrot.AI.Behaviors.Brains
                 ws.Stage = StageDive;
                 ws.NextSteer = 0;
             }
+            // ⭐⭐ CE-13086 — the radio lost (the muscle's RadioLink, CE-13077): THE link-loss rule of its control model. Piloted ⇒ it holds where it is,
+            //   then comes down; supervised ⇒ on for its last task's time, then home; autonomous ⇒ on. A committed dive is flown out whatever happens.
+            if (ws.BatteryOut == 0 && ws.Committed == 0)
+            {
+                var link = DroneLinkPolicy.Decide(world, self, ref ws.LinkLostSince, now);
+                if (link == DroneLinkAction.Down) { ws.BatteryOut = BatteryOutJammed; ws.Stage = StageDive; ws.NextSteer = 0; }
+                else if (link is DroneLinkAction.Hold or DroneLinkAction.Home)
+                {
+                    if (now < ws.NextSteer) return NodeStatus.Running;
+                    ws.NextSteer = now + SteerPeriod;
+                    var to = link == DroneLinkAction.Home ? DroneHome(world, self, at, height) : at;
+                    return LocomotionMoveTo.Issue(world, self, to, speed, link == DroneLinkAction.Home ? AirOrderNodes.DefaultArrivalRadius : 0f, source: MoveSource.Attack)
+                        ? NodeStatus.Running : NodeStatus.Failure;
+                }
+            }
             if (ws.BatteryOut != 0)
             {
                 if (now < ws.NextSteer) return NodeStatus.Running;
@@ -750,15 +787,7 @@ namespace Hrot.AI.Behaviors.Brains
                     ws.NextSteer = 0;
                     return NodeStatus.Running;
                 }
-                // circle the point (D-4): straight at it from afar, then the point 30° ahead on the circle, as the door-gun orbit
-                var off = new Vector2(at.X - p.Point.X, at.Y - p.Point.Y);
-                Vector3 to;
-                if (off.Length() > 1.2f * radius) to = p.Point;
-                else
-                {
-                    float bearing = MathF.Atan2(off.Y, off.X) + OrbitLeadRad;
-                    to = p.Point + new Vector3(MathF.Cos(bearing) * radius, MathF.Sin(bearing) * radius, 0f);
-                }
+                var to = SearchCircle(at, p.Point, radius);
                 return LocomotionMoveTo.Issue(world, self, new Vector3(to.X, to.Y, p.Point.Z + height), speed, AirOrderNodes.DefaultArrivalRadius, source: MoveSource.Attack)
                     ? NodeStatus.Running : NodeStatus.Failure;
             }
@@ -822,6 +851,30 @@ namespace Hrot.AI.Behaviors.Brains
             float over = MathF.Min(height, f * MathF.Tan(angle));
             var onLine = aim + new Vector3(u * f, 0f) + new Vector3(0f, 0f, over);
             return LocomotionMoveTo.Issue(world, self, onLine, speed, 0f, source: MoveSource.Attack) ? NodeStatus.Running : NodeStatus.Failure;
+        }
+
+        /// <summary>Circle the point (D-4): straight at it from afar, then the point 30° ahead on the circle, as the door-gun orbit. ⭐ <c>CE-13032</c> — the
+        /// ONE search circle, the hunt's search and loiter included.</summary>
+        public static Vector3 SearchCircle(Vector3 at, Vector3 point, float radius)
+        {
+            var off = new Vector2(at.X - point.X, at.Y - point.Y);
+            if (off.Length() > 1.2f * radius) return point;
+            float bearing = MathF.Atan2(off.Y, off.X) + OrbitLeadRad;
+            return point + new Vector3(MathF.Cos(bearing) * radius, MathF.Sin(bearing) * radius, 0f);
+        }
+
+        /// <summary>⭐ <c>CE-13032</c> — is the attack pursuing or diving on a target and not yet committed (the hunt may still turn away)?</summary>
+        public static bool PursuingUncommitted(in AirAttackState ws) => ws.Committed == 0 && ws.BatteryOut == 0 && ws.Stage is StagePursue or StageDive;
+
+        /// <summary>⭐ <c>CE-13086</c> — a drone's home: its post's launch point at <paramref name="height"/> over it (its post's <c>DroneHqDto</c>), else
+        /// where it is (it holds — with no post to go to, home is nowhere).</summary>
+        public static Vector3 DroneHome(EntityRepository world, Entity self, Vector3 at, float height)
+        {
+            var hq = Fdp.Toolkit.Motion.DroneHqs.HqOf(world, self);
+            if (hq.IsNull || !Fdp.Toolkit.Motion.DroneHqs.Stands(world, hq) || !CombatTkb.TryGetTemplate(world, hq, out var t)
+                || t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.DroneHqDto>() is not { } d) return at;
+            var home = Fdp.Toolkit.Motion.DroneHqs.LaunchPointOf(world, hq, d.LaunchForwardM);
+            return home + new Vector3(0f, 0f, height);
         }
 
         /// <summary>⭐ MC-4a — the committed line is carried this far under the ground (m), so the drone never brakes or hovers short of it.</summary>
@@ -947,6 +1000,7 @@ namespace Hrot.AI.Behaviors.Brains
         {
             ws.Stage = ws.Resume;
             ws.NextSteer = 0;
+            ws.DiveLeg = 0;   // ⭐ CE-2597 — after an escape the pass climbs again before it dives
             if (ws.Resume == StageOrbit) return NodeStatus.Running;
             if (countPass && ++ws.Passes >= MaxPasses)
             {
@@ -1212,7 +1266,7 @@ namespace Hrot.AI.Behaviors.Brains
             byte mount = rockets ? ws.Mount : ws.GunMount;
             float range = CombatTkb.MountOf(world, self, mount)?.Range ?? 0f;
             float window = rockets
-                ? MathF.Min(p.FireRangeM > 0f ? p.FireRangeM : DefaultRocketFireM, range > 0f ? range : float.MaxValue)
+                ? MathF.Min(p.FireRangeM > 0f ? p.FireRangeM : ws.Profile == AirAttackProfile.RunningFire ? RunningFireRocketM : DefaultRocketFireM, range > 0f ? range : float.MaxValue)
                 : 0.9f * (range > 0f ? range : 1000f);
             if (distance > window && ws.Fire.Started == 0) return;
             var fire = new FireAtPointNodeParams
@@ -1600,6 +1654,49 @@ namespace Hrot.AI.Behaviors.Brains
         private static bool Fly(EntityRepository world, Entity self, Vector3 to, in AirAttackParams p, AirAttackProfile profile)
             => LocomotionMoveTo.Issue(world, self, new Vector3(to.X, to.Y, p.Point.Z + AttackHeight(in p, profile)), p.Speed, AirOrderNodes.DefaultArrivalRadius, source: MoveSource.Attack);
 
+        /// <summary>⭐ CE-2597 — the run-in's steer: at the dive leg's height when the pass dives for its rockets (<see cref="DivesForRockets"/>), else the pass height.</summary>
+        private static bool FlyRunIn(EntityRepository world, Entity self, Vector3 to, in AirAttackParams p, in AirAttackState ws)
+            => DivesForRockets(in p, in ws)
+                ? LocomotionMoveTo.Issue(world, self, new Vector3(to.X, to.Y, p.Point.Z + (ws.DiveLeg == 1 ? DiveTop(world, self, ws.Mount, p.Speed) : DiveLegHeight(ws.DiveLeg))), p.Speed, AirOrderNodes.DefaultArrivalRadius, source: MoveSource.Attack)
+                : Fly(world, self, to, in p, ws.Profile);
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-2597</c> (📄 docs/designs/air-attack/DESIGN_Air_Operations.md §9d) — a helicopter's RunningFire with rockets still to fire and no
+        /// height in its order DIVES for them. 📐 Measured: flown level at 60 m and rippled from 2.2 km, the line to the point was 1.6° — the pod's
+        /// spread (~1°) moved the bursts from 670 m short to 2 km long, and the pass looked like nothing at all. From the dive the line is ~6° (the pod's cone allows 8°).
+        /// </summary>
+        public static bool DivesForRockets(in AirAttackParams p, in AirAttackState ws)
+            => ws.Profile == AirAttackProfile.RunningFire && p.AttackHeightAgl <= 0f && ws.Weapon == WeaponRockets && ws.Mount != AirAttackProfiles.None;
+
+        /// <summary>⭐ CE-2597 — the dive's leg at <paramref name="distance"/> from the point, after <paramref name="prior"/>: 0 low (the way in),
+        /// 1 up (climbing to the top), 2 down the line — only after it climbed; a pass that begins inside <see cref="RunningFireDiveStartM"/>
+        /// has no room to climb and flies 3, the low run (📐 <c>sam-site</c>: from 1.1 km it dived to 30 m, under the SAM's lock floor).</summary>
+        public static byte DiveLegAt(float distance, byte prior)
+            => distance > RunningFirePopUpM ? (byte)0 : distance > RunningFireDiveStartM ? (byte)1 : prior is 1 or 2 ? (byte)2 : (byte)3;
+
+        /// <summary>⭐ CE-2597 — the height above the point each leg steers at (3, the low run, as 0).</summary>
+        public static float DiveLegHeight(byte leg)
+            => leg == 2 ? RunningFireDiveFloorAgl : DefaultRunningFireHeightAgl;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-2597</c> — the dive's TOP (m above the point), from the POD's own TKB data (user: <i>"shouldn't the tilt be in TKB"</i>): high enough
+        /// that, coming down from <see cref="RunningFireDiveStartM"/> at its climb rate over its speed, it is on the line
+        /// (<see cref="DiveLineConeShare"/> through the cone below the bore) at <see cref="RunningFireRocketM"/>. 📐 The AH-64 (pod 6° down, 8° cone, climb
+        /// 12 m/s, 80 m/s): a 10.8° line, top ≈ 270 m — the long/short scatter of a 10 mrad pod at 1.1 km ~55 m, where the 7° line at 1.3 km gave ~105.
+        /// A pod with no tilt dives shallower by itself (4.8°). Weapon data, never the world's geometry (R-2037).
+        /// </summary>
+        public static float DiveTop(EntityRepository world, Entity self, byte mount, float speed)
+        {
+            var dto = CombatTkb.MountOf(world, self, mount);
+            float cone = dto != null && dto.FixedConeDeg > 0f ? dto.FixedConeDeg : 8f;
+            float lineDeg = Math.Clamp((dto?.BoreDownDeg ?? 0f) + DiveLineConeShare * cone, DiveLineMinDeg, DiveLineMaxDeg);
+            var flight = world.HasComponent<FlightParams>(self) ? world.GetComponentRO<FlightParams>(self) : default;
+            float climb = flight.ClimbMps > 0f ? flight.ClimbMps : 8f;
+            float v = speed > 0f ? speed : flight.MaxSpeedMps > 0f ? flight.MaxSpeedMps : 60f;
+            float top = RunningFireRocketM * MathF.Tan(lineDeg * MathF.PI / 180f) + (RunningFireDiveStartM - RunningFireRocketM) * climb / v;
+            return Math.Clamp(top, DefaultRunningFireHeightAgl, RunningFireDiveTopMaxAgl);
+        }
+
         /// <summary>The height (m) above the target's ground a pass of <paramref name="profile"/> flies at: the order's, else the profile's default.</summary>
         private static float AttackHeight(in AirAttackParams p, AirAttackProfile profile)
             => p.AttackHeightAgl > 0f ? p.AttackHeightAgl : profile switch
@@ -1660,15 +1757,22 @@ namespace Hrot.AI.Behaviors.Brains
     /// <summary>
     /// ⭐ Slice 6e (§9i D-5; FPV Drone §2's "DroneTargetDecision") — what an FPV drone dives on: the live, identified, hostile contact in
     /// its OWN memory, inside the searched area, with the best freshness × its warhead's share of a kill (<see cref="AmmoChoice.ExpectedDamage"/>
-    /// over the target's maximum health — the one damage rule, R-212 A1) × (a vehicle 1, anything else 0.3).
+    /// over the target's maximum health — the one damage rule, R-212 A1) × (⭐ CE-13034 a drone cell 3, a vehicle 1, anything else 0.3).
     /// </summary>
     public static class DroneTargets
     {
         /// <summary>The weight of a target that is not a vehicle (a person).</summary>
         public const float PersonWeight = 0.3f;
 
-        /// <summary>The best target remembered within <paramref name="radius"/> (flat, m) of <paramref name="centre"/>; Null when none.</summary>
-        public static unsafe Entity Pick(EntityRepository world, Entity drone, Vector3 centre, float radius)
+        /// <summary>⭐ <c>CE-13034</c> (DW-4, research L167) — the weight of the enemy's DRONE CELL: a type carrying <c>DroneHqDto</c> (the drone team
+        /// post — its crew, its antennas) or <c>JammerDto</c> (EW). Ranked first: ×3 over a vehicle's ×1 keeps it first even when the warhead is only a
+        /// third of its kill (the post's 800 hp vs an FPV's 450 ⇒ 0.56 × 3 = 1.7 &gt; a light vehicle's 1.0).</summary>
+        public const float DroneCellWeight = 3f;
+
+        /// <summary>The best target remembered within <paramref name="radius"/> (flat, m) of <paramref name="centre"/>; Null when none.
+        /// ⭐ <c>CE-13032</c> — <paramref name="seenWithinSeconds"/> &gt; 0: only a contact its camera saw that recently (the hunt never dives on a
+        /// man it lost sight of — it loiters over his spot instead).</summary>
+        public static unsafe Entity Pick(EntityRepository world, Entity drone, Vector3 centre, float radius, float seenWithinSeconds = 0f)
         {
             if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Perception.Components.TargetMemory>()
                 || !world.HasComponent<Fdp.Toolkit.Perception.Components.TargetMemory>(drone)) return Entity.Null;
@@ -1685,6 +1789,7 @@ namespace Hrot.AI.Behaviors.Brains
                 var e = new Entity((ulong)memory.EntityIds[i]);
                 if (!world.IsAlive(e) || !Injury.IsInTheFight(world, e) || !Hostile(world, drone, e)) continue;
                 if (new Vector2(memory.PositionsX[i] - centre.X, memory.PositionsY[i] - centre.Y).Length() > radius) continue;
+                if (seenWithinSeconds > 0f && !SeenWithin(world, memory.LastSeenTick[i], seenWithinSeconds)) continue;
                 float score = Score(world, drone, e, memory.Freshness[i]);
                 if (score > bestScore) { bestScore = score; best = e; }
             }
@@ -1727,8 +1832,41 @@ namespace Hrot.AI.Behaviors.Brains
             if (max <= 0f) max = CombatTkb.PlatformOf(world, target)?.MaxHealth ?? 0f;
             float damage = mount != null ? AmmoChoice.ExpectedDamage(world, drone, target, mount, unchecked((long)mount.AmmoGuid)) : 0f;
             float share = max > 0f ? MathF.Min(1f, damage / max) : (damage > 0f ? 1f : 0f);
-            float kind = Fdp.Toolkit.Spatial.Eqs.VehicleCover.IsVehicle(world, target) ? 1f : PersonWeight;
+            float kind = IsDroneCell(world, target) ? DroneCellWeight
+                       : Fdp.Toolkit.Spatial.Eqs.VehicleCover.IsVehicle(world, target) ? 1f : PersonWeight;
             return MathF.Max(freshness, 0f) * share * kind;
+        }
+
+        /// <summary>⭐ <c>CE-13034</c> — is <paramref name="target"/> a drone cell (its type carries <c>DroneHqDto</c> or <c>JammerDto</c>)? One TKB read, no
+        /// role field (the post's as-built, Drone_War §12 ①).</summary>
+        public static bool IsDroneCell(EntityRepository world, Entity target)
+            => CombatTkb.TryGetTemplate(world, target, out var t)
+               && (t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.DroneHqDto>() != null || t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.JammerDto>() != null);
+
+        /// <summary>⭐ <c>CE-13032</c> — was a slot stamped at <paramref name="seenTick"/> (the perception clock) seen within <paramref name="seconds"/>?</summary>
+        public static bool SeenWithin(EntityRepository world, uint seenTick, float seconds)
+        {
+            uint now = Fdp.Toolkit.Perception.PerceptionClock.Now(world);
+            return seenTick >= now || (now - seenTick) * PeekAndFireNodes.SecondsPerFrame(world) <= seconds;
+        }
+
+        /// <summary>⭐ <c>CE-13032</c> — <paramref name="target"/>'s slot in <paramref name="drone"/>'s memory: where it was last seen and whether that was
+        /// within <paramref name="seconds"/>. False when it is not remembered at all.</summary>
+        public static unsafe bool LastSeen(EntityRepository world, Entity drone, Entity target, float seconds, out Vector3 where, out bool fresh)
+        {
+            where = default; fresh = false;
+            if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Perception.Components.TargetMemory>()
+                || !world.HasComponent<Fdp.Toolkit.Perception.Components.TargetMemory>(drone)) return false;
+            ref readonly var memory = ref world.GetComponentRO<Fdp.Toolkit.Perception.Components.TargetMemory>(drone);
+            long id = (long)target.PackedValue;
+            for (int i = 0; i < memory.Count; i++)
+            {
+                if (memory.EntityIds[i] != id || Fdp.Toolkit.Perception.Components.TargetMemory.IsAnonymous(in memory, i)) continue;
+                where = new Vector3(memory.PositionsX[i], memory.PositionsY[i], memory.PositionsZ[i]);
+                fresh = SeenWithin(world, memory.LastSeenTick[i], seconds);
+                return true;
+            }
+            return false;
         }
 
         /// <summary>⭐ CE-3490 — <see cref="Hostile"/> for the breath attack's group line.</summary>

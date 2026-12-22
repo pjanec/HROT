@@ -275,6 +275,18 @@ namespace Hrot.Common.Systems
                     allComponents = _reusablePatchContext.FlushComponents();
                 }
 
+                // 2b. ⭐⭐ CE-2596 (user 2026-12-21: point 1) — the BODY capabilities (change stance, aim) are always the type's: a saved
+                //     ActorCapabilityState gets them OR'd in (the authored move / shoot / interact stay as saved). 📐 33 scenarios saved their men
+                //     before types 200/201/207 got a body with stances (CE-2595); the saved list overrode the type and they could never crouch or
+                //     lie down. Like CE-2139's DIS type below: the one funnel every creation path passes that holds the TKB.
+                for (int k = 0; k < allComponents.Count; k++)
+                    if (allComponents[k] is Fdp.Toolkit.Behavior.Components.ActorCapabilityState saved
+                        && _tkbDb.TryGetByType(pending.TkbType, out var bodyOf))
+                    {
+                        saved.Capabilities |= Fdp.Toolkit.Behavior.Translators.BehaviorTkbTranslator.BodyCapabilities(bodyOf);
+                        allComponents[k] = saved;
+                    }
+
                 // 3. Separate unmanaged structs into explicit typed SpawnEntityCommand fields
                 //    to avoid boxing them as List<object> items on the LOH (GC02).
                 SimTransform? initialTransform = null;

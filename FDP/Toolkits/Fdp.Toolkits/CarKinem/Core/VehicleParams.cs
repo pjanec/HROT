@@ -16,9 +16,9 @@ namespace CarKinem.Core
     /// persisting a copy into a scenario adds no information and creates a second source
     /// that silently goes stale when the TKB is edited.
     /// <para>
-    /// Saved copies are also not overrides: nothing on the load path treats a scenario's
-    /// <c>VehicleParams</c> as authoritative over the TKB, so a stale copy round-trips
-    /// through save/load looking meaningful while changing nothing.
+    /// Saved copies are not overrides: ⭐ <c>CE-168</c> (2026-12-21) — an OLD file's block is ignored on load
+    /// (<c>ScenarioSerializer.NotScenarioState</c>). ⛔ Before it, the load DID apply it over the translator's value
+    /// (NetworkSpawningSystem applies InitialComponents after the translators) — this comment said otherwise and was wrong.
     /// </para>
     /// <para>
     /// Same reasoning as <c>UnitRoster</c>, which is <c>NoScenario</c> because it is derived

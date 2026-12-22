@@ -1,0 +1,384 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "bt-range",
+  "description": "What: CE-13079 (DW-18, Drone_War \u00a713.5) - a six-man Blue squad with a recon drone (407, a member, its post 25 m off) is ordered ClearBuilding on House A (bt-range, house-2f at (100,100), 10 x 8 m: ground WEST room x 100-105, EAST room x 105-110 with the stair, the inner 'hall' door at (105,106.15) open; the UPPER storey one room; the front door (103.75,100) LOCKED, the back door (107.85,108) open, every window glazed); a Hostile rifleman holds the upper room. The squad sends the drone in first and holds outside until it has looked; the drone's report puts the enemy upstairs, so the squad's first room is the upper one (the stair room is crossed on the way, the west room is left for later). Judge: (1) the drone looks inside before any man enters; (2) no man is inside before the drone has looked into the upper room; (3) a man reaches the upper storey; (4) no man enters the west room before a man is upstairs; (5) no Blue round hits a Blue man. Check: scripts/scenario-regression.sh front-house-drone-first"
+ },
+ "entities": {
+  "f1308040-0000-4000-8000-000000000009": {
+   "SimTransform": {
+    "Position": [
+     130,
+     140,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8828
+   },
+   "EntityInfo": {
+    "Name": "Drone Team Post",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 800,
+    "Max": 800
+   }
+  },
+  "f1308040-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     108,
+     128,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 302
+   },
+   "EntityInfo": {
+    "Name": "Blue Squad",
+    "ForceId": "Friend"
+   },
+   "Behavior": {
+    "Name": "ClearBuilding",
+    "Params": {
+     "Building": [
+      105,
+      104,
+      0
+     ],
+     "Speed": 2
+    },
+    "Origin": "Superior"
+   },
+   "Sop": {
+    "Name": "BasicSquadSop",
+    "Params": {},
+    "Origin": "Superior"
+   },
+   "Roe": {
+    "Fire": "FireAtWill",
+    "Reactions": "StayOnTask",
+    "SetBy": "Operator",
+    "ForceLevel": "Lethal"
+   },
+   "Proficiency": "Veteran"
+  },
+  "f1308040-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     106.0,
+     129.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Blue Leader",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "f1308040-0000-4000-8000-000000000001",
+    "Designation": "SquadLeader"
+   }
+  },
+  "f1308040-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     106.9,
+     129.9,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Blue Rifleman 1",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "f1308040-0000-4000-8000-000000000001",
+    "Designation": "TeamLeader"
+   }
+  },
+  "f1308040-0000-4000-8000-000000000004": {
+   "SimTransform": {
+    "Position": [
+     107.8,
+     129.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Blue Rifleman 2",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "f1308040-0000-4000-8000-000000000001",
+    "Designation": "Wingman"
+   }
+  },
+  "f1308040-0000-4000-8000-000000000005": {
+   "SimTransform": {
+    "Position": [
+     108.7,
+     129.9,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Blue Rifleman 3",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "f1308040-0000-4000-8000-000000000001",
+    "Designation": "AutomaticRifleman"
+   }
+  },
+  "f1308040-0000-4000-8000-000000000006": {
+   "SimTransform": {
+    "Position": [
+     109.6,
+     129.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Blue Rifleman 4",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "f1308040-0000-4000-8000-000000000001",
+    "Designation": "TeamLeader"
+   }
+  },
+  "f1308040-0000-4000-8000-000000000007": {
+   "SimTransform": {
+    "Position": [
+     110.5,
+     129.9,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Blue Rifleman 5",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "f1308040-0000-4000-8000-000000000001",
+    "Designation": "Wingman"
+   }
+  },
+  "f1308040-0000-4000-8000-000000000008": {
+   "SimTransform": {
+    "Position": [
+     108,
+     127,
+     2
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 407
+   },
+   "EntityInfo": {
+    "Name": "Drone",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "DroneHqLink": {
+    "Hq": "f1308040-0000-4000-8000-000000000009"
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "f1308040-0000-4000-8000-000000000001",
+    "Designation": "Wingman"
+   }
+  },
+  "f1308040-0000-4000-8000-000000000010": {
+   "SimTransform": {
+    "Position": [
+     103,
+     104,
+     3
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Enemy",
+    "ForceId": "Hostile"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Sop": {
+    "Name": "InertSop",
+    "Params": {},
+    "Origin": "Superior"
+   },
+   "Roe": {
+    "Fire": "FireAtWill",
+    "Reactions": "StayOnTask",
+    "SetBy": "Operator",
+    "ForceLevel": "Lethal"
+   },
+   "Proficiency": "Militia",
+   "Behavior": {
+    "Name": "CombatPosture",
+    "Params": {
+     "Advance": {
+      "Objective": [
+       103,
+       104,
+       3
+      ],
+      "ArrivalRadius": 1
+     },
+     "Stay": true,
+     "Post": {
+      "Point": [
+       103,
+       104,
+       3
+      ],
+      "Radius": 2.0
+     }
+    },
+    "Origin": "Superior"
+   }
+  }
+ }
+}

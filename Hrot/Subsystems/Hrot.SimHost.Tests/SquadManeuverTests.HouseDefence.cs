@@ -221,6 +221,89 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(3, posts.Distinct().Count());
         }
         /// <summary>
+        /// ⭐⭐ <c>CE-13015</c> — the bay search covers the whole DEFENDED AREA, not a circle round the first man: a squad 20 m short of its trench (fired on
+        /// there, DA-108) asks with its radius widened by that distance, and keeps only the bays inside the area — the three bays by the position are its
+        /// posts, the one 30 m beyond the position is not. 📐 front-trench-occupy: the 30 m circle round the first man held 4 of ~24 bays.
+        /// 🔴 Red-proofs (compiling mutants): the radius not widened ⇒ red; the area filter dropped ⇒ the far bay is a post ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13015_TheBaySearch_CoversTheDefendedArea_NotACircleRoundTheFirstMan()
+        {
+            var s = new Squad(members: 3);
+            NorthArc(s, new Vector3(5, 20, 0));
+            for (int i = 0; i < 3; i++) s.Teleport(s.Members[i], new Vector3(3f + 2f * i, 0f, 0f));
+            var bays = new[] { new Vector3(-1, 24, -1.5f), new Vector3(5, 25, -1.5f), new Vector3(11, 24, -1.5f) };   // 6 m apart: posts keep 5 m (CE-2345)
+            var far = new Vector3(5, 50, -1.5f);
+            s.Holes = new[] { bays[0], bays[1], far, bays[2] };
+            s.Order("{\"Position\":[5,20,0],\"SearchRadius\":25}", BehaviorNames.SquadDefend);
+            for (int k = 0; k < 4; k++) s.Tick();
+            s.Holes = null;   // hold the answer so the one-shot ask can be read
+            s.Sense(Fdp.Toolkit.Perception.Events.SensorChange.SquadUnderFire);
+            float asked = 0f;
+            for (int k = 0; k < 8 && asked == 0f; k++)
+            {
+                s.Tick();
+                var hole = Fdp.Toolkit.Spatial.Eqs.EqsChildSensor.Find(s.Repo, s.Commander, SquadDefendPlay.HoleSite);
+                if (!hole.IsNull && s.Repo.IsAlive(hole)) asked = s.Repo.GetComponentRO<Fdp.Toolkit.Spatial.Eqs.EqsSensor>(hole).SearchRadius;
+            }
+            float d = new Vector2(3f - 5f, 0f - 20f).Length();
+            Assert.Equal(25f + d, asked, 1);
+            s.Holes = new[] { bays[0], bays[1], far, bays[2] };
+            AnswerAsks(s, 40, (site, q) => site == SquadDefendPlay.CoverSite ? new[] { new Vector3(5, 10, 0) } : Array.Empty<Vector3>());
+            var posts = s.Members.Select(m => (Vector3)PostureOf(s, m).Post.Point).ToArray();
+            Assert.All(posts, p => Assert.Contains(p, bays));
+            Assert.DoesNotContain(far, posts);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13015</c> — a trench's BAYS are taken at the post spacing (2.5 m), not spread like open cover posts (8 m / 5 m): six men and a
+        /// 15 m stretch of trench with a bay every 2.5 m — every man gets a bay. 📐 front-trench-occupy: 16 bays answered, 4 men got one.
+        /// 🔴 Red-proof: bays counted as cover posts again ⇒ only ~4 men fit.
+        /// </summary>
+        [Fact]
+        public void CE13015_TrenchBays_AreTakenAtThePostSpacing_NotSpreadLikeOpenCover()
+        {
+            var s = new Squad(members: 6);
+            NorthArc(s, new Vector3(5, 20, 0));
+            for (int i = 0; i < 6; i++) s.Teleport(s.Members[i], new Vector3(2f * i, 10f, 0f));
+            var trench = Enumerable.Range(0, 7).Select(k => new Vector3(-2.5f + 2.5f * k, 24f, -1.5f)).ToArray();
+            s.Holes = trench;
+            s.Order("{\"Position\":[5,20,0],\"SearchRadius\":30}", BehaviorNames.SquadDefend);
+            s.Sense(Fdp.Toolkit.Perception.Events.SensorChange.SquadUnderFire);
+            AnswerAsks(s, 60, (site, q) => Array.Empty<Vector3>());
+            var posts = s.Members.Select(m => (Vector3)PostureOf(s, m).Post.Point).ToArray();
+            Assert.All(posts, p => Assert.Contains(p, trench));
+            Assert.Equal(6, posts.Distinct().Count());
+            // ⭐ and he arrives inside the bay's occupant radius, so he HOLDS it (not 0.9 m beside it, in the trench)
+            Assert.All(s.Members, m => Assert.True(PostureOf(s, m).Advance.ArrivalRadius <= Fdp.Toolkit.Terrain.FightingPositions.OccupantRadius));
+            // ⭐ and his post counts him ON it only inside the bay's occupant radius (the posture's occupy check reads the post radius)
+            Assert.All(s.Members, m => Assert.True(PostureOf(s, m).Post.Radius > 0f && PostureOf(s, m).Post.Radius <= Fdp.Toolkit.Terrain.FightingPositions.OccupantRadius));
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13015</c> — an answer holds the ~8 bays nearest its ASKER (16 points, one per lip), so one ask posts a squad on a short stretch
+        /// and leaves the rest in the open; the men still without a post ask again from where they stand, while a round finds new bays. A 50 m
+        /// trench, six men along 10 m: every man gets a bay, ≥ 2.5 m apart (the post spacing — bays are not spread like open cover). 📐 front-trench-occupy: 5 of 9 men got a bay. 🔴 Red-proof: one round only ⇒
+        /// a man without a bay.
+        /// </summary>
+        [Fact]
+        public void CE13015_MenLeftWithoutABay_AskAgain_FromWhereTheyStand()
+        {
+            var s = new Squad(members: 6);
+            NorthArc(s, new Vector3(5, 20, 0));
+            for (int i = 0; i < 6; i++) s.Teleport(s.Members[i], new Vector3(2f * i, 0f, 0f));
+            var trench = Enumerable.Range(0, 21).Select(k => new Vector3(-20f + 2.5f * k, 24f, -1.5f)).ToArray();
+            s.HolesNear = at => trench.OrderBy(b => Vector3.Distance(b, at)).Take(8).SelectMany(b => new[] { b, b }).ToArray();
+            s.Order("{\"Position\":[5,20,0],\"SearchRadius\":30}", BehaviorNames.SquadDefend);
+            s.Sense(Fdp.Toolkit.Perception.Events.SensorChange.SquadUnderFire);
+            AnswerAsks(s, 60, (site, q) => Array.Empty<Vector3>());
+            var posts = s.Members.Select(m => (Vector3)PostureOf(s, m).Post.Point).ToArray();
+            Assert.All(posts, p => Assert.Contains(p, trench));
+            for (int i = 0; i < posts.Length; i++)
+                for (int j = i + 1; j < posts.Length; j++) Assert.True(Vector3.Distance(posts[i], posts[j]) >= DefencePostPicker.SpacingMetres - 1e-3f, $"{posts[i]} {posts[j]}");   // bays: the post spacing (CE-13015)
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-13015</c> (DA-108) — a squad 16 m short of its defended point but inside its area (radius 25): marching in while quiet; once
         /// it is FIRED ON it stops the march and takes its posts from where it stands (the post asks go out). 📐 front-trench-occupy: fired on 20 m
         /// short of its trench, the march never arrived and the squad stood in the open for 180 s. 🔴 Red-proof: drop the rule ⇒ still Moving.

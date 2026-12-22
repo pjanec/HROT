@@ -368,6 +368,7 @@ namespace Hrot.Map.Definitions.Tkb
                         MagazineSize      = wm.MagazineSize,
                         ReloadSeconds     = wm.ReloadSeconds,
                         FixedConeDeg      = wm.FixedConeDeg,   // ⭐ Air Ops 6a (AW-1) — a fixed gun / pod fires inside its nose cone
+                        BoreDownDeg       = wm.BoreDownDeg,    // ⭐ CE-2597 — the pod's line, below the nose
                         ScopeMagnification = wm.ScopeMagnification,   // ⭐ CE-3254 (BR-9) — the scope on the mount
                         ScopeFovDegrees   = wm.ScopeFovDegrees,
                         Pellets           = wm.Pellets,            // ⭐ CE-2436 AU-7 (A-10a) — a shotgun's pellets and pattern

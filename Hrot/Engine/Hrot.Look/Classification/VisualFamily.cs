@@ -96,6 +96,17 @@ public enum VisualFamily : byte
     /// <summary>⭐ CE-4806 (docs/designs/training/DESIGN_Marksmanship_Training.md §5b U1-1) — a TARGET with a scoring face: a stand (two legs, a frame, the paper) from <c>TargetKits</c>; the face is drawn on it as a textured quad.
     /// ⛔ Appended — a byte others may store. Nothing maps a type to it until the face-reading half (U-1b) lands.</summary>
     Target,
+    /// <summary>⭐ CE-3781 (docs/designs/modern-front/DESIGN_Combat_Ugv.md §8 UG-1; the class <c>Ugv</c>, DIS <c>1.1.*.50</c> — the GUN robot 129 and the KAMIKAZE robot 130 are its subclasses): a small tracked unmanned ground vehicle, a camera mast on it
+    /// (<c>UgvKits</c>). ⛔ Appended (a byte value others may store), AFTER <see cref="Target"/>.</summary>
+    Ugv,
+    /// <summary>⭐ CE-3781 (DESIGN_Drone_War_Behaviours §12.1 DW-9; the class <c>DroneTeamPost</c>, DIS <c>5.1.*.30.201</c>, TKB 8828): the drone team's post — a log-and-earth bunker with antennas on it. ⛔ Appended.</summary>
+    DroneTeamPost,
+    /// <summary>⭐ CE-3781 (docs/designs/naval/DESIGN_Water_And_Boats.md §9 W2; class <c>PatrolCraft</c>, DIS <c>1.3.*.7</c>, TKB 124 the Swift boat and 125 the CB90): a fast patrol boat — a pilot house, a gun tub, a mast. Its kit's z runs from the KEEL (<c>BoatKits</c>). ⛔ Appended.</summary>
+    PatrolCraft,
+    /// <summary>⭐ CE-3781 — the landing craft (class <c>LandingCraft</c>, DIS <c>1.3.*.11</c>, TKB 126, an LCM): an OPEN troop well, the coxswain's tower and the engine aft, fuel under the deck, the bow left open for the ramp opening. ⭐ Its kit is ALSO backend's part kit (CE-3751). ⛔ Appended.</summary>
+    LandingCraft,
+    /// <summary>⭐ CE-3781 — a private motorboat (class <c>Motorboat</c>, DIS <c>1.3.*.84</c>, TKB 127): an open speedboat, a windscreen, an outboard. ⛔ Appended.</summary>
+    Motorboat,
 }
 
 /// <summary>
@@ -143,6 +154,9 @@ public static class VisualFamilies
         ["Motorcycle"] = VisualFamily.Motorcycle,       // ⭐ CE-4621 — the motorcycle (DIS 1.1.*.80, type 115)
         ["AirDefenceVehicle"] = VisualFamily.AirDefenceVehicle,   // ⭐ CE-4618 — the radar SAM truck (DIS 1.1.*.28, type 114)
         // ⭐ CE-4623 (AU-2, AR-19) — the animals: each class is more specific than `Person` (Kind 3), so a cow is never drawn as a man (rail)
+        ["Ugv"] = VisualFamily.Ugv,                      // ⭐ CE-3781 — and its subclasses GunUgv, KamikazeUgv (1.1.*.50.200 / .201): more specific than the tracked-vehicle classes above it
+        ["DroneTeamPost"] = VisualFamily.DroneTeamPost,  // ⭐ CE-3781 — 5.1.*.30.201 (TKB 8828)
+        ["PatrolCraft"] = VisualFamily.PatrolCraft, ["LandingCraft"] = VisualFamily.LandingCraft, ["Motorboat"] = VisualFamily.Motorboat,   // ⭐ CE-3781 — the four boats (TKB 124…127)
         ["Cattle"] = VisualFamily.Cattle, ["Sheep"] = VisualFamily.Sheep, ["Horse"] = VisualFamily.Horse, ["Dog"] = VisualFamily.Dog, ["Cat"] = VisualFamily.Cat,
         ["Bird"] = VisualFamily.Bird, ["Poultry"] = VisualFamily.Poultry, ["Pig"] = VisualFamily.Pig, ["Goat"] = VisualFamily.Goat, ["Rabbit"] = VisualFamily.Rabbit, ["Dragon"] = VisualFamily.Dragon,
     };
