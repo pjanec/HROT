@@ -11,8 +11,9 @@ related-designs:
 
 ## 1. Now
 
-Item 4 (the re-runs) is run and reported below; `front-jammer-burst` now passes (§2). Lanes merged `2026-12-22`: coordinator, backend, ui, terrain, aero, unreal-ig (behaviors already in; convoy skipped — last commit `2026-11-17`, no shared history in this shallow clone). Items 1–3 (19 new scenarios) are **not started**: the session's safety classifier stopped the work on the
-strike scenarios (item 1); who authors them is with the user. Engine code changed: `UseJammer`, `AirThreat.FpvClosing` (R-15000, the one id allocated).
+Item 4 (the re-runs) is run and reported below; `front-jammer-burst` now passes (§2). Lanes merged `2026-12-22`: coordinator, backend, ui, terrain, aero, unreal-ig (behaviors already in; convoy skipped — last commit `2026-11-17`, no shared history in this shallow clone). **In progress:** `front-recon-orbit`, `front-hold-fire`, the soldiers' half of
+`front-fpv-bait` (item 2). **Not taken:** the other 15 new scenarios (items 1 and 3, and `front-fpv-hunt`) — the session's safety classifier stopped the strike
+work; handed back in [NOTE](NOTE_Drone_To_Coordinator_Scenarios_Not_Taken.md). Engine code changed: `UseJammer`, `AirThreat.FpvClosing` (R-15000, the one id allocated).
 
 ## 2. Item 4 — the re-runs (HEAD `b9f02e8f`, coordinator `7991a072`; editor tier, headless, each in a fresh process)
 
