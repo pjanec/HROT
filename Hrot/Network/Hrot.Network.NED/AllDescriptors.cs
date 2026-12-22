@@ -316,6 +316,9 @@ namespace Hrot.NED.Descriptors
         // ⭐ CE-6569 (from CE-13022; 277 measured free on every origin branch 2026-12-22) — the scenario's fibre-optic share (FibreOpticShare) on the World Environment, the Brain
         //   group → every node: a drone's brain on another node than the loader reads it.
         dtFibreOpticShare             = 277,
+        // ⭐ CE-13110 (docs/designs/naval/DESIGN_Water_And_Boats.md §10.10; 278 measured free on every origin branch 2026-12-22) — the ship a stowed squad's men are aboard (StowedAboard),
+        //   the Brain group → every node: the commander's feed and the strength colour are read on other nodes than the squad's brain.
+        dtStowedAboard                = 278,
         // etc., all known descriptor types here
     }
 

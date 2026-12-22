@@ -1,0 +1,52 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 DESIGN_Small_Boat_Raids \u00a78 sr-ship-raid-quiet; Water & Boats \u00a710.6a. Written FIRST (R-4402): red until CE-13111 / CE-13112. R-3130: realism rows strict, outcomes not judged.",
+ "runFor": 400,
+ "golden": false,
+ "later": [
+  "Raider Ship W1 RHIB 1",
+  "Raider Ship W1 RHIB 2"
+ ],
+ "expect": [
+  {
+   "name": "(F1) the wave: 2 RHIBs exist (created beside the ship) within 60 s",
+   "on": "exists",
+   "who": "*Raider Ship W1 ",
+   "quantifier": "atLeast:2",
+   "before": 60
+  },
+  {
+   "name": "(F2) both RHIBs beached (phase Unloading) before 300 s",
+   "on": "field",
+   "who": "*Raider Ship W1 ",
+   "path": "NavigationStatus.Phase",
+   "op": "==",
+   "value": "Unloading",
+   "quantifier": "atLeast:2",
+   "before": 300
+  },
+  {
+   "name": "(F3) every man of both squads on DRY ground before 360 s",
+   "on": "land",
+   "who": "*Raid ",
+   "is": "dry",
+   "quantifier": "atLeast:18",
+   "before": 360
+  },
+  {
+   "name": "(R1) nobody ever swims - they land from a beached craft",
+   "never": {
+    "on": "field",
+    "who": "*Raid ",
+    "path": "StanceStatus.Swimming",
+    "op": "==",
+    "value": 1
+   }
+  },
+  {
+   "name": "(F4) a stowed squad is never reported destroyed: Raid 1 exists from the start",
+   "on": "exists",
+   "who": "Raid 1",
+   "before": 1
+  }
+ ]
+}

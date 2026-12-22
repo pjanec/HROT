@@ -76,7 +76,7 @@ namespace Fdp.Toolkit.Behavior
 
         /// <summary>
         /// ⭐ <c>CE-3746</c> — where a man leaving over <paramref name="ramp"/> stands, in the VEHICLE's frame: the lip of the lowered ramp (the hinge turned
-        /// <see cref="OpeningDto.DownDegrees"/> outward along +x from up) and <see cref="StepOffM"/> on, spread across its width by <paramref name="index"/> of
+        /// <see cref="OpeningDto.DownDegrees"/> outward — the way it opens, <see cref="OpeningDto.FacingDegrees"/> — from up) and <see cref="StepOffM"/> on, spread across its width by <paramref name="index"/> of
         /// <paramref name="count"/> (men leaving together do not stack), at the lip's height.
         /// </summary>
         public static System.Numerics.Vector3 RampFootLocal(OpeningDto ramp, int index, int count)
@@ -86,7 +86,9 @@ namespace Fdp.Toolkit.Behavior
             float reach = ramp.LengthM * dirX + StepOffM;
             int lanes = Math.Max(1, Math.Min(3, count));
             float lane = lanes == 1 ? 0f : ((index % lanes) / (float)(lanes - 1) - 0.5f) * ramp.WidthM * 0.6f;
-            return new System.Numerics.Vector3(ramp.HingeX + reach, ramp.HingeY + lane, ramp.HingeZ + ramp.LengthM * dirZ);
+            float facing = ramp.FacingDegrees * (MathF.PI / 180f);   // ⭐ CE-3785 — out the way it opens, lanes across it
+            float ox = MathF.Cos(facing), oy = MathF.Sin(facing);
+            return new System.Numerics.Vector3(ramp.HingeX + reach * ox - lane * oy, ramp.HingeY + reach * oy + lane * ox, ramp.HingeZ + ramp.LengthM * dirZ);
         }
 
         /// <summary>The bit mask of the openings in <paramref name="openings"/> that serve seat role <paramref name="role"/> (bit i = slot i).</summary>

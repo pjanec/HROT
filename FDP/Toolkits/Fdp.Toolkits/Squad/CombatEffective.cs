@@ -78,6 +78,16 @@ namespace Fdp.Toolkit.Squad
             return fighting;
         }
 
+        /// <summary>⭐ <c>CE-13110</c> (naval §10.10) — are <paramref name="unit"/>'s men still aboard a ship (<see cref="Components.StowedAboard"/>)? Not the same as
+        /// destroyed: the readers that take "not in the fight" for destroyed ask this first. <see cref="IsInTheFight(ISimulationView, Entity)"/> is unchanged.</summary>
+        public static bool IsStowed(ISimulationView view, Entity unit)
+        {
+            if (unit.IsNull || !view.IsAlive(unit)) return false;
+            return view is not EntityRepository repo
+                ? view.HasComponent<Components.StowedAboard>(unit)
+                : repo.IsComponentTypeRegistered<Components.StowedAboard>() && repo.HasComponent<Components.StowedAboard>(unit);
+        }
+
         /// <summary>A body-less unit commander with a roster.</summary>
         public static bool IsUnit(ISimulationView view, Entity e)
             => view is not EntityRepository repo

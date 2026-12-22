@@ -1073,11 +1073,13 @@ namespace CarKinem.Systems
             if (f.RampDown == 0) return false;
             var me = f.ToLocal(at);
             var goal = f.ToLocal(new Vector3(target, at.Z));
-            if (goal.X <= f.RampHinge.X || me.X >= f.RampHinge.X + 0.2f) return false;   // his way is not over the bow, or he is on the ramp already
+            // ⭐ CE-3785 — measured along the way the ramp opens (forward for the LCM's bow, aft for a cargo aircraft's rear ramp)
+            if (f.RampAlong(goal) <= 0f || f.RampAlong(me) >= 0.2f) return false;   // his way is not over the ramp's edge, or he is on the ramp already
             float half = f.RampWidth * 0.5f - 0.4f;
-            Vector3 next = MathF.Abs(me.Y - f.RampHinge.Y) > half && me.X < f.RampHinge.X - 0.3f
-                ? new Vector3(f.RampHinge.X - 0.3f, f.RampHinge.Y, me.Z)                                         // into the middle of the bow first
-                : f.RampHinge + new Vector3(f.RampLength * f.RampSin + Fdp.Toolkit.Behavior.VehicleOpeningsCatalog.StepOffM, 0f, f.RampLength * f.RampCos);   // the foot
+            var outward = new Vector3(f.RampDirX, f.RampDirY, 0f);
+            Vector3 next = MathF.Abs(f.RampSide(me)) > half && f.RampAlong(me) < -0.3f
+                ? new Vector3(f.RampHinge.X - 0.3f * f.RampDirX, f.RampHinge.Y - 0.3f * f.RampDirY, me.Z)        // into the middle of the ramp's edge first
+                : f.RampHinge + f.RampLength * f.RampOut(f.RampSin, f.RampCos) + outward * Fdp.Toolkit.Behavior.VehicleOpeningsCatalog.StepOffM;   // the foot
             var w = f.ToWorld(next);
             leg = new Vector2(w.X, w.Y);
             return true;
