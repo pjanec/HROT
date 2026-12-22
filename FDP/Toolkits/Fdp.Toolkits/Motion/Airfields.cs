@@ -126,6 +126,22 @@ namespace Fdp.Toolkit.Motion
         public static IReadOnlyList<TerrainRunway> Table(IWorldQuery? world) => world is TerrainWorldQuery q ? q.World.Runways : Array.Empty<TerrainRunway>();
 
         /// <summary>⭐ CE-13144 — the ONE length rules (§16c refusals), asked by the muscle and by the editor's warnings.</summary>
+        /// <summary>
+        /// ⭐⭐ <c>CE-13141</c> (§12a C6, §14b) — the end of the runway <paramref name="a"/> → <paramref name="b"/> whose take-off and landing run INTO the wind: 0 = roll from
+        /// <paramref name="a"/> toward <paramref name="b"/>, 1 = the reverse. False when the wind along the runway is calm (≤ <see cref="FixedWingModel.CalmMps"/>): the caller picks.
+        /// ⭐ ONE rule for the motion node (its own pick when no end is named) and the brain (the end it names and claims); reads the weather, never the terrain.
+        /// </summary>
+        public static bool IntoWind(EntityRepository world, Vector3 a, Vector3 b, out int end)
+        {
+            end = 0;
+            var toward = Fdp.Toolkit.Weather.WeatherField.WindOf(Fdp.Toolkit.Weather.WeatherField.GlobalOf(world, out _), a.Z + 10f, a.Z, out _);
+            var d = new Vector2(b.X - a.X, b.Y - a.Y);
+            float len = d.Length();
+            float along = len > 0f ? Vector2.Dot(toward, d / len) : 0f;
+            end = along <= 0f ? 0 : 1;   // it blows toward B ⇒ use B, rolling toward A
+            return MathF.Abs(along) > FixedWingModel.CalmMps;
+        }
+
         public static bool LongEnoughToTakeOff(TerrainRunway r, in FlightParams p) => r.Length >= p.TakeOffRun;
         /// <summary>The aim point inside the threshold plus the landing run.</summary>
         public static float LandingNeed(in FlightParams p) => FixedWingModel.AimM + p.LandingRun;

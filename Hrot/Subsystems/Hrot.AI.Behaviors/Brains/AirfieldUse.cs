@@ -1,0 +1,201 @@
+using System.Numerics;
+using Fdp.Core;
+using Fdp.ModuleHost.Abstractions;
+using Fdp.Toolkit.Behavior.Components;
+using Fdp.Toolkit.Combat.Components;
+using Fdp.Toolkit.Motion;
+using Fdp.Toolkit.Navigation;
+using Fdp.Toolkit.Spatial.Eqs;
+using Fdp.Toolkit.Tkb.Domain;
+
+namespace Hrot.AI.Behaviors.Brains
+{
+    /// <summary>
+    /// ⭐⭐ <c>CE-13141</c> (📄 docs/designs/air-attack/DESIGN_Airfields_And_Runways.md §14b; AF-8, AF-9, R-2, R-3) — a plane's USE OF ITS AIRFIELD, the take-off half:
+    /// the runway it uses (its <see cref="HomeRunway"/>, else the nearest one the EQS answers from where it stands — <c>FindRunways</c>, never the terrain: R-4405), the END
+    /// (the holder's while anyone holds the runway, R-2; else into the wind, <see cref="Airfields.IntoWind"/> — the motion node's own rule; calm ⇒ the nearer threshold),
+    /// the runway CLAIM on its own <see cref="CoverClaim"/> (<see cref="ClaimUse.TakeOff"/>, refreshed each tick for <see cref="ClaimSeconds"/>, its
+    /// <see cref="CoverClaim.RunwaySince"/> kept while it lasts), and its own <see cref="NavigationIntent"/>: <see cref="NavigationIntent.RunwayEnd"/> named, and
+    /// <see cref="NavigationIntent.ReleaseHold"/> = it holds the runway (<see cref="RunwayClaims.Holds"/>) — so the motion node holds it short until then.
+    /// <para>The claim lives from the order until the climb-out ends (the motion node's <see cref="NavigationPhase.TakingOff"/>), then it is released and the end
+    /// un-named (a later landing must not inherit a take-off's end). The runway found is cached on the claim (<see cref="CoverClaim.RunwayA"/>/<c>B</c>, kept when the
+    /// claim lapses) while the plane is within <see cref="CacheMetres"/> of it; <see cref="CoverClaim"/> is not saved, so a reload asks again.</para>
+    /// <para>⭐ Each plane writes only ITSELF (its claim, its intent). Serial, in two passes — every plane's claim first, then every plane's release — so who holds the
+    /// runway never depends on which plane the loop met first (two claims of one tick: <see cref="RunwayClaims.Beats"/>' total order).</para>
+    /// </summary>
+    public static class AirfieldUse
+    {
+        /// <summary>The child sensor's site (one per plane's run).</summary>
+        public const int Site = 0x13141001;
+        /// <summary>The runways asked for around a plane on the ground (m); the cached one is kept while the plane is this near one of its thresholds.</summary>
+        public const float AskRadius = 3000f, CacheMetres = 3000f;
+        /// <summary>A claim lives this long past its last refresh (s): a brain that stopped refreshing frees the runway soon.</summary>
+        public const double ClaimSeconds = 3.0;
+
+        /// <summary>A FIXED-WING body (a plane needs a runway; a helicopter or a drone does not).</summary>
+        public static bool IsPlane(EntityRepository world, Entity e) => Locomotions.Of(world, e) == LocomotionClass.FixedWing;
+
+        /// <summary>
+        /// The plane wants the runway to TAKE OFF: an order to fly (not a <c>Land</c>, not one it already finished) while it stands on the field, or the roll and the
+        /// climb-out of a take-off it already claimed.
+        /// </summary>
+        public static bool TakingOff(EntityRepository world, Entity plane, bool ownTakeOff)
+        {
+            if (!world.HasComponent<NavigationIntent>(plane)) return false;
+            ref readonly var intent = ref world.GetComponentRO<NavigationIntent>(plane);
+            if (intent.IntentId == 0 || intent.Mode is NavigationMode.None or NavigationMode.Land) return false;
+            var phase = NavigationPhase.Idle;
+            if (world.HasComponent<NavigationStatus>(plane))
+            {
+                ref readonly var st = ref world.GetComponentRO<NavigationStatus>(plane);
+                phase = st.Phase;
+                if (st.IntentId == intent.IntentId && st.Result != NavigationResult.InProgress) return false;   // that order is done (or refused)
+            }
+            if (phase == NavigationPhase.TakingOff) return ownTakeOff;   // ⛔ a go-around's climb is no take-off: only one it claimed on the ground
+            return phase is NavigationPhase.Taxiing or NavigationPhase.Landed or NavigationPhase.Completed
+                   || AirHolds.OnTheGround(world, plane) && phase != NavigationPhase.Landing;
+        }
+
+        /// <summary>The runway the plane uses: its <see cref="HomeRunway"/>, else the one cached on its claim while it is near (false: none known yet).</summary>
+        public static bool RunwayOf(EntityRepository world, Entity plane, Vector3 at, out Vector3 a, out Vector3 b)
+        {
+            a = b = default;
+            if (world.IsComponentTypeRegistered<HomeRunway>() && world.HasComponent<HomeRunway>(plane))
+            {
+                var home = world.GetComponentRO<HomeRunway>(plane);
+                if (home.IsSet) { RunwayClaimKey.Of(home.RunwayA, home.RunwayB, out a, out b); return true; }
+            }
+            if (!world.IsComponentTypeRegistered<CoverClaim>() || !world.HasComponent<CoverClaim>(plane)) return false;
+            ref readonly var c = ref world.GetComponentRO<CoverClaim>(plane);
+            if (c.RunwayA == c.RunwayB) return false;
+            if (Flat(c.RunwayA, at) > CacheMetres && Flat(c.RunwayB, at) > CacheMetres) return false;
+            a = c.RunwayA; b = c.RunwayB;
+            return true;
+        }
+
+        /// <summary>Asks the EQS for the runways around the plane; once answered, the nearest is cached on its claim (not live). Call while it knows none.</summary>
+        public static void Ask(EntityRepository world, Entity plane, Vector3 at, double now)
+        {
+            var child = EqsChildSensor.Find(world, plane, Site);
+            if (child.IsNull)
+            {
+                var config = new EqsSensor
+                {
+                    BlueprintId = FindRunways.BlueprintId, Epoch = 1, SearchRadius = AskRadius,
+                    PublishPolicy = (byte)EqsPublishPolicy.AlwaysPush, ContextSlot0 = plane,
+                };
+                EqsChildSensor.Ensure(world, plane, Site, in config);
+                return;
+            }
+            if (!world.HasComponent<EqsCognitiveBuffer>(child)) return;
+            ref readonly var buffer = ref world.GetComponentRO<EqsCognitiveBuffer>(child);
+            if (!buffer.IsReady) return;
+            bool found = EqsRunway.TryReadPair(buffer.GetSpanRO(), 0, out var e1, out var e2);
+            EqsChildSensor.Destroy(world, child);
+            if (!found) return;   // no runway near: asked again next tick it stands there
+            RunwayClaimKey.Of(e1, e2, out var a, out var b);
+            var claim = world.HasComponent<CoverClaim>(plane) ? world.GetComponentRO<CoverClaim>(plane) : default;
+            claim.RunwayA = a; claim.RunwayB = b;
+            Set(world, plane, in claim);
+        }
+
+        /// <summary>Pass 1 for <paramref name="plane"/>: find the runway, pick the end, claim it — or release a claim it no longer needs.</summary>
+        public static void Claim(EntityRepository world, Entity plane, double now)
+        {
+            if (!world.HasComponent<SimTransform>(plane)) return;
+            var at = world.GetComponentRO<SimTransform>(plane).Position;
+            bool has = world.IsComponentTypeRegistered<CoverClaim>() && world.HasComponent<CoverClaim>(plane);
+            var own = has ? world.GetComponentRO<CoverClaim>(plane) : default;
+            bool ownTakeOff = own.Use == ClaimUse.TakeOff && own.Until > now;
+            bool alive = Fdp.Toolkit.Combat.Injury.IsInTheFight(world, plane);
+            bool wants = alive && TakingOff(world, plane, ownTakeOff);
+            if (!wants)
+            {
+                Release(world, plane, now);
+                // parked: learn the runway BEFORE the order, so the first tick of a take-off already names its end (the motion node reads it once, at departure)
+                if (alive && AirHolds.OnTheGround(world, plane) && !RunwayOf(world, plane, at, out _, out _)) Ask(world, plane, at, now);
+                return;
+            }
+            if (!RunwayOf(world, plane, at, out var a, out var b)) { Ask(world, plane, at, now); return; }   // none known yet: the motion node picks, as before
+            Vector3 end;
+            if (RunwayClaims.Holder(world, a, b, now, out var holder, out var active) && holder != plane) end = active;   // R-2: the holder's end
+            else if (ownTakeOff && RunwayClaims.On(in own, a, b, now)) end = own.Peek;
+            else end = Airfields.IntoWind(world, a, b, out int e) ? (e == 0 ? a : b) : (Flat(a, at) <= Flat(b, at) ? a : b);
+            bool same = ownTakeOff && RunwayClaims.On(in own, a, b, now);
+            var claim = own;
+            claim.Use = ClaimUse.TakeOff; claim.RunwayA = a; claim.RunwayB = b; claim.Peek = claim.Hide = end;
+            claim.Until = (SimInstant)(now + ClaimSeconds);
+            if (!same) claim.RunwaySince = claim.Since = (SimInstant)now;
+            Set(world, plane, in claim);
+        }
+
+        /// <summary>Pass 2 for <paramref name="plane"/>: the end on its intent, and its hold released while it holds the runway (every plane's claim of this tick known).</summary>
+        public static void Release(EntityRepository world, Entity plane, double now, bool pass2)
+        {
+            if (!pass2 || !world.HasComponent<NavigationIntent>(plane) || !world.IsComponentTypeRegistered<CoverClaim>() || !world.HasComponent<CoverClaim>(plane)) return;
+            ref readonly var c = ref world.GetComponentRO<CoverClaim>(plane);
+            if (c.Use != ClaimUse.TakeOff || c.Until <= now) return;
+            bool holds = RunwayClaims.Holds(world, plane, c.RunwayA, c.RunwayB, now);
+            ref readonly var cur = ref world.GetComponentRO<NavigationIntent>(plane);
+            if ((Vector3)cur.RunwayEnd == c.Peek && cur.ReleaseHold == holds) return;   // unchanged: no write, no egress
+            ref var intent = ref world.GetComponentRW<NavigationIntent>(plane);
+            intent.RunwayEnd = c.Peek;
+            intent.ReleaseHold = holds;
+        }
+
+        /// <summary>The take-off is over (or never was): a live take-off claim lapses now — the runway it names stays cached — and the end it named is un-named.</summary>
+        private static void Release(EntityRepository world, Entity plane, double now)
+        {
+            if (!world.IsComponentTypeRegistered<CoverClaim>() || !world.HasComponent<CoverClaim>(plane)) return;
+            var c = world.GetComponentRO<CoverClaim>(plane);
+            if (c.Use != ClaimUse.TakeOff) return;
+            var named = c.Peek;
+            c.Use = ClaimUse.Cover; c.Until = (SimInstant)now;
+            Set(world, plane, in c);
+            if (!world.HasComponent<NavigationIntent>(plane)) return;
+            ref readonly var cur = ref world.GetComponentRO<NavigationIntent>(plane);
+            if ((Vector3)cur.RunwayEnd != named) return;   // someone else named another end since (a landing): leave it
+            ref var intent = ref world.GetComponentRW<NavigationIntent>(plane);
+            intent.RunwayEnd = default;
+            intent.ReleaseHold = false;
+        }
+
+        private static void Set(EntityRepository world, Entity plane, in CoverClaim claim)
+        {
+            if (!world.IsComponentTypeRegistered<CoverClaim>()) world.RegisterComponent<CoverClaim>();
+            if (world.HasComponent<CoverClaim>(plane)) world.GetComponentRW<CoverClaim>(plane) = claim;
+            else world.AddComponent(plane, claim);   // D-31: added with its final value
+        }
+
+        private static float Flat(Vector3 p, Vector3 q) { float dx = p.X - q.X, dy = p.Y - q.Y; return System.MathF.Sqrt(dx * dx + dy * dy); }
+    }
+
+    /// <summary>
+    /// ⭐ <c>CE-13141</c> — runs <see cref="AirfieldUse"/> for every plane this brain node decides for: SERIAL, two passes (claims, then releases). Gated on the brain's
+    /// authority, as <see cref="UseJammerSystem"/>. Allocation-free (two index walks over one cached query).
+    /// </summary>
+    [UpdateInPhase(SystemPhase.Simulation)]
+    [UpdateAfter(typeof(UnderFireMoveSystem))]
+    [TickMode(TickPolicy.WhenTimeAdvances)]
+    public sealed class AirfieldUseSystem : IEcsModuleSystem
+    {
+        private readonly bool _gateOnAuthority;
+        private EntityQuery? _movers;
+
+        public AirfieldUseSystem(bool gateOnAuthority = false) => _gateOnAuthority = gateOnAuthority;
+
+        public void Execute(ISimulationView view, float deltaTime)
+        {
+            if (view is not EntityRepository repo || !repo.IsComponentTypeRegistered<NavigationIntent>() || !repo.IsComponentTypeRegistered<Locomotion>()) return;
+            double now = repo.HasSingleton<GlobalTime>() ? repo.GetSingleton<GlobalTime>().TotalTime : 0.0;
+            _movers ??= repo.Query().With<NavigationIntent>().With<Locomotion>().Build();
+            foreach (var e in _movers)
+                if (Decides(repo, e)) AirfieldUse.Claim(repo, e, now);
+            foreach (var e in _movers)
+                if (Decides(repo, e)) AirfieldUse.Release(repo, e, now, pass2: true);
+        }
+
+        private bool Decides(EntityRepository repo, Entity e)
+            => AirfieldUse.IsPlane(repo, e) && (!_gateOnAuthority || repo.HasComponent<BehaviorState>(e) && repo.HasAuthority<BehaviorState>(e));
+    }
+}
