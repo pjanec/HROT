@@ -28,7 +28,8 @@ internal static class TerrainFolderWriter
                                   IReadOnlyList<BuiltBuilding> buildings, IReadOnlyList<WorldWall> walls, IReadOnlyList<(double X, double Y)> trees,
                                   IReadOnlyList<EntranceSteps.Ramp>? entrances = null,
                                   IReadOnlyList<(string Structure, IReadOnlyList<Fdp.Toolkit.Terrain.DeckGeometry.Part> Parts)>? bridges = null,
-                                  IReadOnlyList<GroundFeature>? ground = null)
+                                  IReadOnlyList<GroundFeature>? ground = null,
+                                  IReadOnlyList<(string Structure, IReadOnlyList<Fdp.Toolkit.Terrain.DeckGeometry.Pier> Piers)>? piers = null)
     {
         using var fs = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 16);
         using var w = new Utf8JsonWriter(fs, new JsonWriterOptions { Indented = false });
@@ -130,6 +131,20 @@ internal static class TerrainFolderWriter
                         var (at, above) = q[c % 4];
                         w.WriteStartArray(); w.WriteNumberValue(Math.Round(at.X, 3)); w.WriteNumberValue(Math.Round(at.Y, 3)); w.WriteNumberValue(Math.Round(above, 3)); w.WriteEndArray();
                     }
+                    w.WriteEndArray(); w.WriteEndArray();
+                });
+            }
+        // ⭐ CE-5070 (DESIGN_Terrain_OSM_Bridges §9 P-2, P-3) — the decks' PIERS: concrete prisms from their sunk foot up to the deck's underside (absolute baseZ); ⛔ no
+        //   "structure": a pier stands when its deck falls (user). Labelled <deck>/pier/<k> — what Unreal reads to draw HROT's piers.
+        foreach (var (structure, list) in piers ?? Array.Empty<(string, IReadOnlyList<Fdp.Toolkit.Terrain.DeckGeometry.Pier>)>())
+            for (int k = 0; k < list.Count; k++)
+            {
+                var pr = list[k];
+                string label = structure + "/pier/" + k.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                Feature(() => { w.WriteString("kind", "prism"); w.WriteString("material", "concrete"); w.WriteNumber("height", Math.Round(pr.TopZ - pr.BaseZ, 3)); w.WriteNumber("baseZ", Math.Round(pr.BaseZ, 3)); w.WriteString("label", label); }, "Polygon", () =>
+                {
+                    w.WriteStartArray("coordinates"); w.WriteStartArray();
+                    for (int c = 0; c <= 4; c++) { var at = pr.Footprint[c % 4]; w.WriteStartArray(); w.WriteNumberValue(Math.Round(at.X, 3)); w.WriteNumberValue(Math.Round(at.Y, 3)); w.WriteEndArray(); }
                     w.WriteEndArray(); w.WriteEndArray();
                 });
             }

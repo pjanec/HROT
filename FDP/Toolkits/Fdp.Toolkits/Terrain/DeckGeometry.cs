@@ -113,6 +113,116 @@ namespace Fdp.Toolkit.Terrain
             return parts.ToArray();
         }
 
+        /// <summary>⭐ <c>CE-5070</c> (DESIGN_Terrain_OSM_Bridges §9 P-2) — one pier: a solid footprint (4 corners, counter-clockwise) from <see cref="BaseZ"/> (sunk under the
+        /// lowest ground of its footprint) up to <see cref="TopZ"/> (the deck's underside) — absolute heights; written as a concrete <c>prism</c>.</summary>
+        public readonly record struct Pier(Vector2[] Footprint, float BaseZ, float TopZ)
+        {
+            public Vector2 Centre => (Footprint[0] + Footprint[1] + Footprint[2] + Footprint[3]) * 0.25f;
+        }
+
+        /// <summary>⭐ <c>CE-5070</c> (§9 P-4) — an EXACT pier the data gives: where it stands; its size across / along the deck and its heading (0 / NaN ⇒ the
+        /// default blade across the deck, square to it at that point).</summary>
+        public readonly record struct PierPlace(Vector2 At, float Across = 0f, float Along = 0f, float HeadingDeg = float.NaN);
+
+        /// <summary>⭐ <c>CE-5070</c> (§9 P-4, P-7) — what a bridge's data says about its piers: <see cref="Exact"/> places (the first given wins), else a <see cref="Count"/>,
+        /// else (<see cref="Default"/>) <see cref="PierDefaults.Count"/> by the span's length.</summary>
+        public sealed record PierSpec(IReadOnlyList<PierPlace>? Exact = null, int? Count = null)
+        {
+            public static readonly PierSpec Default = new();
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-5070</c> (📄 DESIGN_Terrain_OSM_Bridges.md §9 P-1, P-4; user <c>2026-12-22</c>: <i>"must be possible to describe exactly by the terrain/bridge data
+        /// … if exact data is missing, at least the number of piers should be specifiable and as a fallback some default should be assumed using a shared function"</i>)
+        /// — the piers of a deck along <paramref name="line"/> (its top at <paramref name="zAt"/>(arc length), absolute), the ONE rule every bridge source calls. ① EXACT
+        /// places are placed as given (the data's author answers for where; <paramref name="exactBlocked"/> collects those standing on a road or a house, for the
+        /// report). ② a COUNT / ③ the DEFAULT are spaced evenly and each station is SHIFTED (≤ half a span, never within <see cref="PierDefaults.EndClearM"/> of an
+        /// end) or dropped where its footprint is <paramref name="blocked"/> (a road, a rail, a house) or the deck clears the ground there by less than
+        /// <see cref="PierDefaults.MinClearanceM"/>.
+        /// </summary>
+        public static List<Pier> Piers(IReadOnlyList<Vector2> line, float width, Func<float, float> zAt, Func<Vector2, float> groundAt, PierSpec spec,
+                                       Func<Vector2[], bool>? blocked = null, List<PierPlace>? exactBlocked = null)
+        {
+            var piers = new List<Pier>();
+            int n = line.Count;
+            if (n < 2) return piers;
+            var s = new float[n];
+            for (int i = 1; i < n; i++) s[i] = s[i - 1] + Vector2.Distance(line[i - 1], line[i]);
+            float length = s[n - 1];
+            if (length < 1e-3f) return piers;
+
+            (Vector2 At, Vector2 Dir) At(float d)
+            {
+                d = Math.Clamp(d, 0f, length);
+                for (int i = 1; i < n; i++)
+                    if (d <= s[i] || i == n - 1)
+                    {
+                        var seg = line[i] - line[i - 1]; float l = seg.Length();
+                        var u = l < 1e-6f ? Vector2.UnitX : seg / l;
+                        return (line[i - 1] + u * Math.Clamp(d - s[i - 1], 0f, l), u);
+                    }
+                return (line[n - 1], Vector2.UnitX);
+            }
+            float Along(Vector2 p)
+            {
+                float best = float.MaxValue, bestS = 0f;
+                for (int i = 1; i < n; i++)
+                {
+                    var a = line[i - 1]; var ab = line[i] - a; float l2 = ab.LengthSquared();
+                    float t = l2 > 1e-9f ? Math.Clamp(Vector2.Dot(p - a, ab) / l2, 0f, 1f) : 0f;
+                    float dd = Vector2.DistanceSquared(p, a + ab * t);
+                    if (dd < best) { best = dd; bestS = s[i - 1] + t * (s[i] - s[i - 1]); }
+                }
+                return bestS;
+            }
+            Pier? Make(Vector2 centre, Vector2 dir, float across, float along, float minClearance)
+            {
+                var u = dir; var v = new Vector2(-u.Y, u.X);
+                float ha = across * 0.5f, hl = along * 0.5f;
+                var fp = new[] { centre - u * hl - v * ha, centre + u * hl - v * ha, centre + u * hl + v * ha, centre - u * hl + v * ha };
+                float lo = groundAt(centre), hi = lo;
+                foreach (var c in fp) { float g = groundAt(c); lo = MathF.Min(lo, g); hi = MathF.Max(hi, g); }
+                float top = zAt(Along(centre)) - PierDefaults.UnderDeckM;
+                if (top - hi < minClearance) return null;
+                return new Pier(fp, lo - PierDefaults.SinkM, top);
+            }
+
+            if (spec.Exact is { Count: > 0 } exact)
+            {
+                foreach (var place in exact)
+                {
+                    var (_, dir) = At(Along(place.At));
+                    if (float.IsFinite(place.HeadingDeg)) { float h = place.HeadingDeg * MathF.PI / 180f; dir = new Vector2(MathF.Sin(h), MathF.Cos(h)); }   // compass: 0 north, clockwise
+                    var pier = Make(place.At, dir, place.Across > 0f ? place.Across : width * PierDefaults.AcrossFraction, place.Along > 0f ? place.Along : PierDefaults.AlongM, 0.1f);
+                    if (pier is not { } pr) continue;   // the deck does not clear the ground there: nothing to carry it on
+                    if (blocked != null && blocked(pr.Footprint)) exactBlocked?.Add(place);
+                    piers.Add(pr);
+                }
+                return piers;
+            }
+            int count = spec.Count ?? PierDefaults.Count(length);
+            if (count <= 0) return piers;
+            float span = length / (count + 1);
+            float across0 = width * PierDefaults.AcrossFraction;
+            for (int k = 1; k <= count; k++)
+            {
+                float station = k * span;
+                Pier? placed = null;
+                // the station, then shifted either way by an eighth of a span at a time, at most half a span — never within EndClearM of an end
+                for (int step = 0; step <= 8 && placed == null; step++)
+                {
+                    float off = (step + 1) / 2 * (span / 8f) * (step % 2 == 0 ? 1f : -1f);
+                    float d = station + off;
+                    if (d < PierDefaults.EndClearM || d > length - PierDefaults.EndClearM) continue;
+                    var (c, dir) = At(d);
+                    var pier = Make(c, dir, across0, PierDefaults.AlongM, PierDefaults.MinClearanceM);
+                    if (pier is { } pr && (blocked == null || !blocked(pr.Footprint))) placed = pr;
+                }
+                if (placed is { } ok) piers.Add(ok);
+            }
+            return piers;
+        }
+
         /// <summary>The deck ends of an obstacle centred at <paramref name="centre"/>, heading <paramref name="yaw"/>, <paramref name="span"/> long (the span between the ends).</summary>
         public static (Vector2 A, Vector2 B) Ends(Vector2 centre, float yaw, float span)
         {

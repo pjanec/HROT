@@ -15,6 +15,8 @@ public sealed class MiniSet
     public List<(double X, double Y, double Z)> Trees = new();
     public List<WallFeature> Walls = new();
     public List<AreaFeature>? Woods, Water, Scrub;
+    /// <summary>⭐ CE-5070 — the bridges' piers as data (<c>bridges/piers.geojson</c>); null = no file.</summary>
+    public List<PierFeature>? Piers;
     /// <summary>⭐ CE-12020 — the authored earthworks, written raw as `ground/ground.geojson` (null = no file).</summary>
     public string? GroundGeoJson;
     public List<Opening> Unassigned = new();
@@ -53,6 +55,7 @@ public sealed class MiniSet
         if (Woods != null) GeoJsonWriter.WriteAreas(Path.Combine(dir, InputSetLayout.Woods), Woods);
         if (Water != null) GeoJsonWriter.WriteAreas(Path.Combine(dir, InputSetLayout.Water), Water);
         if (Scrub != null) GeoJsonWriter.WriteAreas(Path.Combine(dir, InputSetLayout.Scrub), Scrub);
+        if (Piers != null) { Directory.CreateDirectory(Path.Combine(dir, "bridges")); GeoJsonWriter.WritePiers(Path.Combine(dir, InputSetLayout.Piers), Piers); }
         if (GroundGeoJson != null) { Directory.CreateDirectory(Path.Combine(dir, "ground")); File.WriteAllText(Path.Combine(dir, InputSetLayout.Ground), GroundGeoJson); }
         if (Net)
         {
