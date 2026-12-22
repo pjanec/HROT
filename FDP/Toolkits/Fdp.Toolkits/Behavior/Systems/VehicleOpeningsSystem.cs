@@ -128,7 +128,9 @@ namespace Fdp.Toolkit.Behavior.Systems
             foreach (var e in _aboard)
             {
                 ref readonly var a = ref repo.GetComponentRO<Fdp.Toolkit.Terrain.Aboard>(e);
-                if (a.Local.X < o.HingeX - RampClearM || MathF.Abs(a.Local.Y - o.HingeY) > o.WidthM * 0.5f + RampClearM) continue;
+                float fc = o.FacingDegrees * (MathF.PI / 180f), ox = MathF.Cos(fc), oy = MathF.Sin(fc);   // ⭐ CE-3785 — along the way it opens, across it
+                float along = (a.Local.X - o.HingeX) * ox + (a.Local.Y - o.HingeY) * oy, side = -(a.Local.X - o.HingeX) * oy + (a.Local.Y - o.HingeY) * ox;
+                if (along < -RampClearM || MathF.Abs(side) > o.WidthM * 0.5f + RampClearM) continue;
                 if (a.Frame.Resolve(repo) == v) return true;
             }
             return false;
