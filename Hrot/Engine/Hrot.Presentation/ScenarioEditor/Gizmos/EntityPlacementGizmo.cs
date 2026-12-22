@@ -78,6 +78,20 @@ namespace Hrot.ScenarioEditor.Gizmos
         private (float? Air, int Level, int Count, int Below) _hintKey = (null, -1, -1, -1);
         private (string First, string? Second) _hint = (MultiPlacementHint, null);
 
+        // ⭐ CE-6565 — a placed LADDER's ghost snaps live by the click's own rule (LadderBirth.Ghost); Ctrl held = free
+        private readonly Func<Vector2, (Vector2 At, float Yaw)?>? _wallSnap;
+        private bool _ctrlHeld;
+
+        /// <summary>⭐ CE-6565 — the last placing click was made with Ctrl: the commit leaves it where clicked.</summary>
+        public bool ClickedFree { get; private set; }
+
+        /// <summary>⭐ CE-6565 — the host handed this tool the wall snap (a forwarding rail).</summary>
+        internal bool HasWallSnap => _wallSnap is not null;
+
+        /// <summary>⭐ CE-6565 — where the last drawn ghost stood and whether it snapped to a wall (rails).</summary>
+        internal Vector3 GhostAt { get; private set; }
+        internal float? SnappedYaw { get; private set; }
+
         /// <summary>The placement's choices (rails).</summary>
         internal PlacementSession Session => _session;
 
@@ -141,8 +155,10 @@ namespace Hrot.ScenarioEditor.Gizmos
             Action?                    onRemove              = null,
             string?                    displayName           = null,
             Func<Hrot.Common.Macros.MacroPreviewResult?>? macroPreview = null,
-            Hrot.UI.Common.AddEntity.TerrainPlacement? terrain = null)
+            Hrot.UI.Common.AddEntity.TerrainPlacement? terrain = null,
+            Func<Vector2, (Vector2 At, float Yaw)?>? wallSnap = null)
         {
+            _wallSnap              = wallSnap;
             _terrain               = terrain;
             _macroPreview          = macroPreview;
             _displayName           = displayName;
@@ -174,6 +190,14 @@ namespace Hrot.ScenarioEditor.Gizmos
             // ⭐ CE-4961 (LC-34) — in 3-D the ghost stands at the CHOSEN level's height (PgUp / PgDn), not at the roof the click would hit
             bool in3D = _cursorWorld.Z != 0f;
             if (in3D && _session.HasChoice && !float.IsNaN(_session.LevelZ)) ghostAt = new Vector3(ghostAt.X, ghostAt.Y, _session.LevelZ);
+            // ⭐ CE-6565 — a ladder's ghost stands where the click will put it: on the wall line, facing the wall (Ctrl: free)
+            SnappedYaw = null;
+            if (_wallSnap is not null && !_ctrlHeld && _wallSnap(new Vector2(ghostAt.X, ghostAt.Y)) is { } snapped)
+            {
+                ghostAt = new Vector3(snapped.At.X, snapped.At.Y, ghostAt.Z);
+                dragYaw = SnappedYaw = snapped.Yaw;
+            }
+            GhostAt = ghostAt;
             // ⭐ B-17 P7 ① — NO ball any more (the 3 px sphere). The ghost is the entity's FOOTPRINT, as the 2-D map will draw it (EntityFootprint's one rule, read from the TKB template),
             //   turned to the pending heading with a notch at the front; an aircraft stands at its altitude over a drop line and a ground ring (its shadow).
             float lift = _session.AirborneHeight ?? 0f;
@@ -200,6 +224,8 @@ namespace Hrot.ScenarioEditor.Gizmos
                 _cursorWorld.Y - GhostLabelOffsetY,   // ⭐ CE-1040 (N5) — north-up: below the cursor is world −Y
                 _label ??= string.IsNullOrWhiteSpace(_displayName) ? _tkbType.ToString() : _displayName!,   // ⭐ cached: a per-frame ToString() allocated
                 Rgba32.White, style: GizmoTextStyle.Backdrop);
+            if (SnappedYaw is not null)   // ⭐ CE-6565 — the TerrainSnap hint line ("snapped: a house wall · Ctrl: free"), a constant string
+                draw.DrawTextLong(_cursorWorld.X, _cursorWorld.Y - 4 * GhostLabelOffsetY, Hrot.UI.Common.AddEntity.TerrainSnap.Hint(Fdp.Toolkit.Vis2D.Gizmos.SnapKind.Wall), Rgba32.White, style: GizmoTextStyle.Cursor);
             var key = (_session.AirborneHeight, _session.Level, _session.LevelCount, _session.Below);
             if (key != _hintKey) { _hintKey = key; _hint = _session.Hint(_autoPopOnPlace ? "click: place" : MultiPlacementHint); }   // ⭐ CE-4309 — rebuilt only when a choice moves (0 B steady)
             if (!_autoPopOnPlace || _hint.Second != null)
@@ -213,13 +239,35 @@ namespace Hrot.ScenarioEditor.Gizmos
         private static readonly Rgba32 FloorMarkerGreen = new(74, 222, 128, 255);
 
         /// <summary>⭐ CE-4961 (LC-34, docs/UX/floor-3d-visual.svg) — the on-top marker: a green ring at his chest height over the chosen floor, a dashed drop line and a dot at the floor — so a man the walls hide
-        /// still shows WHERE he will stand. The 3-D view only (the 2-D map has no height to show). The building's own look is untouched (R-4392).</summary>
+        /// still shows WHERE he will stand. The 3-D view only (the 2-D map has no height to show). The building's own look is untouched (R-4392).
+        /// ⭐ CE-6551 — drawn as LINES flagged <see cref="LineFlags.OnTop"/> (a sphere has no such flag): through walls too.</summary>
         private static void DrawFloorMarker(IDebugDrawBuilder draw, Vector3 floor)
         {
             var chest = new Vector3(floor.X, floor.Y, floor.Z + 1.3f);
-            draw.DrawSphere(chest, 0.7f, FloorMarkerGreen, thickness: 2.2f, target: PipelineTarget.Viewport3D);
-            draw.DrawLine(chest, floor, FloorMarkerGreen, 2f, SizeMode.ScreenPixels, PipelineTarget.Viewport3D, style: LineStyle.Dashed);
-            draw.DrawSphere(floor, 0.3f, FloorMarkerGreen, target: PipelineTarget.Viewport3D, fillColor: FloorMarkerGreen);
+            Ring(draw, chest, 0.7f, 24, 2.2f);
+            OnTopLine(draw, chest, floor, 2f, LineStyle.Dashed);
+            Ring(draw, floor, 0.3f, 12, 2f);   // the dot: a small ring crossed out
+            OnTopLine(draw, floor - new Vector3(0.3f, 0f, 0f), floor + new Vector3(0.3f, 0f, 0f), 2f, LineStyle.Solid);
+            OnTopLine(draw, floor - new Vector3(0f, 0.3f, 0f), floor + new Vector3(0f, 0.3f, 0f), 2f, LineStyle.Solid);
+        }
+
+        private static void Ring(IDebugDrawBuilder draw, Vector3 centre, float radius, int segments, float thickness)
+        {
+            var previous = centre + new Vector3(radius, 0f, 0f);
+            for (int i = 1; i <= segments; i++)
+            {
+                float a = i * MathF.Tau / segments;
+                var next = centre + new Vector3(MathF.Cos(a) * radius, MathF.Sin(a) * radius, 0f);
+                OnTopLine(draw, previous, next, thickness, LineStyle.Solid);
+                previous = next;
+            }
+        }
+
+        private static void OnTopLine(IDebugDrawBuilder draw, Vector3 from, Vector3 to, float thickness, LineStyle style)
+        {
+            var p = DebugPrimitive.MakeLine(from, to, FloorMarkerGreen, thickness, SizeMode.ScreenPixels, PipelineTarget.Viewport3D, 0, style);
+            p.LineFlags = LineFlags.OnTop;
+            draw.EmitRaw(in p);
         }
 
         /// <summary>⭐ CE-4309 — once: does this type fly? Its TKB flight descriptor's height (the A-10C 300 m, a helicopter 30 m), else a ground type.</summary>
@@ -316,6 +364,7 @@ namespace Hrot.ScenarioEditor.Gizmos
             // ⭐ CE-1017 S2: modifiers ride in the high bits (MapMouseButton.ShiftMask …); a Shift+click IS a
             //   left click. 📐 The exact compare used before made a modified click do nothing at all.
             bool shift = (button & MapMouseButton.ShiftMask) != 0;   // ⭐ CE-4309 — Shift places an aircraft parked on the ground
+            if (!isPressed) ClickedFree = (button & MapMouseButton.CtrlMask) != 0 || _ctrlHeld;   // ⭐ CE-6565
             button &= ~(MapMouseButton.ShiftMask | MapMouseButton.CtrlMask | MapMouseButton.AltMask);
             if (button == MapMouseButton.Left && isPressed) _session.Press(worldPos);   // ⭐ CE-4309 — a drag from here sets the heading
             if (button == MapMouseButton.Left && !isPressed)
@@ -333,7 +382,8 @@ namespace Hrot.ScenarioEditor.Gizmos
         /// <inheritdoc/>
         public void OnKeyEvent(MapKeyboardKey key, bool isPressed)
         {
-            if (key == MapKeyboardKey.Escape && isPressed)
+            if (((int)key & 0xFFFF) is (int)MapKeyboardKey.LeftControl or (int)MapKeyboardKey.RightControl) _ctrlHeld = isPressed;   // ⭐ CE-6565
+            else if (key == MapKeyboardKey.Escape && isPressed)
                 Remove();
             else if (((int)key & 0xFFFF) == KeyR && isPressed && _terrain is not null) _terrain.Rotate();   // ⭐ Terrain authoring U-2 — a quarter turn
             else if (isPressed) _session.Key((int)key);   // ⭐ CE-4309 — PgUp / PgDn: the level under the cursor
