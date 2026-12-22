@@ -387,6 +387,16 @@ graph TD
 | the spot | `FindParkingSpots` at the landing end, the nearest unclaimed; a `Parked` claim on it (`Hide` = the spot) — ⏳ second slice | AF-7 |
 | ⛔ parallel | serial system; it writes only its own plane's claim and intent; reads last tick's claims (a total order, `RunwayClaims`) | the parallel rule |
 
+🔨 **As built, step ② (`2026-12-22`, `AirfieldUse.cs`)** — deviations from the table above, each for a measured reason:
+- **the claim lives until the climb-out ends** (the motion node's `TakingOff` phase, which covers the roll and the climb to 150 m), not "500 m past the far
+  end" — the brain has the phase, not the strip's geometry. A go-around's climb (also `TakingOff`) starts no take-off claim.
+- **no 20° / last-end hysteresis**: calm (≤ 3 m/s, the motion node's `CalmMps`) ⇒ the nearer threshold, as the motion node does. The holder's end still wins (R-2).
+- **one wind rule**: `Airfields.IntoWind(world, a, b)` — the motion node's private `IntoWind` now calls it (cross-lane edit in aero's `FixedWingModel.Airfield.cs`).
+- **two passes**: all claims, then all releases — so two planes ordered on one tick never both get the runway, whichever the loop meets first.
+- **the end is un-named when the claim ends** (a later landing must not inherit a take-off end: the motion node's approach reads it and would wait for a release nobody gives).
+- **the runway is learned while parked** (an EQS ask before any order): the motion node reads `RunwayEnd` once, at departure.
+- Rails: `RunwayClaimsTests.CE13141_*` (Hrot.SimHost.Tests).
+
 ⏭ **Build order:** ① `RunwayEndRule` (pure, rails) → ② `AirfieldUseSystem` take-off half (ask, end, claim, intent, release) — S7 / S10 keep passing → ③ the landing half + the spot (FindParkingSpots, the `Parked` claim) → ④ a save mid-sortie reloads with the plane re-claiming its
 spot (B2).
 
