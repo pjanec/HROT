@@ -112,8 +112,7 @@ namespace Hrot.SimHost.Tests
         /// <summary>
         /// ⭐⭐ <c>CE-13141</c> (§14b, AF-8, R-2) — two planes ordered off on ONE tick: both name the same end, exactly one is released (the lower index — the claims'
         /// total order); the other is released once the first's climb-out ends and its claim lapses. 🔴 Red-proof: ignore the holder (<c>Holds ⇒ true</c>) ⇒ both released.
-        /// ⚠ The one-pass mutant SURVIVES by construction today: the query is an index walk and every claim of the take-off half is a take-off, so the plane met first
-        /// is also the one that wins a same-tick tie. The second pass is for the landing half (a same-tick landing, met later, beats a take-off met earlier).
+        /// (Two passes matter once a LANDING claims on the same tick: <c>CE13141_OnOneTick_ALandingBeatsATakeOff_WhicheverTheLoopMeetsFirst</c>.)
         /// </summary>
         [Fact]
         public void CE13141_TwoPlanesOrderedOnOneTick_OneIsReleased_TheOtherWhenTheFirstHasClimbedOut()
@@ -161,6 +160,64 @@ namespace Hrot.SimHost.Tests
             Tick(w2, s, 2.0);
             Assert.Equal(East, (Vector3)Intent(w2, q[0]).RunwayEnd);
             Assert.False(Intent(w2, q[0]).ReleaseHold);
+        }
+
+        private static void LandOrder(EntityRepository w, Entity p, Vector3 at)
+        {
+            w.GetComponentRW<SimTransform>(p).Position = at;
+            w.SetComponent(p, new Fdp.Toolkit.Navigation.NavigationIntent { IntentId = 7, Mode = Fdp.Toolkit.Navigation.NavigationMode.Land, FinalDestination = new Vector3(400, -60, 0) });
+            w.SetComponent(p, new Fdp.Toolkit.Navigation.NavigationStatus { Phase = Fdp.Toolkit.Navigation.NavigationPhase.Landing });
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13141</c> (AF-8) — a LANDING names its end at once and holds the runway only from <see cref="AirfieldUse.GateClaimMetres"/> out; it holds it until it
+        /// has taxied off the strip; meanwhile a departer waits. 🔴 Red-proof: claim a landing from the order (no gate distance) ⇒ the departer is held at once.
+        /// </summary>
+        [Fact]
+        public void CE13141_ALanding_HoldsTheRunwayFromTheGate_UntilItHasVacatedTheStrip()
+        {
+            using var w = Field(out var p, 2);
+            var s = new AirfieldUseSystem();
+            LandOrder(w, p[1], new Vector3(-12000, 0, 600));   // 12 km west: the end nearer to it is West
+            Order(w, p[0]);
+            Tick(w, s, 1.0);
+            Assert.Equal(West, (Vector3)Intent(w, p[1]).RunwayEnd);
+            Assert.False(Intent(w, p[1]).ReleaseHold);
+            Assert.True(Intent(w, p[0]).ReleaseHold);   // the lander is far: the departer goes
+            // the departer has climbed out; the lander is 5 km out: it claims and is cleared
+            w.GetComponentRW<Fdp.Toolkit.Navigation.NavigationStatus>(p[0]).Phase = Fdp.Toolkit.Navigation.NavigationPhase.Following;
+            w.GetComponentRW<SimTransform>(p[1]).Position = new Vector3(-5000, 0, 300);
+            Tick(w, s, 2.0);
+            Assert.True(Intent(w, p[1]).ReleaseHold);
+            Assert.Equal(West, (Vector3)Intent(w, p[1]).RunwayEnd);   // ⛔ never moved once named
+            // a second departer, ordered now, waits while the lander rolls out and taxies on the strip
+            Order(w, p[0]); w.SetComponent(p[0], new Fdp.Toolkit.Navigation.NavigationStatus { Phase = Fdp.Toolkit.Navigation.NavigationPhase.Landed });
+            w.GetComponentRW<SimTransform>(p[1]).Position = new Vector3(800, 5, 0);
+            w.GetComponentRW<Fdp.Toolkit.Navigation.NavigationStatus>(p[1]).Phase = Fdp.Toolkit.Navigation.NavigationPhase.Taxiing;
+            Tick(w, s, 5.0);
+            Assert.False(Intent(w, p[0]).ReleaseHold);
+            // off the strip: vacated, the departer goes, the lander's end is un-named
+            w.GetComponentRW<SimTransform>(p[1]).Position = new Vector3(800, -45, 0);
+            Tick(w, s, 6.0);
+            Assert.True(Intent(w, p[0]).ReleaseHold);
+            Assert.Equal(default, (Vector3)Intent(w, p[1]).RunwayEnd);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13141</c> (AF-8) — claimed on ONE tick, the landing beats the take-off even when the departer is the lower index (met first by the loop): the release
+        /// is decided only once every claim of the tick is written. 🔴 Red-proof: release in the claim pass (one pass) ⇒ the departer, met first, is released.
+        /// </summary>
+        [Fact]
+        public void CE13141_OnOneTick_ALandingBeatsATakeOff_WhicheverTheLoopMeetsFirst()
+        {
+            using var w = Field(out var p, 2);
+            var s = new AirfieldUseSystem();
+            Order(w, p[0]);
+            LandOrder(w, p[1], new Vector3(-5000, 0, 300));
+            Tick(w, s, 1.0);
+            Assert.False(Intent(w, p[0]).ReleaseHold);
+            Assert.True(Intent(w, p[1]).ReleaseHold);
+            Assert.Equal(West, (Vector3)Intent(w, p[0]).RunwayEnd);   // R-2: the departer follows the lander's end
         }
 
         /// <summary>⭐ <c>CE-13141</c> — a parked plane with no order, or one whose order is done, claims nothing and names no end. 🔴 Red-proof: drop the "done" test ⇒ a claim.</summary>

@@ -31,6 +31,11 @@ namespace Hrot.AI.Behaviors.Brains
         public const float AskRadius = 3000f, CacheMetres = 3000f;
         /// <summary>A claim lives this long past its last refresh (s): a brain that stopped refreshing frees the runway soon.</summary>
         public const double ClaimSeconds = 3.0;
+        /// <summary>A landing holds the runway from this far before its threshold (m): the approach gate (<see cref="FixedWingModel.GateM"/>) and 2 km to spare, so its
+        /// claim has won before it reaches the gate, where the motion node asks for the release once a circuit.</summary>
+        public const float GateClaimMetres = FixedWingModel.GateM + 2000f;
+        /// <summary>A landed plane taxiing this far off the centreline has VACATED the strip (m).</summary>
+        public const float VacatedMetres = 25f;
 
         /// <summary>A FIXED-WING body (a plane needs a runway; a helicopter or a drone does not).</summary>
         public static bool IsPlane(EntityRepository world, Entity e) => Locomotions.Of(world, e) == LocomotionClass.FixedWing;
@@ -99,6 +104,22 @@ namespace Hrot.AI.Behaviors.Brains
             Set(world, plane, in claim);
         }
 
+        /// <summary>
+        /// The plane wants the runway to LAND: a <c>Land</c> order it has not finished, until it has VACATED the strip (taxiing more than
+        /// <see cref="VacatedMetres"/> off the centreline of <paramref name="a"/>–<paramref name="b"/>, or parked). AF-8.
+        /// </summary>
+        public static bool Landing(EntityRepository world, Entity plane, Vector3 at, Vector3 a, Vector3 b)
+        {
+            if (!world.HasComponent<NavigationIntent>(plane)) return false;
+            ref readonly var intent = ref world.GetComponentRO<NavigationIntent>(plane);
+            if (intent.IntentId == 0 || intent.Mode != NavigationMode.Land) return false;
+            if (!world.HasComponent<NavigationStatus>(plane)) return true;
+            ref readonly var st = ref world.GetComponentRO<NavigationStatus>(plane);
+            if (st.IntentId == intent.IntentId && st.Result != NavigationResult.InProgress) return false;   // landed and parked (or refused)
+            if (st.Phase is NavigationPhase.Landed or NavigationPhase.Completed) return false;
+            return st.Phase != NavigationPhase.Taxiing || Off(at, a, b) <= VacatedMetres;
+        }
+
         /// <summary>Pass 1 for <paramref name="plane"/>: find the runway, pick the end, claim it — or release a claim it no longer needs.</summary>
         public static void Claim(EntityRepository world, Entity plane, double now)
         {
@@ -108,24 +129,30 @@ namespace Hrot.AI.Behaviors.Brains
             var own = has ? world.GetComponentRO<CoverClaim>(plane) : default;
             bool ownTakeOff = own.Use == ClaimUse.TakeOff && own.Until > now;
             bool alive = Fdp.Toolkit.Combat.Injury.IsInTheFight(world, plane);
-            bool wants = alive && TakingOff(world, plane, ownTakeOff);
-            if (!wants)
+            bool off = alive && TakingOff(world, plane, ownTakeOff);
+            bool known = RunwayOf(world, plane, at, out var a, out var b);
+            bool on = alive && !off && known && Landing(world, plane, at, a, b);
+            if (!off && !on)
             {
                 Release(world, plane, now);
                 // parked: learn the runway BEFORE the order, so the first tick of a take-off already names its end (the motion node reads it once, at departure)
-                if (alive && AirHolds.OnTheGround(world, plane) && !RunwayOf(world, plane, at, out _, out _)) Ask(world, plane, at, now);
+                if (alive && !known && AirHolds.OnTheGround(world, plane)) Ask(world, plane, at, now);
                 return;
             }
-            if (!RunwayOf(world, plane, at, out var a, out var b)) { Ask(world, plane, at, now); return; }   // none known yet: the motion node picks, as before
+            if (!known) { Ask(world, plane, at, now); return; }   // none known yet: the motion node picks, as before
+            var use = off ? ClaimUse.TakeOff : ClaimUse.Landing;
+            bool mine = own.Use == use && own.RunwayA == a && own.RunwayB == b;   // this use of this runway already under way (live, or a landing's named end)
+            bool live = mine && own.Until > now;
             Vector3 end;
-            if (RunwayClaims.Holder(world, a, b, now, out var holder, out var active) && holder != plane) end = active;   // R-2: the holder's end
-            else if (ownTakeOff && RunwayClaims.On(in own, a, b, now)) end = own.Peek;
+            if (mine) end = own.Peek;   // ⛔ never moved once named: the motion node read it once
+            else if (RunwayClaims.Holder(world, a, b, now, out var holder, out var active) && holder != plane) end = active;   // R-2: the holder's end
             else end = Airfields.IntoWind(world, a, b, out int e) ? (e == 0 ? a : b) : (Flat(a, at) <= Flat(b, at) ? a : b);
-            bool same = ownTakeOff && RunwayClaims.On(in own, a, b, now);
             var claim = own;
-            claim.Use = ClaimUse.TakeOff; claim.RunwayA = a; claim.RunwayB = b; claim.Peek = claim.Hide = end;
-            claim.Until = (SimInstant)(now + ClaimSeconds);
-            if (!same) claim.RunwaySince = claim.Since = (SimInstant)now;
+            claim.Use = use; claim.RunwayA = a; claim.RunwayB = b; claim.Peek = claim.Hide = end;
+            // a landing holds the runway from the gate (AF-8): before it, its end is named and nothing is held
+            bool holding = use == ClaimUse.TakeOff || live || Flat(end, at) <= GateClaimMetres;
+            claim.Until = holding ? (SimInstant)(now + ClaimSeconds) : (SimInstant)now;
+            if (holding && !live) claim.RunwaySince = claim.Since = (SimInstant)now;
             Set(world, plane, in claim);
         }
 
@@ -134,8 +161,8 @@ namespace Hrot.AI.Behaviors.Brains
         {
             if (!pass2 || !world.HasComponent<NavigationIntent>(plane) || !world.IsComponentTypeRegistered<CoverClaim>() || !world.HasComponent<CoverClaim>(plane)) return;
             ref readonly var c = ref world.GetComponentRO<CoverClaim>(plane);
-            if (c.Use != ClaimUse.TakeOff || c.Until <= now) return;
-            bool holds = RunwayClaims.Holds(world, plane, c.RunwayA, c.RunwayB, now);
+            if (!RunwayClaims.IsRunway(c.Use) || c.Use == ClaimUse.TakeOff && c.Until <= now) return;
+            bool holds = c.Until > now && RunwayClaims.Holds(world, plane, c.RunwayA, c.RunwayB, now);
             ref readonly var cur = ref world.GetComponentRO<NavigationIntent>(plane);
             if ((Vector3)cur.RunwayEnd == c.Peek && cur.ReleaseHold == holds) return;   // unchanged: no write, no egress
             ref var intent = ref world.GetComponentRW<NavigationIntent>(plane);
@@ -143,21 +170,30 @@ namespace Hrot.AI.Behaviors.Brains
             intent.ReleaseHold = holds;
         }
 
-        /// <summary>The take-off is over (or never was): a live take-off claim lapses now — the runway it names stays cached — and the end it named is un-named.</summary>
+        /// <summary>The take-off or the landing is over (or never was): the claim lapses now — the runway it names stays cached — and the end it named is un-named.</summary>
         private static void Release(EntityRepository world, Entity plane, double now)
         {
             if (!world.IsComponentTypeRegistered<CoverClaim>() || !world.HasComponent<CoverClaim>(plane)) return;
             var c = world.GetComponentRO<CoverClaim>(plane);
-            if (c.Use != ClaimUse.TakeOff) return;
+            if (!RunwayClaims.IsRunway(c.Use)) return;
             var named = c.Peek;
             c.Use = ClaimUse.Cover; c.Until = (SimInstant)now;
             Set(world, plane, in c);
             if (!world.HasComponent<NavigationIntent>(plane)) return;
             ref readonly var cur = ref world.GetComponentRO<NavigationIntent>(plane);
-            if ((Vector3)cur.RunwayEnd != named) return;   // someone else named another end since (a landing): leave it
+            if ((Vector3)cur.RunwayEnd != named) return;   // another end was named since: leave it
             ref var intent = ref world.GetComponentRW<NavigationIntent>(plane);
             intent.RunwayEnd = default;
             intent.ReleaseHold = false;
+        }
+
+        /// <summary>How far <paramref name="p"/> stands from the centreline through <paramref name="a"/>–<paramref name="b"/> (m, flat).</summary>
+        private static float Off(Vector3 p, Vector3 a, Vector3 b)
+        {
+            var d = new Vector2(b.X - a.X, b.Y - a.Y); float len = d.Length();
+            if (len <= 0f) return Flat(p, a);
+            var v = new Vector2(p.X - a.X, p.Y - a.Y);
+            return System.MathF.Abs(v.X * d.Y - v.Y * d.X) / len;
         }
 
         private static void Set(EntityRepository world, Entity plane, in CoverClaim claim)
