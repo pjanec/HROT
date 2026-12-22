@@ -31,8 +31,8 @@ Self-wake-up: `ship self-wake-up`, hourly (asked for by the user `2026-12-22`; P
 ## 3. Notes sent / received
 - received: `NOTE_UnrealIg_To_Ship_Bus_And_Truck_Models.md` — the bus is refitted to it
 - sent: `NOTE_Ship_To_UnrealIg_Bus_Refitted.md` · `NOTE_Ship_To_Coordinator_Fighting_Aboard_Done.md`
-- sent: `NOTE_Ship_To_UnrealIg_Truck_Info_Request.md` — ⏳ waiting for the answer
-- open for the user: `DECISIONS_Ship.md` — the box truck, once that answer is here
+- answered: `NOTE_UnrealIg_To_Ship_Truck_Info.md`, `NOTE_UnrealIg_To_Ship_Box_Truck_Model.md` ⇒ CE-16006 built; ⏳ CE-16007 the open-bed lorry waits for its model · sent back: `NOTE_Ship_To_UnrealIg_Box_Truck_Fitted.md`
+- open for the user: nothing
 
 ## 4. Ids allocated
-`CE-16000` a walk to a place on a moving vehicle · `CE-16001` over the rail · `CE-16002` the lead on a man standing aboard · `CE-16003` a paused vehicle climbs its own floor · `CE-16004` flooding caps a boat's speed · `CE-16005` a man leaves a seat that is under water
+`CE-16000` a walk to a place on a moving vehicle · `CE-16001` over the rail · `CE-16002` the lead on a man standing aboard · `CE-16003` a paused vehicle climbs its own floor · `CE-16004` flooding caps a boat's speed · `CE-16005` a man leaves a seat that is under water · `CE-16006` the box truck refitted · `CE-16007` the open-bed lorry · `CE-16008` climbing into a high cargo bed

@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-22
-current-answer: the open question at the top
+current-answer: nothing open; the box truck is decided
 stale-below: nothing
 related-designs:
   - NOTE_UnrealIg_To_Ship_Bus_And_Truck_Models.md — the measured models this question comes from
@@ -9,7 +9,9 @@ related-designs:
 -->
 # DECISIONS — ship
 
-## The box truck (1053) has no model in Unreal: what should it be? · `2026-12-22` · OPEN
+## The box truck (1053) has no model in Unreal: what should it be? · `2026-12-22` · ✅ DECIDED (user): a real box truck with rear doors, and an open-bed lorry
+
+🔒 User, `2026-12-22`, to unreal-ig: *"we need a box truck with rear doors and a lorry with open bed"* (`NOTE_UnrealIg_To_Ship_Truck_Info.md`). ✅ 1053 is fitted to the new model (CE-16006); the lorry waits for its model (CE-16007). What follows is the question as it stood.
 
 📐 HROT's 1053 is an 8.0 × 2.5 × 3.4 m truck with a closed cargo box; Unreal draws it as an open **pickup** (5.55 m) or a **minivan**. A man in the box would stand in the air beside or inside another shape.
 
