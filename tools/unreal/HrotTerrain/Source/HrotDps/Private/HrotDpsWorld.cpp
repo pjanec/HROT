@@ -2448,7 +2448,10 @@ void UHrotDpsWorld::TickDescent(double Real)
 					if (bCanopy)
 					{
 						const double K = FMath::Max(Opening, 0.05);
-						C->SetRelativeLocationAndRotation(FVector(0, 0, HrotDpsPeople::ShoulderStanding * 100.0), FRotator(0, -E.MeshYaw, 0));   // his BODY frame (not the model's facing)
+						// his shoulders: hanging (the jumper) at standing height; the ejected pilot SITS (measured live 2026-12-22: the sitting clip drops
+						// his shoulders ~1.05 m - the lines met ~1 m over his head)
+						const double ShoulderCm = P.DescentKind == HrotDpsPeople::DescentEjection ? 26.0 : HrotDpsPeople::ShoulderStanding * 100.0;
+						C->SetRelativeLocationAndRotation(FVector(0, 0, ShoulderCm), FRotator(0, -E.MeshYaw, 0));   // his BODY frame (not the model's facing)
 						C->SetRelativeScale3D(FVector(K, K, FMath::Max(0.05, 1.0 - 2.0 * Collapse)));
 					}
 				}
@@ -2462,7 +2465,7 @@ void UHrotDpsWorld::TickDescent(double Real)
 				if (UStaticMeshComponent* C = DescentPart(A, E.SeatComp, TEXT("SM_HrotEjectionSeat"), false))
 				{
 					C->SetVisibility(bSeat);
-					if (bSeat) C->SetRelativeLocationAndRotation(FVector(0, 0, 48.0), FRotator(0, -E.MeshYaw, 0));   // the seat pan under his hips (the sitting clip)
+					if (bSeat) C->SetRelativeLocationAndRotation(FVector(0, 0, -55.0), FRotator(0, -E.MeshYaw, 0));   // the seat pan under his hips (measured live: the sitting clip's hips ~0.55 m under his origin)
 				}
 			continue;
 		}

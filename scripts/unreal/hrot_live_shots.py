@@ -75,7 +75,7 @@ def plan_fixed():
         if v.get("whenLook"):   # U-49: a MOVING subject (a man under a canopy, on a rope) - the first person whose look contains the text; the camera
             # at his place + "offset" (m, world: x east, y north, z up), aimed at him + "aimUp" m, `after` s after his look turned; re-aimed at the shot
             S.setdefault("looks", []).append({"name": v["name"], "look": v["whenLook"], "offset": v.get("offset", [8, -8, 2]), "aimUp": float(v.get("aimUp", 1.0)),
-                                              "fov": float(v.get("fov", 60.0)), "after": float(v.get("after", 0.5)), "pid": None, "at": None,
+                                              "fov": float(v.get("fov", 60.0)), "after": float(v.get("after", 0.5)), "pid": None, "at": None, "warm": float(v.get("warm", 2.5)),
                                               "nb": S["go_at"] + float(v.get("notBefore", 0))})
             continue
         eye, at = w.enu_m_to_unreal(unreal.Vector(*v["eye"])), w.enu_m_to_unreal(unreal.Vector(*v["at"]))
@@ -112,13 +112,17 @@ def shoot_look():
             for pid in w.entity_ids():
                 if c["look"] in (w.person_look(pid) or ""): c["pid"] = pid; c["at"] = time.time() + c["after"]; log(f"{c['name']}: person {pid} is {c['look']} - shot in {c['after']} s"); break
             continue
-        if time.time() < c["at"] or S.get("pending"): continue
+        if S.get("pending"): continue
         a = w.actor_of(c["pid"])
         if not a: S["looks"].remove(c); log(f"{c['name']}: person {c['pid']} gone"); continue
         for k in a.get_components_by_class(unreal.SkeletalMeshComponent): k.set_forced_lod(1)
         p = a.get_actor_location(); o = c["offset"]
         eye = p + unreal.Vector(o[0] * 100, -o[1] * 100, o[2] * 100)
+        # ⚠ measured 2026-12-22: a person's pose ticks only while he is RENDERED (OnlyTickPoseWhenRendered + URO) - a camera that jumps to him and
+        # shoots at once pictures his stale pose (arms down under a canopy). So the camera FOLLOWS him from the trigger and shoots >= 2.5 s later
         cam().place_at_rotator(eye, unreal.MathLibrary.find_look_at_rotation(eye, p + unreal.Vector(0, 0, c["aimUp"] * 100)), c["fov"])
+        c.setdefault("since", time.time())
+        if time.time() < c["at"] or time.time() < c["since"] + c["warm"]: return True   # one armed shot drives the camera at a time
         path = os.path.join(JOB["shots"], c["name"] + ".png").replace("\\", "/")
         if os.path.exists(path): os.remove(path)
         unreal.SystemLibrary.execute_console_command(gw(), f'HighResShot 1 filename="{path}"')
