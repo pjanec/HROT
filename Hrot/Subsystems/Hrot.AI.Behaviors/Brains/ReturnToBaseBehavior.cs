@@ -27,6 +27,8 @@ namespace Hrot.AI.Behaviors.Brains
         public byte Stage;
         /// <summary>1 = it asks for another runway (the divert).</summary>
         public byte Diverting;
+        /// <summary>A helicopter: 0 on its way over the spot, 1 coming down on it.</summary>
+        public byte Down;
         /// <summary>The runway it lands on: its home, or the one it diverted to.</summary>
         public Vector3 RunwayA, RunwayB;
         /// <summary>When this stage began · when it first came near the gate (0 = not yet).</summary>
@@ -49,6 +51,8 @@ namespace Hrot.AI.Behaviors.Brains
         public const float AskSeconds = 10f, SpotTakenM = 12f, DivertRadiusM = 200_000f, CommittedM = 60f;
         /// <summary>A helicopter is over its spot within this (m).</summary>
         public const float SpotRadiusM = 1.5f;
+        /// <summary>It flies to this height over its spot (m), then comes straight down.</summary>
+        public const float OverSpotM = 30f;
         private const int SpotSite = 0x13142001, RunwaySite = 0x13142002;
         private static readonly int Hash = BehaviorHash.FromName(BehaviorNames.ReturnToBase);
 
@@ -121,7 +125,9 @@ namespace Hrot.AI.Behaviors.Brains
                 if (spot == Vector3.Zero) { ws.Since = (SimInstant)now; return NodeStatus.Running; }
                 HoldSpot(world, self, spot, now);
             }
-            if (!LocomotionMoveTo.Issue(world, self, spot, 0f, plane ? 5f : SpotRadiusM, landing: plane)) return NodeStatus.Failure;
+            // a helicopter's point move goes to the point's HEIGHT at once: sent to the ground from 2 km it skims into it at full speed ⇒ first over the spot, then down (Land)
+            if (!LocomotionMoveTo.Issue(world, self, plane ? spot : spot + new Vector3(0f, 0f, OverSpotM), 0f, plane ? 5f : SpotRadiusM, landing: plane)) return NodeStatus.Failure;
+            ws.Down = 0;
             ws.Stage = 1; ws.Since = (SimInstant)now; ws.GateSince = SimInstant.Zero;
             return NodeStatus.Running;
         }
@@ -171,6 +177,12 @@ namespace Hrot.AI.Behaviors.Brains
         private static NodeStatus Land(ref ReturnToBaseState ws, Entity self, EntityRepository world, Vector3 at, double now)
         {
             var status = LocomotionMoveTo.Status(world, self);
+            if (status == NodeStatus.Success && ws.Down == 0 && !AirfieldUse.IsPlane(world, self))
+            {
+                ws.Down = 1;
+                var over = world.IsComponentTypeRegistered<CoverClaim>() && world.HasComponent<CoverClaim>(self) ? world.GetComponentRO<CoverClaim>(self).Hide : at with { Z = at.Z - OverSpotM };
+                return LocomotionMoveTo.Issue(world, self, over, 0f, SpotRadiusM * 2f) ? NodeStatus.Running : NodeStatus.Failure;
+            }
             if (status == NodeStatus.Success) { ws.Stage = 2; ws.Since = (SimInstant)now; return NodeStatus.Running; }
             if (status == NodeStatus.Failure) return NodeStatus.Failure;
             if (AirHolds.OnTheGround(world, self)) return NodeStatus.Running;

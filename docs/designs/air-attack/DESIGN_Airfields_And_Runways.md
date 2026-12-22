@@ -685,7 +685,7 @@ The three diagrams above are what was built. What the build added or changed:
 
 Scenarios: S6 `af-sortie` 5/5 (bomb 84 s, touchdown 272 s, parked 373 s) · S9 `af-divert` 3/3 (runway 2 at 417 s). S8 `af-hq-sortie` is not passing yet. Rails: `ReturnToBaseTests`, `RunwayClaimsTests`, `CE13143_…`.
 
-## 20. HELICOPTERS AT A FIELD *(`aero` lane, CE-13150, AF-12, `2026-12-22`; build-state: BUILDING)*
+## 20. HELICOPTERS AT A FIELD *(`aero` lane, CE-13150, AF-12, `2026-12-22`; build-state: BUILT)*
 
 📐 **INVENTORY** (grep; the graph was not indexed this session, so "none" is grep-only): `RotorcraftModel` — a move to a point ON THE GROUND already comes down and lands (CE-3778) · `FindParkingSpots` — clear spots of a named runway · `CoverClaim` with `ClaimUse.Parked` — declared by CE-13140, written by nobody · `ReturnToBase` (§19). ⇒ no motion code and no new behaviour: going home serves a helicopter too.
 
@@ -713,7 +713,9 @@ sequenceDiagram
   E-->>H: clear spots
   H->>C: the first one nobody holds
   H->>H: Parked claim, refreshed each tick while it flies
-  H->>M: move to the spot
+  H->>M: move to 30 m over the spot
+  M-->>H: there
+  H->>M: move to the spot - straight down
   alt another chose the same spot in the same tick
     H->>H: a plane, the older claim, then the lower index keeps it - else choose again
   end
@@ -733,6 +735,8 @@ graph TD
 |---|---|
 | no spot free ⇒ it stays where it is and asks again | a helicopter has no runway to fall back on; it can hover |
 | no divert | it does not wait for a strip |
+| two moves: over the spot, then down on it | a point move goes to the point's height at once: sent to the ground from 2 km, both UH-60s skimmed into it at 70 m/s about a kilometre short (first run of `af-heli-park`) |
+| a body with no flight model fails the order | the static UH-60 (400) has no `NavigationIntent`; the MoveTo executor threw and ended the program |
 | the claim lapses once it is down | a body on a spot is already out of the EQS answer |
 | ⛔ rejected: a second behaviour for helicopters | the same three steps (ruling 9) |
 
