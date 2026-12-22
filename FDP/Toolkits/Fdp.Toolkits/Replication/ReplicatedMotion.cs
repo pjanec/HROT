@@ -30,6 +30,18 @@ namespace Fdp.Toolkit.Replication
         /// </summary>
         public static bool Of(EntityRepository world, Entity entity, out Vector3 position, out Vector3 velocity)
         {
+            if (!OwnMotion(world, entity, out position, out velocity)) return false;
+            // ⭐⭐ CE-16002 (📄 docs/designs/naval/DESIGN_Fighting_Aboard.md §11a) — a body STANDING on a moving vehicle has its own velocity RELATIVE TO THE DECK (the walk writes only his steps, the carry
+            //   never touches it): through the world he goes with the vehicle too. 📐 Before, a gunner ashore never led a man on a boat passing at 4 m/s: 64 rounds behind him, none on him.
+            //   ⚠ The turn's share (ω × his distance from the middle) is left out: under 1 m/s on a boat.
+            if (world.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.Aboard>() && world.HasComponent<Fdp.Toolkit.Terrain.Aboard>(entity)
+                && world.GetComponentRO<Fdp.Toolkit.Terrain.Aboard>(entity).Frame.Resolve(world) is var frame && !frame.IsNull && frame != entity
+                && OwnMotion(world, frame, out _, out var carried)) velocity += carried;
+            return true;
+        }
+
+        private static bool OwnMotion(EntityRepository world, Entity entity, out Vector3 position, out Vector3 velocity)
+        {
             position = default; velocity = default;
             if (!world.IsAlive(entity) || !world.HasComponent<SimTransform>(entity)) return false;
             if (!world.HasAuthority<SimTransform>(entity)

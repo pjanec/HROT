@@ -167,10 +167,12 @@
    }
   },
   {
-   "name": "(F3) a Red round hits the bus while it moves",
-   "on": "shot",
-   "by": "*Red ",
-   "hit": "Blue Bus",
+   "name": "(F3) Red rounds hit the bus while it moves: its hull takes damage",
+   "on": "field",
+   "who": "Blue Bus",
+   "path": "Health.Current",
+   "op": "<",
+   "value": 9950,
    "after": "the bus drives off",
    "while": {
     "on": "field",

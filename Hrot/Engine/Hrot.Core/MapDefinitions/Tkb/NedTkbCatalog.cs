@@ -2086,7 +2086,7 @@ namespace Hrot.Map.Definitions.Tkb
                     c.RadarRange = 40000;
                     c.Weapons.Add(Dispenser(flares: 30, chaff: 30));
                 })
-                .WithBehavior(jet);
+                .WithBehavior(jet, Hrot.Map.Definitions.Behavior.BehaviorNames.PlaneSop);   // ⭐ CE-13142 — it goes home when idle, out of fuel or out of ordnance
             // ⭐ CE-10001 — the F-16's ejection seat: the A-10's (Airborne insertion B-7), the seat 4 m ahead of the CG
             builder.WithEjection(TkbEntityTypes.Jet_F16, new Fdp.Toolkit.Tkb.Domain.EjectionDto
                 { PilotType = TkbEntityTypes.Infantry_Pilot, SeatX = 4f, SeatZ = 1.1f, AutoEjectBelowFraction = 0.2f });
@@ -2329,6 +2329,9 @@ namespace Hrot.Map.Definitions.Tkb
             // ⭐ CE-3723 (DESIGN_Link_Traversal LT-12 B) — the PLACED LADDER: Length 0.5 m (off the wall), Width 0.6 m, Height = its REACH 7 m (an assault / builder's extension ladder
             //   reaches a two-storey eave); timber; destructible (100 hp: a grenade at its foot takes it away — the obstacle blast law). ⚠ Design values, not sourced.
             tkbDb.Register(LadderTemplate());
+            // ⭐ CE-3613 / CE-3617 (underground stage D, §7.6a) — the lift car (1.5 m/s, called) and the tunnel train car (8 m/s, a shuttle: 12 s at each station)
+            tkbDb.Register(CarTemplate("Lift Car", TkbEntityTypes.LiftCar, "lift-cabin", new Fdp.Toolkit.Terrain.TrackDto { Kind = Fdp.Toolkit.Terrain.TrackKind.Vertical, SpeedMps = 1.5f, DoorSeconds = 2f }));
+            tkbDb.Register(CarTemplate("Train Car", TkbEntityTypes.TrainCar, "train-car", new Fdp.Toolkit.Terrain.TrackDto { Kind = Fdp.Toolkit.Terrain.TrackKind.Path, SpeedMps = 8f, DwellSeconds = 12f, DoorSeconds = 2f }));
             foreach (long heavy in new[] { TkbEntityTypes.Tank_M1Abrams, TkbEntityTypes.Tank_T72, TkbEntityTypes.IFV_Bradley })
                 if (tkbDb.TryGetByType(heavy, out var vehicle) && vehicle.GetDescriptor<Fdp.Toolkit.Tkb.Domain.WreckObstacleDto>() == null)
                     vehicle.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.WreckObstacleDto { ObstacleType = TkbEntityTypes.Obstacle_Wreck });
@@ -2620,6 +2623,24 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithDisType(TkbEntityTypes.Ship_Small, Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Ship_Small));
             // ⭐ CE-3624 (E6) — its DECKS: the weather deck, a cabin below, the companionway stair (assets/buildings/small-ship-decks.building.json)
             tkbDb.GetByType(TkbEntityTypes.Ship_Small)!.AddDescriptor(new Fdp.Toolkit.Terrain.DeckLayoutDto { Template = "small-ship-decks" });
+            // ⭐ CE-13111 (W&B §10.11; behaviors, a cross-lane edit) — its BOATS: the one carrier stock (NV-16, CE-13109) and the launch point (DroneHqs.LaunchPointOf) ahead of the
+            //   bow (hull 60 m ⇒ the bow 30 m ahead). ⚠ Design values: four RHIBs; ⏳ the launch point BESIDE the hull (B2) — later
+            tkbDb.GetByType(TkbEntityTypes.Ship_Small)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.DroneHqDto { LaunchForwardM = 45f });
+            tkbDb.GetByType(TkbEntityTypes.Ship_Small)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.DroneStockDto
+            {
+                Entries = new() { new() { Type = TkbEntityTypes.Boat_AssaultRhib, Count = 4 } },
+            });
+        }
+
+        /// <summary>⭐ <c>CE-3613</c> / <c>CE-3617</c> (§7.6a TR-1) — a car on a track: its cabin (a <see cref="Fdp.Toolkit.Terrain.DeckLayoutDto"/>), its track (<see cref="Fdp.Toolkit.Terrain.TrackDto"/>).
+        /// ⛔ No TkbMasterDto: never a sided unit in the picker's units.</summary>
+        private static TkbTemplate CarTemplate(string name, long type, string cabin, Fdp.Toolkit.Terrain.TrackDto track)
+        {
+            var t = new TkbTemplate(name, type);
+            t.DisType = Hrot.Core.Tkb.BuiltInDisTypes.Of(type);
+            t.AddDescriptor(new Fdp.Toolkit.Terrain.DeckLayoutDto { Template = cabin });
+            t.AddDescriptor(track);
+            return t;
         }
 
         private static TkbTemplate LadderTemplate()
@@ -2876,7 +2897,7 @@ namespace Hrot.Map.Definitions.Tkb
                     });
                     c.Weapons.Add(Dispenser(flares: 120, chaff: 240));   // ⭐ CE-2188 (BS-1 §5.4c) — the LAST mount
                 })
-                .WithBehavior(type)
+                .WithBehavior(type, Hrot.Map.Definitions.Behavior.BehaviorNames.PlaneSop)   // ⭐ CE-13142
                 // ⭐ Airborne insertion B-7…B-9 (§7d D-16) — an ejection seat: the pilot (206) leaves from the cockpit (4.5 m ahead of the CG,
                 //   1.2 m up — ⚠ estimated from the drawn airframe, the GAU-8 muzzle is at 7.5 m) and ejects on his own at 20 % health
                 //   (⚠ a chosen threshold, not a published figure; a behaviour may order it any time).

@@ -7,7 +7,7 @@
     "subsystemType": "Hrot.Scenario",
     "schemaVersion": "1.0",
     "terrainName": "airfield",
-    "description": "What: a headquarters with ONE strike plane, an A-10 parked at its home runway (CE-13143, S8). A mortar shells the HQ's platoon: the platoon asks for fire support and the HQ sends the A-10. Two minutes later a second mortar opens fire and the platoon asks again. Judge: the first request launches the A-10; it bombs the first mortar, comes home and parks; the second request is answered only after it has been parked for its turnaround (10 minutes: refuelled and rearmed) - never by turning a plane round that is landing, taxiing or empty."
+    "description": "What: a headquarters with ONE strike plane, an A-10 parked at its home runway (CE-13143, S8). The HQ's platoon is shelled and asks for fire support; the HQ sends the A-10. While it is away or being turned round the platoon asks again. Judge: the first request launches the A-10; it bombs, comes home and parks; the second request is answered only after it has been parked for its turnaround (10 minutes: refuelled and rearmed) - never by turning a plane round that is landing, taxiing or empty."
   },
   "entities": {
     "af000008-0000-4000-8000-0000000000a1": {
@@ -542,28 +542,6 @@
         "ForceId": "Hostile"
       }
     },
-    "af000008-0000-4000-8000-000000009850": {
-      "SimTransform": {
-        "Position": [
-          6440,
-          595,
-          100
-        ],
-        "Rotation": [
-          0,
-          0,
-          0,
-          1
-        ]
-      },
-      "TkbIdentity": {
-        "TkbType": 304
-      },
-      "EntityInfo": {
-        "Name": "Second Insurgent Mortar",
-        "ForceId": "Hostile"
-      }
-    },
     "af000008-0000-4000-8000-000000009751": {
       "SimTransform": {
         "Position": [
@@ -583,28 +561,6 @@
       },
       "EntityInfo": {
         "Name": "Mortar Tube 1",
-        "ForceId": "Hostile"
-      }
-    },
-    "af000008-0000-4000-8000-000000009851": {
-      "SimTransform": {
-        "Position": [
-          6435,
-          595,
-          100
-        ],
-        "Rotation": [
-          0,
-          0,
-          0,
-          1
-        ]
-      },
-      "TkbIdentity": {
-        "TkbType": 610
-      },
-      "EntityInfo": {
-        "Name": "Second Mortar Tube 1",
         "ForceId": "Hostile"
       }
     },
@@ -648,46 +604,6 @@
         "Origin": "Superior"
       }
     },
-    "af000008-0000-4000-8000-000000009853": {
-      "SimTransform": {
-        "Position": [
-          6433,
-          595,
-          100
-        ],
-        "Rotation": [
-          0,
-          0,
-          -0.70710678,
-          0.70710678
-        ]
-      },
-      "TkbIdentity": {
-        "TkbType": 2003
-      },
-      "EntityInfo": {
-        "Name": "Second Mortar Man 1",
-        "ForceId": "Hostile"
-      },
-      "Health": {
-        "Current": 100,
-        "Max": 100
-      },
-      "TargetMemory": {
-        "Entries": []
-      },
-      "UnitSubordinate": {
-        "CommanderGuid": "af000008-0000-4000-8000-000000009850",
-        "Designation": "SquadLeader"
-      },
-      "Behavior": {
-        "Name": "ManWeapon",
-        "Params": {
-          "weapon": "af000008-0000-4000-8000-000000009851"
-        },
-        "Origin": "Superior"
-      }
-    },
     "af000008-0000-4000-8000-000000009752": {
       "SimTransform": {
         "Position": [
@@ -707,28 +623,6 @@
       },
       "EntityInfo": {
         "Name": "Mortar Tube 2",
-        "ForceId": "Hostile"
-      }
-    },
-    "af000008-0000-4000-8000-000000009852": {
-      "SimTransform": {
-        "Position": [
-          6445,
-          595,
-          100
-        ],
-        "Rotation": [
-          0,
-          0,
-          0,
-          1
-        ]
-      },
-      "TkbIdentity": {
-        "TkbType": 610
-      },
-      "EntityInfo": {
-        "Name": "Second Mortar Tube 2",
         "ForceId": "Hostile"
       }
     },
@@ -772,46 +666,6 @@
         "Origin": "Superior"
       }
     },
-    "af000008-0000-4000-8000-000000009854": {
-      "SimTransform": {
-        "Position": [
-          6443,
-          595,
-          100
-        ],
-        "Rotation": [
-          0,
-          0,
-          -0.70710678,
-          0.70710678
-        ]
-      },
-      "TkbIdentity": {
-        "TkbType": 2003
-      },
-      "EntityInfo": {
-        "Name": "Second Mortar Man 2",
-        "ForceId": "Hostile"
-      },
-      "Health": {
-        "Current": 100,
-        "Max": 100
-      },
-      "TargetMemory": {
-        "Entries": []
-      },
-      "UnitSubordinate": {
-        "CommanderGuid": "af000008-0000-4000-8000-000000009850",
-        "Designation": "Wingman"
-      },
-      "Behavior": {
-        "Name": "ManWeapon",
-        "Params": {
-          "weapon": "af000008-0000-4000-8000-000000009852"
-        },
-        "Origin": "Superior"
-      }
-    },
     "af000008-0000-4000-8000-000000009757": {
       "SimTransform": {
         "Position": [
@@ -831,45 +685,6 @@
       },
       "EntityInfo": {
         "Name": "Mortar Ammo Bearer",
-        "ForceId": "Hostile"
-      },
-      "Health": {
-        "Current": 100,
-        "Max": 100
-      },
-      "TargetMemory": {
-        "Entries": []
-      },
-      "Behavior": {
-        "Name": "CombatPosture",
-        "Params": {},
-        "Origin": "Superior"
-      },
-      "Sop": {
-        "Name": "InertSop",
-        "Params": {},
-        "Origin": "Superior"
-      }
-    },
-    "af000008-0000-4000-8000-000000009857": {
-      "SimTransform": {
-        "Position": [
-          6439,
-          589,
-          100
-        ],
-        "Rotation": [
-          0,
-          0,
-          -0.70710678,
-          0.70710678
-        ]
-      },
-      "TkbIdentity": {
-        "TkbType": 2003
-      },
-      "EntityInfo": {
-        "Name": "Second Mortar Ammo Bearer",
         "ForceId": "Hostile"
       },
       "Health": {
@@ -930,76 +745,6 @@
         "Name": "InertSop",
         "Params": {},
         "Origin": "Superior"
-      }
-    },
-    "af000008-0000-4000-8000-000000009860": {
-      "SimTransform": {
-        "Position": [
-          5200,
-          1300,
-          100
-        ],
-        "Rotation": [
-          0,
-          0,
-          -0.461749,
-          0.887011
-        ]
-      },
-      "TkbIdentity": {
-        "TkbType": 2003
-      },
-      "EntityInfo": {
-        "Name": "Second Spotter",
-        "ForceId": "Neutral"
-      },
-      "Health": {
-        "Current": 100,
-        "Max": 100
-      },
-      "TargetMemory": {
-        "Entries": []
-      },
-      "Sop": {
-        "Name": "InertSop",
-        "Params": {},
-        "Origin": "Superior"
-      },
-      "MissionPlan": {
-        "PlanData": {
-          "activeTaskId": "00000000-0000-0000-0000-000000000000",
-          "tasks": [
-            {
-              "taskId": "af000008-0000-4000-8000-0000000086a1",
-              "executingEngine": "",
-              "behaviorName": "HoldStance",
-              "behaviorParams": {
-                "stance": "Prone"
-              },
-              "triggers": [
-                {
-                  "type": "TimerElapsed",
-                  "params": "120"
-                }
-              ]
-            },
-            {
-              "taskId": "af000008-0000-4000-8000-0000000086a2",
-              "executingEngine": "",
-              "behaviorName": "SpotForFire",
-              "behaviorParams": {
-                "Battery": "af000008-0000-4000-8000-000000009850",
-                "Rounds": 2
-              },
-              "triggers": [
-                {
-                  "type": "BehaviorFinished",
-                  "params": ""
-                }
-              ]
-            }
-          ]
-        }
       }
     }
   }

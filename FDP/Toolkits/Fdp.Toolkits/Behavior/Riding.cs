@@ -62,6 +62,15 @@ namespace Fdp.Toolkit.Behavior
         }
 
         /// <summary>
+        /// ⭐ CE-13148 — a FITTING of its vehicle: a gun on its mount (seated, and of no stated height). It is part of the vehicle to every man aboard, standing ones
+        /// included: 📌 the aft gun's unknown height hid the enemy boat from all three riflemen beside it.
+        /// </summary>
+        public static bool IsFitting(EntityRepository repo, Entity e)
+            => repo.IsComponentTypeRegistered<Components.IsEmbarkedTag>() && repo.HasComponent<Components.IsEmbarkedTag>(e)
+               && repo.IsComponentTypeRegistered<Fdp.Toolkit.Physics.Components.PhysicsCollider>() && repo.HasComponent<Fdp.Toolkit.Physics.Components.PhysicsCollider>(e)
+               && repo.GetComponentRO<Fdp.Toolkit.Physics.Components.PhysicsCollider>(e).Height <= 0f;
+
+        /// <summary>
         /// True when <paramref name="a"/> and <paramref name="b"/> ride together: one carries the other (any depth), or they sit in the SAME vehicle (seat-mates —
         /// the pickup's gunner and its M2, a door gunner and his helicopter's crew). ⛔ Two men standing in one frame do NOT.
         /// </summary>
@@ -69,6 +78,7 @@ namespace Fdp.Toolkit.Behavior
         {
             if (a.IsNull || b.IsNull || a == b) return false;
             if (CarriedBy(repo, a, b) || CarriedBy(repo, b, a)) return true;
+            if (IsFitting(repo, b) && CarriedBy(repo, a, CarrierOf(repo, b))) return true;
             if (!repo.IsComponentTypeRegistered<Components.IsEmbarkedTag>() || !repo.HasComponent<Components.IsEmbarkedTag>(a) || !repo.HasComponent<Components.IsEmbarkedTag>(b)) return false;
             var va = repo.GetComponentRO<Components.IsEmbarkedTag>(a).VehicleEntity;
             return !va.IsNull && va == repo.GetComponentRO<Components.IsEmbarkedTag>(b).VehicleEntity;

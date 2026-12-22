@@ -243,7 +243,9 @@ namespace Fdp.Toolkit.Motion
         {
             var at = f.Transform.Position;
             float flooding = Flood(ref f, in p, dt, out float settled);   // ⭐ CE-13096 (NV-10)
-            if (flooding > 0f) speed *= 1f - flooding;                       // waterlogged: slower, stopped when full
+            // waterlogged: its TOP speed falls, stopped when full. ⭐⭐ CE-16004 — a cap, never a factor on the speed: that is fed back every tick, so 1 % of water cost 85 % of the speed (📌 gb-duel: a
+            //   boat at half health lay all but still from its first second)
+            if (flooding > 0f) { float most = p.MaxSpeedMps * (1f - flooding); speed = Math.Clamp(speed, -most, most); }
             float c = MathF.Cos(yaw), s = MathF.Sin(yaw);
             float nx = at.X + c * speed * dt, ny = at.Y + s * speed * dt;
             bool clear = true;

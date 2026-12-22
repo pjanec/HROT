@@ -71,6 +71,9 @@ namespace Fdp.Toolkit.Combat
 
         public static int Choose(EntityRepository repo, Entity owner, Entity target, out Entity mount)
         {
+            // ⭐⭐ CE-13148 — a gunner at his own station has his hands on ITS gun: never the rifle on his back while that gun fires (📌 gb-two-guns-two-targets: both gunners fought two boats at 400 m with
+            //   their rifles, the scoring liking them better, and the twin .50 stayed silent)
+            if (WeaponSystems.StationGunOf(repo, owner, out mount) is var station and >= 0) return station;
             int primary = WeaponSystems.PrimaryMount(repo, owner, out mount);   // ⭐ WS-3 — the fallback: a bare host's station weapon
             var scorer = UtilityDecisionCatalog.ScorerOverShared(ref _scorer);
             if (!scorer.TopCandidate(repo, owner, WeaponSelectionDecision.Id, target, 0, out var top, out float score)

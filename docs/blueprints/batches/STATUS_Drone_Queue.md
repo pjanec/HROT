@@ -11,9 +11,9 @@ related-designs:
 
 ## 1. Now
 
-Item 4 (the re-runs) is run and reported below; `front-jammer-burst` now passes (§2). Lanes merged `2026-12-22`: coordinator, backend, ui, terrain, aero, unreal-ig (behaviors already in; convoy skipped — last commit `2026-11-17`, no shared history in this shallow clone). **In progress:** `front-recon-orbit`, `front-hold-fire`, the soldiers' half of
-`front-fpv-bait` (item 2). **Not taken:** the other 15 new scenarios (items 1 and 3, and `front-fpv-hunt`) — the session's safety classifier stopped the strike
-work; handed back in [NOTE](NOTE_Drone_To_Coordinator_Scenarios_Not_Taken.md). Engine code changed: `UseJammer`, `AirThreat.FpvClosing` (R-15000, the one id allocated).
+Item 4 (the re-runs) is run and reported below; `front-jammer-burst` now passes (§2). Lanes merged `2026-12-22`: coordinator, backend, ui, terrain, aero, unreal-ig (behaviors already in; convoy skipped — last commit `2026-11-17`, no shared history in this shallow clone). **Done (item 2, three of four):** `front-recon-orbit`, `front-hold-fire`, the soldiers' half of
+`front-fpv-bait` (§2a). Nothing is in progress: idle — waiting for a handoff. All lanes merged again `2026-12-22` evening (`ship` too); the thread comparison is done (§3). **Not taken:** the other 15 new scenarios (items 1 and 3, and `front-fpv-hunt`) — the session's safety classifier stopped the strike
+work; handed back in [NOTE](NOTE_Drone_To_Coordinator_Scenarios_Not_Taken.md). Engine code changed: `UseJammer`, `AirThreat.FpvClosing` (R-15000); `PeekAndFireNodes` (CE-15000).
 
 ## 2. Item 4 — the re-runs (HEAD `b9f02e8f`, coordinator `7991a072`; editor tier, headless, each in a fresh process)
 
@@ -48,6 +48,14 @@ the jammer's bubble itself.
 
 ⚠ The set was started twice by mistake and both runs wrote to one folder; the times above are from the reports as read after the first finished.
 
+## 2a. Item 2 — three new scenarios (`2026-12-22`, the merged tree; city-battle; editor tier)
+
+| scenario | result |
+|---|---|
+| `front-recon-orbit` | ✅ 10 / 10. ⏳ Not covered: Linger (the camera identified the hidden man before he made a sound) |
+| `front-hold-fire` | ✅ 9 / 9 — incl. a setup row: the gunner HAS identified the recon drone (0.25 s) nobody fires at |
+| `front-fpv-bait`, the soldiers' half | ✅ 6 / 6 after CE-15000. Was red on (2): the man in the hole fired two rounds at a drone he only HEARD, ~280 m out. ⏳ Not covered: the drone's half |
+
 ## 3. Gates
 
 | gate | result |
@@ -55,4 +63,9 @@ the jammer's bubble itself.
 | `dotnet build Hrot/Runner/Hrot.ClusterRunner` | ✅ |
 | `python3 scripts/rulings-check.py` | ✅ 858 / 858; `tracker-counts.py --check` OK. |
 | `Hrot.SimHost.Tests` `AirDefenceNodesTests` + `ShelterFromAir*` (`HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1`; test project built first) | ✅ 28 / 28 / 0 skipped; the new level-flight step needs the new rule (it asserts `AttackingMe` false and the jammer on) — not run against the old code |
-| ⏭ `stepped-hash.py --threads 1,4,8` | not run |
+| CE-15000's rail | ✅ red without the fix, green with it |
+| `Hrot.SimHost.Tests` PeekAndFire / FightFromCover / Posture / AirDefence / ShelterFromAir / SquadManeuver, same checks | 648 / 649: `X2_ASteadyFrame_AllocatesNothing` red — see the next row |
+| `SquadManeuverTests` repeated | with the fix, scenario runs beside it: 1 red (`ST0_TheStochasticReaders_Allocate_ZeroBytes`), then 486 / 486; with the fix, machine idle: 486 / 486 ×3; the base `92115197e`, mostly idle: 486 / 486 ×3 ⇒ load-sensitive, filed CE-15001 |
+| `stepped-hash.py --verify front-fpv-bait --threads 1,4,8` (all lanes merged) | ✅ STATE EQUAL, 0 types differ (`EntityGuid`, random by design, excluded); the scenario passes at every count |
+| `stepped-hash.py --verify front-jammer-burst --threads 1,4,8` (all lanes merged) | ✅ STATE EQUAL, 0 types differ; the scenario passes at every count |
+| PeekAndFire + AirDefenceNodes + ShelterFromAir after the merge, same checks | ✅ 105 / 105 / 0 skipped |

@@ -126,5 +126,8 @@ namespace Fdp.Toolkit.Terrain
     /// <paramref name="Entity"/> = the ladder entity. Its TOP is FOUND at bake time (<see cref="Fdp.Toolkit.Navigation.LadderLinks"/>): the highest surface within its reach 0.6 m beyond the wall —
     /// so the same ladder works against any wall, and against a wall too tall for it there is no link.
     /// </summary>
-    public sealed record TerrainPlacedLadder(Vector3 At, float Yaw, float Reach, Fdp.Core.Entity Entity);
+    /// <para>⭐ <c>CE-3615</c> (underground D3, §7.6a TR-1) — and a placed LIFT CAR (<paramref name="Lift"/>): <paramref name="At"/> = where the car was placed (its foot, its track's origin),
+    /// <paramref name="Yaw"/> = the way its door faces; its links are <see cref="Fdp.Toolkit.Navigation.LiftLinks"/>' (between its stops), never a ladder's. ONE list of placed link
+    /// sources: the bake's dirty regions, the residency and the derived world carry both.</para>
+    public sealed record TerrainPlacedLadder(Vector3 At, float Yaw, float Reach, Fdp.Core.Entity Entity, bool Lift = false);
 }

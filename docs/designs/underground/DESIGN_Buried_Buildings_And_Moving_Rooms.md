@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-22
-build-state: C5 slice 1 BUILT (2026-12-22, CE-3609 — a frame's doors, §7.5a AS BUILT) · STAGE A BUILT (backend, 2026-12-19, CE-3593…3600; §4.1 AS BUILT) · STAGE B BUILT (2026-12-20; B1 §3.1, B2 §6.1, B3 §6.2 AS BUILT; §8.1 the record for clients BUILT) · STAGE C BUILDING (C1 §7.1a, C2 §7.1b, C3 §7.2b, C4 §7.3a AS BUILT) · stages D–E DESIGN
-current-answer: §0 (decisions) · §3 + §3.1 (the model, the tunnel as built) · §4 (the ground rule) · §6.1 (the side dugout as built — §6's heights are SUPERSEDED) · §7 (moving buildings and their riders) · §2a (the open points, measured) · §9 → the PLAN (stages, tasks, scenarios)
+build-state: STAGE D BUILT (terrain 2026-12-22, CE-3613…3618 — §7.6b AS BUILT; CE-3610 C6 open) · C5 slice 1 BUILT (2026-12-22, CE-3609 — a frame's doors, §7.5a AS BUILT) · STAGE A BUILT (backend, 2026-12-19, CE-3593…3600; §4.1 AS BUILT) · STAGE B BUILT (2026-12-20; B1 §3.1, B2 §6.1, B3 §6.2 AS BUILT; §8.1 the record for clients BUILT) · STAGE C BUILDING (C1 §7.1a, C2 §7.1b, C3 §7.2b, C4 §7.3a AS BUILT) · stages D–E DESIGN
+current-answer: ⭐ §7.6a stage D + §7.6b AS BUILT (terrain, the lifts and the train) · §0 (decisions) · §3 + §3.1 (the model, the tunnel as built) · §4 (the ground rule) · §6.1 (the side dugout as built — §6's heights are SUPERSEDED) · §7 (moving buildings and their riders) · §2a (the open points, measured) · §9 → the PLAN (stages, tasks, scenarios)
 stale-below: nothing yet
 known-conflict: ../../blueprints/batches/NOTE_Coordinator_To_Backend_Side_Dugout_Earth_Lid.md — leans to an EARTH LID (a slab over a carve) and asked that terrain holes wait for the user; the user decided for the ground exception (§0, R-3131), so the lid is rejected (§2)
 related-designs:
@@ -805,6 +805,102 @@ sequenceDiagram
 | lift links | off-mesh links between every pair of stops, new flag `Lift`, opened for men and for vehicles that fit (the `Jump` / `Climb` precedent, `NavDoorways.cs:620`) |
 | the ride step | on `OffMeshTraversalStartedEvent` for a `Lift` link: call the car, wait for the doors, walk in, wait for the stop, walk out. Behaviour code ⇒ behaviours lane (or a generic crossing step they review) |
 
+### 7.6a Stage D — the track, the lift links and the ride *(terrain, `2026-12-22`; CE-3613…CE-3618; READY-TO-BUILD)*
+
+🔒 Dispatched by the coordinator ([HANDOFF_Coordinator_To_Terrain_Lifts](../../blueprints/batches/HANDOFF_Coordinator_To_Terrain_Lifts.md)).
+INVENTORY (`2026-12-22`): `search_graph Class .*(Track|Lift|Elevator|Train).*` → 60 results, ⛔ no track, lift or train mover (sensor tracks,
+director tracks); grep `TrackMotion` → none. Reused: `TraversalKind.Lift` = 7 (reserved by CE-13062), `LinkTraversal.Phase`, `LinkTraversals.Advance`,
+the placed ladder's shape (`TerrainPlacedLadder` → `LadderLinks.TryPlaced`, its top FOUND at bake), `FramedBuilding` + `DeckLayoutDto`, `FrameDoors`,
+`DoorCommandEvent`, `CarrySystem`, `Aboard`, the `near … in` / `aboard` / `throughwall` cues (the ship lane's, CE-13146).
+
+```mermaid
+classDiagram
+  class Track { <<NEW component, unmanaged, authored>> Kind: Vertical | Path · Speed · PassMask }
+  class TrackState { <<NEW component, unmanaged, recorded, NoScenario>> S · Phase · At · Target · PhaseTime · Calls (8 × 4 bits) · CallCount }
+  class TrackStops { <<NEW, static>> Of(world, track, origin, heading, route) : the stops (world points) — the ONE function }
+  class TrackCallEvent { <<NEW event>> Car · Stop }
+  class TrackMotionSystem { <<NEW system, PostSimulation, before CarrySystem>> serves calls · doors · moves the car }
+  class LiftLinks { <<NEW, bake>> a Lift link between every pair of a vertical car's landings · flag Lift }
+  class EditablePolyline { <<existing>> a path track's route (stations = its points) }
+  class FramedBuilding { <<existing>> the car's cabin template (the type's DeckLayout) }
+  class DoorCommandEvent { <<existing>> the car's frame door, the landing doors }
+  class LinkTraversal { <<existing>> Kind Lift · Phase wait / enter / ride / exit }
+  class CarKinematicsSystem { <<existing>> the walker's step: the Lift phases (StepLift) }
+  class CarrySystem { <<existing>> carries the riders (Aboard) after the car moved }
+  Track "1" -- "1" TrackState
+  TrackMotionSystem ..> TrackStops
+  LiftLinks ..> TrackStops
+  CarKinematicsSystem ..> TrackStops
+  TrackMotionSystem ..> TrackCallEvent : consumes
+  CarKinematicsSystem ..> TrackCallEvent : publishes (a command)
+  TrackMotionSystem ..> DoorCommandEvent : publishes
+  CarKinematicsSystem --> LinkTraversal
+  TrackMotionSystem --> FramedBuilding : moves its entity
+  CarrySystem ..> TrackMotionSystem : after
+```
+*What the picture shows that prose hid: there is ONE function for where a car stops (`TrackStops.Of`), read by the mover, the bake and the rider —
+none of them can disagree; the rider never writes the car (it CALLS it, an event), and the car never writes a door (a door command).*
+
+```mermaid
+sequenceDiagram
+  participant M as man (walker's step, StepLift)
+  participant E as TrackCallEvent
+  participant T as TrackMotionSystem (car's owner)
+  participant D as DoorCommandEvent
+  participant C as CarrySystem
+  M->>M: his path's Lift mark in reach: LinkTraversal{Lift, Phase Wait, From landing i, To landing j}
+  M->>E: call stop i
+  E->>T: queued (served in order)
+  T->>T: move to stop i (closed doors), arrive (±1 cm)
+  T->>D: open car door + landing door i
+  M->>M: Phase Enter: doors open and car at i ⇒ walk to the cabin centre, Aboard added WITH its value
+  M->>E: call stop j
+  T->>T: doorways clear ⇒ close doors (both shut) ⇒ move to j
+  C->>M: carried (Aboard) each tick
+  T->>D: open at j
+  M->>M: Phase Exit: walk to landing j, Aboard removed, the traversal ends, his move resumes
+```
+*What it shows: a ride is the ladder's single entry, with phases that WAIT on the car — the AI's brain changes nothing (one path, one Lift mark).*
+
+```mermaid
+graph TD
+  SP[SimHostCoreLogicPack - the muscle tier] --> TM[TrackMotionSystem - PostSimulation, UpdateBefore CarrySystem]
+  SP --> GK[GroundKinematicsModule: CarKinematicsSystem - StepLift]
+  CIC[CoreInfrastructureCapabilities.Interactions - every host] --> CS[CarrySystem]
+  TM --> CS
+  NAV[navmesh bake: StaticObstacleBake collects placed cars] --> LL[LiftLinks]
+  LL --> P[DotRecastNavmeshProvider: Lift mark on the waypoint]
+```
+*What it shows: the mover sits beside the other movers (the muscle owns a car's position as it owns a vehicle's), so on a node that does not own it
+nothing moves it twice; the links are made where the ladders' are.*
+
+| # | decision | ⭐ lean (taken by the receiving lane; the user may overturn) | rejected (one line each) |
+|---|---|---|---|
+| **TR-1** | what a lift car IS | a PLACED entity of a car type (TKB, its `DeckLayout` the cabin template), with `Track` — the placed ladder's shape | a template `lifts:` row spawning an entity (a building spawning entities: no precedent, two owners of one car) |
+| **TR-2** | where a vertical car stops | FOUND, like a placed ladder's top: every floor surface at its LANDING point (1.2 m out through its door, +X of the car) from its foot up to `MaxRiseM` — `TrackStops.Of` | authored heights (two sources that can disagree with the building) |
+| **TR-3** | a path track (a train) | its route is its `EditablePolyline` (the features' polyline, local to the car), every point a station unless `PassMask` says passed | a new route component (a second polyline) |
+| **TR-4** | calls | `TrackCallEvent` (any node, a command); the car's owner serves them FIFO, a stop already queued is not queued twice | writing the car's state (another entity — the parallel rule) |
+| **TR-5** | doors | the car's frame door 0 and the landing door nearest the landing (a terrain door within 1.5 m) by `DoorCommandEvent`; a door closes only when its doorway is clear of bodies; the car moves only with both shut and its swept box clear | doors driven by their own timers (no interlock) |
+| **TR-6** | the ride | `LinkTraversal` Kind `Lift`, phases Wait → Enter → Ride → Exit in the walker's step (`StepLift`); Enter adds `Aboard` with its value; Ride lets the carry move him (the step writes nothing); Exit removes `Aboard` | a separate lift-ride system (two writers of one body) |
+| **TR-7** | who may take a Lift link | every man (as a ladder: `LadderModifier`'s owners) and a vehicle that fits the cabin (⏳ later — no vehicle lift in stage D's scenarios) | closed by default (an order would have to open it) |
+
+⚠ **What stage D does not do:** a car stopping between floors on a fault, a car carrying a vehicle (TR-7 later), a cable cut (a destroyed car = §7.7's
+destroyed frame, CE-3610).
+
+#### 7.6b AS BUILT — stage D *(terrain, `2026-12-22`; CE-3613…CE-3618 — the diagrams in §7.6a hold; what the build changed or added)*
+
+| piece | as built |
+|---|---|
+| the types | TKB `Lift Car` 8880 (cabin `lift-cabin`, Vertical, 1.5 m/s) · `Train Car` 8881 (`train-car`, Path, 8 m/s, a shuttle: Dwell 12 s); a `TrackDto` type is MUSCLE-owned (`HrotOwnershipGroups.HasKinematics`) |
+| the components | `Track` 15 (from the type) · `TrackState` 16 (NoScenario; added WITH its value at first sight: Origin, Yaw, S, At, Target, Phase, PhaseTime, Calls FIFO, **V** — its speed) · `TrackCoupling` 17 (authored: Leader, Behind) · `TrackCallEvent` 5120 |
+| the mover | `TrackMotionSystem` — `SimHostCoreLogicPack` PostSimulation; `CarrySystem` `[UpdateAfter]` it. ⭐ **Every departure goes through Closing** (📐 the first cut went Idle → Moving without reading the doors). It starts and brakes at 1 m/s² (📐 a train went 0 → 8 m/s in a tick; its speed is `TrackState.V` — a car type has no `SimVelocity`). The doorway hold is a **lift's** (a train's side openings are gaps). A landing door the car is not at is LOCKED |
+| the links | a lift car is a placed link source in the ONE list the ladders use (`TerrainPlacedLadder.Lift`), collected by `StaticObstacleBake` at its ORIGIN and mixed into the bake signature; ⭐ the creation pack holds it Constructing until this node's bake has its links (as a static obstacle — 📐 without it the man planned before the lift existed). `LiftLinks` → `NavPolyFlags.Lift` 16, opened by the ladder permission; the link-filter table grew 16 → 32 |
+| the ride | `LiftRide` + `CarKinematicsSystem.StepLift` (Wait 10 · Enter 11 · Ride 12 · Exit 13 in `LinkTraversal.Phase`); the car table built in the walker's serial pre-pass; `Track` / `TrackState` declared stable reads. ⭐ A lift mark is in reach only at the man's level, and ⭐ **`RoadGraphRouter.Append` merges two points only at one height** (📐 the top landing replaced the foot and the mark moved 6 m up — the man never rode) |
+| the train | coupled floors MEET on 0.3 m gangway plates (the template), so a man walking between cars passes his `Aboard` from one to the other by the walker's own floor rule — no new code |
+| scenarios | `mb-lift-ride` ✅ · `mb-lift-safety` ✅ (the Stander steps in once the Rider is inside — standing in the only way in, he was pushed aside) · `mb-train` ✅ (stations are open pits with platforms; the men leave by a side DOOR first — ⚠ CE-5074) |
+| a destroyed car | ⭐ **R-5070** — held where it is as a standable wreck; a train with one destroyed car stops whole (rails `TrackMotionTests.CE5075_*`) |
+| ⏳ not built | ⚠ **CE-5074** — a move from inside a frame straight to a world goal plans on the ground's mesh, which does not know the frame: it walks into the frame's walls (leaving by a door is E4's sibling, CE-3622). ⚠ **CE-3610** (C6) — depenetration and items aboard open; the destroyed frame decided (R-5070, CE-5075 built) |
+
 ### 7.7 Across nodes, save, and a destroyed frame (R10)
 
 | | rule |
@@ -814,7 +910,7 @@ sequenceDiagram
 | ⭐ the wire (CE-3611, as built) | `dtAboard` 275 (`EntityAboard`: Active, FrameId = the frame's network id, Local, LocalYaw), the Muscle group → every node; sent on boarding, on a move in the frame beyond 5 cm / 2°, and on leaving (Active 0) — never while he stands still. Ingress sets / removes it; ⛔ a receiver does not carry him (`CarrySystem` carries only a body whose position it owns). Rails `EntityAboardTranslatorTests` (red-proved: no frame id; an exact compare; no leave). ⏳ ① end to end (a split cluster, 60 s) not run — the wire half is proven, the positions travel as before |
 | the replica's display | a receiver that holds the frame's replica and `Aboard` draws the rider at its frame replica × `Local` (presentation only), so the rider does not drift from the frame by two separate smoothings |
 | save / load | ⛔ SUPERSEDED by the build (CE-3611): ~~`Aboard` saved with its frame as a link (the `IsEmbarkedTag` translator's shape)~~ ⇒ ⭐ `Aboard` is NOT saved (`DataPolicy.NoScenario`): it is DERIVED — the walk sets it from the floor under him on every step (`CarKinematicsSystem.MarkAboard`), and its link is a NETWORK id that a load reallocates (a saved link could name another entity). A loaded man standing on a deck is aboard again on his first step, a stale link corrected (rail `CarrySystemTests.CE3611_*`). Recorded as before |
-| a frame destroyed or collapsing | seated riders: as today (they die with the vehicle). `Aboard` riders: removed; they fall to the surface below (`DescentModels.SurfaceBelow`) and the fall rules apply. Items and bodies the same |
+| a frame destroyed or collapsing | ⭐ **R-5070 (user `2026-12-22`): A DESTROYED frame is a WRECK that stays standable** — its mover stops it where it is (`TrackMotionSystem`: a destroyed car, or a train with one, held; doors jammed; calls dropped — CE-5075), its floor still carries, the men in it stand in it and leave by an open door or a breach; seated riders as today (killed, their bodies stay aboard the wreck). Falling is only for what really falls (an aircraft shot down, by its own motion) or COLLAPSES (a separate state, as bridges and houses — ⏳ no moving building collapses yet). ⛔ SUPERSEDED: ~~`Aboard` riders: removed; they fall to the surface below~~ — it made every wreck a thing men fall and walk through |
 | proof | a split cluster: a rider owned on one node, the frame on another — he stays inside the cabin on both (item 5) |
 
 ### 7.8 The frame's own look — the hull from outside, the rooms from inside *(user, `2026-12-19`)*

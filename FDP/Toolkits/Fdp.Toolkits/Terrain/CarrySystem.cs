@@ -31,7 +31,8 @@ namespace Fdp.Toolkit.Terrain
     [UpdateAfter(typeof(global::Fdp.Toolkit.CarKinem.Systems.LinearKinematicsSystem))]
     [UpdateAfter(typeof(Fdp.Toolkit.Motion.AirMotionSystem))]
     [UpdateAfter(typeof(Fdp.Toolkit.Motion.DescentLandingSystem))]
-    [UpdateAfter(typeof(Fdp.Toolkit.Motion.NavalMotionSystem))]   // ⭐ CE-3745 (Vehicles_With_Decks H-9) — a rider on a BOAT is placed from its pose THIS tick (was one tick late: 8 cm at 5 m/s)
+    [UpdateAfter(typeof(Fdp.Toolkit.Motion.NavalMotionSystem))]
+    [UpdateAfter(typeof(TrackMotionSystem))]   // ⭐ CE-3613 (§7.6a) — a rider in a LIFT or a TRAIN car is placed from its pose THIS tick   // ⭐ CE-3745 (Vehicles_With_Decks H-9) — a rider on a BOAT is placed from its pose THIS tick (was one tick late: 8 cm at 5 m/s)
     public sealed class CarrySystem : IEcsModuleSystem
     {
         /// <summary>The deepest frame chain carried (§7.9: a deeper one is refused at boarding — E5).</summary>
@@ -115,6 +116,11 @@ namespace Fdp.Toolkit.Terrain
             if (person && Fdp.Toolkit.Behavior.Systems.EmbarkedStateSystem.LoadGoesDown(repo, vehicle)) return;
             ref readonly var v = ref repo.GetComponentRO<SimTransform>(vehicle);
             Fdp.Toolkit.Behavior.Systems.EmbarkedStateSystem.SeatPose(repo, vehicle, in tag, in v, person, out var pos, out var rot);
+            // ⭐⭐ CE-16005 (CE-3762 for a man in a SEAT) — his seat is under water: he leaves it, and swims (📌 gb-duel: the gunners of a sunk boat fought on from 15 m down)
+            if (_water is { Any: true } sea && Fdp.Toolkit.Behavior.Embarkation.IsBoat(repo, vehicle) && repo.HasComponent<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(p)
+                && sea.Contains(new Vector2(pos.X, pos.Y)) && pos.Z < sea.LevelAt(_world!, new Vector2(pos.X, pos.Y)) - SeatUnderM
+                && repo.Bus.IsRegistered<Fdp.Toolkit.Behavior.Events.DisembarkEntityCommand>())
+                repo.Bus.Publish(new Fdp.Toolkit.Behavior.Events.DisembarkEntityCommand { Passenger = p, Vehicle = vehicle });
             // ⭐ CE-3737 (§9d BW-1) — a man boarding from the water climbs OVER THE SIDE first: the MUSCLE sees it (this node owns his position — checked above — and reads the
             //   water, R-2037: never the boarding node): just seated in a boat, still in the water, away from his seat ⇒ the OverSide crossing from there to the seat begins
             if (_crossings && !repo.HasComponent<Fdp.Toolkit.Navigation.LinkTraversal>(p) && _water is { Any: true } water
@@ -151,6 +157,9 @@ namespace Fdp.Toolkit.Terrain
 
         /// <summary>⭐ CE-3737 — a man just seated in a boat who is in the water farther than this (m) from his seat climbs over the side to it.</summary>
         public const float BoardFromWaterM = 1.0f;
+
+        /// <summary>⭐ CE-16005 — a man whose seat is this far (m) under the surface leaves it.</summary>
+        public const float SeatUnderM = 0.3f;
 
         /// <summary>Writes a carried body's pose only when it differs (CE-1480 G4: a paused world re-stamps nothing) and gives it its carrier's velocity (dead reckoning elsewhere).</summary>
         private void Write(EntityRepository repo, Entity e, Vector3 pos, Quaternion rot, Entity carrier)

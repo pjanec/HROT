@@ -5189,7 +5189,7 @@ namespace Hrot.SimHost.Tests
 
         /// <summary>⭐⭐ <c>CE-2312</c> (HQ-6, HQ-7) — a FireSupport request at a mortar: the free attack helicopter is sent to SEARCH the point
         /// and the request is answered; a second one while the helicopter is busy goes to the BATTERY (fire for effect on the point); a third
-        /// with both busy waits in the picture. ✅ Red-proofs: the busy test dropped ⇒ the helicopter twice · the battery fall-back dropped ⇒
+        /// with them and the strike plane busy (CE-13143) waits in the picture. ✅ Red-proofs: the busy test dropped ⇒ the helicopter twice · the battery fall-back dropped ⇒
         /// the second waits · the answer dropped ⇒ the request stays.</summary>
         [Fact]
         public void CE2312_FireSupport_GoesToTheFreeHelicopter_ThenTheBattery_ThenWaits()
@@ -5214,6 +5214,7 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(1, p.OrdersTo(battery, StrikeIntent));
             Assert.True(Vector3.Distance(StrikePointOf(p, battery), mortar + new Vector3(300f, 0f, 0f)) < 1f);
             Running(p, battery, BehaviorNames.ArtilleryUnitStrike);
+            Running(p, p.S.Members[4], BehaviorNames.AirPlatformStrike);                // ⭐ CE-13143 — the strike plane answers too now: busy as well
 
             p.S.Pause(3.0);
             Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.FireSupport, mortar);
@@ -5339,6 +5340,46 @@ namespace Hrot.SimHost.Tests
             p.S.Pause(Hrot.AI.Behaviors.Brains.SupportCommandBehavior.DefaultAirDefenceFreshSeconds + 1.0);
             p.Ticks(4);
             Assert.Equal(1, p.OrdersTo(heli, BehaviorNames.AirArmedSearch));
+            Assert.Empty(Requests(PictureOf(p, p.S.Commander)));
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13143</c> (Airfields §12b R-4, S8) — a FireSupport with the helicopter and the battery busy ⇒ the strike plane bombs the point; while the plane goes home or is turned round, while it taxies, or with nothing left to drop the
+        /// next request WAITS, and it is answered once the plane is ready. The helicopter still comes first. 🔴 Red-proof: <c>PlaneReady ⇒ true</c> ⇒ it is ordered off its turnaround ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13143_AStrikePlane_AnswersWhenNothingNearerIsFree_AndNeverFromItsTurnaround()
+        {
+            var p = Headquarters();
+            var repo = p.S.Repo;
+            Entity heli = p.S.Members[1], battery = p.S.Members[2], plane = p.S.Members[4];
+            Running(p, heli, BehaviorNames.AirArmedSearch); Running(p, battery, BehaviorNames.AirPlatformStrike);
+            var first = new Vector3(0f, 1200f, 0f); var second = new Vector3(900f, 1500f, 0f);
+            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.FireSupport, first);
+            p.Ticks(4);
+            Assert.Equal(1, p.OrdersTo(plane, StrikeIntent));
+            Assert.True(Vector3.Distance(StrikePointOf(p, plane), first) < 1f);
+            Assert.Equal(0, p.OrdersTo(battery, StrikeIntent));
+
+            Running(p, plane, BehaviorNames.ReturnToBase);
+            repo.GetComponentRW<BehaviorState>(plane).Origin = BehaviorOrigin.Sop;      // its own standing orders sent it home: nobody's order keeps it busy
+            p.S.Pause(5.0);
+            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.FireSupport, second);
+            p.Ticks(4);
+            Assert.Equal(1, p.OrdersTo(plane, StrikeIntent));
+            Assert.Single(Requests(PictureOf(p, p.S.Commander)));                       // it waits
+
+            repo.GetComponentRW<BehaviorState>(plane).ActiveBehaviorHash = BehaviorIds.None;
+            if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.NavigationStatus>()) repo.RegisterComponent<Fdp.Toolkit.Navigation.NavigationStatus>();
+            if (!repo.HasComponent<Fdp.Toolkit.Navigation.NavigationStatus>(plane)) repo.AddComponent(plane, new Fdp.Toolkit.Navigation.NavigationStatus());
+            repo.GetComponentRW<Fdp.Toolkit.Navigation.NavigationStatus>(plane).Phase = Fdp.Toolkit.Navigation.NavigationPhase.Taxiing;
+            p.Ticks(4);
+            Assert.Equal(1, p.OrdersTo(plane, StrikeIntent));
+
+            repo.GetComponentRW<Fdp.Toolkit.Navigation.NavigationStatus>(plane).Phase = Fdp.Toolkit.Navigation.NavigationPhase.Landed;
+            p.Ticks(4);
+            Assert.Equal(2, p.OrdersTo(plane, StrikeIntent));
+            Assert.True(Vector3.Distance(StrikePointOf(p, plane), second) < 1f);
             Assert.Empty(Requests(PictureOf(p, p.S.Commander)));
         }
 

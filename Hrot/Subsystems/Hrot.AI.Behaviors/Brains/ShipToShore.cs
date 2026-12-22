@@ -1,0 +1,414 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Numerics;
+using System.Runtime.InteropServices;
+using System.Text.Json;
+using Fbt;
+using Fbt.Compiler;
+using Fbt.Kernel;
+using Fdp.Core;
+using Fdp.Core.CommandHierarchy;
+using Fdp.ModuleHost.Abstractions;
+using Fdp.Toolkit.Behavior;
+using Fdp.Toolkit.Behavior.Components;
+using Fdp.Toolkit.Motion;
+using Fdp.Toolkit.Navigation;
+using Fdp.Toolkit.NetworkSpawning.Events;
+using Fdp.Toolkit.Replication;
+using Fdp.Toolkit.Replication.Components;
+using Fdp.Toolkit.Squad.Command;
+using Fdp.Toolkit.Squad.Components;
+using Hrot.Map.Definitions.Behavior;
+
+namespace Hrot.AI.Behaviors.Brains
+{
+    /// <summary>
+    /// ⭐⭐ <c>CE-13111</c> (📄 docs/designs/naval/DESIGN_Water_And_Boats.md §10.11; D-1 / D-2 approved by the user <c>2026-12-22</c>) — SHIP TO SHORE: a ship answers a
+    /// <see cref="RequestKind.Lift"/> from a unit subordinated to it (D-1: the landing force's top unit, under its ship by the ORBAT) by launching a WAVE — one boat per
+    /// stowed squad of the requester, the squad's men created IN it, named as the squad's own (D-2), the squad's <see cref="StowedAboard"/> removed (A6) — through the
+    /// drone HQ's ONE launch path (<see cref="DroneStrikeGroups.Launch"/>: the carrier stock, the group unit, the play). The wave's group runs <see cref="BoatWaveBehavior"/>.
+    /// </summary>
+    public static class ShipToShore
+    {
+        /// <summary>The most boats one wave launches (one per squad; the requester's first squads first).</summary>
+        public const int MaxWaveBoats = 8;
+
+        /// <summary>A boat back within this far (m, flat) of its ship's launch point, empty, is taken back into the stock (NV-18).</summary>
+        public const float RecoverMetres = 60f;
+
+        /// <summary>The wave's name: "&lt;ship&gt; W&lt;n&gt;". ⚠ n is the ship's launch count + 1 — unique and the same on every node, not consecutive per wave.</summary>
+        public static string WaveName(string ship, int n)
+        {
+            string h = ship ?? "";
+            if (h.Length > 36) h = h.Substring(0, 36);
+            return h + " W" + n.ToString(CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>A boat's name: "&lt;wave&gt; &lt;type label&gt; &lt;k&gt;" (NV-20, C — e.g. <i>Raider Ship W1 RHIB 2</i>).</summary>
+        public static string BoatName(string wave, long type, int k) => wave + " " + LabelOf(type) + " " + k.ToString(CultureInfo.InvariantCulture);
+
+        /// <summary>The short name of a boat type in a wave's names.</summary>
+        public static string LabelOf(long type) => type switch
+        {
+            Hrot.Map.Common.TkbEntityTypes.Boat_AssaultRhib => "RHIB",
+            _ => "Boat" + type.ToString(CultureInfo.InvariantCulture),
+        };
+
+        /// <summary>Is <paramref name="name"/> a wave group's ("… W" and digits)?</summary>
+        public static bool IsWaveName(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return false;
+            int w = name.LastIndexOf(" W", StringComparison.Ordinal);
+            if (w < 0 || w + 2 >= name.Length) return false;
+            for (int i = w + 2; i < name.Length; i++) if (!char.IsDigit(name[i])) return false;
+            return true;
+        }
+
+        /// <summary>Is <paramref name="squad"/> stowed aboard <paramref name="ship"/>?</summary>
+        public static bool StowedOn(EntityRepository world, Entity squad, Entity ship)
+            => world.IsComponentTypeRegistered<StowedAboard>() && world.HasComponent<StowedAboard>(squad)
+               && world.GetComponentRO<StowedAboard>(squad).Ship.Ref.Resolve(world) == ship;
+
+        /// <summary>
+        /// The ship's answer to a Lift from <paramref name="requester"/> to <paramref name="lane"/>: a boat per stowed squad of the requester (as the stock allows). True when a
+        /// wave was launched; false, with nothing changed, when this node cannot create, the ship cannot launch, nothing of the requester's is stowed aboard, or no boat is left.
+        /// </summary>
+        public static bool Answer(EntityRepository world, Entity ship, Entity requester, Vector3 lane)
+        {
+            if (!world.Bus.IsRegisteredManaged<EntityCreationRequest>() || !world.HasComponent<UnitRoster>(requester)) return false;
+            if (!DroneStocks.TryRead(world, ship, out var stock) || !world.HasComponent<SimTransform>(ship) || !world.HasComponent<EntityInfo>(ship)) return false;
+            Fdp.Toolkit.Tkb.Domain.DroneHqDto? hqType = null;
+            if (Fdp.Toolkit.Combat.CombatTkb.TryGetTemplate(world, ship, out var template)) hqType = template.GetDescriptor<Fdp.Toolkit.Tkb.Domain.DroneHqDto>();
+            if (!DroneHqs.CanLaunch(world, ship, OneManCommand.Now(world), hqType)) return false;
+            int shipNid = Fdp.Toolkit.Replication.Services.NetworkIdResolver.RuntimeNetworkIdOf(world, ship);
+            if (shipNid == 0 || !world.HasSingletonManaged<Fdp.Interfaces.ITkbDatabase>()) return false;
+            var db = world.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>();
+            if (db == null) return false;
+
+            string wave = WaveName((string)world.GetComponentRO<EntityInfo>(ship).Name, stock.Launched + 1);
+            var names = new List<string>();
+            var types = new List<long>();
+            var loads = new List<object?>();
+            ref readonly var roster = ref world.GetComponentRO<UnitRoster>(requester);
+            for (int i = 0; i < roster.Count && names.Count < MaxWaveBoats; i++)
+            {
+                var squad = roster.SubordinateEntities[i];
+                if (squad.IsNull || !world.IsAlive(squad) || !StowedOn(world, squad, ship) || !world.HasComponent<TkbIdentity>(squad)) continue;
+                long boat = FirstBoat(in stock);
+                if (boat == 0) break;   // short stock: the rest stay stowed and the request is asked again (A5)
+                int squadNid = Fdp.Toolkit.Replication.Services.NetworkIdResolver.RuntimeNetworkIdOf(world, squad);
+                if (squadNid == 0) continue;
+                if (!db.TryGetByType((long)world.GetComponentRO<TkbIdentity>(squad).TkbType, out var squadType)
+                    || squadType?.GetDescriptor<Hrot.Map.Definitions.Tkb.TkbCompositionDef>() is not { } comp) continue;
+                var members = Hrot.Map.Definitions.Tkb.CompositeMembers.Of(comp, (string)world.GetComponentRO<EntityInfo>(squad).Name);
+                var men = new long[members.Count];
+                var manNames = new string[members.Count];
+                for (int m = 0; m < members.Count; m++) { men[m] = members[m].TkbType; manNames[m] = members[m].Name; }
+                DroneStocks.TryTake(ref stock, boat, 1);
+                names.Add(BoatName(wave, boat, names.Count + 1));
+                types.Add(boat);
+                loads.Add(new Hrot.Common.EntityCreation.CarriedLoad(men, squadNid, manNames));
+                world.RemoveComponent<StowedAboard>(squad);   // ⭐ A6 — the men are asked for: a save from now on holds them, never the squad stowed twice
+            }
+            if (names.Count == 0) return false;
+            var home = DroneHqs.LaunchPointOf(world, ship, hqType?.LaunchForwardM ?? 6f);
+            string json = JsonSerializer.Serialize(new BoatWaveParamsJsonDto { Lane = lane, Home = home }, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed);
+            DroneStrikeGroups.Launch(world, ship, shipNid, hqType, ref stock, wave, names.ToArray(), types.ToArray(), loads.ToArray(), BehaviorNames.BoatWave, json);
+            return true;
+        }
+
+        /// <summary>The first type the stock still holds (a ship's stock holds boats; ⏳ a mixed stock picks by type later).</summary>
+        private static long FirstBoat(in DroneStock stock)
+        {
+            for (int i = 0; i < DroneStock.Slots; i++)
+                if (stock.TypeAt(i) != 0 && stock.CountAt(i) > 0) return stock.TypeAt(i);
+            return 0;
+        }
+
+        /// <summary>The ship's side of one frame: every open Lift in its picture answered (or left open while nothing can be launched).</summary>
+        public static void AnswerLifts(EntityRepository world, Entity ship)
+        {
+            for (int guard = 0; guard < CommandPicture.MaxRequests; guard++)
+            {
+                int idx = CommandPictureOps.FirstRequest(world, ship, RequestKind.Lift);
+                if (idx < 0) return;
+                var request = world.GetComponentRO<CommandPicture>(ship).Requests.Items[idx];
+                var from = Fdp.Toolkit.Replication.Services.NetworkIdResolver.ResolveNetworkId(world, request.FromNetId);
+                if (from.IsNull || !Answer(world, ship, from, request.At))
+                {
+                    // nothing launched: drop it — the requester asks again while its squads are still stowed (A5: the wave waits for boats)
+                    CommandPictureOps.Answered(world, ship, idx);
+                    continue;
+                }
+                CommandPictureOps.Answered(world, ship, idx);
+            }
+        }
+
+        /// <summary>
+        /// A boat of a wave, back home and empty: taken back into its ship's stock and removed with its crew (NV-18). A damaged boat is not taken back (R-6). Its
+        /// way home is its wave's last order (a move to the launch point), so a boat just launched beside the ship — empty for the frames before its men are seated —
+        /// is never taken back.
+        /// </summary>
+        public static bool TryRecover(EntityRepository world, Entity boat)
+        {
+            if (world.GetLifecycleState(boat) == EntityLifecycle.TearDown || !world.HasComponent<NavigationIntent>(boat) || !world.HasComponent<NavigationStatus>(boat)) return false;
+            if (Locomotions.DomainOf(Locomotions.Of(world, boat)) != MotionDomain.Naval || AirHolds.AnyLiveAboard(world, boat)) return false;
+            if (world.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.Health>() && world.HasComponent<Fdp.Toolkit.Combat.Components.Health>(boat))
+            {
+                ref readonly var h = ref world.GetComponentRO<Fdp.Toolkit.Combat.Components.Health>(boat);
+                if (h.Current < h.Max) return false;
+            }
+            var ship = DroneHqs.HqOf(world, boat);
+            if (ship.IsNull || !world.HasComponent<DroneStock>(ship) || !DroneHqs.Stands(world, ship) || !world.HasComponent<TkbIdentity>(boat)) return false;
+            float fwd = 6f;
+            if (Fdp.Toolkit.Combat.CombatTkb.TryGetTemplate(world, ship, out var t) && t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.DroneHqDto>() is { } dto) fwd = dto.LaunchForwardM;
+            var home = DroneHqs.LaunchPointOf(world, ship, fwd);
+            Vector3 to = world.GetComponentRO<NavigationIntent>(boat).FinalDestination;
+            if (Flat(to, home) > RecoverMetres) return false;   // not on its way home
+            if (Flat(world.GetComponentRO<SimTransform>(boat).Position, home) > RecoverMetres) return false;
+            var stock = world.GetComponentRO<DroneStock>(ship);
+            if (!DroneStocks.Put(ref stock, (long)world.GetComponentRO<TkbIdentity>(boat).TkbType, recovered: true)) return false;
+            world.SetComponent(ship, stock);
+            // its crew and its weapon go with it (the coxswain, the bow gunner, the pintle MG — seat presets)
+            if (world.IsComponentTypeRegistered<PassengerBuffer>() && world.HasComponent<PassengerBuffer>(boat))
+            {
+                var seats = world.GetComponentRO<PassengerBuffer>(boat);
+                for (int i = 0; i < PassengerBuffer.Capacity; i++)
+                {
+                    var o = seats.Passengers[i];
+                    if (!o.IsNull && world.IsAlive(o)) Remove(world, o, "crew of a boat back in its ship's stock");
+                }
+            }
+            Remove(world, boat, "boat back in its ship's stock");
+            return true;
+        }
+
+        private static void Remove(EntityRepository world, Entity e, string why)
+        {
+            if (Fdp.Toolkit.NetworkSpawning.NetworkEntityDestroy.Request(world, e, why)) world.SetLifecycleState(e, EntityLifecycle.TearDown);
+            else world.DestroyEntity(e);
+        }
+
+        internal static float Flat(Vector3 p, Vector3 q) { float dx = p.X - q.X, dy = p.Y - q.Y; return MathF.Sqrt(dx * dx + dy * dy); }
+    }
+
+    /// <summary>⭐ <c>CE-13111</c> — the wave's params: the lane's beach point, the ship's launch point.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct BoatWaveParams
+    {
+        public Vector3 Lane, Home;
+    }
+
+    /// <summary>⭐ <c>CE-13111</c> — the wave's state: the boats (roster slots) ordered to the lane, and those sent home.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct BoatWaveState
+    {
+        public byte Out, Home;
+    }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-13111</c> (W&amp;B §10.11) — <c>BoatWave</c>, the play of a wave's group unit (its boats are its roster): each boat is sent to the lane's beach point
+    /// (<c>MoveToLocation</c> — beaching is the boat's own, CE-13107: it holds <c>Unloading</c> there and its squad gets out by its SOP, B3); once no live man rides in a
+    /// boat that has beached, it is sent home to the ship's launch point, where <see cref="ShipToShoreSystem"/> takes it back. Success when no boat is left.
+    /// <para>⭐ The parallel rule: the group writes only its own state; each boat's move is an ORDER (a command); the boats' status and seats are reads of components
+    /// the brain phase does not write.</para>
+    /// </summary>
+    public static class BoatWaveBehavior
+    {
+        [StructLayout(LayoutKind.Sequential)]
+        public struct Blackboard
+        {
+            public BoatWaveParams Wave;
+            public BoatWaveState State;
+        }
+
+        [BehaviorResolver(BehaviorNames.BoatWave)]
+        public static void Resolve(in BoatWaveParamsJsonDto authored, ref Blackboard block, EntityRepository world, Entity self)
+        {
+            block.Wave = new BoatWaveParams { Lane = authored.Lane, Home = authored.Home };
+            block.State = default;
+        }
+
+        [Behavior(BehaviorNames.BoatWave, Classes = new[] { "Unit" }, Params = typeof(BoatWaveParamsJsonDto), Categories = BehaviorCategory.Commander,
+            Description = "A ship's boat wave: each boat to the beach, home once its squad is out (given by the ship).")]
+        [BTreeDefinition(BehaviorNames.BoatWave, Curated = true, Group = "Library/Naval", ParamsType = typeof(Blackboard))]
+        public static BTreeBuilder<Blackboard, BTreeContext> BuildTree()
+            => new BTreeBuilder<Blackboard, BTreeContext>()
+                .StatefulAction(bb => bb.Wave, bb => bb.State, Run);
+
+        /// <summary>One tick of the wave.</summary>
+        [SharedAiAction]
+        public static NodeStatus Run(ref BoatWaveParams p, ref BoatWaveState s, Entity self, EntityRepository world)
+        {
+            if (!world.HasComponent<UnitRoster>(self)) return NodeStatus.Failure;
+            ref readonly var roster = ref world.GetComponentRO<UnitRoster>(self);
+            bool any = false;
+            for (int i = 0; i < roster.Count && i < 8; i++)
+            {
+                var boat = roster.SubordinateEntities[i];
+                if (boat.IsNull || !world.IsAlive(boat) || world.GetLifecycleState(boat) == EntityLifecycle.TearDown) continue;
+                any = true;
+                byte bit = (byte)(1 << i);
+                if ((s.Out & bit) == 0)
+                {
+                    CommandOrders.Assign(world, self, boat, BehaviorNames.MoveToLocation, MoveJson(p.Lane), newOrder: true);
+                    s.Out |= bit;
+                    continue;
+                }
+                if ((s.Home & bit) != 0 || !Beached(world, boat) || AirHolds.AnyLiveAboard(world, boat)) continue;
+                CommandOrders.Assign(world, self, boat, BehaviorNames.MoveToLocation, MoveJson(p.Home), newOrder: true);
+                s.Home |= bit;
+            }
+            return any || roster.Count == 0 ? NodeStatus.Running : NodeStatus.Success;
+        }
+
+        /// <summary>The boat has beached on the lane (CE-13107: it holds <see cref="NavigationPhase.Unloading"/> with its bow on the bed).</summary>
+        public static bool Beached(EntityRepository world, Entity boat)
+            => world.HasComponent<NavigationStatus>(boat) && world.GetComponentRO<NavigationStatus>(boat).Phase == NavigationPhase.Unloading;
+
+        internal static string MoveJson(Vector3 to)
+            => string.Create(CultureInfo.InvariantCulture, $"{{\"target\":[{to.X:0.##},{to.Y:0.##},{to.Z:0.##}],\"arrivalRadius\":10}}");
+    }
+
+    /// <summary>⭐ <c>CE-13112</c> — the landing's params: the lane's beach point, the give-up time (s).</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct AmphibiousAssaultParams
+    {
+        public Vector3 Lane;
+        public float GiveUpSeconds;
+    }
+
+    /// <summary>⭐ <c>CE-13112</c> — the landing's state: asked (and when), when it started.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct AmphibiousAssaultState
+    {
+        public byte Asked;
+        public SimInstant AskedAt, Since;
+    }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-13112</c> (W&amp;B §10.11, NV-21, A5; first slice) — <c>AmphibiousAssault</c>, the landing force's top commander's task: it asks its superior (the ship,
+    /// D-1) for a <see cref="RequestKind.Lift"/> to the lane — again every <see cref="ReaskSeconds"/> while a squad of it is still stowed (short stock: the wave waits for
+    /// boats) — and is Running until every squad under it is out of its boat (Success), or <see cref="DefaultGiveUpSeconds"/> pass (Failure, the plan's Failed path).
+    /// ⏳ the landing table (waves, H-hour), the beach-exit line (R-4) — later.
+    /// <para>⭐ Parallel: it writes only its own state and its own report queue; its squads' marker and men are reads.</para>
+    /// </summary>
+    public static class AmphibiousAssaultBehavior
+    {
+        public const float DefaultGiveUpSeconds = 600f;
+        public const float ReaskSeconds = 30f;
+
+        [StructLayout(LayoutKind.Sequential)]
+        public struct Blackboard
+        {
+            public AmphibiousAssaultParams Landing;
+            public AmphibiousAssaultState State;
+        }
+
+        [BehaviorResolver(BehaviorNames.AmphibiousAssault)]
+        public static void Resolve(in AmphibiousAssaultParamsJsonDto authored, ref Blackboard block, EntityRepository world, Entity self)
+        {
+            block.Landing = new AmphibiousAssaultParams { Lane = authored.Lane, GiveUpSeconds = authored.GiveUpSeconds > 0f ? authored.GiveUpSeconds : DefaultGiveUpSeconds };
+            block.State = default;
+        }
+
+        [Behavior(BehaviorNames.AmphibiousAssault, Classes = new[] { "Unit" }, Params = typeof(AmphibiousAssaultParamsJsonDto), Categories = BehaviorCategory.Commander,
+            Description = "The landing force lands its stowed squads: boats asked of its ship, done when every squad is out of its boat.")]
+        [BTreeDefinition(BehaviorNames.AmphibiousAssault, Curated = true, Group = "Library/Naval", ParamsType = typeof(Blackboard))]
+        public static BTreeBuilder<Blackboard, BTreeContext> BuildTree()
+            => new BTreeBuilder<Blackboard, BTreeContext>()
+                .StatefulAction(bb => bb.Landing, bb => bb.State, Run);
+
+        [SharedAiAction]
+        public static NodeStatus Run(ref AmphibiousAssaultParams p, ref AmphibiousAssaultState st, Entity self, EntityRepository world)
+        {
+            if (!world.HasComponent<UnitRoster>(self)) return NodeStatus.Failure;
+            double t = OneManCommand.Now(world);
+            var now = (SimInstant)t;
+            if (st.Asked == 0) st.Since = now;
+            bool stowed = AnyStowed(world, self);
+            if (stowed && (st.Asked == 0 || t - (double)st.AskedAt >= ReaskSeconds))
+            {
+                ReportQueue.Enqueue(world, self, new CommandReport
+                {
+                    Kind = ReportKind.Request, Subtype = (byte)RequestKind.Lift, At = p.Lane, Radius = 30f, Count = 1, ObservedAt = now,
+                }, now);
+                st.AskedAt = now;
+            }
+            st.Asked = 1;
+            if (!stowed && Ashore(world, self)) return NodeStatus.Success;
+            return t - (double)st.Since >= p.GiveUpSeconds ? NodeStatus.Failure : NodeStatus.Running;
+        }
+
+        /// <summary>A squad under <paramref name="self"/> still stowed aboard a ship.</summary>
+        public static bool AnyStowed(EntityRepository world, Entity self)
+        {
+            if (!world.IsComponentTypeRegistered<StowedAboard>()) return false;
+            ref readonly var roster = ref world.GetComponentRO<UnitRoster>(self);
+            for (int i = 0; i < roster.Count; i++)
+            {
+                var u = roster.SubordinateEntities[i];
+                if (!u.IsNull && world.IsAlive(u) && world.HasComponent<StowedAboard>(u)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Every squad under <paramref name="self"/> has its men (at least one alive) and none of them rides in a boat.</summary>
+        public static bool Ashore(EntityRepository world, Entity self)
+        {
+            ref readonly var roster = ref world.GetComponentRO<UnitRoster>(self);
+            for (int i = 0; i < roster.Count; i++)
+            {
+                var squad = roster.SubordinateEntities[i];
+                if (squad.IsNull || !world.IsAlive(squad) || !world.HasComponent<UnitRoster>(squad)) continue;
+                ref readonly var men = ref world.GetComponentRO<UnitRoster>(squad);
+                int live = 0;
+                for (int k = 0; k < men.Count; k++)
+                {
+                    var m = men.SubordinateEntities[k];
+                    if (m.IsNull || !world.IsAlive(m) || !Fdp.Toolkit.Combat.Injury.IsInTheFight(world, m)) continue;
+                    if (!AirHolds.CarrierOf(world, m).IsNull) return false;
+                    live++;
+                }
+                if (live == 0) return false;   // not created yet (or all lost — the give-up decides)
+            }
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// ⭐ <c>CE-13111</c> — the ships' side of ship-to-shore, SERIAL (it writes the ship's stock and picture, removes a squad's marker and asks creation): every ship with a
+    /// carrier stock whose brain is here answers its Lifts; every empty boat of a wave back home is taken back. Gated on the brain's authority, as
+    /// <see cref="DroneStrikeGroupSystem"/> (which gives a launched wave its boats and its play, and dissolves it when empty).
+    /// </summary>
+    [UpdateInPhase(SystemPhase.Simulation)]
+    [TickMode(TickPolicy.WhenTimeAdvances)]
+    public sealed class ShipToShoreSystem : IEcsModuleSystem
+    {
+        private readonly bool _gateOnAuthority;
+        private EntityQuery? _ships, _boats;
+
+        public ShipToShoreSystem(bool gateOnAuthority = false) => _gateOnAuthority = gateOnAuthority;
+
+        /// <summary>Diagnostics — boats taken back.</summary>
+        [field: WorldDerived("diagnostic counter")] public int Recovered { get; private set; }
+
+        public void Execute(ISimulationView view, float deltaTime)
+        {
+            if (view is not EntityRepository world || !world.IsComponentTypeRegistered<DroneStock>()) return;
+            if (world.IsComponentTypeRegistered<CommandPicture>())
+            {
+                _ships ??= world.Query().With<DroneStock>().With<CommandPicture>().Build();
+                foreach (var ship in _ships)
+                    if (!_gateOnAuthority || world.HasAuthority<DroneStock>(ship)) ShipToShore.AnswerLifts(world, ship);
+            }
+            if (world.IsComponentTypeRegistered<DroneHqLink>() && world.IsComponentTypeRegistered<NavigationIntent>())
+            {
+                _boats ??= world.Query().With<DroneHqLink>().With<NavigationIntent>().With<SimTransform>().Build();
+                foreach (var boat in _boats)
+                    if (ShipToShore.TryRecover(world, boat)) Recovered++;
+            }
+        }
+    }
+}
