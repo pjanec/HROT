@@ -918,6 +918,14 @@
       "TargetMemory": {
         "Entries": []
       },
+      "Behavior": {
+        "Name": "SpotForFire",
+        "Params": {
+          "Battery": "af000008-0000-4000-8000-000000009750",
+          "Rounds": 2
+        },
+        "Origin": "Superior"
+      },
       "Sop": {
         "Name": "InertSop",
         "Params": {},
@@ -956,6 +964,35 @@
         "Name": "InertSop",
         "Params": {},
         "Origin": "Superior"
+      },
+      "MissionPlan": {
+        "PlanData": {
+          "ActiveTaskId": "af000008-0000-4000-8000-0000000086a1",
+          "Tasks": [
+            {
+              "TaskId": "af000008-0000-4000-8000-0000000086a1",
+              "ExecutingEngine": "",
+              "BehaviorName": "CombatPosture",
+              "BehaviorParams": {},
+              "Triggers": [
+                {
+                  "Type": "TimerElapsed",
+                  "Params": "120"
+                }
+              ]
+            },
+            {
+              "TaskId": "af000008-0000-4000-8000-0000000086a2",
+              "ExecutingEngine": "",
+              "BehaviorName": "SpotForFire",
+              "BehaviorParams": {
+                "Battery": "af000008-0000-4000-8000-000000009850",
+                "Rounds": 2
+              },
+              "Triggers": []
+            }
+          ]
+        }
       }
     }
   }
