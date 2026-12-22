@@ -1,0 +1,289 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - a walk between a ship's decks under way (CE-3624, E6). R-3130: (R) realism rows strict, (F) feature rows.",
+ "runFor": 90,
+ "golden": false,
+ "do": [
+  {
+   "name": "the ship sails",
+   "at": 2,
+   "order": {
+    "who": "Blue Ship",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "target": [
+      1000,
+      250,
+      0
+     ],
+     "arrivalRadius": 20
+    }
+   }
+  },
+  {
+   "name": "sailor 1 below",
+   "at": 10,
+   "order": {
+    "who": "Sailor 1",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "on": "unit:Blue Ship",
+     "target": [
+      -3.0,
+      2.0,
+      0.3
+     ],
+     "speed": 1.4,
+     "arrivalRadius": 0.4
+    }
+   }
+  },
+  {
+   "name": "sailor 2 below",
+   "at": 10,
+   "order": {
+    "who": "Sailor 2",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "on": "unit:Blue Ship",
+     "target": [
+      -3.0,
+      -2.0,
+      0.3
+     ],
+     "speed": 1.4,
+     "arrivalRadius": 0.4
+    }
+   }
+  },
+  {
+   "name": "sailor 3 below",
+   "at": 10,
+   "order": {
+    "who": "Sailor 3",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "on": "unit:Blue Ship",
+     "target": [
+      3.0,
+      2.5,
+      0.3
+     ],
+     "speed": 1.4,
+     "arrivalRadius": 0.4
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) sailor 1 stands at his place in the cabin",
+   "on": "near",
+   "in": "Blue Ship",
+   "who": "Sailor 1",
+   "point": [
+    -3.0,
+    2.0,
+    0.3
+   ],
+   "within": 1.0,
+   "dz": 0.3,
+   "before": 60
+  },
+  {
+   "name": "(F1) sailor 2 stands at his place in the cabin",
+   "on": "near",
+   "in": "Blue Ship",
+   "who": "Sailor 2",
+   "point": [
+    -3.0,
+    -2.0,
+    0.3
+   ],
+   "within": 1.0,
+   "dz": 0.3,
+   "before": 60
+  },
+  {
+   "name": "(F1) sailor 3 stands at his place in the cabin",
+   "on": "near",
+   "in": "Blue Ship",
+   "who": "Sailor 3",
+   "point": [
+    3.0,
+    2.5,
+    0.3
+   ],
+   "within": 1.0,
+   "dz": 0.3,
+   "before": 60
+  },
+  {
+   "name": "(R2) sailor 1 went down by the stair",
+   "on": "near",
+   "in": "Blue Ship",
+   "who": "Sailor 1",
+   "point": [
+    0.0,
+    0.0,
+    1.5
+   ],
+   "within": 1.0,
+   "dz": 0.6,
+   "before": 60
+  },
+  {
+   "name": "(R2) sailor 2 went down by the stair",
+   "on": "near",
+   "in": "Blue Ship",
+   "who": "Sailor 2",
+   "point": [
+    0.0,
+    0.0,
+    1.5
+   ],
+   "within": 1.0,
+   "dz": 0.6,
+   "before": 60
+  },
+  {
+   "name": "(R2) sailor 3 went down by the stair",
+   "on": "near",
+   "in": "Blue Ship",
+   "who": "Sailor 3",
+   "point": [
+    0.0,
+    0.0,
+    1.5
+   ],
+   "within": 1.0,
+   "dz": 0.6,
+   "before": 60
+  },
+  {
+   "name": "(R2) nobody goes through the deck at (0.0, 3.0)",
+   "never": {
+    "on": "near",
+    "in": "Blue Ship",
+    "who": "*Sailor",
+    "point": [
+     0.0,
+     3.0,
+     1.5
+    ],
+    "within": 1.4,
+    "dz": 0.6
+   }
+  },
+  {
+   "name": "(R2) nobody goes through the deck at (0.0, -3.0)",
+   "never": {
+    "on": "near",
+    "in": "Blue Ship",
+    "who": "*Sailor",
+    "point": [
+     0.0,
+     -3.0,
+     1.5
+    ],
+    "within": 1.4,
+    "dz": 0.6
+   }
+  },
+  {
+   "name": "(R2) nobody goes through the deck at (3.5, 2.5)",
+   "never": {
+    "on": "near",
+    "in": "Blue Ship",
+    "who": "*Sailor",
+    "point": [
+     3.5,
+     2.5,
+     1.5
+    ],
+    "within": 1.4,
+    "dz": 0.6
+   }
+  },
+  {
+   "name": "(R2) nobody goes through the deck at (-3.5, -2.5)",
+   "never": {
+    "on": "near",
+    "in": "Blue Ship",
+    "who": "*Sailor",
+    "point": [
+     -3.5,
+     -2.5,
+     1.5
+    ],
+    "within": 1.4,
+    "dz": 0.6
+   }
+  },
+  {
+   "name": "(R2) nobody goes through the deck at (8.0, 0.0)",
+   "never": {
+    "on": "near",
+    "in": "Blue Ship",
+    "who": "*Sailor",
+    "point": [
+     8.0,
+     0.0,
+     1.5
+    ],
+    "within": 1.4,
+    "dz": 0.6
+   }
+  },
+  {
+   "name": "(F2) the ship is still sailing when they are below",
+   "never": {
+    "on": "field",
+    "who": "Blue Ship",
+    "path": "NavigationStatus.Result",
+    "op": "==",
+    "value": "Arrived"
+   },
+   "before": 60
+  },
+  {
+   "name": "(F3) the ship sailed more than 300 m",
+   "on": "field",
+   "who": "Blue Ship",
+   "path": "SimTransform.Position.0",
+   "op": ">",
+   "value": 600,
+   "atEnd": true
+  },
+  {
+   "name": "(F4) all three are aboard at the end",
+   "on": "aboard",
+   "who": "*Sailor",
+   "of": "Blue Ship",
+   "how": "standing",
+   "quantifier": "all",
+   "atEnd": true
+  },
+  {
+   "name": "(R1) nobody is ever in the water",
+   "never": {
+    "on": "field",
+    "who": "*Sailor",
+    "path": "StanceStatus.Swimming",
+    "op": "==",
+    "value": 1
+   }
+  },
+  {
+   "name": "(R3) nobody passes a wall of the ship",
+   "never": {
+    "on": "throughwall",
+    "who": "*Sailor",
+    "of": "Blue Ship"
+   }
+  }
+ ]
+}

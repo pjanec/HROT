@@ -49,7 +49,7 @@ namespace CarKinem.Systems
         private readonly List<Entity> _stale = new();
         // ⭐ CE-4040 — per door this frame, the walker whose TURN it is: in reach, not yet through, nearest the door's centre
         [Fdp.Core.FrameScratch("whose turn it is at each doorway, rebuilt every frame (CE-4040)")]
-        private readonly Dictionary<int, (Entity Who, float Distance)> _turn = new();
+        private readonly Dictionary<(int Frame, int Door), (Entity Who, float Distance)> _turn = new();
 
         [Fdp.Core.WorldDerived("frame stamp for stale sweep; only compared within frame")]
         private int _frame;
@@ -67,7 +67,14 @@ namespace CarKinem.Systems
         {
             if (Fdp.Toolkit.Replication.Services.WorldEpoch.Moved(view, ref _epoch)) { _doorEntities.Clear(); }   // ⭐ CE-3294 — a reload's units come back under the same handles
             if (view is not EntityRepository repo || !repo.IsComponentTypeRegistered<DoorPassage>()) return;
-            if (!repo.HasSingletonManaged<TerrainWorld>() || repo.GetSingletonManaged<TerrainWorld>() is not { Doors.Count: > 0 } terrain)
+            if (!repo.HasSingletonManaged<TerrainWorld>() || repo.GetSingletonManaged<TerrainWorld>() is not { } terrain)
+            {
+                ReleaseAll(repo);
+                return;
+            }
+            // ⭐ CE-3796 — the moving buildings' doors are served by the same rule as the terrain's
+            var frames = repo.IsComponentTypeRegistered<FramedBuilding>() ? FramePoses.Of(repo, terrain.FrameAssets) : null;
+            if (terrain.Doors.Count == 0 && frames is not { Count: > 0 })
             {
                 ReleaseAll(repo);
                 return;
@@ -84,14 +91,15 @@ namespace CarKinem.Systems
                 var nav = repo.GetComponentRO<NavState>(e);
                 if (nav.Mode != KinematicsMode.CustomTrajectory || nav.HasArrived != 0
                     || !_pool.TryGetTrajectory(nav.TrajectoryId, out var traj)
-                    || DoorToPass(traj, nav.ProgressS, terrain, new Vector2(repo.GetComponentRO<SimTransform>(e).Position.X,
-                                                                           repo.GetComponentRO<SimTransform>(e).Position.Y)) is not int doorIndex) continue;
-                var at = repo.GetComponentRO<SimTransform>(e).Position;
-                float d = Vector2.Distance(new Vector2(at.X, at.Y), terrain.Doors[doorIndex].Center);
+                    || !DoorSpace.TryOf(_pool, nav.TrajectoryId, terrain, frames, out var space)) continue;
+                var at = space.Local(repo.GetComponentRO<SimTransform>(e).Position);
+                if (DoorToPass(traj, nav.ProgressS, in space, new Vector2(at.X, at.Y), out _) is not int doorIndex) continue;
+                float d = Vector2.Distance(new Vector2(at.X, at.Y), space.World.Doors[doorIndex].Center);
                 if (d > DoorRules.ReachMetres) continue;
-                if (!_turn.TryGetValue(doorIndex, out var first) || d < first.Distance
+                var key = (space.NetworkId(repo), doorIndex);
+                if (!_turn.TryGetValue(key, out var first) || d < first.Distance
                     || (d == first.Distance && e.Index < first.Who.Index))
-                    _turn[doorIndex] = (e, d);
+                    _turn[key] = (e, d);
             }
 
             foreach (var e in repo.Query().With<NavState>().With<SimTransform>().Build())
@@ -99,22 +107,25 @@ namespace CarKinem.Systems
                 var nav = repo.GetComponentRO<NavState>(e);
                 if (nav.Mode != KinematicsMode.CustomTrajectory || nav.HasArrived != 0
                     || !_pool.TryGetTrajectory(nav.TrajectoryId, out var traj)
-                    || NextDoorAhead(traj, nav.ProgressS, terrain) is not int doorIndex)
+                    || !DoorSpace.TryOf(_pool, nav.TrajectoryId, terrain, frames, out var space)
+                    || NextDoorAhead(traj, nav.ProgressS, in space, out _) is not int doorIndex)
                 {
                     Release(repo, e);
                     continue;
                 }
+                int frameId = space.NetworkId(repo);
 
                 bool had = repo.HasComponent<DoorPassage>(e);
                 var p = had ? repo.GetComponentRO<DoorPassage>(e) : default;
-                if (!had || p.DoorIndex != doorIndex) p = new DoorPassage { DoorIndex = doorIndex };
+                if (!had || p.DoorIndex != doorIndex || p.FrameId != frameId) p = new DoorPassage { DoorIndex = doorIndex, FrameId = frameId };
                 p.Seen = _frame;
                 p.SinceReplan += deltaTime;
 
-                var def = terrain.Doors[doorIndex];
-                var door = DoorEntity(repo, def.Key);
+                var def = space.World.Doors[doorIndex];
+                var door = !space.Framed ? DoorEntity(repo, def.Key)
+                    : repo.IsComponentTypeRegistered<DoorState>() ? FrameDoors.Find(repo, frameId, doorIndex) : Entity.Null;
                 var state = door.IsNull ? def.Initial : repo.GetComponentRO<DoorState>(door).State;
-                var pos = repo.GetComponentRO<SimTransform>(e).Position;
+                var pos = space.Local(repo.GetComponentRO<SimTransform>(e).Position);
                 bool inReach = Vector2.Distance(new Vector2(pos.X, pos.Y), def.Center) <= DoorRules.ReachMetres;
 
                 switch (state)
@@ -124,8 +135,8 @@ namespace CarKinem.Systems
                         // ⭐ CE-4040 — another walker's turn at this doorway: wait in reach (one at a time). ⭐ CE-2259 — never a walker
                         //   already THROUGH it (the turn's own test): 📌 bc-house-clear, a rifleman just past the front door was held there
                         //   (his path still shows the door 1.5 m behind) and stood in the way of the man whose turn it was, for good
-                        if (inReach && _turn.TryGetValue(doorIndex, out var turn) && turn.Who != e
-                            && DoorToPass(traj, nav.ProgressS, terrain, new Vector2(pos.X, pos.Y)) is not null) Hold(repo, e, ref p);
+                        if (inReach && _turn.TryGetValue((frameId, doorIndex), out var turn) && turn.Who != e
+                            && DoorToPass(traj, nav.ProgressS, in space, new Vector2(pos.X, pos.Y), out _) is not null) Hold(repo, e, ref p);
                         else Unhold(repo, e, ref p);
                         break;
 
@@ -174,15 +185,23 @@ namespace CarKinem.Systems
         /// distance along the path (⭐ CE-4040 — a walker past it is through the doorway).</summary>
         public static int? NextDoorAhead(in CustomTrajectory traj, float progressS, TerrainWorld terrain, out float markS)
         {
+            var space = DoorSpace.Terrain(terrain);
+            return NextDoorAhead(traj, progressS, in space, out markS);
+        }
+
+        /// <summary>⭐ CE-3796 — as above, over the doors of <paramref name="space"/> (the terrain's, or a moving building's own).</summary>
+        public static int? NextDoorAhead(in CustomTrajectory traj, float progressS, in DoorSpace space, out float markS)
+        {
             long t0 = Fdp.Toolkit.Diagnostics.QueryTimings.Begin();   // ⭐ CE-3427 — it scans every door of the terrain per door mark
-            var r = NextDoorAheadCore(traj, progressS, terrain, out markS);
+            var r = NextDoorAheadCore(traj, progressS, in space, out markS);
             Fdp.Toolkit.Diagnostics.QueryTimings.End(S_NextDoor, t0);
             return r;
         }
         private static readonly int S_NextDoor = Fdp.Toolkit.Diagnostics.QueryTimings.Slot("doors.NextDoorAhead");
 
-        private static int? NextDoorAheadCore(in CustomTrajectory traj, float progressS, TerrainWorld terrain, out float markS)
+        private static int? NextDoorAheadCore(in CustomTrajectory traj, float progressS, in DoorSpace space, out float markS)
         {
+            var terrain = space.World;
             markS = 0f;
             var wps = traj.Waypoints;
             for (int i = 0; i < wps.Length; i++)
@@ -192,11 +211,13 @@ namespace CarKinem.Systems
                 if (wp.CumulativeDistance > progressS + LookAheadMetres) break;
                 if (wp.Traversal != (byte)TraversalKind.Door) continue;
                 int best = -1; float bestD = DoorMatchMetres;
-                var at = new Vector2(wp.Position.X, wp.Position.Y);
+                var point = space.Point(wps, i);
+                var at = new Vector2(point.X, point.Y);
                 for (int d = 0; d < terrain.Doors.Count; d++)
                 {
+                    if (space.Framed && terrain.Doors[d].VehicleOpening >= 0) continue;   // ⭐ CE-3757 — the vehicle's opening is the arbiter's, not a door a walker works
                     float dist = Vector2.Distance(at, terrain.Doors[d].Center);
-                    if (dist <= bestD && System.MathF.Abs(wp.Position.Z - terrain.Doors[d].SillZ) < DoorRules.ReachHeightMetres) { best = d; bestD = dist; }
+                    if (dist <= bestD && System.MathF.Abs(point.Z - terrain.Doors[d].SillZ) < DoorRules.ReachHeightMetres) { best = d; bestD = dist; }
                 }
                 if (best >= 0) { markS = wp.CumulativeDistance; return best; }
             }
@@ -215,14 +236,23 @@ namespace CarKinem.Systems
         /// point he comes to the door from (⭐ CE-2259 — the door funnel orients by it).</summary>
         public static int? DoorToPass(in CustomTrajectory traj, float progressS, TerrainWorld terrain, Vector2 at, out Vector2 from)
         {
+            var space = DoorSpace.Terrain(terrain);
+            return DoorToPass(traj, progressS, in space, at, out from);
+        }
+
+        /// <summary>⭐ CE-3796 — as above, over the doors of <paramref name="space"/>; <paramref name="at"/> and <paramref name="from"/> are in ITS coordinates.</summary>
+        public static int? DoorToPass(in CustomTrajectory traj, float progressS, in DoorSpace space, Vector2 at, out Vector2 from)
+        {
             from = at;
-            if (NextDoorAhead(traj, progressS, terrain, out float markS) is not int door) return null;
+            if (NextDoorAhead(traj, progressS, in space, out float markS) is not int door) return null;
+            var terrain = space.World;
             var c = terrain.Doors[door].Center;
             var wps = traj.Waypoints;
             Vector2? cameFrom = null;   // the last path point before the mark that stands off the doorway
             for (int i = 0; i < wps.Length && wps[i].CumulativeDistance < markS; i++)
             {
-                var p = new Vector2(wps[i].Position.X, wps[i].Position.Y);
+                var q = space.Point(wps, i);
+                var p = new Vector2(q.X, q.Y);
                 if (Vector2.Distance(p, c) > 0.5f) cameFrom = p;
             }
             // ⭐ CE-2259 — a path that STARTS in the doorway has no point behind the door: his side is the opposite of where it goes next
@@ -232,7 +262,8 @@ namespace CarKinem.Systems
                 for (int i = 0; i < wps.Length; i++)
                 {
                     if (wps[i].CumulativeDistance <= markS) continue;
-                    var p = new Vector2(wps[i].Position.X, wps[i].Position.Y);
+                    var q = space.Point(wps, i);
+                    var p = new Vector2(q.X, q.Y);
                     if (Vector2.Distance(p, c) > 0.5f) { cameFrom = c - (p - c); break; }
                 }
             if (cameFrom is { } f) from = f;

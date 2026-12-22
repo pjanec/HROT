@@ -16,6 +16,8 @@ namespace CarKinem.Core
     {
         /// <summary>The terrain door (index into <c>TerrainWorld.Doors</c>) this passage is about.</summary>
         public int DoorIndex;
+        /// <summary>⭐ CE-3796 — 0 = a terrain door; else the network id of the moving building whose own door <see cref="DoorIndex"/> is (its template's door list).</summary>
+        public int FrameId;
         /// <summary>1 while the system holds him (<c>NavState.IsBlocked</c> set by it).</summary>
         public byte Holding;
         /// <summary>1 once the open command went out.</summary>

@@ -41,6 +41,9 @@ namespace Hrot.AI.Behaviors.Brains
             public EngageState Fire;
             /// <summary>When an enemy was last seen in the arc (sim s).</summary>
             public SimInstant LastSeen;
+            /// <summary>⭐ CE-13148 — a man STANDING aboard: down until, then up at least until; and whether crouched he saw nothing over the side (then he stands to look).</summary>
+            public SimInstant DownUntil, UpUntil;
+            public byte Tall;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -66,10 +69,12 @@ namespace Hrot.AI.Behaviors.Brains
         [SharedAiAction]
         public static NodeStatus Run(ref EngageParams p, ref FireFromSeatState ws, Entity self, EntityRepository world)
         {
-            if (!OnFiringSeat(self, world) && GunOf(self, world).IsNull) { PostureNodes.StopFiring(world, self, ref ws.Fire); return NodeStatus.Failure; }
+            bool onDeck = StandsAboard(self, world);
+            if (!onDeck && !OnFiringSeat(self, world) && GunOf(self, world).IsNull) { PostureNodes.StopFiring(world, self, ref ws.Fire); return NodeStatus.Failure; }
             double now = world.SimulationTime > 0 ? world.SimulationTime : 1e-6;
             if (ws.LastSeen <= 0) ws.LastSeen = (SimInstant)now;
             var target = TargetInArc(self, world, ws.Fire.Threat);
+            if (onDeck && !Up(ref ws, self, world, now, !target.IsNull)) { PostureNodes.StopFiring(world, self, ref ws.Fire); return NodeStatus.Running; }
             if (target.IsNull)
             {
                 PostureNodes.StopFiring(world, self, ref ws.Fire);
@@ -78,6 +83,47 @@ namespace Hrot.AI.Behaviors.Brains
             ws.LastSeen = (SimInstant)now;
             return PostureNodes.Fire(world, self, ref ws.Fire, CooldownSeconds, 0, target) ? NodeStatus.Running : NodeStatus.Failure;
         }
+
+        /// <summary>⭐ CE-13148 — how long (s) a man on a deck keeps his head down when rounds come close, how long he then stays up at the least, and how long he looks over the side crouched before he
+        /// stands to look.</summary>
+        public const float DuckSeconds = 2f, UpSeconds = 3f, LookSeconds = 2f;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13148</c> (📄 docs/designs/naval/DESIGN_Fighting_Aboard.md §11e K) — a man standing on a deck or in a cabin has no other cover than the side he stands behind, and nowhere to go: he fights
+        /// CROUCHED behind it (standing only when it is too high to see over), drops flat when rounds come close, and comes up again — never for good. True while he is up. 📐 Before, the fight-from-cover
+        /// reaction laid him flat behind the 0.6 m gunwale, from where he saw nothing and never fired again.
+        /// </summary>
+        private static bool Up(ref FireFromSeatState ws, Entity self, EntityRepository world, double now, bool sees)
+        {
+            if (now >= ws.UpUntil && now >= ws.DownUntil
+                && (RecentSensesOf.Within(world, self, Fdp.Toolkit.Perception.Events.SensorChange.NearMiss, 0.5f) || RecentSensesOf.Within(world, self, Fdp.Toolkit.Perception.Events.SensorChange.Hit, 0.5f)))
+            {
+                ws.DownUntil = (SimInstant)(now + DuckSeconds * (1f + 0.5f * HitModel.Sequence((uint)self.Index + (uint)(now * 2d))));   // 1–3 s, not all of them together
+                ws.UpUntil = (SimInstant)(ws.DownUntil + UpSeconds);
+            }
+            bool down = now < ws.DownUntil;
+            if (!sees && !down && now - ws.LastSeen > LookSeconds) ws.Tall = 1;   // crouched he sees nobody: the side is too high (a landing craft's well)
+            Hrot.MuscleCharacter.Animation.Stance.StanceRequest.Set(world, self, down ? Fdp.Toolkit.Tkb.Domain.StanceId.Prone : ws.Tall != 0 ? Fdp.Toolkit.Tkb.Domain.StanceId.Standing : Fdp.Toolkit.Tkb.Domain.StanceId.Crouched, 0.3f);
+            return !down;
+        }
+
+        /// <summary>He STANDS on a vehicle's deck or in its cabin (not in a seat).</summary>
+        [SharedAiCondition]
+        public static bool StandsAboard(Entity self, EntityRepository world)
+            => world.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.Aboard>() && world.HasComponent<Fdp.Toolkit.Terrain.Aboard>(self) && !Aboard(self, world);
+
+        /// <summary>⭐ CE-13148 — nobody gave him anything to do: no task, or what runs is a REACTION (an SOP's own answer — a man already firing from the deck, or lying in fight-from-cover, keeps this row).</summary>
+        [SharedAiCondition]
+        public static bool NoTaskButAReaction(Entity self, EntityRepository world)
+            => CoverFightConditions.NoTask(self, world)
+               || (world.HasComponent<BehaviorState>(self) && world.GetComponentRO<BehaviorState>(self).Urgency != ReactionUrgency.NotAReaction);
+
+        /// <summary>⭐ CE-13148 — the SOP row of a man standing aboard: he sees an enemy in reach, or rounds came close, struck him, or an enemy was noticed within 3 s.</summary>
+        [SharedAiCondition]
+        public static bool FightFromDeck(Entity self, EntityRepository world)
+            => StandsAboard(self, world) && (!TargetInArc(self, world, Entity.Null).IsNull
+                                             || RecentSensesOf.Within(world, self, Fdp.Toolkit.Perception.Events.SensorChange.NearMiss, 3f) || RecentSensesOf.Within(world, self, Fdp.Toolkit.Perception.Events.SensorChange.Hit, 3f)
+                                             || RecentSensesOf.Within(world, self, Fdp.Toolkit.Perception.Events.SensorChange.FirstThreat, 3f));   // heard, not seen yet: he comes to the side and looks
 
         /// <summary>Leaving the reaction (an order, the SOP's gate): the weapon it aimed stops.</summary>
         [BTreeDeactivator("Hrot.AI.Behaviors.Brains.FireFromSeatBehavior.Run")]
@@ -89,6 +135,8 @@ namespace Hrot.AI.Behaviors.Brains
 
         /// <summary>⭐ CE-13148 — the farthest a gunner opens fire with his own station's gun (m), and the share of the gun's range he uses: past it a burst from a moving boat hits nothing (Fighting_Aboard §7).</summary>
         public const float GunnerRangeM = 1000f, GunnerRangeShare = 0.8f;
+        /// <summary>⭐ CE-13148 — the farthest a rifleman standing on a deck opens fire on his own (m): a man's eyes reach 500 m, his rifle about as far.</summary>
+        public const float DeckRangeM = 450f;
 
         /// <summary>⭐⭐ <c>CE-13148</c> (📄 docs/designs/naval/DESIGN_Fighting_Aboard.md §11e G) — the station gun this man fires FOR HIMSELF (<c>SeatDto.GunnerFires</c>: a gunboat's mounts), or null: aboard, his
         /// own weapon hand taken by the crew seat, and the weapon systems he controls name one that may fire. ⚠ Reads his host's stations: ask only once an enemy is in his memory (see
@@ -134,6 +182,7 @@ namespace Hrot.AI.Behaviors.Brains
         public static unsafe Entity TargetInArc(Entity self, EntityRepository world, Entity current)
         {
             if (OnFiringSeat(self, world)) return Pick(self, self, world, current, self, OwnInitiativeRangeM);
+            if (StandsAboard(self, world)) return Pick(self, self, world, current, Entity.Null, DeckRangeM);   // his own rifle, all round
             // ⭐⭐ CE-13148 (Fighting_Aboard §11e G) — a gunner at his own station: what HE sees, then what the BOAT's lookout sees (its own sensor reaches 2.5 km, a man's eyes 500 m — the crew calls targets to
             //   its guns); each gunner takes the first in HIS arc, so two guns fight two enemies
             var gun = GunOf(self, world);
@@ -164,7 +213,7 @@ namespace Hrot.AI.Behaviors.Brains
                 if (!EngagementAreas.Allows(world, self, e)) continue;
                 var where = new Vector3(mem.PositionsX[i], mem.PositionsY[i], mem.PositionsZ[i]);
                 if (placed && Vector3.DistanceSquared(at, where) > reach * reach) continue;   // R-2136 — on his own initiative, close range only
-                if (!WeaponSystems.InStationArc(world, arcOf, where)) continue;
+                if (!arcOf.IsNull && !WeaponSystems.InStationArc(world, arcOf, where)) continue;
                 if (e.Equals(current)) return e;
                 if (first.IsNull) first = e;
             }

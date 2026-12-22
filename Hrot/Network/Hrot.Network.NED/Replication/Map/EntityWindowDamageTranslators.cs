@@ -65,8 +65,9 @@ namespace Hrot.Map.Common.Replication.Egress
                 if (w.Count == 0 && !_instances.TryGetLast(view.GetComponentRO<NetworkIdentity>(entity).Value, out _)) continue;   // nothing hit yet: nothing to say
                 int netId = view.GetComponentRO<NetworkIdentity>(entity).Value;
                 string key = view.GetManagedComponentRO<TerrainObjectKey>(entity).Key;
-                if (_instances.TryGetLast(netId, out var prev) && Matches(in prev, in w, key, terrain)) continue;   // HOT PATH: compare before building
-                _instances.Write(netId, ToSample(netId, w, key, terrain));
+                var panels = w.FrameId != 0 ? null : terrain;   // ⭐ CE-3754 — a moving building's panels are its template's own: they travel as they are (the key frame/<id> names it)
+                if (_instances.TryGetLast(netId, out var prev) && Matches(in prev, in w, key, panels)) continue;   // HOT PATH: compare before building
+                _instances.Write(netId, ToSample(netId, w, key, panels));
                 SentSampleCount++;
             }
         }
@@ -171,9 +172,10 @@ namespace Hrot.Map.Common.Replication.Ingress
             }
             if (view is EntityRepository ownerCheck && Owns(ownerCheck, entity)) return;
             var terrain = TerrainOf(view);
-            if (terrain == null || WallGroups.Count(terrain) == 0) { _deferred[netId] = data; return; }
+            bool frame = EntityBuildingDamageIngressTranslator.FrameIdOf(data.Key) is > 0;   // ⭐ CE-3754 — a moving building needs no terrain walls
+            if (!frame && (terrain == null || WallGroups.Count(terrain) == 0)) { _deferred[netId] = data; return; }
             _deferred.Remove(netId);
-            if (!TryFromSample(in data, terrain, out var component))
+            if (!TryFromSample(in data, terrain!, out var component))
             {
                 if (_unresolved.Add(netId))
                     FdpLog<EntityWindowDamageIngressTranslator>.Warn("[Node-{0}] Window damage for NetID {1} names '{2}', which this node's terrain does not have: dropped.", _localNodeId, netId, data.Key);
@@ -199,7 +201,7 @@ namespace Hrot.Map.Common.Replication.Ingress
         {
             if (_deferred.Count == 0) return;
             var terrain = TerrainOf(view);
-            if (terrain == null || WallGroups.Count(terrain) == 0) return;
+            if (terrain == null || WallGroups.Count(terrain) == 0) return;   // a moving building's samples are never deferred
             _retry.Clear();
             foreach (var id in _deferred.Keys) _retry.Add(id);
             foreach (var id in _retry)
@@ -211,6 +213,20 @@ namespace Hrot.Map.Common.Replication.Ingress
         internal static bool TryFromSample(in EntityWindowDamage d, TerrainWorld terrain, out WindowDamage c)
         {
             c = default;
+            // ⭐ CE-3754 — a moving building's record (key frame/<id>): its template's panels, the same on every node — taken as they are, FrameId from the key
+            if (EntityBuildingDamageIngressTranslator.FrameIdOf(d.Key) is int frameId and > 0)
+            {
+                c.FrameId = frameId;
+                int m = Math.Min(d.Windows?.Count ?? 0, WindowDamage.Capacity);
+                for (int i = 0; i < m; i++)
+                {
+                    var w = d.Windows![i];
+                    c.SetHitAt(i, w.HitAt);
+                    c.Set(i, new WindowEntry(w.Panel, w.Opening, w.Hits, w.U0, w.V0, w.U1, w.V1));
+                }
+                c.Count = (byte)m;
+                return true;
+            }
             int building = BuildingDamages.IndexOfKey(terrain, d.Key);
             if (building < 0) return false;
             c.Building = building;
@@ -237,8 +253,8 @@ namespace Hrot.Map.Common.Replication.Ingress
         {
             if (data is not EntityWindowDamage d || Owns(repo, entity)) return;
             var terrain = TerrainOf(repo);
-            if (terrain == null || WallGroups.Count(terrain) == 0) { _deferred[d.EntityId] = d; return; }
-            if (!TryFromSample(in d, terrain, out var component)) return;
+            if (!(EntityBuildingDamageIngressTranslator.FrameIdOf(d.Key) is > 0) && (terrain == null || WallGroups.Count(terrain) == 0)) { _deferred[d.EntityId] = d; return; }
+            if (!TryFromSample(in d, terrain!, out var component)) return;
             if (repo.HasComponent<WindowDamage>(entity)) repo.SetComponent(entity, component); else repo.AddComponent(entity, component);
             if (!string.IsNullOrEmpty(d.Key)) repo.SetManagedComponent(entity, new TerrainObjectKey { Key = d.Key });
         }

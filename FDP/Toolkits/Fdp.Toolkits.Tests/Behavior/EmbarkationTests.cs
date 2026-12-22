@@ -65,6 +65,30 @@ namespace Fdp.Toolkit.Behavior.Tests
             _system.Execute(_world, 0f);
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-3623</c> ② (design §7.9) — THE BOARDING CAP IN A SEAT: a vehicle itself carried 4 deep refuses boarding (<c>TooDeep</c>, both by role and by
+        /// seat) and writes nothing; carried 3 deep it takes the man. 🔴 Red-proof: <c>Riding.MayBoard</c> always true ⇒ Applied.
+        /// </summary>
+        [Theory]
+        [InlineData(4, EmbarkResult.TooDeep)]
+        [InlineData(3, EmbarkResult.Applied)]
+        public void CE3623_BoardingAVehicleCarriedTooDeep_IsRefused(int carriers, EmbarkResult expected)
+        {
+            var vehicle = Vehicle(Vector3.Zero);
+            var carried = vehicle;
+            for (int k = 0; k < carriers; k++)
+            {
+                var next = Vehicle(Vector3.Zero);
+                _world.AddComponent(carried, new IsEmbarkedTag { VehicleEntity = next });
+                carried = next;
+            }
+            var man = Soldier(Vector3.Zero);
+            Assert.Equal(expected, Embarkation.CanEmbark(_world, man, vehicle));
+            Assert.Equal(expected, Embarkation.TryEmbarkAt(_world, Soldier(Vector3.Zero), vehicle, 1));
+            Assert.Equal(expected, Embarkation.TryEmbark(_world, man, vehicle));
+            Assert.Equal(expected == EmbarkResult.Applied, _world.HasComponent<IsEmbarkedTag>(man));
+        }
+
         private ActorCapabilities Caps(Entity e) => _world.GetComponent<ActorCapabilityState>(e).Capabilities;
 
         /// <summary>An entity of a TKB type carrying <paramref name="descriptors"/>, through the real carrier / weapon-system / injury

@@ -234,6 +234,23 @@ namespace Fdp.Toolkit.Combat
             return StationsOperatedBy(world, man, world.GetComponentRO<IsEmbarkedTag>(man).VehicleEntity, one) > 0;
         }
 
+        /// <summary>⭐ <c>CE-13148</c> — the gun of the station <paramref name="man"/> operates for himself (<see cref="OperatesAStation"/>), working and loaded: its index in his mount list and the weapon
+        /// itself; −1 when he operates none (or it is broken, dry).</summary>
+        public static int StationGunOf(EntityRepository world, Entity man, out Entity gun)
+        {
+            gun = man;
+            if (!OperatesAStation(world, man)) return -1;
+            Span<Entity> guns = stackalloc Entity[MaxControlled];
+            int n = Controlled(world, man, guns);
+            for (int k = 0; k < n; k++)
+                if (CanFire(world, guns[k]) && Has<Components.WeaponState>(world, guns[k]) && world.GetComponentRO<Components.WeaponState>(guns[k]).Ammo > 0)
+                {
+                    gun = guns[k];
+                    return ControlledMountBase + k;
+                }
+            return -1;
+        }
+
         /// <summary>The weapon of <paramref name="unit"/>'s mount list at <paramref name="mountIndex"/> when it is a controlled one
         /// (<see cref="IsControlledIndex"/>), else <see cref="Entity.Null"/>.</summary>
         public static Entity ControlledAt(EntityRepository world, Entity unit, int mountIndex)

@@ -144,7 +144,8 @@ namespace Fdp.Toolkit.Combat.Systems
             var impacts = repo.Bus.IsRegistered<Contracts.RoundImpactNotification>() ? (t_impacts ??= new List<RoundImpact>()) : null;
             bool guided = repo.IsComponentTypeRegistered<GuidedRound>();   // ⭐ M4
             // ⭐ CE-5033 (glass windows GW-2, D-4) — the panes rounds pass, for the window's hits; only with a world that has glass
-            var paneWorld = terrain is Fdp.Toolkit.Terrain.TerrainWorldQuery twq && twq.World.PaneLeaves.Count > 0 && repo.Bus.IsRegistered<Fdp.Toolkit.Terrain.WindowHitEvent>() ? twq.World : null;
+            // ⭐ CE-3754 — a moving building's glass counts too (a bus on a flat map)
+            var paneWorld = terrain is Fdp.Toolkit.Terrain.TerrainWorldQuery twq && (twq.World.PaneLeaves.Count > 0 || twq.Doors?.Frames is not null) && repo.Bus.IsRegistered<Fdp.Toolkit.Terrain.WindowHitEvent>() ? twq.World : null;
             var panes = paneWorld != null ? (t_panes ??= new List<PaneHit>()) : null;
 
             var query = repo.Query()
@@ -290,7 +291,7 @@ namespace Fdp.Toolkit.Combat.Systems
                     var hulls = t_hulls ??= new List<BodyHit>(2);
                     hulls.Clear();
                     bool stopped = TerrainPenetration.Carry(terrain, proj.PreviousPosition, tf.Position, ref proj.FrontDamage, ref proj.FrontPenetration, out float stopT, null, impacts, panes, hulls);
-                    if (panes is { Count: > 0 }) PublishPaneHits(cmd, paneWorld!, in proj, panes);
+                    if (panes is { Count: > 0 }) PublishPaneHits(repo, cmd, (Fdp.Toolkit.Terrain.TerrainWorldQuery)terrain, in proj, panes);
                     // ⭐⭐ CE-3750 (📄 docs/designs/naval/DESIGN_Vehicles_With_Decks.md §3a, H-3) — a round through a vehicle's HULL (its layout's shell walls, its ramp) is a hit on
                     //   that vehicle, ONCE per round (bit 2): its own armour model takes the round as it arrived; the round goes on inside with what the plate left it
                     //   (its collider is skipped for rounds — C-2). A warhead round bursts where it stops (the terrain stop), never here.
@@ -545,32 +546,53 @@ namespace Fdp.Toolkit.Combat.Systems
                 if (c.Kind != Fdp.Toolkit.Terrain.TerrainWorld.PaneKind || c.Piece < 0) continue;
                 var at = System.Numerics.Vector3.Lerp(chest, muzzle, c.T);
                 if (System.Numerics.Vector3.Distance(at, muzzle) > FireOutShatterMetres) continue;
-                var (panel, opening) = world.PaneOf(c.Piece - world.Prisms.Count);
-                if (panel < 0 || world.Panels[panel].Building < 0) continue;
+                if (!PaneAt(repo, query, c.Frame, c.Piece, out var pane, out int frameId, out int panel, out int opening)) continue;
                 cmd.PublishEvent(new Fdp.Toolkit.Terrain.WindowHitEvent
                 {
-                    Building = world.Panels[panel].Building, Panel = panel, Opening = opening, Shatter = 1, Source = proj.Shooter,
+                    Building = frameId != 0 ? 0 : pane.Panels[panel].Building, FrameId = frameId, Panel = panel, Opening = opening, Shatter = 1, Source = proj.Shooter,
                 });
             }
         }
 
         /// <summary>⭐ CE-5033 (D-4) — one <see cref="Fdp.Toolkit.Terrain.WindowHitEvent"/> per pane the segment passed: a hit with its crack, or a shatter when the muzzle is at the pane.</summary>
-        private static void PublishPaneHits(Fdp.Interfaces.IEntityCommandBuffer cmd, Fdp.Toolkit.Terrain.TerrainWorld world, in BallisticProjectile proj, List<PaneHit> panes)
+        private static void PublishPaneHits(EntityRepository repo, Fdp.Interfaces.IEntityCommandBuffer cmd, Fdp.Toolkit.Terrain.TerrainWorldQuery query, in BallisticProjectile proj, List<PaneHit> panes)
         {
             for (int i = 0; i < panes.Count; i++)
             {
-                var (panel, opening) = world.PaneOf(panes[i].Piece - world.Prisms.Count);
-                if (panel < 0 || world.Panels[panel].Building < 0) continue;
+                if (!PaneAt(repo, query, panes[i].Frame, panes[i].Piece, out var pane, out int frameId, out int panel, out int opening)) continue;
                 var at = panes[i].At;
-                var (u, v) = Fdp.Toolkit.Terrain.WindowDamages.PaneUv(world, panel, opening, at);
+                var (u, v) = Fdp.Toolkit.Terrain.WindowDamages.PaneUv(pane, panel, opening, frameId != 0 ? InFrame(query, panes[i].Frame, at) : at);
                 bool fireOut = System.Numerics.Vector3.Distance((System.Numerics.Vector3)proj.Muzzle, at) <= FireOutShatterMetres;
                 cmd.PublishEvent(new Fdp.Toolkit.Terrain.WindowHitEvent
                 {
-                    Building = world.Panels[panel].Building, Panel = panel, Opening = opening, U = u, V = v,
+                    Building = frameId != 0 ? 0 : pane.Panels[panel].Building, FrameId = frameId, Panel = panel, Opening = opening, U = u, V = v,
                     Shatter = fireOut ? (byte)1 : (byte)0, Source = proj.Shooter,
                 });
             }
             panes.Clear();
+        }
+
+        /// <summary>⭐ CE-3754 — the window of a pane crossing: the terrain world it is in (the world's, or its moving building's template) and, for a frame, its network id.</summary>
+        private static bool PaneAt(EntityRepository repo, Fdp.Toolkit.Terrain.TerrainWorldQuery query, Entity frame, int piece,
+                                   out Fdp.Toolkit.Terrain.TerrainWorld world, out int frameId, out int panel, out int opening)
+        {
+            world = query.World; frameId = 0; panel = opening = -1;
+            if (frame != default)
+            {
+                if (query.Doors?.Frames is not { } frames || frames.IndexOf(frame) is var at && at < 0
+                    || !repo.IsComponentTypeRegistered<Fdp.Toolkit.Replication.Components.NetworkIdentity>() || !repo.HasComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>(frame)) return false;
+                world = frames[at].Pieces.Local;
+                frameId = repo.GetComponentRO<Fdp.Toolkit.Replication.Components.NetworkIdentity>(frame).Value;
+                if (frameId == 0) return false;
+            }
+            (panel, opening) = world.PaneOf(piece - world.Prisms.Count);
+            return panel >= 0 && world.Panels[panel].Building >= 0;
+        }
+
+        private static System.Numerics.Vector3 InFrame(Fdp.Toolkit.Terrain.TerrainWorldQuery query, Entity frame, System.Numerics.Vector3 world)
+        {
+            var frames = query.Doors!.Frames!;
+            return frames[frames.IndexOf(frame)].ToLocal(world);
         }
 
         private static void PublishImpacts(EntityRepository repo, Fdp.Interfaces.IEntityCommandBuffer cmd, in BallisticProjectile proj, List<RoundImpact> impacts,

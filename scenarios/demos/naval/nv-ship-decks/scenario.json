@@ -1,0 +1,118 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "coast",
+    "description": "What: On coast's open sea a small ship (60 m, type 132) is ordered at 2 s to sail 700 m east (its path planned over the water). Three sailors stand on its weather deck forward of the deckhouse; at 10 s each is ordered to a place in the cabin below (MoveToLocation on the ship): through the deckhouse door and down the companionway while the ship is under way. Judge: (F1) each man stands at his place in the cabin before 60 s; (F2) the ship has not arrived by then; (F3) the ship really sailed; all three are aboard at the end. (R) nobody is ever in the water, passes through a wall, or goes through the deck beside the stair. Fail: a man left on deck, walking through the deck or a wall, or falling off the ship. CE-3624 (E6)."
+  },
+  "entities": {
+    "c1303624-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          300,
+          250,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 132
+      },
+      "EntityInfo": {
+        "Name": "Blue Ship",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 6000,
+        "Max": 6000
+      }
+    },
+    "c1303624-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          312,
+          250,
+          2.75
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Sailor 1",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      }
+    },
+    "c1303624-0000-4000-8000-000000000003": {
+      "SimTransform": {
+        "Position": [
+          312,
+          251.5,
+          2.75
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Sailor 2",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      }
+    },
+    "c1303624-0000-4000-8000-000000000004": {
+      "SimTransform": {
+        "Position": [
+          312,
+          248.5,
+          2.75
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Sailor 3",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      }
+    }
+  }
+}

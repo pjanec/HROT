@@ -730,6 +730,27 @@ namespace Fdp.Toolkit.Terrain.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-3624</c> (E6) — the small ship's decks (`small-ship-decks`): the weather deck 2.7 m over the water line and the cabin floor 0.3 m; a man's path from
+        /// the foredeck through the deckhouse door and down the companionway into the cabin exists on the template's own mesh; the deck over the cabin beside the
+        /// stair is solid to a line, the stairwell is open. 🔴 Red-proof: the stair removed ⇒ no path.
+        /// </summary>
+        [Fact]
+        public void CE3624_TheSmallShipsDecks_ACabinBelowTheWeatherDeck_AndAPathDownTheStair()
+        {
+            var pieces = FramePieces.Of(Assets(), "small-ship-decks");
+            var local = pieces.Local;
+            Assert.True(pieces.PathsAboard);
+            Assert.InRange(local.SurfaceZ(10f, 2f, 2.8f, null), 2.65f, 2.75f);       // the weather deck
+            Assert.InRange(local.SurfaceZ(-3f, 2f, 0.4f, null), 0.25f, 0.35f);       // the cabin floor
+            Assert.True(local.SegmentBlocked(new Vector3(0f, 2f, 4f), new Vector3(0f, 2f, 1f)), "the deck covers the cabin beside the stair");
+            Assert.False(local.SegmentBlocked(new Vector3(0f, 0f, 3.5f), new Vector3(0f, 0f, 2.2f)), "the stairwell is open");
+            var nav = new Fdp.Toolkit.Navigation.Recast.RecastNavmeshFactory { Layers = Fdp.Toolkit.Navigation.NavLayerMask.Infantry, TileCache = null }.Build(pieces.NavWorld)!;
+            float cost = nav.PathCost(new Vector3(12f, 0f, 2.7f), new Vector3(-3f, 2f, 0.3f), (uint)Fdp.Toolkit.Navigation.NavLayerMask.Infantry);
+            Assert.True(cost > 16f && cost < 35f, $"foredeck, through the door, down the stair, into the cabin: cost {cost}");
+            Assert.All(FrameLayouts.RecordsOf(Assets(), "small-ship-decks").Single().Panels, p => Assert.True(p.Merged));
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-11133</c> rule 2 (unreal-ig's ask; design §7.8a) — a moving building's LAYOUT as a client builds it, in the VEHICLE's frame, each piece marked
         /// <c>Merged</c> when the vehicle's model draws it: ② the C-130's hold — its hull walls and roof merged, its cargo floor, flight deck and stairs not (⭐ CE-3785 — no ramp door: the
         /// aircraft's shaped ramp); ④ every piece of the LCM's well merged (its model draws it whole); ③ one result per template (the same instance on the next

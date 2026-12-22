@@ -97,6 +97,12 @@ namespace Hrot.AI.Behaviors.Brains
                 return NodeStatus.Failure;
             }
 
+            // ⭐⭐ CE-3759 (Fighting_Aboard §11c) — a vehicle with a cabin is boarded through its DOOR, then he walks to a seat
+            if (p.Role == SeatRole.Passenger && CabinNodes.HasDoors(world, vehicle, out var cabin))
+            {
+                if (p.Started == 0 || !OwnsInteraction(world, self, p.Started, BehaviorConstants.ActionIdEmbark)) return CabinNodes.Board(ref p, self, world, vehicle, cabin);
+            }
+
             // The boarding action this node started: forward its answer once.
             if (p.Started != 0 && OwnsInteraction(world, self, p.Started, BehaviorConstants.ActionIdEmbark))
             {
@@ -153,9 +159,12 @@ namespace Hrot.AI.Behaviors.Brains
                 var done = running.Status;
                 Release(world, self);
                 p.Started = 0;
-                return done;
+                if (p.Exit != Fdp.Toolkit.Motion.ExitKind.StepOut || done != NodeStatus.Success || CabinNodes.Inside(world, self).IsNull) return done;   // stood up in a cabin: on to the door
             }
             p.Started = 0;
+            // ⭐⭐ CE-3759 — out of a cabin he leaves by its door: up from his seat, to the door, out
+            if (p.Exit == Fdp.Toolkit.Motion.ExitKind.StepOut && CabinNodes.Inside(world, self) is var bus && !bus.IsNull && CabinNodes.HasDoors(world, bus, out var cabin))
+                return CabinNodes.Leave(ref p, self, world, bus, cabin, default);
             if (!world.HasComponent<IsEmbarkedTag>(self)) return NodeStatus.Success;   // not aboard: nothing to leave
             if (!world.HasComponent<InteractionChannel>(self))
             {
