@@ -10,6 +10,9 @@ namespace Hrot.UI.Common.AddEntity;
 /// </summary>
 public sealed class RunwayParking
 {
+    /// <summary>A spot the ghost stands on: where, the parked plane's heading (rad, counter-clockwise from +X), and the runway it belongs to (the plane's home runway).</summary>
+    public readonly record struct ParkSpot(Vector2 At, float Yaw, TerrainRunway Runway);
+
     /// <summary>How near (m) a spot the cursor must be; how near (m) a body makes a spot taken.</summary>
     public const float ReachM = 60f, TakenM = 12f;
 
@@ -19,12 +22,12 @@ public sealed class RunwayParking
     private EntityRepository? _queried;
     private EntityQuery? _bodies;
 
-    /// <summary>The free spot nearest <paramref name="cursor"/> and the parked plane's heading (rad, counter-clockwise from +X), or null when none is within <see cref="ReachM"/>.</summary>
-    public (Vector2 At, float Yaw)? Find(EntityRepository? world, Vector2 cursor)
+    /// <summary>The free spot nearest <paramref name="cursor"/>, or null when none is within <see cref="ReachM"/>.</summary>
+    public ParkSpot? Find(EntityRepository? world, Vector2 cursor)
     {
         if (world is null || !world.HasSingletonManaged<TerrainWorld>() || world.GetSingletonManaged<TerrainWorld>() is not { } terrain) return null;
         var runways = terrain.Runways;
-        (Vector2, float)? best = null;
+        ParkSpot? best = null;
         float bestD2 = ReachM * ReachM;
         for (int i = 0; i < runways.Count; i++)
         {
@@ -37,7 +40,7 @@ public sealed class RunwayParking
                     float d2 = Vector2.DistanceSquared(at, cursor);
                     if (d2 >= bestD2 || Taken(world, at)) continue;
                     var h = r.Heading(end);
-                    bestD2 = d2; best = (at, MathF.Atan2(h.Y, h.X));
+                    bestD2 = d2; best = new ParkSpot(at, MathF.Atan2(h.Y, h.X), r);
                 }
         }
         return best;

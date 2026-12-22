@@ -1,6 +1,6 @@
-<svg xmlns='http://www.w3.org/2000/svg' width='1240' height='470' viewBox='0 0 1240 470'>
-<rect x='0' y='0' width='1240' height='470' fill='#1B1B1F' rx='0' opacity='1'/>
-<text x='20' y='26' fill='#E8E8EE' font-size='14' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Runway in the editor (CE-13144) - scope: the palette entry, the draw panel, the Details tab, the plane's snap. Everything else is unchanged context.</text>
+<svg xmlns='http://www.w3.org/2000/svg' width='1240' height='660' viewBox='0 0 1240 660'>
+<rect x='0' y='0' width='1240' height='660' fill='#1B1B1F' rx='0' opacity='1'/>
+<text x='20' y='26' fill='#E8E8EE' font-size='14' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Runway in the editor (CE-13144) - scope: the palette entry, the draw panel, the runway's Details tab, the plane's snap, the plane's Home runway tab. Everything else is unchanged context.</text>
 <text x='20' y='44' fill='#8A8A96' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Annotations in grey are not drawn by the app.</text>
 <text x='20' y='76' fill='#C8C8D0' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>a  Editor Toolbar > Earthworks</text>
 <rect x='20' y='86' width='190' height='83' fill='#141418' rx='3' stroke='#4A4A55' stroke-width='1' opacity='1'/>
@@ -63,4 +63,25 @@
 <text x='905' y='356' fill='#C8C8D0' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>snapped: a parking spot · Ctrl: free</text>
 <text x='760' y='440' fill='#8A8A96' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>dashed = TerrainRunway.Spot (not drawn). Nearest FREE spot within 60 m,</text>
 <text x='760' y='454' fill='#8A8A96' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>parked, nose along the runway. Ctrl: as today (airborne over the click).</text>
+<text x='20' y='492' fill='#C8C8D0' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>c  Details of a plane that uses a runway</text>
+<rect x='20' y='502' width='460' height='134' fill='#0F0F0F' rx='0' stroke='#3A3A44' stroke-width='1' opacity='1'/>
+<rect x='20' y='502' width='460' height='20' fill='#294A7A' rx='0' opacity='1'/>
+<text x='28' y='516' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Details — A-10C</text>
+<path d='M28 549 L28 532 Q28 528 32 528 L144.7 528 Q148.7 528 148.7 532 L148.7 549 Z' fill='#3A3A48'/>
+<rect x='30' y='528' width='116.7' height='2' fill='#3369AD' rx='0' opacity='1'/>
+<path d='M482 256Q511 255 542 237Q573 219 576 192Q573 164 542 146Q511 129 482 128H366L265 -48Q256 -63 237 -64H181Q163 -61 166 -44L215 128H112L69 70Q64 64 56 64H14Q1 65 0 78Q0 80 1 82L32 192L1 302Q0 304 0 306Q1 319 14 320H56Q64 320 69 314L112 256H215L166 428Q163 445 181 448H237Q256 447 265 432L366 256H482Z' fill='#5AA9FF' fill-opacity='1' transform='translate(36,543.2060546875) scale(0.0244140625,-0.0244140625)'/>
+<text x='55' y='543' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Home runway</text>
+<rect x='28' y='549' width='444' height='1.5' fill='#3369AD' rx='0' opacity='1'/>
+<text x='32' y='576' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Home runway</text>
+<rect x='150' y='562' width='310' height='19' fill='#1D2F48' rx='0' opacity='1'/>
+<text x='155' y='576' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Runway · 09/27 (700 m)        ▾</text>
+<text x='32' y='604' fill='#8A8A96' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>parking the plane on a pad spot sets it; the author's choice stays</text>
+<rect x='500' y='556' width='300' height='74' fill='#141418' rx='3' stroke='#4A4A55' stroke-width='1' opacity='1'/>
+<path d='M343 297Q352 307 352 320Q352 333 343 343Q333 352 320 352Q307 352 297 343L192 237L87 343Q77 352 64 352Q51 352 41 343Q32 333 32 320Q32 307 41 297L147 192L41 87Q32 77 32 64Q32 51 41 41Q51 32 64 32Q77 32 87 41L192 147L297 41Q307 32 320 32Q333 32 343 41Q352 51 352 64Q352 77 343 87L237 192L343 297Z' fill='#A0A0AA' fill-opacity='1' transform='translate(510,575.2060546875) scale(0.0244140625,-0.0244140625)'/>
+<text x='530' y='575' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>none (the one it starts at)</text>
+<path d='M381 333 186 406 381 333 186 406Q160 416 135 403L89 381Q81 376 80 367Q80 358 88 353L235 258L136 208L78 234Q64 240 51 233L18 217Q4 207 13 192L86 107Q96 96 111 96H248Q256 96 263 99L536 236Q607 273 636 348Q643 368 632 383Q621 399 600 400H543Q512 400 485 386L381 333ZM0 -32Q0 -46 9 -55Q18 -64 32 -64H608Q622 -64 631 -55Q640 -46 640 -32Q640 -18 631 -9Q622 0 608 0H32Q18 0 9 -9Q0 -18 0 -32Z' fill='#5AA9FF' fill-opacity='1' transform='translate(510,597.2060546875) scale(0.0244140625,-0.0244140625)'/>
+<text x='530' y='597' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Runway · 09/27 (700 m)</text>
+<path d='M381 333 186 406 381 333 186 406Q160 416 135 403L89 381Q81 376 80 367Q80 358 88 353L235 258L136 208L78 234Q64 240 51 233L18 217Q4 207 13 192L86 107Q96 96 111 96H248Q256 96 263 99L536 236Q607 273 636 348Q643 368 632 383Q621 399 600 400H543Q512 400 485 386L381 333ZM0 -32Q0 -46 9 -55Q18 -64 32 -64H608Q622 -64 631 -55Q640 -46 640 -32Q640 -18 631 -9Q622 0 608 0H32Q18 0 9 -9Q0 -18 0 -32Z' fill='#5AA9FF' fill-opacity='1' transform='translate(510,619.2060546875) scale(0.0244140625,-0.0244140625)'/>
+<text x='530' y='619' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Runway 2 · 18/36 (1200 m)</text>
+<text x='500' y='548' fill='#C8C8D0' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>the pick: every runway of the scenario</text>
 </svg>

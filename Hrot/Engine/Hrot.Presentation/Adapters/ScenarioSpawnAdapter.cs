@@ -275,7 +275,7 @@ namespace Hrot.UI.Common.Adapters
             return Hrot.ScenarioEditor.Tools.ToolActivationOutcome.Armed;
         }
 
-        private Func<Fdp.Core.EntityRepository?, System.Numerics.Vector2, (System.Numerics.Vector2 At, float Yaw)?>? ParkSnapOf(long tkbType)
+        private Func<Fdp.Core.EntityRepository?, System.Numerics.Vector2, Hrot.UI.Common.AddEntity.RunwayParking.ParkSpot?>? ParkSnapOf(long tkbType)
         {
             if (_tkbDb == null || !_tkbDb.TryGetByType(tkbType, out var t) || !Fdp.Toolkit.Motion.RunwayChecks.UsesRunway(t, out _)) return null;
             var parking = new Hrot.UI.Common.AddEntity.RunwayParking();
