@@ -226,6 +226,15 @@ namespace Fdp.Toolkit.Navigation.Tests
 
             var car = RunSolverPipeline(solver, PathfindingBatchHelper.RequestPath(_world, 13, new Vector3(0f, 5f, 2f), new Vector3(0f, 40f, 0f), navLayerMask: (int)NavLayerMask.Vehicle));
             Assert.False(car.IsReachable);                   // a vehicle does not swim
+
+            // ⭐ CE-3753 (Vehicles_With_Decks H-12) — a vehicle standing on a DECK over the water (above it: a jeep in a landing craft's well) drives the same two legs
+            var jeep = RunSolverPipeline(solver, PathfindingBatchHelper.RequestPath(_world, 14, new Vector3(0f, 5f, 2.3f), new Vector3(0f, 40f, 0f), navLayerMask: (int)NavLayerMask.Vehicle));
+            Assert.True(jeep.IsReachable);
+            var c = Points(jeep);
+            Assert.Equal(5f, c[0].Y, 3);                     // from the deck
+            Assert.Equal(20f, c[1].Y, 3);                    // to the bank
+            var carInto = RunSolverPipeline(solver, PathfindingBatchHelper.RequestPath(_world, 15, new Vector3(0f, 40f, 0f), new Vector3(0f, 5f, 2.3f), navLayerMask: (int)NavLayerMask.Vehicle));
+            Assert.False(carInto.IsReachable);               // it never drives INTO the water
         }
 
         /// <summary>The tile sequence a navmesh reports.</summary>
