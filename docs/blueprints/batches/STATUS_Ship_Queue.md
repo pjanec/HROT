@@ -14,14 +14,14 @@ related-designs:
 
 Started at `eb00ae44` (`coordinator`). **DONE `2026-12-22`: the whole queue is built and merged with `coordinator` (`ac89340e`).** Left: the user's answer on the box truck (`DECISIONS_Ship.md`); the duel's winner as a band over 5 seeds is not measured (a verify run is one deterministic fight).
 
-Checks: the same world at 1 / 4 / 8 threads under `HROT_READ_CHECK=1` on `gb-two-guns-two-targets`, `bus-under-fire`, `bus-stand-and-sit`. Running: the full SimHost suite (two sweeps over every scenario in the repo take over half an hour).
+Checks: the same world at 1 / 4 / 8 threads under `HROT_READ_CHECK=1` on `gb-two-guns-two-targets`, `bus-under-fire`, `bus-stand-and-sit`. SimHost suite: 3980 passed, 16 failed — 11 fail on `coordinator` (`ac89340e`) too; 5 fail only in the full run (4 pass alone; `CE4748_EndToEnd…`, an allocation rail, failed 1 of 5 runs without the check switches). ⚠ Not finished: the two sweeps over EVERY scenario in the repo (over 30 min, stopped); on our eleven scenarios they find no fault.
 
 Self-wake-up: `ship self-wake-up`, hourly (asked for by the user `2026-12-22`; PROTOCOL_Autonomous_Lanes §1a) — never deleted.
 
 ## 2. The queue
 | # | row | state | scenario |
 |---|---|---|---|
-| 1 | CE-13146 scenarios + cues | ✅ built | the twelve below |
+| 1 | CE-13146 scenarios + cues | ✅ built | the eleven below |
 | 2 | CE-13147 the Swift's deck · CE-16000 a walk to a place on a moving vehicle | ✅ | `gb-deck-walk` ✅ |
 | 3 | CE-3756, 3757, 3758, 3754, 3759 the bus | ✅ | `bus-ride` ✅ · `bus-window-shot` ✅ · `bus-stand-and-sit` ✅ |
 | 4 | CE-13148 fire aboard · CE-16001 over the rail · CE-16002 the lead · CE-16003 the paused climb | ✅ | `gb-deck-rifles` ✅ · `gb-two-guns-two-targets` ✅ · `gb-man-overboard` ✅ |
