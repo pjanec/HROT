@@ -726,14 +726,31 @@ void UHrotDpsWorld::OnFire(const FHrotDpsSample& S)
 		{
 			// HROT's FireStreams: every shot of a machine gun or autocannon shows tracer dashes running out from the muzzle toward the aim,
 			// up to 500 m - here the shot renderer's one streak per shot (its speed and look); the dash spacing is not ported yet
+			FStream St;
 			if (bKitGun) { From = ShooterVehicle->MuzzleTransform().GetLocation(); Count(TEXT("tracer from a vehicle gun")); }   // U-18f
 			else if (!bPerson)   // CE-12010: a door gun / a technical's gun - its drawn muzzle
 			{
 				FVector Tip, Along;
-				if (NearestMountedGunTip(From, Shooter ? Shooter->Actor.Get() : nullptr, Tip, Along)) { From = Tip; Count(TEXT("tracer from a mounted gun")); }
+				AActor* ShooterActor = Shooter ? Shooter->Actor.Get() : nullptr;
+				if (NearestMountedGunTip(From, ShooterActor, Tip, Along))
+				{
+					From = Tip; Count(TEXT("tracer from a mounted gun"));
+					if (ShooterActor) { St.Carry = 1; St.Local = ShooterActor->GetActorTransform().InverseTransformPosition(Tip); }   // the tip rides its carrier
+				}
+				else if (Shooter && Shooter->bHasState)
+				{
+					// HROT's muzzle point in the shooter's body frame AT THE SHOT (the track run back or on to the shot's time), drawn on its pose now
+					const FHrotDpsTrackPoint& K = Shooter->Track;
+					const double Dt = D.SimTime - K.T;
+					FHrotDpsPose AtShot;
+					if (Dt >= 0.0) AtShot = HrotDpsMotion::Extrapolate(K, D.SimTime);
+					else { AtShot.P = K.P + K.V * Dt + K.A * (0.5 * Dt * Dt); AtShot.Q = K.Q; }   // a newer sample than the shot: back along its curve
+					St.Carry = 2; St.LocalM = AtShot.Q.Inverse().RotateVector(FVector3d(D.Origin.X, D.Origin.Y, D.Origin.Z) - AtShot.P);
+					Count(TEXT("tracer from a moving shooter's muzzle point"));
+				}
 			}
 			// HROT's FireStreams (U-18f): a STREAM of dashes toward the target (its chest when a person), else along the shot for 300 m
-			FStream St; St.Shooter = D.ShooterId; St.Origin = From; St.Along = Dir(D.Velocity); St.Born = D.SimTime; St.Toward = FVector::ZeroVector;
+			St.Shooter = D.ShooterId; St.Origin = From; St.Along = Dir(D.Velocity); St.Born = D.SimTime; St.Toward = FVector::ZeroVector;
 			if (const FEnt* T = D.TargetId ? Ents.Find(D.TargetId) : nullptr)
 				if (T->bHasState) St.Toward = HrotDpsMotion::ToUnreal(T->Shown.P + FVector3d(0, 0, T->bHasPerson ? 1.0 : 0.0), OriginCm);
 			Streams.Add(St);
@@ -1397,6 +1414,8 @@ void UHrotDpsWorld::DrawStreams(double SimNow)
 			FTransform M;
 			if (AHrotVehicle* V = Cast<AHrotVehicle>(E->Actor.Get()); V && V->Kit && !V->Kit->Muzzle.IsNearlyZero()) { M = V->MuzzleTransform(); Muzzle = M.GetLocation(); }
 			else if (E->bHasPerson && MuzzleOfPerson(E->Actor.Get(), M)) Muzzle = M.GetLocation();
+			else if (S.Carry == 1 && E->Actor.IsValid()) Muzzle = E->Actor->GetActorTransform().TransformPosition(S.Local);
+			else if (S.Carry == 2) Muzzle = HrotDpsMotion::ToUnreal(E->Shown.P + E->Shown.Q.RotateVector(S.LocalM), OriginCm);
 		}
 		const FVector Line = S.Toward.IsZero() ? FVector::ZeroVector : S.Toward - Muzzle;
 		double Reach = Line.Size();
@@ -3334,6 +3353,7 @@ void UHrotDpsWorld::Tick(float)
 	}
 	const double Prev = Placed;
 	Placed = Clock.Now(R);
+	PlacedReal = R;
 	PlacedActors = 0;
 	TracersThisFrame = 0;
 	{ CSV_SCOPED_TIMING_STAT(HrotDps, Place); for (TPair<int32, FEnt>& It : Ents) if (It.Value.bHasState) Place(It.Value, R); }
@@ -3497,7 +3517,8 @@ void UHrotDpsWorld::DefaultLife()
 	AddDis(TEXT("1.2.225.20"), TEXT("DA_Air_Apache"));        // AH-64 Apache
 	AddDis(TEXT("1.2.225.2"), TEXT("DA_Air_F16"));            // A-10: no A-10 in the pack, the closest US jet
 	AddDis(TEXT("1.2.225.1"), TEXT("DA_Air_F16"));            // F-16
-	AddDis(TEXT("1.2.222.1"), TEXT("DA_Air_Typhoon"));        // MiG-29: the twin-tail stand-in
+	AddDis(TEXT("1.2.222.1"), TEXT("DA_Air_F22"));            // MiG-29: the twin-tail stand-in - live 2026-12-22 (user: "one of the jet aircraft is missing its left wing"):
+	                                                          // it was the Typhoon, which U-17e had measured BROKEN in the vendor FBX (a one-sided wing, its stores in the air)
 	AddDis(TEXT("1.2.225.4"), TEXT("DA_Air_AC130"));          // C-130
 	AddDis(TEXT("1.2.225.21"), TEXT("DA_Air_UH60"));
 	// HROT's DRAGON (TKB 411, NOTE_Ui_To_UnrealIg_Dragon_And_Flame_Helicopter §1: key the look on its DIS class) - our dragon kit (U-17i: wings cut
@@ -4520,7 +4541,9 @@ bool UHrotDpsWorld::PoseNow(int32 EntityId, FVector& PositionM, FQuat& Rotation,
 {
 	const FEnt* E = Ents.Find(EntityId);
 	if (!E || !E->bHasState) return false;
-	const FHrotDpsPose P = PoseAt(*E, RealNow());
+	// the pose DRAWN this frame (Tick's time), never a few ms later: live 2026-12-22 (user: a possessed jet "jumping around ... not in sync with camera") -
+	// at 250 m/s every ms between the bodies' placing and the camera's is 25 cm
+	const FHrotDpsPose P = PoseAt(*E, PlacedReal >= 0.0 ? PlacedReal : RealNow());
 	PositionM = FVector(P.P); Rotation = FQuat(P.Q); Domain = E->Domain;
 	return true;
 }

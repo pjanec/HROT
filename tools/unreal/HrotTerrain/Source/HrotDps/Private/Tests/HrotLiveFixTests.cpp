@@ -8,6 +8,7 @@
 #include "HrotDpsTrafficKit.h"
 #include "HrotDpsDrone.h"
 #include "HrotDpsWorld.h"
+#include "HrotDisCodes.g.h"
 #include "HrotVehicle.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -112,8 +113,8 @@ bool FHrotLiveFixAircraftTest::RunTest(const FString&)
 	UHrotDpsWorld* W = NewObject<UHrotDpsWorld>(GetTransientPackage());
 	W->DefaultLife();
 	const TMap<FString, FString> Want = { { TEXT("1.2.225.20"), TEXT("DA_Air_Apache") }, { TEXT("1.2.225.2"), TEXT("DA_Air_F16") }, { TEXT("1.2.225.1"), TEXT("DA_Air_F16") },
-		{ TEXT("1.2.222.1"), TEXT("DA_Air_Typhoon") }, { TEXT("1.2.225.4"), TEXT("DA_Air_AC130") }, { TEXT("1.2.225.21"), TEXT("DA_Air_UH60") },
-		{ TEXT("1.2.0.20.99"), TEXT("DA_Dragon") } };   // HROT's dragon (TKB 411) by its DIS class
+		{ TEXT("1.2.222.1"), TEXT("DA_Air_F22") }, { TEXT("1.2.225.4"), TEXT("DA_Air_AC130") }, { TEXT("1.2.225.21"), TEXT("DA_Air_UH60") },
+		{ FString::Printf(TEXT("1.2.0.%d.%d"), HrotDisCodes::AirCategory::AttackHelicopter, HrotDisCodes::Hrot::DragonSub), TEXT("DA_Dragon") } };   // HROT's dragon (TKB 411) by its DIS class (CE-6557: 20.199, was 20.99)
 	for (const TPair<FString, FString>& P : Want)
 	{
 		const TSoftObjectPtr<UHrotVehicleKit>* K = W->KitsByDis.Find(P.Key);
@@ -140,7 +141,7 @@ bool FHrotLiveFixAircraftTest::RunTest(const FString&)
 	auto Eng = [](const TCHAR* Kit, const TCHAR* Dis) { return FString(UHrotSoundscape::EngineName(Kit, Dis)); };
 	TestEqual(TEXT("A-10 on the F-16 kit: jet"), Eng(TEXT("DA_Air_F16"), TEXT("1.2.225.2.0.0.0")), FString(TEXT("Jet")));
 	TestEqual(TEXT("F-16: jet"), Eng(TEXT("DA_Air_F16"), TEXT("1.2.225.1.0.0.0")), FString(TEXT("Jet")));
-	TestEqual(TEXT("MiG-29 on the Typhoon kit: jet"), Eng(TEXT("DA_Air_Typhoon"), TEXT("1.2.222.1.0.0.0")), FString(TEXT("Jet")));
+	TestEqual(TEXT("MiG-29 on the F-22 kit: jet"), Eng(TEXT("DA_Air_F22"), TEXT("1.2.222.1.0.0.0")), FString(TEXT("Jet")));
 	TestEqual(TEXT("C-130: prop"), Eng(TEXT("DA_Air_AC130"), TEXT("1.2.225.4.0.0.0")), FString(TEXT("Propeller")));
 	TestEqual(TEXT("AH-64: rotor"), Eng(TEXT("DA_Air_Apache"), TEXT("1.2.225.20.0.0.0")), FString(TEXT("Helicopter")));
 	TestEqual(TEXT("UH-60 on its OH-1-based kit: rotor"), Eng(TEXT("DA_Air_UH60"), TEXT("1.2.225.21.0.0.0")), FString(TEXT("Helicopter")));
