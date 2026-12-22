@@ -345,7 +345,7 @@ so a point inside the vehicle IS inside some part box:
 | ② a jeep in the LCM rides 300 m within 5 cm of its spot | unchanged machinery: a hull standing on a frame's floor is marked `Aboard` (`MarkAboard` runs for hulls) and carried (`CarrySystem`) | `FrameReaderTests.CE3753_AJeepAboard_…` (hull never aboard ⇒ left behind) |
 | ③ drives down the ramp onto the sand | the raised ramp holds it in (a closed barrier for the hull); lowered, it drives off — ⚠ a lowered ramp lies under a hull's probe line, so for a HULL the turn decides, not the floor (a 0.27 m drop is within its step) | same rail (the ramp never turns ⇒ it stays at the bow) |
 | H-12 for a VEHICLE — "a jeep drives the same two legs" | 📐 found by `nv-landing-craft-jeep`: the HMMWV never moved — its path request STARTED over the water (the deck) and the ground planner answered unreachable. `PathfindingSolverSystem`: a vehicle's start in the water ABOVE the still level (`+0.1 m`: standing on a deck) is planned from the nearest bank, the leg prepended; ⛔ a vehicle at / under the surface still never swims, and it never drives INTO the water | `PathfindingSolverSystemTests.CE3736_…` (the jeep's legs; red-proved) |
-| the scenario `nv-landing-craft-jeep` | written — ⏳ first run | — |
+| the scenario `nv-landing-craft-jeep` | ✅ PASS `2026-12-22` (after the planner fix: the HMMWV drives off the ramp and up the beach, the troopers follow) | `scripts/scenario-regression.sh nv-landing-craft-jeep` |
 
 ### 5h AS BUILT — CE-3765 stages, CE-3766, CE-3767 *(backend `2026-12-22`)*
 
