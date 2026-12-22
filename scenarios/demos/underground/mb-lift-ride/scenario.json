@@ -1,0 +1,114 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "city-battle",
+  "description": "What: On city-battle's open ground (2.0 m) a three-storey house (lift-house: 10 x 6 m at (720, 70), storeys at 2.0 / 5.0 / 8.0 m) has NO STAIRS - only a lift: a Lift Car (TKB 8880, cabin lift-cabin) stands in its shaft at (729, 73) facing west to its landings. A Blue man on the ground floor is ordered to the top floor (722.5, 73, 8.0): his path takes the lift (a Lift link between the landings): he calls the car, waits for its door, walks in, rides up, walks out. Judge: (F1) he is up there within 1 m before 90 s, (F1b) above 7.5 m at the end; (F2) his move reports Arrived. (R1) he never falls into the shaft (never below 1.7 m); (R2) he never passes a wall of the cabin; (R3) his move never fails. Fail: he stays on the ground floor (no route up), walks into the empty shaft, or rides through the cabin wall. CE-3613 / CE-3614 / CE-3615 / CE-3616 / CE-3618."
+ },
+ "entities": {
+  "c3618000-0000-4000-8000-000000000001": {
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "TerrainFeature": {
+    "Kind": 1,
+    "Template": "lift-house",
+    "HeadingDeg": 0,
+    "Pad": 0,
+    "Seed": 361801
+   },
+   "SimTransform": {
+    "Position": [
+     720,
+     70,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EntityInfo": {
+    "Name": "Lift House",
+    "ForceId": "Neutral"
+   }
+  },
+  "c3618000-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     729,
+     73,
+     2.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     1,
+     0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8880
+   },
+   "EntityInfo": {
+    "Name": "Lift Car",
+    "ForceId": "Neutral"
+   }
+  },
+  "c3618000-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     722.5,
+     71.5,
+     2.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Rider",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "c3618000-0000-4000-8000-000000000903",
+       "executingEngine": "",
+       "behaviorName": "Order.Move",
+       "behaviorParams": {
+        "Location": [
+         722.5,
+         73,
+         8.0
+        ],
+        "Speed": 1.5,
+        "ArrivalRadius": 0,
+        "RoadUse": "Unspecified",
+        "Lights": "Unset"
+       },
+       "triggers": []
+      }
+     ]
+    }
+   }
+  }
+ }
+}

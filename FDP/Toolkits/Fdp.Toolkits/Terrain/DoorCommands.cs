@@ -107,6 +107,8 @@ namespace Fdp.Toolkit.Terrain
     public static class TerrainEventIds
     {
         public const int DoorCommand = 5100;
+        /// <summary>⭐ CE-3613 (stage D, §7.6a TR-4) — <c>TrackCallEvent</c>: a call for a lift or a train car to a stop (5120 free by a census of every lane's 5100–5199, <c>2026-12-22</c>).</summary>
+        public const int TrackCall = 5120;
         /// <summary>⭐ CE-4391 S-1 — <see cref="BuildingDamageEvent"/>: a detonation breached a wall (5101 free by a census of every event id, <c>2026-11-10</c>).</summary>
         public const int BuildingDamage = 5101;
         /// <summary>⭐ CE-4600 (B-3) — <c>ContactBreachEvent</c>: a vehicle broke a barrier, or met one too strong for it (5102 free by a census, <c>2026-11-14</c>).</summary>
