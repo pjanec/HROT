@@ -164,6 +164,9 @@ public static class VisualFamilies
         ["PlacedLadder"] = VisualFamily.PlacedLadder,    // ⭐ CE-3723 — 5.1.*.5.201 (TKB 8827): more specific than the obstacle class above it
         ["DroneTeamPost"] = VisualFamily.DroneTeamPost,  // ⭐ CE-3781 — 5.1.*.30.201 (TKB 8828)
         ["PatrolCraft"] = VisualFamily.PatrolCraft, ["LandingCraft"] = VisualFamily.LandingCraft, ["Motorboat"] = VisualFamily.Motorboat,   // ⭐ CE-3781 — the four boats (TKB 124…127)
+        // ⭐ CE-13118 / CE-13116 — interim until unreal-ig's models (CE-13119) and ui's own families; backend's choice. The kits scale to the type's own box.
+        ["AssaultBoat"] = VisualFamily.Motorboat,   // the Assault RHIB (TKB 131, 11 × 3.4 m)
+        ["SmallShip"] = VisualFamily.PatrolCraft,   // the small ship (TKB 132, 60 × 9.5 m)
         ["Cattle"] = VisualFamily.Cattle, ["Sheep"] = VisualFamily.Sheep, ["Horse"] = VisualFamily.Horse, ["Dog"] = VisualFamily.Dog, ["Cat"] = VisualFamily.Cat,
         ["Bird"] = VisualFamily.Bird, ["Poultry"] = VisualFamily.Poultry, ["Pig"] = VisualFamily.Pig, ["Goat"] = VisualFamily.Goat, ["Rabbit"] = VisualFamily.Rabbit, ["Dragon"] = VisualFamily.Dragon,
     };

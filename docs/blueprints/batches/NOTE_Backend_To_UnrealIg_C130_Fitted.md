@@ -21,6 +21,7 @@ gravity, 4.4 m above the ground parked.
 | flight deck floor | z +0.1 · x +7.2 … +11.0 |
 | stair | x +1.8 → +7.2 at y −0.9, 0.9 wide (~32°) |
 | hull walls (merged) | y ±1.6 · x −9.0 … +11.0 |
+| rear lintel (merged) | x −9.0, z −0.25 … +0.1 above the ramp doorway (3.0 m wide, open below) — closes the slot over the closed ramp; you draw nothing |
 
 **The one decision:** the CLOSED ramp is a vertical barrier at the hinge in the simulation (nobody passes, rounds meet steel). Your drawing of
 it lying along the belly is yours — sim and drawing agree from the moment it opens past your belly angle; open, both rest on the ground.

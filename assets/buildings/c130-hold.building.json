@@ -1,5 +1,5 @@
 {
- "$comment": "CE-3621 (docs/designs/underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md stage E, E3) - the C-130H's (type 402) CARGO HOLD and FLIGHT DECK, carried by the aircraft (Gen.DeckLayout -> FramedBuilding): the hold 12.3 x 3.2 m (the C-130H's 12.3 m cargo floor, x -9.0 to +3.3), 3.35 m up to the flight deck's floor, its floor 3.25 m BELOW the aircraft's origin, which is its CENTRE OF GRAVITY (the catalog's ReferencePoint, 4.4 m above the ground parked, so the floor is 1.15 m up); forward of it the FLIGHT DECK (x +7.2 to +11.0, z +0.1), up a stair on the left that runs from the hold's forward part (x +1.8 to +7.2); fitted to unreal-ig's model (CE-12040); the upper storey's hull walls run the WHOLE length (the fuselage is a closed tube: the hold is open above only to its own roof); the hold's REAR is OPEN: the cargo RAMP closes it \u2014 the aircraft's shaped ramp opening (CE-3785: hinged at the aft floor edge, opening aft), a wall up, a floor to the ground down, as the LCM's bow ramp (CE-3749); \u26d4 was a frame door (CE-3609). The hull walls are the aircraft's (hull-* materials: a round through them hits the aircraft, CE-3750). pathsAboard: the hold is a closed hull, so men aboard get paths on its navmesh (CE-3620). Local metres in the AIRCRAFT's frame (x forward, origin at its centre of gravity; the hold lies mostly aft of it).",
+ "$comment": "CE-3621 (docs/designs/underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md stage E, E3) - the C-130H's (type 402) CARGO HOLD and FLIGHT DECK, carried by the aircraft (Gen.DeckLayout -> FramedBuilding): the hold 12.3 x 3.2 m (the C-130H's 12.3 m cargo floor, x -9.0 to +3.3), 3.35 m up to the flight deck's floor, its floor 3.25 m BELOW the aircraft's origin, which is its CENTRE OF GRAVITY (the catalog's ReferencePoint, 4.4 m above the ground parked, so the floor is 1.15 m up); forward of it the FLIGHT DECK (x +7.2 to +11.0, z +0.1), up a stair on the left that runs from the hold's forward part (x +1.8 to +7.2); fitted to unreal-ig's model (CE-12040); the upper storey's hull walls run the WHOLE length (the fuselage is a closed tube: the hold is open above only to its own roof); the hold's REAR is OPEN to 3.0 m (a lintel above that closes the slot over the closed ramp, CE-12040): the cargo RAMP closes it \u2014 the aircraft's shaped ramp opening (CE-3785: hinged at the aft floor edge, opening aft), a wall up, a floor to the ground down, as the LCM's bow ramp (CE-3749); \u26d4 was a frame door (CE-3609). The hull walls are the aircraft's (hull-* materials: a round through them hits the aircraft, CE-3750). pathsAboard: the hold is a closed hull, so men aboard get paths on its navmesh (CE-3620). Local metres in the AIRCRAFT's frame (x forward, origin at its centre of gravity; the hold lies mostly aft of it).",
  "name": "c130-hold",
  "material": "steel-plate",
  "roof": "flat",
@@ -86,6 +86,27 @@
      "thickness": 0.12,
      "material": "hull-front",
      "merged": true
+    },
+    {
+     "from": [
+      -9.0,
+      1.6
+     ],
+     "to": [
+      -9.0,
+      -1.6
+     ],
+     "thickness": 0.12,
+     "material": "hull-rear",
+     "merged": true,
+     "openings": [
+      {
+       "kind": "gap",
+       "at": 0.1,
+       "width": 3.0,
+       "headZ": 3.0
+      }
+     ]
     }
    ],
    "stairs": [
