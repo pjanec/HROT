@@ -10,6 +10,8 @@ self-wake-up: `ui self-wake-up` (trig_01GvCYzQ23HCAw1cumGaHcRB, hourly at :15, i
 
 ## 1. Now
 
+✅ **DONE `2026-12-22`** — CE-6574 net darker + brown cut walls `cf3bac51f9` · CE-6577 burnt wood (Look row on a wood) `067de43492` · CE-6578 filed (film PNGs keep the screen alpha). Idle — waiting for a handoff.
+
 ✅ **LEFTOVERS BATCH DONE `2026-12-22`** (started `6b4f469d4c`, last `9f602bc269`): CE-6564 `78ab9af616` · CE-6565 `193ab76810` · CE-6551 `55179d4603` · CE-6569 `6120d99d93` (+ goldens `3147475edd`) · CE-6548 rail `5003d08f22` · CE-6568 step 1 `5807457df0` · CE-6552 `1886251ec7` (the saved camera restored; note → unreal-ig) · CE-6566 five frames shot (CE-6574 net look, CE-6575 dugout man through the roof filed) · CE-6567 blocked: the scenario does not exist (CE-6576). Idle — waiting for a handoff.
 
 ✅ **DONE `2026-12-22`** — CE-6571 the vehicle interior in 3-D `adca064de7` (Decks §3e) · CE-6572 bullet holes on vehicles `158ca784d2` (Map 3D §6y) · CE-6573 pre-existing frame-rail reds filed. Idle — waiting for a handoff.
