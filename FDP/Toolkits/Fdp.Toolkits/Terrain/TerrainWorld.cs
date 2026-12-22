@@ -1692,7 +1692,16 @@ namespace Fdp.Toolkit.Terrain
         public static Entity Asker { get => t_asker; set => t_asker = value; }
         [ThreadStatic] private static Entity t_asker;
 
-        private static bool Skipped(in FramePose f) => !t_asker.IsNull && f.Entity == t_asker;
+        /// <summary>
+        /// ⭐⭐ CE-3786 — the entity a sight line on THIS thread is AIMED AT: the frame it carries is skipped too, so a sensor looking at a carrier sees the carrier,
+        /// not the inside of its own hull. 📐 A closed hull (the C-130's hold, CE-3621) would otherwise hide the aircraft from every sensor, its aim points being inside
+        /// it. Set around a sensor's checks of one target (<c>TerrainWorldLosStrategy</c>), null otherwise; a man standing INSIDE a frame is not its carrier, so his
+        /// cover (the gunwale) still counts. Per thread.
+        /// </summary>
+        public static Entity Target { get => t_target; set => t_target = value; }
+        [ThreadStatic] private static Entity t_target;
+
+        private static bool Skipped(in FramePose f) => (!t_asker.IsNull && f.Entity == t_asker) || (!t_target.IsNull && f.Entity == t_target);
 
         /// <summary>⭐ CE-3749 — a ramp's material (a landing craft's steel bow ramp).</summary>
         public const string RampMaterial = "steel-plate";
