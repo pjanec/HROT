@@ -1,0 +1,40 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - concealment (docs/designs/drones/DESIGN_Drone_War_Behaviours.md section 9.1a, CE-13025).",
+ "runFor": 40,
+ "golden": false,
+ "do": [],
+ "expect": [
+  {
+   "name": "(F1) the moving man is acquired quickly (~2 s at 500 m)",
+   "on": "perceives",
+   "who": "Blue Observer",
+   "truth": "Red Walker",
+   "metric": "matched",
+   "op": ">=",
+   "value": 1,
+   "before": 4.5
+  },
+  {
+   "name": "(F2) the still camouflaged sniper is NOT acquired as fast (its dwell x2.5: ~5 s)",
+   "never": {
+    "on": "perceives",
+    "who": "Blue Observer",
+    "truth": "Red Sniper",
+    "metric": "matched",
+    "op": ">=",
+    "value": 1
+   },
+   "before": 3.5
+  },
+  {
+   "name": "(F3) concealment delays, never hides: the sniper in the open IS acquired",
+   "on": "perceives",
+   "who": "Blue Observer",
+   "truth": "Red Sniper",
+   "metric": "matched",
+   "op": ">=",
+   "value": 1,
+   "before": 30
+  }
+ ]
+}

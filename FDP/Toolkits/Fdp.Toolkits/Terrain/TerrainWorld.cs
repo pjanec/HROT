@@ -716,25 +716,27 @@ namespace Fdp.Toolkit.Terrain
             for (int i = 0; i < frames.Count; i++)
             {
                 ref readonly var f = ref frames[i];
+                if (Skipped(in f)) continue;   // ⭐ CE-3753 (H-5) — never its own layout
                 if (!f.BoxHolds(at, StepHeight + FrameReachMargin)) continue;
                 var o = f.ToLocal(at);
                 var d = Vector3.Transform(Vector3.UnitZ, f.Inverse);   // the world's vertical, in the frame
                 if (d.Z < 0.2f) continue;   // a frame on its side has no deck under a vertical (beyond ~78°)
                 float lb = float.NegativeInfinity, ll = float.PositiveInfinity; bool ls = false;
                 // the local reach: the world step, measured along the frame's tilted vertical
-                f.Pieces.Local.ConsiderPieces(o.X, o.Y, o.Z + (reach - zHint) * d.Z, hull, null, ref lb, ref ll, ref ls);
+                f.Pieces.Local.ConsiderPieces(o.X, o.Y, o.Z + (reach - zHint) * d.Z, hull, f.Doors, ref lb, ref ll, ref ls);
                 if (!float.IsNegativeInfinity(lb))
                 {
                     // re-ask once where the world vertical meets that floor's plane (a tilted frame moves the point along the deck)
                     float t = (lb - o.Z) / d.Z;
                     var hit = o + t * d;
                     float lb2 = float.NegativeInfinity, ll2 = float.PositiveInfinity; bool ls2 = false;
-                    f.Pieces.Local.ConsiderPieces(hit.X, hit.Y, hit.Z + StepHeight, hull, null, ref lb2, ref ll2, ref ls2);
+                    f.Pieces.Local.ConsiderPieces(hit.X, hit.Y, hit.Z + StepHeight, hull, f.Doors, ref lb2, ref ll2, ref ls2);
                     if (!float.IsNegativeInfinity(lb2)) lb = lb2;
                     Consider(zHint + (lb - o.Z) / d.Z, reach, ref best, ref lowest);
                 }
                 else if (!float.IsPositiveInfinity(ll)) Consider(zHint + (ll - o.Z) / d.Z, reach, ref best, ref lowest);
                 insideSolid |= ls;
+                if (f.RampDown != 0 && f.RampFloorAt(o, out float rz)) Consider(zHint + (rz - o.Z) / d.Z, reach, ref best, ref lowest);   // ⭐ CE-3749 — down, the ramp is a floor
             }
         }
 
@@ -748,11 +750,13 @@ namespace Fdp.Toolkit.Terrain
             for (int i = 0; i < frames.Count; i++)
             {
                 ref readonly var f = ref frames[i];
+                if (Skipped(in f)) continue;   // ⭐ CE-3753 (H-5) — never its own layout
                 if (!f.BoxHolds(at, StepHeight + FrameReachMargin)) continue;
                 var o = f.ToLocal(at);
                 float lb = float.NegativeInfinity, ll = float.PositiveInfinity; bool ls = false;
-                f.Pieces.Local.ConsiderPieces(o.X, o.Y, o.Z + tolerance, false, null, ref lb, ref ll, ref ls);
+                f.Pieces.Local.ConsiderPieces(o.X, o.Y, o.Z + tolerance, false, f.Doors, ref lb, ref ll, ref ls);
                 if (!float.IsNegativeInfinity(lb) && MathF.Abs(lb - o.Z) <= tolerance) return i;
+                if (f.RampDown != 0 && f.RampFloorAt(o, out float rz) && MathF.Abs(rz - o.Z) <= tolerance) return i;   // ⭐ CE-3749 — on the lowered ramp: still aboard
             }
             return -1;
         }
@@ -765,6 +769,7 @@ namespace Fdp.Toolkit.Terrain
             for (int i = 0; i < frames.Count; i++)
             {
                 ref readonly var f = ref frames[i];
+                if (Skipped(in f)) continue;   // ⭐ CE-3753 (H-5) — never its own layout
                 if (MathF.Max(a.X, b.X) < f.WorldMin.X - m || MathF.Min(a.X, b.X) > f.WorldMax.X + m
                     || MathF.Max(a.Y, b.Y) < f.WorldMin.Y - m || MathF.Min(a.Y, b.Y) > f.WorldMax.Y + m
                     || MathF.Max(a.Z, b.Z) < f.WorldMin.Z - m || MathF.Min(a.Z, b.Z) > f.WorldMax.Z + m) continue;
@@ -1143,14 +1148,17 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>⭐⭐ <c>CE-3606</c> (C2) — true when a frame's pieces block the segment: each frame whose box the segment's box meets asks its own pieces
         /// in its own coordinates (its openings let sight through, its walls and shut doors do not — the static rule). The local copy has no height
         /// grid, so its flat ground never blocks (a line below it is "malformed" and ignored by the ground trace).</summary>
-        private static bool FramesBlock(FramePoses frames, Vector3 from, Vector3 to)
+        internal static bool FramesBlock(FramePoses frames, Vector3 from, Vector3 to)   // ⭐ CE-3745 (H-10) — internal: the smoke path asks it too
         {
             var lo = Vector3.Min(from, to); var hi = Vector3.Max(from, to);
             for (int i = 0; i < frames.Count; i++)
             {
                 ref readonly var f = ref frames[i];
+                if (Skipped(in f)) continue;   // ⭐ CE-3753 (H-5) — never its own layout
                 if (hi.X < f.WorldMin.X || lo.X > f.WorldMax.X || hi.Y < f.WorldMin.Y || lo.Y > f.WorldMax.Y || hi.Z < f.WorldMin.Z || lo.Z > f.WorldMax.Z) continue;
-                if (f.Pieces.Local.SegmentBlockedCore(f.ToLocal(from), f.ToLocal(to), null)) return true;
+                var lf = f.ToLocal(from); var lt = f.ToLocal(to);
+                if (f.Pieces.Local.SegmentBlockedCore(lf, lt, f.Doors)) return true;   // ⭐ CE-3609 (C5) — its own doors as this view sees them
+                if (f.RampOn != 0 && f.RampSegment(lf, lt, out _, out _)) return true;   // ⭐ CE-3749 — the ramp's steel slab
             }
             return false;
         }
@@ -1462,7 +1470,21 @@ namespace Fdp.Toolkit.Terrain
             /// <summary>⭐ <c>CE-4600</c> (B-3) — the piece crossed: an index into <see cref="Prisms"/>, or <c>Prisms.Count + i</c> for door leaf i; −1 for the
             /// ground, a slab, a rubble mound.</summary>
             public int Piece { get; init; } = -1;
+
+            /// <summary>⭐ <c>CE-3750</c> (Vehicles_With_Decks §3a, H-3) — the VEHICLE whose hull this piece is (a frame's shell piece or its ramp); null for every other
+            /// piece. A round crossing it is a hit on that vehicle.</summary>
+            public Entity Body { get; init; }
         }
+
+        /// <summary>⭐ <c>CE-3750</c> (§3a "one strength — the TKB's") — a SHELL piece names its face by its material: <c>hull-front</c>, <c>hull-side</c>, <c>hull-rear</c>,
+        /// <c>hull-top</c>, <c>hull-bottom</c>; on a frame it resists by its vehicle's armour for that face (<see cref="FramePose"/>), never by its thickness.</summary>
+        public const string HullMaterialPrefix = "hull-";
+
+        /// <summary>The face a hull material names (0 front · 1 side · 2 rear · 3 top · 4 bottom, the <c>Facing</c> order), or −1.</summary>
+        public static int HullFaceOf(string? material) => material switch
+        {
+            "hull-front" => 0, "hull-side" => 1, "hull-rear" => 2, "hull-top" => 3, "hull-bottom" => 4, _ => -1,
+        };
 
         /// <summary>
         /// ⭐⭐ Buildings §3d P2 (R-217) — the FIRE purpose of the one terrain query (§3a "one query, a solver per purpose"): every
@@ -1627,24 +1649,53 @@ namespace Fdp.Toolkit.Terrain
             for (int i = 0; i < frames.Count; i++)
             {
                 ref readonly var f = ref frames[i];
+                if (Skipped(in f)) continue;   // ⭐ CE-3753 (H-5) — never its own layout
                 if (hi.X < f.WorldMin.X || lo.X > f.WorldMax.X || hi.Y < f.WorldMin.Y || lo.Y > f.WorldMax.Y || hi.Z < f.WorldMin.Z || lo.Z > f.WorldMax.Z) continue;
                 var lf = f.ToLocal(from); var lt = f.ToLocal(to);
                 var scratch = t_frameCrossings ??= new List<FireCrossing>(16);
-                f.Pieces.Local.QueryFire(lf, lt, scratch, null);
+                f.Pieces.Local.QueryFire(lf, lt, scratch, f.Doors);
                 for (int k = 0; k < scratch.Count; k++)
                 {
                     var c = scratch[k];
                     var at = Vector3.Lerp(lf, lt, c.T);
+                    int face = HullFaceOf(c.Material);   // ⭐ CE-3750 — a shell piece: its vehicle's armour for the face (C-7), and the vehicle hit
                     into.Add(c with
                     {
+                        ResistanceMmRha = face >= 0 && f.HasArmour != 0 ? f.ArmourOf(face) : c.ResistanceMmRha,
+                        Body = face >= 0 ? f.Entity : default,
                         Piece = -1,
                         TopZ = f.ToWorld(new Vector3(at.X, at.Y, c.TopZ)).Z,
                         EntryNormal = Vector3.Transform(c.EntryNormal, f.Rotation),
                         ExitNormal = Vector3.Transform(c.ExitNormal, f.Rotation),
                     });
                 }
+                if (f.RampOn != 0 && f.RampSegment(lf, lt, out float rt, out var rn))
+                {
+                    // ⭐⭐ CE-3749 (H-7) — the ramp: up or part-way a DOOR (a closed barrier — nobody passes the bow, a round meets steel), down a SLAB (walked on, still steel)
+                    float perMetre = f.Pieces.Local.Materials.TryGet(RampMaterial, out var steel) ? steel.ResistanceMmRhaPerMetre : 1500f;
+                    into.Add(new FireCrossing(rt, FramePose.RampThickness, f.HasArmour != 0 ? f.ArmourOf(0) : perMetre * FramePose.RampThickness, f.RampDown != 0 ? "slab" : "door", "ramp", RampMaterial, null, 0)
+                    {
+                        Body = f.Entity,   // ⭐ CE-3750 — the bow ramp is the hull's front
+                        TopZ = f.ToWorld(f.RampHinge + f.RampLength * new Vector3(f.RampSin, 0f, f.RampCos)).Z,
+                        EntryNormal = Vector3.Transform(rn, f.Rotation),
+                        ExitNormal = Vector3.Transform(-rn, f.Rotation),
+                    });
+                }
             }
         }
+
+        /// <summary>
+        /// ⭐⭐ CE-3753 (Vehicles_With_Decks H-5) — the entity asking the frame readers on THIS thread: the frame it carries is skipped (a carrier never stands on,
+        /// rides or is traced by its own layout). Set around a carrier's own step by its mover (<c>CarKinematicsSystem</c>), null otherwise. Per thread, so the
+        /// parallel walkers never see each other's.
+        /// </summary>
+        public static Entity Asker { get => t_asker; set => t_asker = value; }
+        [ThreadStatic] private static Entity t_asker;
+
+        private static bool Skipped(in FramePose f) => !t_asker.IsNull && f.Entity == t_asker;
+
+        /// <summary>⭐ CE-3749 — a ramp's material (a landing craft's steel bow ramp).</summary>
+        public const string RampMaterial = "steel-plate";
 
         private static readonly Comparison<FireCrossing> ByT = (x, y) => x.T.CompareTo(y.T);
 

@@ -13,5 +13,12 @@ namespace Fdp.Toolkit.Motion
     {
         /// <summary>0 = every drone is radio-guided · 1 = every drone is fibre-guided.</summary>
         public float Share;
+
+        /// <summary>
+        /// ⭐ <c>CE-13044</c> (Trench_Fighting §11 U-1, R-4415) — the scenario's jammers are DECONFLICTED: 1 = a jammer spares its own side's radio drones (a scheduled
+        /// window, for simpler scenarios); 0 (absent) = it downs EVERY radio drone in its bubble, its own side's too (the research, L76 / L167). On the same World
+        /// Environment component (<c>header.world.FibreOpticShare.Deconflicted</c>): the scenario's EW settings, one place.
+        /// </summary>
+        public byte Deconflicted;
     }
 }

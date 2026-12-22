@@ -69,6 +69,10 @@ namespace Fdp.Toolkit.World
         /// (the stand-in: its prism / door-leaf index); −1 = unknown. Only the implementation that made it may interpret it (the contact rule hands it back to the
         /// terrain); ⛔ no caller branches on its value.</summary>
         public int Piece { get; init; } = -1;
+
+        /// <summary>⭐ <c>CE-3750</c> (Vehicles_With_Decks §3a) — a MEANING: this crossing is part of an entity's BODY (a vehicle's hull walls, its ramp) ⇒ a round crossing it
+        /// is a hit on that entity, once. Null = none or unknown.</summary>
+        public Fdp.Core.Entity Body { get; init; }
     }
 
     /// <summary>

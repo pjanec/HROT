@@ -122,6 +122,41 @@ namespace Fdp.Toolkit.Perception.Tests
             Assert.False(Sees(world, new PlanarCircleLosStrategy(PhysicsRadiusReader()), obs, tgt), "a stranger on the line still blocks");
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-3748</c> (Vehicles_With_Decks H-2 / C-1 / C-2, B2 rule ①) — a man STANDING in a landing craft's well sees out past its hull (its 2.5 m collider
+        /// stood on his own line); a second man standing in the same well, between him and the target, still hides the target (two standers are ordinary bodies to
+        /// each other — C-1); and once the craft has a LAYOUT (<c>FramedBuilding</c>) an outsider is no longer blinded by its collider either (C-2: its pieces are its
+        /// geometry). 🔴 Red-proofs: RideGroups without the frames ⇒ the man is blinded by his own craft; the framed skip dropped ⇒ the outsider is blinded.
+        /// </summary>
+        [Fact]
+        public void CE3748_AManStandingInACraftsWell_SeesPastItsHull_TwoStandersStillHideEachOther()
+        {
+            var (world, man, tgt) = ObserverAndTarget100mEast();
+            world.RegisterComponent<Fdp.Toolkit.Terrain.Aboard>();
+            world.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
+            world.RegisterComponent<Fdp.Toolkit.Terrain.FramedBuilding>();
+            var craft = world.CreateEntity();
+            world.AddComponent(craft, new SimTransform { Position = new Vector3(1f, 0f, 0f) });
+            world.AddComponent(craft, new PhysicsCollider { Radius = 2.5f });
+            world.AddComponent(craft, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = 4701 });
+            world.AddComponent(man, new Fdp.Toolkit.Terrain.Aboard { Frame = new Fdp.Toolkit.Replication.EntityRef(4701) });
+            Assert.True(Sees(world, new PlanarCircleLosStrategy(PhysicsRadiusReader()), man, tgt), "the man in the well sees past his own craft");
+
+            var mate = world.CreateEntity();                                   // a second man standing in the same well, on the line
+            world.AddComponent(mate, new SimTransform { Position = new Vector3(2f, 0f, 0f) });
+            world.AddComponent(mate, new PhysicsCollider { Radius = 0.5f });
+            world.AddComponent(mate, new Fdp.Toolkit.Terrain.Aboard { Frame = new Fdp.Toolkit.Replication.EntityRef(4701) });
+            Assert.False(Sees(world, new PlanarCircleLosStrategy(PhysicsRadiusReader()), man, tgt), "a man standing beside him on the line still hides the target");
+            world.RemoveComponent<Fdp.Toolkit.Terrain.Aboard>(mate);
+            world.RemoveComponent<PhysicsCollider>(mate);
+
+            var outsider = world.CreateEntity();                               // on the shore, looking at the target across the craft
+            world.AddComponent(outsider, new SimTransform { Position = new Vector3(-5f, 0f, 0f) });
+            Assert.False(Sees(world, new PlanarCircleLosStrategy(PhysicsRadiusReader()), outsider, tgt), "without a layout the craft's collider blinds an outsider");
+            world.AddComponent(craft, new Fdp.Toolkit.Terrain.FramedBuilding { Template = new FixedString32("lcm-well") });
+            Assert.True(Sees(world, new PlanarCircleLosStrategy(PhysicsRadiusReader()), outsider, tgt), "with a layout its pieces are its geometry, never its collider");
+        }
+
         // ── 3-D sight through the terrain world (docs/DESIGN_Terrain_World.md §4.3, R-181/R-182) ─────────────
 
         private const string TwelveMetreBuildingAt50 = """

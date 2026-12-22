@@ -104,6 +104,7 @@ namespace Fdp.Toolkit.Squad.Command
         AirDefence = 32,
         /// <summary>⭐ <c>CE-7025</c> (IF-5) — SMOKE: on a FireSupport REQUEST, the round asked for is smoke (a screen, not HE).</summary>
         Smoke = 64,
+        // ⚠ CE-13044 — 128 cannot be used: the wire's IDL enum is a signed byte (-128…127); a located jammer is reported with NoEquipment
     }
 
     /// <summary>⭐ <c>CE-2291</c> — a status colour (SITREP strength / ammo, CB-37): GREEN full … BLACK combat ineffective.</summary>

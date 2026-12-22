@@ -27,13 +27,27 @@ namespace Fdp.Toolkit.Physics.BodyParts
             if (!view.HasComponent<PartDamage>(entity)) return false;
             var damage = view.GetComponentRO<PartDamage>(entity);
             if ((world != null ? BodyZones.Of(world, entity) : BodyZones.PersonFallback.Value) is not { } body) return false;
-            foreach (var zone in body.Zones)
+            return ZoneOf(body, in damage, effect) != null;
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3765</c> (C-9) — the zone whose part has reached <paramref name="effect"/> — by its first stage (<c>Effect</c> / <c>WoundedAt</c>) or a later one
+        /// (<c>Stages</c>: a turret's Firepower at 160, its magazine's Catastrophic at 200) — or null. ⭐ It NAMES the zone that passed (a report, a rail).
+        /// </summary>
+        public static ResolvedZone? ZoneOf(ResolvedBody body, in PartDamage damage, WoundEffect effect)
+        {
+            var zones = body.Zones;
+            for (int z = 0; z < zones.Count; z++)   // ⭐ index, never foreach over the interface (an enumerator per call — R-2084)
             {
-                if (zone.Effect != effect) continue;
+                var zone = zones[z];
+                int at = zone.Effect == effect ? zone.WoundedAt : int.MaxValue;
+                var stages = zone.Stages;
+                for (int s = 0; s < stages.Length; s++) if (stages[s].Effect == effect && stages[s].At < at) at = stages[s].At;
+                if (at == int.MaxValue) continue;
                 for (byte p = 0; p < PartDamage.MaxParts; p++)
-                    if (zone.Has(p) && damage.LevelOf(p) >= zone.WoundedAt) return true;
+                    if (zone.Has(p) && damage.LevelOf(p) >= at) return zone;
             }
-            return false;
+            return null;
         }
 
         /// <summary>A wounded LEG (HL-7): slower, no running.</summary>

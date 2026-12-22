@@ -21,7 +21,7 @@
    "never": {
     "on": "field",
     "who": "Near Drone",
-    "path": "DroneLink.Lost",
+    "path": "RadioLink.Lost",
     "op": "==",
     "value": 1
    },
@@ -32,7 +32,7 @@
    "name": "(F1b) and it HAS a link then: quality above 0.9 at 5 s",
    "on": "field",
    "who": "Near Drone",
-   "path": "DroneLink.Quality",
+   "path": "RadioLink.Quality",
    "op": ">",
    "value": 0.9,
    "before": 9
@@ -41,7 +41,7 @@
    "name": "(F2) Far Drone, 5.2 km from the post (beyond its 5 km radio), has lost its link",
    "on": "field",
    "who": "Far Drone",
-   "path": "DroneLink.Lost",
+   "path": "RadioLink.Lost",
    "op": "==",
    "value": 1,
    "before": 5
@@ -50,7 +50,7 @@
    "name": "(F3) the post destroyed at 10 s, Near Drone has lost its link at the end",
    "on": "field",
    "who": "Near Drone",
-   "path": "DroneLink.Lost",
+   "path": "RadioLink.Lost",
    "op": "==",
    "value": 1,
    "atEnd": true

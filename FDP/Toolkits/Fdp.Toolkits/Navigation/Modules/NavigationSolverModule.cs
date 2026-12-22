@@ -124,7 +124,10 @@ namespace Fdp.Toolkit.Navigation.Modules
         private PathfindingSolverSystem? _solver;
         private IEcsModuleSystem? _solverRun;
         private PathfindingSolverSystem Solver()
-            => _solver ??= new PathfindingSolverSystem(_roadNetwork, _trajectoryPool, _navmesh, _volumetric, _roadNetworkHolder);
+            => _solver ??= new PathfindingSolverSystem(_roadNetwork, _trajectoryPool, _navmesh, _volumetric, _roadNetworkHolder) { FrameNavmeshes = FrameNavmeshes };
+
+        /// <summary>⭐ CE-3620 (E2) — the moving buildings' template navmeshes the solver plans paths aboard on (null: the straight walk aboard).</summary>
+        public IFrameNavmeshes? FrameNavmeshes { get; init; }
 
         // ⭐ macros S3a ⑤ (SR-180…SR-182) — the placement solver: ONE for the module's life, ticked beside the path solver with the module's navmesh.
         [Fdp.Core.WorldDerived("lazily created PlacementSolverSystem (its own fields classified separately)")]

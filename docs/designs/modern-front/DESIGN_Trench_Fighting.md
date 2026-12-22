@@ -179,6 +179,40 @@ kill chain; switching off early is the soldier's real choice.*
 | who finds it | a **side-level setting** (the scenario's "enemy EW direction finding: on / off, fix time, accuracy") — no direction-finding entity in this slice | ⏭ later: a DF team entity that can be found and killed |
 | every jammer | the SAME emission rule for the vehicle jammer and the drone team post's jammer | one rule, R-4409's post included |
 
+### 6a AS BUILT — CE-13044 the hand jammer *(backend `2026-12-21`; ⛔ the table above is SUPERSEDED by R-1 where they differ)*
+
+```mermaid
+classDiagram
+  class JammerDto { <<existing, extended>> RadiusM · Satcom · +StartsOn }
+  class RadarEmission { <<existing, the ONE emission record>> Mode +Jam · EmitterClass +Jammer · RangeM · OnSince }
+  class JammerEmissions { <<NEW static>> Transmits(jammer) · Switch(jammer, on) SERIAL }
+  class JammerEmissionSystem { <<NEW, CGF pack, brain group>> a StartsOn jammer with no record starts transmitting, once }
+  class DroneJamming { <<existing>> counts a jammer only while it Transmits · downs own side too unless Deconflicted }
+  class EmitterLocatingSystem { <<existing>> 30 s ⇒ SPOT · a Jammer is a contact, no equipment }
+  class FibreOpticShare { <<existing World Environment>> Share · +Deconflicted }
+  class HandJammer { <<NEW device 652>> 150 m · StartsOn false }
+  JammerEmissions --> RadarEmission : writes
+  JammerEmissionSystem ..> JammerEmissions
+  DroneJamming ..> RadarEmission : reads Mode
+  DroneJamming ..> FibreOpticShare : reads Deconflicted
+  EmitterLocatingSystem ..> RadarEmission : reads
+  HandJammer ..> JammerDto
+```
+*What the picture shows: no second jammer state — the record a radar already writes carries the jammer too, so ONE direction finding locates both.*
+
+| design said | built | why |
+|---|---|---|
+| `JammerState { On, EmittingSeconds }` · `EmitterFix` | ⛔ dropped (R-1): the jammer writes `RadarEmission` with the new `RadarMode.Jam` and `RadarEmitterClass.Jammer`; `JammerEmissions.Switch` is the one writer (serial — a behaviour calls it from `BatchContext.Later`, R-5) | one emission record, one direction finding |
+| "a type with no `JammerState` stays always on — the vehicle" | `JammerDto.StartsOn` (default true): `JammerEmissionSystem` gives a live `StartsOn` jammer its record ON once; a record already there (switched off) is never overridden; the hand jammer starts silent. A world that does not register the record keeps every jammer on (unit worlds) | every jammer through the same rule (§6 "every jammer") |
+| a jammer is located after ~60 s | the existing 30 s (U-2); the SPOT is a contact at its place with NO equipment (never air defence) — ⚠ the equipment byte has no free bit (the wire's IDL enum is a signed byte, 128 refused by the code generator) | one rule |
+| a jammer is no radar | `RadarEmission.IsRadar` (Search · Track): the radar sensor (`RadarEmissions.IsOn`) and the warning receiver ignore a jammer | an aircraft's RWR does not warn of a jammer |
+| U-1: a jammer downs EVERY radio drone, own side's too, unless "coordinated" | ✅ `DroneJamming.InBubble`; the scenario switch is `FibreOpticShare.Deconflicted` — the World Environment's ONE component for the scenario's EW settings (the fibre share and the deconfliction are read together by `DroneJamming`'s pre-pass); ⚠ not for want of an id: `ComponentIdCatalogueTests` lists 26 free on `backend` (`2026-12-21`) | the research (L76, L167) |
+| `HandJammer` device | `Device_HandJammer` **652**: a carried device (`DevicesFolder`, look `Box`), `JammerDto` 150 m, `StartsOn` false; ⏭ no controls of its own — behaviors' `UseJammer` (CE-13053) switches it | — |
+| the fix goes through the kill chain | ⏭ the jammer's SPOT reaches the top commander's picture; whether the staff answers it with FireSupport is behaviors' (CE-13053 / the kill chain) — [NOTE](../../blueprints/batches/NOTE_Backend_To_Behaviors_Hand_Jammer_Built.md) | the play is behaviors' |
+
+Rails: `AirAttackNodesTests.CE13044_AHandJammer_JamsOnlyWhileSwitchedOn_ThroughItsEmissionRecord`, `CE7014_…` (U-1 rows: own side jammed, deconflicted spared),
+`SquadManeuverTests.CE4617_…` (a jammer located as a contact), `NedTkbBuilderCombatTests.CE13044_TheHandJammer_…`.
+
 ## 7. Decisions — ✅ approved (TF-1/2/4 as revised in §9; TF-5 resolved by TF-11…TF-14)
 
 | # | decision | lean | rejected |

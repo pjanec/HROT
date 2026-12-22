@@ -172,5 +172,46 @@ namespace Fdp.Toolkit.Tests.Motion
             Tick();
             Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
         }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13096</c> (📄 docs/designs/naval/DESIGN_Water_And_Boats.md §9f, NV-10) — SINKING: a WRECKED boat (Health 0) floods full in its FloodSeconds, riding lower
+        /// as it does, then settles to the BED (its keel on it) at its sink rate — never more than the rate in one tick — listing; an undamaged boat beside it never
+        /// floods. 🔴 Red-proofs: no flooding from damage ⇒ the wreck floats on; the settle not eased ⇒ it drops to the bed in one tick.
+        /// </summary>
+        [Fact]
+        public void CE13096_AWreckFloods_ThenSettlesToTheBed_Listing_AnUndamagedBoatFloats()
+        {
+            _w.RegisterComponent<HullFlooding>();
+            _w.RegisterComponent<Fdp.Toolkit.Combat.Components.Health>();
+            var db = (Fdp.Toolkit.Tkb.TkbDatabase)_w.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>();
+            var t = new Fdp.Interfaces.TkbTemplate("sinker", BoatType + 1);
+            t.AddDescriptor(new BodyGeometryDto { ReferencePoint = ReferencePointKind.GroundCentre, Length = 8f, Width = 3f, Height = 2f });
+            t.AddDescriptor(new HullParamsDto { MaxSpeedMps = 12f, TurnRateDeg = 20f, AccelMps2 = 2f, DraughtM = 0.8f, FloodSeconds = 10f, FreeboardM = 0.5f, SinkRateMps = 0.5f, ListDegrees = 10f });
+            db.Register(t);
+            var wreck = Boat(new Vector3(100f, 100f, 2f));
+            _w.SetComponent(wreck, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (TkbTypeId)(BoatType + 1) });
+            _w.AddComponent(wreck, new Fdp.Toolkit.Combat.Components.Health { Current = 0f, Max = 1000f });
+            var sound = Boat(new Vector3(200f, 100f, 2f));
+            _w.SetComponent(sound, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (TkbTypeId)(BoatType + 1) });
+            _w.AddComponent(sound, new Fdp.Toolkit.Combat.Components.Health { Current = 1000f, Max = 1000f });
+            var world = _w.GetSingletonManaged<TerrainWorld>();
+            float keelOnBed = world.GroundHeightAt(100f, 100f) + 0.8f;
+            float lastZ = 2f; float at10 = 0f;
+            for (int i = 0; i < (int)(40f / Dt); i++)
+            {
+                Tick();
+                float z = _w.GetComponentRO<SimTransform>(wreck).Position.Z;
+                Assert.True(lastZ - z <= 0.5f * Dt + 0.02f, $"tick {i}: it fell {lastZ - z:F3} m in one tick");
+                lastZ = z;
+                if (i == (int)(10.5f / Dt)) at10 = _w.GetComponentRO<HullFlooding>(wreck).Flooding;
+            }
+            Assert.Equal(1f, at10, 3);                                                        // full in its FloodSeconds
+            Assert.InRange(lastZ, keelOnBed - 0.05f, keelOnBed + 0.05f);                     // on the bed
+            var q = (Quaternion)_w.GetComponentRO<SimTransform>(wreck).Rotation;
+            float roll = MathF.Atan2(2f * (q.W * q.X + q.Y * q.Z), 1f - 2f * (q.X * q.X + q.Y * q.Y)) * 180f / MathF.PI;
+            Assert.InRange(MathF.Abs(roll), 8f, 12f);                                        // listing
+            Assert.False(_w.HasComponent<HullFlooding>(sound));
+            Assert.InRange(_w.GetComponentRO<SimTransform>(sound).Position.Z, 1.95f, 2.05f);
+        }
     }
 }

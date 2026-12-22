@@ -1,0 +1,36 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - sinking (docs/designs/naval/DESIGN_Water_And_Boats.md \u00a79f, CE-13096, CE-3762). R-3130: realism rows strict.",
+ "runFor": 150,
+ "golden": false,
+ "do": [],
+ "expect": [
+  {
+   "name": "(F1) the wreck goes down: below 2 m under the water line",
+   "on": "field",
+   "who": "Blue Landing craft",
+   "path": "SimTransform.Position.2",
+   "op": "<",
+   "value": -2,
+   "before": 140
+  },
+  {
+   "name": "(F2) a trooper swims as the deck goes under",
+   "on": "field",
+   "who": "*Trooper",
+   "path": "StanceStatus.Swimming",
+   "op": "==",
+   "value": 1,
+   "before": 140
+  },
+  {
+   "name": "(R1) no trooper is carried down under the water (z below -1.6)",
+   "never": {
+    "on": "field",
+    "who": "*Trooper",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": -1.6
+   }
+  }
+ ]
+}

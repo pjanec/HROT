@@ -1717,26 +1717,118 @@ namespace Hrot.SimHost.Tests
         /// here as <c>BrainPhase</c> does). ✅ Red-proof: the jammed check dropped ⇒ it pursues on ⇒ red.
         /// ⭐ <c>CE-13022</c> (§5f; was <c>CE-2436</c> A-6's switch) — the third case: the fibre-optic share 1 (also: no component = 1) spares it, the drone reaches the tank;
         /// the first two run at share 0 (every drone radio-guided).
+        /// ⭐⭐ <c>CE-13044</c> (Trench_Fighting §11 U-1, R-4415) — ⛔ SUPERSEDED "its own side's jammer spares it": a jammer downs EVERY radio drone, its own side's too,
+        /// unless the scenario is DECONFLICTED (<c>FibreOpticShare.Deconflicted</c>). 🔴 Red-proof: the own-side test kept ⇒ the own, not deconflicted row reaches the tank ⇒ red.
+        /// The jammer transmits through its emission record (<c>JammerEmissionSystem</c> starts a vehicle jammer).
         /// </summary>
         [Theory]
-        [InlineData(false, 0f)]
-        [InlineData(true, 0f)]
-        [InlineData(false, 1f)]
-        [InlineData(false, -1f)]   // −1 = no FibreOpticShare component at all ⇒ 1.0
-        public void CE7014_ADroneInAnEnemyJammersBubble_LosesItsLink_AndComesDownWhereItIs(bool ownSide, float share)
+        [InlineData(false, 0f, false)]
+        [InlineData(true, 0f, false)]    // ⭐ U-1 — its own side's jammer downs it too
+        [InlineData(true, 0f, true)]     // ⭐ U-1 — unless the scenario is deconflicted
+        [InlineData(false, 1f, false)]
+        [InlineData(false, -1f, false)]   // −1 = no FibreOpticShare component at all ⇒ 1.0
+        public void CE7014_ADroneInAnEnemyJammersBubble_LosesItsLink_AndComesDownWhereItIs(bool ownSide, float share, bool deconflicted)
         {
-            SetShare(share);
-            JammerCase(ownSide, ownSide || share != 0f);
+            SetShare(share, deconflicted);
+            JammerCase(ownSide, (ownSide && deconflicted) || share != 0f);
         }
 
-        /// <summary>⭐ CE-13022 — the World Environment's share; a negative value leaves the world with none.</summary>
-        private Entity SetShare(float share)
+        /// <summary>⭐ CE-13022 — the World Environment's share; a negative value leaves the world with none. ⭐ CE-13044 — and its deconfliction.</summary>
+        private Entity SetShare(float share, bool deconflicted = false)
         {
             Reg<Fdp.Toolkit.Motion.FibreOpticShare>();
             if (share < 0f) return Entity.Null;
             var env = _w.CreateEntity();
-            _w.AddComponent(env, new Fdp.Toolkit.Motion.FibreOpticShare { Share = share });
+            _w.AddComponent(env, new Fdp.Toolkit.Motion.FibreOpticShare { Share = share, Deconflicted = deconflicted ? (byte)1 : (byte)0 });
             return env;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13068</c> slice 2 (Combat_Ugv UG-11, R-4415's rule) — A ROBOT'S CONTROL LINK IS AN EMITTER: a radio robot DRIVEN (moving, its link up) makes its
+        /// station — its HQ, the cell — radiate a control link (no radar: <c>IsOn</c> false, it jams nothing); stopped, the station goes quiet; and the ONE direction
+        /// finding fixes the CELL after 30 s continuous, as a contact naming no equipment. 🔴 Red-proofs: the system not registering a station ⇒ no emission; the
+        /// locator's class rule dropped ⇒ the cell reported as air defence.
+        /// </summary>
+        [Fact]
+        public void CE13068_ADrivenRobotsControlLink_RadiatesFromItsCell_AndIsFixedAfter30s()
+        {
+            SetShare(0f);
+            Reg<Fdp.Toolkit.Perception.Radar.RadarEmission>();
+            Reg<Fdp.Toolkit.Motion.DroneLink>();
+            Reg<Fdp.Toolkit.Motion.RadioLink>();
+            Reg<Fdp.Toolkit.Motion.DroneHqLink>();
+            Reg<SimVelocity>();
+            Reg<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
+            var hq = _w.CreateEntity();
+            _w.AddComponent(hq, new SimTransform { Position = new Vector3(-300f, 0f, 0f), Rotation = Quaternion.Identity });
+            _w.AddComponent(hq, new EntityInfo { ForceId = ForceId.Friend });
+            _w.AddComponent(hq, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = 13068 });
+            var robot = _w.CreateEntity();
+            _w.AddComponent(robot, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+            _w.AddComponent(robot, new EntityInfo { ForceId = ForceId.Friend });
+            Reg<Fdp.Toolkit.Scenario.EntityGuid>();
+            _w.AddComponent(robot, new Fdp.Toolkit.Scenario.EntityGuid { Value = new System.Guid("13068000-0000-4000-8000-000000000001") });   // a radio robot (no GUID = fibre)
+            _w.AddComponent(robot, new Fdp.Toolkit.Motion.DroneLink());
+            _w.AddComponent(robot, new Fdp.Toolkit.Motion.RadioLink { Quality = 1f });
+            _w.AddComponent(robot, new SimVelocity { Linear = new Vector3(2f, 0f, 0f) });
+            _w.AddComponent(robot, new Fdp.Toolkit.Motion.DroneHqLink { Hq = new Fdp.Toolkit.Replication.EntityLink(new Fdp.Toolkit.Replication.EntityRef(13068)) });
+            var sys = new Fdp.Toolkit.Motion.ControlLinkEmissionSystem();
+            _w.SetSingleton(new GlobalTime { TotalTime = 5.0 });
+            sys.Execute(_w, 0f);
+            Assert.True(_w.HasComponent<Fdp.Toolkit.Perception.Radar.RadarEmission>(hq), "the driven robot's cell does not radiate");
+            var e = _w.GetComponentRO<Fdp.Toolkit.Perception.Radar.RadarEmission>(hq);
+            Assert.Equal((Fdp.Toolkit.Perception.Radar.RadarMode.Link, Fdp.Toolkit.Perception.Radar.RadarEmitterClass.ControlLink, 5.0), (e.Mode, e.EmitterClass, (double)e.OnSince));
+            Assert.False(Fdp.Toolkit.Perception.Radar.RadarEmissions.IsOn(_w, hq));   // no radar
+            Assert.True(Fdp.Toolkit.Perception.Radar.RadarEmissions.Radiates(_w, hq, in e));   // but radiating: the direction finding hears it
+
+            _w.SetComponent(robot, new SimVelocity());                                        // it stops
+            _w.SetSingleton(new GlobalTime { TotalTime = 6.0 });
+            sys.Execute(_w, 0f);
+            Assert.Equal(Fdp.Toolkit.Perception.Radar.RadarMode.Off, _w.GetComponentRO<Fdp.Toolkit.Perception.Radar.RadarEmission>(hq).Mode);
+            Assert.Equal(Fdp.Toolkit.Squad.Command.ElementEquipment.NoEquipment, Fdp.Toolkit.Squad.Command.EmitterLocatingSystem.EquipmentOf(Fdp.Toolkit.Perception.Radar.RadarEmitterClass.ControlLink));
+            Assert.NotEqual(Fdp.Toolkit.Squad.Command.ElementEquipment.NoEquipment, Fdp.Toolkit.Squad.Command.EmitterLocatingSystem.EquipmentOf(Fdp.Toolkit.Perception.Radar.RadarEmitterClass.AirDefence));
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13044</c> (Trench_Fighting §6, §11 R-1 / R-5) — a HAND jammer (its type <c>StartsOn = false</c>) jams NOTHING until it is switched on; switched on, its ONE
+        /// emission record says <c>Jam</c>, class <c>Jammer</c>, its radius as range, and an enemy radio drone in its bubble is jammed; switched off, nothing again — and the
+        /// start system never turns a silent jammer on. A jammer is no RADAR: the radar rule (<c>RadarEmissions.IsOn</c>) says off while it jams. 🔴 Red-proof: the
+        /// on / off test dropped from <c>DroneJamming</c> ⇒ the silent jammer jams ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13044_AHandJammer_JamsOnlyWhileSwitchedOn_ThroughItsEmissionRecord()
+        {
+            SetShare(0f);
+            Reg<Fdp.Toolkit.Perception.Radar.RadarEmission>();
+            Reg<Fdp.Toolkit.Replication.Components.TkbIdentity>();
+            const long HandJammer = 9415;
+            var db = (Fdp.Toolkit.Tkb.TkbDatabase)_w.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>();
+            var jt = new Fdp.Interfaces.TkbTemplate("test hand jammer", HandJammer);
+            jt.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.JammerDto { RadiusM = 150f, StartsOn = false });
+            db.Register(jt);
+            var jammer = _w.CreateEntity();
+            _w.AddComponent(jammer, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+            _w.AddComponent(jammer, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)HandJammer });
+            _w.AddComponent(jammer, new EntityInfo { ForceId = ForceId.Friend });
+            var drone = _w.CreateEntity();
+            _w.AddComponent(drone, new EntityInfo { ForceId = ForceId.Hostile });
+            var inside = new Vector3(100f, 0f, 30f);
+            var start = new Fdp.Toolkit.Motion.JammerEmissionSystem();
+            start.Execute(_w, 0f);
+            Fdp.Toolkit.Motion.DroneJamming.PrepareFrame(_w);
+            Assert.False(Fdp.Toolkit.Motion.DroneJamming.Jammed(_w, drone, inside));   // silent: the start system leaves a hand jammer off
+            Assert.True(Fdp.Toolkit.Motion.JammerEmissions.Switch(_w, jammer, on: true, now: 12.0));
+            var r = _w.GetComponentRO<Fdp.Toolkit.Perception.Radar.RadarEmission>(jammer);
+            Assert.Equal((Fdp.Toolkit.Perception.Radar.RadarMode.Jam, Fdp.Toolkit.Perception.Radar.RadarEmitterClass.Jammer, 150f, 12.0),
+                         (r.Mode, r.EmitterClass, r.RangeM, (double)r.OnSince));
+            Assert.False(Fdp.Toolkit.Perception.Radar.RadarEmissions.IsOn(_w, jammer));   // no radar
+            Fdp.Toolkit.Motion.DroneJamming.PrepareFrame(_w);
+            Assert.True(Fdp.Toolkit.Motion.DroneJamming.Jammed(_w, drone, inside));
+            Assert.False(Fdp.Toolkit.Motion.DroneJamming.Jammed(_w, drone, new Vector3(200f, 0f, 30f)));   // outside its 150 m
+            Fdp.Toolkit.Motion.JammerEmissions.Switch(_w, jammer, on: false, now: 30.0);
+            start.Execute(_w, 0f);   // a record there, switched off: never turned back on
+            Fdp.Toolkit.Motion.DroneJamming.PrepareFrame(_w);
+            Assert.False(Fdp.Toolkit.Motion.DroneJamming.Jammed(_w, drone, inside));
         }
 
         /// <summary>
@@ -1760,6 +1852,7 @@ namespace Hrot.SimHost.Tests
             _w.AddComponent(jammer, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
             _w.AddComponent(jammer, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)JammerType });
             _w.AddComponent(jammer, new EntityInfo { ForceId = ForceId.Friend });
+            if (_w.IsComponentTypeRegistered<Fdp.Toolkit.Perception.Radar.RadarEmission>()) new Fdp.Toolkit.Motion.JammerEmissionSystem().Execute(_w, 0f);   // ⭐ CE-13044 — it transmits
             var inside = new Vector3(10f, 0f, 20f); var outside = new Vector3(500f, 0f, 20f);
 
             var d = _w.CreateEntity();
@@ -1822,6 +1915,10 @@ namespace Hrot.SimHost.Tests
             _w.AddComponent(jammer, new SimTransform { Position = new Vector3(-250f, 0f, 0f), Rotation = Quaternion.Identity });
             _w.AddComponent(jammer, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)JammerType });
             _w.AddComponent(jammer, new EntityInfo { ForceId = ownSide ? ForceId.Hostile : ForceId.Friend });
+            // ⭐ CE-13044 — a vehicle jammer (StartsOn) transmits through its emission record, started by its system
+            Reg<Fdp.Toolkit.Perception.Radar.RadarEmission>();
+            new Fdp.Toolkit.Motion.JammerEmissionSystem().Execute(_w, 0f);
+            Assert.True(Fdp.Toolkit.Motion.JammerEmissions.Transmits(_w, jammer));
 
             var p = new AirAttackParams { Target = tank, Point = Vector3.Zero };
             var ws = default(AirAttackState);

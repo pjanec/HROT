@@ -187,7 +187,8 @@ namespace Fdp.Toolkit.Combat.Tests
 
         /// <summary>⭐ CE-2414 — the cloud table is built once per frame and handed back while nothing of the clouds changed (it walked every
         /// entity per sight / fire query, clouds or none); within ONE frame a cloud added, drifted, thinned or destroyed is seen at once, and
-        /// the clock moving rebuilds it. 🔴 Red-proof: the held clouds' values not compared ⇒ the drifted cloud is served where it was.</summary>
+        /// the clock moving rebuilds it. 🔴 Red-proof: the held clouds' values not compared ⇒ the drifted cloud is served where it was.
+        /// ⭐ <c>CE-3772</c> — and handing back a held table allocates nothing. 🔴 Red-proof: the clock read back through <c>SimClock.Of</c> ⇒ 24 B a call ⇒ red.</summary>
         [Fact]
         public void CE2414_TheCloudTable_IsHeldForTheFrame_AndEveryChangeWithinItIsSeen()
         {
@@ -214,6 +215,13 @@ namespace Fdp.Toolkit.Combat.Tests
             _w.DestroyEntity(smoke);                                                      // destroyed within the frame
             Assert.False(WorldQuery.Of(_w)!.SightBlocked(eye, target));
             Assert.Null(AreaEffectClouds.Of(_w));
+            // ⭐ CE-3772 (R-2084) — a held table is handed back with NO allocation: every WorldQuery.Of asks it (📐 it boxed its clock, 24 B a call)
+            Cloud(CloudKind.Smoke, new Vector3(0, 0, 0));
+            _w.Tick();
+            _ = AreaEffectClouds.Of(_w);
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 20; i++) _ = AreaEffectClouds.Of(_w);
+            Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
         }
 
         [Fact]

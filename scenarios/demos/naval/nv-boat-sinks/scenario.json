@@ -1,0 +1,144 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "coast",
+    "description": "What: A WRECKED landing craft (LCM, no health left) lies on coast's open sea at (300, 300), four troopers standing in its well. It floods full in ~60 s (riding lower as it does), then settles to the bed at ~0.4 m/s, listing. Judge: (F1) the craft goes DOWN - not removed, not dropped in one frame; (F2) as its deck goes under, the troopers SWIM at the surface. (R1) no trooper is carried down under the water with the deck. Fail: the wreck floats on, vanishes, or takes its men down standing. CE-13096 / CE-3762 (Water_And_Boats \u00a79f, NV-10)."
+  },
+  "entities": {
+    "fe375401-0000-4000-8000-000000000800": {
+      "SimTransform": {
+        "Position": [
+          300,
+          300,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 126
+      },
+      "EntityInfo": {
+        "Name": "Blue Landing craft",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 0,
+        "Max": 1000
+      }
+    },
+    "fe375401-0000-4000-8000-000000000801": {
+      "SimTransform": {
+        "Position": [
+          300.0,
+          299.0,
+          0.32
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Trooper 1",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      }
+    },
+    "fe375401-0000-4000-8000-000000000802": {
+      "SimTransform": {
+        "Position": [
+          300.0,
+          301.0,
+          0.32
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Trooper 2",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      }
+    },
+    "fe375401-0000-4000-8000-000000000803": {
+      "SimTransform": {
+        "Position": [
+          302.0,
+          299.0,
+          0.32
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Trooper 3",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      }
+    },
+    "fe375401-0000-4000-8000-000000000804": {
+      "SimTransform": {
+        "Position": [
+          302.0,
+          301.0,
+          0.32
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Trooper 4",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      }
+    }
+  }
+}

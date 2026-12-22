@@ -153,6 +153,7 @@ namespace Hrot.SimHost
             simList.Add(_navIntentBridge);
             simList.Add(_routeTrajSync);
             foreach (var s in _groundKinematicsModule.SimulationSystems) simList.Add(s);
+            simList.Add(new Fdp.Toolkit.Motion.DroneBatterySystem(gateOnAuthority: true));   // ⭐ CE-13077 (R-4) — the battery is the motion node's model: drained where the drone moves
             // ⭐ CE-4624 (MS-T1) — the mine trigger runs AFTER the ground movers moved (it tests each owned body's step from its last position to this one)
             simList.Add(new Fdp.Toolkit.Terrain.MineTriggerSystem());
             // CE-221: UnitHierarchySystem + EqsResultUpdateSystem were appended here.
@@ -162,6 +163,9 @@ namespace Hrot.SimHost
             // ⭐ CE-2168 (Motion Domains MD-B) — the AIR domain beside the ground one, on every host this pack runs on (SimHost, the
             //   editor's Muscle): it moves the bodies whose Locomotion is an air class.
             foreach (var s in _airMotionModule.PostSimulationSystems)          postSimList.Add(s);
+            // ⭐ CE-13077 (Drone_War §13.9b; user: the radio and the battery are the muscle's models) — after the air motion: the pose of THIS frame; each writes only the drones
+            //   whose position this node owns (the Muscle group)
+            postSimList.Add(new Fdp.Toolkit.Motion.RadioLinkSystem());
             // ⭐ CE-13094 part 2 (MD-B) — the NAVAL domain: the bodies whose Locomotion is Surface, floated on WaterSurface
             foreach (var s in _navalMotionModule.PostSimulationSystems)        postSimList.Add(s);
 

@@ -362,6 +362,30 @@ Inputs: camouflage = his type's kit · in a hole = `FightingPositionOccupant` (r
 still = no movement for a few seconds · fired = his weapon's last shot. Camouflage counts for DAYLIGHT cameras only. ⛔ Not measured: which
 component gives perception a target's speed.
 
+#### 9.1a AS BUILT — CE-13025 *(backend `2026-12-22`)*
+
+| design said | built | why |
+|---|---|---|
+| one factor in the one acquisition delay | `Concealment.FactorOf` × the dwell `SensorMemoryStage` stores per sighting (`Acquisition.DwellOf`) — sight-tested results only | ⛔ no second detection rule |
+| moving cancels it | faster than 0.5 m/s ⇒ × 1; ⚠ a body with NO known speed (no `SimVelocity`) is treated as moving | an unknown is not "still" — keeps every motionless test body's old delay |
+| still, in the open: a little longer | × 1.25 | design value |
+| camouflage (daylight cameras only) | the type's `Gen.Camouflage` (`CamouflageDto.Factor`, default 2) — for a VISUAL sensor only; the sniper (209) carries 2 (a ghillie) | a thermal camera is not fooled |
+| in a hole | × 1.5 while `FightingPositionOccupant` | the muscle's replicated occupancy |
+| leaves | × (1 + the woods' density at him) | the terrain's `WoodDensityAt`; ⚠ not the sight line's transmittance |
+| capped | × 4 at most | a drone that lingers still finds him |
+| firing ⇒ the observer keeps him | a shot in the last 10 s (`WeaponAmmo.LastShotAt*`) ⇒ × 0 — acquired at once | the position is known (L171) |
+| "still = no movement for a few seconds" | ⚠ "not moving NOW" — no still-for-N-seconds clock exists | a clock needs state per man; not built |
+
+Rail `AcquisitionTests.CE13025_…` (red-proved: the factor not applied ⇒ red).
+
+⛔⛔ **FOUND BY THE SCENARIO `front-still-vs-recon` (`2026-12-22`) — the camouflage and the hole did NOTHING live.** 📐 A camouflaged sniper standing still at 500 m was
+acquired at 2.75 s against a walker's 2.25 s — the 1.25 "still" alone, never × 2. ⭐ Cause: the memory stage observes on the perception module's SNAPSHOT, a world
+with NO singletons ⇒ `CamouflageOf` (a TKB read) and the occupancy test answered "none". The rail passed because it handed the stage the live world.
+⚠ **The first fix was not enough** (📐 still 2.75 s): `Begin` is handed the SAME snapshot repository. ⭐ **The working fix:** the stage reads the LIVE TKB through `SensorMemoryStage.TkbSource`, set by `EqsModule.ForTerrainHost` (`CombatTkb.Live(world)` — the precedent `BeyondThreatRangeTest.InjectTkb` already used for this snapshot) ⇒ 📐 the sniper is acquired at **5.25 s** vs the walker's 2.25 s. The stage also captures and whether occupancy is registered; `Concealment.FactorOf(view, target,
+modality, now, db, holes)` reads the target's own components through the view. The rail now asserts the factor on a world WITHOUT a TKB singleton (red-proved:
+the old snapshot-blind read ⇒ 1.25). Scenario `front-still-vs-recon` — the observer, a walker and a still camouflaged sniper at 500 m, on coast — rows: the walker
+within 4.5 s, the sniper not before 3.5 s, and acquired within 30 s (concealment delays, never hides) — ✅ PASS (hearing off: it judges sight).
+
 ### 9.2 Thermal (DW-7)
 
 | change | where |
@@ -381,6 +405,21 @@ component gives perception a target's speed.
 | heard to | ~300–500 m, high whine | ~100 m at height | ~500 m, low hum |
 | camera | forward, daylight | zoom, ~3 km (research L22) | **thermal**, ~1 000 m, 2 K |
 | works | any time | any time | mostly at night (L78) |
+
+#### 9.3a AS BUILT — CE-13024 *(backend `2026-12-21`; the values in ONE place, `NedTkbCatalog.DroneKinds`)*
+
+| | FPV 403 | recon 407 | bomber 408 |
+|---|---|---|---|
+| body (`BodyGeometry`, the IG reads it) · collider radius | 0.25 m · 0.125 m | 0.35 m · 0.175 m | 1.2 m · 0.6 m |
+| top speed (`FlightParams.MaxSpeedMps`) | 40 m/s | 20 m/s | 15 m/s |
+| hover / cruise height (`HoverHeightM`) | 30 m | 120 m | 50 m |
+| heard to · band | 400 m · High (a whine) | 100 m · High | 500 m · Low (a hum) |
+| day camera (`VisionRange`) | 1 500 m | 3 000 m (zoom) | 1 500 m |
+| thermal camera | — | — | 1 000 m, 2 K (`SensorKind Thermal`) |
+
+⚠ "works mostly at night" is the scenario's choice, not a type value. 📐 Effect measured on the drone scenarios: `ua-drone-shelter` — the faster FPV
+reached the deck tank before it was under the slab (a realistic outcome, R-3130); the scenario's intent is the shelter, so Drone A starts 613 m out
+(460 m × 40 / 30), arriving when it did. `dv-drone-fly` — the trainee's RECON drone at half stick now flies 10 m/s (was 15), so its scripted stick time is 20 s (was 13.3) for the same 200 m. Rail `NedTkbBuilderCombatTests.CE13024_TheDroneKinds_DifferInSizeSpeedHeightSoundAndCamera`.
 
 ## 10. Scenarios (each behaviour's own; machine-checked rows)
 
@@ -758,11 +797,11 @@ classDiagram
 | the model (`RadioLinkSystem`, each tick, written only on change, 0 B) | |
 |---|---|
 | range | quality 1 within the type's range from the station, falling to 0 over the last 20 % — as today (`RemoteLinks.Quality`) |
-| ⭐ walls (DW-17) | × 0.75 per wall panel the straight line crosses (one fire-style trace into a reused list) — ⚠ design value |
-| ⭐ the terrain profile | the ground between them blocks the line ⇒ × 0.1 (diffraction keeps a little) — ⚠ design value |
+| ⭐ walls (DW-17) | − 0.34 (`RadioLinks.WallLoss`) per wall panel the straight line crosses (`QueryFire` from the drone to the station's antenna, `AntennaM` 1.5 m up, into a `[ThreadStatic]` list) ⇒ one wall 0.66, three walls lost — ⚠ design value. ⛔ SUPERSEDED: × 0.75 per wall (three walls still left 0.42, so the handoff's "three walls ⇒ lost" never held) |
+| ⭐ the terrain profile | the ground between them blocks the line (`IWorldQuery.GroundEntry`) ⇒ × 0.1 (`TerrainShare`; diffraction keeps a little) — ⚠ design value |
 | jamming | inside an enemy jammer's bubble ⇒ jammed, lost — as today |
-| fibre | a fibre drone: no jamming, no wall or terrain loss (the cable), range only |
-| faults | the `drone.link-loss` malfunction ⇒ lost; `GpsLost` ⇒ 0 satellites — as today, read from the replicated registry |
+| fibre | an AI fibre drone (`DroneJamming.IsFibre`): no jamming, no wall or terrain loss (the cable), range only. ⭐ A drone a DEVICE flies is always radio (SD-S2c D-106) |
+| faults | `AirframeCondition.RadioFault` ⇒ lost; `GpsLost` ⇒ 0 satellites. ⭐ As-built: the muscle never reads the malfunction registry (marksmanship §26) — the brain's `DroneMalfunctions.Of` folds `drone.link-loss` / `drone.gps-loss` / the drain factor into the replicated `AirframeCondition` (three new fields), and the muscle reads that. ⛔ SUPERSEDED: "read from the replicated registry" |
 
 | ⭐ decision | lean | blast radius |
 |---|---|---|
@@ -770,6 +809,13 @@ classDiagram
 | **R-2** a component id + descriptor | ✅ one id from the backend block's holes, measured free on every branch first; descriptor from the backend's | the id space note (`GlobalComponentIds.cs:20-40`) |
 | **R-3** the pilot reads `Lost` one replication behind on a split cluster | ✅ — a real downlink is late too | none on one node |
 | **R-4** ⭐ the BATTERY moves too (user `2026-12-21`: *"yes, move the battery to the muscle too"*) — `DroneBattery { Remaining01 }` (brain group today, `HrotOwnershipGroups.cs:140-142`, drained by `DroneBatterySystem` on the brain: airborne ⇒ − dt × the drain-malfunction factor ÷ endurance) becomes MUSCLE-owned and drained where the drone's position is owned | ✅ APPROVED | the component holds only the charge: its readers (the station HUD, `RemotePilotBehavior`'s forced landing, recon / air-attack, `RadarSamBehaviors`) read it unchanged; `dtDroneBattery` keeps its shape, only its owner moves |
+
+**⭐ AS-BUILT `2026-12-21` (CE-13077, backend):** `RadioLink` component 198, topic `dtRadioLink` 272, Muscle group; `RadioLinkSystem` (PostSimulation,
+`SimHostCoreLogicPack` after the air motion; its query `With<DroneBattery>().With<SimTransform>().WithOwned<SimTransform>()`) — an HQ named but not on this
+node yet writes nothing (`DroneHqs.HqUnresolved`). The brain's `DroneLinkSystem` and `RemoteLinks.Of` are GONE; `RemotePilotBehavior`, the station, its HUD and
+`DroneMeasures` read `RadioLinks.Read`. ⭐ R-4: `DroneBattery` is Muscle-owned and `DroneBatterySystem` runs in the SimHost sim list, draining by
+`AirframeCondition.DrainFactor`. Rails: `RadioLinkSystemTests` (range, walls 1 ⇒ 0.66 / 3 ⇒ lost, fibre keeps it, a ridge ⇒ 0.1, the radio fault, 0 B a steady
+frame), `DroneStationTests` (the whole station / pilot suite on the new split), `EntityDroneTranslatorTests` (ownership + the radio hop).
 
 **Scenarios (unchanged, §13.7):** `front-drone-house-look` and `front-drone-house-radio` (backend's rows: enters by the open door · ≥ 3 rooms on 2 storeys ·
 never passes a closed door, a wall or an intact pane · the radio drone loses its link inside, the fibre one does not).
@@ -860,6 +906,20 @@ classDiagram
 
 *What the picture shows that prose hid: the ONLY new logic boxes are the play and the pure attack plan; the mode lives in one data box that three
 existing seams read.*
+
+#### 14.4a AS BUILT — CE-13083 the control model *(backend `2026-12-21`)*
+
+| design said | built | why |
+|---|---|---|
+| `DroneControlDto` on the HQ type and the drone type | `Gen.DroneControl`: `Mode` (Piloted · Supervised · Autonomous) · `Seats` (0 = no limit) · `LinkSource` (Hq · Relay · Satellite) · `LinkRangeM` (0 = the drone's own) · `ReactionDelay` 0.4 s · `CommitDelay` 0.7 s · `Latency` · `OnLinkLost` (Failsafe · LastTaskThenHome · Continue) · `LastTask` 30 s (all `SimDuration`) · `Recognition` (Pilot · Onboard) · `ConfusionChance`. ONE reader, `DroneControls.Of(drone)`: the HQ type's, else the drone type's, else `Default` (piloted from its HQ) | the controller decides the link; a drone type still carries its onboard abilities |
+| "`RemoteLinks.Of` takes its station point and range from it" | ⛔ SUPERSEDED by CE-13077 — the radio is the MUSCLE's `RadioLinks.Of`; it now takes the link SOURCE and range from the control model (`RadioLinkSystem.Update`) | the brain computes no radio (R-4) |
+| a satellite: everywhere, a latency, jammed only by a satcom / GNSS jammer | quality 1 at any range, no walls, no ground; cut only by a jammer whose `JammerDto.Satcom` is true (and an ordinary jammer never cuts it); `Latency` is data for the readers | the sky is everywhere; ⚠ a drone indoors still links by satellite — a roof is not modelled |
+| a relay | `Electronic.RadioRelay` (`RadioRelayDto.RangeM`) on a type; the drone links to its HQ or the best relay of its side, whichever is better, and the walls and the ground are counted to THAT end. Relays are indexed in `DroneJamming`'s one pass over the typed entities | ⚠ the relay's own link to the HQ is assumed (a mast, a satcom terminal) |
+| — | the drone team post: `Piloted`, 3 seats | DW-22 |
+| the link-loss policy, the seats, the recognition | data only — read by behaviors' strike play (CE-13085) and swarm (CE-13089); ⚠ no AI drone reads `RadioLink.Lost` yet (only the trainee's pilot) | the play is behaviors' |
+
+Rails: `RadioLinkSystemTests.CE13083_*` (the model's precedence; a satellite link 50 km out, cut only by a satcom jammer, a radio drone untouched by one; a relay
+extends the link, an enemy relay does not; 0 B on the relay path).
 
 ### 14.5 The strike, end to end
 
@@ -1023,6 +1083,42 @@ sequenceDiagram
 | **CE-13085** (behaviors) | the HQ asks for a group per request (the `OneManCommand` pattern) and gives it `DroneStrike` once it exists; seats count across the HQ's groups |
 | **CE-13087** (behaviors) | + `front-two-strikes` — one post, two FireSupport requests ⇒ two groups strike two vehicles at once; the stock falls by the drones launched and rises by the ones that land unused |
 
+#### 14.10-AB AS BUILT — CE-13088 the stock and the strike group *(backend `2026-12-21`)*
+
+```mermaid
+classDiagram
+  class DroneStockDto { <<NEW TKB Gen.DroneStock>> Entries: type, count }
+  class DroneStock { <<NEW 199, unmanaged, recorded, Brain, dtDroneStock 274>> 4 slots type+count · Launched · Recovered }
+  class PendingStrikeGroups { <<NEW 241, managed record, brain-local>> group name · drone names+types · play · asked at }
+  class DroneStrikeGroups { <<NEW static, Hrot.AI.Behaviors>> Request(hq, types+counts, play, params) }
+  class DroneStrikeGroupSystem { <<NEW, CgfLogicPack sim>> assign · take back · dissolve }
+  class DroneHqLink { <<existing>> NOW replicated dtDroneHqLink 273, Brain }
+  class DroneHqs { <<existing>> + CanLaunch · LaunchPointOf }
+  class EntityCreationRequest { <<existing>> }
+  DroneStrikeGroups ..> DroneHqs : CanLaunch, launch point
+  DroneStrikeGroups --> DroneStock : takes
+  DroneStrikeGroups ..> EntityCreationRequest : 1 group + N drones naming the HQ
+  DroneStrikeGroups --> PendingStrikeGroups : appends
+  DroneStrikeGroupSystem --> PendingStrikeGroups : settles
+  DroneStrikeGroupSystem --> DroneStock : puts back
+```
+
+*What it shows: the caller (CE-13085's HQ play) makes ONE call; everything after it — waiting for the cross-cluster creation, the assignment, the return of
+unused drones, the end of the group — is the system's, so no play keeps that bookkeeping.*
+
+| design said | built | why |
+|---|---|---|
+| DW-28 "a strike group (a unit)" | an `Unit_InfantrySquad` unit named `<HQ> strike <n>` (the drone team is that class today); drones `<group> #k`, assigned `Wingman` | the `OneManCommand` recognition by name (no creation result reaches the brain) |
+| DW-29 "a drone that lands unused goes back" | taken back when alive, `FlightState.Airborne` 0, battery below 0.999 (it has flown — the motion node drains only in the air), within 25 m of the launch point; removed through `NetworkEntityDestroy` | no new "has flown" state; a freshly created drone on the pad is never taken back |
+| DW-29 "the group dissolves when empty" | a strike-named unit whose roster has no live member | an authored squad is never touched (the name) |
+| creation is asynchronous | not all there in 20 s ⇒ the drones that never came go back into the stock | the stock never leaks |
+| §12.2 slice ③ (moved here) | `DroneHqs.CanLaunch`: damaged ⇒ no launch until `RepairSeconds` after it was first damaged (`Health.StateSince`); a launcher with no `DroneHqDto` launches while it stands | — |
+| — | ⭐ `DroneHqLink` is now REPLICATED (273): CE-13077 moved the radio model to the motion node, which on a split cluster never had it (an AI drone would read lost) | found while building this row |
+| the post's stock | `Facility_DroneTeamPost`: 6 FPV + 2 recon (⚠ design values) | — |
+
+Rails: `DroneStrikeGroupsTests` (the request, two groups at once, the give-up, the take-back, the dissolve, `CanLaunch`, 0 B a steady frame) ·
+`EntityDroneTranslatorTests.CE13088_*` (273 to the muscle, 274 to every node). ⏭ `front-two-strikes` is behaviors' (CE-13087) once CE-13085 calls `Request`.
+
 ### 14.10a AS BUILT — CE-13023: the HQ's FireSupport tasks a drone HQ, after the kill chain's delay *(backend `2026-12-21`, option B)*
 
 🔒 User, `2026-12-21`: *"dont do anything which is already planned for retirement, so likely option B"* · *"shorten the delay to under one minute max to
@@ -1104,3 +1200,14 @@ a row's `who: "*Launcher Truck Drone"` matches them; every row below is in the e
 | **CE-13089** | behaviors | DW-30 `SwarmDefendArea` (loiter, recognise, strike, assess, re-strike until destroyed, battery home) sharing `DroneStrike`'s step functions | CE-13085, CE-13086, CE-13088 |
 | **CE-13090** | backend | DW-31 launch from any platform: a launcher truck and a helicopter carrying `DroneStock`; creation at the platform's pose — airborne at its speed when it flies; the `Defend` order on a launcher starts the swarm | CE-13088, CE-13083 |
 | **CE-13091** | behaviors (+ coordinator for the checks) | the eight scenarios above under `scenarios/demos/drone-swarm/`; ⚠ the grammar's "distinct targets hit" count if no existing cue says it | CE-13089, CE-13090 |
+
+#### 14.11a AS BUILT — CE-13090 the launch platforms *(backend `2026-12-21`)*
+
+| design said | built | why |
+|---|---|---|
+| a launcher truck and a helicopter carry a `DroneStock` | `Truck_DroneLauncher` **128** (the crewed HMMWV, DIS extra 201) with 6 FPVs; `Heli_UH60_DroneCarrier` **414** (the flying doors-off Black Hawk, DIS extra 201) with 4 FPVs — each `Gen.DroneHq` + `Gen.DroneStock` + the AUTONOMOUS control model (no seats, `Continue` on link loss, `Onboard` recognition) through ONE catalog helper `DroneLauncher` | the post's descriptors on another body: one launch path (DW-28) |
+| creation at the platform's pose — airborne at its speed when it flies | `DroneStrikeGroups.Request`: a platform IN FLIGHT (`FlightState.Airborne` ≠ 0 — its motion model sets 0 on its gear) releases its drones `DropBelowM` 5 m UNDER it, side by side, each born with the platform's `SimVelocity`; a standing one (truck, post, a landed helicopter) as before — beside it, ahead | no per-platform launch: the one request decides by flight state (DW-31 "a platform-specific launch per type" rejected) |
+| the `Defend` order on a launcher starts the swarm | ⏭ **MOVED to behaviors' CE-13089** ([NOTE](../../blueprints/batches/NOTE_Backend_To_Behaviors_Launch_Platforms_Built.md)): the launcher's Defend play is the swarm's first step (Request the whole stock with `SwarmDefendArea`), and it is the first caller of `Request` from a brain phase (the parallel rules: a bus publish, its own stock) — one author for the swarm's start and its play | ⛔ a backend play naming a play that does not exist yet |
+
+Rails: `DroneStrikeGroupsTests.CE13090_*` (in flight: under it, at its speed — red-proved by not reading `Airborne`; on its gear: beside it,
+no speed) · `NedTkbBuilderCombatTests.CE13090_TheLaunchPlatforms_AreAutonomousDroneHqsWithAStock`.

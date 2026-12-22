@@ -195,6 +195,34 @@ namespace Fdp.Toolkit.Tests.Motion
         }
 
         /// <summary>
+        /// ⭐ <c>CE-3748</c> (Vehicles_With_Decks C-1, B2 rule ④) — a hull never crushes a man STANDING on it (on a truck's bed: <c>Aboard</c> its frame), even with his
+        /// centre under it; a man on the ground in its path still dies. 🔴 Red-proof: the carried skip dropped ⇒ the man on the bed is run over.
+        /// </summary>
+        [Fact]
+        public void CE3748_AHullNeverCrushesAManStandingOnIt()
+        {
+            if (!_w.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.Aboard>()) _w.RegisterComponent<Fdp.Toolkit.Terrain.Aboard>();
+            if (!_w.IsComponentTypeRegistered<NetworkIdentity>()) _w.RegisterComponent<NetworkIdentity>();
+            var dozer = Dozer(new Vector2(0f, 0f), 2f);
+            _w.AddComponent(dozer, new NetworkIdentity { Value = 4801 });
+            var rider = Man(new Vector2(0.5f, 0f));
+            _w.AddComponent(rider, new Fdp.Toolkit.Terrain.Aboard { Frame = new Fdp.Toolkit.Replication.EntityRef(4801) });
+            var sys = new VehicleImpactSystem();
+            float riderDmg = 0f;
+            for (int i = 0; i < 60; i++)
+            {
+                foreach (var h in Frame(sys)) if (h.HitEntity == rider) riderDmg += h.TotalDamage;
+                var p = _w.GetComponentRO<SimTransform>(dozer).Position + new Vector3(2f * Dt, 0f, 0f);
+                _w.GetComponentRW<SimTransform>(dozer).Position = p;
+                _w.GetComponentRW<SimTransform>(rider).Position = p + new Vector3(0.5f, 0f, 0f);   // he rides on it
+                _w.SetSimulationTime(_w.SimulationTime + Dt);
+            }
+            Assert.Equal(0f, riderDmg);
+            var walker = Man(new Vector2(10f, 0.5f));
+            Assert.True(DamageTo(walker, dozer, 10f) >= 100f, "a man on the ground in its path still dies");
+        }
+
+        /// <summary>
         /// ⭐ CE-1967 — the run-over is the HULL passing over the body, nothing wider: a man beside the dozer's path takes nothing; and a CAR (1.5 t, below the
         /// 3.5 t crush mass) that hits a man is unchanged — its strike band alone (the ramming results stay as they were; there is no knock-back, so a car
         /// would otherwise "pass over" every man it strikes). 🔴 Red-proof: the crush applied to every mass ⇒ the car's damage rises ⇒ red.

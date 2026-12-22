@@ -41,7 +41,7 @@ namespace Fdp.Toolkit.Combat
         /// where it stops — each with the face's normal (zero = unknown).</param>
         /// <param name="panes">⭐ <c>CE-5033</c> GW-2 — when given, each window PANE the round passes: its query piece and where it crossed (the window's hit).</param>
         public static bool Carry(Fdp.Toolkit.World.IWorldQuery world, Vector3 from, Vector3 to, ref float damage, ref float penetration, out float stopT,
-            List<ShotCrossing>? log = null, List<RoundImpact>? impacts = null, List<PaneHit>? panes = null)
+            List<ShotCrossing>? log = null, List<RoundImpact>? impacts = null, List<PaneHit>? panes = null, List<BodyHit>? bodies = null)
         {
             stopT = 1f;
             var crossings = t_crossings ??= new List<Fdp.Toolkit.World.TraceCrossing>();
@@ -50,6 +50,8 @@ namespace Fdp.Toolkit.Combat
             foreach (var c in crossings)
             {
                 float roundPen = EngineFallbacks.TerrainPenetrationOrFallback(penetration);
+                // ⭐ CE-3750 (Vehicles_With_Decks §3a) — a crossing of a vehicle's HULL: the round as it ARRIVES at the plate (the vehicle's own armour model takes it from there)
+                if (bodies != null && !c.Body.IsNull && c.T > 1e-5f) bodies.Add(new BodyHit(c.Body, Vector3.Lerp(from, to, Math.Clamp(c.T, 0f, 1f)), damage, penetration));
                 bool passed = Cross(c.Loss, ref damage, ref penetration);
                 if (passed && c.Stop > 0f) damage *= 1f - c.Stop;   // ⭐ CE-4369 (S4) — a wood's trunks stop a share of rounds (expected value)
                 var entry = Vector3.Lerp(from, to, Math.Clamp(c.T, 0f, 1f));
@@ -107,4 +109,7 @@ namespace Fdp.Toolkit.Combat
 
     /// <summary>⭐ <c>CE-5033</c> GW-2 — a window pane a round passed: the terrain query piece (<see cref="Fdp.Toolkit.Terrain.TerrainWorld.PaneOf"/> after the prisms) and where.</summary>
     public readonly record struct PaneHit(int Piece, Vector3 At);
+
+    /// <summary>⭐ <c>CE-3750</c> — a round met a vehicle's HULL (a crossing with a <c>Body</c>): which vehicle, where, and the round's damage and penetration as it arrived.</summary>
+    public readonly record struct BodyHit(Fdp.Core.Entity Body, Vector3 At, float Damage, float Penetration);
 }
