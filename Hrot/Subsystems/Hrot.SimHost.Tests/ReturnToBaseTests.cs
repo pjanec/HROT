@@ -134,7 +134,7 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(0, sb.Stage);                                                           // the only spot is held: it asks again
             Tick(); AnswerAll(At(one), At(two)); Tick();
             _plane = b;
-            Assert.Equal((two, (byte)0), ((Vector3)Move().Destination, Move().BackendForce));
+            Assert.Equal((two + new Vector3(0, 0, ReturnToBaseBehavior.OverSpotM), (byte)0), ((Vector3)Move().Destination, Move().BackendForce));   // over it first
             for (int i = 0; i < 10; i++) Tick();
             foreach (var (h, spot) in new[] { (a, one), (b, two) })
             {
@@ -142,6 +142,10 @@ namespace Hrot.SimHost.Tests
                 Assert.Equal((ClaimUse.Parked, spot, Vector3.Zero, Vector3.Zero), (c.Use, c.Hide, c.RunwayA, c.RunwayB));
                 Assert.True(c.Until > (Fdp.Core.SimInstant)_t, "the claim lapsed in flight");
             }
+            Flown(NodeStatus.Success); Tick(); _plane = b;                                       // over the spot ⇒ straight down on it, then the turnaround
+            Assert.Equal((two, 1), ((Vector3)Move().Destination, sb.Stage));
+            Flown(NodeStatus.Success); Tick();
+            Assert.Equal(2, sb.Stage);
         }
 
         /// <summary>⭐ <c>CE-13143</c> — a plane PARKED at the start (no phase yet, its reference point 1.75 m up on its gear) is on the ground: its standing orders do not send it home. 🔴 Red-proof: the helicopters' 1.5 m for it ⇒ it "goes home".</summary>
