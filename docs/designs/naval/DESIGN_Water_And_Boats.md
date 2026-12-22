@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-22 (§10 ship to shore as a landing plan — NV-15…NV-23 approved, R-4428; tests first, §10.6a)
+updated: 2026-12-22 (§9g boats find their way — paths, draught classes, beaching: DESIGN, terrain) · 2026-12-22 (§10 ship to shore as a landing plan — NV-15…NV-23 approved, R-4428; tests first, §10.6a)
 build-state: §10 READY-TO-BUILD (CE-13107…CE-13114, the scenarios FIRST — CE-13113); W1 BUILT (terrain, §3a / §3b); W2 part 1 BUILT (backend, §9a: the four boat TYPES); W2 part 2 BUILT (backend, §9b: the boats move and float — HullState / the Naval path not yet); W3 part 1 BUILT (backend, §9c: swimming and wading) — NV-1…NV-14 APPROVED by the user's answers (R-4426); tasks CE-13092…CE-13104 filed (§9); W1 (the bed, the surface function, the test terrain `coast`) → the TERRAIN lane (user `2026-12-20`); not dispatched beyond the handoffs named there
 current-answer: ⭐ §10 ship to shore as a LANDING PLAN (NV-15…NV-23, supersedes NV-12) — ⭐ §10.9 the review's corrections OVERRIDE §10.1–§10.7 where they differ; R-1…R-7 accepted · the RAID scale is built first: DESIGN_Small_Boat_Raids.md · §9d the approved plan for boarding from / leaving to the water (CE-3735…CE-3739) · §9c swimming and wading as built (CE-13095) · §9b the as-built motion (CE-13094 part 2) · §2 the picture (classes, modules) · §3 decisions · §4 the water surface and the hull · §5 swimming · §6 sinking · §7 the landing craft and ship to shore · §8 scenarios · §9 stages and tasks
 stale-below: nothing
@@ -580,6 +580,111 @@ graph TD
 | **men aboard** (CE-3762) | a man whose floor is more than `Swim.DeepM` under the water's surface SWIMS (at the surface); off the floor his `Aboard` ends — ⛔ never inside a VOLUME (a tunnel under a river stays dry, CE-3595) | NV-10 "men on deck end up swimming"; ⛔ CE-3747's on-the-bed test alone would keep him standing under water |
 | ⏭ not here | a wreck as an obstacle to boats · steeper-than-walkable decks (capsizing) · repair / pumps | NV-10's later halves |
 | ✅ the scenario | **`nv-boat-sinks`** PASS `2026-12-22` — a wrecked LCM goes down, its four standing troopers swim off as the deck goes under, none carried down | `scripts/scenario-regression.sh nv-boat-sinks` |
+
+## 9g. DESIGN — boats find their way: the paths, the draught classes, following, beaching *(terrain, `2026-12-22`; CE-13126…CE-13130, CE-13107 — SR-5 / SR-6)*
+
+📄 Dispatch: [HANDOFF_Coordinator_To_Terrain_Boat_Navigation](../../blueprints/batches/HANDOFF_Coordinator_To_Terrain_Boat_Navigation.md). 🔒 User: *"the motion navigation
+for ships … (sea, rivers, lakes, all those connectable)"* · *"terrain lane can do it all … including testing scenarios"*. ⭐ The motion model is backend's code
+(§9b); terrain owns it for this work (a cross-lane edit, named in each commit).
+
+**INVENTORY** *(`2026-12-22`; ⚠ the graph was re-indexing — the `Naval*` / `Air*` motion classes are grep-only, `scripts/find.sh`-confirmed)*
+
+| query | found |
+|---|---|
+| `search_graph .*(AirPath\|AirFollower\|IndoorFlight\|RoutePlanner\|CornerRounding\|NavLayerSelection).*` | `RoutePlanner` (the ONE route planner, CE-3128) · `CornerRounding` (CE-3029) · `NavLayerSelection` (the ONE layer rule) |
+| grep `class NavalMotion\|NavLayerMask.Naval\|NavalDraughtM` (12 files) | `NavalMotionModel` / `NavalMotionSystem` (`Motion/NavalMotion.cs`, backend §9b) · the Naval bake (`RecastNavmeshFactory.cs:221`, `WaterTileTriangles`, CE-13092) · `S10_NavalLayerRoutingTests` (the fake provider routes a Naval mask) |
+| grep `AirPath`, `AirFollower`, `AirRoute.Compile`, `EnsureIndoor` | ⭐ the air domain's per-order path on the MOTION node: `AirMotionSystem.EnsureIndoor` plans once per `IntentId` (`IndoorFlight.Plan`) into `AirPath` (managed, immutable: points, s, speed, curvature) + `AirFollower` (unmanaged cursor); `AirRoute.Compile` rounds and densifies, `Sample` / `MaxCurvature` read it |
+| grep `Locomotion … Air or … Naval` in `NavigationIntentBridgeSystem.cs:234-236` | ⭐ the ground bridge SKIPS the air and naval domains — a boat's `PathToPoint` (written by `MoveToExecutor`) is the naval motion node's alone |
+| `INavmeshProvider` singleton (`repo.GetSingletonManaged<INavmeshProvider>()`) | every node's baked mesh, incl. the Naval layer — `PlanPath`, `ProjectNear`, `PathExists` |
+| the boats' draughts (`NedTkbCatalog.cs:2423-2523`) | speedboat **0.4** · CB90 **0.9** · Swift **1.25** · LCM **1.45** m — ⚠ two of four deeper than today's 1 m layer |
+
+```mermaid
+classDiagram
+  class NavalMotionSystem { <<changed>> +EnsurePlan per IntentId }
+  class NavalMotionModel { <<changed>> follows the path · beach leg · refloat }
+  class NavalClasses { <<NEW static>> SmallCraftDraughtM 1.5 · ShipDraughtM 4.0 · LayerFor(draught) }
+  class RoutePlanner { <<existing CE-3128>> Plan(q, roads, navmesh) }
+  class INavmeshProvider { <<existing>> PlanPath · ProjectNear }
+  class AirRoute { <<existing, extended>> Compile(+navmesh, layer) · Sample · MaxCurvature }
+  class AirPath { <<existing, reused>> IntentId · Points · S · Curvature }
+  class AirFollower { <<existing, reused>> Stage +Beached · Progress · SpeedNow }
+  class NavLayerMask { <<changed wire enum>> +Ship = 16 }
+  class RecastNavmeshFactory { <<changed>> NavalDraughtM 1.5 · +ShipDraughtM 4.0 }
+  class RecastNavmeshBaker { <<changed>> Naval radius 2.5 · +Ship radius 6 }
+  class WaterTileTriangles { <<existing CE-13092>> wet cells deeper than a draught }
+  NavalMotionSystem ..> RoutePlanner : RoadUse.Never, layer of the hull
+  RoutePlanner ..> INavmeshProvider
+  NavalMotionSystem ..> AirRoute : round + densify
+  AirRoute --> AirPath
+  NavalMotionModel ..> AirPath : Sample ahead, curvature ahead
+  NavalMotionModel --> AirFollower : progress, speed, stage
+  NavalMotionSystem ..> NavalClasses : the hull's draught
+  NavalClasses ..> NavLayerMask
+  RecastNavmeshFactory ..> WaterTileTriangles : once per class
+  RecastNavmeshFactory ..> RecastNavmeshBaker
+```
+
+*What it shows that prose hid: nothing new carries a path — the boat plans with the ground's planner and keeps it in the air domain's path pair; the only new
+types are a 20-line class table and one layer bit.*
+
+```mermaid
+sequenceDiagram
+  participant B as Brain - MoveTo
+  participant S as NavalMotionSystem (SimHost)
+  participant P as RoutePlanner + navmesh
+  participant M as NavalMotionModel
+  B->>S: NavigationIntent PathToPoint (new IntentId)
+  S->>S: layer = NavalClasses.LayerFor(hull draught)
+  alt the point floats on the layer
+    S->>P: Plan(at, point, Never, layer)
+  else the point is ashore within BeachReachM
+    S->>P: ProjectNear(point, BeachReachM) then Plan to that water point
+    S->>S: + a straight BEACH leg to the point
+  end
+  P-->>S: points, or none
+  S->>S: AirRoute.Compile(points, turn radius) - AirPath + AirFollower.Start
+  loop every tick
+    M->>M: carrot = Sample(progress + lookahead) - speed = min(top, w over max curvature ahead, brake to end)
+    M-->>B: Following / Arrived / FailedUnreachable (empty path) / FailedBlocked + Aground
+  end
+  M->>M: beach leg - bow meets the bed ⇒ Beached: Arrived + Unloading, held
+  B->>S: a later move from Beached ⇒ astern until afloat on the layer, then the path
+```
+
+*What it shows that prose hid: beaching is the SAME move order to a point ashore (NV-9: "the same contact made on purpose") — no new order kind on the wire;
+the brain's `Beach` (behaviors, CE-13099) is a move to the landing point.*
+
+```mermaid
+graph TD
+  P["SimHostCoreLogicPack (SimHost / the editor's Muscle)"] -->|registers| NM["NavalMotionModule"]
+  NM --> NS["NavalMotionSystem - PostSimulation, every advancing tick, WithOwned SimTransform"]
+  NS -->|"plans once per IntentId"| RP["RoutePlanner (its own instance)"]
+  RP -->|"reads"| NV["INavmeshProvider singleton - Naval + Ship layers"]
+  F["RecastNavmeshFactory - every node that bakes"] -->|"bakes per class from the water"| NV
+  BR["NavigationIntentBridgeSystem"] -.->|"SKIPS the Naval domain (:234)"| NS
+```
+
+*Who calls it each frame: the Muscle pack's naval module on the node owning the boat's position — the SimHost on a cluster; the path query reads the layer
+that node bakes. The dotted edge is the one that never fires for a boat.*
+
+| # | decision | lean ⭐ / why | rejected — one line each |
+|---|---|---|---|
+| **NB-1** | **where a boat's path is made** | ⭐ the naval motion node, once per `IntentId`, as `EnsureIndoor` does for a drone; through the ONE `RoutePlanner` (`RoadUse.Never`, the hull's layer) | the bridge's `PathRequest` — skips the naval domain by design (`:234`) and lands on `NavState`, which a boat has not |
+| **NB-2** | **where it is kept** | ⭐ the air domain's `AirPath` + `AirFollower` — the Muscle's per-order compiled path and cursor; `AirRoute.Compile` rounds and densifies it (gains an optional navmesh + layer for the shift-out room check) | a new `NavalPath` — the production component-id space is FULL (§9b, measured `2026-12-21`), and it would be a second copy of the same concept |
+| **NB-3** | **the draught classes** (SR-6) | ⭐ **two layers: `Naval` = small craft ≤ 1.5 m** (was 1.0) **and `Ship` (new bit 16) ≤ 4.0 m**; a hull plans on the shallowest class its draught fits. ⚠ Deviation from SR-6's "1.0 m": the Swift (1.25) and the LCM (1.45) would plan through water their bow check refuses | one layer per type (SR-6 rejected it) · keep 1.0 m (two of four boats run aground on their own path) |
+| **NB-4** | **the bank margin** | ⭐ by construction: each class is baked eroded by half its widest beam — Naval **2.5 m** (LCM 4.9 m), Ship **6 m** | a margin in the follower — every path would still graze the bank and the follower would fight it |
+| **NB-5** | **following** | ⭐ pure pursuit on the compiled path (a carrot `max(length, 1.5 s × speed)` ahead); corners rounded to `R = clamp(1.5 × length, 10, 40)` m; speed `≤ ω / |κ|` over the braking distance ahead — slower in tight bends; the existing bow check stays the last guard | steer at each corner — overshoots a river bend at speed |
+| **NB-6** | **no path** | ⭐ an EMPTY `AirPath` ⇒ `FailedUnreachable`, the boat holds (as an indoor drone) | the straight line (today's) — a boat runs aground on the first bank |
+| **NB-7** | **beaching** (NV-9, CE-13107) | ⭐ a move to a point **ashore within `BeachReachM` = 60 m of the layer**: the path to the layer point nearest it, then a straight BEACH leg at `BeachSpeedMps` = 1.5 until the bow meets the bed ⇒ `Arrived` + `Unloading`, held (`AirStage.Beached`). A later move: **astern** until the centre is on the layer, then its path | a new order kind / intent flag — the brain's Beach is a move to the landing point; a flag would be one more thing a scenario and a behaviour must set |
+| **NB-8** | **the test ground** | ⭐ `coast` gains a LAGOON joined to the river's deep reach by a 2.5 m channel (sea → river → lake; an ISLAND in it) and a TARN on the hill (joined to nothing); the real case is Štěchovice's Vltava → reservoir (bodies 10/12/13 → 0/1 touch, measured) | a hole in the sea for an island — the input set's water areas have no holes (`AreaFeature` is one ring) |
+
+**Scenarios (CE-13126, `scenarios/demos/naval/nav-*`, rows in the checks grammar):** `nav-sea-to-lake` (coast: a speedboat from the sea, up the river,
+through the channel into the lagoon — F `near` the lagoon point · R never aground · R never on land) · `nav-sea-to-lake-stechovice` (the Vltava → the
+reservoir) · `nav-river-bends` (a Swift up the river's deep reach — F arrives · R never aground · R never beyond the banks) · `nav-around-island` (lagoon,
+west of the island to east of it — F arrives · R never inside the island) · `nav-unreachable` (lagoon → the tarn — F `NavigationStatus.Result` =
+FailedUnreachable · R it never moves 20 m) · `nav-ship-too-deep` (the LCM reaches the lagoon; ⏳ a ship refused at the channel waits for CE-13116 — no deep hull
+exists, and a draught is TKB data a scenario cannot raise) · `nav-beach` (an LCM 300 m out runs onto the beach — F Beached (`Unloading`) · R its bow
+never more than 3 m up the beach · then a pull-back afloat).
 
 ## 9. Stages and tasks
 
