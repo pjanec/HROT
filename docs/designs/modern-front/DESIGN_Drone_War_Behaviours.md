@@ -302,6 +302,54 @@ stateDiagram-v2
 One man per fireteam on the move; in a 2–3-man hole one watches while one sleeps (research L90, L92). His sensor faces up; he raises the
 `AirThreat` sense for his group before anyone else hears it.
 
+#### 6.2a SkyWatch — the design to build *(CE-13030; ✅ DECIDED by the user `2026-12-22`, D-16: "approved as proposed"; build-state: READY-TO-BUILD)*
+
+📐 **Measured** (`2026-12-21`): the reporting half exists — any member's `AirThreat` edge is re-published on his commander (`SquadSensing.AirThreat`);
+nothing makes a WATCHER see a drone sooner. Vision has no pitch to point up; the one per-observer seam is the acquisition dwell
+(`SensorMemoryStage.Observe` × `Acquisition.ObserverFactor`). 📐 Replication (`2026-12-22` sweep): a `[ComponentId]` alone replicates nothing — a
+cross-node component needs a descriptor, translators, the shared pack, the descriptor map and an ownership bit (precedent `PlaceRequest`, CE-6512,
+`cb692cac17`); the editor (every scenario run) fuses Brain and Perception in one world.
+
+```mermaid
+classDiagram
+  class AirWatch { <<NEW unmanaged component, FDP Perception>> byte On · ComponentId }
+  class SensorMemoryStage { <<existing, Perception node>> Observe(): dwell × ObserverFactor × concealment · +× AirWatchDwellFactor (0.25) for an AIRCRAFT target when the observer's AirWatch.On }
+  class SkyWatchNodes { <<NEW, behaviors>> Watch(): the mark on, the scan gesture, stays in his post · Off on leaving }
+  class SquadSkyWatch { <<NEW, behaviors — in the squad plays' posting>> names one man per fireteam (the team's wingman), rotates every 10 min; a hole's pair: one watches }
+  class CombatPosture { <<existing>> +sub-slot SkyWatch }
+  class AirWatchTranslators { <<NEW, NED — the PlaceRequest recipe>> dtAirWatch · egress (brain) · ingress (perception) }
+  SquadSkyWatch --> SkyWatchNodes : the watcher's order flag
+  CombatPosture *-- SkyWatchNodes : sub-slot
+  SkyWatchNodes --> AirWatch : writes on HIMSELF (his own entity — the parallel rule holds)
+  AirWatchTranslators ..> AirWatch : brain ⇒ perception (cluster)
+  SensorMemoryStage ..> AirWatch : reads on the observer
+```
+*What the picture shows: the brain never reads the sky — it writes ONE mark on its own entity; the perception stage, where acquisition already lives,
+applies it. The editor needs no wire; the cluster needs the `PlaceRequest` recipe once.*
+
+```mermaid
+sequenceDiagram
+  participant Q as the squad play (posting)
+  participant W as the watcher (SkyWatch sub-slot)
+  participant P as SensorMemoryStage (perception)
+  participant S as SquadSensing (AirThreat edge)
+  Q->>W: you watch (one man per fireteam)
+  W->>W: AirWatch.On = 1 (himself)
+  loop every sighting
+    P->>P: an aircraft target, observer AirWatch.On ⇒ dwell × 0.25
+  end
+  P-->>W: the drone acquired sooner
+  W->>S: his AirThreat edge (existing) ⇒ the squad knows
+  Q->>W: 10 min later: the next man watches — he rests (AirWatch.On = 0)
+```
+
+| rule | value | basis |
+|---|---|---|
+| the effect | an AIRCRAFT target's acquisition dwell × **0.25** for a marked observer | D-16 ① |
+| who | one man per fireteam (its wingman), rotated every **10 min**; a man in a hole with a partner: one watches, one rests | D-16 ② · research L90, L92 |
+| what he does | a sub-slot over `CombatPosture` (stays posted, scans); the existing `AirThreat` edge reports | D-16 ③ |
+| the wire | the `PlaceRequest` recipe (descriptor + translators + pack + map + ownership bit) — so a split cluster behaves as the editor | the replication sweep |
+
 ### 6.3 A drone and a ground fight at once *(R-4416, user `2026-12-18`)*
 
 ⭐ **The priority is owned by [DESIGN_Trench_Fighting §13.2](DESIGN_Trench_Fighting.md)** — ⛔ not restated here. What it changes in THIS file's behaviours:
