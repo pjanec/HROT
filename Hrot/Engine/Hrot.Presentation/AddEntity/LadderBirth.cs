@@ -1,0 +1,48 @@
+using System.Numerics;
+using Fdp.Toolkit.NetworkSpawning.Events;
+using Fdp.Toolkit.Terrain;
+using Fdp.Toolkit.Vis2D.Gizmos;
+using Hrot.Map.Common;
+
+namespace Hrot.UI.Common.AddEntity;
+
+/// <summary>
+/// ⭐ <c>CE-3723</c> ui half (docs/designs/motion-models/DESIGN_Link_Traversal.md §5d; NOTE_Backend_To_Ui_Placed_Ladders ①) — where a PLACED LADDER (TKB 8827) lands: on the WALL LINE nearest the click, heading toward the wall.
+/// ⛔ Left where it was clicked, a ladder 0.5 m off the wall or 180° round finds no top and gives no link — and nothing says why. So the point commit (<c>ScenarioSpawnAdapter.ArmPlacement</c>, the one every host passes) calls
+/// <see cref="BornAt"/>: the position moves to the closest point of the nearest house wall within <see cref="ReachM"/> (<see cref="TerrainSnap"/>'s walls — template footprints and building prisms, the one wall index of the editor),
+/// the heading to the climber's: toward the wall from the side the click was on (a click on the line itself: from outside — the footprints are counter-clockwise, so the interior is on the left of a wall's direction).
+/// A click near no wall leaves the ladder where it is (its drawing then shows the missing top, in red). Pure but for the command.
+/// </summary>
+public static class LadderBirth
+{
+    /// <summary>How far (m) from a wall a click still snaps to it.</summary>
+    public const float ReachM = 3f;
+
+    /// <summary>The snapped place and the climber's heading (rad, counter-clockwise from +X) for a click at <paramref name="click"/>; false when no wall lies within <see cref="ReachM"/>.</summary>
+    public static bool Snap(TerrainSnap snap, Vector2 click, out Vector2 onWall, out float yaw)
+    {
+        onWall = click; yaw = 0f;
+        var hit = snap.Snap(click, ReachM);
+        if (hit.Kind != SnapKind.Wall) return false;
+        onWall = hit.Point;
+        var toWall = hit.Point - click;
+        if (toWall.LengthSquared() < 0.05f * 0.05f)   // on the line: from outside, toward the interior (counter-clockwise footprint ⇒ left of A→B)
+        {
+            var d = hit.B - hit.A;
+            toWall = new Vector2(-d.Y, d.X);
+        }
+        yaw = MathF.Atan2(toWall.Y, toWall.X);
+        return true;
+    }
+
+    /// <summary>Snaps the ladder <paramref name="cmd"/> places (a Ladder type; any other is untouched) to the wall nearest its click in <paramref name="baseWorld"/>.</summary>
+    public static void BornAt(TerrainSnap snap, TerrainWorld? baseWorld, ref SpawnEntityCommand cmd)
+    {
+        if (cmd.TkbType != (Fdp.Core.TkbTypeId)TkbEntityTypes.Obstacle_Ladder || cmd.InitialTransform is not { } t || baseWorld is null) return;
+        snap.Prepare(baseWorld, (IReadOnlyList<RoadCorridor>?)null);
+        if (!Snap(snap, new Vector2(t.Position.X, t.Position.Y), out var onWall, out float yaw)) return;
+        t.Position = new Vector3(onWall.X, onWall.Y, t.Position.Z);
+        t.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, yaw);
+        cmd.InitialTransform = t;
+    }
+}

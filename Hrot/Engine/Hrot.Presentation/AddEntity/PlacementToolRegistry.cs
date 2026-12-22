@@ -59,6 +59,8 @@ public static class PlacementToolRegistry
         new MapGraphicInfo((Fdp.Core.TkbTypeId)(TkbEntityTypes.Point),               "Point",        PlacementToolKind.Point, "_area"),
         // ⭐ CE-4647 (AC-15, R-1060) — an AIR ARENA (8840): placed with the point tool at its centre, born with the contract's default AirArena (GameplayBirth); the Edit Shape tool then drags its handles
         new MapGraphicInfo((Fdp.Core.TkbTypeId)(TkbEntityTypes.AirArena),            "Air Arena",    PlacementToolKind.Point, "_airarena"),
+        // ⭐ CE-3723 (ui half, NOTE_Backend_To_Ui_Placed_Ladders ①) — a PLACED LADDER (8827): the point tool; the commit snaps it to the wall nearest the click, facing it (LadderBirth). Side-less: an obstacle.
+        new MapGraphicInfo((Fdp.Core.TkbTypeId)(TkbEntityTypes.Obstacle_Ladder),     "Ladder",       PlacementToolKind.Point, "_point"),
         new MapGraphicInfo((Fdp.Core.TkbTypeId)(TkbEntityTypes.TacGraphic_FireLine), "Fire Line",    PlacementToolKind.None,  "_fireline",
                            DisabledReason: "No placement tool yet."),
     };
