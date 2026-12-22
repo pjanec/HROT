@@ -42,9 +42,9 @@ model at `EntityState` and drops to the lowest contact, and banks / pitches it a
 | retractable | yes | ✅ — the model's gear retracts (we hide / fold it on `Airborne`, CE-13145) |
 | body box | Length 29.79, Width 40.41, Height 11.66, BodyCentreX 1.50, BodyCentreZ 2.83 | Length **29.7**, Width **38.8**, Height **10.0**, BodyCentreX **−3.5**, BodyCentreZ **+2.3** |
 | cargo floor (`frameZ`) | −1.6 | **−1.65** (1.05 m above the ground) ✅ nearly unchanged |
-| cargo floor length | −6.2 … +9.6 (15.8 m) | **−7.8 … +4.5** (12.3 m, the real hold's length) |
-| ramp hinge | (−6.2, 0, −1.6) | **(−7.8, 0, −1.65)** — where the belly starts to sweep up |
-| ramp | 3.0 × 3.2 m, closed = a wall | **3.2 m long**, 3.0 wide; ⚠ CLOSED it lies along the upswept belly, **~19° up aft** (its lip at (−10.9, 0, −0.7)); open on the ground ~**19° down** (1.05 m over 3.2 m) — walkable |
+| cargo floor length | −6.2 … +9.6 (15.8 m) | **−5.6 … +6.5** (12.1 m; the real hold is 12.3 m) — ✏ corrected `2026-12-22` (was −7.8 … +4.5: the belly's rise was misread) |
+| ramp hinge | (−6.2, 0, −1.6) | **(−5.6, 0, −1.65)** — where the belly starts to sweep up (the tail's underside: three sloped strips from x −5.64 to −13.75, rising 0.88 → 2.57 m) — ✏ corrected (was −7.8) |
+| ramp | 3.0 × 3.2 m, closed = a wall | **3.2 m long, 3.1 wide** (the underside's three strips, y ±1.56); ⚠ CLOSED it lies along the upswept belly, **~12° up aft** (its lip at (−8.8, 0, −1.2)); open on the ground ~**19° down** (1.05 m over 3.2 m) — walkable. ⭐ Behind it the **upper cargo door** (the rest of the underside, x −8.8 … −13.75) swings up into the tail — no simulation needed, the opening is the hold's rear |
 | the hull (merged walls, roof) | ±1.6 m, a 5.2 m box (two storeys) the whole length | ⛔ **the fuselage is only 3.4 m high inside** (floor 1.05 → roof ~4.4 above the ground) ⇒ the shell stands ~1.8 m above the real roof. ⭐ ask: ONE storey, **3.2 m** high, the full length; inside width ±1.6 is fine |
 | flight deck | a second storey 2.7 m above the cargo floor, over the hold's front | ⭐ a RAISED PLATFORM in the nose, **x +6.5 … +9.5, its floor ~1.35 m above the cargo floor (z −0.3)**, up a short stair from the hold's front — ⚠ an estimate: the model has no interior (no cockpit floor to measure) |
 

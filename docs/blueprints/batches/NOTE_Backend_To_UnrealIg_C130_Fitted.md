@@ -1,7 +1,9 @@
 <!--STATUS
-state: LIVE
+state: SUPERSEDED
 updated: 2026-12-22
-current-answer: whole file
+current-answer: NOTE_Backend_To_UnrealIg_C130_New_Model_Fitted.md
+superseded-by: NOTE_Backend_To_UnrealIg_C130_New_Model_Fitted.md
+stale-below: every number (CE-12040's, the dropped model)
 related-designs:
   - NOTE_UnrealIg_To_Backend_C130_Match_Our_Model.md — the ask this answers
   - NOTE_Backend_To_UnrealIg_And_Ui_C130_Ramp.md — the ramp itself (CE-3785); its hinge numbers are superseded here
