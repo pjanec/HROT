@@ -125,6 +125,124 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.False(new TerrainWorldQuery(t, noFrame, clouds).SightBlocked(wallFrom, wallTo), "no frame, thin smoke");
         }
 
+        /// <summary>A landing craft's well (lcm-well) at the origin, bow +X, with the LCM's shaped bow ramp at <paramref name="state"/> (since <paramref name="since"/>; now 10 s),
+        /// over ground at <paramref name="groundZ"/>.</summary>
+        private static (EntityRepository Repo, TerrainWorld World, DoorStates Doors) Craft(Fdp.Toolkit.Behavior.Components.OpeningState state, double since, float groundZ = -2f)
+        {
+            var t = TerrainWorldParser.Parse("{\"type\":\"FeatureCollection\",\"hrot\":{\"schemaVersion\":1,\"bounds\":[-500,-500,500,500],\"groundZ\":"
+                + groundZ.ToString(System.Globalization.CultureInfo.InvariantCulture) + "},\"features\":[]}", "c3749", Assets());
+            var repo = World(t, false, Vector3.Zero, Quaternion.Identity);
+            repo.RegisterComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>();
+            repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.VehicleOpenings>();
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            var lcm = new Fdp.Interfaces.TkbTemplate("Lcm", 126) { DisType = new Fdp.Core.DISEntityType { Kind = 1, Domain = 3, Category = 11 } };
+            lcm.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.VehicleOpeningsDto { Openings = new List<Fdp.Toolkit.Tkb.Domain.OpeningDto> {
+                new() { Id = 0, Kind = Fdp.Toolkit.Tkb.Domain.OpeningKind.Ramp, Roles = new() { Fdp.Toolkit.Behavior.Components.SeatRole.Passenger }, OpenSeconds = 8f,
+                        HingeX = 7.54f, HingeZ = 0.27f, LengthM = 2.6f, WidthM = 3.4f, DownDegrees = 95f } } });
+            db.Register(lcm);
+            repo.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+            repo.SetSingletonUnmanaged(new GlobalTime { TotalTime = 10.0 });
+            var e = repo.CreateEntity();
+            repo.AddComponent(e, new FramedBuilding { Template = new FixedString32("lcm-well") });
+            repo.AddComponent(e, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+            repo.AddComponent(e, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)126 });
+            var o = new Fdp.Toolkit.Behavior.Components.VehicleOpenings { Count = 1 };
+            o.Slots[0] = new Fdp.Toolkit.Behavior.Components.OpeningSlot { State = state, Since = since };
+            repo.AddComponent(e, o);
+            return (repo, t, DoorStates.Of(repo, t));
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3749</c> (Vehicles_With_Decks H-7, C-4, C-5, slice B3) — the landing craft's RAMP as a piece every frame reader asks: UP it is a wall across the
+        /// bow (a line out of the well at chest height is blocked, a round meets a closed barrier); HALF-way still a wall; DOWN it is a FLOOR — the line passes,
+        /// a point on it stands on its slope (between the deck 0.27 and its lip), is ABOARD the craft, and lies beyond the template's own box (C-4); on raised
+        /// ground the lip RESTS on it (C-5). 🔴 Red-proofs: the ramp's floor not asked ⇒ no floor on it; the box not grown ⇒ the outer half is skipped; the
+        /// slab not asked by the sight reader ⇒ the up ramp lets the line through.
+        /// </summary>
+        [Fact]
+        public void CE3749_TheRamp_IsAWallUpAndHalfway_AFloorDown_ItsLipRestsOnTheGround()
+        {
+            var chest = new Vector3(6f, 0f, 1.5f); var outside = new Vector3(12f, 0f, 1.5f);
+            {
+                var (repo, t, doors) = Craft(Fdp.Toolkit.Behavior.Components.OpeningState.Closed, 0);
+                using var _ = repo;
+                Assert.True(t.SegmentBlocked(chest, outside, doors), "up: the ramp closes the bow");
+                var hits = new List<TerrainWorld.FireCrossing>();
+                t.QueryFire(chest, outside, hits, doors);
+                Assert.Contains(hits, c => c.Label == "ramp" && c.Kind == "door");
+            }
+            {
+                var (repo, t, doors) = Craft(Fdp.Toolkit.Behavior.Components.OpeningState.Opening, 6.0);   // 4 of 8 s: half-way
+                using var _ = repo;
+                Assert.True(t.SegmentBlocked(new Vector3(6f, 0f, 1.0f), new Vector3(12f, 0f, 1.0f), doors), "half-way: still a wall");
+            }
+            {
+                var (repo, t, doors) = Craft(Fdp.Toolkit.Behavior.Components.OpeningState.Open, 0);
+                using var _ = repo;
+                Assert.False(t.SegmentBlocked(chest, outside, doors), "down: the bow is open");
+                var mid = new Vector3(7.54f + 1.3f, 0f, 1f);                                   // half way down the ramp
+                float z = t.SurfaceZ(mid.X, mid.Y, 1f, doors);
+                Assert.InRange(z, 0.10f, 0.20f);                                              // 0.27 + 1.3·cos 95° = 0.157
+                Assert.True(TerrainWorld.FloorFrameAt(doors.Frames!, new Vector3(mid.X, mid.Y, z), 0.15f) >= 0, "on the ramp he is aboard");
+                Assert.True(doors.Frames![0].WorldMax.X > 9.9f, $"the box holds the lowered ramp (max x {doors.Frames![0].WorldMax.X:F2})");
+            }
+            {
+                var (repo, t, doors) = Craft(Fdp.Toolkit.Behavior.Components.OpeningState.Open, 0, groundZ: 0.2f);   // a beach under the bow
+                using var _ = repo;
+                var f = doors.Frames![0];
+                var lip = f.RampHinge + f.RampLength * new Vector3(f.RampSin, 0f, f.RampCos);
+                Assert.InRange(lip.Z, 0.17f, 0.23f);                                          // it rests on the sand, never under it
+            }
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3749</c> (Vehicles_With_Decks H-12, B3) — OFF THE DECK: a man standing at the SIDE of the landing craft's well (local y 2.0, outside the ramp's width, beside the
+        /// gunwale's line of the bow), sent to a point 30 m ahead ashore, walks into the middle of the bow, down the lowered ramp (his height follows its slope)
+        /// and off its foot — never through a gunwale, never stuck in the well. 🔴 Red-proof: the ramp leg dropped ⇒ he walks straight at the goal into the
+        /// bow's corner and never leaves the well.
+        /// </summary>
+        [Fact]
+        public void CE3749_AManStandingInTheWell_WalksOffDownTheRamp()
+        {
+            var (repo, t, _) = Craft(Fdp.Toolkit.Behavior.Components.OpeningState.Open, 0, groundZ: 0f);
+            using var _r = repo;
+            repo.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
+            repo.RegisterComponent<global::CarKinem.Core.VehicleState>();
+            repo.RegisterComponent<global::CarKinem.Core.NavState>();
+            repo.RegisterComponent<global::CarKinem.Core.VehicleParams>();
+            repo.RegisterComponent<SimVelocity>();
+            repo.RegisterComponent<global::CarKinem.Spatial.SpatialGridData>();
+            repo.RegisterComponent<Aboard>();
+            var craft = Entity.Null;
+            foreach (var c in repo.Query().With<FramedBuilding>().Build()) craft = c;
+            repo.AddComponent(craft, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = 3749 });
+            repo.SetSingletonUnmanaged(new GlobalTime { TotalTime = 10.0, DeltaTime = 1f / 60f, TimeScale = 1f });
+            var man = repo.CreateEntity();
+            repo.AddComponent(man, new global::CarKinem.Core.VehicleState());
+            repo.AddComponent(man, new SimTransform { Position = new Vector3(4f, 2.0f, 0.32f), Rotation = Quaternion.Identity });
+            repo.SetAuthority<SimTransform>(man, true);
+            repo.AddComponent(man, new SimVelocity());
+            repo.AddComponent(man, global::CarKinem.Core.VehiclePresets.GetPreset(global::CarKinem.Core.VehicleClass.Pedestrian));
+            repo.AddComponent(man, new global::CarKinem.Core.NavState { Mode = global::CarKinem.Core.KinematicsMode.Direct, FinalDestination = new Vector3(34f, 2.0f, 0f), TargetSpeed = 1.5f, ArrivalRadius = 1f });
+            using var pool = new global::CarKinem.Trajectory.TrajectoryPoolManager();
+            var spatial = new global::CarKinem.Systems.SpatialHashSystem();
+            var kin = new global::CarKinem.Systems.CarKinematicsSystem(pool);
+            const float dt = 1f / 60f;
+            bool onSlope = false; float maxSide = 0f;
+            for (int i = 0; i < 60 * 25; i++)
+            {
+                repo.Tick();
+                spatial.Execute(repo, dt); kin.Execute(repo, dt);
+                var p = repo.GetComponent<SimTransform>(man).Position;
+                if (p.X > 8.2f && p.X < 9.8f && p.Z < 0.22f && p.Z > 0.05f) onSlope = true;   // part-way down the ramp
+                if (p.X > 4.5f && p.X < 7.5f) maxSide = MathF.Max(maxSide, MathF.Abs(p.Y));
+            }
+            var end = repo.GetComponent<SimTransform>(man).Position;
+            Assert.True(end.X > 11f, $"he never left the craft: at ({end.X:F2}, {end.Y:F2}, {end.Z:F2})");
+            Assert.True(onSlope, "his height never followed the ramp's slope");
+            Assert.True(maxSide < 2.2f, $"he walked into the gunwale (|y| {maxSide:F2})");
+        }
+
         /// <summary>
         /// ⭐ C2 ③ — a vehicle's hull finds a frame's deck (a truck on a ferry): the hull surface over the deck is the deck, 6 m up; under the deck,
         /// at the ground, it is the ground (the deck is far above its step). 🔴 Red-proof: the frames skipped for a hull (<c>hull</c> ⇒ no frames) ⇒ red.

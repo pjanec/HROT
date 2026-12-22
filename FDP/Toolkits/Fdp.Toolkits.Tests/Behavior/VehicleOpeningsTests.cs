@@ -249,6 +249,31 @@ namespace Fdp.Toolkit.Behavior.Tests
         }
 
         /// <summary>
+        /// ⭐ <c>CE-3749</c> (Vehicles_With_Decks C-5) — a lowered SHAPED ramp does not close while a man stands on it (Aboard the craft, his place beyond the hinge):
+        /// a Raise is refused while he is there and obeyed once he has stepped back into the well. 🔴 Red-proof: the occupied check dropped ⇒ it closes on him.
+        /// </summary>
+        [Fact]
+        public void CE3749_ARampWithAManOnIt_DoesNotClose()
+        {
+            _w.RegisterComponent<Fdp.Toolkit.Terrain.Aboard>();
+            _w.RegisterComponent<NetworkIdentity>();
+            var v = Vehicle(Lcm, SeatRole.Driver, SeatRole.Passenger);
+            _w.AddComponent(v, new NetworkIdentity { Value = 3749 });
+            var pax = _w.CreateEntity();
+            Seat(v, 1, pax);
+            Step();
+            _w.Bus.Publish(new OpeningRequestEvent { Vehicle = v, Man = pax, Verb = OpeningVerb.Lower }); _w.Bus.SwapBuffers(); Step();
+            for (int i = 0; i < 20; i++) Step();                                                         // down
+            var walker = _w.CreateEntity();
+            _w.AddComponent(walker, new Fdp.Toolkit.Terrain.Aboard { Frame = new Fdp.Toolkit.Replication.EntityRef(3749), Local = new System.Numerics.Vector3(8.8f, 0.5f, 0.15f) });
+            _w.Bus.Publish(new OpeningRequestEvent { Vehicle = v, Man = pax, Verb = OpeningVerb.Raise }); _w.Bus.SwapBuffers(); Step();
+            Assert.Equal(OpeningState.Opening, Slot(v, 0).State);                                      // he is on it: it stays down
+            _w.GetComponentRW<Fdp.Toolkit.Terrain.Aboard>(walker).Local = new System.Numerics.Vector3(3f, 0f, 0.27f);   // back in the well
+            _w.Bus.Publish(new OpeningRequestEvent { Vehicle = v, Man = pax, Verb = OpeningVerb.Raise }); _w.Bus.SwapBuffers(); Step();
+            Assert.Equal(OpeningState.Closing, Slot(v, 0).State);
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-3746</c> (Vehicles_With_Decks H-8 ①②, C-6, slice A) — a seated man's step-out of a landing craft is HELD on the craft's owner until its ramp is
         /// DOWN: the ramp is asked down at once, he stays aboard while it lowers (8 s), and the frame it reaches 1 he leaves — at the ramp's FOOT in the craft's
         /// frame (the craft turned 90°: the foot is north of it), never over the side. 🔴 Red-proofs: the hold dropped ⇒ he is out at once; the foot dropped ⇒ he

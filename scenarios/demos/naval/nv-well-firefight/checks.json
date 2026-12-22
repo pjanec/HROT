@@ -7,19 +7,19 @@
   {
    "name": "(F1) a trooper in the well fires (his own craft neither blinds him nor holds his fire)",
    "on": "shot",
-   "by": "*Trooper*",
+   "by": "*Trooper",
    "before": 60
   },
   {
    "name": "(F2) a Red rifleman fires back at the well",
    "on": "shot",
-   "by": "*Rifleman*",
+   "by": "*Rifleman",
    "before": 60
   },
   {
    "name": "(F3, outcome) a Red rifleman is hit",
    "on": "field",
-   "who": "*Rifleman*",
+   "who": "*Rifleman",
    "path": "Health.Current",
    "op": "<",
    "value": 100,
@@ -29,7 +29,7 @@
    "name": "(R1) no trooper ever swims",
    "never": {
     "on": "field",
-    "who": "*Trooper*",
+    "who": "*Trooper",
     "path": "StanceStatus.Swimming",
     "op": "==",
     "value": 1
@@ -39,7 +39,7 @@
    "name": "(R2) no trooper falls into the sea (z below the water line)",
    "never": {
     "on": "field",
-    "who": "*Trooper*",
+    "who": "*Trooper",
     "path": "SimTransform.Position.2",
     "op": "<",
     "value": -0.2

@@ -603,6 +603,17 @@ namespace CarKinem.Systems
                 progressTangent = null;
             }
 
+            // ⭐⭐ CE-3749 (📄 docs/designs/naval/DESIGN_Vehicles_With_Decks.md H-12, underground §7.4) — OFF THE DECK = A BEHAVIOUR STEP: a man standing in a frame
+            //   whose ramp is DOWN, his way leading off its bow, walks to the ramp's FOOT first (through the middle of the bow, never into a gunwale), then on his
+            //   path. No navmesh link can reach a moving frame (R11), and the path solver runs on a snapshot with no ramp in it.
+            if (@params.Class == VehicleClass.Pedestrian && !down && targetSpeed > 0f && _frames != null && _frames.Count > 0
+                && RampLeg(repo, entity, tf.Position, targetPos, out var rampLeg))
+            {
+                targetHeading = Vector2.Normalize(rampLeg - pos2D);
+                targetPos = rampLeg;
+                progressTangent = null;
+            }
+
             // ⭐⭐ CE-3195 (R-3003, docs/DESIGN_Weapon_Layers.md W-14b–e) — an AIMED person (his weapon brain's replicated WeaponPosture)
             //   turns his body to the aim — snapping beyond his twist, smoothly inside it — and moves along his way independently of
             //   it (sidestep, back-pedal), instead of walking where he faces. 📌 He used to fire at a target behind his back.
@@ -1010,6 +1021,32 @@ namespace CarKinem.Systems
             _terrain.Trace(new Vector3(from, fromZ + HullProbeM), new Vector3(to, toZ + HullProbeM), Fdp.Toolkit.World.TracePurpose.Fire, crossings);
             for (int k = 0; k < crossings.Count; k++) if (crossings[k].ClosedBarrier) return true;
             return false;
+        }
+
+        /// <summary>
+        /// ⭐⭐ CE-3749 (H-12) — the next point of a man LEAVING a frame over its lowered ramp: the middle of the bow while he is still in the well beside it, then the
+        /// ramp's foot (its lip and a step on, on the ground); none when he is not aboard a frame with a ramp down, his way does not lead off its bow, or he is
+        /// already past the hinge. 0 B.
+        /// </summary>
+        private bool RampLeg(EntityRepository repo, Entity entity, Vector3 at, Vector2 target, out Vector2 leg)
+        {
+            leg = default;
+            if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.Aboard>() || !repo.HasComponent<Fdp.Toolkit.Terrain.Aboard>(entity)) return false;
+            var frame = repo.GetComponentRO<Fdp.Toolkit.Terrain.Aboard>(entity).Frame.Resolve(repo);
+            int i = frame.IsNull ? -1 : _frames!.IndexOf(frame);
+            if (i < 0) return false;
+            ref readonly var f = ref _frames![i];
+            if (f.RampDown == 0) return false;
+            var me = f.ToLocal(at);
+            var goal = f.ToLocal(new Vector3(target, at.Z));
+            if (goal.X <= f.RampHinge.X || me.X >= f.RampHinge.X + 0.2f) return false;   // his way is not over the bow, or he is on the ramp already
+            float half = f.RampWidth * 0.5f - 0.4f;
+            Vector3 next = MathF.Abs(me.Y - f.RampHinge.Y) > half && me.X < f.RampHinge.X - 0.3f
+                ? new Vector3(f.RampHinge.X - 0.3f, f.RampHinge.Y, me.Z)                                         // into the middle of the bow first
+                : f.RampHinge + new Vector3(f.RampLength * f.RampSin + Fdp.Toolkit.Behavior.VehicleOpeningsCatalog.StepOffM, 0f, f.RampLength * f.RampCos);   // the foot
+            var w = f.ToWorld(next);
+            leg = new Vector2(w.X, w.Y);
+            return true;
         }
 
         /// <summary>One step of a PERSON's gait toward <paramref name="velocity"/> — facing an aim (CE-3195 W-14d/e) or walking where he faces (CE-3145).</summary>
