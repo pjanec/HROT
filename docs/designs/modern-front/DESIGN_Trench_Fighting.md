@@ -210,6 +210,15 @@ classDiagram
 | `HandJammer` device | `Device_HandJammer` **652**: a carried device (`DevicesFolder`, look `Box`), `JammerDto` 150 m, `StartsOn` false; ⏭ no controls of its own — behaviors' `UseJammer` (CE-13053) switches it | — |
 | the fix goes through the kill chain | ⏭ the jammer's SPOT reaches the top commander's picture; whether the staff answers it with FireSupport is behaviors' (CE-13053 / the kill chain) — [NOTE](../../blueprints/batches/NOTE_Backend_To_Behaviors_Hand_Jammer_Built.md) | the play is behaviors' |
 
+**`UseJammer` as built (behaviors `2026-12-22`, CE-13053):** ⭐ not a behaviour that replaces his task but a SERIAL per-soldier system,
+`UseJammerSystem` (CGF pack, after `UnderFireMoveSystem`): a man whose carried device (`PassengerBuffer` occupant with `DeviceInfo`) is a jammer
+switches it ON when an identified drone he remembers is attacking him or a man of his squad (`AirThreat.AttackingMe`, DW-5 — never a recon drone,
+never rotors only heard) and OFF once nothing has been in the air for 20 s (his memory's newest air sighting). ⭐ No state of its own: "on" is the
+jammer's emission record (`JammerEmissions.Transmits`), so ONE writer (`Switch`) — serial, as R-5 requires. ⛔ Rejected: a BTree `UseJammer`
+behaviour (Off · On · Cooldown in §3) — it would replace the task the man is on (firing from his bay) instead of running beside it.
+⏭ Not built: the staff answering the jammer's SPOT with FireSupport (the kill chain) · the feature scenario `front-jammer-burst`.
+Rail `AirDefenceNodesTests.CE13053_UseJammer_OnWhenADroneDivesAtHimOrHisSquad_OffTwentySecondsAfterTheLastAirContact`.
+
 Rails: `AirAttackNodesTests.CE13044_AHandJammer_JamsOnlyWhileSwitchedOn_ThroughItsEmissionRecord`, `CE7014_…` (U-1 rows: own side jammed, deconflicted spared),
 `SquadManeuverTests.CE4617_…` (a jammer located as a contact), `NedTkbBuilderCombatTests.CE13044_TheHandJammer_…`.
 

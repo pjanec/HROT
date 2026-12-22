@@ -499,6 +499,70 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-13053</c> (Trench_Fighting §6 TF-6) — A SOLDIER'S HAND JAMMER: silent while a recon drone hovers over him; ON when an FPV he has
+        /// identified dives at HIM — and also when it dives at a man of his squad; it stays on while the air is still busy and goes OFF once nothing has
+        /// been in the air for 20 s (the burst kept short, the fix's price). 🔴 Red-proofs: the AttackingMe test dropped ⇒ the recon drone switches it on;
+        /// the off rule dropped ⇒ still on at 25 s.
+        /// </summary>
+        [Fact]
+        public void CE13053_UseJammer_OnWhenADroneDivesAtHimOrHisSquad_OffTwentySecondsAfterTheLastAirContact()
+        {
+            void Reg<T>() where T : unmanaged { if (!_w.IsComponentTypeRegistered<T>()) _w.RegisterComponent<T>(); }
+            Reg<Fdp.Toolkit.Perception.Radar.RadarEmission>(); Reg<Fdp.Toolkit.Behavior.Devices.DeviceInfo>(); Reg<SimVelocity>();
+            Reg<Fdp.Core.CommandHierarchy.UnitSubordinate>(); Reg<Fdp.Core.CommandHierarchy.UnitRoster>();
+            void At(double t) => _w.SetSingleton(new GlobalTime { TotalTime = t, FrameNumber = (long)(t * 60.0) });
+            uint Tick() => Fdp.Toolkit.Perception.PerceptionClock.Now(_w);
+            Entity Carrying(Vector3 at)
+            {
+                var man = Place(TkbEntityTypes.Infantry_Rifleman, at);
+                var jammer = _w.CreateEntity();
+                _w.AddComponent(jammer, new TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)TkbEntityTypes.Device_HandJammer });
+                _w.AddComponent(jammer, new Fdp.Toolkit.Behavior.Devices.DeviceInfo { DeviceType = TkbEntityTypes.Device_HandJammer });
+                _w.AddComponent(jammer, new SimTransform { Position = at, Rotation = Quaternion.Identity });
+                if (!_w.HasComponent<PassengerBuffer>(man)) _w.AddComponent(man, new PassengerBuffer());
+                ref var seats = ref _w.GetComponentRW<PassengerBuffer>(man);
+                for (int i = 0; i < PassengerBuffer.Capacity; i++) if (seats.Passengers[i].IsNull) { seats.Passengers[i] = jammer; break; }
+                Assert.Equal(jammer, UseJammer.JammerOf(_w, man));
+                return man;
+            }
+            bool On(Entity man) => Fdp.Toolkit.Motion.JammerEmissions.Transmits(_w, UseJammer.JammerOf(_w, man));
+
+            At(10.0);
+            var man = Carrying(Vector3.Zero);
+            var recon = Drone(TkbEntityTypes.Drone_Recon, new Vector3(0, 0, 40), Vector3.Zero);
+            Remember(man, recon, new Vector3(0, 0, 40), Tick());
+            UseJammer.Step(_w, man, 10.0);
+            Assert.False(On(man), "a recon drone over him: no jamming");
+
+            var fpv = Drone(TkbEntityTypes.Drone_Fpv, new Vector3(0, 100, 30), new Vector3(0, -19, -5.7f));
+            Remember(man, fpv, new Vector3(0, 100, 30), Tick());
+            UseJammer.Step(_w, man, 10.0);
+            Assert.True(On(man), "an FPV diving at him: on");
+
+            At(20.0);   // still something in the air 10 s ago
+            UseJammer.Step(_w, man, 20.0);
+            Assert.True(On(man), "the air was busy 10 s ago: still on");
+            At(31.0);   // nothing in the air for 21 s
+            UseJammer.Step(_w, man, 31.0);
+            Assert.False(On(man), "20 s after the last air contact: off");
+
+            // ⭐ his squad: the FPV dives at the man beside him, 40 m off — he jams for him
+            At(40.0);
+            var leader = _w.CreateEntity();
+            var other = Carrying(new Vector3(40, 0, 0));
+            var mate = Place(TkbEntityTypes.Infantry_Rifleman, new Vector3(-40, 0, 0));
+            var roster = new Fdp.Core.CommandHierarchy.UnitRoster();
+            Fdp.Core.CommandHierarchy.UnitRoster.Add(ref roster, other); Fdp.Core.CommandHierarchy.UnitRoster.Add(ref roster, mate);
+            _w.AddComponent(leader, roster);
+            _w.AddComponent(other, new Fdp.Core.CommandHierarchy.UnitSubordinate { Commander = leader });
+            _w.AddComponent(mate, new Fdp.Core.CommandHierarchy.UnitSubordinate { Commander = leader });
+            var atMate = Drone(TkbEntityTypes.Drone_Fpv, new Vector3(-40, 100, 30), new Vector3(0, -19, -5.7f));
+            Remember(other, atMate, new Vector3(-40, 100, 30), Tick());
+            UseJammer.Step(_w, other, 40.0);
+            Assert.True(On(other), "an FPV diving at his squad mate: on");
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-13028</c> (DW-5, §6.1) — A DRONE ATTACKING HIM: an FPV 100 m out diving straight at him is; the same FPV flying past 30 m beside him
         /// (a bait pass) is not; one flying away is not; a bomber hovering over him is, one hovering 50 m off is not; a recon drone right over him never
         /// is. 🔴 Red-proof: drop the miss-distance test ⇒ the bait pass reads as an attack.

@@ -13,7 +13,7 @@ namespace Hrot.AI.Behaviors.Brains
     /// ⭐⭐ <c>CE-13086</c> (📄 docs/designs/modern-front/DESIGN_Drone_War_Behaviours.md §14.2 ②, DW-23 / DW-25) — THE link-loss rule every AI drone behaviour
     /// reads, from its control model (<see cref="DroneControls.Of"/>, CE-13083) and the muscle's radio (<see cref="RadioLink"/>, CE-13077 — the brain only
     /// reads it): the link up ⇒ Fly; lost ⇒ by <see cref="DroneControlDto.OnLinkLost"/> — <b>Failsafe</b> (piloted): Hold, then Down once lost for its type's
-    /// <c>FailsafeSeconds</c>; <b>LastTaskThenHome</b> (supervised): Fly on for <see cref="DroneControlDto.LastTaskSeconds"/>, then Home; <b>Continue</b>
+    /// <c>FailsafeSeconds</c>; <b>LastTaskThenHome</b> (supervised): Fly on for <see cref="DroneControlDto.LastTask"/>, then Home; <b>Continue</b>
     /// (autonomous): Fly. A drone with no station at all (no HQ named, no device flying it — an authored drone of an older scenario) is not judged:
     /// Fly, as before the radio model existed. Pure over its own components; no allocation.
     /// </summary>
@@ -33,7 +33,7 @@ namespace Hrot.AI.Behaviors.Brains
                 case DroneLinkLossPolicy.Continue:
                     return DroneLinkAction.Fly;
                 case DroneLinkLossPolicy.LastTaskThenHome:
-                    return gone >= control.LastTaskSeconds ? DroneLinkAction.Home : DroneLinkAction.Fly;
+                    return gone >= control.LastTask.Seconds ? DroneLinkAction.Home : DroneLinkAction.Fly;
                 default:
                     return gone >= RemoteLinks.FailsafeOf(world, drone) ? DroneLinkAction.Down : DroneLinkAction.Hold;
             }

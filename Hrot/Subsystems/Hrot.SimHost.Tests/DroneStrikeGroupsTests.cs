@@ -166,7 +166,7 @@ namespace Hrot.SimHost.Tests
             const long PostType = 9465;
             var db = new Fdp.Toolkit.Tkb.TkbDatabase();
             var t = new Fdp.Interfaces.TkbTemplate("test post 3", PostType);
-            t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.DroneControlDto { Seats = seats, OnLinkLost = lost, LastTaskSeconds = 30f });
+            t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.DroneControlDto { Seats = seats, OnLinkLost = lost, LastTask = 30f });
             db.Register(t);
             _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
             _w.AddComponent(post, new TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)PostType });

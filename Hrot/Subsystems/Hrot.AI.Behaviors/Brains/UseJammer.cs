@@ -1,0 +1,118 @@
+using Fdp.Core;
+using Fdp.Core.CommandHierarchy;
+using Fdp.ModuleHost.Abstractions;
+using Fdp.Toolkit.Behavior.Components;
+using Fdp.Toolkit.Behavior.Devices;
+using Fdp.Toolkit.Combat;
+using Fdp.Toolkit.Perception.Components;
+using Fdp.Toolkit.Tkb.Domain;
+
+namespace Hrot.AI.Behaviors.Brains
+{
+    /// <summary>
+    /// ⭐⭐ <c>CE-13053</c> (TF-6, TF-7, R-4412…R-4415; 📄 docs/designs/modern-front/DESIGN_Trench_Fighting.md §6, §6a) — a soldier's HAND JAMMER, beside
+    /// whatever task he is on: he switches it ON when an identified drone is attacking him or a man of his squad (<see cref="AirThreat.AttackingMe"/>,
+    /// DW-5 — an FPV diving at him, a bomber hovering over him; a recon drone or rotors only heard never), and OFF once nothing has been in the air
+    /// for <see cref="OffAfterSeconds"/> (the research's price: every second on counts toward the other side's direction-finding fix, so he keeps the
+    /// burst short).
+    /// <para>No state of its own: "on" is the jammer's own emission record (<see cref="Fdp.Toolkit.Motion.JammerEmissions.Transmits"/>), "the last air
+    /// contact" his memory's newest air sighting. His jammer is a carried device (a <see cref="DeviceInfo"/> occupant of his kit seats) whose type
+    /// carries <see cref="JammerDto"/>. Positions and one TKB read only (R-2037); allocation-free.</para>
+    /// </summary>
+    public static class UseJammer
+    {
+        /// <summary>He switches it off this long (s) after the last air contact (TF-6: "OFF 20 s after the last air contact").</summary>
+        public const float OffAfterSeconds = 20f;
+
+        /// <summary>The jammer <paramref name="man"/> carries (the first carried device whose type is a jammer), or null.</summary>
+        public static Entity JammerOf(EntityRepository world, Entity man)
+        {
+            if (!world.IsComponentTypeRegistered<PassengerBuffer>() || !world.IsComponentTypeRegistered<DeviceInfo>()
+                || !world.HasComponent<PassengerBuffer>(man)) return Entity.Null;
+            ref readonly var seats = ref world.GetComponentRO<PassengerBuffer>(man);
+            for (int i = 0; i < PassengerBuffer.Capacity; i++)
+            {
+                var item = seats.Passengers[i];
+                if (item.IsNull || !world.IsAlive(item) || !world.HasComponent<DeviceInfo>(item)) continue;
+                if (CombatTkb.TryGetTemplate(world, item, out var t) && t.GetDescriptor<JammerDto>() != null) return item;
+            }
+            return Entity.Null;
+        }
+
+        /// <summary>Is an identified drone he remembers attacking him or a live man of his squad (his commander's roster)?</summary>
+        public static unsafe bool UnderAttack(EntityRepository world, Entity man)
+        {
+            if (!world.HasComponent<TargetMemory>(man)) return false;
+            ref readonly var mem = ref world.GetComponentRO<TargetMemory>(man);
+            var commander = world.IsComponentTypeRegistered<UnitSubordinate>() && world.HasComponent<UnitSubordinate>(man)
+                ? world.GetComponentRO<UnitSubordinate>(man).Commander : Entity.Null;
+            bool squad = !commander.IsNull && world.IsAlive(commander) && world.IsComponentTypeRegistered<UnitRoster>() && world.HasComponent<UnitRoster>(commander);
+            for (int i = 0; i < mem.Count; i++)
+            {
+                if (TargetMemory.IsAnonymous(in mem, i) || !Fdp.Toolkit.Perception.AirContacts.IsAir(world, in mem, i)) continue;
+                var drone = new Entity((ulong)mem.EntityIds[i]);
+                if (!world.IsAlive(drone) || !Injury.IsInTheFight(world, drone)) continue;
+                if (AirThreat.AttackingMe(world, man, drone)) return true;
+                if (!squad) continue;
+                ref readonly var roster = ref world.GetComponentRO<UnitRoster>(commander);
+                for (int k = 0; k < roster.Count; k++)
+                {
+                    var mate = roster.SubordinateEntities[k];
+                    if (mate == man || mate.IsNull || !world.IsAlive(mate) || !Injury.IsInTheFight(world, mate)) continue;
+                    if (AirThreat.AttackingMe(world, mate, drone)) return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>Has anything in the air (seen or heard) been in his memory within <paramref name="seconds"/>?</summary>
+        public static unsafe bool AirWithin(EntityRepository world, Entity man, float seconds)
+        {
+            if (!world.HasComponent<TargetMemory>(man)) return false;
+            ref readonly var mem = ref world.GetComponentRO<TargetMemory>(man);
+            for (int i = 0; i < mem.Count; i++)
+                if (Fdp.Toolkit.Perception.AirContacts.IsAir(world, in mem, i) && DroneTargets.SeenWithin(world, mem.LastSeenTick[i], seconds)) return true;
+            return false;
+        }
+
+        /// <summary>One frame of the rule for <paramref name="man"/> — ⛔ serial (it writes his jammer's emission record, another entity: R-5).</summary>
+        public static void Step(EntityRepository world, Entity man, double now)
+        {
+            if (!Injury.IsInTheFight(world, man)) return;
+            var jammer = JammerOf(world, man);
+            if (jammer.IsNull) return;
+            bool on = Fdp.Toolkit.Motion.JammerEmissions.Transmits(world, jammer);
+            if (!on && UnderAttack(world, man)) Fdp.Toolkit.Motion.JammerEmissions.Switch(world, jammer, on: true, now);
+            else if (on && !AirWithin(world, man, OffAfterSeconds)) Fdp.Toolkit.Motion.JammerEmissions.Switch(world, jammer, on: false, now);
+        }
+    }
+
+    /// <summary>
+    /// ⭐ <c>CE-13053</c> — runs <see cref="UseJammer.Step"/> for every man who remembers something (a carried jammer is checked inside), SERIAL — the
+    /// jammer's emission record has one writer, <c>JammerEmissions.Switch</c>, and it must not run in the parallel brain phase (Trench Fighting §11 R-5).
+    /// Gated on the brain's authority, as <see cref="UnderFireMoveSystem"/>.
+    /// </summary>
+    [UpdateInPhase(SystemPhase.Simulation)]
+    [UpdateAfter(typeof(UnderFireMoveSystem))]
+    [TickMode(TickPolicy.WhenTimeAdvances)]
+    public sealed class UseJammerSystem : IEcsModuleSystem
+    {
+        private readonly bool _gateOnAuthority;
+        private EntityQuery? _men;
+
+        public UseJammerSystem(bool gateOnAuthority = false) => _gateOnAuthority = gateOnAuthority;
+
+        public void Execute(ISimulationView view, float deltaTime)
+        {
+            if (view is not EntityRepository repo || !repo.IsComponentTypeRegistered<PassengerBuffer>() || !repo.IsComponentTypeRegistered<DeviceInfo>()
+                || !repo.IsComponentTypeRegistered<TargetMemory>() || !repo.IsComponentTypeRegistered<Fdp.Toolkit.Perception.Radar.RadarEmission>()) return;
+            double now = repo.HasSingleton<GlobalTime>() ? repo.GetSingleton<GlobalTime>().TotalTime : 0.0;
+            _men ??= repo.Query().With<PassengerBuffer>().With<TargetMemory>().Build();
+            foreach (var e in _men)
+            {
+                if (_gateOnAuthority && !(repo.HasComponent<BehaviorState>(e) && repo.HasAuthority<BehaviorState>(e))) continue;
+                UseJammer.Step(repo, e, now);
+            }
+        }
+    }
+}
