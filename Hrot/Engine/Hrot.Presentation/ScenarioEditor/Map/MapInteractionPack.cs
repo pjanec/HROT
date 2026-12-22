@@ -657,6 +657,8 @@ namespace Hrot.ScenarioEditor.Map
             viewSwitch.Build = map3D;
             canvas.AddLayer(map3D);
             canvas.AddLayer(bodies);
+            // ⭐ CE-6571 (DESIGN_Vehicles_With_Decks §3e) — the INTERIOR of a vehicle with a deck (a C-130's floors and stairs, its doors) inside the hull the body layer draws; hidden with it (Units ▸ Entities).
+            canvas.AddLayer(new Hrot.UI.Common.Map3D.FrameInteriorLayer3D(worldProvider, () => bodies.Visible?.Invoke() ?? true));
             // ⭐ CE-5034 (glass windows GW-3, DESIGN_Glass_Windows §5) — the window glass: a translucent pass AFTER the terrain and the bodies (a man behind a pane shows through),
             //   panes and cracks from the replicated window state, a local shard burst when a pane turns broken. Every map host gets it here.
             canvas.AddLayer(new Hrot.UI.Common.Map3D.GlassLayer3D(worldProvider, () => viewSwitch.Camera3D.Eye));

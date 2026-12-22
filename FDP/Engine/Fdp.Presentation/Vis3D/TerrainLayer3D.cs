@@ -146,16 +146,23 @@ namespace Fdp.Toolkit.Vis3D
             TriangleCount = positions.Length / 3;
             if (TriangleCount == 0) return;
 
-            var mesh = new Mesh(positions.Length, TriangleCount);
+            _mesh = UploadStreams(positions, streams.Normals, streams.Colors);
+            _hasMesh = true;
+        }
+
+        /// <summary>FRAME THREAD: <see cref="BuildVertexData(Vector3[], int[], TerrainSurfaceKind[], string?[]?, out Vector3[], out Vector3[], out Color[])"/>'s streams onto the GPU — the one
+        /// upload of the terrain's meshes (the whole, the chunks, ⭐ CE-6571 a vehicle's interior). <paramref name="positions"/> must not be empty.</summary>
+        public static Mesh UploadStreams(Vector3[] positions, Vector3[] normals, Color[] colors)
+        {
+            var mesh = new Mesh(positions.Length, positions.Length / 3);
             mesh.AllocVertices();
             mesh.AllocNormals();
             mesh.AllocColors();
             positions.AsSpan().CopyTo(mesh.VerticesAs<Vector3>());
-            streams.Normals.AsSpan().CopyTo(mesh.NormalsAs<Vector3>());
-            streams.Colors.AsSpan().CopyTo(mesh.ColorsAs<Color>());
+            normals.AsSpan().CopyTo(mesh.NormalsAs<Vector3>());
+            colors.AsSpan().CopyTo(mesh.ColorsAs<Color>());
             Raylib.UploadMesh(ref mesh, false);
-            _mesh = mesh;
-            _hasMesh = true;
+            return mesh;
         }
 
         /// <summary>

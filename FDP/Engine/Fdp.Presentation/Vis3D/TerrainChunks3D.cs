@@ -325,13 +325,7 @@ namespace Fdp.Toolkit.Vis3D
             int verts = st.Positions.Length;
             slot.MinZ = st.MinZ; slot.MaxZ = st.MaxZ;
             if (verts == 0) return 0;
-            var mesh = new Mesh(verts, verts / 3);
-            mesh.AllocVertices(); mesh.AllocNormals(); mesh.AllocColors();
-            st.Positions.AsSpan().CopyTo(mesh.VerticesAs<Vector3>());
-            st.Normals.AsSpan().CopyTo(mesh.NormalsAs<Vector3>());
-            st.Colors.AsSpan().CopyTo(mesh.ColorsAs<Color>());
-            Raylib.UploadMesh(ref mesh, false);
-            slot.Mesh = mesh; slot.Has = true; slot.Triangles = verts / 3;
+            slot.Mesh = TerrainLayer3D.UploadStreams(st.Positions, st.Normals, st.Colors); slot.Has = true; slot.Triangles = verts / 3;
             slot.Bytes = (long)verts * BytesPerVertex;
             slot.LastDrawn = _frame;
             ResidentBytes += slot.Bytes;
