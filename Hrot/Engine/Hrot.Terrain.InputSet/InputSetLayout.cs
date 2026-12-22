@@ -21,6 +21,10 @@ public static class InputSetLayout
     /// <summary>⭐ CE-12020 — optional (§10.11): AUTHORED earthworks (a trench, an anti-tank ditch, a berm, a foxhole, a raised / lowered / levelled area) the terrain
     /// carries as its OWN <c>ground</c> features — the importer writes them into the world, and the world carves them on load (R-11028). OSM does not map them reliably.</summary>
     public const string Ground = "ground/ground.geojson";
+    /// <summary>⭐ CE-5070 — optional (DESIGN_Terrain_OSM_Bridges §9 P-7): a bridge's PIERS as data — a <c>Point</c> per exact pier (it belongs to the deck whose line it
+    /// stands on; <c>across</c> / <c>along</c> / <c>headingDeg</c> optional), or a feature with no geometry <c>{"bridge": "osm-bridge/&lt;edge&gt;", "piers": N}</c> (a count).
+    /// A deck it names nothing for takes the shared default by its length (<c>PierDefaults</c>).</summary>
+    public const string Piers = "bridges/piers.geojson";
 
     public static readonly string[] Required = { Manifest, HeightsF32, HeightsHdr, HeightsJson, Buildings, Unassigned, Trees, Walls };
     public static readonly string[] Optional = { RoadsNet, Water, Scrub, Woods, Ground };

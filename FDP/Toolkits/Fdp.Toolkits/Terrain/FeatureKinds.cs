@@ -59,7 +59,7 @@ namespace Fdp.Toolkit.Terrain
                 case TerrainFeature.Clutter:
                     return new[] { Clutter(key + "/0", ClutterTypes.Get(template, where), at, headingDeg) };
                 case TerrainFeature.Bridge:
-                    return Bridge(key, points, pad > 0 ? pad : DefaultBridgeWidth, where);
+                    return Bridge(key, points, pad > 0 ? pad : DefaultBridgeWidth, template, baseWorld, where);
                 case TerrainFeature.Scatter:
                     return Scatter(key, TerrainRecipe.Find(template, recipeRoots), seed, pad, points, baseWorld, where);
                 case TerrainFeature.Row:
@@ -510,7 +510,10 @@ namespace Fdp.Toolkit.Terrain
         /// (<see cref="BridgeRampLength"/> long, its outer foot buried at the ground), all under ONE <c>"structure": "&lt;key&gt;"</c> — a collapsible building with no panels (O-2). The ground under the deck may be water: the deck is
         /// walkable, the water cuts the ground only.
         /// </summary>
-        private static IReadOnlyList<JsonObject> Bridge(string key, IReadOnlyList<Vector2> points, float width, string where)
+        /// <summary>⭐ CE-5072 — a bridge's template that gives its pier COUNT: <c>piers:N</c>.</summary>
+        public const string PierCountTemplate = "piers:";
+
+        private static IReadOnlyList<JsonObject> Bridge(string key, IReadOnlyList<Vector2> points, float width, string template, TerrainWorld? baseWorld, string where)
         {
             if (points.Count < 2) throw new ArgumentException($"[Terrain] {where}: a bridge needs two points (the banks).");
             var a = points[0]; var b = points[^1];
@@ -527,7 +530,55 @@ namespace Fdp.Toolkit.Terrain
                 => Feature(new JsonObject { ["kind"] = kind, ["zRef"] = "ground", ["structure"] = key, ["label"] = label },
                            new JsonObject { ["type"] = "Polygon", ["coordinates"] = new JsonArray(ring) });
             var q = DeckGeometry.Build(a, b, width, BridgeDeckHeight, BridgeRampLength);
-            return new[] { Part("slab", key + "/0", Ring(q[0])), Part("ramp", key + "/1", Ring(q[1])), Part("ramp", key + "/2", Ring(q[2])) };
+            var parts = new List<JsonObject> { Part("slab", key + "/0", Ring(q[0])), Part("ramp", key + "/1", Ring(q[1])), Part("ramp", key + "/2", Ring(q[2])) };
+            // ⭐⭐ CE-5072 (DESIGN_Terrain_OSM_Bridges §9 P-4, P-7) — its PIERS, by the one rule (DeckGeometry.Piers): the polyline's INTERIOR points are its exact piers (drawn
+            //   bank → pier → … → bank), else its template `piers:N` a count, else the shared default by length. The deck runs straight from bank to bank, 1.5 m over each
+            //   (the slab's corners are ground-relative at its ends). Kept off the base's houses and its road corridors. ⛔ no structure: a pier stands when its deck falls.
+            float Ground(Vector2 p) => baseWorld?.GroundHeightAt(p.X, p.Y) ?? 0f;
+            float gA = Ground(a), gB = Ground(b), len = Vector2.Distance(a, b);
+            float ZAt(float s) => gA + (gB - gA) * Math.Clamp(s / len, 0f, 1f) + BridgeDeckHeight;
+            var spec = points.Count > 2
+                ? new DeckGeometry.PierSpec(Exact: points.Skip(1).Take(points.Count - 2).Select(p => new DeckGeometry.PierPlace(p)).ToList())
+                : template.StartsWith(PierCountTemplate, StringComparison.Ordinal) && int.TryParse(template.AsSpan(PierCountTemplate.Length), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int count)
+                    ? new DeckGeometry.PierSpec(Count: count) : DeckGeometry.PierSpec.Default;
+            bool Blocked(Vector2[] fp)
+            {
+                if (baseWorld == null) return false;
+                foreach (var pr in baseWorld.Prisms)
+                {
+                    if (pr.Kind != TerrainPrismKind.Building || pr.Footprint.Length < 3) continue;
+                    foreach (var c in fp) if (InRing(pr.Footprint, c)) return true;
+                    foreach (var v in pr.Footprint) if (InRing(fp, v)) return true;
+                }
+                foreach (var rc in baseWorld.RoadCorridors)
+                    for (int i = 0; i + 1 < rc.Line.Length; i++)
+                        foreach (var c in fp) if (SegmentDistance(c, rc.Line[i], rc.Line[i + 1]) < rc.HalfWidth) return true;
+                return false;
+            }
+            var piers = DeckGeometry.Piers(new[] { a, b }, width, ZAt, Ground, spec, Blocked);
+            for (int k = 0; k < piers.Count; k++)
+            {
+                var pr = piers[k];
+                var ring = new JsonArray();
+                for (int c = 0; c <= 4; c++) ring.Add(new JsonArray(Round(pr.Footprint[c % 4].X), Round(pr.Footprint[c % 4].Y)));
+                parts.Add(Feature(new JsonObject { ["kind"] = "prism", ["material"] = "concrete", ["height"] = Round(pr.TopZ - pr.BaseZ), ["baseZ"] = Round(pr.BaseZ), ["label"] = key + "/pier/" + k.ToString(System.Globalization.CultureInfo.InvariantCulture) },
+                                  new JsonObject { ["type"] = "Polygon", ["coordinates"] = new JsonArray(ring) }));
+            }
+            return parts;
+
+            static bool InRing(Vector2[] ring, Vector2 p)
+            {
+                bool inside = false;
+                for (int i = 0, j = ring.Length - 1; i < ring.Length; j = i++)
+                    if ((ring[i].Y > p.Y) != (ring[j].Y > p.Y) && p.X < (ring[j].X - ring[i].X) * (p.Y - ring[i].Y) / (ring[j].Y - ring[i].Y) + ring[i].X) inside = !inside;
+                return inside;
+            }
+            static float SegmentDistance(Vector2 p, Vector2 s0, Vector2 s1)
+            {
+                var d = s1 - s0; float l2 = d.LengthSquared();
+                float t = l2 > 1e-9f ? Math.Clamp(Vector2.Dot(p - s0, d) / l2, 0f, 1f) : 0f;
+                return Vector2.Distance(p, s0 + d * t);
+            }
         }
 
         // ── row and group of lone trees (CE-5007) ─────────────────────────────────────────────────────────────────

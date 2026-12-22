@@ -106,6 +106,35 @@ public static class GeoJsonWriter
         });
     }
 
+    /// <summary>⭐ CE-5070 — the bridges' piers (<see cref="InputSetLayout.Piers"/>): a Point per exact pier, a geometry-less feature per count.</summary>
+    public static void WritePiers(string path, IReadOnlyList<PierFeature> piers)
+    {
+        WriteCollection(path, null, w =>
+        {
+            foreach (var p in piers)
+            {
+                w.WriteStartObject();
+                w.WriteString("type", "Feature");
+                if (p.At is { } at)
+                {
+                    w.WriteStartObject("geometry");
+                    w.WriteString("type", "Point");
+                    w.WriteStartArray("coordinates"); w.WriteNumberValue(at.X); w.WriteNumberValue(at.Y); w.WriteEndArray();
+                    w.WriteEndObject();
+                }
+                else w.WriteNull("geometry");
+                w.WriteStartObject("properties");
+                if (p.Bridge != null) w.WriteString("bridge", p.Bridge);
+                if (p.Count is int n) w.WriteNumber("piers", n);
+                if (p.Across is double a) w.WriteNumber("across", a);
+                if (p.Along is double l) w.WriteNumber("along", l);
+                if (p.HeadingDeg is double h) w.WriteNumber("headingDeg", h);
+                w.WriteEndObject();
+                w.WriteEndObject();
+            }
+        });
+    }
+
     /// <summary>LineString features: <c>properties: { height, thickness, kind }</c>; an empty list writes an empty collection with the note.</summary>
     public static void WriteWalls(string path, IReadOnlyList<WallFeature> walls, string? emptyNote = null)
     {
