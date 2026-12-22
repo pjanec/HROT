@@ -4174,6 +4174,25 @@ public sealed class Map3DTests
         Assert.Equal((StanceId.Prone, StanceId.Crouched), (from, to)); Assert.True(t < 1f);
     }
 
+    /// <summary>⭐ CE-6570 — a man climbing (muscle idle Crouched, the order still Standing) is drawn crouched; an ordinary crouch / stand order draws as ordered, also while the muscle is mid-change.
+    /// 🔴 Red-proof: draw the logical stance only ⇒ the climbing man is upright.</summary>
+    [Fact]
+    public void CE6570_AManHeldLowByHisBody_IsDrawnLow()
+    {
+        using var w = new EntityRepository();
+        w.RegisterComponent<Hrot.MuscleCharacter.Animation.Components.StanceIntent>();
+        w.RegisterComponent<Hrot.MuscleCharacter.Animation.Components.StanceStatus>();
+        var e = w.CreateEntity();
+        w.AddComponent(e, new Hrot.MuscleCharacter.Animation.Components.StanceIntent { TargetStance = Fdp.Toolkit.Tkb.Domain.StanceId.Standing });
+        w.AddComponent(e, new Hrot.MuscleCharacter.Animation.Components.StanceStatus { CurrentStance = Fdp.Toolkit.Tkb.Domain.StanceId.Crouched });
+        Assert.Equal(Fdp.Toolkit.Tkb.Domain.StanceId.Crouched, EntityBodyLayer3D.DrawnStanceOf(w, e));
+        w.SetComponent(e, new Hrot.MuscleCharacter.Animation.Components.StanceStatus { CurrentStance = Fdp.Toolkit.Tkb.Domain.StanceId.Crouched, Phase = Hrot.MuscleCharacter.Animation.Components.StanceTransitionPhase.Transitioning });
+        Assert.Equal(Fdp.Toolkit.Tkb.Domain.StanceId.Standing, EntityBodyLayer3D.DrawnStanceOf(w, e));   // standing up: toward the order
+        w.SetComponent(e, new Hrot.MuscleCharacter.Animation.Components.StanceStatus { CurrentStance = Fdp.Toolkit.Tkb.Domain.StanceId.Standing });
+        w.SetComponent(e, new Hrot.MuscleCharacter.Animation.Components.StanceIntent { TargetStance = Fdp.Toolkit.Tkb.Domain.StanceId.Crouched });
+        Assert.Equal(Fdp.Toolkit.Tkb.Domain.StanceId.Crouched, EntityBodyLayer3D.DrawnStanceOf(w, e));
+    }
+
     [Fact]
     public void CE1348_CrouchAndProne_MoveTheHeadSmoothly_NeverDownAndBackUp()
     {
