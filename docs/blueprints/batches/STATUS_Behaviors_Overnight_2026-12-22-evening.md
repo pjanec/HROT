@@ -13,3 +13,4 @@ current-answer: the table
 | lift ride review (terrain) | answered `ed63ccec4b` |
 | canopy handoff | CE-13157 queued; ⛔ CE-13158 brain half WITHDRAWN → CE-13163 ([STEER](STEER_Coordinator_To_Aero_Behaviors_CE13158_Absorbed.md)) — nothing of it was started here |
 | heavy drop handoff (CE-13163 squad half, CE-13164, CE-13165) | queued after the running work; depends on aero (C-130, cargo rig, release) and aero's scenario `ab-c130-heavy-drop-raid` |
+| ⚠ CE-13111 / CE-13112 the raid boat wave | DECISION NEEDED — [W&B §10.11](../../designs/naval/DESIGN_Water_And_Boats.md): D-1 how the platoon's Lift reaches the ship (lean: the ship is the landing force's support HQ in the ORBAT, the request goes up the built staff route); D-2 the created men's names (lean: `CarriedLoad` carries them). Parked until answered |

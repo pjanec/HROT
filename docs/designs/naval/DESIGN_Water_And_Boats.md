@@ -1019,3 +1019,26 @@ counts it as one man).
 | between the removal and the men arriving, a squad with an emptied roster reads *out of the fight*, and the feed's event latches (`SeatRuntime.OutOfFight`) | remove the mark when the men are there, or not before |
 | a platoon whose squads all have EMPTIED rosters and are stowed is not itself marked: it sums 0 authorized → Black / out of the fight | mark the platoon, or make `IsStowed` answer for it |
 | the save-mid-run-and-reload rail (A6) needs the removal — only the authored mark's scenario round trip is railed now | |
+
+### 10.11 CE-13111 / CE-13112 — how the landing force's request reaches the ship *(behaviors `2026-12-22`; build-state: DESIGN — ⚠ one decision for the user)*
+
+📐 **INVENTORY** (`2026-12-22`): `search_graph` `.*(DroneStrikeGroup|SupportCommand|RequestKind|StrikeRequest).*` Class ⇒ 5 (`SupportCommandBehavior` + its
+params/state/DTO); ⚠ the graph predates `DroneStrikeGroups` (grep: `Brains/DroneStrikeGroups.cs`, `DroneStrikeGroupSystem`, `PendingStrikeGroups`). grep:
+`RequestKind` (`Squad/Command/CommandReports.cs:59` — Casevac … Engineers, no `Lift`), `CarriedLoad` (`EntityCreation/SeatPresets.cs:96`, consumed in
+`CreateEntityRequestSystem.cs:255, :357, :489`). Coverage could not be checked (CLI).
+
+**What the code allows** — three facts that decide the route:
+
+| fact | where |
+|---|---|
+| a staff request travels only UP its unit's chain; the answering HQ's `SupportCommand` reads it from ITS picture | `CommandPictureOps.FirstRequest` (`SupportCommandBehavior.cs:111`); Command Chain §8d |
+| in `sr-ship-raid-quiet` the Raid Platoon is the TOP commander and the ship is in nobody's chain | the scenario |
+| the drone HQ answers a strike by writing its OWN stock and asking creation — `DroneStrikeGroups.Request(world, hq, …)` called on the HQ's own tick | `DroneStrikeGroups.cs:39` |
+| a carried load's men are named after their TYPE (`presetTemplate.Name`, "Rifleman") — not `<squad> <role>`; F3's `*Raid ` cannot match them | `CreateEntityRequestSystem.cs:475` |
+
+| ⚠ decision | ⭐ lean | rejected — one line each |
+|---|---|---|
+| **D-1 the route of the Lift** (R-1 says "`RequestKind.Lift` answered by the ship's `SupportCommand`-style staff") | ⭐ **the ship is the landing force's SUPPORT HQ in the ORBAT**: the scenario subordinates the landing force's top unit (here the platoon) to the ship (`UnitSubordinate` → the ship), so the platoon's `Lift` request travels UP to it by the built route and the ship's `ShipToShore` task answers it from its own picture — writing its own stock, asking the creation, exactly as the drone HQ does. Ashore nothing changes: the platoon still runs its own plan (it is the top of its plan, CC §7b) | a direct call from the platoon's play into the ship (a cross-entity write; "nothing reads another brain") · a sideways staff route (a new mechanism for one case) |
+| **D-2 the created men's names** | ⭐ `CarriedLoad` gains the men's NAMES (`<squad> <slot>`, `CompositeMembers`' scheme, B1) — a cross-lane edit in backend's `SeatPresets.cs` / `CreateEntityRequestSystem.cs:475` | a rename after creation (two writes) |
+
+⏭ When approved: classDiagram / sequence of `ShipToShore` (the ship's staff task), `WaveGroup` + `BoatWave`, `AmphibiousAssault` (the platoon task), then the build.
