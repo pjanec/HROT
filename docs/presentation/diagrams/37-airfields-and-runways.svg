@@ -1,0 +1,51 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1600' height='900' viewBox='0 0 1600 900' font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title>HROT — airfields and runways</title>
+<defs><marker id='ar' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#5B6B82'/></marker><marker id='arB' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#2F6FDB'/></marker><marker id='arM' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#E07A1F'/></marker><marker id='arP' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#8E44AD'/></marker><marker id='arG' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#1E9E6A'/></marker><filter id='sh' x='-5%' y='-5%' width='110%' height='120%'><feDropShadow dx='0' dy='2' stdDeviation='3' flood-opacity='0.12'/></filter></defs>
+<rect width='1600' height='900' fill='#FFFFFF'/>
+<text x='60' y='72' fill='#1B2430' font-size='40' text-anchor='start' font-weight='bold' opacity='1'>Airfields — planes that taxi, take off, land and park on their own</text>
+<text x='60' y='110' fill='#4A5566' font-size='21' text-anchor='start' font-weight='normal' opacity='1'>Draw a runway; the aircraft use it — no tower, no parking spots and no scripts to author</text>
+<rect x='60' y='140' width='900' height='330' rx='14' fill='#FFFFFF' stroke='#C9D1DD' stroke-width='2' filter='url(#sh)'/>
+<rect x='140' y='300' width='700' height='46' rx='4' fill='#5B6370'/>
+<rect x='170' y='320' width='30' height='5' fill='#FFFFFF'/>
+<rect x='230' y='320' width='30' height='5' fill='#FFFFFF'/>
+<rect x='290' y='320' width='30' height='5' fill='#FFFFFF'/>
+<rect x='350' y='320' width='30' height='5' fill='#FFFFFF'/>
+<rect x='410' y='320' width='30' height='5' fill='#FFFFFF'/>
+<rect x='470' y='320' width='30' height='5' fill='#FFFFFF'/>
+<rect x='530' y='320' width='30' height='5' fill='#FFFFFF'/>
+<rect x='590' y='320' width='30' height='5' fill='#FFFFFF'/>
+<rect x='650' y='320' width='30' height='5' fill='#FFFFFF'/>
+<rect x='710' y='320' width='30' height='5' fill='#FFFFFF'/>
+<rect x='770' y='320' width='30' height='5' fill='#FFFFFF'/>
+<rect x='95' y='360' width='60' height='40' rx='4' fill='#E7F6EF' stroke='#1E9E6A'/>
+<rect x='860' y='360' width='60' height='40' rx='4' fill='#E7F6EF' stroke='#1E9E6A'/>
+<text x='125' y='420' fill='#1E9E6A' font-size='14' text-anchor='middle' font-weight='normal' opacity='1'>pad</text>
+<text x='890' y='420' fill='#1E9E6A' font-size='14' text-anchor='middle' font-weight='normal' opacity='1'>pad</text>
+<path d='M 840 320 Q 900 250 940 170' stroke='#2F6FDB' stroke-width='3' fill='none' stroke-dasharray='8 6'/>
+<text x='905' y='160' fill='#2F6FDB' font-size='15' text-anchor='middle' font-weight='normal' opacity='1'>climb-out</text>
+<path d='M 90 200 L 140 300' stroke='#E07A1F' stroke-width='3' fill='none' stroke-dasharray='8 6'/>
+<text x='80' y='188' fill='#E07A1F' font-size='15' text-anchor='start' font-weight='normal' opacity='1'>3° approach</text>
+<text x='490' y='290' fill='#1B2430' font-size='16' text-anchor='middle' font-weight='bold' opacity='1'>the runway — a drawn line and a width; graded and paved</text>
+<text x='490' y='245' fill='#4A5566' font-size='15' text-anchor='middle' font-weight='normal' opacity='1'>take-off and landing into the wind — the end picked by the aircraft</text>
+<rect x='990' y='140' width='550' height='330' rx='14' fill='#E7F6EF' stroke='#1E9E6A' stroke-width='2' filter='url(#sh)'/>
+<text x='1014' y='180' fill='#1E9E6A' font-size='21' text-anchor='start' font-weight='bold' opacity='1'>WHAT THE AIRCRAFT DO</text>
+<text x='1014' y='220' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>✅ taxi to the runway, take off into the wind</text>
+<text x='1014' y='251' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>✅ fly the task, return on a 3° approach</text>
+<text x='1014' y='282' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>✅ go round if the strip is blocked</text>
+<text x='1014' y='313' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>✅ land, brake, taxi to a free spot, park</text>
+<text x='1014' y='344' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>✅ one runway, many aircraft — no tower</text>
+<text x='1014' y='375' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>🚧 go home by themselves; the HQ&#x27;s sorties</text>
+<text x='1014' y='406' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>🚧 helicopters at the field; runways from maps</text>
+<rect x='60' y='500' width='1480' height='170' rx='14' fill='#EAF1FD' stroke='#2F6FDB' stroke-width='2'/>
+<text x='90' y='545' fill='#2F6FDB' font-size='21' text-anchor='start' font-weight='bold' opacity='1'>THE SPLIT</text>
+<circle cx='95' cy='579' r='4' fill='#2F6FDB'/>
+<text x='110' y='585' fill='#1B2430' font-size='17.5' text-anchor='start' font-weight='normal' opacity='1'>the motion model flies every manoeuvre — taxi, roll, rotate, approach, flare, touchdown, go-around</text>
+<circle cx='95' cy='609' r='4' fill='#2F6FDB'/>
+<text x='110' y='615' fill='#1B2430' font-size='17.5' text-anchor='start' font-weight='normal' opacity='1'>the aircraft&#x27;s brain only decides: which end, which spot, whose turn — first claim wins, landing before take-off</text>
+<circle cx='95' cy='639' r='4' fill='#2F6FDB'/>
+<text x='110' y='645' fill='#1B2430' font-size='17.5' text-anchor='start' font-weight='normal' opacity='1'>the HQ only tasks: &quot;strike X&quot; launches a parked plane, and it comes back by itself</text>
+<rect x='60' y='695' width='1480' height='75' rx='14' fill='#E7F6EF' stroke='#1E9E6A' stroke-width='2'/>
+<text x='90' y='740' fill='#1B2430' font-size='16' text-anchor='start' font-weight='bold' opacity='1'>Proven by: af-takeoff · af-landing (both also on a cluster) · af-go-around · af-wind-east · af-wind-west · af-ground</text>
+<line x1='60' y1='838' x2='1540' y2='838' stroke='#C9D1DD'/>
+<text x='60' y='872' fill='#8A94A6' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>DESIGN_Airfields_And_Runways · docs/CAPABILITIES.md §10 · ✅ built (scenario or rails) · 🚧 in development · 📋 designed</text>
+</svg>
