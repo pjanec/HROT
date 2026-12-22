@@ -36,6 +36,21 @@ namespace Fdp.Toolkit.Motion
         public float CornerSpeedMps;
         public float DragK;
         public float RollRateDeg;
+        /// <summary>⭐ CE-13138 (DESIGN_Airfields_And_Runways §12a C4) — the runway numbers; 0 ⇒ read them through <see cref="VrMps"/> … <see cref="Turnaround"/>.</summary>
+        public float RotateSpeedMps, ApproachSpeedMps, GlideDeg, TakeOffRunM, LandingRunM, TaxiSpeedMps;
+        public SimDuration TurnaroundSeconds;
+
+        /// <summary>The rotation speed (1.15 × stall unless the type says), the approach speed (1.3 × stall), the glide path (3°), the runs, the taxi speed and the turnaround.</summary>
+        public readonly float VrMps => RotateSpeedMps > 0f ? RotateSpeedMps : 1.15f * StallSpeedMps;
+        public readonly float ApproachMps => ApproachSpeedMps > 0f ? ApproachSpeedMps : 1.3f * StallSpeedMps;
+        public readonly float Glide => GlideDeg > 0f ? GlideDeg : 3f;
+        public readonly float TakeOffRun => TakeOffRunM > 0f ? TakeOffRunM : 900f;
+        public readonly float LandingRun => LandingRunM > 0f ? LandingRunM : 800f;
+        public readonly float TaxiMps => TaxiSpeedMps > 0f ? TaxiSpeedMps : 8f;
+        public readonly float Turnaround => TurnaroundSeconds > 0f ? TurnaroundSeconds : 600f;
+        /// <summary>The roll's acceleration (Vr² / 2 · run) and the braking after a landing (approach² / 2 · run), m/s².</summary>
+        public readonly float RollAccel => VrMps * VrMps / (2f * TakeOffRun);
+        public readonly float Braking => ApproachMps * ApproachMps / (2f * LandingRun);
 
         public static FlightParams From(FlightParamsDto d) => new()
         {
@@ -45,6 +60,8 @@ namespace Fdp.Toolkit.Motion
             StallSpeedMps = d.StallSpeedMps, CruiseSpeedMps = d.CruiseSpeedMps, MaxBankDeg = d.MaxBankDeg,
             AccelMps2 = d.AccelMps2, DetonatesOnImpact = d.DetonatesOnImpact ? (byte)1 : (byte)0,
             MaxG = d.MaxG, CornerSpeedMps = d.CornerSpeedMps, DragK = d.DragK, RollRateDeg = d.RollRateDeg,
+            RotateSpeedMps = d.RotateSpeedMps, ApproachSpeedMps = d.ApproachSpeedMps, GlideDeg = d.GlideDeg, TakeOffRunM = d.TakeOffRunM,
+            LandingRunM = d.LandingRunM, TaxiSpeedMps = d.TaxiSpeedMps, TurnaroundSeconds = d.TurnaroundSeconds,
         };
 
         /// <summary>The radius a route is rounded to: <see cref="TurnRadiusM"/>; else a plane's cruise² / (g·tan max bank) (DESIGN_Air_Operations
@@ -61,7 +78,7 @@ namespace Fdp.Toolkit.Motion
     [DataPolicy(DataPolicy.NoScenario)]
     public struct FlightState
     {
-        /// <summary>1 while it flies; 0 once a dead flyer has fallen to rest.</summary>
+        /// <summary>1 while it flies; 0 on the ground: a dead flyer fallen to rest, a helicopter on its gear, ⭐ CE-13135 a plane parked, taxiing or rolling (1 from lift-off to touchdown).</summary>
         public byte Airborne;
         /// <summary>m/s, + up.</summary>
         public float VerticalSpeed;

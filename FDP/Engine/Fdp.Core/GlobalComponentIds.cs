@@ -843,6 +843,10 @@ namespace Fdp.Core
         /// <summary><c>HullFlooding</c> — ⭐ CE-13096 (Water_And_Boats §9f, NV-10): a hull's water (0…1) and how far it has settled below its water line. Unmanaged, recorded,
         /// written by the naval mover on the hull's owner (the position replicates). 98 measured free on backend, behaviors, ui and coordinator 2026-12-22 (97 is a test struct's).</summary>
         public const int HullFlooding = 98;
+        /// <summary>⭐ CE-13136 / CE-13137 (aero; docs/designs/air-attack/DESIGN_Airfields_And_Runways.md §16c) — <c>RunwayLog</c>: what a plane did on runways (lift-offs, touchdowns, go-arounds with speed and point). 97 free on every lane, 2026-12-22.</summary>
+        public const int RunwayLog = 97;
+        /// <summary>⭐ CE-13135 (aero; the same section) — <c>FieldProcedure</c>: a plane's taxi / take-off / landing state on its motion node. 100 free on every lane, 2026-12-22.</summary>
+        public const int FieldProcedure = 100;
         /// <summary><c>DroneStock</c> — ⭐ CE-13088 (Drone_War §14.10 DW-27): a drone HQ's live count of drones per type, like a weapon's ammunition. Unmanaged, recorded,
         /// the Brain group (dtDroneStock 274). 199 measured free on every origin branch 2026-12-21 (<c>ComponentIdCatalogueTests</c>).</summary>
         public const int DroneStock = 199;

@@ -51,7 +51,8 @@ namespace Hrot.SimHost.Systems
         /// stay per owner). Two sensors with equal keys answer identically in one tick.</summary>
         private readonly record struct QueryShareKey(
             Entity Self, uint BlueprintId, float SearchRadius, uint FactionFilter, float ThreatThreshold,
-            Entity Context0, Entity Context1, Entity Context2);
+            Entity Context0, Entity Context1, Entity Context2,
+            Fdp.Core.WorldPoint Point1);   // ⭐ CE-13134 — two askers with different context POINTS (a heard contact, a runway) ask different questions; default when none is set
 
         // Frame context for the per-sensor evaluation.
         private IEntityCommandBuffer _currentCmd = null!;
@@ -667,7 +668,8 @@ namespace Hrot.SimHost.Systems
             if (self.IsNull) { key = default; return false; }
             key = new QueryShareKey(self, sensor.BlueprintId, sensor.SearchRadius,
                                     sensor.FactionFilter, sensor.ThreatThreshold,
-                                    sensor.ContextSlot0, sensor.ContextSlot1, sensor.ContextSlot2);
+                                    sensor.ContextSlot0, sensor.ContextSlot1, sensor.ContextSlot2,
+                                    (sensor.ContextPointMask & EqsSensor.Point1Bit) != 0 ? sensor.ContextPoint1 : default);
             return true;
         }
 

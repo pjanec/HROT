@@ -549,7 +549,7 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.Equal(10, Of(TerrainFeature.Group, 0f, 5, square).Count);   // count 0 = 10
         }
 
-        /// <summary>⭐ A row needs two points and a group three; the new kinds are KNOWN (14, 15) and 16 is not — an older build ignores them, a newer one throws nothing for 16. 🔴 Red-proof: <c>IsKnown</c> back to <c>&lt;= Ground</c> ⇒ red.</summary>
+        /// <summary>⭐ A row needs two points and a group three; the new kinds are KNOWN (14, 15; 16 the base edit, 17 the runway) and 18 is not — an older build ignores them. 🔴 Red-proof: <c>IsKnown</c> back to <c>&lt;= Ground</c> ⇒ red.</summary>
         [Fact]
         public void RowAndGroup_NeedTheirShape_AndAreKnownKinds()
         {
@@ -557,7 +557,8 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.Throws<ArgumentException>(() => Of(TerrainFeature.Group, 5f, 0, new Vector2(1, 1), new Vector2(5, 5)));
             Assert.True(FeatureExpander.IsKnown(14) && FeatureExpander.IsKnown(15));
             Assert.True(FeatureExpander.IsKnown(TerrainFeature.Edit));   // ⭐ CE-5025 BE-1 — 16, the base edit
-            Assert.False(FeatureExpander.IsKnown(17));
+            Assert.True(FeatureExpander.IsKnown(TerrainFeature.Runway) && FeatureExpander.NeedsShape(TerrainFeature.Runway));   // ⭐ CE-13133 — 17, the runway
+            Assert.False(FeatureExpander.IsKnown(18));
             Assert.True(FeatureExpander.NeedsShape(TerrainFeature.Row) && FeatureExpander.NeedsShape(TerrainFeature.Group));
         }
 

@@ -425,6 +425,8 @@ namespace Fdp.Toolkit.Terrain
         /// the V shapes of one <see cref="GroundShape.Group"/> wins. The floor a man stands on is the board deck the compile lays 1.5 m down (VT-2), never this ground.
         /// </summary>
         V = 4,
+        /// <summary>⭐ <c>CE-13133</c> (AF-16) — a GRADED area: the plane that is <see cref="GroundShape.AxisZ"/>.X at the axis' first point and .Y at its last, level across it (a runway's strip and pads share one axis).</summary>
+        Grade = 5,
     }
 
     /// <summary>⭐ <c>CE-4592</c> — one authored ground shape: its mode, polygon (terrain-local), value and DRAW ORDER (the newest wins where shapes overlap, V-28).</summary>
@@ -435,6 +437,10 @@ namespace Fdp.Toolkit.Terrain
 
         /// <summary>⭐ CE-13020 — shapes sharing a non-null group are ONE union: at a post the DEEPEST of them (depth × weight) wins, instead of the newest overriding (a dugout's two holes).</summary>
         public string? Group { get; init; }
+
+        /// <summary>⭐ CE-13133 — a <see cref="GroundShapeMode.Grade"/>'s axis (first point X, Y · last point Z, W) and the plane's height at each.</summary>
+        public Vector4 Axis { get; init; }
+        public Vector2 AxisZ { get; init; }
     }
 
     /// <summary>
@@ -538,6 +544,7 @@ namespace Fdp.Toolkit.Terrain
             "ditch" or "at-ditch" or "foxhole" => GroundShapeMode.Ditch,   // ⭐ CE-4593 (P-6)
             "v" => GroundShapeMode.V,                                       // ⭐ CE-13036 (V-1, VT-1)
             "berm" => GroundShapeMode.Raise,                               // ⭐ CE-5012 (TE-12) — a raised line on the ditch's strip
+            "grade" => GroundShapeMode.Grade,                               // ⭐ CE-13133 (AF-16) — a runway's plane
             _ => throw new ArgumentException($"[Terrain] {where}: unknown ground mode '{mode}' (level, raise, lower, ditch, at-ditch, foxhole, berm)."),
         };
 
@@ -548,6 +555,15 @@ namespace Fdp.Toolkit.Terrain
             GroundShapeMode.Raise => natural + s.Value,
             _ => natural - s.Value,   // lower, ditch
         };
+
+        /// <summary>⭐ CE-13133 — <see cref="Target(in GroundShape, float)"/> at a PLACE: a <see cref="GroundShapeMode.Grade"/>'s height depends on where along its axis the post is.</summary>
+        public static float Target(in GroundShape s, float natural, Vector2 p)
+        {
+            if (s.Mode != GroundShapeMode.Grade) return Target(in s, natural);
+            var a = new Vector2(s.Axis.X, s.Axis.Y); var d = new Vector2(s.Axis.Z, s.Axis.W) - a;
+            float len2 = d.LengthSquared();
+            return len2 > 0f ? s.AxisZ.X + (s.AxisZ.Y - s.AxisZ.X) * (Vector2.Dot(p - a, d) / len2) : s.AxisZ.X;
+        }
 
         /// <summary>The shape's skirt over <paramref name="grid"/>: ≥ 4 m and 1.5 × the largest change inside it.</summary>
         /// <summary>⭐ CE-11111 — the skirt of a shape whose depth is its own value (every mode but <see cref="GroundShapeMode.Level"/>, which needs the ground under it): ONE rule for the height and the soil mask.</summary>
@@ -562,12 +578,12 @@ namespace Fdp.Toolkit.Terrain
 
         public static float SkirtOf(in GroundShape s, TerrainHeightGrid grid)
         {
-            if (s.Mode != GroundShapeMode.Level) return SkirtOf(s);
+            if (s.Mode != GroundShapeMode.Level && s.Mode != GroundShapeMode.Grade) return SkirtOf(s);
             var (min, max) = Box(s.Polygon);
             float change = 0f;
             for (float y = min.Y; y <= max.Y; y += grid.CellSize)
                 for (float x = min.X; x <= max.X; x += grid.CellSize)
-                    if (PolygonMath.Contains(s.Polygon, new Vector2(x, y))) change = MathF.Max(change, MathF.Abs(grid.Sample(x, y) - s.Value));
+                    if (PolygonMath.Contains(s.Polygon, new Vector2(x, y))) change = MathF.Max(change, MathF.Abs(grid.Sample(x, y) - Target(in s, 0f, new Vector2(x, y))));
             return MathF.Max(GroundPatches.MinSkirt, GroundPatches.SkirtPerMetreOfCut * change);
         }
 
@@ -639,9 +655,9 @@ namespace Fdp.Toolkit.Terrain
                         if (unionBest < 0 || dw > unionDepth) { unionBest = i; unionDepth = dw; unionW = w; }
                         continue;
                     }
-                    h = h + (Target(in s, natural) - h) * w;   // newest last: it overrides where it reaches fully
+                    h = h + (Target(in s, natural, p) - h) * w;   // newest last: it overrides where it reaches fully
                 }
-                if (unionBest >= 0) { var u = ordered[unionBest]; h = h + (Target(in u, natural) - h) * unionW; }
+                if (unionBest >= 0) { var u = ordered[unionBest]; h = h + (Target(in u, natural, p) - h) * unionW; }
                 return h;
             });
         }

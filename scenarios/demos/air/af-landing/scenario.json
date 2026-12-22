@@ -1,0 +1,181 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "airfield",
+    "description": "What: an A-10 8 km west of runway 1 flies a route whose last waypoint is on the ground, a parking spot of the west pad (CE-13137, S2). It joins final, glides at 3 degrees, touches down, brakes, taxis back and parks. Judge: it touches down in the first third; on final it is never more than 30 m below the path; it stops before the far threshold; it parks within 5 m of its spot."
+  },
+  "entities": {
+    "af000002-0000-4000-8000-0000000000a1": {
+      "TkbIdentity": {
+        "TkbType": 8818
+      },
+      "EntityInfo": {
+        "Name": "Runway 1",
+        "ForceId": "Neutral"
+      },
+      "TerrainFeature": {
+        "Kind": 17,
+        "Template": "",
+        "HeadingDeg": 0,
+        "Pad": 45,
+        "Seed": 0
+      },
+      "SimTransform": {
+        "Position": [
+          2400,
+          1100,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "EditablePolyline": {
+        "Points": [
+          {
+            "X": 0,
+            "Y": 0
+          },
+          {
+            "X": 2000,
+            "Y": 0
+          }
+        ],
+        "Version": 0
+      }
+    },
+    "af000002-0000-4000-8000-0000000000a2": {
+      "TkbIdentity": {
+        "TkbType": 8818
+      },
+      "EntityInfo": {
+        "Name": "Runway 2",
+        "ForceId": "Neutral"
+      },
+      "TerrainFeature": {
+        "Kind": 17,
+        "Template": "",
+        "HeadingDeg": 0,
+        "Pad": 45,
+        "Seed": 0
+      },
+      "SimTransform": {
+        "Position": [
+          5200,
+          2900,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "EditablePolyline": {
+        "Points": [
+          {
+            "X": 0,
+            "Y": 0
+          },
+          {
+            "X": 1600,
+            "Y": 200
+          }
+        ],
+        "Version": 0
+      }
+    },
+    "af000002-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          -5600,
+          1100,
+          500
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 405
+      },
+      "EntityInfo": {
+        "Name": "A-10",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 1500,
+        "Max": 1500
+      },
+      "SimVelocity": {
+        "Linear": [
+          150.0,
+          0.0,
+          0
+        ]
+      },
+      "Behavior": {
+        "Name": "FollowRoute",
+        "Params": {
+          "routeEntityId": "af000002-0000-4000-8000-000000000002",
+          "Speed": 150
+        },
+        "Origin": "Superior"
+      }
+    },
+    "af000002-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          -2600,
+          1100,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8802
+      },
+      "EntityInfo": {
+        "Name": "Landing route",
+        "ForceId": "Friend"
+      },
+      "RoutePlan": {
+        "Waypoints": [
+          {
+            "X": -2600,
+            "Y": 1100,
+            "Z": 0,
+            "TargetSpeed": 150,
+            "HeightAgl": 400
+          },
+          {
+            "X": 2487.5,
+            "Y": 1032.5,
+            "Z": 0,
+            "TargetSpeed": 80,
+            "HeightAgl": 0,
+            "Kind": "Ground"
+          }
+        ],
+        "IsLoop": false
+      }
+    }
+  }
+}

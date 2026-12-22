@@ -1,0 +1,143 @@
+using System;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Numerics;
+using System.Text;
+using System.Text.Json.Nodes;
+using Xunit;
+
+namespace Fdp.Toolkit.Terrain.Tests
+{
+    /// <summary>
+    /// ⭐⭐ <c>CE-13133</c> (AF-1, AF-16; 📄 docs/designs/air-attack/DESIGN_Airfields_And_Runways.md §16a) — the RUNWAY as a terrain feature: compiled into the scenario's overlay and merged on load, it is a strip and two
+    /// pads on one plane (≤ 1.5 % along, level across), paved, and one row of the world's runway table. The ground is a bumpy 3 % slope over 800 × 400 m.
+    /// </summary>
+    public sealed class TerrainRunwayTests : IDisposable
+    {
+        private readonly OverlayFixture _f = new();
+        public void Dispose() => _f.Dispose();
+
+        private const string G = "c1000000-0000-4000-8000-0000000000a1";
+
+        public TerrainRunwayTests()
+        {
+            const int cols = 801, rows = 401;
+            var sb = new StringBuilder($"ncols {cols}\nnrows {rows}\nxllcenter 0\nyllcenter 0\ncellsize 1\nNODATA_value -9999\n");
+            for (int r = 0; r < rows; r++)
+                for (int c = 0; c < cols; c++) sb.Append((50f + 0.03f * c + 0.8f * MathF.Sin(c / 17f) * MathF.Cos(r / 23f)).ToString("0.###", CultureInfo.InvariantCulture)).Append(c < cols - 1 ? ' ' : '\n');
+            File.WriteAllText(Path.Combine(_f.TerrainFolder, "w.height.asc"), sb.ToString());
+            File.WriteAllText(Path.Combine(_f.TerrainFolder, "w.geojson"), """{"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[0,0,800,400],"groundZ":0,"heightGrid":"w.height.asc"},"features":[]}""");
+        }
+
+        /// <summary>600 m from (100, 240) to (690, 300), drawn from its EAST end so the canonical order has something to do.</summary>
+        private static JsonObject Drawn(float width = 45f) => OverlayFixture.Feature(TerrainFeature.Runway, 690, 300, "", 0, width, 0, (0, 0), (-590, -60));
+
+        private TerrainWorld Merged(JsonObject feature)
+        {
+            _f.Compile(_f.Scenario((G, feature)));
+            return TerrainWorldMerge.Merge(_f.BaseWorld(), TerrainFolderWorld.ReadOverlay(_f.Overlay, "base-t", null).World);
+        }
+
+        /// <summary>
+        /// The strip and both pads are one plane: the ground at every post well inside them is the table's <see cref="TerrainRunway.HeightAt"/>, within 1.5 % along and level across, though the natural ground climbs 3 % and rolls
+        /// ± 0.8 m. 🔴 Red-proof: drop the <c>Grade</c> arm of <c>GroundShapes.Target</c> (the shape then lowers by 0) ⇒ the rolls stay ⇒ red.
+        /// </summary>
+        [Fact]
+        public void TheStripAndItsPads_AreOneGradedPlane()
+        {
+            var w = Merged(Drawn());
+            var r = Assert.Single(w.Runways);
+            Assert.InRange(MathF.Abs(r.B.Z - r.A.Z) / r.Length, 0.0149f, TerrainRunway.MaxGradient + 1e-4f);   // the ground is steeper: held at the limit
+            int n = 0; float worst = 0f;
+            for (float along = 2f; along <= r.Length - 2f; along += 7f)
+                for (float across = -r.HalfWidth + 2f; across <= r.HalfWidth + TerrainRunway.PadDepth - 2f; across += 5f)
+                {
+                    var p = r.At(along, across); var q = new Vector2(p.X, p.Y);
+                    if (!r.OnPaved(q, -2f)) continue;
+                    worst = MathF.Max(worst, MathF.Abs(w.GroundHeightAt(q.X, q.Y) - r.HeightAt(q))); n++;
+                }
+            Assert.True(n > 800, $"{n} posts");
+            Assert.True(worst < 0.02f, $"the ground is {worst:0.000} m off the runway's plane");
+            Assert.InRange(MathF.Abs(w.GroundHeightAt(20f, 60f) - _f.BaseWorld().GroundHeightAt(20f, 60f)), 0f, 1e-4f);   // far from it: untouched
+        }
+
+        /// <summary>The table names the runway by its thresholds in canonical order (smaller X first) whichever end was drawn first, to the millimetre, and matches them in either order within 5 m.
+        /// 🔴 Red-proof: drop the swap in <c>Fit</c> ⇒ A is (690, 300) ⇒ red.</summary>
+        [Fact]
+        public void TheTable_HoldsTheThresholdsInCanonicalOrder()
+        {
+            var r = Assert.Single(Merged(Drawn()).Runways);
+            Assert.Equal((100f, 240f, 690f, 300f, 45f, G), (r.A.X, r.A.Y, r.B.X, r.B.Y, r.Width, r.Label));
+            Assert.True(r.Matches(new(690, 303), new(97, 240)));
+            Assert.False(r.Matches(new(690, 306), new(100, 240)));
+        }
+
+        /// <summary>It is paved: the strip and the pads are <c>Paved</c> surfaces, drive as a road, draw as pavement and radiate as asphalt; the grass beside them is not. 🔴 Red-proof: no <c>paved</c> stamp in <c>SurfaceClassGrid</c> ⇒ red.</summary>
+        [Fact]
+        public void TheStrip_IsPaved()
+        {
+            var w = Merged(Drawn()); var r = w.Runways[0];
+            Assert.Equal(3, w.Surfaces.Count(s => s.Type == TerrainSurfaceType.Paved));
+            var grid = SurfaceClassGrid.Build(w, default)!;
+            var mid = r.At(300f, 0f); var spot = r.Spot(1, 2); var grass = r.At(300f, 80f);
+            Assert.Equal(GroundClass.Road, grid.ClassAt(mid.X, mid.Y));
+            Assert.Equal(GroundClass.Road, grid.ClassAt(spot.X, spot.Y));
+            Assert.NotEqual(GroundClass.Road, grid.ClassAt(grass.X, grass.Y));
+            Assert.Equal(TerrainSurfaceType.Paved, w.SurfaceTypeAt(mid.X, mid.Y));
+            Assert.Equal("asphalt", w.Materials.SurfaceThermalClass("paved"));
+        }
+
+        /// <summary>Spots stand on their own end's pad, clear of the strip, 25 m apart, both ends the same number; the strip's middle has no pad. 🔴 Red-proof: mirror the pad side of one end ⇒ red.</summary>
+        [Fact]
+        public void TheSpots_StandOnTheirPads()
+        {
+            var r = Merged(Drawn()).Runways[0];
+            Assert.Equal(6, r.SpotsPerPad);
+            for (int end = 0; end < 2; end++)
+                for (int k = 0; k < r.SpotsPerPad; k++)
+                {
+                    var s = r.Spot(end, k); var p = new Vector2(s.X, s.Y);
+                    Assert.Equal(end, r.PadOf(p, -12f));
+                    Assert.False(r.OnStrip(p, 40f));
+                    if (k > 0) Assert.Equal(25f, Vector3.Distance(s, r.Spot(end, k - 1)), 1);
+                }
+            var m = r.At(r.Length / 2f, r.HalfWidth + 40f);
+            Assert.False(r.OnPaved(new(m.X, m.Y)));
+        }
+
+        /// <summary>The table survives every derived world (a removed building, a collapse / obstacle derivation) and a second runway joins it. 🔴 Red-proof: drop <c>Runways</c> from <c>TerrainWorldMerge.Without</c> ⇒ red.</summary>
+        [Fact]
+        public void TheTable_SurvivesDerivedWorlds()
+        {
+            var w = Merged(Drawn());
+            Assert.Single(TerrainWorldMerge.Without(w, new[] { "nobody" }).Runways);
+            var fence = new TerrainPrism { Kind = TerrainPrismKind.Wall, Footprint = new Vector2[] { new(10, 10), new(20, 10), new(20, 20), new(10, 20) }, BaseZ = 50, TopZ = 53, Triangles = new[] { 0, 1, 2, 0, 2, 3 }, Min = new(10, 10), Max = new(20, 20), Label = "o" };
+            Assert.Single(TerrainObstacles.With(w, new[] { fence }).Runways);
+        }
+
+        /// <summary>A strip too short, too narrow or with one point is refused at the compile, naming the feature — never a runway nothing can use. 🔴 Red-proof: drop the length check ⇒ red.</summary>
+        [Fact]
+        public void ABadRunway_IsRefused_NamingTheFeature()
+        {
+            foreach (var bad in new[] { Drawn(4f), OverlayFixture.Feature(TerrainFeature.Runway, 100, 100, "", 0, 45, 0, (0, 0), (200, 0)), OverlayFixture.Feature(TerrainFeature.Runway, 100, 100, "", 0, 45, 0, (0, 0)) })
+                Assert.Contains(G, Assert.Throws<ArgumentException>(() => _f.Compile(_f.Scenario((G, bad)))).Message);
+        }
+
+        /// <summary>The queries a taxiing plane asks every frame allocate nothing (R-2084).</summary>
+        [Fact]
+        public void TheQueries_AllocateNothing()
+        {
+            var r = new TerrainRunway("r", new Vector3(0, 0, 10), new Vector3(1000, 100, 12), 45f);
+            float sum = 0f; bool any = false;
+            for (int i = 0; i < 3; i++)
+            {
+                long before = GC.GetAllocatedBytesForCurrentThread();
+                for (int k = 0; k < 100; k++) { var p = new Vector2(k * 10f, k); any |= r.OnPaved(p, 2f) | r.Matches(p, p); sum += r.HeightAt(p) + r.Spot(k & 1, k % 6).Z; }
+                long used = GC.GetAllocatedBytesForCurrentThread() - before;
+                if (i > 0) Assert.Equal(0, used);
+            }
+            Assert.True(any && sum > 0f);
+        }
+    }
+}

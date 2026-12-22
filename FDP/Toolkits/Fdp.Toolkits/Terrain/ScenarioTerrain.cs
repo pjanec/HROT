@@ -6,7 +6,7 @@ using System.Text.Json.Nodes;
 namespace Fdp.Toolkit.Terrain
 {
     /// <summary>What a scenario part is (the world file's feature kinds, expanded): gateway DD-036 §3.2.</summary>
-    public enum ScenarioPartKind : byte { Wall = 1, Fence, Water, Forest, Scrub, Open, Slab, Ramp, Building, Tree, RemovedBuilding, Buried }
+    public enum ScenarioPartKind : byte { Wall = 1, Fence, Water, Forest, Scrub, Open, Slab, Ramp, Building, Tree, RemovedBuilding, Buried, /* ⭐ CE-13133 */ Paved }
 
     /// <summary>
     /// ⭐ <c>CE-11074</c> (gateway DD-036 P-1 / P-2) — one EXPANDED part of a scenario's own terrain, as the world file carries it, typed: <paramref name="Label"/> is its stable key (<c>&lt;entity guid&gt;/&lt;i&gt;</c>,
@@ -102,7 +102,7 @@ namespace Fdp.Toolkit.Terrain
                 {
                     string surface = (string?)p["surface"] ?? "";
                     var ring = Ring(coords);
-                    var k = surface switch { "water" => ScenarioPartKind.Water, "forest" => ScenarioPartKind.Forest, "scrub" => ScenarioPartKind.Scrub, "open" => ScenarioPartKind.Open, _ => (ScenarioPartKind)0 };
+                    var k = surface switch { "water" => ScenarioPartKind.Water, "forest" => ScenarioPartKind.Forest, "scrub" => ScenarioPartKind.Scrub, "open" => ScenarioPartKind.Open, "paved" => ScenarioPartKind.Paved, _ => (ScenarioPartKind)0 };
                     if (k == 0) return null;
                     float level = k == ScenarioPartKind.Water ? TerrainWater.LevelOf(merged, Flat(ring)) : 0f;
                     return new ScenarioPart(label, k, ring, false, 0f, 0f, 0f, 0, "", "", "", Num("density", TerrainWoods.DefaultDensity), Num("canopy", TerrainWoods.DefaultCanopy), level, "");
