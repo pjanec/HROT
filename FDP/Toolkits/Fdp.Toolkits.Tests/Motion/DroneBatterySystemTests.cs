@@ -178,5 +178,45 @@ namespace Fdp.Toolkit.Tests.Motion
             for (int i = 0; i < 500; i++) sys.Execute(_w, Dt);
             Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
         }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13068</c> (Combat_Ugv UG-4) — a GROUND robot type (no flight, <c>Gen.Battery</c> 4 h, flown from a station) gets the drone's battery (full), its radio
+        /// (lost until the motion node models it) and its station telemetry at creation; its battery drains on TIME, on the ground, by dt ÷ endurance, through the
+        /// SAME system; a destroyed one does not; a flyer with a <c>Gen.Battery</c> is left to its flight's rule. 🔴 Red-proof: the ground drain dropped ⇒ it stays full ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13068_AGroundRobot_GetsTheDronesBatteryAndRadio_AndDrainsOnTime()
+        {
+            _w.RegisterComponent<RadioLink>();
+            _w.RegisterComponent<DroneLink>();
+            _w.RegisterComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>();
+            _w.RegisterComponent<Fdp.Toolkit.Combat.Components.Health>();
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            var robot = new TkbTemplate("robot", 9601);
+            robot.AddDescriptor(new BatteryDto { EnduranceSeconds = 1000f });
+            robot.AddDescriptor(new RemoteLinkDto { RangeM = 3000f });
+            db.Register(robot);
+            _w.SetSingletonManaged<ITkbDatabase>(db);
+            var t = new GroundBatteryTkbTranslator();
+            var e = _w.CreateEntity();
+            _w.AddComponent(e, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+            _w.AddComponent(e, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (TkbTypeId)9601 });
+            t.Inject(_w, e, robot);
+            Assert.Equal(1f, Charge(e));
+            Assert.Equal((byte)1, _w.GetComponentRO<RadioLink>(e).Lost);
+            Assert.True(_w.HasComponent<DroneLink>(e));
+            var sys = new DroneBatterySystem();
+            sys.Execute(_w, 100f);
+            Assert.Equal(0.9f, Charge(e), 4);   // on the ground, on time
+            _w.AddComponent(e, new Fdp.Toolkit.Combat.Components.Health { Current = 0f, Max = 200f });
+            sys.Execute(_w, 100f);
+            Assert.Equal(0.9f, Charge(e), 4);   // destroyed: left as it is
+            // a flyer's Gen.Battery is not this translator's
+            var flyer = new TkbTemplate("flyer", 9602);
+            flyer.AddDescriptor(new BatteryDto()); flyer.AddDescriptor(new FlightParamsDto());
+            var f = _w.CreateEntity();
+            t.Inject(_w, f, flyer);
+            Assert.False(_w.HasComponent<DroneBattery>(f));
+        }
     }
 }

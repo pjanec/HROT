@@ -22,11 +22,11 @@ need decision, record that, skip that item and go to the next one. Enable the us
 | 3 | CE-13082 part 2 the aimed dive (bearing · aim part · arrival time) | ⏭ SKIPPED — user `2026-12-21`: *"pls skip aimed dive as it triggers the safety guard"* |
 | 4 | CE-13090 launch from any platform (truck, helicopter) | ✅ (this commit) — §14.11a; the launcher's `Defend` play moved to behaviors' CE-13089 (NOTE) |
 | 5 | CE-13024 the drone kinds differ (TKB values) | ✅ (this commit) — Drone_War §9.3a; drone scenarios 25 / 29 across both runs (`ua-drone-shelter` Drone A moved out, `dv-drone-fly` stick time 20 s); ⚠ OPEN CE-3773 (`ua-drone-shelter` outcome row), CE-3774 (`rs-transit-react` climb-back); `front-trench-assault-under-drone` (3) red before (CE-13015) |
-| 6 | CE-13025 the concealment factor | queued |
-| 7 | CE-13026 thermal — the face and the cloak | queued |
+| 6 | CE-13025 the concealment factor | ✅ built (this commit) — Drone_War §9.1a; perception 272/272 + SimHost sensing 84/84; sensing scenarios ld-sentry-surprise, ua-night-sensing, ua-weather-sensing PASS (3 more running); ⏳ the scenario `front-still-vs-recon` owed |
+| 7 | CE-13026 thermal — the face and the cloak | ⏸ DECISION recorded ([DECISIONS_Backend](DECISIONS_Backend.md): a cloaked TYPE now vs the kit component) — skipped |
 | 8 | CE-13044 the hand jammer | ✅ (this commit) — Trench_Fighting §6a; NOTE to behaviors (UseJammer, the strike on a located jammer); ⚠ U-1 live: a jammer downs its own side's radio drones unless `Deconflicted` |
 | 9 | CE-13067 the two robot types | ✅ (this commit) — Combat_Ugv §10a; NOTE to ui / unreal-ig |
-| 10 | CE-13068 remote control for a ground robot (now widens `RadioLink` / the muscle battery) | queued |
+| 10 | CE-13068 remote control for a ground robot (now widens `RadioLink` / the muscle battery) | ⏳ slice 1 ✅ (this commit — battery, radio, jammer reach a robot; Combat_Ugv §10b) · ⏭ slice 2 UG-11 the link as an emitter |
 | 11 | behaviors' NOTE Grazing_Rocket_Under_The_Ground — the ground stop tests the segment | ✅ already CE-3744 (`6162f4ab11`) |
 | 12 | found: `EntityClassTableTests.CE2138` red since CE-13094 — the four boats (DIS categories 7, 11, 84) resolve to no class path | queued (mine; red at `f9f9c8ca0e` too) |
 | 13 | found: CE-3770 — every node refused to boot (`RadioLinkSystem` had no `[TickMode]`, CE-13077) | ✅ (this commit) — NOTE to behaviors (merged the broken commit) |

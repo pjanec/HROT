@@ -64,8 +64,8 @@ namespace Fdp.Toolkit.Motion
 
         public void Execute(ISimulationView view, float deltaTime)
         {
-            if (deltaTime <= 0f || view is not EntityRepository repo || !repo.IsComponentTypeRegistered<DroneBattery>() || !repo.IsComponentTypeRegistered<FlightParams>()) return;
-            _drones ??= repo.Query().With<DroneBattery>().With<FlightParams>().Build();
+            if (deltaTime <= 0f || view is not EntityRepository repo || !repo.IsComponentTypeRegistered<DroneBattery>()) return;
+            _drones ??= repo.Query().With<DroneBattery>().Build();   // ⭐ CE-13068 — a ground robot's battery too (no FlightParams: GroundDrain)
             foreach (var e in _drones) Drain(repo, e, deltaTime, _gateOnAuthority);
         }
 
@@ -73,6 +73,7 @@ namespace Fdp.Toolkit.Motion
         public static void Drain(EntityRepository repo, Entity e, float dt, bool gateOnAuthority = false)
         {
             if (gateOnAuthority && !repo.HasAuthority<DroneBattery>(e)) return;
+            if (!repo.IsComponentTypeRegistered<FlightParams>() || !repo.HasComponent<FlightParams>(e)) { GroundDrain(repo, e, dt); return; }
             float endurance = repo.GetComponentRO<FlightParams>(e).EnduranceSeconds;
             if (endurance <= 0f) return;
             endurance *= Fdp.Toolkit.Combat.LethalityScales.Endurance(repo);   // ⭐ CE-6016 (devices §3.13h LS-3) — the scenario's scale, in the ONE writer
@@ -83,6 +84,18 @@ namespace Fdp.Toolkit.Motion
             float k = repo.IsComponentTypeRegistered<AirframeCondition>() && repo.HasComponent<AirframeCondition>(e) ? repo.GetComponentRO<AirframeCondition>(e).DrainFactor : 1f;
             if (k <= 0f) k = 1f;   // an older condition without the field
             repo.SetComponent(e, new DroneBattery { Remaining01 = MathF.Max(0f, left - dt * k / endurance) });
+        }
+
+        /// <summary>⭐ <c>CE-13068</c> (UG-4) — a ground robot's battery (<see cref="BatteryDto"/>): powered, it drains on TIME (its drive, its gun and its radio run
+        /// whether it moves or not); a destroyed one is left as it is. ⚠ The type's endurance is read per step (a TKB lookup — a few robots).</summary>
+        private static void GroundDrain(EntityRepository repo, Entity e, float dt)
+        {
+            float left = repo.GetComponentRO<DroneBattery>(e).Remaining01;
+            if (left <= 0f || !Fdp.Toolkit.Combat.CombatTkb.TryGetTemplate(repo, e, out var t) || t.GetDescriptor<BatteryDto>() is not { EnduranceSeconds: > 0f } b) return;
+            if (repo.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.Health>() && repo.HasComponent<Fdp.Toolkit.Combat.Components.Health>(e)
+                && repo.GetComponentRO<Fdp.Toolkit.Combat.Components.Health>(e).Current <= 0f) return;
+            float endurance = b.EnduranceSeconds * Fdp.Toolkit.Combat.LethalityScales.Endurance(repo);
+            repo.SetComponent(e, new DroneBattery { Remaining01 = MathF.Max(0f, left - dt / endurance) });
         }
     }
 }

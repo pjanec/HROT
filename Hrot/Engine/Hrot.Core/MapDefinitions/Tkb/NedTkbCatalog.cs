@@ -1136,6 +1136,8 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithSignatures(type, Heard(100f, SoundSourceClass.TrackedEngine))   // an electric drive: quiet
                 .WithFaction(type, 1)
                 .WithBehavior(type)
+                // ⭐ CE-13068 (UG-4) — driven by radio from its cell, as a drone from its post: the same link rule, failsafe and jammer (⚠ design values)
+                .WithRemoteLink(type, new Fdp.Toolkit.Tkb.Domain.RemoteLinkDto { RangeM = 3000f, FailsafeSeconds = 5f })
                 .WithDisType(type, Hrot.Core.Tkb.BuiltInDisTypes.Of(type));
         }
 
@@ -1691,6 +1693,8 @@ namespace Hrot.Map.Definitions.Tkb
             Motorcycle(builder);   // ⭐ CE-4621 MC-1
             Ugv(builder, TkbEntityTypes.Ugv_Gun, "Gun robot", gun: true);             // ⭐ CE-13067 (Combat_Ugv UG-1 / UG-2)
             Ugv(builder, TkbEntityTypes.Ugv_Kamikaze, "Kamikaze robot", gun: false);  // ⭐ CE-13067 (UG-1 / UG-12)
+            foreach (var robot in new[] { TkbEntityTypes.Ugv_Gun, TkbEntityTypes.Ugv_Kamikaze })   // ⭐ CE-13068 (UG-4) — ~4 h on a charge (⚠ design value)
+                tkbDb.GetByType(robot)!.AddDescriptor(new Fdp.Toolkit.Motion.BatteryDto { EnduranceSeconds = 4f * 3600f });
             DroneTeamPost(builder, tkbDb);   // ⭐ CE-13027 (Drone_War §12.1 DW-9)
             Boats(builder, tkbDb);           // ⭐ CE-13094 (Water_And_Boats W2) — the four boats the IG has kits for
             
@@ -1811,6 +1815,7 @@ namespace Hrot.Map.Definitions.Tkb
             // ⭐ CE-3254 (BR-9, DA-13) — the scoped rifles: an M24-class sniper (≈ 0.3 mil, 5 rounds, 800 m, 4° scope), an M110-class DMR
             //   (≈ 1 mil, 20 rounds, 600 m, 6°) and an SVD-class DMR for the other side. Behaviour (the hide, few shots, relocate) is behaviors'.
             MachineGunner(builder, TkbEntityTypes.Infantry_Sniper, "Sniper (M24)", ScopedRifle("M24_Sniper", 40, 5, 800, 40, 0.3f, 4f), UnitedStates, faction: 1);
+            tkbDb.GetByType(TkbEntityTypes.Infantry_Sniper)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.CamouflageDto { Factor = 2f });   // ⭐ CE-13025 (DW-8) — his ghillie: still, twice as long to pick out by eye
             MachineGunner(builder, TkbEntityTypes.Infantry_Marksman, "Marksman (M110)", ScopedRifle("M110_DMR", 100, 20, 600, 60, 1f, 6f), UnitedStates, faction: 1);
             MachineGunner(builder, TkbEntityTypes.Infantry_MarksmanSvd, "Marksman (SVD)", ScopedRifle("SVD_DMR", 100, 10, 600, 60, 1f, 6f), Russia, faction: 2);
             // ⭐ CE-2436 AU-7 (A-10a) — the anti-drone men: the rifleman with a shotgun as his second weapon, one a squad (Blue and the other side)

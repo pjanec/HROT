@@ -83,13 +83,17 @@ namespace Fdp.Toolkit.Perception.Sensors
             bool placed = view.IsAlive(unit) && view.HasComponent<SimTransform>(unit);
             var from = placed ? view.GetComponentRO<SimTransform>(unit).Position : default;
             float factor = placed ? Acquisition.ObserverFactor(view, unit) : 1f;
+            var modality = view.GetComponentRO<SensorTag>(sensor).Kind;   // ⭐ CE-13025 — camouflage fools a daylight eye, not a thermal camera
             foreach (ref readonly var r in results)
             {
                 if (r.EntityId <= 0) continue;
                 var target = new Entity((ulong)r.EntityId);
                 float range = placed && view.IsAlive(target) && view.HasComponent<SimTransform>(target)
                     ? System.Numerics.Vector3.Distance(from, view.GetComponentRO<SimTransform>(target).Position) : 0f;
-                SensorContactList.UpdateSighting(ref list, r.EntityId, tick, (float)_now, Acquisition.DwellOf(in r, range, factor));
+                float dwell = Acquisition.DwellOf(in r, range, factor);
+                // ⭐ CE-13025 (DW-8) — × his concealment (still, camouflage, a hole, leaves; 0 when he just fired): ONE factor on the ONE delay
+                if (Acquisition.Carries(in r)) dwell *= Concealment.FactorOf(view, target, modality, _now);
+                SensorContactList.UpdateSighting(ref list, r.EntityId, tick, (float)_now, dwell);
             }
             Span<(long, SensorTrackStatus)> ignored = stackalloc (long, SensorTrackStatus)[PerceptionConstants.MaxTrackedTargets];
             ContactHysteresis.Apply(ref list, tick, ignored, out _, _now);
