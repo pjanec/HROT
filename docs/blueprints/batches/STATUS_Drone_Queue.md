@@ -12,7 +12,7 @@ related-designs:
 ## 1. Now
 
 Item 4 (the re-runs) is run and reported below; `front-jammer-burst` now passes (§2). Lanes merged `2026-12-22`: coordinator, backend, ui, terrain, aero, unreal-ig (behaviors already in; convoy skipped — last commit `2026-11-17`, no shared history in this shallow clone). **Done (item 2, three of four):** `front-recon-orbit`, `front-hold-fire`, the soldiers' half of
-`front-fpv-bait` (§2a). Nothing is in progress: idle — waiting for a handoff. Open: `stepped-hash.py --threads 1,4,8` for R-15000 and CE-15000, before this lane is merged (asked of the user). **Not taken:** the other 15 new scenarios (items 1 and 3, and `front-fpv-hunt`) — the session's safety classifier stopped the strike
+`front-fpv-bait` (§2a). Nothing is in progress: idle — waiting for a handoff. All lanes merged again `2026-12-22` evening (`ship` too); the thread comparison is done (§3). **Not taken:** the other 15 new scenarios (items 1 and 3, and `front-fpv-hunt`) — the session's safety classifier stopped the strike
 work; handed back in [NOTE](NOTE_Drone_To_Coordinator_Scenarios_Not_Taken.md). Engine code changed: `UseJammer`, `AirThreat.FpvClosing` (R-15000); `PeekAndFireNodes` (CE-15000).
 
 ## 2. Item 4 — the re-runs (HEAD `b9f02e8f`, coordinator `7991a072`; editor tier, headless, each in a fresh process)
