@@ -1466,7 +1466,21 @@ namespace Fdp.Toolkit.Terrain
             /// <summary>⭐ <c>CE-4600</c> (B-3) — the piece crossed: an index into <see cref="Prisms"/>, or <c>Prisms.Count + i</c> for door leaf i; −1 for the
             /// ground, a slab, a rubble mound.</summary>
             public int Piece { get; init; } = -1;
+
+            /// <summary>⭐ <c>CE-3750</c> (Vehicles_With_Decks §3a, H-3) — the VEHICLE whose hull this piece is (a frame's shell piece or its ramp); null for every other
+            /// piece. A round crossing it is a hit on that vehicle.</summary>
+            public Entity Body { get; init; }
         }
+
+        /// <summary>⭐ <c>CE-3750</c> (§3a "one strength — the TKB's") — a SHELL piece names its face by its material: <c>hull-front</c>, <c>hull-side</c>, <c>hull-rear</c>,
+        /// <c>hull-top</c>, <c>hull-bottom</c>; on a frame it resists by its vehicle's armour for that face (<see cref="FramePose"/>), never by its thickness.</summary>
+        public const string HullMaterialPrefix = "hull-";
+
+        /// <summary>The face a hull material names (0 front · 1 side · 2 rear · 3 top · 4 bottom, the <c>Facing</c> order), or −1.</summary>
+        public static int HullFaceOf(string? material) => material switch
+        {
+            "hull-front" => 0, "hull-side" => 1, "hull-rear" => 2, "hull-top" => 3, "hull-bottom" => 4, _ => -1,
+        };
 
         /// <summary>
         /// ⭐⭐ Buildings §3d P2 (R-217) — the FIRE purpose of the one terrain query (§3a "one query, a solver per purpose"): every
@@ -1639,8 +1653,11 @@ namespace Fdp.Toolkit.Terrain
                 {
                     var c = scratch[k];
                     var at = Vector3.Lerp(lf, lt, c.T);
+                    int face = HullFaceOf(c.Material);   // ⭐ CE-3750 — a shell piece: its vehicle's armour for the face (C-7), and the vehicle hit
                     into.Add(c with
                     {
+                        ResistanceMmRha = face >= 0 && f.HasArmour != 0 ? f.ArmourOf(face) : c.ResistanceMmRha,
+                        Body = face >= 0 ? f.Entity : default,
                         Piece = -1,
                         TopZ = f.ToWorld(new Vector3(at.X, at.Y, c.TopZ)).Z,
                         EntryNormal = Vector3.Transform(c.EntryNormal, f.Rotation),
@@ -1651,8 +1668,9 @@ namespace Fdp.Toolkit.Terrain
                 {
                     // ⭐⭐ CE-3749 (H-7) — the ramp: up or part-way a DOOR (a closed barrier — nobody passes the bow, a round meets steel), down a SLAB (walked on, still steel)
                     float perMetre = f.Pieces.Local.Materials.TryGet(RampMaterial, out var steel) ? steel.ResistanceMmRhaPerMetre : 1500f;
-                    into.Add(new FireCrossing(rt, FramePose.RampThickness, perMetre * FramePose.RampThickness, f.RampDown != 0 ? "slab" : "door", "ramp", RampMaterial, null, 0)
+                    into.Add(new FireCrossing(rt, FramePose.RampThickness, f.HasArmour != 0 ? f.ArmourOf(0) : perMetre * FramePose.RampThickness, f.RampDown != 0 ? "slab" : "door", "ramp", RampMaterial, null, 0)
                     {
+                        Body = f.Entity,   // ⭐ CE-3750 — the bow ramp is the hull's front
                         TopZ = f.ToWorld(f.RampHinge + f.RampLength * new Vector3(f.RampSin, 0f, f.RampCos)).Z,
                         EntryNormal = Vector3.Transform(rn, f.Rotation),
                         ExitNormal = Vector3.Transform(-rn, f.Rotation),

@@ -1,5 +1,5 @@
 {
-  "$comment": "CE-3747 (docs/designs/naval/DESIGN_Vehicles_With_Decks.md slice B1, H-1/H-6) - the LANDING CRAFT's (LCM, type 126) troop well, carried by the craft (Gen.DeckLayout -> FramedBuilding): a steel deck 12.1 x 4.6 m (aft of it the coxswain's tower, not walkable), a 1.6 m gunwale on both sides and across the stern end, the BOW open (the ramp is CE-3749's piece). Local metres in the CRAFT's frame (x forward, origin on the keel line at the WATER LINE); frameZ lifts the deck 0.27 m above it (unreal-ig's well floor, the ramp's hinge height).",
+  "$comment": "CE-3747 (docs/designs/naval/DESIGN_Vehicles_With_Decks.md slice B1, H-1/H-6) - the LANDING CRAFT's (LCM, type 126) troop well, carried by the craft (Gen.DeckLayout -> FramedBuilding): a steel deck 12.1 x 4.6 m (aft of it the coxswain's tower, not walkable), a 1.6 m gunwale on both sides and across the stern end, the BOW open (the ramp is CE-3749's piece). CE-3750: the gunwales and the stern wall are the HULL (materials hull-side / hull-rear: they resist by the LCM's TKB armour for that face, and a round through them is a hit on the craft). Local metres in the CRAFT's frame (x forward, origin on the keel line at the WATER LINE); frameZ lifts the deck 0.27 m above it (unreal-ig's well floor, the ramp's hinge height).",
   "name": "lcm-well",
   "material": "steel-plate",
   "roof": "none",
@@ -8,7 +8,7 @@
   "storeys": [
     { "height": 2.5,
       "walls": [
-        { "from": [-4.6,-2.3], "to": [7.54,-2.3], "thickness": 0.15, "height": 1.6 },
-        { "from": [7.54,2.3], "to": [-4.6,2.3], "thickness": 0.15, "height": 1.6 },
-        { "from": [-4.6,2.3], "to": [-4.6,-2.3], "thickness": 0.15, "height": 1.6 } ] } ]
+        { "from": [-4.6,-2.3], "to": [7.54,-2.3], "thickness": 0.15, "height": 1.6, "material": "hull-side" },
+        { "from": [7.54,2.3], "to": [-4.6,2.3], "thickness": 0.15, "height": 1.6, "material": "hull-side" },
+        { "from": [-4.6,2.3], "to": [-4.6,-2.3], "thickness": 0.15, "height": 1.6, "material": "hull-rear" } ] } ]
 }

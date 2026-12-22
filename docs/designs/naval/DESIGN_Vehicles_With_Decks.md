@@ -324,6 +324,18 @@ so a point inside the vehicle IS inside some part box:
 | the scenario `nv-landing-craft-beach-standing` | ✅ PASS `2026-12-22` (15 men: the ramp first, then off over it to the beach; nobody swims) | `scripts/scenario-regression.sh nv-landing-craft-beach-standing` |
 | ⚠ C-4's other readers | `NearAFrame` reads the grown box; `HullClearance.StepBarrier` reaches the ramp through the trace (`AddFrameCrossings`) — no own rail | — |
 
+### 5f AS BUILT — CE-3750 B4, the merged shell *(backend `2026-12-22`)*
+
+| design said | built | rail (red-proved) |
+|---|---|---|
+| a shell piece marked by its FACE (`"shell": "side"`) | ⚠ **DEVIATION:** the face is the piece's MATERIAL — `hull-front` · `hull-side` · `hull-rear` · `hull-top` · `hull-bottom` (`materials.json`). ⭐ Why: the material already rides on every crossing end to end; a new key would have to thread the expander, the prism and the crossing. Off a frame the hull materials are plain steel | — |
+| C-7 the type's face armour rides on the frame pose | `FramePose.ArmourFront/Side/Rear/Top/Bottom` (kinetic, `ArmorModel.ArmourFor`), filled with the pose; `AddFrameCrossings` sets a hull crossing's resistance from it — ONE number for the wall and the vehicle (the LCM's 8 mm side, never 0.15 m × steel-plate = 150 mm) | `FrameReaderTests.CE3750_TheHullsWalls_…` (armour) |
+| H-3 a frame crossing keeps its vehicle | `FireCrossing.Body` → `TraceCrossing.Body` (R-252: a MEANING — "a hit here is a hit on that entity"); the ramp's crossing is the hull's front | same rail (body) |
+| a hit on the shell is the vehicle's, ONCE; the round continues | ⚠ **not through the raycast** (`HitResolutionSystem` ends a round at its first entity hit — the men inside could then never be hit): `TerrainPenetration.Carry` reports the body crossing with the round as it ARRIVED; `BallisticsSystem` publishes the vehicle's `DetonationNotification` once per round (`TerrainFlags` bit 2) — its own armour model takes it — and the round flies on with what the plate left. A warhead round bursts where it stops, never here | same rail (one body hit, the round on at 20 − 8 mm) |
+| ④ a man behind the gunwale hidden, a man above it hit | the walls are real pieces (CE-3747 / CE-3748 — sight and fire meet them, the collider is gone) | — (no own rail) |
+| the scenario `nv-boat-under-fire` | written — ⏳ first run | — |
+| ⚠ the "count of events" row (the craft hit once per round) | not expressible in the grammar; the once-per-round rule is the rail's | — |
+
 ### ⛔ HISTORY — the first slice plan (superseded by the items above)
 
 | slice | was |

@@ -175,6 +175,14 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>Its length and width (m).</summary>
         public float RampLength, RampWidth;
 
+        /// <summary>⭐ CE-3750 (C-7) — 1 when the frame's vehicle has a combat platform: its shell pieces resist by its armour.</summary>
+        public byte HasArmour;
+        /// <summary>⭐ CE-3750 (C-7) — the vehicle's armour by face (mm RHA, kinetic): front, side, rear, top, bottom — filled with the pose, once per fill.</summary>
+        public float ArmourFront, ArmourSide, ArmourRear, ArmourTop, ArmourBottom;
+
+        /// <summary>The armour of face <paramref name="face"/> (the <c>Facing</c> order).</summary>
+        public readonly float ArmourOf(int face) => face switch { 0 => ArmourFront, 1 => ArmourSide, 2 => ArmourRear, 3 => ArmourTop, _ => ArmourBottom };
+
         /// <summary>The slab's thickness (m) — a steel ramp's plate and ribs.</summary>
         public const float RampThickness = 0.12f;
 
@@ -352,6 +360,19 @@ namespace Fdp.Toolkit.Terrain
             p.RampDown = progress >= 1f ? (byte)1 : (byte)0;
         }
 
+        /// <summary>⭐ CE-3750 (C-7) — the frame vehicle's armour by face, from its type's combat platform (the one number the vehicle itself is struck by).</summary>
+        private static void PoseArmour(ref FramePose p, ISimulationView view, Entity e)
+        {
+            p.HasArmour = 0;
+            if (view is not EntityRepository repo || Fdp.Toolkit.Combat.CombatTkb.PlatformOf(repo, e) is not { } platform) return;
+            p.HasArmour = 1;
+            p.ArmourFront = Fdp.Toolkit.Combat.ArmorModel.ArmourFor(platform, Fdp.Toolkit.Combat.Facing.Front, Fdp.Toolkit.Combat.Penetrator.Kinetic);
+            p.ArmourSide = Fdp.Toolkit.Combat.ArmorModel.ArmourFor(platform, Fdp.Toolkit.Combat.Facing.Side, Fdp.Toolkit.Combat.Penetrator.Kinetic);
+            p.ArmourRear = Fdp.Toolkit.Combat.ArmorModel.ArmourFor(platform, Fdp.Toolkit.Combat.Facing.Rear, Fdp.Toolkit.Combat.Penetrator.Kinetic);
+            p.ArmourTop = Fdp.Toolkit.Combat.ArmorModel.ArmourFor(platform, Fdp.Toolkit.Combat.Facing.Top, Fdp.Toolkit.Combat.Penetrator.Kinetic);
+            p.ArmourBottom = Fdp.Toolkit.Combat.ArmorModel.ArmourFor(platform, Fdp.Toolkit.Combat.Facing.Bottom, Fdp.Toolkit.Combat.Penetrator.Kinetic);
+        }
+
         private static FramePoses Fill(FramePoses table, EntityQuery query, ISimulationView view, TerrainAssets assets)
         {
             int n = 0;
@@ -369,6 +390,7 @@ namespace Fdp.Toolkit.Terrain
                 p.Rotation = q.LengthSquared() > 1e-12f ? Quaternion.Normalize(q) : Quaternion.Identity;   // an unset rotation is level
                 p.Inverse = Quaternion.Conjugate(p.Rotation);
                 PoseRamp(ref p, view, e, ref table._moving);
+                PoseArmour(ref p, view, e);
                 Box(ref p);
             }
             for (int i = n; i < table.Count; i++) table._poses[i] = default;
