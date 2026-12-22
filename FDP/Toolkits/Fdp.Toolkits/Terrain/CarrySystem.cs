@@ -35,7 +35,7 @@ namespace Fdp.Toolkit.Terrain
     public sealed class CarrySystem : IEcsModuleSystem
     {
         /// <summary>The deepest frame chain carried (§7.9: a deeper one is refused at boarding — E5).</summary>
-        public const int MaxDepth = 4;
+        public const int MaxDepth = Fdp.Toolkit.Behavior.Riding.MaxDepth;
 
         [Fdp.Core.WorldDerived("per-frame scratch cleared at the start of Execute")]
         private readonly List<Entity>[] _byDepth = { new(8), new(8), new(8), new(8) };

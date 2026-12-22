@@ -14,6 +14,29 @@ namespace Fdp.Toolkit.Behavior
         /// <summary>How deep a carrier chain is followed (a man · a jeep · a landing craft · a ship).</summary>
         public const int MaxDepth = 4;
 
+        /// <summary>
+        /// ⭐ <c>CE-3623</c> ② — how many carriers a body boarding <paramref name="carrier"/> would have: the carrier itself and every carrier above it, counted up to
+        /// <see cref="MaxDepth"/> + 1. Allocation-free.
+        /// </summary>
+        public static int CarrierDepth(EntityRepository repo, Entity carrier)
+        {
+            int depth = 1;
+            for (var c = carrier; depth <= MaxDepth && repo.IsAlive(c); depth++)
+            {
+                c = CarrierOf(repo, c);
+                if (c.IsNull || !repo.IsAlive(c)) break;
+            }
+            return depth;
+        }
+
+        /// <summary>⭐ <c>CE-3623</c> ② (design §7.9) — THE boarding cap, one rule for a seat and for a step onto a deck: a body may board <paramref name="carrier"/>
+        /// while it would have at most <see cref="MaxDepth"/> carriers.</summary>
+        public static bool MayBoard(EntityRepository repo, Entity carrier) => CarrierDepth(repo, carrier) <= MaxDepth;
+
+        /// <summary>The one refusal line (each caller logs it once per body and carrier).</summary>
+        public static string TooDeepMessage(Entity body, Entity carrier)
+            => $"[Boarding] refused: {body} into {carrier} would nest {MaxDepth + 1} deep (max {MaxDepth})";
+
         /// <summary>The body carrying <paramref name="e"/> directly: its seat's vehicle, else the frame it stands in; <see cref="Entity.Null"/> when none.</summary>
         public static Entity CarrierOf(EntityRepository repo, Entity e)
         {

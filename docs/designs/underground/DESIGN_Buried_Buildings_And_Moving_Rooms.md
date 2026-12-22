@@ -855,6 +855,19 @@ itself be `Aboard` another frame (a train car in a tunnel is NOT aboard anything
 | the carry | `CarrySystem` (§7.3) runs **by depth**: frames aboard nothing first, then what stands in them, then what stands in those (each pass per-entity, writing only itself). A man in a jeep in an aircraft is placed after the jeep, the jeep after the aircraft. Depth capped (4) — a deeper chain is refused at boarding |
 | sight and fire | a ray is tested against every frame whose box it crosses, in any order: the walls of the car, of the tunnel and of the world all block |
 
+**AS BUILT — the cap at boarding** *(`CE-3623` ②, `2026-12-22`)*. The rule: a body may board a carrier while it would have at most **4 carriers**
+(`Riding.MaxDepth`, the one constant — `CarrySystem.MaxDepth` refers to it): `Riding.CarrierDepth` (the carrier and every carrier above it, seats or
+`Aboard`) ≤ 4, `Riding.MayBoard`. Two doors into a carrier, both closed:
+
+| way aboard | refusal |
+|---|---|
+| a SEAT (`Embarkation.TryEmbark` / `TryEmbarkAt` / `CanEmbark`) | `EmbarkResult.TooDeep` (appended); the use menu and the forms show it as not possible |
+| a STEP onto a deck (`CarKinematicsSystem.FinishMove`) | held like a closed barrier; a body already aboard it is never thrown off. The carrier chain is read from the tick-start view (`Aboard` declared) |
+
+Each refusal is logged once per body and carrier (`[Boarding] refused: … would nest 5 deep (max 4)`). Rails `FrameRiderTests.CE3623_*`,
+`EmbarkationTests.CE3623_*` (red with `MayBoard` always true). ⚠ Only the chain ABOVE the carrier counts: a jeep with men in it boarding at depth 4
+still takes its men to 5 (the carry places them at the cap). Part ① (a jeep in a flying transport) is aero's `CE-13162`.
+
 ```mermaid
 graph TD
     W[world frame: terrain + static and buried buildings - the tunnel]

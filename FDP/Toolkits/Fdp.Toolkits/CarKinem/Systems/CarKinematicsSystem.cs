@@ -164,6 +164,7 @@ namespace CarKinem.Systems
             if (s_declared) return;
             Fdp.Core.ParallelReadCheck.DeclareUnmanaged<SimTransform>();
             Fdp.Core.ParallelReadCheck.DeclareUnmanaged<SimVelocity>();
+            Fdp.Core.ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Terrain.Aboard>();   // ⭐ CE-3623 ② — the carrier chain above a deck (MayBoard); this loop writes Aboard
             s_declared = true;
         }
 
@@ -180,6 +181,8 @@ namespace CarKinem.Systems
             // what the avoidance reads on a neighbour that nothing writes while bodies move: is he a person, is he still in the fight
             public void DeclareStableReads(Fdp.Core.Jobs.PhaseReadSet reads) => reads
                 .Unmanaged<VehicleParams>()
+                // ⭐ CE-3623 ② — the carrier chain's seats (Riding.CarrierOf): written by the serial embarkation, never in this phase
+                .Unmanaged<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>()
                 .Unmanaged<Fdp.Toolkit.Combat.Components.Health>()
                 .Unmanaged<Fdp.Toolkit.Combat.Components.InjuryThresholds>()
                 // ⭐ CE-8341 — a carried weapon's CarrySpeedFactor (CarryLoad.Factor reads the LOAD's Mountable): written only at spawn (the TKB translators), never in this phase
@@ -1322,6 +1325,13 @@ namespace CarKinem.Systems
             else repo.AddComponent(entity, value);
         }
 
+        private static bool IsAboard(EntityRepository repo, Entity body, Entity frame)
+            => repo.HasComponent<Fdp.Toolkit.Terrain.Aboard>(body) && repo.GetComponentRO<Fdp.Toolkit.Terrain.Aboard>(body).Frame.Resolve(repo) == frame;
+
+        /// <summary>⭐ CE-3623 ② — the refusals already logged (body, carrier): one line each, never per tick.</summary>
+        [Fdp.Core.WorldDerived("log-once latch, no effect on outcome")]
+        private readonly System.Collections.Concurrent.ConcurrentDictionary<(Entity, Entity), byte> _tooDeepLogged = new();
+
         private bool FinishMove(EntityRepository repo, Entity entity, ref VehicleState state, ref NavState nav,
             ref SimTransform tf, ref SimVelocity vel, Vector2 pos2D, Vector2 fwd2D, Vector2 planar, float yawRate, bool person, float dt,
             bool bentWalker = false, in VehicleParams hull = default)
@@ -1514,6 +1524,15 @@ namespace CarKinem.Systems
                         if (barrier.Rise) z = MathF.Min(z, _terrain.GroundHeightAt(pos2D.X, pos2D.Y));
                         crushing = true;   // ⭐ CE-13011 — nor is it under a corner: the hull is not lifted onto it (found by CE4600's rail)
                     }
+                }
+                // ⭐⭐ CE-3623 ② (design §7.9) — THE BOARDING CAP ON FOOT: a step that would put a body NOT already aboard it onto a frame it may not board (a 5th carrier,
+                //   Riding.MayBoard) is refused like a closed barrier. A body already aboard is never thrown off.
+                if (!wall && _aboard && _frames is { Count: > 0 } decks
+                    && Fdp.Toolkit.Terrain.TerrainWorld.FloorFrameAt(decks, new Vector3(pos2D, z), AboardFloorTolerance) is >= 0 and var onto
+                    && !Fdp.Toolkit.Behavior.Riding.MayBoard(repo, decks[onto].Entity) && !IsAboard(repo, entity, decks[onto].Entity))
+                {
+                    wall = true;
+                    if (_tooDeepLogged.TryAdd((entity, decks[onto].Entity), 0)) Console.WriteLine(Fdp.Toolkit.Behavior.Riding.TooDeepMessage(entity, decks[onto].Entity));
                 }
                 if (wall)
                 {
