@@ -358,10 +358,13 @@ little a soldier shows. Every bullet below runs on all nodes and reaches the ima
 - **The hand jammer:** a soldier carrying one switches it on when an attack drone he has identified closes inside 150 m, and off 20 s after the sky is
   clear, so the other side cannot find him by it. ▶ `front-jammer-burst` ✅ (5 / 5)
 - **Fire discipline under drones** *(R-4420)*: a small drone is not a big aircraft — soldiers hide, keep still and report a drone; only the
-  machine gunner and the shotgun man fire, and only at a drone that is ATTACKING them, inside 100 m (a rifle 20 m); a recon drone overhead is
-  never shot at, and the defence keeps fighting the ground attack under it. Every air contact is classified (recon, FPV, bomber; attacking or
+  machine gunner and the shotgun man fire, and only at a drone that is ATTACKING them, inside 100 m (the man it dives at: any small arm from 50 m, R-4427); a recon drone overhead is
+  never shot at, nor is one only heard, and the defence keeps fighting the ground attack under it. Every air contact is classified (recon, FPV, bomber; attacking or
   not). ▶ `front-trench-assault-under-drone` ✅ the drone rows (5 / 6; the remaining row is the trench occupation, CE-13015) · `front-open-fire` ✅
-  (3 / 3)
+  (3 / 3) · `front-hold-fire` ✅ (9 / 9: recon overhead, nobody fires; an FPV at the machine gunner, only he fires) · `front-fpv-bait` ✅ (6 / 6: a low
+  pass, nobody fires; ⏳ the drone's half — a man fires and is recognised — not covered)
+- **The recon drone at work:** it circles high, follows a man who walks off, and flies home at its battery's reserve. ▶ `front-recon-orbit` ✅ (10 / 10);
+  ⏳ lingering over a man it only hears has no scenario
 - **Drawn in Unreal and on the 3-D map:** trench walls in matt soil with grass at the lip, board floors, dugout and bunker roofs, camouflage nets,
   burnt woods, and every buried room and tunnel — sent through the gateway with their DIS codes (unreal-ig U-31…U-38, CE-11128…CE-11130). ⏳ the
   3-D map's colours for the earthworks (ui CE-13060)
