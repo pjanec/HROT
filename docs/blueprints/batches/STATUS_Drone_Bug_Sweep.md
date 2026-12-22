@@ -20,7 +20,10 @@ related-designs:
 |---|---|
 | merged before start | `coordinator` `ship` `behaviors` `backend` `ui` `terrain` `aero` `unreal-ig` → pushed `c7076e5bf5` (two tracker conflicts, both sides kept) |
 | all 46 rows CLAIMED | `🔨 IN WORK by drone 2026-12-22` in the tracker, pushed before any code (handoff rule ②) |
-| in progress | **wave A — validity**: re-run every row's own rail / scenario on the merged tree (rule ③) before any root-cause |
+| in progress | **wave A — validity**: 31 scenarios running (`NO_BUILD=1 JOBS=3 OUT=artifacts/scenario-regression/drone-waveA scripts/scenario-regression.sh <31>`), ClusterRunner built green (0 errors, 2:56) |
+| in progress | **wave B — rails**: a Sonnet worker is running the CE-2566 / CE-2561 / CE-8334 rails on the merged tree |
+| no overlap with ship | ship's handoff names 81 ids, mine 46 — `comm -12` is EMPTY, so the two lanes cannot collide |
+| graph | ⚠ codebase-memory is still INDEXING (`list_projects` = 0 projects); everything below is grep + the design corpus, graph unconfirmed |
 
 ## 2. The queue
 
@@ -55,22 +58,22 @@ Legend: ⏳ not started · 🔄 running · ✅ closed (passes — evidence) · �
 | 25 | CE-8340 | ten civilian demos, parallel flags | ⏳ | |
 | 26 | CE-8332 | fc-console-exposure-record (split) | ⏳ | |
 | 27 | CE-8334 | AimAndFireExecutorTests.CE2166_* | ⏳ | |
-| 28 | CE-8338 | an episode's debrief has no controller | ⏳ | ui's — likely skip |
+| 28 | CE-8338 | fc-debrief-c6 | ⛔ | **SKIP (handoff rule ⑤)** — the row itself says *"⭐ ui's — the station session"* and the acceptance is a committed-RED ui scenario. Left for ui; said here, not worked |
 | 29 | CE-8342 | ac-sam-dodge-route | ⏳ | |
 | 30 | CE-2533 | farm-under-fire | ⏳ | |
 | 31 | CE-2543 | ts-house-defenders | ⏳ | |
 | 32 | CE-2546 | fc-debrief-c6 (split) | ⏳ | |
 | 33 | CE-2547 | truck row, split | ⏳ | |
 | 34 | CE-2553 | village-street-fight | ⏳ | |
-| 35 | CE-2558 | village-street-fight | ⏳ | R-2164 may already have fixed it |
+| 35 | CE-2558 | village-street-fight | ⏳ | ⚠ NOT fixed by R-2164: `b8c3302357` measured it separately — *"the stall spots hug a tree and a building edge; short and self-clearing, not built"* |
 | 36 | CE-2560 | pc-defend-house | ⏳ | |
 | 37 | CE-2561 | PersonHandsTests.CE3248_* | ⏳ | |
-| 38 | CE-2563 | pc-defend-house, MG gunner | ⏳ | |
+| 38 | CE-2563 | pc-defend-house, MG gunner | ⏳ | fix landed `689bd7cace` (R-2168) — verify only |
 | 39 | CE-13105 | bl-river-crossing | ⏳ | |
 | 40 | CE-9023 | uc-urban-battle | ⏳ | |
 | 41 | CE-4666 | pc-defend-house live | ⏳ | |
-| 42 | CE-4668 | pc-defend-house live | ⏳ | |
-| 43 | CE-4669 | pc-defend-house live | ⏳ | |
+| 42 | CE-4668 | `BrainTickSystemBTreeArmTests.CE4668_*`, `BehaviorIngressSystemTests.CE4668_*` | ⚠ | **looks already BUILT**: `BrainTickSystem.RetireTheDead` (`:194`, `:534`), `BehaviorIngressSystem.cs:342` refuses every assign to a dead unit, SOP skips him (`:619`), and OVERVIEW §8a records it as done. The tracker row is STALE — run the two rails, then close |
+| 43 | CE-4669 | `LocomotionDispatcherTests.CE4669_*` | ⚠ | the stale-"moving" half looks BUILT (`LocomotionDispatcherSystem.cs:71` clears the row); the "squads sit idle with no behaviour" half is NOT obviously addressed — run the rail, then measure the idle half |
 | 44 | CE-4854 | Štěchovice ear verdicts | ⏳ | |
 | 45 | CE-11057 | napalm live-play | ⏳ | |
 | 46 | CE-1133 | RTS right-click | ⏳ | ui's surface |
