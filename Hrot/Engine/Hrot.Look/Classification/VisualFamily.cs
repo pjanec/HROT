@@ -110,6 +110,9 @@ public enum VisualFamily : byte
     /// <summary>⭐ CE-3723 ui half (docs/designs/motion-models/DESIGN_Link_Traversal.md §5d; the class <c>PlacedLadder</c>, DIS <c>5.1.*.5.201</c>, TKB 8827): a PLACED ladder — a static obstacle that stands on a wall line and links the ground to what lies over the wall.
     /// Drawn as a ladder (two rails, rungs) as tall as its FOUND top (<c>LadderLinks.TryPlaced</c>) or, when it finds none, as its reach in a warning colour. ⛔ Appended.</summary>
     PlacedLadder,
+    /// <summary>⭐ CE-6564 (DESIGN_Vehicles_With_Decks §5i) — a patrol craft WITH A TURRET (the CB90, TKB 125: its <c>TurretDto</c>): the patrol kit's hull and a turret with twin barrels that
+    /// turns (<c>BoatKits.CombatBoat</c>). Decided by the type's turret, not its DIS class. ⛔ Appended (a byte value others may store).</summary>
+    CombatBoat,
 }
 
 /// <summary>
@@ -180,6 +183,8 @@ public static class VisualFamilies
         if (family == VisualFamily.Jet && t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.LocomotionDto>()?.Class == Fdp.Toolkit.Tkb.Domain.LocomotionClass.Rotorcraft
             && EntityClassTable.Default.ChainContains(t.DisType, "Uav"))   // ⭐ CE-2394 — no LINQ
             return VisualFamily.Drone;
+        if (family == VisualFamily.PatrolCraft && t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.TurretSuiteDto>() is { Turrets.Count: > 0 })
+            return VisualFamily.CombatBoat;   // ⭐ CE-6564 — the CB90: a turret to turn
         return family;
     }
 

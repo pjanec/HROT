@@ -159,6 +159,92 @@ namespace CarKinem.Tests.Systems
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-13062</c> / <c>CE-3726</c> (V-trench VT-12; DESIGN_Link_Traversal LT-9) — THE PLAYER CLIMBS OUT: an operator's man on the boards at the foot of an upward climb link,
+        /// facing it, holding Space (<c>ManualDrive.Vertical</c> 1 — ui's CE-13063) crosses by the SAME climb the AI's path uses (one Started, low on it) and stands on the ground beside the
+        /// trench; the link was found by <c>ClimbReach.TryFindUp</c> (the HUD's rule). Without Space, or facing along the trench, he stays on the boards. 🔴 Red-proof: the operator's
+        /// climb never begun ⇒ he never leaves the boards.
+        /// </summary>
+        [Theory]
+        [InlineData(1f, true, true)]
+        [InlineData(0f, true, false)]     // no Space: nothing
+        [InlineData(1f, false, false)]    // Space, but the bank is to his side: no link in reach (the HUD shows no hint either)
+        public void CE13062_TheOperatorsMan_HoldsSpaceAtALink_AndClimbsOut(float vertical, bool facingTheBank, bool climbs)
+        {
+            var (terrain, nav) = Trench();
+            var links = ClimbReach.LinksOf(terrain);
+            JumpLinks.Link up = default;
+            foreach (var l in links) if (l.Y1 > l.Y0 + 0.5f && l.Z1 > l.Z0 && MathF.Abs(l.X0) < 10f) { up = l; break; }   // an upward link out to the north bank
+            Assert.True(up.Y1 > up.Y0, "the premise: the trench has an upward link north");
+            var foot = new Vector3(up.X0, up.Z0, up.Y0);
+            using var w = Walk(foot, foot, Infantry);
+            var facing = facingTheBank ? new Vector2(up.X1 - up.X0, up.Z1 - up.Z0) : new Vector2(1f, 0f);
+            float yaw = MathF.Atan2(facing.Y, facing.X);
+            w.Repo.RegisterComponent<ManualDrive>();
+            w.Repo.AddComponent(w.Man, new ManualDrive { Vertical = vertical, Yaw = yaw });
+            w.Repo.SetComponent(w.Man, new SimTransform { Position = foot, Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, yaw) });
+            var navState = w.Repo.GetComponent<NavState>(w.Man); navState.Mode = KinematicsMode.Manual; w.Repo.SetComponent(w.Man, navState);
+            float top = float.MinValue;
+            for (int i = 0; i < 6 * 60; i++)
+            {
+                Tick(w);
+                if (w.Repo.HasComponent<LinkTraversal>(w.Man) && w.Repo.GetComponent<LinkTraversal>(w.Man).Phase == 1)
+                    Assert.True(w.Repo.GetComponent<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(w.Man).CurrentStance != Fdp.Toolkit.Tkb.Domain.StanceId.Standing, $"tick {i}: standing on the lip");
+                top = MathF.Max(top, At(w).Z);
+            }
+            if (climbs)
+            {
+                Assert.Single(w.Started);
+                Assert.Equal(TraversalKind.Climb, w.Started[0].TraversalKind);
+                Assert.True(At(w).Z > up.Y1 - 0.2f && At(w).Y > up.Z0 + 0.5f, $"he is out on the ground: {At(w)}");
+                Assert.False(w.Repo.HasComponent<LinkTraversal>(w.Man), "the climb ended");
+            }
+            else
+            {
+                Assert.Empty(w.Started);
+                Assert.True(top < Boards + 0.3f, $"he left the boards: {top:0.00}");
+            }
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13062</c> (V-trench VT-13 — 🔒 <i>"going down is something automatic"</i>) — THE PLAYER WALKS IN: an operator's man on the ground at a trench's lip walking TOWARD it (no key)
+        /// goes down by the one climb onto the boards; walking ALONG the lip he stays on the ground. 🔴 Red-proof: the drop never begun ⇒ the mesh holds him at the lip.
+        /// </summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CE13062_TheOperatorsMan_WalksOverTheLip_AndDropsIn(bool towardTheTrench)
+        {
+            var (terrain, nav) = Trench();
+            JumpLinks.Link down = default;
+            foreach (var l in ClimbReach.LinksOf(terrain)) if (l.Y1 < l.Y0 - 0.5f && l.Z0 > 0f && MathF.Abs(l.X0) < 10f) { down = l; break; }   // a link down from the north bank
+            Assert.True(down.Y1 < down.Y0, "the premise: the trench has a downward link from the north");
+            var start = new Vector3(down.X0, down.Z0 + 3f, down.Y0);   // 3 m back from the lip: he WALKS up to it
+            using var w = Walk(start, start, Infantry);
+            float yaw = towardTheTrench ? -MathF.PI / 2f : 0f;   // south, toward the trench · east, along it
+            w.Repo.RegisterComponent<ManualDrive>();
+            w.Repo.AddComponent(w.Man, new ManualDrive { Forward = 1f, Yaw = yaw, Gait = 1 });
+            w.Repo.SetComponent(w.Man, new SimTransform { Position = start, Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, yaw) });
+            var navState = w.Repo.GetComponent<NavState>(w.Man); navState.Mode = KinematicsMode.Manual; w.Repo.SetComponent(w.Man, navState);
+            float lowest = float.MaxValue;
+            for (int i = 0; i < 8 * 60; i++)
+            {
+                Tick(w);
+                if (towardTheTrench && w.Repo.HasComponent<LinkTraversal>(w.Man)) w.Repo.SetComponent(w.Man, new ManualDrive { Yaw = yaw });   // he lets go once he is on it
+                lowest = MathF.Min(lowest, At(w).Z);
+            }
+            if (towardTheTrench)
+            {
+                Assert.True(w.Started.Count == 1, $"one crossing begun, at {At(w)} (the down link's foot {down.X0:0.00}, {down.Z0:0.00}, {down.Y0:0.00})");
+                Assert.True(MathF.Abs(At(w).Z - Boards) < 0.2f, $"he is on the boards: {At(w)}");
+            }
+            else
+            {
+                Assert.Empty(w.Started);
+                Assert.True(lowest > -0.3f, $"he went down to {lowest:0.00}");
+            }
+        }
+
+        /// <summary>
         /// ⭐ C ③ — WITHOUT the climb opened he never leaves the ground: no route over the edge, and nothing pulls him over it. 🔴 Red-proof: every link
         /// marked Climb opened for every mover ⇒ he crosses.
         /// </summary>

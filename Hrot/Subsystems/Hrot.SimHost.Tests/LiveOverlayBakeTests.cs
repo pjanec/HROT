@@ -113,6 +113,29 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐ <c>CE-6568</c> step 1 — a buried room with too little earth is left UNBAKED on its own: the block beside it still bakes (the refusal used to fail the whole overlay's parse).
+        /// 🔴 Red-proof: <c>BuriedRefusal.Of</c> returning null ⇒ the bake throws, nothing of the block appears.
+        /// </summary>
+        [Fact]
+        public void CE6568_AShallowBuriedRoom_IsLeftOutAlone_TheBlockStillBakes()
+        {
+            var sys = Editor();
+            Block(250f, 250f);
+            var room = _world.CreateEntity();
+            _world.AddComponent(room, new SimTransform { Position = new Vector3(60f, 60f, 0f), Rotation = Quaternion.Identity });
+            _world.AddComponent(room, new TerrainFeature { Kind = TerrainFeature.Ground, Template = new FixedString32("buried-room"), Pad = 2.6f, Seed = 1 });   // 0.1 m of earth
+            _world.AddComponent(room, new EntityGuid(Guid.Parse("22222222-2222-4333-8444-555555555555")));
+            _world.SetManagedComponent(room, new Hrot.Map.Common.Components.EditablePolyline { Points = Array.Empty<Vector2>(), Version = 1 });
+            RunUntilBaked(sys, 1);
+
+            var baked = _world.GetSingletonManaged<TerrainWorld>()!;
+            Assert.True(baked.Buildings.Count > 1, "the block's houses are in the terrain");
+            Assert.DoesNotContain(baked.Buildings, b => b.Label.StartsWith("22222222", StringComparison.Ordinal));
+            Assert.Empty(baked.Buried);
+            Assert.True(sys.LiveOverlay!.Failures > 0);
+        }
+
+        /// <summary>
         /// ⭐⭐ (b) moving the block gives a dirty region of its OLD and its NEW parts only (houses and woods), and a later bake that changes only an obstacle re-expands NOTHING (the block comes from the cache).
         /// 🔴 Red-proof: key the cache on the guid alone (ignore the position) ⇒ the moved block keeps its old parts and no region appears; drop the cache ⇒ the hit counter stays 0.
         /// </summary>

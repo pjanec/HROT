@@ -97,6 +97,24 @@ namespace Hrot.SimHost.Tests
         /// ⭐ DW-27 / DW-28 — a request TAKES from the stock and asks for ONE group (an infantry-squad unit, named after its HQ, the HQ's force) and N drones of the asked
         /// types beside the launch point, each naming its HQ; a request for more than the stock holds changes nothing. 🔴 Red-proof: the stock not lowered ⇒ red.
         /// </summary>
+        /// <summary>
+        /// ⭐ <c>CE-13109</c> (Water &amp; Boats §10.9 B6) — ONE stock for every carrier: eight slots (was four), so a ship holds its boats beside drones; a
+        /// type's stock fills them all, a boat in a high slot is taken and put back like a drone. 🔴 Red-proof: <c>Slots</c> back to 4 ⇒ the fifth type is lost.
+        /// </summary>
+        [Fact]
+        public void CE13109_TheStockHoldsEightTypes_AShipsBoatsBesideItsDrones()
+        {
+            var dto = new Fdp.Toolkit.Tkb.Domain.DroneStockDto();
+            for (int k = 0; k < 6; k++) dto.Entries.Add(new Fdp.Toolkit.Tkb.Domain.DroneStockEntryDto { Type = 9300 + k, Count = 2 + k });
+            var s = DroneStocks.From(dto);
+            for (int k = 0; k < 6; k++) Assert.Equal(2 + k, DroneStocks.CountOf(s, 9300 + k));   // all six kept
+            Assert.True(DroneStocks.TryTake(ref s, 9305, 3));                                    // a boat from slot 5
+            Assert.Equal(4, DroneStocks.CountOf(s, 9305));
+            Assert.True(DroneStocks.Put(ref s, 9305, recovered: true));                          // and back
+            Assert.True(DroneStocks.Put(ref s, 9399, recovered: false));                         // a seventh type: a free slot
+            Assert.Equal((5, 1), (DroneStocks.CountOf(s, 9305), DroneStocks.CountOf(s, 9399)));
+        }
+
         [Fact]
         public void CE13088_ARequest_TakesFromTheStock_AndAsksForOneGroupAndItsDrones()
         {

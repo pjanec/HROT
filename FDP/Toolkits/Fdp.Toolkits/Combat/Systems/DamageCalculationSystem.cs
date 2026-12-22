@@ -107,6 +107,11 @@ namespace Fdp.Toolkit.Combat.Systems
                 }
                 if (evt.Penetration > 0f) armour *= LethalityScales.Armour(repo);   // ⭐ CE-6016 (devices §3.13h LS-4) — the scenario's armour scale, after the zone override (a vest scales too)
                 float damage = ArmorModel.HitDamage(evt.Penetration, evt.Damage, armour) * multiplier;
+                // ⭐⭐ CE-3790 — a boat founders by flooding: a hull hole above its waterline costs it only a share (Flooding — the ONE rule)
+                if (repo.HasComponent<SimTransform>(targetEntity)
+                    && (body ?? Fdp.Toolkit.Physics.BodyParts.BodyZones.Of(repo, targetEntity)) is { Plan: Fdp.Toolkit.Physics.BodyParts.BodyPlan.Watercraft } boat)
+                    damage *= Fdp.Toolkit.Physics.BodyParts.Flooding.Share(boat.Plan, evt.HasBodyPart != 0, evt.BodyPart, evt.HitZ,
+                        (float)repo.GetComponent<SimTransform>(targetEntity).Position.Z);
 
                 // ⭐ CE-3219 (civilians B-1, CV-6) — a BLUNT round (a baton round, a thrown stone) knocks the man it hits down for its
                 //   warhead's EffectSeconds; the Health owner stores it (EffectState). Every other round is Kinetic, as before.

@@ -485,6 +485,105 @@ namespace Fdp.Toolkit.Physics.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-3791</c> (Vehicles_With_Decks §3d-1) — A ROUND ON A BOAT WITH NO LAYOUT GOES ON INSIDE: a patrol craft (the PatrolCraft profile, DIS 1.3.*.7 — the CB90 has no layout) struck
+        /// on its HULL box abeam of its magazine by a round that passes its 6 mm side strikes the MAGAZINE inside too (a second detonation, on part 7, weakened by the plate); a round the side
+        /// stops (3 mm) strikes nothing inside; a TANK's hull hit (not a watercraft) is not followed. 🔴 Red-proof: the walk not called from HitResolutionSystem ⇒ no magazine detonation.
+        /// </summary>
+        [Fact]
+        public void CE3791_ARoundThroughABoatsHullBox_StrikesTheMagazineInside_IfThePlatePassesIt()
+        {
+            if (!_world.IsComponentTypeRegistered<SimTransform>()) _world.RegisterComponent<SimTransform>();
+            if (!_world.IsComponentTypeRegistered<BallisticProjectile>()) _world.RegisterComponent<BallisticProjectile>();
+            _world.RegisterEvent<RaycastResultEvent>();
+            _world.RegisterEvent<HitEvent>();
+            const long Patrol = 21;
+            var t = Type(Patrol, new DISEntityType { Kind = 1, Domain = 3, Category = 7 });
+            t.AddDescriptor(new CombatPlatformDefDto { MaxHealth = 1000f, ArmorFront = 6f, ArmorSide = 6f, ArmorRear = 6f, ArmorTop = 6f });
+            _db.Register(t);
+            var boat = Body(Patrol, health: 1000f);
+            _world.AddComponent(boat, new SimTransform { Rotation = Quaternion.Identity });
+            var shape = VehicleBody.Of(_world, boat)!;
+            Assert.Equal(BodyPlan.Watercraft, shape.Plan);
+            Span<BodyBox> boxes = stackalloc BodyBox[VehicleBody.MaxBoxes];
+            int nb = VehicleBody.Pose(shape, VehicleBody.SizeOf(_world, boat, shape), 0f, 0f, boxes);
+            Vector3 magazine = default;
+            for (int i = 0; i < nb; i++) if (boxes[i].Part == VehiclePart.Magazine) magazine = boxes[i].Centre;
+            Assert.NotEqual(default, magazine);
+            var a = new Vector3(magazine.X, -20f, magazine.Z); var b = new Vector3(magazine.X, 20f, magazine.Z);   // abeam, through the magazine
+            Span<BodyPartHitResult> entries = stackalloc BodyPartHitResult[VehicleBody.MaxBoxes];
+            int ne = BodyPartHit.Entries(boxes[..nb], Vector3.Zero, Quaternion.Identity, a, b, entries);
+            Assert.True(ne > 0 && entries[0].Part == VehiclePart.Hull, "the premise: the line meets the hull first");
+
+            List<DetonationNotification> Shoot(Entity target, float penetration, Vector3 from, Vector3 to, float t0)
+            {
+                var round = _world.CreateEntity();
+                _world.AddComponent(round, new BallisticProjectile { Penetration = penetration, Damage = 40f, Ammo = 0 });
+                _world.Bus.Publish(new RaycastResultEvent { Hit = new RaycastHit
+                {
+                    HasHit = 1, RayId = PhysicsConstants.PackBulletRayId(round), HitEntity = target, T = t0, Start = from, End = to,
+                    HasBodyPart = 1, BodyPart = VehiclePart.Hull, Face = (byte)Facing.Side,
+                } });
+                _world.Bus.SwapBuffers();
+                new HitResolutionSystem().Execute(_world, 0.016f);
+                _world.Bus.SwapBuffers();
+                return _world.Bus.Read<DetonationNotification>().ToArray().ToList();
+            }
+            var through = Shoot(boat, 30f, a, b, entries[0].T);
+            Assert.Contains(through, d => d.HasBodyPart == 0 || d.BodyPart == VehiclePart.Hull);   // the hull hit itself
+            var mag = Assert.Single(through, d => d.HasBodyPart == 1 && d.BodyPart == VehiclePart.Magazine);
+            Assert.True(mag.Penetration < 30f && mag.Penetration > 0f, $"weakened by the plate: {mag.Penetration}");
+
+            var stopped = Shoot(boat, 3f, a, b, entries[0].T);
+            Assert.DoesNotContain(stopped, d => d.HasBodyPart == 1 && d.BodyPart != VehiclePart.Hull);
+
+            var tank = Body(Tank, health: 1000f);
+            _world.AddComponent(tank, new SimTransform { Rotation = Quaternion.Identity });
+            var onTank = Shoot(tank, 900f, AlongX0, AlongX1, 0.45f);
+            Assert.Single(onTank);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3790</c> (Vehicles_With_Decks §3d-1) — A BOAT FOUNDERS BY FLOODING: a landing craft (the LandingCraft profile, DIS 1.3.*.11) floating at z 0 takes a round on its HULL
+        /// above the waterline (z 1.0) at a tenth of its damage, the same round below it (z −0.5) whole; a round on its ENGINE above the water keeps the engine's full ×0.8 — wrecking a part
+        /// is real damage. A tank (not a watercraft) hit at z 1.0 takes it whole. ② A 400 hit on its ENGINE knocks the engine out (its level whole) and costs the craft 40 health. 🔴 Red-proofs: the share not applied ⇒ 10
+        /// above the water; the inner share not applied ⇒ 600 health left.
+        /// </summary>
+        [Fact]
+        public void CE3790_ABoatsHullHoleAboveTheWater_CostsItOnlyAShare_BelowIt_Whole()
+        {
+            if (!_world.IsComponentTypeRegistered<SimTransform>()) _world.RegisterComponent<SimTransform>();
+            const long Boat = 20;
+            var boatType = Type(Boat, new DISEntityType { Kind = 1, Domain = 3, Category = 11 });
+            boatType.AddDescriptor(new CombatPlatformDefDto { MaxHealth = 1000f });
+            _db.Register(boatType);
+            Assert.Equal(BodyPlan.Watercraft, BodyZones.Of(_db.GetByType(Boat))!.Plan);
+            var boat = Body(Boat, health: 1000f);
+            _world.AddComponent(boat, new SimTransform { Rotation = Quaternion.Identity });
+            float At(Entity e, byte part, float z)
+            {
+                _world.Bus.Publish(new DetonationNotification { Target = e, HasBodyPart = part == 255 ? (byte)0 : (byte)1, BodyPart = part == 255 ? (byte)0 : part, HitZ = z, Damage = 10f });
+                _world.Bus.SwapBuffers();
+                new DamageCalculationSystem().Execute(_world, 0.016f);
+                _world.Bus.SwapBuffers();
+                return Assert.Single(_world.Bus.Read<DamageAssessedEvent>().ToArray()).TotalDamage;
+            }
+            Assert.Equal(1f, At(boat, 255, 1.0f), 3);                   // the hull above the water: a share
+            Assert.Equal(1f, At(boat, VehiclePart.Hull, 1.0f), 3);      // the Hull part the same
+            Assert.Equal(10f, At(boat, 255, -0.5f), 3);                 // below the waterline: whole (flooding)
+            Assert.Equal(8f, At(boat, VehiclePart.Engine, 1.0f), 3);    // a part inside: its full zone dose
+            var tank = Body(Tank, health: 1000f);
+            _world.AddComponent(tank, new SimTransform { Rotation = Quaternion.Identity });
+            Assert.Equal(10f, At(tank, 255, 1.0f), 3);                  // not a boat: unchanged
+
+            // ② a part INSIDE: wrecked by the full dose (the engine past Mobility), the craft's health only a share
+            Apply(boat, VehiclePart.Engine, 400f);   // level 102 ≥ 48
+            Assert.True(Wounds.Has(_world, boat, Fdp.Toolkit.Tkb.Domain.WoundEffect.Mobility));
+            Assert.Equal(960f, _world.GetComponentRO<Health>(boat).Current, 3);
+            Apply(boat, VehiclePart.Hull, 100f);     // the hull itself (scored above): whole here
+            Assert.Equal(860f, _world.GetComponentRO<Health>(boat).Current, 3);
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-3752</c> (Vehicles_With_Decks §3d, C-9 — 🔒 <i>"magazine would blow on enough damage"</i>) — THE MAGAZINE BLOWS AT ITS THRESHOLD, not only on the killing hit: a tank
         /// (1000 health) hit 650 on its turret is a firepower kill and still alive (level 165: past Firepower 160, under the magazine's 200); 200 more — not lethal, 150 health left —
         /// takes the turret to 216 ⇒ Health 0 and DestructionKind.Catastrophic (the brew-up); the same damage on the HULL ⇒ alive, no kind. 🔴 Red-proof: the Tank profile's Turret stage

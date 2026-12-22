@@ -121,9 +121,14 @@ public sealed class PlacementFloorFrameRail
         Assert.Equal(surfaces[1], tool.Session.LevelZ);
         string path = Path.Combine(shots, "placement-floor-1st.png");
         frame.Screenshot(path);
-        var chestPoint = sw.Camera3D.WorldToScreen(new Vector3(102f, 104f, surfaces[1] + 1.3f));   // the ring's centre (the drop line and the dot sit below it, often behind the wall: the marker's lines are depth-tested — CE-6551)
+        var chestPoint = sw.Camera3D.WorldToScreen(new Vector3(102f, 104f, surfaces[1] + 1.3f));   // the ring's centre
+        var floorPoint = sw.Camera3D.WorldToScreen(new Vector3(102f, 104f, surfaces[1]));   // ⭐ CE-6551 — the dot at the floor, BEHIND the facade's wall
         var image = Raylib.LoadImage(path);
-        try { Assert.True(GreenNear(image, chestPoint, 34) >= 20, $"the green marker is drawn at the chosen floor ({GreenNear(image, chestPoint, 34)} green pixels near {chestPoint})"); }
+        try
+        {
+            Assert.True(GreenNear(image, chestPoint, 34) >= 20, $"the green marker is drawn at the chosen floor ({GreenNear(image, chestPoint, 34)} green pixels near {chestPoint})");
+            Assert.True(GreenNear(image, floorPoint, 8) >= 6, $"the floor dot shows through the wall ({GreenNear(image, floorPoint, 8)} green pixels near {floorPoint})");
+        }
         finally { Raylib.UnloadImage(image); }
 
         // ③ off the building: no choice, no hint line of ours

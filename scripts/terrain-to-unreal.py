@@ -417,7 +417,8 @@ def write_look(out, name, feats, z, x0, y0, cell, rows, cols, unreal, de, dn, tr
     import terrain_look as tl
     lanes = []
     if folder and terrain and (terrain.get("sumoNet") or {}).get("file"):
-        lanes = tl.sumo_lanes(os.path.join(folder, terrain["sumoNet"]["file"]), de, dn, (terrain.get("frame") or {}).get("utm"))
+        lanes = tl.sumo_lanes(os.path.join(folder, terrain["sumoNet"]["file"]), de, dn, (terrain.get("frame") or {}).get("utm"),
+                              on_deck=lambda x, y, zz: zz - ground(x, y) > tl.DECK_RISE)
     roads_img = tl.roads_mask(lanes, x0, y0, W, H, 1.0)
     roads_img.save(os.path.join(out, f"{name}.roads.png"))
     roads = np.asarray(roads_img)[..., :2].max(-1) > 127

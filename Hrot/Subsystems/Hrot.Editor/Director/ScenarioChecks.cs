@@ -215,6 +215,9 @@ namespace Hrot.Editor.Director
         public bool? Run { get; init; }
         /// <summary>⭐ SD-S5e <c>body</c>: presses the body's USE (F / E) once on this unit (its name) — the primary verb the one rule offers (Take, Board, Open …).</summary>
         public string? UseOn { get; init; }
+        /// <summary>⭐ CE-13062 (V-trench VT-12) <c>body</c>: <c>climb: true</c> — the body's UP key (Space; the frame's <c>Vertical</c> 1) is HELD from now on, <c>false</c> lets it go: at the foot of a climb link,
+        /// facing it, he climbs out (the walker's rule, <c>ClimbReach</c>).</summary>
+        public bool? Climb { get; init; }
         /// <summary>⭐ CE-4777 (§19) <c>control</c>: <c>handles: {traverse, elevation}</c> (each −1…1) — the cabin gunner's handles, for <see cref="For"/> s (0 = until changed); the device's look is then the
         /// <see cref="Fdp.Toolkit.Behavior.Devices.HandlesLookAdapter"/>'s, relative to its mount. <see cref="HandlesSet"/> with a null <see cref="Handles"/> is <c>handles: null</c> — the look goes back to the station.</summary>
         public (float Traverse, float Elevation)? Handles { get; init; }
@@ -1151,7 +1154,7 @@ namespace Hrot.Editor.Director
                 // ⭐ SD-S5e (DESIGN_Simulated_Devices §3.10b D-180) — the possessed BODY, through the body's control frames (the station's own): walk to a unit or a
                 //   point, and / or press USE once on a unit — the one use rule (OperatorUseActions) decides what it does (Take a lying device, Board a vehicle …)
                 if (bn is not JsonObject bo) { problems.Add($"{where}: body is {{station, walk, use}} (walk: a unit's name or [x, y]; use: a unit's name)"); return null; }
-                foreach (var (k, _) in bo) if (k is not ("walk" or "use" or "station" or "gait")) problems.Add($"{where}: body: unknown key '{k}'");
+                foreach (var (k, _) in bo) if (k is not ("walk" or "use" or "station" or "gait" or "climb")) problems.Add($"{where}: body: unknown key '{k}'");
                 string? walkTo = null; System.Numerics.Vector3? walkPoint = null;
                 switch (bo["walk"])
                 {
@@ -1163,14 +1166,16 @@ namespace Hrot.Editor.Director
                 }
                 string? useOn = bo["use"] is JsonValue uv && uv.TryGetValue<string>(out var u) && u.Length > 0 ? u : null;
                 if (bo["use"] is not null && useOn is null) problems.Add($"{where}: body.use is a unit's name");
-                if (walkTo is null && walkPoint is null && useOn is null) problems.Add($"{where}: body needs walk or use");
+                bool? climb = null;   // ⭐ CE-13062 — hold / let go of the UP key (Space)
+                if (bo["climb"] is { } cv) { if (cv is JsonValue cj && cj.TryGetValue<bool>(out var cb)) climb = cb; else problems.Add($"{where}: body.climb is true or false"); }
+                if (walkTo is null && walkPoint is null && useOn is null && climb is null) problems.Add($"{where}: body needs walk, use or climb");
                 bool? run = null;
                 if (bo["gait"] is { } gv)
                 {
                     string? g = gv is JsonValue gj && gj.TryGetValue<string>(out var gs) ? gs : null;
                     if (g is "run") run = true; else if (g is "walk") run = false; else problems.Add($"{where}: body.gait is \"run\" or \"walk\"");
                 }
-                return new StationAction { Kind = "body", Station = StationOf(bo, where, problems), WalkTo = walkTo, WalkPoint = walkPoint, UseOn = useOn, Run = run };
+                return new StationAction { Kind = "body", Station = StationOf(bo, where, problems), WalkTo = walkTo, WalkPoint = walkPoint, UseOn = useOn, Run = run, Climb = climb };
             }
             if (a["view"] is { } vn)
             {

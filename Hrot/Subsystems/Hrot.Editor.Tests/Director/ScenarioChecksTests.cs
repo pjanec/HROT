@@ -651,7 +651,12 @@ public sealed class ScenarioChecksTests
         Assert.Equal("Device", c.Do[1].Station!.UseOn);
         Assert.Equal(new Vector3(5f, 6f, 0f), c.Do[2].Station!.WalkPoint);
         Parse("""{ "runFor": 10, "do": [{"at": 1, "body": {"station": 1}}, {"at": 1, "body": {"use": 3, "jump": 1}}] }""", out var bad);
-        Assert.Contains(bad, p => p.Contains("body needs walk or use", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("body needs walk, use or climb", StringComparison.Ordinal));   // ⭐ CE-13062 — climb is the third
+        var cl = Parse("""{ "runFor": 10, "do": [{"at": 1, "body": {"climb": true}}, {"at": 2, "body": {"walk": [1, 2], "climb": false}}], "expect": [{"name": "x", "on": "field", "who": "Device", "path": "Health.Current", "op": ">", "value": 0}] }""", out var clOk);
+        Assert.Empty(clOk);
+        Assert.Equal((true, false), (cl.Do[0].Station!.Climb, cl.Do[1].Station!.Climb));
+        Parse("""{ "runFor": 10, "do": [{"at": 1, "body": {"climb": "yes"}}] }""", out var clBad);
+        Assert.Contains(clBad, p => p.Contains("body.climb is true or false", StringComparison.Ordinal));
         Assert.Contains(bad, p => p.Contains("body: unknown key 'jump'", StringComparison.Ordinal));
         Assert.Contains(bad, p => p.Contains("body.use is a unit's name", StringComparison.Ordinal));
 

@@ -111,6 +111,8 @@ namespace Hrot.Map.Common.Translators
             yield return new EntityAirWatchIngressTranslator(participant, entityMap);
             yield return new EntityLethalitySettingsEgressTranslator(participant);                // ⭐ CE-6016 — the scenario's lethality scales (Brain group, the TrafficDemand pair)
             yield return new EntityLethalitySettingsIngressTranslator(participant, entityMap);
+            yield return new EntityFibreOpticShareEgressTranslator(participant);                  // ⭐ CE-6569 — the scenario's fibre-optic share (Brain group, the LethalitySettings pair)
+            yield return new EntityFibreOpticShareIngressTranslator(participant, entityMap);
             // ⭐ CE-4601 (B-4) — a bulldozer's blade-cut marker, its brain → the Muscle that cuts.
             yield return new EntityBladeCutEgressTranslator(participant);
             yield return new EntityBladeCutIngressTranslator(participant, entityMap);

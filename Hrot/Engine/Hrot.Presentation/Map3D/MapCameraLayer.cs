@@ -110,6 +110,7 @@ public sealed class MapCameraLayer : IMapLayer
     private int _settleCount = -1;
     private float _settled;
     private CameraPose _last;
+    private Vector2 _lastViewport, _lastViewCentre;
     private float _still, _scanIn, _requestedFor = -1f;
     private int _lastCount;
 
@@ -130,6 +131,19 @@ public sealed class MapCameraLayer : IMapLayer
 
     /// <summary>⭐ <c>CE-1221</c> — true once this map framed a scenario that had no saved camera.</summary>
     public bool Framed { get; private set; }
+
+    /// <summary>
+    /// ⭐ <c>CE-6552</c> — the OPENING view has one rule: a saved camera wins; only a scenario without one is framed. The terrain framing
+    /// (<c>TerrainFramingLayer</c>) asks this before it frames.
+    /// </summary>
+    public static bool HasSavedView(EntityRepository? w)
+        => w != null && w.IsComponentTypeRegistered<TkbIdentity>() && w.IsComponentTypeRegistered<SimTransform>() && Find(w) != null;
+
+    /// <summary>
+    /// ⭐ <c>CE-6552</c> — the map was framed BY THE PROGRAM (the terrain on load). That is not the user's move: the next frame is a new
+    /// baseline, so the saved camera, which arrives with the scenario's entities AFTER its terrain, is still adopted, and no view is saved.
+    /// </summary>
+    public void ViewWasFramed() => _haveLast = _dirty = false;
 
     public string Name => "Map camera";
     public int LayerBitIndex => -1;
@@ -162,6 +176,15 @@ public sealed class MapCameraLayer : IMapLayer
         // ⭐ CE-3174 (M-9, R-260) — a driven camera (a first-person view) is not the operator's view: never saved, and the pose it
         //   hands back is a fresh baseline, so leaving the view restores the scenario camera without writing it.
         if (_switch.Camera3D.Driver != null) { _haveLast = false; _dirty = false; return; }
+
+        // ⭐ CE-6552 — the 2-D pose follows the window and the dock layout (its distance and visible centre): a resize is not a move
+        var viewport = _switch.Camera3D.Viewport;
+        var viewCentre = _switch.Camera3D.ViewCentre;
+        if (viewport != _lastViewport || viewCentre != _lastViewCentre)
+        {
+            _lastViewport = viewport; _lastViewCentre = viewCentre;
+            if (!_switch.Is3D) _haveLast = false;
+        }
 
         var now = _switch.CurrentPose;
         if (_switch.IsSwitching || _switch.Camera3D.IsAnimating)
@@ -303,8 +326,10 @@ public sealed class MapCameraLayer : IMapLayer
         return best;
     }
 
+    // ⭐ CE-6552 — straight down, north up (the 2-D map) the look-at's height is the ground's, not the user's: terrain arriving is not a move
     private static bool Same(in CameraPose a, in CameraPose b)
-        => Vector3.DistanceSquared(a.LookAt, b.LookAt) < 1e-4f && MathF.Abs(a.Distance - b.Distance) < 1e-3f
+        => Vector2.DistanceSquared(new(a.LookAt.X, a.LookAt.Y), new(b.LookAt.X, b.LookAt.Y)) < 1e-4f
+           && (MapViewSwitch.IsTwoDPose(a) || MathF.Abs(a.LookAt.Z - b.LookAt.Z) < 1e-2f) && MathF.Abs(a.Distance - b.Distance) < 1e-3f
            && MathF.Abs(a.Yaw - b.Yaw) < 1e-4f && MathF.Abs(a.Pitch - b.Pitch) < 1e-4f;
 
     public void Draw(RenderContext ctx) { }
