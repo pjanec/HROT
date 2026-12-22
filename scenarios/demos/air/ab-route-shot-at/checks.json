@@ -1,0 +1,59 @@
+{
+  "$doc": "docs/designs/airborne/DESIGN_Airborne_Insertion.md \u00a710.7 S7",
+  "runFor": 300,
+  "golden": false,
+  "anchors": {
+    "canopy": {
+      "on": "field",
+      "who": "Jumper",
+      "path": "Descent.Phase",
+      "op": "==",
+      "value": "Canopy"
+    }
+  },
+  "expect": [
+    {
+      "name": "F he reaches the ground",
+      "on": "field",
+      "who": "Jumper",
+      "path": "SimTransform.Position.2",
+      "op": "<",
+      "value": 101.5,
+      "after": "canopy"
+    },
+    {
+      "name": "R under the canopy he never stops in the air",
+      "never": {
+        "on": "field",
+        "who": "Jumper",
+        "path": "SimVelocity.Linear.2",
+        "op": ">",
+        "value": -0.5,
+        "also": [
+          {
+            "path": "SimTransform.Position.2",
+            "op": ">",
+            "value": 110
+          },
+          {
+            "path": "Descent.Phase",
+            "op": "==",
+            "value": "Canopy"
+          }
+        ]
+      },
+      "after": "canopy"
+    },
+    {
+      "name": "R he never drops like a stone",
+      "never": {
+        "on": "field",
+        "who": "Jumper",
+        "path": "SimVelocity.Linear.2",
+        "op": "<",
+        "value": -15
+      },
+      "after": "canopy"
+    }
+  ]
+}
