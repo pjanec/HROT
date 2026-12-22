@@ -1,7 +1,9 @@
 {
   "$doc": "DESIGN_Airfields_And_Runways \u00a715 S3",
   "runFor": 700,
-  "golden": false,
+  "golden": {
+    "every": 10
+  },
   "anchors": {
     "low200": {
       "on": "field",

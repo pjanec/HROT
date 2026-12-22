@@ -169,6 +169,12 @@ namespace Fdp.Toolkit.Tkb.Domain
         /// console by its own brain (<see cref="StartTask"/> <c>RemoteOperated</c>). It is its own controller (<c>WeaponSystems.ControllerOf</c>) and keeps <c>CanShoot</c>
         /// aboard (<c>Embarkation.StrippedOn</c>). ⛔ Type 121's ring does not: its possessed gunner works it. Appended.</summary>
         public bool OperatesItself { get; init; }
+
+        /// <summary>
+        /// ⭐ <c>CE-13148</c> (📄 docs/designs/naval/DESIGN_Fighting_Aboard.md §11e G, FA-7) — a station whose GUNNER fires it for himself: the man in <see cref="OperatedBy"/> controls the weapon, with his own
+        /// eyes, memory and target, so two such guns on one boat fight two enemies. False ⇒ the host aims it (a pickup's M2, the UH-60's door guns — their hosts' behaviours choose the target).
+        /// </summary>
+        public bool GunnerFires { get; init; }
     }
 
     /// <summary>⭐ CE-1083 — how a rider sits in a seat (the 3-D map's figure).</summary>

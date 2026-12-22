@@ -170,7 +170,7 @@ namespace Fdp.Toolkit.Motion
         /// (the jumpmaster's decision; a rope ignores it).</remarks>
         public static bool Start(EntityRepository world, Entity man, Entity carrier, ExitKind exit, byte anchorIndex, Vector3 target = default)
         {
-            if (exit == ExitKind.StepOut || !world.IsAlive(man) || !world.IsComponentTypeRegistered<Descent>()) return false;
+            if (exit is ExitKind.StepOut or ExitKind.StandUp || !world.IsAlive(man) || !world.IsComponentTypeRegistered<Descent>()) return false;
             var d = new Descent { Anchor = carrier, AnchorIndex = anchorIndex, Phase = DescentPhase.Exit, PhaseSince = (SimInstant)(DescentRules.Now(world)) };
             if (exit == ExitKind.RopeDown) d.Kind = DescentKind.FastRope;
             else

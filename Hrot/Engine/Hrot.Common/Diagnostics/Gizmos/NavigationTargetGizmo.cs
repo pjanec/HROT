@@ -26,7 +26,8 @@ namespace Hrot.Common.Diagnostics.Gizmos
 
             ref readonly var tf = ref view.GetComponentRO<SimTransform>(entity);
             var start = tf.Position;
-            var end = new Vector3(intent.FinalDestination.X, intent.FinalDestination.Y, start.Z);
+            var goal = NavigationDestination.Of(view, entity, intent);   // ⭐ CE-16000 — also a goal in a vehicle's frame
+            var end = new Vector3(goal.X, goal.Y, start.Z);
 
             if (Vector3.DistanceSquared(start, end) < 0.01f)
                 return;

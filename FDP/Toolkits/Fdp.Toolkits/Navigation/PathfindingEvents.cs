@@ -42,6 +42,9 @@ namespace Fdp.Toolkit.Navigation
         /// rounds each corner of the path for it (<see cref="CornerRounding"/>). 0 = do not round (a pedestrian, no <c>VehicleParams</c>).
         /// ⭐ CE-3200 — the scale-out <c>DdsPathRequest</c> carries it too (was §5.2b's dashed edge).</summary>
         public float TurnRadius;
+        /// <summary>⭐ <c>CE-16000</c> (docs/designs/naval/DESIGN_Fighting_Aboard.md §11e B) — the network id of the vehicle whose frame <see cref="Start"/> and <see cref="End"/> are given in; 0 = the
+        /// world. ⚠ Not on the scale-out <c>DdsPathRequest</c>: a remote solver has no vehicle poses, and such a request is answered here.</summary>
+        public int FrameId;
     }
 
     /// <summary>

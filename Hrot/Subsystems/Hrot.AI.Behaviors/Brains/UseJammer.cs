@@ -11,8 +11,8 @@ namespace Hrot.AI.Behaviors.Brains
 {
     /// <summary>
     /// ⭐⭐ <c>CE-13053</c> (TF-6, TF-7, R-4412…R-4415; 📄 docs/designs/modern-front/DESIGN_Trench_Fighting.md §6, §6a) — a soldier's HAND JAMMER, beside
-    /// whatever task he is on: he switches it ON when an identified drone is attacking him or a man of his squad (<see cref="AirThreat.AttackingMe"/>,
-    /// DW-5 — an FPV diving at him, a bomber hovering over him; a recon drone or rotors only heard never), and OFF once nothing has been in the air
+    /// whatever task he is on: he switches it ON when an identified drone threatens him or a man of his squad (an FPV closing on him inside 150 m whatever
+    /// its line, R-15000; a bomber hovering over him; a recon drone or rotors only heard never), and OFF once nothing has been in the air
     /// for <see cref="OffAfterSeconds"/> (the research's price: every second on counts toward the other side's direction-finding fix, so he keeps the
     /// burst short).
     /// <para>No state of its own: "on" is the jammer's own emission record (<see cref="Fdp.Toolkit.Motion.JammerEmissions.Transmits"/>), "the last air
@@ -39,7 +39,12 @@ namespace Hrot.AI.Behaviors.Brains
             return Entity.Null;
         }
 
-        /// <summary>Is an identified drone he remembers attacking him or a live man of his squad (his commander's roster)?</summary>
+        /// <summary>⭐ R-15000 — what he jams for: a drone attacking the man (<see cref="AirThreat.AttackingMe"/>), or an FPV closing on him inside 150 m
+        /// (<see cref="AirThreat.FpvClosing"/>).</summary>
+        private static bool Threatens(EntityRepository world, Entity man, Entity drone)
+            => AirThreat.AttackingMe(world, man, drone) || AirThreat.FpvClosing(world, man, drone);
+
+        /// <summary>Does an identified drone he remembers threaten him or a live man of his squad (his commander's roster)?</summary>
         public static unsafe bool UnderAttack(EntityRepository world, Entity man)
         {
             if (!world.HasComponent<TargetMemory>(man)) return false;
@@ -52,14 +57,14 @@ namespace Hrot.AI.Behaviors.Brains
                 if (TargetMemory.IsAnonymous(in mem, i) || !Fdp.Toolkit.Perception.AirContacts.IsAir(world, in mem, i)) continue;
                 var drone = new Entity((ulong)mem.EntityIds[i]);
                 if (!world.IsAlive(drone) || !Injury.IsInTheFight(world, drone)) continue;
-                if (AirThreat.AttackingMe(world, man, drone)) return true;
+                if (Threatens(world, man, drone)) return true;
                 if (!squad) continue;
                 ref readonly var roster = ref world.GetComponentRO<UnitRoster>(commander);
                 for (int k = 0; k < roster.Count; k++)
                 {
                     var mate = roster.SubordinateEntities[k];
                     if (mate == man || mate.IsNull || !world.IsAlive(mate) || !Injury.IsInTheFight(world, mate)) continue;
-                    if (AirThreat.AttackingMe(world, mate, drone)) return true;
+                    if (Threatens(world, mate, drone)) return true;
                 }
             }
             return false;

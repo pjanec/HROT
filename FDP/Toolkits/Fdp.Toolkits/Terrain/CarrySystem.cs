@@ -198,6 +198,13 @@ namespace Fdp.Toolkit.Terrain
                 rot = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.Atan2(x.Y, x.X) + a.LocalYaw);
             }
             else rot = Quaternion.Normalize(fr * Quaternion.CreateFromAxisAngle(Vector3.UnitZ, a.LocalYaw));   // lying, a vehicle, a thing: the deck's tilt
+            if (_water is { Any: true } && GoesOverTheRail(repo, e, frame, in a, fr, pos, stance, out var sea))   // ⭐ CE-16001
+            {
+                repo.RemoveComponent<Aboard>(e);
+                Fdp.Toolkit.Behavior.Embarkation.StartOverSide(repo, e, pos, sea);
+                Overboard++;
+                return false;
+            }
             ref readonly var at = ref repo.GetComponentRO<SimTransform>(e);
             Quaternion atRot = at.Rotation;
             if (at.Position.AsVector3 != pos || atRot != rot)   // written only when it moved (a paused world re-stamps nothing — CE-1480 G4's rule)
@@ -208,6 +215,47 @@ namespace Fdp.Toolkit.Terrain
             }
             Placed++;
             return true;
+        }
+
+        /// <summary>Men this system sent over the rail (rails, diagnostics).</summary>
+        [field: Fdp.Core.WorldDerived("diagnostic counter")]
+        public long Overboard { get; private set; }
+
+        /// <summary>⭐ CE-16001 — how near the edge of the deck (m) a man knocked off his feet goes over it, the highest gunwale (m over his feet) that does not hold him, and how far out he falls (m).</summary>
+        public const float RailReachM = 0.6f, RailHeightM = 0.9f, RailOutM = 0.7f;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-16001</c> (📄 docs/designs/naval/DESIGN_Fighting_Aboard.md §11e H, FA-11) — a man on his feet KNOCKED DOWN (a hit's shock, a blow) or struck out of the fight within
+        /// <see cref="RailReachM"/> of the edge of a deck over the water, the gunwale there lower than his hips, goes over it: <paramref name="sea"/> is where he meets the water. ⛔ Not a man lying down, not
+        /// one in the middle of the deck, not over land (a truck's bed: he drops where he stands). Asked only of a man who is down. 0 B.
+        /// </summary>
+        private bool GoesOverTheRail(EntityRepository repo, Entity e, Entity frame, in Aboard a, Quaternion fr, Vector3 pos, bool stance, out Vector3 sea)
+        {
+            sea = default;
+            if (!stance || !repo.HasComponent<global::Hrot.MuscleCharacter.Animation.Components.StanceStatus>(e)) return false;   // a thing, a vehicle
+            if (repo.GetComponentRO<global::Hrot.MuscleCharacter.Animation.Components.StanceStatus>(e).CurrentStance == Fdp.Toolkit.Tkb.Domain.StanceId.Prone) return false;
+            if (!Fdp.Toolkit.Combat.Effects.IsKnockedDown(repo, e) && Fdp.Toolkit.Combat.Injury.IsInTheFight(repo, e)) return false;
+            var pieces = FramePieces.Of(_world!.FrameAssets, repo.GetComponentRO<FramedBuilding>(frame).Template.ToString());
+            var me = new Vector2(a.Local.X, a.Local.Y);
+            var centre = new Vector2(pieces.Min.X + pieces.Max.X, pieces.Min.Y + pieces.Max.Y) * 0.5f;
+            var panels = pieces.Local.Panels;
+            for (int i = 0; i < panels.Count; i++)
+            {
+                var w = panels[i];
+                if (w.TopZ < a.Local.Z - 0.05f || w.TopZ > a.Local.Z + RailHeightM || w.BaseZ > a.Local.Z + 0.3f) continue;   // a low rail at his feet
+                var ab = w.B - w.A;
+                var on = w.A + ab * Math.Clamp(Vector2.Dot(me - w.A, ab) / MathF.Max(ab.LengthSquared(), 1e-6f), 0f, 1f);
+                float d = Vector2.Distance(me, on);
+                if (d > RailReachM) continue;
+                var outward = Vector2.Normalize(new Vector2(ab.Y, -ab.X));
+                if (Vector2.Dot(outward, on - centre) < 0f) outward = -outward;
+                var there = pos + Vector3.Transform(new Vector3(on + outward * RailOutM - me, 0f), fr);
+                var xy = new Vector2(there.X, there.Y);
+                if (!_water!.Contains(xy)) continue;
+                sea = new Vector3(xy, _water.LevelAt(_world, xy));
+                return true;
+            }
+            return false;
         }
 
         /// <summary>A PERSON standing or crouched stays upright; a man lying, a vehicle, a thing follows the deck (§7.2a).</summary>

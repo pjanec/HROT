@@ -550,7 +550,7 @@ namespace Fdp.Toolkit.Navigation.Systems
         /// real position, targeted at the intent's destination, tagged <see cref="CrowdAgent"/>. No crowd, or a vehicle ⇒ nothing to join (true). False only when the crowd is not initialised yet.</summary>
         public static bool JoinCrowd(IDtCrowdProvider? crowd, EntityRepository repo, Entity entity, in NavigationIntent intent)
         {
-            if (crowd == null || repo.HasComponent<VehicleState>(entity)) return true;
+            if (crowd == null || repo.HasComponent<VehicleState>(entity) || NavigationDestination.TryFrame(repo, in intent, out _)) return true;   // ⭐ CE-16000 — a walk aboard is a frame path, no world crowd
             var from = repo.HasComponent<SimTransform>(entity)
                 ? repo.GetComponent<SimTransform>(entity).Position
                 : WorldPoint.Zero;

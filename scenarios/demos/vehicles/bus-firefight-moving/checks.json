@@ -1,0 +1,240 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - fighting aboard (docs/designs/naval/DESIGN_Fighting_Aboard.md §8/§10, CE-13146). R-3130: (R) realism rows strict, (F) feature rows, (O) outcome bands.",
+ "runFor": 150,
+ "golden": false,
+ "do": [
+  {
+   "name": "the bus pulls in",
+   "at": 1,
+   "order": {
+    "who": "Blue Bus",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "target": [
+      400,
+      110,
+      0
+     ],
+     "speed": 8,
+     "arrivalRadius": 2
+    }
+   }
+  },
+  {
+   "name": "Trooper 1 boards",
+   "at": 14,
+   "order": {
+    "who": "Trooper 1",
+    "kind": "behavior",
+    "behavior": "Embark",
+    "params": {
+     "vehicle": "unit:Blue Bus",
+     "speed": 2
+    }
+   }
+  },
+  {
+   "name": "Trooper 2 boards",
+   "at": 14,
+   "order": {
+    "who": "Trooper 2",
+    "kind": "behavior",
+    "behavior": "Embark",
+    "params": {
+     "vehicle": "unit:Blue Bus",
+     "speed": 2
+    }
+   }
+  },
+  {
+   "name": "Trooper 3 boards",
+   "at": 14,
+   "order": {
+    "who": "Trooper 3",
+    "kind": "behavior",
+    "behavior": "Embark",
+    "params": {
+     "vehicle": "unit:Blue Bus",
+     "speed": 2
+    }
+   }
+  },
+  {
+   "name": "Trooper 4 boards",
+   "at": 14,
+   "order": {
+    "who": "Trooper 4",
+    "kind": "behavior",
+    "behavior": "Embark",
+    "params": {
+     "vehicle": "unit:Blue Bus",
+     "speed": 2
+    }
+   }
+  },
+  {
+   "name": "Trooper 5 boards",
+   "at": 14,
+   "order": {
+    "who": "Trooper 5",
+    "kind": "behavior",
+    "behavior": "Embark",
+    "params": {
+     "vehicle": "unit:Blue Bus",
+     "speed": 2
+    }
+   }
+  },
+  {
+   "name": "Trooper 6 boards",
+   "at": 14,
+   "order": {
+    "who": "Trooper 6",
+    "kind": "behavior",
+    "behavior": "Embark",
+    "params": {
+     "vehicle": "unit:Blue Bus",
+     "speed": 2
+    }
+   }
+  },
+  {
+   "name": "Trooper 7 boards",
+   "at": 14,
+   "order": {
+    "who": "Trooper 7",
+    "kind": "behavior",
+    "behavior": "Embark",
+    "params": {
+     "vehicle": "unit:Blue Bus",
+     "speed": 2
+    }
+   }
+  },
+  {
+   "name": "Trooper 8 boards",
+   "at": 14,
+   "order": {
+    "who": "Trooper 8",
+    "kind": "behavior",
+    "behavior": "Embark",
+    "params": {
+     "vehicle": "unit:Blue Bus",
+     "speed": 2
+    }
+   }
+  },
+  {
+   "name": "the bus drives off",
+   "at": 50,
+   "order": {
+    "who": "Blue Bus",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "target": [
+      860,
+      110,
+      0
+     ],
+     "speed": 10,
+     "arrivalRadius": 8
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) all eight are aboard before it leaves",
+   "on": "aboard",
+   "who": "*Trooper",
+   "of": "Blue Bus",
+   "quantifier": "atLeast:8",
+   "before": "the bus drives off"
+  },
+  {
+   "name": "(F2) a man in the bus fires while it moves",
+   "on": "shot",
+   "by": "*Trooper",
+   "after": "the bus drives off",
+   "while": {
+    "on": "field",
+    "who": "Blue Bus",
+    "path": "SimVelocity.Linear.0",
+    "op": ">",
+    "value": 5
+   }
+  },
+  {
+   "name": "(F3) a Red round hits the bus while it moves",
+   "on": "shot",
+   "by": "*Red ",
+   "hit": "Blue Bus",
+   "after": "the bus drives off",
+   "while": {
+    "on": "field",
+    "who": "Blue Bus",
+    "path": "SimVelocity.Linear.0",
+    "op": ">",
+    "value": 5
+   }
+  },
+  {
+   "name": "(F4) a window of the bus is broken",
+   "on": "window",
+   "of": "Blue Bus",
+   "is": "broken",
+   "after": "the bus drives off"
+  },
+  {
+   "name": "(F5) a round comes through a window and hits a man inside",
+   "on": "shot",
+   "by": "*Red ",
+   "hit": "*Trooper",
+   "through": "glass",
+   "notThrough": "hull",
+   "after": "the bus drives off",
+   "while": {
+    "on": "field",
+    "who": "Blue Bus",
+    "path": "SimVelocity.Linear.0",
+    "op": ">",
+    "value": 5
+   }
+  },
+  {
+   "name": "(R1) nobody passes a wall of the bus - only its doors",
+   "never": {
+    "on": "throughwall",
+    "who": "*Trooper",
+    "of": "Blue Bus"
+   }
+  },
+  {
+   "name": "(R2) nobody is outside the bus while it moves",
+   "never": {
+    "on": "far",
+    "who": "*Trooper",
+    "from": "Blue Bus",
+    "m": 8
+   },
+   "after": "the bus drives off",
+   "while": {
+    "on": "field",
+    "who": "Blue Bus",
+    "path": "SimVelocity.Linear.0",
+    "op": ">",
+    "value": 5
+   }
+  },
+  {
+   "name": "(O) the bus gets through, or stops, within 140 s",
+   "on": "still",
+   "who": "Blue Bus",
+   "m": 2,
+   "for": 5,
+   "after": "the bus drives off"
+  }
+ ]
+}

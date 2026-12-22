@@ -355,6 +355,8 @@ little a soldier shows. Every bullet below runs on all nodes and reaches the ima
   drives on; a burst tears its bay, so the next drone goes through. ▶ `front-netted-road` ✅ (4 / 4)
 - **Fibre against the jammer:** a scenario sets the share of fibre-optic drones; a radio drone dies in an enemy jammer's bubble, a fibre drone
   flies on. ▶ `front-fibre-vs-jammer` ✅ (3 / 3) · `front-radio-vs-jammer` ✅ (3 / 3)
+- **The hand jammer:** a soldier carrying one switches it on when an attack drone he has identified closes inside 150 m, and off 20 s after the sky is
+  clear, so the other side cannot find him by it. ▶ `front-jammer-burst` ✅ (5 / 5)
 - **Fire discipline under drones** *(R-4420)*: a small drone is not a big aircraft — soldiers hide, keep still and report a drone; only the
   machine gunner and the shotgun man fire, and only at a drone that is ATTACKING them, inside 100 m (a rifle 20 m); a recon drone overhead is
   never shot at, and the defence keeps fighting the ground attack under it. Every air contact is classified (recon, FPV, bomber; attacking or
@@ -640,7 +642,7 @@ little a soldier shows. Every bullet below runs on all nodes and reaches the ima
   goes prone. ▶ `ua-eject` (the demo orders the eject; a shoot-down demo is pending)
 - **Planes use runways** *(added `2026-12-22`, CE-13131…13138)*: draw a runway as a scenario feature — the ground is graded and paved, with a parking pad at each end. A parked plane given any order taxis, takes off into
   the wind and flies it; told to land (or on a route ending on the ground by a runway) it joins a 3° approach, lands, goes round if something is on the strip, and parks on a free spot. ▶ `af-takeoff` · `af-landing` ·
-  `af-go-around` · `af-wind-east` · `af-wind-west` · `af-ground` ⏳ (`af-takeoff`, `af-landing` pass; the other four still being judged) ([DESIGN_Airfields_And_Runways §16](designs/air-attack/DESIGN_Airfields_And_Runways.md)); 📋 the brain's runway sharing, going home and the editor's palette entry (CE-13139…13144)
+  `af-go-around` · `af-wind-east` · `af-wind-west` · `af-ground` ✅ (all six in the editor; the first two also in a cluster) ([DESIGN_Airfields_And_Runways §16](designs/air-attack/DESIGN_Airfields_And_Runways.md)); 📋 the brain's runway sharing, going home and the editor's palette entry (CE-13139…13144)
 - **Command chain with air:** the HQ sends the strike plane at nearby air defence first; otherwise the attack helicopter searches the
   point. ▶ `uc-a10-zu23-dry` ✅ · `uc-request-chain` 🟡
 

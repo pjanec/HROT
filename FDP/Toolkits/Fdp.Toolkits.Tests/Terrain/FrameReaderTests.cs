@@ -652,6 +652,36 @@ namespace Fdp.Toolkit.Terrain.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-13147</c> (📄 docs/designs/naval/DESIGN_Fighting_Aboard.md §11e A) — the SWIFT boat's deck (`swift-deck`): ① the foredeck, both side decks and the aft deck are one floor 1.0 m over
+        /// the water line; ② the hull is solid from the keel to the deck and the pilot house from the deck to its roof, while a line at chest height over the 0.6 m gunwale is clear and one at knee
+        /// height is not; ③ a man's path from the foredeck to the aft deck exists on the template's own mesh and goes ROUND the house; ④ every piece is the boat model's (merged). 🔴 Red-proof: the
+        /// template without its side decks' width (the house as wide as the hull) ⇒ no path.
+        /// </summary>
+        [Fact]
+        public void CE13147_TheSwiftsDeck_IsOneFloor_ItsHouseIsSolid_AndMenWalkRoundItBowToStern()
+        {
+            var pieces = FramePieces.Of(Assets(), "swift-deck");
+            var local = pieces.Local;
+            Assert.True(pieces.PathsAboard);
+            foreach (var (x, y) in new[] { (6.0f, 0.4f), (2f, 1.6f), (2f, -1.6f), (-4.6f, 0f) })
+                Assert.InRange(local.SurfaceZ(x, y, 1.1f, null), 0.97f, 1.03f);
+            Assert.True(local.SegmentBlocked(new Vector3(0f, 6f, 0.4f), new Vector3(0f, 0f, 0.4f)), "a round at the hull above the water line meets it");
+            Assert.True(local.SegmentBlocked(new Vector3(-4.6f, 6f, 1.3f), new Vector3(-4.6f, 0f, 1.3f)), "the gunwale covers a man lying on the deck");
+            Assert.False(local.SegmentBlocked(new Vector3(-4.6f, 6f, 2.2f), new Vector3(-4.6f, 0f, 2.2f)), "a man standing on the aft deck is seen over the gunwale");
+            Assert.True(local.SegmentBlocked(new Vector3(2f, 6f, 2.2f), new Vector3(2f, 0f, 2.2f)), "the pilot house is solid");
+            const uint Men = (uint)Fdp.Toolkit.Navigation.NavLayerMask.Infantry;
+            var nav = new Fdp.Toolkit.Navigation.Recast.RecastNavmeshFactory { Layers = Fdp.Toolkit.Navigation.NavLayerMask.Infantry, TileCache = null }.Build(pieces.NavWorld)!;
+            foreach (float side in new[] { 0.4f, -0.4f })
+            {
+                float cost = nav.PathCost(new Vector3(6.0f, side, 1f), new Vector3(-4.6f, side, 1f), Men);
+                Assert.True(cost > 10.5f && cost < 15f, $"foredeck to aft deck round the house: cost {cost}");
+            }
+            var layout = Assert.Single(FrameLayouts.RecordsOf(Assets(), "swift-deck"));
+            Assert.All(layout.Panels, p => Assert.True(p.Merged));
+            Assert.All(layout.Walkables, w => Assert.True(w.Merged, $"the {w.Kind} is the boat model's"));
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-11133</c> rule 2 (unreal-ig's ask; design §7.8a) — a moving building's LAYOUT as a client builds it, in the VEHICLE's frame, each piece marked
         /// <c>Merged</c> when the vehicle's model draws it: ② the C-130's hold — its hull walls and roof merged, its cargo floor, flight deck and stairs not (⭐ CE-3785 — no ramp door: the
         /// aircraft's shaped ramp); ④ every piece of the LCM's well merged (its model draws it whole); ③ one result per template (the same instance on the next

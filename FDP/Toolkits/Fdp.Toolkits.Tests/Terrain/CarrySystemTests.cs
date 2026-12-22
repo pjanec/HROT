@@ -381,6 +381,65 @@ namespace Fdp.Toolkit.Terrain.Tests
             }
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-13148</c> (FA-15) and <c>CE-16001</c> (📄 docs/designs/naval/DESIGN_Fighting_Aboard.md §11a, §11e H), on a Swift under way at 8 m/s over a 2 m sea: ① a man STANDING on its deck is not a
+        /// "moving shooter" though he crosses the world at 8 m/s — his aim's spread is a man standing still's; ② a man knocked down at the side deck's low gunwale goes OVER it: no longer aboard, a crossing
+        /// into the water beside the hull; ③ one knocked down in the middle of the aft deck, and one LYING at the gunwale, stay aboard. 🔴 Red-proofs: his velocity taken from the boat ⇒ ①; the rail test
+        /// dropped ⇒ ②; its distance not read ⇒ ③.
+        /// </summary>
+        [Fact]
+        public void CE13148_CE16001_OnASwiftUnderWay_AStandingManAimsStill_AndAManKnockedDownAtTheRailGoesOver()
+        {
+            using var repo = Repo();
+            repo.RegisterComponent<VehicleState>(); repo.RegisterComponent<NavState>(); repo.RegisterComponent<SpatialGridData>();
+            repo.RegisterComponent<Hrot.MuscleCharacter.Animation.Components.StanceIntent>();
+            repo.RegisterComponent<Fdp.Toolkit.Combat.EffectState>(); repo.RegisterComponent<Fdp.Toolkit.Navigation.LinkTraversal>();
+            repo.SetSingletonUnmanaged(new GlobalTime { DeltaTime = 1f / 60f, TimeScale = 1.0f, TotalTime = 10.0 });
+            repo.SetSingletonManaged(TerrainWorldParser.Parse("""{"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[-60,-60,60,60],"groundZ":0},"features":[""" +
+                """{"type":"Feature","properties":{"kind":"surface","surface":"water","water":"sea","level":2,"label":"sea 0"},"geometry":{"type":"Polygon","coordinates":[[[-50,-50],[50,-50],[50,50],[-50,50],[-50,-50]]]}}]}""", "c16001",
+                TerrainAssets.ForFolder(Path.Combine(ContentLayout.TerrainAssets(ContentLayout.TryFindSourceTree()!), "bt-range"))));
+            var boat = repo.CreateEntity();
+            repo.AddComponent(boat, new FramedBuilding { Template = new FixedString32("swift-deck") });
+            repo.AddComponent(boat, new SimTransform { Position = new Vector3(0f, 0f, 2f), Rotation = Quaternion.Identity });
+            repo.AddComponent(boat, new SimVelocity { Linear = new Vector3(8f, 0f, 0f) });
+            repo.AddComponent(boat, new NetworkIdentity { Value = 16001 });
+            Entity Man(float x, float y, Fdp.Toolkit.Tkb.Domain.StanceId stance = Fdp.Toolkit.Tkb.Domain.StanceId.Standing)
+            {
+                var m = repo.CreateEntity();
+                repo.AddComponent(m, new VehicleState());
+                repo.AddComponent(m, new SimTransform { Position = new Vector3(x, y, 3.05f), Rotation = Quaternion.Identity });
+                repo.SetAuthority<SimTransform>(m, true);
+                repo.AddComponent(m, new SimVelocity());
+                repo.AddComponent(m, VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+                repo.AddComponent(m, new NavState { Mode = KinematicsMode.None });
+                repo.AddComponent(m, new Hrot.MuscleCharacter.Animation.Components.StanceStatus { CurrentStance = stance });
+                repo.AddComponent(m, new Fdp.Toolkit.Combat.EffectState());
+                return m;
+            }
+            var side = Man(1.5f, 1.8f); var aft = Man(-4.6f, 0f); var lying = Man(1.5f, -1.8f, Fdp.Toolkit.Tkb.Domain.StanceId.Prone);
+            using var pool = new TrajectoryPoolManager();
+            var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(pool); var carry = new CarrySystem();
+            void Frame()
+            {
+                repo.Tick();
+                spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f);
+                var t = repo.GetComponent<SimTransform>(boat); t.Position = t.Position.AsVector3 + new Vector3(8f / 60f, 0f, 0f); repo.SetComponent(boat, t);
+                carry.Execute(repo, 1f / 60f);
+            }
+            for (int i = 0; i < 30; i++) Frame();
+            foreach (var m in new[] { side, aft, lying }) Assert.True(repo.HasComponent<Aboard>(m), "aboard under way");
+            var rifle = new Fdp.Toolkit.Tkb.Domain.WeaponMountDto { DispersionMils = 2f };
+            Assert.Equal(0.002f, Fdp.Toolkit.Combat.HitModel.Sigma(repo, aft, rifle, 0d), 5);   // ① as a man standing still
+            foreach (var m in new[] { side, aft, lying }) repo.GetComponentRW<Fdp.Toolkit.Combat.EffectState>(m).KnockedDownUntil = (SimInstant)12.0;
+            Frame();
+            Assert.False(repo.HasComponent<Aboard>(side), "② over the rail");
+            Assert.True(repo.HasComponent<Fdp.Toolkit.Navigation.LinkTraversal>(side));
+            var sea = repo.GetComponent<Fdp.Toolkit.Navigation.LinkTraversal>(side).To;
+            Assert.True(sea.Y > 2.5f && MathF.Abs(sea.Z - 2f) < 0.05f, $"into the water beside the hull, not under it: {sea}");
+            Assert.True(repo.HasComponent<Aboard>(aft) && repo.HasComponent<Aboard>(lying), "③");
+            Assert.Equal(1, carry.Overboard);
+        }
+
         /// <summary>⭐ <c>CE-3747</c> (H-1, S1) — a type naming a deck layout gets its <see cref="FramedBuilding"/> from the translator (every node runs it: a ghost too);
         /// a type without one gets none, and an authored one is kept. 🔴 Red-proof: the translator injects nothing ⇒ red.</summary>
         [Fact]

@@ -71,8 +71,10 @@ namespace Hrot.SimHost.Tests
         /// <c>EditablePolyline</c> that carries its shape. The component stays far below the 1 024-byte cap. 🔴 Red-proof: drop <c>Seed</c> from the component ⇒ the round trip reads 0 (and this does not compile —
         /// so the mutation is: have the serializer skip the component ⇒ nothing is loaded).
         /// </summary>
-        [Fact]
-        public void T2_ATerrainFeature_WithItsShape_RoundTripsThroughTheScenarioSerializer()
+        [Theory]
+        [InlineData(Fdp.Toolkit.Terrain.TerrainFeature.Scatter)]
+        [InlineData(Fdp.Toolkit.Terrain.TerrainFeature.Runway)]   // ⭐ CE-13133 — a drawn runway: its line and its width (Pad)
+        public void T2_ATerrainFeature_WithItsShape_RoundTripsThroughTheScenarioSerializer(byte kind)
         {
             using var repo = new EntityRepository();
             repo.RegisterManagedComponent<EditablePolyline>();
@@ -81,7 +83,7 @@ namespace Hrot.SimHost.Tests
 
             var entity = repo.CreateEntity();
             repo.AddComponent(entity, new SimTransform { Position = new Vector3(40f, 50f, 0f), Rotation = Quaternion.Identity });
-            repo.AddComponent(entity, new Fdp.Toolkit.Terrain.TerrainFeature { Kind = Fdp.Toolkit.Terrain.TerrainFeature.Scatter, Template = new FixedString32("litter"), HeadingDeg = 12.5f, Pad = 3.9f, Seed = 4_000_000_007u });
+            repo.AddComponent(entity, new Fdp.Toolkit.Terrain.TerrainFeature { Kind = kind, Template = new FixedString32("litter"), HeadingDeg = 12.5f, Pad = 3.9f, Seed = 4_000_000_007u });
             repo.SetManagedComponent(entity, new EditablePolyline { Points = new List<Vector2> { new(-30, -30), new(30, -30), new(0, 30) } });
 
             var serializer = new ScenarioSerializerBuilder(SubsystemType).RegisterTranslator(new EditablePolylineTranslator()).Build();
@@ -104,7 +106,7 @@ namespace Hrot.SimHost.Tests
             }
             Assert.NotEqual(Entity.Null, loaded);
             var f = fresh.GetComponentRO<Fdp.Toolkit.Terrain.TerrainFeature>(loaded);
-            Assert.Equal(Fdp.Toolkit.Terrain.TerrainFeature.Scatter, f.Kind);
+            Assert.Equal(kind, f.Kind);
             Assert.Equal("litter", f.Template.ToString());
             Assert.Equal(12.5f, f.HeadingDeg, 3);
             Assert.Equal(3.9f, f.Pad, 3);

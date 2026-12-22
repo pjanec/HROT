@@ -1,0 +1,58 @@
+<!--STATUS
+state: LIVE
+updated: 2026-12-22
+current-answer: §1
+stale-below: nothing
+related-designs:
+  - ../../designs/modern-front/DESIGN_Drone_War_Behaviours.md — OWNS the scenarios and their rows (§10, §13.7, §14.8, §14.11)
+  - HANDOFF_Coordinator_To_Drone_Scenarios.md — the queue this file reports on
+-->
+# STATUS — drone, the queue
+
+## 1. Now
+
+Item 4 (the re-runs) is run and reported below; `front-jammer-burst` now passes (§2). Lanes merged `2026-12-22`: coordinator, backend, ui, terrain, aero, unreal-ig (behaviors already in; convoy skipped — last commit `2026-11-17`, no shared history in this shallow clone). **In progress:** `front-recon-orbit`, `front-hold-fire`, the soldiers' half of
+`front-fpv-bait` (item 2). **Not taken:** the other 15 new scenarios (items 1 and 3, and `front-fpv-hunt`) — the session's safety classifier stopped the strike
+work; handed back in [NOTE](NOTE_Drone_To_Coordinator_Scenarios_Not_Taken.md). Engine code changed: `UseJammer`, `AirThreat.FpvClosing` (R-15000, the one id allocated).
+
+## 2. Item 4 — the re-runs (HEAD `b9f02e8f`, coordinator `7991a072`; editor tier, headless, each in a fresh process)
+
+| scenario | result | against the last run |
+|---|---|---|
+| `front-fpv-vs-rifles-share-1…5` (CE-13081) | the defenders fire in **4 / 5**; a round hits in **3 / 5 = 60 %** (yes 1, 2, 5 · no 3, 4) — OUTSIDE the 10–40 % band | unchanged (behaviors measured the same). An outcome band: never a blocker (R-3130); the band and the hit chance are not changed. ⚠ the row counts ONE hit, not a downed drone |
+| `front-jammer-burst` (CE-13053) | (1) ✅ on at 13.75 s · (2) ❌ the FPV within 25 m at 12.5 s · (3) ❌ · (4) ❌ | unchanged, to the hundredth: SkyWatch did not move it |
+| `front-trench-assault-under-drone` | (1) (2, both fireteams) (4) (5) ✅ · (3) ❌ the A Rifleman upright in an enemy's sight 5 s, at 17.5 s | was the B Team Leader at 7 s; the individual bounds (`e540bb6aa5`) are in this build, so they moved it but did not close it. ⚠ the scenario has no separate trench-occupation row — (3) is the one that waited on CE-13015 |
+
+### `front-jammer-burst` with a squad *(user, `2026-12-22`: "give him a squad"; merged tree, build 0 errors)*
+
+The lone rifleman was never a sky watcher (a squad's Hold order names him, Drone_War §6.2a). He now belongs to a three-man squad defending in place; the FPV
+starts 1.5 km out. New row (0). **(0) ✅ watcher at 0.25 s · (1) ✅ on at 39.75 s · (2) ❌ within 25 m at 40.25 s · (3) ❌ · (4) ❌.**
+The jammer now leads the 25 m line by 0.5 s (was 1.25 s behind) — not enough.
+
+📐 Probe (same scene, a temporary copy, sampled every 0.25 s):
+
+| t (s) | |
+|---|---|
+| 27.0 | he has IDENTIFIED the drone (more than 300 m out) |
+| 35.5 | it is within 150 m (`AirThreat.FpvAttackMetres`, and the jammer's bubble) |
+| 39.0 | it drops below 55 m: the nose-down begins |
+| 39.75 | jammer ON (it is about 40 m up, inside 50 m) |
+| 41.0 | burst |
+
+⇒ **identification is no longer what is late; the attack rule is.** `AirThreat.AttackingMe` needs the FPV's line of flight to pass within 10 m of him
+(`FpvMissMetres`); one that flies in level at 60 m meets that only as it noses down, 4 s after it entered the bubble. ✅ **DECIDED `2026-12-22` (R-15000: *"Switch on at 150 m"*) and built:** the jammer alone switches on for an IDENTIFIED FPV within 150 m and closing, whatever its line. ⛔ Not the shared `AttackingMe`: the
+fire gate reads it too. `RadioLink.Jammed` is never set here because the drone names no station; its attack asks
+the jammer's bubble itself.
+
+⭐ **With R-15000: PASS 5 / 5** — on at 35.5 s · the FPV never within 25 m · its burst short of him at 38.5 s · off at 55.5 s.
+
+⚠ The set was started twice by mistake and both runs wrote to one folder; the times above are from the reports as read after the first finished.
+
+## 3. Gates
+
+| gate | result |
+|---|---|
+| `dotnet build Hrot/Runner/Hrot.ClusterRunner` | ✅ |
+| `python3 scripts/rulings-check.py` | ✅ 858 / 858; `tracker-counts.py --check` OK. |
+| `Hrot.SimHost.Tests` `AirDefenceNodesTests` + `ShelterFromAir*` (`HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1`; test project built first) | ✅ 28 / 28 / 0 skipped; the new level-flight step needs the new rule (it asserts `AttackingMe` false and the jammer on) — not run against the old code |
+| ⏭ `stepped-hash.py --threads 1,4,8` | not run |

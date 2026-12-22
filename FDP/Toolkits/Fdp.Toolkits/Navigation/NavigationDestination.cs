@@ -23,6 +23,7 @@ namespace Fdp.Toolkit.Navigation
                 && view.HasComponent<SimTransform>(mover)
                 && Fdp.Toolkit.Terrain.DoorApproach.TryPoint(repo, intent.RouteEntityId, view.GetComponentRO<SimTransform>(mover).Position, out var side))
                 return side;
+            if (TryFrame(view, in intent, out var frame)) return frame.Position.AsVector3 + Vector3.Transform(intent.FinalDestination, Normal(frame.Rotation));   // ⭐ CE-16000 — where that place is NOW
             var d = intent.FinalDestination;
             if (!intent.OnSurface) return d;
             var world = WorldQuery.Of(view);
@@ -30,5 +31,26 @@ namespace Fdp.Toolkit.Navigation
             float level = view.HasComponent<SimTransform>(mover) ? view.GetComponentRO<SimTransform>(mover).Position.Z : d.Z;
             return new Vector3(d.X, d.Y, world.SurfaceZ(d.X, d.Y, level));
         }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-16000</c> (📄 docs/designs/naval/DESIGN_Fighting_Aboard.md §11e B) — is <paramref name="intent"/>'s goal a place IN A VEHICLE's frame: <see cref="NavigationIntent.RouteEntityId"/> names an
+        /// entity carrying a layout (<see cref="Fdp.Toolkit.Terrain.FramedBuilding"/>) ⇒ its pose now, and <see cref="NavigationIntent.FinalDestination"/> is LOCAL to it. 0 B.
+        /// </summary>
+        public static bool TryFrame(ISimulationView view, in NavigationIntent intent, out SimTransform frame)
+        {
+            frame = default;
+            if (intent.Mode != NavigationMode.PathToPoint || intent.RouteEntityId == 0 || view is not EntityRepository repo
+                || !repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.FramedBuilding>()) return false;
+            var vehicle = new Fdp.Toolkit.Replication.EntityRef(intent.RouteEntityId).Resolve(repo);
+            if (vehicle.IsNull || !repo.HasComponent<Fdp.Toolkit.Terrain.FramedBuilding>(vehicle) || !repo.HasComponent<SimTransform>(vehicle)) return false;
+            frame = repo.GetComponentRO<SimTransform>(vehicle);
+            return true;
+        }
+
+        /// <summary><paramref name="world"/> in the frame of <paramref name="frame"/>.</summary>
+        internal static Vector3 ToLocal(in SimTransform frame, Vector3 world)
+            => Vector3.Transform(world - frame.Position.AsVector3, Quaternion.Conjugate(Normal(frame.Rotation)));
+
+        private static Quaternion Normal(Quaternion q) => q.LengthSquared() < 1e-12f ? Quaternion.Identity : Quaternion.Normalize(q);
     }
 }

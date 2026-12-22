@@ -1,0 +1,280 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "coast",
+    "description": "What: On coast's sea a Swift boat runs north at 8 m/s with three riders standing on its foredeck. At 14 s it turns 90 degrees to the east and the three are ordered to the aft deck: they walk along the side decks past the pilot house while the deck turns under them. Judge: (F1) all three stand on the aft deck within 26 s; (F2) the boat really turned meanwhile; (F3) they are aboard at the end. (R) nobody is ever in the water; (R2) nobody passes a wall of the pilot house. Fail: a man left standing on the foredeck, walking off the side, or through the pilot house. CE-13147 (the swift-deck template) and the path on a moving deck (CE-3768)."
+  },
+  "entities": {
+    "fb131461-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          600,
+          250,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 124
+      },
+      "EntityInfo": {
+        "Name": "Blue Swift",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 700,
+        "Max": 700
+      },
+      "SeatPresetsFilled": {
+        "Filled": 1
+      },
+      "PassengerBuffer": {
+        "Count": 5,
+        "Passengers": [
+          "fb131461-0000-4000-8000-000000000002",
+          "fb131461-0000-4000-8000-000000000003",
+          "fb131461-0000-4000-8000-000000000004",
+          "fb131461-0000-4000-8000-000000000005",
+          "fb131461-0000-4000-8000-000000000006"
+        ],
+        "Seats": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      }
+    },
+    "fb131461-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          600.0,
+          254.6,
+          1.5
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Swift Coxswain",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "fb131461-0000-4000-8000-000000000001",
+        "Seat": 0
+      }
+    },
+    "fb131461-0000-4000-8000-000000000003": {
+      "SimTransform": {
+        "Position": [
+          600.0,
+          252.7,
+          3.8
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Swift Tub Gunner",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "fb131461-0000-4000-8000-000000000001",
+        "Seat": 1
+      }
+    },
+    "fb131461-0000-4000-8000-000000000004": {
+      "SimTransform": {
+        "Position": [
+          600.0,
+          245.6,
+          1.9
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Swift Aft Gunner",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "fb131461-0000-4000-8000-000000000001",
+        "Seat": 2
+      }
+    },
+    "fb131461-0000-4000-8000-000000000005": {
+      "SimTransform": {
+        "Position": [
+          600.0,
+          253.3,
+          3.6
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 600
+      },
+      "EntityInfo": {
+        "Name": "Blue Swift Tub Gun",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "fb131461-0000-4000-8000-000000000001",
+        "Seat": 3
+      }
+    },
+    "fb131461-0000-4000-8000-000000000006": {
+      "SimTransform": {
+        "Position": [
+          600.0,
+          245.1,
+          1.8
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 600
+      },
+      "EntityInfo": {
+        "Name": "Blue Swift Aft Gun",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "fb131461-0000-4000-8000-000000000001",
+        "Seat": 4
+      }
+    },
+    "fb131461-0000-4000-8000-000000000007": {
+      "SimTransform": {
+        "Position": [
+          599.5,
+          256.0,
+          1.05
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Rider 1",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      }
+    },
+    "fb131461-0000-4000-8000-000000000008": {
+      "SimTransform": {
+        "Position": [
+          600.5,
+          256.0,
+          1.05
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Rider 2",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      }
+    },
+    "fb131461-0000-4000-8000-000000000009": {
+      "SimTransform": {
+        "Position": [
+          600.0,
+          255.9,
+          1.05
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Rider 3",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      }
+    }
+  }
+}

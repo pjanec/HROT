@@ -67,6 +67,24 @@ namespace Fdp.Toolkit.Combat
         public static AirThreatKind Kind(EntityRepository world, Entity contact, bool anonymous)
             => anonymous ? AirThreatKind.Unknown : Kind(world, contact);
 
+        /// <summary>⭐ <c>CE-13053</c> (R-15000) — is an FPV CLOSING on <paramref name="self"/> inside <see cref="FpvAttackMetres"/>, whatever its line of flight? What a
+        /// hand jammer answers: an FPV flies in level and its line meets him only once it noses down, a second before it strikes. ⛔ Never the fire gate's question
+        /// — that is <see cref="AttackingMe"/>.</summary>
+        public static bool FpvClosing(EntityRepository world, Entity self, Entity drone)
+        {
+            if (Kind(world, drone) != AirThreatKind.Fpv
+                || !Fdp.Toolkit.Replication.ReplicatedMotion.Of(world, self, out var me, out _)
+                || !Fdp.Toolkit.Replication.ReplicatedMotion.Of(world, drone, out var at, out var v)) return false;
+            return Closing(me - at, v);
+        }
+
+        /// <summary>Inside the attack distance and closing (<paramref name="rel"/>: from the drone to him; <paramref name="v"/>: the drone's velocity).</summary>
+        private static bool Closing(Vector3 rel, Vector3 v)
+        {
+            float dist = rel.Length();
+            return dist <= FpvAttackMetres && (dist < 1e-3f || Vector3.Dot(v, rel / dist) >= ClosingMps);
+        }
+
         /// <summary>Is <paramref name="drone"/> ATTACKING <paramref name="self"/> right now (see the type)? False for a recon drone, a contact of
         /// unknown kind and a manned aircraft.</summary>
         public static bool AttackingMe(EntityRepository world, Entity self, Entity drone)
@@ -82,10 +100,8 @@ namespace Fdp.Toolkit.Combat
                 return flat.Length() <= BomberOverMetres && new Vector2(v.X, v.Y).Length() < HoverMps;
             }
             float dist = rel.Length();
-            if (dist > FpvAttackMetres) return false;
+            if (!Closing(rel, v)) return false;
             if (dist < 1e-3f) return true;
-            float closing = Vector3.Dot(v, rel / dist);
-            if (closing < ClosingMps) return false;
             float speed = v.Length();
             float miss = speed > 1e-3f ? Vector3.Cross(rel, v / speed).Length() : dist;   // how close its line of flight passes him
             return miss <= FpvMissMetres;

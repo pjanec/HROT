@@ -1,0 +1,153 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - fighting aboard (docs/designs/naval/DESIGN_Fighting_Aboard.md §8/§10, CE-13146). R-3130: (R) realism rows strict, (F) feature rows, (O) outcome bands.",
+ "runFor": 45,
+ "golden": false,
+ "do": [
+  {
+   "name": "north at 8 m/s",
+   "at": 1,
+   "order": {
+    "who": "Blue Swift",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "target": [
+      600,
+      480,
+      0
+     ],
+     "speed": 8,
+     "arrivalRadius": 15
+    }
+   }
+  },
+  {
+   "name": "the turn to the east",
+   "at": 14,
+   "order": {
+    "who": "Blue Swift",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "target": [
+      900,
+      420,
+      0
+     ],
+     "speed": 8,
+     "arrivalRadius": 15
+    }
+   }
+  },
+  {
+   "name": "rider 1 to the aft deck",
+   "at": 14,
+   "order": {
+    "who": "Rider 1",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "on": "unit:Blue Swift",
+     "target": [
+      -4.6,
+      0.8,
+      1.0
+     ],
+     "speed": 1.4,
+     "arrivalRadius": 0.4
+    }
+   }
+  },
+  {
+   "name": "rider 2 to the aft deck",
+   "at": 14,
+   "order": {
+    "who": "Rider 2",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "on": "unit:Blue Swift",
+     "target": [
+      -4.6,
+      -0.8,
+      1.0
+     ],
+     "speed": 1.4,
+     "arrivalRadius": 0.4
+    }
+   }
+  },
+  {
+   "name": "rider 3 to the aft deck",
+   "at": 14,
+   "order": {
+    "who": "Rider 3",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "on": "unit:Blue Swift",
+     "target": [
+      -3.9999999999999996,
+      0.0,
+      1.0
+     ],
+     "speed": 1.4,
+     "arrivalRadius": 0.4
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) all three stand on the aft deck, walked while the boat turned",
+   "on": "near",
+   "in": "Blue Swift",
+   "who": "*Rider",
+   "quantifier": "all",
+   "point": [
+    -4.6,
+    0,
+    1.0
+   ],
+   "within": 1.6,
+   "dz": 0.5,
+   "before": 40
+  },
+  {
+   "name": "(F2) the boat turned 80 degrees or more while they walked",
+   "on": "heading",
+   "who": "Blue Swift",
+   "since": "the turn to the east",
+   "op": ">=",
+   "value": 80,
+   "before": 40
+  },
+  {
+   "name": "(F3) all three are aboard, standing, at the end",
+   "on": "aboard",
+   "who": "*Rider",
+   "of": "Blue Swift",
+   "how": "standing",
+   "quantifier": "all",
+   "atEnd": true
+  },
+  {
+   "name": "(R) nobody of *Rider is ever in the water",
+   "never": {
+    "on": "field",
+    "who": "*Rider",
+    "path": "StanceStatus.Swimming",
+    "op": "==",
+    "value": 1
+   }
+  },
+  {
+   "name": "(R2) nobody walks through the pilot house (its walls are crossed by no one)",
+   "never": {
+    "on": "throughwall",
+    "who": "*Rider",
+    "of": "Blue Swift"
+   }
+  }
+ ]
+}

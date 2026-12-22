@@ -1,0 +1,81 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - fighting aboard (docs/designs/naval/DESIGN_Fighting_Aboard.md §8/§10, CE-13146). R-3130: (R) realism rows strict, (F) feature rows, (O) outcome bands.",
+ "runFor": 90,
+ "golden": false,
+ "do": [
+  {
+   "name": "the bus east",
+   "at": 2,
+   "order": {
+    "who": "Blue Bus",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "target": [
+      850,
+      110,
+      0
+     ],
+     "speed": 12,
+     "arrivalRadius": 8
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) the bus arrives",
+   "on": "near",
+   "who": "Blue Bus",
+   "point": [
+    850,
+    110
+   ],
+   "within": 15,
+   "before": 85
+  },
+  {
+   "name": "(F2) eleven ride seated to the end",
+   "on": "aboard",
+   "who": "*Passenger",
+   "of": "Blue Bus",
+   "how": "seated",
+   "quantifier": "atLeast:11",
+   "atEnd": true
+  },
+  {
+   "name": "(F3) four ride standing to the end",
+   "on": "aboard",
+   "who": "*Passenger",
+   "of": "Blue Bus",
+   "how": "standing",
+   "quantifier": "atLeast:4",
+   "atEnd": true
+  },
+  {
+   "name": "(F4) the seated men sit apart, at their own seats: the first and the last seat are 6 m or more apart",
+   "on": "far",
+   "who": "Passenger 1",
+   "from": "Passenger 11",
+   "m": 6,
+   "before": 5
+  },
+  {
+   "name": "(R1) nobody passes a wall of the bus",
+   "never": {
+    "on": "throughwall",
+    "who": "*Passenger",
+    "of": "Blue Bus"
+   }
+  },
+  {
+   "name": "(R2) nobody is ever farther than 7 m from the bus' centre",
+   "never": {
+    "on": "far",
+    "who": "*Passenger",
+    "from": "Blue Bus",
+    "m": 7
+   }
+  }
+ ]
+}
