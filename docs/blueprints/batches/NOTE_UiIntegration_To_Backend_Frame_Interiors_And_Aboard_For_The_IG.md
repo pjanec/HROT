@@ -53,3 +53,17 @@ ships, truck). so unreal must know what walls/floors/roofs are merged to avoid r
 (the layout still has no health and takes no damage, D-2). Please fold it into `DESIGN_Vehicles_With_Decks.md` H-13 (and §7.8 of the underground design)
 when you build rule 2. ⭐ The `Merged` mark must be TRUE for the vehicles the IG already draws whole: the success condition becomes ④ every piece of
 the LCM's layout that its model draws is `Merged`, and a bus's sides / floor / roof are `Merged` while its seats' deck is not (if it has one).
+
+## ⭐ Correction `2026-12-22` — rule 2 is a FUNCTION over the TYPE's template; nobody in HROT "sends" anything
+
+🔒 User: *"wait what do you mean the backend has to send? why would it send the layout, to who, isn't the layout based on some template mentioned in TKB?"*
+— right: the wording above ("send the layout of every framed vehicle") was wrong. What we ask for is **code, not a transmission**:
+
+| | |
+|---|---|
+| ⭐ the ask | a pure function **`(template | TKB type) → IReadOnlyList<BuildingRecord>`** in the vehicle's own frame, every piece with `Merged` (= `drawnByEntity`) — the same `BuildingRecords` walker over `FramePieces`. Computed ONCE per template (frames are rigid; H-1: the layout comes from the TYPE, D-4) |
+| who calls it | the **gateway** (a HROT node): it publishes the result on DPS **once per vehicle TYPE** (keyed by the TKB type id) — every bus on the map shares it; Unreal attaches it under each vehicle of that type |
+| per vehicle | only what differs per entity: its door states (already door entities, `frame/<id>/<index>`) and who stands aboard (rule 1, `Aboard`) |
+| why not let the IG expand the template itself | the expansion (wall splits, openings, stairs, the `drawnByEntity` marks) is HROT's rule — a second copy in the IG would drift (gateway R-157) |
+
+The success conditions stand, except ③ becomes: the function's result for a template is the same on every call and every node (no per-entity input).
