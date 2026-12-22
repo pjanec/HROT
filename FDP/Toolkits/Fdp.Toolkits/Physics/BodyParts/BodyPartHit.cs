@@ -96,6 +96,42 @@ namespace Fdp.Toolkit.Physics.BodyParts
             return any;
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-3751</c> slice 2 (Vehicles_With_Decks §3d ①) — EVERY box of <paramref name="boxes"/> the segment <paramref name="a"/>→<paramref name="b"/> enters (a body at
+        /// <paramref name="position"/> turned by <paramref name="rotation"/>, unscaled), nearest first, into <paramref name="into"/>; the face is the armour arc the round arrives from
+        /// (as <see cref="Segment"/> with <c>arcFaces</c>). Returns how many. Allocation-free (insertion into the caller's span).
+        /// </summary>
+        public static int Entries(ReadOnlySpan<BodyBox> boxes, Vector3 position, Quaternion rotation, Vector3 a, Vector3 b, Span<BodyPartHitResult> into)
+        {
+            if (!IsFinite(position) || !IsFinite(a) || !IsFinite(b)) return 0;
+            rotation = Usable(rotation);
+            var toBody = Quaternion.Inverse(rotation);
+            var la = Vector3.Transform(a - position, toBody);
+            var lb = Vector3.Transform(b - position, toBody);
+            int n = 0;
+            byte boxOrdinal = 0;
+            foreach (ref readonly var box in boxes)
+            {
+                boxOrdinal++;
+                if (!IsFinite(box.Centre) || !IsFinite(box.Half) || !float.IsFinite(box.FaceYaw)) continue;
+                var boxRotation = Usable(box.Rotation);
+                var toBox = Quaternion.Inverse(boxRotation);
+                var pa = Vector3.Transform(la - box.Centre, toBox);
+                var pb = Vector3.Transform(lb - box.Centre, toBox);
+                if (!Slab(pa, pb, box.Half, out float t, out int axis, out float sign) || n == into.Length) continue;
+                var normalLocal = axis switch { 0 => new Vector3(sign, 0, 0), 1 => new Vector3(0, sign, 0), _ => new Vector3(0, 0, sign) };
+                var face = FaceOf(Vector3.Transform(normalLocal, boxRotation));
+                if (face != Facing.Top) face = ArcFaceOf(lb - la);
+                var at = pa + (pb - pa) * t;
+                var unit = new Vector3(Div(at.X, box.Half.X), Div(at.Y, box.Half.Y), Div(at.Z, box.Half.Z)) * 0.5f;
+                var hit = new BodyPartHitResult(t, box.Part, face, unit, boxOrdinal);
+                int k = n++;
+                while (k > 0 && into[k - 1].T > t) { into[k] = into[k - 1]; k--; }
+                into[k] = hit;
+            }
+            return n;
+        }
+
         /// <summary>The armour face a body-frame outward normal belongs to: TOP when it points up ≥ 45°, else by its bearing from the
         /// body's forward (&lt; 60° front, &gt; 120° rear, else side — <see cref="ArmorModel"/>'s arcs). A downward face (⭐ CE-4624) is the BOTTOM.</summary>
         public static Facing FaceOf(Vector3 normalBody)

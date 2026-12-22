@@ -60,6 +60,11 @@ namespace Fdp.Toolkit.Motion
         /// <summary>The hull's length and beam when the type states no body.</summary>
         public const float DefaultLengthM = 8f, DefaultBeamM = 3f;
 
+        /// <summary>⭐ CE-13107 (§9g NB-7) — a beach order's last leg is run at this speed (m/s) until the bow meets the bed; a beached hull backs off at it.</summary>
+        public const float BeachSpeedMps = 1.5f;
+        /// <summary>⭐ CE-13107 — a point ashore at most this far (m) from the boat's layer is a BEACH order (the run-in leaves the layer for it); farther, unreachable.</summary>
+        public const float BeachReachM = 150f;   // a run-in from the layer's edge up a gentle beach (1 : 40: the small craft's layer ends ~65 m out)
+
         private static readonly HullParamsDto Defaults = new();
 
         public LocomotionClass Class => LocomotionClass.Surface;
@@ -67,6 +72,12 @@ namespace Fdp.Toolkit.Motion
         public void Autonomous(ref MotionFrame f, in NavigationIntent intent, float dt)
         {
             Read(f, out var p, out float length, out float beam);
+            // ⭐⭐ CE-13129 / CE-13130 (§9g) — the order's PATH (planned once per order on this node by NavalMotionSystem): followed corner to corner
+            if (intent.Mode is not (NavigationMode.None or NavigationMode.Manual) && PathOf(f, intent.IntentId) is { } path)
+            {
+                Follow(ref f, in intent, path, in p, length, beam, dt);
+                return;
+            }
             float yaw = RotorcraftModel.YawOf(f.Transform.Rotation);
             float speed = Speed(f, yaw);
             bool ordered = intent.Mode is not (NavigationMode.None or NavigationMode.Manual);
@@ -105,6 +116,125 @@ namespace Fdp.Toolkit.Motion
             yaw += rudder * rate * dt;
             speed = Ease(speed, Math.Clamp(d.Forward, -0.3f, 1f) * p.MaxSpeedMps, p.AccelMps2, dt);
             Move(ref f, yaw, speed, p, length, beam, dt);
+        }
+
+        /// <summary>The order's compiled path on this body (<see cref="AirPath"/>, the Muscle's per-order path), or null (no plan: no terrain or navmesh — straight on).</summary>
+        private static AirPath? PathOf(in MotionFrame f, uint intentId)
+        {
+            var w = f.World;
+            if (!w.TryGetTable(typeof(AirPath), out _) || !w.HasManagedComponent<AirPath>(f.Self)) return null;
+            var path = ((ISimulationView)w).GetManagedComponentRO<AirPath>(f.Self);
+            return path.IntentId == intentId ? path : null;
+        }
+
+        /// <summary>
+        /// ⭐⭐ CE-13130 (§9g NB-5) — follows the path: pure pursuit on a carrot <c>max(0.75 × length, 1 s × speed)</c> ahead of its place on the path; speed at
+        /// most <c>ω / |κ|</c> over the bends ahead (slower in a tight bend, never under the rudder's bite), braking to the end. ⭐ CE-13107 (NB-7) — a path
+        /// whose end lies ashore (a stop before its end marks where the beach leg begins) runs that leg at <see cref="BeachSpeedMps"/>; the bow meeting the bed
+        /// there is BEACHED (Arrived + Unloading, held), anywhere else AGROUND. A hull beached by an earlier order backs off astern until it floats
+        /// (<see cref="AirStage.Refloating"/>). An EMPTY path is an order no water reaches: FailedUnreachable, and it holds. Allocation-free.
+        /// </summary>
+        private static void Follow(ref MotionFrame f, in NavigationIntent intent, AirPath path, in HullParamsDto p, float length, float beam, float dt)
+        {
+            float yaw = RotorcraftModel.YawOf(f.Transform.Rotation);
+            float speed = Speed(f, yaw);
+            ref var fol = ref AirFollowers.Of(ref f);
+            if (path.Points.Length < 2)
+            {
+                Move(ref f, yaw, Ease(speed, 0f, p.AccelMps2, dt), p, length, beam, dt);
+                Report(ref f, in intent, NavigationResult.FailedUnreachable, NavigationPhase.Idle);
+                return;
+            }
+            if (fol.Stage == AirStage.Beached)
+            {
+                Move(ref f, yaw, 0f, p, length, beam, dt);
+                Report(ref f, in intent, NavigationResult.Arrived, NavigationPhase.Unloading);
+                return;
+            }
+            if (fol.Stage == AirStage.Refloating)
+            {
+                // astern, the heading kept (Move checks the STERN going astern), until it has backed 1.5 hull lengths with its bow afloat — room to turn
+                float astern = Ease(speed, -BeachSpeedMps, p.AccelMps2, dt);
+                bool clearAstern = Move(ref f, yaw, astern, p, length, beam, dt);
+                fol.HoldLeft += MathF.Abs(astern) * dt;   // a boat's follower: the metres backed so far
+                var at0 = f.Transform.Position;
+                float c0 = MathF.Cos(yaw), s0 = MathF.Sin(yaw);
+                bool bowFloats = f.Water == null || Floats(f.Water, at0.X + c0 * length * 0.5f, at0.Y + s0 * length * 0.5f, p.DraughtM + 0.3f);
+                if (bowFloats && fol.HoldLeft >= 1.5f * length) { fol.Stage = AirStage.Flying; fol.HoldLeft = 0f; }
+                Report(ref f, in intent, clearAstern ? NavigationResult.InProgress : NavigationResult.FailedBlocked, clearAstern ? NavigationPhase.Following : NavigationPhase.Aground);
+                return;
+            }
+            fol.Stage = AirStage.Flying;
+
+            // ① its place on the path: the nearest point ahead of the last one (never back), searched a little past where it could have got to
+            var at = f.Transform.Position;
+            var here = new Vector2(at.X, at.Y);
+            float reach = fol.Progress + MathF.Abs(speed) * dt + length + 20f;
+            float best = float.MaxValue, bestS = fol.Progress;
+            var pts = path.Points; var sArr = path.S;
+            int i0 = Lower(sArr, MathF.Max(0f, fol.Progress - 1f));
+            for (int i = Math.Max(1, i0); i < pts.Length && sArr[i - 1] <= reach; i++)
+            {
+                var a = new Vector2(pts[i - 1].X, pts[i - 1].Y); var b = new Vector2(pts[i].X, pts[i].Y);
+                var ab = b - a; float len2 = ab.LengthSquared();
+                float t = len2 > 1e-6f ? Math.Clamp(Vector2.Dot(here - a, ab) / len2, 0f, 1f) : 0f;
+                float d = Vector2.DistanceSquared(here, a + ab * t);
+                if (d < best) { best = d; bestS = sArr[i - 1] + t * (sArr[i] - sArr[i - 1]); }
+            }
+            fol.Progress = MathF.Max(fol.Progress, bestS);
+            float remaining = path.Length - fol.Progress;
+
+            // ② the beach leg: from the stop before the end (the last water point) on
+            float beachFrom = float.MaxValue;
+            for (int k = 0; k < path.Stops.Length; k++) if (!path.Stops[k].Last) beachFrom = path.Stops[k].S;
+            bool beach = beachFrom < float.MaxValue;
+            bool onBeachLeg = beach && fol.Progress >= beachFrom - length;
+
+            float arrive = intent.ArrivalRadius > 0f ? intent.ArrivalRadius : DefaultArrivalRadiusM;
+            var end = pts[pts.Length - 1];
+            if (!beach && (remaining <= arrive || Vector2.Distance(here, new Vector2(end.X, end.Y)) <= arrive))
+            {
+                Move(ref f, yaw, Ease(speed, 0f, p.AccelMps2, dt), p, length, beam, dt);
+                fol.Stage = AirStage.Done;
+                Report(ref f, in intent, NavigationResult.Arrived, NavigationPhase.Completed);
+                return;
+            }
+
+            // ③ steer at the carrot; the speed the bends ahead allow
+            // the carrot: one second ahead, at least 4 m, never longer than three-quarters of the hull — short in a bend, so it does not cut inside the arc
+            float look = MathF.Max(4f, MathF.Min(0.75f * length, MathF.Abs(speed) * 1f));
+            var carrot = AirRoute.Sample(path, fol.Progress + look).Point;
+            float course = MathF.Atan2(carrot.Y - at.Y, carrot.X - at.X);
+            float off = MathF.Abs(MathF.IEEERemainder(course - yaw, 2f * MathF.PI));
+            yaw = Turn(yaw, course, p.TurnRateDeg, speed, dt);
+            float top = intent.TargetSpeed > 0f ? MathF.Min(intent.TargetSpeed, p.MaxSpeedMps) : p.MaxSpeedMps;
+            float accel = MathF.Max(0.1f, p.AccelMps2);
+            float brakeDist = speed * speed / (2f * accel) + length;
+            float kappa = AirRoute.MaxCurvature(path, fol.Progress, fol.Progress + brakeDist);
+            float omega = MathF.Max(1f, p.TurnRateDeg) * MathF.PI / 180f;
+            float bend = kappa > 1e-4f ? MathF.Max(FullRudderMps, omega / kappa) : top;   // down to the rudder's bite: the tightest circle it turns
+            float want = onBeachLeg ? BeachSpeedMps
+                : MathF.Min(MathF.Min(top, bend), MathF.Sqrt(2f * accel * MathF.Max(0f, remaining - arrive * 0.5f)));
+            if (beach && !onBeachLeg) want = MathF.Min(want, MathF.Sqrt(BeachSpeedMps * BeachSpeedMps + 2f * accel * MathF.Max(0f, beachFrom - length - fol.Progress)));
+            if (off > MathF.PI / 3f) want = MathF.Min(want, FullRudderMps * 1.5f);   // far off its course (a turn after backing off): a hard turn is a slow one
+            speed = Ease(speed, want, p.AccelMps2, dt);
+            bool clear = Move(ref f, yaw, speed, p, length, beam, dt);
+            if (clear) { Report(ref f, in intent, NavigationResult.InProgress, NavigationPhase.Following); return; }
+            if (onBeachLeg)
+            {
+                fol.Stage = AirStage.Beached;   // ⭐ CE-13107 — the contact made on purpose (NV-9)
+                Report(ref f, in intent, NavigationResult.Arrived, NavigationPhase.Unloading);
+                return;
+            }
+            Report(ref f, in intent, NavigationResult.FailedBlocked, NavigationPhase.Aground);
+        }
+
+        /// <summary>The first index whose arc length is at least <paramref name="s"/> (a binary search; allocation-free).</summary>
+        private static int Lower(System.Collections.Immutable.ImmutableArray<float> s, float v)
+        {
+            int lo = 0, hi = s.Length;
+            while (lo < hi) { int mid = (lo + hi) >> 1; if (s[mid] < v) lo = mid + 1; else hi = mid; }
+            return lo;
         }
 
         /// <summary>One step along the heading at <paramref name="speed"/>, the hull put on the water; false (and held, stopped) when the bow would meet
@@ -201,7 +331,7 @@ namespace Fdp.Toolkit.Motion
             return yaw + Math.Clamp(d, -rate * dt, rate * dt);
         }
 
-        private static void Read(in MotionFrame f, out HullParamsDto p, out float length, out float beam)
+        internal static void Read(in MotionFrame f, out HullParamsDto p, out float length, out float beam)
         {
             p = Defaults; length = DefaultLengthM; beam = DefaultBeamM;
             if (!Fdp.Toolkit.Combat.CombatTkb.TryGetTemplate(f.World, f.Self, out var t)) return;
@@ -231,6 +361,17 @@ namespace Fdp.Toolkit.Motion
     [Fdp.Core.NotState("a system/module, classified on its own")]
     public sealed class NavalMotionSystem : IEcsModuleSystem
     {
+        // ⭐ CE-13129 — the planner's scratch (one per system: the naval phase is serial); allocations happen per ORDER, never per frame
+        [Fdp.Core.WorldDerived("navmesh path scratch; refilled per order")]
+        private readonly NavWaypoint[] _buf = new NavWaypoint[256];
+        [Fdp.Core.WorldDerived("planner scratch points")]
+        private readonly List<Vector3> _points = new();
+        [Fdp.Core.WorldDerived("planner scratch waypoints")]
+        private readonly List<NavRouteWaypoint> _waypoints = new();
+
+        private void EnsurePlan(EntityRepository repo, Entity e, in NavigationIntent intent, TerrainWorld world, INavmeshProvider navmesh)
+            => NavalPlanner.Ensure(repo, e, in intent, world, navmesh, _buf, _points, _waypoints);
+
         public void Execute(ISimulationView view, float deltaTime)
         {
             if (view is not EntityRepository repo || !repo.IsComponentTypeRegistered<Locomotion>()) return;
@@ -240,6 +381,7 @@ namespace Fdp.Toolkit.Motion
             var sea = SeaState.Of(Fdp.Toolkit.Weather.WeatherField.GlobalOf(repo, out _));
             double t = repo.HasSingleton<GlobalTime>() ? repo.GetSingleton<GlobalTime>().TotalTime : 0d;
             var terrain = Fdp.Toolkit.World.WorldQuery.Of(repo);
+            var navmesh = repo.HasSingletonManaged<INavmeshProvider>() ? repo.GetSingletonManaged<INavmeshProvider>() : null;
             var query = repo.Query().With<Locomotion>().With<SimTransform>().WithOwned<SimTransform>().With<SimVelocity>().Build();
             foreach (var e in query)
             {
@@ -248,6 +390,8 @@ namespace Fdp.Toolkit.Motion
                 var model = MotionModelTable.Model(cls);
                 if (model == null) continue;
                 var intent = intents && repo.HasComponent<NavigationIntent>(e) ? repo.GetComponentRO<NavigationIntent>(e) : default;
+                if (navmesh != null && world != null && intent.Mode is not (NavigationMode.None or NavigationMode.Manual))
+                    EnsurePlan(repo, e, in intent, world, navmesh);   // ⭐ CE-13129
                 var frame = new MotionFrame(repo, e, ref repo.GetComponentRW<SimTransform>(e), ref repo.GetComponentRW<SimVelocity>(e))
                     { Terrain = terrain, Water = world, Sea = sea, Time = t };
                 if (intent.Mode == NavigationMode.Manual && drives && repo.HasComponent<ManualDrive>(e))
@@ -255,6 +399,113 @@ namespace Fdp.Toolkit.Motion
                 else
                     model.Autonomous(ref frame, in intent, deltaTime);
             }
+        }
+    }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-13129</c> (SR-5; 📄 docs/designs/naval/DESIGN_Water_And_Boats.md §9g NB-1 / NB-2 / NB-7) — a boat's move is PLANNED on its draught class's
+    /// layer (<see cref="NavalClasses.LayerFor"/>) with the navmesh's own path query (legs chained past its corridor cap), once per order, on the node that moves
+    /// it — and kept as the Muscle's per-order path (<see cref="AirPath"/>, rounded for the hull's turn by <see cref="AirRoute.Compile"/>, the corners shifted
+    /// out where the water has room) with its follower (<see cref="AirFollower"/>). A point ashore within <see cref="NavalMotionModel.BeachReachM"/> of the
+    /// layer is a BEACH order: the path to the nearest water, then a straight leg to the point (the stop before the end marks it). No water reaches the point ⇒
+    /// an EMPTY path (the model reports FailedUnreachable). A RE-SENT move to the same point keeps the path and the follower's place. Allocates per ORDER only.
+    /// </summary>
+    internal static class NavalPlanner
+    {
+        /// <summary>A long route comes back from the navmesh in legs (its corridor is capped): at most this many are chained.</summary>
+        public const int MaxLegs = 8;
+
+        public static void Ensure(EntityRepository repo, Entity e, in NavigationIntent intent, TerrainWorld world, INavmeshProvider navmesh,
+                                  NavWaypoint[] buf, List<Vector3> scratch, List<NavRouteWaypoint> wps)
+        {
+            bool table = repo.TryGetTable(typeof(AirPath), out _);
+            var goal = (Vector3)intent.FinalDestination;
+            AirPath? have = table && repo.HasManagedComponent<AirPath>(e) ? ((ISimulationView)repo).GetManagedComponentRO<AirPath>(e) : null;
+            if (have != null && have.IntentId == intent.IntentId) return;
+            bool registered = repo.IsComponentTypeRegistered<AirFollower>();
+            var was = registered && repo.HasComponent<AirFollower>(e) ? repo.GetComponentRO<AirFollower>(e) : default;
+            // a re-sent move to the same point (a brain re-issuing its order): the path and the follower's place are kept
+            if (have != null && have.Points.Length >= 2 && Vector2.Distance(new Vector2(have.Goal.X, have.Goal.Y), new Vector2(goal.X, goal.Y)) < 1f
+                && was.Stage is AirStage.Flying or AirStage.Start)
+            {
+                repo.SetManagedComponent(e, have with { IntentId = intent.IntentId });
+                return;
+            }
+            var self = repo.GetComponentRO<SimTransform>(e);
+            var at = self.Position.AsVector3;
+            var frame = new MotionFrame(repo, e, ref repo.GetComponentRW<SimTransform>(e), ref repo.GetComponentRW<SimVelocity>(e)) { Water = world };
+            NavalMotionModel.Read(frame, out var p, out float length, out _);
+            uint layer = (uint)NavalClasses.LayerFor(p.DraughtM);
+            var path = Plan(world, navmesh, buf, scratch, wps, at, goal, layer, length, p.TurnRateDeg) ?? new AirPath();
+            if (!table) repo.RegisterManagedComponent<AirPath>();
+            repo.SetManagedComponent(e, path with { IntentId = intent.IntentId, Goal = goal });
+            if (!registered) repo.RegisterComponent<AirFollower>();
+            // a hull beached by the last order backs off first (CE-13107)
+            repo.SetComponent(e, was.Stage == AirStage.Beached ? AirFollower.Start with { Stage = AirStage.Refloating } : AirFollower.Start);
+        }
+
+        /// <summary>
+        /// The nearest point of <paramref name="layer"/> to <paramref name="p"/> within <paramref name="reach"/> (m): the search WIDENS in steps (3, 6, 12 … m) and
+        /// takes the first hit. ⛔ One wide search is unreliable: 📐 a 150 m box over the coast's tiled sea returned a point in the river ~190 m away (the
+        /// nearest-polygon query weighs a bounded list of the polygons in the box), so a landing craft ordered up a beach went up the river.
+        /// </summary>
+        internal static bool Nearest(INavmeshProvider navmesh, Vector3 p, float reach, uint layer, out Vector3 at)
+        {
+            for (float r = 3f; ; r = MathF.Min(reach, r * 2f))
+            {
+                if (navmesh.ProjectNear(p, r, out at, layer) && Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(p.X, p.Y)) <= r * 1.5f) return true;
+                if (r >= reach) return false;
+            }
+        }
+
+        /// <summary>The path from <paramref name="at"/> to <paramref name="goal"/> on <paramref name="layer"/>, or null when no water reaches it.</summary>
+        internal static AirPath? Plan(TerrainWorld world, INavmeshProvider navmesh, NavWaypoint[] buf, List<Vector3> pts, List<NavRouteWaypoint> wps,
+                                      Vector3 at, Vector3 goal, uint layer, float length, float turnRateDeg)
+        {
+            var water = TerrainWater.Of(world);
+            Vector3 OnWater(Vector3 v, float fallbackZ)
+            {
+                float lv = water.LevelAt(world, new Vector2(v.X, v.Y));
+                return new Vector3(v.X, v.Y, float.IsNaN(lv) ? fallbackZ : lv);
+            }
+            var from = OnWater(at, at.Z);
+            var to = OnWater(goal, from.Z);
+            // the start: on the layer, or (a beached hull, a hull in the shallows) the nearest water of its class
+            if (!Nearest(navmesh, from, NavalMotionModel.BeachReachM, layer, out var start)) return null;
+            // the end: on the layer — or ashore / in the shallows near it (a BEACH order) — or nowhere (unreachable)
+            if (!Nearest(navmesh, to, NavalMotionModel.BeachReachM, layer, out var end)) return null;
+            bool beach = Vector2.Distance(new Vector2(end.X, end.Y), new Vector2(to.X, to.Y)) > 3f;
+            pts.Clear();
+            pts.Add(at);
+            var cur = start;
+            for (int leg = 0; leg < MaxLegs; leg++)
+            {
+                // ⭐ the navmesh's own query, which returns a PARTIAL corridor when the route is longer than its cap — ⛔ not RoutePlanner: it asks PathCost
+                //   first, and a corridor past the cap costs MaxValue ⇒ "unreachable" for any mover but a vehicle (📐 Štěchovice: the river → the reservoir was
+                //   refused outright); its roads, doors and vehicle fallbacks do not apply to water
+                int n = navmesh.PlanPath(cur, end, buf, layer);
+                if (n < 2) return null;
+                for (int k = 0; k < n; k++)
+                    if (Vector2.Distance(new Vector2(buf[k].Position.X, buf[k].Position.Y), new Vector2(pts[^1].X, pts[^1].Y)) > 0.5f) pts.Add(buf[k].Position);
+                var last = buf[n - 1].Position;
+                if (Vector2.Distance(new Vector2(last.X, last.Y), new Vector2(end.X, end.Y)) < 2f) break;
+                if (Vector2.Distance(new Vector2(last.X, last.Y), new Vector2(cur.X, cur.Y)) < 5f) return null;   // no way on: a partial path that ends short
+                if (leg == MaxLegs - 1) return null;
+                cur = last;
+            }
+            if (Vector2.Distance(new Vector2(pts[^1].X, pts[^1].Y), new Vector2(end.X, end.Y)) >= 2f) return null;
+            if (beach) pts.Add(to);
+            wps.Clear();
+            for (int k = 1; k < pts.Count; k++)
+            {
+                bool beachStart = beach && k == pts.Count - 2;   // the last water point: the beach leg begins here (a stop that is not the end)
+                wps.Add(new NavRouteWaypoint(pts[k], 0f, beachStart ? RouteWaypointKind.Ground : RouteWaypointKind.Pass, 0f, RouteHold.None, 0f, 0));
+            }
+            // the corners rounded to the hull's TIGHTEST circle (the rudder bites fully from FullRudderMps: R = v / ω there), with a fifth to spare — ⛔ not
+            //   1.5 hull lengths: 📐 the Swift's 23 m fillet cut 9.5 m inside a river's 90° turn into a channel and its centre went aground in the corner
+            float omega = MathF.Max(1f, turnRateDeg) * MathF.PI / 180f;
+            float radius = Math.Clamp(1.2f * NavalMotionModel.FullRudderMps / omega, 4f, 40f);
+            return AirRoute.Compile(at, wps, loop: false, turnRadius: radius, hoverAgl: 0f, ground: null, navmesh: navmesh, layerMask: layer);
         }
     }
 

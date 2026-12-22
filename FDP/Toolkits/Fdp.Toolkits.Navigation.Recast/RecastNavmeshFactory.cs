@@ -75,7 +75,11 @@ public sealed class RecastNavmeshFactory : IIncrementalNavmeshFactory
     /// from the water's SURFACE where it is at least this deep (m; <see cref="WaterTileTriangles"/>) — one draught class (patrol boats, landing craft; a deeper hull
     /// checks <c>TerrainWater.DepthAt</c> itself). 0 ⇒ no Naval layer.
     /// </summary>
-    public float NavalDraughtM { get; init; } = 1.0f;
+    public float NavalDraughtM { get; init; } = Fdp.Toolkit.Navigation.NavalClasses.SmallCraftDraughtM;   // ⭐ CE-13128 — was 1.0 (one class)
+
+    /// <summary>⭐ <c>CE-13128</c> (SR-6, §9g NB-3) — the SHIPS' layer (<see cref="NavLayerMask.Ship"/>): baked from the water where it is at least this deep (m),
+    /// beside the small craft's. 0 ⇒ no Ship layer.</summary>
+    public float ShipDraughtM { get; init; } = Fdp.Toolkit.Navigation.NavalClasses.ShipDraughtM;
 
     /// <summary>The tile edge (m) — <see cref="RecastNavmeshBaker.DefaultTileMetres"/>.</summary>
     public float TileMetres { get; init; } = RecastNavmeshBaker.DefaultTileMetres;
@@ -214,22 +218,25 @@ public sealed class RecastNavmeshFactory : IIncrementalNavmeshFactory
             all.AddRange(woods); all.AddRange(craters); all.AddRange(mines); all.AddRange(doorways);
             volumes = all;
         }
-        var meshes = baker.Bake(source, Layers & ~NavLayerMask.Naval, volumes, FineAreas(world));
+        var meshes = baker.Bake(source, Layers & ~(NavLayerMask.Naval | NavLayerMask.Ship), volumes, FineAreas(world));
         LastStats = baker.LastStats;
         var tileKeys = baker.LastTileKeys; var keys = baker.LastKeys;
         // ⭐⭐ CE-13092 (NV-8) — the boats' layer, from the water's surface (never the ground, which cuts the water out)
-        if (NavalDraughtM > 0f && Fdp.Toolkit.Terrain.TerrainWater.Of(world).Any)
-        {
-            var naval = new RecastNavmeshBaker { TileMetres = TileMetres, Cache = TileCache, Seed = seed, Cancel = Cancel };
-            var wet = naval.Bake(new WaterTileTriangles(world, NavalDraughtM), NavLayerMask.Naval);
-            if (wet.TryGetValue(NavLayerMask.Naval, out var navalMesh)) meshes[NavLayerMask.Naval] = navalMesh;
-            var foldedTiles = new Dictionary<long, ulong>(tileKeys);
-            foreach (var (tile, k) in naval.LastTileKeys)
-                foldedTiles[tile] = foldedTiles.TryGetValue(tile, out var g) ? g ^ (k * 0x9E3779B97F4A7C15UL) : k;   // one key per tile, all layers folded
-            var allKeys = new Dictionary<(NavLayerMask, int, int), NavTileKey>(keys);
-            foreach (var (k, v) in naval.LastKeys) allKeys[k] = v;
-            tileKeys = foldedTiles; keys = allKeys;
-        }
+        // ⭐ CE-13128 (§9g NB-3) — one layer per DRAUGHT CLASS: the small craft's (Naval) and the ships' (Ship), each from the water at least its draught deep
+        if (Fdp.Toolkit.Terrain.TerrainWater.Of(world).Any)
+            foreach (var (layer, draught) in new[] { (NavLayerMask.Naval, NavalDraughtM), (NavLayerMask.Ship, ShipDraughtM) })
+            {
+                if (draught <= 0f) continue;
+                var naval = new RecastNavmeshBaker { TileMetres = TileMetres, Cache = TileCache, Seed = seed, Cancel = Cancel };
+                var wet = naval.Bake(new WaterTileTriangles(world, draught), layer);
+                if (wet.TryGetValue(layer, out var navalMesh)) meshes[layer] = navalMesh;
+                var foldedTiles = new Dictionary<long, ulong>(tileKeys);
+                foreach (var (tile, k) in naval.LastTileKeys)
+                    foldedTiles[tile] = foldedTiles.TryGetValue(tile, out var g) ? g ^ (k * 0x9E3779B97F4A7C15UL) : k;   // one key per tile, all layers folded
+                var allKeys = new Dictionary<(NavLayerMask, int, int), NavTileKey>(keys);
+                foreach (var (k, v) in naval.LastKeys) allKeys[k] = v;
+                tileKeys = foldedTiles; keys = allKeys;
+            }
         TileCache?.Seal();   // ⭐ CE-3428 (UTM §12.4) — a bake INTO a terrain folder (a prefill cache) leaves it packed; every other cache: no-op
         _lastTileKeys = tileKeys;   // ⭐ CE-4391 S-3 (P3-a)
         _previousKeys = keys; _previousFor = (world.BoundsMin, world.BoundsMax, Layers, TileMetres); long serial = ++BakeSerial;

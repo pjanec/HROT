@@ -25,6 +25,10 @@
     "design": "docs/designs/naval/DESIGN_Water_And_Boats.md \u00A73b"
   },
   "files": {
+    ".gitattributes": {
+      "sha256": "d2eec0f545bd003662acc2864b01c756e3b75632c20dda6369c98a8a444bf5b8",
+      "bytes": 90
+    },
     "buildings/buildings.geojson": {
       "sha256": "40c4f12562d56f517a54822c0d60ac6bffcd08b0c015b9c133f80d020c83172e",
       "bytes": 199,
@@ -36,7 +40,7 @@
       "features": 0
     },
     "heights/heights.f32": {
-      "sha256": "0de200eda4c9b2ca6cc617663378c037c2212374b5dfa823c7aa352eb9670500",
+      "sha256": "25dcd229281d99a9d06bb3c709afeba62e310c7ab91f68069b6a875c93b41a00",
       "bytes": 4008004,
       "rows": 1001,
       "cols": 1001
@@ -66,9 +70,9 @@
       "bytes": 687
     },
     "trees/trees.csv": {
-      "sha256": "9afb7aff697149bbffd8c4f6c4bd415f29e93573ed5eb3e1e50b8cbed98fcb0c",
-      "bytes": 3738,
-      "rows": 185
+      "sha256": "b8d3b8a911a455a83bb6ff3c85967fb4cb4e152e88260ea35b4e55b9d0a27abe",
+      "bytes": 3718,
+      "rows": 184
     },
     "walls/walls.geojson": {
       "sha256": "507ae38e11f5897a0c9fafe5e5d84f2ee8aa7825388cfcaf010adef3e0ceacaf",
@@ -76,9 +80,9 @@
       "features": 0
     },
     "water/water.geojson": {
-      "sha256": "20ba21486dd5c57b9f745a0b7318518d7909715483aa63cdf90cf2e05b8bd4d4",
-      "bytes": 13152,
-      "features": 4
+      "sha256": "9468a5aa336dc337cccbc130f475c6d300d1172c9bcfee3f74594ff4c20ce299",
+      "bytes": 17134,
+      "features": 7
     }
   }
 }

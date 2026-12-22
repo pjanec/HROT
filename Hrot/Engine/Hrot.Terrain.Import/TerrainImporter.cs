@@ -28,7 +28,8 @@ public sealed partial class TerrainImporter : ITerrainImporter
         return new Fdp.Toolkit.Terrain.OverlayBridge(d.Id, true, segs.ToArray(), edges);
     }
 
-    public const int Revision = 9;   // ⭐ CE-12038 — 9: a deck part's `above` is measured on the carved (stored) ground, so a deck over water no longer sags
+    public const int Revision = 10;   // ⭐ CE-13127 — 10: across an edge two water bodies share the water goes on (the bed is measured to the LAND — no bar at a river mouth)
+    // ⭐ CE-12038 — 9: a deck part's `above` is measured on the carved (stored) ground, so a deck over water no longer sags
     // ⭐ CE-5069 — 8: the bed carves only the WET posts (the bank inside OSM's area stays, cut to 1 : 1 at the waterline) and overlapping water bodies are one
     // 7:   // ⭐ CE-13092 — 7: the water BED is carved into the heights and the world file carries each body's kind and level (DESIGN_Water_And_Boats §3a)
     // 6:   // ⭐ CE-11075 — 6: terrain.json carries each OSM deck's bridge row (its road segments and SUMO edges), so a fallen OSM bridge closes its road

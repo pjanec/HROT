@@ -11,7 +11,10 @@ namespace Hrot.Tools.TerrainSynth;
 /// <item>a steep ROCKY SHORE in the east (a 16 m cliff, the bed dropping to 25 m — a boat runs aground, men climb);</item>
 /// <item>a QUAY in the east (x 450…600): a flat apron 2 m up, a vertical wall, 4.5 m of water at its foot; the ladder spot <see cref="QuayLadder"/>
 /// (a template / placed ladder, link traversal LT-4, once those are built);</item>
-/// <item>a RIVER flowing south into the sea in a flat valley (its water at sea level): a DEEP reach (3 m — swimming), a FORD (0.6 m — wading), the upper river;</item>
+/// <item>a RIVER flowing south into the sea in a flat valley (its water at sea level): a DEEP reach (3 m — swimming), a FORD (0.6 m — wading), the upper river;
+/// ⭐ CE-13127 its channel runs on 3 m deep through the beach (an estuary);</item>
+/// <item>⭐ CE-13126 (§9g NB-8) — a LAGOON east of the river's deep reach (an ISLAND in it), joined to the reach by a 2.5 m CHANNEL — sea → river → lake
+/// for a boat; and a TARN on the hill east, joined to nothing (unreachable by water);</item>
 /// <item>a little ROAD behind the beach (and a lane down to it), a lane to the quay; lone trees on the hills.</item>
 /// </list>
 /// Pure and deterministic: no random stream, no input. ⭐ Every number the rails check is a constant here.
@@ -36,6 +39,25 @@ public static class CoastSynth
     /// <summary>The ladder spot on the quay wall (input frame): the top at the apron, facing the water (south).</summary>
     public static readonly (double X, double Y) QuayLadder = (525, -180);
 
+    /// <summary>⭐ CE-13127 — the estuary channel through the beach in front of the river's mouth: half-width and depth (m).</summary>
+    public const double EstuaryHalfWidth = 18, EstuaryDepth = 3;
+    /// <summary>⭐ CE-13126 — the LAGOON: an ellipse west of the river's deep reach (input frame), its water at sea level, its floor flat at
+    /// <see cref="ValleyFloor"/> before the carve; a 1 : 3 bed to <see cref="LagoonDepth"/>.</summary>
+    /// ⚠ EAST of the river (input x −450…−250): west of it the lagoon lay behind the landing beach at x −700, where the landing scenarios' men walk ashore.
+    public static readonly (double X, double Y) LagoonCentre = (-350, -230);
+    public const double LagoonRx = 100, LagoonRy = 40, LagoonDepth = 4, LagoonSlope = 1.0 / 3;   // the slope is depth per metre (WaterBed.DepthAt): 1 : 3
+    /// <summary>The lagoon's island: a round hill <see cref="IslandRadius"/> m wide at its foot, <see cref="IslandTop"/> m high, at the lagoon's centre.</summary>
+    public const double IslandRadius = 14, IslandTop = 4;
+    /// <summary>The channel from the lagoon's WEST end to the river's EAST bank: a river 2.5 m deep (1 : 3).</summary>
+    public const double ChannelDepth = 2.5;
+    /// <summary>The lagoon's end of the channel (the chord at this fraction of the half-width WEST of the centre).</summary>
+    private const double ChannelChord = 0.88;
+    /// <summary>The river's east-bank vertices the channel meets lie between these y.</summary>
+    private const double ChannelFromY = -247, ChannelToY = -213;
+    /// <summary>⭐ CE-13126 — the TARN: a round lake on the eastern hill, joined to no other water; its floor flat at the hill's height there.</summary>
+    public static readonly (double X, double Y) TarnCentre = (150, 260);
+    public const double TarnRadius = 45, TarnDepth = 3, TarnSlope = 1.0 / 3;
+
     /// <summary>The shoreline's y at x: the beach (west), the rocky shore (east), the quay's straight wall, blended between x 0 and 200.</summary>
     public static double ShoreY(double x)
     {
@@ -54,7 +76,9 @@ public static class CoastSynth
     private static bool AtQuay(double x) => x >= QuayFromX && x <= QuayToX;
 
     /// <summary>The ground (and the sea bed) at (x, y), m — the input set's heights.</summary>
-    public static float Height(double x, double y)
+    public static float Height(double x, double y) => Height(x, y, true);
+
+    private static float Height(double x, double y, bool withTarn)
     {
         double s = y - ShoreY(x);   // + inland, − out at sea
         double rock = Rocky(x);
@@ -63,7 +87,12 @@ public static class CoastSynth
             double d = -s;
             if (AtQuay(x)) return (float)-Math.Min(8, QuayFoot + d * 0.05);   // the quay wall's foot: deep at once
             double beach = -d / 40.0, rocks = -Math.Min(25, 2 + d * 0.6);
-            return (float)(beach + (rocks - beach) * rock);
+            double bed = beach + (rocks - beach) * rock;
+            // ⭐ CE-13127 (§9g) — the ESTUARY: the river's channel runs on through the beach, 3 m deep out to where the beach is as deep (a river scours
+            //   its mouth; 📐 without it the 1 : 40 beach left 0.4 m in front of the mouth and no boat path joined the sea to the river)
+            double off = Math.Abs(x - RiverX(-300));
+            if (off < EstuaryHalfWidth + 6) bed = Math.Min(bed, -EstuaryDepth * Math.Clamp((EstuaryHalfWidth + 6 - off) / 6.0, 0, 1));
+            return (float)bed;
         }
         double beachLand = s <= 100 ? 0.4 + s / 25.0 : 4.4 + (s - 100) * 0.03;
         double rockLand = s <= 17 ? 0.4 + s * 0.9 : 15.7 + (s - 17) * 0.02;
@@ -74,10 +103,18 @@ public static class CoastSynth
         // the river's flat valley: the floor at the river's edges, banks rising 1 : 4 beyond 20 m
         double v = Math.Abs(x - RiverX(y)) - RiverHalfWidth;
         if (v < 80) land = Math.Min(land, ValleyFloor + Math.Max(0, v - 20) * 0.25);
+        // ⭐ CE-13126 — the lagoon and its channel lie on the valley floor (a margin round them, so the carve finds a flat bank); the island rises from it
+        if (LagoonZone(x, y) < 12 || ChannelZone(x, y)) land = Math.Min(land, ValleyFloor);
+        double di = Math.Sqrt((x - LagoonCentre.X) * (x - LagoonCentre.X) + (y - LagoonCentre.Y) * (y - LagoonCentre.Y));
+        if (di < IslandRadius + 6) land = Math.Max(land, ValleyFloor + (IslandTop - ValleyFloor) * Math.Clamp((IslandRadius + 6 - di) / 8.0, 0, 1));
+        // the tarn: flat at the hill's height at its centre, out to its rim and 10 m beyond
+        double dt = Math.Sqrt((x - TarnCentre.X) * (x - TarnCentre.X) + (y - TarnCentre.Y) * (y - TarnCentre.Y));
+        if (withTarn && dt < TarnRadius + 10) land = TarnFloor;
         return (float)land;
     }
 
-    /// <summary>The water bodies: the sea (level 0), the river's deep reach, its ford (0.6 m) and the upper river (all at the estuary's level).</summary>
+    /// <summary>The water bodies: the sea (level 0), the river's deep reach, its ford (0.6 m) and the upper river (all at the estuary's level); ⭐ CE-13126 the channel,
+    /// the lagoon (sea level) and the tarn (its own level, on the hill).</summary>
     public static List<AreaFeature> Water()
     {
         double mouth = ShoreY(RiverX(-300));   // where the river meets the sea
@@ -87,8 +124,74 @@ public static class CoastSynth
             new(Reach(mouth, FordFromY, atTheSea: true), "river") { Level = RiverLevel },
             new(Reach(FordFromY, FordToY), "river") { Level = RiverLevel, Depth = FordDepth },
             new(Reach(FordToY, MaxY), "river") { Level = RiverLevel },
+            // ⭐ CE-13126 — the channel SHARES its edges with the deep reach (its west-bank vertices) and with the lagoon (the chord): touching, never
+            //   overlapping, so each keeps its own kind and depth (overlapping bodies merge into the largest, CE-5069)
+            new(Channel(mouth), "river") { Level = RiverLevel, Depth = ChannelDepth },
+            new(Lagoon(), "lake") { Level = RiverLevel, Depth = LagoonDepth, Slope = LagoonSlope },
+            new(Tarn(), "lake") { Level = TarnFloor - 0.15, Depth = TarnDepth, Slope = TarnSlope },
         };
         return list;
+    }
+
+    /// <summary>The tarn's flat floor (m): the hill's height at its centre.</summary>
+    public static double TarnFloor => Height(TarnCentre.X, TarnCentre.Y, false);
+
+    /// <summary>How far (m, &lt; 0 inside) (x, y) is from the lagoon's ellipse — approximately (the ellipse's normalised radius, scaled by its short axis).</summary>
+    private static double LagoonZone(double x, double y)
+    {
+        double u = (x - LagoonCentre.X) / LagoonRx, w = (y - LagoonCentre.Y) / LagoonRy;
+        return (Math.Sqrt(u * u + w * w) - 1) * LagoonRy;
+    }
+
+    /// <summary>Whether (x, y) is in the channel's strip (with a 10 m margin): between the lagoon's chord and the river, the band the channel spans.</summary>
+    private static bool ChannelZone(double x, double y)
+    {
+        var (a, b) = ChannelChordEnds();
+        return x <= a.X + 5 && x >= RiverX(y) + RiverHalfWidth - 2 && y >= Math.Min(a.Y, ChannelFromY) - 10 && y <= Math.Max(b.Y, ChannelToY) + 10;
+    }
+
+    /// <summary>The chord where the channel leaves the lagoon: (south end, north end), both on the ellipse.</summary>
+    private static ((double X, double Y) South, (double X, double Y) North) ChannelChordEnds()
+    {
+        double dx = -ChannelChord * LagoonRx, dy = LagoonRy * Math.Sqrt(1 - ChannelChord * ChannelChord);
+        return ((LagoonCentre.X + dx, LagoonCentre.Y - dy), (LagoonCentre.X + dx, LagoonCentre.Y + dy));
+    }
+
+    /// <summary>⭐ CE-13126 — the lagoon: the ellipse every 6°, counter-clockwise from the chord's SOUTH end round the east side to its north end (the chord
+    /// closes it — the edge it shares with the channel).</summary>
+    private static List<(double, double)> Lagoon()
+    {
+        var (south, north) = ChannelChordEnds();
+        double aS = Math.Atan2((south.Y - LagoonCentre.Y) / LagoonRy, (south.X - LagoonCentre.X) / LagoonRx);   // ~ −151°
+        double aN = Math.Atan2((north.Y - LagoonCentre.Y) / LagoonRy, (north.X - LagoonCentre.X) / LagoonRx);   // ~ +151°
+        var ring = new List<(double, double)> { south };
+        for (double a = aS + Math.PI / 30; a < aN - 1e-6; a += Math.PI / 30)
+            ring.Add((LagoonCentre.X + LagoonRx * Math.Cos(a), LagoonCentre.Y + LagoonRy * Math.Sin(a)));
+        ring.Add(north);
+        ring.Add(south);
+        return Ccw(ring);
+    }
+
+    /// <summary>⭐ CE-13126 — the channel: the lagoon's chord (south → north), then west to the river's EAST bank, along it through the deep reach's OWN
+    /// vertices (north → south), so the two edges it shares are exactly the neighbours' edges.</summary>
+    private static List<(double, double)> Channel(double mouth)
+    {
+        var (south, north) = ChannelChordEnds();
+        var reach = Reach(mouth, FordFromY, atTheSea: true);
+        var bank = reach.Where(p => p.Item2 >= ChannelFromY && p.Item2 <= ChannelToY && p.Item1 > RiverX(p.Item2)).OrderByDescending(p => p.Item2).ToList();
+        var ring = new List<(double, double)> { south, north };
+        ring.AddRange(bank);
+        ring.Add(south);
+        return Ccw(ring);
+    }
+
+    /// <summary>⭐ CE-13126 — the tarn: a circle every 10°.</summary>
+    private static List<(double, double)> Tarn()
+    {
+        var ring = new List<(double, double)>();
+        for (int k = 0; k < 36; k++) ring.Add((TarnCentre.X + TarnRadius * Math.Cos(k * Math.PI / 18), TarnCentre.Y + TarnRadius * Math.Sin(k * Math.PI / 18)));
+        ring.Add(ring[0]);
+        return Ccw(ring);
     }
 
     /// <summary>The sea: the shoreline west to east every 10 m (the quay's corners exact), then the far corners — a simple ring.</summary>
@@ -161,6 +264,7 @@ public static class CoastSynth
             {
                 double jx = x + 23 * Math.Sin(y), jy = y + 19 * Math.Cos(x);
                 if (Math.Abs(jx - RiverX(jy)) < 120 || Math.Abs(jx - 525) < 30 || Math.Abs(jy + 150) < 30) continue;
+                if (LagoonZone(jx, jy) < 20 || Math.Sqrt((jx - TarnCentre.X) * (jx - TarnCentre.X) + (jy - TarnCentre.Y) * (jy - TarnCentre.Y)) < TarnRadius + 20) continue;   // ⭐ CE-13126
                 trees.Add((jx, jy, Height(jx, jy)));
             }
         return trees;

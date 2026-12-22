@@ -92,4 +92,20 @@ public sealed class WaterBedImportTests : IDisposable
         Assert.Equal(WaterBed.Lake, only.WaterKind);
         Assert.True(TerrainWater.Of(w).Contains(new Vector2(111.5f, 100)), "the union keeps the river's part outside the lake");
     }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-13127</c> (§9g, SR-5) — two water bodies that SHARE an edge (a river running into a lake, a channel, a river's mouth on the sea) are one water for
+    /// the bed: the depth is measured to the LAND, so the bed runs on across the seam — no bar where they meet (📐 coast: 0.7 m between a 2.5 m channel and a 3 m
+    /// river, and no boat path left the sea). A 40 m river and a 60 m lake side by side, flat ground at 10.
+    /// 🔴 Red-proof: <c>Other</c> ⇒ false (each body's depth measured to its own edge) ⇒ ~0 m at the seam ⇒ red.
+    /// </summary>
+    [Fact]
+    public async Task CE13127_TwoBodiesSharingAnEdge_AreOneWater_NoBarAtTheSeam()
+    {
+        var (w, _) = await Import(Area("river", -40, -40, 0, 40, depth: 3, level: 9.5), Area("lake", 0, -40, 60, 40, depth: 3, level: 9.5));
+        var water = TerrainWater.Of(w);
+        for (int x = 92; x <= 108; x += 2)
+            Assert.True(water.DepthAt(w, new Vector2(x, 100)) > 2.5f, $"the depth at x {x} (the seam at 100): {water.DepthAt(w, new Vector2(x, 100)):0.00} m");
+        Assert.True(water.DepthAt(w, new Vector2(100, 61.5f)) < 1f, "but at the real shore (the bodies' common south bank) it is shallow");
+    }
 }
