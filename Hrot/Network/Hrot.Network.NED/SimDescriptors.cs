@@ -415,6 +415,18 @@ namespace Hrot.NED.Descriptors
         public byte On;
     }
 
+    // ⭐ CE-13110 (naval §10.10) — the ship a squad's men are still aboard (StowedAboard), the Brain group's, applied on every other node: the DroneHqLink shape. Keyed by the squad's
+    //   network id. Ordinal 278. ⚠ Removal of the component is NOT carried (CE-13111 removes it).
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityStowedAboard
+    {
+        [DdsKey]
+        public int EntityId;
+        public int ShipNetworkId;   // the ship's network id, 0 = none
+    }
+
     // ⭐ CE-4622 K-2 — a hull's ram order (RamOrder), the Brain group's, applied on every other node (the node that moves the hull reads it): the MineClearing shape.
     [DdsTopic]
     [DdsIdlFile("hrot-sim-desc")]

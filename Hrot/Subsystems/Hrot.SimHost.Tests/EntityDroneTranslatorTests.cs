@@ -39,6 +39,7 @@ namespace Hrot.SimHost.Tests
             w.RegisterComponent<RadioLink>();   // ⭐ CE-13077
             w.RegisterComponent<DroneHqLink>();  // ⭐ CE-13088
             w.RegisterComponent<DroneStock>();   // ⭐ CE-13088
+            w.RegisterComponent<Fdp.Toolkit.Squad.Components.StowedAboard>();   // ⭐ CE-13110
             w.RegisterComponent<DroneBattery>();
             w.RegisterComponent<FlightState>();
             w.RegisterComponent<AirframeCondition>();   // ⭐ CE-2509
@@ -294,6 +295,28 @@ namespace Hrot.SimHost.Tests
             Assert.Equal((byte)1, w.GetComponentRO<FlightState>(drone).Airborne);   // the owner keeps its own state
         }
     
+        /// <summary>
+        /// ⭐ <c>CE-13110</c> (naval §10.10) — a stowed squad's ship (<c>dtStowedAboard</c> = 278, component 97) reaches the other nodes, and a node that does not own it
+        /// never echoes it. 🔴 Red-proof: the ingress keeps no ship id ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13110_AStowedSquadsShip_ReachesTheOtherNodes()
+        {
+            Assert.Equal(278L, (long)EDescriptorType.dtStowedAboard);
+            Assert.Equal(97, GlobalComponentIds.StowedAboard);
+            using var participant = new DdsParticipant(178u);
+            using var a = Node(A, out _, out var aSquad, out _);   // the station stands in for the squad: its primary owner is A
+            using var b = Node(B, out var bMap, out var bSquad, out _);
+            var shipOut = new EntityStowedAboardEgressTranslator(participant);
+            var shipIn = new EntityStowedAboardIngressTranslator(participant, bMap);
+            Thread.Sleep(200);
+            a.AddComponent(aSquad, new Fdp.Toolkit.Squad.Components.StowedAboard { Ship = new Fdp.Toolkit.Replication.EntityLink(new Fdp.Toolkit.Replication.EntityRef(13110)) });
+            Hop(() => shipOut.ScanAndPublish(a), cmd => shipIn.PollIngress(cmd, b), b);
+            Assert.Equal(13110, b.GetComponentRO<Fdp.Toolkit.Squad.Components.StowedAboard>(bSquad).Ship.Ref.NetworkId);
+            shipOut.ScanAndPublish(b);
+            Assert.Equal(1, shipOut.SentSampleCount);
+        }
+
         /// <summary>
         /// ⭐ <c>CE-13088</c> (Drone_War §14.10) — which HQ a drone belongs to (273) reaches the MUSCLE (its radio model needs the station — CE-13077 broke without it on a split
         /// cluster), and an HQ's live stock (274) reaches every node; neither is echoed by a node that does not own it.

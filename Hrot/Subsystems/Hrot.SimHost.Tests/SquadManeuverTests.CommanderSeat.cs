@@ -116,6 +116,75 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐ CE-13110 (naval §10.10) — a STOWED squad (its men still aboard: emptied, so "not in the fight") raises no "out of the fight" event, is said in the board
+        /// without "(out of the fight)", and keeps its order in force; the same emptied squad NOT stowed does all three. ✅ Red-proofs: the stowed guard of the
+        /// fall check / of the snapshot / of the in-force block dead ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13110_TheFeed_AStowedSquadIsNotOutOfTheFight()
+        {
+            var s = new Seated(new RailMind());
+            s.Ticks(3);
+            if (!s.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Squad.Components.StowedAboard>()) s.Repo.RegisterComponent<Fdp.Toolkit.Squad.Components.StowedAboard>();
+            foreach (var squad in new[] { s.P.Alpha, s.P.Bravo })
+            {
+                if (!s.Repo.HasComponent<Fdp.Core.CommandHierarchy.UnitEntity>(squad)) s.Repo.AddComponent(squad, new Fdp.Core.CommandHierarchy.UnitEntity());
+                if (!s.Repo.HasComponent<Fdp.Core.CommandHierarchy.UnitRoster>(squad)) s.Repo.AddComponent(squad, new Fdp.Core.CommandHierarchy.UnitRoster());
+                else s.Repo.SetComponent(squad, new Fdp.Core.CommandHierarchy.UnitRoster());
+                s.Seat.InForce[squad] = new GivenOrder("Hold", null, null, 0, "you");
+            }
+            s.Repo.AddComponent(s.P.Alpha, default(Fdp.Toolkit.Squad.Components.StowedAboard));
+            Assert.False(Fdp.Toolkit.Squad.CombatEffective.IsInTheFight(s.Repo, s.P.Alpha));
+            long before = s.Seat.Channel.LatestSeq;
+
+            s.Ticks(200);                                                       // past the fall check
+            var falls = s.Items(before).Where(i => i.Radio.Contains(": out of the fight")).ToList();
+            Assert.Contains("BRAVO", Assert.Single(falls).Radio);
+
+            s.Seat.LastSnapshotAt = -1000;                                      // the board now
+            long seq = s.Seat.Channel.LatestSeq;
+            s.Tick();
+            var board = Assert.Single(s.Items(seq).Where(i => i.Kind == FeedKind.Snapshot));
+            var rows = System.Text.Json.Nodes.JsonNode.Parse(board.Json)!["squads"]!.AsArray();
+            Assert.True((bool)rows.Single(r => (string)r!["name"]! == "Alpha")!["inFight"]!);
+            Assert.False((bool)rows.Single(r => (string)r!["name"]! == "Bravo")!["inFight"]!);
+            Assert.Contains("ORDERS IN FORCE: ALPHA Hold", board.Radio);
+            Assert.True(s.Seat.InForce.ContainsKey(s.P.Alpha));
+            Assert.False(s.Seat.InForce.ContainsKey(s.P.Bravo));
+            s.Seats.Dispose();
+        }
+
+        /// <summary>
+        /// ⭐ CE-13110 — <c>StowedAboard</c> is authored: a saved scenario keeps the squad's mark and the ship it names. 🔴 Red-proof: the component marked
+        /// <c>NoScenario</c> ⇒ no mark in the reloaded world.
+        /// </summary>
+        [Fact]
+        public void CE13110_TheScenarioKeepsTheStowedMarkAndItsShip()
+        {
+            var shipGuid = new Guid(13110, 0, 0, new byte[8]);
+            Fdp.Toolkit.Scenario.ScenarioSerializer serializer;
+            System.Text.Json.Nodes.JsonObject dom;
+            using (var repo = new EntityRepository())
+            {
+                repo.RegisterComponent<Fdp.Toolkit.Scenario.EntityGuid>();
+                repo.RegisterComponent<Fdp.Toolkit.Squad.Components.StowedAboard>();
+                var squad = repo.CreateEntity();
+                repo.AddComponent(squad, new Fdp.Toolkit.Scenario.EntityGuid(new Guid(13111, 0, 0, new byte[8])));
+                repo.AddComponent(squad, new Fdp.Toolkit.Squad.Components.StowedAboard
+                    { Ship = new Fdp.Toolkit.Replication.EntityLink(default, Fdp.Core.RefSpec.ByExact(shipGuid)) });
+                serializer = new Fdp.Toolkit.Scenario.ScenarioSerializerBuilder("Test.Scenario").Build();
+                dom = serializer.Serialize(repo, new Fdp.Toolkit.Scenario.ScenarioHeader("Test.Scenario"));
+            }
+            using var fresh = new EntityRepository();
+            fresh.RegisterComponent<Fdp.Toolkit.Scenario.EntityGuid>();
+            fresh.RegisterComponent<Fdp.Toolkit.Squad.Components.StowedAboard>();
+            serializer.Deserialize(fresh, dom);
+            var loaded = new List<Entity>();
+            foreach (var e in fresh.Query().With<Fdp.Toolkit.Squad.Components.StowedAboard>().WithLifecycle(EntityLifecycle.All).Build()) loaded.Add(e);
+            Assert.Equal(shipGuid.ToString(), fresh.GetComponentRO<Fdp.Toolkit.Squad.Components.StowedAboard>(Assert.Single(loaded)).Ship.Spec.ToString());
+        }
+
+        /// <summary>
         /// ⭐ CE-4676 — the feed says each report into the commander ONCE, as a <c>report</c> item with its radio line (the place from the gazetteer), and
         /// a frame with no new report says nothing. 🔴 Mutation: the history head never kept ⇒ the SPOT is said again every frame.
         /// </summary>
