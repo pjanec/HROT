@@ -853,6 +853,45 @@ namespace Hrot.Map.Common.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-13118</c> / <c>CE-13116</c> (Small_Boat_Raids SR-2, SR-4) — the RAID's two craft: the ASSAULT RHIB (a surface platform, its own DIS, locomotion Surface, ~25 m/s, draught 0.6
+        /// as its body's) carries a coxswain, a bow GUNNER whose seat works a CREWED 7.62 mm pintle MG (<c>WeaponSystem_PintleMg</c>: NeedsOperator, a machine gun) and NINE troop seats — one squad —
+        /// within the passenger buffer; the SMALL SHIP is ~60 m with a 3 m draught. 🔴 Red-proof: a troop seat dropped ⇒ 8.
+        /// </summary>
+        [Fact]
+        public void CE13118_TheAssaultRhib_AndTheSmallShip_AsTheRaidDesignNamesThem()
+        {
+            var db = BuildDatabase();
+            foreach (long boat in new[] { TkbEntityTypes.Boat_AssaultRhib, TkbEntityTypes.Ship_Small })
+            {
+                var t = db.GetByType(boat)!;
+                Assert.Equal(((byte)1, (byte)3), (t.DisType.Kind, t.DisType.Domain));
+                Assert.Equal(LocomotionClass.Surface, t.GetDescriptor<LocomotionDto>()!.Class);
+                var h = t.GetDescriptor<HullParamsDto>()!;
+                var g = t.GetDescriptor<BodyGeometryDto>()!;
+                Assert.Equal(h.DraughtM, g.Height * 0.5f - g.BodyCentreZ, 2);
+                Assert.True(t.GetDescriptor<CarrierDefDto>()!.Seats.Count <= Fdp.Toolkit.Behavior.Components.PassengerBuffer.Capacity);
+            }
+            var all = new[] { TkbEntityTypes.Boat_Swift, TkbEntityTypes.Boat_Cb90, TkbEntityTypes.Boat_LandingCraft, TkbEntityTypes.Boat_Speed, TkbEntityTypes.Boat_AssaultRhib, TkbEntityTypes.Ship_Small };
+            Assert.Equal(all.Length, all.Select(b => db.GetByType(b)!.DisType).Distinct().Count());
+
+            var rhib = db.GetByType(TkbEntityTypes.Boat_AssaultRhib)!;
+            Assert.Equal(25f, rhib.GetDescriptor<HullParamsDto>()!.MaxSpeedMps);
+            var seats = rhib.GetDescriptor<CarrierDefDto>()!.Seats;
+            Assert.Equal(9, seats.Count(x => x.Role == Fdp.Toolkit.Behavior.Components.SeatRole.Passenger));
+            Assert.Single(seats, x => x.Role == Fdp.Toolkit.Behavior.Components.SeatRole.Driver);
+            int gunner = seats.FindIndex(x => x.Role == Fdp.Toolkit.Behavior.Components.SeatRole.Gunner);
+            var station = Assert.Single(seats, x => x.Role == Fdp.Toolkit.Behavior.Components.SeatRole.Station);
+            Assert.Equal((TkbEntityTypes.WeaponSystem_PintleMg, gunner, true), (station.StartWith, station.OperatedBy, station.NeedsGunner));
+            var mg = db.GetByType(TkbEntityTypes.WeaponSystem_PintleMg)!;
+            Assert.True(mg.GetDescriptor<WeaponSystemDto>()!.NeedsOperator);
+            Assert.Contains(mg.GetDescriptor<WeaponSuiteDto>()!.Mounts, m => m.Category == WeaponCategory.MachineGun && m.WeaponType.StartsWith("7.62", StringComparison.Ordinal));
+
+            var ship = db.GetByType(TkbEntityTypes.Ship_Small)!.GetDescriptor<BodyGeometryDto>()!;
+            Assert.Equal(60f, ship.Length);
+            Assert.Equal(3.0f, db.GetByType(TkbEntityTypes.Ship_Small)!.GetDescriptor<HullParamsDto>()!.DraughtM);
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-13094</c> (Water_And_Boats W2; unreal-ig's boat note) — the FOUR BOATS as the IG's kits describe them: each a surface platform (DIS 1.3.*,
         /// each its own), locomotion <c>Surface</c> (no ground physics), its hull box from the draft to its top about the water line; the Swift's two .50
         /// stations aimed by seats 1 and 2 (the aft one facing aft, 30°…330°); the CB90's turret mortar; the landing craft's BOW RAMP (a Ramp opening) and
