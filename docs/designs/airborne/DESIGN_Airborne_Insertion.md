@@ -1,13 +1,15 @@
 <!--STATUS
 state: LIVE
-updated: 2026-10-16
-build-state: BUILDING — H-1/H-3 BUILT 2026-10-16 (as-built §6.7, live pending); B-1…B-4 BUILT 2026-10-16 (as-built §7a), B-5 BUILT but the scenario wind (§7b D-13, open), B-6 BUILT (§7c), B-7…B-9 BUILT (§7d) — §3 APPROVED 2026-10-15 (R-1003); slice 3 DESIGN
-current-answer: §1 the diagrams, §3 the decisions (approved), §5 the descent models, §6.1–§6.6 the drills' design (H-1/H-3, behaviors), §7 the slices per lane, §7a the as-built of B-1…B-4 and §7b of B-5 (win over §1/§5 where they differ), §8 the three demos, §9 hit by part during a descent.
+updated: 2026-12-22 (§10 canopy routes) · 2026-10-16
+build-state: BUILDING (§10 canopy routes, team flight and the C-130 drop: DESIGN, leans AB-1…AB-9 for the user) — H-1/H-3 BUILT 2026-10-16 (as-built §6.7, live pending); B-1…B-4 BUILT 2026-10-16 (as-built §7a), B-5 BUILT but the scenario wind (§7b D-13, open), B-6 BUILT (§7c), B-7…B-9 BUILT (§7d) — §3 APPROVED 2026-10-15 (R-1003); slice 3 DESIGN
+current-answer: ⭐ §10 canopy routes, team flight, the C-130 drop (DESIGN) · §1 the diagrams, §3 the decisions (approved), §5 the descent models, §6.1–§6.6 the drills' design (H-1/H-3, behaviors), §7 the slices per lane, §7a the as-built of B-1…B-4 and §7b of B-5 (win over §1/§5 where they differ), §8 the three demos, §9 hit by part during a descent.
 stale-below: nothing.
 known-rot: ⛔ 2026-10-27 (CE-1410, R-1042): the shipped trees named here as `*.btree.json` (Library/Sop · Library/Tactics · Demos/HillAttack) are C#-built since — `Hrot.AI.Behaviors/Brains/{BasicInfantrySop,BasicSquadSop,BasicPlatoonSop,BasicVehicleSop,CivilianInertPilotSops,LibraryTactics,DangerCrossing,HillAttackTrees}.cs`, same names, ids and AssetIds (blueprints/DESIGN_Behavior_Self_Registration.md §10d); `.btree.json` is what the EDITOR saves. Read those file paths as history. · none.
 known-conflict: DESIGN_Map_3D_Mode.md §6m C-4 rejects "a jump in the simulation" — this design keeps that for a short hop (≤ 3 m) and
   SIMULATES a rope or parachute descent (D-8); the ui lane amends §6m when slice 1 lands.
 related-designs:
+  - ../air-attack/DESIGN_Air_Operations.md — §5 OWNS the route a canopy now flies (AB-1); §6a the fixed-wing model the C-130 drop hold extends (AB-7)
+  - ../underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md — §7.4c the C-130's hold and rear ramp the stick leaves over (AB-7)
   - docs/OVERVIEW_Rules_And_Demos.md — the INDEX of the rules and demos built across the behaviour designs (rule → what implements it → demo); this design OWNS the rows that cite it
   - docs/designs/weather/DESIGN_Weather_And_Time.md — OWNS the weather: supersedes §7d D-13 (the wind reaches every node on the replicated World Environment); the parachute reads its wind PROFILE
   - docs/designs/motion-models/DESIGN_Motion_Domains.md — owns LocomotionClass, IMotionModel, MotionModelTable and the domain modules; this adds two classes (Rope, Parachute) and two models
@@ -695,3 +697,159 @@ its roof height in the scenario's notes; the rope hold's height is above THAT ro
 | **D-10** the canopy and the rope | NOT hittable parts in v1 — a round through a canopy barely matters; a rope is not cut by gunfire in practice | canopy parts (a torn canopy, a faster sink) — later, if a demo asks |
 | **D-11** the ejection seat | not an entity and not hittable (it is gone in ~1.5 s) | — |
 | **D-12** a man hit on the rope or under the canopy | the existing chain applies (`PartDamage`, `Health`, `Injury`): killed or incapacitated ⇒ the model keeps him on the rope until the bottom / under the canopy to the ground with no steering (§5.3: a man who lets go is `Falling`) | dropping every hit man off the rope — a wound does not open the hands |
+
+## 10. Canopy routes, team flight and the drop from a transport aircraft *(`2026-12-22` — build-state: DESIGN, leans for the user)*
+
+🔒 **User, `2026-12-22`:** *"do we have any behaviors for paratroopers, something that make them do some operations, at least steering to some point.
+Maybe these are not really behaviors, but maneuvers that the muscle will do. And input could be a route, trajectory with waypoints, including the landing
+one as we have for aircraft."* · *"please write a design including the feature test scenarios with the success conditions."*
+
+### 10.1 INVENTORY *(queries run `2026-12-22`)*
+
+| query | found |
+|---|---|
+| `search_graph` `.*(Descent\|Parachute\|Canopy\|Airborne\|ReleasePoint\|Assemble).*` Class | `Descent` (component, `dtDescent`), `Descents`, `DescentRules`, `DescentLandingSystem`, `DescentPoses`, `DescentDraw`, `ParachuteModel`, `ParachuteDto`, `ReleasePoint`, `StartDescentCommand`, `SquadAirborneExit{Behavior,Play,Maneuver,Params}`, `AssembleAfterDrop{Behavior,Play,Maneuver,Params}`, `AirborneDrill`, `AirborneIndividualNodes`, `CanopyPiece` — coverage not checkable through the CLI |
+| `ParachuteModel` guidance (`DescentModels.cs:262-425`) | ✅ ONE point: `Descent.Target`, else the move order's `FinalDestination` (`:317`); ram-air: a spiral while too high, then a final into the point trimmed with the brakes, a flare; round: slips toward the point; free fall tracks toward it |
+| grep `RouteEntityId` in `DescentModels.cs` | ⛔ none — a canopy never reads a route |
+| the aircraft route (Air_Operations §5) | ✅ `RoutePlan` waypoints with `Kind {Pass, Ground}`, `HeightAgl`, holds; `NavigationIntent.RouteEntityId`; `AirRoute.Compile` |
+| the C-130 | ✅ a framed hold with an upper deck and a rear ramp (Moving Rooms §7.4c) · ⚠ `FixedWingModel` IGNORES holds on its route (Air_Operations §6a, B9: "a hold on a plane's route is flown over / ignored") — so the helicopter's `Drop` hold does not work from a plane |
+| scenarios | ✅ `ua-airborne-drop` · `ua-fast-rope-roof` · `ua-eject` |
+
+### 10.2 The proven solution *(military free fall and static-line doctrine)*
+
+A **HAHO** team opens high and **navigates under canopy**: a planned route of checkpoints to the drop zone, the team flying a **stack** behind the leader
+(each man trailing and above the one ahead so nobody is overrun), checking at each point that the remaining glide still reaches the DZ against the wind,
+and dropping the rest of the route when it does not. At the DZ each man flies a **landing pattern** (downwind, base, final into the wind) to his own spot
+and flares. A **HALO** team free-falls, tracks apart, opens low and lands together. **Static-line** paratroopers leave a transport aircraft over the DZ,
+one per second, alternating doors (or the ramp), and drift onto their points. ⭐ **Adopted**, all four. ⛔ **Not adopted:** oxygen and cold, canopy
+collisions as physics (the stack spacing avoids them), a reserve canopy (slice 3 stays later).
+
+### 10.3 Decisions *(⭐ leans)*
+
+| # | decision | why | rejected — one line each |
+|---|---|---|---|
+| **AB-1** | ⭐ **the canopy flies a ROUTE — the aircraft's**: a jumper whose move order is a `FollowRoute` (the existing `RouteEntityId`) flies it under canopy; `Pass` waypoints are glided through, the LAST waypoint (`Ground`) is the landing point; no route ⇒ today's single point (`Descent.Target`) | user: "a route … including the landing one as we have for aircraft"; one route type for every flyer | a canopy route type · a list of points on `Descent` |
+| **AB-2** | ⭐ **the muscle flies it** (`ParachuteModel`): leg by leg toward the next waypoint; at each leg it checks the **energy** — the still-air glide ratio, the wind along the leg and the height left — and when the landing point would no longer be reached it **drops the remaining waypoints** and goes straight for it (reported on `NavigationStatus`: `RouteCut`) | user: "maneuvers that the muscle will do"; frame-accurate, the same for every jumper | the brain steering waypoint by waypoint |
+| **AB-3** | **the landing pattern** (ram-air): from 300 m above the landing point — downwind leg beside it, base, **final into the wind**, brakes as the trim, a flare at `FlareHeightM`; too high on arrival ⇒ the spiral (built); a round canopy faces into the wind and slips (built) | design §5.2 always said so; the build has only spiral + final | the spiral only |
+| **AB-4** | **the wind** is the weather field's at the jumper's height (`WeatherField.WindAt`, built) — the energy check and the pattern read it | built, regional, with height | a constant |
+| **AB-5** | ⭐ **team flight = a small brain behaviour `CanopyTeamFlight`**: the leader gets the route; each other man gets the SAME route offset — trailing 30 m behind and 15 m above the man ahead per place in the stack — and his own landing spot 15 m apart around the DZ point (`AirborneDrill`'s spacing); then `AssembleAfterDrop` (built). The muscle never looks at another jumper | the stack is a plan, not physics; one route per man is what the muscle already reads | a "follow the leader" mode in the muscle |
+| **AB-6** | **HALO**: free fall (built) tracking toward the route's FIRST waypoint, the pull at `PullHeightM`, then AB-1 | the free fall exists | a separate HALO model |
+| **AB-7** | ⭐ **the drop from a transport aircraft**: the C-130 route gains the `Drop` hold for **planes** — `FixedWingModel` flies the drop leg at its waypoint height and speed (phase `Dropping`), never stops (a plane cannot hover), and the hold ends when nobody is aboard; `SquadAirborneExit` sends the stick over the **rear ramp** (the C-130's ramp opening, Moving Rooms §7.4c), one man per second | a transport aircraft is the real platform for static line; the hold and the stick exist | a spawned stick in the air |
+| **AB-8** | the RELEASE point for a route jump = where the jumper must leave for his canopy to reach the route's FIRST waypoint (the built `ReleasePoint.For`, aimed at that waypoint instead of the landing point) | built | — |
+| **AB-9** | the route is AUTHORED like an aircraft route (the editor's route tools, per-waypoint height and kind — built, CE-2172 / CE-1096) and named on the jump order; the team's offsets are computed, never authored | no new editor | authoring a route per jumper |
+
+### 10.4 Classes
+
+```mermaid
+classDiagram
+  class RoutePlan { <<existing>> Pass and Ground waypoints, heights }
+  class NavigationIntent { <<existing>> FollowRoute, RouteEntityId }
+  class Descent { <<existing>> Kind, Phase, Canopy, Target }
+  class ParachuteModel { <<existing muscle>> + route legs, energy check, landing pattern }
+  class CanopyRoute { <<NEW, inside the muscle>> the legs of the route, the current one }
+  class WeatherField { <<existing>> WindAt height }
+  class ReleasePoint { <<existing>> + aimed at the first waypoint }
+  class SquadAirborneExit { <<existing play>> the stick, + the rear ramp }
+  class CanopyTeamFlight { <<NEW brain behaviour>> the stack offsets, the landing spots }
+  class AssembleAfterDrop { <<existing>> rally after landing }
+  class FixedWingModel { <<existing muscle>> + the Drop hold for planes }
+  class C130 { <<existing type>> framed hold, rear ramp }
+  NavigationIntent --> RoutePlan
+  ParachuteModel --> Descent
+  ParachuteModel --> CanopyRoute
+  CanopyRoute ..> RoutePlan
+  ParachuteModel --> WeatherField
+  CanopyTeamFlight ..> NavigationIntent : one offset route per man
+  CanopyTeamFlight --> AssembleAfterDrop
+  SquadAirborneExit ..> ReleasePoint
+  SquadAirborneExit ..> C130 : over the ramp
+  C130 --> FixedWingModel
+```
+
+*What the picture shows that prose hid:* only two NEW pieces — the route legs inside the parachute model and the team behaviour that hands each man his
+offset route; the route, the wind, the release point, the stick, the rally and the C-130's ramp exist.
+
+### 10.5 Sequences
+
+```mermaid
+sequenceDiagram
+  participant T as CanopyTeamFlight - the team
+  participant M as a jumper's ParachuteModel
+  participant W as WeatherField
+  T->>M: FollowRoute - the route offset for his place in the stack
+  loop each frame under canopy
+    M->>W: wind at his height
+    M->>M: steer to the current waypoint
+    M->>M: energy check - can the landing point still be reached
+    alt it cannot
+      M->>M: drop the remaining waypoints - status RouteCut
+    end
+    M->>M: waypoint passed - next leg
+  end
+  M->>M: 300 m above the landing point - downwind, base, final into the wind
+  M->>M: flare - Landed
+  T->>T: all landed - AssembleAfterDrop
+```
+
+```mermaid
+sequenceDiagram
+  participant P as C-130 - FixedWingModel
+  participant J as jumpmaster - SquadAirborneExit
+  participant R as the ramp opening
+  participant M as a paratrooper
+  P->>P: the Drop waypoint - phase Dropping, the leg at its height and speed
+  J->>R: open the ramp
+  loop one man per second
+    J->>M: Disembark over the ramp, his landing point
+    M->>M: static line - round canopy, drift to his point
+  end
+  J-->>P: nobody aboard - the hold ends, the route goes on
+```
+
+### 10.6 Who runs what
+
+```mermaid
+graph TD
+  subgraph CGF["CGF brain node"]
+    TF["CanopyTeamFlight - offsets, spots"]
+    SE["SquadAirborneExit - the stick"]
+    AA["AssembleAfterDrop"]
+  end
+  subgraph SIM["SimHost"]
+    PM["ParachuteModel + route legs - AirMotionSystem"]
+    FW["FixedWingModel + Drop hold"]
+  end
+  TF --> PM
+  SE --> PM
+  SE --> FW
+  AA --> PM
+```
+
+*Caption:* nothing new is scheduled — the canopy's route rides the existing `AirMotionSystem` model, the plane's drop hold the existing fixed-wing
+model, the team behaviour the existing play runner.
+
+### 10.7 Feature test scenarios — written FIRST *(`scenarios/demos/air/ab-*`; R = realism, strict; F = feature; O = outcome band, never blocking)*
+
+| # | scenario | setup | success conditions |
+|---|---|---|---|
+| **S1** | `ab-canopy-route` | one SF jumper (ram-air) released at 2 000 m AGL, a route of three waypoints 1.5 km apart and a landing point, light wind 3 m/s | F `near` each waypoint (within 100 m) in order · F `Landed` within 20 m of the landing point · F his last 15 s heading within 30° of INTO the wind · R `never` a sink rate above 8 m/s in the final 50 m · R `never` landing outside the drop zone (300 m) |
+| **S2** | `ab-route-headwind` | as S1, a 12 m/s headwind on the second leg | F a `RouteCut` status before the second waypoint · F `Landed` within 50 m of the landing point (he went straight for it) · R `never` landing short of the drop zone by more than 300 m |
+| **S3** | `ab-too-high` | released 800 m above a landing point 400 m away | F a spiral (at least one full turn, `field` heading wraps) above 300 m · F `Landed` within 20 m of the point |
+| **S4** | `ab-haho-team` | a 4-man SF team released together at 3 000 m, one route, `CanopyTeamFlight` | F every man `near` every waypoint in order · R `never` two jumpers closer than 15 m in the air · F all four `Landed`, each within 20 m of his own spot, the spots 15 m apart · F `AssembleAfterDrop` completes (all at the rally point) before T |
+| **S5** | `ab-halo-team` | a 4-man team free-falls from 4 000 m, pulls at `PullHeightM` | F every canopy open at or above 900 m AGL · R `never` two jumpers closer than 15 m · F all four `Landed` within 20 m of their spots |
+| **S6** | `ab-c130-static-line` | a C-130 with a 10-man paratrooper stick flies a route with a `Drop` waypoint at 400 m AGL, 60 m/s | F the C-130 never below 300 m AGL on the drop leg and never stopping (speed ≥ stall) · F every man leaves over the rear ramp (`near` the ramp opening as he exits), one per second or slower · F all ten `Landed` along the drop leg, each within 50 m of his point · F the C-130 flies on after the last man (phase leaves `Dropping`) |
+| **S7** | `ab-route-shot-at` | as S1, a rifleman 300 m from the second waypoint | F the jumper is hit or not (O band) · R a hit jumper's descent continues (wounded: he keeps steering; killed: an uncontrolled descent, round-canopy drift) — never a teleport, never a stop in the air |
+
+⚠ Cues to add with S1–S6 (the scenarios task): `Landed` as a `field` on `Descent.Phase`; "in order" over several `near` rows (anchors); the minimum
+distance between two entities over time (S4, S5 — an `apart` cue); the heading into the wind over a window (S1).
+
+### 10.8 Tasks *(filed when the user approves; ⭐ the scenarios FIRST)*
+
+| # | task | done when | lean lane |
+|---|---|---|---|
+| **T1** | ⭐ the §10.7 scenarios S1–S7 and their cues | committed, red for the right reason | aero |
+| **T2** | AB-1 / AB-2: the parachute model reads the jumper's route (`RouteEntityId`), flies leg to leg, the energy check and `RouteCut`; no allocation per frame (rail) | S1, S2 pass | aero (motion) |
+| **T3** | AB-3: the ram-air landing pattern (downwind, base, final into the wind) | S1's into-the-wind row, S3 | aero |
+| **T4** | AB-6 / AB-8: free fall toward the first waypoint; the release point aimed at it | S5 | aero |
+| **T5** | AB-5: `CanopyTeamFlight` (the stack offsets, the landing spots, then `AssembleAfterDrop`) | S4 | behaviors (or aero with behaviors' review) |
+| **T6** | AB-7: the `Drop` hold for planes in `FixedWingModel`; the stick over the C-130's rear ramp | S6 | aero (the plane) + behaviors (the ramp exit in `SquadAirborneExit`) |
