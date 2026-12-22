@@ -6,6 +6,22 @@ related-designs:
 # DECISIONS — backend (newest at the top)
 
 
+## CE-3609 slice 2 — how a MOVING building's wall breach is told apart from a world building's · `2026-12-22` · ⏳ **OPEN — skipped (PROTOCOL §3)**
+
+**The question:** C5 ③ (a frame's wall breached by a charge lets sight through). Slice 1 (its doors) is BUILT. A breach lives in a `BuildingDamage` record — a
+recorded, saved, REPLICATED component (`BuildingDamage.cs:74`, on the wire as `EntityBuildingDamage`) holding a world `Building` index and world `Panel` indices.
+📐 Measured: the world damage table collects EVERY `BuildingDamage` record by index alone (`BuildingDamageTable.Collect`, no key check) ⇒ a frame's record
+(building 0, its local panel k) would be read as the WORLD's building 0, panel k. So the record has to say which frame it belongs to.
+
+| option | cost | gives |
+|---|---|---|
+| **A — a `FrameId` field on `BuildingDamage` (0 = the world)** + its IDL / translators; the world table skips frame records, a per-frame table reads them | a wire change every node and the IG take (one int); the recordings' format | explicit, self-describing; nothing else changes meaning |
+| **B — encode the frame in `Building`** (e.g. `−(frameId + 2)`, panels local) | no wire change | ⚠ a sentinel inside an index: every reader of `Building` must know it (the reconcile already treats `Building < 0` specially — it would DESTROY these) |
+| **C — no breach on a moving building** (its walls only block) | none | ③ dropped; landing craft / ships keep unbreakable hulls (penetration by rounds already works, CE-3750) |
+
+**Lean: A** — B hides a second meaning in an index that already has one (the reconcile's `Building < 0` would delete frame damage on every terrain edit);
+C gives up the plan's ③. ⇒ CE-3609 slice 2 skipped until DECIDED; slice 1 (doors) stands on its own.
+
 ## CE-3764 — the PART CAP for a ship (and a NAVAL body plan) · `2026-12-22` · ⏳ **OPEN — skipped (PROTOCOL §3)**
 
 **The question:** C-10 — a ship's compartments exceed `PartDamage.MaxParts = 16` (`BodyPartComponents.cs:19`): a recorded, saved, REPLICATED component (it is in the
