@@ -121,9 +121,11 @@ namespace Hrot.Editor.Director
         /// <c>op</c> / <c>value</c>, default <c>&gt;= 1</c>).</summary>
         /// <summary>⭐ CE-2504 — what a <c>request</c> cue's <c>is</c> may name: the edit outcome's status.</summary>
         public static readonly IReadOnlyList<string> RequestStates = new[] { "Applied", "Refused", "Pending" };
-        public static readonly IReadOnlyList<string> Kinds = AnchorSpec.Kinds.Concat(new[] { "field", "knowledge", "far", "close", "between", "window", "solid", "cover", "bunched", "still", "exposed", "perceives", "report", "hud", "training", "heading", "face", "gizmo", "view", "figure", "flight", "request", "flicker", "slow", "audio", "grade" }).ToArray();
+        public static readonly IReadOnlyList<string> Kinds = AnchorSpec.Kinds.Concat(new[] { "field", "knowledge", "far", "close", "between", "window", "solid", "cover", "bunched", "still", "exposed", "perceives", "report", "hud", "training", "heading", "face", "gizmo", "view", "figure", "flight", "request", "flicker", "slow", "audio", "grade", "exists", "land" }).ToArray();
         /// <summary>⭐ <c>CE-4672</c> <c>cover</c>: <c>in</c> — a cover point (the terrain's cover database) within <see cref="M"/> of the unit; <c>open</c> — none.</summary>
         public static readonly IReadOnlyList<string> CoverStates = new[] { "in", "open" };
+        /// <summary>⭐ <c>CE-13113</c> — a <c>land</c> cue's states: on DRY ground, or standing in WATER (the terrain's water, the one rule <c>BridgeLaying.InWater</c>).</summary>
+        public static readonly IReadOnlyList<string> LandStates = new[] { "dry", "water" };
 
         /// <summary>⭐ <c>CE-5033</c> (glass windows) — what a <c>window</c> cue's <c>is</c> may say: a pane never hit, cracked (1 or 2 hits; <c>n</c> = the count), broken.</summary>
         public static readonly IReadOnlyList<string> WindowStates = new[] { "intact", "cracked", "broken" };
@@ -1401,7 +1403,7 @@ namespace Hrot.Editor.Director
             // a take anchor's parser checks the take keys; "field" is the verifier's own, so it is checked here
             var anchorProblems = new List<string>();
             var parsed = TakeJson.ParseAnchor(spec, where, anchorProblems);
-            problems.AddRange(anchorProblems.Where(p => on is not ("field" or "knowledge" or "far" or "close" or "between" or "window" or "solid" or "cover" or "bunched" or "still" or "exposed" or "perceives" or "report" or "hud" or "training" or "heading" or "face" or "gizmo" or "view" or "audio" or "figure" or "flight" or "request" or "flicker" or "slow" or "grade") || !p.Contains("is not one of", StringComparison.Ordinal)));
+            problems.AddRange(anchorProblems.Where(p => on is not ("field" or "knowledge" or "far" or "close" or "between" or "window" or "solid" or "cover" or "bunched" or "still" or "exposed" or "perceives" or "report" or "hud" or "training" or "heading" or "face" or "gizmo" or "view" or "audio" or "figure" or "flight" or "request" or "flicker" or "slow" or "grade" or "exists" or "land") || !p.Contains("is not one of", StringComparison.Ordinal)));
             if (on == "training")   // ⭐ CE-4723 part 1 (TG-3) — a value read through the training service; the path grammar is checked at load
             {
                 if (string.IsNullOrWhiteSpace(path) || !TrainingPath.Parse(path).Ok)
@@ -1474,6 +1476,16 @@ namespace Hrot.Editor.Director
                 var state = parsed.Is is JsonValue cv ? cv.ToString() : null;
                 if (state == null || !CheckCue.CoverStates.Contains(state)) problems.Add($"{where}: a cover cue's is is one of {string.Join(", ", CheckCue.CoverStates)}");
                 if (m <= 0f) problems.Add($"{where}: a cover cue needs m (metres from the nearest cover point, > 0)");
+            }
+            if (on == "exists")   // ⭐ CE-13113 (Water & Boats §10.6a rows 1 / 7) — live entities the name matches; the quantifier counts them, never ⇒ gone
+            {
+                if (parsed.Who == null) problems.Add($"{where}: an exists cue needs who");
+            }
+            if (on == "land")     // ⭐ CE-13113 (§10.6a row 5) — per unit: on dry ground, or in water
+            {
+                if (parsed.Who == null) problems.Add($"{where}: a land cue needs who");
+                var state = parsed.Is is JsonValue lv ? lv.ToString() : null;
+                if (state == null || !CheckCue.LandStates.Contains(state)) problems.Add($"{where}: a land cue's is is one of {string.Join(", ", CheckCue.LandStates)}");
             }
             if (on == "bunched")
             {

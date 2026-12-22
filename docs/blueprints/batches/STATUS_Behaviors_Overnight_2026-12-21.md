@@ -237,3 +237,6 @@ within min(1.5 m, the post radius 4 m) (`OffPost`, CE-2588). ✅ Fixed: a bay's 
 | airfields CE-13139 scenarios, CE-13141…13143 | terrain CE-13131…13137 (the runway feature, its EQS, the procedures) |
 | CE-13017 rows (1)/(3)/(4) | 📐 the men on the trench floor never get a planned route (re-issued ~2 s, RouteHandle 0) — ⏭ trace in the navigation solver (backend's) |
 | 15:40 | coordinator, backend, ui, unreal-ig → `85f4adf01e` | ⭐ [NOTE backend → behaviors](NOTE_Backend_To_Behaviors_Boats_With_Men.md): RHIB TKB 131, small ship TKB 132, and CE-13108 a boat created WITH its squad (`CarriedLoad`) — unblocks CE-13110's build and the raid scenarios. CE-13110 dispatched to a worker (marker + replication + the three readers, per §10.10); ⏭ then the scenario cues CE-13113 needs (`count`, `exists`, on land) and the raid / landing scenarios |
+| CE-13110 | ✅ marker + readers BUILT (`087bdaef56`, worker; reviewed): component 97, `dtStowedAboard` 278, `IsStowed` + strength Green / no out-of-the-fight / position on the ship; 8 mutants red. ⏭ removal-on-request replication with CE-13111 |
+| CgfLogicPackTests | fixed `9467588e27` — CE-13053's UseJammerSystem had left the pinned counts behind (mine) |
+| CE-13113 | the `exists` + `land` cues (`d441226308`); `sr-ship-raid-quiet` written (`6a0a0626b7`) — red for the right reason. ⏭ the other raid / landing scenarios |

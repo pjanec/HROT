@@ -595,7 +595,7 @@ namespace Fdp.Toolkit.Squad.Command
         /// its squads); for a squad of soldiers the same share as before.</remarks>
         public static StatusColour StrengthOf(ISimulationView view, Entity unit)
         {
-            if (!view.HasComponent<UnitRoster>(unit) && !Fdp.Toolkit.Aggregate.AggregateUnits.IsStochastic(view, unit)) return StatusColour.ColourUnknown;   // ⭐ ST-0 ① — a stochastic unit has slots, not a roster
+            if (!view.HasComponent<UnitRoster>(unit) && !Fdp.Toolkit.Aggregate.AggregateUnits.IsStochastic(view, unit) && !CombatEffective.IsStowed(view, unit)) return StatusColour.ColourUnknown;   // ⭐ CE-13110 — a stowed squad has no roster yet: ColourOf says Green   // ⭐ ST-0 ① — a stochastic unit has slots, not a roster
             return UnitStrength.ColourOf(view, unit);
         }
 

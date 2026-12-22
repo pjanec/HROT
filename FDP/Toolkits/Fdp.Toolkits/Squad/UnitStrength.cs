@@ -33,6 +33,8 @@ namespace Fdp.Toolkit.Squad
         /// </summary>
         public static StatusColour ColourOf(ISimulationView view, Entity unit)
         {
+            // ⭐ CE-13110 (naval §10.10) — a stowed squad's men exist only on paper: at its authorised strength, never Black / unknown
+            if (CombatEffective.IsStowed(view, unit)) return StatusColour.Green;
             var s = Of(view, unit);
             if (!s.Known) return StatusColour.ColourUnknown;
             if (s.Authorized == 0 || !CombatEffective.IsInTheFight(view, unit)) return StatusColour.Black;

@@ -958,7 +958,7 @@ anywhere, the new plays run inside the existing play runner.
 | R-7 (D) | the company HQ is body-less and sits at its units' centroid — at sea while aboard | ⭐ accept: the centroid counts only landed units; a physical company HQ (a commander man) is later |
 | ⚠ | not verified by the reviewer: that a runtime-created boat's motion is owned by the SimHost; that `NavalMotionModel` publishes `NavigationStatus` | one rail each before CE-13111 |
 
-### 10.10 CE-13110 — the STOWED squad: the readers, designed *(behaviors `2026-12-22`; build-state: DESIGN — the men wait on CE-13108)*
+### 10.10 CE-13110 — the STOWED squad: the readers *(behaviors `2026-12-22`; build-state: BUILT (marker + readers) — removal on request with CE-13111)*
 
 📐 **INVENTORY** (`2026-12-22`): `search_graph` `.*(Stowed|CombatEffective|UnitCentroid|CompositeMembers).*` Class → 2 (`CombatEffective`, `UnitCentroidSystem`);
 `CompositeMembers` found by text (`Hrot.Core/MapDefinitions/Tkb/CompositeMembers.cs`); `grep CombatEffective.IsInTheFight` → **52 callers**. ⚠ Coverage could not be
@@ -994,5 +994,27 @@ so the 49 callers that ask "may it fight?" need no change.*
 | removed in the SAME step that requests the men (A6) | a save between them would hold neither twice |
 | ⛔ no men, no `UnitRoster` members, authored | the composition is the squad's TKB composition (A7) — never stored twice |
 
-⏭ **Build when CE-13108 lands** (the men created aboard): the component + `IsStowed` + the three readers, with a rail per reader (a stowed squad: Green, no
-*out of the fight* event, its position on the ship) and the save-mid-run-and-reload rail (A6).
+**AS BUILT** *(`2026-12-22`)*
+
+| piece | where |
+|---|---|
+| `StowedAboard { EntityLink Ship }`, component **97** (max + 1 = 500 is the test-only range), recorded + scenario-saved | `Fdp.Toolkits/Squad/Components/StowedAboard.cs`; registered in `HrotSharedComponentRegistry` |
+| wire: `dtStowedAboard` **278**, `EntityStowedAboard { EntityId, ShipNetworkId }`, Brain group; the translator pair reuses the drone-state base (the `DroneHqLink` shape) | `EntityStowedAboardTranslators.cs`, `SharedTranslatorPack` |
+| `CombatEffective.IsStowed` (`IsInTheFight` unchanged) | `CombatEffective.cs` |
+| Green | `UnitStrength.ColourOf`, and `StaffComposerSystem.StrengthOf` (its no-roster guard returned *unknown* before reaching `ColourOf`) |
+| the commander's feed: no *out of the fight* event, `inFight` on the board, order kept in force | `CommanderFeedSystem` |
+| a stowed squad stands at its ship, placed BEFORE the roster pass so a platoon over it reads this frame's position | `UnitCentroidSystem` |
+
+⚠ **SUPERSEDED premise** (the table and prose above): an authored squad with no men has **no `UnitRoster` at all** (one is added when the first man joins), so
+today it reads **in the fight** (`CombatEffective.cs`, *composition unknown*), colour *unknown*; *"not in the fight"* holds only for an EMPTIED roster.
+`IsStowed` covers both. The parent platoon therefore does **not** skip a roster-less stowed squad: it counts it (its centroid follows the ship; its strength
+counts it as one man).
+
+⚠ **Open for CE-13111**
+
+| gap | |
+|---|---|
+| removing `StowedAboard` does **not** replicate — neither `DroneHqLink` nor `AirWatch` carries a removal. The in-repo pattern that does is `EntityAboard`'s `Active = 0` sample | a remote node would keep the squad Green / on the ship |
+| between the removal and the men arriving, a squad with an emptied roster reads *out of the fight*, and the feed's event latches (`SeatRuntime.OutOfFight`) | remove the mark when the men are there, or not before |
+| a platoon whose squads all have EMPTIED rosters and are stowed is not itself marked: it sums 0 authorized → Black / out of the fight | mark the platoon, or make `IsStowed` answer for it |
+| the save-mid-run-and-reload rail (A6) needs the removal — only the authored mark's scenario round trip is railed now | |

@@ -37,6 +37,8 @@ namespace Fdp.Toolkits.Tests.Squad.Systems
             _repo.RegisterComponent<Fdp.Toolkit.Combat.Components.Health>();
             _repo.RegisterComponent<SimTransform>();
             _repo.RegisterComponent<Fdp.Toolkit.Combat.Components.InjuryThresholds>();
+            _repo.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();   // ⭐ CE-13110 — a stowed squad's ship is named by network id
+            _repo.RegisterComponent<Fdp.Toolkit.Squad.Components.StowedAboard>();
         }
 
         public void Dispose() => _repo.Dispose();
@@ -545,6 +547,81 @@ namespace Fdp.Toolkits.Tests.Squad.Systems
             centroid.Execute(_repo, 0.016f);
             Assert.Equal<System.Numerics.Vector3>(new Vector3(205, 0, 0), _repo.GetComponentRO<SimTransform>(bravo).Position);
             Assert.Equal<System.Numerics.Vector3>(new Vector3(5, 0, 0), _repo.GetComponentRO<SimTransform>(platoon).Position);
+        }
+
+        // ── CE-13110 (naval §10.10): a squad whose men are still aboard ─────────────────────────────────────────────────────
+
+        /// <summary>A ship at <paramref name="at"/> with network id 13110 (the world's entity map set, as a node has it).</summary>
+        private Entity Ship(Vector3 at)
+        {
+            var ship = _repo.CreateEntity();
+            _repo.AddComponent(ship, new SimTransform { Position = at });
+            _repo.AddComponent(ship, new Fdp.Toolkit.Replication.Components.NetworkIdentity(13110));
+            var map = new Fdp.Toolkit.Replication.Services.NetworkEntityMap();
+            map.Register(13110, ship);
+            _repo.SetSingletonManaged(map);
+            return ship;
+        }
+
+        /// <summary>An authored squad with no men: a unit at (-1,-1,-1), this node's; an EMPTIED roster when asked (an authored one has none).</summary>
+        private Entity EmptySquad(bool stowed, bool roster)
+        {
+            var squad = _repo.CreateEntity();
+            _repo.AddComponent(squad, new UnitEntity());
+            if (roster) _repo.AddComponent(squad, new UnitRoster());
+            _repo.AddComponent(squad, new SimTransform { Position = new Vector3(-1, -1, -1) });
+            _repo.SetAuthority<SimTransform>(squad, true);
+            if (stowed)
+                _repo.AddComponent(squad, new Fdp.Toolkit.Squad.Components.StowedAboard { Ship = new Fdp.Toolkit.Replication.EntityLink(new Fdp.Toolkit.Replication.EntityRef(13110)) });
+            return squad;
+        }
+
+        /// <summary>⭐ CE-13110 — a STOWED squad with no men reads Green (the SITREP colour and the unit card's), with or without a roster; the same squad not stowed
+        /// reads Black (emptied) / unknown (never had one); <see cref="CombatEffective.IsInTheFight(Fdp.ModuleHost.Abstractions.ISimulationView, Entity)"/> is unchanged.
+        /// ✅ Red-proof: the stowed line of <c>ColourOf</c> dead ⇒ red.</summary>
+        [Fact]
+        public void CE13110_AStowedSquadWithNoMen_ReadsGreen_NotDestroyed()
+        {
+            var emptied = EmptySquad(stowed: true, roster: true);
+            var authored = EmptySquad(stowed: true, roster: false);
+            foreach (var squad in new[] { emptied, authored })
+            {
+                Assert.True(CombatEffective.IsStowed(_repo, squad));
+                Assert.Equal(StatusColour.Green, UnitStrength.ColourOf(_repo, squad));
+                Assert.Equal(StatusColour.Green, StaffComposerSystem.StrengthOf(_repo, squad));
+            }
+            Assert.False(CombatEffective.IsInTheFight(_repo, emptied));
+            var gone = EmptySquad(stowed: false, roster: true);
+            Assert.False(CombatEffective.IsStowed(_repo, gone));
+            Assert.Equal(StatusColour.Black, UnitStrength.ColourOf(_repo, gone));
+            Assert.Equal(StatusColour.ColourUnknown, StaffComposerSystem.StrengthOf(_repo, EmptySquad(stowed: false, roster: false)));
+        }
+
+        /// <summary>⭐ CE-13110 — a stowed squad's own position is its ship's (with or without a roster), a platoon over such squads reads it in the SAME pass (F-3), a
+        /// squad not stowed stays where it is, and a steady frame allocates nothing (R-2084). ✅ Red-proof: the stowed pass dead ⇒ red.</summary>
+        [Fact]
+        public void CE13110_AStowedSquadStandsAtItsShip()
+        {
+            var ship = Ship(new Vector3(500, 40, 3));
+            var authored = EmptySquad(stowed: true, roster: false);
+            var emptied = EmptySquad(stowed: true, roster: true);
+            var ashore = EmptySquad(stowed: false, roster: true);
+            var platoon = Platoon(authored);                                   // a platoon of one stowed squad
+            _repo.AddComponent(platoon, new SimTransform { Position = new Vector3(-1, -1, -1) });
+            _repo.SetAuthority<SimTransform>(platoon, true);
+
+            var centroid = new UnitCentroidSystem();
+            centroid.Execute(_repo, 0.016f);
+            Vector3 At(Entity e) => (Vector3)_repo.GetComponentRO<SimTransform>(e).Position;
+            Assert.Equal(new Vector3(500, 40, 3), At(authored));
+            Assert.Equal(new Vector3(500, 40, 3), At(emptied));
+            Assert.Equal(new Vector3(500, 40, 3), At(platoon));
+            Assert.Equal(new Vector3(-1, -1, -1), At(ashore));
+
+            _repo.GetComponentRW<SimTransform>(ship).Position = new Vector3(600, 50, 3);   // the ship sails on
+            centroid.Execute(_repo, 0.016f);
+            Assert.Equal(new Vector3(600, 50, 3), At(emptied));
+            Assert.Equal(0L, SteadyStateAllocation(() => centroid.Execute(_repo, 0.016f)));
         }
 
         /// <summary>
