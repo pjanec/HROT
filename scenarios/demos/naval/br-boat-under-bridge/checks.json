@@ -1,0 +1,81 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - a boat passes a bridge pier (DESIGN_Terrain_OSM_Bridges §9, CE-5073). Realism rows strict.",
+ "runFor": 120,
+ "golden": false,
+ "do": [
+  {
+   "name": "up the river past the bridge",
+   "at": 2,
+   "order": {
+    "who": "Blue Speedboat",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "arrivalRadius": 10,
+     "target": [
+      504,
+      870,
+      0
+     ]
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) the speedboat reaches (504, 870) within 15 m",
+   "on": "near",
+   "who": "Blue Speedboat",
+   "point": [
+    504,
+    870
+   ],
+   "within": 15,
+   "before": 115
+  },
+  {
+   "name": "(F2) its move reports Arrived",
+   "on": "field",
+   "who": "Blue Speedboat",
+   "path": "NavigationStatus.Result",
+   "op": "==",
+   "value": "Arrived",
+   "before": 115
+  },
+  {
+   "name": "(R1) it never runs aground on its way",
+   "never": {
+    "on": "field",
+    "who": "Blue Speedboat",
+    "path": "NavigationStatus.Phase",
+    "op": "==",
+    "value": "Aground"
+   }
+  },
+  {
+   "name": "(R2) its move never fails",
+   "never": {
+    "on": "field",
+    "who": "Blue Speedboat",
+    "path": "NavigationStatus.Result",
+    "op": "in",
+    "value": [
+     "FailedBlocked",
+     "FailedUnreachable"
+    ]
+   }
+  },
+  {
+   "name": "(R3) it never comes within 2.5 m of the pier's centre (485, 730)",
+   "never": {
+    "on": "near",
+    "who": "Blue Speedboat",
+    "point": [
+     485,
+     730
+    ],
+    "within": 2.5
+   }
+  }
+ ]
+}

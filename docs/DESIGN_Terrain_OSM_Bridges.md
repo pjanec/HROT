@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
-build-state: BUILT (2026-11-27) — the synthetic net (A-1…A-4) and Stechovice (A-5: the Vltava crossings are decks; stechovice-battle's bridge rows pass on them)
+build-state: §9 piers BUILT (2026-12-22) · BUILT (2026-11-27) — the synthetic net (A-1…A-4) and Stechovice (A-5: the Vltava crossings are decks; stechovice-battle's bridge rows pass on them)
 updated: 2026-12-22 (§9 PIERS — the design, awaiting P-1…P-6) · 2026-12-22 (§3.2: the parts are built on the carved ground, CE-12038, revision 9) · 2026-11-27 (§8a: a fallen OSM bridge closes its road, revision 6; CE-11077 / CE-11078 answered) · 2026-11-26 (§8 as built — the synthetic net) · 2026-11-26 (first version)
-current-answer: ⭐ §9 piers (DESIGN, P-1…P-7 APPROVED) · §8 as built (+ §8a) · §2 the decision · §3 the UML · §4 the claim table · §5 open questions with leans · §6 acceptance
+current-answer: ⭐ §9 piers (P-1…P-7 APPROVED) + §9.1 as built · §8 as built (+ §8a) · §2 the decision · §3 the UML · §4 the claim table · §5 open questions with leans · §6 acceptance
 stale-below: nothing
 known-rot: none
 known-conflict: DESIGN_Terrain_From_OSM.md §5.3 says "a bridge stays SUMO-elevated with the valley under it untouched" — the valley stays untouched here too, but the importer's net re-elevation (G-25) DRAPES the bridge's road onto the valley today (measured, §1); this design makes the bridge's road follow its deck
@@ -305,6 +305,20 @@ blocks the line (`exposed` false) · `br-blown-bridge-piers-stand` — the deck 
 | **CE-5072** | terrain | P-1 / P-7 the authored bridge writes its piers: its interior points (exact), `piers:N`, or the default | rails: exact, count and default; over flat ground none |
 | **CE-5073** | terrain | the `coast` bridge + the three scenarios | `scripts/scenario-regression.sh br-*` pass |
 | — | unreal-ig / gateway | P-6 draw HROT's piers (drop `add_piers`); the authored bridge's piers over the gateway | a NOTE from terrain with the format, once built |
+
+### 9.1 AS BUILT *(terrain, `2026-12-22`; CE-5070…CE-5073)*
+
+| design said | built | why (measured) |
+|---|---|---|
+| P-1 `DeckGeometry.PiersAlong` | ✅ `DeckGeometry.Piers(line, width, zAt, groundAt, PierSpec, blocked, exactBlocked)` + `Pier` / `PierPlace` / `PierSpec`; `PierDefaults` (the shared default and the shapes) | — |
+| P-4 the rule | ✅ as approved; the default stations shift by an eighth of a span at a time (≤ half a span), never within 10 m of an end | — |
+| P-7 base data | ✅ `bridges/piers.geojson` (`InputSetLayout.Piers`, `InputSetReader.ReadPiers`, `GeoJsonWriter.WritePiers`); the importer's `PierPlan` matches a Point to the deck it stands on (≤ half the width + 3 m), takes the ground LANES (not bridged / tunnelled) and the HOUSES as the blockers; importer revision 11; the report prints `N bridges (M piers)` | 📐 Štěchovice by the default: **15 piers on 4 decks** (most Vltavanů 7) |
+| P-7 scenario data | ✅ the polyline's interior points / `piers:N` (`FeatureExpander.PierCountTemplate`); blockers: the base's building solids and its road corridors | ⚠ the base terrain's SUMO roads are not in the base `TerrainWorld` (only overlay road corridors are): a scenario bridge's DEFAULT piers are not kept off a base road — its author places exact ones where it matters |
+| P-3 | ✅ a pier is a `prism`, and a prism cannot join a `structure` (the parser ignores the key) — piers stand **by construction** | 📐 a red-proof writing it into the structure was a no-op; a `building` part is the way it would fall |
+| P-5 | ✅ `WaterTileTriangles` drops a cell any solid standing out of the water OVERLAPS (rectangle–polygon) | a 1.4 m pier is narrower than the 2 m cell: a centre test misses it |
+| scenarios | `br-boat-under-bridge` (coast). ⏳ `br-pier-cover` and `br-blown-bridge-piers-stand` became RAILS: collapsing a terrain bridge in a scenario needs a demolition set-up that exists only for laid bridges | — |
+
+⚠ **What changes for existing scenarios**: an authored bridge that clears 2.5 m now has default piers — `stechovice-battle`'s 166 m bridge gets up to 4.
 
 ## 7. INVENTORY
 
