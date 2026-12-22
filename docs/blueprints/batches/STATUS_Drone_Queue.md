@@ -63,4 +63,7 @@ the jammer's bubble itself.
 | `dotnet build Hrot/Runner/Hrot.ClusterRunner` | ✅ |
 | `python3 scripts/rulings-check.py` | ✅ 858 / 858; `tracker-counts.py --check` OK. |
 | `Hrot.SimHost.Tests` `AirDefenceNodesTests` + `ShelterFromAir*` (`HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1`; test project built first) | ✅ 28 / 28 / 0 skipped; the new level-flight step needs the new rule (it asserts `AttackingMe` false and the jammer on) — not run against the old code |
+| CE-15000's rail | ✅ red without the fix, green with it |
+| `Hrot.SimHost.Tests` PeekAndFire / FightFromCover / Posture / AirDefence / ShelterFromAir / SquadManeuver, same checks | 648 / 649: `X2_ASteadyFrame_AllocatesNothing` red — see the next row |
+| `SquadManeuverTests` repeated | with the fix, scenario runs beside it: 1 red (`ST0_TheStochasticReaders_Allocate_ZeroBytes`), then 486 / 486; with the fix, machine idle: 486 / 486 ×3; the base `92115197e`, mostly idle: 486 / 486 ×3 ⇒ load-sensitive, filed CE-15001 |
 | ⏭ `stepped-hash.py --threads 1,4,8` | not run |
