@@ -121,6 +121,7 @@ namespace Fdp.Toolkit.Motion
                 // ⭐ CE-13077 — its radio exists from creation (lost until the motion node models it): the pilot, the station and its OSD read it across entities at the tick start
                 Ensure(repo, entity, new RadioLink { Lost = 1 }, overwrite: false);
             }
+            if (DroneBatteries.IsFuelledPlane(dto, template.GetDescriptor<LocomotionDto>()?.Class ?? default)) Ensure(repo, entity, new DroneBattery { Remaining01 = 1f }, overwrite: false);   // ⭐ CE-13142 — a plane's fuel
             // ⭐ devices SD-S2c (§3.13c D-106) — a radio-flown type's telemetry exists from creation: its ground station reads it across entities
             if (template.GetDescriptor<RemoteLinkDto>() != null) Ensure(repo, entity, new DroneLink(), overwrite: false);
         }
