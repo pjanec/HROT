@@ -419,12 +419,14 @@ void UHrotPersonAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 {
 	Super::NativeUpdateAnimation(DeltaSeconds);
 	TObjectPtr<UAnimSequence> NewBase = BaseAnim, NewUpper = UpperAnim;
+	const bool bOldLoops = bBaseLoops;
 	if (const AActor* Owner = GetOwningActor())
 		if (const UHrotPersonState* St = Owner->FindComponentByClass<UHrotPersonState>())
 		{
 			NewBase = St->BaseAnim; NewUpper = St->UpperAnim; bBaseLoops = St->bBaseLoops; ActionAnim = St->ActionAnim; UpperRootBone = St->UpperRootBone;
 			ActionTime = St->ActionTime; ActionWeight = St->ActionWeight; AimYaw = St->AimYaw; AimPitch = St->AimPitch;
 			PlayRate = St->PlayRate; TimeOffset = St->TimeOffset; BlendTime = St->BlendTime; AimTurnRate = St->AimTurnRate; BaseTimeForced = St->BaseTimeForced;
+			BaseBlendForced = St->BaseBlendForced; BaseBlendFrom = St->BaseBlendFrom; BaseBlendFromTime = St->BaseBlendFromTime;
 		}
 	const float Dt = DeltaSeconds * PlayRate;
 	const bool bFirst = !bStarted;
@@ -433,7 +435,7 @@ void UHrotPersonAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	// a state change starts a crossfade (the first state is taken at once — nothing to blend from)
 	if (NewBase != BaseAnim)
 	{
-		if (!bFirst && BaseAnim) { PrevBaseAnim = BaseAnim; PrevBaseTime = BaseTime; BaseBlendAlpha = 0.f; BaseTime = bBaseLoops ? SamePhase(BaseTime, BaseAnim, NewBase) : 0.f; }
+		if (!bFirst && BaseAnim) { PrevBaseAnim = BaseAnim; PrevBaseTime = BaseTime; bPrevBaseLoops = bOldLoops; BaseBlendAlpha = 0.f; BaseTime = bBaseLoops ? SamePhase(BaseTime, BaseAnim, NewBase) : 0.f; }
 		else if (!bBaseLoops) BaseTime = 0.f;   // a one-shot always plays from its start
 		BaseAnim = NewBase;
 	}
@@ -445,6 +447,8 @@ void UHrotPersonAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	const float Step = BlendTime > 0.f ? DeltaSeconds / BlendTime : 1.f;
 	BaseBlendAlpha = FMath::Min(1.f, BaseBlendAlpha + Step);
 	UpperBlendAlpha = FMath::Min(1.f, UpperBlendAlpha + Step);
+	if (BaseBlendForced >= 0.f) BaseBlendAlpha = FMath::Min(BaseBlendForced, 1.f);   // U-46 c: the host's weight
+	if (BaseBlendFrom && BaseBlendAlpha < 1.f) { PrevBaseAnim = BaseBlendFrom; PrevBaseTime = BaseBlendFromTime; bPrevBaseLoops = false; }
 	if (BaseBlendAlpha >= 1.f) PrevBaseAnim = nullptr;
 	if (UpperBlendAlpha >= 1.f) PrevUpperAnim = nullptr;
 
@@ -453,7 +457,8 @@ void UHrotPersonAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	                      : FMath::Min(BaseTime + Dt, BaseAnim ? (float)BaseAnim->GetPlayLength() - 1.e-3f : 0.f);   // held at its end
 	if (BaseTimeForced >= 0.f && BaseAnim) BaseTime = FMath::Min(BaseTimeForced, (float)BaseAnim->GetPlayLength() - 1.e-3f);   // U-42: a crossing's own timeline
 	UpperTime = Wrap(UpperTime + Dt, UpperAnim);
-	PrevBaseTime = Wrap(PrevBaseTime + Dt, PrevBaseAnim);
+	// U-46 c: a ONCE-clip fading out holds its last shown frame (a climb's crouch); wrapped, it showed the clip's first frame again (hanging on the wall)
+	if (bPrevBaseLoops) PrevBaseTime = Wrap(PrevBaseTime + Dt, PrevBaseAnim);
 	PrevUpperTime = Wrap(PrevUpperTime + Dt, PrevUpperAnim);
 	ActionClock = Wrap(ActionClock + Dt, ActionAnim);
 	// the aim turns toward its target at AimTurnRate degrees a second (never snaps)
