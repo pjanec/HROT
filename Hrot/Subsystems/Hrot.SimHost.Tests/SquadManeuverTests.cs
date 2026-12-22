@@ -5189,7 +5189,7 @@ namespace Hrot.SimHost.Tests
 
         /// <summary>⭐⭐ <c>CE-2312</c> (HQ-6, HQ-7) — a FireSupport request at a mortar: the free attack helicopter is sent to SEARCH the point
         /// and the request is answered; a second one while the helicopter is busy goes to the BATTERY (fire for effect on the point); a third
-        /// with both busy waits in the picture. ✅ Red-proofs: the busy test dropped ⇒ the helicopter twice · the battery fall-back dropped ⇒
+        /// with them and the strike plane busy (CE-13143) waits in the picture. ✅ Red-proofs: the busy test dropped ⇒ the helicopter twice · the battery fall-back dropped ⇒
         /// the second waits · the answer dropped ⇒ the request stays.</summary>
         [Fact]
         public void CE2312_FireSupport_GoesToTheFreeHelicopter_ThenTheBattery_ThenWaits()
@@ -5214,6 +5214,7 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(1, p.OrdersTo(battery, StrikeIntent));
             Assert.True(Vector3.Distance(StrikePointOf(p, battery), mortar + new Vector3(300f, 0f, 0f)) < 1f);
             Running(p, battery, BehaviorNames.ArtilleryUnitStrike);
+            Running(p, p.S.Members[4], BehaviorNames.AirPlatformStrike);                // ⭐ CE-13143 — the strike plane answers too now: busy as well
 
             p.S.Pause(3.0);
             Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.FireSupport, mortar);
