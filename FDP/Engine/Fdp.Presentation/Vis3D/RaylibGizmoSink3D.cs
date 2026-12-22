@@ -20,14 +20,20 @@ namespace Fdp.Toolkit.Vis3D
 
         private readonly List<(Vector3 A, Vector3 B, Color CA, Color CB)> _lines = new();
         private readonly List<(Vector3 A, Vector3 B, Vector3 C, Color Colour)> _fills = new();
+        private readonly List<(Vector3 A, Vector3 B, Color CA, Color CB)> _onTop = new();   // ⭐ CE-6551
 
         /// <summary>Fills and lines kept for the next <see cref="Flush"/>.</summary>
         public int PendingFills => _fills.Count;
         /// <inheritdoc cref="PendingFills"/>
         public int PendingLines => _lines.Count;
+        /// <inheritdoc cref="PendingFills"/>
+        public int PendingOnTop => _onTop.Count;
 
         public void Line(Vector3 a, Vector3 b, Rgba32 ca, Rgba32 cb)
             => _lines.Add((HrotToRaylib.Position(a), HrotToRaylib.Position(b), new Color(ca.R, ca.G, ca.B, ca.A), new Color(cb.R, cb.G, cb.B, cb.A)));
+
+        public void LineOnTop(Vector3 a, Vector3 b, Rgba32 ca, Rgba32 cb)
+            => _onTop.Add((HrotToRaylib.Position(a), HrotToRaylib.Position(b), new Color(ca.R, ca.G, ca.B, ca.A), new Color(cb.R, cb.G, cb.B, cb.A)));
 
         public void Triangle(Vector3 a, Vector3 b, Vector3 c, Rgba32 colour)
             => _fills.Add((HrotToRaylib.Position(a), HrotToRaylib.Position(b), HrotToRaylib.Position(c), new Color(colour.R, colour.G, colour.B, colour.A)));
@@ -56,15 +62,26 @@ namespace Fdp.Toolkit.Vis3D
                 Rlgl.EnableDepthMask();
                 if (lit.FlatIsValid) Raylib.EndShaderMode();
             }
-            foreach (var (a, b, ca, cb) in _lines)
+            foreach (var (a, b, ca, cb) in _lines) Emit(a, b, ca, cb);
+            if (_onTop.Count > 0)   // ⭐ CE-6551 — over everything drawn so far: the depth test off for these lines only
             {
-                Rlgl.Begin(DrawMode.Lines);
-                Rlgl.Color4ub(ca.R, ca.G, ca.B, ca.A); Rlgl.Vertex3f(a.X, a.Y, a.Z);
-                Rlgl.Color4ub(cb.R, cb.G, cb.B, cb.A); Rlgl.Vertex3f(b.X, b.Y, b.Z);
-                Rlgl.End();
+                Rlgl.DrawRenderBatchActive();
+                Rlgl.DisableDepthTest();
+                foreach (var (a, b, ca, cb) in _onTop) Emit(a, b, ca, cb);
+                Rlgl.DrawRenderBatchActive();
+                Rlgl.EnableDepthTest();
+                _onTop.Clear();
             }
             _fills.Clear();
             _lines.Clear();
+        }
+
+        private static void Emit(Vector3 a, Vector3 b, Color ca, Color cb)
+        {
+            Rlgl.Begin(DrawMode.Lines);
+            Rlgl.Color4ub(ca.R, ca.G, ca.B, ca.A); Rlgl.Vertex3f(a.X, a.Y, a.Z);
+            Rlgl.Color4ub(cb.R, cb.G, cb.B, cb.A); Rlgl.Vertex3f(b.X, b.Y, b.Z);
+            Rlgl.End();
         }
 
         public void Sphere(Vector3 centre, float radius, Rgba32 colour, Rgba32 fill)
