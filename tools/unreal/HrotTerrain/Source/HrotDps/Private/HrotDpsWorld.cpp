@@ -1647,7 +1647,93 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 	// HROT's ground: the clip's LOWEST bone eased onto his feet point (Mixamo's climbs are authored hanging on a ledge: their hips stay at
 	// standing height while the body lies forward - measured live, he floated ~1 m over the grass)
 	const bool bClimb = L.bCrossing && E.Person.LinkKind == HrotDpsPeople::LinkClimb && Base;
-	if (bClimb)
+	// U-46 (user 2026-12-22, phased stills: "when climbing he is not animated at all (frozen posture) and just gets dragged along the trench wall up -
+	// then weirdly rotates and then weirdly gets dragged prone horizontally" → "play step out of a trench.fbx ... it ends just before the crawling
+	// over the lip, where it could blend into the prone posture on the top and keep crawling forward (1 meter max from the side of the trench)"):
+	// a climb OUT is drawn AT THE WALL, not along HROT's straight From→To line - he stands short of the drawn lip facing it and the clip plays at
+	// its own pace over HROT's first 70 % (hands on the lip, a knee up, leaning over it), raised only by what the wall is taller than the clip's
+	// ~95 cm ledge; then the prone crawl from where his hips are to HROT's end point. HROT's timing and end point are kept; only the path is drawn
+	// ⭐ U-46 b (user 2026-12-22, the TRENCH LAB - "final-phase-of-climb-up-over-rim-to-crouch.fbx is even better - ends up in crouch which looks realistic"
+	// → "ok looks good"): the clip tuned in /Game/Maps/TrenchLab (LS_TrenchOut) - authored on a 2.45 m wall, so its ROOT sits 2.45 m under the top and 7 cm
+	// past the lip: its hands start on the rim, it ends crouched on the ground for ANY trench depth. HROT's crossing time plays it (the first 85 %); the
+	// last 15 % slides the crouch to HROT's end point until HROT takes the clip's own path (NOTE CE-12036). The older step-out + crawl stays the fallback
+	const bool bClimbOut = bClimb && E.Person.LinkTo.Z > E.Person.LinkFrom.Z;
+	UAnimSequence* RimCrouch = bClimbOut ? K->Clip(TEXT("Cross.RimCrouch")) : nullptr;
+	UAnimSequence* TrenchOut = bClimbOut ? (RimCrouch ? RimCrouch : K->Clip(TEXT("Cross.TrenchOut"))) : nullptr;
+	bool bTrenchCrawl = false; FVector TrenchAt = FVector::ZeroVector;
+	if (TrenchOut)
+	{
+		if (E.LipFor != E.Person.LinkStart)   // the lip, once per crossing: walk From→To on the DRAWN ground until it reaches the top
+		{
+			const FVector Fu = HrotDpsMotion::ToUnreal(FVector3d(E.Person.LinkFrom), OriginCm), Tu = HrotDpsMotion::ToUnreal(FVector3d(E.Person.LinkTo), OriginCm);
+			FVector D = Tu - Fu; D.Z = 0; const double Span = D.Size(); D = Span > 1.0 ? D / Span : FVector::ForwardVector;
+			double TopZ = Tu.Z; DrawnGroundCm(Tu, TopZ);
+			double LipS = Span;
+			for (double S = 0; S <= Span; S += 5.0) { double Z; if (DrawnGroundCm(Fu + D * S, Z) && Z >= TopZ - 3.0) { LipS = S; break; } }
+			// ⚠ live 2026-12-22 (the first try drew him 1.4 m under the floor): a V trench's walls and boards are their OWN meshes over a landscape
+			// cut deep below them - the drawn ground under the trench is not its floor. ⇒ the floor is HROT's (From), the top the ground beside it;
+			// the walk above only finds where the ground reaches the top (the lip)
+			FVector Lip = Fu + D * LipS; Lip.Z = Fu.Z;
+			E.LipFor = E.Person.LinkStart; E.LipAnchor = Lip; E.LipDir = D; E.LipTopZ = TopZ;
+			UE_LOG(LogHrotDpsWorld, Display, TEXT("trench climb-out: person %d lip %.0f cm along (of %.0f), wall %.0f cm, top z %.0f, clip %s"), int32(EntityOfActor(A)), LipS, Span, TopZ - Fu.Z, TopZ, *TrenchOut->GetName());
+		}
+		const float P = L.CrossProgress, Len = float(TrenchOut->GetPlayLength());
+		if (TrenchOut == RimCrouch)
+		{
+			static constexpr float Hold = 0.85f;   // the clip over HROT's first 85 %, then its crouch slid to HROT's end point
+			static constexpr double RimAboveRootCm = 245.0, PastLipCm = 7.0, CrouchAheadCm = 45.0;   // the lab: LS_TrenchOut (root 7 cm past the lip, 2.45 m under the top); the crouched hips 45 cm ahead of it
+			if (St->BaseAnim != TrenchOut) Count(TEXT("drawn: trench climb-out (rim to crouch)"));
+			St->BaseAnim = TrenchOut; St->bBaseLoops = false; St->BlendTime = 0.15f; St->PlayRate = 1.f;
+			St->BaseTimeForced = FMath::Min(P / Hold, 1.f) * Len * 0.999f;
+			const FVector Root0 = E.LipAnchor + E.LipDir * PastLipCm;
+			TrenchAt = FVector(Root0.X, Root0.Y, E.LipTopZ - RimAboveRootCm);
+			if (P > Hold)
+			{
+				const FVector Tu = HrotDpsMotion::ToUnreal(FVector3d(E.Person.LinkTo), OriginCm);
+				const FVector Root1 = Tu - E.LipDir * CrouchAheadCm;
+				double G = E.LipTopZ; DrawnGroundCm(Tu, G);
+				const double S = FMath::SmoothStep(0.0, 1.0, double((P - Hold) / (1.f - Hold)));
+				TrenchAt = FVector(FMath::Lerp(Root0.X, Root1.X, S), FMath::Lerp(Root0.Y, Root1.Y, S), FMath::Lerp(E.LipTopZ, G, S) - RimAboveRootCm);
+			}
+		}
+		else if (P < 0.7f)
+		{
+			if (St->BaseAnim != TrenchOut) Count(TEXT("drawn: trench climb-out"));
+			St->BaseAnim = TrenchOut; St->bBaseLoops = false; St->BlendTime = 0.15f; St->PlayRate = 1.f;
+			St->BaseTimeForced = (P / 0.7f) * Len * 0.999f;
+			const FVector Stand = E.LipAnchor - E.LipDir * 85.0;   // short of the lip, facing it (the step-out clip's reach)
+			const double Lift = FMath::Max(0.0, E.LipTopZ - Stand.Z - 95.0) * FMath::SmoothStep(0.4f, 1.f, P / 0.7f);
+			TrenchAt = Stand + FVector(0, 0, Lift);
+		}
+		else
+		{
+			UAnimSequence* Crawl = K->Clip(TEXT("Rifle.Prone.Walk")) ? K->Clip(TEXT("Rifle.Prone.Walk")) : K->Clip(TEXT("Unarmed.Prone.Walk"));
+			if (Crawl) { if (St->BaseAnim != Crawl) Count(TEXT("drawn: crawl over the rim")); St->BaseAnim = Crawl; St->bBaseLoops = true; St->BlendTime = 0.3f; St->BaseTimeForced = -1.f; St->PlayRate = 1.f; }
+			bTrenchCrawl = true;
+			const FVector Tu = HrotDpsMotion::ToUnreal(FVector3d(E.Person.LinkTo), OriginCm);
+			const FVector From = E.LipAnchor - E.LipDir * 5.0;   // where his hips are at the step-out clip's end
+			TrenchAt = FMath::Lerp(FVector(From.X, From.Y, 0), FVector(Tu.X, Tu.Y, 0), double((P - 0.7f) / 0.3f));
+			double Z = E.LipTopZ;   // short of the lip the drawn ground is the cut under the trench mesh: the top's height there
+			if (FVector::DotProduct(TrenchAt - E.LipAnchor, E.LipDir) > 0.0) DrawnGroundCm(TrenchAt, Z);
+			TrenchAt.Z = Z;
+		}
+		// facing the wall (the ladder's mapping: a contract heading, ToUnreal, then the model's own facing)
+		const double Dx = E.Person.LinkTo.X - E.Person.LinkFrom.X, Dy = E.Person.LinkTo.Y - E.Person.LinkFrom.Y;
+		if (Dx * Dx + Dy * Dy > 1e-4)
+		{
+			FQuat R = HrotDpsMotion::ToUnreal(FQuat4d(FVector3d::UnitZ(), FMath::Atan2(Dy, Dx)));
+			if (E.MeshYaw != 0) R = R * FQuat(FVector::UpVector, FMath::DegreesToRadians(E.MeshYaw));
+			A->SetActorRotation(R);
+		}
+		FVector BaseAt = HrotDpsMotion::ToUnreal(E.Shown.P, OriginCm); BaseAt.Z += E.MeshZ;
+		E.CrossShift = TrenchAt - BaseAt;   // the crawl's lowest-bone drop (below) still goes on top; on the stand it eases to 0
+		A->SetActorLocation(BaseAt + E.CrossShift + FVector(0, 0, E.CrossDrop));
+	}
+	else
+	{
+		E.CrossShift = FVector::ZeroVector;
+	}
+	if (bClimb && !TrenchOut)
 	{
 		const float P = L.CrossProgress, Len = float(Base->GetPlayLength());
 		const bool bOut = E.Person.LinkTo.Z > E.Person.LinkFrom.Z;
@@ -1722,9 +1808,10 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 			for (const FName& B : Bones) if (Lead->GetBoneIndex(B) != INDEX_NONE) Low = FMath::Min(Low, Lead->GetBoneLocation(B, EBoneSpaces::WorldSpace).Z);
 			if (Low < TNumericLimits<double>::Max()) Want = FMath::Clamp(float(E.CrossDrop - (Low - Goal - 8.0)), -220.f, 200.f);
 		}
-		if (bClimb)
+		if (TrenchOut && !bTrenchCrawl) Want = 0.f;   // U-46: the clip on his stand - the shift carries the height
+		else if (bClimb)
 		{
-			const double Ground = HrotDpsMotion::ToUnreal(E.Shown.P, OriginCm).Z;
+			const double Ground = TrenchOut ? TrenchAt.Z : HrotDpsMotion::ToUnreal(E.Shown.P, OriginCm).Z;   // U-46: the crawl on the drawn top
 			double Low = TNumericLimits<double>::Max();
 			static const FName Bones[] = { TEXT("hand_l"), TEXT("hand_r"), TEXT("foot_l"), TEXT("foot_r"), TEXT("calf_l"), TEXT("calf_r"), TEXT("pelvis"), TEXT("spine_03"), TEXT("head") };
 			for (const FName& B : Bones) if (Lead->GetBoneIndex(B) != INDEX_NONE) Low = FMath::Min(Low, Lead->GetBoneLocation(B, EBoneSpaces::WorldSpace).Z);
@@ -2098,6 +2185,16 @@ void UHrotDpsWorld::ApplyFelledCell(const FString& Cell)
 }
 
 float UHrotDpsWorld::GroundChangeCmAt(const FVector& Unreal) const { return GroundChange ? GroundChange->ChangeCmAt(Unreal) : 0.f; }
+bool UHrotDpsWorld::DrawnGroundCm(const FVector& Unreal, double& OutZ) const
+{
+	UWorld* W = GetWorld();
+	if (!W) return false;
+	TArray<FHitResult> Hits;
+	W->LineTraceMultiByObjectType(Hits, FVector(Unreal.X, Unreal.Y, OriginCm.Z + 50000.0), FVector(Unreal.X, Unreal.Y, OriginCm.Z - 50000.0), FCollisionObjectQueryParams(ECC_WorldStatic),
+		FCollisionQueryParams(SCENE_QUERY_STAT(HrotDrawnGround), false));
+	for (const FHitResult& H : Hits) if (Cast<ALandscapeProxy>(H.GetActor())) { OutZ = H.ImpactPoint.Z + GroundChangeCmAt(H.ImpactPoint); return true; }
+	return false;
+}
 
 void UHrotDpsWorld::OnHeightPatch(const FHrotDpsSample& S)
 {
@@ -3082,6 +3179,7 @@ void UHrotDpsWorld::Place(FEnt& E, double Real)
 		if (E.MeshYaw != 0) T.SetRotation(T.GetRotation() * FQuat(FVector::UpVector, FMath::DegreesToRadians(E.MeshYaw)));   // the model's own facing
 		if (E.MeshZ != 0) T.AddToTranslation(FVector(0, 0, E.MeshZ));                                                          // and its origin
 		if (E.CrossDrop != 0.f) T.AddToTranslation(FVector(0, 0, E.CrossDrop));   // U-42: a climb's body kept on HROT's ground (ApplyPerson measures it)
+		if (!E.CrossShift.IsZero()) T.AddToTranslation(E.CrossShift);             // U-46: a trench climb-out drawn at the wall (ApplyPerson)
 		if (const float* Drop = RestDropCm.Find(E.TypeId)) T.AddToTranslation(T.GetRotation().RotateVector(FVector(0, 0, *Drop)));   // a CG body: its feet
 		T.SetScale3D(A->GetActorScale3D());   // ⚠ measured (U-18e): the full transform reset a sized body (a grenade, the unknown-type box) to scale 1
 		if (E.bGun) GunOnCarrier(E, T);   // U-19h (live: the technical's gun was hidden inside the pickup): on its carrier's roof line

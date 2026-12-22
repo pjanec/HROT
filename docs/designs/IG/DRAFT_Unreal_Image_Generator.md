@@ -1212,6 +1212,35 @@ graph LR
 | ⚠ sound | the library has no water hit — a water impact is silent for now |
 | HROT | asked in [NOTE_UnrealIg_To_Backend_Rounds_Into_Water](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Rounds_Into_Water.md) (CE-12034), built by backend CE-3769 |
 
+## ⭐ U-46 Climbing out of a trench — tuned in an Unreal lab, its path handed to HROT *(unreal-ig, `2026-12-22`; build-state: BUILT in the IG, HROT ⏳ CE-12036)*
+
+🔒 User `2026-12-22` (phased stills): *"when climbing he is not animated at all (frozen posture) and just gets dragged along the trench wall up - then
+weirdly rotates and then weirdly gets dragged prone"* → *"final-phase-of-climb-up-over-rim-to-crouch.fbx is even better - ends up in crouch"* →
+*"what about developing the whole movement in unreal and then simply tell HROT how to move the character"* → *"show just the trench model and animation
+completely without HROT - much easier to iterate"* → *"ok looks good"*.
+
+```mermaid
+graph LR
+  FBX["the user's Mixamo edit (Downloads)"] --> IMP["hrot_mixamo → hrot_retarget → hrot_person_kit: role Cross.RimCrouch"]
+  IMP --> LAB["/Game/Maps/TrenchLab (hrot_trenchlab.py): HROT's V trench as one mesh, the soldier, LS_TrenchOut in Sequencer"]
+  LAB -->|"the user tunes: clip, root offset"| PTS["timed points: hips from the lip, hips and head over the floor (11 rows, 2.87 s)"]
+  PTS -->|"NOTE CE-12036"| HROT["HROT LinkTraversals.At / the Climb profile"]
+  HROT -->|"From · To · Start · Duration (DPS)"| IG["UHrotDpsWorld::ApplyPerson: the clip anchored at the drawn lip"]
+  IMP --> IG
+```
+
+*What the picture shows: the animation is authored ONCE, in the lab, on HROT's own trench numbers - the client plays it and HROT gets its path from
+the same clip, so the drawn climb and the simulated one cannot drift apart.*
+
+| | as built |
+|---|---|
+| the lab | `scripts/unreal/hrot_trenchlab.py` + a job (trench numbers, stand, clips, root keys): HROT's V (VT-1 / VT-2: floor 1.5 m under the ground, the wall 0.625 → 1.0 m off the centre line) as one mesh (`HrotTerrain.BuildMesh`), the US soldier (his LEADER mesh driven in single-node mode - ⚠ his own Anim BP ignores Sequencer; ⚠ held still: a Character falls in Play), `LS_TrenchOut` with the clip and a transform track; the editor stays open for the user |
+| the clip | `Cross.RimCrouch` (RTG_Rim_To_Crouch, 2.87 s): authored on a 2.45 m wall ⇒ its ROOT sits 2.45 m under the top and 0.07 m past the lip (the user: "10 cm farther from the wall") - hands start on the rim, it ends crouched on the ground, for any depth |
+| live | HROT's crossing time plays it over the first 85 %; the last 15 % slides the crouch to HROT's `To` until HROT takes the clip's path (CE-12036); facing the wall; the drawn lip found by walking From→To on the drawn ground to within 3 cm of the top (⚠ under a V trench the landscape is cut deep: the floor is HROT's From) |
+| fallback | no `Cross.RimCrouch` in a kit ⇒ the step-out clip (`Cross.TrenchOut` = Mixamo "Climbing (2)") at the wall, then the prone crawl |
+| ⛔ unchanged | getting IN (user: "the jump in looks quite good") |
+| also found | ⚠ city-battle (user: "a lot of grass underground"): HROT's band landscape lies sunk under the core and grew the engine's landscape grass - `hrot_look.py` `ground_clip` now cuts the grass weight with the same keep as the surface (city-battle rebuilt; every U-29 level takes it on its next ground-material rebuild) |
+
 ## ⭐ Filming terrains — `demo-city-green`: parks, paths and greenery as HROT data *(unreal-ig, `2026-12-11`; build-state: BUILT)*
 
 🔒 User, `2026-12-11`: *"the test ones use little minimalistic terrain, which looks ugly and empty as there is no vegetation, no grass, lots of flat

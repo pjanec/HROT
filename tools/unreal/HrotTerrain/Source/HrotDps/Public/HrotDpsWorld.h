@@ -208,6 +208,8 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "HROT|DPS") class UHrotFelledTrees* Trees();
 	/** U-21: the drawn ground's change at an Unreal location (cm) - a trace against the Landscape's collision adds it */
 	float GroundChangeCmAt(const FVector& Unreal) const;
+	/** U-46: the DRAWN ground under an Unreal point (cm): the landscape's collision plus the scenario's reshaping (a trench); false off the landscape */
+	bool DrawnGroundCm(const FVector& Unreal, double& OutZ) const;
 	/** U-18t — show a terrain by NAME without a station (a preview; the packaged client's -HrotIgTerrain=<name>): resolve it like a Session's
 	 *  (mounting its package) and open its level unless it is this one. "" = done or already here, else why not */
 	UFUNCTION(BlueprintCallable, Category = "HROT|DPS") FString ShowTerrain(const FString& Terrain);
@@ -334,6 +336,10 @@ private:
 		// U-42: a crossing's body kept on HROT's ground (the clip's lowest bone eased onto his feet point) - the leader mesh's own offset and the lift
 		bool bLeaderBase = false; FVector LeaderBase = FVector::ZeroVector; float CrossDrop = 0.f;
 		double SeatHipZ = TNumericLimits<double>::Lowest();
+		// U-46: a climb OUT of a trench drawn at the trench wall, not along HROT's straight line - the actor's offset from HROT's pose (world cm),
+		// and the lip measured once per crossing (keyed by its LinkStart): the anchor where he stands facing the wall, the lip, the drawn heights
+		FVector CrossShift = FVector::ZeroVector;
+		double LipFor = -1.0; FVector LipAnchor = FVector::ZeroVector; FVector LipDir = FVector::ForwardVector; double LipTopZ = 0.0;
 		float SwimPitch = 0.f;   // U-43: a swimmer's body tilted head-up (deg) - a soldier in kit swims head up, legs low   // U-43: where his hips were drawn on his last seat (world cm) - over a boat's side he starts from there
 		bool bHasOpening0 = false; float Open0Target = 0.f, Open0Seconds = 0.f, Open0Shown = -1.f; double Open0ChangedAt = 0;
 		bool bLadderLinked = false;
