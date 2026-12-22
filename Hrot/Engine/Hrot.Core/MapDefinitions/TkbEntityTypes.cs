@@ -300,6 +300,13 @@ namespace Hrot.Map.Common
         /// <summary>⭐ <c>CE-3723</c> (docs/designs/motion-models/DESIGN_Link_Traversal.md LT-12 B) — a PLACED LADDER (a ladder static obstacle): put against any wall in a scenario, removed or destroyed in play.
         /// ⛔ PERMANENT WIRE VALUE; 8827 measured free on every origin branch's TkbEntityTypes.cs and in every .cs of the tree, 2026-12-20.</summary>
         public const long Obstacle_Ladder = 8827;
+
+        /// <summary>⭐ <c>CE-3613</c> (underground stage D, docs/designs/underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md §7.6a TR-1) — a LIFT CAR placed in a building's shaft
+        /// (its cabin <c>lift-cabin</c>, its door at its +X; its stops found from the building) and a TRAIN CAR (its car <c>train-car</c>, its route its polyline).
+        /// ⛔ PERMANENT WIRE VALUES; 8880 / 8881 measured free on every origin branch's TkbEntityTypes.cs, 2026-12-22.</summary>
+        public const long LiftCar = 8880;
+        /// <inheritdoc cref="LiftCar"/>
+        public const long TrainCar = 8881;
         /// <summary>⭐ <c>CE-13027</c> (docs/designs/modern-front/DESIGN_Drone_War_Behaviours.md §12.1 DW-9, R-4409) — the DRONE TEAM POST: ONE static, sided entity — a covered bunker
         /// with antennas on it, its crew inside — the drone HQ its drones launch from and link to (§12.2). ⛔ PERMANENT WIRE VALUE; 8828 measured free on every origin branch's
         /// TkbEntityTypes.cs and in every .cs of the tree, 2026-12-21.</summary>

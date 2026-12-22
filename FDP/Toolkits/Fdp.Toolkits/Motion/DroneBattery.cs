@@ -36,6 +36,10 @@ namespace Fdp.Toolkit.Motion
         /// <c>EnduranceSeconds</c> is no battery anybody flies down on, so it gets none).</summary>
         public static bool IsBatteryDrone(in DISEntityType type, FlightParamsDto flight) => flight.EnduranceSeconds > 0f && IsUnmannedAir(type);
 
+        /// <summary>⭐ <c>CE-13142</c> (Airfields §12a B1, §19: the drones' endurance EXTENDED to planes, no second one) — a PLANE's fuel is the same state: drained airborne by its type's endurance, filled again on the ground over its
+        /// turnaround (<see cref="DroneBatterySystem.Drain"/>). It has no radio link, so it is not a <see cref="IsBatteryDrone"/>.</summary>
+        public static bool IsFuelledPlane(FlightParamsDto flight, Fdp.Toolkit.Tkb.Domain.LocomotionClass loco) => flight.EnduranceSeconds > 0f && loco == Fdp.Toolkit.Tkb.Domain.LocomotionClass.FixedWing;
+
         /// <summary>Whether <paramref name="e"/> has a battery and it is empty. No battery ⇒ false (it never runs out).</summary>
         public static bool Empty(EntityRepository world, Entity e)
             => world.IsComponentTypeRegistered<DroneBattery>() && world.HasComponent<DroneBattery>(e) && world.GetComponentRO<DroneBattery>(e).Remaining01 <= 0f;
@@ -78,7 +82,14 @@ namespace Fdp.Toolkit.Motion
             if (endurance <= 0f) return;
             endurance *= Fdp.Toolkit.Combat.LethalityScales.Endurance(repo);   // ⭐ CE-6016 (devices §3.13h LS-3) — the scenario's scale, in the ONE writer
             float left = repo.GetComponentRO<DroneBattery>(e).Remaining01;
-            if (left <= 0f || FlightGround.OnTheGround(repo, e)) return;
+            bool down = FlightGround.OnTheGround(repo, e);
+            if (down && left < 1f && Locomotions.Of(repo, e) == LocomotionClass.FixedWing)   // ⭐ CE-13142 — a plane on the ground is refuelled, empty to full over its turnaround
+            {
+                float turn = repo.GetComponentRO<FlightParams>(e).Turnaround;
+                repo.SetComponent(e, new DroneBattery { Remaining01 = MathF.Min(1f, left + dt / MathF.Max(1f, turn)) });
+                return;
+            }
+            if (left <= 0f || down) return;
             // ⭐ CE-2509 (drone §10.2, MD-3) — a fast drain acts HERE, in the battery's one writer: × the malfunction's severity — ⭐ CE-13077 (R-4) read from the airframe
             //   condition the brain derives from its rows (this runs on the MOTION node now, which never reads a malfunction row, marksmanship §26)
             float k = repo.IsComponentTypeRegistered<AirframeCondition>() && repo.HasComponent<AirframeCondition>(e) ? repo.GetComponentRO<AirframeCondition>(e).DrainFactor : 1f;

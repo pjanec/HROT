@@ -813,7 +813,7 @@ public sealed class TerrainResidency
         lock (_dirtyGate) was = _lastLadders;
         static (System.Numerics.Vector2, System.Numerics.Vector2) Box(TerrainPlacedLadder l)
         {
-            var c = new System.Numerics.Vector2(l.At.X, l.At.Y); var g = new System.Numerics.Vector2(Fdp.Toolkit.Navigation.LadderLinks.StandOffM + 1f);
+            var c = new System.Numerics.Vector2(l.At.X, l.At.Y); var g = new System.Numerics.Vector2((l.Lift ? Fdp.Toolkit.Terrain.TrackStops.LandingOutM : Fdp.Toolkit.Navigation.LadderLinks.StandOffM) + 1f);   // ⭐ CE-3615 — a lift's landings lie 2 m out
             return (c - g, c + g);
         }
         var before = new HashSet<TerrainPlacedLadder>(was);

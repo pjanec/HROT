@@ -2,7 +2,7 @@
 state: LIVE
 updated: 2026-12-22
 build-state: BUILDING — APPROVED 2026-12-22 (R-4430, R-4431); ⭐ the terrain / motion half (CE-13131…CE-13138, the `aero` lane) is BUILT: §16; the brains (CE-13139…13143), the editor (13144) and unreal (13145) are not
-current-answer: ⭐⭐ §16 the AS-BUILT of the muscle half (OVERRIDES §3–§15 where it says so; the brain's interface is §16d) · §13 the runway a terrain feature + EQS (OVERRIDES AF-15 and §12a A12) · §18 OSM runways and a plane on bare ground · §14 the tasks · §15 the scenarios · §12 the review (12a folded; 12b R-1…R-5 approved) OVERRIDES §3–§9 · §3a the claim, replication and EQS rulings (OVERRIDE §4's conditions) · the whole file — §3 decisions · §4 the simple field (the user's question) · §5 classes · §6 sequences · §7 who runs what · §8 the scenario · §9 scenarios (first) · §10 work · §11 claim table
+current-answer: ⭐⭐ §16 the AS-BUILT of the muscle half (OVERRIDES §3–§15 where it says so; the brain's interface is §16d) · §13 the runway a terrain feature + EQS (OVERRIDES AF-15 and §12a A12) · §19 going home · §18 OSM runways and a plane on bare ground · §14 the tasks · §15 the scenarios · §12 the review (12a folded; 12b R-1…R-5 approved) OVERRIDES §3–§9 · §3a the claim, replication and EQS rulings (OVERRIDE §4's conditions) · the whole file — §3 decisions · §4 the simple field (the user's question) · §5 classes · §6 sequences · §7 who runs what · §8 the scenario · §9 scenarios (first) · §10 work · §11 claim table
 stale-below: nothing
 known-rot: none
 known-conflict: Air_Operations B9 ("planes do not land in v1 … runways and taxiing") and §6a's "a Ground waypoint … is flown over / ignored" — RETIRED for planes by AF-3 once built
@@ -605,3 +605,135 @@ graph TD
 
 ⭐ **CE-4272 — a plane standing still on its gear is PARKED on any ground**, not only beside a runway (§16c said "by a runway"): placed on a bare field an A-10 used to fly off its spawn point at once and crash into the ground it stood on. With no runway within reach it stays; an order to fly is refused once (`FailedUnreachable`). Rail `AGroundSpawnedPlane_StaysParkedAndWhole_WithNoRunwayAnywhere`.
 
+## 19. GOING HOME — a plane's return, the divert, the turnaround *(`aero` lane, CE-13142, `2026-12-22`; build-state: BUILT — as-built §19a)*
+
+📐 **INVENTORY** (grep; the graph was not indexed this session, so every "none" below is grep-only): `RemoteMode.ReturnHome` (a remote-piloted drone's stick mode: a straight line to a hover point), `DroneReconBehavior`'s home stage (a leg to the launch point) — neither lands on a runway · `DroneBattery` + `DroneBatterySystem` (the one endurance, muscle-owned) · `SopActions.DoWhenIdle` / `React` (the SOP rows) · `AirfieldUseSystem` (the runway claim, §14b) · `FindParkingSpots`, `FindRunways` · `MoveToExecutor.WriteIntent` (`NavigationBackend.FlyerIndoors` already picks another intent mode there). No brain code gives a `Land` order; nothing rearms an aircraft.
+
+```mermaid
+classDiagram
+  class PlaneSop { <<NEW, default SOP of the fixed-wing types>> fuel or ordnance out - React · idle in the air - DoWhenIdle }
+  class ReturnToBase { <<NEW behaviour>> spot · land · divert · turnaround }
+  class AirfieldUse { <<existing, behaviors; cross-lane edits>> the home noted at take-off · a divert's runway wins · Hide = the spot }
+  class CoverClaim { <<existing>> Use · RunwayA/B · Peek the end · Hide the spot }
+  class HomeRunway { <<existing>> }
+  class DroneBattery { <<existing, grows>> a plane's fuel too }
+  class MoveToExecutor { <<existing, grows>> NavigationBackend.AirfieldLanding - mode Land }
+  class FixedWingModel { <<existing>> §16c }
+  PlaneSop --> ReturnToBase : starts
+  ReturnToBase --> MoveToExecutor : one landing move
+  ReturnToBase ..> HomeRunway
+  ReturnToBase ..> CoverClaim : reads the spots others hold, writes its own on a divert
+  ReturnToBase ..> DroneBattery : refuels at the end of the turnaround
+  AirfieldUse --> CoverClaim
+  AirfieldUse --> HomeRunway
+  MoveToExecutor ..> FixedWingModel : NavigationIntent
+```
+*What it shows: one new behaviour and one SOP; the landing itself, the claim and the endurance are the existing ones, extended (ruling 9).*
+
+```mermaid
+sequenceDiagram
+  participant S as PlaneSop
+  participant R as ReturnToBase
+  participant E as EQS
+  participant A as AirfieldUse
+  participant M as FixedWingModel
+  S->>R: idle in the air with a home, or fuel / ordnance out
+  R->>E: FindParkingSpots at the home runway
+  E-->>R: spots - the first no other plane's claim holds
+  R->>M: Land, FinalDestination = the spot
+  A->>M: RunwayEnd, ReleaseHold - the claim (§14b)
+  alt 5 min near the gate and still not down (R-5)
+    R->>E: FindRunways
+    R->>A: own claim names the nearest OTHER runway
+    R->>M: a new Land order there
+  end
+  M-->>R: Arrived - parked
+  R->>R: the turnaround (per type, 600 s): refuelled and rearmed, then done
+```
+
+```mermaid
+graph TD
+  TKB["the fixed-wing types' DefaultSop"] --> SOP["PlaneSop - the SOP tick, every 0.2 s"]
+  SOP --> BR["the brain phase ticks ReturnToBase"]
+  BR --> EX["the locomotion executors: Land intent"]
+  EX --> AUS["AirfieldUseSystem - same tick, after them"]
+  AUS --> MU["FixedWingModel on the motion node"]
+```
+*Who calls it each frame: the CGF pack's SOP and brain phases — the editor and every cluster alike. A plane with no home runway runs none of it: the rows are false.*
+
+| decision | reason |
+|---|---|
+| the home is noted when a plane first claims a runway to take off, unless the scenario set one | AF-9: "the one it started at" |
+| a spot is taken when another plane's `Landing` or `Parked` claim holds it (`Hide`); a body standing there is already out of the EQS answer | one component, no second claim |
+| the 5 minutes count from first coming within the claim distance of the gate, whether it is held there or keeps going around | a blocked strip gives go-arounds, not a hold: S9 |
+| no other runway ⇒ it keeps trying at home | R-5 |
+| a plane's fuel is `DroneBattery`, by the type's `EnduranceSeconds`; it turns for home at 20 % | the drones' reserve |
+| ⛔ rejected: a system that writes the plane's intent | it would fight whatever behaviour runs |
+
+### 19a. AS-BUILT *(`2026-12-22`, CE-13142 and CE-13143)*
+
+The three diagrams above are what was built. What the build added or changed:
+
+| point | as built |
+|---|---|
+| who gets `PlaneSop` | the F-16, the MiG-29 and the A-10 (`NedTkbCatalog`). The C-130 has no flight model yet (CE-13159) |
+| the spot | if the spot question is not answered in 10 s it lands with no spot named |
+| the divert | not below 60 m above the runway (committed to the landing); the claim is written by the plane itself, and `AirfieldUse` keeps a live landing claim's runway instead of the home's |
+| the turnaround | the fuel refills on the ground by `DroneBatterySystem` over the type's turnaround; the weapons are rearmed once, at its end |
+| ⚠ what never diverts | a plane whose AUTHORED route ends on a runway flies its own landing, with no claim and no divert ⇒ it goes round for ever on a blocked strip. Found by the first `af-divert` run; **CE-14000**. The scenario's plane now goes home by its SOP; its check rows are unchanged |
+| the HQ (CE-13143) | `SupportCommandBehavior`: a FireSupport goes to the helicopter, the drone team, the battery, then a **strike plane** (never for smoke). `PlaneReady` is false while `ReturnToBase` runs (the turnaround included), while it taxies, waits for clearance, takes off or lands, and with no ordnance left ⇒ the request waits |
+
+Scenarios: S6 `af-sortie` 5/5 (bomb 84 s, touchdown 272 s, parked 373 s) · S9 `af-divert` 3/3 (runway 2 at 417 s). S8 `af-hq-sortie` is not passing yet. Rails: `ReturnToBaseTests`, `RunwayClaimsTests`, `CE13143_…`.
+
+## 20. HELICOPTERS AT A FIELD *(`aero` lane, CE-13150, AF-12, `2026-12-22`; build-state: BUILDING)*
+
+📐 **INVENTORY** (grep; the graph was not indexed this session, so "none" is grep-only): `RotorcraftModel` — a move to a point ON THE GROUND already comes down and lands (CE-3778) · `FindParkingSpots` — clear spots of a named runway · `CoverClaim` with `ClaimUse.Parked` — declared by CE-13140, written by nobody · `ReturnToBase` (§19). ⇒ no motion code and no new behaviour: going home serves a helicopter too.
+
+```mermaid
+classDiagram
+  class ReturnToBase { <<existing, grows>> spot · claim · land · turnaround }
+  class CoverClaim { <<existing>> Use Parked · Hide the spot · Until · Since }
+  class FindParkingSpots { <<existing EQS>> }
+  class RotorcraftModel { <<existing>> a ground point is a landing }
+  class RunwayClaims { <<existing>> TakeOff and Landing claims only }
+  ReturnToBase --> FindParkingSpots
+  ReturnToBase --> CoverClaim : a helicopter writes its own
+  ReturnToBase ..> RotorcraftModel : one ordinary move
+  RunwayClaims ..> CoverClaim : never sees a Parked one
+```
+*What it shows: the helicopter's claim is on the SPOT; the runway's queue does not know about it.*
+
+```mermaid
+sequenceDiagram
+  participant H as helicopter - ReturnToBase
+  participant E as EQS
+  participant C as the claims of others
+  participant M as RotorcraftModel
+  H->>E: FindParkingSpots at the home runway
+  E-->>H: clear spots
+  H->>C: the first one nobody holds
+  H->>H: Parked claim, refreshed each tick while it flies
+  H->>M: move to the spot
+  alt another chose the same spot in the same tick
+    H->>H: a plane, the older claim, then the lower index keeps it - else choose again
+  end
+  M-->>H: Landed - turnaround
+```
+
+```mermaid
+graph TD
+  O["an order or a scenario: ReturnToBase + HomeRunway"] --> BR["the brain phase ticks it"]
+  BR --> EX["the locomotion executors: MoveTo"]
+  EX --> RM["RotorcraftModel on the motion node"]
+  AUS["AirfieldUseSystem"] -. "fixed-wing only: never touches it" .-> RM
+```
+*Who calls it each frame: as §19. No helicopter type has it in its standing orders yet: it is given.*
+
+| decision | reason |
+|---|---|
+| no spot free ⇒ it stays where it is and asks again | a helicopter has no runway to fall back on; it can hover |
+| no divert | it does not wait for a strip |
+| the claim lapses once it is down | a body on a spot is already out of the EQS answer |
+| ⛔ rejected: a second behaviour for helicopters | the same three steps (ruling 9) |
+
+Scenario: `af-heli-park` — two UH-60s go home at the same moment, an A-10 on the first spot: each on its own free spot, never standing on the strip.

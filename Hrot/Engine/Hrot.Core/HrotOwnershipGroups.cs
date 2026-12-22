@@ -254,6 +254,7 @@ public static class HrotOwnershipGroups
         => t.GetDescriptor<VehicleParametersDto>() != null || t.GetDescriptor<FlightParamsDto>() != null
            || t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.HullParamsDto>() != null   // ⭐ CE-13094 part 2 — a BOAT: the Muscle's NavalMotionSystem moves it
            || t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.WeaponSystemDto>() != null
+           || t.GetDescriptor<Fdp.Toolkit.Terrain.TrackDto>() != null   // ⭐ CE-3613 (§7.6a) — a lift / train CAR: the Muscle's TrackMotionSystem moves it
            // ⭐ CE-3538 (devices R7-8: "LaserSpot a muscle-owned group by a device descriptor (a device has no kinematics descriptor)") — and a DEVICE: the muscle
            //   traces its laser (LaserSpotSystem, CombatModule) and writes LaserSpot ON it. Measured on the split before: a device carried no ownership map at all
            //   (the brain, its creator, owned every descriptor), so the muscle's spot never left it. Its place is set on every node by EmbarkedStateSystem as before.

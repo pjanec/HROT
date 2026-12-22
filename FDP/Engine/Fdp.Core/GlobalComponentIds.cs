@@ -845,6 +845,12 @@ namespace Fdp.Core
         /// terrain and unreal-ig <c>2026-12-20</c> (the catalogue rail's FREE list + a per-branch scan); its only other use is a test struct in
         /// Fdp.Core.Tests, which never registers toolkit types.</summary>
         public const int Aboard = 196;
+        /// <summary>⭐ <c>CE-3613</c> (underground stage D1, terrain lane; docs/designs/underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md §7.6a) — <c>Track</c> (a lift or a train car
+        /// runs on a track: its kind, speed, dwell — from its type), <c>TrackState</c> (where the car is on it, its calls, its doors' phase) and <c>TrackCoupling</c> (a train's
+        /// trailing car: its leader and how far behind). 15–17 measured production-free on backend, behaviors, ui, coordinator, aero, ship, unreal-ig and terrain
+        /// <c>2026-12-22</c>; their only other uses are Fdp.ModuleHost.Tests fixtures (<c>DoubleBufferProviderTests</c>, <c>OnDemandProviderTests</c>), which never
+        /// register terrain types. ⚠ No terrain block exists in this table: holes, as 324–326 were.</summary>
+        public const int Track = 15, TrackState = 16, TrackCoupling = 17;
         /// <summary><c>RadioLink</c> — ⭐ CE-13077 (Drone_War §13.9b): a drone's radio, modelled by the MOTION node (walls, ground, range, jamming), read by the brain. Unmanaged, recorded, the
         /// Muscle group (dtRadioLink 272). 198 measured production-free on six lanes 2026-12-21 (only Fdp.Core.Tests' TestUnmanagedComponent fixture uses it).</summary>
         public const int RadioLink = 198;

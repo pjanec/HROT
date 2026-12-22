@@ -1,0 +1,103 @@
+{
+ "$comment": "CE-3617 (stage D5, section 7.6a) - a TUNNEL TRAIN CAR carried by a Train Car (FramedBuilding): 8 x 2.4 m, its origin at its middle (the car's position), its floor at z 0, steel walls 2.3 m high; a 1.2 m door GAP in the middle of each side (where men get in and out at a station) and a 0.9 m GANGWAY gap in each end (where men walk to the coupled car). Its floor runs 0.3 m past each end wall (a GANGWAY PLATE): two cars coupled 8.6 m apart have floors that meet, so a man walking between them always stands on a car (his Aboard passes from one to the other). Runs +X along its route.",
+ "name": "train-car",
+ "material": "steel-plate",
+ "roof": "flat",
+ "footprint": [
+  [
+   -4.3,
+   -1.2
+  ],
+  [
+   4.3,
+   -1.2
+  ],
+  [
+   4.3,
+   1.2
+  ],
+  [
+   -4.3,
+   1.2
+  ]
+ ],
+ "storeys": [
+  {
+   "height": 2.3,
+   "walls": [
+    {
+     "from": [
+      -4,
+      -1.2
+     ],
+     "to": [
+      4,
+      -1.2
+     ],
+     "thickness": 0.05,
+     "openings": [
+      {
+       "kind": "gap",
+       "at": 3.4,
+       "width": 1.2
+      }
+     ]
+    },
+    {
+     "from": [
+      4,
+      -1.2
+     ],
+     "to": [
+      4,
+      1.2
+     ],
+     "thickness": 0.05,
+     "openings": [
+      {
+       "kind": "gap",
+       "at": 0.75,
+       "width": 0.9
+      }
+     ]
+    },
+    {
+     "from": [
+      4,
+      1.2
+     ],
+     "to": [
+      -4,
+      1.2
+     ],
+     "thickness": 0.05,
+     "openings": [
+      {
+       "kind": "gap",
+       "at": 3.4,
+       "width": 1.2
+      }
+     ]
+    },
+    {
+     "from": [
+      -4,
+      1.2
+     ],
+     "to": [
+      -4,
+      -1.2
+     ],
+     "thickness": 0.05,
+     "openings": [
+      {
+       "kind": "gap",
+       "at": 0.75,
+       "width": 0.9
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -81,7 +81,7 @@ namespace CarKinem.Tests.Systems
                 Assert.False(ReachesRoof(w, m), $"mask {mask:X}: no route onto the roof without the ladder permission: " + Describe(w, m));
                 for (int k = 0; k < m; k++) Assert.NotEqual(TraversalKind.Ladder, w[k].Traversal);
             }
-            Assert.Equal(NavPolyFlags.Ladder, NavLayerSelection.LinkFlagsOf(Person));
+            Assert.Equal(NavPolyFlags.Ladder | NavPolyFlags.Lift, NavLayerSelection.LinkFlagsOf(Person));   // ⭐ CE-3615 — a person opens the lifts too
 
             // ⭐ the permission is GIVEN by the one mask builder: a person's move carries it whatever it asks for; an animal's and a vehicle's never
             using var repo = new EntityRepository();

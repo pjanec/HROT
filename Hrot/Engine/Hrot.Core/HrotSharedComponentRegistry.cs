@@ -250,6 +250,9 @@ public static class HrotSharedComponentRegistry
         world.RegisterComponent<Fdp.Toolkit.Terrain.FramedBuilding>();
         // ⭐ CE-3607 (underground stage C3) — a body standing in a moving building (design §7.2): set by its own step, carried by its frame (C4).
         world.RegisterComponent<Fdp.Toolkit.Terrain.Aboard>();
+        world.RegisterComponent<Fdp.Toolkit.Terrain.Track>();          // ⭐ CE-3613 (stage D, §7.6a) — a lift or a train car on its track
+        world.RegisterComponent<Fdp.Toolkit.Terrain.TrackState>();
+        world.RegisterComponent<Fdp.Toolkit.Terrain.TrackCoupling>();   // ⭐ CE-3617 — a train's trailing car
         // ⭐ CE-13062 (V-trench VT-11) — a body crossing a link (climb, ladder, vault, lift); written by his own step, read by the stance system (DESIGN_Link_Traversal).
         world.RegisterComponent<Fdp.Toolkit.Navigation.LinkTraversal>();
         // ⭐ CE-3720 — a man's own navigation profile (its PreferredLayerMask is his DEFAULT mask, NavLayerSelection.ForMover): registered so a scenario may author it
@@ -271,6 +274,7 @@ public static class HrotSharedComponentRegistry
         world.RegisterEvent<Fdp.Toolkit.Combat.Contracts.DetonationNotification>();
         world.RegisterEvent<Fdp.Toolkit.Combat.Contracts.RoundImpactNotification>();
         world.RegisterEvent<Fdp.Toolkit.Terrain.DoorCommandEvent>();
+        world.RegisterEvent<Fdp.Toolkit.Terrain.TrackCallEvent>();   // ⭐ CE-3613 (TR-4) — a call to a car
         // ⭐ CE-3235 (B-13) — picking a round up: the ask (to the round's flier) and the grant (to the man's brain owner), on EVERY host
         world.RegisterEvent<Fdp.Toolkit.Combat.PickUpRoundEvent>();
         world.RegisterEvent<Fdp.Toolkit.Combat.PickUpGrantEvent>();
