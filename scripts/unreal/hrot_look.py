@@ -198,6 +198,12 @@ def ground_clip(m):
            par("HrotClipBias", 0.0, X + 750, Y + 120), X + 850, Y)
     keep = E(unreal.MaterialExpressionSaturate, X + 1050, Y)
     link(op(unreal.MaterialExpressionAdd, op(unreal.MaterialExpressionMultiply, v, c1(10.0, X + 850, Y + 120), X + 950, Y), c1(0.5, X + 950, Y + 120), X + 1000, Y), keep, "")
+    # ⚠ live 2026-12-22 (user, city-battle: "a lot of grass underground"): the opacity mask hides the band's SURFACE inside the core, but the
+    # engine grows landscape grass from the grass output regardless - the band (40 m, under the core) grew a meadow under the ground. The same
+    # keep goes onto the grass weight
+    if state.get("grass_out") is not None:
+        gw = op(unreal.MaterialExpressionMultiply, state["grass_weight"], keep, X + 1200, Y + 200)
+        MEL.connect_material_expressions(gw, "", state["grass_out"], "Meadow")
     old = MEL.get_material_property_input_node(m, unreal.MaterialProperty.MP_OPACITY_MASK)
     if old is not None:
         pin = ""
@@ -383,6 +389,7 @@ def landscape_grass(m, E, link, op, c1, ts, steep, roads):
         gi.set_editor_property("name", "Meadow"); gi.set_editor_property("grass_type", lgt)
         out.set_editor_property("grass_types", [gi])
         MEL.connect_material_expressions(sat, "", out, "Meadow")
+        state["grass_weight"], state["grass_out"] = sat, out   # U-29: ground_clip cuts the band's grass inside the core too
         state["landscape_grass"] = len(varieties)
         log(f"landscape grass: {len(varieties)} varieties ({lgt.get_path_name()}) on the open ground")
     except Exception:
