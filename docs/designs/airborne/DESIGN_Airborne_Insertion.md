@@ -2,9 +2,9 @@
 state: LIVE
 updated: 2026-12-22 (§10 canopy routes) · 2026-10-16
 build-state: BUILDING (§10 canopy routes, team flight and the C-130 drop: APPROVED 2026-12-22, R-4432 — CE-13153…CE-13158) — H-1/H-3 BUILT 2026-10-16 (as-built §6.7, live pending); B-1…B-4 BUILT 2026-10-16 (as-built §7a), B-5 BUILT but the scenario wind (§7b D-13, open), B-6 BUILT (§7c), B-7…B-9 BUILT (§7d) — §3 APPROVED 2026-10-15 (R-1003); slice 3 DESIGN
-current-answer: ⭐ §11 heavy drop and the full cycle (HD-1…HD-7 and §11.4 the ground plan APPROVED 2026-12-22; an independent review runs before the tasks are filed) · ⭐ §10 canopy routes, team flight, the C-130 drop (DESIGN) · §1 the diagrams, §3 the decisions (approved), §5 the descent models, §6.1–§6.6 the drills' design (H-1/H-3, behaviors), §7 the slices per lane, §7a the as-built of B-1…B-4 and §7b of B-5 (win over §1/§5 where they differ), §8 the three demos, §9 hit by part during a descent.
+current-answer: ⭐ §11 heavy drop and the full cycle (HD-1…HD-7 and §11.4 APPROVED 2026-12-22; ⭐ §11.8 the review's corrections OVERRIDE §11.3–§11.7; R-1…R-3 there await the user) · ⭐ §10 canopy routes, team flight, the C-130 drop (DESIGN) · §1 the diagrams, §3 the decisions (approved), §5 the descent models, §6.1–§6.6 the drills' design (H-1/H-3, behaviors), §7 the slices per lane, §7a the as-built of B-1…B-4 and §7b of B-5 (win over §1/§5 where they differ), §8 the three demos, §9 hit by part during a descent.
 stale-below: nothing.
-known-rot: ⛔ 2026-10-27 (CE-1410, R-1042): the shipped trees named here as `*.btree.json` (Library/Sop · Library/Tactics · Demos/HillAttack) are C#-built since — `Hrot.AI.Behaviors/Brains/{BasicInfantrySop,BasicSquadSop,BasicPlatoonSop,BasicVehicleSop,CivilianInertPilotSops,LibraryTactics,DangerCrossing,HillAttackTrees}.cs`, same names, ids and AssetIds (blueprints/DESIGN_Behavior_Self_Registration.md §10d); `.btree.json` is what the EDITOR saves. Read those file paths as history. · none.
+known-rot: §10 AB-7 (the plane Drop hold) conflicts with §11 HD-7 — §11.8 R-2 proposes one mechanism; ⛔ 2026-10-27 (CE-1410, R-1042): the shipped trees named here as `*.btree.json` (Library/Sop · Library/Tactics · Demos/HillAttack) are C#-built since — `Hrot.AI.Behaviors/Brains/{BasicInfantrySop,BasicSquadSop,BasicPlatoonSop,BasicVehicleSop,CivilianInertPilotSops,LibraryTactics,DangerCrossing,HillAttackTrees}.cs`, same names, ids and AssetIds (blueprints/DESIGN_Behavior_Self_Registration.md §10d); `.btree.json` is what the EDITOR saves. Read those file paths as history. · none.
 known-conflict: DESIGN_Map_3D_Mode.md §6m C-4 rejects "a jump in the simulation" — this design keeps that for a short hop (≤ 3 m) and
   SIMULATES a rope or parachute descent (D-8); the ui lane amends §6m when slice 1 lands.
 related-designs:
@@ -976,3 +976,36 @@ sequenceDiagram
 | H4 | HD-7 the C-130's `AirDrop` task (the run-in, the CARPs, the initial point) and the aircraft's drop dispatcher with the manifest; `SquadAirborneExit` reduced to the squad's side, `ua-airborne-drop` still green | F1, F2 | aero (the plane, the dispatcher) + behaviors (the squad's side) |
 | H5 | GP-1 the `AirborneJump` task (finishes on landing) · GP-2 rally at the vehicles + de-rig (HD-5) | F4, F5 | behaviors |
 | H6 | GP-3 boarding fills the driver and gunner seats (measure first) · GP-4 `MountedMove` | F6, F7, R3 | behaviors |
+
+### 11.8 Independent review `2026-12-22` — what changes *(spot-checked: `NedTkbCatalog.cs:2157` the C-130 has no flight, seats or brain · `BasicSquadSop.cs` "Every live member aboard a vehicle → SquadRide" pauses the plan · `Embarkation.cs:664` a plain boarding "never takes a crew seat")*
+
+⭐ **These rows OVERRIDE §11.3–§11.7 where they differ.**
+
+**Folded — corrections inside the approved idea:**
+
+| # | finding | ⭐ the design now says |
+|---|---|---|
+| A1 | the C-130 (402) has no flight model, no seats and no brain — it cannot fly, carry men or run `AirDrop` (also blocks §10 S6) | a new task **H0**: the C-130 gets fixed-wing flight (stall, cruise), passenger seats forward of the platforms (≤ 12, the seat list), para-door and ramp anchors, and a brain |
+| A3 | boarding never takes a driver or gunner seat, and `SquadEmbark` boards ONE vehicle — a 9-man squad would leave 6 behind and the plan would advance on the Failure | boarding splits by FIRE TEAM (leader + A team → HMMWV 1, B team → HMMWV 2), the driver and gunner taken with the existing `EmbarkNodeParams.Role`; the plan task has a give-up condition, never a silent advance |
+| A4 | a released vehicle keeps `Aboard` and the carry keeps placing it in the hold — glued to the aircraft | the release is ONE command on the position owner: remove `Aboard`, slide the vehicle to the ramp's hinge, add `Descent{CargoDrop}` |
+| A5 | where the dispatcher runs and how a release crosses nodes was unstated | the dispatcher is BRAIN-side (the bomb precedent); a new `ReleaseCargo` command carries the `RaisedAt` stamp and is applied with the CE-2180 catch-up; men keep their path (`DisembarkEntityCommand` → `StartDescentCommand`) |
+| A6 | `ParachuteModel` would steer a round cargo canopy toward the vehicle's intent and read a person's canopy defaults | a `CargoDrop` branch: no slip, no intent; the cargo canopy figures on a **`CargoRig`** component on the vehicle (unmanaged, recorded: canopies, sink, rating, de-rig progress) |
+| A7 | a canopy landing never records its speed — the 8.5 m/s rating is never judged | the touchdown vertical speed is recorded on `Descent`; a vehicle landing rule names the damage (mobility, Health) above the rating |
+| A8 | while it carries `Descent` a landed vehicle is not a vehicle (boarding refused, "flying") | cargo's `LandingSeconds` is short (2 s); "rigged" is the `CargoRig`, never `Descent` |
+| B2 | three owners for one stick (the manifest, `AirborneJump`, `SquadAirborneExit`) | the AUTHORED manifest on the C-130 is the only source; `AirborneJump` only WAITS until every man has landed and is out of his harness |
+| B3 | `AirDrop`'s run-in reinvents `AirAttack` LevelBomb's (a plane told a point circles it) | the run-in REUSES `AirAttack`'s states (steer beyond, freeze the line, up to 3 passes); a missed release ⇒ another pass; the ramp opens 8 s before the first release; the task ends when the manifest is empty |
+| B4 | "predict where the load lands" would be a second formula | ONE formula: `ReleasePoint.For` (per load's canopy) and the gate "the carrier is past R_i" — as the stick does today |
+| B5 | a HMMWV drives without a driver (`NedTkbCatalog.cs:258-260`) | the "no move before everyone is aboard / while rigged" gate is explicit in the move step and the `CargoRig` (`CanMove` false while rigged) |
+| B6 | the de-rig owner was unstated | the vehicle's own step advances `CargoRig` while ≥ 2 of its squad stand within 5 m (declared reads); 30 s in this scenario |
+| B7 | rows not expressible | exit events recorded (the exit point and door); F5 / F9 read `field MissionPlanQueue.CurrentTask`; F1 an `AirDrop` state field; R3 the `CargoRig` |
+| B8 | nothing draws three cargo canopies on a vehicle | task **H7**: ui (`DescentDraw`) and unreal-ig draw the cargo canopies; `DescentKind.CargoDrop` is a wire enum change |
+| C | the ramp hangs open "to the ground"; 60 m/s is slow; the canopy cannot fail; a defender within 300 m dismounts the squad at the DZ | the ramp opens to LEVEL in flight; the run-in at ~67 m/s; a rail with a failed canopy (R1 must be able to fail); the house ≥ 500 m from the DZ |
+| D | `ParachuteModel.Of` allocates per frame (a `record` copied) | fixed in H2 with a cached struct (the hot-path rule) |
+
+**⏳ For the user — the design-level points, each with the coordinator's lean:**
+
+| # | point | lean |
+|---|---|---|
+| **R-1** (A2) | the squad's own "riding" reaction pauses its plan while everyone is aboard — the jump, the drive and the dismount would never run; the built answer one level up is `PlatoonConvoy` (orders the vehicles its squads ride, column, contact, remount) | ⭐ the plan moves to a body-less **platoon HQ** (TKB 305) with squad Alpha under it; task 4 is the built **`PlatoonConvoy`**, not a new `MountedMove` (⛔ withdraws GP-4) |
+| **R-2** (B1) | §10 AB-7 (a plane `Drop` hold, `SquadAirborneExit` the jumpmaster) and §11 HD-7 (`AirDrop` + a dispatcher) are two release mechanisms for planes | ⭐ ONE: HD-7 — `AirDrop` sets the carrier's `Dropping` phase (so the SOP row keyed on it still works), AB-7's plane hold is retired, CE-13158 re-scoped into H4 |
+| **R-3** (C) | real combination drops put the men out of the PARA DOORS, with a delay after the last platform so they do not meet its inflating canopies | ⭐ platforms over the ramp, men by the two para doors, ≥ 8 s after the last platform; R2 becomes "vehicles only over the ramp, men only by the doors" |
