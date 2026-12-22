@@ -3741,9 +3741,9 @@ void UHrotDpsWorld::DefaultLife()
 	// own entity (TKB 627) drawn on the roof by GunOnCarrier; the kamikaze's charge is not drawn (HROT: a concealed cargo station) until it bursts
 	AddDis(*FString::Printf(TEXT("1.1.0.%d"), HrotDisCodes::LandCategory::Unmanned), TEXT("DA_Ugv_Rover"));
 	// U-19h 20: HROT's AIRCRAFT (NedTkbCatalog) on the pack's air kits - the pack has no exact model for most, so a stand-in each:
-	AddDis(TEXT("1.2.225.20"), TEXT("DA_Air_Apache"));        // AH-64 Apache
-	AddDis(TEXT("1.2.225.2"), TEXT("DA_Air_F16"));            // A-10: no A-10 in the pack, the closest US jet
-	AddDis(TEXT("1.2.225.1"), TEXT("DA_Air_F16"));            // F-16
+	AddDis(TEXT("1.2.225.20"), TEXT("DA_Air_AH64"));          // AH-64D Apache (Muhamad Mirza Arrafi, CC-BY - U-50; its rotors turn; was the broken pack Apache)
+	AddDis(TEXT("1.2.225.2"), TEXT("DA_Air_F16D"));           // A-10: no A-10 model - the F-16D (U-50), the closest US jet
+	AddDis(TEXT("1.2.225.1"), TEXT("DA_Air_F16D"));           // F-16: the F-16D Block 60 (Muhamad Mirza Arrafi, CC-BY - U-50; was the broken pack F-16)
 	AddDis(TEXT("1.2.222.1"), TEXT("DA_Air_F22"));            // MiG-29: the twin-tail stand-in - live 2026-12-22 (user: "one of the jet aircraft is missing its left wing"):
 	                                                          // it was the Typhoon, which U-17e had measured BROKEN in the vendor FBX (a one-sided wing, its stores in the air)
 	AddDis(TEXT("1.2.225.4"), TEXT("DA_Air_AC130"));          // C-130
@@ -3757,6 +3757,7 @@ void UHrotDpsWorld::DefaultLife()
 	// HROT's MOTORCYCLE (TKB 115, NedTkbCatalog: seat 0 the driver, seat 1 the pillion - both astride and exposed - and a stowed cargo station):
 	// our motorcycle kit (U-17j), its seats in the same order (driver, passenger) with the riding clip
 	if (!KitsByType.Contains(115)) KitsByType.Add(115, Kit(TEXT("DA_Motorcycle")));
+	if (!KitsByType.Contains(1053)) KitsByType.Add(1053, Kit(TEXT("DA_Truck_Box")));   // U-50: the box truck (ROY, CC-BY), its rear doors hinged (was the minivan or the pickup)
 	// U-22 — HROT's BULLDOZER (TKB 112, NedTkbCatalog DefineBulldozer: a D9-class dozer, 8.0 x 4.3 x 4.0 m, no weapon) was a grey box. The user's JCB
 	// backhoe loader (scripts/unreal/hrot_jcb_materials.py), scaled to 8 m (8.0 x 3.9 x 3.45 m), weathered yellow; the Fab "Clarkair" was measured
 	// unusable (a photoscanned WWII wreck lying on its side)
@@ -3768,7 +3769,7 @@ void UHrotDpsWorld::DefaultLife()
 	if (!KitsByType.Contains(125)) KitsByType.Add(125, Boat(TEXT("DA_Boat_CB90")));
 	if (!KitsByType.Contains(126)) KitsByType.Add(126, Boat(TEXT("DA_Boat_LandingCraft")));
 	if (!KitsByType.Contains(127)) KitsByType.Add(127, Boat(TEXT("DA_Boat_Speed")));
-	if (!KitsByDomain.Contains(TEXT("Air"))) KitsByDomain.Add(TEXT("Air"), Kit(TEXT("DA_Air_F16")));   // any other aircraft
+	if (!KitsByDomain.Contains(TEXT("Air"))) KitsByDomain.Add(TEXT("Air"), Kit(TEXT("DA_Air_F16D")));   // any other aircraft (U-50: the F-16D)
 	if (CarKits.Num() == 0)
 		for (const TCHAR* N : { TEXT("DA_City_vehicle02_Car"), TEXT("DA_City_vehicle03_Car"), TEXT("DA_City_vehicle05_Car"), TEXT("DA_City_vehicle06_Car") })
 			CarKits.Add(Kit(N));
