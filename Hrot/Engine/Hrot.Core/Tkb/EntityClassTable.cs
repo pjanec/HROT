@@ -155,6 +155,7 @@ namespace Hrot.Core.Tkb
             yield return C("FeatureBridge", "Bridge", "5.1.*.1");
             yield return C("FeatureObstacle", "Obstacle", "5.1.*.5");
             yield return C("TemporaryBuilding", "Temporary Building Structure", "5.1.*.30");
+            yield return C("DroneTeamPost", "Drone Team Post (HROT)", "5.1.*.30.201");   // ⭐ CE-3781 (ui; a cross-lane one-line edit) — TKB 8828: a bunker with antennas; the 3-D map's family keys on it
             yield return C("Supply", "Supply", "6");
             yield return C("Radio", "Radio", "7");
             yield return C("Expendable", "Expendable", "8");

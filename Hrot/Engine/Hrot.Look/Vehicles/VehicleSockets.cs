@@ -97,6 +97,14 @@ namespace Hrot.Look.Vehicles
             return false;
         }
 
+        /// <summary>
+        /// ⭐ CE-3781 (docs/designs/naval/DESIGN_Vehicles_With_Decks.md §5b, H-7) — a ramp that HAS a shape (<c>OpeningDto.LengthM &gt; 0</c>): hinged at <paramref name="hinge"/>
+        /// (the kit's frame), <paramref name="width"/> across, <paramref name="length"/> from the hinge to its lip. Shut it stands UP; it turns FORWARD about +y by
+        /// <paramref name="downDegrees"/> (the bow ramp: the lip lands ahead of the hull). A socket-less rule would put it on the stern.
+        /// </summary>
+        public static HingedPanel ShapedRamp(Vector3 hinge, float width, float length, float downDegrees)
+            => new(hinge, new Vector3(0f, width * 0.5f, 0f), new Vector3(0f, 0f, length), Vector3.UnitY, downDegrees * Rad, LidThickness * 1.6f, false);
+
         private static HingedPanel Hatch(Vector3 centre, bool onTurret)
         {
             // hinged at its rear edge, lies forward when shut; opens UP about the left axis (+y): forward rotates toward +z

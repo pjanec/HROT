@@ -355,6 +355,15 @@ so a point inside the vehicle IS inside some part box:
 | CE-3766 one rides-with helper | = CE-3748's `Riding` (§5d) | — |
 | CE-3767 a man on a static deck over deep water | 📐 the C-8 inference HELD (he swam on a pier slab over 2 m of sea) — fixed by CE-3747's floor test | `CarrySystemTests.CE3767_…` |
 
+### 5i AS BUILT — CE-3781, the boats' 3-D families and the landing craft's kit *(ui `2026-12-22`)*
+
+| design said | built | rail (red-proved) |
+|---|---|---|
+| §3d the LCM's kit is authored in the layout's frame, every part box inside the shell, ONE source with ui's drawing | ⭐ `BoatKits.LandingCraft` (family `LandingCraft`, class key `LandingCraft`; 17 named hull parts, names in `BoatKits.LandingCraftPartNames`): bottom + skeg, two gunwales and the stern wall (the well is OPEN), the deck (top at `frameZ` 0.27), two fuel tanks under it, an engine house aft with the ENGINE in it, the coxswain's tower. Kit z runs from the KEEL (the TKB box = keel…tower top 5.05 m; the water line is kit z 1.45). ⚠ **DEVIATION:** the engine house is aft of the `lcm-well` footprint (the ask: "aft, under the tower") — backend's "inside the shell" rail must test the hull, not the 12.1 × 4.6 m well alone ([NOTE](../../blueprints/batches/NOTE_Ui_To_Backend_LandingCraft_Kit.md)) | `Map3DTests.CE3781_TheLandingCraftKit_…` (the well empty — red-proved with a side that fills it) |
+| H-7 the ramp is the opening given a shape, drawn by the 3-D map | ⭐ `VehicleSockets.ShapedRamp` poses an opening with `LengthM > 0` at its hinge in the vehicle's frame (before, a shaped ramp took the socket-less rule's STERN place); shut it stands up at the bow, down it lies ahead of the hinge | same rail (the panel shut / down) |
+| the other boats and the robots | families `PatrolCraft` (Swift 124, CB90 125 — one kit; ⚠ the CB90's turret does not turn in 3-D yet), `Motorboat` (127), `Ugv` (the gun / kamikaze robots 129 / 130), `DroneTeamPost` (8828, a new class key `DroneTeamPost` = DIS `5.1.*.30.201` in `EntityClassTable`) — `UgvKits`, `BoatKits` | `Map3DTests.CE3781_TheNewTypes_MapToTheirFamily_…` · `BoatAndRobotModelRail` (the real frame, under `xvfb-run -a`) |
+| the picker's pictures | nine renders of the rail packed into the atlas (R-4117; the rail's PNG stems are the TKB names `scripts/thumbnails.py --add-image` takes): the boats, the robots, the post, the HMMWV drone launcher (128), the Black Hawk drone carrier (414) | `EntityTypeCatalogTests.CE4967_…` |
+
 ### ⛔ HISTORY — the first slice plan (superseded by the items above)
 
 | slice | was |
