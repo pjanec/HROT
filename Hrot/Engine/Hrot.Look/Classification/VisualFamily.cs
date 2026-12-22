@@ -107,6 +107,9 @@ public enum VisualFamily : byte
     LandingCraft,
     /// <summary>⭐ CE-3781 — a private motorboat (class <c>Motorboat</c>, DIS <c>1.3.*.84</c>, TKB 127): an open speedboat, a windscreen, an outboard. ⛔ Appended.</summary>
     Motorboat,
+    /// <summary>⭐ CE-3723 ui half (docs/designs/motion-models/DESIGN_Link_Traversal.md §5d; the class <c>PlacedLadder</c>, DIS <c>5.1.*.5.201</c>, TKB 8827): a PLACED ladder — a static obstacle that stands on a wall line and links the ground to what lies over the wall.
+    /// Drawn as a ladder (two rails, rungs) as tall as its FOUND top (<c>LadderLinks.TryPlaced</c>) or, when it finds none, as its reach in a warning colour. ⛔ Appended.</summary>
+    PlacedLadder,
 }
 
 /// <summary>
@@ -155,6 +158,7 @@ public static class VisualFamilies
         ["AirDefenceVehicle"] = VisualFamily.AirDefenceVehicle,   // ⭐ CE-4618 — the radar SAM truck (DIS 1.1.*.28, type 114)
         // ⭐ CE-4623 (AU-2, AR-19) — the animals: each class is more specific than `Person` (Kind 3), so a cow is never drawn as a man (rail)
         ["Ugv"] = VisualFamily.Ugv,                      // ⭐ CE-3781 — and its subclasses GunUgv, KamikazeUgv (1.1.*.50.200 / .201): more specific than the tracked-vehicle classes above it
+        ["PlacedLadder"] = VisualFamily.PlacedLadder,    // ⭐ CE-3723 — 5.1.*.5.201 (TKB 8827): more specific than the obstacle class above it
         ["DroneTeamPost"] = VisualFamily.DroneTeamPost,  // ⭐ CE-3781 — 5.1.*.30.201 (TKB 8828)
         ["PatrolCraft"] = VisualFamily.PatrolCraft, ["LandingCraft"] = VisualFamily.LandingCraft, ["Motorboat"] = VisualFamily.Motorboat,   // ⭐ CE-3781 — the four boats (TKB 124…127)
         ["Cattle"] = VisualFamily.Cattle, ["Sheep"] = VisualFamily.Sheep, ["Horse"] = VisualFamily.Horse, ["Dog"] = VisualFamily.Dog, ["Cat"] = VisualFamily.Cat,
