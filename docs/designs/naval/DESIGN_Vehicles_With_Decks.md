@@ -308,7 +308,7 @@ so a point inside the vehicle IS inside some part box:
 | ⑤ a burst outside still reaches him over the gunwale · C-2 no collider for rounds / sight / fragments / drones | `TerrainObstacles.IsFramed` — skipped by `ColliderOcclusion` (sight AND fragments, one test), the planar sight batch, the round's raycast, the drone impact (its terrain test sees the frame's pieces) | `LosStrategyTests.CE3748_…` (the outsider) |
 | mines (C-1's missed site) | `MineTriggerSystem`: a body standing `Aboard` never sets one off | — |
 | ⚠ C-2 consequence until H-3 (CE-3750) | a round now meets a framed craft only by its PIECES, which do not yet damage it (H-3: "a crossing on a shell piece is a hit on that entity") ⇒ small arms cannot damage the LCM until CE-3750; blasts still do (by its points) | — |
-| the scenario `nv-well-firefight` | ⏳ owed | — |
+| the scenario `nv-well-firefight` | ✅ PASS `2026-12-22` (the men in the well fire and are fired on; a Red is hit) | `scripts/scenario-regression.sh nv-well-firefight` |
 
 ### 5e AS BUILT — CE-3749 B3 slice 1, the ramp as a piece *(backend `2026-12-22`)*
 
@@ -321,7 +321,7 @@ so a point inside the vehicle IS inside some part box:
 | C-5 the lip stops at ground contact | the turn is cut at the first angle whose lip meets the ground under it (bisected, the bed under water, the sand on a beach) | same rail (raised ground) |
 | C-5 never closes while anything stands on it | `VehicleOpeningsSystem` refuses a Raise and the idle close while a body `Aboard` the craft stands on the ramp's plan | `VehicleOpeningsTests.CE3749_ARampWithAManOnIt_DoesNotClose` |
 | H-12 off the deck = a behaviour step (to the foot, then the path) | the WALKER's step, not the planner: ⚠ the path solver runs in a background module on a snapshot view (no singletons ⇒ no ramp pose there), so `CarKinematicsSystem.RampLeg` steers a man `Aboard` a frame whose ramp is down and whose way leads over its bow — first into the middle of the bow (never a gunwale), then to the ramp's foot, then on his path. His start over the sea is already planned from the bank (CE-3736) | `FrameReaderTests.CE3749_AManStandingInTheWell_WalksOffDownTheRamp` (red-proved: the leg off ⇒ he walks off beside the ramp, never on its slope) |
-| the scenario `nv-landing-craft-beach-standing` | ⏳ owed | — |
+| the scenario `nv-landing-craft-beach-standing` | ✅ PASS `2026-12-22` (15 men: the ramp first, then off over it to the beach; nobody swims) | `scripts/scenario-regression.sh nv-landing-craft-beach-standing` |
 | ⚠ C-4's other readers | `NearAFrame` reads the grown box; `HullClearance.StepBarrier` reaches the ramp through the trace (`AddFrameCrossings`) — no own rail | — |
 
 ### ⛔ HISTORY — the first slice plan (superseded by the items above)
