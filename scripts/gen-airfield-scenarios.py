@@ -245,22 +245,22 @@ def s8():
     hq = move("d0c70000-0000-4000-8000-000000009700")
     ents[gid(s, 1)]["UnitSubordinate"] = {"CommanderGuid": hq, "Designation": "Wingman"}
     ents[gid(s, 1)]["HomeRunway"] = {"RunwayA": [*W1, GROUND], "RunwayB": [*E1, GROUND]}
-    asks = {"on": "report", "by": "Blue Platoon", "target": "Blue HQ", "is": ["Request"]}
 
     TURN = 600                                   # FlightParams.Turnaround's default, s
     write("af-hq-sortie",
-          "What: a headquarters with ONE strike plane, an A-10 parked at its home runway (CE-13143, S8). The HQ's platoon is shelled and asks for fire support; the HQ sends the A-10. While it is away or being turned round "
-          "the platoon asks again. Judge: the first request launches the A-10; it bombs, comes home and parks; the second request is answered only after it has been parked for its turnaround "
+          "What: a headquarters with ONE strike plane, an A-10 parked at its home runway (CE-13143, S8). The HQ's platoon is shelled and asks for fire support; the HQ sends the A-10. At 420 s, while it is taxiing or being turned round, "
+          "the platoon asks for fire on another point (scripted: with the mortar gone it has nothing left to ask for). Judge: the first request launches the A-10; it bombs, comes home and parks; the second request is answered only after it has been parked for its turnaround "
           "(10 minutes: refuelled and rearmed) - never by turning a plane round that is landing, taxiing or empty.",
           base(s, ents),
           {"$doc": "DESIGN_Airfields_And_Runways §15 S8", "runFor": 1500, "golden": False,
+           "do": [{"name": "asks again", "at": 420, "report": {"who": "Blue Platoon", "kind": "Request", "subtype": "FireSupport", "at": [5900, 1400, GROUND]}}],
            "anchors": {"lifted": field("A-10", "RunwayLog.LiftOffs", ">=", 1), "home": field("A-10", "RunwayLog.Touchdowns", ">=", 1)},
            "expect": [{"name": "F the first request launches it", **field("A-10", "RunwayLog.LiftOffs", ">=", 1), "before": 150},
                       {"name": "F it bombs the first mortar", "on": "blast", "by": "A-10", "where": {"burst.0": [">", 5980], "burst.1": [">", 1595]}, "after": "lifted", "before": 500},
                       {"name": "F it comes home: a touchdown on its own runway", **field("A-10", "RunwayLog.Touchdowns", ">=", 1, also=[also("RunwayLog.TouchdownPoint.0", ">=", W1[0]), also("RunwayLog.TouchdownPoint.0", "<=", E1[0])]), "after": "lifted"},
-                      {"name": "F the platoon asks again before the A-10 is ready", **asks, "after": "lifted", "before": f"home+{TURN}"},
                       {"name": "R it is not sent again before its turnaround is over", "never": field("A-10", "RunwayLog.LiftOffs", ">=", 2), "before": f"home+{TURN}"},
-                      {"name": "F the second request is answered after the turnaround", **field("A-10", "RunwayLog.LiftOffs", ">=", 2), "after": f"home+{TURN}"}] + realism()})
+                      {"name": "F the second request is answered after the turnaround", **field("A-10", "RunwayLog.LiftOffs", ">=", 2), "after": f"home+{TURN}"},
+                      {"name": "F and it bombs the second point", "on": "blast", "by": "A-10", "where": {"burst.0": [">", 5800], "burst.1": ["<", 1500]}, "after": "F the second request is answered after the turnaround"}] + realism()})
 
 
 def uh60(name, pos):

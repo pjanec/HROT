@@ -2,6 +2,22 @@
   "$doc": "DESIGN_Airfields_And_Runways \u00a715 S8",
   "runFor": 1500,
   "golden": false,
+  "do": [
+    {
+      "name": "asks again",
+      "at": 420,
+      "report": {
+        "who": "Blue Platoon",
+        "kind": "Request",
+        "subtype": "FireSupport",
+        "at": [
+          5900,
+          1400,
+          100
+        ]
+      }
+    }
+  ],
   "anchors": {
     "lifted": {
       "on": "field",
@@ -67,17 +83,6 @@
       "after": "lifted"
     },
     {
-      "name": "F the platoon asks again before the A-10 is ready",
-      "on": "report",
-      "by": "Blue Platoon",
-      "target": "Blue HQ",
-      "is": [
-        "Request"
-      ],
-      "after": "lifted",
-      "before": "home+600"
-    },
-    {
       "name": "R it is not sent again before its turnaround is over",
       "never": {
         "on": "field",
@@ -96,6 +101,22 @@
       "op": ">=",
       "value": 2,
       "after": "home+600"
+    },
+    {
+      "name": "F and it bombs the second point",
+      "on": "blast",
+      "by": "A-10",
+      "where": {
+        "burst.0": [
+          ">",
+          5800
+        ],
+        "burst.1": [
+          "<",
+          1500
+        ]
+      },
+      "after": "F the second request is answered after the turnaround"
     },
     {
       "name": "R the A-10 is never lost",

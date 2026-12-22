@@ -84,6 +84,8 @@ namespace Hrot.Editor.Director
 
         /// <summary>⭐ CE-11061 — revives the unit (<c>POST /entities/{id}/revive</c>); null when revived or asked of its owner, else why not.</summary>
         string? Revive(int networkId) => "this host revives no units";
+        /// <summary>⭐ CE-13143 — the unit reports to its superior (<c>POST /entities/{id}/reports</c>); null = sent.</summary>
+        string? Report(int networkId, JsonObject body) => "this host sends no reports";
 
         /// <summary>⭐⭐ Simulated devices S1e-2 (DESIGN_Simulated_Devices §5a) — this node's station, driven by the checks (<c>do: possess / control / view</c>);
         /// null where the host has none (a do row then says so).</summary>
@@ -2471,8 +2473,9 @@ namespace Hrot.Editor.Director
                     string? why = a.Order is { } order ? _w.Order(id, WithUnits(order, rel))
                                 : a.Resume ? _w.ResumePlan(id)
                                 : a.Revive ? _w.Revive(id)
+                                : a.Report is { } said ? _w.Report(id, said)
                                 : _w.SetComponent(id, a.Component, a.Patch);
-                    string what = a.Order != null ? "order" : a.Resume ? "resume" : a.Revive ? "revive" : a.Component;
+                    string what = a.Order != null ? "order" : a.Resume ? "resume" : a.Revive ? "revive" : a.Report != null ? "report" : a.Component;
                     if (why != null) ActionProblems.Add($"do at {rel:0.###} s: {a.Who}.{what}: {why}");
                 }
                 if (a.Name != null) _book.Record(a.Name, rel);
