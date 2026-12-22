@@ -21,7 +21,7 @@ namespace Hrot.SimHost.Tests
     {
         private static readonly Vector3 West = new(0, 0, 0), East = new(2000, 0, 0), West2 = new(0, 3000, 0), East2 = new(1600, 3000, 0);
         private readonly EntityRepository _w = new();
-        private readonly Entity _plane;
+        private Entity _plane;
         private double _t;
 
         public ReturnToBaseTests()
@@ -97,6 +97,51 @@ namespace Hrot.SimHost.Tests
             uint id = _w.GetComponentRO<LocomotionChannel>(_plane).ActionInstanceId;
             for (int i = 0; i < 20; i++) Step(ref s);
             Assert.Equal(id, _w.GetComponentRO<LocomotionChannel>(_plane).ActionInstanceId);     // one move, not one a tick
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13150</c> (Airfields §20) — two HELICOPTERS that chose one spot in the same tick: the older claim's lower index keeps it, the other asks again and takes the next. Each moves straight to its spot (an
+        /// ordinary move, no landing procedure) and names no runway; its claim is live while it flies in. With every spot held it stays and asks again. 🔴 Red-proofs: <c>Yields ⇒ false</c> ⇒ both on one spot · the claim
+        /// not refreshed ⇒ it lapses.
+        /// </summary>
+        [Fact]
+        public void TwoHelicopters_TakeTwoSpots_AndNoRunway()
+        {
+            Vector3 one = new(12, -60, 0), two = new(37, -60, 0);
+            Entity a = Plane(new Vector3(900, 0, 100)), b = Plane(new Vector3(900, 50, 100));
+            foreach (var h in new[] { a, b }) _w.SetComponent(h, new Locomotion { Class = LocomotionClass.Rotorcraft });
+            ReturnToBaseState sa = default, sb = default;
+            void Tick(double dt = 1) { _plane = a; Step(ref sa, dt); _plane = b; Step(ref sb, 0); }
+            void AnswerAll(params EqsResult[] r)
+            {
+                foreach (var e in _w.Query().With<EqsSensor>().With<EqsCognitiveBuffer>().Build())
+                {
+                    var buf = new EqsCognitiveBuffer { Count = r.Length, LastUpdateTick = 1 };
+                    for (int i = 0; i < r.Length; i++) buf.GetSpanRW()[i] = r[i];
+                    _w.SetComponent(e, buf);
+                }
+            }
+            Tick(); AnswerAll(At(one), At(two));
+            _plane = a; Step(ref sa);
+            _w.RemoveComponent<CoverClaim>(a);                                                   // as the parallel phase shows it: neither sees the other's claim of this tick
+            _plane = b; Step(ref sb, 0);
+            _w.AddComponent(a, _w.GetComponentRO<CoverClaim>(b));
+            Assert.Equal((one, one), (_w.GetComponentRO<CoverClaim>(a).Hide, _w.GetComponentRO<CoverClaim>(b).Hide));
+
+            Tick();
+            Assert.Equal((1, 0), (sa.Stage, sb.Stage));                                          // b gives way
+            Tick(); AnswerAll(At(one)); Tick();
+            Assert.Equal(0, sb.Stage);                                                           // the only spot is held: it asks again
+            Tick(); AnswerAll(At(one), At(two)); Tick();
+            _plane = b;
+            Assert.Equal((two, (byte)0), ((Vector3)Move().Destination, Move().BackendForce));
+            for (int i = 0; i < 10; i++) Tick();
+            foreach (var (h, spot) in new[] { (a, one), (b, two) })
+            {
+                var c = _w.GetComponentRO<CoverClaim>(h);
+                Assert.Equal((ClaimUse.Parked, spot, Vector3.Zero, Vector3.Zero), (c.Use, c.Hide, c.RunwayA, c.RunwayB));
+                Assert.True(c.Until > (Fdp.Core.SimInstant)_t, "the claim lapsed in flight");
+            }
         }
 
         /// <summary>Nobody answers: after ten seconds it lands all the same, no spot chosen.</summary>

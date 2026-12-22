@@ -47,6 +47,8 @@ namespace Hrot.AI.Behaviors.Brains
         public const float ReserveShare = 0.2f;
         /// <summary>An unanswered question is given up after this long (s); a spot another claims this near is taken (m); other runways are looked for this far (m); below this over the runway it lands, whatever the time (m).</summary>
         public const float AskSeconds = 10f, SpotTakenM = 12f, DivertRadiusM = 200_000f, CommittedM = 60f;
+        /// <summary>A helicopter is over its spot within this (m).</summary>
+        public const float SpotRadiusM = 1.5f;
         private const int SpotSite = 0x13142001, RunwaySite = 0x13142002;
         private static readonly int Hash = BehaviorHash.FromName(BehaviorNames.ReturnToBase);
 
@@ -56,7 +58,7 @@ namespace Hrot.AI.Behaviors.Brains
         [BehaviorResolver(BehaviorNames.ReturnToBase)]
         public static void Resolve(in NoParams none, ref Blackboard block, EntityRepository world, Entity self) => block.State = default;
 
-        [Behavior(BehaviorNames.ReturnToBase, Classes = new[] { "Fighter", "AttackAircraft", "Bomber", "CargoPlane" }, Params = typeof(NoParams), Description = "A plane lands at its home runway, diverts when it cannot get down, and is refuelled and rearmed.")]
+        [Behavior(BehaviorNames.ReturnToBase, Classes = new[] { "Fighter", "AttackAircraft", "Bomber", "CargoPlane", "Helicopter" }, Params = typeof(NoParams), Description = "A plane lands at its home runway, diverts when it cannot get down, and is refuelled and rearmed.")]
         [BTreeDefinition(BehaviorNames.ReturnToBase, Curated = true, Group = "Library/Orders", ParamsType = typeof(Blackboard))]
         public static BTreeBuilder<Blackboard, BTreeContext> BuildTree()
             => new BTreeBuilder<Blackboard, BTreeContext>().Action(bb => bb.State, Return);
@@ -108,24 +110,60 @@ namespace Hrot.AI.Behaviors.Brains
                 {
                     if (spots[i].EntityId == -1L) continue;
                     var p = new Vector3(spots[i].PositionX, spots[i].PositionY, spots[i].PositionZ);
-                    if (!Taken(world, self, p)) spot = p;
+                    if (!Taken(world, self, p, now)) spot = p;
                 }
             }
             if (!child.IsNull) EqsChildSensor.Destroy(world, child);
-            if (!LocomotionMoveTo.Issue(world, self, spot, 0f, 5f, landing: true)) return NodeStatus.Failure;
+            bool plane = AirfieldUse.IsPlane(world, self);
+            if (!plane)
+            {
+                // ⭐ CE-13150 (§20) — a helicopter comes straight down on its spot, so it needs one: none free ⇒ it stays where it is and asks again
+                if (spot == Vector3.Zero) { ws.Since = (SimInstant)now; return NodeStatus.Running; }
+                HoldSpot(world, self, spot, now);
+            }
+            if (!LocomotionMoveTo.Issue(world, self, spot, 0f, plane ? 5f : SpotRadiusM, landing: plane)) return NodeStatus.Failure;
             ws.Stage = 1; ws.Since = (SimInstant)now; ws.GateSince = SimInstant.Zero;
             return NodeStatus.Running;
         }
 
         /// <summary>Does another plane going home, or parked by a claim, hold the spot? (A body standing on it is already out of the answer.)</summary>
-        private static bool Taken(EntityRepository world, Entity self, Vector3 spot)
+        private static bool Taken(EntityRepository world, Entity self, Vector3 spot, double now)
         {
             if (!world.IsComponentTypeRegistered<CoverClaim>()) return false;
             foreach (var other in world.Query().With<CoverClaim>().Build())
             {
                 if (other == self) continue;
                 ref readonly var c = ref world.GetComponentRO<CoverClaim>(other);
-                if (c.Use is ClaimUse.Landing or ClaimUse.Parked && Flat(c.Hide, spot) < SpotTakenM) return true;
+                if (Holds(in c, now) && Flat(c.Hide, spot) < SpotTakenM) return true;
+            }
+            return false;
+        }
+
+        /// <summary>A plane's landing claim names its spot from the order on; a helicopter's <c>Parked</c> claim holds while it is refreshed.</summary>
+        private static bool Holds(in CoverClaim c, double now) => c.Use == ClaimUse.Landing || c.Use == ClaimUse.Parked && c.Until > (SimInstant)now;
+
+        /// <summary>⭐ <c>CE-13150</c> — a helicopter's spot: claimed, or the claim refreshed. No runway is named: it takes no part in the runway's queue.</summary>
+        private static void HoldSpot(EntityRepository world, Entity self, Vector3 spot, double now)
+        {
+            if (!world.IsComponentTypeRegistered<CoverClaim>()) return;
+            bool has = world.HasComponent<CoverClaim>(self);
+            var claim = has ? world.GetComponentRO<CoverClaim>(self) : default;
+            if (claim.Use != ClaimUse.Parked || claim.Until <= (SimInstant)now || claim.Hide != spot) claim = new CoverClaim { Use = ClaimUse.Parked, Hide = spot, Peek = spot, Since = (SimInstant)now };
+            claim.Until = (SimInstant)(now + AirfieldUse.ClaimSeconds);
+            if (has) world.GetComponentRW<CoverClaim>(self) = claim; else world.AddComponent(self, claim);
+        }
+
+        /// <summary>⭐ <c>CE-13150</c> — two that chose one spot in the same tick (each sees the other's claim a tick late): a plane keeps it, then the older claim, then the lower index (<see cref="CoverClaim.Since"/>'s rule).</summary>
+        private static bool Yields(EntityRepository world, Entity self, double now)
+        {
+            if (!world.IsComponentTypeRegistered<CoverClaim>() || !world.HasComponent<CoverClaim>(self)) return false;
+            var mine = world.GetComponentRO<CoverClaim>(self);
+            foreach (var other in world.Query().With<CoverClaim>().Build())
+            {
+                if (other == self) continue;
+                ref readonly var c = ref world.GetComponentRO<CoverClaim>(other);
+                if (!Holds(in c, now) || Flat(c.Hide, mine.Hide) >= SpotTakenM) continue;
+                if (c.Use == ClaimUse.Landing || c.Since < mine.Since || c.Since == mine.Since && other.Index < self.Index) return true;
             }
             return false;
         }
@@ -136,6 +174,12 @@ namespace Hrot.AI.Behaviors.Brains
             if (status == NodeStatus.Success) { ws.Stage = 2; ws.Since = (SimInstant)now; return NodeStatus.Running; }
             if (status == NodeStatus.Failure) return NodeStatus.Failure;
             if (AirHolds.OnTheGround(world, self)) return NodeStatus.Running;
+            if (!AirfieldUse.IsPlane(world, self))
+            {
+                if (now - (double)ws.Since <= AirfieldUse.ClaimSeconds && Yields(world, self, now)) {   // a tie is only possible at the choice ws.Stage = 0; ws.Since = (SimInstant)now; return NodeStatus.Running; }
+                if (world.IsComponentTypeRegistered<CoverClaim>() && world.HasComponent<CoverClaim>(self)) HoldSpot(world, self, world.GetComponentRO<CoverClaim>(self).Hide, now);
+                return NodeStatus.Running;
+            }
 
             if (ws.GateSince == SimInstant.Zero)
             {

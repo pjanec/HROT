@@ -685,3 +685,55 @@ The three diagrams above are what was built. What the build added or changed:
 
 Scenarios: S6 `af-sortie` 5/5 (bomb 84 s, touchdown 272 s, parked 373 s) · S9 `af-divert` 3/3 (runway 2 at 417 s). S8 `af-hq-sortie` is not passing yet. Rails: `ReturnToBaseTests`, `RunwayClaimsTests`, `CE13143_…`.
 
+## 20. HELICOPTERS AT A FIELD *(`aero` lane, CE-13150, AF-12, `2026-12-22`; build-state: BUILDING)*
+
+📐 **INVENTORY** (grep; the graph was not indexed this session, so "none" is grep-only): `RotorcraftModel` — a move to a point ON THE GROUND already comes down and lands (CE-3778) · `FindParkingSpots` — clear spots of a named runway · `CoverClaim` with `ClaimUse.Parked` — declared by CE-13140, written by nobody · `ReturnToBase` (§19). ⇒ no motion code and no new behaviour: going home serves a helicopter too.
+
+```mermaid
+classDiagram
+  class ReturnToBase { <<existing, grows>> spot · claim · land · turnaround }
+  class CoverClaim { <<existing>> Use Parked · Hide the spot · Until · Since }
+  class FindParkingSpots { <<existing EQS>> }
+  class RotorcraftModel { <<existing>> a ground point is a landing }
+  class RunwayClaims { <<existing>> TakeOff and Landing claims only }
+  ReturnToBase --> FindParkingSpots
+  ReturnToBase --> CoverClaim : a helicopter writes its own
+  ReturnToBase ..> RotorcraftModel : one ordinary move
+  RunwayClaims ..> CoverClaim : never sees a Parked one
+```
+*What it shows: the helicopter's claim is on the SPOT; the runway's queue does not know about it.*
+
+```mermaid
+sequenceDiagram
+  participant H as helicopter - ReturnToBase
+  participant E as EQS
+  participant C as the claims of others
+  participant M as RotorcraftModel
+  H->>E: FindParkingSpots at the home runway
+  E-->>H: clear spots
+  H->>C: the first one nobody holds
+  H->>H: Parked claim, refreshed each tick while it flies
+  H->>M: move to the spot
+  alt another chose the same spot in the same tick
+    H->>H: a plane, the older claim, then the lower index keeps it - else choose again
+  end
+  M-->>H: Landed - turnaround
+```
+
+```mermaid
+graph TD
+  O["an order or a scenario: ReturnToBase + HomeRunway"] --> BR["the brain phase ticks it"]
+  BR --> EX["the locomotion executors: MoveTo"]
+  EX --> RM["RotorcraftModel on the motion node"]
+  AUS["AirfieldUseSystem"] -. "fixed-wing only: never touches it" .-> RM
+```
+*Who calls it each frame: as §19. No helicopter type has it in its standing orders yet: it is given.*
+
+| decision | reason |
+|---|---|
+| no spot free ⇒ it stays where it is and asks again | a helicopter has no runway to fall back on; it can hover |
+| no divert | it does not wait for a strip |
+| the claim lapses once it is down | a body on a spot is already out of the EQS answer |
+| ⛔ rejected: a second behaviour for helicopters | the same three steps (ruling 9) |
+
+Scenario: `af-heli-park` — two UH-60s go home at the same moment, an A-10 on the first spot: each on its own free spot, never standing on the strip.

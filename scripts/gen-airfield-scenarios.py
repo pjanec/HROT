@@ -280,10 +280,34 @@ def s8():
                       {"name": "F the second request is answered after the turnaround", **field("A-10", "RunwayLog.LiftOffs", ">=", 2), "after": f"home+{TURN}"}] + realism()})
 
 
+def uh60(name, pos):
+    return {"SimTransform": {"Position": [pos[0], pos[1], pos[2]], "Rotation": yaw(0)}, "TkbIdentity": {"TkbType": 400}, "EntityInfo": {"Name": name, "ForceId": "Friend"},
+            "HomeRunway": {"RunwayA": [*W1, GROUND], "RunwayB": [*E1, GROUND]}, "Behavior": {"Name": "ReturnToBase", "Params": {}, "Origin": "Superior"}}
+
+
+def heli_park():
+    """CE-13150 (AF-12): two helicopters sent home to a runway whose first spot an A-10 stands on."""
+    s = 10
+    down = lambda who, x: {**field(who, "FlightState.Airborne", "==", 0, also=[also("SimTransform.Position.0", ">", x - 3), also("SimTransform.Position.0", "<", x + 3),
+                           also("SimTransform.Position.1", ">", SPOT_Y - 3), also("SimTransform.Position.1", "<", SPOT_Y + 3)]), "for": 5}
+    onstrip = lambda who: field(who, "FlightState.Airborne", "==", 0, also=[also("SimTransform.Position.1", ">", 1100 - WIDTH / 2 - 8), also("SimTransform.Position.1", "<", 1100 + WIDTH / 2 + 8)])
+    expect = [{"name": "F Dustoff 1 lands on the first free spot", **down("Dustoff 1", SPOTS_W[1]), "before": 200},
+              {"name": "F Dustoff 2 lands on the next one", **down("Dustoff 2", SPOTS_W[2]), "before": 200},
+              {"name": "R the parked A-10 is not touched", "never": field("A-10", "Health.Current", "<", 1500)}]
+    for who in ("Dustoff 1", "Dustoff 2"):
+        expect += [{"name": f"R {who} never stands on the strip", "never": onstrip(who)}, {"name": f"R {who} is never lost", "never": field(who, "Health.Current", "<=", 0)}]
+    write("af-heli-park",
+          "What: two UH-60s 2 km from runway 1 go home to it at the same moment; an A-10 is parked on the first spot of the pad (CE-13150). They take no part in the runway's queue. "
+          "Judge: each comes down on a free parking spot, not the same one; neither ever stands on the strip or touches the A-10.",
+          base(s, {gid(s, 1): a10((SPOTS_W[0], SPOT_Y, GROUND + GEAR), 0), gid(s, 2): uh60("Dustoff 1", (W1[0] - 2000, 1000, GROUND + 100)), gid(s, 3): uh60("Dustoff 2", (W1[0] - 2000, 900, GROUND + 100))}),
+          {"$doc": "DESIGN_Airfields_And_Runways §20 (CE-13150)", "runFor": 240, "golden": False, "expect": expect})
+
+
 if __name__ == "__main__":
+    heli_park()
     s1(); s2(); s3()
     s4(0, "af-wind-east", 90, True)
     s4(1, "af-wind-west", 270, False)
     s5()
     s8()
-    print("wrote af-takeoff, af-landing, af-go-around, af-wind-east, af-wind-west, af-ground, af-hq-sortie")
+    print("wrote af-takeoff, af-landing, af-go-around, af-wind-east, af-wind-west, af-ground, af-hq-sortie, af-heli-park")
