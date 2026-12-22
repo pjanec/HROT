@@ -6,7 +6,7 @@ related-designs:
 # DECISIONS — backend (newest at the top)
 
 
-## CE-3756 — a BUS needs 30 seats; a carrier holds 12 · `2026-12-22` · ✅ **DECIDED `2026-12-22` by the user: A**
+## CE-3756 — a BUS needs 30 seats; a carrier holds 12 · `2026-12-22` · ✅ **DECIDED `2026-12-22` by the user: B** *(A first, then revised)*
 
 **The question:** CE-3756 ② asks for *"the bus's 30 seats at their declared places"*, and its scenario `bus-ride` seats 20 soldiers. 📐 Measured: a carrier's
 seat list is `PassengerBuffer.Passengers`, an inline array of `PassengerBuffer.Capacity = 12` (`InteractionComponents.cs:20, :71, :131, :321`) — a RECORDED
@@ -20,7 +20,7 @@ user `2026-10-14`: *"extend the wire capacity … No problem extending"*, 8 → 
 | **C — a second, larger list for big carriers only** | a second seat mechanism | ⛔ two implementations of one concept (ruling 9) |
 
 **Lean: A** — the F4 precedent was this exact change and the user called it no problem; the list is sent only on change, so the wire cost is a size, not a rate.
-✅ **DECIDED `2026-12-22` (user): A — the seat list 12 → 32** (approved with [DESIGN_Fighting_Aboard](../../designs/naval/DESIGN_Fighting_Aboard.md) FA-2: *"approved"*). Build CE-3756.
+✅ **DECIDED `2026-12-22` (user): B — keep 12** — *"we do not need to raise the seat number, lets keep what we have … the bus does not need to be visually fully occupied"* ([Fighting_Aboard](../../designs/naval/DESIGN_Fighting_Aboard.md) FA-14). ⛔ The earlier A (12 → 32) is WITHDRAWN. Build CE-3756 with 12 seats (driver + 11); the rest of a squad stands (`Aboard`); `bus-ride` becomes 11 seated + standing.
 
 ⇒ CE-3756 skipped until DECIDED. 📐 Drafted meanwhile (data only, attached to no type yet): `assets/buildings/bus-saloon.building.json` (a low floor 0.35 m,
 windows both sides, two doors on the kerb side) and `box-truck-cargo.building.json` (the cargo box, a rear roll-up door) — the truck needs no decision and can be
