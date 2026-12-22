@@ -1469,7 +1469,14 @@ namespace CarKinem.Systems
                 var barrier = wall && Vector2.DistanceSquared(here, pos2D) > 1e-8f
                     ? new CarKinem.Controllers.BarrierHit(true, -1, pos2D, Vector2.Normalize(here - pos2D)) : default;   // ⭐ CE-4600 — the centre rose into a solid piece
                 if (!wall && person && Vector2.DistanceSquared(here, pos2D) > 1e-8f)
+                {
                     wall = CrossesClosedBarrier(here, tf.Position.Z, pos2D, z);
+                    // ⭐⭐ CE-3793 — near a MOVING building his step is traced at HEAD height too, against its walls, shut doors and closed ramp: a frame's shell stands on
+                    //   its floor, above the ground under it, and a knee-height line passes beneath. 📐 Measured (mb-c130-board, the ramp shut): all four riflemen walked
+                    //   UNDER the C-130's 0.88 m belly — the knee line ran under the closed ramp's hinge and the cargo floor. Upright or not, a man fits under neither.
+                    if (!wall && nearFrame)
+                        wall = Fdp.Toolkit.Terrain.TerrainWorld.FramesBlock(_frames!, new Vector3(here, tf.Position.Z + HeadProbeM), new Vector3(pos2D, z + HeadProbeM));
+                }
                 else if (!wall && !person)
                 {
                     hereFwd = FacingOf(tf.Rotation);
@@ -1792,6 +1799,9 @@ namespace CarKinem.Systems
         /// <summary>⭐ <c>CE-2198</c> — the height above its wheels a vehicle's step is traced at (m): below a window's sill, so a wall with a
         /// window is still a wall.</summary>
         public const float HullProbeM = 0.5f;
+        /// <summary>⭐ CE-3793 — the height above his feet at which a man's step near a moving building is traced a second time (his head): a frame's shell
+        /// stands on its floor, above the knee-height <see cref="HullProbeM"/> line.</summary>
+        public const float HeadProbeM = 1.5f;
 
         /// <summary>⭐ CE-3286 — one list PER THREAD: the update runs ForEachParallel (the single shared list since CE-2198 was a latent race).</summary>
         [Fdp.Core.WorldDerived("thread-static scratch list for trace results")]

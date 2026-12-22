@@ -352,6 +352,52 @@ namespace Fdp.Toolkit.Terrain.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-3793</c> — with the C-130's ramp SHUT, a man on the ground walking at the aircraft never gets under it: from behind he stops at the closed ramp
+        /// (hinge x −5.6), from the side at the hull's wall (|y| 1.6). 📐 The defect: his step was traced only at knee height, which runs under the hinge and the cargo
+        /// floor (1.05 m above the ground) — `mb-c130-board`'s riflemen walked under the 0.88 m belly. 🔴 Red-proof: the head-height trace off ⇒ he reaches the middle.
+        /// </summary>
+        [Theory]
+        [InlineData(-15f, 0f)]    // from behind, along the centre line, at the closed ramp
+        [InlineData(0f, 12f)]     // from the side, at the hull's wall
+        public void CE3793_WithItsRampShut_AManOnTheGround_NeverWalksUnderTheC130(float fromX, float fromY)
+        {
+            var (repo, _, _) = Hold(Fdp.Toolkit.Behavior.Components.OpeningState.Closed, 0);
+            using var _r = repo;
+            repo.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
+            repo.RegisterComponent<global::CarKinem.Core.VehicleState>();
+            repo.RegisterComponent<global::CarKinem.Core.NavState>();
+            repo.RegisterComponent<global::CarKinem.Core.VehicleParams>();
+            repo.RegisterComponent<SimVelocity>();
+            repo.RegisterComponent<global::CarKinem.Spatial.SpatialGridData>();
+            repo.RegisterComponent<Aboard>();
+            var plane = Entity.Null;
+            foreach (var c in repo.Query().With<FramedBuilding>().Build()) plane = c;
+            repo.AddComponent(plane, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = 3793 });
+            var man = repo.CreateEntity();
+            repo.AddComponent(man, new global::CarKinem.Core.VehicleState());
+            repo.AddComponent(man, new SimTransform { Position = new Vector3(fromX, fromY, -2.7f), Rotation = Quaternion.Identity });
+            repo.SetAuthority<SimTransform>(man, true);
+            repo.AddComponent(man, new SimVelocity());
+            repo.AddComponent(man, global::CarKinem.Core.VehiclePresets.GetPreset(global::CarKinem.Core.VehicleClass.Pedestrian));
+            repo.AddComponent(man, new global::CarKinem.Core.NavState { Mode = global::CarKinem.Core.KinematicsMode.Direct, FinalDestination = new Vector3(0f, 0f, -2.7f), TargetSpeed = 1.5f, ArrivalRadius = 0.5f });
+            using var pool = new global::CarKinem.Trajectory.TrajectoryPoolManager();
+            var spatial = new global::CarKinem.Systems.SpatialHashSystem();
+            var kin = new global::CarKinem.Systems.CarKinematicsSystem(pool);
+            const float dt = 1f / 60f;
+            for (int i = 0; i < 60 * 20; i++)
+            {
+                repo.Tick();
+                spatial.Execute(repo, dt); kin.Execute(repo, dt);
+                var p = repo.GetComponent<SimTransform>(man).Position;
+                Assert.False(p.X > -5.5f && p.X < 6.6f && MathF.Abs(p.Y) < 1.55f && p.Z < -1.7f, $"tick {i}: he is UNDER the fuselage at ({p.X:F2}, {p.Y:F2}, {p.Z:F2})");
+            }
+            var end = repo.GetComponent<SimTransform>(man).Position;
+            float approach = fromY == 0f ? -end.X : end.Y;   // how far he still is from the aircraft's middle along his way
+            Assert.True(approach < 9f, $"he never came near the aircraft: at ({end.X:F2}, {end.Y:F2}) — else this proves nothing");
+            Assert.True(approach > 1.5f, $"he got in under the aircraft: at ({end.X:F2}, {end.Y:F2}, {end.Z:F2})");
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-3750</c> (Vehicles_With_Decks §3a, H-3, C-7, B4 ①③) — THE MERGED SHELL: a round through the landing craft's side gunwale crosses a piece whose BODY is the
         /// craft and which resists by the TKB's SIDE armour (8 mm — never the wall's 0.15 m of steel-plate, 150 mm); the bow ramp by the FRONT armour, with the craft as
         /// its body; the one penetration rule reports the hull hit ONCE with the round as it arrived and carries the round on, weakened. 🔴 Red-proofs: the face armour
