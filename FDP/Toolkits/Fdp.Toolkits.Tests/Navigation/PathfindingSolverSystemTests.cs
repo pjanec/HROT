@@ -508,7 +508,7 @@ namespace Fdp.Toolkit.Navigation.Tests
         /// one unreachable request cost 80–270 ms and the host discarded the whole timed-out run. 🔴 Red-proof: answer every request whatever the
         /// budget (drop the <c>OverBudget</c> test) ⇒ nothing is carried ⇒ red; carry without answering the carried first ⇒ the second run answers 0 ⇒ red.
         /// </summary>
-        [Fact]
+        [Fdp.Testing.FlakyFact("CE-3783: a wall-clock budget - red 1 of 3 back-to-back runs on one binary"), Trait("Category", "Flaky")]
         public void CE11076_ARunOverItsBudget_CarriesTheRest_AndTheNextRunAnswersThem()
         {
             using var pool = new TrajectoryPoolManager();
