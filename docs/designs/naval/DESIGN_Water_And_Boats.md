@@ -679,8 +679,8 @@ that node bakes. The dotted edge is the one that never fires for a boat.*
 | **NB-8** | **the test ground** | ⭐ `coast` gains a LAGOON joined to the river's deep reach by a 2.5 m channel (sea → river → lake; an ISLAND in it) and a TARN on the hill (joined to nothing); the real case is Štěchovice's Vltava → reservoir (bodies 10/12/13 → 0/1 touch, measured) | a hole in the sea for an island — the input set's water areas have no holes (`AreaFeature` is one ring) |
 
 **Scenarios (CE-13126, `scenarios/demos/naval/nav-*`, rows in the checks grammar):** `nav-sea-to-lake` (coast: a speedboat from the sea, up the river,
-through the channel into the lagoon — F `near` the lagoon point · R never aground · R never on land) · `nav-sea-to-lake-stechovice` (the Vltava → the
-reservoir) · `nav-river-bends` (a Swift up the river's deep reach — F arrives · R never aground · R never beyond the banks) · `nav-around-island` (lagoon,
+through the channel into the lagoon — F `near` the lagoon point · R never aground · R never on land) · `nav-river-to-reservoir` (the Vltava → the
+reservoir, on `vltava-reach` — a light cut of Štěchovice) · `nav-river-bends` (a Swift up the river's deep reach — F arrives · R never aground · R never beyond the banks) · `nav-around-island` (lagoon,
 west of the island to east of it — F arrives · R never inside the island) · `nav-unreachable` (lagoon → the tarn — F `NavigationStatus.Result` =
 FailedUnreachable · R it never moves 20 m) · `nav-ship-too-deep` (the LCM reaches the lagoon; ⏳ a ship refused at the channel waits for CE-13116 — no deep hull
 exists, and a draught is TKB data a scenario cannot raise) · `nav-beach` (an LCM 300 m out runs onto the beach — F Beached (`Unloading`) · R its bow
@@ -702,6 +702,8 @@ never more than 3 m up the beach · then a pull-back afloat).
 | NB-7 `BeachReachM` 60 m | ⭐ **150 m** | the 1 : 40 beach: the small craft's layer ends ~65 m out — a run-in of 100 m is normal for a landing craft |
 | NB-7 refloat "until on the layer" | ⭐ **astern 1.5 hull lengths with the bow afloat** (`AirFollower.HoldLeft` counts the metres) | 📐 backed off only until afloat, the LCM set off still facing the shore and its bow met it again |
 | NB-2 `AirPath` + `AirFollower` | ✅ — `AirPath.Goal` (the order's point: a re-sent move keeps the path), `AirStage.Beached` / `Refloating` appended; `AirRoute.Compile` takes an optional navmesh + layer (corners shifted out where the water has room; flyers unchanged) | — |
+
+| — | ⭐ **the real-terrain scenario on a LIGHT cut**: `vltava-reach` (1.53 × 1.53 km of Štěchovice's heights and OSM water, no buildings or roads — `TerrainCrop`, `hrot-terrain-synth --crop`) | 🔒 user: *"stechovice is one the heaviest showcase terrain. for feature tests i suggest using much lighter ones"* — 📐 on the whole Štěchovice the same route ran 2 192 s |
 
 **Known limits** *(filed in the report, not built)*: ① one flat level per water body — a river split into reaches steps; where a reach's polygon reaches up its valley past its level the seam is DRY (📐 Štěchovice x ≈ 2650: the upper Vltava is cut off) — a sloped river surface is a model change (bed, swimming, the IG); ② no ship type yet (CE-13116) — the Ship layer is baked and railed, no hull plans on it; ③ a boat's path is not compiled on a paused frame for the map (the air domain's `AirRouteCompileSystem` does) — it appears when time runs; ④ `coast`'s `preview.jpg` predates the lagoon.
 

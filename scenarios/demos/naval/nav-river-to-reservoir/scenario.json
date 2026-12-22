@@ -1,0 +1,36 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "vltava-reach",
+  "description": "What: On vltava-reach (a 1.53 x 1.53 km cut of the real Stechovice import: its heights and OSM water - TerrainCrop), a speedboat lies on the Vltava's middle reach (1292, 237). At 2 s it is ordered into the reservoir west (238, 365): ~2.5 km of water - down the river's bends, across the step where one reach's water meets the next (each reach lies at its own level, 199.6 m and 198.5 m), longer than one navmesh corridor (the planner chains its legs), out into the reservoir; the straight line crosses the hills. Judge: (F1) it arrives within 20 m; (F2) its move reports Arrived; (R1) it never runs aground; (R2) its move never fails. Fail: it steers straight at the point, stops at a reach's seam, or runs onto a bank. CE-13126 / CE-13127 (the real terrain) / CE-13129 / CE-13130 (DESIGN_Water_And_Boats §9g). Light on purpose (user 2026-12-22): on the whole Stechovice the same route ran 2192 s."
+ },
+ "entities": {
+  "c1312607-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     1292,
+     237,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     1,
+     0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 127
+   },
+   "EntityInfo": {
+    "Name": "Blue Speedboat",
+    "ForceId": "Friend"
+   }
+  }
+ }
+}
