@@ -88,6 +88,8 @@ namespace Fdp.Toolkit.Terrain
         public byte CallCount;
         /// <summary>Seconds in <see cref="Phase"/>.</summary>
         public float PhaseTime;
+        /// <summary>Its speed along the track now (m/s): it starts and stops at <c>TrackMotionSystem.AccelMps2</c>.</summary>
+        public float V;
         /// <summary>The queued calls, FIFO: stop i of the queue in bits 4i…4i+3 (up to <see cref="MaxCalls"/>).</summary>
         public ulong Calls;
 

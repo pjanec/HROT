@@ -211,5 +211,41 @@ namespace Fdp.Toolkit.Terrain.Tests
             _w.DestroyEntity(man);
             Assert.True(Run(() => State(car).At == 2, 30f), "on to the top once he is gone");
         }
+    
+        /// <summary>
+        /// ⭐ D5 ② (CE-3617) — a two-car TRAIN: the lead car runs its route (a polyline, 40 m east; a shuttle dwelling 2 s at each station) and the trailing car, coupled 8.6 m behind it,
+        /// keeps that spacing along the route within 5 cm at every tick — standing, starting, running, braking — and faces the way it runs. 🔴 Red-proof: the trailing car placed from
+        /// its own old place (not the leader's) ⇒ it never moves.
+        /// </summary>
+        [Fact]
+        public void CE3617_CoupledCars_KeepTheirSpacing_Within5cm()
+        {
+            _w.RegisterManagedComponent<TestAreaOutline>();
+            var lead = _w.CreateEntity();
+            _w.AddComponent(lead, new SimTransform { Position = new Vector3(-20f, 0f, 0f), Rotation = Quaternion.Identity });
+            _w.AddComponent(lead, new SimVelocity());
+            _w.AddComponent(lead, new Track { Kind = TrackKind.Path, Speed = 8f, Dwell = 2f, DoorSeconds = 1f });
+            _w.SetManagedComponent(lead, new TestAreaOutline { Points = new[] { Vector2.Zero, new Vector2(40f, 0f) } });
+            _w.SetAuthority<SimTransform>(lead, true);
+            var tail = _w.CreateEntity();
+            _w.AddComponent(tail, new SimTransform { Position = new Vector3(-28.6f, 0f, 0f), Rotation = Quaternion.Identity });
+            _w.AddComponent(tail, new SimVelocity());
+            _w.AddComponent(tail, new Track { Kind = TrackKind.Path, Speed = 8f, Dwell = 2f, DoorSeconds = 1f });
+            _w.AddComponent(tail, new TrackCoupling { Leader = lead, Behind = 8.6f });
+            _w.SetAuthority<SimTransform>(tail, true);
+            float worst = 0f, farthest = 0f;
+            for (int i = 0; i < 30 * 20; i++)
+            {
+                Tick();
+                var a = _w.GetComponentRO<SimTransform>(lead).Position.AsVector3;
+                var b = _w.GetComponentRO<SimTransform>(tail).Position.AsVector3;
+                worst = MathF.Max(worst, MathF.Abs(Vector3.Distance(a, b) - 8.6f));
+                farthest = MathF.Max(farthest, a.X);
+            }
+            Assert.True(farthest > 19.9f, $"the lead car ran its route to the far station (x {farthest:0.0})");
+            Assert.True(worst < 0.05f, $"the cars kept 8.6 m within 5 cm (worst {worst:0.000} m)");
+            var fwd = Vector3.Transform(Vector3.UnitX, (Quaternion)_w.GetComponentRO<SimTransform>(tail).Rotation);
+            Assert.True(MathF.Abs(fwd.Y) < 0.01f, "it faces along the route");
+        }
     }
 }
