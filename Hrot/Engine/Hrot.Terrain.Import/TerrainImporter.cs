@@ -28,7 +28,8 @@ public sealed partial class TerrainImporter : ITerrainImporter
         return new Fdp.Toolkit.Terrain.OverlayBridge(d.Id, true, segs.ToArray(), edges);
     }
 
-    public const int Revision = 8;   // ⭐ CE-5069 — 8: the bed carves only the WET posts (the bank inside OSM's area stays, cut to 1 : 1 at the waterline) and overlapping water bodies are one
+    public const int Revision = 9;   // ⭐ CE-12038 — 9: a deck part's `above` is measured on the carved (stored) ground, so a deck over water no longer sags
+    // ⭐ CE-5069 — 8: the bed carves only the WET posts (the bank inside OSM's area stays, cut to 1 : 1 at the waterline) and overlapping water bodies are one
     // 7:   // ⭐ CE-13092 — 7: the water BED is carved into the heights and the world file carries each body's kind and level (DESIGN_Water_And_Boats §3a)
     // 6:   // ⭐ CE-11075 — 6: terrain.json carries each OSM deck's bridge row (its road segments and SUMO edges), so a fallen OSM bridge closes its road
 
@@ -127,8 +128,6 @@ public sealed partial class TerrainImporter : ITerrainImporter
             var decks = set.RoadsNet is string bridgeNet
                 ? Bridges.Plan(Corridors.Read(bridgeNet, ax, ay).Edges, p => finalGround.Sample(p.X, p.Y))
                 : new List<Bridges.Deck>();
-            var bridgeParts = decks.Select(d => (d.Id, (IReadOnlyList<Fdp.Toolkit.Terrain.DeckGeometry.Part>)Fdp.Toolkit.Terrain.DeckGeometry.BuildAlong(
-                d.Line, d.Width, d.ZAt, p => finalGround.Sample(p.X, p.Y)))).ToList();
             rep.Bridges = decks.Count;
             // ⭐⭐ CE-11075 (DESIGN_Terrain_OSM_Bridges.md §8) — each deck's BRIDGE ROW (the overlay's shape): its structure label, the road segments and SUMO edges it carries, so the
             //   closure step (BridgeClosureSystem) drops them from both nets when the deck collapses — as an authored bridge's
@@ -141,6 +140,12 @@ public sealed partial class TerrainImporter : ITerrainImporter
                     a.Level is double lv ? (float)lv : float.NaN, a.Depth is double dp ? (float)dp : float.NaN, a.Slope is double sl ? (float)sl : float.NaN)).ToList(),
                 roadLock, rep);
             Stage("water"); progress?.Report(new ImportProgress("levelling", 0.7));
+            // ⭐⭐ CE-12038 (DESIGN_Terrain_OSM_Bridges §2) — each deck part's height ABOVE THE GROUND is measured on the ground as STORED (after the bed is carved):
+            //   the world keeps ground + above, so a part measured before the carve sank by the bed's depth over the water (the deck sagged mid-river). The deck's own
+            //   line and heights (Plan, above) stay from the levelled ground — its ends are on the bank roads, which the carve never lowers.
+            var storedGround = new TerrainHeightGrid(System.Numerics.Vector2.Zero, 1f, postCols, postRows, posts);
+            var bridgeParts = decks.Select(d => (d.Id, (IReadOnlyList<Fdp.Toolkit.Terrain.DeckGeometry.Part>)Fdp.Toolkit.Terrain.DeckGeometry.BuildAlong(
+                d.Line, d.Width, d.ZAt, p => storedGround.Sample(p.X, p.Y)))).ToList();
             HeightStage.Write(posts, postCols, postRows, Path.Combine(tmp, heightsFile), rep);
             Stage("store"); progress?.Report(new ImportProgress("levelling", 0.8));
             // ⭐ G-25 / V-21 — the copied net re-elevated from the LEVELLED store (forced: netconvert's / the pipeline's old z overwritten; net − anchor = local)
