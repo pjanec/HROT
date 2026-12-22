@@ -336,6 +336,16 @@ so a point inside the vehicle IS inside some part box:
 | the scenario `nv-boat-under-fire` | ✅ PASS `2026-12-22` (a PKM at 300 m: the craft's Health falls 0.67 s after the first shot; it still floats) | `scripts/scenario-regression.sh nv-boat-under-fire` |
 | ⚠ the "count of events" row (the craft hit once per round) | not expressible in the grammar; the once-per-round rule is the rail's | — |
 
+### 5g AS BUILT — CE-3753 B5, a jeep aboard drives off *(backend `2026-12-22`)*
+
+| design said | built | rail (red-proved) |
+|---|---|---|
+| measure S4 first | 📐 **measured:** a truck carrying the `lcm-well` layout stood at z 0.54 on its FIRST frame — on its own deck | `CarrySystemTests.CE3753_ACarrierWithALayout_…` |
+| H-5 the readers take the asking entity and skip the frame it carries | `TerrainWorld.Asker` (per thread) — set by `CarKinematicsSystem.UpdateVehicle` around a carrier's own step; every frame reader (`ConsiderFrames`, `FloorFrameAt`, `NearAFrame`, `FramesBlock`, `AddFrameCrossings`) skips that frame ⇒ it never stands on, rides or is traced by its own layout. ⚠ The naval mover never asks the frames (it reads the water) — nothing to skip there | same rail (the skip off ⇒ 0.54) |
+| ② a jeep in the LCM rides 300 m within 5 cm of its spot | unchanged machinery: a hull standing on a frame's floor is marked `Aboard` (`MarkAboard` runs for hulls) and carried (`CarrySystem`) | `FrameReaderTests.CE3753_AJeepAboard_…` (hull never aboard ⇒ left behind) |
+| ③ drives down the ramp onto the sand | the raised ramp holds it in (a closed barrier for the hull); lowered, it drives off — ⚠ a lowered ramp lies under a hull's probe line, so for a HULL the turn decides, not the floor (a 0.27 m drop is within its step) | same rail (the ramp never turns ⇒ it stays at the bow) |
+| the scenario `nv-landing-craft-jeep` | written — ⏳ first run | — |
+
 ### ⛔ HISTORY — the first slice plan (superseded by the items above)
 
 | slice | was |

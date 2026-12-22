@@ -267,7 +267,21 @@ namespace CarKinem.Systems
             .Without<Fdp.Toolkit.Motion.Descent>()
             .Build();
 
+        /// <summary>⭐⭐ CE-3753 (📄 docs/designs/naval/DESIGN_Vehicles_With_Decks.md H-5, S4) — A CARRIER NEVER STANDS ON, RIDES OR IS TRACED BY ITS OWN LAYOUT: while
+        /// a vehicle with a <see cref="Fdp.Toolkit.Terrain.FramedBuilding"/> takes its step, every frame reader skips the frame it carries
+        /// (<see cref="Fdp.Toolkit.Terrain.TerrainWorld.Asker"/>). 📐 Measured before: a truck carrying the LCM's well climbed onto its own deck on its first frame.</summary>
         private void UpdateVehicle(EntityRepository repo, Entity entity, float dt, SpatialHashGrid spatialGrid,
+            RoadNetworkBlob roadNetwork)
+        {
+            bool carrier = _frames != null && _frames.Count > 0 && repo.HasComponent<Fdp.Toolkit.Terrain.FramedBuilding>(entity);
+            if (!carrier) { UpdateVehicleCore(repo, entity, dt, spatialGrid, roadNetwork); return; }
+            var before = Fdp.Toolkit.Terrain.TerrainWorld.Asker;
+            Fdp.Toolkit.Terrain.TerrainWorld.Asker = entity;
+            try { UpdateVehicleCore(repo, entity, dt, spatialGrid, roadNetwork); }
+            finally { Fdp.Toolkit.Terrain.TerrainWorld.Asker = before; }
+        }
+
+        private void UpdateVehicleCore(EntityRepository repo, Entity entity, float dt, SpatialHashGrid spatialGrid,
             RoadNetworkBlob roadNetwork)
         {
             var state = repo.GetComponent<VehicleState>(entity);

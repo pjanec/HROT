@@ -279,6 +279,95 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.Equal(12f, penetration, 3);                                            // it goes on with 20 − 8 mm (a sure pass keeps its damage — the one rule)
         }
 
+        private static Entity Jeep(EntityRepository repo, Vector3 at, Vector3 destination, float speed)
+        {
+            var j = repo.CreateEntity();
+            repo.AddComponent(j, new global::CarKinem.Core.VehicleState());
+            repo.AddComponent(j, new SimTransform { Position = at, Rotation = Quaternion.Identity });
+            repo.SetAuthority<SimTransform>(j, true);
+            repo.AddComponent(j, new SimVelocity());
+            repo.AddComponent(j, global::CarKinem.Core.VehiclePresets.GetPreset(global::CarKinem.Core.VehicleClass.PersonalCar));
+            repo.AddComponent(j, new global::CarKinem.Core.NavState { Mode = global::CarKinem.Core.KinematicsMode.Direct, FinalDestination = destination, TargetSpeed = speed, ArrivalRadius = 1.5f });
+            return j;
+        }
+
+        private static (EntityRepository Repo, TerrainWorld World, Entity Craft) MovingCraft(Fdp.Toolkit.Behavior.Components.OpeningState ramp, float groundZ)
+        {
+            var (repo, t, _) = Craft(ramp, 0, groundZ);
+            repo.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
+            repo.RegisterComponent<global::CarKinem.Core.VehicleState>();
+            repo.RegisterComponent<global::CarKinem.Core.NavState>();
+            repo.RegisterComponent<global::CarKinem.Core.VehicleParams>();
+            repo.RegisterComponent<SimVelocity>();
+            repo.RegisterComponent<global::CarKinem.Spatial.SpatialGridData>();
+            repo.RegisterComponent<Aboard>();
+            repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>();
+            Entity craft = Entity.Null;
+            foreach (var c in repo.Query().With<FramedBuilding>().Build()) craft = c;
+            repo.AddComponent(craft, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = 3753 });
+            repo.SetSingletonUnmanaged(new GlobalTime { TotalTime = 10.0, DeltaTime = 1f / 60f, TimeScale = 1f });
+            return (repo, t, craft);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3753</c> (Vehicles_With_Decks B5 ②③) — A JEEP ABOARD: standing in the landing craft's well it rides 300 m with the craft (moved at 5 m/s) within
+        /// 5 cm of its spot, every frame; then, on the beach, the raised ramp holds it in and the lowered ramp lets it drive off onto the sand ahead. 🔴 Red-proofs: a hull never
+        /// marked aboard ⇒ it is left behind; the ramp never turns (always up) ⇒ it stays at the bow.
+        /// </summary>
+        [Fact]
+        public void CE3753_AJeepAboard_RidesWithTheCraft_ThenDrivesDownTheRamp()
+        {
+            {
+                var (repo, t, craft) = MovingCraft(Fdp.Toolkit.Behavior.Components.OpeningState.Closed, -3f);
+                using var _r = repo;
+                var jeep = Jeep(repo, new Vector3(2f, 0f, 0.3f), new Vector3(2f, 0f, 0.3f), 0f);
+                using var pool = new global::CarKinem.Trajectory.TrajectoryPoolManager();
+                var spatial = new global::CarKinem.Systems.SpatialHashSystem();
+                var kin = new global::CarKinem.Systems.CarKinematicsSystem(pool);
+                var carry = new Fdp.Toolkit.Terrain.CarrySystem();
+                const float dt = 1f / 60f;
+                spatial.Execute(repo, dt); kin.Execute(repo, dt); carry.Execute(repo, dt);
+                Assert.True(repo.HasComponent<Aboard>(jeep), "the jeep stands in the well and is not aboard");
+                var spot = repo.GetComponent<Aboard>(jeep).Local;
+                for (int i = 0; i < 60 * 60; i++)   // 60 s at 5 m/s = 300 m
+                {
+                    repo.Tick();
+                    spatial.Execute(repo, dt); kin.Execute(repo, dt);
+                    var ft = repo.GetComponent<SimTransform>(craft);
+                    ft.Position = ft.Position.AsVector3 + new Vector3(5f * dt, 0f, 0f);
+                    repo.SetComponent(craft, ft);
+                    carry.Execute(repo, dt);
+                    var want = repo.GetComponent<SimTransform>(craft).Position.AsVector3 + spot;
+                    var got = repo.GetComponent<SimTransform>(jeep).Position.AsVector3;
+                    Assert.True(Vector3.Distance(want, got) < 0.05f, $"frame {i}: {Vector3.Distance(want, got) * 100f:0.0} cm off its spot");
+                }
+            }
+            {
+                var (repo, t, craft) = MovingCraft(Fdp.Toolkit.Behavior.Components.OpeningState.Closed, 0f);   // beached, the ramp UP: it cannot leave
+                using var _r = repo;
+                var jeep = Jeep(repo, new Vector3(2f, 0f, 0.3f), new Vector3(30f, 0f, 0f), 4f);
+                using var pool = new global::CarKinem.Trajectory.TrajectoryPoolManager();
+                var spatial = new global::CarKinem.Systems.SpatialHashSystem();
+                var kin = new global::CarKinem.Systems.CarKinematicsSystem(pool);
+                const float dt = 1f / 60f;
+                for (int i = 0; i < 60 * 20; i++) { repo.Tick(); spatial.Execute(repo, dt); kin.Execute(repo, dt); }
+                Assert.True(repo.GetComponent<SimTransform>(jeep).Position.X < 7.6f, "the jeep drove through the raised ramp");
+            }
+            {
+                var (repo, t, craft) = MovingCraft(Fdp.Toolkit.Behavior.Components.OpeningState.Open, 0f);   // beached, the ramp down onto the sand
+                using var _r = repo;
+                var jeep = Jeep(repo, new Vector3(2f, 0f, 0.3f), new Vector3(30f, 0f, 0f), 4f);
+                using var pool = new global::CarKinem.Trajectory.TrajectoryPoolManager();
+                var spatial = new global::CarKinem.Systems.SpatialHashSystem();
+                var kin = new global::CarKinem.Systems.CarKinematicsSystem(pool);
+                const float dt = 1f / 60f;
+                for (int i = 0; i < 60 * 20; i++) { repo.Tick(); spatial.Execute(repo, dt); kin.Execute(repo, dt); }
+                var end = repo.GetComponent<SimTransform>(jeep).Position;
+                Assert.True(end.X > 14f, $"the jeep never left down the ramp: at ({end.X:F2}, {end.Y:F2}, {end.Z:F2})");
+                Assert.InRange(end.Z, -0.05f, 0.05f);                                         // on the sand
+            }
+        }
+
         /// <summary>
         /// ⭐ C2 ③ — a vehicle's hull finds a frame's deck (a truck on a ferry): the hull surface over the deck is the deck, 6 m up; under the deck,
         /// at the ground, it is the ground (the deck is far above its step). 🔴 Red-proof: the frames skipped for a hull (<c>hull</c> ⇒ no frames) ⇒ red.

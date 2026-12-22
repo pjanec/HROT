@@ -348,5 +348,44 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.False(repo.HasComponent<FramedBuilding>(b));
             Assert.Equal("frame-platform", repo.GetComponent<FramedBuilding>(c).Template.ToString());
         }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3753</c> (Vehicles_With_Decks H-5, S4, B5 ①) — A CARRIER NEVER STANDS ON, RIDES OR IS TRACED BY ITS OWN LAYOUT: a truck carrying a layout (the
+        /// lcm-well, its deck 0.27 m above the truck's origin) drives 100 m on flat ground — its height stays on the ground every frame and it is never marked
+        /// <see cref="Aboard"/> itself. 🔴 Red-proof: the readers not told to skip the asker's own frame ⇒ it climbs onto its own deck (and is aboard itself).
+        /// </summary>
+        [Fact]
+        public void CE3753_ACarrierWithALayout_NeverStandsOnOrRidesItsOwnDeck()
+        {
+            using var repo = Repo();
+            repo.RegisterComponent<VehicleState>();
+            repo.RegisterComponent<NavState>();
+            repo.RegisterComponent<SpatialGridData>();
+            repo.SetSingletonUnmanaged(new GlobalTime { DeltaTime = 1f / 60f, TimeScale = 1.0f });
+            repo.SetSingletonManaged(Flat());
+            var truck = repo.CreateEntity();
+            repo.AddComponent(truck, new FramedBuilding { Template = new FixedString32("lcm-well") });
+            repo.AddComponent(truck, new SimTransform { Position = new Vector3(0f, 0f, 0f), Rotation = Quaternion.Identity });
+            repo.AddComponent(truck, new NetworkIdentity { Value = 3753 });
+            repo.AddComponent(truck, new VehicleState());
+            repo.SetAuthority<SimTransform>(truck, true);
+            repo.AddComponent(truck, new SimVelocity());
+            repo.AddComponent(truck, VehiclePresets.GetPreset(VehicleClass.Truck));
+            repo.AddComponent(truck, new NavState { Mode = KinematicsMode.Direct, FinalDestination = new Vector3(100f, 0f, 0f), TargetSpeed = 8f, ArrivalRadius = 2f });
+            using var pool = new TrajectoryPoolManager();
+            var spatial = new SpatialHashSystem();
+            var kin = new CarKinematicsSystem(pool);
+            var carry = new CarrySystem();
+            const float dt = 1f / 60f;
+            for (int i = 0; i < 60 * 25; i++)
+            {
+                repo.Tick();
+                spatial.Execute(repo, dt); kin.Execute(repo, dt); carry.Execute(repo, dt);
+                var p = repo.GetComponent<SimTransform>(truck).Position;
+                Assert.True(MathF.Abs(p.Z) < 0.05f, $"frame {i}: the truck stands at z {p.Z:F2} — on its own deck");
+                Assert.False(repo.HasComponent<Aboard>(truck), $"frame {i}: the truck is aboard itself");
+            }
+            Assert.True(repo.GetComponent<SimTransform>(truck).Position.X > 90f, "it drove its 100 m");
+        }
     }
 }
