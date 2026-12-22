@@ -112,7 +112,7 @@ bool FHrotLiveFixAircraftTest::RunTest(const FString&)
 {
 	UHrotDpsWorld* W = NewObject<UHrotDpsWorld>(GetTransientPackage());
 	W->DefaultLife();
-	const TMap<FString, FString> Want = { { TEXT("1.2.225.20"), TEXT("DA_Air_Apache") }, { TEXT("1.2.225.2"), TEXT("DA_Air_F16") }, { TEXT("1.2.225.1"), TEXT("DA_Air_F16") },
+	const TMap<FString, FString> Want = { { TEXT("1.2.225.20"), TEXT("DA_Air_AH64") }, { TEXT("1.2.225.2"), TEXT("DA_Air_F16D") }, { TEXT("1.2.225.1"), TEXT("DA_Air_F16D") },
 		{ TEXT("1.2.222.1"), TEXT("DA_Air_F22") }, { TEXT("1.2.225.4"), TEXT("DA_Air_AC130") }, { TEXT("1.2.225.21"), TEXT("DA_Air_UH60") },
 		{ FString::Printf(TEXT("1.2.0.%d.%d"), HrotDisCodes::AirCategory::AttackHelicopter, HrotDisCodes::Hrot::DragonSub), TEXT("DA_Dragon") } };   // HROT's dragon (TKB 411) by its DIS class (CE-6557: 20.199, was 20.99)
 	for (const TPair<FString, FString>& P : Want)
@@ -129,7 +129,7 @@ bool FHrotLiveFixAircraftTest::RunTest(const FString&)
 		TestTrue(*FString::Printf(TEXT("TKB %lld (technical / pickup) has the truck kit"), Technical), K && K->ToSoftObjectPath().GetAssetName() == TEXT("DA_City_vehicle04_Truck"));
 	}
 	const TSoftObjectPtr<UHrotVehicleKit>* Air = W->KitsByDomain.Find(TEXT("Air"));
-	TestTrue(TEXT("any other aircraft: the F-16 kit"), Air && Air->ToSoftObjectPath().GetAssetName() == TEXT("DA_Air_F16"));
+	TestTrue(TEXT("any other aircraft: the F-16 kit"), Air && Air->ToSoftObjectPath().GetAssetName() == TEXT("DA_Air_F16D"));
 	// the engine voice by kit: rotors, a prop, jets
 	TestEqual(TEXT("Apache: rotor"), FString(UHrotSoundscape::EngineName(TEXT("DA_Air_Apache"))), FString(TEXT("Helicopter")));
 	TestEqual(TEXT("OH1: rotor"), FString(UHrotSoundscape::EngineName(TEXT("DA_Air_OH1"))), FString(TEXT("Helicopter")));
