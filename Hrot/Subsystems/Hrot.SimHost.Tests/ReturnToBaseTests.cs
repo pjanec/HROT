@@ -153,6 +153,15 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(flying, ReturnToBaseBehavior.InTheAirWithAHome(_plane, _w));
         }
 
+        /// <summary>⭐ <c>CE-13150</c> — a type with no flight model (the static UH-60, 400) given the order fails it. 🔴 Red-proof: the check dropped ⇒ the MoveTo executor throws on its missing <c>NavigationIntent</c> and the program dies.</summary>
+        [Fact]
+        public void ABodyThatCannotMove_FailsTheOrder()
+        {
+            _w.RemoveComponent<NavigationIntent>(_plane);
+            var s = default(ReturnToBaseState);
+            Assert.Equal(NodeStatus.Failure, Step(ref s));
+        }
+
         /// <summary>Nobody answers: after ten seconds it lands all the same, no spot chosen.</summary>
         [Fact]
         public void WithNoAnswer_ItLandsAnyway()

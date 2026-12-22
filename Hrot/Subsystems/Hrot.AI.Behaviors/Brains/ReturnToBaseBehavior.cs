@@ -70,7 +70,7 @@ namespace Hrot.AI.Behaviors.Brains
         [SharedAiAction]
         public static NodeStatus Return(ref ReturnToBaseState ws, Entity self, EntityRepository world)
         {
-            if (!world.HasComponent<SimTransform>(self)) return NodeStatus.Failure;
+            if (!world.HasComponent<SimTransform>(self) || !world.HasComponent<NavigationIntent>(self)) return NodeStatus.Failure;   // ⚠ a type with no flight model (UH-60 400, a static one) cannot be moved: the executor throws
             double now = HitModel.Now(world);
             Vector3 at = world.GetComponentRO<SimTransform>(self).Position;
             if (ws.Since == SimInstant.Zero)
