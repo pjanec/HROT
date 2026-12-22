@@ -1,0 +1,92 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 CE-13080 (docs/designs/modern-front/DESIGN_Drone_War_Behaviours.md \u00a713.7): the drone in a house, DroneClearBuilding (CE-13078). Its link station is a drone-team post (DroneHqLink): a drone with no station has no link (CE-13077). CE-13079: ClearBuildingPlay.DroneLooks; the squad's first room is the one its pool knows a hostile in.",
+ "runFor": 300,
+ "golden": false,
+ "anchors": {
+  "looked": {
+   "on": "near",
+   "who": "Drone",
+   "point": [
+    104,
+    104,
+    4.5
+   ],
+   "within": 4.5,
+   "dz": 1.5
+  },
+  "man upstairs": {
+   "on": "near",
+   "who": "*Blue",
+   "point": [
+    104,
+    104,
+    3
+   ],
+   "within": 4.5,
+   "dz": 1.5
+  }
+ },
+ "expect": [
+  {
+   "name": "(1) the drone looks into the upper room",
+   "on": "near",
+   "who": "Drone",
+   "point": [
+    104,
+    104,
+    4.5
+   ],
+   "within": 4.5,
+   "dz": 1.5
+  },
+  {
+   "name": "(2) no man is inside before the drone has looked",
+   "never": {
+    "on": "near",
+    "who": "*Blue",
+    "point": [
+     105,
+     104
+    ],
+    "within": 5.5
+   },
+   "before": "looked"
+  },
+  {
+   "name": "(3) a man reaches the upper storey",
+   "on": "near",
+   "who": "*Blue",
+   "point": [
+    104,
+    104,
+    3
+   ],
+   "within": 4.5,
+   "dz": 1.5,
+   "after": "looked"
+  },
+  {
+   "name": "(4) no man in the west room before a man is upstairs",
+   "never": {
+    "on": "near",
+    "who": "*Blue",
+    "point": [
+     102.5,
+     104,
+     0
+    ],
+    "within": 2.2,
+    "dz": 1.5
+   },
+   "before": "man upstairs"
+  },
+  {
+   "name": "(5) no Blue round hits a Blue man",
+   "never": {
+    "on": "shot",
+    "by": "*Blue",
+    "hit": "*Blue"
+   }
+  }
+ ]
+}

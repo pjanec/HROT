@@ -16,7 +16,8 @@ namespace Fdp.Toolkit.Physics.Components
     /// </summary>
     [StructLayout(LayoutKind.Sequential)]
     [ComponentId(GlobalComponentIds.PhysicsCollider)]
-    [DataPolicy(DataPolicy.Default)]   // ⭐ CE-3299 D7 — declared: world state: recorded, saved, snapshotted (what it got by default)
+    [DataPolicy(DataPolicy.NoScenario)]   // ⭐⭐ CE-168 (user 2026-12-21: "In scenario, we certainly doesn't want to save derived data"; R-136; DESIGN_Entity_State_Sourcing §3) —
+                                          //   TKB-derived (the type's body): never saved, and ignored in an old file on load. Still recorded and snapshotted. ⛔ was: Default (CE-3299 D7)
     public struct PhysicsCollider
     {
         /// <summary>Radius of the bounding circle (metres). Used by Intersection2D.RaycastCircle.</summary>

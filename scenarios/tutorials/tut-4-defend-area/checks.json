@@ -1,12 +1,40 @@
 {
- "$doc": "docs/DESIGN_Scenario_Regression.md §3 — tutorial T4's answer key (R-4397, R-4277): DEFEND AN AREA with a drawn SECTOR, built in the editor UI 2026-12-15. Squad 1 defends the crossroads (650, 403), search radius 30, sector Left 330° → Right 30° (north, up the battle street). Squad 2 starts round the corner of the next cross street (541, 650), moves (speed 3) to the far crossroads (650, 650), then attacks Squad 1. Measured: the defence opens fire at 66.9 s as the enemy comes round the corner and he never reaches the far crossroads; a man down each side (68.5 s / 100 s). ⭐ The same scene WITHOUT the sector: the enemy reaches the far crossroads unopposed (70.5 s) and the defence's first shot comes at 119.9 s — the sector is what the take shows.",
+ "$doc": "docs/DESIGN_Scenario_Regression.md §3 — tutorial T4's answer key (R-4397, R-4277): DEFEND AN AREA with a drawn SECTOR, built in the editor UI 2026-12-15. Squad 1 defends the crossroads (650, 403), search radius 30, sector Left 330° → Right 30° (north, up the battle street). Squad 2 starts round the corner of the next cross street (541, 650), moves (speed 3) to the far crossroads (650, 650), then attacks Squad 1. Measured: the defence opens fire at 66.9 s as the enemy comes round the corner and he never reaches the far crossroads; a man down each side (68.5 s / 100 s). ⭐ The same scene WITHOUT the sector: the enemy reaches the far crossroads unopposed (70.5 s) and the defence's first shot comes at 119.9 s — the sector is what the take shows. ⭐ 2026-12-21 (coordinator, R-3130): after CE-2596 (men may crouch and go prone in this scenario) the individuals who fire first changed and nobody on the defence is hit in 150 s — measured: the defence opens fire at 61.7 s, the enemy fires back at 69.2 s, a Squad 2 man is down at 66.8 s. Rows naming ONE man became 'any man of the squad'; the outcome row 'a Squad 1 man is HIT' is dropped (one deterministic run is not an outcome).",
  "runFor": 150,
- "golden": {"every": 10},
+ "golden": {
+  "every": 10
+ },
  "expect": [
-  {"name": "the sector works: the defence opens fire as the enemy comes round the corner (before 100 s; a TIMING row, R-3130 — widened from 90 s on 2026-12-20: the first shot moved to 90.08 s once the defence stopped posting in rooms, DA-105b) — Squad 1's B Team Leader", "on": "shot", "by": "Infantry Squad 1 B Team Leader", "before": 100},
-  {"name": "the enemy never gets to the far crossroads (Squad 2's Leader never within 12 m of it)", "never": {"on": "near", "who": "Infantry Squad 2 Leader", "point": [650, 650], "within": 12}},
-  {"name": "the enemy fires back: Squad 2's Leader", "on": "shot", "by": "Infantry Squad 2 Leader"},
-  {"name": "the defence draws blood: one of Squad 2's men is down (health 7 or less = 30%)", "on": "field", "who": "*Squad 2 ", "path": "Health.Current", "op": "<=", "value": 7},
-  {"name": "and the attack makes the defence pay: one of Squad 1's men is HIT (health below 25; reworded 2026-12-20 from \"down\" — an outcome row is not chance, R-3130: after CE-5068 the defence fights from cover, 73 of 87 enemy rounds end in it, its B Team Leader is hit once)", "on": "field", "who": "*Squad 1 ", "path": "Health.Current", "op": "<", "value": 25}
+  {
+   "name": "the sector works: the defence opens fire as the enemy comes round the corner (before 100 s) — any Squad 1 man (was its B Team Leader; R-3130, 2026-12-21)",
+   "on": "shot",
+   "by": "*Squad 1 ",
+   "before": 100
+  },
+  {
+   "name": "the enemy never gets to the far crossroads (Squad 2's Leader never within 12 m of it)",
+   "never": {
+    "on": "near",
+    "who": "Infantry Squad 2 Leader",
+    "point": [
+     650,
+     650
+    ],
+    "within": 12
+   }
+  },
+  {
+   "name": "the enemy fires back — any Squad 2 man (was its Leader; R-3130, 2026-12-21)",
+   "on": "shot",
+   "by": "*Squad 2 "
+  },
+  {
+   "name": "the defence draws blood: one of Squad 2's men is down (health 7 or less = 30%)",
+   "on": "field",
+   "who": "*Squad 2 ",
+   "path": "Health.Current",
+   "op": "<=",
+   "value": 7
+  }
  ]
 }

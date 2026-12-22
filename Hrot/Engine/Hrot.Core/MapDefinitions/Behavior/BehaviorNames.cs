@@ -327,6 +327,21 @@ namespace Hrot.Map.Definitions.Behavior
         public const string DroneOperator = "DroneOperator";
         /// <summary>⭐ <c>CE-7028</c> (City Battle §11 R-1c) — a recon drone circles an area and watches it.</summary>
         public const string DroneRecon = "DroneRecon";
+        /// <summary>⭐ <c>CE-13078</c> (Drone War §13, DW-18) — a drone clears a building from the air: room by room through open ways, looking (recon),
+        /// or striking the first enemy it finds (an FPV).</summary>
+        public const string DroneClearBuilding = "DroneClearBuilding";
+        /// <summary>⭐ CE-13032 — an FPV hunts an area (Drone_War §5.2).</summary>
+        public const string DroneFpvHunt = "DroneFpvHunt";
+        /// <summary>⭐ CE-13033 — a bomber drone raids an area (Drone_War §5.3).</summary>
+        public const string DroneBomberRaid = "DroneBomberRaid";
+        /// <summary>⭐ CE-13085 — a strike group of drones strikes one target (Drone_War §14.6).</summary>
+        public const string DroneStrike = "DroneStrike";
+        /// <summary>⭐ CE-13085 — a drone post's Strike (the order's name rule: CulturalFeature + Strike): it asks for a strike group.</summary>
+        public const string CulturalFeatureStrike = "CulturalFeatureStrike";
+        /// <summary>⭐ CE-13089 — an autonomous drone swarm defends an area (Drone_War §14.11 DW-30).</summary>
+        public const string SwarmDefendArea = "SwarmDefendArea";
+        /// <summary>⭐ CE-13089 — a launcher (truck, helicopter, post) launches its whole FPV stock as a swarm defending an area.</summary>
+        public const string DroneLaunchSwarm = "DroneLaunchSwarm";
         /// <summary>⭐ <c>CE-2347</c> (R-2069, Defend &amp; Attack §11a) — the platoon rides a route: the squads in their vehicles, a halt on
         /// contact, secure when it is quiet, remount and carry on.</summary>
         public const string PlatoonConvoy = "PlatoonConvoy";

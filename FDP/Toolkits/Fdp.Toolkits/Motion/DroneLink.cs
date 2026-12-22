@@ -85,6 +85,10 @@ namespace Fdp.Toolkit.Motion
         /// (the trainee's drone and an AI drone).</summary>
         public static float RangeOf(EntityRepository w, Entity drone) => LinkOf(w, drone)?.RangeM ?? DefaultLink.RangeM;
 
+        /// <summary>⭐ <c>CE-13078</c> (behaviors) — how long the drone type hovers on a lost link before its failsafe (<c>RemoteLinkDto.FailsafeSeconds</c>), the default
+        /// when its type has none: the ONE read, beside <see cref="RangeOf"/>.</summary>
+        public static float FailsafeOf(EntityRepository w, Entity drone) => LinkOf(w, drone)?.FailsafeSeconds ?? DefaultLink.FailsafeSeconds;
+
         private static readonly Fdp.Toolkit.Tkb.Domain.RemoteLinkDto DefaultLink = new();   // ⛔ R-2084 — the default read without an allocation per call
 
         /// <summary>⭐ <c>CE-13027</c> — the drone type's radio link data, or null (a type with none: the defaults). Moved here from <c>RemotePilotBehavior.LinkOf</c>.</summary>

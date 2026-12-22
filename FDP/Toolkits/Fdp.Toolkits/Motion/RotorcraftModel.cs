@@ -146,8 +146,61 @@ namespace Fdp.Toolkit.Motion
             if (!strike) vzWant = MathF.Sign(vzWant) * MathF.Min(MathF.Abs(vzWant), MathF.Sqrt(2f * a * MathF.Abs(to.Z)));
             float vz = now.Z + Math.Clamp(vzWant - now.Z, -step, step);
             if (MathF.Abs(vz) > MathF.Abs(to.Z) * inv) vz = to.Z * inv;
+            // ⭐ CE-3740 — what stands on the line is cleared: climb over it early, slow down when the climb cannot make it in time
+            if (ClearAhead(in f, new Vector2(MathF.Cos(yaw), MathF.Sin(yaw)), flat.Length(), MathF.Max(along, hNow), p.ClimbMps, out float climbTo, out float slowTo))
+            {
+                vz = MathF.Max(vz, MathF.Min(p.ClimbMps, (climbTo - f.Transform.Position.Z) * inv));
+                along = MathF.Min(along, MathF.Max(hNow - step, slowTo));
+            }
             Fly(ref f, yaw, new Vector3(MathF.Cos(yaw) * along, MathF.Sin(yaw) * along, vz), dt);
             Report(ref f, intent, NavigationResult.InProgress, NavigationPhase.Following, 0f);
+        }
+
+        /// <summary>⭐ CE-3740 — how far above the top of what stands on its line a point move flies over it at most (m); a lower flyer keeps its own height above the ground.</summary>
+        public const float ObstacleClearanceM = 10f;
+        /// <summary>⭐ CE-3740 — how far ahead it looks: this many seconds at its speed, at least <see cref="ObstacleLookMinM"/>, at most <see cref="ObstacleLookMaxM"/>.</summary>
+        public const float ObstacleLookSeconds = 6f, ObstacleLookMinM = 30f, ObstacleLookMaxM = 250f;
+        /// <summary>⭐ CE-3740 — the spacing of the look-ahead samples (m): narrower than a building.</summary>
+        public const float ObstacleSampleM = 4f;
+        /// <summary>⭐ CE-3740 — the last stretch before the point is not looked at (m): a strike comes down onto a roof, a move may end on one.</summary>
+        public const float ObstacleFinalM = 20f;
+        /// <summary>⭐ CE-3740 — the least clearance it keeps over what stands on its line (m), however low it flies.</summary>
+        public const float ObstacleMinClearanceM = 1f;
+        /// <summary>⭐ CE-3740 — the height asked of <see cref="Fdp.Toolkit.World.IWorldQuery.SurfaceZ"/> for the TOP of what stands at a point (a roof, a tower, the ground).</summary>
+        private const float TopHint = 100000f;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3740</c> (📄 docs/designs/air-attack/DESIGN_Air_Operations.md §5c) — a rotorcraft flying a POINT move looks along its line
+        /// (<paramref name="dir"/>, up to <paramref name="flatToPoint"/> less <see cref="ObstacleFinalM"/>) for the top of what stands there — a roof,
+        /// a tower, a hill — and, when a top plus <see cref="ObstacleClearanceM"/> is above it, answers the height to climb to
+        /// (<paramref name="climbTo"/>) and the horizontal speed at which the climb still makes it at <paramref name="climbMps"/>
+        /// (<paramref name="slowTo"/>). 📐 Measured: an FPV cruising at 60 m above the ground flew into a 73.5 m office tower on its way to
+        /// a mortar (demo-city, <c>front-seen-then-struck</c>). The brain never reads the geometry (R-2037): the clearance is the motion's,
+        /// as the fixed-wing GCAS is (AC-4). False when the line is clear (or there is no terrain). Allocation-free.
+        /// </summary>
+        public static bool ClearAhead(in MotionFrame f, Vector2 dir, float flatToPoint, float speed, float climbMps, out float climbTo, out float slowTo)
+        {
+            climbTo = 0f; slowTo = float.MaxValue;
+            var terrain = f.Terrain;
+            if (terrain == null) return false;
+            float look = MathF.Min(Math.Clamp(speed * ObstacleLookSeconds, ObstacleLookMinM, ObstacleLookMaxM), flatToPoint - ObstacleFinalM);
+            if (look <= 0f) return false;
+            var at = f.Transform.Position;
+            if (terrain.SurfaceZ(at.X, at.Y, TopHint) > at.Z + 0.5f) return false;   // under a roof (indoors, a hangar): its moves are not over the town
+            // it keeps over what stands on its line the height it has over the ground here, at most the clearance: a drone 2 m up over flat
+            //   ground stays 2 m up (and follows a rise 2 m over it); one cruising at 60 m passes a 40 m roof untouched and a 73.5 m tower 10 m over it
+            float clearance = Math.Clamp(at.Z - terrain.GroundHeightAt(at.X, at.Y), ObstacleMinClearanceM, ObstacleClearanceM);
+            bool any = false;
+            for (float d = 0f; d <= look; d += ObstacleSampleM)
+            {
+                float need = terrain.SurfaceZ(at.X + dir.X * d, at.Y + dir.Y * d, TopHint) + clearance;
+                if (need <= at.Z + 0.05f) continue;
+                any = true;
+                if (need > climbTo) climbTo = need;
+                // reach `need` before `d`: d / v ≥ (need − z) / climb
+                slowTo = MathF.Min(slowTo, climbMps * d / (need - at.Z));
+            }
+            return any;
         }
 
         public void Manual(ref MotionFrame f, in ManualDrive d, float dt)

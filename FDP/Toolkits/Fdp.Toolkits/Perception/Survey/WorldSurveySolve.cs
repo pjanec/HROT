@@ -146,6 +146,7 @@ namespace Fdp.Toolkit.Perception.Survey
                     {
                         Building = b, Kind = (byte)p.Kind, RoomA = p.RoomA, RoomB = p.RoomB, X = p.Centre.X, Y = p.Centre.Y, Z = p.Centre.Z,
                         Width = p.Width, SillZ = p.SillZ, HeadZ = p.HeadZ, Walkable = true, Face = p.Face, IsDoor = false, DoorKey = "", DoorState = 0,
+                        Flyable = true,   // ⭐ CE-13078 — a breach is a way for a flyer too
                     });
                 foreach (var p in layout.Portals)
                     payload.Portals.Add(new SurveyPortal
@@ -155,6 +156,7 @@ namespace Fdp.Toolkit.Perception.Survey
                         IsDoor = p.Door >= 0,
                         DoorKey = p.Door >= 0 ? world.Doors[p.Door].Key : "",   // ⭐ CE-2257 BC-1 (CB-56)
                         DoorState = p.Door >= 0 ? (byte)(doors != null ? doors[p.Door] : world.Doors[p.Door].Initial) : (byte)0,
+                        Flyable = Fdp.Toolkit.Motion.IndoorFlight.Passable(world, doors, p),   // ⭐ CE-13078 (DW-14) — the muscle's rule, one place
                     });
                 foreach (var f in layout.Faces)
                     payload.Faces.Add(new SurveyFace

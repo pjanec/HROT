@@ -8,7 +8,8 @@ namespace Hrot.Map.Definitions.Tkb
     /// </summary>
     [StructLayout(LayoutKind.Sequential, Pack = 1)]
     [ComponentId(GlobalComponentIds.VisualData)]
-    [DataPolicy(DataPolicy.Default)]   // ⭐ CE-3299 D7 — declared: world state: recorded, saved, snapshotted (what it got by default)
+    [DataPolicy(DataPolicy.NoScenario)]   // ⭐⭐ CE-168 (user 2026-12-21: "In scenario, we certainly doesn't want to save derived data"; R-136; DESIGN_Entity_State_Sourcing §3) —
+                                          //   TKB-derived (symbol, model, colour — an authored colour is EntityAppearance): never saved, and ignored in an old file on load. Still recorded and snapshotted. ⛔ was: Default (CE-3299 D7)
     public struct VisualData
     {
         /// <summary>

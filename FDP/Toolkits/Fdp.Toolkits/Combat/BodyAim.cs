@@ -41,7 +41,8 @@ namespace Fdp.Toolkit.Combat
         /// ⭐ Air Ops slice 6a (AW-1; docs/designs/air-attack/DESIGN_Air_Operations.md §7a) — true when <paramref name="mount"/> is a FIXED
         /// mount with a nose cone (<see cref="Fdp.Toolkit.Tkb.Domain.WeaponMountDto.FixedConeDeg"/> &gt; 0, no turret) and
         /// <paramref name="at"/> lies outside it: more than the cone off <paramref name="unit"/>'s 3-D forward (its pitch included — a plane
-        /// dives its gun onto the target). False with no cone, a turret, no transform, or the point at the body.
+        /// dives its gun onto the target) — ⭐ CE-2597: off its <see cref="Bore"/>, the forward turned down by the mount's <c>BoreDownDeg</c>.
+        /// False with no cone, a turret, no transform, or the point at the body.
         /// </summary>
         public static bool OutsideFixedCone(EntityRepository world, Entity unit, Fdp.Toolkit.Tkb.Domain.WeaponMountDto? mount, Vector3 at)
         {
@@ -49,9 +50,19 @@ namespace Fdp.Toolkit.Combat
             ref readonly var tf = ref world.GetComponentRO<SimTransform>(unit);
             var to = at - tf.Position;
             if (to.LengthSquared() < 0.01f) return false;
-            var forward = Vector3.Transform(Vector3.UnitX, tf.Rotation);
-            float cos = Vector3.Dot(Vector3.Normalize(forward), Vector3.Normalize(to));
+            float cos = Vector3.Dot(Bore(tf.Rotation, mount), Vector3.Normalize(to));
             return cos < MathF.Cos(mount.FixedConeDeg * MathF.PI / 180f);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-2597</c> — the line a FIXED mount points along (unit): the body's 3-D nose turned DOWN by
+        /// <see cref="Fdp.Toolkit.Tkb.Domain.WeaponMountDto.BoreDownDeg"/> in the body's own vertical plane (a helicopter's rocket pylons). 0 ⇒ the nose.
+        /// </summary>
+        public static Vector3 Bore(Quaternion bodyRotation, Fdp.Toolkit.Tkb.Domain.WeaponMountDto? mount)
+        {
+            float down = (mount?.BoreDownDeg ?? 0f) * MathF.PI / 180f;
+            var local = down == 0f ? Vector3.UnitX : new Vector3(MathF.Cos(down), 0f, -MathF.Sin(down));
+            return Vector3.Normalize(Vector3.Transform(local, bodyRotation));
         }
 
         /// <summary>
@@ -64,8 +75,7 @@ namespace Fdp.Toolkit.Combat
         {
             if (!OutsideFixedCone(world, unit, mount, at)) return at;
             ref readonly var tf = ref world.GetComponentRO<SimTransform>(unit);
-            var forward = Vector3.Normalize(Vector3.Transform(Vector3.UnitX, tf.Rotation));
-            return tf.Position + forward * MathF.Max(1f, Vector3.Distance(at, tf.Position));
+            return tf.Position + Bore(tf.Rotation, mount) * MathF.Max(1f, Vector3.Distance(at, tf.Position));   // ⭐ CE-2597 — along the bore, which may point below the nose
         }
 
         /// <summary>The point an aimed round at <paramref name="target"/> flies to, for <see cref="HoldsFire"/>: its position; false when

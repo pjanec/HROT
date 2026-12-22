@@ -368,7 +368,8 @@ namespace Hrot.CGF
             simList.Add(new Hrot.AI.Behaviors.Brains.RestlessSystem(gateOnAuthority));
             // ⭐ CE-2375 (AQ104 A-1, R-2081) — a lone man's area order: once the squad asked for him exists here, assign him and give it the play.
             simList.Add(new Hrot.AI.Behaviors.Brains.OneManCommandSystem(gateOnAuthority));
-            simList.Add(new Hrot.AI.Behaviors.Brains.DroneStrikeGroupSystem(gateOnAuthority));   // ⭐ CE-13088 (Drone_War §14.10) — a drone HQ's strike groups: assign, take back, dissolve
+            simList.Add(new Hrot.AI.Behaviors.Brains.DroneStrikeGroupSystem(gateOnAuthority));
+            simList.Add(new Hrot.AI.Behaviors.Brains.UseJammerSystem(gateOnAuthority));   // ⭐ CE-13053 (Trench_Fighting §6) — a soldier's hand jammer: on when a drone attacks, off 20 s after the last air contact (serial: R-5)   // ⭐ CE-13088 (Drone_War §14.10) — a drone HQ's strike groups: assign, take back, dissolve
             // ⭐ CE-2372 (AQ105 B, R-2080) — the squad calls whose moment happens in engine code: a new contact, a throw, a reload, a man down.
             simList.Add(new Hrot.AI.Behaviors.Brains.CalloutSystem(gateOnAuthority));
             simList.Add(_routeContextSystem);

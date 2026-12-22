@@ -1,0 +1,58 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 CE-13053 (DESIGN_Trench_Fighting \u00a76 / \u00a78 front-jammer-burst). All rows are REALISM rows (R-3130).",
+ "runFor": 70,
+ "golden": false,
+ "anchors": {
+  "jamming": {
+   "on": "field",
+   "who": "Hand jammer",
+   "path": "RadarEmission.Mode",
+   "op": "==",
+   "value": "Jam"
+  }
+ },
+ "expect": [
+  {
+   "name": "(1) he switches his jammer ON when the FPV dives at him",
+   "on": "field",
+   "who": "Hand jammer",
+   "path": "RadarEmission.Mode",
+   "op": "==",
+   "value": "Jam",
+   "before": 40
+  },
+  {
+   "name": "(2) the jammed FPV never reaches him (never within 25 m)",
+   "never": {
+    "on": "near",
+    "who": "Drone",
+    "point": [
+     960,
+     60
+    ],
+    "within": 25
+   }
+  },
+  {
+   "name": "(3) it comes down short of him: its burst lands north of y=80",
+   "on": "blast",
+   "by": "Drone",
+   "where": {
+    "burst.1": [
+     ">",
+     80
+    ]
+   }
+  },
+  {
+   "name": "(4) he switches it OFF within 30 s of switching on (a short burst: no direction-finding fix)",
+   "on": "field",
+   "who": "Hand jammer",
+   "path": "RadarEmission.Mode",
+   "op": "==",
+   "value": "Off",
+   "after": "jamming+1",
+   "before": "jamming+30"
+  }
+ ]
+}

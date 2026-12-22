@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-20
+updated: 2026-12-21
 current-answer: all
 related-designs:
   - ../../DESIGN_Thermal_And_Acoustic_Sensing.md — CE-5068 B: a round on the cover a man is behind = FiredOn, no near miss
@@ -24,3 +24,22 @@ passes. Whether a defender is DOWN by 180 s is chance (R-3130: one deterministic
 
 ⭐ **Lean (yours to decide, it is your scenario):** reword the row to its realism — *"the attack makes the defence pay: a Squad 1 man is HIT"*
 (`Health.Current < 25`) — or move it to an outcome band over seeds.
+
+## ⭐ `2026-12-21` — after CE-2596, two more tut-4 rows name a SHOOTER that no longer fires first
+
+CE-2596 (at `a653453892`: a man's body capabilities always come from his type, so the leaders, riflemen and automatic riflemen of ~35 scenarios
+can crouch and lie down again) changes the fight in tut-4. 📐 Probe, the deterministic run:
+
+| t | what happens |
+|---|---|
+| ~62 s | the defence opens fire first — Squad 1 **B Rifleman**, prone in his post |
+| 66.7 s | an enemy Grenadier is down (the "draws blood" row passes) |
+| 65–110 s | the enemy squad goes to ground (crouched, then prone), its A Rifleman fires back, then four men Suppress and the rest advance |
+| 120 s | every round at Squad 1 ends in its cover; no defender is hit |
+
+⇒ realistic, and every realism row passes. Red are three rows that name an outcome or a particular man:
+*"opens fire … — Squad 1's B Team Leader"* (now a rifleman fires first), *"the enemy fires back: Squad 2's Leader"* (the leader leads and does not
+fire; four of his men do) and *"loses a man"* (above).
+
+⭐ **Lean (R-3130):** `by: "*Squad 1 "` for the first row, `by: "*Squad 2 "` for the second — the realism they stood for is "the defence engages /
+the enemy returns fire", not who pulls the trigger — and the loss row as above. The golden needs a re-capture after.

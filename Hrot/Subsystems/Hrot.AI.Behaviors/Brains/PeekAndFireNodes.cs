@@ -840,7 +840,7 @@ namespace Hrot.AI.Behaviors.Brains
         }
 
         /// <summary>The sim seconds one perception tick (a frame) stands for: the run's average so far; 1/60 before the first frame.</summary>
-        private static double SecondsPerFrame(EntityRepository world)
+        internal static double SecondsPerFrame(EntityRepository world)
         {
             if (!world.HasSingleton<GlobalTime>()) return 1.0 / 60.0;
             var t = world.GetSingleton<GlobalTime>();
