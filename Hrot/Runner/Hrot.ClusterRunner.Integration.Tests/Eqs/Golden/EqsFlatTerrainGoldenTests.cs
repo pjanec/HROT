@@ -119,7 +119,18 @@ public sealed class EqsFlatTerrainGoldenTests
             //   as authored, the south one's front LOCKED (no way in through it); no navmesh, so reachability keeps every candidate.
             [FindEnterableShelter.BlueprintId] = (nameof(FindEnterableShelter),
                 () => CaptureOnFlatGround(nameof(FindEnterableShelter), FindEnterableShelter.BlueprintId, 40f, terrain: TwoHouses())),
+            // ⭐ CE-13134 (Airfields §16b) — two runways on flat ground: the ends as pairs, nearest runway first; the spots of the runway slot 1's place names.
+            [FindRunways.BlueprintId] = (nameof(FindRunways),
+                () => CaptureOnFlatGround(nameof(FindRunways), FindRunways.BlueprintId, 3000f, terrain: TwoRunways())),
+            [FindParkingSpots.BlueprintId] = (nameof(FindParkingSpots),
+                () => CaptureOnFlatGround(nameof(FindParkingSpots), FindParkingSpots.BlueprintId, 3000f, terrain: TwoRunways())),
         };
+
+    private static Fdp.Toolkit.Terrain.TerrainWorld TwoRunways() => new()
+    {
+        Name = "runways", BoundsMin = new Vector2(-3000), BoundsMax = new Vector2(3000),
+        Runways = new[] { new Fdp.Toolkit.Terrain.TerrainRunway("far", new(-1000, 900, 0), new(1000, 900, 0), 45f), new Fdp.Toolkit.Terrain.TerrainRunway("near", new(0, -30, 0), new(1200, -30, 0), 45f) },
+    };
 
     /// <summary>Stage 7a's window database: two window points that see the target past the wall's ends, one behind the wall, and a
     /// Cover point at the same range that a window ask must never answer (one kind per query).</summary>
@@ -202,6 +213,8 @@ public sealed class EqsFlatTerrainGoldenTests
     [InlineData(nameof(FindWindowSetBackPosition))]
     [InlineData(nameof(FindRoofPosts))]
     [InlineData(nameof(FindCoverPosts))]
+    [InlineData(nameof(FindRunways))]
+    [InlineData(nameof(FindParkingSpots))]
     public void TerrainStarterTemplate_FlatTerrain_MatchesGolden(string template) => RunGoldenForTemplate(template);
 
     [Fact]

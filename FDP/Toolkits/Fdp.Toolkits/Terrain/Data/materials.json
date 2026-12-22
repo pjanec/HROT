@@ -6,7 +6,8 @@
     "open": "grass",
     "forest": "dense-vegetation",
     "water": "water",
-    "scrub": "grass"
+    "scrub": "grass",
+    "paved": "asphalt"
   },
   "materials": {
     "concrete":          { "sight": 0.0,  "resistanceMmRhaPerM": 1500, "soundDb": 40, "blocksMovement": true, "thermalClass": "concrete" },

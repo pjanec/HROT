@@ -165,6 +165,7 @@ namespace Hrot.Map.Common.Replication.Egress
                     MaxReplans       = intent.MaxReplans,
                     ReverseAllowed   = intent.ReverseAllowed,
                     RouteEntityId    = intent.RouteEntityId,   // ⭐ CE-2171
+                    RunwayEnd        = Hrot.Map.Common.Replication.Utils.EnuWire.ToWire(intent.RunwayEnd),   // ⭐ CE-13136
                 });
 
                 SentSampleCount++;
@@ -212,6 +213,7 @@ namespace Hrot.Map.Common.Replication.Egress
             EcsNavMode.Traffic       => ENavigationMode.NAV_TRAFFIC,  // ⭐ AQ93 R-4023
             EcsNavMode.AirCombat     => ENavigationMode.NAV_AIR_COMBAT,   // ⭐ CE-10000 (AC-2, RV-6) — mode 8 crosses the wire
             EcsNavMode.FlyIndoors        => ENavigationMode.NAV_INDOOR,       // ⭐ CE-13076 (DW-16) — mode 9 crosses the wire
+            EcsNavMode.Land          => ENavigationMode.NAV_LAND,         // ⭐ CE-13137 — mode 10 crosses the wire
             _                        => ENavigationMode.NAV_NONE,
         };
     }

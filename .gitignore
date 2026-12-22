@@ -97,6 +97,10 @@ assets/terrain/*
 !assets/terrain/coast/
 assets/terrain/coast/*
 !assets/terrain/coast/preview.jpg
+# CE-13132 (aero, DESIGN_Airfields_And_Runways §14) — the AIRFIELD imports from its committed input set on first use; only its PREVIEW is git's (R-4135)
+!assets/terrain/airfield/
+assets/terrain/airfield/*
+!assets/terrain/airfield/preview.jpg
 # CE-10001 (air lane, R-10009) — the generated AIR-RANGE for the air-combat feature tests (scenarios/demos/air/ac-*): 2 x 2 km, written by
 #   scripts/gen-air-combat-scenarios.py from the same height function the checks are computed from — committed on purpose (~10 KB)
 !assets/terrain/air-range/
@@ -128,6 +132,8 @@ assets/terrain-input/*
 !assets/terrain-input/front-line/
 # CE-13104 — the synthesized COAST (hrot-terrain-synth --preset coast; DESIGN_Water_And_Boats §3b), committed on purpose
 !assets/terrain-input/coast/
+# CE-13132 — the synthesized AIRFIELD (hrot-terrain-synth --preset airfield), committed on purpose
+!assets/terrain-input/airfield/
 
 # R-1065 — generated sounds (and their sidecar keys) are written here on first use; never audio in git
 assets/audio/*.wav

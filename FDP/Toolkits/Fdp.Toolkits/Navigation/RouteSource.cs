@@ -16,7 +16,9 @@ namespace Fdp.Toolkit.Navigation
     /// <see cref="RouteHold.Rope"/> — hover at the waypoint's height above the HIGHEST surface under it (a roof) until nobody is aboard and
     /// nobody is on its ropes; <see cref="RouteHold.Drop"/> — NOT a stop: from the waypoint on, fly the DZ leg reporting <c>Dropping</c>
     /// until nobody is aboard. Both released by the Brain like Unload.</summary>
-    public enum RouteHold : byte { None = 0, Seconds = 1, Unload = 2, Pickup = 3, Rope = 4, Drop = 5 }
+    public enum RouteHold : byte { None = 0, Seconds = 1, Unload = 2, Pickup = 3, Rope = 4, Drop = 5,
+        /// <summary>⭐ CE-13136 (DESIGN_Airfields_And_Runways §12a A7) — wait for the RUNWAY: a plane whose drawn route ends on it orbits at the approach gate until its Brain releases it.</summary>
+        Clearance = 6 }
 
     /// <summary>One waypoint of a route as the motion side reads it — the engine-neutral view of the route entity's waypoint.</summary>
     public readonly record struct NavRouteWaypoint(Vector3 Position, float TargetSpeed, RouteWaypointKind Kind, float HeightAgl,

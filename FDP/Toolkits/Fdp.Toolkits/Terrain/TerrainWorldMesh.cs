@@ -395,6 +395,9 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>The material tag of ground under a forest surface.</summary>
         public const string ForestMaterial = "forest";
 
+        /// <summary>⭐ CE-13133 — the material tag of ground under a <c>paved</c> surface (a runway).</summary>
+        public const string PavedMaterial = "paved";
+
         /// <summary>⭐ CE-11111 (G-39) — the ground-material prefix of dug soil: <c>soil-1</c> … <c>soil-4</c> = a quarter … all of the way from grass to bare soil (the 3-D layer blends the colour by it).</summary>
         public const string SoilMaterialPrefix = "soil-";
 
@@ -425,7 +428,8 @@ namespace Fdp.Toolkit.Terrain
             private readonly Vector2 _min;
             private readonly int _nx, _ny;
             private readonly List<int>?[] _cut, _forest;
-            private readonly List<(Vector2 Min, Vector2 Max, IReadOnlyList<Vector2> Poly)> _cutPolys = new(), _forestPolys = new();
+            private readonly List<int>?[]? _paved;   // ⭐ CE-13133 — null when the world has no runway: no cost per cell
+            private readonly List<(Vector2 Min, Vector2 Max, IReadOnlyList<Vector2> Poly)> _cutPolys = new(), _forestPolys = new(), _pavedPolys = new();
             private readonly TerrainWater _water;   // ⭐ CE-4695 — the ONE water index (it was a second copy of these bins)
 
             private readonly GroundSoil? _soil;
@@ -455,15 +459,18 @@ namespace Fdp.Toolkit.Terrain
                 {
                     if (s.Type == TerrainSurfaceType.Water) _cutPolys.Add((s.Min, s.Max, s.Polygon));
                     else if (s.Type == TerrainSurfaceType.Forest) _forestPolys.Add((s.Min, s.Max, s.Polygon));
+                    else if (s.Type == TerrainSurfaceType.Paved) _pavedPolys.Add((s.Min, s.Max, s.Polygon));
                 }
                 var lo = world.BoundsMin; var hi = world.BoundsMax;
                 foreach (var (a, b, _) in _cutPolys) { lo = Vector2.Min(lo, a); hi = Vector2.Max(hi, b); }
                 foreach (var (a, b, _) in _forestPolys) { lo = Vector2.Min(lo, a); hi = Vector2.Max(hi, b); }
+                foreach (var (a, b, _) in _pavedPolys) { lo = Vector2.Min(lo, a); hi = Vector2.Max(hi, b); }
                 _min = lo;
                 _nx = Math.Max(1, (int)MathF.Ceiling((hi.X - lo.X) / Bin) + 1);
                 _ny = Math.Max(1, (int)MathF.Ceiling((hi.Y - lo.Y) / Bin) + 1);
                 _cut = File(_cutPolys);
                 _forest = File(_forestPolys);
+                _paved = _pavedPolys.Count > 0 ? File(_pavedPolys) : null;
                 _water = TerrainWater.Of(world);
             }
 
@@ -498,6 +505,7 @@ namespace Fdp.Toolkit.Terrain
             public string? GroundMaterialAt(Vector2 p)
             {
                 if (_soil != null && SoilMaterialOf(_soil.At(p.X, p.Y)) is { } soil) return soil;
+                if (_paved != null && Any(_paved[Row(p.Y) * _nx + Col(p.X)], _pavedPolys, p)) return PavedMaterial;   // ⭐ CE-13133
                 return InForest(p) ? ForestMaterial : null;
             }
             /// <summary>⭐ CE-3599 — does a buried volume's box overlap the cell (x0, y0)–(x1, y1)? No volumes ⇒ false at the cost of one comparison.</summary>

@@ -1,0 +1,40 @@
+{
+  "Name": "FindRunways",
+  "BlueprintId": 3174662101,
+  "Count": 4,
+  "Rows": [
+    {
+      "EntityId": 0,
+      "PositionX": 0,
+      "PositionY": -30,
+      "Score": 0,
+      "Flags": 512,
+      "FlagsMeaningful": 1536
+    },
+    {
+      "EntityId": 0,
+      "PositionX": 1200,
+      "PositionY": -30,
+      "Score": -1,
+      "Flags": 1024,
+      "FlagsMeaningful": 1536
+    },
+    {
+      "EntityId": 0,
+      "PositionX": -1000,
+      "PositionY": 900,
+      "Score": -2,
+      "Flags": 512,
+      "FlagsMeaningful": 1536
+    },
+    {
+      "EntityId": 0,
+      "PositionX": 1000,
+      "PositionY": 900,
+      "Score": -3,
+      "Flags": 1024,
+      "FlagsMeaningful": 1536
+    }
+  ],
+  "MaxAbsPositionZ": 0
+}

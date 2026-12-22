@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "name": "airfield",
+  "frame": {
+    "utm": {
+      "zone": 33,
+      "hemisphere": "N",
+      "e0": 500000,
+      "n0": 4790000
+    }
+  },
+  "axes": "x east, y north, z up (absolute); headings compass degrees, 0 = north, clockwise",
+  "bounds": [
+    -4000,
+    -2000,
+    4000,
+    2000
+  ],
+  "sumoAnchor": [
+    0,
+    0
+  ],
+  "generator": {
+    "name": "airfield",
+    "design": "docs/designs/air-attack/DESIGN_Airfields_And_Runways.md \u00A714 CE-13132"
+  },
+  "files": {
+    ".gitattributes": {
+      "sha256": "d2eec0f545bd003662acc2864b01c756e3b75632c20dda6369c98a8a444bf5b8",
+      "bytes": 90
+    },
+    "buildings/buildings.geojson": {
+      "sha256": "315e257a4b39452acc91f8e64cd85171efa20a7525999a9190adf07157437763",
+      "bytes": 453,
+      "features": 1
+    },
+    "buildings/unassigned.geojson": {
+      "sha256": "40c4f12562d56f517a54822c0d60ac6bffcd08b0c015b9c133f80d020c83172e",
+      "bytes": 199,
+      "features": 0
+    },
+    "heights/heights.f32": {
+      "sha256": "2640db1affa900abd9796a58071003c899b303917069dfa450791440d74c564d",
+      "bytes": 1284804,
+      "rows": 401,
+      "cols": 801
+    },
+    "heights/heights.hdr": {
+      "sha256": "ca74699cb816217b4fc0e60aae766b0ddb995f6651ef5c4e7395b33bdde09f50",
+      "bytes": 183
+    },
+    "heights/heights.json": {
+      "sha256": "68d67697c2ee09d42a3e6bd5229be19794a3a6981182185e8a71f0947709d488",
+      "bytes": 376
+    },
+    "roads/roads.edg.xml": {
+      "sha256": "4c86657ea528c365c2c308505394e0ba5b8a1a3a3e6307bed2026cbfa5dbb53e",
+      "bytes": 269
+    },
+    "roads/roads.net.xml": {
+      "sha256": "cb40b79cb9acd090e51d2d47f41deeacb79f92376dd169999ab3c67c2571b29e",
+      "bytes": 4870
+    },
+    "roads/roads.nod.xml": {
+      "sha256": "4f05c47fe36cecc2123a242e54bd8e71ff6958b5fba80e2436bf023b47c0c53a",
+      "bytes": 151
+    },
+    "roads/roads.typ.xml": {
+      "sha256": "37b193a05467ec985dc7070cc3ef97e1175ca6441a2322c98869c66f8af273f2",
+      "bytes": 687
+    },
+    "trees/trees.csv": {
+      "sha256": "a21d2897c8140e22b3fdba2118e75d0bf7a90090b65a84ad5e3435a6169a274f",
+      "bytes": 11554,
+      "rows": 506
+    },
+    "walls/walls.geojson": {
+      "sha256": "507ae38e11f5897a0c9fafe5e5d84f2ee8aa7825388cfcaf010adef3e0ceacaf",
+      "bytes": 213,
+      "features": 0
+    }
+  }
+}
