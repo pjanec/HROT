@@ -10,7 +10,7 @@ self-wake-up: `ui self-wake-up` (trig_01GvCYzQ23HCAw1cumGaHcRB, hourly at :15, i
 
 ## 1. Now
 
-⏳ **IN WORK `2026-12-22`** — backend's [NOTE](NOTE_Backend_To_Ui_Player_Climb_Built.md): `ClimbReach.ReachM` widened (no dead zone between links) + CE-6570 (the climb frames). ⏸ [HANDOFF airfields](HANDOFF_Coordinator_To_UI_Airfields.md) CE-13144 WAITS on aero's CE-13133 (the runway feature) and CE-13138 (the type numbers) — the design's §14: "alongside once CE-13133 lands".
+✅ **DONE `2026-12-22`** — climb reach along / across the trench (no dead zone) `0c4d5f29ac` + [NOTE → backend](NOTE_Ui_To_Backend_Climb_Reach_Widened.md) · CE-6570 the climbing man drawn crouched `536bf4aadf` · filed CE-6579 (raid boats unshaped), CE-6580 (no climb after a reload). ⏸ [HANDOFF airfields](HANDOFF_Coordinator_To_UI_Airfields.md) CE-13144 WAITS on aero's CE-13133 / CE-13138.
 
 ✅ **DONE `2026-12-22`** — CE-6574 net darker + brown cut walls `cf3bac51f9` · CE-6577 burnt wood (Look row on a wood) `067de43492` · CE-6578 filed (film PNGs keep the screen alpha). Idle — waiting for a handoff.
 
