@@ -1022,3 +1022,17 @@ sequenceDiagram
 | **CE-13164** | H5 — `AirborneJump` (waits until all landed and out of harness) · rally at the named vehicles · de-rig counted on `CargoRig` while ≥ 2 men within 5 m | F4, F5 | behaviors |
 | **CE-13165** | H6 — the plan on a body-less platoon HQ above squad Alpha; boarding by fire team with the driver / gunner roles and a give-up; the drive by the built `PlatoonConvoy` | F6–F9, R3 | behaviors |
 | **CE-13166** | H7 — the cargo canopies drawn: the editor (`DescentDraw`) and the IG (`CargoDrop` on the wire) | a frame rail; a NOTE back from unreal-ig | ui + unreal-ig |
+
+### 11.10 CE-13166 (H7), the editor half — what `DescentDraw` draws for a `CargoDrop` *(ui `2026-12-22`; mockup only — the build waits on CE-13161)*
+
+📄 Mockup: [`cargo-canopies.svg`](cargo-canopies.svg) (`scripts/gen-cargo-canopies-mockup.py`).
+
+📐 Today's round canopy (`DescentDraw.Canopy`): a `Cone` dome (10 m across, 2.4 m high), a `Cylinder` skirt band 0.4 m, eight `Stick` lines to the riser points, colour (92,100,64), lines (176,174,160) 2.5 cm. The cargo canopy reuses all of it.
+
+| piece | proposed (⚠ drawing values, not a physics input) |
+|---|---|
+| three canopies | each 20 m across (a G-11 is ~30 m flat, about 20 m inflated), dome 4.8 m, band 0.8 m; centres 11.6 m out at 120°, rims touching, one ahead |
+| lines | eight per canopy to ONE confluence point 5 m above the deck; four slings from it to the platform's corners |
+| platform | 5.6 × 2.8 × 0.35 m under a HMMWV (4.6 × 2.2 m), with its honeycomb; sized from the carried vehicle's box, so a larger load gets a larger one |
+| skirt height | 20 m above the deck |
+| phases | as the personnel canopy: they grow from streamers while deploying, and collapse onto the ground behind the platform on landing |
