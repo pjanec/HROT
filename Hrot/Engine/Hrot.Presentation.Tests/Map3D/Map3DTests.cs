@@ -734,7 +734,7 @@ public sealed class Map3DTests
                         var now = VisualFamilies.Of(new TkbTemplate("sweep", 9999) { DisType = d });
                         if (now == VisualFamily.BridgeLayer && d.Kind == 1 && d.Domain == 1 && d.Category == 9) continue;   // ⭐ CE-6502 — 1.1.*.9.3 is the assault bridge layer's own family now, on purpose
                         if (now == VisualFamily.Ugv && d.Kind == 1 && d.Domain == 1 && d.Category == 50) continue;   // ⭐ CE-3781 — the combat robots (1.1.*.50) have their own family now, on purpose
-                        if (now is VisualFamily.PatrolCraft or VisualFamily.CombatBoat or VisualFamily.LandingCraft or VisualFamily.Motorboat && d.Kind == 1 && d.Domain == 3 && d.Category is 7 or 11 or 84) continue;   // ⭐ CE-3781 — the boats (1.3.*.7 / .11 / .84), likewise
+                        if (now is VisualFamily.PatrolCraft or VisualFamily.CombatBoat or VisualFamily.LandingCraft or VisualFamily.Motorboat && d.Kind == 1 && d.Domain == 3 && d.Category is 7 or 11 or 16 or 18 or 84) continue;   // ⭐ CE-3781 — the boats (1.3.*.7 / .11 / .84), likewise; ⭐ CE-13118 / CE-13116 the small ship (.16) and the assault RHIB (.18)
                         if (now != OldFamily(d)) moved.Add($"{d}: {OldFamily(d)} -> {now}");
                     }
         Assert.True(moved.Count == 0, string.Join(", ", moved.Take(20)));
