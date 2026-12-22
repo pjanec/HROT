@@ -1,7 +1,8 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-22
-current-answer: the whole note
+current-answer: §3 the work and the entry FORMAT; ⚠ §2's coordinates are PROVISIONAL
+known-rot: §1 / §2's door position is the REAL aircraft's — the user asked for the IG MODEL's numbers instead (NOTE_Coordinator_To_UnrealIg_C130_Model_Doors_And_Guns.md); aero uses the model's numbers when unreal-ig sends them
 related-designs:
   - ../../designs/airborne/DESIGN_Airborne_Insertion.md — §11.8 R-3 (men leave by the para doors), §11.9 CE-13159 (the C-130's anchors) and CE-13163 (the release)
   - ../../designs/underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md — §7.5a a frame's own doors; §7.8a the layout a client builds (merged pieces, DoorIndex)
@@ -20,7 +21,7 @@ The C-130 has **one paratroop door on each side of the aft fuselage, just forwar
 high** (36 × 72 in), its sill at the cargo floor; the door slides UP inside to open. Outside it there is a jump platform and an air deflector forward of
 the door (⛔ not modelled).
 
-## 2. In HROT's coordinates — the hold template `assets/buildings/c130-hold.building.json`
+## 2. In HROT's coordinates — ⚠ PROVISIONAL (real-aircraft figures; replaced by unreal-ig's model measurements, [the request](NOTE_Coordinator_To_UnrealIg_C130_Model_Doors_And_Guns.md)) — the hold template `assets/buildings/c130-hold.building.json`
 
 Local metres in the AIRCRAFT's frame (x forward, y LEFT, origin at its centre of gravity); the hold's floor is `frameZ` −3.25; its aft floor edge (the
 ramp's hinge) is x −9.0; the hull side walls are y ±1.6 (storey 0, 3.35 m high).
