@@ -340,6 +340,7 @@ private:
 		// and the lip measured once per crossing (keyed by its LinkStart): the anchor where he stands facing the wall, the lip, the drawn heights
 		FVector CrossShift = FVector::ZeroVector;
 		double LipFor = -1.0; FVector LipAnchor = FVector::ZeroVector; FVector LipDir = FVector::ForwardVector; double LipTopZ = 0.0;
+		FVector LastTrenchAt = FVector::ZeroVector;   // U-46: where the climb last drew his feet - held while the clip's pose still shows (the anim lags the actor)
 		double LipEnd = -1.0;   // U-46: when the measured climb ends (sim s) - the 1.5 s after it are logged (live: "teleports few meters above and then falls")
 		float SwimPitch = 0.f;   // U-43: a swimmer's body tilted head-up (deg) - a soldier in kit swims head up, legs low   // U-43: where his hips were drawn on his last seat (world cm) - over a boat's side he starts from there
 		bool bHasOpening0 = false; float Open0Target = 0.f, Open0Seconds = 0.f, Open0Shown = -1.f; double Open0ChangedAt = 0;

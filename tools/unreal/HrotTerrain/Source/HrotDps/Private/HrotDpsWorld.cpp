@@ -1723,6 +1723,7 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 		FVector BaseAt = HrotDpsMotion::ToUnreal(E.Shown.P, OriginCm); BaseAt.Z += E.MeshZ;
 		// ⚠ live 2026-12-22 (user: "90% of the climb up time immersed in the wall"): TrenchAt is his FEET; the actor stands MeshZ above them (a
 		// Character Blueprint's origin is its capsule's centre) - placing the ACTOR there drew the whole climb ~0.9 m low
+		E.LastTrenchAt = TrenchAt;
 		E.CrossShift = TrenchAt + FVector(0, 0, E.MeshZ) - BaseAt;   // the crawl's lowest-bone drop (below) still goes on top; on the stand it eases to 0
 		A->SetActorLocation(BaseAt + E.CrossShift + FVector(0, 0, E.CrossDrop));
 	}
@@ -1731,7 +1732,23 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 		E.CrossShift = FVector::ZeroVector;
 		// ⚠ live 2026-12-22 (user: "when the climbing animation ends, he teleports few meters above and then falls back down"; measured: the hips 2.74 m over his
 		// feet for ~0.1 s): the next pose BLENDED in from the climb clip, whose root sat 2.45 m under the top - no blend out of it (the crouch is where he is)
-		if (E.LipEnd >= 0.0 && SimNow >= E.LipEnd - 0.05 && SimNow < E.LipEnd + 0.3) St->BlendTime = 0.f;
+		if (E.LipEnd >= 0.0 && SimNow >= E.LipEnd - 0.05 && SimNow < E.LipEnd + 0.3)
+		{
+			St->BlendTime = 0.f;
+			// ⚠ measured (re-filmed): even unblended, the pose shows the climb's last frame for 2-3 frames after the actor moved to HROT's point - the hips
+			// 2.74 m over his feet. ⇒ while the drawn hips are still that high (only the clip does that), he stays where the climb last drew him
+			if (USkeletalMeshComponent* Lv = St->FindLeader())
+				if (Lv->GetBoneIndex(TEXT("pelvis")) != INDEX_NONE)
+				{
+					FVector BaseAt = HrotDpsMotion::ToUnreal(E.Shown.P, OriginCm); BaseAt.Z += E.MeshZ;
+					if (Lv->GetBoneLocation(TEXT("pelvis"), EBoneSpaces::WorldSpace).Z - (A->GetActorLocation().Z - E.MeshZ) > 150.0)
+					{
+						E.CrossShift = E.LastTrenchAt + FVector(0, 0, E.MeshZ) - BaseAt;
+						A->SetActorLocation(BaseAt + E.CrossShift);
+					}
+					else A->SetActorLocation(BaseAt);   // the pose is his own again: he goes where HROT has him in the SAME frame (measured: 1-2 frames under the ground otherwise)
+				}
+		}
 		if (E.LipEnd >= 0.0 && SimNow >= E.LipEnd - 0.05 && SimNow < E.LipEnd + 1.5)   // U-46: what the end of a climb-out draws
 		{
 			USkeletalMeshComponent* Lv = St->FindLeader();
