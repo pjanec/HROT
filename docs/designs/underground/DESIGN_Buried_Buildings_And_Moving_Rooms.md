@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-22
-build-state: C5 slice 1 BUILT (2026-12-22, CE-3609 — a frame's doors, §7.5a AS BUILT) · STAGE A BUILT (backend, 2026-12-19, CE-3593…3600; §4.1 AS BUILT) · STAGE B BUILT (2026-12-20; B1 §3.1, B2 §6.1, B3 §6.2 AS BUILT; §8.1 the record for clients BUILT) · STAGE C BUILDING (C1 §7.1a, C2 §7.1b, C3 §7.2b, C4 §7.3a AS BUILT) · stages D–E DESIGN
-current-answer: ⭐ §7.6a stage D (the track, lift links, the ride — READY-TO-BUILD, terrain) · §0 (decisions) · §3 + §3.1 (the model, the tunnel as built) · §4 (the ground rule) · §6.1 (the side dugout as built — §6's heights are SUPERSEDED) · §7 (moving buildings and their riders) · §2a (the open points, measured) · §9 → the PLAN (stages, tasks, scenarios)
+build-state: STAGE D BUILT (terrain 2026-12-22, CE-3613…3618 — §7.6b AS BUILT; CE-3610 C6 open) · C5 slice 1 BUILT (2026-12-22, CE-3609 — a frame's doors, §7.5a AS BUILT) · STAGE A BUILT (backend, 2026-12-19, CE-3593…3600; §4.1 AS BUILT) · STAGE B BUILT (2026-12-20; B1 §3.1, B2 §6.1, B3 §6.2 AS BUILT; §8.1 the record for clients BUILT) · STAGE C BUILDING (C1 §7.1a, C2 §7.1b, C3 §7.2b, C4 §7.3a AS BUILT) · stages D–E DESIGN
+current-answer: ⭐ §7.6a stage D + §7.6b AS BUILT (terrain, the lifts and the train) · §0 (decisions) · §3 + §3.1 (the model, the tunnel as built) · §4 (the ground rule) · §6.1 (the side dugout as built — §6's heights are SUPERSEDED) · §7 (moving buildings and their riders) · §2a (the open points, measured) · §9 → the PLAN (stages, tasks, scenarios)
 stale-below: nothing yet
 known-conflict: ../../blueprints/batches/NOTE_Coordinator_To_Backend_Side_Dugout_Earth_Lid.md — leans to an EARTH LID (a slab over a carve) and asked that terrain holes wait for the user; the user decided for the ground exception (§0, R-3131), so the lid is rejected (§2)
 related-designs:
@@ -852,6 +852,19 @@ nothing moves it twice; the links are made where the ladders' are.*
 
 ⚠ **What stage D does not do:** a car stopping between floors on a fault, a car carrying a vehicle (TR-7 later), a cable cut (a destroyed car = §7.7's
 destroyed frame, CE-3610).
+
+#### 7.6b AS BUILT — stage D *(terrain, `2026-12-22`; CE-3613…CE-3618 — the diagrams in §7.6a hold; what the build changed or added)*
+
+| piece | as built |
+|---|---|
+| the types | TKB `Lift Car` 8880 (cabin `lift-cabin`, Vertical, 1.5 m/s) · `Train Car` 8881 (`train-car`, Path, 8 m/s, a shuttle: Dwell 12 s); a `TrackDto` type is MUSCLE-owned (`HrotOwnershipGroups.HasKinematics`) |
+| the components | `Track` 15 (from the type) · `TrackState` 16 (NoScenario; added WITH its value at first sight: Origin, Yaw, S, At, Target, Phase, PhaseTime, Calls FIFO, **V** — its speed) · `TrackCoupling` 17 (authored: Leader, Behind) · `TrackCallEvent` 5120 |
+| the mover | `TrackMotionSystem` — `SimHostCoreLogicPack` PostSimulation; `CarrySystem` `[UpdateAfter]` it. ⭐ **Every departure goes through Closing** (📐 the first cut went Idle → Moving without reading the doors). It starts and brakes at 1 m/s² (📐 a train went 0 → 8 m/s in a tick; its speed is `TrackState.V` — a car type has no `SimVelocity`). The doorway hold is a **lift's** (a train's side openings are gaps). A landing door the car is not at is LOCKED |
+| the links | a lift car is a placed link source in the ONE list the ladders use (`TerrainPlacedLadder.Lift`), collected by `StaticObstacleBake` at its ORIGIN and mixed into the bake signature; ⭐ the creation pack holds it Constructing until this node's bake has its links (as a static obstacle — 📐 without it the man planned before the lift existed). `LiftLinks` → `NavPolyFlags.Lift` 16, opened by the ladder permission; the link-filter table grew 16 → 32 |
+| the ride | `LiftRide` + `CarKinematicsSystem.StepLift` (Wait 10 · Enter 11 · Ride 12 · Exit 13 in `LinkTraversal.Phase`); the car table built in the walker's serial pre-pass; `Track` / `TrackState` declared stable reads. ⭐ A lift mark is in reach only at the man's level, and ⭐ **`RoadGraphRouter.Append` merges two points only at one height** (📐 the top landing replaced the foot and the mark moved 6 m up — the man never rode) |
+| the train | coupled floors MEET on 0.3 m gangway plates (the template), so a man walking between cars passes his `Aboard` from one to the other by the walker's own floor rule — no new code |
+| scenarios | `mb-lift-ride` ✅ · `mb-lift-safety` ✅ (the Stander steps in once the Rider is inside — standing in the only way in, he was pushed aside) · `mb-train` ✅ (stations are open pits with platforms; the men leave by a side DOOR first — ⚠ CE-5074) |
+| ⏳ not built | ⚠ **CE-5074** — a move from inside a frame straight to a world goal plans on the ground's mesh, which does not know the frame: it walks into the frame's walls (leaving by a door is E4's sibling, CE-3622). ⚠ **CE-3610** (C6) — open: see CE-5075 |
 
 ### 7.7 Across nodes, save, and a destroyed frame (R10)
 
