@@ -878,6 +878,7 @@ namespace Hrot.AI.Behaviors.Brains
         {
             if (!threat.IsPoint && !threat.Entity.IsNull && !Hurtable(world, self, threat.Entity)) return false;   // ⭐ CE-8317 — no blind burst at a tank
             if (!FreshestEvidence(world, self, in threat, out var at, out long slotId, p.HeardMatchRadius)) return false;
+            if (HeardRotors(world, self, slotId)) return false;   // ⭐ CE-15000 (Drone War §6.4) — never at the sound of an aircraft: he hides, he does not shoot
             // ⭐⭐ CE-2588 (user, 2026-12-16: "why does the defender want to suppress anyone inside the house? Does it make sense?") — no blind
             //   burst at a man he does not see within CloseUnseenMetres (8 m): so near and unseen, a wall or a floor is between them; the rounds
             //   strike it, give him away and spend the aim the 6th sense laid (CE-2583). The peek is a LOOK: back down, the weapon toward the
@@ -905,6 +906,16 @@ namespace Hrot.AI.Behaviors.Brains
             ws.Phase = PeekPhase.Blind;
             ws.BlindAt = (SimInstant)(Now(world));   // ⭐ CE-2328
             return true;
+        }
+
+        /// <summary>⭐ <c>CE-15000</c> — the memory slot <paramref name="slotId"/> is an aircraft only HEARD (the ONE air-contact rule, <c>AirContacts.IsAir</c>).</summary>
+        private static unsafe bool HeardRotors(EntityRepository world, Entity self, long slotId)
+        {
+            if (!world.HasComponent<TargetMemory>(self)) return false;
+            ref readonly var mem = ref world.GetComponentRO<TargetMemory>(self);
+            for (int i = 0; i < mem.Count; i++)
+                if (mem.EntityIds[i] == slotId) return TargetMemory.IsAnonymous(in mem, i) && Fdp.Toolkit.Perception.AirContacts.IsAir(world, in mem, i);
+            return false;
         }
 
         /// <summary>⭐ <c>CE-2592</c> — how far beyond an opening (m) a blind burst at a sound heard through it is aimed: the line from him through
@@ -975,6 +986,7 @@ namespace Hrot.AI.Behaviors.Brains
             for (int i = 0; i < mem.Count; i++)
             {
                 if (!TargetMemory.IsAnonymous(in mem, i) || TargetMemory.IsBurst(in mem, i) || mem.LastSeenTick[i] <= newest) continue;   // R-2071 — no shooter stands where his round landed
+                if (id != mem.EntityIds[i] && Fdp.Toolkit.Perception.AirContacts.IsAir(world, in mem, i)) continue;   // ⭐ CE-15000 — rotors are not where the enemy on the ground is
                 var heard = new Vector3(mem.PositionsX[i], mem.PositionsY[i], mem.PositionsZ[i]);
                 if (filter && Vector3.Distance(heard, origin) > matchRadius) continue;
                 newest = mem.LastSeenTick[i];

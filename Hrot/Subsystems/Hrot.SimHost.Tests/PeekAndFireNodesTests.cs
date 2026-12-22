@@ -962,6 +962,39 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-15000</c> (Drone War §6.4: a drone he may not fire at is a threat, only the TRIGGER is withheld) — no blind burst at the SOUND of rotors:
+        /// 📐 front-fpv-bait, the man in the foxhole fired two rounds at a drone he only heard, ~280 m out. A fresher rotor sound does not drag the burst off a
+        /// remembered enemy either. 🔴 Red without the air check: a burst at the rotor's spot, twice.
+        /// </summary>
+        [Fact]
+        public void CE15000_NoBlindBurstAtTheSoundOfRotors()
+        {
+            Duel With(bool enemy)
+            {
+                var d = new Duel(Window(), seen: false);
+                ref var mem = ref d.Repo.GetComponentRW<TargetMemory>(d.Self);
+                int i = enemy ? 1 : 0;
+                mem.LastSeenTick[0] = 10;
+                mem.EntityIds[i] = -7;
+                mem.Anonymous[i] = 1;
+                mem.SourceClass[i] = (byte)Fdp.Toolkit.Tkb.Domain.SoundSourceClass.Rotor;
+                mem.Freshness[i] = Fdp.Toolkit.Perception.PerceptionConstants.FreshnessSaturation;
+                mem.Modalities[i] = (byte)SensorModality.Acoustic;
+                mem.PositionsX[i] = 26f; mem.PositionsY[i] = 6f; mem.PositionsZ[i] = 15f;
+                mem.LastSeenTick[i] = 50;
+                mem.Count = i + 1;
+                d.Step();
+                d.Answer(PeekAndFireNodes.CoverSite, 5, (0f, 0f, StanceId.Crouched));
+                d.Run(12.0);
+                return d;
+            }
+            Assert.Empty(With(enemy: false).Fires);
+            var fires = With(enemy: true).Fires;
+            Assert.NotEmpty(fires);
+            Assert.All(fires, f => Assert.Equal(EnemyAt + new Vector3(0f, 0f, 1f), f.Point));
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-4991</c> — CE-2588's 8 m rule (no blind burst at a man unseen this close) does NOT apply to a sound HEARD THROUGH AN OPENING:
         /// its point is the opening the sound came through (AQ106 F), the way to him, not where he is. The freshest evidence is a sound 5 m off:
         /// heard through an opening ⇒ the burst flies; heard straight (a man behind the wall) ⇒ no burst. 📐 tut-1-house-duel: the defender's only
