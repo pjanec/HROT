@@ -308,7 +308,7 @@ so a point inside the vehicle IS inside some part box:
 | ⑤ a burst outside still reaches him over the gunwale · C-2 no collider for rounds / sight / fragments / drones | `TerrainObstacles.IsFramed` — skipped by `ColliderOcclusion` (sight AND fragments, one test), the planar sight batch, the round's raycast, the drone impact (its terrain test sees the frame's pieces) | `LosStrategyTests.CE3748_…` (the outsider) |
 | mines (C-1's missed site) | `MineTriggerSystem`: a body standing `Aboard` never sets one off | — |
 | ⚠ C-2 consequence until H-3 (CE-3750) | a round now meets a framed craft only by its PIECES, which do not yet damage it (H-3: "a crossing on a shell piece is a hit on that entity") ⇒ small arms cannot damage the LCM until CE-3750; blasts still do (by its points) | — |
-| the scenario `nv-well-firefight` | ⏳ owed | — |
+| the scenario `nv-well-firefight` | ✅ PASS `2026-12-22` (the men in the well fire and are fired on; a Red is hit) | `scripts/scenario-regression.sh nv-well-firefight` |
 
 ### 5e AS BUILT — CE-3749 B3 slice 1, the ramp as a piece *(backend `2026-12-22`)*
 
@@ -321,8 +321,38 @@ so a point inside the vehicle IS inside some part box:
 | C-5 the lip stops at ground contact | the turn is cut at the first angle whose lip meets the ground under it (bisected, the bed under water, the sand on a beach) | same rail (raised ground) |
 | C-5 never closes while anything stands on it | `VehicleOpeningsSystem` refuses a Raise and the idle close while a body `Aboard` the craft stands on the ramp's plan | `VehicleOpeningsTests.CE3749_ARampWithAManOnIt_DoesNotClose` |
 | H-12 off the deck = a behaviour step (to the foot, then the path) | the WALKER's step, not the planner: ⚠ the path solver runs in a background module on a snapshot view (no singletons ⇒ no ramp pose there), so `CarKinematicsSystem.RampLeg` steers a man `Aboard` a frame whose ramp is down and whose way leads over its bow — first into the middle of the bow (never a gunwale), then to the ramp's foot, then on his path. His start over the sea is already planned from the bank (CE-3736) | `FrameReaderTests.CE3749_AManStandingInTheWell_WalksOffDownTheRamp` (red-proved: the leg off ⇒ he walks off beside the ramp, never on its slope) |
-| the scenario `nv-landing-craft-beach-standing` | ⏳ owed | — |
+| the scenario `nv-landing-craft-beach-standing` | ✅ PASS `2026-12-22` (15 men: the ramp first, then off over it to the beach; nobody swims) | `scripts/scenario-regression.sh nv-landing-craft-beach-standing` |
 | ⚠ C-4's other readers | `NearAFrame` reads the grown box; `HullClearance.StepBarrier` reaches the ramp through the trace (`AddFrameCrossings`) — no own rail | — |
+
+### 5f AS BUILT — CE-3750 B4, the merged shell *(backend `2026-12-22`)*
+
+| design said | built | rail (red-proved) |
+|---|---|---|
+| a shell piece marked by its FACE (`"shell": "side"`) | ⚠ **DEVIATION:** the face is the piece's MATERIAL — `hull-front` · `hull-side` · `hull-rear` · `hull-top` · `hull-bottom` (`materials.json`). ⭐ Why: the material already rides on every crossing end to end; a new key would have to thread the expander, the prism and the crossing. Off a frame the hull materials are plain steel | — |
+| C-7 the type's face armour rides on the frame pose | `FramePose.ArmourFront/Side/Rear/Top/Bottom` (kinetic, `ArmorModel.ArmourFor`), filled with the pose; `AddFrameCrossings` sets a hull crossing's resistance from it — ONE number for the wall and the vehicle (the LCM's 8 mm side, never 0.15 m × steel-plate = 150 mm) | `FrameReaderTests.CE3750_TheHullsWalls_…` (armour) |
+| H-3 a frame crossing keeps its vehicle | `FireCrossing.Body` → `TraceCrossing.Body` (R-252: a MEANING — "a hit here is a hit on that entity"); the ramp's crossing is the hull's front | same rail (body) |
+| a hit on the shell is the vehicle's, ONCE; the round continues | ⚠ **not through the raycast** (`HitResolutionSystem` ends a round at its first entity hit — the men inside could then never be hit): `TerrainPenetration.Carry` reports the body crossing with the round as it ARRIVED; `BallisticsSystem` publishes the vehicle's `DetonationNotification` once per round (`TerrainFlags` bit 2) — its own armour model takes it — and the round flies on with what the plate left. A warhead round bursts where it stops, never here | same rail (one body hit, the round on at 20 − 8 mm) |
+| ④ a man behind the gunwale hidden, a man above it hit | the walls are real pieces (CE-3747 / CE-3748 — sight and fire meet them, the collider is gone) | — (no own rail) |
+| the scenario `nv-boat-under-fire` | ✅ PASS `2026-12-22` (a PKM at 300 m: the craft's Health falls 0.67 s after the first shot; it still floats) | `scripts/scenario-regression.sh nv-boat-under-fire` |
+| ⚠ the "count of events" row (the craft hit once per round) | not expressible in the grammar; the once-per-round rule is the rail's | — |
+
+### 5g AS BUILT — CE-3753 B5, a jeep aboard drives off *(backend `2026-12-22`)*
+
+| design said | built | rail (red-proved) |
+|---|---|---|
+| measure S4 first | 📐 **measured:** a truck carrying the `lcm-well` layout stood at z 0.54 on its FIRST frame — on its own deck | `CarrySystemTests.CE3753_ACarrierWithALayout_…` |
+| H-5 the readers take the asking entity and skip the frame it carries | `TerrainWorld.Asker` (per thread) — set by `CarKinematicsSystem.UpdateVehicle` around a carrier's own step; every frame reader (`ConsiderFrames`, `FloorFrameAt`, `NearAFrame`, `FramesBlock`, `AddFrameCrossings`) skips that frame ⇒ it never stands on, rides or is traced by its own layout. ⚠ The naval mover never asks the frames (it reads the water) — nothing to skip there | same rail (the skip off ⇒ 0.54) |
+| ② a jeep in the LCM rides 300 m within 5 cm of its spot | unchanged machinery: a hull standing on a frame's floor is marked `Aboard` (`MarkAboard` runs for hulls) and carried (`CarrySystem`) | `FrameReaderTests.CE3753_AJeepAboard_…` (hull never aboard ⇒ left behind) |
+| ③ drives down the ramp onto the sand | the raised ramp holds it in (a closed barrier for the hull); lowered, it drives off — ⚠ a lowered ramp lies under a hull's probe line, so for a HULL the turn decides, not the floor (a 0.27 m drop is within its step) | same rail (the ramp never turns ⇒ it stays at the bow) |
+| the scenario `nv-landing-craft-jeep` | written — ⏳ first run | — |
+
+### 5h AS BUILT — CE-3765 stages, CE-3766, CE-3767 *(backend `2026-12-22`)*
+
+| item | built | rail (red-proved) |
+|---|---|---|
+| CE-3765 (C-9) stages within one zone | `BodyZoneDto.Stages` [{effect, at}] (rising; `effect` / `woundedAt` stay the first stage) → `ResolvedZone.Stages`; `bodies.json` reads `"stages"`, a type's override replaces the class's; `Wounds.Has` judges every stage, `Wounds.ZoneOf` names the zone that passed (indexed loop, no enumerator) | `BodyPartDamageTests.CE3765_AZonesStages_…` |
+| CE-3766 one rides-with helper | = CE-3748's `Riding` (§5d) | — |
+| CE-3767 a man on a static deck over deep water | 📐 the C-8 inference HELD (he swam on a pier slab over 2 m of sea) — fixed by CE-3747's floor test | `CarrySystemTests.CE3767_…` |
 
 ### ⛔ HISTORY — the first slice plan (superseded by the items above)
 

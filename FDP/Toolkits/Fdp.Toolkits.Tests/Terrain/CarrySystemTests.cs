@@ -348,5 +348,122 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.False(repo.HasComponent<FramedBuilding>(b));
             Assert.Equal("frame-platform", repo.GetComponent<FramedBuilding>(c).Template.ToString());
         }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3753</c> (Vehicles_With_Decks H-5, S4, B5 ①) — A CARRIER NEVER STANDS ON, RIDES OR IS TRACED BY ITS OWN LAYOUT: a truck carrying a layout (the
+        /// lcm-well, its deck 0.27 m above the truck's origin) drives 100 m on flat ground — its height stays on the ground every frame and it is never marked
+        /// <see cref="Aboard"/> itself. 🔴 Red-proof: the readers not told to skip the asker's own frame ⇒ it climbs onto its own deck (and is aboard itself).
+        /// </summary>
+        [Fact]
+        public void CE3753_ACarrierWithALayout_NeverStandsOnOrRidesItsOwnDeck()
+        {
+            using var repo = Repo();
+            repo.RegisterComponent<VehicleState>();
+            repo.RegisterComponent<NavState>();
+            repo.RegisterComponent<SpatialGridData>();
+            repo.SetSingletonUnmanaged(new GlobalTime { DeltaTime = 1f / 60f, TimeScale = 1.0f });
+            repo.SetSingletonManaged(Flat());
+            var truck = repo.CreateEntity();
+            repo.AddComponent(truck, new FramedBuilding { Template = new FixedString32("lcm-well") });
+            repo.AddComponent(truck, new SimTransform { Position = new Vector3(0f, 0f, 0f), Rotation = Quaternion.Identity });
+            repo.AddComponent(truck, new NetworkIdentity { Value = 3753 });
+            repo.AddComponent(truck, new VehicleState());
+            repo.SetAuthority<SimTransform>(truck, true);
+            repo.AddComponent(truck, new SimVelocity());
+            repo.AddComponent(truck, VehiclePresets.GetPreset(VehicleClass.Truck));
+            repo.AddComponent(truck, new NavState { Mode = KinematicsMode.Direct, FinalDestination = new Vector3(100f, 0f, 0f), TargetSpeed = 8f, ArrivalRadius = 2f });
+            using var pool = new TrajectoryPoolManager();
+            var spatial = new SpatialHashSystem();
+            var kin = new CarKinematicsSystem(pool);
+            var carry = new CarrySystem();
+            const float dt = 1f / 60f;
+            for (int i = 0; i < 60 * 25; i++)
+            {
+                repo.Tick();
+                spatial.Execute(repo, dt); kin.Execute(repo, dt); carry.Execute(repo, dt);
+                var p = repo.GetComponent<SimTransform>(truck).Position;
+                Assert.True(MathF.Abs(p.Z) < 0.05f, $"frame {i}: the truck stands at z {p.Z:F2} — on its own deck");
+                Assert.False(repo.HasComponent<Aboard>(truck), $"frame {i}: the truck is aboard itself");
+            }
+            Assert.True(repo.GetComponent<SimTransform>(truck).Position.X > 90f, "it drove its 100 m");
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3767</c> (Vehicles_With_Decks C-8, measured) — a man on a STATIC deck (a pier / a laid bridge's slab, z 3) over 2 m of sea is DRY for 300 frames and stands
+        /// on the deck; the C-8 inference ("he swims through it") held before CE-3747's floor test. 🔴 Red-proof: depth read under his x, y only ⇒ he swims.
+        /// </summary>
+        [Fact]
+        public void CE3767_AManOnAStaticDeckOverTheSea_IsDry()
+        {
+            using var repo = Repo();
+            repo.RegisterComponent<VehicleState>();
+            repo.RegisterComponent<NavState>();
+            repo.RegisterComponent<SpatialGridData>();
+            repo.RegisterComponent<Hrot.MuscleCharacter.Animation.Components.StanceIntent>();
+            repo.SetSingletonUnmanaged(new GlobalTime { DeltaTime = 1f / 60f, TimeScale = 1.0f });
+            var sea = TerrainWorldParser.Parse("""{"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[-60,-60,60,60],"groundZ":0},"features":[""" +
+                """{"type":"Feature","properties":{"kind":"surface","surface":"water","water":"sea","level":2,"label":"sea 0"},"geometry":{"type":"Polygon","coordinates":[[[-50,-50],[50,-50],[50,50],[-50,50],[-50,-50]]]}},""" +
+                """{"type":"Feature","properties":{"kind":"slab","z":3,"label":"pier"},"geometry":{"type":"Polygon","coordinates":[[[-5,-5],[5,-5],[5,5],[-5,5],[-5,-5]]]}}]}""", "c6",
+                TerrainAssets.ForFolder(Path.Combine(ContentLayout.TerrainAssets(ContentLayout.TryFindSourceTree()!), "bt-range")));
+            repo.SetSingletonManaged(sea);
+            var man = repo.CreateEntity();
+            repo.AddComponent(man, new VehicleState());
+            repo.AddComponent(man, new SimTransform { Position = new Vector3(0f, 0f, 3.02f), Rotation = Quaternion.Identity });
+            repo.SetAuthority<SimTransform>(man, true);
+            repo.AddComponent(man, new SimVelocity());
+            repo.AddComponent(man, VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+            repo.AddComponent(man, new NavState { Mode = KinematicsMode.None });
+            repo.AddComponent(man, new Hrot.MuscleCharacter.Animation.Components.StanceStatus());
+            using var pool = new TrajectoryPoolManager();
+            var spatial = new SpatialHashSystem();
+            var kin = new CarKinematicsSystem(pool);
+            for (int i = 0; i < 300; i++)
+            {
+                repo.Tick();
+                spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f);
+                var z = repo.GetComponent<SimTransform>(man).Position.Z;
+                Assert.True(repo.GetComponent<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(man).Swimming == 0, $"frame {i}: he swims on the pier (z {z:F2})");
+                Assert.True(MathF.Abs(z - 3f) < 0.05f, $"frame {i}: z {z:F2}, not on the pier");
+            }
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3762</c> (Vehicles_With_Decks, NV-10) — a man standing on a SUNK deck (the craft settled 2.5 m: its deck 2.2 m under the surface) SWIMS at the surface and
+        /// is no longer aboard; on the same deck afloat he is dry (CE-3747). 🔴 Red-proof: only the bed counts (no submerged-floor rule) ⇒ he stands under the water.
+        /// </summary>
+        [Fact]
+        public void CE3762_AManOnASunkDeck_Swims_AndIsNoLongerAboard()
+        {
+            using var repo = Repo();
+            repo.RegisterComponent<VehicleState>();
+            repo.RegisterComponent<NavState>();
+            repo.RegisterComponent<SpatialGridData>();
+            repo.RegisterComponent<Hrot.MuscleCharacter.Animation.Components.StanceIntent>();
+            repo.SetSingletonUnmanaged(new GlobalTime { DeltaTime = 1f / 60f, TimeScale = 1.0f });
+            var sea = TerrainWorldParser.Parse("""{"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[-60,-60,60,60],"groundZ":-6},"features":[""" +
+                """{"type":"Feature","properties":{"kind":"surface","surface":"water","water":"sea","level":2,"label":"sea 0"},"geometry":{"type":"Polygon","coordinates":[[[-50,-50],[50,-50],[50,50],[-50,50],[-50,-50]]]}}]}""", "c7",
+                TerrainAssets.ForFolder(Path.Combine(ContentLayout.TerrainAssets(ContentLayout.TryFindSourceTree()!), "bt-range")));
+            repo.SetSingletonManaged(sea);
+            var craft = repo.CreateEntity();
+            repo.AddComponent(craft, new FramedBuilding { Template = new FixedString32("lcm-well") });
+            repo.AddComponent(craft, new SimTransform { Position = new Vector3(0f, 0f, -0.5f), Rotation = Quaternion.Identity });   // settled 2.5 m: its deck at -0.23
+            repo.AddComponent(craft, new NetworkIdentity { Value = 3762 });
+            var man = repo.CreateEntity();
+            repo.AddComponent(man, new VehicleState());
+            repo.AddComponent(man, new SimTransform { Position = new Vector3(2f, 0f, -0.2f), Rotation = Quaternion.Identity });
+            repo.SetAuthority<SimTransform>(man, true);
+            repo.AddComponent(man, new SimVelocity());
+            repo.AddComponent(man, VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+            repo.AddComponent(man, new NavState { Mode = KinematicsMode.None });
+            repo.AddComponent(man, new Hrot.MuscleCharacter.Animation.Components.StanceStatus());
+            repo.AddComponent(man, new Aboard { Frame = new EntityRef(3762), Local = new Vector3(2f, 0f, 0.27f) });
+            using var pool = new TrajectoryPoolManager();
+            var spatial = new SpatialHashSystem();
+            var kin = new CarKinematicsSystem(pool);
+            for (int i = 0; i < 30; i++) { repo.Tick(); spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f); }
+            Assert.Equal((byte)1, repo.GetComponent<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(man).Swimming);
+            Assert.InRange(repo.GetComponent<SimTransform>(man).Position.Z, 1.9f, 2.1f);   // at the surface
+            Assert.False(repo.HasComponent<Aboard>(man), "he swims off the sunk deck and is still aboard");
+        }
     }
 }

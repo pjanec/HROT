@@ -287,8 +287,27 @@ namespace Fdp.Toolkit.Combat.Systems
                     }
                     impacts?.Clear();
                     panes?.Clear();
-                    bool stopped = TerrainPenetration.Carry(terrain, proj.PreviousPosition, tf.Position, ref proj.FrontDamage, ref proj.FrontPenetration, out float stopT, null, impacts, panes);
+                    var hulls = t_hulls ??= new List<BodyHit>(2);
+                    hulls.Clear();
+                    bool stopped = TerrainPenetration.Carry(terrain, proj.PreviousPosition, tf.Position, ref proj.FrontDamage, ref proj.FrontPenetration, out float stopT, null, impacts, panes, hulls);
                     if (panes is { Count: > 0 }) PublishPaneHits(cmd, paneWorld!, in proj, panes);
+                    // ⭐⭐ CE-3750 (📄 docs/designs/naval/DESIGN_Vehicles_With_Decks.md §3a, H-3) — a round through a vehicle's HULL (its layout's shell walls, its ramp) is a hit on
+                    //   that vehicle, ONCE per round (bit 2): its own armour model takes the round as it arrived; the round goes on inside with what the plate left it
+                    //   (its collider is skipped for rounds — C-2). A warhead round bursts where it stops (the terrain stop), never here.
+                    if (hulls.Count > 0 && (proj.TerrainFlags & 4) == 0 && (proj.Warhead & WarheadRound.Area) == 0)
+                    {
+                        var h = hulls[0];
+                        proj.TerrainFlags |= 4;
+                        System.Numerics.Vector3 dir = tf.Position.AsVector3 - (System.Numerics.Vector3)proj.PreviousPosition;
+                        cmd.PublishEvent(new DetonationNotification
+                        {
+                            TravelX = dir.X, TravelY = dir.Y, TravelZ = dir.Z,
+                            Shooter = proj.Shooter, Round = entity, Target = h.Body,
+                            HitX = h.At.X, HitY = h.At.Y, HitZ = h.At.Z,
+                            Penetration = h.Penetration, Damage = h.Damage, Ammo = proj.Ammo,
+                            OriginalShooter = proj.OriginalShooter, RequestId = proj.RequestId, BurstIndex = proj.BurstIndex,
+                        });
+                    }
                     if (stopped)
                     {
                         end = System.Numerics.Vector3.Lerp(proj.PreviousPosition, tf.Position, stopT);
@@ -460,6 +479,9 @@ namespace Fdp.Toolkit.Combat.Systems
 
         [Fdp.Core.WorldDerived("thread-static scratch list")]
         [ThreadStatic] private static List<RoundImpact>? t_impacts;
+
+        [Fdp.Core.WorldDerived("thread-static scratch list")]
+        [ThreadStatic] private static List<BodyHit>? t_hulls;   // ⭐ CE-3750
 
         /// <summary>
         /// ⭐ <c>CE-1128</c> (docs/DESIGN_Visual_Effects.md §10 IM-2, IM-5) — this segment's marks as events: each crossing passed (entry,
