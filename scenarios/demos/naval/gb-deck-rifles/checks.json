@@ -1,0 +1,134 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - fighting aboard (docs/designs/naval/DESIGN_Fighting_Aboard.md §8/§10, CE-13146). R-3130: (R) realism rows strict, (F) feature rows, (O) outcome bands.",
+ "runFor": 75,
+ "golden": false,
+ "anchors": {
+  "under fire": {
+   "on": "shot",
+   "by": "*Red Boat"
+  }
+ },
+ "do": [
+  {
+   "name": "Blue Swift east at 8 m/s",
+   "at": 1,
+   "order": {
+    "who": "Blue Swift",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "target": [
+      1300,
+      300,
+      0
+     ],
+     "speed": 8,
+     "arrivalRadius": 15
+    }
+   }
+  },
+  {
+   "name": "Red Boat east at 8 m/s",
+   "at": 1,
+   "order": {
+    "who": "Red Boat",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "target": [
+      1300,
+      560,
+      0
+     ],
+     "speed": 8,
+     "arrivalRadius": 15
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) rider 1 fires at the enemy boat from the moving deck",
+   "on": "shot",
+   "by": "Rider 1",
+   "before": 60,
+   "while": {
+    "on": "field",
+    "who": "Blue Swift",
+    "path": "SimVelocity.Linear.0",
+    "op": ">",
+    "value": 5
+   }
+  },
+  {
+   "name": "(F2) rider 2 fires at the enemy boat from the moving deck",
+   "on": "shot",
+   "by": "Rider 2",
+   "before": 60,
+   "while": {
+    "on": "field",
+    "who": "Blue Swift",
+    "path": "SimVelocity.Linear.0",
+    "op": ">",
+    "value": 5
+   }
+  },
+  {
+   "name": "(F3) rider 3 fires at the enemy boat from the moving deck",
+   "on": "shot",
+   "by": "Rider 3",
+   "before": 60,
+   "while": {
+    "on": "field",
+    "who": "Blue Swift",
+    "path": "SimVelocity.Linear.0",
+    "op": ">",
+    "value": 5
+   }
+  },
+  {
+   "name": "(F4) rider 4 fires at the enemy boat from the moving deck",
+   "on": "shot",
+   "by": "Rider 4",
+   "before": 60,
+   "while": {
+    "on": "field",
+    "who": "Blue Swift",
+    "path": "SimVelocity.Linear.0",
+    "op": ">",
+    "value": 5
+   }
+  },
+  {
+   "name": "(R1) no rider's round strikes his own boat or a man of it",
+   "never": {
+    "on": "shot",
+    "by": "*Rider",
+    "hit": "Blue Swift"
+   }
+  },
+  {
+   "name": "(R2) under fire nobody stands upright on the open deck for 10 s",
+   "never": {
+    "on": "field",
+    "who": "*Rider",
+    "path": "StanceStatus.CurrentStance",
+    "op": "==",
+    "value": "Standing",
+    "for": 10,
+    "fighting": true
+   },
+   "after": "under fire"
+  },
+  {
+   "name": "(R) nobody of *Rider is ever in the water",
+   "never": {
+    "on": "field",
+    "who": "*Rider",
+    "path": "StanceStatus.Swimming",
+    "op": "==",
+    "value": 1
+   }
+  }
+ ]
+}

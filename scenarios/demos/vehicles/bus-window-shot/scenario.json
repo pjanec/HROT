@@ -1,0 +1,79 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "indirect-fire-range",
+    "description": "What: A rifleman 40 m from a parked, empty bus fires ten rounds at one of its side windows. Judge: (F1) the pane is whole at first; (F2) he fires; (F3) that pane breaks. (R1) the bus' other windows, never fired at, stay whole. Fail: a bus window that never cracks, or every window breaking at once. CE-3754."
+  },
+  "entities": {
+    "fb375401-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          600,
+          110,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1052
+      },
+      "EntityInfo": {
+        "Name": "Blue Bus",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 10000,
+        "Max": 10000
+      },
+      "PassengerBuffer": {
+        "Count": 0,
+        "Passengers": [],
+        "Seats": []
+      }
+    },
+    "fb375401-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          600,
+          150,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.7071068,
+          0.7071068
+        ]
+      },
+      "Health": {
+        "Current": 100000,
+        "Max": 100000
+      },
+      "TkbIdentity": {
+        "TkbType": 2003
+      },
+      "EntityInfo": {
+        "Name": "Red Rifleman",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    }
+  }
+}
