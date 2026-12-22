@@ -26,7 +26,7 @@ need decision, record that, skip that item and go to the next one. Enable the us
 | 7 | CE-13026 thermal — the face and the cloak | ⏸ DECISION recorded ([DECISIONS_Backend](DECISIONS_Backend.md): a cloaked TYPE now vs the kit component) — skipped |
 | 8 | CE-13044 the hand jammer | ✅ (this commit) — Trench_Fighting §6a; NOTE to behaviors (UseJammer, the strike on a located jammer); ⚠ U-1 live: a jammer downs its own side's radio drones unless `Deconflicted` |
 | 9 | CE-13067 the two robot types | ✅ (this commit) — Combat_Ugv §10a; NOTE to ui / unreal-ig |
-| 10 | CE-13068 remote control for a ground robot (now widens `RadioLink` / the muscle battery) | ⏳ slice 1 ✅ (this commit — battery, radio, jammer reach a robot; Combat_Ugv §10b) · ⏭ slice 2 UG-11 the link as an emitter |
+| 10 | CE-13068 remote control for a ground robot (now widens `RadioLink` / the muscle battery) | ⏳ slice 1 ✅ (this commit — battery, radio, jammer reach a robot; Combat_Ugv §10b) · ✅ slice 2 UG-11 the link (this commit; its scenario waits on behaviors' CE-13069) · was: ⏭ slice 2 UG-11 the link as an emitter |
 | 11 | behaviors' NOTE Grazing_Rocket_Under_The_Ground — the ground stop tests the segment | ✅ already CE-3744 (`6162f4ab11`) |
 | 12 | found: `EntityClassTableTests.CE2138` red since CE-13094 — the four boats (DIS categories 7, 11, 84) resolve to no class path | ✅ CE-3780 (this commit) · ui's pictures / families: CE-3781 (→ ui) |
 | 13 | found: CE-3770 — every node refused to boot (`RadioLinkSystem` had no `[TickMode]`, CE-13077) | ✅ (this commit) — NOTE to behaviors (merged the broken commit) |
