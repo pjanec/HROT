@@ -685,7 +685,7 @@ The three diagrams above are what was built. What the build added or changed:
 
 Scenarios: S6 `af-sortie` 5/5 (bomb 84 s, touchdown 272 s, parked 373 s) · S9 `af-divert` 3/3 (runway 2 at 417 s). S8 `af-hq-sortie` is not passing yet. Rails: `ReturnToBaseTests`, `RunwayClaimsTests`, `CE13143_…`.
 
-## 20. HELICOPTERS AT A FIELD *(`aero` lane, CE-13150, AF-12, `2026-12-22`; build-state: BUILDING)*
+## 20. HELICOPTERS AT A FIELD *(`aero` lane, CE-13150, AF-12, `2026-12-22`; build-state: BUILT)*
 
 📐 **INVENTORY** (grep; the graph was not indexed this session, so "none" is grep-only): `RotorcraftModel` — a move to a point ON THE GROUND already comes down and lands (CE-3778) · `FindParkingSpots` — clear spots of a named runway · `CoverClaim` with `ClaimUse.Parked` — declared by CE-13140, written by nobody · `ReturnToBase` (§19). ⇒ no motion code and no new behaviour: going home serves a helicopter too.
 
