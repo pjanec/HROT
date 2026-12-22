@@ -345,6 +345,10 @@ namespace Fdp.Toolkit.Navigation.Systems
                 byte[]? traversals = null;
                 float distance;
                 var mesh = FrameNavmeshes?.For(f.Pieces);
+                // ⭐⭐ CE-3785 — a goal a man cannot STAND on aboard (past the deck's edge: over the LCM's open bow, inside the box's margin) is UNREACHABLE here, as on the
+                //   world's mesh (RoutePlanner: "an unreachable order is an answer their behaviours read"). 📐 Before, Detour snapped it onto the deck's edge, the walker's
+                //   last leg went on to the asked point and a trooper under fire stepped over the bow into the sea (nv-well-firefight R2, 90 s, with the LCM's paths aboard).
+                if (mesh != null && !OnFrameMesh(mesh, le, mask)) { result = Unreachable(in req, handle, NavigationBackend.Navmesh, 0u); return true; }
                 var query = new RouteQuery(ls, le, RoadUse.Never, NavigationBackend.Navmesh, mask);
                 if (mesh != null && _planner.Plan(in query, in _emptyRoads, mesh, f.Doors, out distance) != null)
                 {
@@ -372,6 +376,13 @@ namespace Fdp.Toolkit.Navigation.Systems
             return false;
         }
         private static readonly RoadNetworkBlob _emptyRoads = default;
+
+        /// <summary>⭐ CE-3785 — how far (m, horizontally) a goal aboard may lie from the deck's mesh and still be stood on: a man's radius.</summary>
+        public const float FrameGoalToleranceM = 0.35f;
+
+        /// <summary>⭐ CE-3785 — is <paramref name="local"/> (frame coordinates) a point a man stands on: its projection onto the frame's mesh within <see cref="FrameGoalToleranceM"/>.</summary>
+        private static bool OnFrameMesh(INavmeshProvider mesh, Vector3 local, uint mask)
+            => mesh.ProjectToNavmesh(local, out var on, mask) && Vector2.Distance(new Vector2(on.X, on.Y), new Vector2(local.X, local.Y)) <= FrameGoalToleranceM;
 
         private static bool InBox(Vector3 p, Fdp.Toolkit.Terrain.FramePieces pieces)
             => p.X >= pieces.Min.X - FrameBoxMarginM && p.X <= pieces.Max.X + FrameBoxMarginM && p.Y >= pieces.Min.Y - FrameBoxMarginM && p.Y <= pieces.Max.Y + FrameBoxMarginM

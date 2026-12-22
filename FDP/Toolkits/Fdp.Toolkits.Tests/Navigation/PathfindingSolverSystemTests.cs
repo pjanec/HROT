@@ -126,8 +126,8 @@ namespace Fdp.Toolkit.Navigation.Tests
         }
 
         /// <summary>
-        /// ⭐ <c>CE-3620</c> — frame paths are an OPT-IN of the template (`pathsAboard`): a man's request inside the LCM's well (open at the bow; not opted in) is NOT
-        /// planned on its mesh — no frame path, no bake. 📐 Without it an under-fire trooper's cover move walked over the bow into the sea (nv-well-firefight R2).
+        /// ⭐ <c>CE-3620</c> — frame paths are an OPT-IN of the template (`pathsAboard`): a man's request inside a template that does not opt in (`shed` carried as a frame)
+        /// is NOT planned on its mesh — no frame path, no bake. ⭐ CE-3785: the rail uses `shed` (the LCM's well is to opt in once its jeep scenario is understood).
         /// 🔴 Red-proof: the opt-in check dropped ⇒ a frame path.
         /// </summary>
         [Fact]
@@ -141,16 +141,39 @@ namespace Fdp.Toolkit.Navigation.Tests
             _world.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainObjectKey>();
             _world.SetSingletonManaged(t);
             var f = _world.CreateEntity();
-            _world.AddComponent(f, new Fdp.Toolkit.Terrain.FramedBuilding { Template = new FixedString32("lcm-well") });
+            _world.AddComponent(f, new Fdp.Toolkit.Terrain.FramedBuilding { Template = new FixedString32("shed") });
             _world.AddComponent(f, new SimTransform { Position = at, Rotation = Quaternion.Identity });
             var pool = new TrajectoryPoolManager();
             var meshes = new Fdp.Toolkit.Navigation.Recast.RecastFrameNavmeshes();
             var solver = new PathfindingSolverSystem(default, pool) { FrameNavmeshes = meshes };
-            long id = PathfindingBatchHelper.RequestPath(_world, entityIndex: 1, from: at + new Vector3(-3f, 0f, 0.6f), to: at + new Vector3(5f, 1f, 0.6f),
+            long id = PathfindingBatchHelper.RequestPath(_world, entityIndex: 1, from: at + new Vector3(1f, 1f, 0.3f), to: at + new Vector3(2.5f, 2f, 0.3f),
                 navLayerMask: (int)((uint)NavLayerMask.Infantry | NavLayerSelection.LadderModifier));
             var r = RunSolverPipeline(solver, id);
-            Assert.False(r.IsReachable && pool.IsFrameTrajectory(r.RouteHandle, out _), "the LCM's well must get no frame path");
+            Assert.False(r.IsReachable && pool.IsFrameTrajectory(r.RouteHandle, out _), "a template that does not opt in gets no frame path");
             Assert.Equal(0, meshes.Bakes);
+            pool.Dispose();
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3785</c> (Buried_And_Moving §7.4b) — a goal a man cannot STAND on aboard is UNREACHABLE on a frame, as on the world's mesh: in `house-2f` carried as a frame (it opts
+        /// in), a goal on its ground floor ⇒ a frame path; a goal 0.4 m OUTSIDE its wall (inside the frame box's margin) ⇒ unreachable. 📐 Before, Detour snapped such a goal onto the
+        /// nearest deck edge and the walker's last leg went on to it — with the LCM opted in, a trooper under fire stepped over its open bow into the sea (nv-well-firefight R2, 90 s).
+        /// ⏳ the LCM itself opts in once its jeep scenario is understood. 🔴 Red-proof: the stand-on check dropped ⇒ the outside goal is "reachable".
+        /// </summary>
+        [Fact]
+        public void CE3785_AGoalNobodyCanStandOnAboard_IsUnreachable()
+        {
+            var t = FrameTerrain();
+            var at = new Vector3(-100f, 40f, 0f);
+            var frame = FrameOn(t, at, 0f);
+            var pool = new TrajectoryPoolManager();
+            var meshes = new Fdp.Toolkit.Navigation.Recast.RecastFrameNavmeshes();
+            var solver = new PathfindingSolverSystem(default, pool) { FrameNavmeshes = meshes };
+            int mask = (int)((uint)NavLayerMask.Infantry | NavLayerSelection.LadderModifier);
+            var inside = RunSolverPipeline(solver, PathfindingBatchHelper.RequestPath(_world, entityIndex: 1, from: at + new Vector3(2f, 2f, 0.3f), to: at + new Vector3(4f, 3f, 0.3f), navLayerMask: mask));
+            Assert.True(inside.IsReachable && pool.IsFrameTrajectory(inside.RouteHandle, out var on) && on == frame, "a goal on its floor: a frame path");
+            var outside = RunSolverPipeline(solver, PathfindingBatchHelper.RequestPath(_world, entityIndex: 2, from: at + new Vector3(2f, 2f, 0.3f), to: at + new Vector3(2f, -0.4f, 0.3f), navLayerMask: mask));
+            Assert.False(outside.IsReachable, "0.4 m outside its wall nobody stands aboard: unreachable");
             pool.Dispose();
         }
 
