@@ -6,6 +6,22 @@ related-designs:
 # DECISIONS — backend (newest at the top)
 
 
+## CE-3751 / CE-3756 — the LANDING CRAFT's (and a bus's) PART KIT: who authors it? · `2026-12-22` · ⏳ **OPEN — skipped (PROTOCOL §3)**
+
+**The question:** CE-3751 (Vehicles_With_Decks §3d — damage inside reaches the vehicle's PARTS: engine, fuel, the magazine) needs a part KIT for the LCM. 📐 Measured:
+a vehicle's kit is resolved by NAME only from `VehicleBody.Kits`, a table GENERATED from ui's `ShapeKits` (`VehicleBody.Tables.g.cs`: *"do not edit by hand"*,
+`VehicleBodyParityTests` `HROT_GEN_VEHICLE_BODY=1`) — the same shapes that DRAW the vehicle in 3-D; a TKB type cannot declare its own parts (`BodyZonesDto` holds zones
+over a named kit). ⚠ Boats have no ui 3-D family yet (CE-3781, sent to ui) — so the kit and the family are ONE piece of ui's work.
+
+| option | cost | gives |
+|---|---|---|
+| **A — ui authors the boat (and bus) ShapeKits under CE-3781, backend regenerates and builds CE-3751** | waits on ui | one source for the drawn hull and the struck parts (the parity rail holds) |
+| **B — backend authors the LCM ShapeKit in ui's file (cross-lane edit)** | a day, now | ⛔ backend decides how the boat LOOKS in 3-D — two lanes on one surface |
+| **C — a backend-only kit table for boats** | small | ⛔ a SECOND kit source beside the generated one (ruling 9) |
+
+**Lean: A** — the kit IS the drawn shape; ui owns it and needs it anyway for CE-3781. ⇒ CE-3751 (and its CE-3752, and CE-3756's kit half) skipped until DECIDED or
+ui's kit lands; a NOTE went to ui ([NOTE_Backend_To_Ui_Boat_Kits](NOTE_Backend_To_Ui_Boat_Kits.md)). Backend continues with CE-3753 (a jeep aboard drives off).
+
 ## CE-13026 — the THERMAL CLOAK: a kit a man puts on and off, or a cloaked soldier TYPE? · `2026-12-22` · ⏳ **OPEN — skipped (PROTOCOL §3)**
 
 **The question:** DW-7 (Drone_War §9.2) says *"a `ThermalCloak` kit component (unmanaged, replicated) sets body and face to the air + a leak"*. 📐 Measured: no kit
