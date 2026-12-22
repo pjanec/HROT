@@ -88,6 +88,21 @@ the dive's last second and the jammer never saves him.
 Reply A / B / C. Built and committed either way: the rule as designed (TF-6) + the burst fix (switching on counts as an air contact, so the drone
 leaving his memory does not end the burst at 1.25 s).
 
+### ⏸ CE-13015 row (3) — should a man crossing the open under fire move in BOUNDS (up ≤ 4 s, down, up again)?
+
+📐 Probe (03:40, HEAD `d52276a0af`): the B Rifleman lies prone in the open until 10 s, is then given a bay 30 m away, and walks there crouched at
+~3 m/s for 10 s straight in the enemy's sight (the climb in at 20 s takes 1 s — not the exposure). The under-fire reflex (`UnderFireMoveSystem`,
+AQ96 / R-2061 / CE-2538) makes a threatened move a crouched RUSH and drops him only REACTIVELY — on a fresh near miss or hit. With no round close,
+he stays up the whole way. Row (3) ("no defender upright in an enemy's sight for 5 s") is red for exactly this; so is `-assault-under-drone` (B TL, 7 s).
+
+| option | what it changes | lean |
+|---|---|---|
+| **A** — **proactive bounds**: a threatened move in the open, in an enemy's sight, goes down after ≤ 4 s up (seeded 3–5 s), stays down 2–3 s, rises and rushes on — until he reaches cover or his destination | every threatened move in every scenario (a new phase beside the reactive drop; "I'm up, he sees me, I'm down" — the doctrine CE-2494 already cites). ⚠ slower arrivals ⇒ outcome / timing rows may move (R-3130: they never block) | ⭐ **lean A** — the realism row asks for it, and it is standard fire-and-movement |
+| B — crawl the last stretch when he is in an enemy's sight | very slow (a crawl ~0.5 m/s: 60 s for 30 m) | — |
+| C — keep as is; reword row (3) for moving men | ⛔ an upright man walking 10 s in the enemy's sight is unrealistic | — |
+
+⚠ Large blast radius (every threatened move) ⇒ not built without your nod. Reply A / B / C.
+
 ### 🔎 `front-trench-occupy` — measured `2026-12-21` 22:50 (probe, behaviors HEAD `16cde5b0e2`)
 
 Rows (1)/(1b) were already red on `2026-12-20`; row (3) is now broken by `A Grenadier` at 7.75 s (was `B Team Leader`).
