@@ -1301,7 +1301,7 @@ sequenceDiagram
 ```mermaid
 classDiagram
   class DroneStockDto { <<NEW TKB Gen.DroneStock>> Entries: type, count }
-  class DroneStock { <<NEW 199, unmanaged, recorded, Brain, dtDroneStock 274>> 4 slots type+count · Launched · Recovered }
+  class DroneStock { <<NEW 199, unmanaged, recorded, Brain, dtDroneStock 274>> 8 slots type+count (CE-13109: 4 to 7 appended) · Launched · Recovered }
   class PendingStrikeGroups { <<NEW 241, managed record, brain-local>> group name · drone names+types · play · asked at }
   class DroneStrikeGroups { <<NEW static, Hrot.AI.Behaviors>> Request(hq, types+counts, play, params) }
   class DroneStrikeGroupSystem { <<NEW, CgfLogicPack sim>> assign · take back · dissolve }

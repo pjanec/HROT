@@ -129,6 +129,7 @@ namespace Hrot.Map.Common.Replication.Egress
         {
             EntityId = netId, Type0 = c.Type0, Type1 = c.Type1, Type2 = c.Type2, Type3 = c.Type3,
             Count0 = c.Count0, Count1 = c.Count1, Count2 = c.Count2, Count3 = c.Count3, Launched = c.Launched, Recovered = c.Recovered,
+            Type4 = c.Type4, Type5 = c.Type5, Type6 = c.Type6, Type7 = c.Type7, Count4 = c.Count4, Count5 = c.Count5, Count6 = c.Count6, Count7 = c.Count7,   // ⭐ CE-13109
         };
     }
 
@@ -288,6 +289,7 @@ namespace Hrot.Map.Common.Replication.Ingress
         {
             Type0 = s.Type0, Type1 = s.Type1, Type2 = s.Type2, Type3 = s.Type3,
             Count0 = s.Count0, Count1 = s.Count1, Count2 = s.Count2, Count3 = s.Count3, Launched = s.Launched, Recovered = s.Recovered,
+            Type4 = s.Type4, Type5 = s.Type5, Type6 = s.Type6, Type7 = s.Type7, Count4 = s.Count4, Count5 = s.Count5, Count6 = s.Count6, Count7 = s.Count7,   // ⭐ CE-13109
         };
     }
 
