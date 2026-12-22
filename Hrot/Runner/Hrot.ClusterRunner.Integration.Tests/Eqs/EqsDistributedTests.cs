@@ -627,6 +627,54 @@ public sealed class EqsDistributedTests
         Assert.Equal(1f, o.Depth, 2);
     }
 
+    /// <summary>
+    /// ⭐ <c>CE-13134</c> (AF-17; 📄 docs/designs/air-attack/DESIGN_Airfields_And_Runways.md §16b) — the runways reach the brain ACROSS HOSTS: only the SimHost holds the terrain, a Brain sensor's <c>FindRunways</c> comes back
+    /// with each runway still a readable pair (flags and scores survive the wire), and its <c>FindParkingSpots</c> for ONE named threshold returns only that runway's spots.
+    /// 🔴 Red-proof: leave ContextPoint1 out of the wire ⇒ the second answer never comes.
+    /// </summary>
+    [Fact(Timeout = 90_000)]
+    public void CE13134_TheRunwaysAndTheSpots_ReachTheBrainAcrossHosts()
+    {
+        int domainId = Interlocked.Increment(ref _domainCounter);
+        using var harness = new HrotRunnerHarness("simhost,cgf", domainId);
+        var sim = harness.SimHost.World!;
+        var cgf = harness.Cgf!.World!;
+        var one = new Fdp.Toolkit.Terrain.TerrainRunway("one", new Vector3(0, 0, 0), new Vector3(2000, 0, 0), 45f);
+        var two = new Fdp.Toolkit.Terrain.TerrainRunway("two", new Vector3(0, 3000, 0), new Vector3(1600, 3000, 0), 45f);
+        sim.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainWorld>();
+        sim.SetSingletonManaged(new Fdp.Toolkit.Terrain.TerrainWorld { BoundsMin = new(-500, -500), BoundsMax = new(3000, 3500), Runways = new[] { one, two } });
+
+        int net = SpawnOnMuscle(harness, TkbEntityTypes.Tank_M1Abrams);
+        Assert.True(harness.PumpUntil(() => harness.SimHost.TestHook_EntityMap.TryGetEntity(net, out _)
+             && harness.Cgf!.GhostEntityMap!.TryGetEntity(net, out _), timeoutFrames: 3000), "The asker must exist on the Muscle and the Brain.");
+        Place(sim, SimEntity(harness, net), 1900f, 2500f, ForceId.Friend);
+        harness.Cgf!.GhostEntityMap!.TryGetEntity(net, out Entity asker);
+
+        EqsResult[] Ask(EqsSensor sensor, int instance)
+        {
+            Entity e = cgf.CreateEntity();
+            cgf.AddComponent(e, new PartMetadata { ParentEntity = asker, InstanceId = instance });
+            cgf.AddComponent(e, sensor);
+            cgf.AddComponent(e, new EqsCognitiveBuffer());
+            Assert.True(harness.PumpUntil(() => cgf.GetComponentRO<EqsCognitiveBuffer>(e).IsReady && cgf.GetComponentRO<EqsCognitiveBuffer>(e).Count > 0, timeoutFrames: 3000),
+                "The SimHost must answer the Brain's question. " + DiagnoseCover(harness, e));
+            var b = cgf.GetComponentRO<EqsCognitiveBuffer>(e);
+            return b.GetSpanRO().Slice(0, b.Count).ToArray();
+        }
+
+        var ways = Ask(new EqsSensor { BlueprintId = FindRunways.BlueprintId, Epoch = 1, SearchRadius = 20000f }, 4);
+        Assert.Equal(4, ways.Length);
+        Assert.True(EqsRunway.TryReadPair(ways, 0, out var a, out var b1));
+        Assert.True(Vector3.Distance(a, two.A) < 0.5f && Vector3.Distance(b1, two.B) < 0.5f, $"the nearest runway first: {a} {b1}");
+        Assert.True(EqsRunway.TryReadPair(ways, 2, out a, out b1));
+        Assert.True(Vector3.Distance(a, one.A) < 0.5f && Vector3.Distance(b1, one.B) < 0.5f, $"then the other: {a} {b1}");
+
+        var spots = Ask(new EqsSensor { BlueprintId = FindParkingSpots.BlueprintId, Epoch = 1, SearchRadius = 500f, ContextPoint1 = one.B, ContextPointMask = EqsSensor.Point1Bit }, 5);
+        Assert.Equal(12, spots.Length);
+        Assert.All(spots, s => Assert.True(s.PositionY < 500f, $"a spot of the OTHER runway: {s.PositionX}, {s.PositionY}"));
+        Assert.Equal(6, spots.Count(s => EqsRunway.Has(s, EqsRunway.SpotOfFirst)));
+    }
+
     // CE-3138 — what the Brain's rating read: the watcher's danger on the Brain, and whether the terrain blocks its sight.
     private static string DiagnoseRating(EntityRepository cgf, Entity unit, Entity watcher,
         Fdp.Toolkit.Squad.DangerArea.DangerAreaDescriptor area)
