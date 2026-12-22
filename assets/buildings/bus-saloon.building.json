@@ -1,106 +1,115 @@
 {
- "$comment": "CE-3756 (docs/designs/naval/DESIGN_Vehicles_With_Decks.md \u00a73b) - the CITY BUS's (type 1052) passenger saloon, carried by the bus (Gen.DeckLayout -> FramedBuilding): a low floor 0.35 m above the road (frameZ), 12.0 x 2.44 m inside, 2.3 m to the roof. Its sides, front and rear are the HULL (hull-* materials: they resist by the bus's TKB armour, a round through them is a hit on the bus - CE-3750), every piece MERGED (the bus's own model draws it - CE-3787). Glazed windows along both sides and the windscreen (their pane state is CE-3754's). Two doors on the RIGHT (kerb) side, the front one by the driver and one in the middle - closed at spawn (CE-3757 makes them the vehicle's openings). Local metres in the BUS's frame: x forward, y left, origin on the ground under its centre. Seats at their places are the carrier's (NedTkbCatalog / UrbanCombatTkbCatalog), standing riders stand on this floor (Aboard, CE-3748). Design values.",
+ "$comment": "CE-3756 (docs/designs/naval/DESIGN_Vehicles_With_Decks.md \u00a73b, \u00a75j) - the CITY BUS's (type 1052) passenger saloon, carried by the bus (Gen.DeckLayout -> FramedBuilding), fitted to the image generator's City Sample bus (docs/blueprints/batches/NOTE_UnrealIg_To_Ship_Bus_And_Truck_Models.md \u00a71): x -5.55..5.55, inside y +-1.25, a low floor 0.37 m above the road (frameZ), roof 3.05 m. Its sides, front and rear are the HULL (hull-* materials: they resist by the bus's TKB armour, a round through them is a hit on the bus - CE-3750), every piece MERGED (the bus's own model draws it - CE-3787). Glazed bays as the model's (their pane state is CE-3754's), the left side closed opposite the middle door, the driver's window there; two doors on the RIGHT (kerb) side - x 3.98..5.01 and -2.72..-1.22 - the vehicle's openings 0 and 1 (CE-3757). The two front wheel arches stand in the saloon (x 2.54..2.96, |y| 0.47..1.25, top 1.17) as solid blocks. Local metres in the BUS's frame: x forward, y left, origin on the ground under its centre. Seats are the carrier's (UrbanCombatTkbCatalog). The model's raised rear step is not modelled.",
  "name": "bus-saloon",
  "pathsAboard": true,
  "material": "steel-plate",
- "frameZ": 0.35,
+ "frameZ": 0.37,
  "footprint": [
   [
-   -6.0,
-   -1.22
+   -5.55,
+   -1.25
   ],
   [
-   6.0,
-   -1.22
+   5.55,
+   -1.25
   ],
   [
-   6.0,
-   1.22
+   5.55,
+   1.25
   ],
   [
-   -6.0,
-   1.22
+   -5.55,
+   1.25
   ]
  ],
  "storeys": [
   {
-   "height": 2.3,
+   "height": 2.68,
    "floorMerged": true,
    "walls": [
     {
      "from": [
-      6.0,
-      -1.22
+      5.55,
+      -1.25
      ],
      "to": [
-      -6.0,
-      -1.22
+      -5.55,
+      -1.25
      ],
      "thickness": 0.05,
      "material": "hull-side",
      "merged": true,
      "openings": [
       {
+       "kind": "window",
+       "at": 0.24,
+       "width": 0.25,
+       "sillZ": 0.76,
+       "headZ": 1.92
+      },
+      {
        "kind": "door",
-       "at": 0.6,
-       "width": 1.1,
+       "at": 0.54,
+       "width": 1.03,
+       "headZ": 1.93,
        "doorId": "front",
        "opening": 0,
        "initial": "closed"
       },
       {
+       "kind": "window",
+       "at": 1.79,
+       "width": 1.29,
+       "sillZ": 0.83,
+       "headZ": 1.85
+      },
+      {
+       "kind": "window",
+       "at": 3.46,
+       "width": 1.31,
+       "sillZ": 0.83,
+       "headZ": 1.85
+      },
+      {
+       "kind": "window",
+       "at": 5.16,
+       "width": 1.29,
+       "sillZ": 0.83,
+       "headZ": 1.85
+      },
+      {
        "kind": "door",
-       "at": 5.4,
-       "width": 1.2,
+       "at": 6.77,
+       "width": 1.5,
+       "headZ": 1.92,
        "doorId": "middle",
        "opening": 1,
        "initial": "closed"
       },
       {
        "kind": "window",
-       "at": 2.0,
-       "width": 1.3,
-       "sillZ": 0.75,
-       "headZ": 1.95
+       "at": 8.54,
+       "width": 1.32,
+       "sillZ": 1.03,
+       "headZ": 1.85
       },
       {
        "kind": "window",
-       "at": 3.6,
-       "width": 1.3,
-       "sillZ": 0.75,
-       "headZ": 1.95
-      },
-      {
-       "kind": "window",
-       "at": 6.8,
-       "width": 1.3,
-       "sillZ": 0.75,
-       "headZ": 1.95
-      },
-      {
-       "kind": "window",
-       "at": 8.4,
-       "width": 1.3,
-       "sillZ": 0.75,
-       "headZ": 1.95
-      },
-      {
-       "kind": "window",
-       "at": 10.0,
-       "width": 1.3,
-       "sillZ": 0.75,
-       "headZ": 1.95
+       "at": 10.24,
+       "width": 0.46,
+       "sillZ": 1.03,
+       "headZ": 1.85
       }
      ]
     },
     {
      "from": [
-      6.0,
-      1.22
+      5.55,
+      1.25
      ],
      "to": [
-      6.0,
-      -1.22
+      5.55,
+      -1.25
      ],
      "thickness": 0.05,
      "material": "hull-front",
@@ -108,21 +117,21 @@
      "openings": [
       {
        "kind": "window",
-       "at": 0.15,
-       "width": 2.14,
+       "at": 0.03,
+       "width": 2.44,
        "sillZ": 0.8,
-       "headZ": 2.1
+       "headZ": 1.86
       }
      ]
     },
     {
      "from": [
-      -6.0,
-      1.22
+      -5.55,
+      1.25
      ],
      "to": [
-      6.0,
-      1.22
+      5.55,
+      1.25
      ],
      "thickness": 0.05,
      "material": "hull-side",
@@ -131,66 +140,94 @@
       {
        "kind": "window",
        "at": 0.4,
-       "width": 1.3,
-       "sillZ": 0.75,
-       "headZ": 1.95
+       "width": 0.46,
+       "sillZ": 1.03,
+       "headZ": 1.85
       },
       {
        "kind": "window",
-       "at": 2.0,
-       "width": 1.3,
-       "sillZ": 0.75,
-       "headZ": 1.95
+       "at": 1.24,
+       "width": 1.32,
+       "sillZ": 1.03,
+       "headZ": 1.85
       },
       {
        "kind": "window",
-       "at": 3.6,
-       "width": 1.3,
-       "sillZ": 0.75,
-       "headZ": 1.95
+       "at": 4.65,
+       "width": 1.29,
+       "sillZ": 0.83,
+       "headZ": 1.85
       },
       {
        "kind": "window",
-       "at": 5.2,
-       "width": 1.3,
-       "sillZ": 0.75,
-       "headZ": 1.95
+       "at": 6.33,
+       "width": 1.31,
+       "sillZ": 0.83,
+       "headZ": 1.85
       },
       {
        "kind": "window",
-       "at": 6.8,
-       "width": 1.3,
-       "sillZ": 0.75,
-       "headZ": 1.95
+       "at": 8.02,
+       "width": 1.29,
+       "sillZ": 0.83,
+       "headZ": 1.85
       },
       {
        "kind": "window",
-       "at": 8.4,
-       "width": 1.3,
-       "sillZ": 0.75,
-       "headZ": 1.95
+       "at": 9.63,
+       "width": 0.79,
+       "sillZ": 0.83,
+       "headZ": 1.85
       },
       {
        "kind": "window",
-       "at": 10.0,
-       "width": 1.3,
-       "sillZ": 0.75,
-       "headZ": 1.95
+       "at": 10.61,
+       "width": 0.25,
+       "sillZ": 0.76,
+       "headZ": 1.92
       }
      ]
     },
     {
      "from": [
-      -6.0,
-      -1.22
+      -5.55,
+      -1.25
      ],
      "to": [
-      -6.0,
-      1.22
+      -5.55,
+      1.25
      ],
      "thickness": 0.05,
      "material": "hull-rear",
      "merged": true
+    },
+    {
+     "from": [
+      2.75,
+      0.47
+     ],
+     "to": [
+      2.75,
+      1.25
+     ],
+     "thickness": 0.42,
+     "material": "car-body",
+     "merged": true,
+     "height": 0.8
+    },
+    {
+     "from": [
+      2.75,
+      -1.25
+     ],
+     "to": [
+      2.75,
+      -0.47
+     ],
+     "thickness": 0.42,
+     "material": "car-body",
+     "merged": true,
+     "height": 0.8
     }
    ]
   }
@@ -198,20 +235,20 @@
  "roof": [
   [
    [
-    -6.0,
-    -1.22
+    -5.55,
+    -1.25
    ],
    [
-    6.0,
-    -1.22
+    5.55,
+    -1.25
    ],
    [
-    6.0,
-    1.22
+    5.55,
+    1.25
    ],
    [
-    -6.0,
-    1.22
+    -5.55,
+    1.25
    ]
   ]
  ],

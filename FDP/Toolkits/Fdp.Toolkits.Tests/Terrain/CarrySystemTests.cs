@@ -481,8 +481,8 @@ namespace Fdp.Toolkit.Terrain.Tests
             {
                 Seats =
                 {
-                    new Fdp.Toolkit.Tkb.Domain.SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Driver, X = 5.2f, Y = 0.7f, Z = 0.85f },
-                    new Fdp.Toolkit.Tkb.Domain.SeatDto { X = -1.7f, Y = -0.8f, Z = 0.85f },
+                    new Fdp.Toolkit.Tkb.Domain.SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Driver, X = 4.42f, Y = 0.32f, Z = 0.87f },
+                    new Fdp.Toolkit.Tkb.Domain.SeatDto { X = -0.25f, Y = -0.78f, Z = 0.87f },
                 },
             });
             var bus = repo.CreateEntity();
@@ -502,18 +502,18 @@ namespace Fdp.Toolkit.Terrain.Tests
             repo.Tick();
             repo.SetComponent(bus, new SimTransform { Position = at, Rotation = yaw });
             carry.Execute(repo, 1f / 60f);
-            var seat = at + Vector3.Transform(new Vector3(-1.7f, -0.8f, 0.85f), yaw);
+            var seat = at + Vector3.Transform(new Vector3(-0.25f, -0.78f, 0.87f), yaw);
             Assert.True(Vector3.Distance(seat, repo.GetComponent<SimTransform>(man).Position.AsVector3) < 1e-3f, "at his seat this frame");
 
             var doors = DoorStates.Of(repo, terrain);
             Vector3 World(float x, float y, float z) => at + Vector3.Transform(new Vector3(x, y, z), yaw);
-            var chest = World(-1.45f, -0.8f, 1.75f);   // beside him, inside a window's span (x −2.1 … −0.8)
-            Assert.False(terrain.SegmentBlocked(World(-1.45f, -5f, 1.75f), chest, doors), "seen through his window");
-            Assert.True(terrain.SegmentBlocked(World(-1.45f, -5f, 0.6f), World(-1.45f, -0.8f, 0.6f), doors), "the hull below the sill");
-            Assert.True(terrain.SegmentBlocked(World(-1.45f, 5f, 0.6f), World(-1.45f, -0.8f, 0.6f), doors), "the far side's wall");
-            var glass = terrain.QueryFire(World(-1.45f, -5f, 1.75f), chest, doors);
+            var chest = World(-0.25f, -0.78f, 1.75f);   // beside him, inside a window's span (x −0.90 … 0.39)
+            Assert.False(terrain.SegmentBlocked(World(-0.25f, -5f, 1.75f), chest, doors), "seen through his window");
+            Assert.True(terrain.SegmentBlocked(World(-0.25f, -5f, 0.6f), World(-0.25f, -0.78f, 0.6f), doors), "the hull below the sill");
+            Assert.True(terrain.SegmentBlocked(World(-0.25f, 5f, 0.6f), World(-0.25f, -0.78f, 0.6f), doors), "the far side's wall");
+            var glass = terrain.QueryFire(World(-0.25f, -5f, 1.75f), chest, doors);
             Assert.All(glass, c => Assert.Equal(TerrainWorld.PaneKind, c.Kind));
-            Assert.Contains(terrain.QueryFire(World(-1.45f, -5f, 0.6f), World(-1.45f, -0.8f, 0.6f), doors), c => c.Kind == "panel" && c.ResistanceMmRha > 0f);
+            Assert.Contains(terrain.QueryFire(World(-0.25f, -5f, 0.6f), World(-0.25f, -0.78f, 0.6f), doors), c => c.Kind == "panel" && c.ResistanceMmRha > 0f);
         }
 
         /// <summary>
