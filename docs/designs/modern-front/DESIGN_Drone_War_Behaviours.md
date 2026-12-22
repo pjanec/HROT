@@ -333,6 +333,7 @@ insurgent's rifle at 150–200 m. Three men fired while `CombatPosture` ran, BEF
 | the reach (R-4420) | a machine gun **100 m** (`MachineGunDroneMetres`, not the mount's ground range); a shotgun its own range; an autocannon its own range; any small arm 20 m |
 | the ONE brain question | `PostureNodes.MayShoot(self, target)` = can hurt it (CE-8317) and not an aircraft he may not fire at — asked by the posture fire step (`PostureNodes.Fire`, every posture's and the move's fire), the firefight lock (`PeekAndFireNodes`) and the fallback (`EqsTacticsNodes.FirstAllowedRemembered`). 📐 the posture fire step was the path left after CE-13075: the squad leader fired at the recon drone ~95 m out at 1.1 s |
 | the drone gunner and the shelter's fire | `EngageAircraft` and `ShelterFromAir`'s drone fire ask the gate by the aircraft itself |
+| ⭐ the reach, `2026-12-22` (CE-13081, R-4427) | the man a drone dives at may fire at it with any small arm from **50 m** (`AirDefenceWeapons.EveryoneFiresMetres`, was 20 m — R-4420 amended): 📐 `front-fpv-vs-rifles-share-1…5` measured 0 / 5 at 20 m (the riflemen never fired). The target pick still lets him fire only at a drone ATTACKING him; the hit chance stays the hit model's (`AirFactor`) |
 | rails | `AirDefenceNodesTests.CE13029_TheMgManFiresOnlyAtADroneAttackingHim_InsideAHundredMetres` (red-proved: each half, and `MayShoot`), `CE13075_…` (the near drone now diving at him); ⛔ SUPERSEDED in `CE2436_AU7_CanEngageADrone…`: "the M249 at 200 m" ⇒ 80 m yes, 200 m no |
 | scenarios | `front-trench-assault-under-drone` row (5) ✅ (nobody fires at the recon drone); `cc-battalion`, `ua-air-defence`, `ua-drone-shelter`, `front-foxhole-vs-fpv`, `front-foxhole-vs-rifle`, `front-open-fire` ✅. ⚠ `front-hold-fire` has no `checks.json` yet |
 
@@ -734,6 +735,21 @@ graph TD
 ```
 
 *Every arrow already ticks on every node (the brain phase, the air motion module, the link update); nothing new is registered except the behaviour.*
+
+### 14.11c AS BUILT `2026-12-22` — a launcher's `Defend` (CE-13089, D-16)
+
+```mermaid
+graph TD
+  ORD["Order.Defend (the ONE neutral DefendOrder: Position, SearchRadius, …)"] --> RRT["ResolutionRoutingTable — PHYSICAL fallback rows"]
+  RRT -->|"DroneLauncherTruck (1.1.*.6.1.18.201)"| DLS["DroneLaunchSwarm (Params = DefendOrder, Fulfils = Defend)"]
+  RRT -->|"DroneCarrierHelicopter (1.2.*.21.2.1.201)"| DLS
+  RRT -.->|"a plain HMMWV / UH-60: no row"| REF["refused - no Defend in its menu"]
+  DLS -->|"follow-up (R-4212)"| REQ["DroneStrikeGroups.Request: the whole FPV stock, one SwarmDefendArea group on Position / SearchRadius"]
+```
+*What the picture shows that the prose hid: the launchers get Defend through their OWN classes (the DIS extra 201), so no other vehicle gains a Defend it
+would refuse; and the launch reads the one neutral Defend order (R-8300), not a second order shape.* ⛔ Rejected: `LandPlatformDefend` / `AirPlatformDefend` on
+every vehicle (menu noise, a refusal per vehicle with no stock). Rails `ResolutionRoutingTableTests.CE13089_*`, `DroneStrikeGroupsTests.CE13089_ALaunchersDefendOrder_*`,
+`BehaviorParamsValidationTests.X2C2_*` (the rows fulfil Defend; the name rule finds nothing).
 
 ### 13.7 Scenarios
 

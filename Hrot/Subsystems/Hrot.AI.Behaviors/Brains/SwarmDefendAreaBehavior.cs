@@ -204,12 +204,14 @@ namespace Hrot.AI.Behaviors.Brains
         }
 
         [BehaviorResolver(BehaviorNames.DroneLaunchSwarm)]
-        public static void Resolve(in SwarmDefendOrder order, ref Blackboard block, EntityRepository world, Entity self)
+        public static void Resolve(in Hrot.AI.Behaviors.Orders.DefendOrder order, ref Blackboard block, EntityRepository world, Entity self)
         {
-            block.Launch = new LaunchState { Location = (Vector3)order.Location, RadiusM = order.RadiusM };
+            // ⭐ CE-13089 (D-16) — the launch IS the launcher's Defend: the ONE neutral Defend order (R-8300), its position and search radius the area
+            block.Launch = new LaunchState { Location = (Vector3)order.Position, RadiusM = order.SearchRadius };
         }
 
-        [Behavior(BehaviorNames.DroneLaunchSwarm, Classes = new[] { "LandPlatform", "AirPlatform", "CulturalFeature" }, Params = typeof(SwarmDefendOrder),
+        [Behavior(BehaviorNames.DroneLaunchSwarm, Classes = new[] { "LandPlatform", "AirPlatform", "CulturalFeature" }, Params = typeof(Hrot.AI.Behaviors.Orders.DefendOrder),
+                  Fulfils = nameof(Hrot.AI.Behaviors.Orders.OrderKind.Defend),   // ⭐ CE-13089 — a launcher's Defend (ResolutionRoutingTable row)
                   Categories = BehaviorCategory.MilitaryApc,
                   Description = "A drone launcher launches its whole FPV stock as an autonomous swarm defending an area.")]
         [BTreeDefinition(BehaviorNames.DroneLaunchSwarm, Curated = true, Group = "Library/Orders", ParamsType = typeof(Blackboard))]

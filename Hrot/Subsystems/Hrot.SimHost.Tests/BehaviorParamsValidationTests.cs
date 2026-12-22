@@ -86,7 +86,7 @@ public sealed class BehaviorParamsValidationTests
                     : f.FieldType == typeof(Fdp.Core.Bearing) ? new Fdp.Core.Bearing(45f)
                     : f.FieldType == typeof(Fdp.Toolkit.Replication.PointLink) ? (Fdp.Toolkit.Replication.PointLink)new System.Numerics.Vector3(11f, 22f, 3f)
                     : f.FieldType.IsEnum ? System.Enum.GetValues(f.FieldType).GetValue(System.Enum.GetValues(f.FieldType).Length - 1)
-                    : f.FieldType == typeof(Fdp.Toolkit.Replication.EntityLink) ? null
+                    : f.FieldType == typeof(Fdp.Toolkit.Replication.EntityLink) || f.FieldType == typeof(Fdp.Toolkit.Replication.EntityLink[]) ? null   // ⭐ CE-4984's NoFire list: no literal either
                     : throw new Xunit.Sdk.XunitException($"{neutral.Name}.{f.Name}: the rail has no non-default value for {f.FieldType.Name}");
                 if (v != null) f.SetValue(dto, v);
             }
@@ -98,7 +98,7 @@ public sealed class BehaviorParamsValidationTests
                 Assert.True(problems.Count == 0, $"{play} (fulfils {order.Name}) refuses the neutral {neutral.Name}: " + string.Join("; ", problems) + "  JSON=" + json);
             }
         }
-        Assert.Equal(4, perKind["Defend"]);          // SquadDefend, PlatoonDefend, CompanyDefend + the stochastic unit's StochasticUnitDefend
+        Assert.Equal(5, perKind["Defend"]);          // SquadDefend, PlatoonDefend, CompanyDefend + the stochastic unit's StochasticUnitDefend + ⭐ CE-13089 a launcher's DroneLaunchSwarm
         Assert.Equal(3, perKind["BreakContact"]);   // BreakContact + the stochastic unit's StochasticUnitBreakContact (ST-2) + ⭐ CE-8307 the relay (UnitRelayBreakContact)
         Assert.True(perKind["Move"] >= 4 && perKind["Attack"] >= 4 && perKind["Hold"] >= 4, "the walk finds the plays (not vacuous)");
     }
@@ -122,12 +122,18 @@ public sealed class BehaviorParamsValidationTests
             var cls = Hrot.Core.Tkb.EntityClassTable.Default.Find(row.Class)!;
             // ⭐ CE-8307 — the row's echelon class: squad 2, platoon 4, company 5 (UnitEchelon)
             byte echelon = row.Class switch { "InfantryPlatoon" => 4, "InfantryCompany" => 5, _ => 2 };
-            var dis = new Fdp.Core.DISEntityType { Kind = 11, Domain = 1, Country = 225, Category = 1, Subcategory = echelon };
+            var dis = row.Class switch
+            {
+                // ⭐ CE-13089 — the drone launchers' own classes (extra 201)
+                "DroneLauncherTruck" => new Fdp.Core.DISEntityType { Kind = 1, Domain = 1, Country = 225, Category = 6, Subcategory = 1, Specific = 18, Extra = 201 },
+                "DroneCarrierHelicopter" => new Fdp.Core.DISEntityType { Kind = 1, Domain = 2, Country = 225, Category = 21, Subcategory = 2, Specific = 1, Extra = 201 },
+                _ => new Fdp.Core.DISEntityType { Kind = 11, Domain = 1, Country = 225, Category = 1, Subcategory = echelon },
+            };
             Assert.True(Hrot.Core.Tkb.EntityClassTable.Default.Chain(dis).Any(c => c.Name == cls.Name), "the rail's DIS is the row's class");
             var named = Hrot.Core.Tkb.OrderResolver.Resolve(Hrot.Core.Tkb.EntityClassTable.Default, dis, row.Order, x => registry.TryGetId(x, out _));
             Assert.Equal(Hrot.Core.Tkb.OrderResolution.NoBehaviour, named.Outcome);
         }
-        Assert.Equal(13, n);   // the squad's Defend, BreakContact · ⭐ CE-8307: the platoon's 7 (Defend, Attack, Hold, Bound, SupportByFire, Move / BreakContact relays), the company's 4
+        Assert.Equal(15, n);   // ⭐ CE-13089: + the two drone launchers' Defend   // the squad's Defend, BreakContact · ⭐ CE-8307: the platoon's 7 (Defend, Attack, Hold, Bound, SupportByFire, Move / BreakContact relays), the company's 4
     }
 
     /// <summary>
