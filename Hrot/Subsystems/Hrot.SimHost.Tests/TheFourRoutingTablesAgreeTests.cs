@@ -106,6 +106,7 @@ public class TheFourRoutingTablesAgreeTests
         ("Temperament.Obedience",      AttributeIds.TemperamentObedience,      "{\"Temperament\":{\"Obedience\":0.6}}"),
         ("Temperament.Nerve",          AttributeIds.TemperamentNerve,          "{\"Temperament\":{\"Nerve\":0.5}}"),
         ("Temperament.Resolve",        AttributeIds.TemperamentResolve,        "{\"Temperament\":{\"Resolve\":0.4}}"),
+        ("World.FibreOpticShare",          AttributeIds.WorldFibreOpticShare,          "{\"World\":{\"FibreOpticShare\":0.4}}"),   // ⭐ CE-13022 (FS-5)
         ("Weather.GroundTemperatureC",     AttributeIds.WeatherGroundTemperatureC,     "{\"Weather\":{\"GroundTemperatureC\":21.5}}"),
         ("Weather.LapseRateKPerKm",        AttributeIds.WeatherLapseRateKPerKm,        "{\"Weather\":{\"LapseRateKPerKm\":6.0}}"),
         ("Weather.SeaLevelPressureHpa",    AttributeIds.WeatherSeaLevelPressureHpa,    "{\"Weather\":{\"SeaLevelPressureHpa\":1008.0}}"),
@@ -171,6 +172,7 @@ public class TheFourRoutingTablesAgreeTests
                            "\"Damage\":{\"Part\":{\"3\":128},\"MobilityKill\":1}," +
                            "\"Proficiency\":0.8,\"Temperament\":{\"RiskAcceptance\":0.7,\"Obedience\":0.6,\"Nerve\":0.5,\"Resolve\":0.4}," +
                            "\"Weather\":{\"GroundTemperatureC\":21.5,\"LapseRateKPerKm\":6.0,\"SeaLevelPressureHpa\":1008.0,\"RelativeHumidity\":0.4,\"VisibilityM\":9000.0,\"FogTopM\":300.0,\"FogVisibilityM\":150.0,\"Precipitation\":2,\"PrecipitationMmPerHour\":4.0,\"FeatherM\":500.0},\"Aggregate\":{\"Resolution\":3,\"Pin\":1,\"Echelon\":1,\"Formation\":2,\"Posture\":1,\"Prepared\":2,\"Width\":200.0,\"Depth\":80.0,\"Heading\":45.0}," +
+                           "\"World\":{\"FibreOpticShare\":0.4}," +   // ⭐ CE-13022 (FS-5)
                            "\"Device\":{\"Link\":{\"0\":1},\"Controls\":{\"0\":1}}}";
 
         var emitter = Emit(AttributeCompilerFactory.BuildEdgeCompiler(), all);
@@ -318,6 +320,28 @@ public class TheFourRoutingTablesAgreeTests
     /// ⛔ not by reflecting over the handler dictionary, which is private and would pin an implementation
     /// detail rather than the behaviour.</para>
     /// </summary>
+    /// <summary>
+    /// ⭐ <c>CE-13022</c> (FS-5) — the Scenario form's <i>Fibre-optic drones</i> row writes a component the World Environment does NOT have until someone sets it: the binary handler ADDS
+    /// <c>FibreOpticShare</c> and writes the share clamped to 0..1 (absent = every drone fibre; the form shows 100 %). 🔴 Red-proof: the handler's <c>Ensure</c> removed ⇒ no component, red.
+    /// </summary>
+    [Theory]
+    [InlineData(0.4, 0.4f)]
+    [InlineData(7.0, 1f)]
+    [InlineData(-2.0, 0f)]
+    public void CE13022_TheFibreShareHandler_AddsTheComponentWhenAbsent_AndClamps(double written, float stored)
+    {
+        var (repo, e) = OwnedEntity();
+        repo.RemoveComponent<Fdp.Toolkit.Motion.FibreOpticShare>(e);   // the world has none yet
+        Assert.False(repo.HasComponent<Fdp.Toolkit.Motion.FibreOpticShare>(e));
+        var interpreter = AttributeCompilerFactory.BuildBinaryInterpreter();
+        var patchCtx = EcsPatchContext.Create(repo, e);
+        var ctx = interpreter.CreateContext(patchCtx);
+        ctx.Repo = repo; ctx.Entity = e;
+        interpreter.Apply(ctx, new[] { new EntityAttributeChange { AttributeId = AttributeIds.WorldFibreOpticShare, Value = AttributeValue.FromDouble(written) } });
+        Assert.True(repo.HasComponent<Fdp.Toolkit.Motion.FibreOpticShare>(e), "the handler adds the component");
+        Assert.Equal(stored, repo.GetComponentRO<Fdp.Toolkit.Motion.FibreOpticShare>(e).Share, 4);
+    }
+
     [Theory]
     [MemberData(nameof(VocabularyCases))]
     public void EveryDeclaredAttributeHasABinaryHandler(string path, ushort id, string json)
@@ -501,6 +525,7 @@ public class TheFourRoutingTablesAgreeTests
         ("Temperament.Obedience", 0, "{\"Temperament\":{\"Obedience\":0.6}}", Want.Number, 0.6, ""),
         ("Temperament.Nerve", 0, "{\"Temperament\":{\"Nerve\":0.5}}", Want.Number, 0.5, ""),
         ("Temperament.Resolve", 0, "{\"Temperament\":{\"Resolve\":0.4}}", Want.Number, 0.4, ""),
+        ("World.FibreOpticShare", 0, "{\"World\":{\"FibreOpticShare\":0.4}}", Want.Number, 0.4, ""),   // ⭐ CE-13022 (FS-5)
         ("Weather.GroundTemperatureC", 0, "{\"Weather\":{\"GroundTemperatureC\":21.5}}", Want.Number, 21.5, ""),
         ("Weather.LapseRateKPerKm", 0, "{\"Weather\":{\"LapseRateKPerKm\":6.0}}", Want.Number, 6.0, ""),
         ("Weather.SeaLevelPressureHpa", 0, "{\"Weather\":{\"SeaLevelPressureHpa\":1008.0}}", Want.Number, 1008.0, ""),
@@ -722,6 +747,7 @@ public class TheFourRoutingTablesAgreeTests
         AddOwned(repo, e, default(Fdp.Toolkit.Combat.Components.WeaponState));
         AddOwned(repo, e, default(Hrot.MuscleCharacter.Animation.Components.StanceIntent));
         AddOwned(repo, e, default(Fdp.Toolkit.Weather.WeatherConditions));
+        AddOwned(repo, e, default(Fdp.Toolkit.Motion.FibreOpticShare));   // ⭐ CE-13022 (FS-5) — the world's fibre share (the form's handler ADDS it when absent: the rail below)
         AddOwned(repo, e, default(Fdp.Toolkit.Combat.Components.WeaponPosture));   // ⭐ Initial state S2 — the weapon's start state
         AddOwned(repo, e, default(Fdp.Toolkit.Physics.BodyParts.PartDamage));   // ⭐ Initial state S5 — the damage per part
         if (tank)   // a typed body with a Mobility zone (the person body has none)

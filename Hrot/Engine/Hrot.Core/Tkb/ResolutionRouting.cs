@@ -119,6 +119,10 @@ namespace Hrot.Core.Tkb
             yield return new Row("InfantryPlatoon", p, "SupportByFire", "PlatoonSupportByFire");
             yield return new Row("InfantryCompany", p, "Attack", "CompanyAttack");
             // ⭐ CE-8307 (R-8392, F1 (b)) — a kind no echelon play fulfils: THE ONE RELAY (UnitRelayBehaviors) passes the same order to every child
+            // ⭐ CE-13089 (D-16, user `2026-12-22`) — a DRONE LAUNCHER's Defend launches its FPV stock as a swarm over the area: a row for the launchers' OWN
+            //   classes only (no LandPlatformDefend / AirPlatformDefend on every vehicle — menu noise and a refusal for every vehicle with no stock)
+            yield return new Row("DroneLauncherTruck", p, "Defend", "DroneLaunchSwarm");
+            yield return new Row("DroneCarrierHelicopter", p, "Defend", "DroneLaunchSwarm");
             foreach (var cls in new[] { "InfantryPlatoon", "InfantryCompany" })
             {
                 yield return new Row(cls, p, "Move", "UnitRelayMove");

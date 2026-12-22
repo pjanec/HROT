@@ -68,7 +68,7 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>
         /// ⭐ <c>CE-4869</c> — may <paramref name="self"/> fire at the aircraft at <paramref name="airAt"/> at all: a real air-defence weapon with a
         /// round left (<see cref="AirDefenceWeapons.CanEngageAir"/>), else only what the drone rule allows at that range (<see cref="MayFireAtDrone"/>:
-        /// a shotgun or an MG in range, any small arm inside 20 m). 📐 ac-sam-dodge: after his one Stinger the gunner fired ≈47 rifle rounds at
+        /// a shotgun or an MG in range, any small arm inside 50 m — CE-13081, R-4427). 📐 ac-sam-dodge: after his one Stinger the gunner fired ≈47 rifle rounds at
         /// the F-16 passing 120 m up.
         /// </summary>
         public static bool MayFireAtAircraft(EntityRepository world, Entity self, float minElevationDeg, Vector3 airAt)

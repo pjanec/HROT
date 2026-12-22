@@ -101,4 +101,22 @@ public sealed class ScenarioClockEditTests : IDisposable
         Assert.False(ScenarioClockEdit.TryRead(_w, out _));
         Assert.False(ScenarioClockEdit.SetStartUtc(_w, DateTime.UtcNow));
     }
+
+    /// <summary>
+    /// ⭐ <c>CE-13022</c> (FS-5) — the Scenario form's <i>Fibre-optic drones (%)</i> row: in the Drones section, a 0–1 slider on the attribute the vocabulary declares, and a World Environment with NO <c>FibreOpticShare</c> reads 1 (100 %), not 0.
+    /// 🔴 Red-proof: the row's <c>ReadNumber</c> removed ⇒ an absent component shows 0 % (every drone radio-guided), red.
+    /// </summary>
+    [Fact]
+    public void CE13022_TheScenarioForm_HasTheFibreShareRow_AnAbsentComponentReadsOneHundredPercent()
+    {
+        var row = Hrot.Presentation.Forms.HrotForms.Scenario.Fields.Single(f => f.Label == "Fibre-optic drones (%)");
+        Assert.Equal("Drones", row.Section);
+        Assert.Equal("World.FibreOpticShare", row.Attribute);
+        Assert.NotNull(row.Definition);
+        Assert.True(row.Slider && row.Min == 0 && row.Max == 1);
+        Assert.NotNull(row.ReadNumber);
+        using var w = new EntityRepository();
+        var e = w.CreateEntity();
+        Assert.Equal(1.0, row.ReadNumber!(w, e));
+    }
 }

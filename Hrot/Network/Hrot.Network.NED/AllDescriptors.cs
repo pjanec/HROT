@@ -310,6 +310,9 @@ namespace Hrot.NED.Descriptors
         // ⭐ CE-3611 (docs/designs/underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md §7.7, C7; unreal-ig's CE-11133 rule 1; 275 measured free on every origin branch 2026-12-22) —
         //   which MOVING BUILDING a body stands in and where in it (Aboard), the Muscle (the node that moves it) → every node: a receiver draws the rider on the frame's replica.
         dtAboard                      = 275,
+        // ⭐ CE-13030 (docs/designs/modern-front/DESIGN_Drone_War_Behaviours.md §6.2a; 276 measured free on the origin branches 2026-12-22 — 275 is backend's dtAboard) — a soldier's
+        //   "watching the sky" mark (AirWatch), his Brain → the perception node (the dtPlaceRequest shape).
+        dtAirWatch                    = 276,
         // etc., all known descriptor types here
     }
 

@@ -417,6 +417,11 @@ namespace Fdp.Core
         /// Brain group, replicated (<c>dtLethalitySettings</c>, 268). Id measured FREE 2026-12-05 by <c>ComponentIdCatalogueTests</c> (95: only an <c>Fdp.ModuleHost.Tests</c> fixture uses it).</summary>
         public const int LethalitySettings       = 95;
 
+        /// <summary><c>AirWatch</c> — ⭐ CE-13030 (Drone_War §6.2a, D-16): a soldier's "watching the sky" mark, written by his brain on himself and read by the perception node on the observer.
+        /// Unmanaged, recorded; Brain group, replicated (<c>dtAirWatch</c>, 276). Id measured FREE 2026-12-22 by <c>ComponentIdCatalogueTests</c> (99: its only other use is an
+        /// <c>Fdp.ModuleHost.Tests</c> fixture, a project that never registers a Hrot type).</summary>
+        public const int AirWatch                = 99;
+
         /// <summary><c>MuzzleSweep</c> — ⭐ CE-4810 G-4b (marksmanship §28 G4b-4): on the TRAINEE, how long (and how many times) his rifle's bore line has swept a FRIENDLY man (within 0.5 m of his torso centre, within 50 m). Unmanaged, recorded,
         /// brain-local (written by the one serial <c>EngagementFigureSystem</c>; never replicated). Id 96 measured FREE 2026-12-05 (origin/backend, ui, behaviors, coordinator).</summary>
         public const int MuzzleSweep             = 96;

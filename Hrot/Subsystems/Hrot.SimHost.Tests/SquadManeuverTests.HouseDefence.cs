@@ -256,6 +256,61 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-13030</c> (D-16; Drone_War §6.2a) — ONE SKY WATCHER PER FIRETEAM: a six-man squad in two fireteams takes its posts; exactly one man
+        /// of each team holds his post with the sky watch on; ten minutes later the watch has passed to another man of each team (the orders re-issued).
+        /// 🔴 Red-proofs: everyone a watcher ⇒ red; the rota never moving ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13030_OneSkyWatcherPerFireteam_HandedOnEveryTenMinutes()
+        {
+            var s = new Squad(members: 7);   // ⭐ member 6 has no fireteam (the squad leader's place): ⛔ never a watcher beside two teams
+            for (int i = 0; i < 6; i++)
+                s.Repo.GetComponentRW<Fdp.Core.CommandHierarchy.UnitSubordinate>(s.Members[i]).FireTeam = i < 3 ? Fdp.Core.CommandHierarchy.FireTeam.A : Fdp.Core.CommandHierarchy.FireTeam.B;
+            NorthArc(s, new Vector3(5, 20, 0));
+            for (int i = 0; i < 7; i++) s.Teleport(s.Members[i], new Vector3(2f * i, 18f, 0f));
+            s.Order("{\"Position\":[5,20,0],\"SearchRadius\":25}", BehaviorNames.SquadDefend);
+            AnswerAsks(s, 60, (site, q) => Array.Empty<Vector3>());
+            int[] Watchers() => Enumerable.Range(0, 7).Where(i => PostureOf(s, s.Members[i]).SkyWatch).ToArray();
+            var first = Watchers();
+            Assert.Single(first, i => i < 3);
+            Assert.Single(first, i => i >= 3 && i < 6);
+            Assert.DoesNotContain(6, first);
+            // ⭐ time runs ON (steps under ResumeGapSeconds, so the "back from a pause" re-issue never fires): at the watch's end ONLY the rota's
+            //   epoch changes — the orders must go out again for the watch to pass
+            void RunFor(double seconds) { for (double t = 0; t < seconds; t += 0.4) { s.Pause(0.384); s.Tick(); } }
+            RunFor(SquadManeuverRunner.SkyWatchRotateSeconds - 30);
+            Assert.Equal(first, Watchers());
+            RunFor(60);
+            var second = Watchers();
+            Assert.Single(second, i => i < 3);
+            Assert.Single(second, i => i >= 3 && i < 6);
+            Assert.DoesNotContain(6, second);
+            Assert.NotEqual(first, second);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13030</c> — the posture's sky-watch node keeps the <c>AirWatch</c> mark on the watcher HIMSELF, takes it off when the order no longer
+        /// names him, and leaving the posture clears a mark it set (never one it did not). 🔴 Red-proof: the off branch dropped ⇒ the mark stays on.
+        /// </summary>
+        [Fact]
+        public void CE13030_TheSkyWatchNode_KeepsTheMarkOnTheWatcher_AndClearsIt()
+        {
+            using var w = new EntityRepository();
+            w.RegisterComponent<Fdp.Toolkit.Perception.Components.AirWatch>();
+            var man = w.CreateEntity();
+            var on = new SkyWatchParams { On = 1 };
+            var ws = new SkyWatchState();
+            SkyWatchNodes.Watch(ref on, ref ws, man, w);
+            Assert.Equal(1, w.GetComponentRO<Fdp.Toolkit.Perception.Components.AirWatch>(man).On);
+            var off = new SkyWatchParams { On = 0 };
+            SkyWatchNodes.Watch(ref off, ref ws, man, w);
+            Assert.Equal(0, w.GetComponentRO<Fdp.Toolkit.Perception.Components.AirWatch>(man).On);
+            SkyWatchNodes.Watch(ref on, ref ws, man, w);
+            SkyWatchNodes.Deactivate_Watch(ref on, ref ws, man, w);
+            Assert.Equal(0, w.GetComponentRO<Fdp.Toolkit.Perception.Components.AirWatch>(man).On);
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-13015</c> — a trench's BAYS are taken at the post spacing (2.5 m), not spread like open cover posts (8 m / 5 m): six men and a
         /// 15 m stretch of trench with a bay every 2.5 m — every man gets a bay. 📐 front-trench-occupy: 16 bays answered, 4 men got one.
         /// 🔴 Red-proof: bays counted as cover posts again ⇒ only ~4 men fit.

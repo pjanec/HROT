@@ -59,8 +59,11 @@ namespace Fdp.Toolkit.Combat
         }
 
         /// <summary>⭐ <c>CE-2436</c> AU-7 (A-10b) — inside this range (m) EVERY man fires at a drone, a rifle too (the last moments before it
-        /// strikes); beyond it a rifle holds its fire (the drone gunners engage, the rest take cover).</summary>
-        public const float EveryoneFiresMetres = 20f;
+        /// strikes); beyond it a rifle holds its fire (the drone gunners engage, the rest take cover). ⭐ <c>CE-13081</c> (R-4427, user `2026-12-22`,
+        /// amends R-4420's 20 m): the man a drone DIVES AT may fire at it from about 50 m — the target pick already lets him fire only at a drone
+        /// attacking him (<see cref="MayNotFireAtAircraft"/>); the hit chance stays low (the hit model's <c>AirFactor</c>). 📐 front-fpv-vs-rifles-share:
+        /// 0 / 5 at 20 m (the riflemen never fired).</summary>
+        public const float EveryoneFiresMetres = 50f;
 
         /// <summary>
         /// ⭐⭐ <c>CE-2436</c> AU-7 (A-10b; R-2110) — may <paramref name="unit"/> fire at a DRONE <paramref name="range"/> metres away? Beside

@@ -574,6 +574,18 @@ namespace Hrot.UI.Common.Map3D
         /// <summary>⭐ CE-4647 — what the fighter HUD said in the last frame (rails).</summary>
         public FighterHudModel FighterHudNow { get; private set; }
 
+        /// <summary>⭐ CE-13063 — the climb hint's words (the chord named by the keymap's first row: Space).</summary>
+        public const string ClimbOutText = "Space: climb out";
+
+        /// <summary>⭐ CE-13063 (VT-15) — the hint while the possessed MAN stands where <see cref="Fdp.Toolkit.Navigation.ClimbReach"/> finds an upward climb link in reach; null otherwise (a vehicle, a flyer, no terrain). Pure of drawing: the rails read it.</summary>
+        public string? ClimbHint(EntityRepository w)
+        {
+            if (_driver == null || _driver.Scheme != ControlScheme.Person || Unit.IsNull || !w.IsAlive(Unit) || !w.HasComponent<SimTransform>(Unit) || !w.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>()) return null;
+            ref readonly var tf = ref w.GetComponentRO<SimTransform>(Unit);
+            var fwd = Vector3.Transform(Vector3.UnitX, tf.Rotation);
+            return w.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() is { } terrain && Fdp.Toolkit.Navigation.ClimbReach.TryFindUp(terrain, tf.Position, new Vector2(fwd.X, fwd.Y), out _) ? ClimbOutText : null;
+        }
+
         public void DrawOverlay(RenderContext ctx)
         {
             if (Fall != null && _world() is { } fw) { DrawFall(fw); return; }   // ⭐ CE-1220 (§8k K-1)
@@ -639,6 +651,14 @@ namespace Hrot.UI.Common.Map3D
                 uy += HudLineHeight;
             }
             else LastContactCue = null;
+            // ⭐ CE-13063 (VT-15) — "Space: climb out" while a climb link is in reach (the ONE rule, Fdp.Toolkit.Navigation.ClimbReach)
+            if (ClimbHint(w) is { } climb)
+            {
+                int cw = (int)HudText.Measure(font, climb);
+                Raylib.DrawRectangle(cx - cw / 2 - 6, uy - 3, cw + 12, HudLineHeight, new Color(0, 0, 0, 130));
+                HudText.Draw(font, climb, cx - cw / 2, uy, Color.Gold);
+                uy += HudLineHeight;
+            }
             // ⭐ CE-4621 (PL-2, U-3) — a pillion's crosshair outside his seat's arc: say so before he pulls the trigger
             if (OutsideSeatArc(w, _driver.Unit, _driver.AimAt))
             {
@@ -2299,7 +2319,8 @@ namespace Hrot.UI.Common.Map3D
             //   the nose), never strafe; the mouse is a free look. 🔒 User, 2026-10-25: "possessed helicopter needs some key to go up and
             //   down vertically, maybe Q/Z". ⛔ SUPERSEDED: a flyer turned to where the camera looked and a plane climbed on the look's pitch.
             float climbKeys = _keys.Axis(EmbodiedKeys.Climb);
-            float vertical = IsFlyer ? climbKeys : 0f;
+            // ⭐ CE-13063 (VT-12, R-4417) — a man on foot sends the UP half too (Space / Q / the pad's A): held near a climb link it climbs him out of a trench (the backend walker, `ClimbReach`); C / Z stay crouch / prone for him (their negative half is never sent); no key for going DOWN — walking over the lip drops him in
+            float vertical = IsFlyer ? climbKeys : Scheme == ControlScheme.Person ? MathF.Max(0f, climbKeys) : 0f;
             // ⭐ CE-1354 — held A/D leads the nose; released, the heading at that moment is HELD, never re-read from the airframe. 🔴 Re-read
             //   every frame, it was a feedback loop with a one-frame delay (the sim applies a frame on the next tick): a helicopter turns a
             //   small gap in ONE tick, so after a turn left a gap it chased last frame's heading and back again, one turn step (~1.2°) each

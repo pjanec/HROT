@@ -166,6 +166,8 @@ namespace Hrot.AI.Behaviors.Brains
         public SimInstant StartedAt;
         /// <summary>1 = send every member's order again this tick (a resume after a pause, a moved threat, a new answer).</summary>
         public byte Reissue;
+        /// <summary>⭐ <c>CE-13030</c> — the sky-watch rota's epoch the orders were issued in (<see cref="SquadManeuverRunner.SkyWatchEpoch"/>).</summary>
+        public ushort SkyWatchEpoch;
         public ushort IssuedPhase;
         public SimInstant IssuedAt;
         public SimInstant LastTickAt;
@@ -459,6 +461,7 @@ namespace Hrot.AI.Behaviors.Brains
                 outcome = play.Outcome(ref p, ref ws, in ctx);
                 if (outcome != NodeStatus.Running) return End<TPlay, TParams>(ref play, ref ws, world, self, now, outcome);
             }
+            if (SkyWatchEpoch(now) != ws.SkyWatchEpoch) ws.Reissue = 1;   // ⭐ CE-13030 — the watch is handed over: the two orders that change go out
             if (ctx.Squad.PhaseId != ws.IssuedPhase || ws.Reissue != 0) Issue<TPlay, TParams>(ref p, ref ws, in ctx);
             HoldTheArrived(ref ws, in ctx);   // ⭐ CE-2537
             Remember(ref ws, in ctx.Squad);
@@ -543,6 +546,42 @@ namespace Hrot.AI.Behaviors.Brains
             ws.OwnElements = squad.Elements;
         }
 
+        /// <summary>⭐ <c>CE-13030</c> (D-16) — the watch is handed over every this many seconds.</summary>
+        public const double SkyWatchRotateSeconds = 600.0;
+
+        /// <summary>⭐ <c>CE-13030</c> — which watch it is (the rota's epoch, wraps).</summary>
+        public static ushort SkyWatchEpoch(double now) => unchecked((ushort)(long)(Math.Max(now, 0.0) / SkyWatchRotateSeconds));
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13030</c> (D-16; Drone_War §6.2a) — is roster member <paramref name="member"/> his FIRETEAM's sky watcher this watch? One man per
+        /// fireteam (its live members in roster order, the team's wingman first), the next one every <see cref="SkyWatchRotateSeconds"/>. A man with no
+        /// fireteam (the squad leader, a squad with no teams) watches only when NOBODY in the squad has a fireteam — ⛔ never the leader beside two
+        /// teams (alone in "no team", he would watch for good). 0 B.
+        /// </summary>
+        public static bool IsSkyWatcher(in SquadPlayContext ctx, int member)
+        {
+            if (!ctx.Live(member, out var self)) return false;
+            var team = TeamOf(ctx.World, self);
+            int count = 0, mine = -1, start = -1;
+            for (int i = 0; i < ctx.Roster.Count; i++)
+            {
+                if (!ctx.Live(i, out var m)) continue;
+                var theirs = TeamOf(ctx.World, m);
+                if (team == default && theirs != default) return false;   // the squad has fireteams: they watch, not the man outside them
+                if (theirs != team) continue;
+                if (i == member) mine = count;
+                if (start < 0 && SquadRoles.Of(ctx.World, in ctx.Roster, i) == TacticalDesignation.Wingman) start = count;   // the team's wingman watches first
+                count++;
+            }
+            if (count == 0 || mine < 0) return false;
+            if (start < 0) start = 0;
+            return (start + SkyWatchEpoch(ctx.Now)) % count == mine;
+        }
+
+        private static Fdp.Core.CommandHierarchy.FireTeam TeamOf(EntityRepository world, Entity m)
+            => world.IsComponentTypeRegistered<Fdp.Core.CommandHierarchy.UnitSubordinate>() && world.HasComponent<Fdp.Core.CommandHierarchy.UnitSubordinate>(m)
+                ? world.GetComponentRO<Fdp.Core.CommandHierarchy.UnitSubordinate>(m).FireTeam : default;
+
         /// <summary>One order per live member for the current phase.</summary>
         private static unsafe void Issue<TPlay, TParams>(ref TParams p, ref SquadPlayState ws, in SquadPlayContext ctx)
             where TPlay : struct, ISquadPlay<TParams>
@@ -551,6 +590,7 @@ namespace Hrot.AI.Behaviors.Brains
             var play = default(TPlay);
             play.BeginIssue(ref p, ref ws, in ctx);
             ws.MovedMask = ws.CoverMask = ws.ArrivedHeld = 0;   // ⭐ CE-2537
+            ws.SkyWatchEpoch = SkyWatchEpoch(ctx.Now);   // ⭐ CE-13030
             ref var squad = ref ctx.Squad;
             var traced = new SquadDrillTrace.Order[ctx.Roster.Count];   // ⭐ CE-2157 (O-a) — once per issue, not per frame
             Span<byte> kinds = stackalloc byte[ctx.Roster.Count];   // ⭐ CE-2372 — what each man was told, for the calls
@@ -567,7 +607,8 @@ namespace Hrot.AI.Behaviors.Brains
                 traced[i] = new SquadDrillTrace.Order(m, (byte)order.Kind, point, order.Cover != 0, ctx.Now, order.Target);
                 if (order.Kind == MemberOrderKind.Stay) continue;   // ⭐ CE-1118 H-1 (D-19) — he keeps what he is doing
                 Sector(ctx.World, m, in order.Sector, point);         // ⭐ CE-2302 — his arc, or withdraw a Superior's
-                if (order.Kind is MemberOrderKind.Hold or MemberOrderKind.Watch) Hold(ctx.World, ctx.Commander, m, point, order.Speed, in order.Post, here: order.Kind == MemberOrderKind.Hold);
+                if (order.Kind is MemberOrderKind.Hold or MemberOrderKind.Watch) Hold(ctx.World, ctx.Commander, m, point, order.Speed, in order.Post, here: order.Kind == MemberOrderKind.Hold,
+                                                                                          skyWatch: IsSkyWatcher(in ctx, i));
                 else if (order.Kind == MemberOrderKind.Disembark) Dismount(ctx.World, ctx.Commander, m, in order);
                 else if (order.Kind == MemberOrderKind.Embark) Board(ctx.World, ctx.Commander, m, order.Target, order.Speed);
                 else if (order.Kind == MemberOrderKind.Suppress) Suppress(ctx.World, ctx.Commander, m, order.Target, order.Point, at, order.Speed);
@@ -595,7 +636,8 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>⭐ <c>CE-13015</c> — the arrival radius (m) of a move into a dug fighting position: inside its occupant radius.</summary>
         public const float HoleArrivalMetres = 0.5f;
 
-        public static void Hold(EntityRepository world, Entity commander, Entity member, Vector3 at, float speed, in MemberPost post = default, bool here = true)
+        public static void Hold(EntityRepository world, Entity commander, Entity member, Vector3 at, float speed, in MemberPost post = default, bool here = true,
+                                bool skyWatch = false)
         {
             if (IsUnit(world, member)) { Order(world, commander, member, nameof(OrderKind.Hold), "{}"); return; }
             Keep(world, commander, member, BehaviorNames.CombatPosture, JsonSerializer.Serialize(new CombatPostureParamsJsonDto
@@ -605,6 +647,7 @@ namespace Hrot.AI.Behaviors.Brains
                 //   stands in the trench beside his bay without holding it (📐 front-trench-occupy: the Leader 0.9 m, a rifleman 1.2 m from theirs)
                 Advance = new CombatPostureAdvanceJsonDto { Objective = at, Speed = speed, ArrivalRadius = post.Hole != 0 ? HoleArrivalMetres : 1f, Here = here },
                 Stay = true,   // ⭐ CE-2297 slice 2a (R-2055) — he holds there until the squad's next order, eyes and fight with him
+                SkyWatch = skyWatch,   // ⭐ CE-13030 (D-16) — his fireteam's sky watcher
                 Post = post.Set == 0 ? default : new CombatPosturePostJsonDto   // ⭐ CE-2275 D-2a (PC-14) — he fights from his post
                 {
                     Point = at, Alternate = post.Alternate, HasAlternate = post.HasAlternate != 0, Radius = post.Radius, Window = post.Window != 0,

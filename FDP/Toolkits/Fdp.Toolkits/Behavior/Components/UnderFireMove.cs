@@ -69,6 +69,16 @@ namespace Fdp.Toolkit.Behavior.Components
         /// <summary>⭐ <c>CE-2538</c> (R-2156) — 1 = he may fire on this rush: no friend near to cover him, or he is closing on the enemy (the
         /// assault through). Unaimed: his body keeps facing where he runs.</summary>
         public byte FiresOnTheRush;
+        /// <summary>⭐ <c>CE-13015</c> (D-16; Squad Tactics §7.6.5) — 1 = this drop is a BOUND (up 3–5 s, exposed by his own knowledge ⇒ down): he rises
+        /// again after 2–3 s even under fire. 0 = a reactive drop (a near miss), which keeps its own lapse rule.</summary>
+        public byte Bounding;
+        /// <summary>⭐ <c>CE-13015</c> — his last exposure answer for his own spot: 0 not known · 1 hidden from every known threat · 2 seen by one ·
+        /// 3 no known threat (open ground decides).</summary>
+        public byte Exposure;
+        /// <summary>⭐ <c>CE-13015</c> — when his exposure was last asked (the ask is re-made every <c>ExposureAskSeconds</c>).</summary>
+        public SimInstant ExposureAskedAt;
+        /// <summary>⭐ <c>CE-13015</c> — the answer tick last read (an answered sensor is read once; its drop lands next tick).</summary>
+        public uint ExposureTick;
     }
 
     /// <summary>

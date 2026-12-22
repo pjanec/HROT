@@ -45,6 +45,25 @@ namespace Fdp.Toolkit.Spatial.Eqs
         };
     }
 
+    /// <summary>⭐⭐ <c>CE-13015</c> (D-16; Hrot Squad Tactics §7.6.5) — is the asker's OWN SPOT seen by a threat he KNOWS of? One candidate (his position,
+    /// <see cref="OffsetFromContextGenerator"/> (0, 0) on slot 0) scored by <see cref="ThreatExposureTest"/>: flag bit 5 = seen by one, bit 4 = hidden from
+    /// every one, neither meaningful = no known threat. The man moving under fire asks it to decide his bound — by his own knowledge, never the brain reading
+    /// the terrain (R-4405).</summary>
+    [EqsTemplate(AssetId)]
+    public static class MoverExposure
+    {
+        public const string AssetId = "c1301502-7a4e-4b51-9f3d-2e6a8b0c5d71";
+        public const uint BlueprintId = 0x5CEEF63Au;   // EqsTemplateRegistry.BlueprintIdOf(AssetId)
+
+        public static EqsQueryTemplate Build(IEqsTemplateBuilder b) => new EqsQueryTemplate
+        {
+            BlueprintId    = BlueprintId,
+            Generator      = new OffsetFromContextGenerator { FacingSlot = 255, Offsets = new[] { System.Numerics.Vector2.Zero } },
+            ScoreExpensive = new IEqsTest[] { new ThreatExposureTest() },
+            MaxCandidates  = 1,
+        };
+    }
+
     /// <summary>⭐⭐ <c>CE-13010</c> (MF-1 B-3, FP-5; R-4405; 📄 docs/designs/modern-front/DESIGN_Fighting_Position.md) — the nearest FREE fighting positions (a foxhole's
     /// floor, a trench bay — <see cref="CoverKind.FightingPosition"/> points from <see cref="TerrainCoverProvider"/>) round the self within SearchRadius, nearer and cheaper to
     /// reach scoring more, unreachable dropped. The brain's ONLY way to find a hole: it never reads the terrain (R-4405) — the SimHost solver answers.</summary>

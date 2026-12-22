@@ -183,6 +183,18 @@ within min(1.5 m, the post radius 4 m) (`OffPost`, CE-2588). ✅ Fixed: a bay's 
 | front-trench-occupy (3) · front-trench-assault-under-drone (3) | ❌ the B Rifleman at 15 s / the B Team Leader at 7 s — men MOVING to their bay across the open under fire, crouched in the enemy's sight > 5 s. ⏭ the under-fire move (rush or crawl the last stretch), the remaining trench-row-3 item |
 | sq-defend-house · pc-defend-house | ✅ pass |
 
+## D-16 built `2026-12-22` (the user's six decisions)
+
+| item | result |
+|---|---|
+| CE-13081 (R-4427, 50 m) | built `8122386b06`. 📐 band re-run: the riflemen fire in 4 / 5 variants (was 0 / 5); "a round HITS the FPV" in **3 / 5 = 60 %** — above the 10–40 % band. ⚠ the row counts ONE hit, not a downed drone; ⏸ the hit chance (`AirFactor`) is a calibration the user owns — not changed |
+| CE-13089 | built `8122386b06` (launcher classes + routing rows; `DroneLaunchSwarm` takes the neutral `DefendOrder`) |
+| CE-13015 row (3) | the individual's bound built `e540bb6aa5` ⏭ scenario batch |
+| CE-13053 | B — no change (relies on CE-13030) |
+| CE-5068 | already done by coordinator (`4b8b8cca44`, `edc7301aac`) |
+| CE-13030 SkyWatch | ⏭ next |
+| found | CE-2598 — R-8300's rail red since 12-16 (CompanyDefend refuses CE-4984's MaxRange) |
+
 ## Lane merges
 
 | when (UTC) | merged | notes to behaviors |

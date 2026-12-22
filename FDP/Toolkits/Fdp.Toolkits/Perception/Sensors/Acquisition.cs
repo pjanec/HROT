@@ -27,6 +27,9 @@ namespace Fdp.Toolkit.Perception.Sensors
         /// <summary>The range beyond <see cref="ExposedRangeM"/> that adds one <see cref="BaseSeconds"/>.</summary>
         public const float RangeSpanM = 400f;
 
+        /// <summary>⭐ <c>CE-13030</c> (D-16) — × on an AIRCRAFT target's delay for an observer watching the sky (<c>AirWatch.On</c>).</summary>
+        public const float AirWatchDwellFactor = 0.25f;
+
         // × on the delay by the observer's proficiency (through ProficiencyOf): Untrained 1.8 · Militia 1.4 · Regular 1.0 · Veteran 0.85 · Elite 0.7
         private static readonly float[] s_factor = { 1.8f, 1.4f, 1.0f, 0.85f, 0.7f };
 

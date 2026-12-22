@@ -1722,6 +1722,76 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(1, Reflex(quarters).FiresOnTheRush);   // 📐 bc-house-clear
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-13015</c> (D-16; Squad Tactics §7.6.5) — A MAN MOVING UNDER THREAT BOUNDS WHERE HE IS SEEN: seen by a known threat (his exposure
+        /// answer) he goes down after his 3–5 s up, stays down 2–3 s, and rises on — even though nothing fired at him; with no known threat, in the open
+        /// (no cover at hand), the same; hidden from every known threat (behind a wall) he keeps moving. 🔴 Red-proofs: the bound's GoDown dropped ⇒ the
+        /// seen man is still up at 10.5 s; the bound's rise dropped ⇒ still down at 14 s.
+        /// </summary>
+        [Fact]
+        public unsafe void CE13015_AManMovingUnderThreat_BoundsWhereHeIsSeen_NotWhereHeIsHidden()
+        {
+            World Moving(byte exposure)
+            {
+                var w = new World();
+                w.Repo.AddComponent(w.Unit, new EntityInfo { ForceId = ForceId.Friend });
+                w.Contact(armed: true);   // he knows of an armed enemy: threatened
+                ref var mem = ref w.Repo.GetComponentRW<TargetMemory>(w.Unit);
+                mem.PositionsX[0] = 0f; mem.PositionsY[0] = 100f;
+                Mover(w, new Vector3(60f, 0f, 0f));
+                StepAt(w, 5.0);
+                ref var u = ref w.Repo.GetComponentRW<UnderFireMove>(w.Unit);
+                u.UpSince = new SimInstant(5.0);   // up from 5 s
+                u.Exposure = exposure;
+                return w;
+            }
+            var seen = Moving(UnderFire.ExposureSeen);
+            StepAt(seen, 7.0);
+            Assert.Equal(UnderFirePhase.Moving, Reflex(seen).Phase);   // 2 s up: on he goes
+            StepAt(seen, 10.5);
+            Assert.Equal(UnderFirePhase.Down, Reflex(seen).Phase);     // 5.5 s up, seen: down — no round came near him
+            Assert.Equal(1, Reflex(seen).Bounding);
+            Assert.Equal(Fdp.Toolkit.Tkb.Domain.StanceId.Prone, Stance(seen));
+            StepAt(seen, 14.0);
+            Assert.Equal(UnderFirePhase.Moving, Reflex(seen).Phase);   // 3.5 s down: up and on
+            Assert.Equal(0, Reflex(seen).Bounding);
+
+            var open = Moving(UnderFire.ExposureNoThreat);   // no known threat position: the open ground (no cover at hand) decides
+            StepAt(open, 10.5);
+            Assert.Equal(UnderFirePhase.Down, Reflex(open).Phase);
+
+            var hidden = Moving(UnderFire.ExposureHidden);   // behind a wall from every known threat
+            StepAt(hidden, 10.5);
+            StepAt(hidden, 15.0);
+            Assert.Equal(UnderFirePhase.Moving, Reflex(hidden).Phase);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13015</c> — the EXPOSURE ASK: a threatened mover asks <c>MoverExposure</c> on his own spot; the answer's flags become his exposure
+        /// (bit 5 seen · bit 4 hidden · neither meaningful = no known threat), read once, the sensor dropped; not again before 1 s.
+        /// 🔴 Red-proof: the flag read inverted ⇒ the seen answer reads hidden.
+        /// </summary>
+        [Fact]
+        public unsafe void CE13015_TheExposureAsk_ReadsTheEqsFlags_OnceAndDropsTheSensor()
+        {
+            var w = new World();
+            w.Repo.AddComponent(w.Unit, new EntityInfo { ForceId = ForceId.Friend });
+            w.Contact(armed: true);
+            Mover(w, new Vector3(60f, 0f, 0f));
+            StepAt(w, 5.0);
+            Assert.Equal(1, Reflex(w).Threatened);
+            UnderFire.AskExposure(w.Repo, w.Unit, 5.0);
+            var child = Fdp.Toolkit.Spatial.Eqs.EqsChildSensor.Find(w.Repo, w.Unit, UnderFire.ExposureSite);
+            Assert.False(child.IsNull);
+            Assert.Equal(Fdp.Toolkit.Spatial.Eqs.MoverExposure.BlueprintId, w.Repo.GetComponentRO<Fdp.Toolkit.Spatial.Eqs.EqsSensor>(child).BlueprintId);
+            var buf = new Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer { Count = 1, LastUpdateTick = 9 };
+            buf.GetSpanRW()[0] = new Fdp.Toolkit.Spatial.Eqs.EqsResult { FlagsMeaningful = (short)((1 << 4) | (1 << 5)), Flags = (short)(1 << 5) };
+            w.Repo.SetComponent(child, buf);
+            UnderFire.AskExposure(w.Repo, w.Unit, 5.2);
+            Assert.Equal(UnderFire.ExposureSeen, Reflex(w).Exposure);
+            Assert.Equal(9u, Reflex(w).ExposureTick);
+        }
+
         private static Fdp.Toolkit.Navigation.NavigationIntent Intent(World w) => w.Repo.GetComponentRO<Fdp.Toolkit.Navigation.NavigationIntent>(w.Unit);
 
         private static UnderFireMove Reflex(World w) => w.Repo.GetComponentRO<UnderFireMove>(w.Unit);

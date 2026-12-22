@@ -227,6 +227,21 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐ <c>CE-13089</c> (D-16) — a launcher's DEFEND (routed to <c>DroneLaunchSwarm</c>) is the ONE neutral Defend order: its Position and SearchRadius
+        /// are the swarm's area. 🔴 Red-proof: the radius not read ⇒ 0.
+        /// </summary>
+        [Fact]
+        public void CE13089_ALaunchersDefendOrder_CarriesItsAreaToTheLaunch()
+        {
+            var opts = Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed;
+            var defend = System.Text.Json.JsonSerializer.Deserialize<Hrot.AI.Behaviors.Orders.DefendOrder>("{\"Position\":[400,300,0],\"SearchRadius\":250,\"Speed\":2}", opts);
+            var block = default(DroneLaunchSwarmBehavior.Blackboard);
+            DroneLaunchSwarmBehavior.Resolve(in defend, ref block, _w, Entity.Null);
+            Assert.Equal(new Vector3(400, 300, 0), block.Launch.Location);
+            Assert.Equal(250f, block.Launch.RadiusM);
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-13089</c> (DW-30 / DW-31) — a LAUNCHER launches its whole FPV stock as ONE swarm group running <c>SwarmDefendArea</c>: 6 FPVs ⇒ one group,
         /// 6 drones, the stock 0; asked once; a second launch with nothing left fails. 🔴 Red-proof (compiling mutant): a partial launch ⇒ red.
         /// </summary>

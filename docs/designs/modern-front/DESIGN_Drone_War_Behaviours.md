@@ -302,6 +302,67 @@ stateDiagram-v2
 One man per fireteam on the move; in a 2–3-man hole one watches while one sleeps (research L90, L92). His sensor faces up; he raises the
 `AirThreat` sense for his group before anyone else hears it.
 
+#### 6.2a SkyWatch — the design to build *(CE-13030; ✅ DECIDED by the user `2026-12-22`, D-16: "approved as proposed"; build-state: BUILT `2026-12-22` — ①  `a21f47c4cf`, ②③ this lane; as-built below the table)*
+
+📐 **Measured** (`2026-12-21`): the reporting half exists — any member's `AirThreat` edge is re-published on his commander (`SquadSensing.AirThreat`);
+nothing makes a WATCHER see a drone sooner. Vision has no pitch to point up; the one per-observer seam is the acquisition dwell
+(`SensorMemoryStage.Observe` × `Acquisition.ObserverFactor`). 📐 Replication (`2026-12-22` sweep): a `[ComponentId]` alone replicates nothing — a
+cross-node component needs a descriptor, translators, the shared pack, the descriptor map and an ownership bit (precedent `PlaceRequest`, CE-6512,
+`cb692cac17`); the editor (every scenario run) fuses Brain and Perception in one world.
+
+```mermaid
+classDiagram
+  class AirWatch { <<NEW unmanaged component, FDP Perception>> byte On · ComponentId }
+  class SensorMemoryStage { <<existing, Perception node>> Observe(): dwell × ObserverFactor × concealment · +× AirWatchDwellFactor (0.25) for an AIRCRAFT target when the observer's AirWatch.On }
+  class SkyWatchNodes { <<NEW, behaviors>> Watch(SkyWatchParams.On): the mark on himself while On · Deactivate: off if he set it }
+  class SquadManeuverRunner { <<existing, behaviors>> +IsSkyWatcher(ctx, member) · +SkyWatchEpoch(now) · Hold(skyWatch) · re-issues on a new epoch }
+  class CombatPosture { <<existing>> +StatefulAction Watch after Look · DTO skyWatch }
+  class AirWatchTranslators { <<NEW, NED — the PlaceRequest recipe>> dtAirWatch · egress (brain) · ingress (perception) }
+  SquadManeuverRunner --> CombatPosture : the Hold order's skyWatch flag
+  CombatPosture *-- SkyWatchNodes : a node in its tree
+  SkyWatchNodes --> AirWatch : writes on HIMSELF (his own entity — the parallel rule holds)
+  AirWatchTranslators ..> AirWatch : brain ⇒ perception (cluster)
+  SensorMemoryStage ..> AirWatch : reads on the observer
+```
+*What the picture shows: the brain never reads the sky — it writes ONE mark on its own entity; the perception stage, where acquisition already lives,
+applies it. The editor needs no wire; the cluster needs the `PlaceRequest` recipe once.*
+
+```mermaid
+sequenceDiagram
+  participant Q as the squad play (posting)
+  participant W as the watcher (CombatPosture's Watch node)
+  participant P as SensorMemoryStage (perception)
+  participant S as SquadSensing (AirThreat edge)
+  Q->>W: you watch (one man per fireteam)
+  W->>W: AirWatch.On = 1 (himself)
+  loop every sighting
+    P->>P: an aircraft target, observer AirWatch.On ⇒ dwell × 0.25
+  end
+  P-->>W: the drone acquired sooner
+  W->>S: his AirThreat edge (existing) ⇒ the squad knows
+  Q->>W: 10 min later: the next man watches — he rests (AirWatch.On = 0)
+```
+
+| rule | value | basis |
+|---|---|---|
+| the effect | an AIRCRAFT target's acquisition dwell × **0.25** for a marked observer | D-16 ① |
+| who | one man per fireteam (its wingman), rotated every **10 min**; a man in a hole with a partner: one watches, one rests | D-16 ② · research L90, L92 |
+| what he does | a sub-slot over `CombatPosture` (stays posted, scans); the existing `AirThreat` edge reports | D-16 ③ |
+| the wire | the `PlaceRequest` recipe (descriptor + translators + pack + map + ownership bit) — so a split cluster behaves as the editor | the replication sweep |
+
+⭐ **As-built (`2026-12-22`) — where it departs from the decision, and why:**
+
+| decided | built | why |
+|---|---|---|
+| the `AirWatch` mark | `Fdp.Toolkit.Perception.Components.AirWatch` (component id 99, `NoScenario`), wire `dtAirWatch` = 276 (`EntityAirWatchTranslators`) | ① as proposed |
+| ③ "a sub-slot over `CombatPosture`" | ⚠ a **node in `CombatPosture`'s tree** (`SkyWatchNodes.Watch`, beside `Look`), driven by the Hold order's `skyWatch` flag | the watcher keeps his post and his whole posture — a sub-slot would have displaced it; the node only writes his own mark (parallel rule, D-31) |
+| ② one per fireteam, rotated 10 min | `SquadManeuverRunner.IsSkyWatcher`: the team's live members in roster order, the wingman first, `+ SkyWatchEpoch(now)` (600 s); a new epoch re-issues the orders | as proposed |
+| ② "in a hole one watches, one rests" | ⛔ **not separately built** — the per-fireteam rota covers a hole's pair when they are one team | open under CE-13058 (`TrenchDefend.Hold`'s rotation, DESIGN_Trench_Fighting §13.1) |
+| the scan gesture | ⛔ not built — no head-pitch seam exists | the effect is the acquisition dwell only |
+
+Rails: `SquadManeuverTests.CE13030_OneSkyWatcherPerFireteam_HandedOnEveryTenMinutes`, `CE13030_TheSkyWatchNode_KeepsTheMarkOnTheWatcher_AndClearsIt`
+(red-proved: everyone a watcher · no handover · never cleared), `AcquisitionTests.CE13030_*`, `EntityGroundDamageTranslatorTests.CE13030_*`.
+
 ### 6.3 A drone and a ground fight at once *(R-4416, user `2026-12-18`)*
 
 ⭐ **The priority is owned by [DESIGN_Trench_Fighting §13.2](DESIGN_Trench_Fighting.md)** — ⛔ not restated here. What it changes in THIS file's behaviours:
@@ -333,6 +394,7 @@ insurgent's rifle at 150–200 m. Three men fired while `CombatPosture` ran, BEF
 | the reach (R-4420) | a machine gun **100 m** (`MachineGunDroneMetres`, not the mount's ground range); a shotgun its own range; an autocannon its own range; any small arm 20 m |
 | the ONE brain question | `PostureNodes.MayShoot(self, target)` = can hurt it (CE-8317) and not an aircraft he may not fire at — asked by the posture fire step (`PostureNodes.Fire`, every posture's and the move's fire), the firefight lock (`PeekAndFireNodes`) and the fallback (`EqsTacticsNodes.FirstAllowedRemembered`). 📐 the posture fire step was the path left after CE-13075: the squad leader fired at the recon drone ~95 m out at 1.1 s |
 | the drone gunner and the shelter's fire | `EngageAircraft` and `ShelterFromAir`'s drone fire ask the gate by the aircraft itself |
+| ⭐ the reach, `2026-12-22` (CE-13081, R-4427) | the man a drone dives at may fire at it with any small arm from **50 m** (`AirDefenceWeapons.EveryoneFiresMetres`, was 20 m — R-4420 amended): 📐 `front-fpv-vs-rifles-share-1…5` measured 0 / 5 at 20 m (the riflemen never fired). The target pick still lets him fire only at a drone ATTACKING him; the hit chance stays the hit model's (`AirFactor`) |
 | rails | `AirDefenceNodesTests.CE13029_TheMgManFiresOnlyAtADroneAttackingHim_InsideAHundredMetres` (red-proved: each half, and `MayShoot`), `CE13075_…` (the near drone now diving at him); ⛔ SUPERSEDED in `CE2436_AU7_CanEngageADrone…`: "the M249 at 200 m" ⇒ 80 m yes, 200 m no |
 | scenarios | `front-trench-assault-under-drone` row (5) ✅ (nobody fires at the recon drone); `cc-battalion`, `ua-air-defence`, `ua-drone-shelter`, `front-foxhole-vs-fpv`, `front-foxhole-vs-rifle`, `front-open-fire` ✅. ⚠ `front-hold-fire` has no `checks.json` yet |
 
@@ -734,6 +796,21 @@ graph TD
 ```
 
 *Every arrow already ticks on every node (the brain phase, the air motion module, the link update); nothing new is registered except the behaviour.*
+
+### 14.11c AS BUILT `2026-12-22` — a launcher's `Defend` (CE-13089, D-16)
+
+```mermaid
+graph TD
+  ORD["Order.Defend (the ONE neutral DefendOrder: Position, SearchRadius, …)"] --> RRT["ResolutionRoutingTable — PHYSICAL fallback rows"]
+  RRT -->|"DroneLauncherTruck (1.1.*.6.1.18.201)"| DLS["DroneLaunchSwarm (Params = DefendOrder, Fulfils = Defend)"]
+  RRT -->|"DroneCarrierHelicopter (1.2.*.21.2.1.201)"| DLS
+  RRT -.->|"a plain HMMWV / UH-60: no row"| REF["refused - no Defend in its menu"]
+  DLS -->|"follow-up (R-4212)"| REQ["DroneStrikeGroups.Request: the whole FPV stock, one SwarmDefendArea group on Position / SearchRadius"]
+```
+*What the picture shows that the prose hid: the launchers get Defend through their OWN classes (the DIS extra 201), so no other vehicle gains a Defend it
+would refuse; and the launch reads the one neutral Defend order (R-8300), not a second order shape.* ⛔ Rejected: `LandPlatformDefend` / `AirPlatformDefend` on
+every vehicle (menu noise, a refusal per vehicle with no stock). Rails `ResolutionRoutingTableTests.CE13089_*`, `DroneStrikeGroupsTests.CE13089_ALaunchersDefendOrder_*`,
+`BehaviorParamsValidationTests.X2C2_*` (the rows fulfil Defend; the name rule finds nothing).
 
 ### 13.7 Scenarios
 
