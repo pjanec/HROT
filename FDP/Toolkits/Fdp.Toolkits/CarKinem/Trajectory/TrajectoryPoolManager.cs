@@ -503,6 +503,17 @@ namespace CarKinem.Trajectory
             }
         }
 
+        /// <summary>⭐ CE-3796 — a path on a moving building: the building and its FRAME-LOCAL points (index-aligned with the trajectory's waypoints; ⛔ read
+        /// only). The door passage reads a frame's doors in the frame's own coordinates, where they stand still.</summary>
+        public bool TryGetFramePath(int id, out Fdp.Core.Entity frame, out Vector3[] local)
+        {
+            lock (_lock)
+            {
+                if (_frameLocal.TryGetValue(id, out var f)) { frame = f.Frame; local = f.Local; return true; }
+                frame = default; local = System.Array.Empty<Vector3>(); return false;
+            }
+        }
+
         /// <summary>
         /// ⭐ CE-3620 — every frame path's world waypoints from its frame's pose THIS tick (positions, in place: no allocation; a linear path has no tangents). A path whose frame
         /// is not in <paramref name="frames"/> keeps its last pose.

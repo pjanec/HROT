@@ -481,8 +481,8 @@ namespace Fdp.Toolkit.Terrain.Tests
             {
                 Seats =
                 {
-                    new Fdp.Toolkit.Tkb.Domain.SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Driver, X = 5.2f, Y = 0.7f, Z = 0.85f },
-                    new Fdp.Toolkit.Tkb.Domain.SeatDto { X = -1.7f, Y = -0.8f, Z = 0.85f },
+                    new Fdp.Toolkit.Tkb.Domain.SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Driver, X = 4.42f, Y = 0.32f, Z = 0.87f },
+                    new Fdp.Toolkit.Tkb.Domain.SeatDto { X = -0.25f, Y = -0.78f, Z = 0.87f },
                 },
             });
             var bus = repo.CreateEntity();
@@ -502,18 +502,18 @@ namespace Fdp.Toolkit.Terrain.Tests
             repo.Tick();
             repo.SetComponent(bus, new SimTransform { Position = at, Rotation = yaw });
             carry.Execute(repo, 1f / 60f);
-            var seat = at + Vector3.Transform(new Vector3(-1.7f, -0.8f, 0.85f), yaw);
+            var seat = at + Vector3.Transform(new Vector3(-0.25f, -0.78f, 0.87f), yaw);
             Assert.True(Vector3.Distance(seat, repo.GetComponent<SimTransform>(man).Position.AsVector3) < 1e-3f, "at his seat this frame");
 
             var doors = DoorStates.Of(repo, terrain);
             Vector3 World(float x, float y, float z) => at + Vector3.Transform(new Vector3(x, y, z), yaw);
-            var chest = World(-1.45f, -0.8f, 1.75f);   // beside him, inside a window's span (x −2.1 … −0.8)
-            Assert.False(terrain.SegmentBlocked(World(-1.45f, -5f, 1.75f), chest, doors), "seen through his window");
-            Assert.True(terrain.SegmentBlocked(World(-1.45f, -5f, 0.6f), World(-1.45f, -0.8f, 0.6f), doors), "the hull below the sill");
-            Assert.True(terrain.SegmentBlocked(World(-1.45f, 5f, 0.6f), World(-1.45f, -0.8f, 0.6f), doors), "the far side's wall");
-            var glass = terrain.QueryFire(World(-1.45f, -5f, 1.75f), chest, doors);
+            var chest = World(-0.25f, -0.78f, 1.75f);   // beside him, inside a window's span (x −0.90 … 0.39)
+            Assert.False(terrain.SegmentBlocked(World(-0.25f, -5f, 1.75f), chest, doors), "seen through his window");
+            Assert.True(terrain.SegmentBlocked(World(-0.25f, -5f, 0.6f), World(-0.25f, -0.78f, 0.6f), doors), "the hull below the sill");
+            Assert.True(terrain.SegmentBlocked(World(-0.25f, 5f, 0.6f), World(-0.25f, -0.78f, 0.6f), doors), "the far side's wall");
+            var glass = terrain.QueryFire(World(-0.25f, -5f, 1.75f), chest, doors);
             Assert.All(glass, c => Assert.Equal(TerrainWorld.PaneKind, c.Kind));
-            Assert.Contains(terrain.QueryFire(World(-1.45f, -5f, 0.6f), World(-1.45f, -0.8f, 0.6f), doors), c => c.Kind == "panel" && c.ResistanceMmRha > 0f);
+            Assert.Contains(terrain.QueryFire(World(-0.25f, -5f, 0.6f), World(-0.25f, -0.78f, 0.6f), doors), c => c.Kind == "panel" && c.ResistanceMmRha > 0f);
         }
 
         /// <summary>
@@ -553,6 +553,10 @@ namespace Fdp.Toolkit.Terrain.Tests
                 Assert.False(repo.HasComponent<Aboard>(truck), $"frame {i}: the truck is aboard itself");
             }
             Assert.True(repo.GetComponent<SimTransform>(truck).Position.X > 90f, "it drove its 100 m");
+            // ⭐ CE-16003 — nor while the world is PAUSED (the clamp that runs then): 60 paused frames, still on the ground. 🔴 Red-proof: the clamp not naming the vehicle ⇒ 0.27 m up on the first
+            var clamp = new global::CarKinem.Systems.GroundClampWhilePausedSystem();
+            for (int i = 0; i < 60; i++) { repo.Tick(); clamp.Execute(repo, 0f); }
+            Assert.True(MathF.Abs(repo.GetComponent<SimTransform>(truck).Position.Z) < 0.05f, $"paused, the truck climbed to z {repo.GetComponent<SimTransform>(truck).Position.Z:F2}");
         }
 
         /// <summary>
@@ -592,6 +596,33 @@ namespace Fdp.Toolkit.Terrain.Tests
                 Assert.True(repo.GetComponent<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(man).Swimming == 0, $"frame {i}: he swims on the pier (z {z:F2})");
                 Assert.True(MathF.Abs(z - 3f) < 0.05f, $"frame {i}: z {z:F2}, not on the pier");
             }
+        }
+
+        /// <summary>⭐⭐ <c>CE-16005</c> — a man in a SEAT of a boat that has gone down asks to leave it (the disembark command); at his seat above the water he does not. 🔴 Red-proof: the rule dropped ⇒ he
+        /// sits at his gun 12 m down.</summary>
+        [Fact]
+        public void CE16005_AManInASeatOfASunkBoat_LeavesIt()
+        {
+            using var repo = Repo();
+            repo.RegisterComponent<Hrot.MuscleCharacter.Animation.Components.StanceStatus>();
+            repo.RegisterComponent<Fdp.Toolkit.Motion.Locomotion>();
+            if (!repo.Bus.IsRegistered<Fdp.Toolkit.Behavior.Events.DisembarkEntityCommand>()) repo.Bus.Register<Fdp.Toolkit.Behavior.Events.DisembarkEntityCommand>();
+            repo.RegisterManagedComponent<TerrainWorld>();
+            repo.SetSingletonManaged(TerrainWorldParser.Parse("""{"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[-60,-60,60,60],"groundZ":-20},"features":[""" +
+                """{"type":"Feature","properties":{"kind":"surface","surface":"water","water":"sea","level":0,"label":"sea 0"},"geometry":{"type":"Polygon","coordinates":[[[-50,-50],[50,-50],[50,50],[-50,50],[-50,-50]]]}}]}"""));
+            var boat = repo.CreateEntity();
+            repo.AddComponent(boat, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+            repo.AddComponent(boat, new Fdp.Toolkit.Motion.Locomotion { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.Surface });
+            var man = repo.CreateEntity();
+            repo.AddComponent(man, new SimTransform { Position = new Vector3(0f, 0f, 1f), Rotation = Quaternion.Identity });
+            repo.AddComponent(man, new Hrot.MuscleCharacter.Animation.Components.StanceStatus());
+            repo.AddComponent(man, new IsEmbarkedTag { VehicleEntity = boat, Seat = 0 });
+            repo.SetAuthority<SimTransform>(man, true);
+            var carry = new CarrySystem();
+            int Asked() { repo.Tick(); carry.Execute(repo, 1f / 60f); repo.Bus.SwapBuffers(); return repo.ReadEvents<Fdp.Toolkit.Behavior.Events.DisembarkEntityCommand>().Length; }
+            Assert.Equal(0, Asked());
+            repo.SetComponent(boat, new SimTransform { Position = new Vector3(0f, 0f, -12f), Rotation = Quaternion.Identity });
+            Assert.Equal(1, Asked());
         }
 
         /// <summary>

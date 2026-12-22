@@ -165,6 +165,9 @@ namespace CarKinem.Systems
             if (s_declared) return;
             Fdp.Core.ParallelReadCheck.DeclareUnmanaged<SimTransform>();
             Fdp.Core.ParallelReadCheck.DeclareUnmanaged<SimVelocity>();
+            // ⭐ CE-3623 ② — the carrier chain above a deck (MayBoard); ⭐ CE-3759 (found by bus-stand-and-sit under HROT_READ_CHECK=1; the read is CE-3748's) — whether a
+            //   neighbour stands in my frame, or I in his: every walker's own step writes his Aboard here
+            Fdp.Core.ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Terrain.Aboard>();
             s_declared = true;
         }
 
@@ -181,6 +184,8 @@ namespace CarKinem.Systems
             // what the avoidance reads on a neighbour that nothing writes while bodies move: is he a person, is he still in the fight
             public void DeclareStableReads(Fdp.Core.Jobs.PhaseReadSet reads) => reads
                 .Unmanaged<VehicleParams>()
+                // ⭐ CE-3623 ② — the carrier chain's seats (Riding.CarrierOf): written by the serial embarkation, never in this phase
+                .Unmanaged<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>()
                 .Unmanaged<Fdp.Toolkit.Combat.Components.Health>()
                 .Unmanaged<Fdp.Toolkit.Combat.Components.InjuryThresholds>()
                 // ⭐ CE-8341 — a carried weapon's CarrySpeedFactor (CarryLoad.Factor reads the LOAD's Mountable): written only at spawn (the TKB translators), never in this phase
@@ -498,11 +503,7 @@ namespace CarKinem.Systems
                     {
                         // ⭐ CE-4040 — a PERSON in reach of a door on his path, not yet through it, walks the DOOR FUNNEL (onto the
                         //   doorway's axis, then straight through) instead of cutting to the next corner past the jamb
-                        if (@params.Class == VehicleClass.Pedestrian && repo.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>()
-                            && repo.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() is { Doors.Count: > 0 } doorWorld
-                            && DoorPassageSystem.DoorToPass(pursued, nav.ProgressS, doorWorld, pos2D, out var doorFrom) is int doorAhead
-                            && Vector2.Distance(pos2D, doorWorld.Doors[doorAhead].Center) <= Fdp.Toolkit.Terrain.DoorRules.ReachMetres
-                            && Fdp.Toolkit.Terrain.DoorApproach.Funnel(doorWorld, doorAhead, doorFrom, pos2D, out var doorAim)   // ⭐ CE-2259 — his side is where his path comes from
+                        if (@params.Class == VehicleClass.Pedestrian && TryDoorFunnel(repo, in pursued, in nav, tf.Position, out var doorAim)
                             && Vector2.DistanceSquared(doorAim, pos2D) > 1e-4f)
                         {
                             targetHeading = Vector2.Normalize(doorAim - pos2D);
@@ -1426,6 +1427,30 @@ namespace CarKinem.Systems
             else repo.AddComponent(entity, value);
         }
 
+        /// <summary>⭐ CE-4040 / CE-3796 — the door funnel's aim (world XY) for a man at <paramref name="at"/> in reach of a door on his path (the terrain's, or a
+        /// moving building's own), not yet through it.</summary>
+        private bool TryDoorFunnel(EntityRepository repo, in CustomTrajectory path, in NavState nav, Vector3 at, out Vector2 aim)
+        {
+            aim = default;
+            if (!repo.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() || repo.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() is not { } terrain
+                || !DoorSpace.TryOf(_trajectoryPool, nav.TrajectoryId, terrain, _frames, out var space)) return false;
+            var local = space.Local(at);
+            var here = new Vector2(local.X, local.Y);
+            if (DoorPassageSystem.DoorToPass(path, nav.ProgressS, in space, here, out var from) is not int door
+                || Vector2.Distance(here, space.World.Doors[door].Center) > Fdp.Toolkit.Terrain.DoorRules.ReachMetres
+                || !Fdp.Toolkit.Terrain.DoorApproach.Funnel(space.World, door, from, here, out var localAim)) return false;   // ⭐ CE-2259 — his side is where his path comes from
+            var world = space.ToWorld(new Vector3(localAim, local.Z));
+            aim = new Vector2(world.X, world.Y);
+            return true;
+        }
+
+        private static bool IsAboard(EntityRepository repo, Entity body, Entity frame)
+            => repo.HasComponent<Fdp.Toolkit.Terrain.Aboard>(body) && repo.GetComponentRO<Fdp.Toolkit.Terrain.Aboard>(body).Frame.Resolve(repo) == frame;
+
+        /// <summary>⭐ CE-3623 ② — the refusals already logged (body, carrier): one line each, never per tick.</summary>
+        [Fdp.Core.WorldDerived("log-once latch, no effect on outcome")]
+        private readonly System.Collections.Concurrent.ConcurrentDictionary<(Entity, Entity), byte> _tooDeepLogged = new();
+
         private bool FinishMove(EntityRepository repo, Entity entity, ref VehicleState state, ref NavState nav,
             ref SimTransform tf, ref SimVelocity vel, Vector2 pos2D, Vector2 fwd2D, Vector2 planar, float yawRate, bool person, float dt,
             bool bentWalker = false, in VehicleParams hull = default)
@@ -1573,7 +1598,14 @@ namespace CarKinem.Systems
                 var barrier = wall && Vector2.DistanceSquared(here, pos2D) > 1e-8f
                     ? new CarKinem.Controllers.BarrierHit(true, -1, pos2D, Vector2.Normalize(here - pos2D)) : default;   // ⭐ CE-4600 — the centre rose into a solid piece
                 if (!wall && person && Vector2.DistanceSquared(here, pos2D) > 1e-8f)
+                {
                     wall = CrossesClosedBarrier(here, tf.Position.Z, pos2D, z);
+                    // ⭐⭐ CE-3793 — near a MOVING building his step is traced at HEAD height too, against its walls, shut doors and closed ramp: a frame's shell stands on
+                    //   its floor, above the ground under it, and a knee-height line passes beneath. 📐 Measured (mb-c130-board, the ramp shut): all four riflemen walked
+                    //   UNDER the C-130's 0.88 m belly — the knee line ran under the closed ramp's hinge and the cargo floor. Upright or not, a man fits under neither.
+                    if (!wall && nearFrame)
+                        wall = Fdp.Toolkit.Terrain.TerrainWorld.FramesBlock(_frames!, new Vector3(here, tf.Position.Z + HeadProbeM), new Vector3(pos2D, z + HeadProbeM));
+                }
                 else if (!wall && !person)
                 {
                     hereFwd = FacingOf(tf.Rotation);
@@ -1611,6 +1643,15 @@ namespace CarKinem.Systems
                         if (barrier.Rise) z = MathF.Min(z, _terrain.GroundHeightAt(pos2D.X, pos2D.Y));
                         crushing = true;   // ⭐ CE-13011 — nor is it under a corner: the hull is not lifted onto it (found by CE4600's rail)
                     }
+                }
+                // ⭐⭐ CE-3623 ② (design §7.9) — THE BOARDING CAP ON FOOT: a step that would put a body NOT already aboard it onto a frame it may not board (a 5th carrier,
+                //   Riding.MayBoard) is refused like a closed barrier. A body already aboard is never thrown off.
+                if (!wall && _aboard && _frames is { Count: > 0 } decks
+                    && Fdp.Toolkit.Terrain.TerrainWorld.FloorFrameAt(decks, new Vector3(pos2D, z), AboardFloorTolerance) is >= 0 and var onto
+                    && !Fdp.Toolkit.Behavior.Riding.MayBoard(repo, decks[onto].Entity) && !IsAboard(repo, entity, decks[onto].Entity))
+                {
+                    wall = true;
+                    if (_tooDeepLogged.TryAdd((entity, decks[onto].Entity), 0)) Console.WriteLine(Fdp.Toolkit.Behavior.Riding.TooDeepMessage(entity, decks[onto].Entity));
                 }
                 if (wall)
                 {
@@ -1896,6 +1937,9 @@ namespace CarKinem.Systems
         /// <summary>⭐ <c>CE-2198</c> — the height above its wheels a vehicle's step is traced at (m): below a window's sill, so a wall with a
         /// window is still a wall.</summary>
         public const float HullProbeM = 0.5f;
+        /// <summary>⭐ CE-3793 — the height above his feet at which a man's step near a moving building is traced a second time (his head): a frame's shell
+        /// stands on its floor, above the knee-height <see cref="HullProbeM"/> line.</summary>
+        public const float HeadProbeM = 1.5f;
 
         /// <summary>⭐ CE-3286 — one list PER THREAD: the update runs ForEachParallel (the single shared list since CE-2198 was a latent race).</summary>
         [Fdp.Core.WorldDerived("thread-static scratch list for trace results")]

@@ -7,7 +7,7 @@
   "subsystemType": "Hrot.Scenario",
   "schemaVersion": "1.0",
   "terrainName": "city-battle",
-  "description": "What: CE-13029 / CE-13075 (Drone_War 6.1, 6.4, 10 front-hold-fire) - a four-man Blue squad with a machine gunner (207) defends in place at (960,60). A hostile recon drone (407) circles overhead at 80 m the whole run; one hostile FPV (403, AirPlatformAttack) starts 1.2 km out and dives at the gunner about 30 s in. Judge: (1) nobody ever fires at the recon drone; (2) the gunner fires at the FPV; (3) no other man fires at it; (4) the others are not standing upright while it closes (from 3 s after it is inside 300 m until it bursts). Hit, miss and who survives are not judged. Check: scripts/scenario-regression.sh front-hold-fire"
+  "description": "What: CE-13029 / CE-13075 (Drone_War 6.1, 6.4, 10 front-hold-fire) - a four-man Blue squad with a machine gunner (207) defends in place at (960,60). A hostile recon drone (407) circles overhead at 80 m the whole run; one hostile FPV (403, AirPlatformAttack) starts 1.2 km out and dives at the gunner about 30 s in. Judge: (1) the gunner has identified the recon drone, yet nobody ever fires at it; (2) the gunner fires at the FPV; (3) no other man fires at it; (4) the others are not standing upright while it closes (from 3 s after it is inside 300 m until it bursts). Hit, miss and who survives are not judged. Check: scripts/scenario-regression.sh front-hold-fire"
  },
  "entities": {
   "f1309020-0000-4000-8000-000000000010": {

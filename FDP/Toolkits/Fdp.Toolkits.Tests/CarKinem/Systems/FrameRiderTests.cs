@@ -135,5 +135,58 @@ namespace CarKinem.Tests.Systems
             pool.Dispose();
             repo.Dispose();
         }
+        /// <summary>The frame <paramref name="frame"/> carried by a chain of <paramref name="carriers"/> vehicles: it stands Aboard the first, the first Aboard the next …</summary>
+        private static void Nest(EntityRepository repo, Entity frame, int carriers)
+        {
+            var carried = frame;
+            for (int k = 0; k < carriers; k++)
+            {
+                var next = repo.CreateEntity();
+                repo.AddComponent(next, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = 5000 + k });
+                repo.AddComponent(carried, new Aboard { Frame = Fdp.Toolkit.Replication.EntityRef.Of(repo, next) });
+                carried = next;
+            }
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3623</c> ② (design §7.9) — THE BOARDING CAP ON FOOT: the platform carried by 4 vehicles (boarding it would be a 5th carrier) REFUSES the step —
+        /// the man stops at its edge and is never aboard; carried by 3 he boards; and a man ALREADY aboard the too-deep one walks on (never thrown off).
+        /// 🔴 Red-proof: <c>Riding.MayBoard</c> always true ⇒ he boards the refused one.
+        /// </summary>
+        [Theory]
+        [InlineData(4, 0f, false)]
+        [InlineData(3, 0f, true)]
+        [InlineData(4, 8f, true)]
+        public void CE3623_AStepOntoAFrameCarriedTooDeep_IsRefused(int carriers, float startX, bool aboardAfter)
+        {
+            var (repo, man, frame, pool) = World(startX, new Vector3(5f, -3f, 0f), 0f);   // the deck spans x 5…15
+            Nest(repo, frame, carriers);
+            if (startX > 5f) repo.AddComponent(man, new Aboard { Frame = Fdp.Toolkit.Replication.EntityRef.Of(repo, frame), Local = PoseOf(repo, frame).ToLocal(new Vector3(startX, 0f, 0f)) });
+            var spatial = new SpatialHashSystem();
+            var kin = new CarKinematicsSystem(pool);
+            float maxX = 0f; bool everAboard = false;
+            for (int i = 0; i < 6 * 60; i++)
+            {
+                spatial.Execute(repo, 1f / 60f);
+                kin.Execute(repo, 1f / 60f);
+                float x = repo.GetComponent<SimTransform>(man).Position.X;
+                maxX = MathF.Max(maxX, x);
+                if (x > 6f && x < 14f) { Assert.Equal(aboardAfter, repo.HasComponent<Aboard>(man)); everAboard = true; }
+            }
+            if (aboardAfter)
+            {
+                Assert.True(maxX > startX + 6f, $"he did not walk on (x {maxX:0.00})");
+                Assert.True(everAboard);
+            }
+            else
+            {
+                Assert.True(maxX > 4f, $"he never reached the deck (x {maxX:0.00}) — else this proves nothing");
+                Assert.True(maxX < 5.05f, $"he stepped onto a deck he may not board (x {maxX:0.00})");
+                Assert.False(repo.HasComponent<Aboard>(man));
+            }
+            pool.Dispose();
+            repo.Dispose();
+        }
+
     }
 }

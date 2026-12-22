@@ -129,7 +129,7 @@ namespace Hrot.SimHost.Systems
 
         private void Count(Fdp.Toolkit.Behavior.EmbarkResult result)
         {
-            if (result is Fdp.Toolkit.Behavior.EmbarkResult.Invalid or Fdp.Toolkit.Behavior.EmbarkResult.Full) RefusedBoardings++;
+            if (result is Fdp.Toolkit.Behavior.EmbarkResult.Invalid or Fdp.Toolkit.Behavior.EmbarkResult.Full or Fdp.Toolkit.Behavior.EmbarkResult.TooDeep) RefusedBoardings++;
         }
 
         private void MaterializeHierarchy(ISimulationView view, EntityCommandBuffer cmd, EntityRepository repo)

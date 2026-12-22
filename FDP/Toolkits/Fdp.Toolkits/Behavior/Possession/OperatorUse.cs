@@ -258,7 +258,7 @@ namespace Fdp.Toolkit.Behavior.Possession
                 var reason = !Injury.IsInTheFight(world, actor) ? UseReason.Unfit
                     : !Injury.IsIncapacitated(world, man) ? UseReason.NotDown
                     : can == EmbarkResult.Full ? UseReason.SeatTaken
-                    : can == EmbarkResult.Invalid ? UseReason.NotDown
+                    : can is EmbarkResult.Invalid or EmbarkResult.TooDeep ? UseReason.NotDown
                     : reach ? UseReason.Ok : UseReason.OutOfReach;
                 into[n++] = new UseAction(kind, label, BehaviorConstants.ActionIdPickUp, reason == UseReason.Ok, reason, man,
                     PickUpExecutor.DefaultReach, mode);
@@ -346,7 +346,7 @@ namespace Fdp.Toolkit.Behavior.Possession
             var can = Embarkation.CanEmbark(world, weapon, actor, SeatRole.Passenger, CarryMode.Carried);
             var reason = !Injury.IsInTheFight(world, actor) ? UseReason.Unfit
                 : can == EmbarkResult.Full ? UseReason.Carrying
-                : can == EmbarkResult.Invalid ? UseReason.NothingToDo
+                : can is EmbarkResult.Invalid or EmbarkResult.TooDeep ? UseReason.NothingToDo
                 : reach ? UseReason.Ok : UseReason.OutOfReach;
             into[n++] = new UseAction(UseVerbKind.Take, "Take", BehaviorConstants.ActionIdPickUp, reason == UseReason.Ok, reason, weapon,
                 PickUpExecutor.DefaultReach, CarryMode.Carried);
@@ -363,7 +363,7 @@ namespace Fdp.Toolkit.Behavior.Possession
             var reason = otherSide ? UseReason.OtherSide : result switch   // ⭐ R-4096 — the reason a person can act on comes first
             {
                 EmbarkResult.Full => UseReason.SeatTaken,
-                EmbarkResult.Invalid => UseReason.NothingToDo,
+                EmbarkResult.Invalid or EmbarkResult.TooDeep => UseReason.NothingToDo,   // ⭐ CE-3623 ②
                 _ => reach ? UseReason.Ok : UseReason.OutOfReach,
             };
             return new UseAction(kind, label, BehaviorConstants.ActionIdEmbark, reason == UseReason.Ok, reason, vehicle, VehicleReach,

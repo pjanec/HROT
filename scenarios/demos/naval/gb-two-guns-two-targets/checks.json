@@ -5,7 +5,7 @@
  "anchors": {
   "the tub's twentieth": {
    "on": "shot",
-   "by": "Blue Swift Tub Gun",
+   "by": "Blue Tub Gun",
    "target": "Red Boat Ahead",
    "n": 20
   }
@@ -34,21 +34,21 @@
   {
    "name": "(F1) the tub gun fires at the boat ahead",
    "on": "shot",
-   "by": "Blue Swift Tub Gun",
+   "by": "Blue Tub Gun",
    "target": "Red Boat Ahead",
    "before": 30
   },
   {
    "name": "(F2) the aft gun fires at the boat astern",
    "on": "shot",
-   "by": "Blue Swift Aft Gun",
+   "by": "Blue Aft Gun",
    "target": "Red Boat Astern",
    "before": 30
   },
   {
    "name": "(F3) both guns fight at the same time: the aft gun still fires after the tub gun's twentieth round",
    "on": "shot",
-   "by": "Blue Swift Aft Gun",
+   "by": "Blue Aft Gun",
    "target": "Red Boat Astern",
    "after": "the tub's twentieth",
    "before": 60
@@ -57,7 +57,7 @@
    "name": "(R1) the aft gun never fires at the boat off the bow, outside its arc (the first 20 s)",
    "never": {
     "on": "shot",
-    "by": "Blue Swift Aft Gun",
+    "by": "Blue Aft Gun",
     "target": "Red Boat Ahead"
    },
    "before": 20
@@ -66,8 +66,8 @@
    "name": "(R2) no round of the boat's guns strikes the boat itself",
    "never": {
     "on": "shot",
-    "by": "*Blue Swift",
-    "hit": "*Blue Swift"
+    "by": "*Blue",
+    "hit": "*Blue"
    }
   }
  ]

@@ -1,5 +1,6 @@
 using System;
 using Fdp.Core;
+using Hrot.MuscleCharacter.Animation.Components;
 using Fdp.Modules.Geographic;
 using Fdp.Modules.Geographic.Transforms;
 using Fdp.Toolkit.Behavior;
@@ -8,6 +9,7 @@ using Fdp.Toolkit.Behavior.Events;
 using Fdp.Toolkit.Behavior.Systems;
 using Fdp.Toolkit.Blueprints.Partitioning;
 using Fdp.Toolkit.Perception.Events;
+using Fdp.Toolkit.Tkb.Domain;
 using Hrot.AI.Behaviors.Brains;
 using Hrot.CGF.Configuration;
 using Xunit;
@@ -489,6 +491,59 @@ namespace Hrot.SimHost.Tests
             Assert.Equal("FireFromSeat", w.TaskName);
             w.Run(FireFromSeatBehavior.QuietSeconds + 1.5);                   // no longer seen (nobody re-stamps the sighting)
             Assert.Null(w.TaskName);                                         // the reaction ended; aboard, nothing else is ordered
+        }
+
+        // ── ⭐ CE-13148 (Fighting_Aboard §11e K) — a man STANDING on a deck fights over the side: crouched, ducking when rounds come close, up again ──
+
+        /// <summary>A rifleman standing on a boat's deck (<c>Aboard</c>, no seat), an enemy boat's man seen at <paramref name="enemyAt"/>.</summary>
+        private static unsafe World OnDeck(System.Numerics.Vector3 enemyAt)
+        {
+            var w = new World();
+            var boat = w.Repo.CreateEntity();
+            w.Repo.AddComponent(boat, new SimTransform { Rotation = System.Numerics.Quaternion.Identity });
+            w.Repo.AddComponent(boat, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = 13148 });
+            w.Repo.AddComponent(w.Unit, new SimTransform { Rotation = System.Numerics.Quaternion.Identity });
+            w.Repo.AddComponent(w.Unit, new Fdp.Toolkit.Terrain.Aboard { Frame = new Fdp.Toolkit.Replication.EntityRef(13148) });
+            w.Repo.AddComponent(w.Unit, new ActorCapabilityState { Capabilities = ActorCapabilities.CanMove | ActorCapabilities.CanShoot });
+            w.Repo.AddComponent(w.Unit, new StanceStatus { CurrentStance = StanceId.Standing });
+            w.Repo.AddComponent(w.Unit, new StanceIntent { TargetStance = StanceId.Standing });
+            w.StartSop();
+            w.Run(0.3);
+            w.RememberEnemy(seen: true);
+            ref var mem = ref w.Repo.GetComponentRW<Fdp.Toolkit.Perception.Components.TargetMemory>(w.Unit);
+            mem.PositionsX[0] = enemyAt.X; mem.PositionsY[0] = enemyAt.Y; mem.PositionsZ[0] = enemyAt.Z;
+            return w;
+        }
+
+        private static StanceId Asked(World w) => w.Repo.GetComponent<StanceIntent>(w.Unit).TargetStance;
+
+        /// <summary>⭐ <c>CE-13148</c> — he fires at an enemy boat 260 m off, crouched; a round close by puts him flat and his fire stops; 1–3 s later he is up and firing again though the rounds go on (📐 before,
+        /// fight-from-cover laid him behind the gunwale for good). Beyond <c>DeckRangeM</c> he does not open fire. 🔴 Red-proofs: the SOP row removed ⇒ not FireFromSeat; <c>UpUntil</c> ignored ⇒ he never
+        /// comes up under steady fire; the range dropped ⇒ the far row.</summary>
+        [Fact]
+        public void CE13148_AManOnADeck_FiresCrouched_DucksWhenRoundsComeClose_AndComesUpAgain()
+        {
+            var w = OnDeck(new System.Numerics.Vector3(0f, 260f, 0f));
+            for (int i = 0; i < 40; i++) { w.KeepSeeing(); w.Tick(); }
+            Assert.Equal("FireFromSeat", w.TaskName);
+            Assert.Equal(StanceId.Crouched, Asked(w));
+            Assert.Equal(Fdp.Toolkit.Combat.CombatConstants.ActionIdAimAndFire, w.Repo.GetComponent<WeaponChannel>(w.Unit).ActiveAction);
+
+            int down = 0, up = 0, turns = 0; bool was = false;
+            for (int i = 0; i < 60 * 15; i++)
+            {
+                if (i % 10 == 0) w.Sense(SensorChange.NearMiss);   // steady fire
+                w.KeepSeeing(); w.Tick();
+                Assert.Equal("FireFromSeat", w.TaskName);
+                bool flat = Asked(w) == StanceId.Prone;
+                if (flat) down++; else up++;
+                if (flat != was) { turns++; was = flat; }
+            }
+            Assert.True(down > 60 && up > 60 && turns >= 4, $"under steady fire he ducks and comes up: {down} frames down, {up} up, {turns} changes");
+
+            var far = OnDeck(new System.Numerics.Vector3(0f, FireFromSeatBehavior.DeckRangeM + 50f, 0f));
+            for (int i = 0; i < 40; i++) { far.KeepSeeing(); far.Tick(); }
+            Assert.NotEqual("FireFromSeat", far.TaskName);
         }
 
         // ── ⭐ CE-2331 / CE-2332 / CE-2333 (AQ98, R-2070) — the cover reaction fights back and ends; an idle man engages what he sees ────

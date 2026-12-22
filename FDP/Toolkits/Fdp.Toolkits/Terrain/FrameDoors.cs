@@ -63,6 +63,19 @@ namespace Fdp.Toolkit.Terrain
             }
         }
 
+        /// <summary>⭐ CE-3796 — the door entity of door <paramref name="index"/> of the frame <paramref name="frameId"/> in <paramref name="repo"/>, or
+        /// <see cref="Entity.Null"/>. No allocation (no key string is built).</summary>
+        public static Entity Find(EntityRepository repo, int frameId, int index)
+        {
+            Refresh(repo);
+            for (int i = 0; i < t_count; i++)
+            {
+                ref readonly var d = ref t_known![i];
+                if (d.Frame == frameId && d.Index == index && repo.IsAlive(d.Door) && repo.HasComponent<DoorState>(d.Door)) return d.Door;
+            }
+            return Entity.Null;
+        }
+
         /// <summary>True when the frame with network id <paramref name="frameId"/> has door entities in <paramref name="repo"/>.</summary>
         public static bool HasDoors(EntityRepository repo, int frameId)
         {
@@ -82,10 +95,11 @@ namespace Fdp.Toolkit.Terrain
             int id = repo.GetComponentRO<NetworkIdentity>(frame).Value;
             // ⭐ CE-3609 slice 2 — its BREACHES (its own damage table, frame/<id> records), then its doors
             var damage = BuildingDamageTable.OfFrame(repo, local, id, previous?.Damage);
+            var windows = local.PaneLeaves.Count > 0 ? WindowTable.OfFrame(repo, id, previous?.Windows) : null;   // ⭐ CE-3754 — its own damaged panes
             Refresh(repo);
             bool openings = false;   // ⭐ CE-3757 — a door that IS the vehicle's opening has no door entity: its state is the vehicle's
             for (int i = 0; i < local.Doors.Count; i++) if (local.Doors[i].VehicleOpening >= 0) openings = true;
-            if (t_count == 0 && damage == null && !openings) return null;
+            if (t_count == 0 && damage == null && windows == null && !openings) return null;
             int n = local.Doors.Count;
             var a = t_scratch is { } sc && sc.Length == n ? sc : (t_scratch = new byte[n]);
             for (int i = 0; i < n; i++) a[i] = (byte)local.Doors[i].Initial;
@@ -104,9 +118,9 @@ namespace Fdp.Toolkit.Terrain
                 a[d.Index] = (byte)repo.GetComponentRO<DoorState>(d.Door).State;
                 any = true;
             }
-            if (!any && damage == null) return null;
-            if (previous != null && ReferenceEquals(previous.Damage, damage) && previous.States.SequenceEqual(a)) return previous;
-            return DoorStates.OfFrame(a.ToArray(), damage);
+            if (!any && damage == null && windows == null) return null;
+            if (previous != null && ReferenceEquals(previous.Damage, damage) && ReferenceEquals(previous.Windows, windows) && previous.States.SequenceEqual(a)) return previous;
+            return DoorStates.OfFrame(a.ToArray(), damage, windows);
         }
 
         /// <summary>⭐ <c>CE-3757</c> — the vehicle's opening <paramref name="openingId"/> is fully open (progress 1) at the view's sim time; <paramref name="moving"/> is set
