@@ -2,7 +2,7 @@
 state: LIVE
 updated: 2026-12-22 (§10 canopy routes) · 2026-10-16
 build-state: BUILDING (§10 canopy routes, team flight and the C-130 drop: APPROVED 2026-12-22, R-4432 — CE-13153…CE-13158) — H-1/H-3 BUILT 2026-10-16 (as-built §6.7, live pending); B-1…B-4 BUILT 2026-10-16 (as-built §7a), B-5 BUILT but the scenario wind (§7b D-13, open), B-6 BUILT (§7c), B-7…B-9 BUILT (§7d) — §3 APPROVED 2026-10-15 (R-1003); slice 3 DESIGN
-current-answer: ⭐ §11 heavy drop and the full cycle (HD-1…HD-7 and §11.4 APPROVED 2026-12-22; ⭐ §11.8 the review's corrections OVERRIDE §11.3–§11.7; R-1…R-3 there await the user) · ⭐ §10 canopy routes, team flight, the C-130 drop (DESIGN) · §1 the diagrams, §3 the decisions (approved), §5 the descent models, §6.1–§6.6 the drills' design (H-1/H-3, behaviors), §7 the slices per lane, §7a the as-built of B-1…B-4 and §7b of B-5 (win over §1/§5 where they differ), §8 the three demos, §9 hit by part during a descent.
+current-answer: ⭐ §11 heavy drop and the full cycle (HD-1…HD-7 and §11.4 APPROVED 2026-12-22; ⭐ §11.8 the review's corrections and R-1…R-3 (approved, R-4433) OVERRIDE §11.3–§11.7; tasks CE-13159…CE-13166) · ⭐ §10 canopy routes, team flight, the C-130 drop (DESIGN) · §1 the diagrams, §3 the decisions (approved), §5 the descent models, §6.1–§6.6 the drills' design (H-1/H-3, behaviors), §7 the slices per lane, §7a the as-built of B-1…B-4 and §7b of B-5 (win over §1/§5 where they differ), §8 the three demos, §9 hit by part during a descent.
 stale-below: nothing.
 known-rot: §10 AB-7 (the plane Drop hold) conflicts with §11 HD-7 — §11.8 R-2 proposes one mechanism; ⛔ 2026-10-27 (CE-1410, R-1042): the shipped trees named here as `*.btree.json` (Library/Sop · Library/Tactics · Demos/HillAttack) are C#-built since — `Hrot.AI.Behaviors/Brains/{BasicInfantrySop,BasicSquadSop,BasicPlatoonSop,BasicVehicleSop,CivilianInertPilotSops,LibraryTactics,DangerCrossing,HillAttackTrees}.cs`, same names, ids and AssetIds (blueprints/DESIGN_Behavior_Self_Registration.md §10d); `.btree.json` is what the EDITOR saves. Read those file paths as history. · none.
 known-conflict: DESIGN_Map_3D_Mode.md §6m C-4 rejects "a jump in the simulation" — this design keeps that for a short hop (≤ 3 m) and
@@ -1002,10 +1002,23 @@ sequenceDiagram
 | C | the ramp hangs open "to the ground"; 60 m/s is slow; the canopy cannot fail; a defender within 300 m dismounts the squad at the DZ | the ramp opens to LEVEL in flight; the run-in at ~67 m/s; a rail with a failed canopy (R1 must be able to fail); the house ≥ 500 m from the DZ |
 | D | `ParachuteModel.Of` allocates per frame (a `record` copied) | fixed in H2 with a cached struct (the hot-path rule) |
 
-**⏳ For the user — the design-level points, each with the coordinator's lean:**
+**✅ The design-level points — APPROVED as leaned by the user `2026-12-22` (*"Approve and dispatch"*, R-4433):**
 
 | # | point | lean |
 |---|---|---|
 | **R-1** (A2) | the squad's own "riding" reaction pauses its plan while everyone is aboard — the jump, the drive and the dismount would never run; the built answer one level up is `PlatoonConvoy` (orders the vehicles its squads ride, column, contact, remount) | ⭐ the plan moves to a body-less **platoon HQ** (TKB 305) with squad Alpha under it; task 4 is the built **`PlatoonConvoy`**, not a new `MountedMove` (⛔ withdraws GP-4) |
 | **R-2** (B1) | §10 AB-7 (a plane `Drop` hold, `SquadAirborneExit` the jumpmaster) and §11 HD-7 (`AirDrop` + a dispatcher) are two release mechanisms for planes | ⭐ ONE: HD-7 — `AirDrop` sets the carrier's `Dropping` phase (so the SOP row keyed on it still works), AB-7's plane hold is retired, CE-13158 re-scoped into H4 |
 | **R-3** (C) | real combination drops put the men out of the PARA DOORS, with a delay after the last platform so they do not meet its inflating canopies | ⭐ platforms over the ramp, men by the two para doors, ≥ 8 s after the last platform; R2 becomes "vehicles only over the ramp, men only by the doors" |
+
+### 11.9 The tasks as dispatched *(`2026-12-22`, R-4433 — they replace §11.7)*
+
+| id | task | done when | lane |
+|---|---|---|---|
+| **CE-13159** | H0 — the C-130 flies (fixed-wing params), seats ≤ 12 forward of the platforms, para-door and ramp anchors, a brain | a rail: it flies a route; men seated; anchors resolve | aero |
+| **CE-13160** | ⭐ H1 FIRST — `ab-c130-heavy-drop-raid` (§11.6 as corrected by §11.8: men by the para doors ≥ 8 s after the last platform, the house ≥ 500 m from the DZ) + its cues | committed, red for the right reason | aero |
+| **CE-13161** | H2 — `DescentKind.CargoDrop` (no steering), the `CargoRig` component, the touchdown speed recorded, the vehicle landing rule, short `LandingSeconds`; fix `ParachuteModel.Of`'s per-frame allocation; a failed-canopy rail | rails; F3, R1 | aero |
+| **CE-13162** | H3 — the HMMWVs ride in the C-130's hold (CE-3623 for the C-130) and the `ReleaseCargo` command (remove `Aboard`, slide to the ramp hinge, start the descent) on the position owner | F2's vehicle half | aero |
+| **CE-13163** | H4 — `AirDrop` (the `AirAttack` run-in states, passes, the ramp opened level 8 s before, sets `Dropping`), the brain-side dispatcher over the authored manifest (`ReleasePoint.For`, the CE-2180 catch-up), men by the para doors; `SquadAirborneExit` reduced; ⭐ absorbs CE-13158; `ua-airborne-drop` stays green | F1, F2, R2 | aero (the plane, the dispatcher) + behaviors (the squad side) |
+| **CE-13164** | H5 — `AirborneJump` (waits until all landed and out of harness) · rally at the named vehicles · de-rig counted on `CargoRig` while ≥ 2 men within 5 m | F4, F5 | behaviors |
+| **CE-13165** | H6 — the plan on a body-less platoon HQ above squad Alpha; boarding by fire team with the driver / gunner roles and a give-up; the drive by the built `PlatoonConvoy` | F6–F9, R3 | behaviors |
+| **CE-13166** | H7 — the cargo canopies drawn: the editor (`DescentDraw`) and the IG (`CargoDrop` on the wire) | a frame rail; a NOTE back from unreal-ig | ui + unreal-ig |
