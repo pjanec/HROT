@@ -1386,7 +1386,8 @@ world's buildings), which would have drawn the C-130's floor at the map origin.*
 | F-16, A-10, any aircraft | `DA_Air_F16D` (F-16D Block 60, M. M. Arrafi) | — |
 | horse / dog / cattle | `DA_Animal_Horse` (rider seats) / `_Dog` / `_Cow` | clips: gallop, walk, idle, graze / run, idle, walk / idle, rest, attack, death |
 | ⏳ UH-60 | still `DA_Air_UH60`; `DA_Air_UH60b` built | its seats, door guns and rope anchors to port first; tail rotor not cut |
-| ⏳ | M1 Abrams, Leopard 2, T-62, Patriot, C-RAM, TRM radar, CH-47, MH-6, Comanche, Cessna, carriers, train carriages | not yet converted |
+| M1 Abrams, M67 (1.1.225.1) | `DA_Tank_M1` (M1 Abrams, Artem Goyko) | turret, gun cut from one mesh |
+| ⏳ | Leopard 2, T-62, Patriot, C-RAM, TRM radar, CH-47, MH-6, Comanche, Cessna, carriers, train carriages | not yet converted |
 
 Gaps: no horse death (only Horse2 has one, its mesh broken), no cow walk, no dog death.
 
