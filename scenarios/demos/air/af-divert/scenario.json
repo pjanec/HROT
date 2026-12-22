@@ -182,7 +182,7 @@
     "Position": [
      3400,
      1100,
-     0
+     100
     ],
     "Rotation": [
      0,
@@ -192,7 +192,7 @@
     ]
    },
    "TkbIdentity": {
-    "TkbType": 104
+    "TkbType": 106
    },
    "EntityInfo": {
     "Name": "Blocking Truck",

@@ -145,7 +145,7 @@
     "Position": [
      7437.5,
      1100,
-     0
+     100
     ],
     "Rotation": [
      0,
@@ -155,7 +155,7 @@
     ]
    },
    "TkbIdentity": {
-    "TkbType": 104
+    "TkbType": 106
    },
    "EntityInfo": {
     "Name": "Red Truck",
