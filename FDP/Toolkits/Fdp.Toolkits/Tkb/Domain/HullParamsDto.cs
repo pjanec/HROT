@@ -23,5 +23,15 @@ namespace Fdp.Toolkit.Tkb.Domain
 
         [EditUnit("m")] [Description("The draught: water shallower than this under the hull grounds it (aground, it stops).")]
         public float DraughtM { get; init; } = 1f;
+
+        // ⭐ CE-13096 (Water_And_Boats §9f, NV-10) — sinking. ⚠ design values.
+        [EditUnit("s")] [Description("A wreck (no health left) floods full in this time; a damaged hull floods slower, in proportion to its lost health.")]
+        public float FloodSeconds { get; init; } = 60f;
+        [EditUnit("m")] [Description("How much lower a FULLY flooded hull rides before it goes down (its freeboard).")]
+        public float FreeboardM { get; init; } = 0.8f;
+        [EditUnit("m/s")] [Description("How fast a flooded hull settles to the bed.")]
+        public float SinkRateMps { get; init; } = 0.4f;
+        [EditUnit("deg")] [Description("The list a sinking hull takes.")]
+        public float ListDegrees { get; init; } = 12f;
     }
 }

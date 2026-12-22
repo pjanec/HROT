@@ -1063,6 +1063,13 @@ namespace CarKinem.Systems
             return true;
         }
 
+        /// <summary>⭐ CE-3762 — true when the floor at <paramref name="z"/> lies more than <see cref="Fdp.Toolkit.Terrain.Swim.DeepM"/> under the water's surface here.</summary>
+        private bool Submerged(Vector2 at, float z)
+        {
+            float surface = Fdp.Toolkit.Terrain.WaterSurface.HeightAt(_terrainWorld!, _sea, at.X, at.Y, _seaTime);
+            return !float.IsNaN(surface) && surface - z > Fdp.Toolkit.Terrain.Swim.DeepM;
+        }
+
         /// <summary>One step of a PERSON's gait toward <paramref name="velocity"/> — facing an aim (CE-3195 W-14d/e) or walking where he faces (CE-3145).</summary>
         private static float IntegratePerson(ref Vector2 pos2D, ref Vector2 fwd2D, ref VehicleState state, out Vector2 planarOut, Vector2 velocity,
                                              Vector2 movedBefore, Vector2 toAim, bool facingAim, float speed, float accel, float dt)
@@ -1285,7 +1292,10 @@ namespace CarKinem.Systems
             //   ⛔ Before, depth was read under his x, y only and he fell through the boat into the sea the first tick he stood aboard.
             bool onBed = _terrainWorld != null && z <= _terrainWorld.GroundHeightAt(pos2D.X, pos2D.Y) + HumanGait.OnFloorTolerance
                          && !_terrainWorld.InVolume(new Vector3(pos2D.X, pos2D.Y, z));
-            if (person && onBed && _water is { Any: true } swimWater && Fdp.Toolkit.Terrain.Swim.Deep(_terrainWorld!, swimWater, pos2D))
+            // ⭐⭐ CE-3762 (Vehicles_With_Decks, NV-10) — and a man whose FLOOR is more than his depth under the water's surface (a sinking deck, a flooded pier) swims too:
+            //   off that floor his Aboard ends (MarkAboard finds no deck under him at the surface)
+            if (person && _water is { Any: true } swimWater && swimWater.Contains(pos2D)
+                && (onBed ? Fdp.Toolkit.Terrain.Swim.Deep(_terrainWorld!, swimWater, pos2D) : Submerged(pos2D, z)))
             {
                 var here = new Vector2(tf.Position.X, tf.Position.Y);
                 var step = pos2D - here;

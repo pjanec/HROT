@@ -835,6 +835,9 @@ namespace Fdp.Core
         /// <summary><c>RadioLink</c> — ⭐ CE-13077 (Drone_War §13.9b): a drone's radio, modelled by the MOTION node (walls, ground, range, jamming), read by the brain. Unmanaged, recorded, the
         /// Muscle group (dtRadioLink 272). 198 measured production-free on six lanes 2026-12-21 (only Fdp.Core.Tests' TestUnmanagedComponent fixture uses it).</summary>
         public const int RadioLink = 198;
+        /// <summary><c>HullFlooding</c> — ⭐ CE-13096 (Water_And_Boats §9f, NV-10): a hull's water (0…1) and how far it has settled below its water line. Unmanaged, recorded,
+        /// written by the naval mover on the hull's owner (the position replicates). 98 measured free on backend, behaviors, ui and coordinator 2026-12-22 (97 is a test struct's).</summary>
+        public const int HullFlooding = 98;
         /// <summary><c>DroneStock</c> — ⭐ CE-13088 (Drone_War §14.10 DW-27): a drone HQ's live count of drones per type, like a weapon's ammunition. Unmanaged, recorded,
         /// the Brain group (dtDroneStock 274). 199 measured free on every origin branch 2026-12-21 (<c>ComponentIdCatalogueTests</c>).</summary>
         public const int DroneStock = 199;
