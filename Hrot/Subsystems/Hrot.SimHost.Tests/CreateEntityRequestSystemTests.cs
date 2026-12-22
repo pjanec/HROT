@@ -325,14 +325,15 @@ namespace Hrot.SimHost.Tests
         /// <c>CanShoot</c> (nobody in the cabin is possessed, and the cabin's brain is an SOP that must never fire — CE-2084). ⛔ Type 121's ring is
         /// unchanged: no task, the vehicle its controller, CanShoot stripped aboard (its possessed gunner works it).
         /// 🔴 Mutation: <c>ControllerOf</c> without the OperatesItself branch ⇒ the cabin's controller is the vehicle ⇒ red.
+        /// ⭐ <c>CE-13067</c> (Combat_Ugv UG-2) — the GUN ROBOT's MG is the same self-operated mount (its ring, seat 0): created RemoteOperated, its own controller, CanShoot kept.
         /// </summary>
         [Theory]
-        [InlineData(Hrot.Map.Common.TkbEntityTypes.Truck_HMMWV_CabinRws, true)]
-        [InlineData(Hrot.Map.Common.TkbEntityTypes.Truck_HMMWV_Rws, false)]
-        public void CE8333_TheCabinsRwsGun_StartsRemoteOperated_AndIsItsOwnController_TheRwsHmmwvsIsNot(long hostType, bool operatesItself)
+        [InlineData(Hrot.Map.Common.TkbEntityTypes.Truck_HMMWV_CabinRws, true, Hrot.Map.Common.TkbEntityTypes.WeaponSystem_RwsMg, 4)]
+        [InlineData(Hrot.Map.Common.TkbEntityTypes.Truck_HMMWV_Rws, false, Hrot.Map.Common.TkbEntityTypes.WeaponSystem_RwsMg, 4)]
+        [InlineData(Hrot.Map.Common.TkbEntityTypes.Ugv_Gun, true, Hrot.Map.Common.TkbEntityTypes.WeaponSystem_UgvMg, 0)]   // ⭐ CE-13067
+        public void CE8333_TheCabinsRwsGun_StartsRemoteOperated_AndIsItsOwnController_TheRwsHmmwvsIsNot(long hostType, bool operatesItself, long weaponType, int ringSeat)
         {
             var tkb = Hrot.Map.Common.HrotEnvironment.CreateTkb();
-            long weaponType = Hrot.Map.Common.TkbEntityTypes.WeaponSystem_RwsMg;
             var repo = CreateWorld();
             var source = new StubRequestSource();
             source.Enqueue(new EntityCreationRequest
@@ -353,7 +354,7 @@ namespace Hrot.SimHost.Tests
             }
             else Assert.Empty(task);
             byte ring = ((Fdp.Toolkit.Behavior.Components.PresetSeatIntent)gunCommand.InitialComponents!.Single(i => i is Fdp.Toolkit.Behavior.Components.PresetSeatIntent)).Seat;
-            Assert.Equal(4, ring);
+            Assert.Equal(ringSeat, ring);
 
             using var w = new EntityRepository();
             w.RegisterComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>();

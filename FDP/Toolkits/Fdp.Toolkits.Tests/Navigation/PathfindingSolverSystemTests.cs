@@ -67,6 +67,120 @@ namespace Fdp.Toolkit.Navigation.Tests
             return _world.GetSingleton<PathfindingBatchData>().Results[slot];
         }
 
+        // ── CE-3620 (E2): a path inside a moving building ──────────────────────────
+
+        private static Fdp.Toolkit.Terrain.TerrainWorld FrameTerrain()
+        {
+            var assets = Fdp.Toolkit.Terrain.TerrainAssets.ForFolder(System.IO.Path.Combine(
+                Fdp.Toolkit.Orchestration.ContentLayout.TerrainAssets(Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!), "bt-range"));
+            return Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("""{"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[-500,-500,500,500],"groundZ":0},"features":[]}""", "e2", assets);
+        }
+
+        private Entity FrameOn(Fdp.Toolkit.Terrain.TerrainWorld t, Vector3 at, float yawDeg)
+        {
+            _world.RegisterComponent<Fdp.Toolkit.Terrain.FramedBuilding>();
+            _world.RegisterComponent<SimTransform>();
+            _world.RegisterComponent<Fdp.Toolkit.Terrain.DoorState>();
+            _world.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainObjectKey>();
+            _world.SetSingletonManaged(t);
+            var f = _world.CreateEntity();
+            _world.AddComponent(f, new Fdp.Toolkit.Terrain.FramedBuilding { Template = new FixedString32("house-2f") });
+            _world.AddComponent(f, new SimTransform { Position = at, Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, yawDeg * MathF.PI / 180f) });
+            return f;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3620</c> (E2 ①; design §7.4b) — a request whose start (the ground floor) and end (the upper floor) are both inside a MOVING building — `house-2f`
+        /// carried as a frame, turned 30° — is planned on the TEMPLATE's navmesh (baked once), up its stairs: reachable, a frame path in the pool, its world points
+        /// inside the building's turned box, climbing to the upper floor. 🔴 Red-proofs: the frame routing dropped ⇒ no world navmesh, unreachable; the frame path
+        /// registered as a world one ⇒ not a frame trajectory.
+        /// </summary>
+        [Fact]
+        public void CE3620_APathBetweenTheDecksOfAMovingBuilding_IsPlannedOnItsTemplateMesh()
+        {
+            var t = FrameTerrain();
+            var at = new Vector3(200f, 100f, 0f);
+            var frame = FrameOn(t, at, 30f);
+            var q = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, 30f * MathF.PI / 180f);
+            Vector3 W(Vector3 local) => at + Vector3.Transform(local, q);
+            var pool = new TrajectoryPoolManager();
+            var meshes = new Fdp.Toolkit.Navigation.Recast.RecastFrameNavmeshes();
+            var solver = new PathfindingSolverSystem(default, pool) { FrameNavmeshes = meshes };
+            long id = PathfindingBatchHelper.RequestPath(_world, entityIndex: 1, from: W(new Vector3(2f, 2f, 0.3f)), to: W(new Vector3(2f, 6f, 3.3f)),
+                navLayerMask: (int)((uint)NavLayerMask.Infantry | NavLayerSelection.LadderModifier));   // a man
+            var r = RunSolverPipeline(solver, id);
+            Assert.True(r.IsReachable, "a path between the decks of the moving building");
+            Assert.Equal(1, meshes.Bakes);
+            Assert.True(pool.IsFrameTrajectory(r.RouteHandle, out var on) && on == frame);
+            Assert.True(pool.TryGetTrajectory(r.RouteHandle, out var traj));
+            Assert.True(traj.Waypoints.Length > 2, "up the stairs, not a straight line");
+            float top = float.MinValue;
+            for (int i = 0; i < traj.Waypoints.Length; i++)
+            {
+                var local = Vector3.Transform(traj.Waypoints[i].Position - at, Quaternion.Conjugate(q));
+                Assert.InRange(local.X, -0.6f, 10.6f); Assert.InRange(local.Y, -0.6f, 8.6f);   // inside the turned house (10 x 8 m)
+                top = MathF.Max(top, traj.Waypoints[i].Position.Z);
+            }
+            Assert.True(top > 2.5f, $"the path reaches the upper floor (top {top:0.00})");
+            pool.Dispose();
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3620</c> — frame paths are an OPT-IN of the template (`pathsAboard`): a man's request inside the LCM's well (open at the bow; not opted in) is NOT
+        /// planned on its mesh — no frame path, no bake. 📐 Without it an under-fire trooper's cover move walked over the bow into the sea (nv-well-firefight R2).
+        /// 🔴 Red-proof: the opt-in check dropped ⇒ a frame path.
+        /// </summary>
+        [Fact]
+        public void CE3620_ATemplateThatDoesNotOptIn_GetsNoPathsAboard()
+        {
+            var t = FrameTerrain();
+            var at = new Vector3(-100f, 40f, 0f);
+            _world.RegisterComponent<Fdp.Toolkit.Terrain.FramedBuilding>();
+            _world.RegisterComponent<SimTransform>();
+            _world.RegisterComponent<Fdp.Toolkit.Terrain.DoorState>();
+            _world.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainObjectKey>();
+            _world.SetSingletonManaged(t);
+            var f = _world.CreateEntity();
+            _world.AddComponent(f, new Fdp.Toolkit.Terrain.FramedBuilding { Template = new FixedString32("lcm-well") });
+            _world.AddComponent(f, new SimTransform { Position = at, Rotation = Quaternion.Identity });
+            var pool = new TrajectoryPoolManager();
+            var meshes = new Fdp.Toolkit.Navigation.Recast.RecastFrameNavmeshes();
+            var solver = new PathfindingSolverSystem(default, pool) { FrameNavmeshes = meshes };
+            long id = PathfindingBatchHelper.RequestPath(_world, entityIndex: 1, from: at + new Vector3(-3f, 0f, 0.6f), to: at + new Vector3(5f, 1f, 0.6f),
+                navLayerMask: (int)((uint)NavLayerMask.Infantry | NavLayerSelection.LadderModifier));
+            var r = RunSolverPipeline(solver, id);
+            Assert.False(r.IsReachable && pool.IsFrameTrajectory(r.RouteHandle, out _), "the LCM's well must get no frame path");
+            Assert.Equal(0, meshes.Bakes);
+            pool.Dispose();
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3620</c> (E2 ②, the pool half) — a frame path follows its building: after the frame TURNS 90° (and moves), <c>PoseFrameTrajectories</c> puts every
+        /// world waypoint at the new pose of its frame-local point, and the XY arc length a walker's progress is measured on is unchanged. 🔴 Red-proof: the re-pose
+        /// skipped ⇒ the points stay where the frame was.
+        /// </summary>
+        [Fact]
+        public void CE3620_AFramePath_IsReposedWithItsBuilding_AndKeepsItsLength()
+        {
+            var t = FrameTerrain();
+            var frame = FrameOn(t, new Vector3(50f, 0f, 0f), 0f);
+            var pool = new TrajectoryPoolManager();
+            var local = new[] { new Vector3(1f, 1f, 0.3f), new Vector3(6f, 1f, 0.3f), new Vector3(6f, 5f, 0.3f) };
+            var frames = Fdp.Toolkit.Terrain.DoorStates.Of(_world, t).Frames!;
+            pool.RegisterFrameTrajectory(local, 7, frame, in frames[0]);
+            Assert.True(pool.TryGetTrajectory(7, out var before));
+            float length = before.TotalLength;
+            _world.Tick();
+            var to = new Vector3(80f, 20f, 0f); var q = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI / 2f);
+            _world.SetComponent(frame, new SimTransform { Position = to, Rotation = q });
+            pool.PoseFrameTrajectories(Fdp.Toolkit.Terrain.DoorStates.Of(_world, t).Frames);
+            Assert.True(pool.TryGetTrajectory(7, out var after));
+            for (int i = 0; i < local.Length; i++)
+                Assert.True(Vector3.Distance(after.Waypoints[i].Position, to + Vector3.Transform(local[i], q)) < 1e-3f, $"waypoint {i} rides the building");
+            Assert.Equal(length, after.Waypoints[local.Length - 1].CumulativeDistance, 3);
+            pool.Dispose();
+        }
+
         // ── Test 1: route found ───────────────────────────────────────────────────
 
         [Fact]
@@ -192,10 +306,13 @@ namespace Fdp.Toolkit.Navigation.Tests
         /// ⭐⭐ <c>CE-3736</c> (📄 docs/designs/naval/DESIGN_Water_And_Boats.md §9d BW-3) — A MAN'S PATH MAY BEGIN OR END IN THE WATER: from the sea (y 5) to land (y 40) it is
         /// reachable, starts at the man in the water and runs to the BANK (y 20) first; from land to a point in the water it ends there, through the bank; a VEHICLE's
         /// request from the water is not spliced (no bank leg — the mesh rules it). 🔴 Red-proof: the splice dropped ⇒ the infantry request is unreachable.
+        /// ⭐ CE-3743 — the requests carry the MASK production gives (no hand-set MobilityProfile — 📐 nothing writes it, so the old gate never fired live).
         /// </summary>
         [Fact]
         public void CE3736_AMansPath_MayBeginOrEndInTheWater_ThroughTheNearestBank()
         {
+            // ⭐ CE-3743 — a person's request as production builds it: the mask NavLayerSelection.For gives a Pedestrian (Infantry + the person mark), no MobilityProfile
+            const int Person = (int)NavLayerMask.Infantry | (int)NavLayerSelection.LadderModifier;
             _world.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainWorld>();
             _world.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("""{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"kind":"surface","surface":"water","water":"sea","level":2,"label":"sea 0"},"geometry":{"type":"Polygon","coordinates":[[[-40,-40],[40,-40],[40,20],[-40,20],[-40,-40]]]}}]}""", "sea"));
             var pool = new TrajectoryPoolManager();
@@ -208,21 +325,30 @@ namespace Fdp.Toolkit.Navigation.Tests
                 return pts;
             }
 
-            var outOf = RunSolverPipeline(solver, PathfindingBatchHelper.RequestPath(_world, 11, new Vector3(0f, 5f, 2f), new Vector3(0f, 40f, 0f), mobilityProfile: 2));
+            var outOf = RunSolverPipeline(solver, PathfindingBatchHelper.RequestPath(_world, 11, new Vector3(0f, 5f, 2f), new Vector3(0f, 40f, 0f), navLayerMask: Person));
             Assert.True(outOf.IsReachable);
             var a = Points(outOf);
             Assert.Equal(5f, a[0].Y, 3);                     // from the man in the water
             Assert.Equal(20f, a[1].Y, 3);                    // straight to the bank
             Assert.Equal(40f, a[^1].Y, 3);
 
-            var into = RunSolverPipeline(solver, PathfindingBatchHelper.RequestPath(_world, 12, new Vector3(0f, 40f, 0f), new Vector3(0f, 5f, 2f), mobilityProfile: 2));
+            var into = RunSolverPipeline(solver, PathfindingBatchHelper.RequestPath(_world, 12, new Vector3(0f, 40f, 0f), new Vector3(0f, 5f, 2f), navLayerMask: Person));
             Assert.True(into.IsReachable);
             var b = Points(into);
             Assert.Equal(5f, b[^1].Y, 3);                    // ends in the water (ordered to swim / to a boat)
             Assert.Equal(20f, b[^2].Y, 3);                   // through the bank
 
-            var car = RunSolverPipeline(solver, PathfindingBatchHelper.RequestPath(_world, 13, new Vector3(0f, 5f, 2f), new Vector3(0f, 40f, 0f), mobilityProfile: 0));
+            var car = RunSolverPipeline(solver, PathfindingBatchHelper.RequestPath(_world, 13, new Vector3(0f, 5f, 2f), new Vector3(0f, 40f, 0f), navLayerMask: (int)NavLayerMask.Vehicle));
             Assert.False(car.IsReachable);                   // a vehicle does not swim
+
+            // ⭐ CE-3753 (Vehicles_With_Decks H-12) — a vehicle standing on a DECK over the water (above it: a jeep in a landing craft's well) drives the same two legs
+            var jeep = RunSolverPipeline(solver, PathfindingBatchHelper.RequestPath(_world, 14, new Vector3(0f, 5f, 2.3f), new Vector3(0f, 40f, 0f), navLayerMask: (int)NavLayerMask.Vehicle));
+            Assert.True(jeep.IsReachable);
+            var c = Points(jeep);
+            Assert.Equal(5f, c[0].Y, 3);                     // from the deck
+            Assert.Equal(20f, c[1].Y, 3);                    // to the bank
+            var carInto = RunSolverPipeline(solver, PathfindingBatchHelper.RequestPath(_world, 15, new Vector3(0f, 40f, 0f), new Vector3(0f, 5f, 2.3f), navLayerMask: (int)NavLayerMask.Vehicle));
+            Assert.False(carInto.IsReachable);               // it never drives INTO the water
         }
 
         /// <summary>The tile sequence a navmesh reports.</summary>
@@ -496,7 +622,7 @@ namespace Fdp.Toolkit.Navigation.Tests
         /// one unreachable request cost 80–270 ms and the host discarded the whole timed-out run. 🔴 Red-proof: answer every request whatever the
         /// budget (drop the <c>OverBudget</c> test) ⇒ nothing is carried ⇒ red; carry without answering the carried first ⇒ the second run answers 0 ⇒ red.
         /// </summary>
-        [Fact]
+        [Fdp.Testing.FlakyFact("CE-3783: a wall-clock budget - red 1 of 3 back-to-back runs on one binary"), Trait("Category", "Flaky")]
         public void CE11076_ARunOverItsBudget_CarriesTheRest_AndTheNextRunAnswersThem()
         {
             using var pool = new TrajectoryPoolManager();

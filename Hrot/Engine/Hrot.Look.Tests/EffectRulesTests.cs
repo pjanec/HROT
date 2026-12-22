@@ -170,4 +170,37 @@ public sealed class EffectRulesTests
         Assert.True(EffectRules.ForImpact(in hit, world, tkb, specs) > 0);
         Assert.All(specs, sp => Assert.Equal((byte)Fdp.Toolkit.Combat.ImpactMaterial.Brick, sp.Cause!.Value.Material));
     }
+
+    /// <summary>
+    /// ⭐ <c>CE-3769</c> (unreal-ig's NOTE Rounds_Into_Water) — a round's entry into WATER (material Water) is a SPLASH: <see cref="EffectSurface.Water"/>; a burst at the
+    /// lake's surface is a water column (Water) with NO mark on the bed; the same burst on dry land is Ground with its mark. 🔴 Red-proof: the water rule dropped from
+    /// either core ⇒ Ground ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE3769_ARoundIntoWater_IsASplash_ABurstOnTheLake_IsAWaterColumn_WithNoMark()
+    {
+        var (world, tkb) = World();
+        world.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainWorld>();
+        world.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("""
+            {"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[-60,-60,60,60],"groundZ":0},"features":[
+              {"type":"Feature","properties":{"kind":"surface","surface":"water","water":"lake","level":2,"label":"lake"},
+               "geometry":{"type":"Polygon","coordinates":[[[-50,-50],[0,-50],[0,50],[-50,50],[-50,-50]]]}}]}
+            """, "lake"));
+        var splash = new RoundImpactNotification { X = -10, Y = 5, Z = 2, NormalZ = 1, TravelX = 1, Kind = 0, Material = (byte)Fdp.Toolkit.Combat.ImpactMaterial.Water };
+        var specs = new List<EffectSpec>();
+        Assert.True(EffectRules.ForImpact(in splash, world, tkb, specs) > 0);
+        Assert.All(specs, sp => Assert.Equal(EffectSurface.Water, sp.Surface));
+
+        specs.Clear();
+        var onLake = new DetonationNotification { Target = Entity.Null, HitX = -10, HitY = 5, HitZ = 2.1f, Damage = 1100f };
+        Assert.True(EffectRules.ForDetonation(in onLake, world, tkb, specs) > 0);
+        Assert.All(specs, sp => Assert.Equal(EffectSurface.Water, sp.Surface));
+        int onWater = specs.Count;
+
+        specs.Clear();
+        var onLand = new DetonationNotification { Target = Entity.Null, HitX = 20, HitY = 5, HitZ = 0.1f, Damage = 1100f };
+        Assert.True(EffectRules.ForDetonation(in onLand, world, tkb, specs) > 0);
+        Assert.All(specs, sp => Assert.Equal(EffectSurface.Ground, sp.Surface));
+        Assert.True(specs.Count > onWater, "the land burst also leaves its mark; the water burst none");
+    }
 }

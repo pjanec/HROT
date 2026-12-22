@@ -232,7 +232,8 @@ namespace Fdp.Toolkit.Tests.Combat
         /// <summary>
         /// ⭐⭐ <c>CE-3248</c> (TC-6; Civilians §7.17a) — a THROW is no gunshot: the rifleman who throws a stone from his hands makes no shot
         /// report and heats no barrel; the one who fires his rifle does both. ✅ Red-proofs: <c>Threw</c> dropped from
-        /// <c>SoundEmissionSystem</c> ⇒ the thrower has a report ⇒ red; dropped from <c>ThermalHeatSystem</c> ⇒ his barrel warms ⇒ red.
+        /// <c>SoundEmissionSystem</c> ⇒ the thrower has a report ⇒ red; the hands mount given a heat per round (<c>BarrelHeat.For</c>) ⇒ red. ⭐ CE-3782: the heat half
+        /// re-pointed at the barrel's own record (CE-11083 retired <c>ThermalHeatSystem</c>; the rail asserted the retired path and was red since).
         /// </summary>
         [Fact]
         public void CE3248_AThrow_MakesNoShotReport_AndHeatsNoBarrel_ARifleShotDoes()
@@ -265,8 +266,10 @@ namespace Fdp.Toolkit.Tests.Combat
 
             Assert.Equal(0f, _world.GetComponentRO<Fdp.Toolkit.Perception.Signatures.AcousticEmitter>(thrower).ShotTimeLeft);
             Assert.True(_world.GetComponentRO<Fdp.Toolkit.Perception.Signatures.AcousticEmitter>(shooter).ShotTimeLeft > 0f);
-            Assert.Equal(0f, _world.GetComponentRO<Fdp.Toolkit.Perception.Signatures.ThermalState>(thrower).Heat);
-            Assert.True(_world.GetComponentRO<Fdp.Toolkit.Perception.Signatures.ThermalState>(shooter).Heat > 0f);
+            // ⭐ CE-3782 — the barrel's heat is the WEAPON's own record now (CE-11083 retired ThermalHeatSystem: BarrelHeat, heated per round by Magazine.Spend by the
+            //   mount's rule) ⇒ a throw heats nothing because the HANDS mount has no barrel; the rifle's does
+            Assert.Equal(0f, BarrelHeat.For(Fdp.Toolkit.Combat.CombatTkb.MountOf(_world, thrower, hands)).PerRound);
+            Assert.True(BarrelHeat.For(Fdp.Toolkit.Combat.CombatTkb.MountOf(_world, shooter, 0)).PerRound > 0f);
         }
     }
 }

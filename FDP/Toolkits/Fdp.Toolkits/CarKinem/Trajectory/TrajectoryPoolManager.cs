@@ -98,6 +98,7 @@ namespace CarKinem.Trajectory
                     id = given;
                     if (_trajectories.TryGetValue(id, out var existing) && existing.Waypoints.IsCreated) existing.Waypoints.Dispose();
                     if (id >= _nextId) _nextId = id + 1;
+                    _frameLocal.Remove(id);   // ⭐ CE-3620
                 }
                 else id = _nextId++;
 
@@ -201,6 +202,7 @@ namespace CarKinem.Trajectory
                 // Dispose any existing trajectory stored at this key.
                 if (_trajectories.TryGetValue(key, out var existing) && existing.Waypoints.IsCreated)
                     existing.Waypoints.Dispose();
+                _frameLocal.Remove(key);   // ⭐ CE-3620 — a world path replaces a frame one (RegisterFrameTrajectory adds its record after)
 
                 // XY projection for arc length (carried Z does not affect distance, §0.2).
                 Vector2[] posXY = ProjectXY(positions);
@@ -473,10 +475,66 @@ namespace CarKinem.Trajectory
         /// <summary>
         /// Remove trajectory from pool.
         /// </summary>
+        // ⭐⭐ CE-3620 (E2; design §7.4b) — A PATH ON A MOVING BUILDING: planned in the frame's coordinates, kept here as frame-local points, and its WORLD
+        //   waypoints re-posed from them every tick (PoseFrameTrajectories, before the walk) — so every reader of the pool (the walk, the door passage, the trace)
+        //   sees world points of the frame's current pose, and none of them changes. A rigid move keeps the XY arc length under a turn (the walker's ProgressS
+        //   stays valid); a roll or pitch changes it slightly (accepted: a deck's tilt is small).
+        private readonly Dictionary<int, (Fdp.Core.Entity Frame, Vector3[] Local)> _frameLocal = new();
+
+        /// <summary>⭐ CE-3620 — registers a path on <paramref name="frame"/> from its FRAME-LOCAL points, posed now by <paramref name="pose"/>; re-posed each tick by <see cref="PoseFrameTrajectories"/>.</summary>
+        public void RegisterFrameTrajectory(Vector3[] local, int key, Fdp.Core.Entity frame, in Fdp.Toolkit.Terrain.FramePose pose, byte[]? traversals = null)
+        {
+            var world = new Vector3[local.Length];
+            for (int i = 0; i < local.Length; i++) world[i] = pose.ToWorld(local[i]);
+            lock (_lock)
+            {
+                RegisterTrajectoryWithKey(world, key, traversals);
+                _frameLocal[key] = (frame, (Vector3[])local.Clone());
+            }
+        }
+
+        /// <summary>⭐ CE-3620 — true when trajectory <paramref name="id"/> is a path on a moving building (and which).</summary>
+        public bool IsFrameTrajectory(int id, out Fdp.Core.Entity frame)
+        {
+            lock (_lock)
+            {
+                if (_frameLocal.TryGetValue(id, out var f)) { frame = f.Frame; return true; }
+                frame = default; return false;
+            }
+        }
+
+        /// <summary>
+        /// ⭐ CE-3620 — every frame path's world waypoints from its frame's pose THIS tick (positions, in place: no allocation; a linear path has no tangents). A path whose frame
+        /// is not in <paramref name="frames"/> keeps its last pose.
+        /// </summary>
+        public void PoseFrameTrajectories(Fdp.Toolkit.Terrain.FramePoses? frames)
+        {
+            if (frames == null || frames.Count == 0) return;
+            lock (_lock)
+            {
+                if (_frameLocal.Count == 0) return;
+                foreach (var kv in _frameLocal)
+                {
+                    int fi = frames.IndexOf(kv.Value.Frame);
+                    if (fi < 0 || !_trajectories.TryGetValue(kv.Key, out var t) || !t.Waypoints.IsCreated) continue;
+                    ref readonly var pose = ref frames[fi];
+                    var local = kv.Value.Local;
+                    int n = Math.Min(local.Length, t.Waypoints.Length);
+                    for (int i = 0; i < n; i++)
+                    {
+                        var w = t.Waypoints[i];
+                        w.Position = pose.ToWorld(local[i]);
+                        t.Waypoints[i] = w;
+                    }
+                }
+            }
+        }
+
         public bool RemoveTrajectory(int id)
         {
             lock (_lock)
             {
+                _frameLocal.Remove(id);   // ⭐ CE-3620
                 if (_trajectories.TryGetValue(id, out var traj))
                 {
                     if (traj.Waypoints.IsCreated)
@@ -513,6 +571,7 @@ namespace CarKinem.Trajectory
                 }
                 _trajectories.Clear();
                 _nextId = 1;
+                _frameLocal.Clear();   // ⭐ CE-3620
             }
         }
 

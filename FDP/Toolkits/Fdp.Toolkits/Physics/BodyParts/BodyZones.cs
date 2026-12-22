@@ -26,6 +26,8 @@ namespace Fdp.Toolkit.Physics.BodyParts
         public float Multiplier { get; set; } = 1f;
         public WoundEffect Effect { get; set; }
         public int WoundedAt { get; set; } = 255;
+        /// <summary>⭐ <c>CE-3765</c> (C-9) — further stages of this zone, rising (empty: the one-stage shorthand <see cref="Effect"/> / <see cref="WoundedAt"/>).</summary>
+        public WoundStageDto[] Stages { get; set; } = System.Array.Empty<WoundStageDto>();
         /// <summary>⭐ <c>CE-2571</c> (HS-4) — the hit shock: knocked-down seconds for a round through / a round the zone's armour stopped.</summary>
         public float ShockSeconds { get; set; }
         public float ShockStoppedSeconds { get; set; }
@@ -171,6 +173,7 @@ namespace Fdp.Toolkit.Physics.BodyParts
                 z.Sources["Effect"] = (prov, source);
                 z.ShockSeconds = b.ShockSeconds ?? 0f;               // ⭐ CE-2571 (HS-4)
                 z.ShockStoppedSeconds = b.ShockStoppedSeconds ?? 0f;
+                if (b.Stages is { Count: > 0 } bs) z.Stages = bs.ToArray();   // ⭐ CE-3765 (C-9)
 
                 // ② a person's own platform armour is its TORSO's (the type stated it; it stays its own)
                 if (platform != null && plan == BodyPlan.Person && string.Equals(b.Zone, "Torso", StringComparison.OrdinalIgnoreCase))
@@ -196,6 +199,7 @@ namespace Fdp.Toolkit.Physics.BodyParts
                         if (o.WoundedAt is { } w) z.WoundedAt = w;
                         if (o.ShockSeconds is { } ss) z.ShockSeconds = ss;                  // ⭐ CE-2571
                         if (o.ShockStoppedSeconds is { } sst) z.ShockStoppedSeconds = sst;
+                        if (o.Stages is { } st) z.Stages = st.ToArray();   // ⭐ CE-3765 — a type's stages replace the class's
                     }
                 // ⭐ CE-4624 MR-10 — a belly with no number of its own takes the zone's REAR (the thinnest declared face, as the top does)
                 if (!z.Sources.ContainsKey("Armour.Bottom")) { z.Armour[4] = z.Armour[2]; z.Sources["Armour.Bottom"] = (ParameterProvenance.EngineFallback, "the zone's Armour.Rear"); }
@@ -323,6 +327,7 @@ namespace Fdp.Toolkit.Physics.BodyParts
                         WoundedAt = z["woundedAt"] is { } w ? w.GetValue<int>() : null,
                         ShockSeconds = z["shockSeconds"] is { } shs ? F(shs) : null,                   // ⭐ CE-2571 (HS-4)
                         ShockStoppedSeconds = z["shockStoppedSeconds"] is { } sts ? F(sts) : null,
+                        Stages = Stages(z["stages"]),   // ⭐ CE-3765 (C-9)
                     });
                 }
                 List<OpeningDto>? openings = null;   // ⭐ CE-4670 (VA-8) — the class's hatches, doors and ramps
@@ -363,6 +368,16 @@ namespace Fdp.Toolkit.Physics.BodyParts
             }
             return list.ToArray();
         }
+        /// <summary>⭐ <c>CE-3765</c> — a zone's <c>"stages": [{"effect": "Catastrophic", "at": 200}]</c>, or null.</summary>
+        private static List<WoundStageDto>? Stages(JsonNode? n)
+        {
+            if (n is not JsonArray a || a.Count == 0) return null;
+            var list = new List<WoundStageDto>(a.Count);
+            foreach (var st in a)
+                list.Add(new WoundStageDto { Effect = Enum.Parse<WoundEffect>(st!["effect"]!.GetValue<string>(), ignoreCase: true), At = st["at"]!.GetValue<int>() });
+            return list;
+        }
+
 
         private static float? F(JsonNode? n) => n == null ? null : (float)n.GetValue<double>();
 

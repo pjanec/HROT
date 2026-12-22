@@ -25,6 +25,11 @@ namespace Fdp.Toolkit.Terrain
         public int Opening { get; init; } = -1;
         /// <summary>⭐ CE-5033 (glass windows D-5) — a window with a pane: closed to sound while the pane is intact.</summary>
         public bool Glazed { get; init; }
+        /// <summary>⭐ <c>CE-13076</c> — a STAIR's foot (the middle of its lowest edge, at its lowest height) and head (its highest edge): a flyer climbs it
+        /// along its length (<c>IndoorFlight</c>), never through the solid under its high end. Zero for any other portal.</summary>
+        public Vector3 Foot { get; init; }
+        /// <inheritdoc cref="Foot"/>
+        public Vector3 Head { get; init; }
     }
 
     /// <summary>An outside face of the building: a wall panel with OUTSIDE on its <see cref="Outward"/> side.</summary>
@@ -317,7 +322,7 @@ namespace Fdp.Toolkit.Terrain
                 int ra = layout.RoomNear(foot - along * 0.3f, lf, 1.0f), rb = layout.RoomNear(head + along * 0.4f, lh, 1.0f);
                 if (ra < 0 || rb < 0) continue;
                 portals.Add(new BuildingPortal(BuildingPortalKind.Stair, ra, rb, new Vector3((foot + head) / 2f, (ramp.MinZ + ramp.MaxZ) / 2f),
-                    width, ramp.MinZ, ramp.MaxZ, -1, -1));
+                    width, ramp.MinZ, ramp.MaxZ, -1, -1) { Foot = new Vector3(foot, ramp.MinZ), Head = new Vector3(head, ramp.MaxZ) });
             }
 
             return new BuildingLayout(index, false, levels.ToArray(), roofLevel, rooms.ToArray(), portals.ToArray(), faces.ToArray(),

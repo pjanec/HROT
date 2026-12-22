@@ -78,6 +78,25 @@ namespace Fdp.Toolkit.Tests.Motion
             Assert.Equal(Vector3.Zero, _w.GetComponent<SimVelocity>(d).Linear);   // it hovers there
         }
 
+        /// <summary>⭐ <c>CE-3778</c> (behaviors' NOTE Indoor_Flight_Stair_And_Landing ②) — a point move to a point ON THE GROUND lands: it comes down over the point,
+        /// sets down (<c>Airborne</c> 0, phase <c>Landed</c>, Arrived) and stays down on that order. 🔴 Red-proof: the landing branch removed ⇒ it "arrives" ~2 m up,
+        /// airborne, and hovers there (📐 front-drone-house-radio: z 1.93) ⇒ red.</summary>
+        [Fact]
+        public void CE3778_APointMoveToTheGround_Lands_AndStaysDown()
+        {
+            var d = Drone(new Vector3(0, 0, 10));
+            _w.SetComponent(d, new NavigationIntent { Mode = NavigationMode.DirectPoint, IntentId = 9, FinalDestination = new Vector3(20, 0, 0), TargetSpeed = 10 });
+            Run(60 * 20);
+            var end = _w.GetComponent<SimTransform>(d);
+            Assert.InRange(end.Position.Z, -0.01f, 0.05f);
+            Assert.Equal((byte)0, _w.GetComponent<FlightState>(d).Airborne);
+            var status = _w.GetComponent<NavigationStatus>(d);
+            Assert.Equal((NavigationResult.Arrived, NavigationPhase.Landed, 9u), (status.Result, status.Phase, status.IntentId));
+            Run(60);
+            Assert.Equal((byte)0, _w.GetComponent<FlightState>(d).Airborne);   // it does not take off again on the same order
+            Assert.InRange(_w.GetComponent<SimTransform>(d).Position.Z, -0.01f, 0.05f);
+        }
+
         /// <summary>⭐ CE-2211 (Air Operations §9i) — a flyer that IS its warhead (<c>DetonatesOnImpact</c>), sent to a point with arrival radius
         /// 0, STRIKES it: it does not brake for the point and dives faster than its 8 m/s climb, so it is at the point 60 m below and 40 m
         /// ahead in under 4 s (⭐ CE-2213: the straight 72 m line at its 30 m/s, from rest at 15 m/s² ≈ 3.4 s), never reporting Arrived; the same body with an arrival radius brakes and hovers there as before.

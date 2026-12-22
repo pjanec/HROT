@@ -106,17 +106,20 @@ namespace Fdp.Toolkit.Terrain
         /// ⭐ <c>CE-13021</c> (NR-3) — the first FIRE crossing of a material that <see cref="TerrainMaterial.CatchesFlyers"/> (an anti-drone net's canopy or curtain); the fire trace already carries the material and
         /// <c>T</c>. Allocation-free in the steady state (the thread's crossing list is reused).
         /// </summary>
+        /// <remarks>⭐ <c>CE-13076</c> (Drone_War §13.9) — and an INTACT window PANE: a flyer meets the glass (the fire trace lists only an intact pane — a broken
+        /// one is open, <c>LeafOpen</c>). ⛔ Before, the flyer's impact arm asked only the SIGHT question, which glass passes: a drone flew through a closed window.</remarks>
         public bool FlyerCaught(Vector3 p0, Vector3 p1, out float t)
         {
             t = 0f;
-            if (!World.HasFlyerCatchers) return false;
+            if (!World.HasFlyerCatchers && World.PaneLeaves.Count == 0) return false;
             var fire = t_fire ??= new List<TerrainWorld.FireCrossing>();
             World.QueryFire(p0, p1, fire, Doors);
             float best = float.MaxValue;
             for (int i = 0; i < fire.Count; i++)
             {
                 var c = fire[i];
-                if (c.Material is { } name && World.Materials.TryGet(name, out var m) && m.CatchesFlyers && c.T < best) best = c.T;
+                if (c.T >= best) continue;
+                if (c.Kind == TerrainWorld.PaneKind || c.Material is { } name && World.Materials.TryGet(name, out var m) && m.CatchesFlyers) best = c.T;
             }
             if (best == float.MaxValue) return false;
             t = best;
@@ -129,6 +132,9 @@ namespace Fdp.Toolkit.Terrain
             float cloud = Clouds?.Transmittance(from, to) ?? 1f;
             if (cloud >= 1f) return World.SegmentBlocked(from, to, Doors);
             if (cloud < TerrainWorld.SightThreshold) return true;
+            // ⭐ CE-3745 (Vehicles_With_Decks H-10, S9) — a moving building's walls block in smoke too: QuerySight has no frames, so with a cloud on the line
+            //   a hull's walls stopped blocking sight (every frame's defect)
+            if (Doors?.Frames is { } frames && TerrainWorld.FramesBlock(frames, from, to)) return true;
             return World.QuerySight(from, to, Doors).Transmittance * cloud < TerrainWorld.SightThreshold;
         }
 
@@ -161,7 +167,7 @@ namespace Fdp.Toolkit.Terrain
                     {
                         var c = fire[i];
                         into.Add(new TraceCrossing(c.T, c.PathMetres, c.ResistanceMmRha, c.TopZ, IsClosedBarrier(c.Kind, c.Building, c.Label),
-                            c.Kind, c.Label, c.Material, c.Building, c.Storey) { EntryNormal = c.EntryNormal, ExitNormal = c.ExitNormal, Piece = c.Piece });   // ⭐ CE-1128; CE-5033 — the piece (a pane names its window)
+                            c.Kind, c.Label, c.Material, c.Building, c.Storey) { EntryNormal = c.EntryNormal, ExitNormal = c.ExitNormal, Piece = c.Piece, Body = c.Body });   // ⭐ CE-3750 — the hull's vehicle   // ⭐ CE-1128; CE-5033 — the piece (a pane names its window)
                     }
                     // ⭐ CE-4369 (S4, R-4190 T-6) — the woods: ONE crossing where the line first enters a wood, stopping a share of rounds
                     //   whatever their penetration (no resistance, not a barrier). Only the FIRE purpose — the round path; QueryFire's other
@@ -240,7 +246,7 @@ namespace Fdp.Toolkit.Terrain
                     {
                         var c = fire[i];
                         into.Add(new TraceCrossing(c.T, c.PathMetres, c.ResistanceMmRha, c.TopZ, IsHullBarrier(c.Kind),
-                            c.Kind, c.Label, c.Material, c.Building, c.Storey) { EntryNormal = c.EntryNormal, ExitNormal = c.ExitNormal, Piece = c.Piece });
+                            c.Kind, c.Label, c.Material, c.Building, c.Storey) { EntryNormal = c.EntryNormal, ExitNormal = c.ExitNormal, Piece = c.Piece, Body = c.Body });   // ⭐ CE-3750 — the hull's vehicle
                     }
                     break;
                 }

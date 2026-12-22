@@ -43,6 +43,9 @@ namespace Fdp.Toolkit.Motion
         /// <summary>The final descent onto the gear, m/s (or the climb rate when slower).</summary>
         public const float LandingMps = 2.5f;
 
+        /// <summary>⭐ <c>CE-3778</c> — a point move's destination this close above the ground (m) is a LANDING, not a hover point.</summary>
+        public const float LandOnPointM = 0.5f;
+
         public LocomotionClass Class => LocomotionClass.Rotorcraft;
 
         public void Autonomous(ref MotionFrame f, in NavigationIntent intent, float dt)
@@ -60,6 +63,15 @@ namespace Fdp.Toolkit.Motion
                 return;
             }
 
+            // ⭐ CE-13076 (DW-16) — indoors: the planned way through the building's open ways (IndoorFlight), slowly, to a hover at its end
+            if (intent.Mode == NavigationMode.FlyIndoors) { Indoor(ref f, in intent, in p, dt); return; }
+
+            // ⭐ CE-3778 — landed by THIS order (a point on the ground, below): it stays down; a new order takes it up again
+            if (Status(f).IntentId == intent.IntentId && Status(f).Phase == NavigationPhase.Landed && OnGear(ref f))
+            {
+                f.Velocity.Linear = Vector3.Zero;
+                return;
+            }
             // a point move from the ground: straight up to the hover height first
             if (OnGear(ref f)) { SetAirborne(ref f, 1); Report(ref f, intent, NavigationResult.InProgress, NavigationPhase.TakingOff, 0f); }
             if (Status(f).IntentId == intent.IntentId && Status(f).Phase == NavigationPhase.TakingOff)
@@ -80,6 +92,31 @@ namespace Fdp.Toolkit.Motion
             //   point and it dives at up to its full speed. 📐 Live ua-drone-shelter: braking for a fleeing M1 it matched the tank's speed
             //   a few metres short and the 8 m/s descent cap could not follow a dive — it trailed the tank for a minute
             bool strike = p.DetonatesOnImpact != 0 && intent.ArrivalRadius <= 0f;
+            // ⭐ CE-3778 (behaviors' NOTE Indoor_Flight_Stair_And_Landing ②) — a point ON THE GROUND is a LANDING: over it (within the arrival radius) it comes
+            //   down at the landing rate and sets down as a route's Ground stop does (TouchDown, Landed). ⛔ It "arrived" ~2 m up and hovered there for good
+            //   (📐 front-drone-house-radio: z 1.93, Arrived, Airborne 1) — every behaviour's "down where it is" (a lost link, a flat battery) now lands
+            if (!strike)
+            {
+                var dest = intent.FinalDestination;
+                float groundAtDest = f.Ground(dest.X, dest.Y);
+                var flatTo = new Vector2(to.X, to.Y);
+                if (dest.Z <= groundAtDest + LandOnPointM && flatTo.Length() <= arrive)
+                {
+                    var geo = Geometry(f);
+                    float yawNow = YawOf(f.Transform.Rotation);
+                    var pose = geo != null ? RestOn(ref f, geo, yawNow)
+                                           : new RestingPose(f.Ground(f.Transform.Position.X, f.Transform.Position.Y), (Fdp.Core.Angle)(0f), (Fdp.Core.Angle)(0f));
+                    float down = MathF.Min(LandingMps, p.ClimbMps);
+                    Fly(ref f, yawNow, new Vector3(0f, 0f, -MathF.Min(down, MathF.Max(0f, f.Transform.Position.Z - pose.Z) / MathF.Max(dt, 1e-4f))), dt);
+                    if (f.Transform.Position.Z <= pose.Z + 1e-3f)
+                    {
+                        TouchDown(ref f, yawNow, pose);
+                        Report(ref f, intent, NavigationResult.Arrived, NavigationPhase.Landed, 1f);
+                    }
+                    else Report(ref f, intent, NavigationResult.InProgress, NavigationPhase.Landing, 0f);
+                    return;
+                }
+            }
             if (!strike && to.Length() <= arrive)
             {
                 f.Velocity.Linear = Vector3.Zero;
@@ -282,6 +319,71 @@ namespace Fdp.Toolkit.Motion
         public const float PosGustSlip = 0.35f;
 
         // ── the route ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13076</c> (Drone_War §13.9, DW-16) — fly the INDOOR way the motion node planned (<see cref="IndoorFlight.Plan"/>, an <see cref="AirPath"/>
+        /// of absolute points for this order): point by point (<see cref="AirFollower.Progress"/> = the index of the point flown to), each counted reached
+        /// within <see cref="IndoorFlight.ReachM"/>, straight at it — a multirotor slides sideways, it need not face its way — at
+        /// <see cref="IndoorFlight.SpeedMps"/> (the order's speed if slower), braking for the last, where it HOVERS (Arrived). No way ⇒ it hovers where it is,
+        /// <c>FailedUnreachable</c>. ⛔ It never leaves the planned line to round a wall: a wall on it is met (<c>DroneImpactSystem</c>).
+        /// </summary>
+        private static void Indoor(ref MotionFrame f, in NavigationIntent intent, in FlightParams p, float dt)
+        {
+            var path = PathOf(f);
+            if (path == null || path.IntentId != intent.IntentId)
+            {
+                Hover(ref f, p, dt);
+                Report(ref f, intent, NavigationResult.InProgress, NavigationPhase.AwaitingPath, 0f);
+                return;
+            }
+            if (path.Points.IsDefaultOrEmpty)
+            {
+                Hover(ref f, p, dt);
+                Report(ref f, intent, NavigationResult.FailedUnreachable, NavigationPhase.Idle, 0f);
+                return;
+            }
+            if (OnGear(ref f)) SetAirborne(ref f, 1);
+            ref var fol = ref AirFollowers.Of(ref f);
+            int last = path.Points.Length - 1;
+            int i = Math.Clamp((int)fol.Progress, 0, last);
+            var pos = f.Transform.Position;
+            var to = path.Points[i] - pos;
+            while (i < last && to.Length() <= IndoorFlight.ReachM) { i++; to = path.Points[i] - pos; }
+            fol.Progress = i;
+            float d = to.Length();
+            if (i == last && d <= IndoorFlight.ReachM)
+            {
+                f.Velocity.Linear = Vector3.Zero;
+                SetVertical(ref f, 0f);
+                Report(ref f, intent, NavigationResult.Arrived, NavigationPhase.Completed, i);
+                return;
+            }
+            float cap = MathF.Min(IndoorFlight.SpeedMps, p.MaxSpeedMps > 0f ? p.MaxSpeedMps : IndoorFlight.SpeedMps);
+            float speed = intent.TargetSpeed > 0f ? MathF.Min(intent.TargetSpeed, cap) : cap;
+            float a = Accel(in p), inv = 1f / MathF.Max(dt, 1e-4f);
+            // it BRAKES for each point by the turn the next leg makes there (a dive levelling out at a door, a corner) — to a stop at the last; ⛔ at full speed
+            //   onto every point a 2.5 m/s dive overshot the level leg by ~1 m into the ground (the flight rail's first red, `2026-12-21`)
+            float vEnd = 0f;
+            if (i < last && d > 1e-4f)
+            {
+                var next = path.Points[i + 1] - path.Points[i];
+                float nl = next.Length();
+                if (nl > 1e-4f) vEnd = speed * MathF.Max(0f, Vector3.Dot(to / d, next / nl));
+            }
+            // braked to the turn's speed by the time it counts the point reached (ReachM short of it) — else the leftover speed carries it ~0.3 m past
+            float want = MathF.Min(speed, MathF.Sqrt(vEnd * vEnd + 2f * a * MathF.Max(0f, d - (i < last ? IndoorFlight.ReachM : 0f))));
+            if (i == last) want = MathF.Min(want, d * inv);
+            var vWant = d > 1e-4f ? to * (want / d) : Vector3.Zero;
+            var now = f.Velocity.Linear;
+            var dv = vWant - now;
+            float step = a * dt;
+            if (dv.Length() > step) dv *= step / dv.Length();
+            float yaw = YawOf(f.Transform.Rotation);
+            var flat = new Vector2(to.X, to.Y);
+            if (flat.LengthSquared() > 1e-4f) yaw = TurnToward(yaw, MathF.Atan2(flat.Y, flat.X), p.TurnRateDeg, dt);
+            Fly(ref f, yaw, now + dv, dt);
+            Report(ref f, intent, NavigationResult.InProgress, NavigationPhase.Following, i);
+        }
 
         private static void FollowRoute(ref MotionFrame f, in NavigationIntent intent, in FlightParams p, AirPath path, float dt)
         {

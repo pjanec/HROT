@@ -1,0 +1,167 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - boats and the water (DESIGN_Water_And_Boats \u00a79d, CE-3739). R-3130: realism rows strict; arrival is the feature here.",
+ "runFor": 120,
+ "golden": false,
+ "do": [
+  {
+   "name": "Diver 1 over the side",
+   "at": 3,
+   "order": {
+    "who": "Blue Diver 1",
+    "kind": "behavior",
+    "behavior": "Disembark",
+    "params": {
+     "landing": [
+      300,
+      735,
+      1.4
+     ]
+    }
+   }
+  },
+  {
+   "name": "Diver 1 to the beach",
+   "at": 7,
+   "order": {
+    "who": "Blue Diver 1",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "speed": 2,
+     "arrivalRadius": 3,
+     "target": [
+      300,
+      735,
+      1.4
+     ]
+    }
+   }
+  },
+  {
+   "name": "Diver 2 over the side",
+   "at": 3,
+   "order": {
+    "who": "Blue Diver 2",
+    "kind": "behavior",
+    "behavior": "Disembark",
+    "params": {
+     "landing": [
+      300,
+      735,
+      1.4
+     ]
+    }
+   }
+  },
+  {
+   "name": "Diver 2 to the beach",
+   "at": 7,
+   "order": {
+    "who": "Blue Diver 2",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "speed": 2,
+     "arrivalRadius": 3,
+     "target": [
+      300,
+      735,
+      1.4
+     ]
+    }
+   }
+  },
+  {
+   "name": "Diver 3 over the side",
+   "at": 3,
+   "order": {
+    "who": "Blue Diver 3",
+    "kind": "behavior",
+    "behavior": "Disembark",
+    "params": {
+     "landing": [
+      300,
+      735,
+      1.4
+     ]
+    }
+   }
+  },
+  {
+   "name": "Diver 3 to the beach",
+   "at": 7,
+   "order": {
+    "who": "Blue Diver 3",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "speed": 2,
+     "arrivalRadius": 3,
+     "target": [
+      300,
+      735,
+      1.4
+     ]
+    }
+   }
+  },
+  {
+   "name": "Diver 4 over the side",
+   "at": 3,
+   "order": {
+    "who": "Blue Diver 4",
+    "kind": "behavior",
+    "behavior": "Disembark",
+    "params": {
+     "landing": [
+      300,
+      735,
+      1.4
+     ]
+    }
+   }
+  },
+  {
+   "name": "Diver 4 to the beach",
+   "at": 7,
+   "order": {
+    "who": "Blue Diver 4",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "speed": 2,
+     "arrivalRadius": 3,
+     "target": [
+      300,
+      735,
+      1.4
+     ]
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) all four reach the beach point (300, 735) within 4 m",
+   "on": "near",
+   "who": "*Diver",
+   "quantifier": "all",
+   "point": [
+    300,
+    735
+   ],
+   "within": 4,
+   "before": 115
+  },
+  {
+   "name": "(R1) nobody swims in 0.6 m of water - they wade",
+   "never": {
+    "on": "field",
+    "who": "*Diver",
+    "path": "StanceStatus.Swimming",
+    "op": "==",
+    "value": 1
+   }
+  }
+ ]
+}

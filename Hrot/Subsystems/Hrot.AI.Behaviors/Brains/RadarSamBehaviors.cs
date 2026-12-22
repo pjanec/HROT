@@ -131,7 +131,11 @@ namespace Hrot.AI.Behaviors.Brains
             if (ws.Stage == StageRelocate) return Relocate(in p, ref ws, self, world, now);
 
             var air = AirSense.Newest(world, self, now, ref ws.AirTick, ref ws.LastAirAt, out ws.AirAt, out ws.AirSlot);
-            bool tracked = !air.IsNull && FireControlSight.SeesForAnyMount(world, self, air);
+            // ⭐ CE-3774 (backend, cross-lane: behaviors' file) — a radar TRACKS only what it can see: above its clutter floor. 📐 rs-transit-react: the recon drone
+            //   dropped to 10 m under the floor and the radar sensor lost it, but this test held its remembered contact (geometric sight only) ⇒ the SAM kept it
+            //   in Track, the drone's warning stayed TRACKED and it never climbed back to its orbit
+            bool tracked = !air.IsNull && FireControlSight.SeesForAnyMount(world, self, air)
+                           && Fdp.Toolkit.Perception.Sensors.RadarPerception.AboveClutter(world, air);
             if (tracked) ws.LastTrackAt = (SimInstant)now;
 
             // ⭐ RV-10 — relocate after the salvo's OUTCOME or QuietSeconds with nothing tracked, whichever comes first

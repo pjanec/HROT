@@ -143,8 +143,9 @@ namespace Hrot.AI.Behaviors.Devices.DroneStation
             if (drone.IsNull || !w.IsAlive(drone)) return t;
             t.HasDrone = true;
             var link = RemoteLinks.Read(w, drone);
-            t.Lost = link.Lost != 0; t.Jammed = link.Jammed != 0; t.Quality = link.Quality; t.Phase = link.Phase;
-            t.GpsSats = link.GpsSats; t.Alerts = link.Alerts; t.WindMps = link.WindMps;   // ⭐ CE-2509
+            var radio = Fdp.Toolkit.Motion.RadioLinks.Read(w, drone);   // ⭐ CE-13077 — the radio is the motion node's model
+            t.Lost = radio.Lost != 0; t.Jammed = radio.Jammed != 0; t.Quality = radio.Quality; t.Phase = link.Phase;
+            t.GpsSats = radio.GpsSats; t.Alerts = link.Alerts; t.WindMps = link.WindMps;   // ⭐ CE-2509
             t.HasBattery = w.IsComponentTypeRegistered<DroneBattery>() && w.HasComponent<DroneBattery>(drone);
             t.Battery01 = t.HasBattery ? w.GetComponentRO<DroneBattery>(drone).Remaining01 : 1f;
             if (w.HasComponent<SimTransform>(drone))

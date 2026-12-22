@@ -98,9 +98,14 @@ namespace Fdp.Toolkit.Motion
             // its body: what a round, a fragment or another flyer meets (no ground physics gives it one)
             Ensure(repo, entity, new Fdp.Toolkit.Physics.Components.PhysicsCollider { Radius = dto.BodyRadiusM, Height = dto.BodyHeightM }, overwrite: false);
             // ⭐ devices SD-S2b (§3.13c D-108) — a drone starts FULL; a scenario's authored charge is kept (overwrite: false)
-            if (DroneBatteries.IsBatteryDrone(template.DisType, dto)) Ensure(repo, entity, new DroneBattery { Remaining01 = 1f }, overwrite: false);
-            // ⭐ devices SD-S2c (§3.13c D-106) — a radio-flown type's link exists from creation (lost: no station yet): its ground station reads it across entities
-            if (template.GetDescriptor<RemoteLinkDto>() != null) Ensure(repo, entity, new DroneLink { Lost = 1 }, overwrite: false);
+            if (DroneBatteries.IsBatteryDrone(template.DisType, dto))
+            {
+                Ensure(repo, entity, new DroneBattery { Remaining01 = 1f }, overwrite: false);
+                // ⭐ CE-13077 — its radio exists from creation (lost until the motion node models it): the pilot, the station and its OSD read it across entities at the tick start
+                Ensure(repo, entity, new RadioLink { Lost = 1 }, overwrite: false);
+            }
+            // ⭐ devices SD-S2c (§3.13c D-106) — a radio-flown type's telemetry exists from creation: its ground station reads it across entities
+            if (template.GetDescriptor<RemoteLinkDto>() != null) Ensure(repo, entity, new DroneLink(), overwrite: false);
         }
 
         private static void Ensure<T>(EntityRepository repo, Entity e, T value, bool overwrite) where T : unmanaged

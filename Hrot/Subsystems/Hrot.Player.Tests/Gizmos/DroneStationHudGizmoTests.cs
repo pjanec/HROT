@@ -47,6 +47,7 @@ namespace Hrot.Player.Tests.Gizmos
             _w.RegisterComponent<SimTransform>();
             _w.RegisterComponent<SimVelocity>();
             _w.RegisterComponent<DroneLink>();
+            _w.RegisterComponent<RadioLink>();   // ⭐ CE-13077
             _w.RegisterComponent<DroneBattery>();
             BlueprintTierTable.RegisterAll(_w);
             _w.SetSingleton(new GlobalTime { DeltaTime = 1f / 60f, TotalTime = 100 });
@@ -76,8 +77,8 @@ namespace Hrot.Player.Tests.Gizmos
             Set(new SimTransform { Position = at, Rotation = rot });
             _w.SetAuthority<SimTransform>(_drone, true);
             Set(new SimVelocity { Linear = velocity });
-            Set(new DroneLink { Quality = quality, Jammed = jammed ? (byte)1 : (byte)0, Lost = lost || jammed ? (byte)1 : (byte)0, Phase = phase,
-                                GpsSats = gpsSats, Alerts = alerts, WindMps = windMps });
+            Set(new DroneLink { Phase = phase, Alerts = alerts, WindMps = windMps });
+            Set(new RadioLink { Quality = quality, Jammed = jammed ? (byte)1 : (byte)0, Lost = lost || jammed ? (byte)1 : (byte)0, GpsSats = gpsSats });   // ⭐ CE-13077 — the motion node's radio
             Set(new DroneBattery { Remaining01 = battery });
         }
 
@@ -315,7 +316,8 @@ namespace Hrot.Player.Tests.Gizmos
             Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
             Assert.Equal(1, _sys.HudRunsDrawn);
             // and while the link is lost (the failsafe's countdown)
-            Set(new DroneLink { Lost = 1, Jammed = 1, Phase = PilotPhase.FailsafeHover });
+            Set(new DroneLink { Phase = PilotPhase.FailsafeHover });
+            Set(new RadioLink { Lost = 1, Jammed = 1 });
             for (int i = 0; i < 300; i++) Frame();
             before = GC.GetAllocatedBytesForCurrentThread();
             for (int i = 0; i < 30; i++) { _buf.EndFrame(0f); _sys.Execute(_w, 0f); }

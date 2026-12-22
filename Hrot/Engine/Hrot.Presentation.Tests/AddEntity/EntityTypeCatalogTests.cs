@@ -693,6 +693,13 @@ public sealed class EntityTypeCatalogTests
         121 HMMWV (RWS) | dis 1.1.225.6.1.32.0 | family WheeledUtility | folder Platform/Land/United States/Small Wheeled Utility Vehicle | icon _wheeled
         122 HMMWV (cabin) | dis 1.1.225.6.1.7.0 | family WheeledUtility | folder Platform/Land/United States/Small Wheeled Utility Vehicle | icon _wheeled
         123 HMMWV (cabin, RWS) | dis 1.1.225.6.1.32.200 | family WheeledUtility | folder Platform/Land/United States/Small Wheeled Utility Vehicle | icon _wheeled
+        124 Swift boat (PCF) | dis 1.3.225.7.0.0.0 | family Unknown | folder Platform/Surface/United States/Patrol Craft | icon -
+        125 CB90 combat boat | dis 1.3.205.7.0.0.0 | family Unknown | folder Platform/Surface/Sweden/Patrol Craft | icon -
+        126 Landing craft (LCM) | dis 1.3.225.11.0.0.0 | family Unknown | folder Platform/Surface/United States/Landing Craft | icon -
+        127 Speedboat | dis 1.3.0.84.1.0.0 | family Unknown | folder Platform/Surface/Private Motorboat | icon -
+        128 HMMWV (drone launcher) | dis 1.1.225.6.1.18.201 | family WheeledUtility | folder Platform/Land/United States/Small Wheeled Utility Vehicle | icon _wheeled
+        129 Gun robot | dis 1.1.0.50.200.0.0 | family Unknown | folder Platform/Land/Unmanned Ground Vehicle | icon -
+        130 Kamikaze robot | dis 1.1.0.50.201.0.0 | family Unknown | folder Platform/Land/Unmanned Ground Vehicle | icon -
         200 Rifleman | dis 3.1.225.11.5.42.0 | family Person | folder Life Form/Land/United States/Army | icon _person
         201 Officer | dis 3.1.225.11.150.30.0 | family Person | folder Life Form/Land/United States/Army | icon _person
         202 Rifleman (Stinger) | dis 3.1.225.11.85.2.0 | family Person | folder Life Form/Land/United States/Army | icon _person
@@ -730,6 +737,7 @@ public sealed class EntityTypeCatalogTests
         411 Dragon | dis 1.2.0.20.199.0.0 | family Dragon | folder Platform/Air/Attack Helicopter | icon -
         412 AH-64 (flame) | dis 1.2.225.20.1.0.200 | family AttackHelicopter | folder Platform/Air/United States/Attack Helicopter | icon -
         413 A-10C (GBU-12) | dis 1.2.225.2.4.3.201 | family AttackJet | folder Platform/Air/United States/Attack/Strike | icon -
+        414 UH-60A Black Hawk (drone carrier) | dis 1.2.225.21.2.1.201 | family Helicopter | folder Platform/Air/United States/Utility Helicopter | icon -
         600 M2 HMG | dis 1.1.0.42.1.1.0 | family WeaponSystem | folder Platform/Land/Fixed Gun | icon -
         601 DShK HMG | dis 1.1.0.42.1.2.0 | family WeaponSystem | folder Platform/Land/Fixed Gun | icon -
         602 M134 minigun | dis 1.1.0.42.2.0.0 | family WeaponSystem | folder Platform/Land/Fixed Gun | icon -
@@ -757,6 +765,7 @@ public sealed class EntityTypeCatalogTests
         624 Spike-LR (tripod, auto-view) | dis 1.1.0.43.1.5.1 | family WeaponSystem | folder Platform/Land/Fixed Missile Launcher | icon -
         625 M4A1 | dis 1.1.0.42.6.1.0 | family WeaponSystem | folder Platform/Land/Fixed Gun | icon -
         626 Glock 17 | dis 1.1.0.42.7.1.0 | family WeaponSystem | folder Platform/Land/Fixed Gun | icon -
+        627 Gun robot 7.62 mm MG | dis 1.1.0.42.3.1.0 | family WeaponSystem | folder Platform/Land/Fixed Gun | icon -
         640 Laser rangefinder | dis - | family Device | folder Devices | icon -
         641 Binoculars | dis - | family Device | folder Devices | icon -
         642 Drone station | dis - | family Device | folder Devices | icon -
@@ -769,6 +778,7 @@ public sealed class EntityTypeCatalogTests
         649 Rifle device | dis - | family Device | folder Devices | icon -
         650 Driver controls | dis - | family Device | folder Devices | icon -
         651 Heart-rate belt | dis - | family Device | folder Devices | icon -
+        652 Hand jammer | dis - | family Device | folder Devices | icon -
         1002 CivilianCar | dis 1.1.0.81.10.0.0 | family WheeledCar | folder Platform/Land/Car | icon _wheeled
         1050 Hatchback | dis 1.1.0.81.52.0.0 | family WheeledCar | folder Platform/Land/Car | icon _wheeled
         1051 DeliveryVan | dis 1.1.0.83.74.0.0 | family WheeledCar | folder Platform/Land/Cargo Truck | icon _wheeled
@@ -848,6 +858,7 @@ public sealed class EntityTypeCatalogTests
         8825 Assault bridge | dis 5.1.0.1.11.0.0 | family LaidAssaultBridge | folder Cultural Feature/Land/Bridge | icon -
         8826 Floating bridge | dis 5.1.0.1.12.0.0 | family LaidFloatingBridge | folder Cultural Feature/Land/Bridge | icon -
         8827 Ladder | dis 5.1.0.5.201.0.0 | family Unknown | folder Cultural Feature/Land/Obstacle | icon -
+        8828 Drone team post | dis 5.1.0.30.201.0.0 | family Unknown | folder Cultural Feature/Land/Temporary Building Structure | icon -
         8830 Minefield | dis 5.1.0.5.11.0.0 | family Unknown | folder Cultural Feature/Land/Obstacle | icon -
         8840 Air Arena | dis - | family Unknown | folder Other | icon -
         8841 Ambience Layer | dis - | family Unknown | folder Other | icon -
@@ -877,6 +888,7 @@ public sealed class EntityTypeCatalogTests
         1.1.*.28 Air Defence Vehicle
         1.1.*.42 Fixed Gun
         1.1.*.43 Fixed Missile Launcher
+        1.1.*.50 Unmanned Ground Vehicle
         1.1.*.80 Motorcycle
         1.1.*.81 Car
         1.1.*.82 Bus
@@ -901,6 +913,9 @@ public sealed class EntityTypeCatalogTests
         1.2.*.50 Unmanned Air Vehicle
         1.2.*.57 Non-Combatant Commercial Aircraft
         1.3 Surface
+        1.3.*.7 Patrol Craft
+        1.3.*.11 Landing Craft
+        1.3.*.84 Private Motorboat
         1.4 Subsurface
         1.5 Space
         2 Munition

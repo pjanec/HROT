@@ -1,0 +1,296 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "coast",
+    "description": "What: A landing craft (LCM) lies moored at (300, 680) on coast's sea, bow north, six Blue troopers STANDING in its open well; four Red riflemen stand on the shore 200 m north (y 880), facing the sea. Nobody is ordered: they see each other and fight. Judge: (F1) the men in the well fire - their own craft neither blinds them nor holds their fire as 'a friendly on the line'; (F2) the Reds fire back into the well; (F3) a Red is hit. (R1) no trooper ever swims or falls into the sea. Fail: the troopers never fire (their craft blinds them or holds their fire), or the Reds can never see or hit into the well. CE-3748 (Vehicles_With_Decks B2: riders ignore their own vehicle; a framed craft is met by its walls, not its collider)."
+  },
+  "entities": {
+    "fe374801-0000-4000-8000-000000000400": {
+      "SimTransform": {
+        "Position": [
+          300,
+          680,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.70710678,
+          0.70710678
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 126
+      },
+      "EntityInfo": {
+        "Name": "Blue Landing craft",
+        "ForceId": "Friend"
+      }
+    },
+    "fe374801-0000-4000-8000-000000000401": {
+      "SimTransform": {
+        "Position": [
+          301.0,
+          680.0,
+          0.32
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.70710678,
+          0.70710678
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Trooper 1",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      }
+    },
+    "fe374801-0000-4000-8000-000000000402": {
+      "SimTransform": {
+        "Position": [
+          299.0,
+          680.0,
+          0.32
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.70710678,
+          0.70710678
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Trooper 2",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      }
+    },
+    "fe374801-0000-4000-8000-000000000403": {
+      "SimTransform": {
+        "Position": [
+          301.0,
+          681.5,
+          0.32
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.70710678,
+          0.70710678
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Trooper 3",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      }
+    },
+    "fe374801-0000-4000-8000-000000000404": {
+      "SimTransform": {
+        "Position": [
+          299.0,
+          681.5,
+          0.32
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.70710678,
+          0.70710678
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Trooper 4",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      }
+    },
+    "fe374801-0000-4000-8000-000000000405": {
+      "SimTransform": {
+        "Position": [
+          301.0,
+          683.0,
+          0.32
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.70710678,
+          0.70710678
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Trooper 5",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      }
+    },
+    "fe374801-0000-4000-8000-000000000406": {
+      "SimTransform": {
+        "Position": [
+          299.0,
+          683.0,
+          0.32
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.70710678,
+          0.70710678
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Trooper 6",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      }
+    },
+    "fe374801-0000-4000-8000-000000000420": {
+      "SimTransform": {
+        "Position": [
+          285,
+          880,
+          2
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.70710678,
+          0.70710678
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Red Rifleman 1",
+        "ForceId": "Hostile"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      }
+    },
+    "fe374801-0000-4000-8000-000000000421": {
+      "SimTransform": {
+        "Position": [
+          295,
+          880,
+          2
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.70710678,
+          0.70710678
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Red Rifleman 2",
+        "ForceId": "Hostile"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      }
+    },
+    "fe374801-0000-4000-8000-000000000422": {
+      "SimTransform": {
+        "Position": [
+          305,
+          880,
+          2
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.70710678,
+          0.70710678
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Red Rifleman 3",
+        "ForceId": "Hostile"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      }
+    },
+    "fe374801-0000-4000-8000-000000000423": {
+      "SimTransform": {
+        "Position": [
+          315,
+          880,
+          2
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.70710678,
+          0.70710678
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Red Rifleman 4",
+        "ForceId": "Hostile"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      }
+    }
+  }
+}

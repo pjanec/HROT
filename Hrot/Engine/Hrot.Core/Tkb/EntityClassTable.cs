@@ -167,6 +167,11 @@ namespace Hrot.Core.Tkb
             yield return C("SubsurfacePlatform", "Subsurface", "1.4");
             yield return C("SpacePlatform", "Space", "1.5");
 
+            // ⭐ CE-3780 (CE-13094's boats, SISO-REF-010 surface categories) — the boats' categories NAMED, so their picker path and their class resolve
+            yield return C("PatrolCraft", "Patrol Craft", "1.3.*.7");          // the Swift boat, the CB90
+            yield return C("LandingCraft", "Landing Craft", "1.3.*.11");       // the LCM
+            yield return C("Motorboat", "Private Motorboat", "1.3.*.84");      // the speedboat
+
             // Land platforms: groups, then categories
             yield return C("Armor", "Armor", "1.1.*.1,2");
             yield return C("WheeledUtility", "Wheeled Utility", "1.1.*.6,7");   // ⭐ R-1067 (CE-6557) — no longer 3: SISO's ARMOURED utility holds the tracked engineer vehicles (D9R, ABV, AVLB); a generic 3 keeps the wheeled-utility LOOK through VisualFamily["ArmoredUtilityVehicle"]
@@ -197,6 +202,10 @@ namespace Hrot.Core.Tkb
             // ⭐ CE-4621 (MC-1, DESIGN_Motorcycle §2a) — the motorcycle: SISO category 80 "Motorcycle"; ui maps the class to its 3-D family
             //   (VisualFamily.Motorcycle) — the ONE key both lanes share
             yield return C("Motorcycle", "Motorcycle", "1.1.*.80");
+            // ⭐ CE-13067 (Combat_Ugv UG-1, R-4421) — the UNMANNED GROUND VEHICLES: SISO land 50 "Unmanned", HROT subcategories from 200 as the air drones (1.2.*.50.200…)
+            yield return C("Ugv", "Unmanned Ground Vehicle", "1.1.*.50");
+            yield return C("GunUgv", "Gun Robot (HROT)", "1.1.*.50.200");
+            yield return C("KamikazeUgv", "Kamikaze Robot (HROT)", "1.1.*.50.201");
             // ⭐ Weapon systems WS-1 (R-2016, docs/designs/weapons/DESIGN_Weapon_Systems.md §5) — a weapon that is an entity: Category 50
             //   (HROT; free on land), subcategories by kind.
             yield return C("WeaponSystem", "Weapon System (HROT)", "1.1.*.42-43");

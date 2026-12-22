@@ -87,7 +87,7 @@ namespace Hrot.AI.Behaviors.Devices.DroneStation
             st.Drone = drone;
             st.Route = RouteOf(world, self);   // ⭐ CE-2513 (DT3-1) — its route, by the same pairing as its drone
             var link = RemoteLinks.Read(world, drone);
-            bool linked = st.Power != 0 && !drone.IsNull && link.Lost == 0;
+            bool linked = st.Power != 0 && !drone.IsNull && Fdp.Toolkit.Motion.RadioLinks.Read(world, drone).Lost == 0;   // ⭐ CE-13077 — the motion node's radio
 
             // ③ the mode presses: live ⇒ now (the queue first, in press order); paused ⇒ queued (R-4300)
             byte pressed = 0;

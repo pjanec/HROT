@@ -59,6 +59,19 @@ namespace Fdp.Toolkit.Tkb.Domain
         /// <summary>⭐ <c>CE-2571</c> (HS-4) — how long he is knocked down when the zone's armour STOPPED the round (a plate, a helmet).</summary>
         [Description("Seconds a person is knocked down when this zone's armour stopped the round (a plate, a helmet).")]
         [EditUnit("s")] public float? ShockStoppedSeconds { get; init; }
+
+        /// <summary>⭐ <c>CE-3765</c> (📄 docs/designs/naval/DESIGN_Vehicles_With_Decks.md C-9 — 🔒 user <i>"go with stages"</i>) — further effects of the SAME zone at higher
+        /// damage, rising (a turret: Firepower at 160, then Catastrophic at 200 — the magazine in it). <see cref="Effect"/> / <see cref="WoundedAt"/> stay the first stage.</summary>
+        [Description("Further effects of this zone at higher part damage, rising: [{effect, at}].")]
+        public List<WoundStageDto>? Stages { get; init; }
+    }
+
+    /// <summary>⭐ <c>CE-3765</c> (C-9) — one stage of a zone: its effect from part damage <see cref="At"/>.</summary>
+    public record WoundStageDto
+    {
+        public WoundEffect Effect { get; init; }
+        [Description("The part damage level (0–255) from which this stage applies.")]
+        public int At { get; init; } = 255;
     }
 
     /// <summary>

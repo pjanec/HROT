@@ -71,6 +71,17 @@ namespace Hrot.Map.Common
         public const long Boat_Cb90 = 125;
         public const long Boat_LandingCraft = 126;
         public const long Boat_Speed = 127;
+        /// <summary>⭐ <c>CE-13090</c> (docs/designs/modern-front/DESIGN_Drone_War_Behaviours.md §14.11 DW-31) — the DRONE LAUNCHER TRUCK: an HMMWV carrying a stock of
+        /// autonomous FPVs (<c>Gen.DroneStock</c>), released beside it when it stands. DIS 1.1.225.6.1.18 extra 201. ⛔ A permanent wire value (128 measured free on every
+        /// origin branch's TkbEntityTypes.cs, 2026-12-21).</summary>
+        public const long Truck_DroneLauncher = 128;
+        /// <summary>⭐ <c>CE-13067</c> (docs/designs/modern-front/DESIGN_Combat_Ugv.md §8 UG-1 / UG-2, R-4419 / R-4421) — the GUN ROBOT: a small tracked unmanned ground vehicle whose
+        /// 7.62 mm MG (<see cref="WeaponSystem_UgvMg"/>) its OWN brain works (the self-operated station mount, CE-8333). DIS 1.1.0.50.200. ⛔ A permanent wire value (129 measured free on
+        /// every origin branch, 2026-12-21).</summary>
+        public const long Ugv_Gun = 129;
+        /// <summary>⭐ <c>CE-13067</c> (UG-1, UG-12) — the KAMIKAZE ROBOT: the gun robot's body carrying an explosive charge in its cargo station (the car bomb's pair). DIS 1.1.0.50.201.
+        /// ⛔ A permanent wire value (130 measured free on every origin branch, 2026-12-21).</summary>
+        public const long Ugv_Kamikaze = 130;
 
         // ⛔ PERMANENT WIRE VALUES. ⭐ CE-4623 AB-1 (docs/designs/animals/DESIGN_Animals.md §4a, R-4269) — the ANIMALS: 700…711 the species
         //   (TKB order = AnimalSpecies, the sound block's species index), 712 the domestic animal AREA. 700–799 measured free on every lane 2026-11-16.
@@ -127,6 +138,9 @@ namespace Hrot.Map.Common
         /// <summary>SD-S4c (devices sec 3.13f D-155) - the REMOTE WEAPON STATION's 7.62 mm MG: uncrewed (<c>NeedsOperator = false</c>), no sensor of its own (it never fights by itself), a pintle in a vehicle's ring;
         /// commanded by a console (<see cref="Device_RwsConsole"/>). 620 measured free on every lane 2026-11-28.</summary>
         public const long WeaponSystem_RwsMg = 620;
+        /// <summary>⭐ <c>CE-13067</c> (Combat_Ugv UG-1) — the GUN ROBOT's 7.62 mm MG: the RWS gun on a ring 360° / −10…+75°, ~700 rounds, ~800 m. DIS 1.1.0.42.3.1. ⛔ A permanent wire value
+        /// (627 measured free on every origin branch, 2026-12-21).</summary>
+        public const long WeaponSystem_UgvMg = 627;
         /// <summary>SD-S4b (devices sec 3.13b D-97, sec 3.13f D-155) - the 9M14 MALYUTKA suitcase launcher: uncrewed (<c>NeedsOperator = false</c>), commanded by a <see cref="Device_MalyutkaBox"/> through <c>ControlledEntities</c> + <c>RemoteOperated</c>.</summary>
         public const long WeaponSystem_Malyutka = 621;
         /// <summary>SD-S4d (devices sec 3.13g D-176 / D-179) - a tripod ATGM launcher loaded with a linked fire-and-forget missile (<c>TkbSpikeMissile</c>, <c>GuidanceLink.Wire</c>) and a <see cref="Device_LockMissileUnit"/> in its device station.</summary>
@@ -174,6 +188,9 @@ namespace Hrot.Map.Common
         public const long Device_Rifle = 649;
         /// <summary>⭐ CE-4810 G-4b (marksmanship §28 G4b-2) — the HEART-RATE BELT device (one Axis, one named output <c>HeartRate</c>; Real or Fake by its params). 651 measured free on every lane 2026-12-05 (origin/backend, ui, behaviors, coordinator).</summary>
         public const long Device_HeartRateBelt = 651;
+        /// <summary>⭐ <c>CE-13044</c> (docs/designs/modern-front/DESIGN_Trench_Fighting.md §6 TF-6) — the HAND-HELD drone JAMMER: a carried device with a 150 m <c>JammerDto</c>,
+        /// silent until switched on (<c>JammerEmissions.Switch</c>). ⛔ A permanent wire value (652 measured free on every origin branch, 2026-12-21).</summary>
+        public const long Device_HandJammer = 652;
 
         // Lifeforms
         public const long Infantry_Rifleman = 200;
@@ -384,6 +401,9 @@ namespace Hrot.Map.Common
         public const long Heli_AH64Flame = 412;
         /// <summary>SD-S6b (devices sec 3.13d D-118) - the A-10 with a GBU-12 Paveway II laser-guided bomb rack (munition 6074) in place of the Mk-82s; DIS 1.2.225.2.0.2 (specific 2).</summary>
         public const long Jet_AttackA10Gbu12 = 413;
+        /// <summary>⭐ <c>CE-13090</c> (Drone_War §14.11 DW-31) — the DRONE CARRIER HELICOPTER: the flying UH-60 (doors off) carrying a stock of autonomous FPVs it
+        /// releases IN FLIGHT, at its height and speed. DIS 1.2.225.21.2.1 extra 201. ⛔ A permanent wire value (414 measured free on every origin branch, 2026-12-21).</summary>
+        public const long Heli_UH60_DroneCarrier = 414;
 
         // Composite Units
         public const long Unit_TankPlatoon = 301;

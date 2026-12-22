@@ -77,7 +77,7 @@
       "name": "the link is lost (in range: the radio failed)",
       "on": "field",
       "who": "Drone",
-      "path": "DroneLink.Lost",
+      "path": "RadioLink.Lost",
       "op": "==",
       "value": 1,
       "after": "linkloss+0.5",

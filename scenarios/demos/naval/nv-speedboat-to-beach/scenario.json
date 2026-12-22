@@ -1,0 +1,171 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "coast",
+  "description": "What: On coast's sandy beach (x 300, the shoreline at y ~710), a speedboat stopped 70 m out (y 640, ~1.75 m deep) with four soldiers seated. At 3 s each is ordered out (Disembark, toward the beach) and at 7 s to a point 25 m up the beach (300, 735). Judge: (F1) they go OVER THE SIDE (the OverSide crossing), never set down standing beside the hull; (F2) out of their depth they SWIM; (F3) all four reach the beach point; (R1) nobody is under the sea bed. Fail: a man teleported beside the hull, never swims, or never reaches the beach. CE-3735 / CE-3736 / CE-13095."
+ },
+ "entities": {
+  "fe373901-0000-4000-8000-000000000100": {
+   "SimTransform": {
+    "Position": [
+     300,
+     640,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 127
+   },
+   "EntityInfo": {
+    "Name": "Blue Speedboat",
+    "ForceId": "Friend"
+   },
+   "PassengerBuffer": {
+    "Count": 4,
+    "Passengers": [
+     "fe373901-0000-4000-8000-000000000101",
+     "fe373901-0000-4000-8000-000000000102",
+     "fe373901-0000-4000-8000-000000000103",
+     "fe373901-0000-4000-8000-000000000104"
+    ],
+    "Seats": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  "fe373901-0000-4000-8000-000000000101": {
+   "SimTransform": {
+    "Position": [
+     300,
+     640,
+     0.5
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Blue Diver 1",
+    "ForceId": "Friend"
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "fe373901-0000-4000-8000-000000000100",
+    "Seat": 1
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  },
+  "fe373901-0000-4000-8000-000000000102": {
+   "SimTransform": {
+    "Position": [
+     300,
+     640,
+     0.5
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Blue Diver 2",
+    "ForceId": "Friend"
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "fe373901-0000-4000-8000-000000000100",
+    "Seat": 2
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  },
+  "fe373901-0000-4000-8000-000000000103": {
+   "SimTransform": {
+    "Position": [
+     300,
+     640,
+     0.5
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Blue Diver 3",
+    "ForceId": "Friend"
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "fe373901-0000-4000-8000-000000000100",
+    "Seat": 3
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  },
+  "fe373901-0000-4000-8000-000000000104": {
+   "SimTransform": {
+    "Position": [
+     300,
+     640,
+     0.5
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Blue Diver 4",
+    "ForceId": "Friend"
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "fe373901-0000-4000-8000-000000000100",
+    "Seat": 4
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  }
+ }
+}

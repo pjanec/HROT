@@ -63,9 +63,7 @@ namespace Fdp.Toolkit.Combat
         /// <summary>⭐ <c>CE-4634</c> D-1 (DR-6) — is <paramref name="man"/> aboard <paramref name="carrier"/> (its rider, its pillion)? A carrier's own riders are
         /// never in its own jet.</summary>
         public static bool RidesOn(EntityRepository world, Entity man, Entity carrier)
-            => world.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>()
-               && world.HasComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(man)
-               && world.GetComponentRO<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(man).VehicleEntity == carrier;
+            => Fdp.Toolkit.Behavior.Riding.CarriedBy(world, man, carrier);   // ⭐ CE-3748 (C-1) — the one rule: seated or standing, at any depth
 
         public static bool TryGet(EntityRepository world, Entity unit, double now, out Jet jet)
         {

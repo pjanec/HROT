@@ -78,6 +78,7 @@ namespace CarKinem.Systems
             _terrainWorld = repo.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() ? repo.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() : null;
             // ⭐ CE-3607 (C3; design §7.3) — the moving buildings AT THE TICK'S START (the frames move after the walkers): read once here, only read by the parallel move
             _frames = (_terrain as Fdp.Toolkit.Terrain.TerrainWorldQuery)?.Doors?.Frames;
+            _trajectoryPool.PoseFrameTrajectories(_frames);   // ⭐ CE-3620 (E2) — a path on a moving building: its world points from the frame's tick-start pose (serial, before the move)
             _aboard = repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.Aboard>();
             // ⭐ CE-13062 (V-trench VT-11) — the earthwork climb: registered ⇒ a walker's path may cross a climb link; the stance it holds him in
             _climbs = repo.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.LinkTraversal>();
@@ -267,7 +268,21 @@ namespace CarKinem.Systems
             .Without<Fdp.Toolkit.Motion.Descent>()
             .Build();
 
+        /// <summary>⭐⭐ CE-3753 (📄 docs/designs/naval/DESIGN_Vehicles_With_Decks.md H-5, S4) — A CARRIER NEVER STANDS ON, RIDES OR IS TRACED BY ITS OWN LAYOUT: while
+        /// a vehicle with a <see cref="Fdp.Toolkit.Terrain.FramedBuilding"/> takes its step, every frame reader skips the frame it carries
+        /// (<see cref="Fdp.Toolkit.Terrain.TerrainWorld.Asker"/>). 📐 Measured before: a truck carrying the LCM's well climbed onto its own deck on its first frame.</summary>
         private void UpdateVehicle(EntityRepository repo, Entity entity, float dt, SpatialHashGrid spatialGrid,
+            RoadNetworkBlob roadNetwork)
+        {
+            bool carrier = _frames != null && _frames.Count > 0 && repo.HasComponent<Fdp.Toolkit.Terrain.FramedBuilding>(entity);
+            if (!carrier) { UpdateVehicleCore(repo, entity, dt, spatialGrid, roadNetwork); return; }
+            var before = Fdp.Toolkit.Terrain.TerrainWorld.Asker;
+            Fdp.Toolkit.Terrain.TerrainWorld.Asker = entity;
+            try { UpdateVehicleCore(repo, entity, dt, spatialGrid, roadNetwork); }
+            finally { Fdp.Toolkit.Terrain.TerrainWorld.Asker = before; }
+        }
+
+        private void UpdateVehicleCore(EntityRepository repo, Entity entity, float dt, SpatialHashGrid spatialGrid,
             RoadNetworkBlob roadNetwork)
         {
             var state = repo.GetComponent<VehicleState>(entity);
@@ -600,6 +615,17 @@ namespace CarKinem.Systems
                 targetPos = pos2D + stampede * 10f;
                 targetHeading = stampede;
                 targetSpeed = MathF.Min(stampedeSpeed, @params.MaxSpeedFwd);
+                progressTangent = null;
+            }
+
+            // ⭐⭐ CE-3749 (📄 docs/designs/naval/DESIGN_Vehicles_With_Decks.md H-12, underground §7.4) — OFF THE DECK = A BEHAVIOUR STEP: a man standing in a frame
+            //   whose ramp is DOWN, his way leading off its bow, walks to the ramp's FOOT first (through the middle of the bow, never into a gunwale), then on his
+            //   path. No navmesh link can reach a moving frame (R11), and the path solver runs on a snapshot with no ramp in it.
+            if (@params.Class == VehicleClass.Pedestrian && !down && targetSpeed > 0f && _frames != null && _frames.Count > 0
+                && RampLeg(repo, entity, tf.Position, targetPos, out var rampLeg))
+            {
+                targetHeading = Vector2.Normalize(rampLeg - pos2D);
+                targetPos = rampLeg;
                 progressTangent = null;
             }
 
@@ -1012,6 +1038,39 @@ namespace CarKinem.Systems
             return false;
         }
 
+        /// <summary>
+        /// ⭐⭐ CE-3749 (H-12) — the next point of a man LEAVING a frame over its lowered ramp: the middle of the bow while he is still in the well beside it, then the
+        /// ramp's foot (its lip and a step on, on the ground); none when he is not aboard a frame with a ramp down, his way does not lead off its bow, or he is
+        /// already past the hinge. 0 B.
+        /// </summary>
+        private bool RampLeg(EntityRepository repo, Entity entity, Vector3 at, Vector2 target, out Vector2 leg)
+        {
+            leg = default;
+            if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.Aboard>() || !repo.HasComponent<Fdp.Toolkit.Terrain.Aboard>(entity)) return false;
+            var frame = repo.GetComponentRO<Fdp.Toolkit.Terrain.Aboard>(entity).Frame.Resolve(repo);
+            int i = frame.IsNull ? -1 : _frames!.IndexOf(frame);
+            if (i < 0) return false;
+            ref readonly var f = ref _frames![i];
+            if (f.RampDown == 0) return false;
+            var me = f.ToLocal(at);
+            var goal = f.ToLocal(new Vector3(target, at.Z));
+            if (goal.X <= f.RampHinge.X || me.X >= f.RampHinge.X + 0.2f) return false;   // his way is not over the bow, or he is on the ramp already
+            float half = f.RampWidth * 0.5f - 0.4f;
+            Vector3 next = MathF.Abs(me.Y - f.RampHinge.Y) > half && me.X < f.RampHinge.X - 0.3f
+                ? new Vector3(f.RampHinge.X - 0.3f, f.RampHinge.Y, me.Z)                                         // into the middle of the bow first
+                : f.RampHinge + new Vector3(f.RampLength * f.RampSin + Fdp.Toolkit.Behavior.VehicleOpeningsCatalog.StepOffM, 0f, f.RampLength * f.RampCos);   // the foot
+            var w = f.ToWorld(next);
+            leg = new Vector2(w.X, w.Y);
+            return true;
+        }
+
+        /// <summary>⭐ CE-3762 — true when the floor at <paramref name="z"/> lies more than <see cref="Fdp.Toolkit.Terrain.Swim.DeepM"/> under the water's surface here.</summary>
+        private bool Submerged(Vector2 at, float z)
+        {
+            float surface = Fdp.Toolkit.Terrain.WaterSurface.HeightAt(_terrainWorld!, _sea, at.X, at.Y, _seaTime);
+            return !float.IsNaN(surface) && surface - z > Fdp.Toolkit.Terrain.Swim.DeepM;
+        }
+
         /// <summary>One step of a PERSON's gait toward <paramref name="velocity"/> — facing an aim (CE-3195 W-14d/e) or walking where he faces (CE-3145).</summary>
         private static float IntegratePerson(ref Vector2 pos2D, ref Vector2 fwd2D, ref VehicleState state, out Vector2 planarOut, Vector2 velocity,
                                              Vector2 movedBefore, Vector2 toAim, bool facingAim, float speed, float accel, float dt)
@@ -1124,8 +1183,11 @@ namespace CarKinem.Systems
                 // the request applies again after the climb — ⭐ only one the brain MADE (Version > 0): with none (a move that carries no stance) he stays in the
                 //   crossing's low posture. 📐 Measured (unreal-ig's NOTE_UnrealIg_To_Backend_Climb_Out_Low, lt-trench-climb-out): Version 0 un-acked to uint.Max made
                 //   the stance system apply the DEFAULT intent (Standing) as if asked — a man climbed out and stood up on the lip; VT-17: "the REQUESTED stance".
+                //   ⭐ CE-3743 — that is the TRENCH CLIMB's rule (VT-17: stay low on top); every other crossing (over a boat's side, a ladder) hands back to
+                //   the intent as before — 📐 unreal-ig measured a man over a speedboat's side staying crouched through the swim, the wade and the walk out
                 if (repo.HasComponent<Hrot.MuscleCharacter.Animation.Components.StanceIntent>(entity)
-                    && repo.GetComponentRO<Hrot.MuscleCharacter.Animation.Components.StanceIntent>(entity).Version is var asked and > 0)
+                    && repo.GetComponentRO<Hrot.MuscleCharacter.Animation.Components.StanceIntent>(entity).Version is var asked
+                    && (asked > 0 || c.Kind != Fdp.Toolkit.Navigation.TraversalKind.Climb))
                     st.AckVersion = asked - 1;
             }
             var was = tf.Position.AsVector3;
@@ -1226,7 +1288,15 @@ namespace CarKinem.Systems
             //   (WaterSurface.HeightAt — the waves too), and his stance says so (Swimming — no weapon, the IG's swim clip). Shallower he wades on the bed as before.
             //   ⛔ Entering is unchanged: CE-4695 below still keeps a walker from wading in from dry ground (he is in the water only where he was put, or thrown).
             byte swimming = 0;
-            if (person && _terrainWorld != null && _water is { Any: true } swimWater && Fdp.Toolkit.Terrain.Swim.Deep(_terrainWorld, swimWater, pos2D))
+            // ⭐⭐ CE-3747 (Vehicles_With_Decks H-4 / C-8, S3) — DEPTH IS MEASURED FROM WHAT HE STANDS ON: he swims or wades only on the BED (CE-4695's floor test:
+            //   z within OnFloorTolerance of the ground, not in a volume) — a man on a boat's deck over the sea, or on a bridge's deck over a river, is DRY.
+            //   ⛔ Before, depth was read under his x, y only and he fell through the boat into the sea the first tick he stood aboard.
+            bool inVolume = _terrainWorld != null && _terrainWorld.InVolume(new Vector3(pos2D.X, pos2D.Y, z));   // a tunnel, a room under the ground: dry
+            bool onBed = _terrainWorld != null && z <= _terrainWorld.GroundHeightAt(pos2D.X, pos2D.Y) + HumanGait.OnFloorTolerance && !inVolume;
+            // ⭐⭐ CE-3762 (Vehicles_With_Decks, NV-10) — and a man whose FLOOR is more than his depth under the water's surface (a sinking deck, a flooded pier) swims too:
+            //   off that floor his Aboard ends (MarkAboard finds no deck under him at the surface)
+            if (person && _water is { Any: true } swimWater && swimWater.Contains(pos2D)
+                && (onBed ? Fdp.Toolkit.Terrain.Swim.Deep(_terrainWorld!, swimWater, pos2D) : !inVolume && Submerged(pos2D, z)))   // ⭐ CE-3762 — never in a tunnel under the water (CE-3595)
             {
                 var here = new Vector2(tf.Position.X, tf.Position.Y);
                 var step = pos2D - here;
@@ -1237,11 +1307,11 @@ namespace CarKinem.Systems
                     planar = Vector2.Normalize(step) * Fdp.Toolkit.Terrain.Swim.SpeedMps;
                 }
                 state.Speed = MathF.Min(state.Speed, Fdp.Toolkit.Terrain.Swim.SpeedMps);
-                float surface = Fdp.Toolkit.Terrain.WaterSurface.HeightAt(_terrainWorld, _sea, pos2D.X, pos2D.Y, _seaTime);
+                float surface = Fdp.Toolkit.Terrain.WaterSurface.HeightAt(_terrainWorld!, _sea, pos2D.X, pos2D.Y, _seaTime);
                 if (!float.IsNaN(surface)) { z = surface; swimming = 1; }
             }
             // ⭐ CE-13095 — and in water up to his depth he WADES (user: out of a boat onto a beach, or swimming in, he stands up and wades): on the bed, slowed
-            else if (person && _terrainWorld != null && _water is { Any: true } wadeWater && Fdp.Toolkit.Terrain.Swim.Wading(_terrainWorld, wadeWater, pos2D))
+            else if (person && onBed && _water is { Any: true } wadeWater && Fdp.Toolkit.Terrain.Swim.Wading(_terrainWorld!, wadeWater, pos2D))
             {
                 var here = new Vector2(tf.Position.X, tf.Position.Y);
                 var step = pos2D - here;
@@ -1799,6 +1869,8 @@ namespace CarKinem.Systems
             {
                 var (neighborEntity, pos) = neighbors[i];
                 if (!neighborEntity.IsNull && repo.HasComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(neighborEntity)) continue;
+                // ⭐ CE-3748 (Vehicles_With_Decks C-1) — never avoid the frame he stands in (its centre point would push him off its deck), nor a hull the men standing on it
+                if (!neighborEntity.IsNull && (Fdp.Toolkit.Behavior.Riding.CarriedBy(repo, self, neighborEntity) || Fdp.Toolkit.Behavior.Riding.CarriedBy(repo, neighborEntity, self))) continue;
                 if (ram && !neighborEntity.IsNull && (neighborEntity == ramTarget
                     || (ramOrder.Crowd != 0 && Fdp.Toolkit.Physics.Components.PhysicsColliderReaders.IsPerson(repo, neighborEntity)))) continue;
                 // ⭐ CE-2304 — another storey is not a neighbour

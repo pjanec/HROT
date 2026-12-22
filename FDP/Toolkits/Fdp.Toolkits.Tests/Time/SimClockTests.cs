@@ -150,5 +150,19 @@ namespace Fdp.Toolkit.Time.Tests
             Assert.False(clock.IsAdvancing);
             Assert.True(clock.IsHalted);
         }
+
+        /// <summary>⭐ <c>CE-3775</c> (R-2084) — reading the clock through <c>SimClock.Of</c> allocates NOTHING (it returned the interface: a 24 B box per call,
+        /// 📐 CE-3772 found every <c>WorldQuery.Of</c> paying it). 🔴 Red-proof: <c>Of</c> typed <c>ISimClock</c> again ⇒ red.</summary>
+        [Fact]
+        public void SimClock_Of_AllocatesNothing()
+        {
+            using var world = WorldWith(new GlobalTime { TotalTime = 12.5, DeltaTime = 0.1f, TimeScale = 1f });
+            Fdp.ModuleHost.Abstractions.ISimulationView view = world;
+            double sum = SimClock.Of(world).TotalTime + SimClock.Of(view).TotalTime;
+            long before = System.GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 50; i++) sum += SimClock.Of(world).TotalTime + SimClock.Of(view).TotalTime + (SimClock.Of(world).IsHalted ? 1 : 0);
+            Assert.Equal(0L, System.GC.GetAllocatedBytesForCurrentThread() - before);
+            Assert.True(sum > 0);
+        }
     }
 }

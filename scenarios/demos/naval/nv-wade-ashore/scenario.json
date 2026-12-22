@@ -1,0 +1,171 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "coast",
+  "description": "What: On coast's sandy beach, the same speedboat stopped 24 m out (y 686, ~0.6 m deep). Its four soldiers get out over the side at 3 s and go to (300, 735) at 7 s. Judge (the user's point, 2026-12-21: 'he should not switch to swimming when the depth is low ... You should be wading'): (F1) all four reach the beach point; (R1) NOBODY EVER SWIMS - they land in their depth and wade ashore. Fail: anyone swims, or nobody arrives. CE-13095 / CE-3735 / CE-3736."
+ },
+ "entities": {
+  "fe373902-0000-4000-8000-000000000100": {
+   "SimTransform": {
+    "Position": [
+     300,
+     686,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 127
+   },
+   "EntityInfo": {
+    "Name": "Blue Speedboat",
+    "ForceId": "Friend"
+   },
+   "PassengerBuffer": {
+    "Count": 4,
+    "Passengers": [
+     "fe373902-0000-4000-8000-000000000101",
+     "fe373902-0000-4000-8000-000000000102",
+     "fe373902-0000-4000-8000-000000000103",
+     "fe373902-0000-4000-8000-000000000104"
+    ],
+    "Seats": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  "fe373902-0000-4000-8000-000000000101": {
+   "SimTransform": {
+    "Position": [
+     300,
+     686,
+     0.5
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Blue Diver 1",
+    "ForceId": "Friend"
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "fe373902-0000-4000-8000-000000000100",
+    "Seat": 1
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  },
+  "fe373902-0000-4000-8000-000000000102": {
+   "SimTransform": {
+    "Position": [
+     300,
+     686,
+     0.5
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Blue Diver 2",
+    "ForceId": "Friend"
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "fe373902-0000-4000-8000-000000000100",
+    "Seat": 2
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  },
+  "fe373902-0000-4000-8000-000000000103": {
+   "SimTransform": {
+    "Position": [
+     300,
+     686,
+     0.5
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Blue Diver 3",
+    "ForceId": "Friend"
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "fe373902-0000-4000-8000-000000000100",
+    "Seat": 3
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  },
+  "fe373902-0000-4000-8000-000000000104": {
+   "SimTransform": {
+    "Position": [
+     300,
+     686,
+     0.5
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Blue Diver 4",
+    "ForceId": "Friend"
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "fe373902-0000-4000-8000-000000000100",
+    "Seat": 4
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  }
+ }
+}

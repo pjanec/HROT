@@ -64,11 +64,12 @@ public sealed class RoleGroupOwnershipStrategyTests
         D(EDescriptorType.dtFireState), D(EDescriptorType.dtVehicleOpenings), D(EDescriptorType.dtVehicleLights), D(EDescriptorType.dtBridgeCarried), D(EDescriptorType.dtFireControl),
         D(EDescriptorType.dtRemoteControl),     // ⭐ CE-2502 (256) — a ground station's command (its brain)
         D(EDescriptorType.dtDroneLink),         // ⭐ CE-2502 (257) — a drone's link + telemetry
-        D(EDescriptorType.dtDroneBattery),      // ⭐ CE-2502 (258) — a drone's battery
         D(EDescriptorType.dtMalfunctions),      // ⭐ CE-2505 (260)
         D(EDescriptorType.dtAirframeCondition),
         D(EDescriptorType.dtMalfunctionReactions),   // ⭐ CE-2510 (262) — the reactions to its malfunctions
-        D(EDescriptorType.dtLaserPointing), D(EDescriptorType.dtDevicePose), D(EDescriptorType.dtPlaceRequest), D(EDescriptorType.dtLethalitySettings) };   // ⭐ CE-6016 (268, devices §3.13h) — the scenario's lethality scales.    // ⭐ CE-6512 (267, training §48) — a brain's ask to put a body at a point. ⭐ CE-3538 (264 / 265) — a device's laser pointing and pose (its brain);   // ⭐ CE-2509 (261) — an aircraft's physical condition. CE-2505 (260) — an entity's malfunction registry        // ⭐ CE-10000 (AC-10) — the arena (its creator's brain)
+        D(EDescriptorType.dtLaserPointing), D(EDescriptorType.dtDevicePose), D(EDescriptorType.dtPlaceRequest), D(EDescriptorType.dtLethalitySettings),
+        D(EDescriptorType.dtDroneHqLink), D(EDescriptorType.dtDroneStock) };   // ⭐ CE-13088 (273 / 274) — which drone HQ a drone belongs to; a drone HQ's live stock (its brain)
+          // ⭐ CE-6016 (268, devices §3.13h) — the scenario's lethality scales.    // ⭐ CE-6512 (267, training §48) — a brain's ask to put a body at a point. ⭐ CE-3538 (264 / 265) — a device's laser pointing and pose (its brain);   // ⭐ CE-2509 (261) — an aircraft's physical condition. CE-2505 (260) — an entity's malfunction registry        // ⭐ CE-10000 (AC-10) — the arena (its creator's brain)
     private static readonly long[] Muscle     = { D(EDescriptorType.dtWorldPos), D(EDescriptorType.dtNavigationStatus),
         D(EDescriptorType.dtStanceStatus),    // ⭐ CE-2121 — the body's stance report
         D(EDescriptorType.dtTurretPose),      // ⭐ CE-1049 WL-1b — the turret pose, Muscle-owned
@@ -81,8 +82,10 @@ public sealed class RoleGroupOwnershipStrategyTests
         D(EDescriptorType.dtFighterPilotState),
         // ⭐ pinned by behaviors at CE-2505 (cross-lane, the rail was stale — production grants these to the muscle, measured 2026-12-04):
         D(EDescriptorType.dtHeatSource), D(EDescriptorType.dtGuidedFlight), D(EDescriptorType.dtTargetMechanism),
+        D(EDescriptorType.dtDroneBattery),      // ⭐ CE-13077 (258, R-4) — the battery is the muscle's now
         D(EDescriptorType.dtFlightState), D(EDescriptorType.dtLaserSpot),
-        D(EDescriptorType.dtFightingPosition), D(EDescriptorType.dtLinkTraversal) };   // ⭐ CE-3725 (271, LT-8) — a body's crossing (the muscle)  // ⭐ CE-13010 (270, MF-1 B-3) — a man in a hole (the muscle)   // ⭐ CE-3538 (266) — where a device's laser lands (the muscle). ⭐ CE-2502 (259) — a flyer's Airborne flag (the muscle)   // ⭐ CE-10000 (AC-2) — a fighter's report, from its motion node
+        D(EDescriptorType.dtFightingPosition), D(EDescriptorType.dtLinkTraversal),
+        D(EDescriptorType.dtRadioLink) };   // ⭐ CE-13077 (272) — a drone's radio (the muscle)   // ⭐ CE-3725 (271, LT-8) — a body's crossing (the muscle)  // ⭐ CE-13010 (270, MF-1 B-3) — a man in a hole (the muscle)   // ⭐ CE-3538 (266) — where a device's laser lands (the muscle). ⭐ CE-2502 (259) — a flyer's Airborne flag (the muscle)   // ⭐ CE-10000 (AC-2) — a fighter's report, from its motion node
     private static readonly long[] Perception = { D(EDescriptorType.dtEqsResult) };
 
     private static RoleGroupOwnershipStrategy Strategy(bool withBrain = true, bool withMuscle = true)

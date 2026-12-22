@@ -50,12 +50,12 @@
         "axis": {
           "3": 0.5
         },
-        "for": 13.3
+        "for": 20.0
       }
     },
     {
       "name": "land",
-      "at": "fly+16",
+      "at": "fly+23",
       "control": {
         "station": 1,
         "press": "LAND"
@@ -179,7 +179,7 @@
       "never": {
         "on": "field",
         "who": "Drone",
-        "path": "DroneLink.Lost",
+        "path": "RadioLink.Lost",
         "op": "==",
         "value": 1
       },

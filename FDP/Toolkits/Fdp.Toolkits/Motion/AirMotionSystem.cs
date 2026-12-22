@@ -55,6 +55,7 @@ namespace Fdp.Toolkit.Motion
                 if (Locomotions.DomainOf(cls) != MotionDomain.Air) continue;
                 var intent = repo.GetComponentRO<NavigationIntent>(e);
                 if (intent.Mode == NavigationMode.FollowRoute) EnsurePath(repo, e, in intent, terrain, cls);
+                else if (intent.Mode == NavigationMode.FlyIndoors) EnsureIndoor(repo, e, in intent, terrain);   // ⭐ CE-13076
             }
         }
 
@@ -67,11 +68,37 @@ namespace Fdp.Toolkit.Motion
 
             var intent = intents && repo.HasComponent<NavigationIntent>(e) ? repo.GetComponentRO<NavigationIntent>(e) : default;
             if (intent.Mode == NavigationMode.FollowRoute) EnsurePath(repo, e, in intent, terrain, cls);
+            else if (intent.Mode == NavigationMode.FlyIndoors) EnsureIndoor(repo, e, in intent, terrain);   // ⭐ CE-13076
             var frame = new MotionFrame(repo, e, ref repo.GetComponentRW<SimTransform>(e), ref repo.GetComponentRW<SimVelocity>(e)) { Terrain = terrain };
             if (intent.Mode == NavigationMode.Manual && drives && repo.HasComponent<ManualDrive>(e))
                 model.Manual(ref frame, in repo.GetComponentRO<ManualDrive>(e), deltaTime);
             else
                 model.Autonomous(ref frame, in intent, deltaTime);
+        }
+
+        private readonly System.Collections.Generic.List<System.Numerics.Vector3> _indoor = new();
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13076</c> (Drone_War §13.9, DW-16) — plans an INDOOR order ONCE (per IntentId) on the motion node: <see cref="IndoorFlight.Plan"/> from where
+        /// the body is to the order's point through the building's open ways, kept as its <see cref="AirPath"/> (absolute points; a fresh follower). No way ⇒ an
+        /// EMPTY path (the model reports it unreachable). No terrain ⇒ the straight line. Allocates per ORDER only (R-2084: not per frame).
+        /// </summary>
+        private void EnsureIndoor(EntityRepository repo, Entity e, in NavigationIntent intent, Fdp.Toolkit.World.IWorldQuery? terrain)
+        {
+            bool table = repo.TryGetTable(typeof(AirPath), out _);
+            if (table && repo.HasManagedComponent<AirPath>(e) && ((ISimulationView)repo).GetManagedComponentRO<AirPath>(e).IntentId == intent.IntentId) return;
+            if (!table) repo.RegisterManagedComponent<AirPath>();
+            var at = repo.GetComponentRO<SimTransform>(e).Position.AsVector3;
+            var target = (System.Numerics.Vector3)intent.FinalDestination;
+            if (terrain is Fdp.Toolkit.Terrain.TerrainWorldQuery q) { if (!IndoorFlight.Plan(q.World, q.Doors, at, target, _indoor)) _indoor.Clear(); }
+            else { _indoor.Clear(); _indoor.Add(target); }
+            var pts = System.Collections.Immutable.ImmutableArray.CreateBuilder<System.Numerics.Vector3>(_indoor.Count);
+            var s = System.Collections.Immutable.ImmutableArray.CreateBuilder<float>(_indoor.Count);
+            float run = 0f; var prev = at;
+            foreach (var p in _indoor) { run += System.Numerics.Vector3.Distance(prev, p); prev = p; pts.Add(p); s.Add(run); }
+            repo.SetManagedComponent(e, new AirPath { IntentId = intent.IntentId, Points = pts.MoveToImmutable(), S = s.MoveToImmutable() });
+            if (!repo.IsComponentTypeRegistered<AirFollower>()) repo.RegisterComponent<AirFollower>();
+            repo.SetComponent(e, AirFollower.Start);
         }
 
         /// <summary>⭐ Air Ops slice 2 — (re)compiles the body's <see cref="AirPath"/> when the order, the route or its version changed

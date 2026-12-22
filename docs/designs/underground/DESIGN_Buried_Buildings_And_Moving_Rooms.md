@@ -1,11 +1,12 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-20
-build-state: STAGE A BUILT (backend, 2026-12-19, CE-3593…3600; §4.1 AS BUILT) · STAGE B BUILT (2026-12-20; B1 §3.1, B2 §6.1, B3 §6.2 AS BUILT; §8.1 the record for clients BUILT) · STAGE C BUILDING (C1 §7.1a, C2 §7.1b, C3 §7.2b, C4 §7.3a AS BUILT) · stages D–E DESIGN
+updated: 2026-12-22
+build-state: C5 slice 1 BUILT (2026-12-22, CE-3609 — a frame's doors, §7.5a AS BUILT) · STAGE A BUILT (backend, 2026-12-19, CE-3593…3600; §4.1 AS BUILT) · STAGE B BUILT (2026-12-20; B1 §3.1, B2 §6.1, B3 §6.2 AS BUILT; §8.1 the record for clients BUILT) · STAGE C BUILDING (C1 §7.1a, C2 §7.1b, C3 §7.2b, C4 §7.3a AS BUILT) · stages D–E DESIGN
 current-answer: §0 (decisions) · §3 + §3.1 (the model, the tunnel as built) · §4 (the ground rule) · §6.1 (the side dugout as built — §6's heights are SUPERSEDED) · §7 (moving buildings and their riders) · §2a (the open points, measured) · §9 → the PLAN (stages, tasks, scenarios)
 stale-below: nothing yet
 known-conflict: ../../blueprints/batches/NOTE_Coordinator_To_Backend_Side_Dugout_Earth_Lid.md — leans to an EARTH LID (a slab over a carve) and asked that terrain holes wait for the user; the user decided for the ground exception (§0, R-3131), so the lid is rejected (§2)
 related-designs:
+  - ../naval/DESIGN_Vehicles_With_Decks.md — OWNS a frame whose carrier is a VEHICLE (a boat, a truck): the measured seams (riders vs their own vehicle, hulls vs walls, depth on a deck) and the ramp as a shaped opening, not a §7.5 door (pending the user, D-1)
   - ../naval/DESIGN_Water_And_Boats.md — OWNS what moves a framed ship or landing craft on water (NavalMotionModel, the water surface, sinking, beaching, swimming) — §7's ship / stage E
   - ../motion-models/DESIGN_Link_Traversal.md — OWNS crossing a link over time; §7.6's lift ride is its Lift kind (LT-10)
   - PLAN_Buried_And_Moving_Buildings.md — OWNS the stages, tasks (CE-3593…CE-3626), success conditions and feature scenarios of this design
@@ -620,6 +621,77 @@ traced against closed barriers (`CarKinematicsSystem.cs:1094`). A moving buildin
 | moving between frames | lift links (§7.6 — the shaft is static, so its links are baked). ⛔ A link to a SHIP's or AIRCRAFT's door cannot exist: off-mesh links are written only at bake time (`RecastNavmeshBaker.cs:708`, R11) ⇒ boarding / leaving a moving frame is a BEHAVIOUR step: walk to its door point in world space, step aboard, continue on the frame's mesh |
 | paths, trajectories, look, impact | ⚠ world-space today (the trajectory pool, formation targets, steering, `LookFollowSystem`, `VehicleImpactSystem`, `PathTraceSystem`). ⭐ A path planned on a frame's mesh is STORED in frame coordinates and turned into world points each tick by the frame's pose; within one tick every system sees the frame at its tick-start pose, so they agree; the carry then moves everything together. The build lists every world-space consumer first (item 7) |
 
+### 7.4a E1 — measured: who composes the walk, and every world-space system it feeds *(`CE-3619`, `2026-12-22`; no code)*
+
+**CGF does not compose the motion systems.** 📐 `GroundKinematicsModule` is built only by `SimHostCoreLogicPack.cs:131` (the muscle) and the path solver only by
+`MuscleRoleInputs.cs:70` (`NavigationSolverModule`, the muscle's); `Hrot.CGF` references neither (grep: 0 files). ⇒ a rider's walk, path and look are the MUSCLE's —
+the brain (CGF) only asks for a move.
+
+| consumer | where | world-space today | how it takes a frame (E2…E4) |
+|---|---|---|---|
+| the path solver | `PathfindingSolverSystem.cs:64` (one `INavmeshProvider`, injected at `MuscleRoleInputs.cs:70`) | plans on THE world navmesh | ⭐ E2: a second provider per TEMPLATE (`DotRecastNavmeshProvider(meshes)`, `DotRecastNavmeshProvider.cs:289`; baked by `RecastNavmeshBaker.Bake`, `:255`) chosen when the start and end are aboard the same frame; ⚠ the solver holds ONE provider — the routing is the new seam |
+| the trajectory pool | `TrajectoryPoolManager.cs:30` (`Vector3[] positions`) | world points | ⭐ E2: a frame path is stored in FRAME coordinates beside its frame; the follower turns its next point into the world by the tick-start pose (§7.4) |
+| the walk | `CarKinematicsSystem.cs:939` (a person follows `walked`) · `:1048` (`RampLeg`, already frame-local: the first frame-aware step) | follows world points | ⭐ E2: the one place that reads a frame path's next point through `FramePose.ToWorld` |
+| formation slots | `FormationTargetSystem.cs:84` ("ghost rails" on the pool) | world | ⏭ not needed aboard (a squad aboard walks single paths); unchanged |
+| the path record for the map | `PathTraceSystem.cs:35` | world points | ⏭ draws the world points of the current tick — reads the follower's turned points; unchanged |
+| the head | `LookFollowSystem.cs:47,65` | a world target | ✅ works aboard: the target and the body are both world positions of the same tick |
+| the impact | `VehicleImpactSystem.cs:140` | world | ✅ a body carried by the vehicle is skipped (`Riding.CarriedBy`, CE-3748) |
+
+*What the table shows that prose hid: only TWO seams need a frame — the solver's provider choice and the follower's next point; the rest already work aboard or draw what those two produce.*
+
+### 7.4b E2 — the navmesh per template *(`CE-3620`, `2026-12-22`; ⚠ BUILT — see the as-built table at the end of this section; the two decision rows marked SUPERSEDED were changed by the build)*
+
+📐 **Measured** (a throwaway probe, `house-2f` as a frame template, `RecastNavmeshFactory{Infantry}.Build(FramePieces.Local)`): the template's local world BAKES and
+a path joins its two decks (ground floor (2, 2, 0.3) → upper floor (2, 6, 3.3): cost 21.8). ⛔ But the bake took **6 148 ms** — the local world's scratch ground is
+±1 000 m (`FramePieces.Extent`); the same template on a **±40 m** scratch world baked in **206 ms**, the same path. ⇒ the bake world is the template on a scratch
+world SIZED TO IT (its box + a margin), never the ±1 000 m one the readers use.
+
+```mermaid
+classDiagram
+    class FramePieces { <<existing>> Local (±1000 m, the readers') · + NavWorld (NEW: the box + 10 m, the bake's) }
+    class IFrameNavmeshes { <<NEW interface, Fdp.Toolkits/Navigation>> For(template) : INavmeshProvider? — null until baked }
+    class RecastFrameNavmeshes { <<NEW, Navigation.Recast>> bakes a template on first ask, inside the background solver; cached per template }
+    class PathfindingSolverSystem { <<existing>> + plans a request whose start and goal are aboard ONE frame on that frame's mesh, in frame coordinates }
+    class TrajectoryPoolManager { <<existing>> + RegisterFrameTrajectory(local, key, frame) · PoseFrameTrajectories(frames): world points re-posed in place }
+    class CarKinematicsSystem { <<existing>> calls PoseFrameTrajectories once per tick, before the move; reads world points as before }
+    class MuscleRoleInputs { <<existing>> composes the solver: + the frame navmeshes }
+    IFrameNavmeshes <|.. RecastFrameNavmeshes
+    RecastFrameNavmeshes ..> FramePieces : NavWorld
+    PathfindingSolverSystem --> IFrameNavmeshes
+    PathfindingSolverSystem ..> TrajectoryPoolManager : RegisterFrameTrajectory(local points, frame)
+    CarKinematicsSystem ..> TrajectoryPoolManager : PoseFrameTrajectories(frames)
+    MuscleRoleInputs ..> RecastFrameNavmeshes : new
+```
+*What the picture shows that prose hid: the bake lives in the Recast assembly (the toolkit cannot see Recast) behind a toolkit interface — the same split as the world's `INavmeshProvider`; and only the solver and the walk change, exactly the two seams §7.4a measured.*
+
+| decision | lean (taken) | why |
+|---|---|---|
+| when to bake | ⛔ SUPERSEDED by the build: ~~a background task~~ ⇒ on the FIRST path request aboard a template, SYNCHRONOUSLY inside the solver (already a background module) | ⭐ a bake landing on its own task makes the path depend on the wall clock (the determinism rule); the solver is off the main tick, so the one 0.2 s wait costs no frame |
+| where a path is planned | on the frame's mesh only when start AND goal are aboard the SAME frame; boarding / leaving is E4's behaviour step | a mixed path would need links across a moving edge (R11) |
+| the trajectory's coordinates | ⛔ SUPERSEDED by the build: ~~the frame on the trajectory, the walk turning points~~ ⇒ the POOL keeps the frame-local points beside the trajectory and RE-POSES its world waypoints once per tick (`PoseFrameTrajectories`, called by the walk before the move) | ⭐ every pool reader (the walk at four sites, the door passage, the trace, the execution) keeps reading world points and none changes — a frame field on the trajectory would have made each of them frame-aware. A turn keeps the XY arc length, so a walker's progress stays valid |
+| proof | ① a path from the ground deck to the upper deck of `house-2f` carried as a frame; ② a man follows it while the frame turns 90° and never leaves the deck | the plan's success conditions |
+
+**As built (`2026-12-22`):**
+
+| piece | where |
+|---|---|
+| the bake world | `FramePieces.NavWorld` (box + `NavMarginM` 10 m) |
+| the template meshes | `IFrameNavmeshes` (toolkit) · `RecastFrameNavmeshes` (Recast; per `FramePieces`, under a lock); composed by `MuscleRoleInputs.BuildSolver` → `NavigationSolverModule.FrameNavmeshes` → the solver |
+| the routing | `PathfindingSolverSystem.SolveOnFrame`: ⭐ MEN only (the mesh is baked for men; a vehicle aboard is E5 — 📐 a jeep in the LCM got an infantry path and never left) · ⭐ only a template that OPTS IN (`"pathsAboard": true` — a closed hull; `house-2f` for the rails) — 📐 the LCM's well is open at the bow and a trooper's cover move walked over it into the sea; ⛔ a first fix skipping frames with a ramp did not hold: the solver's snapshot has no TKB, so its pose never knows the ramp (CE-3785) · start AND end inside one frame's box (+0.5 m) ⇒ planned on its mesh with ITS doors (`FramePose.Doors`), no roads; no mesh ⇒ the straight walk; baked and no way ⇒ unreachable. `TileSequenceAtPlan` 0 — a world rebake never replans a frame path |
+| the frame path | `TrajectoryPoolManager.RegisterFrameTrajectory` / `IsFrameTrajectory` / `PoseFrameTrajectories` (in place, no allocation); a world registration at the same key drops it |
+| the walk | `CarKinematicsSystem` re-poses the frame paths once per tick, serially, before the parallel move |
+| rails | `PathfindingSolverSystemTests.CE3620_APathBetweenTheDecks…` (① — red-proved: no routing; a world path) · `CE3620_AFramePath_IsReposed…` (② the pool half — red-proved: no re-pose). ⏳ ② end to end (a man walking it while the frame turns) waits for a moving multi-deck template in a scenario (E3 / E6) |
+
+### 7.4c E3 — the transport aircraft's layout *(`CE-3621`, `2026-12-22`; ⚠ the layout BUILT, not yet attached to the type)*
+
+| | as built |
+|---|---|
+| the layout | `assets/buildings/c130-hold.building.json`: the C-130H's hold (12.3 × 3.2 m, 2.7 m high), the FLIGHT DECK forward a storey up, the stairs on the left of the hold's front, the rear wall's cargo RAMP DOOR (a frame door, §7.5a; 3.0 m wide, closed), hull walls (`hull-side/-front/-rear`, CE-3750), `pathsAboard` (§7.4b) |
+| the origin | ⭐ the C-130's catalog origin is its CENTRE OF GRAVITY (`ReferencePoint.CentreOfGravity`) ⇒ `frameZ` −1.6 (⚠ design estimate: a parked C-130H's cargo floor ~1.03 m above the ground, its centre line ~2.6 m) |
+| ⛔ not attached to type 402 | 📐 the frame readers skip only the ASKER's frame (`TerrainWorld.Asker`); a sensor aiming at a carrier's centre crosses its OWN hull — harmless for the open-topped LCM, but the C-130's closed hold would hide the aircraft from every sensor. ⇒ CE-3786 (a line to an entity skips that entity's frame) first; then one `DeckLayoutDto` line on the type, placed AFTER the aircraft are defined (📐 the boats' section runs first: `KeyNotFoundException` for 402) |
+| proof | `FrameReaderTests.CE3621_TheC130Hold_…` — the decks, the stairs, the ramp door, a path from the ramp end up to the flight deck on its mesh, a solid shell, the ramp opening the rear (red-proved: no `pathsAboard`) |
+| ② "not drawn by the terrain mesh" | by construction: a frame's pieces live only in its local world (`FramePieces.Local`), never in the world the terrain mesh is built from |
+
 ### 7.5 Doors and openings
 
 | | rule |
@@ -627,6 +699,56 @@ traced against closed barriers (`CarKinematicsSystem.cs:1094`). A moving buildin
 | the frame's own doors (a cabin's inner door, a ship's hatches, an aircraft ramp) | ⭐ the EXISTING door mechanism (R7): `DoorState` entities, `DoorCommandSystem`, `DoorPassageSystem`, `NavDoorways` — each frame door keyed (frame entity, door index in the template) instead of a world door index. Its walls in the existing damage table keyed the same way, so breaching reaches them. ⛔ No door bits. Plain openings need nothing |
 | landing doors | doors of the STATIC building that holds the shaft (existing door entities) |
 | the interlock | a lift leaves a stop only with its door and the landing door shut; ⚠ **a door that closes only when its doorway is clear does not exist** (searched: no occupancy check before a door closes) ⇒ built with the lift |
+
+### 7.5a A frame's own doors — AS BUILT *(C5 slice 1, `CE-3609`, `2026-12-22`)*
+
+```mermaid
+classDiagram
+    class DoorState { <<existing component>> State }
+    class TerrainObjectKey { <<existing managed>> Key = "frame/<frame net id>/<door index>" }
+    class DoorCommandSystem { <<existing>> opens / shuts any DoorState entity it owns }
+    class FrameDoors { <<NEW static, Terrain/FrameDoors.cs>> KeyOf(id, i) · TryParse · HasDoors · StatesOf(view, frame, local, previous) }
+    class FrameDoorSpawnSystem { <<NEW, cross-role Interactions>> the frame's owner asks once per frame }
+    class FramePose { <<existing>> + Doors : DoorStates? }
+    class FramePoses { <<existing>> Fill sets Doors · refilled on a DoorState write within a frame }
+    class DoorStates { <<existing>> + OfFrame(states) (internal) }
+    class TerrainWorld { <<existing>> frame readers pass f.Doors to the local world (was null) }
+    FrameDoorSpawnSystem ..> EntityCreationRequest : one per template door (DoorState, TerrainObjectKey, SimTransform)
+    FrameDoors ..> DoorState : reads
+    FrameDoors ..> TerrainObjectKey : parses once per structural change
+    FramePoses --> FramePose : fills
+    FramePose --> DoorStates : Doors
+    TerrainWorld ..> FramePose : ConsiderPieces · SegmentBlockedCore · QueryFire(local, f.Doors)
+    DoorCommandSystem ..> DoorState : writes
+```
+*What the picture shows that prose hid: nothing new answers a door command — the frame door is an ordinary door entity, and only the READ side (the frame pose) learns to look it up.*
+
+```mermaid
+sequenceDiagram
+    participant O as frame owner node
+    participant S as FrameDoorSpawnSystem
+    participant C as creation (ELM)
+    participant D as DoorCommandSystem
+    participant P as FramePoses.Of / Fill
+    participant R as a sight / fire / floor reader
+    O->>S: a FramedBuilding with a NetworkIdentity, template has doors, none exist
+    S->>C: EntityCreationRequest × doors (the authored state, key frame/<id>/<i>)
+    Note over C: replicates like any terrain door (the door egress / ingress)
+    D->>D: DoorCommandEvent{Door} → DoorState Open (the owner of the door)
+    R->>P: DoorStates.Of(view, world) → Frames
+    P->>P: FrameDoors.StatesOf(frame) → FramePose.Doors (same instance while unchanged)
+    R->>R: f.Pieces.Local.SegmentBlockedCore(lf, lt, f.Doors) — an open door is a gap
+```
+
+| ⭐ rule | why |
+|---|---|
+| the key is `frame/<frame NetworkIdentity>/<index in the template's local world>` | a string door key already rides the wire (`EntityDoorState`); ⛔ the world's `DoorIndexOf` answers −1, so no world table sees it |
+| the frame's OWNER creates the doors, once (`HasAuthority(frame)`; skipped when they exist) | one owner per door, like a terrain door; a replica only reads |
+| not saved (`TerrainObjectsSection` skips the key) and not reconciled (`TerrainObjectReconcile` skips it) | ⚠ the id is a runtime one; a frame's doors are remade, as the template authored them, with the frame |
+| the pose cache refills on a DoorState write within a frame | 📌 red-proved: without it the opened door still blocks until the next frame |
+| a frame with no `NetworkIdentity` (an editor-only test frame) has no door entities | its doors stay as authored |
+| ⏭ slice 2 (C5 ③): a frame's walls in the damage table, keyed the same way | the readers already pass `f.Doors`, so its `Damage` reaches them once filled |
+| ⏭ a frame door's entity sits at the frame's spawn point (its `SimTransform` does not ride) | the readers never ask it; an AI door executor that walks to a door by its transform needs it carried (with the lift work, §7.6) |
 
 ### 7.6 The shaft, the lift links and the AI
 

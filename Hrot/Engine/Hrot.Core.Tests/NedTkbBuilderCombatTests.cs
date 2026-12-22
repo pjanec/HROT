@@ -924,6 +924,106 @@ namespace Hrot.Map.Common.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-13024</c> (Drone_War §9.3 DW-6) — the three drone KINDS differ (they were one airframe: 0.35 m, 30 m/s, a 1 500 m day camera, heard 300 m): the FPV
+        /// small and fast with a high whine; the recon slow and high, heard least, a ~3 km zoom; the bomber big and slow, a low hum, the only THERMAL camera (~1 000 m, 2 K).
+        /// 🔴 Red-proof: the bomber's thermal camera not set ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13024_TheDroneKinds_DifferInSizeSpeedHeightSoundAndCamera()
+        {
+            var db = BuildDatabase();
+            (float Size, float Speed, float Cruise, float Heard, SoundBand Band, float Day, float Thermal) K(long type)
+            {
+                var t = db.GetByType(type)!;
+                var f = t.GetDescriptor<FlightParamsDto>()!;
+                var a = t.GetDescriptor<SignaturesDto>()!.Acoustic!;
+                var c = t.GetDescriptor<SensorCapabilitiesDto>()!;
+                float thermal = 0f;
+                if (c.Sensors != null) foreach (var e in c.Sensors) if (e.Kind == Fdp.Toolkit.Perception.Components.SensorModality.Thermal) thermal = e.Thermal!.Range;
+                return (t.GetDescriptor<BodyGeometryDto>()!.Length, f.MaxSpeedMps, f.HoverHeightM, a.MovingAudibleRange, a.MovingBand, c.VisionRange, thermal);
+            }
+            var fpv = K(TkbEntityTypes.Drone_Fpv); var recon = K(TkbEntityTypes.Drone_Recon); var bomber = K(TkbEntityTypes.Drone_Bomber);
+            Assert.True(fpv.Size < recon.Size && recon.Size < bomber.Size);                 // 0.25 · 0.35 · 1.2 m
+            Assert.True(fpv.Speed > recon.Speed && recon.Speed > bomber.Speed);              // 40 · 20 · 15 m/s
+            Assert.True(recon.Cruise >= 100f && bomber.Cruise >= 30f && bomber.Cruise <= 100f && fpv.Cruise < bomber.Cruise);
+            Assert.True(recon.Heard < fpv.Heard && fpv.Heard < bomber.Heard);               // 100 · 400 · 500 m
+            Assert.Equal((SoundBand.High, SoundBand.Low), (fpv.Band, bomber.Band));          // a whine, a hum
+            Assert.Equal(3000f, recon.Day);
+            Assert.Equal((0f, 0f, 1000f), (fpv.Thermal, recon.Thermal, bomber.Thermal));     // only the bomber sees heat
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13067</c> (Combat_Ugv §8 UG-1 / UG-2 / UG-12, R-4421) — the two ROBOTS: 129 / 130 on one tracked 1.5 × 1.0 × 0.8 m body, ~11.5 km/h, a brain, DIS land 50 · 200 /
+        /// 201 (class GunUgv / KamikazeUgv); the gun robot's ring holds the 7.62 MG (627: ~700 rounds, ~800 m, −10…+75°) that OPERATES ITSELF from the start (RemoteOperated), the
+        /// kamikaze robot's cargo station an explosive charge. 🔴 Red-proof: the gun robot's station without <c>OperatesItself</c> ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13067_TheTwoRobots_OneBody_TheGunOperatesItself_TheKamikazeCarriesACharge()
+        {
+            var db = BuildDatabase();
+            Assert.Equal((129L, 130L, 627L), (TkbEntityTypes.Ugv_Gun, TkbEntityTypes.Ugv_Kamikaze, TkbEntityTypes.WeaponSystem_UgvMg));   // permanent wire values
+            foreach (var (type, sub, cls) in new[] { (TkbEntityTypes.Ugv_Gun, (byte)200, "GunUgv"), (TkbEntityTypes.Ugv_Kamikaze, (byte)201, "KamikazeUgv") })
+            {
+                var t = db.GetByType(type)!;
+                Assert.Equal((1, 1, 50, sub), ((int)t.DisType.Kind, (int)t.DisType.Domain, (int)t.DisType.Category, t.DisType.Subcategory));
+                Assert.Equal(cls, Hrot.Core.Tkb.EntityClassTable.Default.MostSpecific(t.DisType)!.Name);
+                var body = t.GetDescriptor<VehicleParametersDto>()!;
+                Assert.Equal((1.5f, 1.0f), (body.Length, body.Width));
+                Assert.InRange(body.MaxSpeedFwd * 3.6f, 10f, 12f);
+                Assert.NotNull(t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.BehaviorProfileDto>());
+                Assert.True(t.GetDescriptor<Fdp.Toolkit.Motion.BatteryDto>()!.EnduranceSeconds > 3600f);   // ⭐ CE-13068 (UG-4) — its battery
+                Assert.True(t.GetDescriptor<RemoteLinkDto>()!.RangeM > 0f);                                 // ⭐ CE-13068 — driven by radio, the drone's link
+            }
+            var ring = Assert.Single(db.GetByType(TkbEntityTypes.Ugv_Gun)!.GetDescriptor<CarrierDefDto>()!.Seats);
+            Assert.Equal((TkbEntityTypes.WeaponSystem_UgvMg, true, Hrot.Map.Definitions.Behavior.BehaviorNames.RemoteOperated), (ring.StartWith, ring.OperatesItself, ring.StartTask));
+            var cargo = Assert.Single(db.GetByType(TkbEntityTypes.Ugv_Kamikaze)!.GetDescriptor<CarrierDefDto>()!.Seats);
+            Assert.Equal((TkbEntityTypes.WeaponSystem_ExplosiveCharge, MountKinds.Cargo), (cargo.StartWith, cargo.Accepts));
+            var mg = db.GetByType(TkbEntityTypes.WeaponSystem_UgvMg)!.GetDescriptor<WeaponSuiteDto>()!.Mounts.Single();
+            Assert.Equal((700, 800f), (mg.InitialAmmunition, mg.Range));
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13044</c> (Trench_Fighting §6 TF-6) — the HAND JAMMER is device 652: a carried device with a 150 m bubble that starts SILENT; the vehicle jammer (113) keeps
+        /// its 400 m and starts on. 🔴 Red-proof: <c>StartsOn</c> left at its default ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13044_TheHandJammer_IsASilentCarriedDevice_TheVehicleJammerStartsOn()
+        {
+            var db = BuildDatabase();
+            Assert.Equal(652L, TkbEntityTypes.Device_HandJammer);   // a permanent wire value
+            var hand = db.GetByType(TkbEntityTypes.Device_HandJammer)!;
+            Assert.NotNull(hand.GetDescriptor<DeviceDefDto>());
+            Assert.Equal((150f, false), (hand.GetDescriptor<JammerDto>()!.RadiusM, hand.GetDescriptor<JammerDto>()!.StartsOn));
+            var vehicle = db.GetByType(TkbEntityTypes.Ew_DroneJammer)!.GetDescriptor<JammerDto>()!;
+            Assert.Equal((400f, true), (vehicle.RadiusM, vehicle.StartsOn));
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13090</c> (Drone_War §14.11 DW-31) — the two LAUNCH PLATFORMS: the drone-launcher HMMWV (128, a crewed HMMWV with a brain) and the drone-carrier Black
+        /// Hawk (414, it FLIES), each a drone HQ with a stock of FPVs (6 / 4) and the AUTONOMOUS control model (no seats, the mission goes on, onboard recognition); the
+        /// post stays piloted. 🔴 Red-proof: the launcher's control model not added ⇒ it reads the post's default (Piloted) ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13090_TheLaunchPlatforms_AreAutonomousDroneHqsWithAStock()
+        {
+            var db = BuildDatabase();
+            Assert.Equal((128L, 414L), (TkbEntityTypes.Truck_DroneLauncher, TkbEntityTypes.Heli_UH60_DroneCarrier));   // permanent wire values
+            foreach (var (type, fpvs) in new[] { (TkbEntityTypes.Truck_DroneLauncher, 6), (TkbEntityTypes.Heli_UH60_DroneCarrier, 4) })
+            {
+                var t = db.GetByType(type)!;
+                Assert.NotNull(t.GetDescriptor<DroneHqDto>());
+                var c = t.GetDescriptor<DroneControlDto>()!;
+                Assert.Equal((DroneControlMode.Autonomous, 0, DroneLinkLossPolicy.Continue, DroneRecognition.Onboard), (c.Mode, c.Seats, c.OnLinkLost, c.Recognition));
+                var stock = t.GetDescriptor<DroneStockDto>()!;
+                Assert.Equal((TkbEntityTypes.Drone_Fpv, fpvs), (stock.Entries.Single().Type, stock.Entries.Single().Count));
+                Assert.NotNull(t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.BehaviorProfileDto>());   // a brain: it takes orders
+                Assert.Equal((byte)201, t.DisType.Extra);
+            }
+            Assert.NotNull(db.GetByType(TkbEntityTypes.Heli_UH60_DroneCarrier)!.GetDescriptor<FlightParamsDto>());   // it flies
+            Assert.Equal(DroneControlMode.Piloted, db.GetByType(TkbEntityTypes.Facility_DroneTeamPost)!.GetDescriptor<DroneControlDto>()!.Mode);
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-4617</c> (B-2, RS-1 / RS-3 / RV-2 / RV-15 / RV-17; docs/designs/air-attack/DESIGN_Radar_SAM.md §2a) — the radar SAM vehicle as
         /// the ids note fixed it: type 114, DIS 1.1.Russia.28.1, the class <c>AirDefenceVehicle</c> (the key ui maps to a 3-D family); ONE weapon
         /// — four ready missiles on turret 0, a salvo of two 2 s apart, no reload — whose round is the radar SAM missile (6050: radar seeker,

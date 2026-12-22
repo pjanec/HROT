@@ -26,7 +26,8 @@ namespace Fdp.Toolkit.Navigation.BTreeNodes
             Vector3 from,
             Vector3 to,
             byte mobilityProfile = 0,
-            int sourceNodeId = 0)
+            int sourceNodeId = 0,
+            int navLayerMask = 0)
         {
             // Generate ID using entity index + current world version to avoid collision
             // with prior requests from the same entity.
@@ -54,6 +55,7 @@ namespace Fdp.Toolkit.Navigation.BTreeNodes
                 End             = to,
                 MobilityProfile = mobilityProfile,
                 SourceNodeId    = (Fdp.Core.NodeId)(sourceNodeId),
+                NavLayerMask    = navLayerMask,   // ⭐ CE-3743 — a request's layers, as production fills them (NavLayerSelection.For)
             });
 
             return requestId;

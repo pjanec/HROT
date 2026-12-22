@@ -38,6 +38,21 @@ namespace Fdp.Toolkit.Tkb.Domain
 
         [Description("A type's override only: true drops the class template's opening of this id.")]
         public bool Remove { get; init; }
+
+        // ⭐ CE-3746 (Vehicles_With_Decks H-7 / H-8, slice A) — a RAMP's shape, in the vehicle's frame (x forward, z up): the hinge, its length and width, and how far
+        //   it turns from up to down (the LCM's (7.54, 0, 0.27), 95°: unreal-ig's kit). Length 0 = no shape (a man leaves beside the hull as before).
+        [Description("Ramp: the hinge's x in the vehicle's frame (m, forward).")]
+        public float HingeX { get; init; }
+        [Description("Ramp: the hinge's y in the vehicle's frame (m, left).")]
+        public float HingeY { get; init; }
+        [Description("Ramp: the hinge's z in the vehicle's frame (m, up).")]
+        public float HingeZ { get; init; }
+        [Description("Ramp: its length from the hinge to its lip (m); 0 = no ramp shape.")]
+        public float LengthM { get; init; }
+        [Description("Ramp: its width (m).")]
+        public float WidthM { get; init; }
+        [Description("Ramp: how far it turns from up (closed, vertical) to down (degrees, outward about the hinge).")]
+        public float DownDegrees { get; init; } = 90f;
     }
 
     /// <summary>

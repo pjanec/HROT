@@ -1,0 +1,293 @@
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using Fdp.Core;
+using Fdp.Core.CommandHierarchy;
+using Fdp.ModuleHost.Abstractions;
+using Fdp.Toolkit.Behavior;
+using Fdp.Toolkit.Behavior.Components;
+using Fdp.Toolkit.Behavior.Events;
+using Fdp.Toolkit.Motion;
+using Fdp.Toolkit.NetworkSpawning.Events;
+using Fdp.Toolkit.Replication;
+using Fdp.Toolkit.Replication.Components;
+
+namespace Hrot.AI.Behaviors.Brains
+{
+    /// <summary>
+    /// ⭐⭐ <c>CE-13088</c> (📄 docs/designs/modern-front/DESIGN_Drone_War_Behaviours.md §14.10 DW-27…DW-29; 🔒 user `2026-12-20`: <i>"the drones are expendables like
+    /// ammo … create the individual drone entities in the group when the play starts"</i>) — a drone HQ answers a strike by asking ONE creation: a strike GROUP (a unit)
+    /// and N drones beside its launch point. The stock falls at once; the group gets its drones and its play once they exist on this node
+    /// (<see cref="DroneStrikeGroupSystem"/> — the <see cref="OneManCommand"/> pattern, CE-2375: creation is cross-cluster, R-2081). Two requests ⇒ two groups, side by side.
+    /// </summary>
+    public static class DroneStrikeGroups
+    {
+        /// <summary>The name a strike group carries after its HQ's: how the brain recognises it (no creation result reaches the brain node), and dissolves it when empty.</summary>
+        public const string Marker = " strike ";
+
+        /// <summary>A drone's sideways spacing at the launch point (m), so N drones do not stand in one spot.</summary>
+        public const float SpacingM = 1.5f;
+
+        /// <summary>⭐ <c>CE-13090</c> (DW-31) — how far BELOW a flying platform (m) its drones are released: clear of its body and its rotor.</summary>
+        public const float DropBelowM = 5f;
+
+        /// <summary>
+        /// Asks for a strike group of <paramref name="drones"/> (type, count) from <paramref name="hq"/>'s stock, to run <paramref name="play"/> with
+        /// <paramref name="paramsJson"/> (empty: no play — the caller gives one later). False, with nothing changed, when this node cannot create, the HQ has no stock or
+        /// too few of a type, or it cannot launch now (destroyed, or damaged and not yet repaired — <see cref="DroneHqs.CanLaunch"/>).
+        /// </summary>
+        public static bool Request(EntityRepository world, Entity hq, ReadOnlySpan<(long Type, int Count)> drones, string play, string paramsJson)
+        {
+            if (drones.Length == 0 || !world.Bus.IsRegisteredManaged<EntityCreationRequest>()) return false;
+            if (!DroneStocks.TryRead(world, hq, out var stock) || !world.HasComponent<SimTransform>(hq) || !world.HasComponent<EntityInfo>(hq)) return false;
+            Fdp.Toolkit.Tkb.Domain.DroneHqDto? hqType = null;
+            if (Fdp.Toolkit.Combat.CombatTkb.TryGetTemplate(world, hq, out var template)) hqType = template.GetDescriptor<Fdp.Toolkit.Tkb.Domain.DroneHqDto>();
+            if (!DroneHqs.CanLaunch(world, hq, OneManCommand.Now(world), hqType)) return false;
+            int total = 0;
+            for (int i = 0; i < drones.Length; i++)
+            {
+                if (drones[i].Count <= 0) return false;
+                // the same type twice in one request counts once against the stock
+                int need = 0;
+                for (int k = 0; k < drones.Length; k++) if (drones[k].Type == drones[i].Type) need += drones[k].Count;
+                if (DroneStocks.CountOf(in stock, drones[i].Type) < need) return false;
+                total += drones[i].Count;
+            }
+            int hqNid = Fdp.Toolkit.Replication.Services.NetworkIdResolver.RuntimeNetworkIdOf(world, hq);
+            if (hqNid == 0) return false;   // its drones could not name their HQ
+
+            var info = world.GetComponentRO<EntityInfo>(hq);
+            string group = GroupNameOf((string)info.Name, stock.Launched + 1);
+            var rot = world.GetComponentRO<SimTransform>(hq).Rotation;
+            // ⭐ CE-13090 (Drone_War §14.11 DW-31) — a FLYING platform (a helicopter) releases its drones in the air: under it, at its velocity; a standing one beside it
+            bool flying = InFlight(world, hq, out var platformVelocity);
+            Vector3 at = flying ? (Vector3)world.GetComponentRO<SimTransform>(hq).Position - new Vector3(0f, 0f, DropBelowM)
+                            : (Vector3)DroneHqs.LaunchPointOf(world, hq, hqType?.LaunchForwardM ?? 6f);
+            var side = Vector3.Transform(Vector3.UnitY, rot); side.Z = 0f;
+            side = side.LengthSquared() < 1e-6f ? Vector3.UnitY : Vector3.Normalize(side);
+
+            world.Bus.PublishManaged(new EntityCreationRequest
+            {
+                RequestId = Guid.NewGuid(),
+                OwnerAppInstanceId = Hrot.Core.Network.EntityCreationRouting.DefaultEntityCreationRequestProcessor,
+                TkbType = (TkbTypeId)Hrot.Map.Common.TkbEntityTypes.Unit_InfantrySquad,
+                InitType = ReliableInitType.None,
+                InitialComponents = new List<object>
+                {
+                    new SimTransform { Position = at, Rotation = rot },
+                    new EntityInfo { Name = group, ForceId = info.ForceId },
+                },
+            });
+            var names = new string[total];
+            var types = new long[total];
+            int n = 0;
+            for (int i = 0; i < drones.Length; i++)
+            {
+                DroneStocks.TryTake(ref stock, drones[i].Type, drones[i].Count);
+                for (int c = 0; c < drones[i].Count; c++, n++)
+                {
+                    names[n] = DroneNameOf(group, n + 1);
+                    types[n] = drones[i].Type;
+                    float off = (n - (total - 1) * 0.5f) * SpacingM;
+                    var born = new List<object>
+                    {
+                        new SimTransform { Position = at + side * off, Rotation = rot },
+                        new EntityInfo { Name = names[n], ForceId = info.ForceId },
+                        new DroneHqLink { Hq = new EntityLink(new EntityRef(hqNid)) },
+                    };
+                    if (flying) born.Add(new SimVelocity { Linear = platformVelocity });   // ⭐ CE-13090 — it leaves the rack at the platform's speed
+                    world.Bus.PublishManaged(new EntityCreationRequest
+                    {
+                        RequestId = Guid.NewGuid(),
+                        OwnerAppInstanceId = Hrot.Core.Network.EntityCreationRouting.DefaultEntityCreationRequestProcessor,
+                        TkbType = (TkbTypeId)drones[i].Type,
+                        InitialComponents = born,
+                    });
+                }
+            }
+            world.SetComponent(hq, stock);
+            var pending = world.HasManagedComponent<PendingStrikeGroups>(hq) ? ((ISimulationView)world).GetManagedComponentRO<PendingStrikeGroups>(hq).Groups : Array.Empty<PendingStrikeGroup>();
+            var next = new PendingStrikeGroup[pending.Count + 1];
+            for (int i = 0; i < pending.Count; i++) next[i] = pending[i];
+            next[pending.Count] = new PendingStrikeGroup
+            {
+                GroupName = group, DroneNames = names, DroneTypes = types, Play = play ?? "", ParamsJson = paramsJson ?? "", AskedAt = (SimInstant)OneManCommand.Now(world),
+            };
+            world.SetManagedComponent(hq, new PendingStrikeGroups { Groups = next });
+            return true;
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13090</c> (DW-31) — is the platform in the air (<see cref="FlightState.Airborne"/> — its motion model sets it 0 on its gear), and its velocity. A platform
+        /// with no flight state (a truck, the post) is never in flight.
+        /// </summary>
+        public static bool InFlight(EntityRepository world, Entity platform, out Vector3 velocity)
+        {
+            velocity = world.IsComponentTypeRegistered<SimVelocity>() && world.HasComponent<SimVelocity>(platform) ? world.GetComponentRO<SimVelocity>(platform).Linear : Vector3.Zero;
+            return world.IsComponentTypeRegistered<FlightState>() && world.HasComponent<FlightState>(platform) && world.GetComponentRO<FlightState>(platform).Airborne != 0;
+        }
+
+        public static string GroupNameOf(string hq, int seq)
+        {
+            string h = hq ?? "";
+            if (h.Length > 36) h = h.Substring(0, 36);
+            return h + Marker + seq.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        public static string DroneNameOf(string group, int k) => group + " #" + k.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+        /// <summary>Is <paramref name="name"/> a strike group's (its HQ's name, the marker, a number)?</summary>
+        public static bool IsStrikeGroupName(string name)
+        {
+            int i = name.LastIndexOf(Marker, StringComparison.Ordinal);
+            if (i < 0 || i + Marker.Length >= name.Length) return false;
+            for (int k = i + Marker.Length; k < name.Length; k++) if (name[k] < '0' || name[k] > '9') return false;
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-13088</c> (§14.10 DW-28 / DW-29) — on the HQ's brain node, each frame: ① a pending strike group whose group and drones all exist here — the drones are
+    /// assigned under it and it gets its play; not all there in <see cref="GiveUpSeconds"/> ⇒ the drones that never came go back into the stock. ② An UNUSED drone back
+    /// home — alive, on the ground, within <see cref="RecoverM"/> of its HQ's launch point, after it has flown (its battery drained: the motion node drains it only in the
+    /// air) — is removed and its HQ's stock gains one. ③ A strike group with no live drone left (and none pending) dissolves. Serial (it writes the HQ's stock while
+    /// walking the drones; it creates and removes entities). ⛔⛔ Hot path (R-2084): queries built once; a steady frame with nothing pending allocates nothing.
+    /// </summary>
+    [UpdateInPhase(SystemPhase.Simulation)]
+    [TickMode(TickPolicy.EveryFrame)]
+    public sealed class DroneStrikeGroupSystem : IEcsModuleSystem
+    {
+        public const double GiveUpSeconds = 20.0;
+        /// <summary>How near its HQ's launch point (m, on the ground plane) a landed drone is taken back into the stock.</summary>
+        public const float RecoverM = 25f;
+        /// <summary>A battery above this has not flown since it was launched (the motion node drains only an airborne drone).</summary>
+        public const float UnflownCharge = 0.999f;
+
+        private readonly bool _gateOnAuthority;
+        private EntityQuery? _hqs, _drones, _units;
+
+        public DroneStrikeGroupSystem(bool gateOnAuthority = false) => _gateOnAuthority = gateOnAuthority;
+
+        /// <summary>Diagnostics — groups given their drones, drones taken back, groups dissolved.</summary>
+        [field: WorldDerived("diagnostic counter")] public int Assigned { get; private set; }
+        [field: WorldDerived("diagnostic counter")] public int Recovered { get; private set; }
+        [field: WorldDerived("diagnostic counter")] public int Dissolved { get; private set; }
+
+        public void Execute(ISimulationView view, float deltaTime)
+        {
+            if (view is not EntityRepository world || !world.IsComponentTypeRegistered<DroneStock>()) return;
+            double now = OneManCommand.Now(world);
+            _hqs ??= world.Query().With<DroneStock>().WithManaged<PendingStrikeGroups>().Build();   // PendingStrikeGroups: CognitiveComponentRegistry
+            foreach (var hq in _hqs) if (Owns(world, hq)) Settle(world, hq, now);
+            if (world.IsComponentTypeRegistered<DroneHqLink>() && world.IsComponentTypeRegistered<DroneBattery>() && world.IsComponentTypeRegistered<FlightState>())
+            {
+                _drones ??= world.Query().With<DroneHqLink>().With<DroneBattery>().With<FlightState>().With<SimTransform>().Build();
+                foreach (var d in _drones) TryRecover(world, d);
+            }
+            _units ??= world.Query().With<UnitRoster>().With<EntityInfo>().With<TkbIdentity>().Build();
+            foreach (var g in _units) TryDissolve(world, g);
+        }
+
+        private bool Owns(EntityRepository world, Entity hq) => !_gateOnAuthority || world.HasAuthority<DroneStock>(hq);
+
+        // ① ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+        private void Settle(EntityRepository world, Entity hq, double now)
+        {
+            var groups = ((ISimulationView)world).GetManagedComponentRO<PendingStrikeGroups>(hq).Groups;
+            List<PendingStrikeGroup>? keep = null;
+            bool changed = false;
+            var force = world.GetComponentRO<EntityInfo>(hq).ForceId;
+            for (int i = 0; i < groups.Count; i++)
+            {
+                var p = groups[i];
+                var group = FindUnit(world, p.GroupName, force);
+                bool all = !group.IsNull;
+                for (int k = 0; all && k < p.DroneNames.Count; k++) all = !FindDrone(world, p.DroneNames[k], force).IsNull;
+                if (all)
+                {
+                    for (int k = 0; k < p.DroneNames.Count; k++)
+                        if (world.Bus.IsRegistered<CmdAssignSubordinate>())
+                            world.Bus.Publish(new CmdAssignSubordinate { Subordinate = FindDrone(world, p.DroneNames[k], force), Commander = group, Designation = TacticalDesignation.Wingman });
+                    if (p.Play.Length > 0 && world.Bus.IsRegisteredManaged<AssignBehaviorEvent>())
+                        world.Bus.PublishManaged(new AssignBehaviorEvent { Entity = group, BehaviorName = p.Play, JsonParams = p.ParamsJson.Length > 0 ? p.ParamsJson : "{}", Origin = BehaviorOrigin.Superior });
+                    Assigned++;
+                    changed = true;
+                    continue;
+                }
+                if (now - p.AskedAt >= GiveUpSeconds)
+                {
+                    // the drones that never came are still the stock's
+                    var stock = world.GetComponentRO<DroneStock>(hq);
+                    for (int k = 0; k < p.DroneNames.Count; k++)
+                        if (FindDrone(world, p.DroneNames[k], force).IsNull) DroneStocks.Put(ref stock, p.DroneTypes[k], recovered: false);
+                    world.SetComponent(hq, stock);
+                    changed = true;
+                    continue;
+                }
+                (keep ??= new List<PendingStrikeGroup>()).Add(p);
+            }
+            if (!changed) return;
+            if (keep == null || keep.Count == 0) world.RemoveComponent<PendingStrikeGroups>(hq);
+            else world.SetManagedComponent(hq, new PendingStrikeGroups { Groups = keep.ToArray() });
+        }
+
+        // ② ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+        private void TryRecover(EntityRepository world, Entity drone)
+        {
+            if (world.GetLifecycleState(drone) == EntityLifecycle.TearDown) return;
+            if (world.GetComponentRO<FlightState>(drone).Airborne != 0 || world.GetComponentRO<DroneBattery>(drone).Remaining01 > UnflownCharge) return;
+            if (world.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.Health>() && world.HasComponent<Fdp.Toolkit.Combat.Components.Health>(drone)
+                && world.GetComponentRO<Fdp.Toolkit.Combat.Components.Health>(drone).Current <= 0f) return;   // a wreck is not stock
+            var hq = DroneHqs.HqOf(world, drone);
+            if (hq.IsNull || !world.HasComponent<DroneStock>(hq) || !DroneHqs.Stands(world, hq) || !Owns(world, hq) || !world.HasComponent<TkbIdentity>(drone)) return;
+            float fwd = 6f;
+            if (Fdp.Toolkit.Combat.CombatTkb.TryGetTemplate(world, hq, out var t) && t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.DroneHqDto>() is { } dto) fwd = dto.LaunchForwardM;
+            var home = DroneHqs.LaunchPointOf(world, hq, fwd);
+            var at = world.GetComponentRO<SimTransform>(drone).Position;
+            float dx = at.X - home.X, dy = at.Y - home.Y;
+            if (dx * dx + dy * dy > RecoverM * RecoverM) return;
+            var stock = world.GetComponentRO<DroneStock>(hq);
+            if (!DroneStocks.Put(ref stock, (long)world.GetComponentRO<TkbIdentity>(drone).TkbType, recovered: true)) return;
+            world.SetComponent(hq, stock);
+            if (Fdp.Toolkit.NetworkSpawning.NetworkEntityDestroy.Request(world, drone, "drone back in its HQ's stock")) world.SetLifecycleState(drone, EntityLifecycle.TearDown);
+            else world.DestroyEntity(drone);
+            Recovered++;
+        }
+
+        // ③ ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+        private void TryDissolve(EntityRepository world, Entity group)
+        {
+            if (world.GetLifecycleState(group) == EntityLifecycle.TearDown) return;
+            if (world.GetComponentRO<TkbIdentity>(group).TkbType != Hrot.Map.Common.TkbEntityTypes.Unit_InfantrySquad) return;
+            if (_gateOnAuthority && !(world.HasComponent<BehaviorState>(group) && world.HasAuthority<BehaviorState>(group))) return;
+            ref readonly var roster = ref world.GetComponentRO<UnitRoster>(group);
+            if (roster.Count == 0) return;   // not given its drones yet (or never: a pending group is settled by ①, an unassigned one is not ours to judge)
+            for (int i = 0; i < roster.Count; i++)
+            {
+                var m = roster.SubordinateEntities[i];
+                if (!m.IsNull && world.IsAlive(m) && world.GetLifecycleState(m) != EntityLifecycle.TearDown) return;
+            }
+            if (!DroneStrikeGroups.IsStrikeGroupName((string)world.GetComponentRO<EntityInfo>(group).Name)) return;
+            if (Fdp.Toolkit.NetworkSpawning.NetworkEntityDestroy.Request(world, group, "strike group spent")) world.SetLifecycleState(group, EntityLifecycle.TearDown);
+            else world.DestroyEntity(group);
+            Dissolved++;
+        }
+
+        private static Entity FindUnit(EntityRepository world, string name, ForceId force) => FindAny(world, name, force, unit: true);
+
+        private static Entity FindDrone(EntityRepository world, string name, ForceId force) => FindAny(world, name, force, unit: false);
+
+        /// <summary>The entity named <paramref name="name"/> of <paramref name="force"/> (a unit with no roster yet is found here too).</summary>
+        private static Entity FindAny(EntityRepository world, string name, ForceId force, bool unit)
+        {
+            foreach (var e in world.Query().With<EntityInfo>().With<TkbIdentity>().Build())
+            {
+                ref readonly var info = ref world.GetComponentRO<EntityInfo>(e);
+                if (info.ForceId != force || (string)info.Name != name) continue;
+                bool isUnit = world.GetComponentRO<TkbIdentity>(e).TkbType == Hrot.Map.Common.TkbEntityTypes.Unit_InfantrySquad;
+                if (isUnit == unit) return e;
+            }
+            return Entity.Null;
+        }
+    }
+}

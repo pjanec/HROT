@@ -171,7 +171,7 @@ namespace Fdp.Toolkit.Motion
         /// One step for <paramref name="self"/> (its own tick). <paramref name="airborne"/>: not touched down (<c>FlightState.Airborne</c>); <paramref name="link"/>: the link as this tick finalised it (<c>Lost</c>, <c>GpsSats</c>, <c>Quality</c>);
         /// <paramref name="phase"/>: the pilot's phase as a byte. A drone logs from its first take-off; nothing is written for a grounded one.
         /// </summary>
-        public static void Step(EntityRepository w, Entity self, Vector3 at, double now, bool airborne, in DroneLink link, byte phase)
+        public static void Step(EntityRepository w, Entity self, Vector3 at, double now, bool airborne, in RadioLink link, byte phase)
         {
             if (!w.IsComponentTypeRegistered<FlightLog>()) return;
             byte flags = (byte)((airborne ? FlagAir : 0) | (link.Lost != 0 ? FlagLinkLost : 0) | (link.GpsSats == 0 ? FlagGpsLost : 0) | (MalfunctionLive(w, self) ? FlagMalfunction : 0));
@@ -206,7 +206,7 @@ namespace Fdp.Toolkit.Motion
             return dx * dx + dy * dy;
         }
 
-        private static void Append(EntityRepository w, Entity self, ref FlightLog log, Vector3 at, double now, byte flags, byte events, in DroneLink link, byte phase, bool begin)
+        private static void Append(EntityRepository w, Entity self, ref FlightLog log, Vector3 at, double now, byte flags, byte events, in RadioLink link, byte phase, bool begin)
         {
             if (begin) { log.Origin = now; log.Flags |= FlagStarted; }
             float t = (float)(now - log.Origin);

@@ -105,7 +105,8 @@ namespace Fdp.Toolkit.Motion
                         if (b == d || (rounds && repo.HasComponent<BallisticProjectile>(b))) continue;
                         // ⭐ CE-2173 slice 6d — never its OWN riders (WS-3's rule): 📐 measured live, the doors-off UH-60 swept through its
                         //   door gunners and M134s the moment it moved and crashed into them (Health 800 → 0, its riders dead with it)
-                        if (Fdp.Toolkit.Combat.LineOfFire.RidesWith(repo, d, b)) continue;
+                        if (Fdp.Toolkit.Behavior.Riding.RidesWith(repo, d, b)) continue;
+                        if (Fdp.Toolkit.Terrain.TerrainObstacles.IsFramed(repo, b)) continue;   // ⭐ CE-3748 (C-2) — its layout's pieces are the terrain test's (SightBlocked sees frames)
                         // ⭐ CE-4860 (unreal-ig, `ac-dogfight-2v2`) — a DEAD flyer falls THROUGH another aircraft in flight: it cannot come to rest on
                         //   a body that is itself airborne. 📐 Before, the winner chasing the falling wreck (R-10028's own note) put its collider on the
                         //   wreck's path; the wreck "met" it and stopped there, Airborne 0, velocity 0 — a wreck hanging at 4 018 m for the rest of the
