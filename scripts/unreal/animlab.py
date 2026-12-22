@@ -154,6 +154,12 @@ GROUPS = [
         for f in [L * k for k in (0.1, 0.35, 0.6, 0.85)]]}
     for n, L in (("Climbing", 2.97), ("Climbing_1", 1.57), ("Climbing_2", 2.27), ("Climbing_Down", 3.43), ("Climbing_Down_1", 3.13),
                  ("Climbing_To_Top", 4.0), ("Climbing_Ladder", 0.77))] + [
+    # ⭐ U-49: the user's Mixamo DESCENT clips (hanging under a canopy, hanging on a rope, the ejected pilot sitting) on the soldier from the side,
+    # two moments each - and the same clips on the mannequin (the first retarget step), to see where raised arms are lost
+    {"name": "descent", "anims": [
+        {"label": f"{n} {f:.1f} s", "base": f"RTG_{n}_mixamo.*", "loop": False, "pose": f, "facing": 90, "body": "US_Soldier", "side": "A"}
+        for n in ("Hanging-parachute", "Hanging-rope", "Sitting-Idle") for f in (0.3, 1.2)] + [
+        {"label": f"{n} (mannequin)", "base": f"RTG_{n}_mixamo.*", "loop": False, "pose": 0.6, "facing": 90} for n in ("Hanging-parachute", "Hanging-rope")]},
     # the aim pitch seen from the SIDE (facing 90: the barrel crosses the picture) — to judge the angle, not foreshortened
     {"name": "pitch-side", "anims": [
         {"label": "pitch 0", "base": "MM_Rifle_Idle_Hipfire", "upper": "MM_Rifle_Idle_ADS", "pitch": 0, "facing": 90, "weapon": "rifle"},
