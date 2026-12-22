@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-20 (coordinator: §2c the modern front and §2d underground added, with a full scenario run; §10 drone fire discipline) · 2026-12-12 (backend: §12b the way in — the login page lists the dev accounts, File ▸ Training management…, the demo trainees, CE-3566) · 2026-12-07 (unreal-ig: §1e the SimNetGateway — connecting an image generator, DIS, HLA; filming a recording through the IG) · 2026-12-03 (coordinator: §12b training management and self-training, §12c marksmanship, §12a weapon sights / cockpits / the RWS look — marks from a coordinator run of 89 scenarios, 86 pass, `artifacts/scenario-regression/20261203-080009`) · 2026-11-30 (coordinator: §1d automated testing and bug replication — simulated user input, ui scenario rows, test input through the presentation world, the input flight recorder) · 2026-11-28 (coordinator: §12a simulated devices extended — the drone station, the designator, links and stacking, the virtual panel, the gamepad, the beam on the map; how to use a device in the editor) · 2026-11-28 (coordinator: §12a simulated devices — SD-S1's six scenarios) · 2026-11-26 (coordinator: the bridge-laying engineer is built — the not-built row corrected) · 2026-11-24 (coordinator: §7 the LLM commander — the decision contract, the duel) · 2026-11-22 (behaviors: §5 perception checked against the truth — the pe-* suite) · 2026-11-22 (coordinator: §1b external presentation clients — the linked client, client-server multiplayer through the editor) · 2026-11-19 (coordinator: §1b sensor views + the AI thermal sensor on °C; §12a flame weapons; §9 rotors and smoke dischargers; §3 the civilian mood seen everywhere; §6 the corridor street fight; §9b the engineers answer; §16 the dragon) · 2026-11-18 (coordinator: §1b data for external renderers — thermal drivers, vehicle appearance, the shared look library; §8 glass windows and removing a baked building; §9 vehicle damage / hatches / lights; §16 fixed today and in progress) · 2026-11-17 (backend: §16 bows, birds, the rabbit hunt, the warrior built; outfit data built) · 2026-11-17 (behaviors: a civilian stops on the signal; §3a / §9 firing seats engage on their own) · 2026-11-17 (coordinator: §7 NATO symbols on every unit, §9b the back-out, §13 the status table, §14.2 symbols, §15 merged, §16 being built now) · 2026-11-17 (§9 the vehicle checkpoint and ramming) · 2026-11-16 (§3a animals, §7 the battalion assault, §9 motorcycles, §10 realistic FPV / radar SAM / anti-drone fire, §9b minefields 🚧, §15 the stochastic unit 🧪, §14.7 the terrain editor; §13 refreshed) · 2026-11-15 (§2b dynamic terrain — built, the remainders marked 📐) · 2026-11-14 (§2b dynamic terrain — designed and planned, the 📐 mark; §2a's tree felling and §13 point there) · 2026-11-10 (§2a terrains from real places and at large scale; §1a, §9, §13 and §14.7 — the week's new features, from the tracker and the status files) · 2026-11-06 (§14 authoring, live control and review — what a user can change and when, per mode; from the editing-UX inventory) · 2026-10-30 (§1a running, reviewing and filming — run modes, DAR / AAR, the branch, the timeline index, the film director, scenarios as tests; §1's recorder and filming bullets point there) · 2026-10-21 (first version — coordinator; built from OVERVIEW_Rules_And_Demos.md, the scenario descriptions and a code sweep)
+updated: 2026-12-22 (coordinator: §2e sea, rivers and the shore; moving buildings — riding and fighting aboard; §10 airfields; drone rows) · 2026-12-20 (coordinator: §2c the modern front and §2d underground added, with a full scenario run; §10 drone fire discipline) · 2026-12-12 (backend: §12b the way in — the login page lists the dev accounts, File ▸ Training management…, the demo trainees, CE-3566) · 2026-12-07 (unreal-ig: §1e the SimNetGateway — connecting an image generator, DIS, HLA; filming a recording through the IG) · 2026-12-03 (coordinator: §12b training management and self-training, §12c marksmanship, §12a weapon sights / cockpits / the RWS look — marks from a coordinator run of 89 scenarios, 86 pass, `artifacts/scenario-regression/20261203-080009`) · 2026-11-30 (coordinator: §1d automated testing and bug replication — simulated user input, ui scenario rows, test input through the presentation world, the input flight recorder) · 2026-11-28 (coordinator: §12a simulated devices extended — the drone station, the designator, links and stacking, the virtual panel, the gamepad, the beam on the map; how to use a device in the editor) · 2026-11-28 (coordinator: §12a simulated devices — SD-S1's six scenarios) · 2026-11-26 (coordinator: the bridge-laying engineer is built — the not-built row corrected) · 2026-11-24 (coordinator: §7 the LLM commander — the decision contract, the duel) · 2026-11-22 (behaviors: §5 perception checked against the truth — the pe-* suite) · 2026-11-22 (coordinator: §1b external presentation clients — the linked client, client-server multiplayer through the editor) · 2026-11-19 (coordinator: §1b sensor views + the AI thermal sensor on °C; §12a flame weapons; §9 rotors and smoke dischargers; §3 the civilian mood seen everywhere; §6 the corridor street fight; §9b the engineers answer; §16 the dragon) · 2026-11-18 (coordinator: §1b data for external renderers — thermal drivers, vehicle appearance, the shared look library; §8 glass windows and removing a baked building; §9 vehicle damage / hatches / lights; §16 fixed today and in progress) · 2026-11-17 (backend: §16 bows, birds, the rabbit hunt, the warrior built; outfit data built) · 2026-11-17 (behaviors: a civilian stops on the signal; §3a / §9 firing seats engage on their own) · 2026-11-17 (coordinator: §7 NATO symbols on every unit, §9b the back-out, §13 the status table, §14.2 symbols, §15 merged, §16 being built now) · 2026-11-17 (§9 the vehicle checkpoint and ramming) · 2026-11-16 (§3a animals, §7 the battalion assault, §9 motorcycles, §10 realistic FPV / radar SAM / anti-drone fire, §9b minefields 🚧, §15 the stochastic unit 🧪, §14.7 the terrain editor; §13 refreshed) · 2026-11-15 (§2b dynamic terrain — built, the remainders marked 📐) · 2026-11-14 (§2b dynamic terrain — designed and planned, the 📐 mark; §2a's tree felling and §13 point there) · 2026-11-10 (§2a terrains from real places and at large scale; §1a, §9, §13 and §14.7 — the week's new features, from the tracker and the status files) · 2026-11-06 (§14 authoring, live control and review — what a user can change and when, per mode; from the editing-UX inventory) · 2026-10-30 (§1a running, reviewing and filming — run modes, DAR / AAR, the branch, the timeline index, the film director, scenarios as tests; §1's recorder and filming bullets point there) · 2026-10-21 (first version — coordinator; built from OVERVIEW_Rules_And_Demos.md, the scenario descriptions and a code sweep)
 current-answer: the whole file — WHAT THE ENGINE CAN DO, by chapter, each with the ONE scenario that shows it best
 stale-below: none
 known-rot: marks not dated otherwise come from a 2026-10-21 snapshot of the live checks; the marks of `ts-fire-discipline`, `ts-house-defenders`, `ia-area-defend`, `rf-pinned-in-open`, `rf-wall-hugger`, `bc-room-clear`, `uc-urban-battle` and `pc-corridor-fight` were re-run 2026-12-07; the owning design's demo table wins
@@ -365,13 +365,17 @@ little a soldier shows. Every bullet below runs on all nodes and reaches the ima
 - **Drawn in Unreal and on the 3-D map:** trench walls in matt soil with grass at the lip, board floors, dugout and bunker roofs, camouflage nets,
   burnt woods, and every buried room and tunnel — sent through the gateway with their DIS codes (unreal-ig U-31…U-38, CE-11128…CE-11130). ⏳ the
   3-D map's colours for the earthworks (ui CE-13060)
-- 📋 **Designed, tasks filed — the drone war's next behaviours** ([DESIGN_Drone_War_Behaviours](designs/modern-front/DESIGN_Drone_War_Behaviours.md)):
-  a sky watch in every fireteam; a recon drone that lingers and reports to the HQ, which sends an FPV or a bomber (the kill chain); a drone team
-  post as one hidden bunker that can be found and struck; ⭐ **coordinated drone strikes** — a vehicle is stopped by its tracks or engine and
-  finished by follow-up drones, several drones converging from different directions at once; the drones are a stock at the post or a launch
-  platform and each strike creates its own group; ⭐ **the same design carries future autonomous swarms** (supervised over a satellite link, or
-  fully autonomous after launch) by data, not new code (R-4423, R-4424); ⭐ **drones inside buildings** — a recon drone looks room by room and up
-  the stairs, a strike drone hits the enemy it finds, a squad asks for a drone look before it clears a house (R-4422); combat ground robots
+- ✅ **The drone war — built** *(`2026-12-22`, [DESIGN_Drone_War_Behaviours](designs/modern-front/DESIGN_Drone_War_Behaviours.md))*: a sky watcher in every
+  fireteam (he spots aircraft faster); the hand jammer goes on for an identified attack drone closing inside 150 m ▶ `front-jammer-burst` ✅ (5 / 5);
+  a recon sighting becomes the HQ's strike after the kill chain's delay ▶ `front-seen-then-struck` ✅; the drone team's post is one hidden bunker
+  ▶ `front-team-post` ✅; a drone flies into a house and looks room by room and up the stairs, a strike drone hits the enemy it finds, a squad asks
+  for a drone look before it clears a house ▶ `front-drone-house-look` · `front-drone-house-strike` · `front-drone-house-radio` · `front-house-drone-first` ✅.
+  🚧 built, its scenario in work (drone lane): the recon drone that follows, lingers and reports (`front-recon-orbit`); holding fire under a recon drone
+  (`front-hold-fire`); the attacked man firing at a diving drone from 50 m — the outcome band (`front-fpv-vs-rifles-share`, 3 of 5, outside the band).
+- 🚧 **Coordinated drone strikes and swarms — built, scenarios not yet written**: a vehicle stopped by its tracks or engine and finished by follow-up
+  drones, several drones converging from different directions at once; drones as a stock at the post or a launch platform (a truck, a helicopter), each
+  strike creating its own group; ⭐ **the same code carries autonomous swarms** (supervised over a satellite link, or fully autonomous after launch) — the
+  mode is data (R-4423…R-4425). ⚠ the stop-then-finish aim waits on the dive's aim part (CE-13082 part 2). 📋 Also designed: combat ground robots
   ([DESIGN_Combat_Ugv](designs/modern-front/DESIGN_Combat_Ugv.md), R-4419); trench clearing and trench defence
   ([DESIGN_Trench_Fighting](designs/modern-front/DESIGN_Trench_Fighting.md))
 
@@ -386,9 +390,37 @@ little a soldier shows. Every bullet below runs on all nodes and reaches the ima
   through the doorway; an FPV flown into the doorway bursts inside. ▶ `ug-dugout-hidden` ✅ (3 / 3) · `ug-dugout-doorway-fire` ✅ (2 / 2) ·
   `ug-fpv-into-dugout` ✅ (1 / 1)
 - **Rendered:** buried rooms and tunnels reach the image generator as wall panels (gateway T-105) and are drawn there (unreal-ig U-37).
-- 🚧 **Moving buildings** (stage C, backend now): a building on a moving entity — men aboard walk, stand on tilted floors and are carried (frames,
-  tilted floors, the rider's own step built — CE-3605…CE-3607); 📋 then lifts and a tunnel train (stage D), ships and transport aircraft with
-  vehicles aboard (stage E).
+- ✅ **Moving buildings — riding and fighting aboard** *(updated `2026-12-22`)*: a vehicle carries a building inside it (one template; its outer walls drawn by
+  the vehicle's own model): people aboard walk on its own navmesh, stand on tilted floors and are carried; sight and fire pass its windows and doors and stop
+  at its walls; a hit through the hull is a hit on the vehicle; a vehicle's doors, breaches and inner walls are its own. Built for a landing craft's well, a
+  patrol boat's deck (the Swift), a transport aircraft's hold and upper deck (the C-130) and a city bus's saloon (12 seats, the rest stand). ▶ `nv-deck-ride` ✅ ·
+  `nv-well-firefight` ✅ · `gb-deck-walk` ✅ (three men walk a turning boat's deck) · 🚧 the fighting-aboard set — `bus-firefight-moving`, `bus-ride`,
+  `gb-duel` and the rest (ship lane, [DESIGN_Fighting_Aboard](designs/naval/DESIGN_Fighting_Aboard.md)) · 📋 lifts and a tunnel train (terrain lane, stage D)
+
+
+## 2e. Sea, rivers and the shore *(added `2026-12-22` — [DESIGN_Water_And_Boats](designs/naval/DESIGN_Water_And_Boats.md), [DESIGN_Small_Boat_Raids](designs/naval/DESIGN_Small_Boat_Raids.md))*
+
+The water is part of the same world: one network of sea, river mouths, rivers and lakes, the same damage, sight and fire, and the same soldiers in and out
+of it.
+
+- **Boats:** a patrol boat (the Swift) with two machine guns, each fired by its own gunner; a combat boat (CB90) with a mortar turret; a landing craft with
+  a bow ramp and a well for 11 troops; a speedboat; an assault RHIB with a bow machine gun; a small ship. They float on the water surface, pitch and roll on
+  the waves of the scenario's sea state, and run aground where it is too shallow.
+- **Finding the way:** a boat's move plans a route over the water as one network, only where the water is deeper than its hull; round islands, along a
+  winding river, under a bridge between its piers; a ship that cannot float in a river is refused; a craft ordered ashore beaches on a gentle shore.
+  ▶ `nav-sea-to-lake` ✅ (also on a cluster, where the SimHost moves the boat) · `nav-river-bends` · `nav-around-island` · `nav-unreachable` ·
+  `nav-ship-too-deep` · `nav-beach` · `nav-river-to-reservoir` ✅ (7 / 7) · `br-boat-under-bridge` ✅
+- **Damage at sea:** a round through the hull is a hit on the boat by its armour; an engine knocked out stops it; a flooded boat settles to the bottom and
+  the men standing aboard swim off as the deck goes under. ▶ `nv-boat-under-fire` ✅ · `nv-lcm-engine-hit` ✅ · `nv-boat-sinks` ✅
+- **People and water:** a man out of his depth swims (slowly, no weapon), wades where he can stand; a landing craft carries a squad standing in its well,
+  beaches and lets it out over the ramp; the squad fights from the well; a squad under fire stays in a boat that is still afloat. ▶ `nv-deck-ride` ✅ ·
+  `nv-landing-craft-beach-standing` ✅ · `nv-well-firefight` ✅ · ⚠ `nv-landing-craft-jeep` (a jeep driving off the ramp stalls at its foot)
+- 🚧 **Ship to shore and small-boat raids** (behaviors, ship): the landing force's commander plans waves (by time or on call), beach lanes and an exit
+  line; a small ship answers as a support asset and creates the boats with their squads beside it — no soldiers stored on board; a gunboat covers the
+  landing from the water, shifts its fire as the boats close, makes firing passes and drives through an ambush. ▶ `sr-ship-raid-quiet` (written, red
+  until built) · the raid set of [DESIGN_Small_Boat_Raids §8](designs/naval/DESIGN_Small_Boat_Raids.md)
+- 🚧 **Gunboats** (ship lane): the two guns pick their own targets; a duel between gunboats — hold the range, keep the guns bearing, never stop under
+  fire, finish a disabled enemy, turn away when badly hit. ▶ `gb-two-guns-two-targets` · `gb-duel` (written, red until built)
 
 ## 3. Civilians and crowds
 
@@ -640,9 +672,12 @@ little a soldier shows. Every bullet below runs on all nodes and reaches the ima
 - **Air rescue:** a medic carries a downed pilot to a helicopter. ▶ `ua-air-rescue` ✅
 - **Ejection:** a pilot ejects on his own when his aircraft drops to 20 % health or is wrecked. He lands, moves at least 100 m away and
   goes prone. ▶ `ua-eject` (the demo orders the eject; a shoot-down demo is pending)
-- **Planes use runways** *(added `2026-12-22`, CE-13131…13138)*: draw a runway as a scenario feature — the ground is graded and paved, with a parking pad at each end. A parked plane given any order taxis, takes off into
-  the wind and flies it; told to land (or on a route ending on the ground by a runway) it joins a 3° approach, lands, goes round if something is on the strip, and parks on a free spot. ▶ `af-takeoff` · `af-landing` ·
-  `af-go-around` · `af-wind-east` · `af-wind-west` · `af-ground` ✅ (all six in the editor; the first two also in a cluster) ([DESIGN_Airfields_And_Runways §16](designs/air-attack/DESIGN_Airfields_And_Runways.md)); 📋 the brain's runway sharing, going home and the editor's palette entry (CE-13139…13144)
+- **Airfields and runways** *(added `2026-12-22`, CE-13131…13138 — [DESIGN_Airfields_And_Runways](designs/air-attack/DESIGN_Airfields_And_Runways.md))*: draw
+  a runway as a scenario feature (a line and a width) — the ground is graded and paved, with a parking pad at each end. A parked plane given any task taxis
+  to the runway end into the wind, takes off, flies the task; told to land it joins a 3° approach, lands, goes round if something is on the strip, brakes and
+  taxis to a free spot. Several aircraft share one runway without a tower: each claims its spot and its turn on the runway (landing first), like soldiers
+  claiming cover. ▶ `af-takeoff` · `af-landing` (both also on a cluster) · `af-go-around` · `af-wind-east` · `af-wind-west` · `af-ground` ✅ ·
+  🚧 aircraft that return home by themselves, the HQ's sorties and turnaround, helicopters at the field, runways from OpenStreetMap (aero lane)
 - **Command chain with air:** the HQ sends the strike plane at nearby air defence first; otherwise the attack helicopter searches the
   point. ▶ `uc-a10-zu23-dry` ✅ · `uc-request-chain` 🟡
 

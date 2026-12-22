@@ -1,0 +1,42 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1600' height='900' viewBox='0 0 1600 900' font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title>HROT — the drone war</title>
+<defs><marker id='ar' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#5B6B82'/></marker><marker id='arB' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#2F6FDB'/></marker><marker id='arM' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#E07A1F'/></marker><marker id='arP' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#8E44AD'/></marker><marker id='arG' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#1E9E6A'/></marker><filter id='sh' x='-5%' y='-5%' width='110%' height='120%'><feDropShadow dx='0' dy='2' stdDeviation='3' flood-opacity='0.12'/></filter></defs>
+<rect width='1600' height='900' fill='#FFFFFF'/>
+<text x='60' y='72' fill='#1B2430' font-size='40' text-anchor='start' font-weight='bold' opacity='1'>The drone war — the sky over today&#x27;s front</text>
+<text x='60' y='110' fill='#4A5566' font-size='21' text-anchor='start' font-weight='normal' opacity='1'>Recon, FPV and bomber drones; soldiers who hide, watch the sky and only fire when it pays; drones as a stock</text>
+<rect x='60' y='140' width='470' height='400' rx='14' fill='#E7F6EF' stroke='#1E9E6A' stroke-width='2' filter='url(#sh)'/>
+<text x='84' y='180' fill='#1E9E6A' font-size='21' text-anchor='start' font-weight='bold' opacity='1'>THE SOLDIER</text>
+<text x='84' y='220' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>✅ hides, freezes, reports a drone</text>
+<text x='84' y='260' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>✅ only the drone gunner fires — inside 100 m</text>
+<text x='84' y='300' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>✅ a sky watcher in each fireteam</text>
+<text x='84' y='340' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>✅ a hand jammer for a closing FPV</text>
+<text x='84' y='380' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>✅ dugouts, roofs, nets over roads</text>
+<text x='84' y='420' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>✅ a still, hidden man is found later</text>
+<text x='84' y='460' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>✅ fires at a drone only when it attacks</text>
+<rect x='565' y='140' width='470' height='400' rx='14' fill='#FDF1E6' stroke='#E07A1F' stroke-width='2' filter='url(#sh)'/>
+<text x='589' y='180' fill='#E07A1F' font-size='21' text-anchor='start' font-weight='bold' opacity='1'>THE DRONES</text>
+<text x='589' y='220' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>✅ FPV with the operator&#x27;s delay</text>
+<text x='589' y='260' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>🚧 recon: follow, linger, report</text>
+<text x='589' y='300' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>✅ bomber: drops into an open hole</text>
+<text x='589' y='340' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>✅ fibre or radio — jammers matter</text>
+<text x='589' y='380' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>✅ into a house, room by room</text>
+<text x='589' y='420' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>✅ the HQ&#x27;s strike after a sighting</text>
+<text x='589' y='460' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>✅ a drone team&#x27;s hidden post</text>
+<rect x='1070' y='140' width='470' height='400' rx='14' fill='#F4ECF8' stroke='#8E44AD' stroke-width='2' filter='url(#sh)'/>
+<text x='1094' y='180' fill='#8E44AD' font-size='21' text-anchor='start' font-weight='bold' opacity='1'>COMING</text>
+<text x='1094' y='220' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>🚧 strikes: stop by the tracks, then finish</text>
+<text x='1094' y='260' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>🚧 several drones converging at once</text>
+<text x='1094' y='300' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>🚧 drones as a stock at a post</text>
+<text x='1094' y='340' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>🚧 launched from a truck or a helicopter</text>
+<text x='1094' y='380' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>🚧 autonomous swarms defending an area</text>
+<text x='1094' y='420' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>🚧 the same code, other data</text>
+<rect x='60' y='565' width='1480' height='110' rx='14' fill='#EAF1FD' stroke='#2F6FDB' stroke-width='2'/>
+<circle cx='95' cy='604' r='4' fill='#2F6FDB'/>
+<text x='110' y='610' fill='#1B2430' font-size='18' text-anchor='start' font-weight='normal' opacity='1'>piloted today, autonomous tomorrow: the mode is data — the same strike, the same drones, another control model</text>
+<circle cx='95' cy='642' r='4' fill='#2F6FDB'/>
+<text x='110' y='648' fill='#1B2430' font-size='18' text-anchor='start' font-weight='normal' opacity='1'>every drone is a real entity: perceived, heard, shot at, jammed, recorded and replayed</text>
+<rect x='60' y='700' width='1480' height='75' rx='14' fill='#E7F6EF' stroke='#1E9E6A' stroke-width='2'/>
+<text x='90' y='745' fill='#1B2430' font-size='15.5' text-anchor='start' font-weight='bold' opacity='1'>Proven by: front-dugout-vs-bomber · front-still-vs-recon · front-fibre-vs-jammer · front-jammer-burst · front-drone-house-strike · ua-drone-shelter</text>
+<line x1='60' y1='838' x2='1540' y2='838' stroke='#C9D1DD'/>
+<text x='60' y='872' fill='#8A94A6' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>DESIGN_Drone_War_Behaviours · docs/CAPABILITIES.md §2c, §10 · ✅ built (scenario or rails) · 🚧 in development · 📋 designed</text>
+</svg>

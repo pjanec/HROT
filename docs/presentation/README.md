@@ -19,8 +19,8 @@ This is for anyone building the final presentation or video, a person or an auth
 
 | deliverable | audience | what it is | where |
 |---|---|---|---|
-| **Detailed deck**: 34 infographics | engineers: integrators and CGF developers | architecture, interfaces, behaviour library, data model, capabilities | [`diagrams/`](diagrams/) |
-| **Management deck**: 10 infographics | technical managers | the [README](../../README.md) told visually, one idea per slide | [`mgmt/`](mgmt/), indexed in [`mgmt/README.md`](mgmt/README.md) |
+| **Detailed deck**: 38 infographics | engineers: integrators and CGF developers | architecture, interfaces, behaviour library, data model, capabilities — including land, sea and air (35–38) | [`diagrams/`](diagrams/) |
+| **Management deck**: 11 infographics | technical managers | the [README](../../README.md) told visually, one idea per slide | [`mgmt/`](mgmt/), indexed in [`mgmt/README.md`](mgmt/README.md) |
 | **Screenplay / storyboard** for the video | engineers (the detailed story) | every take in order: its type, what is on screen, and the subtitle cards | [`SCREENPLAY_HROT.md`](SCREENPLAY_HROT.md) |
 | **Editor tutorial** — a house defence on demo-city-green | military authors (technical, not developers) | the takes, the exact gestures and the subtitles for T1 / T1b / T2; which takes are blocked and by what | [`TUTORIAL_Editor_House_Defence.md`](TUTORIAL_Editor_House_Defence.md) |
 | **Narration** | a TTS voice for the video | one spoken paragraph per slide, in the page's order, machine-readable (`###` id, `slide:` line, text) | [`NARRATION.md`](NARRATION.md) |
@@ -75,6 +75,10 @@ This is for anyone building the final presentation or video, a person or an auth
 | 32 | `32-component-model.svg` | Our own ECS — built for simulation |
 | 33 | `33-simulated-devices.svg` | Simulated devices and their overlays (panels embedded from the design mockups) |
 | 34 | `34-debriefs.svg` | Debriefs for every kind of training (pages embedded from the design mockups) |
+| 35 | `35-sea-and-rivers.svg` | Sea, rivers and the shore — boats, navigation over connected water, landings; ship-to-shore raids in development |
+| 36 | `36-riding-and-fighting-aboard.svg` | Aboard a moving vehicle — a bus, a boat's deck, a landing craft, a transport aircraft as one concept |
+| 37 | `37-airfields-and-runways.svg` | Airfields — aircraft taxi, take off, land, go round and park on a drawn runway, no tower |
+| 38 | `38-the-drone-war.svg` | The drone war — soldiers under drones, the drones, coordinated strikes and swarms coming |
 
 The numbers are file order, not show order. The show order is the screenplay's (§3).
 
