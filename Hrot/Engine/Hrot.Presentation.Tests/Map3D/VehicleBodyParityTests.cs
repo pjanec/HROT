@@ -26,7 +26,8 @@ public class VehicleBodyParityTests
     /// <summary>The families S2 covers (S2-1), in the generated table's order.</summary>
     private static readonly VisualFamily[] Families =
         { VisualFamily.Tank, VisualFamily.Afv, VisualFamily.SpArtillery, VisualFamily.WheeledCar, VisualFamily.WheeledUtility,
-          VisualFamily.Helicopter, VisualFamily.AttackHelicopter, VisualFamily.Jet, VisualFamily.AttackJet, VisualFamily.CargoPlane, VisualFamily.TwinEngineJet, VisualFamily.Bulldozer, VisualFamily.LandingCraft, VisualFamily.PatrolCraft, VisualFamily.CombatBoat };   // ⭐ CE-3751 — the LCM's kit (ui's BoatKits, CE-3781; appended)   // ⭐ CE-3215 · ⭐ CE-4647 the MiG's twin-fin kit (appended: the generated table's order)
+          VisualFamily.Helicopter, VisualFamily.AttackHelicopter, VisualFamily.Jet, VisualFamily.AttackJet, VisualFamily.CargoPlane, VisualFamily.TwinEngineJet, VisualFamily.Bulldozer, VisualFamily.LandingCraft, VisualFamily.PatrolCraft, VisualFamily.CombatBoat,
+          VisualFamily.FloatingBridge };   // ⭐ CE-3788 — the floating-bridge truck (appended)   // ⭐ CE-3751 — the LCM's kit (ui's BoatKits, CE-3781; appended)   // ⭐ CE-3215 · ⭐ CE-4647 the MiG's twin-fin kit (appended: the generated table's order)
 
     /// <summary>
     /// ⭐ <c>CE-3215</c> (§12 S2c-2) — an AIRCRAFT kit's part ids, by the index of its colliding parts: the air kits carry no roles that name
@@ -384,6 +385,7 @@ public class VehicleBodyParityTests
             {
                 var p = parts[i];
                 float v = p.Extent.X * p.Extent.Y * p.Extent.Z;
+                if (family == VisualFamily.FloatingBridge && p.Centre.X <= 0.3f) continue;   // ⭐ CE-3788 — its largest box is the folded ribbon bay; the engine is under the CAB, forward
                 if (!AircraftIds.ContainsKey(family) && !NavalIds.ContainsKey(family) && p.Shape == PartShape.Box && IdOf(p) == VehiclePart.Hull && v > best) { best = v; engine = i; }   // ⭐ CE-3751 — a boat names its engine box
             }
             sb.AppendLine($"            new(\"{family}\", new({F(size.X)}, {F(size.Y)}, {F(size.Z)}), new({F(kit.Pivots.Turret.X)}, {F(kit.Pivots.Turret.Y)}), " +
