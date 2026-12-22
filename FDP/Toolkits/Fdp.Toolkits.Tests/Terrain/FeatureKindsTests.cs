@@ -656,5 +656,46 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.InRange(MathF.Abs(piers[0].Centre.X - 40f), 4f, 20f);
             Assert.Empty(DeckGeometry.Piers(Deck120, 8f, _ => 2f, _ => 0f, DeckGeometry.PierSpec.Default));   // the underside 1.4 m up: no clearance
         }
+    
+        // ── CE-5072 — a SCENARIO's bridge writes its piers (DESIGN_Terrain_OSM_Bridges §9 P-7) ─────────────────────────────────────────────────────────
+
+        /// <summary>A base 200 × 50 m: banks at 8 m, a valley floor at 0 for |x − 100| ≤ 40 (a straight 1 : 1 side to the banks).</summary>
+        private static TerrainWorld Valley()
+        {
+            int cols = 201, rows = 51; var z = new float[cols * rows];
+            for (int r = 0; r < rows; r++)
+                for (int c = 0; c < cols; c++) { float a = MathF.Abs(c - 100f); z[r * cols + c] = a <= 40f ? 0f : MathF.Min(8f, a - 40f); }
+            return new TerrainWorld { Height = new TerrainHeightGrid(Vector2.Zero, 1f, cols, rows, z) };
+        }
+
+        private List<JsonObject> PiersOfBridge(TerrainWorld baseWorld, string template, params Vector2[] points)
+            => FeatureExpander.OfKind(TerrainFeature.Bridge, "k", template, 0f, 6f, 0, default, points, baseWorld, TerrainAssets.ForFolder(_f.TerrainFolder), new[] { _f.Recipes })
+               .Where(f => ((string?)f["properties"]!["label"] ?? "").StartsWith("k/pier/", StringComparison.Ordinal)).ToList();
+
+        private static float CentreX(JsonObject pier)
+        {
+            var ring = pier["geometry"]!["coordinates"]![0]!.AsArray();
+            float sum = 0; for (int i = 0; i < 4; i++) sum += (float)ring[i]![0]!; return sum / 4f;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-5072</c> (§9 P-7) — a SCENARIO's bridge over a valley writes its piers as concrete prisms (no structure: they stand when the deck falls): its polyline's
+        /// INTERIOR points are its exact piers; its template <c>piers:N</c> a count; otherwise the shared default by length; over level ground (1.5 m up) none.
+        /// 🔴 Red-proof: the bridge compile writes no piers ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE5072_AScenarioBridge_WritesItsPiers_ExactCountOrDefault()
+        {
+            var valley = Valley();
+            Vector2 A = new(30, 25), B = new(170, 25);
+            var byDefault = PiersOfBridge(valley, "", A, B);
+            Assert.Equal(PierDefaults.Count(140f), byDefault.Count);   // 3 for 140 m
+            Assert.All(byDefault, p => { Assert.Equal("prism", (string?)p["properties"]!["kind"]); Assert.Equal("concrete", (string?)p["properties"]!["material"]); Assert.Null(p["properties"]!["structure"]); });
+            Assert.Equal(5, PiersOfBridge(valley, FeatureExpander.PierCountTemplate + "5", A, B).Count);
+            var exact = PiersOfBridge(valley, "", A, new Vector2(80, 25), new Vector2(120, 25), B).Select(CentreX).OrderBy(x => x).ToArray();
+            Assert.Equal(new[] { 80f, 120f }, exact.Select(x => MathF.Round(x)).ToArray());
+            var level = new TerrainWorld { Height = new TerrainHeightGrid(Vector2.Zero, 1f, 201, 51, Enumerable.Repeat(8f, 201 * 51).ToArray()) };
+            Assert.Empty(PiersOfBridge(level, "", A, B));
+        }
     }
 }
