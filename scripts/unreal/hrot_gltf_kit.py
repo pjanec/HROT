@@ -104,11 +104,12 @@ def main():
         print(f"{part}: {n_tris} triangles, x {P[:, 0].min():.2f}..{P[:, 0].max():.2f} y {P[:, 1].min():.2f}..{P[:, 1].max():.2f} z {P[:, 2].min():.2f}..{P[:, 2].max():.2f}")
     for mi, m in enumerate(g.get("materials", [])):
         t = m.get("pbrMetallicRoughness", {}).get("baseColorTexture"); f = m.get("pbrMetallicRoughness", {}).get("baseColorFactor")
+        look = {"twoSided": bool(m.get("doubleSided")), "alpha": m.get("alphaMode", "OPAQUE")}   # the glTF's own: a one-plane wall is TWO-sided
         if t and g["images"][g["textures"][t["index"]]["source"]].get("uri"):
             uri = g["images"][g["textures"][t["index"]]["source"]]["uri"]; ext = os.path.splitext(uri)[1] or ".png"
-            dst = f"{a.name}_Mat{mi}{ext}"; shutil.copy(os.path.join(base, uri), os.path.join(a.out, dst)); out["materials"][mi] = {"tex": dst}
+            dst = f"{a.name}_Mat{mi}{ext}"; shutil.copy(os.path.join(base, uri), os.path.join(a.out, dst)); out["materials"][mi] = {"tex": dst, **look}
         else:
-            out["materials"][mi] = {"color": f or [0.5, 0.5, 0.5, 1]}
+            out["materials"][mi] = {"color": f or [0.5, 0.5, 0.5, 1], **look}
     json.dump(out, open(os.path.join(a.out, a.name + ".json"), "w"), indent=1)
     print(f"scale {k:.4f}")
 
