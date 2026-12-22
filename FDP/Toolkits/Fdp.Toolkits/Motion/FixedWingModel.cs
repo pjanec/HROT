@@ -12,13 +12,13 @@ namespace Fdp.Toolkit.Motion
     /// built) — a PLANE, "faked to look believable": it never stops and never flies slower than <c>StallSpeedMps</c>.
     /// <b>Autonomous</b> — a route (<c>FollowRoute</c>): its <see cref="AirPath"/> (the same compiled path a helicopter flies, rounded to
     /// cruise² / (g·tan max bank)) flown kinematically at <c>CruiseSpeedMps</c> (or the route's / the intent's speed, clamped to
-    /// [stall, top]), banked atan(v²κ/g) eased by a roll rate, pitched to its climb; at the end it orbits the last point (planes do not
-    /// land in v1 — a Ground waypoint is flown over, <see cref="AirMotionSystem"/> warns). A point (<c>MoveTo</c>): it turns toward it at
+    /// [stall, top]), banked atan(v²κ/g) eased by a roll rate, pitched to its climb; at the end it orbits the last point, or — the route
+    /// ending on the ground by a runway — lands (⭐ CE-13137, <c>FixedWingModel.Airfield.cs</c>; any other Ground waypoint is flown over, <see cref="AirMotionSystem"/> warns). A point (<c>MoveTo</c>): it turns toward it at
     /// its steepest bank and circles it once there (Arrived). No order: straight and level — ⭐ CE-5046: once an order has ENDED, it holds (circles where it is).
     /// <b>Manual</b> (slice 6, E5): the mouse-aim pilot — see <see cref="Manual"/>.
     /// A dead plane falls; a plane down (<c>Airborne = 0</c>) stays down.
     /// </summary>
-    public sealed class FixedWingModel : IMotionModel
+    public sealed partial class FixedWingModel : IMotionModel
     {
         /// <summary>How fast the bank follows its target (deg/s).</summary>
         public const float RollRateDeg = 60f;
@@ -34,6 +34,7 @@ namespace Fdp.Toolkit.Motion
         public void Autonomous(ref MotionFrame f, in NavigationIntent intent, float dt)
         {
             var p = Params(f);
+            if (OnField(ref f, in intent, in p, intent.Mode != NavigationMode.None, dt)) return;   // ⭐⭐ CE-13135…13137 — parked, taxiing, taking off, landing
             if (IsDown(f)) { f.Velocity.Linear = Vector3.Zero; return; }
             if (!Alive(f)) { Fall(ref f, dt); return; }
             SetAirborne(ref f);
@@ -427,6 +428,9 @@ namespace Fdp.Toolkit.Motion
         public void Manual(ref MotionFrame f, in ManualDrive d, float dt)
         {
             var p = Params(f);
+            // ⭐ CE-13136 — a possessed plane on the ground: opening the throttle flies the automatic departure, then the stick is the operator's
+            var field = f.World.HasComponent<NavigationIntent>(f.Self) ? f.World.GetComponentRO<NavigationIntent>(f.Self) : default;
+            if (OnField(ref f, in field, in p, d.Forward > 0.1f, dt)) return;
             if (IsDown(f)) { f.Velocity.Linear = Vector3.Zero; return; }
             if (!Alive(f)) { Fall(ref f, dt); return; }
             SetAirborne(ref f);

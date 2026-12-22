@@ -97,6 +97,7 @@ namespace Hrot.Map.Common.Replication.Ingress
                     MaxReplans       = msg.MaxReplans,
                     ReverseAllowed   = msg.ReverseAllowed,
                     RouteEntityId    = msg.RouteEntityId,   // ⭐ CE-2171
+                    RunwayEnd        = Hrot.Map.Common.Replication.Utils.EnuWire.FromWire(msg.RunwayEnd),   // ⭐ CE-13136
                 });
 
                 FdpLog<NavigationIntentIngressTranslator>.Debug(
@@ -129,6 +130,7 @@ namespace Hrot.Map.Common.Replication.Ingress
             ENavigationMode.NAV_TRAFFIC        => EcsNavMode.Traffic,  // ⭐ AQ93 R-4023
             ENavigationMode.NAV_AIR_COMBAT     => EcsNavMode.AirCombat,   // ⭐ CE-10000 (AC-2, RV-6)
             ENavigationMode.NAV_INDOOR         => EcsNavMode.FlyIndoors,      // ⭐ CE-13076 (DW-16)
+            ENavigationMode.NAV_LAND           => EcsNavMode.Land,            // ⭐ CE-13137
             _                                  => EcsNavMode.None,
         };
     }

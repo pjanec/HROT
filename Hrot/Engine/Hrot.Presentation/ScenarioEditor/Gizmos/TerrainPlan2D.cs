@@ -67,6 +67,8 @@ public sealed class TerrainPlan2D
 
     /// <summary>⭐ T-3 (CE-4430) — a block's open strip (a lane, a street, a trench): a neutral road grey.</summary>
     public static readonly Rgba32 LaneFill = new(112, 112, 120, 235);
+    /// <summary>⭐ CE-13133 — a runway's strip and pads: asphalt, darker than a lane.</summary>
+    public static readonly Rgba32 PavedFill = new(78, 80, 86, 240);
     /// <summary>⭐ T-3 — low scrub: a darker olive than the forest.</summary>
     public static readonly Rgba32 ScrubFill = new(120, 160, 80, 80);   // ⭐ CE-6515 S-4 — the mockup's light scrub (was a darker olive at α220)
 
@@ -127,6 +129,7 @@ public sealed class TerrainPlan2D
                     TerrainSurfaceType.Forest => ForestFill,
                     TerrainSurfaceType.Scrub  => ScrubFill,   // ⭐ T-3 — scrub (a bush, a patch) and an open strip (a block's lane / street / trench) are drawn; plain open ground is not a surface the base writes
                     TerrainSurfaceType.Open   => LaneFill,
+                    TerrainSurfaceType.Paved  => PavedFill,   // ⭐ CE-13133 — a runway
                     _                         => WaterFill,
                 };
                 FillPolygon(draw, s.Polygon, s.Triangles, fill);

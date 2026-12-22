@@ -1,0 +1,104 @@
+{
+  "Name": "FindParkingSpots",
+  "BlueprintId": 3124329244,
+  "Count": 12,
+  "Rows": [
+    {
+      "EntityId": 0,
+      "PositionX": 12.5,
+      "PositionY": -97.5,
+      "Score": 0,
+      "Flags": 2048,
+      "FlagsMeaningful": 6144
+    },
+    {
+      "EntityId": 0,
+      "PositionX": 37.5,
+      "PositionY": -97.5,
+      "Score": -1,
+      "Flags": 2048,
+      "FlagsMeaningful": 6144
+    },
+    {
+      "EntityId": 0,
+      "PositionX": 62.5,
+      "PositionY": -97.5,
+      "Score": -2,
+      "Flags": 2048,
+      "FlagsMeaningful": 6144
+    },
+    {
+      "EntityId": 0,
+      "PositionX": 87.5,
+      "PositionY": -97.5,
+      "Score": -3,
+      "Flags": 2048,
+      "FlagsMeaningful": 6144
+    },
+    {
+      "EntityId": 0,
+      "PositionX": 112.5,
+      "PositionY": -97.5,
+      "Score": -4,
+      "Flags": 2048,
+      "FlagsMeaningful": 6144
+    },
+    {
+      "EntityId": 0,
+      "PositionX": 137.5,
+      "PositionY": -97.5,
+      "Score": -5,
+      "Flags": 2048,
+      "FlagsMeaningful": 6144
+    },
+    {
+      "EntityId": 0,
+      "PositionX": 1187.5,
+      "PositionY": -97.5,
+      "Score": -6,
+      "Flags": 4096,
+      "FlagsMeaningful": 6144
+    },
+    {
+      "EntityId": 0,
+      "PositionX": 1162.5,
+      "PositionY": -97.5,
+      "Score": -7,
+      "Flags": 4096,
+      "FlagsMeaningful": 6144
+    },
+    {
+      "EntityId": 0,
+      "PositionX": 1137.5,
+      "PositionY": -97.5,
+      "Score": -8,
+      "Flags": 4096,
+      "FlagsMeaningful": 6144
+    },
+    {
+      "EntityId": 0,
+      "PositionX": 1112.5,
+      "PositionY": -97.5,
+      "Score": -9,
+      "Flags": 4096,
+      "FlagsMeaningful": 6144
+    },
+    {
+      "EntityId": 0,
+      "PositionX": 1087.5,
+      "PositionY": -97.5,
+      "Score": -10,
+      "Flags": 4096,
+      "FlagsMeaningful": 6144
+    },
+    {
+      "EntityId": 0,
+      "PositionX": 1062.5,
+      "PositionY": -97.5,
+      "Score": -11,
+      "Flags": 4096,
+      "FlagsMeaningful": 6144
+    }
+  ],
+  "MaxAbsPositionZ": 0
+}

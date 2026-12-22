@@ -59,6 +59,10 @@ namespace Fdp.Toolkit.Navigation
         /// (<c>IndoorFlight</c> — an open door, a gap, a window with no pane or a broken one, a stair, a breach) and flies them slowly, hovering there.
         /// The brain names only the point (it reads the survey, R-2037). No way ⇒ <c>FailedUnreachable</c>. Wire <c>NAV_INDOOR</c> = 9.</summary>
         FlyIndoors = 9,
+
+        /// <summary>⭐⭐ <c>CE-13137</c> (docs/designs/air-attack/DESIGN_Airfields_And_Runways.md §12b R-1, §16c) — a PLANE lands: on the runway and end <see cref="NavigationIntent.RunwayEnd"/> names (none ⇒ the nearest
+        /// runway, into the wind), then taxis to <see cref="NavigationIntent.FinalDestination"/> (a parking spot; not on a pad ⇒ a free one of the landing end). Wire <c>NAV_LAND</c> = 10.</summary>
+        Land = 10,
     }
 
     /// <summary>
@@ -138,6 +142,12 @@ namespace Fdp.Toolkit.Navigation
         // ⭐ CE-13094 part 2 (docs/designs/naval/DESIGN_Water_And_Boats.md NV-8) — appended.
         /// <summary>A boat whose bow met water shallower than its draught (or dry land) on its way: stopped, the order failed (<c>FailedBlocked</c>).</summary>
         Aground = 12,
+
+        // ⭐ CE-13135 / CE-13136 (docs/designs/air-attack/DESIGN_Airfields_And_Runways.md §16c) — appended.
+        /// <summary>A plane rolling on its gear between its parking spot and the runway.</summary>
+        Taxiing = 13,
+        /// <summary>A plane waiting for its Brain to give it the runway (<c>NavigationIntent.ReleaseHold</c>): short of the strip before a take-off, or orbiting at the approach gate.</summary>
+        AwaitingClearance = 14,
     }
 
     /// <summary>
@@ -414,6 +424,15 @@ namespace Fdp.Toolkit.Navigation
         /// never driven. 0 = none (the local <see cref="TrajectoryId"/> alone, as before).
         /// </summary>
         public int RouteEntityId;
+
+        // ⭐ private + a property (the FieldDump precedent): a public field on this dumped component would move every golden that prints an intent
+        private WorldPoint _runwayEnd;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13136</c> / <c>CE-13137</c> (AF-18; DESIGN_Airfields_And_Runways §16c) — the THRESHOLD the plane starts its take-off roll at, or lands over: it names the runway (within 5 m) and its end at once (appended; on the
+        /// wire). (0, 0, 0) = none: the motion node picks the runway and the end, and waits for nobody. Named ⇒ the plane holds for the runway until <see cref="ReleaseHold"/>.
+        /// </summary>
+        public WorldPoint RunwayEnd { readonly get => _runwayEnd; set => _runwayEnd = value; }
     }
 
     /// <summary>

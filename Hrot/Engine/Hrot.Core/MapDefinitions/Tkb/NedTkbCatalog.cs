@@ -2830,6 +2830,8 @@ namespace Hrot.Map.Definitions.Tkb
                 {
                     MaxSpeedMps = 200f, CruiseSpeedMps = 150f, StallSpeedMps = 60f, MaxBankDeg = 60f, ClimbMps = 30f, TurnRateDeg = 10f,
                     EnduranceSeconds = 7200f, ContactRadiusM = 2f, BodyRadiusM = 2f, BodyHeightM = 4.5f, HoverHeightM = 300f,
+                    // ⭐ CE-13138 (DESIGN_Airfields_And_Runways §12a C4) — Vr 1.15 × and approach 1.3 × its 60 m/s stall; the runs are a combat-loaded A-10's, rounded (⚠ public figures differ by load: ~950 m off, ~750 m down)
+                    RotateSpeedMps = 69f, ApproachSpeedMps = 78f, GlideDeg = 3f, TakeOffRunM = 950f, LandingRunM = 750f, TaxiSpeedMps = 10f, TurnaroundSeconds = 600f,
                 })
                 .WithCombat(type, c =>
                 {

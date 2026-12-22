@@ -1,0 +1,246 @@
+{
+  "$doc": "DESIGN_Airfields_And_Runways \u00a715 S5",
+  "runFor": 240,
+  "golden": false,
+  "anchors": {
+    "taxi": {
+      "on": "field",
+      "who": "A-10",
+      "path": "NavigationStatus.Phase",
+      "op": "==",
+      "value": "Taxiing"
+    }
+  },
+  "do": [
+    {
+      "name": "go",
+      "at": 2,
+      "order": {
+        "who": "A-10",
+        "kind": "move",
+        "x": 8400,
+        "y": 1100,
+        "speed": 150
+      }
+    },
+    {
+      "name": "truck crosses",
+      "at": "taxi+1",
+      "order": {
+        "who": "Truck",
+        "kind": "behavior",
+        "behavior": "MoveToLocation",
+        "params": {
+          "target": [
+            2470,
+            1200,
+            100
+          ],
+          "arrivalRadius": 3
+        }
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "F the truck crosses the taxi line and the strip",
+      "on": "near",
+      "who": "Truck",
+      "point": [
+        2470,
+        1200
+      ],
+      "within": 8,
+      "before": 120
+    },
+    {
+      "name": "R never within 9 m of the truck",
+      "never": {
+        "on": "close",
+        "who": "A-10",
+        "from": "Truck",
+        "m": 9
+      }
+    },
+    {
+      "name": "R the truck is never hurt",
+      "never": {
+        "on": "field",
+        "who": "Truck",
+        "path": "Health.Current",
+        "op": "<=",
+        "value": 0
+      }
+    },
+    {
+      "name": "F LIFT-OFF before the far threshold",
+      "on": "field",
+      "who": "A-10",
+      "path": "RunwayLog.LiftOffs",
+      "op": ">=",
+      "value": 1,
+      "also": [
+        {
+          "path": "RunwayLog.LiftOffPoint.0",
+          "op": "<",
+          "value": 4400
+        },
+        {
+          "path": "RunwayLog.LiftOffPoint.0",
+          "op": ">",
+          "value": 2400
+        }
+      ],
+      "before": 200
+    },
+    {
+      "name": "R the lift-off speed is at least Vr",
+      "never": {
+        "on": "field",
+        "who": "A-10",
+        "path": "RunwayLog.LiftOffs",
+        "op": ">=",
+        "value": 1,
+        "also": [
+          {
+            "path": "RunwayLog.LiftOffSpeed",
+            "op": "<",
+            "value": 69
+          }
+        ]
+      }
+    },
+    {
+      "name": "R the A-10 is never lost",
+      "never": {
+        "on": "field",
+        "who": "A-10",
+        "path": "Health.Current",
+        "op": "<=",
+        "value": 0
+      }
+    },
+    {
+      "name": "R never fast on the ground north of the strip (eastbound)",
+      "never": {
+        "on": "field",
+        "who": "A-10",
+        "path": "SimVelocity.Linear.0",
+        "op": ">",
+        "value": 12.0,
+        "also": [
+          {
+            "path": "FlightState.Airborne",
+            "op": "==",
+            "value": 0
+          },
+          {
+            "path": "SimTransform.Position.1",
+            "op": ">",
+            "value": 1122.5
+          }
+        ]
+      }
+    },
+    {
+      "name": "R never fast on the ground north of the strip (westbound)",
+      "never": {
+        "on": "field",
+        "who": "A-10",
+        "path": "SimVelocity.Linear.0",
+        "op": "<",
+        "value": -12.0,
+        "also": [
+          {
+            "path": "FlightState.Airborne",
+            "op": "==",
+            "value": 0
+          },
+          {
+            "path": "SimTransform.Position.1",
+            "op": ">",
+            "value": 1122.5
+          }
+        ]
+      }
+    },
+    {
+      "name": "R never fast on the ground south of the strip (eastbound)",
+      "never": {
+        "on": "field",
+        "who": "A-10",
+        "path": "SimVelocity.Linear.0",
+        "op": ">",
+        "value": 12.0,
+        "also": [
+          {
+            "path": "FlightState.Airborne",
+            "op": "==",
+            "value": 0
+          },
+          {
+            "path": "SimTransform.Position.1",
+            "op": "<",
+            "value": 1077.5
+          }
+        ]
+      }
+    },
+    {
+      "name": "R never fast on the ground south of the strip (westbound)",
+      "never": {
+        "on": "field",
+        "who": "A-10",
+        "path": "SimVelocity.Linear.0",
+        "op": "<",
+        "value": -12.0,
+        "also": [
+          {
+            "path": "FlightState.Airborne",
+            "op": "==",
+            "value": 0
+          },
+          {
+            "path": "SimTransform.Position.1",
+            "op": "<",
+            "value": 1077.5
+          }
+        ]
+      }
+    },
+    {
+      "name": "R never on the ground past the east threshold",
+      "never": {
+        "on": "field",
+        "who": "A-10",
+        "path": "FlightState.Airborne",
+        "op": "==",
+        "value": 0,
+        "also": [
+          {
+            "path": "SimTransform.Position.0",
+            "op": ">",
+            "value": 4400
+          }
+        ]
+      }
+    },
+    {
+      "name": "R never on the ground past the west threshold",
+      "never": {
+        "on": "field",
+        "who": "A-10",
+        "path": "FlightState.Airborne",
+        "op": "==",
+        "value": 0,
+        "also": [
+          {
+            "path": "SimTransform.Position.0",
+            "op": "<",
+            "value": 2395
+          }
+        ]
+      }
+    }
+  ]
+}

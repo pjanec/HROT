@@ -317,6 +317,7 @@ namespace Fdp.Toolkit.Terrain
                 BakedCollapsed = bakedCollapse,
                 BakedPassages = bakedPassages,
                 Surfaces  = terrain.Surfaces,
+                Runways = terrain.Runways,   // ⭐ CE-13133
                 GroundShapes = terrain.GroundShapes,   // ⭐ CE-4593
                 OverlayWorld = terrain.OverlayWorld,   // ⭐ CE-11074
                 Panels    = terrain.Panels,
