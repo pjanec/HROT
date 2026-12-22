@@ -102,6 +102,22 @@ namespace Hrot.Core.Tests
             Assert.Equal(OrderResolution.NoBehaviour, R(AggregateResolution.Physical, "Defend", n => n == ResolutionRoutingTable.Plays.Defend).Outcome);
         }
 
+        /// <summary>⭐⭐ <c>CE-13089</c> (D-16, user `2026-12-22`) — a DRONE LAUNCHER's Defend (the truck, TKB 128; the carrier helicopter, 414) resolves to
+        /// <c>DroneLaunchSwarm</c> through its OWN class's row; the same HMMWV / UH-60 without the launcher extra gets no Defend (no menu noise).
+        /// 🔴 Red-proof: the rows removed ⇒ the launchers' Defend is refused.</summary>
+        [Fact]
+        public void CE13089_ALaunchersDefend_IsItsSwarmLaunch_OnlyForTheLauncherTypes()
+        {
+            var built = new HashSet<string> { "DroneLaunchSwarm" };
+            OrderResolver.Result Of(DISEntityType dis) => ResolutionRoutingTable.Default.Resolve(EntityClassTable.Default, dis, AggregateResolution.Physical, "Defend", built.Contains);
+            var truck = new DISEntityType { Kind = 1, Domain = 1, Country = 225, Category = 6, Subcategory = 1, Specific = 18, Extra = 201 };
+            var heli = new DISEntityType { Kind = 1, Domain = 2, Country = 225, Category = 21, Subcategory = 2, Specific = 1, Extra = 201 };
+            Assert.Equal("DroneLaunchSwarm", Of(truck).Behaviour);
+            Assert.Equal("DroneLaunchSwarm", Of(heli).Behaviour);
+            Assert.Equal(OrderResolution.NoBehaviour, Of(new DISEntityType { Kind = 1, Domain = 1, Country = 225, Category = 6, Subcategory = 1, Specific = 18, Extra = 0 }).Outcome);   // the plain HMMWV
+            Assert.Equal(OrderResolution.NoBehaviour, Of(new DISEntityType { Kind = 1, Domain = 2, Country = 225, Category = 21, Subcategory = 2, Specific = 1, Extra = 200 }).Outcome);  // the doors-off UH-60
+        }
+
         /// <summary>⭐ <c>X-2</c> X2-E (R-8358) — the catalogue of the generic stochastic plays is complete: <c>StochasticUnitHold</c> (the SOP's hold, no
         /// order row) is one of them; a physical play is not. ✅ Red-proof: <c>Hold</c> left out of <c>IsStochasticPlay</c> ⇒ red.</summary>
         [Fact]
