@@ -954,3 +954,42 @@ anywhere, the new plays run inside the existing play runner.
 | R-6 (D) | realism left out: pre-landing fires and smoke, escorts (the Swift / CB90 exist), evasive run-in, an abort for a damaged craft, a launch rate (N boats at once), a damaged boat returning repaired | ⭐ later — each a separate row; the first slice keeps a launch rate (one boat per 20 s, spaced) and a damaged boat stays out of the stock |
 | R-7 (D) | the company HQ is body-less and sits at its units' centroid — at sea while aboard | ⭐ accept: the centroid counts only landed units; a physical company HQ (a commander man) is later |
 | ⚠ | not verified by the reviewer: that a runtime-created boat's motion is owned by the SimHost; that `NavalMotionModel` publishes `NavigationStatus` | one rail each before CE-13111 |
+
+### 10.10 CE-13110 — the STOWED squad: the readers, designed *(behaviors `2026-12-22`; build-state: DESIGN — the men wait on CE-13108)*
+
+📐 **INVENTORY** (`2026-12-22`): `search_graph` `.*(Stowed|CombatEffective|UnitCentroid|CompositeMembers).*` Class → 2 (`CombatEffective`, `UnitCentroidSystem`);
+`CompositeMembers` found by text (`Hrot.Core/MapDefinitions/Tkb/CompositeMembers.cs`); `grep CombatEffective.IsInTheFight` → **52 callers**. ⚠ Coverage could not be
+checked (CLI). ⭐ A squad with NO men already reads **not in the fight** (`CombatEffective.cs:58-60`: an emptied roster) — right for every caller that asks *"may it
+fight / be ordered?"*. ⛔ Wrong only for the readers that take *"not in the fight"* to mean **DESTROYED** — those are A4's three:
+
+| reader | today, for a squad with no men | stowed ⇒ |
+|---|---|---|
+| `UnitStrength.ColourOf` (`UnitStrength.cs:38`) | **Black** | ⭐ **Green** — its men exist only on paper: the squad is at its authorised strength |
+| `CommanderFeedSystem` (`:557`, `:581`, `:671`) | reports *"out of the fight"* (`combat-ineffective`), drops it from the force | ⭐ silent; kept in the force |
+| `UnitCentroidSystem` (`:73`) | skipped by the parent (not in the fight); its own centroid kept (no live man) | ⭐ unchanged for the parent; ⭐ its own position follows its SHIP (so a map symbol sits on the ship) |
+
+```mermaid
+classDiagram
+  class StowedAboard { <<NEW unmanaged, recorded, scenario-authored>> EntityLink Ship }
+  class CombatEffective { <<existing, FDP Squad>> IsInTheFight() unchanged · +IsStowed(view, unit) }
+  class UnitStrength { <<existing>> ColourOf(): stowed => Green }
+  class CommanderFeedSystem { <<existing, CGF>> out-of-the-fight event: skips a stowed squad }
+  class UnitCentroidSystem { <<existing>> a stowed squad's own position = its ship's }
+  class ShipToShore { <<CE-13111>> a wave's request: removes StowedAboard, asks CE-13108 for the boat + its men }
+  CombatEffective ..> StowedAboard : reads
+  UnitStrength ..> CombatEffective : IsStowed
+  CommanderFeedSystem ..> CombatEffective : IsStowed
+  UnitCentroidSystem ..> StowedAboard : the ship
+  ShipToShore --> StowedAboard : removes it as the men are requested - A6
+```
+*What the picture shows that the prose hid: ONE question (`IsStowed`) and three readers — not a fourth meaning of "in the fight". `IsInTheFight` stays as it is,
+so the 49 callers that ask "may it fight?" need no change.*
+
+| ⭐ rule | why |
+|---|---|
+| `StowedAboard` crosses the wire by the `PlaceRequest` recipe (descriptor · translators · pack · descriptor map · ownership bit — the Brain group) | the commander's feed and the strength colour are read on other nodes than the squad's brain |
+| removed in the SAME step that requests the men (A6) | a save between them would hold neither twice |
+| ⛔ no men, no `UnitRoster` members, authored | the composition is the squad's TKB composition (A7) — never stored twice |
+
+⏭ **Build when CE-13108 lands** (the men created aboard): the component + `IsStowed` + the three readers, with a rail per reader (a stowed squad: Green, no
+*out of the fight* event, its position on the ship) and the save-mid-run-and-reload rail (A6).

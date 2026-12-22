@@ -19,7 +19,7 @@ namespace Hrot.UI.Common.Map3D;
 public sealed class NetLayer3D : ISceneLayer
 {
     /// <summary>The net's tint (a pale olive-grey cord) — alpha 72 of 255: the road and a man under it show through.</summary>
-    public static readonly Color NetColour = new(168, 184, 150, 72);
+    public static readonly Color NetColour = new(118, 132, 102, 72);   // ⭐ CE-6574 — a bit darker (user); the alpha and the bay lines kept
 
     /// <summary>Prisms farther than this from the eye (m) are not drawn.</summary>
     public const float DrawRadiusM = 400f;

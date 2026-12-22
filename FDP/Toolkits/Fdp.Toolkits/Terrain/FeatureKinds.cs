@@ -43,7 +43,11 @@ namespace Fdp.Toolkit.Terrain
                 case TerrainFeature.Hedge:
                     return new[] { Line("wall", key, template.Length > 0 ? template : "hedge", pad > 0 ? pad : DefaultHedgeHeight, HedgeThickness, points, where) };
                 case TerrainFeature.Wood:
-                    return new[] { Area("forest", key + "/0", points, pad > 0 ? pad : (float?)null, where) };
+                {
+                    var wood = Area("forest", key + "/0", points, pad > 0 ? pad : (float?)null, where);
+                    if (template == BurntLook) wood["properties"]!["look"] = BurntLook;   // ⭐ CE-6577 — the wood's Look (its Template)
+                    return new[] { wood };
+                }
                 case TerrainFeature.Scrub:
                     return new[] { Area("scrub", key + "/0", points, null, where) };
                 case TerrainFeature.Lane:
@@ -100,6 +104,9 @@ namespace Fdp.Toolkit.Terrain
             "concrete" => ConcreteWallThickness,
             _ => 0f,
         };
+
+        /// <summary>⭐ CE-6577 — a wood's burnt Look: an authored wood's <see cref="TerrainFeature.Template"/>, the world file's <c>look</c> (CE-12023); empty = summer.</summary>
+        public const string BurntLook = "burnt";
 
         public const float SandbagWallThickness = 0.6f, ConcreteWallThickness = 0.4f;
 

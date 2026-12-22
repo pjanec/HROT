@@ -254,6 +254,21 @@ public sealed class TerrainFeatureDetailsViewTests
         var tree = Feature(w, TerrainFeature.Tree, "", 0f, 0, "Tree", new Vector2(5, 5));
         shown = tree; frame.StepN(5, Draw);
         Assert.True(view.Rects.ContainsKey("heading")); Assert.False(view.Rects.ContainsKey("height"));
+
+        // ⭐ CE-6577 — a wood's Look row: Burnt writes the Template (one step), Summer clears it; a scrub has no Look
+        var wood = Feature(w, TerrainFeature.Wood, "", 0f, 3, "Wood", new Vector2(0, 0), new Vector2(0, 0), new Vector2(50, 0), new Vector2(50, 50));
+        shown = wood; frame.StepN(5, Draw);
+        if (shots is { Length: > 0 }) frame.Screenshot(Path.Combine(shots, "ce6577-wood-look.png"));
+        int steps = rec.Log.Count;
+        Click(frame, Draw, (view.Rects["look:burnt"].Min + view.Rects["look:burnt"].Max) * 0.5f);
+        Assert.Equal(FeatureExpander.BurntLook, w.GetComponentRO<TerrainFeature>(wood).Template.ToString());
+        Assert.Equal(steps + 2, rec.Log.Count);
+        frame.StepN(3, Draw);
+        Click(frame, Draw, (view.Rects["look:summer"].Min + view.Rects["look:summer"].Max) * 0.5f);
+        Assert.Equal("", w.GetComponentRO<TerrainFeature>(wood).Template.ToString());
+        var scrub = Feature(w, TerrainFeature.Scrub, "", 0f, 3, "Scrub", new Vector2(0, 0), new Vector2(0, 0), new Vector2(50, 0), new Vector2(50, 50));
+        shown = scrub; frame.StepN(5, Draw);
+        Assert.False(view.Rects.ContainsKey("look:burnt"));
     }
 
     /// <summary>

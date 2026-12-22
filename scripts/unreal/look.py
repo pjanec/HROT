@@ -67,8 +67,12 @@ def find_assets(project):
         return [game(h) for h in sorted(glob.glob(os.path.join(content, "**", "3D", name + "_*", "**", "StaticMeshes", "*.uasset"), recursive=True))]
     found["burntFloor"] = surface("Burnt_Forest_Floor")
     found["camoFabric"] = one("MI_CamouflageFabric01B.uasset")   # U-30: the thin roof (HROT "branches": branches or a camouflage net, VT-6)
-    found["burntTrees"] = model("Burnt_Tree")   # Burnt_Tree_*, Burnt_Tree_Trunk_*, Burnt_Tree_Stump_*
-    found["burntLogs"] = model("Burnt_Log") + model("Nordic_Forest_Tree_Log_Large")
+    # U-31b (user 2026-12-22 "not forced to use one model we have"): the GENERATED burnt trees (hrot_burnt_trees.py -> hrot_burnt_assets.py,
+    # /Game/Hrot/BurntTrees: SM_HrotBurnt_Tall / Trunk / Stump / Log_NN) when present - many shapes, each at its own size; the one Megascans
+    # set otherwise (stretched to every height, it repeats and its stump swells into a giant)
+    gen = lambda kind: [game(p) for p in sorted(glob.glob(os.path.join(content, "Hrot", "BurntTrees", f"SM_HrotBurnt_{kind}_*.uasset")))]
+    found["burntTrees"] = (gen("Tall") + gen("Trunk") + gen("Stump")) or model("Burnt_Tree")   # Burnt_Tree_*, Burnt_Tree_Trunk_*, Burnt_Tree_Stump_*
+    found["burntLogs"] = gen("Log") or (model("Burnt_Log") + model("Nordic_Forest_Tree_Log_Large"))
     return found
 
 
