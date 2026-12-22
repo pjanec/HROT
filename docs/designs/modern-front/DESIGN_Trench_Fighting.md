@@ -212,11 +212,11 @@ classDiagram
 
 **`UseJammer` as built (behaviors `2026-12-22`, CE-13053):** ⭐ not a behaviour that replaces his task but a SERIAL per-soldier system,
 `UseJammerSystem` (CGF pack, after `UnderFireMoveSystem`): a man whose carried device (`PassengerBuffer` occupant with `DeviceInfo`) is a jammer
-switches it ON when an identified drone he remembers is attacking him or a man of his squad (`AirThreat.AttackingMe`, DW-5 — never a recon drone,
-never rotors only heard) and OFF once nothing has been in the air for 20 s (his memory's newest air sighting). ⭐ No state of its own: "on" is the
+switches it ON when an identified drone he remembers is attacking him or a man of his squad (⭐ R-15000, `2026-12-22`: an FPV closing on him inside 150 m whatever its line, `AirThreat.FpvClosing`; a bomber hovering over him, `AttackingMe` — never a recon drone,
+never rotors only heard; ⛔ SUPERSEDED: `AttackingMe` alone, whose 10 m line-of-flight test holds only in an FPV's last second) and OFF once nothing has been in the air for 20 s (his memory's newest air sighting). ⭐ No state of its own: "on" is the
 jammer's emission record (`JammerEmissions.Transmits`), so ONE writer (`Switch`) — serial, as R-5 requires. ⛔ Rejected: a BTree `UseJammer`
 behaviour (Off · On · Cooldown in §3) — it would replace the task the man is on (firing from his bay) instead of running beside it.
-⏭ Not built: the staff answering the jammer's SPOT with FireSupport (the kill chain) · ~~the feature scenario `front-jammer-burst`~~ (written; red). 📐 `2026-12-22` (drone lane): with a squad's sky watcher the FPV is identified 14 s before it bursts, yet the jammer comes on 1.25 s before: `AirThreat.AttackingMe`'s 10 m line-of-flight test holds only once a level-flying FPV noses down ⇒ the trigger, not the identification, is late ([STATUS](../../blueprints/batches/STATUS_Drone_Queue.md) §2; a decision is open).
+⏭ Not built: the staff answering the jammer's SPOT with FireSupport (the kill chain) · ~~the feature scenario `front-jammer-burst`~~ (written; red). 📐 `2026-12-22` (drone lane): with a squad's sky watcher the FPV is identified 14 s before it bursts, yet the jammer comes on 1.25 s before: `AirThreat.AttackingMe`'s 10 m line-of-flight test holds only once a level-flying FPV noses down ⇒ the trigger, not the identification, is late ([STATUS](../../blueprints/batches/STATUS_Drone_Queue.md) §2; decided: R-15000).
 Rail `AirDefenceNodesTests.CE13053_UseJammer_OnWhenADroneDivesAtHimOrHisSquad_OffTwentySecondsAfterTheLastAirContact`.
 
 Rails: `AirAttackNodesTests.CE13044_AHandJammer_JamsOnlyWhileSwitchedOn_ThroughItsEmissionRecord`, `CE7014_…` (U-1 rows: own side jammed, deconflicted spared),
