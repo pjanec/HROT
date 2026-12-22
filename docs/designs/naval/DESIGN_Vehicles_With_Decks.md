@@ -294,7 +294,21 @@ so a point inside the vehicle IS inside some part box:
 | H-6 a template `frameZ` | top-level `frameZ` (m, default 0) read once per template (`FramePieces.FrameZOf`) and expanded as the frame's `baseZ` | `CarrySystemTests.CE3747_AManOnALandingCraftsDeck_…` — the deck at 2.27 over a 2 m sea line |
 | H-4 / C-8 depth from what he stands on | `FinishMove` swims or wades a man only ON THE BED (CE-4695's floor test: z ≤ ground + `OnFloorTolerance`, not in a volume) — a man on a deck over water is dry. ⚠ the same applies to a STATIC deck (a bridge over a river, C-8's inferred defect — CE-3767's rail) | same rail: 600 frames dry and `Aboard`; a man in the sea beside the hull still swims |
 | the LCM's well template | `assets/buildings/lcm-well.building.json` — a 12.1 × 4.6 m steel deck at `frameZ` 0.27, 1.6 m gunwales both sides and the stern end, the bow open (the ramp is CE-3749's piece); the LCM's `Gen.DeckLayout` | — |
-| the scenario `nv-deck-ride` | ⏳ owed (the craft crossing 300 m with six standing) | — |
+| the scenario `nv-deck-ride` | written (`scenarios/demos/naval/nv-deck-ride`) — ⏳ its first run owed | — |
+
+### 5d AS BUILT — CE-3748 B2, riders ignore their own vehicle *(backend `2026-12-22`)*
+
+| design said | built | rail (red-proved) |
+|---|---|---|
+| C-1 ONE helper, replacing the copies; the chain to the ROOT; seat-mates ride together, two standers do not | `Fdp.Toolkit.Behavior.Riding` — `CarrierOf` (seat vehicle, else the `Aboard` frame) · `CarriedBy` (any depth ≤ 4) · `RidesWith` (one carries the other, or seat-mates). `LineOfFire.RidesWith` (and so the raycast's and the drone impact's skips), `FlameJets.RidesOn`, `Engagement.CarriesShooter` now forward to it; `RideGroups.Together` applies the same rule on its index maps (+ the `Aboard` frames) | `LosStrategyTests.CE3748_…` |
+| ① sees out over the gunwale | `RideGroups`: his frame's collider does not blind him | same rail |
+| ② fires (not held as a friendly on the line) | `LineOfFire.RidesWith` → `Riding.RidesWith`; the weapon phase declares `Aboard` a stable read | (the same helper) |
+| ③ not pushed off by avoidance | `CarKinematicsSystem` avoidance skips the frame he stands in, and a hull its standing riders | — ⚠ no own rail (the helper's rule; the deck rail CE-3747 holds him 600 frames) |
+| ④ a truck never crushes a man on its bed | `VehicleImpactSystem` skips a body its striker carries | `VehicleImpactSystemTests.CE3748_…` |
+| ⑤ a burst outside still reaches him over the gunwale · C-2 no collider for rounds / sight / fragments / drones | `TerrainObstacles.IsFramed` — skipped by `ColliderOcclusion` (sight AND fragments, one test), the planar sight batch, the round's raycast, the drone impact (its terrain test sees the frame's pieces) | `LosStrategyTests.CE3748_…` (the outsider) |
+| mines (C-1's missed site) | `MineTriggerSystem`: a body standing `Aboard` never sets one off | — |
+| ⚠ C-2 consequence until H-3 (CE-3750) | a round now meets a framed craft only by its PIECES, which do not yet damage it (H-3: "a crossing on a shell piece is a hit on that entity") ⇒ small arms cannot damage the LCM until CE-3750; blasts still do (by its points) | — |
+| the scenario `nv-well-firefight` | ⏳ owed | — |
 
 ### ⛔ HISTORY — the first slice plan (superseded by the items above)
 

@@ -76,6 +76,14 @@ namespace Fdp.Toolkit.Terrain
         public static bool IsObstacle(ISimulationView view, Entity e)
             => !(view is EntityRepository repo && !repo.IsComponentTypeRegistered<StaticObstacle>()) && view.HasComponent<StaticObstacle>(e);
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-3748</c> (📄 docs/designs/naval/DESIGN_Vehicles_With_Decks.md C-2) — a body with a LAYOUT (<see cref="FramedBuilding"/>: a landing craft's well) has
+        /// NO collider for rounds, sight, fragments and drones: its layout's pieces are its only geometry for them (the frame readers), or a round into its open
+        /// well meets the collider and the men inside can never be hit or seen. Its collider stays for movement and avoidance.
+        /// </summary>
+        public static bool IsFramed(ISimulationView view, Entity e)
+            => !(view is EntityRepository repo && !repo.IsComponentTypeRegistered<FramedBuilding>()) && view.HasComponent<FramedBuilding>(e);
+
         /// <summary>Heading (rad, about +Z, counter-clockwise from +X) of a rotation — the obstacle's yaw.</summary>
         public static float Yaw(Quaternion q)
             => MathF.Atan2(2f * (q.W * q.Z + q.X * q.Y), 1f - 2f * (q.Y * q.Y + q.Z * q.Z));

@@ -385,15 +385,8 @@ namespace Fdp.Toolkit.Combat
         /// a station weapon stands off its host's reference point, where the crew rides.
         /// </summary>
         /// <summary>⭐ Also the impact rule's (<c>DroneImpactSystem</c>, CE-2173 slice 6d): a carrier and its riders never meet each other.</summary>
-        internal static bool RidesWith(EntityRepository world, Entity shooter, Entity e)
-        {
-            if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>()) return false;
-            Entity shooterHost = world.HasComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(shooter)
-                ? world.GetComponentRO<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(shooter).VehicleEntity : Entity.Null;
-            if (!shooterHost.IsNull && e == shooterHost) return true;
-            if (!world.HasComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(e)) return false;
-            var host = world.GetComponentRO<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(e).VehicleEntity;
-            return host == shooter || (!shooterHost.IsNull && host == shooterHost);
-        }
+        /// <remarks>⭐ <c>CE-3748</c> (Vehicles_With_Decks C-1) — the ONE rule now: <see cref="Fdp.Toolkit.Behavior.Riding.RidesWith"/> (a man STANDING in a frame rides
+        /// with it too; two men standing in one frame do not).</remarks>
+        internal static bool RidesWith(EntityRepository world, Entity shooter, Entity e) => Fdp.Toolkit.Behavior.Riding.RidesWith(world, shooter, e);
     }
 }
