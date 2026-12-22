@@ -263,17 +263,18 @@ namespace Hrot.SimHost.Tests
         [Fact]
         public void CE13030_OneSkyWatcherPerFireteam_HandedOnEveryTenMinutes()
         {
-            var s = new Squad(members: 6);
+            var s = new Squad(members: 7);   // ⭐ member 6 has no fireteam (the squad leader's place): ⛔ never a watcher beside two teams
             for (int i = 0; i < 6; i++)
                 s.Repo.GetComponentRW<Fdp.Core.CommandHierarchy.UnitSubordinate>(s.Members[i]).FireTeam = i < 3 ? Fdp.Core.CommandHierarchy.FireTeam.A : Fdp.Core.CommandHierarchy.FireTeam.B;
             NorthArc(s, new Vector3(5, 20, 0));
-            for (int i = 0; i < 6; i++) s.Teleport(s.Members[i], new Vector3(2f * i, 18f, 0f));
+            for (int i = 0; i < 7; i++) s.Teleport(s.Members[i], new Vector3(2f * i, 18f, 0f));
             s.Order("{\"Position\":[5,20,0],\"SearchRadius\":25}", BehaviorNames.SquadDefend);
             AnswerAsks(s, 60, (site, q) => Array.Empty<Vector3>());
-            int[] Watchers() => Enumerable.Range(0, 6).Where(i => PostureOf(s, s.Members[i]).SkyWatch).ToArray();
+            int[] Watchers() => Enumerable.Range(0, 7).Where(i => PostureOf(s, s.Members[i]).SkyWatch).ToArray();
             var first = Watchers();
             Assert.Single(first, i => i < 3);
-            Assert.Single(first, i => i >= 3);
+            Assert.Single(first, i => i >= 3 && i < 6);
+            Assert.DoesNotContain(6, first);
             // ⭐ time runs ON (steps under ResumeGapSeconds, so the "back from a pause" re-issue never fires): at the watch's end ONLY the rota's
             //   epoch changes — the orders must go out again for the watch to pass
             void RunFor(double seconds) { for (double t = 0; t < seconds; t += 0.4) { s.Pause(0.384); s.Tick(); } }
@@ -282,7 +283,8 @@ namespace Hrot.SimHost.Tests
             RunFor(60);
             var second = Watchers();
             Assert.Single(second, i => i < 3);
-            Assert.Single(second, i => i >= 3);
+            Assert.Single(second, i => i >= 3 && i < 6);
+            Assert.DoesNotContain(6, second);
             Assert.NotEqual(first, second);
         }
 

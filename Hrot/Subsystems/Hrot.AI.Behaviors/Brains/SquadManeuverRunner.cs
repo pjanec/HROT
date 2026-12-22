@@ -555,7 +555,8 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>
         /// ⭐⭐ <c>CE-13030</c> (D-16; Drone_War §6.2a) — is roster member <paramref name="member"/> his FIRETEAM's sky watcher this watch? One man per
         /// fireteam (its live members in roster order, the team's wingman first), the next one every <see cref="SkyWatchRotateSeconds"/>. A man with no
-        /// fireteam counts in the squad's own team (None). 0 B.
+        /// fireteam (the squad leader, a squad with no teams) watches only when NOBODY in the squad has a fireteam — ⛔ never the leader beside two
+        /// teams (alone in "no team", he would watch for good). 0 B.
         /// </summary>
         public static bool IsSkyWatcher(in SquadPlayContext ctx, int member)
         {
@@ -564,7 +565,10 @@ namespace Hrot.AI.Behaviors.Brains
             int count = 0, mine = -1, start = -1;
             for (int i = 0; i < ctx.Roster.Count; i++)
             {
-                if (!ctx.Live(i, out var m) || TeamOf(ctx.World, m) != team) continue;
+                if (!ctx.Live(i, out var m)) continue;
+                var theirs = TeamOf(ctx.World, m);
+                if (team == default && theirs != default) return false;   // the squad has fireteams: they watch, not the man outside them
+                if (theirs != team) continue;
                 if (i == member) mine = count;
                 if (start < 0 && SquadRoles.Of(ctx.World, in ctx.Roster, i) == TacticalDesignation.Wingman) start = count;   // the team's wingman watches first
                 count++;

@@ -1,0 +1,96 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 the sky watch (DESIGN_Drone_War_Behaviours \u00a76.2a / \u00a78 front-sky-watch, CE-13030). R-3130: all rows are realism rows.",
+ "runFor": 640,
+ "golden": false,
+ "anchors": {
+  "watcherSees": {
+   "on": "perceives",
+   "who": "Infantry Squad 1 A Rifleman",
+   "truth": "Red Drone",
+   "metric": "matched",
+   "op": ">=",
+   "value": 1
+  }
+ },
+ "expect": [
+  {
+   "name": "(1) the A fireteam's wingman watches the sky (AirWatch on) once the squad is posted",
+   "on": "field",
+   "who": "Infantry Squad 1 A Rifleman",
+   "path": "AirWatch.On",
+   "op": "==",
+   "value": 1,
+   "before": 90
+  },
+  {
+   "name": "(1b) the B fireteam's wingman watches too",
+   "on": "field",
+   "who": "Infantry Squad 1 B Rifleman",
+   "path": "AirWatch.On",
+   "op": "==",
+   "value": 1,
+   "before": 90
+  },
+  {
+   "name": "(1c) ONE watcher per fireteam: never more than one man of A watching",
+   "never": {
+    "on": "field",
+    "who": "*Infantry Squad 1 A ",
+    "path": "AirWatch.On",
+    "op": "==",
+    "value": 1,
+    "quantifier": "atLeast:2"
+   }
+  },
+  {
+   "name": "(1d) the squad leader is never a sky watcher (he leads)",
+   "never": {
+    "on": "field",
+    "who": "Infantry Squad 1 Leader",
+    "path": "AirWatch.On",
+    "op": "==",
+    "value": 1
+   }
+  },
+  {
+   "name": "(2) the A watcher acquires the drone",
+   "on": "perceives",
+   "who": "Infantry Squad 1 A Rifleman",
+   "truth": "Red Drone",
+   "metric": "matched",
+   "op": ">=",
+   "value": 1,
+   "before": 300
+  },
+  {
+   "name": "(2b) the A Grenadier beside him (not watching) has not acquired it before the watcher has",
+   "never": {
+    "on": "perceives",
+    "who": "Infantry Squad 1 A Grenadier",
+    "truth": "Red Drone",
+    "metric": "matched",
+    "op": ">=",
+    "value": 1
+   },
+   "before": "watcherSees"
+  },
+  {
+   "name": "(3) after 10 min the watch passes: the A Rifleman's mark is off",
+   "on": "field",
+   "who": "Infantry Squad 1 A Rifleman",
+   "path": "AirWatch.On",
+   "op": "==",
+   "value": 0,
+   "after": 605
+  },
+  {
+   "name": "(3b) and another A man watches",
+   "on": "field",
+   "who": "*Infantry Squad 1 A ",
+   "path": "AirWatch.On",
+   "op": "==",
+   "value": 1,
+   "after": 605
+  }
+ ]
+}
