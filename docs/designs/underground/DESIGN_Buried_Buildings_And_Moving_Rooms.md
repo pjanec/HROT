@@ -639,6 +639,38 @@ the brain (CGF) only asks for a move.
 
 *What the table shows that prose hid: only TWO seams need a frame — the solver's provider choice and the follower's next point; the rest already work aboard or draw what those two produce.*
 
+### 7.4b E2 — the navmesh per template: the design *(`CE-3620`, `2026-12-22`; measured, not yet built)*
+
+📐 **Measured** (a throwaway probe, `house-2f` as a frame template, `RecastNavmeshFactory{Infantry}.Build(FramePieces.Local)`): the template's local world BAKES and
+a path joins its two decks (ground floor (2, 2, 0.3) → upper floor (2, 6, 3.3): cost 21.8). ⛔ But the bake took **6 148 ms** — the local world's scratch ground is
+±1 000 m (`FramePieces.Extent`); the same template on a **±40 m** scratch world baked in **206 ms**, the same path. ⇒ the bake world is the template on a scratch
+world SIZED TO IT (its box + a margin), never the ±1 000 m one the readers use.
+
+```mermaid
+classDiagram
+    class FramePieces { <<existing>> Local (±1000 m, the readers') · + NavWorld (NEW: the box + 10 m, the bake's) }
+    class IFrameNavmeshes { <<NEW interface, Fdp.Toolkits/Navigation>> For(template) : INavmeshProvider? — null until baked }
+    class RecastFrameNavmeshes { <<NEW, Navigation.Recast>> bakes a template on first ask, OFF the tick (a task); cached per template }
+    class PathfindingSolverSystem { <<existing>> + plans a request whose start and goal are aboard ONE frame on that frame's mesh, in frame coordinates }
+    class TrajectoryPoolManager { <<existing>> + a trajectory may carry its FRAME (EntityRef): its points are frame-local }
+    class CarKinematicsSystem { <<existing>> the walk turns a frame trajectory's next point into the world by the tick-start pose }
+    class MuscleRoleInputs { <<existing>> composes the solver: + the frame navmeshes }
+    IFrameNavmeshes <|.. RecastFrameNavmeshes
+    RecastFrameNavmeshes ..> FramePieces : NavWorld
+    PathfindingSolverSystem --> IFrameNavmeshes
+    PathfindingSolverSystem ..> TrajectoryPoolManager : RegisterTrajectory(local points, frame)
+    CarKinematicsSystem ..> TrajectoryPoolManager : next point
+    MuscleRoleInputs ..> RecastFrameNavmeshes : new
+```
+*What the picture shows that prose hid: the bake lives in the Recast assembly (the toolkit cannot see Recast) behind a toolkit interface — the same split as the world's `INavmeshProvider`; and only the solver and the walk change, exactly the two seams §7.4a measured.*
+
+| decision | lean (taken) | why |
+|---|---|---|
+| when to bake | on the FIRST path request aboard a template, on a background task; until it lands the walk is the straight traced walk (§7.4 row 3) | 206 ms is too long for a tick; a frame no one walks in costs nothing |
+| where a path is planned | on the frame's mesh only when start AND goal are aboard the SAME frame; boarding / leaving is E4's behaviour step | a mixed path would need links across a moving edge (R11) |
+| the trajectory's coordinates | frame-local, with the frame on the trajectory; turned into the world each tick by the frame's tick-start pose (`FramePose.ToWorld`) | the deck turns under him (②); stored world points would leave him behind |
+| proof | ① a path from the ground deck to the upper deck of `house-2f` carried as a frame; ② a man follows it while the frame turns 90° and never leaves the deck | the plan's success conditions |
+
 ### 7.5 Doors and openings
 
 | | rule |
