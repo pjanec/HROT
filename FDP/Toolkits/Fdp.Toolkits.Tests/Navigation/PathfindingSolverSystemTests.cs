@@ -156,12 +156,12 @@ namespace Fdp.Toolkit.Navigation.Tests
 
         /// <summary>
         /// ⭐⭐ <c>CE-3785</c> (Buried_And_Moving §7.4b) — a goal a man cannot STAND on aboard is UNREACHABLE on a frame, as on the world's mesh: in `house-2f` carried as a frame (it opts
-        /// in), a goal on its ground floor ⇒ a frame path; a goal 0.4 m OUTSIDE its wall (inside the frame box's margin) ⇒ unreachable. 📐 Before, Detour snapped such a goal onto the
+        /// in), a goal on its ground floor ⇒ a frame path; a goal 0.4 m OUTSIDE its wall (inside the frame box's margin) ⇒ not the frame's — never a frame path (the world plans it, as any other). 📐 Before, Detour snapped such a goal onto the
         /// nearest deck edge and the walker's last leg went on to it — with the LCM opted in, a trooper under fire stepped over its open bow into the sea (nv-well-firefight R2, 90 s).
-        /// ⏳ the LCM itself opts in once its jeep scenario is understood. 🔴 Red-proof: the stand-on check dropped ⇒ the outside goal is "reachable".
+        /// ⏳ the LCM itself opts in once its jeep scenario is understood. 🔴 Red-proof: the stand-on check dropped ⇒ a frame path to the outside goal.
         /// </summary>
         [Fact]
-        public void CE3785_AGoalNobodyCanStandOnAboard_IsUnreachable()
+        public void CE3785_AGoalNobodyCanStandOnAboard_IsNotTheFramesToPlan()
         {
             var t = FrameTerrain();
             var at = new Vector3(-100f, 40f, 0f);
@@ -173,7 +173,7 @@ namespace Fdp.Toolkit.Navigation.Tests
             var inside = RunSolverPipeline(solver, PathfindingBatchHelper.RequestPath(_world, entityIndex: 1, from: at + new Vector3(2f, 2f, 0.3f), to: at + new Vector3(4f, 3f, 0.3f), navLayerMask: mask));
             Assert.True(inside.IsReachable && pool.IsFrameTrajectory(inside.RouteHandle, out var on) && on == frame, "a goal on its floor: a frame path");
             var outside = RunSolverPipeline(solver, PathfindingBatchHelper.RequestPath(_world, entityIndex: 2, from: at + new Vector3(2f, 2f, 0.3f), to: at + new Vector3(2f, -0.4f, 0.3f), navLayerMask: mask));
-            Assert.False(outside.IsReachable, "0.4 m outside its wall nobody stands aboard: unreachable");
+            Assert.False(outside.IsReachable && pool.IsFrameTrajectory(outside.RouteHandle, out _), "0.4 m outside its wall is not aboard: never a frame path (the world plans it)");
             pool.Dispose();
         }
 
