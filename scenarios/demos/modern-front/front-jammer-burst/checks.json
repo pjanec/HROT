@@ -1,6 +1,6 @@
 {
- "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 CE-13053 (DESIGN_Trench_Fighting \u00a76 / \u00a78 front-jammer-burst). All rows are REALISM rows (R-3130).",
- "runFor": 70,
+ "$doc": "docs/DESIGN_Scenario_Regression.md §3 — CE-13053 (DESIGN_Trench_Fighting §6 / §8 front-jammer-burst). All rows are REALISM rows (R-3130).",
+ "runFor": 110,
  "golden": false,
  "anchors": {
   "jamming": {
@@ -13,24 +13,30 @@
  },
  "expect": [
   {
+   "name": "(0) the rifleman is the sky watcher (AirWatch on) before the FPV is near",
+   "on": "field",
+   "who": "Blue Rifleman",
+   "path": "AirWatch.On",
+   "op": "==",
+   "value": 1,
+   "before": 30
+  },
+  {
    "name": "(1) he switches his jammer ON when the FPV dives at him",
    "on": "field",
    "who": "Hand jammer",
    "path": "RadarEmission.Mode",
    "op": "==",
    "value": "Jam",
-   "before": 40
+   "before": 80
   },
   {
    "name": "(2) the jammed FPV never reaches him (never within 25 m)",
    "never": {
-    "on": "near",
+    "on": "close",
     "who": "Drone",
-    "point": [
-     960,
-     60
-    ],
-    "within": 25
+    "from": "Blue Rifleman",
+    "m": 25
    }
   },
   {

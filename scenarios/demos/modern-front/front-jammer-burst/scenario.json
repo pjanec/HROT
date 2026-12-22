@@ -1,99 +1,222 @@
 {
- "$meta": {
-  "docType": "Hrot.Scenario",
-  "schemaVersion": 1
- },
- "header": {
-  "subsystemType": "Hrot.Scenario",
-  "schemaVersion": "1.0",
-  "terrainName": "city-battle",
-  "description": "What: CE-13053 (Trench_Fighting \u00a76, TF-6 / TF-7; \u00a78 front-jammer-burst) \u2014 a Blue rifleman at (960, 60) carries a HAND JAMMER (TKB 652, 150 m, silent until switched on) in his kit; a radio-guided FPV (the header's World.FibreOpticShare = 0) dives at him from 460 m north at 60 m. Judge: (1) he switches the jammer ON once the FPV he has identified dives at him (UseJammer: AirThreat.AttackingMe); (2) inside the 150 m bubble the drone loses its link and never reaches him; (3) it comes down short of him (its ground burst north of y = 80); (4) he switches the jammer OFF again within 30 s of switching it on (20 s after the last air contact) \u2014 a short burst, never long enough (30 s, U-2) for the other side's direction finding to fix him. Check: scripts/scenario-regression.sh front-jammer-burst",
-  "World": {
-   "FibreOpticShare": {
-    "Share": 0
-   }
-  }
- },
- "entities": {
-  "f1305300-0000-4000-8000-000000000001": {
-   "SimTransform": {
-    "Position": [
-     960,
-     60,
-     0
-    ],
-    "Rotation": [
-     0,
-     0,
-     0,
-     1
-    ]
-   },
-   "TkbIdentity": {
-    "TkbType": 200
-   },
-   "EntityInfo": {
-    "Name": "Blue Rifleman",
-    "ForceId": "Friend"
-   },
-   "TargetMemory": {
-    "Entries": []
-   }
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
   },
-  "f1305300-0000-4000-8000-000000000002": {
-   "SimTransform": {
-    "Position": [
-     960,
-     60,
-     0
-    ],
-    "Rotation": [
-     0,
-     0,
-     0,
-     1
-    ]
-   },
-   "TkbIdentity": {
-    "TkbType": 652
-   },
-   "EntityInfo": {
-    "Name": "Hand jammer",
-    "ForceId": "Friend"
-   },
-   "IsEmbarkedTag": {
-    "Vehicle": "f1305300-0000-4000-8000-000000000001",
-    "Seat": 4
-   }
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "city-battle",
+    "description": "What: CE-13053 (Trench_Fighting \u00a76, TF-6 / TF-7; \u00a78 front-jammer-burst) \u2014 a small Blue squad (a leader, a team leader, a rifleman) defends where it stands, sector north, round (960, 60); its rifleman is the fireteam's SKY WATCHER (CE-13030: a watcher identifies an aircraft four times sooner) and carries a HAND JAMMER (TKB 652, 150 m, silent until switched on) in his kit; a radio-guided FPV (the header's World.FibreOpticShare = 0) flies at him from 1.5 km north at 60 m (time for the squad to post its watcher). Judge: (0) he watches the sky before the FPV is near; (1) he switches the jammer ON once the FPV he has identified dives at him (UseJammer: AirThreat.AttackingMe); (2) inside the 150 m bubble the drone loses its link and never reaches him; (3) it comes down short of him (its ground burst north of y = 80); (4) he switches the jammer OFF again within 30 s of switching it on (20 s after the last air contact) \u2014 a short burst, never long enough (30 s, U-2) for the other side's direction finding to fix him. Check: scripts/scenario-regression.sh front-jammer-burst",
+    "World": {
+      "FibreOpticShare": {
+        "Share": 0
+      }
+    }
   },
-  "f1305300-0000-4000-8000-000000000003": {
-   "SimTransform": {
-    "Position": [
-     960,
-     520,
-     60
-    ],
-    "Rotation": [
-     0,
-     0,
-     0,
-     1
-    ]
-   },
-   "TkbIdentity": {
-    "TkbType": 403
-   },
-   "EntityInfo": {
-    "Name": "Drone",
-    "ForceId": "Hostile"
-   },
-   "Behavior": {
-    "Name": "AirPlatformAttack",
-    "Params": {
-     "Target": "f1305300-0000-4000-8000-000000000001"
+  "entities": {
+    "f1305300-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          960,
+          60,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Rifleman",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "f1305300-0000-4000-8000-000000000010",
+        "Designation": "Wingman",
+        "FireTeam": "A"
+      }
     },
-    "Origin": "Superior"
-   }
+    "f1305300-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          960,
+          60,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 652
+      },
+      "EntityInfo": {
+        "Name": "Hand jammer",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "f1305300-0000-4000-8000-000000000001",
+        "Seat": 4
+      }
+    },
+    "f1305300-0000-4000-8000-000000000003": {
+      "SimTransform": {
+        "Position": [
+          960,
+          1560,
+          60
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 403
+      },
+      "EntityInfo": {
+        "Name": "Drone",
+        "ForceId": "Hostile"
+      },
+      "Behavior": {
+        "Name": "AirPlatformAttack",
+        "Params": {
+          "Target": "f1305300-0000-4000-8000-000000000001"
+        },
+        "Origin": "Superior"
+      }
+    },
+    "f1305300-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          960,
+          60,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.707106769,
+          0.707106769
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 302
+      },
+      "EntityInfo": {
+        "Name": "Blue Squad",
+        "ForceId": "Friend"
+      },
+      "MissionPlan": {
+        "PlanData": {
+          "activeTaskId": "00000000-0000-0000-0000-000000000000",
+          "tasks": [
+            {
+              "taskId": "0a7b4e85-c6ae-5bfb-a7b7-130530000001",
+              "executingEngine": "",
+              "behaviorName": "Order.Defend",
+              "behaviorParams": {
+                "Position": [
+                  960,
+                  60,
+                  0
+                ],
+                "SearchRadius": 15,
+                "Speed": 2,
+                "ShootAndMoveSeconds": 0,
+                "Left": 330,
+                "Right": 30,
+                "MaxRange": 0,
+                "FallBackTo": [
+                  0,
+                  0,
+                  0
+                ],
+                "Threat": [
+                  0,
+                  0,
+                  0
+                ],
+                "InPlace": true
+              },
+              "triggers": []
+            }
+          ]
+        }
+      }
+    },
+    "f1305300-0000-4000-8000-000000000011": {
+      "SimTransform": {
+        "Position": [
+          960,
+          52,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 201
+      },
+      "EntityInfo": {
+        "Name": "Blue Leader",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "f1305300-0000-4000-8000-000000000010",
+        "Designation": "SquadLeader"
+      }
+    },
+    "f1305300-0000-4000-8000-000000000012": {
+      "SimTransform": {
+        "Position": [
+          952,
+          58,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Team Leader",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "f1305300-0000-4000-8000-000000000010",
+        "Designation": "TeamLeader",
+        "FireTeam": "A"
+      }
+    }
   }
- }
 }
