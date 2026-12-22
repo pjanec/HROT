@@ -387,5 +387,44 @@ namespace Fdp.Toolkit.Terrain.Tests
             }
             Assert.True(repo.GetComponent<SimTransform>(truck).Position.X > 90f, "it drove its 100 m");
         }
+
+        /// <summary>
+        /// ⭐ <c>CE-3767</c> (Vehicles_With_Decks C-8, measured) — a man on a STATIC deck (a pier / a laid bridge's slab, z 3) over 2 m of sea is DRY for 300 frames and stands
+        /// on the deck; the C-8 inference ("he swims through it") held before CE-3747's floor test. 🔴 Red-proof: depth read under his x, y only ⇒ he swims.
+        /// </summary>
+        [Fact]
+        public void CE3767_AManOnAStaticDeckOverTheSea_IsDry()
+        {
+            using var repo = Repo();
+            repo.RegisterComponent<VehicleState>();
+            repo.RegisterComponent<NavState>();
+            repo.RegisterComponent<SpatialGridData>();
+            repo.RegisterComponent<Hrot.MuscleCharacter.Animation.Components.StanceIntent>();
+            repo.SetSingletonUnmanaged(new GlobalTime { DeltaTime = 1f / 60f, TimeScale = 1.0f });
+            var sea = TerrainWorldParser.Parse("""{"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[-60,-60,60,60],"groundZ":0},"features":[""" +
+                """{"type":"Feature","properties":{"kind":"surface","surface":"water","water":"sea","level":2,"label":"sea 0"},"geometry":{"type":"Polygon","coordinates":[[[-50,-50],[50,-50],[50,50],[-50,50],[-50,-50]]]}},""" +
+                """{"type":"Feature","properties":{"kind":"slab","z":3,"label":"pier"},"geometry":{"type":"Polygon","coordinates":[[[-5,-5],[5,-5],[5,5],[-5,5],[-5,-5]]]}}]}""", "c6",
+                TerrainAssets.ForFolder(Path.Combine(ContentLayout.TerrainAssets(ContentLayout.TryFindSourceTree()!), "bt-range")));
+            repo.SetSingletonManaged(sea);
+            var man = repo.CreateEntity();
+            repo.AddComponent(man, new VehicleState());
+            repo.AddComponent(man, new SimTransform { Position = new Vector3(0f, 0f, 3.02f), Rotation = Quaternion.Identity });
+            repo.SetAuthority<SimTransform>(man, true);
+            repo.AddComponent(man, new SimVelocity());
+            repo.AddComponent(man, VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+            repo.AddComponent(man, new NavState { Mode = KinematicsMode.None });
+            repo.AddComponent(man, new Hrot.MuscleCharacter.Animation.Components.StanceStatus());
+            using var pool = new TrajectoryPoolManager();
+            var spatial = new SpatialHashSystem();
+            var kin = new CarKinematicsSystem(pool);
+            for (int i = 0; i < 300; i++)
+            {
+                repo.Tick();
+                spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f);
+                var z = repo.GetComponent<SimTransform>(man).Position.Z;
+                Assert.True(repo.GetComponent<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(man).Swimming == 0, $"frame {i}: he swims on the pier (z {z:F2})");
+                Assert.True(MathF.Abs(z - 3f) < 0.05f, $"frame {i}: z {z:F2}, not on the pier");
+            }
+        }
     }
 }
