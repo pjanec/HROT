@@ -395,7 +395,16 @@ namespace Fdp.Toolkit.Behavior
                 ? door : LeavePoint(repo, vehicle, passenger, slot, buffer.Count);
             // ⭐ CE-3735 (§9d BW-1 / BW-2) — out of a BOAT he goes OVER THE SIDE into the water: from his seat, a crossing to the water line beside the hull (the side
             //   toward the target when one is given), then the swim rule decides swim or wade. ⛔ Never set down standing beside the hull as on land.
-            bool overSide = exit == ExitKind.StepOut && IsBoat(repo, vehicle) && Has<SimTransform>(repo, passenger);
+            // ⭐ CE-3746 (Vehicles_With_Decks H-8, slice A) — a seat a RAMP serves leaves at the lowered ramp's FOOT (EmbarkationSystem held him until it was down),
+            //   in the carrier's frame at any heading — never over the side
+            Fdp.Toolkit.Tkb.Domain.OpeningDto ramp = null!;
+            bool overRamp = exit == ExitKind.StepOut && Has<SimTransform>(repo, vehicle) && VehicleOpeningsCatalog.RampServing(repo, vehicle, slot, out _, out ramp);
+            if (overRamp)
+            {
+                ref readonly var hull = ref repo.GetComponentRO<SimTransform>(vehicle);
+                at = hull.Position + System.Numerics.Vector3.Transform(VehicleOpeningsCatalog.RampFootLocal(ramp, slot, buffer.Count), hull.Rotation);
+            }
+            bool overSide = !overRamp && exit == ExitKind.StepOut && IsBoat(repo, vehicle) && Has<SimTransform>(repo, passenger);
             Vector3 seat = overSide ? repo.GetComponentRO<SimTransform>(passenger).Position : default;
             if (overSide) at = WaterSide(repo, vehicle, slot, buffer.Count, target);
             buffer.Passengers[slot] = Entity.Null;   // ⭐ CE-2151 B-b — the seat empties in place (no compaction: a slot IS a seat)
@@ -525,7 +534,7 @@ namespace Fdp.Toolkit.Behavior
                 ? repo.GetComponentRO<Fdp.Toolkit.Physics.Components.PhysicsCollider>(vehicle).Radius
                 : DefaultHullRadius;
 
-        private static int SlotOf(EntityRepository repo, Entity passenger, Entity vehicle)
+        internal static int SlotOf(EntityRepository repo, Entity passenger, Entity vehicle)
         {
             if (vehicle.IsNull || !repo.IsAlive(vehicle) || !repo.HasComponent<PassengerBuffer>(vehicle)) return -1;
             ref readonly var buffer = ref repo.GetComponentRO<PassengerBuffer>(vehicle);

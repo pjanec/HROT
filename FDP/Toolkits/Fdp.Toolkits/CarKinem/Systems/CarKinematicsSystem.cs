@@ -1229,7 +1229,12 @@ namespace CarKinem.Systems
             //   (WaterSurface.HeightAt — the waves too), and his stance says so (Swimming — no weapon, the IG's swim clip). Shallower he wades on the bed as before.
             //   ⛔ Entering is unchanged: CE-4695 below still keeps a walker from wading in from dry ground (he is in the water only where he was put, or thrown).
             byte swimming = 0;
-            if (person && _terrainWorld != null && _water is { Any: true } swimWater && Fdp.Toolkit.Terrain.Swim.Deep(_terrainWorld, swimWater, pos2D))
+            // ⭐⭐ CE-3747 (Vehicles_With_Decks H-4 / C-8, S3) — DEPTH IS MEASURED FROM WHAT HE STANDS ON: he swims or wades only on the BED (CE-4695's floor test:
+            //   z within OnFloorTolerance of the ground, not in a volume) — a man on a boat's deck over the sea, or on a bridge's deck over a river, is DRY.
+            //   ⛔ Before, depth was read under his x, y only and he fell through the boat into the sea the first tick he stood aboard.
+            bool onBed = _terrainWorld != null && z <= _terrainWorld.GroundHeightAt(pos2D.X, pos2D.Y) + HumanGait.OnFloorTolerance
+                         && !_terrainWorld.InVolume(new Vector3(pos2D.X, pos2D.Y, z));
+            if (person && onBed && _water is { Any: true } swimWater && Fdp.Toolkit.Terrain.Swim.Deep(_terrainWorld!, swimWater, pos2D))
             {
                 var here = new Vector2(tf.Position.X, tf.Position.Y);
                 var step = pos2D - here;
@@ -1240,11 +1245,11 @@ namespace CarKinem.Systems
                     planar = Vector2.Normalize(step) * Fdp.Toolkit.Terrain.Swim.SpeedMps;
                 }
                 state.Speed = MathF.Min(state.Speed, Fdp.Toolkit.Terrain.Swim.SpeedMps);
-                float surface = Fdp.Toolkit.Terrain.WaterSurface.HeightAt(_terrainWorld, _sea, pos2D.X, pos2D.Y, _seaTime);
+                float surface = Fdp.Toolkit.Terrain.WaterSurface.HeightAt(_terrainWorld!, _sea, pos2D.X, pos2D.Y, _seaTime);
                 if (!float.IsNaN(surface)) { z = surface; swimming = 1; }
             }
             // ⭐ CE-13095 — and in water up to his depth he WADES (user: out of a boat onto a beach, or swimming in, he stands up and wades): on the bed, slowed
-            else if (person && _terrainWorld != null && _water is { Any: true } wadeWater && Fdp.Toolkit.Terrain.Swim.Wading(_terrainWorld, wadeWater, pos2D))
+            else if (person && onBed && _water is { Any: true } wadeWater && Fdp.Toolkit.Terrain.Swim.Wading(_terrainWorld!, wadeWater, pos2D))
             {
                 var here = new Vector2(tf.Position.X, tf.Position.Y);
                 var step = pos2D - here;

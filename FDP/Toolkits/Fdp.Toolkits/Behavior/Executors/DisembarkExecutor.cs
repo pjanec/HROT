@@ -35,6 +35,7 @@ namespace Fdp.Toolkit.Behavior.Executors
         {
             public float SinceSent;
             public byte Sent;
+            public float Limit;   // ⭐ CE-3746 — the timeout plus his ramp's lowering time (the owner holds him until it is down)
         }
 
         /// <inheritdoc/>
@@ -60,10 +61,19 @@ namespace Fdp.Toolkit.Behavior.Executors
                     Exit = how.Exit, AnchorIndex = how.AnchorIndex, Target = how.Landing,   // ⭐ H-1 (D-18)
                 });
                 s.Sent = 1;
+                s.Limit = ResultTimeoutSeconds + RampSeconds(world, entity);
                 channel.Status = NodeStatus.Running;
             }
-            else channel.Status = (s.SinceSent += dt) > ResultTimeoutSeconds ? NodeStatus.Failure : NodeStatus.Running;
+            else channel.Status = (s.SinceSent += dt) > s.Limit ? NodeStatus.Failure : NodeStatus.Running;
             fixed (byte* p = channel.State) *(DisembarkState*)p = s;
+        }
+
+        /// <summary>⭐ CE-3746 — how long the ramp serving his seat takes to come down (0 when none): the owner holds his dismount until it has.</summary>
+        private static float RampSeconds(EntityRepository world, Entity man)
+        {
+            var vehicle = world.GetComponentRO<IsEmbarkedTag>(man).VehicleEntity;
+            int seat = Embarkation.SlotOf(world, man, vehicle);
+            return seat >= 0 && VehicleOpeningsCatalog.RampServing(world, vehicle, seat, out _, out var ramp) ? ramp.OpenSeconds : 0f;
         }
 
         /// <inheritdoc/>

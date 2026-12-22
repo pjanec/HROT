@@ -104,14 +104,29 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>Half the extent of the scratch world a template is expanded in (a ship or a carrier fits).</summary>
         private const float Extent = 1000f;
 
+        /// <summary>
+        /// ⭐ <c>CE-3747</c> (Vehicles_With_Decks H-6, S2) — the template's top-level <c>frameZ</c> (m, default 0): its lowest floor above the carrier's origin (a boat's
+        /// origin is its WATER LINE — the LCM's well is 0.27 m up). Read once, with the expansion.
+        /// </summary>
+        public static float FrameZOf(TerrainAssets assets, string template)
+        {
+            var text = assets.Templates?.Invoke(template);
+            if (string.IsNullOrEmpty(text)) return 0f;
+            try
+            {
+                return System.Text.Json.Nodes.JsonNode.Parse(text)?["frameZ"] is System.Text.Json.Nodes.JsonValue v && v.TryGetValue<float>(out float z) ? z : 0f;
+            }
+            catch (System.Text.Json.JsonException) { return 0f; }   // the expander names a malformed template
+        }
+
         private static FramePieces Build(TerrainAssets assets, string template)
         {
             string doc = string.Format(CultureInfo.InvariantCulture,
                 """
                 {{"type":"FeatureCollection","hrot":{{"schemaVersion":1,"bounds":[{1},{1},{2},{2}],"groundZ":{3}}},"features":[
-                 {{"type":"Feature","properties":{{"kind":"building","template":"{0}","label":"frame","rotation":0,"baseZ":0}},
+                 {{"type":"Feature","properties":{{"kind":"building","template":"{0}","label":"frame","rotation":0,"baseZ":{4}}},
                   "geometry":{{"type":"Point","coordinates":[0,0]}}}}]}}
-                """, System.Text.Json.JsonEncodedText.Encode(template).ToString(), -Extent, Extent, -GroundDepth);
+                """, System.Text.Json.JsonEncodedText.Encode(template).ToString(), -Extent, Extent, -GroundDepth, FrameZOf(assets, template));   // ⭐ CE-3747 (H-6) — baseZ = frameZ
             var local = TerrainWorldParser.Parse(doc, "frame:" + template, assets);
             if (local.Buildings.Count != 1) throw new InvalidOperationException($"Framed building template '{template}' expanded to {local.Buildings.Count} buildings, not one.");
             return new FramePieces(template, local);

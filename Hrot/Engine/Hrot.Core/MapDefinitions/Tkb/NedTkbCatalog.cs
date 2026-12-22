@@ -2504,9 +2504,13 @@ namespace Hrot.Map.Definitions.Tkb
             // ⭐ the BOW RAMP — an opening (CE-4670 VehicleOpenings, replicated as dtVehicleOpenings 243, Progress 0 … 1): ⛔ no new state or wire field.
             //   A man boarding / leaving a passenger seat opens it (its Roles), or an OpeningRequestEvent; ~8 s to lower (⚠ design). The IG turns its ramp
             //   about the hinge at (7.54, 0, 0.27) by the progress. NV-11's ramp LINK (men walk off over it) is W5's (CE-13097).
+            // ⭐ CE-3747 (Vehicles_With_Decks H-1, slice B1) — its troop WELL is a deck men stand and walk on (assets/buildings/lcm-well.building.json)
+            tkbDb.GetByType(TkbEntityTypes.Boat_LandingCraft)!.AddDescriptor(new Fdp.Toolkit.Terrain.DeckLayoutDto { Template = "lcm-well" });
             tkbDb.GetByType(TkbEntityTypes.Boat_LandingCraft)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.VehicleOpeningsDto
             {
-                Openings = { new Fdp.Toolkit.Tkb.Domain.OpeningDto { Id = 0, Kind = Fdp.Toolkit.Tkb.Domain.OpeningKind.Ramp, Roles = { Fdp.Toolkit.Behavior.Components.SeatRole.Passenger }, OpenSeconds = 8f, Socket = "Ramp" } },
+                Openings = { new Fdp.Toolkit.Tkb.Domain.OpeningDto { Id = 0, Kind = Fdp.Toolkit.Tkb.Domain.OpeningKind.Ramp, Roles = { Fdp.Toolkit.Behavior.Components.SeatRole.Passenger }, OpenSeconds = 8f, Socket = "Ramp",
+                    // ⭐ CE-3746 — unreal-ig's hinge and 95°; length / width read off the 4.9 m beam
+                    HingeX = 7.54f, HingeY = 0f, HingeZ = 0.27f, LengthM = 2.6f, WidthM = 3.4f, DownDegrees = 95f } },
             });
 
             // ── the SPEEDBOAT: 6.7 × 2.1, draft 0.4, top 1.0; a driver and four seated passengers; civilian (neutral) ──

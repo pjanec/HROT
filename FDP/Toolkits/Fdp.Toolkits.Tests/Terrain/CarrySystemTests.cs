@@ -276,5 +276,77 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.True(Vector3.Distance(Vector3.UnitZ, Vector3.Transform(Vector3.UnitZ, ur)) < 1e-4f, "the standing man stays upright");
             Assert.Equal(((WorldRotation)q).HeadingDeg, ((WorldRotation)ur).HeadingDeg, 2);
         }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3747</c> (Vehicles_With_Decks B1: H-4 / C-8, H-6, S2 / S3) — a LANDING CRAFT's well over 2 m of sea: a man standing on its deck is DRY (never
+        /// swims), stands at the deck's height (0.27 m above the water line, the template's <c>frameZ</c>) and is <see cref="Aboard"/> it, for 600 frames; a man in the
+        /// sea beside the hull still swims. 🔴 Red-proofs: depth read under his x, y only (the floor test dropped) ⇒ the deck man swims; <c>frameZ</c> ignored ⇒ the
+        /// deck stands at the water line (2.00, not 2.27).
+        /// </summary>
+        [Fact]
+        public void CE3747_AManOnALandingCraftsDeck_OverDeepWater_IsDryAndAboard_AManBesideItSwims()
+        {
+            using var repo = Repo();
+            repo.RegisterComponent<VehicleState>();
+            repo.RegisterComponent<NavState>();
+            repo.RegisterComponent<SpatialGridData>();
+            repo.RegisterComponent<Hrot.MuscleCharacter.Animation.Components.StanceIntent>();   // with StanceStatus: the walker writes Swimming
+            repo.SetSingletonUnmanaged(new GlobalTime { DeltaTime = 1f / 60f, TimeScale = 1.0f });
+            var sea = TerrainWorldParser.Parse("""{"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[-60,-60,60,60],"groundZ":0},"features":[""" +
+                """{"type":"Feature","properties":{"kind":"surface","surface":"water","water":"sea","level":2,"label":"sea 0"},"geometry":{"type":"Polygon","coordinates":[[[-50,-50],[50,-50],[50,50],[-50,50],[-50,-50]]]}}]}""", "c5",
+                TerrainAssets.ForFolder(Path.Combine(ContentLayout.TerrainAssets(ContentLayout.TryFindSourceTree()!), "bt-range")));
+            repo.SetSingletonManaged(sea);
+            var craft = repo.CreateEntity();
+            repo.AddComponent(craft, new FramedBuilding { Template = new FixedString32("lcm-well") });
+            repo.AddComponent(craft, new SimTransform { Position = new Vector3(0f, 0f, 2f), Rotation = Quaternion.Identity });   // afloat: its origin at the water line
+            repo.AddComponent(craft, new NetworkIdentity { Value = 9001 });
+            Entity Man(Vector3 at)
+            {
+                var m = repo.CreateEntity();
+                repo.AddComponent(m, new VehicleState());
+                repo.AddComponent(m, new SimTransform { Position = at, Rotation = Quaternion.Identity });
+                repo.SetAuthority<SimTransform>(m, true);
+                repo.AddComponent(m, new SimVelocity());
+                repo.AddComponent(m, VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+                repo.AddComponent(m, new NavState { Mode = KinematicsMode.None });
+                repo.AddComponent(m, new Hrot.MuscleCharacter.Animation.Components.StanceStatus());
+                return m;
+            }
+            var onDeck = Man(new Vector3(2f, 0f, 2.32f));
+            var inSea = Man(new Vector3(0f, 15f, 2f));
+            using var pool = new TrajectoryPoolManager();
+            var spatial = new SpatialHashSystem();
+            var kin = new CarKinematicsSystem(pool);
+            var carry = new CarrySystem();
+            const float dt = 1f / 60f;
+            for (int i = 0; i < 600; i++)
+            {
+                repo.Tick();
+                spatial.Execute(repo, dt); kin.Execute(repo, dt); carry.Execute(repo, dt);
+                var z = repo.GetComponent<SimTransform>(onDeck).Position.Z;
+                Assert.True(repo.GetComponent<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(onDeck).Swimming == 0, $"frame {i}: the man on the deck swims (z {z:F2})");
+                Assert.True(MathF.Abs(z - 2.27f) < 0.03f, $"frame {i}: the deck man stands at z {z:F3}, not the well floor 2.27");
+                Assert.True(repo.HasComponent<Aboard>(onDeck), $"frame {i}: the deck man is not aboard");
+            }
+            Assert.Equal((byte)1, repo.GetComponent<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(inSea).Swimming);
+        }
+
+        /// <summary>⭐ <c>CE-3747</c> (H-1, S1) — a type naming a deck layout gets its <see cref="FramedBuilding"/> from the translator (every node runs it: a ghost too);
+        /// a type without one gets none, and an authored one is kept. 🔴 Red-proof: the translator injects nothing ⇒ red.</summary>
+        [Fact]
+        public void CE3747_ATypesDeckLayout_IsItsFramedBuilding()
+        {
+            using var repo = Repo();
+            var lcm = new Fdp.Interfaces.TkbTemplate("Lcm", 126);
+            lcm.AddDescriptor(new DeckLayoutDto { Template = "lcm-well" });
+            var plain = new Fdp.Interfaces.TkbTemplate("Plain", 127);
+            var a = repo.CreateEntity(); var b = repo.CreateEntity(); var c = repo.CreateEntity();
+            repo.AddComponent(c, new FramedBuilding { Template = new FixedString32("frame-platform") });
+            var t = new DeckLayoutTkbTranslator();
+            t.Inject(repo, a, lcm); t.Inject(repo, b, plain); t.Inject(repo, c, lcm);
+            Assert.Equal("lcm-well", repo.GetComponent<FramedBuilding>(a).Template.ToString());
+            Assert.False(repo.HasComponent<FramedBuilding>(b));
+            Assert.Equal("frame-platform", repo.GetComponent<FramedBuilding>(c).Template.ToString());
+        }
     }
 }

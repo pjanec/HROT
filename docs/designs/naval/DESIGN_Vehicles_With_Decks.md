@@ -276,6 +276,26 @@ so a point inside the vehicle IS inside some part box:
 | H-8 ③ an `OpeningRequestEvent` may lower a ramp | `OpeningVerb.Lower` / `Raise`: the RAMPS and DOORS serving his seat (HeadOut / HeadIn keep the hatches); a lowered ramp is held (marked exposed — the compartment behind it shows) past the idle close until Raise | `VehicleOpeningsTests.CE3745_ALowerRequest_…` |
 | H-8 ①② a Disembark through a Ramp waits until it is down | ⏭ CE-3746 (with C-6: held on the node that moves him) | — |
 
+### 5b AS BUILT — CE-3746 slice A, out over the ramp seated *(backend `2026-12-22`)*
+
+| design said | built | rail / scenario |
+|---|---|---|
+| the ramp's shape in the TKB | `OpeningDto` `HingeX/Y/Z`, `LengthM`, `WidthM`, `DownDegrees` (length 0 = no shape); the LCM: (7.54, 0, 0.27), 95°, ⚠ length 2.6 m / width 3.4 m read off the 4.9 m beam (the IG's mesh decides) | — |
+| ① no disembark while the ramp is under 1 · ⭐ C-6 held on the node that MOVES him | ⚠ **DEVIATION:** the Brain sends the command at once; **`EmbarkationSystem` holds it on the VEHICLE's owner** (`HoldForRamp`: asks the ramp down — `OpeningVerb.Lower` — and carries the command to the next frame) until progress 1. ⭐ Why not the Muscle: the vehicle's owner is ALSO the ramp's arbiter (both gate on `Embarkation.OwnsVehicle`) and is the node that applies the dismount (`Leave`) — so the hold reads the authoritative ramp, never a replica a frame behind: C-6's race cannot happen BY CONSTRUCTION, and no split-cluster rail is needed for it. `DisembarkExecutor`'s timeout grows by the ramp's lowering time | `VehicleOpeningsTests.CE3746_…` (red-proved: hold dropped ⇒ out at once) |
+| ② the leave point is the ramp's foot in the craft's frame, any heading | `VehicleOpeningsCatalog.RampFootLocal` — the lowered lip + 0.6 m, spread across the width; `Embarkation.Disembark` uses it before the over-the-side rule | same rail, the craft turned 90° (red-proved: foot dropped ⇒ over the side) |
+| ③ a boat without a ramp still goes over the side | unchanged path (`RampServing` false) | `CarKinematicsSystemTests.CE3735_…` green |
+| the scenario | **`nv-landing-craft-seated`** — ⚠ the craft starts BEACHED (running onto the beach is the naval mover's, not this slice); the "never off while the ramp is not Open" row is said as "nobody past the bow before the ramp is down" (no qualifier grammar needed) | `scripts/scenario-regression.sh nv-landing-craft-seated` |
+
+### 5c AS BUILT — CE-3747 B1, the deck *(backend `2026-12-22`)*
+
+| design said | built | rail (red-proved) |
+|---|---|---|
+| H-1 the type names the layout; a translator on every node | `DeckLayoutDto` (`Gen.DeckLayout`, `Template`) + `DeckLayoutTkbTranslator` in `TkbTranslatorSet.Base()` — the `FramedBuilding` at spawn wherever the entity is built (no wire); an authored one kept | `CarrySystemTests.CE3747_ATypesDeckLayout_IsItsFramedBuilding` |
+| H-6 a template `frameZ` | top-level `frameZ` (m, default 0) read once per template (`FramePieces.FrameZOf`) and expanded as the frame's `baseZ` | `CarrySystemTests.CE3747_AManOnALandingCraftsDeck_…` — the deck at 2.27 over a 2 m sea line |
+| H-4 / C-8 depth from what he stands on | `FinishMove` swims or wades a man only ON THE BED (CE-4695's floor test: z ≤ ground + `OnFloorTolerance`, not in a volume) — a man on a deck over water is dry. ⚠ the same applies to a STATIC deck (a bridge over a river, C-8's inferred defect — CE-3767's rail) | same rail: 600 frames dry and `Aboard`; a man in the sea beside the hull still swims |
+| the LCM's well template | `assets/buildings/lcm-well.building.json` — a 12.1 × 4.6 m steel deck at `frameZ` 0.27, 1.6 m gunwales both sides and the stern end, the bow open (the ramp is CE-3749's piece); the LCM's `Gen.DeckLayout` | — |
+| the scenario `nv-deck-ride` | ⏳ owed (the craft crossing 300 m with six standing) | — |
+
 ### ⛔ HISTORY — the first slice plan (superseded by the items above)
 
 | slice | was |
