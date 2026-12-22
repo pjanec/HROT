@@ -228,6 +228,61 @@ so a point inside the vehicle IS inside some part box:
 | ⭐ **a magazine blows on enough damage** (user `2026-12-21`: *"magazine would blow on enough damage"*) | today ammo stowage matters only when the killing blow lands there | ✅ CE-3752: an ammo-stowage zone is `Catastrophic` at its threshold — for every type with ammo stowage |
 | **authoring** | the template MAY name a room's part (`"part": 7` on a room) so an author sees which box it is; a rail checks the room and the box agree | ⛔ never a second source: the kit's boxes decide |
 
+## 3e. The interior in the 3-D map — drawn inside the hull, seen through an opening *(user, `2026-12-22`, CE-6571)*
+
+🔒 **User:** *"The vehicle hull keeps rendering as vehicle hull, and only if some door opens we can see inside, or if we breach the outer hull. we will render only
+the inner part if there are any. And they should be inside the hull … drawn as a building floors and inner walls, not part of the usual vehicle model."*
+· on the mesh: *"yes build it that way"* (one shared mesh per type, doors apart, a breached vehicle its own copy).
+
+```mermaid
+classDiagram
+    class EntityBodyLayer3D { <<existing>> draws the vehicle's ShapeKit — the HULL, unchanged }
+    class FrameInteriorLayer3D { <<NEW, Hrot.Presentation/Map3D>> per framed vehicle: its type's interior mesh at the vehicle's transform; its doors }
+    class FrameInteriorMeshes { <<NEW>> cache: template → mesh (shared) · (vehicle, damage version) → mesh (breached, own copy) · built OFF the frame thread }
+    class FramePieces { <<existing, FDP>> Local — the template's TerrainWorld in the vehicle's frame }
+    class TerrainWorldMesh { <<existing, FDP>> BuildDrawn(world) — skips DrawnByEntity prisms }
+    class BuildingDamageTable { <<existing, FDP>> OfFrame(frame) — CE-3609 slice 2 }
+    class FramePose { <<existing>> Doors (frame/id/DoorIndex states) }
+    class DoorLeaf3D { <<existing>> a door leaf turned about its hinge }
+    FrameInteriorLayer3D ..> FrameInteriorMeshes
+    FrameInteriorMeshes ..> FramePieces
+    FrameInteriorMeshes ..> TerrainWorldMesh : the ONE mesh builder
+    FrameInteriorMeshes ..> BuildingDamageTable : a breached vehicle
+    FrameInteriorLayer3D ..> FramePose : door states
+    FrameInteriorLayer3D ..> DoorLeaf3D : the doors, posed per frame
+```
+*What the picture shows that prose hid: no second building mesher — the interior is the template's local world through the SAME builder the terrain uses; the
+hull stays the vehicle's kit, drawn by the layer that draws it today.*
+
+```mermaid
+sequenceDiagram
+    participant F as frame (render thread)
+    participant L as FrameInteriorLayer3D
+    participant C as FrameInteriorMeshes
+    participant W as worker thread
+    F->>L: Draw(view)
+    L->>L: each entity with FramedBuilding
+    L->>C: MeshFor(template, vehicle, damage version)
+    alt built
+        C-->>L: mesh (shared by type, or the vehicle's own once breached)
+        L->>F: draw mesh at the vehicle's SimTransform (one matrix, no rebuild)
+    else not yet
+        C->>W: build from FramePieces.Local without merged pieces (+ OfFrame damage)
+        C-->>L: none this frame (the old mesh while a breach rebuilds)
+    end
+    L->>F: each door leaf, posed from FramePose.Doors
+```
+
+| rule | why |
+|---|---|
+| ⭐ the HULL is the vehicle's kit, drawn as today; the interior is ADDED inside it, never a cut-away | 🔒 the user: seen only through an opening — an open door or ramp, or a breach in the hull |
+| ⭐ only pieces NOT `Merged` are drawn (§7.8a marks) ⇒ the bus, the truck, the landing craft draw NOTHING extra | the vehicle's model already is their walls, floor and roof |
+| ⭐ one mesh per TEMPLATE, shared, drawn at each vehicle's transform | a ship's hundreds of pieces in one draw; a moving vehicle costs a matrix, never a rebuild (R-2084) |
+| ⭐ doors are separate leaves, posed each frame from that vehicle's door states | the only per-vehicle difference besides damage |
+| ⭐ a vehicle with frame damage gets its OWN mesh, rebuilt off the frame thread when its table changes; the old one drawn meanwhile | the terrain chunks' rule (`TerrainChunks3D.SetDamage`) |
+| ⚠ a merged WALL marks its panel only (`TerrainWallPanel.Merged`), its prism is not `DrawnByEntity` ⇒ the build skips merged panels' prisms itself | measured `TerrainBuildingExpander.cs:140` vs `TerrainWorldMesh.IsDrawn` |
+| ⚠ the hull may not hide the interior perfectly (a kit is boxes; the template's outline is its own) | the rail checks the interior lies inside the type's box |
+
 ## 4. Claim table *(the leans rest on these)*
 
 | claim | code — how it IS | design — how it was MEANT |
