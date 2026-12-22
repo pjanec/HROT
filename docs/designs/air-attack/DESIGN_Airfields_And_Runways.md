@@ -1,0 +1,332 @@
+<!--STATUS
+state: LIVE
+updated: 2026-12-22
+build-state: READY-TO-BUILD — APPROVED 2026-12-22 (R-4430, R-4431); the work §14 (CE-13131…CE-13145), the scenarios §15 FIRST
+current-answer: ⭐ §13 the runway a terrain feature + EQS (OVERRIDES AF-15 and §12a A12) · §14 the tasks · §15 the scenarios · §12 the review (12a folded; 12b R-1…R-5 approved) OVERRIDES §3–§9 · §3a the claim, replication and EQS rulings (OVERRIDE §4's conditions) · the whole file — §3 decisions · §4 the simple field (the user's question) · §5 classes · §6 sequences · §7 who runs what · §8 the scenario · §9 scenarios (first) · §10 work · §11 claim table
+stale-below: nothing
+known-rot: none
+known-conflict: Air_Operations B9 ("planes do not land in v1 … runways and taxiing") and §6a's "a Ground waypoint … is flown over / ignored" — RETIRED for planes by AF-3 once built
+related-designs:
+  - ../modern-front/DESIGN_Drone_War_Behaviours.md — the drones' RETURN HOME and ENDURANCE, extended for planes (§12a B1)
+  - DESIGN_Air_Operations.md — OWNS the aircraft route (§5: Ground waypoints, holds, ReleaseHold), the helicopter's take-off / landing in the motion model (§5b), FixedWingModel (§6a), the attack behaviours and the HQ's air assets
+  - ../../DESIGN_Peek_And_Fire.md — §10.7 OWNS "first claim wins" (`CoverClaim`, the Since tie-break) — the rule the parking spot and the runway claim reuse
+  - ../group-maneuvers/DESIGN_Command_Chain_Example.md — §8d the HQ's support requests answered by a free air asset
+  - ../../DESIGN_Terrain_Import_UTM.md — the OSM import that can later bring `aeroway=runway`
+  - ../structure-damage/DESIGN_Structure_Damage.md — OWNS what a strike does to a runway (a cratered runway is unusable: AF-11)
+-->
+# Airfields and runways — aircraft that take off, fly a task, return and land
+
+🔒 **User, `2026-12-22`:** *"aircraft taking off and landing on a runway … a runway scenario where these maneuvers will be possible to demonstrate … the right
+split between the brain and the muscle … aircraft can have a mission starting on the ground, it takes off, have some duties (attack somewhere, patrol
+somewhere) and then it might return back to base, landing there. maybe HQ can coordinate that on the higher level, but landing and takeoff is something the
+HQ likely does not need to control in detail - from their perspective it can be some simple instruction like a waypoint/request with 'on ground' flag"* ·
+*"allow also for simplified single-runway field … without the need for a tower; they could park next to the runway at its end … the plane would be told what
+runway it should be using in its takeoff and land instructions, and it picks a free parking spot next to the runway automatically by asking for it
+(something like covers). would that work?"*
+
+## 1. INVENTORY *(queries run `2026-12-22`)*
+
+| query | found |
+|---|---|
+| grep `runway` (code, docs) | only a STRIKE TARGET KIND (`OrderDtos.cs:365`, `AirAttackBehaviors.cs:217`) and City Battle's "airfield" — a field point where the A-10 is parked and starts flying (`scripts/city_battle_scenario.py:189`) |
+| Air_Operations §5 / §5b | ✅ a route waypoint `Kind = Ground` + holds; the HELICOPTER takes off and lands inside `RotorcraftModel` (TakingOff → Flying → Landing → Holding); the brain only releases a hold (`NavigationIntent.ReleaseHold`) |
+| Air_Operations §6a, B9 | ⛔ `FixedWingModel` flies routes and circles the end; a Ground waypoint is flown over — *"v1: no runways"* |
+| `NavigationPhase` (`NavigationComponents.cs:103-127`) | TakingOff 5 · Landing 6 · Landed 7 · Unloading 8 · Loading 9 — on the wire |
+| `SupportAsset.StrikePlane` (`SupportCommandBehavior.cs:120, :430`) | ✅ the HQ tasks a free plane for FireSupport |
+| `search_graph` `.*(Claim\|Reserv\|Occup).*` Class | `CoverClaim` (first claim wins, `CoverClaim.cs:17-32`) · `StationClaims` / `StationReservations` (possession) — no airfield claim |
+| `TerrainFeature` kinds (`TerrainBlock.cs:39-48`) | House … Bridge, `Lane` 12 (a drawn road), `Ground` 13 … `Edit` 16 — no runway; authored as an entity + `EditablePolyline` |
+| weather | ✅ wind in `WeatherConditions` / `WeatherField` |
+| grep `ReturnToBase\|HomeBase\|Bingo` | ⛔ none |
+
+## 2. The proven solution — how a fixed-wing aircraft uses a field
+
+**Departure:** taxi to the runway's holding point, line up on the centreline, take-off roll to the rotation speed, lift off, climb straight ahead on the
+runway heading to a safe height, then turn on course. **Arrival:** join the circuit (downwind, base, final) or fly a straight-in approach — an attack
+aircraft often does; on final the aircraft is lined up on the extended centreline and descends on a ~3° glide path; flare, touch down in the first third,
+brake, leave the runway, taxi to parking. **The wind** decides the runway end: take off and land INTO it. **An uncontrolled field** (no tower) works by a
+simple common rule: one aircraft on the runway at a time, a landing aircraft has priority, everyone announces what he is doing and keeps clear of the
+others; an aircraft that finds the runway blocked on final **goes around** and tries again. ⭐ **Adopted**, both the uncontrolled field (first) and,
+later, the towered field with taxiways — the second is the first plus a controller. ⛔ Not adopted: instrument approaches, radio phraseology, fuel planning
+beyond a time / ammunition limit.
+
+## 3. Decisions *(⭐ coordinator leans, for the user)*
+
+| # | decision | why | rejected |
+|---|---|---|---|
+| **AF-1** | **a RUNWAY is a terrain feature**: `TerrainFeature.Kind = Runway` + a 2-point `EditablePolyline` (threshold A → threshold B) + its width; the terrain levels and paves the strip; the two ENDS are named by their heading (*09* / *27*) | one placed-feature concept, drawn like a road lane; every node has it | an airfield entity type · a runway as a texture |
+| **AF-2** | ⭐ **a runway ALONE is a usable field** (the user's simple field): no tower, no taxiways, no authored parking | user | requiring a full airfield model first |
+| **AF-3** | **the instructions are route waypoints**, the existing vocabulary: a route that STARTS parked by a runway ⇒ take off from it; a **Ground** waypoint on a runway ⇒ land on it; the waypoint names the runway and, optionally, the END; ⛔ lifts B9 for planes | user: "a waypoint/request with 'on ground' flag"; the helicopter already works this way | new take-off / land orders beside the route |
+| **AF-4** | **the end**: as given; else the one INTO the wind; no wind ⇒ the end that needs the shorter join from where the aircraft is (deterministic) | doctrine | always end A |
+| **AF-5** | **the MUSCLE flies every manoeuvre** (`FixedWingModel`, on the SimHost): taxi, line-up, roll, rotate at Vr, climb-out on the runway heading to ~150 m before turning on course; arrival: a join to a final approach gate ~4 km out on the extended centreline, a 3° glide path, flare, touchdown, braking, vacate to the parking side, taxi to the given spot, stop (Landed); the numbers per type in `FlightParamsDto` (Vr, approach speed, glide angle, braking, taxi speed) | frame-by-frame motion, the same for every pilot — where the helicopter's landing already is | the brain steering an approach by waypoints (too coarse, a second copy of the helicopter's logic) |
+| **AF-6** | the muscle's **go-around** is its own safety reflex: at ~30 m on final, a body on the runway ⇒ climb out on the heading, fly the circuit, re-approach; reported on `NavigationStatus` | a physical check on what is really on the strip | the brain judging every approach |
+| **AF-7** | ⭐ **parking "like covers"**: generated, not authored — a row of spots beside each runway END (the side away from the strip, spaced by the type's wingspan); the BRAIN picks the nearest free spot of its landing end and **claims** it (first claim wins, the `CoverClaim` rule with its Since tie-break) and hands it to the muscle as the Ground waypoint's stop point; a spot found taken ⇒ the next | user: "picks a free parking spot … by asking for it (something like covers)" | authored parking for the simple field · the muscle choosing (it has no picture of other brains' claims) |
+| **AF-8** | ⭐ **the runway without a tower — the uncontrolled-field rule, as a CLAIM**: an aircraft claims the runway from line-up until it is 500 m beyond the far end, or from the approach gate until it has vacated; ONE live claim per runway; a LANDING claim wins over a take-off claim; ties by the claim's Since. A departing aircraft HOLDS at its spot (the existing route hold) until the brain sees the runway free and releases it (`ReleaseHold`) | the doctrine of an uncontrolled field; the claim is the same mechanism as AF-7 | a mandatory tower behaviour in every scenario |
+| **AF-9** | **the HQ is unchanged**: it gives a task (Strike, AirPlatformAttack, a patrol route); a PARKED plane is a free asset and takes off first; each aircraft has a **home runway** (the one it started at, or set in the scenario) | user: the HQ does not control take-off and landing | the HQ ordering departures |
+| **AF-10** | **return to base** (brain, behaviors): when its task ends, its ordnance is spent, or a time limit passes, the aircraft writes a route ending in a Ground waypoint on its home runway (AF-3) with a claimed spot (AF-7) — a `ReturnToBase` task usable in a mission plan too | — | the HQ sending it home |
+| **AF-11** | a runway CRATERED by a strike (Structure_Damage) is closed: no claim granted, an arriving aircraft diverts to another runway or circles | a runway is already a strike target kind | ignoring damage |
+| **AF-12** | ⏭ **later, the same claims**: the full field — taxiways (a ground route network), authored parking, a TOWER behaviour on an airfield entity that grants the runway claims instead of first-claim-wins; the OSM `aeroway=runway` import; helicopters may use the runway's spots | the simple field is a strict subset | a second system for big airports |
+
+## 3a. The claim, replication and EQS — ✅ user `2026-12-22` (R-4430)
+
+🔒 User: *"ok"* (AF-1…AF-12, the flight manoeuvres to terrain) · *"id space is not full, there are holes."* · *"can same component as for the cover be used
+for claiming parking spots and runway?"* · *"we still practically have just one brain node so replication is not mandatory for now - lets skip that part."*
+
+| # | decision | ⛔ overrides |
+|---|---|---|
+| **AF-13** | ⭐ **ONE claim component — `CoverClaim`, extended** with `Use` (Cover · Parked · TakeOff · Landing) and `RunwaySince`: a plane's `Hide` = its parking spot, its `Peek` = the runway threshold it is using (= `Hide` when it uses none — the stance-peek trick); airfield claims carry a long `Until`; a LANDING claim beats a TAKE-OFF claim, then the older `RunwaySince`, then the lower entity index. A soldier's cover pick skipping a point within 1.5 m of a parked plane's spot is correct (the plane is there) | §4's "measure the id space; prefer extending CoverClaim" — the id space has holes (user), but one claim concept wins anyway (ruling 9) |
+| **AF-14** | **no replication now** — every brain runs on ONE node, so brain-local claims see each other. ⏭ Later (a second brain node, or a player-flown plane using a field): replicate only the airfield claims (`Use` ≠ Cover), on change — the `DroneStock` precedent; cover claims stay local (they change every tick) | §4's first condition |
+| **AF-15** | **no EQS** for the simple field: the runway is given, the end is a rule, the spots are ≤ 16 points from `RunwayGeometry` (nearest unclaimed). Reading the runway is reading a replicated scenario entity, not the terrain (R-4405 holds). ⏭ EQS is the tool for two later cases: a full field's spots chosen on several criteria (a spots generator + the existing tests, claims filtered after, as for cover) and an IMPROVISED airstrip search (straight, flat, clear — a new generator and tests) | — |
+
+## 4. The simple field — ✅ it works *(⛔ its two conditions are SUPERSEDED by §3a AF-13 / AF-14)*
+
+| the user's idea | ⭐ how it works | the condition |
+|---|---|---|
+| no tower | each aircraft claims the runway itself (AF-8); landing first; ties deterministic | ⚠ the claims are BRAIN-LOCAL (like `CoverClaim`, never replicated) — so all aircraft that share a runway must have their brains on one node. True for the CGF node today; a player-flown plane (its brain elsewhere) must see the claims ⇒ replicate them when manual flying uses a field |
+| park next to the runway's end, no authored spots | spots generated from the runway's geometry at each end (AF-7) | the ground there must be flat enough — the terrain levels a pad at each end with the strip (AF-1) |
+| told which runway | the runway (and optionally the end) is on the take-off and land waypoints (AF-3) | — |
+| picks a free spot by asking, like covers | a query over the generated spots + first claim wins (AF-7) | ⚠ the claim needs a component id — the production id space was measured FULL on `2026-12-21` (Water_And_Boats §9b); measure first, and prefer extending `CoverClaim` to a general spot claim (one claim concept) over a new id |
+
+## 5. Classes
+
+```mermaid
+classDiagram
+  class TerrainFeature { <<existing>> + Kind Runway }
+  class EditablePolyline { <<existing>> threshold A to B }
+  class RunwayGeometry { <<NEW, shared>> ends, headings, gates, generated spots }
+  class FixedWingModel { <<existing muscle>> + taxi, take-off, approach, landing, go-around }
+  class FlightParamsDto { <<existing TKB>> + Vr, approach speed, glide, braking, taxi speed }
+  class RoutePlan { <<existing>> Ground waypoint + runway and end }
+  class NavigationIntent { <<existing>> ReleaseHold }
+  class NavigationStatus { <<existing>> phases + GoAround }
+  class SpotClaim { <<CoverClaim generalised>> spot or runway, Until, Since }
+  class AirfieldUse { <<NEW brain steps>> pick end, claim runway, claim spot, release hold }
+  class ReturnToBase { <<NEW task>> route home ending on the runway }
+  class SupportCommand { <<existing HQ>> tasks a free plane }
+  class AirfieldTower { <<LATER AF-12>> grants runway claims }
+  TerrainFeature --> EditablePolyline
+  RunwayGeometry ..> TerrainFeature : built from
+  FixedWingModel --> RunwayGeometry
+  FixedWingModel --> FlightParamsDto
+  FixedWingModel --> RoutePlan
+  FixedWingModel --> NavigationStatus
+  AirfieldUse --> RunwayGeometry
+  AirfieldUse --> SpotClaim
+  AirfieldUse --> NavigationIntent
+  ReturnToBase --> AirfieldUse
+  ReturnToBase --> RoutePlan
+  SupportCommand ..> ReturnToBase : after the task
+  AirfieldTower ..> SpotClaim
+```
+
+*What the picture shows that prose hid:* the muscle never sees another aircraft's intentions — it reads only the runway's geometry, its own route and the
+release bit; every coordination (which end, which spot, whose turn) is a claim between brains, the same mechanism soldiers use for cover. ⭐ One geometry
+class (`RunwayGeometry`) is shared by both sides, so the brain's chosen spot and the muscle's taxi end agree by construction.
+
+## 6. Sequences
+
+### 6a. A sortie from the simple field
+
+```mermaid
+sequenceDiagram
+  participant H as HQ - SupportCommand
+  participant B as the plane's brain
+  participant C as claims
+  participant M as FixedWingModel - SimHost
+  H->>B: Strike X - a free parked plane
+  B->>B: runway end into the wind
+  B->>C: claim the runway
+  C-->>B: granted - no landing claim live
+  B->>M: route from the spot - take-off, then to X
+  M->>M: taxi, line up, roll, rotate, climb out
+  M-->>B: TakingOff then Following
+  B->>C: release the runway past 500 m
+  B->>M: the attack - existing behaviours
+  B->>B: task done - ReturnToBase
+  B->>C: claim a free spot at the landing end
+  B->>C: claim the runway at the approach gate
+  B->>M: route ending Ground on the runway, stop at the spot
+  M->>M: approach gate, 3 deg glide, flare, touchdown, brake
+  M->>M: vacate, taxi to the spot, stop - Landed
+  B->>C: release the runway, keep the spot
+```
+
+### 6b. Two aircraft, one runway, no tower
+
+```mermaid
+sequenceDiagram
+  participant A as plane A - landing
+  participant D as plane D - departing
+  participant C as runway claim
+  A->>C: claim - landing, at the gate
+  D->>C: claim - take-off
+  C-->>D: refused - a landing claim is live
+  D->>D: hold at its spot
+  A->>A: lands, vacates
+  A->>C: release
+  D->>C: claim again
+  C-->>D: granted
+  D->>D: release hold, line up, take off
+```
+
+## 7. Who runs what
+
+```mermaid
+graph TD
+  subgraph CGF["CGF brain node"]
+    HQ["SupportCommand - tasks a plane"]
+    BR["the plane's brain: AirfieldUse, ReturnToBase, the attack"]
+    CL["SpotClaim - brain-local, first claim wins"]
+  end
+  subgraph SIM["SimHost"]
+    FW["FixedWingModel - taxi, take-off, landing, go-around"]
+  end
+  RG["RunwayGeometry - from the replicated runway feature, every node"]
+  HQ --> BR
+  BR --> CL
+  BR --> FW
+  FW --> RG
+  BR --> RG
+```
+
+*Caption:* nothing new is scheduled: the brain steps run in the plane's existing brain, the procedures inside the existing motion model; the runway
+reaches every node as a terrain feature does today.
+
+## 8. In a scenario
+
+| what | how |
+|---|---|
+| the runway | a terrain feature *Runway* drawn as a line (threshold to threshold) with its width — the editor's line tool, like a road lane |
+| the aircraft | placed parked beside a runway end (or anywhere on the ground — its first route taxis it to the nearest end) — its home runway is that one, or set |
+| what it does | ① an HQ (`SupportCommand`) with the plane in its roster: a FireSupport launches it, it returns by itself; ② or a mission plan on the plane: *Depart* (optional — any airborne task from the ground takes off first) → *Strike X* → *Patrol route* → *Return to base* |
+| no tower, no spots, no airfield behaviour | ✅ none needed (AF-2, AF-7, AF-8) |
+
+## 9. Scenarios — written FIRST *(`scenarios/demos/air/af-*`; R = realism, strict)*
+
+| scenario | rows |
+|---|---|
+| `af-takeoff` | F airborne (`Airborne`) before the far threshold · R never on the ground off the strip / pad at > taxi speed · R lift-off at ≥ Vr · F on the runway heading until 150 m |
+| `af-landing` | F touchdown inside the first third · F stopped before the far end · F stopped at a spot beside the landing end (`near` ≤ 5 m) · R never below the glide path by > 30 m on final |
+| `af-sortie` | parked → take-off → strike a point → return → land → park: F the bomb's impact near X · F Landed at the home runway before T |
+| `af-two-planes` | two planes depart and return on one runway: R never two aircraft on the strip at once · F different spots · F both Landed |
+| `af-go-around` | a truck crosses the runway as the plane is on final: F a GoAround phase · F lands on the next approach · R never on the ground with the truck on the strip |
+| `af-wind` | the same landing with the wind from the east, then the west: F the landing end flips |
+| `af-hq-sortie` | an HQ's FireSupport launches a parked A-10: F it takes off, attacks, returns and parks with no plan authored on it |
+
+## 10. Work *(approved; filed after the independent review)*
+
+| lane | what |
+|---|---|
+| behaviors (+ coordinator rows) | ⭐ **FIRST** the §9 scenarios and their cues (red until built) |
+| terrain | AF-1 the Runway feature (levelled, paved strip + end pads), `RunwayGeometry` (ends, headings, gates, generated spots) |
+| ⭐ **terrain** (user `2026-12-22`; backend is busy) | AF-5 / AF-6 the fixed-wing procedures in `FixedWingModel`, `FlightParamsDto` additions, the A-10's numbers |
+| behaviors | AF-7 / AF-8 / AF-13 the claims (`CoverClaim` + `Use`, `RunwaySince`), `AirfieldUse`, AF-9 / AF-10 `ReturnToBase`, a parked plane as a free asset, AF-11 a closed runway |
+| ui | the Runway in the editor's feature palette; the take-off / land fields on a waypoint (runway, end) |
+
+## 11. Claim table
+
+| claim | code — how it IS | design — how it was MEANT |
+|---|---|---|
+| take-off / landing live in the motion model, the brain only releases holds | ✅ `RotorcraftModel`, Air_Operations §5b | ✅ B7 |
+| planes ignore Ground waypoints today | ✅ `FixedWingModelTests.B9_*` | ✅ B9 "v1: no runways" — runways were always the next step |
+| the HQ tasks a free plane | ✅ `SupportCommandBehavior.cs:120, :430` | ✅ Command Chain §8d |
+| "first claim wins" exists, deterministic under parallel brains | ✅ `CoverClaim.cs:17-32` (Since tie-break) | ✅ Peek_And_Fire §10.7 |
+| claims are brain-local, never replicated | ✅ `CoverClaim.cs` remarks | ✅ Squad design §2 |
+| no runway, airfield, or return-to-base exists | ⛔ grep + `search_graph` (claims) found none; coverage could not be checked | ⛔ searched `docs/`: runways only as strike targets |
+| ⛔ assumed | that a runway can be a `TerrainFeature` kind without a new component (a kind byte + the polyline + width in `Pad`) — terrain measures it first | — |
+
+## 12. Independent review `2026-12-22` — what changes *(read-only reviewer; spot-checked: `FixedWingModel.cs:37` (a down plane just stops), no `TerrainFeature` translator in `Hrot/Network`, `RouteSource.cs:19` (holds Unload / Pickup / Rope / Drop only), `RemotePilotBehavior.cs:175` (drones already return home))*
+
+⭐ **These rows OVERRIDE §3–§9 where they differ.**
+
+### 12a. Folded — corrections inside the approved idea
+
+| # | finding | ⭐ the design now says |
+|---|---|---|
+| A1 | a plane on the ground cannot exist: `Airborne = 0` only on a crash, and a down plane is frozen (`FixedWingModel.cs:37`) | the rotorcraft rule (`RotorcraftModel` StaysDown / OnGear): `Airborne = 0` on its gear while parked, taxiing and rolling, 1 from lift-off; only a dead or gearless body is frozen. A rail |
+| A5 | a long `Until` outlives a dead plane — a crash on final would block the runway | ⛔ no long `Until`: the claim keeps cover's short TTL and is REFRESHED every brain tick (the brain ticks while parked); a dead plane's claim lapses in 2 s. Row: shoot down the lander, the departer still leaves |
+| A6 | a plane refused the runway at the gate cannot stop | a muscle ORBIT at the gate until released; the runway is claimed before the gate with room to enter the orbit |
+| A7 | no hold kind for "wait for the runway" | `RouteHold.Clearance` appended (a wire enum, said so); ⛔ never reuse Unload |
+| A8 | `DroneImpactSystem` skips every collision in TakingOff / Landing (a 4 km approach through hills) and a taxiing plane crashes at once | a `Taxiing` phase appended; the ground exemption narrowed to "on the strip or a pad, below 10 m"; a taxiing plane meets vehicles like a vehicle |
+| A9 | the ground-avoidance reflex (`Steer3D.cs:156-160`) would pull up on a 3° approach | suppressed in the procedure stages, as the helicopter's landing does |
+| A10 | taxi, roll and braking cannot go through the route compile (1.3 km corners) or the stall clamp | the procedures have their own geometry (from `RunwayGeometry`) and speed law, outside `AirPath`; the follower's stages gain them; a re-task mid-roll finishes the roll first |
+| A12 | the runway never reaches the brain node (terrain features travel as a compiled overlay; the brain must not read terrain, R-4405) | ⭐ the RUNWAY ENTITY is replicated to every node (feature + line + width + the usable-spot mask terrain bakes); both sides build `RunwayGeometry` from that entity only |
+| B1 | return-home and endurance exist for drones (`RemoteMode.ReturnHome`, `FlightParamsDto.EnduranceSeconds`) | ⭐ EXTEND them for planes (ruling 9) — ⛔ no second ReturnToBase / time limit |
+| B2 | the home runway must be saved | an unmanaged, saved `HomeRunway` component (the id space has holes — user); after a load the brain re-claims the spot it stands on |
+| B3 | `CoverClaim` gains fields | `Use` defaults to Cover (0) so the vehicle cover writer that overwrites the whole struct stays right; the layout change alters recorded bytes — old recordings named |
+| B4 | the spot life is undefined | spots LATERAL to each end, a stated clearance from the edge (never under the approach or climb-out); the departure spot is released at lift-off; all full ⇒ the lander takes the other end's pad; a plane departing from the far end taxis on the runway under a runway claim |
+| B5 | AF-8 says "claim from line-up", §6a "claim at the spot" | ⭐ claimed at the spot, BEFORE taxiing, held through line-up and climb-out |
+| B6 | AF-11's cratered runway has no producer (Structure_Damage S4 not built) | AF-11 ⏸ blocked on S4 |
+| B7 | helicopters unaddressed | v1: helicopters keep today's landing anywhere and do not use runway claims |
+| B8 | §9 rows need cues that do not exist (glide error, touchdown point, lift-off speed, inside a rotated strip) | the motion model PUBLISHES them (`FlightLog`'s event precedent: lift-off, touchdown, go-around with speed and point); `af-sortie`'s timing row is an outcome band (R-3130) |
+| C1 | demo terrains are 2 × 2 km at most — a strip plus a 4 km gate does not fit | the `af-*` terrain is sized for it (terrain lane: a field terrain ≥ 8 × 4 km, or the gate scaled per type) |
+| C2 | a 1.2 km strip is not one flat Z | a graded strip (longitudinal gradient ≤ 1.5 %) |
+| C3 | nothing checks the runway against the type | the editor warns: strip shorter than the type's take-off / landing run, an obstacle under the approach or climb-out |
+| C4 | the type numbers are not given | per type in `FlightParamsDto`: Vr ≈ 1.15 × stall, approach ≈ 1.3 × stall (A-10: stall 60 ⇒ Vr 69, approach 78 m/s), glide 3°, take-off and landing runs |
+| C5 | the obstacle after 30 m on final | below 30 m the plane lands and brakes; a collision is then a real outcome |
+| C6 | gusty wind flips the end | a tailwind / calm threshold (≤ 3 m/s ⇒ keep the active end) and hysteresis; the end is fixed while any claim lives |
+| D | build `RunwayGeometry` in the brain's serial pre-pass; picking allocation-free; a plane placed off a pad | as said; the editor places planes on a pad |
+
+### 12b. ✅ The design-level points — APPROVED as leaned by the user `2026-12-22` (*"agreed"* ×4, *"approved"*)
+
+| # | point | lean |
+|---|---|---|
+| **R-1** (A2, A11) | every attack is a POINT order, and brains have never created routes — "a route that starts parked" and "the brain writes a route home" do not fit | ⭐ the procedures live in the INTENT: any order to a parked plane starts the departure in the muscle (runway from `HomeRunway`, the end from the brain); going home is a `Land(runway, end, spot)` intent — no route entity. Authored routes keep the Ground-waypoint meaning for scenarios drawn by hand |
+| **R-2** (A3) | a claim keyed by a POINT lets a lander on 09 and a departer on 27 meet head-on | ⭐ the claim names the RUNWAY (an id), and the runway's ACTIVE END is set by the first claimant and followed by every later one while any claim lives |
+| **R-3** (A4) | "landing beats take-off" would pre-empt a take-off already rolling | ⭐ a take-off claim is COMMITTED from line-up (never pre-empted); a lander meeting it orbits at the gate; a release only one tick after the claim still wins (the cover tie pattern); rails at 1 / 4 / 8 threads |
+| **R-4** (A13) | the HQ would task a plane that is landing, taxiing, or empty | ⭐ the field stages and going home are BUSY; a plane with no ordnance is not free; a TURNAROUND: rearmed after N s parked (N per type, ~10 min) |
+| **R-5** (B) | a home runway blocked for good ⇒ an endless orbit | ⭐ after 5 min at the gate the plane DIVERTS to the nearest other runway, else reports and keeps orbiting until its endurance ends |
+
+## 13. The runway stays a TERRAIN FEATURE; the brain finds runways and spots through EQS — ✅ user `2026-12-22` (R-4431)
+
+🔒 User: *"Terrain features travel only as a built terrain layer, and the brain mustn't read terrain - correct, and brain usually uses EQS to find them.
+Are we making runway an entity just because we do not want to ask the muscle from the brain? … runway need terrain work (leveling...) and best also
+defining in the scenario as many other terrain features."* · *"Yes, Keep the runway a terrain feature and have the brain find runways and spots via EQS."*
+
+⛔ **SUPERSEDES** AF-15 ("no EQS for the simple field") and §12a A12 ("the runway entity is replicated"); §5's `RunwayGeometry` is now SimHost-side
+(terrain) only — the brain sees runways as EQS results.
+
+| # | decision |
+|---|---|
+| **AF-16** | the runway is authored in the scenario like any terrain feature and COMPILED into the terrain overlay (Terrain_Authoring C-2 / C-3: every node loads it) — graded, paved, with its pads; the compiled terrain keeps a RUNWAY TABLE (both thresholds, width, length, pads) for the SimHost's code |
+| **AF-17** | ⭐ the brain asks through EQS, solved on the SimHost (`EqsSolverSystem`, the Muscle): a **runway-ends generator** (each runway's two thresholds as a pair, with its length) and a **parking-spots generator** (the pads' spots that are flat and clear of buildings, trees and bodies, from the real terrain); a **runway-usable test** (closed when cratered, once Structure_Damage S4 exists). One-off queries at departure and at the start of the return — never per frame |
+| **AF-18** | a runway is NAMED by its two threshold points (canonical order): the brain's claims key on them (two brains get the same points ⇒ the same key, R-2 of §12b), the land / depart intent carries them, the muscle matches them to its runway table (nearest within 5 m); the plane's saved `HomeRunway` holds them |
+| **AF-19** | claims stay a brain-side filter AFTER the EQS answer, as for cover |
+| **AF-20** | ⏭ later through the same seam: a runway created at run time as a terrain edit (engineers building a strip, like today's craters and dug holes); the improvised-airstrip search as one more generator |
+
+## 14. The work — tasks with success conditions *(filed `2026-12-22`; ⭐ the scenarios of each lane FIRST)*
+
+| id | lane | task | ✅ done when |
+|---|---|---|---|
+| **CE-13131** | ⭐ terrain | **FIRST — the motion scenarios** (§15 S1–S5) on the airfield terrain, red until built; the cues they need (§15 ⚠) | committed, each row's cue parses, red for the right reason |
+| **CE-13132** | terrain | **the `airfield` test terrain**: ≥ 8 × 4 km, two runways (a second for the divert), one on sloping ground (grading), a building and trees near one pad (spot filtering), open approaches; a scenario wind setting | loads in the editor and a `--mode all` cluster; the runways' compiled table holds both |
+| **CE-13133** | terrain | **AF-1 / AF-16 the runway feature**: `TerrainFeature` kind *Runway* (a drawn line + width) compiled into the overlay — a graded strip (longitudinal gradient ≤ 1.5 %), paved, lateral pads at both ends; the runway table on every node; scenario save / load round-trip | a rail: the strip's surface within the gradient and level across; the table identical on every node; save / load keeps it |
+| **CE-13134** | terrain | **AF-17 the EQS seam**: the runway-ends generator, the parking-spots generator (flat, clear of buildings / trees / bodies, lateral with a clearance from the edge, deterministic order), the runway-usable test (a stub until S4); the encoding of a runway end in `EqsResult` (a pair of thresholds + its length) | rails: both thresholds of each runway returned in a fixed order; no spot within 10 m of a building or tree; the same answer on two nodes |
+| **CE-13135** | terrain | **a plane ON THE GROUND** (§12a A1, A8): `Airborne = 0` on its gear (the rotorcraft rule), a down plane is frozen only when dead or gearless; `NavigationPhase.Taxiing` appended; `DroneImpactSystem` exempts the ground only on the strip or a pad below 10 m, and a taxiing plane meets vehicles | rails: a parked A-10 given an order moves; a taxiing plane stops for a truck; a plane flying an approach through a hill crashes |
+| **CE-13136** | terrain | **the DEPARTURE** (AF-5, §12b R-1): any order to a parked plane taxis it (strip and pads only) to the active end, holds (`RouteHold.Clearance`, appended to the wire) until `ReleaseHold`, lines up, rolls, rotates at Vr (1.15 × stall), climbs on the heading to 150 m, then flies the order; GCAS off in the procedure; publishes a LIFT-OFF event (speed, point) | S1's rows pass |
+| **CE-13137** | terrain | **the LANDING** (AF-5, AF-6, §12a A6, A9, C5): a `Land` intent (the two thresholds, the end, the spot) — join to the gate (~4 km, or scaled to the terrain), orbit at the gate while held, 3° glide, flare, touchdown in the first third, brake, vacate to the spot's side, taxi to the spot, park; a body on the strip above 30 m ⇒ GO-AROUND, below ⇒ land and brake; publishes TOUCHDOWN and GO-AROUND events | S2, S3 and S4's rows pass |
+| **CE-13138** | terrain | **the type numbers** (§12a C4): `FlightParamsDto` + Vr, approach speed, glide angle, take-off and landing runs, braking, taxi speed, turnaround seconds; the A-10's values (stall 60 ⇒ Vr 69, approach 78 m/s) | a TKB rail; the editor reads the runs (CE-13144) |
+| **CE-13139** | ⭐ behaviors | **FIRST — the brain scenarios** (§15 S6–S10), red until built | as CE-13131 |
+| **CE-13140** | behaviors | **AF-13 the claim**: `CoverClaim` + `Use` (default Cover), `RunwaySince`, the runway key (AF-18); short TTL refreshed every brain tick; landing beats take-off, a take-off COMMITTED from line-up, the active end set by the first claimant, release one tick after the claim still wins | rails at 1 / 4 / 8 threads (`HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1`); the cover rails unchanged; S7 passes |
+| **CE-13141** | behaviors | **the plane's airfield use**: the EQS queries (AF-17), the end (into the wind; ≤ 3 m/s keeps the active end; hysteresis), the spot claim, `HomeRunway` (unmanaged, saved) and re-claiming the spot after a load; releases the hold when the runway claim wins | S6 passes; a save mid-sortie reloads with the plane re-claiming its spot |
+| **CE-13142** | behaviors | **going home** (§12a B1, §12b R-5): the drones' return home and endurance EXTENDED to planes (⛔ no second copy); triggers: task done, ordnance spent, endurance; after 5 min held at the gate ⇒ divert to the nearest other runway | S9 passes; the drone return-home rails unchanged |
+| **CE-13143** | behaviors | **the HQ** (§12b R-4): the field stages and going home are BUSY; a plane with no ordnance is not free; rearmed after its turnaround parked | S8 passes |
+| **CE-13144** | ui | **the editor**: *Runway* in the terrain-feature palette (draw a line, set the width); a warning when the strip is shorter than a placed type's take-off or landing run, or an obstacle stands under the approach / climb-out; a plane placed on a pad; the `HomeRunway` field | a rail per warning; the runway drawn shows its pads |
+| **CE-13145** | unreal-ig | the gear and taxi drawn from `Airborne` / the phases; the lift-off and touchdown sounds on those events | a NOTE back with the as-built |
+
+⭐ **Order:** CE-13131 + CE-13139 (scenarios) → CE-13132, CE-13133, CE-13138 → CE-13134, CE-13135 → CE-13136, CE-13137 → CE-13140, CE-13141 →
+CE-13142, CE-13143; CE-13144 / CE-13145 alongside once CE-13133 lands.
+
+## 15. Feature test scenarios — the regression set *(`scenarios/demos/air/af-*`, the `airfield` terrain; R = realism, strict; F = feature; O = outcome band, never blocking (R-3130); ⚠ = a cue the scenario task adds)*
+
+| # | scenario | setup | pass conditions |
+|---|---|---|---|
+| **S1** | `af-takeoff` | an A-10 parked on runway 1's west pad, ordered to a point 6 km east | F ⚠ a LIFT-OFF event before the far threshold · R lift-off speed ≥ Vr · R `never` on the ground off the strip / pads above taxi speed · F heading within 5° of the runway's until 150 m above it · F `near` the point before T |
+| **S2** | `af-landing` | an A-10 airborne 8 km out, a `Land` on runway 1 | F ⚠ a TOUCHDOWN event inside the first third · R on final, `never` more than 30 m below the 3° path · F stopped before the far threshold · F parked: `field` Airborne == 0 and `near` a pad spot ≤ 5 m before T |
+| **S3** | `af-go-around` | S2 with a truck driving onto the strip as the A-10 passes 200 m | F ⚠ a GO-AROUND event · F a TOUCHDOWN on the next approach · R `never` on the ground with the truck on the strip |
+| **S4** | `af-wind` | S2 twice: the wind from the east, then the west (8 m/s) | F the touchdown end flips with the wind (the touchdown point near the east threshold in one run, the west in the other) |
+| **S5** | `af-ground` | a parked A-10 ordered off while a truck crosses its taxi line | R `never` a collision with the truck · F lift-off before T |
+| **S6** | `af-sortie` | a parked A-10 with a mission plan: Strike a point 5 km away → return to base | F the bomb's impact `near` the point · F TOUCHDOWN on its home runway · F parked on a pad · O back before T |
+| **S7** | `af-two-planes` | two A-10s parked at one runway: one lands while the other is ordered off | R `never` two aircraft on the strip at once · F the lander touches down before the departer lines up, OR the departer is airborne before the lander passes the gate (a committed take-off) · F different spots |
+| **S8** | `af-hq-sortie` | an HQ with a parked A-10; two FireSupport requests 2 min apart | F the first launches it (lift-off), it attacks, returns and parks · F the second is answered only after the turnaround (no lift-off before it) |
+| **S9** | `af-divert` | the home runway blocked by a vehicle for good; a second runway 3 km away | F the A-10 holds at the gate, then diverts · F TOUCHDOWN on the second runway after ≥ 5 min of holding |
+| **S10** | `af-shot-down` | a lander shot down on final while another plane waits to depart | F the departer lifts off within 10 s of the lander's destruction (the claim lapsed) |
