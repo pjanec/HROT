@@ -251,6 +251,38 @@ namespace Fdp.Toolkit.Terrain.Tests
         }
 
         /// <summary>
+        /// ⭐ CE-13063 / CE-6570 (backend's finding) — NO DEAD ZONE: along a trench from end to end in 5 cm steps, anywhere across the boards, a man facing either wall has a climb in reach, out to that side. 🔴 Red-proof:
+        /// <c>AlongReachM</c> = 1 m ⇒ 0.5 m of every 2.5 m has none. And on the lip, walking ALONG the trench never takes him down, walking AT it does from every point.
+        /// </summary>
+        [Theory]
+        [InlineData(0f, 0f)]
+        [InlineData(20f, 14f)]   // a trench off the grid
+        public void CE6570_EveryPointOfTheBoards_HasAClimbOutInReach(float dx, float dy)
+        {
+            var a = new Vector2(-20f, 0f); var b = a + new Vector2(20f + dx, dy);
+            var world = DugoutTestWorld.Trench(0f, a, b);
+            var dir = Vector2.Normalize(b - a); var n = new Vector2(-dir.Y, dir.X);
+            float length = Vector2.Distance(a, b);
+            for (float s = 0f; s <= length; s += 0.05f)
+            {
+                foreach (float lateral in new[] { -0.45f, 0f, 0.45f })
+                    foreach (float side in new[] { 1f, -1f })
+                    {
+                        var p = a + dir * s + n * lateral;
+                        var at = new Vector3(p, Fdp.Toolkit.Terrain.FightingPositions.BoardZ(world, a + dir * s));
+                        Assert.True(Fdp.Toolkit.Navigation.ClimbReach.TryFindUp(world, at, n * side, out var up), $"no climb at {s:0.00} m along, {lateral:0.00} across, side {side}");
+                        Assert.True(Vector2.Dot(new Vector2(up.X1, up.Z1) - p, n * side) > 0f, "out to the wall he faces");
+                        Assert.False(Fdp.Toolkit.Navigation.ClimbReach.TryFindUp(world, at, dir, out _), $"facing along the trench at {s:0.00}");
+                    }
+                var lip = a + dir * s + n * Fdp.Toolkit.Navigation.ClimbLinks.ReachInM;
+                var ground = new Vector3(lip, world.GroundHeightAt(lip.X, lip.Y));
+                Assert.True(Fdp.Toolkit.Navigation.ClimbReach.TryFindDown(world, ground, -n, out _), $"walking at the lip at {s:0.00}");
+                Assert.False(Fdp.Toolkit.Navigation.ClimbReach.TryFindDown(world, ground, dir, out _), $"walking along the lip at {s:0.00}");
+                Assert.False(Fdp.Toolkit.Navigation.ClimbReach.TryFindDown(world, ground, -dir, out _), $"walking back along the lip at {s:0.00}");
+            }
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-13037</c> (V-2; DESIGN_Earthworks_V_Trench VT-3) — CLIMB LINKS: every V trench gets an off-mesh link every 2.5 m along EACH side, as TWO one-way links (CE-3742): OUT from the boards' edge to the natural ground 1.45 m from the line (0.45 m beyond the lip, CE-12036), IN from the ground 1.6 m out (the lip) to the boards (flag
         /// <c>Climb</c>, ids from 1 000 000 — the animals' jump links count from 0); a wall's jump links are untouched. 🔴 Red-proof: the spacing doubled ⇒ half the links · the board end at the ground's height ⇒ the first assertion.
         /// </summary>
