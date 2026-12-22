@@ -1,0 +1,230 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "city-battle",
+  "description": "What: Drone_War 5.2 / 10 front-fpv-bait, the SOLDIERS' half only - a hostile FPV airframe (403) merely flies past low (15 m over ground) 20 m north of a man in a foxhole at (620,60) and two men beside it, on a plain flight order (DroneRecon used as a move with a height; it does not attack), and flies on. Judge: (1) it really passes them (within 60 m, never over them: never closer than 18 m to the man in the hole); (2) nobody fires at it; (3) the man in the foxhole never leaves it (never more than 3 m from its centre); (4) it flies on. NOT covered: the other half (a man fires and the position is recognised and kept). Check: scripts/scenario-regression.sh front-fpv-bait"
+ },
+ "entities": {
+  "f1309030-0000-4000-8000-000000000001": {
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "TerrainFeature": {
+    "Kind": 13,
+    "Template": "foxhole",
+    "HeadingDeg": 0,
+    "Pad": 0,
+    "Seed": 49690040
+   },
+   "SimTransform": {
+    "Position": [
+     620,
+     60,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EditablePolyline": {
+    "Points": [
+     {
+      "X": 0,
+      "Y": 0
+     }
+    ],
+    "Version": 0
+   },
+   "EntityInfo": {
+    "Name": "Foxhole",
+    "ForceId": "Neutral"
+   }
+  },
+  "f1309030-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     620,
+     60,
+     1
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Hole Man",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "f1309030-0000-4000-8000-000000000010": {
+   "SimTransform": {
+    "Position": [
+     602,
+     54,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.707106769,
+     0.707106769
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 302
+   },
+   "EntityInfo": {
+    "Name": "Blue Squad",
+    "ForceId": "Friend"
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "0a7b4e85-c6ae-5bfb-a7b7-130903000001",
+       "executingEngine": "",
+       "behaviorName": "Order.Defend",
+       "behaviorParams": {
+        "Position": [
+         602,
+         54,
+         0
+        ],
+        "SearchRadius": 15,
+        "Speed": 2,
+        "ShootAndMoveSeconds": 0,
+        "Left": 330,
+        "Right": 30,
+        "MaxRange": 0,
+        "FallBackTo": [
+         0,
+         0,
+         0
+        ],
+        "Threat": [
+         0,
+         0,
+         0
+        ],
+        "InPlace": true
+       },
+       "triggers": []
+      }
+     ]
+    }
+   }
+  },
+  "f1309030-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     602,
+     52,
+     2
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 201
+   },
+   "EntityInfo": {
+    "Name": "Blue Leader",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "f1309030-0000-4000-8000-000000000010",
+    "Designation": "SquadLeader"
+   }
+  },
+  "f1309030-0000-4000-8000-000000000004": {
+   "SimTransform": {
+    "Position": [
+     606,
+     58,
+     2
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Rifleman",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "f1309030-0000-4000-8000-000000000010",
+    "Designation": "Wingman",
+    "FireTeam": "A"
+   }
+  },
+  "f1309030-0000-4000-8000-000000000005": {
+   "SimTransform": {
+    "Position": [
+     1000,
+     80,
+     17
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 403
+   },
+   "EntityInfo": {
+    "Name": "FPV",
+    "ForceId": "Hostile"
+   },
+   "Behavior": {
+    "Name": "DroneRecon",
+    "Params": {
+     "Location": [
+      200,
+      80,
+      0
+     ],
+     "RadiusM": 30,
+     "HeightAgl": 15
+    },
+    "Origin": "Superior"
+   }
+  }
+ }
+}

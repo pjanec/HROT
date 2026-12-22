@@ -1,0 +1,61 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3; docs/designs/modern-front/DESIGN_Drone_War_Behaviours.md 5.2 / 10 (the soldiers' half). R-3130: realism rows.",
+ "runFor": 30,
+ "golden": false,
+ "expect": [
+  {
+   "name": "(1) the FPV passes low: within 8 m of (620,80) at 17 m height",
+   "on": "near",
+   "who": "FPV",
+   "point": [
+    620,
+    80,
+    17
+   ],
+   "within": 8,
+   "dz": 5
+  },
+  {
+   "name": "(1) it comes within 60 m of the man in the hole",
+   "on": "close",
+   "who": "FPV",
+   "from": "Hole Man",
+   "m": 60
+  },
+  {
+   "name": "(1) but it is a pass beside him, not at him: never closer than 18 m",
+   "never": {
+    "on": "close",
+    "who": "FPV",
+    "from": "Hole Man",
+    "m": 18
+   }
+  },
+  {
+   "name": "(2) nobody fires - not at it, not at its sound (a blind burst names no target, so the row is: not one round fired)",
+   "never": {
+    "on": "shot"
+   }
+  },
+  {
+   "name": "(3) the man in the foxhole never leaves it (never more than 3 m from its centre)",
+   "never": {
+    "on": "far",
+    "who": "Hole Man",
+    "point": [
+     620,
+     60
+    ],
+    "m": 3
+   }
+  },
+  {
+   "name": "(4) it flies on: more than 150 m from them at the end",
+   "on": "far",
+   "who": "FPV",
+   "from": "Hole Man",
+   "m": 150,
+   "atEnd": true
+  }
+ ]
+}
