@@ -132,6 +132,9 @@ namespace Fdp.Toolkit.Terrain
             float cloud = Clouds?.Transmittance(from, to) ?? 1f;
             if (cloud >= 1f) return World.SegmentBlocked(from, to, Doors);
             if (cloud < TerrainWorld.SightThreshold) return true;
+            // ⭐ CE-3745 (Vehicles_With_Decks H-10, S9) — a moving building's walls block in smoke too: QuerySight has no frames, so with a cloud on the line
+            //   a hull's walls stopped blocking sight (every frame's defect)
+            if (Doors?.Frames is { } frames && TerrainWorld.FramesBlock(frames, from, to)) return true;
             return World.QuerySight(from, to, Doors).Transmittance * cloud < TerrainWorld.SightThreshold;
         }
 

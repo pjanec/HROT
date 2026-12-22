@@ -217,5 +217,86 @@ namespace Fdp.Toolkit.Perception.Tests
             snap.Dispose();
             w.Dispose();
         }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13025</c> (Drone_War §9.1 DW-8) — the CONCEALMENT factor on the one delay: moving (or no known speed) × 1; still in the open × 1.25; camouflaged
+        /// (his type's <c>Gen.Camouflage</c>) × 2 more for a VISUAL sensor and not for a thermal one; in a hole × 1.5 more; capped at × 4; and a man who FIRED in the last
+        /// 10 s × 0 — given away. Through the memory stage: the still camouflaged man at 300 m showing one of three points waits 2.33 × 2.5 s, not 2.33 s.
+        /// 🔴 Red-proof: the factor not applied in the memory stage ⇒ he is acquired at 2.5 s ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13025_TheConcealmentFactor_StillCamouflagedInAHole_MovingOrFiringGivesHimAway()
+        {
+            var w = new EntityRepository();
+            w.RegisterComponent<SimTransform>();
+            w.RegisterComponent<SimVelocity>();
+            w.RegisterComponent<TkbIdentity>();
+            w.RegisterComponent<Fdp.Toolkit.Terrain.FightingPositionOccupant>();
+            w.RegisterComponent<Fdp.Toolkit.Combat.Components.WeaponAmmo>();
+            w.RegisterComponent<SensorTag>();
+            w.RegisterComponent<PartMetadata>();
+            w.RegisterComponent<SensorContactList>();
+            w.RegisterComponent<EqsSensor>();
+            w.RegisterComponent<NetworkIdentity>();
+            w.RegisterEvent<SensorTrackStateEvent>();
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            var ghillie = new TkbTemplate("ghillie", 9801); ghillie.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.CamouflageDto { Factor = 2f }); db.Register(ghillie);
+            w.SetSingletonManaged<ITkbDatabase>(db);
+            Entity Man(float x, bool camo, Vector3 v)
+            {
+                var e = w.CreateEntity();
+                w.AddComponent(e, new SimTransform { Position = new Vector3(x, 0f, 0f), Rotation = Quaternion.Identity });
+                w.AddComponent(e, new SimVelocity { Linear = v });
+                if (camo) w.AddComponent(e, new TkbIdentity { TkbType = (TkbTypeId)9801 });
+                return e;
+            }
+            var walker = Man(300f, true, new Vector3(1.5f, 0f, 0f));
+            var still = Man(300f, false, Vector3.Zero);
+            var camo = Man(300f, true, Vector3.Zero);
+            Assert.Equal(1f, Concealment.FactorOf(w, walker, SensorModality.Visual, 10.0));
+            Assert.Equal(Concealment.StillOpen, Concealment.FactorOf(w, still, SensorModality.Visual, 10.0));
+            Assert.Equal(Concealment.StillOpen * 2f, Concealment.FactorOf(w, camo, SensorModality.Visual, 10.0));
+            Assert.Equal(Concealment.StillOpen, Concealment.FactorOf(w, camo, SensorModality.Thermal, 10.0));   // a thermal camera is not fooled
+            var holed = Man(300f, true, Vector3.Zero);
+            w.AddComponent(holed, new Fdp.Toolkit.Terrain.FightingPositionOccupant { Depth = 1.2f });
+            Assert.Equal(MathF.Min(Concealment.StillOpen * 2f * Concealment.InHole, Concealment.MaxFactor), Concealment.FactorOf(w, holed, SensorModality.Visual, 10.0));
+            var shooter = Man(300f, true, Vector3.Zero);
+            var ammo = new Fdp.Toolkit.Combat.Components.WeaponAmmo { Count = 1 };
+            ammo.SetBurst(0, 3, 4.0, 5.0, 0f, 0f);
+            w.AddComponent(shooter, ammo);
+            Assert.Equal(0f, Concealment.FactorOf(w, shooter, SensorModality.Visual, 10.0));                      // fired 5 s ago: given away
+            Assert.Equal(Concealment.StillOpen * 2f, Concealment.FactorOf(w, shooter, SensorModality.Visual, 20.0));   // 15 s ago: hidden again
+
+            // through the memory stage: the still camouflaged man, 1 of 3 points at 300 m — 2.33 s × 2.5 = 5.8 s
+            var unit = w.CreateEntity();
+            w.AddComponent(unit, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+            var sensor = w.CreateEntity();
+            w.AddComponent(sensor, new SensorTag { Kind = SensorModality.Visual });
+            w.AddComponent(sensor, new PartMetadata { ParentEntity = unit });
+            w.AddComponent(sensor, new EqsSensor());
+            var stage = new SensorMemoryStage();
+            uint tick = 0; double t = 100;
+            SensorContactState State()
+            {
+                var list = w.GetComponentRO<SensorContactList>(sensor);
+                unsafe { for (int i = 0; i < list.Count; i++) if (list.EntityIds[i] == (long)camo.PackedValue) return (SensorContactState)list.State[i]; }
+                return SensorContactState.Pending;
+            }
+            void See()
+            {
+                tick++; t += 0.1;
+                w.SetSingleton(new GlobalTime { TotalTime = t, DeltaTime = 0.1f });
+                var r = new[] { new EqsResult { EntityId = (long)camo.PackedValue } };
+                Acquisition.Encode(ref r[0], 1, 3);
+                stage.Begin(w); stage.Observe(w, sensor, tick, r);
+                using var cmd = new EntityCommandBuffer();
+                stage.Flush(w, cmd); cmd.Playback(w);
+            }
+            for (int i = 0; i < 26; i++) See();   // 2.6 s — an unconcealed one is acquired by now
+            Assert.NotEqual(SensorContactState.Acquired, State());
+            for (int i = 0; i < 35; i++) See();   // 6.1 s
+            Assert.Equal(SensorContactState.Acquired, State());
+            w.Dispose();
+        }
     }
 }

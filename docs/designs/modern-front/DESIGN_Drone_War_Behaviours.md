@@ -409,6 +409,23 @@ Inputs: camouflage = his type's kit · in a hole = `FightingPositionOccupant` (r
 still = no movement for a few seconds · fired = his weapon's last shot. Camouflage counts for DAYLIGHT cameras only. ⛔ Not measured: which
 component gives perception a target's speed.
 
+#### 9.1a AS BUILT — CE-13025 *(backend `2026-12-22`)*
+
+| design said | built | why |
+|---|---|---|
+| one factor in the one acquisition delay | `Concealment.FactorOf` × the dwell `SensorMemoryStage` stores per sighting (`Acquisition.DwellOf`) — sight-tested results only | ⛔ no second detection rule |
+| moving cancels it | faster than 0.5 m/s ⇒ × 1; ⚠ a body with NO known speed (no `SimVelocity`) is treated as moving | an unknown is not "still" — keeps every motionless test body's old delay |
+| still, in the open: a little longer | × 1.25 | design value |
+| camouflage (daylight cameras only) | the type's `Gen.Camouflage` (`CamouflageDto.Factor`, default 2) — for a VISUAL sensor only; the sniper (209) carries 2 (a ghillie) | a thermal camera is not fooled |
+| in a hole | × 1.5 while `FightingPositionOccupant` | the muscle's replicated occupancy |
+| leaves | × (1 + the woods' density at him) | the terrain's `WoodDensityAt`; ⚠ not the sight line's transmittance |
+| capped | × 4 at most | a drone that lingers still finds him |
+| firing ⇒ the observer keeps him | a shot in the last 10 s (`WeaponAmmo.LastShotAt*`) ⇒ × 0 — acquired at once | the position is known (L171) |
+| "still = no movement for a few seconds" | ⚠ "not moving NOW" — no still-for-N-seconds clock exists | a clock needs state per man; not built |
+
+Rail `AcquisitionTests.CE13025_…` (red-proved: the factor not applied ⇒ red). ⏳ The feature scenario `front-still-vs-recon` is owed (a recon drone over a
+still, camouflaged team vs a moving one).
+
 ### 9.2 Thermal (DW-7)
 
 | change | where |

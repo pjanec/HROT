@@ -1143,7 +1143,7 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>⭐⭐ <c>CE-3606</c> (C2) — true when a frame's pieces block the segment: each frame whose box the segment's box meets asks its own pieces
         /// in its own coordinates (its openings let sight through, its walls and shut doors do not — the static rule). The local copy has no height
         /// grid, so its flat ground never blocks (a line below it is "malformed" and ignored by the ground trace).</summary>
-        private static bool FramesBlock(FramePoses frames, Vector3 from, Vector3 to)
+        internal static bool FramesBlock(FramePoses frames, Vector3 from, Vector3 to)   // ⭐ CE-3745 (H-10) — internal: the smoke path asks it too
         {
             var lo = Vector3.Min(from, to); var hi = Vector3.Max(from, to);
             for (int i = 0; i < frames.Count; i++)

@@ -94,6 +94,7 @@ namespace Hrot.Core.Tkb
             // ⭐ CE-2168 (MD-A) — how a body moves (Gen.Locomotion); ⭐ M7 — a flyer's params, state and navigation contract (Gen.Flight).
             new Fdp.Toolkit.Motion.LocomotionTkbTranslator(),
             new Fdp.Toolkit.Motion.FlightTkbTranslator(),
+            new Fdp.Toolkit.Motion.GroundBatteryTkbTranslator(),   // ⭐ CE-13068 (UG-4) — a ground robot's battery and radio (Gen.Battery), the drone's path
             new Fdp.Toolkit.Motion.DroneStockTkbTranslator(),   // ⭐ CE-13088 (Drone_War §14.10 DW-27) — a drone HQ / launcher type's stock
             new Fdp.Toolkit.Motion.HullTkbTranslator(),   // ⭐ CE-13094 part 2 — a boat's navigation contract (Gen.Hull)
             new Fdp.Toolkit.Behavior.Translators.BehaviorTkbTranslator(),

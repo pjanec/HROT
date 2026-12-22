@@ -971,6 +971,8 @@ namespace Hrot.Map.Common.Tests
                 Assert.Equal((1.5f, 1.0f), (body.Length, body.Width));
                 Assert.InRange(body.MaxSpeedFwd * 3.6f, 10f, 12f);
                 Assert.NotNull(t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.BehaviorProfileDto>());
+                Assert.True(t.GetDescriptor<Fdp.Toolkit.Motion.BatteryDto>()!.EnduranceSeconds > 3600f);   // ⭐ CE-13068 (UG-4) — its battery
+                Assert.True(t.GetDescriptor<RemoteLinkDto>()!.RangeM > 0f);                                 // ⭐ CE-13068 — driven by radio, the drone's link
             }
             var ring = Assert.Single(db.GetByType(TkbEntityTypes.Ugv_Gun)!.GetDescriptor<CarrierDefDto>()!.Seats);
             Assert.Equal((TkbEntityTypes.WeaponSystem_UgvMg, true, Hrot.Map.Definitions.Behavior.BehaviorNames.RemoteOperated), (ring.StartWith, ring.OperatesItself, ring.StartTask));

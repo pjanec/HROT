@@ -72,6 +72,7 @@ namespace Fdp.Toolkit.Motion
 
             var prev = from;
             int room = lf.Room;   // where the drone is, as the route goes (Outside = −1)
+            bool afterStair = false; BuildingPortal stair = default;   // ⭐ CE-3779 — the stair just flown: the next leg goes ROUND it, never under it
             for (int k = 0; k < chain.Count; k++)
             {
                 var p = portals[chain[k]];
@@ -82,9 +83,11 @@ namespace Fdp.Toolkit.Motion
                 if (p.Kind == BuildingPortalKind.Stair)
                 {
                     prev = Stair(in p, up: enter == p.RoomB, prev, into);
+                    afterStair = true; stair = p;
                     continue;
                 }
                 var n = Across(world, nodes[chain[k]].Building, in p, enter, leave);
+                if (afterStair) { prev = AroundStair(in stair, prev, c - n * StandOffM, into); afterStair = false; }
                 if (k == 0 && lf.Building == PortalGraph.Outside)
                 {
                     // from outside: over the roof (never through the house to a door on its far side), then down, square to the facade
@@ -100,8 +103,43 @@ namespace Fdp.Toolkit.Motion
                 prev = c + n * StandOffM;
                 into.Add(prev);
             }
+            if (afterStair) AroundStair(in stair, prev, to, into);
             into.Add(to);
             return true;
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3779</c> (behaviors' NOTE Indoor_Flight_Stair_And_Landing ①) — the leg LEAVING a stair, from <paramref name="prev"/> (a step off its end) to
+        /// <paramref name="next"/>: when it would cross the stair's footprint (under the ramp — the solid under its high end), it goes round, beside the stair on
+        /// the side of <paramref name="next"/>, level — the way <see cref="Stair"/> comes to it. 📐 Before, from the foot back toward the house's door it flew
+        /// UNDER the ramp at 1.1 m and met the steps (front-drone-house-look: down at (107.8, 103.0, 1.17)). Returns the last point added (or prev).
+        /// </summary>
+        private static Vector3 AroundStair(in BuildingPortal st, Vector3 prev, Vector3 next, List<Vector3> into)
+        {
+            var foot = new Vector2(st.Foot.X, st.Foot.Y);
+            var along = new Vector2(st.Head.X - st.Foot.X, st.Head.Y - st.Foot.Y);
+            float len = along.Length();
+            if (len < 1e-3f) return prev;
+            along /= len;
+            var side = new Vector2(-along.Y, along.X);
+            float half = st.Width / 2f + StairSideM;
+            Vector2 Local(Vector3 v) { var r = new Vector2(v.X, v.Y) - foot; return new Vector2(Vector2.Dot(r, along), Vector2.Dot(r, side)); }
+            var a = Local(prev); var b = Local(next);
+            // does the segment a→b pass through the footprint [−lead, len + lead] × [−half, half]? (sampled: a few metres at most)
+            bool crosses = false;
+            for (int k = 1; k < 16 && !crosses; k++)
+            {
+                var q = Vector2.Lerp(a, b, k / 16f);
+                crosses = q.X > -StairLeadM && q.X < len + StairLeadM && MathF.Abs(q.Y) < half;
+            }
+            if (!crosses) return prev;
+            float sgn = MathF.Abs(b.Y) > 1e-3f ? MathF.Sign(b.Y) : (MathF.Abs(a.Y) > 1e-3f ? MathF.Sign(a.Y) : 1f);
+            Vector3 World(float lon, float z) { var w = foot + along * lon + side * (sgn * half); return new Vector3(w.X, w.Y, z); }
+            var p1 = World(Math.Clamp(a.X, -StairLeadM, len + StairLeadM), prev.Z);
+            var p2 = World(Math.Clamp(b.X, -StairLeadM, len + StairLeadM), prev.Z);
+            into.Add(p1);
+            into.Add(p2);
+            return p2;
         }
 
         /// <summary>

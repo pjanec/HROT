@@ -167,6 +167,11 @@ namespace Hrot.Core.Tkb
             yield return C("SubsurfacePlatform", "Subsurface", "1.4");
             yield return C("SpacePlatform", "Space", "1.5");
 
+            // ⭐ CE-3780 (CE-13094's boats, SISO-REF-010 surface categories) — the boats' categories NAMED, so their picker path and their class resolve
+            yield return C("PatrolCraft", "Patrol Craft", "1.3.*.7");          // the Swift boat, the CB90
+            yield return C("LandingCraft", "Landing Craft", "1.3.*.11");       // the LCM
+            yield return C("Motorboat", "Private Motorboat", "1.3.*.84");      // the speedboat
+
             // Land platforms: groups, then categories
             yield return C("Armor", "Armor", "1.1.*.1,2");
             yield return C("WheeledUtility", "Wheeled Utility", "1.1.*.6,7");   // ⭐ R-1067 (CE-6557) — no longer 3: SISO's ARMOURED utility holds the tracked engineer vehicles (D9R, ABV, AVLB); a generic 3 keeps the wheeled-utility LOOK through VisualFamily["ArmoredUtilityVehicle"]

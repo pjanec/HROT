@@ -213,5 +213,28 @@ namespace Fdp.Toolkit.Behavior.Tests
             Ask(theirs, c2, true); Step();
             Assert.False(_w.HasComponent<VehicleOpenings>(theirs));      // the transport carries it to its arbiter
         }
+
+        /// <summary>
+        /// ⭐ <c>CE-3745</c> (Vehicles_With_Decks H-8 ③) — a <c>Lower</c> request from a PASSENGER lowers the ramp serving his seat (Opening, held down past the idle
+        /// close) and touches no hatch; <c>Raise</c> closes it; a <c>HeadOut</c> from the same passenger still opens nothing (the ramp is no hatch).
+        /// 🔴 Red-proof: the verb's kind filter dropped (Lower filtered to hatches) ⇒ the ramp stays up ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE3745_ALowerRequest_LowersTheRampServingHisSeat_AndRaiseClosesIt()
+        {
+            var v = Vehicle(Ifv, SeatRole.Driver, SeatRole.Commander, SeatRole.Gunner, SeatRole.Passenger);
+            var pax = _w.CreateEntity();
+            Seat(v, 3, pax);
+            Step();
+            _w.Bus.Publish(new OpeningRequestEvent { Vehicle = v, Man = pax, Verb = OpeningVerb.HeadOut }); _w.Bus.SwapBuffers(); Step();
+            Assert.Equal(OpeningState.Closed, Slot(v, 0).State);          // a head out opens no ramp
+            _w.Bus.Publish(new OpeningRequestEvent { Vehicle = v, Man = pax, Verb = OpeningVerb.Lower }); _w.Bus.SwapBuffers(); Step();
+            Assert.Equal(OpeningState.Opening, Slot(v, 0).State);         // the ramp
+            Assert.Equal(OpeningState.Closed, Slot(v, 1).State);          // no hatch
+            for (int i = 0; i < 20; i++) Step();                           // far past the idle close
+            Assert.Equal(OpeningState.Opening, Slot(v, 0).State);         // held down
+            _w.Bus.Publish(new OpeningRequestEvent { Vehicle = v, Man = pax, Verb = OpeningVerb.Raise }); _w.Bus.SwapBuffers(); Step();
+            Assert.Equal(OpeningState.Closing, Slot(v, 0).State);
+        }
     }
 }

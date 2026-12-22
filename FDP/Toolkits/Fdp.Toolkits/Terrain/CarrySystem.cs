@@ -31,6 +31,7 @@ namespace Fdp.Toolkit.Terrain
     [UpdateAfter(typeof(global::Fdp.Toolkit.CarKinem.Systems.LinearKinematicsSystem))]
     [UpdateAfter(typeof(Fdp.Toolkit.Motion.AirMotionSystem))]
     [UpdateAfter(typeof(Fdp.Toolkit.Motion.DescentLandingSystem))]
+    [UpdateAfter(typeof(Fdp.Toolkit.Motion.NavalMotionSystem))]   // ⭐ CE-3745 (Vehicles_With_Decks H-9) — a rider on a BOAT is placed from its pose THIS tick (was one tick late: 8 cm at 5 m/s)
     public sealed class CarrySystem : IEcsModuleSystem
     {
         /// <summary>The deepest frame chain carried (§7.9: a deeper one is refused at boarding — E5).</summary>

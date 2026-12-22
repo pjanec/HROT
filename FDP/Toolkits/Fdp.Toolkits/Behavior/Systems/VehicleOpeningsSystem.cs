@@ -135,13 +135,16 @@ namespace Fdp.Toolkit.Behavior.Systems
                 if (seat < 0) continue;   // not aboard: nothing of his to open
                 var role = seatRoles && repo.HasComponent<CarrierSeats>(v) ? repo.GetComponentRO<CarrierSeats>(v).Roles[seat] : SeatRole.Passenger;
                 int mask = VehicleOpeningsCatalog.ServingMask(openings, role);
-                for (int i = 0; i < openings.Length; i++) if (openings[i].Kind != OpeningKind.Hatch) mask &= ~(1 << i);
-                if (mask == 0) continue;   // his seat has no hatch (a passenger in the back, a car)
+                // ⭐ CE-3745 (H-8) — HeadOut / HeadIn work the HATCHES; Lower / Raise the ramps and doors (a ramp is no hatch to put a head out of)
+                bool way = req.Verb == OpeningVerb.Lower || req.Verb == OpeningVerb.Raise;
+                for (int i = 0; i < openings.Length; i++) if ((openings[i].Kind == OpeningKind.Hatch) == way) mask &= ~(1 << i);
+                if (mask == 0) continue;   // his seat has no such opening (a passenger in the back, a car)
+                bool opens = req.Verb == OpeningVerb.HeadOut || req.Verb == OpeningVerb.Lower;
 
                 if (!repo.HasComponent<VehicleOpenings>(v))
                 {
                     var fresh = new VehicleOpenings { Count = (byte)openings.Length };
-                    if (req.Verb == OpeningVerb.HeadOut)
+                    if (opens)
                         for (int i = 0; i < openings.Length; i++)
                             if ((mask & (1 << i)) != 0) { fresh.Slots[i] = new OpeningSlot { State = OpeningState.Opening, Since = now, CrewExposed = true }; Opened++; }
                     repo.AddComponent(v, fresh);   // with its final value (D-31)
@@ -153,10 +156,10 @@ namespace Fdp.Toolkit.Behavior.Systems
                 {
                     if ((mask & (1 << i)) == 0) continue;
                     bool open = rw.IsOpenOrOpening(i);
-                    if (req.Verb == OpeningVerb.HeadOut)
+                    if (opens)
                     {
                         if (!open) { rw.Slots[i] = new OpeningSlot { State = OpeningState.Opening, Since = now }; Opened++; }
-                        rw.Slots[i].CrewExposed = true;
+                        rw.Slots[i].CrewExposed = true;   // ⭐ CE-3745 — a LOWERED ramp exposes the compartment behind it, and the mark holds it down (the idle close spares it) until Raise
                     }
                     else
                     {

@@ -52,7 +52,7 @@ namespace Fdp.Toolkit.Ambient
         public void Execute(ISimulationView view, float deltaTime)
         {
             if (view is not EntityRepository repo || !repo.IsComponentTypeRegistered<Ambience>()) return;
-            double now = SimClock.TotalTimeOf(repo);   // ⛔ not SimClock.Of(repo).TotalTime: that boxes a 24 B clock every frame (CE-4635)
+            double now = SimClock.TotalTimeOf(repo);   // (CE-4635; since CE-3775 SimClock.Of no longer boxes either)
             foreach (var e in repo.Query().With<Ambience>().Build())
             {
                 ref readonly var layer = ref repo.GetComponentRO<Ambience>(e);

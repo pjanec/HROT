@@ -22,17 +22,18 @@ need decision, record that, skip that item and go to the next one. Enable the us
 | 3 | CE-13082 part 2 the aimed dive (bearing · aim part · arrival time) | ⏭ SKIPPED — user `2026-12-21`: *"pls skip aimed dive as it triggers the safety guard"* |
 | 4 | CE-13090 launch from any platform (truck, helicopter) | ✅ (this commit) — §14.11a; the launcher's `Defend` play moved to behaviors' CE-13089 (NOTE) |
 | 5 | CE-13024 the drone kinds differ (TKB values) | ✅ (this commit) — Drone_War §9.3a; drone scenarios 25 / 29 across both runs (`ua-drone-shelter` Drone A moved out, `dv-drone-fly` stick time 20 s); ⚠ OPEN CE-3773 (`ua-drone-shelter` outcome row), CE-3774 (`rs-transit-react` climb-back); `front-trench-assault-under-drone` (3) red before (CE-13015) |
-| 6 | CE-13025 the concealment factor | queued |
-| 7 | CE-13026 thermal — the face and the cloak | queued |
+| 6 | CE-13025 the concealment factor | ✅ built (this commit) — Drone_War §9.1a; perception 272/272 + SimHost sensing 84/84; sensing scenarios ld-sentry-surprise, ua-night-sensing, ua-weather-sensing PASS (3 more running); ⏳ the scenario `front-still-vs-recon` owed |
+| 7 | CE-13026 thermal — the face and the cloak | ⏸ DECISION recorded ([DECISIONS_Backend](DECISIONS_Backend.md): a cloaked TYPE now vs the kit component) — skipped |
 | 8 | CE-13044 the hand jammer | ✅ (this commit) — Trench_Fighting §6a; NOTE to behaviors (UseJammer, the strike on a located jammer); ⚠ U-1 live: a jammer downs its own side's radio drones unless `Deconflicted` |
 | 9 | CE-13067 the two robot types | ✅ (this commit) — Combat_Ugv §10a; NOTE to ui / unreal-ig |
-| 10 | CE-13068 remote control for a ground robot (now widens `RadioLink` / the muscle battery) | queued |
+| 10 | CE-13068 remote control for a ground robot (now widens `RadioLink` / the muscle battery) | ⏳ slice 1 ✅ (this commit — battery, radio, jammer reach a robot; Combat_Ugv §10b) · ⏭ slice 2 UG-11 the link as an emitter |
 | 11 | behaviors' NOTE Grazing_Rocket_Under_The_Ground — the ground stop tests the segment | ✅ already CE-3744 (`6162f4ab11`) |
-| 12 | found: `EntityClassTableTests.CE2138` red since CE-13094 — the four boats (DIS categories 7, 11, 84) resolve to no class path | queued (mine; red at `f9f9c8ca0e` too) |
+| 12 | found: `EntityClassTableTests.CE2138` red since CE-13094 — the four boats (DIS categories 7, 11, 84) resolve to no class path | ✅ CE-3780 (this commit) · ui's pictures / families: CE-3781 (→ ui) |
 | 13 | found: CE-3770 — every node refused to boot (`RadioLinkSystem` had no `[TickMode]`, CE-13077) | ✅ (this commit) — NOTE to behaviors (merged the broken commit) |
 | 14 | found: CE-3771 (12 scenario rows read `DroneLink` fields CE-13077 moved to `RadioLink`), CE-3772 (every `WorldQuery.Of` allocated 24 B) | ✅ (this commit) |
-| 15 | found: CE-3773, CE-3774 (CE-13024's two scenario reds), CE-3775 (34 boxed clock reads) | ⏳ open — next |
-| 16 | behaviors' NOTE Indoor_Flight_Stair_And_Landing (`origin/behaviors`): ① a drone flying DOWN a stair touches a step and is set down (keep the look height over the stair; a stair touch is no landing) · ② a rotorcraft ordered to the ground hovers at ~1.9 m — lean (theirs): the MOTION node lands a drone whose link has been lost `FailsafeSeconds` (one rule for every "down where it is") | queued (taken 23:45 at the wake-up check) · ✅ NOTE RadioLinkSystem_TickMode = CE-3770 (`f1facc73f8`) |
+| 15 | found: CE-3773, CE-3774, CE-3775 | ✅ CE-3775 (`aeb623cff2`) · ⏳ CE-3773 caused by CE-13024's FPV (measured), lead: the burst's travel through the slab · ⏳ CE-3774 NOT CE-13024 (measured), lead: CE-13077's radio |
+| 16 | behaviors' NOTE Indoor_Flight_Stair_And_Landing (`origin/behaviors`): ① a drone flying DOWN a stair touches a step and is set down (keep the look height over the stair; a stair touch is no landing) · ② a rotorcraft ordered to the ground hovers at ~1.9 m — lean (theirs): the MOTION node lands a drone whose link has been lost `FailsafeSeconds` (one rule for every "down where it is") | ✅ (this commit) — ① CE-3779 · ② CE-3778 (a point move to the ground lands — one rule for every behaviour; the lost-link failsafe itself stays the behaviours' order) · ✅ NOTE RadioLinkSystem_TickMode = CE-3770 (`f1facc73f8`) |
+| 17 | ⭐ user `2026-12-22`: *"if you run out of tasks you can go to the 'vehicle with inner building' set"* — Vehicles_With_Decks §5 / §7.4 (CE-3745…CE-3768) in their order | ⏳ CE-3745 ✅ (this commit) · next CE-3746 (out over the ramp, seated) |
 
 ⭐⭐ `2026-12-20` OVERNIGHT (user: *"Do your items one by one, work autonomously overnight, Decide whether to merge to jump detector or retire, prefer unified solution"*). Self-wake-up re-enabled (`trig_01Tiv57vi46ehyxagfrY9one`, hourly :09). Queue, in order — design: [DESIGN_Link_Traversal §5](../../designs/motion-models/DESIGN_Link_Traversal.md), [PLAN_Buried_And_Moving_Buildings §2](../../designs/underground/PLAN_Buried_And_Moving_Buildings.md):
 

@@ -6,6 +6,21 @@ related-designs:
 # DECISIONS — backend (newest at the top)
 
 
+## CE-13026 — the THERMAL CLOAK: a kit a man puts on and off, or a cloaked soldier TYPE? · `2026-12-22` · ⏳ **OPEN — skipped (PROTOCOL §3)**
+
+**The question:** DW-7 (Drone_War §9.2) says *"a `ThermalCloak` kit component (unmanaged, replicated) sets body and face to the air + a leak"*. 📐 Measured: no kit
+component exists to carry a flag (search `struct *Kit*`); `ThermalState` — what `ThermalScene.Unit` reads — is stamped from the TKB on EVERY node and is
+neither saved nor replicated. 26 component ids are free (`ComponentIdCatalogueTests`, `2026-12-22`).
+
+| option | cost | gives |
+|---|---|---|
+| **A — a cloaked soldier TYPE** (`Gen.ThermalCloak { Leak }` stamped into `ThermalState`; e.g. "Rifleman (thermal cloak)") | small: no id, no wire — the same on every node by construction | a scenario places a cloaked man; ⛔ he cannot take it off |
+| **B — the kit component** (a new unmanaged `ThermalCloak`, an id, a DDS descriptor + translator, saved) | ~6 files and a wire topic | worn and taken off by an order (a behaviour, later) |
+
+**Lean: A now, B when a behaviour needs to take the cloak off** — the realism the design asks for (the body hidden, the barrel betraying him, the face only
+with a hood) is the same; only the toggle waits. ⇒ ⛔ not built until DECIDED: A deviates from the approved DW-7 text.
+
+
 ## CE-13037 — how far beyond a trench's lip a climb ends (`ClimbLinks.ReachM`) · `2026-12-21` · ✅ **DECIDED by the user: 1.4 m beyond (2.4 m)** — 🔒 *"Move it to 1.4 m"* · ⭐ as built (CE-3742): the climb OUT only — one two-way link at 2.4 m turned `lt-trench-jump-in` red (base green), so each climb point is now two ONE-WAY links: out to 2.4 m, in from 1.6 m (the lip, unchanged)
 
 **The question:** unreal-ig asks the climb-out's far end to lie ≥ 1.2–1.5 m beyond the lip, so the roll ends with the whole body on the ground. 📐 Measured: the ground end

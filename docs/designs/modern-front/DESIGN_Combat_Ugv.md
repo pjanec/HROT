@@ -253,6 +253,17 @@ emitter like a jammer, so a robot driven for long reveals its operators, and kil
 
 Rails: `NedTkbBuilderCombatTests.CE13067_TheTwoRobots_…`, `CreateEntityRequestSystemTests.CE8333_…` (the gun robot's ring row).
 
+### 10b AS BUILT — CE-13068 slice 1, the robot's battery and radio *(backend `2026-12-22`)*
+
+| design said (UG-4) | built | why |
+|---|---|---|
+| the battery and the link are the drone's, widened to "unmanned" | a NON-flying type with `Gen.Battery` (`BatteryDto.EnduranceSeconds`) gets `DroneBattery`, `RadioLink` and (with `RemoteLinkDto`) `DroneLink` at creation — `GroundBatteryTkbTranslator`, beside `FlightTkbTranslator` | `RadioLinkSystem` keys on the battery ⇒ the station rule, the walls, the ground, the JAMMER and the control model reach the robot unchanged |
+| its battery | drained by the SAME `DroneBatterySystem`: a flyer in the air by its flight's endurance; a ground robot on TIME while it stands (its drive, gun and radio run whether it moves or not) | ⚠ design value: 4 h |
+| the robots | both: `RemoteLinkDto` 3 km, failsafe 5 s; `Gen.Battery` 4 h | ⚠ design values |
+| ⏭ the control link as an emitter (UG-11) · the ground mode (UG-6) | slice 2 · behaviors' `RemotePilot` (CE-13069) | — |
+
+Rails: `DroneBatterySystemTests.CE13068_AGroundRobot_…` (red-proved), `NedTkbBuilderCombatTests.CE13067_…` (battery + link rows).
+
 ⚠ Order: after the visuals and behaviors' group A (user `2026-12-18`) — backend after CE-13048 / CE-3588; behaviors after its modern-front queue's
 group C (the drone rules it reuses).
 
