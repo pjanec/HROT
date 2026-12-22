@@ -605,7 +605,7 @@ graph TD
 
 ⭐ **CE-4272 — a plane standing still on its gear is PARKED on any ground**, not only beside a runway (§16c said "by a runway"): placed on a bare field an A-10 used to fly off its spawn point at once and crash into the ground it stood on. With no runway within reach it stays; an order to fly is refused once (`FailedUnreachable`). Rail `AGroundSpawnedPlane_StaysParkedAndWhole_WithNoRunwayAnywhere`.
 
-## 19. GOING HOME — a plane's return, the divert, the turnaround *(`aero` lane, CE-13142, `2026-12-22`; build-state: BUILDING)*
+## 19. GOING HOME — a plane's return, the divert, the turnaround *(`aero` lane, CE-13142, `2026-12-22`; build-state: BUILT — as-built §19a)*
 
 📐 **INVENTORY** (grep; the graph was not indexed this session, so every "none" below is grep-only): `RemoteMode.ReturnHome` (a remote-piloted drone's stick mode: a straight line to a hover point), `DroneReconBehavior`'s home stage (a leg to the launch point) — neither lands on a runway · `DroneBattery` + `DroneBatterySystem` (the one endurance, muscle-owned) · `SopActions.DoWhenIdle` / `React` (the SOP rows) · `AirfieldUseSystem` (the runway claim, §14b) · `FindParkingSpots`, `FindRunways` · `MoveToExecutor.WriteIntent` (`NavigationBackend.FlyerIndoors` already picks another intent mode there). No brain code gives a `Land` order; nothing rearms an aircraft.
 
@@ -669,4 +669,19 @@ graph TD
 | no other runway ⇒ it keeps trying at home | R-5 |
 | a plane's fuel is `DroneBattery`, by the type's `EnduranceSeconds`; it turns for home at 20 % | the drones' reserve |
 | ⛔ rejected: a system that writes the plane's intent | it would fight whatever behaviour runs |
+
+### 19a. AS-BUILT *(`2026-12-22`, CE-13142 and CE-13143)*
+
+The three diagrams above are what was built. What the build added or changed:
+
+| point | as built |
+|---|---|
+| who gets `PlaneSop` | the F-16, the MiG-29 and the A-10 (`NedTkbCatalog`). The C-130 has no flight model yet (CE-13159) |
+| the spot | if the spot question is not answered in 10 s it lands with no spot named |
+| the divert | not below 60 m above the runway (committed to the landing); the claim is written by the plane itself, and `AirfieldUse` keeps a live landing claim's runway instead of the home's |
+| the turnaround | the fuel refills on the ground by `DroneBatterySystem` over the type's turnaround; the weapons are rearmed once, at its end |
+| ⚠ what never diverts | a plane whose AUTHORED route ends on a runway flies its own landing, with no claim and no divert ⇒ it goes round for ever on a blocked strip. Found by the first `af-divert` run; **CE-14000**. The scenario's plane now goes home by its SOP; its check rows are unchanged |
+| the HQ (CE-13143) | `SupportCommandBehavior`: a FireSupport goes to the helicopter, the drone team, the battery, then a **strike plane** (never for smoke). `PlaneReady` is false while `ReturnToBase` runs (the turnaround included), while it taxies, waits for clearance, takes off or lands, and with no ordnance left ⇒ the request waits |
+
+Scenarios: S6 `af-sortie` 5/5 (bomb 84 s, touchdown 272 s, parked 373 s) · S9 `af-divert` 3/3 (runway 2 at 417 s). S8 `af-hq-sortie` is not passing yet. Rails: `ReturnToBaseTests`, `RunwayClaimsTests`, `CE13143_…`.
 

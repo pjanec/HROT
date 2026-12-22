@@ -56,7 +56,7 @@ namespace Hrot.AI.Behaviors.Brains
         [BehaviorResolver(BehaviorNames.ReturnToBase)]
         public static void Resolve(in NoParams none, ref Blackboard block, EntityRepository world, Entity self) => block.State = default;
 
-        [Behavior(BehaviorNames.ReturnToBase, Params = typeof(NoParams), Categories = BehaviorCategory.MilitaryApc, Description = "A plane lands at its home runway, diverts when it cannot get down, and is refuelled and rearmed.")]
+        [Behavior(BehaviorNames.ReturnToBase, Classes = new[] { "Fighter", "AttackAircraft", "Bomber", "CargoPlane" }, Params = typeof(NoParams), Description = "A plane lands at its home runway, diverts when it cannot get down, and is refuelled and rearmed.")]
         [BTreeDefinition(BehaviorNames.ReturnToBase, Curated = true, Group = "Library/Orders", ParamsType = typeof(Blackboard))]
         public static BTreeBuilder<Blackboard, BTreeContext> BuildTree()
             => new BTreeBuilder<Blackboard, BTreeContext>().Action(bb => bb.State, Return);
@@ -263,7 +263,7 @@ namespace Hrot.AI.Behaviors.Brains
     /// <summary>⭐ <c>CE-13142</c> (Airfields §19) — <c>PlaneSop</c>, the fixed-wing types' standing orders: out of fuel or ordnance it breaks off and goes home; with nothing to do in the air it goes home. A plane with no home runway does neither.</summary>
     public static class PlaneSop
     {
-        [Behavior(BehaviorNames.PlaneSop, Classes = new[] { "Platform" }, Params = typeof(NoParams))]
+        [Behavior(BehaviorNames.PlaneSop, Classes = new[] { "Fighter", "AttackAircraft", "Bomber", "CargoPlane" }, Params = typeof(NoParams))]
         [BTreeDefinition(BehaviorNames.PlaneSop, AssetId = "a1314200-0000-0000-0000-000000000001", Curated = true, Group = "Library/Sop")]
         public static BTreeBuilder<byte, BTreeContext> Build()
             => new BTreeBuilder<byte, BTreeContext>()
