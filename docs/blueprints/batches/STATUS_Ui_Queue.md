@@ -10,6 +10,8 @@ self-wake-up: `ui self-wake-up` (trig_01GvCYzQ23HCAw1cumGaHcRB, hourly at :15, i
 
 ## 1. Now
 
+✅ **DONE `2026-12-22`** — CE-13144 CLOSED: the plane's Home runway tab + the pad snap sets it `49c271760f` ([NOTE from behaviors](NOTE_Behaviors_To_Ui_HomeRunway_Built.md)); backend's [NOTE](NOTE_Backend_To_Ui_C130_Door_And_Boat_Families.md) checked. Idle — waiting for a handoff.
+
 ✅ **DONE `2026-12-22`** — [HANDOFF airfields](HANDOFF_Coordinator_To_UI_Airfields.md) CE-13144 `8db9af6442` (runway palette, warnings, pad snap; `HomeRunway` waits on behaviors' CE-13141) · CE-6579 raid boats' shapes `7e148e6bb8` · CE-6581 the CB90 hit as the kit it is drawn as `b1d48ad914` ([NOTE → backend](NOTE_Ui_To_Backend_CB90_Kit.md)) · CE-6580 not reproduced (lead in its row) · CE-6582 filed (a parked aircraft drawn half sunk). Idle — waiting for a handoff.
 
 ✅ **DONE `2026-12-22`** — climb reach along / across the trench (no dead zone) `0c4d5f29ac` + [NOTE → backend](NOTE_Ui_To_Backend_Climb_Reach_Widened.md) · CE-6570 the climbing man drawn crouched `536bf4aadf` · filed CE-6579 (raid boats unshaped), CE-6580 (no climb after a reload). ⏸ [HANDOFF airfields](HANDOFF_Coordinator_To_UI_Airfields.md) CE-13144 WAITS on aero's CE-13133 / CE-13138.

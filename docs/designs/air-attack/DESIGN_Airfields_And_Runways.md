@@ -550,6 +550,12 @@ classDiagram
   class RunwayParking { <<NEW>> Find(cursor) = the nearest free Spot }
   class EntityPlacementGizmo { <<existing>> + parkSnap }
   class ScenarioSpawnAdapter { <<existing>> hands a runway plane the snap }
+  class HomeRunway { <<behaviors' CE-13141>> RunwayA, RunwayB }
+  class HomeRunwayOps { <<NEW, the editor's one writer>> Of, Set, Find, Name }
+  class HomeRunwayDetailsView { <<NEW>> the pick }
+  HomeRunwayDetailsView --> HomeRunwayOps
+  EntityPlacementGizmo --> HomeRunwayOps : born parked
+  HomeRunwayOps --> HomeRunway
   TerrainPickCatalog --> TerrainDrawOptions
   TerrainFeatureDetailsView --> RunwayChecks
   ScenarioProblems --> RunwayChecks
@@ -570,7 +576,7 @@ classDiagram
 | … or an obstacle under the approach / climb-out | **the surface:** from EACH threshold outward along the extended centreline, at the threshold's height, rising at tan(glide) (the shallowest placed plane's, 3° with none), strip width + a 10 % splay, out to 150 m high. Obstacles: solids (buildings, walls, lone trees, clutter) and woods (ground + canopy); the worst per end. ⚠ The bare ground is not checked | `RunwayChecksTests.CE13144_AnObstacle…` |
 | — | a placed runway the terrain did not build (< 300 m or < 10 m wide) is listed too | `…_TheScenarioProblems_…` |
 | a plane placed on a pad | within 60 m of a FREE spot (no body within 12 m) the ghost stands on it and the click parks it there, nose along the pad's end; Ctrl = free. Only a fixed-wing type with gear | `…CE13144_APlaneNearAPad_…`, `…TheAdapter_…` |
-| the `HomeRunway` field | ⛔ NOT built: the component is behaviors' (CE-13141) and does not exist yet | — |
+| the `HomeRunway` field | **Home runway** tab of Details for a fixed-wing type with gear (edit mode): a pick of the terrain's runways, named by the placed feature (`name · 09/27 (700 m)`), or *none (the one it starts at)* = the default component. A plane placed on a pad spot is BORN with that runway (a birth has no earlier choice; later picks are the author's). Written only by `HomeRunwayOps` (AF-18 canonical key, one undo step). ⛔ SUPERSEDES *"NOT built"* | `TheRunwayAuthoringTests.CE13144_TheHomeRunway_…` (red-proved: key as drawn; includes the save / load), `…APlaneNearAPad_…` (born with it, Ctrl: not), `TerrainFeatureDetailsViewTests.CE13144_APlanesHomeRunwayTab_…` (frame; red-proved) |
 
 ⚠ **Found, not fixed:** an aircraft parked on the ground in the editor is drawn half sunk (its reference point is the centre of gravity, placed at the ground; the muscle lifts it onto its gear only when the sim runs) — true of the existing Shift-parked placement and of `af-takeoff`'s authored A-10 too.
 
