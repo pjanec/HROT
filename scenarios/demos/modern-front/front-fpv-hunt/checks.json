@@ -1,0 +1,154 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3; docs/designs/modern-front/DESIGN_Drone_War_Behaviours.md 5.2 / 10 (CE-13032, CE-13034). R-3130: realism and feature rows.",
+ "runFor": 50,
+ "golden": false,
+ "do": [
+  {
+   "name": "drops",
+   "at": 4,
+   "order": {
+    "who": "Hole Man",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "speed": 3.5,
+     "arrivalRadius": 0.5,
+     "target": [
+      634.2,
+      100,
+      -1.1
+     ]
+    }
+   }
+  },
+  {
+   "name": "emerges",
+   "at": 28,
+   "order": {
+    "who": "Hole Man",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "speed": 3,
+     "arrivalRadius": 0.5,
+     "target": [
+      629.7,
+      93,
+      0.5
+     ]
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(1) priority: Hunt Priority never hits the closer riflemen",
+   "never": {
+    "on": "hit",
+    "target": "*Blue Rifleman"
+   }
+  },
+  {
+   "name": "(1) priority: both closer riflemen remain unharmed",
+   "on": "field",
+   "who": "*Blue Rifleman",
+   "path": "Health.Current",
+   "op": "==",
+   "value": 100,
+   "quantifier": "all",
+   "atEnd": true
+  },
+  {
+   "name": "(1) priority & (3) commit: Hunt Priority picks the drone crew post behind them and dives into it",
+   "on": "hit",
+   "target": "Blue Drone Post",
+   "before": 35
+  },
+  {
+   "name": "(3) commit: Hunt Priority detonates on its dive",
+   "on": "blast",
+   "by": "Hunt Priority",
+   "before": 35
+  },
+  {
+   "name": "(2) setup: Hole Man is seen by Hunt Hole before dropping into the dugout",
+   "on": "exposed",
+   "who": "Hole Man",
+   "by": "Hunt Hole",
+   "before": 6
+  },
+  {
+   "name": "(2) setup: Hole Man drops into the side dugout's buried room",
+   "on": "near",
+   "who": "Hole Man",
+   "point": [
+    634.2,
+    100,
+    -1.1
+   ],
+   "within": 1.2,
+   "before": 12
+  },
+  {
+   "name": "(2) Hole Man in the hole is not dived on blind: Hunt Hole stays above 30 m while he hides",
+   "never": {
+    "on": "field",
+    "who": "Hunt Hole",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": 30
+   },
+   "before": "emerges"
+  },
+  {
+   "name": "(2) Hunt Hole does not burst while Hole Man is hidden in the hole",
+   "never": {
+    "on": "blast",
+    "by": "Hunt Hole"
+   },
+   "before": "emerges"
+  },
+  {
+   "name": "(2) Hole Man is circled, not forgotten: Hunt Hole reaches his spot and stays within 65 m of it while loitering",
+   "on": "near",
+   "who": "Hunt Hole",
+   "point": [
+    630,
+    99
+   ],
+   "within": 50,
+   "after": 12,
+   "before": "emerges"
+  },
+  {
+   "name": "(2) Hole Man is not forgotten: Hunt Hole never leaves the 65 m loiter ring around his spot",
+   "never": {
+    "on": "far",
+    "who": "Hunt Hole",
+    "point": [
+     630,
+     99
+    ],
+    "m": 65
+   },
+   "after": 17,
+   "before": "emerges"
+  },
+  {
+   "name": "(2) Hunt Hole circles his spot rather than hovering still",
+   "never": {
+    "on": "still",
+    "who": "Hunt Hole",
+    "m": 3,
+    "for": 3
+   },
+   "before": "emerges"
+  },
+  {
+   "name": "(3) commit: once Hole Man emerges from the hole, Hunt Hole commits and dives (bursts)",
+   "on": "blast",
+   "by": "Hunt Hole",
+   "after": "emerges"
+  }
+ ]
+}

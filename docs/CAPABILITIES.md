@@ -371,7 +371,8 @@ little a soldier shows. Every bullet below runs on all nodes and reaches the ima
   ▶ `front-team-post` ✅; a drone flies into a house and looks room by room and up the stairs, a strike drone hits the enemy it finds, a squad asks
   for a drone look before it clears a house ▶ `front-drone-house-look` · `front-drone-house-strike` · `front-drone-house-radio` · `front-house-drone-first` ✅.
   🚧 built, its scenario in work (drone lane): the recon drone that follows, lingers and reports (`front-recon-orbit`); holding fire under a recon drone
-  (`front-hold-fire`); the attacked man firing at a diving drone from 50 m — the outcome band (`front-fpv-vs-rifles-share`, 3 of 5, outside the band).
+  (`front-hold-fire`); the attacked man firing at a diving drone from 50 m — the outcome band (`front-fpv-vs-rifles-share`, 3 of 5, outside the band);
+  an FPV hunting an area picks the drone crew before closer riflemen, circles a man who drops into a hole instead of forgetting him, and commits when he re-emerges ▶ `front-fpv-hunt` ✅ (12 / 12, `2026-12-22`).
 - 🚧 **Coordinated drone strikes and swarms — built, scenarios not yet written**: a vehicle stopped by its tracks or engine and finished by follow-up
   drones, several drones converging from different directions at once; drones as a stock at the post or a launch platform (a truck, a helicopter), each
   strike creating its own group; ⭐ **the same code carries autonomous swarms** (supervised over a satellite link, or fully autonomous after launch) — the

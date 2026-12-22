@@ -147,7 +147,7 @@ namespace Hrot.AI.Behaviors.Brains
                 }
             }
             var to = KeepOutOfJammers(world, self, AirAttackNodes.SearchCircle(at, centre, radius));
-            return LocomotionMoveTo.Issue(world, self, new Vector3(to.X, to.Y, p.Point.Z + p.HeightAgl), speed, AirOrderNodes.DefaultArrivalRadius, source: MoveSource.Order)
+            return LocomotionMoveTo.Issue(world, self, new Vector3(to.X, to.Y, p.Point.Z + p.HeightAgl), speed, AirAttackNodes.CircleArrivalM(radius), source: MoveSource.Order)
                 ? NodeStatus.Running : NodeStatus.Failure;
         }
 

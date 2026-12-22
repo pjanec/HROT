@@ -221,12 +221,12 @@ attack:
 | Transit | outside 1.2 × the area's radius: straight at it at 20 m AGL, full speed |
 | Search | the ONE search circle at 60 m; a target is picked by `DroneTargets.Pick` (CE-13034's priority) — ⭐ only one its camera saw within 2 s (`seenWithinSeconds`, new) |
 | Pursue / Dive | `AirAttackNodes.Run` with the target — the operator's delay, the commit, battery / jamming, the transit defence: unchanged, not copied |
-| Loiter | before the commit (`AirAttackNodes.PursuingUncommitted`) the camera has not seen him for 3 s ⇒ circle his last remembered spot (30 m, 40 m AGL) for 60 s; seen again ⇒ Pursue; spent ⇒ Search. The spot stays in its memory: the observer chain reports it (no separate report) |
+| Loiter | before the commit (`AirAttackNodes.PursuingUncommitted`) the camera has not seen him for 3 s ⇒ circle his last remembered spot (30 m, 40 m AGL; arrival radius `AirAttackNodes.CircleArrivalM(radius)` = 7.5 m, CE-17000, so the 15.5 m 30 deg lead chord does not trip the 20 m default arrival stop) for 60 s; seen again ⇒ Pursue; spent ⇒ Search. The spot stays in its memory: the observer chain reports it (no separate report) |
 | Bait | nothing seen, a fresh (30 s) HEARD spot in the area not yet baited (four kept) ⇒ hover 15 m over it for 20 s; a man its camera now sees ⇒ Pursue |
 | Spent | battery out / jammed ⇒ the attack's own way down |
 
 ⚠ Deviation: Pursue still follows the target's TRUE position between sightings (the attack's B13); the hunt turns away only when sightings stop.
-Rails `AirAttackNodesTests.CE13032_*` (3).
+Rails `AirAttackNodesTests.CE13032_*` (3), `CE17000_*` (1); scenario `front-fpv-hunt`.
 
 ### 5.3 DroneBomberRaid
 
