@@ -161,6 +161,14 @@ bay point on the boards vs the walkable polygon) — backend's area (`FightingPo
 📐 **Probe 02:50 (arrival 0.5 confirmed on every man):** the Leader 0.9 m from his bay has NO move (`nav None`) — the posture counts him ON his post
 within min(1.5 m, the post radius 4 m) (`OffPost`, CE-2588). ✅ Fixed: a bay's post radius is 0.6 m (inside the 0.8 m occupant radius). ⏭ batch 5.
 
+## Scenario batch 5 — `2026-12-22` 03:10 (HEAD `d52276a0af`; re-run after a container restart and a full disk — 3 GB of old `.staging` copies freed)
+
+| scenario | verdict |
+|---|---|
+| **front-trench-occupy (1) / (1b)** | ✅ **PASS** — ≥ 6 men hold their bays on the boards within 60 s (was: never, then 113 s) |
+| front-trench-occupy (3) · front-trench-assault-under-drone (3) | ❌ the B Rifleman at 15 s / the B Team Leader at 7 s — men MOVING to their bay across the open under fire, crouched in the enemy's sight > 5 s. ⏭ the under-fire move (rush or crawl the last stretch), the remaining trench-row-3 item |
+| sq-defend-house · pc-defend-house | ✅ pass |
+
 ## Lane merges
 
 | when (UTC) | merged | notes to behaviors |
