@@ -2,11 +2,12 @@
 state: LIVE
 updated: 2026-12-22 (§10 ship to shore as a landing plan — NV-15…NV-23 approved, R-4428; tests first, §10.6a)
 build-state: §10 READY-TO-BUILD (CE-13107…CE-13114, the scenarios FIRST — CE-13113); W1 BUILT (terrain, §3a / §3b); W2 part 1 BUILT (backend, §9a: the four boat TYPES); W2 part 2 BUILT (backend, §9b: the boats move and float — HullState / the Naval path not yet); W3 part 1 BUILT (backend, §9c: swimming and wading) — NV-1…NV-14 APPROVED by the user's answers (R-4426); tasks CE-13092…CE-13104 filed (§9); W1 (the bed, the surface function, the test terrain `coast`) → the TERRAIN lane (user `2026-12-20`); not dispatched beyond the handoffs named there
-current-answer: ⭐ §10 ship to shore as a LANDING PLAN (NV-15…NV-23, supersedes NV-12) — ⭐ §10.9 the review's corrections OVERRIDE §10.1–§10.7 where they differ; R-1…R-7 there await the user · §9d the approved plan for boarding from / leaving to the water (CE-3735…CE-3739) · §9c swimming and wading as built (CE-13095) · §9b the as-built motion (CE-13094 part 2) · §2 the picture (classes, modules) · §3 decisions · §4 the water surface and the hull · §5 swimming · §6 sinking · §7 the landing craft and ship to shore · §8 scenarios · §9 stages and tasks
+current-answer: ⭐ §10 ship to shore as a LANDING PLAN (NV-15…NV-23, supersedes NV-12) — ⭐ §10.9 the review's corrections OVERRIDE §10.1–§10.7 where they differ; R-1…R-7 accepted · the RAID scale is built first: DESIGN_Small_Boat_Raids.md · §9d the approved plan for boarding from / leaving to the water (CE-3735…CE-3739) · §9c swimming and wading as built (CE-13095) · §9b the as-built motion (CE-13094 part 2) · §2 the picture (classes, modules) · §3 decisions · §4 the water surface and the hull · §5 swimming · §6 sinking · §7 the landing craft and ship to shore · §8 scenarios · §9 stages and tasks
 stale-below: nothing
 known-rot: NV-12 (boats carried aboard and lowered) and §7's "Ship to shore" paragraph are SUPERSEDED by §10 NV-15 (user 2026-12-22): boats are created beside the ship; the lowering is a later realism step
 known-conflict: NV-11, §7's sequence and R-4426 say "a door + a ramp link" — ⭐ SUPERSEDED by DESIGN_Vehicles_With_Decks.md D-1 (approved 2026-12-21): the ramp is the vehicle's OPENING with a shape (a baked link cannot reach a moving frame); NV-2's ship-side ladder likewise becomes a crossing toward a moving target (its §7.2); the text below is amended when CE-3746 / CE-3749 land
 related-designs:
+  - DESIGN_Small_Boat_Raids.md — OWNS the RAID scale of §10 (a small ship, RHIBs with one squad each, the gunboat's fire support, boat PATHS on the Naval layer) — the first build of §10
   - DESIGN_Vehicles_With_Decks.md — OWNS how a boat carries men / a jeep on a DECK and its ramp as a shaped opening (CE-13097 W5 detail; measured seams, leans D-1…D-5)
   - ../underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md — §7 OWNS moving buildings (frames, decks, the carry, rooms in a frame, a frame in a frame) — a ship and a landing craft ARE framed buildings; this design adds what moves them on water
   - ../motion-models/DESIGN_Link_Traversal.md — OWNS ladders, climbs and ramps as links (LT-4 template ladders) — a swimmer climbs a ship's side ladder and a landing craft's ramp is a link through it
@@ -816,7 +817,7 @@ anywhere, the new plays run inside the existing play runner.
 | B6 | NV-16 renames a REPLICATED, recorded component (`dtDroneStock 274`, 4 slots) | ⭐ EXTEND the existing component (its slots to 8, its drone counters kept, a boat type allowed) — ⛔ no rename; the wire / recording change is stated in CE-13109 |
 | C | rows not expressible: no `count` / `exists` cue, boats unnamed, created units not in `later`, row 3 a cross-unit condition, row 3 wrong for speedboats, `*Alpha 1` matches too much | boats named `<ship> W<wave> <type> <n>` (e.g. *LHD W1 LCM 2*); created entities listed in `later`; cues to add: `exists`, a carrier's hull state (the CE-3746 cue); row 3 does not apply to speedboats; name patterns with the `fighting` filter; row 8 uses the existing `task` cue |
 
-**⏳ For the user — the reviewer's design-level points, each with the coordinator's lean:**
+**✅ The reviewer's design-level points — ACCEPTED as leaned by the user `2026-12-22` (*"Accepted"*, R-4429):**
 
 | # | point | lean |
 |---|---|---|
