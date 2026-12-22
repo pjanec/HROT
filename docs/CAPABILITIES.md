@@ -394,7 +394,7 @@ little a soldier shows. Every bullet below runs on all nodes and reaches the ima
   the vehicle's own model): people aboard walk on its own navmesh, stand on tilted floors and are carried; sight and fire pass its windows and doors and stop
   at its walls; a hit through the hull is a hit on the vehicle; a vehicle's doors, breaches and inner walls are its own. Built for a landing craft's well, a
   patrol boat's deck (the Swift), a transport aircraft's hold and upper deck (the C-130) and a city bus's saloon (12 seats, the rest stand). ▶ `nv-deck-ride` ✅ ·
-  `nv-well-firefight` ✅ · `gb-deck-walk` ✅ (three men walk a turning boat's deck) · 🚧 the fighting-aboard set — `bus-firefight-moving`, `bus-ride`,
+  `nv-well-firefight` ✅ · `gb-deck-walk` ✅ (three men walk a turning boat's deck) · `nv-ship-decks` ✅ (down a companionway into a sailing ship's cabin) · 🚧 the fighting-aboard set — `bus-firefight-moving`, `bus-ride`,
   `gb-duel` and the rest (ship lane, [DESIGN_Fighting_Aboard](designs/naval/DESIGN_Fighting_Aboard.md)) · 📋 lifts and a tunnel train (terrain lane, stage D)
 - **Boarding a parked transport:** men ordered to places in a C-130's hold walk up its lowered rear ramp and stand there. ▶ `mb-c130-board` ✅ (⚠ the order
   itself does not lower the ramp; a man aboard getting out does)

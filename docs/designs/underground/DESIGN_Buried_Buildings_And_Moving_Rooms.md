@@ -707,11 +707,34 @@ classDiagram
 | proof | `FrameReaderTests.CE3621_TheC130Hold_…` — the decks, the stairs, the ramp door, a path from the ramp end up to the flight deck on its mesh, a solid shell, the ramp opening the rear (red-proved: no `pathsAboard`) |
 | ② "not drawn by the terrain mesh" | by construction: a frame's pieces live only in its local world (`FramePieces.Local`), never in the world the terrain mesh is built from |
 
+### 7.4d E6 — the small ship's decks *(`CE-3624`, `2026-12-22`; ✅ BUILT; re-scoped: the ship sails on terrain's navigation, not a path track)*
+
+```mermaid
+graph TD
+    C[TKB 132 Ship_Small<br/>Gen.DeckLayout small-ship-decks] --> F[FramedBuilding on the ship<br/>pathsAboard]
+    N[NavalPlanner + NavalMotionModel<br/>terrain, existing] --> C
+    M[MoveToLocation with on = the ship<br/>CE-16000, existing] --> P[the frame's navmesh<br/>deck - door - stair - cabin]
+    F --> P
+```
+
+| | as built (ship's frame: x forward, y left, z up; origin amidships at the water line) |
+|---|---|
+| hull | tapered bow: x −30 … +18 full 9.5 m, to 1.6 m at x +30; hull walls merged |
+| cabin | x −4 … +4, full beam, floor **0.3**, headroom 2.4 m, plain bulkheads at both ends |
+| weather deck | **2.7**, gunwale 1.0 m |
+| companionway | stair x −2 → +2 on the centre line, 1.0 wide, rising from the cabin floor to the deck; the deck is open over it |
+| deckhouse | x −2.6 … +3.4, y ±1.2, 2.3 m high; one 1.0 m door in its forward wall, **authored open** |
+| proof | `FrameReaderTests.CE3624_*` (red without the stair) · scenario `nv-ship-decks`: three sailors walk from the foredeck into the cabin by t ≈ 24 s while the ship sails |
+
+⚠ **A walking man does not open a frame's SHUT door.** 📐 With the door closed the three stopped in front of it for good: `DoorPassageSystem` matches a
+path's door corners against the WORLD's doors only (`terrain.Doors`); it knows no frame door (§7.5's row assumed it would). The same holds for any
+shut door aboard (the Swift's pilot house, a cabin door).
+
 ### 7.5 Doors and openings
 
 | | rule |
 |---|---|
-| the frame's own doors (a cabin's inner door, a ship's hatches, an aircraft ramp) | ⭐ the EXISTING door mechanism (R7): `DoorState` entities, `DoorCommandSystem`, `DoorPassageSystem`, `NavDoorways` — each frame door keyed (frame entity, door index in the template) instead of a world door index. Its walls in the existing damage table keyed the same way, so breaching reaches them. ⛔ No door bits. Plain openings need nothing |
+| the frame's own doors (a cabin's inner door, a ship's hatches, an aircraft ramp) ⚠ `DoorPassageSystem` does not open them yet (§7.4d) | ⭐ the EXISTING door mechanism (R7): `DoorState` entities, `DoorCommandSystem`, `DoorPassageSystem`, `NavDoorways` — each frame door keyed (frame entity, door index in the template) instead of a world door index. Its walls in the existing damage table keyed the same way, so breaching reaches them. ⛔ No door bits. Plain openings need nothing |
 | landing doors | doors of the STATIC building that holds the shaft (existing door entities) |
 | the interlock | a lift leaves a stop only with its door and the landing door shut; ⚠ **a door that closes only when its doorway is clear does not exist** (searched: no occupancy check before a door closes) ⇒ built with the lift |
 

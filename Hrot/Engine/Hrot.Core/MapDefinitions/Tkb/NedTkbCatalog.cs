@@ -2618,6 +2618,8 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithFaction(TkbEntityTypes.Ship_Small, 1)
                 .WithBehavior(TkbEntityTypes.Ship_Small)
                 .WithDisType(TkbEntityTypes.Ship_Small, Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Ship_Small));
+            // ⭐ CE-3624 (E6) — its DECKS: the weather deck, a cabin below, the companionway stair (assets/buildings/small-ship-decks.building.json)
+            tkbDb.GetByType(TkbEntityTypes.Ship_Small)!.AddDescriptor(new Fdp.Toolkit.Terrain.DeckLayoutDto { Template = "small-ship-decks" });
         }
 
         private static TkbTemplate LadderTemplate()
