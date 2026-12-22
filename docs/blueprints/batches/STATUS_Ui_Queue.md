@@ -10,6 +10,8 @@ self-wake-up: `ui self-wake-up` (trig_01GvCYzQ23HCAw1cumGaHcRB, hourly at :15, i
 
 ## 1. Now
 
+⏳ **IN WORK `2026-12-22`** — CE-6571 the vehicle interior in 3-D (Decks §3e, worker running) → then CE-6572 bullet holes on vehicles (user-approved).
+
 ✅ **BOAT AND BUS PART KITS DONE `2026-12-22`** ([NOTE](NOTE_Coordinator_To_Ui_Boat_And_Bus_Kits_Decided.md), CE-3751 / CE-3756 A) — `7656b87668`: the patrol craft 16 named parts (engine, fuel, magazine inside), bus / box truck named parts with engine + fuel → [NOTE → backend](NOTE_Ui_To_Backend_Boat_And_Bus_Kits.md). Idle — waiting for a handoff; deck-interior rendering awaits the user.
 
 ✅ **QUEUE DONE `2026-12-22`** — CE-3781 `91b1a4d97b` (boats / robots / launchers / drone post: 3-D + pictures; the LCM kit → [NOTE → backend](NOTE_Ui_To_Backend_LandingCraft_Kit.md)) · CE-3723 `87c43c4235` (ladders) · CE-13060 `8b1292a4c9` (earthworks, net) · CE-13072 `83c44e88cb` (UGV console) · forms `729868273d` (CE-13036…39, 13020, 3715, 3716, 13021, 13022) · CE-13063 `2284b445b0` (climb input + HUD; [NOTE → backend](NOTE_Ui_To_Backend_Player_Climb_Reach.md)); open CE-6564…6570. ⏸ vehicles with decks — interiors at the vehicle's transform: awaiting the user. ⏸ idle — waiting for a handoff.
