@@ -1,5 +1,6 @@
 <!--STATUS
-state: LIVE
+state: SUPERSEDED
+superseded-by: NOTE_UnrealIg_To_Backend_C130_New_Model.md (the user found a realistic model; the fat Fab AC-130 is dropped)
 updated: 2026-12-22
 current-answer: whole note
 supersedes: NOTE_UnrealIg_To_Backend_C130_Model_And_Hold_Sizes.md §1 "we will replace it" and §2 (fit to the real C-130H) — the user has no other model
