@@ -52,7 +52,7 @@
          100,
          0
         ],
-        "SearchRadius": 12,
+        "SearchRadius": 20,
         "Speed": 2,
         "ShootAndMoveSeconds": 0,
         "Left": 330,
@@ -3887,6 +3887,6 @@
     ]
    }
   },
-  "Description": "What: Infantry Squad 1 defends a zig-zag trench (ditch 2 m wide, 1 m deep; bays every 2.5 m) from (590,100) via (605,110), (620,100), (635,110) to (650,100) on city-battle's open ground (radius 12) for 90 s, then its plan moves it 150 m north to (620,250); Infantry Squad 2 waits 230 m north with no order, HOLDING FIRE (Roe HoldFire, StayOnTask: it marks the enemy's side; this scenario judges the exit, not a fight \u2014 since CE-13008 an enemy squad left free opens fire at 230 m and the exit became a firefight). Judge: (1) the squad is in the trench before it leaves (at least 6 men in fighting positions by 80 s \u2014 needs CE-13015); (2) nobody leaves the trench before the order (no man north of y 115 before 90 s); (3) on the order the squad climbs out: at least 6 men north of y 115 within 45 s; (4) it leaves TOGETHER \u2014 no man still in a fighting position 20 s after the first is out (CE-13017: today nothing makes the exit a squad act). Check: scripts/scenario-regression.sh front-trench-exit"
+  "Description": "What: Infantry Squad 1 defends a zig-zag trench (ditch 2 m wide, 1 m deep; bays every 2.5 m) from (590,100) via (605,110), (620,100), (635,110) to (650,100) on city-battle's open ground (radius 20 - the bays lie ~4.5 m apart, so a 12 m circle held only 5: row (1) could not pass, CE-2599) for 90 s, then its plan moves it 150 m north to (620,250); Infantry Squad 2 waits 230 m north with no order, HOLDING FIRE (Roe HoldFire, StayOnTask: it marks the enemy's side; this scenario judges the exit, not a fight \u2014 since CE-13008 an enemy squad left free opens fire at 230 m and the exit became a firefight). Judge: (1) the squad is in the trench before it leaves (at least 6 men in fighting positions by 80 s \u2014 needs CE-13015); (2) nobody leaves the trench before the order (no man north of y 115 before 90 s); (3) on the order the squad climbs out: at least 6 men north of y 115 within 45 s; (4) it leaves TOGETHER \u2014 no man still in a fighting position 20 s after the first is out (CE-13017: today nothing makes the exit a squad act). Check: scripts/scenario-regression.sh front-trench-exit"
  }
 }
