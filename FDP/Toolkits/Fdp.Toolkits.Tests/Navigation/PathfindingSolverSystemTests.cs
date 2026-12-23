@@ -451,6 +451,30 @@ namespace Fdp.Toolkit.Navigation.Tests
             }
             var past = RunSolverPipeline(solver, PathfindingBatchHelper.RequestPath(_world, entityIndex: 30, from: inWell, to: new Vector3(8.2f, 0f, 0.27f), navLayerMask: Person));
             Assert.False(past.IsReachable && pool.IsFrameTrajectory(past.RouteHandle, out _), "past the open bow is not aboard");
+            // ⭐ a point in the water 4 m beside the craft: a move nobody ordered stays aboard (unreachable), never through the bank (nv-well-firefight R2);
+            //   an ORDERED one (BW-3) and one ashore are planned as before
+            var overboard = new Vector3(0f, 4f, -0.7f);
+            PathResult Ask(int id, Vector3 to, byte keep)
+            {
+                var req = new PathfindingRequestEvent { RequestId = ((long)id << 32) | 1, Start = inWell, End = to, NavLayerMask = Person, KeepAboard = keep, RouteHandle = 0 };
+                _world.Bus.Publish(req);
+                return RunSolverPipeline(solver, req.RequestId);
+            }
+            Assert.False(Ask(31, overboard, 1).IsReachable, "overboard, not ordered: he stays");
+            Assert.True(Ask(32, overboard, 0).IsReachable, "ordered into the water");
+            Assert.True(Ask(33, new Vector3(0f, 40f, 0f), 1).IsReachable, "ashore");
+
+            // ⭐ who sets it: a man Aboard whose behaviour is his SOP's or a reaction is kept aboard; an order is not
+            if (!_world.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.Aboard>()) _world.RegisterComponent<Fdp.Toolkit.Terrain.Aboard>();
+            if (!_world.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.BehaviorState>()) _world.RegisterComponent<Fdp.Toolkit.Behavior.Components.BehaviorState>();
+            var man = _world.CreateEntity();
+            _world.AddComponent(man, new Fdp.Toolkit.Behavior.Components.BehaviorState { Origin = Fdp.Toolkit.Behavior.Components.BehaviorOrigin.Sop });
+            var intent = new NavigationIntent { Mode = NavigationMode.PathToPoint, FinalDestination = overboard, IntentId = 1 };
+            Assert.Equal(0, PathRequests.FromIntent(_world, man, in intent, inWell).KeepAboard);   // not aboard
+            _world.AddComponent(man, new Fdp.Toolkit.Terrain.Aboard());
+            Assert.Equal(1, PathRequests.FromIntent(_world, man, in intent, inWell).KeepAboard);
+            _world.SetComponent(man, new Fdp.Toolkit.Behavior.Components.BehaviorState { Origin = Fdp.Toolkit.Behavior.Components.BehaviorOrigin.Superior });
+            Assert.Equal(0, PathRequests.FromIntent(_world, man, in intent, inWell).KeepAboard);
             pool.Dispose();
         }
 
