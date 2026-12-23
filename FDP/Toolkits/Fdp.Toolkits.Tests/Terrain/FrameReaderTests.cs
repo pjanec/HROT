@@ -129,7 +129,7 @@ namespace Fdp.Toolkit.Terrain.Tests
 
         /// <summary>A landing craft's well (lcm-well) at the origin, bow +X, with the LCM's shaped bow ramp at <paramref name="state"/> (since <paramref name="since"/>; now 10 s),
         /// over ground at <paramref name="groundZ"/>.</summary>
-        private static (EntityRepository Repo, TerrainWorld World, DoorStates Doors) Craft(Fdp.Toolkit.Behavior.Components.OpeningState state, double since, float groundZ = -2f)
+        private static (EntityRepository Repo, TerrainWorld World, DoorStates Doors) Craft(Fdp.Toolkit.Behavior.Components.OpeningState state, double since, float groundZ = -2f, float sideCe = 0f)
         {
             var t = TerrainWorldParser.Parse("{\"type\":\"FeatureCollection\",\"hrot\":{\"schemaVersion\":1,\"bounds\":[-500,-500,500,500],\"groundZ\":"
                 + groundZ.ToString(System.Globalization.CultureInfo.InvariantCulture) + "},\"features\":[]}", "c3749", Assets());
@@ -141,7 +141,7 @@ namespace Fdp.Toolkit.Terrain.Tests
             lcm.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.VehicleOpeningsDto { Openings = new List<Fdp.Toolkit.Tkb.Domain.OpeningDto> {
                 new() { Id = 0, Kind = Fdp.Toolkit.Tkb.Domain.OpeningKind.Ramp, Roles = new() { Fdp.Toolkit.Behavior.Components.SeatRole.Passenger }, OpenSeconds = 8f,
                         HingeX = 7.54f, HingeZ = 0.27f, LengthM = 2.6f, WidthM = 3.4f, DownDegrees = 95f } } });
-            lcm.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.CombatPlatformDefDto { ArmorFront = 10f, ArmorSide = 8f, ArmorRear = 6f, MaxHealth = 800f });   // ⭐ CE-3750 — the hull's TKB armour
+            lcm.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.CombatPlatformDefDto { ArmorFront = 10f, ArmorSide = 8f, ArmorSideCe = sideCe, ArmorRear = 6f, MaxHealth = 800f });   // ⭐ CE-3750 — the hull's TKB armour
             lcm.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.BodyGeometryDto   // ⭐ CE-3751 — the catalog's Hull(16.1, 4.9, 1.45, 3.6): the water line is its ground (the kit's keel 1.45 m below)
             {
                 ReferencePoint = Fdp.Toolkit.Tkb.Domain.ReferencePointKind.GroundCentre, Length = 16.1f, Width = 4.9f, Height = 5.05f, BodyCentreZ = (3.6f - 1.45f) * 0.5f,
@@ -861,7 +861,7 @@ namespace Fdp.Toolkit.Terrain.Tests
             }
             repo.Bus.SwapBuffers();
             var parts = repo.Bus.Read<Fdp.Toolkit.Combat.Contracts.DetonationNotification>().ToArray();
-            var engine = Assert.Single(parts, d => d.HasBodyPart == 1 && d.BodyPart == Fdp.Toolkit.Physics.BodyParts.VehiclePart.Engine);
+            var engine = Assert.Single(parts, d => d.HasBodyPart != 0 && d.BodyPart == Fdp.Toolkit.Physics.BodyParts.VehiclePart.Engine);
             Assert.True(engine.Penetration < 30f, $"the engine is struck weakened by the bulkhead: {engine.Penetration} of 30");
             Assert.False(Fdp.Toolkit.Combat.Systems.BallisticsSystem.OpenTopEntry(world, new Vector3(-2.5f, 0f, 1f), to, 60f, 30f, out _), "a round fired from INSIDE the well is not an entry");
         }
@@ -1053,6 +1053,67 @@ namespace Fdp.Toolkit.Terrain.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-3798</c> (§3c) — THE SHAPED CHARGE'S JET: an RPG (300 mm) on the landing craft's engine-house side bursts just outside — ONE burst, ON the craft — and
+        /// its jet goes through the plate to the ENGINE, weakened. With the side's <c>…Ce</c> armour above it, the burst only. 🔴 Red-proofs: no jet ⇒ no engine hit; the CE
+        /// column not read ⇒ the armoured craft's engine is hit; the part hits unmarked ⇒ more than one burst.
+        /// </summary>
+        [Fact]
+        public void CE3798_AnRpgOnTheHull_BurstsOnce_AndItsJetStrikesTheEngine_UnlessTheCeArmourStopsIt()
+        {
+            var (hits, bursts) = RpgOnTheEngineHouse(sideCe: 0f);
+            Assert.Equal(1, bursts);
+            var outside = Assert.Single(hits, d => d.HasBodyPart == 0);
+            Assert.False(outside.Target.IsNull, "the burst is a hit on the craft");
+            Assert.InRange(outside.HitY, 2.3f, 2.6f);
+            Assert.Equal(300f, outside.Penetration, 1f);
+            var engine = Assert.Single(hits, d => d.HasBodyPart == Fdp.Toolkit.Combat.Contracts.DetonationNotification.OnInnerPart && d.BodyPart == Fdp.Toolkit.Physics.BodyParts.VehiclePart.Engine);
+            Assert.True(engine.Penetration < 300f, $"the jet is weakened by the plate: {engine.Penetration}");
+
+            var (armoured, one) = RpgOnTheEngineHouse(sideCe: 500f);
+            Assert.Equal(1, one);
+            Assert.Single(armoured);
+            Assert.Equal(0, armoured[0].HasBodyPart);
+        }
+
+        private static (List<Fdp.Toolkit.Combat.Contracts.DetonationNotification> Hits, int Bursts) RpgOnTheEngineHouse(float sideCe)
+        {
+            var (repo, _, _) = Craft(Fdp.Toolkit.Behavior.Components.OpeningState.Closed, 0, groundZ: -20f, sideCe: sideCe);
+            using var _r = repo;
+            repo.RegisterComponent<SimVelocity>(); repo.RegisterComponent<Fdp.Toolkit.Combat.Components.BallisticProjectile>();
+            repo.RegisterComponent<Fdp.Toolkit.Combat.Components.Health>(); repo.RegisterComponent<Fdp.Toolkit.Physics.Components.PhysicsCollider>();
+            repo.RegisterComponent<Hrot.MuscleCharacter.Animation.Components.StanceIntent>();
+            repo.RegisterEvent<Fdp.Toolkit.Combat.Contracts.DetonationNotification>(); repo.RegisterEvent<Fdp.Toolkit.Physics.RaycastRequestEvent>();
+            repo.RegisterEvent<Fdp.Toolkit.Combat.Events.DamageAssessedEvent>(); repo.RegisterEvent<BuildingDamageEvent>(); repo.RegisterEvent<CraterEvent>(); repo.RegisterEvent<TreeFellEvent>();
+            repo.RegisterEvent<DoorCommandEvent>();
+            const long Rpg = 6009;
+            var t = new Fdp.Interfaces.TkbTemplate("rpg", Rpg) { DisType = new Fdp.Core.DISEntityType { Kind = 2 } };
+            t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.WarheadDto { Kind = Fdp.Toolkit.Tkb.Domain.WarheadKind.ShapedCharge, ExplosiveKg = 0.73f, BlastLethalDamage = 200f, BlastLethalRadiusM = 1f, BlastInjuryRadiusM = 4f });
+            ((Fdp.Toolkit.Tkb.TkbDatabase)repo.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>()).Register(t);
+            var from = new Vector3(-6.3f, 8f, 1.0f);
+            var round = repo.CreateEntity();
+            repo.AddComponent(round, new SimTransform { Position = from, Rotation = Quaternion.Identity });
+            repo.AddComponent(round, new SimVelocity { Linear = new Vector3(0f, -115f, 0f) });
+            repo.AddComponent(round, new Fdp.Toolkit.Combat.Components.BallisticProjectile
+            {
+                PreviousPosition = from, SpawnTick = 1, Ammo = Rpg, Penetration = 300f, Damage = 400f, Warhead = Fdp.Toolkit.Combat.Components.WarheadRound.Area,
+            });
+            var ballistics = new Fdp.Toolkit.Combat.Systems.BallisticsSystem();
+            var area = new Fdp.Toolkit.Combat.Systems.AreaEffectSystem();
+            var hits = new List<Fdp.Toolkit.Combat.Contracts.DetonationNotification>();
+            for (uint tick = 2; tick < 40; tick++)
+            {
+                repo.SetSingleton(new GlobalTime { FrameNumber = tick, TimeScale = 1f });
+                if (repo.IsAlive(round)) repo.GetComponentRW<SimTransform>(round).Position += repo.GetComponent<SimVelocity>(round).Linear * (1f / 60f);
+                ballistics.Execute(repo, 1f / 60f);
+                ((EntityCommandBuffer)((ISimulationView)repo).GetCommandBuffer()).Playback(repo);
+                repo.Bus.SwapBuffers();
+                hits.AddRange(repo.Bus.Read<Fdp.Toolkit.Combat.Contracts.DetonationNotification>().ToArray());
+                area.Execute(repo, 1f / 60f);
+            }
+            return (hits, (int)area.Assessed);
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-3751</c> slice 2 (Vehicles_With_Decks §3d ①) — A ROUND PAST THE SHELL strikes the parts inside: a 30 mm round from astern through the landing craft's engine house
         /// (its aft wall is the hull: the hull hit) goes on and meets the ENGINE box — a part hit on the Engine (the zone that is Mobility) with LESS penetration than it arrived with
         /// (the plate took its share), on the face it entered; the hull's own boxes are never struck again (the hull hit is that). 🔴 Red-proofs: the inner carry skipped (the round as
@@ -1078,7 +1139,7 @@ namespace Fdp.Toolkit.Terrain.Tests
             }
             repo.Bus.SwapBuffers();
             var parts = repo.Bus.Read<Fdp.Toolkit.Combat.Contracts.DetonationNotification>().ToArray();
-            var engine = Assert.Single(parts, d => d.HasBodyPart == 1 && d.BodyPart == Fdp.Toolkit.Physics.BodyParts.VehiclePart.Engine);
+            var engine = Assert.Single(parts, d => d.HasBodyPart != 0 && d.BodyPart == Fdp.Toolkit.Physics.BodyParts.VehiclePart.Engine);
             Assert.True(engine.Penetration < h.Penetration, $"the engine is struck weakened: {engine.Penetration} after the plate, {h.Penetration} on it");
             Assert.InRange(engine.HitX, -7.7f, -5.1f);   // the engine box, inside the house
             Assert.DoesNotContain(parts, d => d.BodyPart == Fdp.Toolkit.Physics.BodyParts.VehiclePart.Hull);
@@ -1132,7 +1193,7 @@ namespace Fdp.Toolkit.Terrain.Tests
                 {
                     if (d.HitEntity != craft) continue;
                     all += d.TotalDamage;
-                    if (d.HasBodyPart == 1 && d.BodyPart == Fdp.Toolkit.Physics.BodyParts.VehiclePart.Engine) engine += d.TotalDamage;
+                    if (d.HasBodyPart != 0 && d.BodyPart == Fdp.Toolkit.Physics.BodyParts.VehiclePart.Engine) engine += d.TotalDamage;
                 }
                 Assert.True(all > 0f, $"the burst at {burst} reaches the craft");
                 return engine;
