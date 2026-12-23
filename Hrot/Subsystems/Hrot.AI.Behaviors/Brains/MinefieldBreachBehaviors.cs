@@ -63,6 +63,36 @@ namespace Hrot.AI.Behaviors.Brains
             return d.LengthSquared() < 1e-6f ? p.Start : p.Start - Vector3.Normalize(d) * ApproachMetres;
         }
         public const byte ToStart = 0, Clearing = 1;
+        /// <summary>⭐ <c>CE-6603</c> — on the lane's axis the clearer drives in LEGS this long (m), the next given when the one in hand is <see cref="LegNextMetres"/>
+        /// from its end: a leg this short cannot be routed round the field. 📐 <c>mf-clear-lane-and-cross</c>: the field KNOWN and priced very high (MS-T3), the
+        /// 15 m planned move from the lining-up point to the mouth swung south round the field and into it at its edge (a mine, 1500 → 337); the lane itself
+        /// would have been routed round the same way. The back-out's walk does the same for the same reason (§11, <c>TrailWalk</c>).</summary>
+        public const float LegMetres = 3f, LegNextMetres = 1.5f;
+
+        /// <summary>⭐ <c>CE-6603</c> — the next leg's end: the point on <paramref name="from"/> → <paramref name="to"/> <see cref="LegMetres"/> past
+        /// <paramref name="here"/>'s projection on it, never past <paramref name="to"/>.</summary>
+        public static Vector3 LegToward(Vector3 from, Vector3 to, Vector3 here)
+        {
+            var d = new Vector2(to.X - from.X, to.Y - from.Y);
+            float len = d.Length();
+            if (len < 1e-3f) return to;
+            var u = d / len;
+            float along = Math.Clamp(Vector2.Dot(new Vector2(here.X - from.X, here.Y - from.Y), u), 0f, len);
+            float t = MathF.Min(len, along + LegMetres);
+            return t >= len ? to : new Vector3(from.X + u.X * t, from.Y + u.Y * t, to.Z);
+        }
+
+        /// <summary>⭐ <c>CE-6603</c> — keeps the clearer on the axis <paramref name="from"/> → <paramref name="to"/> by legs: a new leg when none is in hand, or the
+        /// one in hand is nearly done. False when the move cannot be issued.</summary>
+        private static bool Legs(ref ClearLaneState s, EntityRepository world, Entity self, Vector3 from, Vector3 to, Vector3 here, float speed, float arrive, Fdp.Toolkit.Behavior.Diagnostics.MoveSource source)
+        {
+            if (s.Issued != 0 && Flat(here, s.LegEnd) > LegNextMetres && LocomotionMoveTo.Status(world, self) == NodeStatus.Running) return true;
+            var leg = LegToward(from, to, here);
+            if (!LocomotionMoveTo.Issue(world, self, leg, speed, leg == to ? arrive : LegNextMetres * 0.5f, MoveGait.Keep, source: source)) return false;
+            s.LegEnd = leg;
+            s.Issued = 1;
+            return true;
+        }
 
         [StructLayout(LayoutKind.Sequential)]
         public struct ClearLaneParams
@@ -82,6 +112,8 @@ namespace Hrot.AI.Behaviors.Brains
             public byte ToolOn;
             /// <summary>⭐ CE-5040 — 1 once lined up behind the start on the lane's axis (<see cref="Approach"/>).</summary>
             public byte Lined;
+            /// <summary>⭐ CE-6603 — the end of the leg in hand (on the axis, <see cref="LegMetres"/> at most).</summary>
+            public Vector3 LegEnd;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -138,13 +170,11 @@ namespace Hrot.AI.Behaviors.Brains
                     s.Phase = Clearing;
                     s.Issued = 0;
                 }
-                else if (s.Issued == 0)
+                else
                 {
-                    if (!LocomotionMoveTo.Issue(world, self, p.Start, p.Speed, StartRadius * 0.5f, MoveGait.Keep, source: source)) return NodeStatus.Failure;
-                    s.Issued = 1;
-                    return NodeStatus.Running;
+                    // ⭐ CE-6603 — lined up: on to the mouth by legs on the axis, never a planned move round a known field
+                    return Legs(ref s, world, self, Approach(in p), p.Start, here, p.Speed, StartRadius * 0.5f, source) ? NodeStatus.Running : NodeStatus.Failure;
                 }
-                else return NodeStatus.Running;
             }
             if (Flat(here, p.End) <= EndRadius)
             {
@@ -153,12 +183,8 @@ namespace Hrot.AI.Behaviors.Brains
                 s.ToolOn = 0;
                 return NodeStatus.Success;
             }
-            if (s.Issued == 0)
-            {
-                if (!LocomotionMoveTo.Issue(world, self, p.End, p.Pace, EndRadius * 0.5f, MoveGait.Keep, source: source)) return NodeStatus.Failure;
-                s.Issued = 1;
-            }
-            return NodeStatus.Running;
+            // ⭐ CE-6603 — the lane at the tool's pace, by legs on its axis (a known field would route a planned move round it)
+            return Legs(ref s, world, self, p.Start, p.End, here, p.Pace, EndRadius * 0.5f, source) ? NodeStatus.Running : NodeStatus.Failure;
         }
 
         [BTreeDeactivator("Hrot.AI.Behaviors.Brains.ClearLaneBehavior.Tick")]
