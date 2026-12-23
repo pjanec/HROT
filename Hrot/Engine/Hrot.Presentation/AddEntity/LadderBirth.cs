@@ -53,5 +53,13 @@ public static class LadderBirth
         t.Position = new Vector3(onWall.X, onWall.Y, t.Position.Z);
         t.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, yaw);
         cmd.InitialTransform = t;
+        // ⭐ CE-6596 (found walking tutorial T9) — a ladder snapped to a wall STANDS ON THE GROUND at its foot: the 3-D click that found the wall often hit the ROOF
+        //   (its level ⇒ the ladder was born on the roof, z 8, with nothing to climb). Level 0 = the ground, inside a footprint too (SpawnHeight)
+        cmd.SpawnHeight = Fdp.Toolkit.NetworkSpawning.SpawnHeight.OnGround;
     }
+
+    /// <summary>⭐ CE-6596 — the walls a ladder snaps to: the LIVE terrain (<paramref name="live"/>'s <see cref="TerrainWorld"/> — the base merged with the scenario's own houses), else
+    /// <paramref name="baseWorld"/>. 📐 Measured walking T9: against the base alone a ladder found no wall on a house placed in the editor (the tutorial's, and <c>lt-placed-ladder</c>'s, case).</summary>
+    public static TerrainWorld? WallsOf(Fdp.Core.EntityRepository? live, TerrainWorld? baseWorld)
+        => live is not null && live.HasSingletonManaged<TerrainWorld>() && live.GetSingletonManaged<TerrainWorld>() is { } merged ? merged : baseWorld;
 }

@@ -72,10 +72,36 @@ public sealed class PlacedLadderRail
         var p = ladder.InitialTransform!.Value.Position;
         Assert.True(MathF.Abs(p.X - 10f) < 1e-3f && MathF.Abs(p.Y - 5f) < 1e-3f && MathF.Abs(p.Z - 0.3f) < 1e-4f, $"on the wall, same y and height: {p}");
         Assert.True(Vector3.Transform(Vector3.UnitX, ladder.InitialTransform.Value.Rotation).X < -0.99f, "his +x (the way he faces) is west");
+        Assert.Equal(Fdp.Toolkit.NetworkSpawning.SpawnHeight.OnGround, ladder.SpawnHeight);   // ⭐ CE-6596 — its foot on the ground, whatever level the click hit (a roof)
 
         var crate = new SpawnEntityCommand { TkbType = (TkbTypeId)TkbEntityTypes.Obstacle_Crate, InitialTransform = new SimTransform { Position = new Vector3(11.2f, 5f, 0f), Rotation = Quaternion.Identity } };
         LadderBirth.BornAt(snap, House(), ref crate);
         Assert.Equal(new Vector3(11.2f, 5f, 0f), (Vector3)crate.InitialTransform!.Value.Position);
+    }
+
+    /// <summary>
+    /// ⭐ CE-6596 (found walking tutorial T9) — a ladder snaps to the walls of the LIVE terrain (the base merged with the scenario's houses), so it lands on a house PLACED in the
+    /// editor; a click whose 3-D pick hit the roof (its level) still stands the ladder on the ground. 📐 Measured live: against the base alone the click found no wall, kept the roof's
+    /// level, and the ladder stood ON the roof (z 8). 🔴 Red-proof (compiles): <c>WallsOf</c> returning the base ⇒ no snap ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE6596_ALadder_SnapsToAHousePlacedInTheScenario_AndStandsOnTheGround()
+    {
+        var bare = TerrainWorldParser.Parse("""
+            {"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[-60,-60,60,60],"groundZ":0},"features":[]}
+            """, "bare", TerrainAssets.ForFolder(Path.Combine(ContentLayout.TerrainAssets(ContentLayout.TryFindSourceTree()!), "bt-range")));
+        using var live = new EntityRepository();
+        live.SetSingletonManaged(House());   // the merged terrain: the base + the house the author placed
+        var walls = LadderBirth.WallsOf(live, bare);
+        Assert.Same(House(), walls);
+        Assert.Same(bare, LadderBirth.WallsOf(null, bare));   // no live world yet: the base
+
+        var ladder = new SpawnEntityCommand { TkbType = (TkbTypeId)TkbEntityTypes.Obstacle_Ladder, InitialTransform = new SimTransform { Position = new Vector3(9.4f, 4.5f, 8f), Rotation = Quaternion.Identity },
+                                              SpawnHeight = new Fdp.Toolkit.NetworkSpawning.SpawnHeight(Fdp.Toolkit.NetworkSpawning.SpawnHeightMode.OnLevel, 2) };   // the roof's level, as a 3-D click on it asks
+        LadderBirth.BornAt(new TerrainSnap(), walls, ref ladder);
+        var p = ladder.InitialTransform!.Value.Position;
+        Assert.True(MathF.Abs(p.X - 10f) < 1e-3f, $"on the east wall line of the placed house, not {p}");
+        Assert.Equal(Fdp.Toolkit.NetworkSpawning.SpawnHeight.OnGround, ladder.SpawnHeight);
     }
 
     /// <summary>
