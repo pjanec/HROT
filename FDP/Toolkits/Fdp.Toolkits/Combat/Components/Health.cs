@@ -49,5 +49,7 @@ namespace Fdp.Toolkit.Combat.Components
         BurntOut = 2,
         /// <summary>The ammunition went up — the turret thrown.</summary>
         Catastrophic = 3,
+        /// <summary>⭐ <c>CE-5079</c> (VC-2, R-5072) — a heavy hull drove over it (<see cref="Fdp.Toolkit.Combat.HitEffect.Crush"/>): FLAT — drawn flattened, met by no vehicle again.</summary>
+        Crushed = 4,
     }
 }

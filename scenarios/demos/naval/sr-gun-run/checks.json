@@ -1,0 +1,87 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 sr-gun-run (DESIGN_Small_Boat_Raids \u00a78, SR-10; CE-13123). Written FIRST: red until the firing pass. R-3130: realism rows strict, outcomes not judged.",
+ "runFor": 300,
+ "golden": false,
+ "do": [
+  {
+   "name": "support by fire on the cove",
+   "at": 2,
+   "order": {
+    "who": "Blue Swift",
+    "kind": "behavior",
+    "behavior": "BoatSupportByFire",
+    "params": {
+     "Target": [
+      1700,
+      813.0,
+      3.1
+     ],
+     "Seconds": 280
+    }
+   }
+  }
+ ],
+ "anchors": {
+  "in the cove": {
+   "on": "near",
+   "who": "Blue Swift",
+   "point": [
+    1800,
+    780
+   ],
+   "within": 70
+  }
+ },
+ "expect": [
+  {
+   "name": "(F1) the Swift goes into the cove (the only water that sees the gunner)",
+   "on": "near",
+   "who": "Blue Swift",
+   "point": [
+    1800,
+    780
+   ],
+   "within": 70,
+   "before": 150
+  },
+  {
+   "name": "(F2) its guns fire on the gunner",
+   "on": "shot",
+   "by": "*Blue ",
+   "at": "Cove Gunner",
+   "before": 200
+  },
+  {
+   "name": "(F3) it makes a second pass: out of the cove's east end and back in",
+   "on": "near",
+   "who": "Blue Swift",
+   "point": [
+    1700,
+    775
+   ],
+   "within": 40,
+   "after": "in the cove+40",
+   "before": 290
+  },
+  {
+   "name": "(R1) it never runs aground",
+   "never": {
+    "on": "field",
+    "who": "Blue Swift",
+    "path": "NavigationStatus.Phase",
+    "op": "==",
+    "value": "Aground"
+   }
+  },
+  {
+   "name": "(R2) it never lies still 20 s inside the cove (a moving boat is a hard target)",
+   "never": {
+    "on": "still",
+    "who": "Blue Swift",
+    "m": 2,
+    "for": 20
+   },
+   "after": "in the cove"
+  }
+ ]
+}

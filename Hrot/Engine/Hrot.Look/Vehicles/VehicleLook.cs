@@ -70,6 +70,12 @@ namespace Hrot.Look.Vehicles
         /// <summary>Is the turret thrown (a <see cref="DestructionKind.Catastrophic"/> kill)?</summary>
         public static bool TurretThrown(EntityRepository world, Entity vehicle) => Destruction(world, vehicle) == DestructionKind.Catastrophic;
 
+        /// <summary>⭐ CE-5079 (VC-2, R-5072) — was it driven over (<see cref="DestructionKind.Crushed"/>)? Drawn FLAT.</summary>
+        public static bool Flattened(EntityRepository world, Entity vehicle) => Destruction(world, vehicle) == DestructionKind.Crushed;
+
+        /// <summary>How flat a crushed wreck is drawn: its height × this.</summary>
+        public const float FlattenedHeight = 0.25f;
+
         /// <summary>Does it burn at <paramref name="now"/> (any fire spot)?</summary>
         public static bool Burning(EntityRepository world, Entity vehicle, double now)
             => world.IsComponentTypeRegistered<FireState>() && world.HasComponent<FireState>(vehicle)

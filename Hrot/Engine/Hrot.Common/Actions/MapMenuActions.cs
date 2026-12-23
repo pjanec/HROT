@@ -132,8 +132,12 @@ namespace Hrot.Common.Actions
             catalogue.Declare(new ActionDecl(GlobalActionIds.CopyEntities, "Copy", ActionGroup.Edit, First + 2, Everything) { Shortcut = "Ctrl+C", Modes = ActionModes.InEdit | ActionModes.InLive });
             catalogue.Declare(new ActionDecl(GlobalActionIds.PasteEntities, "Paste", ActionGroup.Edit, First + 3, Everything) { Shortcut = "Ctrl+V", Modes = ActionModes.InEdit | ActionModes.InLive });
             catalogue.Declare(new ActionDecl(GlobalActionIds.DuplicateEntities, "Duplicate", ActionGroup.Edit, First + 4, Everything) { Shortcut = "Ctrl+D", Modes = ActionModes.InEdit | ActionModes.InLive });
-            catalogue.Declare(new ActionDecl(GlobalActionIds.Rotate, "Rotate", ActionGroup.Edit, First, Unit) { Shortcut = "R", Modes = ActionModes.InEdit | ActionModes.InLive });   // ⭐ R-4162 — the same modes as moving by drag and drop
-            catalogue.Declare(new ActionDecl(GlobalActionIds.EditOverlay, "Edit Shape", ActionGroup.Edit, First, ActionTarget.Area | ActionTarget.Zone) { Shortcut = "E", Modes = ActionModes.InEdit | ActionModes.InLive });
+            // ⭐ CE-6591 (DESIGN_Terrain_Editor_UX §5a TE-20 ②) — a placed POINT earthwork (an Area of one vertex) turns like a unit (the same Rotate tool; its release writes the feature's heading too)
+            //   and has no Edit Shape (its one vertex dragged would move the hole off its entity)
+            catalogue.Declare(new ActionDecl(GlobalActionIds.Rotate, "Rotate", ActionGroup.Edit, First, Unit | ActionTarget.Area) { Shortcut = "R", Modes = ActionModes.InEdit | ActionModes.InLive,   // ⭐ R-4162 — the same modes as moving by drag and drop
+                Offer = ctx => ctx.Target == ActionTarget.Area && !ctx.PointEarthwork ? null : new ContextMenuItemDto { Id = GlobalActionIds.Rotate, Label = "Rotate", Shortcut = "R" } });
+            catalogue.Declare(new ActionDecl(GlobalActionIds.EditOverlay, "Edit Shape", ActionGroup.Edit, First, ActionTarget.Area | ActionTarget.Zone) { Shortcut = "E", Modes = ActionModes.InEdit | ActionModes.InLive,
+                Offer = ctx => ctx.PointEarthwork ? null : new ContextMenuItemDto { Id = GlobalActionIds.EditOverlay, Label = "Edit Shape", Shortcut = "E" } });
             catalogue.Declare(new ActionDecl(GlobalActionIds.LoadZone, "Load zone", ActionGroup.Edit, First + 1, ActionTarget.Zone) { Shortcut = "L", Modes = ActionModes.InEdit | ActionModes.InLive });   // ⭐ CE-3024 (E2) — always enabled: the load is cluster-wide
             catalogue.Declare(new ActionDecl(GlobalActionIds.EditRoute, "Edit Route", ActionGroup.Edit, First, ActionTarget.Route) { Shortcut = "E", Modes = ActionModes.InEdit | ActionModes.InLive });
             // ⭐ W-1 / P-8 8d-2 (DESIGN_Mission_Plan_Editor §5.8 E2) — drag a task's marker to move its place; the modes the plan is edited in (the Orders tab's)
@@ -271,7 +275,7 @@ namespace Hrot.Common.Actions
             var ctx = ContextFor(view, entity);
             var u = ctx.Unit;
             int modeBits = (int)ctx.Mode | ((int)ctx.Level << 2) | (ctx.Side is ForceId sd && ctx.UnitSide != sd ? 1 << 5 : 0);   // ⭐ Seats H2 — the seat greys rows: part of the key
-            int flags = ctx.Target != ActionTarget.Unit ? 0
+            int flags = ctx.Target != ActionTarget.Unit ? (ctx.PointEarthwork ? 1 : 0)   // ⭐ CE-6591 — a point earthwork's menu differs from an area's: part of the key
                 : (u.Degraded ? 1 : 0) | (u.Brain ? 2 : 0) | (u.Orders ? 4 : 0) | (u.Form ? 8 : 0) | (u.Manned ? 16 : 0)
                   | ((int)u.Embark << 5) | ((int)u.Pins << 8) | (u.TraceOn ? 1 << 24 : 0) | (u.Plan ? 1 << 25 : 0);
             var key = (ctx.Target, (long)flags | ((long)modeBits << 26) | (SeatHats.Allows(ctx.Seat, Hat.Embodied) ? 0L : 1L << 40) | ((long)u.Aggregate << 41), u.Orders ? u.Dis.Value : 0UL, u.Orders && u.IsUnit);   // ⭐ H6 — the seat's hats grey Possess: part of the key
@@ -297,7 +301,8 @@ namespace Hrot.Common.Actions
             {
                 bool isZone = view.HasComponent<TkbIdentity>(entity)   // ⭐ CE-3024 — a terrain zone is an area that can also be LOADED
                     && view.GetComponentRO<TkbIdentity>(entity).TkbType == Hrot.Map.Common.TkbEntityTypes.TerrainZone;
-                return new ActionContext(view, entity, isZone ? ActionTarget.Zone : ActionTarget.Area, mode, default) { Level = level, Side = side, Seat = seat };
+                return new ActionContext(view, entity, isZone ? ActionTarget.Zone : ActionTarget.Area, mode, default) { Level = level, Side = side, Seat = seat,
+                    PointEarthwork = !isZone && Hrot.Map.Common.Components.PointEarthwork.Is(view, entity) };   // ⭐ CE-6591 TE-20 ② — Rotate, not Edit Shape
             }
             if (view.HasManagedComponent<RoutePlan>(entity))
                 return new ActionContext(view, entity, ActionTarget.Route, mode, default) { Level = level, Side = side, Seat = seat };

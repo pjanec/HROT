@@ -62,4 +62,28 @@ namespace Fdp.Toolkit.Spatial.Eqs
             MaxCandidates   = 96,
         };
     }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-13123</c> (Small Boat Raids SR-10) — FIND THE FIRING PASS's water: rings round the TARGET (context point, slot 1) from <see cref="InnerMetres"/> out to
+    /// the stand-off ring's inner edge (300 m, <see cref="FindGunboatStation.InnerMetres"/>), kept on WATER and SEEING the target, nearest the boat (slot 0) first. The
+    /// support-by-fire asks it only when <see cref="FindGunboatStation"/> found nothing: the pass runs between two of these points, past the target, at speed.
+    /// </summary>
+    [EqsTemplate(AssetId)]
+    public static class FindGunRunWater
+    {
+        public const string AssetId = "6c1b3f0e-2a64-4c5e-9d7f-13123a5e0b02";
+        public const uint BlueprintId = 0x13123B0Au;
+        /// <summary>The ring band (m) round the target: close in, up to the stand-off ring.</summary>
+        public const float InnerMetres = 40f, OuterMetres = FindGunboatStation.InnerMetres;
+
+        public static EqsQueryTemplate Build(IEqsTemplateBuilder b) => new EqsQueryTemplate
+        {
+            BlueprintId     = BlueprintId,
+            Generator       = new DonutGenerator { AnchorSlot = 1, Rings = 4, PointsPerRing = 24, InnerFraction = InnerMetres / OuterMetres },
+            FilterCheap     = new IEqsTest[] { new CheapLineOfSightTest { ContextSlotIndex = 1, Viewer = EqsLosViewer.Candidate, Require = EqsLosRequire.Visible } },
+            FilterExpensive = new IEqsTest[] { new OnWaterTest() },
+            ScoreCheap      = new IEqsTest[] { new DistanceScoreTest { FromSlot = 0 } },
+            MaxCandidates   = 96,
+        };
+    }
 }

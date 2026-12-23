@@ -78,6 +78,10 @@ namespace Fdp.Toolkit.Terrain
             /// <summary>⭐ CE-4629 — a BLADE: a building wall it bumps opens a passage of the blade's width (hull width + the cut margin each side) and the wall's full height,
             /// centred on the hull (never door-sized); the hull is still held outside (B-D4, R-3025).</summary>
             public bool Blade { get; init; }
+            /// <summary>⭐ CE-5079 (VC-2; DESIGN_Vehicle_Collisions §1) — a WHEELED vehicle this light or lighter (kg) is driven over: crushed, this hull not stopped, not hurt. 0 = never.</summary>
+            public float CrushVehicleMaxKg { get; init; }
+            /// <summary>⭐ CE-5080 (VC-3) — a vehicle this light or lighter (kg) is PUSHED ahead of this hull (the blade). 0 = never.</summary>
+            public float PushVehicleMaxKg { get; init; }
 
             /// <summary>True when <paramref name="dis"/> matches <see cref="Dis"/> (always when the row names none).</summary>
             public bool MatchesDis(Fdp.Core.DISEntityType dis)
@@ -119,7 +123,9 @@ namespace Fdp.Toolkit.Terrain
                       Solids = r.TryGetProperty("solids", out var so) && so.GetBoolean(), SolidsMaxAreaM2 = r.TryGetProperty("solidsMaxAreaM2", out var sm) ? sm.GetSingle() : 0f,   // ⭐ CE-11116
                       Animal = r.TryGetProperty("animal", out var a) && a.GetBoolean(),
                       Ram = r.TryGetProperty("ram", out var rm) && rm.GetBoolean(),
-                      Dis = r.TryGetProperty("dis", out var d) ? d.GetString() : null, Blade = r.TryGetProperty("blade", out var bl) && bl.GetBoolean() });
+                      Dis = r.TryGetProperty("dis", out var d) ? d.GetString() : null, Blade = r.TryGetProperty("blade", out var bl) && bl.GetBoolean(),
+                      CrushVehicleMaxKg = r.TryGetProperty("crushVehicleMaxKg", out var cv) ? cv.GetSingle() : 0f,   // ⭐ CE-5079
+                      PushVehicleMaxKg = r.TryGetProperty("pushVehicleMaxKg", out var pv) ? pv.GetSingle() : 0f });   // ⭐ CE-5080
             return new ContactBreachTable
             {
                 Rows = rows, CutMarginM = root.GetProperty("cutMarginM").GetSingle(), MinDriveThroughM = root.GetProperty("minDriveThroughM").GetSingle(),
@@ -221,6 +227,8 @@ namespace CarKinem.Controllers
             var row = table.For(tracked, massKg, animal, dis, ramming);
             bool building = panel >= 0 && world.Panels[panel].Building >= 0;
             float into = MathF.Max(0f, -Vector2.Dot(velocity, hit.Normal));   // ⭐ B-D2 — only the speed INTO it
+            if (obstacle >= 0 && tree == null && solid == null)
+                into = IntoObstacle(world, in hit, hereZ, here, velocity, into);   // ⭐ CE-5082 — a small free-standing obstacle: toward its CENTRE, not the face the corner touched
 
             if (row == null || (building && !row.Building) || (tree != null ? !row.Trees : solid != null ? (!row.Solids || solid.Value.Area > row.SolidsMaxAreaM2) : !building && strength > row.SmallMaxStrength))
             {
@@ -292,6 +300,22 @@ namespace CarKinem.Controllers
             => Identify(world, in hit, hereZ, out key, out panel, out obstacle, out strength, out tree, out _);
 
         /// <summary>⭐ <c>CE-11116</c> (R-11025) — a SOLID building (a garage, a shed: <paramref name="solid"/> = its centre key and footprint area): breakable by a row with <c>solids</c> (never "nothing breakable" any more).</summary>
+        /// <summary>
+        /// ⭐ <c>CE-5082</c> (B-D2 kept for walls) — a hull's speed INTO a small free-standing obstacle (a drum, a crate): along the line from the hull to the obstacle's
+        /// CENTRE. B-D2 counts the speed along the normal of the face hit, so a scrape along a wall is no ram — but on a 0.6 m drum the face a car's corner meets is an
+        /// accident of the angle: 📐 <c>cp-ram-barrier</c>, a ramming car at 7.5 m/s met a drum's SIDE face and counted 2.2 m/s (under the 4 m/s ram), so it was held. Toward the
+        /// centre a car driving onto it counts its full closing speed, and one passing beside it (the centre off to its side) still counts nothing. Never less than B-D2's.
+        /// </summary>
+        public static float IntoObstacle(TerrainWorld world, in BarrierHit hit, float hereZ, Vector2 here, Vector2 velocity, float byFace)
+        {
+            int pi = hit.Rise ? world.SolidUnder(hit.At.X, hit.At.Y, hereZ) : hit.Piece;
+            if ((uint)pi >= (uint)world.Prisms.Count) return byFace;
+            var prism = world.Prisms[pi];
+            var toward = (prism.Min + prism.Max) * 0.5f - here;
+            if (toward.LengthSquared() < 1e-6f) return byFace;
+            return MathF.Max(byFace, Vector2.Dot(velocity, Vector2.Normalize(toward)));
+        }
+
         public static bool Identify(TerrainWorld world, in BarrierHit hit, float hereZ, out int key, out int panel, out int obstacle, out float strength, out (int X, int Y)? tree, out SolidContact? solid)
         {
             key = 0; panel = -1; obstacle = -1; strength = 0f; tree = null; solid = null;

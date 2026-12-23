@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 build-state: BUILT `2026-11-16` — S-1…S-7 (CE-5006…CE-5012) built, §7 proven in 3-D frames (`TerrainEditorFrameRail`); as-built notes in §6 · was READY-TO-BUILD — ✅ APPROVED by the user 2026-11-16 (R-5034 … R-5038)
-updated: 2026-11-16 (TE-19 RULED R-5038: split toolbars on one shared strip; ONE Toolbars split icon (a shared widget) + the Layers toggle; the Terrain toolbar is the key) · 2026-11-16 (R-5037: the key is the Editor Toolbar window, no auto-close, two main-toolbar icons; TE-18 the map with it closed / open) · 2026-11-16 (TE-17 RULED R-5036: placed terrain is not selectable unless the Terrain tools are open; placing stays free) · 2026-11-16 (TE-16: 3-D is the PRIMARY view, R-5035) · 2026-11-16 (✅ APPROVED R-5034; TE-15 move / rotate / reshape added) · 2026-11-16 (TE-6 ruled R-5033) · 2026-11-15 (REVISED to §8 + R-5032 + R-4264; the first §3 / §5 / §6 / §7 moved to HISTORY) · 2026-11-15 (R-4264 folded: TE-5 obstacles are entities) · 2026-11-15 (first version — terrain lane, close-out item 4)
-current-answer: §5 the decisions (revised) · §3 the diagrams · §7 acceptance · §8 the review they answer · §2 the friction measured
+updated: 2026-12-23 (§5a TE-20 — a placed point earthwork is picked, turned and deleted in 3-D; CE-6591, the M1 walk) · 2026-11-16 (TE-19 RULED R-5038: split toolbars on one shared strip; ONE Toolbars split icon (a shared widget) + the Layers toggle; the Terrain toolbar is the key) · 2026-11-16 (R-5037: the key is the Editor Toolbar window, no auto-close, two main-toolbar icons; TE-18 the map with it closed / open) · 2026-11-16 (TE-17 RULED R-5036: placed terrain is not selectable unless the Terrain tools are open; placing stays free) · 2026-11-16 (TE-16: 3-D is the PRIMARY view, R-5035) · 2026-11-16 (✅ APPROVED R-5034; TE-15 move / rotate / reshape added) · 2026-11-16 (TE-6 ruled R-5033) · 2026-11-15 (REVISED to §8 + R-5032 + R-4264; the first §3 / §5 / §6 / §7 moved to HISTORY) · 2026-11-15 (R-4264 folded: TE-5 obstacles are entities) · 2026-11-15 (first version — terrain lane, close-out item 4)
+current-answer: §5 the decisions (revised) · §5a TE-20 turning / deleting a placed point earthwork (CE-6591) · §3 the diagrams · §7 acceptance · §8 the review they answer · §2 the friction measured
 stale-below: ## ⛔ HISTORY (the first version's §3 / §5 / §6 / §7 — superseded by the review, kept for the reasoning; ⛔ not to be built)
 known-rot: none in the live sections; §8's findings are answered in §5 (each row names its R-n)
 known-conflict: none — TE-6's snap ON for terrain LINE tools deviates from Map Interaction §2.5's "off by default" (written for units) BY RULING (R-5033)
@@ -230,6 +230,109 @@ the machinery and the recipe elements TE-4 / TE-5 reuse. · Map Interaction §2.
 designed, unbuilt (TE-6 builds the terrain half). · Editing UX §3 — the palette's region; overridden for terrain tools by R-5032. · Tool Model —
 the toolbar marks the armed tool; the terrain row reads the armed PICK instead of a tool id. · Multi-select — built (P5). · R-4264 note —
 settles TE-5. · Checkpoint & Ramming RM-5 — why obstacles must be breakable. · Breaching B-2, B-3, B-4, B-6 — what walls, obstacles and trees do.
+
+## 5a. TE-20 — turning and deleting a PLACED point earthwork *(ui, `2026-12-23`, CE-6591; found walking tutorial M1, CE-13168)*
+
+🔒 User, `2026-12-23`: *"if there is something missing, like delete or rotate, you shouldn't do it in the hacky way by overwriting the component. It must be
+something the user should be able to do normally … design a solution for the UI, proper one."*
+
+**Measured (the M1 walk, editor at `eb06975f`):** the point earthworks added after this design — foxhole, dugout (CE-13020), side dugout (CE-3602), bunker
+(CE-13045), underground post (CE-3603) — have a HEADING (the door / open end) set only by the placement drag. Once placed, in 3-D: ① a right-click on one opens
+the GROUND menu — `TerrainFeaturePicker3D` indexes tree canopies only, so the ray falls through to the terrain; ② the Delete key does nothing; ③ the raw
+`TerrainFeature.HeadingDeg` is read-only; ④ TE-15's rule (lines are turned by their points, blocks by their own Rotate) never covered a point WITH a heading.
+
+### INVENTORY *(grep + read; graph not queried this session — coverage not checked)*
+
+| exists | file | used for |
+|---|---|---|
+| `TerrainFeaturePicker3D` (IBodyPicker3D, lock-gated) | `Hrot.Presentation/Map3D/TerrainFeaturePicker3D.cs` | tree canopies → the feature entity |
+| `MapMenuActions.ContextFor` | `Hrot.Common/Actions/MapMenuActions.cs:283` | target class: a feature with an `EditablePolyline` is an **Area** (Edit Shape · Delete) |
+| `GlobalActionIds.Rotate` → Rotate tool → `EntityRotatorGizmo` | `MapMenuActions.cs:135` (Unit only), `EditorSubsystem.cs:2844`, `EntityRotatorGizmo.cs:233` | turn a unit; commit = `AttributeIds.Heading` (the transform) |
+| `GlobalActionIds.Delete` → `Edits.Submit(EditOp.Delete)` | `MapMenuActions.cs:155` (Everything) | delete any picked entity, one undo step |
+| `GroundFeatureOps` | `Hrot.Presentation/AddEntity/GroundFeatureOps.cs` | the Ground tab's edits, one step each |
+| `GroundFeatureDetailsView` point-kind form | `Hrot.Editor.AiShared/Shell/GroundFeatureDetailsView.cs` | Kind · Heading (read-only) · Size · Way in |
+| `TerrainBirth.HeadingOf` | `Hrot.Presentation/AddEntity/TerrainBirth.cs` | yaw → feature heading (0 = north, counter-clockwise) at birth |
+
+**The proven solution** for this problem class (an editor's placed prop): pick it by its own volume, give it the entity's ordinary context menu (move / rotate /
+delete), and keep ONE heading per object. We adopt it as is: the volume pick is TE-16 ①'s tree mechanism, the menu rows are the existing entity rows, the
+rotate is the units' gizmo — **no new tool, no new menu**.
+
+### Decision
+
+| # | what | why (measured) |
+|---|---|---|
+| **TE-20 ⓪** *(found building it, `2026-12-23`)* | `TerrainFeatureGizmo` draws EVERY point earthwork as a handle dot with its pick box (`PointEarthwork.Is` beside the `IsPoint` table) | 📐 measured live after ①: the right-click still opened the ground menu — the map's menu takes the hit primitive's pick box, and a bunker / side dugout / buried room / underground post drew NOTHING (only foxhole / dugout / crater were point items by template; the rest fell to the line branch, which needs two points). ⇒ ① alone could never work; the 3-D pick decides WHICH anchor, the pick box carries it |
+| **TE-20 ①** | `TerrainFeaturePicker3D` also indexes every placed **point earthwork** — a Ground feature whose shape is ONE vertex — as a vertical cylinder at its position (r = the footprint: 1.5 m a foxhole / dugout, 3 m a room kind), from 2.5 m under the ground to 2.5 m above; same lock gate (R-5036) | the ray fell through to the ground; the tree mechanism is the one 3-D feature pick |
+| **TE-20 ②** | the menu context of a point earthwork offers **Rotate** (R) and NOT **Edit Shape**: `ContextFor` marks it (`Area` + a point flag) | Edit Shape on one vertex drags the hole off its entity (the polyline is relative); Rotate's Unit-only target was the gap |
+| **TE-20 ③** | `GroundFeatureOps.SetHeading(world, e, headingDeg)` — ONE edit step writing `TerrainFeature.HeadingDeg` (what the expander bakes) AND the transform's yaw (what the form and the 2-D symbol read). `EntityRotatorGizmo`'s commit calls it for a point earthwork | two homes of one heading must move together (the birth already derives one from the other) |
+| **TE-20 ③b** *(as built, `2026-12-23`)* | the heading write is the Terrain tab's own — `TerrainFeatureOps.WriteHeading`, shared by its `SetHeading` (tree · clutter · house) and `GroundFeatureOps.SetHeading` (a point earthwork); and EVERY terrain-feature write of the UI (`TerrainFeatureOps`, `GroundFeatureOps`, `TerrainBlockOps`) goes through ONE `TerrainFeatureOps.Write`: the edit step + `SimJobs.Run` on the owning world (CE-6593) | 📐 measured live on the threaded editor: a typed heading — and so every terrain Details edit — written straight into the UI world A was put back by the next staging pull (Threaded Simulation §11 D-9: *"the UI writes simulated state ONLY as commands into S"*). ⛔ a second heading writer was the first draft's duplicate |
+| **TE-20 ④** | the **Heading** row of every point earthwork's form (the preset form of a foxhole / dugout, the point-kind form of the room kinds and the bunker) is a typed BEARING (0 = north, clockwise — as the row read before) converted to the feature's counter-clockwise heading and written by the same `SetHeading` | a person who knows the bearing types it; one op behind both |
+| **TE-20 ④b** *(as built, `2026-12-23`, CE-6594)* | the typed field reloads from the stored heading only when the ENTITY or the STORED VALUE changes (a gizmo turn, an undo) — never merely because no item is active | 📐 measured live: reloading on "no item active" reset the typed value on the very frame ImGui reports the commit, so Enter committed the OLD heading (a no-op); live after the fix 180 → 270. Frame rail `GroundFeatureDetailsViewTests.CE6594_*` types into the real field — ⚠ it pins the gesture but does not tell the old code apart (the harness commits on the Enter frame) |
+| **TE-20 ⑤** | Delete: the existing **Delete** row/key, now reachable — ✅ measured live `2026-12-23`: the menu's Delete on a foxhole, and the Delete KEY after a click-select on the map (one shared `SelectionInteractionSystem.DeleteEntity`), each ONE undo step | the menu row needed only the pick |
+
+Rejected: a raw-component edit (the user's ruling above) · a 90° step like the block's *Rotate* (a door needs any bearing) · a second rotate gizmo for terrain (the
+units' one already drags a heading) · keeping *Edit Shape* for points (it moves the hole off the entity).
+
+Mockup: [`UX/earthwork-point-edit.svg`](UX/earthwork-point-edit.svg) (`scripts/gen-earthwork-edit-mockup.py`) — scope: the earthwork's menu rows, the gizmo on
+it, the Heading row; everything else unchanged context.
+
+```mermaid
+classDiagram
+  class TerrainFeaturePicker3D { <<existing>> trees ; NEW point earthworks }
+  class MapMenuActions { <<existing>> ContextFor ; NEW PointEarthwork flag }
+  class ActionContext { <<existing>> Target Area }
+  class EntityRotatorGizmo { <<existing>> CommitRotation }
+  class GroundFeatureOps { <<existing>> SetMode SetValue ; NEW SetHeading }
+  class TerrainFeatureOps { <<existing>> SetHeading SetPad ; NEW Write ; NEW WriteHeading }
+  class SimJobs { <<existing>> Run - the one UI to S path }
+  class GroundFeatureDetailsView { <<existing>> point-kind form ; NEW Heading field }
+  class TerrainFeature { <<existing>> HeadingDeg }
+  class SimTransform { <<existing>> Rotation }
+  class PointEarthwork { <<new>> Is - one vertex Ground feature }
+  TerrainFeaturePicker3D ..> PointEarthwork
+  MapMenuActions --> ActionContext : builds
+  MapMenuActions ..> PointEarthwork
+  EntityRotatorGizmo ..> GroundFeatureOps : SetHeading (a point earthwork)
+  GroundFeatureDetailsView ..> GroundFeatureOps : SetHeading
+  GroundFeatureOps ..> TerrainFeatureOps : WriteHeading
+  TerrainFeatureOps ..> SimJobs : Write - on the owning world
+  TerrainFeatureOps --> TerrainFeature : writes HeadingDeg
+  TerrainFeatureOps --> SimTransform : writes yaw
+```
+*What the picture shows that the prose hid: ONE predicate and ONE write serve the pick, the menu, the gizmo and the form — nothing else learns what a point earthwork is.*
+
+```mermaid
+sequenceDiagram
+  actor P as Person
+  participant Cam as MapCamera3D
+  participant Pk as TerrainFeaturePicker3D
+  participant Menu as MapMenuActions
+  participant Rot as EntityRotatorGizmo
+  participant Ops as GroundFeatureOps
+  participant Bake as StaticObstacleBake
+  P->>Cam: right-click the bunker (Terrain toolbar open)
+  Cam->>Pk: TryPick(ray)
+  Pk-->>Cam: the bunker entity
+  Cam->>Menu: ContextFor(bunker)
+  Menu-->>P: Select, Properties, Rotate (R), Delete
+  P->>Rot: Rotate, drag round, release
+  Rot->>Ops: SetHeading(bunker, 180)
+  Ops->>Ops: one edit step - HeadingDeg + yaw
+  Ops-->>Bake: the feature changed (signature)
+  Bake-->>P: the hole re-baked, door to the trench
+```
+*What the picture shows: the re-bake is the ordinary one — the heading is a feature field the bake signature already reads.*
+
+```mermaid
+graph TD
+  MIP[MapInteractionPack - editor map attach] -->|registers, ONE per map| PK[TerrainFeaturePicker3D]
+  CAM[MapCamera3D.Pick - every 3-D click] -->|calls each frame on a pick| PK
+  ES[EditorSubsystem] -->|registers handler| ROT[GlobalActionIds.Rotate - Rotate tool]
+  ROT --> GZ[EntityRotatorGizmo]
+  GZ -->|release| OPS[GroundFeatureOps.SetHeading]
+  DV[GroundFeatureDetailsView - Details Ground tab] -->|typed heading| OPS
+```
+*What the picture shows: every caller is a host the editor already composes — no new registration; the picker stays lock-gated, so a closed Terrain toolbar picks nothing (R-5036).*
 
 ## 6. Slices *(proposed; each mockup-checked, R-4146)*
 

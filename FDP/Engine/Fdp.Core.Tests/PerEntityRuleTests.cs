@@ -599,4 +599,174 @@ public sealed class PerEntityRuleTests
         }
         finally { FdpWorkerPool.Resize(FdpWorkerPool.Budget()); }
     }
+    // ── ⭐ CE-13176 / R-4435 (DESIGN_Parallel_Simulation.md §18.2d) — EXISTENCE answers from the same world as the VALUE ──
+    //    🔒 User: "has component simply must not return something else than what get component is accessing."
+    //    📐 The defect: HasComponent<T>(other) asked the LIVE world while GetComponentRO<T>(other) took the LAST-TICK copy, so a
+    //    component another entity gained mid-tick passed the guard and the read then threw. 8 of the 10 civilian demos aborted on it.
+
+    /// <summary>The classic guard-then-read on ANOTHER entity. If the two disagree the read throws (checks on).</summary>
+    private struct GuardThenReadJob : IEntityBatchJob
+    {
+        public EntityRepository Repo; public Entity[] Ring; public int N;
+        public void Execute(Entity e, int index, BatchContext ctx)
+        {
+            var other = Ring[(index + N - 1) % N];
+            Repo.GetComponentRW<Val>(e).V = Repo.HasComponent<Tag>(other) ? Repo.GetComponentRO<Tag>(other).From : -1L;
+        }
+        public void ApplyDeferred(EntityRepository repo, in Deferred d) { }
+    }
+
+    /// <summary>The same guard, with <see cref="Tag"/> declared STABLE by the job ⇒ both halves are served LIVE (N-11).</summary>
+    private struct StableGuardJob : IEntityBatchJob, IStableReads
+    {
+        public EntityRepository Repo; public Entity[] Ring; public int N;
+        public void DeclareStableReads(PhaseReadSet reads) => reads.Unmanaged<Tag>();
+        public void Execute(Entity e, int index, BatchContext ctx)
+        {
+            var other = Ring[(index + N - 1) % N];
+            Repo.GetComponentRW<Val>(e).V = Repo.HasComponent<Tag>(other) ? Repo.GetComponentRO<Tag>(other).From : -1L;
+        }
+        public void ApplyDeferred(EntityRepository repo, in Deferred d) { }
+    }
+
+    /// <summary>An existence check on another entity for a type NOTHING declares.</summary>
+    private struct UndeclaredHasJob : IEntityBatchJob
+    {
+        public EntityRepository Repo; public Entity[] Ring; public int N;
+        public void Execute(Entity e, int index, BatchContext ctx)
+            => Repo.GetComponentRW<Val>(e).V = Repo.HasComponent<Tag>(Ring[(index + N - 1) % N]) ? 1L : 0L;
+        public void ApplyDeferred(EntityRepository repo, in Deferred d) { }
+    }
+
+    /// <summary>The managed twin of <see cref="GuardThenReadJob"/>.</summary>
+    private struct ManagedGuardThenReadJob : IEntityBatchJob
+    {
+        public EntityRepository Repo; public Entity[] Ring; public int N;
+        public void Execute(Entity e, int index, BatchContext ctx)
+        {
+            var other = Ring[(index + N - 1) % N];
+            Repo.GetComponentRW<Val>(e).V = Repo.HasComponent<Tally>(other) ? 1L : -1L;   // the GUARD is what the routing changed
+        }
+        public void ApplyDeferred(EntityRepository repo, in Deferred d) { }
+    }
+
+    /// <summary>⭐ CE-13176 — ROUTING CASE "declared, served from the LAST-TICK world": a component another entity GAINED during this tick
+    /// (added serially after the capture) reads as ABSENT, so the guarded read is never made. 🔴 Red-proof: drop the routing from
+    /// <c>HasUnmanagedComponent</c> and the guard says TRUE while <c>GetComponentRO</c> takes the last tick ⇒ this throws "undeclared/last-tick"
+    /// exactly as the civilian demos did.</summary>
+    [SkippableFact]
+    public void CE13176_AComponentGainedThisTick_IsAbsentToAnotherEntitysGuard_AndTheReadIsNeverMade()
+    {
+        Skip.IfNot(ParallelReadCheck.Compiled && !ParallelReadCheck.Survey, "run with HROT_READ_CHECK=1");
+        try
+        {
+            ParallelReadCheck.ClearDeclarations();
+            FdpWorkerPool.Resize(4);
+            const int n = 64;
+            using var w = World(n, out var list);
+            ParallelReadCheck.DeclareUnmanaged<Tag>();
+            w.CaptureLastTick();                                                     // nobody has Tag at the tick start
+            for (int i = 0; i < n; i++) w.AddComponent(list[i], new Tag { From = i });   // gained DURING the tick, serially
+
+            ParallelEntities.Run(w, list, n, new GuardThenReadJob { Repo = w, Ring = list, N = n });   // must not throw
+
+            for (int i = 0; i < n; i++) Assert.Equal(-1L, w.GetComponentRO<Val>(list[i]).V);
+        }
+        finally { ParallelReadCheck.ClearDeclarations(); FdpWorkerPool.Resize(FdpWorkerPool.Budget()); }
+    }
+
+    /// <summary>⭐ CE-13176 — ROUTING CASE "declared STABLE by the job": both halves are served LIVE, so the guard sees the component the
+    /// other entity gained this tick and the read returns its live value — the two still agree.</summary>
+    [SkippableFact]
+    public void CE13176_AStableDeclaredExistenceCheck_IsServedLive_LikeItsRead()
+    {
+        Skip.IfNot(ParallelReadCheck.Compiled && !ParallelReadCheck.Survey, "run with HROT_READ_CHECK=1");
+        try
+        {
+            ParallelReadCheck.ClearDeclarations();
+            FdpWorkerPool.Resize(4);
+            const int n = 64;
+            using var w = World(n, out var list);
+            w.CaptureLastTick();
+            for (int i = 0; i < n; i++) w.AddComponent(list[i], new Tag { From = i });
+
+            ParallelEntities.Run(w, list, n, new StableGuardJob { Repo = w, Ring = list, N = n });
+
+            for (int i = 0; i < n; i++)
+                Assert.Equal((long)((i + n - 1) % n), w.GetComponentRO<Val>(list[i]).V);   // the LIVE value of the left neighbour
+        }
+        finally { ParallelReadCheck.ClearDeclarations(); FdpWorkerPool.Resize(FdpWorkerPool.Budget()); }
+    }
+
+    /// <summary>⭐ CE-13176 — ROUTING CASE "undeclared, checks on": the existence check throws exactly as the READ of the same type does,
+    /// so an undeclared guard is found by the survey instead of silently crossing threads.</summary>
+    [SkippableFact]
+    public void CE13176_AnUndeclaredExistenceCheck_Throws_LikeAnUndeclaredRead()
+    {
+        Skip.IfNot(ParallelReadCheck.Compiled && !ParallelReadCheck.Survey, "run with HROT_READ_CHECK=1");
+        try
+        {
+            ParallelReadCheck.ClearDeclarations();
+            FdpWorkerPool.Resize(4);
+            const int n = 32;
+            using var w = World(n, out var list);
+            w.CaptureLastTick();
+            for (int i = 0; i < n; i++) w.AddComponent(list[i], new Tag { From = i });
+
+            Assert.ThrowsAny<Exception>(() =>
+                ParallelEntities.Run(w, list, n, new UndeclaredHasJob { Repo = w, Ring = list, N = n }));
+        }
+        finally { ParallelReadCheck.ClearDeclarations(); FdpWorkerPool.Resize(FdpWorkerPool.Budget()); }
+    }
+
+    /// <summary>⭐ CE-13176 — the MANAGED twin of the headline case.</summary>
+    [SkippableFact]
+    public void CE13176_AManagedComponentGainedThisTick_IsAbsentToAnotherEntitysGuard()
+    {
+        Skip.IfNot(ParallelReadCheck.Compiled && !ParallelReadCheck.Survey, "run with HROT_READ_CHECK=1");
+        try
+        {
+            ParallelReadCheck.ClearDeclarations();
+            FdpWorkerPool.Resize(4);
+            const int n = 48;
+            using var w = World(n, out var list);
+            w.RegisterManagedComponent<Tally>();
+            ParallelReadCheck.DeclareManaged<Tally>();
+            w.CaptureLastTick();
+            for (int i = 0; i < n; i++) w.AddManagedComponent(list[i], new Tally { N = i });
+
+            ParallelEntities.Run(w, list, n, new ManagedGuardThenReadJob { Repo = w, Ring = list, N = n });
+
+            for (int i = 0; i < n; i++) Assert.Equal(-1L, w.GetComponentRO<Val>(list[i]).V);
+        }
+        finally { ParallelReadCheck.ClearDeclarations(); FdpWorkerPool.Resize(FdpWorkerPool.Budget()); }
+    }
+
+    /// <summary>⭐ CE-13176 (R-2084) — the routed existence check allocates NOTHING on a steady run.</summary>
+    [SkippableFact]
+    public void CE13176_TheRoutedExistenceCheck_AllocatesNothing_InASteadyRun()
+    {
+        Skip.IfNot(ParallelReadCheck.Compiled && !ParallelReadCheck.Survey, "run with HROT_READ_CHECK=1");
+        try
+        {
+            ParallelReadCheck.ClearDeclarations();
+            FdpWorkerPool.Resize(4);
+            const int n = 256;
+            using var w = World(n, out var list);
+            ParallelReadCheck.DeclareUnmanaged<Tag>();
+            w.CaptureLastTick();
+            for (int i = 0; i < n; i++) w.AddComponent(list[i], new Tag { From = i });
+
+            var job = new GuardThenReadJob { Repo = w, Ring = list, N = n };
+            for (int warm = 0; warm < 3; warm++) ParallelEntities.Run(w, list, n, job);   // warm the pools
+
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            ParallelEntities.Run(w, list, n, job);
+            long after = GC.GetAllocatedBytesForCurrentThread();
+
+            Assert.Equal(0, after - before);
+        }
+        finally { ParallelReadCheck.ClearDeclarations(); FdpWorkerPool.Resize(FdpWorkerPool.Budget()); }
+    }
+
 }

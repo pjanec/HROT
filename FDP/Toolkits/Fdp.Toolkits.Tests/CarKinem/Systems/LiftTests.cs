@@ -125,7 +125,7 @@ namespace CarKinem.Tests.Systems
             repo.AddComponent(w.Man, new NetworkIdentity { Value = 4243 });
             var tracks = new TrackMotionSystem();
             var carry = new CarrySystem();
-            bool aboardSeen = false, rodeUp = false;
+            bool aboardSeen = false, rodeUp = false, firedInCabin = false, freeWaiting = false;
             float lowest = float.MaxValue;
             for (int i = 0; i < 90 * 60; i++)
             {
@@ -138,6 +138,12 @@ namespace CarKinem.Tests.Systems
                 var p = LinkTraversalTests.At(w);
                 lowest = MathF.Min(lowest, p.Z);
                 if (repo.HasComponent<Aboard>(w.Man)) { aboardSeen = true; if (p.Z > stops[1].Z) rodeUp = true; }
+                if (repo.HasComponent<LinkTraversal>(w.Man))   // ⭐ behaviors' answer ④ — no fire from inside the cabin; at the landing he may
+                {
+                    var phase = repo.GetComponentRO<LinkTraversal>(w.Man).Phase;
+                    if (phase == LiftRide.Ride && LinkTraversals.HandsFree(repo, w.Man)) firedInCabin = true;
+                    if (phase == LiftRide.Wait && LinkTraversals.HandsFree(repo, w.Man)) freeWaiting = true;
+                }
                 if (!repo.HasComponent<LinkTraversal>(w.Man) && MathF.Abs(p.Z - top.Z) < 0.3f && Vector2.Distance(new Vector2(p.X, p.Y), new Vector2(top.X, top.Y)) < 1f) break;
             }
             var end = LinkTraversalTests.At(w);
@@ -146,6 +152,53 @@ namespace CarKinem.Tests.Systems
             Assert.True(MathF.Abs(end.Z - top.Z) < 0.3f && Vector2.Distance(new Vector2(end.X, end.Y), new Vector2(top.X, top.Y)) < 1f, $"he ends on the top floor, not {end}");
             Assert.True(lowest > stops[0].Z - 0.3f, $"never below the ground floor (lowest {lowest:0.00})");
             Assert.False(repo.HasComponent<Aboard>(w.Man), "out of the car at the end");
+            Assert.False(firedInCabin, "his hands are never free inside the cabin (④)");
+            Assert.True(freeWaiting, "waiting at the landing, they are");
+        }
+
+        /// <summary>
+        /// ⭐ behaviors' answer ② (LT-5 for a lift) — a NEW ORDER while he WAITS at the landing ends the ride at once, unsuccessful: he has not boarded, so he stays on the landing and
+        /// the order plans from there. The car's doors open slowly, so he is still waiting when the order comes. 🔴 Red-proof: no check in the Wait phase ⇒ he keeps waiting for the car.
+        /// </summary>
+        [Fact]
+        public void CE3616_ANewOrderWhileHeWaits_EndsTheRide_HeStaysOnTheLanding()
+        {
+            var stops = Stops();
+            var world = WithLift();
+            var nav = new Fdp.Toolkit.Navigation.Recast.RecastNavmeshFactory { TileCache = null }.Build(world)!;
+            var top = new Vector3(3f, 3f, stops[2].Z);
+            using var w = LinkTraversalTests.Walk(world, nav, new Vector3(3f, 3f, stops[0].Z), top, Person);
+            var repo = w.Repo;
+            repo.RegisterComponent<Track>(); repo.RegisterComponent<TrackState>(); repo.RegisterComponent<TrackCoupling>();
+            repo.RegisterComponent<Aboard>(); repo.RegisterComponent<NetworkIdentity>(); repo.RegisterComponent<FramedBuilding>();
+            repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(); repo.RegisterComponent<DoorState>(); repo.RegisterManagedComponent<TerrainObjectKey>();
+            repo.Bus.Register<TrackCallEvent>(); repo.Bus.Register<DoorCommandEvent>();
+            var car = repo.CreateEntity();
+            repo.AddComponent(car, new SimTransform { Position = CarAt, Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI) });
+            repo.AddComponent(car, new SimVelocity());
+            repo.AddComponent(car, new Track { Kind = TrackKind.Vertical, Speed = 1.5f, DoorSeconds = 10f });   // its doors open slowly: he waits at the landing
+            repo.AddComponent(car, new NetworkIdentity { Value = 4242 });
+            repo.SetAuthority<SimTransform>(car, true);
+            repo.AddComponent(w.Man, new NetworkIdentity { Value = 4243 });
+            var tracks = new TrackMotionSystem();
+            var carry = new CarrySystem();
+            void Step() { repo.Tick(); w.Spatial.Execute(repo, 1f / 60f); w.Kin.Execute(repo, 1f / 60f); tracks.Execute(repo, 1f / 60f); carry.Execute(repo, 1f / 60f); repo.Bus.SwapBuffers(); }
+            int i = 0;
+            for (; i < 60 * 60; i++)
+            {
+                Step();
+                if (repo.HasComponent<LinkTraversal>(w.Man) && repo.GetComponentRO<LinkTraversal>(w.Man).Phase == LiftRide.Wait
+                    && repo.GetComponentRO<LinkTraversal>(w.Man).Elapsed > 1f) break;
+            }
+            Assert.True(i < 60 * 60, "he waits at the landing for the car");
+            var landing = LinkTraversalTests.At(w);
+            ref var n = ref repo.GetComponentRW<NavState>(w.Man);
+            n.TrajectoryId = -1;   // the new order: stop here (a new move works the same — any other path)
+            for (int k = 0; k < 30; k++) Step();
+            Assert.False(repo.HasComponent<LinkTraversal>(w.Man), "the wait ended at once");
+            Assert.False(repo.HasComponent<Aboard>(w.Man), "never boarded");
+            var end = LinkTraversalTests.At(w);
+            Assert.True(MathF.Abs(end.Z - landing.Z) < 0.3f && Vector2.Distance(new Vector2(end.X, end.Y), new Vector2(landing.X, landing.Y)) < 1f, $"he stays on the landing, not {end}");
         }
     
         /// <summary>

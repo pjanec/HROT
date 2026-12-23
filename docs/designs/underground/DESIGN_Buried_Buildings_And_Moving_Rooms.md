@@ -6,6 +6,7 @@ current-answer: ⭐ §7.6a stage D + §7.6b AS BUILT (terrain, the lifts and the
 stale-below: nothing yet
 known-conflict: ../../blueprints/batches/NOTE_Coordinator_To_Backend_Side_Dugout_Earth_Lid.md — leans to an EARTH LID (a slab over a carve) and asked that terrain holes wait for the user; the user decided for the ground exception (§0, R-3131), so the lid is rejected (§2)
 related-designs:
+  - ../vehicle-tactics/DESIGN_Vehicle_Collisions.md — OWNS a vehicle against a vehicle; generalises §7.10a's put-back (FrameContacts) to every HROT hull
   - ../airborne/DESIGN_Airborne_Insertion.md — §10 AB-7: a paratrooper stick leaves over the C-130's rear ramp
   - ../naval/DESIGN_Fighting_Aboard.md — uses frames for a bus and a gunboat's deck; proves §7.4b's open item (walking a path on a turning frame)
   - ../naval/DESIGN_Vehicles_With_Decks.md — OWNS a frame whose carrier is a VEHICLE (a boat, a truck): the measured seams (riders vs their own vehicle, hulls vs walls, depth on a deck) and the ramp as a shaped opening, not a §7.5 door (pending the user, D-1)
@@ -1021,6 +1022,55 @@ ships or aircraft.*
 |---|---|
 | a lift / train car | moves only when its door's doorway, the landing door's doorway and its own swept path are clear of men and things; a door closes only when its doorway is clear (new, with the lift) |
 | a free mover (ship, aircraft) | is not held by men. After the carry, a man or thing left INSIDE a frame's solid (a hull drifting against a man on the quay) is pushed out to the nearest free point — the standard depenetration — and nothing is ever left inside a wall |
+
+#### 7.10a AS BUILT — what a moving building does to what stands in its way *(terrain, `2026-12-23`; CE-3610 C6)*
+
+🔒 User `2026-12-23`: *"the moving building should stop. And damage the vehicle … we consider the vehicles impenetrable … they should basically stop, as we are not using any
+advanced physics"* · *"Implement also the crash. By killing the guy"* · *"the vehicles controlled by HROT, not those from Sumo … make sure their correct bounding boxes are used from
+the TKB"*.
+
+```mermaid
+sequenceDiagram
+  participant M as the movers (walkers, vehicles, boats, aircraft, TrackMotionSystem)
+  participant C as CarrySystem (the Muscle, after every mover)
+  participant K as FrameContacts
+  participant D as damage chain (DamageAssessedEvent → egress → the Health owner)
+  M->>M: every body moves
+  C->>K: ⓪ HoldAgainstVehicles: a frame that moved INTO an HROT vehicle's TKB hull
+  K->>K: the frame put back where it stood last tick (it stops: every mover reads it next tick)
+  K->>D: both hurt once per contact: (closing / 10 m/s)² × 2 × the other's share of the mass
+  C->>C: ① seats · ② riders (Aboard) placed on the frames' poses · ③ team carries
+  C->>K: ④ PushOutBodies: a man (not riding, not crossing) inside a frame's box, feet to head
+  K->>K: put at the nearest point OUTSIDE (never into it), ≤ 1 m, the way not shut by a wall or another frame
+  K->>D: no room ⇒ CRUSHED: the run-over's lethal blow, the frame its source
+  C->>K: Remember every frame's pose (next tick's "where it stood")
+```
+*What it shows that prose hid: no mover changes — the stop is ONE put-back after all of them, so a lift, a train, a ship and an aircraft stop the same way; and the crush is decided on the
+Muscle but applied by the man's Health owner (the brain) through the existing chain (CE-3246's egress / ingress) — nothing new crosses the wire.*
+
+| piece | as built |
+|---|---|
+| the vehicles | ground and water hulls (`Locomotions`: Wheeled, Tracked, Amphibious, Surface); ⛔ a SUMO car (`TrafficCar`) is passed over; ⛔ a frame against a frame waits for CE-5076; its own cargo (`Riding.CarriedBy`) is never met |
+| the hull | `EntityFootprint.HullDimensions` — the TKB's: `VehicleParams` (from the type's `VehicleParametersDto`), else `BodyGeometryDto`; ⛔ no guessed fallback (a contact on a made-up box would stop a building on air) |
+| a contact | only a NEW one (the frame moved into the hull this tick) — a vehicle already overlapping never freezes a frame; ⛔ the vehicle is never moved |
+| the man | `PushOutBodies`; the band is his whole height (1.7 m) — a hull over the quay reaches him under its deck; ⚠ a man standing at the deck's own height is ON its floor and becomes a rider (his step), never pushed |
+| things at rest | `RestAboard.Mark` from `BallisticsSystem.NoteLying` (a grenade, a stone) and `Embarkation.Leave` (a load set down, a charge placed); a thing picked up again: its seat carries it, the deck's mark goes |
+| rails | `FrameContactTests` (7, each red-proved) |
+
+#### 7.10b ⏳ Vehicle against vehicle — the user's rules, for CE-5076 *(recorded `2026-12-23`; ⭐ SUPERSEDED as the owner by [DESIGN_Vehicle_Collisions](../vehicle-tactics/DESIGN_Vehicle_Collisions.md), which carries them as `contact-breach.json` columns, the tasks and the scenarios — this table is their first statement)*
+
+🔒 User `2026-12-23`: *"if the vehicle is a tank … the other vehicle, if it is a personal car or something small … the tank would simply go over the small vehicle, making it flat …
+is not stopped, is not damaged"* · *"If the vehicle is bulldozer … ramming into some other vehicle which is of lighter category … the small one should be moved out of the way"*.
+📐 Today two ground vehicles only steer around each other: `HullClearance.StepBarrier` reads the terrain only — a vehicle that fails to avoid another drives through it.
+
+| the pair | outcome | built from |
+|---|---|---|
+| a heavy armoured hull (Tracked, ≥ 17.5 t) meets a LIGHT car (Wheeled, ≤ 3.5 t) | ⭐ the tank is not stopped, not damaged; the car is DESTROYED (its crew killed by the existing rule) and left as a CRUSHED hulk that blocks nothing; the IG draws it flat or a ground mark (⏳ a crushed flag on the vehicle's appearance — measure the appearance state first) | `VehicleImpactSystem.CrushMassKg`'s run-over; `EmbarkedStateSystem`'s kill; `WreckObstacleSystem` makes no obstacle for a type without the wreck descriptor |
+| a BULLDOZER (a bladed engineering hull) meets a LIGHTER vehicle | ⭐ PUSHED: put just ahead of the blade each tick, moved as far as the blade moved, damaged by the closing speed; the push stops (and the dozer with it) when the pushed one would meet anything | `ContactBreach`'s push; §7.10a's nearest-free-point. ⛔ no turning, no tipping, ONE level of push (a car pushing a car stops) — kinematic, never forces |
+| any other pair | both STOP, both take damage by closing speed × mass | §7.10a's rule, a ground vehicle as the mover |
+
+⛔ Rejected: a physics engine — it would cost the same result at every thread count, exact replay, and one owner per position (two bodies moving each other across nodes); its gain
+(spinning, tipping, piles) is not what this simulation needs.
 
 ### 7.11 Who registers what, and who calls it each frame
 

@@ -86,6 +86,28 @@ namespace Fdp.Toolkit.Diagnostics.Gizmos
             ApplyFallback(ref lengthMetres, ref widthMetres);
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-3610</c> (§7.10a; user <c>2026-12-23</c>: <i>"make sure their correct bounding boxes are used from the TKB"</i>) — a VEHICLE's hull as its TKB type states it, for a
+        /// CONTACT (never a drawing): the kinematics' length × width (<see cref="VehicleParams"/>, built from the type's <c>VehicleParametersDto</c> at spawn), else the type's body
+        /// geometry (<see cref="Fdp.Toolkit.Tkb.Domain.BodyGeometryDto"/> — the boats, the drones). False when the type states neither: ⛔ no guessed fallback, a contact on a made-up
+        /// box would stop a building on air. (<see cref="Dimensions(ISimulationView, Entity, out float, out float)"/> keeps its fallback: it draws and picks.)
+        /// </summary>
+        public static bool HullDimensions(EntityRepository repo, Entity entity, out float lengthMetres, out float widthMetres)
+        {
+            lengthMetres = widthMetres = 0f;
+            if (repo.IsComponentTypeRegistered<VehicleParams>() && repo.HasComponent<VehicleParams>(entity))
+            {
+                ref readonly var vp = ref repo.GetComponentRO<VehicleParams>(entity);
+                lengthMetres = vp.Length; widthMetres = vp.Width;
+            }
+            if ((lengthMetres <= 0f || widthMetres <= 0f) && Fdp.Toolkit.Combat.CombatTkb.TryGetTemplate(repo, entity, out var template)
+                && template.GetDescriptor<Fdp.Toolkit.Tkb.Domain.BodyGeometryDto>() is { Length: > 0f, Width: > 0f } body)
+            {
+                lengthMetres = body.Length; widthMetres = body.Width;
+            }
+            return lengthMetres > 0f && widthMetres > 0f;
+        }
+
         private static void ApplyFallback(ref float lengthMetres, ref float widthMetres)
         {
             if (lengthMetres <= 0f) lengthMetres = DefaultLengthMetres;

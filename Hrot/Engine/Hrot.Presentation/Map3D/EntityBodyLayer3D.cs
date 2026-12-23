@@ -395,6 +395,7 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
             bool wreck = look.Family is not (VisualFamily.Person or VisualFamily.Dragon) && !animal && Fdp.Toolkit.Combat.CombatLife.IsDestroyed(world, e);
             ref readonly var tf = ref world.GetComponentRO<SimTransform>(e);
             var body = Matrix4x4.CreateFromQuaternion(tf.Rotation) * Matrix4x4.CreateTranslation(tf.Position);
+            if (wreck && Hrot.Look.Vehicles.VehicleLook.Flattened(world, e)) body = Matrix4x4.CreateScale(1f, 1f, Hrot.Look.Vehicles.VehicleLook.FlattenedHeight) * body;   // ⭐ CE-5079 — driven over by a tank: flat
             // ⭐ SD-S5d (D-166) — a device is drawn where the ONE pose resolver puts it: its station's place, turned by its DevicePose (where the trainee looks)
             if (look.Family == VisualFamily.Device && Fdp.Toolkit.Behavior.Devices.DevicePoses.TryWorld(world, e, out var devAt, out var devRot))
             {
