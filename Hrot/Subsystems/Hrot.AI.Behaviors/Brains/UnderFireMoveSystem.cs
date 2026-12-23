@@ -246,9 +246,11 @@ namespace Hrot.AI.Behaviors.Brains
                     }
                     if (lastFire > u.ReactedFireAt) u.ReactedFireAt = (SimInstant)lastFire;
                     // ⭐ CE-13015 — a BOUND's drop: up and on after BoundDown (2–3 s), even under fire (he never arrives if he waits for a lapse)
-                    if (u.Bounding != 0 && now - u.DownSince >= BoundDown(self, u.DownSince))
+                    if (u.Bounding != 0)
                     {
-                        Rise(world, self, ref u, ref move, now, threatened);
+                        if (now - u.DownSince >= BoundDown(self, u.DownSince)) Rise(world, self, ref u, ref move, now, threatened);
+                        // ⭐ CE-6595 — a bound's drop KEEPS him down its 2–3 s: ⛔ the lapse rule below ("no fire on him ⇒ up") must not stand him up the next tick.
+                        //   📐 tut-m1-ground probe: down 6.35 s, side-stepping crouched at 6.67 s — every bound with no round near him lasted one tick
                         return;
                     }
                     bool lapsed = now - lastFire >= LapseSeconds;
