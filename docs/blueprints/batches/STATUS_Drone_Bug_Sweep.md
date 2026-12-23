@@ -23,7 +23,7 @@ related-designs:
 | in progress | **wave A — validity**: 31 scenarios running (`NO_BUILD=1 JOBS=3 OUT=artifacts/scenario-regression/drone-waveA scripts/scenario-regression.sh <31>`), ClusterRunner built green (0 errors, 2:56) |
 | in progress | **wave B — rails**: a Sonnet worker is running the CE-2566 / CE-2561 / CE-8334 rails on the merged tree |
 | no overlap with ship | ship's handoff names 81 ids, mine 46 — `comm -12` is EMPTY, so the two lanes cannot collide |
-| graph | ⚠ codebase-memory is still INDEXING (`list_projects` = 0 projects); everything below is grep + the design corpus, graph unconfirmed |
+| graph | ⚠ indexing ABORTED TWICE — `aborted_previous_preserved`, *"files changed while the run was in flight"*: the lane merges, then the regression writing into `artifacts/` and my own commits. Third attempt runs against a QUIET detached worktree at `fc4146109b` (`/tmp/.../idx-tree`, 426 MB). Until it is up every claim here is grep + the design corpus, graph unconfirmed, and `check_index_coverage` is not available through the CLI at all |
 
 ## 2. The queue
 
@@ -77,6 +77,20 @@ Legend: ⏳ not started · 🔄 running · ✅ closed (passes — evidence) · �
 | 44 | CE-4854 | Štěchovice ear verdicts | ⏳ | |
 | 45 | CE-11057 | napalm live-play | ⏳ | |
 | 46 | CE-1133 | RTS right-click | ⏳ | ui's surface |
+
+## 2a. Wave A — first results (`artifacts/scenario-regression/drone-waveA`, 7 of 31 in)
+
+| scenario | verdict | what it settles |
+|---|---|---|
+| `bt-doors` | ✅ **PASS 5/5, golden SAME** | the row *"the Visitor never walks through the locked front doorway"* is GREEN ⇒ **CE-3478**, **CE-5036** and the `bt-doors` third of **CE-2451** look closed |
+| `bt-window-duel` | ✅ PASS 3/3 | ⇒ **CE-3479** looks closed |
+| `bc-room-clear` | ✅ PASS 5/5 (incl. *both insurgents are down*) | ⇒ **CE-3477** looks closed; ⚠ **CE-2341** is *1 run in 4* — one pass is NOT proof, it needs repeats |
+| `bc-house-defended` | ✅ PASS 4/4 | the `bc-*` half of **CE-2451** |
+| `bt-mortar-roof` | ✅ PASS 6/6, golden different | **CE-3449** |
+| `df-civilian-ordered` | ✅ PASS 6/6, golden different | **CE-3449** |
+| `c8-open-100` | ❌ **FAIL 11/18** — *Blue down 3 … Blue down 9* | the `c8-open-*` third of **CE-2451** is **STILL VALID** |
+
+⚠ **The goldens that differ are NOT the t = 0 layout difference CE-3449 describes.** `bc-room-clear`'s first differing snapshot is **t = 10 s** with real behaviour values (`health: golden 50 run 100`, `WeaponPosture.Kind: golden AtEase run Ready`, positions, a different first shooter) ⇒ behaviour moved since the capture, which is expected after the CE-2564…CE-2567 and CE-2563 fixes. Re-capture is still CE-3449's lean, but the *reason* in the row is stale — re-described when the wave is in.
 
 ## 3. Ids allocated
 
