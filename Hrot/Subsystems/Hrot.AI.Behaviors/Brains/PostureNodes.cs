@@ -661,7 +661,10 @@ namespace Hrot.AI.Behaviors.Brains
                 }
                 else if (status == NodeStatus.Success) { ws.Unreachable = 0; StopFiring(world, self, ref ws.Fire); return NodeStatus.Success; }
                 else if (status == NodeStatus.Running) return NodeStatus.Running;
-                else if (FailedUnreachable(world, self) && ws.ClimbOut == 0)
+                else if (FailedUnreachable(world, self) && ws.ClimbOut == 0 && PeekAndFireNodes.InAHole(world, self))
+                    // ⭐ CE-13017 (narrowed 2026-12-23) — OUT only: a man standing IN a fighting position. 📐 bisect + A/B, front-trench-occupy (3): for ANY man the
+                    //   immediate re-send over the edge sent a Rifleman crossing the open to his bay (24 m short, his move unreachable) into a dither under fire —
+                    //   upright in sight at 81.5 s; with the rule off the scenario passes every row. IN is the post's own climb (CE-13040, AdvanceParams.MayClimb)
                 {
                     // ⭐⭐ CE-13017 (VT-4: the ORDER opens the climb — "an ordered climb out / jump in") — no way there without climbing an
                     //   earthwork's edge: the move is sent again AT ONCE over the edge (the climb links are the only thing the modifier opens, so an

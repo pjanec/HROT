@@ -903,6 +903,58 @@ stateDiagram-v2
 | `ParachuteModel.Of` merges a type's figures once | it built a new record for every jumper every frame (also §11.8 D) |
 | ⛔ rejected: keep the ground-frame glide solution and add a pattern to it | it has no answer for a wind faster than the canopy, and circling in a wind drifted him off his point |
 
+### 10.10 CE-13157 `CanopyTeamFlight` — how it is built *(behaviors `2026-12-23`; build-state: READY-TO-BUILD; AB-5 approved, the mechanics are behaviors' call)*
+
+📐 **INVENTORY** (`2026-12-23`, grep — the graph predates aero's §10.9): `SquadAirborneExit{Behavior,Play,Maneuver,Params}` (`Brains/AirborneDrillBehaviors.cs:351-584`: the
+stick planned on a `Drop` leg, one man per release point, `Disembark` JumpOut with his landing point, then the ring at the rally), `AssembleAfterDrop` (`:586`),
+`ReleasePoint.For` (`Motion/DescentModels.cs:145`), `FollowRoute` + `FollowRouteParamsJsonDto { routeEntityId: EntityLink }` (`CgfNodes.cs:719`), `MemberOrderKind`
+(`SquadManeuverRunner.cs:37-64` — Hold … Stay, no route), aero's §10.9 (a man whose intent is `FollowRoute` flies it under canopy; the LAST waypoint is his landing point;
+`RouteCut`; `Landed` + `Arrived`). The scenarios: `ab-haho-team` (S4), `ab-halo-team` (S5) — the order `CanopyTeamFlight { routeEntityId }` on the TEAM, given while aboard.
+
+```mermaid
+classDiagram
+  class CanopyTeamFlight { <<NEW behaviour, InfantrySquad>> routeEntityId ; runs the SquadAirborneExit play in ROUTE mode }
+  class SquadAirborneExitPlay { <<existing play>> + route mode: no Drop leg, the stick released for the route's FIRST waypoint }
+  class SquadAirborneExitParams { <<existing>> + RouteNid, RouteFirst, RouteLast }
+  class MemberOrderKind { <<existing enum>> + FollowRoute appended }
+  class SquadManeuverRunner { <<existing>> issues FollowRoute as the man's FollowRoute behaviour }
+  class FollowRoute { <<existing behaviour>> the man's intent FollowRoute, the route's id }
+  class ParachuteModel { <<aero, §10.9>> flies the route under canopy }
+  class ReleasePoint { <<existing>> For(first waypoint) }
+  CanopyTeamFlight --> SquadAirborneExitPlay : the same play
+  SquadAirborneExitPlay --> SquadAirborneExitParams
+  SquadAirborneExitPlay ..> ReleasePoint : aimed at the first waypoint (AB-8)
+  SquadAirborneExitPlay ..> MemberOrderKind : FollowRoute once under canopy
+  SquadManeuverRunner ..> FollowRoute
+  FollowRoute ..> ParachuteModel : the man's NavigationIntent
+```
+*What the picture shows: no second jumpmaster — the TEAM flight is the stick play in a ROUTE mode (ruling 9: one implementation of "the stick leaves"); the only new
+pieces are the mode, one member-order kind and the behaviour name.*
+
+```mermaid
+sequenceDiagram
+  participant T as the team - CanopyTeamFlight (the stick play, route mode)
+  participant H as the UH-60 - its own route
+  participant M as each man
+  participant P as his ParachuteModel (aero)
+  T->>T: plan: the leg = the aircraft's track now, each release point aimed at the route's FIRST waypoint
+  loop one man per interval, at his release point
+    T->>M: Disembark JumpOut
+  end
+  M->>P: free fall, then the canopy (aero: opens by itself)
+  T->>M: FollowRoute - the canopy route (once he is coming down)
+  P->>P: leg by leg, RouteCut if short, the landing point = the LAST waypoint
+  P-->>T: Landed
+  T->>M: his spot in the ring round the LAST waypoint (the play's own assembling)
+```
+
+| rule | value | why |
+|---|---|---|
+| the stack's spacing | the EXIT interval (one man per second at the aircraft's ~35 m/s ⇒ ~35 m apart along the track), kept by equal canopies on one route | AB-5 asked for 30 m behind / 15 m above per place; ⏳ an offset ON the route is aero's to add (their note) — the scenario's 15 m row judges whether the exit spacing alone holds |
+| the landing points | the route's last waypoint for all; the ring round it after landing (the play's assembling) | ⏳ own spots 15 m apart need the per-man offset (aero) |
+| the release | `ReleasePoint.For(the FIRST waypoint)` for every man, the leg the aircraft's track at plan time (AB-8) | the stick play's own law |
+| ⛔ parallel | the play writes its own state; each man's FollowRoute is an ORDER | the parallel rule |
+
 ## 11. Heavy drop and the full cycle — a C-130 drops two Humvees and a squad, which drives off and clears a house *(`2026-12-22`)*
 
 🔒 **User, `2026-12-22`:** *"Is C-130 capable of dropping a vehicle with its own parachute? … I would like to create a scenario where a flying C-130 drops

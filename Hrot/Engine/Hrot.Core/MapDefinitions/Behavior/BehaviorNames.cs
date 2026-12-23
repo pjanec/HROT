@@ -233,6 +233,8 @@ namespace Hrot.Map.Definitions.Behavior
         /// <summary>⭐ CE-1118 H-1 (§6) — the jumpmaster: the stick leaves one per second at each man's release point along the Drop leg,
         /// each with his landing point; then the squad assembles.</summary>
         public const string SquadAirborneExit = "SquadAirborneExit";
+        /// <summary>⭐ CE-13157 (Airborne §10.10) — a team jumps and flies ONE canopy route in a stack, then assembles at its landing point.</summary>
+        public const string CanopyTeamFlight = "CanopyTeamFlight";
         /// <summary>⭐ CE-13163 — a transport aircraft's drop run and release.</summary>
         public const string AirDrop = "AirDrop";
 

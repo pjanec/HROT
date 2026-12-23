@@ -8402,6 +8402,72 @@ namespace Hrot.SimHost.Tests
             Assert.True(jumps[0].Land.X - throw_ >= 0f);                                               // the first release on the leg
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-13157</c> (Airborne §10.10, AB-5 / AB-8) — <c>CanopyTeamFlight</c>: the stick play in ROUTE mode — four men leave one a second where their canopies reach the
+        /// route's FIRST waypoint (no Drop leg needed), each is told to FLY THE ROUTE once he is out, and they assemble round its LAST waypoint (Success).
+        /// 🔴 Red-proof: no FollowRoute for a man out (state 2 keeps Stay) ⇒ nobody flies the route ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13157_ATeamFlight_JumpsForTheFirstWaypoint_FliesTheRoute_ThenAssemblesAtItsLandingPoint()
+        {
+            var s = new Squad(members: 4);
+            Descents(s);
+            var heli = AirCarrier(s, new Vector3(0f, 0f, 3000f), NavigationPhase.Following, 11571, 0, 1, 2, 3);
+            s.Repo.AddComponent(heli, new SimVelocity { Linear = new Vector3(35f, 0f, 0f) });
+            try { s.Repo.RegisterManagedComponent<Hrot.Map.Common.Components.RoutePlan>(); } catch (System.InvalidOperationException) { }
+            var route = s.Repo.CreateEntity();
+            s.Repo.AddComponent(route, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = 11572 });
+            var first = new Vector3(900f, 0f, 0f); var last = new Vector3(4500f, 0f, 0f);
+            s.Repo.SetManagedComponent(route, new Hrot.Map.Common.Components.RoutePlan
+            {
+                Waypoints = new[] { new Hrot.Map.Common.Components.RouteWaypoint { Position = first }, new Hrot.Map.Common.Components.RouteWaypoint { Position = new Vector3(2400f, 300f, 0f) },
+                                    new Hrot.Map.Common.Components.RouteWaypoint { Position = last } },
+            });
+            s.Order("{\"routeEntityId\":11572}", BehaviorNames.CanopyTeamFlight);
+            var jumps = new List<double>();
+            var outAt = new Dictionary<Entity, double>();
+            var flies = new HashSet<Entity>();
+            double t = 0;
+            int seen = 0;
+            Fbt.NodeStatus? result = null;
+            for (int tick = 0; tick < 6000 && result == null; tick++)
+            {
+                s.Repo.GetComponentRW<SimTransform>(heli).Position.X += 35f * 0.016f;
+                s.Tick(); t += 0.016;
+                for (; seen < s.Orders.Count; seen++)
+                {
+                    var o = s.Orders[seen];
+                    if (o.IntentId == BehaviorNames.Disembark)
+                    {
+                        if (!Embarkation.IsAboard(s.Repo, o.Entity, heli)) continue;
+                        var exit = ExitOf(o);
+                        Assert.True(Embarkation.Disembark(s.Repo, o.Entity, heli, Fdp.Toolkit.Motion.ExitKind.JumpOut, exit.AnchorIndex, exit.Landing));
+                        jumps.Add(t);
+                        outAt[o.Entity] = t;
+                    }
+                    else if (o.IntentId == BehaviorNames.FollowRoute)
+                    {
+                        Assert.Contains("11572", o.JsonParams);
+                        flies.Add(o.Entity);
+                    }
+                    else if (o.IntentId == BehaviorNames.CombatPosture) s.Teleport(o.Entity, ObjectiveOf(o));
+                }
+                foreach (var (m, when) in outAt.ToList())   // flies the route for 5 s, then down at its landing point
+                    if (s.Repo.HasComponent<Fdp.Toolkit.Motion.Descent>(m) && t - when >= 5.0)
+                    {
+                        s.Repo.RemoveComponent<Fdp.Toolkit.Motion.Descent>(m);
+                        s.Teleport(m, last);
+                    }
+                if (s.Finished(out var r)) result = r;
+            }
+
+            Assert.Equal(Fbt.NodeStatus.Success, result);
+            Assert.Equal(4, jumps.Count);
+            for (int i = 1; i < 4; i++) Assert.True(jumps[i] - jumps[i - 1] >= 0.75, $"jump {i} only {jumps[i] - jumps[i - 1]:0.00} s after the last");
+            Assert.Equal(4, flies.Count);                                                               // ★ every man told to fly the route
+            Assert.All(s.Members, m => Assert.InRange(Vector2.Distance(new Vector2(s.At(m).X, s.At(m).Y), new Vector2(last.X, last.Y)), 0f, 12f));   // ★ assembled at the landing point
+        }
+
         /// <summary>⭐ CE-1118 H-1 (D-22) — AssembleAfterDrop: a man still coming down gets nothing; every man down takes his spot round the
         /// rally point; Success when all hold them.</summary>
         [Fact]
