@@ -138,6 +138,106 @@ public sealed class WeaponSystemsAcrossNodesTests : IDisposable
             "the brain spends the M2's own belt");
     }
 
+    /// <summary>A squad commander (the unit the carried men belong to) on the open range — nothing else.</summary>
+    private const string SquadScenario = """
+        {
+          "$meta": { "docType": "Hrot.Scenario", "schemaVersion": 1 },
+          "header": { "subsystemType": "Hrot.Scenario", "schemaVersion": "1.0", "terrainName": "bt-range" },
+          "entities": {
+            "b5000000-0000-4000-8000-000000000011": {
+              "SimTransform": { "Position": [ 230, 60, 0 ], "Rotation": [ 0, 0, 0, 1 ] },
+              "NetworkIdentity": { "Value": 9201 },
+              "TkbIdentity": { "TkbType": 302 },
+              "EntityInfo": { "Name": "Raid 1", "ForceId": "Friend" }
+            }
+          }
+        }
+        """;
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-13108</c> (W&amp;B §10.9 A3) — A BOAT CREATED MID-RUN WITH ITS MEN, ON A SPLIT CLUSTER: the brain (CGF) asks for one Assault RHIB with a <c>CarriedLoad</c> of
+    /// three named men of a squad; on EVERY node (brain, muscle, player) the boat exists, its passenger seats hold the three, each man is embarked in THAT boat, carries his
+    /// name from the load and belongs to the squad. 🔴 Red-proof: the load ignored by the creation (4c) ⇒ no men anywhere.
+    /// </summary>
+    [Fact(Timeout = 600_000)]
+    public async Task CE13108_ABoatAskedForWithItsMen_SeatsThemAndTheirSquad_OnEveryNode()
+    {
+        Directory.CreateDirectory(NasScenarioStaging.DirectoryOf(_scenarioId));
+        File.WriteAllText(Path.Combine(NasScenarioStaging.DirectoryOf(_scenarioId), "scenario.json"), SquadScenario);
+
+        using var harness = new HrotRunnerHarness("simhost,player,cgf", NextDomainId());
+        var master = harness.OrchestratorSvc.TestHook_ClusterMaster!;
+        var rosterDeadline = DateTime.UtcNow.AddSeconds(10.0);
+        while (master.NodeRoster.ActiveNodes.Count == 0 && DateTime.UtcNow < rosterDeadline) { harness.PumpFrames(1); Thread.Sleep(10); }
+        await master.HandleClusterOpRequestAsync(new ClusterOpRequest
+        {
+            RequestId     = Guid.NewGuid(),
+            OperationType = ClusterOpType.TransitionState,
+            PayloadJson   = JsonSerializer.Serialize(new { TargetState = nameof(ClusterState.OperatingLive), ScenarioId = _scenarioId }),
+        }).ConfigureAwait(false);
+        Assert.True(harness.PumpUntil(() => (int)master.CurrentClusterState == 31, timeoutFrames: 4000), "cluster must reach OperatingLive");
+
+        var cgf = harness.Cgf!.World!;
+        var nodes = new (string Name, Func<EntityRepository> World)[] { ("CGF", () => cgf), ("SimHost", () => harness.SimHost.World!), ("Player", () => harness.Player.App.World) };
+        Assert.True(harness.PumpUntil(() => nodes.All(n => !ByName(n.World(), "Raid 1").IsNull), timeoutFrames: 2000), "the squad must exist on every node");
+
+        var men = new[] { "Raid 1 A Rifleman 1", "Raid 1 A Rifleman 2", "Raid 1 B Rifleman 1" };
+        int squadNid = Fdp.Toolkit.Replication.Services.NetworkIdResolver.RuntimeNetworkIdOf(cgf, ByName(cgf, "Raid 1"));   // the id a play would name it by
+        _out.WriteLine($"squad network id on the brain: {squadNid}");
+        Assert.NotEqual(0, squadNid);
+        cgf.Bus.PublishManaged(new Fdp.Toolkit.NetworkSpawning.Events.EntityCreationRequest
+        {
+            RequestId          = Guid.NewGuid(),
+            OwnerAppInstanceId = Hrot.Core.Network.EntityCreationRouting.DefaultEntityCreationRequestProcessor,
+            TkbType            = (TkbTypeId)Hrot.Map.Common.TkbEntityTypes.Boat_AssaultRhib,
+            InitType           = Fdp.Toolkit.Replication.ReliableInitType.None,
+            InitialComponents  = new System.Collections.Generic.List<object>
+            {
+                new SimTransform { Position = new System.Numerics.Vector3(230f, 40f, 0f), Rotation = System.Numerics.Quaternion.Identity },
+                new EntityInfo { Name = "RHIB 1", ForceId = ForceId.Friend },
+                new Hrot.Common.EntityCreation.CarriedLoad(
+                    new[] { Hrot.Map.Common.TkbEntityTypes.Infantry_Rifleman, Hrot.Map.Common.TkbEntityTypes.Infantry_Rifleman, Hrot.Map.Common.TkbEntityTypes.Infantry_Rifleman }, squadNid, men),
+            },
+        });
+
+        // what a node knows of the load: null when it all holds there, else what is missing
+        string? Missing(EntityRepository w)
+        {
+            var boat = ByName(w, "RHIB 1");
+            if (boat.IsNull) return "no boat";
+            if (!w.HasComponent<PassengerBuffer>(boat)) return "the boat has no passenger list";
+            var list = w.GetComponentRO<PassengerBuffer>(boat);
+            var squad = ByName(w, "Raid 1");
+            foreach (var name in men)
+            {
+                var man = ByName(w, name);
+                if (man.IsNull) return $"no man '{name}'";
+                int seat = -1;
+                for (int k = 0; k < PassengerBuffer.Capacity; k++) if (list.Passengers[k] == man) seat = k;
+                if (seat < 0) return $"'{name}' is not in the boat's list";
+                if (!w.HasComponent<IsEmbarkedTag>(man) || w.GetComponentRO<IsEmbarkedTag>(man).VehicleEntity != boat) return $"'{name}' is not embarked in the boat";
+                if (!w.HasComponent<Fdp.Core.CommandHierarchy.UnitSubordinate>(man)) return $"'{name}' belongs to no unit";
+                if (w.GetComponentRO<Fdp.Core.CommandHierarchy.UnitSubordinate>(man).Commander != squad) return $"'{name}' belongs to another unit";
+            }
+            return null;
+        }
+
+        bool everywhere = harness.PumpUntil(() => nodes.All(n => Missing(n.World()) == null), timeoutFrames: 3000);
+        foreach (var n in nodes) _out.WriteLine($"{n.Name}: {Missing(n.World()) ?? "the three men seated, named and in Raid 1"}");
+        Assert.True(everywhere, string.Join("; ", nodes.Select(n => $"{n.Name}: {Missing(n.World()) ?? "ok"}")));
+
+        // and they sit in PASSENGER seats (the brain's list of roles)
+        var onBrain = ByName(cgf, "RHIB 1");
+        var seats = cgf.GetComponentRO<PassengerBuffer>(onBrain);
+        var roles = cgf.GetComponentRO<CarrierSeats>(onBrain);
+        foreach (var name in men)
+        {
+            var man = ByName(cgf, name);
+            for (int k = 0; k < PassengerBuffer.Capacity; k++)
+                if (seats.Passengers[k] == man) Assert.Equal(SeatRole.Passenger, roles.Roles[k]);
+        }
+    }
+
     /// <summary>Each link of the chain: the brain's weapon row and choice, the M2's fire gate, its turret's task on both nodes.</summary>
     private void Diagnose(EntityRepository cgf, EntityRepository sim, Entity pickup, Entity m2, Entity target, Fdp.Toolkit.Replication.Services.NetworkEntityMap simMap, int m2Id)
     {

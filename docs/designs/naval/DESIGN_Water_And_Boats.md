@@ -959,6 +959,12 @@ anywhere, the new plays run inside the existing play runner.
 | R-7 (D) | the company HQ is body-less and sits at its units' centroid — at sea while aboard | ⭐ accept: the centroid counts only landed units; a physical company HQ (a commander man) is later |
 | ⚠ | not verified by the reviewer: that a runtime-created boat's motion is owned by the SimHost; that `NavalMotionModel` publishes `NavigationStatus` | one rail each before CE-13111 |
 
+**CE-13108 AS BUILT — proved across nodes** *(backend, `2026-12-22`)*. One request with a `CarriedLoad` made on the brain seats its men in the boat's
+free passenger seats on EVERY node: brain, muscle and player each see the boat, the three men in its list and tagged with it, their names from the load
+and their squad. Rail `WeaponSystemsAcrossNodesTests.CE13108_ABoatAskedForWithItsMen_…` (red with the load ignored by the creation). ⚠ The load's
+squad id is the squad's RUNTIME network id (`NetworkIdResolver.RuntimeNetworkIdOf`) — a scenario file's id is renumbered at load and names nobody.
+The boat's return into the stock is behaviors' (`ShipToShoreTests`).
+
 ### 10.10 CE-13110 — the STOWED squad: the readers *(behaviors `2026-12-22`; build-state: BUILT (marker + readers) — removal on request with CE-13111)*
 
 📐 **INVENTORY** (`2026-12-22`): `search_graph` `.*(Stowed|CombatEffective|UnitCentroid|CompositeMembers).*` Class → 2 (`CombatEffective`, `UnitCentroidSystem`);
