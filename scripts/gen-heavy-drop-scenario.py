@@ -40,7 +40,7 @@ ents = {
                   task(1, "AirborneJump", {}),
                   task(2, "AssembleAfterDrop", {"vehicles": HUM, "timeoutSeconds": 600}),
                   task(3, "SquadEmbark", {"vehicles": HUM, "timeoutSeconds": 180}),
-                  task(4, "PlatoonConvoy", {"Destination": [*STOP, GROUND], "Speed": 12}),
+                  task(4, "PlatoonConvoy", {"Route": gid(0x60), "Speed": 12}),
                   task(5, "SquadDismount", {}),
                   task(6, "ClearBuilding", {"Building": [*HOUSE, GROUND], "Speed": 2})]}}},
     ALPHA: {**aboard((0, 0, 0)), "TkbIdentity": {"TkbType": 302}, "EntityInfo": {"Name": "Alpha", "ForceId": "Friend"}, "Sop": {"Name": "BasicSquadSop", "Params": {}, "Origin": "Superior"},
@@ -56,6 +56,11 @@ for i, m in enumerate(MEN):
 for i, r in enumerate(RED):
     ents[r] = {"SimTransform": {"Position": [HOUSE[0] - 2 + 4 * i, HOUSE[1], GROUND], "Rotation": af.yaw(180)}, "Health": {"Current": 100, "Max": 100}, "TkbIdentity": {"TkbType": 2003},
                "EntityInfo": {"Name": f"Defender {i + 1}", "ForceId": "Hostile"}}
+
+# behaviors' edit (CE-13165): PlatoonConvoy follows a route
+ents[gid(0x60)] = af.route([{"X": x, "Y": DZ[1], "Z": GROUND, "TargetSpeed": 12} for x in (DZ[0], 2800, STOP[0])])
+ents[gid(0x60)]["SimTransform"]["Position"][2] = GROUND
+ents[gid(0x60)]["EntityInfo"]["Name"] = "Drive to the house"
 
 
 def leaves(who):
