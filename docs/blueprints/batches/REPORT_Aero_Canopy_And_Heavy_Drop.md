@@ -12,7 +12,7 @@ All of aero's rows are done. Design, as built: [Airborne §10.9, §10.10, §11.1
 
 | | |
 |---|---|
-| ⚠ AB-5's stack | 45 m above and 30 m beside the man ahead, landing spots 30 m apart; approved were 15 m above, 30 m behind, 15 m apart. **The user has not ruled on it** |
+| ⚠ AB-5's stack | 45 m above and 30 m beside the man ahead, landing spots 30 m apart; approved were 15 m above, 30 m behind, 15 m apart. ✅ Ruled `2026-12-23`: as built (R-14000) |
 | an aircraft collided with its own load | a released vehicle, then the gun on its roof, was no rider any more while still inside the hold: `DroneImpactSystem.LetGo` |
 | a squad's `SquadRide` reaction held a team jump back the whole flight | `SquadSopConditions.Riding` stands aside for `CanopyTeamFlight` (behaviors' file) |
 | the C-130 was destroyed at 0 s on a cluster | its own hold's walls are terrain, and a cluster's first step is longer than the hold: aircraft now ask the terrain as themselves |
