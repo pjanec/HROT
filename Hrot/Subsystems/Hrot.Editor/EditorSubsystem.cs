@@ -1789,7 +1789,8 @@ namespace Hrot.Editor
             // ⭐⭐ CE-4316 (lifecycle LC-10, option A) — Run to … in Preview: the ACK-gated stepped run on THIS host's transport and master, the frame cap lifted while it runs.
             //   ⭐ N-5 — it steps the node frame, so it is SIM side: the sim's transport, and the world it watches is S
             _runTo = new Hrot.UI.Common.RunMode.RunToController(_simTimeTransport,
-                acksPending: () => _timeController?.IsAwaitingStepAcks ?? false,
+                // ⭐ CE-14003 — and not while the PAUSE itself is still settling (its 200 ms barrier): a step asked in that window is queued and released by a later frame, so a run that starts quickly begins differently from one that starts slowly.
+                acksPending: () => _timeController is { } clock && (clock.IsAwaitingStepAcks || clock.IsPauseBarrierPending),
                 inPreview:   () => _editorApp?.CurrentClusterState == Fdp.Toolkit.Orchestration.ClusterState.OperatingPreview,
                 world:       () => Staged ? _nodeWorld : _world,
                 // ⭐⭐ the TURBO strategy (DESIGN_Time_Architecture.md §20) — only on a NETWORKLESS node: no ACK leaves the process, so a step can land in place
