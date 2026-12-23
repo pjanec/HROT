@@ -10,17 +10,17 @@ related-designs:
 # STATUS — ship, the old-bug sweep (52 rows)
 
 ## 1. Now
-**RUNNING — 43 of 52 rows dispositioned.** Merged `coordinator behaviors backend ui terrain aero unreal-ig drone unsafe` into `ship`; all 52 claimed and pushed before any code (rule ②).
+**RUNNING — 44 of 52 rows dispositioned.** Merged `coordinator behaviors backend ui terrain aero unreal-ig drone unsafe` into `ship`; all 52 claimed and pushed before any code (rule ②).
 
 | disposition | n |
 |---|---|
 | ✅ **CLOSED** — re-ran the row's own rail on the merged tree and it passes | **11** |
 | 🔧 **FIXED** (10 commits) | **10** |
 | ⏭ **SKIPPED** — needs a decision, or blocked by a named dependency / another lane | **8** |
-| ✏ **RE-DESCRIBED** — fails differently now (2 of them also skipped) | **5** |
+| ✏ **RE-DESCRIBED** — the row's account of itself was wrong (2 of them also skipped) | **6** |
 | ⚠ **NOT REPRODUCIBLE on this VM** — the row's own condition needs SUMO, an imported terrain, or a split cluster | **4** |
 | ❌ still valid (4 of them test-infrastructure rows that need the machine to themselves) | **5** |
-| TODO | **9** |
+| TODO | **8** |
 
 ⭐ **The find of the sweep: `CE-2061` is a REAL event-loss race**, not the "possible race seen once" the row described — reproduced 76 times in 20 000 rounds. Its fix is a hot-path change in backend's engine ⇒ `DECISIONS_Ship.md`.
 
@@ -76,7 +76,7 @@ state: TODO / IN PROGRESS / ✅ CLOSED (still valid? no — evidence) / 🔧 FIX
 | 39 | CE-3298 | ⏭ SKIPPED — blocked | the row names its own dependency: *"Lean: CE-3297 first — components rewind with the world; then a restore signal only for class A/B fields"*, and records that the obvious fix (advancing the epoch at Stop) is wrong because `CycloneNetworkCleanupSystem.cs:52` would delete every owned entity on the wire. Not ours to unblock |
 | 40 | CE-3308 | 🔧 FIXED `0166866360` (the TEST was the stale half) | new rail `NetworkedAnimationScenarios.Networked_Locomotion_FootstepsStayOnTheMuscle_TheBrainNeverSeesThem` — ≥ 3 `FootstepEvent`s on the MUSCLE bus, and on the Brain bus neither a `FootstepEvent` nor a footstep `AnimNotifyEvent`, which is the invariant DD-3 decided and nothing pinned. Red-proved: with the emitter also publishing an `AnimNotifyEvent` for footsteps it failed expected 0 / actual 3; restored, touched, rebuilt ⇒ **8 passed / 0 failed**. The mini-design §5 now excepts `FootstepEvent` with a known-rot note (obligation ⑤). ⭐ **Why the test ever existed, measured by the worker:** `.dev/_DONE/anim-ctrl/reviews/BATCH-18-REVIEW.md` called it correct for keyframe footstep markers to reach the Brain as `AnimNotifyEvent`s — true *while the emitter ignored the marker's kind*. OFX-002 later added the kind dispatch (DD-1 §11), so a `Footstep`-kind marker (what the test data uses) now stays on the Muscle; a marker named like a footstep but of kind `Generic` still reaches the Brain |
 | 41 | CE-3295 | TODO | |
-| 42 | CE-4821 | TODO | |
+| 42 | CE-4821 | ✏ RE-DESCRIBED — the rounding explanation is WRONG; probable cause `CE-3353` | settled by READING, no run. The design DOES rule: `DESIGN_Replay_Time_Axis_And_Review.md` §12w (*"a sim seek lands ON OR BEFORE … up to ONE frame early"*) and §12x (CE-4066: *"on-or-before lands ON the frame recorded at that sim"*) ⇒ a seek to 15 s lands exactly on 15 s **when a frame at 15 s exists**. The H5 check (`ScenarioVerifyRun.cs:511-524`, ±½ step ≈ 8.3 ms over 3 frames, as `DESIGN_Scenario_Regression.md` §10-3 says) is therefore NOT too strict — a 16.7 ms early landing means a MISSING FRAME. ⚠ Neither precedent the row cites applies: CE-4066 fixed the seek and CE-5041 the playback clock, both for a frame that IS in the recording. ⭐ **The probable cause is `CE-3353`** (backend, open): the non-blocking recorder drops a whole frame while its writer is busy (`AsyncRecorder.cs:185-198`; `RecordingConfiguration.Blocking` is `false` and nothing sets it) ⇒ the recording jumps 14.9833 → 15.0167 and the seek is CORRECT at 14.9833. ⭐⭐ **That explains the intermittency, which deterministic rounding cannot** — which frame is dropped depends on load. ⏳ needs one run to confirm (log `DroppedFrames`, or look for a frame at sim 15 in a failing index). Both rows cross-linked in the tracker so neither lane re-derives it |
 | 43 | CE-3540 | ⏭ SKIPPED — blocked | the row is explicitly ⛔ BLOCKED on **CE-3547** (the time-protocol decision) and its own measurement already re-describes it (the missile OVER-turns by the re-lived pause time, not under-turns). Not ours to settle, and not reproducible without a split cluster run |
 | 44 | CE-3550 | ⏭ SKIPPED — not reproducible here | the row's own condition is **under artificial load on a SPLIT cluster** (one busy loop per core, brain and muscle in separate processes), and it says the scenarios pass unloaded split AND in the editor. This VM is already memory-pressed (a kernel OOM kill was observed during this sweep) and has no split cluster running ⇒ loading it further would measure this VM, not the defect. ⚠ The row also already re-describes several of its own reds as frame-quantisation rather than product defects |
 | 45 | CE-3551 | ⏭ SKIPPED — not reproducible here | needs `python3 scripts/cluster-verify-split.py tr-episode-lane-reset` against a real split cluster. The row already carries the cause (`DebugApiService` refuses a write to a component another node owns; only the HTTP cluster tier's `ClusterVerifyWorld.SetComponent` retries through the owner's perspective) and a clear lean (the in-process live driver's `set` should retry through the owner's `/attribute` route the same way). ⚠ Fixing it blind without the split tier to prove it would be exactly the kind of unverified change this sweep is meant to avoid |
