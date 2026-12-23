@@ -11,6 +11,7 @@ related-designs:
 Decisions that need the user go to `DECISIONS_Coordinator.md` and the row is SKIPPED, never guessed.
 
 ## 1. Now
+⭐ **`2026-12-23` evening — merged ui (T9 answer key), tutorial (CE-18000…18005), behaviors, backend (resume hand-over), drone. R-4436 (user): a gap a tutorial walk finds is resolved by the walking lane — [steer](STEER_Coordinator_To_Ui_Tutorial_Gaps_Stay_With_The_Walker.md) to ui + tutorial; nothing open was waiting on backend (CE-6589 fixed).** Previous:
 ⭐ **`2026-12-23` — merged ui, tutorial, behaviors, backend, unreal-ig, terrain, drone (aero, ship already in). Tutorials: M1 ⚠ built and walked (3 of 4 rows; realism row CE-6595 → behaviors; 9 findings, 6 fixed by ui) · T9 🔨 ui · T8a 🔨 tutorial (step 1; CE-18000, CE-18001). PLAN_Tutorials folded R-18000 (the tutorial lane builds the gaps it finds) and T11's blockers (CE-3737, three of CE-3739, built).** Previous:
 ⭐ **`2026-12-23` — tutorial queue B MOVED drone → a NEW `tutorial` lane (user: *"Drone lane is still occupied … a new session that I will create. It's called tutorial."*): [handoff](HANDOFF_Coordinator_To_Tutorial_Tutorials_Queue_B.md); blocks CE-18000… / R-18000… added; the drone and ship handoffs marked WITHDRAWN (neither started). ui has started queue A (M1).** Previous:
 ⭐ **`2026-12-23` — tutorial queue B MOVED ship → drone (user: *"I need you to use the drone [lane] instead of the ship"*): [drone handoff](HANDOFF_Coordinator_To_Drone_Tutorials_Queue_B.md); the ship handoff marked WITHDRAWN (ship had merged it, not started — rule 1a).** Previous:
