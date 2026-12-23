@@ -154,4 +154,56 @@ public sealed class EntityAuthoringPackTests : IDisposable
         }
         finally { Fdp.Presentation.Raylib.ImGuiElements.ClearWindowNameSources(); }
     }
+
+    /// <summary>
+    /// ⭐⭐ CE-18002 (§7.2a) — the ONE picker factory also wires the PANEL publisher, so every host that draws a picker publishes what it
+    /// is showing. 🔴 Red-proof (compiles): drop the <c>FrameObserver =</c> line from <c>EntityAuthoring.CreatePickers</c> ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE18002_TheOnePickerFactory_WiresThePanelPublisher_ByConstruction()
+        => Assert.NotNull(EntityAuthoring.CreatePickers().FrameObserver);
+
+    /// <summary>
+    /// ⭐⭐ CE-18002 — an OPEN picker publishes its ImGui window name and its title, so a walker reads the dialog instead of guessing.
+    /// ⚠ The ROWS come from the tree as last DRAWN, so a headless rail sees none — this asserts the identity half, which is what the
+    /// walk was blocked on; the rows are covered live (the walk's own measurement).
+    /// </summary>
+    [Fact]
+    public void CE18002_AnOpenPicker_IsPublishedAsAPanel_WithTheNameAWalkerMustAddress()
+    {
+        bool capture = Fdp.Diagnostics.Contracts.Panels.PanelSnapshot.CaptureEnabled;
+        Fdp.Diagnostics.Contracts.Panels.PanelSnapshot.CaptureEnabled = true;
+        Fdp.Diagnostics.Contracts.Panels.PanelSnapshot.ClearCaptured();
+        try
+        {
+            var pickers = EntityAuthoring.CreatePickers();
+
+            // ⛔ closed first: "no picker is open" must be PUBLISHED, never silence (silence means "not instrumented")
+            AssetPickerPanel.Publish(pickers);
+            var closed = Assert.IsType<AssetPickerPanelViewModel>(
+                Fdp.Diagnostics.Contracts.Panels.PanelSnapshot.TryGet(AssetPickerPanel.PanelIdLiteral));
+            Assert.False(closed.IsOpen);
+            Assert.Null(closed.WindowName);
+
+            pickers.OpenPicker(new NodeEditor.UI.Picker.PickerRequest
+            {
+                ContextKey = "ce18002.test",
+                Title = "New Scenario",
+                ItemsProvider = () => System.Array.Empty<NodeEditor.UI.Picker.PickerEntry>(),
+            }, _ => { });
+            AssetPickerPanel.Publish(pickers);
+
+            var open = Assert.IsType<AssetPickerPanelViewModel>(
+                Fdp.Diagnostics.Contracts.Panels.PanelSnapshot.TryGet(AssetPickerPanel.PanelIdLiteral));
+            Assert.True(open.IsOpen);
+            Assert.Equal("New Scenario##picker", open.WindowName);   // ⭐ the addressing key, read from the UI
+            Assert.Equal("New Scenario", open.Title);
+            Assert.Equal(AssetPickerPanel.PanelKindLiteral, open.PanelKind);
+        }
+        finally
+        {
+            Fdp.Diagnostics.Contracts.Panels.PanelSnapshot.ClearCaptured();
+            Fdp.Diagnostics.Contracts.Panels.PanelSnapshot.CaptureEnabled = capture;
+        }
+    }
 }
