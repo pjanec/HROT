@@ -33,6 +33,19 @@ Scope FROZEN at `6766bf1445` on `coordinator` (handoff rule); later documents ar
 ⭐ **`2026-12-23`: the walk is UNBLOCKED** — the scenario is created through the UI (CE-18005). Next per PLAN §3.5: measure the four editor questions — where *Put aboard* lives · whether the route offers
 *Hold: Unload* · how the squad's order after the ride is given · whether the carrier can be told to withdraw after the drop.
 
+## 1c. T8a — the walk so far *(`2026-12-23`, UI only)*
+
+| step | how | result |
+|---|---|---|
+| new scenario on `demo-city` | *New Scenario* → chevron → `demo-city` → OK → name → Create | ✅ `scenario: tut-8a-apc-dropoff · perspective: Scenario` |
+| ⚠ **a lesson for the takes** | the status read `None` for seconds AFTER Create | the terrain load is slow enough that a person sees it; ⛔ an early poll reads "nothing happened" — I made exactly that mistake and said so |
+| aim the camera | `{"mapView":{"lookAt":[652,120],…}}` | ⛔ refused in 2-D (*"a mapView pose needs the 3-D map"*) ⇒ `{"mapView":"3d"}` first, then the pose. ⭐ ui's CE-6585 refusals are precise enough to steer by |
+| right-click the open street, **3-D** | `{"mapClick":{"at":[652,120],"button":"right"}}` | ⛔ **no menu at all** |
+| right-click the open street, **2-D** | the same | only **Measurement Tool** |
+| right-click a building edge, 2-D | at (640,120) and (665,120) | ⭐ the UNIT menu: Rotate · Copy · Paste · Duplicate · *Add rule about this unit…* · ⭐⭐ **Embark…** · Center View · Follow · Select · Properties… · Save selection as macro… · Copy plan · Paste plan · Delete |
+
+⭐⭐ **Lead for editor question ① (*where does Put aboard live?*): the map's right-click menu carries `Embark…`.** ⚠ **Not yet an answer** — it was measured on a TERRAIN object (the entity at that point has `TerrainObjectKey` / `DoorState` / `ScenarioIgnoreTag`), not on a carrier or a squad, and **every item read `enabled: true` on it**, `Embark…` included. ⛔ Two things to settle before this goes in a tutorial: whether `Embark…` is offered on the SQUAD or on the CARRIER, and whether a terrain door should really offer *Embark…*, *Rotate* and *Add rule about this unit…* at all (a candidate defect, ⛔ not filed until measured on a real unit).
+
 ## 1a. Lane checks (the hourly firing, `trig_01TqUFTuQnjwZ26s1o8du1hp`)
 
 | when | what it found | what I did |
