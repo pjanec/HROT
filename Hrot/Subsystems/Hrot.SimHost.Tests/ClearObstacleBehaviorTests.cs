@@ -246,8 +246,15 @@ namespace Hrot.SimHost.Tests
             _w.AddComponent(d, new BladeCut { Active = 1, Target = BladeCutTarget.Wall, At = new Vector3(10f, 0.3f, 0f), PushSeconds = 0.1f });
             var cut = new DozerCutSystem();
             var events = new List<BuildingDamageEvent>();
-            for (int i = 0; i < 5 && cut.Cuts == 0; i++) { cut.Execute(_w, Dt); _w.Bus.SwapBuffers(); events.AddRange(_w.Bus.Read<BuildingDamageEvent>().ToArray()); }
+            if (!_w.Bus.IsRegistered<ContactBreachEvent>()) _w.RegisterEvent<ContactBreachEvent>();
+            var crashes = new List<ContactBreachEvent>();
+            for (int i = 0; i < 5 && cut.Cuts == 0; i++) { cut.Execute(_w, Dt); _w.Bus.SwapBuffers(); events.AddRange(_w.Bus.Read<BuildingDamageEvent>().ToArray()); crashes.AddRange(_w.Bus.Read<ContactBreachEvent>().ToArray()); }
             Assert.Equal(1, cut.Cuts);
+            // ⭐ CE-16013 (V-17) — and it is HEARD and SEEN: one crash at the cut (a free wall broken), the event the sound, the dust and AI hearing read. 🔴 Red-proof: no event ⇒ empty
+            var crash = Assert.Single(crashes);
+            Assert.Equal((byte)ContactBreachKind.Broke, crash.Kind);
+            Assert.Equal(d, crash.Vehicle);
+            Assert.Equal(10f, crash.X, 1);
             if (stepped) Assert.True(events.Count >= 5, $"one cut on the 1 m pieces it spans, got {events.Count}");
             float lo = float.MaxValue, hi = float.MinValue;
             foreach (var ev in events)

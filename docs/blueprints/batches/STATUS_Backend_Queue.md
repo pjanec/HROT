@@ -164,3 +164,7 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 
 ### `2026-12-23` hand-over
 - ⏸ this session hands the lane to a NEW session (user's request); its hourly self-wake-up is DISABLED (not deleted). ⭐ Resume from [RESUME_Backend_Lane.md](../RESUME_Backend_Lane.md) — next: the swimmer design's S-0 tile-cache spike.
+
+
+### `2026-12-23` new session — S-0
+- ✅ CE-3822 swimmer S-0: the tile cache rejected (API: one cell size, mutates its mesh, solid-box obstacles, own pipeline); copy-on-write at the mesh level chosen — bake 8–26 ms, assembly 4–5 ms, two nodes identical; today's path 3.7 s / 1 GB per refresh (CE-3823 boats' layers 2.4 s; unchanged tiles re-made from bytes 1.1–1.3 s). Design §4 ①; S-3 READY. Next: S-1.

@@ -21,16 +21,16 @@ Pause any hourly wake up here."*
 | branch | **`backend`** (the stable lane branch — never the session's random branch). HEAD at hand-over: `5c2b03773e` |
 | first | `RELEARN` per CLAUDE.md (RULINGS.md, `design-digest.py`, `rulings-check.py`), then `git fetch` the lanes (`coordinator behaviors ui unreal-ig aero ship terrain drone`) and read any new `NOTE_* / HANDOFF_* / STEER_*` addressed to backend |
 | the hourly self-wake-up | ⏸ the old session's (`trig_01Tiv57vi46ehyxagfrY9one`, bound to that session) is DISABLED, not deleted. If this session wants one, create its OWN (PROTOCOL_Autonomous_Lanes §1a) — never re-enable the old one here |
-| the user's standing instructions | continue the queue autonomously · *"do not stop, if you need decision, just record it and skip that task"* (record in `DECISIONS_Backend.md`, newest on top, with a lean) · check every row is not already done by another lane before building · R-3130 realism first · ids from backend's block **CE-3000…3999 — last used CE-3821** |
+| the user's standing instructions | continue the queue autonomously · *"do not stop, if you need decision, just record it and skip that task"* (record in `DECISIONS_Backend.md`, newest on top, with a lean) · check every row is not already done by another lane before building · R-3130 realism first · ids from backend's block **CE-3000…3999 — last used CE-3823** |
 | the next task — the user asked for it | ⭐ **S-0 of [DESIGN_Swimmers_On_The_Navmesh](../designs/naval/DESIGN_Swimmers_On_The_Navmesh.md)**: the Detour tile-cache spike (§5 S-0). Measurement only, no production change; it decides how S-3 (ship carving) is built |
 
 ## 2. The queue
 
 | # | item | state | note |
 |---|---|---|---|
-| 1 | **Swimmer design S-0** — tile-cache spike | ⭐ NEXT | `DotRecast.Detour.TileCache` is NOT referenced today (DotRecast 2026.1.3). Measure both it (behind an R-218 snapshot wrapper) and copy-on-write into a new `DtNavMesh` incl. the whole-mesh assembly; write the verdict into §4 |
-| 2 | Swimmer S-1 (water + `MaySwim` + the entry pass, together), S-2 (shore links), S-6 (retire the splice) | READY after S-0 | ⚠ S-1 and S-4's entry rule ship TOGETHER (review 2, N5) |
-| 3 | Swimmer S-3 (carve), S-5 (open sea) | DESIGN until S-0 | |
+| 1 | **Swimmer design S-0** — tile-cache spike | ✅ DONE `2026-12-23` (CE-3822): copy-on-write at the mesh level; the tile cache rejected (design §4 ①) | `DotRecast.Detour.TileCache` is NOT referenced today (DotRecast 2026.1.3). Measure both it (behind an R-218 snapshot wrapper) and copy-on-write into a new `DtNavMesh` incl. the whole-mesh assembly; write the verdict into §4 |
+| 2 | Swimmer S-1 (water + `MaySwim` + the entry pass, together), S-2 (shore links), S-6 (retire the splice) | ⭐ NEXT (S-1) | ⚠ S-1 and S-4's entry rule ship TOGETHER (review 2, N5) |
+| 3 | Swimmer S-3 (carve: READY — copy-on-write reusing the previous snapshot's tiles), S-5 (open sea: DESIGN); CE-3823 (the boats' layers re-baked on every bake) | | |
 | 4 | CE-3817 — air-defence vehicles (radar SAM 114, Patriots 136/137, TRM 138) have NO body-part profile | OPEN | the CE-3788 drawn-vs-hit shape; a profile from the drawn kits + the parity rail |
 | 5 | CE-3734 — on a split cluster the trench crossing is not seen low (intermittent) | OPEN | long cluster investigation; CE-3725's split-cluster proof is folded into it |
 | 6 | CE-3815 — amphibians plan on one mesh (Motion_Domains §5l) | DESIGNED | the user will break it into tracked items later; needs MD-F's motion model; shares the swimmer's water source (R1) |
