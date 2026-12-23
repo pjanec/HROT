@@ -1390,7 +1390,9 @@ world's buildings), which would have drawn the C-130's floor at the map origin.*
 | M1 Abrams, M67 (1.1.225.1) | `DA_Tank_M1` (M1 Abrams, Artem Goyko) | turret, gun cut from one mesh |
 | kits, no HROT type yet | `DA_Tank_Leopard2` (Leopard 2 Revolution) · `DA_Tank_T62` (T-62A) · `DA_Air_CH47` · `DA_Air_MH6` (all Muhamad Mirza Arrafi) | tanks: turret / gun cut; CH-47: two counter-rotating rotors (the aft one on the tail-rotor slot, its axis vertical) with the parked drooped blades cut WITH them; MH-6: turned 135° in its file (`--yaw`), length from the fuselage (`measureBelow`), its see-through glass drawn as a dark pane. ⏳ mapping waits for HROT types |
 | kits, no HROT type yet | `DA_IFV_Jaguar` (turret / gun) · `DA_Air_RAH66` Comanche (main rotor; its blades cut by an `outside` radius - they lie over the spine) · `DA_SAM_PatriotLauncher` · `DA_SAM_PatriotTruck` (launcher + MAN truck) · `DA_Truck_TrmRadar` (radar up) · `DA_Air_Cessna172` (Sousinho; the rest Muhamad Mirza Arrafi) | static apart from the named parts; ⚠ the Comanche's fenestron fan is not cut (buried in the tail), the Cessna's propeller does not turn |
-| ⏳ | C-RAM (stands on its end in its file - needs a pitch turn), carriers, train carriages | not yet converted |
+| ⭐ the USS Enterprise (CVN-65), `2026-12-23` | `Boats/DA_Ship_CVN65` (Muhamad Mirza Arrafi), 342.3 m; the boats' frame (mid-length, the hull's centre line - the model's is 3.45 m off its bounds' middle - the water line = the boot-topping band's middle, keel −11.0); flight deck z +19.54, flat; under `Boats/` ⇒ a wake | 📄 [the deck for HROT's moving building](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Carrier_Deck.md); ⏳ HROT's type + DIS; the four lifts drawn fixed; no hangar inside |
+| ⭐ asked `2026-12-23` | HROT types + DIS for the ten kits above | 📄 [NOTE_UnrealIg_To_Backend_New_Vehicle_Models.md](../../blueprints/batches/NOTE_UnrealIg_To_Backend_New_Vehicle_Models.md) |
+| ⏳ | C-RAM (stands on its end in its file - needs a pitch turn), the Kiev carrier, train carriages | not yet converted |
 
 Gaps: no horse death (only Horse2 has one, its mesh broken), no cow walk, no dog death.
 
