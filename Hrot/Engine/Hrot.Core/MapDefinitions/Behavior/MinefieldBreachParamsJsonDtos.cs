@@ -16,8 +16,9 @@ namespace Hrot.Map.Definitions.Behavior
         public const string BehaviorId = BehaviorNames.ClearLane;
         /// <summary>The field: a GUID (the scenario's), <c>"@Key"</c> or a bare network id.</summary>
         [JsonPropertyName("Field")] public EntityLink Field;
-        [JsonPropertyName("Start")] public Vector3 Start;
-        [JsonPropertyName("End")] public Vector3 End;
+        /// <summary>⭐ <c>CE-6601</c> — the lane's ends are <see cref="Fdp.Toolkit.Replication.PointLink"/>s (the point field: <i>Pick Map</i>, an entity, or <c>[x, y, z]</c> as before).</summary>
+        [JsonPropertyName("Start")] public Fdp.Toolkit.Replication.PointLink Start;
+        [JsonPropertyName("End")] public Fdp.Toolkit.Replication.PointLink End;
         /// <summary>The swath (m); 0 = 4.5.</summary>
         [JsonPropertyName("Width")] public float Width;
         /// <summary>The tool's pace in the lane (m/s); 0 = 0.5 (a flail).</summary>
@@ -35,8 +36,9 @@ namespace Hrot.Map.Definitions.Behavior
     public struct CrossLaneParamsJsonDto
     {
         public const string BehaviorId = BehaviorNames.CrossLane;
-        [JsonPropertyName("Start")] public Vector3 Start;
-        [JsonPropertyName("End")] public Vector3 End;
+        /// <summary>⭐ <c>CE-6601</c> — the lane's ends are <see cref="Fdp.Toolkit.Replication.PointLink"/>s (the point field: <i>Pick Map</i>, an entity, or <c>[x, y, z]</c> as before).</summary>
+        [JsonPropertyName("Start")] public Fdp.Toolkit.Replication.PointLink Start;
+        [JsonPropertyName("End")] public Fdp.Toolkit.Replication.PointLink End;
         /// <summary>The gap between men (m); 0 = 5.</summary>
         [JsonPropertyName("Spacing")] public float Spacing;
         /// <summary>The walk (m/s); 0 = 1.5.</summary>
@@ -52,8 +54,9 @@ namespace Hrot.Map.Definitions.Behavior
         public const string BehaviorId = BehaviorNames.Breach;
         /// <summary>The field: a GUID (the scenario's), <c>"@Key"</c> or a bare network id.</summary>
         [JsonPropertyName("Field")] public EntityLink Field;
-        [JsonPropertyName("Start")] public Vector3 Start;
-        [JsonPropertyName("End")] public Vector3 End;
+        /// <summary>⭐ <c>CE-6601</c> — the lane's ends are <see cref="Fdp.Toolkit.Replication.PointLink"/>s (the point field: <i>Pick Map</i>, an entity, or <c>[x, y, z]</c> as before).</summary>
+        [JsonPropertyName("Start")] public Fdp.Toolkit.Replication.PointLink Start;
+        [JsonPropertyName("End")] public Fdp.Toolkit.Replication.PointLink End;
         /// <summary>The swath (m); 0 = 4.5.</summary>
         [JsonPropertyName("Width")] public float Width;
     }

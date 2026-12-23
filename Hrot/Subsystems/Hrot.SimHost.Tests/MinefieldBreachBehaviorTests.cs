@@ -25,15 +25,16 @@ namespace Hrot.SimHost.Tests
 
         /// <summary>⭐ MF-9 / MR-11 — the clearer drives to the lane's start at its driving speed, then down the lane to its end at the TOOL's pace
         /// (0.5 m/s), and ends there; its own <c>MineClearing</c> marker (terrain's switch, R-2126) is OFF on the way, ON down the lane with the
-        /// ordered tool and width, OFF at the end. ✅ Red-proofs: the lane driven at the driving speed ⇒ red; the switch-on dropped ⇒ red; ⭐ CE-5040 the lining-up dropped (straight to the mouth) ⇒ red.</summary>
+        /// ordered tool and width, OFF at the end. ⭐ CE-6603: it starts with NO marker (the type has none) and the switch-on adds it. ✅ Red-proofs: the marker not added (CE-6603) ⇒ red; the lane driven at the driving speed ⇒ red; the switch-on dropped ⇒ red; ⭐ CE-5040 the lining-up dropped (straight to the mouth) ⇒ red.</summary>
         [Fact]
         public void CE4624_MS_B3_ClearLane_DrivesToTheMouth_ThenTheLaneAtTheToolsPace()
         {
             var w = new StationWeaponBehaviorTests.World();
             var repo = w.Repo;
             if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.MineClearing>()) repo.RegisterComponent<Fdp.Toolkit.Terrain.MineClearing>();
-            repo.AddComponent(w.Man, new Fdp.Toolkit.Terrain.MineClearing());                       // a TKB 116 carries it, inactive
-            Fdp.Toolkit.Terrain.MineClearing Tool() => repo.GetComponentRO<Fdp.Toolkit.Terrain.MineClearing>(w.Man);
+            // ⭐ CE-6603 — NO marker at birth, as TKB 116 is placed (Minefields §3f: the brain adds it on its first ClearLane). 📐 This rail used to ADD one here
+            //   ("a TKB 116 carries it") — false; it hid that no production code ever added it, and a picker-placed clearer drove its lane with the flail OFF
+            Fdp.Toolkit.Terrain.MineClearing Tool() => repo.HasComponent<Fdp.Toolkit.Terrain.MineClearing>(w.Man) ? repo.GetComponentRO<Fdp.Toolkit.Terrain.MineClearing>(w.Man) : default;
             w.Start(BehaviorNames.ClearLane, "{\"Start\":[100,0,0],\"End\":[180,0,0],\"Width\":5,\"Tool\":1}");
             for (int i = 0; i < 3; i++) w.Tick();
             Assert.Equal(100f - ClearLaneBehavior.ApproachMetres, Move(repo, w.Man).Destination.X, 1);   // ⭐ CE-5040 — first lined up BEHIND the mouth, on the lane's axis
