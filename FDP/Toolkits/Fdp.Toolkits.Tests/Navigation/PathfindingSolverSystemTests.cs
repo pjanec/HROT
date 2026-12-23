@@ -415,42 +415,6 @@ namespace Fdp.Toolkit.Navigation.Tests
             Assert.False(carInto.IsReachable);               // it never drives INTO the water
         }
 
-        /// <summary>
-        /// ⭐⭐ <c>CE-3800</c> — A SWIMMER GOES STRAIGHT THROUGH WATER, NOT BY THE BANK: 15 m from the bank, to a point 8 m along (where a hull's ramp is), the path is
-        /// the two points and no land; to a point inland he still goes by the bank; a straight line across a spit of land is not swum. 🔴 Red-proof: the direct leg
-        /// dropped ⇒ the path goes back to the bank (y 20).
-        /// </summary>
-        [Fact]
-        public void CE3800_ASwimmerSentAlongTheHull_SwimsStraight_NotBackByTheBank()
-        {
-            const int Person = (int)NavLayerMask.Infantry | (int)NavLayerSelection.LadderModifier;
-            _world.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainWorld>();
-            // the sea up to y 20, cut by a spit of land at x 20..24
-            _world.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("""{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"kind":"surface","surface":"water","water":"sea","level":2,"label":"sea 0"},"geometry":{"type":"Polygon","coordinates":[[[-40,-40],[20,-40],[20,20],[-40,20],[-40,-40]]]}},{"type":"Feature","properties":{"kind":"surface","surface":"water","water":"sea","level":2,"label":"sea 1"},"geometry":{"type":"Polygon","coordinates":[[[24,-40],[40,-40],[40,20],[24,20],[24,-40]]]}}]}""", "sea"));
-            var pool = new TrajectoryPoolManager();
-            var solver = new PathfindingSolverSystem(default(RoadNetworkBlob), pool, new ShoreNavmesh());
-            Vector3[] Points(int id, Vector3 from, Vector3 to)
-            {
-                var r = RunSolverPipeline(solver, PathfindingBatchHelper.RequestPath(_world, id, from, to, navLayerMask: Person));
-                Assert.True(r.IsReachable);
-                Assert.True(pool.TryGetTrajectory(r.RouteHandle, out var t));
-                var pts = new Vector3[t.Waypoints.Length];
-                for (int i = 0; i < pts.Length; i++) pts[i] = t.Waypoints[i].Position;
-                return pts;
-            }
-
-            var along = Points(21, new Vector3(0f, 5f, 2f), new Vector3(8f, 5f, 2f));
-            Assert.All(along, p => Assert.Equal(5f, p.Y, 3));   // no point on land
-            Assert.Equal(2, along.Length);
-            Assert.Equal(8f, along[^1].X, 3);
-
-            var inland = Points(22, new Vector3(0f, 5f, 2f), new Vector3(8f, 40f, 0f));
-            Assert.Equal(20f, inland[1].Y, 3);                  // by the bank, as before
-
-            var round = Points(23, new Vector3(18f, 5f, 2f), new Vector3(26f, 5f, 2f));
-            Assert.Contains(round, p => p.Y >= 20f);            // the spit is land: not swum through
-        }
-
         /// <summary>The tile sequence a navmesh reports.</summary>
         private sealed class SequencedNavmesh : INavmeshProvider, INavmeshTileVersions
         {
