@@ -50,6 +50,7 @@ Next per PLAN §3.5: measure the four editor questions — where *Put aboard* li
 | id | P | owner | what |
 |---|---|---|---|
 | CE-18000 | P2 | tutorial (this lane, R-18000) | a dialog cannot be found by name: `/ui/imgui/*` addresses a window by its full ImGui name (`New Scenario##picker`), nothing lists the open windows, and `/panels` holds no picker. Lean: instrument the picker as a panel. Design amendment owed to `DESIGN_Simulated_User_Input.md` §7.2 (*"no listing (the caller knows the path)"*) |
+| CE-18001 | P3 | tutorial (this lane) | no route shows the editor UI as a picture — `/film/capture` is the 3-D scene only, no panels or HUD. The frame rails already screenshot the window, so the capability exists and the HTTP surface lacks it. After CE-18000 |
 
 ## 4. Per-tutorial report
 
