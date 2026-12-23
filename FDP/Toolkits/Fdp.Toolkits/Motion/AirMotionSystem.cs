@@ -278,6 +278,7 @@ namespace Fdp.Toolkit.Motion
                 new AirRouteCompileSystem(motion),   // ⭐ CE-3293 S5 — a route edited while paused is compiled at once
                 motion,
                 new DescentLandingSystem(),
+                new CargoRigSystem(),   // ⭐ CE-13161 — a dropped vehicle is freed by the men beside it
             };
             if (after != null) list.AddRange(after);
             PostSimulationSystems = list;

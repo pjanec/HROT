@@ -68,6 +68,9 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>⭐ <c>CE-13085</c> (Drone_War §14.6) — an aircraft member strikes <see cref="MemberOrder.Target"/>: the library <c>AirPlatformAttack</c>
         /// (a drone dives on it). A unit member holds.</summary>
         AirStrike = 10,
+        /// <summary>⭐ <c>CE-13157</c> (Airborne §10.10) — fly the route <see cref="MemberOrder.RouteNid"/> (a jumper under canopy: the library <c>FollowRoute</c>, which his
+        /// parachute flies, §10.9). A unit member holds.</summary>
+        FollowRoute = 11,
     }
 
     /// <summary>⭐ <c>CE-2123</c> — one member's order, as a play computes it. The runner turns a hold into the library CombatPosture at
@@ -76,6 +79,8 @@ namespace Hrot.AI.Behaviors.Brains
     {
         public MemberOrderKind Kind;
         public Vector3 Point;
+        /// <summary>⭐ <c>CE-13157</c> — <see cref="MemberOrderKind.FollowRoute"/>: the route entity's network id.</summary>
+        public int RouteNid;
         public float Speed;
         public float ArrivalRadius;
         /// <summary>The role written into <see cref="SquadCognitiveState.Roles"/> for the member.</summary>
@@ -602,7 +607,7 @@ namespace Hrot.AI.Behaviors.Brains
                 var order = play.OrderFor(ref p, ref ws, in ctx, i, squad.Elements.MemberElements[i], at);
                 kinds[i] = (byte)order.Kind;
                 squad.Roles[i].RoleId = order.RoleId;
-                var point = order.Kind is MemberOrderKind.Hold or MemberOrderKind.Disembark or MemberOrderKind.Suppress or MemberOrderKind.Embark or MemberOrderKind.Stay ? at : order.Point;
+                var point = order.Kind is MemberOrderKind.Hold or MemberOrderKind.Disembark or MemberOrderKind.Suppress or MemberOrderKind.Embark or MemberOrderKind.Stay or MemberOrderKind.FollowRoute ? at : order.Point;
                 ws.TargetX[i] = point.X; ws.TargetY[i] = point.Y; ws.TargetZ[i] = point.Z;
                 traced[i] = new SquadDrillTrace.Order(m, (byte)order.Kind, point, order.Cover != 0, ctx.Now, order.Target);
                 if (order.Kind == MemberOrderKind.Stay) continue;   // ⭐ CE-1118 H-1 (D-19) — he keeps what he is doing
@@ -616,6 +621,7 @@ namespace Hrot.AI.Behaviors.Brains
                 else if (order.Kind == MemberOrderKind.FireAtPoint) Fire(ctx.World, ctx.Commander, m, in order, at);
                 else if (order.Kind == MemberOrderKind.OperateDoor) OperateDoor(ctx.World, ctx.Commander, m, order.Door, order.Speed, at);
                 else if (order.Kind == MemberOrderKind.AirStrike) AirStrike(ctx.World, ctx.Commander, m, order.Target, at);
+                else if (order.Kind == MemberOrderKind.FollowRoute) FollowRoute(ctx.World, ctx.Commander, m, order.RouteNid, at);
                 else
                 {
                     Move(ctx.World, ctx.Commander, m, point, order.Speed, order.ArrivalRadius);
@@ -732,6 +738,14 @@ namespace Hrot.AI.Behaviors.Brains
 
         /// <summary>⭐ <c>CE-13085</c> (DW-20) — AIR STRIKE: the library <c>AirPlatformAttack</c> on <paramref name="target"/> (a drone dives on it, the
         /// ONE drone attack); a member that is a UNIT holds.</summary>
+        /// <summary>⭐ <c>CE-13157</c> — FOLLOW ROUTE: the library <c>FollowRoute</c> on the route <paramref name="routeNid"/> (sent unless he already runs it); a unit holds.</summary>
+        public static void FollowRoute(EntityRepository world, Entity commander, Entity member, int routeNid, Vector3 at)
+        {
+            if (IsUnit(world, member) || routeNid == 0) { Hold(world, commander, member, at, 0f); return; }
+            Keep(world, commander, member, BehaviorNames.FollowRoute,
+                 "{\"routeEntityId\":" + routeNid.ToString(System.Globalization.CultureInfo.InvariantCulture) + "}");
+        }
+
         public static void AirStrike(EntityRepository world, Entity commander, Entity member, Entity target, Vector3 at)
         {
             if (IsUnit(world, member) || target.IsNull) { Hold(world, commander, member, at, 0f); return; }

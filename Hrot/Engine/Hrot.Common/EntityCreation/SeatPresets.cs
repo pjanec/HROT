@@ -87,13 +87,7 @@ namespace Hrot.Common.EntityCreation
         }
     }
 
-    /// <summary>
-    /// ⭐⭐ <c>CE-13108</c> (W&amp;B §10.9 A3 — 🔒 the review: <i>"ONE boat request carries its load"</i>) — a REQUEST-ONLY part of a host's creation: the men to create IN it (TKB types, in seat
-    /// order) and the unit they belong to (its network id, 0 = none). <c>CreateEntityRequestSystem</c> takes it OFF the host's components and spawns each man as a seat preset (the same
-    /// path as the type's crew, <see cref="SeatPresets.LoadSeats"/>), subordinated to <see cref="SquadNetworkId"/> (<c>InitialUnitSubordinateIntent</c>). ⛔ Never a component: it is
-    /// consumed by the creation and never reaches an entity. A caller that creates a boat mid-run with a squad aboard passes it (behaviors' wave play, CE-13109's stock).
-    /// </summary>
-    public sealed record CarriedLoad(IReadOnlyList<long> Men, int SquadNetworkId);
+    // ⭐ CE-13111 — CarriedLoad lives in Hrot.Core (EntityCreation/CarriedLoad.cs), same namespace: behaviors' wave play builds it and does not reference Hrot.Common.
 
     /// <summary>
     /// ⭐⭐ WS-4 (W-I) — boards each preset passenger (<see cref="PresetSeatIntent"/>) into its seat once its host is there: a weapon into

@@ -76,7 +76,7 @@ namespace Fdp.Toolkit.Behavior.Systems
                 {
                     ref readonly var c = ref starts[i];
                     if (!c.IsRemote || !repo.IsAlive(c.Passenger) || !Embarkation.OwnsPosition(repo, c.Passenger)) continue;
-                    Count(Fdp.Toolkit.Motion.Descents.Start(repo, c.Passenger, c.Anchor, c.Exit, c.AnchorIndex, c.Target));
+                    Count(Fdp.Toolkit.Motion.Descents.Start(repo, c.Passenger, c.Anchor, c.Exit, c.AnchorIndex, c.Target, c.RaisedAt));
                 }
             }
             if (repo.Bus.IsRegistered<EjectPassengersCommand>())

@@ -104,6 +104,7 @@ def write(name, text, ents, checks, w=None):
     af.write(name, text, ents, checks, w)
 
 
+INTO_WIND = {"name": "F on final he faces the wind (within 30 deg)", "never": {"on": "bearing", "who": "Jumper", "of": "Upwind marker", "min": 30, "max": 180}, "after": "final", "before": "down"}
 DOC = "docs/designs/airborne/DESIGN_Airborne_Insertion.md §10.7 "
 
 
@@ -117,7 +118,7 @@ def s1():
           {"$doc": DOC + "S1", "runFor": 520, "golden": False,
            "anchors": {"final": field("Jumper", Z, "<", GROUND + 40), "down": field("Jumper", PHASE, "==", "Landed")},
            "expect": passes("Jumper", r) + [lands("Jumper", r[-1], 20, 520),
-                     {"name": "F on final he faces the wind (within 30 deg)", "never": {"on": "bearing", "who": "Jumper", "of": "Upwind marker", "min": 30, "max": 180}, "after": "final", "before": "down"},
+                     INTO_WIND,
                      soft("Jumper"), alive("Jumper")] + in_zone("Jumper", r[-1])}, wind(270, 3))
 
 
@@ -139,13 +140,14 @@ def s3():
     r = [(2400, 700)]
     high = [also(Z, ">", GROUND + 300)]
     write("ab-too-high",
-          "What: a jumper is released 800 m up, only 400 m from his landing point: far too high for it (S3, CE-13155). Judge: he spirals (at least one full turn) above 300 m, then flies his pattern and lands within 20 m of the point.",
-          solo(s, at, agl, r),
-          {"$doc": DOC + "S3", "runFor": 300, "golden": False, "anchors": {"canopy": field("Jumper", PHASE, "==", "Canopy")},
+          "What: a jumper is released 800 m up, only 400 m from his landing point: far too high for it (S3, CE-13155). Judge: he spirals (at least one full turn) above 300 m, then flies his pattern and lands within 20 m of the point, facing the wind.",
+          {**solo(s, at, agl, r), **windsock(s, (-3000, 700))},
+          {"$doc": DOC + "S3; the spiral passed before CE-13155 - the last row is what the pattern adds", "runFor": 300, "golden": False,
+           "anchors": {"canopy": field("Jumper", PHASE, "==", "Canopy"), "final": field("Jumper", Z, "<", GROUND + 40), "down": field("Jumper", PHASE, "==", "Landed")},
            "expect": [{"name": "F half round, still above 300 m", "on": "heading", "who": "Jumper", "since": "canopy", "op": ">", "value": 160, "after": "canopy"},
                       {"name": "F and round again to where he started", "on": "heading", "who": "Jumper", "since": "canopy", "op": "<", "value": 20, "after": "F half round, still above 300 m"},
                       {"name": "F he is still above 300 m after that turn", **field("Jumper", Z, ">", GROUND + 300), "after": "F and round again to where he started"},
-                      lands("Jumper", r[-1], 20, 300), soft("Jumper"), alive("Jumper")]}, wind(270, 2))
+                      lands("Jumper", r[-1], 20, 300), INTO_WIND, soft("Jumper"), alive("Jumper")]}, wind(270, 3))
 
 
 TEAM = ["Operator 1", "Operator 2", "Operator 3", "Operator 4"]
@@ -214,6 +216,41 @@ def s7():
                       {"name": "R he never drops like a stone", "never": field("Jumper", "SimVelocity.Linear.2", "<", -15), "after": "canopy"}]}, wind(270, 3))
 
 
+def s6():
+    s, at, agl, speed, dz = 6, (-1500, 700), 400, 67, (2400, 700)
+    men = [gid(s, 0x10 + i) for i in range(10)]
+    squad, plane, names = gid(s, 0xc0), gid(s, 1), [f"Paratrooper {i + 1:02d}" for i in range(10)]
+    ents = {plane: {"SimTransform": {"Position": [*at, GROUND + agl], "Rotation": [0, 0, 0, 1]}, "TkbIdentity": {"TkbType": 402}, "EntityInfo": {"Name": "Hercules", "ForceId": "Friend"},
+                    "SimVelocity": {"Linear": [speed, 0, 0]}, "Health": {"Current": 900, "Max": 900},
+                    "Behavior": {"Name": "AirDrop", "Params": {"DropZone": [*dz, GROUND], "RunInDeg": 90, "Height": agl, "Speed": speed, "GapSeconds": 1, "Manifest": [squad]}, "Origin": "Superior"},
+                    "PassengerBuffer": {"Count": 10, "Passengers": men, "Seats": list(range(10))}},
+            squad: {"SimTransform": {"Position": [*at, GROUND + agl], "Rotation": [0, 0, 0, 1]}, "TkbIdentity": {"TkbType": 302}, "EntityInfo": {"Name": "Stick", "ForceId": "Friend"}}}
+    for i, m in enumerate(men):
+        e = man(s, names[i], 0x10 + i, i, at, agl, commander=squad, leader=i == 0)
+        e["TkbIdentity"] = {"TkbType": 204}
+        ents[m] = e
+    drop = also("NavigationStatus.Phase", "==", "Dropping")
+    out = lambda who: field(who, "Descent.PhaseSince", ">=", 0)
+    rows = [{"name": "F the C-130 flies its drop run", **field("Hercules", "NavigationStatus.Phase", "==", "Dropping"), "before": 90},
+            {"name": "R never below 300 m on it", "never": field("Hercules", Z, "<", GROUND + 300, also=[drop])},
+            {"name": "R never below its stall on it", "never": field("Hercules", "SimVelocity.Linear.0", "<", 50, also=[drop])}]
+    for i, n in enumerate(names):
+        rows.append({"name": f"F {n} jumps", **out(n), **({"after": f"F {names[i - 1]} jumps"} if i else {})})
+        if i:
+            rows.append({"name": f"R {n} is not out within 0.9 s of the man before", "never": out(n), "before": f"F {names[i - 1]} jumps+0.9"})
+        rows.append(soft(n))
+    rows += [{"name": "F all ten land along the run, within 80 m of its line", **field("*Paratrooper", PHASE, "==", "Landed", also=[
+                 also("SimTransform.Position.0", ">", dz[0] - 420), also("SimTransform.Position.0", "<", dz[0] + 420), also("SimTransform.Position.1", ">", dz[1] - 80), also("SimTransform.Position.1", "<", dz[1] + 80)]),
+              "quantifier": "all", "before": 260},
+             {"name": "F the C-130 flies on", **field("Hercules", "SimTransform.Position.0", ">", dz[0] + 1200), "after": f"F {names[-1]} jumps"},
+             {"name": "R nobody is lost", "never": field("*Paratrooper", "Health.Current", "<=", 0)}]
+    write("ab-c130-static-line",
+          "What: a C-130 at 400 m and 67 m/s drops a stick of ten paratroopers on a line over the drop zone, one a second, by its two side doors in turn (S6, CE-13163). "
+          "Judge: it never drops below 300 m or its stall on the run; the men leave in order, at least 0.9 s apart; all ten land in a row along the run; the aircraft flies on.",
+          ents, {"$doc": DOC + "S6; ⚠ the paratrooper jumps a ram-air canopy since CE-12043, so the row is free fall, not a static line. Which door each man uses is not judged (needs the recorded exit, §11.8 B7).",
+                 "runFor": 300, "golden": False, "expect": rows}, wind(90, 4))
+
+
 if __name__ == "__main__":
-    s1(); s2(); s3(); s4(); s5(); s7()
-    print("wrote ab-canopy-route, ab-route-headwind, ab-too-high, ab-haho-team, ab-halo-team, ab-route-shot-at (S6 ab-c130-static-line waits for CE-13159)")
+    s1(); s2(); s3(); s4(); s5(); s6(); s7()
+    print("wrote ab-canopy-route, ab-route-headwind, ab-too-high, ab-haho-team, ab-halo-team, ab-c130-static-line, ab-route-shot-at")

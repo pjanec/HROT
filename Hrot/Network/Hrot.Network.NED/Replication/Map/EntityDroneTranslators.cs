@@ -143,6 +143,17 @@ namespace Hrot.Map.Common.Replication.Egress
         internal static EntityDroneBattery Sample(int netId, in DroneBattery c) => new() { EntityId = netId, Remaining01 = c.Remaining01 };
     }
 
+    /// <summary>⭐ CE-13161 — a vehicle rigged for an airdrop (dtCargoRig 279), the node that moves it → every node.</summary>
+    public sealed class EntityCargoRigEgressTranslator : DroneStateEgressTranslator<EntityCargoRig, CargoRig>
+    {
+        public EntityCargoRigEgressTranslator(DdsParticipant? participant) : this(participant is not null ? new DdsWriterAdapter<EntityCargoRig>(participant) : null) { }
+        internal EntityCargoRigEgressTranslator(IDdsWriter<EntityCargoRig>? writer)
+            : base(writer, EDescriptorType.dtCargoRig, GlobalComponentIds.CargoRig, static k => new EntityCargoRig { EntityId = (int)k }) { }
+        protected override EntityCargoRig ToSample(int netId, in CargoRig c) => Sample(netId, in c);
+        internal static EntityCargoRig Sample(int netId, in CargoRig c) => new()
+            { EntityId = netId, SinkMps = c.SinkMps, RatedMps = c.RatedMps, DeRigSeconds = c.DeRigSeconds, DeRigged01 = c.DeRigged01, TouchdownMps = c.TouchdownMps, FailedCanopies = c.FailedCanopies };
+    }
+
     /// <summary>⭐ CE-2509 (drone §13.10, MF-3) — an aircraft's physical condition (dtAirframeCondition 261), its brain → the muscle.</summary>
     public sealed class EntityAirframeConditionEgressTranslator : DroneStateEgressTranslator<EntityAirframeCondition, AirframeCondition>
     {
@@ -299,6 +310,15 @@ namespace Hrot.Map.Common.Replication.Ingress
         public EntityDroneBatteryIngressTranslator(DdsParticipant? participant, NetworkEntityMap entityMap) : base(participant, entityMap, EDescriptorType.dtDroneBattery) { }
         protected override int KeyOf(in EntityDroneBattery s) => s.EntityId;
         protected override DroneBattery FromSample(in EntityDroneBattery s, in DroneBattery current) => new() { Remaining01 = s.Remaining01 };
+    }
+
+    /// <summary>⭐ CE-13161 — a vehicle's airdrop rig, applied on every node that does not move it.</summary>
+    public sealed class EntityCargoRigIngressTranslator : DroneStateIngressTranslator<EntityCargoRig, CargoRig>
+    {
+        public EntityCargoRigIngressTranslator(DdsParticipant? participant, NetworkEntityMap entityMap) : base(participant, entityMap, EDescriptorType.dtCargoRig) { }
+        protected override int KeyOf(in EntityCargoRig s) => s.EntityId;
+        protected override CargoRig FromSample(in EntityCargoRig s, in CargoRig current) => new()
+            { SinkMps = s.SinkMps, RatedMps = s.RatedMps, DeRigSeconds = s.DeRigSeconds, DeRigged01 = s.DeRigged01, TouchdownMps = s.TouchdownMps, FailedCanopies = s.FailedCanopies };
     }
 
     /// <summary>⭐ CE-2509 — an aircraft's physical condition, applied where its motion model (the muscle) reads it.</summary>

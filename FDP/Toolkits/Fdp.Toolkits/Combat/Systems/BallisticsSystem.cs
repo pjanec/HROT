@@ -290,6 +290,7 @@ namespace Fdp.Toolkit.Combat.Systems
                     panes?.Clear();
                     var hulls = t_hulls ??= new List<BodyHit>(2);
                     hulls.Clear();
+                    float segDamage = proj.FrontDamage, segPenetration = proj.FrontPenetration;   // ⭐ CE-3789 — what the round has as the segment starts
                     bool stopped = TerrainPenetration.Carry(terrain, proj.PreviousPosition, tf.Position, ref proj.FrontDamage, ref proj.FrontPenetration, out float stopT, null, impacts, panes, hulls);
                     if (panes is { Count: > 0 }) PublishPaneHits(repo, cmd, (Fdp.Toolkit.Terrain.TerrainWorldQuery)terrain, in proj, panes);
                     // ⭐⭐ CE-3750 (📄 docs/designs/naval/DESIGN_Vehicles_With_Decks.md §3a, H-3) — a round through a vehicle's HULL (its layout's shell walls, its ramp) is a hit on
@@ -309,6 +310,14 @@ namespace Fdp.Toolkit.Combat.Systems
                             OriginalShooter = proj.OriginalShooter, RequestId = proj.RequestId, BurstIndex = proj.BurstIndex,
                         });
                         StrikeInnerParts(repo, cmd, terrain, in h, dir, entity, in proj);   // ⭐ CE-3751 slice 2 — and every part box on its way inside
+                    }
+                    // ⭐⭐ CE-3789 (round half) — a round that ENTERS a vehicle's layout from outside WITHOUT crossing its shell (over an open top: the LCM's well) is followed to the
+                    //   parts inside the same way, from where it entered, through the inner walls (a bulkhead) — no hull hit (nothing outside was struck). Once per round (bit 4).
+                    else if (hulls.Count == 0 && (proj.TerrainFlags & 4) == 0 && (proj.Warhead & WarheadRound.Area) == 0
+                             && OpenTopEntry(terrain, proj.PreviousPosition, tf.Position.AsVector3, segDamage, segPenetration, out var open))
+                    {
+                        proj.TerrainFlags |= 4;
+                        StrikeInnerParts(repo, cmd, terrain, in open, tf.Position.AsVector3 - (System.Numerics.Vector3)proj.PreviousPosition, entity, in proj);
                     }
                     if (stopped)
                     {
@@ -490,6 +499,46 @@ namespace Fdp.Toolkit.Combat.Systems
         /// the hull: <see cref="InnerParts.Walk"/> (the one walk, CE-3791) carried through the inner walls from just before the plate; each part takes a part detonation with what the round has
         /// left there, on the face it entered. A vehicle with no part kit is not followed. Allocation-free.
         /// </summary>
+        /// <summary>
+        /// ⭐ CE-3789 (round half) — where the segment <paramref name="from"/> → <paramref name="to"/> ENTERS a vehicle's layout box from OUTSIDE it (the frame's template box at
+        /// its tick-start pose): that vehicle and the point, with the round's <paramref name="damage"/> / <paramref name="penetration"/> as the segment began. False when it
+        /// enters none (or starts inside one — a man firing from within). The caller asks it only when no shell was crossed. 0 B.
+        /// </summary>
+        internal static bool OpenTopEntry(Fdp.Toolkit.World.IWorldQuery terrain, System.Numerics.Vector3 from, System.Numerics.Vector3 to, float damage, float penetration, out BodyHit hit)
+        {
+            hit = default;
+            if ((terrain as Fdp.Toolkit.Terrain.TerrainWorldQuery)?.Doors?.Frames is not { } frames) return false;
+            float best = float.MaxValue;
+            for (int i = 0; i < frames.Count; i++)
+            {
+                ref readonly var f = ref frames[i];
+                if (f.Pieces == null || !f.BoxHolds(to) && !f.BoxHolds(from) && !SegmentMeetsBox(in f, from, to)) continue;
+                var l0 = f.ToLocal(from); var l1 = f.ToLocal(to);
+                var mn = f.Pieces.Min; var mx = f.Pieces.Max;
+                if (l0.X >= mn.X && l0.X <= mx.X && l0.Y >= mn.Y && l0.Y <= mx.Y && l0.Z >= mn.Z && l0.Z <= mx.Z) continue;   // starts inside
+                float t0 = 0f, t1 = 1f;
+                if (!Slab(l0.X, l1.X, mn.X, mx.X, ref t0, ref t1) || !Slab(l0.Y, l1.Y, mn.Y, mx.Y, ref t0, ref t1) || !Slab(l0.Z, l1.Z, mn.Z, mx.Z, ref t0, ref t1)) continue;
+                if (t0 >= best) continue;
+                best = t0;
+                hit = new BodyHit(f.Entity, System.Numerics.Vector3.Lerp(from, to, t0), damage, penetration);
+            }
+            return best < float.MaxValue;
+
+            static bool Slab(float a, float b, float lo, float hi, ref float t0, ref float t1)
+            {
+                float d = b - a;
+                if (MathF.Abs(d) < 1e-9f) return a >= lo && a <= hi;
+                float ta = (lo - a) / d, tb = (hi - a) / d;
+                t0 = MathF.Max(t0, MathF.Min(ta, tb)); t1 = MathF.Min(t1, MathF.Max(ta, tb));
+                return t0 <= t1;
+            }
+            static bool SegmentMeetsBox(in Fdp.Toolkit.Terrain.FramePose f, System.Numerics.Vector3 a, System.Numerics.Vector3 b)
+            {
+                var lo = System.Numerics.Vector3.Min(a, b); var hi = System.Numerics.Vector3.Max(a, b);
+                return !(hi.X < f.WorldMin.X || lo.X > f.WorldMax.X || hi.Y < f.WorldMin.Y || lo.Y > f.WorldMax.Y || hi.Z < f.WorldMin.Z || lo.Z > f.WorldMax.Z);
+            }
+        }
+
         internal static void StrikeInnerParts(EntityRepository repo, Fdp.Interfaces.IEntityCommandBuffer cmd, Fdp.Toolkit.World.IWorldQuery terrain, in BodyHit h, System.Numerics.Vector3 travel, Entity round, in BallisticProjectile proj)
         {
             if (travel.LengthSquared() < 1e-10f) return;

@@ -63,6 +63,10 @@ namespace Fdp.Toolkit.Navigation
         /// <summary>⭐⭐ <c>CE-13137</c> (docs/designs/air-attack/DESIGN_Airfields_And_Runways.md §12b R-1, §16c) — a PLANE lands: on the runway and end <see cref="NavigationIntent.RunwayEnd"/> names (none ⇒ the nearest
         /// runway, into the wind), then taxis to <see cref="NavigationIntent.FinalDestination"/> (a parking spot; not on a pad ⇒ a free one of the landing end). Wire <c>NAV_LAND</c> = 10.</summary>
         Land = 10,
+
+        /// <summary>⭐ <c>CE-13163</c> (docs/designs/airborne/DESIGN_Airborne_Insertion.md §11.13) — a plane's DROP RUN: flown as <see cref="PathToPoint"/>, reported as <see cref="NavigationPhase.Dropping"/>, so everything keyed on that phase knows the
+        /// green light is near. Wire <c>NAV_DROP_RUN</c> = 11.</summary>
+        DropRun = 11,
     }
 
     /// <summary>
@@ -266,6 +270,9 @@ namespace Fdp.Toolkit.Navigation
 
         /// <summary>⭐ <c>CE-13142</c> — a PLANE's landing: the MoveTo executor writes <see cref="NavigationMode.Land"/> (the destination is the parking spot, zero = none chosen) and never sends this value on.</summary>
         AirfieldLanding = 6,
+
+        /// <summary>⭐ <c>CE-13163</c> — a plane's drop run: the MoveTo executor writes <see cref="NavigationMode.DropRun"/>.</summary>
+        AirdropRun = 7,
     }
 
     /// <summary>

@@ -2148,24 +2148,48 @@ namespace Hrot.Map.Definitions.Tkb
                    .WithRadarCrossSection(TkbEntityTypes.Drone_Fpv, 0.01f)
                    .WithRadarCrossSection(TkbEntityTypes.Drone_Recon, 0.05f)
                    .WithRadarCrossSection(TkbEntityTypes.Drone_Bomber, 0.3f);
+            // ⭐⭐ CE-13159 (Airborne Insertion §11.11, H0) — the C-130H FLIES and has a brain. Public figures, rounded: 290 kt cruise, stall ~100 kt with flaps, a gentle transport's bank and climb; Vr 1.15 × and approach 1.3 × the
+            //   stall as the A-10's (CE-13138); ⚠ the runs are a mid-weight aircraft's; the turnaround half an hour. It carries no weapon: only the dispenser
+            builder
+                .WithFlight(TkbEntityTypes.Cargo_C130, Fdp.Toolkit.Tkb.Domain.LocomotionClass.FixedWing, new FlightParamsDto
+                {
+                    MaxSpeedMps = 165f, CruiseSpeedMps = 150f, StallSpeedMps = 50f, MaxBankDeg = 30f, ClimbMps = 9f, TurnRateDeg = 6f,
+                    EnduranceSeconds = 36000f, ContactRadiusM = 3f, BodyRadiusM = 3f, BodyHeightM = 5f, HoverHeightM = 300f,
+                    RotateSpeedMps = 58f, ApproachSpeedMps = 65f, GlideDeg = 3f, TakeOffRunM = 1000f, LandingRunM = 700f, TaxiSpeedMps = 8f, TurnaroundSeconds = 1800f,
+                })
+                .WithCombat(TkbEntityTypes.Cargo_C130, c =>
+                {
+                    c.MaxHealth = 900;
+                    c.BlastSusceptibility = 0.8f;
+                    c.ArmorFront = 4; c.ArmorSide = 3; c.ArmorRear = 2; c.ArmorTop = 2;
+                    c.EyeHeight = 1f;
+                    c.SensorRange = 5000;
+                    c.Weapons.Add(Dispenser(flares: 90, chaff: 90));
+                })
+                .WithBehavior(TkbEntityTypes.Cargo_C130, Hrot.Map.Definitions.Behavior.BehaviorNames.PlaneSop);
             // ⭐ CE-3621 (Buried_And_Moving E3) — the C-130H's HOLD and FLIGHT DECK are a moving building (assets/buildings/c130-hold.building.json): men walk its
             //   decks (paths aboard, E2); its closed hull hides its riders, not the aircraft (CE-3786)
             tkbDb.GetByType(TkbEntityTypes.Cargo_C130)!.AddDescriptor(new Fdp.Toolkit.Terrain.DeckLayoutDto { Template = "c130-hold" });
             // ⭐ CE-3622 — it CARRIES: passenger seats to the wire maximum (no crew seat — its flying is abstract, as a car's driver is). Without a carrier it had no
             //   PassengerBuffer, so the openings' arbiter never saw it: its ramp stood closed for ever and nothing could lower it
-            tkbDb.GetByType(TkbEntityTypes.Cargo_C130)!.AddDescriptor(CarrierDefDto.PassengerSeats(Fdp.Toolkit.Behavior.Components.PassengerBuffer.Capacity));
+            //   ⭐ CE-13159 (Airborne Insertion §11.11) — each seat has a PLACE forward of the two cargo platforms, and the two para doors are its exits
+            tkbDb.GetByType(TkbEntityTypes.Cargo_C130)!.AddDescriptor(HerculesSeats());
             // ⭐ CE-3785 — its REAR RAMP has a SHAPE (the CargoPlane class's opening 1, "ramp_rear", overridden by id): hinged at the hold floor's aft edge (−5.6, 0, −1.65 —
             //   the layout's frameZ), 3.2 m long and 3.1 wide, opening AFT (facing 180°) and turning down until its lip meets the ground (C-5; ⚠ design: the floor is 1.05 m above
             //   the ground (CE-12042, unreal-ig's model), so the lowered ramp lies at ~19° to the ground). Up it closes the hold's open rear; down men walk off it (the LCM's bow ramp, CE-3749)
             tkbDb.GetByType(TkbEntityTypes.Cargo_C130)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.VehicleOpeningsDto
             {
                 Openings = { new Fdp.Toolkit.Tkb.Domain.OpeningDto { Id = 1, Kind = Fdp.Toolkit.Tkb.Domain.OpeningKind.Ramp, Roles = { Fdp.Toolkit.Behavior.Components.SeatRole.Passenger }, OpenSeconds = 8f, Socket = "ramp_rear",
-                    HingeX = -5.6f, HingeY = 0f, HingeZ = -1.65f, LengthM = 3.2f, WidthM = 3.1f, DownDegrees = 120f, FacingDegrees = 180f } },   // ⭐ 3.1 (the model's underside strips): the closed ramp spans the 3.08 m between the hull walls' inner faces — no slits either side
+                    HingeX = -5.6f, HingeY = 0f, HingeZ = -1.65f, LengthM = 3.2f, WidthM = 3.1f, DownDegrees = 120f, FacingDegrees = 180f },   // ⭐ 3.1 (the model's underside strips): the closed ramp spans the 3.08 m between the hull walls' inner faces — no slits either side
+                    // ⭐ CE-13159 (R-4433 R-3) — the two PARA DOORS, just forward of the ramp's hinge (the hold template's openings 2 and 3). ⛔ No seat role: a role opens a door for everyone who boards or leaves, and
+                    //   parked its sill is 1 m up — only the drop opens them (CE-13163)
+                    new Fdp.Toolkit.Tkb.Domain.OpeningDto { Id = 2, Kind = Fdp.Toolkit.Tkb.Domain.OpeningKind.Door, OpenSeconds = 3f, Socket = "door_para_left" },
+                    new Fdp.Toolkit.Tkb.Domain.OpeningDto { Id = 3, Kind = Fdp.Toolkit.Tkb.Domain.OpeningKind.Door, OpenSeconds = 3f, Socket = "door_para_right" } },
             });
             DroneLauncher(tkbDb, TkbEntityTypes.Truck_DroneLauncher, fpvs: 6);      // ⭐ CE-13090 (DW-31)
             DroneLauncher(tkbDb, TkbEntityTypes.Heli_UH60_DroneCarrier, fpvs: 4);   // ⭐ CE-13090 (DW-31)
             // ⭐⭐ CE-2188 / CE-1111 (BS-1-DESIGN §5.4c) — the crewed aircraft with a brain carry a flare / chaff DISPENSER as their last
-            //   weapon mount (Dispenser, below): the UH-60s, the AH-64, the A-10. ⚠ The F-16 and the C-130 have no combat block and no
+            //   weapon mount (Dispenser, below): the UH-60s, the AH-64, the A-10. ⚠ The F-16 and the C-130 had no combat block and no
             //   brain (nothing could release their flares), so they carry none yet.
             DefineSelfPropelledHowitzer(builder);   // ⭐ Indirect fire IF-1 (I8)
             DefineBulldozer(builder);               // ⭐ CE-6006 — the engineering dozer
@@ -2628,6 +2652,13 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithDisType(TkbEntityTypes.Ship_Small, Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Ship_Small));
             // ⭐ CE-3624 (E6) — its DECKS: the weather deck, a cabin below, the companionway stair (assets/buildings/small-ship-decks.building.json)
             tkbDb.GetByType(TkbEntityTypes.Ship_Small)!.AddDescriptor(new Fdp.Toolkit.Terrain.DeckLayoutDto { Template = "small-ship-decks" });
+            // ⭐ CE-13111 (W&B §10.11; behaviors, a cross-lane edit) — its BOATS: the one carrier stock (NV-16, CE-13109) and the launch point (DroneHqs.LaunchPointOf) ahead of the
+            //   bow (hull 60 m ⇒ the bow 30 m ahead). ⚠ Design values: four RHIBs; ⏳ the launch point BESIDE the hull (B2) — later
+            tkbDb.GetByType(TkbEntityTypes.Ship_Small)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.DroneHqDto { LaunchForwardM = 45f });
+            tkbDb.GetByType(TkbEntityTypes.Ship_Small)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.DroneStockDto
+            {
+                Entries = new() { new() { Type = TkbEntityTypes.Boat_AssaultRhib, Count = 4 } },
+            });
         }
 
         /// <summary>⭐ <c>CE-3613</c> / <c>CE-3617</c> (§7.6a TR-1) — a car on a track: its cabin (a <see cref="Fdp.Toolkit.Terrain.DeckLayoutDto"/>), its track (<see cref="Fdp.Toolkit.Terrain.TrackDto"/>).
@@ -3055,6 +3086,26 @@ namespace Hrot.Map.Definitions.Tkb
             dto.RopeAnchors.Add(new Fdp.Toolkit.Tkb.Domain.RopeAnchorDto { X = 1.5f, Y = -1.6f, Z = 0.4f });
             return dto with { RopeLengthM = 18.3f };
         }
+
+        /// <summary>
+        /// ⭐ <c>CE-13159</c> (Airborne Insertion §11.8 A1, §11.11) — the C-130H's twelve seats, all FORWARD of the two cargo platforms (which fill the hold from the ramp's hinge, x −5.6, to x 4.1): four along the left wall ahead of
+        /// them, eight on the flight-deck platform; its exits (<c>RopeAnchors</c>: 0 left, 1 right) are the para doors' outer faces at the floor.
+        /// </summary>
+        private static Fdp.Toolkit.Tkb.Domain.CarrierDefDto HerculesSeats()
+        {
+            const float floor = -1.65f, deck = floor + 1.1f, hips = 0.45f;
+            var dto = new Fdp.Toolkit.Tkb.Domain.CarrierDefDto { Exposure = Fdp.Toolkit.Behavior.Components.PassengerExposure.Enclosed };
+            void Seat(float x, float y, float z) => dto.Seats.Add(new Fdp.Toolkit.Tkb.Domain.SeatDto { X = x, Y = y, Z = z + hips, FacingDegrees = y > 0f ? -90f : 90f });
+            for (int i = 0; i < 4; i++) Seat(4.5f + 0.55f * i, 1.2f, floor);
+            foreach (float y in new[] { 1.2f, -1.2f })
+                for (int i = 0; i < 4; i++) Seat(6.9f + 0.65f * i, y, deck);
+            foreach (float y in new[] { HerculesDoorY, -HerculesDoorY })
+                dto.RopeAnchors.Add(new Fdp.Toolkit.Tkb.Domain.RopeAnchorDto { X = HerculesDoorX, Y = y, Z = floor });
+            return dto;
+        }
+
+        /// <summary>⚠ PROVISIONAL (unreal-ig measures its model's doors): the para doors' middle, 0.9 m wide with 0.6 m of hull left to the ramp's hinge — the hold template's <c>para_left</c> / <c>para_right</c> say the same.</summary>
+        private const float HerculesDoorX = -4.55f, HerculesDoorY = 1.75f;
 
         private static void DefineAircraft(NedTkbBuilder builder, long type, string name, string symbol, string colour,
                                            DISEntityType dis, Fdp.Toolkit.Tkb.Domain.BodyGeometryDto geometry)

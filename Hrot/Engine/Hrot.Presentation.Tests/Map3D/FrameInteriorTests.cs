@@ -159,7 +159,7 @@ public sealed class FrameInteriorTests
 
     /// <summary>
     /// ③ Two sheds on frames, two C-130s and a landing craft: one shared mesh per template, the craft draws nothing, each shed draws its interior and its
-    /// door's leaf, each C-130 its interior and NO leaf (⭐ CE-3785 — its ramp is the aircraft's <c>VehicleOpenings</c> slot, not a frame door); a steady
+    /// door's leaf, each C-130 its interior and its two para doors (⭐ CE-13159; ⭐ CE-3785 — its ramp is the aircraft's <c>VehicleOpenings</c> slot, not a frame door); a steady
     /// frame — and a frame after a vehicle moved — allocates nothing; a door opened moves the leaf.
     /// </summary>
     [Fact]
@@ -174,7 +174,7 @@ public sealed class FrameInteriorTests
         var (layer, seen) = Layer(repo);
         Settle(layer);
         Assert.Equal(4, layer.InteriorsDrawn);
-        Assert.Equal(2, layer.LeavesDrawn);                  // each shed's door (neither the craft nor a C-130 has one)
+        Assert.Equal(6, layer.LeavesDrawn);                  // each shed's door, and the two para doors of each C-130 (⭐ CE-13159); the craft has none
         Assert.Equal(3, layer.Meshes.Uploads);               // shed once, c130-hold once, lcm-well once (empty)
         Assert.Equal(3, layer.Meshes.SharedMeshes);
         Assert.Equal(0, layer.Meshes.OwnMeshes);

@@ -537,6 +537,47 @@ namespace Hrot.Map.Common.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-13159</c> (Airborne Insertion §11.11) — the C-130H FLIES (fixed wing, on its gear), has a brain with the planes' standing orders, twelve seats all forward of the two HMMWV platforms, and its two exits stand just outside
+        /// the para doors the HOLD template draws (openings 2 and 3), both forward of the ramp's hinge. 🔴 Red-proof: move the doors in the template or here alone ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13159_TheHercules_Flies_WithTwelveSeats_AndTwoParaDoors()
+        {
+            var t = BuildDatabase().GetByType(TkbEntityTypes.Cargo_C130)!;
+            Assert.Equal(LocomotionClass.FixedWing, t.GetDescriptor<LocomotionDto>()!.Class);
+            var flight = t.GetDescriptor<FlightParamsDto>()!;
+            Assert.True(flight.StallSpeedMps * 1.3f <= 67f && flight.RotateSpeedMps > flight.StallSpeedMps, "it can fly the 67 m/s run-in");
+            Assert.Equal(3, t.GetDescriptor<BodyGeometryDto>()!.GroundContacts.Count);
+            var seats = t.GetDescriptor<CarrierDefDto>()!;
+            Assert.Equal(12, seats.Seats.Count);
+            Assert.All(seats.Seats, s => Assert.True(s.X > 4.2f && s.X < 9.5f && System.Math.Abs(s.Y) < 1.5f, $"a seat at ({s.X}, {s.Y})"));
+            var openings = t.GetDescriptor<VehicleOpeningsDto>()!.Openings;
+            Assert.Equal(new byte[] { 1, 2, 3 }, System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(openings, o => o.Id)));
+            float hinge = openings[0].HingeX;
+
+            string root = System.AppContext.BaseDirectory;
+            while (!System.IO.File.Exists(System.IO.Path.Combine(root, "assets", "buildings", "c130-hold.building.json"))) root = System.IO.Path.GetDirectoryName(root)!;
+            using var hold = System.Text.Json.JsonDocument.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(root, "assets", "buildings", "c130-hold.building.json")));
+            int doors = 0;
+            foreach (var wall in hold.RootElement.GetProperty("storeys")[0].GetProperty("walls").EnumerateArray())
+            {
+                if (!wall.TryGetProperty("openings", out var ways)) continue;
+                foreach (var way in ways.EnumerateArray())
+                {
+                    float x0 = wall.GetProperty("from")[0].GetSingle(), x1 = wall.GetProperty("to")[0].GetSingle(), y = wall.GetProperty("from")[1].GetSingle();
+                    float x = x0 + System.Math.Sign(x1 - x0) * (way.GetProperty("at").GetSingle() + 0.5f * way.GetProperty("width").GetSingle());
+                    var exit = seats.RopeAnchors[y > 0f ? 0 : 1];
+                    Assert.Equal(y > 0f ? 2 : 3, way.GetProperty("opening").GetInt32());
+                    Assert.Equal(x, exit.X, 2);
+                    Assert.InRange(System.Math.Abs(exit.Y) - System.Math.Abs(y), 0.05f, 0.3f);
+                    Assert.True(x > hinge + 0.45f, "the door is cut into the ramp");
+                    doors++;
+                }
+            }
+            Assert.Equal(2, doors);
+        }
+
+        /// <summary>
         /// ⭐ B8 (M6) / CE-2168 — a NED ground type states its hull SIZE (Body.Geometry, ground-centred) and its locomotion class; a person
         /// does not get a hull. 📐 Without the height every NED hull had collider height 0: no M1 height band, and the blast rule took a
         /// tank for a person (hill-attack-close stalled on HEAT-MP, measured 2026-10-14). Air / naval mobility is not ground physics: it

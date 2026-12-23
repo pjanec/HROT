@@ -339,6 +339,10 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>Per member: how far along the leg his release point lies (m).</summary>
         public fixed float ReleaseAlong[UnitRoster.Capacity];
         public fixed float OrderedAt[UnitRoster.Capacity];
+        /// <summary>⭐ <c>CE-13157</c> (Airborne §10.10) — ROUTE mode (<c>CanopyTeamFlight</c>): the canopy route's network id (0 = the Drop-leg stick), its FIRST
+        /// waypoint (every release is aimed at it, AB-8) and its LAST (the landing point, the rally).</summary>
+        public int RouteNid;
+        public Vector3 RouteFirst, RouteLast;
     }
 
     /// <summary>
@@ -397,7 +401,17 @@ namespace Hrot.AI.Behaviors.Brains
         public static unsafe bool Plan(ref SquadAirborneExitParams p, in SquadPlayContext ctx)
         {
             var world = ctx.World;
-            if (!AirborneDrill.DropLeg(world, p.Carrier, out var w0, out var along)) return false;
+            Vector3 w0; Vector2 along;
+            if (p.RouteNid != 0)
+            {
+                // ⭐ CE-13157 — ROUTE mode: no Drop leg; the leg is the aircraft's track now, every release aimed at the route's first waypoint
+                w0 = world.GetComponentRO<SimTransform>(p.Carrier).Position;
+                var vel = world.HasComponent<SimVelocity>(p.Carrier) ? world.GetComponentRO<SimVelocity>(p.Carrier).Linear : Vector3.Zero;
+                along = new Vector2(vel.X, vel.Y);
+                if (along.LengthSquared() < 1f) along = new Vector2(p.RouteFirst.X - w0.X, p.RouteFirst.Y - w0.Y);
+                along = along.LengthSquared() < 1e-6f ? Vector2.UnitX : Vector2.Normalize(along);
+            }
+            else if (!AirborneDrill.DropLeg(world, p.Carrier, out w0, out along)) return false;
             var carrierAt = world.GetComponentRO<SimTransform>(p.Carrier).Position;
             var v3 = world.HasComponent<SimVelocity>(p.Carrier) ? world.GetComponentRO<SimVelocity>(p.Carrier).Linear : Vector3.Zero;
             var v = new Vector2(v3.X, v3.Y);
@@ -429,7 +443,8 @@ namespace Hrot.AI.Behaviors.Brains
                     var chute = ParachuteModel.Of(world, m, CanopyKind.NoCanopy);
                     bool team = chute.Canopy == CanopyKind.RamAir;
                     var land = start2 + along * (team ? lead : lead + p.Slot[i] * spacing);
-                    if (team)
+                    if (p.RouteNid != 0) land = new Vector2(p.RouteFirst.X, p.RouteFirst.Y);   // ⭐ CE-13157 — every man aimed at the route's first waypoint
+                    else if (team)
                     {
                         double a = 2.0 * Math.PI * p.Slot[i] / count;
                         land += new Vector2((float)Math.Cos(a), (float)Math.Sin(a)) * TeamRingMetres;
@@ -441,17 +456,54 @@ namespace Hrot.AI.Behaviors.Brains
                     p.LandX[i] = land.X; p.LandY[i] = land.Y; p.LandZ[i] = ground;
                     p.ReleaseAlong[i] = rAlong;
                 }
-                lead = need + LeadInMetres;
+                lead = p.RouteNid != 0 ? 0f : need + LeadInMetres;
             }
             // the rally: the middle of the stick's landing points
             var mid = Vector3.Zero; int k = 0;
             for (int i = 0; i < n; i++) if (p.State[i] == 0) { mid += new Vector3(p.LandX[i], p.LandY[i], p.LandZ[i]); k++; }
-            p.Rally = k > 0 ? mid / k : carrierAt;
+            p.Rally = p.RouteNid != 0 ? p.RouteLast : k > 0 ? mid / k : carrierAt;   // ⭐ CE-13157 — the route's landing point
             p.LegStart = w0; p.LegAlong = along;
             p.Doors = (byte)AirborneDrill.RopeCount(world, p.Carrier);
             p.Planned = 1;
             return true;
         }
+    }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-13157</c> (📄 docs/designs/airborne/DESIGN_Airborne_Insertion.md §10.10, AB-5 / AB-8) — <c>CanopyTeamFlight</c>, a TEAM's flight under canopy on one route: the
+    /// stick play (<see cref="SquadAirborneExitPlay"/>) in ROUTE mode — the men leave where their canopies reach the route's FIRST waypoint, each flies the route once he
+    /// is coming down (<see cref="MemberOrderKind.FollowRoute"/>; his parachute flies it, §10.9), and they assemble round its LAST waypoint (the landing point). The stack's
+    /// spacing is the exit interval on one route (⏳ a per-man offset is aero's, §10.10).
+    /// </summary>
+    public static class CanopyTeamFlightBehavior
+    {
+        /// <summary>The flight's give-up time (s): a high opening glides for minutes.</summary>
+        public const float TimeoutSeconds = 1200f;
+
+        [BehaviorResolver(BehaviorNames.CanopyTeamFlight)]
+        public static void Resolve(in CanopyTeamFlightParamsJsonDto authored, ref SquadAirborneExitBehavior.SquadAirborneExitBlackboard block, EntityRepository world, Entity self)
+        {
+            block.Order = new SquadAirborneExitParams
+            {
+                IntervalSeconds = SquadAirborneExitBehavior.DefaultIntervalSeconds, RingRadius = SquadAirborneExitBehavior.DefaultRingRadius, TimeoutSeconds = TimeoutSeconds,
+            };
+            block.State = default;
+            int nid = authored.RouteEntityId.Ref.NetworkId;
+            var route = Fdp.Toolkit.Replication.Services.NetworkIdResolver.ResolveNetworkId(world, nid);
+            if (route.IsNull || !world.HasManagedComponent<Hrot.Map.Common.Components.RoutePlan>(route)) return;   // no route: the plain stick
+            var plan = ((Fdp.ModuleHost.Abstractions.ISimulationView)world).GetManagedComponentRO<Hrot.Map.Common.Components.RoutePlan>(route);
+            if (plan == null || plan.Waypoints.Count == 0) return;
+            block.Order.RouteNid = nid;
+            block.Order.RouteFirst = plan.Waypoints[0].Position;
+            block.Order.RouteLast = plan.Waypoints[plan.Waypoints.Count - 1].Position;
+        }
+
+        [Behavior(BehaviorNames.CanopyTeamFlight, Classes = new[] { "InfantrySquad", "InfantryPlatoon" }, Conduct = Fdp.Toolkit.Behavior.Conduct.Dismounts, Params = typeof(CanopyTeamFlightParamsJsonDto),
+            Categories = BehaviorCategory.Commander, Description = "A team jumps and flies one canopy route in a stack, then assembles at its landing point.")]
+        [BTreeDefinition(BehaviorNames.CanopyTeamFlight, Curated = true, Group = "Library/Weapons and vehicles", ParamsType = typeof(SquadAirborneExitBehavior.SquadAirborneExitBlackboard))]
+        public static BTreeBuilder<SquadAirborneExitBehavior.SquadAirborneExitBlackboard, BTreeContext> BuildTree()
+            => new BTreeBuilder<SquadAirborneExitBehavior.SquadAirborneExitBlackboard, BTreeContext>()
+                .StatefulAction(bb => bb.Order, bb => bb.State, SquadAirborneExitBehavior.Run);
     }
 
     /// <summary>⭐ CE-1118 H-1 — the jumpmaster as a play (§6.4).</summary>
@@ -492,7 +544,11 @@ namespace Hrot.AI.Behaviors.Brains
                     {
                         if (t - p.OrderedAt[i] >= AirborneDrill.ReorderSeconds) { p.OrderedAt[i] = t; ws.Reissue = 1; }
                     }
-                    else if (AirborneDrill.Descending(world, m) || t - p.OrderedAt[i] >= SquadAirborneExitBehavior.ExitSeconds) p.State[i] = 2;
+                    else if (AirborneDrill.Descending(world, m) || t - p.OrderedAt[i] >= SquadAirborneExitBehavior.ExitSeconds)
+                    {
+                        p.State[i] = 2;
+                        if (p.RouteNid != 0) ws.Reissue = 1;   // ⭐ CE-13157 — out: his route, now
+                    }
                 }
                 else if (p.State[i] == 2 && !AirborneDrill.Descending(world, m) && t - p.OrderedAt[i] >= SquadAirborneExitBehavior.ExitSeconds)
                 {
@@ -552,6 +608,8 @@ namespace Hrot.AI.Behaviors.Brains
                     Kind = MemberOrderKind.Disembark, Exit = ExitKind.JumpOut, AnchorIndex = (byte)(p.Slot[member] % Math.Max((int)p.Doors, 1)),
                     Point = new Vector3(p.LandX[member], p.LandY[member], p.LandZ[member]), RoleId = SquadAirborneExitManeuver.RoleJumping,
                 };
+            if (state == 2 && p.RouteNid != 0)   // ⭐ CE-13157 — under canopy: fly the team's route (his parachute flies it, §10.9)
+                return new MemberOrder { Kind = MemberOrderKind.FollowRoute, RouteNid = p.RouteNid, RoleId = SquadAirborneExitManeuver.RoleDescending };
             if (state != 3)
                 return new MemberOrder
                 {

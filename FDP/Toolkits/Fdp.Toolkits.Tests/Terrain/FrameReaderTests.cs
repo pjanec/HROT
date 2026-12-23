@@ -684,7 +684,9 @@ namespace Fdp.Toolkit.Terrain.Tests
             var pieces = FramePieces.Of(Assets(), "c130-hold");
             var local = pieces.Local;
             Assert.True(pieces.PathsAboard);
-            Assert.Empty(local.Doors);   // ⭐ CE-3785 — no door in the rear wall any more: the hold's rear is OPEN in the layout, the aircraft's shaped RAMP (its pose) closes it
+            // ⭐ CE-3785 — no door in the rear wall: the hold's rear is OPEN in the layout, the aircraft's shaped RAMP (its pose) closes it. ⭐ CE-13159 — its only doors are the two PARA DOORS, one in each side wall, shut
+            Assert.Equal(2, local.Doors.Count);
+            Assert.All(local.Doors, d => Assert.True(MathF.Abs(MathF.Abs(d.Center.Y) - 1.6f) < 0.01f && d.Center.X > -5.1f && d.Initial == TerrainDoorState.Closed, $"{d.Key} at {d.Center}"));
             float hold = local.SurfaceZ(-4f, 0.5f, -1.15f, null);
             float deck = local.SurfaceZ(8f, 0.5f, -0.05f, null);
             Assert.InRange(hold, -1.7f, -1.6f);     // the hold's floor, 1.65 m under the aircraft's centre of gravity (frameZ)
@@ -763,7 +765,8 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.Equal(3, c130.Panels.Count);   // ⭐ CE-12042 — one storey: two sides and the front; ⭐ CE-3785 — the rear is open (the shaped ramp closes it)
             Assert.All(c130.Panels, p => Assert.True(p.Merged, $"hull wall {p.Rank} merged"));
             Assert.Contains(c130.Panels, p => p.A == new System.Numerics.Vector2(-5.6f, -1.6f));   // the vehicle's own frame
-            Assert.DoesNotContain(c130.Panels.SelectMany(p => p.Openings), o => o.Kind == "door");   // ⭐ CE-3785 — no frame door: the ramp is VehicleOpenings' (slot 1)
+            // ⭐ CE-3785 — no frame door at the rear: the ramp is VehicleOpenings' (slot 1). ⭐ CE-13159 — the two para doors in the side walls are the only ones
+            Assert.Equal(new[] { "para_left", "para_right" }, c130.Panels.SelectMany(p => p.Openings).Where(o => o.Kind == "door").Select(o => o.DoorId).OrderBy(d => d, StringComparer.Ordinal));
             Assert.Contains(c130.Walkables, w => w.Kind == "ramp" && !w.Merged);   // the stairs: drawn by the client
             Assert.Contains(c130.Walkables, w => w.Kind == "slab" && !w.Merged && w.Vertices.All(v => MathF.Abs(v.Z + 1.65f) < 0.01f));   // the cargo floor
             Assert.Contains(c130.Walkables, w => w.Kind == "slab" && !w.Merged && w.Vertices.All(v => MathF.Abs(v.Z + 0.55f) < 0.01f));   // the flight-deck platform
@@ -836,6 +839,36 @@ namespace Fdp.Toolkit.Terrain.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-3789</c> (round half) — A ROUND OVER THE OPEN WELL reaches the engine: a 30 mm round dropping into the landing craft's well from ahead and above, aft and down,
+        /// crosses NO shell piece (the well is open-topped) and meets the engine house's forward bulkhead, then the ENGINE behind it — a part hit on the Engine, weaker than the round
+        /// entered with (the bulkhead took its share). 🔴 Red-proof: no open-top entry ⇒ the round is never followed to the parts.
+        /// </summary>
+        [Fact]
+        public void CE3789_ARoundOverTheOpenWell_ThroughTheBulkhead_StrikesTheEngine()
+        {
+            var (repo, t, doors) = Craft(Fdp.Toolkit.Behavior.Components.OpeningState.Closed, 0);
+            using var _r = repo;
+            repo.RegisterEvent<Fdp.Toolkit.Combat.Contracts.DetonationNotification>();
+            var world = new TerrainWorldQuery(t, doors);
+            var from = new Vector3(4f, 0f, 9f); var to = new Vector3(-7.0f, 0f, 1.0f);   // ahead of the house and high, aft and down into the well
+            var bodies = new List<Fdp.Toolkit.Combat.BodyHit>();
+            float damage = 60f, penetration = 30f;
+            Fdp.Toolkit.Combat.TerrainPenetration.Carry(world, from, to, ref damage, ref penetration, out _, null, null, null, bodies);
+            Assert.Empty(bodies);   // 📐 the measured premise: over the open well no shell piece is crossed
+            Assert.True(Fdp.Toolkit.Combat.Systems.BallisticsSystem.OpenTopEntry(world, from, to, 60f, 30f, out var h), "the round enters the craft's layout from above");
+            using (var cmd = new EntityCommandBuffer())
+            {
+                Fdp.Toolkit.Combat.Systems.BallisticsSystem.StrikeInnerParts(repo, cmd, world, in h, to - from, Entity.Null, new Fdp.Toolkit.Combat.Components.BallisticProjectile { Ammo = 7 });
+                cmd.Playback(repo);
+            }
+            repo.Bus.SwapBuffers();
+            var parts = repo.Bus.Read<Fdp.Toolkit.Combat.Contracts.DetonationNotification>().ToArray();
+            var engine = Assert.Single(parts, d => d.HasBodyPart == 1 && d.BodyPart == Fdp.Toolkit.Physics.BodyParts.VehiclePart.Engine);
+            Assert.True(engine.Penetration < 30f, $"the engine is struck weakened by the bulkhead: {engine.Penetration} of 30");
+            Assert.False(Fdp.Toolkit.Combat.Systems.BallisticsSystem.OpenTopEntry(world, new Vector3(-2.5f, 0f, 1f), to, 60f, 30f, out _), "a round fired from INSIDE the well is not an entry");
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-3751</c> slice 2 (Vehicles_With_Decks §3d ①) — A ROUND PAST THE SHELL strikes the parts inside: a 30 mm round from astern through the landing craft's engine house
         /// (its aft wall is the hull: the hull hit) goes on and meets the ENGINE box — a part hit on the Engine (the zone that is Mobility) with LESS penetration than it arrived with
         /// (the plate took its share), on the face it entered; the hull's own boxes are never struck again (the hull hit is that). 🔴 Red-proofs: the inner carry skipped (the round as
@@ -875,6 +908,18 @@ namespace Fdp.Toolkit.Terrain.Tests
         /// </summary>
         [Fact]
         public void CE3751_ABurstReachesTheEngine_OnlyWhereTheBulkheadDoesNotShieldIt()
+            => BurstOnTheLcm(armoured: false);
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3789</c> — A BURST INSIDE A VEHICLE MEETS NO OUTSIDE ARMOUR: the same grenade inside the landing craft's engine house, the craft now ARMOURED (10 mm all round —
+        /// the M67's fragments penetrate none of it from outside), still reaches the engine; the well burst is still shielded by the bulkhead. 🔴 Red-proof: the outside armour
+        /// applied to an inside burst ⇒ no engine damage.
+        /// </summary>
+        [Fact]
+        public void CE3789_ABurstInsideTheCraft_IsNotStoppedByItsOutsideArmour()
+            => BurstOnTheLcm(armoured: true);
+
+        private void BurstOnTheLcm(bool armoured)
         {
             float EngineDamageFrom(Vector3 burst)
             {
@@ -889,7 +934,9 @@ namespace Fdp.Toolkit.Terrain.Tests
                 db.Register(new Fdp.Interfaces.TkbTemplate("M67 grenade", 6105) { DisType = new DISEntityType { Kind = 2 } });
                 // ⚠ an unarmoured hull here: a burst INSIDE a vehicle still meets its OUTSIDE armour (CE-3789) — this rail isolates the split and the bulkhead
                 db.TryGetByType(126, out var lcmType);
-                lcmType!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.CombatPlatformDefDto { MaxHealth = 800f });
+                lcmType!.AddDescriptor(armoured
+                    ? new Fdp.Toolkit.Tkb.Domain.CombatPlatformDefDto { MaxHealth = 800f, ArmorFront = 10f, ArmorSide = 10f, ArmorRear = 10f, ArmorTop = 10f, ArmorBottom = 10f }
+                    : new Fdp.Toolkit.Tkb.Domain.CombatPlatformDefDto { MaxHealth = 800f });
                 Entity craft = Entity.Null;
                 foreach (var c in repo.Query().With<FramedBuilding>().Build()) craft = c;
                 repo.AddComponent(craft, new Fdp.Toolkit.Combat.Components.Health { Current = 100000f, Max = 100000f });

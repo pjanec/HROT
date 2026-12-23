@@ -113,6 +113,7 @@ namespace Hrot.Editor.Director
 
         /// <summary>⭐ CE-11061 — the <c>POST /entities/{id}/revive</c> service.</summary>
         public string? Revive(int networkId) => Service.ReviveEntity(networkId).error;
+        public string? Report(int networkId, JsonObject body) => Service.PostEntityReport(networkId, body).error;
 
         /// <summary>⭐ S1e-2 (DESIGN_Simulated_Devices §5a) — the node's station the checks drive (possess · view · control), on the brain world.</summary>
         public IVerifyStation? Station => StationAt(1);

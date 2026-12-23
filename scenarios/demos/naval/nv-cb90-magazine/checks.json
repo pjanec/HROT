@@ -1,0 +1,157 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - a magazine blows on enough damage (CE-3752; Vehicles_With_Decks §3d). R-3130: (R) realism rows strict, (F) feature rows.",
+ "runFor": 90,
+ "golden": false,
+ "do": [
+  {
+   "name": "fifteen rounds into the pilot house",
+   "at": 3,
+   "order": {
+    "who": "Gunner",
+    "kind": "behavior",
+    "behavior": "FireAtPoint",
+    "params": {
+     "x": 303.0,
+     "y": 650.0,
+     "z": 1.6,
+     "mount": 0,
+     "rounds": 15,
+     "cooldownSeconds": 0.2
+    }
+   }
+  },
+  {
+   "name": "the gunner fires at the magazine",
+   "at": 15,
+   "order": {
+    "who": "Gunner",
+    "kind": "behavior",
+    "behavior": "FireAtPoint",
+    "params": {
+     "x": 302.4,
+     "y": 650.0,
+     "z": 0.1,
+     "mount": 0,
+     "rounds": 150,
+     "cooldownSeconds": 0.2
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) the technical fires",
+   "on": "shot",
+   "by": "*",
+   "before": 14
+  },
+  {
+   "name": "(F2) the magazine is struck and the boat lives with it under its threshold (160) - no single round blows it",
+   "on": "field",
+   "who": "Blue CB90",
+   "path": "PartDamage.Levels.7",
+   "op": ">",
+   "value": 0,
+   "also": [
+    {
+     "path": "PartDamage.Levels.7",
+     "op": "<",
+     "value": 160
+    },
+    {
+     "path": "Health.Current",
+     "op": ">",
+     "value": 0
+    }
+   ],
+   "after": 15,
+   "before": 80
+  },
+  {
+   "name": "(F3) past the magazine threshold (160)",
+   "on": "field",
+   "who": "Blue CB90",
+   "path": "PartDamage.Levels.7",
+   "op": ">=",
+   "value": 160,
+   "before": 85
+  },
+  {
+   "name": "(F4) the boat is destroyed",
+   "on": "field",
+   "who": "Blue CB90",
+   "path": "Health.Current",
+   "op": "<=",
+   "value": 0,
+   "before": 85
+  },
+  {
+   "name": "(F5) catastrophically (the magazine blew)",
+   "on": "field",
+   "who": "Blue CB90",
+   "path": "Health.Destruction",
+   "op": "==",
+   "value": "Catastrophic",
+   "before": 85
+  },
+  {
+   "name": "(F1b) the rounds into the pilot house do hit the boat",
+   "on": "field",
+   "who": "Blue CB90",
+   "path": "Health.Current",
+   "op": "<",
+   "value": 900,
+   "before": 15
+  },
+  {
+   "name": "(R1) rounds into the pilot house never reach the magazine",
+   "never": {
+    "on": "field",
+    "who": "Blue CB90",
+    "path": "PartDamage.Levels.7",
+    "op": ">",
+    "value": 0
+   },
+   "before": 15
+  },
+  {
+   "name": "(R1b) rounds into the pilot house do not destroy the boat",
+   "never": {
+    "on": "field",
+    "who": "Blue CB90",
+    "path": "Health.Current",
+    "op": "<=",
+    "value": 0
+   },
+   "before": 15
+  },
+  {
+   "name": "(R2) the boat is never destroyed while its magazine is under the threshold",
+   "never": {
+    "on": "field",
+    "who": "Blue CB90",
+    "path": "Health.Current",
+    "op": "<=",
+    "value": 0,
+    "also": [
+     {
+      "path": "PartDamage.Levels.7",
+      "op": "<",
+      "value": 160
+     }
+    ]
+   }
+  },
+  {
+   "name": "(R3) it does not sink before it is destroyed",
+   "never": {
+    "on": "field",
+    "who": "Blue CB90",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": -0.5
+   },
+   "before": "(F4) the boat is destroyed"
+  }
+ ]
+}

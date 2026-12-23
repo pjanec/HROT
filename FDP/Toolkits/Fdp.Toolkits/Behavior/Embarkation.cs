@@ -452,11 +452,11 @@ namespace Fdp.Toolkit.Behavior
         /// <remarks>⭐ H-1 (design §6.5 D-18) — <paramref name="target"/> is a jumper's landing point (zero = none), his
         /// <c>Descent.Target</c>.</remarks>
         public static void ExitIntoDescent(EntityRepository repo, Entity passenger, Entity vehicle, ExitKind exit, byte anchorIndex,
-                                           Vector3 target = default)
+                                           Vector3 target = default, double raisedAt = 0)
         {
-            if (OwnsPosition(repo, passenger)) { Descents.Start(repo, passenger, vehicle, exit, anchorIndex, target); return; }
+            if (OwnsPosition(repo, passenger)) { Descents.Start(repo, passenger, vehicle, exit, anchorIndex, target, raisedAt); return; }
             if (repo.Bus.IsRegistered<StartDescentCommand>())
-                repo.Bus.Publish(new StartDescentCommand { Passenger = passenger, Anchor = vehicle, Exit = exit, AnchorIndex = anchorIndex, Target = target });
+                repo.Bus.Publish(new StartDescentCommand { Passenger = passenger, Anchor = vehicle, Exit = exit, AnchorIndex = anchorIndex, Target = target, RaisedAt = raisedAt });
         }
 
         /// <summary>Every live passenger leaves <paramref name="vehicle"/>, in a column beside the hull (CE-321); the dead stay where
@@ -558,7 +558,7 @@ namespace Fdp.Toolkit.Behavior
                 ? repo.GetComponentRO<Fdp.Toolkit.Physics.Components.PhysicsCollider>(vehicle).Radius
                 : DefaultHullRadius;
 
-        internal static int SlotOf(EntityRepository repo, Entity passenger, Entity vehicle)
+        public static int SlotOf(EntityRepository repo, Entity passenger, Entity vehicle)
         {
             if (vehicle.IsNull || !repo.IsAlive(vehicle) || !repo.HasComponent<PassengerBuffer>(vehicle)) return -1;
             ref readonly var buffer = ref repo.GetComponentRO<PassengerBuffer>(vehicle);

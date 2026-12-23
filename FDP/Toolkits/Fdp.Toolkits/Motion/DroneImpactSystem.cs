@@ -81,7 +81,7 @@ namespace Fdp.Toolkit.Motion
             bool rounds = repo.IsComponentTypeRegistered<BallisticProjectile>();
             bool health = repo.IsComponentTypeRegistered<Health>();
             bool statuses = repo.IsComponentTypeRegistered<NavigationStatus>();
-            bool flightStates = repo.IsComponentTypeRegistered<FlightState>();
+            bool flightStates = repo.IsComponentTypeRegistered<FlightState>(), descents = repo.IsComponentTypeRegistered<Descent>();
             var flyers = repo.Query().With<FlightState>().With<FlightParams>().With<SimTransform>().WithOwned<SimTransform>().With<SimVelocity>().Build();
             foreach (var d in flyers)
             {
@@ -110,6 +110,9 @@ namespace Fdp.Toolkit.Motion
                         // ⭐ CE-2173 slice 6d — never its OWN riders (WS-3's rule): 📐 measured live, the doors-off UH-60 swept through its
                         //   door gunners and M134s the moment it moved and crashed into them (Health 800 → 0, its riders dead with it)
                         if (Fdp.Toolkit.Behavior.Riding.RidesWith(repo, d, b)) continue;
+                        // ⭐ CE-13162 — nor what it has just let GO of: a vehicle on its rollers down the hold, a man out of its door. 📐 The heavy drop's second flight: the moment a HMMWV was released it was no rider any more, the C-130 "met" it
+                        //   inside its own hold and was destroyed with everyone aboard
+                        if (descents && repo.HasComponent<Descent>(b) && repo.GetComponentRO<Descent>(b).Anchor == d) continue;
                         if (Fdp.Toolkit.Terrain.TerrainObstacles.IsFramed(repo, b)) continue;   // ⭐ CE-3748 (C-2) — its layout's pieces are the terrain test's (SightBlocked sees frames)
                         // ⭐ CE-4860 (unreal-ig, `ac-dogfight-2v2`) — a DEAD flyer falls THROUGH another aircraft in flight: it cannot come to rest on
                         //   a body that is itself airborne. 📐 Before, the winner chasing the falling wreck (R-10028's own note) put its collider on the

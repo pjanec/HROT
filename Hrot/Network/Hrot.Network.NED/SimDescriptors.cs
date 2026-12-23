@@ -1934,6 +1934,7 @@ namespace Hrot.NED.Descriptors
         NAV_AIR_COMBAT      = 8,   // ⭐ CE-10000 (AC-2, RV-6) — a fighter flies its brain's AirCombatSteer (the motion node's Fight)
         NAV_INDOOR          = 9,   // ⭐ CE-13076 (Drone_War §13, DW-16) — a flyer goes indoors, room to room through the open ways
         NAV_LAND            = 10,  // ⭐ CE-13137 (DESIGN_Airfields_And_Runways §16c) — a plane lands on a runway and taxis to a spot (appended)
+        NAV_DROP_RUN        = 11,  // ⭐ CE-13163 (DESIGN_Airborne_Insertion §11.13) — a plane flies its drop run
     }
 
     /// <summary>
@@ -2579,6 +2580,22 @@ namespace Hrot.NED.Descriptors
         [DdsKey]
         public int EntityId;
         public float Remaining01;
+    }
+
+    // ⭐ CE-13161 — a vehicle RIGGED for an airdrop (CargoRig), the MUSCLE group's (the node that moves it), applied on every other node: the brains wait for it, the map and the IG draw it. Keyed by the vehicle's network id. On change. Ordinal 279.
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityCargoRig
+    {
+        [DdsKey]
+        public int EntityId;
+        public float SinkMps;
+        public float RatedMps;
+        public float DeRigSeconds;
+        public float DeRigged01;
+        public float TouchdownMps;
+        public byte FailedCanopies;
     }
 
     /// <summary>⭐ CE-2510 — one row of <see cref="EntityMalfunctionReactions"/>, field for field the judge's 40-byte <c>MalfunctionReaction</c>.</summary>
