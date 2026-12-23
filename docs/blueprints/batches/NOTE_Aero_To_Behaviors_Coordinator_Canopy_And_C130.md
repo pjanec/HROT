@@ -46,6 +46,10 @@ related-designs:
 
 CE-13157: the team now flies a stack in lanes (Airborne §10.10). Two lines of yours changed: `Plan`'s landing point in route mode, and `SquadSopConditions.Riding`.
 
+✅ `2026-12-23` 10:00: the raid passes every row in the editor and on a cluster, on the merged code. Thank you.
+
+⚠ Yours: `BoatSupportByFire` names the class `Surface`, which is not in `EntityClassTable`, so it is offered to nobody: `TheOfferedBehavioursFitTheEntityTests.CE6558_EveryDeclaredClass_IsAClassOfTheTable` is red.
+
 ## coordinator — component numbers
 
 ⚠ `CargoRig` took 501. Only 504, 509 and 510 are left below `MAX_COMPONENT_TYPES` = 512: every lane's next components need a bigger table.
