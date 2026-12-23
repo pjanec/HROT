@@ -13,7 +13,9 @@ related-designs:
 
 ## 4. `CE-8340`'s two VERDICT reds — the "far" civilians are no longer far. Move them, or reword the rows?
 
-**Status: SKIPPED — needs a decision (PROTOCOL §3). Measured `2026-12-23`, merged tree `37da305026`.**
+✅ **DECIDED `2026-12-23` by the user — A: move them.** 🔒 User: *"Yes to all three"* (on the three leans as put). ⇒ drone moves the far civilians genuinely beyond rifle audibility, re-captures the goldens with the §7 repeat-proof and re-runs. ⚠ Carrying out A on `ua-civ-contagion` is NOT a nudge — ALL its civilians are 30–86 m and the demo is about fear spreading through a CROWD, so pushing four of them 1.5 km away would destroy the thing under test; the second option (a quieter weapon) is used there if moving breaks the crowd, and whichever is done is reported.
+
+**Status: ✅ ANSWERED — in progress.**
 
 ### What I measured
 
@@ -54,7 +56,9 @@ The behaviour is realistic and user-ruled ⇒ **the rows move, never the behavio
 
 ## 3. `CE-2451` (`archer-ambush`) — six arrows hit, nobody dies. Is the ARROW under-powered, or is the scenario's Judge wrong?
 
-**Status: SKIPPED — needs a decision (PROTOCOL §3). Measured `2026-12-23`, merged tree `62aa9b812e`.**
+✅ **DECIDED `2026-12-23` by the user — A: measure the hit→damage path FIRST, then tune.** 🔒 User: *"Yes to all three"*. ⛔ The order binds: no number is changed until the measurement says whether the loss is penetration, body part or damage.
+
+**Status: ✅ ANSWERED — in progress.**
 
 ### What I measured (probe checks, written → run → restored; `git status` clean)
 
@@ -108,7 +112,9 @@ Both failing rows follow from the same cause: nobody dies, so the patrol lives t
 
 ## 2. `CE-3554` — `bulldozer-armour` asks four riflemen to put 20 rounds into a dozer they cannot hurt. Is the CHECK wrong, or the behaviour?
 
-**Status: SKIPPED — needs a decision (PROTOCOL §3). Measured `2026-12-23`, merged tree `532b5a3ea3`. The row's own open question is now ANSWERED; what is left is a judgement.**
+✅ **DECIDED `2026-12-23` by the user — A: the CHECK is wrong; reword it to the realism it stands for (R-3130).** 🔒 User: *"Yes to all three"*. ⇒ drone rewords the row and re-runs; `BulldozerArmourTests` keeps the bounce physics.
+
+**Status: ✅ ANSWERED — in progress.**
 
 ### What I measured
 
