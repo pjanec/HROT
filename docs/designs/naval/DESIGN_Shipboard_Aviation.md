@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-23
-build-state: DESIGN — measured (§2); nothing built; §6 carries the three decisions for the user (leans given)
-current-answer: §3 the rules · §4 the diagrams · §5 the slices · §6 the open decisions · §7 the scenarios
+build-state: DESIGN — measured (§2); nothing built; ✅ all three decisions ANSWERED by the user 2026-12-23 (§6, R-14001): both kinds, a simplified short deck (§9 the length rule), aero owns it
+current-answer: §3 the rules · §4 the diagrams · §5 the slices · §6 the answered decisions · §9 the length rule · §7 the scenarios
 stale-below: nothing
 known-rot: none
 known-conflict: none — this design ADDS the air half to DESIGN_Vehicles_With_Decks §8 (which records the gap as measured) and does not change it
@@ -189,19 +189,15 @@ a brain-only node and an IG node nothing per frame.*
 ⚠ **A is independent of B and C.** It is worth shipping alone: it closes a measured open defect, it is the row the `nv-carrier-deck` scenario has a
 `⛔ parked aircraft` line for, and it is what makes the existing carrier demo show a helicopter at all.
 
-## 6. ⭐ The three decisions, with leans *(for the user)*
+## 6. ✅ The three decisions — ANSWERED by the user `2026-12-23` (R-14001)
 
-1. **Do we want fixed-wing carrier ops now, or is A + B enough for the showcase?**
-   ⭐ **Lean: A first and alone, then B, and C only if the showcase needs a jet on the deck.** A closes an open bug in days, uses no new concept, and is
-   what the IG can already draw. C is the only part with real new motion work, and a parked jet that rides the deck looks the same as a landed one.
-   *What would flip it:* if the demo's story is a strike launched from the carrier, C is the point of the whole thing and B+C go together.
-2. **Arrestor wire and catapult: simulated, or the effective-length rule (SA-R9)?**
-   ⭐ **Lean: the length rule.** It gives correct type acceptance (a C-130 refused, a fighter accepted) and a correct-looking stop, for one field.
-   *What would flip it:* if a training use ever needs the trap itself judged — then it is its own design, not a slice here.
-3. **Who owns the framed runway (B)?** It is half the runway object (`aero`) and half the frame (`backend` / `terrain` own the decks).
-   ⭐ **Lean: `aero` owns `TerrainRunway.Frame`, `Airfields.Table`'s posing and all the motion; the deck layout's one new field is a cross-lane additive
-   edit, named in the commit.** The decks design is linked both ways and gets the as-built.
-   *What would flip it:* if backend is mid-flight on the layout schema — then the field waits for their slice and A ships regardless.
+1. **Fixed wing now, or A + B first?** ✅ **BOTH KINDS, AND C IS WANTED** — 🔒 *"the land and takeoff should support short runway on the carrier
+   somehow, could be a simplification, does not need to be high fidelity"*. ⇒ slice C is in the programme, built to §9's simplification.
+   ⚠ The slice ORDER is unchanged: A still ships first, because it closes an open defect (CE-3819) and B/C both stand on A's surface reader.
+2. **Arrestor wires and catapults.** ✅ **THE LENGTH RULE, explained in §9** — 🔒 *"could be a simplification, does not need to be high fidelity"*.
+3. **Who owns the framed runway?** ✅ **`aero` owns it** — 🔒 *"you own"*. `TerrainRunway.Frame`, `Airfields.Table`'s posing and every shipboard
+   motion change are this lane's; the deck layout's one new field (CE-14009) is a cross-lane additive edit, named in the commit, with the as-built
+   folded back into [Vehicles With Decks](DESIGN_Vehicles_With_Decks.md).
 
 ## 7. Feature-test scenarios *(R-4277 — each states its expectation twice; R = realism, strict; F = feature; O = outcome band, never blocking)*
 
@@ -235,3 +231,59 @@ from the air phase, which is exactly the shape the per-entity rule governs: it w
 
 🔒 **No ⛔-assumed row is load-bearing for slice A.** The two assumed rows decide SA-R2's urgency and C's shape, and both are named as the first thing
 to measure in their slice.
+
+## 9. ⭐ THE LENGTH RULE — how a 342 m deck launches and recovers an aircraft that needs 1 500 m
+
+### 9.1 The problem, in numbers
+
+A carrier's flight deck is **342 m** (measured, §8). A jet needs roughly **1 200–2 000 m** of runway to reach flying speed, and about as much to
+stop. Reality closes that gap with two machines: a **catapult** that accelerates the aircraft to flying speed in ~90 m, and an **arrestor wire** that
+stops it in ~100 m. Simulating either means hook geometry, wire dynamics, a shuttle, contact physics and bolters — weeks of work that the viewer
+cannot see.
+
+### 9.2 What the code does today — measured, and it is only two functions
+
+```
+Airfields.LongEnoughToTakeOff(r, p)  =>  r.Length >= p.TakeOffRun          Airfields.cs:145
+Airfields.LandingNeed(p)             =>  FixedWingModel.AimM + p.LandingRun Airfields.cs:147
+Airfields.LongEnoughToLand(r, p)     =>  r.Length >= LandingNeed(p)        Airfields.cs:148
+```
+
+⭐ **That is the entire "can this aircraft use this strip?" rule** — "the ONE length rules, asked by the muscle and by the editor's warnings"
+(CE-13144). It compares the runway's **physical length** with the **type's required run** (`FlightParams.TakeOffRun` / `LandingRun`).
+And the roll itself is equally simple: the speed changes by `Accel(p)` m/s² per tick, clamped between stall and top (`FixedWingModel.cs:446, :590`;
+the default acceleration is **5 m/s²**, `:26`).
+
+### 9.3 The rule
+
+⭐⭐⭐ **A runway supplies the RUN AVAILABLE and the ASSIST. The terrain supplies its own length and no assist. A deck supplies a short length and a
+large assist. Nothing else in the system learns that catapults exist.**
+
+| | a terrain runway | a carrier deck |
+|---|---|---|
+| `Length` (physical, drawn, walked on) | 1 800 m | **342 m** |
+| ⭐ `TakeOffRunAvailable` *(NEW on `TerrainRunway`)* | `= Length` | **1 800 m** — "the catapult is worth this much runway" |
+| ⭐ `LandingRunAvailable` *(NEW)* | `= Length` | **1 800 m** — "the wire is worth this much" |
+| ⭐ `LaunchAccelMps2` / `StopDecelMps2` *(NEW, 0 = none)* | 0 ⇒ the type's own `Accel(p)` | **sized so the aircraft reaches flying speed by the bow and stops within ~100 m** |
+
+Then:
+- the two refusal functions compare against **`TakeOffRunAvailable` / `LandingRunAvailable`** instead of `Length` — ⭐ **a two-token change**, and
+  every caller (the muscle's refusal, the editor's warning, `RunwayChecks`, the brain's claim) is correct at once;
+- the ground roll, on a runway whose `LaunchAccelMps2` is non-zero, substitutes that acceleration for `Accel(p)` — so the aircraft **visibly leaps
+  off the bow at flying speed**, in the deck it actually has; the landing substitutes `StopDecelMps2` and **visibly stops hard**;
+- ⭐ the aircraft type is untouched: the same jet needs 1 800 m ashore and launches from 342 m afloat, because the **runway** said so.
+
+### 9.4 What this buys, and what we give up — stated honestly
+
+| ✅ we get | ⛔ we do NOT get |
+|---|---|
+| a jet launching from and recovering on a moving carrier, at the right speeds, in the right distance | a hook, a wire, a shuttle or a holdback — ⚠ a **visual** matter: the IG can play a launch clip off the same take-off event, and that is unreal-ig's call, not this design's |
+| ⭐ **correct type acceptance** — a C-130 (a long run, no assist that would help it) is REFUSED by the deck, loudly; a fighter is accepted. That refusal is where the realism actually lives for the viewer | a **bolter / wave-off**: a failed approach is a DIVERT, which already exists ([Airfields §19](../air-attack/DESIGN_Airfields_And_Runways.md)) and sends the aircraft to its alternate |
+| one number per deck to tune, and a rail that pins it | deck spotting, elevators, the jet blast deflector, a foul deck |
+| ⛔ **no new physics, no new model, no new wire value** | per-wire variation, engagement loads, a trap grade |
+
+⚠ **The one thing to watch in a rail:** a substituted acceleration must not make the aircraft exceed its own top speed, and must not look like a
+teleport — the launch is still integrated per tick at `LaunchAccelMps2`, over the ~2 s it takes. A rail asserts the aircraft is **airborne before the
+bow** and **never above `Top(p)`**.
+
+⇒ **CE-14012** is this section; **CE-14010** (the deck-relative roll) and **CE-14011** (wind over deck) are what make it land on the right spot.
