@@ -79,7 +79,7 @@ namespace Hrot.AI.Behaviors.Brains
             block.State = default;
         }
 
-        [Behavior(BehaviorNames.BoatSupportByFire, Classes = new[] { "Surface" }, Params = typeof(BoatSupportByFireParamsJsonDto), Categories = BehaviorCategory.AllMilitary,
+        [Behavior(BehaviorNames.BoatSupportByFire, Classes = new[] { "SurfacePlatform" }, Params = typeof(BoatSupportByFireParamsJsonDto), Categories = BehaviorCategory.AllMilitary,
             Description = "A gunboat supports by fire from a station on the water that sees the target; it moves to a new one every minute or when hit.")]
         [BTreeDefinition(BehaviorNames.BoatSupportByFire, Curated = true, Group = "Library/Naval", ParamsType = typeof(Blackboard))]
         public static BTreeBuilder<Blackboard, BTreeContext> BuildTree()

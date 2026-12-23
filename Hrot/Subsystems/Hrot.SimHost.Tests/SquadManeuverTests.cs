@@ -296,6 +296,20 @@ namespace Hrot.SimHost.Tests
         /// commander's behaviour ends in Success. Every order is the library CombatPosture, from the commander (Superior).
         /// 🔴 Red before: no squad manoeuvre ran anywhere (CE-507: <c>SquadHsmShell</c> had no production caller).
         /// </summary>
+        /// <summary>
+        /// ⭐ <c>CE-2599</c> — a defend's march to a centre point the ground does not let it reach (in a trench) ARRIVES when its lead is stuck within the
+        /// area plus the arrival tolerance — 📐 front-trench-exit: radius 12, the lead's move failed 14.2 m out and the squad ratcheted south. 🔴 Red-proof:
+        /// near-enough = the radius alone ⇒ 12 &lt; 14.2.
+        /// </summary>
+        [Fact]
+        public void CE2599_ADefendsMarch_StuckJustOutsideItsArea_HasArrived()
+        {
+            var p = new SquadDefendParams { Position = new System.Numerics.Vector3(620f, 100f, 0f), SearchRadius = 12f };
+            var march = SquadDefendPlay.MarchTo(in p);
+            Assert.True(march.NearEnoughMetres >= 14.2f + 0.5f, $"near enough {march.NearEnoughMetres} m: the lead stuck 14.2 m out never arrives");
+            Assert.True(march.NearEnoughMetres <= p.SearchRadius + SquadDefendPlay.ArrivedMetres + 0.01f);
+        }
+
         [Fact]
         public void CE507_BoundingOverwatch_OneElementMovesWhileTheOtherCovers_ThenTheyLeapfrog_ToTheObjective()
         {
