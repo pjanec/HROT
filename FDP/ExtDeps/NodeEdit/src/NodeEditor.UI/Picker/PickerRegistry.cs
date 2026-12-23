@@ -162,6 +162,12 @@ public sealed class PickerRegistry : IPickerRegistry
     /// <summary>⭐ CE-18000 — the open picker's visible title, or null when none is open.</summary>
     public string? OpenTitle => _window.OpenTitle;
 
+    /// <summary>⭐ CE-18007 — the entry the open picker considers chosen (selection, else keyboard focus), or null.</summary>
+    public (string Id, string Name)? CurrentChoice() => _window.CurrentChoice();
+
+    /// <summary>⭐ CE-18007 — the Tree layout's focused row index, or -1.</summary>
+    public int FocusedRow => _window.FocusedRow;
+
     /// <summary>⭐ CE-18004 — the open picker's footer buttons as last drawn (label, full ImGui label, enabled, rect); empty when closed.</summary>
     public IReadOnlyList<PickerWindow.PickerButton> Buttons() => _window.Buttons();
 }

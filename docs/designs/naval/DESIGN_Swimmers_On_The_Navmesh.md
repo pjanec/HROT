@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-23 (revision 3 — the second review resolved; user: "yes, write revision 3, accepted both your leans")
-build-state: PER TASK (§5) — S-0, S-1, S-2, S-6 READY-TO-BUILD; S-3 (the carve) and S-5 (open sea) DESIGN until S-0 reports
+build-state: PER TASK (§5) — S-0 ✅ DONE (2026-12-23, verdict §4 ①: COPY-ON-WRITE at the mesh level; the tile cache rejected); S-1, S-2, S-3, S-6 READY-TO-BUILD; S-5 (open sea) DESIGN
 current-answer: §1 (REVISION 3), §3, §5 — §6 / §7 the two reviews and how each finding is resolved
 stale-below: § HISTORY at the end (revisions 1 and 2 — superseded by the reviews)
 known-rot: none
@@ -27,7 +27,7 @@ usually because they fell down from a ship or the ship sank. And then they basic
 | **R2 — a steep bank is a LINK, both ways**: where a band edge borders land more than the infantry step (0.4 m) above the water level, a `ShoreLink` pair is baked — climb OUT (the `OverSide` climb, CE-3735) and drop IN — every `ShoreLinkSpacingM` (5 m) along the steep edge, in `JumpAndClimbLinks` (`RecastNavmeshFactory.cs:61`), carrying their OWN flag `NavPolyFlags.Shore` (not `Climb`, which is closed to men without `ClimbModifier`, `ClimbLinks.cs:11`) | B2 |
 | **R3 — water is CLOSED unless the move MAY SWIM**: a new intent bit **`NavigationIntent.MaySwim`** (beside `OrderedOffDeck`, the same padding / DDS append path), set by the brain ONLY when ① the order is an explicit SWIM / FORD order, ② the move is an embark onto a vessel in the water, ③ the goal is IN the water, or ④ the man is in the water now (set by the request builder from his position) — ⛔ never derived from the order's origin (a mission-plan platoon takes the bridge). The filter's water include is its OWN field, `WithWater()`, which also opens `NavPolyFlags.Shore`, and COMPOSES with `WithClimb` / `WithJump` / `WithLinks` (the link flags become a set, not one overwritten value, `NavDoorways.cs:556-569`). ⛔ EQS (`NavmeshReachableTest.cs:43`), placement (`PlacementSolverSystem.cs:135`), cover and `KeepAboard` (CE-3812) never open water | B3, M4, m2, N1, N6, N9 |
 | **R4 — the path marks the water**: a waypoint where the path enters any water area carries `NavWaypoint.SurfaceType.Water` (exists, `NavigationComponents.cs:197-209`; ⛔ not a new `TraversalKind` — `OffMeshLinkDetectionSystem.cs:102-106` reads any non-Walk kind as a link); the walker's entry rule (CE-4695, `CarKinematicsSystem.cs:1627-1641`) passes a step whose leg is marked Water — shallow, wade or swim | B4 |
-| **R5 — a slow vessel is CUT from the band's mesh on its OWN sim-time loop**: `HullCarveSystem` samples, at sim ticks k·`CarveRefreshS` (20 s), the QUANTISED replicated pose of every vessel in the band under `CarveSpeedMps` (1.0 m/s) — identical on every node — and cuts its hull's WALLS (a framed vessel: its template's shell pieces MINUS its openings — ramp, doors; an unframed one: its TKB body box), swept AFT and ABEAM only by its velocity × the refresh, ⛔ never ahead of the bow, and ⛔ never the hull a request is ordered to board (that request's filter ignores its own goal's cut — a per-request exclusion, not a re-bake). It REUSES the obstacle pipeline's COLLECTION code but ⛔ not its world bake (that bake is whole-world, every 2 s for a mover, wall-clock live — `StaticObstacleBake.cs:84, :106, :256-259`). HOW the mesh takes the cut is S-0: Detour's tile cache (it mutates in place — must be wrapped to meet R-218) or copy-on-write into a new `DtNavMesh` (its whole-mesh assembly cost to be MEASURED). A man whose step is refused at a hull for > 2 s re-plans (the stuck ⇒ re-plan rule) | M1, M2, M3, N2, N4 |
+| **R5 — a slow vessel is CUT from the band's mesh on its OWN sim-time loop**: `HullCarveSystem` samples, at sim ticks k·`CarveRefreshS` (20 s), the QUANTISED replicated pose of every vessel in the band under `CarveSpeedMps` (1.0 m/s) — identical on every node — and cuts its hull's WALLS (a framed vessel: its template's shell pieces MINUS its openings — ramp, doors; an unframed one: its TKB body box), swept AFT and ABEAM only by its velocity × the refresh, ⛔ never ahead of the bow, and ⛔ never the hull a request is ordered to board (that request's filter ignores its own goal's cut — a per-request exclusion, not a re-bake). It REUSES the obstacle pipeline's COLLECTION code but ⛔ not its world bake (that bake is whole-world, every 2 s for a mover, wall-clock live — `StaticObstacleBake.cs:84, :106, :256-259`). HOW the mesh takes the cut — ⭐ S-0 measured (§4 ①): **copy-on-write at the MESH level** — a new `DtNavMesh` whose unchanged tiles REUSE the previous snapshot's tile data (each tile's polygon array copied, since `DtPoly.firstLink` is per-mesh state; vertices and detail shared) and whose touched tiles are re-baked; ⛔ not Detour's tile cache. A man whose step is refused at a hull for > 2 s re-plans (the stuck ⇒ re-plan rule) | M1, M2, M3, N2, N4 |
 | **R6 — the open sea is STEERED**: the solver answers a start OUTSIDE the band (his snap within the search extents fails, with an inner margin of 10 m so he is never re-answered at the edge) with a two-point `OpenSea` path to the band's entry point (the band-edge point nearest his line to the goal); there the normal re-plan asks again. In the step, an `OpenSea` leg that crosses a vessel's body box (EVERY vessel — TKB size × pose, not only framed ones, `FramedBuildings.cs:304-313` holds frames only) turns via the box's nearer corner, padded by his radius, keeping that side until clear — ⛔ except the vessel he is ordered to board (the ladder / ramp is ON it); poses from the tick-start table | M7, N3, N7, N8 |
 | **R7 — the CE-3736 splice is retired INSIDE the band only**; it stays for a VEHICLE starting on a deck over water (CE-3753) and outside the band until R6 is built | M5 |
 | **R8 — a wide channel** (> 600 m): an unordered request finds no path (R3); one that MAY swim is answered by R6 | archipelago |
@@ -37,7 +37,7 @@ usually because they fell down from a ship or the ship sank. And then they basic
 | the proven solution for this problem class | adopt / adapt / reject |
 |---|---|
 | ONE navmesh per agent size; terrain kinds as AREAS; a query filter that includes / excludes / prices them (Recast / Detour) | ⭐ ADOPT — R1, R3 (woods, trenches, minefields already work this way) |
-| moving obstacles as Detour TILE-CACHE obstacles | ⭐ EVALUATE (S-0) — it mutates the mesh in place, so it is ADAPTED behind a snapshot wrapper (R-218), or REJECTED for copy-on-write |
+| moving obstacles as Detour TILE-CACHE obstacles | ⛔ REJECT (S-0, §4 ①) — one cell size per cache (our infantry mesh mixes 0.15 / 0.3 m), it rebuilds tiles inside the mesh it holds (R-218 would need a full copy anyway), obstacles are solid boxes / cylinders only (no walls-minus-openings), and its layers come from a separate pipeline (our areas, links and doorways rebuilt there) |
 | reactive avoidance (RVO) round large obstacles | ⛔ REJECT — point neighbours (`RVOAvoidance.cs:42`) |
 | a permission derived from WHO ordered | ⛔ REJECT (review 2, N1) — permission comes from WHAT was ordered |
 
@@ -48,7 +48,7 @@ usually because they fell down from a ship or the ship sank. And then they basic
 | non-convex areas need triangle clipping | ✅ `NavDoorways.cs:187-235` (minefields) | ✅ CE-4624 |
 | `SurfaceType.Water` exists on a waypoint | ✅ `NavigationComponents.cs:197-209` | ⛔ none |
 | the obstacle bake is whole-world, wall-clock live | ✅ `StaticObstacleBake.cs:84, :106, :256-259`, `TerrainResidency.cs:719-734` | ✅ R-244 |
-| the tile cache meets R-218 behind a wrapper; copy-on-write's assembly cost | ⛔ not measured — S-0 | ⛔ none |
+| copy-on-write is cheap enough for a 20 s refresh | ✅ S-0 (§4 ①): bake of the touched tiles 8–26 ms thread, assembly 4–5 ms; ⚠ today's path re-makes EVERY unchanged tile from cache bytes (1.1–1.3 s) — S-3 reuses the previous mesh's tile data instead | ✅ R-218 (copy-on-write, one immutable snapshot) |
 
 ## 2. INVENTORY *(`2026-12-23`)*
 
@@ -161,15 +161,38 @@ serving sight and cover untouched; the walker's detour reads only tick-start dat
 
 ## 4. Measurements and the design values *(`2026-12-23`; `coast` 2 × 2 km, 24 m tiles, 4-core cloud VM, Debug build; a scratch test, not committed)*
 
-### ① The cost of the planned carving — ⚠ revision 3: the per-tile bake (≈ 5 ms) is measured; the WHOLE-MESH assembly a copy-on-write needs is NOT (review 2, M2) ⇒ "a 20 s refresh is affordable" is UNPROVEN until S-0 (a 60 × 10 m and a 17 × 5 m hull)
-| hull | tiles rebaked | ⭐ planned cost — bake only those tiles and swap them |
-|---|---|---|
-| 60 × 10 m | ≈ 6 | **≈ 30 ms** *(estimate: 6 × ≈ 5 ms, the average infantry tile bake, thread time)* |
-| 17 × 5 m (LCM) | ≈ 4 | **≈ 20 ms** *(estimate, same basis)* |
+### ① S-0 — how the mesh takes a cut: **COPY-ON-WRITE AT THE MESH LEVEL** *(✅ measured `2026-12-23`, `coast` 2 × 2 km, 4 521 infantry tiles, 4-core cloud VM, Debug; a scratch test, not committed)*
 
-- ⚠ The swap of only the touched tiles is **not built, so not measured**. S-2 must build it: today's rebuild path (`RecastNavmeshFactory.BuildWithKeys` with a dirty
-  region) costs the whole map whatever the box — measured **4.3 s / 1.07 GB** per run with the water layers, **1.6 s / 26 MB** for the infantry layer alone (median of 10, warm).
-- ⇒ `CarveRefreshS` = 20 s is affordable for the planned carve; it is not for today's path reused as it is.
+**The tile cache — ⛔ rejected, from its own API** (`DotRecast.Detour.TileCache` 2026.1.3, inspected by reflection; not baked through, because it cannot hold this mesh):
+
+| measured | ⇒ |
+|---|---|
+| `DtTileCacheParams` holds ONE `cs` / `ch` | our infantry mesh mixes 0.15 m (fine) and 0.3 m tiles — one cache cannot hold it |
+| `new DtTileCache(params, storage, DtNavMesh, …)`; `Update()` / `BuildNavMeshTile` rebuild tiles inside THAT mesh; nothing returns a new mesh | it changes the mesh in place: meeting R-218 needs a full copy of the mesh anyway |
+| obstacles: `DtObstacleCylinder`, `DtObstacleBox`, `DtObstacleOrientedBox` (yaw only) | a solid box — R5's walls MINUS openings (an open ramp) cannot be said |
+| layers from `DtTileCacheLayerBuilder.Build(IRcInputGeomProvider, RcConfig, …)` | a second bake pipeline: our clipped areas (woods, trenches, minefields, water), jump / climb links and doorways would be re-done there |
+
+**Copy-on-write — ✅ the existing O-7 A path** (`RecastNavmeshFactory.BuildWithKeys` with the previous keys + a dirty rectangle), a hull added with `TerrainObstacles.With`, moved 2 m per refresh:
+
+| hull | tiles re-baked | bake thread time | assembly (`AddTile` × 4 521) | wall per refresh | allocated |
+|---|---|---|---|---|---|
+| 60 × 10 m | 3–4 | 8–26 ms | **4–5 ms** | 3.6–3.9 s | ~1 040 MB |
+| 17 × 5 m | 1–2 | — | 4 ms | 3.7 s | ~1 040 MB |
+
+| where the 3.7 s goes (measured by splitting it) | |
+|---|---|
+| the boats' two layers (`Naval`, `Ship`) — re-baked on EVERY bake with no dirty reuse, even when the factory's `Layers` is `Infantry` (`BakeMeshes`: the water loop has no `Layers` check) | ~2.4 s, ~1 GB ⇒ filed **CE-3823** |
+| the infantry layer: the parallel pass re-makes every UNCHANGED tile from the cache's bytes (4 517 reused) | 1.1–1.3 s wall, 22 MB |
+| the whole-world area steps (doorways, woods, craters, ditches, minefields, fine areas) | 0 ms (cached) |
+| a fresh world instance vs the same one | no difference (3.7 s both) — not the per-world index |
+
+| also measured | |
+|---|---|
+| R-218 | the first snapshot still answers as before after the cut (the old spot walkable on it, cut on the new one) |
+| two nodes | a second factory, fresh cache, a full bake of the same final world: **0 / 9 708 tile keys differ** (identical tiles). ⚠ The path comparison was vacuous (the probe pair was off the mesh on both) — the keys are the evidence |
+| can two meshes SHARE a tile's data? | ⛔ not as is: `DtPoly.firstLink` is a writable field inside `DtMeshData.polys`, and `AddTile` writes it ⇒ each unchanged tile's POLYGON array is copied; `verts`, `neis`, the detail mesh and the BV tree are read-only and shared |
+
+⇒ ⭐ **`NavmeshCut` = copy-on-write at the mesh level** (S-3): a new `DtNavMesh`; every untouched tile `AddTile`d from the PREVIOUS snapshot's `DtMeshData` with a copied `polys` array; the touched tiles (the hull's box, old and new) re-baked; the boats' layers carried over untouched. Expected per refresh = the touched tiles' bake (measured 8–26 ms thread) + assembly (measured 4–5 ms) + the polygon copies (⚠ NOT measured — S-3's first rail measures it; it is a copy of small objects, not a parse of bytes). `CarveRefreshS` = 20 s stands on that; ⛔ not on today's 3.7 s path.
 
 ### ② The shore band — **a design value: `BandM` = 300 m**
 - **Why** (realism, user `2026-12-23`: the design says what we want, not what today's scenarios do): a soldier without his pack can swim a few hundred metres; farther out is the
@@ -187,10 +210,10 @@ serving sight and cover untouched; the walker's detour reads only tick-start dat
 
 | # | state | what | proof |
 |---|---|---|---|
-| **S-0** | ✅ READY | SPIKE: reference `DotRecast.Detour.TileCache`; bake `coast`'s infantry layer through it (mixed fine 0.15 / coarse 0.3 m cells; seed / prefill tiles); add / move / remove a 60 m box; measure update time + allocation; does a published snapshot stay immutable behind a wrapper (R-218) and identical on two nodes? AND measure copy-on-write into a new `DtNavMesh` (the whole-mesh assembly). ⇒ choose `NavmeshCut` | a verdict in §4 with numbers; no production change |
+| **S-0** | ✅ DONE `2026-12-23` (CE-3822) — verdict §4 ① | SPIKE: reference `DotRecast.Detour.TileCache`; bake `coast`'s infantry layer through it (mixed fine 0.15 / coarse 0.3 m cells; seed / prefill tiles); add / move / remove a 60 m box; measure update time + allocation; does a published snapshot stay immutable behind a wrapper (R-218) and identical on two nodes? AND measure copy-on-write into a new `DtNavMesh` (the whole-mesh assembly). ⇒ choose `NavmeshCut` | a verdict in §4 with numbers; no production change |
 | **S-1** | ✅ READY | R1 + R1a + R3 + **R4 together** (shipping water without the entry pass regresses ordered moves — review 2, N5): `BandWater`, the three areas by triangle clipping, `MaySwim` (brain + DDS append), `WithWater` as its own field, link flags as a set, the `Water` waypoint mark and the entry pass | rails: a mission-plan move takes the bridge, a ford order swims; EQS / placement / cover never in water; the vehicle layer has no water; a goal in water opens it (an SOP embark to a boat in the band still works); a bed above the level is ground; the 600 m crossing's expansions vs the 20 000 cap |
 | **S-2** | ✅ READY | R2: `ShoreLinks` both ways, `NavPolyFlags.Shore` | rails: a swimmer reaches a 1.5 m quay by the climb-out; an ordered man drops in off it; a SOP man uses neither; link count on `coast` reported |
-| **S-3** | ⏳ DESIGN | R5: `HullCarveSystem` + `NavmeshCut` as S-0 chose; walls minus openings, swept aft / abeam, the goal hull ignored per request; stuck ⇒ re-plan | rails: round a carved LCM to its ramp; the carve follows a slow ship; `stepped-hash.py --threads 1,4,8` equal; sight / cover unchanged |
+| **S-3** | ✅ READY (after S-0) | R5: `HullCarveSystem` + `NavmeshCut` = copy-on-write at the mesh level (§4 ①: reuse the previous snapshot's tile data with copied polygon arrays; boats' layers carried over); its first rail measures one refresh on `coast` (target: under 100 ms, 0 B on query threads); walls minus openings, swept aft / abeam, the goal hull ignored per request; stuck ⇒ re-plan | rails: round a carved LCM to its ramp; the carve follows a slow ship; `stepped-hash.py --threads 1,4,8` equal; sight / cover unchanged |
 | **S-5** | ⏳ DESIGN | R6: `OpenSea`, the inner margin, the hull detour with hysteresis, the goal-vessel exception | rails: a man overboard 30 m off a ship's beam re-boards by its ladder; a man 1 km out reaches the shore without oscillating at the band |
 | **S-6** | ✅ READY (after S-1) | R7: the splice retired inside the band, the vehicle branch kept | rails: CE-3753's jeep in the well drives off; `KeepAboard` still refuses a path into the water |
 

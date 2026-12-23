@@ -30,7 +30,7 @@ Scope FROZEN at `6766bf1445` on `coordinator` (handoff rule); later documents ar
 **B1 — T8a The APC drop-off** (CE-13171, answer key `tut-8a-apc-dropoff`) — 🔨 STARTED `2026-12-23` at `152eae0f`
 (branch created from `coordinator` `b3a489f2`, merged `coordinator` `152eae0f`).
 ⭐ Step 1 (the walk's tooling) — the editor runs headless on 8121; `scenario.new` opens the picker. Three gaps found, **two BUILT**: CE-18000 (a miss names the open windows) and CE-18002 (the picker publishes itself as a panel). ⏳ CE-18003 (a row's activate path) is what still blocks clicking a row; CE-18001 (a UI screenshot) stays P3.
-⭐ **`2026-12-23`: the walk is UNBLOCKED** — the scenario is created through the UI (CE-18005). Next per PLAN §3.5: measure the four editor questions — where *Put aboard* lives · whether the route offers
+⭐ **`2026-12-23`: the scenario is CREATED through the UI (CE-18005)** — but a second run cannot re-open it: **CE-18007** blocks selecting a row in the *Open Asset* picker. ⭐ The walk harness is `/tmp/claude-0/s/102689367994/scratchpad/walk-setup.sh` (launch + build the scenario, all through `/ui/input`; it reads every coordinate from the panels, never a hard-coded pixel). Next per PLAN §3.5: measure the four editor questions — where *Put aboard* lives · whether the route offers
 *Hold: Unload* · how the squad's order after the ride is given · whether the carrier can be told to withdraw after the drop.
 
 ## 1c. T8a — the walk so far *(`2026-12-23`, UI only)*
@@ -45,6 +45,24 @@ Scope FROZEN at `6766bf1445` on `coordinator` (handoff rule); later documents ar
 | right-click a building edge, 2-D | at (640,120) and (665,120) | ⭐ the UNIT menu: Rotate · Copy · Paste · Duplicate · *Add rule about this unit…* · ⭐⭐ **Embark…** · Center View · Follow · Select · Properties… · Save selection as macro… · Copy plan · Paste plan · Delete |
 
 ⭐⭐ **Lead for editor question ① (*where does Put aboard live?*): the map's right-click menu carries `Embark…`.** ⚠ **Not yet an answer** — it was measured on a TERRAIN object (the entity at that point has `TerrainObjectKey` / `DoorState` / `ScenarioIgnoreTag`), not on a carrier or a squad, and **every item read `enabled: true` on it**, `Embark…` included. ⛔ Two things to settle before this goes in a tutorial: whether `Embark…` is offered on the SQUAD or on the CARRIER, and whether a terrain door should really offer *Embark…*, *Rotate* and *Add rule about this unit…* at all (a candidate defect, ⛔ not filed until measured on a real unit).
+
+## 1e. ⭐ WHERE I AM — read this first on a resume *(`2026-12-23` 22:05)*
+
+**IN PROGRESS: CE-18007** — injected clicks do not reach the *Open Asset* picker, so the walk cannot re-open `tut-8a-apc-dropoff`.
+⭐ **Ruled OUT, measured:** the selection (the panel now publishes `chosenId` / `focusedRow` — the entry IS chosen) · the scenario file
+(valid on disk) · the loader (`POST /scenario/load/edit` reaches `PlayReady`) · a global coordinate offset (the same published-rect click
+DID work in the *New Scenario* picker, CE-18005).
+⭐ **Next test, not yet run:** what owns the picker's own pixels. `ImGuiElements.PanelOver(pos)` answers it and is already used by the
+`mapClick` refusal — ⚠ but only for WORLD points, and the three I tried projected onto open map, not onto the picker. ⇒ **the cheap next
+step is a tiny read-only route or rail that asks `PanelOver` for an arbitrary PIXEL**; then clicking a covered pixel can refuse with the
+covering window's name instead of failing silently. ⭐ The second hypothesis to test in the same pass: the Start perspective with no
+scenario (clicks worked) vs the Scenario perspective with a loaded world (clicks do not).
+
+⭐ **Workaround for the walk meanwhile:** build the scenario fresh each run (`scenario.new` works end to end, CE-18005) rather than
+re-opening it — the harness already does load-or-create, so make it prefer CREATE with a unique name until CE-18007 closes.
+
+**NEXT, unblocked, in order:** ① the owed frame-harness rail for the CE-18004 rects (no editor needed) · ② T8a's four editor questions
+once a scenario is open · ③ B4/T11 re-check (backend's CE-3737 / CE-3739 read BUILT).
 
 ## 1a. Lane checks (the hourly firing, `trig_01TqUFTuQnjwZ26s1o8du1hp`)
 
@@ -65,6 +83,13 @@ Scope FROZEN at `6766bf1445` on `coordinator` (handoff rule); later documents ar
 | ⭐ base comparison (`2ff6b112`, clean worktree, full build) | the same suite | ⚠ **16 failed / 2771 passed / 7 skipped** — ⭐ **15 failures IDENTICAL**; the two that differed (`TheBuildingDamagePlanTests…DrawsADitchAsADugBand`, `MenuOrdersTests.CE6500_LayBridge`) were re-run ALONE on both trees and **both fail on both** ⇒ ⛔ **all 16 are PRE-EXISTING, none is this lane's** |
 | ⚠ why the totals differ (2520 vs 2794) | — | a lost test host truncated one run; that truncation — not a behaviour change — is what made two rows look lane-specific. ⛔ Stated rather than smoothed over: a full-suite count from this project is not comparable run-to-run |
 | ⚠ not run | `--mode editor` end-to-end, the scenario suite | the change is editor-observability only; the live proof is in the CE-18000 / CE-18002 rows |
+
+## 1d. ⭐ Running UNATTENDED from `2026-12-23` 21:10 (R-18001)
+
+🔒 User: *"ok go ahead autonomously overnight"*. Under [PROTOCOL_Autonomous_Lanes](PROTOCOL_Autonomous_Lanes.md): commit + push after every row,
+this file rewritten at every push, long runs in the background, the hourly **self-wake-up** (`trig_01TqUFTuQnjwZ26s1o8du1hp`, :23) resumes after a
+rate-limit stop. ⛔ A row needing a human decision is SKIPPED into [DECISIONS_Tutorial.md](DECISIONS_Tutorial.md), never guessed, never waited on.
+⭐ A gap the walk finds is MINE to design and build — editor, simulation or behaviour alike (R-4436) — ⛔ unless its owning lane has started it.
 
 ## 2. The queue
 
@@ -88,6 +113,8 @@ Scope FROZEN at `6766bf1445` on `coordinator` (handoff rule); later documents ar
 | CE-18003 | P2 | tutorial | ✅ BUILT `4c97e4d0` — a row's DISPLAY LABEL is not its widget id (an entry is `Selectable("##sel")` inside `PushID(entry.Id)`; a folder is keyed by its full path) ⇒ a walker can read the rows but cannot click one. Lean: publish each row's ACTIVATE PATH |
 | CE-18004 | P2 | tutorial | ✅ BUILT `aaf2fdaf` — rows and buttons publish their rects (and a folder's chevron X); the real buttons are OK / Cancel, not the guessable names. Activating a tree row is not CLICKING it — a folder opens by its chevron or a double-click, and `igActivateItemByID` is a nav activation. ⇒ `/ui/imgui/*` can press a button but cannot work a TREE (every picker, the ORBAT, the asset browser). Lean: publish each row's RECT and click it with `/ui/input` |
 | CE-18005 | P2 | tutorial | ✅ BUILT `921e51c7` — the save-as naming dialog was open and unnameable; one factory now registers it. ⭐ **The T8a walk creates `tut-8a-apc-dropoff` through the UI alone** |
+| CE-18006 | P2 | tutorial | ✅ BUILT `82a73bf5` — the save-as dialog publishes its state (name, validity, **pendingOverwrite**, confirm label), so a refused Create says why. It was the duplicate NAME all along |
+| CE-18007 | P1 | tutorial | 🔨 **IN PROGRESS** — a row of the *Open Asset* picker cannot be selected by a walker (click, batched click, activate and Enter-after-search all fail), while the SAME shape selects in the *New Scenario* picker. Lean: the Recent row and the folder row are the same entry in different `PushID` scopes |
 
 ## 4. Per-tutorial report
 
