@@ -161,12 +161,15 @@ public sealed class TheRunModeRoutesTests : IDisposable
         Assert.False(idle["busy"]!.GetValue<bool>());
         Assert.False(idle["confirmationPending"]!.GetValue<bool>());
         Assert.False(idle["checkingUnsaved"]!.GetValue<bool>());
+        Assert.Null(idle["question"]);
         Assert.Equal(facade.RunChoice!.OpenAndGoLiveDisabledReason, idle["liveDisabledReason"]?.GetValue<string>());   // the gate's words (this rig has heard no cluster state), else null
 
         facade.RunChoice!.Confirm("Question", "an answer is wanted", "Cancel", new Hrot.UI.Common.RunMode.RunModeConfirmation.Button("Go", null));
         var asked = Service().GetStatus()["door"]!;
         Assert.True(asked["busy"]!.GetValue<bool>());
         Assert.True(asked["confirmationPending"]!.GetValue<bool>());
+        Assert.Equal("Question", asked["question"]?["title"]?.GetValue<string>());            // ⭐ CE-6590 — WHICH question waits
+        Assert.Equal("an answer is wanted", asked["question"]?["text"]?.GetValue<string>());
 
         var bare = new DebugApiService(new PerspectiveScopedDispatcher(
             new ISubsystemDebugProvider[] { new SubsystemDebugProvider("SimHost", "SimHost", drive: () => new ClusterTimeTransportAdapter(new FdpEventBus(), () => null, () => 0)) },

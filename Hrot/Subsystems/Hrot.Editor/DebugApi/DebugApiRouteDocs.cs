@@ -55,7 +55,7 @@ namespace Hrot.Editor.DebugApi
             Tool:    "get_status",
             Group:   "A — Lifecycle & status",
             Summary: "Runner liveness + sim state summary.",
-            Returns: "{ scenario, clusterState, simTime, timeScale, isPaused, inPreview, entityCount, recording, perspective, routedTo, scenarioDirty, armedMode, canOperate, notOperable, load, runGate, loadingScreen, door:{busy, checkingUnsaved, confirmationPending, liveDisabledReason} (CE-6545 — why a Start-screen click may do nothing) }",
+            Returns: "{ scenario, clusterState, simTime, timeScale, isPaused, inPreview, entityCount, recording, perspective, routedTo, scenarioDirty, armedMode, canOperate, notOperable, load, runGate, loadingScreen, door:{busy, checkingUnsaved, confirmationPending, question:{title, text} | null (CE-6590 — which question waits), liveDisabledReason} (CE-6545 — why a Start-screen click may do nothing) }",
             Hint:    "No params. Example: get_status({}). load = this node's heartbeat phase/step (e.g. \"3-D map: terrain\" while its map builds); runGate = the gate its controls read; loadingScreen = what its waiting screen says; each null where the host has none.",
             Notes: new[]
             {
