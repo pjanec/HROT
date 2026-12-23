@@ -5270,6 +5270,38 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-13120</c> (📄 docs/designs/naval/DESIGN_Small_Boat_Raids.md §7a, SR-7) — a GUNBOAT is a support asset: a boat whose gun stands on one of its STATIONS (a Swift's
+        /// crewed guns, not a mount of its own). The helicopter busy, a FireSupport goes to the free gunboat — <c>BoatSupportByFire</c> on the point as reported — before the battery.
+        /// 🔴 Red-proofs: the station test dropped ⇒ the boat is no asset ⇒ the battery takes it; the gunboat placed after the battery ⇒ the battery takes it.
+        /// </summary>
+        [Fact]
+        public void CE13120_FireSupport_AFreeGunboat_SupportsByFireFromTheWater_BeforeTheBattery()
+        {
+            var p = Headquarters();
+            Entity heli = p.S.Members[1], battery = p.S.Members[2], boat = p.S.Members[3];
+            var repo = p.S.Repo;
+            repo.RemoveComponent<UnitEntity>(boat);
+            repo.AddComponent(boat, new Fdp.Toolkit.Motion.Locomotion { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.Surface });
+            if (!repo.IsComponentTypeRegistered<CarrierStations>()) repo.RegisterComponent<CarrierStations>();
+            var gun = repo.CreateEntity();
+            var held = new PassengerBuffer();
+            held.Passengers[0] = gun;
+            repo.AddComponent(boat, held);
+            repo.AddComponent(boat, new CarrierStations { StationMask = 1 });
+            Assert.Equal(SupportAsset.Gunboat, SupportCommandBehavior.KindOf(repo, boat));
+            Running(p, heli, BehaviorNames.AirArmedSearch);   // the helicopter is out
+
+            var post = new Vector3(400f, 1500f, 0f);
+            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.FireSupport, post);
+            p.Ticks(4);
+            Assert.Equal(1, p.OrdersTo(boat, BehaviorNames.BoatSupportByFire));           // ★ the gunboat
+            Assert.Equal(0, p.OrdersTo(battery, StrikeIntent));                          // ★ before the guns
+            var order = System.Text.Json.JsonSerializer.Deserialize<BoatSupportByFireParamsJsonDto>(
+                p.S.Orders.Last(o => o.Entity.Equals(boat)).JsonParams, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed);
+            Assert.True(Vector3.Distance(order.Target, post) < 1f, $"supports {order.Target}");
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-5047</c> (Command Chain §8d, the Free/Busy gap; found on the Stechovice showcase) — an asset already on a FIRE MISSION it did
         /// not get from this HQ (the scenario's author gave the helicopter an attack) is not taken off it: the request goes to the battery. An asset
         /// on an authored PATROL (the plane's FollowRoute — uc-a10-zu23-dry, uc-urban-battle) is still the HQ's: the air-defence strike takes it.
