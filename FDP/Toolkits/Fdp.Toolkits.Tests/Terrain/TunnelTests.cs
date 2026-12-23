@@ -115,6 +115,45 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.True(cost < 60f, $"pit to pit through the tunnel (34 m): cost {cost}");
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-6598</c> — A TUNNEL DRAWN FROM INSIDE A TRENCH OPENS AT ITS BOARDS: two ditches and a tunnel along their line from inside one to inside the other (the tutorial's shape), composed as the
+        /// scenario compiler composes them; the tunnel's ends step down from the board floor, and a man on the boards routes through to the far trench's boards. 🔴 Red-proof: the trenches not named ⇒
+        /// no steps, the tunnel floor 1.6 m under the boards, no route.
+        /// </summary>
+        [Theory]
+        [InlineData(false)]   // the tunnel runs ALONG the trenches (the tutorial's shape): the stairs begin past the boards' end
+        [InlineData(true)]    // the trenches run ACROSS it: the stairs begin at the boards' edge
+        public void CE6598_ATunnelFromInsideATrench_OpensAtItsBoards_AManRoutesThrough(bool across)
+        {
+            var flat = Flat(0f, 0f, false, ground: 2f);
+            var assets = BuriedTestWorld.Assets();
+            var specs = new[]
+            {
+                Ditch("d1", across ? new[] { new Vector2(-16f, -12f), new Vector2(-16f, 12f) } : new[] { new Vector2(-28f, 0f), new Vector2(-10f, 0f) }),
+                Ditch("d2", across ? new[] { new Vector2(16f, -12f), new Vector2(16f, 12f) } : new[] { new Vector2(10f, 0f), new Vector2(28f, 0f) }),
+                new OverlayExpansion.FeatureSpec("tn", TerrainFeature.Ground, "tunnel-infantry", 0f, 0f, 1, new Vector2(-16f, 0f), new[] { new Vector2(-16f, 0f), new Vector2(16f, 0f) }),
+            };
+            var trenches = OverlayExpansion.TrenchesOf(specs);
+            var parts = new System.Collections.Generic.List<System.Text.Json.Nodes.JsonObject>();
+            foreach (var s in specs) parts.AddRange(OverlayExpansion.Feature(s, flat, assets, Array.Empty<string?>(), trenches: trenches));
+            OverlayExpansion.SortByLabel(parts);
+            string doc = OverlayExpansion.WorldDocument(flat, parts).ToJsonString();
+            var overlay = TerrainWorldParser.Parse(doc, flat.Name, assets, flat.Height);
+            overlay.AttachOverlayJson(doc);
+            var w = TerrainWorldMerge.Merge(flat, overlay);
+
+            float boards = 2f - DitchPresets.BoardDepth;
+            var nav = new RecastNavmeshFactory { Layers = NavLayerMask.Infantry, TileCache = null }.Build(w)!;
+            uint inf = (uint)NavLayerMask.Infantry;
+            var west = across ? new Vector3(-16f, 8f, boards) : new Vector3(-20f, 0f, boards);
+            var east = across ? new Vector3(16f, -8f, boards) : new Vector3(20f, 0f, boards);
+            Assert.True(nav.PathCost(west, new Vector3(-6f, 0f, -1.1f), inf) < 30f, "from the west boards down into the tunnel");
+            float cost = nav.PathCost(west, east, inf);
+            Assert.True(cost < 70f, $"boards to boards through the tunnel: cost {cost}");
+
+            static OverlayExpansion.FeatureSpec Ditch(string key, Vector2[] line) => new(key, TerrainFeature.Ground, "ditch", 0f, 0f, 1, line[0], line);
+        }
+
         /// <summary>⭐ CE-3703 (review of B1) — a BEND passes a man: an L-shaped infantry tunnel (90°, and a gentle 30°) under flat ground; the Infantry navmesh routes from one leg round the corner into the other, and no wall stands ACROSS the passage at the corner.
         /// 🔴 Red-proof: each segment's box ending AT the vertex (the B1 build) ⇒ the long walls of one leg cut into the other's passage and the corner pinches to ~0.6 m ⇒ no route.</summary>
         [Theory]

@@ -84,6 +84,11 @@ public static class OverlayCompiler
             houses += x.Houses; woods += x.Woods;
             blockSummaries.Add(x.Summary);
         }
+        // ⭐ CE-6598 — the scenario's trenches, named before any feature expands: a tunnel end inside one opens at its boards
+        List<IReadOnlyList<Vector2>>? trenches = null;
+        foreach (var (guid, e) in feats)
+            if (e["TerrainFeature"] is JsonObject d && (d["Kind"]?.GetValue<int>() ?? 0) == TerrainFeature.Ground && (string?)d["Template"] == "ditch")
+                (trenches ??= new()).Add(PolylineOf(e, guid, PositionOf(e, guid)));
         foreach (var (guid, e) in feats)
         {
             var tf = (JsonObject)e["TerrainFeature"]!;
@@ -99,7 +104,7 @@ public static class OverlayCompiler
             var points = FeatureExpander.NeedsShape(kind) ? PolylineOf(e, guid, at) : Array.Empty<Vector2>();
             // ⭐ T-2 — ONE expansion entry for every kind, the live overlay's too (OverlayExpansion.Feature)
             string target = (string?)tf["Target"] ?? "";   // ⭐ CE-5025 BE-1 — an edit's base building
-            var parts = OverlayExpansion.Feature(new OverlayExpansion.FeatureSpec(guid, kind, template, heading, pad, seed, at, points, target), baseWorld, assets, roots, unique);
+            var parts = OverlayExpansion.Feature(new OverlayExpansion.FeatureSpec(guid, kind, template, heading, pad, seed, at, points, target), baseWorld, assets, roots, unique, trenches);
             OverlayPresence.Stamp(e, guid, parts);   // ⭐ CE-11071 — a feature that stands only in some variants carries its chance; the load drops it where it is absent
             features.AddRange(parts);
             if (kind == TerrainFeature.House) houses += parts.Count;

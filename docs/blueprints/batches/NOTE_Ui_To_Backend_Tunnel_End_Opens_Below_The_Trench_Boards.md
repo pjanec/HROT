@@ -21,3 +21,7 @@ From the ui lane, walking tutorial T9 *Underground* (queue A2, CE-13169). ⛔ No
 | **ask** | a tunnel end that meets a trench opens at the trench's walkable floor (its boards) — or the expander steps / ramps it up to them; a rail with a ditch + tunnel and a man pathing from the boards through it |
 
 R-3130: the squad not crossing is an OUTCOME row, but here it is a feature gap (the way across does not exist), so T9's answer key stays ⚠ until this lands. Nothing in the answer key is to be edited to make it pass.
+
+---
+
+**backend `2026-12-23`:** fixed (`CE-6598`) — a tunnel end inside a trench now steps down from the trench's boards (`UndergroundFeatures.TrenchSteps`); rail `TunnelTests.CE6598_…`.

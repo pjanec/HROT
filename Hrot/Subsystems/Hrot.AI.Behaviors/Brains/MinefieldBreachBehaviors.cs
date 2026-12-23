@@ -23,11 +23,20 @@ namespace Hrot.AI.Behaviors.Brains
     /// </summary>
     public static class ClearerEquipment
     {
-        /// <summary>Switch <paramref name="clearer"/>'s tool <paramref name="on"/> / off; true when the clearer carries the marker.</summary>
+        /// <summary>Switch <paramref name="clearer"/>'s tool <paramref name="on"/> / off; true when the clearer carries the marker (after this call).
+        /// ⭐ <c>CE-6603</c> — the type carries NO marker at birth (Minefields §3f: "the brain adds it on its first ClearLane order"), so switching ON a clearer
+        /// without one ADDS it, with its final value (one structural change — the parallel rule). 📐 ui's T12 tutorial: a clearer placed from the picker drove its whole
+        /// lane with the flail OFF (the marker never added, this returned false unread), struck the field's mines and backed out — the lane was never cut.</summary>
         public static bool SetActive(EntityRepository world, Entity clearer, bool on,
                                      Fdp.Toolkit.Terrain.MineClearingTool tool = Fdp.Toolkit.Terrain.MineClearingTool.Flail, float widthM = ClearLaneBehavior.DefaultWidth)
         {
-            if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.MineClearing>() || !world.HasComponent<Fdp.Toolkit.Terrain.MineClearing>(clearer)) return false;
+            if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.MineClearing>()) return false;
+            if (!world.HasComponent<Fdp.Toolkit.Terrain.MineClearing>(clearer))
+            {
+                if (!on) return false;   // nothing to switch off
+                world.AddComponent(clearer, new Fdp.Toolkit.Terrain.MineClearing { Active = 1, Tool = tool, WidthM = widthM });
+                return true;
+            }
             ref var m = ref world.GetComponentRW<Fdp.Toolkit.Terrain.MineClearing>(clearer);
             m.Active = on ? (byte)1 : (byte)0;
             if (on) { m.Tool = tool; m.WidthM = widthM; }
@@ -87,7 +96,7 @@ namespace Hrot.AI.Behaviors.Brains
         {
             block.Params = new ClearLaneParams
             {
-                FieldNetId = a.Field.Ref.NetworkId, Start = a.Start, End = a.End,
+                FieldNetId = a.Field.Ref.NetworkId, Start = a.Start.Local, End = a.End.Local,
                 Width = a.Width > 0f ? a.Width : DefaultWidth, Pace = a.Pace > 0f ? a.Pace : DefaultPace, Speed = a.Speed > 0f ? a.Speed : DefaultSpeed,
                 Tool = a.Tool == (byte)Fdp.Toolkit.Terrain.MineClearingTool.Plough ? a.Tool : (byte)Fdp.Toolkit.Terrain.MineClearingTool.Flail,
             };
@@ -198,7 +207,7 @@ namespace Hrot.AI.Behaviors.Brains
         {
             block.Params = new CrossLaneParams
             {
-                Start = a.Start, End = a.End, Spacing = a.Spacing > 0f ? a.Spacing : DefaultSpacing, Speed = a.Speed > 0f ? a.Speed : DefaultSpeed,
+                Start = a.Start.Local, End = a.End.Local, Spacing = a.Spacing > 0f ? a.Spacing : DefaultSpacing, Speed = a.Speed > 0f ? a.Speed : DefaultSpeed,
             };
             block.State = default;
         }
@@ -315,7 +324,7 @@ namespace Hrot.AI.Behaviors.Brains
         [BehaviorResolver(BehaviorNames.Breach)]
         public static void Resolve(in BreachParamsJsonDto a, ref BreachBlackboard block, EntityRepository world, Entity self)
         {
-            block.Params = new BreachParams { FieldNetId = a.Field.Ref.NetworkId, Start = a.Start, End = a.End, Width = a.Width > 0f ? a.Width : ClearLaneBehavior.DefaultWidth };
+            block.Params = new BreachParams { FieldNetId = a.Field.Ref.NetworkId, Start = a.Start.Local, End = a.End.Local, Width = a.Width > 0f ? a.Width : ClearLaneBehavior.DefaultWidth };
             block.State = default;
         }
 
@@ -374,11 +383,11 @@ namespace Hrot.AI.Behaviors.Brains
                 if (s.Phase == Clear)
                 {
                     CommandOrders.Assign(world, self, roster.SubordinateEntities[clearer], BehaviorNames.ClearLane,
-                        System.Text.Json.JsonSerializer.Serialize(new ClearLaneParamsJsonDto { Field = new Fdp.Toolkit.Replication.EntityLink(new Fdp.Toolkit.Replication.EntityRef(p.FieldNetId)), Start = p.Start, End = p.End, Width = p.Width }, json), newOrder: true);
+                        System.Text.Json.JsonSerializer.Serialize(new ClearLaneParamsJsonDto { Field = new Fdp.Toolkit.Replication.EntityLink(new Fdp.Toolkit.Replication.EntityRef(p.FieldNetId)), Start = new Fdp.Toolkit.Replication.PointLink(p.Start), End = new Fdp.Toolkit.Replication.PointLink(p.End), Width = p.Width }, json), newOrder: true);
                     return NodeStatus.Running;
                 }
                 CommandOrders.Assign(world, self, roster.SubordinateEntities[assault], BehaviorNames.CrossLane,
-                    System.Text.Json.JsonSerializer.Serialize(new CrossLaneParamsJsonDto { Start = p.Start, End = p.End }, json), newOrder: true);
+                    System.Text.Json.JsonSerializer.Serialize(new CrossLaneParamsJsonDto { Start = new Fdp.Toolkit.Replication.PointLink(p.Start), End = new Fdp.Toolkit.Replication.PointLink(p.End) }, json), newOrder: true);
                 return NodeStatus.Running;
             }
             // the phase's unit is done once its order no longer runs (an order lands a tick later: a 2 s grace)
