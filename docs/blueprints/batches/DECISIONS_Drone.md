@@ -140,7 +140,7 @@ Both failing rows follow from the same cause: nobody dies, so the patrol lives t
 
 ✅ **DECIDED `2026-12-23` by the user — A: the CHECK is wrong; reword it to the realism it stands for (R-3130).** 🔒 User: *"Yes to all three"*. ⇒ drone rewords the row and re-runs; `BulldozerArmourTests` keeps the bounce physics.
 
-**Status: ✅ ANSWERED — in progress.**
+**Status: ✅ DONE `2026-12-23`** — row reworded to *"no rifleman wastes rounds on the rifle dozer (a rifle cannot hurt it)"* plus a non-vacuity guard (*the four riflemen are alive at the end*), `bulldozer-armour` **6 / 6**, CE-3554 closed. No engine code touched.
 
 ### What I measured
 
