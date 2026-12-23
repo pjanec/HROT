@@ -76,12 +76,17 @@ public static unsafe class ImGuiElements
     /// </summary>
     public static void AddWindowNameSource(Func<IEnumerable<WindowName>> source)
     {
-        if (source is not null && !_windowNameSources.Contains(source)) _windowNameSources.Add(source);
+        if (source is null) return;
+        lock (_windowNameLock) { if (!_windowNameSources.Contains(source)) _windowNameSources.Add(source); }
     }
 
     /// <summary>⭐ CE-18000 — forgets every registered source (a rail's teardown; ⛔ never production).</summary>
-    public static void ClearWindowNameSources() => _windowNameSources.Clear();
+    public static void ClearWindowNameSources() { lock (_windowNameLock) _windowNameSources.Clear(); }
 
+    // ⚠ A window manager is CONSTRUCTED on whatever thread its host runs on — the frame rails build several on pool threads
+    //   (CE-1039) — so registration is locked. ⛔ It is NOT a hot path: a source is added once per host, and the list is read
+    //   only when a /ui/imgui call misses. ⭐ Reads take a snapshot so a registration mid-read cannot tear the enumeration.
+    private static readonly object _windowNameLock = new();
     private static readonly List<Func<IEnumerable<WindowName>>> _windowNameSources = new();
 
     /// <summary>⭐ CE-18000 — every source's names, de-duplicated and ordered; a source that throws is skipped, never fatal.</summary>
@@ -89,7 +94,9 @@ public static unsafe class ImGuiElements
     {
         var seen = new HashSet<string>(StringComparer.Ordinal);
         var all = new List<WindowName>();
-        foreach (var source in _windowNameSources)
+        Func<IEnumerable<WindowName>>[] sources;
+        lock (_windowNameLock) sources = _windowNameSources.ToArray();
+        foreach (var source in sources)
         {
             IEnumerable<WindowName> got;
             try { got = source() ?? Array.Empty<WindowName>(); }
