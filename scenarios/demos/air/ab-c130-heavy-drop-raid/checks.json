@@ -368,8 +368,7 @@
         }
       ],
       "before": 300,
-      "quantifier": "all",
-      "$why": "behaviors 2026-12-23: Descent.Phase Landed lasts the 2 s after each landing (CargoDrop/ParachuteModel LandingSeconds), so ALL nine are never in it at once over a minute of landings — on the ground in the box instead (the height R3 uses)"
+      "quantifier": "all"
     },
     {
       "name": "F6 all nine are aboard the HMMWVs",
