@@ -950,8 +950,8 @@ sequenceDiagram
 
 | rule | value | why |
 |---|---|---|
-| the stack's spacing | the EXIT interval (one man per second at the aircraft's ~35 m/s ⇒ ~35 m apart along the track), kept by equal canopies on one route | AB-5 asked for 30 m behind / 15 m above per place; ⏳ an offset ON the route is aero's to add (their note) — the scenario's 15 m row judges whether the exit spacing alone holds |
-| the landing points | the route's last waypoint for all; the ring round it after landing (the play's assembling) | ⏳ own spots 15 m apart need the per-man offset (aero) |
+| the team's spacing *(aero, `2026-12-23`; ⛔ supersedes "the exit interval on one route", whose first flight brought every pair within 15 m)* | side by side, 30 m apart (`LaneMetres`): each man's jump aim (`Descent.Target`) lies beside the first waypoint, across the route's direction; his parachute flies the WHOLE route shifted by that offset (`ParachuteModel.Lane`, up to 200 m) | one shape for all, so nobody converges at a waypoint, in the free fall's tracking or in the landing pattern; no new message. ⚠ **DEVIATES from AB-5 (R-4432), the user has not ruled on it yet:** AB-5 says a stack, 30 m behind and 15 m above the man ahead, spots 15 m apart. Equal canopies keep a trail only by braking against the man ahead, which AB-5 also rules out ("the muscle never looks at another jumper") |
+| the landing points | the last waypoint shifted by the same offset; then the ring round the last waypoint, on foot | own spots 30 m apart |
 | given while riding *(aero, `2026-12-23`)* | `SquadSopConditions.Riding` is false while the squad's task, running or paused, is `CanopyTeamFlight` | first flight: the SOP's `SquadRide` paused the order from the first instant and nobody jumped |
 | given with the scenario *(aero, `2026-12-23`)* | waits up to 5 s for its route and for a man aboard | both arrive after the order's first tick, and the play fails for good without a carrier |
 | the release | `ReleasePoint.For(the FIRST waypoint)` for every man, the leg the aircraft's track at plan time (AB-8) | the stick play's own law |
