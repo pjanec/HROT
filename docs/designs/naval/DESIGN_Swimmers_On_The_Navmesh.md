@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-23
+updated: 2026-12-23 (§4: BandM = 300 m, the carving cost, the swim price vs the heuristic)
 build-state: DESIGN
 current-answer: §1 the decision, §3 the diagrams, §5 the tasks
 stale-below: nothing
@@ -22,7 +22,7 @@ usually because they fell down from a ship or the ship sank. And then they basic
 
 | where the man swims | how he finds his way |
 |---|---|
-| ⭐ **the shore band** — rivers, ponds, small lakes, the sea within the band of the shore | ⭐ the INFANTRY navmesh holds the swimmable water as its own AREA (`SwimArea`), priced ×3 (a swimmer's 0.7 m/s against a walk's ~2 m/s): ONE query crosses water and land and picks the best landing itself |
+| ⭐ **the shore band** — rivers, ponds, small lakes, the sea within `BandM` = 300 m of the shore | ⭐ the INFANTRY navmesh holds the swimmable water as its own AREA (`SwimArea`), priced ×3 (a swimmer's 0.7 m/s against a walk's ~2 m/s): ONE query crosses water and land and picks the best landing itself |
 | a slow vehicle in that water (standing, beached, or under `CarveSpeedMps`) | ⭐ CARVED out of the infantry mesh: its hull box rebakes the tiles under it — every `CarveRefreshS` (20 s) while it moves slowly, once when it stops |
 | a fast boat (above `CarveSpeedMps`) | ⛔ not carved — gone before a swimmer would meet it |
 | ⭐ **open sea** (water outside the band) | ⛔ no mesh. He steers straight at his goal like a small craft; where that line crosses a vehicle's hull box, he steers via the box's nearer corners, padded by his radius (`HullDetour`) — recomputed as it moves |
@@ -139,20 +139,36 @@ graph TD
 *Who runs it and when: the bake at load, the carver on its own timer in a serial pass (never mid-tick from a worker thread), the detour inside the walker's
 step. The splice is drawn dead: inside the band nothing calls it.*
 
-## 4. Open measurements (before READY-TO-BUILD)
+## 4. Measurements and the design values *(`2026-12-23`; `coast` 2 × 2 km, 24 m tiles, 4-core cloud VM, Debug build; a scratch test, not committed)*
 
-| | why it decides | how |
+### ① The cost of the planned carving (a 60 × 10 m and a 17 × 5 m hull)
+| hull | tiles rebaked | ⭐ planned cost — bake only those tiles and swap them |
 |---|---|---|
-| ⛔ the cost of one touched-tile rebake under a 60 m hull | decides `CarveRefreshS` and how many hulls may be carved | time the rebuild on `coast` with the small ship |
-| ⛔ `BandM` | how much sea enters the mesh | the widest water a scenario expects a man to swim to a goal (the landing craft beaches ~1.45 m deep, near the beach) — lean 150 m (today's `BankSearchM`) |
-| ⛔ the swim cost factor in the filter | ×3 is speed-based; check the A* heuristic scale (the trench precedent) stays admissible | a rail: a swimmer prefers 20 m of beach walk to 20 m more swim |
+| 60 × 10 m | ≈ 6 | **≈ 30 ms** *(estimate: 6 × ≈ 5 ms, the average infantry tile bake, thread time)* |
+| 17 × 5 m (LCM) | ≈ 4 | **≈ 20 ms** *(estimate, same basis)* |
+
+- ⚠ The swap of only the touched tiles is **not built, so not measured**. S-2 must build it: today's rebuild path (`RecastNavmeshFactory.BuildWithKeys` with a dirty
+  region) costs the whole map whatever the box — measured **4.3 s / 1.07 GB** per run with the water layers, **1.6 s / 26 MB** for the infantry layer alone (median of 10, warm).
+- ⇒ `CarveRefreshS` = 20 s is affordable for the planned carve; it is not for today's path reused as it is.
+
+### ② The shore band — **a design value: `BandM` = 300 m**
+- **Why** (realism, user `2026-12-23`: the design says what we want, not what today's scenarios do): a soldier without his pack can swim a few hundred metres; farther out is the
+  open-sea / man-overboard case (S-3); a channel up to 600 m wide is crossed in one search.
+- **Cost on `coast`:** 0.664 km² of water; the band touches 1 308 tiles, **1 106 of them new** to the infantry layer (today 4 476 ⇒ +25 % tiles to bake and hold).
+
+### ③ The planned ×3 swim price and the A* heuristic (`CircleSearch.RunAStar`, `DoorAwareQueryFilter`)
+- The heuristic is `straight distance × 0.999 × HeuristicScale`; it never over-estimates while every metre costs **at least** `HeuristicScale`.
+- **×3 keeps it admissible**, start in the water and goal on land or the reverse: land costs ≥ 1 and water 3. No scaling is needed. The trench rule does not transfer
+  because it is not needed: a trench is priced 0.7, below 1, so only there is the heuristic scaled down.
+- ⚠ The estimate is looser over water, so a long crossing expands more nodes against the cap of 20 000 (`MaxSearchIterations`). **Not measured** (no swim area exists yet) —
+  S-1's rail reads the expansion count on a 600 m crossing.
 
 ## 5. Tasks *(ids allocated when built)*
 
 | # | what | proof |
 |---|---|---|
 | S-1 | `SwimBand` + `SwimAreaSource`: the swimmable water (deeper than `Swim.WadeDepthM`) within `BandM` of the shore, baked into the infantry mesh as `SwimArea`; the filter prices it | rail: a path from the water to land picks the shorter TOTAL, not the nearest bank; CE-3800's case: a swimmer beside a beached LCM reaches its ramp foot without touching land |
-| S-2 | `HullCarver`: a framed vehicle in the band standing or under `CarveSpeedMps` rebakes the tiles under its hull box, refreshed every `CarveRefreshS`; a fast one is never carved | rail: a swimmer's path round a carved LCM; the rebake allocation-free in the steady state |
+| S-2 | `HullCarver` (with the touched-tile swap, §4 ①): a framed vehicle in the band standing or under `CarveSpeedMps` rebakes the tiles under its hull box, refreshed every `CarveRefreshS`; a fast one is never carved | rail: a swimmer's path round a carved LCM; the rebake allocation-free in the steady state |
 | S-3 | `HullDetour` in the walker's step for a swimmer outside the band | rail: a man overboard 30 m off a ship's beam, sent to its stern ladder, goes round the bow or stern, never through |
 | S-4 | retire the splice inside the band (kept outside it until S-3 covers every case) — ⚠ KEEP the overboard rule working: `KeepAboard` (CE-3812/3813) and `NavigationIntent.OrderedOffDeck` (CE-3814) sit beside the splice in `PathfindingSolverSystem`; with swim water ON the infantry mesh an unordered move from a deck must still find no way into the water | `nv-board-from-deep-water` faster (no beach detour), `nv-wade-ashore`, `nv-speedboat-to-beach`, `nv-boat-sinks` unchanged |
 | S-5 | scenario `nv-swim-round-the-hull` (CE-3800's own): a man in the water beside a full LCM, turned to its ramp | F: aboard by the ramp; R: never on land on the way, never through the hull |
