@@ -236,7 +236,7 @@ namespace Hrot.AI.Behaviors.Brains
         }
 
         private static NodeStatus Circle(ref DroneHuntParams p, Entity self, EntityRepository world, Vector3 at, double now, Vector3 centre, float radius, float height)
-            => Fly(ref p, self, world, now, AirAttackNodes.SearchCircle(at, centre, radius), height);
+            => Fly(ref p, self, world, now, AirAttackNodes.SearchCircle(at, centre, radius), height, AirAttackNodes.CircleArrivalM(radius));
 
         private static NodeStatus Hover(ref DroneHuntParams p, Entity self, EntityRepository world, double now, Vector3 over, float height)
             => Fly(ref p, self, world, now, over, height, HoverArrivalM);

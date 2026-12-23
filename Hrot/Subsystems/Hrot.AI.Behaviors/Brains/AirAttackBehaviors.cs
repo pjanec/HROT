@@ -788,7 +788,7 @@ namespace Hrot.AI.Behaviors.Brains
                     return NodeStatus.Running;
                 }
                 var to = SearchCircle(at, p.Point, radius);
-                return LocomotionMoveTo.Issue(world, self, new Vector3(to.X, to.Y, p.Point.Z + height), speed, AirOrderNodes.DefaultArrivalRadius, source: MoveSource.Attack)
+                return LocomotionMoveTo.Issue(world, self, new Vector3(to.X, to.Y, p.Point.Z + height), speed, CircleArrivalM(radius), source: MoveSource.Attack)
                     ? NodeStatus.Running : NodeStatus.Failure;
             }
 
@@ -862,6 +862,11 @@ namespace Hrot.AI.Behaviors.Brains
             float bearing = MathF.Atan2(off.Y, off.X) + OrbitLeadRad;
             return point + new Vector3(MathF.Cos(bearing) * radius, MathF.Sin(bearing) * radius, 0f);
         }
+
+        /// <summary>CE-17000: a circle's arrival radius (m), kept inside the 30 deg lead chord (never 20 m on a 30 m loiter circle, whose chord is
+        /// 15.5 m and made RotorcraftModel stop as arrived) and at least RotorcraftModel.DefaultArrivalRadiusM (never 0, which marks a strike dive).</summary>
+        public static float CircleArrivalM(float radius)
+            => Math.Clamp(radius * 0.25f, Fdp.Toolkit.Motion.RotorcraftModel.DefaultArrivalRadiusM, AirOrderNodes.DefaultArrivalRadius);
 
         /// <summary>⭐ <c>CE-13032</c> — is the attack pursuing or diving on a target and not yet committed (the hunt may still turn away)?</summary>
         public static bool PursuingUncommitted(in AirAttackState ws) => ws.Committed == 0 && ws.BatteryOut == 0 && ws.Stage is StagePursue or StageDive;
