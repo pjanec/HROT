@@ -73,7 +73,7 @@ Next per PLAN §3.5: measure the four editor questions — where *Put aboard* li
 | CE-18001 | P3 | tutorial (this lane) | no route shows the editor UI as a picture — `/film/capture` is the 3-D scene only, no panels or HUD. The frame rails already screenshot the window, so the capability exists and the HTTP surface lacks it. After CE-18000 |
 | CE-18002 | P2 | tutorial | ✅ BUILT `3932b367` — the open picker publishes itself as the panel `asset_picker` (window name, title, tree rows, listed count). A walker can READ a dialog |
 | CE-18003 | P2 | tutorial | ✅ BUILT `4c97e4d0` — a row's DISPLAY LABEL is not its widget id (an entry is `Selectable("##sel")` inside `PushID(entry.Id)`; a folder is keyed by its full path) ⇒ a walker can read the rows but cannot click one. Lean: publish each row's ACTIVATE PATH |
-| CE-18004 | P2 | tutorial | 📋 activating a tree row is not CLICKING it — a folder opens by its chevron or a double-click, and `igActivateItemByID` is a nav activation. ⇒ `/ui/imgui/*` can press a button but cannot work a TREE (every picker, the ORBAT, the asset browser). Lean: publish each row's RECT and click it with `/ui/input` |
+| CE-18004 | P2 | tutorial | ✅ BUILT `aaf2fdaf` — rows and buttons publish their rects (and a folder's chevron X); the real buttons are OK / Cancel, not the guessable names. Activating a tree row is not CLICKING it — a folder opens by its chevron or a double-click, and `igActivateItemByID` is a nav activation. ⇒ `/ui/imgui/*` can press a button but cannot work a TREE (every picker, the ORBAT, the asset browser). Lean: publish each row's RECT and click it with `/ui/input` |
 
 ## 4. Per-tutorial report
 
