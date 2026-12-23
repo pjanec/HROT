@@ -1071,7 +1071,7 @@ sequenceDiagram
 | **CE-13165** | H6 — the plan on a body-less platoon HQ above squad Alpha; boarding by fire team with the driver / gunner roles and a give-up; the drive by the built `PlatoonConvoy` | F6–F9, R3 | behaviors |
 | **CE-13166** | H7 — the cargo canopies drawn: the editor (`DescentDraw`) and the IG (`CargoDrop` on the wire) | a frame rail; a NOTE back from unreal-ig | ui + unreal-ig |
 
-### 11.10 CE-13166 (H7), the editor half — what `DescentDraw` draws for a `CargoDrop` *(ui `2026-12-22`; mockup only — the build waits on CE-13161)*
+### 11.10 CE-13166 (H7), the editor half — what `DescentDraw` draws for a `CargoDrop` *(ui; ✅ BUILT `2026-12-23` — as built below)*
 
 📄 Mockup: [`cargo-canopies.svg`](cargo-canopies.svg) (`scripts/gen-cargo-canopies-mockup.py`).
 
@@ -1131,3 +1131,16 @@ stateDiagram-v2
 | a load's place in the hold is kept in `Descent.Target` | a load means to land nowhere; measured each frame against a moving aircraft it slipped out in 0.1 s (the rail's first run) |
 | ⚠ component ids: `CargoRig` took 501; only 504, 509 and 510 are left of 512 | the next lanes need a bigger table: for the coordinator |
 
+**As built** (`DescentDraw.CargoCanopies` / `CargoPlatform` pure; `EntityBodyLayer3D.DrawCargoDrop` places them):
+
+| descent / rig | drawn |
+|---|---|
+| `Exit` (on its rollers down the hold) | the platform only — the canopies are packed |
+| `Deploying` | the three grow from streamers over `CargoDrop.OpenSeconds` (4 s) |
+| `Canopy` | open, as the table above |
+| `Landed` | they collapse behind the platform over 1.2 s, the lines and confluence coming down with them; gone when the descent is removed (`LandingSeconds` 2 s) |
+| no descent, `CargoRig` touched down and not freed | the platform stays under it |
+| freed (`DeRigged01` 1), or never dropped | nothing |
+| `CargoRig.FailedCanopies` | the last N stay streamers |
+
+⭐ Drawn before the screen-size band, so the canopies show when the vehicle is a few pixels; 0 B per steady frame. Rails: `Map3DFrameRail.CE13166_ACargoDrop_…` (red-proved), `Map3DTests.CE13166_CargoCanopies_…`.

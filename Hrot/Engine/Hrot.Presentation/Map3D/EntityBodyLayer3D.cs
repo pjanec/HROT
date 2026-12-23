@@ -261,6 +261,7 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
         AmbientDrawn = 0; DeadAnimalsDrawn = 0; FlockBirdsDrawn = 0;
         BodiesDrawn = PartsDrawn = DoorsDrawn = JumpsDrawn = CarriedDrawn = GunnersDrawn = GunnersTurned = PillionsAimed = ShoulderedDrawn = FaceDetailsDrawn = StainsDrawn = DetailsDrawn = LittersDrawn = TeamLoadsDrawn = 0;
         DescentsDrawn = CanopiesDrawn = RopesDrawn = CutRopesDrawn = 0;
+        CargoCanopiesDrawn = CargoPlatformsDrawn = 0;
         _ropeUsers.Clear();
         _carried.Clear();
         _shouldering.Clear();
@@ -383,6 +384,7 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
             //   stays where it last pointed (its pose is no longer driven). A dead person is drawn by the Dead figure instead (VE-S).
             // ⭐ CE-4557 (§6ak D-1, D-2, D-7) — by its height on screen: too small to see ⇒ nothing; a few pixels ⇒ one box in its main colour; else the
             //   full figure. ⭐ A selected body and the operator's own are always Full (their boxes, labels and eyes need the pose).
+            if (look.Family != VisualFamily.Person && !animal) DrawCargoDrop(world, e, size, shader, simTime);   // ⭐ CE-13166 — before the screen band: the canopies show when the vehicle is a few pixels
             var band = BandOf(world, e, size, hasSelection);
             if (band == ScreenBand.Hidden) { BodiesHidden++; continue; }
             if (band == ScreenBand.Far) { DrawFar(world, e, look, size, type, colour, hasNet); continue; }
@@ -1240,6 +1242,40 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
             DrawPart(piece.Shape switch { PartShape.Cone => _cone, PartShape.Cylinder => _cylinder, _ => _cube }, piece.Local, colour, body, shader);
         foreach (var (a, b) in _lines) DrawPart(_cube, DescentDraw.Stick(a, b, LineThickness), Line, body, shader);
         CanopiesDrawn++;
+    }
+
+    /// <summary>⭐ <c>CE-13166</c> — a load's platform brown (mockup cargo-canopies.svg).</summary>
+    private static readonly Color CargoDeck = new(107, 90, 62, 255);
+
+    /// <summary>Cargo canopies (the open or collapsed ones) and platforms drawn by the last frame (rails).</summary>
+    public int CargoCanopiesDrawn { get; private set; }
+    public int CargoPlatformsDrawn { get; private set; }
+
+    private readonly List<(Vector3 A, Vector3 B)> _slings = new(4);
+
+    /// <summary>
+    /// ⭐ <c>CE-13166</c> (Airborne §11.10) — a vehicle on its way down on a <see cref="Fdp.Toolkit.Motion.DescentKind.CargoDrop"/>: its platform, and once the canopies are out three of them
+    /// (<see cref="DescentDraw.CargoCanopies"/>). Landed, they collapse behind it; while it is still rigged on the ground (<c>CargoRig</c> not freed) the platform stays under it.
+    /// </summary>
+    private void DrawCargoDrop(EntityRepository world, Entity e, Vector3 size, LitShader shader, double simTime)
+    {
+        bool descending = TryDescent(world, e, out var d) && d.Kind == Fdp.Toolkit.Motion.DescentKind.CargoDrop;
+        var rig = default(Fdp.Toolkit.Motion.CargoRig);
+        bool rigged = world.IsComponentTypeRegistered<Fdp.Toolkit.Motion.CargoRig>() && world.HasComponent<Fdp.Toolkit.Motion.CargoRig>(e)
+                      && (rig = world.GetComponentRO<Fdp.Toolkit.Motion.CargoRig>(e)) is { TouchdownMps: > 0f, DeRigged01: < 1f };
+        if (!descending && !rigged) return;
+        ref readonly var tf = ref world.GetComponentRO<SimTransform>(e);
+        var body = Matrix4x4.CreateFromQuaternion(tf.Rotation) * Matrix4x4.CreateTranslation(tf.Position);
+        DrawPart(_cube, DescentDraw.CargoPlatform(size), CargoDeck, body, shader);
+        CargoPlatformsDrawn++;
+        if (!descending) return;
+        float opening = DescentDraw.Opening(d, simTime, Fdp.Toolkit.Motion.CargoDrop.OpenSeconds);
+        DescentDraw.CargoCanopies(size, opening, DescentDraw.CargoCollapse(d, simTime), rig.FailedCanopies, _canopy, _lines, _slings);
+        foreach (var piece in _canopy)
+            DrawPart(piece.Shape == PartShape.Cone ? _cone : _cylinder, piece.Local, RoundCanopy, body, shader);
+        foreach (var (a, b) in _lines) DrawPart(_cube, DescentDraw.Stick(a, b, LineThickness * 2f), Line, body, shader);
+        foreach (var (a, b) in _slings) DrawPart(_cube, DescentDraw.Stick(a, b, LineThickness * 4f), Line, body, shader);
+        CargoCanopiesDrawn += _canopy.Count / 2;
     }
 
     /// <summary>⭐ <c>CE-1119</c> U-2 — the ejection seat's grey and its rocket's flame (unlit-bright: an emitter, VE's rule).</summary>
