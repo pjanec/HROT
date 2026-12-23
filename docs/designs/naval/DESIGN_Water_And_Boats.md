@@ -493,9 +493,19 @@ move), then removes it and he sits. ✅ Rail `CarrySystemTests.CE3737_AboardFrom
 ⭐ **AS BUILT — CE-3738 (backend `2026-12-23`, the `Embark` node is behaviors' — cross-lane):** an `Embark` order with no free passenger seat on a craft with a deck
 and a RAMP (the landing craft; also any other ramp carrier) no longer fails: `DeckNodes` (from `EmbarkNodes.Embark`, one branch) walks him to the ramp's foot,
 asks the ramp down, walks him up it in the craft's frame (CE-16000) to his own place behind the seats, asks it up; he is `Aboard` (standing, carried), never
-seated. ⛔ A craft with NO ramp (speedboat, CB90, patrol boat) still fails on full seats — there is nothing to walk up (over the side is a seat crossing). ⛔ The
-ramp's lip must be near the bed: in 1.2 m of water a wading man does not step onto it. ⚠ Men whose way to the foot starts in the water are planned by way of the
+seated. ⛔ A craft with NO ramp (speedboat, CB90, patrol boat) still fails on full seats — there is nothing to walk up (over the side is a seat crossing). ⛔ ~~The
+ramp's lip must be near the bed: in 1.2 m of water a wading man does not step onto it.~~ **SUPERSEDED by CE-3801 (below): he climbs onto it.** ⚠ Men whose way to the foot starts in the water are planned by way of the
 nearest bank (CE-3736's splice), so a man who was swimming to the hull's side when the seats filled goes back toward the beach first.
+⭐ **AS BUILT — CE-3801 (backend `2026-12-23`): from the water ONTO the lowered ramp.** The one place is the muscle's walker step (`CarKinematicsSystem.TryBeginRampClimb`,
+beside the ramp's way-off leg `RampLeg`): a man NOT aboard, in the water, within reach in FRONT of a lowered ramp's lip (from 0.15 m inside it to `StartReachM` beyond), heading inward
+up it, whose lip is more than a step (`TerrainWorld.StepHeight` 0.6 m) above his feet, or who is out of his depth, starts the **`OverSide`** crossing (BW-1's kind, not a new one —
+same motion: up from the water over an edge, crouched, hands busy, 3 s) to a point 0.45 m in from the lip on the ramp; the walker then walks up. The lip is at the water line (hinge +0.27 m, 95°),
+so he walks up unaided only to ≈ 0.55 m of water; nothing changes there or on dry ground. He is `Aboard` the SAME tick the climb ends. ⭐ Found by the scenario and fixed with it:
+the arbiter (`VehicleOpeningsSystem`) counts a man mid-climb as on the ramp (no raise, and a ramp that began closing under him goes down again); `DeckNodes`' ramp foot moved from
+0.3 m INSIDE the lip to 0.35 m outside it (cross-lane, behaviors' file) — the ramp lowering came down over a waiting man. ✅ Rails `FrameReaderTests.CE3801_…` (0.3 … 1.4 m),
+`VehicleOpeningsTests.CE3801_…`; scenario `demos/naval/nv-board-from-deep-water`. ⚠ Not covered: the crossing is not carried with a craft that moves during its 3 s; a man already UNDER the
+lip does not climb (he would rise through the slab). ⚠ The men still come by way of the beach (CE-3800), and an idle SOP move from aboard can walk one off again (CE-3812).
+
 ⭐ Found by its scenario and fixed (`NavalMotion`): a hull PUT on a beach (bow on the bed, never run there by an order) could not back off — it now starts such an
 order by refloating astern, and a hull already on the bed may always move toward deeper water. ⚠ A beach ORDER still stops with the bow at draught depth
 (≈ 1.45 m for the LCM), deeper than men can walk aboard from — the hull has one draught, no shallow bow.
