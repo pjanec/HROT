@@ -169,7 +169,7 @@ layer every node already bakes.
 | contact afloat (SR-11) | fired on | returns fire ≤ 3 s; drives through; turns away when blocked | never stops in the kill zone |
 | escort / holding (SR-12) | transit; after landing | leads a river column / threat side at sea; transports hold offshore | the column order; transports at the holding point |
 
-## 7a. SR-7 / SR-8 as built — the gunboat answers a call for fire *(behaviors, `2026-12-23`; build-state: BUILDING; CE-13120, CE-13121)*
+## 7a. SR-7 / SR-8 as built — the gunboat answers a call for fire *(behaviors, `2026-12-23`; build-state: BUILT — `sr-call-for-fire` passes; CE-13120, CE-13121)*
 
 ⭐ INVENTORY *(queries run `2026-12-23`)*: `search_graph` `.*(Gunboat|Water|Naval|Shore).*` Class → 5, the one water answer is **`TerrainWater`** (CE-4695: "is this point under authored water?", no allocation) · `ls Spatial/Eqs` → 47 files, **no water test** · `SupportCommandBehavior.KindOf` → a boat with no mount of its own is `None` (a Swift's guns are separate weapon systems on stations) · `BoatDuelBehavior` (CE-13149) → the boat only STEERS, its gunners fire for themselves (`FireFromSeat`, CE-13148) · `StaffSystems` → a FireSupport is raised for an INDIRECT-FIRE element seen (the request chain of `uc-request-chain-dry`) · `ReturnToBaseBehavior` → the brain-side EQS pattern (`EqsChildSensor` with a context point).
 
