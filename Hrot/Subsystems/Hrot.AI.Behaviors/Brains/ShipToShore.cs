@@ -37,6 +37,20 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>A boat back within this far (m, flat) of its ship's launch point, empty, is taken back into the stock (NV-18).</summary>
         public const float RecoverMetres = 60f;
 
+        /// <summary>⭐ <c>CE-13124</c> (Raids SR-12) — how far off the beach (m, flat, back along the run in) an empty boat HOLDS on call: out of the beach's small-arms
+        /// fight, still minutes from the beach for an extraction. ⛔ Boats do not wait on the beach (SR-12); nor do they go back aboard while the landing may call them.</summary>
+        public const float HoldingMetres = 400f;
+
+        /// <summary>⭐ <c>CE-13124</c> — the wave's HOLDING point: <see cref="HoldingMetres"/> back from the lane toward the ship's launch point — the water the boats ran in
+        /// over. A ship nearer than that plus <see cref="RecoverMetres"/> holds them at its launch point (aboard, on call there).</summary>
+        public static Vector3 HoldingPoint(Vector3 lane, Vector3 launch)
+        {
+            float d = Flat(lane, launch);
+            if (d <= HoldingMetres + RecoverMetres) return launch;
+            float k = HoldingMetres / d;
+            return new Vector3(lane.X + (launch.X - lane.X) * k, lane.Y + (launch.Y - lane.Y) * k, launch.Z);
+        }
+
         /// <summary>The wave's name: "&lt;ship&gt; W&lt;n&gt;". ⚠ n is the ship's launch count + 1 — unique and the same on every node, not consecutive per wave.</summary>
         public static string WaveName(string ship, int n)
         {
@@ -112,7 +126,7 @@ namespace Hrot.AI.Behaviors.Brains
                 world.RemoveComponent<StowedAboard>(squad);   // ⭐ A6 — the men are asked for: a save from now on holds them, never the squad stowed twice
             }
             if (names.Count == 0) return false;
-            var home = DroneHqs.LaunchPointOf(world, ship, hqType?.LaunchForwardM ?? 6f);
+            var home = HoldingPoint(lane, DroneHqs.LaunchPointOf(world, ship, hqType?.LaunchForwardM ?? 6f));   // ⭐ CE-13124 SR-12 — empty, they hold offshore
             string json = JsonSerializer.Serialize(new BoatWaveParamsJsonDto { Lane = lane, Home = home }, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed);
             DroneStrikeGroups.Launch(world, ship, shipNid, hqType, ref stock, wave, names.ToArray(), types.ToArray(), loads.ToArray(), BehaviorNames.BoatWave, json);
             return true;
@@ -226,7 +240,7 @@ namespace Hrot.AI.Behaviors.Brains
         internal static float Flat(Vector3 p, Vector3 q) { float dx = p.X - q.X, dy = p.Y - q.Y; return MathF.Sqrt(dx * dx + dy * dy); }
     }
 
-    /// <summary>⭐ <c>CE-13111</c> — the wave's params: the lane's beach point, the ship's launch point.</summary>
+    /// <summary>⭐ <c>CE-13111</c> — the wave's params: the lane's beach point; where an empty boat goes (⭐ CE-13124: the wave's holding point, <see cref="ShipToShore.HoldingPoint"/>).</summary>
     [StructLayout(LayoutKind.Sequential)]
     public struct BoatWaveParams
     {
@@ -243,7 +257,8 @@ namespace Hrot.AI.Behaviors.Brains
     /// <summary>
     /// ⭐⭐ <c>CE-13111</c> (W&amp;B §10.11) — <c>BoatWave</c>, the play of a wave's group unit (its boats are its roster): each boat is sent to the lane's beach point
     /// (<c>MoveToLocation</c> — beaching is the boat's own, CE-13107: it holds <c>Unloading</c> there and its squad gets out by its SOP, B3); once no live man rides in a
-    /// boat that has beached, it is sent home to the ship's launch point, where <see cref="ShipToShoreSystem"/> takes it back. Success when no boat is left.
+    /// boat that has beached, it is sent to <c>Home</c> — ⭐ CE-13124 (SR-12): the wave's HOLDING point offshore, where it waits on call (a ship nearer than that: its launch point,
+    /// where <see cref="ShipToShoreSystem"/> takes it back). Success when no boat is left.
     /// <para>⭐ The parallel rule: the group writes only its own state; each boat's move is an ORDER (a command); the boats' status and seats are reads of components
     /// the brain phase does not write.</para>
     /// </summary>

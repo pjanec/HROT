@@ -29,3 +29,5 @@ current-answer: the table
 | parallel safety | `stepped-hash.py --threads 1,4,8 --scenario sr-call-for-fire` → STATE EQUAL (⚠ without `--verify` the script runs the RELEASE runner — pass `--dll` the Debug one on a VM with no Release build) |
 | CE-13122 landing fires | ✅ built `a8cfae880f` (the ship's gunboat covers a settled wave, shifts at 200 m by its own sector; a crewman takes his vehicle's sector); `sr-raid-opposed` running |
 
+| ⭐ CE-13122 DONE | `sr-raid-opposed` PASS 11/11 (`85bb90e36b`): the wave's group needed `InertSop` (it pulled the RHIBs back under fire); F6 reworded — the shift (24 s) comes before the Swift's first round (24.15 s, a depth gunner). `sr-ship-raid-quiet` PASS. Merged backend + aero |
+| CE-13124 SR-12 holding | the empty boats HOLD 400 m off the beach (`ShipToShore.HoldingPoint`), not back aboard; quiet raid row F5; `sr-river-ambush` (SR-11) written first |

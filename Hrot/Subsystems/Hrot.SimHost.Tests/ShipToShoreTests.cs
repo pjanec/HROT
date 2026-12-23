@@ -143,6 +143,28 @@ namespace Hrot.SimHost.Tests
             Assert.False(ShipToShore.Answer(_w, ship, platoon, Lane));
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-13124</c> (Raids SR-12) — the wave's empty boats HOLD offshore on call: the launched wave's <c>Home</c> is 400 m back from the lane toward the ship
+        /// (here 562 m off), where the ship does not take them back; a ship nearer than that holds them at its launch point. 🔴 Red-proof: <c>Home</c> = the launch point ⇒
+        /// the boats go back aboard.
+        /// </summary>
+        [Fact]
+        public void CE13124_AWavesEmptyBoats_HoldOffshore_400mOffTheBeach_NotBackAboard()
+        {
+            var ship = Ship();
+            var platoon = Platoon(Squad("Raid 1", 8201, ship));
+            Assert.True(ShipToShore.Answer(_w, ship, platoon, Lane));
+            var wave = ((Fdp.ModuleHost.Abstractions.ISimulationView)_w).GetManagedComponentRO<PendingStrikeGroups>(ship).Groups.Single();
+            var p = System.Text.Json.JsonSerializer.Deserialize<BoatWaveParamsJsonDto>(wave.ParamsJson, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed)!;
+            Assert.Equal(400f, Vector2.Distance(new Vector2(p.Home.X, p.Home.Y), new Vector2(Lane.X, Lane.Y)), 1);   // 400 m off the beach …
+            Assert.Equal(304.3f, p.Home.X, 1);   // … on the run-in toward the launch point (306, 150): 162 m short of it
+            Assert.Equal(312.0f, p.Home.Y, 1);
+            var holding = Boat(ship, p.Home, p.Home);
+            Assert.False(ShipToShore.TryRecover(_w, holding));
+            var near = new Vector3(300f, 400f, 0f);
+            Assert.Equal(near, ShipToShore.HoldingPoint(Lane, near));
+        }
+
         /// <summary>⭐ <c>CE-13111</c> (A5) — short stock: as many squads as boats; the rest stay stowed (and ask again). 🔴 Red-proof: no stock check ⇒ three boats.</summary>
         [Fact]
         public void CE13111_ShortStock_TheRestStayStowed()
