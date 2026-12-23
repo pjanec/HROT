@@ -86,7 +86,7 @@ Legend: ⏳ not started · 🔄 running · ✅ closed (passes — evidence) · �
 | lanes ahead of me | coordinator 2 · ship 30 · behaviors 4 · backend 10 · ui 13 · terrain 0 · aero 37 · unreal-ig 1 |
 | ⭐ **did ship touch MY rows?** | **NO.** Its tracker diff names 36 of my 46 ids, but `git show origin/ship:…` shows the ORIGINAL, UNCLAIMED text for every one checked (CE-2564, CE-2451, CE-3477, CE-2560) — the diff hits are the pre-claim lines on their side (git also warns of multiple merge bases). ⇒ no double work; the claim rule held |
 | other lanes on my ids | backend / ui / aero touch only `CE-11057` and `CE-13105` — both still mine, read their edits at the merge |
-| ⏸ **merge DEFERRED until wave A ends — deliberate** | ship and aero change **45** and **51** files under `scenarios/` and `Hrot/Runner/`. Merging those under three IN-FLIGHT scenario shards would change the assets being judged mid-run and invalidate the wave's evidence. "Merge first, every item" is met by merging before the NEXT row, not by corrupting the running one |
+| ✅ **merge DONE `2026-12-23` after wave A** — all eight lanes, pushed `218cba49c2`; two tracker conflicts + one `NED_DDS_Protocol.md` wording conflict (row 275 `dtAboard`, took ship's). Tracker gate green, 43 live claims intact, CE-8334 fix intact, `dotnet restore` run. ⏸ *Was deferred, deliberately* | ship and aero change **45** and **51** files under `scenarios/` and `Hrot/Runner/`. Merging those under three IN-FLIGHT scenario shards would change the assets being judged mid-run and invalidate the wave's evidence. "Merge first, every item" is met by merging before the NEXT row, not by corrupting the running one |
 
 ## 2a. Wave A — first results (`artifacts/scenario-regression/drone-waveA`, 7 of 31 in)
 
@@ -101,6 +101,38 @@ Legend: ⏳ not started · 🔄 running · ✅ closed (passes — evidence) · �
 | `c8-open-100` | ❌ **FAIL 11/18** — *Blue down 3 … Blue down 9* | the `c8-open-*` third of **CE-2451** is **STILL VALID** |
 
 ⚠ **The goldens that differ are NOT the t = 0 layout difference CE-3449 describes.** `bc-room-clear`'s first differing snapshot is **t = 10 s** with real behaviour values (`health: golden 50 run 100`, `WeaponPosture.Kind: golden AtEase run Ready`, positions, a different first shooter) ⇒ behaviour moved since the capture, which is expected after the CE-2564…CE-2567 and CE-2563 fixes. Re-capture is still CE-3449's lean, but the *reason* in the row is stale — re-described when the wave is in.
+
+## 2c. Wave A — ALL 31 IN (evidence at `276235fccd`, the PRE-merge tree; wave B re-runs the passes on the merged tree before anything closes)
+
+**14 PASS** · bc-house-clear 5/5 · bc-house-defended 4/4 · bc-room-clear 5/5 · bl-river-crossing 8/8 · bt-doors 5/5 (golden same) · bt-grenade-posture 4/4 · bt-mortar-roof 6/6 · bt-window-duel 3/3 · cc-battalion 5/5 · df-civilian-ordered 6/6 · farm-under-fire 9/9 · pc-defend-house 13/13 · ua-civ-surrender 5/5 · uc-urban-battle 20/20
+
+**17 FAIL** · ac-sam-dodge-route 4/7 · archer-ambush 2/4 · bulldozer-armour 4/5 · c8-open-100 11/18 · c8-open-200 11/18 · c8-open-275 8/18 · dv-rifle-window 5/8 *(windowed, xvfb — in `shard-0/windowed/`)* · ia-area-defend 4/6 · pc-ambush-bypass 6/7 · pc-corridor-fight 19/20 · pc-urban-ambush 3/6 · tr-episode-death-continue 1/6 · ts-house-defenders 3/5 · ua-squad-danger-crossing-hold 1/3 · ua-universal-soldier 2/4 · uf-corner-fight 13/14 · village-street-fight 22/25
+
+| row | wave-A verdict | what it means for the row |
+|---|---|---|
+| **CE-2564 / 2565 / 2567** | pc-defend-house **13/13** | the three FIXED rows verified end to end ⇒ close |
+| **CE-2560** | pc-defend-house row *no Blue round hits a Blue man* **green** | the row's exact claim (a Blue round at 41.8 s) ⇒ close; ⚠ ONE deterministic run — an outcome claim wants several seeds |
+| **CE-3477** | bc-room-clear **5/5** incl. *both insurgents are down* | ⇒ close |
+| **CE-2341** | same run green | ⛔ **NOT closable on one run** — the row is *1 in 4*; repeats queued |
+| **CE-3478 / CE-5036** | bt-doors **5/5, golden same** | ⇒ close both |
+| **CE-3479** | bt-window-duel **3/3** | ⇒ close |
+| **CE-2436** | cc-battalion **5/5** | ⇒ close |
+| **CE-2533** | farm-under-fire **9/9** | ⇒ close |
+| **CE-9023** | uc-urban-battle **20/20** incl. the moves-on row | ⇒ close |
+| **CE-13105** | bl-river-crossing **8/8** | ⚠ the row says *red 3 / 8 runs* ⇒ repeats queued, not closable on one |
+| **CE-2160** | ua-universal-soldier RAN to completion (checks red, no native crash) | the GPF does not reproduce ⇒ close as NOT REPRODUCED with the command |
+| **CE-3449** | its four all PASS, goldens **different** | ⚠ the row's stated reason (*t = 0, fields the old golden never held*) is **STALE**: bc-room-clear's first difference is **t = 10 s** with real behaviour values ⇒ re-describe, then re-capture |
+| **CE-2451** | archer-ambush ❌ · c8-open-100/200/275 ❌ · bc-house-defended ✅ · bc-room-clear ✅ · bt-doors ✅ | **narrows from 7 scenarios to 4** |
+| **CE-2464** | ua-squad-danger-crossing-hold ❌ · pc-urban-ambush ❌ · pc-ambush-bypass ❌ | all three still red, but **ua-squad-danger-crossing-hold fails DIFFERENT rows** (*the squad holds at the crossing*, not *the Leader stays on the near side*) ⇒ re-describe |
+| **CE-2497** | uf-corner-fight **13/14**, L3 red | still valid; ⚠ the break is now **85.75 s**, the row says 112.25 s ⇒ re-describe |
+| **CE-3514** | dv-rifle-window **5/8** | still valid, exactly as described |
+| **CE-3552** | tr-episode-death-continue **1/6** | still valid |
+| **CE-3554** | bulldozer-armour **4/5**, *the squad hits the rifle dozer (20 rounds)* red | still valid, exactly as described |
+| **CE-3555** | ia-area-defend ❌ (the Blue East / Blue South rows, as described) · ua-universal-soldier ❌ · **ua-civ-surrender ✅** | narrows from 3 to 2 |
+| **CE-8342** | ac-sam-dodge-route, *the route resumes: it reaches its last waypoint* red | still valid, exactly as described |
+| **CE-2543** | ts-house-defenders, *(2) the Waverer gives up* red | still valid, exactly as described |
+| **CE-2553 / CE-2558** | village-street-fight **22/25**, three REALISM *stands wholly in the open* rows red | still valid — ⭐ REALISM rows, so strict (R-3130) |
+| **CE-4665** | pc-corridor-fight **19/20** · uc-urban-battle **20/20** | the row is a movement-count measurement, not these rows — needs its own probe |
 
 ## 2b. The gate for the CE-8334 fix *(CLAUDE.md rule 8; the weapon phase is cross-cutting, so row 8 binds)*
 
