@@ -1,74 +1,84 @@
 {
-  "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 - CE-6006 bulldozer armour: rifles bounce, the 3rd RPG kills (DESIGN_City_Battle_Showcase V-1a). The same numbers are pinned without a run by Hrot.Core.Tests BulldozerArmourTests.",
-  "runFor": 90,
-  "golden": false,
-  "anchors": {
-    "rpg1": {
-      "on": "shot",
-      "by": "RPG Man",
-      "at": "Dozer RPG",
-      "hit": "Dozer RPG",
-      "n": 1
-    },
-    "rpg2": {
-      "on": "shot",
-      "by": "RPG Man",
-      "at": "Dozer RPG",
-      "hit": "Dozer RPG",
-      "n": 2
-    },
-    "rpg3": {
-      "on": "shot",
-      "by": "RPG Man",
-      "at": "Dozer RPG",
-      "hit": "Dozer RPG",
-      "n": 3
-    }
+ "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 - CE-6006 bulldozer armour: rifles bounce, the 3rd RPG kills (DESIGN_City_Battle_Showcase V-1a). The same numbers are pinned without a run by Hrot.Core.Tests BulldozerArmourTests. \u2b50 CE-3554 (drone, 2026-12-23, user-approved): the old row 'the squad hits the rifle dozer (20 rounds)' asked for 20 rifle HITS on the dozer. Measured: the four riflemen fire ZERO rounds at anything in 90 s - WeaponChoice yields no mount when a weapon scores at or under MinUsableScore against the target's armour, so a rifleman never engages a 1000-HP dozer with a rifle. That is realistic, and emptying magazines into armour that cannot be hurt is not; R-3130 moves the ROW, never the behaviour. The row below now asserts the realism it stood for. The bounce physics stays pinned by BulldozerArmourTests.SmallArms_AndTheHeavyMachineGuns_DoNothing_OnAnyFace_*.",
+ "runFor": 90,
+ "golden": false,
+ "anchors": {
+  "rpg1": {
+   "on": "shot",
+   "by": "RPG Man",
+   "at": "Dozer RPG",
+   "hit": "Dozer RPG",
+   "n": 1
   },
-  "expect": [
-    {
-      "name": "the squad hits the rifle dozer (20 rounds)",
-      "on": "shot",
-      "by": "*Rifleman",
-      "at": "Dozer Rifle",
-      "hit": "Dozer Rifle",
-      "n": 20
-    },
-    {
-      "name": "the rifle dozer is not hurt",
-      "on": "field",
-      "who": "Dozer Rifle",
-      "path": "Health.Current",
-      "op": ">=",
-      "value": 1000,
-      "atEnd": true
-    },
-    {
-      "name": "the RPG man hits his dozer three times",
-      "on": "shot",
-      "by": "RPG Man",
-      "at": "Dozer RPG",
-      "hit": "Dozer RPG",
-      "n": 3
-    },
-    {
-      "name": "alive after the 2nd rocket",
-      "on": "field",
-      "who": "Dozer RPG",
-      "path": "Health.Current",
-      "op": ">",
-      "value": 0,
-      "after": "rpg2+2",
-      "before": "rpg3"
-    },
-    {
-      "name": "dead after the 3rd rocket",
-      "on": "field",
-      "who": "Dozer RPG",
-      "path": "Health.Current",
-      "op": "<=",
-      "value": 0,
-      "after": "rpg3+2"
-    }
-  ]
+  "rpg2": {
+   "on": "shot",
+   "by": "RPG Man",
+   "at": "Dozer RPG",
+   "hit": "Dozer RPG",
+   "n": 2
+  },
+  "rpg3": {
+   "on": "shot",
+   "by": "RPG Man",
+   "at": "Dozer RPG",
+   "hit": "Dozer RPG",
+   "n": 3
+  }
+ },
+ "expect": [
+  {
+   "name": "no rifleman wastes rounds on the rifle dozer (a rifle cannot hurt it)",
+   "never": {
+    "on": "shot",
+    "by": "*Rifleman",
+    "at": "Dozer Rifle"
+   }
+  },
+  {
+   "name": "...and the four riflemen are alive to have fired (the row above is not vacuous)",
+   "on": "field",
+   "who": "*Rifleman",
+   "path": "Health.Current",
+   "op": ">",
+   "value": 0,
+   "quantifier": "atLeast:4",
+   "atEnd": true
+  },
+  {
+   "name": "the rifle dozer is not hurt",
+   "on": "field",
+   "who": "Dozer Rifle",
+   "path": "Health.Current",
+   "op": ">=",
+   "value": 1000,
+   "atEnd": true
+  },
+  {
+   "name": "the RPG man hits his dozer three times",
+   "on": "shot",
+   "by": "RPG Man",
+   "at": "Dozer RPG",
+   "hit": "Dozer RPG",
+   "n": 3
+  },
+  {
+   "name": "alive after the 2nd rocket",
+   "on": "field",
+   "who": "Dozer RPG",
+   "path": "Health.Current",
+   "op": ">",
+   "value": 0,
+   "after": "rpg2+2",
+   "before": "rpg3"
+  },
+  {
+   "name": "dead after the 3rd rocket",
+   "on": "field",
+   "who": "Dozer RPG",
+   "path": "Health.Current",
+   "op": "<=",
+   "value": 0,
+   "after": "rpg3+2"
+  }
+ ]
 }
