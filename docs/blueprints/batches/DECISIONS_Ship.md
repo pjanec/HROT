@@ -1,13 +1,32 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-22
-current-answer: CE-9011 (a junction node's place in an imported road graph) is OPEN; the box truck is decided
+current-answer: CE-3509 (the test-only component-id range is full) and CE-9011 (a junction node's place in an imported road graph) are OPEN; the box truck is decided
 stale-below: nothing
 related-designs:
   - NOTE_UnrealIg_To_Ship_Bus_And_Truck_Models.md — the measured models this question comes from
   - ../../designs/naval/DESIGN_Vehicles_With_Decks.md §3b — the box truck's layout (CE-3756)
 -->
 # DECISIONS — ship
+
+## `CE-3509` (the ReplayBrowser harness sits on production component ids 296–299) — the test-only id range is FULL · `2026-12-23` · ⏳ OPEN, needs a decision
+
+**STILL VALID, and the row names its own blocker.** ⇒ this lane skips it (PROTOCOL §3).
+
+📐 Re-measured `2026-12-23`: `FDP/Toolkits/Fdp.Toolkits.Tests/ReplayBrowser/Support/FdpRecordingHarness.cs:11-29` still declares `HarnessPosition` 296, `HarnessVelocity` 297, `HarnessTransform` 298, `HarnessEntityInfo` 299 — and `FDP/Engine/Fdp.Core/GlobalComponentIds.cs:1082/1085/1088/1090` now gives exactly those four to PRODUCTION `DeviceParams` / `DeviceInputBinding` / `CabinOf` / `CabinPosition`. `ComponentTypeRegistry` is process-global and throws on a second type for one id, so any `Fdp.Toolkits.Tests` rail that registers one of those production types passes or fails **by test order**.
+
+⛔ **Why it cannot simply be moved:** the harness needs FOUR ids free in production AND in `Fdp.Toolkits.Tests`. Measured in that project, the ids in use are `8 200 210 213 220 221 230 239-249 292 294-299 457 481-483 492 494-511` — **the whole 500–511 test-only range (R-44) is taken**, and the production-free ids the row names (318 / 319 / 324) are parked for other lanes. The mask is **512 bits**, so there is no room above 511 without growing it.
+
+| option | cost | what it gives |
+|---|---|---|
+| **A — release one parked block of four** (e.g. 318/319/324 + one more) to the test-only range | a lane loses parked ids; a one-line note in `GlobalComponentIds.cs` and R-44 | the harness moves today, nothing else changes |
+| **B — grow the mask past 512 bits** | `BitMask512` → a wider mask: every component mask, every saved layout and anything that assumes 512 (R-44's own note *"after that the mask must grow"*) | room for every lane for a long time; ⛔ far the largest blast radius, and a wire/layout concern |
+| **C — give `Fdp.Toolkits.Tests` a per-process registry** so test ids need not be globally unique | the per-world registry work (`Architect_Question_92`) | removes the whole class of collision; ⛔ not a bug fix, a programme |
+
+⭐ **My lean: A**, as the smallest change that ends a live, order-dependent hazard — and the ids that are parked are parked, not used. ⚠ **What would flip it:** if the lanes holding 318 / 319 / 324 have them spoken for in work already in flight (not measured — I did not ask them). ⛔ B is the right answer eventually and the wrong answer to this row.
+
+⚠ **A separate finding, NOT this row:** five `Fdp.Toolkits.Tests` ReplayBrowser **Federation** rails are red, and they are red **run alone** (`TransientMasterBuilderTests` RBF_P3T5 ×3 + V6, `BinaryMergerTests.Oracle_…`), e.g. `System.InvalidOperationException : No entity with NetworkIdentity.Value=200` at `TransientMasterBuilderTests.cs:93`. Deterministic ⇒ **not** the id-order hazard above. Filed as its own row (see the status file).
+
 
 ## `CE-9011` (the SUMO-imported road graphs kink at every junction) — where should a junction's node SIT? · `2026-12-22` · ⏳ OPEN, needs a decision
 

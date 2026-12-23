@@ -36,7 +36,7 @@ state: TODO / IN PROGRESS / ✅ CLOSED (still valid? no — evidence) / 🔧 FIX
 | 15 | CE-3482 | 🔧 FIXED `ee0eb6aad2` (stale test) | the rail now expects **3** seats and asserts seat 2 IS the pannier (Station · Cargo · Stowed · Concealed · not Exposed); `DESIGN_Motorcycle.md` MC-1 records it, prior wording superseded (obligation ⑤). Gate `--filter ~NedTkbBuilderCombatTests` → 72 passed / 1 failed, the one being CE-3481 |
 | 16 | CE-3485 | ✅ CLOSED | `--filter ~PersonHandsTests` **8 passed / 0 failed**. The throw rail is green on the merged tree — fixed by someone between 2026-11-19 and now |
 | 17 | CE-3489 | TODO | |
-| 18 | CE-3509 | ❌ STILL VALID | `FdpRecordingHarness.cs:11-29` still declares ids **296–299**, and `GlobalComponentIds.cs:1082/1085/1088/1090` now gives those to production `DeviceParams` / `DeviceInputBinding` / `CabinOf` / `CabinPosition`. The `~ReplayBrowser` filter run: **6 failed / 266 passed** |
+| 18 | CE-3509 | ⏭ SKIPPED — needs decision | **still valid, and the row names its own blocker.** Re-measured: `FdpRecordingHarness.cs:11-29` is still on 296–299 and `GlobalComponentIds.cs:1082/1085/1088/1090` now gives those to production `DeviceParams`/`DeviceInputBinding`/`CabinOf`/`CabinPosition`. ⛔ It cannot just be moved: the ids in use in `Fdp.Toolkits.Tests` are `8 200 210 213 220 221 230 239-249 292 294-299 457 481-483 492 494-511` — the whole 500–511 test-only range (R-44) is FULL and the mask is 512 bits. Three options and a lean in `DECISIONS_Ship.md`. ⚠ the five ReplayBrowser **Federation** reds in that project are a DIFFERENT fault (deterministic run alone) ⇒ filed as **CE-16010** |
 | 19 | CE-4762 | 🔧 FIXED `54f0c460ff` | all 13 names declared in `EnvVars.Declarations.cs`; the 5 production reads go through `EnvVars.Read` / `Int`. `ReliefSource` keeps its `CultureInfo.InvariantCulture` float parse; `FrameCache` moves from a current-culture `int.TryParse` to `EnvVars.Int` (invariant — the language-neutral rule). Gate `--filter ~EveryEnvReadIsRegisteredTests` → **5 passed / 0 failed**, `--filter ~EnvVars` 1/0, and `Hrot.Presentation` + `Fdp.Toolkits` both build 0 errors. ⚠ two judgment calls flagged: `HROT_AUDIO_ASSETS` declared `Test` (its own comment says only tests set it) and `HROT_MAP_SUPERSAMPLE` / `HROT_RELIEF_CELL` carry an empty design field — no owning design found |
 | 20 | CE-4772 | TODO | |
 | 21 | CE-4790 | ✅ CLOSED | `--filter ~EpisodeLoadClusterOpHandlerTests` **5 passed / 0 failed**. Fixed in place: `EpisodeLoadClusterOpHandlerTests.cs:190` now reads `[ComponentId(508)]` with a comment naming the 497/RadarEmission collision (`2026-11-30`) |
@@ -79,6 +79,7 @@ state: TODO / IN PROGRESS / ✅ CLOSED (still valid? no — evidence) / 🔧 FIX
 - none yet
 
 ## 4a. Ids allocated
+- **`CE-16010`** — five `Fdp.Toolkits.Tests` ReplayBrowser Federation rails red run alone (`TransientMasterBuilderTests` ×4, `BinaryMergerTests.Oracle_…`); the merge yields no entity. Found by the CE-3509 sweep, not its cause.
 - **`CE-16009`** — a block element's unknown wall material silently becomes a hedge (`FeatureElements.cs:234-238`'s `_ => hedge` arm; latent, no shipped recipe hits it). Found by the worker while fixing CE-3570.
 
 ## 5. Gates (rule 8)
