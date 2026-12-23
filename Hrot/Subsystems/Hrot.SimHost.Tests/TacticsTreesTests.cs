@@ -2204,6 +2204,12 @@ namespace Hrot.SimHost.Tests
                 uint before = Sent();
                 Unreachable();
                 Assert.Equal(Fbt.NodeStatus.Running, PostureNodes.AdvanceAndAttack(ref p, ref ws, w.Unit, w.Repo));
+                if (!inAHole)
+                {
+                    // ⭐ narrowed 2026-12-23 — a man in the OPEN gets no climb: CE-2523's wait (📐 front-trench-occupy (3), the bisect)
+                    Assert.Equal(before, Sent());
+                    continue;
+                }
                 Assert.NotEqual(before, Sent());                                                         // at once — no CE-2523 wait
                 Assert.NotEqual(0u, Mask() & Fdp.Toolkit.Navigation.NavLayerSelection.ClimbModifier);     // over the edge
 
