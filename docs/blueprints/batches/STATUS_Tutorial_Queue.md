@@ -66,6 +66,13 @@ Scope FROZEN at `6766bf1445` on `coordinator` (handoff rule); later documents ar
 | ⚠ why the totals differ (2520 vs 2794) | — | a lost test host truncated one run; that truncation — not a behaviour change — is what made two rows look lane-specific. ⛔ Stated rather than smoothed over: a full-suite count from this project is not comparable run-to-run |
 | ⚠ not run | `--mode editor` end-to-end, the scenario suite | the change is editor-observability only; the live proof is in the CE-18000 / CE-18002 rows |
 
+## 1d. ⭐ Running UNATTENDED from `2026-12-23` 21:10 (R-18001)
+
+🔒 User: *"ok go ahead autonomously overnight"*. Under [PROTOCOL_Autonomous_Lanes](PROTOCOL_Autonomous_Lanes.md): commit + push after every row,
+this file rewritten at every push, long runs in the background, the hourly **self-wake-up** (`trig_01TqUFTuQnjwZ26s1o8du1hp`, :23) resumes after a
+rate-limit stop. ⛔ A row needing a human decision is SKIPPED into [DECISIONS_Tutorial.md](DECISIONS_Tutorial.md), never guessed, never waited on.
+⭐ A gap the walk finds is MINE to design and build — editor, simulation or behaviour alike (R-4436) — ⛔ unless its owning lane has started it.
+
 ## 2. The queue
 
 | order | tutorial | tracker | state |
