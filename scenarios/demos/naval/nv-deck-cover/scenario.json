@@ -1,0 +1,108 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "coast",
+    "description": "What: On coast's sea a small ship (60 m, type 132) sails east 180 m off the beach. A sailor stands on her weather deck forward of the deckhouse; a PKM gunner on the shore (the ship's left) fires at him from 3 s. At 5 s he is ordered to take cover (TakeCover, the EQS cover search). Judge: (F1) the gunner fires; (F2) the sailor gets to the side of the deck away from the shooter, by the deckhouse, and stays there; (F3) the ship sails on; (R1) he never leaves the ship into the water; (R2) he passes no wall. CE-3627 (Buried_And_Moving \u00a77.12)."
+  },
+  "entities": {
+    "c1303627-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          300,
+          560,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 132
+      },
+      "EntityInfo": {
+        "Name": "Blue Ship",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 6000,
+        "Max": 6000
+      }
+    },
+    "c1303627-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          312,
+          560,
+          2.75
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Sailor 1",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100000,
+        "Max": 100000
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    },
+    "c1303627-0000-4000-8000-000000000003": {
+      "SimTransform": {
+        "Position": [
+          400,
+          730,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.70710678,
+          0.70710678
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 208
+      },
+      "EntityInfo": {
+        "Name": "Gunner",
+        "ForceId": "Hostile"
+      },
+      "Health": {
+        "Current": 100000,
+        "Max": 100000
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    }
+  }
+}

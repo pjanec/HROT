@@ -1,0 +1,117 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - cover on a moving deck (CE-3627 C9, Buried_And_Moving \u00a77.12). R-3130: (R) realism rows strict, (F) feature rows.",
+ "runFor": 60,
+ "golden": false,
+ "do": [
+  {
+   "name": "the ship sails",
+   "at": 1,
+   "order": {
+    "who": "Blue Ship",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "target": [
+      1000,
+      560,
+      0
+     ],
+     "speed": 4,
+     "arrivalRadius": 20
+    }
+   }
+  },
+  {
+   "name": "the gunner fires",
+   "at": 3,
+   "order": {
+    "who": "Gunner",
+    "kind": "behavior",
+    "behavior": "FireAtTarget",
+    "params": {
+     "targetNetworkId": "unit:Sailor 1",
+     "maxRounds": 0,
+     "cooldownSeconds": 0.3
+    }
+   }
+  },
+  {
+   "name": "take cover",
+   "at": 5,
+   "order": {
+    "who": "Sailor 1",
+    "kind": "behavior",
+    "behavior": "TakeCover",
+    "params": {}
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) the gunner fires",
+   "on": "shot",
+   "by": "Gunner",
+   "before": 20
+  },
+  {
+   "name": "(F2) he gets to the weather deck's side away from the shooter, by the deckhouse",
+   "on": "near",
+   "who": "Sailor 1",
+   "point": [
+    0.5,
+    -3.2,
+    2.7
+   ],
+   "within": 4.0,
+   "in": "Blue Ship",
+   "before": 40
+  },
+  {
+   "name": "(F2b) and he is still there at the end",
+   "on": "near",
+   "who": "Sailor 1",
+   "point": [
+    0.5,
+    -3.2,
+    2.7
+   ],
+   "within": 4.0,
+   "in": "Blue Ship",
+   "atEnd": true
+  },
+  {
+   "name": "(F3) the ship sails on",
+   "on": "field",
+   "who": "Blue Ship",
+   "path": "SimTransform.Position.0",
+   "op": ">",
+   "value": 450,
+   "atEnd": true
+  },
+  {
+   "name": "(R1) he stays aboard",
+   "on": "aboard",
+   "who": "Sailor 1",
+   "of": "Blue Ship",
+   "atEnd": true
+  },
+  {
+   "name": "(R2) he is never in the water",
+   "never": {
+    "on": "field",
+    "who": "Sailor 1",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": 0.0
+   }
+  },
+  {
+   "name": "(R3) he passes no wall of the ship",
+   "never": {
+    "on": "throughwall",
+    "who": "Sailor 1",
+    "of": "Blue Ship"
+   }
+  }
+ ]
+}
