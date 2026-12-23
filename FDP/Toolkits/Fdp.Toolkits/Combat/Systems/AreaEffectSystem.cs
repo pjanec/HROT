@@ -246,7 +246,10 @@ namespace Fdp.Toolkit.Combat.Systems
 
                 // ⭐ M1 — the face toward the burst in 3-D, at the hull's middle: a burst ABOVE a hull meets its roof. Fragments
                 //   are kinetic (the jet of a shaped charge is its direct hit, not its fragments).
-                float armour = ArmorModel.ArmourFor(platform, ArmorModel.FacingOf(tf, burst, hull * 0.5f)) * LethalityScales.Armour(repo);   // ⭐ CE-6016 (LS-4) — the scenario's armour scale
+                // ⭐⭐ CE-3789 — a burst INSIDE the vehicle's own layout has no outside plate between it and the vehicle: its armour is 0 there (the bulkheads inside still
+                //   shield each inner part — its line is traced through the layout, SplitInnerParts). 📐 A grenade in the LCM's engine house met the 6–10 mm hull and did nothing.
+                float armour = BurstInsideOwnLayout(doors, e, burst) ? 0f
+                    : ArmorModel.ArmourFor(platform, ArmorModel.FacingOf(tf, burst, hull * 0.5f)) * LethalityScales.Armour(repo);   // ⭐ CE-6016 (LS-4) — the scenario's armour scale
                 // ⭐⭐ CE-3203 (Building Interiors §3k.1, W-6″) — ONE fragment law for a man, a hull (AE5) and a weapon: the fragments that
                 //   strike it, the speed they keep, what one does to it. A warhead with no fragment count keeps the old dose.
                 var (kind, area, atDistance) = FragmentTargetOf(repo, e, platform, hull, stance, r);
@@ -448,6 +451,19 @@ namespace Fdp.Toolkit.Combat.Systems
         /// times the fragments that get through on the line from the burst to the box's centre (the layout's walls in between, <c>FragmentTransmission</c>). Hull boxes get none here (the hull
         /// keeps the rest). False when the vehicle has no part kit or no inner part is reached.
         /// </summary>
+        /// <summary>⭐ CE-3789 — is <paramref name="burst"/> inside <paramref name="e"/>'s own layout (a moving building it carries): within its template's box, in the frame's
+        /// coordinates at its tick-start pose. False when it carries none or no world is posed. 0 B.</summary>
+        private static bool BurstInsideOwnLayout(DoorStates? doors, Entity e, Vector3 burst)
+        {
+            if (doors?.Frames is not { } frames) return false;
+            int i = frames.IndexOf(e);
+            if (i < 0) return false;
+            ref readonly var f = ref frames[i];
+            if (f.Pieces == null) return false;
+            var l = f.ToLocal(burst);
+            return l.X >= f.Pieces.Min.X && l.X <= f.Pieces.Max.X && l.Y >= f.Pieces.Min.Y && l.Y <= f.Pieces.Max.Y && l.Z >= f.Pieces.Min.Z && l.Z <= f.Pieces.Max.Z;
+        }
+
         private bool SplitInnerParts(EntityRepository repo, Entity e, in SimTransform tf, Vector3 burst, Tkb.Domain.WarheadDto w, IWorldQuery world)
         {
             Array.Clear(_partDamage);
