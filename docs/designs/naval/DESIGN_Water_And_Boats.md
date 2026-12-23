@@ -7,6 +7,7 @@ stale-below: nothing
 known-rot: NV-12 (boats carried aboard and lowered) and §7's "Ship to shore" paragraph are SUPERSEDED by §10 NV-15 (user 2026-12-22): boats are created beside the ship; the lowering is a later realism step
 known-conflict: NV-11, §7's sequence and R-4426 say "a door + a ramp link" — ⭐ SUPERSEDED by DESIGN_Vehicles_With_Decks.md D-1 (approved 2026-12-21): the ramp is the vehicle's OPENING with a shape (a baked link cannot reach a moving frame); NV-2's ship-side ladder likewise becomes a crossing toward a moving target (its §7.2); the text below is amended when CE-3746 / CE-3749 land
 related-designs:
+  - DESIGN_Swimmers_On_The_Navmesh.md — OWNS how a swimmer finds his way: the shore band in the infantry mesh, slow hulls carved, open sea by steering (replaces §9d's splice in the band)
   - ../airborne/DESIGN_Airborne_Insertion.md — §11 the same shape from the air: a squad's plan on its unit, the jump as its first task, then the ground tasks
   - ../../DESIGN_Terrain_OSM_Bridges.md — §9 OWNS bridge PIERS; its P-5 drops the boats' layer cells under any solid standing in the water
   - DESIGN_Fighting_Aboard.md — the Swift's walkable deck, manning its two guns, the boat-versus-boat duel
