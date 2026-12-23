@@ -1,0 +1,90 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "bt-range",
+  "description": "What: CE-5077 / CE-5080 (DESIGN_Vehicle_Collisions \u00a71, R-5072; user: 'the small one should be moved out of the way by the bulldozer') - on bt-range a D9 bulldozer (TKB 112, 49 t) at (150,130) RAMS a parked pickup (TKB 106, 2.1 t) at (150,150) at 3 m/s, open ground ahead. Judge: the pickup is shoved ahead of the blade, never inside the dozer; the pickup is hurt, the dozer is not."
+ },
+ "entities": {
+  "c5077002-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     150,
+     130,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.70710678,
+     0.70710678
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 112
+   },
+   "EntityInfo": {
+    "Name": "Dozer",
+    "ForceId": "Hostile"
+   },
+   "Health": {
+    "Current": 1000,
+    "Max": 1000
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Sop": {
+    "Name": "InertSop",
+    "Params": {},
+    "Origin": "Superior"
+   },
+   "Behavior": {
+    "Name": "RamTarget",
+    "Params": {
+     "Target": "c5077002-0000-4000-8000-000000000002",
+     "Speed": 3
+    },
+    "Origin": "Superior"
+   }
+  },
+  "c5077002-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     150,
+     150,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.70710678,
+     0.70710678
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 106
+   },
+   "EntityInfo": {
+    "Name": "Car",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 1000,
+    "Max": 1000
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Sop": {
+    "Name": "InertSop",
+    "Params": {},
+    "Origin": "Superior"
+   }
+  }
+ }
+}

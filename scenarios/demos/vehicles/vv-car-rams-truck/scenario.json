@@ -1,0 +1,90 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "bt-range",
+  "description": "What: CE-5077 / CE-5078 (DESIGN_Vehicle_Collisions \u00a71, R-5072; user: 'vehicles impenetrable \u2026 they should basically stop') - on bt-range a pickup (TKB 106, 2.1 t) at (150,130) RAMS a parked HMMWV (TKB 111, 2.4 t) at (150,160) at 8 m/s. Judge: the pickup stops at the HMMWV's bumper, never inside it; both are hurt; the HMMWV is not moved."
+ },
+ "entities": {
+  "c5077003-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     150,
+     130,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.70710678,
+     0.70710678
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 106
+   },
+   "EntityInfo": {
+    "Name": "Car",
+    "ForceId": "Hostile"
+   },
+   "Health": {
+    "Current": 1000,
+    "Max": 1000
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Sop": {
+    "Name": "InertSop",
+    "Params": {},
+    "Origin": "Superior"
+   },
+   "Behavior": {
+    "Name": "RamTarget",
+    "Params": {
+     "Target": "c5077003-0000-4000-8000-000000000002",
+     "Speed": 8
+    },
+    "Origin": "Superior"
+   }
+  },
+  "c5077003-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     150,
+     160,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.70710678,
+     0.70710678
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 111
+   },
+   "EntityInfo": {
+    "Name": "Truck",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 1000,
+    "Max": 1000
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Sop": {
+    "Name": "InertSop",
+    "Params": {},
+    "Origin": "Superior"
+   }
+  }
+ }
+}

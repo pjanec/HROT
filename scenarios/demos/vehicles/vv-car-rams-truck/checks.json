@@ -1,0 +1,43 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 - CE-5077 (docs/designs/vehicle-tactics/DESIGN_Vehicle_Collisions.md \u00a74): vv-car-rams-truck",
+ "runFor": 30,
+ "golden": false,
+ "expect": [
+  {
+   "name": "the pickup is never inside the HMMWV (centres closer than their half lengths)",
+   "never": {
+    "on": "close",
+    "who": "Car",
+    "from": "Truck",
+    "m": 4.4
+   }
+  },
+  {
+   "name": "the pickup is hurt",
+   "on": "field",
+   "who": "Car",
+   "path": "Health.Current",
+   "op": "<",
+   "value": 1000,
+   "atEnd": true
+  },
+  {
+   "name": "the HMMWV is hurt",
+   "on": "field",
+   "who": "Truck",
+   "path": "Health.Current",
+   "op": "<",
+   "value": 1000,
+   "atEnd": true
+  },
+  {
+   "name": "the HMMWV is not moved",
+   "on": "field",
+   "who": "Truck",
+   "path": "SimTransform.Position.1",
+   "op": "<=",
+   "value": 160.5,
+   "atEnd": true
+  }
+ ]
+}
