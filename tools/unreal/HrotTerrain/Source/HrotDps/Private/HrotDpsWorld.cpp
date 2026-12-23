@@ -3713,7 +3713,7 @@ void UHrotDpsWorld::DefaultLife()
 			AnimalKinds.Add(Family, TSoftObjectPtr<UHrotAnimalKind>(FSoftObjectPath(FString::Printf(TEXT("/Game/Hrot/Animals/%s.%s"), Kind, Kind))));
 			AnimalScales.FindOrAdd(Family, Scale);
 		};
-		K(TEXT("Cattle"), TEXT("DA_Animal_Cow"), 1.f);     // U-50: a dairy cow (Rukh3D, CC-BY) at real size (was the stag)
+		K(TEXT("Cattle"), TEXT("DA_Animal_Buffalo"), 1.f);  // U-50: the stylized buffalo (AnimalMesh 3D, CC-BY-NC) - user 2026-12-23: "use the buffalo in place of the cow" (DA_Animal_Cow, the dairy cow, has no walk; back when a walking cow is found)
 		K(TEXT("Horse"), TEXT("DA_Animal_Horse"), 1.f);   // U-50: a horse (MAXDESIGN-3D, CC-BY) at real size (was the stag)
 		K(TEXT("Sheep"), TEXT("DA_Animal_Doe"), 0.7f);
 		K(TEXT("Goat"), TEXT("DA_Animal_Doe"), 0.65f);
@@ -3722,7 +3722,7 @@ void UHrotDpsWorld::DefaultLife()
 		K(TEXT("Cat"), TEXT("DA_Animal_Fox"), 0.6f);
 		K(TEXT("Rabbit"), TEXT("DA_Animal_Fox"), 0.4f);
 		K(TEXT("Bird"), TEXT("DA_Animal_Crow"), 1.5f);
-		K(TEXT("Poultry"), TEXT("DA_Animal_Crow"), 1.6f);
+		K(TEXT("Poultry"), TEXT("DA_Animal_Chicken"), 1.f);   // U-50: a chicken (AnimalMesh 3D, CC-BY-NC - the IG is an internal demonstrator, user 2026-12-23) at real size: walk, pecking, sitting (was the crow)
 	}
 	auto Kit = [](const TCHAR* Name) { return TSoftObjectPtr<UHrotVehicleKit>(FSoftObjectPath(FString::Printf(TEXT("/Game/Hrot/Vehicles/%s.%s"), Name, Name))); };
 	// U-18k — HROT's military vehicle types on the French pack (user: "use them, replace stand-ins"), by DIS prefix; a job's own entry

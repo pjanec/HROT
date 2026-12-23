@@ -40,7 +40,7 @@
       "features": 0
     },
     "heights/heights.f32": {
-      "sha256": "25dcd229281d99a9d06bb3c709afeba62e310c7ab91f68069b6a875c93b41a00",
+      "sha256": "36359d5f6b3ed77c5c2b4daf4f6a79c051c8877f2735ef57f66ca25c6254c2a2",
       "bytes": 4008004,
       "rows": 1001,
       "cols": 1001
@@ -80,8 +80,8 @@
       "features": 0
     },
     "water/water.geojson": {
-      "sha256": "9468a5aa336dc337cccbc130f475c6d300d1172c9bcfee3f74594ff4c20ce299",
-      "bytes": 17134,
+      "sha256": "4728491708d1fe5e1f9eb1234a00bcf75e9a36d041985f21355eb2cc134e61d8",
+      "bytes": 17020,
       "features": 7
     }
   }

@@ -21,9 +21,7 @@ public static class GroundFeatureOps
         var f = world.GetComponentRO<TerrainFeature>(e);
         if (f.Template.ToString() == mode && f.Pad == value) return false;
         GroundShapes.ModeOf(mode, "the Details mode");   // ⛔ an unknown mode is refused here, not at the save
-        EditSteps.Begin(world, "Change ground mode");
-        try { ref var w = ref world.GetComponentRW<TerrainFeature>(e); w.Template = new FixedString32(mode); w.Pad = value; }
-        finally { EditSteps.End(world); }
+        TerrainFeatureOps.Write(world, e, "Change ground mode", (w, x) => { ref var t = ref w.GetComponentRW<TerrainFeature>(x); t.Template = new FixedString32(mode); t.Pad = value; });   // ⭐ CE-6593 — on the owning world
         return true;
     }
 
@@ -35,9 +33,7 @@ public static class GroundFeatureOps
         string mode = f.Template.ToString() ?? "";
         bool ok = mode == "level" ? MathF.Abs(value) < 10000f : DitchPresets.Of(mode) is not null ? value == 0f || (value >= 0.1f && value <= 20f) : value >= 0.1f && value <= 50f;
         if (!ok || f.Pad == value) return false;
-        EditSteps.Begin(world, "Set ground height");
-        try { ref var w = ref world.GetComponentRW<TerrainFeature>(e); w.Pad = value; }
-        finally { EditSteps.End(world); }
+        TerrainFeatureOps.Write(world, e, "Set ground height", (w, x) => w.GetComponentRW<TerrainFeature>(x).Pad = value);   // ⭐ CE-6593 — on the owning world
         return true;
     }
 
@@ -55,13 +51,7 @@ public static class GroundFeatureOps
         if (h >= 360f) h = 0f;
         var tf = world.GetComponentRO<SimTransform>(e);
         if (world.GetComponentRO<TerrainFeature>(e).HeadingDeg == h && MathF.Abs(TerrainBirth.HeadingOf(tf.Rotation) - h) < 0.01f) return false;
-        EditSteps.Begin(world, "Turn earthwork");
-        try
-        {
-            ref var f = ref world.GetComponentRW<TerrainFeature>(e); f.HeadingDeg = h;
-            ref var t = ref world.GetComponentRW<SimTransform>(e); t.Rotation = SimMath.FromYaw((h + 90f) * MathF.PI / 180f);
-        }
-        finally { EditSteps.End(world); }
+        TerrainFeatureOps.WriteHeading(world, e, h, "Turn earthwork");   // ⭐ the ONE heading write (shared with the Terrain tab), on the owning world (CE-6593)
         return true;
     }
 }

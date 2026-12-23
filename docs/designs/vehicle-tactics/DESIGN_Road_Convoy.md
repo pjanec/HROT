@@ -8,6 +8,7 @@ known-rot: none
 known-conflict: none
 supersedes: DRAFT_Road_Convoy.md (the direction; every row of it is carried here)
 related-designs:
+  - ../naval/DESIGN_Small_Boat_Raids.md — a river COLUMN of boats (SR-12) uses this column follow (§6, 2026-12-23)
   - DRAFT_Road_Convoy.md — SUPERSEDED by this file; kept for the user's words and the first measurements
   - ../../blueprints/Architect_Question_93_Sumo_Traffic_Node.md — OWNS the SUMO traffic node: §13 our bodies into SUMO (`TrafficBodies`), §14 the handover (`TrafficHandover`, the shadow `hrot:<id>`), §15 replicas; this design extends §13 (gap fillers) and §14 (priority + a speed cap)
   - ../navig-2/Navigation_Design_v2_0.md — OWNS the ground route planner (§5.2a `RoutePlanner` / `RoadGraphRouter`); mode 2 adds the lane offset where road points are emitted
@@ -227,6 +228,14 @@ vehicles runs them — the editor, SimHost and any lightweight host by construct
 | **S-6** (step 8) | the six feature scenarios (`scenarios/demos/convoy/`) | `scripts/scenario-regression.sh <name>` passes |
 
 ## 6. As built *(filled as the slices land — the deviations go here with their reason)*
+
+⭐ **`2026-12-23` (behaviors, CE-13124; the user approved: "extend the road convoy's follow to boats") — BOATS use this column too.** The lead's trail
+(`ConvoyLeadSystem`) was already body-agnostic; `ConvoyFollowSystem` now also takes a follower with no `NavState` when it is a boat (Naval motion domain —
+`ConvoyFollowSystem.IsBoat`), reads its speed from its velocity, and writes only its `FormationTarget`; `NavalMotionSystem` steers such a follower with no move
+of its own to that point at that speed (`NavalMotionModel.Column`: its own rudder, acceleration and hull placement), and caps a boat LEAD by the trail's
+`SpeedCapFactor` as `CarKinematicsSystem` caps a car lead. ⛔ No second follow. Rail `NavalMotionTests.CE13124_ABoatInAColumn_FollowsItsLeadOnTheLeadsTrail_AtTheGap`;
+scenario `sr-river-transit` (the gunboat leads two speedboats up the river into the lagoon); `cv-blocked-road` unchanged. Owning design for the use: 📄
+[Small Boat Raids §7c](../naval/DESIGN_Small_Boat_Raids.md).
 
 | slice | as built | deviation, and why |
 |---|---|---|

@@ -632,4 +632,45 @@ public sealed class GroupTransformTests : IDisposable
         Assert.Equal(180f, _world.GetComponentRO<Fdp.Toolkit.Terrain.TerrainFeature>(bunker).HeadingDeg, 1);
         Assert.Equal(180f, Hrot.UI.Common.AddEntity.TerrainBirth.HeadingOf(_world.GetComponentRO<SimTransform>(bunker).Rotation), 1);
     }
+
+    /// <summary>
+    /// ⭐⭐ CE-6593 (DESIGN_Threaded_Simulation_Presentation D-9; found walking tutorial M1) — 📐 measured live on the threaded editor: a heading typed in a placed bunker's Details (and every other terrain
+    /// Details edit) was written straight into the UI world A and put back by the next staging pull. ⇒ <c>TerrainFeatureOps.Write</c>, the ONE write of a terrain feature, runs on the OWNING world: the
+    /// turn lands on S (A untouched until the pull), as ONE undo step S's recorder takes, and Undo puts it back. 🔴 Red-proof (compiles): <c>Write</c>'s job run against <c>world</c> directly (no
+    /// <c>SimJobs.Run</c>) ⇒ S keeps heading 0 ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE6593_Threaded_ATerrainFeaturesEdit_LandsOnTheSimWorld_AsOneUndoStep()
+    {
+        var a = new EntityRepository(); var s = new EntityRepository();
+        try
+        {
+            Entity bunker = default;
+            foreach (var w in new[] { a, s })
+            {
+                w.RegisterComponent<SimTransform>(); w.RegisterComponent<Fdp.Toolkit.Terrain.TerrainFeature>(); w.RegisterManagedComponent<EditablePolyline>();
+                bunker = w.CreateEntity();
+                w.AddComponent(bunker, new SimTransform { Position = new Vector3(5f, 5f, 2f), Rotation = SimMath.FromYaw(MathF.PI / 2f) });
+                w.AddComponent(bunker, new Fdp.Toolkit.Terrain.TerrainFeature { Kind = Fdp.Toolkit.Terrain.TerrainFeature.Ground, Template = new Fdp.Core.FixedString32("bunker") });
+                w.SetManagedComponent(bunker, new EditablePolyline { Points = new[] { Vector2.Zero } });
+                w.Tick();
+            }
+            var jobs = new Fdp.Core.Threading.SimJobQueue();
+            a.SetSingletonManaged(new Fdp.Core.Threading.SimLink(jobs, s));
+            var history = new EditHistory();
+            EditSteps.Install(s, new WorldUndoRecorder(history, new WorldSnapshotRing(), () => true, () => 0.0));
+
+            Assert.True(Hrot.UI.Common.AddEntity.GroundFeatureOps.SetHeading(a, bunker, 90f));
+            Assert.Equal(0f, s.GetComponentRO<Fdp.Toolkit.Terrain.TerrainFeature>(bunker).HeadingDeg);   // posted, not yet run
+            jobs.Drain(s);   // the sim thread's turn
+            Assert.True(jobs.Faults == 0, $"fault: {jobs.LastFault}");
+            Assert.Equal(90f, s.GetComponentRO<Fdp.Toolkit.Terrain.TerrainFeature>(bunker).HeadingDeg);
+            Assert.Equal(90f, Hrot.UI.Common.AddEntity.TerrainBirth.HeadingOf(s.GetComponentRO<SimTransform>(bunker).Rotation), 1);
+            Assert.Equal(0f, a.GetComponentRO<Fdp.Toolkit.Terrain.TerrainFeature>(bunker).HeadingDeg);   // A is the copy: it follows at the pull
+            Assert.Equal(1, history.Count);
+            Assert.True(history.Undo());
+            Assert.Equal(0f, s.GetComponentRO<Fdp.Toolkit.Terrain.TerrainFeature>(bunker).HeadingDeg);
+        }
+        finally { a.Dispose(); s.Dispose(); }
+    }
 }

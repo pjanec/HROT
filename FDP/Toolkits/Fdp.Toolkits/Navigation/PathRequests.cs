@@ -35,11 +35,19 @@ namespace Fdp.Toolkit.Navigation
                 MobilityProfile = profile.MobilityProfile,
                 BackendForce    = (NavigationBackend)intent.BackendForce,
                 RoadUse         = ResolveRoadUse(repo, entity, intent.RoadUse),
+                KeepAboard      = !aboard && KeptAboard(repo, entity, in intent) ? (byte)1 : (byte)0,   // ⭐ CE-3812
                 RouteHandle     = intent.RouteHandle,
                 NavLayerMask    = (int)NavLayerSelection.For(repo, entity, intent.LayerMask),
                 TurnRadius      = TurnRadiusOf(repo, entity),   // ⭐ CE-3029 (§5.2b C2)
             };
         }
+
+        /// <summary>⭐⭐ <c>CE-3812</c> (📄 docs/designs/naval/DESIGN_Water_And_Boats.md §9d) — he stands aboard a craft and his move was not ordered
+        /// (<see cref="NavigationIntent.OrderedOffDeck"/>, CE-3814 — ⛔ never re-derived from <c>BehaviorState</c> here: a muscle node holds none): the solver then never
+        /// takes him overboard into the water (an ordered swim, BW-3, is unchanged).</summary>
+        private static bool KeptAboard(EntityRepository repo, Entity entity, in NavigationIntent intent)
+            => intent.OrderedOffDeck == 0
+               && repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.Aboard>() && repo.HasComponent<Fdp.Toolkit.Terrain.Aboard>(entity);
 
         /// <summary>
         /// ⭐⭐ <c>CE-2581</c> — the mover's current move waits for <paramref name="requestId"/>: recorded on its <see cref="NavigationApplied"/>, so an

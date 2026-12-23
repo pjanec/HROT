@@ -7,6 +7,7 @@ stale-below: nothing
 known-rot: NV-12 (boats carried aboard and lowered) and §7's "Ship to shore" paragraph are SUPERSEDED by §10 NV-15 (user 2026-12-22): boats are created beside the ship; the lowering is a later realism step
 known-conflict: NV-11, §7's sequence and R-4426 say "a door + a ramp link" — ⭐ SUPERSEDED by DESIGN_Vehicles_With_Decks.md D-1 (approved 2026-12-21): the ramp is the vehicle's OPENING with a shape (a baked link cannot reach a moving frame); NV-2's ship-side ladder likewise becomes a crossing toward a moving target (its §7.2); the text below is amended when CE-3746 / CE-3749 land
 related-designs:
+  - DESIGN_Swimmers_On_The_Navmesh.md — OWNS how a swimmer finds his way: the shore band in the infantry mesh, slow hulls carved, open sea by steering (replaces §9d's splice in the band)
   - ../airborne/DESIGN_Airborne_Insertion.md — §11 the same shape from the air: a squad's plan on its unit, the jump as its first task, then the ground tasks
   - ../../DESIGN_Terrain_OSM_Bridges.md — §9 OWNS bridge PIERS; its P-5 drops the boats' layer cells under any solid standing in the water
   - DESIGN_Fighting_Aboard.md — the Swift's walkable deck, manning its two guns, the boat-versus-boat duel
@@ -493,9 +494,34 @@ move), then removes it and he sits. ✅ Rail `CarrySystemTests.CE3737_AboardFrom
 ⭐ **AS BUILT — CE-3738 (backend `2026-12-23`, the `Embark` node is behaviors' — cross-lane):** an `Embark` order with no free passenger seat on a craft with a deck
 and a RAMP (the landing craft; also any other ramp carrier) no longer fails: `DeckNodes` (from `EmbarkNodes.Embark`, one branch) walks him to the ramp's foot,
 asks the ramp down, walks him up it in the craft's frame (CE-16000) to his own place behind the seats, asks it up; he is `Aboard` (standing, carried), never
-seated. ⛔ A craft with NO ramp (speedboat, CB90, patrol boat) still fails on full seats — there is nothing to walk up (over the side is a seat crossing). ⛔ The
-ramp's lip must be near the bed: in 1.2 m of water a wading man does not step onto it. ⚠ Men whose way to the foot starts in the water are planned by way of the
+seated. ⛔ A craft with NO ramp (speedboat, CB90, patrol boat) still fails on full seats — there is nothing to walk up (over the side is a seat crossing). ⛔ ~~The
+ramp's lip must be near the bed: in 1.2 m of water a wading man does not step onto it.~~ **SUPERSEDED by CE-3801 (below): he climbs onto it.** ⚠ Men whose way to the foot starts in the water are planned by way of the
 nearest bank (CE-3736's splice), so a man who was swimming to the hull's side when the seats filled goes back toward the beach first.
+⭐ **AS BUILT — CE-3801 (backend `2026-12-23`): from the water ONTO the lowered ramp.** The one place is the muscle's walker step (`CarKinematicsSystem.TryBeginRampClimb`,
+beside the ramp's way-off leg `RampLeg`): a man NOT aboard, in the water, within reach in FRONT of a lowered ramp's lip (from 0.15 m inside it to `StartReachM` beyond), heading inward
+up it, whose lip is more than a step (`TerrainWorld.StepHeight` 0.6 m) above his feet, or who is out of his depth, starts the **`OverSide`** crossing (BW-1's kind, not a new one —
+same motion: up from the water over an edge, crouched, hands busy, 3 s) to a point 0.45 m in from the lip on the ramp; the walker then walks up. The lip is at the water line (hinge +0.27 m, 95°),
+so he walks up unaided only to ≈ 0.55 m of water; nothing changes there or on dry ground. He is `Aboard` the SAME tick the climb ends. ⭐ Found by the scenario and fixed with it:
+the arbiter (`VehicleOpeningsSystem`) counts a man mid-climb as on the ramp (no raise, and a ramp that began closing under him goes down again); `DeckNodes`' ramp foot moved from
+0.3 m INSIDE the lip to 0.35 m outside it (cross-lane, behaviors' file) — the ramp lowering came down over a waiting man. ✅ Rails `FrameReaderTests.CE3801_…` (0.3 … 1.4 m),
+`VehicleOpeningsTests.CE3801_…`; scenario `demos/naval/nv-board-from-deep-water` (4 rows pass `2026-12-23`; the other 17 `nv-*` scenarios pass too). ⚠ Not covered: the crossing is not carried with a craft that moves during its 3 s; a man already UNDER the
+lip does not climb (he would rise through the slab). ⚠ The men still come by way of the beach (CE-3800). ~~An idle SOP move from aboard could walk one off again~~ — fixed, CE-3812 (below).
+
+⭐ **AS BUILT — CE-3812 (backend `2026-12-23`): a move wholly aboard stays aboard.** The frame planner (`PathfindingSolverSystem.SolveOnFrame`) took a world move only when
+both ends lay within 0.35 m of the deck MESH, which is eroded by a man's radius: a man against a gunwale is off it, so his 0.75 m step was planned by the world, spliced through
+the bank (CE-3736) and he swam ashore. Now both ends on that frame's own FLOOR is enough (Detour snaps them onto the mesh); a goal past the open bow is still not the frame's
+(CE-3785). ② A man aboard whose move nobody ORDERED (a SOP's or a reaction's — `PathfindingRequestEvent.KeepAboard`, set by `PathRequests` from `Aboard` + the behaviour's
+origin) is never taken overboard: a goal in the water on no deck is unreachable and he stays; ashore or an order into the water (BW-3) unchanged. 📐 `nv-well-firefight`: a trooper's
+point 4 m beside the well went through the bank and into the sea. ~~Not carried on the scale-out `DdsPathRequest`~~ — **CE-3813 (`2026-12-23`)**: carried (`DdsPathRequest.KeepAboard`, appended; egress writes, solver
+ingress reads) and the solver no longer needs vehicle poses to apply it (a node without them refuses every marked water goal that is on no deck it knows). ~~CE-3814: a muscle with no `BehaviorState` marks ordered moves too~~.
+⭐ **AS BUILT — CE-3814 (`2026-12-23`): the BRAIN marks the move.** `NavigationIntent.OrderedOffDeck` (1 = ordered by a superior or an operator), written by `MoveToExecutor.WriteIntent`
+(the one rule `OrderedOffDeckOf`; `ApproachDoorExecutor` uses it, `FleeExecutor` clears it), replicated (appended to the DDS descriptor; in the component's padding, size
+unchanged). `PathRequests` sets `KeepAboard` = `Aboard` and not marked — ⛔ no `BehaviorState` read where the request is built (SUPERSEDES the CE-3812 wording above). An
+intent nothing marks (an outside DDS writer) keeps him aboard. ⚠ An under-fire side step inside an ORDERED move carries the order's mark. A new byte and not a bit: `Flags` is
+full, and a `LayerMask` bit would turn "0 = the man's own layers" into a mask with no layer. Scenario goldens leave the field out of the component hash (it follows from
+`BehaviorState.Origin`). ✅ Rail `PathfindingSolverSystemTests.CE3812_…`;
+`nv-board-from-deep-water` R3–R5 (never in the water after boarding), 220 s.
+
 ⭐ Found by its scenario and fixed (`NavalMotion`): a hull PUT on a beach (bow on the bed, never run there by an order) could not back off — it now starts such an
 order by refloating astern, and a hull already on the bed may always move toward deeper water. ⚠ A beach ORDER still stops with the bow at draught depth
 (≈ 1.45 m for the LCM), deeper than men can walk aboard from — the hull has one draught, no shallow bow.
@@ -716,6 +742,7 @@ never more than 3 m up the beach · then a pull-back afloat).
 | design said | built | why (measured) |
 |---|---|---|
 | NB-8 the lagoon WEST of the river | ⭐ **EAST of it** (input centre −350, −230, 100 × 40 m; the channel leaves the river's EAST bank) | ⛔ west of it the lagoon lay behind the landing beach (x −700): the landing scenarios' men walk to (300, 735–740) — inside it — and a beach order's nearest water was the lagoon behind the sand, not the sea |
+| *(added `2026-12-23`, behaviors, CE-13123 — a cross-lane edit; [note](../../blueprints/batches/NOTE_Behaviors_To_Terrain_Coast_Cove.md))* — | ⭐ **a COVE on the rocky shore east of the quay** (input x 620 – 1000): a SPIT joined to the shore encloses a BASIN, a HEADLAND closes the passage's sightline — a target at its back (`CoastSynth.CoveTarget`, world (1700, 813, 3.1)) is seen from NO water ≥ 300 m away, only from inside the cove: the test ground for the gunboat's FIRING PASS (Small Boat Raids SR-10). The sea ring (`SeaRing`) goes ROUND the spit and the headland (one ring, no holes — the rule above) | ⛔ land inside the sea ring: the import carves the sea's bed under the whole ring and the spit came out 2 m under water. 📐 `BoatSupportByFire` on the cove's target fails at once (no station); before the cove it found one at (1778, 523) |
 | — | ⭐ **CE-13127: the carve measures depth to the LAND** — one mask of every water body; a post of another body counts as water for the shore distance and the 1 : 1 edge limit (importer revision 10) | 📐 each body's depth ran to its OWN edge: a bar at every seam — 0.7 m between a 2.5 m channel and a 3 m river, 1.3 m at the river's mouth; no boat path left the sea |
 | — | ⭐ **the coast's ESTUARY**: the river's channel runs on 3 m deep through the beach (`CoastSynth.EstuaryDepth`) | 📐 the 1 : 40 beach left 0.4 m in front of the mouth. ⚠ An OSM coast has the same shape: a river mouth on a gentle beach is shallow (no bathymetry) — not modelled |
 | NB-3 two classes | ✅ as designed — **`NavalClasses`** (the one table the bake and the planner read); `NavLayerMask.Ship = 16` (a wire enum value — the IDL regenerates) | — |

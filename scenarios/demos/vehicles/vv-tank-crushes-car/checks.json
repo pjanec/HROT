@@ -1,0 +1,53 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 - CE-5077 (docs/designs/vehicle-tactics/DESIGN_Vehicle_Collisions.md \u00a74): vv-tank-crushes-car",
+ "runFor": 40,
+ "golden": false,
+ "expect": [
+  {
+   "name": "the pickup is destroyed by the tank driving over it",
+   "on": "field",
+   "who": "Car",
+   "path": "Health.Current",
+   "op": "<=",
+   "value": 0,
+   "atEnd": true
+  },
+  {
+   "name": "the pickup is CRUSHED (flat), not knocked out by fire",
+   "on": "field",
+   "who": "Car",
+   "path": "Health.Destruction",
+   "op": "==",
+   "value": "Crushed",
+   "atEnd": true
+  },
+  {
+   "name": "the tank is not damaged",
+   "on": "field",
+   "who": "Tank",
+   "path": "Health.Current",
+   "op": ">=",
+   "value": 1000,
+   "atEnd": true
+  },
+  {
+   "name": "the tank is not stopped at the pickup: it drives ONTO it (centre at y 147.5, where a stop holds it at about 144 \u2014 measured 148)",
+   "on": "near",
+   "who": "Tank",
+   "point": [
+    150,
+    147.5
+   ],
+   "within": 1.0
+  },
+  {
+   "name": "the pickup is not pushed: it stays where it stood",
+   "on": "field",
+   "who": "Car",
+   "path": "SimTransform.Position.1",
+   "op": "<=",
+   "value": 151,
+   "atEnd": true
+  }
+ ]
+}

@@ -149,6 +149,24 @@ namespace Fdp.Toolkit.Behavior
             //   first tick he has a rifle (so it is in the last-tick view long before a course reads it) ⇒ a tick-start read
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Combat.MuzzleSweep>();
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Perception.Components.SensorMount>();   // ⭐ CE-4591 (terrain lane, cross-lane) — ThreatDanger → EqsTerrainSight.Mount: a contact's eye point (nobody writes it in the phase); found red by wreck-blocks-street under HROT_READ_CHECK=1             // ⭐ CE-7015 — a platoon asks whether its men are broken (CombatEffective.IsStanding; the stress job writes it in its own phase)
+
+            // ⭐⭐ CE-13176 / R-4435 (§18.2d) — the EXISTENCE checks that CE-13176 made honest. Until it, HasComponent<T>(other) answered from
+            //   the LIVE world while the read that followed took the last-tick copy, so these cross-entity checks were invisible to the survey.
+            //   Measured by the ten civilian demos under HROT_READ_CHECK=2, diffed against the SAME run at the base sha:
+            //     pre-existing, surfaced before and still here: AreaEffectCloud, LaidDownWeapons
+            //     NEW - reachable only once the fix stopped the earlier throw: UnitEntity, PersonCarrier, KnownCombatantList,
+            //       TargetMechanism, MapGraphic, PartDamage
+            //     GONE - the fix removed the disagreement outright: EffectState, Demeanour
+            //   KnownCombatantList ALSO shows a cross-write in BOTH surveys - a separate N-11 defect (another entity's value may change only
+            //   by a command); declaring the READ does not address it. Reported to backend, not fixed here.
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Combat.AreaEffectCloud>();
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Combat.LaidDownWeapons>();        // WeaponLaying.IsLaidDown: Has then GetComponentRO
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Combat.KnownCombatantList>();
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Combat.TargetMechanism>();
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Physics.BodyParts.PartDamage>();
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Perception.MapGraphic>();
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Components.PersonCarrier>();
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Core.CommandHierarchy.UnitEntity>();
         }
     }
 }

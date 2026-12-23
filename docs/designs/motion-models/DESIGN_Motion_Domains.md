@@ -8,6 +8,7 @@ known-rot: §4 MD-B's "one ownership role per domain" is SUPERSEDED by R-3005 (o
   · §5f's premise "the path is kept; it was never wrong — the hull's heading was" is observed FAILING (user, 2026-11-23, CE-5048): a hull recovers, then drives almost the same way back into the building — the path itself can be the problem; an investigation is filed (CE-5048). 📐 MEASURED 2026-11-23 (terrain, CE-5052): in the Stechovice wedge the path was clear — the GUARD leaked: a recovery reversing while turning swung the long side onto a house's convex corner, which `StepBarrier` (centre, 4 corners, nose / tail) never traces; the premise stands for that case, ⇒ ✅ BUILT the same day: the guard also traces the hull's four EDGES at the new pose (§5f table, the CE-5052 row).
 known-conflict: docs/designs/navig-2/Navigation_Design_v2_0.md §7.1 routes Naval / Flying as extra KinematicsMode values INSIDE CarKinematics ("impl TBD", never built); this proposal gives each domain its own module instead (MD-B) — reconcile on approval.
 related-designs:
+  - ../naval/DESIGN_Swimmers_On_The_Navmesh.md — the SAME principle for a man in the water (one mover size, one mesh, water a priced area); §5l here applies it to amphibians
   - ../underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md — §7 OWNS moving buildings carried by a body of any domain, and the rider carry that runs after every motion module (CE-3592)
   - ../../DESIGN_Vehicle_Breaching.md — OWNS what happens at the hull guard's refusal for a PLAYER's heavy vehicle (break through weak barriers) and §7 V-1 (R-4237): the guard is blind to free walls / fences / hedges today (a panel with no building is not a closed barrier) — a HULL trace purpose makes every panel block a hull, AI included; a panel top is never a hull surface (R-4239); building breaches never open for a hull (R-3025 kept)
   - docs/blueprints/Architect_Question_99_Clearing_Demos_Person_Spacing_And_Losses.md — (behaviors) RULES §5h.1 (C: step over a man down where there is no way round) and a person's avoidance radius per type (A) — R-2065
@@ -711,4 +712,45 @@ Rail: `CarKinematicsSystemTests.CE2552_TwoWalkersSideBySideOnANarrowStrip_BothWa
 CE-2304's and CE-2450's rails unchanged). 📐 `pc-defend-house`: all four of Red Squad 1 at their posts by ~20 s (the Leader and two riflemen on the roof, one
 on the first floor). ⭐ CE-2557 rail: `CarKinematicsSystemTests.CE2557_AWalkerWhosePathLeavesTheMesh_WalksOnWhileBent` (🔴 red with CE-2552's `< 0`: stops at 2.00 m, where
 the mesh ends).
+
+## 5l. Planning an AMPHIBIAN's way — one mesh over ground and water *(DESIGN, `2026-12-23`, backend; CE-3815)*
+
+🔒 User, `2026-12-23`: *"one more case, amphibious vehicle. How can we handle that? What nav mesh will this use?"* · *"yes, file it so it is part of some described
+design"*. ⭐ MD-F above owns how it MOVES (one Ground-domain model, wheeled on land, boat afloat, by `SurfaceTypeAt`); this section owns how it PLANS.
+
+| ⭐ the decision | |
+|---|---|
+| ONE layer, `NavLayerMask.Amphibious` (new), baked with the vehicle's mover size (radius ≈ 2.5 m — the larger of vehicle 1.8 / small craft 2.5; a vehicle's slope) over the GROUND **and** the WATER together | an amphibian is one mover with one size ⇒ one mesh (a Recast mesh is one mover size: `RecastNavmeshBaker.cs:60-112`) |
+| the water is an AREA priced by how much slower it is afloat (≈ ×3–5, from its TKB land vs water speeds) | the existing per-area pricing (`DoorAwareQueryFilter`, `NavDoorways.cs:505-560`: woods, trenches, minefields) — ONE search picks where to enter and leave the water |
+| the banks: a steep bank is cut by the bake's slope limit ⇒ the search finds the gentle places to drive in / out; water too shallow to float is just ground to it | the real crossing behaviour, free from the bake |
+| baked ONLY when the scenario holds an amphibious type (as `Naval` / `Ship` are baked only where there is water) | one more full layer is not free |
+
+```mermaid
+graph TD
+    RF[RecastNavmeshFactory] -->|today| INF[Infantry]
+    RF -->|today| VEH[Vehicle r 1.8]
+    RF -->|today| NAV[Naval r 2.5 / Ship r 6.0]
+    RF -->|NEW, only with an amphibious type| AMP[Amphibious r 2.5: ground + water area]
+    PS[PathfindingSolverSystem] -->|NavLayerSelection: Amphibious class| AMP
+    AMP -.->|motion| MDF[MD-F model: wheeled on land, boat afloat]
+    classDef new fill:#dfd,stroke:#090
+    AMP:::new
+```
+*What the picture shows that prose hid: no seam — the amphibian never plans on two meshes; the motion model's land/water switch (MD-F) is separate from
+the plan and needs nothing from it but the path.*
+
+Rejected — one line each: **vehicle + naval meshes joined at the bank** — the swimmer's blind seam again (DESIGN_Swimmers §1), crossing points found by
+hand · **the naval layer alone** — it has no ground: the amphibian could never leave the water.
+
+| ⛔ open before READY-TO-BUILD | |
+|---|---|
+| ⛔ the water-to-bank step inside the bake's climb limit (the water SURFACE vs the bank's ground) — not measured | decides whether ANY bank is drivable |
+| ⛔ the TKB land / water speeds of the amphibious types we ship (which types are `Amphibious` at all) | sets the area price |
+| ⛔ MD-F's motion model — not built (`IMotionModel.cs:64-88` fails loudly) | the plan is useless until it moves |
+
+| tasks *(to be broken out into tracked items)* | proof |
+|---|---|
+| A-1 the `Amphibious` layer bake (gated on the scenario's types) + `NavLayerSelection` for the class | rail: a path road → river → far bank in ONE query, entering and leaving at the gentle banks |
+| A-2 MD-F's motion model | rail: it floats and drives by the surface below |
+| A-3 a scenario `amph-river-crossing` | F: across the river and up the far bank; R: never up a cliff bank, never sinks in water it can float on |
 

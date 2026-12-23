@@ -129,6 +129,7 @@ namespace Fdp.Toolkit.Navigation.Executors
             var intent = world.GetComponent<NavigationIntent>(entity);
             intent.IntentId++;
             intent.Mode             = NavigationMode.DirectPoint;
+            intent.OrderedOffDeck   = 0;   // ⭐ CE-3814 — fleeing is nobody's order to swim
             // Flee is planar; carry the entity's current altitude as the destination Z (P3D-302).
             var fleePoint = myPos + awayVec * p.SafeDistance;
             intent.FinalDestination = new Vector3(fleePoint.X, fleePoint.Y, myTf.Position.Z);
