@@ -26,7 +26,7 @@ related-designs:
 
 | | |
 |---|---|
-| who releases the men | the C-130's `AirDrop` order, over its manifest: it sends each man's `DisembarkEntityCommand` (JumpOut) itself. ⇒ `SquadAirborneExit` must do nothing for a PLANE: today the SOP starts it on the phase `Dropping`, it finds no drop leg and waits out its 300 s |
+| who releases the men | the C-130's `AirDrop` order, over its manifest: it sends each man's `DisembarkEntityCommand` (JumpOut) itself. ✅ `SquadAirborneExit` no longer starts for a PLANE (`CarrierDropping`, a cross-lane line by aero `2026-12-23`): on the first flight both jumpmasters worked and all nine men left at once |
 | each man's landing place | on his `Descent.Target`: a 30 m ring round the drop point (men after vehicles), else a row along the run |
 | when a vehicle is free | `CargoRig.DeRigged01` = 1, on every node. ⛔ You need not count: the motion node does, while two living men of its side stand within 5 m. You only bring them there |
 | until then | it does not move, whoever drives it (`CargoRig.Holds`) |

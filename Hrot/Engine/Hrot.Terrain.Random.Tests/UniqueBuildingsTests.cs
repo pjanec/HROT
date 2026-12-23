@@ -98,6 +98,8 @@ public sealed class UniqueBuildingsTests : IDisposable
     /// <summary>
     /// The live overlay (given the same implementation) and the compiler agree: the same parts (labels), the same boxes — and the live world's houses are the generated, enterable ones. 🔴 Red-proof: give the live overlay NO implementation
     /// (<c>Unique = null</c>) ⇒ it falls back to the shipped pool ⇒ other houses ⇒ red.
+    /// <para>⚠ CE-5038 — the two LISTS differ on purpose. <c>Parts</c> is the per-ENTITY expansion list (docs/DESIGN_Terrain_Authoring.md §18e); a <c>corridor/N</c> belongs to no entity: the one shared
+    /// <c>OverlayExpansion.WorldDocument</c> (CE-4592 / R-5028), which both producers call, adds it — so it is in the world document and never in <c>Parts</c>. This rail (CE-4430) predates corridors and was right when written.</para>
     /// </summary>
     [Fact]
     public void TheLiveOverlayAndTheCompiler_AgreeOnUniqueHouses()
@@ -120,6 +122,10 @@ public sealed class UniqueBuildingsTests : IDisposable
         var result = live.Expand(live.Snapshot(world), @base, version, folder)!;
         var fromLive = result.Parts.OrderBy(p => p.Key, StringComparer.Ordinal).ToList();
 
+        static bool IsCorridor(string label) => label.StartsWith("corridor/", StringComparison.Ordinal);
+        var liveCorridors = JsonNode.Parse(result.World.OverlayJson!)!["features"]!.AsArray().Select(f => OverlayExpansion.Label((JsonObject)f!)).Where(IsCorridor).OrderBy(l => l, StringComparer.Ordinal);
+        Assert.Equal(fromCompiler.Where(t => IsCorridor(t.Label)).Select(t => t.Label), liveCorridors);
+        fromCompiler.RemoveAll(t => IsCorridor(t.Label));
         Assert.Equal(fromCompiler.Select(t => t.Label), fromLive.Select(p => p.Key));
         for (int i = 0; i < fromLive.Count; i++)
         {
@@ -138,12 +144,16 @@ public sealed class UniqueBuildingsTests : IDisposable
         world.RegisterManagedComponent<Hrot.Map.Common.Components.EditablePolyline>();
     }
 
-    /// <summary>With no implementation passed the grid falls back to the shipped templates: the compile succeeds, writes no <c>buildings/</c>, and still makes houses.</summary>
+    /// <summary>
+    /// With no implementation passed the grid falls back to the shipped templates: the compile succeeds, generates no <c>u*</c> template, and still makes houses.
+    /// <para>⚠ CE-5038 — <c>buildings/</c> is NOT empty: <c>OverlayCompiler.CopySharedTemplates</c> (CE-3731, 2026-12-21) deliberately copies the shared templates the parts place (office-4f, house-3f), because a node never stages
+    /// the shared folder (docs/DESIGN_Terrain_Authoring.md, the overlay's layout).</para>
+    /// </summary>
     [Fact]
     public void WithNoImplementation_TheGridFallsBackToTheShippedTemplates()
     {
         var r = Compile("none", null);
-        Assert.Equal(0, Generated(r));
+        Assert.DoesNotContain(Env.Hashes(r.Folder!).Keys, k => k.StartsWith("buildings/u", StringComparison.Ordinal));
         var feats = JsonNode.Parse(File.ReadAllText(Path.Combine(r.Folder!, "overlay.world.geojson")))!["features"]!.AsArray();
         Assert.True(feats.Count(f => (string?)f!["properties"]!["kind"] == "building") >= 8);
     }

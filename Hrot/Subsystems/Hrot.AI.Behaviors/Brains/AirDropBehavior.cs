@@ -61,6 +61,8 @@ namespace Hrot.AI.Behaviors.Brains
         public const int MaxPasses = 3;
         /// <summary>The run's length before the point, and how far past it the aircraft aims (m) · on the line within this (m) · a release point missed by more than this means another run (m) · the ramp and the doors are asked open this long before the first release (s).</summary>
         public const float RunInM = 4000f, RunOutM = 6000f, OnLineM = 100f, MissedM = 200f, OpenBeforeSeconds = 8f;
+        /// <summary>How long it waits for a rigged vehicle standing within this of it to be aboard (s, m).</summary>
+        private const float LoadedSeconds = 5f, NearM = 25f;
         /// <summary>The men's landing ring round the point (m).</summary>
         public const float RingM = 30f;
         private const float DefaultHeight = 400f, DefaultGap = 1f, DefaultMenAfter = 8f;
@@ -99,6 +101,9 @@ namespace Hrot.AI.Behaviors.Brains
             {
                 case 0:
                 {
+                    // a vehicle placed in the hold is Aboard only after its own first step: not there yet is not "gone"
+                    if (ws.LastOut == SimInstant.Zero) ws.LastOut = (SimInstant)Math.Max(now, 1e-3);
+                    if (ws.Passes == 0 && now - (double)ws.LastOut < LoadedSeconds && NotLoadedYet(world, self, in p, at)) return NodeStatus.Running;
                     if (!Next(world, self, in p, ref ws, out _, out _)) return NodeStatus.Success;   // nothing (left) to drop
                     if (ws.Passes == MaxPasses) return NodeStatus.Failure;
                     ws.Passes++; ws.Opened = 0;
@@ -177,6 +182,18 @@ namespace Hrot.AI.Behaviors.Brains
                 }
                 if (CargoRig.Holds(world, e)) { if (StandsIn(world, e, self)) { load = e; vehicle = true; return true; } continue; }
                 if (SeatIn(world, e, self) >= 0) { load = e; return true; }
+            }
+            return false;
+        }
+
+        private static bool NotLoadedYet(EntityRepository world, Entity self, in AirDropParams p, Vector3 at)
+        {
+            for (int i = 0; i < p.Count; i++)
+            {
+                var e = new EntityRef(p.Manifest[i]).Resolve(world);
+                if (e.IsNull) return true;                                                       // not created here yet
+                if (CargoRig.Holds(world, e) && !StandsIn(world, e, self) && !world.HasComponent<Descent>(e) && world.HasComponent<SimTransform>(e)
+                    && Vector3.Distance(world.GetComponentRO<SimTransform>(e).Position, at) < NearM) return true;
             }
             return false;
         }

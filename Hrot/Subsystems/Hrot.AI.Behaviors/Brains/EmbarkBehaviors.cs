@@ -23,7 +23,7 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>The authored contract in (the vehicle by network id), the node's params out (the vehicle on this node).</summary>
         [BehaviorResolver(BehaviorNames.Embark)]
         public static void Resolve(in EmbarkParamsJsonDto authored, ref EmbarkBlackboard block, EntityRepository world, Entity self)
-            => block.Board = new EmbarkNodeParams { Vehicle = authored.Vehicle.Ref.Resolve(world), Speed = authored.Speed };
+            => block.Board = new EmbarkNodeParams { Vehicle = authored.Vehicle.Ref.Resolve(world), Speed = authored.Speed, Role = authored.Role };   // ⭐ CE-13165 — the seat role
 
         [Behavior(BehaviorNames.Embark, Classes = new[] { "Infantry", "SecurityForce", "Civilian" } /* CE-6558 */, Params = typeof(EmbarkParamsJsonDto), Fulfils = nameof(Hrot.AI.Behaviors.Orders.OrderKind.Embark), Categories = BehaviorCategory.Infantry | BehaviorCategory.Insurgent | BehaviorCategory.Civilian, Description = "Gets into a vehicle.")]   // ⭐ CE-2134 (moved off the DTO at the merge)
         [BTreeDefinition(BehaviorNames.Embark, Curated = true, Group = "Library/Weapons and vehicles", ParamsType = typeof(EmbarkBlackboard))]

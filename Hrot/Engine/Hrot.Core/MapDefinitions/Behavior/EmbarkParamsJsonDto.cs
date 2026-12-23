@@ -22,6 +22,10 @@ namespace Hrot.Map.Definitions.Behavior
         /// <summary>Walking speed to the vehicle (m/s); 0 ⇒ the node's default.</summary>
         [JsonPropertyName("speed")]
         public float Speed;
+
+        /// <summary>⭐ CE-13165 (Airborne §11.14) — the seat to take (0 = a passenger's; Driver, Gunner — CE-2176's <c>EmbarkNodeParams.Role</c>). Appended.</summary>
+        [JsonPropertyName("role"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]   // a passenger's order reads as it did
+        public Fdp.Toolkit.Behavior.Components.SeatRole Role;
     }
 
     /// <summary>
@@ -132,6 +136,11 @@ namespace Hrot.Map.Definitions.Behavior
         /// <summary>Walking speed to the vehicle (m/s); 0 ⇒ the Embark node's default.</summary>
         [JsonPropertyName("speed")]
         public float Speed;
+
+        /// <summary>⭐ CE-13165 (Airborne §11.14) — SEVERAL vehicles instead of <see cref="Vehicle"/>: the squad splits in order, one group per vehicle (by fire team in a
+        /// composed squad); in each the first man who is not the leader drives, the next mans the gun; done when every man is aboard one of them. Appended.</summary>
+        [JsonPropertyName("vehicles"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public EntityLink[]? Vehicles;
     }
 
     /// <summary>
@@ -226,6 +235,21 @@ namespace Hrot.Map.Definitions.Behavior
         public float RingRadius;
 
         /// <summary>Failure when the squad is not assembled after this long (s); 0 ⇒ 300.</summary>
+        [JsonPropertyName("timeoutSeconds")]
+        public float TimeoutSeconds;
+
+        /// <summary>⭐ CE-13164 (Airborne §11.14) — dropped vehicles to rally at instead of a point: man i round vehicle i mod n once both are down; done when none is still rigged. Appended.</summary>
+        [JsonPropertyName("vehicles"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public Fdp.Toolkit.Replication.EntityLink[]? Vehicles;
+    }
+
+    /// <summary>⭐ CE-13164 (Airborne §11.14) — the authored contract of <c>AirborneJump</c>: the unit waits until every man under it has landed and is out of his harness.</summary>
+    [ParamsDto]
+    public struct AirborneJumpParamsJsonDto
+    {
+        public const string BehaviorId = BehaviorNames.AirborneJump;
+
+        /// <summary>Failure when somebody is still not down after this long (s); 0 ⇒ 900.</summary>
         [JsonPropertyName("timeoutSeconds")]
         public float TimeoutSeconds;
     }

@@ -154,6 +154,56 @@ namespace Hrot.SimHost.Tests
             Assert.False(PassengerUnderFireBehavior.UnderFireInACabin(rider, _w), "no cabin, no doors: the crew decides");
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-3738</c> (W&amp;B §9d BW-4) — NO FREE SEAT, ON THE DECK: a landing craft with every passenger seat taken. A man at its ramp's foot asks the
+        /// ramp down and waits; once it is down he walks up it in the craft's frame to a place behind the seats; standing there he is done (and asks it up). One
+        /// with a free seat boards as before. 🔴 Red-proof: the full-seats branch dropped ⇒ the node fails for him.
+        /// </summary>
+        [Fact]
+        public unsafe void CE3738_AFullLandingCraft_AManStandsOnItsDeck_ByTheRamp()
+        {
+            _w.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("{\"type\":\"FeatureCollection\",\"features\":[]}", "range"));
+            var db = Hrot.Map.Common.HrotEnvironment.CreateTkb();
+            _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+            _w.SetSingleton(new GlobalTime { TotalTime = 100, DeltaTime = 0.1f, TimeScale = 1f });
+            var craft = Vehicle(Vector3.Zero);
+            _w.AddComponent(craft, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = 3738 });
+            _w.AddComponent(craft, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)Hrot.Map.Common.TkbEntityTypes.Boat_LandingCraft });
+            _w.AddComponent(craft, new Fdp.Toolkit.Terrain.FramedBuilding { Template = new FixedString32("lcm-well") });
+            var roles = new CarrierSeats { SeatCount = PassengerBuffer.Capacity };
+            var list = new PassengerBuffer();
+            var filler = Soldier(Vector3.Zero);
+            for (int i = 0; i < PassengerBuffer.Capacity; i++) { roles.Roles[i] = SeatRole.Passenger; list.Passengers[i] = filler; }
+            _w.AddComponent(craft, roles);
+            _w.SetComponent(craft, list);
+            _w.AddComponent(craft, new VehicleOpenings { Count = 1 });
+            var man = Soldier(new Vector3(10.4f, 0f, 0f));   // at the ramp's foot
+            var p = new EmbarkNodeParams { Vehicle = craft };
+
+            Assert.Equal(NodeStatus.Running, EmbarkNodes.Embark(ref p, man, _w));
+            _w.Bus.SwapBuffers();
+            var ask = Assert.Single(_w.Bus.Read<OpeningRequestEvent>().ToArray());
+            Assert.Equal((OpeningVerb.Lower, craft), (ask.Verb, ask.Vehicle));
+            Assert.NotEqual(NavigationConstants.ActionIdMoveAboard, _w.GetComponent<LocomotionChannel>(man).ActiveAction);   // never through a ramp still up
+
+            var open = new VehicleOpenings { Count = 1 };
+            open.Slots[0] = new OpeningSlot { State = OpeningState.Open, Since = 0 };
+            _w.SetComponent(craft, open);
+            Assert.Equal(NodeStatus.Running, EmbarkNodes.Embark(ref p, man, _w));
+            Assert.Equal(NavigationConstants.ActionIdMoveAboard, _w.GetComponent<LocomotionChannel>(man).ActiveAction);
+            Vector3 spot;
+            fixed (byte* b = _w.GetComponentRO<LocomotionChannel>(man).Params) spot = ((MoveAboardParams*)b)->Local;
+            Assert.InRange(spot.X, -4f, 1f);                       // in the well, behind the seats
+            Assert.InRange(spot.Y, -1.6f, 1.6f);
+
+            _w.AddComponent(man, new Fdp.Toolkit.Terrain.Aboard { Frame = new Fdp.Toolkit.Replication.EntityRef(3738), Local = spot });
+            _w.GetComponentRW<SimTransform>(man).Position = spot;   // the craft stands at the origin, unturned
+            Assert.Equal(NodeStatus.Success, EmbarkNodes.Embark(ref p, man, _w));
+            _w.Bus.SwapBuffers();
+            Assert.Equal(OpeningVerb.Raise, Assert.Single(_w.Bus.Read<OpeningRequestEvent>().ToArray()).Verb);
+            Assert.False(_w.HasComponent<IsEmbarkedTag>(man));
+        }
+
         /// <summary>What the interaction dispatcher does for the action the node just put on the channel: enter, execute, let the
         /// owner apply the raised command next frame, execute again.</summary>
         private void Dispatch(Entity soldier, IActionExecutor<InteractionChannel> executor)

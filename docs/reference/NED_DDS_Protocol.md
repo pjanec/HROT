@@ -378,7 +378,6 @@ are in §Concepts 8 and 9; "Keyed" names the key *concept* only. Roots scanned: 
 | Full name | Kind | Keyed | QoS | Assembly | Role |
 |---|---|---|---|---|---|
 | `Hrot.NED.Descriptors.DescriptorOptimisticLock` | descriptor | yes: entity id + descriptor type | SA | Hrot.Network.NED | Version sidecar for optimistic descriptor updates |
-| `Hrot.NED.Descriptors.EntityAboard` | descriptor | yes: entity id | S | Hrot.Network.NED | Which MOVING BUILDING a body stands in and where (`dtAboard` 275, CE-3611): `Active` (1 in the frame, 0 left it), `FrameId` (the frame's network id), `LocalX/Y/Z`, `LocalYaw` — the node that moves it → every node; on boarding, leaving, or a 5 cm / 2° change in the frame, never per tick |
 | `Hrot.NED.Descriptors.EntityAmbience` | descriptor | yes: entity id | S | Hrot.Network.NED | One ambience layer (CE-11034, R-11014): `Kind` — a dotted NAME from the one list (`battle.distant`, `alarm.airraid`; never a sample; a renderer plays its nearest known ancestor), `Intensity` 0…1, `Radius` m (a positioned layer; the position is the entity's own `WorldPos`, none = heard everywhere), `Until` sim time s (0 = until removed). The instance is DISPOSED when the layer ends. 📄 designs/audio/DESIGN_Ambience.md |
 | `Hrot.NED.Descriptors.EntityAreaEffectCloud` | descriptor | yes: entity id | S | Hrot.Network.NED | Gas or smoke cloud description (+ who threw it and who threw it first: `CreatorNetworkId`, `OriginalCreatorNetworkId`, CE-4155) |
 | `Hrot.NED.Descriptors.EntityCombatProficiency` | descriptor | yes: entity id | S | Hrot.Network.NED | Soldier's combat proficiency values |
@@ -778,7 +777,7 @@ or its number differs.
 | 272 | `dtRadioLink` | `Hrot.NED.Descriptors.EntityRadioLink` | CE-13077: a drone's radio, the Muscle → every node |
 | 273 | `dtDroneHqLink` | `Hrot.NED.Descriptors.EntityDroneHqLink` | CE-13088: which drone HQ a drone belongs to, the Brain → every node |
 | 274 | `dtDroneStock` | `Hrot.NED.Descriptors.EntityDroneStock` | CE-13088: a drone HQ's live stock, the Brain → every node |
-| 275 | `dtAboard` | `Hrot.NED.Descriptors.EntityAboard` | CE-3611: the moving building a body stands in and its place there, the Muscle → every node |
+| 275 | `dtAboard` | `Hrot.NED.Descriptors.EntityAboard` | CE-3611: which moving building a body stands in and where, the node that moves it → every node |
 | 276 | `dtAirWatch` | `Hrot.NED.Descriptors.EntityAirWatch` | CE-13030: the sky-watcher's mark, the Brain → the perception node |
 | 277 | `dtFibreOpticShare` | `Hrot.NED.Descriptors.EntityFibreOpticShare` | CE-6569: the scenario's fibre-optic share, the Brain → every node |
 | 278 | `dtStowedAboard` | `Hrot.NED.Descriptors.EntityStowedAboard` | CE-13110: the ship a squad's men are still aboard, the Brain → every node |

@@ -57,6 +57,16 @@ namespace Hrot.AI.Behaviors.Brains
         public fixed byte VehicleRan[Capacity];
 
         public Entity VehicleOf(int slot) => Vehicle[slot] == 0 ? Entity.Null : new Entity(Vehicle[slot]);
+
+        /// <summary>⭐ <c>CE-13165</c> (Airborne §11.14) — a SECOND vehicle the slot's squad rides (one fire team in each; 0 = none), and its order and column memory
+        /// as <see cref="VehicleOrder"/> / <see cref="VehicleRan"/> keep for the first.</summary>
+        public fixed ulong Extra[Capacity];
+        public fixed byte ExtraOrder[Capacity];
+        public fixed byte ExtraRan[Capacity];
+
+        public Entity ExtraOf(int slot) => Extra[slot] == 0 ? Entity.Null : new Entity(Extra[slot]);
+        /// <summary>The slot's first (<paramref name="which"/> 0) or second (1) vehicle, packed.</summary>
+        public ulong At(int slot, int which) => which == 0 ? Vehicle[slot] : Extra[slot];
     }
 
     /// <summary>⭐ <c>CE-2347</c> — what <see cref="PlatoonConvoyBehavior.KeepConvoy"/> keeps: how many orders it gave.</summary>
@@ -152,8 +162,11 @@ namespace Hrot.AI.Behaviors.Brains
             p.RouteEnd = points[^1].Position;
             for (int s = 0; s < n; s++)
             {
-                var v = RiddenVehicle(world, CommandPictureOps.Subordinate(world, self, s), 0);
+                var squad = CommandPictureOps.Subordinate(world, self, s);
+                var v = RiddenVehicle(world, squad, 0);
                 p.Vehicle[s] = v.IsNull ? 0UL : v.PackedValue;
+                var extra = v.IsNull ? Entity.Null : RiddenVehicle(world, squad, 0, v);   // ⭐ CE-13165 — a squad split over two
+                p.Extra[s] = extra.IsNull ? 0UL : extra.PackedValue;
                 p.OnFoot[s] = v.IsNull ? (byte)1 : (byte)0;
             }
             p.Made = 1;
@@ -161,16 +174,19 @@ namespace Hrot.AI.Behaviors.Brains
         }
 
         /// <summary>The vehicle a man of <paramref name="unit"/> rides (a unit: its members, depth-first), or Null.</summary>
-        public static Entity RiddenVehicle(EntityRepository world, Entity unit, int depth)
+        public static Entity RiddenVehicle(EntityRepository world, Entity unit, int depth) => RiddenVehicle(world, unit, depth, Entity.Null);
+
+        /// <summary>⭐ <c>CE-13165</c> — <see cref="RiddenVehicle(EntityRepository, Entity, int)"/> other than <paramref name="but"/>.</summary>
+        public static Entity RiddenVehicle(EntityRepository world, Entity unit, int depth, Entity but)
         {
             if (unit.IsNull || !world.IsAlive(unit)) return Entity.Null;
             var v = AirHolds.CarrierOf(world, unit);
-            if (!v.IsNull) return v;
+            if (!v.IsNull && v != but) return v;
             if (depth >= 4 || !world.HasComponent<UnitRoster>(unit)) return Entity.Null;
             var roster = world.GetComponentRO<UnitRoster>(unit);
             for (int i = 0; i < roster.Count; i++)
             {
-                v = RiddenVehicle(world, roster.SubordinateEntities[i], depth + 1);
+                v = RiddenVehicle(world, roster.SubordinateEntities[i], depth + 1, but);
                 if (!v.IsNull) return v;
             }
             return Entity.Null;
@@ -201,7 +217,9 @@ namespace Hrot.AI.Behaviors.Brains
                 if (p.OnFoot[s] != 0) continue;
                 var squad = CommandPictureOps.Subordinate(world, self, s);
                 if (!LiveSquad(world, squad)) continue;
+                if (p.Extra[s] != 0 && !ConvoyConditions.CanMove(world, p.ExtraOf(s))) p.Extra[s] = 0;   // ⭐ CE-13165 — all into the one that still drives
                 if (ConvoyConditions.CanMove(world, p.VehicleOf(s))) continue;
+                p.Extra[s] = 0;
                 int need = LiveMen(world, squad, 0);
                 p.Vehicle[s] = 0;
                 p.OnFoot[s] = 1;
@@ -244,11 +262,12 @@ namespace Hrot.AI.Behaviors.Brains
             var json = Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed;
             if (p.Phase == ConvoyPlan.PhaseRemount && CommandPictureOps.Now(world) - p.PhaseAt >= RemountTimeoutSeconds)
                 for (int s = 0; s < n; s++)   // DA-102 — whoever is not aboard by now follows on foot
-                    if (p.OnFoot[s] == 0 && !SquadEmbarkBehavior.AboardIt(world, CommandPictureOps.Subordinate(world, self, s), p.VehicleOf(s)))
+                    if (p.OnFoot[s] == 0 && !AboardTheirs(ref p, s, CommandPictureOps.Subordinate(world, self, s), world))
                     { p.OnFoot[s] = 1; p.Dirty[s] = 1; }
             for (int s = 0; s < n; s++)
             {
-                KeepVehicle(ref p, ref ws, s, n, self, world, json);
+                KeepVehicle(ref p, ref ws, s, 0, n, self, world, json);
+                if (p.Extra[s] != 0) KeepVehicle(ref p, ref ws, s, 1, n, self, world, json);   // ⭐ CE-13165 — the squad's second vehicle
                 KeepSquad(ref p, ref ws, s, self, world, json);
             }
             return NodeStatus.Running;
@@ -258,13 +277,15 @@ namespace Hrot.AI.Behaviors.Brains
         /// zone, CE-2307) unless a squad it carries has a man out — then it stays for them: ⭐ CE-7006 (R-7010) an ARMED carrier fights from
         /// cover there (<c>VehicleFightFromCover</c>, its gun over the dismounted squad), any other holds; held in CSecure and CRemount. A
         /// vehicle running its own reaction is left to it.</summary>
-        private static unsafe void KeepVehicle(ref ConvoyPlan p, ref ConvoyKeep ws, int slot, int n, Entity self, EntityRepository world, JsonSerializerOptions json)
+        private static unsafe void KeepVehicle(ref ConvoyPlan p, ref ConvoyKeep ws, int slot, int which, int n, Entity self, EntityRepository world, JsonSerializerOptions json)
         {
-            var v = p.VehicleOf(slot);
+            var v = which == 0 ? p.VehicleOf(slot) : p.ExtraOf(slot);
+            ref byte vehicleOrder = ref (which == 0 ? ref p.VehicleOrder[slot] : ref p.ExtraOrder[slot]);
+            ref byte vehicleRan = ref (which == 0 ? ref p.VehicleRan[slot] : ref p.ExtraRan[slot]);
             // ⭐ CE-2354 — a vehicle is ordered whoever rides it: a squad left on foot at the remount (DA-102) still has a vehicle that
             //   carries on (DA-103). 📌 Live on uc-urban-battle both squads went on foot after the 120 s and the APC and IFV held for good.
             if (v.IsNull || !ConvoyConditions.CanMove(world, v) || PlatoonHoldBehavior.Fighting(world, v)) return;
-            for (int o = 0; o < slot; o++) if (p.Vehicle[o] == p.Vehicle[slot]) return;   // a shared vehicle: ordered once
+            if (Earlier(ref p, slot, which, v.PackedValue)) return;   // a shared vehicle: ordered once
             byte want;
             switch (p.Phase)
             {
@@ -276,12 +297,12 @@ namespace Hrot.AI.Behaviors.Brains
                 default: want = ConvoyPlan.VehicleHold; break;
             }
             if (want == ConvoyPlan.VehicleNone) return;
-            if (p.VehicleOrder[slot] == want && want != ConvoyPlan.VehicleRoute && CommandOrders.Stands(world, self, v)) return;
+            if (vehicleOrder == want && want != ConvoyPlan.VehicleRoute && CommandOrders.Stands(world, self, v)) return;
             if (want == ConvoyPlan.VehicleRoute)
             {
                 // ⭐ CE-9012 (R-9008) — the vehicles drive the route as ONE road column: the first that can move leads it (PlatformConvoy, Mode Route),
                 //   the rest follow on its path at their rank — never split (⛔ before: each its own FollowRoute, the column strung out)
-                int rank = ColumnRank(ref p, slot, n, world, out var lead);
+                int rank = ColumnRank(ref p, slot, which, n, world, out var lead);
                 int leadNet = rank == 0 || !world.HasComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>(lead) ? 0
                     : world.GetComponentRO<Fdp.Toolkit.Replication.Components.NetworkIdentity>(lead).Value;
                 var order = JsonSerializer.Serialize(new ConvoyOrder
@@ -296,17 +317,17 @@ namespace Hrot.AI.Behaviors.Brains
                 //   given and not landed yet ⇒ wait; ran and ended, or a new lead / rank ⇒ give it again. 📌 uc-urban-battle: after the remount nothing drove on.
                 if (CommandOrders.StillRunning(world, self, v, BehaviorNames.PlatformConvoy, order) || PausedByAReaction(world, v))
                 {
-                    p.VehicleRan[slot] = 1;
+                    vehicleRan = 1;
                     return;
                 }
-                if (p.VehicleOrder[slot] == want && p.VehicleRan[slot] == 0 && CommandOrders.Gave(world, self, v, BehaviorNames.PlatformConvoy, order)) return;
-                p.VehicleOrder[slot] = want;
-                p.VehicleRan[slot] = 0;
+                if (vehicleOrder == want && vehicleRan == 0 && CommandOrders.Gave(world, self, v, BehaviorNames.PlatformConvoy, order)) return;
+                vehicleOrder = want;
+                vehicleRan = 0;
                 CommandOrders.Assign(world, self, v, BehaviorNames.PlatformConvoy, order, newOrder: true);
                 ws.Orders++;
                 return;
             }
-            p.VehicleOrder[slot] = want;
+            vehicleOrder = want;
             if (want == ConvoyPlan.VehicleFight)
                 CommandOrders.Assign(world, self, v, BehaviorNames.VehicleFightFromCover, "{}", newOrder: true);
             else CommandOrders.Order(world, self, v, "Hold", "{}", newOrder: true);
@@ -322,29 +343,58 @@ namespace Hrot.AI.Behaviors.Brains
 
         /// <summary>⭐ CE-9012 — the slot's vehicle's place in the road column: its rank among the DISTINCT vehicles that can move, in roster order
         /// (0 = the lead); <paramref name="lead"/> the first of them.</summary>
-        public static unsafe int ColumnRank(ref ConvoyPlan p, int slot, int n, EntityRepository world, out Entity lead)
+        public static int ColumnRank(ref ConvoyPlan p, int slot, int n, EntityRepository world, out Entity lead) => ColumnRank(ref p, slot, 0, n, world, out lead);
+
+        /// <summary>⭐ <c>CE-13165</c> — the rank of the slot's first (<paramref name="which"/> 0) or second (1) vehicle: the column is each slot's first vehicle, then its second.</summary>
+        public static unsafe int ColumnRank(ref ConvoyPlan p, int slot, int which, int n, EntityRepository world, out Entity lead)
         {
             lead = Entity.Null;
             int rank = 0;
             for (int o = 0; o < n && o <= slot; o++)
-            {
-                var v = p.VehicleOf(o);
-                if (v.IsNull || !ConvoyConditions.CanMove(world, v)) continue;
-                bool shared = false;
-                for (int q = 0; q < o; q++) if (p.Vehicle[q] == p.Vehicle[o]) { shared = true; break; }
-                if (shared) continue;
-                if (lead.IsNull) lead = v;
-                if (o == slot) break;
-                rank++;
-            }
+                for (int w = 0; w < 2; w++)
+                {
+                    ulong packed = p.At(o, w);
+                    if (packed == 0) continue;
+                    var v = new Entity(packed);
+                    if (!ConvoyConditions.CanMove(world, v) || Earlier(ref p, o, w, packed)) continue;
+                    if (lead.IsNull) lead = v;
+                    if (o == slot && w == which) return rank;
+                    rank++;
+                }
             return rank;
+        }
+
+        /// <summary>⭐ <c>CE-13165</c> — <paramref name="packed"/> already stands earlier in the column (a shared vehicle is ordered and ranked once).</summary>
+        private static unsafe bool Earlier(ref ConvoyPlan p, int slot, int which, ulong packed)
+        {
+            for (int o = 0; o <= slot; o++)
+                for (int w = 0; w < 2; w++)
+                {
+                    if (o == slot && w >= which) return false;
+                    if (p.At(o, w) == packed) return true;
+                }
+            return false;
+        }
+
+        /// <summary>⭐ <c>CE-13165</c> — every live man of the slot's squad is aboard one of its vehicles (its first, or its second).</summary>
+        public static unsafe bool AboardTheirs(ref ConvoyPlan p, int slot, Entity squad, EntityRepository world)
+            => p.Extra[slot] == 0 ? SquadEmbarkBehavior.AboardIt(world, squad, p.VehicleOf(slot)) : AboardEither(world, squad, p.VehicleOf(slot), p.ExtraOf(slot), 0);
+
+        private static bool AboardEither(EntityRepository world, Entity member, Entity a, Entity b, int depth)
+        {
+            if (!SquadManeuverRunner.IsUnit(world, member)) return SquadEmbarkBehavior.AboardIt(world, member, a) || SquadEmbarkBehavior.AboardIt(world, member, b);
+            if (depth >= 4 || !world.HasComponent<UnitRoster>(member)) return true;
+            var roster = world.GetComponentRO<UnitRoster>(member);
+            for (int i = 0; i < roster.Count; i++)
+                if (!AboardEither(world, roster.SubordinateEntities[i], a, b, depth + 1)) return false;
+            return true;
         }
 
         /// <summary>A squad riding <paramref name="v"/> has a man out of it.</summary>
         private static unsafe bool CarriesDismounted(ref ConvoyPlan p, Entity v, int n, Entity self, EntityRepository world)
         {
             for (int s = 0; s < n; s++)
-                if (p.OnFoot[s] == 0 && p.Vehicle[s] == v.PackedValue && Dismounted(world, CommandPictureOps.Subordinate(world, self, s))) return true;
+                if (p.OnFoot[s] == 0 && (p.Vehicle[s] == v.PackedValue || p.Extra[s] == v.PackedValue) && Dismounted(world, CommandPictureOps.Subordinate(world, self, s))) return true;
             return false;
         }
 
@@ -402,7 +452,7 @@ namespace Hrot.AI.Behaviors.Brains
                     }, json);
                     return true;
                 case ConvoyPlan.PhaseRemount:   // DA-102 — its wounded first, kept carried, then aboard its vehicle
-                    if (p.OnFoot[slot] != 0 || v.IsNull || SquadEmbarkBehavior.AboardIt(world, squad, v)) return false;
+                    if (p.OnFoot[slot] != 0 || v.IsNull || AboardTheirs(ref p, slot, squad, world)) return false;
                     if (!AnyInTheFight(world, squad)) return false;   // ⭐ CE-4607 — nobody left to carry him: no recover, no embark
                     var vat = world.HasComponent<SimTransform>(v) ? world.GetComponentRO<SimTransform>(v).Position : Fdp.Core.WorldPoint.Zero;
                     var casualty = p.Recovers[slot] < MaxRecovers ? Casualty(world, squad, 0) : Entity.Null;
@@ -419,6 +469,7 @@ namespace Hrot.AI.Behaviors.Brains
                     order = JsonSerializer.Serialize(new SquadEmbarkParamsJsonDto
                     {
                         Vehicle = EntityRef.Of(world, v), TimeoutSeconds = EmbarkTimeoutSeconds, Speed = p.Speed,
+                        Vehicles = p.Extra[slot] == 0 ? null : new EntityLink[] { new(EntityRef.Of(world, v)), new(EntityRef.Of(world, p.ExtraOf(slot))) },   // ⭐ CE-13165 — back into both
                     }, json);
                     return true;
                 default:   // contact: the squads' own SOP fights
@@ -461,14 +512,16 @@ namespace Hrot.AI.Behaviors.Brains
                 if (p.OnFoot[s] != 0 && AnyInTheFight(world, squad)   // ⭐ CE-4607 — a squad whose men are all down never reports Set
                     && CommandPictureOps.ProgressOf(world, self, s) != ProgressKind.Set
                     && Flat(StaffComposerSystem.CentreOf(world, squad), p.RouteEnd) > FootArrivalMetres) return false;
-                var v = p.VehicleOf(s);   // ⭐ CE-2354 — every vehicle that can move, whoever rides it
-                if (v.IsNull || !ConvoyConditions.CanMove(world, v)) continue;
-                // ⭐ CE-9012 — a column halts with each vehicle a rank behind the lead on the route: arrived within ArrivalMetres + rank × the gap
-                bool sharedV = false;
-                for (int q = 0; q < s; q++) if (p.Vehicle[q] == p.Vehicle[s]) { sharedV = true; break; }
-                if (sharedV) continue;
-                float reach = ArrivalMetres + ColumnRank(ref p, s, n, world, out _) * CarKinem.Systems.ConvoyLeadSystem.DefaultGap;
-                if (!world.HasComponent<SimTransform>(v) || Flat(world.GetComponentRO<SimTransform>(v).Position, p.RouteEnd) > reach) return false;
+                for (int w = 0; w < 2; w++)   // ⭐ CE-13165 — a squad's second vehicle too
+                {
+                    ulong packed = p.At(s, w);   // ⭐ CE-2354 — every vehicle that can move, whoever rides it
+                    if (packed == 0) continue;
+                    var v = new Entity(packed);
+                    if (!ConvoyConditions.CanMove(world, v) || Earlier(ref p, s, w, packed)) continue;
+                    // ⭐ CE-9012 — a column halts with each vehicle a rank behind the lead on the route: arrived within ArrivalMetres + rank × the gap
+                    float reach = ArrivalMetres + ColumnRank(ref p, s, w, n, world, out _) * CarKinem.Systems.ConvoyLeadSystem.DefaultGap;
+                    if (!world.HasComponent<SimTransform>(v) || Flat(world.GetComponentRO<SimTransform>(v).Position, p.RouteEnd) > reach) return false;
+                }
             }
             return true;
         }
@@ -508,7 +561,7 @@ namespace Hrot.AI.Behaviors.Brains
             {
                 var squad = CommandPictureOps.Subordinate(world, self, s);
                 if (!AnyInTheFight(world, squad) || p.OnFoot[s] != 0) continue;   // ⭐ CE-4607 — nobody to climb in: not waited for
-                if (!SquadEmbarkBehavior.AboardIt(world, squad, p.VehicleOf(s))) return false;
+                if (!AboardTheirs(ref p, s, squad, world)) return false;
             }
             return true;
         }

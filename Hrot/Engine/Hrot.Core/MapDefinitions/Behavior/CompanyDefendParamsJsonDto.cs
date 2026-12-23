@@ -35,6 +35,11 @@ namespace Hrot.Map.Definitions.Behavior
         [JsonPropertyName("Right")]
         public Fdp.Core.Bearing Right;
 
+        /// <summary>Accepted — unused at this echelon (the Defend order's neutral DTO since <c>CE-2585</c>: the sector's range band, read by <c>SquadDefend</c> /
+        /// <c>PlatoonDefend</c>). ⛔ Before, the company REFUSED a Defend carrying a range (R-8300's rail red since `d6edd7d65c`).</summary>
+        [JsonPropertyName("MaxRange")]
+        public float MaxRange;
+
         /// <summary>Accepted — unused at this echelon (agg-behaviors R-8300: the Defend order's neutral DTO).</summary>
         [JsonPropertyName("FallBackTo")]
         public PointLink FallBackTo;

@@ -3,6 +3,7 @@ using System.Numerics;
 using System.Runtime.InteropServices;
 using Fbt;
 using Fbt.Compiler;
+using Fbt.Kernel;
 using Fdp.Core;
 using Fdp.Core.CommandHierarchy;
 using Fdp.Toolkit.Behavior;
@@ -339,6 +340,12 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>Per member: how far along the leg his release point lies (m).</summary>
         public fixed float ReleaseAlong[UnitRoster.Capacity];
         public fixed float OrderedAt[UnitRoster.Capacity];
+        /// <summary>⭐ <c>CE-13157</c> (Airborne §10.10) — ROUTE mode (<c>CanopyTeamFlight</c>): the canopy route's network id (0 = the Drop-leg stick), its FIRST
+        /// waypoint (every release is aimed at it, AB-8) and its LAST (the landing point, the rally).</summary>
+        public int RouteNid;
+        public Vector3 RouteFirst, RouteLast;
+        /// <summary>⭐ CE-13157 (aero) — when a team order began to wait for its route and its men (0 = not yet).</summary>
+        public SimInstant WaitSince;
     }
 
     /// <summary>
@@ -359,6 +366,8 @@ namespace Hrot.AI.Behaviors.Brains
         public const float MinGapShare = 0.8f;
         /// <summary>The free-fall team's landing ring (m).</summary>
         public const float TeamRingMetres = 5f;
+        /// <summary>⭐ CE-13157 — a team on one canopy route: its men fly this far apart, side by side (m).</summary>
+        public const float LaneMetres = 30f;
         /// <summary>The first landing point lies this far INTO the leg beyond the point whose release is its start (m).</summary>
         public const float LeadInMetres = 5f;
 
@@ -397,7 +406,17 @@ namespace Hrot.AI.Behaviors.Brains
         public static unsafe bool Plan(ref SquadAirborneExitParams p, in SquadPlayContext ctx)
         {
             var world = ctx.World;
-            if (!AirborneDrill.DropLeg(world, p.Carrier, out var w0, out var along)) return false;
+            Vector3 w0; Vector2 along;
+            if (p.RouteNid != 0)
+            {
+                // ⭐ CE-13157 — ROUTE mode: no Drop leg; the leg is the aircraft's track now, every release aimed at the route's first waypoint
+                w0 = world.GetComponentRO<SimTransform>(p.Carrier).Position;
+                var vel = world.HasComponent<SimVelocity>(p.Carrier) ? world.GetComponentRO<SimVelocity>(p.Carrier).Linear : Vector3.Zero;
+                along = new Vector2(vel.X, vel.Y);
+                if (along.LengthSquared() < 1f) along = new Vector2(p.RouteFirst.X - w0.X, p.RouteFirst.Y - w0.Y);
+                along = along.LengthSquared() < 1e-6f ? Vector2.UnitX : Vector2.Normalize(along);
+            }
+            else if (!AirborneDrill.DropLeg(world, p.Carrier, out w0, out along)) return false;
             var carrierAt = world.GetComponentRO<SimTransform>(p.Carrier).Position;
             var v3 = world.HasComponent<SimVelocity>(p.Carrier) ? world.GetComponentRO<SimVelocity>(p.Carrier).Linear : Vector3.Zero;
             var v = new Vector2(v3.X, v3.Y);
@@ -429,7 +448,14 @@ namespace Hrot.AI.Behaviors.Brains
                     var chute = ParachuteModel.Of(world, m, CanopyKind.NoCanopy);
                     bool team = chute.Canopy == CanopyKind.RamAir;
                     var land = start2 + along * (team ? lead : lead + p.Slot[i] * spacing);
-                    if (team)
+                    if (p.RouteNid != 0)
+                    {
+                        // ⭐ CE-13157 — every man aimed at the route's first waypoint, each at his own place beside it: he keeps that offset down the whole route (ParachuteModel.Lane)
+                        var way = new Vector2(p.RouteLast.X - p.RouteFirst.X, p.RouteLast.Y - p.RouteFirst.Y);
+                        way = way.LengthSquared() < 1f ? along : Vector2.Normalize(way);
+                        land = new Vector2(p.RouteFirst.X, p.RouteFirst.Y) + new Vector2(-way.Y, way.X) * ((p.Slot[i] - 0.5f * (count - 1)) * LaneMetres);
+                    }
+                    else if (team)
                     {
                         double a = 2.0 * Math.PI * p.Slot[i] / count;
                         land += new Vector2((float)Math.Cos(a), (float)Math.Sin(a)) * TeamRingMetres;
@@ -441,16 +467,90 @@ namespace Hrot.AI.Behaviors.Brains
                     p.LandX[i] = land.X; p.LandY[i] = land.Y; p.LandZ[i] = ground;
                     p.ReleaseAlong[i] = rAlong;
                 }
-                lead = need + LeadInMetres;
+                lead = p.RouteNid != 0 ? 0f : need + LeadInMetres;
             }
             // the rally: the middle of the stick's landing points
             var mid = Vector3.Zero; int k = 0;
             for (int i = 0; i < n; i++) if (p.State[i] == 0) { mid += new Vector3(p.LandX[i], p.LandY[i], p.LandZ[i]); k++; }
-            p.Rally = k > 0 ? mid / k : carrierAt;
+            p.Rally = p.RouteNid != 0 ? p.RouteLast : k > 0 ? mid / k : carrierAt;   // ⭐ CE-13157 — the route's landing point
             p.LegStart = w0; p.LegAlong = along;
             p.Doors = (byte)AirborneDrill.RopeCount(world, p.Carrier);
             p.Planned = 1;
             return true;
+        }
+    }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-13157</c> (📄 docs/designs/airborne/DESIGN_Airborne_Insertion.md §10.10, AB-5 / AB-8) — <c>CanopyTeamFlight</c>, a TEAM's flight under canopy on one route: the
+    /// stick play (<see cref="SquadAirborneExitPlay"/>) in ROUTE mode — the men leave where their canopies reach the route's FIRST waypoint, each flies the route once he
+    /// is coming down (<see cref="MemberOrderKind.FollowRoute"/>; his parachute flies it, §10.9), and they assemble round its LAST waypoint (the landing point). The stack's
+    /// spacing is the exit interval on one route (⏳ a per-man offset is aero's, §10.10).
+    /// </summary>
+    public static class CanopyTeamFlightBehavior
+    {
+        /// <summary>The flight's give-up time (s): a high opening glides for minutes.</summary>
+        public const float TimeoutSeconds = 1200f;
+
+        [BehaviorResolver(BehaviorNames.CanopyTeamFlight)]
+        public static void Resolve(in CanopyTeamFlightParamsJsonDto authored, ref SquadAirborneExitBehavior.SquadAirborneExitBlackboard block, EntityRepository world, Entity self)
+        {
+            block.Order = new SquadAirborneExitParams
+            {
+                IntervalSeconds = SquadAirborneExitBehavior.DefaultIntervalSeconds, RingRadius = SquadAirborneExitBehavior.DefaultRingRadius, TimeoutSeconds = TimeoutSeconds,
+            };
+            block.State = default;
+            int nid = authored.RouteEntityId.Ref.NetworkId;
+            block.Order.RouteNid = nid;   // its waypoints: Run, once the route is here
+        }
+
+        [Behavior(BehaviorNames.CanopyTeamFlight, Classes = new[] { "InfantrySquad", "InfantryPlatoon" }, Conduct = Fdp.Toolkit.Behavior.Conduct.Dismounts, Params = typeof(CanopyTeamFlightParamsJsonDto),
+            Categories = BehaviorCategory.Commander, Description = "A team jumps and flies one canopy route in a stack, then assembles at its landing point.")]
+        [BTreeDefinition(BehaviorNames.CanopyTeamFlight, Curated = true, Group = "Library/Weapons and vehicles", ParamsType = typeof(SquadAirborneExitBehavior.SquadAirborneExitBlackboard))]
+        public static BTreeBuilder<SquadAirborneExitBehavior.SquadAirborneExitBlackboard, BTreeContext> BuildTree()
+            => new BTreeBuilder<SquadAirborneExitBehavior.SquadAirborneExitBlackboard, BTreeContext>()
+                .StatefulAction(bb => bb.Order, bb => bb.State, Run);
+
+        /// <summary>How long an order given with the scenario waits for the route, the roster and the men's seats (s): they arrive a few frames after it.</summary>
+        public const float ReadySeconds = 5f;
+
+        /// <summary>⭐ CE-13157 (aero, first flight of <c>ab-haho-team</c>) — the play fails for good when no man is aboard at its first tick, and an order that loads WITH its scenario ticks before the men are seated: it waits for them, then runs the play.</summary>
+        public static NodeStatus Run(ref SquadAirborneExitParams p, ref SquadPlayState ws, Entity self, EntityRepository world)
+        {
+            if (ws.Started == 0 && p.RouteNid != 0)
+            {
+                bool route = Route(ref p, world);
+                if (!route || !AnyAboard(self, world))
+                {
+                    double now = SquadManeuverRunner.Now(world);
+                    if (p.WaitSince == SimInstant.Zero) p.WaitSince = (SimInstant)System.Math.Max(now, 1e-3);
+                    if (now - (double)p.WaitSince < ReadySeconds) return NodeStatus.Running;
+                    if (!route) p.RouteNid = 0;   // no such route: the plain stick
+                }
+            }
+            return SquadAirborneExitBehavior.Run(ref p, ref ws, self, world);
+        }
+
+        private static bool Route(ref SquadAirborneExitParams p, EntityRepository world)
+        {
+            var route = Fdp.Toolkit.Replication.Services.NetworkIdResolver.ResolveNetworkId(world, p.RouteNid);
+            if (route.IsNull || !world.HasManagedComponent<Hrot.Map.Common.Components.RoutePlan>(route)) return false;
+            var plan = ((Fdp.ModuleHost.Abstractions.ISimulationView)world).GetManagedComponentRO<Hrot.Map.Common.Components.RoutePlan>(route);
+            if (plan == null || plan.Waypoints.Count == 0) return false;
+            p.RouteFirst = plan.Waypoints[0].Position;
+            p.RouteLast = plan.Waypoints[plan.Waypoints.Count - 1].Position;
+            return true;
+        }
+
+        private static bool AnyAboard(Entity self, EntityRepository world)
+        {
+            if (!world.HasComponent<UnitRoster>(self) || !world.HasComponent<SquadCognitiveState>(self)) return false;
+            var roster = world.GetComponentRO<UnitRoster>(self);
+            for (int i = 0; i < roster.Count && i < UnitRoster.Capacity; i++)
+            {
+                var m = roster.SubordinateEntities[i];
+                if (world.IsAlive(m) && !AirHolds.CarrierOf(world, m).IsNull) return true;
+            }
+            return false;
         }
     }
 
@@ -492,7 +592,11 @@ namespace Hrot.AI.Behaviors.Brains
                     {
                         if (t - p.OrderedAt[i] >= AirborneDrill.ReorderSeconds) { p.OrderedAt[i] = t; ws.Reissue = 1; }
                     }
-                    else if (AirborneDrill.Descending(world, m) || t - p.OrderedAt[i] >= SquadAirborneExitBehavior.ExitSeconds) p.State[i] = 2;
+                    else if (AirborneDrill.Descending(world, m) || t - p.OrderedAt[i] >= SquadAirborneExitBehavior.ExitSeconds)
+                    {
+                        p.State[i] = 2;
+                        if (p.RouteNid != 0) ws.Reissue = 1;   // ⭐ CE-13157 — out: his route, now
+                    }
                 }
                 else if (p.State[i] == 2 && !AirborneDrill.Descending(world, m) && t - p.OrderedAt[i] >= SquadAirborneExitBehavior.ExitSeconds)
                 {
@@ -552,6 +656,8 @@ namespace Hrot.AI.Behaviors.Brains
                     Kind = MemberOrderKind.Disembark, Exit = ExitKind.JumpOut, AnchorIndex = (byte)(p.Slot[member] % Math.Max((int)p.Doors, 1)),
                     Point = new Vector3(p.LandX[member], p.LandY[member], p.LandZ[member]), RoleId = SquadAirborneExitManeuver.RoleJumping,
                 };
+            if (state == 2 && p.RouteNid != 0)   // ⭐ CE-13157 — under canopy: fly the team's route (his parachute flies it, §10.9)
+                return new MemberOrder { Kind = MemberOrderKind.FollowRoute, RouteNid = p.RouteNid, RoleId = SquadAirborneExitManeuver.RoleDescending };
             if (state != 3)
                 return new MemberOrder
                 {
@@ -576,6 +682,12 @@ namespace Hrot.AI.Behaviors.Brains
         public SimDuration TimeoutSeconds;
         /// <summary>Per member: 1 once he was told his spot (down, out of any carrier).</summary>
         public fixed byte Down[UnitRoster.Capacity];
+        /// <summary>⭐ <c>CE-13164</c> (Airborne §11.14) — dropped vehicles to rally at (<see cref="Entity.PackedValue"/>), and which of them are down (bit per vehicle).</summary>
+        public fixed ulong Vehicles[MaxVehicles];
+        public byte VehicleCount, VehiclesDown;
+        public const int MaxVehicles = 4;
+        /// <summary>The ring round each vehicle (m): within the de-rig's reach (<see cref="Fdp.Toolkit.Motion.CargoRigSystem.ReachM"/>).</summary>
+        public const float VehicleRingMetres = 3.5f;
     }
 
     /// <summary>
@@ -583,7 +695,7 @@ namespace Hrot.AI.Behaviors.Brains
     /// down (no <see cref="Descent"/>, out of any carrier) takes his spot in a ring round the rally point (the order's; none ⇒ the squad's
     /// mean at the start); a man still coming down keeps what he does. Success when every man holds his spot.
     /// </summary>
-    public static class AssembleAfterDropBehavior
+    public static unsafe class AssembleAfterDropBehavior
     {
         [StructLayout(LayoutKind.Sequential)]
         public struct AssembleAfterDropBlackboard
@@ -601,8 +713,40 @@ namespace Hrot.AI.Behaviors.Brains
                 RingRadius = authored.RingRadius > 0f ? authored.RingRadius : SquadAirborneExitBehavior.DefaultRingRadius,
                 TimeoutSeconds = authored.TimeoutSeconds > 0f ? authored.TimeoutSeconds : SquadAirborneExitBehavior.DefaultTimeoutSeconds,
             };
+            if (authored.Vehicles is { Length: > 0 } named)   // ⭐ CE-13164 — rally at the dropped vehicles
+            {
+                int n = 0;
+                for (int i = 0; i < named.Length && n < AssembleAfterDropParams.MaxVehicles; i++)
+                {
+                    var v = named[i].Ref.Resolve(world);
+                    if (!v.IsNull) block.Order.Vehicles[n++] = v.PackedValue;
+                }
+                block.Order.VehicleCount = (byte)n;
+            }
             block.State = default;
         }
+
+        /// <summary>⭐ <c>CE-13164</c> — where member <paramref name="i"/> stands: round the vehicle i mod n (false while it is still coming down), else round the point.</summary>
+        public static bool SpotOf(ref AssembleAfterDropParams p, in SquadPlayContext ctx, int i, out Vector3 spot)
+        {
+            var terrain = Fdp.Toolkit.World.WorldQuery.Of(ctx.World);
+            int count = ctx.Roster.Count;
+            if (p.VehicleCount == 0)
+            {
+                spot = AirborneDrill.RingSpot(terrain, p.Point, i, count, p.RingRadius);
+                return true;
+            }
+            int n = p.VehicleCount, v = i % n;
+            spot = default;
+            if ((p.VehiclesDown & (1 << v)) == 0) return false;
+            var vehicle = new Entity(p.Vehicles[v]);
+            if (!ctx.World.IsAlive(vehicle) || !ctx.World.HasComponent<SimTransform>(vehicle)) return false;
+            spot = AirborneDrill.RingSpot(terrain, (Vector3)ctx.World.GetComponentRO<SimTransform>(vehicle).Position, i / n, (count + n - 1) / n, AssembleAfterDropParams.VehicleRingMetres);
+            return true;
+        }
+
+        /// <summary>⭐ <c>CE-13164</c> — a named vehicle is down: alive, out of any carrier, no longer coming down.</summary>
+        public static bool VehicleDown(EntityRepository world, Entity v) => world.IsAlive(v) && AirHolds.CarrierOf(world, v).IsNull && !AirborneDrill.Descending(world, v);
 
         [Behavior(BehaviorNames.AssembleAfterDrop, Classes = new[] { "InfantrySquad", "InfantryPlatoon" } /* CE-6558 */, Params = typeof(AssembleAfterDropParamsJsonDto), Categories = BehaviorCategory.Commander)]
         [BTreeDefinition(BehaviorNames.AssembleAfterDrop, Curated = true, Group = "Library/Weapons and vehicles", ParamsType = typeof(AssembleAfterDropBlackboard))]
@@ -611,7 +755,7 @@ namespace Hrot.AI.Behaviors.Brains
                 .StatefulAction(bb => bb.Order, bb => bb.State, Run);
 
         public static NodeStatus Run(ref AssembleAfterDropParams p, ref SquadPlayState ws, Entity self, EntityRepository world)
-            => SquadManeuverRunner.Tick<AssembleAfterDropPlay, AssembleAfterDropParams>(ref p, ref ws, self, world);
+            => SquadManeuverRunner.TickOrPassDown<AssembleAfterDropPlay, AssembleAfterDropParams>(BehaviorNames.AssembleAfterDrop, ref p, ref ws, self, world);   // ⭐ CE-13164 — on a platoon HQ: passed down
 
         /// <summary>True when <paramref name="m"/> is down: alive, out of any carrier, no longer coming down.</summary>
         public static bool IsDown(EntityRepository world, Entity m)
@@ -640,6 +784,7 @@ namespace Hrot.AI.Behaviors.Brains
                 p.Point = sum / k;
             }
             for (int i = 0; i < Math.Min(ctx.Roster.Count, UnitRoster.Capacity); i++) p.Down[i] = 0;
+            p.VehiclesDown = 0;
             return PlayStart.Go;
         }
 
@@ -647,17 +792,20 @@ namespace Hrot.AI.Behaviors.Brains
         {
             for (int i = 0; i < Math.Min(ctx.Roster.Count, UnitRoster.Capacity); i++)
                 if (p.Down[i] == 0 && ctx.Live(i, out var m) && AssembleAfterDropBehavior.IsDown(ctx.World, m)) { p.Down[i] = 1; ws.Reissue = 1; }
+            for (int v = 0; v < p.VehicleCount; v++)   // ⭐ CE-13164 — a vehicle landing sends its men to it
+                if ((p.VehiclesDown & (1 << v)) == 0 && AssembleAfterDropBehavior.VehicleDown(ctx.World, new Entity(p.Vehicles[v]))) { p.VehiclesDown |= (byte)(1 << v); ws.Reissue = 1; }
         }
 
         public NodeStatus Outcome(ref AssembleAfterDropParams p, ref SquadPlayState ws, in SquadPlayContext ctx)
         {
             if (!SquadManeuverRunner.AnyLive(in ctx)) return NodeStatus.Failure;
-            var terrain = Fdp.Toolkit.World.WorldQuery.Of(ctx.World);
             bool done = true;
             for (int i = 0; i < Math.Min(ctx.Roster.Count, UnitRoster.Capacity) && done; i++)
                 if (ctx.Live(i, out var m)
-                    && (p.Down[i] == 0 || !AirborneDrill.AtSpot(ctx.World, m, AirborneDrill.RingSpot(terrain, p.Point, i, ctx.Roster.Count, p.RingRadius))))
+                    && (p.Down[i] == 0 || !AssembleAfterDropBehavior.SpotOf(ref p, in ctx, i, out var spot) || !AirborneDrill.AtSpot(ctx.World, m, spot)))
                     done = false;
+            for (int v = 0; v < p.VehicleCount && done; v++)   // ⭐ CE-13164 — and no vehicle still lashed to its platform
+                if (Fdp.Toolkit.Motion.CargoRig.Holds(ctx.World, new Entity(p.Vehicles[v]))) done = false;
             if (done) return NodeStatus.Success;
             return p.TimeoutSeconds > 0f && ctx.Now - ws.StartedAt >= p.TimeoutSeconds ? NodeStatus.Failure : NodeStatus.Running;
         }
@@ -672,12 +820,87 @@ namespace Hrot.AI.Behaviors.Brains
 
         public MemberOrder OrderFor(ref AssembleAfterDropParams p, ref SquadPlayState ws, in SquadPlayContext ctx, int member, byte element, Vector3 at)
         {
-            if (member >= UnitRoster.Capacity || p.Down[member] == 0)
+            if (member >= UnitRoster.Capacity || p.Down[member] == 0 || !AssembleAfterDropBehavior.SpotOf(ref p, in ctx, member, out var spot))
                 return new MemberOrder { Kind = MemberOrderKind.Stay, RoleId = AssembleAfterDropManeuver.RoleDescending };
-            var spot = AirborneDrill.RingSpot(Fdp.Toolkit.World.WorldQuery.Of(ctx.World), p.Point, member, ctx.Roster.Count, p.RingRadius);
             return new MemberOrder { Kind = MemberOrderKind.Watch, Point = spot, Speed = 3f, ArrivalRadius = 1f, RoleId = AssembleAfterDropManeuver.RoleAssembling };
         }
 
         public void Release(ref SquadPlayState ws, EntityRepository world) { }
+    }
+
+    // ═══════════════════════════════════════════════════════════════ AirborneJump
+
+    /// <summary>⭐ <c>CE-13164</c> — <c>AirborneJump</c>'s give-up and when it began.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct AirborneJumpParams
+    {
+        public SimDuration TimeoutSeconds;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct AirborneJumpState
+    {
+        public SimInstant StartedAt;
+        public byte Started;
+    }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-13164</c> (📄 docs/designs/airborne/DESIGN_Airborne_Insertion.md §11.14, §11.8 B2) — <c>AirborneJump</c>, the unit's side of a drop from a transport
+    /// aircraft: it orders nobody (the aircraft's authored manifest is the one source of who jumps and when) and WAITS — Success once every living man under the unit
+    /// (a squad's, a platoon's squads') has landed and is out of his harness (<see cref="AssembleAfterDropBehavior.IsDown"/>); Failure after its time. A plan task that
+    /// ends on landing. Reads only; 0 B a steady tick.
+    /// </summary>
+    public static class AirborneJumpBehavior
+    {
+        public const float DefaultTimeoutSeconds = 900f;
+
+        [StructLayout(LayoutKind.Sequential)]
+        public struct Blackboard
+        {
+            public AirborneJumpParams Order;
+            public AirborneJumpState State;
+        }
+
+        [BehaviorResolver(BehaviorNames.AirborneJump)]
+        public static void Resolve(in AirborneJumpParamsJsonDto authored, ref Blackboard block, EntityRepository world, Entity self)
+        {
+            block.Order = new AirborneJumpParams { TimeoutSeconds = authored.TimeoutSeconds > 0f ? authored.TimeoutSeconds : DefaultTimeoutSeconds };
+            block.State = default;
+        }
+
+        [Behavior(BehaviorNames.AirborneJump, Classes = new[] { "InfantrySquad", "InfantryPlatoon" }, Params = typeof(AirborneJumpParamsJsonDto), Categories = BehaviorCategory.Commander,
+            Description = "Jumps from the transport aircraft it rides (its manifest says when); done when everyone has landed.")]
+        [BTreeDefinition(BehaviorNames.AirborneJump, Curated = true, Group = "Library/Weapons and vehicles", ParamsType = typeof(Blackboard))]
+        public static BTreeBuilder<Blackboard, BTreeContext> BuildTree()
+            => new BTreeBuilder<Blackboard, BTreeContext>()
+                .StatefulAction(bb => bb.Order, bb => bb.State, Run);
+
+        [SharedAiAction]
+        public static NodeStatus Run(ref AirborneJumpParams p, ref AirborneJumpState s, Entity self, EntityRepository world)
+        {
+            double now = SquadManeuverRunner.Now(world);
+            if (s.Started == 0) { s.Started = 1; s.StartedAt = (SimInstant)now; }
+            int live = 0, down = 0;
+            Count(world, self, 0, ref live, ref down);
+            if (live > 0 && down == live) return NodeStatus.Success;
+            if (live == 0) return NodeStatus.Failure;
+            return p.TimeoutSeconds > 0f && now - s.StartedAt >= p.TimeoutSeconds ? NodeStatus.Failure : NodeStatus.Running;
+        }
+
+        /// <summary>The living men under <paramref name="unit"/> (depth-first through its sub-units), and how many of them are down.</summary>
+        public static void Count(EntityRepository world, Entity unit, int depth, ref int live, ref int down)
+        {
+            if (depth >= 4 || !world.HasComponent<UnitRoster>(unit)) return;
+            var roster = world.GetComponentRO<UnitRoster>(unit);
+            for (int i = 0; i < roster.Count; i++)
+            {
+                var m = roster.SubordinateEntities[i];
+                if (m.IsNull || !world.IsAlive(m)) continue;
+                if (SquadManeuverRunner.IsUnit(world, m)) { Count(world, m, depth + 1, ref live, ref down); continue; }
+                if (!Fdp.Toolkit.Combat.CombatLife.IsAlive(world, m)) continue;
+                live++;
+                if (AssembleAfterDropBehavior.IsDown(world, m)) down++;
+            }
+        }
     }
 }

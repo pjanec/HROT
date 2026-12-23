@@ -903,6 +903,60 @@ stateDiagram-v2
 | `ParachuteModel.Of` merges a type's figures once | it built a new record for every jumper every frame (also §11.8 D) |
 | ⛔ rejected: keep the ground-frame glide solution and add a pattern to it | it has no answer for a wind faster than the canopy, and circling in a wind drifted him off his point |
 
+### 10.10 CE-13157 `CanopyTeamFlight` — how it is built *(behaviors `2026-12-23`; build-state: READY-TO-BUILD; AB-5 approved, the mechanics are behaviors' call)*
+
+📐 **INVENTORY** (`2026-12-23`, grep — the graph predates aero's §10.9): `SquadAirborneExit{Behavior,Play,Maneuver,Params}` (`Brains/AirborneDrillBehaviors.cs:351-584`: the
+stick planned on a `Drop` leg, one man per release point, `Disembark` JumpOut with his landing point, then the ring at the rally), `AssembleAfterDrop` (`:586`),
+`ReleasePoint.For` (`Motion/DescentModels.cs:145`), `FollowRoute` + `FollowRouteParamsJsonDto { routeEntityId: EntityLink }` (`CgfNodes.cs:719`), `MemberOrderKind`
+(`SquadManeuverRunner.cs:37-64` — Hold … Stay, no route), aero's §10.9 (a man whose intent is `FollowRoute` flies it under canopy; the LAST waypoint is his landing point;
+`RouteCut`; `Landed` + `Arrived`). The scenarios: `ab-haho-team` (S4), `ab-halo-team` (S5) — the order `CanopyTeamFlight { routeEntityId }` on the TEAM, given while aboard.
+
+```mermaid
+classDiagram
+  class CanopyTeamFlight { <<NEW behaviour, InfantrySquad>> routeEntityId ; runs the SquadAirborneExit play in ROUTE mode }
+  class SquadAirborneExitPlay { <<existing play>> + route mode: no Drop leg, the stick released for the route's FIRST waypoint }
+  class SquadAirborneExitParams { <<existing>> + RouteNid, RouteFirst, RouteLast }
+  class MemberOrderKind { <<existing enum>> + FollowRoute appended }
+  class SquadManeuverRunner { <<existing>> issues FollowRoute as the man's FollowRoute behaviour }
+  class FollowRoute { <<existing behaviour>> the man's intent FollowRoute, the route's id }
+  class ParachuteModel { <<aero, §10.9>> flies the route under canopy }
+  class ReleasePoint { <<existing>> For(first waypoint) }
+  CanopyTeamFlight --> SquadAirborneExitPlay : the same play
+  SquadAirborneExitPlay --> SquadAirborneExitParams
+  SquadAirborneExitPlay ..> ReleasePoint : aimed at the first waypoint (AB-8)
+  SquadAirborneExitPlay ..> MemberOrderKind : FollowRoute once under canopy
+  SquadManeuverRunner ..> FollowRoute
+  FollowRoute ..> ParachuteModel : the man's NavigationIntent
+```
+*What the picture shows: no second jumpmaster — the TEAM flight is the stick play in a ROUTE mode (ruling 9: one implementation of "the stick leaves"); the only new
+pieces are the mode, one member-order kind and the behaviour name.*
+
+```mermaid
+sequenceDiagram
+  participant T as the team - CanopyTeamFlight (the stick play, route mode)
+  participant H as the UH-60 - its own route
+  participant M as each man
+  participant P as his ParachuteModel (aero)
+  T->>T: plan: the leg = the aircraft's track now, each release point aimed at the route's FIRST waypoint
+  loop one man per interval, at his release point
+    T->>M: Disembark JumpOut
+  end
+  M->>P: free fall, then the canopy (aero: opens by itself)
+  T->>M: FollowRoute - the canopy route (once he is coming down)
+  P->>P: leg by leg, RouteCut if short, the landing point = the LAST waypoint
+  P-->>T: Landed
+  T->>M: his spot in the ring round the LAST waypoint (the play's own assembling)
+```
+
+| rule | value | why |
+|---|---|---|
+| the team's spacing *(aero, `2026-12-23`; ⛔ supersedes "the exit interval on one route", whose first flight brought every pair within 15 m)* | side by side, 30 m apart (`LaneMetres`): each man's jump aim (`Descent.Target`) lies beside the first waypoint, across the route's direction; his parachute flies the WHOLE route shifted by that offset (`ParachuteModel.Lane`, up to 200 m) | one shape for all, so nobody converges at a waypoint, in the free fall's tracking or in the landing pattern; no new message. ⚠ **DEVIATES from AB-5 (R-4432), the user has not ruled on it yet:** AB-5 says a stack, 30 m behind and 15 m above the man ahead, spots 15 m apart. Equal canopies keep a trail only by braking against the man ahead, which AB-5 also rules out ("the muscle never looks at another jumper") |
+| the landing points | the last waypoint shifted by the same offset; then the ring round the last waypoint, on foot | own spots 30 m apart |
+| given while riding *(aero, `2026-12-23`)* | `SquadSopConditions.Riding` is false while the squad's task, running or paused, is `CanopyTeamFlight` | first flight: the SOP's `SquadRide` paused the order from the first instant and nobody jumped |
+| given with the scenario *(aero, `2026-12-23`)* | waits up to 5 s for its route and for a man aboard | both arrive after the order's first tick, and the play fails for good without a carrier |
+| the release | `ReleasePoint.For(the FIRST waypoint)` for every man, the leg the aircraft's track at plan time (AB-8) | the stick play's own law |
+| ⛔ parallel | the play writes its own state; each man's FollowRoute is an ORDER | the parallel rule |
+
 ## 11. Heavy drop and the full cycle — a C-130 drops two Humvees and a squad, which drives off and clears a house *(`2026-12-22`)*
 
 🔒 **User, `2026-12-22`:** *"Is C-130 capable of dropping a vehicle with its own parachute? … I would like to create a scenario where a flying C-130 drops
@@ -1196,4 +1250,57 @@ sequenceDiagram
 | a layout door opens on a MOVING aircraft | the rule "no door opens on a moving vehicle" was for the bus; these are jump doors |
 | a rigged vehicle still marks itself `Aboard` while it is held | held still by an early exit it never joined the hold, and the aircraft would have left it in the air |
 | ⚠ NOT built: the ramp opening to LEVEL in flight | it turns to its one lowered angle (down to the ground); drawing only |
-| ⚠ for behaviors: `SquadAirborneExit` still starts on the phase `Dropping`, finds no drop LEG on a plane and waits out its 300 s; it must not order men this dispatcher releases (CE-13163's squad half) | R-2: one release mechanism for planes |
+| `SquadAirborneExit` does not start for a plane (`CarrierDropping`) | R-2. First flight: it took the aircraft's course for its drop leg and sent all nine men out at once |
+| the dispatcher waits up to 5 s for a rigged vehicle standing in its hold to be `Aboard` | its own first step marks it. First flight: both were crossed off at the first instant |
+| a plane whose drop run ended reports `Idle` | the phase `Dropping` stood on and kept everything keyed on it active |
+
+### 11.14 CE-13164 / CE-13165 (H5, H6) — the platoon's ground plan *(`behaviors`, `2026-12-23`; build-state: BUILDING)*
+
+⭐ INVENTORY *(queries run `2026-12-23`)*: `search_code` `AirborneJump` → only the scenario and a name, no behaviour · `grep` `[Behavior(BehaviorNames.SquadEmbark|SquadDismount|ClearBuilding` → `Classes = InfantrySquad`, all three plays of `SquadManeuverRunner.Tick`, whose roster is the commander's OWN (a platoon HQ's members are squads) · `UnitRelayBehaviors.Relay` (CE-8307) → ⭐ the one relay: an order passed on to every child, done when none still runs it · `PlatoonConvoyBehavior.RiddenVehicle` → ONE vehicle per squad · `PlatoonConvoyParamsJsonDto` → a `Route` entity only (the scenario's `Destination` was not a field) · `CargoRigSystem` (aero, CE-13161) → the de-rig is BUILT on the vehicle's side · `EmbarkNodeParams.Role` (CE-2176) → the seat role exists, the `Embark` DTO did not carry it.
+
+```mermaid
+classDiagram
+  class AirborneJump { <<NEW>> waits: every man under the unit down, out of any carrier }
+  class SquadManeuverRunner { <<existing, grows>> TickOrPassDown }
+  class UnitRelayBehaviors { <<existing, grows>> Relay by kind · RelayPlay by name }
+  class AssembleAfterDrop { <<existing, grows>> Vehicles - a ring round each, done when none is rigged }
+  class SquadEmbark { <<existing, grows>> Vehicles - one per fire team, a driver and a gunner each }
+  class Embark { <<existing, grows>> Role }
+  class SquadDismount { <<existing>> }
+  class ClearBuilding { <<existing>> }
+  class PlatoonConvoy { <<existing, grows>> every vehicle a squad rides }
+  class CargoRigSystem { <<existing, aero>> }
+  SquadManeuverRunner --> UnitRelayBehaviors : a unit over units
+  AssembleAfterDrop --> SquadManeuverRunner
+  SquadEmbark --> SquadManeuverRunner
+  SquadDismount --> SquadManeuverRunner
+  ClearBuilding --> SquadManeuverRunner
+  SquadEmbark --> Embark : Role
+  AssembleAfterDrop ..> CargoRigSystem : reads CargoRig
+```
+*What it shows: one new behaviour; every other step is an existing play that a platoon HQ passes down to its squads through the existing relay.*
+
+```mermaid
+sequenceDiagram
+  participant H as Raid Platoon (HQ, the plan)
+  participant S as squad Alpha
+  participant V as HMMWV 1 / 2
+  H->>H: AirborneJump - waits until all nine are down
+  H->>S: AssembleAfterDrop {Vehicles} (passed down)
+  S->>S: men round the vehicles as each lands
+  V->>V: CargoRigSystem - two men beside it, 30 s
+  S-->>H: done - all at their spots, none rigged
+  H->>S: SquadEmbark {Vehicles} (passed down)
+  S->>V: leader + first team -> HMMWV 1, the rest -> HMMWV 2, a driver and a gunner each
+  H->>V: PlatoonConvoy - the column to the route's end
+  H->>S: SquadDismount, then ClearBuilding (passed down)
+```
+
+| decision | reason |
+|---|---|
+| ⭐ a squad play given to a unit whose live roster is all units is PASSED DOWN: the same play, by name, with the same params, to every child, through `UnitRelayBehaviors` (one relay, CE-8307); done when no child still runs it | the plan sits on the HQ (R-1), the plays are squad plays; ⛔ not a second copy of each play at platoon level. Opt-in per play (`TickOrPassDown`): AssembleAfterDrop, SquadEmbark, SquadDismount, ClearBuilding — ⛔ never every play: platoon plays use the runner with squads as members on purpose |
+| `AirborneJump` only waits (B2); a give-up after its time (0 ⇒ 900 s) | the manifest on the aircraft is the one source of who jumps |
+| AssembleAfterDrop `Vehicles`: man i rallies round vehicle i mod n (4 m ring), sent there once he and it are both down; done when everyone holds his spot AND no vehicle is still rigged | B6: the de-rig is the vehicle's own step; the squad only has to stand beside it |
+| SquadEmbark `Vehicles`: the roster split in contiguous groups, one per vehicle (a composed squad's order is leader, A team, B team ⇒ by fire team, A3); in each group the first man who is not the leader takes the driver's seat, the next the gunner's | A3; the leader never drives. Done when every man is aboard ONE of them; the existing time limit is the give-up |
+| the scenario drives a ROUTE (a route entity DZ → dismount point) | the built `PlatoonConvoy` reads only a route (§11.8 R-1 withdrew a new mounted move) |
+| `PlatoonConvoy` orders every vehicle a squad rides | one squad in two HMMWVs; ⛔ before, only the first was recorded and the second stayed |

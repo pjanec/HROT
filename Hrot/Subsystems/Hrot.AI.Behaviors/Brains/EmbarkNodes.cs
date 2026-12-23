@@ -111,9 +111,14 @@ namespace Hrot.AI.Behaviors.Brains
                 var done = running.Status;
                 Release(world, self);
                 p.Started = 0;
-                return done;
+                // ⭐ CE-3738 — the seat went to another man while he walked: the deck, not a failure
+                if (done != NodeStatus.Failure || p.Role != SeatRole.Passenger || !DeckNodes.Applies(world, vehicle, out _, out _)) return done;
             }
             p.Started = 0;
+
+            // ⭐⭐ CE-3738 (backend, cross-lane; W&B §9d BW-4) — no free seat on a craft with a ramp: he stands on its deck
+            if (p.Role == SeatRole.Passenger && DeckNodes.Applies(world, vehicle, out int rampSlot, out var deckRamp))
+                return DeckNodes.Stand(ref p, self, world, vehicle, rampSlot, deckRamp);
 
             float range = Embarkation.BoardingRange(world, vehicle);
             var at = world.GetComponentRO<SimTransform>(self).Position;
