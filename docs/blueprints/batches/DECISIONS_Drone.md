@@ -128,7 +128,7 @@ They differ only in type — **2002 rifleman vs 2003 RPG man**. The RPG man enga
 
 ✅ **DECIDED `2026-12-23` by the user — neither A nor B: fix `HasComponent` itself** (R-4435). 🔒 User, `2026-12-23`: *"has component simply must not return something else than what get component is accessing. This is an obvious error. So we simply must fix the has component no matter what it means anywhere, because it's wrong as it is"* · *"yes, give it to ship"*. ⇒ `HasComponent<T>(other)` follows the read's routing, everywhere; **→ ship, CE-13176** ([HANDOFF](HANDOFF_Coordinator_To_Ship_HasComponent.md)). ⛔ Do not build A. The two VERDICT reds (`ua-civ-routine-alarm`, `ua-civ-contagion`) stay yours; re-run the ten demos once CE-13176 lands (it is its acceptance ③).
 
-**Status: SKIPPED — needs a decision (PROTOCOL §3). Measured `2026-12-23`, merged tree `7cf686778b`.**
+**Status: ✅ ANSWERED `2026-12-23` — the fix is ship's (CE-13176). What stays with drone: the TWO VERDICT reds (`ua-civ-routine-alarm`, `ua-civ-contagion`), and re-running the ten demos as CE-13176's acceptance ③. ⛔ Option A is NOT to be built. Measured `2026-12-23`, merged tree `7cf686778b` — the evidence below stands as the record.**
 
 ### What I measured
 
