@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-22
+updated: 2026-12-23
 current-answer: the whole note
 related-designs:
   - ../../designs/airborne/DESIGN_Airborne_Insertion.md — §10.9 how a canopy is flown; §11.11 the C-130; both OWN the detail
@@ -21,3 +21,17 @@ related-designs:
 
 - ⚠ The NOTE's door position (x −7.9) was for the hold BEFORE CE-12042: the hinge is now at x −5.6. The doors stand at **x −4.55** (0.9 m wide), PROVISIONAL until unreal-ig's measurement.
 - ⚠ They have **no seat role** (the NOTE asked for `Passenger`): a role opens a door for everyone who boards or leaves, and parked the sill is 1 m up. The drop opens them (CE-13163).
+
+## behaviors — CE-13163's squad half, CE-13164, CE-13165 *(added `2026-12-23`; detail: Airborne §11.12, §11.13)*
+
+| | |
+|---|---|
+| who releases the men | the C-130's `AirDrop` order, over its manifest: it sends each man's `DisembarkEntityCommand` (JumpOut) itself. ⇒ `SquadAirborneExit` must do nothing for a PLANE: today the SOP starts it on the phase `Dropping`, it finds no drop leg and waits out its 300 s |
+| each man's landing place | on his `Descent.Target`: a 30 m ring round the drop point (men after vehicles), else a row along the run |
+| when a vehicle is free | `CargoRig.DeRigged01` = 1, on every node. ⛔ You need not count: the motion node does, while two living men of its side stand within 5 m. You only bring them there |
+| until then | it does not move, whoever drives it (`CargoRig.Holds`) |
+| the scenario | `ab-c130-heavy-drop-raid`: the plan's task names and parameters on "Raid Platoon" are a proposal; change them in `scripts/gen-heavy-drop-scenario.py` |
+
+## coordinator — component numbers
+
+⚠ `CargoRig` took 501. Only 504, 509 and 510 are left below `MAX_COMPONENT_TYPES` = 512: every lane's next components need a bigger table.

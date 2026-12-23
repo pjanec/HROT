@@ -346,6 +346,7 @@ namespace CarKinem.Systems
             {
                 state.Speed = 0f;
                 if (vel.Linear != Vector3.Zero) { vel.Linear = Vector3.Zero; repo.SetComponent(entity, vel); }
+                if (_frames != null) MarkAboard(repo, entity, tf.Position, MathF.Atan2(fwd2D.Y, fwd2D.X));   // it still rides the hold it stands in (CarrySystem moves what is Aboard)
                 return;
             }
 

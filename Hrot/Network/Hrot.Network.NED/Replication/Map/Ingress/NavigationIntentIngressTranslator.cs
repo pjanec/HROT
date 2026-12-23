@@ -131,6 +131,7 @@ namespace Hrot.Map.Common.Replication.Ingress
             ENavigationMode.NAV_AIR_COMBAT     => EcsNavMode.AirCombat,   // ⭐ CE-10000 (AC-2, RV-6)
             ENavigationMode.NAV_INDOOR         => EcsNavMode.FlyIndoors,      // ⭐ CE-13076 (DW-16)
             ENavigationMode.NAV_LAND           => EcsNavMode.Land,            // ⭐ CE-13137
+            ENavigationMode.NAV_DROP_RUN       => EcsNavMode.DropRun,         // ⭐ CE-13163
             _                                  => EcsNavMode.None,
         };
     }

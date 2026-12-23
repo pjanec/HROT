@@ -168,8 +168,10 @@ namespace Fdp.Toolkit.Motion
     {
         /// <remarks>⭐ H-1 (design §6.5 D-18) — <paramref name="target"/>: a jumper's landing point, his <see cref="Descent.Target"/>
         /// (the jumpmaster's decision; a rope ignores it).</remarks>
-        public static bool Start(EntityRepository world, Entity man, Entity carrier, ExitKind exit, byte anchorIndex, Vector3 target = default)
+        /// <remarks>⭐ CE-13162 — <paramref name="raisedAt"/> (sim s; 0 = now): when the brain released a LOAD. It is already that far down the hold when the order arrives (the CE-2180 catch-up).</remarks>
+        public static bool Start(EntityRepository world, Entity man, Entity carrier, ExitKind exit, byte anchorIndex, Vector3 target = default, double raisedAt = 0)
         {
+            if (exit == ExitKind.RollOut) return CargoDrop.Release(world, man, carrier, raisedAt > 0 ? raisedAt : DescentRules.Now(world));
             if (exit is ExitKind.StepOut or ExitKind.StandUp || !world.IsAlive(man) || !world.IsComponentTypeRegistered<Descent>()) return false;
             var d = new Descent { Anchor = carrier, AnchorIndex = anchorIndex, Phase = DescentPhase.Exit, PhaseSince = (SimInstant)(DescentRules.Now(world)) };
             if (exit == ExitKind.RopeDown) d.Kind = DescentKind.FastRope;

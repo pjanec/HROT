@@ -46,6 +46,18 @@ namespace Fdp.Toolkit.Motion
         /// <summary>The extraction: how hard the drogue pulls it aft (m/s²) · how long the canopies take to open (s) · the terminal speed with none open (m/s) · how long a landed load still counts as a descent (s).</summary>
         public const float ExtractionMps2 = 6f, OpenSeconds = 4f, FreeFallMps = 60f, LandingSeconds = 2f;
 
+        /// <summary>⭐ <c>CE-13162</c> (§11.8 A4) — releases <paramref name="vehicle"/> from the hold it stands in: it is no longer <c>Aboard</c>, and starts its descent from its place there. Refused for one that is not in
+        /// <paramref name="carrier"/>'s hold, not rigged, or coming down already.</summary>
+        public static bool Release(EntityRepository world, Entity vehicle, Entity carrier, double at)
+        {
+            if (!world.IsAlive(vehicle) || !world.IsAlive(carrier) || !CargoRig.Holds(world, vehicle)) return false;
+            if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.Aboard>() || !world.HasComponent<Fdp.Toolkit.Terrain.Aboard>(vehicle)) return false;
+            var place = world.GetComponentRO<Fdp.Toolkit.Terrain.Aboard>(vehicle);
+            if (place.Frame.Resolve(world) != carrier || world.HasComponent<Descent>(vehicle)) return false;
+            world.RemoveComponent<Fdp.Toolkit.Terrain.Aboard>(vehicle);
+            return Start(world, vehicle, carrier, place.Local, at);
+        }
+
         /// <summary>The release of a load standing at <paramref name="local"/> in <paramref name="carrier"/>'s frame. ⛔ Only on the node that owns the vehicle's position.</summary>
         public static bool Start(EntityRepository world, Entity vehicle, Entity carrier, Vector3 local, double at)
         {
