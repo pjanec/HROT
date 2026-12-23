@@ -247,11 +247,7 @@
               "executingEngine": "",
               "behaviorName": "PlatoonConvoy",
               "behaviorParams": {
-                "Destination": [
-                  3150,
-                  700,
-                  100
-                ],
+                "Route": "ab000020-0000-4000-8000-000000000060",
                 "Speed": 12
               },
               "triggers": [
@@ -797,6 +793,51 @@
       "EntityInfo": {
         "Name": "Defender 2",
         "ForceId": "Hostile"
+      }
+    },
+    "ab000020-0000-4000-8000-000000000060": {
+      "SimTransform": {
+        "Position": [
+          2400,
+          700,
+          100
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8802
+      },
+      "EntityInfo": {
+        "Name": "Drive to the house",
+        "ForceId": "Friend"
+      },
+      "RoutePlan": {
+        "Waypoints": [
+          {
+            "X": 2400,
+            "Y": 700,
+            "Z": 100,
+            "TargetSpeed": 12
+          },
+          {
+            "X": 2800,
+            "Y": 700,
+            "Z": 100,
+            "TargetSpeed": 12
+          },
+          {
+            "X": 3150,
+            "Y": 700,
+            "Z": 100,
+            "TargetSpeed": 12
+          }
+        ],
+        "IsLoop": false
       }
     }
   }
