@@ -29,7 +29,7 @@ Scope FROZEN at `6766bf1445` on `coordinator` (handoff rule); later documents ar
 
 **B1 — T8a The APC drop-off** (CE-13171, answer key `tut-8a-apc-dropoff`) — 🔨 STARTED `2026-12-23` at `152eae0f`
 (branch created from `coordinator` `b3a489f2`, merged `coordinator` `152eae0f`).
-⭐ Step 1 done: the editor runs headless on 8121, `scenario.new` opens the picker (`New Scenario##picker`), and the first finding is filed (CE-18000).
+⭐ Step 1 (the walk's tooling) — the editor runs headless on 8121; `scenario.new` opens the picker. Three gaps found, **two BUILT**: CE-18000 (a miss names the open windows) and CE-18002 (the picker publishes itself as a panel). ⏳ CE-18003 (a row's activate path) is what still blocks clicking a row; CE-18001 (a UI screenshot) stays P3.
 Next per PLAN §3.5: measure the four editor questions — where *Put aboard* lives · whether the route offers
 *Hold: Unload* · how the squad's order after the ride is given · whether the carrier can be told to withdraw after the drop.
 
@@ -55,8 +55,10 @@ Next per PLAN §3.5: measure the four editor questions — where *Put aboard* li
 
 | id | P | owner | what |
 |---|---|---|---|
-| CE-18000 | P2 | tutorial (this lane, R-18000) | a dialog cannot be found by name: `/ui/imgui/*` addresses a window by its full ImGui name (`New Scenario##picker`), nothing lists the open windows, and `/panels` holds no picker. Lean: instrument the picker as a panel. Design amendment owed to `DESIGN_Simulated_User_Input.md` §7.2 (*"no listing (the caller knows the path)"*) |
+| CE-18000 | P2 | tutorial (this lane, R-18000) | ✅ BUILT `308fb8bd` — a dialog cannot be found by name: `/ui/imgui/*` addresses a window by its full ImGui name (`New Scenario##picker`), nothing lists the open windows, and `/panels` holds no picker. Lean: instrument the picker as a panel. Design amendment owed to `DESIGN_Simulated_User_Input.md` §7.2 (*"no listing (the caller knows the path)"*) |
 | CE-18001 | P3 | tutorial (this lane) | no route shows the editor UI as a picture — `/film/capture` is the 3-D scene only, no panels or HUD. The frame rails already screenshot the window, so the capability exists and the HTTP surface lacks it. After CE-18000 |
+| CE-18002 | P2 | tutorial | ✅ BUILT `3932b367` — the open picker publishes itself as the panel `asset_picker` (window name, title, tree rows, listed count). A walker can READ a dialog |
+| CE-18003 | P2 | tutorial | 📋 a row's DISPLAY LABEL is not its widget id (an entry is `Selectable("##sel")` inside `PushID(entry.Id)`; a folder is keyed by its full path) ⇒ a walker can read the rows but cannot click one. Lean: publish each row's ACTIVATE PATH |
 
 ## 4. Per-tutorial report
 
