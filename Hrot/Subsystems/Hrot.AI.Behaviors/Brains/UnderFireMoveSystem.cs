@@ -169,7 +169,15 @@ namespace Hrot.AI.Behaviors.Brains
                 // the play moved on (arrived, failed, another action): the reflex lets go — the next move re-stamps
                 u.ActionInstanceId = 0;
                 u.HoldIntentId = 0;
-                if (u.Phase != UnderFirePhase.Moving) { u.Phase = UnderFirePhase.Moving; u.UpSince = (SimInstant)now; }
+                if (u.Phase != UnderFirePhase.Moving) { u.Phase = UnderFirePhase.Moving; u.UpSince = (SimInstant)now; return; }
+                // ⭐ CE-6595 — the BOUND (CE-13015) also at the END of a move: up longer than a bound, seen, in the open ⇒ down on arrival, as the bound's
+                //   own drop (he rises into his next move after BoundDown). 📐 tut-m1-ground: a 13 m formation move ended inside ArrivingMetres before the bound
+                //   came due, and he stood at the post in an enemy's sight until the next play — the bound timed ONE move, his exposure ran across moves.
+                if (BoundsOnArrival(world, self, in u, now))
+                {
+                    GoDown(world, self, ref u, now);
+                    u.Bounding = 1;
+                }
                 return;
             }
             if (!world.HasComponent<NavigationIntent>(self) || !world.HasComponent<SimTransform>(self)) return;
@@ -353,6 +361,20 @@ namespace Hrot.AI.Behaviors.Brains
 
         /// <summary>⭐ <c>CE-13015</c> — exposure answers: 0 not known · 1 hidden from every known threat · 2 seen by one · 3 no known threat.</summary>
         public const byte ExposureUnknown = 0, ExposureHidden = 1, ExposureSeen = 2, ExposureNoThreat = 3;
+
+        /// <summary>⭐ <c>CE-6595</c> — the bound's test at the end of a move: threatened, up at least a bound (<see cref="BoundUp"/>, timed from <c>UpSince</c> — it spans
+        /// moves), on his feet, carrying nobody, outdoors, EXPOSED by his own knowledge (<see cref="Exposed(EntityRepository, Entity, in UnderFireMove, Vector3)"/>), and not arriving into cover — a dug fighting position
+        /// (<c>FightingPositionOccupant</c>) or cover at hand (<c>StressModel.InCover</c>): a man who reaches his trench bay or his wall is not put on his face.</summary>
+        public static bool BoundsOnArrival(EntityRepository world, Entity self, in UnderFireMove u, double now)
+        {
+            if (u.Phase != UnderFirePhase.Moving || u.CoverCrawl != 0 || !world.HasComponent<SimTransform>(self)) return false;
+            if (now - u.UpSince < BoundUp(self, u.UpSince) || !StanceRequest.CanCarry(world, self) || CarryLoad.Factor(world, self) < 1f) return false;
+            if (!TacticalGait.Threatened(world, self)) return false;
+            var at = world.GetComponentRO<SimTransform>(self).Position;
+            if (world.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.FightingPositionOccupant>() && world.HasComponent<Fdp.Toolkit.Terrain.FightingPositionOccupant>(self)) return false;
+            if (Fdp.Toolkit.Combat.GrenadeRules.Indoors(world, at, out _) || StressModel.InCover(world, self, at)) return false;
+            return Exposed(world, self, in u, at);
+        }
 
         /// <summary>⭐ <c>CE-13015</c> (D-16) — is his spot EXPOSED by his own knowledge? Seen by a known threat (the EQS exposure on his spot) ⇒ yes; hidden
         /// from every known one ⇒ no; no known threat (only heard, a near miss) ⇒ open ground: no cover at hand. Not yet answered ⇒ no (no bound on a guess).</summary>
