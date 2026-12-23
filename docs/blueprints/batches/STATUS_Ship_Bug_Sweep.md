@@ -10,17 +10,17 @@ related-designs:
 # STATUS — ship, the old-bug sweep (52 rows)
 
 ## 1. Now
-**RUNNING — 44 of 52 rows dispositioned.** Merged `coordinator behaviors backend ui terrain aero unreal-ig drone unsafe` into `ship`; all 52 claimed and pushed before any code (rule ②).
+**RUNNING — 45 of 52 rows dispositioned.** Merged `coordinator behaviors backend ui terrain aero unreal-ig drone unsafe` into `ship`; all 52 claimed and pushed before any code (rule ②).
 
 | disposition | n |
 |---|---|
 | ✅ **CLOSED** — re-ran the row's own rail on the merged tree and it passes | **11** |
 | 🔧 **FIXED** (10 commits) | **10** |
 | ⏭ **SKIPPED** — needs a decision, or blocked by a named dependency / another lane | **8** |
-| ✏ **RE-DESCRIBED** — the row's account of itself was wrong (2 of them also skipped) | **6** |
+| ✏ **RE-DESCRIBED** — the row's account of itself was wrong (2 of them also skipped) | **7** |
 | ⚠ **NOT REPRODUCIBLE on this VM** — the row's own condition needs SUMO, an imported terrain, or a split cluster | **4** |
 | ❌ still valid (4 of them test-infrastructure rows that need the machine to themselves) | **5** |
-| TODO | **8** |
+| TODO | **7** |
 
 ⭐ **The find of the sweep: `CE-2061` is a REAL event-loss race**, not the "possible race seen once" the row described — reproduced 76 times in 20 000 rounds. Its fix is a hot-path change in backend's engine ⇒ `DECISIONS_Ship.md`.
 
@@ -81,7 +81,7 @@ state: TODO / IN PROGRESS / ✅ CLOSED (still valid? no — evidence) / 🔧 FIX
 | 44 | CE-3550 | ⏭ SKIPPED — not reproducible here | the row's own condition is **under artificial load on a SPLIT cluster** (one busy loop per core, brain and muscle in separate processes), and it says the scenarios pass unloaded split AND in the editor. This VM is already memory-pressed (a kernel OOM kill was observed during this sweep) and has no split cluster running ⇒ loading it further would measure this VM, not the defect. ⚠ The row also already re-describes several of its own reds as frame-quantisation rather than product defects |
 | 45 | CE-3551 | ⏭ SKIPPED — not reproducible here | needs `python3 scripts/cluster-verify-split.py tr-episode-lane-reset` against a real split cluster. The row already carries the cause (`DebugApiService` refuses a write to a component another node owns; only the HTTP cluster tier's `ClusterVerifyWorld.SetComponent` retries through the owner's perspective) and a clear lean (the in-process live driver's `set` should retry through the owner's `/attribute` route the same way). ⚠ Fixing it blind without the split tier to prove it would be exactly the kind of unverified change this sweep is meant to avoid |
 | 46 | CE-6541 | TODO | |
-| 47 | CE-6542 | TODO | |
+| 47 | CE-6542 | ✏ RE-DESCRIBED — the row's "windowed" premise is probably WRONG | settled by READING, no run. **Three of the four rows fail BY CONSTRUCTION, whatever the host.** `scenarios/tests/gw-shoot-the-window/checks.json`: `cracked n` holds only while the pane is **not** broken and has ≥ n hits (`ScenarioVerification.cs:663`) — a TRANSIENT state; and a row whose `after` row never passed is SKIPPED, which fails (`:317-318`). ⇒ if the pane goes intact → broken between two 0.05 s samples (three riflemen, three hits breaking it — `DESIGN_Glass_Windows.md` §7 authored the break at ~2.7 s, the sound logs it at 0.47 s sim) then both crack rows can never pass **and "the pane breaks" fails with them even though the pane broke** — exactly what the row describes. ⭐ And it is **red HEADLESS too**: `NOTE_Ui_To_All_Lanes_Wide_Scenario_Reds_2026_12_02.md` lists both crack rows, and `CE-11033` already has `gw-shoot-the-window` red at base `10576c599` ⇒ the *"windowed"* framing is a coincidence. ⚠ state and sound have ONE producer (`BuildingDamageSystem.ApplyWindow`, `DamageAssessmentModule.cs:34`), so the "sound without state" reading is wrong too. ⚠ `CAPABILITIES.md` and `DESIGN_Glass_Windows.md` §7 still show the scenario as PASSING. 🛠 Fix is in the SCENARIO (ui/terrain): stop making *"the pane breaks"* depend on the crack rows, then either space the riflemen's fire so the three hits separate, or drop the transient crack rows and let `WindowDamageTests` cover them. ⭐ Side finding: **no scenario judges pane STATE in a windowed run at all** — every `window`-cue scenario (`gw-shoot-the-window`, `gw-fire-out`, `bus-window-shot`, `bus-firefight-moving`, `front-drone-house-look`) is headless, and `audio-glass` judges only the sound |
 | 48 | CE-5061 | ✏ RE-DESCRIBE | the CRASH is gone, the DEFECT is not — and the code says so itself. `LightweightRoundIdentitySystem.cs:75-85` now retries past an id the map still holds, counts it and logs once instead of throwing; `:70` `Unmap` prunes dead rounds (CE-11050), railed by `LightweightRoundIdentitySystemTests.CE11050_ADeadRound_LeavesTheMap_…`. ⚠ `:77` verbatim: *"⛔ The reissue itself is the open defect (CE-5061), not fixed here."* ⇒ the row should read "the allocator REISSUES a live round id after a preview rewind" — not "the editor crashes". Verifying the remainder needs a live preview-exit/enter editor run |
 | 49 | CE-9006 | ⏭ SKIPPED — blocked | the fix is in the terrain ASSET (a gap or gate where the hedge meets the road) + a compile check. ⛔ Regenerating it needs SUMO `netconvert`, not installed on this VM. Noted beside CE-9011 in `DECISIONS_Ship.md` |
 | 50 | CE-9011 | ⏭ SKIPPED — needs decision + blocked | mechanism measured exactly (`NetRoadNetwork.cs:71-73` discards lane 0's two END points and substitutes the junction CENTRE). Written up with three options and a lean in `DECISIONS_Ship.md`. ⛔ Also unverifiable here: regenerating `city-battle-ground.roads.json` needs SUMO `netconvert`, not installed on this VM |
