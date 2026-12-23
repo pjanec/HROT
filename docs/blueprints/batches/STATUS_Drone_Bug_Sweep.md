@@ -78,6 +78,16 @@ Legend: ⏳ not started · 🔄 running · ✅ closed (passes — evidence) · �
 | 45 | CE-11057 | napalm live-play | ⏳ | |
 | 46 | CE-1133 | RTS right-click | ⏳ | ui's surface |
 
+## 1a. Lane check — self-wake-up `2026-12-23T00:45Z` (turn already in progress ⇒ steps 3–4 only)
+
+| | |
+|---|---|
+| new work addressed to drone | **none** — the only `To_Drone` file is my own handoff, already taken. No new `STEER_*`, `NOTE_*_To_Drone_*` or `DECIDED` answer |
+| lanes ahead of me | coordinator 2 · ship 30 · behaviors 4 · backend 10 · ui 13 · terrain 0 · aero 37 · unreal-ig 1 |
+| ⭐ **did ship touch MY rows?** | **NO.** Its tracker diff names 36 of my 46 ids, but `git show origin/ship:…` shows the ORIGINAL, UNCLAIMED text for every one checked (CE-2564, CE-2451, CE-3477, CE-2560) — the diff hits are the pre-claim lines on their side (git also warns of multiple merge bases). ⇒ no double work; the claim rule held |
+| other lanes on my ids | backend / ui / aero touch only `CE-11057` and `CE-13105` — both still mine, read their edits at the merge |
+| ⏸ **merge DEFERRED until wave A ends — deliberate** | ship and aero change **45** and **51** files under `scenarios/` and `Hrot/Runner/`. Merging those under three IN-FLIGHT scenario shards would change the assets being judged mid-run and invalidate the wave's evidence. "Merge first, every item" is met by merging before the NEXT row, not by corrupting the running one |
+
 ## 2a. Wave A — first results (`artifacts/scenario-regression/drone-waveA`, 7 of 31 in)
 
 | scenario | verdict | what it settles |
