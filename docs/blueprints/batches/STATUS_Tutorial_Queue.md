@@ -40,6 +40,19 @@ Next per PLAN §3.5: measure the four editor questions — where *Put aboard* li
 | `2026-12-23` 15:23 | ⭐ **`ui` is in my area**: CE-6585 *(world point + camera pose over `/ui/input`)* DONE today while walking M1 — it touches `DebugApiService.UiInput.cs` and `DebugApiRouteDocs.cs`, the same surface as my CE-18000. Their new rows CE-6585…CE-6593 are M1 walk findings; ⛔ **none is about listing ImGui windows**, so CE-18000 / CE-18001 are not duplicates | merged `ui` *(CE-6585's `mapClick` / `mapDrag` / `mapView` help my own walk)*; wrote [NOTE_Tutorial_To_Ui_Dialog_Window_Naming.md](NOTE_Tutorial_To_Ui_Dialog_Window_Naming.md) claiming both rows so ui does not build them too, and chose the fix that lands OUTSIDE their files |
 | `2026-12-23` 17:23 | ⭐ **no collision**: none of my five touched files (`ImGuiElements`, `PickerWindow`, `PickerRegistry`, `EntityAuthoring`, `WindowManager`) is touched by any lane; no new NOTE / STEER addressed to `tutorial` (the handoff file propagating through other lanes' merges is my own, byte-identical). ⭐ **coordinator has folded R-18000 into PLAN_Tutorials** (§1 ③ and §2b now say this lane designs and builds the gaps it finds), and its header says **T11's blockers are built** ⇒ B4 may be unblocked — to re-check when B1 closes | deferred the merge of `coordinator` (101 ahead) and `ui` (13) until the base-commit comparison finishes: merging now would change the tree under a measurement in flight |
 
+## 1b. Gates — CE-18000 + CE-18002 (the walk's tooling)
+
+| gate | command | result |
+|---|---|---|
+| T-1 the features' own suites | `dotnet test Hrot.Presentation.Tests --no-build --filter ImGuiElementsTests\|EntityAuthoringPackTests\|OneWindowPerProcessTests` | ✅ **23 / 23** (after the thread-safety lock) |
+| 🔴 red-proof CE-18000 | drop `AddWindowNameSource` from `EntityAuthoring.CreatePickers`, 0-error build | ✅ **1 failed / 7 passed** — exactly the by-construction rail |
+| 🔴 red-proof CE-18002 | drop `FrameObserver =` from the same factory, 0-error build | ✅ **1 failed / 9 passed** — exactly that rail |
+| ⚠ mutation hygiene | both mutants restored with `touch` + rebuild, re-verified | ✅ 22 / 22, then 23 / 23 |
+| T1 whole touched project | `dotnet test Hrot.Presentation.Tests --no-build` | ⚠ **16 failed / 2492 passed / 12 skipped** |
+| ⭐ base comparison (`2ff6b112`, clean worktree, full build) | the same suite | ⚠ **16 failed / 2771 passed / 7 skipped** — ⭐ **15 failures IDENTICAL**; the two that differed (`TheBuildingDamagePlanTests…DrawsADitchAsADugBand`, `MenuOrdersTests.CE6500_LayBridge`) were re-run ALONE on both trees and **both fail on both** ⇒ ⛔ **all 16 are PRE-EXISTING, none is this lane's** |
+| ⚠ why the totals differ (2520 vs 2794) | — | a lost test host truncated one run; that truncation — not a behaviour change — is what made two rows look lane-specific. ⛔ Stated rather than smoothed over: a full-suite count from this project is not comparable run-to-run |
+| ⚠ not run | `--mode editor` end-to-end, the scenario suite | the change is editor-observability only; the live proof is in the CE-18000 / CE-18002 rows |
+
 ## 2. The queue
 
 | order | tutorial | tracker | state |
