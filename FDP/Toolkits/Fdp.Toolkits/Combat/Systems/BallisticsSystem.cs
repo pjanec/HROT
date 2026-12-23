@@ -296,6 +296,16 @@ namespace Fdp.Toolkit.Combat.Systems
                     // ⭐⭐ CE-3750 (📄 docs/designs/naval/DESIGN_Vehicles_With_Decks.md §3a, H-3) — a round through a vehicle's HULL (its layout's shell walls, its ramp) is a hit on
                     //   that vehicle, ONCE per round (bit 2): its own armour model takes the round as it arrived; the round goes on inside with what the plate left it
                     //   (its collider is skipped for rounds — C-2). A warhead round bursts where it stops (the terrain stop), never here.
+                    // ⭐⭐ CE-3755 (§3c) — an IMPACT warhead round STOPS on a vehicle's hull, however much it could pierce: it bursts just outside the plate, the breach rule
+                    //   opens it and the blast takes the vehicle. ⛔ It was carried through like a kinetic round (an RPG flew out the far side of a landing craft).
+                    //   Its own vehicle's walls are not an impact (a gun or a man firing out of it).
+                    if (hulls.Count > 0 && (proj.Warhead & WarheadRound.Area) != 0 && (proj.Warhead & WarheadRound.TimeFuze) == 0
+                        && hulls[0].Body != proj.Shooter && !Fdp.Toolkit.Behavior.Riding.CarriedBy(repo, proj.Shooter, hulls[0].Body))
+                    {
+                        float length = System.Numerics.Vector3.Distance(proj.PreviousPosition, tf.Position);
+                        float atHull = length > 1e-4f ? System.Numerics.Vector3.Distance(proj.PreviousPosition, hulls[0].At) / length : 0f;
+                        if (!stopped || atHull < stopT) { stopped = true; stopT = atHull; }
+                    }
                     if (hulls.Count > 0 && (proj.TerrainFlags & 4) == 0 && (proj.Warhead & WarheadRound.Area) == 0)
                     {
                         var h = hulls[0];

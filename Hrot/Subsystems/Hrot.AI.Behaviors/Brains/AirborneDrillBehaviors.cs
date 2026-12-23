@@ -451,9 +451,8 @@ namespace Hrot.AI.Behaviors.Brains
                     if (p.RouteNid != 0)
                     {
                         // ⭐ CE-13157 — every man aimed at the route's first waypoint, each at his own place beside it: he keeps that offset down the whole route (ParachuteModel.Lane)
-                        var way = new Vector2(p.RouteLast.X - p.RouteFirst.X, p.RouteLast.Y - p.RouteFirst.Y);
-                        way = way.LengthSquared() < 1f ? along : Vector2.Normalize(way);
-                        land = new Vector2(p.RouteFirst.X, p.RouteFirst.Y) + new Vector2(-way.Y, way.X) * ((p.Slot[i] - 0.5f * (count - 1)) * LaneMetres);
+                        //   across the wind, the later men on the side the landing pattern comes in from: they also open higher (ParachuteModel.StackHeight), the stack of AB-5
+                        land = new Vector2(p.RouteFirst.X, p.RouteFirst.Y) + CanopyFlight.PatternSide(wind) * ((p.Slot[i] - 0.5f * (count - 1)) * LaneMetres);
                     }
                     else if (team)
                     {

@@ -60,7 +60,8 @@ namespace Fdp.Toolkit.Combat.Systems
                 // ① drift on the wind at the cloud (the ground wind: its base height), for the time since its last step — ⭐ CE-3236 (B-14,
                 //   §7.15 VC-4) unless it still sits on its venting canister
                 ref var tf = ref repo.GetComponentRW<SimTransform>(e);
-                if (!SitsOnItsSource(repo, e))
+                if (HeldInACabin(repo, cmd, e, tf.Position)) { }   // ⭐ CE-3768 — the cabin carries it (CarrySystem): no wind inside
+                else if (!SitsOnItsSource(repo, e))
                 {
                     // ⭐ CE-3258 (CE-2287, R-2037) — the wind at the cloud's middle over the ground it lies on (its own Z — no terrain read; its
                     //   owner is CGF, a brain node)
@@ -72,6 +73,24 @@ namespace Fdp.Toolkit.Combat.Systems
                 // ② a tear-gas cloud irritates whoever stands in it
                 if (cloud.Kind == CloudKind.TearGas && cloud.IrritantSeconds > 0f) Pulse(repo, in cloud, tf.Position);
             }
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3768</c> — a cloud born in a roofed room of a moving building is put ABOARD it: <c>CarrySystem</c> moves it with the deck every tick. True while it is aboard.
+        /// </summary>
+        private bool HeldInACabin(EntityRepository repo, Fdp.Interfaces.IEntityCommandBuffer cmd, Entity cloud, Vector3 at)
+        {
+            if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.Aboard>()) return false;
+            if (repo.HasComponent<Fdp.Toolkit.Terrain.Aboard>(cloud)) return true;
+            if (CloudTable.FramesOf(repo) is not { } frames || !Fdp.Toolkit.Terrain.CloudRoom.TryAt(frames, at, out var room, out int i)) return false;
+            var frame = frames[i].Entity;
+            if (!repo.HasComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>(frame)) return false;
+            cmd.AddComponent(cloud, new Fdp.Toolkit.Terrain.Aboard
+            {
+                Frame = new Fdp.Toolkit.Replication.EntityRef(repo.GetComponentRO<Fdp.Toolkit.Replication.Components.NetworkIdentity>(frame).Value),
+                Local = room.ToLocal(at),
+            });
+            return true;
         }
 
         /// <summary>

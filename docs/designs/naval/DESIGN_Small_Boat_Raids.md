@@ -169,6 +169,60 @@ layer every node already bakes.
 | contact afloat (SR-11) | fired on | returns fire ≤ 3 s; drives through; turns away when blocked | never stops in the kill zone |
 | escort / holding (SR-12) | transit; after landing | leads a river column / threat side at sea; transports hold offshore | the column order; transports at the holding point |
 
+## 7a. SR-7 / SR-8 as built — the gunboat answers a call for fire *(behaviors, `2026-12-23`; build-state: BUILDING; CE-13120, CE-13121)*
+
+⭐ INVENTORY *(queries run `2026-12-23`)*: `search_graph` `.*(Gunboat|Water|Naval|Shore).*` Class → 5, the one water answer is **`TerrainWater`** (CE-4695: "is this point under authored water?", no allocation) · `ls Spatial/Eqs` → 47 files, **no water test** · `SupportCommandBehavior.KindOf` → a boat with no mount of its own is `None` (a Swift's guns are separate weapon systems on stations) · `BoatDuelBehavior` (CE-13149) → the boat only STEERS, its gunners fire for themselves (`FireFromSeat`, CE-13148) · `StaffSystems` → a FireSupport is raised for an INDIRECT-FIRE element seen (the request chain of `uc-request-chain-dry`) · `ReturnToBaseBehavior` → the brain-side EQS pattern (`EqsChildSensor` with a context point).
+
+```mermaid
+classDiagram
+  class SupportCommand { <<existing, grows>> KindOf - Gunboat · after the attack helicopter }
+  class SupportAsset { <<existing enum>> + Gunboat 7 }
+  class BoatSupportByFire { <<NEW behaviour, a boat>> station, hold, reposition }
+  class FindGunboatStation { <<NEW EQS template>> rings round the target 300-1000 m }
+  class OnWaterTest { <<NEW EQS test>> TerrainWater.Contains }
+  class CheapLineOfSightTest { <<existing>> sees the target }
+  class DistanceScoreTest { <<existing>> near the boat }
+  class TerrainWater { <<existing>> }
+  class MoveToLocation { <<existing>> the boat's navigation }
+  class FireFromSeat { <<existing>> the gunners pick and fire }
+  SupportCommand --> SupportAsset
+  SupportCommand --> BoatSupportByFire : Assign
+  BoatSupportByFire --> FindGunboatStation : child sensor
+  FindGunboatStation --> OnWaterTest
+  FindGunboatStation --> CheapLineOfSightTest
+  FindGunboatStation --> DistanceScoreTest
+  OnWaterTest --> TerrainWater
+  BoatSupportByFire --> MoveToLocation
+  BoatSupportByFire ..> FireFromSeat : the gunners, on what they see
+```
+*What it shows: the boat only places itself where its gunners can see the target; who fires and at what stays with the gunners, as in the duel.*
+
+```mermaid
+sequenceDiagram
+  participant S as squad staff
+  participant H as HQ - SupportCommand
+  participant B as gunboat - BoatSupportByFire
+  participant E as EQS
+  participant G as gunners
+  S->>H: REQUEST FireSupport at the mortar
+  H->>H: no free attack helicopter - a free gunboat
+  H->>B: Assign BoatSupportByFire {Target}
+  B->>E: FindGunboatStation (target = point 1)
+  E-->>B: water points that see it, nearest first
+  B->>B: MoveToLocation to the station, then hold
+  G->>G: see the target - fire
+  B->>E: every 60 s, or fired on - a new station
+```
+
+| decision | reason |
+|---|---|
+| ⭐ a gunboat = a boat (`MotionDomain.Naval`) with a gun of its own or a WEAPON on one of its stations | the Swift's guns are separate weapon systems (CE-13148); ⛔ the mount test alone missed it |
+| after the attack helicopter, before the drone HQ / the battery / the strike plane | direct fire, on call offshore; the helicopter answers first as today (no behaviour change for the scenarios that have one) |
+| the station is the EQS's, never the terrain's (R-2037 / R-4405): a donut 300–1000 m round the target, kept on water, seeing the target, nearest the boat | SR-8's band; ⛔ the brain never asks the water polygons itself |
+| at the station it HOLDS; it moves to a new station every 60 s, and at once when fired on | SR-8 ("not a fixed target"); realism row "never still > 90 s under fire" |
+| the gunners fire on what they see (`FireFromSeat`); ⛔ no blind fire at a reported point in this slice | the duel's split (the boat steers, the gunners fire); a reported point no gunner sees is SR-10's firing pass |
+| Success after the request's time on target (0 ⇒ 120 s) or when nothing is left to see; Failure with no station found | it returns to the HQ's free list |
+
 ## 8. Scenarios — written FIRST *(scenarios/demos/naval/, the `coast` terrain; R = realism, strict; F = feature; outcomes as bands)*
 
 | scenario | what | rows |

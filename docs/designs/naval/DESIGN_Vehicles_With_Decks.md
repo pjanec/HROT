@@ -473,6 +473,34 @@ zone), the Swift stays 16. ⛔ SUPERSEDES §3d's *"the Swift 124 and the CB90 12
 | CE-3758 seats at their places | `CarrierStations.PlacedMask` (ordinary seats of a layout type) used by the ONE `SeatPose`; `CarrierSeats.ExposedMask` = all seats of a layout type (nobody hidden as "enclosed"); `HitOccupants` skips a vehicle with a `FramedBuilding`. ⚠ a seat's z is the sitting pelvis (LCM convention), so a seated man's body stands that much above the floor. Readers of `IsEmbarkedTag.Exposed`: `PhysicalPresence.IsEnclosedPassenger` (→ `IsHidden`), `OperatorSlots`, `Hrot.Look` `Carriage` | `CarrySystemTests.CE3758_*`, `EmbarkedStateSystemTests.CE4622_*` |
 | CE-3754 windows | `WindowDamage.FrameId` as `BuildingDamage`'s (record `frame/<id>`, not saved, not remapped, the world's `WindowTable` skips it); a frame pane crossing keeps `Piece` + `Frame`; rounds, the muzzle, bursts and breaches reach frame panes; the house's three-hit rule; `DoorStates.Windows` of a frame pose; the wire carries its panels unchanged. ⇒ the `window … of` check cue reads it | `WindowDamageTests.CE3754_*`, `EntityWindowDamageTranslatorTests.CE3754_*` |
 
+### 5k AS BUILT — CE-3755, holes in a vehicle *(backend `2026-12-23`)*
+
+Already built (CE-3609 slice 2 / CE-3754, CE-3789): the frame's walls are breached by the one `BreachRule`, keyed `frame/<id>`, read by the frame's sight and fire,
+and a burst inside breaches the inner walls in reach. Added:
+
+| what | why |
+|---|---|
+| ⭐ **an impact warhead round STOPS on a vehicle's hull** and bursts just outside it (`BallisticsSystem`), whatever it could pierce; not on its own vehicle's walls; a time-fuzed round unchanged | §3c said so, the build did not: an HE / HEAT round was carried through like a kinetic one — an RPG flew out the far side of a landing craft and did nothing to it |
+| **`materials.json` `breachResistanceMmRhaPerM`** (optional; sizes a breach only) = 3000 on the `hull-*` materials | §3c "narrower than brick": the rule scales by resistance per metre, and the hull's 1000 equals brick's. ⚠ design value. `steel-plate` (the inner bulkheads) is unchanged: 1000, the size of brick |
+| `/combat/detonations` rows carry **`buildingBreaches`** ⇒ the breach cue is `on: blast, where: {buildingBreaches: [contains, "frame/"]}` | no new cue kind |
+
+✅ Rails `FrameReaderTests.CE3755_…` (two); scenario `nv-lcm-he-hole`. ⚠ **Effect on others:** rockets now burst on every vehicle with a layout (bus, truck, train,
+ship, C-130) — `bus-firefight-moving` F5 reworded (the casualties are the RPGs', the window hit no longer happens in that run). ⚠ Not modelled: a shaped charge's
+jet after the burst, and a warhead round's direct armour hit on a layout vehicle (the vehicle takes the blast only).
+
+### 5l AS BUILT — CE-3768, inside a moving frame *(backend `2026-12-23`)*
+
+| row | state |
+|---|---|
+| ① a man walks to a seat / a place in a moving vessel | already built: CE-16000 (walk on a moving deck), proved by `nv-ship-decks` (CE-3624) |
+| ② smoke in a cabin | **built** — `CloudRoom` (`Terrain/CloudRooms.cs`): a cloud whose point is in a ROOFED room of a frame obscures only lines through that room (`CloudTable`, derived on every node, no new wire); its owner puts it `Aboard` (`AreaEffectCloudSystem`), `CarrySystem` moves it, no wind inside. An open deck / well: an ordinary cloud |
+| ③ the hull occludes sound | already so: the sound trace reads the frames' pieces (rail) |
+| ④ a burst under a deck reaches riders through the floor | already so: the fire query crosses the floor slab, and the burst is outside the layout's box (rail) |
+
+⚠ Not modelled: smoke LEAKING out of an open door or hole (lines through the opening see into the smoke; none spreads outside); the thrown canister itself is not
+carried (it lies in the world; the cloud leaves it with the vessel). A fire volume (`burns`) inside a frame: not measured.
+✅ Rails `FrameReaderTests.CE3768_…` (three); scenario `nv-ship-smoke`.
+
 ### ⛔ HISTORY — the first slice plan (superseded by the items above)
 
 | slice | was |

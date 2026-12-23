@@ -244,6 +244,9 @@ namespace Hrot.Map.Definitions.Behavior
         /// <summary>⭐ CE-13164 (Airborne §11.14) — the unit's side of a drop from a transport aircraft: waits until every man under it has landed and is out of his harness.</summary>
         public const string AirborneJump = "AirborneJump";
 
+        /// <summary>⭐ CE-13120 / CE-13121 (Small Boat Raids §7a) — a gunboat supports by fire from a station on water that sees the target.</summary>
+        public const string BoatSupportByFire = "BoatSupportByFire";
+
         /// <summary>⭐ CE-1118 H-3 (§6, D-24) — an aircraft's crew ejects (interaction action 11); Success once the aircraft is down.</summary>
         public const string Eject = "Eject";
 
