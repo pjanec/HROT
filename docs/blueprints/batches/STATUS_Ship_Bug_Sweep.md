@@ -10,13 +10,13 @@ related-designs:
 # STATUS — ship, the old-bug sweep (52 rows)
 
 ## 1. Now
-**✅ ALL 52 ROWS MEASURED.** Merged `coordinator behaviors backend ui terrain aero unreal-ig drone unsafe` into `ship`; all 52 claimed and pushed before any code (rule ②); every row re-tested on the merged tree before anything was concluded (rule ③).
+**✅ ALL 52 ROWS MEASURED — and the sweep carried on past the queue.** (12 fixed, not the 10 the report named: `CE-11118` and half of `CE-4772` landed after it.) Merged `coordinator behaviors backend ui terrain aero unreal-ig drone unsafe` into `ship`; all 52 claimed and pushed before any code (rule ②); every row re-tested on the merged tree before anything was concluded (rule ③).
 
 | disposition | n |
 |---|---|
 | ✅ **CLOSED** — the row's own rail passes on the merged tree, with the evidence | **11** |
 | 🔧 **FIXED** (13 commits, each red-proved) | **12** |
-| ❌ **STILL VALID** — reproduced, 5 of them test-infrastructure (suites that abort, time out or rotate) | **7** |
+| ❌ **STILL VALID** — reproduced: `CE-518` · `CE-4006` · `CE-1046` · `CE-3476` · `CE-3489` (all one test-infrastructure cluster) · `CE-6550` · `CE-5038` | **7** |
 | ⏭ **SKIPPED** — needs a decision, or blocked by a named dependency / another lane | **8** |
 | ✏ **RE-DESCRIBED** — the row's own account of itself was wrong (2 also skipped) | **9** |
 | ⚠ **NOT REPRODUCIBLE on this VM** — the row's own condition needs SUMO, an imported terrain, a display or a split cluster | **5** |
