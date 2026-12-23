@@ -171,6 +171,20 @@ public sealed class EffectRulesTests
         Assert.All(specs, sp => Assert.Equal((byte)Fdp.Toolkit.Combat.ImpactMaterial.Brick, sp.Cause!.Value.Material));
     }
 
+    /// <summary>⭐ <c>CE-3802</c> — a part met INSIDE a vehicle draws nothing of its own: the hull hit's explosion is the one. 🔴 Red-proof: the rule dropped ⇒ an explosion per part.</summary>
+    [Fact]
+    public void CE3802_APartMetInside_DrawsNoExplosionOfItsOwn()
+    {
+        var (world, tkb) = World();
+        var specs = new List<EffectSpec>();
+        var outer = new DetonationNotification { HitX = 1, HitZ = 0.1f, Damage = 100f };
+        Assert.True(EffectRules.ForDetonation(in outer, world, tkb, specs) > 0);
+        specs.Clear();
+        var inner = outer with { HasBodyPart = DetonationNotification.OnInnerPart };
+        Assert.Equal(0, EffectRules.ForDetonation(in inner, world, tkb, specs));
+        Assert.Empty(specs);
+    }
+
     /// <summary>
     /// ⭐ <c>CE-3769</c> (unreal-ig's NOTE Rounds_Into_Water) — a round's entry into WATER (material Water) is a SPLASH: <see cref="EffectSurface.Water"/>; a burst at the
     /// lake's surface is a water column (Water) with NO mark on the bed; the same burst on dry land is Ground with its mark. 🔴 Red-proof: the water rule dropped from

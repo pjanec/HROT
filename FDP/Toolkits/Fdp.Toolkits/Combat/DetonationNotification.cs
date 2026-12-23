@@ -73,6 +73,10 @@ namespace Fdp.Toolkit.Combat.Contracts
         /// NOT a detonation of its own — the area effect skips it (one warhead, one burst). Any non-zero value is a body part to every other reader.</summary>
         public const byte OnInnerPart = 2;
 
+        /// <summary>⭐ CE-3802 — true for a part met inside: every reader that makes a BURST effect of a notification (area effect, sound, shelled ground, burst memory,
+        /// the drawn explosion, fire, panic, the aggregate sink) skips it. THE one test.</summary>
+        public readonly bool IsInnerPart => HasBodyPart == OnInnerPart;
+
         /// <summary>⭐ <c>CE-3209</c> — the part id within the target's body plan (<c>PersonPart</c>).</summary>
         public byte BodyPart;
 

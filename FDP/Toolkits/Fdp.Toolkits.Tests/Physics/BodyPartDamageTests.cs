@@ -557,6 +557,9 @@ namespace Fdp.Toolkit.Physics.Tests
             _world.Bus.SwapBuffers();
             area.Execute(_world, 0.016f);
             Assert.Equal(1, area.Assessed);
+            new Fdp.Toolkit.Combat.DetonationMemorySystem().Execute(_world, 0.016f);
+            Assert.Equal(1, Fdp.Toolkit.Combat.RecentDetonations.CountOf(_world));   // one burst remembered
+
         }
 
         /// <summary>
