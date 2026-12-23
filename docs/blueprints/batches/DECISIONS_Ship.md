@@ -1,13 +1,28 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-22
-current-answer: CE-3509 (the test-only component-id range is full) and CE-9011 (a junction node's place in an imported road graph) are OPEN; the box truck is decided
+current-answer: CE-4018 (the SUMO blob bandwidth), CE-3509 (the test-only component-id range is full) and CE-9011 (a junction node's place in an imported road graph) are OPEN; the box truck is decided
 stale-below: nothing
 related-designs:
   - NOTE_UnrealIg_To_Ship_Bus_And_Truck_Models.md — the measured models this question comes from
   - ../../designs/naval/DESIGN_Vehicles_With_Decks.md §3b — the box truck's layout (CE-3756)
 -->
 # DECISIONS — ship
+
+## `CE-4018` (the SUMO blob topics are fixed 64 KB arrays) — only the BANDWIDTH half is left, and its cost was never measured · `2026-12-23` · ⏳ OPEN, needs a decision
+
+**Half the row is already closed by its own record.** The ddsmonitor half was fixed upstream and PUBLISHED (`ddsmonitor 1.2.20` on nuget.org, `2026-10-28`): a live 1000-car run records every `sumo/*` blob topic. ⚠ The tool is not installed on THIS VM (`which ddsmonitor` → nothing), so this lane could not re-verify that half; the row's own measurement stands.
+
+**What is left:** an IDL `octet Payload[65536]` serialises WHOLE, so every vehicle / TL / pedestrian / geometry sample ships 64 KB however few bytes `ByteCount` says. The row's two options were *"sequence payload upstream vs fix the tool"* — **the tool was fixed**, so the only question left is whether to pay for the upstream change.
+
+| option | cost | what it gives |
+|---|---|---|
+| **A — MEASURE first, then decide** | one instrumented run of the existing rig (the row's own 1000-car `demo-city`, 3 min) reading actual bytes on the wire against `ByteCount` | ⭐ the row's own text says the bandwidth effect is *"⛔ NOT measured"*; every option below is priced off a number nobody has |
+| **B — sequence the payload upstream** (`octet Payload[65536]` → a bounded sequence) | a WIRE-FORMAT change in a VENDORED upstream (`FDP/ExtDeps/SumoSharp`, synced by `scripts/sync-sumosharp.sh`, not edited here) ⇒ an upstream PR, a re-vendor, and every node must move together | the bandwidth goes away for good |
+| **C — close it** | none | ⛔ only honest if A says the cost is negligible |
+
+⭐ **My lean: A, then almost certainly C.** 📐 The row's own published run saw ~670 blob samples in 3 minutes (`sumo/vehicles` 304 · `sumo/tl` 151 · `sumo/ped-activity` 162 · `sumo/ped-crowd` 48 · `sumo/geometry` 3) at 1000 cars — about **44 MB in 3 minutes, ≈ 240 KB/s**, which is unremarkable on a LAN. ⚠ **What would flip it:** a deployment where those topics cross a constrained link, or a sample rate far above the measured one. ⛔ A wire-format change to a vendored upstream is not worth making on an unmeasured number.
+
 
 ## `CE-3509` (the ReplayBrowser harness sits on production component ids 296–299) — the test-only id range is FULL · `2026-12-23` · ⏳ OPEN, needs a decision
 
