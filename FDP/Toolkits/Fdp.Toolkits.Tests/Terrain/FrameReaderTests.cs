@@ -836,6 +836,36 @@ namespace Fdp.Toolkit.Terrain.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-3789</c> (round half) — A ROUND OVER THE OPEN WELL reaches the engine: a 30 mm round dropping into the landing craft's well from ahead and above, aft and down,
+        /// crosses NO shell piece (the well is open-topped) and meets the engine house's forward bulkhead, then the ENGINE behind it — a part hit on the Engine, weaker than the round
+        /// entered with (the bulkhead took its share). 🔴 Red-proof: no open-top entry ⇒ the round is never followed to the parts.
+        /// </summary>
+        [Fact]
+        public void CE3789_ARoundOverTheOpenWell_ThroughTheBulkhead_StrikesTheEngine()
+        {
+            var (repo, t, doors) = Craft(Fdp.Toolkit.Behavior.Components.OpeningState.Closed, 0);
+            using var _r = repo;
+            repo.RegisterEvent<Fdp.Toolkit.Combat.Contracts.DetonationNotification>();
+            var world = new TerrainWorldQuery(t, doors);
+            var from = new Vector3(4f, 0f, 9f); var to = new Vector3(-7.0f, 0f, 1.0f);   // ahead of the house and high, aft and down into the well
+            var bodies = new List<Fdp.Toolkit.Combat.BodyHit>();
+            float damage = 60f, penetration = 30f;
+            Fdp.Toolkit.Combat.TerrainPenetration.Carry(world, from, to, ref damage, ref penetration, out _, null, null, null, bodies);
+            Assert.Empty(bodies);   // 📐 the measured premise: over the open well no shell piece is crossed
+            Assert.True(Fdp.Toolkit.Combat.Systems.BallisticsSystem.OpenTopEntry(world, from, to, 60f, 30f, out var h), "the round enters the craft's layout from above");
+            using (var cmd = new EntityCommandBuffer())
+            {
+                Fdp.Toolkit.Combat.Systems.BallisticsSystem.StrikeInnerParts(repo, cmd, world, in h, to - from, Entity.Null, new Fdp.Toolkit.Combat.Components.BallisticProjectile { Ammo = 7 });
+                cmd.Playback(repo);
+            }
+            repo.Bus.SwapBuffers();
+            var parts = repo.Bus.Read<Fdp.Toolkit.Combat.Contracts.DetonationNotification>().ToArray();
+            var engine = Assert.Single(parts, d => d.HasBodyPart == 1 && d.BodyPart == Fdp.Toolkit.Physics.BodyParts.VehiclePart.Engine);
+            Assert.True(engine.Penetration < 30f, $"the engine is struck weakened by the bulkhead: {engine.Penetration} of 30");
+            Assert.False(Fdp.Toolkit.Combat.Systems.BallisticsSystem.OpenTopEntry(world, new Vector3(-2.5f, 0f, 1f), to, 60f, 30f, out _), "a round fired from INSIDE the well is not an entry");
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-3751</c> slice 2 (Vehicles_With_Decks §3d ①) — A ROUND PAST THE SHELL strikes the parts inside: a 30 mm round from astern through the landing craft's engine house
         /// (its aft wall is the hull: the hull hit) goes on and meets the ENGINE box — a part hit on the Engine (the zone that is Mobility) with LESS penetration than it arrived with
         /// (the plate took its share), on the face it entered; the hull's own boxes are never struck again (the hull hit is that). 🔴 Red-proofs: the inner carry skipped (the round as
