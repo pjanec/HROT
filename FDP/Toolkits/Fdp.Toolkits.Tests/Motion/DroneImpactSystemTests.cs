@@ -196,16 +196,21 @@ namespace Fdp.Toolkit.Tests.Motion
         }
 
         /// <summary>⭐ M7 — a drone flying past beside a hull, or over it above its roof, meets nothing.</summary>
-        /// <summary>⭐ <c>CE-13162</c> — an aircraft never meets what it has just let go of: a vehicle on its rollers down the hold (<c>Descent.Anchor</c> = the aircraft); one let go by ANOTHER aircraft is met. 🔴 Red-proof: the row dropped ⇒ the
-        /// C-130 is destroyed by the HMMWV it drops (measured: the heavy drop's second flight).</summary>
-        [Theory, InlineData(true, 0), InlineData(false, 1)]
-        public void CE13162_AnAircraft_DoesNotMeetTheLoadItReleased(bool itsOwn, int crashes)
+        /// <summary>⭐ <c>CE-13162</c> — an aircraft never meets what it has just let go of: a vehicle on its rollers down the hold (<c>Descent.Anchor</c> = the aircraft); nor what that carries (the gun on its roof); one let go by ANOTHER aircraft is met. 🔴 Red-proofs: the row
+        /// dropped ⇒ the C-130 is destroyed by the HMMWV it drops · only the load itself looked at ⇒ by the HMMWV's gun (both measured: the heavy drop's second and third flights).</summary>
+        [Theory, InlineData(true, false, 0), InlineData(true, true, 0), InlineData(false, false, 1)]
+        public void CE13162_AnAircraft_DoesNotMeetTheLoadItReleased(bool itsOwn, bool gun, int crashes)
         {
             _w.RegisterComponent<Descent>();
             var plane = Drone(new Vector3(0, 0, 400), new Vector3(67, 0, 0), munition: false);
             var other = Drone(new Vector3(0, 900, 400), new Vector3(67, 0, 0), munition: false);
             var load = Tank(new Vector3(-0.5f, 0, 398.4f));
             _w.AddComponent(load, new Descent { Kind = DescentKind.CargoDrop, Anchor = itsOwn ? plane : other });
+            if (gun)
+            {
+                _w.RegisterComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>();
+                _w.AddComponent(Tank(new Vector3(-0.5f, 0, 399.5f)), new Fdp.Toolkit.Behavior.Components.IsEmbarkedTag { VehicleEntity = load });
+            }
             Assert.Equal(crashes, Step().Damage.Length);
         }
 

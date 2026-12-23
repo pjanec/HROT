@@ -206,7 +206,7 @@ namespace Hrot.AI.Behaviors.Brains
         [Fbt.Kernel.SharedAiCondition]
         public static bool Riding(Entity self, EntityRepository world)
         {
-            if (!world.HasComponent<UnitRoster>(self)) return false;
+            if (!world.HasComponent<UnitRoster>(self) || TaskLeavesTheAircraft(world, self)) return false;
             var roster = world.GetComponentRO<UnitRoster>(self);
             bool any = false;
             for (int i = 0; i < roster.Count; i++)
@@ -218,6 +218,13 @@ namespace Hrot.AI.Behaviors.Brains
             }
             return any;
         }
+
+        /// <summary>⭐ <c>CE-13157</c> (aero, first flight of <c>ab-haho-team</c>) — the squad's own task, running or paused, is the jump itself (<c>CanopyTeamFlight</c>): riding on would hold it back for the whole flight.</summary>
+        private static bool TaskLeavesTheAircraft(EntityRepository world, Entity self)
+            => (world.HasComponent<BehaviorState>(self) && world.GetComponentRO<BehaviorState>(self).ActiveBehaviorHash == TeamFlightHash)
+               || Fdp.Toolkit.Behavior.Systems.BehaviorIngressSystem.PausedTaskOf(world, self)?.Hash == TeamFlightHash;
+
+        private static readonly int TeamFlightHash = BehaviorHash.FromName(BehaviorNames.CanopyTeamFlight);
 
         private static bool AllRiding(EntityRepository world, Entity member, int depth)
         {

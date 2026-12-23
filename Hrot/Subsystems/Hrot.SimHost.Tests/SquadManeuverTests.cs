@@ -8595,6 +8595,39 @@ namespace Hrot.SimHost.Tests
             }
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-13157</c> (aero) — the order as a SCENARIO gives it: the squad has its SOP, and its men are seated and its route arrives after the order's first tick. It waits for them, the SOP's "all aboard ⇒ ride" does not hold it back, and the first man leaves.
+        /// 🔴 Red-proofs: no wait ⇒ the task fails at once · Riding ignoring the task ⇒ SquadRide for the whole flight (measured: <c>ab-haho-team</c>).
+        /// </summary>
+        [Fact]
+        public void CE13157_ATeamFlight_GivenWithItsScenario_IsNotHeldBackByTheRide()
+        {
+            var s = new Squad(members: 4);
+            Descents(s);
+            s.Order("{\"routeEntityId\":11582}", BehaviorNames.CanopyTeamFlight);
+            s.StartSop("BasicSquadSop");
+            for (int i = 0; i < 10; i++) s.Tick();
+            Assert.Equal(BehaviorNames.CanopyTeamFlight, s.TaskName);
+            var heli = AirCarrier(s, new Vector3(0f, 0f, 3000f), NavigationPhase.Following, 11581, 0, 1, 2, 3);
+            s.Repo.AddComponent(heli, new SimVelocity { Linear = new Vector3(35f, 0f, 0f) });
+            try { s.Repo.RegisterManagedComponent<Hrot.Map.Common.Components.RoutePlan>(); } catch (System.InvalidOperationException) { }
+            var route = s.Repo.CreateEntity();
+            s.Repo.AddComponent(route, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = 11582 });
+            s.Repo.SetManagedComponent(route, new Hrot.Map.Common.Components.RoutePlan
+            {
+                Waypoints = new[] { new Hrot.Map.Common.Components.RouteWaypoint { Position = new Vector3(200f, 0f, 0f) }, new Hrot.Map.Common.Components.RouteWaypoint { Position = new Vector3(2000f, 0f, 0f) } },
+            });
+            bool left = false;
+            for (int i = 0; i < 700 && !left; i++)
+            {
+                s.Repo.GetComponentRW<SimTransform>(heli).Position.X += 35f * 0.016f;
+                s.Tick();
+                Assert.NotEqual(BehaviorNames.SquadRide, s.TaskName);
+                left = s.Orders.Any(o => o.IntentId == BehaviorNames.Disembark);
+            }
+            Assert.True(left);
+        }
+
         /// <summary>⭐ CE-1118 H-1 (D-22) — AssembleAfterDrop: a man still coming down gets nothing; every man down takes his spot round the
         /// rally point; Success when all hold them.</summary>
         [Fact]

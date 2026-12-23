@@ -344,6 +344,8 @@ namespace Hrot.AI.Behaviors.Brains
         /// waypoint (every release is aimed at it, AB-8) and its LAST (the landing point, the rally).</summary>
         public int RouteNid;
         public Vector3 RouteFirst, RouteLast;
+        /// <summary>⭐ CE-13157 (aero) — when a team order began to wait for its route and its men (0 = not yet).</summary>
+        public SimInstant WaitSince;
     }
 
     /// <summary>
@@ -490,13 +492,7 @@ namespace Hrot.AI.Behaviors.Brains
             };
             block.State = default;
             int nid = authored.RouteEntityId.Ref.NetworkId;
-            var route = Fdp.Toolkit.Replication.Services.NetworkIdResolver.ResolveNetworkId(world, nid);
-            if (route.IsNull || !world.HasManagedComponent<Hrot.Map.Common.Components.RoutePlan>(route)) return;   // no route: the plain stick
-            var plan = ((Fdp.ModuleHost.Abstractions.ISimulationView)world).GetManagedComponentRO<Hrot.Map.Common.Components.RoutePlan>(route);
-            if (plan == null || plan.Waypoints.Count == 0) return;
-            block.Order.RouteNid = nid;
-            block.Order.RouteFirst = plan.Waypoints[0].Position;
-            block.Order.RouteLast = plan.Waypoints[plan.Waypoints.Count - 1].Position;
+            block.Order.RouteNid = nid;   // its waypoints: Run, once the route is here
         }
 
         [Behavior(BehaviorNames.CanopyTeamFlight, Classes = new[] { "InfantrySquad", "InfantryPlatoon" }, Conduct = Fdp.Toolkit.Behavior.Conduct.Dismounts, Params = typeof(CanopyTeamFlightParamsJsonDto),
@@ -504,7 +500,50 @@ namespace Hrot.AI.Behaviors.Brains
         [BTreeDefinition(BehaviorNames.CanopyTeamFlight, Curated = true, Group = "Library/Weapons and vehicles", ParamsType = typeof(SquadAirborneExitBehavior.SquadAirborneExitBlackboard))]
         public static BTreeBuilder<SquadAirborneExitBehavior.SquadAirborneExitBlackboard, BTreeContext> BuildTree()
             => new BTreeBuilder<SquadAirborneExitBehavior.SquadAirborneExitBlackboard, BTreeContext>()
-                .StatefulAction(bb => bb.Order, bb => bb.State, SquadAirborneExitBehavior.Run);
+                .StatefulAction(bb => bb.Order, bb => bb.State, Run);
+
+        /// <summary>How long an order given with the scenario waits for the route, the roster and the men's seats (s): they arrive a few frames after it.</summary>
+        public const float ReadySeconds = 5f;
+
+        /// <summary>⭐ CE-13157 (aero, first flight of <c>ab-haho-team</c>) — the play fails for good when no man is aboard at its first tick, and an order that loads WITH its scenario ticks before the men are seated: it waits for them, then runs the play.</summary>
+        public static NodeStatus Run(ref SquadAirborneExitParams p, ref SquadPlayState ws, Entity self, EntityRepository world)
+        {
+            if (ws.Started == 0 && p.RouteNid != 0)
+            {
+                bool route = Route(ref p, world);
+                if (!route || !AnyAboard(self, world))
+                {
+                    double now = SquadManeuverRunner.Now(world);
+                    if (p.WaitSince == SimInstant.Zero) p.WaitSince = (SimInstant)System.Math.Max(now, 1e-3);
+                    if (now - (double)p.WaitSince < ReadySeconds) return NodeStatus.Running;
+                    if (!route) p.RouteNid = 0;   // no such route: the plain stick
+                }
+            }
+            return SquadAirborneExitBehavior.Run(ref p, ref ws, self, world);
+        }
+
+        private static bool Route(ref SquadAirborneExitParams p, EntityRepository world)
+        {
+            var route = Fdp.Toolkit.Replication.Services.NetworkIdResolver.ResolveNetworkId(world, p.RouteNid);
+            if (route.IsNull || !world.HasManagedComponent<Hrot.Map.Common.Components.RoutePlan>(route)) return false;
+            var plan = ((Fdp.ModuleHost.Abstractions.ISimulationView)world).GetManagedComponentRO<Hrot.Map.Common.Components.RoutePlan>(route);
+            if (plan == null || plan.Waypoints.Count == 0) return false;
+            p.RouteFirst = plan.Waypoints[0].Position;
+            p.RouteLast = plan.Waypoints[plan.Waypoints.Count - 1].Position;
+            return true;
+        }
+
+        private static bool AnyAboard(Entity self, EntityRepository world)
+        {
+            if (!world.HasComponent<UnitRoster>(self) || !world.HasComponent<SquadCognitiveState>(self)) return false;
+            var roster = world.GetComponentRO<UnitRoster>(self);
+            for (int i = 0; i < roster.Count && i < UnitRoster.Capacity; i++)
+            {
+                var m = roster.SubordinateEntities[i];
+                if (world.IsAlive(m) && !AirHolds.CarrierOf(world, m).IsNull) return true;
+            }
+            return false;
+        }
     }
 
     /// <summary>⭐ CE-1118 H-1 — the jumpmaster as a play (§6.4).</summary>
