@@ -26,4 +26,6 @@ current-answer: the table
 | CE-13120 / CE-13121 the gunboat | ✅ built `628c1f7a79` (SupportAsset.Gunboat, BoatSupportByFire, FindGunboatStation + OnWaterTest); rail red-proved; `sr-call-for-fire` written, to run |
 | ⭐ CE-13120 / CE-13121 DONE | `sr-call-for-fire` PASSES every row: mortar 5.6 s → the HQ sends the Swift 11.75 s → its guns fire AT the mortar 12.2 s, from a station on the water, never ashore, never still 90 s. Scenario faults found on the way: the mortar tubes authored at Z 0 on 24 m ground (crews never fired), the spotter with no line of sight to the squad |
 | ⭐ airfields | af-sortie 5/5 · af-divert 3/3 PASS with aero's going home — CE-13139 closed |
+| parallel safety | `stepped-hash.py --threads 1,4,8 --scenario sr-call-for-fire` → STATE EQUAL (⚠ without `--verify` the script runs the RELEASE runner — pass `--dll` the Debug one on a VM with no Release build) |
+| CE-13122 landing fires | ✅ built `a8cfae880f` (the ship's gunboat covers a settled wave, shifts at 200 m by its own sector; a crewman takes his vehicle's sector); `sr-raid-opposed` running |
 

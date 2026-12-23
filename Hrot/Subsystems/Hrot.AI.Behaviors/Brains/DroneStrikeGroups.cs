@@ -232,6 +232,7 @@ namespace Hrot.AI.Behaviors.Brains
                             world.Bus.Publish(new CmdAssignSubordinate { Subordinate = FindDrone(world, p.DroneNames[k], force), Commander = group, Designation = TacticalDesignation.Wingman });
                     if (p.Play.Length > 0 && world.Bus.IsRegisteredManaged<AssignBehaviorEvent>())
                         world.Bus.PublishManaged(new AssignBehaviorEvent { Entity = group, BehaviorName = p.Play, JsonParams = p.ParamsJson.Length > 0 ? p.ParamsJson : "{}", Origin = BehaviorOrigin.Superior });
+                    if (ShipToShore.IsWaveName(p.GroupName)) ShipToShore.CoverLanding(world, hq, group, p.ParamsJson);   // ⭐ CE-13122 (SR-9) — the landing's own fires
                     Assigned++;
                     changed = true;
                     continue;

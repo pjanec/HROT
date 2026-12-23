@@ -118,6 +118,39 @@ namespace Hrot.AI.Behaviors.Brains
             return true;
         }
 
+        /// <summary>⭐ <c>CE-13122</c> (📄 docs/designs/naval/DESIGN_Small_Boat_Raids.md §7b, SR-9) — the landing's own fires: a wave group of <paramref name="ship"/>'s has settled (its boats are
+        /// its roster, its network id exists now) ⇒ a FREE gunboat of the ship's (<see cref="SupportAsset.Gunboat"/>, not running a superior's task) supports by fire on the landing site
+        /// (<see cref="LandingSiteMetres"/> inland of the lane) and shifts off it when a boat of THIS wave nears the beach. Serial (the drone HQ system's settle). The lane is the wave's own
+        /// params (<paramref name="waveJson"/>). False when the ship has no free gunboat.</summary>
+        public static bool CoverLanding(EntityRepository world, Entity ship, Entity group, string waveJson)
+        {
+            if (string.IsNullOrEmpty(waveJson) || !world.HasComponent<UnitRoster>(ship) || !world.HasComponent<SimTransform>(ship) || !world.Bus.IsRegisteredManaged<Fdp.Toolkit.Behavior.Events.AssignBehaviorEvent>()) return false;
+            int waveNid = Fdp.Toolkit.Replication.Services.NetworkIdResolver.RuntimeNetworkIdOf(world, group);
+            if (waveNid == 0) return false;
+            var wave = JsonSerializer.Deserialize<BoatWaveParamsJsonDto>(waveJson, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed);
+            if (wave.Lane == Vector3.Zero) return false;
+            ref readonly var roster = ref world.GetComponentRO<UnitRoster>(ship);
+            for (int i = 0; i < roster.Count; i++)
+            {
+                var boat = roster.SubordinateEntities[i];
+                if (boat.IsNull || !world.IsAlive(boat) || SupportCommandBehavior.KindOf(world, boat) != SupportAsset.Gunboat) continue;
+                if (world.HasComponent<BehaviorState>(boat) && world.GetComponentRO<BehaviorState>(boat).Origin == BehaviorOrigin.Superior
+                    && world.GetComponentRO<BehaviorState>(boat).ActiveBehaviorHash != BehaviorIds.None) continue;   // busy with a superior's task
+                var d = wave.Lane - (Vector3)world.GetComponentRO<SimTransform>(ship).Position; d.Z = 0f;
+                var inland = d.LengthSquared() < 1f ? Vector3.UnitY : Vector3.Normalize(d);
+                string json = JsonSerializer.Serialize(new BoatSupportByFireParamsJsonDto
+                {
+                    Target = wave.Lane + inland * LandingSiteMetres, Seconds = LandingFiresSeconds, Lane = wave.Lane, Wave = waveNid,
+                }, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed);
+                world.Bus.PublishManaged(new Fdp.Toolkit.Behavior.Events.AssignBehaviorEvent { Entity = boat, BehaviorName = BehaviorNames.BoatSupportByFire, JsonParams = json, Origin = BehaviorOrigin.Superior });
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>⭐ <c>CE-13122</c> — the landing site lies this far (m) inland of the lane · the landing fires last this long (s).</summary>
+        public const float LandingSiteMetres = 150f, LandingFiresSeconds = 600f;
+
         /// <summary>The first type the stock still holds (a ship's stock holds boats; ⏳ a mixed stock picks by type later).</summary>
         private static long FirstBoat(in DroneStock stock)
         {
