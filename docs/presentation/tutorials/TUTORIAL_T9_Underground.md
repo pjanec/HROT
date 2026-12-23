@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-23 (first walk, in progress — ui; CE-13169)
-current-answer: §1 the takes · §2 what the walk found · §3 the answer key (not yet)
+updated: 2026-12-23 (first walk — ui; CE-13169)
+current-answer: §1 the takes · §2 what the walk found · §3 the answer key
 stale-below: nothing
 known-rot: none
 related-designs:
@@ -41,5 +41,25 @@ Walked through the editor UI only (`POST /ui/input`, the 3-D map), `city-battle`
 | id | P | what | owner | state |
 |---|---|---|---|---|
 | CE-6596 | P1 | a ladder placed on a house the author placed stood on its roof (the snap saw only the base terrain; the roof's level was kept) | ui | ✅ fixed (`0b3199a6`) |
-| CE-6597 | P1 | a Move destination picked on the roof came back at z 0 — the climber would go to the ground floor | ui | ✅ fixed |
+| CE-6597 | P1 | a Move destination picked on the roof came back at z 0 — the climber would go to the ground floor | ui | ✅ fixed (`a079e14d`) |
+| CE-6598 | P1 | a Tunnel drawn from a trench opens 1.6 m BELOW its boards — nobody can enter it; the squad's Move fails (unreachable) | backend | 📋 [NOTE](../../blueprints/batches/NOTE_Ui_To_Backend_Tunnel_End_Opens_Below_The_Trench_Boards.md) |
 | CE-6592 | P3 | a house only from *Add Entity ▸ Neutral… ▸ Buildings* (no Buildings row on the Terrain strip) · a locked ladder's menu opens empty · a ladder offered unit items · *Edit Shape* corner drags on a water area misfired (the river became a triangle) · PgDn's chosen level is shown nowhere while placing · a deleted water area's dashed outline stayed drawn · *Save As* offered the library root for a scenario opened from `tutorials/` | ui | 📋 open (added to the row) |
+
+## 3. The answer key — `scenarios/tutorials/tut-9-underground` ⚠
+
+Saved from the editor (*Save Scenario As* `tutorials/tut-9-underground`), copied into git with its `checks.json` (runFor 240).
+`scripts/scenario-regression.sh tut-9-underground` at `4ed6d9d1` (729 s wall):
+
+| row | kind | result |
+|---|---|---|
+| (F1) ≥ 6 of Squad 1 reach the east trench | outcome | ⛔ — the tunnel cannot be entered from the trench ([CE-6598](../../blueprints/Blueprint_Issues_Tracker.md)); the squad's Move ends Failed at 59 s |
+| (R1) nobody wades the river | ⭐ realism | ✅ — ⚠ vacuous while nobody moves |
+| (F2) Rifleman 1 on the roof's middle | outcome | ✅ 21.25 s (after CE-6596 + CE-6597) |
+| (F2b) and above 7.5 m at the end | outcome | ✅ |
+| (R2) upright on the ladder | ⭐ realism | ✅ |
+| (F3) the FPV hurts the man in the side dugout's room | outcome | ✅ 12.25 s |
+
+⚠ **Verdict: ⚠ — the ladder climb and the FPV into the dugout work; the crossing under the river is blocked by CE-6598 (backend).**
+Measured live in Preview: one squad man ordered from the map menu to the far trench is *FailedUnreachable* at once; the tunnel's ends sit at −1.1
+inside the trenches' V, the boards at 0.5. ⛔ The scenario is not bent to pass (pits instead of trenches would hide the gap the tutorial found).
+**Golden: none** until F1 is green. ⚠ The squad's Move was picked before CE-6597 (z 0); a re-pick would carry the board height — left as walked.
