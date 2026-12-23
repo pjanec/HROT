@@ -78,17 +78,18 @@ Legend: ⏳ not started · 🔄 running · ✅ closed (passes — evidence) · �
 | 45 | CE-11057 | napalm live-play | ⏳ | |
 | 46 | CE-1133 | RTS right-click | ⏳ | ui's surface |
 
-## 0. WHERE I AM — `2026-12-23T03:50Z`
+## 0. WHERE I AM — `2026-12-23T09:50Z`
 
 | | |
 |---|---|
-| **closed** | 11 — CE-2561 · CE-2563 · CE-2564 · CE-2565 · CE-2566 · CE-2567 · CE-2560 · CE-3477 · CE-3478 · CE-3479 · CE-5036 · CE-2533 · CE-4668 · CE-9023 |
-| **fixed** | 1 — **CE-8334** (`de42a8021f`, gate §2b, design folded into `DESIGN_Parallel_Simulation` §18.2a) |
-| **re-described from measurement** | CE-2451 (7 scenarios → 4) · CE-2464 (one fails different rows) · CE-2497 (85.75 s, not 112.25 s) · CE-3555 (3 → 2) · CE-4669 (two halves, one fixed) · **CE-2341** (confirmed 1-in-4, cluster tier only) · **CE-13105** (a CLUSTER-tier failure, deterministic — the editor tier is green, so the row's proposed bisect would have found nothing) |
-| **taken out of the sweep** | CE-2436 (a designed programme AU-1…AU-7, not a defect) · CE-8338 (ui's, handoff rule ⑤) |
-| **in progress** | **the parallel-safety cluster** — CE-8340's ten civilian demos running under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1`, which also re-measures CE-3559 |
-| merges | all eight lanes merged at `7cf686778b`; nobody else has touched my open rows |
-| ⚠ **a lead for CE-3559 / CE-8340, NOT yet confirmed** | `CivilianMind.Born` (`CivilianState.cs:82`) exists and its own doc describes CE-3559's symptom verbatim — *"added later by the serial `CivilianFearSystem` … it landed after the kernel's last-tick capture, so a hostile judging him that frame read it outside the view and threw"*. But it is called from **ONE** place, `BehaviorTkbTranslator.cs:104`, and only `if (Armament.IsCivilianClass(template.DisType))`. ⇒ a **SOLDIER** who first gets a `Demeanour` mid-run (`Gestures.Set` on a hands-up, `Gestures.cs:48`) is NOT covered — which is exactly CE-8340's `ua-armed-surrender` case (*"the soldier's hands-up add, not CE-3559's civilian"*). ⛔ Stated as a lead only: the measurement is still running |
+| **closed (17)** | CE-2160 · CE-2533 · CE-2560 · CE-2561 · CE-2563 · CE-2564 · CE-2565 · CE-2566 · CE-2567 · CE-3449 · CE-3477 · CE-3478 · CE-3479 · CE-4630 · CE-4668 · CE-5036 · CE-9023 |
+| **fixed (1)** | **CE-8334** `de42a8021f` — the weapon phase declares the target `SimTransform` it reads; gate §2b; folded into `DESIGN_Parallel_Simulation` §18.2a |
+| **re-described from measurement (10)** | CE-2341 (1-in-4, cluster only) · CE-2451 (7 → 4 scenarios) · CE-2464 (one fails DIFFERENT rows) · CE-2497 (85.75 s, not 112.25 s) · CE-2553 (144 s, and 2 more realism rows red that it does not name) · CE-2558 (root-caused, by-design close recommended) · CE-3554 (**determined**: the riflemen fire ZERO rounds) · CE-3555 (3 → 2) · CE-4669 (two halves, one fixed) · CE-8342 (**worse**: 1 red row → 3) · CE-13105 (a CLUSTER-tier failure; the row's own bisect would have found nothing) |
+| **out of scope (2)** | CE-2436 (a designed programme, AU-1…AU-7) · CE-8338 (ui's, handoff rule ⑤) |
+| **skipped — needs your decision (3 rows, 2 questions)** | [DECISIONS_Drone](DECISIONS_Drone.md) §1 CE-3559 / CE-8340 · §2 CE-3554 |
+| **in progress** | **CE-3552** — a worker is bisecting `tr-episode-death-continue` between `bee1d7dc50` (good) and `f2c18948e2` (bad), 569 commits, in its own worktree |
+| **still valid, not yet worked** | CE-2260 · CE-2360 · CE-2451 · CE-2464 · CE-2497 · CE-3514 · CE-3555 · CE-4665 · CE-4666 · CE-4854 · CE-8332 · CE-2543 · CE-2546 · CE-2547 · CE-11057 · CE-1133 |
+| cross-lane housekeeping | folded a duplicate `CE-16015` (ship filed it, backend fixed it) into one row so the shared tracker gate went green again; resolved a `WorldBoundaryProbe.cs` conflict in ship's favour with behaviours' CE-3803 substance preserved — both NOTEd to the owning lanes |
 
 ## 0a. NEXT UP, and the order is forced by a measured hazard
 
