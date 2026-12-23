@@ -38,7 +38,7 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>The deepest frame chain carried (§7.9: a deeper one is refused at boarding — E5).</summary>
         public const int MaxDepth = Fdp.Toolkit.Behavior.Riding.MaxDepth;
 
-        [Fdp.Core.WorldDerived("per-frame scratch cleared at the start of Execute")]
+        [Fdp.Core.FrameScratch("per-frame: cleared at the start of the pass that reads it")]
         private readonly List<Entity>[] _byDepth = { new(8), new(8), new(8), new(8) };
         private EntityQuery? _query, _seated;
         private EntityRepository? _queryRepo;
