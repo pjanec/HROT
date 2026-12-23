@@ -277,7 +277,10 @@ assumption) to "fires on a depth gunner while the RHIBs run in, before 300 s" (R
 |---|---|
 | ⭐ an empty boat goes to the wave's HOLDING point — `ShipToShore.HoldingPoint`: 400 m back from the lane toward the ship's launch point, on the water it ran in over — and waits there (`BoatWave`'s `Home`) | SR-12: out of the beach fight, minutes from the beach for an extraction; ⛔ never waiting on the beach |
 | a ship nearer than 400 + 60 m ⇒ the holding point is its launch point (the boats go back aboard, `ShipToShore.TryRecover`) | the stock return of W&B §10.9 R-6 stays for a close ship; it does not fire at a holding point far from the ship |
-| ⏳ not yet: the extraction call, the column escort (SR-12's transit half), contact afloat (SR-11) | the next slices of CE-13124 |
+| ⭐ each boat its own spot there: slot 0 on the point, then left, right, … 15 m apart across the run-in (`BoatWaveBehavior.HoldingSpot`) | 📐 the probe (`2026-12-23`): both RHIBs parked on ONE point (300, 317) — two hulls in one place |
+| ⭐ SR-11 contact afloat: `sr-river-ambush` PASSES on the existing machinery (the gunners return fire at 1.2 s; the move goes on — never still in the reach; the lagoon at 79 s) | ⚠ measured with an ambush that did not stop the boat; an EMPTY boat that is HIT still takes `BasicVehicleSop`'s "Hit → fight from cover" row (the push-through row needs troops aboard, CE-2307) — ⏳ a boat afloat should push through too: a row of its own when a run shows it stopping |
+| ⛔ **BLOCKED — the river COLUMN (SR-12's transit half)**: the one "drive the lead's path" is `CarKinem` `ConvoySystems` (road vehicles, `PlatformConvoy`); a boat follower is moved by `NavalMotionModel` (terrain). ⭐ Lean: extend the convoy follow to naval motion (the follower pure-pursues the lead's path, as `NavalMotionModel` already follows a planned path) — ⛔ not a boat-only breadcrumb follow in a behaviour (ruling 9). Cross-lane (terrain); decision recorded, not built | `sr-river-transit`'s lead row waits for it |
+| ⏳ the extraction call | a later slice |
 
 Rails: `ShipToShoreTests.CE13124_AWavesEmptyBoats_HoldOffshore_400mOffTheBeach_NotBackAboard`. Scenario: `sr-ship-raid-quiet` F5.
 
@@ -309,7 +312,7 @@ Rails: `ShipToShoreTests.CE13124_AWavesEmptyBoats_HoldOffshore_400mOffTheBeach_N
 | **CE-13120** | behaviors | SR-7 `SupportAsset.Gunboat` answering FireSupport | — |
 | **CE-13121** | behaviors | SR-8 `VehicleSupportByFire` for boats: a station on water, repositioning | CE-13117 |
 | **CE-13122** | behaviors | SR-9 landing fires and the shift | CE-13121 |
-| **CE-13123** | behaviors | SR-10 the firing pass | CE-13117 |
+| **CE-13123** | behaviors | SR-10 the firing pass — ⛔ **BLOCKED `2026-12-23` on a test ground**: the trigger is `BoatSupportByFire`'s first ask finding no station (no water point 300–1000 m out sees the target), and `coast` has no such spot that a close pass DOES see — the 1 : 40 beach is seen from everywhere, the 15.7 m cliff (x ≥ 1200) hides a prone man from everywhere. ⭐ Lean: a COVE / re-entrant on `coast` (terrain) — a target seen only from abreast of it, close in | CE-13117, a cove |
 | **CE-13124** | behaviors | SR-11 / SR-12 contact afloat, escort, holding | CE-13117, CE-13115 |
 
 ⭐ **Order for the raid path:** CE-13125 + CE-13126 (scenarios) → CE-13127…CE-13130 + CE-13107 (terrain: paths, beaching) + CE-13118 / CE-13116 (types) + CE-13115 (afloat ≠ on the ground) →

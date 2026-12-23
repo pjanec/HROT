@@ -161,6 +161,9 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(312.0f, p.Home.Y, 1);
             var holding = Boat(ship, p.Home, p.Home);
             Assert.False(ShipToShore.TryRecover(_w, holding));
+            // each boat its own spot, 15 m apart across the run-in — never two hulls on one point
+            Assert.Equal(15f, Vector3.Distance(BoatWaveBehavior.HoldingSpot(Lane, p.Home, 0), BoatWaveBehavior.HoldingSpot(Lane, p.Home, 1)), 1);
+            Assert.Equal(30f, Vector3.Distance(BoatWaveBehavior.HoldingSpot(Lane, p.Home, 1), BoatWaveBehavior.HoldingSpot(Lane, p.Home, 2)), 1);
             var near = new Vector3(300f, 400f, 0f);
             Assert.Equal(near, ShipToShore.HoldingPoint(Lane, near));
         }
