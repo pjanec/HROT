@@ -7,6 +7,7 @@ stale-below: nothing
 known-rot: none
 known-conflict: DESIGN_Water_And_Boats.md §9d (CE-3736 "the splice") — this design REPLACES the splice for the near-shore band; until built, §9d is the as-built
 related-designs:
+  - ../motion-models/DESIGN_Motion_Domains.md — §5l applies THIS principle to amphibious vehicles (one mesh over ground + water, the water a priced area)
   - DESIGN_Water_And_Boats.md — OWNS the water (one network, CE-13127), the swim rule (Swim, CE-13095), the splice (§9d, CE-3736), boats' layers (§9g)
   - DESIGN_Vehicles_With_Decks.md — OWNS a vehicle's layout, its ramp, boarding by the ramp (CE-3738, CE-3801)
   - ../underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md — §7 frames and their own navmeshes (pathsAboard)
@@ -32,6 +33,13 @@ straight line to the goal, so he never swims sideways to a beach that leads away
 where he is to the goal — the mesh holds the swim water AND the ground, so the SEARCH picks the landing (40 m more swim vs 200 m less walk). ⛔ No two meshes
 are joined anywhere; the only seam is sea → band, and it needs a heading, not a plan. ⚠ The entry point is a straight-line guess: fine while the band is much
 wider than a swimmer covers before he re-plans (§4 ②).
+
+⭐ **An archipelago** (user, `2026-12-23`): between close islands EVERY patch of water lies within some shore's band ⇒ all of it is swim area in the
+infantry mesh ⇒ ONE search swims him to the middle island, WALKS him across it (walk ⅓ the price of swim) and swims him on — or round a small rock where that
+is cheaper. Boats need nothing new: their layer is all water deep enough, islands are holes in it, a channel narrower than twice the clearance is closed
+(`nav-around-island` passes). ⚠ A channel WIDER than 2 × `BandM` leaves a gap of open sea in the middle: start and goal on the two sides find NO path on the
+mesh ⇒ ⏳ the rule (a failed search across water swims straight over the gap to the goal's band, then searches again — or refuses an unordered swim that long)
+is decided with `BandM` (§4 ②): at 150 m only a channel over 300 m has a gap.
 
 Rejected — one line each:
 - **the boats' `Naval` layer for swimmers** — baked only ≥ 1.5 m deep with 2.5 m clearance: it misses the shallows where men wade and land.
