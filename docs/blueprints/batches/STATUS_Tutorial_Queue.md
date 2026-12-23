@@ -29,7 +29,8 @@ Scope FROZEN at `6766bf1445` on `coordinator` (handoff rule); later documents ar
 
 **B1 — T8a The APC drop-off** (CE-13171, answer key `tut-8a-apc-dropoff`) — 🔨 STARTED `2026-12-23` at `152eae0f`
 (branch created from `coordinator` `b3a489f2`, merged `coordinator` `152eae0f`).
-First step per PLAN §3.5: measure the four editor questions — where *Put aboard* lives · whether the route offers
+⭐ Step 1 done: the editor runs headless on 8121, `scenario.new` opens the picker (`New Scenario##picker`), and the first finding is filed (CE-18000).
+Next per PLAN §3.5: measure the four editor questions — where *Put aboard* lives · whether the route offers
 *Hold: Unload* · how the squad's order after the ride is given · whether the carrier can be told to withdraw after the drop.
 
 ## 2. The queue
@@ -48,6 +49,7 @@ First step per PLAN §3.5: measure the four editor questions — where *Put aboa
 
 | id | P | owner | what |
 |---|---|---|---|
+| CE-18000 | P2 | tutorial (this lane, R-18000) | a dialog cannot be found by name: `/ui/imgui/*` addresses a window by its full ImGui name (`New Scenario##picker`), nothing lists the open windows, and `/panels` holds no picker. Lean: instrument the picker as a panel. Design amendment owed to `DESIGN_Simulated_User_Input.md` §7.2 (*"no listing (the caller knows the path)"*) |
 
 ## 4. Per-tutorial report
 
