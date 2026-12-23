@@ -112,7 +112,8 @@ namespace Fdp.Toolkit.Motion
                         if (Fdp.Toolkit.Behavior.Riding.RidesWith(repo, d, b)) continue;
                         // ⭐ CE-13162 — nor what it has just let GO of: a vehicle on its rollers down the hold, a man out of its door. 📐 The heavy drop's second flight: the moment a HMMWV was released it was no rider any more, the C-130 "met" it
                         //   inside its own hold and was destroyed with everyone aboard
-                        if (descents && repo.HasComponent<Descent>(b) && repo.GetComponentRO<Descent>(b).Anchor == d) continue;
+                        //   — and what THAT carries: the gun on the HMMWV's roof is an entity of its own (the third flight)
+                        if (descents && LetGo(repo, b, d)) continue;
                         if (Fdp.Toolkit.Terrain.TerrainObstacles.IsFramed(repo, b)) continue;   // ⭐ CE-3748 (C-2) — its layout's pieces are the terrain test's (SightBlocked sees frames)
                         // ⭐ CE-4860 (unreal-ig, `ac-dogfight-2v2`) — a DEAD flyer falls THROUGH another aircraft in flight: it cannot come to rest on
                         //   a body that is itself airborne. 📐 Before, the winner chasing the falling wreck (R-10028's own note) put its collider on the
@@ -191,6 +192,14 @@ namespace Fdp.Toolkit.Motion
                 fs.Airborne = 0;
                 fs.VerticalSpeed = 0f;
             }
+        }
+
+        /// <summary>⭐ CE-13162 — did <paramref name="aircraft"/> just let go of <paramref name="body"/>, or of what carries it?</summary>
+        private static bool LetGo(EntityRepository repo, Entity body, Entity aircraft)
+        {
+            for (int i = 0; i <= Fdp.Toolkit.Behavior.Riding.MaxDepth && !body.IsNull; i++, body = Fdp.Toolkit.Behavior.Riding.CarrierOf(repo, body))
+                if (repo.HasComponent<Descent>(body) && repo.GetComponentRO<Descent>(body).Anchor == aircraft) return true;
+            return false;
         }
 
         /// <summary>⭐ CE-2214 — true when the terrain blocks the line from <paramref name="entry"/> (where a swept segment entered a body's
