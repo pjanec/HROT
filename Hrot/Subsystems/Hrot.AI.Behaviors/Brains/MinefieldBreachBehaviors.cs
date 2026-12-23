@@ -68,6 +68,21 @@ namespace Hrot.AI.Behaviors.Brains
         /// 15 m planned move from the lining-up point to the mouth swung south round the field and into it at its edge (a mine, 1500 → 337); the lane itself
         /// would have been routed round the same way. The back-out's walk does the same for the same reason (§11, <c>TrailWalk</c>).</summary>
         public const float LegMetres = 3f, LegNextMetres = 1.5f;
+        /// <summary>⭐ <c>CE-6603</c> — off the axis by more than this (m) before the mouth ⇒ it lines up again from the approach point. 📐 T12: the convoy's lead truck
+        /// rammed the clearer on the axis; knocked off it, the clearer came back heading SOUTH, and a 3 m leg east lay inside its turning circle — it arced into
+        /// the field off the lane and struck a mine.</summary>
+        public const float ReLineMetres = 2.5f;
+
+        /// <summary>⭐ <c>CE-6603</c> — how far (m) <paramref name="here"/> lies off the line through <paramref name="from"/> and <paramref name="to"/>.</summary>
+        public static float OffAxis(Vector3 from, Vector3 to, Vector3 here)
+        {
+            var d = new Vector2(to.X - from.X, to.Y - from.Y);
+            float len = d.Length();
+            if (len < 1e-3f) return Flat(here, to);
+            var u = d / len;
+            var r = new Vector2(here.X - from.X, here.Y - from.Y);
+            return MathF.Abs(r.X * u.Y - r.Y * u.X);
+        }
 
         /// <summary>⭐ <c>CE-6603</c> — the next leg's end: the point on <paramref name="from"/> → <paramref name="to"/> <see cref="LegMetres"/> past
         /// <paramref name="here"/>'s projection on it, never past <paramref name="to"/>.</summary>
@@ -160,6 +175,13 @@ namespace Hrot.AI.Behaviors.Brains
                     }
                     return NodeStatus.Running;
                 }
+            }
+            // ⭐ CE-6603 — knocked off the axis before the mouth (a bump, a detour): line up again, never a leg it cannot turn onto
+            if (s.Phase == ToStart && s.Lined != 0 && Flat(here, p.Start) > StartRadius && OffAxis(Approach(in p), p.Start, here) > ReLineMetres)
+            {
+                s.Lined = 0;
+                s.Issued = 0;
+                return NodeStatus.Running;
             }
             if (s.Phase == ToStart)
             {

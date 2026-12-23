@@ -25,7 +25,7 @@ namespace Hrot.SimHost.Tests
 
         /// <summary>⭐ MF-9 / MR-11 — the clearer drives to the lane's start at its driving speed, then down the lane to its end at the TOOL's pace
         /// (0.5 m/s), and ends there; its own <c>MineClearing</c> marker (terrain's switch, R-2126) is OFF on the way, ON down the lane with the
-        /// ordered tool and width, OFF at the end. ⭐ CE-6603: it starts with NO marker (the type has none) and the switch-on adds it; from the lining-up point on it drives LEGS of ≤ 3 m on the lane's axis (a planned move routed round a known field). Red-proof: one planned move to the end ⇒ red; ✅ Red-proofs: the marker not added (CE-6603) ⇒ red; the lane driven at the driving speed ⇒ red; the switch-on dropped ⇒ red; ⭐ CE-5040 the lining-up dropped (straight to the mouth) ⇒ red.</summary>
+        /// ordered tool and width, OFF at the end. ⭐ CE-6603: it starts with NO marker (the type has none) and the switch-on adds it; from the lining-up point on it drives LEGS of ≤ 3 m on the lane's axis (a planned move routed round a known field). Red-proof: one planned move to the end ⇒ red; knocked off the axis it lines up again (no re-line ⇒ red); ✅ Red-proofs: the marker not added (CE-6603) ⇒ red; the lane driven at the driving speed ⇒ red; the switch-on dropped ⇒ red; ⭐ CE-5040 the lining-up dropped (straight to the mouth) ⇒ red.</summary>
         [Fact]
         public void CE4624_MS_B3_ClearLane_DrivesToTheMouth_ThenTheLaneAtTheToolsPace()
         {
@@ -45,6 +45,13 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(100f - ClearLaneBehavior.ApproachMetres + ClearLaneBehavior.LegMetres, Move(repo, w.Man).Destination.X, 1);   // ⭐ CE-6603 — a LEG toward the mouth, not one planned move
             Assert.Equal(ClearLaneBehavior.DefaultSpeed, Move(repo, w.Man).Speed, 2);
             Assert.Equal(0, Tool().Active);                                                          // off on the way to the mouth
+            // ⭐ CE-6603 — knocked 6 m off the axis on the way to the mouth: it lines up again from the approach point, not a leg it cannot turn onto
+            repo.GetComponentRW<SimTransform>(w.Man).Position = new Vector3(92f, 6f, 0f);
+            for (int i = 0; i < 3; i++) w.Tick();
+            Assert.Equal(100f - ClearLaneBehavior.ApproachMetres, Move(repo, w.Man).Destination.X, 1);
+            Assert.Equal(0f, Move(repo, w.Man).Destination.Y, 1);
+            repo.GetComponentRW<SimTransform>(w.Man).Position = new Vector3(100f - ClearLaneBehavior.ApproachMetres, 0f, 0f);
+            for (int i = 0; i < 3; i++) w.Tick();
             repo.GetComponentRW<SimTransform>(w.Man).Position = new Vector3(99f, 0f, 0f);
             for (int i = 0; i < 3; i++) w.Tick();
             Assert.Equal(100f + ClearLaneBehavior.LegMetres, Move(repo, w.Man).Destination.X, 1);        // ⭐ CE-6603 — the lane by legs on its axis (1 m short of the start projects onto it)
