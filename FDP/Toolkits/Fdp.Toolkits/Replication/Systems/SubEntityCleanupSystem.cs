@@ -30,6 +30,7 @@ namespace Fdp.Toolkit.Replication.Systems
                 if (repo.IsAlive(_dead[i])) repo.DestroyEntity(_dead[i]);
         }
 
+        [Fdp.Core.FrameScratch("this pass's dead parts: cleared before the walk, destroyed after it")]
         private readonly System.Collections.Generic.List<Entity> _dead = new();
 
         private void EnsureQueriesInitialized(EntityRepository repo)

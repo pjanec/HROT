@@ -38,7 +38,7 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>The deepest frame chain carried (§7.9: a deeper one is refused at boarding — E5).</summary>
         public const int MaxDepth = Fdp.Toolkit.Behavior.Riding.MaxDepth;
 
-        [Fdp.Core.WorldDerived("per-frame scratch cleared at the start of Execute")]
+        [Fdp.Core.FrameScratch("per-frame: cleared at the start of the pass that reads it")]
         private readonly List<Entity>[] _byDepth = { new(8), new(8), new(8), new(8) };
         private EntityQuery? _query, _seated;
         private EntityRepository? _queryRepo;
@@ -105,6 +105,7 @@ namespace Fdp.Toolkit.Terrain
         }
 
         private EntityQuery? _assisting;
+        [Fdp.Core.FrameScratch("set at the top of every run")]
         private bool _velocities;
 
         /// <summary>⭐ CE-3719 — one seated passenger at his seat (the ONE seat formula), where his position is owned; a load whose carrier is down is not carried (it is dropped by <c>EmbarkedStateSystem</c>).</summary>
@@ -150,7 +151,9 @@ namespace Fdp.Toolkit.Terrain
             Write(repo, p, pos, rot, vehicle);
         }
 
+        [Fdp.Core.FrameScratch("set at the top of every run")]
         private bool _crossings;
+        [Fdp.Core.FrameScratch("this run's dt, set at its top")]
         private float _dt;
         private TerrainWorld? _world;
         private TerrainWater? _water;

@@ -23,6 +23,7 @@ namespace Hrot.Map.Common.Replication.Egress
         where TSample : unmanaged where TComponent : unmanaged
     {
         private readonly Fdp.Network.Cyclone.Translators.PublishedInstances<TSample> _instances;
+        [Fdp.Core.NotState("the component ids it translates, fixed at construction")]
         private readonly int[] _targetIds;
         private readonly long _ordinal;
 

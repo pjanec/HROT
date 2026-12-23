@@ -80,6 +80,8 @@ namespace CarKinem.Systems
             _frames = (_terrain as Fdp.Toolkit.Terrain.TerrainWorldQuery)?.Doors?.Frames;
             _trajectoryPool.PoseFrameTrajectories(_frames);   // ⭐ CE-3620 (E2) — a path on a moving building: its world points from the frame's tick-start pose (serial, before the move)
             _aboard = repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.Aboard>();
+            // ⭐ CE-16015 — the once-per-pair refusal latch names entities of the world it was logged in
+            if (Fdp.Toolkit.Replication.Services.WorldEpoch.Moved(repo, ref _epoch)) _tooDeepLogged.Clear();
             // ⭐ CE-13062 (V-trench VT-11) — the earthwork climb: registered ⇒ a walker's path may cross a climb link; the stance it holds him in
             _climbs = repo.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.LinkTraversal>();
             if (_climbs) _lifts.Refresh(repo, _terrainWorld);   // ⭐ CE-3616 (underground D4) — the lift cars the riders read: built here (serial), never in the parallel step
@@ -206,13 +208,18 @@ namespace CarKinem.Systems
         private Fdp.Toolkit.Terrain.TerrainWorld? _terrainWorld;
         /// <summary>⭐ CE-3607 — the view's moving buildings at the tick's start (null = none), and whether the world registers <see cref="Fdp.Toolkit.Terrain.Aboard"/>.</summary>
         private Fdp.Toolkit.Terrain.FramePoses? _frames;
+        [Fdp.Core.FrameScratch("set at the top of every tick before any step reads it")]
         private bool _aboard;
+        [Fdp.Core.FrameScratch("set at the top of every tick before any step reads them")]
         private bool _climbs, _stances;
         /// <summary>⭐ CE-3607 — the batch this thread's body belongs to (its command buffer takes the <see cref="Fdp.Toolkit.Terrain.Aboard"/> add / remove); null = serial.</summary>
+        [Fdp.Core.FrameScratch("the batch being run on this thread: set by each batch, null on the serial path")]
         [ThreadStatic] private static Fdp.Core.Jobs.BatchContext? t_ctx;
         /// <summary>⭐ CE-4695 — the terrain's water (<see cref="Fdp.Toolkit.Terrain.TerrainWater"/>), taken with <see cref="_terrainWorld"/>.</summary>
         private Fdp.Toolkit.Terrain.TerrainWater? _water;
+        [Fdp.Core.FrameScratch("the sea this tick, set before the step whenever the terrain has water; read only there")]
         private Fdp.Toolkit.Terrain.SeaState _sea;   // ⭐ CE-13095
+        [Fdp.Core.FrameScratch("this tick's sim time for the sea, set with the sea state")]
         private double _seaTime;
         // ⭐ CE-4621 MC-2 — the surface-class grid and what it was built from (the terrain world, the road network's segment count)
         private Fdp.Toolkit.Terrain.SurfaceClassGrid? _surface;
@@ -1459,6 +1466,7 @@ namespace CarKinem.Systems
         /// <summary>⭐ CE-3623 ② — the refusals already logged (body, carrier): one line each, never per tick.</summary>
         [Fdp.Core.WorldDerived("log-once latch, no effect on outcome")]
         private readonly System.Collections.Concurrent.ConcurrentDictionary<(Entity, Entity), byte> _tooDeepLogged = new();
+        private int _epoch;
 
         private bool FinishMove(EntityRepository repo, Entity entity, ref VehicleState state, ref NavState nav,
             ref SimTransform tf, ref SimVelocity vel, Vector2 pos2D, Vector2 fwd2D, Vector2 planar, float yawRate, bool person, float dt,
