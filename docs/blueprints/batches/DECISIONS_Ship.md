@@ -1,13 +1,28 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-22
-current-answer: CE-2061 (a REAL event-loss race in NativeEventStream - the biggest open item), CE-4018 (the SUMO blob bandwidth), CE-3509 (the test-only component-id range is full) and CE-9011 (a junction node's place in an imported road graph) are OPEN; the box truck is decided
+current-answer: CE-2061 (a REAL event-loss race in NativeEventStream - the biggest open item), CE-4018 (the SUMO blob bandwidth), CE-3509 (the test-only component-id range is full) CE-9011 (a junction node's place in an imported road graph) and the trainee ids of a second run are OPEN; the box truck is decided
 stale-below: nothing
 related-designs:
   - NOTE_UnrealIg_To_Ship_Bus_And_Truck_Models.md — the measured models this question comes from
   - ../../designs/naval/DESIGN_Vehicles_With_Decks.md §3b — the box truck's layout (CE-3756)
 -->
 # DECISIONS — ship
+
+## Should a second run in one process see the same trainee ids as the first? · `2026-12-23` · ⏳ OPEN, needs a decision (the training lane's owner)
+
+📐 `DeployProcessorSystem.cs:708-710` counts deploys per check-in in `_checkInDeploys` and derives the trainee man's id from it
+(`"trainee-man:<check-in>:<n>"`, CE-4792). `ForgetWorld` does not clear the counter, so after a load in the SAME process the same check-in gets
+`n = 2`: different ids from the first run. From reading, not reproduced. ⚠ Not filed as a defect: it may be intended.
+
+| option | cost | gives |
+|---|---|---|
+| **A — clear it in `ForgetWorld`** | one line and a rail; ⚠ if anything outlives the world and keys on the old man's id (records kept across a course), two men share it | a second Play behaves exactly as the first (CE-3565's aim), and matches a fresh process (CE-4792's) |
+| **B — keep it, say so in a comment and classify the field session state** | runs in one process differ in the trainee's ids; a replay or comparison across runs cannot match him | ids stay unique for the life of the process |
+
+**Ship's lean: A** — CE-4792 derives the id so that two runs agree, and a load ends the world the old id belonged to.
+**What would flip it:** an engagement or debrief record that survives a load and refers to the trainee by that id (not checked).
+
 
 ## ⭐⭐ `CE-2061` — **IT IS A REAL RACE, AND IT LOSES EVENTS.** How should `NativeEventStream` grow? · `2026-12-23` · ⏳ OPEN, needs a decision (backend / `Fdp.Core`)
 
