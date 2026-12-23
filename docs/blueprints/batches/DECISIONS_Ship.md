@@ -1,13 +1,36 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-22
-current-answer: CE-2061 (a REAL event-loss race in NativeEventStream - the biggest open item), CE-4018 (the SUMO blob bandwidth), CE-3509 (the test-only component-id range is full) CE-9011 (a junction node's place in an imported road graph) and the trainee ids of a second run are OPEN; the box truck is decided
+current-answer: CE-2061 (a REAL event-loss race in NativeEventStream - the biggest open item), CE-518 (the test suite's thread count: measured, 11.5 -> 6.5 GiB), CE-4018 (the SUMO blob bandwidth), CE-3509 (the test-only component-id range is full) CE-9011 (a junction node's place in an imported road graph) and the trainee ids of a second run are OPEN; the box truck is decided
 stale-below: nothing
 related-designs:
   - NOTE_UnrealIg_To_Ship_Bus_And_Truck_Models.md — the measured models this question comes from
   - ../../designs/naval/DESIGN_Vehicles_With_Decks.md §3b — the box truck's layout (CE-3756)
 -->
 # DECISIONS — ship
+
+## `CE-518` — **MEASURED: halving the test thread count nearly HALVES peak memory, and the run stops aborting.** Is the wall-clock worth it? · `2026-12-23` · ⏳ OPEN, needs a decision
+
+**The row's own named next step** was *"set `MaxParallelThreads` 2 as a measured experiment (cost vs. OOM count over ≥ 3 runs)"*. It had never been run. It has now — twice, with the machine to itself and RSS sampled every 5 s.
+
+| | `MaxParallelThreads = 4` (today's setting, `AssemblyInfo.cs:8`) | `MaxParallelThreads = 2` |
+|---|---|---|
+| **peak `dotnet` RSS** | 🔴 **11.5 GiB** | ⭐ **6.5 GiB** |
+| outcome | **`Test Run Aborted`** after 426 tests (24 failed / 399 passed / 3 skipped) in **38 m 37 s** | ⭐ **no abort** — still running when a 45-minute budget cut it off |
+| the limit it runs against | the shell's cgroup memory limit, **14.3 GB** | the same |
+
+⇒ ⭐⭐ **the abort is memory, and the thread count is the lever.** At 4 threads the suite reaches 11.5 of 14.3 GiB and dies; at 2 it sits at 6.5 and keeps going. ⭐ It also explains why the abort point MOVES: it aborted at **158** tests earlier the same night while a worker was building alongside, and at **426** with the box free.
+
+| option | cost | what it gives |
+|---|---|---|
+| **A — `MaxParallelThreads = 2`** (a one-line change at `AssemblyInfo.cs:8`, whose comment already says 4 is there to limit simultaneous DDS participants) | wall-clock: the suite did not finish 426 tests in 45 min at 2 threads, where 4 reached 426 in 38 m before dying | ⭐ a suite that COMPLETES. Today it never does, so its "pass" is meaningless and `CE-4006`'s rotating reds follow from it |
+| **B — leave 4 and raise the memory limit** | an environment change, not a repo one; and it is not ours to set in CI | the suite as fast as it is, if the host can carry ~12 GiB |
+| **C — find the hog** | the row already measured per-class peaks (`TimeControl` 1.5 GiB · `SimTimeSync` 1.3) and says the 9 GB hog is **not** among them alone | the real fix, and the most work |
+
+⭐ **My lean: A now, C eventually.** A suite that aborts proves nothing, and three of this sweep's rows (`CE-518`, `CE-4006`, `CE-1046`) are the same disease wearing different names. ⚠ **What would flip it:** if CI already runs this suite on a host with far more memory, A buys nothing there and only costs time.
+
+⛔ **Honest limits of this measurement:** ONE run each, not the ≥ 3 the row asks for; the 2-thread run was cut off by MY budget, so *"it would have finished"* is **unproven** — only *"it had not aborted by 45 minutes"* is measured. A longer-budget 2-thread run is going now, and its result goes in `STATUS_Ship_Bug_Sweep.md` §2.
+
 
 ## Should a second run in one process see the same trainee ids as the first? · `2026-12-23` · ⏳ OPEN, needs a decision (the training lane's owner)
 
