@@ -28,6 +28,17 @@ namespace Fdp.Toolkit.Motion
         /// <summary>The ground height under (x, y).</summary>
         public readonly float Ground(float x, float y) => Terrain?.GroundHeightAt(x, y) ?? 0f;
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-14004</c> (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §3 SA-R1) — THE SURFACE under (x, y) nearest
+        /// <paramref name="zHint"/>: a MOVING BUILDING'S DECK (a carrier's flight deck, a ship's helipad), a roof, or the ground — whatever is
+        /// highest at or below the hint. Asked by the LANDING, RESTING and TAKE-OFF paths, where "the ground" means "the thing I set down on".
+        /// <para>⛔ <see cref="Ground"/> STAYS for cruise and terrain-following AGL: a flyer at 2 km does not care what is on a deck, and this
+        /// costs more (R-2084 — nothing per-frame per-entity that need not be). The split is by QUESTION, not by caller.</para>
+        /// <para>⭐ No plumbing: <c>WorldQuery.Of</c> already hands the model a <c>TerrainWorldQuery</c> whose <c>Doors</c> carry the frame
+        /// poses, and its <see cref="Fdp.Toolkit.World.IWorldQuery.SurfaceZ"/> consults them.</para>
+        /// </summary>
+        public readonly float Surface(float x, float y, float zHint) => Terrain?.SurfaceZ(x, y, zHint) ?? 0f;
+
         public MotionFrame(EntityRepository world, Entity self, ref SimTransform transform, ref SimVelocity velocity)
         {
             World = world;
