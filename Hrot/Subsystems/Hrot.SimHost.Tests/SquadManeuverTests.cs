@@ -5633,9 +5633,9 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(1, p.OrdersTo(engineers, BehaviorNames.Breach));
             var breach = OrderTo<BreachParamsJsonDto>(p, engineers, BehaviorNames.Breach);
             Assert.Equal(7442, breach.Field.Ref.NetworkId);
-            Assert.Equal<Vector3>(near, breach.Start);
-            Assert.InRange(breach.End.X, 44.9f, 45.1f);   // the far edge (x 40) + 5 m along the requester's line (west → east)
-            Assert.InRange(breach.End.Y, 19.9f, 20.1f);
+            Assert.Equal<Vector3>(near, breach.Start.Local);
+            Assert.InRange(breach.End.Local.X, 44.9f, 45.1f);   // the far edge (x 40) + 5 m along the requester's line (west → east)
+            Assert.InRange(breach.End.Local.Y, 19.9f, 20.1f);
         }
 
         /// <summary>⭐ <c>CE-2442</c> D-2 — an engineer unit is not a ground unit: a Reinforce never takes it. ✅ Red-proof: <c>KindOf</c>'s engineer

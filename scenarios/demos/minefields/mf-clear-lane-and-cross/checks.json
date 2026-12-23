@@ -74,9 +74,10 @@
       "within": 3
     },
     {
-      "name": "S11 no second mine",
+      "name": "S11 no second mine STRIKES anyone (the flail's own bursts at the mines it clears strike nobody - MR-17; CE-6603)",
       "never": {
         "on": "blast",
+        "where": { "struck": ["!=", null] },
         "n": 2
       }
     }

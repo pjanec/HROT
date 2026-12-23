@@ -273,7 +273,7 @@ namespace Hrot.AI.Behaviors.Brains
             var json = Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed;
             CommandOrders.Assign(world, self, unit, BehaviorNames.Breach, JsonSerializer.Serialize(new BreachParamsJsonDto
             {
-                Field = new Fdp.Toolkit.Replication.EntityLink(new Fdp.Toolkit.Replication.EntityRef(ws.EngFieldNetId)), Start = ws.EngNear, End = ws.EngFar,
+                Field = new Fdp.Toolkit.Replication.EntityLink(new Fdp.Toolkit.Replication.EntityRef(ws.EngFieldNetId)), Start = new Fdp.Toolkit.Replication.PointLink(ws.EngNear), End = new Fdp.Toolkit.Replication.PointLink(ws.EngFar),
             }, json), newOrder: true);
             ws.EngPhase = 2;
             ws.EngSince = now;

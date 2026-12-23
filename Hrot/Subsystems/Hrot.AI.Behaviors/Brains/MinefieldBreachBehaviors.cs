@@ -23,11 +23,20 @@ namespace Hrot.AI.Behaviors.Brains
     /// </summary>
     public static class ClearerEquipment
     {
-        /// <summary>Switch <paramref name="clearer"/>'s tool <paramref name="on"/> / off; true when the clearer carries the marker.</summary>
+        /// <summary>Switch <paramref name="clearer"/>'s tool <paramref name="on"/> / off; true when the clearer carries the marker (after this call).
+        /// ⭐ <c>CE-6603</c> — the type carries NO marker at birth (Minefields §3f: "the brain adds it on its first ClearLane order"), so switching ON a clearer
+        /// without one ADDS it, with its final value (one structural change — the parallel rule). 📐 ui's T12 tutorial: a clearer placed from the picker drove its whole
+        /// lane with the flail OFF (the marker never added, this returned false unread), struck the field's mines and backed out — the lane was never cut.</summary>
         public static bool SetActive(EntityRepository world, Entity clearer, bool on,
                                      Fdp.Toolkit.Terrain.MineClearingTool tool = Fdp.Toolkit.Terrain.MineClearingTool.Flail, float widthM = ClearLaneBehavior.DefaultWidth)
         {
-            if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.MineClearing>() || !world.HasComponent<Fdp.Toolkit.Terrain.MineClearing>(clearer)) return false;
+            if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.MineClearing>()) return false;
+            if (!world.HasComponent<Fdp.Toolkit.Terrain.MineClearing>(clearer))
+            {
+                if (!on) return false;   // nothing to switch off
+                world.AddComponent(clearer, new Fdp.Toolkit.Terrain.MineClearing { Active = 1, Tool = tool, WidthM = widthM });
+                return true;
+            }
             ref var m = ref world.GetComponentRW<Fdp.Toolkit.Terrain.MineClearing>(clearer);
             m.Active = on ? (byte)1 : (byte)0;
             if (on) { m.Tool = tool; m.WidthM = widthM; }
@@ -54,6 +63,51 @@ namespace Hrot.AI.Behaviors.Brains
             return d.LengthSquared() < 1e-6f ? p.Start : p.Start - Vector3.Normalize(d) * ApproachMetres;
         }
         public const byte ToStart = 0, Clearing = 1;
+        /// <summary>⭐ <c>CE-6603</c> — on the lane's axis the clearer drives in LEGS this long (m), the next given when the one in hand is <see cref="LegNextMetres"/>
+        /// from its end: a leg this short cannot be routed round the field. 📐 <c>mf-clear-lane-and-cross</c>: the field KNOWN and priced very high (MS-T3), the
+        /// 15 m planned move from the lining-up point to the mouth swung south round the field and into it at its edge (a mine, 1500 → 337); the lane itself
+        /// would have been routed round the same way. The back-out's walk does the same for the same reason (§11, <c>TrailWalk</c>).</summary>
+        public const float LegMetres = 3f, LegNextMetres = 1.5f;
+        /// <summary>⭐ <c>CE-6603</c> — off the axis by more than this (m) before the mouth ⇒ it lines up again from the approach point. 📐 T12: the convoy's lead truck
+        /// rammed the clearer on the axis; knocked off it, the clearer came back heading SOUTH, and a 3 m leg east lay inside its turning circle — it arced into
+        /// the field off the lane and struck a mine.</summary>
+        public const float ReLineMetres = 2.5f;
+
+        /// <summary>⭐ <c>CE-6603</c> — how far (m) <paramref name="here"/> lies off the line through <paramref name="from"/> and <paramref name="to"/>.</summary>
+        public static float OffAxis(Vector3 from, Vector3 to, Vector3 here)
+        {
+            var d = new Vector2(to.X - from.X, to.Y - from.Y);
+            float len = d.Length();
+            if (len < 1e-3f) return Flat(here, to);
+            var u = d / len;
+            var r = new Vector2(here.X - from.X, here.Y - from.Y);
+            return MathF.Abs(r.X * u.Y - r.Y * u.X);
+        }
+
+        /// <summary>⭐ <c>CE-6603</c> — the next leg's end: the point on <paramref name="from"/> → <paramref name="to"/> <see cref="LegMetres"/> past
+        /// <paramref name="here"/>'s projection on it, never past <paramref name="to"/>.</summary>
+        public static Vector3 LegToward(Vector3 from, Vector3 to, Vector3 here)
+        {
+            var d = new Vector2(to.X - from.X, to.Y - from.Y);
+            float len = d.Length();
+            if (len < 1e-3f) return to;
+            var u = d / len;
+            float along = Math.Clamp(Vector2.Dot(new Vector2(here.X - from.X, here.Y - from.Y), u), 0f, len);
+            float t = MathF.Min(len, along + LegMetres);
+            return t >= len ? to : new Vector3(from.X + u.X * t, from.Y + u.Y * t, to.Z);
+        }
+
+        /// <summary>⭐ <c>CE-6603</c> — keeps the clearer on the axis <paramref name="from"/> → <paramref name="to"/> by legs: a new leg when none is in hand, or the
+        /// one in hand is nearly done. False when the move cannot be issued.</summary>
+        private static bool Legs(ref ClearLaneState s, EntityRepository world, Entity self, Vector3 from, Vector3 to, Vector3 here, float speed, float arrive, Fdp.Toolkit.Behavior.Diagnostics.MoveSource source)
+        {
+            if (s.Issued != 0 && Flat(here, s.LegEnd) > LegNextMetres && LocomotionMoveTo.Status(world, self) == NodeStatus.Running) return true;
+            var leg = LegToward(from, to, here);
+            if (!LocomotionMoveTo.Issue(world, self, leg, speed, leg == to ? arrive : LegNextMetres * 0.5f, MoveGait.Keep, source: source)) return false;
+            s.LegEnd = leg;
+            s.Issued = 1;
+            return true;
+        }
 
         [StructLayout(LayoutKind.Sequential)]
         public struct ClearLaneParams
@@ -73,6 +127,8 @@ namespace Hrot.AI.Behaviors.Brains
             public byte ToolOn;
             /// <summary>⭐ CE-5040 — 1 once lined up behind the start on the lane's axis (<see cref="Approach"/>).</summary>
             public byte Lined;
+            /// <summary>⭐ CE-6603 — the end of the leg in hand (on the axis, <see cref="LegMetres"/> at most).</summary>
+            public Vector3 LegEnd;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -87,7 +143,7 @@ namespace Hrot.AI.Behaviors.Brains
         {
             block.Params = new ClearLaneParams
             {
-                FieldNetId = a.Field.Ref.NetworkId, Start = a.Start, End = a.End,
+                FieldNetId = a.Field.Ref.NetworkId, Start = a.Start.Local, End = a.End.Local,
                 Width = a.Width > 0f ? a.Width : DefaultWidth, Pace = a.Pace > 0f ? a.Pace : DefaultPace, Speed = a.Speed > 0f ? a.Speed : DefaultSpeed,
                 Tool = a.Tool == (byte)Fdp.Toolkit.Terrain.MineClearingTool.Plough ? a.Tool : (byte)Fdp.Toolkit.Terrain.MineClearingTool.Flail,
             };
@@ -120,6 +176,13 @@ namespace Hrot.AI.Behaviors.Brains
                     return NodeStatus.Running;
                 }
             }
+            // ⭐ CE-6603 — knocked off the axis before the mouth (a bump, a detour): line up again, never a leg it cannot turn onto
+            if (s.Phase == ToStart && s.Lined != 0 && Flat(here, p.Start) > StartRadius && OffAxis(Approach(in p), p.Start, here) > ReLineMetres)
+            {
+                s.Lined = 0;
+                s.Issued = 0;
+                return NodeStatus.Running;
+            }
             if (s.Phase == ToStart)
             {
                 if (Flat(here, p.Start) <= StartRadius)
@@ -129,13 +192,11 @@ namespace Hrot.AI.Behaviors.Brains
                     s.Phase = Clearing;
                     s.Issued = 0;
                 }
-                else if (s.Issued == 0)
+                else
                 {
-                    if (!LocomotionMoveTo.Issue(world, self, p.Start, p.Speed, StartRadius * 0.5f, MoveGait.Keep, source: source)) return NodeStatus.Failure;
-                    s.Issued = 1;
-                    return NodeStatus.Running;
+                    // ⭐ CE-6603 — lined up: on to the mouth by legs on the axis, never a planned move round a known field
+                    return Legs(ref s, world, self, Approach(in p), p.Start, here, p.Speed, StartRadius * 0.5f, source) ? NodeStatus.Running : NodeStatus.Failure;
                 }
-                else return NodeStatus.Running;
             }
             if (Flat(here, p.End) <= EndRadius)
             {
@@ -144,12 +205,8 @@ namespace Hrot.AI.Behaviors.Brains
                 s.ToolOn = 0;
                 return NodeStatus.Success;
             }
-            if (s.Issued == 0)
-            {
-                if (!LocomotionMoveTo.Issue(world, self, p.End, p.Pace, EndRadius * 0.5f, MoveGait.Keep, source: source)) return NodeStatus.Failure;
-                s.Issued = 1;
-            }
-            return NodeStatus.Running;
+            // ⭐ CE-6603 — the lane at the tool's pace, by legs on its axis (a known field would route a planned move round it)
+            return Legs(ref s, world, self, p.Start, p.End, here, p.Pace, EndRadius * 0.5f, source) ? NodeStatus.Running : NodeStatus.Failure;
         }
 
         [BTreeDeactivator("Hrot.AI.Behaviors.Brains.ClearLaneBehavior.Tick")]
@@ -198,7 +255,7 @@ namespace Hrot.AI.Behaviors.Brains
         {
             block.Params = new CrossLaneParams
             {
-                Start = a.Start, End = a.End, Spacing = a.Spacing > 0f ? a.Spacing : DefaultSpacing, Speed = a.Speed > 0f ? a.Speed : DefaultSpeed,
+                Start = a.Start.Local, End = a.End.Local, Spacing = a.Spacing > 0f ? a.Spacing : DefaultSpacing, Speed = a.Speed > 0f ? a.Speed : DefaultSpeed,
             };
             block.State = default;
         }
@@ -315,7 +372,7 @@ namespace Hrot.AI.Behaviors.Brains
         [BehaviorResolver(BehaviorNames.Breach)]
         public static void Resolve(in BreachParamsJsonDto a, ref BreachBlackboard block, EntityRepository world, Entity self)
         {
-            block.Params = new BreachParams { FieldNetId = a.Field.Ref.NetworkId, Start = a.Start, End = a.End, Width = a.Width > 0f ? a.Width : ClearLaneBehavior.DefaultWidth };
+            block.Params = new BreachParams { FieldNetId = a.Field.Ref.NetworkId, Start = a.Start.Local, End = a.End.Local, Width = a.Width > 0f ? a.Width : ClearLaneBehavior.DefaultWidth };
             block.State = default;
         }
 
@@ -374,11 +431,11 @@ namespace Hrot.AI.Behaviors.Brains
                 if (s.Phase == Clear)
                 {
                     CommandOrders.Assign(world, self, roster.SubordinateEntities[clearer], BehaviorNames.ClearLane,
-                        System.Text.Json.JsonSerializer.Serialize(new ClearLaneParamsJsonDto { Field = new Fdp.Toolkit.Replication.EntityLink(new Fdp.Toolkit.Replication.EntityRef(p.FieldNetId)), Start = p.Start, End = p.End, Width = p.Width }, json), newOrder: true);
+                        System.Text.Json.JsonSerializer.Serialize(new ClearLaneParamsJsonDto { Field = new Fdp.Toolkit.Replication.EntityLink(new Fdp.Toolkit.Replication.EntityRef(p.FieldNetId)), Start = new Fdp.Toolkit.Replication.PointLink(p.Start), End = new Fdp.Toolkit.Replication.PointLink(p.End), Width = p.Width }, json), newOrder: true);
                     return NodeStatus.Running;
                 }
                 CommandOrders.Assign(world, self, roster.SubordinateEntities[assault], BehaviorNames.CrossLane,
-                    System.Text.Json.JsonSerializer.Serialize(new CrossLaneParamsJsonDto { Start = p.Start, End = p.End }, json), newOrder: true);
+                    System.Text.Json.JsonSerializer.Serialize(new CrossLaneParamsJsonDto { Start = new Fdp.Toolkit.Replication.PointLink(p.Start), End = new Fdp.Toolkit.Replication.PointLink(p.End) }, json), newOrder: true);
                 return NodeStatus.Running;
             }
             // the phase's unit is done once its order no longer runs (an order lands a tick later: a 2 s grace)
