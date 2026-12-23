@@ -116,3 +116,37 @@ _ship lane, 2026-12-23 — measurement and a lean; the decision is backend's and
 ⇒ 🔒 **The case for the rail is therefore NOT *"one day it will break loudly"*. It is *"we are already paying, in the most expensive currency there is — flaky reds that do not reproduce"*, and every hand-reserved fixture id is a claim that rots the next time production grows.**
 
 📐 Recount with comment lines excluded: **199 real fixture ids, 165 colliding with a production id** (the earlier "200 / ~170" counted comments too).
+
+### ⭐⭐⭐ THE RAIL, FINAL SHAPE — **`R-16000` makes the discriminator FREE**
+
+🔒 **User, `2026-12-23`:** *"all production component ids MUST be used via their symbolic constant and NEVER by a magic number"* (→ `R-16000`).
+
+⭐⭐ **That single rule removes the hard part.** The earlier open question was *"how do we know what is a production-oriented test and what is a pure fixture?"* — ⇒ **the FORM of the declaration now answers it, with no inference and no execution-path analysis:**
+
+| what is written | which space | |
+|---|---|---|
+| `[ComponentId(GlobalComponentIds.Foo)]` | **production** | the only legal production form |
+| `[ComponentId(417)]` — a bare number | ⛔ **not production** — a defect there, a fixture in a test | |
+| `[TestComponentId]` — **no number at all** | **fixture**: slot assigned at registration, **511 downward** | |
+
+#### The three checks — all static, all mechanical
+
+| # | check | cost today |
+|---|---|---|
+| **①** | **no numeric literal in a production `[ComponentId]`** — `grep -rE '^\s*\[ComponentId\([0-9]'` over the production trees is EMPTY | 📐 **450 / 455 already comply**; the 5 left are `Fdp.Examples.CarKinem`, `Fdp.Core.ReadCheckBench`, `Fdp.Core.Benchmarks` |
+| **②** | **no test fixture names a `GlobalComponentIds.*` constant** | cheap |
+| **③** | **no test fixture carries a number either** — it uses `[TestComponentId]` | ~199 declarations, mechanical |
+
+#### ⭐ Why ③ is NOT optional
+
+⛔ **165 of the 199 fixture ids already collide and only ~34 production slots are free** ⇒ you cannot renumber your way out. **Dropping the numbers is the only move that scales** — and it is precisely what gives fixtures *"the full range"* the user asked for, ⛔ **with no widening of the mask.**
+
+#### What it costs, honestly
+
+⭐ 5 production literals → constants · ~199 fixtures → `[TestComponentId]` (mechanical) · the registry gains parameterless fixture registration assigning top-down, and must **throw BY NAME** when production-from-0-up meets fixtures-from-511-down (the 512 budget made loud instead of silent) · a short exemption list for fixtures that pin a production id **on purpose** (📌 `ComponentIdAttributeTests` collides deliberately to test the collision check, and clears the registry around each test).
+
+⚠ **The one rule it bends:** the registry demands explicit ids *"to ensure deterministic IDs when multiple binaries are merged into one process"*. ⭐ That reason does not reach a pure fixture — nothing persists it or puts it on the wire — so the exception is narrow by construction, ⛔ but it is still backend's and the user's call, not one lane's.
+
+#### What it buys
+
+⭐⭐ **The flaky-red class disappears by construction** (trap ㉗ and its kin), and ⭐ **a fixture id stops rotting** every time production grows — no more `AuditCompA` 200 → 290 → 506.
