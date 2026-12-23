@@ -18,7 +18,14 @@ namespace Hrot.AI.Behaviors.Brains
         /// before the phase. It used to be contributed by <c>CgfLogicPack</c> only, so a host that loads the AI assembly without that pack (the rule rails)
         /// ran the phase with the tree never prepared; here every host gets it by construction.</remarks>
         public static void Contribute() => Fdp.Toolkit.Behavior.BrainPhase.Contribute(Key, registerTypes: null,
-            prepareFrame: Objectives.RuleTree.PrepareFrame, declareReads: Declare);
+            prepareFrame: PrepareFrame, declareReads: Declare);
+
+        /// <summary>The serial pre-pass: the rules' tree, and ⭐ <c>CE-6603</c> ② the breaches at work (<see cref="BreachWorks"/> — a convoy holds short of one).</summary>
+        private static void PrepareFrame(EntityRepository world)
+        {
+            Objectives.RuleTree.PrepareFrame(world);
+            BreachWorks.PrepareFrame(world);
+        }
 
         /// <summary>Declares the set (idempotent).</summary>
         public static void Declare()

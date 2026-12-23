@@ -80,6 +80,41 @@ namespace Hrot.SimHost.Tests
             }
         }
 
+        /// <summary>⭐ <c>CE-6603</c> ② (Minefields §11 MS-B3) — a convoy's lead HOLDS while a friendly breach vehicle (running <c>ClearLane</c>) lies on its way within
+        /// 60 m, and drives on once the clearer's order has ended; an ENEMY clearer, or one off its line, holds nothing. 📐 T12: the lead truck rammed the clearer on the
+        /// lane's axis. 🔴 Red-proof: <c>BreachAhead</c> forced false ⇒ the lead asks its move with the clearer 40 m ahead.</summary>
+        [Fact]
+        public void ALeadHoldsShortOfAFriendlyBreachAtWork_AndDrivesOnOnceTheLaneIsCut()
+        {
+            var w = World();
+            var lead = Vehicle(w, Vector3.Zero);
+            w.AddComponent(lead, new EntityInfo { ForceId = ForceId.Friend });
+            var clearer = w.CreateEntity();
+            w.AddComponent(clearer, new SimTransform { Position = new Vector3(40, 2, 0), Rotation = Quaternion.Identity });
+            w.AddComponent(clearer, new EntityInfo { ForceId = ForceId.Friend });
+            w.AddComponent(clearer, new BehaviorState { ActiveBehaviorHash = BehaviorHash.FromName(BehaviorNames.ClearLane), Origin = BehaviorOrigin.Operator });
+            var p = Params(default, 0, ConvoyMode.Route); var s = default(PlatformConvoyBehavior.ConvoyState);
+
+            Hrot.AI.Behaviors.Brains.BreachWorks.PrepareFrame(w);   // the brains' serial pre-pass
+            Assert.Equal(NodeStatus.Running, PlatformConvoyBehavior.Tick(ref p, ref s, lead, w));
+            Assert.Equal(1, s.HoldsForBreach);                                                              // ★ held: the breach is 40 m ahead on its line
+            Assert.NotEqual(NavigationConstants.ActionIdMoveTo, w.GetComponentRO<LocomotionChannel>(lead).ActiveAction);
+
+            w.GetComponentRW<BehaviorState>(clearer).ActiveBehaviorHash = BehaviorHash.FromName(BehaviorNames.PlatformHold);   // the lane is cut: its order ended
+            Hrot.AI.Behaviors.Brains.BreachWorks.PrepareFrame(w);
+            Assert.Equal(NodeStatus.Running, PlatformConvoyBehavior.Tick(ref p, ref s, lead, w));
+            Assert.Equal(0, s.HoldsForBreach);
+            Assert.Equal(NavigationConstants.ActionIdMoveTo, w.GetComponentRO<LocomotionChannel>(lead).ActiveAction);   // ★ on it drives
+
+            var works = Hrot.AI.Behaviors.Brains.BreachWorks.Of(w)!;
+            w.GetComponentRW<BehaviorState>(clearer).ActiveBehaviorHash = BehaviorHash.FromName(BehaviorNames.ClearLane);
+            Hrot.AI.Behaviors.Brains.BreachWorks.PrepareFrame(w);
+            Assert.False(works.OnTheWay(ForceId.Hostile, Vector2.Zero, new Vector2(400, 0), 60f, 15f));    // ★ not another side's
+            Assert.False(works.OnTheWay(ForceId.Friend, new Vector2(0, 40), new Vector2(400, 40), 60f, 15f)); // ★ not off its line
+            Assert.False(works.OnTheWay(ForceId.Friend, new Vector2(-100, 0), new Vector2(400, 0), 60f, 15f)); // ★ not 140 m ahead
+            w.Dispose();
+        }
+
         /// <summary>⭐ <c>CE-9012</c> — a convoy given an authored ROUTE: the lead follows it (the one <c>CgfNodes.WriteFollowRoute</c> writer, as <c>FollowRoute</c>
         /// does) instead of routing to the destination itself. 🔴 Red-proof: the lead ignoring <c>RouteNet</c> ⇒ it asks a MoveTo ⇒ red.</summary>
         [Fact]

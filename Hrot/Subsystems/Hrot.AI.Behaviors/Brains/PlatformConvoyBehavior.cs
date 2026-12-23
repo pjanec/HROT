@@ -33,6 +33,11 @@ namespace Hrot.AI.Behaviors.Brains
         public const float RetrySeconds = 2f;
         /// <summary>⭐ CE-9022 — how long an arrived lead keeps leading its column so the followers close up before it ends (sim seconds).</summary>
         public const float CloseUpSeconds = 10f;
+        /// <summary>⭐ <c>CE-6603</c> ② — a convoy's lead HOLDS while a friendly breach vehicle (running <c>ClearLane</c>) lies on its way at most this far ahead (m),
+        /// within <see cref="BreachCorridorMetres"/> of its line; it drives on once the lane is cut (the clearer's order ended). 📐 T12 (ui's tutorial): the lead
+        /// truck drove up the lane's axis at ~6.5 m/s and rammed the clearer (truck 300 → 24 hp, clearer 1500 → 1025) before the lane was begun. Doctrine: the
+        /// follow-on force waits short of the obstacle until the lane is cut, then passes it.</summary>
+        public const float BreachHoldMetres = 60f, BreachCorridorMetres = 15f;
 
         [StructLayout(LayoutKind.Sequential)]
         public struct ConvoyParams
@@ -56,6 +61,8 @@ namespace Hrot.AI.Behaviors.Brains
             public double BlockedSince;
             /// <summary>⭐ CE-9022 — when the lead arrived (stopped, still leading its column so the followers close up); 0 = not arrived.</summary>
             public double ArrivedAt;
+            /// <summary>⭐ CE-6603 ② — 1 while the lead holds short of a breach at work on its way.</summary>
+            public byte HoldsForBreach;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -94,6 +101,15 @@ namespace Hrot.AI.Behaviors.Brains
                 .StatefulAction(bb => bb.Params, bb => bb.State, Tick);
 
         /// <summary>Is <paramref name="self"/> the column's lead under <paramref name="p"/>?</summary>
+        /// <summary>⭐ <c>CE-6603</c> ② — a breach of its own side at work on the way to <paramref name="destination"/> (<see cref="BreachWorks"/>, gathered in the
+        /// serial pre-pass).</summary>
+        public static bool BreachAhead(EntityRepository world, Entity self, Vector3 here, Vector3 destination)
+        {
+            if (BreachWorks.Of(world) is not { Count: > 0 } works || !world.HasComponent<EntityInfo>(self)) return false;
+            return works.OnTheWay(world.GetComponentRO<EntityInfo>(self).ForceId, new Vector2(here.X, here.Y), new Vector2(destination.X, destination.Y),
+                BreachHoldMetres, BreachCorridorMetres);
+        }
+
         public static bool IsLead(in ConvoyParams p, Entity self) => p.Rank == 0 || p.LeadPacked == 0 || p.LeadPacked == (long)self.PackedValue;
 
         /// <summary>⭐ C-9 — the lead's road use: SUMO (with its beacon when priority) for <c>Traffic</c> and <c>Auto</c> WHEN the lead can be handed to SUMO
@@ -159,6 +175,14 @@ namespace Hrot.AI.Behaviors.Brains
                     s.Done = 1;
                     return NodeStatus.Success;
                 }
+                // ⭐ CE-6603 ② — a friendly breach at work on its way: hold short of it (the column closes up behind), drive on once the lane is cut
+                if (BreachAhead(world, self, here, p.Destination))
+                {
+                    if (s.HoldsForBreach == 0) { LocomotionMoveTo.Stop(world, self); s.HoldsForBreach = 1; }
+                    s.Issued = 0;
+                    return NodeStatus.Running;
+                }
+                s.HoldsForBreach = 0;
                 // ⭐ CE-9015 — paused by a reaction (it wrote the channel): issue the move again on resume (📌 cv-ambush: the lead resumed and stood for good)
                 if (s.Issued != 0 && !OurMove(world, self, in s)) s.Issued = 0;
                 if (s.Issued == 0)
