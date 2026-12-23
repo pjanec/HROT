@@ -30,7 +30,7 @@ Scope FROZEN at `6766bf1445` on `coordinator` (handoff rule); later documents ar
 **B1 — T8a The APC drop-off** (CE-13171, answer key `tut-8a-apc-dropoff`) — 🔨 STARTED `2026-12-23` at `152eae0f`
 (branch created from `coordinator` `b3a489f2`, merged `coordinator` `152eae0f`).
 ⭐ Step 1 (the walk's tooling) — the editor runs headless on 8121; `scenario.new` opens the picker. Three gaps found, **two BUILT**: CE-18000 (a miss names the open windows) and CE-18002 (the picker publishes itself as a panel). ⏳ CE-18003 (a row's activate path) is what still blocks clicking a row; CE-18001 (a UI screenshot) stays P3.
-⭐ **`2026-12-23`: the walk is UNBLOCKED** — the scenario is created through the UI (CE-18005). Next per PLAN §3.5: measure the four editor questions — where *Put aboard* lives · whether the route offers
+⭐ **`2026-12-23`: the scenario is CREATED through the UI (CE-18005)** — but a second run cannot re-open it: **CE-18007** blocks selecting a row in the *Open Asset* picker. ⭐ The walk harness is `/tmp/claude-0/s/102689367994/scratchpad/walk-setup.sh` (launch + build the scenario, all through `/ui/input`; it reads every coordinate from the panels, never a hard-coded pixel). Next per PLAN §3.5: measure the four editor questions — where *Put aboard* lives · whether the route offers
 *Hold: Unload* · how the squad's order after the ride is given · whether the carrier can be told to withdraw after the drop.
 
 ## 1c. T8a — the walk so far *(`2026-12-23`, UI only)*
@@ -95,6 +95,8 @@ rate-limit stop. ⛔ A row needing a human decision is SKIPPED into [DECISIONS_T
 | CE-18003 | P2 | tutorial | ✅ BUILT `4c97e4d0` — a row's DISPLAY LABEL is not its widget id (an entry is `Selectable("##sel")` inside `PushID(entry.Id)`; a folder is keyed by its full path) ⇒ a walker can read the rows but cannot click one. Lean: publish each row's ACTIVATE PATH |
 | CE-18004 | P2 | tutorial | ✅ BUILT `aaf2fdaf` — rows and buttons publish their rects (and a folder's chevron X); the real buttons are OK / Cancel, not the guessable names. Activating a tree row is not CLICKING it — a folder opens by its chevron or a double-click, and `igActivateItemByID` is a nav activation. ⇒ `/ui/imgui/*` can press a button but cannot work a TREE (every picker, the ORBAT, the asset browser). Lean: publish each row's RECT and click it with `/ui/input` |
 | CE-18005 | P2 | tutorial | ✅ BUILT `921e51c7` — the save-as naming dialog was open and unnameable; one factory now registers it. ⭐ **The T8a walk creates `tut-8a-apc-dropoff` through the UI alone** |
+| CE-18006 | P2 | tutorial | ✅ BUILT `82a73bf5` — the save-as dialog publishes its state (name, validity, **pendingOverwrite**, confirm label), so a refused Create says why. It was the duplicate NAME all along |
+| CE-18007 | P1 | tutorial | 🔨 **IN PROGRESS** — a row of the *Open Asset* picker cannot be selected by a walker (click, batched click, activate and Enter-after-search all fail), while the SAME shape selects in the *New Scenario* picker. Lean: the Recent row and the folder row are the same entry in different `PushID` scopes |
 
 ## 4. Per-tutorial report
 
