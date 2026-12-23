@@ -515,7 +515,10 @@ namespace Hrot.UI.Common.Adapters
             var outcome = arm.Arm(new Hrot.ScenarioEditor.Tools.AreaAuthoringRequest(
                 TkbType:    (Fdp.Core.TkbTypeId)(tkbType),
                 StyleJson:  feature is null ? _pendingStyleJson : styleJson ?? "",
-                OnCommit:   drawOptions is null ? Request : cmd => { Request(cmd); if (Hrot.UI.Common.AddEntity.TerrainDrawGhost.Applies(drawOptions)) Ghost.Committed(drawOptions, cmd); },   // ⭐ CE-5011 B — the shape stays drawn until the bake takes it
+                // ⭐ CE-6600 (found walking tutorial T12) — a drawn map graphic (an area, a minefield, a spawn area, a weather region) is NAMED at birth like a placed entity
+                //   (NameNew: the TKB name, numbered downstream — "Minefield 1"). 📐 Born nameless, a minefield was in no list: Clear lane's Field offered only the trucks, the ORBAT
+                //   did not show it, and no picker could find it. A terrain feature keeps its own name (TerrainBirth).
+                OnCommit:   drawOptions is null ? cmd => { if (feature is null) NameNew(ref cmd); Request(cmd); } : cmd => { Request(cmd); if (Hrot.UI.Common.AddEntity.TerrainDrawGhost.Applies(drawOptions)) Ghost.Committed(drawOptions, cmd); },   // ⭐ CE-5011 B — the shape stays drawn until the bake takes it
                 MinPoints:  feature is { Shape: Hrot.UI.Common.AddEntity.TerrainShape.Line } ? 2 : 3,
                 Closed:     feature is not { Shape: Hrot.UI.Common.AddEntity.TerrainShape.Line },
                 // ⭐ the commit reads what the drawing panel holds (kind, height / width, recipe, density, seed): ONE object, so the panel and the entity cannot disagree
