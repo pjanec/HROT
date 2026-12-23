@@ -47,6 +47,30 @@
    "on": "exists",
    "who": "Raid 1",
    "before": 1
+  },
+  {
+   "name": "(F5) both RHIBs, empty, HOLD offshore on call - 400 m off the beach (y 312), short of the ship (SR-12)",
+   "on": "field",
+   "who": "*Raider Ship W1 ",
+   "path": "SimTransform.Position.1",
+   "op": "<",
+   "value": 340,
+   "also": [
+    {
+     "path": "SimTransform.Position.1",
+     "op": ">",
+     "value": 290
+    },
+    {
+     "path": "NavigationStatus.Phase",
+     "op": "!=",
+     "value": "Following"
+    }
+   ],
+   "quantifier": "atLeast:2",
+   "after": 100,
+   "before": 400,
+   "for": 20
   }
  ]
 }
