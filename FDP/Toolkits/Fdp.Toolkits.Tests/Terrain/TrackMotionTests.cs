@@ -93,6 +93,21 @@ namespace Fdp.Toolkit.Terrain.Tests
             return false;
         }
 
+        /// <summary>⭐ <c>CE-16015</c> — a same-terrain reload keeps the world instance: the car under this handle is another car, so its stops are found again.
+        /// Here it stands where there are none. 🔴 Red-proof: the epoch check dropped ⇒ the old lift's stops are kept and it gets a track state.</summary>
+        [Fact]
+        public void CE16015_AfterARestore_ACarsStopsAreFoundAgain()
+        {
+            var car = Car();
+            Tick();
+            Assert.True(_w.HasComponent<TrackState>(car));
+            _w.RemoveComponent<TrackState>(car);
+            _w.SetComponent(car, new SimTransform { Position = new Vector3(40f, 40f, 0f), Rotation = West });
+            Fdp.Toolkit.Replication.Services.WorldEpoch.Restored(_w);
+            Tick();
+            Assert.False(_w.HasComponent<TrackState>(car), "no stops out there");
+        }
+
         /// <summary>
         /// ⭐ D1 ① — the car's stops are FOUND from the building (TR-2): the three storeys' floors at its landing (the roof is none); called to the top, it arrives at that floor's
         /// height to within 1 cm. 🔴 Red-proof: the arrival not snapped (stopped where the step lands) ⇒ off by up to a step; the roof taken as a stop ⇒ four stops.

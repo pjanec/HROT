@@ -38,6 +38,7 @@ namespace Fdp.Toolkit.Motion
         /// </summary>
         [Fdp.Core.WorldDerived("the drones that burst on the last pass, torn down on this one")]
         private readonly System.Collections.Generic.List<Entity> _burst = new();
+        private int _epoch;   // ⭐ CE-16015 — a replaced world hands the same handles to other entities: last pass's bursts are not them
 
         /// <summary>⭐ <c>CE-13082</c> — the posed boxes of the body a burst met (grown never: a vehicle kit's maximum), for the part rule.</summary>
         [Fdp.Core.WorldDerived("scratch for the part a burst met, refilled per hit")]
@@ -75,6 +76,7 @@ namespace Fdp.Toolkit.Motion
         private void Pass(ISimulationView view, float deltaTime)
         {
             if (view is not EntityRepository repo || !repo.IsComponentTypeRegistered<FlightState>()) return;   // ⭐ CE-3293 S5 (R-3036 rule 8) — no hand pause gate: [TickMode(WhenTimeAdvances)] keeps this system off a frame that does not advance
+            if (Fdp.Toolkit.Replication.Services.WorldEpoch.Moved(view, ref _epoch)) _burst.Clear();
             // ⭐ CE-3580 — last pass's bursts: the drone was its own warhead — it is gone now
             for (int i = 0; i < _burst.Count; i++)
             {

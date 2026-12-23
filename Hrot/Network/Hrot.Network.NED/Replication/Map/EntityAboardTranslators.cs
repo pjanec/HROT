@@ -29,6 +29,7 @@ namespace Hrot.Map.Common.Replication.Egress
 
         private const long OrdinalValue = (long)EDescriptorType.dtAboard;
         private readonly Fdp.Network.Cyclone.Translators.PublishedInstances<EntityAboard> _instances;
+        [Fdp.Core.ProtocolCache("the bodies published aboard, forgotten when the instances are (OnFrame)")]
         private readonly List<(int NetId, Entity Entity)> _on = new();
         private EntityQuery? _query;
         private ISimulationView? _queryView;
@@ -46,7 +47,8 @@ namespace Hrot.Map.Common.Replication.Egress
 
         public void ScanAndPublish(ISimulationView view)
         {
-            _instances.OnFrame(view);
+            // ⭐ CE-3803 — a replaced world deleted the instances: the list of what was published goes with them (a reused handle / id must get no stale leave)
+            if (_instances.OnFrame(view)) _on.Clear();
             if (view is EntityRepository r && !r.IsComponentTypeRegistered<Aboard>()) return;
             if (!ReferenceEquals(view, _queryView) || _query == null)
             {

@@ -62,6 +62,7 @@ namespace Fdp.Toolkit.Terrain
         [Fdp.Core.WorldDerived("the calls read this tick")]
         private readonly List<TrackCallEvent> _calls = new();
         private TerrainWorld? _world;
+        private int _epoch;
         private EntityRepository? _repo;
         private EntityQuery? _cars, _bodies;
 
@@ -74,7 +75,8 @@ namespace Fdp.Toolkit.Terrain
             if (view is not EntityRepository repo || !repo.IsComponentTypeRegistered<Track>() || !repo.IsComponentTypeRegistered<TrackState>()) return;
             var world = repo.HasSingletonManaged<TerrainWorld>() ? repo.GetSingletonManaged<TerrainWorld>() : null;
             if (world == null) return;
-            if (!ReferenceEquals(world, _world) || !ReferenceEquals(repo, _repo)) { _plans.Clear(); _world = world; _repo = repo; _cars = _bodies = null; }
+            // ⭐ CE-16015 — a same-terrain reload keeps both instances: the plans (stops, door entities) go at any world replacement
+            if (Fdp.Toolkit.Replication.Services.WorldEpoch.Moved(view, ref _epoch) || !ReferenceEquals(world, _world) || !ReferenceEquals(repo, _repo)) { _plans.Clear(); _world = world; _repo = repo; _cars = _bodies = null; }
             _cars ??= repo.Query().With<Track>().With<SimTransform>().WithOwned<SimTransform>().Build();
             if (_bodies == null && repo.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.Health>())
                 _bodies = repo.Query().With<SimTransform>().With<Fdp.Toolkit.Combat.Components.Health>().Build();
@@ -105,8 +107,9 @@ namespace Fdp.Toolkit.Terrain
 
         // ── a car on its own route ───────────────────────────────────────────────────────────────
 
-        [Fdp.Core.WorldDerived("the lead cars of trains with a destroyed car, rebuilt every tick")]
+        [Fdp.Core.FrameScratch("the lead cars of trains with a destroyed car, cleared and rebuilt at the top of every tick")]
         private readonly HashSet<Entity> _wrecked = new();
+        [Fdp.Core.FrameScratch("set at the top of every run")]
         private bool _health;
 
         /// <summary>The first car of <paramref name="car"/>'s train (itself when it leads).</summary>
@@ -309,7 +312,7 @@ namespace Fdp.Toolkit.Terrain
             repo.SetComponent(car, st);
         }
 
-        private float _lastDt = 1f / 60f;
+        private const float _lastDt = 1f / 60f;   // ⚠ the trailing car's velocity step: a fixed 1/60, never this tick's dt
 
         // ── the plan: stops and doors, found once ────────────────────────────────────────────────
 

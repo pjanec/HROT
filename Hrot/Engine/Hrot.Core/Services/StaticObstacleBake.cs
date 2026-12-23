@@ -110,6 +110,7 @@ public sealed class StaticObstacleBakeSystem : IEcsModuleSystem
     private readonly List<TerrainPrism> _prisms = new();
     [Fdp.Core.WorldDerived("deck scratch cleared and refilled when a bake starts (CE-4692)")]
     private readonly List<TerrainWalkable> _decks = new();
+    [Fdp.Core.WorldDerived("ladder scratch cleared and refilled when a bake starts (CE-3723)")]
     private readonly List<TerrainPlacedLadder> _ladders = new();   // ⭐ CE-3723 — the placed ladders
     [Fdp.Core.WorldDerived("pending-entity scratch cleared and refilled every frame")]
     private readonly List<Entity> _pending = new();

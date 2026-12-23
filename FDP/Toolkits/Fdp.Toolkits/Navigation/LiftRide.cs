@@ -46,6 +46,7 @@ namespace Fdp.Toolkit.Navigation
             private readonly List<Vector3> _scratch = new();
             private TerrainWorld? _world;
             private int _count = -1;
+            private int _epoch;   // ⭐ CE-16015
             private EntityQuery? _query;
             private EntityRepository? _repo;
 
@@ -59,7 +60,8 @@ namespace Fdp.Toolkit.Navigation
                 if (!ReferenceEquals(repo, _repo) || _query == null) { _query = repo.Query().With<Track>().With<SimTransform>().Build(); _repo = repo; _count = -1; }
                 int n = 0;
                 foreach (var e in _query) if (repo.GetComponentRO<Track>(e).Kind == TrackKind.Vertical) n++;
-                if (n == _count && ReferenceEquals(world, _world)) return;
+                // ⭐ CE-16015 — a same-terrain reload keeps the world instance and the car count: the cars are still new entities
+                if (!Fdp.Toolkit.Replication.Services.WorldEpoch.Moved(repo, ref _epoch) && n == _count && ReferenceEquals(world, _world)) return;
                 _cars.Clear(); _count = n; _world = world;
                 bool states = repo.IsComponentTypeRegistered<TrackState>();
                 foreach (var e in _query)

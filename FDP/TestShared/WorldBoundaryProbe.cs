@@ -95,7 +95,18 @@ namespace Fdp.TestShared
             if (depth > 4) return false;
             if (t == typeof(Entity)) return true;
             if (t.IsArray) return Holds(t.GetElementType()!, depth + 1);
-            return t.IsGenericType && t.GetGenericArguments().Any(a => Holds(a, depth + 1));
+            if (t.IsGenericType && t.GetGenericArguments().Any(x => Holds(x, depth + 1))) return true;
+            return depth < 4 && t.IsNested && t.IsClass && OwnCache(t, depth);
+        }
+
+        /// <summary>⭐ CE-16015 — a system's own nested cache class (<c>LiftRide.Table</c>'s shape): its instance fields are the system's state. ⚠ Only a NESTED class — a shared
+        /// service or another system held in a field is that type's own business.</summary>
+        private static bool OwnCache(Type t, int depth)
+        {
+            if (typeof(Delegate).IsAssignableFrom(t)) return false;
+            foreach (var f in t.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+                if (!typeof(Delegate).IsAssignableFrom(f.FieldType) && Holds(f.FieldType, depth + 1)) return true;
+            return false;
         }
 
         /// <summary>Does any method of <paramref name="type"/> or its bases call <c>WorldEpoch.Moved</c>? Read from the IL.</summary>
@@ -130,7 +141,9 @@ namespace Fdp.TestShared
                     int token = BitConverter.ToInt32(il, i);
                     try
                     {
-                        var target = method.Module.ResolveMethod(token);
+                        // ⭐ CE-3803 — a method of a GENERIC type or method needs its arguments to resolve its tokens: without them every call read as none (the 12 drone-state egress translators)
+                        var target = method.Module.ResolveMethod(token, method.DeclaringType?.IsGenericType == true ? method.DeclaringType.GetGenericArguments() : null,
+                                                                 method.IsGenericMethod ? method.GetGenericArguments() : null);
                         if (match(target)) return true;
                     }
                     catch (ArgumentException) { }
