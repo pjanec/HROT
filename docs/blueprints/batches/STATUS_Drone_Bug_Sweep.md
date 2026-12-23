@@ -78,18 +78,41 @@ Legend: ⏳ not started · 🔄 running · ✅ closed (passes — evidence) · �
 | 45 | CE-11057 | napalm live-play | ⏳ | |
 | 46 | CE-1133 | RTS right-click | ⏳ | ui's surface |
 
-## 0. WHERE I AM — `2026-12-23T09:50Z`
+## 0. WHERE I AM — `2026-12-23T17:50Z`
 
-| | |
+| | count | rows |
+|---|---|---|
+| ✅ **closed** | **18** | CE-2160 · CE-2533 · CE-2560 · CE-2561 · CE-2563 · CE-2564 · CE-2565 · CE-2566 · CE-2567 · CE-3449 · CE-3477 · CE-3478 · CE-3479 · CE-3554 · CE-4630 · CE-4668 · CE-5036 · CE-9023 |
+| 🔨 **fixed** | **2** | **CE-8334** (`de42a8021f`, the weapon phase declares its target `SimTransform`; gate §2b; folded into `DESIGN_Parallel_Simulation` §18.2a) · **CE-8340 part** (`ua-civ-routine-alarm`'s hearing premise, `875a974318`) |
+| 📐 **re-described / root-caused from measurement** | **13** | CE-2341 · CE-2451 · CE-2464 · CE-2497 · CE-2553 · CE-2558 · CE-3514 · CE-3552 · CE-3555 · CE-4669 · CE-8340 · CE-8342 · CE-13105 |
+| ⛔ **out of scope** | 2 | CE-2436 (a designed programme AU-1…AU-7) · CE-8338 (ui's, rule ⑤) |
+| ⏳ **not yet worked** | 10 | CE-1133 · CE-2260 · CE-2360 · CE-2546 · CE-2547 · CE-4665 · CE-4666 · CE-4854 · CE-8332 · CE-11057 |
+
+### The four decisions
+
+| § | state |
 |---|---|
-| **closed (17)** | CE-2160 · CE-2533 · CE-2560 · CE-2561 · CE-2563 · CE-2564 · CE-2565 · CE-2566 · CE-2567 · CE-3449 · CE-3477 · CE-3478 · CE-3479 · CE-4630 · CE-4668 · CE-5036 · CE-9023 |
-| **fixed (1)** | **CE-8334** `de42a8021f` — the weapon phase declares the target `SimTransform` it reads; gate §2b; folded into `DESIGN_Parallel_Simulation` §18.2a |
-| **re-described from measurement (10)** | CE-2341 (1-in-4, cluster only) · CE-2451 (7 → 4 scenarios) · CE-2464 (one fails DIFFERENT rows) · CE-2497 (85.75 s, not 112.25 s) · CE-2553 (144 s, and 2 more realism rows red that it does not name) · CE-2558 (root-caused, by-design close recommended) · CE-3554 (**determined**: the riflemen fire ZERO rounds) · CE-3555 (3 → 2) · CE-4669 (two halves, one fixed) · CE-8342 (**worse**: 1 red row → 3) · CE-13105 (a CLUSTER-tier failure; the row's own bisect would have found nothing) |
-| **out of scope (2)** | CE-2436 (a designed programme, AU-1…AU-7) · CE-8338 (ui's, handoff rule ⑤) |
-| **skipped — needs your decision (3 rows, 2 questions)** | [DECISIONS_Drone](DECISIONS_Drone.md) §1 CE-3559 / CE-8340 · §2 CE-3554 |
-| **in progress** | **CE-3552** — a worker is bisecting `tr-episode-death-continue` between `bee1d7dc50` (good) and `f2c18948e2` (bad), 569 commits, in its own worktree |
-| **still valid, not yet worked** | CE-2260 · CE-2360 · CE-2451 · CE-2464 · CE-2497 · CE-3514 · CE-3555 · CE-4665 · CE-4666 · CE-4854 · CE-8332 · CE-2543 · CE-2546 · CE-2547 · CE-11057 · CE-1133 |
-| cross-lane housekeeping | folded a duplicate `CE-16015` (ship filed it, backend fixed it) into one row so the shared tracker gate went green again; resolved a `WorldBoundaryProbe.cs` conflict in ship's favour with behaviours' CE-3803 substance preserved — both NOTEd to the owning lanes |
+| **§1** CE-3559 / CE-8340 aborts | ✅ **ANSWERED → ship** (R-4435, `HasComponent` follows the read's routing, CE-13176). ⛔ option A not built. **I owe ship a re-run of all ten civilian demos as its acceptance ③** |
+| **§2** CE-3554 | ✅ **DONE** — row reworded to the realism + a non-vacuity guard; `bulldozer-armour` 6 / 6 |
+| **§3** CE-2451 arrows | ✅ **MEASURED, verdict = DO NOT TUNE** — a man has 0 armour so `P = 1` and each applied hit does its full 45; ~4 of 6 recorded hits change no Health ⇒ the loss is in hit RESOLUTION. Handed to the hit model's owner |
+| **§4** CE-8340 verdict reds | ◐ **HALF** — `ua-civ-routine-alarm` fixed; `ua-civ-contagion` blocked by `ContagionMetres = 20f` (not the map), candidate E awaiting a steer |
+
+### What this sweep learned about the HARNESS (folded into `DESIGN_Scenario_Regression`)
+
+| tier | repeats? | how a flaky row is judged |
+|---|---|---|
+| editor, **headless** | **bit-identical** (📐 `bc-room-clear` ×6 identical to the ms) | ⛔ repeats are ONE sample — use the cluster tier |
+| editor, **windowed** (xvfb) | **varies** (📐 `dv-rifle-window` ×5 ⇒ 1 red; times differ) | ⭐ repeats DO carry information; one green proves nothing |
+| cluster (`--mode all`) | varies | ⭐ the tier for stochastic rows (📐 `bc-room-clear` 1-in-4, matching CE-2341 exactly) |
+
+⚠ My first version of that rule said "the editor tier" without the headless/windowed split — corrected `2026-12-23` after CE-3514.
+
+### Traps found that would have cost the next lane a night
+
+- **CE-13105's prescribed bisect is unrunnable** — two of its three shas (`7bef9b34b6`, `91bc2c16a4`) are *"Not a valid object name"* after a full fetch; and the editor tier is green at both ends, so it needs `TIER=cluster`.
+- **`JOBS=2` on the cluster tier is void** — two whole clusters at once ⇒ *"never reached OperatingLive"* / *"no unit named Visitor"*. Those runs were discarded, not reported.
+- **A golden captured with a BARE scenario name rewrites its `scenario` identity field** — that capture was discarded and redone with the full path.
+- **`ua-civ-contagion`'s PASSING row is a false green** while every civilian hears the shot; deleting the failing row would bless it.
 
 ## 0a. NEXT UP, and the order is forced by a measured hazard
 
