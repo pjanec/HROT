@@ -109,6 +109,57 @@ rounds with a genuine DUPLICATE value                    = 0
 
 ⇒ **the code is wrong; the system is safe by luck, not design; and what it costs TODAY is a flaky test and a trap for the next person.**
 
+### ✅ THE PROOF — every concurrency origin enumerated *(user, `2026-12-23`)*
+
+🔒 **User:** *"if the architecture prevents using it in multi-thread environment, and this is what you should prove, by finding all the use cases, all callers, then we can safely proceed to removing the interlocked stuff. And we will be honest about that this is not a thread-safe stuff, but it must be used properly by the architecture and must be commented like that."*
+🔒 **And:** *"Have you tried to look in the design documentation for this?"* ⇒ ⛔ **the design states it, and I had reconstructed it from code all night instead. R-129 names this exact failure.**
+
+#### ⭐⭐⭐ THE DESIGN BASIS — `docs/DESIGN_Threaded_Simulation_Presentation.md` §14.1 *"The anti-race strategy — one writer per world"*
+
+| the design's own words | |
+|---|---|
+| **"S has one writer: the sim thread"** | *"the pool writes only inside the tick, through per-batch buffers merged by the sim thread; ⛔ **a write to S from any other thread is a defect — a Debug guard throws**"* |
+| **"every UI write to simulated state is a COMMAND"** | *"a thread-safe queue drained by the sim thread at the tick's start … **UI bus publishes become commands**"* |
+
+⭐⭐ **And the guard EXISTS and names publishing explicitly** — `WorldGuard.cs:78-81`:
+```csharp
+if (kind == TraceKind.BusPublish) {
+    if (!onSim && repo == s_simBus) violation = "S's bus published off the sim thread";
+    else if (onSim && repo == s_presBus) violation = "A's bus published by the sim thread";
+}
+```
+⇒ **the constraint is not an accident of build order: it is a NAMED ARCHITECTURAL RULE (CE-4439, P-7) with an opt-in machine check** (`HROT_WORLD_GUARD=throw`).
+
+#### The enumeration — **66 files create concurrency in production; 22 of those also publish or write**
+
+| route to a concurrent **native** `Write` | verdict | evidence |
+|---|---|---|
+| inside a parallel per-entity phase | ✅ closed — **deferred to the batch** | `FdpEventBus.cs:99-105` (N-10 / F-2) |
+| a BACKGROUND module | ✅ closed — **cannot see the live world; THROWS** | `ExecutionPolicy.cs:154-157` |
+| network / DDS ingress | ✅ closed — `reader.Take()` **polled inside systems**; no listener callbacks found | `ClusterCapabilityIngestSystem.cs:61,75` |
+| the editor UI, threaded mode | ✅ closed — `ThreadedEditorLogic` publishes to **A's** bus: *"⛔ never a publish on a sim-side bus"* | `ThreadedEditorLogic.cs:15-25, :59-67` |
+| the HTTP debug API | ✅ closed — every publishing route is `RunMainResult` → `_jobQueue.RunOnMainThread(() => fn(Service()))`, drained by the sim thread at `StagedPresentation.Step` (`:253`) | `DebugApiHost.cs:2963-2964` |
+| `ClusterSlave` (`CacheRunner = Task.Run`) | ✅ closed — the runner executes only the **cache pruner**; the publishes are on the tick path | `ClusterSlave.cs:115-126` |
+| `MindRunner`, `DdsCommandClient`, `DdsFileTransferProvider`, `AsyncRecorder`, `FdpWorkerPool`, `StagedPresentation` | ✅ closed — **no native publish at all** (their `.Write` hits are file / DDS writers) | — |
+| 13 peripheral files (terrain, OSM, orchestrator, replay browser, tools, examples) | ✅ 11 clear, **2 publish off-thread but MANAGED ONLY** | — |
+| a parallel job holding a FOREIGN bus | ⛔ searched, none found — all 11 job files hold their own phase repo | — |
+
+⭐ **Corroboration:** `UntypedNativeEventStream.WriteRaw` (`:41-63`) has **NO synchronisation at all** and frees the old buffer immediately (`:59`) — under concurrent writers that is use-after-free, not a lost event. **The sibling implementation of the same concept already assumes one writer and does not crash in production.**
+
+#### ⚠ THE ONE RESIDUAL — the ORCHESTRATION bus is NOT a world bus, so §14.1 does NOT cover it
+
+📌 `AssetPrefetchProcessManager.cs:195` (inside a `ContinueWith` on `TaskScheduler.Default`) and `DiagnosticLogMergeWorker.cs:123` (inside `Task.Factory.StartNew`) **genuinely publish off-thread**, to the orchestration `FdpEventBus` (`new FdpEventBus()`, `OrchestratorSubsystem.cs:192`), while the frame thread publishes to it too.
+
+⭐ **Safe today for ONE reason only: every event on that bus is MANAGED**, and `ManagedEventStream.Write` is `lock (_lock) { _back.Add(evt); }`. 📐 Verified: **zero** unmanaged `Publish(` anywhere in `Hrot.Orchestrator/`.
+
+⛔⛔ **Nothing enforces that.** The day an unmanaged event type is published there from a prefetch continuation, it lands on the racy native path. ⇒ ⭐⭐ **this is where the Debug single-writer guard genuinely earns its keep — it is the enforcement of a real, currently-unguarded precondition, not a substitute for a fix.**
+
+#### ⚠ Coverage limits, stated
+
+⛔ `check_index_coverage` is **not available through the CLI**, so this is grep + targeted reads + the design, **not a compiler-verified call graph**. ⚠ Two things not closed: `PublishCurrentOf` (it writes native streams) reached through the replay browser's drive path, whose host threading was not checked; and any publisher in a tool or harness outside these trees.
+
+⇒ ⭐⭐⭐ **The proof holds for production. PROCEED with F2** — drop the `Interlocked`, state the precondition in the type's own comment citing §14.1 and `WorldGuard`, and add the Debug guard.
+
 ### ⛔ AN ASSERTION IS NOT A FIX — the two REAL repairs *(user, `2026-12-23`)*
 
 🔒 **User:** *"If the code is broken, how a debug assertion will solve it… If there is the issue and you prove it, then there must be some way how to solve it. Why? It works by accident."* ⇒ **the earlier "add a Debug re-entrancy check" answer was INCOHERENT** — an assertion cannot repair a data structure; it is at most the enforcement of a contract change whose CODE half was never stated.
