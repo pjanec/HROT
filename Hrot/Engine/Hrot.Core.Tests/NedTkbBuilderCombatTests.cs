@@ -894,6 +894,53 @@ namespace Hrot.Map.Common.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-3816</c> (NOTE_UnrealIg_To_Backend_New_Vehicle_Models) — the TEN vehicles unreal-ig has models for: each exists with the DIS reported to it, its BODY box (what a round meets), its seats and its
+        /// weapons (existing catalog rounds only). 🔴 Red-proof: the CH-47's twelfth seat dropped ⇒ red.
+        /// </summary>
+        [Theory]
+        [InlineData(TkbEntityTypes.Tank_Leopard2, "1.1.78.1.2.0.0", 7.72f, 3.95f, 2.64f, 0, "120mm_M256,7.62mm_coax,smoke_discharger")]
+        [InlineData(TkbEntityTypes.Tank_T62A, "1.1.222.1.4.1.0", 6.63f, 3.25f, 2.40f, 0, "125mm_2A46,7.62mm_coax")]
+        [InlineData(TkbEntityTypes.Afv_Jaguar, "1.1.71.2.17.0.0", 7.3f, 3.5f, 3.0f, 0, "25mm_M242,TOW_ATGM,7.62mm_coax,smoke_discharger")]
+        [InlineData(TkbEntityTypes.AirDefence_PatriotTrailer, "1.1.225.28.2.2.2", 10.4f, 2.87f, 3.96f, 0, "RadarSam_Launcher")]
+        [InlineData(TkbEntityTypes.AirDefence_PatriotTruck, "1.1.78.28.4.2.2", 15.2f, 2.9f, 4.0f, 0, "RadarSam_Launcher")]
+        [InlineData(TkbEntityTypes.Radar_TrmTruck, "1.1.71.28.200.0.0", 9.14f, 2.48f, 3.24f, 0, "")]
+        [InlineData(TkbEntityTypes.Heli_CH47, "1.2.225.23.1.1.0", 18.0f, 15.4f, 5.6f, 12, "Flare / chaff dispenser")]
+        [InlineData(TkbEntityTypes.Heli_MH6, "1.2.225.25.4.1.0", 8.5f, 8.2f, 3.3f, 6, "Flare / chaff dispenser")]
+        [InlineData(TkbEntityTypes.Heli_RAH66, "1.2.225.20.4.0.0", 15.3f, 11.9f, 4.3f, 0, "20mm_XM301_chin,Hydra-70 pod,Flare / chaff dispenser")]
+        [InlineData(TkbEntityTypes.Plane_Cessna172, "1.2.225.85.11.1.0", 8.28f, 10.31f, 3.08f, 3, "")]
+        public void CE3816_TheIgModelVehicles_ExistWithTheirDisSizeSeatsAndWeapons(long type, string dis, float length, float width, float height, int seats, string weapons)
+        {
+            var t = BuildDatabase().GetByType(type)!;
+            Assert.Equal(dis, t.DisType.ToString());
+            var g = t.GetDescriptor<BodyGeometryDto>();
+            var v = t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.VehicleParametersDto>();
+            var (l, w, h) = g != null ? (g.Length, g.Width, g.Height) : (v!.Length, v.Width, t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.CollisionShapeDto>()!.ShapeHeight);
+            Assert.Equal((length, width, height), (l, w, h));
+            Assert.Equal(seats, t.GetDescriptor<CarrierDefDto>()?.Seats.Count ?? 0);
+            Assert.Equal(weapons, string.Join(",", (t.GetDescriptor<WeaponSuiteDto>()?.Mounts ?? new()).Select(m => m.WeaponType)));
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3818</c> (NOTE_UnrealIg_To_Backend_Carrier_Deck) — the AIRCRAFT CARRIER: DIS SISO CVN 65 Enterprise; the hull a round meets (342.3 × 43.3, draught 11.0, up to the flight deck
+        /// +19.54), moving on the water on the SHIPS' navmesh class, carrying the flight-deck layout. 🔴 Red-proof: the deck layout not added ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE3818_TheCarrier_ItsHullBox_AndItsFlightDeck()
+        {
+            var t = BuildDatabase().GetByType(TkbEntityTypes.Ship_Carrier)!;
+            Assert.Equal("1.3.225.1.2.1.0", t.DisType.ToString());
+            Assert.Equal(LocomotionClass.Surface, t.GetDescriptor<LocomotionDto>()!.Class);
+            var g = t.GetDescriptor<BodyGeometryDto>()!;
+            var h = t.GetDescriptor<HullParamsDto>()!;
+            Assert.Equal((342.3f, 43.3f), (g.Length, g.Width));
+            Assert.Equal(19.54f, g.BodyCentreZ + g.Height * 0.5f, 2);
+            Assert.Equal(11.0f, g.Height * 0.5f - g.BodyCentreZ, 2);
+            Assert.Equal(11.0f, h.DraughtM);
+            Assert.Equal(Fdp.Toolkit.Navigation.NavLayerMask.Ship, Fdp.Toolkit.Navigation.NavalClasses.LayerFor(h.DraughtM));
+            Assert.Equal("cvn65-flight-deck", t.GetDescriptor<Fdp.Toolkit.Terrain.DeckLayoutDto>()!.Template);
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-13118</c> / <c>CE-13116</c> (Small_Boat_Raids SR-2, SR-4) — the RAID's two craft: the ASSAULT RHIB (a surface platform, its own DIS, locomotion Surface, ~25 m/s, draught 0.6
         /// as its body's) carries a coxswain, a bow GUNNER whose seat works a CREWED 7.62 mm pintle MG (<c>WeaponSystem_PintleMg</c>: NeedsOperator, a machine gun) and NINE troop seats — one squad —
         /// within the passenger buffer; the SMALL SHIP is ~60 m with a 3 m draught. 🔴 Red-proof: a troop seat dropped ⇒ 8.

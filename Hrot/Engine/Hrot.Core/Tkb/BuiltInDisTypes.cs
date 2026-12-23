@@ -71,6 +71,17 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.Infantry_Hunter] = D(3, 1, 225, 130, 25, 38, 0),   // Hunter (12-gauge) — SISO Civilian · shotgun · Mossberg 500 12 ga (hunter)
             [TkbEntityTypes.Infantry_ThermalObserver] = D(3, 1, 225, 11, 151, 0, 0),   // Observer (thermal sight) — SISO Army · sensors (thermal sight)
             [TkbEntityTypes.Infantry_Grenadier] = D(3, 1, 225, 11, 1, 20, 0),   // Rifleman (grenadier) — SISO Army · weapon non-specific · hand grenade (CE-4987: the rifleman's body + M67 grenades; the 2004 row's pattern, US Army) — added by coordinator at the ui (CE-6557) × backend (CE-4987) merge
+            // ⭐ CE-3816 — unreal-ig's ten new models, SISO-REF-010 v37 rows wherever SISO has the thing
+            [TkbEntityTypes.Tank_Leopard2] = D(1, 1, 78, 1, 2, 0, 0),   // Leopard 2 — SISO Germany · Leopard 2 MBT
+            [TkbEntityTypes.Tank_T62A] = D(1, 1, 222, 1, 4, 1, 0),   // T-62A — SISO T-62 (no T-62A row)
+            [TkbEntityTypes.Afv_Jaguar] = D(1, 1, 71, 2, 17, 0, 0),   // EBRC Jaguar — SISO France · EBRC Jaguar
+            [TkbEntityTypes.AirDefence_PatriotTrailer] = D(1, 1, 225, 28, 2, 2, 2),   // Patriot launcher on trailer — SISO MIM-104 · Battery · LS (Launcher Station)
+            [TkbEntityTypes.AirDefence_PatriotTruck] = D(1, 1, 78, 28, 4, 2, 2),   // Patriot launcher on a MAN truck — SISO Germany · Patriot · Battery · LS GE
+            [TkbEntityTypes.Radar_TrmTruck] = D(1, 1, 71, 28, 200, 0, 0),   // Renault TRM radar truck — HROT France · Air defence equipment · 200 = radar truck (SISO has no TRM radar)
+            [TkbEntityTypes.Heli_CH47] = D(1, 2, 225, 23, 1, 1, 0),   // CH-47 Chinook — SISO Boeing 114/414 · CH-47
+            [TkbEntityTypes.Heli_MH6] = D(1, 2, 225, 25, 4, 1, 0),   // MH-6 Little Bird — SISO Special operations · MD 500/530 · MH-6
+            [TkbEntityTypes.Heli_RAH66] = D(1, 2, 225, 20, 4, 0, 0),   // RAH-66 Comanche — SISO Attack helicopter · RAH-66
+            [TkbEntityTypes.Plane_Cessna172] = D(1, 2, 225, 85, 11, 1, 0),   // Cessna 172 — SISO Civilian fixed wing small · single piston · Cessna 172 Skyhawk
             [TkbEntityTypes.Heli_UH60] = D(1, 2, 225, 21, 2, 1, 0),   // UH-60A Black Hawk — SISO UH-60A Blackhawk
             [TkbEntityTypes.Jet_F16] = D(1, 2, 225, 1, 3, 3, 0),   // F-16C Fighting Falcon — SISO F-16C
             [TkbEntityTypes.Cargo_C130] = D(1, 2, 225, 4, 1, 23, 0),   // C-130H Hercules — SISO C-130H
@@ -276,6 +287,7 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.Boat_LandingCraft] = D(1, 3, 225, 11, 0, 0, 0),  // Landing craft — SISO US Landing Craft (LCM class)
             [TkbEntityTypes.Boat_Speed] = D(1, 3, 0, 84, 1, 0, 0),           // Speedboat — SISO Private Motorboat · Small (up to 7.9 m)
             [TkbEntityTypes.Boat_AssaultRhib] = D(1, 3, 225, 18, 0, 0, 0),   // ⭐ CE-13118 Assault RHIB — SISO US Utility (⚠ the category is backend's pick: not a patrol craft's kit or zones)
+            [TkbEntityTypes.Ship_Carrier] = D(1, 3, 225, 1, 2, 1, 0),        // ⭐ CE-3818 CVN-65 — SISO US Carrier · Enterprise class · CVN 65 Enterprise
             [TkbEntityTypes.Ship_Small] = D(1, 3, 225, 16, 0, 0, 0),         // ⭐ CE-13116 Small ship — SISO US Auxiliary (⚠ backend's pick: a ~60 m support vessel)
             [TkbEntityTypes.Facility_DroneTeamPost] = D(5, 1, 0, 30, 201, 0, 0),   // Drone team post — HROT Temporary building structure · 201 = a drone team post, a bunker with antennas (CE-13027; SISO has none)
             [TkbEntityTypes.Minefield] = D(5, 1, 0, 5, 11, 0, 0),   // Minefield — SISO Minefield, prepared (was HROT 5.0.*.91)

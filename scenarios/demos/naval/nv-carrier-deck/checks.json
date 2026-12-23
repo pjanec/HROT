@@ -1,0 +1,220 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - men on a carrier's flight deck under way (CE-3818). R-3130: (R) realism rows strict, (F) feature rows. OPEN (CE-3818): a parked aircraft does not ride a deck (measured: a UH-60 put on it stays at its world point while the ship sails away), so this scenario has no aircraft row.",
+ "runFor": 95,
+ "golden": false,
+ "do": [
+  {
+   "name": "the carrier sails",
+   "at": 2,
+   "order": {
+    "who": "Carrier",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "target": [
+      1600.0,
+      220.0,
+      0
+     ],
+     "speed": 4,
+     "arrivalRadius": 20
+    }
+   }
+  },
+  {
+   "name": "deck hand 1 forward",
+   "at": 8,
+   "order": {
+    "who": "Deck hand 1",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "on": "unit:Carrier",
+     "target": [
+      -20,
+      -23,
+      19.54
+     ],
+     "speed": 3,
+     "arrivalRadius": 0.5
+    }
+   }
+  },
+  {
+   "name": "deck hand 2 forward",
+   "at": 8,
+   "order": {
+    "who": "Deck hand 2",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "on": "unit:Carrier",
+     "target": [
+      -20,
+      -28,
+      19.54
+     ],
+     "speed": 3,
+     "arrivalRadius": 0.5
+    }
+   }
+  },
+  {
+   "name": "deck hand 3 forward",
+   "at": 8,
+   "order": {
+    "who": "Deck hand 3",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "on": "unit:Carrier",
+     "target": [
+      -24,
+      -25,
+      19.54
+     ],
+     "speed": 3,
+     "arrivalRadius": 0.5
+    }
+   }
+  },
+  {
+   "name": "deck hand 4 forward",
+   "at": 8,
+   "order": {
+    "who": "Deck hand 4",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "on": "unit:Carrier",
+     "target": [
+      -24,
+      -31,
+      19.54
+     ],
+     "speed": 3,
+     "arrivalRadius": 0.5
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) deck hand 1 reaches his place forward of the island",
+   "on": "near",
+   "in": "Carrier",
+   "who": "Deck hand 1",
+   "point": [
+    -20,
+    -23,
+    19.54
+   ],
+   "within": 1.5,
+   "dz": 0.5,
+   "before": 60
+  },
+  {
+   "name": "(F1) deck hand 2 reaches his place forward of the island",
+   "on": "near",
+   "in": "Carrier",
+   "who": "Deck hand 2",
+   "point": [
+    -20,
+    -28,
+    19.54
+   ],
+   "within": 1.5,
+   "dz": 0.5,
+   "before": 60
+  },
+  {
+   "name": "(F1) deck hand 3 reaches his place forward of the island",
+   "on": "near",
+   "in": "Carrier",
+   "who": "Deck hand 3",
+   "point": [
+    -24,
+    -25,
+    19.54
+   ],
+   "within": 1.5,
+   "dz": 0.5,
+   "before": 60
+  },
+  {
+   "name": "(F1) deck hand 4 reaches his place forward of the island",
+   "on": "near",
+   "in": "Carrier",
+   "who": "Deck hand 4",
+   "point": [
+    -24,
+    -31,
+    19.54
+   ],
+   "within": 1.5,
+   "dz": 0.5,
+   "before": 60
+  },
+  {
+   "name": "(F2) the carrier sailed more than 250 m",
+   "on": "field",
+   "who": "Carrier",
+   "path": "SimTransform.Position.0",
+   "op": ">",
+   "value": 1500.0,
+   "atEnd": true
+  },
+  {
+   "name": "(F3) all four are aboard at the end",
+   "on": "aboard",
+   "who": "*Deck hand",
+   "of": "Carrier",
+   "how": "standing",
+   "quantifier": "all",
+   "atEnd": true
+  },
+  {
+   "name": "(R1) nobody is ever in the water",
+   "never": {
+    "on": "field",
+    "who": "*Deck hand",
+    "path": "StanceStatus.Swimming",
+    "op": "==",
+    "value": 1
+   }
+  },
+  {
+   "name": "(R2) nobody passes a wall of the island",
+   "never": {
+    "on": "throughwall",
+    "who": "*Deck hand",
+    "of": "Carrier"
+   }
+  },
+  {
+   "name": "(R2) nobody is ever inside the island",
+   "never": {
+    "on": "near",
+    "in": "Carrier",
+    "who": "*Deck hand",
+    "point": [
+     -44,
+     -27.4,
+     19.54
+    ],
+    "within": 6.0,
+    "dz": 1.0
+   }
+  },
+  {
+   "name": "(R3) nobody falls below the deck",
+   "never": {
+    "on": "field",
+    "who": "*Deck hand",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": 19.04
+   }
+  }
+ ]
+}

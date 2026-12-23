@@ -175,6 +175,7 @@ namespace Hrot.Core.Tkb
             yield return C("Motorboat", "Private Motorboat", "1.3.*.84");      // the speedboat
             yield return C("AssaultBoat", "Assault Boat", "1.3.*.18");         // ⭐ CE-13118 — the Assault RHIB
             yield return C("SmallShip", "Small Ship", "1.3.*.16");             // ⭐ CE-13116 — the raid's small ship
+            yield return C("AircraftCarrier", "Carrier", "1.3.*.1");           // ⭐ CE-3818 — CVN-65
 
             // Land platforms: groups, then categories
             yield return C("Armor", "Armor", "1.1.*.1,2");
@@ -260,6 +261,7 @@ namespace Hrot.Core.Tkb
             yield return C("LightAircraft", "Light/Patrol Craft", "1.2.*.47");
             yield return C("Uav", "Unmanned Air Vehicle", "1.2.*.50");
             yield return C("CommercialAircraft", "Non-Combatant Commercial Aircraft", "1.2.*.57");
+            yield return C("CivilAircraft", "Civilian Fixed Wing Aircraft", "1.2.*.85");   // ⭐ CE-3816 — SISO air 85 (small civil): the Cessna 172
 
             // Life-form domains and categories
             yield return C("LandPerson", "Land", "3.1");
