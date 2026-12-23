@@ -37,7 +37,7 @@ public static class AssetPickerPanel
         if (string.IsNullOrEmpty(name))
         {
             PanelSnapshot.Register(new AssetPickerPanelViewModel(PanelIdLiteral, PanelKindLiteral, false, null, null, 0, false,
-                new List<AssetPickerRow>(), new List<AssetPickerButton>()));
+                new List<AssetPickerRow>(), new List<AssetPickerButton>(), null, null, -1));
             return;
         }
 
@@ -50,8 +50,10 @@ public static class AssetPickerPanel
         foreach (var b in pickers.Buttons())
             buttons.Add(new AssetPickerButton(b.Label, b.ActivateLabel, b.Enabled,
                 b.Rect.X, b.Rect.Y, b.Rect.Z, b.Rect.W));
+        var choice = pickers.CurrentChoice();
         PanelSnapshot.Register(new AssetPickerPanelViewModel(
-            PanelIdLiteral, PanelKindLiteral, true, name, pickers.OpenTitle, pickers.ListedCount, pickers.ShowHidden, rows, buttons));
+            PanelIdLiteral, PanelKindLiteral, true, name, pickers.OpenTitle, pickers.ListedCount, pickers.ShowHidden, rows, buttons,
+            choice?.Id, choice?.Name, pickers.FocusedRow));
     }
 }
 
@@ -83,6 +85,10 @@ public readonly record struct AssetPickerRow(bool IsFolder, string Label, int De
 /// <param name="ListedCount">How many entries the current filter lists (⚠ not the row count: folders are rows too).</param>
 /// <param name="ShowHidden">The hide tick's state (a task picker's <i>Show tests and demos</i>).</param>
 /// <param name="Rows">The tree rows as last drawn; empty when closed or when the layout is not the tree.</param>
+/// <param name="ChosenId">⭐⭐ CE-18007 — the id of the entry a confirm would act on (the selection, else the keyboard focus), or null.
+/// ⛔ Without it, "my click did not select" and "the confirm button did nothing" are the same observation.</param>
+/// <param name="ChosenName">That entry's display name, or null.</param>
+/// <param name="FocusedRow">The Tree layout's focused row index, or -1.</param>
 /// <param name="Buttons">⭐⭐ CE-18004 — the footer buttons as last drawn. ⛔ Without these a caller cannot press <i>Create</i>: an
 /// action's ImGui label is <c>"{Label}##act_{Id}"</c>, which no caller could guess, and <c>activate</c> cannot tell a wrong label
 /// from a right one (measured: <c>Create</c>, <c>Create##create</c>, <c>OK</c> and <c>Open</c> all "resolved" and none pressed).</param>
@@ -95,7 +101,10 @@ public sealed record AssetPickerPanelViewModel(
     int ListedCount,
     bool ShowHidden,
     IReadOnlyList<AssetPickerRow> Rows,
-    IReadOnlyList<AssetPickerButton> Buttons) : IPanelViewModel
+    IReadOnlyList<AssetPickerButton> Buttons,
+    string? ChosenId,
+    string? ChosenName,
+    int FocusedRow) : IPanelViewModel
 {
     /// <summary>⭐ The whole public shape, camelCase, through the shared serialiser — ⛔ never a formatted blob.</summary>
     public System.Text.Json.Nodes.JsonNode Dump() => PanelDump.Of(this);
