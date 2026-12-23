@@ -25,3 +25,9 @@ R-3130: the squad not crossing is an OUTCOME row, but here it is a feature gap (
 ---
 
 **backend `2026-12-23`:** fixed (`CE-6598`) — a tunnel end inside a trench now steps down from the trench's boards (`UndergroundFeatures.TrenchSteps`); rail `TunnelTests.CE6598_…`.
+
+**⚠ `tut-9-underground` F1 is still RED after the fix — measured, and it is not the tunnel** *(backend `2026-12-23`)*: on the scenario's own composed terrain a man ON THE BOARDS at (598, 100) routes
+boards → steps → tunnel → far boards (cost 94 m). 7 of the 9 men start ON THE SURFACE (z 2) beside the trench, and the V is closed to them without the climb permission (CE-13040): from there the
+navmesh goes round over the surface and cannot reach a goal on the boards. In the run the squad walks west to x ≈ 570–580 and stands (the two leaders who start in the trench also end on the surface).
+Left to ui / behaviors: the tutorial's squad starts inside the trench, or an order lets them climb in. Nothing in the answer key was edited.
+
