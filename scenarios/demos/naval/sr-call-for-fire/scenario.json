@@ -7,7 +7,7 @@
     "subsystemType": "Hrot.Scenario",
     "schemaVersion": "1.0",
     "terrainName": "coast",
-    "description": "What: a squad ashore calls for fire and the GUNBOAT answers from the water (DESIGN_Small_Boat_Raids \u00a78 sr-call-for-fire; \u00a77a SR-7 / SR-8; CE-13120 / CE-13121 \u2014 written FIRST). On coast, 'Blue Platoon' (PlatoonDefend) holds the beach at (300, 790) with 'Blue Squad 1'; 'Blue HQ' (SupportCommand, no helicopter) owns 'Blue Swift' (TKB 124, its two crewed guns), lying at sea at (700, 350). An insurgent mortar cell sits inland at (300, 1080) with a spotter at (330, 960) calling its fire on the squad. Judge: the mortar fires; the squad's staff report it, the platoon REQUESTs fire support, the HQ answers with the Swift (BoatSupportByFire); the Swift goes to a station ON THE WATER 300\u20131 000 m from the mortar and its guns fire on it; it never lies still 90 s while it supports; nobody of Blue is hit by the Swift. Fail: the Swift is never ordered, goes ashore, or fires on its own side."
+    "description": "What: a squad ashore calls for fire and the GUNBOAT answers from the water (DESIGN_Small_Boat_Raids \u00a78 sr-call-for-fire; \u00a77a SR-7 / SR-8; CE-13120 / CE-13121 \u2014 written FIRST). On coast, 'Blue Platoon' (PlatoonDefend) holds the beach at (300, 790) with 'Blue Squad 1'; 'Blue HQ' (SupportCommand, no helicopter) owns 'Blue Swift' (TKB 124, its two crewed guns), lying at sea at (700, 350). An insurgent mortar cell sits inland at (300, 1080) with a spotter at (320, 860) calling its fire on the squad. Judge: the mortar fires; the squad's staff report it, the platoon REQUESTs fire support, the HQ answers with the Swift (BoatSupportByFire); the Swift goes to a station ON THE WATER 300\u20131 000 m from the mortar and its guns fire on it; it never lies still 90 s while it supports; nobody of Blue is hit by the Swift. Fail: the Swift is never ordered, goes ashore, or fires on its own side."
   },
   "entities": {
     "5c0f0000-0000-4000-8000-000000000010": {
@@ -263,7 +263,7 @@
         "Position": [
           295,
           1080,
-          0
+          24
         ],
         "Rotation": [
           0,
@@ -325,7 +325,7 @@
         "Position": [
           305,
           1080,
-          0
+          24
         ],
         "Rotation": [
           0,
@@ -424,8 +424,8 @@
     "5c0f0000-0000-4000-8000-000000000028": {
       "SimTransform": {
         "Position": [
-          330,
-          960,
+          320,
+          860,
           0
         ],
         "Rotation": [

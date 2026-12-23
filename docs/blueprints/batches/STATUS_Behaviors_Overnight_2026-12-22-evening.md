@@ -24,4 +24,6 @@ current-answer: the table
 | ⭐ heavy drop DONE | `ab-c130-heavy-drop-raid` PASSES every row (1057 s run): F4 194 s · F5 266 / 301 s · F6 301 s · F7 424 / 426 s · F8 427 s · F9 549 s. CE-13164 / CE-13165 closed |
 | ⭐ CE-13157 DONE | ab-haho-team PASS (497 s) · ab-halo-team PASS (274 s) · ua-airborne-drop PASS — on the merged tree |
 | CE-13120 / CE-13121 the gunboat | ✅ built `628c1f7a79` (SupportAsset.Gunboat, BoatSupportByFire, FindGunboatStation + OnWaterTest); rail red-proved; `sr-call-for-fire` written, to run |
+| ⭐ CE-13120 / CE-13121 DONE | `sr-call-for-fire` PASSES every row: mortar 5.6 s → the HQ sends the Swift 11.75 s → its guns fire AT the mortar 12.2 s, from a station on the water, never ashore, never still 90 s. Scenario faults found on the way: the mortar tubes authored at Z 0 on 24 m ground (crews never fired), the spotter with no line of sight to the squad |
+| ⭐ airfields | af-sortie 5/5 · af-divert 3/3 PASS with aero's going home — CE-13139 closed |
 

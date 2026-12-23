@@ -44,11 +44,25 @@
       "before": 120
     },
     {
-      "name": "F the Swift's guns fire within 60 s of being sent",
+      "name": "F the Swift's guns fire AT the mortar within 60 s of being sent",
       "on": "shot",
       "by": "Blue Tub Gun",
+      "at": "*Mortar",
       "after": "the Swift is sent",
       "before": "the Swift is sent+60"
+    },
+    {
+      "name": "F the Swift has left its start for a station a minute after it is sent",
+      "never": {
+        "on": "near",
+        "who": "Blue Swift",
+        "point": [
+          700,
+          350
+        ],
+        "within": 40
+      },
+      "after": "the Swift is sent+60"
     },
     {
       "name": "F the Swift lies within 1000 m of the mortar while it supports",
@@ -59,7 +73,7 @@
         1080
       ],
       "within": 1000,
-      "after": "the Swift is sent"
+      "after": "the Swift is sent+60"
     },
     {
       "name": "R the Swift never goes ashore (never north of the waterline)",
