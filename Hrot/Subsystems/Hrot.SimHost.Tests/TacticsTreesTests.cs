@@ -846,6 +846,35 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-3810</c> (user: <i>"Crawl to it."</i>) — UNDER FIRE, a move to cover that would keep him up longer than a rush is crawled: a WOUNDED man 10 m from
+        /// cover (crouched × wounded = 1.8 m/s: 5.6 s) goes prone; a healthy man 4 m from it (3 m/s) dashes crouched, and so does the wounded one when nobody has fired.
+        /// The crawl is left alone by the reflex (no new drop). 🔴 Red-proofs: the test dropped ⇒ the wounded man stays crouched; the pace not slowed by the wound ⇒ crouched.
+        /// </summary>
+        [Fact]
+        public void CE3810_UnderFire_AWoundedMansLongWayToCoverIsCrawled_AHealthyMansShortOneIsDashed()
+        {
+            (Fdp.Toolkit.Tkb.Domain.StanceId Stance, byte Crawl) Go(float healthFraction, float metres, bool firedOn)
+            {
+                var w = new World();
+                w.Repo.AddComponent(w.Unit, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+                w.Repo.AddComponent(w.Unit, new Hrot.MuscleCharacter.Animation.Components.StanceIntent());
+                w.Repo.AddComponent(w.Unit, new Fdp.Toolkit.Navigation.NavigationIntent());
+                w.Repo.AddComponent(w.Unit, new global::CarKinem.Core.VehicleParams { Class = global::CarKinem.Core.VehicleClass.Pedestrian, MaxSpeedFwd = 6f });
+                w.Repo.AddComponent(w.Unit, new Fdp.Toolkit.Combat.Components.Health { Current = healthFraction * 100f, Max = 100f });
+                w.Repo.AddComponent(w.Unit, new Fdp.Toolkit.Combat.Components.InjuryThresholds { WoundedBelow = 0.75f, IncapacitatedBelow = 0.25f, WoundedSpeedFactor = 0.6f });
+                var senses = new RecentSenses();
+                if (firedOn) senses.Record(Fdp.Toolkit.Perception.Events.SensorChange.NearMiss, w.Repo.GetSingletonUnmanagedRO<GlobalTime>().TotalTime);
+                w.Repo.AddComponent(w.Unit, senses);
+                Assert.True(LocomotionMoveTo.Issue(w.Repo, w.Unit, new Vector3(metres, 0f, 0f), 4f, 1f, MoveGait.Crouched, source: Fdp.Toolkit.Behavior.Diagnostics.MoveSource.CoverSearch));
+                return (Stance(w), Reflex(w).CoverCrawl);
+            }
+
+            Assert.Equal((Fdp.Toolkit.Tkb.Domain.StanceId.Prone, (byte)1), Go(0.5f, 10f, firedOn: true));
+            Assert.Equal((Fdp.Toolkit.Tkb.Domain.StanceId.Crouched, (byte)0), Go(1f, 4f, firedOn: true));
+            Assert.Equal((Fdp.Toolkit.Tkb.Domain.StanceId.Crouched, (byte)0), Go(0.5f, 10f, firedOn: false));
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-8326</c> — suppressors of one squad take firing positions APART: the first man's pick is the best-ranked point and he CLAIMS it
         /// (<c>CoverClaim</c>, PeekAndFire's mechanism); the second man, whose search ranks that SAME point first, skips it (within
         /// <see cref="DefencePlan.DispersalMetres"/> of a squad-mate's live claim) and takes the next point 6 m away. 📐 live village-street-fight:
