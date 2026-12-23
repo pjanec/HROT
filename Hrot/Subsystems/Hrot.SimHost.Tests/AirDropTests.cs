@@ -128,9 +128,9 @@ namespace Hrot.SimHost.Tests
             _w.RemoveComponent<Aboard>(_cars[0]); _w.RemoveComponent<Aboard>(_cars[1]);
             _w.GetComponentRW<SimTransform>(_cars[1]).Position = new Vector3(5000, 0, 0);
             var p = Order(10, 11, 20); var s = default(AirDropState);
-            for (int i = 0; i < 5; i++) { Tick(ref p, ref s); Assert.Equal((0, 0), (s.Stage, s.Item)); }
+            for (int i = 0; i < 5; i++) { _w.GetComponentRW<SimTransform>(_cars[0]).Position = _at; Tick(ref p, ref s); Assert.Equal((0, 0), (s.Stage, s.Item)); }
             _w.AddComponent(_cars[0], place);
-            Tick(ref p, ref s);
+            Tick(ref p, ref s);                                                                  // (the far one is crossed off, the near one is the first load)
             Assert.Equal((2, 0), (s.Stage, s.Item));
         }
 
