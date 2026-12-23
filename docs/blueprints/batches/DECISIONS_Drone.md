@@ -15,7 +15,11 @@ related-designs:
 
 ✅ **DECIDED `2026-12-23` by the user — A: move them.** 🔒 User: *"Yes to all three"* (on the three leans as put). ⇒ drone moves the far civilians genuinely beyond rifle audibility, re-captures the goldens with the §7 repeat-proof and re-runs. ⚠ Carrying out A on `ua-civ-contagion` is NOT a nudge — ALL its civilians are 30–86 m and the demo is about fear spreading through a CROWD, so pushing four of them 1.5 km away would destroy the thing under test; the second option (a quieter weapon) is used there if moving breaks the crowd, and whichever is done is reported.
 
-**Status: ⛔ STOPPED — THE APPROVED OPTION IS NOT POSSIBLE (R-106: stop the ITEM, never the batch). Needs a new choice.**
+**Status: ◐ HALF DONE. `ua-civ-routine-alarm` ✅ FIXED by option A (the user corrected my terrain premise: the 4 km apron). `ua-civ-contagion` ⛔ still stopped — A is impossible there for a reason that is NOT the map size, and it needs a new choice.**
+
+⚠ **My stop was wrong once already**: I read only `test-town.world.geojson` (340 m) and called A impossible for both. 🔒 User: *"each terrain … is surrounded by a band of artificially created hilly terrain which spans maybe 4 kilometers"* — confirmed, `ApronDefaultExtent` 4000 m. A then worked for `ua-civ-routine-alarm` (far civilians at 2400–2540 m; the row passes, with a non-vacuity guard).
+
+⛔ **Why `ua-civ-contagion` still cannot take A — measured, and it is not about the map**: `CrowdSystem.ContagionMetres = 20f`, the wave *"weakens with every hop"*. Spread to that limit, 15 civilians span ~252 m; spanning 1500 m would need ~82 in a line and the wave would die long before the end. **The contagion rule caps the geometry, so no amount of apron helps.**
 
 ### ⛔ Why A cannot be carried out — measured after the approval
 
