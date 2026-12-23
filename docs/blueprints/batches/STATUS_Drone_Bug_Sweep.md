@@ -33,7 +33,7 @@ Legend: ⏳ not started · 🔄 running · ✅ closed (passes — evidence) · �
 |---|---|---|---|---|
 | 1 | CE-2564 | pc-defend-house | ⏳ | marked FIXED 2026-12-14 — verify then close |
 | 2 | CE-2565 | pc-defend-house | ⏳ | marked FIXED 2026-12-14 — verify then close |
-| 3 | CE-2566 | HitModelTests.CE2566_* | ⏳ | marked FIXED 2026-12-14 — verify then close |
+| 3 | CE-2566 | `HitModelTests.CE2566_*` | ✅ | **CLOSED** — 1 passed; fixed by `58111f39e0` |
 | 4 | CE-2567 | pc-defend-house | ⏳ | marked FIXED 2026-12-14 — verify then close |
 | 5 | CE-4630 | bt-doors (--mode all) | ⏳ | already "NOT REPRODUCED" |
 | 6 | CE-4665 | pc-corridor-fight / uc-urban-battle | ⏳ | already "STILL NOT REPRODUCED" |
@@ -57,7 +57,7 @@ Legend: ⏳ not started · 🔄 running · ✅ closed (passes — evidence) · �
 | 24 | CE-3559 | parallel-safety, Demeanour | ⏳ | |
 | 25 | CE-8340 | ten civilian demos, parallel flags | ⏳ | |
 | 26 | CE-8332 | fc-console-exposure-record (split) | ⏳ | |
-| 27 | CE-8334 | AimAndFireExecutorTests.CE2166_* | ⏳ | |
+| 27 | CE-8334 | `AimAndFireExecutorTests.CE2166_*` | 🔨 | **FIXED `de42a8021f`** — the weapon phase declares the target `SimTransform` it reads; gate in §2b; design folded into `DESIGN_Parallel_Simulation` §18.2a |
 | 28 | CE-8338 | fc-debrief-c6 | ⛔ | **SKIP (handoff rule ⑤)** — the row itself says *"⭐ ui's — the station session"* and the acceptance is a committed-RED ui scenario. Left for ui; said here, not worked |
 | 29 | CE-8342 | ac-sam-dodge-route | ⏳ | |
 | 30 | CE-2533 | farm-under-fire | ⏳ | |
@@ -67,12 +67,12 @@ Legend: ⏳ not started · 🔄 running · ✅ closed (passes — evidence) · �
 | 34 | CE-2553 | village-street-fight | ⏳ | |
 | 35 | CE-2558 | village-street-fight | ⏳ | ⚠ NOT fixed by R-2164: `b8c3302357` measured it separately — *"the stall spots hug a tree and a building edge; short and self-clearing, not built"* |
 | 36 | CE-2560 | pc-defend-house | ⏳ | |
-| 37 | CE-2561 | PersonHandsTests.CE3248_* | ⏳ | |
+| 37 | CE-2561 | `PersonHandsTests.CE3248_*` | ✅ | **CLOSED** — 1 passed |
 | 38 | CE-2563 | pc-defend-house, MG gunner | ⏳ | fix landed `689bd7cace` (R-2168) — verify only |
 | 39 | CE-13105 | bl-river-crossing | ⏳ | |
 | 40 | CE-9023 | uc-urban-battle | ⏳ | |
 | 41 | CE-4666 | pc-defend-house live | ⏳ | |
-| 42 | CE-4668 | `BrainTickSystemBTreeArmTests.CE4668_*`, `BehaviorIngressSystemTests.CE4668_*` | ⚠ | **looks already BUILT**: `BrainTickSystem.RetireTheDead` (`:194`, `:534`), `BehaviorIngressSystem.cs:342` refuses every assign to a dead unit, SOP skips him (`:619`), and OVERVIEW §8a records it as done. The tracker row is STALE — run the two rails, then close |
+| 42 | CE-4668 ✅ **CLOSED** | `BrainTickSystemBTreeArmTests.CE4668_*`, `BehaviorIngressSystemTests.CE4668_*` | ⚠ | **looks already BUILT**: `BrainTickSystem.RetireTheDead` (`:194`, `:534`), `BehaviorIngressSystem.cs:342` refuses every assign to a dead unit, SOP skips him (`:619`), and OVERVIEW §8a records it as done. The tracker row is STALE — run the two rails, then close |
 | 43 | CE-4669 | `LocomotionDispatcherTests.CE4669_*` | ⚠ | the stale-"moving" half looks BUILT (`LocomotionDispatcherSystem.cs:71` clears the row); the "squads sit idle with no behaviour" half is NOT obviously addressed — run the rail, then measure the idle half |
 | 44 | CE-4854 | Štěchovice ear verdicts | ⏳ | |
 | 45 | CE-11057 | napalm live-play | ⏳ | |
@@ -91,6 +91,20 @@ Legend: ⏳ not started · 🔄 running · ✅ closed (passes — evidence) · �
 | `c8-open-100` | ❌ **FAIL 11/18** — *Blue down 3 … Blue down 9* | the `c8-open-*` third of **CE-2451** is **STILL VALID** |
 
 ⚠ **The goldens that differ are NOT the t = 0 layout difference CE-3449 describes.** `bc-room-clear`'s first differing snapshot is **t = 10 s** with real behaviour values (`health: golden 50 run 100`, `WeaponPosture.Kind: golden AtEase run Ready`, positions, a different first shooter) ⇒ behaviour moved since the capture, which is expected after the CE-2564…CE-2567 and CE-2563 fixes. Re-capture is still CE-3449's lean, but the *reason* in the row is stale — re-described when the wave is in.
+
+## 2b. The gate for the CE-8334 fix *(CLAUDE.md rule 8; the weapon phase is cross-cutting, so row 8 binds)*
+
+| # | command (verbatim) | `--no-build` | result | delta vs base |
+|---|---|---|---|---|
+| 1 | `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1 dotnet test …Fdp.Toolkits.Tests --no-build --filter FullyQualifiedName~CE2166_ThroughTheDispatcher_A10` | ✅ | **1 passed / 0 failed** | **red → green** (the fix's own red-proof: before it, `InvalidOperationException: ParallelReadCheck: a read of SimTransform on entity 0 while processing 1`) |
+| 2 | `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1 dotnet test …Fdp.Toolkits.Tests --no-build --filter "FullyQualifiedName~Fdp.Toolkit.Combat.Tests\|FullyQualifiedName~Fdp.Toolkit.Behavior.Tests"` | ✅ | **1263 passed / 0 failed / 0 skipped** (22 s) | 0 |
+| 3 | `dotnet test …Fdp.Toolkits.Tests --no-build` (whole suite) | ✅ | 6433 passed / **40 failed** / 2 skipped (15 m 48 s) | ⚠ see row 4 — a re-run of the SAME binary gave **25**, not 40 |
+| 4 | the 8 failing CLASSES run in ISOLATION at HEAD | ✅ | `EngagementFigureSystemTests` (14, incl. every `AllocatesNothing`), `LaserSpotSystemTests`, `QueryTimingsTests`, `ContentLayoutTests` **all pass**; only the Replication `S0*` convention rails stay red | ⇒ the rest were suite-interaction / CPU-contention artefacts of a 6 475-test run sharing 4 cores with 3 scenario shards |
+| 5 | **A/B on the survivors** — the one-line declaration REVERTED (`de42a8021f~1`), rebuilt, `--filter S0IdTypesRailTests\|S0WalkerTests\|S0ComponentTypesRailTests\|S0AuthoredTypesRailTests`; then restored and rebuilt | ✅ both arms | **base: 12 failed / 27 passed · HEAD: 12 failed / 27 passed — IDENTICAL** | **0 ⇒ PRE-EXISTING, confirmed, not assumed** |
+
+⚠ **Why the A/B was necessary and not ceremony**: the declaration is NOT inert outside the read-check. `ParallelReadCheck.OtherUnmanagedRO`'s third branch (`:201`) is **not** gated on `Compiled`, so declaring a type changes a cross-entity read from LIVE to the LAST-TICK row in any fixture where the brain phase never declared it. That is a real mechanism for flipping a test, so "it is only a declaration" would have been a guess.
+⚠ Working tree clean after every run (`git status --short` empty); the base arm `touch`es the file on each checkout — a restore with an old mtime is the fourth stale-binary trap.
+📌 The pre-existing Replication reds are NOT mine to fix and are NOT in my queue — recorded here so the next lane does not re-measure them.
 
 ## 3. Ids allocated
 
