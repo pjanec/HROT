@@ -152,15 +152,16 @@ public sealed class CanvasMapPickAdapter : IMapPickService
             ct);
 
     /// <inheritdoc/>
-    /// <remarks>⭐ S0 item 5 — the clicked world point as it is (local metres, Z 0): no geodetic conversion.</remarks>
+    /// <remarks>⭐ S0 item 5 — the clicked world point as it is (local metres): no geodetic conversion. ⭐ CE-6597 — WITH ITS HEIGHT: the 3-D map's hit (a roof, an upper floor), Z 0 on the
+    /// 2-D map — a Move picked on a roof goes to the roof (the muscle honours the goal's height: CE-3731).</remarks>
     public Task<Fdp.Core.WorldPoint> PickLocalAsync(CancellationToken ct = default) => PickLocalAsync(null, ct);
 
     /// <inheritdoc/>
     public Task<Fdp.Core.WorldPoint> PickLocalAsync(string? prompt, CancellationToken ct = default)
         => _pickers.RunPickAsync<Fdp.Core.WorldPoint>(
             Hrot.ScenarioEditor.Tools.ScenarioToolIds.PickLocation,
-            (tcs, remove) => new Fdp.Toolkit.Vis2D.Gizmos.FdpLocationPickerGizmo(
-                onPicked: worldPos => tcs.TrySetResult(new Fdp.Core.WorldPoint(worldPos.X, worldPos.Y, 0f)),
+            (tcs, remove) => Fdp.Toolkit.Vis2D.Gizmos.FdpLocationPickerGizmo.WithHeight(
+                onPicked: worldPos => tcs.TrySetResult(new Fdp.Core.WorldPoint(worldPos.X, worldPos.Y, worldPos.Z)),
                 onRemove: remove,
                 onCancelled: () => tcs.TrySetCanceled()),
             ct, prompt);
