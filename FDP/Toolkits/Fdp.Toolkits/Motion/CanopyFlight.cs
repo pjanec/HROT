@@ -54,8 +54,8 @@ namespace Fdp.Toolkit.Motion
         public static (float Turn, float Brakes) Land(Vector2 pos, float psi, Vector2 target, float height, Vector2 mean, ParachuteDto p)
         {
             float h = MathF.Max(height, 0f);
-            var up = mean.LengthSquared() > 0.25f ? -Vector2.Normalize(mean) : Vector2.UnitX;   // he lands facing the wind; in still air east, always the same way
-            var side = new Vector2(-up.Y, up.X);
+            var up = Upwind(mean);
+            var side = PatternSide(mean);
             float glide = Speed(p, PlanBrakes) / Sink(p, PlanBrakes);
             float have = h * glide;                                                    // the air he can fly through, at the planned brakes
             var at = pos - target + mean * (h / Sink(p, PlanBrakes));                  // where he is, seen from where the landing point will be in this air
@@ -65,7 +65,7 @@ namespace Fdp.Toolkit.Motion
 
             var entry = Pattern(full, glide, up, side);
             if (Vector2.Distance(at, entry) + full <= have)
-                return at.Length() > ParachuteModel.SpiralRadiusM ? (Steer(Angle(-at), psi), 0f) : (ParachuteModel.SpiralTurn, 0f);
+                return at.Length() > ParachuteModel.SpiralRadiusM ? (Steer(Angle(-at), psi), PlanBrakes) : (ParachuteModel.SpiralTurn, PlanBrakes);   // ⭐ CE-13157 — at the pattern's brakes: one sink rate from here to the ground, so a man who joins the pattern first is not caught up by the man above him
 
             // the farthest point back on the pattern he can still reach and fly on from, a little ahead of him
             for (float s = MathF.Min(full, have - LeadM); s > 0f; s -= 10f)
@@ -76,6 +76,12 @@ namespace Fdp.Toolkit.Motion
             }
             return Final(pos, psi, target, h, mean, up, side, p);
         }
+
+        /// <summary>He lands facing the wind; in still air east, always the same way.</summary>
+        private static Vector2 Upwind(Vector2 mean) => mean.LengthSquared() > 0.25f ? -Vector2.Normalize(mean) : Vector2.UnitX;
+
+        /// <summary>The side of the landing point his pattern is flown on: he comes in on the base leg FROM there. ⭐ CE-13157 — a team's later men take their lanes on this side, so that being behind and being beside add up.</summary>
+        public static Vector2 PatternSide(Vector2 mean) { var up = Upwind(mean); return new Vector2(-up.Y, up.X); }
 
         /// <summary>Straight at the point, the brakes trimmed so that the glide ends on it.</summary>
         private static (float, float) Final(Vector2 pos, float psi, Vector2 target, float h, Vector2 mean, Vector2 up, Vector2 side, ParachuteDto p)
