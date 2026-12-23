@@ -90,6 +90,14 @@ Legend: ⏳ not started · 🔄 running · ✅ closed (passes — evidence) · �
 | merges | all eight lanes merged at `7cf686778b`; nobody else has touched my open rows |
 | ⚠ **a lead for CE-3559 / CE-8340, NOT yet confirmed** | `CivilianMind.Born` (`CivilianState.cs:82`) exists and its own doc describes CE-3559's symptom verbatim — *"added later by the serial `CivilianFearSystem` … it landed after the kernel's last-tick capture, so a hostile judging him that frame read it outside the view and threw"*. But it is called from **ONE** place, `BehaviorTkbTranslator.cs:104`, and only `if (Armament.IsCivilianClass(template.DisType))`. ⇒ a **SOLDIER** who first gets a `Demeanour` mid-run (`Gestures.Set` on a hands-up, `Gestures.cs:48`) is NOT covered — which is exactly CE-8340's `ua-armed-surrender` case (*"the soldier's hands-up add, not CE-3559's civilian"*). ⛔ Stated as a lead only: the measurement is still running |
 
+## 0a. NEXT UP, and the order is forced by a measured hazard
+
+| row | plan |
+|---|---|
+| **CE-2160** (the `Roe` cluster GPF) · **CE-4630** (bt-doors in `--mode all`) | both rows describe `--mode all`, so both are being re-measured on the **CLUSTER tier** — `TIER=cluster … ua-universal-soldier,bt-doors`. ⛔ the editor tier cannot answer either |
+| **CE-3449** (four goldens differ, every check passes) | ⏸ **WAITING FOR A QUIET MACHINE — deliberately.** The flow is `--verify <s> --verify-capture` in a fresh process, then verify twice (`DESIGN_Scenario_Regression` §7: *"two fresh-process runs must give the same golden before one is committed"*). ⚠ **CE-4044 records that `bt-grenade-posture` — one of these four — differs between two fresh runs ON A LOADED MACHINE** (`MapLayerAssignmentSystem` attaches on a stopwatch budget, i.e. wall clock), and **CE-4704** records `uc-convoy-hit-ifv` drifting when captured under `JOBS=2`. ⇒ capturing now, while the cluster run has the box busy, would bake that drift into a committed golden. Capture at `JOBS=1` once the machine is idle |
+| **CE-3559 / CE-8340** | ⛔ SKIPPED — needs a decision, written up in [DECISIONS_Drone](DECISIONS_Drone.md) §1 with a lean |
+
 ## 1a. Lane check — self-wake-up `2026-12-23T00:45Z` (turn already in progress ⇒ steps 3–4 only)
 
 | | |
