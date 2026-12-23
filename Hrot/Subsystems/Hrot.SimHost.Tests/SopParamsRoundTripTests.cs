@@ -57,7 +57,7 @@ namespace Hrot.SimHost.Tests
                 catch (Exception ex) { skipped.Add($"{name}: {ex.GetType().Name}"); continue; }   // needs world state this rail has not built — not a drift
                 Parse(def, Json(changed), b, world, self);
 
-                if (a.AsSpan().SequenceEqual(b)) ignored.Add($"{name} ⇐ {Json(changed)}");
+                if (a.AsSpan().SequenceEqual(b) && !ForwardsItsOwnJson(name)) ignored.Add($"{name} ⇐ {Json(changed)}");
                 else exercised.Add((name, def.BrainTier, def.ManagedBlackboardVariables != null));
             }
 
@@ -123,6 +123,11 @@ namespace Hrot.SimHost.Tests
 
         /// <summary>⭐ The PRODUCTION serialiser itself (a boxed value serialises as its runtime type).</summary>
         private static string Json(object dto) => SopActions.ToJson(dto);
+
+        /// <summary>⭐ CE-8307 — a unit RELAY reads none of its params into its block by design: it passes its own start record's JSON on, unchanged, to every child
+        /// (<c>UnitRelayBehaviors.Relay</c>, <c>OwnJson</c>) — the children read them. ⛔ Not an ignored param.</summary>
+        private static bool ForwardsItsOwnJson(string name)
+            => name == Hrot.AI.Behaviors.Brains.UnitRelayBehaviors.UnitRelayMove || name == Hrot.AI.Behaviors.Brains.UnitRelayBehaviors.UnitRelayBreakContact;
 
         private static void Parse(BehaviorDefinition def, string json, byte[] into, EntityRepository world, Entity self)
         {
