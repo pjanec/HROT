@@ -66,6 +66,9 @@ namespace Fdp.Toolkit.Squad.Command
         Permission = 5,
         /// <summary>⭐ <c>CE-4624</c> MS-B4 (Minefields KG-7) — engineers to a minefield the unit cannot pass (APPENDED).</summary>
         Engineers = 6,
+        /// <summary>⭐ <c>CE-13111</c> (📄 Water &amp; Boats §10.11 D-1) — boats to land the requester's stowed squads at the request's point (its lane), asked of the ship it is
+        /// subordinated to (APPENDED).</summary>
+        Lift = 7,
     }
 
     /// <summary>⭐ <c>CE-2291</c> — SALUTE's S: the size of an element.</summary>

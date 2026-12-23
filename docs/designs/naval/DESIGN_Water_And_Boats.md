@@ -1020,7 +1020,7 @@ counts it as one man).
 | a platoon whose squads all have EMPTIED rosters and are stowed is not itself marked: it sums 0 authorized → Black / out of the fight | mark the platoon, or make `IsStowed` answer for it |
 | the save-mid-run-and-reload rail (A6) needs the removal — only the authored mark's scenario round trip is railed now | |
 
-### 10.11 CE-13111 / CE-13112 — how the landing force's request reaches the ship *(behaviors `2026-12-22`; build-state: DESIGN — ⚠ one decision for the user)*
+### 10.11 CE-13111 / CE-13112 — how the landing force's request reaches the ship *(behaviors `2026-12-22`; build-state: READY-TO-BUILD — D-1 and D-2 ✅ APPROVED by the user `2026-12-22`: "approved")*
 
 📐 **INVENTORY** (`2026-12-22`): `search_graph` `.*(DroneStrikeGroup|SupportCommand|RequestKind|StrikeRequest).*` Class ⇒ 5 (`SupportCommandBehavior` + its
 params/state/DTO); ⚠ the graph predates `DroneStrikeGroups` (grep: `Brains/DroneStrikeGroups.cs`, `DroneStrikeGroupSystem`, `PendingStrikeGroups`). grep:
@@ -1036,9 +1036,89 @@ params/state/DTO); ⚠ the graph predates `DroneStrikeGroups` (grep: `Brains/Dro
 | the drone HQ answers a strike by writing its OWN stock and asking creation — `DroneStrikeGroups.Request(world, hq, …)` called on the HQ's own tick | `DroneStrikeGroups.cs:39` |
 | a carried load's men are named after their TYPE (`presetTemplate.Name`, "Rifleman") — not `<squad> <role>`; F3's `*Raid ` cannot match them | `CreateEntityRequestSystem.cs:475` |
 
-| ⚠ decision | ⭐ lean | rejected — one line each |
+| ✅ decision (approved) | ⭐ the answer | rejected — one line each |
 |---|---|---|
 | **D-1 the route of the Lift** (R-1 says "`RequestKind.Lift` answered by the ship's `SupportCommand`-style staff") | ⭐ **the ship is the landing force's SUPPORT HQ in the ORBAT**: the scenario subordinates the landing force's top unit (here the platoon) to the ship (`UnitSubordinate` → the ship), so the platoon's `Lift` request travels UP to it by the built route and the ship's `ShipToShore` task answers it from its own picture — writing its own stock, asking the creation, exactly as the drone HQ does. Ashore nothing changes: the platoon still runs its own plan (it is the top of its plan, CC §7b) | a direct call from the platoon's play into the ship (a cross-entity write; "nothing reads another brain") · a sideways staff route (a new mechanism for one case) |
 | **D-2 the created men's names** | ⭐ `CarriedLoad` gains the men's NAMES (`<squad> <slot>`, `CompositeMembers`' scheme, B1) — a cross-lane edit in backend's `SeatPresets.cs` / `CreateEntityRequestSystem.cs:475` | a rename after creation (two writes) |
 
-⏭ When approved: classDiagram / sequence of `ShipToShore` (the ship's staff task), `WaveGroup` + `BoatWave`, `AmphibiousAssault` (the platoon task), then the build.
+**The build (first slice — `sr-ship-raid-quiet`):**
+
+```mermaid
+classDiagram
+  class AmphibiousAssault { <<NEW platoon behaviour>> Lane, GiveUpSeconds ; raises ONE Lift, Running until every squad is ashore }
+  class ReportQueue { <<existing>> Enqueue a staff report up the chain }
+  class RequestKind { <<existing enum>> + Lift = 7 appended }
+  class CommandPicture { <<existing>> Requests, folded by StaffInboxSystem }
+  class ShipToShoreSystem { <<NEW serial system, CGF pack>> answers Lift, settles waves, recovers boats }
+  class DroneStock { <<existing, CE-13109>> boat types and counts }
+  class StowedAboard { <<existing, CE-13110>> removed when the squad is launched }
+  class PendingWaves { <<NEW managed, brain-local, NoReplay>> boat names, lane, asked at }
+  class CarriedLoad { <<existing, CE-13108>> + Names (D-2) }
+  class CompositeMembers { <<existing>> the squad's men and their names }
+  class CommandOrders { <<existing>> Order Move }
+  AmphibiousAssault ..> ReportQueue : Lift at the lane
+  ReportQueue ..> CommandPicture : the ship's (D-1)
+  ShipToShoreSystem --> CommandPicture : reads, Answered
+  ShipToShoreSystem --> DroneStock : take, put back
+  ShipToShoreSystem --> StowedAboard : remove
+  ShipToShoreSystem ..> CarriedLoad : one boat request per squad
+  CarriedLoad ..> CompositeMembers : types and names
+  ShipToShoreSystem --> PendingWaves
+  ShipToShoreSystem ..> CommandOrders : each boat Move to the lane, then home
+```
+*What the picture shows: ONE new behaviour (the platoon's) and ONE new system (the ship's side); the request, the picture, the stock, the stowed marker,
+the creation with men aboard, the names and the move order all exist. The disembark is the squads' own SOP on a beached craft (B3, `Unloading`).*
+
+```mermaid
+sequenceDiagram
+  participant P as Raid Platoon - AmphibiousAssault
+  participant S as the ship - ShipToShoreSystem
+  participant G as creation - CreateEntityRequestSystem
+  participant B as each RHIB
+  participant Q as each squad - SOP
+  P->>S: Lift at the lane (staff report, up the chain - D-1)
+  S->>S: per stowed squad of the requester: stock minus 1, StowedAboard removed
+  S->>G: RHIB named ship W1 RHIB n, its CarriedLoad - the squad's men, named (D-2)
+  G-->>S: boat and men exist (found by name, as the strike groups)
+  S->>B: Order Move to the lane point
+  B->>B: beach (CE-13107) - phase Unloading
+  Q->>Q: out over the ramp or the side - their SOP
+  S->>B: nobody aboard - Order Move to the launch point
+  S->>S: near the ship - boat removed, stock plus 1
+  P->>P: every squad out and on land - Success
+```
+
+```mermaid
+graph TD
+  CGF["CgfLogicPack - the brain node"] -->|registers, serial, after the staff inbox| SS[ShipToShoreSystem]
+  CGF -->|the brain phase| AA[AmphibiousAssault on the platoon]
+  AA -->|ReportQueue| INBOX[StaffInboxSystem folds into the ship's picture]
+  INBOX --> SS
+  SS -->|EntityCreationRequest| GEN["CreateEntityRequestSystem - the creating node"]
+  SS -->|Order Move| BOAT["the RHIB's brain - its move order"]
+  BOAT --> NAV["NavalMotionModel - SimHost (beaching, CE-13107)"]
+```
+*Who runs it each frame: the CGF pack on the brain node — the ship needs no task of its own (the system answers for every ship with a boat stock whose brain is
+here); the boats' motion is the SimHost's, as for every boat.*
+
+| rule | value |
+|---|---|
+| one boat per squad (R-5: an RHIB seats a squad); the boat's type = the first boat type in the ship's stock | ⏳ speedboats split by fire team — later |
+| the boat's name `<ship> W<wave> <type name> <n>` (NV-20, C); the wave counter = the ship's launches | the `later` names in the scenario |
+| launch spacing: boats beside the launch point 15 m apart, one request each, all at once | ⏳ the 20 s launch rate (R-6) — later |
+| short stock ⇒ the squads without a boat stay stowed; the request stays until a boat returns | A5 |
+| a boat goes home when no live man rides as a passenger; back within 60 m of the launch point ⇒ removed, stock + 1; a damaged boat is not taken back | NV-18, R-6 |
+| `AmphibiousAssault` ⇒ Success when every subordinate squad is launched and no man of it is embarked; Failure after `GiveUpSeconds` (600) | A5 (first slice: no beach-exit line yet, R-4 ⏳) |
+| ⛔ parallel | the system is serial; the platoon's play writes only its own report queue |
+
+🔨 **As built (`2026-12-22`, `c8aec79b70` + the beach exit)** — where it differs from the table above, and why:
+- **the ship's side is a SYSTEM, not a task** (`ShipToShoreSystem`, CGF, serial): every ship with a carrier stock and a picture answers its Lifts — no task to author on
+  the ship; the writes (its stock, its picture, the squads' marker, the creation) are serial ones.
+- **one launch path**: `DroneStrikeGroups.Launch` (split out of `Request`, the drone path unchanged) creates the wave group and its boats; the group's settle, give-up and
+  dissolve are the strike groups' (`DroneStrikeGroupSystem`; `IsWaveName` beside `IsStrikeGroupName`).
+- **the wave's number** is the ship's launch count + 1 (unique and the same on every node; not consecutive per wave).
+- **the launch point** is 45 m AHEAD of the ship (`DroneHqDto.LaunchForwardM`); ⏳ beside the hull (B2).
+- **`CarriedLoad` lives in `Hrot.Core`** (same namespace) — behaviors does not reference `Hrot.Common`.
+- ⭐ **OFF THE BEACH (R-4, first slice)**: 📐 the first run of `sr-ship-raid-quiet` — F1 F2 R1 F4 passed, but every man got out and STOOD IN THE SHALLOWS at the
+  waterline, his brain doing nothing. ⇒ `AmphibiousAssault` sends each squad that is out of its boat to its BEACH EXIT — 40 m past the lane along the run-in (ship →
+  lane), the squads 15 m apart — and is done when every squad is there.

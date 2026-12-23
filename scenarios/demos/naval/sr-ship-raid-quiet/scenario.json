@@ -7,7 +7,7 @@
   "subsystemType": "Hrot.Scenario",
   "schemaVersion": "1.0",
   "terrainName": "coast",
-  "description": "What: a QUIET raid from the sea (DESIGN_Small_Boat_Raids \u00a78 sr-ship-raid-quiet; Water & Boats \u00a710.6a at raid scale; CE-13125 / CE-13113 \u2014 written FIRST, red until CE-13111 / CE-13112 land). On coast, the small ship 'Raider Ship' (TKB 132) lies at sea (300, 150), 560 m off the sandy beach (x 300, the waterline at y ~710). Aboard it, STOWED (no men yet, `StowedAboard`): the Raid Platoon's two squads, Raid 1 and Raid 2. The platoon's plan (\u23f3 CE-13112 AmphibiousAssault, its landing table: one wave of 2 RHIBs, lane 1 at the beach point (300, 712)) is not authored until that order exists \u2014 today nothing launches. Judge: (F1) 2 RHIBs exist beside the ship within 60 s; (F2) both beached (phase Unloading) before 300 s; (F3) every man of both squads on DRY ground before 360 s; (R1) nobody ever swims; (F4) a stowed squad is never reported destroyed (strength Green until it lands \u2014 CE-13110). Outcome not judged."
+  "description": "What: a QUIET raid from the sea (DESIGN_Small_Boat_Raids §8 sr-ship-raid-quiet; Water & Boats §10.6a at raid scale; CE-13125 / CE-13113 — written FIRST, red until CE-13111 / CE-13112 land). On coast, the small ship 'Raider Ship' (TKB 132) lies at sea (300, 150), 560 m off the sandy beach (x 300, the waterline at y ~710). Aboard it, STOWED (no men yet, `StowedAboard`): the Raid Platoon's two squads, Raid 1 and Raid 2. The Raid Platoon is the ship's SUPPORTED unit — subordinated to the ship in the ORBAT (W&B §10.11 D-1) — and its plan's task 1 is AmphibiousAssault to the lane's beach point (300, 712): it asks the ship for a Lift; the ship launches one RHIB per stowed squad (each squad's men created aboard, named as the squad's own — D-2). Judge: (F1) 2 RHIBs exist beside the ship within 60 s; (F2) both beached (phase Unloading) before 300 s; (F3) every man of both squads on DRY ground before 360 s; (R1) nobody ever swims; (F4) a stowed squad is never reported destroyed (strength Green until it lands — CE-13110). Outcome not judged."
  },
  "entities": {
   "a1302500-0000-4000-8000-000000000001": {
@@ -56,8 +56,26 @@
    "MissionPlan": {
     "PlanData": {
      "activeTaskId": "00000000-0000-0000-0000-000000000000",
-     "tasks": []
+     "tasks": [
+      {
+       "taskId": "a1302500-0000-4000-8000-0000000000a1",
+       "executingEngine": "",
+       "behaviorName": "AmphibiousAssault",
+       "behaviorParams": {
+        "Lane": [
+         300,
+         712,
+         0
+        ]
+       },
+       "triggers": []
+      }
+     ]
     }
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "a1302500-0000-4000-8000-000000000001",
+    "Designation": "Support"
    }
   },
   "a1302500-0000-4000-8000-000000000011": {

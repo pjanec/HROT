@@ -1,0 +1,231 @@
+using System;
+using System.Linq;
+using System.Numerics;
+using Fdp.Core;
+using Fdp.Core.CommandHierarchy;
+using Fdp.Toolkit.Behavior;
+using Fdp.Toolkit.Behavior.Components;
+using Fdp.Toolkit.Behavior.Events;
+using Fdp.Toolkit.Combat.Components;
+using Fdp.Toolkit.Motion;
+using Fdp.Toolkit.Navigation;
+using Fdp.Toolkit.NetworkSpawning.Events;
+using Fdp.Toolkit.Replication;
+using Fdp.Toolkit.Replication.Components;
+using Fdp.Toolkit.Squad.Command;
+using Fdp.Toolkit.Squad.Components;
+using Hrot.AI.Behaviors.Brains;
+using Hrot.Map.Common;
+using Xunit;
+
+namespace Hrot.SimHost.Tests
+{
+    /// <summary>
+    /// ⭐⭐ <c>CE-13111</c> / <c>CE-13112</c> (📄 docs/designs/naval/DESIGN_Water_And_Boats.md §10.11; D-1 / D-2 approved by the user <c>2026-12-22</c>) — SHIP TO SHORE:
+    /// a ship answers a Lift from the unit under it with ONE boat per stowed squad of that unit, the squad's men created IN it and named as the squad's own, the
+    /// squad's marker gone; the wave sends each boat to the lane and home once its squad is out; an empty boat back home goes into the stock (one just launched
+    /// never); the landing force asks for the lift once and is done when every squad is out of its boat.
+    /// </summary>
+    public sealed class ShipToShoreTests : IDisposable
+    {
+        private readonly EntityRepository _w = new();
+        private const long SquadType = 7302, Man = 7401;
+        private static readonly Vector3 Lane = new(300f, 712f, 0f);
+
+        public ShipToShoreTests()
+        {
+            _w.RegisterComponent<SimTransform>();
+            _w.RegisterComponent<SimVelocity>();
+            _w.RegisterComponent<EntityInfo>();
+            _w.RegisterComponent<NetworkIdentity>();
+            _w.RegisterComponent<TkbIdentity>();
+            _w.RegisterComponent<Health>();
+            _w.RegisterComponent<DroneStock>();
+            _w.RegisterComponent<DroneHqLink>();
+            _w.RegisterComponent<UnitRoster>();
+            _w.RegisterComponent<UnitSubordinate>();
+            _w.RegisterComponent<StowedAboard>();
+            _w.RegisterComponent<Locomotion>();
+            _w.RegisterComponent<NavigationIntent>();
+            _w.RegisterComponent<NavigationStatus>();
+            _w.RegisterComponent<PassengerBuffer>();
+            _w.RegisterComponent<ReportOutbox>();
+            _w.RegisterManagedComponent<PendingStrikeGroups>();
+            _w.Bus.RegisterManaged<EntityCreationRequest>();
+            _w.Bus.RegisterManaged<AssignBehaviorEvent>();
+            _w.Bus.RegisterManaged<AssignTacticalIntentEvent>();
+            _w.Bus.Register<CmdAssignSubordinate>();
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            var squad = new Fdp.Interfaces.TkbTemplate("TestSquad", SquadType);
+            var comp = new Hrot.Map.Definitions.Tkb.TkbCompositionDefBuilder { Echelon = "Squad" };
+            comp.Subordinates.Add(new Hrot.Map.Definitions.Tkb.TkbChildSlot { TkbType = new TkbTypeId(Man), Count = 1, Designation = TacticalDesignation.SquadLeader });
+            comp.Subordinates.Add(new Hrot.Map.Definitions.Tkb.TkbChildSlot { TkbType = new TkbTypeId(Man), Count = 2, Designation = TacticalDesignation.Wingman, FireTeam = FireTeam.A });
+            squad.AddDescriptor(comp.Build());
+            db.Register(squad);
+            db.Register(new Fdp.Interfaces.TkbTemplate("TestSoldier", Man));
+            _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+        }
+
+        public void Dispose() => _w.Dispose();
+
+        private Entity Ship(int rhibs = 4)
+        {
+            var e = _w.CreateEntity();
+            _w.AddComponent(e, new SimTransform { Position = new Vector3(300f, 150f, 0f), Rotation = Quaternion.Identity });
+            _w.AddComponent(e, new EntityInfo { Name = "Raider Ship", ForceId = ForceId.Friend });
+            _w.AddComponent(e, new NetworkIdentity { Value = 8001 });
+            _w.AddComponent(e, new Health { Current = 5000f, Max = 5000f });
+            _w.AddComponent(e, DroneStocks.From(new Fdp.Toolkit.Tkb.Domain.DroneStockDto
+            {
+                Entries = new() { new() { Type = TkbEntityTypes.Boat_AssaultRhib, Count = rhibs } },
+            }));
+            return e;
+        }
+
+        private Entity Squad(string name, int nid, Entity? stowedOn)
+        {
+            var e = _w.CreateEntity();
+            _w.AddComponent(e, new EntityInfo { Name = name, ForceId = ForceId.Friend });
+            _w.AddComponent(e, new NetworkIdentity { Value = nid });
+            _w.AddComponent(e, new TkbIdentity { TkbType = new TkbTypeId(SquadType) });
+            _w.AddComponent(e, new UnitRoster());
+            if (stowedOn is { } ship) _w.AddComponent(e, new StowedAboard { Ship = new EntityLink(new EntityRef(8001)) });
+            return e;
+        }
+
+        private Entity Platoon(params Entity[] squads)
+        {
+            var p = _w.CreateEntity();
+            _w.AddComponent(p, new EntityInfo { Name = "Raid Platoon", ForceId = ForceId.Friend });
+            _w.AddComponent(p, new NetworkIdentity { Value = 8100 });
+            var roster = new UnitRoster();
+            foreach (var s in squads) { UnitRoster.Add(ref roster, s); _w.AddComponent(s, new UnitSubordinate { Commander = p }); }
+            _w.AddComponent(p, roster);
+            return p;
+        }
+
+        private EntityCreationRequest[] Asked()
+        {
+            _w.Bus.SwapBuffers();
+            return _w.Bus.ReadManaged<EntityCreationRequest>().ToArray();
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13111</c> (D-1, D-2, A6, NV-19/20) — a Lift launches ONE wave: a group "&lt;ship&gt; W1" and one RHIB per STOWED squad of the requester, named
+        /// "&lt;ship&gt; W1 RHIB k", each carrying its squad's men (the squad's composition, named as the squad's own) and the squad's network id; the stock falls by
+        /// the boats; each launched squad's marker is gone; a squad not stowed (already ashore) gets no boat. 🔴 Red-proof: the names not passed ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13111_ALift_LaunchesOneRhibPerStowedSquad_TheirMenAboardAndNamed()
+        {
+            var ship = Ship();
+            var raid1 = Squad("Raid 1", 8201, ship);
+            var raid2 = Squad("Raid 2", 8202, ship);
+            var ashore = Squad("Raid 3", 8203, null);
+            var platoon = Platoon(raid1, raid2, ashore);
+
+            Assert.True(ShipToShore.Answer(_w, ship, platoon, Lane));
+            Assert.Equal(2, DroneStocks.CountOf(_w.GetComponentRO<DroneStock>(ship), TkbEntityTypes.Boat_AssaultRhib));
+            Assert.False(_w.HasComponent<StowedAboard>(raid1));
+            Assert.False(_w.HasComponent<StowedAboard>(raid2));
+            var asked = Asked();
+            var group = asked.Single(r => r.TkbType == TkbEntityTypes.Unit_InfantrySquad);
+            Assert.Equal("Raider Ship W1", (string)((EntityInfo)group.InitialComponents!.Single(c => c is EntityInfo)).Name);
+            var boats = asked.Where(r => r.TkbType == TkbEntityTypes.Boat_AssaultRhib).ToArray();
+            Assert.Equal(new[] { "Raider Ship W1 RHIB 1", "Raider Ship W1 RHIB 2" },
+                boats.Select(b => (string)((EntityInfo)b.InitialComponents!.Single(c => c is EntityInfo)).Name).ToArray());
+            var load = (Hrot.Common.EntityCreation.CarriedLoad)boats[0].InitialComponents!.Single(c => c is Hrot.Common.EntityCreation.CarriedLoad);
+            Assert.Equal(8201, load.SquadNetworkId);
+            Assert.Equal(3, load.Men.Count);
+            Assert.Equal(new[] { "Raid 1 Leader", "Raid 1 A Rifleman 1", "Raid 1 A Rifleman 2" }, load.Names!.ToArray());
+            // nothing stowed is left: a second Lift launches nothing
+            Assert.False(ShipToShore.Answer(_w, ship, platoon, Lane));
+        }
+
+        /// <summary>⭐ <c>CE-13111</c> (A5) — short stock: as many squads as boats; the rest stay stowed (and ask again). 🔴 Red-proof: no stock check ⇒ three boats.</summary>
+        [Fact]
+        public void CE13111_ShortStock_TheRestStayStowed()
+        {
+            var ship = Ship(rhibs: 1);
+            var raid1 = Squad("Raid 1", 8201, ship);
+            var raid2 = Squad("Raid 2", 8202, ship);
+            var platoon = Platoon(raid1, raid2);
+            Assert.True(ShipToShore.Answer(_w, ship, platoon, Lane));
+            Assert.Single(Asked().Where(r => r.TkbType == TkbEntityTypes.Boat_AssaultRhib));
+            Assert.False(_w.HasComponent<StowedAboard>(raid1));
+            Assert.True(_w.HasComponent<StowedAboard>(raid2));
+            Assert.True(AmphibiousAssaultBehavior.AnyStowed(_w, platoon));
+        }
+
+        private Entity Boat(Entity ship, Vector3 at, Vector3 goingTo, float health = 400f)
+        {
+            var b = _w.CreateEntity();
+            _w.AddComponent(b, new SimTransform { Position = at, Rotation = Quaternion.Identity });
+            _w.AddComponent(b, new TkbIdentity { TkbType = new TkbTypeId(TkbEntityTypes.Boat_AssaultRhib) });
+            _w.AddComponent(b, new Locomotion { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.Surface });
+            _w.AddComponent(b, new DroneHqLink { Hq = new EntityLink(new EntityRef(8001)) });
+            _w.AddComponent(b, new NavigationIntent { IntentId = 3, FinalDestination = goingTo });
+            _w.AddComponent(b, new NavigationStatus { IntentId = 3, Result = NavigationResult.Arrived });
+            _w.AddComponent(b, new Health { Current = health, Max = 400f });
+            return b;
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13111</c> (NV-18, R-6) — an EMPTY boat back at its ship's launch point on its way home goes back into the stock and is removed; one just launched
+        /// there (its move is to the lane) is not; a damaged one is not. 🔴 Red-proof: the "on its way home" test dropped ⇒ the just-launched boat is taken back.
+        /// </summary>
+        [Fact]
+        public void CE13111_AnEmptyBoatHome_GoesBackIntoTheStock_NotOneJustLaunched_NorADamagedOne()
+        {
+            var ship = Ship(rhibs: 2);
+            var home = new Vector3(306f, 150f, 0f);   // 6 m ahead (no DroneHqDto here: the default)
+            var launched = Boat(ship, home, Lane);
+            var back = Boat(ship, home + new Vector3(10f, 0f, 0f), home);
+            var hurt = Boat(ship, home, home, health: 200f);
+            Assert.False(ShipToShore.TryRecover(_w, launched));
+            Assert.False(ShipToShore.TryRecover(_w, hurt));
+            Assert.True(ShipToShore.TryRecover(_w, back));
+            Assert.Equal(3, DroneStocks.CountOf(_w.GetComponentRO<DroneStock>(ship), TkbEntityTypes.Boat_AssaultRhib));
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13112</c> (A5, R-4) — the landing force asks ONCE (a Lift up its chain, at the lane), not again within the re-ask time; a squad out of its boat is
+        /// sent INLAND to its beach exit (40 m past the lane along the run-in); done only when every squad is there. 🔴 Red-proof: no move inland ⇒ never sent, never done.
+        /// </summary>
+        [Fact]
+        public void CE13112_TheLandingAsksOnce_AndIsDoneWhenEverySquadIsOutOfItsBoat()
+        {
+            _w.SetSingletonUnmanaged(new GlobalTime { TotalTime = 10 });
+            var ship = Ship();
+            var raid1 = Squad("Raid 1", 8201, ship);
+            var platoon = Platoon(raid1);
+            _w.AddComponent(platoon, new UnitSubordinate { Commander = ship });
+            var p = new AmphibiousAssaultParams { Lane = Lane, GiveUpSeconds = 600f };
+            var s = new AmphibiousAssaultState();
+            Assert.Equal(Fbt.NodeStatus.Running, AmphibiousAssaultBehavior.Run(ref p, ref s, platoon, _w));
+            Assert.Equal(Fbt.NodeStatus.Running, AmphibiousAssaultBehavior.Run(ref p, ref s, platoon, _w));
+            var outbox = _w.GetComponentRO<ReportOutbox>(platoon);
+            Assert.Equal(1, outbox.Queued.Count);
+            Assert.Equal((byte)RequestKind.Lift, outbox.Queued.Items[0].Report.Subtype);
+            Assert.Equal(Lane, outbox.Queued.Items[0].Report.At);
+            // launched: the marker gone, but no man exists yet ⇒ not done
+            _w.RemoveComponent<StowedAboard>(raid1);
+            Assert.Equal(Fbt.NodeStatus.Running, AmphibiousAssaultBehavior.Run(ref p, ref s, platoon, _w));
+            // a man of it exists, on foot at the waterline ⇒ sent INLAND to the beach exit (R-4), not done yet
+            var man = _w.CreateEntity();
+            _w.AddComponent(man, new SimTransform { Position = Lane, Rotation = Quaternion.Identity });
+            var roster = _w.GetComponentRO<UnitRoster>(raid1);
+            UnitRoster.Add(ref roster, man);
+            _w.SetComponent(raid1, roster);
+            _w.Bus.SwapBuffers(); _w.Bus.SwapBuffers();
+            Assert.Equal(Fbt.NodeStatus.Running, AmphibiousAssaultBehavior.Run(ref p, ref s, platoon, _w));
+            _w.Bus.SwapBuffers();
+            var sent = _w.Bus.ReadManaged<AssignTacticalIntentEvent>().ToArray();
+            Assert.Single(sent);
+            Assert.Equal(raid1, sent[0].Entity);
+            // at the exit — 40 m past the lane along the run-in, ship → lane (+Y here) ⇒ done
+            _w.GetComponentRW<SimTransform>(man).Position = Lane + new Vector3(0f, AmphibiousAssaultBehavior.ExitMetres, 0f);
+            Assert.Equal(Fbt.NodeStatus.Success, AmphibiousAssaultBehavior.Run(ref p, ref s, platoon, _w));
+        }
+    }
+}
