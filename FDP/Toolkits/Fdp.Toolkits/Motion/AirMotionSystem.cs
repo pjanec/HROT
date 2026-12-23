@@ -78,10 +78,16 @@ namespace Fdp.Toolkit.Motion
             if (intent.Mode == NavigationMode.FollowRoute && !onField) EnsurePath(repo, e, in intent, terrain, cls, fresh);
             else if (intent.Mode == NavigationMode.FlyIndoors) EnsureIndoor(repo, e, in intent, terrain);   // ⭐ CE-13076
             var frame = new MotionFrame(repo, e, ref repo.GetComponentRW<SimTransform>(e), ref repo.GetComponentRW<SimVelocity>(e)) { Terrain = terrain };
-            if (intent.Mode == NavigationMode.Manual && drives && repo.HasComponent<ManualDrive>(e))
-                model.Manual(ref frame, in repo.GetComponentRO<ManualDrive>(e), deltaTime);
-            else
-                model.Autonomous(ref frame, in intent, deltaTime);
+            var before = Fdp.Toolkit.Terrain.TerrainWorld.Asker;
+            Fdp.Toolkit.Terrain.TerrainWorld.Asker = e;   // ⭐ CE-13162 — its own hold's floor is no ground under it (CE-3753's rule, for flyers)
+            try
+            {
+                if (intent.Mode == NavigationMode.Manual && drives && repo.HasComponent<ManualDrive>(e))
+                    model.Manual(ref frame, in repo.GetComponentRO<ManualDrive>(e), deltaTime);
+                else
+                    model.Autonomous(ref frame, in intent, deltaTime);
+            }
+            finally { Fdp.Toolkit.Terrain.TerrainWorld.Asker = before; }
         }
 
         private readonly System.Collections.Generic.List<System.Numerics.Vector3> _indoor = new();
