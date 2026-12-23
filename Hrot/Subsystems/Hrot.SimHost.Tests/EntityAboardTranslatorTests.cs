@@ -64,6 +64,25 @@ namespace Hrot.SimHost.Tests
             Assert.True(late.HasComponent<Aboard>(ghost), "the owner's own Aboard is never taken by its own old sample");
         }
 
+        /// <summary>⭐ <c>CE-3803</c> — after a world replacement the published instances are deleted and the handles reused: no leave is written for last world's riders.
+        /// 🔴 Red-proof: the list not cleared ⇒ a stale Active 0 sample is written.</summary>
+        [Fact]
+        public void CE3803_AfterAWorldReplacement_NoStaleLeaveIsSent()
+        {
+            using var w = World();
+            var e = w.CreateEntity();
+            w.AddComponent(e, new NetworkIdentity(7601));
+            w.AddComponent(e, new NetworkAuthority(primaryOwnerId: 1, localNodeId: 1));
+            w.AddComponent(e, OnDeck(2f));
+            var egress = new EntityAboardEgressTranslator(participant: null);
+            egress.ScanAndPublish(w);
+            Assert.Equal(1, egress.SentSampleCount);
+            WorldEpoch.Advance(w);
+            w.RemoveComponent<Aboard>(e);
+            egress.ScanAndPublish(w);
+            Assert.Equal(1, egress.SentSampleCount);
+        }
+
         /// <summary>
         /// ⭐ The sender writes when he BOARDS, NOT while he stands still (30 ticks: one sample) nor for a 2 cm shuffle, AGAIN when he has walked 10 cm, and ONCE more when he leaves (Active 0).
         /// 🔴 Red-proofs: the place compared exactly ⇒ a sample for the shuffle; the leave not published ⇒ a receiver keeps him aboard.

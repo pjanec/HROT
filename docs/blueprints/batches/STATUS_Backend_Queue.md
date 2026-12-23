@@ -145,3 +145,9 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 - ⏭ next: CE-3796 — shut doors aboard a moving vehicle (DoorPassageSystem serves frame doors).
 - filed for others: CE-3794 (→ behaviors / ship: a move onto a vehicle asks its ramp down), CE-3795 (→ ship: CE-16002 rail red at base).
 
+
+### `2026-12-23` early morning
+- ✅ CE-3796 (frame doors), CE-3789 (burst + round halves), CE-3752 (`nv-cb90-magazine`), CE-3611 protocol row, CE-13108 (cross-node), CE-3764 (cap kept 16), CE-3738 (`nv-board-and-stand`), CE-3755 (`nv-lcm-he-hole`; RPGs burst on hulls), CE-3768 (`nv-ship-smoke`), CE-3798 + CE-3802 (the HEAT jet; one warhead one burst), CE-16015 (ship's leaks), CE-3803 (state classification 60 → 16; the rest filed per lane CE-3804…3808).
+- filed for others: CE-3797 (behaviors), CE-3804…3808, CE-3809 (terrain).
+- ⏭ next: CE-3800 (a swimmer turned from a full craft walks back to the bank), CE-3801 (a ramp from deeper water), CE-3799 (allocation rails at base), CE-3627, CE-3725, CE-3732, CE-3734, CE-3760.
+- worker: fresh Sonnet worker from CE-3800 (the old one's context ~860k).

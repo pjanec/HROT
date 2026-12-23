@@ -1,0 +1,413 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "coast",
+    "description": "What: the raid from the sea AGAINST a defended beach, with LANDING FIRES (DESIGN_Small_Boat_Raids \u00a78 sr-raid-opposed; \u00a77b SR-9; CE-13122 \u2014 written FIRST). As sr-ship-raid-quiet (the Raider Ship launches a wave of RHIBs carrying Raid 1 and Raid 2 to the lane at (300, 712)), and the ship has its own gunboat, 'Raider Swift' (TKB 124, two crewed guns), at (500, 300). A 'Beach Sentry' stands 90 m up the beach at (300, 800) and two 'Depth Gunner's 350 m inland at (300, 1060). Judge: when the wave settles the ship sends the Swift to cover the landing (BoatSupportByFire); its guns fire on the defenders while the RHIBs run in; once a RHIB is within 200 m of the beach the Swift's fire SHIFTS: no round at the sentry on the beach any more (the depth may still be fired on); both squads land on dry ground; nobody swims. Outcome (a band, never blocking): the defenders hit."
+  },
+  "entities": {
+    "a1302500-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          300,
+          150,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 132
+      },
+      "EntityInfo": {
+        "Name": "Raider Ship",
+        "ForceId": "Friend"
+      }
+    },
+    "a1302500-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          300,
+          150,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 305
+      },
+      "EntityInfo": {
+        "Name": "Raid Platoon",
+        "ForceId": "Friend"
+      },
+      "MissionPlan": {
+        "PlanData": {
+          "activeTaskId": "00000000-0000-0000-0000-000000000000",
+          "tasks": [
+            {
+              "taskId": "a1302500-0000-4000-8000-0000000000a1",
+              "executingEngine": "",
+              "behaviorName": "AmphibiousAssault",
+              "behaviorParams": {
+                "Lane": [
+                  300,
+                  712,
+                  0
+                ]
+              },
+              "triggers": []
+            }
+          ]
+        }
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "a1302500-0000-4000-8000-000000000001",
+        "Designation": "Support"
+      }
+    },
+    "a1302500-0000-4000-8000-000000000011": {
+      "SimTransform": {
+        "Position": [
+          300,
+          150,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 302
+      },
+      "EntityInfo": {
+        "Name": "Raid 1",
+        "ForceId": "Friend"
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "a1302500-0000-4000-8000-000000000002",
+        "Designation": "SquadLeader"
+      },
+      "StowedAboard": {
+        "Ship": "a1302500-0000-4000-8000-000000000001"
+      }
+    },
+    "a1302500-0000-4000-8000-000000000012": {
+      "SimTransform": {
+        "Position": [
+          300,
+          150,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 302
+      },
+      "EntityInfo": {
+        "Name": "Raid 2",
+        "ForceId": "Friend"
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "a1302500-0000-4000-8000-000000000002",
+        "Designation": "SquadLeader"
+      },
+      "StowedAboard": {
+        "Ship": "a1302500-0000-4000-8000-000000000001"
+      }
+    },
+    "5c0f0000-0000-4000-8000-000000000110": {
+      "SimTransform": {
+        "Position": [
+          500,
+          300,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 124
+      },
+      "EntityInfo": {
+        "Name": "Raider Swift",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 700,
+        "Max": 700
+      },
+      "SeatPresetsFilled": {
+        "Filled": 1
+      },
+      "PassengerBuffer": {
+        "Count": 5,
+        "Passengers": [
+          "5c0f0000-0000-4000-8000-000000000111",
+          "5c0f0000-0000-4000-8000-000000000112",
+          "5c0f0000-0000-4000-8000-000000000113",
+          "5c0f0000-0000-4000-8000-000000000114",
+          "5c0f0000-0000-4000-8000-000000000115"
+        ],
+        "Seats": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "a1302500-0000-4000-8000-000000000001",
+        "Designation": "Wingman"
+      }
+    },
+    "5c0f0000-0000-4000-8000-000000000111": {
+      "SimTransform": {
+        "Position": [
+          504.6,
+          300.0,
+          1.5
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Swift Coxswain",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "5c0f0000-0000-4000-8000-000000000110",
+        "Seat": 0
+      }
+    },
+    "5c0f0000-0000-4000-8000-000000000112": {
+      "SimTransform": {
+        "Position": [
+          502.7,
+          300.0,
+          3.8
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Swift Tub Gunner",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "5c0f0000-0000-4000-8000-000000000110",
+        "Seat": 1
+      }
+    },
+    "5c0f0000-0000-4000-8000-000000000113": {
+      "SimTransform": {
+        "Position": [
+          495.6,
+          300.0,
+          1.9
+        ],
+        "Rotation": [
+          0,
+          0,
+          -1.0,
+          0.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Swift Aft Gunner",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "5c0f0000-0000-4000-8000-000000000110",
+        "Seat": 2
+      }
+    },
+    "5c0f0000-0000-4000-8000-000000000114": {
+      "SimTransform": {
+        "Position": [
+          503.3,
+          300.0,
+          3.6
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 600
+      },
+      "EntityInfo": {
+        "Name": "Swift Tub Gun",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "5c0f0000-0000-4000-8000-000000000110",
+        "Seat": 3
+      }
+    },
+    "5c0f0000-0000-4000-8000-000000000115": {
+      "SimTransform": {
+        "Position": [
+          495.1,
+          300.0,
+          1.8
+        ],
+        "Rotation": [
+          0,
+          0,
+          -1.0,
+          0.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 600
+      },
+      "EntityInfo": {
+        "Name": "Swift Aft Gun",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "5c0f0000-0000-4000-8000-000000000110",
+        "Seat": 4
+      }
+    },
+    "5c0f0000-0000-4000-8000-000000000140": {
+      "SimTransform": {
+        "Position": [
+          300,
+          800,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          1,
+          0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 2003
+      },
+      "EntityInfo": {
+        "Name": "Beach Sentry",
+        "ForceId": "Hostile"
+      },
+      "Behavior": {
+        "Name": "CombatPosture",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    },
+    "5c0f0000-0000-4000-8000-000000000141": {
+      "SimTransform": {
+        "Position": [
+          290,
+          1060,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          1,
+          0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 2003
+      },
+      "EntityInfo": {
+        "Name": "Depth Gunner 1",
+        "ForceId": "Hostile"
+      },
+      "Behavior": {
+        "Name": "CombatPosture",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    },
+    "5c0f0000-0000-4000-8000-000000000142": {
+      "SimTransform": {
+        "Position": [
+          310,
+          1060,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          1,
+          0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 2003
+      },
+      "EntityInfo": {
+        "Name": "Depth Gunner 2",
+        "ForceId": "Hostile"
+      },
+      "Behavior": {
+        "Name": "CombatPosture",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    }
+  }
+}

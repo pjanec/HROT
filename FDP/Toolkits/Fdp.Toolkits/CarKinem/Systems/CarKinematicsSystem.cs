@@ -208,13 +208,18 @@ namespace CarKinem.Systems
         private Fdp.Toolkit.Terrain.TerrainWorld? _terrainWorld;
         /// <summary>⭐ CE-3607 — the view's moving buildings at the tick's start (null = none), and whether the world registers <see cref="Fdp.Toolkit.Terrain.Aboard"/>.</summary>
         private Fdp.Toolkit.Terrain.FramePoses? _frames;
+        [Fdp.Core.FrameScratch("set at the top of every tick before any step reads it")]
         private bool _aboard;
+        [Fdp.Core.FrameScratch("set at the top of every tick before any step reads them")]
         private bool _climbs, _stances;
         /// <summary>⭐ CE-3607 — the batch this thread's body belongs to (its command buffer takes the <see cref="Fdp.Toolkit.Terrain.Aboard"/> add / remove); null = serial.</summary>
+        [Fdp.Core.FrameScratch("the batch being run on this thread: set by each batch, null on the serial path")]
         [ThreadStatic] private static Fdp.Core.Jobs.BatchContext? t_ctx;
         /// <summary>⭐ CE-4695 — the terrain's water (<see cref="Fdp.Toolkit.Terrain.TerrainWater"/>), taken with <see cref="_terrainWorld"/>.</summary>
         private Fdp.Toolkit.Terrain.TerrainWater? _water;
+        [Fdp.Core.FrameScratch("the sea this tick, set before the step whenever the terrain has water; read only there")]
         private Fdp.Toolkit.Terrain.SeaState _sea;   // ⭐ CE-13095
+        [Fdp.Core.FrameScratch("this tick's sim time for the sea, set with the sea state")]
         private double _seaTime;
         // ⭐ CE-4621 MC-2 — the surface-class grid and what it was built from (the terrain world, the road network's segment count)
         private Fdp.Toolkit.Terrain.SurfaceClassGrid? _surface;

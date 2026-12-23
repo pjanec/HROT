@@ -139,6 +139,8 @@ namespace Fdp.TestShared
                 if (op.OperandType == OperandType.InlineMethod && (op == OpCodes.Call || op == OpCodes.Callvirt))
                 {
                     int token = BitConverter.ToInt32(il, i);
+                    // ⭐ CE-4772 / CE-3803 — a method of a GENERIC type or method needs its arguments to resolve its tokens: without them every call read as none (the 12 drone-state egress translators).
+                    //    ⛔ Resolve() THROWS, naming the type and member, rather than swallowing ArgumentException: a probe that turns "I could not resolve this" into "this field is unclassified" is why that sat red and unread.
                     if (match(Resolve(method, token))) return true;
                 }
                 i += OperandSize(op, il, i);

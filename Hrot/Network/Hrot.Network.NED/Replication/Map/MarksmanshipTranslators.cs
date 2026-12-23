@@ -20,8 +20,11 @@ namespace Hrot.Map.Common.Replication.Egress
     {
         private readonly Fdp.Network.Cyclone.Translators.PublishedInstances<AimedShotRecordWire> _instances;
         private readonly int _node;
+        [Fdp.Core.SessionState("the record key counter, only grows")]
         private int _next = 1;
+        [Fdp.Core.ProtocolCache("the references of records still open, forgotten when the instances are (OnFrame)")]
         private readonly Dictionary<Entity, (int Shooter, int Man, int Device, int Target)> _refs = new();   // taken while the record is OPEN
+        [Fdp.Core.ProtocolCache("records already sent, forgotten when the instances are (OnFrame)")]
         private readonly HashSet<Entity> _sent = new();
         private EntityRepository? _queryWorld;
         private EntityQuery? _query;
@@ -108,7 +111,9 @@ namespace Hrot.Map.Common.Replication.Egress
     {
         private readonly Fdp.Network.Cyclone.Translators.PublishedInstances<EngagementFigureRowWire> _instances;
         private readonly int _node;
+        [Fdp.Core.SessionState("the record key counter, only grows")]
         private int _next = 1;
+        [Fdp.Core.ProtocolCache("what was last sent per row, forgotten when the instances are (OnFrame)")]
         private readonly Dictionary<Entity, (int Seq, int FigureNet, double Seen, double Down, uint Track, int Expo, uint Path)> _rows = new();   // what was last SENT: a row is compared to it, no sample is built for an unchanged one
         private EntityRepository? _queryWorld;
         private EntityQuery? _query;
@@ -197,6 +202,7 @@ namespace Hrot.Map.Common.Replication.Ingress
         private readonly DdsReader<AimedShotRecordWire>? _reader;
         private readonly NetworkEntityMap _entityMap;
         private readonly int _node;
+        [Fdp.Core.FrameScratch("the keys created in this poll: cleared at the top of each poll")]
         private readonly HashSet<long> _pending = new();
         private EntityRepository? _queryWorld;
         private EntityQuery? _query;
@@ -308,6 +314,7 @@ namespace Hrot.Map.Common.Replication.Ingress
         private readonly DdsReader<EngagementFigureRowWire>? _reader;
         private readonly NetworkEntityMap _entityMap;
         private readonly int _node;
+        [Fdp.Core.FrameScratch("the keys created in this poll: cleared at the top of each poll")]
         private readonly HashSet<long> _pending = new();
         private EntityRepository? _queryWorld;
         private EntityQuery? _query;

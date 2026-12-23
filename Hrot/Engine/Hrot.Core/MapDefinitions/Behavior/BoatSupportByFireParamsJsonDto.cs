@@ -22,5 +22,19 @@ namespace Hrot.Map.Definitions.Behavior
         /// <summary>Its speed to a station (m/s); 0 ⇒ the boat's own top speed.</summary>
         [JsonPropertyName("Speed")]
         public float Speed;
+
+        /// <summary>⭐ <c>CE-13122</c> (§7b, SR-9) — LANDING FIRES: the lane's beach point (zero = no landing) and the wave whose boats run in (a network id). When one of its
+        /// boats is within <see cref="ShiftMetres"/> (0 ⇒ 200) of the lane, the fire shifts off a circle of <see cref="ShiftRadius"/> (0 ⇒ 250) round it.</summary>
+        [JsonPropertyName("Lane")]
+        public Vector3 Lane;
+
+        [JsonPropertyName("Wave")]
+        public int Wave;
+
+        [JsonPropertyName("ShiftMetres")]
+        public float ShiftMetres;
+
+        [JsonPropertyName("ShiftRadius")]
+        public float ShiftRadius;
     }
 }

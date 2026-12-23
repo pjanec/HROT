@@ -474,6 +474,16 @@ the water (`nav.FinalDestination` under water) — he wades in. A vehicle's requ
 shore the man cannot climb out on (a climb link is LT's later work); the "nearest way out" by EQS (CE-13100) stays behaviors'. ✅ Rails
 `PathfindingSolverSystemTests.CE3736_…` (begin / end in the water, a vehicle unspliced) and `CarKinematicsSystemTests.CE3736_…` (ordered in, he swims to his point).
 
+⚠ **CE-3800 — "swim straight, not by the bank": TRIED AND REVERTED `2026-12-23` (backend); the splice is as above.** A straight two-point leg for water-to-water
+requests passed its rails and broke scenarios that pass without it. What was measured, so the next attempt starts from it:
+① the bank legs are also what takes a man ROUND the craft: nothing in the ground solve knows a hull or a lowered ramp (it has only the `lcm-well` box), so a straight
+line from the hull's side runs into the ramp's side (`nv-board-and-stand` F2 / R1 / R2); ② swimming straight where no bank is found (open sea) moves men who stand
+still today (`nv-boat-sinks` R1); ③ keeping the straight leg 2 m clear of every frame box turned F2 / R1 / R2 green, but R3 (`throughwall`) went red at 62.75 s
+(Boarder 2, who then swims the last 3.5 m to the ramp's foot straight) — cause not established.
+📋 **Open question (lean):** who knows the way round a craft in the water? Lean: `DeckNodes` (it knows the ramp) sends a man first to a point beyond the lip, then to
+the foot; the solver's straight swim only where clear of hulls by the vehicle's own length and width. The alternative — hull + ramp as water obstacles in the solver —
+is wider.
+
 ⭐ **AS BUILT — CE-3737 (backend `2026-12-21`):** boarding a boat from the water: `Embarkation.TryEmbark` seats him as always (⛔ it reads no terrain: it runs on the carrier's
 owner, which may be the brain — R-2037, user `2026-12-21`: *"brain needs to ask the muscle about any terrain or cover or point on an entity"*); the MUSCLE's carry
 (`CarrySystem.SeatOne`, only where his position is owned) sees a man just seated in a boat who is still in the water more than `BoardFromWaterM` (1 m) from his seat and
