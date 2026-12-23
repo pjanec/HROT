@@ -138,7 +138,12 @@ state: TODO / IN PROGRESS / ✅ CLOSED (still valid? no — evidence) / 🔧 FIX
 | 11 | `Hrot.SystemTests --filter ~PreviewLeavesNoTraceRails` (CE-394, T3) | ✅ | **1 / 0 / 0** |
 | 12 | `python3 scripts/protocol-doc-check.py` | n/a | ✅ **OK** — 206 topic types, 149 ordinals (was FAIL, 4 problems) |
 | 13 | `python3 scripts/ned-wire-inventory.py --check` | n/a | ✅ **OK** — 191 in code, 192 rows, 1 retired (was FAIL) |
-| 14 | `python3 scripts/tracker-counts.py --check` | n/a | ✅ **OK** — 4639 rows |
+| 14 | `python3 scripts/tracker-counts.py --check` | n/a | ✅ **OK** — 4643 rows |
+| 15 | `dotnet build HROT.sln` **again** after a second merge of `behaviors aero drone` (post-queue work; 1006 lines came in) | n/a | ✅ **0 errors**, 2 m 24 s |
+| 16 | `~TheHostCompositionIsFrozenTests` (CE-11118, regenerated goldens) | ✅ | **3 / 0** (was 0 / 3) |
+| 17 | `~EverySystemStateFieldIsClassifiedTests` (CE-4772, the probe) | ✅ | **2 passed / 1 failed** (was 1 / 2) — exactly the 12 false rows gone |
+| 18 | `~EntityOrdersAcrossNodesTests` (CE-3476) | ✅ | **12 / 0** (the run still aborts — that is CE-518) |
+| 19 | `~CgfRecordingIntegrationTests` (CE-3489) | ✅ | **3 / 0**, on the real data root AND on an empty one |
 
 **417 tests, 0 failed, across 10 suites.** Working tree clean after every run; no golden moved; no new skip.
 
