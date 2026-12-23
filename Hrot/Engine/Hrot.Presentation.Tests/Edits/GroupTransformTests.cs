@@ -612,4 +612,24 @@ public sealed class GroupTransformTests : IDisposable
         Assert.True(each > 120, $"each mode draws its ring, wedge and knob ({each} amber px)");
         Assert.True(about > each + 150, $"the ring round the group is larger in group mode ({about} amber px vs {each} in each mode)");
     }
+
+    /// <summary>
+    /// ⭐ <c>CE-6591</c> (docs/DESIGN_Terrain_Editor_UX.md §5a TE-20 ③) — <i>Rotate</i> on a placed POINT earthwork: the units' rotator gizmo, dragged round to the south and released, turns the
+    /// earthwork's DOOR — the feature heading the bake reads (180) as well as the transform — in one step. 🔴 Red-proof (compiles): the point-earthwork branch in <c>CommitRotation</c> removed ⇒ the
+    /// transform turns but the feature heading stays 0 ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE6591_RotateOnAPointEarthwork_TurnsItsDoor_TheFeatureHeadingAndTheTransform()
+    {
+        if (!_world.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.TerrainFeature>()) _world.RegisterComponent<Fdp.Toolkit.Terrain.TerrainFeature>();
+        var bunker = _world.CreateEntity();
+        _world.AddComponent(bunker, new SimTransform { Position = new Vector3(40f, 40f, 2f), Rotation = SimMath.FromYaw(MathF.PI / 2f) });   // placed facing north (heading 0)
+        _world.AddComponent(bunker, new Fdp.Toolkit.Terrain.TerrainFeature { Kind = Fdp.Toolkit.Terrain.TerrainFeature.Ground, Template = new Fdp.Core.FixedString32("bunker") });
+        _world.SetManagedComponent(bunker, new Hrot.Map.Common.Components.EditablePolyline { Points = new[] { Vector2.Zero } });
+        var g = new EntityRotatorGizmo(_world, bunker, () => { });
+        g.OnDragUpdate(new Vector3(40f, 30f, 2f));                       // the cursor dragged round to the south
+        g.OnMouseEvent(MapMouseButton.Left, false, new Vector3(40f, 30f, 2f));
+        Assert.Equal(180f, _world.GetComponentRO<Fdp.Toolkit.Terrain.TerrainFeature>(bunker).HeadingDeg, 1);
+        Assert.Equal(180f, Hrot.UI.Common.AddEntity.TerrainBirth.HeadingOf(_world.GetComponentRO<SimTransform>(bunker).Rotation), 1);
+    }
 }

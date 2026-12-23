@@ -40,4 +40,28 @@ public static class GroundFeatureOps
         finally { EditSteps.End(world); }
         return true;
     }
+
+    /// <summary>
+    /// ⭐ <c>CE-6591</c> (docs/DESIGN_Terrain_Editor_UX.md §5a TE-20 ③) — turns a placed POINT earthwork (<see cref="Hrot.Map.Common.Components.PointEarthwork"/>) to <paramref name="headingDeg"/>
+    /// (0 = north, counter-clockwise — the placement drag's convention, <see cref="TerrainBirth.HeadingOf"/>): ONE edit step writing BOTH homes of the heading — <see cref="TerrainFeature.HeadingDeg"/>
+    /// (what the expander bakes: the door, the open end) and the transform's yaw (what the form and the map symbol read). The Rotate gizmo's release and the Details form's Heading field
+    /// both call this. Refused (false) for anything else, a non-finite angle, or no change.
+    /// </summary>
+    public static bool SetHeading(EntityRepository world, Entity e, float headingDeg)
+    {
+        if (!float.IsFinite(headingDeg) || !Hrot.Map.Common.Components.PointEarthwork.Is(world, e) || !world.HasComponent<SimTransform>(e)) return false;
+        float h = headingDeg % 360f; if (h < 0f) h += 360f;
+        h = MathF.Round(h * 1000f) / 1000f;
+        if (h >= 360f) h = 0f;
+        var tf = world.GetComponentRO<SimTransform>(e);
+        if (world.GetComponentRO<TerrainFeature>(e).HeadingDeg == h && MathF.Abs(TerrainBirth.HeadingOf(tf.Rotation) - h) < 0.01f) return false;
+        EditSteps.Begin(world, "Turn earthwork");
+        try
+        {
+            ref var f = ref world.GetComponentRW<TerrainFeature>(e); f.HeadingDeg = h;
+            ref var t = ref world.GetComponentRW<SimTransform>(e); t.Rotation = SimMath.FromYaw((h + 90f) * MathF.PI / 180f);
+        }
+        finally { EditSteps.End(world); }
+        return true;
+    }
 }
