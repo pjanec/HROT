@@ -10,7 +10,7 @@ self-wake-up: `ui self-wake-up` (trig_01GvCYzQ23HCAw1cumGaHcRB, hourly at :15, i
 
 ## 1. Now
 
-⏳ **IN WORK `2026-12-23`** — ship's [NOTE](NOTE_Ship_To_Ui_Window_Rows_Fail_By_Construction.md): CE-6542 `gw-shoot-the-window` — the pane row freed from the transient crack rows.
+✅ **DONE `2026-12-23`** — ship's [NOTE](NOTE_Ship_To_Ui_Window_Rows_Fail_By_Construction.md): CE-6542 `31596a3980` (`gw-shoot-the-window` 5/5 headless + windowed); CE-6584 filed. Idle — waiting for a handoff.
 
 ⏳ **`2026-12-22`** — [HANDOFF heavy drop](HANDOFF_Coordinator_To_UI_Heavy_Drop.md) CE-13166 (the cargo canopies in `DescentDraw`): mockup `ed07ff1f9f`; the editor half BUILT `d146ca6922` ([NOTE → unreal-ig](NOTE_Ui_To_UnrealIg_Cargo_Canopies.md)); the scenario waits on aero's CE-13163 (`AirDrop`). Idle — waiting for a handoff.
 
