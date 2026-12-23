@@ -141,3 +141,27 @@ graph TD
 | `os-carrier-loads` | moored; a jeep and a squad ordered aboard by the ramp | F the jeep and every man aboard (`aboard` cue) · R nobody in the water · R the ship never moves while moored |
 | `os-carrier-sails` | the same route: `Moor` with hold `Pickup` (the squad) → back out → open sea | F the riders still aboard at the far point · R the ramp shut before it moves |
 | `os-ships-cross` | two carriers on crossing routes | R never closer than their half beams · F both reach their points |
+
+## 6. ⭐ MEASURED — can one world hold a large sea next to a small land? *(`2026-12-23`, CE-5090; a 4-core cloud VM, Debug)*
+
+🔒 User `2026-12-23`: *"We will need an open sea terrain with some piece of land … with harbor to prove the coarse navigation … (it should not ignore islands, it should
+avoid them) … and also whether we support both open see navigation in combination with land navigation (note the space partitioning … might be small size covering just
+the land part while the rest of open-sea terrain)"*.
+
+The measurement terrain: preset `opensea` (`Hrot.Terrain.Synth/OpenSeaSynth.cs`; `hrot-terrain-synth --preset opensea [--cell M]`) — 40 × 40 km, a 6 × 5 km coast with
+hills at the north edge, a 15 m harbour basin with a quay and a 16 m dredged approach, an island (900 m) and a 3 m shoal squarely on the line south → harbour, a second
+island off it. The input set at 20 m cells: 16 MB, written in under a second.
+
+| measured | `coast` (2 × 2 km) | `opensea` (40 × 40 km) |
+|---|---|---|
+| the import (`hrot-terrain-import`, the navmesh prefill on) | ✅ 38 s, peak 974 MB — navmesh 37.1 s of it (9 066 tiles), 21.6 MB written | ⛔ **OUT OF MEMORY at 10.2 GB after 37 s** |
+| why | — | ⭐ the importer RESAMPLES every height grid to **1 m posts over the whole bounds** (`HeightStage.cs`: `cols = MaxX − MinX + 1`, spacing `1.0`) ⇒ 40 001² posts = 1.6 × 10⁹ floats = 6.4 GB before anything else. The runtime grid (`TerrainHeightGrid`) takes a spacing; the importer hard-codes 1 m |
+| the navmesh, by area (extrapolated, not run) | 9 066 tiles, 37 s | ⛔ ~400 × the area ⇒ ~3.6 M tiles, hours of bake — the boats' layers bake ALL water (`RecastNavmeshFactory.cs:228`) |
+| the spatial grids (read, not run) | 5 m cells | collider 300 × 300 fitted to 40.5 km ⇒ ~135 m cells; perception 200 × 200 ⇒ ~200 m cells (`SpatialGridFit`) |
+
+⇒ ⭐ **Today one world CANNOT hold this.** Three things scale with the WHOLE map, not with what is on it: the 1 m height posts, the navmesh tiles and the dense spatial
+grids. ⭐ None of them is needed over open sea: the sea needs only coarse depths (the deep-water grid, OS-R2) and the sparse bodies on it.
+
+⇒ the large-sea design (next) needs, each measured on this terrain: ① **heights at two resolutions** — fine posts over a LAND DETAIL AREA (the coast + the shore band),
+coarse elsewhere (the importer's resample and the runtime grid's lookup); ② **the navmesh baked only over the detail area** (land + the 300 m shore band, Swimmers' `BandM`;
+OS-R9); ③ **sparse spatial grids** (the `FrameEntityGrid` pattern) or a dense grid fitted to the detail area with a sparse outside part (a user decision — engine-wide).
