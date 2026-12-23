@@ -93,7 +93,8 @@ for h in ("HMMWV 1", "HMMWV 2"):
         {"name": f"F7 {h} stops at the dismount point", "on": "near", "who": h, "point": list(STOP), "within": 30, "for": 5, "before": 800},
     ]
 expect += [
-    in_box("*Alpha ", DZ, 300, "F4 all nine land within 300 m of the drop-zone point", 300, quantifier="all"),
+    # one row a man: "Landed" lasts only his landing time, and the first is on his feet before the last (13 s later) is down
+    *(in_box(f"Alpha {i}", DZ, 300, f"F4 Alpha {i} lands within 300 m of the drop-zone point", 300) for i in range(1, 10)),
     {"name": "F6 all nine are aboard the HMMWVs", "on": "embark", "who": "*Alpha ", "is": True, "quantifier": "all", "after": "F5 HMMWV 2 is de-rigged", "before": 650},
     {"name": "F8 all nine have dismounted at the dismount point", "on": "embark", "who": "*Alpha ", "is": False, "quantifier": "all", "after": "F7 HMMWV 2 stops at the dismount point", "before": 860},
     {"name": "F9 they enter the house", "on": "near", "who": "*Alpha ", "point": list(HOUSE), "within": 8, "after": "F8 all nine have dismounted at the dismount point"},

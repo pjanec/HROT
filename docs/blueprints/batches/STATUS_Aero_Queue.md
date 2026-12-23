@@ -20,8 +20,8 @@ Self-wake-up: ✅ hourly, `aero self-wake-up` *(user, `2026-12-22`)*. Merged: co
 | 4 | same | red-proofs and a cluster run for CE-13151 / CE-13152 / CE-4272 | ✅ red-proofs done (CE-4272, CE-13152; CE-13151's rail not re-proved); ⏭ a cluster run of the ejection demos |
 | 5 | [Canopy routes](HANDOFF_Coordinator_To_Aero_Canopy_Routes.md) | CE-13153 — the canopy scenarios S1–S7, FIRST | 🟡 S1, S2, S3, S6, S7 pass; S4 / S5 wait for behaviors (CE-13157) |
 | 6 | same | CE-13154 the canopy flies a route · CE-13155 the landing pattern · CE-13156 HALO *(⛔ CE-13158 withdrawn into CE-13163, [STEER](STEER_Coordinator_To_Aero_Behaviors_CE13158_Absorbed.md))* | ✅ built: CE-13154, CE-13155 done; CE-13156 waits for S5 |
-| 7 | [Heavy drop](HANDOFF_Coordinator_To_Aero_Heavy_Drop.md) (R-4433; scope frozen at `5e5890461b`) | CE-13160 — `ab-c130-heavy-drop-raid`, FIRST | 🔨 flies; first HMMWV lands intact; the third flight is running |
+| 7 | [Heavy drop](HANDOFF_Coordinator_To_Aero_Heavy_Drop.md) (R-4433; scope frozen at `5e5890461b`) | CE-13160 — `ab-c130-heavy-drop-raid`, FIRST | 🟡 flight 4 (`2026-12-23`): the run, both HMMWVs and all nine men down intact in the drop zone; F5–F9 wait for behaviors (CE-13163 squad half, CE-13164, CE-13165) |
 | 8 | same | CE-13159 — the C-130 flies, seats, anchors, a brain | ✅ **DONE** (para doors provisional) |
 | 9 | same | CE-13161 — the cargo descent and `CargoRig` (ui's CE-13166 waits for it) | 🟡 built, rails green; its scenario rows wait for row 11. ui's CE-13166 can start |
 | 10 | same | CE-13162 — the HMMWVs in the hold, `ReleaseCargo` | 🟡 built |
-| 11 | same | CE-13163, the plane and the dispatcher — `AirDrop` over the manifest | 🔨 aero's half built, rails green; the men land in a row in S6 |
+| 11 | same | CE-13163, the plane and the dispatcher — `AirDrop` over the manifest | 🟡 aero's half done, judged by S6 and F1–F4 of the raid |
