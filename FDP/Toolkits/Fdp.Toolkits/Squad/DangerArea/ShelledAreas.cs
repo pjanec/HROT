@@ -179,7 +179,7 @@ namespace Fdp.Toolkit.Squad.DangerArea
             for (int i = 0; i < events.Length; i++)
             {
                 ref readonly var evt = ref events[i];
-                if (evt.Ammo == 0 || db == null) continue;
+                if (evt.Ammo == 0 || db == null || evt.IsInnerPart) continue;   // ⭐ CE-3802
                 var (warhead, _, _) = ParameterResolver.Warhead(db, evt.Ammo);
                 if (warhead == null || !warhead.HasAreaEffect) continue;   // a bullet, or a smoke / gas canister with no burst
                 ShelledAreas.For(repo).AddBurst(new Vector3(evt.HitX, evt.HitY, evt.HitZ), now);

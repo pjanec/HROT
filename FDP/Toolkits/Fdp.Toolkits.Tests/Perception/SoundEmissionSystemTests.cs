@@ -161,6 +161,21 @@ namespace Fdp.Toolkit.Perception.Tests
             Assert.Equal(1, ring.Places);
         }
 
+        /// <summary>⭐ <c>CE-3802</c> — ONE HE hit on a vehicle is ONE detonation heard, however many parts inside it met. 🔴 Red-proof: the skip dropped ⇒ three.</summary>
+        [Fact]
+        public void CE3802_OneHit_WithPartsMetInside_IsHeardOnce()
+        {
+            var (w, e) = World();
+            var s = new SoundEmissionSystem();
+            var ring = SoundEmissionRing.Of(w);
+            At(w, 1.0);
+            w.Bus.Publish(new DetonationNotification { Shooter = e, HitX = 1f, Ammo = 7 });
+            for (int i = 0; i < 2; i++) w.Bus.Publish(new DetonationNotification { Shooter = e, HitX = 1f, Ammo = 7, HasBodyPart = DetonationNotification.OnInnerPart });
+            w.Bus.SwapBuffers();
+            Step(w, s);
+            Assert.Equal(1, ring.Places);
+        }
+
         /// <summary>
         /// ⭐⭐ <c>CE-4635</c> (DESIGN_Flame_Weapons §6; ui NOTE flamethrower sound) — a flame burst is ONE continuous roar: the fuel shots come 10 a
         /// second, the ring hears the burst once a second (<see cref="SoundEmissionSystem.FlameRoarSeconds"/>) while it lasts, in the shooter's own
