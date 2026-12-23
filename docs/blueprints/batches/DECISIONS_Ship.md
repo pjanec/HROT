@@ -146,6 +146,33 @@ if (kind == TraceKind.BusPublish) {
 
 ⭐ **Corroboration:** `UntypedNativeEventStream.WriteRaw` (`:41-63`) has **NO synchronisation at all** and frees the old buffer immediately (`:59`) — under concurrent writers that is use-after-free, not a lost event. **The sibling implementation of the same concept already assumes one writer and does not crash in production.**
 
+#### ✅✅ THE COMPILER-VERIFIED CALL GRAPH *(user: "First, please try to use Roslyn", `2026-12-23`)*
+
+⭐ **Roslyn was NOT installed** (`/opt/roslynmcp` absent); installed per `scripts/cloud-bootstrap.sh`'s `install_roslynmcp` (.NET 10 runtime + `madq.roslynmcp 0.8.1-beta`) and driven over stdio (CLAUDE.md ②a — the MCP is not connected this session). ✅ `roslyn_get_project_info` → **`is_msbuild_workspace: true`** (check ③ passed).
+
+⛔⛔ **IT FALSIFIED A CLAIM THIS ROW RESTED ON.** I had asserted *"`Write` is only reached from `FdpEventBus.Publish`"* — ⭐ **`roslyn_find_references` on `NativeEventStream<T>.Write` returns SIX, `has_more:false`**, and **four were call sites I never opened**:
+
+| call site | status — compiler-verified |
+|---|---|
+| `NativeEventStream.cs:83` | the declaration |
+| `FdpEventBus.cs:116` | behind `DefersBus` (`:99`) ⇒ in a phase it rides the batch |
+| `EntityRepository.cs:514` — `CreateEntity` | behind `ParallelReadCheck.Defers` (`:503`) ⇒ **deferred to the batch** |
+| `EntityRepository.cs:738` — `DestroyEntity` | behind `Defers` (`:721`, N-10 / F-6) ⇒ **deferred** |
+| `EntityRepository.cs:611` — `RestoreEntity` | ⛔ **no `Defers` guard** — but `roslyn_find_callers`: **1 caller**, `PlaybackSystem.RepairEntityRange` ← `RepairEntityIndex` / `RepairEntityIndexPartial` (`PlaybackSystem.cs:722,744-749`), the replay system |
+| `EntityRepository.cs:485` — `HydrateEntity` | ⛔ **no `Defers` guard** — but **4 callers, ALL TESTS** (`EntityRepositoryIdTests`, `RecorderFilteringTests`); **no production caller at all** |
+
+⭐ **Also closed, both `has_more:false`:**
+- `UntypedNativeEventStream.WriteRaw` — **2 references**, both inside `FdpEventBus.cs` (`:254`, `:403`).
+- `PublishCurrentOf` (the limit the sweep could not close) — **11 callers**: `StagingWorlds.Publish` / `TakeUplinks` / `Pull` (the A↔S crossing) and `ModuleHostKernel.ResumeAfterRestore` / `UpdateInternalCore` — **all serial crossing points** — plus tests.
+
+| ⭐ what Roslyn bought that grep could not | |
+|---|---|
+| ⭐⭐⭐ **the set, not the sample** | 6 references, exhaustive. ⛔ my grep-and-read sweep had **one** of the five call sites and did not know it was missing four |
+| ⭐⭐ **two genuine latent holes named** | `HydrateEntity` and `RestoreEntity` write `_lifecycleStream` with **no deferral guard** — they would be live defects the moment a production caller ran them off the sim thread. ⭐ Today: none and one-in-the-replay-system respectively |
+| ⭐⭐ **the proof changed SHAPE** | from *"I enumerated the publishers and classified their threads"* (an absence claim) to *"there are exactly five call sites, and each is either behind a deferral guard or has a verified serial caller"* (a closed set) |
+
+⚠ **Still not proved by this:** that no second thread calls `CreateEntity` / `DestroyEntity` **outside** a phase concurrently with the sim thread — the `Defers` guards answer the in-phase case only. ⭐ That is what §14.1 + `WorldGuard` cover (`TraceKind.EntityCreate` is one of the kinds it checks, `WorldGuard.cs:57`).
+
 #### ⚠ THE ONE RESIDUAL — the ORCHESTRATION bus is NOT a world bus, so §14.1 does NOT cover it
 
 📌 `AssetPrefetchProcessManager.cs:195` (inside a `ContinueWith` on `TaskScheduler.Default`) and `DiagnosticLogMergeWorker.cs:123` (inside `Task.Factory.StartNew`) **genuinely publish off-thread**, to the orchestration `FdpEventBus` (`new FdpEventBus()`, `OrchestratorSubsystem.cs:192`), while the frame thread publishes to it too.
