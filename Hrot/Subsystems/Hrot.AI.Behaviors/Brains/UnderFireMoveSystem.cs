@@ -105,9 +105,10 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>
         /// ⭐⭐ <c>CE-3810</c> (user, `2026-12-23`: <i>"Crawl to it."</i>) — THE one test of whether a move to cover is made on the belly: he is under fire (a near miss or
         /// hit within <see cref="LapseSeconds"/>), in the open, carrying nobody, and <paramref name="metres"/> at the pace he can actually make (crouched, wounded) is
-        /// longer than a rush (<see cref="RushSeconds"/>). ⚠ Read by the cover moves only (<c>MoveSource.CoverSearch</c>, and the walk on a moving deck).
+        /// longer than a rush (<see cref="RushSeconds"/>). <paramref name="paceFactor"/>: the share of that pace he keeps on this walk (a walk that is no rush — the deck
+        /// walk, his face to the enemy — keeps <see cref="CarKinem.Controllers.ManualMotion.BackAndStrafeFactor"/>). ⚠ Read by the cover moves only (<c>MoveSource.CoverSearch</c>, and the walk on a moving deck).
         /// </summary>
-        public static bool CrawlsToCover(EntityRepository world, Entity self, float metres, float speed)
+        public static bool CrawlsToCover(EntityRepository world, Entity self, float metres, float speed, float paceFactor = 1f)
         {
             if (!StanceRequest.CanCarry(world, self) || !world.HasSingletonUnmanaged<GlobalTime>() || !world.HasComponent<SimTransform>(self)) return false;
             double now = world.GetSingletonUnmanagedRO<GlobalTime>().TotalTime;
@@ -120,6 +121,7 @@ namespace Hrot.AI.Behaviors.Brains
                             * (world.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.Health>() ? Fdp.Toolkit.Combat.Injury.SpeedFactor(world, self) : 1f);
                 if (top > 0f) pace = MathF.Min(pace, top);
             }
+            pace *= paceFactor;
             return pace > 0f && metres / pace > RushSeconds;
         }
 

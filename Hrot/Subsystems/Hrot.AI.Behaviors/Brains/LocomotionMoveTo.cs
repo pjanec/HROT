@@ -228,7 +228,9 @@ namespace Hrot.AI.Behaviors.Brains
             if (toCover && world.HasComponent<Fdp.Toolkit.Terrain.Aboard>(self))
                 // ⭐ CE-3810 — the walk to cover on a moving deck: crouched, or crawled when it is longer than a rush (the same test as on land; the walk
                 //   already rides the frame, so the crawl follows it)
-                StanceRequest.Set(world, self, UnderFire.CrawlsToCover(world, self, FlatMetres(world.GetComponentRO<Fdp.Toolkit.Terrain.Aboard>(self).Local, local), speed)
+                // ⚠ a deck walk is no rush: he keeps his face to the enemy and walks at the strafing pace (📐 nv-deck-cover: 1.8 m/s, not 3)
+                StanceRequest.Set(world, self, UnderFire.CrawlsToCover(world, self, FlatMetres(world.GetComponentRO<Fdp.Toolkit.Terrain.Aboard>(self).Local, local), speed,
+                                                                       CarKinem.Controllers.ManualMotion.BackAndStrafeFactor)
                     ? StanceId.Prone : StanceId.Crouched, UnderFire.DropBlendSeconds);
             ref var channel = ref world.GetComponentRW<LocomotionChannel>(self);
             channel.BehaviorInstanceId = owner;
