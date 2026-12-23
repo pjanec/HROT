@@ -130,7 +130,7 @@
             700,
             100
           ],
-          "RunInDeg": 0,
+          "RunInDeg": 90,
           "Height": 400,
           "Speed": 67,
           "GapSeconds": 1,

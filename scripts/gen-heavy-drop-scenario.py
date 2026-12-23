@@ -33,7 +33,7 @@ def aboard(at):
 
 ents = {
     C130: {**aboard((0, 0, 0)), "TkbIdentity": {"TkbType": 402}, "EntityInfo": {"Name": "Hercules", "ForceId": "Friend"}, "SimVelocity": {"Linear": [SPEED, 0, 0]}, "Health": {"Current": 900, "Max": 900},
-           "Behavior": {"Name": "AirDrop", "Params": {"DropZone": [*DZ, GROUND], "RunInDeg": 0, "Height": AGL, "Speed": SPEED, "GapSeconds": 1, "MenAfterSeconds": 8, "Manifest": [*HUM, ALPHA]}, "Origin": "Superior"},
+           "Behavior": {"Name": "AirDrop", "Params": {"DropZone": [*DZ, GROUND], "RunInDeg": 90, "Height": AGL, "Speed": SPEED, "GapSeconds": 1, "MenAfterSeconds": 8, "Manifest": [*HUM, ALPHA]}, "Origin": "Superior"},
            "PassengerBuffer": {"Count": 9, "Passengers": MEN, "Seats": list(range(9))}},
     PLATOON: {**aboard((0, 0, 0)), "TkbIdentity": {"TkbType": 305}, "EntityInfo": {"Name": "Raid Platoon", "ForceId": "Friend"},
               "MissionPlan": {"PlanData": {"activeTaskId": c.NONE, "tasks": [

@@ -128,7 +128,7 @@ namespace Hrot.AI.Behaviors.Brains
         /// command instance (the dispatcher's <c>MoveStarted</c> entry reads it). ⚠ Not on <c>MoveToParams</c> — that struct is full.</remarks>
         public static unsafe bool Issue(EntityRepository world, Entity self, Vector3 destination, float speed, float arrivalRadius,
                                         MoveGait gait = MoveGait.Tactical, bool reverseAllowed = false, bool onSurface = false,
-                                        MoveSource source = MoveSource.SourceUnknown, RoadUse roadUse = RoadUse.Unspecified, uint layerMask = 0, bool indoors = false, bool landing = false)
+                                        MoveSource source = MoveSource.SourceUnknown, RoadUse roadUse = RoadUse.Unspecified, uint layerMask = 0, bool indoors = false, bool landing = false, bool dropRun = false)
         {
             if (!world.HasComponent<LocomotionChannel>(self)) return false;
             if (TacticalGait.StanceFor(world, self, gait) is StanceId stance)
@@ -156,7 +156,7 @@ namespace Hrot.AI.Behaviors.Brains
                 //   per-man default (a man in a trench must not wander out on an ordinary move)
                 LayerMask      = layerMask,
                 // ⭐ CE-13078 — a drone's move INSIDE buildings: the motion node flies it room to room through open ways (FlyIndoors, CE-13076)
-                BackendForce   = indoors ? (byte)NavigationBackend.FlyerIndoors : landing ? (byte)NavigationBackend.AirfieldLanding : (byte)0,   // ⭐ CE-13142 — landing: a plane's, at the parking spot
+                BackendForce   = indoors ? (byte)NavigationBackend.FlyerIndoors : landing ? (byte)NavigationBackend.AirfieldLanding : dropRun ? (byte)NavigationBackend.AirdropRun : (byte)0,   // ⭐ CE-13142 — landing: a plane's, at the parking spot
             };
             fixed (byte* dst = channel.Params)
             {
