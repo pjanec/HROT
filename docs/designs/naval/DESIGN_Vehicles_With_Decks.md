@@ -487,6 +487,19 @@ and a burst inside breaches the inner walls in reach. Added:
 ship, C-130) — `bus-firefight-moving` F5 reworded (the casualties are the RPGs', the window hit no longer happens in that run). ⚠ Not modelled: a shaped charge's
 jet after the burst, and a warhead round's direct armour hit on a layout vehicle (the vehicle takes the blast only).
 
+### 5l AS BUILT — CE-3768, inside a moving frame *(backend `2026-12-23`)*
+
+| row | state |
+|---|---|
+| ① a man walks to a seat / a place in a moving vessel | already built: CE-16000 (walk on a moving deck), proved by `nv-ship-decks` (CE-3624) |
+| ② smoke in a cabin | **built** — `CloudRoom` (`Terrain/CloudRooms.cs`): a cloud whose point is in a ROOFED room of a frame obscures only lines through that room (`CloudTable`, derived on every node, no new wire); its owner puts it `Aboard` (`AreaEffectCloudSystem`), `CarrySystem` moves it, no wind inside. An open deck / well: an ordinary cloud |
+| ③ the hull occludes sound | already so: the sound trace reads the frames' pieces (rail) |
+| ④ a burst under a deck reaches riders through the floor | already so: the fire query crosses the floor slab, and the burst is outside the layout's box (rail) |
+
+⚠ Not modelled: smoke LEAKING out of an open door or hole (lines through the opening see into the smoke; none spreads outside); the thrown canister itself is not
+carried (it lies in the world; the cloud leaves it with the vessel). A fire volume (`burns`) inside a frame: not measured.
+✅ Rails `FrameReaderTests.CE3768_…` (three); scenario `nv-ship-smoke`.
+
 ### ⛔ HISTORY — the first slice plan (superseded by the items above)
 
 | slice | was |

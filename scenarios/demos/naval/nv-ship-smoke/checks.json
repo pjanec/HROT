@@ -1,0 +1,87 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - smoke inside a moving building (CE-3768, Vehicles_With_Decks §5l). R-3130: (R) realism rows strict, (F) feature rows.",
+ "runFor": 40,
+ "golden": false,
+ "do": [
+  {
+   "name": "a smoke grenade below deck",
+   "at": 3,
+   "order": {
+    "who": "Sailor",
+    "kind": "behavior",
+    "behavior": "FireAtPoint",
+    "params": {
+     "x": 299.0,
+     "y": 252.0,
+     "z": 0.4,
+     "mount": 1,
+     "rounds": 1,
+     "cooldownSeconds": 1,
+     "round": 1
+    }
+   }
+  },
+  {
+   "name": "the ship sails",
+   "at": 15,
+   "order": {
+    "who": "Blue Ship",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "target": [
+      1000,
+      250,
+      0
+     ],
+     "arrivalRadius": 20
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) a smoke cloud forms",
+   "on": "exists",
+   "who": "type:7202",
+   "before": 20
+  },
+  {
+   "name": "(F2) in the cabin",
+   "on": "near",
+   "who": "type:7202",
+   "in": "Blue Ship",
+   "point": [
+    -1,
+    2,
+    0.3
+   ],
+   "within": 2.5,
+   "dz": 1.5,
+   "before": 12
+  },
+  {
+   "name": "(F3) still in the cabin when the ship has sailed",
+   "on": "near",
+   "who": "type:7202",
+   "in": "Blue Ship",
+   "point": [
+    -1,
+    2,
+    0.3
+   ],
+   "within": 2.5,
+   "dz": 1.5,
+   "atEnd": true
+  },
+  {
+   "name": "(R1) the smoke is never left behind the ship",
+   "never": {
+    "on": "far",
+    "who": "type:7202",
+    "from": "Blue Ship",
+    "m": 12
+   }
+  }
+ ]
+}
