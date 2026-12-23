@@ -6,6 +6,13 @@ current-answer: the whole file
 
 # DECISIONS — ui
 
+## CE-6605 — a squad marching trench → trench through a tunnel climbs out over the top and is stranded *(asked 2026-12-23)*
+
+**DECIDED `2026-12-23` (user, via coordinator: *"approve"* (to the lean put by the coordinator `2026-12-23` 23:10)): ui's lean — `SquadMarchBehavior.SendOut` sends the men over the lip ONLY when the march's
+way leaves the works; when the objective stands in a trench / tunnel reached from the squad's trench without climbing (a path query with the climb
+permission off), the squad stays in and marches in FILE along the works (Squad Tactics §6.1's trail fallback), else as today. R-4437; narrows
+R-4406 / CE-13017. ⭐ `front-trench-exit` (objective in the open) must stay green; `tut-9-underground` F1 is the proof. Yours to build (R-4436).**
+
 ## CE-3451 ②③④ — three world-boundary guard rails have drifted far past a row fix: build them, or change the rule? *(asked 2026-11-18)*
 
 **DECIDED `2026-11-18` (user, via coordinator: "approved"): ② BUILD it (CE-1980, one system at a time, a reset or a rail-backed exemption per field) · ③ CHANGE THE RULE — classification moves into the CODE: an attribute on the field (`[FrameScratch]`, `[WorldDerived]`, `[ProtocolCache]` …) the rail reads; the central hand ledger retires (R-4297; a cross-lane convention — announce it to every lane by a NOTE) · ④ BUILD it ONCE in the egress translators' shared shape (one reset on `WorldEpoch.Moved`; the wire unchanged; red-proved by removing the reset)**

@@ -6,12 +6,17 @@ public static class Program
     {
         // ⭐ CE-13104 (DESIGN_Water_And_Boats §3b) the coastal and CE-13132 (DESIGN_Airfields_And_Runways §14) the airfield test terrain: a designed layout, not a profile (no seed, no counts)
         int at = Array.IndexOf(args, "--preset");
-        if (at >= 0 && at + 1 < args.Length && args[at + 1] is CoastSynth.Name or AirfieldSynth.Name)
+        if (at >= 0 && at + 1 < args.Length && args[at + 1] is CoastSynth.Name or AirfieldSynth.Name or OpenSeaSynth.Name)
         {
             string name = args[at + 1];
             int o = Array.IndexOf(args, "--out");
             string dir = o >= 0 && o + 1 < args.Length ? args[o + 1] : Path.Combine("artifacts", "terrain-synth", name);
-            var problems = name == AirfieldSynth.Name ? AirfieldSynth.Write(dir, Console.Out) : CoastSynth.Write(dir, Console.Out);
+            // ⭐ CE-5090 — the open-sea measurement terrain; --cell M sets its height grid's cell (default 20 m)
+            int ci = Array.IndexOf(args, "--cell");
+            double cell = ci >= 0 && ci + 1 < args.Length ? double.Parse(args[ci + 1], System.Globalization.CultureInfo.InvariantCulture) : OpenSeaSynth.DefaultCell;
+            var problems = name == AirfieldSynth.Name ? AirfieldSynth.Write(dir, Console.Out)
+                         : name == OpenSeaSynth.Name ? OpenSeaSynth.Write(dir, Console.Out, cell)
+                         : CoastSynth.Write(dir, Console.Out);
             foreach (var p in problems) Console.Error.WriteLine("PROBLEM " + p);
             Console.Out.WriteLine($"{name}: written to {dir}" + (problems.Count == 0 ? "" : $" with {problems.Count} problem(s)"));
             return problems.Count == 0 ? 0 : 1;

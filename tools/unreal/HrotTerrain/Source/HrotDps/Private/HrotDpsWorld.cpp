@@ -3769,6 +3769,9 @@ void UHrotDpsWorld::DefaultLife()
 	if (!KitsByType.Contains(125)) KitsByType.Add(125, Boat(TEXT("DA_Boat_CB90")));
 	if (!KitsByType.Contains(126)) KitsByType.Add(126, Boat(TEXT("DA_Boat_LandingCraft")));
 	if (!KitsByType.Contains(127)) KitsByType.Add(127, Boat(TEXT("DA_Boat_Speed")));
+	// U-50 (CE-13119): HROT's ASSAULT RHIB (131) - the US Navy 7 m RHIB ("navy Boat v2", PVE-visp, CC-BY), 7.9 x 2.7 m; its seats in HROT's order (coxswain,
+	// bow gunner, the MG station, nine troops on the tubes - scripts/unreal/hrot_small_boat_jobs.py); HROT's MG entity is drawn at the station
+	if (!KitsByType.Contains(131)) KitsByType.Add(131, Boat(TEXT("DA_Boat_RHIB7")));
 	if (!KitsByDomain.Contains(TEXT("Air"))) KitsByDomain.Add(TEXT("Air"), Kit(TEXT("DA_Air_F16D")));   // any other aircraft (U-50: the F-16D)
 	if (CarKits.Num() == 0)
 		for (const TCHAR* N : { TEXT("DA_City_vehicle02_Car"), TEXT("DA_City_vehicle03_Car"), TEXT("DA_City_vehicle05_Car"), TEXT("DA_City_vehicle06_Car") })
