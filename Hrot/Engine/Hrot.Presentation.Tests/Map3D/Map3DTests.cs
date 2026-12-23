@@ -5750,6 +5750,37 @@ public sealed class Map3DTests
         Assert.True(pieces[0].Local.Translation.Z < 0.5f && pieces[0].Local.Translation.X < -2f, "landed: lying flat on the ground behind him");
     }
 
+    /// <summary>⭐ CE-13166 (Airborne §11.10) — three cargo canopies of 20 m, one ahead, rims touching; their lines from one confluence; four slings to the platform's corners, the platform sized from the vehicle; nothing while packed;
+    /// a failed canopy a streamer; landed, flat behind the platform with no lines. 🔴 Red-proof: the platform not sized from the vehicle ⇒ the corner check.</summary>
+    [Fact]
+    public void CE13166_CargoCanopies_ThreeRoundOnes_OnSlings_PackedShowsNothing_FailedIsAStreamer()
+    {
+        var size = new Vector3(4.6f, 2.2f, 1.8f);
+        var pieces = new List<CanopyPiece>(); var lines = new List<(Vector3 A, Vector3 B)>(); var slings = new List<(Vector3 A, Vector3 B)>();
+        DescentDraw.CargoCanopies(size, -1f, 0f, 0, pieces, lines, slings);
+        Assert.Equal((0, 0, 0), (pieces.Count, lines.Count, slings.Count));
+
+        DescentDraw.CargoCanopies(size, 1f, 0f, 0, pieces, lines, slings);
+        Assert.Equal((6, 24, 4), (pieces.Count, lines.Count, slings.Count));                       // cone + band, eight lines each
+        var domes = pieces.Where(p => p.Shape == PartShape.Cone).Select(p => p.Local).ToArray();
+        Assert.All(domes, m => Assert.Equal(2f * DescentDraw.CargoRadius, new Vector3(m.M11, m.M12, m.M13).Length(), 2));
+        Assert.Equal(DescentDraw.CargoSplay, domes[0].Translation.X, 2);                            // one ahead
+        Assert.InRange(Vector3.Distance(domes[0].Translation, domes[1].Translation), 2f * DescentDraw.CargoRadius, 2f * DescentDraw.CargoRadius + 0.2f);   // rims touching
+        var confluence = new Vector3(0f, 0f, DescentDraw.PlatformThickness + DescentDraw.CargoConfluence);
+        Assert.All(lines, l => Assert.Equal(confluence, l.A));
+        Assert.All(slings, l => Assert.Equal(confluence, l.A));
+        Assert.Contains(slings, l => l.B == new Vector3((size.X + 1f) / 2f, (size.Y + 0.6f) / 2f, DescentDraw.PlatformThickness));
+        var deck = DescentDraw.CargoPlatform(size);
+        Assert.Equal((size.X + 1f, size.Y + 0.6f), (deck.M11, deck.M22));
+
+        DescentDraw.CargoCanopies(size, 1f, 0f, 1, pieces, lines, slings);
+        Assert.Equal(1, pieces.Count(p => p.Shape == PartShape.Cone && p.Local.M11 * p.Local.M11 + p.Local.M12 * p.Local.M12 < 4f));   // the failed one is a streamer
+
+        DescentDraw.CargoCanopies(size, 1f, 1f, 0, pieces, lines, slings);
+        Assert.Equal((6, 0, 0), (pieces.Count, lines.Count, slings.Count));
+        Assert.All(pieces.Where(p => p.Shape == PartShape.Cone), p => Assert.True(p.Local.Translation.X < -(size.X / 2f) && p.Local.Translation.Z < 0.5f, "lying behind the platform"));
+    }
+
     /// <summary>⭐ CE-1119 (§6w AB-V5) — a rope hangs from its top to the surface under it, the spare coiled there; a rope too short for the
     /// hover hangs free at its length; a stick runs exactly from one end to the other.</summary>
     [Fact]

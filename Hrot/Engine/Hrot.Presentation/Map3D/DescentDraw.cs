@@ -201,6 +201,65 @@ public static class DescentDraw
         }
     }
 
+    // ── ⭐ CE-13166 (docs/designs/airborne/DESIGN_Airborne_Insertion.md §11.10, mockup cargo-canopies.svg) — a vehicle under three cargo canopies ──
+
+    /// <summary>A cargo canopy, open: its radius, dome height and skirt band (m); its skirt's height over the deck; where the lines meet over the deck; how far out each canopy sits (m, rims touching at 120°).</summary>
+    public const float CargoRadius = 10f, CargoDome = 4.8f, CargoBand = 0.8f, CargoSkirt = 20f, CargoConfluence = 5f, CargoSplay = 11.6f;
+
+    /// <summary>The platform and its honeycomb: how thick, and how much longer / wider than the vehicle it carries (m).</summary>
+    public const float PlatformThickness = 0.35f, PlatformOverLength = 1f, PlatformOverWidth = 0.6f;
+
+    /// <summary>The platform under a vehicle of <paramref name="size"/> (length, width, height), in the vehicle's frame: its top is the deck.</summary>
+    public static Matrix4x4 CargoPlatform(Vector3 size)
+        => Matrix4x4.CreateScale(size.X + PlatformOverLength, size.Y + PlatformOverWidth, PlatformThickness) * Matrix4x4.CreateTranslation(0f, 0f, PlatformThickness / 2f);
+
+    /// <summary>How far a landed load's canopies have fallen (0 flying … 1 lying), over <see cref="CollapseSeconds"/> from the touchdown.</summary>
+    public static float CargoCollapse(in Descent d, double now)
+        => d.Phase == DescentPhase.Landed ? Math.Clamp((float)(now - d.PhaseSince) / CollapseSeconds, 0f, 1f) : 0f;
+
+    /// <summary>
+    /// The three canopies of a load of <paramref name="size"/> in its frame (one ahead), their lines to ONE confluence over the deck and the four slings from it to the deck's corners.
+    /// <paramref name="opening"/> (0..1) grows them from streamers; <paramref name="collapse"/> drops them flat behind the platform; the last <paramref name="failed"/> stay streamers. Nothing when
+    /// <paramref name="opening"/> is below 0 (still packed). Pure — the lists are the caller's.
+    /// </summary>
+    public static void CargoCanopies(Vector3 size, float opening, float collapse, int failed, List<CanopyPiece> pieces, List<(Vector3 A, Vector3 B)> lines, List<(Vector3 A, Vector3 B)> slings)
+    {
+        pieces.Clear();
+        lines.Clear();
+        slings.Clear();
+        if (opening < 0f) return;
+        float o = Math.Clamp(opening, 0f, 1f), c = Math.Clamp(collapse, 0f, 1f);
+        o = o * o * (3f - 2f * o);
+        float deck = PlatformThickness, halfL = (size.X + PlatformOverLength) / 2f, halfW = (size.Y + PlatformOverWidth) / 2f;
+        var confluence = new Vector3(0f, 0f, deck + Lerp(CargoConfluence, 0.2f, c));   // it comes down with the canopies
+        if (c < 1f)
+            for (int sx = -1; sx <= 1; sx += 2)
+                for (int sy = -1; sy <= 1; sy += 2)
+                    slings.Add((confluence, new Vector3(sx * halfL, sy * halfW, deck)));
+        for (int i = 0; i < 3; i++)
+        {
+            float a = i * 2f * MathF.PI / 3f;   // 0 = ahead
+            var out_ = new Vector2(MathF.Cos(a), MathF.Sin(a));
+            bool streamer = i >= 3 - failed;
+            float r = streamer ? 0.6f : Lerp(0.3f, CargoRadius, o), h = streamer ? 6f : Lerp(6f, CargoDome, o), splay = Lerp(0.6f, CargoSplay, o);
+            var at = new Vector3(out_.X * splay, out_.Y * splay, deck + Lerp(CargoConfluence + 4f, CargoSkirt, o));
+            float band = CargoBand;
+            if (c > 0f)   // on the ground: each lies flat behind the platform, side by side
+            {
+                r = Lerp(r, 5f, c); h = Lerp(h, 0.7f, c); band = Lerp(band, 0.2f, c);
+                at = Vector3.Lerp(at, new Vector3(-(halfL + 8f), (i - 1) * 8f, 0.2f), c);
+            }
+            pieces.Add(new(PartShape.Cone, Matrix4x4.CreateScale(2f * r, 2f * r, h) * Matrix4x4.CreateTranslation(at)));
+            pieces.Add(new(PartShape.Cylinder, Matrix4x4.CreateScale(2f * r, 2f * r, band) * Matrix4x4.CreateTranslation(at - new Vector3(0f, 0f, band))));
+            if (c >= 1f) continue;   // lying: no lines
+            for (int k = 0; k < 8; k++)
+            {
+                float edge = (k + 0.5f) * MathF.PI / 4f;
+                lines.Add((confluence, at + new Vector3(r * MathF.Cos(edge), r * MathF.Sin(edge), -band)));
+            }
+        }
+    }
+
     /// <summary>A rope hanging from <paramref name="top"/>: its foot on the surface under it when it is long enough (the spare lying coiled
     /// there), else hanging free at its full <paramref name="length"/>.</summary>
     public static (Vector3 Bottom, float Spare) Rope(Vector3 top, float surfaceZ, float length)
