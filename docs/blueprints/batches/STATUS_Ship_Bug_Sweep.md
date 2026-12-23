@@ -32,7 +32,7 @@ state: TODO / IN PROGRESS / ✅ CLOSED (still valid? no — evidence) / 🔧 FIX
 | 11 | CE-1046 | TODO | |
 | 12 | CE-1980 | TODO | |
 | 13 | CE-3476 | TODO | |
-| 14 | CE-3481 | ❌ STILL VALID | `--filter ~NedTkbBuilderCombatTests` **2 failed / 71 passed**: F-16C (401) Autocannon/6064 + AirToAir/6060,6061 · MiG-29 (409) Autocannon/6065 + AirToAir/6062,6063 · Archer (2013) Bow/6066 · Crossbowman (2014) Bow/6067 · Native American warrior (2016) Bow/6066 + Grenade/6044 all fire (and burst) unheard |
+| 14 | CE-3481 | 🔧 FIXED `ae8e7c0296` + `8e48d0c591` — ✏ RE-DESCRIBE: it was TWO defects, one of them in the RAIL | **the bows were the RAIL's fault, not the code's.** `DESIGN_Bows_And_Crossbows.md` BW-9 is a verbatim user ruling (`2026-11-17`): a bow/crossbow shot is *"so silent that we do not need an AI to hear anything at all"* — no `SoundFamily`, no hearing range — and §243 records it as R-3100, *silence is a property of the MUNITION* (`Munitions.IsSilent`), which production honours (`SoundEmissionSystem.cs:102`). The rail now filters silent munitions out of its mounts, red-proved by disabling the filter. ⚠ **the worker corrected me on the hatchet**: it is NOT flagged silent — its warhead is `Kinetic`, so the "bursts unheard" arm now skips a kinetic round (nothing to burst, CE-3247), keyed on the WARHEAD so a future kinetic throwable inherits it. ⛔ `Silent = true` was deliberately NOT set on it: that would also kill its muzzle flash and street panic. **The jets were a real data gap**: `NedTkbCatalog.cs:2124` registered `Heard(JetRange, Rotor)` with no `report` at all ⇒ a 20 mm cannon and a missile launch were inaudible. New `AircraftGunReport` — 3000 m, `HeavyWeapon`, `Family = HeavyMg`, `Burst: 3000f` — marked a starter value against `MgReport` 2000 m and `TankGunReport` 12000 m, with the burst added **on the merits** (the rail's "bursts unheard" arm only looks at Grenade/Bomb/Unknown mounts, so it cannot see an AAM's proximity warhead). Designs updated: BW-9's as-built row, and `DESIGN_Thermal_And_Acoustic_Sensing.md` §8.6. Gate `--filter ~NedTkbBuilderCombatTests` → **73 passed / 0 failed** |
 | 15 | CE-3482 | 🔧 FIXED `ee0eb6aad2` (stale test) | the rail now expects **3** seats and asserts seat 2 IS the pannier (Station · Cargo · Stowed · Concealed · not Exposed); `DESIGN_Motorcycle.md` MC-1 records it, prior wording superseded (obligation ⑤). Gate `--filter ~NedTkbBuilderCombatTests` → 72 passed / 1 failed, the one being CE-3481 |
 | 16 | CE-3485 | ✅ CLOSED | `--filter ~PersonHandsTests` **8 passed / 0 failed**. The throw rail is green on the merged tree — fixed by someone between 2026-11-19 and now |
 | 17 | CE-3489 | TODO | |
@@ -49,7 +49,7 @@ state: TODO / IN PROGRESS / ✅ CLOSED (still valid? no — evidence) / 🔧 FIX
 | 28 | CE-6550 | TODO | |
 | 29 | CE-11118 | TODO | |
 | 30 | CE-518 | TODO | |
-| 31 | CE-3570 | ❌ STILL VALID — ROOT-CAUSED, fix in flight | **a REAL defect, and the two producers of a wall panel disagree.** I dumped both shape strings from the rail: they differ in exactly four lines, one closed concrete enclosure — `P concrete <249.399, 213.604> <268.718, 218.781> **0.3**` in the BLOCK's expansion vs **0.4** after the UNPACK. The FEATURE path (`FeatureKinds.cs:34-37`, `case TerrainFeature.Wall`) passes `WallThicknessOf(material)` ⇒ concrete 0.4; the BLOCK/recipe element path (`FeatureElements.cs:236`, `BoundaryLine`'s `"wall"` arm) hard-codes **`0f`**, so `LineLabelled` (`:203-207`) never writes `props["thickness"]` and the parser falls back to 0.3. ⇒ **0.4 is right** (CE-11069: a wall's thickness is its MATERIAL's, and strength = resistance × thickness × height), so a concrete wall drawn by a block is 25 % thinner than the identical wall placed as a feature and holds correspondingly less under a contact breach |
+| 31 | CE-3570 | 🔧 FIXED `b2cf76c1ec` | `FeatureElements.cs` `BoundaryLine`'s `"wall"` arm now passes `WallThicknessOf(TerrainMaterialLibrary.DefaultMaterial)` instead of `0f`, so a block's concrete wall is 0.4 m like the same wall as a feature; fence and hedge unchanged. New rail `FeatureKindsTests.CE3570_ABlockElementsWall_IsAsThickAsTheSameWallFeature`, red-proved (expected 0.4, actual 0). Measured by the worker: a block CANNOT author any other wall material, so nothing bigger was hiding. Gates: `~FeatureKinds` 29/0 · `~ContactBreach` 6/0 · `~BuildingBreach` 38/0 · `~BlockRecipe` 6/0 · `~BlockOperationsTests` under `xvfb-run -a` **8/0** (the row's own rail). As-built folded into `DESIGN_Breachable_Obstacle_Walls.md` beside CE-11069 |
 | 32 | CE-5020 | TODO | |
 | 33 | CE-5021 | TODO | |
 | 34 | CE-5037 | ✅ CLOSED | the FULL `Fdp.Toolkits.Tests` run (6475 tests, 17 m 32 s, 23 failed) does **not** include `DangerAreaSensorSystemTests` — and filtered it is 17/0. The row was "red in the FULL run"; it is not, any more |
@@ -77,6 +77,9 @@ state: TODO / IN PROGRESS / ✅ CLOSED (still valid? no — evidence) / 🔧 FIX
 
 ## 4. Notes sent / received
 - none yet
+
+## 4a. Ids allocated
+- **`CE-16009`** — a block element's unknown wall material silently becomes a hedge (`FeatureElements.cs:234-238`'s `_ => hedge` arm; latent, no shipped recipe hits it). Found by the worker while fixing CE-3570.
 
 ## 5. Gates (rule 8)
 - pending
