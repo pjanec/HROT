@@ -138,6 +138,12 @@ namespace Hrot.AI.Behaviors.Brains
         public StanceId HideStance, PeekStance;
         /// <summary>When the current phase's timer ends · when the unit came up · when the enemy was last seen (sim s).</summary>
         public SimInstant PhaseUntil, ExposedAt, LastSeenAt;
+        /// <summary>⭐ <c>CE-6595</c> — when he came UP this exposure (<see cref="ExposedAt"/> is restarted by a shot from a taller stance — CE-2330 — so the
+        /// masked stamp is behind it; this is not): the aimed exposure's cap runs from here, so going taller never doubles his time up in the enemy's view.</summary>
+        public SimInstant UpAt;
+        /// <summary>⭐ <c>CE-6595</c> — 1 while he is UP (from his first exposure until he hides again): a step on to a spot a round clears from, or a taller
+        /// stance, continues the same time up.</summary>
+        public byte Up;
         public Vector3 HidePoint, PeekPoint;
         /// <summary>The hide-point sensor (<see cref="PeekAndFireParams.HideTemplate"/>) · the step-peek sensor.</summary>
         public EqsSensorHandle CoverSensor, PeekSensor;
@@ -1016,7 +1022,9 @@ namespace Hrot.AI.Behaviors.Brains
                 return;
             }
             bool firedUpon = FiredUponSince(world, self, ws.ExposedAt);
-            if (done || firedUpon || (!guiding && (now - ws.ExposedAt >= ExposeFor(in p, world, self) || now - ws.LastSeenAt > p.GraceSeconds)))
+            // ⭐ CE-6595 — the cap runs from when he came UP, not from the taller restart (CE-2330): 📐 front-trench-occupy, the A Rifleman hid prone behind
+            //   low cover, peeked crouched, was refused (masked), stood — and the restarted clock kept him standing a second full exposure in the enemy's sight
+            if (done || firedUpon || (!guiding && (now - ws.UpAt >= ExposeFor(in p, world, self) || now - ws.LastSeenAt > p.GraceSeconds)))
                 Recover(ref ws, in p, ref mem, self, world, now, firedUpon);
         }
 
@@ -1134,6 +1142,7 @@ namespace Hrot.AI.Behaviors.Brains
         private static void BeginExposure(ref PeekAndFireState ws, in PeekAndFireParams p, ref FiringPositionMemory mem, double now)
         {
             ws.ExposedAt = (SimInstant)now;
+            if (ws.Up == 0) { ws.UpAt = (SimInstant)now; ws.Up = 1; }   // ⭐ CE-6595 — a step on (CE-2327) or a taller stance goes on being up
             ws.LastSeenAt = (SimInstant)0;   // not seen this exposure (a time before any exposure) — ⛔ never an infinity: the block is dumped as JSON
             if (ws.Counted == 1) return;
             ws.Counted = 1;
@@ -1176,6 +1185,7 @@ namespace Hrot.AI.Behaviors.Brains
             ref var mem = ref UnitMemory.Ref<FiringPositionMemory>(world, self);
             if (PositionHeat.IsBurnedAt(ref mem, ws.HidePoint, now, Rules(in p))) wait *= HotWaitFactor;
             ws.PhaseUntil = (SimInstant)(now + wait);
+            ws.Up = 0;   // ⭐ CE-6595 — down: the next exposure counts afresh
             ws.Phase = PeekPhase.Hidden;
         }
 

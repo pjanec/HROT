@@ -624,6 +624,36 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐ <c>CE-6595</c> (with CE-2330) — a stance peek refused MID-exposure goes one stance taller, but its time up in the enemy's view is still ONE
+        /// exposure, counted from when he came up: the taller restart (<c>ExposedAt</c>) does not give him a second full one. 📐 front-trench-occupy: hidden
+        /// prone, crouched peek refused, stood — and the restarted cap kept him standing ~4 s more. 🔴 Red-proof: the cap from <c>ExposedAt</c> ⇒ he is up
+        /// longer than the exposure.
+        /// </summary>
+        [Fact]
+        public void CE6595_AStancePeekGoneTaller_StaysUpOnlyOneExposure_FromWhenHeCameUp()
+        {
+            var w = Window();
+            w.RoundsPerExposure = 200;   // the aimed action outlasts the exposure: only the cap brings him down
+            var d = new Duel(w);
+            d.Repo.AddComponent(d.Self, new Fdp.Toolkit.Behavior.Diagnostics.ActionStatus());
+            d.Step();
+            d.Answer(PeekAndFireNodes.CoverSite, 5, (2f, 3f, StanceId.Crouched));
+            Assert.Equal(PeekPhase.Aimed, d.RunUntil(PeekPhase.Aimed));
+            d.Ws.UpAt = d.Ws.ExposedAt = new SimInstant(d.Time - 1.0);   // he has been up 1 s at the low stance
+            double up = d.Ws.UpAt.Seconds;
+            d.Mask();
+            d.Step();
+            d.Unmask();
+            Assert.Equal(StanceId.Standing, d.Stance);             // ⭐ CE-2330 — taller
+            Assert.Equal(up, d.Ws.UpAt.Seconds, 3);                // ★ still the time he came up
+            var eff = PeekAndFireNodes.Skilled(PeekAndFireNodes.Effective(d.P), d.Repo, d.Self);   // the node's own per-unit values
+            double cap = PeekAndFireNodes.ExposeFor(eff, d.Repo, d.Self);
+            while ((d.Ws.Phase == PeekPhase.Aimed || d.Ws.Phase == PeekPhase.Expose) && d.Time < up + 20) d.Step();
+            double grace = eff.GraceSeconds;   // the taller restart's look before the aimed round
+            Assert.True(d.Time - up <= cap + grace + 0.15, $"up {d.Time - up:0.00} s, one exposure is {cap:0.00} s + {grace:0.00} s");   // ★ one exposure, not two
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-2327</c> (R-2064) — a STEP peek whose step-out spot only SEES (the search marked it look-only): he looks from it, and before
         /// the aimed round he steps on to the nearest spot a round clears from. 📐 <c>bt-window-duel</c>: B's spot was still behind his van.
         /// 🔴 Red-proof: without <c>StepToShoot</c> he fires from the look spot (two moves, not three).
