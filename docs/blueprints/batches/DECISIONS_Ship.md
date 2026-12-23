@@ -109,21 +109,35 @@ rounds with a genuine DUPLICATE value                    = 0
 
 ⇒ **the code is wrong; the system is safe by luck, not design; and what it costs TODAY is a flaky test and a trap for the next person.**
 
-### ⭐⭐ The suggestion, and it is NOT the one I gave before
+### ⛔ AN ASSERTION IS NOT A FIX — the two REAL repairs *(user, `2026-12-23`)*
 
-⛔ **Do not re-architect the event stream.** It is hot-path surgery on a path nothing reaches, and the parallel path is already correct.
+🔒 **User:** *"If the code is broken, how a debug assertion will solve it… If there is the issue and you prove it, then there must be some way how to solve it. Why? It works by accident."* ⇒ **the earlier "add a Debug re-entrancy check" answer was INCOHERENT** — an assertion cannot repair a data structure; it is at most the enforcement of a contract change whose CODE half was never stated.
 
-⭐⭐ **The defect is the CONTRACT, not the code path.** `Write` promises concurrent safety it does not have, and production's safety rests on **five independent conventions holding at once** — a deferral, a policy that throws, a polling design, a world split, and a convention that jobs touch only their own bus. **Nothing enforces the conjunction.** The day someone publishes from a worker thread this corrupts SILENTLY — and we know it is silent: it presents as a duplicate zero, not a short count.
+📐 **One more measurement that bears on the choice:** `UntypedNativeEventStream.WriteRaw` (`:41-63`) has **ZERO** synchronisation — plain `_currentCount + 1` — and **frees the old buffer immediately** (`:59`). Under concurrent writers that is use-after-free, not a lost event. ⇒ ⭐ **the sibling implementation of the same concept already assumes single-writer-per-stream and does not crash in production** (the CLAUDE.md "check the sibling implementation" rule: the other class is the cheapest available spec).
 
-| option | cost | what it gives |
-|---|---|---|
-| ⭐⭐ **A — make the invariant LOUD**: a Debug-only re-entrancy check in `Write` (an `Interlocked` depth counter; throw naming the event type when > 1) | a few lines; **zero release cost** | the first violation fails by name in the suite instead of corrupting. Guards the thing that is actually fragile |
-| ⭐ **B — narrow the comment at `:88`** to what is true, and keep `Publish_ConcurrentExpansion_NoDataLoss` as the pin on the narrowed contract — or retire it, saying why | minutes | the next reader is not misled into relying on concurrency that is not there |
-| ⛔ **C — fix the race** (the earlier leans) | hot-path work on an unreached path | correctness nobody needs today |
+#### ⭐⭐⭐ F1 — make it genuinely thread-safe: a SEGMENTED buffer **(the lean)**
 
-⭐ **Lean: A + B.** ⚠ **What would flip it:** a publish from a thread this sweep did not enumerate — it covered phases, modules, ingress and the UI; it did **NOT** cover tools, test harnesses, or anything calling `Publish` on a bus it constructed itself.
+Stop resizing. The write buffer becomes a FIXED table of FIXED-SIZE blocks; `index` → `blocks[index >> 10][index & 1023]`. A writer whose block is missing allocates it and CASes it into the table. ⭐⭐ **Existing data never moves and no buffer is ever retired — which is exactly what the bug is made of.** `ResizeAndWrite`, `_lock`, the double-check, the graveyard and the copy-on-resize all DELETE.
 
-⚠ **A method note worth keeping:** a runtime probe was built for this and **thrown away on the user's point** that it can only say *"not in this run"* — reachability is a call-graph question, and only the archaeology above answers it.
+⭐ **It also answers the user's earlier question — *"what if the blocks are not big enough?"*** — the DATA grows block by block without bound; only the TABLE is fixed (1024 × 1024 = ~1M events per stream per frame), and exceeding it is a genuine runaway that fails LOUDLY rather than silently.
+
+⚠ `Read()` / `GetRawBytes()` / `GetPendingBytes()` must stay contiguous for replication and recording ⇒ **the swap concatenates the blocks into the read buffer.** Free: ⭐ **the swap is already SERIAL** (kernel frame step 3, `ModuleHostKernel.cs:748-750`), so one sequential copy per frame, ordering unchanged, every reader API byte-identical.
+
+**Cost:** an indirection + 2 bit-ops per write, on top of the `Interlocked.Increment` already paid.
+
+#### ⭐ F2 — make it honestly SINGLE-WRITER
+
+Drop the `Interlocked`, plain `Count++`, grow inline, no lock — **cheaper than today**. The Debug re-entrancy check is then the ENFORCEMENT of the precondition, not the fix. Concurrent publishers use the batch path that already exists (`FdpEventBus.cs:99-105`).
+
+⛔ **But in Release a future violation would be WORSE than today**: two writers could claim the same slot and overwrite outright, where today one event is lost.
+
+#### ⭐⭐ Lean: **F1**
+
+⭐ The user's objection decides it: *"it works by accident"* is a property of the DESIGN, and **F2 does not remove that property — it writes the accident down as a precondition to be honoured forever, guarded only in Debug.** ⭐⭐ **F1 removes the property: there is no in-flight writer to lose, because nothing is ever retired.** It also deletes code rather than adding it.
+
+⚠ **To measure before building:** the per-write cost of the indirection against the current fast path, on a frame with real event volume. Expected to be in the noise beside the atomic already paid — ⛔ but this row has had enough wrong expectations; get the number.
+
+⛔ **HISTORY — superseded `2026-12-23`:** this section previously recommended "A + B: a Debug-only re-entrancy check plus an honest comment", treating a guard as a remedy for a correctness defect. ⚠ It also listed "fix the race" as option C and dismissed it as *"correctness nobody needs today"* — which mistook *"no route found today"* for *"no need for correctness"*.
 
 ## `CE-4018` (the SUMO blob topics are fixed 64 KB arrays) — only the BANDWIDTH half is left, and its cost was never measured · `2026-12-23` · ⏳ OPEN, needs a decision
 
