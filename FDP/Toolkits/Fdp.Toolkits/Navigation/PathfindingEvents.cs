@@ -27,7 +27,7 @@ namespace Fdp.Toolkit.Navigation
         /// <summary>⭐ CE-3128 — how much this actor wants the road network (resolved by <c>PathRequests</c>; <see cref="RoadUse.Unspecified"/> ⇒ neutral). In the former padding byte.</summary>
         public RoadUse RoadUse;
         /// <summary>⭐ <c>CE-3812</c> — 1: the mover stands aboard and nobody ORDERED this move (a SOP's or a reaction's), so it may not take him overboard into the water.
-        /// Set by <c>PathRequests</c>; in the former padding byte. ⚠ Not on the scale-out <c>DdsPathRequest</c>.</summary>
+        /// Set by <c>PathRequests</c>; in the former padding byte. ⭐ CE-3813 — the scale-out <c>DdsPathRequest</c> carries it too.</summary>
         public byte KeepAboard;
         /// <summary>Originating Brain node ID for routing responses back.</summary>
         public NodeId SourceNodeId;

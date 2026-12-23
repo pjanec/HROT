@@ -67,6 +67,7 @@ namespace Fdp.Toolkit.Navigation.Executors
             if (landing) intent.Mode = NavigationMode.Land;
             bool dropping = p.BackendForce == (byte)NavigationBackend.AirdropRun;   // ⭐ CE-13163
             if (dropping) intent.Mode = NavigationMode.DropRun;
+            intent.OrderedOffDeck   = OrderedOffDeckOf(world, entity);   // ⭐ CE-3814
             intent.FinalDestination = p.Destination;   // raw Cartesian copy — no geo conversion
             intent.RouteEntityId    = 0;   // ⭐ Q94 C — a plain point: never a door (or route) left from an earlier move
             intent.TargetSpeed      = p.Speed;
@@ -83,6 +84,12 @@ namespace Fdp.Toolkit.Navigation.Executors
             world.SetComponent(entity, intent);
             return intent.IntentId;
         }
+
+        /// <summary>⭐ <c>CE-3814</c> — the one rule for <see cref="NavigationIntent.OrderedOffDeck"/>: 1 when the running behaviour is a superior's or an operator's order.</summary>
+        internal static byte OrderedOffDeckOf(EntityRepository world, Entity entity)
+            => world.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.BehaviorState>() && world.HasComponent<Fdp.Toolkit.Behavior.Components.BehaviorState>(entity)
+               && world.GetComponent<Fdp.Toolkit.Behavior.Components.BehaviorState>(entity).Origin is Fdp.Toolkit.Behavior.Components.BehaviorOrigin.Superior
+                   or Fdp.Toolkit.Behavior.Components.BehaviorOrigin.Operator ? (byte)1 : (byte)0;
 
         /// <summary>⭐ CE-3733 — the man's own authored default mask (<see cref="NavAgentProfile.PreferredLayerMask"/>), or 0 (the planner decides, NavLayerSelection.ForMover).</summary>
         private static uint OwnProfileMask(EntityRepository world, Entity entity)
