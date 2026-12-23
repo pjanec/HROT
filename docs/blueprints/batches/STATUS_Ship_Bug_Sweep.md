@@ -109,6 +109,7 @@ state: TODO / IN PROGRESS / ✅ CLOSED (still valid? no — evidence) / 🔧 FIX
 - `HANDOFF_Coordinator_To_Ship_Bug_Sweep.md` (coordinator, `2026-12-22`) — this queue.
 
 ## 4. Notes sent / received
+- **sent** `NOTE_Ship_To_Backend_Three_Entity_Handle_Leaks.md` — CE-16015's three real leaks, the ninth field the rail cannot see, and why this lane did not apply the five benign marks
 - **sent** `NOTE_Ship_To_Coordinator_Bug_Sweep_Done.md` — the report: what needs a decision, the six-row test-infrastructure cluster, the seven rows this VM cannot settle
 - **sent** `NOTE_Ship_To_UnrealIg_Verify_Frame_Five_Logs.md` — CE-4853's last open half needs two log lines from a Windows host
 - **sent** `NOTE_Ship_To_Terrain_Blade_Cut_Is_Silent.md` — CE-16013, the ordered blade cut raises no `ContactBreachEvent`
