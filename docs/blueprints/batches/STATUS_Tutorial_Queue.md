@@ -38,6 +38,7 @@ Next per PLAN §3.5: measure the four editor questions — where *Put aboard* li
 | when | what it found | what I did |
 |---|---|---|
 | `2026-12-23` 15:23 | ⭐ **`ui` is in my area**: CE-6585 *(world point + camera pose over `/ui/input`)* DONE today while walking M1 — it touches `DebugApiService.UiInput.cs` and `DebugApiRouteDocs.cs`, the same surface as my CE-18000. Their new rows CE-6585…CE-6593 are M1 walk findings; ⛔ **none is about listing ImGui windows**, so CE-18000 / CE-18001 are not duplicates | merged `ui` *(CE-6585's `mapClick` / `mapDrag` / `mapView` help my own walk)*; wrote [NOTE_Tutorial_To_Ui_Dialog_Window_Naming.md](NOTE_Tutorial_To_Ui_Dialog_Window_Naming.md) claiming both rows so ui does not build them too, and chose the fix that lands OUTSIDE their files |
+| `2026-12-23` 17:23 | ⭐ **no collision**: none of my five touched files (`ImGuiElements`, `PickerWindow`, `PickerRegistry`, `EntityAuthoring`, `WindowManager`) is touched by any lane; no new NOTE / STEER addressed to `tutorial` (the handoff file propagating through other lanes' merges is my own, byte-identical). ⭐ **coordinator has folded R-18000 into PLAN_Tutorials** (§1 ③ and §2b now say this lane designs and builds the gaps it finds), and its header says **T11's blockers are built** ⇒ B4 may be unblocked — to re-check when B1 closes | deferred the merge of `coordinator` (101 ahead) and `ui` (13) until the base-commit comparison finishes: merging now would change the tree under a measurement in flight |
 
 ## 2. The queue
 
