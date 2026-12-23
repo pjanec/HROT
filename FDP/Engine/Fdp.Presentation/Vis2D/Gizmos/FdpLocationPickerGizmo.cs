@@ -82,6 +82,16 @@ public sealed class FdpLocationPickerGizmo : IEntityStatefulGizmo
         _onCancelled = onCancelled;
     }
 
+    /// <summary>⭐ CE-6597 (found walking tutorial T9) — the same picker, firing the clicked point WITH ITS HEIGHT: on the 3-D map the click's hit (a roof, an upper floor, a trench's boards);
+    /// on the 2-D map Z 0, as before. 📐 Measured: a Move destination picked on a house's roof came back at z 0 — the man was sent to the ground floor under it, never up the ladder.</summary>
+    public static FdpLocationPickerGizmo WithHeight(Action<Vector3> onPicked, Action onRemove, Action? onCancelled = null)
+    {
+        if (onPicked is null) throw new ArgumentNullException(nameof(onPicked));
+        return new FdpLocationPickerGizmo(_ => { }, onRemove, onCancelled) { _onPicked3D = onPicked };
+    }
+
+    private Action<Vector3>? _onPicked3D;
+
     // ---- IEntityStatefulGizmo -- draw ----------------------------------------
 
     /// <inheritdoc/>
@@ -120,7 +130,8 @@ public sealed class FdpLocationPickerGizmo : IEntityStatefulGizmo
             //   it could resume before the tool underneath was restored — the rail CompletingAPickResumesTheToolUnderneath reddened
             //   intermittently (measured 2026-10-11). Removing first restores it before anyone can observe the result.
             _onRemove();
-            _onPicked(new Vector2(worldPos.X, worldPos.Y));
+            if (_onPicked3D is not null) _onPicked3D(worldPos);   // ⭐ CE-6597 — with its height
+            else _onPicked(new Vector2(worldPos.X, worldPos.Y));
         }
         else if (button == MapMouseButton.Right && isPressed)
         {

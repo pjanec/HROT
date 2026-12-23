@@ -615,5 +615,36 @@ namespace Fdp.Toolkit.Tests.Combat
             WeaponPostureOf.Report(_world.Repo, enemy, Fdp.Toolkit.Behavior.Diagnostics.ActionReason.Aiming, soldier);      // a combatant
             Assert.Equal(Fdp.Toolkit.Civilians.HostileActKind.None, Act(enemy));
         }
+
+        private struct MarkJob : Fdp.Core.Jobs.IEntityBatchJob
+        {
+            public EntityRepository Repo;
+            public Entity Observer;
+            public void Execute(Entity man, int index, Fdp.Core.Jobs.BatchContext ctx)
+                => Assert.True(KnownCombatants.Mark(Repo, Observer, man));   // the observer is ANOTHER entity than the one processed
+            public void ApplyDeferred(EntityRepository repo, in Fdp.Core.Jobs.Deferred d) { }
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-16020</c> — a mark made inside a per-entity phase writes the OBSERVER's list (another entity) as a follow-up: it does not throw under
+        /// <c>HROT_READ_CHECK=1</c>, and two marks of one phase both land. 🔴 Red-proof: the direct write ⇒ a cross-write throw under the check, and one mark lost.
+        /// </summary>
+        [Fact]
+        public void CE16020_AMarkInsideAPhase_IsAFollowUp_AndBothMarksLand()
+        {
+            var one = Man(PistolCivType, new Vector3(30f, 0f, 0f), ForceId.Hostile, civilian: true);
+            var two = Man(PistolCivType, new Vector3(40f, 0f, 0f), ForceId.Hostile, civilian: true);
+            var witness = Watcher(Vector3.Zero, one, ticksAgo: 10);
+            if (!_world.Repo.IsComponentTypeRegistered<KnownCombatantList>()) _world.Repo.RegisterComponent<KnownCombatantList>();
+            var seed = Man(PistolCivType, new Vector3(50f, 0f, 0f), ForceId.Hostile, civilian: true);
+            Assert.True(KnownCombatants.Mark(_world.Repo, witness, seed));   // he already has the list: the in-phase write is the RW one
+            Fdp.Core.ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Perception.Components.TargetMemory>();   // the brain phase declares it (BrainReads)
+            bool was = Fdp.Core.Jobs.ParallelEntities.Enabled;
+            Fdp.Core.Jobs.ParallelEntities.Enabled = true;
+            try { Fdp.Core.Jobs.ParallelEntities.Run(_world.Repo, new[] { one, two }, 2, new MarkJob { Repo = _world.Repo, Observer = witness }); }
+            finally { Fdp.Core.Jobs.ParallelEntities.Enabled = was; }
+            Assert.True(KnownCombatants.Knows(_world.Repo, witness, one), "the first mark");
+            Assert.True(KnownCombatants.Knows(_world.Repo, witness, two), "the second mark");
+        }
     }
 }

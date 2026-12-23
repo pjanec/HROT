@@ -1,0 +1,111 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md §3 — tutorial T9 UNDERGROUND's answer key (R-4434, R-4277; docs/presentation/tutorials/TUTORIAL_T9_Underground.md), built in the editor UI 2026-12-23 on city-battle's open ground. What: a 30 m river (Water, x 630-660, y -10..210), a trench on each bank (Ditch (585,100)->(612,100) and (678,100)->(705,100)), an infantry Tunnel from inside the west trench (606,100) to inside the east one (684,100) under the river, an Underground post (zigzag shaft) at (595,128), a Side dugout off the west trench at (600,100) with Rifleman 2 in its buried room (PgDn, floor -1.1), a House 2f at (700,40) with a Ladder on its east wall (710,41.5). Blue Infantry Squad 1 (9 men, placed with its men in the west trench) is ordered to MOVE to the east trench (692,100); Blue Rifleman 1 (716,44) is ordered to MOVE to the roof's middle (705,44,8 — picked on the roof); a Red FPV drone 1 (600,-250, airborne) is ordered to ATTACK Rifleman 2. Judge (realism, R-3130): the squad crosses UNDER the river through the tunnel (nobody wades it); the climber goes up the ladder upright and stands on the roof; the drone gets into the dugout through its doorway. Outcome rows do not block a behaviour change.",
+ "runFor": 240,
+ "golden": false,
+ "expect": [
+  {
+   "name": "(F1) the squad crosses: at least 6 of Squad 1 reach the east trench (x > 676) within 240 s",
+   "on": "field",
+   "who": "*Squad 1 ",
+   "path": "SimTransform.Position.0",
+   "op": ">",
+   "value": 676,
+   "quantifier": "atLeast:6",
+   "before": 240
+  },
+  {
+   "name": "(R1) nobody wades the river: no Squad 1 man is above the tunnel (z > 0.5) inside the river's band (x 632-658) — the way across is UNDER it (realism)",
+   "never": {
+    "on": "field",
+    "who": "*Squad 1 ",
+    "path": "SimTransform.Position.2",
+    "op": ">",
+    "value": 0.5,
+    "also": [
+     {
+      "path": "SimTransform.Position.0",
+      "op": ">",
+      "value": 632
+     },
+     {
+      "path": "SimTransform.Position.0",
+      "op": "<",
+      "value": 658
+     }
+    ]
+   }
+  },
+  {
+   "name": "(F2) Rifleman 1 reaches the roof's middle (705, 44, 8) within 1.5 m before 90 s",
+   "on": "near",
+   "who": "Rifleman 1",
+   "point": [
+    705,
+    44,
+    8.0
+   ],
+   "within": 1.5,
+   "before": 90
+  },
+  {
+   "name": "(F2b) and he is UP there: above 7.5 m at the end",
+   "on": "field",
+   "who": "Rifleman 1",
+   "path": "SimTransform.Position.2",
+   "op": ">",
+   "value": 7.5,
+   "atEnd": true
+  },
+  {
+   "name": "(R2) Rifleman 1 is UPRIGHT on the ladder: on the rungs' line (x 709.3-710.7, y 41.0-42.1) between 3.0 and 7.0 m he is standing (realism)",
+   "never": {
+    "on": "field",
+    "who": "Rifleman 1",
+    "path": "StanceStatus.CurrentStance",
+    "op": "!=",
+    "value": "Standing",
+    "also": [
+     {
+      "path": "SimTransform.Position.0",
+      "op": ">",
+      "value": 709.3
+     },
+     {
+      "path": "SimTransform.Position.0",
+      "op": "<",
+      "value": 710.7
+     },
+     {
+      "path": "SimTransform.Position.1",
+      "op": ">",
+      "value": 41.0
+     },
+     {
+      "path": "SimTransform.Position.1",
+      "op": "<",
+      "value": 42.1
+     },
+     {
+      "path": "SimTransform.Position.2",
+      "op": ">",
+      "value": 3.0
+     },
+     {
+      "path": "SimTransform.Position.2",
+      "op": "<",
+      "value": 7.0
+     }
+    ]
+   }
+  },
+  {
+   "name": "(F3) the FPV gets into the dugout: Rifleman 2, in its buried room, is hurt (health below its start, 25) before 120 s",
+   "on": "field",
+   "who": "Rifleman 2",
+   "path": "Health.Current",
+   "op": "<",
+   "value": 24.5,
+   "before": 120
+  }
+ ]
+}

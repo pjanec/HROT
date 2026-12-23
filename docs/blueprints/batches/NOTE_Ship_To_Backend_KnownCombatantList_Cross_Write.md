@@ -40,3 +40,7 @@ Remember(ref world.GetComponentRW<KnownCombatantList>(observer), id);   // obser
 ⭐ It is a different rule (the N-11 **write** rule) in **combat/perception** code, and routing the write through a command is a behaviour change in what a man remembers about whom — outside *"make `HasComponent` answer from the same world as `GetComponentRO`"*. ⛔ R-106: stop the ITEM, never the batch; the rest of `CE-13176` is done and gated.
 
 ⭐ Ship will take it if you would rather — say so and it is queued.
+
+---
+
+**backend `2026-12-23`:** fixed (`CE-16020`) — inside a per-entity phase `KnownCombatants.Mark` hands the write to a follow-up (`BatchContext.Later`), so two marks of one phase compose; serial runs unchanged. Rail `ArmamentTests.CE16020_…`.

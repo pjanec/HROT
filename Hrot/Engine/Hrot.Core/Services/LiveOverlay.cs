@@ -234,13 +234,16 @@ public sealed class LiveOverlay
             var parts = new List<OverlayPart>();
             var live = new HashSet<string>(StringComparer.Ordinal);
             var inline = new Dictionary<string, string>(StringComparer.Ordinal);   // ⭐ T-3 part 2 — the generated templates of this expansion's blocks
+            // ⭐ CE-6598 — the composition's trenches: a tunnel end inside one steps up to its boards, so a tunnel's expansion depends on them too
+            var trenches = TrenchesIn(sources, out ulong trenchHash);
             foreach (var s in sources)
             {
                 live.Add(s.Key);
                 ulong p = s.ParamsHash();
+                if (s.Kind == TerrainFeature.Ground && s.Name.StartsWith(FeatureExpander.TunnelPrefix, StringComparison.Ordinal)) p ^= trenchHash;
                 if (!_cache.TryGetValue(s.Key, out var entry) || entry.Params != p || StampOf(entry.Files) != entry.Stamp)
                 {
-                    entry = Make(s, p, baseWorld);
+                    entry = Make(s, p, baseWorld, trenches);
                     if (entry == null) { _cache.Remove(s.Key); continue; }
                     _cache[s.Key] = entry;
                     Expansions++;
@@ -263,7 +266,16 @@ public sealed class LiveOverlay
         }
     }
 
-    private Entry? Make(OverlaySource s, ulong paramsHash, TerrainWorld baseWorld)
+    private static IReadOnlyList<IReadOnlyList<Vector2>>? TrenchesIn(IReadOnlyList<OverlaySource> sources, out ulong hash)
+    {
+        List<IReadOnlyList<Vector2>>? lines = null;
+        hash = 0;
+        foreach (var s in sources)
+            if (s.Kind == TerrainFeature.Ground && s.Name == "ditch" && s.Points is { Length: >= 2 }) { (lines ??= new()).Add(s.Points); hash ^= s.ParamsHash() * 0x9E3779B97F4A7C15UL; }
+        return lines;
+    }
+
+    private Entry? Make(OverlaySource s, ulong paramsHash, TerrainWorld baseWorld, IReadOnlyList<IReadOnlyList<Vector2>>? trenches)
     {
         try
         {
@@ -289,7 +301,7 @@ public sealed class LiveOverlay
                 foreach (var (tn, tj) in bx.Templates) entry.Templates[tn] = tj;
             }
             else
-                entry.Features.AddRange(OverlayExpansion.Feature(new OverlayExpansion.FeatureSpec(s.Key, s.Kind, s.Name, s.HeadingDeg, s.Pad, s.Seed, s.At, s.Points ?? Array.Empty<Vector2>(), s.Target ?? ""), baseWorld, _assets!, _roots!, Unique));
+                entry.Features.AddRange(OverlayExpansion.Feature(new OverlayExpansion.FeatureSpec(s.Key, s.Kind, s.Name, s.HeadingDeg, s.Pad, s.Seed, s.At, s.Points ?? Array.Empty<Vector2>(), s.Target ?? ""), baseWorld, _assets!, _roots!, Unique, trenches));
             // ⭐ CE-6568 — a buried feature without its earth would fail the WHOLE overlay's parse: it alone is left unbaked (the Details view says why)
             if (BuriedRefusal.Of(entry.Features, baseWorld, _assets!.WithInlineTemplates(entry.Templates)) is { } refusal)
             {

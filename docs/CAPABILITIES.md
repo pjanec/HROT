@@ -427,8 +427,9 @@ of it.
   `nv-landing-craft-beach-standing` ✅ · `nv-well-firefight` ✅ · ⚠ `nv-landing-craft-jeep` (a jeep driving off the ramp stalls at its foot)
 - 🚧 **Ship to shore and small-boat raids** (behaviors, ship): the landing force's commander plans waves (by time or on call), beach lanes and an exit
   line; a small ship answers as a support asset and creates the boats with their squads beside it — no soldiers stored on board; a gunboat covers the
-  landing from the water, shifts its fire as the boats close, makes firing passes and drives through an ambush. ▶ `sr-ship-raid-quiet` (written, red
-  until built) · the raid set of [DESIGN_Small_Boat_Raids §8](designs/naval/DESIGN_Small_Boat_Raids.md)
+  landing from the water, shifts its fire as the boats close, makes firing passes and drives through an ambush. ▶ `sr-ship-raid-quiet` ✅ ·
+  `sr-river-transit` ✅ (a river column, the gunboat leading) · `sr-river-ambush` ✅ · `sr-gun-run` ✅ (a firing pass into a cove no stand-off point
+  sees: braking into each end, turning out to seaward) · the raid set of [DESIGN_Small_Boat_Raids §8](designs/naval/DESIGN_Small_Boat_Raids.md)
 - ✅ **Gunboats** *(`2026-12-22`)*: each gunner picks his own target and fires his own gun inside its arc, at what he or the boat's lookout sees
   ▶ `gb-two-guns-two-targets` ✅ · riflemen on deck fire over the side, duck when rounds come close and come up again ▶ `gb-deck-rifles` ✅ · a man knocked down at
   the rail goes into the sea and the boat goes on without him ▶ `gb-man-overboard` ✅ · a duel between two gunboats: they keep moving with the enemy on the beam,

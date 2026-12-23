@@ -1253,6 +1253,15 @@ threatened move; `UnderFireMove` gains `Bounding`, `Exposure`, `ExposureAskedAt`
 `MoverExposure` (asset `c1301502-…`, id `0x5CEEF63A`). Rails `TacticsTreesTests.CE13015_AManMovingUnderThreat_BoundsWhereHeIsSeen_NotWhereHeIsHidden`,
 `CE13015_TheExposureAsk_ReadsTheEqsFlags_OnceAndDropsTheSensor` (three compiling mutants red).
 
+⚠ **Measured gap `2026-12-23` (behaviors, CE-6595 — `tut-m1-ground` row 3, the ui lane's M1 tutorial):** the bound times ONE move, and a man's
+up-time in sight runs ACROSS moves. Probe of *Squad 1 B Automatic Rifleman*: his squad's first step is a 13 m `AdvanceTo` to its formation post
+(threatened, `Exposure` = seen from t 2 s, crouched at ~2.7 m/s); he is inside `ArrivingMetres` (3 m) at ~5 s — before his seeded bound (3–5 s,
+timed from `UpSince` = 0) comes due — so no bound; the move ends and the reflex lets go (`UpSince` is not reset: the phase was `Moving`); he stands
+at the post in the open 5.3 → 6.65 s until `CombatPosture`'s cover search; dropped at 6.65 s (a drop with no fire on him — `lapsed` at once) he is
+side-stepping crouched again at 6.67 s. ⇒ non-prone in an enemy's sight 2 → 7 s. ⭐ Lean (not built): a threatened man whose move ENDS in the open,
+exposed, after more than a rush up goes DOWN on arrival (the bound's drop, `Bounding` = 1, so he rises after `BoundDown`, not at once) — one more
+state of the same reflex, no new system. ⏳ waiting on a decision (it touches every soldier's move).
+
 ### 7.7 Danger-area crossing — the squad drill *(behaviors, `2026-10-13`; build-state: BUILT (§7.7.6; X-a … X-d, `-contact` §7.8.4) — ✅ approved 2026-10-13 (R-2014))*
 
 ⭐ **Status for whoever returns:** measured `2026-10-13` (§7.7.1), approved; nothing built. It reuses §7.6's pattern (the commander reads

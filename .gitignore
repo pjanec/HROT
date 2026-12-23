@@ -141,3 +141,7 @@ assets/terrain-input/*
 assets/audio/*.wav
 assets/audio/*.key
 assets/audio/*.tmp
+
+# generated: the editor's autosave copies beside a scenario, and ASCII height grids derived from a terrain's .heights
+scenarios/**/.autosave/
+assets/terrain/*/*.height.asc

@@ -30,9 +30,8 @@ public static class AnimalAreaOps
         var before = w.GetComponentRO<AnimalArea>(e);
         var after = change(before);
         if (after.Species == before.Species && after.Count == before.Count && after.Seed == before.Seed && after.Enclosed == before.Enclosed) return false;
-        EditSteps.Begin(w, label);
-        try { w.GetComponentRW<AnimalArea>(e) = after; }
-        finally { EditSteps.End(w); }
+        // ⭐ CE-6599 — on the owning world (lost on the threaded editor before), the change re-applied to ITS value (an edit still on its way is not undone)
+        EditSteps.Run(w, e, label, (sim, x) => { ref var a = ref sim.GetComponentRW<AnimalArea>(x); a = change(a); });
         return true;
     }
 

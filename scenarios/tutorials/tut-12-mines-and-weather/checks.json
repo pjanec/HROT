@@ -1,0 +1,94 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md §3 — tutorial T12 MINES AND WEATHER's answer key (R-4434, R-4277; docs/presentation/tutorials/TUTORIAL_T12_Mines_And_Weather.md), built in the editor UI 2026-12-23 on test-town's open ground along y 80 (the line of mf-clear-lane-and-cross). What: an anti-tank Minefield 1 (Map Graphics, x 120-140, y 65-95, AT, a mine every 4 m — 29 mines), unknown to every side; a Friend convoy of three BoxTrucks at (45/33/21, 80), the lead ordered to CONVOY to (180, 80) straight through the field, the other two Convoy with Lead = BoxTruck 1, ranks 1 and 2; a Friend Mine Clearer (engineer tank) at (92, 72) ordered to CLEAR LANE in Minefield 1 from (112, 80) to (148, 80); a Weather Region 1 east of the field (x 150-215) — its fog could not be set in the UI (CE-6602), so no fog row. Judge (realism, R-3130): once Friend knows the lane, no truck drives into the field off it; the clearer cuts the lane; a truck reaches the far side. Outcome rows do not block a behaviour change.",
+ "runFor": 300,
+ "golden": false,
+ "anchors": {
+  "laneKnown": {
+   "on": "knowledge",
+   "who": "Minefield 1",
+   "side": "Friend",
+   "is": "Lane"
+  }
+ },
+ "expect": [
+  {
+   "name": "(F1) the clearer runs ClearLane",
+   "on": "task",
+   "who": "*Mine Clearer",
+   "is": "ClearLane"
+  },
+  {
+   "name": "(F2) Friend holds the cleared lane through Minefield 1",
+   "on": "knowledge",
+   "who": "Minefield 1",
+   "side": "Friend",
+   "is": "Lane"
+  },
+  {
+   "name": "(F3) the convoy crosses: a truck reaches the far side (175, 80) within 8 m",
+   "on": "near",
+   "who": "*BoxTruck",
+   "point": [
+    175,
+    80
+   ],
+   "within": 8
+  },
+  {
+   "name": "(R1) once the lane is known, no truck is inside the field SOUTH of the lane (x 120-140, y < 77.5) (realism)",
+   "never": {
+    "on": "field",
+    "who": "*BoxTruck",
+    "path": "SimTransform.Position.0",
+    "op": ">",
+    "value": 120,
+    "also": [
+     {
+      "path": "SimTransform.Position.0",
+      "op": "<",
+      "value": 140
+     },
+     {
+      "path": "SimTransform.Position.1",
+      "op": "<",
+      "value": 77.5
+     },
+     {
+      "path": "SimTransform.Position.1",
+      "op": ">",
+      "value": 65
+     }
+    ]
+   },
+   "after": "laneKnown"
+  },
+  {
+   "name": "(R2) once the lane is known, no truck is inside the field NORTH of the lane (x 120-140, y > 82.5) (realism)",
+   "never": {
+    "on": "field",
+    "who": "*BoxTruck",
+    "path": "SimTransform.Position.0",
+    "op": ">",
+    "value": 120,
+    "also": [
+     {
+      "path": "SimTransform.Position.0",
+      "op": "<",
+      "value": 140
+     },
+     {
+      "path": "SimTransform.Position.1",
+      "op": ">",
+      "value": 82.5
+     },
+     {
+      "path": "SimTransform.Position.1",
+      "op": "<",
+      "value": 95
+     }
+    ]
+   },
+   "after": "laneKnown"
+  }
+ ]
+}

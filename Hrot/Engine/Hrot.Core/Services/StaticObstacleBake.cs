@@ -145,6 +145,7 @@ public sealed class StaticObstacleBakeSystem : IEcsModuleSystem
     private int _epoch;   // ⭐ CE-3294 — the world the bake state above describes
 
     private const ulong EmptySignature = 1469598103934665603UL;
+    private const ulong NeverBaked = 0UL;   // ⭐ CE-6589 — no world hashes to it (FNV-1a starts at its offset basis)
 
     /// <param name="wallSeconds">The wall clock, in seconds (R-244). Null ⇒ a <see cref="Stopwatch"/>; a test passes its own.</param>
     public StaticObstacleBakeSystem(Func<double>? wallSeconds = null)
@@ -202,7 +203,10 @@ public sealed class StaticObstacleBakeSystem : IEcsModuleSystem
         //   the old world's handles, which the reload hands to new entities).
         if (Fdp.Toolkit.Replication.Services.WorldEpoch.Moved(view, ref _epoch))
         {
-            _bakedSignature = EmptySignature; _bakedBase = int.MinValue; _seenSignature = EmptySignature; _seenAt = 0; _changedSince = double.NaN;
+            // ⭐ CE-6589 — the terrain residency still holds the last world's committed bake (same terrain ⇒ no reload). If that bake held anything, "nothing" must not read
+            //   as "already baked": the new world bakes once, even when it is empty, so the old earthworks leave the terrain. An empty last bake needs none.
+            _bakedSignature = _bakedSignature == EmptySignature ? EmptySignature : NeverBaked;
+            _bakedBase = int.MinValue; _seenSignature = EmptySignature; _seenAt = 0; _changedSince = double.NaN;
             _runningBatch = new List<Entity>();
         }
         AckTheUnbakeable(world);   // ⭐ CE-4427 R-5 — before any early return: a world without the obstacle types hangs nothing either
