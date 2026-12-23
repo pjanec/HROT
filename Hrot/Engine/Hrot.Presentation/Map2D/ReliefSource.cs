@@ -16,7 +16,7 @@ public sealed class ReliefSource
     public const int MaxSide = 2048;
     /// <summary>⭐ CE-6515 — the finest post spacing the MAP shades (metres): a finer grid is box-averaged up to it. A 1 m imported grid carries every house pad and road cut, which shade
     /// as dark smudges around each house (user: "the rightmost picture is the best one" — the mockup shaded the 30 m ground). Overridable while it is chosen (HROT_RELIEF_CELL).</summary>
-    public static readonly float MinCellMetres = float.TryParse(Environment.GetEnvironmentVariable("HROT_RELIEF_CELL"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float mc) ? mc : 10f;
+    public static readonly float MinCellMetres = float.TryParse(Fdp.Core.EnvVars.Read(Fdp.Core.EnvVars.HrotReliefCell), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float mc) ? mc : 10f;
 
     /// <summary>The source of a terrain with no height grid.</summary>
     public static readonly ReliefSource Flat = new(Array.Empty<float>(), 0, 0, Vector2.Zero, 0f, 0f, 0f, 1, isFlat: true);
