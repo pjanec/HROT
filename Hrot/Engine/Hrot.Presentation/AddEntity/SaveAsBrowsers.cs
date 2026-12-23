@@ -13,13 +13,17 @@ public static class SaveAsBrowsers
     /// <summary>⭐ The source name this dialog reports itself under in a <c>/ui/imgui/*</c> miss.</summary>
     public const string WindowSource = "save-as dialog";
 
-    /// <summary>⭐ Creates the dialog and registers its open window name. ⛔ A host must not <c>new</c> one directly.</summary>
+    /// <summary>⭐ Creates the dialog, registers its open window name (CE-18005) and publishes its state as a panel (CE-18006).
+    /// ⛔ A host must not <c>new</c> one directly.</summary>
     public static NodeEditor.UI.Dialogs.SaveAsBrowserDialog Create()
     {
         var dialog = new NodeEditor.UI.Dialogs.SaveAsBrowserDialog();
         Fdp.Presentation.Raylib.ImGuiElements.AddWindowNameSource(() => dialog.OpenWindowName is { Length: > 0 } name
             ? new[] { new Fdp.Presentation.Raylib.ImGuiElements.WindowName(name, WindowSource) }
             : System.Array.Empty<Fdp.Presentation.Raylib.ImGuiElements.WindowName>());
+        // ⭐⭐ CE-18006 — and it publishes its state every frame, so a refused confirm says WHY (the name is taken, the name is invalid,
+        //   the confirm is disabled) instead of looking exactly like a click that missed.
+        dialog.FrameObserver = SaveAsDialogPanel.Publish;
         return dialog;
     }
 }

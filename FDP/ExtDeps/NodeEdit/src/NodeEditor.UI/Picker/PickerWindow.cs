@@ -817,6 +817,16 @@ public sealed class PickerWindow
 
     private readonly List<PickerButton> _drawnButtons = new();
 
+    /// <summary>
+    /// ⭐⭐ CE-18007 — the id and name of the entry the picker considers CHOSEN right now (the selection, else the keyboard focus),
+    /// or null when none is. ⛔ Without it a walker cannot tell "my click did not select" from "the confirm button did nothing".
+    /// </summary>
+    internal (string Id, string Name)? CurrentChoice()
+        => _isOpen && _state.CurrentEntry() is { } e ? (e.Id, e.Name) : null;
+
+    /// <summary>⭐ CE-18007 — the Tree layout's focused ROW index (the row a confirm would act on), or -1.</summary>
+    internal int FocusedRow => _isOpen ? _state.TreeFocusRow : -1;
+
     /// <summary>⭐ CE-18004 — the footer buttons as last drawn; empty when the picker is closed.</summary>
     internal IReadOnlyList<PickerButton> Buttons() => _isOpen ? _drawnButtons : System.Array.Empty<PickerButton>();
 

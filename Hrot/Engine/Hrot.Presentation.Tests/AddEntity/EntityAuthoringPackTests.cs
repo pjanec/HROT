@@ -156,6 +156,62 @@ public sealed class EntityAuthoringPackTests : IDisposable
     }
 
     /// <summary>
+    /// ⭐⭐ CE-18005 / CE-18006 (§7.2a) — the ONE save-as factory names the dialog AND publishes its state, so a refused confirm says why.
+    /// 🔴 Red-proof (compiles): drop the <c>FrameObserver =</c> line from <c>SaveAsBrowsers.Create</c> ⇒ the closed model is never
+    /// published and this rail fails.
+    /// </summary>
+    [Fact]
+    public void CE18006_TheSaveAsDialog_PublishesItsState_IncludingWhyAConfirmWouldBeRefused()
+    {
+        bool capture = Fdp.Diagnostics.Contracts.Panels.PanelSnapshot.CaptureEnabled;
+        Fdp.Diagnostics.Contracts.Panels.PanelSnapshot.CaptureEnabled = true;
+        Fdp.Diagnostics.Contracts.Panels.PanelSnapshot.ClearCaptured();
+        Fdp.Presentation.Raylib.ImGuiElements.ClearWindowNameSources();
+        try
+        {
+            var dialog = SaveAsBrowsers.Create();
+            Assert.NotNull(dialog.FrameObserver);                       // ⭐ wired by the one factory
+
+            SaveAsDialogPanel.Publish(dialog);                          // closed
+            var closed = Assert.IsType<SaveAsDialogPanelViewModel>(
+                Fdp.Diagnostics.Contracts.Panels.PanelSnapshot.TryGet(SaveAsDialogPanel.PanelIdLiteral));
+            Assert.False(closed.IsOpen);
+            Assert.Null(closed.WindowName);
+
+            dialog.Open(new NodeEditor.UI.Dialogs.SaveAsRequest
+            {
+                Title = "New Scenario",
+                InitialName = "tut-8a-apc-dropoff",
+                ConfirmLabel = "Create",
+                GetFolderTree = () => new NodeEditor.UI.Picker.CategoryNode("", System.Array.Empty<NodeEditor.UI.Picker.CategoryNode>()),
+                // ⭐ the very case that cost the walk an hour: the name is already taken
+                NameExists = (_, _) => true,
+                ValidateName = n => n.Length == 0 ? "a name is needed" : null,
+            }, _ => { });
+            SaveAsDialogPanel.Publish(dialog);
+
+            var open = Assert.IsType<SaveAsDialogPanelViewModel>(
+                Fdp.Diagnostics.Contracts.Panels.PanelSnapshot.TryGet(SaveAsDialogPanel.PanelIdLiteral));
+            Assert.True(open.IsOpen);
+            Assert.Equal("New Scenario" + NodeEditor.UI.Dialogs.SaveAsBrowserDialog.WindowIdSuffix, open.WindowName);
+            Assert.Equal("tut-8a-apc-dropoff", open.Name);
+            Assert.Equal("Create", open.ConfirmLabel);
+            Assert.True(open.PendingOverwrite);     // ⭐⭐ the answer to "why did Enter do nothing?"
+            Assert.True(open.IsValid);              // the name is well-formed; it is the DUPLICATE that blocks
+
+            // ⭐ and the name is addressable by a walker
+            Assert.Contains(Fdp.Presentation.Raylib.ImGuiElements.AddressableWindows(),
+                w => w.Name == "New Scenario" + NodeEditor.UI.Dialogs.SaveAsBrowserDialog.WindowIdSuffix);
+        }
+        finally
+        {
+            Fdp.Presentation.Raylib.ImGuiElements.ClearWindowNameSources();
+            Fdp.Diagnostics.Contracts.Panels.PanelSnapshot.ClearCaptured();
+            Fdp.Diagnostics.Contracts.Panels.PanelSnapshot.CaptureEnabled = capture;
+        }
+    }
+
+    /// <summary>
     /// ⭐⭐ CE-18002 (§7.2a) — the ONE picker factory also wires the PANEL publisher, so every host that draws a picker publishes what it
     /// is showing. 🔴 Red-proof (compiles): drop the <c>FrameObserver =</c> line from <c>EntityAuthoring.CreatePickers</c> ⇒ red.
     /// </summary>

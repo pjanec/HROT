@@ -1848,7 +1848,7 @@ namespace Hrot.SimHost.Tests
         /// ⭐⭐ <c>CE-13015</c> (D-16; Squad Tactics §7.6.5) — A MAN MOVING UNDER THREAT BOUNDS WHERE HE IS SEEN: seen by a known threat (his exposure
         /// answer) he goes down after his 3–5 s up, stays down 2–3 s, and rises on — even though nothing fired at him; with no known threat, in the open
         /// (no cover at hand), the same; hidden from every known threat (behind a wall) he keeps moving. 🔴 Red-proofs: the bound's GoDown dropped ⇒ the
-        /// seen man is still up at 10.5 s; the bound's rise dropped ⇒ still down at 14 s.
+        /// seen man is still up at 10.5 s; the bound's rise dropped ⇒ still down at 14 s; ⭐ CE-6595 the bound's stay-down dropped ⇒ side-stepping at 11.5 s.
         /// </summary>
         [Fact]
         public unsafe void CE13015_AManMovingUnderThreat_BoundsWhereHeIsSeen_NotWhereHeIsHidden()
@@ -1874,6 +1874,8 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(UnderFirePhase.Down, Reflex(seen).Phase);     // 5.5 s up, seen: down — no round came near him
             Assert.Equal(1, Reflex(seen).Bounding);
             Assert.Equal(Fdp.Toolkit.Tkb.Domain.StanceId.Prone, Stance(seen));
+            StepAt(seen, 11.5);
+            Assert.Equal(UnderFirePhase.Down, Reflex(seen).Phase);     // ⭐ CE-6595 — 1 s down, no fire on him: STILL down (the lapse rule does not stand him up)
             StepAt(seen, 14.0);
             Assert.Equal(UnderFirePhase.Moving, Reflex(seen).Phase);   // 3.5 s down: up and on
             Assert.Equal(0, Reflex(seen).Bounding);

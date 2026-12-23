@@ -11,6 +11,45 @@ related-designs:
 -->
 # DECISIONS — drone lane (newest first)
 
+## 5. `CE-8332` — a CGF brain has no spatial hash, so its optic sees through bodies. Give the brain the hash, move the trace, or make it fail loudly?
+
+**Status: SKIPPED — needs a decision (PROTOCOL §3). Measured `2026-12-23`, merged tree `3f65408102`. The root cause is VERIFIED, so this is only about which fix.**
+
+### Measured
+
+`python3 scripts/cluster-verify-split.py fc-console-exposure-record` ⇒ **1 / 3 verdict rows ok**, the row's signature unchanged:
+❌ *seen through the console's optic twice … TWO windows* · ❌ *window 2 opens after window 1 closed (a positive gap)* · ✅ *both windows are CLOSED at the end* (42.2534 s).
+
+### The cause, confirmed in code (the row had it; I checked it rather than re-deriving)
+
+| step | evidence |
+|---|---|
+| `Engagement.SeenFromOptic` runs on the **brain** (`EngagementFigureSystem`) | the row, FC-6 |
+| it traces with `SightTrace`, whose BODY step needs the `SpatialGridData` singleton | `SightTrace.cs:51`; `PerceptionGridProvider.cs:28` notes it is *"a different singleton, owned by `SpatialHashSystem`"* |
+| `SpatialHashSystem` is created **only** inside `GroundKinematicsModule` | `GroundKinematicsModule.cs:98` |
+| that module is constructed in exactly **ONE** production place | **`Hrot.SimHost/SimHostCoreLogicPack.cs:131`** — the SimHost. `NavigationSolverModule.cs:56` calls it *"the `MuscleGround` capability"* |
+
+⇒ on a CGF brain the singleton never exists, the trace meets terrain and no bodies, and the optic reports a clean line of sight **through a man**.
+
+### ⚠ The part that matters beyond this scenario
+
+**The wrong answer is SILENT.** The brain does not report *"I cannot trace bodies here"*; it returns a confident "visible". Any perception question answered on a brain node has the same exposure, and only a scenario that counted TWO exposure windows noticed. ⇒ whatever is chosen, **a node that cannot answer should say so** rather than answer wrongly.
+
+### The options, and my lean
+
+| # | option | cost |
+|---|---|---|
+| **A** ⭐ **my lean — compose the spatial hash on any node that answers sight questions** (the brain included), and make `SightTrace` **throw/report when `SpatialGridData` is absent** so the silent case cannot return | ⚠ every brain node then builds a spatial hash each frame — real CPU and memory, on nodes that hold bodies only as replicas. ⭐ But it makes the two node kinds agree BY CONSTRUCTION (CLAUDE.md's *"make hosts agree by construction"*), which is the stated goal |
+| **B** | move `SeenFromOptic` to the **muscle** and replicate the verdict | ⭐ no new per-frame cost on the brain; ⛔ adds a wire round trip to a question the brain asks synchronously, and the exposure windows are timing-sensitive (cf. CE-2547's 0.45 s lay lag) |
+| **C** | **loud failure only** — leave the brain unable to trace bodies, but make it refuse rather than answer | ⭐ cheapest and removes the silent wrong answer today; ⛔ the console optic then does not work on a split at all, so it is a stop-gap, not a fix |
+| **D** | leave it | ⛔ a silent wrong perception answer on every split cluster |
+
+🔒 **Lean: A, with C's loud failure built in either way** — the silent case should be impossible whichever fix lands.
+⛔ **Why not unilateral**: it changes what a brain node composes, i.e. what every CGF node runs each frame. That is a node-composition decision with a cost I have not measured (the hash's per-frame cost on a brain-sized world).
+
+**What unblocks me**: a yes to A (I compose it and add the loud failure, with the spatial-hash cost measured first), or a steer to B/C.
+
+
 ## 4. `CE-8340`'s two VERDICT reds — the "far" civilians are no longer far. Move them, or reword the rows?
 
 ✅ **DECIDED `2026-12-23` by the user — A: move them.** 🔒 User: *"Yes to all three"* (on the three leans as put). ⇒ drone moves the far civilians genuinely beyond rifle audibility, re-captures the goldens with the §7 repeat-proof and re-runs. ⚠ Carrying out A on `ua-civ-contagion` is NOT a nudge — ALL its civilians are 30–86 m and the demo is about fear spreading through a CROWD, so pushing four of them 1.5 km away would destroy the thing under test; the second option (a quieter weapon) is used there if moving breaks the crowd, and whichever is done is reported.

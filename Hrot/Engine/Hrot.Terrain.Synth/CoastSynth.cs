@@ -134,6 +134,9 @@ public static class CoastSynth
         // the river's flat valley: the floor at the river's edges, banks rising 1 : 4 beyond 20 m
         double v = Math.Abs(x - RiverX(y)) - RiverHalfWidth;
         if (v < 80) land = Math.Min(land, ValleyFloor + Math.Max(0, v - 20) * 0.25);
+        // ⭐ CE-13123 — the spit's root runs on up into the cliff: the rock face starts 0.4 m high, and a root that ended at the shoreline left a NOTCH there
+        //   that far water saw the basin's back through (532 m, a standing man)
+        if (x > CoveSpitFromX && x <= CoveSpitFromX + 30 && s < 12) land = Math.Max(land, CoveTop * Math.Clamp((x - CoveSpitFromX) / 6.0, 0, 1));
         // ⭐ CE-13126 — the lagoon and its channel lie on the valley floor (a margin round them, so the carve finds a flat bank); the island rises from it
         if (LagoonZone(x, y) < 12 || ChannelZone(x, y)) land = Math.Min(land, ValleyFloor);
         double di = Math.Sqrt((x - LagoonCentre.X) * (x - LagoonCentre.X) + (y - LagoonCentre.Y) * (y - LagoonCentre.Y));

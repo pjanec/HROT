@@ -48,7 +48,13 @@ related-designs:
 **What would flip it:** an engagement or debrief record that survives a load and refers to the trainee by that id (not checked).
 
 
-## ⭐⭐ `CE-2061` — **the race is REAL but looks UNREACHABLE in production; the defect is the CONTRACT** · `2026-12-23` · ⏳ OPEN, needs a decision
+## ⭐⭐ `CE-2061` — **the race is REAL but unreachable in production; the defect is the CONTRACT** · `2026-12-23` · ✅ **DECIDED (user) AND DONE**
+
+> 🔒 **User, verbatim:** *"Keep the interlocked, fix the comment and the test"*
+
+⭐ **Built in `8f7…`:** the `Interlocked` reservation KEPT (removing it changes nothing in production and makes a future violation worse on the orchestration bus); the class and `Write` comments now say the type is **not safe across growth**, give the measurement (74 / 20 000 at 16 writers, capacity 4), call the reservation *insurance, not a promise*, and cite §14.1 *"one writer per world"* + `WorldGuard` + the five compiler-verified call sites. ⭐ Four tests fixed: `Publish_ConcurrentExpansion_NoDataLoss` → `Publish_ExpandsWithoutLoss_FromOneWriter`; `Publish_StressTest_NoMemoryCorruption` → one writer, whole-struct (its *"not all zeros"* assert WAS the lost-event symptom); `Publish_MultiThreaded_AllEventsRecorded` deleted as a duplicate; the benchmark annotated as not an endorsement. ⛔ The in-phase deferral invariant is NOT re-pinned — `PerEntityRuleTests.N10_…AreDeferred_AndLandInBatchOrder` owns it.
+
+⚠ **The reasoning below is kept** because it is the measured record (the call graph, the orchestration-bus residual, the three leans of mine it overturned) — ⛔ but the DECISION is made; do not re-open it from the text below.
 
 🔒 **User:** *"Every my question raises a new revealment. Could you please measure it thoroughly and give a suggestion which is based in the reality, not just assumptions?"* ⇒ the archaeology below replaces three earlier leans of mine (A overflow blocks, D per-thread, D per-batch), **all of which were answers to a question I had not measured.**
 
