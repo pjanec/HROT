@@ -970,6 +970,92 @@ namespace Fdp.Toolkit.Terrain.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-3768</c> ② (§5l) — SMOKE IN A CABIN stays in it and sails with it: a cloud born in the landing craft's roofed engine house obscures a line inside the house and
+        /// NOT a line past the craft that its 10 m cylinder reaches; the owner's step puts it aboard, the carry moves it with the craft. The same cloud in the OPEN well is an
+        /// ordinary cloud. 🔴 Red-proofs: the cloud not confined ⇒ the outside line is blocked; not put aboard ⇒ it stays behind.
+        /// </summary>
+        [Fact]
+        public void CE3768_SmokeInACabin_StaysInIt_AndSailsWithTheCraft_InTheOpenWellItDoesNot()
+        {
+            var (repo, t, _) = Craft(Fdp.Toolkit.Behavior.Components.OpeningState.Closed, 0, groundZ: -20f);
+            using var _r = repo;
+            repo.RegisterComponent<SimVelocity>(); repo.RegisterComponent<Aboard>();
+            repo.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>(); repo.RegisterComponent<Fdp.Toolkit.Combat.AreaEffectCloud>();
+            var craft = Entity.Null;
+            foreach (var e in repo.Query().With<FramedBuilding>().Build()) craft = e;
+            repo.AddComponent(craft, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = 68 });
+            var cloud = repo.CreateEntity();
+            repo.AddComponent(cloud, new SimTransform { Position = new Vector3(-6.3f, 0f, 0.5f), Rotation = Quaternion.Identity });
+            repo.AddComponent(cloud, new Fdp.Toolkit.Combat.AreaEffectCloud
+            {
+                Kind = Fdp.Toolkit.Combat.CloudKind.Smoke, Radius = 10f, Height = 4f, SightTransmittance = 0.1f, BornAtSimSeconds = (Fdp.Core.SimInstant)10.0, Seconds = 60f,
+            });
+
+            bool Smoky(Vector3 a, Vector3 b) => Fdp.Toolkit.Combat.AreaEffectClouds.Of(repo) is { } c && c.Transmittance(a, b) < 1f;
+            var inside = (new Vector3(-7.6f, -1.5f, 1.0f), new Vector3(-5.2f, 1.5f, 1.0f));
+            var past = (new Vector3(-6.3f, 4f, 1.0f), new Vector3(-6.3f, 8f, 1.0f));   // beside the craft, inside the cylinder
+            Assert.True(Smoky(inside.Item1, inside.Item2), "the cabin is smoky");
+            Assert.False(Smoky(past.Item1, past.Item2), "no smoke outside the hull");
+
+            var system = new Fdp.Toolkit.Combat.Systems.AreaEffectCloudSystem();
+            system.Execute(repo, 0.1f);
+            ((EntityCommandBuffer)((ISimulationView)repo).GetCommandBuffer()).Playback(repo);
+            Assert.True(repo.HasComponent<Aboard>(cloud), "held by the craft");
+            repo.SetComponent(craft, new SimTransform { Position = new Vector3(50f, 0f, 0f), Rotation = Quaternion.Identity });
+            new CarrySystem().Execute(repo, 0.1f);
+            Assert.InRange(repo.GetComponentRO<SimTransform>(cloud).Position.X, 43.5f, 43.9f);
+            repo.SetSimulationTime(12f); repo.Tick();
+            Assert.True(Smoky(inside.Item1 + new Vector3(50f, 0f, 0f), inside.Item2 + new Vector3(50f, 0f, 0f)), "it sailed with the craft");
+            Assert.False(Smoky(inside.Item1, inside.Item2), "and left nothing behind");
+
+            // a steady frame's sight through it allocates nothing (R-2084)
+            var moved = (A: inside.Item1 + new Vector3(50f, 0f, 0f), B: inside.Item2 + new Vector3(50f, 0f, 0f));
+            Smoky(moved.A, moved.B);
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 100; i++) Smoky(moved.A, moved.B);
+            Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
+
+            // the open well: an ordinary cloud
+            repo.RemoveComponent<Aboard>(cloud);
+            repo.SetComponent(cloud, new SimTransform { Position = new Vector3(52f, 0f, 0.5f), Rotation = Quaternion.Identity });
+            repo.Tick();
+            Assert.True(Smoky(new Vector3(52f, 4f, 1.0f), new Vector3(52f, 8f, 1.0f)), "open air: the cylinder as it is");
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3768</c> ③ — THE HULL OCCLUDES SOUND (already so: the sound trace reads the frames): a shot in the engine house crosses its plating and bulkhead for a listener
+        /// outside, and nothing over the open well. ④ A BURST UNDER the craft reaches a man on its deck only through the floor.
+        /// </summary>
+        [Fact]
+        public void CE3768_TheHullAndDeck_OccludeSound_FromInsideTheCabin()
+        {
+            var (repo, t, doors) = Craft(Fdp.Toolkit.Behavior.Components.OpeningState.Closed, 0);
+            using var _r = repo;
+            var query = new TerrainWorldQuery(t, doors);
+            var crossed = new List<Fdp.Toolkit.World.TraceCrossing>();
+            float Db(Vector3 a, Vector3 b) { query.Trace(a, b, Fdp.Toolkit.World.TracePurpose.Sound, crossed); float db = 0f; foreach (var c in crossed) db += c.Loss; return db; }
+            float cabin = Db(new Vector3(-6.3f, 0f, 1.2f), new Vector3(-6.3f, 20f, 1.2f));
+            float well = Db(new Vector3(1f, 0f, 2.2f), new Vector3(1f, 20f, 2.2f));
+            Assert.True(cabin >= 30f, $"through the plating: {cabin} dB");
+            Assert.Equal(0f, well);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3768</c> ④ — A BURST UNDER THE CRAFT reaches what stands on its deck only through the floor: the fire query from below the keel to a man on the deck crosses
+        /// the floor slab. ⛔ CE-3789's inside rule does not fire for it (the burst is below the layout's box, so the outside armour counts).
+        /// </summary>
+        [Fact]
+        public void CE3768_ABurstUnderTheDeck_ReachesTheRidersThroughTheFloorOnly()
+        {
+            var (repo, t, doors) = Craft(Fdp.Toolkit.Behavior.Components.OpeningState.Closed, 0, groundZ: -20f);
+            using var _r = repo;
+            var under = new Vector3(1f, 0f, -1.0f); var man = new Vector3(1f, 0f, 1.2f);
+            Assert.NotEmpty(t.QueryFire(under, man, doors));
+            Assert.True(t.QueryFire(under, man, doors).Sum(c => c.ResistanceMmRha) > 0f, "the floor resists");
+            Assert.True(under.Z < FramePieces.Of(t.FrameAssets, "lcm-well").Min.Z, "below the layout's box: not a burst inside it");
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-3751</c> slice 2 (Vehicles_With_Decks §3d ①) — A ROUND PAST THE SHELL strikes the parts inside: a 30 mm round from astern through the landing craft's engine house
         /// (its aft wall is the hull: the hull hit) goes on and meets the ENGINE box — a part hit on the Engine (the zone that is Mobility) with LESS penetration than it arrived with
         /// (the plate took its share), on the face it entered; the hull's own boxes are never struck again (the hull hit is that). 🔴 Red-proofs: the inner carry skipped (the round as

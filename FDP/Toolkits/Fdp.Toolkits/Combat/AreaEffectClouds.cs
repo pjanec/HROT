@@ -90,7 +90,11 @@ namespace Fdp.Toolkit.Combat
     }
 
     /// <summary>⭐ <c>CE-3219</c> part 3 — one cloud as a sight query sees it (a snapshot row).</summary>
-    public readonly record struct CloudCylinder(Vector2 Centre, float BaseZ, float TopZ, float Radius, float Transmittance);
+    public readonly record struct CloudCylinder(Vector2 Centre, float BaseZ, float TopZ, float Radius, float Transmittance)
+    {
+        /// <summary>⭐ CE-3768 — the cabin it is held in (none = the open air).</summary>
+        public Fdp.Toolkit.Terrain.CloudRoom Room { get; init; }
+    }
 
     /// <summary>
     /// ⭐ <c>CE-3219</c> part 3 — the clouds of one view, for sight: the <c>DoorStates</c> shape (R-219: a background view's snapshot, never a live
@@ -139,6 +143,7 @@ namespace Fdp.Toolkit.Combat
             }
             float z0 = from.Z + (to.Z - from.Z) * t0, z1 = from.Z + (to.Z - from.Z) * t1;
             if (MathF.Max(z0, z1) < c.BaseZ || MathF.Min(z0, z1) > c.TopZ) return false;
+            if (c.Room.Confines && !c.Room.Crosses(Vector3.Lerp(from, to, t0), Vector3.Lerp(from, to, t1))) return false;   // ⭐ CE-3768 — held in its cabin
             along = t0;
             return true;
         }
@@ -167,13 +172,17 @@ namespace Fdp.Toolkit.Combat
             var read = t_read ??= new List<(Entity, AreaEffectCloud, Vector3)>();
             list.Clear();
             read.Clear();
+            Fdp.Toolkit.Terrain.FramePoses? frames = null; bool framesAsked = false;
             foreach (var e in view.Query().With<AreaEffectCloud>().With<SimTransform>().Build())
             {
                 var c = view.GetComponentRO<AreaEffectCloud>(e);
                 var p = view.GetComponentRO<SimTransform>(e).Position;
                 read.Add((e, c, p));
                 if (c.Radius <= 0f || c.IsOver(now)) continue;
-                list.Add(new CloudCylinder(new Vector2(p.X, p.Y), p.Z, p.Z + MathF.Max(c.Height, 0.1f), c.Radius, c.TransmittanceAt(now)));
+                if (!framesAsked) { frames = FramesOf(view); framesAsked = true; }
+                Fdp.Toolkit.Terrain.CloudRoom room = default;
+                if (frames != null) Fdp.Toolkit.Terrain.CloudRoom.TryAt(frames, p, out room, out _);
+                list.Add(new CloudCylinder(new Vector2(p.X, p.Y), p.Z, p.Z + MathF.Max(c.Height, 0.1f), c.Radius, c.TransmittanceAt(now)) { Room = room });
             }
             CloudTable? answer;
             if (list.Count == 0) answer = null;
@@ -187,6 +196,12 @@ namespace Fdp.Toolkit.Combat
             else t_held = false;
             return answer;
         }
+
+        /// <summary>The moving buildings <paramref name="view"/> sees (null = none).</summary>
+        internal static Fdp.Toolkit.Terrain.FramePoses? FramesOf(ISimulationView view)
+            => view is EntityRepository repo && repo.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>()
+               && repo.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() is { } world
+                ? Fdp.Toolkit.Terrain.DoorStates.Of(view, world)?.Frames : null;
 
         private static bool Unchanged(EntityRepository repo)
         {
