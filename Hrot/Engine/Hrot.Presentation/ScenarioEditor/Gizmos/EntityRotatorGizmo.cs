@@ -237,6 +237,14 @@ namespace Hrot.ScenarioEditor.Gizmos
             if (!_repo.IsAlive(_entity)) return;
             if (!_repo.HasComponent<SimTransform>(_entity)) return;
 
+            // ⭐ CE-6591 (DESIGN_Terrain_Editor_UX §5a TE-20 ③) — a placed POINT earthwork's heading lives in TWO homes (the feature the bake reads, the transform the map reads):
+            //   the ONE op writes both. Feature heading = yaw − 90° (0 = north, counter-clockwise — TerrainBirth.HeadingOf's convention).
+            if (Hrot.Map.Common.Components.PointEarthwork.Is(_repo, _entity))
+            {
+                Hrot.UI.Common.AddEntity.GroundFeatureOps.SetHeading(_repo, _entity, _currentYawRad * 180f / MathF.PI - 90f);
+                return;
+            }
+
             // ⭐⭐⭐ Axis-B: route through the shared writer when one was supplied.
             //    ⭐ It converts via the installer's own HeadingDegToRotation — ⛔ NOT a second copy of the
             //      compass convention — and decides owned-vs-unowned itself.

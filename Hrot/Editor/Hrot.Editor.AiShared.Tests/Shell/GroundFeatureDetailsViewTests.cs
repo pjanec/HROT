@@ -95,6 +95,36 @@ public sealed class GroundFeatureDetailsViewTests
     }
 
     /// <summary>
+    /// ⭐ <c>CE-6591</c> (docs/DESIGN_Terrain_Editor_UX.md §5a TE-20 ③ ④) — a placed POINT earthwork turns through ONE op, in ONE undo step, writing BOTH homes of its heading (the feature the bake reads,
+    /// the transform the map reads); a line earthwork is refused (lines turn by their points, TE-15); the form's bearing (0 = north, clockwise) and the feature's heading (counter-clockwise) convert both ways.
+    /// 🔴 Red-proof (compiles): <c>SetHeading</c> not writing the transform ⇒ the HeadingOf row goes red.
+    /// </summary>
+    [Fact]
+    public void CE6591_APointEarthwork_TurnsInOneStep_BothHomesOfItsHeading()
+    {
+        var w = World();
+        var bunker = Shape(w, "bunker", 0f, 7, new Vector2(5f, 5f), "Bunker", Vector2.Zero);
+        w.SetComponent(bunker, new SimTransform { Position = new Vector3(5f, 5f, 2f), Rotation = Fdp.Core.SimMath.FromYaw(MathF.PI / 2f) });   // heading 0: as placed facing north
+        var ditch = Shape(w, "ditch", 0f, 8, Vector2.Zero, "Ditch", new Vector2(-10f, 0f), new Vector2(10f, 0f));
+        Assert.True(PointEarthwork.Is(w, bunker));
+        Assert.False(PointEarthwork.Is(w, ditch));
+
+        var rec = new Recorder(); EditSteps.Install(w, rec);
+        Assert.True(GroundFeatureOps.SetHeading(w, bunker, 180f));
+        Assert.Equal(180f, w.GetComponentRO<TerrainFeature>(bunker).HeadingDeg);
+        Assert.Equal(180f, TerrainBirth.HeadingOf(w.GetComponentRO<SimTransform>(bunker).Rotation), 2);
+        Assert.False(GroundFeatureOps.SetHeading(w, bunker, 540f));    // the same heading: no step
+        Assert.False(GroundFeatureOps.SetHeading(w, ditch, 90f));      // a line turns by its points
+        Assert.False(GroundFeatureOps.SetHeading(w, bunker, float.NaN));
+        Assert.Equal(new[] { "begin Turn earthwork", "end" }, rec.Log);
+
+        Assert.Equal(270f, GroundFeatureDetailsView.BearingOf(90f));   // a door turned a quarter counter-clockwise faces west
+        Assert.Equal(90f, GroundFeatureDetailsView.HeadingOfBearing(270f));
+        Assert.Equal(0f, GroundFeatureDetailsView.BearingOf(0f));
+        Assert.Equal(180f, GroundFeatureDetailsView.BearingOf(180f));
+    }
+
+    /// <summary>
     /// ⭐ <c>CE-3715</c> / <c>CE-13020</c> (NOTE_Backend_To_Ui_Underground_Details_And_Buried_Pick, …_Dugout_Details_Presets) — the form of every template: a ground patch its Modes; a ditch, an anti-tank ditch, a foxhole and a DUGOUT the
     /// Preset row (the foxhole's and the dugout's a click, not a line); a side dugout, a tunnel, an underground post and a buried room the READ-ONLY form — never a Mode or Preset button.
     /// 🔴 Red-proof: one buried kind mapped back to <c>Modes</c> ⇒ this fails.
