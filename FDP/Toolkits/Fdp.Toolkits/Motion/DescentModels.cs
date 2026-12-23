@@ -325,6 +325,7 @@ namespace Fdp.Toolkit.Motion
             var wind = Fdp.Toolkit.Weather.WeatherField.WindAt(world, f.Transform.Position);
             var pos = f.Transform.Position;
             float surface = DescentRules.SurfaceBelow(in f, pos.X, pos.Y, pos.Z);
+            if (d.Kind == DescentKind.CargoDrop) { CargoDrop.Step(ref f, ref d, now, wind, surface, dt); return; }   // ⭐ CE-13161 — a load, not a man: no point, no order, no steering
             var target = d.Target != Vector3.Zero ? d.Target : intent.Mode != NavigationMode.None ? intent.FinalDestination : Vector3.Zero;
             bool hasTarget = d.Target != Vector3.Zero || intent.Mode != NavigationMode.None;
             // ⭐ CE-13154 (AB-1) — a route flown under canopy: its last waypoint is the landing point, the ones before it are flown through
@@ -541,7 +542,7 @@ namespace Fdp.Toolkit.Motion
             {
                 ref readonly var d = ref repo.GetComponentRO<Descent>(e);
                 if (d.Phase != DescentPhase.Landed) continue;
-                float wait = d.Kind == DescentKind.FastRope ? RopeClearSeconds : ParachuteModel.Of(repo, e, d.Canopy).LandingSeconds;
+                float wait = d.Kind == DescentKind.FastRope ? RopeClearSeconds : d.Kind == DescentKind.CargoDrop ? CargoDrop.LandingSeconds : ParachuteModel.Of(repo, e, d.Canopy).LandingSeconds;
                 if (now - d.PhaseSince >= wait) _done.Add(e);
             }
             foreach (var e in _done) repo.RemoveComponent<Descent>(e);

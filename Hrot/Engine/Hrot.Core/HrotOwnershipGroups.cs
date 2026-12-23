@@ -188,6 +188,7 @@ public static class HrotOwnershipGroups
         muscle.SetBit(GlobalComponentIds.FightingPositionOccupant);   // ⭐ CE-13010 (MF-1 B-3; R-4405) — a man in a hole: the Muscle tests it where the terrain is (dtFightingPosition)
         // ⭐ Airborne insertion B-1 (D-1) — a man coming down a rope or under a canopy: moved by the node that owns his position (dtDescent).
         muscle.SetBit(GlobalComponentIds.Descent);
+        muscle.SetBit(GlobalComponentIds.CargoRig);   // ⭐ CE-13161 — a dropped vehicle's rig: the node that moves it (dtCargoRig)
         muscle.SetBit(GlobalComponentIds.GuidedFlight);   // SD-S4b - the flight of a device's round, written by the muscle ON THE WEAPON (a Muscle-group entity; dtGuidedFlight)
         muscle.SetBit(GlobalComponentIds.LaserSpot);   // ⭐ CE-3538 (devices LS-14, R7-8) - where a device's laser lands: LaserSpotSystem (CombatModule, the muscle) writes it ON THE DEVICE (dtLaserSpot)
         muscle.SetBit(GlobalComponentIds.WeaponTaskStatus);   // ⭐ WL-2b (W-3) — the muscle's report on a turret's task

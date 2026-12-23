@@ -286,6 +286,100 @@ namespace Fdp.Toolkit.Tests.Motion
             Assert.True(Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(-1700, 0)) <= 50f, $"landed at {at}");
         }
 
+        /// <summary>A rigged vehicle on its place in the hold of an aircraft flying east at 67 m/s, 400 m up.</summary>
+        private Entity Load(out Entity plane, byte failed = 0)
+        {
+            if (!_w.IsComponentTypeRegistered<CargoRig>()) _w.RegisterComponent<CargoRig>();
+            plane = Hover(new Vector3(0, 0, 400)); _w.SetComponent(plane, new SimVelocity { Linear = new Vector3(67, 0, 0) });
+            var e = Body(new Vector3(-3.2f, 0, 398.35f), default);
+            Assert.True(CargoDrop.Start(_w, e, plane, new Vector3(-3.2f, 0, -1.65f), _t));
+            _w.SetComponent(e, new Locomotion { Class = LocomotionClass.Wheeled });
+            _w.AddComponent(e, new Health { Current = 300, Max = 300 });
+            _w.AddComponent(e, new CargoRig { DeRigSeconds = 30, FailedCanopies = failed });
+            return e;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13161</c> (HD-2; §11.12) — a VEHICLE dropped: pulled aft down the hold at its floor's height until it is clear of the aircraft, then down under its canopies with the wind — never faster than 15 m/s once they are open —
+        /// steered by nobody (the order it holds is ignored), touching down at its canopies' 8 m/s, undamaged; two seconds later it is a vehicle again, still rigged. A steady frame allocates nothing. 🔴 Red-proofs: the branch dropped ⇒ it slips
+        /// toward its order's point · the touchdown speed not recorded ⇒ 0.
+        /// </summary>
+        [Fact]
+        public void CE13161_AVehicle_LeavesOverTheRamp_AndLandsUnderItsCanopies()
+        {
+            Weather(WeatherConditions.SteadyWind(new Vector2(-4f, 0f)));
+            var e = Load(out var plane);
+            _w.SetComponent(e, new NavigationIntent { Mode = NavigationMode.PathToPoint, IntentId = 3, FinalDestination = new Vector3(0, 5000, 0) });
+            float worst = 0f, outAt = -1f; long bytes = 0;
+            for (int i = 0; i < 60 * 120 && _w.GetComponent<Descent>(e).Phase != DescentPhase.Landed; i++)
+            {
+                var t = _w.GetComponent<SimTransform>(plane); t.Position = (Vector3)t.Position + new Vector3(67f / 60f, 0, 0); _w.SetComponent(plane, t);
+                if (i == 1200) bytes = GC.GetAllocatedBytesForCurrentThread();
+                Step(1f / 60f);
+                if (i == 1200) bytes = GC.GetAllocatedBytesForCurrentThread() - bytes;
+                var d = _w.GetComponent<Descent>(e);
+                var p = (Vector3)_w.GetComponent<SimTransform>(e).Position;
+                if (d.Phase == DescentPhase.Exit) Assert.Equal(398.35f, p.Z, 2);
+                else if (outAt < 0f) { outAt = (float)_t; Assert.True(p.X - ((Vector3)_w.GetComponent<SimTransform>(plane).Position).X <= -10f, "clear of the aircraft"); }
+                if (d.Phase == DescentPhase.Canopy) worst = MathF.Min(worst, _w.GetComponent<SimVelocity>(e).Linear.Z);
+            }
+            var rig = _w.GetComponent<CargoRig>(e);
+            var at = _w.GetComponent<SimTransform>(e).Position;
+            Assert.InRange(outAt, 0.8f, 2.5f);
+            Assert.True(worst > -15f, $"{worst} m/s under its canopies");
+            Assert.InRange(rig.TouchdownMps, 7.5f, 8.5f);
+            Assert.InRange(at.Y, -1f, 1f);
+            Assert.Equal(0, bytes);
+            for (int i = 0; i < 60 * 3; i++) Step(1f / 60f);
+            Assert.False(_w.HasComponent<Descent>(e));
+            Assert.Equal(LocomotionClass.Wheeled, Locomotions.Of(_w, e));
+            Assert.True(CargoRig.Holds(_w, e));
+        }
+
+        /// <summary>⭐ <c>CE-13161</c> (§11.8 A7, C) — a canopy that does not open: two carry it down at 9.8 m/s, above the platform's 8.5 ⇒ damaged past driving; with none it falls like a stone (what the scenario's R1 row must be able to see).
+        /// 🔴 Red-proof: the failed canopies ignored ⇒ 8 m/s, no damage.</summary>
+        [Theory, InlineData(0, 8f, 0f), InlineData(1, 9.8f, 0.65f), InlineData(3, 60f, 1f)]
+        public void CE13161_AFailedCanopy_HitsHarder(int failed, float speed, float share)
+        {
+            var e = Load(out _, (byte)failed);
+            float damage = 0f;
+            for (int i = 0; i < 60 * 120 && _w.GetComponent<Descent>(e).Phase != DescentPhase.Landed; i++) Step(1f / 60f);
+            _w.Bus.SwapBuffers();
+            foreach (var hit in _w.Bus.Read<Fdp.Toolkit.Combat.Events.DamageAssessedEvent>()) if (hit.HitEntity == e) damage += hit.TotalDamage;
+            Assert.InRange(_w.GetComponent<CargoRig>(e).TouchdownMps, speed * 0.85f, speed * 1.05f);
+            Assert.InRange(damage / 300f, share - 0.05f, share + 0.05f);
+        }
+
+        /// <summary>⭐ <c>CE-13161</c> (HD-5, §11.8 B6) — two living men of its side beside it free it in its 30 s; one man, two dead ones or two enemies do not. 🔴 Red-proof: count anyone ⇒ the enemies free it.</summary>
+        [Fact]
+        public void CE13161_TwoMenBesideIt_FreeTheVehicle()
+        {
+            _w.RegisterComponent<EntityInfo>(); _w.RegisterComponent<CargoRig>();
+            var system = new CargoRigSystem();
+            Entity Man(ForceId side, float health = 100)
+            {
+                var m = _w.CreateEntity();
+                _w.AddComponent(m, new SimTransform { Position = new Vector3(3, 0, 0), Rotation = Quaternion.Identity });
+                _w.AddComponent(m, new Locomotion { Class = LocomotionClass.Pedestrian });
+                _w.AddComponent(m, new Health { Current = health, Max = 100 });
+                _w.AddComponent(m, new EntityInfo { ForceId = side });
+                return m;
+            }
+            var v = _w.CreateEntity();
+            _w.AddComponent(v, new SimTransform { Rotation = Quaternion.Identity }); _w.SetAuthority<SimTransform>(v, true);
+            _w.AddComponent(v, new EntityInfo { ForceId = ForceId.Friend });
+            _w.AddComponent(v, new CargoRig { DeRigSeconds = 30, TouchdownMps = 8 });
+            void Wait(int seconds) { for (int i = 0; i < seconds; i++) system.Execute(_w, 1f); }
+            Man(ForceId.Friend); Man(ForceId.Friend, 0); Man(ForceId.Hostile); Man(ForceId.Hostile);
+            Wait(20);
+            Assert.Equal(0f, _w.GetComponent<CargoRig>(v).DeRigged01);
+            Man(ForceId.Friend);
+            Wait(29);
+            Assert.True(CargoRig.Holds(_w, v));
+            Wait(2);
+            Assert.False(CargoRig.Holds(_w, v));
+        }
+
         /// <summary>⭐ <c>CE-13154</c> (S7) — a man killed under his canopy is not steered: he comes down where it takes him, at its own sink. 🔴 Red-proof: the check dropped ⇒ a dead man lands on his point.</summary>
         [Fact]
         public void CE13154_AKilledJumper_IsNoLongerSteered()

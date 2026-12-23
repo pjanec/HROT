@@ -17,6 +17,8 @@ namespace Fdp.Toolkit.Motion
         FreeFall = 3,
         /// <summary>Slice 2 — the rocket seat, then a round canopy.</summary>
         Ejection = 4,
+        /// <summary>⭐ CE-13161 — a rigged VEHICLE: over the ramp, then three round cargo canopies (<see cref="CargoDrop"/>); its figures are its <see cref="CargoRig"/>'s.</summary>
+        CargoDrop = 5,
     }
 
     /// <summary>⭐ Airborne insertion (§1 state diagram) — the one phase machine for every descent; the animation key (D-5).</summary>
@@ -64,7 +66,7 @@ namespace Fdp.Toolkit.Motion
         public SimInstant PhaseSince;
         /// <summary>The carrier he hangs from (a rope) or left (a jump) — this node's handle; the wire carries its network id.</summary>
         public Entity Anchor;
-        /// <summary>Where he means to land (a jumper's landing point; zero = wherever he comes down).</summary>
+        /// <summary>Where he means to land (a jumper's landing point; zero = wherever he comes down). ⭐ CE-13161 — a LOAD (<see cref="DescentKind.CargoDrop"/>) means to land nowhere: its place in its carrier's frame when it was released.</summary>
         public Vector3 Target;
 
         /// <summary>The class this descent moves him as.</summary>

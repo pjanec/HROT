@@ -1094,3 +1094,40 @@ sequenceDiagram
 | seats | the twelve backend declared (CE-3622), now with PLACES: four along the left wall ahead of the platforms, eight on the flight-deck platform | 📐 two HMMWVs (4.6 m each) fill the hold from x −5.6 to 4.1 of its 6.5: the men cannot get past them, so the vehicles MUST leave first (R-3's order) |
 | para doors | the hold template's openings 2 (left) and 3 (right), middle x −4.55, 0.9 m wide, 2.1 m high; exits `RopeAnchors` 0 / 1 just outside them | ⚠ PROVISIONAL. The NOTE's x −7.9 was for the hold before CE-12042: the hinge is now at x −5.6, so −7.9 is behind the aircraft's floor. unreal-ig's measurements replace it |
 | ⛔ the doors have NO seat role | the NOTE asked for `Passenger` | a role opens its door for everyone who boards or leaves; parked, the sill is 1 m up. The drop opens them (CE-13163) |
+
+### 11.12 CE-13161 (H2) — the cargo descent and `CargoRig` *(`aero`, `2026-12-23`; build-state: BUILT, rails `CE13161_…`)*
+
+```mermaid
+classDiagram
+  class CargoRig { <<NEW component, recorded, saved, dtCargoRig 279>> sink · rating · failed canopies · de-rig time and progress · touchdown speed }
+  class CargoDrop { <<NEW>> Start · the extraction, the canopies, the touchdown }
+  class CargoRigSystem { <<NEW, on the motion node>> two men within 5 m free it }
+  class Descent { <<existing, grows>> Kind CargoDrop }
+  class ParachuteModel { <<existing>> hands a CargoDrop over }
+  class CarKinematicsSystem { <<existing, grows>> a rigged vehicle stands still }
+  ParachuteModel --> CargoDrop
+  CargoDrop --> Descent
+  CargoDrop --> CargoRig : the touchdown
+  CargoRigSystem --> CargoRig : the progress
+  CarKinematicsSystem ..> CargoRig
+```
+*What it shows: one component with one writer, the node that moves the vehicle; the brains only read it.*
+
+```mermaid
+stateDiagram-v2
+  [*] --> Exit : released - its place in the hold is remembered
+  Exit --> Deploying : clear of the ramp's lip, or its aircraft is gone
+  Deploying --> Canopy : 4 s
+  Canopy --> Landed : 8 m/s under three canopies
+  Landed --> Rigged : 2 s - a vehicle again, but it cannot move
+  Rigged --> Free : two men beside it for its de-rig time
+```
+
+| decision | reason |
+|---|---|
+| the de-rig runs on the motion node, not in the vehicle's brain (⛔ §11.8 B6) | one writer for the whole component and no message between brain and motion; ⇒ behaviors' CE-13164 only waits for `DeRigged01` = 1 |
+| above the platform's 8.5 m/s: at least half its health (it will not drive), all of it at 1.5 × | A7 asked for a named rule |
+| two canopies sink at 9.8 m/s, one at 13.9, none at 60 | the drag is the canopies' area; R1 can fail (C) |
+| a load's place in the hold is kept in `Descent.Target` | a load means to land nowhere; measured each frame against a moving aircraft it slipped out in 0.1 s (the rail's first run) |
+| ⚠ component ids: `CargoRig` took 501; only 504, 509 and 510 are left of 512 | the next lanes need a bigger table: for the coordinator |
+
