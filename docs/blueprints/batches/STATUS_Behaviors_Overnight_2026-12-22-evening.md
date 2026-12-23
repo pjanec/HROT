@@ -40,3 +40,5 @@ current-answer: the table
 | backend's note | `sr-call-for-fire` red at `e2adba90ce` in a clean worktree — ⏳ to re-run on the merged tree |
 | CE-13017 leave together | `a952fb030e`: a march from a trench sends its men out over the lip facing the objective first (through `OrderFor`), the rest hold; row (3) 192 s → 144 s. Probe: 4 of 9 climbs blocked by mates and held (CE-2537) ⇒ the out orders are re-sent every 3 s, the wait 18 s — running |
 | merges | coordinator, ui, backend, aero (tracker conflict: both sides appended) — no project changes |
+| CE-13017 climb-out | `f64ce02703`: each man his own spot on the lip, the climb re-sent every 3 s. exit (1)(2) PASS, (3) 142 s, (4) red — four men's climbs fail with no step taken from their bays ⇒ ⏭ the climb links (VT-4) reach every bay? (nav, with backend). move 5/5 · occupy 4/4 |
+| backend's red | `sr-call-for-fire` PASS 10/10 and `sr-raid-opposed` PASS 11/11 on the merged tree — backend measured `e2adba90ce`, which lacks the scenario fix `acce08c11f` ([note](NOTE_Behaviors_To_Backend_Call_For_Fire_Green.md)) |
