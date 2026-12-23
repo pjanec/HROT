@@ -150,6 +150,7 @@ public static class VisualFamilies
         ["Helicopter"] = VisualFamily.Helicopter,
         ["Jet"] = VisualFamily.Jet,
         ["CargoPlane"] = VisualFamily.CargoPlane,
+        ["CivilAircraft"] = VisualFamily.Jet,   // ⭐ CE-3816 (backend; a cross-lane one-line edit) — 1.2.*.85 the Cessna 172: the nearest existing family until it has its own
         ["WeaponSystem"] = VisualFamily.WeaponSystem,   // ⭐ CE-1087 — and its subclasses (HMG, Minigun, ATGM, Launcher, Sentry)
         ["Mortar"] = VisualFamily.WeaponSystem,         // ⭐ CE-1087 — a tube is a weapon system (Indirect Fire IF-G)
         ["TowedArtillery"] = VisualFamily.WeaponSystem,
@@ -169,6 +170,7 @@ public static class VisualFamilies
         ["DroneTeamPost"] = VisualFamily.DroneTeamPost,  // ⭐ CE-3781 — 5.1.*.30.201 (TKB 8828)
         ["PatrolCraft"] = VisualFamily.PatrolCraft, ["LandingCraft"] = VisualFamily.LandingCraft, ["Motorboat"] = VisualFamily.Motorboat,   // ⭐ CE-3781 — the four boats (TKB 124…127)
         ["AssaultBoat"] = VisualFamily.AssaultRhib, ["SmallShip"] = VisualFamily.SmallShip,   // ⭐ CE-6579 — the raid's two boats
+        ["AircraftCarrier"] = VisualFamily.SmallShip,   // ⭐ CE-3818 (backend; a cross-lane one-line edit) — the carrier: the nearest existing family until it has its own
         ["Cattle"] = VisualFamily.Cattle, ["Sheep"] = VisualFamily.Sheep, ["Horse"] = VisualFamily.Horse, ["Dog"] = VisualFamily.Dog, ["Cat"] = VisualFamily.Cat,
         ["Bird"] = VisualFamily.Bird, ["Poultry"] = VisualFamily.Poultry, ["Pig"] = VisualFamily.Pig, ["Goat"] = VisualFamily.Goat, ["Rabbit"] = VisualFamily.Rabbit, ["Dragon"] = VisualFamily.Dragon,
     };
