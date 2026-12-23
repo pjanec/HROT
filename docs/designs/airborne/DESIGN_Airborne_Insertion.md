@@ -1251,3 +1251,54 @@ sequenceDiagram
 | `SquadAirborneExit` does not start for a plane (`CarrierDropping`) | R-2. First flight: it took the aircraft's course for its drop leg and sent all nine men out at once |
 | the dispatcher waits up to 5 s for a rigged vehicle standing in its hold to be `Aboard` | its own first step marks it. First flight: both were crossed off at the first instant |
 | a plane whose drop run ended reports `Idle` | the phase `Dropping` stood on and kept everything keyed on it active |
+
+### 11.14 CE-13164 / CE-13165 (H5, H6) — the platoon's ground plan *(`behaviors`, `2026-12-23`; build-state: BUILDING)*
+
+⭐ INVENTORY *(queries run `2026-12-23`)*: `search_code` `AirborneJump` → only the scenario and a name, no behaviour · `grep` `[Behavior(BehaviorNames.SquadEmbark|SquadDismount|ClearBuilding` → `Classes = InfantrySquad`, all three plays of `SquadManeuverRunner.Tick`, whose roster is the commander's OWN (a platoon HQ's members are squads) · `UnitRelayBehaviors.Relay` (CE-8307) → ⭐ the one relay: an order passed on to every child, done when none still runs it · `PlatoonConvoyBehavior.RiddenVehicle` → ONE vehicle per squad · `PlatoonConvoyParamsJsonDto` → a `Route` entity only (the scenario's `Destination` was not a field) · `CargoRigSystem` (aero, CE-13161) → the de-rig is BUILT on the vehicle's side · `EmbarkNodeParams.Role` (CE-2176) → the seat role exists, the `Embark` DTO did not carry it.
+
+```mermaid
+classDiagram
+  class AirborneJump { <<NEW>> waits: every man under the unit down, out of any carrier }
+  class SquadManeuverRunner { <<existing, grows>> TickOrPassDown }
+  class UnitRelayBehaviors { <<existing, grows>> Relay by kind · RelayPlay by name }
+  class AssembleAfterDrop { <<existing, grows>> Vehicles - a ring round each, done when none is rigged }
+  class SquadEmbark { <<existing, grows>> Vehicles - one per fire team, a driver and a gunner each }
+  class Embark { <<existing, grows>> Role }
+  class SquadDismount { <<existing>> }
+  class ClearBuilding { <<existing>> }
+  class PlatoonConvoy { <<existing, grows>> every vehicle a squad rides }
+  class CargoRigSystem { <<existing, aero>> }
+  SquadManeuverRunner --> UnitRelayBehaviors : a unit over units
+  AssembleAfterDrop --> SquadManeuverRunner
+  SquadEmbark --> SquadManeuverRunner
+  SquadDismount --> SquadManeuverRunner
+  ClearBuilding --> SquadManeuverRunner
+  SquadEmbark --> Embark : Role
+  AssembleAfterDrop ..> CargoRigSystem : reads CargoRig
+```
+*What it shows: one new behaviour; every other step is an existing play that a platoon HQ passes down to its squads through the existing relay.*
+
+```mermaid
+sequenceDiagram
+  participant H as Raid Platoon (HQ, the plan)
+  participant S as squad Alpha
+  participant V as HMMWV 1 / 2
+  H->>H: AirborneJump - waits until all nine are down
+  H->>S: AssembleAfterDrop {Vehicles} (passed down)
+  S->>S: men round the vehicles as each lands
+  V->>V: CargoRigSystem - two men beside it, 30 s
+  S-->>H: done - all at their spots, none rigged
+  H->>S: SquadEmbark {Vehicles} (passed down)
+  S->>V: leader + first team -> HMMWV 1, the rest -> HMMWV 2, a driver and a gunner each
+  H->>V: PlatoonConvoy - the column to the route's end
+  H->>S: SquadDismount, then ClearBuilding (passed down)
+```
+
+| decision | reason |
+|---|---|
+| ⭐ a squad play given to a unit whose live roster is all units is PASSED DOWN: the same play, by name, with the same params, to every child, through `UnitRelayBehaviors` (one relay, CE-8307); done when no child still runs it | the plan sits on the HQ (R-1), the plays are squad plays; ⛔ not a second copy of each play at platoon level. Opt-in per play (`TickOrPassDown`): AssembleAfterDrop, SquadEmbark, SquadDismount, ClearBuilding — ⛔ never every play: platoon plays use the runner with squads as members on purpose |
+| `AirborneJump` only waits (B2); a give-up after its time (0 ⇒ 900 s) | the manifest on the aircraft is the one source of who jumps |
+| AssembleAfterDrop `Vehicles`: man i rallies round vehicle i mod n (4 m ring), sent there once he and it are both down; done when everyone holds his spot AND no vehicle is still rigged | B6: the de-rig is the vehicle's own step; the squad only has to stand beside it |
+| SquadEmbark `Vehicles`: the roster split in contiguous groups, one per vehicle (a composed squad's order is leader, A team, B team ⇒ by fire team, A3); in each group the first man who is not the leader takes the driver's seat, the next the gunner's | A3; the leader never drives. Done when every man is aboard ONE of them; the existing time limit is the give-up |
+| the scenario drives a ROUTE (a route entity DZ → dismount point) | the built `PlatoonConvoy` reads only a route (§11.8 R-1 withdrew a new mounted move) |
+| `PlatoonConvoy` orders every vehicle a squad rides | one squad in two HMMWVs; ⛔ before, only the first was recorded and the second stayed |
