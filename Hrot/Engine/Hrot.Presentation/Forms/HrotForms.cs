@@ -481,8 +481,7 @@ public static class HrotForms
     /// <summary>⭐ CE-6592 ⑨ (ui; found walking tutorial T12) — a MAP GRAPHIC (a route, an area, a minefield, a weather region — <see cref="Fdp.Toolkit.Perception.MapGraphic"/>,
     /// the ONE marker <see cref="Fdp.Toolkit.Perception.PhysicalPresence.IsHidden"/> reads) is not an actor: it boards nothing, knows nothing, answers to no commander, is not
     /// playable. 📌 A weather region's Unit tab offered Board…, Knows about, Commander…, Carried by… — every actor row.</summary>
-    private static bool IsGraphic(EntityRepository w, Entity e)
-        => w.IsComponentTypeRegistered<Fdp.Toolkit.Perception.MapGraphic>() && w.HasComponent<Fdp.Toolkit.Perception.MapGraphic>(e);
+    private static bool IsGraphic(EntityRepository w, Entity e) => Hrot.Presentation.Forms.EntityFacts.IsMapGraphic(w, e);
 
     private static bool IsActor(EntityRepository w, Entity e) => !IsGraphic(w, e);
 
