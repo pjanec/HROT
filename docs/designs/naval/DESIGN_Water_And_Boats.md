@@ -512,8 +512,13 @@ the bank (CE-3736) and he swam ashore. Now both ends on that frame's own FLOOR i
 (CE-3785). ② A man aboard whose move nobody ORDERED (a SOP's or a reaction's — `PathfindingRequestEvent.KeepAboard`, set by `PathRequests` from `Aboard` + the behaviour's
 origin) is never taken overboard: a goal in the water on no deck is unreachable and he stays; ashore or an order into the water (BW-3) unchanged. 📐 `nv-well-firefight`: a trooper's
 point 4 m beside the well went through the bank and into the sea. ~~Not carried on the scale-out `DdsPathRequest`~~ — **CE-3813 (`2026-12-23`)**: carried (`DdsPathRequest.KeepAboard`, appended; egress writes, solver
-ingress reads) and the solver no longer needs vehicle poses to apply it (a node without them refuses every marked water goal that is on no deck it knows). ⚠ CE-3814: a
-muscle that holds no `BehaviorState` (a split cluster) marks ORDERED moves too. ✅ Rail `PathfindingSolverSystemTests.CE3812_…`;
+ingress reads) and the solver no longer needs vehicle poses to apply it (a node without them refuses every marked water goal that is on no deck it knows). ~~CE-3814: a muscle with no `BehaviorState` marks ordered moves too~~.
+⭐ **AS BUILT — CE-3814 (`2026-12-23`): the BRAIN marks the move.** `NavigationIntent.OrderedOffDeck` (1 = ordered by a superior or an operator), written by `MoveToExecutor.WriteIntent`
+(the one rule `OrderedOffDeckOf`; `ApproachDoorExecutor` uses it, `FleeExecutor` clears it), replicated (appended to the DDS descriptor; in the component's padding, size
+unchanged). `PathRequests` sets `KeepAboard` = `Aboard` and not marked — ⛔ no `BehaviorState` read where the request is built (SUPERSEDES the CE-3812 wording above). An
+intent nothing marks (an outside DDS writer) keeps him aboard. ⚠ An under-fire side step inside an ORDERED move carries the order's mark. A new byte and not a bit: `Flags` is
+full, and a `LayerMask` bit would turn "0 = the man's own layers" into a mask with no layer. Scenario goldens leave the field out of the component hash (it follows from
+`BehaviorState.Origin`). ✅ Rail `PathfindingSolverSystemTests.CE3812_…`;
 `nv-board-from-deep-water` R3–R5 (never in the water after boarding), 220 s.
 
 ⭐ Found by its scenario and fixed (`NavalMotion`): a hull PUT on a beach (bow on the bed, never run there by an order) could not back off — it now starts such an

@@ -1875,6 +1875,9 @@ namespace Hrot.Editor.Director
                 foreach (var (type, value) in comps.OrderBy(kv => kv.Key, StringComparer.Ordinal))
                 {
                     var meant = ByMeaning(value?.DeepClone());
+                    // ⭐ CE-3814 — NavigationIntent.OrderedOffDeck is derived from BehaviorState.Origin (hashed here already): left out, so a golden captured before it
+                    //   existed still compares.
+                    if (type == "NavigationIntent" && meant is JsonObject intent) intent.Remove("OrderedOffDeck");
                     hashes[type] = _full ? meant : Hash(meant);
                 }
                 var p = ConditionBook.At(comps, "SimTransform.Position");

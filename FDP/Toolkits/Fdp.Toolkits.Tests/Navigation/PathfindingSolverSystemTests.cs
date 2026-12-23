@@ -470,17 +470,28 @@ namespace Fdp.Toolkit.Navigation.Tests
             Assert.False(Ask(34, overboard, 1).IsReachable, "no frames here: still never overboard");
             Assert.True(Ask(35, new Vector3(0f, 40f, 0f), 1).IsReachable, "ashore");
 
-            // ⭐ who sets it: a man Aboard whose behaviour is his SOP's or a reaction is kept aboard; an order is not
+            // ⭐ CE-3814 — the BRAIN marks the move (its behaviour's origin), and the request builder reads the mark on a node with NO BehaviorState (a muscle)
             if (!_world.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.Aboard>()) _world.RegisterComponent<Fdp.Toolkit.Terrain.Aboard>();
-            if (!_world.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.BehaviorState>()) _world.RegisterComponent<Fdp.Toolkit.Behavior.Components.BehaviorState>();
             var man = _world.CreateEntity();
-            _world.AddComponent(man, new Fdp.Toolkit.Behavior.Components.BehaviorState { Origin = Fdp.Toolkit.Behavior.Components.BehaviorOrigin.Sop });
-            var intent = new NavigationIntent { Mode = NavigationMode.PathToPoint, FinalDestination = overboard, IntentId = 1 };
-            Assert.Equal(0, PathRequests.FromIntent(_world, man, in intent, inWell).KeepAboard);   // not aboard
             _world.AddComponent(man, new Fdp.Toolkit.Terrain.Aboard());
-            Assert.Equal(1, PathRequests.FromIntent(_world, man, in intent, inWell).KeepAboard);
-            _world.SetComponent(man, new Fdp.Toolkit.Behavior.Components.BehaviorState { Origin = Fdp.Toolkit.Behavior.Components.BehaviorOrigin.Superior });
-            Assert.Equal(0, PathRequests.FromIntent(_world, man, in intent, inWell).KeepAboard);
+            var intent = new NavigationIntent { Mode = NavigationMode.PathToPoint, FinalDestination = overboard, IntentId = 1 };
+            Assert.False(_world.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.BehaviorState>(), "this world is a muscle's: no BehaviorState");
+            Assert.Equal(1, PathRequests.FromIntent(_world, man, in intent, inWell).KeepAboard);   // unmarked: kept aboard
+            intent.OrderedOffDeck = 1;
+            Assert.Equal(0, PathRequests.FromIntent(_world, man, in intent, inWell).KeepAboard);   // ordered: he may go
+
+            // … and the brain writes the mark for an order only
+            _world.RegisterComponent<Fdp.Toolkit.Behavior.Components.BehaviorState>();
+            if (!_world.IsComponentTypeRegistered<NavigationIntent>()) _world.RegisterComponent<NavigationIntent>();
+            _world.AddComponent(man, new NavigationIntent());
+            _world.AddComponent(man, new Fdp.Toolkit.Behavior.Components.BehaviorState());
+            foreach (var (origin, mark) in new[] { (Fdp.Toolkit.Behavior.Components.BehaviorOrigin.Superior, 1), (Fdp.Toolkit.Behavior.Components.BehaviorOrigin.Sop, 0),
+                                                   (Fdp.Toolkit.Behavior.Components.BehaviorOrigin.Operator, 1), (Fdp.Toolkit.Behavior.Components.BehaviorOrigin.Reaction, 0) })
+            {
+                _world.SetComponent(man, new Fdp.Toolkit.Behavior.Components.BehaviorState { Origin = origin });
+                Fdp.Toolkit.Navigation.Executors.MoveToExecutor.WriteIntent(_world, man, new MoveToParams { Destination = overboard });
+                Assert.Equal((byte)mark, _world.GetComponent<NavigationIntent>(man).OrderedOffDeck);
+            }
             pool.Dispose();
         }
 

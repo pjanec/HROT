@@ -2004,6 +2004,8 @@ namespace Hrot.NED.Descriptors
         public int RouteEntityId;
         /// <summary>⭐ CE-13136 / CE-13137 (DESIGN_Airfields_And_Runways §16c; APPENDED) — the threshold a take-off starts at or a landing crosses, local ENU metres: it names the runway and its end. (0, 0, 0) = none named.</summary>
         public Vec3d RunwayEnd;
+        /// <summary>⭐ CE-3814 (APPENDED) — 1 = this move was ordered by a superior / operator: a man aboard a craft may leave its deck for the water. 0 = keep aboard.</summary>
+        public byte OrderedOffDeck;
     }
 
     /// <summary>
