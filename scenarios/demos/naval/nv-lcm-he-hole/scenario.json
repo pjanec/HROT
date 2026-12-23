@@ -1,0 +1,108 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "coast",
+  "description": "What: A landing craft (LCM) lies on coast's shallows, bow east, its port side to the beach; one soldier is in its well behind the gunwale and holds his fire (the rocket wounds him and he stays down). A rocketeer on the beach is ordered at 3 s to put one PG-7 rocket low into that side; at 20 s the same man is ordered to fire 40 rifle rounds at the same spot. Judge: (F1) the rocket opens a breach in the craft's plating; (F2) the soldier is hit by rifle fire through it; (R1) the breach is a hole in the plating, never a passage or a whole wall; (R2) he is unhurt before the rocket. CE-3755 (Vehicles_With_Decks §3c, B6b)."
+ },
+ "entities": {
+  "fe375501-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     300,
+     690,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 126
+   },
+   "EntityInfo": {
+    "Name": "Blue Landing craft",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 1000,
+    "Max": 1000
+   },
+   "PassengerBuffer": {
+    "Count": 0,
+    "Passengers": [],
+    "Seats": []
+   }
+  },
+  "fe375501-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     301,
+     688.6,
+     0.32
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071067811865475,
+     0.7071067811865476
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Trooper",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "StanceIntent": {
+    "TargetStance": "Crouched",
+    "BlendTime": 0.3,
+    "Version": 0
+   }
+  },
+  "fe375501-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     301,
+     760,
+     1.5
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.7071067811865475,
+     0.7071067811865476
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 2020
+   },
+   "EntityInfo": {
+    "Name": "Red Rocketeer",
+    "ForceId": "Hostile"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Roe": {
+    "Fire": "HoldFire",
+    "Reactions": "StayOnTask",
+    "SetBy": "Operator",
+    "ForceLevel": "Lethal"
+   }
+  }
+ }
+}
