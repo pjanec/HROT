@@ -1172,6 +1172,12 @@ sequenceDiagram
 ```
 *Caption:* the one branch the trench adds is inside the creation tail, so no host can lay a trench squad out differently.
 
+**The height, as built after the live check:** a man in a bay stands on the BOARDS at the height the view's world query gives
+(`WorldQuery.Of(repo).SurfaceZ(x, y, ground + 2.8)`), born with that height AS GIVEN (no `SpawnHeight` request). 📐 Measured live on
+`tut-9-underground`: the bare `TerrainWorld` holds the V but not its boards (`FightingPositions.BoardZ` answered −2), and the placement's
+own *level 0* request resolves to the V's FLOOR (`GET /terrain/levels`: level 0 = −2 *ground*, level 1 = 0.5 the boards) — both put
+all nine men at −2 before the fix; after it all nine stand at 0.5.
+
 Rail `CreateEntityRequestSystemTests.CE6604_ASquadPlacedInATrench_TakesItsBays_FacingTheBankItFaces` (9 men on the line, 2.5 m apart, facing
 north, the nine nearest bays; the same squad off the trench keeps K-3) — red-proved (`TrenchBays` skipped ⇒ red).
 
