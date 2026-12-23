@@ -45,6 +45,12 @@ namespace Hrot.Map.Common.Replication.Egress
         /// <summary>The wire form of one entity's component (the test seam).</summary>
         protected abstract TSample ToSample(int netId, in TComponent c);
 
+        /// <summary>
+        /// ⭐ CE-13162 — is it also sent while the entity is still CONSTRUCTING? For a component a SCENARIO writes and the MOTION node owns: the creator may publish it only then (it yields its Muscle group before the entity turns Active), the CE-2210 rule.
+        /// 📐 Else the motion node never has it: on a cluster the C-130's HMMWVs were not "rigged" there and never left the hold.
+        /// </summary>
+        protected virtual bool FromBirth => false;
+
         public void PollIngress(IEntityCommandBuffer cmd, ISimulationView view) { }
 
         public void ScanAndPublish(ISimulationView view)
@@ -52,7 +58,9 @@ namespace Hrot.Map.Common.Replication.Egress
             _instances.OnFrame(view);   // a wiped world: every instance this writer published is deleted
             if (view is EntityRepository r && !r.IsComponentTypeRegistered<TComponent>()) return;
             long packedKey = OwnershipExtensions.PackKey(_ordinal, 0);
-            foreach (var e in view.Query().With<TComponent>().DefaultRoutePublishable().Build())
+            var query = view.Query().With<TComponent>().DefaultRoutePublishable();
+            if (FromBirth) query = query.WithLifecycle(EntityLifecycle.AllButTearDown);
+            foreach (var e in query.Build())
             {
                 if (!view.HasAuthority(e, packedKey)) continue;
                 if (!view.HasComponent<NetworkAuthority>(e) && view.HasComponent<GhostStateTracker>(e)) continue;
@@ -150,6 +158,7 @@ namespace Hrot.Map.Common.Replication.Egress
         public EntityCargoRigEgressTranslator(DdsParticipant? participant) : this(participant is not null ? new DdsWriterAdapter<EntityCargoRig>(participant) : null) { }
         internal EntityCargoRigEgressTranslator(IDdsWriter<EntityCargoRig>? writer)
             : base(writer, EDescriptorType.dtCargoRig, GlobalComponentIds.CargoRig, static k => new EntityCargoRig { EntityId = (int)k }) { }
+        protected override bool FromBirth => true;
         protected override EntityCargoRig ToSample(int netId, in CargoRig c) => Sample(netId, in c);
         internal static EntityCargoRig Sample(int netId, in CargoRig c) => new()
             { EntityId = netId, SinkMps = c.SinkMps, RatedMps = c.RatedMps, DeRigSeconds = c.DeRigSeconds, DeRigged01 = c.DeRigged01, TouchdownMps = c.TouchdownMps, FailedCanopies = c.FailedCanopies };
