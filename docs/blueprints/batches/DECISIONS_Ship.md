@@ -88,7 +88,30 @@ Data = newData; Size = newSize; Capacity = newCapacity;          // :297-299 pub
 | **B — make the fast path take the lock** | 🔴 a lock on EVERY publish, in a per-frame path | correct, and the one thing the design exists to avoid |
 | **C — version the buffer: re-read `Data`/`Capacity` after the store and retry if they moved** | a second read and a retry loop per write; the fields must go `volatile` | cheap, ⚠ subtle, and still a copy of a live buffer |
 
-⭐ **My lean: A** — it is the only one that keeps the hot path free (the engine's whole reason for a lock-free reserve) and removes the window rather than narrowing it. ⚠ **What would flip it:** if `Swap`'s merge turns out to allocate per frame in the steady state, A trades a rare data loss for GC pressure every frame, which the hot-path rule forbids — that must be measured (`GC.GetAllocatedBytesForCurrentThread()` across a steady frame) before A is built.
+### ⭐⭐⭐ OPTION D — **A BUFFER PER THREAD LANE** (user, `2026-12-23`) — and it is the PROVEN solution for this problem class
+
+🔒 **User:** *"Couldn't we have a dedicated event buffer for each thread, which will completely remove the need for any kind of locking?"* ⭐ **Yes — and this should have been stated FIRST** (CLAUDE.md: *state the proven solution for the problem class before measuring the code against it*). It is what Unity's `ParallelWriter` and Bevy's per-thread command queues do.
+
+| | A (overflow blocks) | ⭐ **D (per-lane buffers)** |
+|---|---|---|
+| the `Interlocked` reservation | kept | ⭐ **gone** — a plain `count++` into the thread's own buffer |
+| the growth lock | gone | ⭐ gone |
+| the copy of live data | gone | ⭐ gone (growth is uncontended: nobody else can see that buffer) |
+| shared mutable state on the write path | `Count` | ⭐ **none** |
+
+⇒ D removes strictly more than A, and leaves **no window to get wrong** rather than a smaller one.
+
+⭐⭐ **The machinery already exists — reuse it, do not invent a second one.** `FDP/Engine/Fdp.Core/EventAccumulator.cs:468-480` already hands out per-thread lane numbers (`[ThreadStatic] t_lane`, `s_lanes`, `CurrentLane`), commented *"a batch thread of a per-entity phase gets its own (a small per-thread number, handed out once)"*. It serves READ windows today, not write buffers ⇒ the seam law's usual shape: the thing we need exists and is under-adopted.
+
+⭐ **It probably IMPROVES determinism, not threatens it.** Today's `Interlocked.Increment` puts two concurrent writers in an ARBITRARY relative order that varies run to run; concatenating per-lane buffers **in lane order** is reproducible given the same work partition. ⚠ Reasoned from the code, not measured. **What would falsify it:** a consumer that depends on the global interleaving, or a work partition not itself stable across thread counts. ⭐ The check is cheap and already exists: `python3 scripts/stepped-hash.py --threads 1,4,8`.
+
+⚠ **What it costs:** buffers become **types × lanes**, so a lane's buffer must be **lazily allocated** (created when that lane first writes that type) with a **small base** — today's 1024 default would be ruinous multiplied out. Writers off a kernel worker (UI, loader, network ingress) need a slot: `CurrentLane` already returns **0** outside a phase, the natural serial slot. ⚠ The merge at `Swap` **stays** — `GetPendingBytes` still wants contiguous bytes; lanes remove the locking, not the merge.
+
+⛔ **D does NOT fix the `Swap` hole either** — if a writer can be live while `Swap` resets `Count`, per-lane buffers corrupt exactly as the shared one does. ⇒ **settle that question first**, before choosing between designs; it may be the more serious defect.
+
+⭐⭐ **REVISED LEAN: D.** ⚠ A stays as the fallback if lanes turn out to cost too much memory across every event type, or if a consumer is found to depend on the global order.
+
+⛔ **SUPERSEDED, kept for the reasoning:** ⭐ **My lean: A** — it is the only one that keeps the hot path free (the engine's whole reason for a lock-free reserve) and removes the window rather than narrowing it. ⚠ **What would flip it:** if `Swap`'s merge turns out to allocate per frame in the steady state, A trades a rare data loss for GC pressure every frame, which the hot-path rule forbids — that must be measured (`GC.GetAllocatedBytesForCurrentThread()` across a steady frame) before A is built.
 
 ### ⭐ Sizing the overflow blocks (user's question, `2026-12-23`) — and it makes option A SMALLER than it sounds
 
