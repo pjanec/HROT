@@ -78,6 +78,10 @@ namespace Fdp.Toolkit.Terrain
             /// <summary>⭐ CE-4629 — a BLADE: a building wall it bumps opens a passage of the blade's width (hull width + the cut margin each side) and the wall's full height,
             /// centred on the hull (never door-sized); the hull is still held outside (B-D4, R-3025).</summary>
             public bool Blade { get; init; }
+            /// <summary>⭐ CE-5079 (VC-2; DESIGN_Vehicle_Collisions §1) — a WHEELED vehicle this light or lighter (kg) is driven over: crushed, this hull not stopped, not hurt. 0 = never.</summary>
+            public float CrushVehicleMaxKg { get; init; }
+            /// <summary>⭐ CE-5080 (VC-3) — a vehicle this light or lighter (kg) is PUSHED ahead of this hull (the blade). 0 = never.</summary>
+            public float PushVehicleMaxKg { get; init; }
 
             /// <summary>True when <paramref name="dis"/> matches <see cref="Dis"/> (always when the row names none).</summary>
             public bool MatchesDis(Fdp.Core.DISEntityType dis)
@@ -119,7 +123,9 @@ namespace Fdp.Toolkit.Terrain
                       Solids = r.TryGetProperty("solids", out var so) && so.GetBoolean(), SolidsMaxAreaM2 = r.TryGetProperty("solidsMaxAreaM2", out var sm) ? sm.GetSingle() : 0f,   // ⭐ CE-11116
                       Animal = r.TryGetProperty("animal", out var a) && a.GetBoolean(),
                       Ram = r.TryGetProperty("ram", out var rm) && rm.GetBoolean(),
-                      Dis = r.TryGetProperty("dis", out var d) ? d.GetString() : null, Blade = r.TryGetProperty("blade", out var bl) && bl.GetBoolean() });
+                      Dis = r.TryGetProperty("dis", out var d) ? d.GetString() : null, Blade = r.TryGetProperty("blade", out var bl) && bl.GetBoolean(),
+                      CrushVehicleMaxKg = r.TryGetProperty("crushVehicleMaxKg", out var cv) ? cv.GetSingle() : 0f,   // ⭐ CE-5079
+                      PushVehicleMaxKg = r.TryGetProperty("pushVehicleMaxKg", out var pv) ? pv.GetSingle() : 0f });   // ⭐ CE-5080
             return new ContactBreachTable
             {
                 Rows = rows, CutMarginM = root.GetProperty("cutMarginM").GetSingle(), MinDriveThroughM = root.GetProperty("minDriveThroughM").GetSingle(),

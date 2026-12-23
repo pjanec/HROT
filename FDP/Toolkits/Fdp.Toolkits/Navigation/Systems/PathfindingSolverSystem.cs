@@ -255,7 +255,7 @@ namespace Fdp.Toolkit.Navigation.Systems
             // ⭐⭐ CE-3812 — and never OVERBOARD by accident: a man on a deck whose move nobody ordered (KeepAboard), sent to a point in the water on no deck (a cover or
             //   spread point computed beside the craft), is not sent through the bank — unreachable, he stays. Ashore, or ORDERED into the water (BW-3), as before.
             //   📐 measured (nv-well-firefight): 4 m beside the LCM's well ⇒ out over the bow and into the sea.
-            if (req.KeepAboard != 0 && _doors?.Frames is { Count: > 0 } decks && NavLayerSelection.IsPerson((uint)req.NavLayerMask) && OverboardGoal(decks, req.Start, req.End))
+            if (req.KeepAboard != 0 && NavLayerSelection.IsPerson((uint)req.NavLayerMask) && OverboardGoal(_doors?.Frames, req.End))
                 return Unreachable(in req, handle, NavigationBackend.Navmesh, tileSequence);
             // ⭐⭐ CE-3736 (📄 docs/designs/naval/DESIGN_Water_And_Boats.md §9d BW-3) — A MAN'S PATH MAY BEGIN OR END IN THE WATER: the ground mesh has no water
             //   cells, so the route is planned from the BANK nearest his start (he swims or wades straight to it) and to the bank nearest an end in the water (he
@@ -415,14 +415,13 @@ namespace Fdp.Toolkit.Navigation.Systems
         }
         private static readonly RoadNetworkBlob _emptyRoads = default;
 
-        /// <summary>⭐ CE-3812 — from a deck to a point in the water that is on no deck.</summary>
-        private bool OverboardGoal(Fdp.Toolkit.Terrain.FramePoses frames, Vector3 start, Vector3 end)
+        /// <summary>⭐ CE-3812 — a point in the water that is on no deck. ⭐ CE-3813 — the mover's being aboard is the request's <c>KeepAboard</c>, never re-read here: a solver
+        /// on another node may hold no vehicle poses (<paramref name="frames"/> null or empty), and the rule is the same there.</summary>
+        private bool OverboardGoal(Fdp.Toolkit.Terrain.FramePoses? frames, Vector3 end)
         {
             if (_terrain == null || Fdp.Toolkit.Terrain.TerrainWater.Of(_terrain) is not { Any: true } water) return false;
-            var at = new Vector2(end.X, end.Y);
-            return water.Contains(at)
-                && Fdp.Toolkit.Terrain.TerrainWorld.FloorFrameAt(frames, start, FrameFloorToleranceM) >= 0
-                && Fdp.Toolkit.Terrain.TerrainWorld.FloorFrameAt(frames, end, FrameFloorToleranceM) < 0;
+            return water.Contains(new Vector2(end.X, end.Y))
+                && (frames is not { Count: > 0 } decks || Fdp.Toolkit.Terrain.TerrainWorld.FloorFrameAt(decks, end, FrameFloorToleranceM) < 0);
         }
 
         /// <summary>⭐ CE-3812 — how far (m, vertically) a point may lie from frame <paramref name="index"/>'s floor and still be ON it (a move's points are deck heights).</summary>

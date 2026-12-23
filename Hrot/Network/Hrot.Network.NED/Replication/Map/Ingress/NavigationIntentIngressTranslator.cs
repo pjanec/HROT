@@ -79,32 +79,35 @@ namespace Hrot.Map.Common.Replication.Ingress
                         view, entity, Fdp.Toolkit.Replication.Extensions.OwnershipExtensions.PackKey(DescriptorOrdinal, 0)))
                     continue;
 
-                // ⭐ AQ107 B — the wire destination is local ENU, Z up (P3D-304): the ECS destination as it is — a copy.
-                var cartesian = Hrot.Map.Common.Replication.Utils.EnuWire.FromWire(msg.FinalDestination);
-
-                cmd.SetComponent(entity, new EcsNavigationIntent
-                {
-                    IntentId         = msg.IntentId,
-                    Mode             = MapMode(msg.Mode),
-                    FinalDestination = cartesian,
-                    TargetSpeed      = msg.TargetSpeed,
-                    ArrivalRadius    = msg.ArrivalRadius,
-                    // ⭐ CE-3026 — RouteHandle was sent and dropped here; the rest is new on the wire.
-                    RouteHandle      = msg.RouteHandle,
-                    LayerMask        = msg.LayerMask,
-                    BackendForce     = msg.BackendForce,
-                    Flags            = msg.Flags,
-                    MaxReplans       = msg.MaxReplans,
-                    ReverseAllowed   = msg.ReverseAllowed,
-                    RouteEntityId    = msg.RouteEntityId,   // ⭐ CE-2171
-                    RunwayEnd        = Hrot.Map.Common.Replication.Utils.EnuWire.FromWire(msg.RunwayEnd),   // ⭐ CE-13136
-                });
+                cmd.SetComponent(entity, FromWire(in msg));
 
                 FdpLog<NavigationIntentIngressTranslator>.Debug(
                     "[Node-{0}] NavigationIntent ingress: EntityId={1} IntentId={2} Mode={3}",
                     _localNodeId, msg.EntityId, msg.IntentId, msg.Mode);
             }
         }
+
+        /// <summary>The intent of one wire sample (⭐ the one mapping; its inverse is the egress translator's <c>ToWire</c>).</summary>
+        internal static EcsNavigationIntent FromWire(in Hrot.NED.Descriptors.NavigationIntent msg)
+            => new()
+            {
+                IntentId         = msg.IntentId,
+                Mode             = MapMode(msg.Mode),
+                // ⭐ AQ107 B — the wire destination is local ENU, Z up (P3D-304): the ECS destination as it is — a copy.
+                FinalDestination = Hrot.Map.Common.Replication.Utils.EnuWire.FromWire(msg.FinalDestination),
+                TargetSpeed      = msg.TargetSpeed,
+                ArrivalRadius    = msg.ArrivalRadius,
+                // ⭐ CE-3026 — RouteHandle was sent and dropped here; the rest is new on the wire.
+                RouteHandle      = msg.RouteHandle,
+                LayerMask        = msg.LayerMask,
+                BackendForce     = msg.BackendForce,
+                Flags            = msg.Flags,
+                MaxReplans       = msg.MaxReplans,
+                ReverseAllowed   = msg.ReverseAllowed,
+                RouteEntityId    = msg.RouteEntityId,   // ⭐ CE-2171
+                RunwayEnd        = Hrot.Map.Common.Replication.Utils.EnuWire.FromWire(msg.RunwayEnd),   // ⭐ CE-13136
+                OrderedOffDeck   = msg.OrderedOffDeck,   // ⭐ CE-3814
+            };
 
         /// <summary>No egress for this translator.</summary>
         public void ScanAndPublish(ISimulationView view) { }

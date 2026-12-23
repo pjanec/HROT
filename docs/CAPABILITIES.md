@@ -651,6 +651,11 @@ of it.
   ([DESIGN_Checkpoint_And_Ramming](designs/vehicle-tactics/DESIGN_Checkpoint_And_Ramming.md), CE-4622)
 - *(added `2026-11-17`)* **Vehicles hurt the people they hit,** by speed and weight; a ramming car does not swerve for its target, and its ram is a
   lethal act once it is in its last 50 m, where it drives the straight line — through a weak barrier, not round it. ▶ `cp-ram-barrier` ✅ (through four barrels, then fired on)
+- *(added `2026-12-23`)* **Vehicles do not pass through each other** — by rule, not a physics engine: a vehicle that drives into another stops at its bumper and both
+  are damaged; a tank or IFV drives OVER a light car (≤ 3.5 t) without stopping or a scratch and leaves it crushed flat; a bulldozer shoves a lighter vehicle
+  out of its way (it stalls when the car meets a wall or another vehicle). A moving building (a lift, a train, a ferry) stops at a vehicle the same way, pushes
+  a man out of its way, or crushes him when there is no room. ▶ `vv-tank-crushes-car` ✅ · `vv-dozer-pushes-car` ✅ · `vv-car-rams-truck` ✅
+  ([DESIGN_Vehicle_Collisions](designs/vehicle-tactics/DESIGN_Vehicle_Collisions.md), CE-5076; moving buildings: [§7.10a](designs/underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md), CE-3610)
 
 - 🚧 *(added `2026-11-17`)* **Road convoys:** a column of vehicles that never splits — every follower drives the LEAD's actual path at a spacing
   measured along it, never passes the vehicle ahead, stops with it, and the lead slows when the tail falls back. Off the road net it drives our own

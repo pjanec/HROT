@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-23 (queue B moved ship → drone → the new tutorial lane, user) · 2026-12-23 (first version — coordinator; R-4434)
+updated: 2026-12-23 (R-18000 folded in: the tutorial lane fixes the gaps it finds; T11's blockers built) · 2026-12-23 (queue B moved ship → drone → the new tutorial lane, user) · 2026-12-23 (first version — coordinator; R-4434)
 build-state: READY-TO-WALK — two walkers in parallel: queue A (ui), queue B (the new `tutorial` lane — moved ship → drone → tutorial `2026-12-23`, user); the queue tables in §2 are the live state
 current-answer: §2 the two queues (what to walk next, and its state) · §3 the outline of each tutorial · §1 what "done" means
 stale-below: nothing
@@ -47,7 +47,7 @@ graph LR
 |---|---|
 | **① walked through the UI only** — the agent drives the real editor with `/ui/input` (clicks, keys, drags, [Simulated User Input](../DESIGN_Simulated_User_Input.md)) and reads it back with `GET` routes and frames | ⛔ no scenario-file edits, no authoring HTTP routes while building: they hide exactly the missing editor paths a tutorial exists to find. ⭐ 3-D map first (R-4391) |
 | **② the takes** — in the tutorial's own file, one row per step: type (🖥 editor / 🎬 3-D) · what is on screen · the subtitle (one card ≈ 3 s) | ⭐ the take format of [SCREENPLAY_HROT](SCREENPLAY_HROT.md); ⛔ no screenshots in git — frames go to chat |
-| **③ every stumble is a finding** — P1 a step cannot be done · P2 a person stumbles or gets a wrong result · P3 looks / words | a tracker row from the WALKER's block, the owning lane named, a NOTE to that lane; ⭐ ui fixes its own P1s in place (R-4393: fill the gap, do not reorganise) |
+| **③ every stumble is a finding** — P1 a step cannot be done · P2 a person stumbles or gets a wrong result · P3 looks / words | a tracker row from the WALKER's block, the owning lane named, a NOTE to that lane; ⭐ ui fixes its own P1s in place (R-4393: fill the gap, do not reorganise); ⭐ the tutorial lane designs and builds the gaps it finds too (R-18000), after filing the row, never one ui has started |
 | **④ watched in Preview and judged by realism** | ⛔ never bend a scene to make an outcome happen (R-3130) |
 | **⑤ the answer key** — the scenario built in the UI, saved from the editor, committed as `scenarios/tutorials/tut-<id>-<name>/` with `checks.json` (description *What* · *Judge*; realism rows) and `golden.json` | ⭐ `scripts/scenario-regression.sh tut-<id>-<name>` passes (R-4277) |
 | **⑥ the record** — the tutorial file written, this plan's row set to ✅ with the sha, findings listed | ⭐ the tutorial file is `docs/presentation/tutorials/TUTORIAL_<id>_<Name>.md` — ONE FILE PER TUTORIAL, so two walkers never edit the same file |
@@ -64,18 +64,18 @@ answer-key folders, takes ids from its own block, and edits only its own table b
 
 | order | tutorial | answer key | rests on (all ✅ `2026-12-23`) | tracker | state |
 |---|---|---|---|---|---|
-| A1 | **M1 Dig in** — §3.2 | `tut-m1-ground` | `front-trench-move` · `front-foxhole-vs-rifle` · `front-trench-occupy` (4 / 4 after CE-2599) · `front-dugout-vs-bomber` · `front-bunker` | CE-13168 | 🔨 ui, started `2026-12-23` |
-| A2 | **T9 Underground** — §3.3 | `tut-9-underground` | `ug-tunnel-under-river` · `lt-tunnel-shaft-exit` · `lt-placed-ladder` · `lt-ladder-roof` · `ug-fpv-into-dugout` | CE-13169 | 📋 |
+| A1 | **M1 Dig in** — §3.2 | `tut-m1-ground` | `front-trench-move` · `front-foxhole-vs-rifle` · `front-trench-occupy` (4 / 4 after CE-2599) · `front-dugout-vs-bomber` · `front-bunker` | CE-13168 | ⚠ ui `3dc0758b`+ — built and walked; 3 of 4 rows ✅, the realism row ⛔ [CE-6595](../blueprints/Blueprint_Issues_Tracker.md) (→ behaviors); 9 findings, 6 fixed in place (CE-6585…6594) — [takes](tutorials/TUTORIAL_M1_Dig_In.md) |
+| A2 | **T9 Underground** — §3.3 | `tut-9-underground` | `ug-tunnel-under-river` · `lt-tunnel-shaft-exit` · `lt-placed-ladder` · `lt-ladder-roof` · `ug-fpv-into-dugout` | CE-13169 | 🔨 ui, started `2026-12-23` |
 | A3 | **T12 Mines and weather** — §3.4 | `tut-12-mines-and-weather` | `mf-clear-lane-and-cross` · `mf-recon-and-mark` · `mf-strike-and-halt` · `ua-weather-regions` | CE-13170 | 📋 |
 
-### 2b. Queue B — the **tutorial** lane (new, branch `tutorial`) *(what carries soldiers, and the drones; a finding in the editor goes to ui)*
+### 2b. Queue B — the **tutorial** lane (new, branch `tutorial`) *(what carries soldiers, and the drones; ⭐ R-18000, user: the lane DESIGNS and BUILDS the editor gaps it finds — after filing the row, and its hourly check drops any row ui has already started)*
 
 | order | tutorial | answer key | rests on | tracker | state |
 |---|---|---|---|---|---|
-| B1 | **T8a The APC drop-off** — §3.5 | `tut-8a-apc-dropoff` | `uc-convoy-hit` ✅ | CE-13171 | 📋 next |
+| B1 | **T8a The APC drop-off** — §3.5 | `tut-8a-apc-dropoff` | `uc-convoy-hit` ✅ | CE-13171 | 🔨 started `2026-12-23` (tutorial) |
 | B2 | **M2 The drone kill chain** — §3.6 | `tut-m2-kill-chain` | `front-seen-then-struck` · `front-team-post` · `front-recon-orbit` · `front-radio-vs-jammer` · `front-fibre-vs-jammer` ✅ | CE-13172 | 📋 |
 | B3 | **T10 Air assault and the drop** — §3.7 (absorbs T8b) | `tut-10-air-assault-drop` | `ua-air-assault` · `ua-airborne-drop` · `ab-c130-heavy-drop-raid` | CE-13173 | 📋 |
-| B4 | **T11 From the sea** — §3.8 | `tut-11-from-the-sea` | `nv-speedboat-to-beach` · `nv-wade-ashore` | CE-13174 | ⏸ waits on backend CE-3737 (aboard from the water), CE-3739 (the beach scenarios) |
+| B4 | **T11 From the sea** — §3.8 | `tut-11-from-the-sea` | `nv-speedboat-to-beach` · `nv-wade-ashore` | CE-13174 | ⏳ backend BUILT CE-3737 (aboard from the water) and three of CE-3739's four beach scenarios `2026-12-21` — verify those two scenarios green when B4 is reached |
 
 ### 2c. Waiting — taken by whichever walker is free first
 

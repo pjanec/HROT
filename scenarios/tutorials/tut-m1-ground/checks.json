@@ -1,0 +1,46 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md §3 — tutorial M1 DIG IN's answer key (R-4434, R-4277; docs/presentation/tutorials/TUTORIAL_M1_Dig_In.md), built in the editor UI 2026-12-23 on city-battle's 1 m grid. What: Terrain ▸ Earthworks — a zig-zag Ditch (590,100)→(605,110)→(620,100)→(635,110)→(650,100), two Foxholes on its flanks (576,106) and (664,106), a Dugout behind it (612,86), a Side dugout off its west leg (597,106) and a Bunker north of its west apex (605,112.7) with its door to the trench (heading 180, set by the placement drag). Blue Infantry Squad 1 (9 men, placed with its men at (620,80)) is ordered to DEFEND the trench (Order.Defend at (620,101), search radius 30, sector drawn on the map 330°→30°); Red Infantry Squad 2 (9 men, at (620,330)) is ordered to ATTACK Squad 1. Judge (realism, R-3130): the defenders take the trench's fighting positions (the boards), fire from them, and keep low once the enemy fires; the enemy fires back. Outcome (who wins) not judged.",
+ "runFor": 180,
+ "golden": false,
+ "anchors": {
+  "redFires": {
+   "on": "shot",
+   "by": "*Squad 2 "
+  }
+ },
+ "expect": [
+  {
+   "name": "(1) Squad 1 takes up the trench: at least 6 men in its fighting positions within 60 s (the front-trench-occupy row)",
+   "on": "field",
+   "who": "*Squad 1 ",
+   "path": "FightingPositionOccupant.Depth",
+   "op": ">",
+   "value": 0.5,
+   "quantifier": "atLeast:6",
+   "before": 60
+  },
+  {
+   "name": "(2) the defence fires from the trench",
+   "on": "shot",
+   "by": "*Squad 1 ",
+   "before": 150
+  },
+  {
+   "name": "(3) once the enemy fires, no defender is upright in an enemy's sight for 5 s (realism)",
+   "never": {
+    "on": "exposed",
+    "who": "*Squad 1 ",
+    "by": "*Squad 2 ",
+    "upright": true,
+    "for": 5,
+    "fighting": true
+   },
+   "after": "redFires+2"
+  },
+  {
+   "name": "(4) the enemy fires back — any Squad 2 man",
+   "on": "shot",
+   "by": "*Squad 2 "
+  }
+ ]
+}
