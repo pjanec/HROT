@@ -38,6 +38,7 @@ public sealed class GroundFeatureDetailsView : IDetailsViewInstance
     /// <summary>A buried kind: a side dugout, a tunnel, an underground post (either), a buried room.</summary>
     public static bool IsUnderground(string template)
         => template is DitchPresets.SideDugout or DitchPresets.BuriedRoom or FeatureExpander.UndergroundPostTemplate or FeatureExpander.UndergroundPostZigzag
+                    or DitchPresets.Bunker   // ⭐ CE-6588 (the M1 walk) — a bunker sunk to the boards: it fell through to the shaping form (Level / Raise / Lower, "area 0 m²")
            || template.StartsWith(FeatureExpander.TunnelPrefix, StringComparison.Ordinal);
 
     /// <summary>A kind placed by ONE click and a heading (not a line): a foxhole, a dugout and every buried kind but a tunnel.</summary>
@@ -218,6 +219,7 @@ public sealed class GroundFeatureDetailsView : IDetailsViewInstance
         DitchPresets.SideDugout => ("Side dugout", $"{FeatureExpander.DugoutRoomLength:0.#} × {FeatureExpander.DugoutRoomWidth:0.#} m room", "the trench boards, down a stepped passage"),
         DitchPresets.BuriedRoom => ("Buried room", $"{FeatureExpander.DugoutRoomLength:0.#} × {FeatureExpander.DugoutRoomWidth:0.#} m room", "a board approach out of its north-wall door"),
         FeatureExpander.UndergroundPostTemplate => ("Underground post", "two buried storeys, two rooms each", "a stair hut on the surface toward the heading"),
+        DitchPresets.Bunker => ("Bunker", $"one log-earth room under a {DitchPresets.BunkerRoofThickness:0.0} m roof, its floor at the trench's boards", "its door toward the heading"),
         FeatureExpander.UndergroundPostZigzag => ("Underground post (zigzag)", "two buried storeys, a two-flight shaft", "a stair hut on the surface toward the heading"),
         FeatureExpander.TunnelPrefix + "vehicle" => ("Vehicle tunnel", $"{FeatureExpander.VehicleTunnelWidth:0.#} × {FeatureExpander.VehicleTunnelHeight:0.#} m clear", "open ends where it meets air"),
         _ => ("Infantry tunnel", $"{FeatureExpander.InfantryTunnelWidth:0.#} × 2.1 m clear", "open ends where it meets air"),

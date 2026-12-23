@@ -2284,6 +2284,17 @@ public sealed class ScenarioChecksTests
         Assert.Contains(problems, p => p.StartsWith("body: ui: mapClick is", StringComparison.Ordinal));
     }
 
+    /// <summary>⭐ CE-6585 — <c>mapDrag</c>'s world points: <c>[x, y]</c> (the ground) or <c>[x, y, z]</c>; any other shape is refused. 🔴 Red-proof (compiles): the z dropped (<c>Z = null</c> always) ⇒ the second row goes red.</summary>
+    [Fact]
+    public void CE6585_AMapDragPoint_IsTwoOrThreeWorldNumbers()
+    {
+        Assert.Equal((605f, 112.7f, (float?)null), Hrot.Editor.DebugApi.DebugApiService.WorldPoint(System.Text.Json.Nodes.JsonNode.Parse("[605, 112.7]")));
+        Assert.Equal((605f, 108f, (float?)2f), Hrot.Editor.DebugApi.DebugApiService.WorldPoint(System.Text.Json.Nodes.JsonNode.Parse("[605, 108, 2]")));
+        Assert.Null(Hrot.Editor.DebugApi.DebugApiService.WorldPoint(System.Text.Json.Nodes.JsonNode.Parse("[1]")));
+        Assert.Null(Hrot.Editor.DebugApi.DebugApiService.WorldPoint(System.Text.Json.Nodes.JsonNode.Parse("[1, \"a\"]")));
+        Assert.Null(Hrot.Editor.DebugApi.DebugApiService.WorldPoint(System.Text.Json.Nodes.JsonNode.Parse("{\"x\": 1}")));
+    }
+
     /// <summary>⭐ A do-row lands N RENDERED frames after another row (<c>"after": "<row>", "frames": N</c>), on any action kind — a product review freezes the sim time, so no <c>at</c> can follow it. Parses with its two fields; every
     /// mistake is named; and the executor applies it on its frame whatever the sim time does (here the time never moves).
     /// 🔴 Red-proof (compiles): the frame count off by one (lands a frame early) ⇒ the "not yet" row goes red.</summary>
