@@ -35,11 +35,20 @@ namespace Fdp.Toolkit.Navigation
                 MobilityProfile = profile.MobilityProfile,
                 BackendForce    = (NavigationBackend)intent.BackendForce,
                 RoadUse         = ResolveRoadUse(repo, entity, intent.RoadUse),
+                KeepAboard      = !aboard && KeptAboard(repo, entity) ? (byte)1 : (byte)0,   // ⭐ CE-3812
                 RouteHandle     = intent.RouteHandle,
                 NavLayerMask    = (int)NavLayerSelection.For(repo, entity, intent.LayerMask),
                 TurnRadius      = TurnRadiusOf(repo, entity),   // ⭐ CE-3029 (§5.2b C2)
             };
         }
+
+        /// <summary>⭐⭐ <c>CE-3812</c> (📄 docs/designs/naval/DESIGN_Water_And_Boats.md §9d) — he stands aboard a craft and his behaviour is not an order (a superior's or an
+        /// operator's): the solver then never takes him overboard into the water (an ordered swim, BW-3, is unchanged).</summary>
+        private static bool KeptAboard(EntityRepository repo, Entity entity)
+            => repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.Aboard>() && repo.HasComponent<Fdp.Toolkit.Terrain.Aboard>(entity)
+               && !(repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.BehaviorState>() && repo.HasComponent<Fdp.Toolkit.Behavior.Components.BehaviorState>(entity)
+                    && repo.GetComponentRO<Fdp.Toolkit.Behavior.Components.BehaviorState>(entity).Origin is Fdp.Toolkit.Behavior.Components.BehaviorOrigin.Superior
+                        or Fdp.Toolkit.Behavior.Components.BehaviorOrigin.Operator);
 
         /// <summary>
         /// ⭐⭐ <c>CE-2581</c> — the mover's current move waits for <paramref name="requestId"/>: recorded on its <see cref="NavigationApplied"/>, so an
