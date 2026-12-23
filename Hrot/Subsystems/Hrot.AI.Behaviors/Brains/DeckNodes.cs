@@ -22,8 +22,9 @@ namespace Hrot.AI.Behaviors.Brains
     {
         /// <summary>His pace up the ramp and on the deck (m/s); how near his place counts as there (m).</summary>
         private const float Pace = 1.4f, ThereM = 0.8f;
-        /// <summary>Beyond the ramp's lip, where the walk up starts (m) — within the arbiter's reach of the hull.</summary>
-        private const float FootM = -0.3f, ArriveM = 0.5f, AtFootM = 1.2f;
+        /// <summary>Beyond the ramp's lip, where the walk up starts (m) — within the arbiter's reach of the hull. ⭐ CE-3801 (backend, cross-lane): OUTSIDE the lip — it was
+        /// 0.3 m inside, so a ramp lowering came down over a man waiting there (and from the water he could not climb onto what was above him).</summary>
+        private const float FootM = 0.35f, ArriveM = 0.5f, AtFootM = 1.2f;
 
         /// <summary>True when <paramref name="vehicle"/> has no free passenger seat and a deck a man can walk onto over its ramp.</summary>
         public static bool Applies(EntityRepository world, Entity vehicle, out int slot, out OpeningDto ramp)
@@ -55,7 +56,7 @@ namespace Hrot.AI.Behaviors.Brains
                 return NodeStatus.Success;
             }
 
-            // the ramp's foot in the world: just inside its lip, where the arbiter still counts him as at the hull
+            // the ramp's foot in the world: just outside its lip, where the arbiter still counts him as at the hull
             float a = ramp.DownDegrees * (MathF.PI / 180f), facing = ramp.FacingDegrees * (MathF.PI / 180f);
             float reach = ramp.LengthM * MathF.Sin(a) + FootM;
             var foot = v.Position.AsVector3 + Vector3.Transform(new Vector3(ramp.HingeX + reach * MathF.Cos(facing), ramp.HingeY + reach * MathF.Sin(facing), 0f), v.Rotation);

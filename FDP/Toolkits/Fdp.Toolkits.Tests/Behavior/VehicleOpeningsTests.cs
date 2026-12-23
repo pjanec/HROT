@@ -274,6 +274,36 @@ namespace Fdp.Toolkit.Behavior.Tests
         }
 
         /// <summary>
+        /// ⭐ <c>CE-3801</c> — a lowered ramp does not close while a man is climbing onto it from the water (his over-the-side crossing ends on it; he is not yet
+        /// <c>Aboard</c>). 📐 nv-board-from-deep-water: a man who had boarded asked it up and it rose under the next man mid-climb. 🔴 Red-proof: the climbing
+        /// check dropped ⇒ it closes on him.
+        /// </summary>
+        [Fact]
+        public void CE3801_ARampWithAManClimbingOntoIt_DoesNotClose()
+        {
+            _w.RegisterComponent<Fdp.Toolkit.Navigation.LinkTraversal>();
+            _w.RegisterComponent<Fdp.Core.SimTransform>();
+            var v = Vehicle(Lcm, SeatRole.Driver, SeatRole.Passenger);
+            _w.AddComponent(v, new Fdp.Core.SimTransform { Position = new System.Numerics.Vector3(100f, 50f, 0f), Rotation = System.Numerics.Quaternion.Identity });
+            var pax = _w.CreateEntity();
+            Seat(v, 1, pax);
+            Step();
+            _w.Bus.Publish(new OpeningRequestEvent { Vehicle = v, Man = pax, Verb = OpeningVerb.Lower }); _w.Bus.SwapBuffers(); Step();
+            for (int i = 0; i < 20; i++) Step();                                                         // down
+            var climber = _w.CreateEntity();
+            _w.AddComponent(climber, new Fdp.Toolkit.Navigation.LinkTraversal { Kind = Fdp.Toolkit.Navigation.TraversalKind.OverSide, To = new System.Numerics.Vector3(109.7f, 50f, 0.1f) });
+            _w.Bus.Publish(new OpeningRequestEvent { Vehicle = v, Man = pax, Verb = OpeningVerb.Raise }); _w.Bus.SwapBuffers(); Step();
+            Assert.Equal(OpeningState.Opening, Slot(v, 0).State);                                      // he is climbing onto it: it stays down
+            _w.RemoveComponent<Fdp.Toolkit.Navigation.LinkTraversal>(climber);
+            _w.Bus.Publish(new OpeningRequestEvent { Vehicle = v, Man = pax, Verb = OpeningVerb.Raise }); _w.Bus.SwapBuffers(); Step();
+            Assert.Equal(OpeningState.Closing, Slot(v, 0).State);
+            // ⭐ the race: the raise was taken before his climb began ⇒ the closing ramp goes down again under him
+            _w.AddComponent(climber, new Fdp.Toolkit.Navigation.LinkTraversal { Kind = Fdp.Toolkit.Navigation.TraversalKind.OverSide, To = new System.Numerics.Vector3(109.7f, 50f, 0.1f) });
+            Step();
+            Assert.Equal(OpeningState.Opening, Slot(v, 0).State);
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-3746</c> (Vehicles_With_Decks H-8 ①②, C-6, slice A) — a seated man's step-out of a landing craft is HELD on the craft's owner until its ramp is
         /// DOWN: the ramp is asked down at once, he stays aboard while it lowers (8 s), and the frame it reaches 1 he leaves — at the ramp's FOOT in the craft's
         /// frame (the craft turned 90°: the foot is north of it), never over the side. 🔴 Red-proofs: the hold dropped ⇒ he is out at once; the foot dropped ⇒ he
