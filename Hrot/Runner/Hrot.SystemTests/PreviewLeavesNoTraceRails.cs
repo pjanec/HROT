@@ -4,27 +4,16 @@ using Xunit.Abstractions;
 namespace Hrot.SystemTests;
 
 /// <summary>
-/// ⭐⭐⭐ <b>A PREVIEW MUST LEAVE NO TRACE — the rails, and today they pin the DEFECT.</b>
-/// 📄 <c>docs/DESIGN_Deterministic_Network_Ids.md</c> §1 *(the requirement, in the user's words)* · §2
-/// *(the measured mechanism)* · §6 *(the rails)*.
+/// ⭐⭐⭐ <b>A PREVIEW MUST LEAVE NO TRACE — the system-level rails.</b>
+/// 📄 <c>docs/DESIGN_Deterministic_Network_Ids.md</c> §1 *(the requirement, in the user's words)* · §6 *(the rails)*.
 ///
 /// <para>🔒 <b>User, `2026-08-23`:</b> <i>"the reset is still wanted feature in scenario preview — when we
 /// finish the preview the world resets but not so the network id allocator — so next preview (without
 /// restart of the app) does not start from same id as previous preview, but continues. Not desired; for
 /// repeated runs of the same we would like to have same ids."</i></para>
 ///
-/// <para>⛔⛔ <b>THESE ARE TRIPWIRES, NOT THE FIX — and that is deliberate.</b> 📄 The handoff's item ⓪ says
-/// to ENUMERATE what else a preview fails to rewind and <i>"say so and stop at the report rather than
-/// fixing two subsystems under one item"</i>. 📐 The enumeration found <b>three</b> stale participants, and
-/// 🔴 <b>fixing only the allocator would turn a silent drift into a THROWN EXCEPTION</b> —
-/// <c>NetworkEntityMap.Register</c> throws <c>"NetworkId {id} already registered"</c> on a duplicate, and
-/// the editor never prunes the map *(measured: <c>OfflineNetworkFactory</c> supplies a
-/// <c>NullReplicationModule</c>, so <c>DisposalMonitoringSystem</c> is never registered)</para>
-///
-/// <para>⭐⭐ <b>So these rails record the CURRENT behaviour, precisely, and fail the day it changes</b> —
-/// the same sanctioned shape as <c>ModeStartupRails</c>' <c>--mode ig</c> case and <c>HN-011</c>. ⇒ ⛔ the
-/// requirement cannot be quietly forgotten, and ⛔ nobody can ship the allocator half alone without this
-/// going red and naming why.</para>
+/// <para>⭐ The requirement itself is asserted by <c>APreviewLeavesNoTraceTests</c> (<c>Fdp.Toolkits.Tests</c>; fixed by <c>HN-017</c>).
+/// What lives here is what only the real editor can show.</para>
 /// </summary>
 [Trait("Category", "SystemSmoke")]
 [Trait("Category", "SystemPreview")]
@@ -54,45 +43,19 @@ public sealed class PreviewLeavesNoTraceRails : SystemTestBase
         return t;
     }
 
-    // ⭐⭐⭐ HN-017's END-TO-END RAIL IS NOT HERE, AND THAT IS MEASURED, NOT LAZY.
-    //
-    // 📄 The requirement — "two consecutive previews produce the same ids" — is asserted in
-    //    Fdp.Toolkits.Tests/Orchestration/APreviewLeavesNoTraceTests, against the REAL PreviewStateBracket
-    //    and the REAL allocators, and 4 of its 9 rails were shown to go RED on a revert probe.
-    //
-    // ⛔⛔ A system-level version was WRITTEN AND REMOVED: it must read the allocated ids from
-    //    GET /entities (POST /entities/spawn carries none — HN-014), and HN-015 makes that endpoint answer
-    //    500 after any runtime spawn. ⇒ the rail could only ever be red for a reason unrelated to its own
-    //    claim, and R-131 forbids shipping that.
-    // ⭐ The tripwire below is what keeps HN-015 visible; invert it, then re-add the end-to-end rail.
+    // ⚠ HN-017's END-TO-END RAIL (two previews, ids read from GET /entities) IS NOT HERE YET. It was blocked by HN-015; that block
+    //   is gone (CE-394), so it can be written. The requirement is asserted today in APreviewLeavesNoTraceTests (Fdp.Toolkits.Tests).
 
     /// <summary>
-    /// 🔴🔴🔴 <b>TRIPWIRE — <c>HN-015</c>: ONE runtime-spawned entity breaks <c>GET /entities</c> ENTIRELY.</b>
+    /// ⭐⭐ <c>HN_015</c> (closed; <c>CE-394</c>) — <b>a runtime-spawned entity does not break <c>GET /entities</c>.</b>
     ///
-    /// <para>📐 <b>Measured `2026-08-23`:</b> spawn an <c>M1 Abrams</c> *(tkbType 100, discovered from
-    /// <c>GET /tkb/types</c>)* inside a running preview, then call <c>GET /entities</c> ⇒ <b>HTTP 500:
-    /// <i>".NET number values such as positive and negative infinity cannot be written as valid
-    /// JSON"</i></b>. ⇒ ⛔⛔ a single entity carrying a non-finite float takes down the whole listing, not
-    /// just its own row.</para>
-    ///
-    /// <para>⭐⭐⭐ <b>And the capability to prevent it is ALREADY BUILT AND WIRED TO NOTHING.</b> 📐
-    /// <c>Hrot.Editor/DebugApi/DebugApiSafeFloatConverters.cs</c> defines
-    /// <c>NonFiniteFloatSentinelConverter</c>, <c>NonFiniteDoubleSentinelConverter</c> and
-    /// <c>DebugApiConverterHelpers</c> — which write <c>"Infinity"</c>/<c>"NaN"</c> as string sentinels,
-    /// exactly this failure's fix — and 🔴 <b><c>grep</c> for their use across the repo returns ZERO
-    /// application sites.</b> 📌 The built-but-unwired shape, and the reason an agent loses
-    /// <c>GET /entities</c> permanently after any runtime spawn.</para>
-    ///
-    /// <para>⚠ <b>Why this matters to THIS batch:</b> it is what blocks measuring <c>HN-012</c> *(the
-    /// preview id drift)* through the API at all — the drift is real and code-measured, but the endpoint
-    /// that would show it dies first. ⇒ ⛔ <c>HN-015</c> is a prerequisite for the preview rails, not a
-    /// side issue.</para>
-    ///
-    /// <para>⛔ <b>When the converters are applied this reddens</b> — then assert the listing SUCCEEDS and
-    /// close <c>HN-015</c>.</para>
+    /// <para>📐 `2026-08-23`: after an <c>M1 Abrams</c> (tkbType 100) was spawned inside a running preview, the whole listing answered
+    /// HTTP 500 (a non-finite float cannot be written as JSON). This rail began as a tripwire asserting that 500; it was inverted
+    /// `2026-12-23`, when it measured 200. The API's dump options now carry the non-finite-safe converters
+    /// (<c>DebugApiService.BuildDebugApiDumpOptions</c>).</para>
     /// </summary>
     [SystemSmokeFact]
-    public async Task A_runtime_spawn_breaks_the_entity_listing_HN_015()
+    public async Task The_entity_listing_survives_a_runtime_spawn()
     {
         var tkbType = await FirstSpawnableTkbTypeAsync();
         Assert.True(tkbType.HasValue, "no TKB type is available, so no spawn can be attempted");
@@ -101,9 +64,9 @@ public sealed class PreviewLeavesNoTraceRails : SystemTestBase
         (await Mcp.PlayAsync()).EnsureOk();
         await Task.Delay(300);
 
-        // ⭐ The listing works BEFORE the spawn — so the failure is attributable to the spawn, not to the
+        // ⭐ The listing works BEFORE the spawn — so a failure is attributable to the spawn, not to the
         //   endpoint being broken generally. ⛔ Without this the rail would prove much less.
-        (await Mcp.ListEntitiesAsync()).EnsureOk();
+        int before = (await Mcp.ListEntitiesAsync()).EnsureOk().DataOrThrow().AsArray().Count;
 
         (await Mcp.SpawnEntityAsync(tkbType!.Value)).EnsureOk();
         await Task.Delay(600);
@@ -111,8 +74,9 @@ public sealed class PreviewLeavesNoTraceRails : SystemTestBase
         var after = await Mcp.ListEntitiesAsync();
         Output.WriteLine($"after a runtime spawn, GET /entities → {after.StatusCode}: {after.Error}");
 
-        Assert.Equal(500, after.StatusCode);
-        Assert.Contains("infinity", (after.Error ?? "").ToLowerInvariant());
+        // ⚠ The count: a spawn that creates nothing (HN-014 reports success anyway) would leave this rail with nothing to prove.
+        int count = after.EnsureOk().DataOrThrow().AsArray().Count;
+        Assert.True(count > before, $"the spawned entity is not listed: {before} before, {count} after");
 
         // ⭐ Leave the fixture usable for the cases that follow: exit the preview so the spawned entity is
         //   rewound away. ⚠ The collection shares one editor — a rail that poisons it fails its neighbours.
