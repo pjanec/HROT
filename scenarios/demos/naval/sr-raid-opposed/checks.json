@@ -2,20 +2,22 @@
   "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 sr-raid-opposed (Small Boat Raids \u00a78, \u00a77b): the landing with its own fires; the landing rows as sr-ship-raid-quiet's.",
   "runFor": 420,
   "golden": false,
+  "later": [
+    "Raider Ship W1 RHIB 1",
+    "Raider Ship W1 RHIB 2"
+  ],
   "anchors": {
     "the Swift covers the landing": {
       "on": "task",
       "who": "Raider Swift",
       "is": "BoatSupportByFire"
     },
-    "a RHIB within 200 m of the beach": {
-      "on": "near",
-      "who": "*Raider Ship W1 ",
-      "point": [
-        300,
-        712
-      ],
-      "within": 200
+    "the Swift's fire shifts": {
+      "on": "field",
+      "who": "Raider Swift",
+      "path": "EngagementArea.ArcSet",
+      "op": "==",
+      "value": 1
     }
   },
   "expect": [
@@ -67,7 +69,25 @@
       "by": "Swift Tub Gun",
       "at": "*Gunner",
       "after": "the Swift covers the landing",
-      "before": "a RHIB within 200 m of the beach"
+      "before": "the Swift's fire shifts"
+    },
+    {
+      "name": "(F7) the Swift's fire shifts before the RHIBs beach (300 s)",
+      "on": "field",
+      "who": "Raider Swift",
+      "path": "EngagementArea.ArcSet",
+      "op": "==",
+      "value": 1,
+      "before": 300
+    },
+    {
+      "name": "(F8) a RHIB is within 200 m of the beach before the shift (the shift waits for the wave)",
+      "on": "field",
+      "who": "*Raider Ship W1 ",
+      "path": "SimTransform.Position.1",
+      "op": ">",
+      "value": 512,
+      "before": "the Swift's fire shifts+1"
     },
     {
       "name": "(R2) once a RHIB is within 200 m of the beach, no Swift round at the sentry on the beach",
@@ -76,7 +96,7 @@
         "by": "Swift Tub Gun",
         "at": "Beach Sentry"
       },
-      "after": "a RHIB within 200 m of the beach+1"
+      "after": "the Swift's fire shifts+1"
     },
     {
       "name": "(R3) no Swift round ever at a raider",
