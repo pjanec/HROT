@@ -344,6 +344,10 @@ public sealed class RunModeConfirmation
     /// <summary>Set by <see cref="ConfirmationModal"/> once it opened the popup for this confirmation (view state: one open per model).</summary>
     internal bool PopupShown { get; set; }
 
+    /// <summary>⭐ CE-6590 — the ImGui frame its modal was last actually RENDERED in (<c>BeginPopupModal</c> answered true; −1 = never) — what a rail asserts, where
+    /// <see cref="PopupShown"/> only says an open was asked for.</summary>
+    internal int RenderedFrame { get; set; } = -1;
+
     /// <summary>Presses <paramref name="button"/>: the confirmation is gone, then its action (if any) runs. A second call is ignored.</summary>
     public void Resolve(Button button)
     {
@@ -382,6 +386,7 @@ public static class ConfirmationModal
             if (!open) pending.Cancel();   // (a modal that was closed without a button)
             return;
         }
+        pending.RenderedFrame = ImGui.GetFrameCount();   // ⭐ CE-6590 — it rendered this frame (what a rail asserts)
         ImGui.TextWrapped(pending.Text);
         ImGui.Separator();
         DrawChoices(pending);
