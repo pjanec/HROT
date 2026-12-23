@@ -128,16 +128,28 @@ namespace Fdp.TestShared
                 if (op.OperandType == OperandType.InlineMethod && (op == OpCodes.Call || op == OpCodes.Callvirt))
                 {
                     int token = BitConverter.ToInt32(il, i);
-                    try
-                    {
-                        var target = method.Module.ResolveMethod(token);
-                        if (match(target)) return true;
-                    }
-                    catch (ArgumentException) { }
+                    if (match(Resolve(method, token))) return true;
                 }
                 i += OperandSize(op, il, i);
             }
             return false;
+        }
+
+        /// <summary>⭐ CE-4772 — the call target of <paramref name="token"/>, in <paramref name="method"/>'s generic context: without the declaring type's arguments a
+        /// call on a field typed by them (<c>PublishedInstances&lt;TSample&gt;.OnFrame</c>) does not resolve. ⛔ An unresolvable target THROWS, naming it: swallowed,
+        /// it read as "this owner never reacts".</summary>
+        private static MethodBase? Resolve(MethodInfo method, int token)
+        {
+            var declaring = method.DeclaringType;
+            try
+            {
+                return method.Module.ResolveMethod(token, declaring is { IsGenericType: true } ? declaring.GetGenericArguments() : null,
+                                                   method.IsGenericMethod ? method.GetGenericArguments() : null);
+            }
+            catch (Exception e)
+            {
+                throw new InvalidOperationException($"WorldBoundaryProbe cannot resolve call token 0x{token:X8} in {declaring?.FullName}.{method.Name}: {e.Message}", e);
+            }
         }
 
         private static int OperandSize(OpCode op, byte[] il, int at) => op.OperandType switch
