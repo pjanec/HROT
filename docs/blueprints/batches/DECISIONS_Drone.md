@@ -126,6 +126,8 @@ They differ only in type — **2002 rifleman vs 2003 RPG man**. The RPG man enga
 
 ## 1. `CE-3559` / `CE-8340` — a component ADDED MID-RUN is absent from the last-tick world, so every cross-entity reader that frame THROWS. Who fixes it, and where?
 
+✅ **DECIDED `2026-12-23` by the user — neither A nor B: fix `HasComponent` itself** (R-4435). 🔒 User, `2026-12-23`: *"has component simply must not return something else than what get component is accessing. This is an obvious error. So we simply must fix the has component no matter what it means anywhere, because it's wrong as it is"* · *"yes, give it to ship"*. ⇒ `HasComponent<T>(other)` follows the read's routing, everywhere; **→ ship, CE-13176** ([HANDOFF](HANDOFF_Coordinator_To_Ship_HasComponent.md)). ⛔ Do not build A. The two VERDICT reds (`ua-civ-routine-alarm`, `ua-civ-contagion`) stay yours; re-run the ten demos once CE-13176 lands (it is its acceptance ③).
+
 **Status: SKIPPED — needs a decision (PROTOCOL §3). Measured `2026-12-23`, merged tree `7cf686778b`.**
 
 ### What I measured
