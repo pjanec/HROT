@@ -1,5 +1,5 @@
 {
-  "$doc": "docs/designs/airborne/DESIGN_Airborne_Insertion.md \u00a711.6 as corrected by \u00a711.8; written FIRST (R-4277). Red until CE-13161..13165. AirDrop's and the plan's parameters are this scenario's proposal: the lane that builds a behaviour may change them. Not judged yet: that vehicles leave only over the ramp and men only by the doors (needs the recorded exit, \u00a711.8 B7); O1, the house taken, is an outcome (R-3130).",
+  "$doc": "docs/designs/airborne/DESIGN_Airborne_Insertion.md §11.6 as corrected by §11.8; written FIRST (R-4277). Red until CE-13161..13165. AirDrop's and the plan's parameters are this scenario's proposal: the lane that builds a behaviour may change them. Not judged yet: that vehicles leave only over the ramp and men only by the doors (needs the recorded exit, §11.8 B7); O1, the house taken, is an outcome (R-3130).",
   "runFor": 1000,
   "golden": false,
   "expect": [
@@ -342,9 +342,9 @@
       "name": "F4 all nine land within 300 m of the drop-zone point",
       "on": "field",
       "who": "*Alpha ",
-      "path": "Descent.Phase",
-      "op": "==",
-      "value": "Landed",
+      "path": "SimTransform.Position.2",
+      "op": "<",
+      "value": 101.5,
       "also": [
         {
           "path": "SimTransform.Position.0",
@@ -368,7 +368,8 @@
         }
       ],
       "before": 300,
-      "quantifier": "all"
+      "quantifier": "all",
+      "$why": "behaviors 2026-12-23: Descent.Phase Landed lasts the 2 s after each landing (CargoDrop/ParachuteModel LandingSeconds), so ALL nine are never in it at once over a minute of landings — on the ground in the box instead (the height R3 uses)"
     },
     {
       "name": "F6 all nine are aboard the HMMWVs",

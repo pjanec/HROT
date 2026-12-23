@@ -8530,6 +8530,23 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(Fbt.NodeStatus.Success, RunUntilFinished(s, 10));
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-13164</c> / <c>CE-13165</c> — the scenario load's reference walk REACHES the named vehicles (a remap of their ids changes them). 📌 Live on
+        /// ab-c130-heavy-drop-raid: a <c>[JsonIgnore]</c> on <c>vehicles</c> hid them from the walk (it skips ignored members), the GUIDs stayed unresolved, the squad found no
+        /// vehicle — it rallied at its own centre and the boarding failed at once. 🔴 Red-proof: the <c>[JsonIgnore]</c> back ⇒ the ids unchanged ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13165_TheNamedVehicles_AreReachedByTheScenarioLoadsReferenceWalk()
+        {
+            var map = new Dictionary<int, int> { [13171] = 5001, [13172] = 5002 };
+            foreach (var dto in new[] { typeof(Hrot.Map.Definitions.Behavior.AssembleAfterDropParamsJsonDto), typeof(Hrot.Map.Definitions.Behavior.SquadEmbarkParamsJsonDto) })
+            {
+                var json = Fdp.Toolkit.Replication.EntityRefRemap.CompileJson(dto)("{\"vehicles\":[13171,13172]}", map)!;
+                Assert.Contains("5001", json);
+                Assert.Contains("5002", json);
+            }
+        }
+
         private static Vector2 Flat2(Vector3 v) => new(v.X, v.Y);
 
         private static Entity CrewedVehicle(Squad s, Vector3 at, int networkId)
