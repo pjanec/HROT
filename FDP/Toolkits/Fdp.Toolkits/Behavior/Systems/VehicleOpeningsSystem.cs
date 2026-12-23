@@ -96,6 +96,7 @@ namespace Fdp.Toolkit.Behavior.Systems
 
                 // ② open what is used; close what has been idle past its open time + the hold
                 if (!repo.HasComponent<VehicleOpenings>(v)) continue;
+                ReopenUnderClimbers(repo, v, openings, now);
                 ref readonly var cur = ref repo.GetComponentRO<VehicleOpenings>(v);
                 int toOpen = 0, toClose = 0;
                 for (int i = 0; i < openings.Length && i < cur.Count; i++)
@@ -128,7 +129,9 @@ namespace Fdp.Toolkit.Behavior.Systems
         /// </summary>
         private bool SomeoneOnRamp(EntityRepository repo, Entity v, Fdp.Toolkit.Tkb.Domain.OpeningDto o)
         {
-            if (o.Kind != Fdp.Toolkit.Tkb.Domain.OpeningKind.Ramp || o.LengthM <= 0f || !repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.Aboard>()) return false;
+            if (o.Kind != Fdp.Toolkit.Tkb.Domain.OpeningKind.Ramp || o.LengthM <= 0f) return false;
+            if (SomeoneClimbingOnto(repo, v, o)) return true;   // ⭐ CE-3801 — a man mid-climb from the water onto it is on it
+            if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.Aboard>()) return false;
             _aboard ??= repo.Query().With<Fdp.Toolkit.Terrain.Aboard>().Build();
             foreach (var e in _aboard)
             {
@@ -141,11 +144,52 @@ namespace Fdp.Toolkit.Behavior.Systems
             return false;
         }
 
+        /// <summary>⭐ CE-3801 — a ramp already CLOSING when a man started climbing onto it (the raise and his climb in the same tick) goes down again, from where it is.</summary>
+        private void ReopenUnderClimbers(EntityRepository repo, Entity v, Fdp.Toolkit.Tkb.Domain.OpeningDto[] openings, double now)
+        {
+            var cur = repo.GetComponentRO<VehicleOpenings>(v);
+            for (int i = 0; i < openings.Length && i < cur.Count; i++)
+            {
+                if (cur.Slots[i].State != OpeningState.Closing || openings[i].Kind != Fdp.Toolkit.Tkb.Domain.OpeningKind.Ramp || openings[i].LengthM <= 0f
+                    || !SomeoneClimbingOnto(repo, v, openings[i])) continue;
+                double since = now - cur.ProgressAt(i, openings[i].OpenSeconds, now) * openings[i].OpenSeconds;
+                repo.GetComponentRW<VehicleOpenings>(v).Slots[i] = new OpeningSlot { State = OpeningState.Opening, Since = since };
+            }
+        }
+
+        /// <summary>⭐ CE-3801 — a man on the over-the-side climb whose end lies on this vehicle's ramp (he is not <c>Aboard</c> until he stands on it). Asked only when a ramp is about to close.</summary>
+        private bool SomeoneClimbingOnto(EntityRepository repo, Entity v, Fdp.Toolkit.Tkb.Domain.OpeningDto o)
+        {
+            if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.LinkTraversal>() || !repo.HasComponent<SimTransform>(v)) return false;
+            _climbing ??= repo.Query().With<Fdp.Toolkit.Navigation.LinkTraversal>().Build();
+            ref readonly var t = ref repo.GetComponentRO<SimTransform>(v);
+            var inverse = System.Numerics.Quaternion.Conjugate(t.Rotation);
+            foreach (var e in _climbing)
+            {
+                var c = repo.GetComponentRO<Fdp.Toolkit.Navigation.LinkTraversal>(e);
+                if (c.Kind != Fdp.Toolkit.Navigation.TraversalKind.OverSide) continue;
+                var at = System.Numerics.Vector3.Transform(c.To - t.Position.AsVector3, inverse);
+                if (OnRampPlan(o, at) && at.Z < o.HingeZ + o.LengthM) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Is the frame point <paramref name="local"/> on the ramp's plan (beyond the hinge, within its width), grown by a body's half-width?</summary>
+        private static bool OnRampPlan(Fdp.Toolkit.Tkb.Domain.OpeningDto o, System.Numerics.Vector3 local)
+        {
+            float fc = o.FacingDegrees * (MathF.PI / 180f), ox = MathF.Cos(fc), oy = MathF.Sin(fc);   // ⭐ CE-3785 — along the way it opens, across it
+            float along = (local.X - o.HingeX) * ox + (local.Y - o.HingeY) * oy, side = -(local.X - o.HingeX) * oy + (local.Y - o.HingeY) * ox;
+            return along >= -RampClearM && along <= o.LengthM + RampClearM && MathF.Abs(side) <= o.WidthM * 0.5f + RampClearM;
+        }
+
         /// <summary>How far round the ramp's plan a body still holds it open (m): his body's half-width.</summary>
         private const float RampClearM = 0.4f;
 
         [Fdp.Core.WorldDerived("a cached query, rebuilt from the world")]
         private EntityQuery? _aboard;
+
+        [Fdp.Core.WorldDerived("a cached query, rebuilt from the world")]
+        private EntityQuery? _climbing;
 
         /// <summary>
         /// ⭐ VA-4 — apply the head-out / head-in requests for vehicles this node arbitrates (others' were carried to their arbiter by the transport): the man must
