@@ -1,0 +1,327 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "city-battle",
+  "description": "What: CE-13032 / CE-13034 (Drone_War 5.2, 10 front-fpv-hunt) - two hostile FPV drones (403, DroneFpvHunt) on separated lanes of city-battle's open plain (ground 2.0 m). East lane (priority + commit): Hunt Priority transits from (1000,620,22) to hunt (1000,100) radius 120 m, where two Blue riflemen stand in front at y=170 and a Blue Drone Post (8828, the drone crew) stands 90 m behind them at (1000,80). West lane (loiter over a hole + commit): Hunt Hole searches from (630,600,62) over (630,350) radius 280 m; Hole Man walks along an open north-south trench at (630,96..99.5,0.5) beside a side dugout (buried room at (634.2,100,-1.1)), drops into the side dugout at 4 s before the drone commits, and steps back out into the trench at 28 s. Judge: (1) Hunt Priority picks the drone crew before the closer riflemen (hits Blue Drone Post, never hits or hurts either rifleman); (2) Hunt Hole does not dive blind when Hole Man drops into the hole and does not forget him (stays above 30 m and circles within 65 m of his last spot without hanging still until 28 s); (3) both drones commit and dive (Hunt Priority bursts on Blue Drone Post; Hunt Hole dives and bursts once Hole Man re-emerges). Check: scripts/scenario-regression.sh front-fpv-hunt"
+ },
+ "entities": {
+  "f1700100-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     1000,
+     80,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8828
+   },
+   "EntityInfo": {
+    "Name": "Blue Drone Post",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 800,
+    "Max": 800
+   }
+  },
+  "f1700100-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     990,
+     170,
+     2
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Blue Rifleman 1",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Sop": {
+    "Name": "InertSop",
+    "Params": {},
+    "Origin": "Superior"
+   },
+   "Roe": {
+    "Fire": "HoldFire",
+    "Reactions": "StayOnTask",
+    "SetBy": "Operator",
+    "ForceLevel": "Lethal"
+   }
+  },
+  "f1700100-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     1010,
+     170,
+     2
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Blue Rifleman 2",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Sop": {
+    "Name": "InertSop",
+    "Params": {},
+    "Origin": "Superior"
+   },
+   "Roe": {
+    "Fire": "HoldFire",
+    "Reactions": "StayOnTask",
+    "SetBy": "Operator",
+    "ForceLevel": "Lethal"
+   }
+  },
+  "f1700100-0000-4000-8000-000000000004": {
+   "SimTransform": {
+    "Position": [
+     1000,
+     620,
+     22
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 403
+   },
+   "EntityInfo": {
+    "Name": "Hunt Priority",
+    "ForceId": "Hostile"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Behavior": {
+    "Name": "DroneFpvHunt",
+    "Params": {
+     "Location": [
+      1000,
+      100,
+      0
+     ],
+     "RadiusM": 120
+    },
+    "Origin": "Superior"
+   }
+  },
+  "f1700100-0000-4000-8000-000000000010": {
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "TerrainFeature": {
+    "Kind": 13,
+    "Template": "ditch",
+    "HeadingDeg": 0,
+    "Pad": 0,
+    "Seed": 17001010
+   },
+   "SimTransform": {
+    "Position": [
+     630,
+     85,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EditablePolyline": {
+    "Points": [
+     {
+      "X": 0,
+      "Y": 0
+     },
+     {
+      "X": 0,
+      "Y": 30
+     }
+    ],
+    "Version": 0
+   },
+   "EntityInfo": {
+    "Name": "Trench",
+    "ForceId": "Neutral"
+   }
+  },
+  "f1700100-0000-4000-8000-000000000011": {
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "TerrainFeature": {
+    "Kind": 13,
+    "Template": "side-dugout",
+    "HeadingDeg": 90,
+    "Pad": 0,
+    "Seed": 17001011
+   },
+   "SimTransform": {
+    "Position": [
+     630,
+     100,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EditablePolyline": {
+    "Points": [
+     {
+      "X": 0,
+      "Y": 0
+     }
+    ],
+    "Version": 0
+   },
+   "EntityInfo": {
+    "Name": "Side Dugout",
+    "ForceId": "Neutral"
+   }
+  },
+  "f1700100-0000-4000-8000-000000000012": {
+   "SimTransform": {
+    "Position": [
+     629.7,
+     95,
+     0.5
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Hole Man",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Behavior": {
+    "Name": "MoveToLocation",
+    "Params": {
+     "speed": 1.2,
+     "arrivalRadius": 0.5,
+     "target": [
+      629.7,
+      99.5,
+      0.5
+     ]
+    },
+    "Origin": "Superior"
+   },
+   "Sop": {
+    "Name": "InertSop",
+    "Params": {},
+    "Origin": "Superior"
+   },
+   "Roe": {
+    "Fire": "HoldFire",
+    "Reactions": "StayOnTask",
+    "SetBy": "Operator",
+    "ForceLevel": "Lethal"
+   }
+  },
+  "f1700100-0000-4000-8000-000000000013": {
+   "SimTransform": {
+    "Position": [
+     630,
+     600,
+     62
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 403
+   },
+   "EntityInfo": {
+    "Name": "Hunt Hole",
+    "ForceId": "Hostile"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Behavior": {
+    "Name": "DroneFpvHunt",
+    "Params": {
+     "Location": [
+      630,
+      350,
+      0
+     ],
+     "RadiusM": 280
+    },
+    "Origin": "Superior"
+   }
+  }
+ }
+}
