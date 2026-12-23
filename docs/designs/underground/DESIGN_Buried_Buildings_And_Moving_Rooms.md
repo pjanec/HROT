@@ -1080,6 +1080,22 @@ probably much better cover is to go around it and hide behind it and not to go i
 ⇒ the frame's interior points carry a penalty larger than the gap between ranks 1 and 2, so getting into a bus never beats going around it.
 For a man ABOARD, rank 3 is his normal cover (he is already in the bus).
 
+⭐ **AS BUILT — CE-3627 (backend `2026-12-23`):**
+
+| piece | as built |
+|---|---|
+| per template | `FramePieces.Cover` — `TerrainCoverProvider.Build(Local)` run once, **with the pieces** (`FramePieces.Build`, never by a query), in frame coordinates; points below the template (the scratch ground) dropped |
+| placed at query time | `FrameCover.Append` (one helper): this view's `FramePoses`, each point posed; `CoverPoint.FrameId` (appended; the struct is 32 bytes — nothing stores or sends it). Skips a frame that moves (`VehicleCover.StandingSpeed`) unless the man is aboard it (`Aboard`, or seated in it) |
+| who asks | `CoverPointsGenerator` (the EQS cover and window queries) and `UnderFire.CoverNear` (the reflex, stress, restless) |
+| last resort | score − `FrameCover.LastResortPenalty` (10; a static point's whole spread is ≈ 6.5); `CoverNear` ranks a last-resort point behind every other |
+| path cost | a frame point (result flag `OnFrame`, bit 9) is not judged by the world navmesh: straight distance, a metre of height counted as 3 (`PathCostScoreTest.FrameClimbFactor`) |
+| the move (behaviors' `EqsTacticsNodes`, cross-lane) | a man aboard is sent by `WalkAboard` to the point taken into the frame (`FrameCover.ToLocal`, moved on by the answer's age); a new answer re-walks only for another place **on the deck**. 📐 With a world `MoveTo` he was re-sent every answer as the ship sailed and flipped between the cabin and the lee |
+
+✅ Rails `TerrainEqsTests.CE3627_*`, `TacticsTreesTests.CE3627_*`; scenario `nv-deck-cover` (a sailor on the small ship's weather deck, under a PKM from the beach, takes the far side of the
+deck by the deckhouse and stays — 📐 the gunwale and hull there hide him, so he does not go right behind the deckhouse).
+⚠ Not covered: the reflex's prone crawl aboard is still a world `MoveTo` (re-planned in the frame by the solver, not re-aimed as she sails); a craft that does not opt into
+`pathsAboard` gives points but no path to them; the man ashore reaches an interior point only by the ramp (no frame path from outside).
+
 ## 8. On the wire and in the IG
 
 | what | how |

@@ -15,7 +15,7 @@ namespace Fdp.Toolkit.Spatial.Eqs.Tests
         [Fact]
         public void CoverPoint_IsExactly28Bytes()
         {
-            Assert.Equal(28, Marshal.SizeOf<CoverPoint>());
+            Assert.Equal(32, Marshal.SizeOf<CoverPoint>());
         }
 
         // T-CP1b: A cover node's altitude round-trips through the provider unchanged.
