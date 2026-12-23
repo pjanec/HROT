@@ -87,4 +87,24 @@ public static class AssetSaveAsRequests
                 : null,
         };
     }
+
+    /// <summary>
+    /// ⭐ CE-6592 ② (ui; found walking tutorials T9 / T12) — THE <i>Save Scenario As</i> request, for both hosts (the editor and a CGF node built it apart, each with an empty
+    /// destination ⇒ the dialog opened at the library ROOT for a scenario opened from <c>tutorials/</c>): the loaded scenario's own FOLDER as the destination and its leaf as
+    /// the name (<see cref="SplitScenarioName"/>), the folder tree seeded from the known scenario subfolders.
+    /// </summary>
+    public static SaveAsRequest ForScenario(IAssetCatalog catalog, string? loadedScenarioName, string title = "Save Scenario As", string confirmLabel = "Save")
+    {
+        var (folder, leaf) = SplitScenarioName(loadedScenarioName);
+        var picker = new FolderPickerState(AssetFolderDerivation.KnownSubfolders(catalog.All, AssetKind.Scenario, DefaultBaseFolderFor));
+        return Build(catalog, AssetKind.Scenario, title, leaf, folder, confirmLabel, picker);
+    }
+
+    /// <summary>⭐ CE-6592 ② — a scenario name split at its last <c>/</c>: <c>"tutorials/tut-9"</c> ⇒ (<c>"tutorials"</c>, <c>"tut-9"</c>); a root name ⇒ (<c>""</c>, name); null ⇒ (<c>""</c>, <c>""</c>).</summary>
+    public static (string Folder, string Leaf) SplitScenarioName(string? name)
+    {
+        name = (name ?? "").Trim('/');
+        int slash = name.LastIndexOf('/');
+        return slash >= 0 ? (name.Substring(0, slash), name.Substring(slash + 1)) : ("", name);
+    }
 }

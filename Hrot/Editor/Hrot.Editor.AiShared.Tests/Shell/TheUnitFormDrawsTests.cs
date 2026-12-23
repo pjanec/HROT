@@ -103,7 +103,43 @@ public sealed class TheUnitFormDrawsTests
         Assert.DoesNotContain(view.Rows, r => r.StartsWith("Level"));
     }
 
-    /// <summary>⭐ U-23 / D5 — the <b>Shape</b> form is offered for a spawn area OR a weather region (an any-of), and a spawn area's rows read the world.
+    /// <summary>⭐ CE-6602 / CE-6592 ⑨ (ui; found walking tutorial T12) — a WEATHER REGION gets a <b>Weather</b> tab (the ONE weather rows, reading the region) and no
+    /// Shape tab; and, being a map graphic, none of the Unit tab's actor rows (Playable, Aboard, Knows about, Commander, Carried by, Carries) — a man keeps them.
+    /// 🔴 Red-proofs (compile): <c>Weather.Offers</c> → <c>HasSpawn</c> ⇒ red; <c>IsActor</c> → <c>true</c> ⇒ red.</summary>
+    [Fact]
+    public void CE6602_AWeatherRegion_HasAWeatherTab_AndNoActorRows()
+    {
+        ComponentTypeRegistry.Clear();
+        using var world = new EntityRepository();
+        world.RegisterComponent<EntityInfo>(); world.RegisterComponent<Hrot.Common.SpawnArea>(); world.RegisterComponent<Fdp.Toolkit.Weather.WeatherConditions>();
+        world.RegisterComponent<Fdp.Toolkit.Perception.MapGraphic>(); world.RegisterComponent<Hrot.Common.Playable>();
+        var region = world.CreateEntity();
+        world.AddComponent(region, new EntityInfo { Name = new FixedString64("Weather Region 1") });
+        world.AddComponent(region, new Fdp.Toolkit.Perception.MapGraphic());
+        world.AddComponent(region, new Fdp.Toolkit.Weather.WeatherConditions { VisibilityM = 20000, FogVisibilityM = 150 });
+        var man = world.CreateEntity();
+        world.AddComponent(man, new EntityInfo { Name = new FixedString64("Rifleman") });
+        HrotForms.EnsureRegistered();
+
+        Assert.True(HrotForms.Weather.OffersFor(world, region));
+        Assert.False(HrotForms.Shape.OffersFor(world, region));
+        Assert.False(HrotForms.Weather.OffersFor(world, man));
+        Assert.Equal(150.0, Num(Assert.Single(HrotForms.Weather.Fields, f => f.Label == "Fog visibility"), world, region));
+        Assert.All(HrotForms.Weather.Fields, f => Assert.False(f.Attribute != null && f.Definition == null));
+
+        string[] actorLists = { "Aboard", "Knows about", "Commander", "Carried by", "Carries" };
+        foreach (var label in actorLists)
+        {
+            var list = Assert.Single(HrotForms.Unit.Lists, l => l.Label == label);
+            Assert.False(list.Has is null || list.Has(world, region), label + " offered on a map graphic");
+            Assert.True(list.Has is null || list.Has(world, man), label + " not offered on a man");
+        }
+        var playable = Assert.Single(HrotForms.Unit.Fields, f => f.Label == "Playable");
+        Assert.False(playable.Has!(world, region));
+        Assert.True(playable.Has!(world, man));
+    }
+
+    /// <summary>⭐ U-23 / D5 — the <b>Shape</b> form is offered for a spawn area (a weather region's weather is the Weather tab since CE-6602), and a spawn area's rows read the world.
     /// 🔴 Red-proof (compiles): <c>FormDecl.OffersFor</c> ignoring <c>Offers</c> ⇒ not offered (no Requires) ⇒ red.</summary>
     [Fact]
     public void U23_TheShapeForm_IsOfferedForASpawnArea_AndReadsIt()
@@ -881,7 +917,7 @@ public sealed class TheUnitFormDrawsTests
         });
         Assert.Equal(2, Hrot.UI.Common.Weather.WeatherLayersEditor.DrawnWindRows);
         Assert.Equal(1, Hrot.UI.Common.Weather.WeatherLayersEditor.DrawnCloudRows);
-        Assert.Equal(new[] { "Scenario time", "Terrain", "Global weather" }, HrotForms.Scenario.Fields.Where(f => f.Section != null).Select(f => f.Section!).ToArray());
+        Assert.Equal(new[] { "Scenario time", "Terrain", "Drones", "Global weather" }, HrotForms.Scenario.Fields.Where(f => f.Section != null).Select(f => f.Section!).ToArray());
         var dir = Environment.GetEnvironmentVariable("HROT_RAIL_SHOTS") is { Length: > 0 } d ? d : System.IO.Path.Combine(System.IO.Path.GetTempPath(), "hrot-frames");
         System.IO.Directory.CreateDirectory(dir);
         frame.Screenshot(System.IO.Path.Combine(dir, "ce4346-scenario-tab.png"));
@@ -904,7 +940,7 @@ public sealed class TheUnitFormDrawsTests
         Assert.Equal("2026-06-01 06:00 UTC", f[0].ReadText!(world, env).ToString());
         Assert.Equal(120.0, Num(f[1], world, env));
         Assert.Contains(f, x => x.Label == "Temperature" && Num(x, world, env) == 21);
-        Assert.Contains(HrotForms.Shape.Fields, x => x.Label == "Temperature");   // the ONE weather row set, on both forms
+        Assert.Contains(HrotForms.Weather.Fields, x => x.Label == "Temperature");   // the ONE weather row set, on both forms (CE-6602: the region's Weather tab)
     }
 
     /// <summary>⭐ New scenario N4 (docs/UX/DESIGN_New_Scenario_And_Recipe.md §4, R-4124) — the Scenario form shows the terrain READ-ONLY: the name the scenario

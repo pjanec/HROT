@@ -1617,10 +1617,12 @@ namespace Hrot.SimHost.Tests
 
         // ── ⭐⭐ CE-4953 (DESIGN_Add_Entity_Picker §2k) — a composite placed WITH ITS MEN ───────────────────────────────────────────────
 
-        private static List<SpawnEntityCommand> PlaceUnit(long unitType, bool withMembers, bool isScenarioLoad, float headingDeg, out int unitId, string name = "Squad 1")
+        private static List<SpawnEntityCommand> PlaceUnit(long unitType, bool withMembers, bool isScenarioLoad, float headingDeg, out int unitId, string name = "Squad 1",
+            Fdp.Toolkit.Terrain.TerrainWorld? terrain = null)
         {
             var tkb    = Hrot.Map.Common.HrotEnvironment.CreateTkb();
             var repo   = CreateWorld();
+            if (terrain != null) repo.SetSingletonManaged(terrain);   // ⭐ CE-6604 — the world the men are spawned on holds the terrain
             var source = new StubRequestSource();
             source.Enqueue(new EntityCreationRequest
             {
@@ -1691,6 +1693,37 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(100f, leader.X, 3); Assert.Equal(202f, leader.Y, 3);
             var teamALeader = commands[2].InitialTransform!.Value.Position;
             Assert.Equal(97f, teamALeader.X, 3); Assert.Equal(200f, teamALeader.Y, 3);
+        }
+
+        /// <summary>
+        /// ⭐ CE-6604 (ui; found walking tutorial T9; DESIGN_Add_Entity_Picker §2k K-7) — a squad placed WITH ITS MEN in an east–west trench, facing north, takes the trench's BAYS:
+        /// all nine men on its line (y 200 — the north-facing bays), each 2.5 m bay nearest the click, each facing north; the same squad in the open keeps the K-3 formation.
+        /// 📌 Before: the north–south formation put 2 of 9 on the line and 7 on the surface beside it. 🔴 Red-proof (compiles): <c>TrenchBays</c> → <c>null</c> ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE6604_ASquadPlacedInATrench_TakesItsBays_FacingTheBankItFaces()
+        {
+            var trench = new Fdp.Toolkit.Terrain.GroundShape(Fdp.Toolkit.Terrain.GroundShapeMode.V,
+                new[] { new System.Numerics.Vector2(70f, 200f), new System.Numerics.Vector2(130f, 200f) }, 4f, 0, "trench") { Obstacle = true };
+            var world = new Fdp.Toolkit.Terrain.TerrainWorld { GroundShapes = new[] { trench } };
+            var men = PlaceUnit(Hrot.Map.Common.TkbEntityTypes.Unit_InfantrySquad, withMembers: true, isScenarioLoad: false, headingDeg: 0f, out _, terrain: world).Skip(1).ToList();
+            Assert.Equal(9, men.Count);
+            var xs = new List<float>();
+            foreach (var m in men)
+            {
+                var at = m.InitialTransform!.Value;
+                Assert.Equal(200f, at.Position.Y, 3);                                    // on the trench's line
+                xs.Add(at.Position.X);
+                var f = System.Numerics.Vector3.Transform(System.Numerics.Vector3.UnitX, (System.Numerics.Quaternion)at.Rotation);
+                Assert.True(f.Y > 0.99f, $"facing north, got ({f.X:0.00}, {f.Y:0.00})");   // the bank the squad faces
+            }
+            xs.Sort();
+            for (int i = 1; i < xs.Count; i++) Assert.Equal(2.5f, xs[i] - xs[i - 1], 2);    // one man per bay
+            Assert.InRange(xs[0], 88f, 90f); Assert.InRange(xs[^1], 108f, 110f);         // the nine bays nearest the click (x 100)
+
+            var open = PlaceUnit(Hrot.Map.Common.TkbEntityTypes.Unit_InfantrySquad, withMembers: true, isScenarioLoad: false, headingDeg: 0f, out _,
+                terrain: new Fdp.Toolkit.Terrain.TerrainWorld { GroundShapes = new[] { trench with { Polygon = new[] { new System.Numerics.Vector2(70f, 260f), new System.Numerics.Vector2(130f, 260f) } } } });
+            Assert.Equal(202f, open[1].InitialTransform!.Value.Position.Y, 3);           // no trench under the click: the K-3 formation (the leader 2 m ahead)
         }
 
         /// <summary>CE-4953: without the flag a squad is placed EMPTY, exactly as before; a scenario load never spawns men (the file holds them).</summary>
