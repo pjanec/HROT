@@ -252,6 +252,11 @@ namespace Fdp.Toolkit.Navigation.Systems
             if (_doors?.Damage is { CollapsedCount: > 0 } collapsed && _terrain != null && collapsed.InsideCollapsed(_terrain, req.Start))
                 return Unreachable(in req, handle, NavigationBackend.Navmesh, tileSequence);
             if (_doors?.Frames is { Count: > 0 } frames && SolveOnFrame(in req, handle, frames, out var onFrame)) return onFrame;   // ⭐ CE-3620 (E2) — a path inside a moving building
+            // ⭐⭐ CE-3812 — and never OVERBOARD by accident: a man on a deck whose move nobody ordered (KeepAboard), sent to a point in the water on no deck (a cover or
+            //   spread point computed beside the craft), is not sent through the bank — unreachable, he stays. Ashore, or ORDERED into the water (BW-3), as before.
+            //   📐 measured (nv-well-firefight): 4 m beside the LCM's well ⇒ out over the bow and into the sea.
+            if (req.KeepAboard != 0 && NavLayerSelection.IsPerson((uint)req.NavLayerMask) && OverboardGoal(_doors?.Frames, req.End))
+                return Unreachable(in req, handle, NavigationBackend.Navmesh, tileSequence);
             // ⭐⭐ CE-3736 (📄 docs/designs/naval/DESIGN_Water_And_Boats.md §9d BW-3) — A MAN'S PATH MAY BEGIN OR END IN THE WATER: the ground mesh has no water
             //   cells, so the route is planned from the BANK nearest his start (he swims or wades straight to it) and to the bank nearest an end in the water (he
             //   walks in from it — ordered to swim, or to board a boat); the water legs are prepended / appended. The swim rule (Swim) does the rest.
@@ -349,7 +354,11 @@ namespace Fdp.Toolkit.Navigation.Systems
                 //   goal onto the deck's edge: a trooper's cover goal 0.4 m past the LCM's open bow sent him into the sea (nv-well-firefight R2); ⛔ answering it unreachable
                 //   ON the frame instead (the first cut) left a man at the ramp's foot unable to step aside onto the ramp (the ramp is the pose's, not the template mesh's),
                 //   and the jeep driving off stalled behind him (nv-landing-craft-jeep F1).
-                if (mesh != null && (!OnFrameMesh(mesh, le, mask) || !OnFrameMesh(mesh, ls, mask))) continue;
+                // ⭐⭐ CE-3812 — a move WHOLLY ABOARD stays aboard: the mesh is eroded by a man's radius, so a man standing on the deck against a gunwale (and a goal there)
+                //   lies off it though he is plainly aboard. Both ends on THIS frame's own floor ⇒ the frame's (Detour snaps them onto the mesh). 📐 measured: a man at
+                //   local y 2.22 (the LCM's mesh ends at 1.8) asked to step 0.75 m was planned by the WORLD, spliced through the bank, and walked into the sea.
+                if (mesh != null && !(OnFrameFloor(frames, i, req.Start) && OnFrameFloor(frames, i, req.End))
+                    && (!OnFrameMesh(mesh, le, mask) || !OnFrameMesh(mesh, ls, mask))) continue;
                 result = PlanOnFrame(in req, handle, in f, ls, le);   // ⭐ CE-16000 — the one frame planner (shared with SolveInFrame)
                 return true;
             }
@@ -405,6 +414,21 @@ namespace Fdp.Toolkit.Navigation.Systems
             };
         }
         private static readonly RoadNetworkBlob _emptyRoads = default;
+
+        /// <summary>⭐ CE-3812 — a point in the water that is on no deck. ⭐ CE-3813 — the mover's being aboard is the request's <c>KeepAboard</c>, never re-read here: a solver
+        /// on another node may hold no vehicle poses (<paramref name="frames"/> null or empty), and the rule is the same there.</summary>
+        private bool OverboardGoal(Fdp.Toolkit.Terrain.FramePoses? frames, Vector3 end)
+        {
+            if (_terrain == null || Fdp.Toolkit.Terrain.TerrainWater.Of(_terrain) is not { Any: true } water) return false;
+            return water.Contains(new Vector2(end.X, end.Y))
+                && (frames is not { Count: > 0 } decks || Fdp.Toolkit.Terrain.TerrainWorld.FloorFrameAt(decks, end, FrameFloorToleranceM) < 0);
+        }
+
+        /// <summary>⭐ CE-3812 — how far (m, vertically) a point may lie from frame <paramref name="index"/>'s floor and still be ON it (a move's points are deck heights).</summary>
+        private const float FrameFloorToleranceM = 0.3f;
+
+        private static bool OnFrameFloor(Fdp.Toolkit.Terrain.FramePoses frames, int index, Vector3 world)
+            => Fdp.Toolkit.Terrain.TerrainWorld.FloorFrameAt(frames, world, FrameFloorToleranceM) == index;
 
         /// <summary>⭐ CE-3785 — how far (m, horizontally) a goal aboard may lie from the deck's mesh and still be stood on: a man's radius.</summary>
         public const float FrameGoalToleranceM = 0.35f;

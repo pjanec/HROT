@@ -56,6 +56,35 @@ public static class CoastSynth
     private const double ChannelFromY = -247, ChannelToY = -213;
     /// <summary>⭐ CE-13126 — the TARN: a round lake on the eastern hill, joined to no other water; its floor flat at the hill's height there.</summary>
     public static readonly (double X, double Y) TarnCentre = (150, 260);
+
+    /// <summary>
+    /// ⭐ <c>CE-13123</c> (behaviors, a cross-lane edit; DESIGN_Small_Boat_Raids SR-10) — the COVE on the rocky shore east of the quay (input frame): a SPIT
+    /// (<see cref="CoveSpitFromX"/>…<see cref="CoveSpitToX"/>, <see cref="CoveSpitNearY"/>…<see cref="CoveSpitFarY"/>, <see cref="CoveTop"/> high) joined to the
+    /// shore at its west end encloses a BASIN; a HEADLAND from <see cref="CoveHeadFromX"/> to the map's east edge reaches <see cref="CoveHeadToY"/> out to sea,
+    /// so the basin's way out is a dog-leg PASSAGE between the spit's end and the headland. ⭐ Why: a target at the back of the basin
+    /// (<see cref="CoveTarget"/>) is seen from no water 300 m or more away (the gunboat's stand-off ring) — every water point it sees is in the basin or the
+    /// passage, all within ~275 m — yet a boat running along the basin past it sees it: the test ground for the FIRING PASS. 📐 Before it the coast had none:
+    /// the 1 : 40 beach is seen from everywhere, the 15.7 m rock face hides a prone man from everywhere. Far east of every coast scenario (all at input x ≤ 400).
+    /// </summary>
+    public const double CoveSpitFromX = 620, CoveSpitToX = 900, CoveSpitNearY = -265, CoveSpitFarY = -290, CoveHeadFromX = 950, CoveHeadToY = -340, CoveTop = 8;
+    /// <summary>⭐ <c>CE-13123</c> — the target spot at the back of the cove: on the rock shelf 3 m up from the waterline (input frame).</summary>
+    public static (double X, double Y) CoveTarget => (700, ShoreY(700) + 3);
+
+    /// <summary>⭐ <c>CE-13123</c> — the cove's land at (x, y) out at sea (m), or <see cref="double.NaN"/>: the spit (with its root to the shore) and the headland,
+    /// their sides falling over 6 m to the bed.</summary>
+    private static double CoveLand(double x, double y, double bed)
+    {
+        double inside;
+        if (x >= CoveSpitFromX && x <= CoveSpitToX && y <= ShoreY(x) && y >= CoveSpitFarY)
+            inside = x <= CoveSpitFromX + 30 ? Math.Min(x - CoveSpitFromX, y - CoveSpitFarY)                                    // the root: shore to the spit
+                   : y > CoveSpitNearY ? double.NaN                                                                           // the basin
+                   : Math.Min(Math.Min(CoveSpitNearY - y, y - CoveSpitFarY), Math.Min(x - CoveSpitFromX, CoveSpitToX - x));   // the spit
+        else if (x >= CoveHeadFromX && y <= ShoreY(x) && y >= CoveHeadToY)
+            inside = Math.Min(x - CoveHeadFromX, y - CoveHeadToY);
+        else return double.NaN;
+        if (double.IsNaN(inside)) return double.NaN;
+        return bed + (CoveTop - bed) * Math.Clamp(inside / 6.0, 0, 1);
+    }
     public const double TarnRadius = 45, TarnDepth = 3, TarnSlope = 1.0 / 3;
 
     /// <summary>The shoreline's y at x: the beach (west), the rocky shore (east), the quay's straight wall, blended between x 0 and 200.</summary>
@@ -92,6 +121,8 @@ public static class CoastSynth
             //   its mouth; 📐 without it the 1 : 40 beach left 0.4 m in front of the mouth and no boat path joined the sea to the river)
             double off = Math.Abs(x - RiverX(-300));
             if (off < EstuaryHalfWidth + 6) bed = Math.Min(bed, -EstuaryDepth * Math.Clamp((EstuaryHalfWidth + 6 - off) / 6.0, 0, 1));
+            double cove = CoveLand(x, y, bed);   // ⭐ CE-13123 — the cove's spit and headland
+            if (!double.IsNaN(cove)) return (float)cove;
             return (float)bed;
         }
         double beachLand = s <= 100 ? 0.4 + s / 25.0 : 4.4 + (s - 100) * 0.03;
@@ -202,6 +233,16 @@ public static class CoastSynth
         {
             if (x > QuayFromX - 10 && x < QuayFromX) { shore.Add((x, ShoreY(x))); shore.Add((QuayFromX - 0.01, ShoreY(QuayFromX - 0.01))); shore.Add((QuayFromX, QuayY)); continue; }
             if (x > QuayToX && x < QuayToX + 10) { shore.Add((QuayToX, QuayY)); shore.Add((QuayToX + 0.01, ShoreY(QuayToX + 0.01))); shore.Add((x, ShoreY(x))); continue; }
+            // ⭐ CE-13123 — the shoreline goes ROUND the cove's land: out along the spit's root, round the spit and back, and out round the headland to the
+            //   map's edge. 📐 Without it the import carved the sea's bed under the whole sea ring (1 : 40) and the spit came out 2 m UNDER water.
+            if (x > CoveSpitFromX - 10 && x <= CoveSpitFromX)
+            {
+                shore.Add((CoveSpitFromX, ShoreY(CoveSpitFromX))); shore.Add((CoveSpitFromX, CoveSpitFarY)); shore.Add((CoveSpitToX, CoveSpitFarY));
+                shore.Add((CoveSpitToX, CoveSpitNearY)); shore.Add((CoveSpitFromX + 30, CoveSpitNearY)); shore.Add((CoveSpitFromX + 30, ShoreY(CoveSpitFromX + 30)));
+                continue;
+            }
+            if (x > CoveSpitFromX && x <= CoveSpitFromX + 30) continue;   // on the spit's root
+            if (x > CoveHeadFromX - 10 && x <= CoveHeadFromX) { shore.Add((CoveHeadFromX, ShoreY(CoveHeadFromX))); shore.Add((CoveHeadFromX, CoveHeadToY)); shore.Add((MaxX, CoveHeadToY)); break; }
             shore.Add((x, ShoreY(x)));
         }
         var ring = new List<(double, double)>(shore) { (MaxX, MinY), (MinX, MinY), shore[0] };

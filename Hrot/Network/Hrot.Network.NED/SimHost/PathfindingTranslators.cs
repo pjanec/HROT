@@ -87,6 +87,7 @@ namespace Hrot.Network.NED.SimHost
                     NavLayerMask    = req.NavLayerMask,
                     RoadUse         = (byte)req.RoadUse,
                     TurnRadius      = req.TurnRadius,   // ⭐ CE-3200 — the corners are rounded on the solver's node too
+                    KeepAboard      = req.KeepAboard,   // ⭐ CE-3813 — and the man aboard stays aboard there too
                     Start = new RelativeVector3
                     {
                         East  = req.Start.X - anchorCartesian.X,
@@ -298,6 +299,7 @@ namespace Hrot.Network.NED.SimHost
                     NavLayerMask    = ddsReq.NavLayerMask,
                     RoadUse         = (RoadUse)ddsReq.RoadUse,
                     TurnRadius      = ddsReq.TurnRadius,   // ⭐ CE-3200
+                    KeepAboard      = ddsReq.KeepAboard,   // ⭐ CE-3813
                     // Stamp the originating Brain node ID for demultiplexing on egress.
                     SourceNodeId    = (Fdp.Core.NodeId)(data.SourceNodeId),
                 });

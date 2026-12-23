@@ -415,6 +415,86 @@ namespace Fdp.Toolkit.Navigation.Tests
             Assert.False(carInto.IsReachable);               // it never drives INTO the water
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-3812</c> (§9d) — A MOVE WHOLLY ABOARD STAYS ABOARD: a man standing in the landing craft's well over the sea, against its gunwale (off the eroded deck
+        /// mesh), moved 0.75 m in the well is planned ON THE FRAME — never a world path through the bank into the sea (📌 nv-board-from-deep-water: a man walked off
+        /// 60 s after boarding). Both ways (from and to the gunwale). A goal past the open bow is still not the frame's. 🔴 Red-proof: the floor rule dropped ⇒ a
+        /// bank leg.
+        /// </summary>
+        [Fact]
+        public void CE3812_AMoveWhollyAboard_IsPlannedOnTheFrame_NeverThroughTheBank()
+        {
+            var assets = Fdp.Toolkit.Terrain.TerrainAssets.ForFolder(System.IO.Path.Combine(
+                Fdp.Toolkit.Orchestration.ContentLayout.TerrainAssets(Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!), "bt-range"));
+            var t = Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("""{"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[-100,-100,100,100],"groundZ":-2},"features":[""" +
+                """{"type":"Feature","properties":{"kind":"surface","surface":"water","water":"sea","level":0,"label":"sea 0"},"geometry":{"type":"Polygon","coordinates":[[[-40,-40],[40,-40],[40,20],[-40,20],[-40,-40]]]}}]}""", "sea", assets);
+            _world.RegisterComponent<Fdp.Toolkit.Terrain.FramedBuilding>();
+            _world.RegisterComponent<SimTransform>();
+            _world.RegisterComponent<Fdp.Toolkit.Terrain.DoorState>();
+            _world.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainObjectKey>();
+            _world.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainWorld>();
+            _world.SetSingletonManaged(t);
+            var craft = _world.CreateEntity();
+            _world.AddComponent(craft, new Fdp.Toolkit.Terrain.FramedBuilding { Template = new FixedString32("lcm-well") });
+            _world.AddComponent(craft, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+            var pool = new TrajectoryPoolManager();
+            var solver = new PathfindingSolverSystem(default, pool, new ShoreNavmesh()) { FrameNavmeshes = new Fdp.Toolkit.Navigation.Recast.RecastFrameNavmeshes() };
+            const int Person = (int)NavLayerMask.Infantry | (int)NavLayerSelection.LadderModifier;
+            var gunwale = new Vector3(-0.1f, 2.22f, 0.27f); var inWell = new Vector3(-0.05f, 1.47f, 0.27f);
+            int n = 0;
+            foreach (var (from, to) in new[] { (gunwale, inWell), (inWell, gunwale), (inWell, inWell + new Vector3(2f, -1f, 0f)) })
+            {
+                var r = RunSolverPipeline(solver, PathfindingBatchHelper.RequestPath(_world, entityIndex: 20 + n++, from: from, to: to, navLayerMask: Person));
+                Assert.True(r.IsReachable && pool.IsFrameTrajectory(r.RouteHandle, out var on) && on == craft, $"{from} -> {to}: not planned on the craft");
+                Assert.True(pool.TryGetTrajectory(r.RouteHandle, out var traj));
+                for (int k = 0; k < traj.Waypoints.Length; k++) Assert.True(traj.Waypoints[k].Position.Y < 3f, $"{from} -> {to}: a leg goes to the bank ({traj.Waypoints[k].Position})");
+            }
+            var past = RunSolverPipeline(solver, PathfindingBatchHelper.RequestPath(_world, entityIndex: 30, from: inWell, to: new Vector3(8.2f, 0f, 0.27f), navLayerMask: Person));
+            Assert.False(past.IsReachable && pool.IsFrameTrajectory(past.RouteHandle, out _), "past the open bow is not aboard");
+            // ⭐ a point in the water 4 m beside the craft: a move nobody ordered stays aboard (unreachable), never through the bank (nv-well-firefight R2);
+            //   an ORDERED one (BW-3) and one ashore are planned as before
+            var overboard = new Vector3(0f, 4f, -0.7f);
+            PathResult Ask(int id, Vector3 to, byte keep)
+            {
+                var req = new PathfindingRequestEvent { RequestId = ((long)id << 32) | 1, Start = inWell, End = to, NavLayerMask = Person, KeepAboard = keep, RouteHandle = 0 };
+                _world.Bus.Publish(req);
+                return RunSolverPipeline(solver, req.RequestId);
+            }
+            Assert.False(Ask(31, overboard, 1).IsReachable, "overboard, not ordered: he stays");
+            Assert.True(Ask(32, overboard, 0).IsReachable, "ordered into the water");
+            Assert.True(Ask(33, new Vector3(0f, 40f, 0f), 1).IsReachable, "ashore");
+
+            // ⭐ CE-3813 — a solver that holds no vehicle poses (a scale-out node) applies the same rule to a marked request
+            _world.DestroyEntity(craft);
+            _world.Tick();
+            Assert.False(Ask(34, overboard, 1).IsReachable, "no frames here: still never overboard");
+            Assert.True(Ask(35, new Vector3(0f, 40f, 0f), 1).IsReachable, "ashore");
+
+            // ⭐ CE-3814 — the BRAIN marks the move (its behaviour's origin), and the request builder reads the mark on a node with NO BehaviorState (a muscle)
+            if (!_world.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.Aboard>()) _world.RegisterComponent<Fdp.Toolkit.Terrain.Aboard>();
+            var man = _world.CreateEntity();
+            _world.AddComponent(man, new Fdp.Toolkit.Terrain.Aboard());
+            var intent = new NavigationIntent { Mode = NavigationMode.PathToPoint, FinalDestination = overboard, IntentId = 1 };
+            Assert.False(_world.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.BehaviorState>(), "this world is a muscle's: no BehaviorState");
+            Assert.Equal(1, PathRequests.FromIntent(_world, man, in intent, inWell).KeepAboard);   // unmarked: kept aboard
+            intent.OrderedOffDeck = 1;
+            Assert.Equal(0, PathRequests.FromIntent(_world, man, in intent, inWell).KeepAboard);   // ordered: he may go
+
+            // … and the brain writes the mark for an order only
+            _world.RegisterComponent<Fdp.Toolkit.Behavior.Components.BehaviorState>();
+            if (!_world.IsComponentTypeRegistered<NavigationIntent>()) _world.RegisterComponent<NavigationIntent>();
+            _world.AddComponent(man, new NavigationIntent());
+            _world.AddComponent(man, new Fdp.Toolkit.Behavior.Components.BehaviorState());
+            foreach (var (origin, mark) in new[] { (Fdp.Toolkit.Behavior.Components.BehaviorOrigin.Superior, 1), (Fdp.Toolkit.Behavior.Components.BehaviorOrigin.Sop, 0),
+                                                   (Fdp.Toolkit.Behavior.Components.BehaviorOrigin.Operator, 1), (Fdp.Toolkit.Behavior.Components.BehaviorOrigin.Reaction, 0) })
+            {
+                _world.SetComponent(man, new Fdp.Toolkit.Behavior.Components.BehaviorState { Origin = origin });
+                Fdp.Toolkit.Navigation.Executors.MoveToExecutor.WriteIntent(_world, man, new MoveToParams { Destination = overboard });
+                Assert.Equal((byte)mark, _world.GetComponent<NavigationIntent>(man).OrderedOffDeck);
+            }
+            pool.Dispose();
+        }
+
         /// <summary>The tile sequence a navmesh reports.</summary>
         private sealed class SequencedNavmesh : INavmeshProvider, INavmeshTileVersions
         {

@@ -127,12 +127,84 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.False(new TerrainWorldQuery(t, noFrame, clouds).SightBlocked(wallFrom, wallTo), "no frame, thin smoke");
         }
 
+        /// <summary>A sea over the whole neighbourhood, its surface at z 0 (the craft's water line).</summary>
+        private const string SeaFeature = """{"type":"Feature","properties":{"kind":"surface","surface":"water","water":"sea","level":0,"label":"sea 0"},"geometry":{"type":"Polygon","coordinates":[[[-100,-100],[100,-100],[100,100],[-100,100],[-100,-100]]]}}""";
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3801</c> (📄 docs/designs/naval/DESIGN_Water_And_Boats.md §9d) — FROM THE WATER ONTO THE LOWERED RAMP: a man in the sea off the landing craft's bow (the water's
+        /// surface at the craft's water line, the bed <paramref name="depth"/> m under it), sent into the well. Where he can walk up (the lip within a step of his feet)
+        /// nothing changes; where the lip is above a wading man he climbs onto it (the over-the-side crossing) and walks up. He ends aboard, never through the ramp's slab.
+        /// </summary>
+        [Theory]
+        [InlineData(0.3f)]
+        [InlineData(0.5f)]
+        [InlineData(0.8f)]
+        [InlineData(1.1f)]
+        [InlineData(1.4f)]
+        public void CE3801_AManInTheWaterAtTheRamp_GetsAboard_ClimbingOntoTheLipWhenItIsAboveHim(float depth)
+        {
+            var (repo, t, _) = Craft(Fdp.Toolkit.Behavior.Components.OpeningState.Open, 0, groundZ: -depth, sea: true);
+            using var _r = repo;
+            repo.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
+            repo.RegisterComponent<global::CarKinem.Core.VehicleState>();
+            repo.RegisterComponent<global::CarKinem.Core.NavState>();
+            repo.RegisterComponent<global::CarKinem.Core.VehicleParams>();
+            repo.RegisterComponent<SimVelocity>();
+            repo.RegisterComponent<global::CarKinem.Spatial.SpatialGridData>();
+            repo.RegisterComponent<Aboard>();
+            repo.RegisterComponent<Hrot.MuscleCharacter.Animation.Components.StanceStatus>();
+            repo.RegisterComponent<Hrot.MuscleCharacter.Animation.Components.StanceIntent>();
+            repo.RegisterComponent<Fdp.Toolkit.Navigation.LinkTraversal>();
+            repo.RegisterEvent<Fdp.Toolkit.Navigation.OffMeshTraversalStartedEvent>();
+            repo.RegisterEvent<Fdp.Toolkit.Navigation.OffMeshTraversalEndedEvent>();
+            var craft = Entity.Null;
+            foreach (var c in repo.Query().With<FramedBuilding>().Build()) craft = c;
+            repo.AddComponent(craft, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = 3801 });
+            repo.SetSingletonUnmanaged(new GlobalTime { TotalTime = 10.0, DeltaTime = 1f / 60f, TimeScale = 1f });
+            float bed = -depth;
+            var man = repo.CreateEntity();
+            repo.AddComponent(man, new global::CarKinem.Core.VehicleState());
+            repo.AddComponent(man, new SimTransform { Position = new Vector3(13f, 0f, depth > Swim.DeepM ? 0f : bed), Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI) });
+            repo.SetAuthority<SimTransform>(man, true);
+            repo.AddComponent(man, new SimVelocity());
+            repo.AddComponent(man, new Hrot.MuscleCharacter.Animation.Components.StanceStatus());
+            repo.AddComponent(man, new Hrot.MuscleCharacter.Animation.Components.StanceIntent());
+            repo.AddComponent(man, global::CarKinem.Core.VehiclePresets.GetPreset(global::CarKinem.Core.VehicleClass.Pedestrian));
+            repo.AddComponent(man, new global::CarKinem.Core.NavState { Mode = global::CarKinem.Core.KinematicsMode.Direct, FinalDestination = new Vector3(4f, 0f, 0f), TargetSpeed = 1.5f, ArrivalRadius = 0.5f });
+            using var pool = new global::CarKinem.Trajectory.TrajectoryPoolManager();
+            var spatial = new global::CarKinem.Systems.SpatialHashSystem();
+            var kin = new global::CarKinem.Systems.CarKinematicsSystem(pool);
+            const float dt = 1f / 60f;
+            bool climbed = false, inSlab = false, wasClimbing = false;
+            var log = new System.Text.StringBuilder();
+            for (int i = 0; i < 60 * 25; i++)
+            {
+                repo.Tick();
+                spatial.Execute(repo, dt); kin.Execute(repo, dt);
+                var p = repo.GetComponent<SimTransform>(man).Position.AsVector3;
+                bool climbing = repo.HasComponent<Fdp.Toolkit.Navigation.LinkTraversal>(man);
+                if (wasClimbing && !climbing) Assert.True(repo.HasComponent<Aboard>(man), "the climb ended and he is not aboard the same tick (an idle ramp would close under him)");
+                wasClimbing = climbing;
+                climbed |= climbing;
+                // the ramp: from the hinge (7.54, 0.27) 2.6 m out at 95 deg from up; through it = under its top face while over it, off the deck
+                float s = (p.X - 7.54f) / MathF.Sin(95f * MathF.PI / 180f);
+                if (s > 0.1f && s < 2.5f && MathF.Abs(p.Y) < 1.6f && !repo.HasComponent<Fdp.Toolkit.Navigation.LinkTraversal>(man))
+                    inSlab |= p.Z < 0.27f + s * MathF.Cos(95f * MathF.PI / 180f) - 0.15f;
+                if (i % 60 == 0) log.Append(System.FormattableString.Invariant($" {i / 60}s({p.X:F2},{p.Z:F2})"));
+            }
+            var end = repo.GetComponent<SimTransform>(man).Position;
+            string at = System.FormattableString.Invariant($"depth {depth}: ends ({end.X:F2}, {end.Y:F2}, {end.Z:F2}), climbed {climbed}; {log}");
+            Assert.True(repo.HasComponent<Aboard>(man) && end.X < 6f && end.Z > 0.2f, "he is not in the well: " + at);
+            Assert.False(inSlab, "he went through the ramp: " + at);
+            Assert.Equal(depth + 0.04f > TerrainWorld.StepHeight, climbed);   // the lip is 4 cm over the water: in 0.5 m he just walks up
+        }
+
         /// <summary>A landing craft's well (lcm-well) at the origin, bow +X, with the LCM's shaped bow ramp at <paramref name="state"/> (since <paramref name="since"/>; now 10 s),
         /// over ground at <paramref name="groundZ"/>.</summary>
-        private static (EntityRepository Repo, TerrainWorld World, DoorStates Doors) Craft(Fdp.Toolkit.Behavior.Components.OpeningState state, double since, float groundZ = -2f, float sideCe = 0f)
+        private static (EntityRepository Repo, TerrainWorld World, DoorStates Doors) Craft(Fdp.Toolkit.Behavior.Components.OpeningState state, double since, float groundZ = -2f, float sideCe = 0f, bool sea = false)
         {
             var t = TerrainWorldParser.Parse("{\"type\":\"FeatureCollection\",\"hrot\":{\"schemaVersion\":1,\"bounds\":[-500,-500,500,500],\"groundZ\":"
-                + groundZ.ToString(System.Globalization.CultureInfo.InvariantCulture) + "},\"features\":[]}", "c3749", Assets());
+                + groundZ.ToString(System.Globalization.CultureInfo.InvariantCulture) + "},\"features\":[" + (sea ? SeaFeature : "") + "]}", "c3749", Assets());
             var repo = World(t, false, Vector3.Zero, Quaternion.Identity);
             repo.RegisterComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>();
             repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.VehicleOpenings>();

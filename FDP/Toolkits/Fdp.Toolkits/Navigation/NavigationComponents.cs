@@ -345,6 +345,14 @@ namespace Fdp.Toolkit.Navigation
         /// </summary>
         public byte ReverseAllowed;
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-3814</c> (📄 docs/designs/naval/DESIGN_Water_And_Boats.md §9d) — 1: this move was ORDERED by a superior or an operator, so a man aboard a craft may
+        /// leave its deck for the water (an ordered swim). 0 (the default — a SOP's, a reaction's, or an intent nothing marked): he is kept aboard. Written by the BRAIN
+        /// (<c>MoveToExecutor.OrderedOffDeckOf</c>), where the behaviour's origin is known; read by <c>PathRequests</c> on whichever node plans. ⭐ In the padding before
+        /// <see cref="FinalDestination"/> (the struct's size is unchanged); appended to the DDS descriptor.
+        /// </summary>
+        public byte OrderedOffDeck;
+
         /// <summary>Target position in FDP Cartesian metres (Sim Z-up; Z carried, steering 2D-projected).</summary>
         public WorldPoint FinalDestination;
 

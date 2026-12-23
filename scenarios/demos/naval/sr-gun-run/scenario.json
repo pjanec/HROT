@@ -1,0 +1,281 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "coast",
+    "description": "What: on coast, a hostile 'Cove Gunner' stands at the back of the COVE on the rocky shore east of the quay (1700, 813.0): a spit and a headland hide him from every water point 300 m or more away (the gunboat's stand-off ring); only a boat inside the cove sees him. The gunboat 'Blue Swift' (TKB 124, two crewed guns) lies at sea at (1800, 450). At 2 s it is ordered to support by fire on him (BoatSupportByFire). Judge (DESIGN_Small_Boat_Raids SR-10, CE-13123): no stand-off station sees him, so the gunboat makes FIRING PASSES - it runs into the cove past him at speed, its guns firing, turns out and runs again; it never runs aground and never goes ashore. Written FIRST: red until the firing pass is built. Outcome (a band, never blocking): the gunner hit."
+  },
+  "entities": {
+    "5c0f0000-0000-4000-8000-000000000310": {
+      "SimTransform": {
+        "Position": [
+          1800,
+          450,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 124
+      },
+      "EntityInfo": {
+        "Name": "Blue Swift",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 700,
+        "Max": 700
+      },
+      "SeatPresetsFilled": {
+        "Filled": 1
+      },
+      "PassengerBuffer": {
+        "Count": 5,
+        "Passengers": [
+          "5c0f0000-0000-4000-8000-000000000311",
+          "5c0f0000-0000-4000-8000-000000000312",
+          "5c0f0000-0000-4000-8000-000000000313",
+          "5c0f0000-0000-4000-8000-000000000314",
+          "5c0f0000-0000-4000-8000-000000000315"
+        ],
+        "Seats": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      }
+    },
+    "5c0f0000-0000-4000-8000-000000000311": {
+      "SimTransform": {
+        "Position": [
+          1804.6,
+          450.0,
+          1.5
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Coxswain",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "5c0f0000-0000-4000-8000-000000000310",
+        "Seat": 0
+      }
+    },
+    "5c0f0000-0000-4000-8000-000000000312": {
+      "SimTransform": {
+        "Position": [
+          1802.7,
+          450.0,
+          3.8
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Tub Gunner",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "5c0f0000-0000-4000-8000-000000000310",
+        "Seat": 1
+      }
+    },
+    "5c0f0000-0000-4000-8000-000000000313": {
+      "SimTransform": {
+        "Position": [
+          1795.6,
+          450.0,
+          1.9
+        ],
+        "Rotation": [
+          0,
+          0,
+          -1.0,
+          0.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Aft Gunner",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "5c0f0000-0000-4000-8000-000000000310",
+        "Seat": 2
+      }
+    },
+    "5c0f0000-0000-4000-8000-000000000314": {
+      "SimTransform": {
+        "Position": [
+          1803.3,
+          450.0,
+          3.6
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 600
+      },
+      "EntityInfo": {
+        "Name": "Blue Tub Gun",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "5c0f0000-0000-4000-8000-000000000310",
+        "Seat": 3
+      }
+    },
+    "5c0f0000-0000-4000-8000-000000000315": {
+      "SimTransform": {
+        "Position": [
+          1795.1,
+          450.0,
+          1.8
+        ],
+        "Rotation": [
+          0,
+          0,
+          -1.0,
+          0.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 600
+      },
+      "EntityInfo": {
+        "Name": "Blue Aft Gun",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "5c0f0000-0000-4000-8000-000000000310",
+        "Seat": 4
+      }
+    },
+    "5c0f0000-0000-4000-8000-000000000316": {
+      "SimTransform": {
+        "Position": [
+          1796.4,
+          451.2,
+          1.05
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Rider 1",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      }
+    },
+    "5c0f0000-0000-4000-8000-000000000317": {
+      "SimTransform": {
+        "Position": [
+          1795.0,
+          449.0,
+          1.05
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Rider 2",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      }
+    },
+    "5c0f0000-0000-4000-8000-000000000340": {
+      "SimTransform": {
+        "Position": [
+          1700,
+          813.0,
+          3.1
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 2003
+      },
+      "EntityInfo": {
+        "Name": "Cove Gunner",
+        "ForceId": "Hostile"
+      },
+      "Behavior": {
+        "Name": "CombatPosture",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    }
+  }
+}

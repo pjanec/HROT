@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using System.Numerics;
 using Fdp.Core;
@@ -84,6 +85,54 @@ namespace Fdp.Toolkit.Tests.Motion
             if (_w.HasSingleton<GlobalTime>()) { var g = _w.GetSingleton<GlobalTime>(); g.TotalTime = _t; _w.SetSingleton(g); }
             else _w.SetSingleton(new GlobalTime { TotalTime = _t });
             _naval.Execute(_w, Dt);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13124</c> (Raids SR-12; the user approved the road convoy's follow for boats, `2026-12-23`) — a boat in a COLUMN follows its lead on the lead's
+        /// own trail: the road convoy's systems (<c>ConvoyLeadSystem</c> records the trail, <c>ConvoyFollowSystem</c> places the follower on it), the boat's own
+        /// motion steering to that point. The lead sails east, then turns north under way; the follower takes the same water (within 6 m of the lead's track), never passes it,
+        /// and closes to about the gap. 🔴 Red-proof: no column step in <c>NavalMotionSystem</c> ⇒ the follower never moves.
+        /// </summary>
+        [Fact]
+        public void CE13124_ABoatInAColumn_FollowsItsLeadOnTheLeadsTrail_AtTheGap()
+        {
+            _w.RegisterComponent<global::CarKinem.Formation.FormationTarget>(); _w.RegisterComponent<global::CarKinem.Formation.FormationController>();
+            _w.RegisterComponent<global::CarKinem.Formation.FormationFollower>(); _w.RegisterComponent<global::CarKinem.Convoy.ConvoyTrail>(); _w.RegisterComponent<global::CarKinem.Convoy.ConvoyProgress>();
+            var lead = Boat(new Vector3(100f, 100f, 2f));
+            var follower = Boat(new Vector3(80f, 100f, 2f));
+            _w.AddComponent(lead, new global::CarKinem.Formation.FormationController { Type = global::CarKinem.Formation.FormationType.Column, Params = new global::CarKinem.Formation.FormationParams { Spacing = 20f } });
+            _w.AddComponent(follower, new global::CarKinem.Formation.FormationFollower { Leader = lead, SlotIndex = 1, IsInFormation = 1 });
+            var leadSys = new global::CarKinem.Systems.ConvoyLeadSystem();
+            var followSys = new global::CarKinem.Systems.ConvoyFollowSystem();
+            var track = new List<Vector2>();
+            float worstOff = 0f;
+            string worstAt = "";
+            bool turned = false;
+            for (int i = 0; i < 30 * 90; i++)
+            {
+                if (_w.GetComponentRO<SimTransform>(lead).Position.X > 240f) turned = true;   // the second leg given under way, as a planned route turns
+                Order(lead, turned ? new Vector3(300f, 300f, 2f) : new Vector3(300f, 100f, 2f));
+                leadSys.Execute(_w, Dt);
+                followSys.Execute(_w, Dt);
+                Tick();
+                var lp = _w.GetComponentRO<SimTransform>(lead).Position;
+                track.Add(new Vector2(lp.X, lp.Y));
+                var fp = _w.GetComponentRO<SimTransform>(follower).Position;
+                var f2 = new Vector2(fp.X, fp.Y);
+                if (fp.X > 105f)   // once it is on the lead's water: its distance from the lead's track
+                {
+                    float best = float.MaxValue;
+                    foreach (var q in track) best = MathF.Min(best, Vector2.Distance(q, f2));
+                    if (best > worstOff) { worstOff = best; worstAt = $"frame {i} at ({fp.X:0.0}, {fp.Y:0.0}), lead ({lp.X:0.0}, {lp.Y:0.0})"; }
+                }
+                Assert.True(Vector2.Distance(f2, new Vector2(lp.X, lp.Y)) > 3f, $"the follower ran into its lead at frame {i}");
+            }
+            var end = _w.GetComponentRO<SimTransform>(follower).Position;
+            var lend = _w.GetComponentRO<SimTransform>(lead).Position;
+            Assert.True(end.Y > 200f, $"the follower turned north after its lead: it is at ({end.X:0}, {end.Y:0})");
+            Assert.True(worstOff < 6f, $"the follower left the lead's track by {worstOff:0.0} m, {worstAt}");
+            float gap = Vector2.Distance(new Vector2(end.X, end.Y), new Vector2(lend.X, lend.Y));
+            Assert.InRange(gap, 8f, 40f);
         }
 
         [Fact]

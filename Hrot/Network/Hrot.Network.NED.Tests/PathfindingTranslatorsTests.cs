@@ -41,6 +41,7 @@ namespace Hrot.Network.NED.Tests
                 Start = new Vector3(10f, 20f, 0f), End = new Vector3(110f, 60f, 0f),
                 BackendForce = NavigationBackend.NavRoadGraph, NavLayerMask = (int)NavLayerMask.Vehicle, RoadUse = RoadUse.Never,
                 TurnRadius = 7.25f,
+                KeepAboard = 1,   // ⭐ CE-3813 — a man aboard, the move ordered by nobody above him
             };
             var batch = egress.BuildBatch(new[] { sent });
             Assert.NotNull(batch);
@@ -60,6 +61,7 @@ namespace Hrot.Network.NED.Tests
             Assert.Equal((int)NavLayerMask.Vehicle, got.NavLayerMask);
             Assert.Equal(RoadUse.Never, got.RoadUse);
             Assert.Equal(7.25f, got.TurnRadius);
+            Assert.Equal((byte)1, got.KeepAboard);
             Assert.InRange(Vector3.Distance(sent.End, got.End), 0f, 0.05f);
         }
 

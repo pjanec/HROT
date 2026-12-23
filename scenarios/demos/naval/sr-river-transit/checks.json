@@ -1,0 +1,139 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 sr-river-transit (DESIGN_Small_Boat_Raids \u00a78, SR-12; CE-13124): a river column, the gunboat leading. R-3130: realism rows strict.",
+ "runFor": 300,
+ "golden": false,
+ "do": [
+  {
+   "name": "Blue Swift in the column",
+   "at": 2,
+   "order": {
+    "who": "Blue Swift",
+    "kind": "behavior",
+    "behavior": "PlatformConvoy",
+    "params": {
+     "Destination": [
+      725,
+      770,
+      0
+     ],
+     "Speed": 6,
+     "Mode": "Route"
+    }
+   }
+  },
+  {
+   "name": "Blue Speedboat 1 in the column",
+   "at": 2,
+   "order": {
+    "who": "Blue Speedboat 1",
+    "kind": "behavior",
+    "behavior": "PlatformConvoy",
+    "params": {
+     "Destination": [
+      725,
+      770,
+      0
+     ],
+     "Speed": 6,
+     "Mode": "Route",
+     "Lead": "@swift",
+     "Rank": 1
+    }
+   }
+  },
+  {
+   "name": "Blue Speedboat 2 in the column",
+   "at": 2,
+   "order": {
+    "who": "Blue Speedboat 2",
+    "kind": "behavior",
+    "behavior": "PlatformConvoy",
+    "params": {
+     "Destination": [
+      725,
+      770,
+      0
+     ],
+     "Speed": 6,
+     "Mode": "Route",
+     "Lead": "@swift",
+     "Rank": 2
+    }
+   }
+  }
+ ],
+ "anchors": {
+  "the Swift in the channel": {
+   "on": "field",
+   "who": "Blue Swift",
+   "path": "SimTransform.Position.0",
+   "op": ">",
+   "value": 525
+  }
+ },
+ "expect": [
+  {
+   "name": "(F1) the Swift reaches the lagoon",
+   "on": "near",
+   "who": "Blue Swift",
+   "point": [
+    725,
+    770
+   ],
+   "within": 30,
+   "before": 280
+  },
+  {
+   "name": "(F2) speedboat 1 reaches the lagoon behind it",
+   "on": "near",
+   "who": "Blue Speedboat 1",
+   "point": [
+    725,
+    770
+   ],
+   "within": 45,
+   "before": 290
+  },
+  {
+   "name": "(F3) speedboat 2 reaches the lagoon",
+   "on": "near",
+   "who": "Blue Speedboat 2",
+   "point": [
+    725,
+    770
+   ],
+   "within": 60,
+   "before": 295
+  },
+  {
+   "name": "(F4) the gunboat LEADS on the river: no speedboat in the channel before the Swift",
+   "never": {
+    "on": "field",
+    "who": "*Speedboat",
+    "path": "SimTransform.Position.0",
+    "op": ">",
+    "value": 525
+   },
+   "before": "the Swift in the channel"
+  },
+  {
+   "name": "(R1) no boat ever runs aground",
+   "never": {
+    "on": "field",
+    "who": "*Blue S",
+    "path": "NavigationStatus.Phase",
+    "op": "==",
+    "value": "Aground"
+   }
+  },
+  {
+   "name": "(R2) no speedboat rams the Swift (never within 4 m of it)",
+   "never": {
+    "on": "close",
+    "who": "*Speedboat",
+    "from": "Blue Swift",
+    "m": 4
+   }
+  }
+ ]
+}

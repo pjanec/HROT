@@ -238,15 +238,32 @@ namespace CarKinem.Systems
                 repo.RemoveComponent<ConvoyProgress>(e);
             }
 
-            _followers ??= repo.Query().With<FormationFollower>().With<SimTransform>().With<NavState>().Build();
+            // ⭐ CE-13124 — a BOAT follows too (no NavState: its motion model drives it from the FormationTarget, NavalMotionSystem); every other follower is a car
+            _followers ??= repo.Query().With<FormationFollower>().With<SimTransform>().Build();
+            bool boats = repo.IsComponentTypeRegistered<Fdp.Toolkit.Motion.Locomotion>();
             foreach (var e in _followers)
             {
+                if (!repo.HasComponent<NavState>(e) && !(boats && IsBoat(repo, e))) continue;
                 if (!InColumn(repo, e, out var lead) || !repo.HasComponent<ConvoyTrail>(lead)) continue;
                 ref readonly var trail = ref repo.GetComponentRO<ConvoyTrail>(lead);
                 if (trail.Count == 0) continue;
                 ref readonly var c = ref repo.GetComponentRO<FormationController>(lead);
                 Follow(repo, e, repo.GetComponentRO<FormationFollower>(e).SlotIndex, ConvoyLeadSystem.GapOf(in c), ConvoyLeadSystem.MinGapOf(in c), in trail);
             }
+        }
+
+        /// <summary>⭐ <c>CE-13124</c> — a body moved in the Naval domain (a boat).</summary>
+        public static bool IsBoat(EntityRepository repo, Entity e)
+            => repo.HasComponent<Fdp.Toolkit.Motion.Locomotion>(e)
+               && Fdp.Toolkit.Motion.Locomotions.DomainOf(repo.GetComponentRO<Fdp.Toolkit.Motion.Locomotion>(e).Class) == Fdp.Toolkit.Motion.MotionDomain.Naval;
+
+        /// <summary>A follower's speed now (m/s): a car's <see cref="VehicleState"/>, else (a boat) its velocity's.</summary>
+        private static float SpeedOf(EntityRepository repo, Entity e)
+        {
+            if (repo.HasComponent<VehicleState>(e)) return repo.GetComponentRO<VehicleState>(e).Speed;
+            if (!repo.HasComponent<SimVelocity>(e)) return 0f;
+            var v = repo.GetComponentRO<SimVelocity>(e).Linear;
+            return new Vector2(v.X, v.Y).Length();
         }
 
         /// <summary>Is <paramref name="e"/> in a ROAD column: an active slot (≥ 1) with an explicit <see cref="FormationFollower.Leader"/>, alive and leading a <see cref="FormationType.Column"/>?</summary>
@@ -290,13 +307,13 @@ namespace CarKinem.Systems
             float along = (float)(predS - prog.ArcS);
             float top = repo.HasComponent<VehicleParams>(e) ? repo.GetComponentRO<VehicleParams>(e).MaxSpeedFwd : 15f;
             // ⭐ never closer than the minimum gap — along the path AND in metres (a predecessor that reversed or cut back is nearer than its arc says)
-            float cur0 = repo.HasComponent<VehicleState>(e) ? MathF.Max(0f, repo.GetComponentRO<VehicleState>(e).Speed) : 0f;
+            float cur0 = MathF.Max(0f, SpeedOf(repo, e));
             float decel = repo.HasComponent<VehicleParams>(e) && repo.GetComponentRO<VehicleParams>(e).MaxDecel > 0f ? repo.GetComponentRO<VehicleParams>(e).MaxDecel : 6f;
             bool tooClose = along <= minGap || Vector2.Distance(p, trail.RankPos(ahead)) <= minSpacing + cur0 * cur0 / (2f * decel);   // + its stopping distance
             float speed = tooClose ? 0f : Math.Clamp(predV + GapGain * (along - gap), 0f, MathF.Max(top, 0.1f));
 
             // the pursuit point: a lookahead ahead of me ON the trail, never past the predecessor's place less the minimum gap
-            float cur = repo.HasComponent<VehicleState>(e) ? repo.GetComponentRO<VehicleState>(e).Speed : 0f;
+            float cur = SpeedOf(repo, e);
             float look = Math.Clamp(2f + 0.4f * MathF.Max(cur, speed), 3f, 8f);   // short: a pursuit point far ahead cuts a corner (measured 3.3 m off at 11 m, 90° at 10 m/s)
             double aim = prog.OnTrail == 0 ? trail.OldestS : Math.Min(prog.ArcS + look, Math.Max(prog.ArcS, predS - minGap * 0.5));
             var (target, dir) = trail.Sample(aim);
@@ -304,6 +321,7 @@ namespace CarKinem.Systems
 
             var ft = new FormationTarget { TargetPosition = target, TargetHeading = dir, TargetSpeed = speed, IsValid = 1 };
             if (repo.HasComponent<FormationTarget>(e)) repo.GetComponentRW<FormationTarget>(e) = ft; else repo.AddComponent(e, ft);
+            if (!repo.HasComponent<NavState>(e)) return;   // ⭐ CE-13124 — a boat: its motion model reads the FormationTarget
             ref var nav = ref repo.GetComponentRW<NavState>(e);
             if (nav.Mode != KinematicsMode.Column) { nav.Mode = KinematicsMode.Column; nav.TargetSpeed = 0f; nav.HasArrived = 0; nav.IsBlocked = 0; }
         }

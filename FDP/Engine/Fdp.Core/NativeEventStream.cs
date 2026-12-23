@@ -7,7 +7,12 @@ namespace Fdp.Core
     /// <summary>
     /// Lock-free, auto-expanding event stream for unmanaged events.
     /// Uses TRUE double-buffering: write to _writeBuffer, read from _readBuffer.
-    /// Thread-safe for concurrent writes via atomic reservation.
+    /// <para>
+    /// ⛔⛔ <b>ONE WRITER PER STREAM. This type is NOT thread-safe across growth</b> — see <see cref="Write"/>.
+    /// ⭐ That is an architectural rule, not an accident: <c>docs/DESIGN_Threaded_Simulation_Presentation.md</c> §14.1
+    /// <i>"one writer per world"</i> (CE-4439, P-7) — <i>"a write to S from any other thread is a defect"</i> — enforced by
+    /// <see cref="WorldGuard"/> (<c>HROT_WORLD_GUARD=throw</c>), which checks <c>TraceKind.BusPublish</c> by name.
+    /// </para>
     /// </summary>
     /// <typeparam name="T">Unmanaged event type with [EventId] attribute</typeparam>
     public unsafe class NativeEventStream<T> : INativeEventStream, IEventStreamInspector, IDisposable where T : unmanaged
@@ -84,9 +89,22 @@ namespace Fdp.Core
         }
 
         /// <summary>
-        /// Writes an event to the write buffer.
-        /// Thread-safe: multiple threads can write concurrently.
-        /// Auto-expands buffer if capacity is exceeded.
+        /// Writes an event to the write buffer, auto-expanding when capacity is exceeded.
+        /// <para>
+        /// ⛔⛔ <b>NOT thread-safe across GROWTH</b> (CE-2061). The <see cref="Interlocked"/> reservation makes the index claim
+        /// atomic, but a writer already past the capacity test can store into the buffer that a concurrent
+        /// <c>ResizeAndWrite</c> has retired ⇒ <b>that event is lost silently</b> — the new buffer keeps a zeroed slot that
+        /// <c>Count</c> still counts, so it reads as a duplicate zero, never as a short span. 📐 Measured: 74 of 20 000 rounds
+        /// at 16 writers and capacity 4. The reservation is kept as cheap insurance, ⛔ NOT as a promise of concurrency.
+        /// </para>
+        /// <para>
+        /// ⭐ <b>The product never does this</b>, by construction, and the compiler-verified call graph says so — the five call
+        /// sites are: this bus path; <c>EntityRepository.CreateEntity</c>/<c>DestroyEntity</c>, both behind
+        /// <c>ParallelReadCheck.Defers</c> ⇒ deferred to the batch; <c>RestoreEntity</c> (one caller, the replay system) and
+        /// <c>HydrateEntity</c> (callers: tests only). ⭐ A publish inside a per-entity phase never arrives here at all —
+        /// <c>FdpEventBus.Publish</c> defers it to the batch's buffer, merged in batch order (N-10 / F-2); the rail is
+        /// <c>PerEntityRuleTests.N10_PublishAddRemoveCreateDestroy_InAPhase_AreDeferred_AndLandInBatchOrder</c>.
+        /// </para>
         /// </summary>
         public void Write(in T evt)
         {
