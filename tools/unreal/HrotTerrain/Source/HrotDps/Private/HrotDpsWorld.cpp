@@ -3722,7 +3722,7 @@ void UHrotDpsWorld::DefaultLife()
 		K(TEXT("Cat"), TEXT("DA_Animal_Fox"), 0.6f);
 		K(TEXT("Rabbit"), TEXT("DA_Animal_Fox"), 0.4f);
 		K(TEXT("Bird"), TEXT("DA_Animal_Crow"), 1.5f);
-		K(TEXT("Poultry"), TEXT("DA_Animal_Crow"), 1.6f);
+		K(TEXT("Poultry"), TEXT("DA_Animal_Chicken"), 1.f);   // U-50: a chicken (AnimalMesh 3D, CC-BY-NC - the IG is an internal demonstrator, user 2026-12-23) at real size: walk, pecking, sitting (was the crow)
 	}
 	auto Kit = [](const TCHAR* Name) { return TSoftObjectPtr<UHrotVehicleKit>(FSoftObjectPath(FString::Printf(TEXT("/Game/Hrot/Vehicles/%s.%s"), Name, Name))); };
 	// U-18k — HROT's military vehicle types on the French pack (user: "use them, replace stand-ins"), by DIS prefix; a job's own entry
