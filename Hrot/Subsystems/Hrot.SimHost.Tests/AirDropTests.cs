@@ -120,6 +120,20 @@ namespace Hrot.SimHost.Tests
             for (int i = 2; i < 5; i++) Assert.InRange(new Vector2(_out[i].Land.X, _out[i].Land.Y).Length(), AirDropBehavior.RingM - 1, AirDropBehavior.RingM + 1);
         }
 
+        /// <summary>⭐ The first flight's fault: a vehicle standing in the hold but not marked aboard yet (its own first step does that) is waited for, not crossed off; one far away is not waited for. 🔴 Red-proof: no wait ⇒ only the men leave.</summary>
+        [Fact]
+        public void AVehicleNotYetMarkedAboard_IsWaitedFor()
+        {
+            var place = _w.GetComponentRO<Aboard>(_cars[0]);
+            _w.RemoveComponent<Aboard>(_cars[0]); _w.RemoveComponent<Aboard>(_cars[1]);
+            _w.GetComponentRW<SimTransform>(_cars[1]).Position = new Vector3(5000, 0, 0);
+            var p = Order(10, 11, 20); var s = default(AirDropState);
+            for (int i = 0; i < 5; i++) { Tick(ref p, ref s); Assert.Equal((0, 0), (s.Stage, s.Item)); }
+            _w.AddComponent(_cars[0], place);
+            Tick(ref p, ref s);
+            Assert.Equal((2, 0), (s.Stage, s.Item));
+        }
+
         /// <summary>A stick alone lands in a row about the point, one second of flight apart. 🔴 Red-proof: the row begun at the point ⇒ its middle 67 m past it.</summary>
         [Fact]
         public void AStickAlone_LandsInARowAboutThePoint()

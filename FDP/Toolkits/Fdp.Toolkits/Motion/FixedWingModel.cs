@@ -109,6 +109,9 @@ namespace Fdp.Toolkit.Motion
                 //   whose order ENDED, with nothing next, holds: it circles where it is (B9 — planes never stop), so it stays over the battle
                 //   for the next task. ⛔ Measured before: the A-10 flew straight and level after its strike, 28 km off by 320 s. The mouse-aim
                 //   pilot's Manual (no stick input) and a plane that never had an order (IntentId 0) keep flying straight and level.
+                // ⭐ CE-13163 — its drop run is over: Dropping must not stand on (the squads aboard a carrier act on that phase)
+                if (f.World.IsComponentTypeRegistered<NavigationStatus>() && f.World.HasComponent<NavigationStatus>(f.Self) && f.World.GetComponentRO<NavigationStatus>(f.Self).Phase == NavigationPhase.Dropping)
+                    Report(ref f, intent, NavigationResult.Arrived, NavigationPhase.Idle, 0f);
                 if (intent.Mode == NavigationMode.None && intent.IntentId != 0) Hold(ref f, in intent, in p, dt);
                 else Straight(ref f, in p, dt);
                 Track(ref f, ref pilot, 1f, dt);

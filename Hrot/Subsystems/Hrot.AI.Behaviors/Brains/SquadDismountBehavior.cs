@@ -338,7 +338,8 @@ namespace Hrot.AI.Behaviors.Brains
                                                && (Fdp.Toolkit.Spatial.Eqs.VehicleCover.IsStanding(world, carrier) || !ConvoyConditions.CanMove(world, carrier))
                                                && !PushingThrough(world, carrier),
                     AboardWhere.Roping      => phase == Fdp.Toolkit.Navigation.NavigationPhase.Roping,     // ⭐ CE-1118 H-1
-                    AboardWhere.Dropping    => phase == Fdp.Toolkit.Navigation.NavigationPhase.Dropping,   // ⭐ CE-1118 H-1
+                    AboardWhere.Dropping    => phase == Fdp.Toolkit.Navigation.NavigationPhase.Dropping   // ⭐ CE-1118 H-1
+                                               && !AirfieldUse.IsPlane(world, carrier),   // ⭐ CE-13163 (R-2) — a PLANE releases its men itself (AirDrop, over its manifest): two jumpmasters sent the stick out at once
                     _                       => phase == Fdp.Toolkit.Navigation.NavigationPhase.Unloading,
                 };
             }
