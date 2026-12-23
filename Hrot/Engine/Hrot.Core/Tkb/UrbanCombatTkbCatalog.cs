@@ -195,7 +195,7 @@ namespace Hrot.Core.Tkb
             TrafficCar(tkb, "Suv", TkbEntityTypes.Urban_TrafficSuv, 4.6f, 1.9f, 1.75f, 23f, "passenger", 2f, "Suv");
             TrafficCar(tkb, "DeliveryVan", TkbEntityTypes.Urban_TrafficVan, 5.3f, 2.0f, 2.3f, 20f, "delivery", 1.5f, "Van");
             TrafficCar(tkb, "CityBus", TkbEntityTypes.Urban_TrafficBus, 11.34f, 2.68f, 3.05f, 15f, "bus", 0.4f, "Bus");
-            TrafficCar(tkb, "BoxTruck", TkbEntityTypes.Urban_TrafficTruck, 8.0f, 2.5f, 3.4f, 18f, "truck", 0.6f, "BoxTruck");
+            TrafficCar(tkb, "BoxTruck", TkbEntityTypes.Urban_TrafficTruck, 11.6f, 2.5f, 3.3f, 18f, "truck", 0.6f, "BoxTruck");
             VehicleInteriors(tkb);
 
             // MilitaryAPC (2001)
@@ -625,7 +625,12 @@ namespace Hrot.Core.Tkb
         /// </summary>
         private static void VehicleInteriors(ITkbDatabase tkb)
         {
-            if (tkb.TryGetByType(TkbEntityTypes.Urban_TrafficTruck, out var truck)) truck.AddDescriptor(new Fdp.Toolkit.Terrain.DeckLayoutDto { Template = "box-truck-cargo" });
+            if (tkb.TryGetByType(TkbEntityTypes.Urban_TrafficTruck, out var truck))
+            {
+                truck.AddDescriptor(new Fdp.Toolkit.Terrain.DeckLayoutDto { Template = "box-truck-cargo" });
+                // ⭐ CE-16006 — its two rear leaves are ONE opening: one state, which the image generator swings them by
+                truck.AddDescriptor(new VehicleOpeningsDto { Openings = new List<OpeningDto> { new() { Id = 0, Kind = OpeningKind.Door, OpenSeconds = 2f, Roles = new() { Fdp.Toolkit.Behavior.Components.SeatRole.Passenger } } } });
+            }
             if (!tkb.TryGetByType(TkbEntityTypes.Urban_TrafficBus, out var bus)) return;
             bus.AddDescriptor(new Fdp.Toolkit.Terrain.DeckLayoutDto { Template = "bus-saloon" });
             var seats = new CarrierDefDto();

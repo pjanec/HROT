@@ -125,6 +125,44 @@ public sealed class TheShippedScenarioSeedCarriesBothNamesTests
         Assert.Equal("Combat/MyNewScenario", Assert.Single(session.SaveScenarioAsCalls));
     }
 
+    /// <summary>
+    /// ⭐⭐ CE-4106 — every shipped recipe under <c>recipes/scenarios</c> deserializes WHOLE through the production serializer
+    /// (<c>HrotScenarioSerializerFactory</c>, strict about unknown components), the world section injected as the load does.
+    /// The rails above read only the header, so a seed whose <c>entities</c> was an array shipped unloadable.
+    /// ⚠ The entity count is asserted so that a recipe the serializer skips (subsystem mismatch) cannot pass silently.
+    /// </summary>
+    [Fact]
+    public void EveryShippedRecipeDeserializesThroughTheProductionSerializer()
+    {
+        var files = Directory.GetFiles(SeedRoot, "scenario.json", SearchOption.AllDirectories);
+        Assert.Contains(files, f => Path.GetFullPath(f) == Path.GetFullPath(SeedFile));
+
+        var failures = new List<string>();
+        foreach (var file in files)
+        {
+            try
+            {
+                var text = File.ReadAllText(file);
+                using var world = new Fdp.Core.EntityRepository();
+                Hrot.SimHost.SimHostComponentRegistry.RegisterAll(world);
+                Hrot.SimHost.Serializers.HrotScenarioSerializerFactory.Build(new Fdp.Toolkit.Behavior.BehaviorRegistry())
+                    .Deserialize(world, Fdp.Toolkit.Scenario.ScenarioWorldSection.InjectEntity(
+                        text, Hrot.Map.Common.TkbEntityTypes.WorldEnvironment));
+
+                using var doc = JsonDocument.Parse(text);
+                var authored = doc.RootElement.GetProperty("entities").EnumerateObject().Count();
+                if (world.EntityCount < authored)
+                    failures.Add($"{file}: {world.EntityCount} entities loaded of {authored} authored");
+            }
+            catch (System.Exception ex)
+            {
+                failures.Add($"{file}: {ex.Message}");
+            }
+        }
+
+        Assert.True(failures.Count == 0, "Shipped recipes that do not load:\n" + string.Join("\n", failures));
+    }
+
     /// <summary>Minimal envelope shape — only the header matters to these claims.</summary>
     private sealed class ScenarioEnvelopeProbe
     {

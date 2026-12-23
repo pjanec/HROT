@@ -1,0 +1,98 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 sr-river-ambush (DESIGN_Small_Boat_Raids \u00a78, SR-11; CE-13124). Written FIRST. R-3130: realism rows strict, outcomes not judged.",
+ "runFor": 240,
+ "golden": false,
+ "do": [
+  {
+   "name": "up the river",
+   "at": 2,
+   "order": {
+    "who": "Blue Swift",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "arrivalRadius": 10,
+     "target": [
+      725,
+      770,
+      0
+     ]
+    }
+   }
+  }
+ ],
+ "anchors": {
+  "in the kill zone": {
+   "on": "near",
+   "who": "Blue Swift",
+   "point": [
+    484,
+    740
+   ],
+   "within": 60
+  },
+  "in the lagoon": {
+   "on": "near",
+   "who": "Blue Swift",
+   "point": [
+    725,
+    770
+   ],
+   "within": 25
+  }
+ },
+ "expect": [
+  {
+   "name": "(F1) the Swift's guns return fire on an ambusher",
+   "on": "shot",
+   "by": "*Blue ",
+   "at": "*Ambusher",
+   "before": 150
+  },
+  {
+   "name": "(F2) the Swift drives through into the lagoon (725, 770) within 25 m",
+   "on": "near",
+   "who": "Blue Swift",
+   "point": [
+    725,
+    770
+   ],
+   "within": 25,
+   "before": 200
+  },
+  {
+   "name": "(R1) it never stops inside the kill zone (still 5 s within 60 m of the reach's middle)",
+   "never": {
+    "on": "still",
+    "who": "Blue Swift",
+    "m": 2,
+    "for": 5
+   },
+   "after": "in the kill zone",
+   "before": "in the lagoon"
+  },
+  {
+   "name": "(R2) it never runs aground",
+   "never": {
+    "on": "field",
+    "who": "Blue Swift",
+    "path": "NavigationStatus.Phase",
+    "op": "==",
+    "value": "Aground"
+   }
+  },
+  {
+   "name": "(R3) its move never fails",
+   "never": {
+    "on": "field",
+    "who": "Blue Swift",
+    "path": "NavigationStatus.Result",
+    "op": "in",
+    "value": [
+     "FailedBlocked",
+     "FailedUnreachable"
+    ]
+   }
+  }
+ ]
+}

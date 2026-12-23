@@ -22,7 +22,7 @@ public sealed class FrameCache<TKey> : IDisposable where TKey : struct, IEquatab
     /// <c>DrawLineEx</c> quads (logical-pixel widths, rasterised at twice the texels), the casing a shader quad, the labels text; the relief's contour lines are measured in TEXELS by the shader and
     /// told the factor (<c>ReliefLayer2D</c>'s <c>ss</c> uniform). A rail measures a 1-px outline's darkness, cached against direct.
     /// </summary>
-    public static readonly int Supersample = Math.Clamp(int.TryParse(Environment.GetEnvironmentVariable("HROT_MAP_SUPERSAMPLE"), out int ss) ? ss : 4, 1, 4);   // ⭐ CE-6515 — 4, chosen against the mockup in map2d-sandbox (user: "the first one acceptable")
+    public static readonly int Supersample = Math.Clamp(Fdp.Core.EnvVars.Int(Fdp.Core.EnvVars.HrotMapSupersample, 4), 1, 4);   // ⭐ CE-6515 — 4, chosen against the mockup in map2d-sandbox (user: "the first one acceptable")
     /// <summary>⭐ CE-6515 — one cache texture's budget: the factor steps down (4 → 3 → 2 → 1) until the texture fits — full HD keeps 4×, a 4K screen 2× (about as sharp physically).</summary>
     public const long MaxTextureBytes = 160L * 1024 * 1024;
     /// <summary>The factor used for a framebuffer of <paramref name="fw"/> × <paramref name="fh"/>: <see cref="Supersample"/>, lowered to fit <see cref="MaxTextureBytes"/>.</summary>

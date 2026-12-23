@@ -1,3 +1,4 @@
+using Hrot.Map.Definitions.Behavior;
 using System;
 using System.Linq;
 using System.Numerics;
@@ -142,6 +143,31 @@ namespace Hrot.SimHost.Tests
             Assert.False(ShipToShore.Answer(_w, ship, platoon, Lane));
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-13124</c> (Raids SR-12) — the wave's empty boats HOLD offshore on call: the launched wave's <c>Home</c> is 400 m back from the lane toward the ship
+        /// (here 562 m off), where the ship does not take them back; a ship nearer than that holds them at its launch point. 🔴 Red-proof: <c>Home</c> = the launch point ⇒
+        /// the boats go back aboard.
+        /// </summary>
+        [Fact]
+        public void CE13124_AWavesEmptyBoats_HoldOffshore_400mOffTheBeach_NotBackAboard()
+        {
+            var ship = Ship();
+            var platoon = Platoon(Squad("Raid 1", 8201, ship));
+            Assert.True(ShipToShore.Answer(_w, ship, platoon, Lane));
+            var wave = ((Fdp.ModuleHost.Abstractions.ISimulationView)_w).GetManagedComponentRO<PendingStrikeGroups>(ship).Groups.Single();
+            var p = System.Text.Json.JsonSerializer.Deserialize<BoatWaveParamsJsonDto>(wave.ParamsJson, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed)!;
+            Assert.Equal(400f, Vector2.Distance(new Vector2(p.Home.X, p.Home.Y), new Vector2(Lane.X, Lane.Y)), 1);   // 400 m off the beach …
+            Assert.Equal(304.3f, p.Home.X, 1);   // … on the run-in toward the launch point (306, 150): 162 m short of it
+            Assert.Equal(312.0f, p.Home.Y, 1);
+            var holding = Boat(ship, p.Home, p.Home);
+            Assert.False(ShipToShore.TryRecover(_w, holding));
+            // each boat its own spot, 15 m apart across the run-in — never two hulls on one point
+            Assert.Equal(15f, Vector3.Distance(BoatWaveBehavior.HoldingSpot(Lane, p.Home, 0), BoatWaveBehavior.HoldingSpot(Lane, p.Home, 1)), 1);
+            Assert.Equal(30f, Vector3.Distance(BoatWaveBehavior.HoldingSpot(Lane, p.Home, 1), BoatWaveBehavior.HoldingSpot(Lane, p.Home, 2)), 1);
+            var near = new Vector3(300f, 400f, 0f);
+            Assert.Equal(near, ShipToShore.HoldingPoint(Lane, near));
+        }
+
         /// <summary>⭐ <c>CE-13111</c> (A5) — short stock: as many squads as boats; the rest stay stowed (and ask again). 🔴 Red-proof: no stock check ⇒ three boats.</summary>
         [Fact]
         public void CE13111_ShortStock_TheRestStayStowed()
@@ -168,6 +194,87 @@ namespace Hrot.SimHost.Tests
             _w.AddComponent(b, new NavigationStatus { IntentId = 3, Result = NavigationResult.Arrived });
             _w.AddComponent(b, new Health { Current = health, Max = 400f });
             return b;
+        }
+
+        private Entity Gunboat(Entity ship, Vector3 at)
+        {
+            if (!_w.IsComponentTypeRegistered<CarrierStations>()) _w.RegisterComponent<CarrierStations>();
+            var b = _w.CreateEntity();
+            _w.AddComponent(b, new SimTransform { Position = at, Rotation = Quaternion.Identity });
+            _w.AddComponent(b, new Locomotion { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.Surface });
+            var held = new PassengerBuffer();
+            held.Passengers[0] = _w.CreateEntity();   // its gun, on station 0
+            _w.AddComponent(b, held);
+            _w.AddComponent(b, new CarrierStations { StationMask = 1 });
+            _w.AddComponent(b, new UnitSubordinate { Commander = ship });
+            var roster = _w.HasComponent<UnitRoster>(ship) ? _w.GetComponentRO<UnitRoster>(ship) : new UnitRoster();
+            UnitRoster.Add(ref roster, b);
+            if (_w.HasComponent<UnitRoster>(ship)) _w.SetComponent(ship, roster); else _w.AddComponent(ship, roster);
+            return b;
+        }
+
+        private Entity Wave(int nid, params Entity[] boats)
+        {
+            var g = _w.CreateEntity();
+            _w.AddComponent(g, new NetworkIdentity { Value = nid });
+            var roster = new UnitRoster();
+            foreach (var b in boats) UnitRoster.Add(ref roster, b);
+            _w.AddComponent(g, roster);
+            return g;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13122</c> (📄 docs/designs/naval/DESIGN_Small_Boat_Raids.md §7b, SR-9) — a wave settled ⇒ the ship's FREE gunboat covers the landing: <c>BoatSupportByFire</c> on the landing site
+        /// (150 m inland of the lane along the run-in), with the lane and the WAVE's network id. 🔴 Red-proof: the call at the settle dropped / the wave id not passed ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13122_AWaveSettled_TheShipsFreeGunboat_CoversTheLanding()
+        {
+            var ship = Ship();
+            var gunboat = Gunboat(ship, new Vector3(500f, 300f, 0f));
+            var group = Wave(8300);
+            string waveJson = System.Text.Json.JsonSerializer.Serialize(new BoatWaveParamsJsonDto { Lane = Lane, Home = new Vector3(306f, 150f, 0f) }, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed);
+            Assert.True(ShipToShore.CoverLanding(_w, ship, group, waveJson));
+            _w.Bus.SwapBuffers();
+            var order = _w.Bus.ReadManaged<AssignBehaviorEvent>().ToArray().Single(e => e.Entity.Equals(gunboat));
+            Assert.Equal(BehaviorNames.BoatSupportByFire, order.BehaviorName);
+            var p = System.Text.Json.JsonSerializer.Deserialize<BoatSupportByFireParamsJsonDto>(order.JsonParams, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed);
+            Assert.Equal(8300, p.Wave);                                                                     // ★ THIS wave
+            Assert.True(Vector3.Distance(p.Lane, Lane) < 0.1f);
+            Assert.True(Vector3.Distance(p.Target, Lane + new Vector3(0f, ShipToShore.LandingSiteMetres, 0f)) < 0.5f, $"the site {p.Target}");   // ★ inland of the lane
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13122</c> (§7b, SR-9) — the SHIFT: nothing while the wave is far; a boat of the wave within 200 m of the lane ⇒ the gunboat sets its OWN sector (the one
+        /// fire-control measure, <c>EngagementArea</c>, through its one writer): fire only from 250 m round the lane outward. Its gunner (no commander of his own, embarked in it) takes
+        /// his BOAT's: the beach refused, the depth allowed. 🔴 Red-proofs: the near test dropped ⇒ shifted at once; the carrier fallback dropped ⇒ the beach still allowed.
+        /// </summary>
+        [Fact]
+        public void CE13122_TheFireShifts_WhenABoatOfTheWaveNearsTheBeach_AndItsGunnersSkipTheLanding()
+        {
+            if (!_w.IsComponentTypeRegistered<EngagementArea>()) _w.RegisterComponent<EngagementArea>();
+            if (!_w.IsComponentTypeRegistered<IsEmbarkedTag>()) _w.RegisterComponent<IsEmbarkedTag>();
+            if (!_w.Bus.IsRegistered<SetEngagementAreaEvent>()) _w.Bus.Register<SetEngagementAreaEvent>();
+            var areas = new Fdp.Toolkit.Behavior.Systems.EngagementAreaSystem();
+            var ship = Ship();
+            var gunboat = Gunboat(ship, new Vector3(500f, 300f, 0f));
+            var rhib = Boat(ship, Lane - new Vector3(0f, 400f, 0f), Lane);
+            Wave(8300, rhib);
+            var gunner = _w.CreateEntity();
+            _w.AddComponent(gunner, new IsEmbarkedTag { VehicleEntity = gunboat });
+            var beach = Lane + new Vector3(30f, 120f, 0f);
+            var depth = Lane + new Vector3(0f, 400f, 0f);
+            var p = new BoatSupportByFireParams { Lane = Lane, Wave = 8300, ShiftMetres = BoatSupportByFireBehavior.DefaultShiftMetres, ShiftRadius = BoatSupportByFireBehavior.DefaultShiftRadius };
+            var s = default(BoatSupportByFireState);
+
+            BoatSupportByFireBehavior.ShiftIfNear(_w, gunboat, in p, ref s);
+            _w.Bus.SwapBuffers(); areas.Execute(_w, 0.016f);
+            Assert.True(EngagementAreas.Allows(_w, gunner, beach));                                            // ★ the wave still 400 m out: the beach is fired on
+            _w.GetComponentRW<SimTransform>(rhib).Position = Lane - new Vector3(0f, 150f, 0f);
+            BoatSupportByFireBehavior.ShiftIfNear(_w, gunboat, in p, ref s);
+            _w.Bus.SwapBuffers(); areas.Execute(_w, 0.016f);
+            Assert.False(EngagementAreas.Allows(_w, gunner, beach));                                           // ★ shifted off the beach
+            Assert.True(EngagementAreas.Allows(_w, gunner, depth));                                            // ★ the depth still
         }
 
         /// <summary>

@@ -209,7 +209,7 @@ public sealed class CityBattleSkeletonTests : IDisposable
 
             // ④ the recorder wrote on SimHost and CGF (recording is ON by default — RecordLiveRuns, D-17)
             var exercise = (Guid)master.ActiveExerciseId;
-            var simFile = OrchestrationConstants.GetExerciseRecordingFilePath(OrchestrationConstants.ResolveStagingRoot(), exercise, 1);
+            var simFile = OrchestrationConstants.GetExerciseRecordingFilePath(OrchestrationConstants.GetNodeStagingRoot(1), exercise, 1);   // ⭐ CE-3489 — each node records under its own root
             var cgfFile = OrchestrationConstants.GetExerciseRecordingFilePath(OrchestrationConstants.GetNodeStagingRoot(400), exercise, 400);
             long Size(string f) => File.Exists(f) ? new FileInfo(f).Length : -1;
             _out.WriteLine($"recording: SimHost {Size(simFile):N0} B ({simFile}), CGF {Size(cgfFile):N0} B ({cgfFile})");

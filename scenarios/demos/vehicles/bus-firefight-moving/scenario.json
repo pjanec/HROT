@@ -7,7 +7,7 @@
     "subsystemType": "Hrot.Scenario",
     "schemaVersion": "1.0",
     "terrainName": "indirect-fire-range",
-    "description": "What: Eight Blue soldiers wait at a stop. A city bus pulls in, they board through its doors, and it drives off at 10 m/s; after 260 m a Red fire team 35 m from the road opens fire on it. Judge: (F1) all eight are aboard before it leaves; (F2) men in the bus fire out of it while it moves; (F3) Red rounds hit the moving bus, (F4) break its windows and (F5) one comes through a window and hits a man inside. (R1) nobody passes a wall; (R2) nobody is left outside while it moves. (O) whether it gets through is an outcome. Fail: men who sit through the ambush without firing, rounds that never reach anybody, windows that never break. FA-1 / B5: CE-3754 ... CE-3761."
+    "description": "What: Eight Blue soldiers wait at a stop. A city bus pulls in, they board through its doors, and it drives off at 10 m/s; after 260 m a Red fire team 35 m from the road opens fire on it. Judge: (F1) all eight are aboard before it leaves; (F2) men in the bus fire out of it while it moves; (F3) Red rounds hit the moving bus, (F4) break its windows and (F5) Red fire reaches a man inside while it moves — which round gets there first is an outcome, not the point (CE-3755: an impact-fuzed warhead now bursts on the hull instead of flying through; a round through a WINDOW specifically is `bus-window-shot`'s row). (R1) nobody passes a wall; (R2) nobody is left outside while it moves. (O) whether it gets through is an outcome. Fail: men who sit through the ambush without firing, rounds that never reach anybody, windows that never break. FA-1 / B5: CE-3754 ... CE-3761."
   },
   "entities": {
     "fb131465-0000-4000-8000-000000000001": {

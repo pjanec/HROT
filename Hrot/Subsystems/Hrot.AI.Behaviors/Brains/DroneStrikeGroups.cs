@@ -230,8 +230,14 @@ namespace Hrot.AI.Behaviors.Brains
                     for (int k = 0; k < p.DroneNames.Count; k++)
                         if (world.Bus.IsRegistered<CmdAssignSubordinate>())
                             world.Bus.Publish(new CmdAssignSubordinate { Subordinate = FindDrone(world, p.DroneNames[k], force), Commander = group, Designation = TacticalDesignation.Wingman });
+                    // ⭐ CE-13122 — a BOAT WAVE's group is a unit of boats, never an infantry squad: no squad SOP of its own (📌 sr-raid-opposed: the default squad SOP
+                    //   reacted to the beach sentry — ReactToContact over BoatWave — gave the RHIBs a man's AdvanceTo / CombatPosture and they drifted back to the ship; the
+                    //   men aboard keep their own squads' SOPs). Set at Superior, so the type's default cannot take it back.
+                    if (ShipToShore.IsWaveName(p.GroupName) && world.Bus.IsRegisteredManaged<AssignSopEvent>())
+                        world.Bus.PublishManaged(new AssignSopEvent { Entity = group, BehaviorName = Hrot.Map.Definitions.Behavior.BehaviorNames.InertSop, JsonParams = "{}", Origin = BehaviorOrigin.Superior });
                     if (p.Play.Length > 0 && world.Bus.IsRegisteredManaged<AssignBehaviorEvent>())
                         world.Bus.PublishManaged(new AssignBehaviorEvent { Entity = group, BehaviorName = p.Play, JsonParams = p.ParamsJson.Length > 0 ? p.ParamsJson : "{}", Origin = BehaviorOrigin.Superior });
+                    if (ShipToShore.IsWaveName(p.GroupName)) ShipToShore.CoverLanding(world, hq, group, p.ParamsJson);   // ⭐ CE-13122 (SR-9) — the landing's own fires
                     Assigned++;
                     changed = true;
                     continue;

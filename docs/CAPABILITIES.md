@@ -258,7 +258,7 @@ in the simulation's local frame (metres, x east, y north, z up) from HROT's terr
   the third breaks it), a man firing out breaks it at once, a grenade's fragments or a big blast's pressure shatter it, and a breach takes it
   with the wall. A broken window lets sound into the building and is an open hole again; no navmesh rebake. Saved and replicated; the
   3-D map draws the pane, a crack star at each hit, an open hole with shards in the frame, a shard burst and the sound of breaking glass,
-  the same on every map node, a late joiner included. (R-5068; CE-5032, CE-5033, CE-5034) ✅ `gw-shoot-the-window` · `gw-fire-out`
+  the same on every map node, a late joiner included. (R-5068; CE-5032, CE-5033, CE-5034) ✅ `gw-shoot-the-window` (the break; the crack states are rails, `WindowDamageTests` — CE-6542) · `gw-fire-out`
 
 ## 2b. Dynamic terrain — the ground and the walls change while the simulation runs *(✅ built `2026-11-14`…`15` by the `terrain` lane — the remainders marked 📐; the programme: [PLAN_Dynamic_Terrain](PLAN_Dynamic_Terrain.md), CE-4604)*
 
@@ -588,7 +588,7 @@ of it.
 ## 8. Buildings and close quarters
 
 - ✅ *(2026-11-18)* **Glass windows** — a window has a pane: rounds crack it, then break it, and a soldier firing out through a closed window
-  shatters it with his first shot; blast and nearby fragments break panes too. ▶ ✅ `gw-shoot-the-window` · ✅ `gw-fire-out`. ⏳ the glass drawn
+  shatters it with his first shot; blast and nearby fragments break panes too. ▶ ✅ `gw-shoot-the-window` (the pane breaks; the cracks are `WindowDamageTests`, CE-6542) · ✅ `gw-fire-out`. ⏳ the glass drawn
   on our map (ui, CE-5034) ([DESIGN_Glass_Windows](DESIGN_Glass_Windows.md))
 - 🚧 *(2026-11-18)* **Editing baked-in buildings** — removing a building that came with the terrain is built (the merge, CE-5027); ⏳ its doors and
   damage following, making an imported block enterable / adding a door, the toolbar tools and "Save terrain as" (CE-5028…CE-5031)
@@ -734,6 +734,10 @@ of it.
   A person fires only within 75° of where he faces, or turns first.
 - **Fast rope:** eight men rope onto a roof in under 8 s and form a ring. ▶ `ua-fast-rope-roof` ✅
 - **Parachute:** a stick of eight jumps from a release point upwind, lands near their points and assembles. ▶ `ua-airborne-drop` ✅
+- **Canopy routes:** a jumper under a steerable parachute flies a drawn route, turns into the wind to land, and drops the waypoints he can no longer reach. ▶ `ab-canopy-route` ✅ · `ab-route-headwind` ✅ · `ab-too-high` ✅ · `ab-route-shot-at` ✅
+- **Parachute teams:** four men fly one route as a stack, from a high opening or a long free fall, land beside each other and assemble. ▶ `ab-haho-team` ✅ · `ab-halo-team` ✅
+- **Transport aircraft drop:** a C-130 flies a drop run and releases vehicles over its ramp under cargo parachutes, then men by its side doors; the squad frees the vehicles, mounts, drives off and clears a house. ▶ `ab-c130-static-line` ✅ · `ab-c130-heavy-drop-raid` ✅
+- **Going home:** a plane out of ammunition returns to its airfield, lands, parks and is rearmed, and diverts when its runway stays blocked; helicopters park at a free spot. ▶ `af-sortie` ✅ · `af-divert` ✅ · `af-heli-park` ✅ · `af-hq-sortie` ✅
 - **Falling hurts** above 6 m/s.
 
 ## 12a. Simulated devices — a trainee's equipment with its own logic and HUD *(added `2026-11-28`, extended the same day — [DESIGN_Simulated_Devices](designs/devices/DESIGN_Simulated_Devices.md))*

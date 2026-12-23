@@ -3747,7 +3747,7 @@ void UHrotDpsWorld::DefaultLife()
 	AddDis(TEXT("1.2.222.1"), TEXT("DA_Air_F22"));            // MiG-29: the twin-tail stand-in - live 2026-12-22 (user: "one of the jet aircraft is missing its left wing"):
 	                                                          // it was the Typhoon, which U-17e had measured BROKEN in the vendor FBX (a one-sided wing, its stores in the air)
 	AddDis(TEXT("1.2.225.4"), TEXT("DA_Air_AC130"));          // C-130
-	AddDis(TEXT("1.2.225.21"), TEXT("DA_Air_UH60"));
+	AddDis(TEXT("1.2.225.21"), TEXT("DA_Air_UH60b"));          // UH-60 (all three variants): the UH-60 (Hurricane, CC-BY - U-50): riders in its open doors, door guns; was the OH-1 stand-in
 	// HROT's DRAGON (TKB 411, NOTE_Ui_To_UnrealIg_Dragon_And_Flame_Helicopter §1: key the look on its DIS class) - our dragon kit (U-17i: wings cut
 	// out and beating, riders' seats, the mouth's flamethrower). The flame helicopter (412, 1.2.225.20.0.1) is the Apache's kit by its prefix.
 	AddDis(*FString::Printf(TEXT("1.2.0.%d.%d"), HrotDisCodes::AirCategory::AttackHelicopter, HrotDisCodes::Hrot::DragonSub), TEXT("DA_Dragon"));   // CE-6557: 20.199 (was 20.99)          // UH-60: no Black Hawk - the OH-1 with doors cut, seats, door guns (CE-12008, hrot_heli_kit.py)

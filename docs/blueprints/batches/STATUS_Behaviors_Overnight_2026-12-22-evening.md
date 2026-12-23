@@ -24,4 +24,14 @@ current-answer: the table
 | ⭐ heavy drop DONE | `ab-c130-heavy-drop-raid` PASSES every row (1057 s run): F4 194 s · F5 266 / 301 s · F6 301 s · F7 424 / 426 s · F8 427 s · F9 549 s. CE-13164 / CE-13165 closed |
 | ⭐ CE-13157 DONE | ab-haho-team PASS (497 s) · ab-halo-team PASS (274 s) · ua-airborne-drop PASS — on the merged tree |
 | CE-13120 / CE-13121 the gunboat | ✅ built `628c1f7a79` (SupportAsset.Gunboat, BoatSupportByFire, FindGunboatStation + OnWaterTest); rail red-proved; `sr-call-for-fire` written, to run |
+| ⭐ CE-13120 / CE-13121 DONE | `sr-call-for-fire` PASSES every row: mortar 5.6 s → the HQ sends the Swift 11.75 s → its guns fire AT the mortar 12.2 s, from a station on the water, never ashore, never still 90 s. Scenario faults found on the way: the mortar tubes authored at Z 0 on 24 m ground (crews never fired), the spotter with no line of sight to the squad |
+| ⭐ airfields | af-sortie 5/5 · af-divert 3/3 PASS with aero's going home — CE-13139 closed |
+| parallel safety | `stepped-hash.py --threads 1,4,8 --scenario sr-call-for-fire` → STATE EQUAL (⚠ without `--verify` the script runs the RELEASE runner — pass `--dll` the Debug one on a VM with no Release build) |
+| CE-13122 landing fires | ✅ built `a8cfae880f` (the ship's gunboat covers a settled wave, shifts at 200 m by its own sector; a crewman takes his vehicle's sector); `sr-raid-opposed` running |
 
+| ⭐ CE-13122 DONE | `sr-raid-opposed` PASS 11/11 (`85bb90e36b`): the wave's group needed `InertSop` (it pulled the RHIBs back under fire); F6 reworded — the shift (24 s) comes before the Swift's first round (24.15 s, a depth gunner). `sr-ship-raid-quiet` PASS. Merged backend + aero |
+| CE-13124 SR-12 holding | the empty boats HOLD 400 m off the beach (`ShipToShore.HoldingPoint`), not back aboard; quiet raid row F5; `sr-river-ambush` (SR-11) written first |
+| CE-13124 SR-11 | ✅ `sr-river-ambush` PASS 5/5 on the existing machinery (`fccf0de3d1`): return fire 1.2 s, never still in the reach, the lagoon at 79 s |
+| CE-13124 SR-12 holding | the probe: both RHIBs held at (300, 317) — on ONE point ⇒ each boat its own spot 15 m apart (`HoldingSpot`); quiet raid F5 a field row (the `near` cue did not read the wildcard pair) |
+| ⛔ DECISION — river column | the one lead-path follow is CarKinem's (road); boats move by `NavalMotionModel` (terrain). Lean: extend the convoy follow to naval motion, cross-lane; ⛔ not a boat breadcrumb follow. Not built — `sr-river-transit` waits |
+| ⛔ DECISION — CE-13123 gun run | no `coast` spot is hidden from every station yet seen from a close pass (open beach / sheer cliff). Lean: terrain adds a cove. Deferred |

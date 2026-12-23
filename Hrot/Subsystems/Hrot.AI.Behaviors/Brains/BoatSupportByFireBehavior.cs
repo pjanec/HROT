@@ -21,6 +21,10 @@ namespace Hrot.AI.Behaviors.Brains
         public Vector3 Target;
         public SimDuration Seconds;
         public float Speed;
+        /// <summary>⭐ <c>CE-13122</c> — landing fires: the lane's beach point (zero = none), the wave's network id, when to shift and how far off.</summary>
+        public Vector3 Lane;
+        public int Wave;
+        public float ShiftMetres, ShiftRadius;
     }
 
     /// <summary>⭐ <c>CE-13121</c> — what it keeps: the stage (0 asking for a station, 1 going there, 2 holding it), when the run and the stage began, its station, how many
@@ -33,6 +37,8 @@ namespace Hrot.AI.Behaviors.Brains
         public SimInstant StartedAt, Since;
         public Vector3 Station;
         public float LastHealth;
+        /// <summary>⭐ <c>CE-13122</c> — 1 once its fire has shifted off the landing.</summary>
+        public byte Shifted;
     }
 
     /// <summary>
@@ -46,6 +52,8 @@ namespace Hrot.AI.Behaviors.Brains
     {
         /// <summary>How long it holds a station (s) · how long an ask may take (s) · a new station lies at least this far from the old (m) · arrival (m).</summary>
         public const float HoldSeconds = 60f, AskSeconds = 10f, MoveOnMetres = 100f, ArriveMetres = 20f, DefaultSeconds = 120f;
+        /// <summary>⭐ <c>CE-13122</c> (SR-9) — a transport this near the lane (m) shifts the fire · the circle it shifts off (m).</summary>
+        public const float DefaultShiftMetres = 200f, DefaultShiftRadius = 250f;
         /// <summary>The child sensor's site.</summary>
         public const int Site = 0x13121;
 
@@ -64,11 +72,14 @@ namespace Hrot.AI.Behaviors.Brains
                 Target = authored.Target,
                 Seconds = authored.Seconds > 0f ? authored.Seconds : DefaultSeconds,
                 Speed = authored.Speed,
+                Lane = authored.Lane, Wave = authored.Wave,
+                ShiftMetres = authored.ShiftMetres > 0f ? authored.ShiftMetres : DefaultShiftMetres,
+                ShiftRadius = authored.ShiftRadius > 0f ? authored.ShiftRadius : DefaultShiftRadius,
             };
             block.State = default;
         }
 
-        [Behavior(BehaviorNames.BoatSupportByFire, Classes = new[] { "Surface" }, Params = typeof(BoatSupportByFireParamsJsonDto), Categories = BehaviorCategory.AllMilitary,
+        [Behavior(BehaviorNames.BoatSupportByFire, Classes = new[] { "SurfacePlatform" }, Params = typeof(BoatSupportByFireParamsJsonDto), Categories = BehaviorCategory.AllMilitary,
             Description = "A gunboat supports by fire from a station on the water that sees the target; it moves to a new one every minute or when hit.")]
         [BTreeDefinition(BehaviorNames.BoatSupportByFire, Curated = true, Group = "Library/Naval", ParamsType = typeof(Blackboard))]
         public static BTreeBuilder<Blackboard, BTreeContext> BuildTree()
@@ -86,6 +97,7 @@ namespace Hrot.AI.Behaviors.Brains
             bool hit = health < s.LastHealth - 0.5f;
             s.LastHealth = health;
             if (now - (double)s.StartedAt >= p.Seconds) { Close(world, self, ref s); LocomotionMoveTo.Stop(world, self); return NodeStatus.Success; }
+            ShiftIfNear(world, self, in p, ref s);
 
             switch (s.Stage)
             {
@@ -143,6 +155,40 @@ namespace Hrot.AI.Behaviors.Brains
                     if (hit || now - (double)s.Since >= HoldSeconds) { s.Stage = 0; s.Asks++; s.Since = (SimInstant)now; }
                     return NodeStatus.Running;
             }
+        }
+
+        /// <summary>⭐ <c>CE-13122</c> (SR-9) — once a boat of the wave nears the lane, the fire shifts off it (once).</summary>
+        public static void ShiftIfNear(EntityRepository world, Entity self, in BoatSupportByFireParams p, ref BoatSupportByFireState s)
+        {
+            if (s.Shifted == 0 && p.Lane != Vector3.Zero && WaveNear(world, p.Wave, p.Lane, p.ShiftMetres)) Shift(world, self, ref s, p.Lane, p.ShiftRadius);
+        }
+
+        /// <summary>⭐ <c>CE-13122</c> — a boat of the wave (its group's roster) lies within <paramref name="metres"/> of the lane.</summary>
+        public static bool WaveNear(EntityRepository world, int wave, Vector3 lane, float metres)
+        {
+            if (wave == 0) return false;
+            var group = Fdp.Toolkit.Replication.Services.NetworkIdResolver.ResolveNetworkId(world, wave);
+            if (group.IsNull || !world.IsAlive(group) || !world.HasComponent<Fdp.Core.CommandHierarchy.UnitRoster>(group)) return false;
+            ref readonly var roster = ref world.GetComponentRO<Fdp.Core.CommandHierarchy.UnitRoster>(group);
+            for (int i = 0; i < roster.Count; i++)
+            {
+                var boat = roster.SubordinateEntities[i];
+                if (boat.IsNull || !world.IsAlive(boat) || !world.HasComponent<SimTransform>(boat)) continue;
+                if (Vector2.Distance(Flat(world.GetComponentRO<SimTransform>(boat).Position), Flat(lane)) <= metres) return true;
+            }
+            return false;
+        }
+
+        /// <summary>⭐ <c>CE-13122</c> — its fire shifts off the landing: its OWN sector (the one fire-control measure, <see cref="EngagementArea"/>, through the one writer — a
+        /// <see cref="SetEngagementAreaEvent"/> about ITSELF): fire only from <paramref name="radius"/> round the lane outward, all round. Its gunners take their boat's sector.</summary>
+        private static void Shift(EntityRepository world, Entity self, ref BoatSupportByFireState s, Vector3 lane, float radius)
+        {
+            s.Shifted = 1;
+            if (!world.Bus.IsRegistered<SetEngagementAreaEvent>()) return;
+            world.Bus.Publish(new SetEngagementAreaEvent
+            {
+                Entity = self, Origin = BehaviorOrigin.Superior, ArcSet = 1, ArcOrigin = lane, LeftBearing = 0f, RightBearing = 360f, MinRange = radius, MaxRange = 0f,
+            });
         }
 
         private static void Close(EntityRepository world, Entity self, ref BoatSupportByFireState s)

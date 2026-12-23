@@ -2097,7 +2097,7 @@ namespace Fdp.Toolkit.Behavior.Systems
     /// </summary>
     internal static class BehaviorChangeTrace
     {
-        private static readonly string? Raw = System.Environment.GetEnvironmentVariable("HROT_TRACE_BEHAVIOR_NETIDS");
+        private static readonly string? Raw = Fdp.Core.EnvVars.Read(Fdp.Core.EnvVars.HrotTraceBehaviorNetids);
         private static readonly bool All = Raw?.Trim() == "*";   // every entity (a whole-run diff)
         private static readonly int[] Ids = All ? new[] { -1 } : Parse(Raw);
 
