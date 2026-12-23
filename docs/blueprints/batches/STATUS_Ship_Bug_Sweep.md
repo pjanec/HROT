@@ -10,8 +10,24 @@ related-designs:
 # STATUS — ship, the old-bug sweep (52 rows)
 
 ## 1. Now
-**RUNNING.** Merged `coordinator behaviors backend ui terrain aero unreal-ig drone unsafe` into `ship` (one tracker conflict, both sides kept).
-All 52 rows claimed `🔨 IN WORK by ship 2026-12-22` and pushed before any code (rule ②).
+**RUNNING — 37 of 52 rows dispositioned.** Merged `coordinator behaviors backend ui terrain aero unreal-ig drone unsafe` into `ship`; all 52 claimed and pushed before any code (rule ②).
+
+| disposition | n |
+|---|---|
+| ✅ **CLOSED** — re-ran the row's own rail on the merged tree and it passes | **11** |
+| 🔧 **FIXED** (9 commits) | **9** |
+| ⏭ **SKIPPED** — needs a decision, or blocked by a named dependency / another lane | **8** |
+| ✏ **RE-DESCRIBED** — fails differently now (2 of them also skipped) | **5** |
+| ⚠ **NOT REPRODUCIBLE on this VM** — the row's own condition needs SUMO, an imported terrain, or a split cluster | **3** |
+| ❌ still valid, root-caused, not yet fixed | **1** |
+| TODO | **15** |
+
+⭐ **The find of the sweep: `CE-2061` is a REAL event-loss race**, not the "possible race seen once" the row described — reproduced 76 times in 20 000 rounds. Its fix is a hot-path change in backend's engine ⇒ `DECISIONS_Ship.md`.
+
+⭐ **The pattern worth naming: five of the nine fixes were the TEST being wrong, not the code** (CE-3482, CE-11012, CE-3481's bow half, CE-3308, CE-3523) — each time the owning design had already ruled and the rail had not caught up. R-129 earned its keep.
+
+**The 15 TODO are mostly two runs away:** `Hrot.SimHost.Tests` full (CE-4006 · CE-1046 · CE-1980 — IN FLIGHT, ~30 min and still going) and `Hrot.ClusterRunner.Integration.Tests` full (CE-518 · CE-3295 · CE-3476 · CE-3489 · CE-4772 · CE-11118 — queued, needs the machine to itself). Then `Hrot.Presentation.Tests` full with failure capture (CE-6550) and four scenario / display rows (CE-5020 · CE-4821 · CE-6541 · CE-6542). `CE-5049` is with the worker.
+
 Self-wake-up: **`ship self-wake-up`, hourly at :41, `trig_016czDqP21uS54fEJBYwN1SJ`**, bound to this session, never deleted (R-4292). Its prompt (widened `2026-12-23` at the user's ask, to match the other lanes' lane check): fetch EVERY lane, read what moved and anything addressed to ship (`*To_Ship_*`, `*To_All*`, `DECISIONS_Ship`), merge, restore, then continue this status' IN PROGRESS row; idle ⇒ one line, no commit; nothing in a firing that needs approval.
 
 ## 2. The queue — 52 rows
