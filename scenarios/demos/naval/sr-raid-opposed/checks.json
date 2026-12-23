@@ -64,12 +64,12 @@
       "before": 90
     },
     {
-      "name": "(F6) the Swift's guns fire on a defender while the RHIBs run in",
+      "name": "(F6) the Swift's guns fire on a depth gunner while the RHIBs run in (before they beach, 300 s)",
       "on": "shot",
       "by": "Swift Tub Gun",
       "at": "*Gunner",
       "after": "the Swift covers the landing",
-      "before": "the Swift's fire shifts"
+      "before": 300
     },
     {
       "name": "(F7) the Swift's fire shifts before the RHIBs beach (300 s)",
