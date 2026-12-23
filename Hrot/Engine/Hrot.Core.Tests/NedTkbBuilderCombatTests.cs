@@ -1276,7 +1276,11 @@ namespace Hrot.Map.Common.Tests
                 bool Shot(WeaponMountDto m) => m.Category is not (WeaponCategory.Grenade or WeaponCategory.Bomb or WeaponCategory.Unknown);
                 if (mounts?.Any(Shot) == true && (a is not { FiringAudibleRange: > 0f } || a.FiringClass == SoundSourceClass.Unknown))
                     silent.Add($"{t.Name} ({t.TkbType}) fires unheard: {string.Join(", ", mounts.Select(m => $"{m.Category}/ammo {m.AmmoGuid}"))}");
-                if (mounts?.Any(m => !Shot(m)) == true && a is not { DetonationAudibleRange: > 0f } && a is not { FiringAudibleRange: > 0f })
+                // ⭐ CE-3481 — a KINETIC warhead is a direct hit with nothing to burst (CE-3247: the thrown blades), so no
+                //   DetonationAudibleRange is correct for it, not a gap. Keyed on the warhead, so a later kinetic throwable inherits it.
+                bool Kinetic(WeaponMountDto m) => db.TryGetByType(unchecked((long)m.AmmoGuid), out var ammo)
+                    && ammo?.GetDescriptor<WarheadDto>() is { Kind: WarheadKind.Kinetic };
+                if (mounts?.Any(m => !Shot(m) && !Kinetic(m)) == true && a is not { DetonationAudibleRange: > 0f } && a is not { FiringAudibleRange: > 0f })
                     silent.Add($"{t.Name} ({t.TkbType}) bursts unheard: {string.Join(", ", mounts.Select(m => $"{m.Category}/ammo {m.AmmoGuid}"))}");
                 if (mounts?.Any(m => m.Category == WeaponCategory.Bomb) == true && a is not { DetonationAudibleRange: > 0f })
                     silent.Add($"{t.Name} ({t.TkbType}) bombs burst unheard");

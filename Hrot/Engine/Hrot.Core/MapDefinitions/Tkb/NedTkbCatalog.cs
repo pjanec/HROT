@@ -822,8 +822,10 @@ namespace Hrot.Map.Definitions.Tkb
         private static readonly Report PistolReport   = new(800f,  SoundSourceClass.SmallArms, Family: SoundFamily.Rifle);
         private static readonly Report MgReport       = new(2000f, SoundSourceClass.SmallArms, Family: SoundFamily.Rifle);     // a 7.62 mm RWS
         // ⭐ CE-3481 — a fighter's guns and missile launches. STARTER value, no source: above the 7.62 RWS (2 km), far below a tank gun (12 km);
-        //   family HeavyMg — a rotary 20 mm reads as a heavy automatic, not as a field gun (AaGun is the ZU-23's). No burst figure yet.
-        private static readonly Report AircraftGunReport = new(3000f, SoundSourceClass.HeavyWeapon, Family: SoundFamily.HeavyMg);
+        //   family HeavyMg — a rotary 20 mm reads as a heavy automatic, not as a field gun (AaGun is the ZU-23's). Burst 3 km (same
+        //   STARTER value and comparison): the air-to-air missiles' proximity warheads and the HE-I rounds (CE-1955) burst audibly. ⚠ The rail
+        //   cannot see this gap (its "bursts unheard" arm looks only at Grenade / Bomb / Unknown mounts): the burst is here on the merits.
+        private static readonly Report AircraftGunReport = new(3000f, SoundSourceClass.HeavyWeapon, Burst: 3000f, Family: SoundFamily.HeavyMg);
         /// <summary>
         /// ⭐ CE-3284 (Q95 B1, R-3024) — the tubes and guns at their REAL carry (BR-14's 1.5–5 km starter figures superseded): the low end of
         /// the 1B19 sound-ranging bands (mortars ≤ 81 mm 4–5 km, ≤ 120 mm 6–8 km, howitzers ≤ 105 mm 12–15 km) and the handoff's 15–20 km for a
