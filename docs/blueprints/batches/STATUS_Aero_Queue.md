@@ -10,9 +10,11 @@ related-designs:
 -->
 # STATUS — aero's queue
 
-Self-wake-up: ⏸ PAUSED by the user `2026-12-23` (`aero self-wake-up`, kept, not deleted). Merged: coordinator, behaviors, ui, terrain *(all current at 23:43)*.
+Self-wake-up: ✅ hourly at **:31**, `aero self-wake-up` (`trig_0118K5A3N32mQ7eBxFHrBmUa`), re-created `2026-12-23` at the user's ask ("create hourly wakeup for checking other lane status (as other lanes use)"). Merged: coordinator *(`0578899f`, `2026-12-23` 22:45)*, behaviors, ui, terrain.
 
-**idle — waiting for a handoff** *(`2026-12-23` 10:05 UTC)*. All rows done. Open and mine to raise: CE-14000 an authored landing route never diverts · CE-14001 cluster sampling · CE-14002 air defence on a cluster · CE-14003 a run that rarely does not repeat.
+**IN PROGRESS — shipboard aviation** *(`2026-12-23` 22:5x UTC; user: "Both fixed wing aircraft and helis should be able to land and takeoff from a ship. How to approach that?")*. Design written and pushed: [DESIGN_Shipboard_Aviation](../../designs/naval/DESIGN_Shipboard_Aviation.md) — measured, diagram-first, 3 mermaid blocks parse, reciprocal links added to Vehicles With Decks / Open Sea Navigation / Airfields And Runways. Rows filed **CE-14004…CE-14013** in four slices (A the helicopter rides the deck — closes **CE-3819** · B the framed runway · C the fixed wing · D the deck as a working place). ⏸ **Waiting on the user for the three decisions in its §6** (fixed-wing now or later · wires as physics or a length rule · who owns the framed runway) — every one carries a lean; slice A needs none of them and is the next thing to build.
+
+Also open and mine to raise: CE-14000 an authored landing route never diverts · CE-14001 cluster sampling · CE-14002 air defence on a cluster · CE-14003 a run that rarely does not repeat.
 
 | # | from | item | state |
 |---|---|---|---|
