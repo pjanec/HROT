@@ -25,3 +25,10 @@ related-designs:
 | a beach order stops the LCM at ~1.45 m (one draught for the whole hull) — too deep to walk aboard from; the scenario places the craft ON the beach | terrain (§9g beaching, CE-13107) — FYI |
 
 ⚠ `sr-ship-raid-quiet` F3 ("every man of both squads on DRY ground before 360 s") is red with or without this change (measured with the three source changes stashed) — its CAPABILITIES entry says it is written red until built.
+
+## ➕ `2026-12-23` — CE-3801 (a man climbs onto the ramp's lip from deeper water): one more cross-lane edit in `DeckNodes.cs`
+
+| what | why |
+|---|---|
+| the spot where a man WAITS at the ramp's foot moved from 0.3 m INSIDE the lip to 0.35 m OUTSIDE it (`301dea2073`) | the lowering ramp came down over a man waiting inside its swing; measured by `nv-board-from-deep-water` R1 (red before, green after) |
+| the climb itself | backend's `CarKinematicsSystem.TryBeginRampClimb` — reuses `TraversalKind.OverSide`; nothing for you to change |

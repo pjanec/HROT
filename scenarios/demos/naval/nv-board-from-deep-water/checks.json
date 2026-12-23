@@ -1,6 +1,6 @@
 {
- "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - boarding a lowered ramp from deep water (CE-3801, Water_And_Boats §9d). R-3130: (R) realism rows strict, (F) feature rows. runFor 150 s: they swim by way of the beach (CE-3800); after ~170 s an idle move from aboard takes a man off again (filed, not judged here).",
- "runFor": 150,
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - boarding a lowered ramp from deep water (CE-3801 / CE-3812, Water_And_Boats §9d). R-3130: (R) realism rows strict, (F) feature rows. The men swim by way of the beach (CE-3800).",
+ "runFor": 220,
  "golden": false,
  "do": [
   {
@@ -60,7 +60,7 @@
    "path": "LinkTraversal.Kind",
    "op": "==",
    "value": "OverSide",
-   "before": 150,
+   "before": 200,
    "after": 3
   },
   {
@@ -88,6 +88,59 @@
     ]
    },
    "after": 8
+  },
+  {
+   "name": "(R3) boarder 1, once aboard, is never back in the water (the water line is z 0; the ramp and deck lie above it)",
+   "never": {
+    "on": "field",
+    "who": "Blue Boarder 1",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": 0.02
+   },
+   "after": "b1"
+  },
+  {
+   "name": "(R4) boarder 2, once aboard, is never back in the water (the water line is z 0; the ramp and deck lie above it)",
+   "never": {
+    "on": "field",
+    "who": "Blue Boarder 2",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": 0.02
+   },
+   "after": "b2"
+  },
+  {
+   "name": "(R5) boarder 3, once aboard, is never back in the water (the water line is z 0; the ramp and deck lie above it)",
+   "never": {
+    "on": "field",
+    "who": "Blue Boarder 3",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": 0.02
+   },
+   "after": "b3"
   }
- ]
+ ],
+ "anchors": {
+  "b1": {
+   "on": "aboard",
+   "who": "Blue Boarder 1",
+   "of": "Blue Landing craft",
+   "how": "standing"
+  },
+  "b2": {
+   "on": "aboard",
+   "who": "Blue Boarder 2",
+   "of": "Blue Landing craft",
+   "how": "standing"
+  },
+  "b3": {
+   "on": "aboard",
+   "who": "Blue Boarder 3",
+   "of": "Blue Landing craft",
+   "how": "standing"
+  }
+ }
 }
