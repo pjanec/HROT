@@ -12,7 +12,7 @@ related-designs:
 ## 1. Now
 **RUNNING.** Merged `coordinator behaviors backend ui terrain aero unreal-ig drone unsafe` into `ship` (one tracker conflict, both sides kept).
 All 52 rows claimed `🔨 IN WORK by ship 2026-12-22` and pushed before any code (rule ②).
-Self-wake-up: `ship self-wake-up`, hourly, `trig_016czDqP21uS54fEJBYwN1SJ`.
+Self-wake-up: **`ship self-wake-up`, hourly at :41, `trig_016czDqP21uS54fEJBYwN1SJ`**, bound to this session, never deleted (R-4292). Its prompt (widened `2026-12-23` at the user's ask, to match the other lanes' lane check): fetch EVERY lane, read what moved and anything addressed to ship (`*To_Ship_*`, `*To_All*`, `DECISIONS_Ship`), merge, restore, then continue this status' IN PROGRESS row; idle ⇒ one line, no commit; nothing in a firing that needs approval.
 
 ## 2. The queue — 52 rows
 state: TODO / IN PROGRESS / ✅ CLOSED (still valid? no — evidence) / 🔧 FIXED (sha) / ✏ RE-DESCRIBED / ⏭ SKIPPED (why)
