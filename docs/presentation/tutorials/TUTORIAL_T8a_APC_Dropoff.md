@@ -1,0 +1,52 @@
+<!--STATUS
+state: LIVE
+updated: 2026-12-23
+build-state: WALKING — the Build half is part-walked; Watch and the answer key are owed
+current-answer: §2 the takes (what is walked) · §3 the four editor questions · §4 the findings
+stale-below: nothing
+related-designs:
+  - ../PLAN_Tutorials.md — OWNS queue B and §3.5's outline for this tutorial
+  - ../../blueprints/batches/STATUS_Tutorial_Queue.md — the lane's state and findings
+  - ../../DESIGN_Simulated_User_Input.md — §7.2a, the routes this walk is driven with
+-->
+# TUTORIAL T8a — the APC drop-off *(queue B1, CE-13171)*
+
+**Stage:** `demo-city`, the street of `uc-convoy-hit` (Avenue E, x ≈ 652). **Answer key:** `tut-8a-apc-dropoff`.
+⭐ Walked through the UI only (`/ui/input`, `/ui/imgui/*`), every coordinate read from a published panel — ⛔ never a hard-coded pixel.
+
+## 1. The four editor questions — what the walk measured
+
+| # | question | answer |
+|---|---|---|
+| **①** | **where does *Put aboard* live — the carrier's form or the squad's?** | ⭐⭐ **the CARRIER's.** Select the carrier ▸ **Details ▸ Crew & cargo ▸ Seats ▸ *Put aboard…*** (and *Take off* to empty a seat). 📐 Measured live: with the carrier selected the Details offers `Unit · Crew & cargo · Brain · Orders · Components`; with the SQUAD selected it offers `Unit · Brain · Orders · Components` — ⛔ **no Crew & cargo**. The form is declared for anything with a `PassengerBuffer` that is not a person (`HrotForms.CrewAndCargo`), and its Seats list is `AddLabel = "Put aboard..."`, `RemoveLabel = "Take off"`. ⛔ It is **not** on either unit's right-click menu (CE-18009) |
+| ② | does the route offer *Hold: Unload*? | ⏳ not yet walked |
+| ③ | how is the squad's order after the ride given? | ⏳ not yet walked |
+| ④ | can the carrier be told to withdraw after the drop? | ⏳ not yet walked |
+
+## 2. The takes — what is walked so far
+
+| # | type | what is on screen | subtitle | verdict |
+|---|---|---|---|---|
+| 1.1 | 🖥 | *File ▸ New Scenario…* ▸ **Blank, on a terrain** (click its chevron) ▸ `demo-city` ▸ OK ▸ name `tut-8a-apc-dropoff` ▸ Create | Every scenario starts on a terrain. | ✅ |
+| 1.2 | 🖥 | the terrain loads — several seconds, the editor shows nothing until it is in | Give it a moment: a city is a lot of ground. | ⚠ slow enough to read as a hang (§4) |
+| 1.3 | 🖥 | *View ▸ Windows ▸ Scenario ▸ Entity Spawner* ▸ **Choose entity type…** ▸ search *Bradley* ▸ **M2 Bradley IFV** ▸ OK | Pick what to place, then click the map. | ✅ |
+| 1.4 | 🖥 | click Avenue E at (652,120) — the carrier appears | The carrier, on the street it will drive up. | ✅ ⚠ a click can land with no effect and no message (§4) |
+| 1.5 | 🖥 | the same again ▸ search *Infantry Squad* ▸ OK ▸ click beside it | The squad that will ride in it. | ✅ |
+| 1.6 | 🖥 | right-click the carrier ▸ *Select* ▸ **Details ▸ Crew & cargo** | A carrier has seats; a squad does not. | ✅ — the answer to ① |
+| 1.7 | 🖥 | *Seats ▸ Put aboard…* ▸ pick the squad | Put the squad aboard. | ⏳ the form's own widgets are not yet drivable (§4) |
+
+## 3. Weak spots — what a person would stumble on
+
+| what | row |
+|---|---|
+| the carrier's right-click menu has no *Embark…* / *Put aboard*, and the squad has **no right-click menu at all** — while a TERRAIN DOOR's menu does offer *Embark…* | CE-18009 |
+| the terrain load after *Create* gives no sign it is working | ⏳ to file once judged against a person's patience |
+
+## 4. ⚠ For the next walker — what cost time here
+
+⭐ **Publish what a surface offers; never guess its label.** Four labels guessed wrong in one night: `Crew` (it is **Crew & cargo**) ·
+`M2 Bradley IFV` (the spawner's combo row is **`M2 Bradley IFV (Type:101)`**) · `Create` (the picker's confirm is **OK**) · a picker row's
+scope (it is the entry's **GUID**, not its name). ⛔ `POST /ui/imgui/activate` only HASHES a label, so a wrong one answers **ok** and does nothing.
+⭐ **An ImGui TAB ignores a nav activation** — click its published rect (CE-18010).
+⛔ **A bodiless `POST /panels/{id}/focus` is HTTP 411** and the window never opens.
+⛔ **A panel can publish a model while its window is not drawn** — a model is not evidence of a window.
