@@ -152,6 +152,20 @@ namespace Fdp.Toolkit.Tests.Motion
             Assert.True(_w.IsAlive(heli), "a crashed aircraft keeps its wreck");
         }
 
+        /// <summary>⭐ <c>CE-16015</c> — a world replaced between the burst and the next pass: the handle now names another entity, so it is not torn down.
+        /// 🔴 Red-proof: the epoch check dropped ⇒ the entity under that handle is destroyed.</summary>
+        [Fact]
+        public void CE16015_AfterAWorldReplacement_LastPasssBurstIsNotTornDown()
+        {
+            Tank(new Vector3(100, 0, 0));
+            var fpv = Drone(new Vector3(100, 0, 2.4f + 0.2f), new Vector3(15, 0, -26));
+            Assert.Single(Step().Detonations);
+            Fdp.Toolkit.Replication.Services.WorldEpoch.Advance(_w);
+            Step();
+            Assert.True(_w.IsAlive(fpv));
+            Assert.Equal(0, _impact.Spent);
+        }
+
         /// <summary>⭐ R-3007 — an aircraft that is NOT a munition (an A-10 with its bombs on the first mount, a helicopter) crashes into
         /// the same tank: it is destroyed and comes to rest, but nothing bursts — its weapons do not go off, the tank is not hit.</summary>
         [Fact]

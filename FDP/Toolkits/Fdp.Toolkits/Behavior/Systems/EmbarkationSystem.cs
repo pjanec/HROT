@@ -26,11 +26,13 @@ namespace Fdp.Toolkit.Behavior.Systems
 
         /// <summary>⭐ CE-3623 ② — the refusals already logged (passenger, vehicle): one line each.</summary>
         [Fdp.Core.WorldDerived("log-once latch, no effect on outcome")]
-        private readonly System.Collections.Generic.HashSet<(Entity, Entity)> _tooDeepLogged = new();
+        private readonly System.Collections.Generic.HashSet<(Entity, Entity)> _tooDeepLogged = new();   // once per pair AND world (CE-16015)
+        private int _epoch;
 
         public void Execute(ISimulationView view, float deltaTime)
         {
             if (view is not EntityRepository repo) return;
+            if (Fdp.Toolkit.Replication.Services.WorldEpoch.Moved(view, ref _epoch)) _tooDeepLogged.Clear();   // ⭐ CE-16015
 
             if (repo.Bus.IsRegistered<EmbarkEntityCommand>())
             {

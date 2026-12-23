@@ -80,6 +80,8 @@ namespace CarKinem.Systems
             _frames = (_terrain as Fdp.Toolkit.Terrain.TerrainWorldQuery)?.Doors?.Frames;
             _trajectoryPool.PoseFrameTrajectories(_frames);   // ⭐ CE-3620 (E2) — a path on a moving building: its world points from the frame's tick-start pose (serial, before the move)
             _aboard = repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.Aboard>();
+            // ⭐ CE-16015 — the once-per-pair refusal latch names entities of the world it was logged in
+            if (Fdp.Toolkit.Replication.Services.WorldEpoch.Moved(repo, ref _epoch)) _tooDeepLogged.Clear();
             // ⭐ CE-13062 (V-trench VT-11) — the earthwork climb: registered ⇒ a walker's path may cross a climb link; the stance it holds him in
             _climbs = repo.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.LinkTraversal>();
             if (_climbs) _lifts.Refresh(repo, _terrainWorld);   // ⭐ CE-3616 (underground D4) — the lift cars the riders read: built here (serial), never in the parallel step
@@ -1459,6 +1461,7 @@ namespace CarKinem.Systems
         /// <summary>⭐ CE-3623 ② — the refusals already logged (body, carrier): one line each, never per tick.</summary>
         [Fdp.Core.WorldDerived("log-once latch, no effect on outcome")]
         private readonly System.Collections.Concurrent.ConcurrentDictionary<(Entity, Entity), byte> _tooDeepLogged = new();
+        private int _epoch;
 
         private bool FinishMove(EntityRepository repo, Entity entity, ref VehicleState state, ref NavState nav,
             ref SimTransform tf, ref SimVelocity vel, Vector2 pos2D, Vector2 fwd2D, Vector2 planar, float yawRate, bool person, float dt,

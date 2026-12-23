@@ -264,13 +264,20 @@ namespace Fdp.Toolkit.Combat.Systems
         /// <param name="gateOnAuthority">⭐ CE-3533 — the brain pack's one execution gate: when set, only the node owning a trainee makes and stamps his rows.</param>
         public EngagementFigureSystem(bool gateOnAuthority = false) => _gateOnAuthority = gateOnAuthority;
 
+        [Fdp.Core.FrameScratch("filled by Engagement.Figures (which clears it) before each use")]
         private readonly List<Entity> _figures = new();      // grown, never shrunk
+        [Fdp.Core.FrameScratch("cleared and filled at the top of every run")]
         private readonly List<Entity> _trainees = new();
         private readonly List<int> _traineeSites = new();
+        [Fdp.Core.FrameScratch("cleared before the meet pass fills it")]
         private readonly List<Entity> _newFigures = new();
+        [Fdp.Core.FrameScratch("cleared before the meet pass fills it")]
         private readonly List<Entity> _newTrainees = new();
+        [Fdp.Core.FrameScratch("cleared and filled from the rows every run")]
         private readonly HashSet<Entity> _known = new();
+        [Fdp.Core.FrameScratch("cleared and filled from the rows every run")]
         private readonly Dictionary<Entity, Entity> _rowOf = new();   // ⭐ FC-8 — figure → its row, rebuilt each tick (grown, never shrunk)
+        [Fdp.Core.FrameScratch("cleared and filled with the trainees every run")]
         private readonly List<Entity> _traineeConsole = new();      // ⭐ FC-6 — per trainee (the same index): the fire-control device he operates, else Null
         private readonly List<Fdp.Toolkit.World.TraceCrossing> _crossings = new();   // ⭐ FC-6 — SightTrace's scratch
         private float _dt;                                          // ⭐ CE-4810 G-4b — this tick's sim dt (SampleMuzzle)
