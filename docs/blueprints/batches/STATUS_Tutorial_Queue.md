@@ -33,6 +33,12 @@ Scope FROZEN at `6766bf1445` on `coordinator` (handoff rule); later documents ar
 Next per PLAN §3.5: measure the four editor questions — where *Put aboard* lives · whether the route offers
 *Hold: Unload* · how the squad's order after the ride is given · whether the carrier can be told to withdraw after the drop.
 
+## 1a. Lane checks (the hourly firing, `trig_01TqUFTuQnjwZ26s1o8du1hp`)
+
+| when | what it found | what I did |
+|---|---|---|
+| `2026-12-23` 15:23 | ⭐ **`ui` is in my area**: CE-6585 *(world point + camera pose over `/ui/input`)* DONE today while walking M1 — it touches `DebugApiService.UiInput.cs` and `DebugApiRouteDocs.cs`, the same surface as my CE-18000. Their new rows CE-6585…CE-6593 are M1 walk findings; ⛔ **none is about listing ImGui windows**, so CE-18000 / CE-18001 are not duplicates | merged `ui` *(CE-6585's `mapClick` / `mapDrag` / `mapView` help my own walk)*; wrote [NOTE_Tutorial_To_Ui_Dialog_Window_Naming.md](NOTE_Tutorial_To_Ui_Dialog_Window_Naming.md) claiming both rows so ui does not build them too, and chose the fix that lands OUTSIDE their files |
+
 ## 2. The queue
 
 | order | tutorial | tracker | state |
