@@ -60,6 +60,16 @@ and the in-process intent) converge in `CreateEntityRequestSystem`. ⇒ the reas
 
 Rejected: minting at save for an entity without a GUID and stamping it back on the live entity — a silent mint hides a creation path that does not mint (S4′, S10).
 
+### 00d. ⭐ As built — an ORDER's links resolve at the behaviour ingress *(behaviors, `2026-12-23`, CE-2600)*
+
+| decision | reason |
+|---|---|
+| ⭐ an order's `"@key"` (a `RefKey`) or scenario GUID is resolved to the live network id in `BehaviorIngressSystem` — the one point every order route ends (operator, debug API `POST /entities/{id}/order`, a scenario do-row, a commander) — through the existing `ScenarioBehaviorRemapper.ResolveJson` with `LiveRefScope.Of(world)`; ⛔ no second resolver | 📐 before it only the mission path resolved links, so `sr-river-transit`'s followers named their lead `@swift` and got lead 0 |
+| a cheap gate (`MayHoldReference`): only JSON holding a quoted `"@…"` or a quoted 36-char GUID is walked | an order with a plain id costs nothing new |
+| an unresolved link REFUSES the order with its reason (`InteractionOutcomes.Refused`) | ⛔ never a silent zero — the defect this fixes |
+
+Rails: `OrderLinksAtTheIngressTests` (`BehaviorRemappingTests.cs`). Scenario: `sr-river-transit` (followers `"Lead":"@swift"`).
+
 ## 00a. Then why keep the network id in the file? *(user, `2026-10-31`: "Do we still need to use the network ID as saved in the scenario for referencing within the scenario once we have a stable GUID?")*
 
 | measured | where |

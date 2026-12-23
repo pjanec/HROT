@@ -126,8 +126,12 @@ namespace Fdp.Toolkit.Behavior.Systems
                 // ⭐ CE-2078 — and a reaction (R-199) pauses the task it replaces.
                 int replaced = repo.GetComponentRO<BehaviorState>(evt.Entity).ActiveBehaviorHash;   // ⭐ CE-1249 — for the journal
                 if (!Admit(repo, evt.Entity, evt.Origin, evt.Urgency, out bool pause, behaviorId)) { InteractionOutcomes.Refused(repo, ReplyTo(evt), evt.Entity, BrainRefusalText.Of(_lastRefusal)); continue; }
+                // ⭐⭐ CE-2600 (user-approved `2026-12-23`) — the order's authored links ("@Key" / a scenario GUID) are resolved HERE, where every order
+                //   route ends (operator, UI, API, triggers, plays), by the one walker the scenario load uses; a name that matches nothing REFUSES the order
+                string? json = evt.JsonParams;
+                if (!ResolveLinks(repo, evt.BehaviorName, ref json, out string? unresolved)) { InteractionOutcomes.Refused(repo, ReplyTo(evt), evt.Entity, unresolved!); continue; }
                 var paused = pause ? PauseRecord(repo, evt.Entity, behaviorId, def) : null;
-                if (!Start(repo, evt.Entity, evt.BehaviorName, behaviorId, def, evt.JsonParams, evt.Origin, evt.Urgency, paused, evt.RequestId)) { InteractionOutcomes.Refused(repo, ReplyTo(evt), evt.Entity, BrainRefusalText.Of(_lastRefusal)); continue; }
+                if (!Start(repo, evt.Entity, evt.BehaviorName, behaviorId, def, json ?? evt.JsonParams, evt.Origin, evt.Urgency, paused, evt.RequestId)) { InteractionOutcomes.Refused(repo, ReplyTo(evt), evt.Entity, BrainRefusalText.Of(_lastRefusal)); continue; }
                 JournalStarted(repo, evt.Entity, behaviorId, replaced, evt.Origin, evt.Urgency, pause, (byte)evt.Cause);
                 AfterAdmitted(repo, evt.Entity, evt.Origin, paused);
                 _startedByNameThisFrame[evt.Entity.Index] = behaviorId;
@@ -454,6 +458,35 @@ namespace Fdp.Toolkit.Behavior.Systems
                     || BehaviorOriginRank.Of(origin) >= BehaviorOriginRank.Of(paused.Origin);    //   the task it would end
             }
             return BehaviorOriginRank.Admits(origin, running);                                   // ① the rank rule
+        }
+
+        [Fdp.Core.WorldDerived("the registry's contracts, built once")]
+        private ScenarioBehaviorRemapper? _links;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-2600</c> — RESOLVES <paramref name="json"/>'s authored references (<c>"@Key"</c> / a scenario GUID) against the live world for
+        /// <paramref name="behaviorName"/>'s contract (<see cref="ScenarioBehaviorRemapper.ResolveJson"/>, the scenario load's one walker): the answer filled,
+        /// the form kept. False — with the reason — when a reference names nothing: the order is refused, never started with a link to nobody.
+        /// 📐 <c>sr-river-transit</c>: <c>PlatformConvoy {"Lead":"@swift"}</c> sent from the API reached the behaviour as network id 0 and every boat led itself.
+        /// ⭐ Cheap when there is nothing to resolve: the JSON is walked only when it holds a quoted <c>"@…"</c> or a quoted GUID (machine orders carry ids).
+        /// </summary>
+        internal bool ResolveLinks(EntityRepository repo, string behaviorName, ref string? json, out string? why)
+        {
+            why = null;
+            if (!MayHoldReference(json)) return true;
+            _links ??= new ScenarioBehaviorRemapper(_registry);
+            try { json = _links.ResolveJson(behaviorName, json, Fdp.Toolkit.Scenario.LiveRefScope.Of(repo)) ?? json; return true; }
+            catch (InvalidOperationException ex) { why = "unresolved reference: " + ex.Message; return false; }
+        }
+
+        /// <summary>⭐ <c>CE-2600</c> — does <paramref name="json"/> hold an authored reference form: a quoted <c>"@…"</c> or a quoted 36-character GUID? No allocation.</summary>
+        internal static bool MayHoldReference(string? json)
+        {
+            if (string.IsNullOrEmpty(json)) return false;
+            if (json.Contains("\"@", StringComparison.Ordinal)) return true;
+            for (int i = json.IndexOf('"'); i >= 0 && i + 37 < json.Length; i = json.IndexOf('"', i + 1))
+                if (json[i + 37] == '"' && json[i + 9] == '-' && json[i + 14] == '-' && json[i + 19] == '-' && json[i + 24] == '-') return true;
+            return false;
         }
 
         /// <summary>⭐ <c>CE-2080</c> — sim time now (<see cref="GlobalTime.TotalTime"/>; 0 on a world without the clock).</summary>
@@ -1146,6 +1179,9 @@ namespace Fdp.Toolkit.Behavior.Systems
             if (!repo.IsAlive(entity) || !repo.HasComponent<BehaviorState>(entity)) return false;
             if (!_registry.TryGetId(behaviorName, out int id) || !_registry.TryGetDefinition(id, out var def)) return false;
             if (!Admit(repo, entity, origin, ReactionUrgency.NotAReaction, out bool pause, id)) return false;
+            string? resolved = json;
+            if (!ResolveLinks(repo, behaviorName, ref resolved, out _)) return false;   // ⭐ CE-2600 — the same resolution as every order
+            json = resolved ?? json;
             var paused = pause ? PauseRecord(repo, entity, id, def) : null;
             if (!Start(repo, entity, behaviorName, id, def, string.IsNullOrWhiteSpace(json) ? "{}" : json, origin,
                        ReactionUrgency.NotAReaction, paused)) return false;

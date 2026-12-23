@@ -1,0 +1,146 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - boarding a lowered ramp from deep water (CE-3801 / CE-3812, Water_And_Boats §9d). R-3130: (R) realism rows strict, (F) feature rows. The men swim by way of the beach (CE-3800).",
+ "runFor": 220,
+ "golden": false,
+ "do": [
+  {
+   "name": "boarder 1 embarks",
+   "at": 3,
+   "order": {
+    "who": "Blue Boarder 1",
+    "kind": "behavior",
+    "behavior": "Embark",
+    "params": {
+     "vehicle": "unit:Blue Landing craft",
+     "speed": 2
+    }
+   }
+  },
+  {
+   "name": "boarder 2 embarks",
+   "at": 3,
+   "order": {
+    "who": "Blue Boarder 2",
+    "kind": "behavior",
+    "behavior": "Embark",
+    "params": {
+     "vehicle": "unit:Blue Landing craft",
+     "speed": 2
+    }
+   }
+  },
+  {
+   "name": "boarder 3 embarks",
+   "at": 3,
+   "order": {
+    "who": "Blue Boarder 3",
+    "kind": "behavior",
+    "behavior": "Embark",
+    "params": {
+     "vehicle": "unit:Blue Landing craft",
+     "speed": 2
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) all three end aboard standing in the well",
+   "on": "aboard",
+   "who": "*Boarder",
+   "of": "Blue Landing craft",
+   "how": "standing",
+   "quantifier": "all",
+   "atEnd": true
+  },
+  {
+   "name": "(F2) a boarder climbed out of the water onto the ramp (the over-the-side crossing)",
+   "on": "field",
+   "who": "*Boarder",
+   "path": "LinkTraversal.Kind",
+   "op": "==",
+   "value": "OverSide",
+   "before": 200,
+   "after": 3
+  },
+  {
+   "name": "(R1) nobody passes a wall of the craft (hull or ramp)",
+   "never": {
+    "on": "throughwall",
+    "who": "*Boarder",
+    "of": "Blue Landing craft"
+   }
+  },
+  {
+   "name": "(R2) nobody walks under the water deeper than a man can wade",
+   "never": {
+    "on": "field",
+    "who": "*Boarder",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": -1.25,
+    "also": [
+     {
+      "path": "StanceStatus.Swimming",
+      "op": "==",
+      "value": 0
+     }
+    ]
+   },
+   "after": 8
+  },
+  {
+   "name": "(R3) boarder 1, once aboard, is never back in the water (the water line is z 0; the ramp and deck lie above it)",
+   "never": {
+    "on": "field",
+    "who": "Blue Boarder 1",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": 0.02
+   },
+   "after": "b1"
+  },
+  {
+   "name": "(R4) boarder 2, once aboard, is never back in the water (the water line is z 0; the ramp and deck lie above it)",
+   "never": {
+    "on": "field",
+    "who": "Blue Boarder 2",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": 0.02
+   },
+   "after": "b2"
+  },
+  {
+   "name": "(R5) boarder 3, once aboard, is never back in the water (the water line is z 0; the ramp and deck lie above it)",
+   "never": {
+    "on": "field",
+    "who": "Blue Boarder 3",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": 0.02
+   },
+   "after": "b3"
+  }
+ ],
+ "anchors": {
+  "b1": {
+   "on": "aboard",
+   "who": "Blue Boarder 1",
+   "of": "Blue Landing craft",
+   "how": "standing"
+  },
+  "b2": {
+   "on": "aboard",
+   "who": "Blue Boarder 2",
+   "of": "Blue Landing craft",
+   "how": "standing"
+  },
+  "b3": {
+   "on": "aboard",
+   "who": "Blue Boarder 3",
+   "of": "Blue Landing craft",
+   "how": "standing"
+  }
+ }
+}
