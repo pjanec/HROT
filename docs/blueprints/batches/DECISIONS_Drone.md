@@ -11,6 +11,60 @@ related-designs:
 -->
 # DECISIONS — drone lane (newest first)
 
+## 3. `CE-2451` (`archer-ambush`) — six arrows hit, nobody dies. Is the ARROW under-powered, or is the scenario's Judge wrong?
+
+**Status: SKIPPED — needs a decision (PROTOCOL §3). Measured `2026-12-23`, merged tree `62aa9b812e`.**
+
+### What I measured (probe checks, written → run → restored; `git status` clean)
+
+4 × Patrol (TKB 2002, 100 HP) vs 3 × Ambusher (TKB 2016, bow), `runFor` 60 s:
+
+| probe | result |
+|---|---|
+| arrows FIRED ≥ 3 · ≥ 8 | ✅ 1.22 s · ✅ 3.98 s |
+| arrow HITS on the patrol ≥ 1 · ≥ 3 · ≥ 6 · ≥ 10 | ✅ 1.92 s · ✅ 2.95 s · ✅ 4.20 s · ❌ |
+| a patrol man HURT (< 100) | ✅ 2.75 s |
+| **any patrol man KILLED** | ❌ **never, in 60 s** |
+| ONE man ≤ 55 (took an arrow) · TWO men ≤ 55 · THREE men ≤ 55 | ✅ 5.00 s · ✅ 9.75 s · ❌ |
+| **any man ≤ 10** (took TWO arrows' worth) | ❌ **never** |
+
+⭐ **The telling pair**: six-plus hits, but only **two** men ever show damage and **no** man ever takes two arrows' worth. ⇒ most arrows the ledger records as HITS do little or nothing. **The gap is between *hit* and *damage*, not in the number of hits.**
+
+### The data
+
+`MunitionTkbCatalog.cs:76` — `ArrowDamage = 45f`, `ArrowPenetrationMm = 4f`.
+`UrbanCombatTkbCatalog.cs:529`, the bow's own comment: **"⚠ Starter numbers — tuning starts here."**
+
+⚠ At 45 vs 100 HP a man **survives two arrows by design** (he ends at 10); it takes three to kill.
+⚠ **Honest limit: I did not isolate why the other hits do nothing.** 4 mm penetration against the rifleman type's armour is a hypothesis; I did not measure the armour, the body-part model, or the hit resolution.
+
+### One fault, not two
+
+Both failing rows follow from the same cause: nobody dies, so the patrol lives to shoot back at **1.73 s**, breaking *"the patrol never fires"*. ⛔ They should not be chased as separate defects.
+
+### The claim table
+
+| the lean rests on | code — how it IS | design — how it was MEANT to be |
+|---|---|---|
+| arrows hit plentifully | ✅ probes: ≥ 6 hits by 4.20 s | — |
+| nobody dies, nobody takes 2 arrows' worth | ✅ probes | ⛔ the scenario's Judge expects **two killed** |
+| 45 damage vs 100 HP ⇒ 2 arrows leave a man alive | ✅ `MunitionTkbCatalog.cs:76` | ✅ the catalogue calls these **starter numbers for tuning** |
+| most recorded hits do no damage | ✅ inferred from 6 hits / 2 men damaged / none ≤ 10 | ⛔ **not searched per-mechanism** |
+| 4 mm penetration is blocked by the patrol's armour | ⛔ **HYPOTHESIS, not measured** | ⛔ not searched |
+
+### The options, and my lean
+
+| # | option | consequence |
+|---|---|---|
+| **A** ⭐ **my lean — measure the hit→damage path FIRST, then tune the munition** | the numbers are self-declared "starter"; a war arrow striking a man six times and killing none is not realistic (R-3130 makes realism strict). ⛔ But tune only AFTER someone establishes whether the loss is penetration, body part, or damage — otherwise the number gets raised to paper over a resolution bug |
+| **B** | the Judge is wrong — rewrite the rows to what a bow ambush really achieves (wounds and a broken patrol, not two corpses) | ⚠ possible, but it would bless *six hits, zero casualties*, which reads as unrealistic on its face |
+| **C** | leave it | ⛔ red since `2026-11-18` and it is one of CE-2451's four survivors |
+
+🔒 **Lean: A, with the measurement before the tuning.** ⛔ Not done here: changing a munition's damage or penetration moves **every** scenario that uses it, and the hit→damage mechanism needs an owner who knows the hit model.
+
+**What unblocks me**: a yes to A with permission to tune after measuring, or a steer to B.
+
+
 ## 2. `CE-3554` — `bulldozer-armour` asks four riflemen to put 20 rounds into a dozer they cannot hurt. Is the CHECK wrong, or the behaviour?
 
 **Status: SKIPPED — needs a decision (PROTOCOL §3). Measured `2026-12-23`, merged tree `532b5a3ea3`. The row's own open question is now ANSWERED; what is left is a judgement.**
@@ -71,6 +125,8 @@ They differ only in type — **2002 rifleman vs 2003 RPG man**. The RPG man enga
 
 
 ## 1. `CE-3559` / `CE-8340` — a component ADDED MID-RUN is absent from the last-tick world, so every cross-entity reader that frame THROWS. Who fixes it, and where?
+
+✅ **DECIDED `2026-12-23` by the user — neither A nor B: fix `HasComponent` itself** (R-4435). 🔒 User, `2026-12-23`: *"has component simply must not return something else than what get component is accessing. This is an obvious error. So we simply must fix the has component no matter what it means anywhere, because it's wrong as it is"* · *"yes, give it to ship"*. ⇒ `HasComponent<T>(other)` follows the read's routing, everywhere; **→ ship, CE-13176** ([HANDOFF](HANDOFF_Coordinator_To_Ship_HasComponent.md)). ⛔ Do not build A. The two VERDICT reds (`ua-civ-routine-alarm`, `ua-civ-contagion`) stay yours; re-run the ten demos once CE-13176 lands (it is its acceptance ③).
 
 **Status: SKIPPED — needs a decision (PROTOCOL §3). Measured `2026-12-23`, merged tree `7cf686778b`.**
 

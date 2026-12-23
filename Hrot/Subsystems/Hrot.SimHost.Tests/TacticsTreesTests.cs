@@ -872,6 +872,24 @@ namespace Hrot.SimHost.Tests
             Assert.Equal((Fdp.Toolkit.Tkb.Domain.StanceId.Prone, (byte)1), Go(0.5f, 10f, firedOn: true));
             Assert.Equal((Fdp.Toolkit.Tkb.Domain.StanceId.Crouched, (byte)0), Go(1f, 4f, firedOn: true));
             Assert.Equal((Fdp.Toolkit.Tkb.Domain.StanceId.Crouched, (byte)0), Go(0.5f, 10f, firedOn: false));
+
+            // on a moving deck the walk is no rush (his face to the enemy: the strafing pace) — 10 m is crawled even by a healthy man, 4 m is not
+            Assert.Equal(Fdp.Toolkit.Tkb.Domain.StanceId.Prone, Deck(10f));
+            Assert.Equal(Fdp.Toolkit.Tkb.Domain.StanceId.Crouched, Deck(4f));
+
+            Fdp.Toolkit.Tkb.Domain.StanceId Deck(float metres)
+            {
+                var w = new World();
+                w.Repo.AddComponent(w.Unit, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+                w.Repo.AddComponent(w.Unit, new Hrot.MuscleCharacter.Animation.Components.StanceIntent());
+                w.Repo.AddComponent(w.Unit, new global::CarKinem.Core.VehicleParams { Class = global::CarKinem.Core.VehicleClass.Pedestrian, MaxSpeedFwd = 6f });
+                w.Repo.AddComponent(w.Unit, new Fdp.Toolkit.Terrain.Aboard { Frame = new Fdp.Toolkit.Replication.EntityRef(700), Local = Vector3.Zero });
+                var senses = new RecentSenses();
+                senses.Record(Fdp.Toolkit.Perception.Events.SensorChange.NearMiss, w.Repo.GetSingletonUnmanagedRO<GlobalTime>().TotalTime);
+                w.Repo.AddComponent(w.Unit, senses);
+                LocomotionMoveTo.WalkAboard(w.Repo, w.Unit, 700, new Vector3(metres, 0f, 0f), 4f, 1f, toCover: true);
+                return Stance(w);
+            }
         }
 
         /// <summary>

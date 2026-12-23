@@ -5,6 +5,7 @@ current-answer: §1 the plan · §2 T1 · §3 T1b · §4 T2 · §5 the answer-ke
 stale-below: nothing
 known-rot: none
 related-designs:
+  - PLAN_Tutorials.md — OWNS the ORDER and the live STATE of every tutorial still to walk (T3 re-walk, T5–T8, T9–T12; R-4434); this file keeps T1–T4b and the T3 measurements
   - ../UX/DESIGN_Scenario_Lifecycle_Review.md — OWNS the findings this walk produced (§2.9 LC-22…LC-33 in 2-D, §2.10 LC-34…LC-42 in 3-D); a blocked take names its LC row
   - SCREENPLAY_HROT.md — the product video's screenplay; this file uses its take format (type · on screen · subtitles)
   - ../RUNBOOK_Filming.md — filming a scenario in the editor and in Unreal
@@ -22,6 +23,8 @@ giving them the instructions how they should behave, maybe using mission plan �
 *"split works · gaps need to be fixed before"* (R-4390).
 
 ## 1. The plan
+
+⭐ **`2026-12-23`: the order and the state of every tutorial still to walk live in [PLAN_Tutorials.md](PLAN_Tutorials.md) (R-4434)** — T8a is queue B1, the T3 re-walk waits on CE-4992; the rows below keep their history.
 
 | # | story | teaches | model scenario | state |
 |---|---|---|---|---|

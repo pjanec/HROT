@@ -1,0 +1,172 @@
+<!--STATUS
+state: LIVE
+updated: 2026-12-23 (first version — coordinator; R-4434)
+build-state: READY-TO-WALK — two walkers in parallel: queue A (ui), queue B (ship); the queue tables in §2 are the live state
+current-answer: §2 the two queues (what to walk next, and its state) · §3 the outline of each tutorial · §1 what "done" means
+stale-below: nothing
+known-rot: none
+related-designs:
+  - TUTORIAL_Editor_House_Defence.md — OWNS T1–T4b (walked, answer keys green) and the T3 measurements (§7); its §1 rows T5–T8 are indexed HERE
+  - TUTORIAL_Modern_Front.md — OWNS the M-series shape (§1 Build · Watch · Weak spots) and M1's outline (§3); its §2 order is indexed HERE
+  - ../UX/DESIGN_Scenario_Lifecycle_Review.md — OWNS the findings the walks produce (the LC rows)
+  - ../DESIGN_Simulated_User_Input.md — OWNS the `/ui/input` routes a walker drives the editor with
+  - ../designs/modern-front/PLAN_Modern_Front.md — OWNS the modern-front programme M1 / M2 rest on
+  - ../designs/naval/DESIGN_Water_And_Boats.md — OWNS boats, boarding and swimming (T11)
+  - ../designs/airborne/DESIGN_Airborne_Insertion.md — OWNS the drop and assembly (T10)
+  - ../designs/modern-front/DESIGN_Drone_War_Behaviours.md — OWNS the kill chain, the drone team post, the drone stock (M2)
+-->
+# PLAN — the editor tutorials: what to walk next, by whom, and when it is done
+
+🔒 User, `2026-12-23` (R-4434): *"There is so many new features. Please … suggest what more tutorials we should implement. I mean the tutorials how
+to edit the different features in the UI editors and how to show that it is editable and that it works."* · *"please record that as a tutorial plan
+so we can follow it, even if it gets out of your context. And let's do one by one by ui lane. Or if it's possible to use 2 lanes at once, it would
+help as well."*
+
+⭐ **Read this file to resume.** §2's tables are the state: each walker updates ITS OWN rows when a tutorial starts and ends.
+
+## 1. What a tutorial is, and when it is done
+
+Every tutorial has the three parts of [TUTORIAL_Modern_Front §1](TUTORIAL_Modern_Front.md): **Build** (editing through the UI proves the feature
+is EDITABLE) · **Watch** (running it proves it WORKS) · **Weak spots** (each visible gap named with its feature scenario).
+
+```mermaid
+graph LR
+  A[merge coordinator] --> B[walk Build in the 3-D map through /ui/input]
+  B -->|a step has no editor path| F[finding: tracker row + NOTE to owner]
+  F -->|ui owns it and it blocks| X[ui fixes it in place, R-4393]
+  F --> B
+  X --> B
+  B --> C[Preview: watch, judge realism R-3130]
+  C --> D[save from the editor as the answer key]
+  D --> E[checks.json + golden, scenario-regression passes]
+  E --> G[tutorial file + this plan's row updated, push]
+```
+*What the picture shows: a finding never ends the walk — it is filed and the walk goes round it (R-106); only ui fixes editor gaps in place.*
+
+| ⭐ done means — all of these | |
+|---|---|
+| **① walked through the UI only** — the agent drives the real editor with `/ui/input` (clicks, keys, drags, [Simulated User Input](../DESIGN_Simulated_User_Input.md)) and reads it back with `GET` routes and frames | ⛔ no scenario-file edits, no authoring HTTP routes while building: they hide exactly the missing editor paths a tutorial exists to find. ⭐ 3-D map first (R-4391) |
+| **② the takes** — in the tutorial's own file, one row per step: type (🖥 editor / 🎬 3-D) · what is on screen · the subtitle (one card ≈ 3 s) | ⭐ the take format of [SCREENPLAY_HROT](SCREENPLAY_HROT.md); ⛔ no screenshots in git — frames go to chat |
+| **③ every stumble is a finding** — P1 a step cannot be done · P2 a person stumbles or gets a wrong result · P3 looks / words | a tracker row from the WALKER's block, the owning lane named, a NOTE to that lane; ⭐ ui fixes its own P1s in place (R-4393: fill the gap, do not reorganise) |
+| **④ watched in Preview and judged by realism** | ⛔ never bend a scene to make an outcome happen (R-3130) |
+| **⑤ the answer key** — the scenario built in the UI, saved from the editor, committed as `scenarios/tutorials/tut-<id>-<name>/` with `checks.json` (description *What* · *Judge*; realism rows) and `golden.json` | ⭐ `scripts/scenario-regression.sh tut-<id>-<name>` passes (R-4277) |
+| **⑥ the record** — the tutorial file written, this plan's row set to ✅ with the sha, findings listed | ⭐ the tutorial file is `docs/presentation/tutorials/TUTORIAL_<id>_<Name>.md` — ONE FILE PER TUTORIAL, so two walkers never edit the same file |
+
+**Gates** for a walk that changes no code: the new answer key + `scripts/scenario-regression.sh tut-1-house-duel tut-2-squad-house tut-4-defend-area`.
+A walk that fixes editor code adds the normal gate report (CLAUDE.md rule 8).
+
+## 2. The two queues — ⭐ THE LIVE STATE
+
+**Running two walkers at once is safe by construction:** each runs its own headless editor on its own machine, writes its own tutorial files and
+answer-key folders, takes ids from its own block, and edits only its own table below. ⭐ Merge `coordinator` before each tutorial; push after each.
+
+### 2a. Queue A — the **ui** lane *(the ground and what is dug into it; ui owns those editor tools and fixes their gaps in place)*
+
+| order | tutorial | answer key | rests on (all ✅ `2026-12-23`) | tracker | state |
+|---|---|---|---|---|---|
+| A1 | **M1 Dig in** — §3.2 | `tut-m1-ground` | `front-trench-move` · `front-foxhole-vs-rifle` · `front-trench-occupy` (4 / 4 after CE-2599) · `front-dugout-vs-bomber` · `front-bunker` | CE-13168 | 📋 next |
+| A2 | **T9 Underground** — §3.3 | `tut-9-underground` | `ug-tunnel-under-river` · `lt-tunnel-shaft-exit` · `lt-placed-ladder` · `lt-ladder-roof` · `ug-fpv-into-dugout` | CE-13169 | 📋 |
+| A3 | **T12 Mines and weather** — §3.4 | `tut-12-mines-and-weather` | `mf-clear-lane-and-cross` · `mf-recon-and-mark` · `mf-strike-and-halt` · `ua-weather-regions` | CE-13170 | 📋 |
+
+### 2b. Queue B — the **ship** lane *(what carries soldiers, and the drones; a finding in the editor goes to ui)*
+
+| order | tutorial | answer key | rests on | tracker | state |
+|---|---|---|---|---|---|
+| B1 | **T8a The APC drop-off** — §3.5 | `tut-8a-apc-dropoff` | `uc-convoy-hit` ✅ | CE-13171 | 📋 next |
+| B2 | **M2 The drone kill chain** — §3.6 | `tut-m2-kill-chain` | `front-seen-then-struck` · `front-team-post` · `front-recon-orbit` · `front-radio-vs-jammer` · `front-fibre-vs-jammer` ✅ | CE-13172 | 📋 |
+| B3 | **T10 Air assault and the drop** — §3.7 (absorbs T8b) | `tut-10-air-assault-drop` | `ua-air-assault` · `ua-airborne-drop` · `ab-c130-heavy-drop-raid` | CE-13173 | 📋 |
+| B4 | **T11 From the sea** — §3.8 | `tut-11-from-the-sea` | `nv-speedboat-to-beach` · `nv-wade-ashore` | CE-13174 | ⏸ waits on backend CE-3737 (aboard from the water), CE-3739 (the beach scenarios) |
+
+### 2c. Waiting — taken by whichever walker is free first
+
+| tutorial | waits on | tracker |
+|---|---|---|
+| **T3 re-walk** — the Bradley and the Apache attack a technical in the open ([House Defence §7](TUTORIAL_Editor_House_Defence.md)); answer key `tut-3-live-orders` | behaviors **CE-4992** (the Apache never hits) | CE-13175 |
+| **T5** vehicle duel · **T6** tank platoon · **T7** convoy ambush ([House Defence §1](TUTORIAL_Editor_House_Defence.md)) | T5: a first walk (CE-2232 unmeasured) · T6, T7: behaviors **CE-4993** (vehicle-unit tactics) | — |
+| **M3–M6** ([Modern Front §2](TUTORIAL_Modern_Front.md)) | their layers MF-3…MF-6 | — |
+
+### 2d. Done
+
+T1 · T1b · T2 · T4 · T4b — walked, answer keys `tut-1-house-duel`, `tut-1b-house-duel-plan`, `tut-2-squad-house`, `tut-4-defend-area`,
+`tut-4b-defend-area-platoon`, all in the regression suite ([House Defence §5](TUTORIAL_Editor_House_Defence.md)).
+
+## 3. The outlines — the walker turns each into its tutorial file
+
+Each outline names the stage, the Build steps and what the Watch must show. ⚠ **Every editor path below is a GUESS until walked** — finding that it
+is missing IS the walk's job (§1 ③). The model scenarios are where the stage, the numbers and the realism rows can be copied from.
+
+### 3.1 Common stage rules
+
+Copy the terrain and the place from the model scenario named; build everything else in the editor. Keep the scene small enough to film (≤ 3 min
+of Watch). Name the units as a viewer would read them (*Squad 1*, *Drone team*).
+
+### 3.2 M1 — Dig in *(queue A1; outline in [Modern Front §3](TUTORIAL_Modern_Front.md), now unblocked)*
+
+- **Stage:** `city-battle` (its 1 m grid — earthworks do not form on a 10 m grid, CE-13001).
+- **Build:** *Terrain ▸ Earthworks* — a **Ditch** as a trench, two **Foxholes**, a **Dugout**, a **Side dugout** off the trench, a **Bunker** on it ·
+  a Blue squad with its men ordered to *Defend* the trench · a Red squad 200 m off ordered to *Attack* it · M1's slope steps (§3 of the M doc).
+- **Watch:** the Blue men take the boards and fire from them; the man in the foxhole survives where a man in the open does not; Red goes to ground.
+- **Rows:** ≥ 6 Blue men in fighting positions; none upright in enemy sight once Red fires (the `front-trench-occupy` rows).
+
+### 3.3 T9 — Underground *(queue A2)*
+
+- **Stage:** `city-battle`, by the river (`ug-tunnel-under-river`).
+- **Build:** *Earthworks ▸ Tunnel* (a line) from a trench to the far bank · an **Underground post (zigzag shaft)** · the **Ladder** tool on a
+  building wall · a squad ordered to *Move* through the tunnel to the far exit · a man ordered up the ladder to the roof · a Red FPV ordered at a man
+  in a dugout.
+- **Watch:** the squad goes down, through and out; the man climbs to the roof; the FPV flies into the dugout (`ug-fpv-into-dugout`).
+- **Rows:** the squad's men reach the far exit; the climber is on the roof; the tunnel's men are never seen from above while inside.
+
+### 3.4 T12 — Mines and weather *(queue A3)*
+
+- **Stage:** the road of `mf-clear-lane-and-cross`.
+- **Build:** the **Minefield** tool across the road · a convoy on a route through it · engineers ordered to recon and clear a lane · a
+  **Weather Region** (fog) drawn over part of the route.
+- **Watch:** the lead vehicle halts at the field (or strikes a mine and the rest halt); engineers mark and clear a lane; the convoy crosses; inside
+  the fog the enemy is seen later (`ua-weather-regions`).
+- **Rows:** the convoy crosses through the cleared lane; no vehicle enters the field off the lane after it is marked.
+
+### 3.5 T8a — The APC drop-off *(queue B1)*
+
+- **Stage:** `demo-city`, the street of `uc-convoy-hit`.
+- **Build:** an armoured carrier and an infantry squad *with its men* · *Put aboard* the squad · the carrier's route with a **Hold: Unload** stop ·
+  the squad's order after it dismounts (*Clear building* or *Defend*).
+- **Four editor questions to measure first** (never measured, House Defence §1): where *Put aboard* lives (the carrier's form or the squad's) · whether
+  the route offers *Hold: Unload* · how the squad's order after the ride is given · whether the carrier can be told to withdraw after the drop.
+- **Watch:** the carrier drives in, stops, the squad dismounts at the rear and goes to its order.
+- **Rows:** the squad is aboard at start; every man is out within 20 s of the halt; the squad starts its order.
+
+### 3.6 M2 — The drone kill chain *(queue B2)*
+
+- **Stage:** `front-line` (`front-team-post`) or `demo-city` (`front-seen-then-struck`) — the walker picks the one that films better and says why.
+- **Build:** a **drone team post** with its drone stock · a recon drone ordered to watch an area · a Red mortar in that area · a Red soldier with a
+  hand jammer · the scenario's share of fibre-optic drones.
+- **Editor questions:** where the post's drone stock is set · where the fibre share is set · how a jammer is given to a man.
+- **Watch:** the recon drone circles; it sees the mortar; minutes later a strike drone launches from the post and hits it; a radio drone dies in the
+  jammer's range, a fibre drone flies on.
+- **Rows:** from `front-seen-then-struck` and `front-radio-vs-jammer`.
+
+### 3.7 T10 — Air assault and the drop *(queue B3)*
+
+- **Stage:** `test-town` (`ua-air-assault`); the drop on `basic-desert` (`ua-airborne-drop`).
+- **Build:** a UH-60 and a squad *Put aboard* · its route to a landing zone with *Hold: Unload* (or fast-rope) · the squad's order after landing ·
+  a C-130 with paratroopers and a drop zone.
+- **Watch:** the helicopter lands, the squad gets out and moves off; the paratroopers drop, land and assemble.
+- **Rows:** from `ua-air-assault` and `ua-airborne-drop`.
+
+### 3.8 T11 — From the sea *(queue B4, waits on backend)*
+
+- **Stage:** `coast`.
+- **Build:** a speedboat and a squad *Put aboard* · a route to the beach with *Hold: Unload* · the squad's order ashore · a man in the water off the boat.
+- **Watch:** the boat runs in and grounds; the squad wades ashore and moves inland; the man swims to the bank.
+- **Rows:** from `nv-speedboat-to-beach` and `nv-wade-ashore`.
+
+## 4. Why these, in this order
+
+| decision | why |
+|---|---|
+| finish what was promised before the new (T8a first in B; T3 the moment CE-4992 closes) | the user: *"maybe we haven't even implemented all the tutorials we wanted, so please get back to it"* |
+| queue A = the ground, queue B = carriers and drones | the ground's editor tools (Earthworks, Ladder, Minefield, Weather Region) are ui's to fix; carriers and drones are mostly order and form questions a non-ui walker can measure and file |
+| ship as the second walker | idle since `2026-12-22`; boats and decks are its own ground, so T11's findings land where it works |
+| M2 before T10 and T11 | every scenario it rests on passes today; the drone war is the newest work and the most asked-about |
+| T6 / T7 left waiting | their vehicle tactics are not built (CE-4993) — a tutorial now would film the gap |
