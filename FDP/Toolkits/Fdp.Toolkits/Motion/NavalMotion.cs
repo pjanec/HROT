@@ -164,6 +164,15 @@ namespace Fdp.Toolkit.Motion
                 Report(ref f, in intent, clearAstern ? NavigationResult.InProgress : NavigationResult.FailedBlocked, clearAstern ? NavigationPhase.Following : NavigationPhase.Aground);
                 return;
             }
+            // ⭐ CE-3738 — a hull that starts an order with its bow already on the bed (put on a beach, not run onto it by an order) backs off first
+            if (fol.Progress <= 0f && MathF.Abs(speed) < 0.05f && f.Water != null
+                && !Floats(f.Water, BowX(f, yaw, length), BowY(f, yaw, length), p.DraughtM))
+            {
+                fol.Stage = AirStage.Refloating;
+                fol.HoldLeft = 0f;
+                Report(ref f, in intent, NavigationResult.InProgress, NavigationPhase.Following);
+                return;
+            }
             fol.Stage = AirStage.Flying;
 
             // ① its place on the path: the nearest point ahead of the last one (never back), searched a little past where it could have got to
@@ -252,7 +261,8 @@ namespace Fdp.Toolkit.Motion
             if (f.Water != null && MathF.Abs(speed) > 1e-4f)
             {
                 float lead = MathF.Sign(speed) * length * 0.5f;     // the bow ahead, the stern astern
-                if (!Floats(f.Water, nx + c * lead, ny + s * lead, p.DraughtM) || !Floats(f.Water, nx, ny, p.DraughtM))
+                // ⭐ CE-3738 — a hull already on the bed may still move toward deeper water, never toward shallower
+                if (Stopped(f.Water, at.X + c * lead, at.Y + s * lead, nx + c * lead, ny + s * lead, p.DraughtM) || Stopped(f.Water, at.X, at.Y, nx, ny, p.DraughtM))
                 {
                     clear = false;
                     nx = at.X; ny = at.Y; speed = 0f;
@@ -306,6 +316,19 @@ namespace Fdp.Toolkit.Motion
             else w.GetComponentRW<HullFlooding>(f.Self).Flooding = flooding;
             return flooding;
         }
+
+        private static bool Stopped(TerrainWorld world, float x, float y, float toX, float toY, float draught)
+            => !Floats(world, toX, toY, draught) && !(Depth(world, toX, toY) > Depth(world, x, y));
+
+        private static float Depth(TerrainWorld world, float x, float y)
+        {
+            var w = TerrainWater.Of(world);
+            var pt = new Vector2(x, y);
+            return w.Contains(pt) ? w.DepthAt(world, pt) : float.NegativeInfinity;
+        }
+
+        private static float BowX(in MotionFrame f, float yaw, float length) => (float)f.Transform.Position.X + MathF.Cos(yaw) * length * 0.5f;
+        private static float BowY(in MotionFrame f, float yaw, float length) => (float)f.Transform.Position.Y + MathF.Sin(yaw) * length * 0.5f;
 
         public static bool Floats(TerrainWorld world, float x, float y, float draught)
         {

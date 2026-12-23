@@ -480,6 +480,18 @@ owner, which may be the brain — R-2037, user `2026-12-21`: *"brain needs to as
 starts the `OverSide` crossing from there to the seat; it plays it with the ONE crossing step (`LinkTraversals.Advance`), retargeted to the seat each tick (the boat may
 move), then removes it and he sits. ✅ Rail `CarrySystemTests.CE3737_AboardFromTheWater_…` (red with the carry's water test dropped).
 
+⭐ **AS BUILT — CE-3738 (backend `2026-12-23`, the `Embark` node is behaviors' — cross-lane):** an `Embark` order with no free passenger seat on a craft with a deck
+and a RAMP (the landing craft; also any other ramp carrier) no longer fails: `DeckNodes` (from `EmbarkNodes.Embark`, one branch) walks him to the ramp's foot,
+asks the ramp down, walks him up it in the craft's frame (CE-16000) to his own place behind the seats, asks it up; he is `Aboard` (standing, carried), never
+seated. ⛔ A craft with NO ramp (speedboat, CB90, patrol boat) still fails on full seats — there is nothing to walk up (over the side is a seat crossing). ⛔ The
+ramp's lip must be near the bed: in 1.2 m of water a wading man does not step onto it. ⚠ Men whose way to the foot starts in the water are planned by way of the
+nearest bank (CE-3736's splice), so a man who was swimming to the hull's side when the seats filled goes back toward the beach first.
+⭐ Found by its scenario and fixed (`NavalMotion`): a hull PUT on a beach (bow on the bed, never run there by an order) could not back off — it now starts such an
+order by refloating astern, and a hull already on the bed may always move toward deeper water. ⚠ A beach ORDER still stops with the bow at draught depth
+(≈ 1.45 m for the LCM), deeper than men can walk aboard from — the hull has one draught, no shallow bow.
+✅ Rails `EmbarkNodesTests.CE3738_…`, `NavalMotionTests.CE3738_…`; scenario `nv-board-and-stand` (nine seats taken, five ordered: two sit, three stand, the craft
+backs off with all five).
+
 **Feature scenarios** *(`scenarios/demos/naval/…`, on `coast`'s sandy beach — the bed 1 : 40, ≈ 1.2 m deep 48 m out; rows in the checks grammar, ⚠ = a cue to add)*
 
 | scenario | the scene | success — machine-checked rows |

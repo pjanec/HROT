@@ -340,6 +340,28 @@ namespace Fdp.Toolkit.Tests.Motion
             Assert.True(Vector2.Distance(new Vector2(end.X, end.Y), new Vector2(370f, 150f)) <= NavalMotionModel.DefaultArrivalRadiusM + 1f, $"ended at {end}");
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-3738</c> — a boat PUT on a beach (its bow on the land, never run there by an order) and ordered back out: it backs off astern and
+        /// sails; ordered further up the beach it still stops. 🔴 Red-proof: the start-of-order refloat dropped ⇒ it is blocked, Aground.
+        /// </summary>
+        [Fact]
+        public void CE3738_ABoatPutOnABeach_OrderedOut_BacksOff()
+        {
+            ChannelWorld();
+            var boat = Boat(new Vector3(370f, 399f, 2f));
+            _w.SetComponent(boat, new SimTransform { Position = new Vector3(370f, 399f, 2f), Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI / 2f) });   // bow north at y 403: on the land
+            Order(boat, new Vector3(370f, 150f, 2f), 15);
+            bool Done() => _w.GetComponentRO<NavigationStatus>(boat).Result == NavigationResult.Arrived;
+            int frames = 0;
+            while (!Done() && frames++ < 30 * 120)
+            {
+                Tick();
+                Assert.NotEqual(NavigationResult.FailedBlocked, _w.GetComponentRO<NavigationStatus>(boat).Result);
+            }
+            Assert.True(Done());
+            Assert.True(_w.GetComponentRO<SimTransform>(boat).Position.Y < 165f);
+        }
+
         /// <summary>⭐ <c>CE-13129</c> — a RE-SENT move to the same point (a brain re-issuing its order) keeps the path and the follower's place on it: no stop, no replan.</summary>
         [Fact]
         public void CE13129_AReSentMove_KeepsThePathAndItsPlace()
