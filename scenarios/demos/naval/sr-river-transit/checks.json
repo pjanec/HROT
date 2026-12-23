@@ -36,7 +36,7 @@
      ],
      "Speed": 6,
      "Mode": "Route",
-     "Lead": 1000,
+     "Lead": "@swift",
      "Rank": 1
     }
    }
@@ -56,7 +56,7 @@
      ],
      "Speed": 6,
      "Mode": "Route",
-     "Lead": 1000,
+     "Lead": "@swift",
      "Rank": 2
     }
    }
