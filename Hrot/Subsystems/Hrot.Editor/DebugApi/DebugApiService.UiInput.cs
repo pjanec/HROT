@@ -507,7 +507,7 @@ namespace Hrot.Editor.DebugApi
             if (body?["window"]?.GetValue<string>() is not { Length: > 0 } window) return UiFail(400, "A body {window:'Title'}.");
             return ImGuiElements.Focus(window)
                 ? UiOk(new JsonObject { ["window"] = window, ["frame"] = WindowInput.Current.Frame })
-                : UiFail(404, $"No ImGui window named '{window}'.");
+                : UiFail(404, ImGuiElements.WindowMiss(window));   // ⭐ CE-18000 (§7.2a) — the miss NAMES the windows the host knows
         }
     }
 }

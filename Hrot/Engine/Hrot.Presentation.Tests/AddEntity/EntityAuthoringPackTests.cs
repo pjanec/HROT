@@ -121,4 +121,37 @@ public sealed class EntityAuthoringPackTests : IDisposable
 
         Assert.Same(shell, mi.EntityAuthoring!.Pickers);
     }
+
+    /// <summary>
+    /// ⭐⭐ CE-18000 (docs/DESIGN_Simulated_User_Input.md §7.2a) — an OPEN picker is ADDRESSABLE BY NAME, because the ONE picker factory
+    /// registers it as a window-name source. 📌 Found walking tutorial T8a: <c>focus {"window":"New Scenario"}</c> 404'd for five frames
+    /// while the picker was open as <c>New Scenario##picker</c>, and the suffix could only be learnt by reading engine source.
+    /// 🔴 Red-proof (compiles): drop the <c>AddWindowNameSource</c> call from <c>EntityAuthoring.CreatePickers</c> ⇒ the open picker's name
+    /// is absent and this rail fails — which is the whole gap.
+    /// </summary>
+    [Fact]
+    public void CE18000_AnOpenPicker_IsNamedAmongTheAddressableWindows_ByConstruction()
+    {
+        Fdp.Presentation.Raylib.ImGuiElements.ClearWindowNameSources();
+        try
+        {
+            var pickers = EntityAuthoring.CreatePickers();
+
+            // ⛔ closed: the factory's source must report NOTHING, never a stale name
+            Assert.DoesNotContain(Fdp.Presentation.Raylib.ImGuiElements.AddressableWindows(), w => w.Name.Contains("##picker"));
+
+            pickers.OpenPicker(new NodeEditor.UI.Picker.PickerRequest
+            {
+                ContextKey = "ce18000.test",
+                Title = "New Scenario",
+                ItemsProvider = () => System.Array.Empty<NodeEditor.UI.Picker.PickerEntry>(),
+            }, _ => { });
+
+            var names = Fdp.Presentation.Raylib.ImGuiElements.AddressableWindows();
+
+            Assert.Contains(names, w => w.Name == "New Scenario##picker");   // ⭐ the exact name /ui/imgui/* needs
+            Assert.Contains(names, w => w.Source == "asset picker");         // ⭐ and it says where it came from
+        }
+        finally { Fdp.Presentation.Raylib.ImGuiElements.ClearWindowNameSources(); }
+    }
 }

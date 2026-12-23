@@ -205,6 +205,19 @@ public sealed class PickerWindow
         _isOpen = true;
     }
 
+    /// <summary>
+    /// ⭐⭐ CE-18000 (docs/DESIGN_Simulated_User_Input.md §7.2a) — the ImGui window NAME this picker draws under while it is open
+    /// (<c>"{Title}##picker"</c>), or <c>null</c> when it is closed.
+    /// <para>⚠ It is the full name, <c>##picker</c> included, because that — not the visible title — is what addresses the window
+    /// (<c>igFindWindowByName</c>, and so every <c>/ui/imgui/*</c> route). A walking agent had no way to learn it but to read this file.</para>
+    /// <para>⛔ A plain property on purpose: <c>NodeEditor.UI</c> references <c>NodeEditor.Core</c> and ImGui.NET only, and must gain no
+    /// dependency on FDP diagnostics — the HROT side reads this and publishes it.</para>
+    /// </summary>
+    public string? OpenWindowName => _isOpen ? _windowTitle : null;
+
+    /// <summary>⭐ CE-18000 — the picker's visible title while it is open (no <c>##picker</c>), or <c>null</c> when closed.</summary>
+    public string? OpenTitle => _isOpen ? _title : null;
+
     // ── DrawFrame ─────────────────────────────────────────────────────────────
 
     /// <summary>Render the picker window. Call once per ImGui frame.</summary>

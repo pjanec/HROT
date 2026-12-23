@@ -144,4 +144,10 @@ public sealed class PickerRegistry : IPickerRegistry
     /// </summary>
     public void DrawFrame()
         => _window.DrawFrame();
+
+    /// <summary>⭐ CE-18000 (§7.2a) — the open picker's full ImGui window name (<c>"{Title}##picker"</c>), or null when none is open.</summary>
+    public string? OpenWindowName => _window.OpenWindowName;
+
+    /// <summary>⭐ CE-18000 — the open picker's visible title, or null when none is open.</summary>
+    public string? OpenTitle => _window.OpenTitle;
 }

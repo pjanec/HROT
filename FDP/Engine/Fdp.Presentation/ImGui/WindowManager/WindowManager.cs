@@ -132,6 +132,11 @@ public class WindowManager
     {
         _atlas = atlas;
 
+        // ⭐⭐ CE-18000 (docs/DESIGN_Simulated_User_Input.md §7.2a) — EVERY shell that has a window manager can name its windows, by
+        //    construction: a /ui/imgui/* miss asks this back. ⛔ Not wired per host — a host that forgot would answer "no window list
+        //    is registered", which is exactly the silent gap the walk found.
+        Fdp.Presentation.Raylib.ImGuiElements.AddWindowNameSource(AddressableWindowNames);
+
         // ⭐⭐ B-10 K1 (docs/UX/DESIGN_Input_And_Commands.md §5) — the ONE key router, on every host by construction; its Global scope is
         //    this window manager's shell commands (Ctrl+S from anywhere). ⛔ SUPERSEDED: the editor-only shell hotkey pump (BATCH-06).
         Keys = new Fdp.Presentation.Input.KeyRouter(new Fdp.Presentation.Input.ImGuiInputSource(), Fdp.Toolkit.Input.Keymap.Process) { GlobalCommands = _shellCommands };
@@ -232,6 +237,22 @@ public class WindowManager
 
     public bool TryGetWindow(string id, [MaybeNullWhen(false)] out ManagedWindow window)
         => _windows.TryGetValue(id, out window);
+
+    // ── CE-18000 (docs/DESIGN_Simulated_User_Input.md §7.2a) — the addressable ImGui window names ────
+
+    /// <summary>
+    /// ⭐⭐ CE-18000 (§7.2a) — this manager's contribution to the addressable window names: every OPEN managed window as
+    /// <c>"{Title}###{Id}"</c>. Registered on <c>ImGuiElements</c> from the constructor, so every shell with a window manager has it.
+    /// <para>⚠ <b>Best effort, never exhaustive</b> — ImGui exports no enumeration, so a window nobody reports simply is not here.
+    /// ⛔ An absence is therefore not evidence that a window is closed.</para>
+    /// </summary>
+    public IReadOnlyList<Fdp.Presentation.Raylib.ImGuiElements.WindowName> AddressableWindowNames()
+    {
+        var names = new List<Fdp.Presentation.Raylib.ImGuiElements.WindowName>();
+        foreach (var w in _windows.Values)
+            if (w.IsOpen) names.Add(new Fdp.Presentation.Raylib.ImGuiElements.WindowName(w.WindowInternalName, "managed window"));
+        return names;
+    }
 
     // �� Programmatic API �������������������������������������������������������
 

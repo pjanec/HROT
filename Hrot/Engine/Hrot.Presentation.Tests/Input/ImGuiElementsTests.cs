@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 using Fdp.Presentation.Raylib;
 using ImGuiNET;
@@ -80,6 +81,77 @@ public sealed class ImGuiElementsTests
             Assert.Contains("No ImGui window named 'Nope'", error);
         }
         finally { ImGui.DestroyContext(ctx); }
+    }
+
+    // ── CE-18000 (docs/DESIGN_Simulated_User_Input.md §7.2a) — the miss NAMES the open windows ──────
+    // 📌 Found walking tutorial T8a: `focus {"window":"New Scenario"}` 404'd for five frames while the picker
+    //    was open as `New Scenario##picker`, and the only way to learn the `##picker` suffix was to read
+    //    PickerWindow.cs — which the ai-debug-http skill forbids. §7.2 had PROMISED a 404 naming the windows.
+
+    [Fact]
+    public void CE18000_AWindowMiss_NamesTheOpenWindows_AndWhereEachCameFrom()
+    {
+        ImGuiElements.ClearWindowNameSources();
+        try
+        {
+            ImGuiElements.AddWindowNameSource(() => new[]
+            {
+                new ImGuiElements.WindowName("New Scenario##picker", "asset picker"),
+                new ImGuiElements.WindowName("Properties###properties", "managed window"),
+            });
+            var miss = ImGuiElements.WindowMiss("New Scenario");
+
+            Assert.Contains("No ImGui window named 'New Scenario'", miss);
+            Assert.Contains("New Scenario##picker", miss);      // ⭐ the name the caller actually needed
+            Assert.Contains("asset picker", miss);              // ⭐ and WHERE it came from
+            Assert.Contains("Properties###properties", miss);
+            Assert.Contains("BEST EFFORT", miss);               // ⛔ never read as "these are all the windows"
+        }
+        finally { ImGuiElements.ClearWindowNameSources(); }
+    }
+
+    [Fact]
+    public void CE18000_ASourceThatThrows_IsSkipped_AndDoesNotBlindTheRest()
+    {
+        ImGuiElements.ClearWindowNameSources();
+        try
+        {
+            ImGuiElements.AddWindowNameSource(() => throw new InvalidOperationException("a host mid-teardown"));
+            ImGuiElements.AddWindowNameSource(() => new[] { new ImGuiElements.WindowName("Properties###properties", "managed window") });
+
+            var names = ImGuiElements.AddressableWindows();
+
+            Assert.Single(names);
+            Assert.Equal("Properties###properties", names[0].Name);
+        }
+        finally { ImGuiElements.ClearWindowNameSources(); }
+    }
+
+    [Fact]
+    public void CE18000_WithNoSource_TheMissSaysSo_RatherThanImplyingNothingIsOpen()
+    {
+        ImGuiElements.ClearWindowNameSources();
+        var miss = ImGuiElements.WindowMiss("New Scenario");
+
+        Assert.Contains("No open window is reported", miss);
+        Assert.Contains("Title###id", miss);        // ⭐ the conventions, so the caller is not left guessing
+        Assert.Contains("Title##picker", miss);
+    }
+
+    [Fact]
+    public void CE18000_TheSameSource_IsNotRegisteredTwice()
+    {
+        ImGuiElements.ClearWindowNameSources();
+        try
+        {
+            Func<IEnumerable<ImGuiElements.WindowName>> source =
+                () => new[] { new ImGuiElements.WindowName("Properties###properties", "managed window") };
+            ImGuiElements.AddWindowNameSource(source);
+            ImGuiElements.AddWindowNameSource(source);
+
+            Assert.Single(ImGuiElements.AddressableWindows());   // ⛔ a host built twice must not double the list
+        }
+        finally { ImGuiElements.ClearWindowNameSources(); }
     }
 
     private static IntPtr Context(Vector2 size)
