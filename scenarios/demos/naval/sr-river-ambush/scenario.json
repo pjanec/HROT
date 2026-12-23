@@ -1,0 +1,308 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "coast",
+    "description": "What: on coast, the gunboat 'Blue Swift' (TKB 124, a coxswain, two crewed guns, two riders) lies at sea off the river's mouth (480, 580). At 2 s it is ordered up the river into the lagoon (725, 770): in through the estuary, up the deep reach and east along the channel. Two hostile riflemen ('Ambusher 1', 'Ambusher 2') lie in AMBUSH 25 m from the river's west bank at (445, 725) and (447, 755) - the deep reach is their kill zone. Judge (DESIGN_Small_Boat_Raids SR-11, CE-13124): the Swift's guns return fire on the ambushers; it DRIVES THROUGH - it never stops inside the kill zone - never runs aground, and reaches the lagoon. Fail: it stops in the reach to fight, turns back, or runs onto a bank. Outcome (a band, never blocking): the ambushers hit."
+  },
+  "entities": {
+    "5c0f0000-0000-4000-8000-000000000210": {
+      "SimTransform": {
+        "Position": [
+          480,
+          580,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 124
+      },
+      "EntityInfo": {
+        "Name": "Blue Swift",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 700,
+        "Max": 700
+      },
+      "SeatPresetsFilled": {
+        "Filled": 1
+      },
+      "PassengerBuffer": {
+        "Count": 5,
+        "Passengers": [
+          "5c0f0000-0000-4000-8000-000000000211",
+          "5c0f0000-0000-4000-8000-000000000212",
+          "5c0f0000-0000-4000-8000-000000000213",
+          "5c0f0000-0000-4000-8000-000000000214",
+          "5c0f0000-0000-4000-8000-000000000215"
+        ],
+        "Seats": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      }
+    },
+    "5c0f0000-0000-4000-8000-000000000211": {
+      "SimTransform": {
+        "Position": [
+          484.6,
+          580.0,
+          1.5
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Coxswain",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "5c0f0000-0000-4000-8000-000000000210",
+        "Seat": 0
+      }
+    },
+    "5c0f0000-0000-4000-8000-000000000212": {
+      "SimTransform": {
+        "Position": [
+          482.7,
+          580.0,
+          3.8
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Tub Gunner",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "5c0f0000-0000-4000-8000-000000000210",
+        "Seat": 1
+      }
+    },
+    "5c0f0000-0000-4000-8000-000000000213": {
+      "SimTransform": {
+        "Position": [
+          475.6,
+          580.0,
+          1.9
+        ],
+        "Rotation": [
+          0,
+          0,
+          -1.0,
+          0.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Aft Gunner",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "5c0f0000-0000-4000-8000-000000000210",
+        "Seat": 2
+      }
+    },
+    "5c0f0000-0000-4000-8000-000000000214": {
+      "SimTransform": {
+        "Position": [
+          483.3,
+          580.0,
+          3.6
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 600
+      },
+      "EntityInfo": {
+        "Name": "Blue Tub Gun",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "5c0f0000-0000-4000-8000-000000000210",
+        "Seat": 3
+      }
+    },
+    "5c0f0000-0000-4000-8000-000000000215": {
+      "SimTransform": {
+        "Position": [
+          475.1,
+          580.0,
+          1.8
+        ],
+        "Rotation": [
+          0,
+          0,
+          -1.0,
+          0.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 600
+      },
+      "EntityInfo": {
+        "Name": "Blue Aft Gun",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "5c0f0000-0000-4000-8000-000000000210",
+        "Seat": 4
+      }
+    },
+    "5c0f0000-0000-4000-8000-000000000216": {
+      "SimTransform": {
+        "Position": [
+          476.4,
+          581.2,
+          1.05
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Rider 1",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      }
+    },
+    "5c0f0000-0000-4000-8000-000000000217": {
+      "SimTransform": {
+        "Position": [
+          475.0,
+          579.0,
+          1.05
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Rider 2",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      }
+    },
+    "5c0f0000-0000-4000-8000-000000000240": {
+      "SimTransform": {
+        "Position": [
+          445,
+          725,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 2003
+      },
+      "EntityInfo": {
+        "Name": "Ambusher 1",
+        "ForceId": "Hostile"
+      },
+      "Behavior": {
+        "Name": "CombatPosture",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    },
+    "5c0f0000-0000-4000-8000-000000000241": {
+      "SimTransform": {
+        "Position": [
+          447,
+          755,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 2003
+      },
+      "EntityInfo": {
+        "Name": "Ambusher 2",
+        "ForceId": "Hostile"
+      },
+      "Behavior": {
+        "Name": "CombatPosture",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    }
+  }
+}
