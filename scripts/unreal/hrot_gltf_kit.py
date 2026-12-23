@@ -9,7 +9,7 @@ metres -> cm, written as it is: Unreal's OBJ import flips y itself), the ground 
 spec "measureBelow": f - length and middle measured on what lies below f of the height (a helicopter's fuselage, not its blades)
 --length    the real overall length (m) - the model is scaled to it
 --spec      {"parts": {"Hull": ".*", "Turret": "Turret.*"},        node-name regexes, first match wins (a node matching none goes to the first part)
-             "cuts": [{"from": "Turret", "to": "Gun", "box": [[x0, y0, z0], [x1, y1, z1]]}],   triangles whose centroid lies in the box (OUTPUT frame, m) move
+             "cuts": [{"from": "Turret", "to": "Gun", "box": [[x0, y0, z0], [x1, y1, z1]]}],   triangles whose centroid lies in the box (OUTPUT frame, m) move; "outside": [cx, cy, r] = and farther than r from that vertical axis
              "hull": "Hull"}                                       the part whose footprint centres the origin ("*" = the whole model)
 Prints and writes each part's bounds; the turret ring and the gun's trunnion are read off them by the caller (the kit job).
 """
@@ -82,13 +82,16 @@ def main():
         for t in L: t[1] = (t[1] - c) * k
     for cut in spec.get("cuts", []):   # move triangles by centroid
         lo, hi = np.array(cut["box"][0]), np.array(cut["box"][1]); moved = 0
+        ox = cut.get("outside")   # [cx, cy, r]: and farther than r from that vertical axis - a rotor's blades, not the spine under them (the Comanche)
+        def sel(C):
+            m = np.all((C >= lo) & (C <= hi), 1)
+            return m & (np.hypot(C[:, 0] - ox[0], C[:, 1] - ox[1]) > ox[2]) if ox else m
         for mat, H, U, I in tris[cut["from"]]:
-            C = H[I].mean(1); inb = np.all((C >= lo) & (C <= hi), 1)
+            inb = sel(H[I].mean(1))
             if inb.any():
                 tris.setdefault(cut["to"], []).append([mat, H, U, I[inb]]); moved += int(inb.sum())
-            I[:] = I  # (kept below by mask)
         for t in tris[cut["from"]]:
-            C = t[1][t[3]].mean(1); t[3] = t[3][~np.all((C >= lo) & (C <= hi), 1)]
+            t[3] = t[3][~sel(t[1][t[3]].mean(1))]
         print(f"cut {cut['from']} -> {cut['to']}: {moved} triangles")
     out = {"name": a.name, "scale": k, "parts": {}, "materials": {}}
     for part, L in tris.items():
