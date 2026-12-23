@@ -10,6 +10,21 @@ related-designs:
 Lane `tutorial`, branch `tutorial`, id blocks **`CE-18000`–`CE-18999`** and **`R-18000`–`R-18999`**.
 Scope FROZEN at `6766bf1445` on `coordinator` (handoff rule); later documents are FYI only.
 
+## 0. ⭐⭐ What this lane is FOR — the walk is a UI-gap hunt *(user, `2026-12-23`, R-18000)*
+
+> 🔒 **User, verbatim:** *"The goal of the tutorial is not just to create the tutorial, but to identify missing places in the UI and in the
+> editor, and missing functionality, allowing the user to edit the stuff in a user-friendly way. So it's your task to design a proper solution
+> and implement it if you find something like that."* · *"please set up an hourly wake up like the other lanes are having for checking the
+> states of the other lanes, so you do not accidentally duplicate the work of some other lane if they work on something from the editor and UI
+> areas."*
+
+| ⭐ the rule | |
+|---|---|
+| ⭐⭐⭐ **a gap found on a walk is DESIGNED and BUILT by this lane** — not only filed | ⛔ this SUPERSEDES the handoff's *"Do not fix editor code yourself"* for this lane (the user's words above). The handoff's other fences stand: UI-only walking, no scenario-file edits while building, no screenshots in git |
+| ⭐⭐ **a gap still gets its tracker row first** (`CE-18000`…, P1/P2/P3, owner named) **before any code** | ⭐ so `ui` can see it coming; a NOTE to `ui` for anything this lane does NOT take |
+| ⭐⭐⭐ **no duplicate work with `ui`** — the HOURLY LANE CHECK (`trig_01TqUFTuQnjwZ26s1o8du1hp`, :23 past the hour, into this lane's own session) fetches every lane and drops any row `ui` has already started | ⛔ a firing never touches hooks, settings, permissions or scheduled tasks |
+| ⭐⭐ **a UI change follows the normal obligations** — design + UML before building (CLAUDE.md), an SVG mockup for anything visual (R-4138/R-4143), the fidelity check by the builder (R-4146), rails red-proved, the as-built folded back (obligation ⑤) | ⛔ a one-off patch with no design is not a *"proper solution"* |
+
 ## 1. Now
 
 **B1 — T8a The APC drop-off** (CE-13171, answer key `tut-8a-apc-dropoff`) — 🔨 STARTED `2026-12-23` at `152eae0f`
