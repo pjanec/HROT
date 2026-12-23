@@ -353,8 +353,8 @@ public sealed class EntityTypeCatalogTests
         // ⭐ CE-4273 (Next_2 A-10) — the seed's 75 + the Car. ⛔ SUPERSEDED: "slot = position in sorted order" — true of the seed only; §2j says a name
         //   KEEPS its slot and an addition takes the next free one (the Car sorts among the C's and sits in slot 75). The invariant now: one cell per
         //   name, on the grid, inside the pages.
-        Assert.Equal(179, idx.Count);   // ⭐ CE-6579 — + the Assault RHIB and the small ship (page 2); ⭐ CE-4987 — + the US grenadier (216, behaviors `3e91ad81`) and the infantry machine gunner (2028, ui `thumbnails.py --types 2028 --pack`); ⭐ CE-6521 — + the 21 terrain-pick renders (blocks, houses: page 2);// ⭐ U-1b — + the 6 shooting-range targets (page 1, row 7-8); ⭐ CE-4648 — + the 6 Afghan civilians and 3 Afghan fighters (R-1066); + the 6 Middle-East civilians and 3 fighters (the Insurgent REPLACED, not added); ⭐ CE-4623 AU-2 — + the 11 animal thumbnails (80cc7fdda); ⭐ CE-6007 — + the bulldozer (page 1, slot 4/1); ⭐ CE-4618 — + the radar SAM truck (page 1, slot 5/1); ⭐ CE-4621 — + the motorcycle (page 1, slot 0/2); ⭐ CE-4624 — + the mine clearer (page 1, slot 2/2)
-        Assert.Equal(179, ThumbnailAtlas.Shared.Count);   // ⭐ CE-4967 (W-2) — + the 30 captures of the types that had a model and no photo (page 2): animals, soldiers, aircraft, ground vehicles
+        Assert.Equal(189, idx.Count);   // ⭐ CE-3816 — + the ten unreal-ig vehicle models (page 2); ⭐ CE-6579 — + the Assault RHIB and the small ship (page 2); ⭐ CE-4987 — + the US grenadier (216, behaviors `3e91ad81`) and the infantry machine gunner (2028, ui `thumbnails.py --types 2028 --pack`); ⭐ CE-6521 — + the 21 terrain-pick renders (blocks, houses: page 2);// ⭐ U-1b — + the 6 shooting-range targets (page 1, row 7-8); ⭐ CE-4648 — + the 6 Afghan civilians and 3 Afghan fighters (R-1066); + the 6 Middle-East civilians and 3 fighters (the Insurgent REPLACED, not added); ⭐ CE-4623 AU-2 — + the 11 animal thumbnails (80cc7fdda); ⭐ CE-6007 — + the bulldozer (page 1, slot 4/1); ⭐ CE-4618 — + the radar SAM truck (page 1, slot 5/1); ⭐ CE-4621 — + the motorcycle (page 1, slot 0/2); ⭐ CE-4624 — + the mine clearer (page 1, slot 2/2)
+        Assert.Equal(189, ThumbnailAtlas.Shared.Count);   // ⭐ CE-4967 (W-2) — + the 30 captures of the types that had a model and no photo (page 2): animals, soldiers, aircraft, ground vehicles
         Assert.True(idx.TryGet("Car", out _, out _, out _, out _, out _));
 
         var names = idx.Names.ToList();
@@ -702,6 +702,12 @@ public sealed class EntityTypeCatalogTests
         130 Kamikaze robot | dis 1.1.0.50.201.0.0 | family Ugv | folder Platform/Land/Unmanned Ground Vehicle | icon -
         131 Assault RHIB | dis 1.3.225.18.0.0.0 | family AssaultRhib | folder Platform/Surface/United States/Assault Boat | icon -
         132 Small ship (patrol / support) | dis 1.3.225.16.0.0.0 | family SmallShip | folder Platform/Surface/United States/Small Ship | icon -
+        133 Leopard 2 | dis 1.1.78.1.2.0.0 | family Tank | folder Platform/Land/Germany/Tank | icon _tank
+        134 T-62A | dis 1.1.222.1.4.1.0 | family Tank | folder Platform/Land/Russia/Tank | icon _tank
+        135 EBRC Jaguar | dis 1.1.71.2.17.0.0 | family Afv | folder Platform/Land/France/Armored Fighting Vehicle | icon _afv
+        136 Patriot launcher (trailer) | dis 1.1.225.28.2.2.2 | family AirDefenceVehicle | folder Platform/Land/United States/Air Defence Vehicle | icon _wheeled
+        137 Patriot launcher (MAN truck) | dis 1.1.78.28.4.2.2 | family AirDefenceVehicle | folder Platform/Land/Germany/Air Defence Vehicle | icon _wheeled
+        138 Renault TRM radar truck | dis 1.1.71.28.200.0.0 | family AirDefenceVehicle | folder Platform/Land/France/Air Defence Vehicle | icon _wheeled
         200 Rifleman | dis 3.1.225.11.5.42.0 | family Person | folder Life Form/Land/United States/Army | icon _person
         201 Officer | dis 3.1.225.11.150.30.0 | family Person | folder Life Form/Land/United States/Army | icon _person
         202 Rifleman (Stinger) | dis 3.1.225.11.85.2.0 | family Person | folder Life Form/Land/United States/Army | icon _person
@@ -740,6 +746,10 @@ public sealed class EntityTypeCatalogTests
         412 AH-64 (flame) | dis 1.2.225.20.1.0.200 | family AttackHelicopter | folder Platform/Air/United States/Attack Helicopter | icon -
         413 A-10C (GBU-12) | dis 1.2.225.2.4.3.201 | family AttackJet | folder Platform/Air/United States/Attack/Strike | icon -
         414 UH-60A Black Hawk (drone carrier) | dis 1.2.225.21.2.1.201 | family Helicopter | folder Platform/Air/United States/Utility Helicopter | icon -
+        415 CH-47 Chinook | dis 1.2.225.23.1.1.0 | family Helicopter | folder Platform/Air/United States/Cargo Helicopter | icon -
+        416 MH-6 Little Bird | dis 1.2.225.25.4.1.0 | family Helicopter | folder Platform/Air/United States/Special Operations Helicopter | icon -
+        417 RAH-66 Comanche (attack helicopter) | dis 1.2.225.20.4.0.0 | family AttackHelicopter | folder Platform/Air/United States/Attack Helicopter | icon -
+        418 Cessna 172 | dis 1.2.225.85.11.1.0 | family Jet | folder Platform/Air/United States/Civilian Fixed Wing Aircraft | icon -
         600 M2 HMG | dis 1.1.0.42.1.1.0 | family WeaponSystem | folder Platform/Land/Fixed Gun | icon -
         601 DShK HMG | dis 1.1.0.42.1.2.0 | family WeaponSystem | folder Platform/Land/Fixed Gun | icon -
         602 M134 minigun | dis 1.1.0.42.2.0.0 | family WeaponSystem | folder Platform/Land/Fixed Gun | icon -
@@ -870,6 +880,8 @@ public sealed class EntityTypeCatalogTests
         8860 Objective | dis - | family Unknown | folder Other | icon -
         8861 Trigger | dis - | family Unknown | folder Other | icon -
         8870 Course | dis - | family Unknown | folder Other | icon -
+        8880 Lift Car | dis 5.1.0.5.202.0.0 | family Unknown | folder Cultural Feature/Land/Obstacle | icon -
+        8881 Train Car | dis 5.1.0.5.203.0.0 | family Unknown | folder Cultural Feature/Land/Obstacle | icon -
         """;
 
     /// <summary>⭐ The DIS names as <c>DisNames.json</c> held them — the class table must name exactly these levels; ⭐ C3 adds the
@@ -915,6 +927,7 @@ public sealed class EntityTypeCatalogTests
         1.2.*.47 Light/Patrol Craft
         1.2.*.50 Unmanned Air Vehicle
         1.2.*.57 Non-Combatant Commercial Aircraft
+        1.2.*.85 Civilian Fixed Wing Aircraft
         1.3 Surface
         1.3.*.7 Patrol Craft
         1.3.*.11 Landing Craft

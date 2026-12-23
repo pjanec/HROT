@@ -150,6 +150,7 @@ public static class VisualFamilies
         ["Helicopter"] = VisualFamily.Helicopter,
         ["Jet"] = VisualFamily.Jet,
         ["CargoPlane"] = VisualFamily.CargoPlane,
+        ["CivilAircraft"] = VisualFamily.Jet,   // ⭐ CE-3816 (backend; a cross-lane one-line edit) — 1.2.*.85 the Cessna 172: the nearest existing family until it has its own
         ["WeaponSystem"] = VisualFamily.WeaponSystem,   // ⭐ CE-1087 — and its subclasses (HMG, Minigun, ATGM, Launcher, Sentry)
         ["Mortar"] = VisualFamily.WeaponSystem,         // ⭐ CE-1087 — a tube is a weapon system (Indirect Fire IF-G)
         ["TowedArtillery"] = VisualFamily.WeaponSystem,

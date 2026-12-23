@@ -2196,6 +2196,7 @@ namespace Hrot.Map.Definitions.Tkb
             DefineMineClearer(builder);             // ⭐ CE-4624 (MS-T4, MF-9) — the mine-clearing vehicle: plough / flail / line charge
             DefineBridgeLayers(builder);            // ⭐ CE-4693 (BL-S3 / BL-S4) — the assault bridge layer and the floating-bridge engineer
             DefineFlameTank(builder);               // ⭐ CE-3486 (flame FL-2) — the M67 flame tank
+            DefineIgModelVehicles(builder, tkbDb);  // ⭐ CE-3816 — the ten vehicles unreal-ig has models for
 
             // ⭐ IF-1 (I8, FM-1) — the ARTILLERY BATTERY: a body-less commander unit (class ArtilleryUnit 11.1.*.4) whose roster is its guns;
             //   a Strike to it resolves to ArtilleryUnitStrike (the behaviour lane's battery play). Three M109s, placed by hand (no auto spawn).
@@ -2706,6 +2707,301 @@ namespace Hrot.Map.Definitions.Tkb
             tkbDb.Register(t);
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-3816</c> (NOTE_UnrealIg_To_Backend_New_Vehicle_Models; 🔒 user: "tell the HROT about the new models we have so they could extend their entity description") —
+        /// the TEN vehicles unreal-ig has models for, each a copy of its nearest existing type: the two tanks (M1 / T-72), the Jaguar (an armoured car), the two Patriot launchers
+        /// and the TRM radar truck (the radar SAM), the CH-47 and MH-6 (the UH-60), the RAH-66 (the AH-64) and the Cessna 172 (the C-130's flight, civil). Sizes, pivots and muzzles
+        /// are the note's (its frame: the origin on the ground under the middle, so the aircraft are GroundCentre-referenced). Weapons are existing catalog rounds; all other
+        /// numbers are design values. ⚠ The note's boxes include gun, antennas and blades, so HROT's hit boxes are the model's overall box.
+        /// </summary>
+        private static void DefineIgModelVehicles(NedTkbBuilder builder, TkbDatabase tkbDb)
+        {
+            static Fdp.Toolkit.Tkb.Domain.BodyGeometryDto OnGround(float length, float width, float height) => new()
+            {
+                ReferencePoint = Fdp.Toolkit.Tkb.Domain.ReferencePointKind.GroundCentre,
+                Length = length, Width = width, Height = height, BodyCentreZ = height * 0.5f,
+            };
+
+            // ── the LEOPARD 2 — the M1's figures and weapons (the Rh-120 fires the same 120 mm rounds), the note's size and pivots ──
+            builder
+                .DefineVehicle(TkbEntityTypes.Tank_Leopard2, "Leopard 2")
+                .WithVisual(TkbEntityTypes.Tank_Leopard2, v => { v.SymbolCode = "SFGPUCIZ-------"; v.ColorHex = "#4B5A3A"; v.Scale = 1.2f; v.ShowLabel = true; })
+                .WithPhysics(TkbEntityTypes.Tank_Leopard2, p =>
+                {
+                    p.Mass = 62_000; p.Length = 9.67f; p.Width = 3.95f; p.Height = 3.97f;
+                    p.MaxSpeed = 20f; p.MaxSpeedRev = 12f; p.Acceleration = 2.5f; p.TurnRate = 15f;
+                    p.Mobility = TerrainMobility.Tracked;
+                })
+                .WithCombat(TkbEntityTypes.Tank_Leopard2, c =>
+                {
+                    c.ArmorFront = 600; c.ArmorSide = 350; c.ArmorRear = 200; c.ArmorTop = 60; c.ArmorFrontCe = 900; c.ArmorSideCe = 450; c.ArmorBottom = 50;
+                    c.MaxHealth = 3000; c.BlastSusceptibility = 0f; c.EyeHeight = 2.7f;
+                    c.Weapons.Add(new WeaponMount
+                    {
+                        WeaponType = "120mm_M256", Ammunition = 42, Range = 3000, RateOfFire = 6, Penetration = 650, DamagePerHit = 1200,
+                        Category = WeaponCategory.TankGun, TurretIndex = 0, AimSeconds = 3.5f, DispersionMils = 0.3f,
+                        MuzzleOffset = new System.Numerics.Vector3(3.2f, 0f, 0f),
+                        AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_120mmApfsds),
+                        Loadout = TankLoadout(TkbEntityTypes.Munition_120mmApfsds, 20, 10, 12),
+                    });
+                    c.Weapons.Add(Coax(new System.Numerics.Vector3(1.0f, 0.5f, 0.1f)));
+                    c.Weapons.Add(SmokeDischargers(tubes: 16, salvos: 2));
+                    c.SensorRange = 8000;
+                })
+                .WithTurrets(TkbEntityTypes.Tank_Leopard2, new TurretDto { PivotX = -0.6f, PivotZ = 1.65f, TrunnionX = 2.2f, TrunnionZ = 0.1f,
+                    ElevationMinDeg = -9f, ElevationMaxDeg = 20f, TraverseRateDegPerSec = 40f, ElevationRateDegPerSec = 10f })
+                .WithFaction(TkbEntityTypes.Tank_Leopard2, 1)
+                .WithBehavior(TkbEntityTypes.Tank_Leopard2, Hrot.Map.Definitions.Behavior.BehaviorNames.BasicVehicleSop)
+                .WithSignatures(TkbEntityTypes.Tank_Leopard2, Heard(TrackedEngineRange, SoundSourceClass.TrackedEngine, TankGunReport))
+                .WithDisType(TkbEntityTypes.Tank_Leopard2, Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Tank_Leopard2));
+
+            // ── the T-62A — the T-72's copy, older: thinner armour, a 115 mm (⚠ the 125 mm round stands in: the catalogue has no 115 mm), no smoke dischargers ──
+            builder
+                .DefineVehicle(TkbEntityTypes.Tank_T62A, "T-62A")
+                .WithVisual(TkbEntityTypes.Tank_T62A, v => { v.SymbolCode = "SHGPUCIZ-------"; v.ColorHex = "#8B0000"; v.Scale = 1.1f; v.ShowLabel = true; })
+                .WithPhysics(TkbEntityTypes.Tank_T62A, p =>
+                {
+                    p.Mass = 40_000; p.Length = 9.34f; p.Width = 3.25f; p.Height = 4.32f;
+                    p.MaxSpeed = 14f; p.MaxSpeedRev = 3f; p.Acceleration = 1.5f; p.TurnRate = 12f;
+                    p.Mobility = TerrainMobility.Tracked;
+                })
+                .WithCombat(TkbEntityTypes.Tank_T62A, c =>
+                {
+                    c.ArmorFront = 350; c.ArmorSide = 150; c.ArmorRear = 100; c.ArmorTop = 30; c.ArmorFrontCe = 350; c.ArmorSideCe = 150; c.ArmorBottom = 30;
+                    c.MaxHealth = 2000; c.BlastSusceptibility = 0f; c.EyeHeight = 2.2f;
+                    c.Weapons.Add(new WeaponMount
+                    {
+                        WeaponType = "125mm_2A46", Ammunition = 40, Range = 2500, RateOfFire = 5, Penetration = 450, DamagePerHit = 1000,
+                        Category = WeaponCategory.TankGun, TurretIndex = 0, AimSeconds = 4.5f, DispersionMils = 0.5f,
+                        MuzzleOffset = new System.Numerics.Vector3(4.5f, 0f, 0f),
+                        AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_125mmApfsds),
+                        Loadout = TankLoadout(TkbEntityTypes.Munition_125mmApfsds, 18, 10, 12),
+                    });
+                    c.Weapons.Add(Coax(new System.Numerics.Vector3(1.0f, 0.5f, 0.1f)));
+                    c.SensorRange = 4000;
+                })
+                .WithTurrets(TkbEntityTypes.Tank_T62A, new TurretDto { PivotX = -1.1f, PivotZ = 1.55f, TrunnionX = 1.3f, TrunnionZ = 0.2f,
+                    ElevationMinDeg = -6f, ElevationMaxDeg = 16f, TraverseRateDegPerSec = 18f, ElevationRateDegPerSec = 4f })
+                .WithFaction(TkbEntityTypes.Tank_T62A, 2)
+                .WithBehavior(TkbEntityTypes.Tank_T62A, Hrot.Map.Definitions.Behavior.BehaviorNames.BasicVehicleSop)
+                .WithSignatures(TkbEntityTypes.Tank_T62A, Heard(TrackedEngineRange, SoundSourceClass.TrackedEngine, TankGunReport))
+                .WithDisType(TkbEntityTypes.Tank_T62A, Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Tank_T62A));
+
+            // ── the EBRC JAGUAR 6x6 — a wheeled armoured reconnaissance vehicle: the Bradley's 25 mm stands for its 40 mm CTA, the TOW for its Akeron MP ──
+            builder
+                .DefineVehicle(TkbEntityTypes.Afv_Jaguar, "EBRC Jaguar")
+                .WithVisual(TkbEntityTypes.Afv_Jaguar, v => { v.SymbolCode = "SFGPUCR--------"; v.ColorHex = "#6B6248"; v.Scale = 1.0f; v.ShowLabel = true; })
+                .WithPhysics(TkbEntityTypes.Afv_Jaguar, p =>
+                {
+                    p.Mass = 25_000; p.Length = 8.5f; p.Width = 3.5f; p.Height = 3.0f;
+                    p.MaxSpeed = 25f; p.MaxSpeedRev = 8f; p.Acceleration = 3f; p.TurnRate = 20f;
+                    p.Mobility = TerrainMobility.Wheeled;
+                })
+                .WithCombat(TkbEntityTypes.Afv_Jaguar, c =>
+                {
+                    c.ArmorFront = 60; c.ArmorSide = 30; c.ArmorRear = 20; c.ArmorTop = 15; c.ArmorBottom = 20;
+                    c.MaxHealth = 500; c.BlastSusceptibility = 0.15f; c.EyeHeight = 3.0f;
+                    c.Weapons.Add(new WeaponMount
+                    {
+                        WeaponType = "25mm_M242", Ammunition = 180, Range = 2500, RateOfFire = 200, Penetration = 100, DamagePerHit = 90, DispersionMils = 0.5f,
+                        AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_25mmApdsT), Category = WeaponCategory.Autocannon, TurretIndex = 0,
+                        MuzzleOffset = new System.Numerics.Vector3(2.6f, 0f, 0f),
+                    });
+                    c.Weapons.Add(new WeaponMount
+                    {
+                        WeaponType = "TOW_ATGM", Ammunition = 2, Range = 3750, RateOfFire = 2, Penetration = 800, DamagePerHit = 2000,
+                        AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_TowMissile), AimSeconds = 1.5f, Category = WeaponCategory.Atgm, TurretIndex = 0,
+                        MuzzleOffset = new System.Numerics.Vector3(0.4f, 1.0f, 0.35f),
+                    });
+                    c.Weapons.Add(Coax(new System.Numerics.Vector3(1.0f, 0.4f, 0.1f)));
+                    c.Weapons.Add(SmokeDischargers(tubes: 8, salvos: 2));
+                    c.SensorRange = 5000;
+                })
+                .WithTurrets(TkbEntityTypes.Afv_Jaguar, new TurretDto { PivotX = -0.4f, PivotZ = 2.45f, TrunnionX = 2.1f, TrunnionZ = 0.2f,
+                    ElevationMinDeg = -10f, ElevationMaxDeg = 45f, TraverseRateDegPerSec = 60f, ElevationRateDegPerSec = 30f })
+                .WithFaction(TkbEntityTypes.Afv_Jaguar, 1)
+                .WithBehavior(TkbEntityTypes.Afv_Jaguar, Hrot.Map.Definitions.Behavior.BehaviorNames.BasicVehicleSop)
+                .WithSignatures(TkbEntityTypes.Afv_Jaguar, Heard(WheeledEngineRange, SoundSourceClass.WheeledEngine, CannonReport))
+                .WithDisType(TkbEntityTypes.Afv_Jaguar, Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Afv_Jaguar));
+
+            // ── the PATRIOT launchers — the radar SAM's launcher mount and fire control (⚠ RadarSam_Launcher stands for PAC-2: 4 missiles, 8 km; its radar is abstracted into the vehicle) ──
+            void PatriotLauncher(long type, float turretX, float turretZ)
+                => builder
+                    .WithCombat(type, c =>
+                    {
+                        c.MaxHealth = 300; c.BlastSusceptibility = 0.8f; c.EyeHeight = 4f;
+                        c.Weapons.Add(new WeaponMount
+                        {
+                            WeaponType = "RadarSam_Launcher", Ammunition = 4, Range = 8000, RateOfFire = 30,
+                            DamagePerHit = Hrot.Core.Tkb.MunitionTkbCatalog.LibraryDamage(Hrot.Core.Tkb.MunitionTkbCatalog.RadarSamLibraryName),
+                            AimSeconds = 2f, FireOnMove = false, MuzzleVelocity = 800f,
+                            AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_RadarSamMissile),
+                            Category = WeaponCategory.Sam, TurretIndex = 0, RoundsInFlight = 2, SalvoIntervalS = 2f,
+                            MuzzleOffset = new System.Numerics.Vector3(3.0f, 0f, 0.3f),
+                        });
+                        c.SensorRange = 3000;
+                        c.RadarRange = 8000;
+                    })
+                    .WithTurrets(type, new TurretDto { PivotX = turretX, PivotZ = turretZ, TrunnionX = 0.4f,
+                        ElevationMinDeg = 0f, ElevationMaxDeg = 85f, TraverseRateDegPerSec = 30f, ElevationRateDegPerSec = 20f })
+                    .WithFaction(type, 1)
+                    .WithBehavior(type, Hrot.Map.Definitions.Behavior.BehaviorNames.BasicVehicleSop)
+                    .WithSignatures(type, Heard(WheeledEngineRange, SoundSourceClass.WheeledEngine, LauncherReport))
+                    .WithDisType(type, Hrot.Core.Tkb.BuiltInDisTypes.Of(type));
+
+            builder
+                .DefineVehicle(TkbEntityTypes.AirDefence_PatriotTrailer, "Patriot launcher (trailer)")
+                .WithVisual(TkbEntityTypes.AirDefence_PatriotTrailer, v => { v.SymbolCode = "SFGPUCDM-------"; v.ColorHex = "#5A5E3A"; v.ShowLabel = true; })
+                .WithBodyGeometry(TkbEntityTypes.AirDefence_PatriotTrailer, OnGround(10.4f, 5.7f, 7.1f));   // ⛔ no kinematics: a trailer does not drive
+            PatriotLauncher(TkbEntityTypes.AirDefence_PatriotTrailer, turretX: -1f, turretZ: 2.5f);
+            builder
+                .DefineVehicle(TkbEntityTypes.AirDefence_PatriotTruck, "Patriot launcher (MAN truck)")
+                .WithVisual(TkbEntityTypes.AirDefence_PatriotTruck, v => { v.SymbolCode = "SFGPUCDM-------"; v.ColorHex = "#5A5E3A"; v.ShowLabel = true; })
+                .WithPhysics(TkbEntityTypes.AirDefence_PatriotTruck, p =>
+                {
+                    p.Mass = 33_000; p.Length = 15.2f; p.Width = 6.9f; p.Height = 7.5f;
+                    p.MaxSpeed = 20f; p.Acceleration = 1.2f; p.TurnRate = 12f; p.Mobility = TerrainMobility.Wheeled;
+                });
+            PatriotLauncher(TkbEntityTypes.AirDefence_PatriotTruck, turretX: -3f, turretZ: 3.0f);
+
+            // ── the TRM radar truck — a radar set on a truck: no weapon; a long radar (⚠ 40 km against 10 m², a jet's figure) ──
+            builder
+                .DefineVehicle(TkbEntityTypes.Radar_TrmTruck, "Renault TRM radar truck")
+                .WithVisual(TkbEntityTypes.Radar_TrmTruck, v => { v.SymbolCode = "SFGPUUSR-------"; v.ColorHex = "#5A5E3A"; v.ShowLabel = true; })
+                .WithPhysics(TkbEntityTypes.Radar_TrmTruck, p =>
+                {
+                    p.Mass = 18_000; p.Length = 10.0f; p.Width = 5.8f; p.Height = 8.3f;
+                    p.MaxSpeed = 20f; p.Acceleration = 1.5f; p.TurnRate = 15f; p.Mobility = TerrainMobility.Wheeled;
+                })
+                .WithCombat(TkbEntityTypes.Radar_TrmTruck, c =>
+                {
+                    c.MaxHealth = 250; c.BlastSusceptibility = 0.8f; c.EyeHeight = 8f; c.SensorRange = 3000; c.RadarRange = 40000;
+                })
+                .WithFaction(TkbEntityTypes.Radar_TrmTruck, 1)
+                .WithBehavior(TkbEntityTypes.Radar_TrmTruck)
+                .WithSignatures(TkbEntityTypes.Radar_TrmTruck, Heard(WheeledEngineRange, SoundSourceClass.WheeledEngine))
+                .WithDisType(TkbEntityTypes.Radar_TrmTruck, Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Radar_TrmTruck));
+
+            // ── the CH-47 CHINOOK — the flying UH-60's figures, heavier; twelve passengers (the buffer's width) inside, a rear ramp ──
+            static Fdp.Toolkit.Tkb.Domain.GroundContactPoint Skid(string name, float x, float y)
+                => new() { Name = name, X = x, Y = y, Z = 0f, Kind = Fdp.Toolkit.Tkb.Domain.GroundContactKind.Skid };
+            var ch47 = OnGround(22.5f, 15.4f, 5.6f);
+            ch47.GroundContacts.Add(Wheel("front left",  3.0f,  1.7f, 0f, 0.35f, 0.8f, retractable: false));
+            ch47.GroundContacts.Add(Wheel("front right", 3.0f, -1.7f, 0f, 0.35f, 0.8f, retractable: false));
+            ch47.GroundContacts.Add(Wheel("rear left",  -4.0f,  1.7f, 0f, 0.35f, 0.8f, retractable: false));
+            ch47.GroundContacts.Add(Wheel("rear right", -4.0f, -1.7f, 0f, 0.35f, 0.8f, retractable: false));
+            DefineAircraft(builder, TkbEntityTypes.Heli_CH47, "CH-47 Chinook", "SFAPMHC-------", "#56604F",
+                Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Heli_CH47), ch47);
+            var chinookSeats = new CarrierDefDto { Exposure = Fdp.Toolkit.Behavior.Components.PassengerExposure.Enclosed };
+            foreach (float side in new[] { 1f, -1f })
+                foreach (float x in new[] { 3.0f, 1.8f, 0.6f, -0.6f, -1.8f, -3.0f })
+                    chinookSeats.Seats.Add(new SeatDto { X = x, Y = 0.9f * side, Z = 1.55f, FacingDegrees = -90f * side });
+            builder.WithCarrier(TkbEntityTypes.Heli_CH47, chinookSeats);
+            builder
+                .WithCombat(TkbEntityTypes.Heli_CH47, c =>
+                {
+                    c.MaxHealth = 1000; c.BlastSusceptibility = 0.8f;
+                    c.ArmorFront = 8; c.ArmorSide = 6; c.ArmorRear = 4; c.ArmorTop = 4;
+                    c.Weapons.Add(Dispenser(flares: 60, chaff: 60));
+                })
+                .WithBehavior(TkbEntityTypes.Heli_CH47)
+                .WithFlight(TkbEntityTypes.Heli_CH47, Fdp.Toolkit.Tkb.Domain.LocomotionClass.Rotorcraft, new FlightParamsDto
+                {
+                    MaxSpeedMps = 80f, ClimbMps = 8f, TurnRateDeg = 25f, EnduranceSeconds = 9000f,
+                    ContactRadiusM = 1f, BodyRadiusM = 2f, BodyHeightM = 5.6f, HoverHeightM = 30f, TurnRadiusM = 80f, AccelMps2 = 2.5f,
+                })
+                .WithSignatures(TkbEntityTypes.Heli_CH47, Heard(RotorRange, SoundSourceClass.Rotor))
+                .WithRadarCrossSection(TkbEntityTypes.Heli_CH47, 6f);
+            // ⭐ its REAR RAMP: the helicopter class's cabin door (opening 2) is this type's ramp — unshaped (no deck layout aboard), so the IG turns it about its own hinge by the progress
+            tkbDb.GetByType(TkbEntityTypes.Heli_CH47)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.VehicleOpeningsDto
+            {
+                Openings = { new Fdp.Toolkit.Tkb.Domain.OpeningDto { Id = 2, Kind = Fdp.Toolkit.Tkb.Domain.OpeningKind.Ramp,
+                    Roles = { Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, Fdp.Toolkit.Behavior.Components.SeatRole.Gunner }, OpenSeconds = 8f, Socket = "ramp_rear" } },
+            });
+
+            // ── the MH-6 LITTLE BIRD — the UH-60 made small and nimble, on skids; six riders on the outboard benches (the doors-off UH-60's way), unarmed ──
+            var mh6 = OnGround(9.8f, 8.2f, 3.3f);
+            mh6.GroundContacts.Add(Skid("skid left front",   1.2f,  0.95f));
+            mh6.GroundContacts.Add(Skid("skid left rear",   -0.8f,  0.95f));
+            mh6.GroundContacts.Add(Skid("skid right front",  1.2f, -0.95f));
+            mh6.GroundContacts.Add(Skid("skid right rear",  -0.8f, -0.95f));
+            DefineAircraft(builder, TkbEntityTypes.Heli_MH6, "MH-6 Little Bird", "SFAPMHU-------", "#3F4438",
+                Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Heli_MH6), mh6);
+            var benches = new CarrierDefDto { Exposure = Fdp.Toolkit.Behavior.Components.PassengerExposure.Open };
+            foreach (float side in new[] { 1f, -1f })
+                foreach (float x in new[] { 0.9f, 0.3f, -0.3f })
+                    benches.Seats.Add(new SeatDto { X = x, Y = 1.0f * side, Z = 0.95f, FacingDegrees = 90f * side, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.SitLegsOut });
+            builder
+                .WithCarrier(TkbEntityTypes.Heli_MH6, benches)
+                .WithCombat(TkbEntityTypes.Heli_MH6, c =>
+                {
+                    c.MaxHealth = 400; c.BlastSusceptibility = 0.9f;
+                    c.ArmorFront = 4; c.ArmorSide = 3; c.ArmorRear = 2; c.ArmorTop = 2;
+                    c.Weapons.Add(Dispenser(flares: 30, chaff: 0));
+                })
+                .WithBehavior(TkbEntityTypes.Heli_MH6)
+                .WithFlight(TkbEntityTypes.Heli_MH6, Fdp.Toolkit.Tkb.Domain.LocomotionClass.Rotorcraft, new FlightParamsDto
+                {
+                    MaxSpeedMps = 75f, ClimbMps = 10f, TurnRateDeg = 45f, EnduranceSeconds = 7200f,
+                    ContactRadiusM = 0.5f, BodyRadiusM = 0.8f, BodyHeightM = 2.9f, HoverHeightM = 20f, TurnRadiusM = 30f, AccelMps2 = 4f,
+                })
+                .WithSignatures(TkbEntityTypes.Heli_MH6, Heard(RotorRange, SoundSourceClass.Rotor))
+                .WithRadarCrossSection(TkbEntityTypes.Heli_MH6, 1.5f);
+
+            // ── the RAH-66 COMANCHE — the AH-64's airframe code with its own box, a chin 20 mm (the M61's HEI stands for the XM301) and the rocket pod ──
+            var comanche = OnGround(14.6f, 11.9f, 4.3f);
+            comanche.GroundContacts.Add(Wheel("main left",  2.0f,  1.1f, 0f, 0.3f, 0.7f, retractable: true));
+            comanche.GroundContacts.Add(Wheel("main right", 2.0f, -1.1f, 0f, 0.3f, 0.7f, retractable: true));
+            comanche.GroundContacts.Add(Wheel("tail",      -6.0f,  0f,   0f, 0.18f, 0.5f, retractable: true));
+            DefineAttackHelicopter(builder, TkbEntityTypes.Heli_RAH66, "RAH-66 Comanche (attack helicopter)", new WeaponMount
+                {
+                    WeaponType = "20mm_XM301_chin", Ammunition = 500, Range = 1500, RateOfFire = 750, DispersionMils = 3f,
+                    Penetration = Hrot.Core.Tkb.MunitionTkbCatalog.LibraryPenetration(Hrot.Core.Tkb.MunitionTkbCatalog.M61HeiLibraryName),
+                    DamagePerHit = Hrot.Core.Tkb.MunitionTkbCatalog.LibraryDamage(Hrot.Core.Tkb.MunitionTkbCatalog.M61HeiLibraryName),
+                    MagazineSize = 500, ReloadSeconds = 10f, FireOnMove = true, Category = WeaponCategory.Autocannon, TurretIndex = 0,
+                    AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_M61Hei), MuzzleOffset = new System.Numerics.Vector3(1.2f, 0f, 0f),
+                },
+                geometry: comanche,
+                turret: new TurretDto
+                {
+                    PivotX = 4.5f, PivotZ = 1.0f, TrunnionX = 0.2f,
+                    TraverseMinDeg = -110f, TraverseMaxDeg = 110f, ElevationMinDeg = -50f, ElevationMaxDeg = 15f,
+                    TraverseRateDegPerSec = 120f, ElevationRateDegPerSec = 90f,
+                },
+                podRockets: 24, podMuzzle: new System.Numerics.Vector3(0.5f, 1.4f, 1.2f));
+            builder
+                .WithSignatures(TkbEntityTypes.Heli_RAH66, Heard(RotorRange, SoundSourceClass.Rotor, AtgmReport))
+                .WithRadarCrossSection(TkbEntityTypes.Heli_RAH66, 0.5f);
+
+            // ── the CESSNA 172 — a civil light aircraft (neutral): no weapon; three passengers beside the abstract pilot; public figures, rounded ──
+            var cessna = OnGround(8.28f, 10.31f, 3.08f);
+            cessna.GroundContacts.Add(Wheel("nose",        1.6f,  0f,   0f, 0.18f, 0.5f, retractable: false));
+            cessna.GroundContacts.Add(Wheel("main left",  -0.2f,  1.2f, 0f, 0.20f, 0.5f, retractable: false));
+            cessna.GroundContacts.Add(Wheel("main right", -0.2f, -1.2f, 0f, 0.20f, 0.5f, retractable: false));
+            DefineAircraft(builder, TkbEntityTypes.Plane_Cessna172, "Cessna 172", "SNAPCF---------", "#E8E8E8",
+                Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Plane_Cessna172), cessna);
+            builder
+                .WithFaction(TkbEntityTypes.Plane_Cessna172, 3)
+                .WithCarrier(TkbEntityTypes.Plane_Cessna172, new CarrierDefDto
+                {
+                    Exposure = Fdp.Toolkit.Behavior.Components.PassengerExposure.Enclosed,
+                    Seats =
+                    {
+                        new SeatDto { X = 0.6f, Y = -0.3f, Z = 1.3f }, new SeatDto { X = -0.3f, Y = 0.3f, Z = 1.3f }, new SeatDto { X = -0.3f, Y = -0.3f, Z = 1.3f },
+                    },
+                })
+                .WithCombat(TkbEntityTypes.Plane_Cessna172, c => { c.MaxHealth = 150; c.BlastSusceptibility = 1f; c.EyeHeight = 1.9f; c.SensorRange = 3000; })
+                .WithBehavior(TkbEntityTypes.Plane_Cessna172, Hrot.Map.Definitions.Behavior.BehaviorNames.PlaneSop)
+                .WithFlight(TkbEntityTypes.Plane_Cessna172, Fdp.Toolkit.Tkb.Domain.LocomotionClass.FixedWing, new FlightParamsDto
+                {
+                    MaxSpeedMps = 70f, CruiseSpeedMps = 62f, StallSpeedMps = 25f, MaxBankDeg = 45f, ClimbMps = 4f, TurnRateDeg = 12f,
+                    EnduranceSeconds = 18000f, ContactRadiusM = 1f, BodyRadiusM = 1f, BodyHeightM = 3f, HoverHeightM = 300f,
+                    RotateSpeedMps = 30f, ApproachSpeedMps = 33f, GlideDeg = 3f, TakeOffRunM = 300f, LandingRunM = 250f, TaxiSpeedMps = 5f, TurnaroundSeconds = 600f,
+                })
+                .WithSignatures(TkbEntityTypes.Plane_Cessna172, Heard(RotorRange, SoundSourceClass.Rotor))
+                .WithRadarCrossSection(TkbEntityTypes.Plane_Cessna172, 2f);
+        }
+
         /// <summary>⭐ CE-1041 — an aircraft: master, visual, DIS, faction and its body geometry — no car kinematics, no brain.</summary>
         /// <summary>
         /// ⭐⭐ M7 (docs/designs/vehicle-tactics/DESIGN_FPV_Drone.md §2) — the FPV DRONE: a Rotorcraft (Motion Domains MD-H, moved by the
@@ -2964,22 +3260,18 @@ namespace Hrot.Map.Definitions.Tkb
 
         /// <summary>The AH-64 airframe with <paramref name="chin"/> on its chin turret (mount 0) — ⭐ CE-3490 BA-9: shared by the gun ship (406) and the
         /// flame helicopter (412, its own DIS row — R-1067), so the two cannot differ in anything but the chin weapon.</summary>
-        private static void DefineAttackHelicopter(NedTkbBuilder builder, long type, string name, WeaponMount chin)
+        private static void DefineAttackHelicopter(NedTkbBuilder builder, long type, string name, WeaponMount chin,
+            Fdp.Toolkit.Tkb.Domain.BodyGeometryDto? geometry = null, TurretDto? turret = null, int podRockets = 38, System.Numerics.Vector3? podMuzzle = null)
         {
+            geometry ??= Ah64Geometry();
+            turret ??= new TurretDto
+            {
+                PivotX = 4.3f, PivotZ = -1.0f, TrunnionX = 0.2f,          // under the nose
+                TraverseMinDeg = -110f, TraverseMaxDeg = 110f, ElevationMinDeg = -60f, ElevationMaxDeg = 11f,
+                TraverseRateDegPerSec = 120f, ElevationRateDegPerSec = 90f,
+            };
             DefineAircraft(builder, type, name, "SFAPMHA-------", "#56604F",
-                Hrot.Core.Tkb.BuiltInDisTypes.Of(type),
-                new Fdp.Toolkit.Tkb.Domain.BodyGeometryDto
-                {
-                    ReferencePoint = Fdp.Toolkit.Tkb.Domain.ReferencePointKind.CentreOfGravity,
-                    Length = 17.73f, Width = 14.63f, Height = 3.87f,   // rotors turning; width = main-rotor diameter
-                    BodyCentreX = -1.5f, BodyCentreZ = 0.6f,             // box bottom = the tyres (−1.33)
-                    GroundContacts =
-                    {
-                        Wheel("main left",  1.8f,  1.0f, -1.33f, 0.32f, 0.8f, retractable: false),
-                        Wheel("main right", 1.8f, -1.0f, -1.33f, 0.32f, 0.8f, retractable: false),
-                        Wheel("tail",      -8.6f,  0f,   -1.33f, 0.18f, 0.6f, retractable: false),
-                    },
-                });
+                Hrot.Core.Tkb.BuiltInDisTypes.Of(type), geometry);
             builder
                 .WithFlight(type, Fdp.Toolkit.Tkb.Domain.LocomotionClass.Rotorcraft, new FlightParamsDto
                 {
@@ -2987,12 +3279,7 @@ namespace Hrot.Map.Definitions.Tkb
                     ContactRadiusM = 1f, BodyRadiusM = 1.2f, BodyHeightM = 3.0f,
                     HoverHeightM = 30f, TurnRadiusM = 50f, AccelMps2 = 4f,
                 })
-                .WithTurrets(type, new TurretDto
-                {
-                    PivotX = 4.3f, PivotZ = -1.0f, TrunnionX = 0.2f,          // under the nose
-                    TraverseMinDeg = -110f, TraverseMaxDeg = 110f, ElevationMinDeg = -60f, ElevationMaxDeg = 11f,
-                    TraverseRateDegPerSec = 120f, ElevationRateDegPerSec = 90f,
-                })
+                .WithTurrets(type, turret)
                 .WithCombat(type, c =>
                 {
                     c.MaxHealth = 800;
@@ -3004,18 +3291,32 @@ namespace Hrot.Map.Definitions.Tkb
                     c.Weapons.Add(chin);
                     c.Weapons.Add(new WeaponMount
                     {
-                        WeaponType = "Hydra-70 pod", Ammunition = 38, Range = 4000f, RateOfFire = 300, DispersionMils = 10f,
+                        WeaponType = "Hydra-70 pod", Ammunition = podRockets, Range = 4000f, RateOfFire = 300, DispersionMils = 10f,
                         Penetration = Hrot.Core.Tkb.MunitionTkbCatalog.LibraryPenetration(Hrot.Core.Tkb.MunitionTkbCatalog.Hydra70LibraryName),
                         DamagePerHit = Hrot.Core.Tkb.MunitionTkbCatalog.LibraryDamage(Hrot.Core.Tkb.MunitionTkbCatalog.Hydra70LibraryName),
                         Category = WeaponCategory.Rocket, FixedConeDeg = 8f, FireOnMove = true,
                         BoreDownDeg = 6f,   // ⭐ CE-2597 (user: "turn the rockets pods down a bit") — the cone 2° above … 14° below the nose
                         AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_Hydra70Rocket),
-                        MuzzleOffset = new System.Numerics.Vector3(0.5f, 1.8f, -0.6f),   // the left stub wing
+                        MuzzleOffset = podMuzzle ?? new System.Numerics.Vector3(0.5f, 1.8f, -0.6f),   // the left stub wing
                     });
                     c.Weapons.Add(Dispenser(flares: 60, chaff: 60));   // ⭐ CE-2188 (BS-1 §5.4c) — the LAST mount
                 })
                 .WithBehavior(type);
         }
+
+        /// <summary>The AH-64's body (CE-1103): CG-referenced, resting on its wheels.</summary>
+        private static Fdp.Toolkit.Tkb.Domain.BodyGeometryDto Ah64Geometry() => new()
+        {
+            ReferencePoint = Fdp.Toolkit.Tkb.Domain.ReferencePointKind.CentreOfGravity,
+            Length = 17.73f, Width = 14.63f, Height = 3.87f,   // rotors turning; width = main-rotor diameter
+            BodyCentreX = -1.5f, BodyCentreZ = 0.6f,             // box bottom = the tyres (−1.33)
+            GroundContacts =
+            {
+                Wheel("main left",  1.8f,  1.0f, -1.33f, 0.32f, 0.8f, retractable: false),
+                Wheel("main right", 1.8f, -1.0f, -1.33f, 0.32f, 0.8f, retractable: false),
+                Wheel("tail",      -8.6f,  0f,   -1.33f, 0.18f, 0.6f, retractable: false),
+            },
+        };
 
         /// <summary>
         /// ⭐⭐ <c>CE-2188</c> / <c>CE-1111</c> (BS-1-DESIGN §5.4c; 🔒 user: "Chaff launcher can be weapon type and slot could be normal one") —

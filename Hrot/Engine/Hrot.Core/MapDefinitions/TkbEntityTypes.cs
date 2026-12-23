@@ -75,6 +75,14 @@ namespace Hrot.Map.Common
         /// 7.62 mm MG station on its gunner's seat (<see cref="WeaponSystem_PintleMg"/>) and 9 troop seats (one squad). ⛔ A permanent wire value (131 measured free on every origin
         /// branch, 2026-12-22).</summary>
         public const long Boat_AssaultRhib = 131;
+        // ⭐ CE-3816 (NOTE_UnrealIg_To_Backend_New_Vehicle_Models) — the ten vehicles unreal-ig has models for (ground 133 … 138, air 415 … 418; permanent wire values).
+        public const long Tank_Leopard2 = 133;
+        public const long Tank_T62A = 134;
+        public const long Afv_Jaguar = 135;
+        /// <summary>⭐ CE-3816 — the Patriot launching station on its trailer (static: it has no kinematics).</summary>
+        public const long AirDefence_PatriotTrailer = 136;
+        public const long AirDefence_PatriotTruck = 137;
+        public const long Radar_TrmTruck = 138;
         /// <summary>⭐ <c>CE-13116</c> (Small_Boat_Raids SR-4) — the SMALL SHIP: a ~60 m patrol / support vessel, draught ~3 m, that carries the raid's RHIBs (its stock: CE-13109, behaviors).
         /// ⛔ A permanent wire value (132 measured free on every origin branch, 2026-12-22).</summary>
         public const long Ship_Small = 132;
@@ -421,6 +429,11 @@ namespace Hrot.Map.Common
         /// <summary>⭐ <c>CE-13090</c> (Drone_War §14.11 DW-31) — the DRONE CARRIER HELICOPTER: the flying UH-60 (doors off) carrying a stock of autonomous FPVs it
         /// releases IN FLIGHT, at its height and speed. DIS 1.2.225.21.2.1 extra 201. ⛔ A permanent wire value (414 measured free on every origin branch, 2026-12-21).</summary>
         public const long Heli_UH60_DroneCarrier = 414;
+        // ⭐ CE-3816 — the aircraft of the same note.
+        public const long Heli_CH47 = 415;
+        public const long Heli_MH6 = 416;
+        public const long Heli_RAH66 = 417;
+        public const long Plane_Cessna172 = 418;
 
         // Composite Units
         public const long Unit_TankPlatoon = 301;

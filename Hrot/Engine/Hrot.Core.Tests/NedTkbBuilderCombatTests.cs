@@ -894,6 +894,33 @@ namespace Hrot.Map.Common.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-3816</c> (NOTE_UnrealIg_To_Backend_New_Vehicle_Models) — the TEN vehicles unreal-ig has models for: each exists with the DIS reported to it, the note's box, its seats and its
+        /// weapons (existing catalog rounds only). 🔴 Red-proof: the CH-47's twelfth seat dropped ⇒ red.
+        /// </summary>
+        [Theory]
+        [InlineData(TkbEntityTypes.Tank_Leopard2, "1.1.78.1.2.0.0", 9.67f, 3.95f, 3.97f, 0, "120mm_M256,7.62mm_coax,smoke_discharger")]
+        [InlineData(TkbEntityTypes.Tank_T62A, "1.1.222.1.4.1.0", 9.34f, 3.25f, 4.32f, 0, "125mm_2A46,7.62mm_coax")]
+        [InlineData(TkbEntityTypes.Afv_Jaguar, "1.1.71.2.17.0.0", 8.5f, 3.5f, 3.0f, 0, "25mm_M242,TOW_ATGM,7.62mm_coax,smoke_discharger")]
+        [InlineData(TkbEntityTypes.AirDefence_PatriotTrailer, "1.1.225.28.2.2.2", 10.4f, 5.7f, 7.1f, 0, "RadarSam_Launcher")]
+        [InlineData(TkbEntityTypes.AirDefence_PatriotTruck, "1.1.78.28.4.2.2", 15.2f, 6.9f, 7.5f, 0, "RadarSam_Launcher")]
+        [InlineData(TkbEntityTypes.Radar_TrmTruck, "1.1.71.28.200.0.0", 10.0f, 5.8f, 8.3f, 0, "")]
+        [InlineData(TkbEntityTypes.Heli_CH47, "1.2.225.23.1.1.0", 22.5f, 15.4f, 5.6f, 12, "Flare / chaff dispenser")]
+        [InlineData(TkbEntityTypes.Heli_MH6, "1.2.225.25.4.1.0", 9.8f, 8.2f, 3.3f, 6, "Flare / chaff dispenser")]
+        [InlineData(TkbEntityTypes.Heli_RAH66, "1.2.225.20.4.0.0", 14.6f, 11.9f, 4.3f, 0, "20mm_XM301_chin,Hydra-70 pod,Flare / chaff dispenser")]
+        [InlineData(TkbEntityTypes.Plane_Cessna172, "1.2.225.85.11.1.0", 8.28f, 10.31f, 3.08f, 3, "")]
+        public void CE3816_TheIgModelVehicles_ExistWithTheirDisSizeSeatsAndWeapons(long type, string dis, float length, float width, float height, int seats, string weapons)
+        {
+            var t = BuildDatabase().GetByType(type)!;
+            Assert.Equal(dis, t.DisType.ToString());
+            var g = t.GetDescriptor<BodyGeometryDto>();
+            var v = t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.VehicleParametersDto>();
+            var (l, w, h) = g != null ? (g.Length, g.Width, g.Height) : (v!.Length, v.Width, t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.CollisionShapeDto>()!.ShapeHeight);
+            Assert.Equal((length, width, height), (l, w, h));
+            Assert.Equal(seats, t.GetDescriptor<CarrierDefDto>()?.Seats.Count ?? 0);
+            Assert.Equal(weapons, string.Join(",", (t.GetDescriptor<WeaponSuiteDto>()?.Mounts ?? new()).Select(m => m.WeaponType)));
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-13118</c> / <c>CE-13116</c> (Small_Boat_Raids SR-2, SR-4) — the RAID's two craft: the ASSAULT RHIB (a surface platform, its own DIS, locomotion Surface, ~25 m/s, draught 0.6
         /// as its body's) carries a coxswain, a bow GUNNER whose seat works a CREWED 7.62 mm pintle MG (<c>WeaponSystem_PintleMg</c>: NeedsOperator, a machine gun) and NINE troop seats — one squad —
         /// within the passenger buffer; the SMALL SHIP is ~60 m with a 3 m draught. 🔴 Red-proof: a troop seat dropped ⇒ 8.
