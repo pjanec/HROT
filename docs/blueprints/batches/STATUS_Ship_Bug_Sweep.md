@@ -19,7 +19,7 @@ state: TODO / IN PROGRESS / ✅ CLOSED (still valid? no — evidence) / 🔧 FIX
 
 | # | row | state | evidence |
 |---|---|---|---|
-| 1 | CE-088 | TODO | |
+| 1 | CE-088 | ✏ RE-DESCRIBE | discovery is NOT partial any more: the full `Fdp.Presentation.Tests` run discovered **867** tests (864 passed / 2 failed / 1 skipped) — the row's observed range was 9…396, and its two named deterministic reds `SC_GZ012_1_EntityLocal_Line_TranslatesPosition` / `SC_GZ012_2_…DeadEntity_Skipped` are **green**. Two different reds remain: `EntityInspectorPanelMultiSelectTests.CE11060_AThreadedInspectorWrite_…` and `…CE4351_AFixedBufferOfStructs_…`. ⚠ one run does not disprove a varying count — a second run is queued |
 | 2 | CE-394 | TODO | |
 | 3 | CE-2061 | ✅ CLOSED? | `dotnet test Fdp.Core.Tests --filter ~EventBusTests` **26 passed / 0 failed / 2 skipped** at `150bef8ea8`. ⚠ the row is a RACE seen once under load — a loop run is queued before closing |
 | 4 | CE-4005 | ✅ CLOSED | the suite NO LONGER EXISTS: `find . -name "Hrot.ExCon.Tests.csproj"` → nothing. ExCon was retired whole by `Architect_Question_109_Retire_ExCon.md` (**build-state: BUILT `2026-10-30`**, X1–X5). A crashing ExCon test host cannot crash |
@@ -27,23 +27,23 @@ state: TODO / IN PROGRESS / ✅ CLOSED (still valid? no — evidence) / 🔧 FIX
 | 6 | CE-1392 | TODO | |
 | 7 | CE-3355 | ✅ CLOSED | `--filter ~EveryEcsHostComposes` **18 passed / 0 failed**. Both source-text rails were re-pointed; they are no longer stale |
 | 8 | CE-4103 | ✅ CLOSED | the row itself records ③ VERIFIED, ② REFUTED and ① REFUTED (backend `456ecf3ff`), with the remainder moved to CE-3344 / CE-3345. Both named rails exist and pass: `dotnet test Hrot.Orchestrator.Tests --no-build --filter ~CE4103` → **2 passed / 0 failed** (`CE4103_TheDefaultConfigurationFollowsTheStagingRootOfEachRead` at `ClusterMasterPrefetchTests.cs:605`, `CE4103_A_failed_prepare_fails_the_whole_transition…` at `ClusterMasterBootstrapTests.cs:558`). Nothing is left on THIS row |
-| 9 | CE-4106 | 🔧 ROOT-CAUSED, fix in flight | `recipes/scenarios/basic-desert/scenario.json` ends `"entities": []` — a JSON ARRAY. `ScenarioSerializer.cs:457` casts that node `as JsonObject` and `:460` throws the row's exact message. It is the ONLY `scenario.json` in the repo with an array there. The seed's own suite never deserializes the DOM, which is why it shipped |
+| 9 | CE-4106 | 🔧 FIXED `28581f3f52` | `"entities": []` → `{}`; new rail `TheShippedScenarioSeedCarriesBothNamesTests.EveryShippedRecipeDeserializesThroughTheProductionSerializer` loads EVERY `recipes/scenarios/*/scenario.json` whole. Red-proved: with `[]` it failed naming that one file, and the other 9 recipes loaded. Gate `--filter "~TheShippedScenarioSeedCarriesBothNames|~ScenarioNewAssetTests"` → **15 passed / 0 failed** |
 | 10 | CE-1956 | ✅ filtered green | `--filter ~MinefieldOpsTests` **7 passed / 0 failed**. The row is a once-seen full-run flake — the full `Hrot.Presentation.Tests` run is queued |
 | 11 | CE-1046 | TODO | |
 | 12 | CE-1980 | TODO | |
 | 13 | CE-3476 | TODO | |
 | 14 | CE-3481 | ❌ STILL VALID | `--filter ~NedTkbBuilderCombatTests` **2 failed / 71 passed**: F-16C (401) Autocannon/6064 + AirToAir/6060,6061 · MiG-29 (409) Autocannon/6065 + AirToAir/6062,6063 · Archer (2013) Bow/6066 · Crossbowman (2014) Bow/6067 · Native American warrior (2016) Bow/6066 + Grenade/6044 all fire (and burst) unheard |
-| 15 | CE-3482 | ✏ RE-DESCRIBE + 🔧 stale test | cause measured: the motorcycle has **3** seats, not 2 — `NedTkbCatalog.cs:1192` appends a third `SeatDto` (`Role = Station`, `Accepts = Cargo`, `Stowed`, `Concealed`): the PANNIER, added deliberately by CE-4621 **IM-2** / R-3088 so a `ParkedBomb` charge can ride the bike. `DESIGN_Motorcycle.md:373` records it as as-built; only MC-1 (`:361`) still says two seats. The rail `NedTkbBuilderCombatTests.cs:1124` asserts `Equal(2, seats.Count)` ⇒ **the TEST is stale, the code is right** |
+| 15 | CE-3482 | 🔧 FIXED `ee0eb6aad2` (stale test) | the rail now expects **3** seats and asserts seat 2 IS the pannier (Station · Cargo · Stowed · Concealed · not Exposed); `DESIGN_Motorcycle.md` MC-1 records it, prior wording superseded (obligation ⑤). Gate `--filter ~NedTkbBuilderCombatTests` → 72 passed / 1 failed, the one being CE-3481 |
 | 16 | CE-3485 | ✅ CLOSED | `--filter ~PersonHandsTests` **8 passed / 0 failed**. The throw rail is green on the merged tree — fixed by someone between 2026-11-19 and now |
 | 17 | CE-3489 | TODO | |
 | 18 | CE-3509 | ❌ STILL VALID | `FdpRecordingHarness.cs:11-29` still declares ids **296–299**, and `GlobalComponentIds.cs:1082/1085/1088/1090` now gives those to production `DeviceParams` / `DeviceInputBinding` / `CabinOf` / `CabinPosition`. The `~ReplayBrowser` filter run: **6 failed / 266 passed** |
-| 19 | CE-4762 | ❌ STILL VALID | `--filter ~EveryEnvReadIsRegisteredTests` **2 failed / 3 passed**: 13 env names used but undeclared in `Fdp.Core.EnvVars`, 5 raw `Environment.GetEnvironmentVariable` reads outside it. Crisp and fixable |
+| 19 | CE-4762 | 🔧 FIXED `54f0c460ff` | all 13 names declared in `EnvVars.Declarations.cs`; the 5 production reads go through `EnvVars.Read` / `Int`. `ReliefSource` keeps its `CultureInfo.InvariantCulture` float parse; `FrameCache` moves from a current-culture `int.TryParse` to `EnvVars.Int` (invariant — the language-neutral rule). Gate `--filter ~EveryEnvReadIsRegisteredTests` → **5 passed / 0 failed**, `--filter ~EnvVars` 1/0, and `Hrot.Presentation` + `Fdp.Toolkits` both build 0 errors. ⚠ two judgment calls flagged: `HROT_AUDIO_ASSETS` declared `Test` (its own comment says only tests set it) and `HROT_MAP_SUPERSAMPLE` / `HROT_RELIEF_CELL` carry an empty design field — no owning design found |
 | 20 | CE-4772 | TODO | |
 | 21 | CE-4790 | ✅ CLOSED | `--filter ~EpisodeLoadClusterOpHandlerTests` **5 passed / 0 failed**. Fixed in place: `EpisodeLoadClusterOpHandlerTests.cs:190` now reads `[ComponentId(508)]` with a comment naming the 497/RadarEmission collision (`2026-11-30`) |
 | 22 | CE-4793 | TODO | |
 | 23 | CE-6509 | ✅ filtered green | `--filter ~OneWindowPerProcessTests` **1 passed / 0 failed** under `xvfb-run -a`. Row says RED IN THE FULL RUN — full run queued |
-| 24 | CE-3523 | TODO | |
-| 25 | CE-11012 | ✏ RE-DESCRIBE + 🔧 stale test | only LR1 of the three rails the row named is red. Cause measured: `MunitionTkbCatalog.cs:314-316` gives the **vehicle smoke grenade** (6068) an explicit `WarheadDto` — deliberate, CE-4670 VA-S5/VA-9, a screening round that blocks thermal — and the M1 Abrams mounts it (`NedTkbCatalog.cs:36-42` `SmokeDischargers`). LR1 is a census: `EffectTests.cs:1149` asserts `(warhead != null) == explosive.Contains(ammo)` and the `explosive` list was never extended. ⇒ **the TEST is one entry short, the code is right** |
+| 24 | CE-3523 | ✏ RE-DESCRIBE | the row says SIX `Hrot.Network.NED.Tests` reds; the full run is **1 failed / 210 passed** — only `TheEntityKeyedWireTypesAreReadableByReflectionTests.TheEntityKeyedSetIsExactlyTheProtocolsEntityKeyedRows` (the protocol-doc half). The two ownership-table rows the title names are green |
+| 25 | CE-11012 | 🔧 FIXED `b6995b6d95` (stale test) — ⚠ MY MEASUREMENT WAS INCOMPLETE | the census list was **five** entries short, not one: the rail stops at the FIRST mismatch, so the vehicle smoke grenade hid the Mk-77 firebomb, flamethrower fuel, flame tank fuel and dragon fire. Every one has a designed explicit `WarheadDto` (CE-4670 VA-S5/VA-9 · CE-3487 FL-3 · CE-4635 FL-1 · CE-3486 FL-2 · CE-4634 D-1 — Mk-77 verified at `MunitionTkbCatalog.cs:196-198`), each mounted on a built-in suite. No smoke munition is now missing. Gate `xvfb-run -a … --filter ~EffectTests` → **65 passed / 0 failed** |
 | 26 | CE-11062 | TODO | |
 | 27 | CE-6544 | ⚠ PARTLY VALID | same run: of the four the row named, `CE4865_ASmokeObscurant…` is still red; `ADeadJet_FallsWithFire…` is not. Two reds the row never named are also there: `CE4388_TheCachedWireSphere…`, `CE4582_TheCardsHideBehindTheRidge…` ⇒ RE-DESCRIBE |
 | 28 | CE-6550 | TODO | |
@@ -52,9 +52,9 @@ state: TODO / IN PROGRESS / ✅ CLOSED (still valid? no — evidence) / 🔧 FIX
 | 31 | CE-3570 | ❌ STILL VALID | `--filter ~BlockOperationsTests.T3` red: `Assert.Equal` on the shape string at pos 4276 — a panel's **Thickness** is `0.3` in the block's EXPANSION and `0.4` after the UNPACK (`Shape()` at `BlockOperationsTests.cs:115` formats `P {Material} {A} {B} {Thickness} …`). Suspected seam: `FeatureKinds.WallThicknessOf` (`FeatureKinds.cs:103-108`, CE-11069) returns `ConcreteWallThickness = 0.4f` for `"concrete"` and `0f` (⇒ the parser's 0.3 default) otherwise — the two paths resolve the material differently. ⇒ a REAL unpack round-trip defect |
 | 32 | CE-5020 | TODO | |
 | 33 | CE-5021 | TODO | |
-| 34 | CE-5037 | TODO | |
+| 34 | CE-5037 | ✅ CLOSED | the FULL `Fdp.Toolkits.Tests` run (6475 tests, 17 m 32 s, 23 failed) does **not** include `DangerAreaSensorSystemTests` — and filtered it is 17/0. The row was "red in the FULL run"; it is not, any more |
 | 35 | CE-5038 | TODO | |
-| 36 | CE-5055 | TODO | |
+| 36 | CE-5055 | ⚠ NOT REPRODUCIBLE here | `--filter ~UtmEverywhereTests` → **6 passed / 0 failed**. The row's own condition is "RED WHEREVER A REAL TERRAIN HAS BEEN IMPORTED" — this VM has no imported terrain and no SUMO (`which netconvert` → nothing), so the run does not test the row's claim either way. Needs a host with an import |
 | 37 | CE-5049 | TODO | |
 | 38 | CE-4018 | TODO | |
 | 39 | CE-3298 | TODO | |
