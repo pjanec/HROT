@@ -35,13 +35,12 @@ public sealed class CgfRecordingIntegrationTests
     // ⭐ Through the SAME function the recorder uses (OrchestrationConstants.GetExerciseRecordingFilePath — its own doc
     //   names this trap: a hand-composed path missing the `exercises/` segment reads as "recording file not found",
     //   i.e. as a broken recorder, and it is not one). ⛔ The old hand-built `{staging}/{id}/node_N.fdp` failed exactly so.
-    // 📐 Each host's storage root, measured 2026-10-01: SimHost records under the staging root itself
-    //   (NodeBootstrapper's localTempRoot), CGF under its own node root (CgfSubsystem's isolatedTempRoot).
+    // ⭐ Every node records under ITS OWN staging root, {root}/nodes/node-N/exercises/<id> (OrchestrationConstants' contract).
+    // 📌 CE-3489 — the bare root was once right for SimHost: it handed its recorder the staging root itself, until CE-3731
+    //   (9b23073a7e, 2026-12-21) gave it the node root from its HrotNodeConfig, because with the bare one it did not read its staged scenario terrain.
     private static string RecordingFile(string exerciseId, int nodeId) =>
         OrchestrationConstants.GetExerciseRecordingFilePath(
-            nodeId == CgfNodeId
-                ? OrchestrationConstants.GetNodeStagingRoot(nodeId)
-                : OrchestrationConstants.ResolveStagingRoot(),
+            OrchestrationConstants.GetNodeStagingRoot(nodeId),
             Guid.Parse(exerciseId),
             nodeId);
 
