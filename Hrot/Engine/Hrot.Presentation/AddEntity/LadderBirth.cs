@@ -57,17 +57,19 @@ public static class LadderBirth
         return Snap(snap, xy, FromAbove(baseWorld, cursor), out var at, out float yaw) ? (at, yaw) : null;
     }
 
-    /// <summary>⭐ CE-6596 — was the 3-D pick ABOVE the ground there (more than 1.5 m over the bare ground: a roof, an upper floor)? A 2-D click (z 0) never is.
+    /// <summary>⭐ CE-6596 — was the 3-D pick ABOVE the ground there (more than 1.5 m over the ground, <c>TerrainWorld.GroundHeightAt</c>: a roof, an upper floor) — the GHOST's test (its cursor is the 3-D hit); the click's own is its level (<see cref="BornAt"/>)? A 2-D click (z 0) never is.
     /// 📐 Measured walking T9: a click on a house's east wall from above hit its roof, inside the footprint ⇒ the ladder stood INSIDE the house, facing out.</summary>
     public static bool FromAbove(TerrainWorld world, Vector3 pick)
-        => pick.Z != 0f && pick.Z - ((world.BareHeight ?? world.Height)?.Sample(pick.X, pick.Y) ?? world.GroundZ) > 1.5f;
+        => pick.Z != 0f && pick.Z - world.GroundHeightAt(pick.X, pick.Y) > 1.5f;
 
     /// <summary>Snaps the ladder <paramref name="cmd"/> places (a Ladder type; any other is untouched) to the wall nearest its click in <paramref name="baseWorld"/>.</summary>
     public static void BornAt(TerrainSnap snap, TerrainWorld? baseWorld, ref SpawnEntityCommand cmd)
     {
         if (cmd.TkbType != (Fdp.Core.TkbTypeId)TkbEntityTypes.Obstacle_Ladder || cmd.InitialTransform is not { } t || baseWorld is null) return;
         snap.Prepare(baseWorld, (IReadOnlyList<RoadCorridor>?)null);
-        if (!Snap(snap, new Vector2(t.Position.X, t.Position.Y), FromAbove(baseWorld, t.Position), out var onWall, out float yaw)) return;
+        // aimed from above: the click asks for an upper level (a 3-D click on a roof / an upper floor rides as OnLevel n > 0 — its z is 0, PlacementSession.Resolve)
+        bool fromAbove = cmd.SpawnHeight is { Mode: Fdp.Toolkit.NetworkSpawning.SpawnHeightMode.OnLevel, Level: > 0 } || FromAbove(baseWorld, t.Position);
+        if (!Snap(snap, new Vector2(t.Position.X, t.Position.Y), fromAbove, out var onWall, out float yaw)) return;
         t.Position = new Vector3(onWall.X, onWall.Y, t.Position.Z);
         t.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, yaw);
         cmd.InitialTransform = t;
