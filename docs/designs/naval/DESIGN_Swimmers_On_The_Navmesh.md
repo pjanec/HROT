@@ -26,6 +26,13 @@ usually because they fell down from a ship or the ship sank. And then they basic
 | a fast boat (above `CarveSpeedMps`) | ⛔ not carved — gone before a swimmer would meet it |
 | ⭐ **open sea** (water outside the band) | ⛔ no mesh. He steers straight at his goal like a small craft; where that line crosses a vehicle's hull box, he steers via the box's nearer corners, padded by his radius (`HullDetour`) — recomputed as it moves |
 
+⭐ **From the open sea to a place on land** (user, `2026-12-23`: *"first he will get to the closest point on the shore, and from there another planner … will take over"*):
+TWO stages, but the seam is the BAND's edge, not the shore — ① open sea: no mesh, he STEERS to the band's ENTRY POINT (the band's edge point nearest his
+straight line to the goal, so he never swims sideways to a beach that leads away), with `HullDetour` on the way; ② inside the band: ONE infantry query from
+where he is to the goal — the mesh holds the swim water AND the ground, so the SEARCH picks the landing (40 m more swim vs 200 m less walk). ⛔ No two meshes
+are joined anywhere; the only seam is sea → band, and it needs a heading, not a plan. ⚠ The entry point is a straight-line guess: fine while the band is much
+wider than a swimmer covers before he re-plans (§4 ②).
+
 Rejected — one line each:
 - **the boats' `Naval` layer for swimmers** — baked only ≥ 1.5 m deep with 2.5 m clearance: it misses the shallows where men wade and land.
 - **reactive RVO round a hull** — RVO sees a neighbour as a POINT (`RVOAvoidance.cs:42`): a man slides along or wedges against a long hull.
