@@ -10,6 +10,8 @@ related-designs:
 # STATUS — ship, the old-bug sweep (52 rows)
 
 ## 1. Now
+**The lane is now WATCHING, not idle-with-work-left.** The handoff's queue is closed and reported; what remains is owned elsewhere and written up for its owners (see *What is left, and for whom* below). The hourly self-wake-up will fetch every lane, take anything addressed to ship, and pick up a **DECIDED** answer in `DECISIONS_Ship.md` — four questions are open there, and each puts its row straight back in the queue.
+
 **✅ ALL 52 ROWS MEASURED — and the sweep carried on past the queue.** (12 fixed, not the 10 the report named: `CE-11118` and half of `CE-4772` landed after it.) Merged `coordinator behaviors backend ui terrain aero unreal-ig drone unsafe` into `ship`; all 52 claimed and pushed before any code (rule ②); every row re-tested on the merged tree before anything was concluded (rule ③).
 
 | disposition | n |
