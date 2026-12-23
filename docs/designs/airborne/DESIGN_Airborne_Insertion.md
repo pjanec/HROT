@@ -1257,7 +1257,7 @@ sequenceDiagram
 | the dispatcher waits up to 5 s for a rigged vehicle standing in its hold to be `Aboard` | its own first step marks it. First flight: both were crossed off at the first instant |
 | a plane whose drop run ended reports `Idle` | the phase `Dropping` stood on and kept everything keyed on it active |
 
-### 11.14 CE-13164 / CE-13165 (H5, H6) — the platoon's ground plan *(`behaviors`, `2026-12-23`; build-state: BUILDING)*
+### 11.14 CE-13164 / CE-13165 (H5, H6) — the platoon's ground plan *(`behaviors`, `2026-12-23`; build-state: BUILT — `ab-c130-heavy-drop-raid` passes every row)*
 
 ⭐ INVENTORY *(queries run `2026-12-23`)*: `search_code` `AirborneJump` → only the scenario and a name, no behaviour · `grep` `[Behavior(BehaviorNames.SquadEmbark|SquadDismount|ClearBuilding` → `Classes = InfantrySquad`, all three plays of `SquadManeuverRunner.Tick`, whose roster is the commander's OWN (a platoon HQ's members are squads) · `UnitRelayBehaviors.Relay` (CE-8307) → ⭐ the one relay: an order passed on to every child, done when none still runs it · `PlatoonConvoyBehavior.RiddenVehicle` → ONE vehicle per squad · `PlatoonConvoyParamsJsonDto` → a `Route` entity only (the scenario's `Destination` was not a field) · `CargoRigSystem` (aero, CE-13161) → the de-rig is BUILT on the vehicle's side · `EmbarkNodeParams.Role` (CE-2176) → the seat role exists, the `Embark` DTO did not carry it.
 
