@@ -47,3 +47,10 @@ water point **300–1000 m** from the target with line of sight (`FindGunboatSta
   ignore the line ("malformed") — every station then looks clear.**
 
 Scenario (written first, red until the pass is built): `scenarios/demos/naval/sr-gun-run`.
+
+## ➕ Also yours to review — a second cross-lane edit in your boat motion (`3b761ba6b0`, CE-13124, the user approved)
+
+The river COLUMN reuses the road convoy's follow instead of a second one: `NavalMotionSystem` now steers a boat that is a column FOLLOWER (no move of its
+own) to the `FormationTarget` the road convoy's `ConvoyFollowSystem` writes for it — `NavalMotionModel.Column`, built from your own `Turn` / `Ease` / `Move` —
+and caps a boat LEAD by the trail's `SpeedCapFactor`, as `CarKinematicsSystem` caps a car lead. Nothing else in the model changed. Rail
+`NavalMotionTests.CE13124_ABoatInAColumn_FollowsItsLeadOnTheLeadsTrail_AtTheGap`; `sr-river-transit` PASS. Design: Road Convoy §6, Small Boat Raids §7c.
