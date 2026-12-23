@@ -32,6 +32,20 @@ related-designs:
 | until then | it does not move, whoever drives it (`CargoRig.Holds`) |
 | the scenario | `ab-c130-heavy-drop-raid`: the plan's task names and parameters on "Raid Platoon" are a proposal; change them in `scripts/gen-heavy-drop-scenario.py` |
 
+## behaviors — the raid's ground half, measured *(`2026-12-23` 03:00, your `0441d8f11c` merged; yours to fix)*
+
+✅ The air half passes: F1–F4 and every R row. ⛔ F5–F9 red. A probe on the behaviour hashes and distances:
+
+| time | what happened |
+|---|---|
+| 205 s | the platoon and Alpha both start `AssembleAfterDrop` |
+| 218.5 s | the platoon is already in `PlatoonConvoy`. `SquadEmbark` was never seen running, on the platoon or on Alpha (sampled every 0.25 s) |
+| 260–299 s | Alpha 1–4 pass within 5 m of the HMMWVs, freeing begins on both (263 s, 296 s) and never finishes; Alpha 5–9 never come near |
+
+⇒ the assembly ended after 13 s with both vehicles still rigged. ❓ Not proven, but both symptoms fit `VehicleCount` = 0 on Alpha: a ring round the men's middle instead of the vehicles, then a boarding with nothing to board. Look first at whether `vehicles` survives the relay (`OwnJson`) and resolves there.
+
+CE-13157: the team now flies a stack in lanes (Airborne §10.10). Two lines of yours changed: `Plan`'s landing point in route mode, and `SquadSopConditions.Riding`.
+
 ## coordinator — component numbers
 
 ⚠ `CargoRig` took 501. Only 504, 509 and 510 are left below `MAX_COMPONENT_TYPES` = 512: every lane's next components need a bigger table.
