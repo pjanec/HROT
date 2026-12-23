@@ -96,13 +96,13 @@ public sealed class PlacedLadderRail
         Assert.Same(House(), walls);
         Assert.Same(bare, LadderBirth.WallsOf(null, bare));   // no live world yet: the base
 
-        var ladder = new SpawnEntityCommand { TkbType = (TkbTypeId)TkbEntityTypes.Obstacle_Ladder, InitialTransform = new SimTransform { Position = new Vector3(9.4f, 4.5f, 8f), Rotation = Quaternion.Identity },
-                                              SpawnHeight = new Fdp.Toolkit.NetworkSpawning.SpawnHeight(Fdp.Toolkit.NetworkSpawning.SpawnHeightMode.OnLevel, 2) };   // the roof's level, as a 3-D click on it asks
+        var ladder = new SpawnEntityCommand { TkbType = (TkbTypeId)TkbEntityTypes.Obstacle_Ladder, InitialTransform = new SimTransform { Position = new Vector3(9.4f, 4.5f, 0f), Rotation = Quaternion.Identity },
+                                              SpawnHeight = new Fdp.Toolkit.NetworkSpawning.SpawnHeight(Fdp.Toolkit.NetworkSpawning.SpawnHeightMode.OnLevel, 2) };   // the REAL command of a 3-D click on the roof: z 0, the roof's level (PlacementSession.Resolve) — a z-only test passed live-broken
         LadderBirth.BornAt(new TerrainSnap(), walls, ref ladder);
         var p = ladder.InitialTransform!.Value.Position;
         Assert.True(MathF.Abs(p.X - 10f) < 1e-3f, $"on the east wall line of the placed house, not {p}");
         Assert.Equal(Fdp.Toolkit.NetworkSpawning.SpawnHeight.OnGround, ladder.SpawnHeight);
-        // the pick hit the ROOF (z 8, inside the footprint): aimed from above ⇒ the ladder stands OUTSIDE, its climber facing west toward the wall — measured live: it stood inside
+        // the pick hit the ROOF (its level 2, inside the footprint): aimed from above ⇒ the ladder stands OUTSIDE, its climber facing west toward the wall — measured live: it stood inside
         Assert.True(Vector3.Transform(Vector3.UnitX, ladder.InitialTransform.Value.Rotation).X < -0.99f, "from above: outside, facing the wall (west)");
         var ghost = LadderBirth.Ghost(new TerrainSnap(), walls, new Vector3(9.4f, 4.5f, 8f));
         Assert.True(ghost is { } g && MathF.Abs(MathF.Abs(g.Yaw) - MathF.PI) < 1e-3f, $"the ghost agrees with the click: {ghost}");

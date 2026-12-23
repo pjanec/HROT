@@ -4206,6 +4206,37 @@ namespace CarKinem.Tests.Systems
         }
 
         /// <summary>
+        /// ⭐ <c>CE-5082</c> (B-D2 for a small obstacle) — 📐 <c>cp-ram-barrier</c>, measured: a ramming car at 7.5 m/s drove onto a drum obliquely and its corner met the drum's SIDE
+        /// face (normal (0, 1)); by that face it counted 2.2 m/s — under the 4 m/s ram — and was held. Toward the drum's centre it counts its closing speed and breaks it; a car passing
+        /// BESIDE the drum (the drum off to its side, moving along it) still counts nothing. 🔴 Red-proof: the face's speed only ⇒ the oblique ram is held.
+        /// </summary>
+        [Fact]
+        public void CE5082_ARammingCarDrivingOntoADrumObliquely_BreaksIt_OnePassingBesideItDoesNot()
+        {
+            var (repo, e) = Possessed(VehicleClass.PersonalCar, 1500f, 1f, "");
+            repo.RegisterComponent<CarKinem.Core.RamOrder>();
+            repo.AddComponent(e, new CarKinem.Core.RamOrder { Active = 1 });
+            var drum = ObstacleRow(repo, ObstacleBox("Barrel"), 100f, 100f, 15f, 1, 94u)[0];
+            var world = repo.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>()!;
+            int piece = world.Prisms.Count - 1;
+            var centre = (world.Prisms[piece].Min + world.Prisms[piece].Max) * 0.5f;
+            var hull = repo.GetComponentRO<VehicleParams>(e);
+
+            CarKinem.Controllers.ContactBreach.Reset();
+            var oblique = new CarKinem.Controllers.BarrierHit(false, piece, centre + new Vector2(0f, 0.3f), new Vector2(0f, 1f));   // its corner on the drum's north face
+            bool broke = CarKinem.Controllers.ContactBreach.OnContact(repo, e, world, in hull, in oblique, centre + new Vector2(-2.0f, 0.9f), Vector2.Normalize(new Vector2(7.16f, -2.24f)),
+                                                                       0f, new Vector2(7.16f, -2.24f), 1f, 1f / 60f, out _);
+            Assert.True(broke, "driving ONTO the drum at 7.5 m/s breaks it, whatever face the corner meets");
+
+            CarKinem.Controllers.ContactBreach.Reset();
+            var scrape = new CarKinem.Controllers.BarrierHit(false, piece, centre + new Vector2(0f, 0.3f), new Vector2(0f, 1f));
+            bool scraped = CarKinem.Controllers.ContactBreach.OnContact(repo, e, world, in hull, in scrape, centre + new Vector2(0f, 1.25f), Vector2.UnitX,
+                                                                         0f, new Vector2(7.5f, 0f), 1f, 1f / 60f, out _);
+            Assert.False(scraped, "passing BESIDE it (moving along it) is no ram (B-D2)");
+            repo.Dispose();
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-3452</c> — the progress resync takes a point ahead only on a segment the vehicle TRAVELS along: on a U-turn path (east 6 m, back west 3 m south)
         /// a vehicle near the return leg but heading NORTH (across it, turning) keeps its progress; heading WEST (along the return leg) it takes the point there.
         /// 📌 Found by <c>ua-technical-scoot</c>: the jump skipped the technical's turn at its scoot point. 🔴 Red-proof: drop the travel test ⇒ the north case jumps.

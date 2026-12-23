@@ -65,8 +65,8 @@ answer-key folders, takes ids from its own block, and edits only its own table b
 | order | tutorial | answer key | rests on (all ✅ `2026-12-23`) | tracker | state |
 |---|---|---|---|---|---|
 | A1 | **M1 Dig in** — §3.2 | `tut-m1-ground` | `front-trench-move` · `front-foxhole-vs-rifle` · `front-trench-occupy` (4 / 4 after CE-2599) · `front-dugout-vs-bomber` · `front-bunker` | CE-13168 | ⚠ ui `3dc0758b`+ — built and walked; 3 of 4 rows ✅, the realism row ⛔ [CE-6595](../blueprints/Blueprint_Issues_Tracker.md) (→ behaviors); 9 findings, 6 fixed in place (CE-6585…6594) — [takes](tutorials/TUTORIAL_M1_Dig_In.md) |
-| A2 | **T9 Underground** — §3.3 | `tut-9-underground` | `ug-tunnel-under-river` · `lt-tunnel-shaft-exit` · `lt-placed-ladder` · `lt-ladder-roof` · `ug-fpv-into-dugout` | CE-13169 | 🔨 ui, started `2026-12-23` |
-| A3 | **T12 Mines and weather** — §3.4 | `tut-12-mines-and-weather` | `mf-clear-lane-and-cross` · `mf-recon-and-mark` · `mf-strike-and-halt` · `ua-weather-regions` | CE-13170 | 📋 |
+| A2 | **T9 Underground** — §3.3 | `tut-9-underground` | `ug-tunnel-under-river` · `lt-tunnel-shaft-exit` · `lt-placed-ladder` · `lt-ladder-roof` · `ug-fpv-into-dugout` | CE-13169 | ⚠ ui `4ed6d9d1`+ — built and walked; 5 of 6 rows ✅ (the climb, the FPV into the dugout); the crossing ⛔ [CE-6598](../blueprints/Blueprint_Issues_Tracker.md) (→ backend: the tunnel opens below the trench boards); fixed in place CE-6596 / CE-6597 — [takes](tutorials/TUTORIAL_T9_Underground.md) |
+| A3 | **T12 Mines and weather** — §3.4 | `tut-12-mines-and-weather` | `mf-clear-lane-and-cross` · `mf-recon-and-mark` · `mf-strike-and-halt` · `ua-weather-regions` | CE-13170 | 🔨 ui, started `2026-12-23` |
 
 ### 2b. Queue B — the **tutorial** lane (new, branch `tutorial`) *(what carries soldiers, and the drones; ⭐ R-18000, user: the lane DESIGNS and BUILDS the editor gaps it finds — after filing the row, and its hourly check drops any row ui has already started)*
 
