@@ -473,6 +473,7 @@ are in §Concepts 8 and 9; "Keyed" names the key *concept* only. Roots scanned: 
 | `Hrot.NED.Descriptors.EntityAirCombatSteer` | descriptor | yes: entity id | S | Hrot.Network.NED | A fighter's air-combat ORDER — the manoeuvre, the target and the arena (network ids), throttle, the GCAS floor, the g the pilot will pull, his lapse (`dtAirCombatSteer` 216, CE-10000, AC-2): the Brain group's, read every frame by the motion node's `FixedWingModel.Fight` while `NavigationIntent.Mode` = `NAV_AIR_COMBAT` (8) |
 | `Hrot.NED.Descriptors.EntityFighterPilotState` | descriptor | yes: entity id | S | Hrot.Network.NED | A fighter's REPORT from its motion node — g, throttle, GCAS (active, count, lowest height), the LIVE threat (inbound rounds, the nearest's bearing, seeker, closure, time to impact), the last-ditch time, rounds defeated, speed (`dtFighterPilotState` 217, CE-10000, AC-2 / AC-9a): the Muscle group's; sent on a change of its rounded values |
 | `Hrot.NED.Descriptors.EntityAirArena` | descriptor | yes: entity id | S | Hrot.Network.NED | The air-combat ARENA — centre, radius, floor, ceiling, the show's shot cap, the stalemate clock and the last hit (`dtAirArena` 218, CE-10000, AC-10): its creator's Brain |
+| `Hrot.NED.Descriptors.EntityCargoRig` | descriptor | yes: entity id | S | Hrot.Network.NED | A vehicle rigged for an airdrop (CE-13161): its canopies, its touchdown speed, how far it is freed. Muscle group: written by the node that moves it |
 | `Hrot.NED.Descriptors.EntityHeatSource` | descriptor | yes: entity id | S | Hrot.Network.NED | An engine's or a body's heat DECISION and its times — `State` 1 Off · 2 Idle · 3 Running · 4 Dead · 5 Standing · 6 Moving, `Since`, `MotionSince` (s; −∞ = never) — the node that moves it → every node, sent on a change; heat is computed from it (`dtHeatSource` 240, CE-4657) |
 | `Hrot.NED.Descriptors.EntityFightingPosition` | descriptor | yes: entity id | S | Hrot.Network.NED | A man IN a fighting position (a trench bay, a foxhole), the Muscle → every node: the brain's only view of a hole (`dtFightingPosition` 270, CE-13010; row added by backend CE-3725, it was missing) |
 | `Hrot.NED.Descriptors.EntityLinkTraversal` | descriptor | yes: entity id | S | Hrot.Network.NED | A body's CROSSING of an off-mesh link (a climb over a trench's edge, a ladder) — `Active` (1 on it, 0 ended), `Kind` (2 Climb · 5 Ladder), `From` / `To`, `Start` (sim s), `Duration` — the node that moves it → every node, sent at the start and the end only; progress = (now − Start) ÷ Duration (`dtLinkTraversal` 271, CE-3725; DESIGN_Link_Traversal LT-8) |
@@ -506,7 +507,7 @@ are in §Concepts 8 and 9; "Keyed" names the key *concept* only. Roots scanned: 
 | Full name | Kind | Keyed | QoS | Assembly | Role |
 |---|---|---|---|---|---|
 | `Hrot.NED.Descriptors.EntityMission` | descriptor | yes: entity id | S | Hrot.Network.NED | Active mission plan of an entity |
-| `Hrot.NED.Descriptors.NavigationIntent` | descriptor | yes: entity id | S | Hrot.Network.NED | Brain's navigation command (CQRS command side). `Mode` (`ENavigationMode`): NONE 0 · DIRECT_POINT 1 · FOLLOW_ROUTE 2 · JOIN_FORMATION 3 · ROAD_GRAPH 4 · PATH_TO_POINT 5 · MANUAL 6 · TRAFFIC 7 · ⭐ AIR_COMBAT 8 (CE-10000, AC-2 — the motion node flies the `EntityAirCombatSteer`; both sides map it, RV-6) |
+| `Hrot.NED.Descriptors.NavigationIntent` | descriptor | yes: entity id | S | Hrot.Network.NED | Brain's navigation command (CQRS command side). `Mode` (`ENavigationMode`): NONE 0 · DIRECT_POINT 1 · FOLLOW_ROUTE 2 · JOIN_FORMATION 3 · ROAD_GRAPH 4 · PATH_TO_POINT 5 · MANUAL 6 · TRAFFIC 7 · ⭐ AIR_COMBAT 8 (CE-10000, AC-2 — the motion node flies the `EntityAirCombatSteer`; both sides map it, RV-6) · FLY_INDOORS 9 · LAND 10 (CE-13137) · DROP_RUN 11 (CE-13163 — a plane on its drop run; its status phase reads Dropping) |
 | `Hrot.NED.Descriptors.NavigationStatus` | descriptor | yes: entity id | S | Hrot.Network.NED | Muscle's navigation feedback (CQRS status side) |
 | `Hrot.NED.Descriptors.PathRequestBatch` | message | yes: source node id | B | Hrot.Network.NED | Batched path requests to the navigation solver; each request's layer mask also carries modifier bits and the mover's SIDE (§Concepts 16) |
 | `Hrot.NED.Descriptors.PathResponseBatch` | message | yes: target node id | B | Hrot.Network.NED | Batched path answers |
@@ -781,6 +782,7 @@ or its number differs.
 | 276 | `dtAirWatch` | `Hrot.NED.Descriptors.EntityAirWatch` | CE-13030: the sky-watcher's mark, the Brain → the perception node |
 | 277 | `dtFibreOpticShare` | `Hrot.NED.Descriptors.EntityFibreOpticShare` | CE-6569: the scenario's fibre-optic share, the Brain → every node |
 | 278 | `dtStowedAboard` | `Hrot.NED.Descriptors.EntityStowedAboard` | CE-13110: the ship a squad's men are still aboard, the Brain → every node |
+| 279 | `dtCargoRig` | `Hrot.NED.Descriptors.EntityCargoRig` |  |
 
 ## SUMO traffic — a separate protocol on the same domain
 

@@ -1934,6 +1934,7 @@ namespace Hrot.NED.Descriptors
         NAV_AIR_COMBAT      = 8,   // ⭐ CE-10000 (AC-2, RV-6) — a fighter flies its brain's AirCombatSteer (the motion node's Fight)
         NAV_INDOOR          = 9,   // ⭐ CE-13076 (Drone_War §13, DW-16) — a flyer goes indoors, room to room through the open ways
         NAV_LAND            = 10,  // ⭐ CE-13137 (DESIGN_Airfields_And_Runways §16c) — a plane lands on a runway and taxis to a spot (appended)
+        NAV_DROP_RUN        = 11,  // ⭐ CE-13163 (DESIGN_Airborne_Insertion §11.13) — a plane flies its drop run
     }
 
     /// <summary>

@@ -1085,6 +1085,20 @@ sequenceDiagram
 | skirt height | 20 m above the deck |
 | phases | as the personnel canopy: they grow from streamers while deploying, and collapse onto the ground behind the platform on landing |
 
+**As built** (`DescentDraw.CargoCanopies` / `CargoPlatform` pure; `EntityBodyLayer3D.DrawCargoDrop` places them):
+
+| descent / rig | drawn |
+|---|---|
+| `Exit` (on its rollers down the hold) | the platform only — the canopies are packed |
+| `Deploying` | the three grow from streamers over `CargoDrop.OpenSeconds` (4 s) |
+| `Canopy` | open, as the table above |
+| `Landed` | they collapse behind the platform over 1.2 s, the lines and confluence coming down with them; gone when the descent is removed (`LandingSeconds` 2 s) |
+| no descent, `CargoRig` touched down and not freed | the platform stays under it |
+| freed (`DeRigged01` 1), or never dropped | nothing |
+| `CargoRig.FailedCanopies` | the last N stay streamers |
+
+⭐ Drawn before the screen-size band, so the canopies show when the vehicle is a few pixels; 0 B per steady frame. Rails: `Map3DFrameRail.CE13166_ACargoDrop_…` (red-proved), `Map3DTests.CE13166_CargoCanopies_…`.
+
 ### 11.11 CE-13159 (H0) — the C-130 flies *(`aero`, `2026-12-22`; build-state: BUILT, rail `CE13159_…`)*
 
 | point | as built | why |
@@ -1131,16 +1145,55 @@ stateDiagram-v2
 | a load's place in the hold is kept in `Descent.Target` | a load means to land nowhere; measured each frame against a moving aircraft it slipped out in 0.1 s (the rail's first run) |
 | ⚠ component ids: `CargoRig` took 501; only 504, 509 and 510 are left of 512 | the next lanes need a bigger table: for the coordinator |
 
-**As built** (`DescentDraw.CargoCanopies` / `CargoPlatform` pure; `EntityBodyLayer3D.DrawCargoDrop` places them):
+### 11.13 CE-13162 / CE-13163 (H3, H4) — the hold, the release, the drop run *(`aero`, `2026-12-23`; build-state: BUILDING; rails `AirDropTests`, `CE13161_…`)*
 
-| descent / rig | drawn |
+```mermaid
+classDiagram
+  class AirDrop { <<NEW behaviour of the CargoPlane class>> the run · the dispatcher over the manifest }
+  class LocomotionMoveTo { <<existing>> dropRun: true }
+  class NavigationMode { <<existing, grows>> DropRun 11 }
+  class FixedWingModel { <<existing, grows>> flies it as a point, reports Dropping }
+  class ReleasePoint { <<existing>> one formula for every load }
+  class Embarkation { <<existing, grows>> ExitIntoDescent with the time it was raised }
+  class StartDescentCommand { <<existing, grows>> RaisedAt }
+  class CargoDrop { <<existing>> Release - out of the hold }
+  class DisembarkEntityCommand { <<existing>> JumpOut by a para door }
+  class VehicleOpenings { <<existing>> the ramp and the doors asked open }
+  AirDrop --> LocomotionMoveTo
+  LocomotionMoveTo --> NavigationMode
+  NavigationMode --> FixedWingModel
+  AirDrop --> ReleasePoint
+  AirDrop --> Embarkation : a vehicle - ExitKind.RollOut
+  AirDrop --> DisembarkEntityCommand : a man
+  AirDrop --> VehicleOpenings
+  Embarkation --> StartDescentCommand : when another node owns its position
+  Embarkation --> CargoDrop
+```
+*What it shows: no new message. A vehicle leaves by the road a jumper's descent already takes, a man by the road a dismount takes.*
+
+```mermaid
+sequenceDiagram
+  participant A as AirDrop - the C-130's brain
+  participant P as after the brains' phase
+  participant O as the owner of the load's position
+  A->>A: to the start of the run, or straight on when already on its line
+  A->>P: 8 s before the first release - ramp and doors asked open
+  loop the manifest
+    A->>A: past this load's release point, and the gap has passed
+    A->>P: release it
+    P->>O: a vehicle - RollOut, raised at this time
+    O->>O: no longer Aboard, CargoDrop from its place in the hold
+    P->>O: a man - JumpOut, his landing point
+  end
+  A->>A: empty - done
+```
+
+| decision | reason |
 |---|---|
-| `Exit` (on its rollers down the hold) | the platform only — the canopies are packed |
-| `Deploying` | the three grow from streamers over `CargoDrop.OpenSeconds` (4 s) |
-| `Canopy` | open, as the table above |
-| `Landed` | they collapse behind the platform over 1.2 s, the lines and confluence coming down with them; gone when the descent is removed (`LandingSeconds` 2 s) |
-| no descent, `CargoRig` touched down and not freed | the platform stays under it |
-| freed (`DeRigged01` 1), or never dropped | nothing |
-| `CargoRig.FailedCanopies` | the last N stay streamers |
-
-⭐ Drawn before the screen-size band, so the canopies show when the vehicle is a few pixels; 0 B per steady frame. Rails: `Map3DFrameRail.CE13166_ACargoDrop_…` (red-proved), `Map3DTests.CE13166_CargoCanopies_…`.
+| no new `ReleaseCargo` message (⛔ §11.8 A5) | `StartDescentCommand` already goes to the owner of a body's position; it gained `RaisedAt`, so a late order finds the load that far down the hold |
+| off its line by more than 100 m at the first release point ⇒ round again, three runs at most | B3 |
+| the men land on a 30 m ring round the point (golden-angle places) | any number spread evenly; their canopies fly them there |
+| a layout door opens on a MOVING aircraft | the rule "no door opens on a moving vehicle" was for the bus; these are jump doors |
+| a rigged vehicle still marks itself `Aboard` while it is held | held still by an early exit it never joined the hold, and the aircraft would have left it in the air |
+| ⚠ NOT built: the ramp opening to LEVEL in flight | it turns to its one lowered angle (down to the ground); drawing only |
+| ⚠ for behaviors: `SquadAirborneExit` still starts on the phase `Dropping`, finds no drop LEG on a plane and waits out its 300 s; it must not order men this dispatcher releases (CE-13163's squad half) | R-2: one release mechanism for planes |

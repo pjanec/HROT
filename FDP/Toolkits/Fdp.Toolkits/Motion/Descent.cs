@@ -44,6 +44,8 @@ namespace Fdp.Toolkit.Motion
         /// <summary>⭐ CE-3759 (docs/designs/naval/DESIGN_Fighting_Aboard.md §11e F) — he STANDS UP: out of his seat and still aboard, standing in the cabin or on the deck at his seat's place. No descent.
         /// A vehicle men do not walk about in refuses it.</summary>
         StandUp = 3,
+        /// <summary>⭐ CE-13162 — a rigged VEHICLE is released from the hold it stands in: over the ramp, then its cargo canopies (<see cref="CargoDrop"/>).</summary>
+        RollOut = 4,
     }
 
     /// <summary>

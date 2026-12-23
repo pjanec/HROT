@@ -544,7 +544,7 @@ namespace Fdp.Toolkit.Motion
             var next = pos + new Vector3(MathF.Cos(newYaw) * speed * dt, MathF.Sin(newYaw) * speed * dt, dz);
             Pose(ref f, next, newYaw, MathF.Atan2(dz / MathF.Max(dt, 1e-4f), speed), EaseRoll(f, roll, in p, dt), dt);
             Report(ref f, intent, arrived ? NavigationResult.Arrived : NavigationResult.InProgress,
-                   arrived ? NavigationPhase.Completed : NavigationPhase.Following, 0f);
+                   arrived ? NavigationPhase.Completed : intent.Mode == NavigationMode.DropRun ? NavigationPhase.Dropping : NavigationPhase.Following, 0f);
         }
 
         /// <summary>
