@@ -38,6 +38,7 @@ public sealed class GroundFeatureDetailsView : IDetailsViewInstance
     /// <summary>A buried kind: a side dugout, a tunnel, an underground post (either), a buried room.</summary>
     public static bool IsUnderground(string template)
         => template is DitchPresets.SideDugout or DitchPresets.BuriedRoom or FeatureExpander.UndergroundPostTemplate or FeatureExpander.UndergroundPostZigzag
+                    or DitchPresets.Bunker   // ⭐ CE-6588 (the M1 walk) — a bunker sunk to the boards: it fell through to the shaping form (Level / Raise / Lower, "area 0 m²")
            || template.StartsWith(FeatureExpander.TunnelPrefix, StringComparison.Ordinal);
 
     /// <summary>A kind placed by ONE click and a heading (not a line): a foxhole, a dugout and every buried kind but a tunnel.</summary>
@@ -142,6 +143,8 @@ public sealed class GroundFeatureDetailsView : IDetailsViewInstance
         Rects["value"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
         FormGrid.EndField();
 
+        if (Hrot.Map.Common.Components.PointEarthwork.Is(world, e)) HeadingRow(world, e, f);   // ⭐ CE-6591 TE-20 ④ — a foxhole's / dugout's open end
+
         // the derived read-outs (R-5026), built in Refresh
         for (int i = 0; i < _readOuts.Count; i++) ReadOut(_readOuts[i].Label, _readOuts[i].Value, _readOuts[i].Note);
 
@@ -164,8 +167,7 @@ public sealed class GroundFeatureDetailsView : IDetailsViewInstance
         RefreshRefusal(world, e, f, mode);
         var (what, size, wayIn) = UndergroundFacts(mode);
         ReadOut("Kind", what, "");
-        float heading = world.HasComponent<SimTransform>(e) ? MathF.Round(WorldRotation.ToHeadingDeg(world.GetComponentRO<SimTransform>(e).Rotation)) : 0f;
-        if (!mode.StartsWith(FeatureExpander.TunnelPrefix, StringComparison.Ordinal)) ReadOut("Heading", $"{heading:0}°", "");
+        if (Hrot.Map.Common.Components.PointEarthwork.Is(world, e)) HeadingRow(world, e, f);   // ⭐ CE-6591 TE-20 ④ — typed, not read-only
         ReadOut("Size", size, "");
         ReadOut("Earth", "under ≥ 1 m of earth", "");
         if (Refusal is { } why)   // ⭐ CE-6568 — the expander's refusal, shown here (the feature stays unbaked)
@@ -186,6 +188,31 @@ public sealed class GroundFeatureDetailsView : IDetailsViewInstance
             FormGrid.EndField();
         }
     }
+
+    private float _heading; private Entity _headingOf;
+
+    /// <summary>
+    /// ⭐ CE-6591 (DESIGN_Terrain_Editor_UX §5a TE-20 ④) — a placed point earthwork's HEADING, typed: shown as a bearing (0 = north, clockwise — what a person reads off a map, as this row
+    /// showed it before) and written through <see cref="GroundFeatureOps.SetHeading"/> (the feature's counter-clockwise heading and the transform, ONE undo step) — the op the Rotate gizmo's release calls.
+    /// </summary>
+    private void HeadingRow(EntityRepository world, Entity e, in TerrainFeature f)
+    {
+        float bearing = BearingOf(f.HeadingDeg);
+        if (e != _headingOf || !ImGui.IsAnyItemActive()) _heading = bearing;
+        _headingOf = e;
+        FormGrid.BeginField(Form, "Heading");
+        ImGui.SetNextItemWidth(90f * ImGui.GetFontSize() / 14f);
+        ImGui.InputFloat("##heading", ref _heading, 0f, 0f, "%.0f°");
+        if (ImGui.IsItemDeactivatedAfterEdit()) GroundFeatureOps.SetHeading(world, e, HeadingOfBearing(_heading));
+        Rects["heading"] = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        ImGui.SameLine(); ImGui.TextDisabled("its door / open end · 0 = north, clockwise");
+        FormGrid.EndField();
+    }
+
+    /// <summary>The feature's heading (counter-clockwise from north) as a bearing (clockwise from north), rounded to a degree, in [0, 360).</summary>
+    public static float BearingOf(float headingDeg) { float b = MathF.Round((360f - headingDeg) % 360f); return b >= 360f ? 0f : b < 0f ? b + 360f : b; }
+    /// <summary>A typed bearing as the feature's heading (the inverse of <see cref="BearingOf"/>).</summary>
+    public static float HeadingOfBearing(float bearing) => ((360f - bearing) % 360f + 360f) % 360f;
 
     private ulong _refusalKey; private TerrainGhostContext? _refusalCtx; private bool _refusalKnown;
 
@@ -218,6 +245,7 @@ public sealed class GroundFeatureDetailsView : IDetailsViewInstance
         DitchPresets.SideDugout => ("Side dugout", $"{FeatureExpander.DugoutRoomLength:0.#} × {FeatureExpander.DugoutRoomWidth:0.#} m room", "the trench boards, down a stepped passage"),
         DitchPresets.BuriedRoom => ("Buried room", $"{FeatureExpander.DugoutRoomLength:0.#} × {FeatureExpander.DugoutRoomWidth:0.#} m room", "a board approach out of its north-wall door"),
         FeatureExpander.UndergroundPostTemplate => ("Underground post", "two buried storeys, two rooms each", "a stair hut on the surface toward the heading"),
+        DitchPresets.Bunker => ("Bunker", $"one log-earth room under a {DitchPresets.BunkerRoofThickness:0.0} m roof, its floor at the trench's boards", "its door toward the heading"),
         FeatureExpander.UndergroundPostZigzag => ("Underground post (zigzag)", "two buried storeys, a two-flight shaft", "a stair hut on the surface toward the heading"),
         FeatureExpander.TunnelPrefix + "vehicle" => ("Vehicle tunnel", $"{FeatureExpander.VehicleTunnelWidth:0.#} × {FeatureExpander.VehicleTunnelHeight:0.#} m clear", "open ends where it meets air"),
         _ => ("Infantry tunnel", $"{FeatureExpander.InfantryTunnelWidth:0.#} × 2.1 m clear", "open ends where it meets air"),

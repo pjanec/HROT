@@ -21,7 +21,11 @@ public sealed class TerrainFeaturePicker3D : IBodyPicker3D
     public const float CanopyRadius = 2.4f;
 
     private readonly Func<EntityRepository?> _world;
-    private readonly List<(Vector2 At, float Z0, float Z1, int Net, Vector3 Anchor)> _trees = new();
+    /// <summary>⭐ CE-6591 (DESIGN_Terrain_Editor_UX §5a TE-20 ①) — a placed POINT earthwork's pick volume: a cylinder of its footprint's radius (a foxhole / dugout's V, a room kind's), from
+    /// <see cref="EarthworkBelow"/> under its point to <see cref="EarthworkAbove"/> over it (the hole and a bunker's roof).</summary>
+    public const float FoxholeRadius = 1.5f, RoomRadius = 3f, EarthworkBelow = 3f, EarthworkAbove = 2.5f;
+
+    private readonly List<(Vector2 At, float R, float Z0, float Z1, int Net, Vector3 Anchor)> _trees = new();
     private readonly HashSet<long> _nets = new();
     private TerrainWorld? _builtFor;
     private uint _version = uint.MaxValue;
@@ -31,7 +35,7 @@ public sealed class TerrainFeaturePicker3D : IBodyPicker3D
 
     public PickFilter Kind => PickFilter.Entities;
 
-    /// <summary>Trees indexed (for rails).</summary>
+    /// <summary>Trees and point earthworks indexed (for rails).</summary>
     public int TreeCount => _trees.Count;
 
     /// <inheritdoc/>
@@ -49,7 +53,7 @@ public sealed class TerrainFeaturePicker3D : IBodyPicker3D
         for (int i = 0; i < _trees.Count; i++)
         {
             var t = _trees[i];
-            if (RayCylinder(origin, direction, t.At, CanopyRadius, t.Z0, t.Z1, out float d) && d < best) { best = d; found = i; }
+            if (RayCylinder(origin, direction, t.At, t.R, t.Z0, t.Z1, out float d) && d < best) { best = d; found = i; }
         }
         if (found < 0) return false;
         hit = new PickResult(_trees[found].Anchor, PickKind.Entity, best, _trees[found].Net);
@@ -67,7 +71,18 @@ public sealed class TerrainFeaturePicker3D : IBodyPicker3D
         // the placed features by guid (cold: only on a change)
         var byGuid = new Dictionary<string, (int Net, Vector3 Anchor)>();
         foreach (var e in w.Query().With<TerrainFeature>().With<EntityGuid>().With<NetworkIdentity>().With<SimTransform>().Build())
-            byGuid[w.GetComponentRO<EntityGuid>(e).Value.ToString("D")] = (w.GetComponentRO<NetworkIdentity>(e).Value, w.GetComponentRO<SimTransform>(e).Position);
+        {
+            var at = w.GetComponentRO<SimTransform>(e).Position; int net = w.GetComponentRO<NetworkIdentity>(e).Value;
+            byGuid[w.GetComponentRO<EntityGuid>(e).Value.ToString("D")] = (net, at);
+            // ⭐ CE-6591 TE-20 ① — a placed POINT earthwork is picked by its own volume (the ray fell through to the ground behind it, and the right-click opened the ground menu)
+            if (Hrot.Map.Common.Components.PointEarthwork.Is(w, e))
+            {
+                string t = w.GetComponentRO<TerrainFeature>(e).Template.ToString() ?? "";
+                float r = t is "foxhole" or DitchPresets.Dugout ? FoxholeRadius : RoomRadius;
+                _trees.Add((new Vector2(at.X, at.Y), r, at.Z - EarthworkBelow, at.Z + EarthworkAbove, net, at));
+                _nets.Add(net);
+            }
+        }
         if (byGuid.Count == 0) return;
         foreach (var p in live.Prisms)
         {
@@ -75,7 +90,7 @@ public sealed class TerrainFeaturePicker3D : IBodyPicker3D
             int slash = label.IndexOf('/');
             if (slash != 36 || !byGuid.TryGetValue(label.Substring(0, 36), out var owner)) continue;
             var c = (p.Min + p.Max) * 0.5f;
-            _trees.Add((c, p.BaseZ, p.TopZ, owner.Net, owner.Anchor));
+            _trees.Add((c, CanopyRadius, p.BaseZ, p.TopZ, owner.Net, owner.Anchor));
             _nets.Add(owner.Net);
         }
     }
