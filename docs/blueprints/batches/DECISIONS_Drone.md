@@ -11,9 +11,80 @@ related-designs:
 -->
 # DECISIONS — drone lane (newest first)
 
+## 4. `CE-8340`'s two VERDICT reds — the "far" civilians are no longer far. Move them, or reword the rows?
+
+✅ **DECIDED `2026-12-23` by the user — A: move them.** 🔒 User: *"Yes to all three"* (on the three leans as put). ⇒ drone moves the far civilians genuinely beyond rifle audibility, re-captures the goldens with the §7 repeat-proof and re-runs. ⚠ Carrying out A on `ua-civ-contagion` is NOT a nudge — ALL its civilians are 30–86 m and the demo is about fear spreading through a CROWD, so pushing four of them 1.5 km away would destroy the thing under test; the second option (a quieter weapon) is used there if moving breaks the crowd, and whichever is done is reported.
+
+**Status: ◐ HALF DONE. `ua-civ-routine-alarm` ✅ FIXED by option A (the user corrected my terrain premise: the 4 km apron). `ua-civ-contagion` ⛔ still stopped — A is impossible there for a reason that is NOT the map size, and it needs a new choice.**
+
+⚠ **My stop was wrong once already**: I read only `test-town.world.geojson` (340 m) and called A impossible for both. 🔒 User: *"each terrain … is surrounded by a band of artificially created hilly terrain which spans maybe 4 kilometers"* — confirmed, `ApronDefaultExtent` 4000 m. A then worked for `ua-civ-routine-alarm` (far civilians at 2400–2540 m; the row passes, with a non-vacuity guard).
+
+⛔ **Why `ua-civ-contagion` still cannot take A — measured, and it is not about the map**: `CrowdSystem.ContagionMetres = 20f`, the wave *"weakens with every hop"*. Spread to that limit, 15 civilians span ~252 m; spanning 1500 m would need ~82 in a line and the wave would die long before the end. **The contagion rule caps the geometry, so no amount of apron helps.**
+
+### ⛔ Why A cannot be carried out — measured after the approval
+
+| | |
+|---|---|
+| ⭐ **the terrain is far smaller than a rifle is loud** | `ua-civ-routine-alarm` and `ua-civ-contagion` both run on **`test-town`**, whose entire authored world spans **x 40…365, y 40…380 — about 325 × 340 m** (`assets/terrain/test-town/test-town.world.geojson`, 12 features; `terrain.json` declares no larger extent). A rifle carries **1500 m**. ⇒ there is **nowhere on this map** to put a civilian out of earshot — "beyond hearing" is unreachable by moving, by a factor of about four |
+| ⛔ **and option C has nothing to offer** | the catalogue holds no quiet firearm: `RifleShotRange` 1500 · `RpgShotRange` 1500 · `RpgBurstRange` 800 · `Mortar81ReportRange` 5000. The quietest sources at all are `CarEngineRange` 80 and footsteps |
+| ⛔ **`ua-civ-contagion` could not take A even on a big map** | its 15 civilians are a LINE 36–143 m long and the demo tests fear spreading neighbour to neighbour; moving four of them 1.5 km away removes them from the crowd instead of making them distant members. Bridging 1500 m at ~8 m spacing would need ~190 civilians |
+
+### ⚠ And one of its PASSING rows is now a false green
+
+`ua-civ-contagion` is 4 / 5: *"at least three of the far end are frightened (**caught from the crowd**)"* **passes**. But with every civilian inside 143 m of a 1500 m shot, the far end can be frightened **by the sound**, not by contagion. **The failing row was the guard that made the passing row mean anything.** ⇒ simply deleting *"at least four never hear anything"* would bless a false green — the worst available outcome.
+
+### The remaining options (a NEW choice is needed)
+
+| # | option | cost / consequence |
+|---|---|---|
+| **E** ⭐ **my new lean — put the far civilians behind BUILDINGS and let R-2143's wall attenuation silence them** | it is the mechanism the same ruling introduced (*"realistic attenuation through walls … each wall, slab, closed door and pane takes its `materials.json` soundDb × the sound's band"*), it keeps both demos on `test-town` and keeps the crowd intact. ⚠ **Unmeasured**: whether the town's buildings give enough dB at 150–260 m. One probe run settles it |
+| **F** | move both demos to a terrain ≥ 3 km across and keep the geometry | honest, but it changes what the demos look like and costs new terrain work |
+| **G** | re-scope the rows to a GRADED response — *the far civilians hear but do not panic; the near ones panic* — which is realistic on a 340 m town | keeps the demos as they are, ⛔ but retires the "cannot hear ⇒ stays calm" branch entirely, and contagion would need a different guard |
+
+🔒 **Lean: E, with F as the fallback if the walls do not give enough.** ⛔ I did not pick one unilaterally: the approval was for A, and A's premise measured false.
+
+### What I measured (original)
+
+Both fail in a **PLAIN** run (no parallel flags) ⇒ independent of ship's CE-13176:
+
+| scenario | result | the failing rows |
+|---|---|---|
+| `ua-civ-routine-alarm` | 5 / 7 | *the far civilians, beyond hearing, stay in Routine* — broken at **1.5 s** · *(3) once the firing stops, both near civilians calm* — never |
+| `ua-civ-contagion` | 4 / 5 | *at least four never hear anything* — never |
+
+### The cause — a ruling the user gave changed the world under these scenarios
+
+| | |
+|---|---|
+| where the "far" civilians stand | `ua-civ-routine-alarm`: **153–260 m** from the shooter (Far 4 ≈ 153, Far 2 ≈ 208, Far 1 ≈ 233, Far 3 = 260). `ua-civ-contagion`: **every** civilian 30–86 m |
+| what a rifle shot carries NOW | **`RifleShotRange = 1500f`** — `UrbanCombatTkbCatalog.cs:79` |
+| what it carried WHEN THE SCENARIOS WERE WRITTEN | the same line's comment: *"CE-2480 (R-2143) — a rifle's crack at a human's audibility (**was 400**, and capped by the 200 m ear)"* |
+| who changed it | 🔒 **the user**, R-2143: *"Yes, use realistic attenuation through walls, and of course 200 meters for a rifle shot is very small, we need extension"* |
+
+⇒ at 400 m carry with a 200 m ear, men at 150–260 m heard nothing and the rows held. At 1.5 km they hear the shots — **correctly**. The rows assert a premise that stopped being true, and they call it *"beyond hearing"* in their own names.
+
+### R-3130 decides the direction, not the method
+
+The behaviour is realistic and user-ruled ⇒ **the rows move, never the behaviour.** But *how* is a real choice, because a plain reword throws away what the rows exist to test.
+
+| # | option | consequence |
+|---|---|---|
+| **A** ⭐ **my lean — MOVE the far civilians genuinely beyond rifle audibility** (> 1500 m, with weather on top) | keeps the branch under test: *a man who cannot hear the shots stays in Routine*, and the contagion row's *four who never hear*. ⚠ It moves units and re-captures a golden; `ua-civ-contagion` needs more than a nudge, since **all** its civilians are within 86 m |
+| **B** | **reword** the rows to what is true now (*the far civilians DO hear and react*) | cheap, but it inverts the test: the "cannot hear ⇒ stays calm" branch would no longer be covered anywhere |
+| **C** | give these scenarios a quieter weapon (a pistol or suppressed arm) so the old distances work | keeps the geometry and the branch; ⚠ changes what the demo is about |
+| **D** | leave red | ⛔ they are two of CE-8340's ten and they mislead the next reader |
+
+🔒 **Lean: A**, because it preserves the only coverage of the silent-distance branch; **C** is a reasonable second if the demo's point is the crowd, not the weapon.
+⛔ **Why not unilateral**: it moves units and re-captures goldens in two committed demos, and R-4277 makes a scenario's rows the definition of the feature working.
+
+⭐ **Note for whoever owns the demos**: any other scenario written before R-2143 that places men at 200–400 m and calls them "out of earshot" is wrong in the same way. I did not sweep for those.
+
+
 ## 3. `CE-2451` (`archer-ambush`) — six arrows hit, nobody dies. Is the ARROW under-powered, or is the scenario's Judge wrong?
 
-**Status: SKIPPED — needs a decision (PROTOCOL §3). Measured `2026-12-23`, merged tree `62aa9b812e`.**
+✅ **DECIDED `2026-12-23` by the user — A: measure the hit→damage path FIRST, then tune.** 🔒 User: *"Yes to all three"*. ⛔ The order binds: no number is changed until the measurement says whether the loss is penetration, body part or damage.
+
+**Status: ✅ ANSWERED — in progress.**
 
 ### What I measured (probe checks, written → run → restored; `git status` clean)
 
@@ -67,7 +138,9 @@ Both failing rows follow from the same cause: nobody dies, so the patrol lives t
 
 ## 2. `CE-3554` — `bulldozer-armour` asks four riflemen to put 20 rounds into a dozer they cannot hurt. Is the CHECK wrong, or the behaviour?
 
-**Status: SKIPPED — needs a decision (PROTOCOL §3). Measured `2026-12-23`, merged tree `532b5a3ea3`. The row's own open question is now ANSWERED; what is left is a judgement.**
+✅ **DECIDED `2026-12-23` by the user — A: the CHECK is wrong; reword it to the realism it stands for (R-3130).** 🔒 User: *"Yes to all three"*. ⇒ drone rewords the row and re-runs; `BulldozerArmourTests` keeps the bounce physics.
+
+**Status: ✅ ANSWERED — in progress.**
 
 ### What I measured
 
@@ -128,7 +201,7 @@ They differ only in type — **2002 rifleman vs 2003 RPG man**. The RPG man enga
 
 ✅ **DECIDED `2026-12-23` by the user — neither A nor B: fix `HasComponent` itself** (R-4435). 🔒 User, `2026-12-23`: *"has component simply must not return something else than what get component is accessing. This is an obvious error. So we simply must fix the has component no matter what it means anywhere, because it's wrong as it is"* · *"yes, give it to ship"*. ⇒ `HasComponent<T>(other)` follows the read's routing, everywhere; **→ ship, CE-13176** ([HANDOFF](HANDOFF_Coordinator_To_Ship_HasComponent.md)). ⛔ Do not build A. The two VERDICT reds (`ua-civ-routine-alarm`, `ua-civ-contagion`) stay yours; re-run the ten demos once CE-13176 lands (it is its acceptance ③).
 
-**Status: SKIPPED — needs a decision (PROTOCOL §3). Measured `2026-12-23`, merged tree `7cf686778b`.**
+**Status: ✅ ANSWERED `2026-12-23` — the fix is ship's (CE-13176). What stays with drone: the TWO VERDICT reds (`ua-civ-routine-alarm`, `ua-civ-contagion`), and re-running the ten demos as CE-13176's acceptance ③. ⛔ Option A is NOT to be built. Measured `2026-12-23`, merged tree `7cf686778b` — the evidence below stands as the record.**
 
 ### What I measured
 
