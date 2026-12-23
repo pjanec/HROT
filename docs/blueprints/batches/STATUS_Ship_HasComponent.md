@@ -30,7 +30,7 @@ guard-then-read consulted two different worlds: a component another entity gaine
 | 3 | the ten civilian demos, all three checks | — | **8 of 10 ABORT** (DECISIONS_Drone §1) | ⭐ **6 of 10 PASS** (0 of 10 before declaring) | ⚠ blocked by `CE-16020`, not by this fix |
 | 5b | `Fdp.Toolkits.Tests` (incl. the 76 `Behavior/` files), checks on | yes | — | **40 failed / 6483 passed**; 4 reds not in the base capture | ⚠ see the attribution below |
 | 4 | `stepped-hash.py --verify <s> --threads 1,4,8`, 4 scenarios | — | — | ⭐⭐ **STATE EQUAL on all four**: `ua-armed-surrender`, `pc-defend-house` (869 entities), `bus-firefight-moving`, `gb-duel` (31 774 ticks) — **0 type(s) differ, 0 SimTransform rows differ** at both 4 and 8 threads; every verdict `pass` | ✅ |
-| 6 | the scenario regression (T3, background) + a cluster sample | — | — | ⏳ | — |
+| 6 | the scenario regression (T3) | — | — | ⚠ **STOPPED at the background time limit** — the full suite does not fit one slot. Of the **36 that completed: 29 pass, 7 fail**, all 7 `ab-*`/`ac-*` (aero). ⭐ **Attributed: NOT ship's** — `ac-sam-dodge`, `ac-gcas-ridge`, `ac-dogfight-2v2` all still FAIL in a worktree at HEAD with ship's three files reverted (0 of 3 pass) | ✅ for ship; the 7 are aero's |
 
 ### ⭐⭐ Attribution of item 5b's four new reds — **measured, not argued**
 
@@ -60,6 +60,13 @@ Serialization.OneSharedJsonOptionsTests.EveryProductionSerializerCall_PassesOpti
 ```
 
 ⛔ **A single run would have reported "7 → 6, one NEW red" and called it a regression.** It is noise; the second run proved it.
+
+### ⚠ Two reporting slips of mine, both caught before they reached a conclusion
+
+| | |
+|---|---|
+| ⛔ **I first tallied item 6 as "0 of 36 pass"** — my script read the report's `verdict` key; the key is **`passed`**. The real tally is **29 / 7**. ⚠ A catastrophic-looking number from a PARSING bug, not the product | ⭐ check the shape of a report before counting it: `json.load(...).keys()` |
+| ⛔ **the full regression does not fit one background slot** | ⭐ T3 means *"its result lands in the report or the next session"* — run it in CHUNKS, or leave it to CI/nightly; do not expect one invocation to finish it |
 
 ## 3. Process notes worth keeping
 
