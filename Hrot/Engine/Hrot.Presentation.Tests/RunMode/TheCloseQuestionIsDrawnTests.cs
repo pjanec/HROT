@@ -29,4 +29,29 @@ public sealed class TheCloseQuestionIsDrawnTests
         Directory.CreateDirectory(dir);
         frame.Screenshot(Path.Combine(dir, "ce4330-close-question.png"));
     }
+
+    /// <summary>
+    /// ⭐ CE-6587 (the M1 tutorial walk, R-4434) — a pending question whose popup another modal displaced (measured live: the door's question raised as <i>New Scenario</i>'s modal closed) is
+    /// opened again while it waits: before, the one-shot open left it invisible and the door busy forever. 🔴 Red-proof (compiles): the re-open condition back to <c>!pending.PopupShown</c> only ⇒ red.
+    /// </summary>
+    [SkippableFact]
+    public void CE6587_APendingQuestionThatLostItsPopup_IsOpenedAgain()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        var ask = RunModeConfirmation.WithCancel("Save the changes to 'tut-walk-m1'?", null, "Unsaved changes", "mt_run_confirm", new RunModeConfirmation.Button("Discard", null));
+        const string id = "Unsaved changes###mt_run_confirm";
+        bool open = false;
+        using var frame = UiFrameHarness.Begin(900, 400);
+        frame.StepN(2, () => { ConfirmationModal.Draw(ask); open = ImGuiNET.ImGui.IsPopupOpen(id); });
+        Assert.True(open, "the question is up");
+        frame.Step(() =>   // another modal at the same level displaces it (as the closing New Scenario modal did)
+        {
+            ImGuiNET.ImGui.OpenPopup("Other");
+            if (ImGuiNET.ImGui.BeginPopupModal("Other")) { ImGuiNET.ImGui.CloseCurrentPopup(); ImGuiNET.ImGui.EndPopup(); }
+            open = ImGuiNET.ImGui.IsPopupOpen(id);
+        });
+        Assert.False(open, "the displacement happened (else this rail proves nothing)");
+        frame.StepN(3, () => { ConfirmationModal.Draw(ask); open = ImGuiNET.ImGui.IsPopupOpen(id); });
+        Assert.True(open, "the still-pending question is drawn again");
+    }
 }

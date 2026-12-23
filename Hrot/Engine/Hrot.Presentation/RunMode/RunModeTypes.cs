@@ -370,7 +370,10 @@ public static class ConfirmationModal
     {
         if (pending is null) return;
         var id = $"{pending.Title}###{pending.PopupId}";
-        if (!pending.PopupShown) { ImGui.OpenPopup(id); pending.PopupShown = true; }
+        // ⭐ CE-6587 (the M1 walk, R-4434) — re-opened while it waits: a question raised as another modal closes (File ▸ New ▸ New Scenario's Create, which opens through the guarded door)
+        //   lost its popup with that modal, and a one-shot open never drew it again — the door stayed busy on an invisible question and swallowed every later open (measured live:
+        //   GET /status door.confirmationPending true, nothing on screen). It closes only by a button or ✕ (both resolve it, so it is not pending the next frame).
+        if (!pending.PopupShown || !ImGui.IsPopupOpen(id)) { ImGui.OpenPopup(id); pending.PopupShown = true; }
 
         ImGui.SetNextWindowPos(ImGui.GetMainViewport().GetCenter(), ImGuiCond.Appearing, new Vector2(0.5f, 0.5f));
         bool open = true;

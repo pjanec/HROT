@@ -215,6 +215,33 @@ namespace Fdp.Core
             return ref repo.LiveManagedRefRO<T>(e);
         }
 
+        /// <summary>⭐ CE-13176 / R-4435 (DESIGN_Parallel_Simulation.md §18.2d) — does another entity have unmanaged <typeparamref name="T"/>,
+        /// asked of the SAME world <see cref="OtherUnmanagedRO{T}"/> would read: branch for branch with it, so a guard and the read that follows
+        /// it can never disagree. ⭐ A declared type answers from the LAST-TICK world — so a component the other entity GAINED during this tick
+        /// reads as absent (the one-tick rule, §18.2c), and the guarded read is simply not made, where before it passed the guard and threw.</summary>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static bool OtherHasUnmanaged<T>(EntityRepository repo, Entity e) where T : unmanaged
+        {
+            if (t_current == 0 && Compiled) { if (Survey) Note("no-current", typeof(T)); else throw NoCurrent(typeof(T), e); }
+            if (repo.IsOwnPartOfCurrent(e.Index)) return repo.LiveHasUnmanaged<T>(e);                                  // N-11 — its own part: live
+            if (t_stable != null && t_stable.Has(ComponentType<T>.ID)) return repo.LiveHasUnmanaged<T>(e);              // N-11 — stable in this phase: live
+            if (IsSet(s_unmanaged, ComponentType<T>.ID) && repo.LastTickWorld is { } last) return last.LiveHasUnmanaged<T>(e);
+            if (Compiled) { if (Survey) Note("undeclared-read", typeof(T)); else throw Undeclared(typeof(T), e); }
+            return repo.LiveHasUnmanaged<T>(e);
+        }
+
+        /// <summary>⭐ CE-13176 / R-4435 (§18.2d) — the managed twin, branch for branch with <see cref="OtherManagedRO{T}"/>.</summary>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static bool OtherHasManaged<T>(EntityRepository repo, Entity e) where T : class
+        {
+            if (t_current == 0 && Compiled) { if (Survey) Note("no-current", typeof(T)); else throw NoCurrent(typeof(T), e); }
+            if (repo.IsOwnPartOfCurrent(e.Index)) return repo.LiveHasManaged<T>(e);                                    // N-11 — its own part: live
+            if (t_stable != null && t_stable.Has(ManagedComponentType<T>.ID)) return repo.LiveHasManaged<T>(e);         // N-11 — stable in this phase
+            if (IsSet(s_managed, ManagedComponentType<T>.ID) && repo.LastTickWorld is { } last) return last.LiveHasManaged<T>(e);
+            if (Compiled) { if (Survey) Note("undeclared-read", typeof(T)); else throw Undeclared(typeof(T), e); }
+            return repo.LiveHasManaged<T>(e);
+        }
+
         /// <summary>⭐ N-11 — a direct write to another entity during a phase (checks on): allowed on the processed entity's own part, else
         /// a defect (another entity's value changes only by a command).</summary>
         [MethodImpl(MethodImplOptions.NoInlining)]

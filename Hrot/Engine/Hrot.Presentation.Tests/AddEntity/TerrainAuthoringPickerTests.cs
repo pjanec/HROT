@@ -574,6 +574,32 @@ public sealed class TerrainAuthoringPickerTests : IDisposable
     }
 
     /// <summary>
+    /// ⭐ CE-6586 (the M1 tutorial walk, R-4434) — every POINT earthwork is born with the one-vertex <c>EditablePolyline</c> the engine reads (<c>LiveOverlay</c>, the overlay compiler), the
+    /// shape every authored scenario's foxhole has: measured live, a foxhole placed without it dug no hole and the save's terrain overlay failed to compile. A line earthwork keeps the
+    /// polyline its tool drew. 🔴 Red-proof (compiles): the new <c>EditablePolyline</c> line in <c>BornWith</c> removed ⇒ the foxhole row goes red.
+    /// </summary>
+    [Fact]
+    public void CE6586_APointEarthwork_IsBornWithItsOneVertexShape_AndALineKeepsItsOwn()
+    {
+        var points = TerrainPickCatalog.FeaturePicks().Where(p => p.Group == TerrainPickCatalog.Earthworks && p.FeatureKind == TerrainFeature.Ground && p.Shape == TerrainShape.Point && p.Disabled == null).ToList();
+        Assert.Contains(points, p => p.Name == "Foxhole");
+        Assert.Contains(points, p => p.Name == "Bunker");
+        foreach (var pick in points)
+        {
+            var born = new List<object> { new Fdp.Core.SimTransform { Position = new System.Numerics.Vector3(578f, 104f, 2f) } };
+            TerrainBirth.BornWith(Hrot.Map.Common.TkbEntityTypes.TerrainFeature, pick.Spec, System.Numerics.Quaternion.Identity, born);
+            var shape = born.OfType<Hrot.Map.Common.Components.EditablePolyline>().SingleOrDefault();
+            Assert.True(shape != null, pick.Name + " is born with no EditablePolyline");
+            Assert.Equal(new[] { System.Numerics.Vector2.Zero }, shape!.Points);
+        }
+        var ditch = TerrainPickCatalog.FeaturePicks().Single(p => p.Name == "Ditch");
+        var drawn = new List<System.Numerics.Vector2> { new(-30, -4), new(0, 6), new(30, -4) };
+        var line = new List<object> { new Hrot.Map.Common.Components.EditablePolyline { Points = drawn } };
+        TerrainBirth.BornWith(Hrot.Map.Common.TkbEntityTypes.TerrainFeature, ditch.Spec, System.Numerics.Quaternion.Identity, line);
+        Assert.Equal(drawn, line.OfType<Hrot.Map.Common.Components.EditablePolyline>().Single().Points);
+    }
+
+    /// <summary>
     /// ⭐ CE-5012 (docs/DESIGN_Terrain_Editor_UX.md §5 TE-7, TE-12) — <i>Wall around a plot</i> is an AREA tool born as a CLOSED wall line (its first point repeated, once); the
     /// <i>Berm</i> is a line tool among the ditches, a preset that raises. 🔴 Red-proof: drop <c>CloseRing</c> from <c>BornWith</c> ⇒ the wall is open.
     /// </summary>
