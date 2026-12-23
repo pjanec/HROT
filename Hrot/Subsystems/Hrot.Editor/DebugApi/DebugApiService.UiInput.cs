@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using System.Collections.Generic;
 using System.Text.Json.Nodes;
 using Fdp.Presentation.Raylib;
 using Hrot.UI.Common.Map3D;
@@ -476,12 +477,27 @@ namespace Hrot.Editor.DebugApi
         public UiAnswer ActivateImGui(JsonNode? body)
         {
             if (NoWindow() is { } no) return no;
-            if (body?["path"]?.GetValue<string>() is not { Length: > 0 } path) return UiFail(400, "A body {path:'Window/Label'} — the window's title, PushID scopes (#3 for an integer), child windows, then the label.");
-            var (r, error) = ImGuiElements.Activate(path);
+            // ⭐⭐ CE-18003 (§7.2a) — {segments:[…]} beside {path}: a PushID scope may CONTAIN a slash (a picker folder's full path), which
+            //   the string form cannot express because it splits on '/'. GET /panels/asset_picker publishes exactly these segments.
+            string? path = body?["path"]?.GetValue<string>();
+            List<string>? segments = null;
+            if (body?["segments"] is JsonArray segs)
+            {
+                segments = new List<string>(segs.Count);
+                foreach (var seg in segs)
+                {
+                    if (seg?.GetValue<string>() is not { Length: > 0 } one) return UiFail(400, "Every entry of segments is a non-empty string: [window, scope…, label].");
+                    segments.Add(one);
+                }
+                if (segments.Count < 2) return UiFail(400, "segments needs at least the window and the label: [window, …, label].");
+            }
+            if (segments is null && path is not { Length: > 0 })
+                return UiFail(400, "A body {path:'Window/Label'} — the window's title, PushID scopes (#3 for an integer), child windows, then the label — or {segments:['Window','scope','Label']} when a scope contains '/'.");
+            var (r, error) = segments is not null ? ImGuiElements.Activate(segments) : ImGuiElements.Activate(path!);
             if (r is not { } ok) return UiFail(404, error!);
             return UiOk(new JsonObject
             {
-                ["path"] = path, ["window"] = ok.Window, ["id"] = ok.Id, ["frame"] = WindowInput.Current.Frame,
+                ["path"] = path ?? string.Join("/", segments!), ["window"] = ok.Window, ["id"] = ok.Id, ["frame"] = WindowInput.Current.Frame,
                 ["note"] = "requested: ImGui activates it next frame if the widget is drawn then (unverified — a clipped row or a closed header is not activated)",
             });
         }
@@ -507,7 +523,7 @@ namespace Hrot.Editor.DebugApi
             if (body?["window"]?.GetValue<string>() is not { Length: > 0 } window) return UiFail(400, "A body {window:'Title'}.");
             return ImGuiElements.Focus(window)
                 ? UiOk(new JsonObject { ["window"] = window, ["frame"] = WindowInput.Current.Frame })
-                : UiFail(404, $"No ImGui window named '{window}'.");
+                : UiFail(404, ImGuiElements.WindowMiss(window));   // ⭐ CE-18000 (§7.2a) — the miss NAMES the windows the host knows
         }
     }
 }

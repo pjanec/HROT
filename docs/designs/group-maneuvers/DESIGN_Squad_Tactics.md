@@ -1260,7 +1260,7 @@ timed from `UpSince` = 0) comes due — so no bound; the move ends and the refle
 at the post in the open 5.3 → 6.65 s until `CombatPosture`'s cover search; dropped at 6.65 s (a drop with no fire on him — `lapsed` at once) he is
 side-stepping crouched again at 6.67 s. ⇒ non-prone in an enemy's sight 2 → 7 s. ⭐ Lean (not built): a threatened man whose move ENDS in the open,
 exposed, after more than a rush up goes DOWN on arrival (the bound's drop, `Bounding` = 1, so he rises after `BoundDown`, not at once) — one more
-state of the same reflex, no new system. ⏳ waiting on a decision (it touches every soldier's move).
+state of the same reflex, no new system. ✅ **BUILT `2026-12-23`** (user: *"Approved both"* — and *"I hope we do not duplicate the same code"*: it is THIS bound, extended — `UnderFire.BoundsOnArrival`, run where the reflex lets go of an ended move, calls the bound's own `GoDown` + `Bounding = 1`; no second rule). Not on arrival into cover: a dug fighting position (`FightingPositionOccupant`) or cover at hand (`StressModel.InCover`), nor indoors. Rail `TacticsTreesTests.CE6595_AMoveThatEndsSeenUnderThreat_EndsDown_AsTheBoundsDrop`.
 
 ### 7.7 Danger-area crossing — the squad drill *(behaviors, `2026-10-13`; build-state: BUILT (§7.7.6; X-a … X-d, `-contact` §7.8.4) — ✅ approved 2026-10-13 (R-2014))*
 

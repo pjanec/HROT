@@ -111,6 +111,18 @@ public sealed class SaveAsBrowserDialog
     public bool IsOpen => _isOpen;
 
     /// <summary>
+    /// ⭐⭐ CE-18005 (docs/DESIGN_Simulated_User_Input.md §7.2a) — the ImGui window NAME this dialog draws under while it is open
+    /// (<c>"{Title}##saveas_browser"</c>), or <c>null</c> when it is closed.
+    /// <para>⚠ It is the full name, <c>##saveas_browser</c> included, because that — not the visible title — is what addresses the
+    /// window, and so every <c>/ui/imgui/*</c> route. ⛔ Without it the dialog is invisible to a walking agent: it is not a managed
+    /// window, so nothing else can name it (the same gap as CE-18000, for another dialog class).</para>
+    /// </summary>
+    public string? OpenWindowName => _isOpen && _request is { } r ? r.Title + WindowIdSuffix : null;
+
+    /// <summary>⭐ CE-18005 — the id suffix this dialog's ImGui window carries.</summary>
+    public const string WindowIdSuffix = "##saveas_browser";
+
+    /// <summary>
     /// True after <see cref="ConfirmActive"/> detected an existing name
     /// and before <see cref="ConfirmOverwrite"/> or the user cancels the overwrite.
     /// </summary>
@@ -225,7 +237,7 @@ public sealed class SaveAsBrowserDialog
         var flags = ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.NoSavedSettings;
 
         bool windowOpen = true;
-        bool visible = ImGui.Begin(_request.Title + "##saveas_browser", ref windowOpen, flags);
+        bool visible = ImGui.Begin(_request.Title + WindowIdSuffix, ref windowOpen, flags);   // ⭐ CE-18005 — one spelling, so OpenWindowName cannot drift
 
         try
         {

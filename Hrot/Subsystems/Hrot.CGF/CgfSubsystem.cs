@@ -2092,7 +2092,7 @@ public sealed class CgfSubsystem : ISubsystem, Hrot.Training.Station.IProvidesTr
         // ⭐ CE-1017 S5 — the ONE picker factory: entity icons + the silk atlas for every other key.
         _shellPickers = Hrot.UI.Common.AddEntity.EntityAuthoring.CreatePickers(adapters.IconProvider, adapters.EditorTheme);
 
-        _saveAsBrowser = new NodeEditor.UI.Dialogs.SaveAsBrowserDialog();
+        _saveAsBrowser = Hrot.UI.Common.AddEntity.SaveAsBrowsers.Create();   // ⭐ CE-18005 — the one factory, so the dialog is nameable on every host
 
         // ⭐ The router is the SAME shared type the editor uses; only its two delegates are per-host.
         //   ⭐⭐ `loadScenario` goes to the Slice A session's LoadScenario (⭐ CE-1443, R-1043: into the cluster's armed mode, through the ONE door) — ⛔ NOT to a CGF-private load

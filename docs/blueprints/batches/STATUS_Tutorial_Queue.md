@@ -29,15 +29,42 @@ Scope FROZEN at `6766bf1445` on `coordinator` (handoff rule); later documents ar
 
 **B1 — T8a The APC drop-off** (CE-13171, answer key `tut-8a-apc-dropoff`) — 🔨 STARTED `2026-12-23` at `152eae0f`
 (branch created from `coordinator` `b3a489f2`, merged `coordinator` `152eae0f`).
-⭐ Step 1 done: the editor runs headless on 8121, `scenario.new` opens the picker (`New Scenario##picker`), and the first finding is filed (CE-18000).
-Next per PLAN §3.5: measure the four editor questions — where *Put aboard* lives · whether the route offers
+⭐ Step 1 (the walk's tooling) — the editor runs headless on 8121; `scenario.new` opens the picker. Three gaps found, **two BUILT**: CE-18000 (a miss names the open windows) and CE-18002 (the picker publishes itself as a panel). ⏳ CE-18003 (a row's activate path) is what still blocks clicking a row; CE-18001 (a UI screenshot) stays P3.
+⭐ **`2026-12-23`: the walk is UNBLOCKED** — the scenario is created through the UI (CE-18005). Next per PLAN §3.5: measure the four editor questions — where *Put aboard* lives · whether the route offers
 *Hold: Unload* · how the squad's order after the ride is given · whether the carrier can be told to withdraw after the drop.
+
+## 1c. T8a — the walk so far *(`2026-12-23`, UI only)*
+
+| step | how | result |
+|---|---|---|
+| new scenario on `demo-city` | *New Scenario* → chevron → `demo-city` → OK → name → Create | ✅ `scenario: tut-8a-apc-dropoff · perspective: Scenario` |
+| ⚠ **a lesson for the takes** | the status read `None` for seconds AFTER Create | the terrain load is slow enough that a person sees it; ⛔ an early poll reads "nothing happened" — I made exactly that mistake and said so |
+| aim the camera | `{"mapView":{"lookAt":[652,120],…}}` | ⛔ refused in 2-D (*"a mapView pose needs the 3-D map"*) ⇒ `{"mapView":"3d"}` first, then the pose. ⭐ ui's CE-6585 refusals are precise enough to steer by |
+| right-click the open street, **3-D** | `{"mapClick":{"at":[652,120],"button":"right"}}` | ⛔ **no menu at all** |
+| right-click the open street, **2-D** | the same | only **Measurement Tool** |
+| right-click a building edge, 2-D | at (640,120) and (665,120) | ⭐ the UNIT menu: Rotate · Copy · Paste · Duplicate · *Add rule about this unit…* · ⭐⭐ **Embark…** · Center View · Follow · Select · Properties… · Save selection as macro… · Copy plan · Paste plan · Delete |
+
+⭐⭐ **Lead for editor question ① (*where does Put aboard live?*): the map's right-click menu carries `Embark…`.** ⚠ **Not yet an answer** — it was measured on a TERRAIN object (the entity at that point has `TerrainObjectKey` / `DoorState` / `ScenarioIgnoreTag`), not on a carrier or a squad, and **every item read `enabled: true` on it**, `Embark…` included. ⛔ Two things to settle before this goes in a tutorial: whether `Embark…` is offered on the SQUAD or on the CARRIER, and whether a terrain door should really offer *Embark…*, *Rotate* and *Add rule about this unit…* at all (a candidate defect, ⛔ not filed until measured on a real unit).
 
 ## 1a. Lane checks (the hourly firing, `trig_01TqUFTuQnjwZ26s1o8du1hp`)
 
 | when | what it found | what I did |
 |---|---|---|
 | `2026-12-23` 15:23 | ⭐ **`ui` is in my area**: CE-6585 *(world point + camera pose over `/ui/input`)* DONE today while walking M1 — it touches `DebugApiService.UiInput.cs` and `DebugApiRouteDocs.cs`, the same surface as my CE-18000. Their new rows CE-6585…CE-6593 are M1 walk findings; ⛔ **none is about listing ImGui windows**, so CE-18000 / CE-18001 are not duplicates | merged `ui` *(CE-6585's `mapClick` / `mapDrag` / `mapView` help my own walk)*; wrote [NOTE_Tutorial_To_Ui_Dialog_Window_Naming.md](NOTE_Tutorial_To_Ui_Dialog_Window_Naming.md) claiming both rows so ui does not build them too, and chose the fix that lands OUTSIDE their files |
+| `2026-12-23` 17:23 | ⭐ **no collision**: none of my five touched files (`ImGuiElements`, `PickerWindow`, `PickerRegistry`, `EntityAuthoring`, `WindowManager`) is touched by any lane; no new NOTE / STEER addressed to `tutorial` (the handoff file propagating through other lanes' merges is my own, byte-identical). ⭐ **coordinator has folded R-18000 into PLAN_Tutorials** (§1 ③ and §2b now say this lane designs and builds the gaps it finds), and its header says **T11's blockers are built** ⇒ B4 may be unblocked — to re-check when B1 closes | deferred the merge of `coordinator` (101 ahead) and `ui` (13) until the base-commit comparison finishes: merging now would change the tree under a measurement in flight |
+
+## 1b. Gates — CE-18000 + CE-18002 (the walk's tooling)
+
+| gate | command | result |
+|---|---|---|
+| T-1 the features' own suites | `dotnet test Hrot.Presentation.Tests --no-build --filter ImGuiElementsTests\|EntityAuthoringPackTests\|OneWindowPerProcessTests` | ✅ **23 / 23** (after the thread-safety lock) |
+| 🔴 red-proof CE-18000 | drop `AddWindowNameSource` from `EntityAuthoring.CreatePickers`, 0-error build | ✅ **1 failed / 7 passed** — exactly the by-construction rail |
+| 🔴 red-proof CE-18002 | drop `FrameObserver =` from the same factory, 0-error build | ✅ **1 failed / 9 passed** — exactly that rail |
+| ⚠ mutation hygiene | both mutants restored with `touch` + rebuild, re-verified | ✅ 22 / 22, then 23 / 23 |
+| T1 whole touched project | `dotnet test Hrot.Presentation.Tests --no-build` | ⚠ **16 failed / 2492 passed / 12 skipped** |
+| ⭐ base comparison (`2ff6b112`, clean worktree, full build) | the same suite | ⚠ **16 failed / 2771 passed / 7 skipped** — ⭐ **15 failures IDENTICAL**; the two that differed (`TheBuildingDamagePlanTests…DrawsADitchAsADugBand`, `MenuOrdersTests.CE6500_LayBridge`) were re-run ALONE on both trees and **both fail on both** ⇒ ⛔ **all 16 are PRE-EXISTING, none is this lane's** |
+| ⚠ why the totals differ (2520 vs 2794) | — | a lost test host truncated one run; that truncation — not a behaviour change — is what made two rows look lane-specific. ⛔ Stated rather than smoothed over: a full-suite count from this project is not comparable run-to-run |
+| ⚠ not run | `--mode editor` end-to-end, the scenario suite | the change is editor-observability only; the live proof is in the CE-18000 / CE-18002 rows |
 
 ## 2. The queue
 
@@ -55,8 +82,12 @@ Next per PLAN §3.5: measure the four editor questions — where *Put aboard* li
 
 | id | P | owner | what |
 |---|---|---|---|
-| CE-18000 | P2 | tutorial (this lane, R-18000) | a dialog cannot be found by name: `/ui/imgui/*` addresses a window by its full ImGui name (`New Scenario##picker`), nothing lists the open windows, and `/panels` holds no picker. Lean: instrument the picker as a panel. Design amendment owed to `DESIGN_Simulated_User_Input.md` §7.2 (*"no listing (the caller knows the path)"*) |
+| CE-18000 | P2 | tutorial (this lane, R-18000) | ✅ BUILT `308fb8bd` — a dialog cannot be found by name: `/ui/imgui/*` addresses a window by its full ImGui name (`New Scenario##picker`), nothing lists the open windows, and `/panels` holds no picker. Lean: instrument the picker as a panel. Design amendment owed to `DESIGN_Simulated_User_Input.md` §7.2 (*"no listing (the caller knows the path)"*) |
 | CE-18001 | P3 | tutorial (this lane) | no route shows the editor UI as a picture — `/film/capture` is the 3-D scene only, no panels or HUD. The frame rails already screenshot the window, so the capability exists and the HTTP surface lacks it. After CE-18000 |
+| CE-18002 | P2 | tutorial | ✅ BUILT `3932b367` — the open picker publishes itself as the panel `asset_picker` (window name, title, tree rows, listed count). A walker can READ a dialog |
+| CE-18003 | P2 | tutorial | ✅ BUILT `4c97e4d0` — a row's DISPLAY LABEL is not its widget id (an entry is `Selectable("##sel")` inside `PushID(entry.Id)`; a folder is keyed by its full path) ⇒ a walker can read the rows but cannot click one. Lean: publish each row's ACTIVATE PATH |
+| CE-18004 | P2 | tutorial | ✅ BUILT `aaf2fdaf` — rows and buttons publish their rects (and a folder's chevron X); the real buttons are OK / Cancel, not the guessable names. Activating a tree row is not CLICKING it — a folder opens by its chevron or a double-click, and `igActivateItemByID` is a nav activation. ⇒ `/ui/imgui/*` can press a button but cannot work a TREE (every picker, the ORBAT, the asset browser). Lean: publish each row's RECT and click it with `/ui/input` |
+| CE-18005 | P2 | tutorial | ✅ BUILT `921e51c7` — the save-as naming dialog was open and unnameable; one factory now registers it. ⭐ **The T8a walk creates `tut-8a-apc-dropoff` through the UI alone** |
 
 ## 4. Per-tutorial report
 
