@@ -839,6 +839,36 @@ namespace Fdp.Toolkit.Terrain.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-3789</c> (round half) — A ROUND OVER THE OPEN WELL reaches the engine: a 30 mm round dropping into the landing craft's well from ahead and above, aft and down,
+        /// crosses NO shell piece (the well is open-topped) and meets the engine house's forward bulkhead, then the ENGINE behind it — a part hit on the Engine, weaker than the round
+        /// entered with (the bulkhead took its share). 🔴 Red-proof: no open-top entry ⇒ the round is never followed to the parts.
+        /// </summary>
+        [Fact]
+        public void CE3789_ARoundOverTheOpenWell_ThroughTheBulkhead_StrikesTheEngine()
+        {
+            var (repo, t, doors) = Craft(Fdp.Toolkit.Behavior.Components.OpeningState.Closed, 0);
+            using var _r = repo;
+            repo.RegisterEvent<Fdp.Toolkit.Combat.Contracts.DetonationNotification>();
+            var world = new TerrainWorldQuery(t, doors);
+            var from = new Vector3(4f, 0f, 9f); var to = new Vector3(-7.0f, 0f, 1.0f);   // ahead of the house and high, aft and down into the well
+            var bodies = new List<Fdp.Toolkit.Combat.BodyHit>();
+            float damage = 60f, penetration = 30f;
+            Fdp.Toolkit.Combat.TerrainPenetration.Carry(world, from, to, ref damage, ref penetration, out _, null, null, null, bodies);
+            Assert.Empty(bodies);   // 📐 the measured premise: over the open well no shell piece is crossed
+            Assert.True(Fdp.Toolkit.Combat.Systems.BallisticsSystem.OpenTopEntry(world, from, to, 60f, 30f, out var h), "the round enters the craft's layout from above");
+            using (var cmd = new EntityCommandBuffer())
+            {
+                Fdp.Toolkit.Combat.Systems.BallisticsSystem.StrikeInnerParts(repo, cmd, world, in h, to - from, Entity.Null, new Fdp.Toolkit.Combat.Components.BallisticProjectile { Ammo = 7 });
+                cmd.Playback(repo);
+            }
+            repo.Bus.SwapBuffers();
+            var parts = repo.Bus.Read<Fdp.Toolkit.Combat.Contracts.DetonationNotification>().ToArray();
+            var engine = Assert.Single(parts, d => d.HasBodyPart == 1 && d.BodyPart == Fdp.Toolkit.Physics.BodyParts.VehiclePart.Engine);
+            Assert.True(engine.Penetration < 30f, $"the engine is struck weakened by the bulkhead: {engine.Penetration} of 30");
+            Assert.False(Fdp.Toolkit.Combat.Systems.BallisticsSystem.OpenTopEntry(world, new Vector3(-2.5f, 0f, 1f), to, 60f, 30f, out _), "a round fired from INSIDE the well is not an entry");
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-3751</c> slice 2 (Vehicles_With_Decks §3d ①) — A ROUND PAST THE SHELL strikes the parts inside: a 30 mm round from astern through the landing craft's engine house
         /// (its aft wall is the hull: the hull hit) goes on and meets the ENGINE box — a part hit on the Engine (the zone that is Mobility) with LESS penetration than it arrived with
         /// (the plate took its share), on the face it entered; the hull's own boxes are never struck again (the hull hit is that). 🔴 Red-proofs: the inner carry skipped (the round as
@@ -878,6 +908,18 @@ namespace Fdp.Toolkit.Terrain.Tests
         /// </summary>
         [Fact]
         public void CE3751_ABurstReachesTheEngine_OnlyWhereTheBulkheadDoesNotShieldIt()
+            => BurstOnTheLcm(armoured: false);
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3789</c> — A BURST INSIDE A VEHICLE MEETS NO OUTSIDE ARMOUR: the same grenade inside the landing craft's engine house, the craft now ARMOURED (10 mm all round —
+        /// the M67's fragments penetrate none of it from outside), still reaches the engine; the well burst is still shielded by the bulkhead. 🔴 Red-proof: the outside armour
+        /// applied to an inside burst ⇒ no engine damage.
+        /// </summary>
+        [Fact]
+        public void CE3789_ABurstInsideTheCraft_IsNotStoppedByItsOutsideArmour()
+            => BurstOnTheLcm(armoured: true);
+
+        private void BurstOnTheLcm(bool armoured)
         {
             float EngineDamageFrom(Vector3 burst)
             {
@@ -892,7 +934,9 @@ namespace Fdp.Toolkit.Terrain.Tests
                 db.Register(new Fdp.Interfaces.TkbTemplate("M67 grenade", 6105) { DisType = new DISEntityType { Kind = 2 } });
                 // ⚠ an unarmoured hull here: a burst INSIDE a vehicle still meets its OUTSIDE armour (CE-3789) — this rail isolates the split and the bulkhead
                 db.TryGetByType(126, out var lcmType);
-                lcmType!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.CombatPlatformDefDto { MaxHealth = 800f });
+                lcmType!.AddDescriptor(armoured
+                    ? new Fdp.Toolkit.Tkb.Domain.CombatPlatformDefDto { MaxHealth = 800f, ArmorFront = 10f, ArmorSide = 10f, ArmorRear = 10f, ArmorTop = 10f, ArmorBottom = 10f }
+                    : new Fdp.Toolkit.Tkb.Domain.CombatPlatformDefDto { MaxHealth = 800f });
                 Entity craft = Entity.Null;
                 foreach (var c in repo.Query().With<FramedBuilding>().Build()) craft = c;
                 repo.AddComponent(craft, new Fdp.Toolkit.Combat.Components.Health { Current = 100000f, Max = 100000f });

@@ -798,3 +798,4 @@ Four catalogue types were drawn with one kit and hit with another, or with none.
 `CE-3756`. Air-defence vehicle, motorcycle, mine clearer and assault bridge layer have no profile: hit as a whole body.
 Rail: `VehicleBodyParityTests.CE3211_…` (red with the `FloatingBridge` profile removed). The five `bus-*` scenarios give the same rows before and after.
 
+**A magazine that blows, end to end** *(`CE-3752`, `2026-12-22`)*: scenario `nv-cb90-magazine` (the patrol craft's `Magazine` part, Catastrophic at 160) — as built in [Vehicles_With_Decks §3d-1](../naval/DESIGN_Vehicles_With_Decks.md).
