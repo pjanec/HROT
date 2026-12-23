@@ -55,5 +55,7 @@ Saved from the editor (*Save Scenario As* `tutorials/tut-12-mines-and-weather`),
 | (R1) / (R2) no truck in the field off the lane once it is known | ⭐ realism | ✅ — ⚠ vacuous: the lane is never known |
 
 ⚠ **Verdict: ⚠ — the UI path now builds the whole chain (CE-6599 / CE-6600 fixed in place); the clearing and the crossing are blocked by
+
+**Re-run `2026-12-23` after behaviors' CE-6603 / CE-6601 and ui's CE-6602 (run at `6636b0b3`):** F1 ✅ · **F2 ✅ 96.75 s** · F3 ⛔ · R1 / R2 ✅. Live: the lead holds behind the clearer, the lane is cut by ~124 s, then the convoy drives 2.2 m off the lane's axis and the lead truck is destroyed by a mine at (138.4, 82.2) — on CE-6603 (behaviors). The fog step is now possible (the region's Weather tab, CE-6602) — not yet re-walked into the answer key.
 [CE-6603](../../blueprints/Blueprint_Issues_Tracker.md) (behaviors); the fog step by [CE-6602](../../blueprints/Blueprint_Issues_Tracker.md) (ui).**
 ⛔ The scenario is not bent to pass. **Golden: none** until F2 / F3 are green.

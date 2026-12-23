@@ -607,7 +607,7 @@ namespace Hrot.Common.Systems
         private void SpawnChild(EntityRepository repo, in PendingRequest pending, int assignedOwner, Guid parentGuid, int commanderNetworkId,
             SimTransform? at, SimVelocity? initialVelocity, TkbTypeId childType, int childNetworkId,
             string name, ForceId force, TacticalDesignation designation, FireTeam fireTeam,
-            IReadOnlyList<object>? overrideComponents, string guidSlot)
+            IReadOnlyList<object>? overrideComponents, string guidSlot, bool heightGiven = false)
         {
             // Try to get child template to retrieve its DisType
             ulong childDisType = 0;
@@ -661,7 +661,7 @@ namespace Hrot.Common.Systems
                 // ⭐ D2 — children INHERIT the parent's transience: a sketch's
                 //   auto-spawned TKB children are part of the same sketch.
                 IsTransient       = pending.Request.IsTransient,
-                SpawnHeight       = pending.Request.SpawnHeight,   // CE-1017 S2 — each child resolves the same level at its own x,y
+                SpawnHeight       = heightGiven ? null : pending.Request.SpawnHeight,   // CE-1017 S2 — each child resolves the same level at its own x,y; ⭐ CE-6604 — a man in a trench bay stands at the bay's board height as given
                 InitialTransform  = at,
                 InitialVelocity   = initialVelocity,
                 InitialComponents = childComponents.Count > 0 ? childComponents : null,
@@ -713,6 +713,7 @@ namespace Hrot.Common.Systems
                 var man = members[mi];
                 // The member stands at the unit's place + his offset turned by the unit's heading; with no transform on the request there is no place to lay out around.
                 SimTransform? at = null;
+                bool tookBay = false;
                 if (unitAt is { } ut)
                 {
                     var rotated = System.Numerics.Vector3.Transform(man.Offset, (System.Numerics.Quaternion)ut.Rotation);
@@ -720,6 +721,7 @@ namespace Hrot.Common.Systems
                     if (bays != null && man.Composition is null && bay < bays.Count)
                     {
                         var b = bays[bay++];
+                        tookBay = true;   // its height is the boards' (TrenchBays): 📐 live, the placement's "level 0" request put every man on the V's FLOOR (−2) — the boards are level 1 (0.5)
                         at = new SimTransform { Position = b.At, Rotation = System.Numerics.Quaternion.CreateFromAxisAngle(System.Numerics.Vector3.UnitZ, MathF.Atan2(b.LipFacing.Y, b.LipFacing.X)) };
                     }
                 }
@@ -728,7 +730,7 @@ namespace Hrot.Common.Systems
                 SpawnChild(repo, pending, assignedOwner, parentGuid, commanderNetworkId, at, initialVelocity,
                     man.TkbType, id, name: man.Name, force: force,
                     designation: man.Designation, fireTeam: man.FireTeam,
-                    overrideComponents: null, guidSlot: slot);
+                    overrideComponents: null, guidSlot: slot, heightGiven: tookBay);
                 if (man.Composition is { } sub && depth + 1 < Hrot.Map.Definitions.Tkb.CompositeMembers.MaxDepth)
                     SpawnMembers(repo, pending, assignedOwner, parentGuid, id, at, initialVelocity, sub, man.Name, force, slot + "/", depth + 1);
             }
@@ -749,6 +751,14 @@ namespace Hrot.Common.Systems
             var f = System.Numerics.Vector3.Transform(System.Numerics.Vector3.UnitX, (System.Numerics.Quaternion)ut.Rotation);   // the unit's forward (identity faces +X: PlacementSession.FacingNorth turns it to +Y)
             var bays = new System.Collections.Generic.List<Fdp.Toolkit.Terrain.FightingPosition>();
             Fdp.Toolkit.Terrain.FightingPositions.NearestFacing(all, at, System.Numerics.Vector2.Normalize(new System.Numerics.Vector2(f.X, f.Y) + new System.Numerics.Vector2(1e-6f, 0f)), TrenchBayReach, men, bays);
+            // the board height through the VIEW's world query (its composed parts — the boards of a placed trench): 📐 the bare TerrainWorld held the V but not its
+            //   boards, so FightingPositions.BoardZ answered the V's floor (−2) where GET /terrain/levels shows the boards at 0.5
+            if (Fdp.Toolkit.World.WorldQuery.Of(repo) is { } q)
+                for (int i = 0; i < bays.Count; i++)
+                {
+                    var p = bays[i].At;
+                    bays[i] = bays[i] with { At = new System.Numerics.Vector3(p.X, p.Y, q.SurfaceZ(p.X, p.Y, q.GroundHeightAt(p.X, p.Y) + 2.8f)) };
+                }
             return bays.Count > 0 ? bays : null;
         }
 
