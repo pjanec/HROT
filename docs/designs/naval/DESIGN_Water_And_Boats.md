@@ -474,12 +474,15 @@ the water (`nav.FinalDestination` under water) — he wades in. A vehicle's requ
 shore the man cannot climb out on (a climb link is LT's later work); the "nearest way out" by EQS (CE-13100) stays behaviors'. ✅ Rails
 `PathfindingSolverSystemTests.CE3736_…` (begin / end in the water, a vehicle unspliced) and `CarKinematicsSystemTests.CE3736_…` (ordered in, he swims to his point).
 
-⭐ **AS BUILT — CE-3800 (backend `2026-12-23`): water to water, swim straight.** In the same splice (`PathfindingSolverSystem.SolveGround`), a person's request
-whose start AND end are in the water takes the direct two-point leg when ① every metre of the straight line is water, ② neither end is more than 1.5 m above the
-still level (a man on a bridge or deck is not swimming) and ③ it is no further than the two bank legs he would otherwise swim (no bank found: `BankSearchM`) —
-so it never makes him swim further than before, and across a wide lake he still walks round. A goal on land, a line across land, a vehicle and a forced
-road-graph request are unchanged. ⚠ The straight line is not tested against hulls (the bank legs never were). A goal on DRY ground at the water's edge is still
-reached by way of the bank. ✅ Rail `PathfindingSolverSystemTests.CE3800_…` (red with the direct leg dropped).
+⚠ **CE-3800 — "swim straight, not by the bank": TRIED AND REVERTED `2026-12-23` (backend); the splice is as above.** A straight two-point leg for water-to-water
+requests passed its rails and broke scenarios that pass without it. What was measured, so the next attempt starts from it:
+① the bank legs are also what takes a man ROUND the craft: nothing in the ground solve knows a hull or a lowered ramp (it has only the `lcm-well` box), so a straight
+line from the hull's side runs into the ramp's side (`nv-board-and-stand` F2 / R1 / R2); ② swimming straight where no bank is found (open sea) moves men who stand
+still today (`nv-boat-sinks` R1); ③ keeping the straight leg 2 m clear of every frame box turned F2 / R1 / R2 green, but R3 (`throughwall`) went red at 62.75 s
+(Boarder 2, who then swims the last 3.5 m to the ramp's foot straight) — cause not established.
+📋 **Open question (lean):** who knows the way round a craft in the water? Lean: `DeckNodes` (it knows the ramp) sends a man first to a point beyond the lip, then to
+the foot; the solver's straight swim only where clear of hulls by the vehicle's own length and width. The alternative — hull + ramp as water obstacles in the solver —
+is wider.
 
 ⭐ **AS BUILT — CE-3737 (backend `2026-12-21`):** boarding a boat from the water: `Embarkation.TryEmbark` seats him as always (⛔ it reads no terrain: it runs on the carrier's
 owner, which may be the brain — R-2037, user `2026-12-21`: *"brain needs to ask the muscle about any terrain or cover or point on an entity"*); the MUSCLE's carry
@@ -491,8 +494,8 @@ move), then removes it and he sits. ✅ Rail `CarrySystemTests.CE3737_AboardFrom
 and a RAMP (the landing craft; also any other ramp carrier) no longer fails: `DeckNodes` (from `EmbarkNodes.Embark`, one branch) walks him to the ramp's foot,
 asks the ramp down, walks him up it in the craft's frame (CE-16000) to his own place behind the seats, asks it up; he is `Aboard` (standing, carried), never
 seated. ⛔ A craft with NO ramp (speedboat, CB90, patrol boat) still fails on full seats — there is nothing to walk up (over the side is a seat crossing). ⛔ The
-ramp's lip must be near the bed: in 1.2 m of water a wading man does not step onto it. ⛔ SUPERSEDED `2026-12-23` by CE-3800 (below): ~~a man who was swimming to the hull's side
-when the seats filled goes back toward the beach first.~~
+ramp's lip must be near the bed: in 1.2 m of water a wading man does not step onto it. ⚠ Men whose way to the foot starts in the water are planned by way of the
+nearest bank (CE-3736's splice), so a man who was swimming to the hull's side when the seats filled goes back toward the beach first.
 ⭐ Found by its scenario and fixed (`NavalMotion`): a hull PUT on a beach (bow on the bed, never run there by an order) could not back off — it now starts such an
 order by refloating astern, and a hull already on the bed may always move toward deeper water. ⚠ A beach ORDER still stops with the bow at draught depth
 (≈ 1.45 m for the LCM), deeper than men can walk aboard from — the hull has one draught, no shallow bow.
