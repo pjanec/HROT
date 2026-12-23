@@ -78,7 +78,8 @@ namespace Fdp.Toolkit.Terrain
         /// below the ceiling: a hillside, a pit) stays OPEN, and the suffixes <c>-open</c> / <c>-open-a</c> / <c>-open-b</c> force one open (a trench face is carved by a ground shape the expander cannot see). Straight segments, one corridor each,
         /// end to end, MITRED at each bend on its bisector (CE-3703; at most <see cref="MaxTunnelTurn"/> per point).
         /// </summary>
-        private static IReadOnlyList<JsonObject> Tunnel(string key, string template, IReadOnlyList<Vector2> points, float pad, TerrainWorld baseWorld, string where)
+        private static IReadOnlyList<JsonObject> Tunnel(string key, string template, IReadOnlyList<Vector2> points, float pad, TerrainWorld baseWorld, string where,
+                                                        IReadOnlyList<IReadOnlyList<Vector2>>? trenches = null)
         {
             if (points.Count < 2) throw new ArgumentException($"[Terrain] {where}: a tunnel needs at least two points (got {points.Count}).");
             string spec = template.Substring(TunnelPrefix.Length);
@@ -118,14 +119,94 @@ namespace Fdp.Toolkit.Terrain
                     throw new ArgumentException(FormattableString.Invariant($"[Terrain] {where}: a tunnel turns at most {MaxTunnelTurn * 180f / MathF.PI:0}° at a point (point {i} turns {MathF.Abs(turn[i]) * 180f / MathF.PI:0}°) — add a point to round the corner."));
             }
             var parts = new List<JsonObject>();
+            // ⭐ CE-6598 — an INFANTRY end inside a V trench opens at the trench's BOARDS: steps down from them to the tunnel's floor, and the tunnel starts at their foot
+            var from = points[0]; var to = points[^1];
+            bool boardsA = spec == "infantry" && !shaftA && TrenchSteps(parts, key + "/steps-a", ref from, points[1], floor, width, headroom, baseWorld, trenches, where);
+            bool boardsB = spec == "infantry" && !shaftB && TrenchSteps(parts, key + "/steps-b", ref to, points[^2], floor, width, headroom, baseWorld, trenches, where);
             for (int i = 0; i + 1 < points.Count; i++)
             {
-                bool wallA = i == 0 ? EndUnder(points[0]) && !openA && !shaftA : false, wallB = i + 2 == points.Count ? EndUnder(points[^1]) && !openB && !shaftB : false;
-                parts.Add(Corridor(new CorridorSeg(points[i], points[i + 1], width, floor, headroom, wallA, wallB, key + "/" + i.ToString(System.Globalization.CultureInfo.InvariantCulture), TurnA: turn[i], TurnB: turn[i + 1])));
+                bool wallA = i == 0 ? EndUnder(points[0]) && !openA && !shaftA && !boardsA : false, wallB = i + 2 == points.Count ? EndUnder(points[^1]) && !openB && !shaftB && !boardsB : false;
+                parts.Add(Corridor(new CorridorSeg(i == 0 ? from : points[i], i + 2 == points.Count ? to : points[i + 1], width, floor, headroom, wallA, wallB, key + "/" + i.ToString(System.Globalization.CultureInfo.InvariantCulture), TurnA: turn[i], TurnB: turn[i + 1])));
             }
             if (shaftA) parts.Add(Shaft(key + "/shaft-a", points[0], Vector2.Normalize(points[0] - points[1]), floor, baseWorld));
             if (shaftB) parts.Add(Shaft(key + "/shaft-b", points[^1], Vector2.Normalize(points[^1] - points[^2]), floor, baseWorld));
             return parts;
+        }
+
+        /// <summary>The height of one step from a trench's boards down to a tunnel floor (m; the infantry navmesh climbs 0.4) and its tread (m).</summary>
+        public const float TrenchStepRise = 0.35f, TrenchStepTread = 0.5f;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-6598</c> (📄 docs/designs/underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md §3.1) — <paramref name="end"/> (a tunnel's end, going on toward <paramref name="next"/>) inside a V trench: stepped boxes
+        /// (the side dugout's shape) go from the edge of the BOARD floor down to <paramref name="floor"/>, and <paramref name="end"/> moves to their foot. The stairs begin where the tunnel's line leaves the boards — across
+        /// the trench at their edge, along it past their end. False (nothing changed) when the end is in no trench, or the boards are not above the floor.
+        /// </summary>
+        private static bool TrenchSteps(List<JsonObject> parts, string label, ref Vector2 end, Vector2 next, float floor, float width, float headroom, TerrainWorld baseWorld,
+                                        IReadOnlyList<IReadOnlyList<Vector2>>? trenches, string where)
+        {
+            var line = TrenchAt(end, baseWorld, trenches, out bool carved);
+            if (line == null) return false;
+            var dir = next - end; float len = dir.Length(); if (len < 1e-3f) return false;
+            dir /= len;
+            float u = 0f;
+            while (u < len && OnBoards(line, end + dir * u)) u += 0.05f;
+            var top = end + dir * u;
+            float boards = carved ? FightingPositions.BoardZ(baseWorld, end) : baseWorld.GroundHeightAt(end.X, end.Y) - DitchPresets.BoardDepth;
+            float rise = boards - floor;
+            if (rise < TrenchStepRise) return false;
+            int n = (int)MathF.Ceiling(rise / TrenchStepRise) - 1;   // the last drop is onto the tunnel's own floor
+            if (u + n * TrenchStepTread + 0.5f > len)
+                throw new ArgumentException(FormattableString.Invariant($"[Terrain] {where}: the tunnel is too short to step {rise:0.#} m down from the trench's boards — run it at least {u + n * TrenchStepTread + 0.5f:0.#} m into the bank."));
+            var mouth = new Vector3(top.X, top.Y, MouthRamp(width + CorridorWallThickness, headroom));
+            float prev = boards;
+            for (int i = 0; i < n; i++)
+            {
+                float step = Round(boards - rise * (i + 1) / (n + 1)), ceiling = MathF.Max(prev, step) + headroom;
+                var a = top + dir * (i * TrenchStepTread);
+                bool bare = ceiling > baseWorld.GroundHeightAt(a.X, a.Y) - 0.05f;   // over the ground: a step in the open cut, no walls to stand above it
+                parts.Add(Corridor(new CorridorSeg(a, a + dir * TrenchStepTread, width, step, ceiling - step, false, false, label + "/" + i.ToString(System.Globalization.CultureInfo.InvariantCulture), 0f, new[] { mouth }, Bare: bare)));
+                prev = step;
+            }
+            end = top + dir * (n * TrenchStepTread);
+            return true;
+        }
+
+        /// <summary>The trench <paramref name="p"/> stands in (within <see cref="GroundShapes.VHalfWidth"/> of its line): one of the composition's (<paramref name="trenches"/>) or the base world's carved V
+        /// (<paramref name="carved"/>); null when none.</summary>
+        private static IReadOnlyList<Vector2>? TrenchAt(Vector2 p, TerrainWorld baseWorld, IReadOnlyList<IReadOnlyList<Vector2>>? trenches, out bool carved)
+        {
+            carved = false;
+            if (trenches != null)
+                foreach (var t in trenches)
+                    if (DistanceTo(t, p) <= GroundShapes.VHalfWidth) return t;
+            foreach (var shape in baseWorld.GroundShapes)
+                if (shape.Mode == GroundShapeMode.V && shape.Polygon.Length >= 2 && DistanceTo(shape.Polygon, p) <= GroundShapes.VHalfWidth) { carved = true; return shape.Polygon; }
+            return null;
+        }
+
+        /// <summary>Is <paramref name="p"/> over the board floor of the trench <paramref name="line"/>: within half a board of one of its segments, between the segment's ends (the boards stop at the line's ends).</summary>
+        private static bool OnBoards(IReadOnlyList<Vector2> line, Vector2 p)
+        {
+            for (int i = 0; i + 1 < line.Count; i++)
+            {
+                var a = line[i]; var d = line[i + 1] - a; float len = d.Length(); if (len < 1e-3f) continue;
+                d /= len;
+                float along = Vector2.Dot(p - a, d);
+                if (along >= -0.01f && along <= len + 0.01f && MathF.Abs(Vector2.Dot(p - a, new Vector2(-d.Y, d.X))) <= DitchPresets.BoardWidth * 0.5f) return true;
+            }
+            return false;
+        }
+
+        private static float DistanceTo(IReadOnlyList<Vector2> line, Vector2 p)
+        {
+            float best = float.MaxValue;
+            for (int i = 0; i + 1 < line.Count; i++)
+            {
+                var a = line[i]; var d = line[i + 1] - a; float len = d.Length(); if (len < 1e-3f) continue;
+                d /= len;
+                best = MathF.Min(best, Vector2.Distance(p, a + d * Math.Clamp(Vector2.Dot(p - a, d), 0f, len)));
+            }
+            return best;
         }
 
         /// <summary>⭐ CE-3722 — the ladder shaft's CLEAR size (m, square): room at its foot for the 0.6 m stand-off and a man turning off the tunnel.</summary>
