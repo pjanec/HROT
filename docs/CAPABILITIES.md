@@ -258,7 +258,7 @@ in the simulation's local frame (metres, x east, y north, z up) from HROT's terr
   the third breaks it), a man firing out breaks it at once, a grenade's fragments or a big blast's pressure shatter it, and a breach takes it
   with the wall. A broken window lets sound into the building and is an open hole again; no navmesh rebake. Saved and replicated; the
   3-D map draws the pane, a crack star at each hit, an open hole with shards in the frame, a shard burst and the sound of breaking glass,
-  the same on every map node, a late joiner included. (R-5068; CE-5032, CE-5033, CE-5034) ✅ `gw-shoot-the-window` · `gw-fire-out`
+  the same on every map node, a late joiner included. (R-5068; CE-5032, CE-5033, CE-5034) ✅ `gw-shoot-the-window` (the break; the crack states are rails, `WindowDamageTests` — CE-6542) · `gw-fire-out`
 
 ## 2b. Dynamic terrain — the ground and the walls change while the simulation runs *(✅ built `2026-11-14`…`15` by the `terrain` lane — the remainders marked 📐; the programme: [PLAN_Dynamic_Terrain](PLAN_Dynamic_Terrain.md), CE-4604)*
 
@@ -588,7 +588,7 @@ of it.
 ## 8. Buildings and close quarters
 
 - ✅ *(2026-11-18)* **Glass windows** — a window has a pane: rounds crack it, then break it, and a soldier firing out through a closed window
-  shatters it with his first shot; blast and nearby fragments break panes too. ▶ ✅ `gw-shoot-the-window` · ✅ `gw-fire-out`. ⏳ the glass drawn
+  shatters it with his first shot; blast and nearby fragments break panes too. ▶ ✅ `gw-shoot-the-window` (the pane breaks; the cracks are `WindowDamageTests`, CE-6542) · ✅ `gw-fire-out`. ⏳ the glass drawn
   on our map (ui, CE-5034) ([DESIGN_Glass_Windows](DESIGN_Glass_Windows.md))
 - 🚧 *(2026-11-18)* **Editing baked-in buildings** — removing a building that came with the terrain is built (the merge, CE-5027); ⏳ its doors and
   damage following, making an imported block enterable / adding a door, the toolbar tools and "Save terrain as" (CE-5028…CE-5031)
