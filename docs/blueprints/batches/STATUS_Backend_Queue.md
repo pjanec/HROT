@@ -161,3 +161,6 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 - ⏭ queued: CE-6598 (a tunnel from a trench opens under its boards — ui), the aircraft carrier (type, DIS reply, flight deck as a moving building — unreal-ig), ten new vehicle types + DIS reply (unreal-ig).
 - ⏸ the swimmer design (rev 2) waits on the user: a second review or S-0.
 
+
+### `2026-12-23` hand-over
+- ⏸ this session hands the lane to a NEW session (user's request); its hourly self-wake-up is DISABLED (not deleted). ⭐ Resume from [RESUME_Backend_Lane.md](../RESUME_Backend_Lane.md) — next: the swimmer design's S-0 tile-cache spike.
