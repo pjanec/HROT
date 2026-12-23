@@ -67,6 +67,12 @@ namespace Fdp.Toolkit.Combat.Contracts
         /// a body PART (<see cref="BodyPart"/>, <see cref="Face"/> set). The damage step then reads the face ENTERED, not the arrival angle.</summary>
         public byte HasBodyPart;
 
+        /// <summary><see cref="HasBodyPart"/>: the round (or blast) met this part of <see cref="Target"/> from outside.</summary>
+        public const byte OnBodyPart = 1;
+        /// <summary>⭐⭐ <c>CE-3802</c> — <see cref="HasBodyPart"/>: a part met INSIDE, past the hull (<c>InnerParts.Walk</c>): damage to that part like any hit, but
+        /// NOT a detonation of its own — the area effect skips it (one warhead, one burst). Any non-zero value is a body part to every other reader.</summary>
+        public const byte OnInnerPart = 2;
+
         /// <summary>⭐ <c>CE-3209</c> — the part id within the target's body plan (<c>PersonPart</c>).</summary>
         public byte BodyPart;
 

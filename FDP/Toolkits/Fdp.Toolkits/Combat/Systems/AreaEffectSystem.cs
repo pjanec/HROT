@@ -73,6 +73,7 @@ namespace Fdp.Toolkit.Combat.Systems
             {
                 ref readonly var evt = ref events[i];
                 if (evt.IsRemote || evt.Ammo == 0) continue;
+                if (evt.HasBodyPart == DetonationNotification.OnInnerPart) continue;   // ⭐⭐ CE-3802 — a part met inside is the same round, not another burst
                 var (warhead, source, _) = ParameterResolver.Warhead(db, evt.Ammo);
                 if (warhead == null) continue;
                 if (warhead.HasCloud) RequestCloud(repo, in evt, warhead);   // ⭐ CE-3219 part 3 — tear gas / smoke: a cloud that drifts

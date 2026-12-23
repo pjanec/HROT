@@ -514,10 +514,10 @@ namespace Fdp.Toolkit.Physics.Tests
             int ne = BodyPartHit.Entries(boxes[..nb], Vector3.Zero, Quaternion.Identity, a, b, entries);
             Assert.True(ne > 0 && entries[0].Part == VehiclePart.Hull, "the premise: the line meets the hull first");
 
-            List<DetonationNotification> Shoot(Entity target, float penetration, Vector3 from, Vector3 to, float t0)
+            List<DetonationNotification> Shoot(Entity target, float penetration, Vector3 from, Vector3 to, float t0, long ammo = 0)
             {
                 var round = _world.CreateEntity();
-                _world.AddComponent(round, new BallisticProjectile { Penetration = penetration, Damage = 40f, Ammo = 0 });
+                _world.AddComponent(round, new BallisticProjectile { Penetration = penetration, Damage = 40f, Ammo = ammo });
                 _world.Bus.Publish(new RaycastResultEvent { Hit = new RaycastHit
                 {
                     HasHit = 1, RayId = PhysicsConstants.PackBulletRayId(round), HitEntity = target, T = t0, Start = from, End = to,
@@ -530,16 +530,33 @@ namespace Fdp.Toolkit.Physics.Tests
             }
             var through = Shoot(boat, 30f, a, b, entries[0].T);
             Assert.Contains(through, d => d.HasBodyPart == 0 || d.BodyPart == VehiclePart.Hull);   // the hull hit itself
-            var mag = Assert.Single(through, d => d.HasBodyPart == 1 && d.BodyPart == VehiclePart.Magazine);
+            var mag = Assert.Single(through, d => d.HasBodyPart != 0 && d.BodyPart == VehiclePart.Magazine);
             Assert.True(mag.Penetration < 30f && mag.Penetration > 0f, $"weakened by the plate: {mag.Penetration}");
 
             var stopped = Shoot(boat, 3f, a, b, entries[0].T);
-            Assert.DoesNotContain(stopped, d => d.HasBodyPart == 1 && d.BodyPart != VehiclePart.Hull);
+            Assert.DoesNotContain(stopped, d => d.HasBodyPart != 0 && d.BodyPart != VehiclePart.Hull);
 
             var tank = Body(Tank, health: 1000f);
             _world.AddComponent(tank, new SimTransform { Rotation = Quaternion.Identity });
             var onTank = Shoot(tank, 900f, AlongX0, AlongX1, 0.45f);
             Assert.Single(onTank);
+
+            // ⭐⭐ CE-3802 — an HE round on the hull box is ONE burst, however many parts inside it meets. 🔴 Red-proof: the inner hits unmarked (or the area
+            //   effect not skipping them) ⇒ one burst per part.
+            const long HeRound = 7301;
+            var he = new TkbTemplate("he round", HeRound) { DisType = new DISEntityType { Kind = 2 } };
+            he.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.WarheadDto { Kind = Fdp.Toolkit.Tkb.Domain.WarheadKind.HighExplosive, ExplosiveKg = 0.2f, BlastLethalDamage = 100f, BlastLethalRadiusM = 1f, BlastInjuryRadiusM = 3f });
+            _db.Register(he);
+            var second = Body(Patrol, health: 1000f);
+            _world.AddComponent(second, new SimTransform { Rotation = Quaternion.Identity });
+            var burstOn = Shoot(second, 30f, a, b, entries[0].T, HeRound);
+            Assert.Contains(burstOn, d => d.HasBodyPart == DetonationNotification.OnInnerPart);
+            var area = new Fdp.Toolkit.Combat.Systems.AreaEffectSystem();
+            _world.Bus.SwapBuffers();
+            foreach (var d in burstOn) _world.Bus.Publish(d);
+            _world.Bus.SwapBuffers();
+            area.Execute(_world, 0.016f);
+            Assert.Equal(1, area.Assessed);
         }
 
         /// <summary>
