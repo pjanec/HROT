@@ -1,10 +1,10 @@
 <!--STATUS
 state: LIVE
-build-state: BUILT — TI-2 (§9, §10), TI-4 / TI-5 (§11), TI-3 (§12, §12.1)
-updated: 2026-11-30
+build-state: BUILT — TI-2 (§9, §10), TI-4 / TI-5 (§11), TI-3 (§12, §12.1) · §7.2a READY-TO-BUILD (tutorial)
+updated: 2026-12-23 (§7.2a — the window list, a build deviation folded back, tutorial CE-18000) · 2026-11-30
 current-answer: §9 AS BUILT (TI-2) — where §9 and §2/§6/§7 disagree, §9 wins; §1 the decision; §6 the review and the REVISED decisions (R-1 … R-13) — where §6 and §2/§3 disagree, §6 wins; §8 (coordinator) — where test input enters and the rows TI-1…TI-5
 stale-below: nothing
-known-rot: §3 U-1 (BeginFrame by the canvas — superseded by R-8), U-3 (position rule — R-7 + §7.1), U-6 (ImGui order — R-3), U-7 (/ui prefix — R-1), U-9 (answered — R-5); §6 R-12 (withdrawn — §7.1). §2 is redrawn to the revision
+known-rot: §7.2's limits table says "404 naming the open windows" — NEVER BUILT; §7.2a (tutorial, 2026-12-23, CE-18000) is the fold-back and supersedes that row's "no listing" as the whole answer. §3 U-1 (BeginFrame by the canvas — superseded by R-8), U-3 (position rule — R-7 + §7.1), U-6 (ImGui order — R-3), U-7 (/ui prefix — R-1), U-9 (answered — R-5); §6 R-12 (withdrawn — §7.1). §2 is redrawn to the revision
 known-conflict: none
 related-designs:
   - DESIGN_Debug_Api_Http_Only.md — OWNS the debug API's surface (HTTP only, the route table, /help); this file adds the UI-INPUT routes to it
@@ -198,6 +198,101 @@ graph TD
 | ⚠ **to measure before building:** `ActivateItemByID` without `NavEnableKeyboard`; the child-window seed; a `##`/`###` label | a rail on a real panel (the Properties window) proves each |
 
 ⭐ **When A is not enough** (an agent that must DISCOVER widgets, repeated labels in tables, mouse-only widgets) ⇒ option B, the test-engine hook in our own native build — a new decision then, not now.
+
+### 7.2a ⭐⭐ The window list — **§7.2 promised it, the build never delivered it, and a tutorial walk is what noticed** *(tutorial, `2026-12-23`, CE-18000)*
+
+⛔⛔ **This is a BUILD DEVIATION folded back (obligation ⑤), not a change of mind.** §7.2's limits table already says *"window not found ⇒ **404 naming the open windows**"*. 📐 Measured `2026-12-23` on `--mode editor`: the 404 names **none** — it says *"(GET /panels names the open panels; the name is the window's title, its ### id included)"* (`ImGuiElements.cs:81`), and `GET /panels` lists only INSTRUMENTED panels, which no dialog is. ⇒ the promise reads as kept and is not.
+
+📌 **What it cost, measured on the T8a walk.** `scenario.new` opens the scenario picker. `focus {"window":"New Scenario"}` → 404 over five frames; `focus {"window":"New Scenario##picker"}` → ok. The window was open the whole time; only its NAME was unfindable, and the only way to learn `##picker` was to read `PickerWindow.cs:110` — which the `ai-debug-http` skill forbids (*"Do NOT derive API capabilities from engine source"*). ⚠ And the second half bites too: `activate` only HASHES the label, so `…/demo-city`, `…/Blank, on a terrain` and `…/Terrains` **all resolve** — ⛔ an unknown label is indistinguishable from a real one, so a walker cannot read what a dialog offers.
+
+```mermaid
+classDiagram
+  direction LR
+  class ImGuiElements {
+    <<static, EXISTS — Fdp.Presentation.Raylib>>
+    +WindowExists(name) bool
+    +Resolve(path) Resolved
+    +Focus(name) bool
+    +KnownWindows IWindowNames   ⭐NEW — the host fills it
+  }
+  class IWindowNames {
+    <<interface, NEW>>
+    +Names() IReadOnlyList~string~
+    +Sources() IReadOnlyList~string~
+  }
+  class HostWindowNames {
+    <<NEW — Hrot.Editor>>
+    +Names() the union, de-duplicated
+  }
+  class WindowManager { <<EXISTS>> +RegisteredWindows }
+  class PanelSnapshot { <<EXISTS — Fdp.Diagnostics.Contracts>> +Instrumented }
+  class PickerWindow {
+    <<EXISTS — NodeEditor.UI, VENDORED>>
+    +Snapshot() PickerSnapshot  ⭐NEW — plain record, NO new reference
+  }
+  class PickerSnapshot {
+    <<record, NEW — NodeEditor.UI>>
+    +WindowName  the ##picker addressing key
+    +Title
+    +Entries  id, label, group, enabled
+    +SelectedId
+    +Buttons  label, enabled
+  }
+  class AssetPickerPanel {
+    <<NEW — Hrot.Editor.AiShared>>
+    +Publish(PickerSnapshot)
+  }
+  ImGuiElements --> IWindowNames : asks when a name misses
+  HostWindowNames ..|> IWindowNames
+  HostWindowNames --> WindowManager
+  HostWindowNames --> PanelSnapshot
+  HostWindowNames --> AssetPickerPanel
+  PickerWindow --> PickerSnapshot : builds
+  AssetPickerPanel --> PickerSnapshot : reads
+  AssetPickerPanel --> PanelSnapshot : publishes as a panel
+```
+*What the picture shows that the prose hid: ⛔ **the arrow that is NOT there** — `PickerWindow` does not reach `PanelSnapshot`. `NodeEditor.UI` references `NodeEditor.Core` and ImGui.NET only, while `PanelSnapshot` sits in `Fdp.Diagnostics.Contracts` (which drags in `Fdp.Core` + `GizmoMap.Contracts`) ⇒ publishing from the vendored tree would invert the dependency. The vendored side hands out a plain record; the HROT side publishes it.*
+
+```mermaid
+sequenceDiagram
+  participant A as agent
+  participant D as DebugApi
+  participant E as ImGuiElements
+  participant H as HostWindowNames
+  participant P as AssetPickerPanel
+  A->>D: POST /ui/imgui/focus {window:"New Scenario"}
+  D->>E: Focus("New Scenario")
+  E->>E: igFindWindowByName -> 0
+  E->>H: Names()
+  H-->>E: the names and their sources
+  E-->>D: 404 plus the open window names, the picker among them
+  A->>D: GET /panels/asset_picker
+  D->>P: model
+  P-->>A: {windowName, title, entries[], selectedId, buttons[]}
+  A->>D: POST /ui/imgui/activate with the picker name and the row label
+```
+*What the picture shows that the prose hid: the walker never guesses twice — the 404 itself carries the name, and the panel carries the ENTRIES, so the label in the activate call came from the UI rather than from engine source.*
+
+| ⭐ the decision | |
+|---|---|
+| ⭐⭐⭐ **the 404 NAMES the open windows, as §7.2 always said** — from a host-filled `IWindowNames` (the window manager's registered windows · the instrumented panels · any dialog that self-reports) | ⛔ the list says WHICH SOURCES it came from and is honest that it is **best-effort**, never *"these are all the windows"* — ⚠ an absence here is not evidence (the same rule as `in_degree` on a field) |
+| ⭐⭐⭐ **the picker publishes a PANEL** (`asset_picker`), because a dialog is exactly what the window manager does not know and what a walk needs to READ | ⭐ one shared `PickerWindow` serves every New / Open / task picker (ruling 9) ⇒ one publisher covers them all |
+| ⭐⭐ **the vendored tree gains NO reference** — `PickerWindow` exposes a plain `PickerSnapshot` record; `Hrot.Editor.AiShared` publishes it | ⛔ the rejected alternative: `PanelSnapshot` inside `NodeEditor.UI` |
+| ⛔ **REJECTED: `GET /ui/imgui/windows` over a raw `ImGuiContext.Windows` offset read** | ⚠ `ImGuiWindow.Name` is the second field and is already read by offset (railed); `ImGuiContext.Windows` is hundreds of bytes in ⇒ a wrong offset reads garbage POINTERS and crashes rather than failing cleanly. ⭐ And it would be a second registry beside `/panels` |
+| ⛔ **REJECTED: option B (our own cimgui build with the test-engine hook)** | ⭐ §7.2 reserves B for DISCOVERING WIDGETS; the picker's panel answers the widget half for the surface that needed it, at no native cost. B stays a later decision |
+| ⚠ **what is still NOT solved, said plainly** | ⛔ an unknown LABEL in a window that publishes no panel is still undetectable — unchanged from §7.2, and still option B's job |
+
+#### INVENTORY — what already exists, before the boxes above were drawn *(tutorial, `2026-12-23`)*
+
+| query | total | what it settled |
+|---|---|---|
+| `search_graph {"name_pattern":".*AssetPickerLauncher.*|.*PickerWindow.*|.*PickerRequest.*","label":"Class"}` | **4** (`AssetPickerLauncher`, its tests, `PickerRequest`, `PickerWindow`) | ⭐ there is exactly ONE picker window class, in the vendored tree ⇒ one publisher covers every New / Open / task picker; ⛔ no second picker to unify with |
+| `scripts/find.sh "No ImGui window named" --glob '*.cs'` | **3 files**, graph and grep agree | the 404 text has one home (`ImGuiElements.cs:81`) + one duplicate phrasing in `DebugApiService.UiInput.cs:478` ⇒ two call sites to fix, not N |
+| `grep -rn "PanelIdLiteral|PublishSnapshot" GlobalMenuRegistry.cs` | the publish seam | ⭐ the pattern to COPY (`PanelSnapshot.DeclareInstrumented` → `CaptureEnabled` → `Register(viewModel)`); ⛔ nothing to invent |
+| `grep -rn "PickerWindow" --include=*.cs Hrot FDP` (outside the vendored tree) | **3 non-test hits** | the hosts that open it — `PickerField`, `OrdersTab`, `TaskPicker` — all reach it through a shell `PickerRegistry`, which is where the publish hooks in |
+| ⛔ coverage | — | `check_index_coverage` is NOT available through the CLI, so completeness is best-effort and is not claimed |
+
+
 
 ## 8. Testable player input — ONE input path for the regression run, the agent and the bug report *(coordinator, `2026-11-30`; user-approved; CE-4778)*
 

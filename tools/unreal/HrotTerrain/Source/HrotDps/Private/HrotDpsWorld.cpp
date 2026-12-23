@@ -3713,7 +3713,7 @@ void UHrotDpsWorld::DefaultLife()
 			AnimalKinds.Add(Family, TSoftObjectPtr<UHrotAnimalKind>(FSoftObjectPath(FString::Printf(TEXT("/Game/Hrot/Animals/%s.%s"), Kind, Kind))));
 			AnimalScales.FindOrAdd(Family, Scale);
 		};
-		K(TEXT("Cattle"), TEXT("DA_Animal_Cow"), 1.f);     // U-50: a dairy cow (Rukh3D, CC-BY) at real size (was the stag)
+		K(TEXT("Cattle"), TEXT("DA_Animal_Buffalo"), 1.f);  // U-50: the stylized buffalo (AnimalMesh 3D, CC-BY-NC) - user 2026-12-23: "use the buffalo in place of the cow" (DA_Animal_Cow, the dairy cow, has no walk; back when a walking cow is found)
 		K(TEXT("Horse"), TEXT("DA_Animal_Horse"), 1.f);   // U-50: a horse (MAXDESIGN-3D, CC-BY) at real size (was the stag)
 		K(TEXT("Sheep"), TEXT("DA_Animal_Doe"), 0.7f);
 		K(TEXT("Goat"), TEXT("DA_Animal_Doe"), 0.65f);

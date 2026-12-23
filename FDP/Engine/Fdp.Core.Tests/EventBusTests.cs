@@ -217,37 +217,6 @@ namespace Fdp.Tests
         #region Thread Safety Tests
 
         [Fact]
-        public void Publish_MultiThreaded_AllEventsRecorded()
-        {
-            // Arrange
-            const int ThreadCount = 10;
-            const int EventsPerThread = 1000;
-            const int ExpectedTotal = ThreadCount * EventsPerThread;
-
-            // Act - Multiple threads publishing simultaneously
-            Parallel.For(0, ThreadCount, threadId =>
-            {
-                for (int i = 0; i < EventsPerThread; i++)
-                {
-                    _bus.Publish(new SimpleEvent { Value = threadId * 1000 + i });
-                }
-            });
-
-            _bus.SwapBuffers();
-            var events = _bus.Read<SimpleEvent>();
-
-            // Assert
-            Assert.Equal(ExpectedTotal, events.Length);
-
-            // Verify all values are unique (no overwrites)
-            var uniqueValues = new HashSet<int>();
-            foreach (var evt in events)
-            {
-                Assert.True(uniqueValues.Add(evt.Value), $"Duplicate value detected: {evt.Value}");
-            }
-        }
-
-        [Fact]
         public void Publish_ConcurrentWithSwap_NoDataLoss()
         {
             // Arrange
@@ -293,45 +262,29 @@ namespace Fdp.Tests
             Assert.True(totalConsumed > 0, $"Should have captured some events (consumed: {totalConsumed}, published: {publishedCount})");
             Assert.True(publishedCount > 0, "Should have published some events");
         }
-
+        /// <summary>
+        /// ⭐ CE-2061 — a LARGE event survives many expansions intact, <b>from ONE writer</b>.
+        /// ⛔ Was a 16-thread <c>Parallel.For</c>: its <i>"should not be all zeros"</i> assertion is EXACTLY the lost-event
+        /// symptom of <c>NativeEventStream.Write</c> under concurrent growth, so it asserted a thread-safety the type does not
+        /// have (§14.1 "one writer per world"). The element-size axis is what this test is for; the writer count is not.
+        /// </summary>
         [Fact]
-        public void Publish_StressTest_NoMemoryCorruption()
+        public void Publish_LargeEvents_SurviveExpansion_FromOneWriter()
         {
-            // Arrange - Publish many large events from multiple threads
-            const int ThreadCount = 8;
-            const int EventsPerThread = 500;
+            const int Count = 2000;
 
-            // Act
-            Parallel.For(0, ThreadCount, threadId =>
-            {
-                for (int i = 0; i < EventsPerThread; i++)
-                {
-                    // Fill with pattern to detect corruption
-                    var evt = new LargeEvent
-                    {
-                        V0 = threadId * 100 + i,
-                        V1 = threadId * 100 + i + 1,
-                        V2 = threadId * 100 + i + 2,
-                        V3 = threadId * 100 + i + 3,
-                        // Fill remaining fields with pattern
-                        V31 = threadId * 100 + i + 31
-                    };
-                    _bus.Publish(evt);
-                }
-            });
+            for (int i = 0; i < Count; i++)
+                _bus.Publish(new LargeEvent { V0 = i + 1, V15 = i + 2, V31 = i + 3 });
 
             _bus.SwapBuffers();
             var events = _bus.Read<LargeEvent>();
 
-            // Assert - Verify data integrity
-            Assert.Equal(ThreadCount * EventsPerThread, events.Length);
-
-            foreach (var evt in events)
+            Assert.Equal(Count, events.Length);
+            for (int i = 0; i < events.Length; i++)
             {
-                // Check that data pattern is intact (no corruption)
-                // At least some fields should be non-zero
-                bool hasNonZero = evt.V0 != 0 || evt.V1 != 0 || evt.V31 != 0;
-                Assert.True(hasNonZero, "Event data should not be all zeros");
+                Assert.Equal(i + 1, events[i].V0);    // first, middle and last of the 256-byte struct:
+                Assert.Equal(i + 2, events[i].V15);   // the WHOLE element survives the expansion,
+                Assert.Equal(i + 3, events[i].V31);   // not merely "some field is non-zero"
             }
         }
 
@@ -393,35 +346,35 @@ namespace Fdp.Tests
             Assert.Equal(7999, events[7999].Target.Index);
             Assert.Equal(7999 * 1.5f, events[7999].Amount, precision: 2);
         }
-
+        /// <summary>
+        /// ⭐ CE-2061 — the stream expands without losing or reordering an event, <b>from ONE writer</b>.
+        /// <para>
+        /// ⛔ This REPLACES <c>Publish_ConcurrentExpansion_NoDataLoss</c>, which drove 16 threads at one stream and asserted a
+        /// thread-safety the type does not have and the architecture forbids anyone relying on: growth is not safe against a
+        /// concurrent writer (see <c>NativeEventStream.Write</c> — 74 of 20 000 rounds lost an event at 16 writers), and the rule
+        /// is <i>"one writer per world"</i> (<c>docs/DESIGN_Threaded_Simulation_Presentation.md</c> §14.1, CE-4439 / P-7),
+        /// enforced by <c>WorldGuard</c> (<c>HROT_WORLD_GUARD=throw</c>), which checks <c>BusPublish</c> by name.
+        /// </para>
+        /// <para>
+        /// ⭐ A publish inside a per-entity phase never reaches this path — <c>FdpEventBus.Publish</c> defers it to the batch,
+        /// merged in batch order (N-10 / F-2). That invariant has its own rail and is NOT re-pinned here:
+        /// <c>PerEntityRuleTests.N10_PublishAddRemoveCreateDestroy_InAPhase_AreDeferred_AndLandInBatchOrder</c>.
+        /// </para>
+        /// </summary>
         [Fact]
-        public void Publish_ConcurrentExpansion_NoDataLoss()
+        public void Publish_ExpandsWithoutLoss_FromOneWriter()
         {
-            // Arrange - Multiple threads causing expansion simultaneously
-            const int ThreadCount = 16;
-            const int EventsPerThread = 200; // Total: 3200 events (forces expansion)
+            const int Count = 3200;   // well past the default 1024 capacity: several expansions
 
-            // Act
-            Parallel.For(0, ThreadCount, threadId =>
-            {
-                for (int i = 0; i < EventsPerThread; i++)
-                {
-                    _bus.Publish(new SimpleEvent { Value = threadId * 10000 + i });
-                }
-            });
+            for (int i = 0; i < Count; i++)
+                _bus.Publish(new SimpleEvent { Value = i + 1 });
 
             _bus.SwapBuffers();
             var events = _bus.Read<SimpleEvent>();
 
-            // Assert
-            Assert.Equal(ThreadCount * EventsPerThread, events.Length);
-
-            // Verify uniqueness (no overwrites during expansion)
-            var values = new HashSet<int>();
-            foreach (var evt in events)
-            {
-                Assert.True(values.Add(evt.Value), $"Duplicate detected: {evt.Value}");
-            }
+            Assert.Equal(Count, events.Length);
+            for (int i = 0; i < events.Length; i++)
+                Assert.Equal(i + 1, events[i].Value);   // nothing lost, nothing reordered across the growth
         }
 
         #endregion
@@ -686,6 +639,12 @@ namespace Fdp.Tests
             Console.WriteLine($"Published {eventsPerSecond:N0} events/second");
             Assert.True(eventsPerSecond > 1_000_000, "Should handle at least 1M events/sec");
         }
+        /// <summary>
+        /// ⚠ CE-2061 — this drives 16 writers at ONE stream, which the architecture does NOT support (§14.1 "one writer per
+        /// world"; <c>NativeEventStream.Write</c> is not safe across growth). It is kept as a THROUGHPUT measurement of the
+        /// atomic reservation only — it asserts no ordering and no completeness — ⛔ it is not evidence that concurrent
+        /// publishing is allowed. The supported shape is one writer per stream.
+        /// </summary>
 
         //[Fact]
         [Fact(Skip = "Benchmark - run manually")]

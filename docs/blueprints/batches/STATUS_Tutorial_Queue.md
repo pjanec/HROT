@@ -1,0 +1,63 @@
+<!--STATUS
+state: LIVE · updated: 2026-12-23 · current-answer: §1
+related-designs:
+  - ../../presentation/PLAN_Tutorials.md — OWNS the queues, the outlines (§3) and what "done" means (§1)
+  - HANDOFF_Coordinator_To_Tutorial_Tutorials_Queue_B.md — the dispatch this queue follows (frozen at `6766bf1445`)
+  - ../../DESIGN_Simulated_User_Input.md — OWNS the `/ui/input` routes the walk is driven with
+-->
+# STATUS — tutorial lane, queue B of PLAN_Tutorials (T8a · M2 · T10 · T11)
+
+Lane `tutorial`, branch `tutorial`, id blocks **`CE-18000`–`CE-18999`** and **`R-18000`–`R-18999`**.
+Scope FROZEN at `6766bf1445` on `coordinator` (handoff rule); later documents are FYI only.
+
+## 0. ⭐⭐ What this lane is FOR — the walk is a UI-gap hunt *(user, `2026-12-23`, R-18000)*
+
+> 🔒 **User, verbatim:** *"The goal of the tutorial is not just to create the tutorial, but to identify missing places in the UI and in the
+> editor, and missing functionality, allowing the user to edit the stuff in a user-friendly way. So it's your task to design a proper solution
+> and implement it if you find something like that."* · *"please set up an hourly wake up like the other lanes are having for checking the
+> states of the other lanes, so you do not accidentally duplicate the work of some other lane if they work on something from the editor and UI
+> areas."*
+
+| ⭐ the rule | |
+|---|---|
+| ⭐⭐⭐ **a gap found on a walk is DESIGNED and BUILT by this lane** — not only filed | ⛔ this SUPERSEDES the handoff's *"Do not fix editor code yourself"* for this lane (the user's words above). The handoff's other fences stand: UI-only walking, no scenario-file edits while building, no screenshots in git |
+| ⭐⭐ **a gap still gets its tracker row first** (`CE-18000`…, P1/P2/P3, owner named) **before any code** | ⭐ so `ui` can see it coming; a NOTE to `ui` for anything this lane does NOT take |
+| ⭐⭐⭐ **no duplicate work with `ui`** — the HOURLY LANE CHECK (`trig_01TqUFTuQnjwZ26s1o8du1hp`, :23 past the hour, into this lane's own session) fetches every lane and drops any row `ui` has already started | ⛔ a firing never touches hooks, settings, permissions or scheduled tasks |
+| ⭐⭐ **a UI change follows the normal obligations** — design + UML before building (CLAUDE.md), an SVG mockup for anything visual (R-4138/R-4143), the fidelity check by the builder (R-4146), rails red-proved, the as-built folded back (obligation ⑤) | ⛔ a one-off patch with no design is not a *"proper solution"* |
+
+## 1. Now
+
+**B1 — T8a The APC drop-off** (CE-13171, answer key `tut-8a-apc-dropoff`) — 🔨 STARTED `2026-12-23` at `152eae0f`
+(branch created from `coordinator` `b3a489f2`, merged `coordinator` `152eae0f`).
+⭐ Step 1 done: the editor runs headless on 8121, `scenario.new` opens the picker (`New Scenario##picker`), and the first finding is filed (CE-18000).
+Next per PLAN §3.5: measure the four editor questions — where *Put aboard* lives · whether the route offers
+*Hold: Unload* · how the squad's order after the ride is given · whether the carrier can be told to withdraw after the drop.
+
+## 1a. Lane checks (the hourly firing, `trig_01TqUFTuQnjwZ26s1o8du1hp`)
+
+| when | what it found | what I did |
+|---|---|---|
+| `2026-12-23` 15:23 | ⭐ **`ui` is in my area**: CE-6585 *(world point + camera pose over `/ui/input`)* DONE today while walking M1 — it touches `DebugApiService.UiInput.cs` and `DebugApiRouteDocs.cs`, the same surface as my CE-18000. Their new rows CE-6585…CE-6593 are M1 walk findings; ⛔ **none is about listing ImGui windows**, so CE-18000 / CE-18001 are not duplicates | merged `ui` *(CE-6585's `mapClick` / `mapDrag` / `mapView` help my own walk)*; wrote [NOTE_Tutorial_To_Ui_Dialog_Window_Naming.md](NOTE_Tutorial_To_Ui_Dialog_Window_Naming.md) claiming both rows so ui does not build them too, and chose the fix that lands OUTSIDE their files |
+
+## 2. The queue
+
+| order | tutorial | tracker | state |
+|---|---|---|---|
+| B1 | T8a The APC drop-off | CE-13171 | 🔨 started `2026-12-23` |
+| B2 | M2 The drone kill chain | CE-13172 | 📋 |
+| B3 | T10 Air assault and the drop | CE-13173 | 📋 |
+| B4 | T11 From the sea | CE-13174 | ⏸ waits on backend CE-3737, CE-3739 |
+| then | T3 re-walk | CE-13175 | ⏸ waits on behaviors CE-4992 |
+
+## 3. Findings
+
+*(none yet — each takes an id from `CE-18000`…, with its priority and the owning lane, plus a NOTE to that lane)*
+
+| id | P | owner | what |
+|---|---|---|---|
+| CE-18000 | P2 | tutorial (this lane, R-18000) | a dialog cannot be found by name: `/ui/imgui/*` addresses a window by its full ImGui name (`New Scenario##picker`), nothing lists the open windows, and `/panels` holds no picker. Lean: instrument the picker as a panel. Design amendment owed to `DESIGN_Simulated_User_Input.md` §7.2 (*"no listing (the caller knows the path)"*) |
+| CE-18001 | P3 | tutorial (this lane) | no route shows the editor UI as a picture — `/film/capture` is the 3-D scene only, no panels or HUD. The frame rails already screenshot the window, so the capability exists and the HTTP surface lacks it. After CE-18000 |
+
+## 4. Per-tutorial report
+
+*(takes count · findings · answer key verdict · sha — one block per tutorial as it closes)*
