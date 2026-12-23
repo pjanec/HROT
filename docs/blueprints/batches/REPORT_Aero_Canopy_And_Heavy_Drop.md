@@ -29,8 +29,8 @@ All of aero's rows are done. Design, as built: [Airborne §10.9, §10.10, §11.1
 | `Hrot.SimHost.Tests` squads and airborne | 492 / 0, then 16 / 0 after the stack change | `HROT_PARALLEL_SIM`, `HROT_READ_CHECK`, `HROT_WORLD_GUARD` = 1 |
 | `Hrot.Network.NED.Tests` | 211 / 0 | |
 | `Hrot.Core.Tests` | 468 / 2 | `CE3281_…`, `CE4621_…`: other lanes' types; not re-run at base |
-| red-proofs | 16 of 16 red | one break was at first NOT caught (a route too long for the height); a rail was added. ⚠ the stack's rail has none by mutation: its failing settings were measured while tuning |
-| 1 / 4 / 8 threads, same world | equal: `ab-canopy-route`, `ab-c130-static-line`, `af-heli-park`; `ab-halo-team` before the stack change | ⚠ `af-sortie` differed once in all four runs, at one thread too; not reproduced in 12 later paired runs. Cause unknown |
+| red-proofs | 14 of 14 red | one break was at first NOT caught (a route too long for the height); a rail was added. ⚠ the stack's rail has none by mutation: its failing settings were measured while tuning |
+| 1 / 4 / 8 threads, same world | equal: `ab-canopy-route`, `ab-c130-static-line`, `af-heli-park`; `ab-halo-team` before the stack change | ⚠ `af-sortie` differed once in all four runs, at one thread too; not reproduced in 10 later pairs of runs, 3 of them at full length. Cause unknown |
 | cluster | ⏳ running | |
 
 Ids allocated: none.
