@@ -7,7 +7,7 @@ related-designs:
 
 
 
-## CE-3810 — a WOUNDED man's dash to cover across open deck: allowed, or must he crawl? · `2026-12-23` · ⏳ **OPEN — asked in chat, skipped until DECIDED**
+## CE-3810 — a WOUNDED man's dash to cover across open deck: allowed, or must he crawl? · `2026-12-23` · ✅ **DECIDED `2026-12-23` by the user: A — CRAWL** (*"Crawl to it."*): R4 stays strict; a man under fire whose way to cover would keep him up in sight longer than a rush (3–5 s) goes prone and crawls
 
 **The measured case** (`nv-deck-cover`, after the watchdog fix `63d752f20f`): under PKM fire from the beach, the sailor is KNOCKED DOWN by a hit (CE-2571's shock) ~5–13 s, gets up WOUNDED (1.8 m/s instead of 3), and crosses ~10 m of open weather deck CROUCHED in the gunner's sight to the cover point on the deck's far side — > 3 s upright-or-crouched in sight ⇒ the realism row R4 ("never upright in the gunner's sight for 3 s") FAILS at 17.25 s.
 
