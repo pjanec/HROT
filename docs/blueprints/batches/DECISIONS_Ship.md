@@ -48,54 +48,147 @@ related-designs:
 **What would flip it:** an engagement or debrief record that survives a load and refers to the trainee by that id (not checked).
 
 
-## ⭐⭐ `CE-2061` — **IT IS A REAL RACE, AND IT LOSES EVENTS.** How should `NativeEventStream` grow? · `2026-12-23` · ⏳ OPEN, needs a decision (backend / `Fdp.Core`)
+## ⭐⭐ `CE-2061` — **the race is REAL but looks UNREACHABLE in production; the defect is the CONTRACT** · `2026-12-23` · ⏳ OPEN, needs a decision
 
-🔴 **The row said *"failed ONCE under load … a possible race"*. It is not a possible race — it is a certain one, and it is now reproduced.** The fix is a HOT-PATH change in the engine's event bus (CLAUDE.md's no-allocation rule governs that file), so this lane will not make it alone.
+🔒 **User:** *"Every my question raises a new revealment. Could you please measure it thoroughly and give a suggestion which is based in the reality, not just assumptions?"* ⇒ the archaeology below replaces three earlier leans of mine (A overflow blocks, D per-thread, D per-batch), **all of which were answers to a question I had not measured.**
 
-### The window, from the code
+### ⭐⭐⭐ THE FINDING: option D IS ALREADY BUILT
 
-`FDP/Engine/Fdp.Core/NativeEventStream.cs` — `Write` (`:90-103`) is lock-free:
+`FdpEventBus.cs:99-105` — a publish inside a per-entity phase **already** rides the batch:
 ```csharp
-int index = Interlocked.Increment(ref _writeBuffer.Count) - 1;   // :94  reserve
-if (index < _writeBuffer.Capacity)                               // :97  read Capacity
-{ _writeBuffer.Data[index] = evt; return; }                      // :99  read Data, then store
+if (ParallelReadCheck.DefersBus(this)) {
+    …
+    ParallelReadCheck.CurrentBatch!.Commands.PublishEvent(in evt);  // "a publish in a phase rides the batch, in batch order"
+    return;
+}
+… stream.Write(evt);   // only when NOT in a phase
 ```
-and the resize (`:280-300`) runs under a lock **that the fast path never takes**:
-```csharp
-int validCount = Math.Min(Count, Capacity);
-System.Buffer.MemoryCopy(Data, newData, newSize, copySize);      // :290  copy
-_graveyard.Add(((IntPtr)Data, Size));                            // :295  retire
-Data = newData; Size = newSize; Capacity = newCapacity;          // :297-299 publish
-```
-⇒ a writer that has already passed `:97` and loaded the old `Data`, but has not yet stored at `:99`, can store into the **retired** buffer after the copy has passed its slot. The new buffer keeps a **zeroed** slot, and `Count` still counts it. ⚠ `Data` / `Capacity` / `Count` are plain fields, so there is no ordering guarantee either — a writer can pair a new `Data` with an old `Capacity`, or the reverse.
+⇒ **the design I spent the night working toward is what the code has done since N-10 / F-2.** `stream.Write` — the racy path — is reached only OUTSIDE a phase.
 
-⭐ **That is exactly the failure shape the row recorded**: the length stays right, so the test reds as *"Duplicate detected: 0"*, never as a short count. ⭐ The graveyard means it is data loss, **not** a use-after-free.
+### The claim table — can two threads be in `Write` on one stream?
 
-### Measured
-
-| check | result |
+| the route | verdict |
 |---|---|
-| the row's own test, 50 runs, 4 busy loops on 4 cores | ⚠ **50 green** — the default capacity is 1024, so a run resizes about twice |
-| a scratch probe: `NativeEventStream<int>`, capacity **4**, 16 writers × 200 events, 20 000 rounds, Release | 🔴 **76 rounds lost events, 77 events in all** |
+| in a phase, publishing to the phase's own bus | ❌ closed — **deferred** to the batch (`FdpEventBus.cs:99-105`) |
+| a BACKGROUND module publishing to the live bus | ❌ closed — `ExecutionPolicy.cs:154-157` **throws**: *"Direct strategy only valid for Synchronous mode (background threads need snapshot)"*; `:148-151` forces the converse. A background module gets a snapshot world ⇒ its own bus |
+| a synchronous module | ❌ closed — main thread, serial |
+| network ingress on a DDS callback thread | ❌ closed — ingress is `reader.Take()` **polled inside systems** (`ClusterCapabilityIngestSystem.cs:61,75`); ⛔ searched `Hrot.Network.NED` and `FDP/Network`, **no listener/callback registration found** |
+| the editor UI thread | ❌ closed — two worlds; the UI publishes to **A's** bus, and A↔S forwarding runs *"while no tick runs"* (`EditorSubsystem.cs:3170-3177`) |
+| a parallel job publishing to a FOREIGN bus (what `DefersBus`'s `ReferenceEquals(t_batchRepo?.Bus, bus)` would miss) | ⛔ **searched, none found** — all 11 job files hold their OWN phase repo (`_phaseRepo`, `Repo`); the 4 that publish use `repo.Bus` / `world.Bus` |
+| **the race itself** | ✅ **REAL** — `Write :94-99` against `Resize :290-299`, unchanged and reproduced |
 
-⇒ ⛔ **the existing rail cannot catch this** and a green run is not evidence. Whatever the fix, its rail must construct the stream with a tiny capacity and loop.
+⭐ **`CE-2061`'s test is a bare `Parallel.For`, 16 threads on a naked bus** (`EventBusTests.cs:398-425`) — it exercises the API's advertised contract (`NativeEventStream.cs:88`, *"Thread-safe: multiple threads can write concurrently"*), **not a shape production produces**.
 
-### The options
+### 📐 THE NUMBER, RE-MEASURED BY THIS LANE (not relayed) — and what it does and does NOT say
 
-| option | cost | what it gives |
+🔒 **User:** *"it looks like there isn't any problem actually, any real one, but you came with that the problem is measured… 70 duplications or losses. So what is it?"* ⇒ three claims had been blurred into one. Separated:
+
+```
+rounds=20000 threads=16 perThread=200 initialCapacity=4
+rounds with a LOST event (a zeroed slot or a short span) = 74
+total lost events                                        = 74
+rounds with a genuine DUPLICATE value                    = 0
+```
+(ship's own probe against `NativeEventStream<E>.Write` directly; the worker's earlier, deleted probe got 76.)
+
+⭐ **It sharpens the symptom: ONE event lost per affected round, and ZERO genuine duplicates** — the *"Duplicate detected: 0"* the suite's test reports is the **zeroed slot** colliding with 0, not a real duplicate.
+
+| claim | status |
+|---|---|
+| ① the DATA STRUCTURE is broken across a resize | ✅ **certain**, measured above and visible in the code |
+| ② PRODUCTION drives it that way | ⛔ **no route found** — five publisher categories enumerated, each closed. ⚠ **That is "searched, none found", NOT proof**, and an earlier version of this entry said "unreachable", which was stronger than the evidence |
+| ③ therefore there is no real problem | ❌ **wrong** — see below |
+
+### ⭐ So what IS the problem? Three, and none of them is "the sim loses events today"
+
+1. ⚠ **A flaky red in the suite** — that is literally what `CE-2061` is (failed once under load). It will recur, cost a morning, and teach people to shrug at a red.
+2. ⛔⛔ **Safety by ACCIDENT**: five unrelated mechanisms must all keep holding — a deferral, a policy that throws, a polling design, a world split, a convention that jobs touch only their own bus. **None is checked.** Nothing says when one stops holding.
+3. ⛔ **A FALSE CONTRACT**: `NativeEventStream.cs:88` promises *"Thread-safe: multiple threads can write concurrently"*. It is not, across a resize. The next person who reads that line and adds a concurrent publisher gets **silent** loss — a zeroed slot, the right count, no exception.
+
+⭐ **Why it hides:** the probe uses capacity **4** (a resize every few writes); production starts at **1024** and resizes ~twice a run. So even WITH concurrent publishers the window is microseconds, twice — which is why it surfaced once under load in a test and never in the simulation.
+
+⇒ **the code is wrong; the system is safe by luck, not design; and what it costs TODAY is a flaky test and a trap for the next person.**
+
+### ✅ THE PROOF — every concurrency origin enumerated *(user, `2026-12-23`)*
+
+🔒 **User:** *"if the architecture prevents using it in multi-thread environment, and this is what you should prove, by finding all the use cases, all callers, then we can safely proceed to removing the interlocked stuff. And we will be honest about that this is not a thread-safe stuff, but it must be used properly by the architecture and must be commented like that."*
+🔒 **And:** *"Have you tried to look in the design documentation for this?"* ⇒ ⛔ **the design states it, and I had reconstructed it from code all night instead. R-129 names this exact failure.**
+
+#### ⭐⭐⭐ THE DESIGN BASIS — `docs/DESIGN_Threaded_Simulation_Presentation.md` §14.1 *"The anti-race strategy — one writer per world"*
+
+| the design's own words | |
+|---|---|
+| **"S has one writer: the sim thread"** | *"the pool writes only inside the tick, through per-batch buffers merged by the sim thread; ⛔ **a write to S from any other thread is a defect — a Debug guard throws**"* |
+| **"every UI write to simulated state is a COMMAND"** | *"a thread-safe queue drained by the sim thread at the tick's start … **UI bus publishes become commands**"* |
+
+⭐⭐ **And the guard EXISTS and names publishing explicitly** — `WorldGuard.cs:78-81`:
+```csharp
+if (kind == TraceKind.BusPublish) {
+    if (!onSim && repo == s_simBus) violation = "S's bus published off the sim thread";
+    else if (onSim && repo == s_presBus) violation = "A's bus published by the sim thread";
+}
+```
+⇒ **the constraint is not an accident of build order: it is a NAMED ARCHITECTURAL RULE (CE-4439, P-7) with an opt-in machine check** (`HROT_WORLD_GUARD=throw`).
+
+#### The enumeration — **66 files create concurrency in production; 22 of those also publish or write**
+
+| route to a concurrent **native** `Write` | verdict | evidence |
 |---|---|---|
-| **A — never copy a live buffer: overflow into extra fixed BLOCKS during the frame, merged into one contiguous buffer at `Swap`** (which is single-threaded) | a block list and a merge; `GetPendingBytes` (`:207`) also wants contiguous data, so it merges too | ⭐ the fast path keeps its single `Interlocked` and still takes no lock — ⛔ no new per-write cost on the hot path |
-| **B — make the fast path take the lock** | 🔴 a lock on EVERY publish, in a per-frame path | correct, and the one thing the design exists to avoid |
-| **C — version the buffer: re-read `Data`/`Capacity` after the store and retry if they moved** | a second read and a retry loop per write; the fields must go `volatile` | cheap, ⚠ subtle, and still a copy of a live buffer |
+| inside a parallel per-entity phase | ✅ closed — **deferred to the batch** | `FdpEventBus.cs:99-105` (N-10 / F-2) |
+| a BACKGROUND module | ✅ closed — **cannot see the live world; THROWS** | `ExecutionPolicy.cs:154-157` |
+| network / DDS ingress | ✅ closed — `reader.Take()` **polled inside systems**; no listener callbacks found | `ClusterCapabilityIngestSystem.cs:61,75` |
+| the editor UI, threaded mode | ✅ closed — `ThreadedEditorLogic` publishes to **A's** bus: *"⛔ never a publish on a sim-side bus"* | `ThreadedEditorLogic.cs:15-25, :59-67` |
+| the HTTP debug API | ✅ closed — every publishing route is `RunMainResult` → `_jobQueue.RunOnMainThread(() => fn(Service()))`, drained by the sim thread at `StagedPresentation.Step` (`:253`) | `DebugApiHost.cs:2963-2964` |
+| `ClusterSlave` (`CacheRunner = Task.Run`) | ✅ closed — the runner executes only the **cache pruner**; the publishes are on the tick path | `ClusterSlave.cs:115-126` |
+| `MindRunner`, `DdsCommandClient`, `DdsFileTransferProvider`, `AsyncRecorder`, `FdpWorkerPool`, `StagedPresentation` | ✅ closed — **no native publish at all** (their `.Write` hits are file / DDS writers) | — |
+| 13 peripheral files (terrain, OSM, orchestrator, replay browser, tools, examples) | ✅ 11 clear, **2 publish off-thread but MANAGED ONLY** | — |
+| a parallel job holding a FOREIGN bus | ⛔ searched, none found — all 11 job files hold their own phase repo | — |
 
-⭐ **My lean: A** — it is the only one that keeps the hot path free (the engine's whole reason for a lock-free reserve) and removes the window rather than narrowing it. ⚠ **What would flip it:** if `Swap`'s merge turns out to allocate per frame in the steady state, A trades a rare data loss for GC pressure every frame, which the hot-path rule forbids — that must be measured (`GC.GetAllocatedBytesForCurrentThread()` across a steady frame) before A is built.
+⭐ **Corroboration:** `UntypedNativeEventStream.WriteRaw` (`:41-63`) has **NO synchronisation at all** and frees the old buffer immediately (`:59`) — under concurrent writers that is use-after-free, not a lost event. **The sibling implementation of the same concept already assumes one writer and does not crash in production.**
 
-⛔ **Not fixed here, deliberately:** this is backend's engine, the blast radius is every event publish in the simulation, and the right fix is a measured one.
+#### ⚠ THE ONE RESIDUAL — the ORCHESTRATION bus is NOT a world bus, so §14.1 does NOT cover it
 
-### A second, smaller finding beside it — filed as `CE-16012`
+📌 `AssetPrefetchProcessManager.cs:195` (inside a `ContinueWith` on `TaskScheduler.Default`) and `DiagnosticLogMergeWorker.cs:123` (inside `Task.Factory.StartNew`) **genuinely publish off-thread**, to the orchestration `FdpEventBus` (`new FdpEventBus()`, `OrchestratorSubsystem.cs:192`), while the frame thread publishes to it too.
 
-`FDP/Engine/Fdp.Core/UntypedNativeEventStream.cs:41-63` `WriteRaw` has **no synchronisation at all** — a plain `_currentCount + 1`, and a resize that **frees the old buffer immediately** (`:59`) instead of retiring it. Concurrently that is a lost update AND a use-after-free. ⚠ **Severity is low today**: its only caller is `FdpEventBus.PublishRaw` (`:249-254`), documented *"Used by EntityCommandBuffer playback"*, and only for an event type registered without a generic type; the typed stream's `WriteRaw` (`NativeEventStream.cs:81`) just forwards to `Write`.
+⭐ **Safe today for ONE reason only: every event on that bus is MANAGED**, and `ManagedEventStream.Write` is `lock (_lock) { _back.Add(evt); }`. 📐 Verified: **zero** unmanaged `Publish(` anywhere in `Hrot.Orchestrator/`.
 
+⛔⛔ **Nothing enforces that.** The day an unmanaged event type is published there from a prefetch continuation, it lands on the racy native path. ⇒ ⭐⭐ **this is where the Debug single-writer guard genuinely earns its keep — it is the enforcement of a real, currently-unguarded precondition, not a substitute for a fix.**
+
+#### ⚠ Coverage limits, stated
+
+⛔ `check_index_coverage` is **not available through the CLI**, so this is grep + targeted reads + the design, **not a compiler-verified call graph**. ⚠ Two things not closed: `PublishCurrentOf` (it writes native streams) reached through the replay browser's drive path, whose host threading was not checked; and any publisher in a tool or harness outside these trees.
+
+⇒ ⭐⭐⭐ **The proof holds for production. PROCEED with F2** — drop the `Interlocked`, state the precondition in the type's own comment citing §14.1 and `WorldGuard`, and add the Debug guard.
+
+### ⛔ AN ASSERTION IS NOT A FIX — the two REAL repairs *(user, `2026-12-23`)*
+
+🔒 **User:** *"If the code is broken, how a debug assertion will solve it… If there is the issue and you prove it, then there must be some way how to solve it. Why? It works by accident."* ⇒ **the earlier "add a Debug re-entrancy check" answer was INCOHERENT** — an assertion cannot repair a data structure; it is at most the enforcement of a contract change whose CODE half was never stated.
+
+📐 **One more measurement that bears on the choice:** `UntypedNativeEventStream.WriteRaw` (`:41-63`) has **ZERO** synchronisation — plain `_currentCount + 1` — and **frees the old buffer immediately** (`:59`). Under concurrent writers that is use-after-free, not a lost event. ⇒ ⭐ **the sibling implementation of the same concept already assumes single-writer-per-stream and does not crash in production** (the CLAUDE.md "check the sibling implementation" rule: the other class is the cheapest available spec).
+
+#### ⭐⭐⭐ F1 — make it genuinely thread-safe: a SEGMENTED buffer **(the lean)**
+
+Stop resizing. The write buffer becomes a FIXED table of FIXED-SIZE blocks; `index` → `blocks[index >> 10][index & 1023]`. A writer whose block is missing allocates it and CASes it into the table. ⭐⭐ **Existing data never moves and no buffer is ever retired — which is exactly what the bug is made of.** `ResizeAndWrite`, `_lock`, the double-check, the graveyard and the copy-on-resize all DELETE.
+
+⭐ **It also answers the user's earlier question — *"what if the blocks are not big enough?"*** — the DATA grows block by block without bound; only the TABLE is fixed (1024 × 1024 = ~1M events per stream per frame), and exceeding it is a genuine runaway that fails LOUDLY rather than silently.
+
+⚠ `Read()` / `GetRawBytes()` / `GetPendingBytes()` must stay contiguous for replication and recording ⇒ **the swap concatenates the blocks into the read buffer.** Free: ⭐ **the swap is already SERIAL** (kernel frame step 3, `ModuleHostKernel.cs:748-750`), so one sequential copy per frame, ordering unchanged, every reader API byte-identical.
+
+**Cost:** an indirection + 2 bit-ops per write, on top of the `Interlocked.Increment` already paid.
+
+#### ⭐ F2 — make it honestly SINGLE-WRITER
+
+Drop the `Interlocked`, plain `Count++`, grow inline, no lock — **cheaper than today**. The Debug re-entrancy check is then the ENFORCEMENT of the precondition, not the fix. Concurrent publishers use the batch path that already exists (`FdpEventBus.cs:99-105`).
+
+⛔ **But in Release a future violation would be WORSE than today**: two writers could claim the same slot and overwrite outright, where today one event is lost.
+
+#### ⭐⭐ Lean: **F1**
+
+⭐ The user's objection decides it: *"it works by accident"* is a property of the DESIGN, and **F2 does not remove that property — it writes the accident down as a precondition to be honoured forever, guarded only in Debug.** ⭐⭐ **F1 removes the property: there is no in-flight writer to lose, because nothing is ever retired.** It also deletes code rather than adding it.
+
+⚠ **To measure before building:** the per-write cost of the indirection against the current fast path, on a frame with real event volume. Expected to be in the noise beside the atomic already paid — ⛔ but this row has had enough wrong expectations; get the number.
+
+⛔ **HISTORY — superseded `2026-12-23`:** this section previously recommended "A + B: a Debug-only re-entrancy check plus an honest comment", treating a guard as a remedy for a correctness defect. ⚠ It also listed "fix the race" as option C and dismissed it as *"correctness nobody needs today"* — which mistook *"no route found today"* for *"no need for correctness"*.
 
 ## `CE-4018` (the SUMO blob topics are fixed 64 KB arrays) — only the BANDWIDTH half is left, and its cost was never measured · `2026-12-23` · ⏳ OPEN, needs a decision
 

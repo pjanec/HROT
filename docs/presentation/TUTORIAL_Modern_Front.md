@@ -6,6 +6,7 @@ current-answer: §1 the shape of every M-tutorial · §2 the series · §3 M1
 stale-below: nothing
 known-rot: none
 related-designs:
+  - PLAN_Tutorials.md — OWNS the ORDER and the live STATE of the walks (M1 queue A, M2 queue B; R-4434)
   - ../designs/modern-front/PLAN_Modern_Front.md — OWNS the programme (CE-13000): the layers MF-1…MF-6, their feature scenarios, the decisions R-4403
   - ../RESEARCH_Modern_Battlefield.md — OWNS the researched battlefield the tutorials teach
   - TUTORIAL_Editor_House_Defence.md — OWNS the house-defence series T1–T4b (editing basics the M-series assumes)
@@ -29,8 +30,8 @@ related-designs:
 
 | # | teaches | layer | state |
 |---|---|---|---|
-| **M1** | ground that matters: a foxhole and a trench line, slopes that slow and stop, a vehicle that cannot climb | MF-1 | ⏳ outlined (§3); waits on MF-1 |
-| M2 | the drone kill chain: a recon drone, a report, a strike minutes later; weather and jamming settings | MF-2 | not started |
+| **M1** | ground that matters: a foxhole and a trench line, slopes that slow and stop, a vehicle that cannot climb | MF-1 | 📋 unblocked `2026-12-23` — queue A1 of [PLAN_Tutorials](PLAN_Tutorials.md) (ui, CE-13168) |
+| M2 | the drone kill chain: a recon drone, a report, a strike minutes later; weather and jamming settings | MF-2 | 📋 queue B2 of [PLAN_Tutorials](PLAN_Tutorials.md) (ship, CE-13172) |
 | M3 | soldiers vs drones in a trench: down not out, the sky-watcher, the drone gunner | MF-3 | not started |
 | M4 | the dash: bikes and buggies under drones — spacing, swerve, bail out | MF-4 | not started |
 | M5 | armour that survives: the taxi drop, the hidden gun, the reserve held back | MF-5 | not started |
