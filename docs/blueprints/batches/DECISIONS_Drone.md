@@ -11,6 +11,65 @@ related-designs:
 -->
 # DECISIONS — drone lane (newest first)
 
+## 2. `CE-3554` — `bulldozer-armour` asks four riflemen to put 20 rounds into a dozer they cannot hurt. Is the CHECK wrong, or the behaviour?
+
+**Status: SKIPPED — needs a decision (PROTOCOL §3). Measured `2026-12-23`, merged tree `532b5a3ea3`. The row's own open question is now ANSWERED; what is left is a judgement.**
+
+### What I measured
+
+The row says: *"Either the four riflemen do not fire at the dozer or the shot cue does not count their hits — not determined here."* **It is the first branch, and absolutely:**
+
+| probe (temporary checks, run, file restored — `git status` clean) | result |
+|---|---|
+| **A** any rifleman fires at all (no target, no hit) | ❌ **never** |
+| **B** a rifleman AIMS at the dozer | ❌ never |
+| **C** a rifleman HITS it — `n: 1`, not 20 | ❌ never |
+| **D** anyone at all hits the dozer | ❌ never |
+
+⇒ zero rounds, at anything, in 90 s. Not a threshold, not aiming.
+
+### Two explanations ruled out
+
+| candidate | ruled out by |
+|---|---|
+| *the shot cue does not count their hits* | the **RPG rows use the identical cue shape** (`on: shot, by, at, hit`) in the same run and PASS — 3 hits at 14.47 s |
+| *the `*Rifleman` wildcard does not match* | `ScenarioVerification.cs:1690` — `who.StartsWith('*') ? name.Contains(who[1..]) : …` ⇒ `*Rifleman` matches `Rifleman 1`…`4` |
+
+### The cause — the scenario is a controlled experiment and the only variable is the weapon
+
+`Rifleman 1` and `RPG Man` carry **identical** `Behavior` and `Roe`:
+`CombatPosture` targeting their own dozer, `Roe { Fire: FireAtWill, Reactions: StayOnTask, SetBy: Superior }`.
+They differ only in type — **2002 rifleman vs 2003 RPG man**. The RPG man engages; the riflemen never do.
+
+`WeaponChoice` *"ranks the unit's MOUNTS … against the target — **effectiveness vs its armour**"* and returns no mount when `score <= MinUsableScore` (`0.01f`, `WeaponChoice.cs:70,80`). ⇒ a rifle against a 1000-HP TKB 112 dozer is not a usable weapon, so the man never shoots.
+
+⚠ **Honest limit: I did not step the scorer.** The mechanism is read from the code plus the scenario's controlled difference, not traced live. If that matters to the decision, it is one debugger session.
+
+### The claim table
+
+| the lean rests on | code — how it IS | design — how it was MEANT to be |
+|---|---|---|
+| the riflemen fire nothing | ✅ probes A–D | — |
+| the cue works in this run | ✅ the RPG rows pass with the same shape | ✅ `DESIGN_Scenario_Regression` §3 |
+| orders and ROE are identical between the firer and the non-firers | ✅ `scenario.json` | — |
+| a rifle is not a usable mount vs armour | ⚠ **read, not stepped** — `WeaponChoice.cs:9,70,80` | ✅ *"the RPG goes to vehicles"* (Aggregate Squad R-3, quoted in `WeaponChoice.cs:23`) |
+| the physics is already pinned WITHOUT a run | ✅ `BulldozerArmourTests.SmallArms_AndTheHeavyMachineGuns_DoNothing_OnAnyFace_SoAnyNumberOfHitsLeavesItAlive` | ✅ the checks file's own `$doc` says exactly this |
+
+### The options, and my lean
+
+| # | option | consequence |
+|---|---|---|
+| **A** ⭐ **my lean — the CHECK is wrong; reword it to the realism it stands for (R-3130)** | *"the squad hits the rifle dozer (20 rounds)"* asks for behaviour a real squad would not show — emptying magazines into armour that cannot be hurt — in order to re-prove physics `BulldozerArmourTests` already pins. R-3130: *an outcome row red after a realistic behaviour is reworded, never the behaviour bent.* Reword to the realism (e.g. **"no rifleman wastes rounds on the dozer"**, which is what the engine actually does) and let the unit rail own the bounce numbers |
+| **B** | **the BEHAVIOUR is wrong** — a man under `FireAtWill` ordered onto a target should fire even if ineffective (suppression, no better option) | then `WeaponChoice`'s `MinUsableScore` gate needs an "ordered at it anyway" path. ⚠ Blast radius: every unit that currently declines a hopeless engagement would start firing |
+| **C** | change the SCENARIO so the riflemen have a reason to fire (an infantry target beside the dozer) | keeps both the check and the behaviour, but it stops being an armour test |
+| **D** | leave it red | ⛔ it is red today and `CAPABILITIES.md` marks the scenario ✅ — the worst of both |
+
+🔒 **My lean is A**, and the strongest evidence for it is the checks file's own `$doc`: the bounce is already proven without a run, so this row buys nothing and costs realism.
+⛔ **Why I am not doing it**: it edits a scenario's acceptance criteria, and R-4277 makes a scenario's rows the definition of the feature working. That is the owner's call.
+
+**What unblocks me**: a yes to A (I reword the row and re-run), or a steer to B/C.
+
+
 ## 1. `CE-3559` / `CE-8340` — a component ADDED MID-RUN is absent from the last-tick world, so every cross-entity reader that frame THROWS. Who fixes it, and where?
 
 **Status: SKIPPED — needs a decision (PROTOCOL §3). Measured `2026-12-23`, merged tree `7cf686778b`.**
