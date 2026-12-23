@@ -24,7 +24,8 @@ namespace Fdp.Toolkit.Terrain
         /// entity's position (a house, a tree, a clutter item). <paramref name="template"/>, <paramref name="pad"/> and <paramref name="seed"/> mean what <see cref="TerrainFeature"/> says per kind.
         /// </summary>
         public static IReadOnlyList<JsonObject> OfKind(byte kind, string key, string template, float headingDeg, float pad, uint seed, Vector2 at, IReadOnlyList<Vector2> points,
-                                                       TerrainWorld baseWorld, TerrainAssets assets, IEnumerable<string?> recipeRoots, string? target = null, IUniqueBuildings? unique = null)
+                                                       TerrainWorld baseWorld, TerrainAssets assets, IEnumerable<string?> recipeRoots, string? target = null, IUniqueBuildings? unique = null,
+                                                       IReadOnlyList<IReadOnlyList<Vector2>>? trenches = null)
         {
             string where = $"feature '{key}'";
             switch (kind)
@@ -71,7 +72,7 @@ namespace Fdp.Toolkit.Terrain
                 case TerrainFeature.Ground when template == UndergroundPostTemplate || template == UndergroundPostZigzag:
                     return UndergroundPost(key, template, pad, at, headingDeg, baseWorld, assets, where);   // ⭐ CE-3603 (B3) — two buried storeys + a shaft and a stair hut on the surface
                 case TerrainFeature.Ground when template.StartsWith(TunnelPrefix, StringComparison.Ordinal):
-                    return Tunnel(key, template, points, pad, baseWorld, where);   // ⭐ CE-3601 (B1) — a corridor of buried boxes along a line
+                    return Tunnel(key, template, points, pad, baseWorld, where, trenches);   // ⭐ CE-3601 (B1) — a corridor of buried boxes along a line
                 case TerrainFeature.Ground when template == DitchPresets.BuriedRoom:
                     return BuriedRoom(key, pad, at, headingDeg, baseWorld, assets, where);   // ⭐ CE-3593 (A1) — a BURIED building: one room under the ground, the ground over it untouched
                 case TerrainFeature.Ground when template == DitchPresets.Bunker:

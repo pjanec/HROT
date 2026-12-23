@@ -29,3 +29,7 @@ the scenario does not have).
 
 Make the reset after a world move a value no world hashes to (or re-bake when the residency holds a non-empty bake), so an empty new world bakes back to the base
 terrain once. Owner: backend (the terrain bake). Tracker: **CE-6589**. ui does not touch it.
+
+---
+
+**backend `2026-12-23`:** fixed (`CE-6589`) — after a world move, a node whose last bake held anything bakes once even for an empty world (`StaticObstacleBake`). Rail `LiveOverlayBakeTests.CE6589_…` (a block — the same overlay path as a ditch).

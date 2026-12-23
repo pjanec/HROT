@@ -39,8 +39,19 @@ namespace Fdp.Toolkit.Terrain
 
         /// <summary>The parts of one feature (<c>&lt;key&gt;/&lt;i&gt;</c>) — a house, a wall, a wood, a bridge, a scatter's items … (<see cref="FeatureExpander.OfKind"/>).</summary>
         /// <param name="unique">⭐ CE-5029 — the host's house generator (an <c>Edit</c> that makes a building enterable or adds a door); null ⇒ those edits remove nothing and warn.</param>
-        public static IReadOnlyList<JsonObject> Feature(FeatureSpec s, TerrainWorld baseWorld, TerrainAssets assets, IEnumerable<string?> recipeRoots, IUniqueBuildings? unique = null)
-            => FeatureExpander.OfKind(s.Kind, s.Key, s.Template, s.HeadingDeg, s.Pad, s.Seed, s.At, s.Points, baseWorld, assets, recipeRoots, s.Target, unique);
+        /// <param name="trenches">⭐ CE-6598 — the composition's V trenches (<see cref="TrenchesOf"/>): a tunnel end inside one opens at its BOARDS. The expander sees only the base world, so the composer names them.</param>
+        public static IReadOnlyList<JsonObject> Feature(FeatureSpec s, TerrainWorld baseWorld, TerrainAssets assets, IEnumerable<string?> recipeRoots, IUniqueBuildings? unique = null,
+                                                        IReadOnlyList<IReadOnlyList<Vector2>>? trenches = null)
+            => FeatureExpander.OfKind(s.Kind, s.Key, s.Template, s.HeadingDeg, s.Pad, s.Seed, s.At, s.Points, baseWorld, assets, recipeRoots, s.Target, unique, trenches);
+
+        /// <summary>⭐ CE-6598 — the lines of the V trenches among <paramref name="specs"/> (Ground <c>ditch</c>), for <see cref="Feature"/>; a composer collects them before it expands. Null when there is none.</summary>
+        public static IReadOnlyList<IReadOnlyList<Vector2>>? TrenchesOf(IEnumerable<FeatureSpec> specs)
+        {
+            List<IReadOnlyList<Vector2>>? lines = null;
+            foreach (var s in specs)
+                if (s.Kind == TerrainFeature.Ground && s.Template == "ditch" && s.Points.Count >= 2) (lines ??= new()).Add(s.Points);
+            return lines;
+        }
 
         /// <summary>One house feature (<c>&lt;key&gt;/0</c>).</summary>
         public static JsonObject House(string key, string template, float headingDeg, float pad, Vector2 at, TerrainWorld baseWorld, TerrainAssets assets)

@@ -197,6 +197,20 @@ namespace Fdp.Toolkit.Replication.Edits
         }
 
         /// <summary><see cref="IEditStepRecorder.Cancel"/> on <paramref name="repo"/>'s recorder, if any (⭐ CE-4342: forwarded as <see cref="Begin"/>).</summary>
+        /// <summary>
+        /// ⭐⭐ CE-6599 (found walking tutorial T12; generalises CE-6593) — THE one UI write of a component a form or tab edits: ONE edit step around
+        /// <paramref name="write"/>, run on the world that OWNS the state (<see cref="Fdp.Core.Threading.SimJobs.Run(EntityRepository, Action{EntityRepository}, string)"/> —
+        /// posted to the sim thread on a threaded node, at once otherwise). 📐 Measured: a form writing straight into the presentation world had its edit put back by
+        /// the next staging pull (the terrain tabs, CE-6593; the minefield, animal-area, air-arena and home-runway forms, CE-6599). The job resolves the same handle
+        /// on the owning world; an entity gone there by the time it runs is skipped.
+        /// </summary>
+        public static void Run(EntityRepository world, Entity entity, string label, Action<EntityRepository, Entity> write)
+        {
+            Begin(world, label);
+            try { Fdp.Core.Threading.SimJobs.Run(world, sim => { if (sim.IsAlive(entity)) write(sim, entity); }, label); }
+            finally { End(world); }
+        }
+
         public static void Cancel(EntityRepository? repo)
         {
             if (repo == null) return;

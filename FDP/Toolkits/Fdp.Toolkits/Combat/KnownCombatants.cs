@@ -43,18 +43,33 @@ namespace Fdp.Toolkit.Combat
         {
             if (man.IsNull || !world.IsAlive(observer) || !world.IsComponentTypeRegistered<TargetMemory>()
                 || !world.HasComponent<TargetMemory>(observer)) return false;
-            if (!world.IsComponentTypeRegistered<KnownCombatantList>()) world.RegisterComponent<KnownCombatantList>();
             long id = (long)man.PackedValue;
+            // ⭐⭐ CE-16020 — the observer is ANOTHER entity than the one the brain phase processes (a witness of an act): inside a per-entity phase his list is written by a
+            //   follow-up, played after the phase in batch order (R-4212), so two marks of one phase compose. Serial runs write at once, as before.
+            if (ParallelReadCheck.Defers(world)) ParallelReadCheck.CurrentBatch!.Later(RememberLater.Instance, observer, 0, id);
+            else Write(world, observer, id);
+            return true;
+        }
+
+        private static void Write(EntityRepository world, Entity observer, long id)
+        {
+            if (!world.IsAlive(observer)) return;
+            if (!world.IsComponentTypeRegistered<KnownCombatantList>()) world.RegisterComponent<KnownCombatantList>();
             if (!world.HasComponent<KnownCombatantList>(observer))
             {
-                // N-11 (CE-4473) — added with its final value: inside the brains' parallel phase an add is deferred
+                // added with its final value (N-11 / CE-4473)
                 var fresh = new KnownCombatantList();
                 Remember(ref fresh, id);
                 world.AddComponent(observer, fresh);
-                return true;
+                return;
             }
             Remember(ref world.GetComponentRW<KnownCombatantList>(observer), id);
-            return true;
+        }
+
+        private sealed class RememberLater : Fdp.Core.Jobs.IPhaseFollowUp
+        {
+            public static readonly RememberLater Instance = new();
+            public void Apply(EntityRepository repo, Entity observer, int code, long id) => Write(repo, observer, id);
         }
 
         private static void Remember(ref KnownCombatantList list, long id)
