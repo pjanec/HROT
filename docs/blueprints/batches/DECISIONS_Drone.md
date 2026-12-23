@@ -11,6 +11,47 @@ related-designs:
 -->
 # DECISIONS — drone lane (newest first)
 
+## 4. `CE-8340`'s two VERDICT reds — the "far" civilians are no longer far. Move them, or reword the rows?
+
+**Status: SKIPPED — needs a decision (PROTOCOL §3). Measured `2026-12-23`, merged tree `37da305026`.**
+
+### What I measured
+
+Both fail in a **PLAIN** run (no parallel flags) ⇒ independent of ship's CE-13176:
+
+| scenario | result | the failing rows |
+|---|---|---|
+| `ua-civ-routine-alarm` | 5 / 7 | *the far civilians, beyond hearing, stay in Routine* — broken at **1.5 s** · *(3) once the firing stops, both near civilians calm* — never |
+| `ua-civ-contagion` | 4 / 5 | *at least four never hear anything* — never |
+
+### The cause — a ruling the user gave changed the world under these scenarios
+
+| | |
+|---|---|
+| where the "far" civilians stand | `ua-civ-routine-alarm`: **153–260 m** from the shooter (Far 4 ≈ 153, Far 2 ≈ 208, Far 1 ≈ 233, Far 3 = 260). `ua-civ-contagion`: **every** civilian 30–86 m |
+| what a rifle shot carries NOW | **`RifleShotRange = 1500f`** — `UrbanCombatTkbCatalog.cs:79` |
+| what it carried WHEN THE SCENARIOS WERE WRITTEN | the same line's comment: *"CE-2480 (R-2143) — a rifle's crack at a human's audibility (**was 400**, and capped by the 200 m ear)"* |
+| who changed it | 🔒 **the user**, R-2143: *"Yes, use realistic attenuation through walls, and of course 200 meters for a rifle shot is very small, we need extension"* |
+
+⇒ at 400 m carry with a 200 m ear, men at 150–260 m heard nothing and the rows held. At 1.5 km they hear the shots — **correctly**. The rows assert a premise that stopped being true, and they call it *"beyond hearing"* in their own names.
+
+### R-3130 decides the direction, not the method
+
+The behaviour is realistic and user-ruled ⇒ **the rows move, never the behaviour.** But *how* is a real choice, because a plain reword throws away what the rows exist to test.
+
+| # | option | consequence |
+|---|---|---|
+| **A** ⭐ **my lean — MOVE the far civilians genuinely beyond rifle audibility** (> 1500 m, with weather on top) | keeps the branch under test: *a man who cannot hear the shots stays in Routine*, and the contagion row's *four who never hear*. ⚠ It moves units and re-captures a golden; `ua-civ-contagion` needs more than a nudge, since **all** its civilians are within 86 m |
+| **B** | **reword** the rows to what is true now (*the far civilians DO hear and react*) | cheap, but it inverts the test: the "cannot hear ⇒ stays calm" branch would no longer be covered anywhere |
+| **C** | give these scenarios a quieter weapon (a pistol or suppressed arm) so the old distances work | keeps the geometry and the branch; ⚠ changes what the demo is about |
+| **D** | leave red | ⛔ they are two of CE-8340's ten and they mislead the next reader |
+
+🔒 **Lean: A**, because it preserves the only coverage of the silent-distance branch; **C** is a reasonable second if the demo's point is the crowd, not the weapon.
+⛔ **Why not unilateral**: it moves units and re-captures goldens in two committed demos, and R-4277 makes a scenario's rows the definition of the feature working.
+
+⭐ **Note for whoever owns the demos**: any other scenario written before R-2143 that places men at 200–400 m and calls them "out of earshot" is wrong in the same way. I did not sweep for those.
+
+
 ## 3. `CE-2451` (`archer-ambush`) — six arrows hit, nobody dies. Is the ARROW under-powered, or is the scenario's Judge wrong?
 
 **Status: SKIPPED — needs a decision (PROTOCOL §3). Measured `2026-12-23`, merged tree `62aa9b812e`.**
