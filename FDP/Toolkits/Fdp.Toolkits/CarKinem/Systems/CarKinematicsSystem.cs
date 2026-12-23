@@ -1371,6 +1371,9 @@ namespace CarKinem.Systems
             switch (c.Phase)
             {
                 case Fdp.Toolkit.Navigation.LiftRide.Wait:
+                    // ⭐ CE-3616 LT-5 for a lift (behaviors' answer ②): a NEW ORDER (his path is no longer the one the ride began from — a new move, or a stop) ENDS A WAIT
+                    //   at once: he has not boarded, so he stays on the landing and the order plans from there. Once he has entered, it waits for the end (as every crossing).
+                    if (nav.TrajectoryId != c.TrajectoryId) { EndClimb(repo, entity, c.Kind, success: false); return; }
                     if (recall) Call(repo, car.Entity, (byte)from);
                     if (hasState && Fdp.Toolkit.Navigation.LiftRide.OpenAt(in st, from)) { c.Phase = Fdp.Toolkit.Navigation.LiftRide.Enter; c.Elapsed = 0f; }
                     break;
