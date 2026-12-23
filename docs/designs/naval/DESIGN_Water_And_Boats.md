@@ -503,7 +503,7 @@ same motion: up from the water over an edge, crouched, hands busy, 3 s) to a poi
 so he walks up unaided only to ≈ 0.55 m of water; nothing changes there or on dry ground. He is `Aboard` the SAME tick the climb ends. ⭐ Found by the scenario and fixed with it:
 the arbiter (`VehicleOpeningsSystem`) counts a man mid-climb as on the ramp (no raise, and a ramp that began closing under him goes down again); `DeckNodes`' ramp foot moved from
 0.3 m INSIDE the lip to 0.35 m outside it (cross-lane, behaviors' file) — the ramp lowering came down over a waiting man. ✅ Rails `FrameReaderTests.CE3801_…` (0.3 … 1.4 m),
-`VehicleOpeningsTests.CE3801_…`; scenario `demos/naval/nv-board-from-deep-water`. ⚠ Not covered: the crossing is not carried with a craft that moves during its 3 s; a man already UNDER the
+`VehicleOpeningsTests.CE3801_…`; scenario `demos/naval/nv-board-from-deep-water` (4 rows pass `2026-12-23`; the other 17 `nv-*` scenarios pass too). ⚠ Not covered: the crossing is not carried with a craft that moves during its 3 s; a man already UNDER the
 lip does not climb (he would rise through the slab). ⚠ The men still come by way of the beach (CE-3800), and an idle SOP move from aboard can walk one off again (CE-3812).
 
 ⭐ Found by its scenario and fixed (`NavalMotion`): a hull PUT on a beach (bow on the bed, never run there by an order) could not back off — it now starts such an
