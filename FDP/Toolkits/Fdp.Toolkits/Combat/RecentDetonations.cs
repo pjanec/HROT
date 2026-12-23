@@ -86,7 +86,10 @@ namespace Fdp.Toolkit.Combat
             if (view is not EntityRepository repo || !repo.Bus.IsRegistered<DetonationNotification>()) return;
             double now = Fdp.Toolkit.Time.SimClock.Of(repo).TotalTime;
             foreach (ref readonly var d in view.ReadEvents<DetonationNotification>())
+            {
+                if (d.IsInnerPart) continue;   // ⭐ CE-3802 — one burst, not one per part
                 RecentDetonations.Add(repo, new Vector3(d.HitX, d.HitY, d.HitZ), now, d.Shooter, d.Ammo);
+            }
         }
     }
 }

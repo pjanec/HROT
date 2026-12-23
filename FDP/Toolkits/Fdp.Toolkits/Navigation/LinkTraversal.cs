@@ -85,6 +85,7 @@ namespace Fdp.Toolkit.Navigation
         /// <summary>A new crossing of <paramref name="kind"/> from <paramref name="from"/> to <paramref name="to"/>, or null when the kind is no timed crossing.</summary>
         public static LinkTraversal? Begin(TraversalKind kind, Vector3 from, Vector3 to, int trajectoryId, float progressAtEnd)
         {
+            if (kind == TraversalKind.Lift) return LiftRide.Begin(from, to, trajectoryId, progressAtEnd);   // ⭐ CE-3616 (LT-10) — no clock: phases that wait on the car
             if (Of(kind) is not { } p) return null;
             float rise = MathF.Abs(to.Z - from.Z);
             float duration = p.MetresPerSecond > 0f ? 2f * p.MountSeconds + rise / p.MetresPerSecond : (to.Z > from.Z ? p.UpSeconds : p.DownSeconds);
@@ -156,7 +157,7 @@ namespace Fdp.Toolkit.Navigation
         }
 
         /// <summary>⭐ <c>CE-3724</c> — the link kinds a MAN crosses on a <see cref="LinkTraversal"/> (a climb, a ladder); a Jump link is the animals', crossed inline (LT-11). The ONE test, for the walker and the crowd.</summary>
-        public static bool IsMansCrossing(TraversalKind kind) => kind == TraversalKind.Climb || kind == TraversalKind.Ladder;
+        public static bool IsMansCrossing(TraversalKind kind) => kind == TraversalKind.Climb || kind == TraversalKind.Ladder || kind == TraversalKind.Lift;   // ⭐ CE-3616 — and a lift's ride
 
         /// <summary>
         /// ⭐ <c>CE-3724</c> (LT-7) — ONE TICK of a crossing, the ONE rule for every mover that carries one (the walker, <c>CarKinematicsSystem</c>; a crowd agent, <see cref="Systems.OffMeshLinkDetectionSystem"/>):

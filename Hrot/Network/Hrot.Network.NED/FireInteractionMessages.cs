@@ -308,7 +308,7 @@ namespace Hrot.NED.Messages
         public int SourceNodeId;
 
         // ⭐⭐ CE-3533 (marksmanship §26 D-2 corrected; R-169 APPENDED) — what PHYSICALLY struck, for a node with no copy of the round: WHICH SHOT (the brain's own fire request id and the
-        //   round's index in its burst — 0 = unknown / unasked), the body part met and the face entered (HasBodyPart 0 = none), and the way the round was travelling (all 0 = unknown).
+        //   round's index in its burst — 0 = unknown / unasked), the body part met and the face entered (HasBodyPart 0 = none, 2 = a part met INSIDE a vehicle, CE-3802: not a detonation of its own — draw no explosion), and the way the round was travelling (all 0 = unknown).
         public uint RequestId;
         public byte BurstIndex;
         public byte HasBodyPart;

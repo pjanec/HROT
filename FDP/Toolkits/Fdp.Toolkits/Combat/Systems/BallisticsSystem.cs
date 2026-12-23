@@ -144,7 +144,8 @@ namespace Fdp.Toolkit.Combat.Systems
             var impacts = repo.Bus.IsRegistered<Contracts.RoundImpactNotification>() ? (t_impacts ??= new List<RoundImpact>()) : null;
             bool guided = repo.IsComponentTypeRegistered<GuidedRound>();   // ⭐ M4
             // ⭐ CE-5033 (glass windows GW-2, D-4) — the panes rounds pass, for the window's hits; only with a world that has glass
-            var paneWorld = terrain is Fdp.Toolkit.Terrain.TerrainWorldQuery twq && twq.World.PaneLeaves.Count > 0 && repo.Bus.IsRegistered<Fdp.Toolkit.Terrain.WindowHitEvent>() ? twq.World : null;
+            // ⭐ CE-3754 — a moving building's glass counts too (a bus on a flat map)
+            var paneWorld = terrain is Fdp.Toolkit.Terrain.TerrainWorldQuery twq && (twq.World.PaneLeaves.Count > 0 || twq.Doors?.Frames is not null) && repo.Bus.IsRegistered<Fdp.Toolkit.Terrain.WindowHitEvent>() ? twq.World : null;
             var panes = paneWorld != null ? (t_panes ??= new List<PaneHit>()) : null;
 
             var query = repo.Query()
@@ -191,7 +192,10 @@ namespace Fdp.Toolkit.Combat.Systems
                     if ((proj.Warhead & WarheadRound.Area) != 0 && (proj.Warhead & (WarheadRound.Spent | WarheadRound.TimeFuze)) == 0
                         && currentTick - proj.StoppedTick >= CombatConstants.ContactHitWaitTicks)
                     {
-                        BurstWhereStopped(repo, in proj, repo.GetComponent<SimTransform>(entity).Position, shot, currentTick, entity);
+                        var burstAt = repo.GetComponent<SimTransform>(entity).Position;
+                        if (!proj.JetTarget.IsNull && repo.IsAlive(proj.JetTarget) && terrain != null)
+                            BurstOnHullWithJet(repo, cmd, terrain, in proj, burstAt, shot, currentTick, entity);
+                        else BurstWhereStopped(repo, in proj, burstAt, shot, currentTick, entity);
                         if (!BeginVenting(ref proj)) repo.DestroyEntity(entity); else NoteLying(repo, entity);   // ⭐ CE-3236 (B-14, VC-1) — a canister vents where it lies (⭐ CE-4649: and counts as lying)
                         continue;
                     }
@@ -289,11 +293,30 @@ namespace Fdp.Toolkit.Combat.Systems
                     panes?.Clear();
                     var hulls = t_hulls ??= new List<BodyHit>(2);
                     hulls.Clear();
+                    float segDamage = proj.FrontDamage, segPenetration = proj.FrontPenetration;   // ⭐ CE-3789 — what the round has as the segment starts
                     bool stopped = TerrainPenetration.Carry(terrain, proj.PreviousPosition, tf.Position, ref proj.FrontDamage, ref proj.FrontPenetration, out float stopT, null, impacts, panes, hulls);
-                    if (panes is { Count: > 0 }) PublishPaneHits(cmd, paneWorld!, in proj, panes);
+                    if (panes is { Count: > 0 }) PublishPaneHits(repo, cmd, (Fdp.Toolkit.Terrain.TerrainWorldQuery)terrain, in proj, panes);
                     // ⭐⭐ CE-3750 (📄 docs/designs/naval/DESIGN_Vehicles_With_Decks.md §3a, H-3) — a round through a vehicle's HULL (its layout's shell walls, its ramp) is a hit on
                     //   that vehicle, ONCE per round (bit 2): its own armour model takes the round as it arrived; the round goes on inside with what the plate left it
                     //   (its collider is skipped for rounds — C-2). A warhead round bursts where it stops (the terrain stop), never here.
+                    // ⭐⭐ CE-3755 (§3c) — an IMPACT warhead round STOPS on a vehicle's hull, however much it could pierce: it bursts just outside the plate, the breach rule
+                    //   opens it and the blast takes the vehicle. ⛔ It was carried through like a kinetic round (an RPG flew out the far side of a landing craft).
+                    //   Its own vehicle's walls are not an impact (a gun or a man firing out of it).
+                    if (hulls.Count > 0 && (proj.Warhead & WarheadRound.Area) != 0 && (proj.Warhead & WarheadRound.TimeFuze) == 0
+                        && hulls[0].Body != proj.Shooter && !Fdp.Toolkit.Behavior.Riding.CarriedBy(repo, proj.Shooter, hulls[0].Body))
+                    {
+                        float length = System.Numerics.Vector3.Distance(proj.PreviousPosition, tf.Position);
+                        float atHull = length > 1e-4f ? System.Numerics.Vector3.Distance(proj.PreviousPosition, hulls[0].At) / length : 0f;
+                        if (!stopped || atHull <= stopT + 1e-4f)
+                        {
+                            stopped = true; stopT = atHull;
+                            // ⭐⭐ CE-3798 — a SHAPED charge sends its jet on: remember the hull, and the round as it ARRIVED at the plate (its own penetration is the jet's)
+                            if (CombatTkb.PenetratorOf(repo, proj.Ammo) != Penetrator.Kinetic)
+                            {
+                                proj.JetTarget = hulls[0].Body; proj.FrontDamage = hulls[0].Damage; proj.FrontPenetration = hulls[0].Penetration;
+                            }
+                        }
+                    }
                     if (hulls.Count > 0 && (proj.TerrainFlags & 4) == 0 && (proj.Warhead & WarheadRound.Area) == 0)
                     {
                         var h = hulls[0];
@@ -308,6 +331,14 @@ namespace Fdp.Toolkit.Combat.Systems
                             OriginalShooter = proj.OriginalShooter, RequestId = proj.RequestId, BurstIndex = proj.BurstIndex,
                         });
                         StrikeInnerParts(repo, cmd, terrain, in h, dir, entity, in proj);   // ⭐ CE-3751 slice 2 — and every part box on its way inside
+                    }
+                    // ⭐⭐ CE-3789 (round half) — a round that ENTERS a vehicle's layout from outside WITHOUT crossing its shell (over an open top: the LCM's well) is followed to the
+                    //   parts inside the same way, from where it entered, through the inner walls (a bulkhead) — no hull hit (nothing outside was struck). Once per round (bit 4).
+                    else if (hulls.Count == 0 && (proj.TerrainFlags & 4) == 0 && (proj.Warhead & WarheadRound.Area) == 0
+                             && OpenTopEntry(terrain, proj.PreviousPosition, tf.Position.AsVector3, segDamage, segPenetration, out var open))
+                    {
+                        proj.TerrainFlags |= 4;
+                        StrikeInnerParts(repo, cmd, terrain, in open, tf.Position.AsVector3 - (System.Numerics.Vector3)proj.PreviousPosition, entity, in proj);
                     }
                     if (stopped)
                     {
@@ -489,6 +520,46 @@ namespace Fdp.Toolkit.Combat.Systems
         /// the hull: <see cref="InnerParts.Walk"/> (the one walk, CE-3791) carried through the inner walls from just before the plate; each part takes a part detonation with what the round has
         /// left there, on the face it entered. A vehicle with no part kit is not followed. Allocation-free.
         /// </summary>
+        /// <summary>
+        /// ⭐ CE-3789 (round half) — where the segment <paramref name="from"/> → <paramref name="to"/> ENTERS a vehicle's layout box from OUTSIDE it (the frame's template box at
+        /// its tick-start pose): that vehicle and the point, with the round's <paramref name="damage"/> / <paramref name="penetration"/> as the segment began. False when it
+        /// enters none (or starts inside one — a man firing from within). The caller asks it only when no shell was crossed. 0 B.
+        /// </summary>
+        internal static bool OpenTopEntry(Fdp.Toolkit.World.IWorldQuery terrain, System.Numerics.Vector3 from, System.Numerics.Vector3 to, float damage, float penetration, out BodyHit hit)
+        {
+            hit = default;
+            if ((terrain as Fdp.Toolkit.Terrain.TerrainWorldQuery)?.Doors?.Frames is not { } frames) return false;
+            float best = float.MaxValue;
+            for (int i = 0; i < frames.Count; i++)
+            {
+                ref readonly var f = ref frames[i];
+                if (f.Pieces == null || !f.BoxHolds(to) && !f.BoxHolds(from) && !SegmentMeetsBox(in f, from, to)) continue;
+                var l0 = f.ToLocal(from); var l1 = f.ToLocal(to);
+                var mn = f.Pieces.Min; var mx = f.Pieces.Max;
+                if (l0.X >= mn.X && l0.X <= mx.X && l0.Y >= mn.Y && l0.Y <= mx.Y && l0.Z >= mn.Z && l0.Z <= mx.Z) continue;   // starts inside
+                float t0 = 0f, t1 = 1f;
+                if (!Slab(l0.X, l1.X, mn.X, mx.X, ref t0, ref t1) || !Slab(l0.Y, l1.Y, mn.Y, mx.Y, ref t0, ref t1) || !Slab(l0.Z, l1.Z, mn.Z, mx.Z, ref t0, ref t1)) continue;
+                if (t0 >= best) continue;
+                best = t0;
+                hit = new BodyHit(f.Entity, System.Numerics.Vector3.Lerp(from, to, t0), damage, penetration);
+            }
+            return best < float.MaxValue;
+
+            static bool Slab(float a, float b, float lo, float hi, ref float t0, ref float t1)
+            {
+                float d = b - a;
+                if (MathF.Abs(d) < 1e-9f) return a >= lo && a <= hi;
+                float ta = (lo - a) / d, tb = (hi - a) / d;
+                t0 = MathF.Max(t0, MathF.Min(ta, tb)); t1 = MathF.Min(t1, MathF.Max(ta, tb));
+                return t0 <= t1;
+            }
+            static bool SegmentMeetsBox(in Fdp.Toolkit.Terrain.FramePose f, System.Numerics.Vector3 a, System.Numerics.Vector3 b)
+            {
+                var lo = System.Numerics.Vector3.Min(a, b); var hi = System.Numerics.Vector3.Max(a, b);
+                return !(hi.X < f.WorldMin.X || lo.X > f.WorldMax.X || hi.Y < f.WorldMin.Y || lo.Y > f.WorldMax.Y || hi.Z < f.WorldMin.Z || lo.Z > f.WorldMax.Z);
+            }
+        }
+
         internal static void StrikeInnerParts(EntityRepository repo, Fdp.Interfaces.IEntityCommandBuffer cmd, Fdp.Toolkit.World.IWorldQuery terrain, in BodyHit h, System.Numerics.Vector3 travel, Entity round, in BallisticProjectile proj)
         {
             if (travel.LengthSquared() < 1e-10f) return;
@@ -502,7 +573,7 @@ namespace Fdp.Toolkit.Combat.Systems
                     Shooter = proj.Shooter, Round = round, Target = h.Body,
                     HitX = hits[i].At.X, HitY = hits[i].At.Y, HitZ = hits[i].At.Z,
                     Penetration = hits[i].Penetration, Damage = hits[i].Damage, Ammo = proj.Ammo,
-                    HasBodyPart = 1, BodyPart = hits[i].Part, Face = (byte)hits[i].Face,
+                    HasBodyPart = DetonationNotification.OnInnerPart, BodyPart = hits[i].Part, Face = (byte)hits[i].Face,
                     OriginalShooter = proj.OriginalShooter, RequestId = proj.RequestId, BurstIndex = proj.BurstIndex,
                 });
         }
@@ -545,32 +616,53 @@ namespace Fdp.Toolkit.Combat.Systems
                 if (c.Kind != Fdp.Toolkit.Terrain.TerrainWorld.PaneKind || c.Piece < 0) continue;
                 var at = System.Numerics.Vector3.Lerp(chest, muzzle, c.T);
                 if (System.Numerics.Vector3.Distance(at, muzzle) > FireOutShatterMetres) continue;
-                var (panel, opening) = world.PaneOf(c.Piece - world.Prisms.Count);
-                if (panel < 0 || world.Panels[panel].Building < 0) continue;
+                if (!PaneAt(repo, query, c.Frame, c.Piece, out var pane, out int frameId, out int panel, out int opening)) continue;
                 cmd.PublishEvent(new Fdp.Toolkit.Terrain.WindowHitEvent
                 {
-                    Building = world.Panels[panel].Building, Panel = panel, Opening = opening, Shatter = 1, Source = proj.Shooter,
+                    Building = frameId != 0 ? 0 : pane.Panels[panel].Building, FrameId = frameId, Panel = panel, Opening = opening, Shatter = 1, Source = proj.Shooter,
                 });
             }
         }
 
         /// <summary>⭐ CE-5033 (D-4) — one <see cref="Fdp.Toolkit.Terrain.WindowHitEvent"/> per pane the segment passed: a hit with its crack, or a shatter when the muzzle is at the pane.</summary>
-        private static void PublishPaneHits(Fdp.Interfaces.IEntityCommandBuffer cmd, Fdp.Toolkit.Terrain.TerrainWorld world, in BallisticProjectile proj, List<PaneHit> panes)
+        private static void PublishPaneHits(EntityRepository repo, Fdp.Interfaces.IEntityCommandBuffer cmd, Fdp.Toolkit.Terrain.TerrainWorldQuery query, in BallisticProjectile proj, List<PaneHit> panes)
         {
             for (int i = 0; i < panes.Count; i++)
             {
-                var (panel, opening) = world.PaneOf(panes[i].Piece - world.Prisms.Count);
-                if (panel < 0 || world.Panels[panel].Building < 0) continue;
+                if (!PaneAt(repo, query, panes[i].Frame, panes[i].Piece, out var pane, out int frameId, out int panel, out int opening)) continue;
                 var at = panes[i].At;
-                var (u, v) = Fdp.Toolkit.Terrain.WindowDamages.PaneUv(world, panel, opening, at);
+                var (u, v) = Fdp.Toolkit.Terrain.WindowDamages.PaneUv(pane, panel, opening, frameId != 0 ? InFrame(query, panes[i].Frame, at) : at);
                 bool fireOut = System.Numerics.Vector3.Distance((System.Numerics.Vector3)proj.Muzzle, at) <= FireOutShatterMetres;
                 cmd.PublishEvent(new Fdp.Toolkit.Terrain.WindowHitEvent
                 {
-                    Building = world.Panels[panel].Building, Panel = panel, Opening = opening, U = u, V = v,
+                    Building = frameId != 0 ? 0 : pane.Panels[panel].Building, FrameId = frameId, Panel = panel, Opening = opening, U = u, V = v,
                     Shatter = fireOut ? (byte)1 : (byte)0, Source = proj.Shooter,
                 });
             }
             panes.Clear();
+        }
+
+        /// <summary>⭐ CE-3754 — the window of a pane crossing: the terrain world it is in (the world's, or its moving building's template) and, for a frame, its network id.</summary>
+        private static bool PaneAt(EntityRepository repo, Fdp.Toolkit.Terrain.TerrainWorldQuery query, Entity frame, int piece,
+                                   out Fdp.Toolkit.Terrain.TerrainWorld world, out int frameId, out int panel, out int opening)
+        {
+            world = query.World; frameId = 0; panel = opening = -1;
+            if (frame != default)
+            {
+                if (query.Doors?.Frames is not { } frames || frames.IndexOf(frame) is var at && at < 0
+                    || !repo.IsComponentTypeRegistered<Fdp.Toolkit.Replication.Components.NetworkIdentity>() || !repo.HasComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>(frame)) return false;
+                world = frames[at].Pieces.Local;
+                frameId = repo.GetComponentRO<Fdp.Toolkit.Replication.Components.NetworkIdentity>(frame).Value;
+                if (frameId == 0) return false;
+            }
+            (panel, opening) = world.PaneOf(piece - world.Prisms.Count);
+            return panel >= 0 && world.Panels[panel].Building >= 0;
+        }
+
+        private static System.Numerics.Vector3 InFrame(Fdp.Toolkit.Terrain.TerrainWorldQuery query, Entity frame, System.Numerics.Vector3 world)
+        {
+            var frames = query.Doors!.Frames!;
+            return frames[frames.IndexOf(frame)].ToLocal(world);
         }
 
         private static void PublishImpacts(EntityRepository repo, Fdp.Interfaces.IEntityCommandBuffer cmd, in BallisticProjectile proj, List<RoundImpact> impacts,
@@ -614,6 +706,38 @@ namespace Fdp.Toolkit.Combat.Systems
             });
             if (shot != null) ShotLog.End(shot, ShotOutcome.Detonated, tick, at);
         }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3798</c> (Vehicles_With_Decks §3c) — a SHAPED charge that burst on a vehicle's hull: ONE notification, ON the vehicle, at the burst (so it is both the
+        /// direct hit — judged against the face's <c>…Ce</c> armour by the damage step, as on a tank — and the burst), then the JET: through that face's CE armour and on
+        /// along the round's travel to the parts inside (the one walk, weakened by the inner walls). The part hits are not bursts (CE-3802).
+        /// </summary>
+        private static void BurstOnHullWithJet(EntityRepository repo, Fdp.Interfaces.IEntityCommandBuffer cmd, Fdp.Toolkit.World.IWorldQuery terrain,
+                                               in BallisticProjectile proj, System.Numerics.Vector3 burst, ShotRecord? shot, uint tick, Entity round)
+        {
+            System.Numerics.Vector3 plate = proj.PreviousPosition;
+            var travel = plate - burst;
+            if (travel.LengthSquared() < 1e-10f) { BurstWhereStopped(repo, in proj, burst, shot, tick, round); return; }
+            var dir = System.Numerics.Vector3.Normalize(travel);
+            repo.Bus.Publish(new DetonationNotification
+            {
+                Shooter = proj.Shooter, Target = proj.JetTarget, HitX = burst.X, HitY = burst.Y, HitZ = burst.Z, Ammo = proj.Ammo, Round = round,
+                Penetration = proj.FrontPenetration, Damage = proj.FrontDamage, OriginalShooter = proj.OriginalShooter,
+                RequestId = proj.RequestId, BurstIndex = proj.BurstIndex, TravelX = dir.X, TravelY = dir.Y, TravelZ = dir.Z,
+            });
+            if (shot != null) ShotLog.End(shot, ShotOutcome.Detonated, tick, burst);
+            if (!repo.HasComponent<SimTransform>(proj.JetTarget)) return;
+            var facing = ArmorModel.FacingOfArrival(repo.GetComponentRO<SimTransform>(proj.JetTarget), dir);
+            float armour = ArmorModel.ArmourFor(CombatTkb.PlatformOf(repo, proj.JetTarget), facing, CombatTkb.PenetratorOf(repo, proj.Ammo))
+                           * LethalityScales.Armour(repo);
+            float damage = proj.FrontDamage, penetration = proj.FrontPenetration;
+            if (!TerrainPenetration.Cross(armour, ref damage, ref penetration)) return;   // the plate stopped the jet
+            var past = new BodyHit(proj.JetTarget, plate + dir * JetPastPlateM, damage, penetration);
+            StrikeInnerParts(repo, cmd, terrain, in past, dir, round, in proj);
+        }
+
+        /// <summary>The jet is followed from this far past the face it struck (m): past the plate, whose armour is already paid.</summary>
+        private const float JetPastPlateM = 0.3f;
 
         /// <summary>⭐ <c>CE-2203</c> — the delayed impact burst of a round waiting at <paramref name="burst"/> (its stop point is its
         /// <c>PreviousPosition</c>, the burst stands off it back along the flight): the travel is the flight's, toward the stop point.</summary>

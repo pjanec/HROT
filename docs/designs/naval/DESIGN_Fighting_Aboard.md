@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-22
-build-state: APPROVED 2026-12-22 (FA-1…FA-12, revised by FA-13…FA-16 §10; CE-3756 → B, 12 seats); the review was stopped by safeguards
-current-answer: ⭐ §11 how it is built (ship, 2026-12-22) · §10 the user's revisions (OVERRIDE §2–§9) · the whole file — §2 what exists and what is missing · §3 decisions · §4 classes · §5 sequences · §6 who runs what · §7 the boat duel · §8 scenarios (regression set) · §9 tasks
+build-state: BUILT 2026-12-22 (ship; as built in §11e / §11f) · APPROVED 2026-12-22 (FA-1…FA-12, revised by FA-13…FA-16 §10; CE-3756 → B, 12 seats); the review was stopped by safeguards
+current-answer: ⭐ §11 how it is built (ship, 2026-12-22; §11e the rules, §11f what the scenarios found) · §10 the user's revisions (OVERRIDE §2–§9) · the whole file — §2 what exists and what is missing · §3 decisions · §4 classes · §5 sequences · §6 who runs what · §7 the boat duel · §8 scenarios (regression set) · §9 tasks
 stale-below: nothing
 known-rot: none
 known-conflict: none
@@ -233,10 +233,11 @@ needed"*. ⚠ The independent review was stopped by the model's safeguards befor
 
 **Dispatched `2026-12-22` to the `ship` lane** (user) — CE-13146…CE-13149 + the bus rows CE-3754, CE-3756…CE-3759, CE-3761 ([HANDOFF](../../blueprints/batches/HANDOFF_Coordinator_To_Ship_Fighting_Aboard.md)). **What remains** (§9 re-cut): T1 the scenarios first (B5, G1, G4–G8; G2 / G3 dropped) · T2 the bus (CE-3756 with 12 seats, CE-3754, CE-3757, CE-3758, CE-3759) · T3 the `swift-deck` template · T6 measure the riders' fire (FA-15) and the two guns' independent targets (FA-7) · T7 `BoatDuel` · T8 the passengers' reaction (CE-3761).
 
-## 11. How it is built — ship's design *(`2026-12-22`; build-state: READY-TO-BUILD per item, as-built marks added as each lands)*
+## 11. How it is built — ship's design *(`2026-12-22`; BUILT, ✅ per item in §11e)*
 
-**INVENTORY** *(⚠ grep and file reads only — the graph index did not finish on this machine, so "nothing else" below is unconfirmed by it)* — every seam below exists
-except the four boxes marked NEW.
+**INVENTORY** *(graph index of `63d9df3d`, run after the build; `search_graph`, Class and Interface; the CLI cannot report index coverage)* — `.*(Embark|Cabin|Aboard|Openings).*`: the seams below, and `CabinOf` / `CabinViews` / `CabinVehicleBehavior`,
+which are the training stations' cabins (which seat a trainee's screen stands for), not a room men walk in · `.*(Duel|BoatFight|NavalFight).*` 11: `BoatDuel` and `WindowDuel` (a man at a window), no second boat fight · `.*(RideGroups|Riding).*` 3: the one rule and its batch form ·
+`.*(StandUp|SitDown).*` 2: this work's. No interface matches any of the four. Every seam below exists except the four boxes marked NEW.
 
 ### 11a. What the measurement said *(before any code)*
 
@@ -348,13 +349,30 @@ graph TD
 |---|---|---|
 | ✅ **A** `swift-deck` (CE-13147) | deck 1.0 m over the water line (the seats' pelvis heights 1.93 standing / 1.52 seated put the feet there); foredeck, two side decks 1.1 m clear (📐 at 0.8 m the navmesh had no path past the house), aft deck; a pilot house x −1.1 … 5.0, 1.9 m wide, one shut door aft; under it the HOLD (keel to deck): without it a round at the hull under the deck met nothing, the boat's collider being off (C-2); gunwale 0.6 m, `hull-side`; every piece merged; `pathsAboard` | — |
 | ✅ **B** the goal in a frame (CE-16000, = CE-3768 ①) | `MoveToLocation` gains `on`: the vehicle, `target` in its frame. On the wire: `RouteEntityId` = its network id, `FinalDestination` = the local point — ⛔ no new wire field (the door's precedent, Q94 C). The request carries the frame id and local ends, so the plan does not depend on where the boat is when the solver runs. An end outside the template's box (a step out of a door) is a straight leg | a world point re-sent as the boat moves: re-plans every tick, and lags by the solver's delay |
-| **C** doors = openings (CE-3757) | a template door names its opening (`"opening": 1`); its state is read from `VehicleOpenings`; `FrameDoorSpawnSystem` makes no entity for it; anyone beside or in the vehicle may ask for a door; it never closes on a man in the doorway; it opens only while the vehicle stands | a `DoorState` entity beside the opening: two states for one door |
-| **D** seats at their places (CE-3758) | the one seat formula places every seat of a layout vehicle; its occupants are seen and hit through the walls only — the 30 % roll and the "enclosed" flag retire for these vehicles | — |
-| **E** windows (CE-3754) | `WindowDamage` gains `FrameId`, as `BuildingDamage` did (CE-3609, user DECIDED A) | — |
-| **F** stand / sit (CE-3759) | stand = the existing disembark command with `ExitKind.StandUp`; sit = the existing embark command | two new commands on the wire |
-| **G** the gunner works his own gun (CE-13148) | a station flagged `GunnerFires` is controlled by the man in its operating seat (while he is in the fight): his own eyes, memory and weapon channel ⇒ two guns, two targets, by construction. Set on the Swift's two mounts and the RHIB's. ⛔ Not the UH-60 or the pickup — their hosts' behaviours aim those guns | two weapon channels on the host · a host-side fire controller that splits targets |
-| **H** over the rail (CE-16001) | a man KNOCKED DOWN by a hit while within 0.6 m of the edge of a deck over water, the gunwale there lower than his hips, goes over it: placed beside the hull, he swims (or floats, if badly hurt) | a physical ragdoll |
-| **I** `BoatDuel` (CE-13149) | §7 + FA-16. The boat steers a course relative to the enemy's bearing: outside the band it closes at 50° off the bow (both guns bear), in the band it runs at 90° ± the jink, always at half speed or more | orbiting a fixed ring round the enemy (it moves) |
-| **J** passengers under fire (CE-3761) | an SOP row for a man in a layout vehicle: under fire he leaves the seat; the vehicle moving ⇒ he drops to the floor, or fires from a window if he has a target; standing ⇒ he goes out by the door away from the fire | — |
+| ✅ **C** doors = openings (CE-3757) | a template door names its opening (`"opening": 1`); its state is read from `VehicleOpenings`; `FrameDoorSpawnSystem` makes no entity for it; anyone beside or in the vehicle may ask for a door; it never closes on a man in the doorway; it opens only while the vehicle stands | a `DoorState` entity beside the opening: two states for one door |
+| ➕ **C2** (backend `2026-12-23`, CE-3811) a role-less door is no way in or out | only a cabin door whose vehicle opening serves a seat role is a way for a man (`VehicleCabins.DoorsOf(repo, vehicle, cabin)`): the C-130's para doors (CE-13159 — only the drop opens them) were walked to by the loadmaster, never opened, and the ramp never came down (`mb-c130-board`) | giving the para doors a role: everyone boarding or leaving would open a door a metre above the ground |
+| ✅ **D** seats at their places (CE-3758) | the one seat formula places every seat of a layout vehicle; its occupants are seen and hit through the walls only — the 30 % roll and the "enclosed" flag retire for these vehicles | — |
+| ✅ **E** windows (CE-3754) | `WindowDamage` gains `FrameId`, as `BuildingDamage` did (CE-3609, user DECIDED A) | — |
+| ✅ **F** stand / sit (CE-3759) | stand = the existing disembark command with `ExitKind.StandUp`; sit = the existing embark command | two new commands on the wire |
+| ✅ **G** the gunner works his own gun (CE-13148) | a station flagged `GunnerFires` is controlled by the man in its operating seat (while he is in the fight): his own eyes, memory and weapon channel ⇒ two guns, two targets, by construction. Set on the Swift's two mounts and the RHIB's. ⛔ Not the UH-60 or the pickup — their hosts' behaviours aim those guns | two weapon channels on the host · a host-side fire controller that splits targets |
+| ✅ **H** over the rail (CE-16001) | a man KNOCKED DOWN by a hit while within 0.6 m of the edge of a deck over water, the gunwale there lower than his hips, goes over it: placed beside the hull, he swims (or floats, if badly hurt) | a physical ragdoll |
+| ✅ **I** `BoatDuel` (CE-13149) | §7 + FA-16. The boat steers a course relative to the enemy's bearing: outside the band it closes at 50° off the bow (both guns bear), in the band it runs at 90° ± the jink, always at half speed or more | orbiting a fixed ring round the enemy (it moves). ⚠ The quarter of a boat that cannot fire astern is HELD only against one no faster than he is: an RHIB flat out (25 m/s, a Swift 13) that turns to fight is met beam-on |
+| ✅ **J** passengers under fire (CE-3761) | an SOP row for a man in a layout vehicle: under fire he leaves the seat; the vehicle moving ⇒ he drops to the floor, or fires from a window if he has a target; standing ⇒ he goes out by the door away from the fire. As built: `PassengerUnderFire` until he is on his feet; in a DRIVING bus a man with a rifle then goes to `FireFromSeat` (row K) and only the unarmed stay on the floor | — |
+| ✅ **K** a man on a deck fights over its side (CE-13148) | standing aboard he CROUCHES behind the side and fires over it (stands only where it is too high to see over), drops flat 1–3 s when rounds come close, then comes up for at least 3 s. The `FireFromSeat` reaction, extended | 📐 `gb-deck-rifles`: the fight-from-cover reaction laid three of four riders flat behind the 0.6 m gunwale; they saw nothing and never fired |
 
-**Ids:** `CE-16000` the over-moving-frame destination (B) · `CE-16001` over the rail (H).
+### 11f. What the scenarios found *(each was a defect no rail had; each has a rail now)*
+
+| seen in | defect | rule now |
+|---|---|---|
+| `gb-deck-rifles` | the aft gun, of no stated height, hid the enemy from the riflemen beside it | a mounted gun is part of the vehicle to every man aboard (`Riding.IsFitting`); two men standing aboard still hide each other |
+| `gb-two-guns-two-targets` | both gunners fought with the RIFLES on their backs, the .50s silent; the scenario passed (its rows named the gunner) | a gunner at his own station fires that station's gun while it works and is loaded (`WeaponSystems.StationGunOf`); the rows name the guns |
+| `gb-duel` | past 500 m the gunners took the enemy from the boat's memory, aimed, and held "not seen" for the whole fight; the scenario passed | a gunner fires at what his boat's lookout sees now (`FireControlSight`); the duels demand the guns' fire within 60 s |
+| `gb-man-overboard` | nobody led a man on a passing boat | CE-16002: his velocity through the world includes the vehicle's |
+| `bus-stand-and-sit` | the second man in the queue waited for ever 0.7 m short of an open door | he steps through from wherever the line to the door is clear (`CabinNodes.ClearThrough`) |
+| `bus-under-fire` | men who had "arrived" at the door and were shoved off it never walked back | `WalkAboard` walks again when he is no longer there |
+| `bus-firefight-moving` | eight men standing up opened both doors at 10 m/s | the doors of a cabin open only for who asks for them |
+| `gb-duel` | 1 % of water in the hull took nearly all of a boat's speed: the flooding factor multiplied a speed that is fed back every tick | CE-16004: it caps the top speed ([Water_And_Boats §9f](DESIGN_Water_And_Boats.md), its rule as written) |
+| `gb-duel` | the seated gunners of a sunk boat fought on from 15 m down; the winner went on fighting the wreck | CE-16005: a man whose seat is under water leaves it and swims; `BoatDuel` counts a sunk boat as gone |
+| `bus-firefight-moving` | armed men lay on the floor of the moving bus and never fired | row J, as built |
+
+**Ids:** `CE-16000` the over-moving-frame destination (B) · `CE-16001` over the rail (H) · `CE-16002` the lead on a man standing aboard · `CE-16003` a paused vehicle climbs its own floor · `CE-16004` flooding caps the speed · `CE-16005` a man leaves a seat that is under water.

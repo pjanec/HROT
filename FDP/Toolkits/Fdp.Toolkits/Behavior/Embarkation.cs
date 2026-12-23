@@ -19,6 +19,8 @@ namespace Fdp.Toolkit.Behavior
         /// <summary>Either entity is gone, the vehicle carries no passengers, or either is a body-less UNIT (a squad's commander,
         /// <c>UnitEntity</c>), which neither takes a seat nor carries anyone.</summary>
         Invalid,
+        /// <summary>⭐ <c>CE-3623</c> ② — boarding would nest more than <see cref="Riding.MaxDepth"/> carriers deep (<see cref="Riding.MayBoard"/>). ⛔ Appended.</summary>
+        TooDeep,
     }
 
     /// <summary>
@@ -198,6 +200,7 @@ namespace Fdp.Toolkit.Behavior
             if (Has<Fdp.Core.CommandHierarchy.UnitEntity>(repo, passenger) || Has<Fdp.Core.CommandHierarchy.UnitEntity>(repo, vehicle)) return EmbarkResult.Invalid;
             int aboard = SlotOf(repo, passenger, vehicle);
             if (aboard >= 0) { seat = aboard; return EmbarkResult.AlreadyAboard; }
+            if (!Riding.MayBoard(repo, vehicle)) return EmbarkResult.TooDeep;   // ⭐ CE-3623 ②
             // ⭐⭐ Team carry T-a (R-2017 T4; DESIGN_Entity_Interactions §7.5.3) — a STRETCHER and a TWO-MAN weapon need a named, fit second
             //   man; every other load refuses one. Only a person carries a team load.
             bool team = IsPersonCarrier(repo, vehicle) && (mode == CarryMode.Stretcher || IsTwoManWeapon(repo, passenger));
@@ -228,6 +231,9 @@ namespace Fdp.Toolkit.Behavior
             }
             else mode = CarryMode.Seated;
             seat = FreeSeat(repo, vehicle, role);   // ⭐ CE-2151 — the type's seats, by role
+            // ⭐ CE-3759 — a man already STANDING in the vehicle sits down on the free seat nearest him (he walked to it)
+            if (role == SeatRole.Passenger && VehicleCabins.StandsIn(repo, passenger) == vehicle
+                && VehicleCabins.NearestFreeSeat(repo, vehicle, repo.GetComponentRO<Fdp.Toolkit.Terrain.Aboard>(passenger).Local, out _) is var beside && beside >= 0) seat = beside;
             return seat < 0 ? EmbarkResult.Full : EmbarkResult.Applied;
         }
 
@@ -316,6 +322,7 @@ namespace Fdp.Toolkit.Behavior
             if (Has<Fdp.Core.CommandHierarchy.UnitEntity>(repo, passenger) || Has<Fdp.Core.CommandHierarchy.UnitEntity>(repo, vehicle)) return EmbarkResult.Invalid;
             int aboard = SlotOf(repo, passenger, vehicle);
             if (aboard >= 0) { Board(repo, passenger, vehicle, aboard); return EmbarkResult.AlreadyAboard; }
+            if (!Riding.MayBoard(repo, vehicle)) return EmbarkResult.TooDeep;   // ⭐ CE-3623 ②
             int seats = Has<CarrierSeats>(repo, vehicle) ? System.Math.Min((int)repo.GetComponentRO<CarrierSeats>(vehicle).SeatCount, PassengerBuffer.Capacity)
                                                          : PassengerBuffer.UndeclaredSeats;
             if (seat < 0 || seat >= seats) return EmbarkResult.Invalid;
@@ -390,6 +397,7 @@ namespace Fdp.Toolkit.Behavior
             if (vehicle.IsNull && Has<IsEmbarkedTag>(repo, passenger)) vehicle = repo.GetComponentRO<IsEmbarkedTag>(passenger).VehicleEntity;
             int slot = SlotOf(repo, passenger, vehicle);
             if (slot < 0) return false;
+            if (exit == ExitKind.StandUp) return StandUp(repo, passenger, vehicle, slot);   // ⭐ CE-3759
             ref var buffer = ref repo.GetComponentRW<PassengerBuffer>(vehicle);
             var at = exit != ExitKind.StepOut && DescentRules.DoorPoint(repo, vehicle, anchorIndex, out var door)
                 ? door : LeavePoint(repo, vehicle, passenger, slot, buffer.Count);
@@ -419,6 +427,22 @@ namespace Fdp.Toolkit.Behavior
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-3759</c> (📄 docs/designs/naval/DESIGN_Fighting_Aboard.md §11e F) — out of seat <paramref name="slot"/> and still aboard, standing at the seat's place: the seat empties, he gets his legs and his
+        /// weapon back, and the floor under him makes him <see cref="Fdp.Toolkit.Terrain.Aboard"/> on his own next step. False on a vehicle men do not walk about in.
+        /// </summary>
+        private static bool StandUp(EntityRepository repo, Entity passenger, Entity vehicle, int slot)
+        {
+            if (!Has<SimTransform>(repo, passenger) || VehicleCabins.Of(repo, vehicle) == null) return false;
+            var at = repo.GetComponentRO<SimTransform>(passenger).Position;   // his seat's place (CE-3758): his next step puts his feet on the floor under it
+            ref var buffer = ref repo.GetComponentRW<PassengerBuffer>(vehicle);
+            buffer.Passengers[slot] = Entity.Null;
+            buffer.SetMode(slot, CarryMode.Seated);
+            buffer.Count--;
+            Leave(repo, passenger, at);
+            return true;
+        }
+
+        /// <summary>
         /// ⭐ Airborne insertion B-4 (§1, the CE-3059 resolution) — <paramref name="passenger"/>, just out of <paramref name="vehicle"/>'s rope
         /// or door, starts coming down. The <see cref="Descent"/> is the POSITION owner's state (Muscle group), and this runs on the
         /// CARRIER's owner (R-224): when they are one node it starts here (<see cref="Descents.Start"/>); otherwise a
@@ -428,11 +452,11 @@ namespace Fdp.Toolkit.Behavior
         /// <remarks>⭐ H-1 (design §6.5 D-18) — <paramref name="target"/> is a jumper's landing point (zero = none), his
         /// <c>Descent.Target</c>.</remarks>
         public static void ExitIntoDescent(EntityRepository repo, Entity passenger, Entity vehicle, ExitKind exit, byte anchorIndex,
-                                           Vector3 target = default)
+                                           Vector3 target = default, double raisedAt = 0)
         {
-            if (OwnsPosition(repo, passenger)) { Descents.Start(repo, passenger, vehicle, exit, anchorIndex, target); return; }
+            if (OwnsPosition(repo, passenger)) { Descents.Start(repo, passenger, vehicle, exit, anchorIndex, target, raisedAt); return; }
             if (repo.Bus.IsRegistered<StartDescentCommand>())
-                repo.Bus.Publish(new StartDescentCommand { Passenger = passenger, Anchor = vehicle, Exit = exit, AnchorIndex = anchorIndex, Target = target });
+                repo.Bus.Publish(new StartDescentCommand { Passenger = passenger, Anchor = vehicle, Exit = exit, AnchorIndex = anchorIndex, Target = target, RaisedAt = raisedAt });
         }
 
         /// <summary>Every live passenger leaves <paramref name="vehicle"/>, in a column beside the hull (CE-321); the dead stay where
@@ -534,7 +558,7 @@ namespace Fdp.Toolkit.Behavior
                 ? repo.GetComponentRO<Fdp.Toolkit.Physics.Components.PhysicsCollider>(vehicle).Radius
                 : DefaultHullRadius;
 
-        internal static int SlotOf(EntityRepository repo, Entity passenger, Entity vehicle)
+        public static int SlotOf(EntityRepository repo, Entity passenger, Entity vehicle)
         {
             if (vehicle.IsNull || !repo.IsAlive(vehicle) || !repo.HasComponent<PassengerBuffer>(vehicle)) return -1;
             ref readonly var buffer = ref repo.GetComponentRO<PassengerBuffer>(vehicle);

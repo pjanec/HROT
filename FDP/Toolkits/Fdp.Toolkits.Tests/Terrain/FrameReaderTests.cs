@@ -1,3 +1,4 @@
+using Fdp.ModuleHost.Abstractions;
 using System.Linq;
 using System;
 using System.Collections.Generic;
@@ -128,7 +129,7 @@ namespace Fdp.Toolkit.Terrain.Tests
 
         /// <summary>A landing craft's well (lcm-well) at the origin, bow +X, with the LCM's shaped bow ramp at <paramref name="state"/> (since <paramref name="since"/>; now 10 s),
         /// over ground at <paramref name="groundZ"/>.</summary>
-        private static (EntityRepository Repo, TerrainWorld World, DoorStates Doors) Craft(Fdp.Toolkit.Behavior.Components.OpeningState state, double since, float groundZ = -2f)
+        private static (EntityRepository Repo, TerrainWorld World, DoorStates Doors) Craft(Fdp.Toolkit.Behavior.Components.OpeningState state, double since, float groundZ = -2f, float sideCe = 0f)
         {
             var t = TerrainWorldParser.Parse("{\"type\":\"FeatureCollection\",\"hrot\":{\"schemaVersion\":1,\"bounds\":[-500,-500,500,500],\"groundZ\":"
                 + groundZ.ToString(System.Globalization.CultureInfo.InvariantCulture) + "},\"features\":[]}", "c3749", Assets());
@@ -140,7 +141,7 @@ namespace Fdp.Toolkit.Terrain.Tests
             lcm.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.VehicleOpeningsDto { Openings = new List<Fdp.Toolkit.Tkb.Domain.OpeningDto> {
                 new() { Id = 0, Kind = Fdp.Toolkit.Tkb.Domain.OpeningKind.Ramp, Roles = new() { Fdp.Toolkit.Behavior.Components.SeatRole.Passenger }, OpenSeconds = 8f,
                         HingeX = 7.54f, HingeZ = 0.27f, LengthM = 2.6f, WidthM = 3.4f, DownDegrees = 95f } } });
-            lcm.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.CombatPlatformDefDto { ArmorFront = 10f, ArmorSide = 8f, ArmorRear = 6f, MaxHealth = 800f });   // ⭐ CE-3750 — the hull's TKB armour
+            lcm.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.CombatPlatformDefDto { ArmorFront = 10f, ArmorSide = 8f, ArmorSideCe = sideCe, ArmorRear = 6f, MaxHealth = 800f });   // ⭐ CE-3750 — the hull's TKB armour
             lcm.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.BodyGeometryDto   // ⭐ CE-3751 — the catalog's Hull(16.1, 4.9, 1.45, 3.6): the water line is its ground (the kit's keel 1.45 m below)
             {
                 ReferencePoint = Fdp.Toolkit.Tkb.Domain.ReferencePointKind.GroundCentre, Length = 16.1f, Width = 4.9f, Height = 5.05f, BodyCentreZ = (3.6f - 1.45f) * 0.5f,
@@ -275,6 +276,28 @@ namespace Fdp.Toolkit.Terrain.Tests
             return (repo, t, DoorStates.Of(repo, t));
         }
 
+        /// <summary>⭐⭐ <c>CE-13162</c> — an aircraft with a LAYOUT does not fly into its own walls, however long the step (0.25 s at 67 m/s = 17 m, longer than its hold). 🔴 Red-proof: the crash rule not asking as itself ⇒ the C-130 is destroyed (measured: a cluster's first step, `ab-c130-static-line`).</summary>
+        [Theory, InlineData(1f / 60f), InlineData(0.25f)]
+        public void CE13162_AnAircraftDoesNotCrashIntoItsOwnHold(float dt)
+        {
+            var (repo, _, _) = Hold(Fdp.Toolkit.Behavior.Components.OpeningState.Closed, 0);
+            using var __ = repo;
+            repo.RegisterComponent<SimVelocity>(); repo.RegisterComponent<Fdp.Toolkit.Motion.FlightParams>(); repo.RegisterComponent<Fdp.Toolkit.Motion.FlightState>(); repo.RegisterComponent<Fdp.Toolkit.Combat.Components.Health>();
+            repo.RegisterEvent<Fdp.Toolkit.Combat.Events.DamageAssessedEvent>(); repo.RegisterEvent<Fdp.Toolkit.Combat.Contracts.DetonationNotification>();
+            Entity plane = default;
+            foreach (var e in repo.Query().With<FramedBuilding>().Build()) plane = e;
+            repo.GetComponentRW<SimTransform>(plane).Position = new Vector3(0f, 0f, 400f);
+            repo.AddComponent(plane, new SimVelocity { Linear = new Vector3(67f, 0f, 0f) });
+            repo.AddComponent(plane, Fdp.Toolkit.Motion.FlightParams.From(new Fdp.Toolkit.Tkb.Domain.FlightParamsDto()));
+            repo.AddComponent(plane, new Fdp.Toolkit.Motion.FlightState { Airborne = 1 });
+            repo.AddComponent(plane, new Fdp.Toolkit.Combat.Components.Health { Current = 900, Max = 900 });
+            repo.SetAuthority<SimTransform>(plane, true);
+            new Fdp.Toolkit.Motion.DroneImpactSystem().Execute(repo, dt);
+            repo.Bus.SwapBuffers();
+            Assert.Equal(0, repo.Bus.Read<Fdp.Toolkit.Combat.Events.DamageAssessedEvent>().Length);
+            Assert.Equal(1, repo.GetComponentRO<Fdp.Toolkit.Motion.FlightState>(plane).Airborne);
+        }
+
         /// <summary>
         /// ⭐⭐ <c>CE-3785</c> — a RAMP THAT OPENS AFT (the ramp's <c>FacingDegrees</c> 180): the C-130's rear ramp UP closes the hold's open rear (a line out of the hold at chest height
         /// is blocked); DOWN it is a floor sloping AFT to the ground — a point on it stands on its slope between the hold floor (−1.65) and the ground (−2.7), aboard the aircraft; its lip
@@ -349,6 +372,52 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.True(end.X < -9.4f, $"he never left the aircraft: at ({end.X:F2}, {end.Y:F2}, {end.Z:F2})");
             Assert.True(onSlope, "his height never followed the ramp's slope");
             Assert.InRange(end.Z, -2.8f, -2.6f);   // on the ground
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3793</c> — with the C-130's ramp SHUT, a man on the ground walking at the aircraft never gets under it: from behind he stops at the closed ramp
+        /// (hinge x −5.6), from the side at the hull's wall (|y| 1.6). 📐 The defect: his step was traced only at knee height, which runs under the hinge and the cargo
+        /// floor (1.05 m above the ground) — `mb-c130-board`'s riflemen walked under the 0.88 m belly. 🔴 Red-proof: the head-height trace off ⇒ he reaches the middle.
+        /// </summary>
+        [Theory]
+        [InlineData(-15f, 0f)]    // from behind, along the centre line, at the closed ramp
+        [InlineData(0f, 12f)]     // from the side, at the hull's wall
+        public void CE3793_WithItsRampShut_AManOnTheGround_NeverWalksUnderTheC130(float fromX, float fromY)
+        {
+            var (repo, _, _) = Hold(Fdp.Toolkit.Behavior.Components.OpeningState.Closed, 0);
+            using var _r = repo;
+            repo.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
+            repo.RegisterComponent<global::CarKinem.Core.VehicleState>();
+            repo.RegisterComponent<global::CarKinem.Core.NavState>();
+            repo.RegisterComponent<global::CarKinem.Core.VehicleParams>();
+            repo.RegisterComponent<SimVelocity>();
+            repo.RegisterComponent<global::CarKinem.Spatial.SpatialGridData>();
+            repo.RegisterComponent<Aboard>();
+            var plane = Entity.Null;
+            foreach (var c in repo.Query().With<FramedBuilding>().Build()) plane = c;
+            repo.AddComponent(plane, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = 3793 });
+            var man = repo.CreateEntity();
+            repo.AddComponent(man, new global::CarKinem.Core.VehicleState());
+            repo.AddComponent(man, new SimTransform { Position = new Vector3(fromX, fromY, -2.7f), Rotation = Quaternion.Identity });
+            repo.SetAuthority<SimTransform>(man, true);
+            repo.AddComponent(man, new SimVelocity());
+            repo.AddComponent(man, global::CarKinem.Core.VehiclePresets.GetPreset(global::CarKinem.Core.VehicleClass.Pedestrian));
+            repo.AddComponent(man, new global::CarKinem.Core.NavState { Mode = global::CarKinem.Core.KinematicsMode.Direct, FinalDestination = new Vector3(0f, 0f, -2.7f), TargetSpeed = 1.5f, ArrivalRadius = 0.5f });
+            using var pool = new global::CarKinem.Trajectory.TrajectoryPoolManager();
+            var spatial = new global::CarKinem.Systems.SpatialHashSystem();
+            var kin = new global::CarKinem.Systems.CarKinematicsSystem(pool);
+            const float dt = 1f / 60f;
+            for (int i = 0; i < 60 * 20; i++)
+            {
+                repo.Tick();
+                spatial.Execute(repo, dt); kin.Execute(repo, dt);
+                var p = repo.GetComponent<SimTransform>(man).Position;
+                Assert.False(p.X > -5.5f && p.X < 6.6f && MathF.Abs(p.Y) < 1.55f && p.Z < -1.7f, $"tick {i}: he is UNDER the fuselage at ({p.X:F2}, {p.Y:F2}, {p.Z:F2})");
+            }
+            var end = repo.GetComponent<SimTransform>(man).Position;
+            float approach = fromY == 0f ? -end.X : end.Y;   // how far he still is from the aircraft's middle along his way
+            Assert.True(approach < 9f, $"he never came near the aircraft: at ({end.X:F2}, {end.Y:F2}) — else this proves nothing");
+            Assert.True(approach > 1.5f, $"he got in under the aircraft: at ({end.X:F2}, {end.Y:F2}, {end.Z:F2})");
         }
 
         /// <summary>
@@ -538,9 +607,12 @@ namespace Fdp.Toolkit.Terrain.Tests
             }
             Run(); Run();
             Assert.NotNull(DoorStates.Of(framed, house).Frames);
-            long before = GC.GetAllocatedBytesForCurrentThread();
-            for (int k = 0; k < 20; k++) Run();
-            Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
+            // ⭐ CE-3799 — three windows: the first may carry a one-off (seen beside the other rails), the later two must be 0 B (a periodic allocation shows in them)
+            long a0 = GC.GetAllocatedBytesForCurrentThread(); for (int k = 0; k < 20; k++) Run();
+            long a1 = GC.GetAllocatedBytesForCurrentThread(); for (int k = 0; k < 20; k++) Run();
+            long a2 = GC.GetAllocatedBytesForCurrentThread(); for (int k = 0; k < 20; k++) Run();
+            long a3 = GC.GetAllocatedBytesForCurrentThread();
+            Assert.True(a2 - a1 == 0 && a3 - a2 == 0, $"steady windows allocated {a1 - a0} / {a2 - a1} / {a3 - a2} B (the first may carry a one-off)");
             Assert.True(sum > 0f);
         }
     
@@ -638,7 +710,9 @@ namespace Fdp.Toolkit.Terrain.Tests
             var pieces = FramePieces.Of(Assets(), "c130-hold");
             var local = pieces.Local;
             Assert.True(pieces.PathsAboard);
-            Assert.Empty(local.Doors);   // ⭐ CE-3785 — no door in the rear wall any more: the hold's rear is OPEN in the layout, the aircraft's shaped RAMP (its pose) closes it
+            // ⭐ CE-3785 — no door in the rear wall: the hold's rear is OPEN in the layout, the aircraft's shaped RAMP (its pose) closes it. ⭐ CE-13159 — its only doors are the two PARA DOORS, one in each side wall, shut
+            Assert.Equal(2, local.Doors.Count);
+            Assert.All(local.Doors, d => Assert.True(MathF.Abs(MathF.Abs(d.Center.Y) - 1.6f) < 0.01f && d.Center.X > -5.1f && d.Initial == TerrainDoorState.Closed, $"{d.Key} at {d.Center}"));
             float hold = local.SurfaceZ(-4f, 0.5f, -1.15f, null);
             float deck = local.SurfaceZ(8f, 0.5f, -0.05f, null);
             Assert.InRange(hold, -1.7f, -1.6f);     // the hold's floor, 1.65 m under the aircraft's centre of gravity (frameZ)
@@ -684,6 +758,27 @@ namespace Fdp.Toolkit.Terrain.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-3624</c> (E6) — the small ship's decks (`small-ship-decks`): the weather deck 2.7 m over the water line and the cabin floor 0.3 m; a man's path from
+        /// the foredeck through the deckhouse door and down the companionway into the cabin exists on the template's own mesh; the deck over the cabin beside the
+        /// stair is solid to a line, the stairwell is open. 🔴 Red-proof: the stair removed ⇒ no path.
+        /// </summary>
+        [Fact]
+        public void CE3624_TheSmallShipsDecks_ACabinBelowTheWeatherDeck_AndAPathDownTheStair()
+        {
+            var pieces = FramePieces.Of(Assets(), "small-ship-decks");
+            var local = pieces.Local;
+            Assert.True(pieces.PathsAboard);
+            Assert.InRange(local.SurfaceZ(10f, 2f, 2.8f, null), 2.65f, 2.75f);       // the weather deck
+            Assert.InRange(local.SurfaceZ(-3f, 2f, 0.4f, null), 0.25f, 0.35f);       // the cabin floor
+            Assert.True(local.SegmentBlocked(new Vector3(0f, 2f, 4f), new Vector3(0f, 2f, 1f)), "the deck covers the cabin beside the stair");
+            Assert.False(local.SegmentBlocked(new Vector3(0f, 0f, 3.5f), new Vector3(0f, 0f, 2.2f)), "the stairwell is open");
+            var nav = new Fdp.Toolkit.Navigation.Recast.RecastNavmeshFactory { Layers = Fdp.Toolkit.Navigation.NavLayerMask.Infantry, TileCache = null }.Build(pieces.NavWorld)!;
+            float cost = nav.PathCost(new Vector3(12f, 0f, 2.7f), new Vector3(-3f, 2f, 0.3f), (uint)Fdp.Toolkit.Navigation.NavLayerMask.Infantry);
+            Assert.True(cost > 16f && cost < 35f, $"foredeck, through the door, down the stair, into the cabin: cost {cost}");
+            Assert.All(FrameLayouts.RecordsOf(Assets(), "small-ship-decks").Single().Panels, p => Assert.True(p.Merged));
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-11133</c> rule 2 (unreal-ig's ask; design §7.8a) — a moving building's LAYOUT as a client builds it, in the VEHICLE's frame, each piece marked
         /// <c>Merged</c> when the vehicle's model draws it: ② the C-130's hold — its hull walls and roof merged, its cargo floor, flight deck and stairs not (⭐ CE-3785 — no ramp door: the
         /// aircraft's shaped ramp); ④ every piece of the LCM's well merged (its model draws it whole); ③ one result per template (the same instance on the next
@@ -696,7 +791,8 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.Equal(3, c130.Panels.Count);   // ⭐ CE-12042 — one storey: two sides and the front; ⭐ CE-3785 — the rear is open (the shaped ramp closes it)
             Assert.All(c130.Panels, p => Assert.True(p.Merged, $"hull wall {p.Rank} merged"));
             Assert.Contains(c130.Panels, p => p.A == new System.Numerics.Vector2(-5.6f, -1.6f));   // the vehicle's own frame
-            Assert.DoesNotContain(c130.Panels.SelectMany(p => p.Openings), o => o.Kind == "door");   // ⭐ CE-3785 — no frame door: the ramp is VehicleOpenings' (slot 1)
+            // ⭐ CE-3785 — no frame door at the rear: the ramp is VehicleOpenings' (slot 1). ⭐ CE-13159 — the two para doors in the side walls are the only ones
+            Assert.Equal(new[] { "para_left", "para_right" }, c130.Panels.SelectMany(p => p.Openings).Where(o => o.Kind == "door").Select(o => o.DoorId).OrderBy(d => d, StringComparer.Ordinal));
             Assert.Contains(c130.Walkables, w => w.Kind == "ramp" && !w.Merged);   // the stairs: drawn by the client
             Assert.Contains(c130.Walkables, w => w.Kind == "slab" && !w.Merged && w.Vertices.All(v => MathF.Abs(v.Z + 1.65f) < 0.01f));   // the cargo floor
             Assert.Contains(c130.Walkables, w => w.Kind == "slab" && !w.Merged && w.Vertices.All(v => MathF.Abs(v.Z + 0.55f) < 0.01f));   // the flight-deck platform
@@ -769,6 +865,283 @@ namespace Fdp.Toolkit.Terrain.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-3789</c> (round half) — A ROUND OVER THE OPEN WELL reaches the engine: a 30 mm round dropping into the landing craft's well from ahead and above, aft and down,
+        /// crosses NO shell piece (the well is open-topped) and meets the engine house's forward bulkhead, then the ENGINE behind it — a part hit on the Engine, weaker than the round
+        /// entered with (the bulkhead took its share). 🔴 Red-proof: no open-top entry ⇒ the round is never followed to the parts.
+        /// </summary>
+        [Fact]
+        public void CE3789_ARoundOverTheOpenWell_ThroughTheBulkhead_StrikesTheEngine()
+        {
+            var (repo, t, doors) = Craft(Fdp.Toolkit.Behavior.Components.OpeningState.Closed, 0);
+            using var _r = repo;
+            repo.RegisterEvent<Fdp.Toolkit.Combat.Contracts.DetonationNotification>();
+            var world = new TerrainWorldQuery(t, doors);
+            var from = new Vector3(4f, 0f, 9f); var to = new Vector3(-7.0f, 0f, 1.0f);   // ahead of the house and high, aft and down into the well
+            var bodies = new List<Fdp.Toolkit.Combat.BodyHit>();
+            float damage = 60f, penetration = 30f;
+            Fdp.Toolkit.Combat.TerrainPenetration.Carry(world, from, to, ref damage, ref penetration, out _, null, null, null, bodies);
+            Assert.Empty(bodies);   // 📐 the measured premise: over the open well no shell piece is crossed
+            Assert.True(Fdp.Toolkit.Combat.Systems.BallisticsSystem.OpenTopEntry(world, from, to, 60f, 30f, out var h), "the round enters the craft's layout from above");
+            using (var cmd = new EntityCommandBuffer())
+            {
+                Fdp.Toolkit.Combat.Systems.BallisticsSystem.StrikeInnerParts(repo, cmd, world, in h, to - from, Entity.Null, new Fdp.Toolkit.Combat.Components.BallisticProjectile { Ammo = 7 });
+                cmd.Playback(repo);
+            }
+            repo.Bus.SwapBuffers();
+            var parts = repo.Bus.Read<Fdp.Toolkit.Combat.Contracts.DetonationNotification>().ToArray();
+            var engine = Assert.Single(parts, d => d.HasBodyPart != 0 && d.BodyPart == Fdp.Toolkit.Physics.BodyParts.VehiclePart.Engine);
+            Assert.True(engine.Penetration < 30f, $"the engine is struck weakened by the bulkhead: {engine.Penetration} of 30");
+            Assert.False(Fdp.Toolkit.Combat.Systems.BallisticsSystem.OpenTopEntry(world, new Vector3(-2.5f, 0f, 1f), to, 60f, 30f, out _), "a round fired from INSIDE the well is not an entry");
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3755</c> (Vehicles_With_Decks §3c, B6b) — HOLES IN A VEHICLE, on the landing craft: ① a 125 mm HE outside its side opens a HOLE in the plating,
+        /// narrower than the same charge makes in brick; ② through it sight AND a round pass, beside it the hull is still met; ③ a burst inside the well breaches
+        /// the engine house's bulkhead. 🔴 Red-proofs: breachResistanceMmRhaPerM off the hull ⇒ ① as wide as brick.
+        /// </summary>
+        [Fact]
+        public void CE3755_HeOnALandingCraft_HolesTheSide_NarrowerThanBrick_RoundsPass_AndABurstInsideBreaksTheBulkhead()
+        {
+            var (repo, t, _) = Craft(Fdp.Toolkit.Behavior.Components.OpeningState.Closed, 0);
+            using var _r = repo;
+            repo.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
+            repo.RegisterComponent<Fdp.Toolkit.Combat.Components.Health>(); repo.RegisterComponent<Fdp.Toolkit.Physics.Components.PhysicsCollider>();
+            repo.RegisterComponent<Hrot.MuscleCharacter.Animation.Components.StanceIntent>();
+            repo.RegisterComponent<DoorState>(); repo.RegisterComponent<BuildingDamage>(); repo.RegisterComponent<GroundDamage>(); repo.RegisterComponent<TreeDamage>();
+            repo.RegisterManagedComponent<TerrainObjectKey>();
+            repo.RegisterEvent<Fdp.Toolkit.Combat.Contracts.DetonationNotification>(); repo.RegisterEvent<Fdp.Toolkit.Combat.Events.DamageAssessedEvent>(); repo.RegisterEvent<DoorCommandEvent>();
+            repo.RegisterEvent<BuildingDamageEvent>(); repo.RegisterEvent<CraterEvent>(); repo.RegisterEvent<TreeFellEvent>();
+            repo.RegisterManagedEvent<Fdp.Toolkit.NetworkSpawning.Events.EntityCreationRequest>();
+            const long He = 6055;
+            ((Fdp.Toolkit.Tkb.TkbDatabase)repo.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>()).Register(
+                new Fdp.Interfaces.TkbTemplate("125mm HE-frag", He) { DisType = new Fdp.Core.DISEntityType { Kind = 2 } });
+            var craft = Entity.Null;
+            foreach (var e in repo.Query().With<FramedBuilding>().Build()) craft = e;
+            repo.AddComponent(craft, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = 55 });
+
+            List<BuildingDamageEvent> Burst(Vector3 at)
+            {
+                repo.Bus.Publish(new Fdp.Toolkit.Combat.Contracts.DetonationNotification { Target = Entity.Null, HitX = at.X, HitY = at.Y, HitZ = at.Z, Ammo = He });
+                repo.Bus.SwapBuffers(); new Fdp.Toolkit.Combat.Systems.AreaEffectSystem().Execute(repo, 0.016f); repo.Bus.SwapBuffers();
+                return repo.Bus.Read<BuildingDamageEvent>().ToArray().Where(e => e.FrameId == 55).ToList();
+            }
+
+            // ① outside the port gunwale: one hole, in the plating, narrower than brick
+            var side = Burst(new Vector3(1f, 2.5f, 1.0f));
+            var breach = Assert.Single(side);
+            var brick = BreachFixtures.Panel("brick");
+            Assert.True(BreachRule.TryDecide(t.Breaches, brick, 0, new Vector3(6f, -0.2f, 1.0f), 3.4f, Fdp.Toolkit.Tkb.Domain.FuzeKind.Impact, out var inBrick));
+            Assert.Equal((byte)BreachKind.Hole, breach.Kind);
+            Assert.InRange(breach.To - breach.From, 0.5f, inBrick.Width * 0.7f);
+            Assert.True(breach.To - breach.From < 2f, "a hole in the plating, not the 12 m gunwale");
+
+            // ② the record made: sight and a round pass the hole; beside it the hull is still met
+            var damage = new BuildingDamageSystem();
+            damage.Execute(repo, 0.016f);
+            repo.Bus.SwapBuffers();
+            var asked = Assert.Single(repo.Bus.ReadManaged<Fdp.Toolkit.NetworkSpawning.Events.EntityCreationRequest>().ToArray());
+            var rec = (BuildingDamage)asked.InitialComponents.Single(o => o is BuildingDamage);
+            var made = repo.CreateEntity();
+            repo.AddComponent(made, rec);
+            repo.SetManagedComponent(made, new TerrainObjectKey { Key = "frame/55" });
+            var view = DoorStates.Of(repo, t);
+            var through = (From: new Vector3(1f, 5f, 1.0f), To: new Vector3(1f, 0f, 1.0f));
+            var beside = (From: new Vector3(4f, 5f, 1.0f), To: new Vector3(4f, 0f, 1.0f));
+            Assert.False(t.SegmentBlocked(through.From, through.To, view), "sight passes the hole");
+            Assert.Empty(t.QueryFire(through.From, through.To, view));
+            Assert.True(t.SegmentBlocked(beside.From, beside.To, view));
+            Assert.NotEmpty(t.QueryFire(beside.From, beside.To, view));
+
+            // ③ inside the well, beside the engine house: the bulkhead (x −4.6) breaks too
+            var inside = Burst(new Vector3(-4.2f, 0f, 1.0f));
+            var walls = FramePieces.Of(t.FrameAssets, "lcm-well").Local.Panels;
+            Assert.Contains(inside, e => MathF.Abs(walls[e.Panel].A.X + 4.6f) < 0.01f && MathF.Abs(walls[e.Panel].B.X + 4.6f) < 0.01f);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3755</c> (§3c) — AN HE / HEAT ROUND STOPS ON THE HULL: fired at the landing craft's port side with 300 mm of penetration, it bursts just outside the
+        /// plate (y ≈ 2.4), once. 🔴 Red-proof: the hull stop dropped ⇒ it flies on out the far side and bursts metres away.
+        /// </summary>
+        [Fact]
+        public void CE3755_AnImpactWarheadRound_BurstsOnTheHull_NeverThroughIt()
+        {
+            var (repo, _, _) = Craft(Fdp.Toolkit.Behavior.Components.OpeningState.Closed, 0, groundZ: -20f);
+            using var _r = repo;
+            repo.RegisterComponent<SimVelocity>(); repo.RegisterComponent<Fdp.Toolkit.Combat.Components.BallisticProjectile>();
+            repo.RegisterEvent<Fdp.Toolkit.Combat.Contracts.DetonationNotification>();
+            repo.RegisterEvent<Fdp.Toolkit.Physics.RaycastRequestEvent>();
+            var from = new Vector3(1f, 8f, 1.0f);
+            var round = repo.CreateEntity();
+            repo.AddComponent(round, new SimTransform { Position = from, Rotation = Quaternion.Identity });
+            repo.AddComponent(round, new SimVelocity { Linear = new Vector3(0f, -115f, 0f) });
+            repo.AddComponent(round, new Fdp.Toolkit.Combat.Components.BallisticProjectile
+            {
+                PreviousPosition = from, SpawnTick = 1, Ammo = 7, Penetration = 300f, Damage = 400f,
+                Warhead = Fdp.Toolkit.Combat.Components.WarheadRound.Area,
+            });
+            var ballistics = new Fdp.Toolkit.Combat.Systems.BallisticsSystem();
+            var bursts = new List<Fdp.Toolkit.Combat.Contracts.DetonationNotification>();
+            for (uint tick = 2; tick < 40; tick++)
+            {
+                repo.SetSingleton(new GlobalTime { FrameNumber = tick, TimeScale = 1f });
+                if (repo.IsAlive(round)) repo.GetComponentRW<SimTransform>(round).Position += repo.GetComponent<SimVelocity>(round).Linear * (1f / 60f);
+                ballistics.Execute(repo, 1f / 60f);
+                ((EntityCommandBuffer)((ISimulationView)repo).GetCommandBuffer()).Playback(repo);
+                repo.Bus.SwapBuffers();
+                bursts.AddRange(repo.Bus.Read<Fdp.Toolkit.Combat.Contracts.DetonationNotification>().ToArray());
+            }
+            var b = Assert.Single(bursts);
+            Assert.InRange(b.HitY, 2.3f, 2.6f);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3768</c> ② (§5l) — SMOKE IN A CABIN stays in it and sails with it: a cloud born in the landing craft's roofed engine house obscures a line inside the house and
+        /// NOT a line past the craft that its 10 m cylinder reaches; the owner's step puts it aboard, the carry moves it with the craft. The same cloud in the OPEN well is an
+        /// ordinary cloud. 🔴 Red-proofs: the cloud not confined ⇒ the outside line is blocked; not put aboard ⇒ it stays behind.
+        /// </summary>
+        [Fact]
+        public void CE3768_SmokeInACabin_StaysInIt_AndSailsWithTheCraft_InTheOpenWellItDoesNot()
+        {
+            var (repo, t, _) = Craft(Fdp.Toolkit.Behavior.Components.OpeningState.Closed, 0, groundZ: -20f);
+            using var _r = repo;
+            repo.RegisterComponent<SimVelocity>(); repo.RegisterComponent<Aboard>();
+            repo.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>(); repo.RegisterComponent<Fdp.Toolkit.Combat.AreaEffectCloud>();
+            var craft = Entity.Null;
+            foreach (var e in repo.Query().With<FramedBuilding>().Build()) craft = e;
+            repo.AddComponent(craft, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = 68 });
+            var cloud = repo.CreateEntity();
+            repo.AddComponent(cloud, new SimTransform { Position = new Vector3(-6.3f, 0f, 0.5f), Rotation = Quaternion.Identity });
+            repo.AddComponent(cloud, new Fdp.Toolkit.Combat.AreaEffectCloud
+            {
+                Kind = Fdp.Toolkit.Combat.CloudKind.Smoke, Radius = 10f, Height = 4f, SightTransmittance = 0.1f, BornAtSimSeconds = (Fdp.Core.SimInstant)10.0, Seconds = 60f,
+            });
+
+            bool Smoky(Vector3 a, Vector3 b) => Fdp.Toolkit.Combat.AreaEffectClouds.Of(repo) is { } c && c.Transmittance(a, b) < 1f;
+            var inside = (new Vector3(-7.6f, -1.5f, 1.0f), new Vector3(-5.2f, 1.5f, 1.0f));
+            var past = (new Vector3(-6.3f, 4f, 1.0f), new Vector3(-6.3f, 8f, 1.0f));   // beside the craft, inside the cylinder
+            Assert.True(Smoky(inside.Item1, inside.Item2), "the cabin is smoky");
+            Assert.False(Smoky(past.Item1, past.Item2), "no smoke outside the hull");
+
+            var system = new Fdp.Toolkit.Combat.Systems.AreaEffectCloudSystem();
+            system.Execute(repo, 0.1f);
+            ((EntityCommandBuffer)((ISimulationView)repo).GetCommandBuffer()).Playback(repo);
+            Assert.True(repo.HasComponent<Aboard>(cloud), "held by the craft");
+            repo.SetComponent(craft, new SimTransform { Position = new Vector3(50f, 0f, 0f), Rotation = Quaternion.Identity });
+            new CarrySystem().Execute(repo, 0.1f);
+            Assert.InRange(repo.GetComponentRO<SimTransform>(cloud).Position.X, 43.5f, 43.9f);
+            repo.SetSimulationTime(12f); repo.Tick();
+            Assert.True(Smoky(inside.Item1 + new Vector3(50f, 0f, 0f), inside.Item2 + new Vector3(50f, 0f, 0f)), "it sailed with the craft");
+            Assert.False(Smoky(inside.Item1, inside.Item2), "and left nothing behind");
+
+            // a steady frame's sight through it allocates nothing (R-2084)
+            var moved = (A: inside.Item1 + new Vector3(50f, 0f, 0f), B: inside.Item2 + new Vector3(50f, 0f, 0f));
+            Smoky(moved.A, moved.B);
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 100; i++) Smoky(moved.A, moved.B);
+            Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
+
+            // the open well: an ordinary cloud
+            repo.RemoveComponent<Aboard>(cloud);
+            repo.SetComponent(cloud, new SimTransform { Position = new Vector3(52f, 0f, 0.5f), Rotation = Quaternion.Identity });
+            repo.Tick();
+            Assert.True(Smoky(new Vector3(52f, 4f, 1.0f), new Vector3(52f, 8f, 1.0f)), "open air: the cylinder as it is");
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3768</c> ③ — THE HULL OCCLUDES SOUND (already so: the sound trace reads the frames): a shot in the engine house crosses its plating and bulkhead for a listener
+        /// outside, and nothing over the open well. ④ A BURST UNDER the craft reaches a man on its deck only through the floor.
+        /// </summary>
+        [Fact]
+        public void CE3768_TheHullAndDeck_OccludeSound_FromInsideTheCabin()
+        {
+            var (repo, t, doors) = Craft(Fdp.Toolkit.Behavior.Components.OpeningState.Closed, 0);
+            using var _r = repo;
+            var query = new TerrainWorldQuery(t, doors);
+            var crossed = new List<Fdp.Toolkit.World.TraceCrossing>();
+            float Db(Vector3 a, Vector3 b) { query.Trace(a, b, Fdp.Toolkit.World.TracePurpose.Sound, crossed); float db = 0f; foreach (var c in crossed) db += c.Loss; return db; }
+            float cabin = Db(new Vector3(-6.3f, 0f, 1.2f), new Vector3(-6.3f, 20f, 1.2f));
+            float well = Db(new Vector3(1f, 0f, 2.2f), new Vector3(1f, 20f, 2.2f));
+            Assert.True(cabin >= 30f, $"through the plating: {cabin} dB");
+            Assert.Equal(0f, well);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3768</c> ④ — A BURST UNDER THE CRAFT reaches what stands on its deck only through the floor: the fire query from below the keel to a man on the deck crosses
+        /// the floor slab. ⛔ CE-3789's inside rule does not fire for it (the burst is below the layout's box, so the outside armour counts).
+        /// </summary>
+        [Fact]
+        public void CE3768_ABurstUnderTheDeck_ReachesTheRidersThroughTheFloorOnly()
+        {
+            var (repo, t, doors) = Craft(Fdp.Toolkit.Behavior.Components.OpeningState.Closed, 0, groundZ: -20f);
+            using var _r = repo;
+            var under = new Vector3(1f, 0f, -1.0f); var man = new Vector3(1f, 0f, 1.2f);
+            Assert.NotEmpty(t.QueryFire(under, man, doors));
+            Assert.True(t.QueryFire(under, man, doors).Sum(c => c.ResistanceMmRha) > 0f, "the floor resists");
+            Assert.True(under.Z < FramePieces.Of(t.FrameAssets, "lcm-well").Min.Z, "below the layout's box: not a burst inside it");
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3798</c> (§3c) — THE SHAPED CHARGE'S JET: an RPG (300 mm) on the landing craft's engine-house side bursts just outside — ONE burst, ON the craft — and
+        /// its jet goes through the plate to the ENGINE, weakened. With the side's <c>…Ce</c> armour above it, the burst only. 🔴 Red-proofs: no jet ⇒ no engine hit; the CE
+        /// column not read ⇒ the armoured craft's engine is hit; the part hits unmarked ⇒ more than one burst.
+        /// </summary>
+        [Fact]
+        public void CE3798_AnRpgOnTheHull_BurstsOnce_AndItsJetStrikesTheEngine_UnlessTheCeArmourStopsIt()
+        {
+            var (hits, bursts) = RpgOnTheEngineHouse(sideCe: 0f);
+            Assert.Equal(1, bursts);
+            var outside = Assert.Single(hits, d => d.HasBodyPart == 0);
+            Assert.False(outside.Target.IsNull, "the burst is a hit on the craft");
+            Assert.InRange(outside.HitY, 2.3f, 2.6f);
+            Assert.Equal(300f, outside.Penetration, 1f);
+            var engine = Assert.Single(hits, d => d.HasBodyPart == Fdp.Toolkit.Combat.Contracts.DetonationNotification.OnInnerPart && d.BodyPart == Fdp.Toolkit.Physics.BodyParts.VehiclePart.Engine);
+            Assert.True(engine.Penetration < 300f, $"the jet is weakened by the plate: {engine.Penetration}");
+
+            var (armoured, one) = RpgOnTheEngineHouse(sideCe: 500f);
+            Assert.Equal(1, one);
+            Assert.Single(armoured);
+            Assert.Equal(0, armoured[0].HasBodyPart);
+        }
+
+        private static (List<Fdp.Toolkit.Combat.Contracts.DetonationNotification> Hits, int Bursts) RpgOnTheEngineHouse(float sideCe)
+        {
+            var (repo, _, _) = Craft(Fdp.Toolkit.Behavior.Components.OpeningState.Closed, 0, groundZ: -20f, sideCe: sideCe);
+            using var _r = repo;
+            repo.RegisterComponent<SimVelocity>(); repo.RegisterComponent<Fdp.Toolkit.Combat.Components.BallisticProjectile>();
+            repo.RegisterComponent<Fdp.Toolkit.Combat.Components.Health>(); repo.RegisterComponent<Fdp.Toolkit.Physics.Components.PhysicsCollider>();
+            repo.RegisterComponent<Hrot.MuscleCharacter.Animation.Components.StanceIntent>();
+            repo.RegisterEvent<Fdp.Toolkit.Combat.Contracts.DetonationNotification>(); repo.RegisterEvent<Fdp.Toolkit.Physics.RaycastRequestEvent>();
+            repo.RegisterEvent<Fdp.Toolkit.Combat.Events.DamageAssessedEvent>(); repo.RegisterEvent<BuildingDamageEvent>(); repo.RegisterEvent<CraterEvent>(); repo.RegisterEvent<TreeFellEvent>();
+            repo.RegisterEvent<DoorCommandEvent>();
+            const long Rpg = 6009;
+            var t = new Fdp.Interfaces.TkbTemplate("rpg", Rpg) { DisType = new Fdp.Core.DISEntityType { Kind = 2 } };
+            t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.WarheadDto { Kind = Fdp.Toolkit.Tkb.Domain.WarheadKind.ShapedCharge, ExplosiveKg = 0.73f, BlastLethalDamage = 200f, BlastLethalRadiusM = 1f, BlastInjuryRadiusM = 4f });
+            ((Fdp.Toolkit.Tkb.TkbDatabase)repo.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>()).Register(t);
+            var from = new Vector3(-6.3f, 8f, 1.0f);
+            var round = repo.CreateEntity();
+            repo.AddComponent(round, new SimTransform { Position = from, Rotation = Quaternion.Identity });
+            repo.AddComponent(round, new SimVelocity { Linear = new Vector3(0f, -115f, 0f) });
+            repo.AddComponent(round, new Fdp.Toolkit.Combat.Components.BallisticProjectile
+            {
+                PreviousPosition = from, SpawnTick = 1, Ammo = Rpg, Penetration = 300f, Damage = 400f, Warhead = Fdp.Toolkit.Combat.Components.WarheadRound.Area,
+            });
+            var ballistics = new Fdp.Toolkit.Combat.Systems.BallisticsSystem();
+            var area = new Fdp.Toolkit.Combat.Systems.AreaEffectSystem();
+            var hits = new List<Fdp.Toolkit.Combat.Contracts.DetonationNotification>();
+            for (uint tick = 2; tick < 40; tick++)
+            {
+                repo.SetSingleton(new GlobalTime { FrameNumber = tick, TimeScale = 1f });
+                if (repo.IsAlive(round)) repo.GetComponentRW<SimTransform>(round).Position += repo.GetComponent<SimVelocity>(round).Linear * (1f / 60f);
+                ballistics.Execute(repo, 1f / 60f);
+                ((EntityCommandBuffer)((ISimulationView)repo).GetCommandBuffer()).Playback(repo);
+                repo.Bus.SwapBuffers();
+                hits.AddRange(repo.Bus.Read<Fdp.Toolkit.Combat.Contracts.DetonationNotification>().ToArray());
+                area.Execute(repo, 1f / 60f);
+            }
+            return (hits, (int)area.Assessed);
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-3751</c> slice 2 (Vehicles_With_Decks §3d ①) — A ROUND PAST THE SHELL strikes the parts inside: a 30 mm round from astern through the landing craft's engine house
         /// (its aft wall is the hull: the hull hit) goes on and meets the ENGINE box — a part hit on the Engine (the zone that is Mobility) with LESS penetration than it arrived with
         /// (the plate took its share), on the face it entered; the hull's own boxes are never struck again (the hull hit is that). 🔴 Red-proofs: the inner carry skipped (the round as
@@ -794,7 +1167,7 @@ namespace Fdp.Toolkit.Terrain.Tests
             }
             repo.Bus.SwapBuffers();
             var parts = repo.Bus.Read<Fdp.Toolkit.Combat.Contracts.DetonationNotification>().ToArray();
-            var engine = Assert.Single(parts, d => d.HasBodyPart == 1 && d.BodyPart == Fdp.Toolkit.Physics.BodyParts.VehiclePart.Engine);
+            var engine = Assert.Single(parts, d => d.HasBodyPart != 0 && d.BodyPart == Fdp.Toolkit.Physics.BodyParts.VehiclePart.Engine);
             Assert.True(engine.Penetration < h.Penetration, $"the engine is struck weakened: {engine.Penetration} after the plate, {h.Penetration} on it");
             Assert.InRange(engine.HitX, -7.7f, -5.1f);   // the engine box, inside the house
             Assert.DoesNotContain(parts, d => d.BodyPart == Fdp.Toolkit.Physics.BodyParts.VehiclePart.Hull);
@@ -808,6 +1181,18 @@ namespace Fdp.Toolkit.Terrain.Tests
         /// </summary>
         [Fact]
         public void CE3751_ABurstReachesTheEngine_OnlyWhereTheBulkheadDoesNotShieldIt()
+            => BurstOnTheLcm(armoured: false);
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3789</c> — A BURST INSIDE A VEHICLE MEETS NO OUTSIDE ARMOUR: the same grenade inside the landing craft's engine house, the craft now ARMOURED (10 mm all round —
+        /// the M67's fragments penetrate none of it from outside), still reaches the engine; the well burst is still shielded by the bulkhead. 🔴 Red-proof: the outside armour
+        /// applied to an inside burst ⇒ no engine damage.
+        /// </summary>
+        [Fact]
+        public void CE3789_ABurstInsideTheCraft_IsNotStoppedByItsOutsideArmour()
+            => BurstOnTheLcm(armoured: true);
+
+        private void BurstOnTheLcm(bool armoured)
         {
             float EngineDamageFrom(Vector3 burst)
             {
@@ -822,7 +1207,9 @@ namespace Fdp.Toolkit.Terrain.Tests
                 db.Register(new Fdp.Interfaces.TkbTemplate("M67 grenade", 6105) { DisType = new DISEntityType { Kind = 2 } });
                 // ⚠ an unarmoured hull here: a burst INSIDE a vehicle still meets its OUTSIDE armour (CE-3789) — this rail isolates the split and the bulkhead
                 db.TryGetByType(126, out var lcmType);
-                lcmType!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.CombatPlatformDefDto { MaxHealth = 800f });
+                lcmType!.AddDescriptor(armoured
+                    ? new Fdp.Toolkit.Tkb.Domain.CombatPlatformDefDto { MaxHealth = 800f, ArmorFront = 10f, ArmorSide = 10f, ArmorRear = 10f, ArmorTop = 10f, ArmorBottom = 10f }
+                    : new Fdp.Toolkit.Tkb.Domain.CombatPlatformDefDto { MaxHealth = 800f });
                 Entity craft = Entity.Null;
                 foreach (var c in repo.Query().With<FramedBuilding>().Build()) craft = c;
                 repo.AddComponent(craft, new Fdp.Toolkit.Combat.Components.Health { Current = 100000f, Max = 100000f });
@@ -834,7 +1221,7 @@ namespace Fdp.Toolkit.Terrain.Tests
                 {
                     if (d.HitEntity != craft) continue;
                     all += d.TotalDamage;
-                    if (d.HasBodyPart == 1 && d.BodyPart == Fdp.Toolkit.Physics.BodyParts.VehiclePart.Engine) engine += d.TotalDamage;
+                    if (d.HasBodyPart != 0 && d.BodyPart == Fdp.Toolkit.Physics.BodyParts.VehiclePart.Engine) engine += d.TotalDamage;
                 }
                 Assert.True(all > 0f, $"the burst at {burst} reaches the craft");
                 return engine;

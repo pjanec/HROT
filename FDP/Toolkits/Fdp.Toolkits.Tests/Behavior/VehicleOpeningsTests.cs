@@ -321,7 +321,7 @@ namespace Fdp.Toolkit.Behavior.Tests
         private const long Bus = 304;
 
         /// <summary>A bus at the origin (front door on its right at x 4.85, the middle one at x 0) carrying <c>bus-saloon</c>, on a flat world.</summary>
-        private (Entity Bus, Fdp.Toolkit.Terrain.TerrainWorld Terrain) CityBus()
+        private (Entity Bus, Fdp.Toolkit.Terrain.TerrainWorld Terrain) CityBus(string template = "bus-saloon")
         {
             _w.RegisterComponent<Fdp.Toolkit.Terrain.FramedBuilding>(); _w.RegisterComponent<Fdp.Toolkit.Terrain.Aboard>();
             _w.RegisterComponent<SimTransform>(); _w.RegisterComponent<SimVelocity>(); _w.RegisterComponent<NetworkIdentity>();
@@ -343,7 +343,7 @@ namespace Fdp.Toolkit.Behavior.Tests
             _w.GetSingletonManaged<ITkbDatabase>()!.Register(bus);
             var v = Vehicle(Bus, SeatRole.Driver, SeatRole.Passenger);
             _w.AddComponent(v, new NetworkIdentity { Value = 3757 });
-            _w.AddComponent(v, new Fdp.Toolkit.Terrain.FramedBuilding { Template = new FixedString32("bus-saloon") });
+            _w.AddComponent(v, new Fdp.Toolkit.Terrain.FramedBuilding { Template = new FixedString32(template) });
             _w.AddComponent(v, new SimTransform { Position = System.Numerics.Vector3.Zero, Rotation = System.Numerics.Quaternion.Identity });
             _w.AddComponent(v, new SimVelocity());
             return (v, terrain);
@@ -433,11 +433,37 @@ namespace Fdp.Toolkit.Behavior.Tests
             Assert.Equal(OpeningState.Closed, Slot(v, 0).State);
             Assert.Equal(OpeningState.Closed, Slot(v, 1).State);
 
-            _w.GetComponentRW<SimVelocity>(v).Linear = default;
+            // ⭐ CE-3759 — a man rising from his seat or sitting down uses no door, driving or parked. 🔴 Red-proof: the layout's doors left in the seat rule ⇒ both open at 10 m/s
+            for (int parked = 0; parked < 2; parked++)
+            {
+                _w.GetComponentRW<SimVelocity>(v).Linear = parked == 1 ? default : new System.Numerics.Vector3(10f, 0f, 0f);
+                _w.GetComponentRW<PassengerBuffer>(v).Passengers[3] = aboard; Step();
+                _w.GetComponentRW<PassengerBuffer>(v).Passengers[3] = Entity.Null; Step();
+                Assert.Equal(OpeningState.Closed, Slot(v, 0).State);
+                Assert.Equal(OpeningState.Closed, Slot(v, 1).State);
+            }
+
             AskDoor(v, near, 0); Step();
             AskDoor(v, aboard, 1); Step();
             Assert.Equal(OpeningState.Opening, Slot(v, 0).State);
             Assert.Equal(OpeningState.Opening, Slot(v, 1).State);
+        }
+
+        /// <summary>⭐ <c>CE-16006</c> — the box truck's two-leaf rear door is its opening 0: shut it blocks the way in, asked by a man behind the truck it is a gap across the whole doorway. 🔴 Red-proof: the template's
+        /// door without <c>"opening": 0</c> ⇒ it never opens.</summary>
+        [Fact]
+        public void CE16006_TheBoxTrucksRearDoor_OpensForAManBehindIt()
+        {
+            var (v, t) = CityBus("box-truck-cargo");
+            bool Blocked(float y) { _w.Tick(); return t.SegmentBlocked(new System.Numerics.Vector3(-8f, y, 2f), new System.Numerics.Vector3(-4f, y, 2f), Fdp.Toolkit.Terrain.DoorStates.Of(_w, t)); }
+            var man = OnFoot(-6.8f, 0f);
+            Step();
+            Assert.True(Blocked(0f));
+            AskDoor(v, man, 0);
+            for (int i = 0; i < 4; i++) { Step(); AskDoor(v, man, 0); }
+            Assert.False(Blocked(0f));
+            Assert.False(Blocked(0.9f), "the whole 2.0 m");
+            Assert.False(Blocked(-0.9f), "the whole 2.0 m");
         }
     }
 }

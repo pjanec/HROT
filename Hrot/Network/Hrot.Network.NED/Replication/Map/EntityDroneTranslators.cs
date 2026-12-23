@@ -23,6 +23,7 @@ namespace Hrot.Map.Common.Replication.Egress
         where TSample : unmanaged where TComponent : unmanaged
     {
         private readonly Fdp.Network.Cyclone.Translators.PublishedInstances<TSample> _instances;
+        [Fdp.Core.NotState("the component ids it translates, fixed at construction")]
         private readonly int[] _targetIds;
         private readonly long _ordinal;
 
@@ -44,6 +45,12 @@ namespace Hrot.Map.Common.Replication.Egress
         /// <summary>The wire form of one entity's component (the test seam).</summary>
         protected abstract TSample ToSample(int netId, in TComponent c);
 
+        /// <summary>
+        /// ⭐ CE-13162 — is it also sent while the entity is still CONSTRUCTING? For a component a SCENARIO writes and the MOTION node owns: the creator may publish it only then (it yields its Muscle group before the entity turns Active), the CE-2210 rule.
+        /// 📐 Else the motion node never has it: on a cluster the C-130's HMMWVs were not "rigged" there and never left the hold.
+        /// </summary>
+        protected virtual bool FromBirth => false;
+
         public void PollIngress(IEntityCommandBuffer cmd, ISimulationView view) { }
 
         public void ScanAndPublish(ISimulationView view)
@@ -51,7 +58,9 @@ namespace Hrot.Map.Common.Replication.Egress
             _instances.OnFrame(view);   // a wiped world: every instance this writer published is deleted
             if (view is EntityRepository r && !r.IsComponentTypeRegistered<TComponent>()) return;
             long packedKey = OwnershipExtensions.PackKey(_ordinal, 0);
-            foreach (var e in view.Query().With<TComponent>().DefaultRoutePublishable().Build())
+            var query = view.Query().With<TComponent>().DefaultRoutePublishable();
+            if (FromBirth) query = query.WithLifecycle(EntityLifecycle.AllButTearDown);
+            foreach (var e in query.Build())
             {
                 if (!view.HasAuthority(e, packedKey)) continue;
                 if (!view.HasComponent<NetworkAuthority>(e) && view.HasComponent<GhostStateTracker>(e)) continue;
@@ -141,6 +150,18 @@ namespace Hrot.Map.Common.Replication.Egress
             : base(writer, EDescriptorType.dtDroneBattery, GlobalComponentIds.DroneBattery, static k => new EntityDroneBattery { EntityId = (int)k }) { }
         protected override EntityDroneBattery ToSample(int netId, in DroneBattery c) => Sample(netId, in c);
         internal static EntityDroneBattery Sample(int netId, in DroneBattery c) => new() { EntityId = netId, Remaining01 = c.Remaining01 };
+    }
+
+    /// <summary>⭐ CE-13161 — a vehicle rigged for an airdrop (dtCargoRig 279), the node that moves it → every node.</summary>
+    public sealed class EntityCargoRigEgressTranslator : DroneStateEgressTranslator<EntityCargoRig, CargoRig>
+    {
+        public EntityCargoRigEgressTranslator(DdsParticipant? participant) : this(participant is not null ? new DdsWriterAdapter<EntityCargoRig>(participant) : null) { }
+        internal EntityCargoRigEgressTranslator(IDdsWriter<EntityCargoRig>? writer)
+            : base(writer, EDescriptorType.dtCargoRig, GlobalComponentIds.CargoRig, static k => new EntityCargoRig { EntityId = (int)k }) { }
+        protected override bool FromBirth => true;
+        protected override EntityCargoRig ToSample(int netId, in CargoRig c) => Sample(netId, in c);
+        internal static EntityCargoRig Sample(int netId, in CargoRig c) => new()
+            { EntityId = netId, SinkMps = c.SinkMps, RatedMps = c.RatedMps, DeRigSeconds = c.DeRigSeconds, DeRigged01 = c.DeRigged01, TouchdownMps = c.TouchdownMps, FailedCanopies = c.FailedCanopies };
     }
 
     /// <summary>⭐ CE-2509 (drone §13.10, MF-3) — an aircraft's physical condition (dtAirframeCondition 261), its brain → the muscle.</summary>
@@ -299,6 +320,15 @@ namespace Hrot.Map.Common.Replication.Ingress
         public EntityDroneBatteryIngressTranslator(DdsParticipant? participant, NetworkEntityMap entityMap) : base(participant, entityMap, EDescriptorType.dtDroneBattery) { }
         protected override int KeyOf(in EntityDroneBattery s) => s.EntityId;
         protected override DroneBattery FromSample(in EntityDroneBattery s, in DroneBattery current) => new() { Remaining01 = s.Remaining01 };
+    }
+
+    /// <summary>⭐ CE-13161 — a vehicle's airdrop rig, applied on every node that does not move it.</summary>
+    public sealed class EntityCargoRigIngressTranslator : DroneStateIngressTranslator<EntityCargoRig, CargoRig>
+    {
+        public EntityCargoRigIngressTranslator(DdsParticipant? participant, NetworkEntityMap entityMap) : base(participant, entityMap, EDescriptorType.dtCargoRig) { }
+        protected override int KeyOf(in EntityCargoRig s) => s.EntityId;
+        protected override CargoRig FromSample(in EntityCargoRig s, in CargoRig current) => new()
+            { SinkMps = s.SinkMps, RatedMps = s.RatedMps, DeRigSeconds = s.DeRigSeconds, DeRigged01 = s.DeRigged01, TouchdownMps = s.TouchdownMps, FailedCanopies = s.FailedCanopies };
     }
 
     /// <summary>⭐ CE-2509 — an aircraft's physical condition, applied where its motion model (the muscle) reads it.</summary>

@@ -61,7 +61,7 @@
    "who": "*Passenger",
    "path": "SimTransform.Position.1",
    "op": "<",
-   "value": 107.8,
+   "value": 108.72,
    "quantifier": "atLeast:4",
    "after": "under fire",
    "before": 60

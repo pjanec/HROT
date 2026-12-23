@@ -78,10 +78,16 @@ namespace Fdp.Toolkit.Motion
             if (intent.Mode == NavigationMode.FollowRoute && !onField) EnsurePath(repo, e, in intent, terrain, cls, fresh);
             else if (intent.Mode == NavigationMode.FlyIndoors) EnsureIndoor(repo, e, in intent, terrain);   // ⭐ CE-13076
             var frame = new MotionFrame(repo, e, ref repo.GetComponentRW<SimTransform>(e), ref repo.GetComponentRW<SimVelocity>(e)) { Terrain = terrain };
-            if (intent.Mode == NavigationMode.Manual && drives && repo.HasComponent<ManualDrive>(e))
-                model.Manual(ref frame, in repo.GetComponentRO<ManualDrive>(e), deltaTime);
-            else
-                model.Autonomous(ref frame, in intent, deltaTime);
+            var before = Fdp.Toolkit.Terrain.TerrainWorld.Asker;
+            Fdp.Toolkit.Terrain.TerrainWorld.Asker = e;   // ⭐ CE-13162 — its own hold's floor is no ground under it (CE-3753's rule, for flyers)
+            try
+            {
+                if (intent.Mode == NavigationMode.Manual && drives && repo.HasComponent<ManualDrive>(e))
+                    model.Manual(ref frame, in repo.GetComponentRO<ManualDrive>(e), deltaTime);
+                else
+                    model.Autonomous(ref frame, in intent, deltaTime);
+            }
+            finally { Fdp.Toolkit.Terrain.TerrainWorld.Asker = before; }
         }
 
         private readonly System.Collections.Generic.List<System.Numerics.Vector3> _indoor = new();
@@ -105,6 +111,24 @@ namespace Fdp.Toolkit.Motion
             float run = 0f; var prev = at;
             foreach (var p in _indoor) { run += System.Numerics.Vector3.Distance(prev, p); prev = p; pts.Add(p); s.Add(run); }
             repo.SetManagedComponent(e, new AirPath { IntentId = intent.IntentId, Points = pts.MoveToImmutable(), S = s.MoveToImmutable() });
+            if (!repo.IsComponentTypeRegistered<AirFollower>()) repo.RegisterComponent<AirFollower>();
+            repo.SetComponent(e, AirFollower.Start);
+        }
+
+        /// <summary>⭐ <c>CE-13154</c> (AB-1) — the route a CANOPY flies: its waypoints as drawn (it turns in 10 m: nothing to round), the last one the landing point. Allocates per order, never per frame.</summary>
+        private void CanopyPath(EntityRepository repo, Entity e, in NavigationIntent intent, int version)
+        {
+            int n = _waypoints.Count;
+            var pts = System.Collections.Immutable.ImmutableArray.CreateBuilder<System.Numerics.Vector3>(n);
+            var s = System.Collections.Immutable.ImmutableArray.CreateBuilder<float>(n);
+            float run = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                var p = _waypoints[i].Position;
+                if (i > 0) run += System.Numerics.Vector3.Distance(pts[i - 1], p);
+                pts.Add(p); s.Add(run);
+            }
+            repo.SetManagedComponent(e, new AirPath { IntentId = intent.IntentId, RouteEntityId = intent.RouteEntityId, RouteVersion = version, Points = pts.MoveToImmutable(), S = s.MoveToImmutable() });
             if (!repo.IsComponentTypeRegistered<AirFollower>()) repo.RegisterComponent<AirFollower>();
             repo.SetComponent(e, AirFollower.Start);
         }
@@ -134,6 +158,7 @@ namespace Fdp.Toolkit.Motion
                 }
             }
             if (!table) repo.RegisterManagedComponent<AirPath>();
+            if (cls == LocomotionClass.Parachute) { CanopyPath(repo, e, in intent, version); return; }   // ⭐ CE-13154 (AB-1)
             // ⭐ Air Ops slice 4 (B9) — planes do not land or hover in v1: a Ground waypoint is flown over, a hold is ignored (warned)
             //   ⭐ CE-13137 — unless the route ENDS on the ground by a runway: then it lands there (FixedWingModel's field procedures)
             bool lands = false, waits = false; System.Numerics.Vector3 spot = default;
@@ -259,6 +284,7 @@ namespace Fdp.Toolkit.Motion
                 new AirRouteCompileSystem(motion),   // ⭐ CE-3293 S5 — a route edited while paused is compiled at once
                 motion,
                 new DescentLandingSystem(),
+                new CargoRigSystem(),   // ⭐ CE-13161 — a dropped vehicle is freed by the men beside it
             };
             if (after != null) list.AddRange(after);
             PostSimulationSystems = list;

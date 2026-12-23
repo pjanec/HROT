@@ -7,7 +7,7 @@
     "subsystemType": "Hrot.Scenario",
     "schemaVersion": "1.0",
     "terrainName": "indirect-fire-range",
-    "description": "What: A parked bus with six seated soldiers. Four are ordered to a line 12 m beside it: each stands up, walks the aisle to a door, waits for it to open and steps out. The fifth is told to stand up and then to sit down again; the sixth is told nothing. Judge: (F1) the four are out within a minute; (F2, F3) the fifth stood in the aisle and sat again. (R1) nobody passes a wall; (R2) the sixth keeps his seat. Fail: men appearing outside the hull, walking through its side, or a door that never opens. CE-3757 / CE-3759."
+    "description": "What: A parked bus with six seated soldiers. Four are ordered out, and at 35 s to a line 12 m beside it: each stands up, walks the aisle to a door, waits for it to open and steps out. The fifth is told to stand up and then to sit down again; the sixth is told nothing. Judge: (F1) the four are out within a minute; (F2, F3) the fifth stood in the aisle and sat again. (R1) nobody passes a wall; (R2) the sixth keeps his seat. Fail: men appearing outside the hull, walking through its side, or a door that never opens. CE-3757 / CE-3759."
   },
   "entities": {
     "fb375901-0000-4000-8000-000000000001": {

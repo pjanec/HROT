@@ -620,7 +620,7 @@ public sealed class DoorAwareQueryFilter : IDtQueryFilter
     public bool PassFilter(long refs, DtMeshTile tile, DtPoly poly)
     {
         if (!Base.PassFilter(refs, tile, poly)) return false;
-        if ((poly.flags & (Fdp.Toolkit.Navigation.NavPolyFlags.Jump | Fdp.Toolkit.Navigation.NavPolyFlags.Climb | Fdp.Toolkit.Navigation.NavPolyFlags.Ladder)) != 0 && (poly.flags & _linkFlags) == 0) return false;   // ⭐ CE-3721 — and a LADDER link for a mover carrying the LadderModifier (every person)   // ⭐ CE-4623 AB-6 — a jump link is for a jumper alone; ⭐ CE-13037 — a climb link for a mover allowed to climb
+        if ((poly.flags & (Fdp.Toolkit.Navigation.NavPolyFlags.Jump | Fdp.Toolkit.Navigation.NavPolyFlags.Climb | Fdp.Toolkit.Navigation.NavPolyFlags.Ladder | Fdp.Toolkit.Navigation.NavPolyFlags.Lift)) != 0 && (poly.flags & _linkFlags) == 0) return false;   // ⭐ CE-3721 — and a LADDER link for a mover carrying the LadderModifier (every person)   // ⭐ CE-4623 AB-6 — a jump link is for a jumper alone; ⭐ CE-13037 — a climb link for a mover allowed to climb
         if (NavDoorways.IsWoods(poly.GetArea()) && _woodsCost <= 0f) return false;   // ⭐ CE-4369 — a wheeled vehicle never enters a wood (Q-T1); ⭐ CE-4624 — a minefield over a wood is still a wood
         if (NavDoorways.IsCrater(poly.GetArea()) && !_canOpenDoors) return false;   // ⭐ CE-4591 (D-2) — no vehicle drives through a crater; infantry crosses; ⭐ CE-4624 — nor through a mined one
         if (!_doorPolys.TryGetValue(refs, out int door)) return true;

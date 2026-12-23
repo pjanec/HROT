@@ -378,16 +378,21 @@ namespace Fdp.Toolkit.Perception.LineOfSight
     {
         private readonly Dictionary<int, int> _carrierOf = new();
         private readonly Dictionary<int, int> _frameOf = new();   // ⭐ CE-3748 — who stands in which frame (Aboard)
+        private readonly HashSet<int> _fittings = new();          // ⭐ CE-13148 — the guns on their mounts (Riding.IsFitting)
 
         /// <summary>Records every embarked entity's carrier and every standing body's frame (by index — the skip convention of the colliders).</summary>
         public void Build(ISimulationView view)
         {
             _carrierOf.Clear();
             _frameOf.Clear();
+            _fittings.Clear();
             var repo = view as EntityRepository;
             if (repo == null || repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>())
                 foreach (var e in view.Query().With<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>().Build())
+                {
                     _carrierOf[e.Index] = view.GetComponentRO<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(e).VehicleEntity.Index;
+                    if (repo != null && Fdp.Toolkit.Behavior.Riding.IsFitting(repo, e)) _fittings.Add(e.Index);
+                }
             // ⭐⭐ CE-3748 (Vehicles_With_Decks H-2 / C-1) — a man STANDING in a frame (a landing craft's well) rides with it: its hull does not blind him
             if (repo == null || repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.Aboard>())
                 foreach (var e in view.Query().With<Fdp.Toolkit.Terrain.Aboard>().Build())
@@ -405,7 +410,8 @@ namespace Fdp.Toolkit.Perception.LineOfSight
         /// ⭐ C-1: two men standing in one frame do not (the <see cref="Fdp.Toolkit.Behavior.Riding"/> rule, on the batch's index maps).
         /// </summary>
         public bool Together(Entity collider, Entity skip)
-            => skip.Index >= 0 && (GroupOf(collider.Index) == GroupOf(skip.Index) || Carries(collider.Index, skip.Index) || Carries(skip.Index, collider.Index));
+            => skip.Index >= 0 && (GroupOf(collider.Index) == GroupOf(skip.Index) || Carries(collider.Index, skip.Index) || Carries(skip.Index, collider.Index)
+                || (_fittings.Contains(collider.Index) && Carries(GroupOf(collider.Index), skip.Index)));
 
         private int Up(int index) => _carrierOf.TryGetValue(index, out var c) ? c : _frameOf.TryGetValue(index, out var f) ? f : -1;
 

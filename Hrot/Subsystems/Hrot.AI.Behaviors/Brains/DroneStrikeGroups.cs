@@ -58,6 +58,32 @@ namespace Hrot.AI.Behaviors.Brains
 
             var info = world.GetComponentRO<EntityInfo>(hq);
             string group = GroupNameOf((string)info.Name, stock.Launched + 1);
+            var names = new string[total];
+            var types = new long[total];
+            int n = 0;
+            for (int i = 0; i < drones.Length; i++)
+            {
+                DroneStocks.TryTake(ref stock, drones[i].Type, drones[i].Count);
+                for (int c = 0; c < drones[i].Count; c++, n++)
+                {
+                    names[n] = DroneNameOf(group, n + 1);
+                    types[n] = drones[i].Type;
+                }
+            }
+            Launch(world, hq, hqNid, hqType, ref stock, group, names, types, null, play, paramsJson);
+            return true;
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13111</c> (W&amp;B §10.11) — the ONE launch path of a carrier (a drone HQ's strike group, a ship's boat wave): asks ONE creation for the group unit
+        /// <paramref name="group"/> and one per item (<paramref name="names"/> / <paramref name="types"/>, side by side at the launch point, each linked to its HQ, with
+        /// <paramref name="extras"/>[k] added when given — a boat's <c>CarriedLoad</c>), writes the already-reduced <paramref name="stock"/> and remembers the group as
+        /// pending (<see cref="DroneStrikeGroupSystem"/> gives it its items and <paramref name="play"/> once they exist here).
+        /// </summary>
+        internal static void Launch(EntityRepository world, Entity hq, int hqNid, Fdp.Toolkit.Tkb.Domain.DroneHqDto? hqType, ref DroneStock stock, string group,
+                                    string[] names, long[] types, object?[]? extras, string play, string paramsJson)
+        {
+            var info = world.GetComponentRO<EntityInfo>(hq);
             var rot = world.GetComponentRO<SimTransform>(hq).Rotation;
             // ⭐ CE-13090 (Drone_War §14.11 DW-31) — a FLYING platform (a helicopter) releases its drones in the air: under it, at its velocity; a standing one beside it
             bool flying = InFlight(world, hq, out var platformVelocity);
@@ -65,6 +91,7 @@ namespace Hrot.AI.Behaviors.Brains
                             : (Vector3)DroneHqs.LaunchPointOf(world, hq, hqType?.LaunchForwardM ?? 6f);
             var side = Vector3.Transform(Vector3.UnitY, rot); side.Z = 0f;
             side = side.LengthSquared() < 1e-6f ? Vector3.UnitY : Vector3.Normalize(side);
+            float spacing = extras != null ? BoatSpacingM : SpacingM;
 
             world.Bus.PublishManaged(new EntityCreationRequest
             {
@@ -78,32 +105,25 @@ namespace Hrot.AI.Behaviors.Brains
                     new EntityInfo { Name = group, ForceId = info.ForceId },
                 },
             });
-            var names = new string[total];
-            var types = new long[total];
-            int n = 0;
-            for (int i = 0; i < drones.Length; i++)
+            int total = names.Length;
+            for (int n = 0; n < total; n++)
             {
-                DroneStocks.TryTake(ref stock, drones[i].Type, drones[i].Count);
-                for (int c = 0; c < drones[i].Count; c++, n++)
+                float off = (n - (total - 1) * 0.5f) * spacing;
+                var born = new List<object>
                 {
-                    names[n] = DroneNameOf(group, n + 1);
-                    types[n] = drones[i].Type;
-                    float off = (n - (total - 1) * 0.5f) * SpacingM;
-                    var born = new List<object>
-                    {
-                        new SimTransform { Position = at + side * off, Rotation = rot },
-                        new EntityInfo { Name = names[n], ForceId = info.ForceId },
-                        new DroneHqLink { Hq = new EntityLink(new EntityRef(hqNid)) },
-                    };
-                    if (flying) born.Add(new SimVelocity { Linear = platformVelocity });   // ⭐ CE-13090 — it leaves the rack at the platform's speed
-                    world.Bus.PublishManaged(new EntityCreationRequest
-                    {
-                        RequestId = Guid.NewGuid(),
-                        OwnerAppInstanceId = Hrot.Core.Network.EntityCreationRouting.DefaultEntityCreationRequestProcessor,
-                        TkbType = (TkbTypeId)drones[i].Type,
-                        InitialComponents = born,
-                    });
-                }
+                    new SimTransform { Position = at + side * off, Rotation = rot },
+                    new EntityInfo { Name = names[n], ForceId = info.ForceId },
+                    new DroneHqLink { Hq = new EntityLink(new EntityRef(hqNid)) },
+                };
+                if (flying) born.Add(new SimVelocity { Linear = platformVelocity });   // ⭐ CE-13090 — it leaves the rack at the platform's speed
+                if (extras != null && n < extras.Length && extras[n] != null) born.Add(extras[n]!);
+                world.Bus.PublishManaged(new EntityCreationRequest
+                {
+                    RequestId = Guid.NewGuid(),
+                    OwnerAppInstanceId = Hrot.Core.Network.EntityCreationRouting.DefaultEntityCreationRequestProcessor,
+                    TkbType = (TkbTypeId)types[n],
+                    InitialComponents = born,
+                });
             }
             world.SetComponent(hq, stock);
             var pending = world.HasManagedComponent<PendingStrikeGroups>(hq) ? ((ISimulationView)world).GetManagedComponentRO<PendingStrikeGroups>(hq).Groups : Array.Empty<PendingStrikeGroup>();
@@ -114,8 +134,10 @@ namespace Hrot.AI.Behaviors.Brains
                 GroupName = group, DroneNames = names, DroneTypes = types, Play = play ?? "", ParamsJson = paramsJson ?? "", AskedAt = (SimInstant)OneManCommand.Now(world),
             };
             world.SetManagedComponent(hq, new PendingStrikeGroups { Groups = next });
-            return true;
         }
+
+        /// <summary>⭐ <c>CE-13111</c> — boats of a wave side by side at the launch point (m): an RHIB is 3.5 m wide.</summary>
+        public const float BoatSpacingM = 15f;
 
         /// <summary>
         /// ⭐ <c>CE-13090</c> (DW-31) — is the platform in the air (<see cref="FlightState.Airborne"/> — its motion model sets it 0 on its gear), and its velocity. A platform
@@ -208,8 +230,14 @@ namespace Hrot.AI.Behaviors.Brains
                     for (int k = 0; k < p.DroneNames.Count; k++)
                         if (world.Bus.IsRegistered<CmdAssignSubordinate>())
                             world.Bus.Publish(new CmdAssignSubordinate { Subordinate = FindDrone(world, p.DroneNames[k], force), Commander = group, Designation = TacticalDesignation.Wingman });
+                    // ⭐ CE-13122 — a BOAT WAVE's group is a unit of boats, never an infantry squad: no squad SOP of its own (📌 sr-raid-opposed: the default squad SOP
+                    //   reacted to the beach sentry — ReactToContact over BoatWave — gave the RHIBs a man's AdvanceTo / CombatPosture and they drifted back to the ship; the
+                    //   men aboard keep their own squads' SOPs). Set at Superior, so the type's default cannot take it back.
+                    if (ShipToShore.IsWaveName(p.GroupName) && world.Bus.IsRegisteredManaged<AssignSopEvent>())
+                        world.Bus.PublishManaged(new AssignSopEvent { Entity = group, BehaviorName = Hrot.Map.Definitions.Behavior.BehaviorNames.InertSop, JsonParams = "{}", Origin = BehaviorOrigin.Superior });
                     if (p.Play.Length > 0 && world.Bus.IsRegisteredManaged<AssignBehaviorEvent>())
                         world.Bus.PublishManaged(new AssignBehaviorEvent { Entity = group, BehaviorName = p.Play, JsonParams = p.ParamsJson.Length > 0 ? p.ParamsJson : "{}", Origin = BehaviorOrigin.Superior });
+                    if (ShipToShore.IsWaveName(p.GroupName)) ShipToShore.CoverLanding(world, hq, group, p.ParamsJson);   // ⭐ CE-13122 (SR-9) — the landing's own fires
                     Assigned++;
                     changed = true;
                     continue;
@@ -267,7 +295,8 @@ namespace Hrot.AI.Behaviors.Brains
                 var m = roster.SubordinateEntities[i];
                 if (!m.IsNull && world.IsAlive(m) && world.GetLifecycleState(m) != EntityLifecycle.TearDown) return;
             }
-            if (!DroneStrikeGroups.IsStrikeGroupName((string)world.GetComponentRO<EntityInfo>(group).Name)) return;
+            string gname = (string)world.GetComponentRO<EntityInfo>(group).Name;
+            if (!DroneStrikeGroups.IsStrikeGroupName(gname) && !ShipToShore.IsWaveName(gname)) return;   // ⭐ CE-13111 — a boat wave dissolves as a strike group does
             if (Fdp.Toolkit.NetworkSpawning.NetworkEntityDestroy.Request(world, group, "strike group spent")) world.SetLifecycleState(group, EntityLifecycle.TearDown);
             else world.DestroyEntity(group);
             Dissolved++;

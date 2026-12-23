@@ -181,6 +181,20 @@ namespace Fdp.Toolkit.Perception.Tests
             world.RemoveComponent<Fdp.Toolkit.Terrain.Aboard>(mate);
             world.RemoveComponent<PhysicsCollider>(mate);
 
+            // ⭐ CE-13148 — the craft's own gun on its mount (seated, no stated height) is part of the craft to a man standing aboard; to a man on the shore it is a body
+            world.RegisterComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>();
+            var gun = world.CreateEntity();
+            world.AddComponent(gun, new SimTransform { Position = new Vector3(2f, 0f, 0f) });
+            world.AddComponent(gun, new PhysicsCollider { Radius = 0.5f });
+            Assert.False(Sees(world, new PlanarCircleLosStrategy(PhysicsRadiusReader()), man, tgt), "a gun standing loose on the line hides the target");
+            world.AddComponent(gun, new Fdp.Toolkit.Behavior.Components.IsEmbarkedTag { VehicleEntity = craft, Exposed = 1 });
+            Assert.True(Sees(world, new PlanarCircleLosStrategy(PhysicsRadiusReader()), man, tgt), "the man aboard sees past his own craft's mounted gun");
+            Assert.True(Fdp.Toolkit.Behavior.Riding.RidesWith(world, man, gun), "his own rounds pass it too");
+            world.SetComponent(gun, new PhysicsCollider { Radius = 0.5f, Height = 1.7f });
+            Assert.False(Sees(world, new PlanarCircleLosStrategy(PhysicsRadiusReader()), man, tgt), "a seated MAN on the line is an ordinary body to a man standing aboard");
+            world.RemoveComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(gun);
+            world.RemoveComponent<PhysicsCollider>(gun);
+
             var outsider = world.CreateEntity();                               // on the shore, looking at the target across the craft
             world.AddComponent(outsider, new SimTransform { Position = new Vector3(-5f, 0f, 0f) });
             Assert.False(Sees(world, new PlanarCircleLosStrategy(PhysicsRadiusReader()), outsider, tgt), "without a layout the craft's collider blinds an outsider");

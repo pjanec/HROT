@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 build-state: DESIGN — options analysed, lean stated; NOT ruled
-updated: 2026-12-05 (§18.2a a serial-before-the-phase writer's type is a stable read, CE-8337) · 2026-11-13 (§18.8 next conversions as built)
+updated: 2026-12-22 (§18.2a the weapon phase declares the target SimTransform it reads, CE-8334) · 2026-12-05 (§18.2a a serial-before-the-phase writer's type is a stable read, CE-8337) · 2026-11-13 (§18.8 next conversions as built)
 current-answer: ⭐ §18.8 the next conversions as built (shared locks, coarse jobs, the staff phase) · §18.5 THE RULE AND THE BRAINS AS BUILT (overnight build, exp/threaded-build) · §16 POC 4 as built (one pool; no dependency scheduler) · §13 a job system? (the lean POC 4 tested) · §15 POC 3 as built (the cheap wins) · §14 POC 2 as built (the brain pre-score) · §12 R-4209 the sampled timer · §11 the aggregate (where the time is) · §10 after the experiment (R-4208, the emitter fix) · §9 the AS-BUILT of the overnight experiment (exp/parallel-sim) · §8 interleaving and quantizing (do less per frame) · §7 determinism is a switchable MODE (R-4207) and what per-batch buffers cost · §2 the lean · §1 what exists (measured) · §3 the options · §4 the hazards · §5 the staged plan · §6 open
 stale-below: nothing
 related-designs:
@@ -638,6 +638,7 @@ flag checked first keeps serial code near free; to measure before the build. ⭐
 | ⭐ a cross read is a TICK-START read unless nothing in the phase writes the type (then a job's stable read, `IStableReads`) | the 17 squad-play reads added are tick-start reads: `WeaponState` is written in the phase (`AimAndFireExecutor`), and a stable read is correct only for a type proven unwritten |
 | ⭐ **CE-8337 (`2026-12-05`) — a type a SERIAL system writes in the same Simulation BEFORE the phase is a STABLE read, never a tick-start one**: the kernel captures the view before Simulation dispatches (`ModuleHostKernel.cs:808`), so a row that serial system makes this frame is not in it and the tick-start read throws. `BrainJob` declares `AimedShot` · `EngagementFigure` · `CourseProgress` stable (their writers run in the brain's Simulation ahead of the phase — `CgfLogicPack`) | 📐 fc-static: a measure read a fresh `AimedShot` under `HROT_READ_CHECK=1` |
 | ⭐ **CE-8341 (`2026-12-05`) — the same rule for a type written only at SPAWN**: `CarKinematicsSystem.MoveJob` reads a carried weapon's `Mountable` (`CarryLoad.Factor`) on the LOAD, another entity; nothing writes `Mountable` in the move phase ⇒ declared stable, not tick-start; likewise a RAM order's target id (`RamOrder.Target.Resolve` reads `NetworkIdentity`) | 📐 split `dt-flight-log` under `HROT_READ_CHECK=1`: *"a read of Mountable on entity 6 while processing 5"* |
+| ⭐⭐ **CE-8334 (`2026-12-22`, drone, the old-bug sweep) — THE SAME TRAP, THE OTHER WAY ROUND, AND IT SAT OPEN SINCE `2026-12-05`**: the WEAPON dispatch phase reads the TARGET's `SimTransform` in eleven places (`AimAndFireExecutor` — the seat arc `:770`, the aim point `:408`, the min range `:805`, the napalm gate `:818`, the release cue `:830`, the range `:883`, the station arc `:950`, the friend-in-the-burst `:1053`, the bomb release `:323`) and declared it in NEITHER `DeclareTickReads()` nor `DeclareStableReads()`. ⚠ The declared set is **process-wide** (`ParallelReadCheck.cs:148` `Set(ref s_unmanaged, …)` on a static), so in a full run `BrainReads.Declare()` (`BrainReads.cs:22`) declared `SimTransform` and every one of those reads was served from the tick-start view **by luck of registration order** — a host or a fixture that runs the weapon phase without the brain's declaration threw. ⭐ Fixed by the weapon phase declaring it itself, **tick-start** (the walkers and physics write it, and the brain already reads it a tick old ⇒ production behaviour unchanged) | 📐 `AimAndFireExecutorTests.CE2166_ThroughTheDispatcher_A10SecondCooldown_FiresEvery10Seconds` under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1`: *"a read of SimTransform on entity 0 while processing 1"* (`ParallelReadCheck.cs:201` ← `HoldOf :770` ← `DispatchJob.Execute :178`) — red before the one-line declaration, green after, same command. ⚠ **The lesson generalises: a GLOBAL declared set means a missing declaration is INVISIBLE in the full product and only shows in a narrower host** — the row above says never rely on another phase's declaration; this is what it costs when you do |
 | ⭐⭐ **the permanent rail** — `DrillsUnderTheReadCheckTests` runs `SquadManeuverTests` in a child test run with `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1` (the check is fixed per process) and names every undeclared type | red-proved: `DoorState` undeclared ⇒ *"5 drill(s) red … undeclared cross reads of: DoorState"* |
 | ⏭ the target is unchanged: the GENERATOR emits each asset's set (table above); the hand lists stand for it until then | |
 
@@ -678,6 +679,22 @@ The 26 left are timing and refusal-text differences of the rules under the phase
 lag; the rails assert the same outcome serial and parallel. And the rules' tree is prepared before the phase by `AiBrainReads.Contribute`
 (the loader every host goes through), no longer only by `CgfLogicPack`. 📐 Rule suites (190): serial 190/190, `HROT_PARALLEL_SIM=1` 190/190,
 `+ HROT_READ_CHECK=1` 190/190. Permanent rail: `DrillsUnderTheReadCheckTests.TheRules_AsTheParallelPhase_MakeNoUndeclaredCrossReadOrWrite`.
+
+#### 18.2d ⭐ Ruling — the EXISTENCE of another entity's component comes from the same world as its VALUE *(R-4435, CE-13176, `2026-12-23` — build-state: READY-TO-BUILD, ship)*
+
+🔒 User, `2026-12-23`: *"has component simply must not return something else than what get component is accessing. This is an obvious error. So we simply must fix the has component no matter what it means anywhere, because it's wrong as it is"* · *"yes, give it to ship"*.
+
+📐 **The defect (measured by the drone lane, `DECISIONS_Drone.md` §1):** inside a parallel phase `GetComponentRO<T>(other)` is routed to the last-tick
+copy (`EntityRepository.cs:1380` → `ParallelReadCheck.OtherUnmanagedRO`, `ParallelReadCheck.cs:194-203`), but `HasComponent<T>(other)` is not
+(`EntityRepository.cs:1129-1137` → the live accessor). ⇒ the guard `HasComponent` then `GetComponentRO` asks the LIVE world and reads the LAST-TICK one:
+a component the other entity gained during the tick passes the guard and the read throws (checks on) or reads the live row across threads (checks off).
+8 of the 10 civilian demos abort on it (`Demeanour`, `EffectState`, `AreaEffectCloud`).
+
+| ⭐ the rule | |
+|---|---|
+| `HasComponent<T>(other)` (and its managed twin) answers by **exactly the routing of `GetComponentRO<T>(other)`**: outside a phase, own entity, or a type stable in the phase ⇒ live; another entity, a declared type ⇒ the LAST-TICK world's `Has`; another entity, an undeclared type ⇒ throws with the checks on (the read's own rule), live with them off | ⛔ no second rule, no opt-in API: the one existing call becomes consistent everywhere |
+| ⇒ a component another entity gains or loses during a tick is seen by the others next tick — as its value already is | the one-tick rule (§18.2c) applied to existence |
+| ⚠ the same shape to measure in the same pass: `IsAlive(other)` (an entity created / destroyed in the tick) and a query iterating other entities by component inside a phase | fix the same way if they answer from the live world |
 
 ### 18.3 ⭐ As measured — the cost of the per-read cross-entity check *(branch `exp/read-check`, CE-4454; status: [`STATUS_Read_Check.md`](blueprints/batches/STATUS_Read_Check.md); the design is §18.2 above)*
 

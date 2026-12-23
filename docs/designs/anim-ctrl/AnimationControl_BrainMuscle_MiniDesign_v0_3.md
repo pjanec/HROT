@@ -42,6 +42,9 @@
 > assignment), §10 (end-to-end round-trip walkthrough), §11 (deliberate
 > non-scope), §12 (implementation roadmap).
 >
+> **Known rot, fixed (`CE-3308`):** §5 said every notify event crosses
+> nodes; `FootstepEvent` does not (DD-3 decides it). §5 now says so.
+>
 > **Audience:** Anyone new to the animation architecture (primary).
 > Engine architect (historical sign-off record). Cross-team reviewers
 > evaluating the architecture without needing the full DD detail.
@@ -352,7 +355,10 @@ QoS: critical-correctness events (`MontageEndedEvent`, `HitWindowOpenedEvent`,
 `StanceChangedEvent`) are Reliable. Cosmetic events (`FootstepEvent`,
 generic `AnimNotifyEvent`) can be BestEffort.
 
-Cross-node propagation: each event has an `INetworkEventTranslator`
+Cross-node propagation: each event **except `FootstepEvent`, which is
+Muscle-local** (DD-3's propagation table,
+`.dev/_DONE/anim-ctrl/DD-3_EventCatalog_AnimationNotify_v1_3.md`; `CE-3308`),
+has an `INetworkEventTranslator`
 egress on the Muscle and an ingress on the Brain that republishes onto the
 Brain's local `FdpEventBus`, matching the `WeaponFire` / `EntityDamage`
 precedent.

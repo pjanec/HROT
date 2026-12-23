@@ -59,7 +59,7 @@ namespace Hrot.AI.Behaviors.Brains
                 .StatefulAction(bb => bb.Order, bb => bb.State, Run);
 
         public static NodeStatus Run(ref SquadDismountParams p, ref SquadPlayState ws, Entity self, EntityRepository world)
-            => SquadManeuverRunner.Tick<SquadDismountPlay, SquadDismountParams>(ref p, ref ws, self, world);
+            => SquadManeuverRunner.TickOrPassDown<SquadDismountPlay, SquadDismountParams>(BehaviorNames.SquadDismount, ref p, ref ws, self, world);   // ⭐ CE-13165 — on a platoon HQ: passed down
 
         /// <summary>⭐ <c>CE-2347</c> — a man dead or down does not keep his squad "aboard": he cannot get out, so a dismount waiting for him
         /// never ends and the rows that start one fire again. 📌 Live on <c>uc-urban-battle</c>: Squad B, its dead still seated in the wrecked
@@ -206,7 +206,7 @@ namespace Hrot.AI.Behaviors.Brains
         [Fbt.Kernel.SharedAiCondition]
         public static bool Riding(Entity self, EntityRepository world)
         {
-            if (!world.HasComponent<UnitRoster>(self)) return false;
+            if (!world.HasComponent<UnitRoster>(self) || TaskLeavesTheAircraft(world, self)) return false;
             var roster = world.GetComponentRO<UnitRoster>(self);
             bool any = false;
             for (int i = 0; i < roster.Count; i++)
@@ -218,6 +218,13 @@ namespace Hrot.AI.Behaviors.Brains
             }
             return any;
         }
+
+        /// <summary>⭐ <c>CE-13157</c> (aero, first flight of <c>ab-haho-team</c>) — the squad's own task, running or paused, is the jump itself (<c>CanopyTeamFlight</c>): riding on would hold it back for the whole flight.</summary>
+        private static bool TaskLeavesTheAircraft(EntityRepository world, Entity self)
+            => (world.HasComponent<BehaviorState>(self) && world.GetComponentRO<BehaviorState>(self).ActiveBehaviorHash == TeamFlightHash)
+               || Fdp.Toolkit.Behavior.Systems.BehaviorIngressSystem.PausedTaskOf(world, self)?.Hash == TeamFlightHash;
+
+        private static readonly int TeamFlightHash = BehaviorHash.FromName(BehaviorNames.CanopyTeamFlight);
 
         private static bool AllRiding(EntityRepository world, Entity member, int depth)
         {
@@ -338,7 +345,8 @@ namespace Hrot.AI.Behaviors.Brains
                                                && (Fdp.Toolkit.Spatial.Eqs.VehicleCover.IsStanding(world, carrier) || !ConvoyConditions.CanMove(world, carrier))
                                                && !PushingThrough(world, carrier),
                     AboardWhere.Roping      => phase == Fdp.Toolkit.Navigation.NavigationPhase.Roping,     // ⭐ CE-1118 H-1
-                    AboardWhere.Dropping    => phase == Fdp.Toolkit.Navigation.NavigationPhase.Dropping,   // ⭐ CE-1118 H-1
+                    AboardWhere.Dropping    => phase == Fdp.Toolkit.Navigation.NavigationPhase.Dropping   // ⭐ CE-1118 H-1
+                                               && !AirfieldUse.IsPlane(world, carrier),   // ⭐ CE-13163 (R-2) — a PLANE releases its men itself (AirDrop, over its manifest): two jumpmasters sent the stick out at once
                     _                       => phase == Fdp.Toolkit.Navigation.NavigationPhase.Unloading,
                 };
             }

@@ -258,7 +258,7 @@ in the simulation's local frame (metres, x east, y north, z up) from HROT's terr
   the third breaks it), a man firing out breaks it at once, a grenade's fragments or a big blast's pressure shatter it, and a breach takes it
   with the wall. A broken window lets sound into the building and is an open hole again; no navmesh rebake. Saved and replicated; the
   3-D map draws the pane, a crack star at each hit, an open hole with shards in the frame, a shard burst and the sound of breaking glass,
-  the same on every map node, a late joiner included. (R-5068; CE-5032, CE-5033, CE-5034) ✅ `gw-shoot-the-window` · `gw-fire-out`
+  the same on every map node, a late joiner included. (R-5068; CE-5032, CE-5033, CE-5034) ✅ `gw-shoot-the-window` (the break; the crack states are rails, `WindowDamageTests` — CE-6542) · `gw-fire-out`
 
 ## 2b. Dynamic terrain — the ground and the walls change while the simulation runs *(✅ built `2026-11-14`…`15` by the `terrain` lane — the remainders marked 📐; the programme: [PLAN_Dynamic_Terrain](PLAN_Dynamic_Terrain.md), CE-4604)*
 
@@ -358,10 +358,13 @@ little a soldier shows. Every bullet below runs on all nodes and reaches the ima
 - **The hand jammer:** a soldier carrying one switches it on when an attack drone he has identified closes inside 150 m, and off 20 s after the sky is
   clear, so the other side cannot find him by it. ▶ `front-jammer-burst` ✅ (5 / 5)
 - **Fire discipline under drones** *(R-4420)*: a small drone is not a big aircraft — soldiers hide, keep still and report a drone; only the
-  machine gunner and the shotgun man fire, and only at a drone that is ATTACKING them, inside 100 m (a rifle 20 m); a recon drone overhead is
-  never shot at, and the defence keeps fighting the ground attack under it. Every air contact is classified (recon, FPV, bomber; attacking or
+  machine gunner and the shotgun man fire, and only at a drone that is ATTACKING them, inside 100 m (the man it dives at: any small arm from 50 m, R-4427); a recon drone overhead is
+  never shot at, nor is one only heard, and the defence keeps fighting the ground attack under it. Every air contact is classified (recon, FPV, bomber; attacking or
   not). ▶ `front-trench-assault-under-drone` ✅ the drone rows (5 / 6; the remaining row is the trench occupation, CE-13015) · `front-open-fire` ✅
-  (3 / 3)
+  (3 / 3) · `front-hold-fire` ✅ (9 / 9: recon overhead, nobody fires; an FPV at the machine gunner, only he fires) · `front-fpv-bait` ✅ (6 / 6: a low
+  pass, nobody fires; ⏳ the drone's half — a man fires and is recognised — not covered)
+- **The recon drone at work:** it circles high, follows a man who walks off, and flies home at its battery's reserve. ▶ `front-recon-orbit` ✅ (10 / 10);
+  ⏳ lingering over a man it only hears has no scenario
 - **Drawn in Unreal and on the 3-D map:** trench walls in matt soil with grass at the lip, board floors, dugout and bunker roofs, camouflage nets,
   burnt woods, and every buried room and tunnel — sent through the gateway with their DIS codes (unreal-ig U-31…U-38, CE-11128…CE-11130). ⏳ the
   3-D map's colours for the earthworks (ui CE-13060)
@@ -371,7 +374,8 @@ little a soldier shows. Every bullet below runs on all nodes and reaches the ima
   ▶ `front-team-post` ✅; a drone flies into a house and looks room by room and up the stairs, a strike drone hits the enemy it finds, a squad asks
   for a drone look before it clears a house ▶ `front-drone-house-look` · `front-drone-house-strike` · `front-drone-house-radio` · `front-house-drone-first` ✅.
   🚧 built, its scenario in work (drone lane): the recon drone that follows, lingers and reports (`front-recon-orbit`); holding fire under a recon drone
-  (`front-hold-fire`); the attacked man firing at a diving drone from 50 m — the outcome band (`front-fpv-vs-rifles-share`, 3 of 5, outside the band).
+  (`front-hold-fire`); the attacked man firing at a diving drone from 50 m — the outcome band (`front-fpv-vs-rifles-share`, 3 of 5, outside the band);
+  an FPV hunting an area picks the drone crew before closer riflemen, circles a man who drops into a hole instead of forgetting him, and commits when he re-emerges ▶ `front-fpv-hunt` ✅ (12 / 12, `2026-12-22`).
 - 🚧 **Coordinated drone strikes and swarms — built, scenarios not yet written**: a vehicle stopped by its tracks or engine and finished by follow-up
   drones, several drones converging from different directions at once; drones as a stock at the post or a launch platform (a truck, a helicopter), each
   strike creating its own group; ⭐ **the same code carries autonomous swarms** (supervised over a satellite link, or fully autonomous after launch) — the
@@ -394,8 +398,14 @@ little a soldier shows. Every bullet below runs on all nodes and reaches the ima
   the vehicle's own model): people aboard walk on its own navmesh, stand on tilted floors and are carried; sight and fire pass its windows and doors and stop
   at its walls; a hit through the hull is a hit on the vehicle; a vehicle's doors, breaches and inner walls are its own. Built for a landing craft's well, a
   patrol boat's deck (the Swift), a transport aircraft's hold and upper deck (the C-130) and a city bus's saloon (12 seats, the rest stand). ▶ `nv-deck-ride` ✅ ·
-  `nv-well-firefight` ✅ · `gb-deck-walk` ✅ (three men walk a turning boat's deck) · 🚧 the fighting-aboard set — `bus-firefight-moving`, `bus-ride`,
-  `gb-duel` and the rest (ship lane, [DESIGN_Fighting_Aboard](designs/naval/DESIGN_Fighting_Aboard.md)) · 📋 lifts and a tunnel train (terrain lane, stage D)
+  `nv-well-firefight` ✅ · `gb-deck-walk` ✅ (three men walk a turning boat's deck) · `nv-ship-decks` ✅ (down a companionway into a sailing ship's cabin) ·
+  a city bus rides with 11 men in their own seats and 4 in the aisle ▶ `bus-ride` ✅; men get in and out through its doors, which open for them, stand up
+  and sit down ▶ `bus-stand-and-sit` ✅; its windows break pane by pane ▶ `bus-window-shot` ✅; under fire the men drop to the floor and break out by the
+  door away from the gun ▶ `bus-under-fire` ✅; on the move men with rifles fire back from the windows and rounds come in through the glass
+  ▶ `bus-firefight-moving` ✅ · 🚧 the gunboat set — `gb-duel` and the rest ([DESIGN_Fighting_Aboard](designs/naval/DESIGN_Fighting_Aboard.md)) ·
+  📋 lifts and a tunnel train (terrain lane, stage D)
+- **Boarding a parked transport:** men ordered to places in a C-130's hold walk up its lowered rear ramp and stand there. ▶ `mb-c130-board` ✅ (⚠ the order
+  itself does not lower the ramp; a man aboard getting out does)
 
 
 ## 2e. Sea, rivers and the shore *(added `2026-12-22` — [DESIGN_Water_And_Boats](designs/naval/DESIGN_Water_And_Boats.md), [DESIGN_Small_Boat_Raids](designs/naval/DESIGN_Small_Boat_Raids.md))*
@@ -419,8 +429,11 @@ of it.
   line; a small ship answers as a support asset and creates the boats with their squads beside it — no soldiers stored on board; a gunboat covers the
   landing from the water, shifts its fire as the boats close, makes firing passes and drives through an ambush. ▶ `sr-ship-raid-quiet` (written, red
   until built) · the raid set of [DESIGN_Small_Boat_Raids §8](designs/naval/DESIGN_Small_Boat_Raids.md)
-- 🚧 **Gunboats** (ship lane): the two guns pick their own targets; a duel between gunboats — hold the range, keep the guns bearing, never stop under
-  fire, finish a disabled enemy, turn away when badly hit. ▶ `gb-two-guns-two-targets` · `gb-duel` (written, red until built)
+- ✅ **Gunboats** *(`2026-12-22`)*: each gunner picks his own target and fires his own gun inside its arc, at what he or the boat's lookout sees
+  ▶ `gb-two-guns-two-targets` ✅ · riflemen on deck fire over the side, duck when rounds come close and come up again ▶ `gb-deck-rifles` ✅ · a man knocked down at
+  the rail goes into the sea and the boat goes on without him ▶ `gb-man-overboard` ✅ · a duel between two gunboats: they keep moving with the enemy on the beam,
+  change course and speed, and turn away when badly hit ▶ `gb-duel` ✅ · the Swift works round to the quarter of an RHIB that cannot fire astern ▶ `gb-duel-vs-rhib` ✅
+  ([DESIGN_Fighting_Aboard](designs/naval/DESIGN_Fighting_Aboard.md))
 
 ## 3. Civilians and crowds
 
@@ -575,7 +588,7 @@ of it.
 ## 8. Buildings and close quarters
 
 - ✅ *(2026-11-18)* **Glass windows** — a window has a pane: rounds crack it, then break it, and a soldier firing out through a closed window
-  shatters it with his first shot; blast and nearby fragments break panes too. ▶ ✅ `gw-shoot-the-window` · ✅ `gw-fire-out`. ⏳ the glass drawn
+  shatters it with his first shot; blast and nearby fragments break panes too. ▶ ✅ `gw-shoot-the-window` (the pane breaks; the cracks are `WindowDamageTests`, CE-6542) · ✅ `gw-fire-out`. ⏳ the glass drawn
   on our map (ui, CE-5034) ([DESIGN_Glass_Windows](DESIGN_Glass_Windows.md))
 - 🚧 *(2026-11-18)* **Editing baked-in buildings** — removing a building that came with the terrain is built (the merge, CE-5027); ⏳ its doors and
   damage following, making an imported block enterable / adding a door, the toolbar tools and "Save terrain as" (CE-5028…CE-5031)
@@ -721,6 +734,10 @@ of it.
   A person fires only within 75° of where he faces, or turns first.
 - **Fast rope:** eight men rope onto a roof in under 8 s and form a ring. ▶ `ua-fast-rope-roof` ✅
 - **Parachute:** a stick of eight jumps from a release point upwind, lands near their points and assembles. ▶ `ua-airborne-drop` ✅
+- **Canopy routes:** a jumper under a steerable parachute flies a drawn route, turns into the wind to land, and drops the waypoints he can no longer reach. ▶ `ab-canopy-route` ✅ · `ab-route-headwind` ✅ · `ab-too-high` ✅ · `ab-route-shot-at` ✅
+- **Parachute teams:** four men fly one route as a stack, from a high opening or a long free fall, land beside each other and assemble. ▶ `ab-haho-team` ✅ · `ab-halo-team` ✅
+- **Transport aircraft drop:** a C-130 flies a drop run and releases vehicles over its ramp under cargo parachutes, then men by its side doors; the squad frees the vehicles, mounts, drives off and clears a house. ▶ `ab-c130-static-line` ✅ · `ab-c130-heavy-drop-raid` ✅
+- **Going home:** a plane out of ammunition returns to its airfield, lands, parks and is rearmed, and diverts when its runway stays blocked; helicopters park at a free spot. ▶ `af-sortie` ✅ · `af-divert` ✅ · `af-heli-park` ✅ · `af-hq-sortie` ✅
 - **Falling hurts** above 6 m/s.
 
 ## 12a. Simulated devices — a trainee's equipment with its own logic and HUD *(added `2026-11-28`, extended the same day — [DESIGN_Simulated_Devices](designs/devices/DESIGN_Simulated_Devices.md))*

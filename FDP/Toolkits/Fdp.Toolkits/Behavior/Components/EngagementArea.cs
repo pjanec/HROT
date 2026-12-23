@@ -277,10 +277,20 @@ namespace Fdp.Toolkit.Behavior.Components
 
         private static Entity CommanderOf(ISimulationView view, Entity e)
         {
-            if (view is EntityRepository repo && !repo.IsComponentTypeRegistered<UnitSubordinate>()) return Entity.Null;
-            if (!view.HasComponent<UnitSubordinate>(e)) return Entity.Null;
+            if (view is EntityRepository repo && !repo.IsComponentTypeRegistered<UnitSubordinate>()) return CarrierOf(view, e);
+            if (!view.HasComponent<UnitSubordinate>(e)) return CarrierOf(view, e);
             var commander = view.GetComponentRO<UnitSubordinate>(e).Commander;
             return !commander.IsNull && commander != e && view.IsAlive(commander) ? commander : Entity.Null;
+        }
+
+        /// <summary>⭐ <c>CE-13122</c> (📄 docs/designs/naval/DESIGN_Small_Boat_Raids.md §7b, SR-9) — a man with no commander of his own, embarked in a vehicle, takes his VEHICLE's
+        /// fire control (its sector and NoFire): a boat's gunners shift their fire when the boat does. Null when he rides nothing.</summary>
+        private static Entity CarrierOf(ISimulationView view, Entity e)
+        {
+            if (view is EntityRepository repo && !repo.IsComponentTypeRegistered<IsEmbarkedTag>()) return Entity.Null;
+            if (!view.HasComponent<IsEmbarkedTag>(e)) return Entity.Null;
+            var v = view.GetComponentRO<IsEmbarkedTag>(e).VehicleEntity;
+            return !v.IsNull && v != e && view.IsAlive(v) ? v : Entity.Null;
         }
 
         private static float Norm(float deg)

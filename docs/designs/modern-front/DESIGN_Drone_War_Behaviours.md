@@ -191,6 +191,10 @@ still man, and the linger budget decides whether the drone waits long enough (th
 | ReturnHome | at 20 % battery (`DroneBatteries.Remaining`) ⇒ to its post's launch point (`DroneHqs.LaunchPointOf`, `DroneHqDto.LaunchForwardM`), else where it began; lands ⇒ Success |
 | Down | battery out / jammed — unchanged |
 
+⭐ **Scenario `front-recon-orbit` ✅ 10 / 10** (`2026-12-22`, drone lane): on its ring at 80 m, follows a man jogging 160 m off, home at 20 %. 📐 Two facts for an
+author: a drone landed at its post is taken back into the stock and despawned (`DroneStrikeGroupSystem.TryRecover`), so no `atEnd` row can judge it landed; and a
+man under a dugout's roof is IDENTIFIED by its camera from the side by 3 s, before any sound ⇒ Linger needs a man fully enclosed (no scenario yet).
+
 Rails `AirAttackNodesTests.CE13031_*` (4) and `CE7028_*` (now turns home at its reserve).
 
 ### 5.2 DroneFpvHunt
@@ -221,12 +225,12 @@ attack:
 | Transit | outside 1.2 × the area's radius: straight at it at 20 m AGL, full speed |
 | Search | the ONE search circle at 60 m; a target is picked by `DroneTargets.Pick` (CE-13034's priority) — ⭐ only one its camera saw within 2 s (`seenWithinSeconds`, new) |
 | Pursue / Dive | `AirAttackNodes.Run` with the target — the operator's delay, the commit, battery / jamming, the transit defence: unchanged, not copied |
-| Loiter | before the commit (`AirAttackNodes.PursuingUncommitted`) the camera has not seen him for 3 s ⇒ circle his last remembered spot (30 m, 40 m AGL) for 60 s; seen again ⇒ Pursue; spent ⇒ Search. The spot stays in its memory: the observer chain reports it (no separate report) |
+| Loiter | before the commit (`AirAttackNodes.PursuingUncommitted`) the camera has not seen him for 3 s ⇒ circle his last remembered spot (30 m, 40 m AGL; arrival radius `AirAttackNodes.CircleArrivalM(radius)` = 7.5 m, CE-17000, so the 15.5 m 30 deg lead chord does not trip the 20 m default arrival stop) for 60 s; seen again ⇒ Pursue; spent ⇒ Search. The spot stays in its memory: the observer chain reports it (no separate report) |
 | Bait | nothing seen, a fresh (30 s) HEARD spot in the area not yet baited (four kept) ⇒ hover 15 m over it for 20 s; a man its camera now sees ⇒ Pursue |
 | Spent | battery out / jammed ⇒ the attack's own way down |
 
 ⚠ Deviation: Pursue still follows the target's TRUE position between sightings (the attack's B13); the hunt turns away only when sightings stop.
-Rails `AirAttackNodesTests.CE13032_*` (3).
+Rails `AirAttackNodesTests.CE13032_*` (3), `CE17000_*` (1); scenario `front-fpv-hunt`.
 
 ### 5.3 DroneBomberRaid
 
@@ -397,9 +401,9 @@ insurgent's rifle at 150–200 m. Three men fired while `CombatPosture` ran, BEF
 | the drone gunner and the shelter's fire | `EngageAircraft` and `ShelterFromAir`'s drone fire ask the gate by the aircraft itself |
 | ⭐ the reach, `2026-12-22` (CE-13081, R-4427) | the man a drone dives at may fire at it with any small arm from **50 m** (`AirDefenceWeapons.EveryoneFiresMetres`, was 20 m — R-4420 amended): 📐 `front-fpv-vs-rifles-share-1…5` measured 0 / 5 at 20 m (the riflemen never fired). The target pick still lets him fire only at a drone ATTACKING him; the hit chance stays the hit model's (`AirFactor`) |
 | rails | `AirDefenceNodesTests.CE13029_TheMgManFiresOnlyAtADroneAttackingHim_InsideAHundredMetres` (red-proved: each half, and `MayShoot`), `CE13075_…` (the near drone now diving at him); ⛔ SUPERSEDED in `CE2436_AU7_CanEngageADrone…`: "the M249 at 200 m" ⇒ 80 m yes, 200 m no |
-| scenarios | `front-trench-assault-under-drone` row (5) ✅ (nobody fires at the recon drone); `cc-battalion`, `ua-air-defence`, `ua-drone-shelter`, `front-foxhole-vs-fpv`, `front-foxhole-vs-rifle`, `front-open-fire` ✅. ⚠ `front-hold-fire` has no `checks.json` yet |
+| scenarios | `front-trench-assault-under-drone` row (5) ✅ (nobody fires at the recon drone); `cc-battalion`, `ua-air-defence`, `ua-drone-shelter`, `front-foxhole-vs-fpv`, `front-foxhole-vs-rifle`, `front-open-fire` ✅. ⭐ `front-hold-fire` ✅ 9 / 9 (`2026-12-22`, drone lane) |
 
-⭐ **`2026-12-22` (drone lane, CE-15000) — a drone only HEARD is behind the same rule.** The gate asked for a named target, so a blind burst at a rotor's sound passed it (📐 `front-fpv-bait`: two rounds from the foxhole at ~280 m). `PeekAndFireNodes.StartBurst` now refuses an evidence slot that is a heard aircraft, and `FreshestEvidence` skips it when the threat is something else. Any aircraft, manned too.
+⭐ **`2026-12-22` (drone lane, CE-15000) — a drone only HEARD is behind the same rule.** The gate asked for a named target, so a blind burst at a rotor's sound passed it (📐 `front-fpv-bait`: two rounds from the foxhole at ~280 m). `PeekAndFireNodes.StartBurst` now refuses an evidence slot that is a heard aircraft, and `FreshestEvidence` skips it when the threat is something else. Any aircraft, manned too. ✅ `front-fpv-bait` (the soldiers' half) 6 / 6 after it.
 
 ⭐ **As built `2026-12-20` (CE-13029's rest) — `ShelterFromAir` for a MAN on foot** (`ShelterFromAirNodes.OnFoot`: not a vehicle — `Locomotions.IsVehicle`, the one rule — nor a flyer; a vehicle keeps the V8 drill unchanged):
 

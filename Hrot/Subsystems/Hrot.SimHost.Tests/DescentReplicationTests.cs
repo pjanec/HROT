@@ -89,5 +89,22 @@ namespace Hrot.SimHost.Tests
                 Assert.Equal(1, egress.SentSampleCount);
             }
         }
+
+        /// <summary>⭐ <c>CE-13162</c> — the same for a vehicle a scenario puts RIGGED in the hold: its <c>CargoRig</c> goes out while it is constructing, or the node that moves it never has it. 🔴 Red-proof: <c>FromBirth</c> false ⇒ nothing sent (measured: a cluster's
+        /// HMMWVs never left the C-130).</summary>
+        [Fact]
+        public void CE13162_AVehicleCreatedRigged_IsPublishedWhileConstructing()
+        {
+            var (owner, vehicle, _, _) = Node(61, 62);
+            using (owner)
+            {
+                if (!owner.IsComponentTypeRegistered<CargoRig>()) owner.RegisterComponent<CargoRig>();
+                owner.SetLifecycleState(vehicle, EntityLifecycle.Constructing);
+                owner.AddComponent(vehicle, new CargoRig { DeRigSeconds = 30f });
+                var egress = new EntityCargoRigEgressTranslator(participant: null);
+                egress.ScanAndPublish(owner);
+                Assert.Equal(1, egress.SentSampleCount);
+            }
+        }
     }
 }

@@ -128,7 +128,7 @@ namespace Hrot.AI.Behaviors.Brains
         /// command instance (the dispatcher's <c>MoveStarted</c> entry reads it). ⚠ Not on <c>MoveToParams</c> — that struct is full.</remarks>
         public static unsafe bool Issue(EntityRepository world, Entity self, Vector3 destination, float speed, float arrivalRadius,
                                         MoveGait gait = MoveGait.Tactical, bool reverseAllowed = false, bool onSurface = false,
-                                        MoveSource source = MoveSource.SourceUnknown, RoadUse roadUse = RoadUse.Unspecified, uint layerMask = 0, bool indoors = false)
+                                        MoveSource source = MoveSource.SourceUnknown, RoadUse roadUse = RoadUse.Unspecified, uint layerMask = 0, bool indoors = false, bool landing = false, bool dropRun = false)
         {
             if (!world.HasComponent<LocomotionChannel>(self)) return false;
             if (TacticalGait.StanceFor(world, self, gait) is StanceId stance)
@@ -156,14 +156,18 @@ namespace Hrot.AI.Behaviors.Brains
                 //   per-man default (a man in a trench must not wander out on an ordinary move)
                 LayerMask      = layerMask,
                 // ⭐ CE-13078 — a drone's move INSIDE buildings: the motion node flies it room to room through open ways (FlyIndoors, CE-13076)
-                BackendForce   = indoors ? (byte)NavigationBackend.FlyerIndoors : (byte)0,
+                BackendForce   = indoors ? (byte)NavigationBackend.FlyerIndoors : landing ? (byte)NavigationBackend.AirfieldLanding : dropRun ? (byte)NavigationBackend.AirdropRun : (byte)0,   // ⭐ CE-13142 — landing: a plane's, at the parking spot
             };
             fixed (byte* dst = channel.Params)
             {
                 *(MoveToParams*)dst = moveToParams;
             }
+            // ⭐ CE-3810 — a move to cover that would keep him up in the fire longer than a rush is crawled
+            bool crawl = source == MoveSource.CoverSearch && world.HasComponent<SimTransform>(self)
+                         && UnderFire.CrawlsToCover(world, self, FlatMetres(world.GetComponentRO<SimTransform>(self).Position.AsVector3, destination), speed);
+            if (crawl) StanceRequest.Set(world, self, StanceId.Prone, UnderFire.DropBlendSeconds);
             // ⭐ AQ96 B / C — the reflex keeps this move honest from here on (the gait, the pace, the drop): UnderFireMoveSystem
-            UnderFire.Stamp(world, self, channel.ActionInstanceId, gait, asked, threatened);
+            UnderFire.Stamp(world, self, channel.ActionInstanceId, gait, asked, threatened, crawl);
             return true;
         }
 
@@ -185,6 +189,8 @@ namespace Hrot.AI.Behaviors.Brains
             };
         }
 
+        private static float FlatMetres(Vector3 a, Vector3 b) => Vector2.Distance(new Vector2(a.X, a.Y), new Vector2(b.X, b.Y));
+
         /// <summary>⭐ <c>CE-3079</c> H4 — stops the unit's MoveTo, if one is active (a new action instance so the executor lets go).
         /// The ONE stop: <see cref="EqsTacticsNodes"/>, <see cref="PostureNodes"/> and <see cref="DangerAreaNodes"/> route through it.</summary>
         public static void Stop(EntityRepository world, Entity self)
@@ -196,12 +202,16 @@ namespace Hrot.AI.Behaviors.Brains
             unchecked { loco.ActionInstanceId++; }
         }
 
+        /// <summary>How far (m) past the arrival radius a man may be shoved from the place he reached before he walks to it again.</summary>
+        private const float ShovedM = 0.6f;
+
         /// <summary>
         /// ⭐⭐ <c>CE-16000</c> (📄 docs/designs/naval/DESIGN_Fighting_Aboard.md §11e B) — walk to <paramref name="local"/>, a place in the frame of the vehicle <paramref name="vehicleNetworkId"/>, which moves with
         /// it: ticked until it answers Success (there) or Failure (no way there, the vehicle gone). The walk to one place is issued once; another place issues a new one.
         /// ⚠ The under-fire reflex (AQ96) does not touch this walk: it works on <c>MoveTo</c> only — a man on a deck has no cover to crawl to but the one he walks to.
         /// </summary>
-        public static unsafe NodeStatus WalkAboard(EntityRepository world, Entity self, int vehicleNetworkId, Vector3 local, float speed, float arrivalRadius)
+        public static unsafe NodeStatus WalkAboard(EntityRepository world, Entity self, int vehicleNetworkId, Vector3 local, float speed, float arrivalRadius,
+                                                   bool toCover = false)
         {
             if (!world.HasComponent<LocomotionChannel>(self)) return NodeStatus.Failure;
             uint owner = world.HasComponent<BehaviorState>(self) ? world.GetComponentRO<BehaviorState>(self).InstanceId : 0u;
@@ -210,8 +220,18 @@ namespace Hrot.AI.Behaviors.Brains
             {
                 MoveAboardParams issued;
                 fixed (byte* src = now.Params) issued = *(MoveAboardParams*)src;
-                if (issued.VehicleNetworkId == vehicleNetworkId && issued.Local == local) return now.Status;
+                // the same place: how that walk goes — unless he arrived and was shoved off it since (📌 bus-under-fire: three men stood 1.5 m from the door they had once reached, "arrived"): then he walks again
+                bool shoved = now.Status == NodeStatus.Success && world.HasComponent<Fdp.Toolkit.Terrain.Aboard>(self)
+                              && Vector3.Distance(world.GetComponentRO<Fdp.Toolkit.Terrain.Aboard>(self).Local, local) > arrivalRadius + ShovedM;
+                if (issued.VehicleNetworkId == vehicleNetworkId && issued.Local == local && !shoved) return now.Status;
             }
+            if (toCover && world.HasComponent<Fdp.Toolkit.Terrain.Aboard>(self))
+                // ⭐ CE-3810 — the walk to cover on a moving deck: crouched, or crawled when it is longer than a rush (the same test as on land; the walk
+                //   already rides the frame, so the crawl follows it)
+                // ⚠ a deck walk is no rush: he keeps his face to the enemy and walks at the strafing pace (📐 nv-deck-cover: 1.8 m/s, not 3)
+                StanceRequest.Set(world, self, UnderFire.CrawlsToCover(world, self, FlatMetres(world.GetComponentRO<Fdp.Toolkit.Terrain.Aboard>(self).Local, local), speed,
+                                                                       CarKinem.Controllers.ManualMotion.BackAndStrafeFactor)
+                    ? StanceId.Prone : StanceId.Crouched, UnderFire.DropBlendSeconds);
             ref var channel = ref world.GetComponentRW<LocomotionChannel>(self);
             channel.BehaviorInstanceId = owner;
             unchecked { channel.ActionInstanceId++; }

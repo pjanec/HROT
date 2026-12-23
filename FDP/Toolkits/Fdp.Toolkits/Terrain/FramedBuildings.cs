@@ -67,6 +67,22 @@ namespace Fdp.Toolkit.Terrain
         /// <inheritdoc cref="Min"/>
         public Vector3 Max { get; }
 
+        /// <summary>⭐ <c>CE-3627</c> (C9, §7.12) — the template's cover points and window firing positions in FRAME coordinates: the SAME generator as static cover
+        /// (<see cref="Fdp.Toolkit.Spatial.Eqs.TerrainCoverProvider"/>) run once over <see cref="Local"/>, built with the pieces (never lazily by a query). Points off the
+        /// template's own floors (the scratch ground far below) are dropped.</summary>
+        public Fdp.Toolkit.Spatial.Eqs.CoverPoint[] Cover { get; private set; } = Array.Empty<Fdp.Toolkit.Spatial.Eqs.CoverPoint>();
+
+        /// <summary>How far under the pieces' lowest point a cover point may stand and still be the template's (m).</summary>
+        private const float CoverFloorSlackM = 0.5f;
+
+        private void BuildCover()
+        {
+            var all = Fdp.Toolkit.Spatial.Eqs.TerrainCoverProvider.Build(Local).Points;
+            var mine = new System.Collections.Generic.List<Fdp.Toolkit.Spatial.Eqs.CoverPoint>(all.Count);
+            for (int i = 0; i < all.Count; i++) if (all[i].PositionZ >= Min.Z - CoverFloorSlackM) mine.Add(all[i]);
+            Cover = mine.ToArray();
+        }
+
         /// <summary>The building's index in <see cref="Local"/> (0).</summary>
         public int Building => 0;
 
@@ -144,7 +160,9 @@ namespace Fdp.Toolkit.Terrain
         {
             var local = Expand(assets, template, Extent);
             if (local.Buildings.Count != 1) throw new InvalidOperationException($"Framed building template '{template}' expanded to {local.Buildings.Count} buildings, not one.");
-            return new FramePieces(template, local) { _assets = assets, PathsAboard = PathsAboardOf(assets, template) };
+            var pieces = new FramePieces(template, local) { _assets = assets, PathsAboard = PathsAboardOf(assets, template) };
+            pieces.BuildCover();   // ⭐ CE-3627 — with the pieces, so no query builds it
+            return pieces;
         }
 
         private static bool PathsAboardOf(TerrainAssets assets, string template)
@@ -356,6 +374,7 @@ namespace Fdp.Toolkit.Terrain
                 && (!openings || slot.Stamp.Holds(repo, typeof(Fdp.Toolkit.Behavior.Components.VehicleOpenings)))   // ⭐ CE-3749 — a ramp asked down or up
                 && (!table._doored || !repo.IsComponentTypeRegistered<DoorState>() || slot.Stamp.Holds(repo, typeof(DoorState)))   // ⭐ CE-3609 — a frame door opened or shut
                 && (!table._doored || !repo.IsComponentTypeRegistered<BuildingDamage>() || slot.Stamp.Holds(repo, typeof(BuildingDamage)))   // ⭐ CE-3609 slice 2 — a frame wall breached
+                && (!table._doored || !repo.IsComponentTypeRegistered<WindowDamage>() || slot.Stamp.Holds(repo, typeof(WindowDamage)))   // ⭐ CE-3754 — a frame pane hit
                 && !(table._moving && now != slot.Time))   // ⭐ CE-3749 — a ramp turning: its pose moves with sim time
                 return table;
             slot.Query ??= repo.Query().With<FramedBuilding>().With<SimTransform>().Build();

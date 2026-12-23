@@ -65,6 +65,9 @@ namespace Hrot.AI.Behaviors.Brains
         public static bool RunwayOf(EntityRepository world, Entity plane, Vector3 at, out Vector3 a, out Vector3 b)
         {
             a = b = default;
+            // ⭐ CE-13142 (§19, R-5) — a landing already under way keeps ITS runway: a DIVERT names another than home on the plane's own claim (ReturnToBase)
+            if (world.IsComponentTypeRegistered<CoverClaim>() && world.HasComponent<CoverClaim>(plane) && world.GetComponentRO<CoverClaim>(plane) is { Use: ClaimUse.Landing } landing && landing.RunwayA != landing.RunwayB)
+            { a = landing.RunwayA; b = landing.RunwayB; return true; }
             if (world.IsComponentTypeRegistered<HomeRunway>() && world.HasComponent<HomeRunway>(plane))
             {
                 var home = world.GetComponentRO<HomeRunway>(plane);
@@ -149,6 +152,9 @@ namespace Hrot.AI.Behaviors.Brains
             else end = Airfields.IntoWind(world, a, b, out int e) ? (e == 0 ? a : b) : (Flat(a, at) <= Flat(b, at) ? a : b);
             var claim = own;
             claim.Use = use; claim.RunwayA = a; claim.RunwayB = b; claim.Peek = claim.Hide = end;
+            if (use == ClaimUse.Landing) claim.Hide = world.GetComponentRO<NavigationIntent>(plane).FinalDestination;   // ⭐ CE-13142 — its parking spot: another plane going home picks a different one
+            // ⭐ CE-13142 (AF-9) — the runway it starts from is its HOME, unless the scenario set one
+            if (use == ClaimUse.TakeOff && world.IsComponentTypeRegistered<HomeRunway>() && !world.HasComponent<HomeRunway>(plane)) world.AddComponent(plane, new HomeRunway { RunwayA = a, RunwayB = b });
             // a landing holds the runway from the gate (AF-8): before it, its end is named and nothing is held
             bool holding = use == ClaimUse.TakeOff || live || Flat(end, at) <= GateClaimMetres;
             claim.Until = holding ? (SimInstant)(now + ClaimSeconds) : (SimInstant)now;

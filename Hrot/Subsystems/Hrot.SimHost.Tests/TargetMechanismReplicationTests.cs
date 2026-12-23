@@ -117,6 +117,26 @@ namespace Hrot.SimHost.Tests
             }
         }
 
+        /// <summary>⭐ <c>CE-3803</c> — network ids are reused by the next world: the plan applied to last world's id 85 is forgotten, so the same plan is applied to the new target.
+        /// 🔴 Red-proof: the epoch check dropped ⇒ it counts as "the plan it runs" and is skipped.</summary>
+        [Fact]
+        public void CE3803_AfterAWorldReplacement_TheSamePlanIsAppliedAgain()
+        {
+            var (brain, brainUnit, _) = Node(85, withMechanism: true);
+            var (muscle, muscleUnit, muscleMap) = Node(85, withMechanism: false);
+            using (brain) using (muscle)
+            {
+                var plan = brain.GetComponentRO<TargetMechanism>(brainUnit); plan.Armed = 1; plan.Origin = 5d;
+                var sample = EntityTargetScheduleEgressTranslator.ToSample(85, plan);
+                var ingress = new EntityTargetScheduleIngressTranslator(participant: null, muscleMap);
+                using (var cmd = new EntityCommandBuffer()) { ingress.PollIngress(cmd, muscle); Assert.True(ingress.Apply(in sample, cmd, muscle)); cmd.Playback(muscle); }
+                muscle.GetComponentRW<TargetMechanism>(muscleUnit).Up = 1;
+                Fdp.Toolkit.Replication.Services.WorldEpoch.Advance(muscle);
+                using (var cmd = new EntityCommandBuffer()) { ingress.PollIngress(cmd, muscle); Assert.True(ingress.Apply(in sample, cmd, muscle)); cmd.Playback(muscle); }
+                Assert.Equal((byte)0, muscle.GetComponentRO<TargetMechanism>(muscleUnit).Up);
+            }
+        }
+
         [Fact]
         public void ASchedule_ForAnEntityNotBuiltYet_Waits_AndIsNeverDropped()
         {

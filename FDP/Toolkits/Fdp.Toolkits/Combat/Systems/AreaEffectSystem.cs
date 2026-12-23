@@ -73,6 +73,7 @@ namespace Fdp.Toolkit.Combat.Systems
             {
                 ref readonly var evt = ref events[i];
                 if (evt.IsRemote || evt.Ammo == 0) continue;
+                if (evt.IsInnerPart) continue;   // ⭐⭐ CE-3802 — a part met inside is the same round, not another burst
                 var (warhead, source, _) = ParameterResolver.Warhead(db, evt.Ammo);
                 if (warhead == null) continue;
                 if (warhead.HasCloud) RequestCloud(repo, in evt, warhead);   // ⭐ CE-3219 part 3 — tear gas / smoke: a cloud that drifts
@@ -246,7 +247,10 @@ namespace Fdp.Toolkit.Combat.Systems
 
                 // ⭐ M1 — the face toward the burst in 3-D, at the hull's middle: a burst ABOVE a hull meets its roof. Fragments
                 //   are kinetic (the jet of a shaped charge is its direct hit, not its fragments).
-                float armour = ArmorModel.ArmourFor(platform, ArmorModel.FacingOf(tf, burst, hull * 0.5f)) * LethalityScales.Armour(repo);   // ⭐ CE-6016 (LS-4) — the scenario's armour scale
+                // ⭐⭐ CE-3789 — a burst INSIDE the vehicle's own layout has no outside plate between it and the vehicle: its armour is 0 there (the bulkheads inside still
+                //   shield each inner part — its line is traced through the layout, SplitInnerParts). 📐 A grenade in the LCM's engine house met the 6–10 mm hull and did nothing.
+                float armour = BurstInsideOwnLayout(doors, e, burst) ? 0f
+                    : ArmorModel.ArmourFor(platform, ArmorModel.FacingOf(tf, burst, hull * 0.5f)) * LethalityScales.Armour(repo);   // ⭐ CE-6016 (LS-4) — the scenario's armour scale
                 // ⭐⭐ CE-3203 (Building Interiors §3k.1, W-6″) — ONE fragment law for a man, a hull (AE5) and a weapon: the fragments that
                 //   strike it, the speed they keep, what one does to it. A warhead with no fragment count keeps the old dose.
                 var (kind, area, atDistance) = FragmentTargetOf(repo, e, platform, hull, stance, r);
@@ -448,6 +452,19 @@ namespace Fdp.Toolkit.Combat.Systems
         /// times the fragments that get through on the line from the burst to the box's centre (the layout's walls in between, <c>FragmentTransmission</c>). Hull boxes get none here (the hull
         /// keeps the rest). False when the vehicle has no part kit or no inner part is reached.
         /// </summary>
+        /// <summary>⭐ CE-3789 — is <paramref name="burst"/> inside <paramref name="e"/>'s own layout (a moving building it carries): within its template's box, in the frame's
+        /// coordinates at its tick-start pose. False when it carries none or no world is posed. 0 B.</summary>
+        private static bool BurstInsideOwnLayout(DoorStates? doors, Entity e, Vector3 burst)
+        {
+            if (doors?.Frames is not { } frames) return false;
+            int i = frames.IndexOf(e);
+            if (i < 0) return false;
+            ref readonly var f = ref frames[i];
+            if (f.Pieces == null) return false;
+            var l = f.ToLocal(burst);
+            return l.X >= f.Pieces.Min.X && l.X <= f.Pieces.Max.X && l.Y >= f.Pieces.Min.Y && l.Y <= f.Pieces.Max.Y && l.Z >= f.Pieces.Min.Z && l.Z <= f.Pieces.Max.Z;
+        }
+
         private bool SplitInnerParts(EntityRepository repo, Entity e, in SimTransform tf, Vector3 burst, Tkb.Domain.WarheadDto w, IWorldQuery world)
         {
             Array.Clear(_partDamage);
@@ -629,14 +646,28 @@ namespace Fdp.Toolkit.Combat.Systems
         /// </summary>
         private void ShatterPanes(EntityRepository repo, in DetonationNotification evt, Tkb.Domain.WarheadDto w, Vector3 burst, TerrainWorld? terrain, DoorStates? doors)
         {
-            if (terrain == null || terrain.PaneLeaves.Count == 0 || NonLethalEffectOf(w.Kind) != HitEffect.Kinetic || !repo.Bus.IsRegistered<WindowHitEvent>()) return;
+            if (terrain == null || (terrain.PaneLeaves.Count == 0 && doors?.Frames == null) || NonLethalEffectOf(w.Kind) != HitEffect.Kinetic || !repo.Bus.IsRegistered<WindowHitEvent>()) return;
             var table = GlassShatterTable.Shared;
             float pressure = table.PressureRadius(w.ExplosiveKg);
             float fragments = w.FragmentRadiusM > 0f ? table.FragmentShatterM : 0f;
             float reach = MathF.Max(pressure, fragments);
             if (reach <= 0f) return;
+            ShatterPanesOf(repo, in evt, burst, terrain, doors, doors?.Windows, frameId: 0, pressure, fragments, reach);
+            if (doors?.Frames is not { Count: > 0 } frames || !repo.IsComponentTypeRegistered<Fdp.Toolkit.Replication.Components.NetworkIdentity>()) return;
+            for (int fi = 0; fi < frames.Count; fi++)   // ⭐ CE-3754 — the glass of a moving building, asked in its own coordinates
+            {
+                ref readonly var f = ref frames[fi];
+                if (f.Pieces.Local.PaneLeaves.Count == 0 || !repo.HasComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>(f.Entity)) continue;
+                int frameId = repo.GetComponentRO<Fdp.Toolkit.Replication.Components.NetworkIdentity>(f.Entity).Value;
+                if (frameId == 0) continue;
+                ShatterPanesOf(repo, in evt, f.ToLocal(burst), f.Pieces.Local, f.Doors, f.Doors?.Windows, frameId, pressure, fragments, reach);
+            }
+        }
+
+        private void ShatterPanesOf(EntityRepository repo, in DetonationNotification evt, Vector3 burst, TerrainWorld terrain, DoorStates? doors,
+            WindowTable? windows, int frameId, float pressure, float fragments, float reach)
+        {
             var panes = terrain.PaneLeaves;
-            var windows = doors?.Windows;
             for (int i = 0; i < panes.Count; i++)
             {
                 var pane = panes[i];
@@ -653,7 +684,7 @@ namespace Fdp.Toolkit.Combat.Systems
                     for (int k = 0; k < _crossings.Count && shatter; k++) shatter = _crossings[k].Kind == TerrainWorld.PaneKind;   // only glass between
                 }
                 if (shatter)
-                    repo.Bus.Publish(new WindowHitEvent { Building = pane.Building, Panel = panel, Opening = opening, Shatter = 1, Source = evt.Shooter });
+                    repo.Bus.Publish(new WindowHitEvent { Building = frameId != 0 ? 0 : pane.Building, FrameId = frameId, Panel = panel, Opening = opening, Shatter = 1, Source = evt.Shooter });
             }
         }
 

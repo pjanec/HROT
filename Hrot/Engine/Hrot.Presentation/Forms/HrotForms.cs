@@ -467,6 +467,7 @@ public static class HrotForms
             Fdp.Toolkit.Behavior.EmbarkResult.Applied => Hrot.Common.Orders.EmbarkOrders.Embark(w, weapon, man) ? null : "not sent",
             Fdp.Toolkit.Behavior.EmbarkResult.AlreadyAboard => "he already carries it",
             Fdp.Toolkit.Behavior.EmbarkResult.Full => "his hands and back are full",
+            Fdp.Toolkit.Behavior.EmbarkResult.TooDeep => "it would nest more than 4 carriers deep",
             _ => "he cannot carry that (no station of his takes it, it is a fixed weapon, or he is not in the fight)",
         };
     }
@@ -525,6 +526,7 @@ public static class HrotForms
         {
             Fdp.Toolkit.Behavior.EmbarkResult.Applied => Hrot.Common.Orders.EmbarkOrders.Embark(w, unit, carrier, mode, assistant) ? null : "not sent",
             Fdp.Toolkit.Behavior.EmbarkResult.AlreadyAboard => null,   // already carried that way
+            Fdp.Toolkit.Behavior.EmbarkResult.TooDeep => "it would nest more than 4 carriers deep",
             _ => "he cannot be carried that way (a stretcher needs a fit second man beside the carrier; one man carries or drags alone)",
         };
     }
@@ -541,6 +543,7 @@ public static class HrotForms
         {
             Fdp.Toolkit.Behavior.EmbarkResult.Applied => Hrot.Common.Orders.EmbarkOrders.Embark(w, unit, carrier, m, helper) ? null : "not sent",
             Fdp.Toolkit.Behavior.EmbarkResult.AlreadyAboard => "he already holds that end",
+            Fdp.Toolkit.Behavior.EmbarkResult.TooDeep => "it would nest more than 4 carriers deep",
             _ => "he cannot hold the other end (he must be fit, and not busy)",
         };
     }
@@ -590,6 +593,7 @@ public static class HrotForms
         {
             Fdp.Toolkit.Behavior.EmbarkResult.Applied => Hrot.Common.Orders.EmbarkOrders.Embark(w, unit, carrier, Fdp.Toolkit.Behavior.Components.CarryMode.Carried) ? null : "not sent",
             Fdp.Toolkit.Behavior.EmbarkResult.Full => "his arms are full",
+            Fdp.Toolkit.Behavior.EmbarkResult.TooDeep => "it would nest more than 4 carriers deep",
             _ => "he can only carry a man who is down, while he is himself in the fight",
         };
     }

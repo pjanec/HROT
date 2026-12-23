@@ -214,10 +214,10 @@ namespace Hrot.Map.Common.Replication.Interactions
             ownsTarget:  static (repo, man) => Embarkation.OwnsPosition(repo, man),
             toPayload:   static (in StartDescentCommand e) => new InteractionPayload
                 { StartDescent = new StartDescentInteractionPayload { Exit = (byte)e.Exit, AnchorIndex = e.AnchorIndex,
-                                                                      TargetX = e.Target.X, TargetY = e.Target.Y, TargetZ = e.Target.Z } },   // ⭐ H-1 (D-18)
+                                                                      TargetX = e.Target.X, TargetY = e.Target.Y, TargetZ = e.Target.Z, RaisedAt = e.RaisedAt } },   // ⭐ H-1 (D-18) · CE-13162
             fromPayload: static (Entity target, Entity actor, in InteractionPayload p) => new StartDescentCommand
                 { Passenger = target, Anchor = actor, Exit = (Fdp.Toolkit.Motion.ExitKind)p.StartDescent.Exit, AnchorIndex = p.StartDescent.AnchorIndex, IsRemote = true,
-                  Target = new System.Numerics.Vector3(p.StartDescent.TargetX, p.StartDescent.TargetY, p.StartDescent.TargetZ) });
+                  Target = new System.Numerics.Vector3(p.StartDescent.TargetX, p.StartDescent.TargetY, p.StartDescent.TargetZ), RaisedAt = p.StartDescent.RaisedAt });
 
         /// <summary>⭐ CE-3110 I-2a — everyone out of the vehicle.</summary>
         public static readonly IInteractionCodec EjectPassengers = new InteractionCodec<EjectPassengersCommand>(

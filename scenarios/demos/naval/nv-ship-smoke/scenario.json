@@ -1,0 +1,62 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "coast",
+  "description": "What: A small ship lies on coast's sea; a sailor (grenadier) stands on its lower deck. At 3 s he is ordered to throw a smoke grenade across the cabin; at 15 s the ship sails 700 m east. Judge: (F1) a smoke cloud forms; (F2) in the cabin, where it was thrown; (F3) at the end, after the ship has sailed about 80 m, it is still in the cabin; (R1) it is never left behind the ship. CE-3768 (Vehicles_With_Decks §5l)."
+ },
+ "entities": {
+  "fe376801-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     300,
+     250,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 132
+   },
+   "EntityInfo": {
+    "Name": "Blue Ship",
+    "ForceId": "Friend"
+   }
+  },
+  "fe376801-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     297,
+     252,
+     0.3
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 216
+   },
+   "EntityInfo": {
+    "Name": "Sailor",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  }
+ }
+}

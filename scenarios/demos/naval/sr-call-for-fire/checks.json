@@ -1,0 +1,113 @@
+{
+  "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 sr-call-for-fire (Small Boat Raids \u00a78): the request chain answered by a gunboat. F rows feature, R rows realism (strict).",
+  "runFor": 240,
+  "golden": false,
+  "anchors": {
+    "the mortar's first launch": {
+      "on": "shot",
+      "by": "*Mortar"
+    },
+    "the Swift is sent": {
+      "on": "task",
+      "who": "Blue Swift",
+      "is": "BoatSupportByFire"
+    }
+  },
+  "expect": [
+    {
+      "name": "F the HQ runs SupportCommand",
+      "on": "task",
+      "who": "Blue HQ",
+      "is": "SupportCommand"
+    },
+    {
+      "name": "F the mortar fires",
+      "on": "shot",
+      "by": "*Mortar",
+      "before": 60
+    },
+    {
+      "name": "R nothing is sent before the mortar's first launch",
+      "never": {
+        "on": "task",
+        "who": "Blue Swift",
+        "is": "BoatSupportByFire"
+      },
+      "before": "the mortar's first launch"
+    },
+    {
+      "name": "F the HQ sends the Swift to support by fire",
+      "on": "task",
+      "who": "Blue Swift",
+      "is": "BoatSupportByFire",
+      "after": "the mortar's first launch",
+      "before": 120
+    },
+    {
+      "name": "F the Swift's guns fire AT the mortar within 60 s of being sent",
+      "on": "shot",
+      "by": "Blue Tub Gun",
+      "at": "*Mortar",
+      "after": "the Swift is sent",
+      "before": "the Swift is sent+60"
+    },
+    {
+      "name": "F the Swift has left its start for a station a minute after it is sent",
+      "never": {
+        "on": "near",
+        "who": "Blue Swift",
+        "point": [
+          700,
+          350
+        ],
+        "within": 40
+      },
+      "after": "the Swift is sent+60"
+    },
+    {
+      "name": "F the Swift lies within 1000 m of the mortar while it supports",
+      "on": "near",
+      "who": "Blue Swift",
+      "point": [
+        300,
+        1080
+      ],
+      "within": 1000,
+      "after": "the Swift is sent+60"
+    },
+    {
+      "name": "R the Swift never goes ashore (never north of the waterline)",
+      "never": {
+        "on": "field",
+        "who": "Blue Swift",
+        "path": "SimTransform.Position.1",
+        "op": ">",
+        "value": 705
+      }
+    },
+    {
+      "name": "R the Swift never lies still 90 s while it supports",
+      "never": {
+        "on": "still",
+        "who": "Blue Swift",
+        "m": 5,
+        "for": 90
+      },
+      "while": {
+        "on": "task",
+        "who": "Blue Swift",
+        "is": "BoatSupportByFire"
+      }
+    },
+    {
+      "name": "R nobody of Blue is lost",
+      "never": {
+        "on": "field",
+        "who": "*Blue Squad 1",
+        "path": "Health.Current",
+        "op": "<=",
+        "value": 0
+      }
+    }
+  ]
+}

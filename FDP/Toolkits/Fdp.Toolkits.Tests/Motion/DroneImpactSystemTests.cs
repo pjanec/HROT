@@ -152,6 +152,20 @@ namespace Fdp.Toolkit.Tests.Motion
             Assert.True(_w.IsAlive(heli), "a crashed aircraft keeps its wreck");
         }
 
+        /// <summary>⭐ <c>CE-16015</c> — a world replaced between the burst and the next pass: the handle now names another entity, so it is not torn down.
+        /// 🔴 Red-proof: the epoch check dropped ⇒ the entity under that handle is destroyed.</summary>
+        [Fact]
+        public void CE16015_AfterAWorldReplacement_LastPasssBurstIsNotTornDown()
+        {
+            Tank(new Vector3(100, 0, 0));
+            var fpv = Drone(new Vector3(100, 0, 2.4f + 0.2f), new Vector3(15, 0, -26));
+            Assert.Single(Step().Detonations);
+            Fdp.Toolkit.Replication.Services.WorldEpoch.Advance(_w);
+            Step();
+            Assert.True(_w.IsAlive(fpv));
+            Assert.Equal(0, _impact.Spent);
+        }
+
         /// <summary>⭐ R-3007 — an aircraft that is NOT a munition (an A-10 with its bombs on the first mount, a helicopter) crashes into
         /// the same tank: it is destroyed and comes to rest, but nothing bursts — its weapons do not go off, the tank is not hit.</summary>
         [Fact]
@@ -196,6 +210,24 @@ namespace Fdp.Toolkit.Tests.Motion
         }
 
         /// <summary>⭐ M7 — a drone flying past beside a hull, or over it above its roof, meets nothing.</summary>
+        /// <summary>⭐ <c>CE-13162</c> — an aircraft never meets what it has just let go of: a vehicle on its rollers down the hold (<c>Descent.Anchor</c> = the aircraft); nor what that carries (the gun on its roof); one let go by ANOTHER aircraft is met. 🔴 Red-proofs: the row
+        /// dropped ⇒ the C-130 is destroyed by the HMMWV it drops · only the load itself looked at ⇒ by the HMMWV's gun (both measured: the heavy drop's second and third flights).</summary>
+        [Theory, InlineData(true, false, 0), InlineData(true, true, 0), InlineData(false, false, 1)]
+        public void CE13162_AnAircraft_DoesNotMeetTheLoadItReleased(bool itsOwn, bool gun, int crashes)
+        {
+            _w.RegisterComponent<Descent>();
+            var plane = Drone(new Vector3(0, 0, 400), new Vector3(67, 0, 0), munition: false);
+            var other = Drone(new Vector3(0, 900, 400), new Vector3(67, 0, 0), munition: false);
+            var load = Tank(new Vector3(-0.5f, 0, 398.4f));
+            _w.AddComponent(load, new Descent { Kind = DescentKind.CargoDrop, Anchor = itsOwn ? plane : other });
+            if (gun)
+            {
+                _w.RegisterComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>();
+                _w.AddComponent(Tank(new Vector3(-0.5f, 0, 399.5f)), new Fdp.Toolkit.Behavior.Components.IsEmbarkedTag { VehicleEntity = load });
+            }
+            Assert.Equal(crashes, Step().Damage.Length);
+        }
+
         /// <summary>
         /// ⭐ <c>CE-2173</c> slice 6d, found live (`ua-air-attack` ⑤, `2026-10-15`) — a carrier never meets its OWN riders: the doors-off UH-60
         /// moving at 70 m/s swept its segment through its door gunners' and M134s' colliders (they sit inside it) and "crashed" into them —

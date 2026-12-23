@@ -10,6 +10,10 @@ self-wake-up: `ui self-wake-up` (trig_01GvCYzQ23HCAw1cumGaHcRB, hourly at :15, i
 
 ## 1. Now
 
+✅ **DONE `2026-12-23`** — ship's [NOTE](NOTE_Ship_To_Ui_Window_Rows_Fail_By_Construction.md): CE-6542 `31596a3980` (`gw-shoot-the-window` 5/5 headless + windowed); CE-6584 filed. Idle — waiting for a handoff.
+
+⏳ **`2026-12-22`** — [HANDOFF heavy drop](HANDOFF_Coordinator_To_UI_Heavy_Drop.md) CE-13166 (the cargo canopies in `DescentDraw`): mockup `ed07ff1f9f`; the editor half BUILT `d146ca6922` ([NOTE → unreal-ig](NOTE_Ui_To_UnrealIg_Cargo_Canopies.md)); the scenario waits on aero's CE-13163 (`AirDrop`). Idle — waiting for a handoff.
+
 ✅ **DONE `2026-12-22`** — CE-13144 CLOSED: the plane's Home runway tab + the pad snap sets it `49c271760f` ([NOTE from behaviors](NOTE_Behaviors_To_Ui_HomeRunway_Built.md)); backend's [NOTE](NOTE_Backend_To_Ui_C130_Door_And_Boat_Families.md) checked. Idle — waiting for a handoff.
 
 ✅ **DONE `2026-12-22`** — [HANDOFF airfields](HANDOFF_Coordinator_To_UI_Airfields.md) CE-13144 `8db9af6442` (runway palette, warnings, pad snap; `HomeRunway` waits on behaviors' CE-13141) · CE-6579 raid boats' shapes `7e148e6bb8` · CE-6581 the CB90 hit as the kit it is drawn as `b1d48ad914` ([NOTE → backend](NOTE_Ui_To_Backend_CB90_Kit.md)) · CE-6580 not reproduced (lead in its row) · CE-6582 filed (a parked aircraft drawn half sunk). Idle — waiting for a handoff.

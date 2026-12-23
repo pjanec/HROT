@@ -1,0 +1,509 @@
+{
+  "$doc": "docs/designs/airborne/DESIGN_Airborne_Insertion.md \u00a710.7 S6; \u26a0 the paratrooper jumps a ram-air canopy since CE-12043, so the row is free fall, not a static line. Which door each man uses is not judged (needs the recorded exit, \u00a711.8 B7).",
+  "runFor": 300,
+  "golden": false,
+  "expect": [
+    {
+      "name": "F the C-130 flies its drop run",
+      "on": "field",
+      "who": "Hercules",
+      "path": "NavigationStatus.Phase",
+      "op": "==",
+      "value": "Dropping",
+      "before": 90
+    },
+    {
+      "name": "R never below 300 m on it",
+      "never": {
+        "on": "field",
+        "who": "Hercules",
+        "path": "SimTransform.Position.2",
+        "op": "<",
+        "value": 400,
+        "also": [
+          {
+            "path": "NavigationStatus.Phase",
+            "op": "==",
+            "value": "Dropping"
+          }
+        ]
+      }
+    },
+    {
+      "name": "R never below its stall on it",
+      "never": {
+        "on": "field",
+        "who": "Hercules",
+        "path": "SimVelocity.Linear.0",
+        "op": "<",
+        "value": 50,
+        "also": [
+          {
+            "path": "NavigationStatus.Phase",
+            "op": "==",
+            "value": "Dropping"
+          }
+        ]
+      }
+    },
+    {
+      "name": "F Paratrooper 01 jumps",
+      "on": "field",
+      "who": "Paratrooper 01",
+      "path": "Descent.PhaseSince",
+      "op": ">=",
+      "value": 0
+    },
+    {
+      "name": "R Paratrooper 01 never sinks faster than 8 m/s in the last 50 m",
+      "never": {
+        "on": "field",
+        "who": "Paratrooper 01",
+        "path": "SimVelocity.Linear.2",
+        "op": "<",
+        "value": -8,
+        "also": [
+          {
+            "path": "SimTransform.Position.2",
+            "op": "<",
+            "value": 150
+          },
+          {
+            "path": "SimTransform.Position.2",
+            "op": ">",
+            "value": 101
+          }
+        ]
+      }
+    },
+    {
+      "name": "F Paratrooper 02 jumps",
+      "on": "field",
+      "who": "Paratrooper 02",
+      "path": "Descent.PhaseSince",
+      "op": ">=",
+      "value": 0,
+      "after": "F Paratrooper 01 jumps"
+    },
+    {
+      "name": "R Paratrooper 02 is not out within 0.9 s of the man before",
+      "never": {
+        "on": "field",
+        "who": "Paratrooper 02",
+        "path": "Descent.PhaseSince",
+        "op": ">=",
+        "value": 0
+      },
+      "before": "F Paratrooper 01 jumps+0.9"
+    },
+    {
+      "name": "R Paratrooper 02 never sinks faster than 8 m/s in the last 50 m",
+      "never": {
+        "on": "field",
+        "who": "Paratrooper 02",
+        "path": "SimVelocity.Linear.2",
+        "op": "<",
+        "value": -8,
+        "also": [
+          {
+            "path": "SimTransform.Position.2",
+            "op": "<",
+            "value": 150
+          },
+          {
+            "path": "SimTransform.Position.2",
+            "op": ">",
+            "value": 101
+          }
+        ]
+      }
+    },
+    {
+      "name": "F Paratrooper 03 jumps",
+      "on": "field",
+      "who": "Paratrooper 03",
+      "path": "Descent.PhaseSince",
+      "op": ">=",
+      "value": 0,
+      "after": "F Paratrooper 02 jumps"
+    },
+    {
+      "name": "R Paratrooper 03 is not out within 0.9 s of the man before",
+      "never": {
+        "on": "field",
+        "who": "Paratrooper 03",
+        "path": "Descent.PhaseSince",
+        "op": ">=",
+        "value": 0
+      },
+      "before": "F Paratrooper 02 jumps+0.9"
+    },
+    {
+      "name": "R Paratrooper 03 never sinks faster than 8 m/s in the last 50 m",
+      "never": {
+        "on": "field",
+        "who": "Paratrooper 03",
+        "path": "SimVelocity.Linear.2",
+        "op": "<",
+        "value": -8,
+        "also": [
+          {
+            "path": "SimTransform.Position.2",
+            "op": "<",
+            "value": 150
+          },
+          {
+            "path": "SimTransform.Position.2",
+            "op": ">",
+            "value": 101
+          }
+        ]
+      }
+    },
+    {
+      "name": "F Paratrooper 04 jumps",
+      "on": "field",
+      "who": "Paratrooper 04",
+      "path": "Descent.PhaseSince",
+      "op": ">=",
+      "value": 0,
+      "after": "F Paratrooper 03 jumps"
+    },
+    {
+      "name": "R Paratrooper 04 is not out within 0.9 s of the man before",
+      "never": {
+        "on": "field",
+        "who": "Paratrooper 04",
+        "path": "Descent.PhaseSince",
+        "op": ">=",
+        "value": 0
+      },
+      "before": "F Paratrooper 03 jumps+0.9"
+    },
+    {
+      "name": "R Paratrooper 04 never sinks faster than 8 m/s in the last 50 m",
+      "never": {
+        "on": "field",
+        "who": "Paratrooper 04",
+        "path": "SimVelocity.Linear.2",
+        "op": "<",
+        "value": -8,
+        "also": [
+          {
+            "path": "SimTransform.Position.2",
+            "op": "<",
+            "value": 150
+          },
+          {
+            "path": "SimTransform.Position.2",
+            "op": ">",
+            "value": 101
+          }
+        ]
+      }
+    },
+    {
+      "name": "F Paratrooper 05 jumps",
+      "on": "field",
+      "who": "Paratrooper 05",
+      "path": "Descent.PhaseSince",
+      "op": ">=",
+      "value": 0,
+      "after": "F Paratrooper 04 jumps"
+    },
+    {
+      "name": "R Paratrooper 05 is not out within 0.9 s of the man before",
+      "never": {
+        "on": "field",
+        "who": "Paratrooper 05",
+        "path": "Descent.PhaseSince",
+        "op": ">=",
+        "value": 0
+      },
+      "before": "F Paratrooper 04 jumps+0.9"
+    },
+    {
+      "name": "R Paratrooper 05 never sinks faster than 8 m/s in the last 50 m",
+      "never": {
+        "on": "field",
+        "who": "Paratrooper 05",
+        "path": "SimVelocity.Linear.2",
+        "op": "<",
+        "value": -8,
+        "also": [
+          {
+            "path": "SimTransform.Position.2",
+            "op": "<",
+            "value": 150
+          },
+          {
+            "path": "SimTransform.Position.2",
+            "op": ">",
+            "value": 101
+          }
+        ]
+      }
+    },
+    {
+      "name": "F Paratrooper 06 jumps",
+      "on": "field",
+      "who": "Paratrooper 06",
+      "path": "Descent.PhaseSince",
+      "op": ">=",
+      "value": 0,
+      "after": "F Paratrooper 05 jumps"
+    },
+    {
+      "name": "R Paratrooper 06 is not out within 0.9 s of the man before",
+      "never": {
+        "on": "field",
+        "who": "Paratrooper 06",
+        "path": "Descent.PhaseSince",
+        "op": ">=",
+        "value": 0
+      },
+      "before": "F Paratrooper 05 jumps+0.9"
+    },
+    {
+      "name": "R Paratrooper 06 never sinks faster than 8 m/s in the last 50 m",
+      "never": {
+        "on": "field",
+        "who": "Paratrooper 06",
+        "path": "SimVelocity.Linear.2",
+        "op": "<",
+        "value": -8,
+        "also": [
+          {
+            "path": "SimTransform.Position.2",
+            "op": "<",
+            "value": 150
+          },
+          {
+            "path": "SimTransform.Position.2",
+            "op": ">",
+            "value": 101
+          }
+        ]
+      }
+    },
+    {
+      "name": "F Paratrooper 07 jumps",
+      "on": "field",
+      "who": "Paratrooper 07",
+      "path": "Descent.PhaseSince",
+      "op": ">=",
+      "value": 0,
+      "after": "F Paratrooper 06 jumps"
+    },
+    {
+      "name": "R Paratrooper 07 is not out within 0.9 s of the man before",
+      "never": {
+        "on": "field",
+        "who": "Paratrooper 07",
+        "path": "Descent.PhaseSince",
+        "op": ">=",
+        "value": 0
+      },
+      "before": "F Paratrooper 06 jumps+0.9"
+    },
+    {
+      "name": "R Paratrooper 07 never sinks faster than 8 m/s in the last 50 m",
+      "never": {
+        "on": "field",
+        "who": "Paratrooper 07",
+        "path": "SimVelocity.Linear.2",
+        "op": "<",
+        "value": -8,
+        "also": [
+          {
+            "path": "SimTransform.Position.2",
+            "op": "<",
+            "value": 150
+          },
+          {
+            "path": "SimTransform.Position.2",
+            "op": ">",
+            "value": 101
+          }
+        ]
+      }
+    },
+    {
+      "name": "F Paratrooper 08 jumps",
+      "on": "field",
+      "who": "Paratrooper 08",
+      "path": "Descent.PhaseSince",
+      "op": ">=",
+      "value": 0,
+      "after": "F Paratrooper 07 jumps"
+    },
+    {
+      "name": "R Paratrooper 08 is not out within 0.9 s of the man before",
+      "never": {
+        "on": "field",
+        "who": "Paratrooper 08",
+        "path": "Descent.PhaseSince",
+        "op": ">=",
+        "value": 0
+      },
+      "before": "F Paratrooper 07 jumps+0.9"
+    },
+    {
+      "name": "R Paratrooper 08 never sinks faster than 8 m/s in the last 50 m",
+      "never": {
+        "on": "field",
+        "who": "Paratrooper 08",
+        "path": "SimVelocity.Linear.2",
+        "op": "<",
+        "value": -8,
+        "also": [
+          {
+            "path": "SimTransform.Position.2",
+            "op": "<",
+            "value": 150
+          },
+          {
+            "path": "SimTransform.Position.2",
+            "op": ">",
+            "value": 101
+          }
+        ]
+      }
+    },
+    {
+      "name": "F Paratrooper 09 jumps",
+      "on": "field",
+      "who": "Paratrooper 09",
+      "path": "Descent.PhaseSince",
+      "op": ">=",
+      "value": 0,
+      "after": "F Paratrooper 08 jumps"
+    },
+    {
+      "name": "R Paratrooper 09 is not out within 0.9 s of the man before",
+      "never": {
+        "on": "field",
+        "who": "Paratrooper 09",
+        "path": "Descent.PhaseSince",
+        "op": ">=",
+        "value": 0
+      },
+      "before": "F Paratrooper 08 jumps+0.9"
+    },
+    {
+      "name": "R Paratrooper 09 never sinks faster than 8 m/s in the last 50 m",
+      "never": {
+        "on": "field",
+        "who": "Paratrooper 09",
+        "path": "SimVelocity.Linear.2",
+        "op": "<",
+        "value": -8,
+        "also": [
+          {
+            "path": "SimTransform.Position.2",
+            "op": "<",
+            "value": 150
+          },
+          {
+            "path": "SimTransform.Position.2",
+            "op": ">",
+            "value": 101
+          }
+        ]
+      }
+    },
+    {
+      "name": "F Paratrooper 10 jumps",
+      "on": "field",
+      "who": "Paratrooper 10",
+      "path": "Descent.PhaseSince",
+      "op": ">=",
+      "value": 0,
+      "after": "F Paratrooper 09 jumps"
+    },
+    {
+      "name": "R Paratrooper 10 is not out within 0.9 s of the man before",
+      "never": {
+        "on": "field",
+        "who": "Paratrooper 10",
+        "path": "Descent.PhaseSince",
+        "op": ">=",
+        "value": 0
+      },
+      "before": "F Paratrooper 09 jumps+0.9"
+    },
+    {
+      "name": "R Paratrooper 10 never sinks faster than 8 m/s in the last 50 m",
+      "never": {
+        "on": "field",
+        "who": "Paratrooper 10",
+        "path": "SimVelocity.Linear.2",
+        "op": "<",
+        "value": -8,
+        "also": [
+          {
+            "path": "SimTransform.Position.2",
+            "op": "<",
+            "value": 150
+          },
+          {
+            "path": "SimTransform.Position.2",
+            "op": ">",
+            "value": 101
+          }
+        ]
+      }
+    },
+    {
+      "name": "F all ten land along the run, within 80 m of its line",
+      "on": "field",
+      "who": "*Paratrooper",
+      "path": "Descent.Phase",
+      "op": "==",
+      "value": "Landed",
+      "also": [
+        {
+          "path": "SimTransform.Position.0",
+          "op": ">",
+          "value": 1980
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": "<",
+          "value": 2820
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": ">",
+          "value": 620
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": "<",
+          "value": 780
+        }
+      ],
+      "quantifier": "all",
+      "before": 260
+    },
+    {
+      "name": "F the C-130 flies on",
+      "on": "field",
+      "who": "Hercules",
+      "path": "SimTransform.Position.0",
+      "op": ">",
+      "value": 3600,
+      "after": "F Paratrooper 10 jumps"
+    },
+    {
+      "name": "R nobody is lost",
+      "never": {
+        "on": "field",
+        "who": "*Paratrooper",
+        "path": "Health.Current",
+        "op": "<=",
+        "value": 0
+      }
+    }
+  ]
+}

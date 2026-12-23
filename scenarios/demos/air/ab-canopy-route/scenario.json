@@ -1,0 +1,354 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "airfield",
+    "description": "What: a special-forces jumper leaves a UH-60 at 2 000 m with a route: three waypoints 1.5 km apart, then a landing point; the wind is 3 m/s from the west (S1, CE-13154). He opens at once, glides from waypoint to waypoint, flies a landing pattern and lands into the wind. Judge: he passes each waypoint in order, lands within 20 m of his point, facing the wind from 40 m down.",
+    "world": {
+      "WeatherConditions": {
+        "GroundTemperatureC": 15,
+        "LapseRateKPerKm": 6.5,
+        "SeaLevelPressureHpa": 1013.25,
+        "RelativeHumidity": 0.6,
+        "WindCount": 1,
+        "CloudCount": 0,
+        "VisibilityM": 20000,
+        "FogTopM": 0,
+        "FogVisibilityM": 200,
+        "Precipitation": 0,
+        "PrecipitationMmPerHour": 0,
+        "FeatherM": 0,
+        "WindAltitudeM": [
+          -1000,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "WindFromDeg": [
+          270,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "WindSpeedMps": [
+          3,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "WindGustMps": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "CloudBaseM": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "CloudThicknessM": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "CloudOctas": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "CloudKind": [
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    }
+  },
+  "entities": {
+    "ab000001-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          300,
+          700,
+          2100
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 404
+      },
+      "EntityInfo": {
+        "Name": "UH-60 (doors off)",
+        "ForceId": "Friend"
+      },
+      "SimVelocity": {
+        "Linear": [
+          35.0,
+          0.0,
+          0
+        ]
+      },
+      "Health": {
+        "Current": 800,
+        "Max": 800
+      },
+      "Behavior": {
+        "Name": "FollowRoute",
+        "Params": {
+          "routeEntityId": "ab000001-0000-4000-8000-000000000002",
+          "Speed": 35
+        },
+        "Origin": "Superior"
+      },
+      "PassengerBuffer": {
+        "Count": 1,
+        "Passengers": [
+          "ab000001-0000-4000-8000-000000000010"
+        ],
+        "Seats": [
+          0
+        ]
+      }
+    },
+    "ab000001-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          600.0,
+          700.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8802
+      },
+      "EntityInfo": {
+        "Name": "Flight route",
+        "ForceId": "Friend"
+      },
+      "RoutePlan": {
+        "Waypoints": [
+          {
+            "X": 600.0,
+            "Y": 700.0,
+            "Z": 0,
+            "TargetSpeed": 35,
+            "HeightAgl": 2000
+          },
+          {
+            "X": 2800.0,
+            "Y": 700.0,
+            "Z": 0,
+            "TargetSpeed": 35,
+            "HeightAgl": 2000
+          }
+        ],
+        "IsLoop": false
+      }
+    },
+    "ab000001-0000-4000-8000-000000000003": {
+      "SimTransform": {
+        "Position": [
+          800,
+          700,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8802
+      },
+      "EntityInfo": {
+        "Name": "Canopy route",
+        "ForceId": "Friend"
+      },
+      "RoutePlan": {
+        "Waypoints": [
+          {
+            "X": 800,
+            "Y": 700,
+            "Z": 0,
+            "TargetSpeed": 0,
+            "HeightAgl": 0
+          },
+          {
+            "X": 2270,
+            "Y": 400,
+            "Z": 0,
+            "TargetSpeed": 0,
+            "HeightAgl": 0
+          },
+          {
+            "X": 3740,
+            "Y": 700,
+            "Z": 0,
+            "TargetSpeed": 0,
+            "HeightAgl": 0
+          },
+          {
+            "X": 4300,
+            "Y": 700,
+            "Z": 0,
+            "TargetSpeed": 0,
+            "HeightAgl": 0,
+            "Kind": "Ground"
+          }
+        ],
+        "IsLoop": false
+      }
+    },
+    "ab000001-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          300,
+          700,
+          2100
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 205
+      },
+      "EntityInfo": {
+        "Name": "Jumper",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "ab000001-0000-4000-8000-000000000001",
+        "Seat": 0
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "MissionPlan": {
+        "PlanData": {
+          "activeTaskId": "00000000-0000-0000-0000-000000000000",
+          "tasks": [
+            {
+              "taskId": "ab000001-0000-4000-8000-000000000f01",
+              "executingEngine": "",
+              "behaviorName": "HoldStance",
+              "behaviorParams": {
+                "stance": "Stand"
+              },
+              "triggers": [
+                {
+                  "type": "TimerElapsed",
+                  "params": "3"
+                }
+              ]
+            },
+            {
+              "taskId": "ab000001-0000-4000-8000-000000000f02",
+              "executingEngine": "",
+              "behaviorName": "Disembark",
+              "behaviorParams": {
+                "exit": 2,
+                "anchorIndex": 0,
+                "landing": [
+                  4300,
+                  700,
+                  100
+                ]
+              },
+              "triggers": [
+                {
+                  "type": "BehaviorFinished",
+                  "params": ""
+                }
+              ]
+            },
+            {
+              "taskId": "ab000001-0000-4000-8000-000000000f03",
+              "executingEngine": "",
+              "behaviorName": "FollowRoute",
+              "behaviorParams": {
+                "routeEntityId": "ab000001-0000-4000-8000-000000000003",
+                "Speed": 0
+              },
+              "triggers": [
+                {
+                  "type": "BehaviorFinished",
+                  "params": ""
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "ab000001-0000-4000-8000-000000000009": {
+      "SimTransform": {
+        "Position": [
+          -3000,
+          700,
+          100
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 106
+      },
+      "EntityInfo": {
+        "Name": "Upwind marker",
+        "ForceId": "Neutral"
+      }
+    }
+  }
+}

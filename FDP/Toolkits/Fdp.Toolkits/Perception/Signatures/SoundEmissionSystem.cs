@@ -117,7 +117,7 @@ namespace Fdp.Toolkit.Perception.Signatures
             if (repo.Bus.IsRegistered<DetonationNotification>())
                 foreach (ref readonly var det in view.ReadEvents<DetonationNotification>())
                 {
-                    if (!repo.IsAlive(det.Shooter) || !repo.HasComponent<AcousticEmitter>(det.Shooter)) continue;
+                    if (det.IsInnerPart || !repo.IsAlive(det.Shooter) || !repo.HasComponent<AcousticEmitter>(det.Shooter)) continue;   // ⭐ CE-3802
                     ref var a = ref repo.GetComponentRW<AcousticEmitter>(det.Shooter);
                     a.DetonationTimeLeft = SoundLingerSeconds;
                     a.DetonationX = det.HitX; a.DetonationY = det.HitY; a.DetonationZ = det.HitZ;

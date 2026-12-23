@@ -38,6 +38,7 @@ namespace Fdp.Toolkit.Motion
         /// </summary>
         [Fdp.Core.WorldDerived("the drones that burst on the last pass, torn down on this one")]
         private readonly System.Collections.Generic.List<Entity> _burst = new();
+        private int _epoch;   // ⭐ CE-16015 — a replaced world hands the same handles to other entities: last pass's bursts are not them
 
         /// <summary>⭐ <c>CE-13082</c> — the posed boxes of the body a burst met (grown never: a vehicle kit's maximum), for the part rule.</summary>
         [Fdp.Core.WorldDerived("scratch for the part a burst met, refilled per hit")]
@@ -64,9 +65,18 @@ namespace Fdp.Toolkit.Motion
         [field: Fdp.Core.WorldDerived("diagnostic counter")]
         public long Spent { get; private set; }
 
+        /// <summary>⭐ CE-13162 — each flyer asks the terrain as itself (<see cref="Fdp.Toolkit.Terrain.TerrainWorld.Asker"/>): its own layout is no wall in its way. 📐 On a cluster the C-130's first long step reached through its own hold's walls: destroyed at 0 s, everyone aboard with it.</summary>
         public void Execute(ISimulationView view, float deltaTime)
         {
+            var before = Fdp.Toolkit.Terrain.TerrainWorld.Asker;
+            try { Pass(view, deltaTime); }
+            finally { Fdp.Toolkit.Terrain.TerrainWorld.Asker = before; }
+        }
+
+        private void Pass(ISimulationView view, float deltaTime)
+        {
             if (view is not EntityRepository repo || !repo.IsComponentTypeRegistered<FlightState>()) return;   // ⭐ CE-3293 S5 (R-3036 rule 8) — no hand pause gate: [TickMode(WhenTimeAdvances)] keeps this system off a frame that does not advance
+            if (Fdp.Toolkit.Replication.Services.WorldEpoch.Moved(view, ref _epoch)) _burst.Clear();
             // ⭐ CE-3580 — last pass's bursts: the drone was its own warhead — it is gone now
             for (int i = 0; i < _burst.Count; i++)
             {
@@ -81,10 +91,11 @@ namespace Fdp.Toolkit.Motion
             bool rounds = repo.IsComponentTypeRegistered<BallisticProjectile>();
             bool health = repo.IsComponentTypeRegistered<Health>();
             bool statuses = repo.IsComponentTypeRegistered<NavigationStatus>();
-            bool flightStates = repo.IsComponentTypeRegistered<FlightState>();
+            bool flightStates = repo.IsComponentTypeRegistered<FlightState>(), descents = repo.IsComponentTypeRegistered<Descent>();
             var flyers = repo.Query().With<FlightState>().With<FlightParams>().With<SimTransform>().WithOwned<SimTransform>().With<SimVelocity>().Build();
             foreach (var d in flyers)
             {
+                Fdp.Toolkit.Terrain.TerrainWorld.Asker = d;
                 // ⭐ CE-13135 (DESIGN_Airfields_And_Runways §12a A8, §16c) — a PLANE on the ground still meets bodies while it rolls faster than a taxi (taxiing, it stops for them); the strip and the pads
                 //   under it are no crash site, in any phase — every other ground and obstacle is
                 bool plane = Locomotions.Of(repo, d) == Fdp.Toolkit.Tkb.Domain.LocomotionClass.FixedWing;
@@ -110,6 +121,10 @@ namespace Fdp.Toolkit.Motion
                         // ⭐ CE-2173 slice 6d — never its OWN riders (WS-3's rule): 📐 measured live, the doors-off UH-60 swept through its
                         //   door gunners and M134s the moment it moved and crashed into them (Health 800 → 0, its riders dead with it)
                         if (Fdp.Toolkit.Behavior.Riding.RidesWith(repo, d, b)) continue;
+                        // ⭐ CE-13162 — nor what it has just let GO of: a vehicle on its rollers down the hold, a man out of its door. 📐 The heavy drop's second flight: the moment a HMMWV was released it was no rider any more, the C-130 "met" it
+                        //   inside its own hold and was destroyed with everyone aboard
+                        //   — and what THAT carries: the gun on the HMMWV's roof is an entity of its own (the third flight)
+                        if (descents && LetGo(repo, b, d)) continue;
                         if (Fdp.Toolkit.Terrain.TerrainObstacles.IsFramed(repo, b)) continue;   // ⭐ CE-3748 (C-2) — its layout's pieces are the terrain test's (SightBlocked sees frames)
                         // ⭐ CE-4860 (unreal-ig, `ac-dogfight-2v2`) — a DEAD flyer falls THROUGH another aircraft in flight: it cannot come to rest on
                         //   a body that is itself airborne. 📐 Before, the winner chasing the falling wreck (R-10028's own note) put its collider on the
@@ -188,6 +203,14 @@ namespace Fdp.Toolkit.Motion
                 fs.Airborne = 0;
                 fs.VerticalSpeed = 0f;
             }
+        }
+
+        /// <summary>⭐ CE-13162 — did <paramref name="aircraft"/> just let go of <paramref name="body"/>, or of what carries it?</summary>
+        private static bool LetGo(EntityRepository repo, Entity body, Entity aircraft)
+        {
+            for (int i = 0; i <= Fdp.Toolkit.Behavior.Riding.MaxDepth && !body.IsNull; i++, body = Fdp.Toolkit.Behavior.Riding.CarrierOf(repo, body))
+                if (repo.HasComponent<Descent>(body) && repo.GetComponentRO<Descent>(body).Anchor == aircraft) return true;
+            return false;
         }
 
         /// <summary>⭐ CE-2214 — true when the terrain blocks the line from <paramref name="entry"/> (where a swept segment entered a body's

@@ -188,6 +188,7 @@ public static class HrotOwnershipGroups
         muscle.SetBit(GlobalComponentIds.FightingPositionOccupant);   // ⭐ CE-13010 (MF-1 B-3; R-4405) — a man in a hole: the Muscle tests it where the terrain is (dtFightingPosition)
         // ⭐ Airborne insertion B-1 (D-1) — a man coming down a rope or under a canopy: moved by the node that owns his position (dtDescent).
         muscle.SetBit(GlobalComponentIds.Descent);
+        muscle.SetBit(GlobalComponentIds.CargoRig);   // ⭐ CE-13161 — a dropped vehicle's rig: the node that moves it (dtCargoRig)
         muscle.SetBit(GlobalComponentIds.GuidedFlight);   // SD-S4b - the flight of a device's round, written by the muscle ON THE WEAPON (a Muscle-group entity; dtGuidedFlight)
         muscle.SetBit(GlobalComponentIds.LaserSpot);   // ⭐ CE-3538 (devices LS-14, R7-8) - where a device's laser lands: LaserSpotSystem (CombatModule, the muscle) writes it ON THE DEVICE (dtLaserSpot)
         muscle.SetBit(GlobalComponentIds.WeaponTaskStatus);   // ⭐ WL-2b (W-3) — the muscle's report on a turret's task
@@ -254,6 +255,7 @@ public static class HrotOwnershipGroups
         => t.GetDescriptor<VehicleParametersDto>() != null || t.GetDescriptor<FlightParamsDto>() != null
            || t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.HullParamsDto>() != null   // ⭐ CE-13094 part 2 — a BOAT: the Muscle's NavalMotionSystem moves it
            || t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.WeaponSystemDto>() != null
+           || t.GetDescriptor<Fdp.Toolkit.Terrain.TrackDto>() != null   // ⭐ CE-3613 (§7.6a) — a lift / train CAR: the Muscle's TrackMotionSystem moves it
            // ⭐ CE-3538 (devices R7-8: "LaserSpot a muscle-owned group by a device descriptor (a device has no kinematics descriptor)") — and a DEVICE: the muscle
            //   traces its laser (LaserSpotSystem, CombatModule) and writes LaserSpot ON it. Measured on the split before: a device carried no ownership map at all
            //   (the brain, its creator, owned every descriptor), so the muscle's spot never left it. Its place is set on every node by EmbarkedStateSystem as before.

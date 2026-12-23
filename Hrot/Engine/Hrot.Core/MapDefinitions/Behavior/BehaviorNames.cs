@@ -60,6 +60,13 @@ namespace Hrot.Map.Definitions.Behavior
         /// list), its operator flies the armed drones at the reported posts (DESIGN_Assault_Under_Fire §9.6).</summary>
         public const string DroneTeam = "DroneTeam";
 
+        /// <summary>⭐ CE-13112 (W&amp;B §10.11) — a landing force's top commander lands its STOWED squads: one <c>Lift</c> request up the chain to its ship, then
+        /// Running until every squad is out of its boat (Failure after the give-up time).</summary>
+        public const string AmphibiousAssault = "AmphibiousAssault";
+
+        /// <summary>⭐ CE-13111 (W&amp;B §10.11) — a ship's boat WAVE (a group unit created with its boats): each boat to the lane, home once its squad is out.</summary>
+        public const string BoatWave = "BoatWave";
+
         /// <summary>⭐ CE-2123 — go to a point firing at the top threat, no posture decision: a superior's MOVE order (DESIGN_Squad_Tactics §3.6).</summary>
         public const string AdvanceTo = "AdvanceTo";
 
@@ -226,9 +233,19 @@ namespace Hrot.Map.Definitions.Behavior
         /// <summary>⭐ CE-1118 H-1 (§6) — the jumpmaster: the stick leaves one per second at each man's release point along the Drop leg,
         /// each with his landing point; then the squad assembles.</summary>
         public const string SquadAirborneExit = "SquadAirborneExit";
+        /// <summary>⭐ CE-13157 (Airborne §10.10) — a team jumps and flies ONE canopy route in a stack, then assembles at its landing point.</summary>
+        public const string CanopyTeamFlight = "CanopyTeamFlight";
+        /// <summary>⭐ CE-13163 — a transport aircraft's drop run and release.</summary>
+        public const string AirDrop = "AirDrop";
 
         /// <summary>⭐ CE-1118 H-1 (§6, D-22) — the squad rallies in a ring round a point once every man is down.</summary>
         public const string AssembleAfterDrop = "AssembleAfterDrop";
+
+        /// <summary>⭐ CE-13164 (Airborne §11.14) — the unit's side of a drop from a transport aircraft: waits until every man under it has landed and is out of his harness.</summary>
+        public const string AirborneJump = "AirborneJump";
+
+        /// <summary>⭐ CE-13120 / CE-13121 (Small Boat Raids §7a) — a gunboat supports by fire from a station on water that sees the target.</summary>
+        public const string BoatSupportByFire = "BoatSupportByFire";
 
         /// <summary>⭐ CE-1118 H-3 (§6, D-24) — an aircraft's crew ejects (interaction action 11); Success once the aircraft is down.</summary>
         public const string Eject = "Eject";
@@ -374,6 +391,10 @@ namespace Hrot.Map.Definitions.Behavior
         public const string CivilianSop = "CivilianSop";
         public const string InertSop = "InertSop";
         public const string PilotSop = "PilotSop";
+        /// <summary>⭐ CE-13142 — a plane's standing orders: go home when idle in the air, or out of fuel or ordnance.</summary>
+        public const string PlaneSop = "PlaneSop";
+        /// <summary>⭐ CE-13142 — a plane lands at its home runway, diverts when it cannot, and is turned round.</summary>
+        public const string ReturnToBase = "ReturnToBase";
         public const string TakeCover = "TakeCover";
         public const string FallBack = "FallBack";
         public const string Flank = "Flank";

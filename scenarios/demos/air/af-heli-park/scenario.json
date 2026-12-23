@@ -1,0 +1,202 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "airfield",
+    "description": "What: two UH-60s 2 km from runway 1 go home to it at the same moment; an A-10 is parked on the first spot of the pad (CE-13150). They take no part in the runway's queue. Judge: each comes down on a free parking spot, not the same one; neither ever stands on the strip or touches the A-10."
+  },
+  "entities": {
+    "af00000a-0000-4000-8000-0000000000a1": {
+      "TkbIdentity": {
+        "TkbType": 8818
+      },
+      "EntityInfo": {
+        "Name": "Runway 1",
+        "ForceId": "Neutral"
+      },
+      "TerrainFeature": {
+        "Kind": 17,
+        "Template": "",
+        "HeadingDeg": 0,
+        "Pad": 45,
+        "Seed": 0
+      },
+      "SimTransform": {
+        "Position": [
+          2400,
+          1100,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "EditablePolyline": {
+        "Points": [
+          {
+            "X": 0,
+            "Y": 0
+          },
+          {
+            "X": 2000,
+            "Y": 0
+          }
+        ],
+        "Version": 0
+      }
+    },
+    "af00000a-0000-4000-8000-0000000000a2": {
+      "TkbIdentity": {
+        "TkbType": 8818
+      },
+      "EntityInfo": {
+        "Name": "Runway 2",
+        "ForceId": "Neutral"
+      },
+      "TerrainFeature": {
+        "Kind": 17,
+        "Template": "",
+        "HeadingDeg": 0,
+        "Pad": 45,
+        "Seed": 0
+      },
+      "SimTransform": {
+        "Position": [
+          5200,
+          2900,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "EditablePolyline": {
+        "Points": [
+          {
+            "X": 0,
+            "Y": 0
+          },
+          {
+            "X": 1600,
+            "Y": 200
+          }
+        ],
+        "Version": 0
+      }
+    },
+    "af00000a-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          2412.5,
+          1032.5,
+          101.75
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 405
+      },
+      "EntityInfo": {
+        "Name": "A-10",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 1500,
+        "Max": 1500
+      }
+    },
+    "af00000a-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          400,
+          1000,
+          200
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 404
+      },
+      "EntityInfo": {
+        "Name": "Dustoff 1",
+        "ForceId": "Friend"
+      },
+      "HomeRunway": {
+        "RunwayA": [
+          2400,
+          1100,
+          100
+        ],
+        "RunwayB": [
+          4400,
+          1100,
+          100
+        ]
+      },
+      "Behavior": {
+        "Name": "ReturnToBase",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    },
+    "af00000a-0000-4000-8000-000000000003": {
+      "SimTransform": {
+        "Position": [
+          400,
+          900,
+          200
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 404
+      },
+      "EntityInfo": {
+        "Name": "Dustoff 2",
+        "ForceId": "Friend"
+      },
+      "HomeRunway": {
+        "RunwayA": [
+          2400,
+          1100,
+          100
+        ],
+        "RunwayB": [
+          4400,
+          1100,
+          100
+        ]
+      },
+      "Behavior": {
+        "Name": "ReturnToBase",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    }
+  }
+}

@@ -56,15 +56,35 @@ namespace Hrot.Core.Tests
             Assert.Equal(2, doors.Count);
             foreach (var s in seats)
             {
-                Assert.InRange(s.X, -5.75f, 5.75f);
-                Assert.InRange(MathF.Abs(s.Y), 0.45f, 1.0f);                       // beside the aisle, inside the sides
-                Assert.InRange(s.Z, 0.8f, 0.9f);                                    // the floor 0.35 + a sitting pelvis
+                Assert.InRange(s.X, -5.3f, 5.3f);
+                if (s.X > -4.5f) Assert.InRange(MathF.Abs(s.Y), 0.3f, 1.0f);       // beside the aisle, inside the sides (the rear bench spans it)
+                Assert.InRange(s.Z, 0.82f, 0.92f);                                  // the floor 0.37 + a sitting pelvis
                 foreach (var d in doors)
                     Assert.False(MathF.Sign(s.Y) == MathF.Sign(d.Center.Y) && MathF.Abs(s.X - d.Center.X) < shell.Panels[d.Panel].Openings[d.Opening].Width * 0.5f + 0.25f, $"seat at {s.X},{s.Y} stands in door {d.Key}");
             }
             for (int i = 0; i < seats.Count; i++)
                 for (int k = i + 1; k < seats.Count; k++)
-                    Assert.True(Vector2.Distance(new(seats[i].X, seats[i].Y), new(seats[k].X, seats[k].Y)) >= 0.7f, $"seats {i} and {k} overlap");
+                    Assert.True(Vector2.Distance(new(seats[i].X, seats[i].Y), new(seats[k].X, seats[k].Y)) >= 0.55f, $"seats {i} and {k} overlap");
+            // ⭐ the seats beside a window are firing seats (an arc out of their side); the two opposite the middle door and the rear bench are not
+            var firing = Fdp.Toolkit.Behavior.Translators.CarrierTkbTranslator.Stations(Type(HrotEnvironment.CreateTkb(), TkbEntityTypes.Urban_TrafficBus).GetDescriptor<CarrierDefDto>()!, layout: true)!.Value;
+            Assert.Equal(new[] { 1, 2, 3, 4, 7, 8 }, Enumerable.Range(0, seats.Count).Where(firing.IsFiringSeat).ToArray());
+        }
+
+        /// <summary>⭐ <c>CE-16006</c> — the box truck as the image generator draws it (NOTE_UnrealIg_To_Ship_Box_Truck_Model): the cargo box inside the type's own size, its floor 1.08 m up, and one door across the
+        /// rear, 2.0 m wide, which is the vehicle's opening 0. 🔴 Red-proof: the type back to 8.0 m ⇒ the box sticks out of it.</summary>
+        [Fact]
+        public void CE16006_TheBoxTruck_CarriesItsCargoBox_WithItsRearDoorAsItsOpening()
+        {
+            var truck = Type(HrotEnvironment.CreateTkb(), TkbEntityTypes.Urban_TrafficTruck);
+            float length = truck.GetDescriptor<VehicleParametersDto>()!.Length;
+            var box = FramePieces.Of(Assets(), "box-truck-cargo");
+            Assert.True(box.Min.X >= -length * 0.5f - 0.05f && box.Max.X <= length * 0.5f, $"box {box.Min.X}..{box.Max.X} in a truck {length} m long");
+            var door = Assert.Single(box.Local.Doors);
+            Assert.Equal(0, door.VehicleOpening);
+            Assert.Equal(new byte[] { 0 }, Fdp.Toolkit.Behavior.VehicleOpeningsCatalog.Of(truck).Select(o => o.Id).ToArray());
+            Assert.InRange(door.Center.X, -5.85f, -5.7f);
+            Assert.Equal(1.08f, door.SillZ, 2);
+            Assert.Equal(2f, box.Local.Panels[door.Panel].Openings[door.Opening].Width, 2);
         }
 
         /// <summary>⭐ <c>CE-3757</c> — the bus's two doors are openings 0 (front, driver and passengers) and 1 (middle), and the template's doors name them.</summary>

@@ -544,7 +544,11 @@ namespace Hrot.AI.Behaviors.Brains
         {
             Objective = p.Position, Shape = SquadMarchManeuver.ShapeWedge, Spacing = MarchSpacingMetres,
             Speed = p.Speed > 0f ? p.Speed : 1.5f, ArrivalRadius = ArrivedMetres * 0.5f, MaxLagMetres = 10f,
-            NearEnoughMetres = MathF.Max(p.SearchRadius, ArrivedMetres),   // ⭐ CE-13017 — stuck inside its own area = there (the area is what it defends)
+            // ⭐ CE-13017 — stuck inside its own area = there (the area is what it defends). ⭐ CE-2599 — and a few steps OUTSIDE it (ArrivedMetres, the
+            //   defend's own arrival tolerance): 📐 front-trench-exit (radius 12) — the centre point lies IN the trench, so the first lead's move failed
+            //   FailedUnreachable at once 14.2 m out, never inside 12 m; each hand-over took the next lead from a slot behind and the squad ratcheted
+            //   south, away from its trench, for 90 s. Arrived there, the posts are asked and the trench's bays given (the move into a bay may climb, CE-13040).
+            NearEnoughMetres = MathF.Max(p.SearchRadius, ArrivedMetres) + ArrivedMetres,
         };
 
         public unsafe MemberOrder OrderFor(ref SquadDefendParams p, ref SquadPlayState ws, in SquadPlayContext ctx, int member, byte element, Vector3 at)

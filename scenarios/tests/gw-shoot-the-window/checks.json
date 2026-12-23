@@ -1,5 +1,5 @@
 {
-  "$doc": "docs/DESIGN_Scenario_Regression.md §3 · docs/DESIGN_Glass_Windows.md §7 (CE-5033 GW-2) — rounds through a closed window crack its pane (two kept cracks), the third breaks it. The window is read by the window cue (the nearest glazed pane of House A to the point). Golden off until a measured run shows it repeats. Three riflemen, so three rounds cross the glass in the first seconds: 📐 measured with one, the man stepped 0.9 m aside after the second crack and every later round struck brick. Sampled every 0.05 s: three riflemen put the second and third rounds through the glass within a quarter second (📐 measured: one crack at 2.5 s, broken at 2.75 s).",
+  "$doc": "docs/DESIGN_Scenario_Regression.md §3 · docs/DESIGN_Glass_Windows.md §7 (CE-5033 GW-2) — rounds through a closed window break its pane; a round leaves a kept crack first. The window is read by the window cue (the nearest glazed pane of House A to the point). ⛔ NO row on the crack states (CE-6542): three riflemen put three rounds through the glass within a fraction of a second, so a cracked pane lasts less than one 0.05 s sample — a row that passes only if the sampler catches it is not a regression test. The crack states are carried by WindowDamageTests (FDP/Toolkits/Fdp.Toolkits.Tests). Golden off until a measured run shows it repeats. Three riflemen, because one man stepped 0.9 m aside after the second crack and every later round struck brick.",
   "runFor": 60,
   "golden": false,
   "anchors": {
@@ -27,31 +27,6 @@
       "by": "Street Rifleman"
     },
     {
-      "name": "a round through the glass cracks the pane",
-      "on": "window",
-      "is": "cracked",
-      "n": 1,
-      "building": "bt-range/House A",
-      "point": [
-        110,
-        103.6
-      ],
-      "within": 1
-    },
-    {
-      "name": "a second round leaves two cracks, the pane still whole",
-      "on": "window",
-      "is": "cracked",
-      "n": 2,
-      "building": "bt-range/House A",
-      "point": [
-        110,
-        103.6
-      ],
-      "within": 1,
-      "after": "a round through the glass cracks the pane"
-    },
-    {
       "name": "the pane breaks",
       "on": "window",
       "is": "broken",
@@ -60,8 +35,7 @@
         110,
         103.6
       ],
-      "within": 1,
-      "after": "a second round leaves two cracks, the pane still whole"
+      "within": 1
     },
     {
       "name": "he keeps firing at the man behind the glass (the glass hides nothing)",

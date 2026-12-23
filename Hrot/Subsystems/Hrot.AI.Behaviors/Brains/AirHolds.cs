@@ -24,6 +24,9 @@ namespace Hrot.AI.Behaviors.Brains
     {
         /// <summary>A body this close to the ground (m) counts as standing on it when its phase says nothing (a helicopter parked at the start).</summary>
         public const float OnTheGroundMetres = 1.5f;
+        /// <summary>⭐ <c>CE-13143</c> — the same for a PLANE (m): its reference point rides high on its gear (A-10 1.75, C-130 ≈ 4), and none flies this low outside a take-off or a landing, which the phase names. ⛔ At 1.5 m a parked
+        /// A-10 read as flying on its first tick, "went home" where it stood and sat out its turnaround (af-hq-sortie: ordered 630 s late).</summary>
+        public const float PlaneOnTheGroundMetres = 5f;
 
         /// <summary>True when <paramref name="aircraft"/>'s current Unload / Pickup hold may end (see the class remarks); false at any other time.</summary>
         public static bool ShouldRelease(EntityRepository world, Entity aircraft, int routeNetworkId)
@@ -113,7 +116,7 @@ namespace Hrot.AI.Behaviors.Brains
             if (!world.HasComponent<SimTransform>(vehicle)) return false;
             var p = world.GetComponentRO<SimTransform>(vehicle).Position;
             var terrain = Fdp.Toolkit.World.WorldQuery.Of(world);
-            return terrain != null && p.Z - terrain.GroundHeightAt(p.X, p.Y) <= OnTheGroundMetres;
+            return terrain != null && p.Z - terrain.GroundHeightAt(p.X, p.Y) <= (Locomotions.Of(world, vehicle) == Fdp.Toolkit.Tkb.Domain.LocomotionClass.FixedWing ? PlaneOnTheGroundMetres : OnTheGroundMetres);
         }
 
         /// <summary>The vehicle <paramref name="member"/> rides in, or Null.</summary>

@@ -61,6 +61,19 @@ namespace Fdp.Toolkits.Tests.Combat
             _sys.Execute(_w, (float)dt);
         }
 
+        /// <summary>⭐ <c>CE-16015</c> — after an in-place restore the open records are the world's: one the system's list never held is still closed at its time.
+        /// 🔴 Red-proof: the rebuild dropped ⇒ it stays open for ever.</summary>
+        [Fact]
+        public void CE16015_AfterARestore_AnOpenRecordInTheWorld_IsStillClosed()
+        {
+            var e = _w.CreateEntity();
+            _w.AddComponent(e, new AimedShot { Open = 1, Zone = -1, ReactionTime = -1f });
+            Step();
+            Fdp.Toolkit.Replication.Services.WorldEpoch.Restored(_w);
+            for (int i = 0; i < 20; i++) Step(1d);
+            Assert.Equal(0, _w.GetComponentRO<AimedShot>(e).Open);
+        }
+
         private Entity Fire(Vector3 dir, Vector3? origin = null)
         {
             var round = _w.CreateEntity();

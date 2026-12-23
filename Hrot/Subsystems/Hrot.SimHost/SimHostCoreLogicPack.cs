@@ -168,6 +168,8 @@ namespace Hrot.SimHost
             postSimList.Add(new Fdp.Toolkit.Motion.RadioLinkSystem());
             // ⭐ CE-13094 part 2 (MD-B) — the NAVAL domain: the bodies whose Locomotion is Surface, floated on WaterSurface
             foreach (var s in _navalMotionModule.PostSimulationSystems)        postSimList.Add(s);
+            // ⭐ CE-3613 (underground stage D, §7.6a) — the TRACK domain: lift and train cars (a TrackDto type: the Muscle owns them); the riders are carried after it (CarrySystem)
+            postSimList.Add(new Fdp.Toolkit.Terrain.TrackMotionSystem());
 
             InputSystems          = inputList;
             SimulationSystems     = simList;

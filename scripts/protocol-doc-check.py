@@ -19,7 +19,7 @@ What "named" means (no false alarms, no false passes):
     `EntityMinefield` is not satisfied by `EntityMinefieldStrikes`);
   * an ordinal is named when `dt<Name>` occurs in the doc as a whole token; and where the doc's "Descriptor ordinals" table has a row
     `| <n> | `dt<Name>` |`, <n> must equal the code's value (a wrong number is drift too); a table row for a name the enum no longer
-    has is reported as STALE.
+    has is reported as STALE, unless the row carries `⛔ RETIRED` (kept so the number is never reused; reusing it is reported).
 
 ALLOW_LIST below holds the types the doc deliberately does not name, each with its reason. It is empty on purpose today: the
 SumoSharp and GizmoMap types are named in the doc's "SUMO traffic" and "Excluded roots" sections.
@@ -147,7 +147,13 @@ def main(argv):
         for doc_value in table.get(name, []):
             if doc_value != value:
                 problems.append("ORDINAL WRONG in the doc's table: %s is %d in code, %d in the doc" % (name, value, doc_value))
-    for name in sorted(set(table) - code_names):
+    # ⭐ CE-16011 — a RETIRED row stays (a retired wire value is never reused), so it is not stale; a member that takes its number is a problem.
+    retired = {name: int(n) for n, name in re.findall(r"^\|\s*(\d+)\s*\|\s*`(dt\w+)`\s*\|.*⛔ RETIRED", text, re.M) if name not in code_names}
+    for name, value in ords:
+        for old, number in retired.items():
+            if value == number:
+                problems.append("ORDINAL REUSED: %s takes %d, the RETIRED %s" % (name, value, old))
+    for name in sorted(set(table) - code_names - set(retired)):
         problems.append("ORDINAL STALE in the doc's table: %s (no such EDescriptorType member)" % name)
     for name in sorted(ALLOW_LIST):
         if name not in types:

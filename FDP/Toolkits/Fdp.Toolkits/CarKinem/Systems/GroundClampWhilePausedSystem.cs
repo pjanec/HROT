@@ -41,7 +41,12 @@ namespace CarKinem.Systems
                 //   version, and a paused world re-stamped every clamped body's chunk every frame though nothing moved — which kept every
                 //   change gate downstream (map culling, the recorder, the view copy) permanently "changed".
                 ref readonly var at = ref repo.GetComponentRO<SimTransform>(e);
-                float z = terrain.SurfaceZ(at.Position.X, at.Position.Y, at.Position.Z);
+                // ⭐⭐ CE-16003 (CE-3753's rule, H-5, which this system missed) — a vehicle never stands on its OWN floor: 📐 a parked bus climbed its saloon 0.35 m every paused frame (12 m up after a pause)
+                float z;
+                var before = Fdp.Toolkit.Terrain.TerrainWorld.Asker;
+                Fdp.Toolkit.Terrain.TerrainWorld.Asker = e;
+                try { z = terrain.SurfaceZ(at.Position.X, at.Position.Y, at.Position.Z); }
+                finally { Fdp.Toolkit.Terrain.TerrainWorld.Asker = before; }
                 if (z != at.Position.Z) repo.GetComponentRW<SimTransform>(e).Position.Z = z;
             }
         }

@@ -1,7 +1,23 @@
 {
-  "$doc": "DESIGN_Airfields_And_Runways \u00a715 S8; written FIRST (R-4277) - red until CE-13141, CE-13142 and CE-13143",
+  "$doc": "DESIGN_Airfields_And_Runways \u00a715 S8",
   "runFor": 1500,
   "golden": false,
+  "do": [
+    {
+      "name": "asks again",
+      "at": 420,
+      "report": {
+        "who": "Blue Platoon",
+        "kind": "Request",
+        "subtype": "FireSupport",
+        "at": [
+          5900,
+          1400,
+          100
+        ]
+      }
+    }
+  ],
   "anchors": {
     "lifted": {
       "on": "field",
@@ -16,10 +32,6 @@
       "path": "RunwayLog.Touchdowns",
       "op": ">=",
       "value": 1
-    },
-    "secondShell": {
-      "on": "shot",
-      "by": "*Second Mortar"
     }
   },
   "expect": [
@@ -71,13 +83,6 @@
       "after": "lifted"
     },
     {
-      "name": "F the second mortar does open fire",
-      "on": "shot",
-      "by": "*Second Mortar",
-      "after": 110,
-      "before": 240
-    },
-    {
       "name": "R it is not sent again before its turnaround is over",
       "never": {
         "on": "field",
@@ -96,6 +101,22 @@
       "op": ">=",
       "value": 2,
       "after": "home+600"
+    },
+    {
+      "name": "F and it bombs the second point",
+      "on": "blast",
+      "by": "A-10",
+      "where": {
+        "burst.0": [
+          ">",
+          5800
+        ],
+        "burst.1": [
+          "<",
+          1500
+        ]
+      },
+      "after": "F the second request is answered after the turnaround"
     },
     {
       "name": "R the A-10 is never lost",

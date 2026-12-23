@@ -174,6 +174,9 @@ namespace Hrot.NED.Messages
         public float TargetX;
         public float TargetY;
         public float TargetZ;
+
+        /// <summary>⭐ CE-13162 — the sim time a load was released at (0 = now). APPENDED (R-169).</summary>
+        public double RaisedAt;
     }
 
     /// <summary>⭐ CE-3235 — the <see cref="EInteractionKind.PickUpRound"/> case (target = the round, actor = the man): nothing more.</summary>

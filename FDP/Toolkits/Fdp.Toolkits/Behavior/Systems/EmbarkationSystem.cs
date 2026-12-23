@@ -24,9 +24,15 @@ namespace Fdp.Toolkit.Behavior.Systems
         [field: Fdp.Core.WorldDerived("diagnostic counter — read by tests and diagnostics only")]
         public long Refused { get; private set; }
 
+        /// <summary>⭐ CE-3623 ② — the refusals already logged (passenger, vehicle): one line each.</summary>
+        [Fdp.Core.WorldDerived("log-once latch, no effect on outcome")]
+        private readonly System.Collections.Generic.HashSet<(Entity, Entity)> _tooDeepLogged = new();   // once per pair AND world (CE-16015)
+        private int _epoch;
+
         public void Execute(ISimulationView view, float deltaTime)
         {
             if (view is not EntityRepository repo) return;
+            if (Fdp.Toolkit.Replication.Services.WorldEpoch.Moved(view, ref _epoch)) _tooDeepLogged.Clear();   // ⭐ CE-16015
 
             if (repo.Bus.IsRegistered<EmbarkEntityCommand>())
             {
@@ -36,12 +42,14 @@ namespace Fdp.Toolkit.Behavior.Systems
                     ref readonly var c = ref boards[i];
                     if (!Embarkation.OwnsVehicle(repo, c.Vehicle)) continue;
                     var result = Embarkation.TryEmbark(repo, c.Passenger, c.Vehicle, c.Role, c.Mode, c.Assistant);   // ⭐ T-a
+                    if (result == EmbarkResult.TooDeep && _tooDeepLogged.Add((c.Passenger, c.Vehicle))) Console.WriteLine(Riding.TooDeepMessage(c.Passenger, c.Vehicle));   // ⭐ CE-3623 ②, once
                     bool ok = result is EmbarkResult.Applied or EmbarkResult.AlreadyAboard;
                     Count(ok);
                     // ⭐ edit framework F4 — the owner says why (was: a counter only)
                     if (ok) Fdp.Toolkit.Replication.Edits.InteractionOutcomes.Applied(repo, c.RequestId, c.Vehicle);
                     else Fdp.Toolkit.Replication.Edits.InteractionOutcomes.Refused(repo, c.RequestId, c.Vehicle,
                         result == EmbarkResult.Full ? "the vehicle has no free seat for it"
+                        : result == EmbarkResult.TooDeep ? "it would nest more than 4 carriers deep"
                         // ⭐ Initial state S5 — a re-carry refused (Embarkation.Recarry): a stretcher with no fit second man, or a second man for a one-man carry
                         : Embarkation.IsAboard(repo, c.Passenger, c.Vehicle) ? "he cannot be carried that way (a stretcher needs a fit second man beside the carrier; one man carries or drags alone)"
                         : "it cannot board this (gone, a unit, or nothing to board)");
@@ -70,7 +78,7 @@ namespace Fdp.Toolkit.Behavior.Systems
                 {
                     ref readonly var c = ref starts[i];
                     if (!c.IsRemote || !repo.IsAlive(c.Passenger) || !Embarkation.OwnsPosition(repo, c.Passenger)) continue;
-                    Count(Fdp.Toolkit.Motion.Descents.Start(repo, c.Passenger, c.Anchor, c.Exit, c.AnchorIndex, c.Target));
+                    Count(Fdp.Toolkit.Motion.Descents.Start(repo, c.Passenger, c.Anchor, c.Exit, c.AnchorIndex, c.Target, c.RaisedAt));
                 }
             }
             if (repo.Bus.IsRegistered<EjectPassengersCommand>())

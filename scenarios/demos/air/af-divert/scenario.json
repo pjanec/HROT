@@ -7,7 +7,7 @@
   "subsystemType": "Hrot.Scenario",
   "schemaVersion": "1.0",
   "terrainName": "airfield",
-  "description": "What: DIVERT (\u00a715 S9, \u00a712b R-5, CE-13142). An A-10 flies in from 8 km west to land on runway 1, but a truck stands on that strip at (3400, 1100) for good. Runway 2, about 3 km away, is free. Judge: (R1) it never touches down on runway 1 while the truck is there; (F1) after at least 5 min of holding at the gate it diverts and touches down on RUNWAY 2 (east of x 5150, north of y 2850). Red until going home / divert is built."
+  "description": "What: DIVERT (§15 S9, §12b R-5, CE-13142). An A-10, its task done 8 km west, goes home to runway 1 by its standing orders, but a truck stands on that strip at (3400, 1100) for good. Runway 2, about 3 km away, is free. Judge: (R1) it never touches down on runway 1 while the truck is there; (F1) after at least 5 min of holding at the gate it diverts and touches down on RUNWAY 2 (east of x 5150, north of y 2850)."
  },
  "entities": {
   "af000009-0000-4000-8000-0000000000a1": {
@@ -126,55 +126,17 @@
      0
     ]
    },
-   "Behavior": {
-    "Name": "FollowRoute",
-    "Params": {
-     "routeEntityId": "af000009-0000-4000-8000-000000000002",
-     "Speed": 150
-    },
-    "Origin": "Superior"
-   }
-  },
-  "af000009-0000-4000-8000-000000000002": {
-   "SimTransform": {
-    "Position": [
-     -2600,
+   "HomeRunway": {
+    "RunwayA": [
+     2400,
      1100,
-     0
+     100
     ],
-    "Rotation": [
-     0,
-     0,
-     0,
-     1
+    "RunwayB": [
+     4400,
+     1100,
+     100
     ]
-   },
-   "TkbIdentity": {
-    "TkbType": 8802
-   },
-   "EntityInfo": {
-    "Name": "Landing route",
-    "ForceId": "Friend"
-   },
-   "RoutePlan": {
-    "Waypoints": [
-     {
-      "X": -2600,
-      "Y": 1100,
-      "Z": 0,
-      "TargetSpeed": 150,
-      "HeightAgl": 400
-     },
-     {
-      "X": 2487.5,
-      "Y": 1032.5,
-      "Z": 0,
-      "TargetSpeed": 80,
-      "HeightAgl": 0,
-      "Kind": "Ground"
-     }
-    ],
-    "IsLoop": false
    }
   },
   "af000009-0000-4000-8000-000000000003": {

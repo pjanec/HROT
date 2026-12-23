@@ -474,11 +474,33 @@ the water (`nav.FinalDestination` under water) — he wades in. A vehicle's requ
 shore the man cannot climb out on (a climb link is LT's later work); the "nearest way out" by EQS (CE-13100) stays behaviors'. ✅ Rails
 `PathfindingSolverSystemTests.CE3736_…` (begin / end in the water, a vehicle unspliced) and `CarKinematicsSystemTests.CE3736_…` (ordered in, he swims to his point).
 
+⚠ **CE-3800 — "swim straight, not by the bank": TRIED AND REVERTED `2026-12-23` (backend); the splice is as above.** A straight two-point leg for water-to-water
+requests passed its rails and broke scenarios that pass without it. What was measured, so the next attempt starts from it:
+① the bank legs are also what takes a man ROUND the craft: nothing in the ground solve knows a hull or a lowered ramp (it has only the `lcm-well` box), so a straight
+line from the hull's side runs into the ramp's side (`nv-board-and-stand` F2 / R1 / R2); ② swimming straight where no bank is found (open sea) moves men who stand
+still today (`nv-boat-sinks` R1); ③ keeping the straight leg 2 m clear of every frame box turned F2 / R1 / R2 green, but R3 (`throughwall`) went red at 62.75 s
+(Boarder 2, who then swims the last 3.5 m to the ramp's foot straight) — cause not established.
+📋 **Open question (lean):** who knows the way round a craft in the water? Lean: `DeckNodes` (it knows the ramp) sends a man first to a point beyond the lip, then to
+the foot; the solver's straight swim only where clear of hulls by the vehicle's own length and width. The alternative — hull + ramp as water obstacles in the solver —
+is wider.
+
 ⭐ **AS BUILT — CE-3737 (backend `2026-12-21`):** boarding a boat from the water: `Embarkation.TryEmbark` seats him as always (⛔ it reads no terrain: it runs on the carrier's
 owner, which may be the brain — R-2037, user `2026-12-21`: *"brain needs to ask the muscle about any terrain or cover or point on an entity"*); the MUSCLE's carry
 (`CarrySystem.SeatOne`, only where his position is owned) sees a man just seated in a boat who is still in the water more than `BoardFromWaterM` (1 m) from his seat and
 starts the `OverSide` crossing from there to the seat; it plays it with the ONE crossing step (`LinkTraversals.Advance`), retargeted to the seat each tick (the boat may
 move), then removes it and he sits. ✅ Rail `CarrySystemTests.CE3737_AboardFromTheWater_…` (red with the carry's water test dropped).
+
+⭐ **AS BUILT — CE-3738 (backend `2026-12-23`, the `Embark` node is behaviors' — cross-lane):** an `Embark` order with no free passenger seat on a craft with a deck
+and a RAMP (the landing craft; also any other ramp carrier) no longer fails: `DeckNodes` (from `EmbarkNodes.Embark`, one branch) walks him to the ramp's foot,
+asks the ramp down, walks him up it in the craft's frame (CE-16000) to his own place behind the seats, asks it up; he is `Aboard` (standing, carried), never
+seated. ⛔ A craft with NO ramp (speedboat, CB90, patrol boat) still fails on full seats — there is nothing to walk up (over the side is a seat crossing). ⛔ The
+ramp's lip must be near the bed: in 1.2 m of water a wading man does not step onto it. ⚠ Men whose way to the foot starts in the water are planned by way of the
+nearest bank (CE-3736's splice), so a man who was swimming to the hull's side when the seats filled goes back toward the beach first.
+⭐ Found by its scenario and fixed (`NavalMotion`): a hull PUT on a beach (bow on the bed, never run there by an order) could not back off — it now starts such an
+order by refloating astern, and a hull already on the bed may always move toward deeper water. ⚠ A beach ORDER still stops with the bow at draught depth
+(≈ 1.45 m for the LCM), deeper than men can walk aboard from — the hull has one draught, no shallow bow.
+✅ Rails `EmbarkNodesTests.CE3738_…`, `NavalMotionTests.CE3738_…`; scenario `nv-board-and-stand` (nine seats taken, five ordered: two sit, three stand, the craft
+backs off with all five).
 
 **Feature scenarios** *(`scenarios/demos/naval/…`, on `coast`'s sandy beach — the bed 1 : 40, ≈ 1.2 m deep 48 m out; rows in the checks grammar, ⚠ = a cue to add)*
 
@@ -578,9 +600,9 @@ graph TD
 | rule | lean (built) | why |
 |---|---|---|
 | **what floods** | a hull below full Health takes water at `(1 − Health/Max) / FloodSeconds` per second — a wreck (Health 0) floods in `FloodSeconds`; a scratched one slowly | damage is the hull's holes; no repair yet ⇒ flooding never falls |
-| **while flooding** | it rides `Flooding × FreeboardM` lower and its top speed falls by `(1 − Flooding)` | a waterlogged hull sits low and slow (NV-10 "flooded ⇒ settles") |
+| **while flooding** | it rides `Flooding × FreeboardM` lower and its top speed falls by `(1 − Flooding)` (⭐ CE-16004: a CAP — as built first it multiplied the fed-back speed every tick and 1 % of water all but stopped the boat) | a waterlogged hull sits low and slow (NV-10 "flooded ⇒ settles") |
 | **flooded (1)** | it settles to the BED at `SinkRateMps`, listing to `ListDegrees`; on the bed it stays (a wreck) | user: *"sinking a ship by moving it down to the bottom"* — never removed, never a fall in one frame |
-| **men aboard** (CE-3762) | a man whose floor is more than `Swim.DeepM` under the water's surface SWIMS (at the surface); off the floor his `Aboard` ends — ⛔ never inside a VOLUME (a tunnel under a river stays dry, CE-3595) | NV-10 "men on deck end up swimming"; ⛔ CE-3747's on-the-bed test alone would keep him standing under water |
+| **men aboard** (CE-3762) | a man whose floor is more than `Swim.DeepM` under the water's surface SWIMS (at the surface); off the floor his `Aboard` ends; a man in a SEAT that is 0.3 m under leaves it the same way (CE-16005) — ⛔ never inside a VOLUME (a tunnel under a river stays dry, CE-3595) | NV-10 "men on deck end up swimming"; ⛔ CE-3747's on-the-bed test alone would keep him standing under water |
 | ⏭ not here | a wreck as an obstacle to boats · steeper-than-walkable decks (capsizing) · repair / pumps | NV-10's later halves |
 | ✅ the scenario | **`nv-boat-sinks`** PASS `2026-12-22` — a wrecked LCM goes down, its four standing troopers swim off as the deck goes under, none carried down | `scripts/scenario-regression.sh nv-boat-sinks` |
 
@@ -959,6 +981,12 @@ anywhere, the new plays run inside the existing play runner.
 | R-7 (D) | the company HQ is body-less and sits at its units' centroid — at sea while aboard | ⭐ accept: the centroid counts only landed units; a physical company HQ (a commander man) is later |
 | ⚠ | not verified by the reviewer: that a runtime-created boat's motion is owned by the SimHost; that `NavalMotionModel` publishes `NavigationStatus` | one rail each before CE-13111 |
 
+**CE-13108 AS BUILT — proved across nodes** *(backend, `2026-12-22`)*. One request with a `CarriedLoad` made on the brain seats its men in the boat's
+free passenger seats on EVERY node: brain, muscle and player each see the boat, the three men in its list and tagged with it, their names from the load
+and their squad. Rail `WeaponSystemsAcrossNodesTests.CE13108_ABoatAskedForWithItsMen_…` (red with the load ignored by the creation). ⚠ The load's
+squad id is the squad's RUNTIME network id (`NetworkIdResolver.RuntimeNetworkIdOf`) — a scenario file's id is renumbered at load and names nobody.
+The boat's return into the stock is behaviors' (`ShipToShoreTests`).
+
 ### 10.10 CE-13110 — the STOWED squad: the readers *(behaviors `2026-12-22`; build-state: BUILT (marker + readers) — removal on request with CE-13111)*
 
 📐 **INVENTORY** (`2026-12-22`): `search_graph` `.*(Stowed|CombatEffective|UnitCentroid|CompositeMembers).*` Class → 2 (`CombatEffective`, `UnitCentroidSystem`);
@@ -1019,3 +1047,106 @@ counts it as one man).
 | between the removal and the men arriving, a squad with an emptied roster reads *out of the fight*, and the feed's event latches (`SeatRuntime.OutOfFight`) | remove the mark when the men are there, or not before |
 | a platoon whose squads all have EMPTIED rosters and are stowed is not itself marked: it sums 0 authorized → Black / out of the fight | mark the platoon, or make `IsStowed` answer for it |
 | the save-mid-run-and-reload rail (A6) needs the removal — only the authored mark's scenario round trip is railed now | |
+
+### 10.11 CE-13111 / CE-13112 — how the landing force's request reaches the ship *(behaviors `2026-12-22`; build-state: READY-TO-BUILD — D-1 and D-2 ✅ APPROVED by the user `2026-12-22`: "approved")*
+
+📐 **INVENTORY** (`2026-12-22`): `search_graph` `.*(DroneStrikeGroup|SupportCommand|RequestKind|StrikeRequest).*` Class ⇒ 5 (`SupportCommandBehavior` + its
+params/state/DTO); ⚠ the graph predates `DroneStrikeGroups` (grep: `Brains/DroneStrikeGroups.cs`, `DroneStrikeGroupSystem`, `PendingStrikeGroups`). grep:
+`RequestKind` (`Squad/Command/CommandReports.cs:59` — Casevac … Engineers, no `Lift`), `CarriedLoad` (`EntityCreation/SeatPresets.cs:96`, consumed in
+`CreateEntityRequestSystem.cs:255, :357, :489`). Coverage could not be checked (CLI).
+
+**What the code allows** — three facts that decide the route:
+
+| fact | where |
+|---|---|
+| a staff request travels only UP its unit's chain; the answering HQ's `SupportCommand` reads it from ITS picture | `CommandPictureOps.FirstRequest` (`SupportCommandBehavior.cs:111`); Command Chain §8d |
+| in `sr-ship-raid-quiet` the Raid Platoon is the TOP commander and the ship is in nobody's chain | the scenario |
+| the drone HQ answers a strike by writing its OWN stock and asking creation — `DroneStrikeGroups.Request(world, hq, …)` called on the HQ's own tick | `DroneStrikeGroups.cs:39` |
+| a carried load's men are named after their TYPE (`presetTemplate.Name`, "Rifleman") — not `<squad> <role>`; F3's `*Raid ` cannot match them | `CreateEntityRequestSystem.cs:475` |
+
+| ✅ decision (approved) | ⭐ the answer | rejected — one line each |
+|---|---|---|
+| **D-1 the route of the Lift** (R-1 says "`RequestKind.Lift` answered by the ship's `SupportCommand`-style staff") | ⭐ **the ship is the landing force's SUPPORT HQ in the ORBAT**: the scenario subordinates the landing force's top unit (here the platoon) to the ship (`UnitSubordinate` → the ship), so the platoon's `Lift` request travels UP to it by the built route and the ship's `ShipToShore` task answers it from its own picture — writing its own stock, asking the creation, exactly as the drone HQ does. Ashore nothing changes: the platoon still runs its own plan (it is the top of its plan, CC §7b) | a direct call from the platoon's play into the ship (a cross-entity write; "nothing reads another brain") · a sideways staff route (a new mechanism for one case) |
+| **D-2 the created men's names** | ⭐ `CarriedLoad` gains the men's NAMES (`<squad> <slot>`, `CompositeMembers`' scheme, B1) — a cross-lane edit in backend's `SeatPresets.cs` / `CreateEntityRequestSystem.cs:475` | a rename after creation (two writes) |
+
+**The build (first slice — `sr-ship-raid-quiet`):**
+
+```mermaid
+classDiagram
+  class AmphibiousAssault { <<NEW platoon behaviour>> Lane, GiveUpSeconds ; raises ONE Lift, Running until every squad is ashore }
+  class ReportQueue { <<existing>> Enqueue a staff report up the chain }
+  class RequestKind { <<existing enum>> + Lift = 7 appended }
+  class CommandPicture { <<existing>> Requests, folded by StaffInboxSystem }
+  class ShipToShoreSystem { <<NEW serial system, CGF pack>> answers Lift, settles waves, recovers boats }
+  class DroneStock { <<existing, CE-13109>> boat types and counts }
+  class StowedAboard { <<existing, CE-13110>> removed when the squad is launched }
+  class PendingWaves { <<NEW managed, brain-local, NoReplay>> boat names, lane, asked at }
+  class CarriedLoad { <<existing, CE-13108>> + Names (D-2) }
+  class CompositeMembers { <<existing>> the squad's men and their names }
+  class CommandOrders { <<existing>> Order Move }
+  AmphibiousAssault ..> ReportQueue : Lift at the lane
+  ReportQueue ..> CommandPicture : the ship's (D-1)
+  ShipToShoreSystem --> CommandPicture : reads, Answered
+  ShipToShoreSystem --> DroneStock : take, put back
+  ShipToShoreSystem --> StowedAboard : remove
+  ShipToShoreSystem ..> CarriedLoad : one boat request per squad
+  CarriedLoad ..> CompositeMembers : types and names
+  ShipToShoreSystem --> PendingWaves
+  ShipToShoreSystem ..> CommandOrders : each boat Move to the lane, then home
+```
+*What the picture shows: ONE new behaviour (the platoon's) and ONE new system (the ship's side); the request, the picture, the stock, the stowed marker,
+the creation with men aboard, the names and the move order all exist. The disembark is the squads' own SOP on a beached craft (B3, `Unloading`).*
+
+```mermaid
+sequenceDiagram
+  participant P as Raid Platoon - AmphibiousAssault
+  participant S as the ship - ShipToShoreSystem
+  participant G as creation - CreateEntityRequestSystem
+  participant B as each RHIB
+  participant Q as each squad - SOP
+  P->>S: Lift at the lane (staff report, up the chain - D-1)
+  S->>S: per stowed squad of the requester: stock minus 1, StowedAboard removed
+  S->>G: RHIB named ship W1 RHIB n, its CarriedLoad - the squad's men, named (D-2)
+  G-->>S: boat and men exist (found by name, as the strike groups)
+  S->>B: Order Move to the lane point
+  B->>B: beach (CE-13107) - phase Unloading
+  Q->>Q: out over the ramp or the side - their SOP
+  S->>B: nobody aboard - Order Move to the launch point
+  S->>S: near the ship - boat removed, stock plus 1
+  P->>P: every squad out and on land - Success
+```
+
+```mermaid
+graph TD
+  CGF["CgfLogicPack - the brain node"] -->|registers, serial, after the staff inbox| SS[ShipToShoreSystem]
+  CGF -->|the brain phase| AA[AmphibiousAssault on the platoon]
+  AA -->|ReportQueue| INBOX[StaffInboxSystem folds into the ship's picture]
+  INBOX --> SS
+  SS -->|EntityCreationRequest| GEN["CreateEntityRequestSystem - the creating node"]
+  SS -->|Order Move| BOAT["the RHIB's brain - its move order"]
+  BOAT --> NAV["NavalMotionModel - SimHost (beaching, CE-13107)"]
+```
+*Who runs it each frame: the CGF pack on the brain node — the ship needs no task of its own (the system answers for every ship with a boat stock whose brain is
+here); the boats' motion is the SimHost's, as for every boat.*
+
+| rule | value |
+|---|---|
+| one boat per squad (R-5: an RHIB seats a squad); the boat's type = the first boat type in the ship's stock | ⏳ speedboats split by fire team — later |
+| the boat's name `<ship> W<wave> <type name> <n>` (NV-20, C); the wave counter = the ship's launches | the `later` names in the scenario |
+| launch spacing: boats beside the launch point 15 m apart, one request each, all at once | ⏳ the 20 s launch rate (R-6) — later |
+| short stock ⇒ the squads without a boat stay stowed; the request stays until a boat returns | A5 |
+| a boat goes home when no live man rides as a passenger; back within 60 m of the launch point ⇒ removed, stock + 1; a damaged boat is not taken back | NV-18, R-6 |
+| `AmphibiousAssault` ⇒ Success when every subordinate squad is launched and no man of it is embarked; Failure after `GiveUpSeconds` (600) | A5 (first slice: no beach-exit line yet, R-4 ⏳) |
+| ⛔ parallel | the system is serial; the platoon's play writes only its own report queue |
+
+🔨 **As built (`2026-12-22`, `c8aec79b70` + the beach exit)** — where it differs from the table above, and why:
+- **the ship's side is a SYSTEM, not a task** (`ShipToShoreSystem`, CGF, serial): every ship with a carrier stock and a picture answers its Lifts — no task to author on
+  the ship; the writes (its stock, its picture, the squads' marker, the creation) are serial ones.
+- **one launch path**: `DroneStrikeGroups.Launch` (split out of `Request`, the drone path unchanged) creates the wave group and its boats; the group's settle, give-up and
+  dissolve are the strike groups' (`DroneStrikeGroupSystem`; `IsWaveName` beside `IsStrikeGroupName`).
+- **the wave's number** is the ship's launch count + 1 (unique and the same on every node; not consecutive per wave).
+- **the launch point** is 45 m AHEAD of the ship (`DroneHqDto.LaunchForwardM`); ⏳ beside the hull (B2).
+- **`CarriedLoad` lives in `Hrot.Core`** (same namespace) — behaviors does not reference `Hrot.Common`.
+- ⭐ **OFF THE BEACH (R-4, first slice)**: 📐 the first run of `sr-ship-raid-quiet` — F1 F2 R1 F4 passed, but every man got out and STOOD IN THE SHALLOWS at the
+  waterline, his brain doing nothing. ⇒ `AmphibiousAssault` sends each squad that is out of its boat to its BEACH EXIT — 40 m past the lane along the run-in (ship →
+  lane), the squads 15 m apart — and is done when every squad is there.

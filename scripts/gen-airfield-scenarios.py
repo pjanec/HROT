@@ -224,66 +224,73 @@ def s5():
 
 
 def s8():
-    # ── S8: the HQ's sortie (CE-13143) ── the units are uc-request-chain-dry's (a platoon, its squads, a mortar and its spotter), moved onto the airfield terrain; the mortar twice
+    # ── S8: the HQ's sortie (CE-13143) ── the units are uc-request-chain-dry's (a platoon, its squads, a mortar and its spotter), moved onto the airfield terrain
     s = 8
     with open(os.path.join(ROOT, "scenarios", "demos", "weapons-and-fires", "uc-request-chain-dry", "scenario.json")) as f:
         dry = json.load(f)["entities"]
     ox, oy = 5400, 1000                          # the platoon (8, 8) -> (5408, 1008): 1 km past the strip's east end
-    mortar = {"750", "751", "752", "753", "754", "757", "760"}
     ents = {gid(s, 1): a10((SPOTS_W[0], SPOT_Y, GROUND + GEAR), 90)}
-
-    def move(text, second):                      # a second mortar group gets ids of its own
-        return text.replace("d0c70000-0000-4000-8000-0000000097", "af000008-0000-4000-8000-0000000098" if second else "af000008-0000-4000-8000-0000000097")
-
+    move = lambda text: text.replace("d0c70000-0000-4000-8000-0000000097", "af000008-0000-4000-8000-0000000097")
     for key, unit in dry.items():
         if key[-3:] == "701":                    # its Apache: this HQ owns only the jet
             continue
-        for second in ([False, True] if key[-3:] in mortar else [False]):
-            u = json.loads(move(json.dumps(unit), second))
-            x, y, _ = u["SimTransform"]["Position"]
-            if second and y > 200:               # the second mortar: 1.2 km south-east of the first
-                x, y = x + 300, y - 1150
-            if key[-3:] == "700":                # the HQ stands by the airfield
-                x, y = 2900 - ox, 700 - oy
-            if key[-3:] == "710":
-                u["Behavior"]["Params"]["Position"] = [ox + 8, oy + 8, GROUND]
-            if key[-3:] == "760":
-                if second:                       # it calls its mortar two minutes in, from well away from where the first one's rounds land
-                    x, y = -200, 300
-                    u["SimTransform"]["Rotation"] = yaw(-55)
-                    call, tid = u.pop("Behavior"), "af000008-0000-4000-8000-0000000086a"
-                    u["MissionPlan"] = {"PlanData": {"activeTaskId": "00000000-0000-0000-0000-000000000000", "tasks": [
-                        {"taskId": tid + "1", "executingEngine": "", "behaviorName": "HoldStance", "behaviorParams": {"stance": "Prone"}, "triggers": [{"type": "TimerElapsed", "params": "120"}]},
-                        {"taskId": tid + "2", "executingEngine": "", "behaviorName": call["Name"], "behaviorParams": call["Params"], "triggers": [{"type": "BehaviorFinished", "params": ""}]}]}}
-            u["SimTransform"]["Position"] = [round(x + ox, 2), round(y + oy, 2), GROUND]
-            if second:
-                u["EntityInfo"]["Name"] = "Second " + u["EntityInfo"]["Name"]
-            ents[move(key, second)] = u
-    hq = move("d0c70000-0000-4000-8000-000000009700", False)
+        u = json.loads(move(json.dumps(unit)))
+        x, y, _ = u["SimTransform"]["Position"]
+        if key[-3:] == "700":                    # the HQ stands by the airfield
+            x, y = 2900 - ox, 700 - oy
+        if key[-3:] == "710":
+            u["Behavior"]["Params"]["Position"] = [ox + 8, oy + 8, GROUND]
+        u["SimTransform"]["Position"] = [round(x + ox, 2), round(y + oy, 2), GROUND]
+        ents[move(key)] = u
+    hq = move("d0c70000-0000-4000-8000-000000009700")
     ents[gid(s, 1)]["UnitSubordinate"] = {"CommanderGuid": hq, "Designation": "Wingman"}
     ents[gid(s, 1)]["HomeRunway"] = {"RunwayA": [*W1, GROUND], "RunwayB": [*E1, GROUND]}
 
     TURN = 600                                   # FlightParams.Turnaround's default, s
     write("af-hq-sortie",
-          "What: a headquarters with ONE strike plane, an A-10 parked at its home runway (CE-13143, S8). A mortar shells the HQ's platoon: the platoon asks for fire support and the HQ sends the A-10. Two minutes later a second mortar "
-          "opens fire and the platoon asks again. Judge: the first request launches the A-10; it bombs the first mortar, comes home and parks; the second request is answered only after it has been parked for its turnaround "
+          "What: a headquarters with ONE strike plane, an A-10 parked at its home runway (CE-13143, S8). The HQ's platoon is shelled and asks for fire support; the HQ sends the A-10. At 420 s, while it is taxiing or being turned round, "
+          "the platoon asks for fire on another point (scripted: with the mortar gone it has nothing left to ask for). Judge: the first request launches the A-10; it bombs, comes home and parks; the second request is answered only after it has been parked for its turnaround "
           "(10 minutes: refuelled and rearmed) - never by turning a plane round that is landing, taxiing or empty.",
           base(s, ents),
-          {"$doc": "DESIGN_Airfields_And_Runways §15 S8; written FIRST (R-4277) - red until CE-13141, CE-13142 and CE-13143", "runFor": 1500, "golden": False,
-           "anchors": {"lifted": field("A-10", "RunwayLog.LiftOffs", ">=", 1), "home": field("A-10", "RunwayLog.Touchdowns", ">=", 1),
-                       "secondShell": {"on": "shot", "by": "*Second Mortar"}},
+          {"$doc": "DESIGN_Airfields_And_Runways §15 S8", "runFor": 1500, "golden": False,
+           "do": [{"name": "asks again", "at": 420, "report": {"who": "Blue Platoon", "kind": "Request", "subtype": "FireSupport", "at": [5900, 1400, GROUND]}}],
+           "anchors": {"lifted": field("A-10", "RunwayLog.LiftOffs", ">=", 1), "home": field("A-10", "RunwayLog.Touchdowns", ">=", 1)},
            "expect": [{"name": "F the first request launches it", **field("A-10", "RunwayLog.LiftOffs", ">=", 1), "before": 150},
                       {"name": "F it bombs the first mortar", "on": "blast", "by": "A-10", "where": {"burst.0": [">", 5980], "burst.1": [">", 1595]}, "after": "lifted", "before": 500},
                       {"name": "F it comes home: a touchdown on its own runway", **field("A-10", "RunwayLog.Touchdowns", ">=", 1, also=[also("RunwayLog.TouchdownPoint.0", ">=", W1[0]), also("RunwayLog.TouchdownPoint.0", "<=", E1[0])]), "after": "lifted"},
-                      {"name": "F the second mortar does open fire", "on": "shot", "by": "*Second Mortar", "after": 110, "before": 240},
                       {"name": "R it is not sent again before its turnaround is over", "never": field("A-10", "RunwayLog.LiftOffs", ">=", 2), "before": f"home+{TURN}"},
-                      {"name": "F the second request is answered after the turnaround", **field("A-10", "RunwayLog.LiftOffs", ">=", 2), "after": f"home+{TURN}"}] + realism()})
+                      {"name": "F the second request is answered after the turnaround", **field("A-10", "RunwayLog.LiftOffs", ">=", 2), "after": f"home+{TURN}"},
+                      {"name": "F and it bombs the second point", "on": "blast", "by": "A-10", "where": {"burst.0": [">", 5800], "burst.1": ["<", 1500]}, "after": "F the second request is answered after the turnaround"}] + realism()})
+
+
+def uh60(name, pos):
+    return {"SimTransform": {"Position": [pos[0], pos[1], pos[2]], "Rotation": yaw(0)}, "TkbIdentity": {"TkbType": 404}, "EntityInfo": {"Name": name, "ForceId": "Friend"},
+            "HomeRunway": {"RunwayA": [*W1, GROUND], "RunwayB": [*E1, GROUND]}, "Behavior": {"Name": "ReturnToBase", "Params": {}, "Origin": "Superior"}}
+
+
+def heli_park():
+    """CE-13150 (AF-12): two helicopters sent home to a runway whose first spot an A-10 stands on."""
+    s = 10
+    down = lambda who, x: {**field(who, "FlightState.Airborne", "==", 0, also=[also("SimTransform.Position.0", ">", x - 3), also("SimTransform.Position.0", "<", x + 3),
+                           also("SimTransform.Position.1", ">", SPOT_Y - 3), also("SimTransform.Position.1", "<", SPOT_Y + 3)]), "for": 5}
+    onstrip = lambda who: field(who, "FlightState.Airborne", "==", 0, also=[also("SimTransform.Position.1", ">", 1100 - WIDTH / 2 - 8), also("SimTransform.Position.1", "<", 1100 + WIDTH / 2 + 8)])
+    expect = [{"name": "F Dustoff 1 lands on the first free spot", **down("Dustoff 1", SPOTS_W[1]), "before": 200},
+              {"name": "F Dustoff 2 lands on the next one", **down("Dustoff 2", SPOTS_W[2]), "before": 200},
+              {"name": "R the parked A-10 is not touched", "never": field("A-10", "Health.Current", "<", 1500)}]
+    for who in ("Dustoff 1", "Dustoff 2"):
+        expect += [{"name": f"R {who} never stands on the strip", "never": onstrip(who)}, {"name": f"R {who} is never lost", "never": field(who, "Health.Current", "<=", 0)}]
+    write("af-heli-park",
+          "What: two UH-60s 2 km from runway 1 go home to it at the same moment; an A-10 is parked on the first spot of the pad (CE-13150). They take no part in the runway's queue. "
+          "Judge: each comes down on a free parking spot, not the same one; neither ever stands on the strip or touches the A-10.",
+          base(s, {gid(s, 1): a10((SPOTS_W[0], SPOT_Y, GROUND + GEAR), 0), gid(s, 2): uh60("Dustoff 1", (W1[0] - 2000, 1000, GROUND + 100)), gid(s, 3): uh60("Dustoff 2", (W1[0] - 2000, 900, GROUND + 100))}),
+          {"$doc": "DESIGN_Airfields_And_Runways §20 (CE-13150)", "runFor": 240, "golden": False, "expect": expect})
 
 
 if __name__ == "__main__":
+    heli_park()
     s1(); s2(); s3()
     s4(0, "af-wind-east", 90, True)
     s4(1, "af-wind-west", 270, False)
     s5()
     s8()
-    print("wrote af-takeoff, af-landing, af-go-around, af-wind-east, af-wind-west, af-ground, af-hq-sortie")
+    print("wrote af-takeoff, af-landing, af-go-around, af-wind-east, af-wind-west, af-ground, af-hq-sortie, af-heli-park")

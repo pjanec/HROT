@@ -194,8 +194,8 @@ namespace Hrot.Core.Tkb
             TrafficCar(tkb, "Hatchback", TkbEntityTypes.Urban_TrafficHatchback, 3.7f, 1.66f, 1.5f, 22f, "passenger", 3f, "SmallHatch");
             TrafficCar(tkb, "Suv", TkbEntityTypes.Urban_TrafficSuv, 4.6f, 1.9f, 1.75f, 23f, "passenger", 2f, "Suv");
             TrafficCar(tkb, "DeliveryVan", TkbEntityTypes.Urban_TrafficVan, 5.3f, 2.0f, 2.3f, 20f, "delivery", 1.5f, "Van");
-            TrafficCar(tkb, "CityBus", TkbEntityTypes.Urban_TrafficBus, 12.0f, 2.55f, 3.0f, 15f, "bus", 0.4f, "Bus");
-            TrafficCar(tkb, "BoxTruck", TkbEntityTypes.Urban_TrafficTruck, 8.0f, 2.5f, 3.4f, 18f, "truck", 0.6f, "BoxTruck");
+            TrafficCar(tkb, "CityBus", TkbEntityTypes.Urban_TrafficBus, 11.34f, 2.68f, 3.05f, 15f, "bus", 0.4f, "Bus");
+            TrafficCar(tkb, "BoxTruck", TkbEntityTypes.Urban_TrafficTruck, 11.6f, 2.5f, 3.3f, 18f, "truck", 0.6f, "BoxTruck");
             VehicleInteriors(tkb);
 
             // MilitaryAPC (2001)
@@ -625,18 +625,26 @@ namespace Hrot.Core.Tkb
         /// </summary>
         private static void VehicleInteriors(ITkbDatabase tkb)
         {
-            if (tkb.TryGetByType(TkbEntityTypes.Urban_TrafficTruck, out var truck)) truck.AddDescriptor(new Fdp.Toolkit.Terrain.DeckLayoutDto { Template = "box-truck-cargo" });
+            if (tkb.TryGetByType(TkbEntityTypes.Urban_TrafficTruck, out var truck))
+            {
+                truck.AddDescriptor(new Fdp.Toolkit.Terrain.DeckLayoutDto { Template = "box-truck-cargo" });
+                // ⭐ CE-16006 — its two rear leaves are ONE opening: one state, which the image generator swings them by
+                truck.AddDescriptor(new VehicleOpeningsDto { Openings = new List<OpeningDto> { new() { Id = 0, Kind = OpeningKind.Door, OpenSeconds = 2f, Roles = new() { Fdp.Toolkit.Behavior.Components.SeatRole.Passenger } } } });
+            }
             if (!tkb.TryGetByType(TkbEntityTypes.Urban_TrafficBus, out var bus)) return;
             bus.AddDescriptor(new Fdp.Toolkit.Terrain.DeckLayoutDto { Template = "bus-saloon" });
             var seats = new CarrierDefDto();
             seats.Seats.Add(BusSeat(Fdp.Toolkit.Behavior.Components.SeatRole.Driver, BusDriverX, BusDriverY));
-            // ⭐ the passengers, front to back: the kerb (right) column keeps the two doorways (x 4.3…5.4 and −0.6…0.6) and the aisle (|y| < 0.45) free
-            foreach (var (x, y) in new[]
+            // ⭐ the passengers on the model's benches (NOTE_UnrealIg_To_Ship_Bus_And_Truck_Models §1), front to back, then the rear bench; a seat beside a window is a
+            //   FIRING seat (an arc out of its side); the left side is closed opposite the middle door (x −2.99 … −0.90), so those two seats have none
+            foreach (var (x, y, window) in new[]
                      {
-                         (3.4f, BusColumnY), (3.4f, -BusColumnY), (1.7f, BusColumnY), (1.7f, -BusColumnY), (0f, BusColumnY), (-1.7f, BusColumnY), (-1.7f, -BusColumnY),
-                         (-3.4f, BusColumnY), (-3.4f, -BusColumnY), (-5f, BusColumnY), (-5f, -BusColumnY),
+                         (-0.02f, BusColumnY, true), (-0.02f, -BusColumnY, true), (-0.86f, BusColumnY, true), (-0.86f, -BusColumnY, true),
+                         (-1.71f, BusColumnY, false), (-2.43f, BusColumnY, false), (-3.93f, BusColumnY, true), (-3.93f, -BusColumnY, true),
+                         (BusRearX, 0.6f, false), (BusRearX, 0f, false), (BusRearX, -0.6f, false),
                      })
-                seats.Seats.Add(BusSeat(Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, x, y));
+                seats.Seats.Add(!window ? BusSeat(Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, x, y)
+                    : BusSeat(Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, x, y) with { TraverseMinDeg = y > 0f ? 30f : 210f, TraverseMaxDeg = y > 0f ? 150f : 330f });
             bus.AddDescriptor(seats);
             // ⭐ CE-3757 — the two doors are the bus's OPENINGS (bus-saloon's doors name these ids): one state each, drawn and replicated with the vehicle
             bus.AddDescriptor(new VehicleOpeningsDto
@@ -649,9 +657,9 @@ namespace Hrot.Core.Tkb
             });
         }
 
-        private const float BusDriverX = 5.2f, BusDriverY = 0.7f, BusColumnY = 0.8f;
+        private const float BusDriverX = 4.42f, BusDriverY = 0.32f, BusColumnY = 0.78f, BusRearX = -5.14f;
         /// <summary>The bus floor over the road (the layout's <c>frameZ</c>) plus a sitting man's pelvis.</summary>
-        private const float BusSeatZ = 0.35f + 0.5f;
+        private const float BusSeatZ = 0.37f + 0.5f;
 
         private static SeatDto BusSeat(Fdp.Toolkit.Behavior.Components.SeatRole role, float x, float y)
             => new() { Role = role, X = x, Y = y, Z = BusSeatZ, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit };

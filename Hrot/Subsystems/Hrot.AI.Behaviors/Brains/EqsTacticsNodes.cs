@@ -290,7 +290,16 @@ namespace Hrot.AI.Behaviors.Brains
             if (child.IsNull) return NodeStatus.Running;
 
             bool hasThreatPos = ThreatPosition(world, self, threat, out var threatPos);
-            if (TryNewAnswer(world, child, self, (mode & Mode.Disperse) != 0, ref ws, in p, out var best)
+            bool answered = TryNewAnswer(world, child, self, (mode & Mode.Disperse) != 0, ref ws, in p, out var best, out bool onFrame);
+            var deck = VehicleCabins.StandsIn(world, self);
+            if (answered && onFrame && !deck.IsNull)
+            {
+                // ⭐⭐ CE-3627 (Buried_And_Moving §7.12) — a man on a moving deck goes to the FRAME's point: walked in the frame (it sails with him), and a new answer moves
+                //   him only when it is another place ON THE DECK — the frame's own motion is no reason to go anywhere
+                WalkToDeckPoint(ref p, ref ws, self, world, child, deck, best, reposition);
+                if (hasThreatPos) ws.ThreatAtMove = threatPos;
+            }
+            else if (answered
                 && (ws.Moving != 1
                     || (reposition && Vector3.Distance(best, ws.Goal) >= p.MinRepositionMetres
                         && (!onThreatMove || (hasThreatPos && Vector3.Distance(threatPos, ws.ThreatAtMove) >= p.MinRepositionMetres)))))
@@ -301,7 +310,7 @@ namespace Hrot.AI.Behaviors.Brains
                 ws.Moving = 1;
                 ws.ThreatAtMove = threatPos;
             }
-            else if (!endOnArrival && ws.Moving == 1 && LocomotionMoveTo.Status(world, self) == NodeStatus.Failure)
+            else if (!endOnArrival && ws.Moving == 1 && !WalkingAboard(world, self) && LocomotionMoveTo.Status(world, self) == NodeStatus.Failure)
             {
                 ws.Moving = 0;   // the move failed (or was taken over): the next answer moves again
             }
@@ -550,9 +559,34 @@ namespace Hrot.AI.Behaviors.Brains
         }
 
         /// <summary>True once per published answer that has a best point (the buffer's per-answer stamp, as CE-2089).</summary>
-        private static bool TryNewAnswer(EntityRepository world, Entity child, Entity self, bool disperse, ref EqsTacticsState ws, in EqsTacticsParams p, out Vector3 best)
+        private static bool WalkingAboard(EntityRepository world, Entity self)
+            => world.HasComponent<LocomotionChannel>(self) && world.GetComponentRO<LocomotionChannel>(self).ActiveAction == NavigationConstants.ActionIdMoveAboard;
+
+        /// <summary>⭐ CE-3627 — walks <paramref name="self"/> to the deck point the answer names, crouched; an issued walk is kept unless the new point is at least
+        /// <see cref="EqsTacticsParams.MinRepositionMetres"/> from it on the deck (or he has arrived and the answer moved on).</summary>
+        private static unsafe void WalkToDeckPoint(ref EqsTacticsParams p, ref EqsTacticsState ws, Entity self, EntityRepository world, Entity child, Entity deck,
+                                                   Vector3 best, bool reposition)
+        {
+            if (!world.HasComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>(deck)) return;
+            float age = (float)Now(world) - world.GetComponentRO<EqsCognitiveBuffer>(child).LastUpdateTimeSeconds;
+            var local = Fdp.Toolkit.Spatial.Eqs.FrameCover.ToLocal(world, deck, best, age);
+            var walking = world.GetComponentRO<LocomotionChannel>(self);
+            if (ws.Moving == 1 && walking.ActiveAction == NavigationConstants.ActionIdMoveAboard && walking.Status != NodeStatus.Failure)
+            {
+                var issued = *(Fdp.Toolkit.Navigation.Executors.MoveAboardParams*)walking.Params;
+                if (!reposition || Vector3.Distance(issued.Local, local) < p.MinRepositionMetres) return;
+            }
+            LocomotionMoveTo.WalkAboard(world, self, (int)world.GetComponentRO<Fdp.Toolkit.Replication.Components.NetworkIdentity>(deck).Value, local,
+                                        System.MathF.Max(p.Speed, UnderFire.RushSpeed), p.ArrivalRadius, toCover: true);
+            ws.Goal = best;
+            ws.Moving = 1;
+        }
+
+        private static bool TryNewAnswer(EntityRepository world, Entity child, Entity self, bool disperse, ref EqsTacticsState ws, in EqsTacticsParams p, out Vector3 best,
+                                         out bool onFrame)
         {
             best = default;
+            onFrame = false;
             if (!world.HasComponent<EqsCognitiveBuffer>(child)) return false;
             ref readonly var buffer = ref world.GetComponentRO<EqsCognitiveBuffer>(child);
             if (!buffer.IsReady || buffer.LastUpdateTick == ws.LastAnswerTick) return false;
@@ -580,6 +614,7 @@ namespace Hrot.AI.Behaviors.Brains
                     }
                 }
                 best = at;
+                onFrame = (span[i].Flags & Fdp.Toolkit.Spatial.Eqs.CoverPointsGenerator.FlagOnFrame) != 0;
                 return true;
             }
             if (haveFallback) { best = fallback; return true; }   // all claimed: never leave the man with no point
@@ -593,7 +628,7 @@ namespace Hrot.AI.Behaviors.Brains
         {
             PostureNodes.StopFiring(world, self, ref ws.Fire);   // CE-2108: a weapon this node aimed stops with it
             if (ws.Sensor.IsValid && world.IsAlive(ws.Sensor.ChildId)) EqsChildSensor.Destroy(world, ws.Sensor.ChildId);
-            if (stopMoving && ws.Moving == 1) LocomotionMoveTo.Stop(world, self);
+            if (stopMoving && ws.Moving == 1) { LocomotionMoveTo.Stop(world, self); LocomotionMoveTo.StopAboard(world, self); }
             if (ws.Moving == 2) StanceRequest.Set(world, self, StanceId.Standing, PostureNodes.GetUpSeconds);   // CE-2322: up again
             ws = default;
         }

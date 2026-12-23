@@ -63,6 +63,10 @@ namespace Fdp.Toolkit.Navigation.Executors
             if (NavigationConstants.RoadUseOf(p.Flags) is RoadUse.InTraffic or RoadUse.InTrafficPriority) intent.Mode = NavigationMode.Traffic;   // ⭐ CE-9000 — the escort too
             bool indoors = p.BackendForce == (byte)NavigationBackend.FlyerIndoors;   // ⭐ CE-13078 — a flyer's move inside buildings (CE-13076)
             if (indoors) intent.Mode = NavigationMode.FlyIndoors;
+            bool landing = p.BackendForce == (byte)NavigationBackend.AirfieldLanding;   // ⭐ CE-13142 (Airfields §19) — a plane goes home: AirfieldUseSystem names the end and releases the hold
+            if (landing) intent.Mode = NavigationMode.Land;
+            bool dropping = p.BackendForce == (byte)NavigationBackend.AirdropRun;   // ⭐ CE-13163
+            if (dropping) intent.Mode = NavigationMode.DropRun;
             intent.FinalDestination = p.Destination;   // raw Cartesian copy — no geo conversion
             intent.RouteEntityId    = 0;   // ⭐ Q94 C — a plain point: never a door (or route) left from an earlier move
             intent.TargetSpeed      = p.Speed;
@@ -74,7 +78,7 @@ namespace Fdp.Toolkit.Navigation.Executors
             intent.LayerMask        = p.LayerMask != 0 ? p.LayerMask : OwnProfileMask(world, entity);   // CE-3026 — the vehicle side plans on what the Brain asked for
             //   ⭐ CE-3733 — none asked ⇒ the man's OWN authored profile (NavAgentProfile, e.g. a scenario opening the climb): it lives where the scenario lives (the brain) and is not
             //   replicated, so on a split cluster the planner (SimHost) never saw it — 📐 lt-trench-climb-out: FailedUnreachable at 2.5 s. On the intent it travels to whoever plans.
-            intent.BackendForce     = indoors ? (byte)0 : p.BackendForce;
+            intent.BackendForce     = indoors || landing || dropping ? (byte)0 : p.BackendForce;
             intent.ReplanTimeBudget = 0f;  // no time limit by default; set post-enter if needed
             world.SetComponent(entity, intent);
             return intent.IntentId;

@@ -537,6 +537,47 @@ namespace Hrot.Map.Common.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-13159</c> (Airborne Insertion §11.11) — the C-130H FLIES (fixed wing, on its gear), has a brain with the planes' standing orders, twelve seats all forward of the two HMMWV platforms, and its two exits stand just outside
+        /// the para doors the HOLD template draws (openings 2 and 3), both forward of the ramp's hinge. 🔴 Red-proof: move the doors in the template or here alone ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13159_TheHercules_Flies_WithTwelveSeats_AndTwoParaDoors()
+        {
+            var t = BuildDatabase().GetByType(TkbEntityTypes.Cargo_C130)!;
+            Assert.Equal(LocomotionClass.FixedWing, t.GetDescriptor<LocomotionDto>()!.Class);
+            var flight = t.GetDescriptor<FlightParamsDto>()!;
+            Assert.True(flight.StallSpeedMps * 1.3f <= 67f && flight.RotateSpeedMps > flight.StallSpeedMps, "it can fly the 67 m/s run-in");
+            Assert.Equal(3, t.GetDescriptor<BodyGeometryDto>()!.GroundContacts.Count);
+            var seats = t.GetDescriptor<CarrierDefDto>()!;
+            Assert.Equal(12, seats.Seats.Count);
+            Assert.All(seats.Seats, s => Assert.True(s.X > 4.2f && s.X < 9.5f && System.Math.Abs(s.Y) < 1.5f, $"a seat at ({s.X}, {s.Y})"));
+            var openings = t.GetDescriptor<VehicleOpeningsDto>()!.Openings;
+            Assert.Equal(new byte[] { 1, 2, 3 }, System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(openings, o => o.Id)));
+            float hinge = openings[0].HingeX;
+
+            string root = System.AppContext.BaseDirectory;
+            while (!System.IO.File.Exists(System.IO.Path.Combine(root, "assets", "buildings", "c130-hold.building.json"))) root = System.IO.Path.GetDirectoryName(root)!;
+            using var hold = System.Text.Json.JsonDocument.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(root, "assets", "buildings", "c130-hold.building.json")));
+            int doors = 0;
+            foreach (var wall in hold.RootElement.GetProperty("storeys")[0].GetProperty("walls").EnumerateArray())
+            {
+                if (!wall.TryGetProperty("openings", out var ways)) continue;
+                foreach (var way in ways.EnumerateArray())
+                {
+                    float x0 = wall.GetProperty("from")[0].GetSingle(), x1 = wall.GetProperty("to")[0].GetSingle(), y = wall.GetProperty("from")[1].GetSingle();
+                    float x = x0 + System.Math.Sign(x1 - x0) * (way.GetProperty("at").GetSingle() + 0.5f * way.GetProperty("width").GetSingle());
+                    var exit = seats.RopeAnchors[y > 0f ? 0 : 1];
+                    Assert.Equal(y > 0f ? 2 : 3, way.GetProperty("opening").GetInt32());
+                    Assert.Equal(x, exit.X, 2);
+                    Assert.InRange(System.Math.Abs(exit.Y) - System.Math.Abs(y), 0.05f, 0.3f);
+                    Assert.True(x > hinge + 0.45f, "the door is cut into the ramp");
+                    doors++;
+                }
+            }
+            Assert.Equal(2, doors);
+        }
+
+        /// <summary>
         /// ⭐ B8 (M6) / CE-2168 — a NED ground type states its hull SIZE (Body.Geometry, ground-centred) and its locomotion class; a person
         /// does not get a hull. 📐 Without the height every NED hull had collider height 0: no M1 height band, and the blast rule took a
         /// tank for a person (hill-attack-close stalled on HEAT-MP, measured 2026-10-14). Air / naval mobility is not ground physics: it
@@ -1108,7 +1149,8 @@ namespace Hrot.Map.Common.Tests
         /// <summary>
         /// ⭐⭐ <c>CE-4621</c> MC-1 (docs/designs/vehicle-tactics/DESIGN_Motorcycle.md §2a — the ids fixed for BOTH lanes) — the MOTORCYCLE is type 115,
         /// DIS 1.1.*.80.1, class <c>"Motorcycle"</c> (ui's 3-D family key); seat 0 the rider (Driver), seat 1 the pillion with a firing arc that
-        /// wraps through the rear (30°…330°), both exposed; its OWN off-road factors (open 0.6 · scrub 0.45 · forest 0.3); SUMO drives it as a
+        /// wraps through the rear (30°…330°), both exposed; the two rider seats are followed by the cargo
+        /// PANNIER (<c>CE-4621</c> IM-2, R-3088: a stowed, concealed cargo station, so a parked bomb's charge can ride the bike); its OWN off-road factors (open 0.6 · scrub 0.45 · forest 0.3); SUMO drives it as a
         /// <c>motorcycle</c> with weight 0 (registered, never spawned by SUMO).
         /// </summary>
         [Fact]
@@ -1121,7 +1163,9 @@ namespace Hrot.Map.Common.Tests
             Assert.Equal("Motorcycle", Hrot.Core.Tkb.EntityClassTable.Default.MostSpecific(bike.DisType)!.Name);
 
             var seats = bike.GetDescriptor<CarrierDefDto>()!.Seats;
-            Assert.Equal(2, seats.Count);
+            Assert.Equal(3, seats.Count);
+            Assert.Equal((Fdp.Toolkit.Behavior.Components.SeatRole.Station, MountKinds.Cargo, true, true, false),
+                         (seats[2].Role, seats[2].Accepts, seats[2].Stowed, seats[2].Concealed, seats[2].Exposed == true));   // the pannier
             Assert.Equal((Fdp.Toolkit.Behavior.Components.SeatRole.Driver, true, true), (seats[0].Role, seats[0].Exposed == true, seats[0].FiresStoppedOnly));
             Assert.Equal((Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, true, 30f, 330f),
                          (seats[1].Role, seats[1].Exposed == true, seats[1].TraverseMinDeg, seats[1].TraverseMaxDeg));
@@ -1265,12 +1309,19 @@ namespace Hrot.Map.Common.Tests
                 if (a is not { MovingAudibleRange: > 0f } || a.MovingClass == SoundSourceClass.Unknown) silent.Add($"{t.Name} ({t.TkbType}) moves unheard");
                 // a mount that is not a weapon (a flare dispenser) or makes no report: the HANDS (a throw, CE-3248 — a Grenade mount with no round)
                 var mounts = t.GetDescriptor<WeaponSuiteDto>()?.Mounts
-                    .Where(m => m.Category != WeaponCategory.Countermeasure && !(m.Category == WeaponCategory.Grenade && m.AmmoGuid == 0)).ToList();
+                    .Where(m => m.Category != WeaponCategory.Countermeasure && !(m.Category == WeaponCategory.Grenade && m.AmmoGuid == 0))
+                    // ⭐ CE-3481 — a SILENT munition makes no report and no burst by design (BW-9 / R-3100; a user ruling:
+                    //   docs/designs/weapons/DESIGN_Bows_And_Crossbows.md) — arrows, bolts, the thrown hatchet. Only those are exempt.
+                    .Where(m => !Fdp.Toolkit.Combat.Munitions.IsSilent(db, unchecked((long)m.AmmoGuid))).ToList();
                 // a SHOT is a report; a thrown grenade, a dropped bomb or a warhead (the FPV drone IS its round) is heard when it bursts
                 bool Shot(WeaponMountDto m) => m.Category is not (WeaponCategory.Grenade or WeaponCategory.Bomb or WeaponCategory.Unknown);
                 if (mounts?.Any(Shot) == true && (a is not { FiringAudibleRange: > 0f } || a.FiringClass == SoundSourceClass.Unknown))
                     silent.Add($"{t.Name} ({t.TkbType}) fires unheard: {string.Join(", ", mounts.Select(m => $"{m.Category}/ammo {m.AmmoGuid}"))}");
-                if (mounts?.Any(m => !Shot(m)) == true && a is not { DetonationAudibleRange: > 0f } && a is not { FiringAudibleRange: > 0f })
+                // ⭐ CE-3481 — a KINETIC warhead is a direct hit with nothing to burst (CE-3247: the thrown blades), so no
+                //   DetonationAudibleRange is correct for it, not a gap. Keyed on the warhead, so a later kinetic throwable inherits it.
+                bool Kinetic(WeaponMountDto m) => db.TryGetByType(unchecked((long)m.AmmoGuid), out var ammo)
+                    && ammo?.GetDescriptor<WarheadDto>() is { Kind: WarheadKind.Kinetic };
+                if (mounts?.Any(m => !Shot(m) && !Kinetic(m)) == true && a is not { DetonationAudibleRange: > 0f } && a is not { FiringAudibleRange: > 0f })
                     silent.Add($"{t.Name} ({t.TkbType}) bursts unheard: {string.Join(", ", mounts.Select(m => $"{m.Category}/ammo {m.AmmoGuid}"))}");
                 if (mounts?.Any(m => m.Category == WeaponCategory.Bomb) == true && a is not { DetonationAudibleRange: > 0f })
                     silent.Add($"{t.Name} ({t.TkbType}) bombs burst unheard");
@@ -1590,14 +1641,14 @@ namespace Hrot.Map.Common.Tests
             Assert.Contains(db.GetByType(TkbEntityTypes.Technical_Zu23)!.GetDescriptor<CarrierDefDto>()!.Seats, x => x.StartWith == TkbEntityTypes.WeaponSystem_Zu23);
         }
 
-        /// <summary>⭐ Airborne insertion B-5 (docs/designs/airborne/DESIGN_Airborne_Insertion.md §4) — the paratrooper jumps under a ROUND
-        /// canopy, the SF operator under a RAM-AIR one (every figure the canopy's default); the doors-off Black Hawk carries a fast rope over
+        /// <summary>⭐ Airborne insertion B-5 (docs/designs/airborne/DESIGN_Airborne_Insertion.md §4) — the paratrooper (⭐ CE-12043, user 2026-12-22: was round)
+        /// and the SF operator jump under RAM-AIR canopies (every figure the canopy's default); the doors-off Black Hawk carries a fast rope over
         /// each cabin door — left (+y) then right, clear of its door guns — 60 ft long; the plain one (400) carries nobody, so no ropes.</summary>
         [Fact]
         public void B5_TheJumpersCarryTheirCanopies_AndTheDoorsOffBlackHawkItsRopes()
         {
             var db = BuildDatabase();
-            Assert.Equal(Fdp.Toolkit.Motion.CanopyKind.Round, db.GetByType(TkbEntityTypes.Infantry_Paratrooper)!.GetDescriptor<ParachuteDto>()!.Canopy);
+            Assert.Equal(Fdp.Toolkit.Motion.CanopyKind.RamAir, db.GetByType(TkbEntityTypes.Infantry_Paratrooper)!.GetDescriptor<ParachuteDto>()!.Canopy);
             Assert.Equal(Fdp.Toolkit.Motion.CanopyKind.RamAir, db.GetByType(TkbEntityTypes.Infantry_SfOperator)!.GetDescriptor<ParachuteDto>()!.Canopy);
             foreach (var t in new[] { TkbEntityTypes.Infantry_Paratrooper, TkbEntityTypes.Infantry_SfOperator })
             {
@@ -1614,6 +1665,8 @@ namespace Hrot.Map.Common.Tests
             Assert.True(System.Math.Abs(heli.RopeAnchors[0].Y) > System.Math.Abs(doorGun.Y), "the rope hangs outboard of the door gun");
             Assert.Equal(18.3f, heli.RopeLengthM);
             Assert.Null(db.GetByType(TkbEntityTypes.Heli_UH60)!.GetDescriptor<CarrierDefDto>());
+            // ⭐ CE-3622 — the C-130 carries (passenger seats to the wire maximum): without a carrier its ramp has no arbiter and never lowers
+            Assert.Equal(Fdp.Toolkit.Behavior.Components.PassengerBuffer.Capacity, db.GetByType(TkbEntityTypes.Cargo_C130)!.GetDescriptor<CarrierDefDto>()!.Seats.Count);
         }
 
         /// <summary>⭐ Airborne insertion B-7 (design §7d) — the A-10 carries an ejection seat for a Pilot (206, a round canopy opening in 1.5 s)

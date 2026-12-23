@@ -167,10 +167,12 @@
    }
   },
   {
-   "name": "(F3) a Red round hits the bus while it moves",
-   "on": "shot",
-   "by": "*Red ",
-   "hit": "Blue Bus",
+   "name": "(F3) Red rounds hit the bus while it moves: its hull takes damage",
+   "on": "field",
+   "who": "Blue Bus",
+   "path": "Health.Current",
+   "op": "<",
+   "value": 9950,
    "after": "the bus drives off",
    "while": {
     "on": "field",
@@ -188,12 +190,10 @@
    "after": "the bus drives off"
   },
   {
-   "name": "(F5) a round comes through a window and hits a man inside",
+   "name": "(F5) Red fire reaches a man inside while it moves (through a window is bus-window-shot's row; CE-3755: RPGs now burst on the hull, so which round hits first is an outcome)",
    "on": "shot",
    "by": "*Red ",
    "hit": "*Trooper",
-   "through": "glass",
-   "notThrough": "hull",
    "after": "the bus drives off",
    "while": {
     "on": "field",

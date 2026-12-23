@@ -1402,5 +1402,116 @@ namespace Fdp.Toolkit.Spatial.Eqs.Tests
             Assert.DoesNotContain(pts, p => w.InEarth(new Vector3(p.PositionX, p.PositionY, p.PositionZ + 0.3f)));                                      // none in earth
             Assert.DoesNotContain(pts, p => p.Kind == CoverKind.WindowFiring);                                                                         // the window looks into earth
         }
+
+        // ── CE-3627 (C9): cover in MOVING buildings ────────────────────────────────────────
+
+        private static TerrainWorld FrameCoverWorld(bool wall)
+        {
+            var assets = TerrainAssets.ForFolder(Path.Combine(
+                Fdp.Toolkit.Orchestration.ContentLayout.TerrainAssets(Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!), "bt-range"));
+            string features = wall ? """{"type":"Feature","properties":{"kind":"wall","label":"w","height":3.0,"material":"concrete","thickness":0.4},"geometry":{"type":"LineString","coordinates":[[-15,-5],[-15,5]]}}""" : "";
+            return TerrainWorldParser.Parse($$"""{"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[-500,-500,500,500],"groundZ":0},"features":[{{features}}]}""", "c9", assets);
+        }
+
+        private Entity Framed(string template, int netId, Vector3 at, float speed)
+        {
+            var f = _repo.CreateEntity();
+            _repo.AddComponent(f, new FramedBuilding { Template = new FixedString32(template) });
+            _repo.AddComponent(f, new SimTransform { Position = at, Rotation = Quaternion.Identity });
+            _repo.AddComponent(f, new NetworkIdentity { Value = netId });
+            _repo.AddComponent(f, new VehicleState { Speed = speed });
+            return f;
+        }
+
+        private List<EqsResult> CoverAround(Entity man, float radius)
+        {
+            var sensor = new EqsSensor { ContextSlot0 = man, SearchRadius = radius };
+            var buf = new EqsResult[64];
+            int n = new CoverPointsGenerator().Generate(man, ref sensor, _repo, buf);
+            return buf.Take(n).ToList();
+        }
+
+        private static bool OnFrame(EqsResult r) => (r.Flags & CoverPointsGenerator.FlagOnFrame) != 0;
+
+        private void FrameWorldRegistrations()
+        {
+            _repo.RegisterComponent<NetworkIdentity>();
+            _repo.RegisterComponent<FramedBuilding>();
+            _repo.RegisterComponent<Aboard>();
+            _repo.RegisterComponent<DoorState>();
+            _repo.RegisterManagedComponent<TerrainObjectKey>();
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3627</c> ① (C9, §7.12) — a man ABOARD a sailing ship is offered the cover of her template, placed where she is NOW: a point behind the deckhouse's
+        /// forward face, at normal score, that moves with her. 🔴 Red-proofs: the frame points left out of the generator ⇒ none; the moving test applied to the man
+        /// aboard ⇒ none while she sails.
+        /// </summary>
+        [Fact]
+        public void CE3627_AManAboardASailingShip_IsGivenCoverBehindHerDeckhouse_ThatSailsWithHer()
+        {
+            FrameWorldRegistrations();
+            var world = FrameCoverWorld(wall: false);
+            _repo.SetSingletonManaged(world);
+            _repo.SetSingletonManaged<ICoverProvider>(TerrainCoverProvider.Build(world));
+            var ship = Framed("small-ship-decks", 500, new Vector3(100, 0, 0), speed: 8f);
+            var man = At(112, 0, 2.75f);
+            _repo.AddComponent(man, new Aboard { Frame = new Fdp.Toolkit.Replication.EntityRef(500), Local = new Vector3(12, 0, 2.75f) });
+
+            // the deckhouse's forward face is at local x 3.4: a man there stands 0.8 m forward of it, facing aft (it is between him and whatever is aft)
+            static bool Lee(EqsResult r, float shipX) => OnFrame(r) && MathF.Abs(r.PositionX - shipX - 4.2f) < 0.4f && MathF.Abs(r.PositionY) < 1.2f && r.PositionZ > 2.4f;
+            var found = CoverAround(man, 30f);
+            Assert.Contains(found, r => Lee(r, 100f));
+            Assert.All(found, r => Assert.True(!OnFrame(r) || r.Score > 0f, "his own deck is normal cover"));
+
+            _repo.SetComponent(ship, new SimTransform { Position = new Vector3(160, 0, 0), Rotation = Quaternion.Identity });
+            _repo.SetComponent(man, new SimTransform { Position = new Vector3(172, 0, 2.75f), Rotation = Quaternion.Identity });
+            Assert.Contains(CoverAround(man, 30f), r => Lee(r, 160f));
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3627</c> ②③ — a man NOT aboard: a STANDING craft's points are a LAST RESORT (every static point outscores them), the only answer when nothing
+        /// else is near, and a MOVING craft's are never offered. 🔴 Red-proofs: no penalty ⇒ a frame point ties the wall; the moving test dropped ⇒ the sailing craft's points.
+        /// </summary>
+        [Fact]
+        public void CE3627_AStandingCraftIsALastResortForAManAshore_AMovingOneNothing()
+        {
+            FrameWorldRegistrations();
+            var world = FrameCoverWorld(wall: true);
+            _repo.SetSingletonManaged(world);
+            _repo.SetSingletonManaged<ICoverProvider>(TerrainCoverProvider.Build(world));
+            var craft = Framed("lcm-well", 600, new Vector3(20, 0, 0), speed: 0f);
+            var man = At(0, 0);
+
+            var found = CoverAround(man, 40f);
+            Assert.Contains(found, r => !OnFrame(r) && r.PositionX < -10f);   // the wall 15 m away
+            Assert.Contains(found, OnFrame);                                   // and the craft's, scored below it
+            Assert.True(found.Where(r => !OnFrame(r)).Min(r => r.Score) - found.Where(OnFrame).Max(r => r.Score) > 6.5f, "more than the whole spread of static scores");
+
+            var bare = FrameCoverWorld(wall: false);
+            _repo.SetSingletonManaged<ICoverProvider>(TerrainCoverProvider.Build(bare));
+            Assert.Contains(CoverAround(man, 40f), OnFrame);   // nothing else near: the craft's
+
+            _repo.SetComponent(craft, new VehicleState { Speed = 2f });
+            Assert.DoesNotContain(CoverAround(man, 40f), OnFrame);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3627</c> — a point on a moving building is not rejected for want of a world path, and another deck costs a stair: a deck point 9 m away outranks a
+        /// cabin point 9 m away and a storey down. 🔴 Red-proof: the plain 3-D distance ⇒ the two nearly tie.
+        /// </summary>
+        [Fact]
+        public void CE3627_AFramePointsPathCost_IsItsDistance_AStoreyDownCostsAStair()
+        {
+            _repo.SetSingletonManaged<Fdp.Toolkit.Navigation.INavmeshProvider>(new Fdp.Toolkit.Navigation.SwitchableNavmeshProvider());
+            var man = At(0, 0, 2.7f);
+            var sensor = new EqsSensor { ContextSlot0 = man, SearchRadius = 60f };
+            var c = new[] { Frame(9, 0, 2.7f), Frame(9, 0, 0.3f) };
+            new PathCostScoreTest().ExecuteBatch(man, ref sensor, _repo, c);
+            Assert.Equal(0, c[0].EntityId);
+            Assert.True(c[0].Score - c[1].Score > 0.05f, $"{c[0].Score} vs {c[1].Score}");
+
+            static EqsResult Frame(float x, float y, float z) => new() { PositionX = x, PositionY = y, PositionZ = z, Flags = CoverPointsGenerator.FlagOnFrame, FlagsMeaningful = CoverPointsGenerator.FlagOnFrame };
+        }
     }
 }

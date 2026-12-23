@@ -1,0 +1,661 @@
+{
+  "$doc": "docs/designs/airborne/DESIGN_Airborne_Insertion.md \u00a711.6 as corrected by \u00a711.8; written FIRST (R-4277). Red until CE-13161..13165. AirDrop's and the plan's parameters are this scenario's proposal: the lane that builds a behaviour may change them. Not judged yet: that vehicles leave only over the ramp and men only by the doors (needs the recorded exit, \u00a711.8 B7); O1, the house taken, is an outcome (R-3130).",
+  "runFor": 1000,
+  "golden": false,
+  "expect": [
+    {
+      "name": "F1 the C-130 flies its run-in (phase Dropping)",
+      "on": "field",
+      "who": "Hercules",
+      "path": "NavigationStatus.Phase",
+      "op": "==",
+      "value": "Dropping",
+      "before": 90
+    },
+    {
+      "name": "F1 never more than 30 m off 400 m on the run-in (high)",
+      "never": {
+        "on": "field",
+        "who": "Hercules",
+        "path": "SimTransform.Position.2",
+        "op": ">",
+        "value": 530,
+        "also": [
+          {
+            "path": "NavigationStatus.Phase",
+            "op": "==",
+            "value": "Dropping"
+          }
+        ]
+      }
+    },
+    {
+      "name": "F1 never more than 30 m off 400 m on the run-in (low)",
+      "never": {
+        "on": "field",
+        "who": "Hercules",
+        "path": "SimTransform.Position.2",
+        "op": "<",
+        "value": 470,
+        "also": [
+          {
+            "path": "NavigationStatus.Phase",
+            "op": "==",
+            "value": "Dropping"
+          }
+        ]
+      }
+    },
+    {
+      "name": "R the C-130 never flies below its stall",
+      "never": {
+        "on": "field",
+        "who": "Hercules",
+        "path": "SimVelocity.Linear.0",
+        "op": "<",
+        "value": 50,
+        "also": [
+          {
+            "path": "NavigationStatus.Phase",
+            "op": "==",
+            "value": "Dropping"
+          }
+        ]
+      }
+    },
+    {
+      "name": "F2 HMMWV 1 leaves",
+      "on": "field",
+      "who": "HMMWV 1",
+      "path": "Descent.PhaseSince",
+      "op": ">=",
+      "value": 0,
+      "before": 120
+    },
+    {
+      "name": "F2 HMMWV 2 leaves after it",
+      "on": "field",
+      "who": "HMMWV 2",
+      "path": "Descent.PhaseSince",
+      "op": ">=",
+      "value": 0,
+      "after": "F2 HMMWV 1 leaves"
+    },
+    {
+      "name": "R HMMWV 2 is never out within a second of HMMWV 1",
+      "never": {
+        "on": "field",
+        "who": "HMMWV 2",
+        "path": "Descent.PhaseSince",
+        "op": ">=",
+        "value": 0
+      },
+      "before": "F2 HMMWV 1 leaves+0.9"
+    },
+    {
+      "name": "F2 the first man leaves after both",
+      "on": "field",
+      "who": "*Alpha ",
+      "path": "Descent.PhaseSince",
+      "op": ">=",
+      "value": 0,
+      "after": "F2 HMMWV 2 leaves after it"
+    },
+    {
+      "name": "R no man is out within 8 s of the last vehicle",
+      "never": {
+        "on": "field",
+        "who": "*Alpha ",
+        "path": "Descent.PhaseSince",
+        "op": ">=",
+        "value": 0
+      },
+      "before": "F2 HMMWV 2 leaves after it+7.9"
+    },
+    {
+      "name": "F2 all nine are out",
+      "on": "field",
+      "who": "*Alpha ",
+      "path": "Descent.PhaseSince",
+      "op": ">=",
+      "value": 0,
+      "quantifier": "all",
+      "before": 180
+    },
+    {
+      "name": "F3 HMMWV 1 lands in the drop zone",
+      "on": "field",
+      "who": "HMMWV 1",
+      "path": "Descent.Phase",
+      "op": "==",
+      "value": "Landed",
+      "also": [
+        {
+          "path": "SimTransform.Position.0",
+          "op": ">",
+          "value": 2150
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": "<",
+          "value": 2650
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": ">",
+          "value": 450
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": "<",
+          "value": 950
+        }
+      ],
+      "before": 240
+    },
+    {
+      "name": "R HMMWV 1 is never damaged by the landing",
+      "never": {
+        "on": "field",
+        "who": "HMMWV 1",
+        "path": "Health.Current",
+        "op": "<",
+        "value": 300,
+        "also": [
+          {
+            "path": "Descent.Phase",
+            "op": "==",
+            "value": "Landed"
+          }
+        ]
+      }
+    },
+    {
+      "name": "R1 HMMWV 1 never falls faster than 15 m/s under its canopies",
+      "never": {
+        "on": "field",
+        "who": "HMMWV 1",
+        "path": "SimVelocity.Linear.2",
+        "op": "<",
+        "value": -15,
+        "also": [
+          {
+            "path": "Descent.Phase",
+            "op": "==",
+            "value": "Canopy"
+          }
+        ]
+      }
+    },
+    {
+      "name": "R3 HMMWV 1 never moves while it is rigged",
+      "never": {
+        "on": "field",
+        "who": "HMMWV 1",
+        "path": "CargoRig.DeRigged01",
+        "op": "<",
+        "value": 1,
+        "also": [
+          {
+            "path": "SimTransform.Position.2",
+            "op": "<",
+            "value": 101.5
+          },
+          {
+            "path": "SimVelocity.Linear.0",
+            "op": ">",
+            "value": 0.5
+          }
+        ]
+      }
+    },
+    {
+      "name": "F5 HMMWV 1 is de-rigged",
+      "on": "field",
+      "who": "HMMWV 1",
+      "path": "CargoRig.DeRigged01",
+      "op": ">=",
+      "value": 1,
+      "before": 500
+    },
+    {
+      "name": "F7 HMMWV 1 stops at the dismount point",
+      "on": "near",
+      "who": "HMMWV 1",
+      "point": [
+        3150,
+        700
+      ],
+      "within": 30,
+      "for": 5,
+      "before": 800
+    },
+    {
+      "name": "F3 HMMWV 2 lands in the drop zone",
+      "on": "field",
+      "who": "HMMWV 2",
+      "path": "Descent.Phase",
+      "op": "==",
+      "value": "Landed",
+      "also": [
+        {
+          "path": "SimTransform.Position.0",
+          "op": ">",
+          "value": 2150
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": "<",
+          "value": 2650
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": ">",
+          "value": 450
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": "<",
+          "value": 950
+        }
+      ],
+      "before": 240
+    },
+    {
+      "name": "R HMMWV 2 is never damaged by the landing",
+      "never": {
+        "on": "field",
+        "who": "HMMWV 2",
+        "path": "Health.Current",
+        "op": "<",
+        "value": 300,
+        "also": [
+          {
+            "path": "Descent.Phase",
+            "op": "==",
+            "value": "Landed"
+          }
+        ]
+      }
+    },
+    {
+      "name": "R1 HMMWV 2 never falls faster than 15 m/s under its canopies",
+      "never": {
+        "on": "field",
+        "who": "HMMWV 2",
+        "path": "SimVelocity.Linear.2",
+        "op": "<",
+        "value": -15,
+        "also": [
+          {
+            "path": "Descent.Phase",
+            "op": "==",
+            "value": "Canopy"
+          }
+        ]
+      }
+    },
+    {
+      "name": "R3 HMMWV 2 never moves while it is rigged",
+      "never": {
+        "on": "field",
+        "who": "HMMWV 2",
+        "path": "CargoRig.DeRigged01",
+        "op": "<",
+        "value": 1,
+        "also": [
+          {
+            "path": "SimTransform.Position.2",
+            "op": "<",
+            "value": 101.5
+          },
+          {
+            "path": "SimVelocity.Linear.0",
+            "op": ">",
+            "value": 0.5
+          }
+        ]
+      }
+    },
+    {
+      "name": "F5 HMMWV 2 is de-rigged",
+      "on": "field",
+      "who": "HMMWV 2",
+      "path": "CargoRig.DeRigged01",
+      "op": ">=",
+      "value": 1,
+      "before": 500
+    },
+    {
+      "name": "F7 HMMWV 2 stops at the dismount point",
+      "on": "near",
+      "who": "HMMWV 2",
+      "point": [
+        3150,
+        700
+      ],
+      "within": 30,
+      "for": 5,
+      "before": 800
+    },
+    {
+      "name": "F4 Alpha 1 lands within 300 m of the drop-zone point",
+      "on": "field",
+      "who": "Alpha 1",
+      "path": "Descent.Phase",
+      "op": "==",
+      "value": "Landed",
+      "also": [
+        {
+          "path": "SimTransform.Position.0",
+          "op": ">",
+          "value": 2100
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": "<",
+          "value": 2700
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": ">",
+          "value": 400
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": "<",
+          "value": 1000
+        }
+      ],
+      "before": 300
+    },
+    {
+      "name": "F4 Alpha 2 lands within 300 m of the drop-zone point",
+      "on": "field",
+      "who": "Alpha 2",
+      "path": "Descent.Phase",
+      "op": "==",
+      "value": "Landed",
+      "also": [
+        {
+          "path": "SimTransform.Position.0",
+          "op": ">",
+          "value": 2100
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": "<",
+          "value": 2700
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": ">",
+          "value": 400
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": "<",
+          "value": 1000
+        }
+      ],
+      "before": 300
+    },
+    {
+      "name": "F4 Alpha 3 lands within 300 m of the drop-zone point",
+      "on": "field",
+      "who": "Alpha 3",
+      "path": "Descent.Phase",
+      "op": "==",
+      "value": "Landed",
+      "also": [
+        {
+          "path": "SimTransform.Position.0",
+          "op": ">",
+          "value": 2100
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": "<",
+          "value": 2700
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": ">",
+          "value": 400
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": "<",
+          "value": 1000
+        }
+      ],
+      "before": 300
+    },
+    {
+      "name": "F4 Alpha 4 lands within 300 m of the drop-zone point",
+      "on": "field",
+      "who": "Alpha 4",
+      "path": "Descent.Phase",
+      "op": "==",
+      "value": "Landed",
+      "also": [
+        {
+          "path": "SimTransform.Position.0",
+          "op": ">",
+          "value": 2100
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": "<",
+          "value": 2700
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": ">",
+          "value": 400
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": "<",
+          "value": 1000
+        }
+      ],
+      "before": 300
+    },
+    {
+      "name": "F4 Alpha 5 lands within 300 m of the drop-zone point",
+      "on": "field",
+      "who": "Alpha 5",
+      "path": "Descent.Phase",
+      "op": "==",
+      "value": "Landed",
+      "also": [
+        {
+          "path": "SimTransform.Position.0",
+          "op": ">",
+          "value": 2100
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": "<",
+          "value": 2700
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": ">",
+          "value": 400
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": "<",
+          "value": 1000
+        }
+      ],
+      "before": 300
+    },
+    {
+      "name": "F4 Alpha 6 lands within 300 m of the drop-zone point",
+      "on": "field",
+      "who": "Alpha 6",
+      "path": "Descent.Phase",
+      "op": "==",
+      "value": "Landed",
+      "also": [
+        {
+          "path": "SimTransform.Position.0",
+          "op": ">",
+          "value": 2100
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": "<",
+          "value": 2700
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": ">",
+          "value": 400
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": "<",
+          "value": 1000
+        }
+      ],
+      "before": 300
+    },
+    {
+      "name": "F4 Alpha 7 lands within 300 m of the drop-zone point",
+      "on": "field",
+      "who": "Alpha 7",
+      "path": "Descent.Phase",
+      "op": "==",
+      "value": "Landed",
+      "also": [
+        {
+          "path": "SimTransform.Position.0",
+          "op": ">",
+          "value": 2100
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": "<",
+          "value": 2700
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": ">",
+          "value": 400
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": "<",
+          "value": 1000
+        }
+      ],
+      "before": 300
+    },
+    {
+      "name": "F4 Alpha 8 lands within 300 m of the drop-zone point",
+      "on": "field",
+      "who": "Alpha 8",
+      "path": "Descent.Phase",
+      "op": "==",
+      "value": "Landed",
+      "also": [
+        {
+          "path": "SimTransform.Position.0",
+          "op": ">",
+          "value": 2100
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": "<",
+          "value": 2700
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": ">",
+          "value": 400
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": "<",
+          "value": 1000
+        }
+      ],
+      "before": 300
+    },
+    {
+      "name": "F4 Alpha 9 lands within 300 m of the drop-zone point",
+      "on": "field",
+      "who": "Alpha 9",
+      "path": "Descent.Phase",
+      "op": "==",
+      "value": "Landed",
+      "also": [
+        {
+          "path": "SimTransform.Position.0",
+          "op": ">",
+          "value": 2100
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": "<",
+          "value": 2700
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": ">",
+          "value": 400
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": "<",
+          "value": 1000
+        }
+      ],
+      "before": 300
+    },
+    {
+      "name": "F6 all nine are aboard the HMMWVs",
+      "on": "embark",
+      "who": "*Alpha ",
+      "is": true,
+      "quantifier": "all",
+      "after": "F5 HMMWV 2 is de-rigged",
+      "before": 650
+    },
+    {
+      "name": "F8 all nine have dismounted at the dismount point",
+      "on": "embark",
+      "who": "*Alpha ",
+      "is": false,
+      "quantifier": "all",
+      "after": "F7 HMMWV 2 stops at the dismount point",
+      "before": 860
+    },
+    {
+      "name": "F9 they enter the house",
+      "on": "near",
+      "who": "*Alpha ",
+      "point": [
+        3300,
+        700
+      ],
+      "within": 8,
+      "after": "F8 all nine have dismounted at the dismount point"
+    },
+    {
+      "name": "R nobody of Alpha is lost before the house",
+      "never": {
+        "on": "field",
+        "who": "*Alpha ",
+        "path": "Health.Current",
+        "op": "<=",
+        "value": 0
+      },
+      "before": "F8 all nine have dismounted at the dismount point"
+    }
+  ]
+}

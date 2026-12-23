@@ -1,0 +1,74 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "coast",
+  "description": "What: A CB90 combat boat lies still at (300, 650) on coast's sea, bow east. Its magazine is under the pilot house, forward, mostly below the waterline (its top 0.19 m above). A technical with a 12.7 mm heavy machine gun on the shore 150 m north fires from a few metres up: at 3 s 15 rounds into the pilot house, at 15 s up to 150 rounds low into the port side at the magazine. Judge: (F1) it fires; (F2) the magazine is struck through the hull and the boat is still alive with it under its threshold (no single round blows it); (F3) past the threshold (PartDamage.Levels.7 at 160) the boat is destroyed catastrophically (Health 0). (R1) the rounds into the pilot house neither strike the magazine nor destroy the boat; (R2) the boat is not destroyed before its magazine is struck; (R3) it does not sink before it is destroyed. Fail: the magazine is never struck, or the boat survives past the threshold, or it is lost to hits elsewhere. CE-3752 (Vehicles_With_Decks §3d, magazine; docs/designs/hit-location/DESIGN_Body_Parts_And_Hit_Location.md)."
+ },
+ "entities": {
+  "c3752000-0000-4000-8000-000000000700": {
+   "SimTransform": {
+    "Position": [
+     300,
+     650,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 125
+   },
+   "EntityInfo": {
+    "Name": "Blue CB90",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 900,
+    "Max": 900
+   }
+  },
+  "c3752000-0000-4000-8000-000000000701": {
+   "SimTransform": {
+    "Position": [
+     302.4,
+     800,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.70710678,
+     0.70710678
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 104
+   },
+   "EntityInfo": {
+    "Name": "Gunner",
+    "ForceId": "Hostile"
+   },
+   "Health": {
+    "Current": 100000,
+    "Max": 100000
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Sop": {
+    "Name": "InertSop",
+    "Params": {},
+    "Origin": "Superior"
+   }
+  }
+ }
+}

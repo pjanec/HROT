@@ -133,6 +133,17 @@ namespace Fdp.Toolkit.Behavior.Systems
             Fdp.Core.ParallelReadCheck.DeclareUnmanaged<Hrot.MuscleCharacter.Animation.Components.StanceIntent>();
             // ⭐ CE-3568 — LogicalStance.Of reads the target's StanceStatus.ProneBlocked (a refused prone is a crouched man): written by the muscle's own stance systems, never in this phase ⇒ a tick-start read
             Fdp.Core.ParallelReadCheck.DeclareUnmanaged<Hrot.MuscleCharacter.Animation.Components.StanceStatus>();
+            // ⭐⭐ CE-8334 (drone, the old-bug sweep; found by AimAndFireExecutorTests.CE2166_ThroughTheDispatcher_A10SecondCooldown_FiresEvery10Seconds
+            //   under HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1) — this phase reads the TARGET's SimTransform in ELEVEN places
+            //   (AimAndFireExecutor: the seat arc :770, the aim point :408, the min range :805, the napalm gate :818, the release cue :830,
+            //   the range :883, the station arc :950, the friend-in-the-burst :1053, the bomb release :323) and declared it NOWHERE.
+            //   ⚠ The declared set is GLOBAL (ParallelReadCheck.cs:148), so in a full run BrainReads.Declare() (BrainReads.cs:22) happened to
+            //   declare it and these reads were served from the tick-start view by luck of registration order; a host that runs the weapon
+            //   phase without the brain's declaration threw. That is exactly the defect BrainReads.cs:54 records in the other direction
+            //   (WeaponState declared only by THIS phase, read undeclared by the brain's) — a phase declares what IT reads.
+            //   ⭐ Tick-start, not stable: SimTransform is written by the walkers / physics, and the brain already reads it a tick old, so
+            //   this keeps production behaviour exactly as it is today and only stops the phase depending on another's declaration.
+            Fdp.Core.ParallelReadCheck.DeclareUnmanaged<SimTransform>();
             s_declared = true;
         }
         [Fdp.Core.WorldDerived("static declare-once latch")]
@@ -150,10 +161,13 @@ namespace Fdp.Toolkit.Behavior.Systems
                 .Unmanaged<PassengerBuffer>()
                 .Unmanaged<CarrierStations>()
                 .Unmanaged<Fdp.Toolkit.Behavior.Possession.PossessedBy>()   // SD-S4c (found by dv-rws-mg under HROT_READ_CHECK=1) - ControllerOf asks whether the station's gunner / host is possessed (CE-1210 MS-2); the possession systems write it serially
+                .Unmanaged<Fdp.Toolkit.Perception.Components.ActiveSensorTracks>()   // ⭐ CE-13148 (found by gb-two-guns-two-targets under HROT_READ_CHECK=1) — a gunner reads what his BOAT's lookout sees (FireControlSight); perception writes it, never this phase
                 .Unmanaged<Fdp.Toolkit.Physics.Components.PhysicsCollider>()
                 // ⭐ CE-4988 (found by tut-4b-defend-area-platoon under HROT_READ_CHECK=1: a man leaning out of a window frame on the line of fire) —
                 //   LineOfFire.StrikeRadius reads a body's lean (Leans.Of) to widen its reach; written only by the brain's phase and possession, never here
                 .Unmanaged<Fdp.Toolkit.Combat.Lean>()
+                // ⭐ found by bus-under-fire under HROT_READ_CHECK=2 — is a man on the line of fire knocked down (LineOfFire.StrikeRadius → LogicalStance.Of): written by the hit, flame and brain systems, never here
+                .Unmanaged<Fdp.Toolkit.Combat.EffectState>()
                 .Unmanaged<global::CarKinem.Core.VehicleParams>()
                 // ⭐ CE-4617 (found by sam-site under HROT_READ_CHECK=1: an A-10's bomb cue after a burst) — a release / sight cue builds the
                 //   world query (WorldQuery.Of → DoorStates.Of), which reads the terrain's LIVE state: craters, felled trees, building damage, door

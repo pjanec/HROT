@@ -1,0 +1,534 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "airfield",
+    "description": "What: a C-130 at 400 m and 67 m/s drops a stick of ten paratroopers on a line over the drop zone, one a second, by its two side doors in turn (S6, CE-13163). Judge: it never drops below 300 m or its stall on the run; the men leave in order, at least 0.9 s apart; all ten land in a row along the run; the aircraft flies on.",
+    "world": {
+      "WeatherConditions": {
+        "GroundTemperatureC": 15,
+        "LapseRateKPerKm": 6.5,
+        "SeaLevelPressureHpa": 1013.25,
+        "RelativeHumidity": 0.6,
+        "WindCount": 1,
+        "CloudCount": 0,
+        "VisibilityM": 20000,
+        "FogTopM": 0,
+        "FogVisibilityM": 200,
+        "Precipitation": 0,
+        "PrecipitationMmPerHour": 0,
+        "FeatherM": 0,
+        "WindAltitudeM": [
+          -1000,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "WindFromDeg": [
+          90,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "WindSpeedMps": [
+          4,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "WindGustMps": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "CloudBaseM": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "CloudThicknessM": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "CloudOctas": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "CloudKind": [
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    }
+  },
+  "entities": {
+    "ab000006-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          -1500,
+          700,
+          500
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 402
+      },
+      "EntityInfo": {
+        "Name": "Hercules",
+        "ForceId": "Friend"
+      },
+      "SimVelocity": {
+        "Linear": [
+          67,
+          0,
+          0
+        ]
+      },
+      "Health": {
+        "Current": 900,
+        "Max": 900
+      },
+      "Behavior": {
+        "Name": "AirDrop",
+        "Params": {
+          "DropZone": [
+            2400,
+            700,
+            100
+          ],
+          "RunInDeg": 90,
+          "Height": 400,
+          "Speed": 67,
+          "GapSeconds": 1,
+          "Manifest": [
+            "ab000006-0000-4000-8000-0000000000c0"
+          ]
+        },
+        "Origin": "Superior"
+      },
+      "PassengerBuffer": {
+        "Count": 10,
+        "Passengers": [
+          "ab000006-0000-4000-8000-000000000010",
+          "ab000006-0000-4000-8000-000000000011",
+          "ab000006-0000-4000-8000-000000000012",
+          "ab000006-0000-4000-8000-000000000013",
+          "ab000006-0000-4000-8000-000000000014",
+          "ab000006-0000-4000-8000-000000000015",
+          "ab000006-0000-4000-8000-000000000016",
+          "ab000006-0000-4000-8000-000000000017",
+          "ab000006-0000-4000-8000-000000000018",
+          "ab000006-0000-4000-8000-000000000019"
+        ],
+        "Seats": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ]
+      }
+    },
+    "ab000006-0000-4000-8000-0000000000c0": {
+      "SimTransform": {
+        "Position": [
+          -1500,
+          700,
+          500
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 302
+      },
+      "EntityInfo": {
+        "Name": "Stick",
+        "ForceId": "Friend"
+      }
+    },
+    "ab000006-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          -1500,
+          700,
+          500
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 204
+      },
+      "EntityInfo": {
+        "Name": "Paratrooper 01",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "ab000006-0000-4000-8000-000000000001",
+        "Seat": 0
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "ab000006-0000-4000-8000-0000000000c0",
+        "Designation": "SquadLeader"
+      }
+    },
+    "ab000006-0000-4000-8000-000000000011": {
+      "SimTransform": {
+        "Position": [
+          -1500,
+          700,
+          500
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 204
+      },
+      "EntityInfo": {
+        "Name": "Paratrooper 02",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "ab000006-0000-4000-8000-000000000001",
+        "Seat": 1
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "ab000006-0000-4000-8000-0000000000c0",
+        "Designation": "Wingman"
+      }
+    },
+    "ab000006-0000-4000-8000-000000000012": {
+      "SimTransform": {
+        "Position": [
+          -1500,
+          700,
+          500
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 204
+      },
+      "EntityInfo": {
+        "Name": "Paratrooper 03",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "ab000006-0000-4000-8000-000000000001",
+        "Seat": 2
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "ab000006-0000-4000-8000-0000000000c0",
+        "Designation": "Wingman"
+      }
+    },
+    "ab000006-0000-4000-8000-000000000013": {
+      "SimTransform": {
+        "Position": [
+          -1500,
+          700,
+          500
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 204
+      },
+      "EntityInfo": {
+        "Name": "Paratrooper 04",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "ab000006-0000-4000-8000-000000000001",
+        "Seat": 3
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "ab000006-0000-4000-8000-0000000000c0",
+        "Designation": "Wingman"
+      }
+    },
+    "ab000006-0000-4000-8000-000000000014": {
+      "SimTransform": {
+        "Position": [
+          -1500,
+          700,
+          500
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 204
+      },
+      "EntityInfo": {
+        "Name": "Paratrooper 05",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "ab000006-0000-4000-8000-000000000001",
+        "Seat": 4
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "ab000006-0000-4000-8000-0000000000c0",
+        "Designation": "Wingman"
+      }
+    },
+    "ab000006-0000-4000-8000-000000000015": {
+      "SimTransform": {
+        "Position": [
+          -1500,
+          700,
+          500
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 204
+      },
+      "EntityInfo": {
+        "Name": "Paratrooper 06",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "ab000006-0000-4000-8000-000000000001",
+        "Seat": 5
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "ab000006-0000-4000-8000-0000000000c0",
+        "Designation": "Wingman"
+      }
+    },
+    "ab000006-0000-4000-8000-000000000016": {
+      "SimTransform": {
+        "Position": [
+          -1500,
+          700,
+          500
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 204
+      },
+      "EntityInfo": {
+        "Name": "Paratrooper 07",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "ab000006-0000-4000-8000-000000000001",
+        "Seat": 6
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "ab000006-0000-4000-8000-0000000000c0",
+        "Designation": "Wingman"
+      }
+    },
+    "ab000006-0000-4000-8000-000000000017": {
+      "SimTransform": {
+        "Position": [
+          -1500,
+          700,
+          500
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 204
+      },
+      "EntityInfo": {
+        "Name": "Paratrooper 08",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "ab000006-0000-4000-8000-000000000001",
+        "Seat": 7
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "ab000006-0000-4000-8000-0000000000c0",
+        "Designation": "Wingman"
+      }
+    },
+    "ab000006-0000-4000-8000-000000000018": {
+      "SimTransform": {
+        "Position": [
+          -1500,
+          700,
+          500
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 204
+      },
+      "EntityInfo": {
+        "Name": "Paratrooper 09",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "ab000006-0000-4000-8000-000000000001",
+        "Seat": 8
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "ab000006-0000-4000-8000-0000000000c0",
+        "Designation": "Wingman"
+      }
+    },
+    "ab000006-0000-4000-8000-000000000019": {
+      "SimTransform": {
+        "Position": [
+          -1500,
+          700,
+          500
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 204
+      },
+      "EntityInfo": {
+        "Name": "Paratrooper 10",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "ab000006-0000-4000-8000-000000000001",
+        "Seat": 9
+      },
+      "UnitSubordinate": {
+        "CommanderGuid": "ab000006-0000-4000-8000-0000000000c0",
+        "Designation": "Wingman"
+      }
+    }
+  }
+}

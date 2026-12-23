@@ -4307,7 +4307,7 @@ namespace Hrot.Editor.DebugApi
             Tool:    "get_combat_detonations",
             Group:   "K — AI behavior traces",
             Summary: "The last warhead bursts on this node (grenades, mortars, HE) — the warhead and where its numbers came from, every entity in reach with its stance, fragment exposure and blast barrier/shadow, the damage each effect did, and the doors breached (buildings Stage 6).",
-            Returns: "{ count, returned, detonations:[{seq, tick, shooter, struck, burst, ammo, warhead, warheadSource, fragmentRadius, blastInjuryRadius, effects:[{entity, entityIndex, stance, bodyPoints, distance, fragmentExposure, fragmentFalloff, fragmentArmourChance, fragmentDamage, blastFalloff, blastBarrier, blastShadow, blastDamage, totalDamage, shieldedBy, at}], doorsBreached:[key], rays:[{to, transmission, stopAt}]}] } — newest first",
+            Returns: "{ count, returned, detonations:[{seq, tick, shooter, struck, burst, ammo, warhead, warheadSource, fragmentRadius, blastInjuryRadius, effects:[{entity, entityIndex, stance, bodyPoints, distance, fragmentExposure, fragmentFalloff, fragmentArmourChance, fragmentDamage, blastFalloff, blastBarrier, blastShadow, blastDamage, totalDamage, shieldedBy, at}], doorsBreached:[key], buildingBreaches:[\"key panel i Hole|Passage from..to m x z bottom..top\" | \"key COLLAPSED\"], rays:[{to, transmission, stopAt}]}] } — newest first",
             Hint:    "Optional: last (default 10, ring of 64). Example: get_combat_detonations({last:3})",
             Params: new RouteParam[]
             {

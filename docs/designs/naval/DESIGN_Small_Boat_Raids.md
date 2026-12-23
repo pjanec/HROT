@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-22
+updated: 2026-12-23
 build-state: READY-TO-BUILD (CE-13116, CE-13118…CE-13130; the scenarios FIRST — CE-13125, CE-13126); ⭐ boat navigation is TERRAIN's (CE-13126…CE-13130, CE-13107 — user 2026-12-22, CE-13117 split)
 current-answer: the whole file — §2 the proven solution · §3 decisions SR-1…SR-12 · §4 classes · §5 sequences · §6 who runs what · §7 the gunboat's behaviours · §8 scenarios (written first) · §9 work · §10 claim table
 stale-below: nothing
@@ -169,6 +169,121 @@ layer every node already bakes.
 | contact afloat (SR-11) | fired on | returns fire ≤ 3 s; drives through; turns away when blocked | never stops in the kill zone |
 | escort / holding (SR-12) | transit; after landing | leads a river column / threat side at sea; transports hold offshore | the column order; transports at the holding point |
 
+## 7a. SR-7 / SR-8 as built — the gunboat answers a call for fire *(behaviors, `2026-12-23`; build-state: BUILT — `sr-call-for-fire` passes; CE-13120, CE-13121)*
+
+⭐ INVENTORY *(queries run `2026-12-23`)*: `search_graph` `.*(Gunboat|Water|Naval|Shore).*` Class → 5, the one water answer is **`TerrainWater`** (CE-4695: "is this point under authored water?", no allocation) · `ls Spatial/Eqs` → 47 files, **no water test** · `SupportCommandBehavior.KindOf` → a boat with no mount of its own is `None` (a Swift's guns are separate weapon systems on stations) · `BoatDuelBehavior` (CE-13149) → the boat only STEERS, its gunners fire for themselves (`FireFromSeat`, CE-13148) · `StaffSystems` → a FireSupport is raised for an INDIRECT-FIRE element seen (the request chain of `uc-request-chain-dry`) · `ReturnToBaseBehavior` → the brain-side EQS pattern (`EqsChildSensor` with a context point).
+
+```mermaid
+classDiagram
+  class SupportCommand { <<existing, grows>> KindOf - Gunboat · after the attack helicopter }
+  class SupportAsset { <<existing enum>> + Gunboat 7 }
+  class BoatSupportByFire { <<NEW behaviour, a boat>> station, hold, reposition }
+  class FindGunboatStation { <<NEW EQS template>> rings round the target 300-1000 m }
+  class OnWaterTest { <<NEW EQS test>> TerrainWater.Contains }
+  class CheapLineOfSightTest { <<existing>> sees the target }
+  class DistanceScoreTest { <<existing>> near the boat }
+  class TerrainWater { <<existing>> }
+  class MoveToLocation { <<existing>> the boat's navigation }
+  class FireFromSeat { <<existing>> the gunners pick and fire }
+  SupportCommand --> SupportAsset
+  SupportCommand --> BoatSupportByFire : Assign
+  BoatSupportByFire --> FindGunboatStation : child sensor
+  FindGunboatStation --> OnWaterTest
+  FindGunboatStation --> CheapLineOfSightTest
+  FindGunboatStation --> DistanceScoreTest
+  OnWaterTest --> TerrainWater
+  BoatSupportByFire --> MoveToLocation
+  BoatSupportByFire ..> FireFromSeat : the gunners, on what they see
+```
+*What it shows: the boat only places itself where its gunners can see the target; who fires and at what stays with the gunners, as in the duel.*
+
+```mermaid
+sequenceDiagram
+  participant S as squad staff
+  participant H as HQ - SupportCommand
+  participant B as gunboat - BoatSupportByFire
+  participant E as EQS
+  participant G as gunners
+  S->>H: REQUEST FireSupport at the mortar
+  H->>H: no free attack helicopter - a free gunboat
+  H->>B: Assign BoatSupportByFire {Target}
+  B->>E: FindGunboatStation (target = point 1)
+  E-->>B: water points that see it, nearest first
+  B->>B: MoveToLocation to the station, then hold
+  G->>G: see the target - fire
+  B->>E: every 60 s, or fired on - a new station
+```
+
+| decision | reason |
+|---|---|
+| ⭐ a gunboat = a boat (`MotionDomain.Naval`) with a gun of its own or a WEAPON on one of its stations | the Swift's guns are separate weapon systems (CE-13148); ⛔ the mount test alone missed it |
+| after the attack helicopter, before the drone HQ / the battery / the strike plane | direct fire, on call offshore; the helicopter answers first as today (no behaviour change for the scenarios that have one) |
+| the station is the EQS's, never the terrain's (R-2037 / R-4405): a donut 300–1000 m round the target, kept on water, seeing the target, nearest the boat | SR-8's band; ⛔ the brain never asks the water polygons itself |
+| at the station it HOLDS; it moves to a new station every 60 s, and at once when fired on | SR-8 ("not a fixed target"); realism row "never still > 90 s under fire" |
+| the gunners fire on what they see (`FireFromSeat`); ⛔ no blind fire at a reported point in this slice | the duel's split (the boat steers, the gunners fire); a reported point no gunner sees is SR-10's firing pass |
+| Success after the request's time on target (0 ⇒ 120 s) or when nothing is left to see; Failure with no station found | it returns to the HQ's free list |
+
+## 7b. SR-9 — landing fires: suppress, then SHIFT *(behaviors, `2026-12-23`; build-state: BUILDING; CE-13122)*
+
+⭐ INVENTORY *(queries run `2026-12-23`)*: `FireFromSeatBehavior.Pick` → every gunner target passes `EngagementAreas.Allows` (the man's / his commander's Allow) — ⚠ a boat's gunners have no commander, and the boat may not write them (the per-entity rule) · `EngagementArea.NoFire` → area ENTITIES only · `ShipToShore.Answer` (CE-13111) → the ship launches the wave, its group named `WaveName` · §7a `BoatSupportByFire` → the station, the hold.
+
+```mermaid
+classDiagram
+  class ShipToShore { <<existing, grows>> Answer - a free gunboat covers the landing }
+  class BoatSupportByFire { <<existing, grows>> Lane, Wave - shifts when a transport is near }
+  class EngagementArea { <<existing - the one fire-control measure>> an Allow arc from the lane, 250 m out }
+  class EngagementAreas { <<existing, grows>> a crewman with no commander takes his CARRIER's }
+  class FireFromSeat { <<existing>> Pick - every target through EngagementAreas.Allows }
+  class WaveGroup { <<existing>> the boats, its roster }
+  ShipToShore --> BoatSupportByFire : Assign, with the lane and the wave
+  BoatSupportByFire --> WaveGroup : reads its boats' places
+  BoatSupportByFire --> EngagementArea : SetEngagementAreaEvent about ITSELF
+  FireFromSeat ..> EngagementAreas : Allows
+  EngagementAreas ..> EngagementArea : the man's, his commander's, else his carrier's
+```
+*What it shows: the shift is the boat's own sector, set the way every sector is set; its gunners honour it through the check every shot already passes. No new component.*
+
+```mermaid
+sequenceDiagram
+  participant S as the ship - ShipToShore
+  participant B as gunboat
+  participant G as its gunners
+  participant W as the wave's boats
+  S->>W: the wave, to the lane
+  S->>B: BoatSupportByFire {Target the landing site, Lane, Wave}
+  B->>B: station on the water, hold
+  G->>G: fire on what they see at the landing site
+  W-->>B: a boat within 200 m of the beach
+  B->>B: its own sector - fire only from 250 m round the lane outward
+  G->>G: skip any target within 250 m of the lane - fire on the flanks and depth
+```
+
+| decision | reason |
+|---|---|
+| ⭐ the shift is the boat's OWN sector (`EngagementArea`, through its one writer: a `SetEngagementAreaEvent` about itself — an Allow arc from the lane, all round, from 250 m out); a crewman with no commander of his own takes his CARRIER's | ⛔ the boat writing its gunners' areas is a cross-entity write; ⛔ an area ENTITY per shift is a creation mid-tick. ⛔ SUPERSEDED the same night: a new `FireShift` component — component ids are nearly gone (after 501 only 504, 509, 510 below 512), and fire-control measures already have ONE implementation |
+| shift when any boat of the wave is within 200 m of the lane; it never lifts in this slice | SR-9; the men are ashore from then on |
+| the no-fire circle is 250 m round the lane | the beach and the first bound inland — the danger-close distance of a .50 with men on the ground |
+| the ship orders its gunboat with the wave (a free one: `SupportAsset.Gunboat`, not busy) | the landing's own fires; ⛔ not a separate request |
+| the station's target is the landing site 150 m inland of the lane | where the defenders of a beach stand |
+
+⭐ **As built (`2026-12-23`):** `sr-raid-opposed` — the Swift is ordered at settle (0.25 s); the RHIBs run in fast enough that one is within 200 m of the beach
+at 24 s, so the shift comes BEFORE the Swift's first round (24.15 s, on a depth gunner). ⇒ row F6 was reworded from "fires before the shift" (a timing
+assumption) to "fires on a depth gunner while the RHIBs run in, before 300 s" (R-3130); R2 (no round at the beach sentry after the shift) is the realism row.
+⭐ The wave's group needed `InertSop` (set at settle): with the infantry `ReactToContact` it pulled its boats back to the ship under fire.
+
+## 7c. SR-12 — the boats HOLD offshore *(behaviors, `2026-12-23`; build-state: BUILT, first slice; CE-13124)*
+
+| decision | reason |
+|---|---|
+| ⭐ an empty boat goes to the wave's HOLDING point — `ShipToShore.HoldingPoint`: 400 m back from the lane toward the ship's launch point, on the water it ran in over — and waits there (`BoatWave`'s `Home`) | SR-12: out of the beach fight, minutes from the beach for an extraction; ⛔ never waiting on the beach |
+| a ship nearer than 400 + 60 m ⇒ the holding point is its launch point (the boats go back aboard, `ShipToShore.TryRecover`) | the stock return of W&B §10.9 R-6 stays for a close ship; it does not fire at a holding point far from the ship |
+| ⭐ each boat its own spot there: slot 0 on the point, then left, right, … 15 m apart across the run-in (`BoatWaveBehavior.HoldingSpot`) | 📐 the probe (`2026-12-23`): both RHIBs parked on ONE point (300, 317) — two hulls in one place |
+| ⭐ SR-11 contact afloat: `sr-river-ambush` PASSES on the existing machinery (the gunners return fire at 1.2 s; the move goes on — never still in the reach; the lagoon at 79 s) | ⚠ measured with an ambush that did not stop the boat; an EMPTY boat that is HIT still takes `BasicVehicleSop`'s "Hit → fight from cover" row (the push-through row needs troops aboard, CE-2307) — ⏳ a boat afloat should push through too: a row of its own when a run shows it stopping |
+| ⛔ **BLOCKED — the river COLUMN (SR-12's transit half)**: the one "drive the lead's path" is `CarKinem` `ConvoySystems` (road vehicles, `PlatformConvoy`); a boat follower is moved by `NavalMotionModel` (terrain). ⭐ Lean: extend the convoy follow to naval motion (the follower pure-pursues the lead's path, as `NavalMotionModel` already follows a planned path) — ⛔ not a boat-only breadcrumb follow in a behaviour (ruling 9). Cross-lane (terrain); decision recorded, not built | `sr-river-transit`'s lead row waits for it |
+| ⏳ the extraction call | a later slice |
+
+Rails: `ShipToShoreTests.CE13124_AWavesEmptyBoats_HoldOffshore_400mOffTheBeach_NotBackAboard`. Scenario: `sr-ship-raid-quiet` F5.
+
 ## 8. Scenarios — written FIRST *(scenarios/demos/naval/, the `coast` terrain; R = realism, strict; F = feature; outcomes as bands)*
 
 | scenario | what | rows |
@@ -197,7 +312,7 @@ layer every node already bakes.
 | **CE-13120** | behaviors | SR-7 `SupportAsset.Gunboat` answering FireSupport | — |
 | **CE-13121** | behaviors | SR-8 `VehicleSupportByFire` for boats: a station on water, repositioning | CE-13117 |
 | **CE-13122** | behaviors | SR-9 landing fires and the shift | CE-13121 |
-| **CE-13123** | behaviors | SR-10 the firing pass | CE-13117 |
+| **CE-13123** | behaviors | SR-10 the firing pass — ⛔ **BLOCKED `2026-12-23` on a test ground**: the trigger is `BoatSupportByFire`'s first ask finding no station (no water point 300–1000 m out sees the target), and `coast` has no such spot that a close pass DOES see — the 1 : 40 beach is seen from everywhere, the 15.7 m cliff (x ≥ 1200) hides a prone man from everywhere. ⭐ Lean: a COVE / re-entrant on `coast` (terrain) — a target seen only from abreast of it, close in | CE-13117, a cove |
 | **CE-13124** | behaviors | SR-11 / SR-12 contact afloat, escort, holding | CE-13117, CE-13115 |
 
 ⭐ **Order for the raid path:** CE-13125 + CE-13126 (scenarios) → CE-13127…CE-13130 + CE-13107 (terrain: paths, beaching) + CE-13118 / CE-13116 (types) + CE-13115 (afloat ≠ on the ground) →
@@ -212,7 +327,7 @@ scenarios) comes after.
 | ⭐ a new weapon | **TKB 628 `WeaponSystem_PintleMg`**, DIS 1.1.0.42.8: a CREWED 7.62 mm GPMG on a pintle (M240 class, NeedsOperator) — the RWS / robot MGs are uncrewed, so none fitted the SR-2 "gunner's seat" |
 | the small ship | **TKB 132**, DIS 1.3.225.16 (SISO Auxiliary — ⚠ backend's pick), class `SmallShip`; 60 × 9.5, draught 3.0, 11 m/s, turn 4°/s; steel 10 mm, 6000 health; a bridge crew of two. Its RHIBs are a STOCK (CE-13109, behaviors' generic carrier stock), not seats |
 | proof | `NedTkbBuilderCombatTests.CE13118_TheAssaultRhib_AndTheSmallShip_*` (red-proved: a troop seat dropped) |
-| ⭐ CE-13108 — a boat created WITH its men (W&B §10.9 A3) | the boat's creation request carries a **`CarriedLoad(Men, SquadNetworkId)`** (`Hrot.Common.EntityCreation`, REQUEST-ONLY: `CreateEntityRequestSystem` takes it off the boat's components). Its men take the boat's FREE PASSENGER seats in seat order (`SeatPresets.LoadSeats`) and are spawned by the SAME seat-preset path as the type's crew (pre-allocated ids, `PresetSeatIntent`, the boat's side and owner), each with an `InitialUnitSubordinateIntent` naming the squad — resolved where the squad lives (`GenesisMaterializationSystem`, every tick: `UnitSubordinate` + the squad's roster). Men beyond the free seats are not created (a warning). Rail `CreateEntityRequestSystemTests.CE13108_*` (red-proved). ⏳ the handoff's cluster proof (a boat created mid-run with 9 men, moved by the SimHost on `--mode all`) — no behaviour asks for a boat yet (the wave play is behaviors'); ⏳ a boat returned into a stock is CE-13109's (the stock) |
+| ⭐ CE-13108 — a boat created WITH its men (W&B §10.9 A3) | the boat's creation request carries a **`CarriedLoad(Men, SquadNetworkId)`** (`Hrot.Common.EntityCreation`, REQUEST-ONLY: `CreateEntityRequestSystem` takes it off the boat's components). Its men take the boat's FREE PASSENGER seats in seat order (`SeatPresets.LoadSeats`) and are spawned by the SAME seat-preset path as the type's crew (pre-allocated ids, `PresetSeatIntent`, the boat's side and owner), each with an `InitialUnitSubordinateIntent` naming the squad — resolved where the squad lives (`GenesisMaterializationSystem`, every tick: `UnitSubordinate` + the squad's roster). Men beyond the free seats are not created (a warning). Rail `CreateEntityRequestSystemTests.CE13108_*` (red-proved). ✅ the cluster proof (`2026-12-22`): `WeaponSystemsAcrossNodesTests.CE13108_*`, W&B §10.9 as built (⛔ SUPERSEDES 'no behaviour asks for it yet' — behaviors' `ShipToShore` does) |
 | ⏳ | no visual family yet (the map draws them generic until CE-13119's models and ui's families); no body profile (hit whole) — a kit and zones come with the models |
 
 ## 9b. AS BUILT — CE-6579, the two craft in the 3-D map *(ui `2026-12-22`)*

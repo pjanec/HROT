@@ -29,7 +29,7 @@ namespace Fdp.Toolkit.Navigation
                     list.Add(new JumpLinks.Link(l.Bottom.X, zb, l.Bottom.Y, l.Top.X, zt, l.Top.Y, FirstUserId + list.Count, NavPolyFlags.Ladder));
                 }
             foreach (var p in world.PlacedLadders)
-                if (TryPlaced(world, p, out var foot, out var top))
+                if (!p.Lift && TryPlaced(world, p, out var foot, out var top))
                     list.Add(new JumpLinks.Link(foot.X, foot.Z, foot.Y, top.X, top.Z, top.Y, FirstUserId + list.Count, NavPolyFlags.Ladder));
             return list;
         }

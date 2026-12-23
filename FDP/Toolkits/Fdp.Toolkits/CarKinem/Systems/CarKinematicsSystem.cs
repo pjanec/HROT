@@ -80,8 +80,11 @@ namespace CarKinem.Systems
             _frames = (_terrain as Fdp.Toolkit.Terrain.TerrainWorldQuery)?.Doors?.Frames;
             _trajectoryPool.PoseFrameTrajectories(_frames);   // ⭐ CE-3620 (E2) — a path on a moving building: its world points from the frame's tick-start pose (serial, before the move)
             _aboard = repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.Aboard>();
+            // ⭐ CE-16015 — the once-per-pair refusal latch names entities of the world it was logged in
+            if (Fdp.Toolkit.Replication.Services.WorldEpoch.Moved(repo, ref _epoch)) _tooDeepLogged.Clear();
             // ⭐ CE-13062 (V-trench VT-11) — the earthwork climb: registered ⇒ a walker's path may cross a climb link; the stance it holds him in
             _climbs = repo.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.LinkTraversal>();
+            if (_climbs) _lifts.Refresh(repo, _terrainWorld);   // ⭐ CE-3616 (underground D4) — the lift cars the riders read: built here (serial), never in the parallel step
             if (_climbs && _terrainWorld != null) Fdp.Toolkit.Navigation.ClimbReach.LinksOf(_terrainWorld);   // ⭐ CE-13062 (VT-12) — the player's climb links, built here (serial), never lazily in the parallel move
             _stances = repo.IsComponentTypeRegistered<Hrot.MuscleCharacter.Animation.Components.StanceStatus>() && repo.IsComponentTypeRegistered<Hrot.MuscleCharacter.Animation.Components.StanceIntent>();
             _water = _terrainWorld != null ? Fdp.Toolkit.Terrain.TerrainWater.Of(_terrainWorld) : null;   // ⭐ CE-4695 (built once per surface list; read-only in the parallel update)
@@ -164,6 +167,9 @@ namespace CarKinem.Systems
             if (s_declared) return;
             Fdp.Core.ParallelReadCheck.DeclareUnmanaged<SimTransform>();
             Fdp.Core.ParallelReadCheck.DeclareUnmanaged<SimVelocity>();
+            // ⭐ CE-3623 ② — the carrier chain above a deck (MayBoard); ⭐ CE-3759 (found by bus-stand-and-sit under HROT_READ_CHECK=1; the read is CE-3748's) — whether a
+            //   neighbour stands in my frame, or I in his: every walker's own step writes his Aboard here
+            Fdp.Core.ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Terrain.Aboard>();
             s_declared = true;
         }
 
@@ -180,12 +186,17 @@ namespace CarKinem.Systems
             // what the avoidance reads on a neighbour that nothing writes while bodies move: is he a person, is he still in the fight
             public void DeclareStableReads(Fdp.Core.Jobs.PhaseReadSet reads) => reads
                 .Unmanaged<VehicleParams>()
+                // ⭐ CE-3623 ② — the carrier chain's seats (Riding.CarrierOf): written by the serial embarkation, never in this phase
+                .Unmanaged<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>()
                 .Unmanaged<Fdp.Toolkit.Combat.Components.Health>()
                 .Unmanaged<Fdp.Toolkit.Combat.Components.InjuryThresholds>()
                 // ⭐ CE-8341 — a carried weapon's CarrySpeedFactor (CarryLoad.Factor reads the LOAD's Mountable): written only at spawn (the TKB translators), never in this phase
                 .Unmanaged<Fdp.Toolkit.Combat.Mountable>()
                 // ⭐ CE-8341 — a RAM order's target resolved by its network id (RamOrder.Target.Resolve): set at spawn / by the serial ingress, never in this phase
-                .Unmanaged<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
+                .Unmanaged<Fdp.Toolkit.Replication.Components.NetworkIdentity>()
+                // ⭐ CE-3616 — a lift's rider reads his CAR's place and phase: written only by TrackMotionSystem, a serial system after this phase
+                .Unmanaged<Fdp.Toolkit.Terrain.Track>()
+                .Unmanaged<Fdp.Toolkit.Terrain.TrackState>();
         }
 
         // THREAD-SAFE: Method operates on unique entity and uses read-only shared data
@@ -197,13 +208,18 @@ namespace CarKinem.Systems
         private Fdp.Toolkit.Terrain.TerrainWorld? _terrainWorld;
         /// <summary>⭐ CE-3607 — the view's moving buildings at the tick's start (null = none), and whether the world registers <see cref="Fdp.Toolkit.Terrain.Aboard"/>.</summary>
         private Fdp.Toolkit.Terrain.FramePoses? _frames;
+        [Fdp.Core.FrameScratch("set at the top of every tick before any step reads it")]
         private bool _aboard;
+        [Fdp.Core.FrameScratch("set at the top of every tick before any step reads them")]
         private bool _climbs, _stances;
         /// <summary>⭐ CE-3607 — the batch this thread's body belongs to (its command buffer takes the <see cref="Fdp.Toolkit.Terrain.Aboard"/> add / remove); null = serial.</summary>
+        [Fdp.Core.FrameScratch("the batch being run on this thread: set by each batch, null on the serial path")]
         [ThreadStatic] private static Fdp.Core.Jobs.BatchContext? t_ctx;
         /// <summary>⭐ CE-4695 — the terrain's water (<see cref="Fdp.Toolkit.Terrain.TerrainWater"/>), taken with <see cref="_terrainWorld"/>.</summary>
         private Fdp.Toolkit.Terrain.TerrainWater? _water;
+        [Fdp.Core.FrameScratch("the sea this tick, set before the step whenever the terrain has water; read only there")]
         private Fdp.Toolkit.Terrain.SeaState _sea;   // ⭐ CE-13095
+        [Fdp.Core.FrameScratch("this tick's sim time for the sea, set with the sea state")]
         private double _seaTime;
         // ⭐ CE-4621 MC-2 — the surface-class grid and what it was built from (the terrain world, the road network's segment count)
         private Fdp.Toolkit.Terrain.SurfaceClassGrid? _surface;
@@ -331,6 +347,15 @@ namespace CarKinem.Systems
             Vector2 fwd2D = new Vector2(fwd3D.X, fwd3D.Y);
             if (fwd2D.LengthSquared() < 0.0001f) fwd2D = Vector2.UnitX;
             else fwd2D = Vector2.Normalize(fwd2D);
+
+            // ⭐ CE-13161 (HD-5) — a vehicle still lashed to its airdrop platform stands where it landed, whoever drives it
+            if (@params.Class != VehicleClass.Pedestrian && Fdp.Toolkit.Motion.CargoRig.Holds(repo, entity))
+            {
+                state.Speed = 0f;
+                if (vel.Linear != Vector3.Zero) { vel.Linear = Vector3.Zero; repo.SetComponent(entity, vel); }
+                if (_frames != null) MarkAboard(repo, entity, tf.Position, MathF.Atan2(fwd2D.Y, fwd2D.X));   // it still rides the hold it stands in (CarrySystem moves what is Aboard)
+                return;
+            }
 
             // ⭐ AQ93 R-4023 — SUMO drives this body: TrafficShadowFollowSystem writes its pose from the shadow car. Nothing to integrate.
             if (nav.Mode == KinematicsMode.Traffic) return;
@@ -494,11 +519,7 @@ namespace CarKinem.Systems
                     {
                         // ⭐ CE-4040 — a PERSON in reach of a door on his path, not yet through it, walks the DOOR FUNNEL (onto the
                         //   doorway's axis, then straight through) instead of cutting to the next corner past the jamb
-                        if (@params.Class == VehicleClass.Pedestrian && repo.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>()
-                            && repo.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() is { Doors.Count: > 0 } doorWorld
-                            && DoorPassageSystem.DoorToPass(pursued, nav.ProgressS, doorWorld, pos2D, out var doorFrom) is int doorAhead
-                            && Vector2.Distance(pos2D, doorWorld.Doors[doorAhead].Center) <= Fdp.Toolkit.Terrain.DoorRules.ReachMetres
-                            && Fdp.Toolkit.Terrain.DoorApproach.Funnel(doorWorld, doorAhead, doorFrom, pos2D, out var doorAim)   // ⭐ CE-2259 — his side is where his path comes from
+                        if (@params.Class == VehicleClass.Pedestrian && TryDoorFunnel(repo, in pursued, in nav, tf.Position, out var doorAim)
                             && Vector2.DistanceSquared(doorAim, pos2D) > 1e-4f)
                         {
                             targetHeading = Vector2.Normalize(doorAim - pos2D);
@@ -1151,6 +1172,9 @@ namespace CarKinem.Systems
                 var kind = (Fdp.Toolkit.Navigation.TraversalKind)wps[i].Traversal;
                 if (!Fdp.Toolkit.Navigation.LinkTraversals.IsMansCrossing(kind)) continue;   // the kinds a man crosses (a Jump link is the animals', crossed inline — LT-11); ⭐ CE-3724 the one test
                 if (Vector2.Distance(here, new Vector2(wps[i].Position.X, wps[i].Position.Y)) > Fdp.Toolkit.Navigation.LinkTraversals.StartReachM) continue;
+                // ⭐ CE-3616 — a LIFT link's two ends stand one over the other (the same x, y and the same distance along the path, which is measured flat): its mark is in reach only at
+                //   HIS level. 📐 Measured (LiftTests): out at the top landing, the link's foot 6 m below read as "in reach" and a new ride began, and failed, every tick.
+                if (kind == Fdp.Toolkit.Navigation.TraversalKind.Lift && MathF.Abs(wps[i].Position.Z - at.Z) > LiftLevelM) continue;
                 if (kind == Fdp.Toolkit.Navigation.TraversalKind.Ladder && PlacedLadderGone(repo, wps[i].Position, wps[i + 1].Position)) continue;   // ⭐ CE-3723 — its ladder was taken away: he does not climb air
                 if (Fdp.Toolkit.Navigation.LinkTraversals.Begin(kind, at, wps[i + 1].Position, nav.TrajectoryId, wps[i + 1].CumulativeDistance) is not { } crossing) continue;
                 var started = new Fdp.Toolkit.Navigation.OffMeshTraversalStartedEvent { Target = entity, LinkWorldPos = wps[i].Position, TraversalKind = kind };
@@ -1221,6 +1245,7 @@ namespace CarKinem.Systems
         private void StepClimb(EntityRepository repo, Entity entity, ref SimTransform tf, ref SimVelocity vel, ref NavState nav, float dt)
         {
             var c = repo.GetComponentRO<Fdp.Toolkit.Navigation.LinkTraversal>(entity);
+            if (c.Kind == Fdp.Toolkit.Navigation.TraversalKind.Lift) { StepLift(repo, entity, c, ref tf, ref vel, ref nav, dt); return; }   // ⭐ CE-3616 — the ride waits on the car
             if (_health && !Fdp.Toolkit.Combat.Injury.IsInTheFight(repo, entity))
             {
                 EndClimb(repo, entity, c.Kind, success: false);   // A5 / LT-5 — down on it: he stays where he is
@@ -1261,6 +1286,102 @@ namespace CarKinem.Systems
                 return;
             }
             repo.SetComponent(entity, c);
+        }
+
+        /// <summary>⭐ CE-3616 — a lift link's mark is in reach only within this height of him (m): a storey is ~3 m.</summary>
+        public const float LiftLevelM = 1.2f;
+
+        [Fdp.Core.WorldDerived("the lift cars as the riders see them: rebuilt in the serial pre-pass when the world or the cars change")]
+        private readonly Fdp.Toolkit.Navigation.LiftRide.Table _lifts = new();
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3616</c> (underground D4, §7.6a TR-6; 📄 <see cref="Fdp.Toolkit.Navigation.LiftRide"/>) — one tick of a LIFT RIDE on his own body: wait at the landing calling the car ·
+        /// walk in once it stands open at his stop (Aboard added WITH its value; his stop called) · ride (the carry moves him; nothing written) · walk out at the far landing (Aboard
+        /// removed), where his move resumes. A man down on it ends it where he is (LT-5). ⛔ He never writes the car: calls are events.
+        /// </summary>
+        private void StepLift(EntityRepository repo, Entity entity, Fdp.Toolkit.Navigation.LinkTraversal c, ref SimTransform tf, ref SimVelocity vel, ref NavState nav, float dt)
+        {
+            if ((_health && !Fdp.Toolkit.Combat.Injury.IsInTheFight(repo, entity)) || !_lifts.TryFind(c.From, c.To, out var car, out int from, out int to)
+                || !repo.IsAlive(car.Entity) || !repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.TrackState>())
+            {
+                if (c.Phase != Fdp.Toolkit.Navigation.LiftRide.Ride) EndClimb(repo, entity, c.Kind, success: false);   // no car serves this link (gone): he stays where he is
+                return;
+            }
+            bool hasState = repo.HasComponent<Fdp.Toolkit.Terrain.TrackState>(car.Entity);
+            var st = hasState ? repo.GetComponentRO<Fdp.Toolkit.Terrain.TrackState>(car.Entity) : default;
+            float before = c.Elapsed;
+            c.Elapsed += dt;
+            bool recall = (int)(before / Fdp.Toolkit.Navigation.LiftRide.RecallSeconds) != (int)(c.Elapsed / Fdp.Toolkit.Navigation.LiftRide.RecallSeconds) || before == 0f;
+            var pos = tf.Position.AsVector3;
+            var door = Fdp.Toolkit.Terrain.TrackStops.Forward(car.Yaw);
+            Vector2 facing = -door;   // facing the shaft
+            switch (c.Phase)
+            {
+                case Fdp.Toolkit.Navigation.LiftRide.Wait:
+                    if (recall) Call(repo, car.Entity, (byte)from);
+                    if (hasState && Fdp.Toolkit.Navigation.LiftRide.OpenAt(in st, from)) { c.Phase = Fdp.Toolkit.Navigation.LiftRide.Enter; c.Elapsed = 0f; }
+                    break;
+                case Fdp.Toolkit.Navigation.LiftRide.Enter:
+                {
+                    if (!hasState || st.At != from) { c.Phase = Fdp.Toolkit.Navigation.LiftRide.Wait; break; }   // it went without him: wait again
+                    if (Fdp.Toolkit.Navigation.LiftRide.WalkToward(ref pos, car.Stops[from], dt, out facing))
+                    {
+                        var aboard = new Fdp.Toolkit.Terrain.Aboard { Frame = Fdp.Toolkit.Replication.EntityRef.Of(repo, car.Entity), Local = Vector3.Zero, LocalYaw = 0f };   // the cabin's middle, facing its door
+                        if (repo.HasComponent<Fdp.Toolkit.Terrain.Aboard>(entity)) repo.SetComponent(entity, aboard);
+                        else if (t_ctx is { } cx) cx.Commands.AddComponent(entity, in aboard);
+                        else repo.AddComponent(entity, aboard);
+                        Call(repo, car.Entity, (byte)to);
+                        c.Phase = Fdp.Toolkit.Navigation.LiftRide.Ride; c.Elapsed = 0f;
+                        facing = door;
+                    }
+                    break;
+                }
+                case Fdp.Toolkit.Navigation.LiftRide.Ride:
+                    if (recall) Call(repo, car.Entity, (byte)to);
+                    if (hasState && Fdp.Toolkit.Navigation.LiftRide.OpenAt(in st, to))
+                    {
+                        c.Phase = Fdp.Toolkit.Navigation.LiftRide.Exit; c.Elapsed = 0f;
+                        if (repo.HasComponent<Fdp.Toolkit.Terrain.Aboard>(entity))
+                        {
+                            if (t_ctx is { } cx) cx.Commands.RemoveComponent<Fdp.Toolkit.Terrain.Aboard>(entity); else repo.RemoveComponent<Fdp.Toolkit.Terrain.Aboard>(entity);
+                        }
+                    }
+                    repo.SetComponent(entity, c);
+                    return;   // ⛔ he rides: the carry places him (nothing written here)
+                case Fdp.Toolkit.Navigation.LiftRide.Exit:
+                    if (Fdp.Toolkit.Navigation.LiftRide.WalkToward(ref pos, c.To, dt, out facing))
+                    {
+                        Commit(ref tf, ref vel, pos, facing, dt, repo, entity);
+                        EndClimb(repo, entity, c.Kind, success: true);
+                        if (nav.Mode == KinematicsMode.CustomTrajectory && nav.TrajectoryId == c.TrajectoryId && nav.ProgressS < c.ProgressAtEnd)
+                        {
+                            nav.ProgressS = c.ProgressAtEnd;   // the same move goes on from the far landing
+                            repo.SetComponent(entity, nav);
+                        }
+                        return;
+                    }
+                    break;
+            }
+            Commit(ref tf, ref vel, pos, facing, dt, repo, entity);
+            repo.SetComponent(entity, c);
+
+            static void Commit(ref SimTransform tf, ref SimVelocity vel, Vector3 pos, Vector2 facing, float dt, EntityRepository repo, Entity entity)
+            {
+                var was = tf.Position.AsVector3;
+                tf.Position = pos;
+                tf.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.Atan2(facing.Y, facing.X));
+                vel.Linear = dt > 0f ? (pos - was) / dt : Vector3.Zero;
+                vel.Angular = Vector3.Zero;
+                repo.SetComponent(entity, tf);
+                repo.SetComponent(entity, vel);
+            }
+
+            static void Call(EntityRepository repo, Entity car, byte stop)
+            {
+                var call = new Fdp.Toolkit.Terrain.TrackCallEvent { Car = car, Stop = stop };
+                if (t_ctx is { } cx) cx.Commands.PublishEvent(in call);
+                else if (repo.Bus.IsRegistered<Fdp.Toolkit.Terrain.TrackCallEvent>()) repo.Bus.Publish(call);
+            }
         }
 
         /// <summary>⭐ CE-13062 — the crossing ends: removed, and <see cref="Fdp.Toolkit.Navigation.OffMeshTraversalEndedEvent"/> published (LT-6; <paramref name="success"/>
@@ -1321,6 +1442,31 @@ namespace CarKinem.Systems
             else if (t_ctx is { } c) c.Commands.AddComponent(entity, in value);
             else repo.AddComponent(entity, value);
         }
+
+        /// <summary>⭐ CE-4040 / CE-3796 — the door funnel's aim (world XY) for a man at <paramref name="at"/> in reach of a door on his path (the terrain's, or a
+        /// moving building's own), not yet through it.</summary>
+        private bool TryDoorFunnel(EntityRepository repo, in CustomTrajectory path, in NavState nav, Vector3 at, out Vector2 aim)
+        {
+            aim = default;
+            if (!repo.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() || repo.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() is not { } terrain
+                || !DoorSpace.TryOf(_trajectoryPool, nav.TrajectoryId, terrain, _frames, out var space)) return false;
+            var local = space.Local(at);
+            var here = new Vector2(local.X, local.Y);
+            if (DoorPassageSystem.DoorToPass(path, nav.ProgressS, in space, here, out var from) is not int door
+                || Vector2.Distance(here, space.World.Doors[door].Center) > Fdp.Toolkit.Terrain.DoorRules.ReachMetres
+                || !Fdp.Toolkit.Terrain.DoorApproach.Funnel(space.World, door, from, here, out var localAim)) return false;   // ⭐ CE-2259 — his side is where his path comes from
+            var world = space.ToWorld(new Vector3(localAim, local.Z));
+            aim = new Vector2(world.X, world.Y);
+            return true;
+        }
+
+        private static bool IsAboard(EntityRepository repo, Entity body, Entity frame)
+            => repo.HasComponent<Fdp.Toolkit.Terrain.Aboard>(body) && repo.GetComponentRO<Fdp.Toolkit.Terrain.Aboard>(body).Frame.Resolve(repo) == frame;
+
+        /// <summary>⭐ CE-3623 ② — the refusals already logged (body, carrier): one line each, never per tick.</summary>
+        [Fdp.Core.WorldDerived("log-once latch, no effect on outcome")]
+        private readonly System.Collections.Concurrent.ConcurrentDictionary<(Entity, Entity), byte> _tooDeepLogged = new();
+        private int _epoch;
 
         private bool FinishMove(EntityRepository repo, Entity entity, ref VehicleState state, ref NavState nav,
             ref SimTransform tf, ref SimVelocity vel, Vector2 pos2D, Vector2 fwd2D, Vector2 planar, float yawRate, bool person, float dt,
@@ -1469,7 +1615,14 @@ namespace CarKinem.Systems
                 var barrier = wall && Vector2.DistanceSquared(here, pos2D) > 1e-8f
                     ? new CarKinem.Controllers.BarrierHit(true, -1, pos2D, Vector2.Normalize(here - pos2D)) : default;   // ⭐ CE-4600 — the centre rose into a solid piece
                 if (!wall && person && Vector2.DistanceSquared(here, pos2D) > 1e-8f)
+                {
                     wall = CrossesClosedBarrier(here, tf.Position.Z, pos2D, z);
+                    // ⭐⭐ CE-3793 — near a MOVING building his step is traced at HEAD height too, against its walls, shut doors and closed ramp: a frame's shell stands on
+                    //   its floor, above the ground under it, and a knee-height line passes beneath. 📐 Measured (mb-c130-board, the ramp shut): all four riflemen walked
+                    //   UNDER the C-130's 0.88 m belly — the knee line ran under the closed ramp's hinge and the cargo floor. Upright or not, a man fits under neither.
+                    if (!wall && nearFrame)
+                        wall = Fdp.Toolkit.Terrain.TerrainWorld.FramesBlock(_frames!, new Vector3(here, tf.Position.Z + HeadProbeM), new Vector3(pos2D, z + HeadProbeM));
+                }
                 else if (!wall && !person)
                 {
                     hereFwd = FacingOf(tf.Rotation);
@@ -1507,6 +1660,15 @@ namespace CarKinem.Systems
                         if (barrier.Rise) z = MathF.Min(z, _terrain.GroundHeightAt(pos2D.X, pos2D.Y));
                         crushing = true;   // ⭐ CE-13011 — nor is it under a corner: the hull is not lifted onto it (found by CE4600's rail)
                     }
+                }
+                // ⭐⭐ CE-3623 ② (design §7.9) — THE BOARDING CAP ON FOOT: a step that would put a body NOT already aboard it onto a frame it may not board (a 5th carrier,
+                //   Riding.MayBoard) is refused like a closed barrier. A body already aboard is never thrown off.
+                if (!wall && _aboard && _frames is { Count: > 0 } decks
+                    && Fdp.Toolkit.Terrain.TerrainWorld.FloorFrameAt(decks, new Vector3(pos2D, z), AboardFloorTolerance) is >= 0 and var onto
+                    && !Fdp.Toolkit.Behavior.Riding.MayBoard(repo, decks[onto].Entity) && !IsAboard(repo, entity, decks[onto].Entity))
+                {
+                    wall = true;
+                    if (_tooDeepLogged.TryAdd((entity, decks[onto].Entity), 0)) Console.WriteLine(Fdp.Toolkit.Behavior.Riding.TooDeepMessage(entity, decks[onto].Entity));
                 }
                 if (wall)
                 {
@@ -1792,6 +1954,9 @@ namespace CarKinem.Systems
         /// <summary>⭐ <c>CE-2198</c> — the height above its wheels a vehicle's step is traced at (m): below a window's sill, so a wall with a
         /// window is still a wall.</summary>
         public const float HullProbeM = 0.5f;
+        /// <summary>⭐ CE-3793 — the height above his feet at which a man's step near a moving building is traced a second time (his head): a frame's shell
+        /// stands on its floor, above the knee-height <see cref="HullProbeM"/> line.</summary>
+        public const float HeadProbeM = 1.5f;
 
         /// <summary>⭐ CE-3286 — one list PER THREAD: the update runs ForEachParallel (the single shared list since CE-2198 was a latent race).</summary>
         [Fdp.Core.WorldDerived("thread-static scratch list for trace results")]

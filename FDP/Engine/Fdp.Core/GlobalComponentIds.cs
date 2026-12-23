@@ -845,6 +845,12 @@ namespace Fdp.Core
         /// terrain and unreal-ig <c>2026-12-20</c> (the catalogue rail's FREE list + a per-branch scan); its only other use is a test struct in
         /// Fdp.Core.Tests, which never registers toolkit types.</summary>
         public const int Aboard = 196;
+        /// <summary>⭐ <c>CE-3613</c> (underground stage D1, terrain lane; docs/designs/underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md §7.6a) — <c>Track</c> (a lift or a train car
+        /// runs on a track: its kind, speed, dwell — from its type), <c>TrackState</c> (where the car is on it, its calls, its doors' phase) and <c>TrackCoupling</c> (a train's
+        /// trailing car: its leader and how far behind). 15–17 measured production-free on backend, behaviors, ui, coordinator, aero, ship, unreal-ig and terrain
+        /// <c>2026-12-22</c>; their only other uses are Fdp.ModuleHost.Tests fixtures (<c>DoubleBufferProviderTests</c>, <c>OnDemandProviderTests</c>), which never
+        /// register terrain types. ⚠ No terrain block exists in this table: holes, as 324–326 were.</summary>
+        public const int Track = 15, TrackState = 16, TrackCoupling = 17;
         /// <summary><c>RadioLink</c> — ⭐ CE-13077 (Drone_War §13.9b): a drone's radio, modelled by the MOTION node (walls, ground, range, jamming), read by the brain. Unmanaged, recorded, the
         /// Muscle group (dtRadioLink 272). 198 measured production-free on six lanes 2026-12-21 (only Fdp.Core.Tests' TestUnmanagedComponent fixture uses it).</summary>
         public const int RadioLink = 198;
@@ -1695,6 +1701,10 @@ namespace Fdp.Core
         /// <summary><c>ChargeTimer</c> — ⭐ CE-4621 M-5 (MV-9): a charge's timer (<c>SimInstant DetonateAt</c>), recorded; ticked by <c>ChargeSystem</c>.
         /// ⚠ The backend block (434–449) is full; 486 measured free in backend, behaviors, ui and coordinator 2026-11-15.</summary>
         public const int ChargeTimer = 486;
+
+        /// <summary><c>CargoRig</c> — ⭐ CE-13161 (docs/designs/airborne/DESIGN_Airborne_Insertion.md §11.12): a vehicle rigged for an airdrop, recorded, saved, replicated (<c>dtCargoRig</c> 279).
+        /// ⚠ 501 measured free on coordinator, behaviors, ui, terrain, backend, unreal-ig and aero 2026-12-23. ⛔ After it only 504, 509 and 510 are left below MAX_COMPONENT_TYPES (512).</summary>
+        public const int CargoRig = 501;
 
         // ⭐ R-4276 / CE-4616 (docs/designs/aggregate-units/DESIGN_Stochastic_Units_And_Resolution.md §23) — the stochastic unit's
         //   contract, fixed by coordinator 2026-11-16 for the three exp/agg lanes; measured free on every lane (no constant, no [ComponentId]).

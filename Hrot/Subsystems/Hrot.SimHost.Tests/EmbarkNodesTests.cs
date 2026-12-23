@@ -1,6 +1,7 @@
 using System.Numerics;
 using Fbt;
 using Fdp.Core;
+using Hrot.MuscleCharacter.Animation.Components;
 using Fdp.Toolkit.Behavior;
 using Fdp.Toolkit.Behavior.Components;
 using Fdp.Toolkit.Behavior.Executors;
@@ -10,6 +11,7 @@ using Fdp.Toolkit.Combat;
 using Fdp.Toolkit.Combat.Components;
 using Fdp.Toolkit.Combat.Translators;
 using Fdp.Toolkit.Navigation;
+using Fdp.Toolkit.Navigation.Executors;
 using Fdp.Toolkit.Tkb.Domain;
 using Fdp.Interfaces;
 using Hrot.AI.Behaviors.Brains;
@@ -49,6 +51,157 @@ namespace Hrot.SimHost.Tests
             _w.AddComponent(s, new LocomotionChannel());
             _w.AddComponent(s, new InteractionChannel());
             return s;
+        }
+
+        /// <summary>⭐ <c>CE-3759</c> (Fighting_Aboard §11e F) — a man in the queue goes through an open door from where the man in front stopped him, not only from the exact place before it (📌 bus-stand-and-sit:
+        /// two of four stood 0.7 m short of it for ever); beside the door, or along the wall, he does not cut the corner through the wall. 🔴 Red-proof: back to "he stands on the place" ⇒ the queue row.</summary>
+        [Fact]
+        public void CE3759_ThroughAnOpenDoor_FromTheQueue_NeverThroughTheWall()
+        {
+            var door = new CabinDoor(1, new Vector3(-1.97f, -0.45f, 0.37f), new Vector3(-1.97f, -2.25f, 0f));   // the bus' middle door
+            bool Out(float x, float y) => CabinNodes.ClearThrough(in door, new Vector3(x, y, 0.37f), door.Inside, door.Outside, VehicleCabins.InsideM, VehicleCabins.OutsideM);
+            bool In(float x, float y) => CabinNodes.ClearThrough(in door, new Vector3(x, y, 0f), door.Outside, door.Inside, VehicleCabins.OutsideM, VehicleCabins.InsideM);
+            Assert.True(Out(-1.97f, -0.45f));
+            Assert.True(Out(-2.32f, 0.17f), "the second in the queue");
+            Assert.False(Out(-0.7f, -0.45f), "beside the door");
+            Assert.False(Out(-3.4f, 0.6f), "from the back of the saloon");
+            Assert.True(In(-1.97f, -2.25f));
+            Assert.True(In(-1.7f, -2.9f), "the second in the queue outside");
+            Assert.False(In(0.2f, -1.9f), "along the outside of the wall");
+        }
+
+        /// <summary>⭐ <c>CE-3759</c> — a man who reached his place aboard and was shoved off it walks to it again; one who stands at it (as near as the crowd let him) does not. 📌 bus-under-fire: three men
+        /// stood 1.5 m from the door they had once reached, "arrived". 🔴 Red-proof: the shove test dropped ⇒ the last row.</summary>
+        [Fact]
+        public void CE3759_AWalkAboard_IsWalkedAgain_OnceHeIsShovedOffThePlace()
+        {
+            var man = Soldier(Vector3.Zero);
+            var door = new Vector3(-1.97f, -0.45f, 0.37f);
+            _w.AddComponent(man, new Fdp.Toolkit.Terrain.Aboard { Frame = new Fdp.Toolkit.Replication.EntityRef(3759), Local = new Vector3(-2.3f, 0.1f, 0.37f) });
+            LocomotionMoveTo.WalkAboard(_w, man, 3759, door, 1.4f, 0.2f);
+            uint first = (uint)_w.GetComponent<LocomotionChannel>(man).ActionInstanceId;
+            _w.GetComponentRW<LocomotionChannel>(man).Status = NodeStatus.Success;   // the muscle: arrived, a stride short in the crowd
+            Assert.Equal(NodeStatus.Success, LocomotionMoveTo.WalkAboard(_w, man, 3759, door, 1.4f, 0.2f));
+            Assert.Equal(first, (uint)_w.GetComponent<LocomotionChannel>(man).ActionInstanceId);
+
+            _w.GetComponentRW<Fdp.Toolkit.Terrain.Aboard>(man).Local = new Vector3(-1.09f, 0.95f, 0.37f);
+            Assert.Equal(NodeStatus.Running, LocomotionMoveTo.WalkAboard(_w, man, 3759, door, 1.4f, 0.2f));
+            Assert.NotEqual(first, (uint)_w.GetComponent<LocomotionChannel>(man).ActionInstanceId);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3761</c> (Fighting_Aboard §11e J) — in a bus under fire: a seated man gets up; standing, he lies on the floor while the bus drives; once it stands he waits his moment and walks to a door,
+        /// asking for it; when no round has come for a while it is over. In a truck (no cabin) the row is silent. 🔴 Red-proofs: the bus' own senses not read ⇒ the first row; the "it stands" test dropped ⇒ he
+        /// walks in a moving bus.
+        /// </summary>
+        [Fact]
+        public unsafe void CE3761_UnderFireInABus_HeGetsUp_LiesOnTheFloor_AndLeavesOnlyOnceItStands()
+        {
+            _w.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("{\"type\":\"FeatureCollection\",\"features\":[]}", "range"));
+            var bus = Vehicle(Vector3.Zero);
+            _w.AddComponent(bus, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = 3761 });
+            _w.AddComponent(bus, new Fdp.Toolkit.Terrain.FramedBuilding { Template = new FixedString32("bus-saloon") });
+            _w.AddComponent(bus, new SimVelocity { Linear = new Vector3(10f, 0f, 0f) });
+            _w.AddComponent(bus, new RecentSenses());
+            var man = Soldier(new Vector3(-4f, 0f, 0.4f));
+            _w.AddComponent(man, new StanceIntent { TargetStance = StanceId.Standing });
+            _w.AddComponent(man, new IsEmbarkedTag { VehicleEntity = bus, Seat = 3 });
+            double now = 0;
+            void At(double t) { now = t; _w.SetSingleton(new GlobalTime { TotalTime = t, DeltaTime = 0.1f, TimeScale = 1f }); _w.SetSimulationTime((float)t); }
+            void Hit() { ref var s = ref _w.GetComponentRW<RecentSenses>(bus); s.Record(Fdp.Toolkit.Perception.Events.SensorChange.Hit, now); s.SeenMask |= 1u << (int)Fdp.Toolkit.Perception.Events.SensorChange.Hit; }
+            At(10);
+            Assert.False(PassengerUnderFireBehavior.UnderFireInACabin(man, _w), "nobody shoots");
+            Hit();
+            Assert.True(PassengerUnderFireBehavior.UnderFireInACabin(man, _w), "the bus is hit: that is reason enough");
+
+            PassengerUnderFireBehavior.State ws = default;
+            Assert.Equal(NodeStatus.Running, PassengerUnderFireBehavior.Run(ref ws, man, _w));
+            ref readonly var ask = ref _w.GetComponentRO<InteractionChannel>(man);
+            Assert.Equal(BehaviorConstants.ActionIdDisembark, ask.ActiveAction);
+            fixed (byte* b = ask.Params) Assert.Equal(Fdp.Toolkit.Motion.ExitKind.StandUp, ((DisembarkParams*)b)->Exit);
+
+            _w.RemoveComponent<IsEmbarkedTag>(man);   // up
+            _w.AddComponent(man, new Fdp.Toolkit.Terrain.Aboard { Frame = new Fdp.Toolkit.Replication.EntityRef(3761), Local = new Vector3(-4f, 0f, 0.37f) });
+            for (double t = 11; t < 20; t += 0.5)
+            {
+                At(t); Hit();
+                Assert.Equal(NodeStatus.Running, PassengerUnderFireBehavior.Run(ref ws, man, _w));
+                Assert.Equal(StanceId.Prone, _w.GetComponent<StanceIntent>(man).TargetStance);
+                Assert.NotEqual(NavigationConstants.ActionIdMoveAboard, _w.GetComponent<LocomotionChannel>(man).ActiveAction);
+            }
+            // the same man with a rifle, the bus still driving: not on the floor — the row is silent and the reaction ends, so FireFromSeat takes him to a window
+            _w.AddComponent(man, new WeaponState { Ammo = 30, MaxAmmo = 30 });
+            Assert.False(PassengerUnderFireBehavior.UnderFireInACabin(man, _w), "armed, on his feet, driving: he fights");
+            var again = ws;
+            Assert.Equal(NodeStatus.Success, PassengerUnderFireBehavior.Run(ref again, man, _w));
+
+            _w.SetComponent(bus, new SimVelocity());   // it stops
+            Assert.True(PassengerUnderFireBehavior.UnderFireInACabin(man, _w), "it stands: out, rifle or not");
+            At(20.5); Hit();
+            Assert.Equal(NodeStatus.Running, PassengerUnderFireBehavior.Run(ref ws, man, _w));
+            Assert.Equal(StanceId.Crouched, _w.GetComponent<StanceIntent>(man).TargetStance);
+            ref readonly var loco = ref _w.GetComponentRO<LocomotionChannel>(man);
+            Assert.Equal(NavigationConstants.ActionIdMoveAboard, loco.ActiveAction);
+            fixed (byte* b = loco.Params) Assert.True(((MoveAboardParams*)b)->Local.X is > -2.8f and < -1.1f, "to the middle door, the nearest");
+
+            At(21 + PassengerUnderFireBehavior.QuietSeconds);
+            Assert.Equal(NodeStatus.Success, PassengerUnderFireBehavior.Run(ref ws, man, _w));
+
+            var truck = Vehicle(new Vector3(50f, 0f, 0f));
+            _w.AddComponent(truck, new RecentSenses { Hit = now, SeenMask = 1u << (int)Fdp.Toolkit.Perception.Events.SensorChange.Hit });
+            var rider = Soldier(new Vector3(50f, 0f, 0f));
+            _w.AddComponent(rider, new IsEmbarkedTag { VehicleEntity = truck, Seat = 1 });
+            Assert.False(PassengerUnderFireBehavior.UnderFireInACabin(rider, _w), "no cabin, no doors: the crew decides");
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3738</c> (W&amp;B §9d BW-4) — NO FREE SEAT, ON THE DECK: a landing craft with every passenger seat taken. A man at its ramp's foot asks the
+        /// ramp down and waits; once it is down he walks up it in the craft's frame to a place behind the seats; standing there he is done (and asks it up). One
+        /// with a free seat boards as before. 🔴 Red-proof: the full-seats branch dropped ⇒ the node fails for him.
+        /// </summary>
+        [Fact]
+        public unsafe void CE3738_AFullLandingCraft_AManStandsOnItsDeck_ByTheRamp()
+        {
+            _w.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("{\"type\":\"FeatureCollection\",\"features\":[]}", "range"));
+            var db = Hrot.Map.Common.HrotEnvironment.CreateTkb();
+            _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+            _w.SetSingleton(new GlobalTime { TotalTime = 100, DeltaTime = 0.1f, TimeScale = 1f });
+            var craft = Vehicle(Vector3.Zero);
+            _w.AddComponent(craft, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = 3738 });
+            _w.AddComponent(craft, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)Hrot.Map.Common.TkbEntityTypes.Boat_LandingCraft });
+            _w.AddComponent(craft, new Fdp.Toolkit.Terrain.FramedBuilding { Template = new FixedString32("lcm-well") });
+            var roles = new CarrierSeats { SeatCount = PassengerBuffer.Capacity };
+            var list = new PassengerBuffer();
+            var filler = Soldier(Vector3.Zero);
+            for (int i = 0; i < PassengerBuffer.Capacity; i++) { roles.Roles[i] = SeatRole.Passenger; list.Passengers[i] = filler; }
+            _w.AddComponent(craft, roles);
+            _w.SetComponent(craft, list);
+            _w.AddComponent(craft, new VehicleOpenings { Count = 1 });
+            var man = Soldier(new Vector3(10.4f, 0f, 0f));   // at the ramp's foot
+            var p = new EmbarkNodeParams { Vehicle = craft };
+
+            Assert.Equal(NodeStatus.Running, EmbarkNodes.Embark(ref p, man, _w));
+            _w.Bus.SwapBuffers();
+            var ask = Assert.Single(_w.Bus.Read<OpeningRequestEvent>().ToArray());
+            Assert.Equal((OpeningVerb.Lower, craft), (ask.Verb, ask.Vehicle));
+            Assert.NotEqual(NavigationConstants.ActionIdMoveAboard, _w.GetComponent<LocomotionChannel>(man).ActiveAction);   // never through a ramp still up
+
+            var open = new VehicleOpenings { Count = 1 };
+            open.Slots[0] = new OpeningSlot { State = OpeningState.Open, Since = 0 };
+            _w.SetComponent(craft, open);
+            Assert.Equal(NodeStatus.Running, EmbarkNodes.Embark(ref p, man, _w));
+            Assert.Equal(NavigationConstants.ActionIdMoveAboard, _w.GetComponent<LocomotionChannel>(man).ActiveAction);
+            Vector3 spot;
+            fixed (byte* b = _w.GetComponentRO<LocomotionChannel>(man).Params) spot = ((MoveAboardParams*)b)->Local;
+            Assert.InRange(spot.X, -4f, 1f);                       // in the well, behind the seats
+            Assert.InRange(spot.Y, -1.6f, 1.6f);
+
+            _w.AddComponent(man, new Fdp.Toolkit.Terrain.Aboard { Frame = new Fdp.Toolkit.Replication.EntityRef(3738), Local = spot });
+            _w.GetComponentRW<SimTransform>(man).Position = spot;   // the craft stands at the origin, unturned
+            Assert.Equal(NodeStatus.Success, EmbarkNodes.Embark(ref p, man, _w));
+            _w.Bus.SwapBuffers();
+            Assert.Equal(OpeningVerb.Raise, Assert.Single(_w.Bus.Read<OpeningRequestEvent>().ToArray()).Verb);
+            Assert.False(_w.HasComponent<IsEmbarkedTag>(man));
         }
 
         /// <summary>What the interaction dispatcher does for the action the node just put on the channel: enter, execute, let the

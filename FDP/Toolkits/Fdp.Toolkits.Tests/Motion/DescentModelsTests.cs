@@ -19,7 +19,7 @@ namespace Fdp.Toolkit.Tests.Motion
     public sealed class DescentModelsTests : IDisposable
     {
         private readonly EntityRepository _w = new();
-        private readonly AirMotionSystem _air = new();
+        private AirMotionSystem _air = new();
         private readonly DescentLandingSystem _landing = new();
         private double _t;
 
@@ -208,6 +208,270 @@ namespace Fdp.Toolkit.Tests.Motion
             Assert.True(Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(target.X, target.Y)) <= 10f, $"landed at {at}, wind ({windX},{windY})");
         }
 
+        private sealed class OneRoute : IRouteSource
+        {
+            public Vector3[] Points = Array.Empty<Vector3>();
+            public bool TryGetTrajectory(EntityRepository repo, int id, out int trajectoryId) { trajectoryId = 0; return false; }
+            public bool TryGetRoute(EntityRepository repo, int id, System.Collections.Generic.List<NavRouteWaypoint> into, out bool loop, out int version)
+            {
+                into.Clear(); loop = false; version = 1;
+                for (int i = 0; i < Points.Length; i++) into.Add(new NavRouteWaypoint { Position = Points[i], Kind = i == Points.Length - 1 ? RouteWaypointKind.Ground : RouteWaypointKind.Pass });
+                return true;
+            }
+        }
+
+        /// <summary>A jumper on a route, out of the aircraft <paramref name="height"/> up.</summary>
+        private Entity RouteJumper(float height, params Vector3[] points)
+        {
+            _air = new AirMotionSystem { RouteSource = new OneRoute { Points = points } };
+            _w.RegisterComponent<NavigationStatus>();
+            var man = Body(new Vector3(0, 0, height), new Descent { Kind = DescentKind.FreeFall, Phase = DescentPhase.Exit, Canopy = CanopyKind.RamAir }, new Vector3(35, 0, 0));
+            _w.SetComponent(man, new NavigationIntent { Mode = NavigationMode.FollowRoute, IntentId = 7, RouteEntityId = 50 });
+            _w.AddComponent(man, new NavigationStatus());
+            return man;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13154</c> (AB-1) — a canopy flies a ROUTE: from 2 000 m past every waypoint in order and down on the last one, facing the wind, and it opens high because the route needs the height; the order reads Arrived. Only the
+        /// turns allocate nothing: a steady canopy frame costs 0 bytes. 🔴 Red-proofs: the pattern flown downwind (<c>up</c> = the wind) ⇒ he lands with it · the waypoints ignored ⇒ none passed · pull at 1 100 m only ⇒ the route is cut.
+        /// </summary>
+        [Fact]
+        public void CE13154_ACanopy_FliesItsRoute_AndLandsIntoTheWind()
+        {
+            Weather(WeatherConditions.SteadyWind(new Vector2(3f, 0f)));
+            var way = new Vector3[] { new(500, 0, 0), new(1970, -300, 0), new(3440, 0, 0), new(4000, 0, 0) };
+            var man = RouteJumper(2000f, way);
+            int next = 0; float openAt = 0f; double maxTurn = 0; long bytes = 0; float yawAt40 = 99f;
+            for (int i = 0; i < 30 * 700 && _w.GetComponent<Descent>(man).Phase != DescentPhase.Landed; i++)
+            {
+                if (i == 3000) bytes = GC.GetAllocatedBytesForCurrentThread();
+                Step(1f / 30f);
+                if (i == 3000) bytes = GC.GetAllocatedBytesForCurrentThread() - bytes;
+                var p = (Vector3)_w.GetComponent<SimTransform>(man).Position;
+                if (openAt == 0f && _w.GetComponent<Descent>(man).Phase == DescentPhase.Canopy) openAt = p.Z;
+                if (next < 3 && Vector2.Distance(new Vector2(p.X, p.Y), new Vector2(way[next].X, way[next].Y)) < 60f) next++;
+                Assert.NotEqual(NavigationPhase.RouteCut, _w.GetComponent<NavigationStatus>(man).Phase);
+                if (p.Z < 40f && p.Z > 1f)
+                {
+                    float off = MathF.Abs(MathF.IEEERemainder(RotorcraftModel.YawOf(_w.GetComponent<SimTransform>(man).Rotation) - MathF.PI, 2f * MathF.PI));
+                    maxTurn = Math.Max(maxTurn, off * 180 / Math.PI);
+                }
+                if (p.Z < 40f && yawAt40 == 99f) yawAt40 = p.Z;
+            }
+            var at = _w.GetComponent<SimTransform>(man).Position;
+            Assert.True(openAt > 1500f, $"open at {openAt:F0} m");
+            Assert.Equal(3, next);
+            Assert.True(Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(4000, 0)) <= 15f, $"landed at {at}");
+            Assert.True(maxTurn < 30, $"{maxTurn:F0} deg off the wind on final");
+            Assert.Equal(0, bytes);
+            Step(1f / 30f);
+            var s = _w.GetComponent<NavigationStatus>(man);
+            Assert.Equal((7u, NavigationResult.Arrived, NavigationPhase.Landed), (s.IntentId, s.Result, s.Phase));
+        }
+
+        /// <summary>⭐⭐ <c>CE-13154</c> (AB-2) — a second leg into a 12 m/s wind his 11 m/s canopy cannot make: the route is CUT, he goes for the landing point and lands within 50 m of it. 🔴 Red-proof: no energy check ⇒ he hangs on the leg ⇒ red.</summary>
+        [Fact]
+        public void CE13154_ALegTheWindForbids_CutsTheRoute()
+        {
+            Weather(WeatherConditions.SteadyWind(new Vector2(-12f, 0f)));
+            var man = RouteJumper(1500f, new(-800, 0, 0), new(600, 0, 0), new(600, -400, 0), new(-1700, 0, 0));
+            bool cut = false;
+            for (int i = 0; i < 30 * 500 && _w.GetComponent<Descent>(man).Phase != DescentPhase.Landed; i++)
+            {
+                Step(1f / 30f);
+                cut |= _w.GetComponent<NavigationStatus>(man).Phase == NavigationPhase.RouteCut;
+            }
+            var at = _w.GetComponent<SimTransform>(man).Position;
+            Assert.True(cut);
+            Assert.True(Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(-1700, 0)) <= 50f, $"landed at {at}");
+        }
+
+        /// <summary>A rigged vehicle on its place in the hold of an aircraft flying east at 67 m/s, 400 m up.</summary>
+        private Entity Load(out Entity plane, byte failed = 0)
+        {
+            if (!_w.IsComponentTypeRegistered<CargoRig>()) _w.RegisterComponent<CargoRig>();
+            plane = Hover(new Vector3(0, 0, 400)); _w.SetComponent(plane, new SimVelocity { Linear = new Vector3(67, 0, 0) });
+            var e = Body(new Vector3(-3.2f, 0, 398.35f), default);
+            Assert.True(CargoDrop.Start(_w, e, plane, new Vector3(-3.2f, 0, -1.65f), _t));
+            _w.SetComponent(e, new Locomotion { Class = LocomotionClass.Wheeled });
+            _w.AddComponent(e, new Health { Current = 300, Max = 300 });
+            _w.AddComponent(e, new CargoRig { DeRigSeconds = 30, FailedCanopies = failed });
+            return e;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13161</c> (HD-2; §11.12) — a VEHICLE dropped: pulled aft down the hold at its floor's height until it is clear of the aircraft, then down under its canopies with the wind — never faster than 15 m/s once they are open —
+        /// steered by nobody (the order it holds is ignored), touching down at its canopies' 8 m/s, undamaged; two seconds later it is a vehicle again, still rigged. A steady frame allocates nothing. 🔴 Red-proofs: the branch dropped ⇒ it slips
+        /// toward its order's point · the touchdown speed not recorded ⇒ 0.
+        /// </summary>
+        [Fact]
+        public void CE13161_AVehicle_LeavesOverTheRamp_AndLandsUnderItsCanopies()
+        {
+            Weather(WeatherConditions.SteadyWind(new Vector2(-4f, 0f)));
+            var e = Load(out var plane);
+            _w.SetComponent(e, new NavigationIntent { Mode = NavigationMode.PathToPoint, IntentId = 3, FinalDestination = new Vector3(0, 5000, 0) });
+            float worst = 0f, outAt = -1f; long bytes = 0;
+            for (int i = 0; i < 60 * 120 && _w.GetComponent<Descent>(e).Phase != DescentPhase.Landed; i++)
+            {
+                var t = _w.GetComponent<SimTransform>(plane); t.Position = (Vector3)t.Position + new Vector3(67f / 60f, 0, 0); _w.SetComponent(plane, t);
+                if (i == 1200) bytes = GC.GetAllocatedBytesForCurrentThread();
+                Step(1f / 60f);
+                if (i == 1200) bytes = GC.GetAllocatedBytesForCurrentThread() - bytes;
+                var d = _w.GetComponent<Descent>(e);
+                var p = (Vector3)_w.GetComponent<SimTransform>(e).Position;
+                if (d.Phase == DescentPhase.Exit) Assert.Equal(398.35f, p.Z, 2);
+                else if (outAt < 0f) { outAt = (float)_t; Assert.True(p.X - ((Vector3)_w.GetComponent<SimTransform>(plane).Position).X <= -10f, "clear of the aircraft"); }
+                if (d.Phase == DescentPhase.Canopy) worst = MathF.Min(worst, _w.GetComponent<SimVelocity>(e).Linear.Z);
+            }
+            var rig = _w.GetComponent<CargoRig>(e);
+            var at = _w.GetComponent<SimTransform>(e).Position;
+            Assert.InRange(outAt, 0.8f, 2.5f);
+            Assert.True(worst > -15f, $"{worst} m/s under its canopies");
+            Assert.InRange(rig.TouchdownMps, 7.5f, 8.5f);
+            Assert.InRange(at.Y, -1f, 1f);
+            Assert.Equal(0, bytes);
+            for (int i = 0; i < 60 * 3; i++) Step(1f / 60f);
+            Assert.False(_w.HasComponent<Descent>(e));
+            Assert.Equal(LocomotionClass.Wheeled, Locomotions.Of(_w, e));
+            Assert.True(CargoRig.Holds(_w, e));
+        }
+
+        /// <summary>⭐ <c>CE-13161</c> (§11.8 A7, C) — a canopy that does not open: two carry it down at 9.8 m/s, above the platform's 8.5 ⇒ damaged past driving; with none it falls like a stone (what the scenario's R1 row must be able to see).
+        /// 🔴 Red-proof: the failed canopies ignored ⇒ 8 m/s, no damage.</summary>
+        [Theory, InlineData(0, 8f, 0f), InlineData(1, 9.8f, 0.65f), InlineData(3, 60f, 1f)]
+        public void CE13161_AFailedCanopy_HitsHarder(int failed, float speed, float share)
+        {
+            var e = Load(out _, (byte)failed);
+            float damage = 0f;
+            for (int i = 0; i < 60 * 120 && _w.GetComponent<Descent>(e).Phase != DescentPhase.Landed; i++) Step(1f / 60f);
+            _w.Bus.SwapBuffers();
+            foreach (var hit in _w.Bus.Read<Fdp.Toolkit.Combat.Events.DamageAssessedEvent>()) if (hit.HitEntity == e) damage += hit.TotalDamage;
+            Assert.InRange(_w.GetComponent<CargoRig>(e).TouchdownMps, speed * 0.85f, speed * 1.05f);
+            Assert.InRange(damage / 300f, share - 0.05f, share + 0.05f);
+        }
+
+        /// <summary>⭐ <c>CE-13161</c> (HD-5, §11.8 B6) — two living men of its side beside it free it in its 30 s; one man, two dead ones or two enemies do not. 🔴 Red-proof: count anyone ⇒ the enemies free it.</summary>
+        [Fact]
+        public void CE13161_TwoMenBesideIt_FreeTheVehicle()
+        {
+            _w.RegisterComponent<EntityInfo>(); _w.RegisterComponent<CargoRig>();
+            var system = new CargoRigSystem();
+            Entity Man(ForceId side, float health = 100)
+            {
+                var m = _w.CreateEntity();
+                _w.AddComponent(m, new SimTransform { Position = new Vector3(3, 0, 0), Rotation = Quaternion.Identity });
+                _w.AddComponent(m, new Locomotion { Class = LocomotionClass.Pedestrian });
+                _w.AddComponent(m, new Health { Current = health, Max = 100 });
+                _w.AddComponent(m, new EntityInfo { ForceId = side });
+                return m;
+            }
+            var v = _w.CreateEntity();
+            _w.AddComponent(v, new SimTransform { Rotation = Quaternion.Identity }); _w.SetAuthority<SimTransform>(v, true);
+            _w.AddComponent(v, new EntityInfo { ForceId = ForceId.Friend });
+            _w.AddComponent(v, new CargoRig { DeRigSeconds = 30, TouchdownMps = 8 });
+            void Wait(int seconds) { for (int i = 0; i < seconds; i++) system.Execute(_w, 1f); }
+            Man(ForceId.Friend); Man(ForceId.Friend, 0); Man(ForceId.Hostile); Man(ForceId.Hostile);
+            Wait(20);
+            Assert.Equal(0f, _w.GetComponent<CargoRig>(v).DeRigged01);
+            Man(ForceId.Friend);
+            Wait(29);
+            Assert.True(CargoRig.Holds(_w, v));
+            Wait(2);
+            Assert.False(CargoRig.Holds(_w, v));
+        }
+
+        /// <summary>⭐ <c>CE-13154</c> (AB-2) — a route longer than his height carries him (3.4 km round from 1 000 m, still air; he glides about 2.4 km): cut, and he still lands on his point, 1 km off. 🔴 Red-proof: only an IMPOSSIBLE leg cuts ⇒ he comes down
+        /// on his way to the second waypoint.</summary>
+        [Fact]
+        public void CE13154_ARouteTooLongForHisHeight_IsCut()
+        {
+            var man = RouteJumper(1000f, new(200, 0, 0), new(200, 1500, 0), new(1000, 0, 0));
+            bool cut = false;
+            for (int i = 0; i < 30 * 500 && _w.GetComponent<Descent>(man).Phase != DescentPhase.Landed; i++)
+            {
+                Step(1f / 30f);
+                cut |= _w.GetComponent<NavigationStatus>(man).Phase == NavigationPhase.RouteCut;
+            }
+            var at = _w.GetComponent<SimTransform>(man).Position;
+            Assert.True(cut);
+            Assert.True(Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(1000, 0)) <= 20f, $"landed at {at}");
+        }
+
+        /// <summary>⭐ <c>CE-13157</c> — a man of a team jumped for a point beside the first waypoint: he keeps that offset to the end and lands beside the landing point; an aim point far from the route's start is no lane. 🔴 Red-proof: no lane ⇒ he lands ON the point.</summary>
+        [Theory, InlineData(400f, 45f, 45f), InlineData(1500f, 0f, 0f)]
+        public void CE13157_AManOfATeam_FliesTheRouteInHisLane(float aimX, float aimY, float landsAtY)
+        {
+            var man = RouteJumper(1500f, new(400, 0, 0), new(1500, 0, 0));
+            _w.GetComponentRW<Descent>(man).Target = new Vector3(aimX, aimY, 0f);
+            for (int i = 0; i < 30 * 700 && _w.GetComponent<Descent>(man).Phase != DescentPhase.Landed; i++) Step(1f / 30f);
+            var at = (Vector3)_w.GetComponent<SimTransform>(man).Position;
+            Assert.Equal(DescentPhase.Landed, _w.GetComponent<Descent>(man).Phase);
+            Assert.True(Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(1500, landsAtY)) <= 15f, $"landed at {at}");
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13157</c> — a team of four on one route, out of a level aircraft (35 m/s) one after the other, each in his lane: no two within 15 m of each other from the first gap of 20 m until the first is down — in the free fall, at the opening, round the
+        /// waypoints and circling over the landing point. What keeps them apart where the lanes do not (a circle is wider than a lane) is HEIGHT: equal canopies sink alike, so the exit gap stays a height gap. 🔴 Red-proof: one second between the men ⇒ closer (measured in both scenarios).
+        /// </summary>
+        [Theory]
+        [InlineData("high opening", 3000f, 300f, 3f, 0f), InlineData("high opening", 3000f, 300f, 0f, 4f), InlineData("high opening", 3000f, 300f, 0f, 0f)]
+        [InlineData("low opening", 4000f, 1500f, 3f, 0f), InlineData("low opening", 4000f, 1500f, 0f, -5f), InlineData("low opening", 4000f, 1500f, -4f, 3f)]
+        public void CE13157_ATeamOnOneRoute_StaysApart(string jump, float height, float from, float windX, float windY)
+        {
+            const float gap = 1f, fly = 35f;
+            var wind = new Vector2(windX, windY);
+            Weather(WeatherConditions.SteadyWind(wind));
+            var side = CanopyFlight.PatternSide(wind);
+            Vector3[] way = jump == "high opening" ? new Vector3[] { new(900, 0, 0), new(2400, -300, 0), new(3900, 0, 0), new(4500, 0, 0) } : new Vector3[] { new(2000, 0, 0), new(2500, 0, 0) };
+            _air = new AirMotionSystem { RouteSource = new OneRoute { Points = way } };
+            _w.RegisterComponent<NavigationStatus>();
+            var men = new System.Collections.Generic.List<Entity>();
+            var apart = new bool[4, 4];
+            float least = float.MaxValue; string where = "";
+            for (int i = 0; i < 30 * 900; i++)
+            {
+                float t = i / 30f;
+                if (men.Count < 4 && t >= men.Count * gap)
+                {
+                    var m = Body(new Vector3(from + fly * t, 0, height), new Descent { Kind = DescentKind.FreeFall, Phase = DescentPhase.Exit, Canopy = CanopyKind.RamAir, Target = way[0] + new Vector3(side * ((men.Count - 1.5f) * 30f), 0) }, new Vector3(35, 0, 0));
+                    _w.SetComponent(m, new NavigationIntent { Mode = NavigationMode.FollowRoute, IntentId = 7, RouteEntityId = 50 });
+                    _w.AddComponent(m, new NavigationStatus());
+                    men.Add(m);
+                }
+                Step(1f / 30f);
+                bool down = false;
+                foreach (var m in men) down |= !_w.HasComponent<Descent>(m) || _w.GetComponent<Descent>(m).Phase == DescentPhase.Landed;
+                if (down) break;
+                for (int a = 0; a < men.Count; a++)
+                    for (int b = a + 1; b < men.Count; b++)
+                    {
+                        float d = Vector3.Distance(_w.GetComponent<SimTransform>(men[a]).Position, _w.GetComponent<SimTransform>(men[b]).Position);
+                        if (d > 20f) apart[a, b] = true;
+                        if (apart[a, b] && d < least) { least = d; where = $"men {a + 1} and {b + 1} at {t:0} s, {((Vector3)_w.GetComponent<SimTransform>(men[a]).Position).Z:0} m up"; }
+                    }
+            }
+            Assert.Equal(4, men.Count);
+            Assert.True(least >= 15f, $"{jump}, wind {windX} {windY}: {least:0.0} m - {where}");
+        }
+
+        /// <summary>⭐ <c>CE-13154</c> (S7) — a man killed under his canopy is not steered: he comes down where it takes him, at its own sink. 🔴 Red-proof: the check dropped ⇒ a dead man lands on his point.</summary>
+        [Fact]
+        public void CE13154_AKilledJumper_IsNoLongerSteered()
+        {
+            var man = RouteJumper(900f, new(600, 0, 0), new(900, 400, 0));
+            _w.AddComponent(man, new Health { Current = 100, Max = 100 });
+            for (int i = 0; i < 30 * 15; i++) Step(1f / 30f);
+            _w.SetComponent(man, new Health { Current = 0, Max = 100 });
+            for (int i = 0; i < 30 * 400 && _w.GetComponent<Descent>(man).Phase != DescentPhase.Landed; i++)
+            {
+                Step(1f / 30f);
+                if (_w.GetComponent<Descent>(man).Phase == DescentPhase.Canopy) Assert.InRange(_w.GetComponent<SimVelocity>(man).Linear.Z, -7f, -3f);
+            }
+            var at = _w.GetComponent<SimTransform>(man).Position;
+            Assert.Equal(DescentPhase.Landed, _w.GetComponent<Descent>(man).Phase);
+            Assert.True(Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(900, 400)) > 200f, $"landed at {at}");
+        }
+
         /// <summary>⭐ B-2 (§5.2) — a round canopy cannot fly to a point: it drifts with the wind, so with no point it lands downwind by the
         /// wind × its time under the canopy (the release point is the real aim, §6).</summary>
         [Fact]
@@ -310,7 +574,9 @@ namespace Fdp.Toolkit.Tests.Motion
 
             float sinkSpiral = (t0.Position.Z - t1.Position.Z) / dt;
             float sinkStraight = (z0s - _w.GetComponent<SimTransform>(straight).Position.Z) / dt;
-            Assert.True(sinkSpiral > sinkStraight + 0.5f, $"spiral {sinkSpiral} m/s vs straight {sinkStraight} m/s");
+            // ⭐ CE-13157 — the circle is flown at the pattern's brakes and a gentle turn (one sink rate down to the ground): against a straight glide at the SAME brakes the bank still costs height
+            float sinkBraked = sinkStraight * CanopyFlight.Sink(ParachuteModel.Defaults(CanopyKind.RamAir), CanopyFlight.PlanBrakes) / CanopyFlight.Sink(ParachuteModel.Defaults(CanopyKind.RamAir), 0f);
+            Assert.True(sinkSpiral > sinkBraked + 0.1f, $"spiral {sinkSpiral} m/s vs straight at its brakes {sinkBraked} m/s");
         }
     }
 }

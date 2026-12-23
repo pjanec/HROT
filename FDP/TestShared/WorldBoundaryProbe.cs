@@ -95,7 +95,18 @@ namespace Fdp.TestShared
             if (depth > 4) return false;
             if (t == typeof(Entity)) return true;
             if (t.IsArray) return Holds(t.GetElementType()!, depth + 1);
-            return t.IsGenericType && t.GetGenericArguments().Any(a => Holds(a, depth + 1));
+            if (t.IsGenericType && t.GetGenericArguments().Any(x => Holds(x, depth + 1))) return true;
+            return depth < 4 && t.IsNested && t.IsClass && OwnCache(t, depth);
+        }
+
+        /// <summary>⭐ CE-16015 — a system's own nested cache class (<c>LiftRide.Table</c>'s shape): its instance fields are the system's state. ⚠ Only a NESTED class — a shared
+        /// service or another system held in a field is that type's own business.</summary>
+        private static bool OwnCache(Type t, int depth)
+        {
+            if (typeof(Delegate).IsAssignableFrom(t)) return false;
+            foreach (var f in t.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+                if (!typeof(Delegate).IsAssignableFrom(f.FieldType) && Holds(f.FieldType, depth + 1)) return true;
+            return false;
         }
 
         /// <summary>Does any method of <paramref name="type"/> or its bases call <c>WorldEpoch.Moved</c>? Read from the IL.</summary>
@@ -128,16 +139,30 @@ namespace Fdp.TestShared
                 if (op.OperandType == OperandType.InlineMethod && (op == OpCodes.Call || op == OpCodes.Callvirt))
                 {
                     int token = BitConverter.ToInt32(il, i);
-                    try
-                    {
-                        var target = method.Module.ResolveMethod(token);
-                        if (match(target)) return true;
-                    }
-                    catch (ArgumentException) { }
+                    // ⭐ CE-4772 / CE-3803 — a method of a GENERIC type or method needs its arguments to resolve its tokens: without them every call read as none (the 12 drone-state egress translators).
+                    //    ⛔ Resolve() THROWS, naming the type and member, rather than swallowing ArgumentException: a probe that turns "I could not resolve this" into "this field is unclassified" is why that sat red and unread.
+                    if (match(Resolve(method, token))) return true;
                 }
                 i += OperandSize(op, il, i);
             }
             return false;
+        }
+
+        /// <summary>⭐ CE-4772 — the call target of <paramref name="token"/>, in <paramref name="method"/>'s generic context: without the declaring type's arguments a
+        /// call on a field typed by them (<c>PublishedInstances&lt;TSample&gt;.OnFrame</c>) does not resolve. ⛔ An unresolvable target THROWS, naming it: swallowed,
+        /// it read as "this owner never reacts".</summary>
+        private static MethodBase? Resolve(MethodInfo method, int token)
+        {
+            var declaring = method.DeclaringType;
+            try
+            {
+                return method.Module.ResolveMethod(token, declaring is { IsGenericType: true } ? declaring.GetGenericArguments() : null,
+                                                   method.IsGenericMethod ? method.GetGenericArguments() : null);
+            }
+            catch (Exception e)
+            {
+                throw new InvalidOperationException($"WorldBoundaryProbe cannot resolve call token 0x{token:X8} in {declaring?.FullName}.{method.Name}: {e.Message}", e);
+            }
         }
 
         private static int OperandSize(OpCode op, byte[] il, int at) => op.OperandType switch

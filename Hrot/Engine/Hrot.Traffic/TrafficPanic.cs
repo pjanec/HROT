@@ -97,7 +97,7 @@ public sealed class TrafficPanicSystem : IEcsModuleSystem
                 if (shot.Fired && !Fdp.Toolkit.Combat.PersonHands.Threw(world, in shot) && !Fdp.Toolkit.Combat.Munitions.IsSilent(world, shot.AmmoGuid) && Origin(world, shot) is { } at) Add(net.Placement, at, demand.ShotRadius);   // ⭐ Q94 A-2
         if (world.Bus.IsRegistered<DetonationNotification>())
             foreach (var blast in world.ReadEvents<DetonationNotification>())
-                Add(net.Placement, new Vector3(blast.HitX, blast.HitY, blast.HitZ), demand.BlastRadius);
+                if (!blast.IsInnerPart) Add(net.Placement, new Vector3(blast.HitX, blast.HitY, blast.HitZ), demand.BlastRadius);   // ⭐ CE-3802
         double now = world.HasSingleton<GlobalTime>() ? world.GetSingleton<GlobalTime>().TotalTime : 0.0;
         if (_runtime.Current is not null)   // no SUMO running ⇒ no pedestrian to frighten (and nothing queued for later)
         {

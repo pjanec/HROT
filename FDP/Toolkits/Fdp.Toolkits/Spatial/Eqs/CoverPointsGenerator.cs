@@ -38,6 +38,11 @@ namespace Fdp.Toolkit.Spatial.Eqs
         /// the sill (meaningful on every point of a set-back pass; unset = the room was too shallow and the point stayed at the sill).</summary>
         public const short FlagSetBack = 1 << 8;
 
+        /// <summary>⭐ <c>CE-3627</c> — §4.2 bit 9 <c>OnFrame</c>: the point rides on a moving building (its path is the frame's own, not the world navmesh's).</summary>
+        public const short FlagOnFrame = 1 << 9;
+
+        [ThreadStatic] private static System.Collections.Generic.List<CoverPoint>? _frameScratch;   // ⭐ CE-3627
+
         /// <summary>⭐ <c>CE-13010</c> (MF-1 B-3, FP-5) — only points no OTHER man stands in (a <see cref="Fdp.Toolkit.Terrain.FightingPositionOccupant"/> at the point —
         /// the muscle's own record, replicated): the nearest FREE hole. The self's own hole stays free for him.</summary>
         public bool FreeOnly { get; set; }
@@ -185,6 +190,26 @@ namespace Fdp.Toolkit.Spatial.Eqs
                     {
                         EntityId = 0, PositionX = p.PositionX, PositionY = p.PositionY, PositionZ = p.PositionZ, Score = p.Quality,
                         Stance = EqsResult.EncodeStance(StanceOf(p.StanceHeight)), Kind = EqsResult.EncodeKind(CoverKind.Cover),
+                    };
+                }
+            }
+
+            // ⭐⭐ CE-3627 (C9, §7.12) — a moving building's points, placed by this view's pose of it: normal cover for a man aboard, a last resort for others and only
+            //   while it stands (FrameCover). Appended last, so static and vehicle points take the candidate slots first.
+            if (!RoofOnly && !hull && rawCount < candidates.Length)
+            {
+                var framed = _frameScratch ??= new System.Collections.Generic.List<CoverPoint>();   // R-220 — per thread, reused
+                framed.Clear();
+                int own = FrameCover.Append(repo, EqsContext.Self(repo, observer, sensor), center, sensor.SearchRadius, Kind, framed);
+                for (int i = 0; i < framed.Count && rawCount < candidates.Length; i++)
+                {
+                    var p = framed[i];
+                    candidates[rawCount++] = new EqsResult
+                    {
+                        EntityId = 0, PositionX = p.PositionX, PositionY = p.PositionY, PositionZ = p.PositionZ,
+                        Score = p.FrameId == own ? p.Quality : p.Quality - FrameCover.LastResortPenalty,
+                        Stance = EqsResult.EncodeStance(StanceOf(p.StanceHeight)), Kind = EqsResult.EncodeKind(p.Kind),
+                        Flags = FlagOnFrame, FlagsMeaningful = FlagOnFrame,
                     };
                 }
             }

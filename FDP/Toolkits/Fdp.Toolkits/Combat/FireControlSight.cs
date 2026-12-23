@@ -18,7 +18,16 @@ namespace Fdp.Toolkit.Combat
         /// (0 = the mount's own round)?</summary>
         public static bool Sees(EntityRepository world, Entity self, Entity target, WeaponMountDto? mount, long loadedAmmo = 0)
             => Perception.SightNow.Sees(world, self, target)
-               || (RadarGuided(world, mount, loadedAmmo) && Perception.SightNow.Holds(world, self, target, SensorModality.Radar));
+               || (RadarGuided(world, mount, loadedAmmo) && Perception.SightNow.Holds(world, self, target, SensorModality.Radar))
+               || HisBoatSees(world, self, target);
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13148</c> (📄 docs/designs/naval/DESIGN_Fighting_Aboard.md §11e G) — a gunner at his own station (<c>GunnerFires</c>) fires at what his BOAT's lookout sees now: the crew calls the target to
+        /// the gun. 📌 gb-duel: the gunners took the enemy boat from the boat's memory at 600 m, aimed — and held for three minutes, "not seen", their own eyes reaching 500 m.
+        /// </summary>
+        private static bool HisBoatSees(EntityRepository world, Entity self, Entity target)
+            => WeaponSystems.OperatesAStation(world, self)
+               && Perception.SightNow.Sees(world, world.GetComponentRO<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(self).VehicleEntity, target);
 
         /// <summary>
         /// ⭐ <c>CE-4617</c> (RS-4) — the same rule before the weapon brain has picked a mount (<c>AirSense.FireAt</c>): seen by the eyes, or held

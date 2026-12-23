@@ -1,0 +1,100 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - underground stage D (docs/designs/underground/PLAN_Buried_And_Moving_Buildings.md section 3, DESIGN_Buried_Buildings_And_Moving_Rooms.md section 7.6a). R-3130: (R) realism rows strict, (F) feature rows.",
+ "runFor": 115,
+ "golden": false,
+ "do": [
+  {
+   "name": "the Stander into the landing doorway",
+   "at": 7,
+   "order": {
+    "who": "Blue Stander",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "target": [
+      727.7,
+      73,
+      2.0
+     ],
+     "speed": 1.4,
+     "arrivalRadius": 0.3
+    }
+   }
+  },
+  {
+   "name": "the Stander steps away",
+   "at": 26,
+   "order": {
+    "who": "Blue Stander",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "target": [
+      723.0,
+      71.0,
+      2.0
+     ],
+     "speed": 1.4,
+     "arrivalRadius": 0.5
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(R1) the car never moves while the Stander is in the landing doorway (within 0.7 m of (728, 73))",
+   "never": {
+    "on": "field",
+    "who": "Lift Car",
+    "path": "TrackState.Phase",
+    "op": "==",
+    "value": "Moving"
+   },
+   "while": {
+    "on": "near",
+    "who": "Blue Stander",
+    "point": [
+     728,
+     73,
+     2.0
+    ],
+    "within": 0.7,
+    "dz": 0.6
+   }
+  },
+  {
+   "name": "(R2) the car does not leave the ground floor before 26 s",
+   "never": {
+    "on": "field",
+    "who": "Lift Car",
+    "path": "SimTransform.Position.2",
+    "op": ">",
+    "value": 2.5
+   },
+   "before": 26
+  },
+  {
+   "name": "(R3) the Stander never falls (never below 1.7 m)",
+   "never": {
+    "on": "field",
+    "who": "Blue Stander",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": 1.7
+   }
+  },
+  {
+   "name": "(F1) the Rider is on the top floor before 110 s",
+   "on": "near",
+   "who": "Blue Rider",
+   "point": [
+    722.5,
+    73,
+    8.0
+   ],
+   "within": 1.0,
+   "dz": 0.6,
+   "before": 110
+  }
+ ]
+}

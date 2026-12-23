@@ -188,6 +188,7 @@ public static class EffectRules
     /// </summary>
     public static int ForDetonation(in DetonationNotification hit, EntityRepository world, ITkbDatabase? tkb, List<EffectSpec> into)
     {
+        if (hit.IsInnerPart) return 0;   // ⭐ CE-3802 — a part met inside draws no explosion (the film and the live view share this rule)
         int start = into.Count, n = DetonationCore(in hit, world, tkb, into);
         for (int i = start; i < into.Count; i++)   // ⭐ CE-11010 (RR-10, D-6) — a replayed explosion tells a unit from the ground
         {
