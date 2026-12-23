@@ -34,8 +34,9 @@ Rejected — one line each:
 
 ## 2. INVENTORY *(`2026-12-23`)*
 
-⚠ `scripts/cbm.sh search_graph` for `.*Swim.*`, `.*SolveGround.*` returned **no rows** (the graph appears not to index these files) — the inventory below is
-**grep only, unconfirmed by the graph**; `check_index_coverage` is not available through the CLI.
+📐 `scripts/cbm.sh search_graph` (re-indexed `2026-12-23`): `PathfindingSolverSystem` 39 nodes · `DoorAwareQueryFilter` 11 · `HullClearance` 13 — ⛔ but `^Swim$` **0** and
+`NavalMotionSystem` **0**: the graph does NOT index `Terrain/Swim.cs` / `Motion/NavalMotion.cs` (the same gap Water_And_Boats §9g's inventory records for the
+water classes) ⇒ those rows are **grep only**; `check_index_coverage` is not available through the CLI, so no absence claim here is exhaustive.
 
 | query | found |
 |---|---|
