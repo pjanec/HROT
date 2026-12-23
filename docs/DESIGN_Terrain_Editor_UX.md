@@ -265,6 +265,7 @@ rotate is the units' gizmo — **no new tool, no new menu**.
 | **TE-20 ①** | `TerrainFeaturePicker3D` also indexes every placed **point earthwork** — a Ground feature whose shape is ONE vertex — as a vertical cylinder at its position (r = the footprint: 1.5 m a foxhole / dugout, 3 m a room kind), from 2.5 m under the ground to 2.5 m above; same lock gate (R-5036) | the ray fell through to the ground; the tree mechanism is the one 3-D feature pick |
 | **TE-20 ②** | the menu context of a point earthwork offers **Rotate** (R) and NOT **Edit Shape**: `ContextFor` marks it (`Area` + a point flag) | Edit Shape on one vertex drags the hole off its entity (the polyline is relative); Rotate's Unit-only target was the gap |
 | **TE-20 ③** | `GroundFeatureOps.SetHeading(world, e, headingDeg)` — ONE edit step writing `TerrainFeature.HeadingDeg` (what the expander bakes) AND the transform's yaw (what the form and the 2-D symbol read). `EntityRotatorGizmo`'s commit calls it for a point earthwork | two homes of one heading must move together (the birth already derives one from the other) |
+| **TE-20 ③b** *(as built, `2026-12-23`)* | the heading write is the Terrain tab's own — `TerrainFeatureOps.WriteHeading`, shared by its `SetHeading` (tree · clutter · house) and `GroundFeatureOps.SetHeading` (a point earthwork); and EVERY terrain-feature write of the UI (`TerrainFeatureOps`, `GroundFeatureOps`, `TerrainBlockOps`) goes through ONE `TerrainFeatureOps.Write`: the edit step + `SimJobs.Run` on the owning world (CE-6593) | 📐 measured live on the threaded editor: a typed heading — and so every terrain Details edit — written straight into the UI world A was put back by the next staging pull (Threaded Simulation §11 D-9: *"the UI writes simulated state ONLY as commands into S"*). ⛔ a second heading writer was the first draft's duplicate |
 | **TE-20 ④** | the **Heading** row of every point earthwork's form (the preset form of a foxhole / dugout, the point-kind form of the room kinds and the bunker) is a typed BEARING (0 = north, clockwise — as the row read before) converted to the feature's counter-clockwise heading and written by the same `SetHeading` | a person who knows the bearing types it; one op behind both |
 | **TE-20 ⑤** | Delete: the existing **Delete** row/key, now reachable; ⚠ the Delete KEY with an earthwork selected is checked live after ① (shape-editor key ownership, `MapInteractionPack.cs:314`) | the menu row needed only the pick |
 
@@ -280,17 +281,22 @@ classDiagram
   class MapMenuActions { <<existing>> ContextFor ; NEW PointEarthwork flag }
   class ActionContext { <<existing>> Target Area }
   class EntityRotatorGizmo { <<existing>> CommitRotation }
-  class GroundFeatureOps { <<existing>> SetMode SetValue ; NEW SetHeading ; NEW IsPointEarthwork }
+  class GroundFeatureOps { <<existing>> SetMode SetValue ; NEW SetHeading }
+  class TerrainFeatureOps { <<existing>> SetHeading SetPad ; NEW Write ; NEW WriteHeading }
+  class SimJobs { <<existing>> Run - the one UI to S path }
   class GroundFeatureDetailsView { <<existing>> point-kind form ; NEW Heading field }
   class TerrainFeature { <<existing>> HeadingDeg }
   class SimTransform { <<existing>> Rotation }
-  TerrainFeaturePicker3D ..> GroundFeatureOps : IsPointEarthwork
+  class PointEarthwork { <<new>> Is - one vertex Ground feature }
+  TerrainFeaturePicker3D ..> PointEarthwork
   MapMenuActions --> ActionContext : builds
-  MapMenuActions ..> GroundFeatureOps : IsPointEarthwork
+  MapMenuActions ..> PointEarthwork
   EntityRotatorGizmo ..> GroundFeatureOps : SetHeading (a point earthwork)
   GroundFeatureDetailsView ..> GroundFeatureOps : SetHeading
-  GroundFeatureOps --> TerrainFeature : writes HeadingDeg
-  GroundFeatureOps --> SimTransform : writes yaw
+  GroundFeatureOps ..> TerrainFeatureOps : WriteHeading
+  TerrainFeatureOps ..> SimJobs : Write - on the owning world
+  TerrainFeatureOps --> TerrainFeature : writes HeadingDeg
+  TerrainFeatureOps --> SimTransform : writes yaw
 ```
 *What the picture shows that the prose hid: ONE predicate and ONE write serve the pick, the menu, the gizmo and the form — nothing else learns what a point earthwork is.*
 

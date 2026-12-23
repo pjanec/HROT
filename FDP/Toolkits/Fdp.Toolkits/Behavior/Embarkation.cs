@@ -755,6 +755,7 @@ namespace Fdp.Toolkit.Behavior
                 // ⭐ CE-3459 — aboard, EmbarkedStateSystem copied the CARRIER's velocity in; set down, it stands. ⛔ Before, a thing with no mover
                 //   of its own (a charge) kept the bike's 4 m/s and LinearKinematicsSystem integrated it for good (measured: ~270 m in 70 s).
                 if (Has<SimVelocity>(repo, passenger)) repo.GetComponentRW<SimVelocity>(passenger) = default;
+                Fdp.Toolkit.Terrain.RestAboard.Mark(repo, passenger);   // ⭐ CE-3610 ③ — set down on a moving deck (a load, a charge): it rides with it
             }
             if (Has<ActorCapabilityState>(repo, passenger) && Fdp.Toolkit.Combat.Injury.IsInTheFight(repo, passenger))
                 repo.GetComponentRW<ActorCapabilityState>(passenger).Capabilities |= StrippedAboard;

@@ -1,0 +1,298 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "coast",
+    "description": "What: on coast, a river COLUMN: the gunboat 'Blue Swift' (TKB 124) off the river's mouth (480, 580), two speedboats behind it at (480, 545) and (480, 510). At 2 s all three get a convoy order (PlatformConvoy) to the lagoon (725, 770): the Swift leads (rank 0), the speedboats follow (ranks 1, 2) on its own track - in through the estuary, up the deep reach, east along the channel. Judge (DESIGN_Small_Boat_Raids SR-12, CE-13124): the gunboat LEADS on the river (no speedboat enters the channel before it); every boat reaches the lagoon; none runs aground; none rams another. Fail: a speedboat overtakes, cuts a bend onto the bank, or is left behind."
+  },
+  "entities": {
+    "5c0f0000-0000-4000-8000-000000000410": {
+      "SimTransform": {
+        "Position": [
+          480,
+          580,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 124
+      },
+      "EntityInfo": {
+        "Name": "Blue Swift",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 700,
+        "Max": 700
+      },
+      "SeatPresetsFilled": {
+        "Filled": 1
+      },
+      "PassengerBuffer": {
+        "Count": 5,
+        "Passengers": [
+          "5c0f0000-0000-4000-8000-000000000411",
+          "5c0f0000-0000-4000-8000-000000000412",
+          "5c0f0000-0000-4000-8000-000000000413",
+          "5c0f0000-0000-4000-8000-000000000414",
+          "5c0f0000-0000-4000-8000-000000000415"
+        ],
+        "Seats": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      }
+    },
+    "5c0f0000-0000-4000-8000-000000000411": {
+      "SimTransform": {
+        "Position": [
+          484.6,
+          580.0,
+          1.5
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Coxswain",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "5c0f0000-0000-4000-8000-000000000410",
+        "Seat": 0
+      }
+    },
+    "5c0f0000-0000-4000-8000-000000000412": {
+      "SimTransform": {
+        "Position": [
+          482.7,
+          580.0,
+          3.8
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Tub Gunner",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "5c0f0000-0000-4000-8000-000000000410",
+        "Seat": 1
+      }
+    },
+    "5c0f0000-0000-4000-8000-000000000413": {
+      "SimTransform": {
+        "Position": [
+          475.6,
+          580.0,
+          1.9
+        ],
+        "Rotation": [
+          0,
+          0,
+          -1.0,
+          0.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Aft Gunner",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "5c0f0000-0000-4000-8000-000000000410",
+        "Seat": 2
+      }
+    },
+    "5c0f0000-0000-4000-8000-000000000414": {
+      "SimTransform": {
+        "Position": [
+          483.3,
+          580.0,
+          3.6
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 600
+      },
+      "EntityInfo": {
+        "Name": "Blue Tub Gun",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "5c0f0000-0000-4000-8000-000000000410",
+        "Seat": 3
+      }
+    },
+    "5c0f0000-0000-4000-8000-000000000415": {
+      "SimTransform": {
+        "Position": [
+          475.1,
+          580.0,
+          1.8
+        ],
+        "Rotation": [
+          0,
+          0,
+          -1.0,
+          0.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 600
+      },
+      "EntityInfo": {
+        "Name": "Blue Aft Gun",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "5c0f0000-0000-4000-8000-000000000410",
+        "Seat": 4
+      }
+    },
+    "5c0f0000-0000-4000-8000-000000000416": {
+      "SimTransform": {
+        "Position": [
+          476.4,
+          581.2,
+          1.05
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Rider 1",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      }
+    },
+    "5c0f0000-0000-4000-8000-000000000417": {
+      "SimTransform": {
+        "Position": [
+          475.0,
+          579.0,
+          1.05
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.0,
+          1.0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Rider 2",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      }
+    },
+    "5c0f0000-0000-4000-8000-000000000441": {
+      "SimTransform": {
+        "Position": [
+          480,
+          545,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 127
+      },
+      "EntityInfo": {
+        "Name": "Blue Speedboat 1",
+        "ForceId": "Friend"
+      }
+    },
+    "5c0f0000-0000-4000-8000-000000000442": {
+      "SimTransform": {
+        "Position": [
+          480,
+          510,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 127
+      },
+      "EntityInfo": {
+        "Name": "Blue Speedboat 2",
+        "ForceId": "Friend"
+      }
+    }
+  }
+}

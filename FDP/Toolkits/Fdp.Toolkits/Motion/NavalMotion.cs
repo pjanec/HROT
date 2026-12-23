@@ -105,6 +105,23 @@ namespace Fdp.Toolkit.Motion
                                 aground ? NavigationPhase.Aground : NavigationPhase.Following);
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-13124</c> (Small Boat Raids SR-12; the user approved `2026-12-23`: extend the road convoy's follow to boats) — a boat FOLLOWING in a column:
+        /// the road convoy's follow (<c>ConvoyFollowSystem</c>) puts its point on the lead's trail and its speed (the predecessor's plus the gap term) in its
+        /// <c>FormationTarget</c>; the boat steers at that point at its rudder's rate and eases to that speed at its acceleration — the same turn, speed and hull
+        /// placement as its own moves. ⛔ No second follow: the trail, the place on it, the gap and the lead's wait are the road convoy's, one implementation.
+        /// </summary>
+        public void Column(ref MotionFrame f, Vector2 target, float targetSpeed, float dt)
+        {
+            Read(f, out var p, out float length, out float beam);
+            float yaw = RotorcraftModel.YawOf(f.Transform.Rotation);
+            float speed = Speed(f, yaw);
+            var to = target - new Vector2(f.Transform.Position.X, f.Transform.Position.Y);
+            if (to.LengthSquared() > 0.25f) yaw = Turn(yaw, MathF.Atan2(to.Y, to.X), p.TurnRateDeg, speed, dt);
+            speed = Ease(speed, Math.Clamp(targetSpeed, 0f, p.MaxSpeedMps), p.AccelMps2, dt);
+            Move(ref f, yaw, speed, p, length, beam, dt);
+        }
+
         /// <summary>The operator's axes: <c>Forward</c> = the throttle (−1 astern … 1 ahead), <c>Yaw</c> = the rudder.</summary>
         public void Manual(ref MotionFrame f, in ManualDrive d, float dt)
         {
@@ -407,6 +424,8 @@ namespace Fdp.Toolkit.Motion
             double t = repo.HasSingleton<GlobalTime>() ? repo.GetSingleton<GlobalTime>().TotalTime : 0d;
             var terrain = Fdp.Toolkit.World.WorldQuery.Of(repo);
             var navmesh = repo.HasSingletonManaged<INavmeshProvider>() ? repo.GetSingletonManaged<INavmeshProvider>() : null;
+            bool convoy = repo.IsComponentTypeRegistered<global::CarKinem.Formation.FormationFollower>() && repo.IsComponentTypeRegistered<global::CarKinem.Formation.FormationTarget>()
+                          && repo.IsComponentTypeRegistered<global::CarKinem.Formation.FormationController>() && repo.IsComponentTypeRegistered<global::CarKinem.Convoy.ConvoyTrail>();
             var query = repo.Query().With<Locomotion>().With<SimTransform>().WithOwned<SimTransform>().With<SimVelocity>().Build();
             foreach (var e in query)
             {
@@ -419,6 +438,27 @@ namespace Fdp.Toolkit.Motion
                     EnsurePlan(repo, e, in intent, world, navmesh);   // ⭐ CE-13129
                 var frame = new MotionFrame(repo, e, ref repo.GetComponentRW<SimTransform>(e), ref repo.GetComponentRW<SimVelocity>(e))
                     { Terrain = terrain, Water = world, Sea = sea, Time = t };
+                if (convoy)
+                {
+                    // ⭐ CE-13124 — a FOLLOWER of a column with no move of its own: the road convoy's follow drives it (its FormationTarget)
+                    if (intent.Mode == NavigationMode.None && model is NavalMotionModel naval && global::CarKinem.Systems.ConvoyFollowSystem.InColumn(repo, e, out _)
+                        && repo.HasComponent<global::CarKinem.Formation.FormationTarget>(e))
+                    {
+                        ref readonly var ft = ref repo.GetComponentRO<global::CarKinem.Formation.FormationTarget>(e);
+                        if (ft.IsValid != 0) { naval.Column(ref frame, ft.TargetPosition, ft.TargetSpeed, deltaTime); continue; }
+                    }
+                    // ⭐ CE-13124 — the LEAD of a column slows while its column is stretched: the road convoy's cap (ConvoyLeadSystem), as a car lead's
+                    if (intent.Mode is not (NavigationMode.None or NavigationMode.Manual) && repo.HasComponent<global::CarKinem.Convoy.ConvoyTrail>(e))
+                    {
+                        float cap = repo.GetComponentRO<global::CarKinem.Convoy.ConvoyTrail>(e).SpeedCapFactor;
+                        if (cap < 1f)
+                        {
+                            NavalMotionModel.Read(frame, out var hp, out _, out _);
+                            float top = intent.TargetSpeed > 0f ? MathF.Min(intent.TargetSpeed, hp.MaxSpeedMps) : hp.MaxSpeedMps;
+                            intent.TargetSpeed = MathF.Max(0.01f, cap * top);   // 0 would read "no limit"
+                        }
+                    }
+                }
                 if (intent.Mode == NavigationMode.Manual && drives && repo.HasComponent<ManualDrive>(e))
                     model.Manual(ref frame, in repo.GetComponentRO<ManualDrive>(e), deltaTime);
                 else
