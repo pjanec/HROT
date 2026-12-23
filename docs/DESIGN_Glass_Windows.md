@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-11-24 (§5b CE-11051 the window's last-hit time)
+updated: 2026-12-23 (§7 CE-6542 gw-shoot-the-window judges the break, not the crack states)
 tracker: CE-5026 (row) · slices CE-5032…CE-5034
 build-state: BUILDING — GW-1, GW-2 and GW-3 BUILT `2026-11-18/19` (as-built folded into D-2, D-3, D-7, D-8, §4, §5) — ✅ D-1…D-10 APPROVED by the user `2026-11-18` ("approved", R-5068; D-10 the user's own rule); mockup docs/UX/glass-windows.svg
 current-answer: §0 the user's rulings · §1 inventory · §2 the proven solution · §3 decisions · §4 UML · §5 the look · §6 slices · §7 acceptance
@@ -231,7 +231,7 @@ on a D-9 eviction, carried on the wire (`DdsWindow.HitAt`). The record, the reas
 
 | scenario | expect rows |
 |---|---|
-| ✅ `gw-shoot-the-window` (`scenarios/tests/`, PASS `2026-11-18`) | three riflemen fire at a man (hold fire) 1.6 m behind House A's ground-floor east window: one crack (2.5 s), two cracks, the pane still whole (2.55 s), broken (2.7 s); he never fires; they keep firing at him (the glass hides nothing). 📐 Cast notes: a ground-floor window (a street-level shot at a man upstairs meets the wall BELOW the sill — the aim is at his visible hips); three riflemen, because one man behind glass steps aside after the second crack; sampled every 0.05 s |
+| ✅ `gw-shoot-the-window` (`scenarios/tests/`, PASS `2026-12-23`, headless and windowed; `CE-6542`) | three riflemen fire at a man (hold fire) 1.6 m behind House A's ground-floor east window: the pane is whole before the first shot (at 0.35 s) and broken at 0.45 s; he never fires; they keep firing at him (the glass hides nothing). ⛔ **The crack states are NOT judged here** — three rounds cross the glass within a fraction of a second, so a cracked pane lasts less than a 0.05 s sample; `WindowDamageTests` carry them (two hits crack, the third breaks). ⛔ SUPERSEDED: *"one crack (2.5 s), two cracks (2.55 s), broken (2.7 s)"* and the two crack rows, which could not pass once the fire got faster. 📐 Cast notes: a ground-floor window (a street-level shot at a man upstairs meets the wall BELOW the sill — the aim is at his visible hips); three riflemen, because one man behind glass steps aside after the second crack; sampled every 0.05 s |
 | ✅ `gw-fire-out` (`scenarios/tests/`, PASS `2026-11-18`) | the bt-window-duel cast: the pane is whole before anyone fires; the Window Rifleman's first shot out (12.27 s) breaks the pane he fires through (12.5 s) |
 | ✅ existing `bd-destruction` (PASS `2026-11-19`, re-run on terrain `a5bd04604` with both glass scenarios: 3 / 3) | unchanged breaches and collapse (`BuildingDamage` is untouched) — all 10 rows green |
 
