@@ -169,7 +169,7 @@ public sealed class GroundFeatureDetailsView : IDetailsViewInstance
         ReadOut("Kind", what, "");
         if (Hrot.Map.Common.Components.PointEarthwork.Is(world, e)) HeadingRow(world, e, f);   // ⭐ CE-6591 TE-20 ④ — typed, not read-only
         ReadOut("Size", size, "");
-        ReadOut("Earth", "under ≥ 1 m of earth", "");
+        ReadOut("Earth", EarthOf(mode), "");   // ⭐ CE-6592 — the bunker's own roof, not the buried kinds' cover
         if (Refusal is { } why)   // ⭐ CE-6568 — the expander's refusal, shown here (the feature stays unbaked)
         {
             ImGui.PushStyleColor(ImGuiCol.Text, IconPalette.Red);
@@ -189,7 +189,7 @@ public sealed class GroundFeatureDetailsView : IDetailsViewInstance
         }
     }
 
-    private float _heading; private Entity _headingOf;
+    private float _heading, _headingSeen = float.NaN; private Entity _headingOf;
 
     /// <summary>
     /// ⭐ CE-6591 (DESIGN_Terrain_Editor_UX §5a TE-20 ④) — a placed point earthwork's HEADING, typed: shown as a bearing (0 = north, clockwise — what a person reads off a map, as this row
@@ -198,7 +198,9 @@ public sealed class GroundFeatureDetailsView : IDetailsViewInstance
     private void HeadingRow(EntityRepository world, Entity e, in TerrainFeature f)
     {
         float bearing = BearingOf(f.HeadingDeg);
-        if (e != _headingOf || !ImGui.IsAnyItemActive()) _heading = bearing;
+        // ⭐ CE-6594 — reload the field only when the entity or the STORED heading changes (a turn by the gizmo, an undo). 📐 Measured live: reloading whenever no item was active
+        //   reset the typed value on the very frame ImGui reports the commit (Enter ⇒ the item is no longer active), so every typed heading committed the old one — a no-op
+        if (e != _headingOf || bearing != _headingSeen) { _heading = bearing; _headingSeen = bearing; }
         _headingOf = e;
         FormGrid.BeginField(Form, "Heading");
         ImGui.SetNextItemWidth(90f * ImGui.GetFontSize() / 14f);
@@ -250,6 +252,12 @@ public sealed class GroundFeatureDetailsView : IDetailsViewInstance
         FeatureExpander.TunnelPrefix + "vehicle" => ("Vehicle tunnel", $"{FeatureExpander.VehicleTunnelWidth:0.#} × {FeatureExpander.VehicleTunnelHeight:0.#} m clear", "open ends where it meets air"),
         _ => ("Infantry tunnel", $"{FeatureExpander.InfantryTunnelWidth:0.#} × 2.1 m clear", "open ends where it meets air"),
     };
+
+    /// <summary>⭐ CE-6592 (found walking tutorial M1) — the Earth row by kind: a bunker sits at the trench's boards under its own log-earth roof (its Size row says so); the buried kinds lie under ≥ 1 m of earth.
+    /// 📐 Before, every underground kind read "under ≥ 1 m of earth" — on a bunker it contradicted its own 0.7 m roof.</summary>
+    public static string EarthOf(string mode) => mode == DitchPresets.Bunker
+        ? $"its {DitchPresets.BunkerRoofThickness:0.0} m log-earth roof, at the surface"
+        : "under ≥ 1 m of earth";
 
     private static void ReadOut(string label, string value, string note)
     {

@@ -246,7 +246,7 @@ namespace Hrot.UI.Common.Adapters
                     var clickAt = cmd.InitialTransform?.Position ?? default;
                     if (!Hrot.UI.Common.AddEntity.TerrainBirth.ResolveEdit(TerrainContext?.Invoke()?.Base, new System.Numerics.Vector2(clickAt.X, clickAt.Y), cmd.InitialComponents)) return;
 
-                    if (!gizmo!.ClickedFree) Hrot.UI.Common.AddEntity.LadderBirth.BornAt(_ladderSnap, TerrainContext?.Invoke()?.Base, ref cmd);   // ⭐ CE-3723 — a placed ladder lands on the wall line, facing the wall
+                    if (!gizmo!.ClickedFree) Hrot.UI.Common.AddEntity.LadderBirth.BornAt(_ladderSnap, Hrot.UI.Common.AddEntity.LadderBirth.WallsOf(gizmo.Repo, TerrainContext?.Invoke()?.Base), ref cmd);   // ⭐ CE-3723 — a placed ladder lands on the wall line, facing the wall
                     NameNew(ref cmd);
                     Hrot.UI.Common.AddEntity.PlayableBirth.BornWith(_tkbDb, cmd.TkbType, cmd.InitialComponents!);   // ⭐ CE-11098 (Player Join D-9) — a person, ground vehicle or aircraft is born Playable (its side, its name as the slot); the author may untick it
 
@@ -267,7 +267,7 @@ namespace Hrot.UI.Common.Adapters
                 macroPreview:          macroPath is null ? null : (() => previewCache ??= PreviewOf(macroPath, "{}")),
                 terrain:               terrainPlacement,
                 // ⭐ CE-6565 — a ladder's ghost snaps live, by the click's own rule
-                wallSnap:              tkbType != TkbEntityTypes.Obstacle_Ladder ? null : cursor => Hrot.UI.Common.AddEntity.LadderBirth.Ghost(_ladderSnap, TerrainContext?.Invoke()?.Base, cursor),
+                wallSnap:              tkbType != TkbEntityTypes.Obstacle_Ladder ? null : cursor => Hrot.UI.Common.AddEntity.LadderBirth.Ghost(_ladderSnap, Hrot.UI.Common.AddEntity.LadderBirth.WallsOf(gizmo?.Repo, TerrainContext?.Invoke()?.Base), cursor),
                 // ⭐ CE-13144 — a plane that uses a runway parks on a free spot near a pad
                 parkSnap:              ParkSnapOf(tkbType));
             _globalGizmoManager!.Register(id, gizmo);
