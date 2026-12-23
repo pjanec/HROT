@@ -74,7 +74,7 @@ namespace Fdp.Toolkit.Determinism
         /// <see cref="Deterministic"/>: every world of one process (the <c>--mode all</c> nodes) shares one scenario, so one seed. Written only
         /// serially, never inside a parallel phase (which only reads it).</para>
         /// </summary>
-        public static uint RunSeed = ParseSeed(Environment.GetEnvironmentVariable("HROT_RUN_SEED"));
+        public static uint RunSeed = ParseSeed(Fdp.Core.EnvVars.Read(Fdp.Core.EnvVars.HrotRunSeed));
 
         /// <summary>A seed from text (decimal or <c>0x</c> hex); 0 when absent or unreadable.</summary>
         public static uint ParseSeed(string? text)

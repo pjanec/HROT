@@ -1,39 +1,39 @@
 {
- "$comment": "CE-3756 (docs/designs/naval/DESIGN_Vehicles_With_Decks.md \u00a73b) - the BOX TRUCK's (type 1053) closed CARGO BOX, carried by the truck: its floor 1.15 m above the road (frameZ), 5.4 x 2.4 m inside, 2.2 m high; the cab ahead of it is seats, not layout. Its walls and roof are the HULL (hull-*, merged - the truck's model draws them); a ROLL-UP DOOR across the rear (closed at spawn; CE-3757). Local metres in the TRUCK's frame: x forward, y left, origin on the ground under its centre. Design values.",
+ "$comment": "CE-3756, refitted CE-16006 (docs/designs/naval/DESIGN_Vehicles_With_Decks.md \u00a73b, \u00a75j) - the BOX TRUCK's (type 1053) closed CARGO BOX, fitted to the image generator's model DA_Truck_Box (docs/blueprints/batches/NOTE_UnrealIg_To_Ship_Box_Truck_Model.md): inside x -5.75..3.35, y +-0.99, its floor 1.08 m above the road (frameZ), 2.15 m high; the cab ahead of it is not layout. Its walls and roof are the HULL (hull-*, merged - the truck's model draws them); the rear is a two-leaf DOOR 2.0 m wide, the vehicle's opening 0 (CE-3757; the image generator swings the leaves by its progress). Local metres in the TRUCK's frame: x forward, y left, origin on the ground under its centre.",
  "name": "box-truck-cargo",
  "material": "steel-plate",
- "frameZ": 1.15,
+ "frameZ": 1.08,
  "footprint": [
   [
-   -4.0,
-   -1.2
+   -5.77,
+   -1.01
   ],
   [
-   1.4,
-   -1.2
+   3.37,
+   -1.01
   ],
   [
-   1.4,
-   1.2
+   3.37,
+   1.01
   ],
   [
-   -4.0,
-   1.2
+   -5.77,
+   1.01
   ]
  ],
  "storeys": [
   {
-   "height": 2.2,
+   "height": 2.15,
    "floorMerged": true,
    "walls": [
     {
      "from": [
-      1.4,
-      -1.2
+      3.37,
+      -1.01
      ],
      "to": [
-      -4.0,
-      -1.2
+      -5.77,
+      -1.01
      ],
      "thickness": 0.04,
      "material": "hull-side",
@@ -41,12 +41,12 @@
     },
     {
      "from": [
-      -4.0,
-      1.2
+      -5.77,
+      1.01
      ],
      "to": [
-      1.4,
-      1.2
+      3.37,
+      1.01
      ],
      "thickness": 0.04,
      "material": "hull-side",
@@ -54,12 +54,12 @@
     },
     {
      "from": [
-      1.4,
-      1.2
+      3.37,
+      1.01
      ],
      "to": [
-      1.4,
-      -1.2
+      3.37,
+      -1.01
      ],
      "thickness": 0.04,
      "material": "hull-front",
@@ -67,12 +67,12 @@
     },
     {
      "from": [
-      -4.0,
-      -1.2
+      -5.77,
+      -1.01
      ],
      "to": [
-      -4.0,
-      1.2
+      -5.77,
+      1.01
      ],
      "thickness": 0.04,
      "material": "hull-rear",
@@ -80,11 +80,12 @@
      "openings": [
       {
        "kind": "door",
-       "at": 0.1,
-       "width": 2.2,
+       "at": 0.01,
+       "width": 2.0,
+       "headZ": 2.1,
        "doorId": "rear",
-       "initial": "closed",
-       "headZ": 2.1
+       "opening": 0,
+       "initial": "closed"
       }
      ]
     }
@@ -94,20 +95,20 @@
  "roof": [
   [
    [
-    -4.0,
-    -1.2
+    -5.77,
+    -1.01
    ],
    [
-    1.4,
-    -1.2
+    3.37,
+    -1.01
    ],
    [
-    1.4,
-    1.2
+    3.37,
+    1.01
    ],
    [
-    -4.0,
-    1.2
+    -5.77,
+    1.01
    ]
   ]
  ],

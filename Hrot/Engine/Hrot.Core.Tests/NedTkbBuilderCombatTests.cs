@@ -1149,7 +1149,8 @@ namespace Hrot.Map.Common.Tests
         /// <summary>
         /// ⭐⭐ <c>CE-4621</c> MC-1 (docs/designs/vehicle-tactics/DESIGN_Motorcycle.md §2a — the ids fixed for BOTH lanes) — the MOTORCYCLE is type 115,
         /// DIS 1.1.*.80.1, class <c>"Motorcycle"</c> (ui's 3-D family key); seat 0 the rider (Driver), seat 1 the pillion with a firing arc that
-        /// wraps through the rear (30°…330°), both exposed; its OWN off-road factors (open 0.6 · scrub 0.45 · forest 0.3); SUMO drives it as a
+        /// wraps through the rear (30°…330°), both exposed; the two rider seats are followed by the cargo
+        /// PANNIER (<c>CE-4621</c> IM-2, R-3088: a stowed, concealed cargo station, so a parked bomb's charge can ride the bike); its OWN off-road factors (open 0.6 · scrub 0.45 · forest 0.3); SUMO drives it as a
         /// <c>motorcycle</c> with weight 0 (registered, never spawned by SUMO).
         /// </summary>
         [Fact]
@@ -1162,7 +1163,9 @@ namespace Hrot.Map.Common.Tests
             Assert.Equal("Motorcycle", Hrot.Core.Tkb.EntityClassTable.Default.MostSpecific(bike.DisType)!.Name);
 
             var seats = bike.GetDescriptor<CarrierDefDto>()!.Seats;
-            Assert.Equal(2, seats.Count);
+            Assert.Equal(3, seats.Count);
+            Assert.Equal((Fdp.Toolkit.Behavior.Components.SeatRole.Station, MountKinds.Cargo, true, true, false),
+                         (seats[2].Role, seats[2].Accepts, seats[2].Stowed, seats[2].Concealed, seats[2].Exposed == true));   // the pannier
             Assert.Equal((Fdp.Toolkit.Behavior.Components.SeatRole.Driver, true, true), (seats[0].Role, seats[0].Exposed == true, seats[0].FiresStoppedOnly));
             Assert.Equal((Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, true, 30f, 330f),
                          (seats[1].Role, seats[1].Exposed == true, seats[1].TraverseMinDeg, seats[1].TraverseMaxDeg));
@@ -1306,12 +1309,19 @@ namespace Hrot.Map.Common.Tests
                 if (a is not { MovingAudibleRange: > 0f } || a.MovingClass == SoundSourceClass.Unknown) silent.Add($"{t.Name} ({t.TkbType}) moves unheard");
                 // a mount that is not a weapon (a flare dispenser) or makes no report: the HANDS (a throw, CE-3248 — a Grenade mount with no round)
                 var mounts = t.GetDescriptor<WeaponSuiteDto>()?.Mounts
-                    .Where(m => m.Category != WeaponCategory.Countermeasure && !(m.Category == WeaponCategory.Grenade && m.AmmoGuid == 0)).ToList();
+                    .Where(m => m.Category != WeaponCategory.Countermeasure && !(m.Category == WeaponCategory.Grenade && m.AmmoGuid == 0))
+                    // ⭐ CE-3481 — a SILENT munition makes no report and no burst by design (BW-9 / R-3100; a user ruling:
+                    //   docs/designs/weapons/DESIGN_Bows_And_Crossbows.md) — arrows, bolts, the thrown hatchet. Only those are exempt.
+                    .Where(m => !Fdp.Toolkit.Combat.Munitions.IsSilent(db, unchecked((long)m.AmmoGuid))).ToList();
                 // a SHOT is a report; a thrown grenade, a dropped bomb or a warhead (the FPV drone IS its round) is heard when it bursts
                 bool Shot(WeaponMountDto m) => m.Category is not (WeaponCategory.Grenade or WeaponCategory.Bomb or WeaponCategory.Unknown);
                 if (mounts?.Any(Shot) == true && (a is not { FiringAudibleRange: > 0f } || a.FiringClass == SoundSourceClass.Unknown))
                     silent.Add($"{t.Name} ({t.TkbType}) fires unheard: {string.Join(", ", mounts.Select(m => $"{m.Category}/ammo {m.AmmoGuid}"))}");
-                if (mounts?.Any(m => !Shot(m)) == true && a is not { DetonationAudibleRange: > 0f } && a is not { FiringAudibleRange: > 0f })
+                // ⭐ CE-3481 — a KINETIC warhead is a direct hit with nothing to burst (CE-3247: the thrown blades), so no
+                //   DetonationAudibleRange is correct for it, not a gap. Keyed on the warhead, so a later kinetic throwable inherits it.
+                bool Kinetic(WeaponMountDto m) => db.TryGetByType(unchecked((long)m.AmmoGuid), out var ammo)
+                    && ammo?.GetDescriptor<WarheadDto>() is { Kind: WarheadKind.Kinetic };
+                if (mounts?.Any(m => !Shot(m) && !Kinetic(m)) == true && a is not { DetonationAudibleRange: > 0f } && a is not { FiringAudibleRange: > 0f })
                     silent.Add($"{t.Name} ({t.TkbType}) bursts unheard: {string.Join(", ", mounts.Select(m => $"{m.Category}/ammo {m.AmmoGuid}"))}");
                 if (mounts?.Any(m => m.Category == WeaponCategory.Bomb) == true && a is not { DetonationAudibleRange: > 0f })
                     silent.Add($"{t.Name} ({t.TkbType}) bombs burst unheard");

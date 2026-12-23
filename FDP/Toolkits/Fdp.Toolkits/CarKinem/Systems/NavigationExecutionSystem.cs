@@ -96,6 +96,16 @@ namespace CarKinem.Systems
         public const float NoProgressLimitSeconds = 4f;
 
         /// <summary>
+        /// ⭐ <c>CE-5049</c> — sim seconds without progress up to which a HULL still turning onto its path is not stalled. A STARTER value: three
+        /// times <see cref="NoProgressLimitSeconds"/>, because a hull that has not come onto its path in three windows is not turning onto it; it
+        /// exists so a hull circling a point it cannot reach still fails. ⚠ Not measured against a real U-turn (the row's M1 was still turning at 4.2 s).
+        /// </summary>
+        public const float TurningExemptionLimitSeconds = 12f;
+
+        /// <summary>⭐ <c>CE-5049</c> — a hull is TURNING onto its path while the cosine between its heading and the path's tangent is below this (more than about 45° off).</summary>
+        public const float TurningOntoPathCos = 0.7f;
+
+        /// <summary>
         /// ⭐⭐ <c>CE-11076</c> — a point move WAITING for its path (no trajectory yet, standing) is not frustrated: it re-asks the solver every this many
         /// sim seconds — the request/reply contract's own timeout. 📌 <c>stechovice-battle</c> live: the solver's runs timed out (the host DISCARDS an
         /// abandoned run's answers, CE-3066) and its circuit opened for 10 s at a time, so a move asked once never heard back and the 2 s speed rule
@@ -493,7 +503,24 @@ namespace CarKinem.Systems
         private static bool OnACrossing(EntityRepository repo, Entity entity)
             => repo.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.LinkTraversal>() && repo.HasComponent<Fdp.Toolkit.Navigation.LinkTraversal>(entity);
 
-        private static bool Stalled(EntityRepository repo, Entity entity, ref FrustrationTicks frustration, float progress, float deltaTime)
+        /// <summary>
+        /// ⭐ <c>CE-5049</c> — is this a HULL turning onto its path (a turn-around gains no path progress: the turn is the move going on)? Persons and
+        /// animals never (their rule is CE-2304's). ⚠ No trajectory pool ⇒ no exemption. Reads the body's own components only.
+        /// </summary>
+        private bool TurningOntoPath(EntityRepository repo, Entity entity, in NavState nav, float progress)
+        {
+            if (_pool is null || !repo.IsComponentTypeRegistered<VehicleParams>() || !repo.HasComponent<VehicleParams>(entity)) return false;
+            var cls = repo.GetComponentRO<VehicleParams>(entity).Class;
+            if (cls == VehicleClass.Pedestrian || cls == VehicleClass.Quadruped || !_pool.TryGetTrajectory(nav.TrajectoryId, out _)) return false;
+
+            var forward = Vector3.Transform(Vector3.UnitX, repo.GetComponentRO<SimTransform>(entity).Rotation);
+            var heading = new Vector2(forward.X, forward.Y);
+            var (_, tangent, _) = _pool.SampleTrajectory(nav.TrajectoryId, progress);
+            float length = heading.Length() * tangent.Length();
+            return length > 0f && Vector2.Dot(heading, tangent) < TurningOntoPathCos * length;
+        }
+
+        private bool Stalled(EntityRepository repo, Entity entity, ref FrustrationTicks frustration, float progress, float deltaTime)
         {
             if (!repo.HasComponent<NavState>(entity)) return false;
             ref readonly var nav = ref repo.GetComponentRO<NavState>(entity);
@@ -506,7 +533,9 @@ namespace CarKinem.Systems
                 return false;
             }
             frustration.NoProgressSeconds += deltaTime;
-            return frustration.NoProgressSeconds >= NoProgressLimitSeconds;
+            if (frustration.NoProgressSeconds < NoProgressLimitSeconds) return false;
+            // ⭐ CE-5049 — looked at only once the window has run out, so a moving body pays nothing for it
+            return frustration.NoProgressSeconds >= TurningExemptionLimitSeconds || !TurningOntoPath(repo, entity, in nav, progress);
         }
 
         /// <summary>
