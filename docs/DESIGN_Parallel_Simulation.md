@@ -680,6 +680,22 @@ lag; the rails assert the same outcome serial and parallel. And the rules' tree 
 (the loader every host goes through), no longer only by `CgfLogicPack`. 📐 Rule suites (190): serial 190/190, `HROT_PARALLEL_SIM=1` 190/190,
 `+ HROT_READ_CHECK=1` 190/190. Permanent rail: `DrillsUnderTheReadCheckTests.TheRules_AsTheParallelPhase_MakeNoUndeclaredCrossReadOrWrite`.
 
+#### 18.2d ⭐ Ruling — the EXISTENCE of another entity's component comes from the same world as its VALUE *(R-4435, CE-13176, `2026-12-23` — build-state: READY-TO-BUILD, ship)*
+
+🔒 User, `2026-12-23`: *"has component simply must not return something else than what get component is accessing. This is an obvious error. So we simply must fix the has component no matter what it means anywhere, because it's wrong as it is"* · *"yes, give it to ship"*.
+
+📐 **The defect (measured by the drone lane, `DECISIONS_Drone.md` §1):** inside a parallel phase `GetComponentRO<T>(other)` is routed to the last-tick
+copy (`EntityRepository.cs:1380` → `ParallelReadCheck.OtherUnmanagedRO`, `ParallelReadCheck.cs:194-203`), but `HasComponent<T>(other)` is not
+(`EntityRepository.cs:1129-1137` → the live accessor). ⇒ the guard `HasComponent` then `GetComponentRO` asks the LIVE world and reads the LAST-TICK one:
+a component the other entity gained during the tick passes the guard and the read throws (checks on) or reads the live row across threads (checks off).
+8 of the 10 civilian demos abort on it (`Demeanour`, `EffectState`, `AreaEffectCloud`).
+
+| ⭐ the rule | |
+|---|---|
+| `HasComponent<T>(other)` (and its managed twin) answers by **exactly the routing of `GetComponentRO<T>(other)`**: outside a phase, own entity, or a type stable in the phase ⇒ live; another entity, a declared type ⇒ the LAST-TICK world's `Has`; another entity, an undeclared type ⇒ throws with the checks on (the read's own rule), live with them off | ⛔ no second rule, no opt-in API: the one existing call becomes consistent everywhere |
+| ⇒ a component another entity gains or loses during a tick is seen by the others next tick — as its value already is | the one-tick rule (§18.2c) applied to existence |
+| ⚠ the same shape to measure in the same pass: `IsAlive(other)` (an entity created / destroyed in the tick) and a query iterating other entities by component inside a phase | fix the same way if they answer from the live world |
+
 ### 18.3 ⭐ As measured — the cost of the per-read cross-entity check *(branch `exp/read-check`, CE-4454; status: [`STATUS_Read_Check.md`](blueprints/batches/STATUS_Read_Check.md); the design is §18.2 above)*
 
 ⭐ **Affordable as designed: the check lives in the repository's own read path; no separate view type is needed for cost.**
