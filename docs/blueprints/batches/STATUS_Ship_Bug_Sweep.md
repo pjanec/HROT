@@ -10,7 +10,7 @@ related-designs:
 # STATUS — ship, the old-bug sweep (52 rows)
 
 ## 1. Now
-**RUNNING — 42 of 52 rows dispositioned.** Merged `coordinator behaviors backend ui terrain aero unreal-ig drone unsafe` into `ship`; all 52 claimed and pushed before any code (rule ②).
+**RUNNING — 43 of 52 rows dispositioned.** Merged `coordinator behaviors backend ui terrain aero unreal-ig drone unsafe` into `ship`; all 52 claimed and pushed before any code (rule ②).
 
 | disposition | n |
 |---|---|
@@ -18,9 +18,9 @@ related-designs:
 | 🔧 **FIXED** (10 commits) | **10** |
 | ⏭ **SKIPPED** — needs a decision, or blocked by a named dependency / another lane | **8** |
 | ✏ **RE-DESCRIBED** — fails differently now (2 of them also skipped) | **5** |
-| ⚠ **NOT REPRODUCIBLE on this VM** — the row's own condition needs SUMO, an imported terrain, or a split cluster | **3** |
+| ⚠ **NOT REPRODUCIBLE on this VM** — the row's own condition needs SUMO, an imported terrain, or a split cluster | **4** |
 | ❌ still valid (4 of them test-infrastructure rows that need the machine to themselves) | **5** |
-| TODO | **10** |
+| TODO | **9** |
 
 ⭐ **The find of the sweep: `CE-2061` is a REAL event-loss race**, not the "possible race seen once" the row described — reproduced 76 times in 20 000 rounds. Its fix is a hot-path change in backend's engine ⇒ `DECISIONS_Ship.md`.
 
@@ -66,7 +66,7 @@ state: TODO / IN PROGRESS / ✅ CLOSED (still valid? no — evidence) / 🔧 FIX
 | 29 | CE-11118 | TODO | |
 | 30 | CE-518 | TODO | |
 | 31 | CE-3570 | 🔧 FIXED `b2cf76c1ec` | `FeatureElements.cs` `BoundaryLine`'s `"wall"` arm now passes `WallThicknessOf(TerrainMaterialLibrary.DefaultMaterial)` instead of `0f`, so a block's concrete wall is 0.4 m like the same wall as a feature; fence and hedge unchanged. New rail `FeatureKindsTests.CE3570_ABlockElementsWall_IsAsThickAsTheSameWallFeature`, red-proved (expected 0.4, actual 0). Measured by the worker: a block CANNOT author any other wall material, so nothing bigger was hiding. Gates: `~FeatureKinds` 29/0 · `~ContactBreach` 6/0 · `~BuildingBreach` 38/0 · `~BlockRecipe` 6/0 · `~BlockOperationsTests` under `xvfb-run -a` **8/0** (the row's own rail). As-built folded into `DESIGN_Breachable_Obstacle_Walls.md` beside CE-11069 |
-| 32 | CE-5020 | TODO | |
+| 32 | CE-5020 | ⚠ NOT REPRODUCIBLE here | the row's own rail `Map3DFrameRail.E2b_V_ARandomTerrain_TheRoadsStandOnTheHills` **needs `netconvert`** — the row says so itself (*"needs netconvert — `scripts/install-sumo.sh` — so most runs SKIP it"*) — and SUMO is not installed on this VM (`which netconvert` → nothing). It is also a display rail, so it skips without an X display. ⇒ a run here would report a SKIP, which is not evidence either way. ⚠ Same family as CE-5021 and CE-5055: three rows whose own condition this VM cannot meet. ⭐ The row already names its two candidates (the road levelling's kept posts — a post in a house island or deeper than `MaxDepth` keeps its cross-slope, `GroundPatches.cs:251` — or junction outlines vs corridor ends), so what it needs is a host with SUMO, not more analysis |
 | 33 | CE-5021 | ⚠ NOT REPRODUCIBLE here | full `Hrot.Terrain.Import.Tests` run **110 passed / 0 failed**. The row's own condition is "RED WHEREVER SUMO IS INSTALLED" — `which netconvert` finds nothing on this VM, so the run does not test the claim. Same shape as CE-5055 |
 | 34 | CE-5037 | ✅ CLOSED | the FULL `Fdp.Toolkits.Tests` run (6475 tests, 17 m 32 s, 23 failed) does **not** include `DangerAreaSensorSystemTests` — and filtered it is 17/0. The row was "red in the FULL run"; it is not, any more |
 | 35 | CE-5038 | ❌ STILL VALID — RE-DESCRIBED with its message | full `Hrot.Terrain.Random.Tests` run **6 failed / 13 passed / 1 skipped**, and the row's own rail is among them. The disagreement, measured: `UniqueBuildingsTests.cs:123` — the COMPILER emits one part the LIVE OVERLAY does not, `"corridor/1"`, after a shared prefix of 23 (`…009/e3`, `/e4`, `/e5`, `/e6` then `corridor/1`). A second rail in the same class is red too and the row never named it: `WithNoImplementation_TheGridFallsBackToTheShippedTemplates` — `Assert.Equal` expected 0, actual 2 at `:146`. ⚠ the other four reds are `TownPlanRails` and at least one is SUMO-named (`…AndTheSumoNetHasTheirEdges`), so they may be this VM's missing SUMO rather than a defect. ⭐ Same SHAPE as CE-3570: two producers of one artefact disagreeing — terrain lane's code, not root-caused here |
