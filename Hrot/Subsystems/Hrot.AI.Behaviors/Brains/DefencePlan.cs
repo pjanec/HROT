@@ -370,10 +370,17 @@ namespace Hrot.AI.Behaviors.Brains
                     if (posts.Wide != 0 && !EqsChildSensor.Find(crew.World, crew.Carrier, SquadDefendPlay.CoverSite).IsNull) return false;   // ⭐ CE-2555 — the first cover ask's sensor still going
                     posts.CoverStage = 1; posts.StageSince = (SimInstant)crew.Now;
                 }
+                // ⭐⭐ CE-2599 — the cover ask is centred on its SELF (the first man) like the hole ask above, so it gets the same treatment: the circle is
+                //   widened by his distance from the DEFENDED POSITION and only the points inside the position's radius are kept. 📐 front-trench-exit
+                //   (radius 12, the squad 20 m short of the trench): every round re-asked round the first man where he now stood, kept points
+                //   outside the area, and the squad walked SOUTH, away from its trench, a few metres a round — (626, 78) at 0 s to (595, 35) at 35 s.
+                Vector3 fromAt = crew.World.HasComponent<SimTransform>(from) ? (Vector3)crew.World.GetComponentRO<SimTransform>(from).Position : position;
+                float reach = radius + new Vector2(fromAt.X - position.X, fromAt.Y - position.Y).Length();
                 bool answered = SquadManeuverRunner.AskTerrainAll(crew.World, crew.Carrier, ref ask.Sensor, ref ask.LastAnswerTick,
                     posts.HomePlusOne > 0 ? FindCoverPosts.BlueprintId : FindCoverPostsOutdoors.BlueprintId,   // ⭐ CE-2592 — no house held: no room points
-                    SquadDefendPlay.CoverSite, radius, from, ea, out var buffer);   // ⭐ CE-2342 (R-2066 A)
-                if (!Settle(ref posts, ref ask, in crew, answered, in buffer, window: false, home: posts.Wide == 0 ? HomeSurvey(ref posts, in crew) : null)) return false;
+                    SquadDefendPlay.CoverSite, reach, from, ea, out var buffer);   // ⭐ CE-2342 (R-2066 A)
+                if (!Settle(ref posts, ref ask, in crew, answered, in buffer, window: false, home: posts.Wide == 0 ? HomeSurvey(ref posts, in crew) : null,
+                        within: position, withinRadius: radius)) return false;
                 posts.CoverStage = 2;
                 PickAll(ref posts, in crew);
                 // ⭐ CE-2555 (DA-105) — the house offered NO post at all: the cover ask once more, over the whole radius (the wider ring)
