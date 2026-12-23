@@ -1385,7 +1385,8 @@ world's buildings), which would have drawn the C-130's floor at the map origin.*
 | AH-64 (+ the flame AH-64 by prefix) | `DA_Air_AH64` (AH-64D, M. M. Arrafi) | main + tail rotor |
 | F-16, A-10, any aircraft | `DA_Air_F16D` (F-16D Block 60, M. M. Arrafi) | — |
 | horse / dog / cattle | `DA_Animal_Horse` (rider seats) / `_Dog` / `_Cow` | clips: gallop, walk, idle, graze / run, idle, walk / idle, rest, attack, death |
-| ⏳ UH-60 | still `DA_Air_UH60`; `DA_Air_UH60b` built | its seats, door guns and rope anchors to port first; tail rotor not cut |
+| UH-60 (all three variants, 1.2.225.21) | `DA_Air_UH60b` (UH-60, Hurricane) | its own open cabin door: four riders a side on the sill (40 cm apart, legs out), the door gunner forward of them with the roof MG at his lap (seats 8 / 10 aim it), the gunner window glass cut; main rotor cut; fast-rope ropes come from HROT's `RopeAnchors` (no kit data). ⚠ tail rotor not cut |
+| ⚠ fixed 2026-12-23 | every converted model was MIRRORED | the converters wrote OBJ y = −HROT y, but Unreal's OBJ import flips y itself: a model's left came out on its right. Both writers (`hrot_gltf_kit.py`, `hrot_c130_gltf.py`) now write y as it is, and every kit was re-imported; the truck's door hinges and the Apache's tail-rotor pivot moved sides with it |
 | M1 Abrams, M67 (1.1.225.1) | `DA_Tank_M1` (M1 Abrams, Artem Goyko) | turret, gun cut from one mesh |
 | ⏳ | Leopard 2, T-62, Patriot, C-RAM, TRM radar, CH-47, MH-6, Comanche, Cessna, carriers, train carriages | not yet converted |
 

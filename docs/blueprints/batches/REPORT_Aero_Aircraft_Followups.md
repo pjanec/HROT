@@ -30,5 +30,7 @@ All six items are done. Design: [Airfields §18, §19a, §20](../../designs/air-
 | `Hrot.Editor.Tests`: `ScenarioChecksTests`, `TheOfferedBehaviours…` | pass | the offered list also gained other lanes' behaviours |
 | `Hrot.Core.Tests` | 468 / 2 | `CE3281_…` (jets, a bow), `CE4621_TheMotorcycle…`: other lanes' data; not re-run at base |
 | red-proofs | 12 of 12 red | CE-13142 ×4, CE-13143 ×1, CE-13150 ×5, CE-4272, CE-13152. ⚠ CE-13151's rail was not re-proved |
+| cluster (`--mode all`, `2026-12-23`) | pass: `af-sortie`, `af-heli-park`, `af-hq-sortie`. `ua-shootdown-eject`: the ejection works after a hit, but the jet was hit in 2 of 4 runs (CE-14002) | `af-divert` not run |
+| 1 / 4 / 8 threads, same world | `af-heli-park` equal | `af-sortie`: see the [canopy report](REPORT_Aero_Canopy_And_Heavy_Drop.md) |
 
-⚠ NOT done: a cluster run of any of these scenarios; the 1 / 4 / 8-thread world hash for the new behaviours. Ids allocated: CE-14000.
+Ids allocated: CE-14000, CE-14002.
