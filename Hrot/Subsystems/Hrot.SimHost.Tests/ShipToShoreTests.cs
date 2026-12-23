@@ -1,3 +1,4 @@
+using Hrot.Map.Definitions.Behavior;
 using System;
 using System.Linq;
 using System.Numerics;
@@ -168,6 +169,87 @@ namespace Hrot.SimHost.Tests
             _w.AddComponent(b, new NavigationStatus { IntentId = 3, Result = NavigationResult.Arrived });
             _w.AddComponent(b, new Health { Current = health, Max = 400f });
             return b;
+        }
+
+        private Entity Gunboat(Entity ship, Vector3 at)
+        {
+            if (!_w.IsComponentTypeRegistered<CarrierStations>()) _w.RegisterComponent<CarrierStations>();
+            var b = _w.CreateEntity();
+            _w.AddComponent(b, new SimTransform { Position = at, Rotation = Quaternion.Identity });
+            _w.AddComponent(b, new Locomotion { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.Surface });
+            var held = new PassengerBuffer();
+            held.Passengers[0] = _w.CreateEntity();   // its gun, on station 0
+            _w.AddComponent(b, held);
+            _w.AddComponent(b, new CarrierStations { StationMask = 1 });
+            _w.AddComponent(b, new UnitSubordinate { Commander = ship });
+            var roster = _w.HasComponent<UnitRoster>(ship) ? _w.GetComponentRO<UnitRoster>(ship) : new UnitRoster();
+            UnitRoster.Add(ref roster, b);
+            if (_w.HasComponent<UnitRoster>(ship)) _w.SetComponent(ship, roster); else _w.AddComponent(ship, roster);
+            return b;
+        }
+
+        private Entity Wave(int nid, params Entity[] boats)
+        {
+            var g = _w.CreateEntity();
+            _w.AddComponent(g, new NetworkIdentity { Value = nid });
+            var roster = new UnitRoster();
+            foreach (var b in boats) UnitRoster.Add(ref roster, b);
+            _w.AddComponent(g, roster);
+            return g;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13122</c> (📄 docs/designs/naval/DESIGN_Small_Boat_Raids.md §7b, SR-9) — a wave settled ⇒ the ship's FREE gunboat covers the landing: <c>BoatSupportByFire</c> on the landing site
+        /// (150 m inland of the lane along the run-in), with the lane and the WAVE's network id. 🔴 Red-proof: the call at the settle dropped / the wave id not passed ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13122_AWaveSettled_TheShipsFreeGunboat_CoversTheLanding()
+        {
+            var ship = Ship();
+            var gunboat = Gunboat(ship, new Vector3(500f, 300f, 0f));
+            var group = Wave(8300);
+            string waveJson = System.Text.Json.JsonSerializer.Serialize(new BoatWaveParamsJsonDto { Lane = Lane, Home = new Vector3(306f, 150f, 0f) }, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed);
+            Assert.True(ShipToShore.CoverLanding(_w, ship, group, waveJson));
+            _w.Bus.SwapBuffers();
+            var order = _w.Bus.ReadManaged<AssignBehaviorEvent>().ToArray().Single(e => e.Entity.Equals(gunboat));
+            Assert.Equal(BehaviorNames.BoatSupportByFire, order.BehaviorName);
+            var p = System.Text.Json.JsonSerializer.Deserialize<BoatSupportByFireParamsJsonDto>(order.JsonParams, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed);
+            Assert.Equal(8300, p.Wave);                                                                     // ★ THIS wave
+            Assert.True(Vector3.Distance(p.Lane, Lane) < 0.1f);
+            Assert.True(Vector3.Distance(p.Target, Lane + new Vector3(0f, ShipToShore.LandingSiteMetres, 0f)) < 0.5f, $"the site {p.Target}");   // ★ inland of the lane
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13122</c> (§7b, SR-9) — the SHIFT: nothing while the wave is far; a boat of the wave within 200 m of the lane ⇒ the gunboat sets its OWN sector (the one
+        /// fire-control measure, <c>EngagementArea</c>, through its one writer): fire only from 250 m round the lane outward. Its gunner (no commander of his own, embarked in it) takes
+        /// his BOAT's: the beach refused, the depth allowed. 🔴 Red-proofs: the near test dropped ⇒ shifted at once; the carrier fallback dropped ⇒ the beach still allowed.
+        /// </summary>
+        [Fact]
+        public void CE13122_TheFireShifts_WhenABoatOfTheWaveNearsTheBeach_AndItsGunnersSkipTheLanding()
+        {
+            if (!_w.IsComponentTypeRegistered<EngagementArea>()) _w.RegisterComponent<EngagementArea>();
+            if (!_w.IsComponentTypeRegistered<IsEmbarkedTag>()) _w.RegisterComponent<IsEmbarkedTag>();
+            if (!_w.Bus.IsRegistered<SetEngagementAreaEvent>()) _w.Bus.Register<SetEngagementAreaEvent>();
+            var areas = new Fdp.Toolkit.Behavior.Systems.EngagementAreaSystem();
+            var ship = Ship();
+            var gunboat = Gunboat(ship, new Vector3(500f, 300f, 0f));
+            var rhib = Boat(ship, Lane - new Vector3(0f, 400f, 0f), Lane);
+            Wave(8300, rhib);
+            var gunner = _w.CreateEntity();
+            _w.AddComponent(gunner, new IsEmbarkedTag { VehicleEntity = gunboat });
+            var beach = Lane + new Vector3(30f, 120f, 0f);
+            var depth = Lane + new Vector3(0f, 400f, 0f);
+            var p = new BoatSupportByFireParams { Lane = Lane, Wave = 8300, ShiftMetres = BoatSupportByFireBehavior.DefaultShiftMetres, ShiftRadius = BoatSupportByFireBehavior.DefaultShiftRadius };
+            var s = default(BoatSupportByFireState);
+
+            BoatSupportByFireBehavior.ShiftIfNear(_w, gunboat, in p, ref s);
+            _w.Bus.SwapBuffers(); areas.Execute(_w, 0.016f);
+            Assert.True(EngagementAreas.Allows(_w, gunner, beach));                                            // ★ the wave still 400 m out: the beach is fired on
+            _w.GetComponentRW<SimTransform>(rhib).Position = Lane - new Vector3(0f, 150f, 0f);
+            BoatSupportByFireBehavior.ShiftIfNear(_w, gunboat, in p, ref s);
+            _w.Bus.SwapBuffers(); areas.Execute(_w, 0.016f);
+            Assert.False(EngagementAreas.Allows(_w, gunner, beach));                                           // ★ shifted off the beach
+            Assert.True(EngagementAreas.Allows(_w, gunner, depth));                                            // ★ the depth still
         }
 
         /// <summary>
