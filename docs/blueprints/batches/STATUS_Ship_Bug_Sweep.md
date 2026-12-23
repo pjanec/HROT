@@ -62,21 +62,21 @@ state: TODO / IN PROGRESS / ✅ CLOSED (still valid? no — evidence) / 🔧 FIX
 | 41 | CE-3295 | TODO | |
 | 42 | CE-4821 | TODO | |
 | 43 | CE-3540 | ⏭ SKIPPED — blocked | the row is explicitly ⛔ BLOCKED on **CE-3547** (the time-protocol decision) and its own measurement already re-describes it (the missile OVER-turns by the re-lived pause time, not under-turns). Not ours to settle, and not reproducible without a split cluster run |
-| 44 | CE-3550 | TODO | |
-| 45 | CE-3551 | TODO | |
+| 44 | CE-3550 | ⏭ SKIPPED — not reproducible here | the row's own condition is **under artificial load on a SPLIT cluster** (one busy loop per core, brain and muscle in separate processes), and it says the scenarios pass unloaded split AND in the editor. This VM is already memory-pressed (a kernel OOM kill was observed during this sweep) and has no split cluster running ⇒ loading it further would measure this VM, not the defect. ⚠ The row also already re-describes several of its own reds as frame-quantisation rather than product defects |
+| 45 | CE-3551 | ⏭ SKIPPED — not reproducible here | needs `python3 scripts/cluster-verify-split.py tr-episode-lane-reset` against a real split cluster. The row already carries the cause (`DebugApiService` refuses a write to a component another node owns; only the HTTP cluster tier's `ClusterVerifyWorld.SetComponent` retries through the owner's perspective) and a clear lean (the in-process live driver's `set` should retry through the owner's `/attribute` route the same way). ⚠ Fixing it blind without the split tier to prove it would be exactly the kind of unverified change this sweep is meant to avoid |
 | 46 | CE-6541 | TODO | |
 | 47 | CE-6542 | TODO | |
 | 48 | CE-5061 | ✏ RE-DESCRIBE | the CRASH is gone, the DEFECT is not — and the code says so itself. `LightweightRoundIdentitySystem.cs:75-85` now retries past an id the map still holds, counts it and logs once instead of throwing; `:70` `Unmap` prunes dead rounds (CE-11050), railed by `LightweightRoundIdentitySystemTests.CE11050_ADeadRound_LeavesTheMap_…`. ⚠ `:77` verbatim: *"⛔ The reissue itself is the open defect (CE-5061), not fixed here."* ⇒ the row should read "the allocator REISSUES a live round id after a preview rewind" — not "the editor crashes". Verifying the remainder needs a live preview-exit/enter editor run |
 | 49 | CE-9006 | ⏭ SKIPPED — blocked | the fix is in the terrain ASSET (a gap or gate where the hedge meets the road) + a compile check. ⛔ Regenerating it needs SUMO `netconvert`, not installed on this VM. Noted beside CE-9011 in `DECISIONS_Ship.md` |
 | 50 | CE-9011 | ⏭ SKIPPED — needs decision + blocked | mechanism measured exactly (`NetRoadNetwork.cs:71-73` discards lane 0's two END points and substitutes the junction CENTRE). Written up with three options and a lean in `DECISIONS_Ship.md`. ⛔ Also unverifiable here: regenerating `city-battle-ground.roads.json` needs SUMO `netconvert`, not installed on this VM |
-| 51 | CE-4853 | TODO | |
+| 51 | CE-4853 | ✏ RE-DESCRIBE + ⏭ SKIPPED — blocked on unreal-ig | **three of the row's four claims are already answered in its own tail**: fresh runs DO repeat (10/10, the same verdict and state-equal at 1/1 and 1/4/8); the refused SECOND verify in one editor was fixed by **CE-3564** (`1cd7fa66f1`) and now gives the same verdict; the node ejection does NOT change the verdict (60 s limit ⇒ no ejection, same times). ⏳ Only unreal-ig's **frame-5/6 first verdict** is open, it never reproduced on Linux, and it waits on log lines (`ejected`, `[Obstacles] Baked`) that `NOTE_Backend_To_UnrealIg_Verify_Repeatability_Findings.md` asked for and that are still unanswered at `ship@835a138866`. ⭐ Chased: `NOTE_Ship_To_UnrealIg_Verify_Frame_Five_Logs.md` — with why those two lines decide it (a 5.1–6.3 s obstacle bake against the master's 5 s heartbeat rule sits on the edge, so a faster or slower host flips the verdict) |
 | 52 | CE-2427 | ✅ CLOSED | `--filter ~Map3DFrameRail` under `xvfb-run -a`: **53 passed / 3 failed / 1 skipped**, and `CE1227_V_DemoCity_TheTerrainIsARetainedLayer_UnderTheGizmos` is NOT among the three. The row's own rail passes |
 
 ## 3. Taken from new handoffs
 - `HANDOFF_Coordinator_To_Ship_Bug_Sweep.md` (coordinator, `2026-12-22`) — this queue.
 
 ## 4. Notes sent / received
-- none yet
+- **sent** `NOTE_Ship_To_UnrealIg_Verify_Frame_Five_Logs.md` — CE-4853's last open half needs two log lines from a Windows host
 
 ## 4a. Ids allocated
 - **`CE-16012`** — `UntypedNativeEventStream.WriteRaw` is unsynchronised and frees the old buffer on resize (`UntypedNativeEventStream.cs:41-63`); low severity today — its only caller is `FdpEventBus.PublishRaw` for command-buffer playback of untyped event types.
