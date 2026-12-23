@@ -380,6 +380,23 @@ namespace Fdp.Toolkit.Tests.Motion
             Assert.False(CargoRig.Holds(_w, v));
         }
 
+        /// <summary>⭐ <c>CE-13154</c> (AB-2) — a route longer than his height carries him (3.4 km round from 1 000 m, still air; he glides about 2.4 km): cut, and he still lands on his point, 1 km off. 🔴 Red-proof: only an IMPOSSIBLE leg cuts ⇒ he comes down
+        /// on his way to the second waypoint.</summary>
+        [Fact]
+        public void CE13154_ARouteTooLongForHisHeight_IsCut()
+        {
+            var man = RouteJumper(1000f, new(200, 0, 0), new(200, 1500, 0), new(1000, 0, 0));
+            bool cut = false;
+            for (int i = 0; i < 30 * 500 && _w.GetComponent<Descent>(man).Phase != DescentPhase.Landed; i++)
+            {
+                Step(1f / 30f);
+                cut |= _w.GetComponent<NavigationStatus>(man).Phase == NavigationPhase.RouteCut;
+            }
+            var at = _w.GetComponent<SimTransform>(man).Position;
+            Assert.True(cut);
+            Assert.True(Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(1000, 0)) <= 20f, $"landed at {at}");
+        }
+
         /// <summary>⭐ <c>CE-13154</c> (S7) — a man killed under his canopy is not steered: he comes down where it takes him, at its own sink. 🔴 Red-proof: the check dropped ⇒ a dead man lands on his point.</summary>
         [Fact]
         public void CE13154_AKilledJumper_IsNoLongerSteered()
