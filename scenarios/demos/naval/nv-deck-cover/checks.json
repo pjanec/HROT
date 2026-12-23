@@ -1,5 +1,5 @@
 {
- "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - cover on a moving deck (CE-3627 C9, Buried_And_Moving \u00a77.12). R-3130: (R) realism rows strict, (F) feature rows.",
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - cover on a moving deck (CE-3627 C9, Buried_And_Moving §7.12). R-3130: (R) realism rows strict, (F) feature rows.",
  "runFor": 60,
  "golden": false,
  "do": [
@@ -111,6 +111,16 @@
     "on": "throughwall",
     "who": "Sailor 1",
     "of": "Blue Ship"
+   }
+  },
+  {
+   "name": "(R4) under fire he is never upright in the gunner's sight for 3 s (CE-3810)",
+   "never": {
+    "on": "exposed",
+    "who": "Sailor 1",
+    "by": "Gunner",
+    "upright": true,
+    "for": 3
    }
   }
  ]

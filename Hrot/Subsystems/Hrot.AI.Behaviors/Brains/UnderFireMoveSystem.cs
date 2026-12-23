@@ -25,6 +25,8 @@ namespace Hrot.AI.Behaviors.Brains
     /// </summary>
     public static class UnderFire
     {
+        /// <summary>⭐ <c>CE-3810</c> — the longest a man under fire stays up crossing to cover (s): a rush is 3–5 s ("I'm up, he sees me, I'm down"); longer, he crawls.</summary>
+        public const float RushSeconds = 4f;
         /// <summary>A rush (m/s) — Squad Tactics §7.6 (3–5 s over 10–15 m); the crouched cap makes it 3.</summary>
         public const float RushSpeed = 4f;
         /// <summary>No near miss or hit for this long (s) ⇒ the fire on him has lapsed: he may rise.</summary>
@@ -75,7 +77,7 @@ namespace Hrot.AI.Behaviors.Brains
         /// Called by <see cref="LocomotionMoveTo.Issue"/> after it wrote the channel: stamps the move (or lets go of a move it does not keep).
         /// A man already DOWN who is handed a new move stays down — the system halts the new move's intent on its next pass.
         /// </summary>
-        public static void Stamp(EntityRepository world, Entity self, uint actionInstanceId, MoveGait gait, float askedSpeed, bool threatened)
+        public static void Stamp(EntityRepository world, Entity self, uint actionInstanceId, MoveGait gait, float askedSpeed, bool threatened, bool coverCrawl = false)
         {
             if (!world.IsComponentTypeRegistered<UnderFireMove>()) return;
             bool keeps = Keeps(gait) && StanceRequest.CanCarry(world, self);
@@ -85,7 +87,7 @@ namespace Hrot.AI.Behaviors.Brains
                 // ⭐ N-11 (CE-4473) — ADDED WITH ITS FINAL VALUE (one structural change): inside the brains' parallel phase an add is deferred to
                 //   the batch's buffer, so adding a default and then writing it would write a component that is not there yet
                 var fresh = new UnderFireMove();
-                Fill(ref fresh, actionInstanceId, gait, askedSpeed, threatened);
+                Fill(ref fresh, actionInstanceId, gait, askedSpeed, threatened, coverCrawl);
                 world.AddComponent(self, fresh);
                 return;
             }
@@ -97,17 +99,42 @@ namespace Hrot.AI.Behaviors.Brains
                 u.Phase = UnderFirePhase.Moving;
                 return;
             }
-            Fill(ref u, actionInstanceId, gait, askedSpeed, threatened);
+            Fill(ref u, actionInstanceId, gait, askedSpeed, threatened, coverCrawl);
         }
 
-        private static void Fill(ref UnderFireMove u, uint actionInstanceId, MoveGait gait, float askedSpeed, bool threatened)
+        /// <summary>
+        /// ⭐⭐ <c>CE-3810</c> (user, `2026-12-23`: <i>"Crawl to it."</i>) — THE one test of whether a move to cover is made on the belly: he is under fire (a near miss or
+        /// hit within <see cref="LapseSeconds"/>), in the open, carrying nobody, and <paramref name="metres"/> at the pace he can actually make (crouched, wounded) is
+        /// longer than a rush (<see cref="RushSeconds"/>). <paramref name="paceFactor"/>: the share of that pace he keeps on this walk (a walk that is no rush — the deck
+        /// walk, his face to the enemy — keeps <see cref="CarKinem.Controllers.ManualMotion.BackAndStrafeFactor"/>). ⚠ Read by the cover moves only (<c>MoveSource.CoverSearch</c>, and the walk on a moving deck).
+        /// </summary>
+        public static bool CrawlsToCover(EntityRepository world, Entity self, float metres, float speed, float paceFactor = 1f)
+        {
+            if (!StanceRequest.CanCarry(world, self) || !world.HasSingletonUnmanaged<GlobalTime>() || !world.HasComponent<SimTransform>(self)) return false;
+            double now = world.GetSingletonUnmanagedRO<GlobalTime>().TotalTime;
+            if (now - LastFire(world, self) > LapseSeconds || CarryLoad.Factor(world, self) < 1f
+                || Fdp.Toolkit.Combat.GrenadeRules.Indoors(world, world.GetComponentRO<SimTransform>(self).Position, out _)) return false;
+            float pace = speed;
+            if (world.IsComponentTypeRegistered<global::CarKinem.Core.VehicleParams>() && world.HasComponent<global::CarKinem.Core.VehicleParams>(self))
+            {
+                float top = world.GetComponentRO<global::CarKinem.Core.VehicleParams>(self).MaxSpeedFwd * Hrot.MuscleCharacter.Animation.Components.StanceSpeed.Factor(StanceId.Crouched)
+                            * (world.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.Health>() ? Fdp.Toolkit.Combat.Injury.SpeedFactor(world, self) : 1f);
+                if (top > 0f) pace = MathF.Min(pace, top);
+            }
+            pace *= paceFactor;
+            return pace > 0f && metres / pace > RushSeconds;
+        }
+
+        private static void Fill(ref UnderFireMove u, uint actionInstanceId, MoveGait gait, float askedSpeed, bool threatened, bool coverCrawl)
         {
             u.ActionInstanceId = actionInstanceId;
             u.HoldIntentId = 0;   // the executor's OnEnter writes the move's own intent; a man down is re-halted by the system
             u.Gait = (byte)gait;
             u.AskedSpeed = askedSpeed;
             u.Threatened = threatened ? (byte)1 : (byte)0;
-            if (u.Phase != UnderFirePhase.Moving) u.Phase = UnderFirePhase.Down;   // a side step or crawl in hand is dropped: down again
+            u.CoverCrawl = coverCrawl ? (byte)1 : (byte)0;
+            if (coverCrawl) u.Phase = UnderFirePhase.Moving;   // ⭐ CE-3810 — the crawl IS the move: a man down goes on it, not halted again
+            else if (u.Phase != UnderFirePhase.Moving) u.Phase = UnderFirePhase.Down;   // a side step or crawl in hand is dropped: down again
         }
 
         /// <summary>⭐ AQ96 C3 — the play that checks the covering gate tells a mover his half is covered (for <see cref="CoveredSeconds"/>).</summary>
@@ -158,6 +185,7 @@ namespace Hrot.AI.Behaviors.Brains
             {
                 case UnderFirePhase.Moving:
                 {
+                    if (u.CoverCrawl != 0) return;   // ⭐ CE-3810 — crawling to cover: nothing to add, and nothing may stand him up
                     // ── C: the drop — a fresh near miss or hit, out in the open, not straight after he rose, not carrying a man ──
                     //   ⭐ CE-2366 — IN THE OPEN only (R-2061: "a near miss in the open DROPS him"): inside a building his move stays the
                     //   crouched rush (📐 live bt-window-duel: a defender moving between two windows dropped and crawled the long way round

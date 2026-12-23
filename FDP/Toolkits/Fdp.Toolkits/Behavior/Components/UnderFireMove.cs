@@ -79,6 +79,9 @@ namespace Fdp.Toolkit.Behavior.Components
         public SimInstant ExposureAskedAt;
         /// <summary>⭐ <c>CE-13015</c> — the answer tick last read (an answered sensor is read once; its drop lands next tick).</summary>
         public uint ExposureTick;
+        /// <summary>⭐ <c>CE-3810</c> (user: <i>"Crawl to it."</i>) — 1 = this move to cover would have kept him up in the fire longer than a rush, so he is PRONE and
+        /// crawls it: the reflex leaves it alone (no drop, no bound, no rush, no re-stance) until the next move.</summary>
+        public byte CoverCrawl;
     }
 
     /// <summary>
