@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-22
+updated: 2026-12-23
 current-answer: the table
 -->
 # STATUS behaviors — evening 2026-12-22
@@ -16,3 +16,7 @@ current-answer: the table
 | CE-13111 / CE-13112 the raid boat wave | ✅ first slice BUILT (`c8aec79b70` + the beach exit). ⭐ **`sr-ship-raid-quiet` PASSES every row**: F1 2 RHIBs at 0.25 s · F2 both beached at 63 s · F3 all 18 men on dry ground at 96 s · R1 nobody swims · F4. The first run had F3 red: the men stood in the shallows — fixed by R-4's beach exit (the squads sent 40 m inland). ⏳ the other raid scenarios (items 7–11), the landing table, the launch rate |
 | 21:40 wake-up | merged coordinator, backend, ui, unreal-ig, aero → `4e7acacf8b`, no conflicts. ⭐ aero CLOSED CE-13142 (going home) ⇒ S6 af-sortie / S9 af-divert to re-run after the bisect frees the build; backend: the Paratrooper is ram-air (CE-12043) — steering the ram-air jumpers is behaviors' next (Airborne §10, CE-13157 path) |
 | CE-13157 CanopyTeamFlight | ✅ BUILT `1eb9e1d369` (the stick play in route mode; rail red-proved). ab-haho-team / ab-halo-team runs next |
+| CE-13164 / CE-13165 heavy drop, the ground plan | ✅ BUILT `0441d8f11c` (Airborne §11.14): `AirborneJump`; a squad play on a platoon HQ PASSED DOWN to its squads (the one relay, `RelayPlay`); AssembleAfterDrop `vehicles` + the de-rig wait; SquadEmbark `vehicles` by fire team, a driver and a gunner each; PlatoonConvoy rides a squad's second vehicle; the scenario drives a route entity (cross-lane, aero's scenario). Rails `CE13164_*`/`CE13165_*` 4/4, six mutants all red; neighbours 522/522 with the parallel checks. ⏳ The scenario's air half was red at 59.5 s (the C-130 below stall, Alpha 9 lost) — aero's `91ec010705` fixes it; re-run after the merge |
+| CE-13157 canopy team | ab-haho-team / ab-halo-team red: the men passed waypoint 1 only. ⭐ aero found and fixed the cause (`SquadRide` held the team flight back the whole flight; rail `CE13157_ATeamFlight_GivenWithItsScenario_IsNotHeldBackByTheRide`) — merged `5ac71b43a6`, re-run |
+| R8300 red (this lane's) | `CompanyDefend` refused the neutral Defend's `MaxRange` since CE-2585 `d6edd7d65c` — accepted now (unused at the company echelon, like Left / Right) |
+
