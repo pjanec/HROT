@@ -52,6 +52,8 @@ namespace Fdp.Toolkit.Terrain
 
         [Fdp.Core.WorldDerived("each frame's pose at the end of the last tick; rebuilt from the world on the first tick")]
         private readonly Dictionary<Entity, Prev> _prev = new();
+        /// <summary>⭐ CE-5078 — every HROT hull's pose last tick (after the carry): "where it stood", to put it back.</summary>
+        private readonly Dictionary<Entity, Prev> _prevHull = new();
         [Fdp.Core.WorldDerived("when each (frame, body) pair was last hit: debounce only")]
         private readonly Dictionary<long, double> _lastHit = new();
         [Fdp.Core.FrameScratch("the vehicles of this tick, refilled at the top of every run")]
@@ -69,7 +71,7 @@ namespace Fdp.Toolkit.Terrain
         private bool Ready(EntityRepository repo)
         {
             if (!repo.IsComponentTypeRegistered<FramedBuilding>() || !repo.IsComponentTypeRegistered<SimTransform>()) return false;
-            if (!ReferenceEquals(repo, _repo)) { _repo = repo; _frames = _vehicles = _people = null; _prev.Clear(); _lastHit.Clear(); }
+            if (!ReferenceEquals(repo, _repo)) { _repo = repo; _frames = _vehicles = _people = null; _prev.Clear(); _prevHull.Clear(); _lastHit.Clear(); }
             _frames ??= repo.Query().With<FramedBuilding>().With<SimTransform>().Build();
             return true;
         }
@@ -114,6 +116,162 @@ namespace Fdp.Toolkit.Terrain
             }
         }
 
+        // ── CE-5078…5080 a vehicle that moved into another HROT vehicle: stop · crush · push ────────
+
+        /// <summary>Outcome of a hull meeting another (DESIGN_Vehicle_Collisions §1).</summary>
+        public enum VehicleContact : byte { Stop = 0, Crush = 1, Push = 2 }
+
+        /// <summary>Contacts this node decided, by outcome (rails, diagnostics).</summary>
+        public int VehicleStops { get; private set; }
+        /// <summary>Light vehicles this node crushed.</summary>
+        public int VehicleCrushes { get; private set; }
+        /// <summary>Ticks a vehicle was pushed by a blade on this node.</summary>
+        public int VehiclePushes { get; private set; }
+
+        /// <summary>A crushed hulk (destroyed, <see cref="DestructionKind.Crushed"/>) is flat: no hull meets it.</summary>
+        public static bool Flat(EntityRepository repo, Entity e)
+            => repo.HasComponent<Health>(e) && repo.GetComponentRO<Health>(e) is { Current: <= 0f, Destruction: DestructionKind.Crushed };
+
+        /// <summary>⭐ The rule (DESIGN_Vehicle_Collisions §1): the MOVER's <c>contact-breach.json</c> row decides — a wheeled vehicle at most its
+        /// <c>crushVehicleMaxKg</c> is crushed, a vehicle at most its <c>pushVehicleMaxKg</c> is pushed; anything else stops. Pure.</summary>
+        public static VehicleContact Decide(ContactBreachTable table, bool moverTracked, float moverKg, Fdp.Core.DISEntityType moverDis, bool ramming, bool otherWheeled, float otherKg)
+        {
+            var row = table.For(moverTracked, moverKg, false, moverDis, ramming);
+            if (row == null || otherKg <= 0f) return VehicleContact.Stop;
+            if (otherWheeled && row.CrushVehicleMaxKg > 0f && otherKg <= row.CrushVehicleMaxKg) return VehicleContact.Crush;
+            if (row.PushVehicleMaxKg > 0f && otherKg <= row.PushVehicleMaxKg) return VehicleContact.Push;
+            return VehicleContact.Stop;
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-5078</c>…<c>CE-5080</c> (VC-1…VC-3) — BEFORE the carry: every HROT hull this node moves that went INTO another HROT hull this tick (a NEW contact:
+        /// it did not overlap that hull where it stood) — STOP: put back where it stood, its speed zeroed, both hurt once per contact; CRUSH: it keeps going, the other is
+        /// killed (<see cref="HitEffect.Crush"/>: flat); PUSH: the other is moved by the blade's displacement (never into anything — else both stand: a stall), hurt once per contact.
+        /// </summary>
+        public void HoldVehicles(EntityRepository repo, float dt, double now)
+        {
+            if (!Ready(repo) || dt <= 0f || !repo.IsComponentTypeRegistered<Health>()) return;
+            int n = GatherHulls(repo);
+            if (n < 2) return;
+            bool vels = repo.IsComponentTypeRegistered<SimVelocity>(), states = repo.IsComponentTypeRegistered<global::CarKinem.Core.VehicleState>();
+            var table = ContactBreachTable.Shared;
+            for (int a = 0; a < n; a++)
+            {
+                var A = _hulls[a];
+                if (!_prevHull.TryGetValue(A.E, out var was) || !Fdp.Toolkit.Behavior.Embarkation.OwnsPosition(repo, A.E)) continue;
+                ref readonly var ta = ref repo.GetComponentRO<SimTransform>(A.E);
+                var pos = ta.Position.AsVector3;
+                if (pos == was.P && (Quaternion)ta.Rotation == was.R) continue;                       // it did not move: it drove into nothing
+                var wasU = Axis(was.R);
+                for (int b = 0; b < n; b++)
+                {
+                    if (b == a) continue;
+                    ref var B = ref _hulls[b];
+                    if (Fdp.Toolkit.Behavior.Riding.CarriedBy(repo, B.E, A.E) || Fdp.Toolkit.Behavior.Riding.CarriedBy(repo, A.E, B.E)) continue;
+                    if (!HullsMeet(in A, A.C, A.U, in B, B.C)) continue;
+                    if (HullsMeet(in A, new Vector2(was.P.X, was.P.Y), wasU, in B, B.C)) continue;   // only a NEW contact
+                    var dA = new Vector2(pos.X - was.P.X, pos.Y - was.P.Y);
+                    float closing = (dA / dt - B.V).Length();
+                    bool aTracked = Locomotions.Of(repo, A.E) == LocomotionClass.Tracked;
+                    var outcome = Decide(table, aTracked, MassOr(repo, A.E, DefaultVehicleMassKg), repo.GetDisType(A.E), global::CarKinem.Core.RamOrder.On(repo, A.E, out _),
+                                         Locomotions.Of(repo, B.E) == LocomotionClass.Wheeled, MassOr(repo, B.E, 0f));
+                    if (outcome == VehicleContact.Crush)
+                    {
+                        CrushVehicle(repo, B.E, A.E, now);
+                        continue;                                                          // ⭐ not stopped, not hurt: it drives over
+                    }
+                    if (outcome == VehicleContact.Push && PushAhead(repo, a, b, n, dA))
+                    {
+                        VehiclePushes++;
+                        DamageOne(repo, B.E, A.E, closing, now);                           // the pushed one is hurt; the blade is not
+                        continue;
+                    }
+                    // ⭐ STOP (or a stalled push): put back where it stood — every mover reads its pose from here next tick
+                    ref var tw = ref repo.GetComponentRW<SimTransform>(A.E);
+                    tw.Position = was.P; tw.Rotation = was.R;
+                    if (vels && repo.HasComponent<SimVelocity>(A.E)) { ref var v = ref repo.GetComponentRW<SimVelocity>(A.E); v.Linear = Vector3.Zero; v.Angular = Vector3.Zero; }
+                    if (states && repo.HasComponent<global::CarKinem.Core.VehicleState>(A.E)) repo.GetComponentRW<global::CarKinem.Core.VehicleState>(A.E).Speed = 0f;
+                    _hulls[a].C = new Vector2(was.P.X, was.P.Y); _hulls[a].U = wasU;
+                    VehicleStops++;
+                    if (outcome != VehicleContact.Push) Damage(repo, A.E, B.E, closing, now);
+                    break;
+                }
+            }
+        }
+
+        /// <summary>The blade's push: <paramref name="b"/> moved by the pusher's displacement (and on, up to <see cref="PushMaxM"/>, until it clears the blade) — false (a stall)
+        /// when its new place meets another hull, a frame or a wall.</summary>
+        private bool PushAhead(EntityRepository repo, int a, int b, int n, Vector2 d)
+        {
+            ref var A = ref _hulls[a]; ref var B = ref _hulls[b];
+            float step = d.Length();
+            if (step < 1e-4f) return false;
+            var dir = d / step;
+            var to = B.C + d;
+            for (float extra = 0f; HullsMeet(in A, A.C, A.U, in B, to); extra += 0.1f)
+            {
+                if (extra > PushMaxM) return false;
+                to += dir * 0.1f;
+            }
+            for (int i = 0; i < n; i++)
+                if (i != a && i != b && HullsMeet(in B, to, B.U, in _hulls[i], _hulls[i].C)) return false;   // ⛔ one level of push: a car pushing a car stalls
+            var world = repo.HasSingletonManaged<TerrainWorld>() ? repo.GetSingletonManaged<TerrainWorld>() : null;
+            ref readonly var tb = ref repo.GetComponentRO<SimTransform>(B.E);
+            var from3 = tb.Position.AsVector3;
+            if (world != null)
+            {
+                var front = to + dir * B.HalfL;
+                if (world.SegmentBlocked(new Vector3(B.C.X + dir.X * B.HalfL, B.C.Y + dir.Y * B.HalfL, from3.Z + 1f), new Vector3(front.X, front.Y, from3.Z + 1f))) return false;
+                var poses = FramePoses.Of(repo, world.FrameAssets);
+                for (int i = 0; i < poses.Count; i++) if (poses[i].BoxHolds(new Vector3(front.X, front.Y, from3.Z + 1f), 0f)) return false;
+            }
+            if (!Fdp.Toolkit.Behavior.Embarkation.OwnsPosition(repo, B.E)) return false;   // ⛔ another node moves it: this one cannot
+            float z = world != null ? world.SurfaceZ(to.X, to.Y, from3.Z) : from3.Z;
+            ref var tw = ref repo.GetComponentRW<SimTransform>(B.E);
+            tw.Position = new Vector3(to.X, to.Y, float.IsFinite(z) ? z : from3.Z);
+            if (repo.IsComponentTypeRegistered<SimVelocity>() && repo.HasComponent<SimVelocity>(B.E)) repo.GetComponentRW<SimVelocity>(B.E).Linear = Vector3.Zero;
+            B.C = to;
+            return true;
+        }
+
+        private static Vector2 Axis(Quaternion r)
+        {
+            var f3 = Vector3.Transform(Vector3.UnitX, r);
+            var u = new Vector2(f3.X, f3.Y);
+            return u.LengthSquared() < 1e-6f ? Vector2.UnitX : Vector2.Normalize(u);
+        }
+
+        /// <summary>Hull <paramref name="h"/> placed at (<paramref name="c"/>, <paramref name="u"/>) overlaps hull <paramref name="o"/> at <paramref name="oc"/> (its own axis), heights too.</summary>
+        private static bool HullsMeet(in Hull h, Vector2 c, Vector2 u, in Hull o, Vector2 oc)
+        {
+            if (h.Z1 < o.Z0 || h.Z0 > o.Z1) return false;
+            float r = h.HalfL + h.HalfW + o.HalfL + o.HalfW;
+            if (Vector2.DistanceSquared(c, oc) > r * r) return false;
+            return Overlap(c, u, h.HalfL, h.HalfW, oc, o.U, o.HalfL, o.HalfW);
+        }
+
+        /// <summary>⭐ CE-5079 — drive over it: a lethal <see cref="HitEffect.Crush"/> (its Health owner marks it flat; its crew dies by the existing rule).</summary>
+        private void CrushVehicle(EntityRepository repo, Entity victim, Entity by, double now)
+        {
+            long key = ((long)by.Index << 32) | (uint)victim.Index;
+            if (_lastHit.TryGetValue(key, out double last) && now - last < RepeatSeconds) return;
+            _lastHit[key] = now;
+            if (!repo.Bus.IsRegistered<DamageAssessedEvent>() || !repo.HasComponent<Health>(victim) || repo.GetComponentRO<Health>(victim).Current <= 0f) return;
+            VehicleCrushes++;
+            float max = MathF.Max(1f, repo.GetComponentRO<Health>(victim).Max);
+            repo.Bus.Publish(new DamageAssessedEvent { HitEntity = victim, TotalDamage = 2f * max, Effect = HitEffect.Crush, Source = by });
+        }
+
+        /// <summary>The pushed vehicle's harm, once per contact (the blade is not hurt).</summary>
+        private void DamageOne(EntityRepository repo, Entity victim, Entity by, float closing, double now)
+        {
+            long key = ((long)by.Index << 32) | (uint)victim.Index;
+            if (_lastHit.TryGetValue(key, out double last) && now - last < RepeatSeconds) return;
+            _lastHit[key] = now;
+            if (!repo.Bus.IsRegistered<DamageAssessedEvent>()) return;
+            Hit(repo, victim, MathF.Max(0.02f, HarmFraction(closing, MassOr(repo, victim, DefaultVehicleMassKg), MassOr(repo, by, DefaultVehicleMassKg))), by);
+        }
+
         private int GatherHulls(EntityRepository repo)
         {
             _vehicles ??= repo.Query().With<SimTransform>().Build();
@@ -128,6 +286,7 @@ namespace Fdp.Toolkit.Terrain
                 if (repo.HasComponentByTypeId(e, GlobalComponentIds.TrafficCar)) continue;             // a SUMO car is SUMO's, not an HROT body
                 if (embarked && repo.HasComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(e)) continue;   // carried in another vehicle
                 if (!Fdp.Toolkit.Diagnostics.Gizmos.EntityFootprint.HullDimensions(repo, e, out float len, out float wid)) continue;
+                if (Flat(repo, e)) continue;                                                           // ⭐ CE-5079 — a crushed hulk is flat: met by nothing
                 ref readonly var t = ref repo.GetComponentRO<SimTransform>(e);
                 var f3 = Vector3.Transform(Vector3.UnitX, t.Rotation);
                 var u = new Vector2(f3.X, f3.Y);
@@ -191,7 +350,8 @@ namespace Fdp.Toolkit.Terrain
 
         private void Damage(EntityRepository repo, Entity frame, Entity vehicle, float closing, double now)
         {
-            long key = ((long)frame.Index << 32) | (uint)vehicle.Index;
+            int lo = Math.Min(frame.Index, vehicle.Index), hi = Math.Max(frame.Index, vehicle.Index);   // ⭐ CE-5078 — a head-on pair is hurt ONCE (both movers decide it)
+            long key = ((long)lo << 32) | (uint)hi;
             if (_lastHit.TryGetValue(key, out double last) && now - last < RepeatSeconds) return;
             _lastHit[key] = now;
             if (!repo.Bus.IsRegistered<DamageAssessedEvent>()) return;
@@ -311,6 +471,13 @@ namespace Fdp.Toolkit.Terrain
                 ref readonly var t = ref repo.GetComponentRO<SimTransform>(f);
                 var st = tracks && repo.HasComponent<TrackState>(f) ? repo.GetComponentRO<TrackState>(f) : default;
                 _prev[f] = new Prev { P = t.Position.AsVector3, R = t.Rotation, S = st.S, V = st.V };
+            }
+            // ⭐ CE-5078 — every HROT hull too (after the carry, so a ride on a deck is never a "move into" anything)
+            int n = GatherHulls(repo);
+            for (int i = 0; i < n; i++)
+            {
+                ref readonly var t = ref repo.GetComponentRO<SimTransform>(_hulls[i].E);
+                _prevHull[_hulls[i].E] = new Prev { P = t.Position.AsVector3, R = t.Rotation };
             }
         }
     }

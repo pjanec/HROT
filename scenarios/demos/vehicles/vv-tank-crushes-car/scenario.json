@@ -1,0 +1,90 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "bt-range",
+  "description": "What: CE-5077 / CE-5079 (DESIGN_Vehicle_Collisions \u00a71, R-5072; user: 'the tank would simply go over the small vehicle, making it flat \u2026 is not stopped, is not damaged') - on bt-range a T-72 (TKB 103, 41 t) at (150,130) RAMS a parked pickup (TKB 106, 2.1 t) 20 m north at (150,150) at 6 m/s (RamTarget on the pickup; \u26a0 a move to a PLACE steers round a parked car \u2014 measured, avoidance is left as it is). Judge: the tank drives ONTO the pickup without being held at its bumper and without a scratch; the pickup is destroyed, Crushed (drawn flat), and stays where it stood. The tank then halts: its order ends when its target is down."
+ },
+ "entities": {
+  "c5077001-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     150,
+     130,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.70710678,
+     0.70710678
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 103
+   },
+   "EntityInfo": {
+    "Name": "Tank",
+    "ForceId": "Hostile"
+   },
+   "Health": {
+    "Current": 1000,
+    "Max": 1000
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Sop": {
+    "Name": "InertSop",
+    "Params": {},
+    "Origin": "Superior"
+   },
+   "Behavior": {
+    "Name": "RamTarget",
+    "Params": {
+     "Target": "c5077001-0000-4000-8000-000000000002",
+     "Speed": 6
+    },
+    "Origin": "Superior"
+   }
+  },
+  "c5077001-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     150,
+     150,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.70710678,
+     0.70710678
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 106
+   },
+   "EntityInfo": {
+    "Name": "Car",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 1000,
+    "Max": 1000
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Sop": {
+    "Name": "InertSop",
+    "Params": {},
+    "Origin": "Superior"
+   }
+  }
+ }
+}

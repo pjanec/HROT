@@ -65,6 +65,7 @@ namespace Fdp.Toolkit.Terrain
             double now = repo.SimulationTime;
             // ⓪ ⭐ CE-3610 (C6, §7.10a) — a moving building that moved INTO an HROT vehicle is put back where it stood (it stops) and both take impact damage — before any rider is placed
             _contacts.HoldAgainstVehicles(repo, deltaTime, now);
+            _contacts.HoldVehicles(repo, deltaTime, now);   // ⭐ CE-5078…5080 — a vehicle into a vehicle: stop · crush · push (DESIGN_Vehicle_Collisions)
 
             // ① ⭐ CE-3719 — every SEAT of a vehicle that stands in no frame: its movers already ran this frame, so the seat is where the vehicle IS
             if (_seated != null)

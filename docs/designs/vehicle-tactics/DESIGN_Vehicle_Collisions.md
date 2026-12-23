@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-23
-build-state: READY-TO-BUILD (scenarios first: CE-5077)
-current-answer: §1 the rule table · §2 the diagrams · §3 tasks and their success conditions · §4 the scenarios
+build-state: BUILT (2026-12-23; §5 the as-built)
+current-answer: §1 the rule table · §2 the diagrams · §3 tasks · §4 the scenarios · §5 AS BUILT
 stale-below: nothing
 related-designs:
   - ../underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md — §7.10a OWNS a MOVING BUILDING against a vehicle and a man (built: it stops; men pushed out or crushed); §7.10b is this design's seed — this design generalises its put-back to every ground vehicle
@@ -27,7 +27,7 @@ down to tracked items, create testing scenarios, and only then … implementing"
 | `DestructionKind` (on `Health`, decided by the Health owner on the killing hit, replicated) | None · KnockedOut · BurntOut · Catastrophic |
 | `FrameContacts` (CE-3610, §7.10a) | the put-back after every mover, the hull from the TKB (`EntityFootprint.HullDimensions`), SUMO cars passed over |
 | the catalogue's masses | wheeled 0.2–2.4 t (motorcycle, pickup 2.1 t, HMMWV); every armoured / engineering hull ≥ 17.5 t (Bradley 27 t, T-72 41 t, D9 dozer 49 t, Abrams 61 t) |
-| `search_graph` Class `.*(Ram\|Crush\|Collision\|Contact\|Push\|Blade\|Appearance\|Wreck).*` | ⏳ the index was building when this was written — rerun before CE-5078 is closed |
+| `search_graph` Class `.*([Cc]ollision\|[Cc]ollide\|[Oo]verlap\|[Pp]enetrat\|[Cc]rush).*` (`2026-12-23`, total 20, `has_more: false`) | `PhysicsCollider` (a bounding circle for RAY hits, `RaycastSolverSystem`), `ColliderIndex` / `ColliderOcclusion` (line of sight), `TerrainPenetration` (rounds), `CollisionSystem` (an FDP example only), editor name-collision guards — ⛔ nothing resolves a BODY against a body; Bepu (`Fdp.Toolkits.Spatial.Bepu`) indexes terrain only. ⚠ coverage could not be checked (`check_index_coverage` is not in the CLI) |
 
 ## 1. The rule — ONE table, the breaching table's rows
 
@@ -110,3 +110,16 @@ wire.*
 | **vv-tank-crushes-car** | a T-72 `RamTarget`s a parked pickup with a driver in it, at 6 m/s | F the pickup destroyed, `Health.Destruction` Crushed · F its driver killed · R the tank's health untouched · R the tank never stops before the far point (`still` cue) · F the tank reaches the far point |
 | **vv-dozer-pushes-car** | a D9 `RamTarget`s a parked pickup in open ground | F the pickup moved ≥ 5 m north · R the pickup never inside the dozer's hull (centres never closer than their half lengths) · R the dozer's health untouched · F the pickup hurt |
 | **vv-car-rams-truck** | a pickup `RamTarget`s a parked HMMWV-cabin truck | F both hurt · R the pickup never inside the truck (centres never closer than their half lengths) · R the pickup stops at the truck (`still` after the contact) |
+
+## 5. AS BUILT *(terrain, `2026-12-23`)*
+
+| piece | as built |
+|---|---|
+| the pass | `FrameContacts.HoldVehicles`, called by `CarrySystem` ⓪ right after the frames' hold, on every host, acting only where it owns the mover's position. A hull's "where it stood" is remembered after the carry (`Remember`), so a ride on a deck is never a move into anything |
+| the rule | `FrameContacts.Decide(table, …)` — pure, the mover's row by `ContactBreachTable.For(tracked, mass, dis, ramming)`; mass from the TKB (`VehicleImpactSystem.MassOf`); ⛔ an unknown mass is never crushed or pushed |
+| STOP | the mover's `SimTransform` put back, `SimVelocity` and `VehicleState.Speed` zeroed; both hurt once per contact (an ORDERED pair key: a head-on pair, decided by both movers, is hurt once) |
+| CRUSH | a lethal `HitEffect.Crush` (appended = 7, rides `EntityHitDamage.EffectKind`); `HealthApplicationSystem` on the Health owner marks the killed VEHICLE `DestructionKind.Crushed` (appended = 4, rides `EntityDamage.Destruction`); `FrameContacts.Flat` ⇒ a crushed hulk is gathered by no contact again; HROT's 3-D view draws it at a quarter height (`VehicleLook.Flattened`, `EntityBodyLayer3D`); the IG: NOTE CE-5081 |
+| PUSH | the pushed hull moved by the blade's displacement, and on (≤ 1 m) until clear of the blade; a stall (both stand) when its new front meets another hull, a wall (`SegmentBlocked` at 1 m) or a frame, or when another node owns its position |
+| found while building | ⚠ a hull sent to a PLACE (`RamTarget` at a point) steers round a parked car — the avoidance gives way to vehicles; a tank crushes a car it RAMS (or one its driver runs into). Left as it is: steering round a car is realistic for an order to go somewhere |
+| rails | `FrameContactTests`: `CE5079_TheRule_…` (crush / push / stop by row) · `CE5078_ACarDrivenIntoAnother_…` (put back, hurt once, a spawned overlap never freezes) — each red-proved |
+| scenarios | `vv-tank-crushes-car` (the tank drives onto the pickup: centre 148, a stop holds it at about 144) · `vv-dozer-pushes-car` · `vv-car-rams-truck` — all pass; ⛔ each fails with the pass switched off |
