@@ -43,9 +43,9 @@ public static class MinefieldOps
         var before = after;
         change(ref after);
         if (Same(in before, in after)) return false;
-        EditSteps.Begin(w, label);
-        try { w.GetComponentRW<Minefield>(e) = after; }
-        finally { EditSteps.End(w); }
+        // ⭐ CE-6599 — on the owning world (lost on the threaded editor before), and the CHANGE re-applied to ITS value: a whole struct built from the UI copy would undo an
+        //   edit still on its way (two edits before the next pull — measured in the rail: the spacing put the type back)
+        EditSteps.Run(w, e, label, (sim, x) => change(ref sim.GetComponentRW<Minefield>(x)));
         return true;
     }
 

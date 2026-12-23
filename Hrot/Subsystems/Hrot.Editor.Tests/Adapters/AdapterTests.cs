@@ -474,6 +474,24 @@ namespace Hrot.Editor.Tests.Adapters
             Assert.Contains(req.InitialComponents!, c => c is SimTransform);
         }
 
+        /// <summary>⭐ CE-6600 (found walking tutorial T12) — a drawn MINEFIELD (any drawn map graphic) is born NAMED, as a placed entity is: born nameless it was in no list
+        /// (Clear lane's Field offered only the trucks; the ORBAT did not show it). 🔴 Red-proof (compiles): the area commit back to bare <c>Request</c> ⇒ no EntityInfo ⇒ red.</summary>
+        [Fact]
+        public void CE6600_ADrawnMinefield_IsBornNamed()
+        {
+            var manager = MakeManager();
+            var adapter = new ScenarioSpawnAdapter(_creation, globalGizmoManager: manager);
+            Assert.Equal(ToolActivationOutcome.Armed, adapter.ArmAreaAuthoring(Fdp.Toolkit.Terrain.Minefields.TkbType));
+            foreach (var (x, y) in new[] { (100f, 200f), (300f, 200f), (300f, 400f) })
+                Click(manager, Fdp.Toolkit.Diagnostics.Gizmos.Interaction.MapMouseButton.Left, false, x, y);
+            PressEnter(manager);
+
+            var req = Assert.Single(Requests());
+            Assert.Equal(Fdp.Toolkit.Terrain.Minefields.TkbType, (long)req.TkbType);
+            var info = Assert.Single(req.InitialComponents!.OfType<EntityInfo>());
+            Assert.False(string.IsNullOrWhiteSpace(info.Name.ToString()));
+        }
+
         [Fact]
         public void CE259ax_AnAuthoredRoute_ReachesTheRequestPath_WithItsPlan()
         {
