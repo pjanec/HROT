@@ -233,7 +233,9 @@ namespace Fdp.Toolkit.Terrain
             st.Features.Add(material switch
             {
                 "fence" => LineLabelled("fence", label, TerrainMaterialLibrary.DefaultFenceMaterial, height > 0 ? height : DefaultFenceHeight, 0f, pts, where),
-                "wall" => LineLabelled("wall", label, TerrainMaterialLibrary.DefaultMaterial, height > 0 ? height : DefaultWallHeight, 0f, pts, where),
+                // ⭐ CE-3570 — ONE law gives a wall its thickness, WallThicknessOf(material) (CE-11069), and this producer was not asking it:
+                //   a block's concrete wall fell back to the parser's 0.3 m while the same wall as a FEATURE is 0.4 m (and stronger to breach).
+                "wall" => LineLabelled("wall", label, TerrainMaterialLibrary.DefaultMaterial, height > 0 ? height : DefaultWallHeight, WallThicknessOf(TerrainMaterialLibrary.DefaultMaterial), pts, where),
                 _ => LineLabelled("wall", label, "hedge", height > 0 ? height : DefaultHedgeHeight, HedgeThickness, pts, where),
             });
             st.Points.AddRange(pts);

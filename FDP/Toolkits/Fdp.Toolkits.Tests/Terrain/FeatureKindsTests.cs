@@ -139,6 +139,22 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.True(strength <= ifv.SmallMaxStrength, $"a 1 m sandbag wall's strength {strength} must break under an IFV (limit {ifv.SmallMaxStrength})");
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-3570</c> — one law, both producers: a concrete wall drawn by a block ELEMENT is as thick as the same wall placed as a FEATURE
+        /// (<c>WallThicknessOf</c>; strength = resistance × thickness × height). 🔴 Red-proof: the element's wall arm passes <c>0f</c> ⇒ no <c>thickness</c> on the block's part.
+        /// </summary>
+        [Fact]
+        public void CE3570_ABlockElementsWall_IsAsThickAsTheSameWallFeature()
+        {
+            var recipe = TerrainRecipe.Parse("""{"id":"walled","elements":[{"type":"enclosure","center":[0,0],"size":[20,14],"material":"wall"}]}""");
+            var at = new Vector2(300, 250);
+            var block = FeatureExpander.Expand(recipe, 1, at, 0f, TerrainBlock.FitAll, _f.BaseWorld(), "g1");
+            var feature = FeatureExpander.OfKind(TerrainFeature.Wall, "g2", "", 0f, 0f, 0u, at, new[] { at, at + new Vector2(10, 0) }, _f.BaseWorld(), TerrainAssets.ForFolder(_f.TerrainFolder), new[] { _f.Recipes });
+            static float Thickness(JsonObject part) => part["properties"]!["thickness"]?.GetValue<float>() ?? 0f;
+            Assert.Equal(FeatureExpander.ConcreteWallThickness, Thickness(Assert.Single(feature)), 3);
+            Assert.Equal(Thickness(feature[0]), Thickness(Assert.Single(block.Features)), 3);
+        }
+
         // ── a feature wall that stands in some variants only (CE-11071) ──────────────────────────────────────────────
 
         /// <summary>
