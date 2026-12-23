@@ -29,7 +29,9 @@ related-designs:
 
 ⭐ **My lean: A now, C eventually.** A suite that aborts proves nothing, and three of this sweep's rows (`CE-518`, `CE-4006`, `CE-1046`) are the same disease wearing different names. ⚠ **What would flip it:** if CI already runs this suite on a host with far more memory, A buys nothing there and only costs time.
 
-⛔ **Honest limits of this measurement:** ONE run each, not the ≥ 3 the row asks for; the 2-thread run was cut off by MY budget, so *"it would have finished"* is **unproven** — only *"it had not aborted by 45 minutes"* is measured. A longer-budget 2-thread run is going now, and its result goes in `STATUS_Ship_Bug_Sweep.md` §2.
+⛔ **Honest limits of this measurement:** ONE run each, not the ≥ 3 the row asks for; the 2-thread run was cut off by MY budget, so *"it would have finished"* is **unproven** — only *"it had not aborted by 45 minutes"* is measured.
+
+⚠⚠ **AND THE PEAK IS NOISY — a third run says so.** A second 2-thread run (100-minute budget, same conditions) reached **9.0 GiB**, not 6.5. ⇒ the three figures are **11.5 (t=4) · 6.5 (t=2) · 9.0 (t=2)**, so *"halving the threads halves the memory"* is **too strong a claim from this data**: 2 threads is lower than 4 in both runs, but the spread within one setting (6.5 → 9.0) is most of the gap between settings. ⭐ This is exactly why the row asked for **≥ 3 runs per setting**, and why the earlier version of this entry overstated it. ⛔ **Do not decide on the two-run table alone** — the honest summary is *"2 threads looks lower and did not abort in either run; the effect size is not yet measured."* The run's own outcome goes in `STATUS_Ship_Bug_Sweep.md` §2 when it lands.
 
 
 ## Should a second run in one process see the same trainee ids as the first? · `2026-12-23` · ⏳ OPEN, needs a decision (the training lane's owner)
