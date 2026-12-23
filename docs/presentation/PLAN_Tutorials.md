@@ -72,7 +72,7 @@ answer-key folders, takes ids from its own block, and edits only its own table b
 
 | order | tutorial | answer key | rests on | tracker | state |
 |---|---|---|---|---|---|
-| B1 | **T8a The APC drop-off** — §3.5 | `tut-8a-apc-dropoff` | `uc-convoy-hit` ✅ | CE-13171 | 📋 next |
+| B1 | **T8a The APC drop-off** — §3.5 | `tut-8a-apc-dropoff` | `uc-convoy-hit` ✅ | CE-13171 | 🔨 started `2026-12-23` (tutorial) |
 | B2 | **M2 The drone kill chain** — §3.6 | `tut-m2-kill-chain` | `front-seen-then-struck` · `front-team-post` · `front-recon-orbit` · `front-radio-vs-jammer` · `front-fibre-vs-jammer` ✅ | CE-13172 | 📋 |
 | B3 | **T10 Air assault and the drop** — §3.7 (absorbs T8b) | `tut-10-air-assault-drop` | `ua-air-assault` · `ua-airborne-drop` · `ab-c130-heavy-drop-raid` | CE-13173 | 📋 |
 | B4 | **T11 From the sea** — §3.8 | `tut-11-from-the-sea` | `nv-speedboat-to-beach` · `nv-wade-ashore` | CE-13174 | ⏸ waits on backend CE-3737 (aboard from the water), CE-3739 (the beach scenarios) |
