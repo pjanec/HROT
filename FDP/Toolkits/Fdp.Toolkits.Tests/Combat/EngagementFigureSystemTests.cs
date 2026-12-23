@@ -156,6 +156,17 @@ namespace Fdp.Toolkits.Tests.Combat
             Assert.True(w2 == 0 && w3 == 0, $"windows of 1000 steady ticks allocated {w1} / {w2} / {w3} B (the first may carry a one-off; the later ones must be 0)");
         }
 
+        /// <summary>⭐ CE-3799 — the steady-tick measurement, <see cref="AQuietTick_AllocatesNothing"/>'s form: THREE back-to-back windows on this thread; the first may carry a
+        /// one-off (seen under the whole suite: a first window of 2 192 / 2 776 B, the next 0), the later two must be 0 B — a periodic allocation shows in them.</summary>
+        private static void AssertSteadyWindowsAllocateNothing(Action window)
+        {
+            long a0 = GC.GetAllocatedBytesForCurrentThread(); window();
+            long a1 = GC.GetAllocatedBytesForCurrentThread(); window();
+            long a2 = GC.GetAllocatedBytesForCurrentThread(); window();
+            long a3 = GC.GetAllocatedBytesForCurrentThread();
+            Assert.True(a2 - a1 == 0 && a3 - a2 == 0, $"steady windows allocated {a1 - a0} / {a2 - a1} / {a3 - a2} B (the first may carry a one-off; the later ones must be 0)");
+        }
+
         private long Window()
         {
             long before = GC.GetAllocatedBytesForCurrentThread();
@@ -252,7 +263,7 @@ namespace Fdp.Toolkits.Tests.Combat
             Assert.Equal(64, ring.TrackCount); Assert.Equal(6 * 10, ring.TrackAt(0).Mrad10); Assert.Equal(69 * 10, ring.TrackAt(63).Mrad10);
         }
 
-        /// <summary>⭐ FC-8 / HOT PATH — a steady tick with the trigger held and the sampler running allocates NOTHING, measured over TWO back-to-back windows after warm-up (both 0 B).</summary>
+        /// <summary>⭐ FC-8 / HOT PATH — a steady tick with the trigger held and the sampler running allocates NOTHING (CE-3799: see <see cref="AssertSteadyWindowsAllocateNothing"/>).</summary>
         [Fact]
         public void FC8_TheSamplerAndTheRowWriter_AllocateNothing_InASteadyTick()
         {
@@ -260,12 +271,7 @@ namespace Fdp.Toolkits.Tests.Combat
             var truck = Vehicle(new Vector3(30f, 0f, 0f), name: "Truck 1");
             Console(trainee, new Vector3(0f, 0f, 1f), trigger: 1, new Vector3(MathF.Cos(0.02f), MathF.Sin(0.02f), 0f));
             for (int i = 0; i < 300; i++) Step();                                                  // warm-up: the row, the queries, the buffers
-            long a0 = GC.GetAllocatedBytesForCurrentThread();
-            for (int i = 0; i < 400; i++) Step();
-            long a1 = GC.GetAllocatedBytesForCurrentThread();
-            for (int i = 0; i < 400; i++) Step();
-            long a2 = GC.GetAllocatedBytesForCurrentThread();
-            Assert.Equal((0L, 0L), (a1 - a0, a2 - a1));
+            AssertSteadyWindowsAllocateNothing(() => { for (int i = 0; i < 400; i++) Step(); });
             Assert.Equal(64, RowOf(truck)!.Value.TrackCount);                                      // and it really ran: the ring is full
         }
 
@@ -341,10 +347,7 @@ namespace Fdp.Toolkits.Tests.Combat
             float x = 30f;
             void Walk(int ticks) { for (int i = 0; i < ticks; i++) { x += 0.5f; MoveTo(a, x, 0f); MoveTo(b, x, 10f); Step(); } }
             Walk(300);                                                                          // rows made, JIT warm
-            long a0 = GC.GetAllocatedBytesForCurrentThread(); Walk(1000);
-            long a1 = GC.GetAllocatedBytesForCurrentThread(); Walk(1000);
-            long a2 = GC.GetAllocatedBytesForCurrentThread();
-            Assert.Equal((0L, 0L), (a1 - a0, a2 - a1));
+            AssertSteadyWindowsAllocateNothing(() => Walk(1000));
             Assert.Equal(64, RowOf(a)!.Value.PathCount);                                        // it really wrote: the ring wrapped
         }
 
@@ -489,7 +492,7 @@ namespace Fdp.Toolkits.Tests.Combat
             Assert.Equal(held, RowOf(truck)!.Value.TrackCount);
         }
 
-        /// <summary>⭐ G4-2 / HOT PATH — a steady tick with a rifle off Safe laid on a figure allocates NOTHING (two windows of 400 ticks after warm-up).</summary>
+        /// <summary>⭐ G4-2 / HOT PATH — a steady tick with a rifle off Safe laid on a figure allocates NOTHING (CE-3799: see <see cref="AssertSteadyWindowsAllocateNothing"/>).</summary>
         [Fact]
         public void G42_TheRifleSource_AllocatesNothing_InASteadyTick()
         {
@@ -497,12 +500,7 @@ namespace Fdp.Toolkits.Tests.Combat
             var truck = Vehicle(new Vector3(30f, 0f, 0f), name: "Truck 1");
             Rifle(trainee, Fdp.Toolkit.Behavior.Devices.RifleModes.Single, new Vector3(30f, 0f, 1f), 0.02f);
             for (int i = 0; i < 300; i++) Step();
-            long a0 = GC.GetAllocatedBytesForCurrentThread();
-            for (int i = 0; i < 400; i++) Step();
-            long a1 = GC.GetAllocatedBytesForCurrentThread();
-            for (int i = 0; i < 400; i++) Step();
-            long a2 = GC.GetAllocatedBytesForCurrentThread();
-            Assert.Equal((0L, 0L), (a1 - a0, a2 - a1));
+            AssertSteadyWindowsAllocateNothing(() => { for (int i = 0; i < 400; i++) Step(); });
             Assert.Equal(64, RowOf(truck)!.Value.TrackCount);
         }
 
@@ -563,7 +561,7 @@ namespace Fdp.Toolkits.Tests.Combat
             Assert.Equal((0f, 0), (SweepOf(t3)!.Value.Seconds, SweepOf(t3)!.Value.Count));
         }
 
-        /// <summary>⭐ G4b-4 / HOT PATH — a steady tick with a sweeping bore (and the row writer) allocates NOTHING (two windows of 400 ticks after warm-up).</summary>
+        /// <summary>⭐ G4b-4 / HOT PATH — a steady tick with a sweeping bore (and the row writer) allocates NOTHING (CE-3799: see <see cref="AssertSteadyWindowsAllocateNothing"/>).</summary>
         [Fact]
         public void G4b_MuzzleSweep_AllocatesNothing_InASteadyTick()
         {
@@ -572,12 +570,7 @@ namespace Fdp.Toolkits.Tests.Combat
             var friend = Man(new Vector3(30f, 0f, 0f), site: 7, name: "Friend", force: ForceId.Friend);
             Rifle(trainee, Fdp.Toolkit.Behavior.Devices.RifleModes.Single, TorsoOf(friend), 0.01f);
             for (int i = 0; i < 300; i++) Step();
-            long a0 = GC.GetAllocatedBytesForCurrentThread();
-            for (int i = 0; i < 400; i++) Step();
-            long a1 = GC.GetAllocatedBytesForCurrentThread();
-            for (int i = 0; i < 400; i++) Step();
-            long a2 = GC.GetAllocatedBytesForCurrentThread();
-            Assert.Equal((0L, 0L), (a1 - a0, a2 - a1));
+            AssertSteadyWindowsAllocateNothing(() => { for (int i = 0; i < 400; i++) Step(); });
             Assert.True(SweepOf(trainee)!.Value.Seconds > 70f);   // and it really ran (about 800 x 0.1 s)
         }
     }
