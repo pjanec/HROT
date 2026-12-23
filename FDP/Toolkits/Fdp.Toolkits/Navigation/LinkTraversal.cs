@@ -179,6 +179,11 @@ namespace Fdp.Toolkit.Navigation
         public static bool HandsFree(EntityRepository repo, Entity e)
             => !Fdp.Toolkit.Terrain.Swim.IsSwimming(repo, e)
                && (!repo.IsComponentTypeRegistered<LinkTraversal>() || !repo.HasComponent<LinkTraversal>(e)
-                   || (Of(repo.GetComponentRO<LinkTraversal>(e).Kind) is not { } p || p.CanFire));
+                   || (repo.GetComponentRO<LinkTraversal>(e) is var c && !InTheCabin(in c) && (Of(c.Kind) is not { } p || p.CanFire)));
+
+        /// <summary>⭐ CE-3616 (behaviors' answer ④) — a lift rider who has ENTERED the cabin (Enter / Ride / Exit) does not fire: the closed cabin blocks it, and the
+        /// weapon code gets ONE answer here instead of relying on sight (an open cage would fire through its frame). Waiting at the landing he may.</summary>
+        public static bool InTheCabin(in LinkTraversal c)
+            => c.Kind == TraversalKind.Lift && c.Phase is LiftRide.Enter or LiftRide.Ride or LiftRide.Exit;
     }
 }
