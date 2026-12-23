@@ -79,6 +79,36 @@ if (ParallelReadCheck.DefersBus(this)) {
 
 ⭐ **`CE-2061`'s test is a bare `Parallel.For`, 16 threads on a naked bus** (`EventBusTests.cs:398-425`) — it exercises the API's advertised contract (`NativeEventStream.cs:88`, *"Thread-safe: multiple threads can write concurrently"*), **not a shape production produces**.
 
+### 📐 THE NUMBER, RE-MEASURED BY THIS LANE (not relayed) — and what it does and does NOT say
+
+🔒 **User:** *"it looks like there isn't any problem actually, any real one, but you came with that the problem is measured… 70 duplications or losses. So what is it?"* ⇒ three claims had been blurred into one. Separated:
+
+```
+rounds=20000 threads=16 perThread=200 initialCapacity=4
+rounds with a LOST event (a zeroed slot or a short span) = 74
+total lost events                                        = 74
+rounds with a genuine DUPLICATE value                    = 0
+```
+(ship's own probe against `NativeEventStream<E>.Write` directly; the worker's earlier, deleted probe got 76.)
+
+⭐ **It sharpens the symptom: ONE event lost per affected round, and ZERO genuine duplicates** — the *"Duplicate detected: 0"* the suite's test reports is the **zeroed slot** colliding with 0, not a real duplicate.
+
+| claim | status |
+|---|---|
+| ① the DATA STRUCTURE is broken across a resize | ✅ **certain**, measured above and visible in the code |
+| ② PRODUCTION drives it that way | ⛔ **no route found** — five publisher categories enumerated, each closed. ⚠ **That is "searched, none found", NOT proof**, and an earlier version of this entry said "unreachable", which was stronger than the evidence |
+| ③ therefore there is no real problem | ❌ **wrong** — see below |
+
+### ⭐ So what IS the problem? Three, and none of them is "the sim loses events today"
+
+1. ⚠ **A flaky red in the suite** — that is literally what `CE-2061` is (failed once under load). It will recur, cost a morning, and teach people to shrug at a red.
+2. ⛔⛔ **Safety by ACCIDENT**: five unrelated mechanisms must all keep holding — a deferral, a policy that throws, a polling design, a world split, a convention that jobs touch only their own bus. **None is checked.** Nothing says when one stops holding.
+3. ⛔ **A FALSE CONTRACT**: `NativeEventStream.cs:88` promises *"Thread-safe: multiple threads can write concurrently"*. It is not, across a resize. The next person who reads that line and adds a concurrent publisher gets **silent** loss — a zeroed slot, the right count, no exception.
+
+⭐ **Why it hides:** the probe uses capacity **4** (a resize every few writes); production starts at **1024** and resizes ~twice a run. So even WITH concurrent publishers the window is microseconds, twice — which is why it surfaced once under load in a test and never in the simulation.
+
+⇒ **the code is wrong; the system is safe by luck, not design; and what it costs TODAY is a flaky test and a trap for the next person.**
+
 ### ⭐⭐ The suggestion, and it is NOT the one I gave before
 
 ⛔ **Do not re-architect the event stream.** It is hot-path surgery on a path nothing reaches, and the parallel path is already correct.
