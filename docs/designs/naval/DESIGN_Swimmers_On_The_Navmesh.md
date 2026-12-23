@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-23 (revision 3 — the second review resolved; user: "yes, write revision 3, accepted both your leans")
-build-state: PER TASK (§5) — S-0 ✅ DONE (2026-12-23, verdict §4 ①: COPY-ON-WRITE at the mesh level; the tile cache rejected); S-1, S-2, S-3, S-6 READY-TO-BUILD; S-5 (open sea) DESIGN
+build-state: PER TASK (§5) — S-0 ✅ DONE (2026-12-23, verdict §4 ①: COPY-ON-WRITE at the mesh level; the tile cache rejected); S-1, S-2, S-3, S-6 READY-TO-BUILD; S-5 (open sea) DESIGNED §8, independent review pending
 current-answer: §1 (REVISION 3), §3, §5 — §6 / §7 the two reviews and how each finding is resolved
 stale-below: § HISTORY at the end (revisions 1 and 2 — superseded by the reviews)
 known-rot: none
@@ -214,7 +214,7 @@ serving sight and cover untouched; the walker's detour reads only tick-start dat
 | **S-1** | ✅ READY | R1 + R1a + R3 + **R4 together** (shipping water without the entry pass regresses ordered moves — review 2, N5): `BandWater`, the three areas by triangle clipping, `MaySwim` (brain + DDS append), `WithWater` as its own field, link flags as a set, the `Water` waypoint mark and the entry pass | rails: a mission-plan move takes the bridge, a ford order swims; EQS / placement / cover never in water; the vehicle layer has no water; a goal in water opens it (an SOP embark to a boat in the band still works); a bed above the level is ground; the 600 m crossing's expansions vs the 20 000 cap |
 | **S-2** | ✅ READY | R2: `ShoreLinks` both ways, `NavPolyFlags.Shore` | rails: a swimmer reaches a 1.5 m quay by the climb-out; an ordered man drops in off it; a SOP man uses neither; link count on `coast` reported |
 | **S-3** | ✅ READY (after S-0) | R5: `HullCarveSystem` + `NavmeshCut` = copy-on-write at the mesh level (§4 ①: reuse the previous snapshot's tile data with copied polygon arrays; boats' layers carried over); its first rail measures one refresh on `coast` (target: under 100 ms, 0 B on query threads); walls minus openings, swept aft / abeam, the goal hull ignored per request; stuck ⇒ re-plan | rails: round a carved LCM to its ramp; the carve follows a slow ship; `stepped-hash.py --threads 1,4,8` equal; sight / cover unchanged |
-| **S-5** | ⏳ DESIGN | R6: `OpenSea`, the inner margin, the hull detour with hysteresis, the goal-vessel exception | rails: a man overboard 30 m off a ship's beam re-boards by its ladder; a man 1 km out reaches the shore without oscillating at the band |
+| **S-5** | ✅ DESIGNED §8 (review pending) | R6 → §8: `OpenSea`, the inner margin, the hull detour with hysteresis, the goal-vessel exception | rails: a man overboard 30 m off a ship's beam re-boards by its ladder; a man 1 km out reaches the shore without oscillating at the band |
 | **S-6** | ✅ READY (after S-1) | R7: the splice retired inside the band, the vehicle branch kept | rails: CE-3753's jeep in the well drives off; `KeepAboard` still refuses a path into the water |
 
 **Scenarios — each with `expect` rows before it is built (R-4277), realism strict (R-3130):**
@@ -227,6 +227,120 @@ serving sight and cover untouched; the walker's detour reads only tick-start dat
 | `nv-quay-climb` | up a 1.5 m quay by the climb | never through the quay wall |
 | `nv-unordered-no-swim` | a squad's mission-plan move reaches the far bank by the bridge | nobody in the water |
 | ⭐ regressions kept | `nv-board-speedboat`, `nv-board-and-stand`, `nv-board-from-deep-water`, `nv-wade-ashore`, `nv-boat-sinks` | unchanged rows |
+
+
+## 8. S-5 — the open sea, designed *(`2026-12-23`; user: "if something is not designed yet, we should do it now")*
+
+⭐ **The principle (user, §0):** a man out in open sea *"basically behaves like a small ship"* — no navmesh out there, he is STEERED: a straight swim
+toward where he is going, round any hull in the way.
+
+### 8.1 Measured seams *(file:line read `2026-12-23`)*
+
+| seam | measured | used for |
+|---|---|---|
+| the bank splice (CE-3736) | `PathfindingSolverSystem.cs:260-305`: a start / end in the water is moved to the nearest bank (`ProjectNear(…, BankSearchM)`) and a straight water leg prepended / appended, `Traversal` Walk | ⭐ S-5 is the SAME shape for a start / end OUTSIDE the band: the leg runs to the band's entry point instead of a bank |
+| a moving goal | `EmbarkNodes.cs:128-145`: the Embark node re-issues its walk when `Embarkation.BoardingPoint` moved more than `RewalkMetres` | a ship under way: the goal re-issued, nothing new |
+| the boarding point on a vessel | `Embarkation.BoardingPoint` → `DismountPoint` (ramp foot from `VehicleOpeningsCatalog.RampFootLocal`, `Embarkation.cs:413, :543`) | the goal of a re-boarding swim |
+| a vessel's box, live | `VehicleCover.Collect(view, library, standingOnly)` (`VehicleCover.cs:39`): every vehicle's box from its type size × pose — ⚠ ALLOCATES a list per call | the detour's boxes — refactored to FILL a caller's buffer (one rule, two callers) |
+| the intent | `NavigationIntent` has `FinalDestination`, `OrderedOffDeck`; ⛔ no target entity | the goal-vessel exception keys on the destination (§8.2 ⑤) |
+| the water mark | `NavWaypoint.Surface = SurfaceType.Water` (`NavWaypoint.cs:13`); ⛔ not a new `TraversalKind` (`OffMeshLinkDetectionSystem.cs:102-106`) | R4 already |
+
+### 8.2 The rules
+
+| # | rule |
+|---|---|
+| ① **outside the band** | a request whose START (or END) is in the water and does NOT project onto the infantry mesh within `BankSearchM` of it is outside the band |
+| ② **the answer** | start outside, end inside: a straight `OpenSea` leg to the ENTRY POINT — the point on his line to the goal that lies `InnerMarginM` (10 m) INSIDE the band (so his next request starts in the band, never at its edge) — then the band's normal plan. End outside, start inside: the mirror (the band plan to its exit point, then the leg out). BOTH outside (re-boarding a ship at sea, swimming between two ships): ONE straight leg start → goal |
+| ③ **marking** | every open-sea waypoint `Surface = Water` (R4); ⛔ no new traversal kind |
+| ④ **the hull detour — on EVERY swum leg** *(band and open sea alike: the carve only cuts slow ships, so a fast boat in the band needs it too)* | in the walker's step: if the straight line from him to his next waypoint crosses a vessel's box padded by his radius (0.3 m) + `HullPadM` (1 m), he swims to the box's corner on the side he chose, then on; the side is chosen ONCE — the corner nearer his line — and KEPT (`SwimDetour`) until his line to the waypoint clears the box. ⛔ No side flip while the box still blocks (the hysteresis) |
+| ⑤ **the goal vessel** | a vessel whose padded box contains his `FinalDestination` is never detoured round — its ramp or ladder is ON it. The same test as R5's "the hull a request is ordered to board" |
+| ⑥ **moving goals** | the Embark node's re-walk (`RewalkMetres`) re-issues the move when the boarding point moves; each re-issue re-plans ② — nothing new |
+| ⑦ **the boxes** | `VesselBoxes`: a per-view table filled IN PLACE in the walker phase's serial pre-pass from the tick-start view, by the `VehicleCover` rule (one filler, two callers), vessels only (a box over the water). 0 B in a steady frame |
+| ⑧ **no new limits** | no fatigue, current or waves in S-5 (none exist for swimming today); a long swim is slow (0.7 m/s) — that is the cost |
+
+### 8.3 Diagrams
+
+```mermaid
+classDiagram
+    class PathfindingSolverSystem {
+      existing
+      bank splice CE-3736
+      OpenSea legs NEW - outside the band
+    }
+    class OpenSea {
+      NEW - static, no state
+      EntryPoint(start, goal, band)
+      Legs(start, goal)
+    }
+    class VehicleCover {
+      existing - the vehicle box rule
+      Fill(view, into) NEW - no allocation
+    }
+    class VesselBoxes {
+      NEW - per view, filled in place
+      boxes of vessels over water
+    }
+    class SwimDetour {
+      NEW - unmanaged, recorded, own entity
+      Vessel : EntityRef
+      Side : sbyte
+    }
+    class CarKinematicsSystem {
+      existing - walker step
+      hull detour on swum legs NEW
+    }
+    class EmbarkNodes {
+      existing - re-walk on a moved point
+    }
+    PathfindingSolverSystem --> OpenSea
+    VesselBoxes --> VehicleCover : the one rule
+    CarKinematicsSystem --> VesselBoxes : reads, tick-start
+    CarKinematicsSystem --> SwimDetour : writes its own
+    EmbarkNodes ..> PathfindingSolverSystem : re-issues the move
+```
+*What the picture shows that prose hid: the open sea adds no planner of its own — a static helper beside the existing bank splice — and the only state is
+one small component on the swimmer himself; the boxes come from the rule vehicle cover already uses.*
+
+```mermaid
+sequenceDiagram
+    participant E as Embark node (brain)
+    participant P as PathfindingSolverSystem
+    participant W as Walker step (the swimmer, own entity)
+    participant V as VesselBoxes (tick-start)
+    Note over E: man overboard 1 km off the coast, ship under way
+    E->>P: move to the ship's ladder (boarding point), MaySwim 1
+    P->>P: start and goal outside the band, one straight leg
+    P-->>W: one Water leg
+    loop every tick
+      W->>V: does my line to the waypoint cross a box?
+      V-->>W: the ship (goal vessel: skipped), a moored barge (crossed)
+      W->>W: detour round the barge, side kept until clear
+    end
+    E->>E: the ladder moved more than RewalkMetres
+    E->>P: re-issue
+    P-->>W: a new straight leg to the ladder
+    W-->>E: at the ladder - board (CE-3801 climb)
+```
+*What the picture shows: the moving ship is handled by the re-walk that already exists; the walker detours round every OTHER hull and never round the
+one he is boarding.*
+
+```mermaid
+graph TD
+    MT[MoveToExecutor / Embark node - Brain] -->|NavigationIntent: FinalDestination, MaySwim| PS[PathfindingSolverSystem - per request]
+    PS -->|band plan + OpenSea legs| TP[TrajectoryPool]
+    PRE[walker phase serial pre-pass - every tick] -->|fills| VB[VesselBoxes - per view, in place]
+    CK[CarKinematicsSystem - Muscle, every tick, per entity] --> TP
+    CK --> VB
+    CK -->|own entity| SD[SwimDetour]
+```
+*Who runs what each tick: the pre-pass fills the boxes once; each swimmer reads them and writes only his own detour state (the parallel rule).*
+
+### 8.4 Proof
+
+| | |
+|---|---|
+| rails | ① a start 1 km out gets one straight leg to an entry point 10 m inside the band, then the band plan. ② both outside ⇒ one leg. ③ a leg crossing a moored barge detours round its nearer corner and never flips side while blocked. ④ the goal vessel is not detoured round. ⑤ 0 B per steady tick with 20 swimmers and 5 vessels. ⑥ `stepped-hash.py --threads 1,4,8` equal |
+| scenario `nv-man-overboard` (§5) | F: back aboard by the ladder of a ship under way, and a second man from 1 km out reaches the shore · R: never through a hull · R: no back-and-forth at the band (his position never reverses more than 5 m within 10 s) |
 
 ## 6. Independent review `2026-12-23` — ✅ resolved by revision 2 (user: "accept the leans, revise the design"): B1→R1 · B2→R2 · B3→R3 · B4→R4 · M1/M2/M3→R5 + S-0 · M4→R3 · M5→R7 · M6/M8→R1 · M7→R6 · M9→§5 scenarios · m1→S-1 rail · m2→R3 · m3→§1 claim table, §2, §3
 
