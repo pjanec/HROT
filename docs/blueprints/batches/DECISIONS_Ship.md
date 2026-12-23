@@ -48,131 +48,52 @@ related-designs:
 **What would flip it:** an engagement or debrief record that survives a load and refers to the trainee by that id (not checked).
 
 
-## ⭐⭐ `CE-2061` — **IT IS A REAL RACE, AND IT LOSES EVENTS.** How should `NativeEventStream` grow? · `2026-12-23` · ⏳ OPEN, needs a decision (backend / `Fdp.Core`)
+## ⭐⭐ `CE-2061` — **the race is REAL but looks UNREACHABLE in production; the defect is the CONTRACT** · `2026-12-23` · ⏳ OPEN, needs a decision
 
-🔴 **The row said *"failed ONCE under load … a possible race"*. It is not a possible race — it is a certain one, and it is now reproduced.** The fix is a HOT-PATH change in the engine's event bus (CLAUDE.md's no-allocation rule governs that file), so this lane will not make it alone.
+🔒 **User:** *"Every my question raises a new revealment. Could you please measure it thoroughly and give a suggestion which is based in the reality, not just assumptions?"* ⇒ the archaeology below replaces three earlier leans of mine (A overflow blocks, D per-thread, D per-batch), **all of which were answers to a question I had not measured.**
 
-### The window, from the code
+### ⭐⭐⭐ THE FINDING: option D IS ALREADY BUILT
 
-`FDP/Engine/Fdp.Core/NativeEventStream.cs` — `Write` (`:90-103`) is lock-free:
+`FdpEventBus.cs:99-105` — a publish inside a per-entity phase **already** rides the batch:
 ```csharp
-int index = Interlocked.Increment(ref _writeBuffer.Count) - 1;   // :94  reserve
-if (index < _writeBuffer.Capacity)                               // :97  read Capacity
-{ _writeBuffer.Data[index] = evt; return; }                      // :99  read Data, then store
+if (ParallelReadCheck.DefersBus(this)) {
+    …
+    ParallelReadCheck.CurrentBatch!.Commands.PublishEvent(in evt);  // "a publish in a phase rides the batch, in batch order"
+    return;
+}
+… stream.Write(evt);   // only when NOT in a phase
 ```
-and the resize (`:280-300`) runs under a lock **that the fast path never takes**:
-```csharp
-int validCount = Math.Min(Count, Capacity);
-System.Buffer.MemoryCopy(Data, newData, newSize, copySize);      // :290  copy
-_graveyard.Add(((IntPtr)Data, Size));                            // :295  retire
-Data = newData; Size = newSize; Capacity = newCapacity;          // :297-299 publish
-```
-⇒ a writer that has already passed `:97` and loaded the old `Data`, but has not yet stored at `:99`, can store into the **retired** buffer after the copy has passed its slot. The new buffer keeps a **zeroed** slot, and `Count` still counts it. ⚠ `Data` / `Capacity` / `Count` are plain fields, so there is no ordering guarantee either — a writer can pair a new `Data` with an old `Capacity`, or the reverse.
+⇒ **the design I spent the night working toward is what the code has done since N-10 / F-2.** `stream.Write` — the racy path — is reached only OUTSIDE a phase.
 
-⭐ **That is exactly the failure shape the row recorded**: the length stays right, so the test reds as *"Duplicate detected: 0"*, never as a short count. ⭐ The graveyard means it is data loss, **not** a use-after-free.
+### The claim table — can two threads be in `Write` on one stream?
 
-### Measured
-
-| check | result |
+| the route | verdict |
 |---|---|
-| the row's own test, 50 runs, 4 busy loops on 4 cores | ⚠ **50 green** — the default capacity is 1024, so a run resizes about twice |
-| a scratch probe: `NativeEventStream<int>`, capacity **4**, 16 writers × 200 events, 20 000 rounds, Release | 🔴 **76 rounds lost events, 77 events in all** |
+| in a phase, publishing to the phase's own bus | ❌ closed — **deferred** to the batch (`FdpEventBus.cs:99-105`) |
+| a BACKGROUND module publishing to the live bus | ❌ closed — `ExecutionPolicy.cs:154-157` **throws**: *"Direct strategy only valid for Synchronous mode (background threads need snapshot)"*; `:148-151` forces the converse. A background module gets a snapshot world ⇒ its own bus |
+| a synchronous module | ❌ closed — main thread, serial |
+| network ingress on a DDS callback thread | ❌ closed — ingress is `reader.Take()` **polled inside systems** (`ClusterCapabilityIngestSystem.cs:61,75`); ⛔ searched `Hrot.Network.NED` and `FDP/Network`, **no listener/callback registration found** |
+| the editor UI thread | ❌ closed — two worlds; the UI publishes to **A's** bus, and A↔S forwarding runs *"while no tick runs"* (`EditorSubsystem.cs:3170-3177`) |
+| a parallel job publishing to a FOREIGN bus (what `DefersBus`'s `ReferenceEquals(t_batchRepo?.Bus, bus)` would miss) | ⛔ **searched, none found** — all 11 job files hold their OWN phase repo (`_phaseRepo`, `Repo`); the 4 that publish use `repo.Bus` / `world.Bus` |
+| **the race itself** | ✅ **REAL** — `Write :94-99` against `Resize :290-299`, unchanged and reproduced |
 
-⇒ ⛔ **the existing rail cannot catch this** and a green run is not evidence. Whatever the fix, its rail must construct the stream with a tiny capacity and loop.
+⭐ **`CE-2061`'s test is a bare `Parallel.For`, 16 threads on a naked bus** (`EventBusTests.cs:398-425`) — it exercises the API's advertised contract (`NativeEventStream.cs:88`, *"Thread-safe: multiple threads can write concurrently"*), **not a shape production produces**.
 
-### The options
+### ⭐⭐ The suggestion, and it is NOT the one I gave before
+
+⛔ **Do not re-architect the event stream.** It is hot-path surgery on a path nothing reaches, and the parallel path is already correct.
+
+⭐⭐ **The defect is the CONTRACT, not the code path.** `Write` promises concurrent safety it does not have, and production's safety rests on **five independent conventions holding at once** — a deferral, a policy that throws, a polling design, a world split, and a convention that jobs touch only their own bus. **Nothing enforces the conjunction.** The day someone publishes from a worker thread this corrupts SILENTLY — and we know it is silent: it presents as a duplicate zero, not a short count.
 
 | option | cost | what it gives |
 |---|---|---|
-| **A — never copy a live buffer: overflow into extra fixed BLOCKS during the frame, merged into one contiguous buffer at `Swap`** (which is single-threaded) | a block list and a merge; `GetPendingBytes` (`:207`) also wants contiguous data, so it merges too | ⭐ the fast path keeps its single `Interlocked` and still takes no lock — ⛔ no new per-write cost on the hot path |
-| **B — make the fast path take the lock** | 🔴 a lock on EVERY publish, in a per-frame path | correct, and the one thing the design exists to avoid |
-| **C — version the buffer: re-read `Data`/`Capacity` after the store and retry if they moved** | a second read and a retry loop per write; the fields must go `volatile` | cheap, ⚠ subtle, and still a copy of a live buffer |
+| ⭐⭐ **A — make the invariant LOUD**: a Debug-only re-entrancy check in `Write` (an `Interlocked` depth counter; throw naming the event type when > 1) | a few lines; **zero release cost** | the first violation fails by name in the suite instead of corrupting. Guards the thing that is actually fragile |
+| ⭐ **B — narrow the comment at `:88`** to what is true, and keep `Publish_ConcurrentExpansion_NoDataLoss` as the pin on the narrowed contract — or retire it, saying why | minutes | the next reader is not misled into relying on concurrency that is not there |
+| ⛔ **C — fix the race** (the earlier leans) | hot-path work on an unreached path | correctness nobody needs today |
 
-### ⭐⭐⭐ OPTION D — **A BUFFER PER THREAD LANE** (user, `2026-12-23`) — and it is the PROVEN solution for this problem class
+⭐ **Lean: A + B.** ⚠ **What would flip it:** a publish from a thread this sweep did not enumerate — it covered phases, modules, ingress and the UI; it did **NOT** cover tools, test harnesses, or anything calling `Publish` on a bus it constructed itself.
 
-🔒 **User:** *"Couldn't we have a dedicated event buffer for each thread, which will completely remove the need for any kind of locking?"* ⭐ **Yes — and this should have been stated FIRST** (CLAUDE.md: *state the proven solution for the problem class before measuring the code against it*). It is what Unity's `ParallelWriter` and Bevy's per-thread command queues do.
-
-| | A (overflow blocks) | ⭐ **D (per-lane buffers)** |
-|---|---|---|
-| the `Interlocked` reservation | kept | ⭐ **gone** — a plain `count++` into the thread's own buffer |
-| the growth lock | gone | ⭐ gone |
-| the copy of live data | gone | ⭐ gone (growth is uncontended: nobody else can see that buffer) |
-| shared mutable state on the write path | `Count` | ⭐ **none** |
-
-⇒ D removes strictly more than A, and leaves **no window to get wrong** rather than a smaller one.
-
-⭐⭐ **The machinery already exists — reuse it, do not invent a second one.** `FDP/Engine/Fdp.Core/EventAccumulator.cs:468-480` already hands out per-thread lane numbers (`[ThreadStatic] t_lane`, `s_lanes`, `CurrentLane`), commented *"a batch thread of a per-entity phase gets its own (a small per-thread number, handed out once)"*. It serves READ windows today, not write buffers ⇒ the seam law's usual shape: the thing we need exists and is under-adopted.
-
-⭐ **It probably IMPROVES determinism, not threatens it.** Today's `Interlocked.Increment` puts two concurrent writers in an ARBITRARY relative order that varies run to run; concatenating per-lane buffers **in lane order** is reproducible given the same work partition. ⚠ Reasoned from the code, not measured. **What would falsify it:** a consumer that depends on the global interleaving, or a work partition not itself stable across thread counts. ⭐ The check is cheap and already exists: `python3 scripts/stepped-hash.py --threads 1,4,8`.
-
-⚠ **What it costs:** buffers become **types × lanes**, so a lane's buffer must be **lazily allocated** (created when that lane first writes that type) with a **small base** — today's 1024 default would be ruinous multiplied out. Writers off a kernel worker (UI, loader, network ingress) need a slot: `CurrentLane` already returns **0** outside a phase, the natural serial slot. ⚠ The merge at `Swap` **stays** — `GetPendingBytes` still wants contiguous bytes; lanes remove the locking, not the merge.
-
-✅ **THE `Swap` WORRY WAS WRONG — settled by reading the call sites** (user pushed back, `2026-12-23`). `ModuleHostKernel.cs:748-750` makes the event swap **step 3 of a numbered SERIAL frame** — *"// 3. EVENT SWAP (Critical: Make Input events visible)"* — between step 2 (live command-buffer playback, `:735-745`) and step 4 (sync & capture). No per-entity phase is live across it. ⇒ the lock in `Swap` is belt-and-braces on the serial path, **not** evidence that a concurrent swap happens. ⚠ I read the LOCK as a signal and inferred a hazard instead of reading WHO CALLS IT — a principle where a `file:line` should have been. ⭐ **The race itself is untouched by this**: it is writer-vs-writer INSIDE a phase (A in the fast path, B growing) and never involves `Swap`.
-
-⭐⭐⭐ **AND OPTION D ALREADY EXISTS IN THIS ENGINE — FOR COMMANDS.** `EntityRepository.View.cs:13`:
-```csharp
-internal readonly ThreadLocal<EntityCommandBuffer> _perThreadCommandBuffer =
-    new(() => new EntityCommandBuffer(), trackAllValues: true);
-```
-played back at that same serial point (`:41-47`, *"Call at the sync phase"*), with `:35-37` routing a per-entity phase to **the batch's** buffer, *"merged in batch order"* (N-11 / CE-4473). ⇒ ⭐ **D is a conversion to the house pattern, not a new design** — events are the outlier that kept a shared buffer with an `Interlocked` reservation, while COMMANDS have worked this way all along. It also supplies working answers to the two costs I raised: lazy per-thread allocation (`ThreadLocal` + `trackAllValues`) and a deterministic merge order (batch order, already solved). ⭐ And the merge is simpler than stated above: the drain point is **serial**, so concatenating lanes needs no synchronisation at all.
-
-### ⭐⭐⭐ D's UNIT IS THE **BATCH**, NOT THE THREAD — and that is what keeps determinism
-
-⚠ **Stated as "a buffer per thread" D would be WRONG**, and the repo already says why. `ParallelEntities.cs:9`: *"the same world at every thread count (**fixed batch boundaries, per-batch buffers merged in batch order**)"*; `:324`: *"contiguous batches merged in batch order **= entity order**, whatever the size"*.
-
-⇒ per-THREAD buffers would merge in thread order, and which thread takes which batch varies with the thread count ⇒ 1 / 4 / 8 threads would give different event orders. ⭐ **Per-BATCH buffers with fixed boundaries merge in ENTITY order, identically at any thread count** — which is exactly what `scripts/stepped-hash.py --threads 1,4,8` checks.
-
-⭐ **Commands already do precisely this:** `EntityRepository.View.cs:35-37` — inside a per-entity phase `GetCommandBuffer()` returns **`ParallelReadCheck.CurrentBatch!.Commands`**, NOT the thread-local; `_perThreadCommandBuffer` is only the fallback outside a phase. `ParallelEntities.cs:355`: *"in batch order — every batch's command buffer is played back, then every batch's deferred list is applied"*.
-
-⭐⭐ **And the allocation objection I raised against D dissolves**: `ParallelEntities.cs:69` — *"**0 B once warm**: the arena's pages are reused, grown, never shrunk."* Batch buffers come from that arena, so there is no "types × lanes" memory blow-up to design around — the batch infrastructure already owns pooled storage with a zero-allocation steady state.
-
-**The shape, then:**
-
-| where the publish happens | which buffer |
-|---|---|
-| inside a per-entity phase | ⭐ **this BATCH's** event buffer — plain `count++`, no atomics |
-| serial code (frame steps, module ticks) | the stream's own buffer — single writer |
-| `SwapBuffers()` (kernel frame **step 3**, serial) | concatenate the batch buffers **in batch order** into the read buffer |
-
-**Costs:** `FdpEventBus.Publish` routes to the current batch's event buffer, mirroring `GetCommandBuffer()`; `SwapBuffers` concatenates instead of flipping (one sequential copy into a retained buffer — `GetPendingBytes` at `:207` is unchanged); a per-batch EVENT arena beside the command one.
-
-**Verify before building:** ① that publishes outside a phase really are single-writer per stream — a background thread publishing concurrently would still need its own slot; ② `stepped-hash.py --threads 1,4,8` on a scenario with heavy event traffic; ③ `GC.GetAllocatedBytesForCurrentThread()` across a steady frame = 0.
-
-⭐⭐⭐ **REVISED LEAN: D, and now with a precedent in the repo to copy.** ⚠ A stays as the fallback only if lanes cost too much memory across every event type, or if a consumer is found to depend on the global order. ⭐ The first step is not a design question any more: read `EntityCommandBuffer`'s per-thread drain and do for `NativeEventStream` what N-11 already did for commands.
-
-⛔ **SUPERSEDED, kept for the reasoning:** ⭐ **My lean: A** — it is the only one that keeps the hot path free (the engine's whole reason for a lock-free reserve) and removes the window rather than narrowing it. ⚠ **What would flip it:** if `Swap`'s merge turns out to allocate per frame in the steady state, A trades a rare data loss for GC pressure every frame, which the hot-path rule forbids — that must be measured (`GC.GetAllocatedBytesForCurrentThread()` across a steady frame) before A is built.
-
-### ⭐ Sizing the overflow blocks (user's question, `2026-12-23`) — and it makes option A SMALLER than it sounds
-
-⭐⭐ **With a block list, "not big enough" is not a failure mode — it is one extra allocation.** The race comes from COPYING live data and retiring the old pointer (`:290-295`); a block list never does that, so an existing block keeps a stable address for the whole frame and a writer's resolved `(block, offset)` stays valid whatever else happens. A full block is simply followed by another.
-
-⇒ sizing trades **memory against allocation count**, never correctness:
-
-| | cost |
-|---|---|
-| **too small** | more blocks, more allocations **during warm-up only**, more fragments to merge |
-| **too big** | wasted memory × the number of streams — there is one stream per event TYPE and most see a handful of events a frame (today it is already 1024 × 2 buffers × every type) |
-
-⭐ **Keep the blocks across frames** — reset them as `Clear()` already does (`:302-304`: `Count = 0`, capacity retained). Each stream then reaches its high-water mark after a few frames and **the steady state allocates zero**, which is what the hot-path rule demands.
-
-⭐ **Use GEOMETRIC blocks** — block *k* holds `base · 2^k`. Index → block is a leading-zero-count: O(1), no division, no search. From 1024, block 10 covers ~1M events in one frame, so a **fixed 32-entry block table never resizes either** — which disposes of "what if the table overflows".
-
-⭐⭐ **The reframing that matters: the current code ALREADY doubles** (`:122`, `Capacity * 2`). The growth policy is not the problem. ⇒ option A is not "rewrite as a block list" — it is **keep the old block instead of copying it away, and chain it**: same capacities, same doubling, one less `memcpy`.
-
-⚠ **The one critical section left:** two writers may both find block *k+1* missing. Publish-once — `Interlocked.CompareExchange` the pointer into the table, the loser frees its block and uses the winner's. The fast path (block exists) stays lock-free, and with doubling this happens ~log times per stream per lifetime.
-
-### ⛔⛔ A SECOND HOLE OF THE SAME FAMILY, found while checking the above — unverified, and it predates any fix
-
-I claimed the merge at `Swap` is safe because `Swap` is single-threaded. 📐 Checking: **`Swap` (`:152-163`) takes `_lock` — and the FAST PATH never takes that lock.** So `Swap` is no more protected from a live fast-path writer than `Resize` is, and `Clear()` resetting `Count` (`:162`, `:304`) under one would corrupt just as surely: a writer between `:94` and `:99` would write into what has just become the READ buffer.
-
-⇒ ⭐ **the quiescence assumption is already baked into today's code**, not introduced by option A. ⛔ But nobody has verified it — it rests on the kernel's phase ordering, and it must be confirmed there **before either option is built**. ⚠ If writers CAN be live at `Swap`, that is a second defect sitting in the current code right now, and it is the more serious of the two because `Clear()` zeroes `Count`.
-
-⛔ **Not fixed here, deliberately:** this is backend's engine, the blast radius is every event publish in the simulation, and the right fix is a measured one.
-
-### A second, smaller finding beside it — filed as `CE-16012`
-
-`FDP/Engine/Fdp.Core/UntypedNativeEventStream.cs:41-63` `WriteRaw` has **no synchronisation at all** — a plain `_currentCount + 1`, and a resize that **frees the old buffer immediately** (`:59`) instead of retiring it. Concurrently that is a lost update AND a use-after-free. ⚠ **Severity is low today**: its only caller is `FdpEventBus.PublishRaw` (`:249-254`), documented *"Used by EntityCommandBuffer playback"*, and only for an event type registered without a generic type; the typed stream's `WriteRaw` (`NativeEventStream.cs:81`) just forwards to `Write`.
-
+⚠ **A method note worth keeping:** a runtime probe was built for this and **thrown away on the user's point** that it can only say *"not in this run"* — reachability is a call-graph question, and only the archaeology above answers it.
 
 ## `CE-4018` (the SUMO blob topics are fixed 64 KB arrays) — only the BANDWIDTH half is left, and its cost was never measured · `2026-12-23` · ⏳ OPEN, needs a decision
 
