@@ -29,6 +29,9 @@ namespace Fdp.Toolkit.Spatial.Eqs
         /// <summary>⭐ CE-3279 (b) — and a fixed allowance on top (m), so a near candidate behind one wall is still reached.</summary>
         public const float DetourSlack = 25f;
 
+        /// <summary>⭐ CE-3627 — what a metre of height on a moving building costs as metres of walking (a stair and its hatch).</summary>
+        public const float FrameClimbFactor = 3f;
+
         /// <inheritdoc/>
         // ⭐ CE-3279 (c) — this thread's count for the last batch (the template's tests are shared by every sensor and thread)
         [ThreadStatic] private static int t_work;
@@ -67,6 +70,14 @@ namespace Fdp.Toolkit.Spatial.Eqs
                 {
                     ref readonly var candidate = ref candidates[i];
                     if (candidate.EntityId == -1L) continue;   // already rejected
+                    if ((candidate.Flags & CoverPointsGenerator.FlagOnFrame) != 0)
+                    {
+                        // ⭐ CE-3627 — a point on a moving building: the world navmesh knows nothing of it (the frame's own path does) ⇒ its distance stands for the path
+                        float d = Vector2.Distance(new Vector2(obsPos.X, obsPos.Y), new Vector2(candidates[i].PositionX, candidates[i].PositionY))
+                                  + FrameClimbFactor * MathF.Abs(candidates[i].PositionZ - obsPos.Z);   // another deck is a stair away
+                        candidates[i].Score += 1.0f - Math.Clamp(d / maxDist, 0f, 1f);
+                        continue;
+                    }
                     var p = new Vector3(candidate.PositionX, candidate.PositionY, candidate.PositionZ);
                     farthest = Math.Max(farthest, Vector3.Distance(obsPos, p));
                     points[m] = p;

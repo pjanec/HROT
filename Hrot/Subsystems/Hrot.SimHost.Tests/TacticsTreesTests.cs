@@ -771,6 +771,81 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-3627</c> (C9, Buried_And_Moving §7.12) — a man on a moving deck is sent to the DECK's point, walked in the frame (<c>MoveAboard</c>, local), and the
+        /// ship sailing on with the same answer re-issues nothing; another place on the deck does. 🔴 Red-proofs: the frame branch dropped ⇒ a world <c>MoveTo</c>;
+        /// the new-place test made on the world point ⇒ a new walk every answer.
+        /// </summary>
+        [Fact]
+        public void CE3627_OnAMovingDeck_TheCoverMoveIsInTheShipsFrame_AndIsKeptAsSheSails()
+        {
+            var w = new World();
+            w.Arm();
+            var ship = w.Repo.CreateEntity();
+            w.Repo.AddComponent(ship, new SimTransform { Position = new Vector3(100f, 0f, 0f), Rotation = Quaternion.Identity });
+            w.Repo.AddComponent(ship, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = 700 });
+            w.Repo.AddComponent(w.Unit, new SimTransform { Position = new Vector3(112f, 0f, 2.7f), Rotation = Quaternion.Identity });
+            w.Repo.AddComponent(w.Unit, new Fdp.Toolkit.Terrain.Aboard { Frame = new Fdp.Toolkit.Replication.EntityRef(700), Local = new Vector3(12f, 0f, 2.7f) });
+            var enemy = w.Contact(armed: true);
+            w.Repo.AddComponent(enemy, new SimTransform { Position = new Vector3(150f, 100f, 0f), Rotation = Quaternion.Identity });
+            var p = FightFromCoverBehavior.OpenDefaults;
+            var ws = new EqsTacticsState();
+            void Step() { w.Tick(); EqsTacticsNodes.TakeCover(ref p, ref ws, w.Unit, w.Repo); w.Repo.FlushCommandBuffers(); }
+            void Deck(uint tick, float x, float y)
+            {
+                var buf = new EqsCognitiveBuffer { Count = 1, LastUpdateTick = tick, LastUpdateTimeSeconds = (float)w.Repo.GetSingletonUnmanagedRO<GlobalTime>().TotalTime };
+                buf.GetSpanRW()[0] = new EqsResult { PositionX = x, PositionY = y, PositionZ = 2.7f, Score = 1f, Flags = CoverPointsGenerator.FlagOnFrame, FlagsMeaningful = CoverPointsGenerator.FlagOnFrame };
+                w.Repo.SetComponent(EqsChildSensor.Find(w.Repo, w.Unit, EqsTacticsNodes.TakeCoverSite), buf);
+            }
+            for (int i = 0; i < 3; i++) Step();
+            Deck(5, 104f, -4f); Step();
+
+            var walk = w.Repo.GetComponentRO<LocomotionChannel>(w.Unit);
+            Assert.Equal(NavigationConstants.ActionIdMoveAboard, walk.ActiveAction);
+            Assert.True(Vector3.Distance(new Vector3(4f, -4f, 2.7f), Issued(w)) < 0.1f, $"in the ship's frame: {Issued(w)}");
+            uint instance = walk.ActionInstanceId;
+
+            w.Repo.SetComponent(ship, new SimTransform { Position = new Vector3(130f, 0f, 0f), Rotation = Quaternion.Identity });
+            Deck(6, 134f, -4f); Step();   // the same deck point, 30 m on
+            Assert.Equal(instance, w.Repo.GetComponentRO<LocomotionChannel>(w.Unit).ActionInstanceId);
+            w.Repo.SetComponent(ship, new SimTransform { Position = new Vector3(150f, 0f, 0f), Rotation = Quaternion.Identity });
+            Deck(8, 156f, -4f); Step();   // 2 m from it on the deck (22 m in the world): not a new place
+            Assert.Equal(instance, w.Repo.GetComponentRO<LocomotionChannel>(w.Unit).ActionInstanceId);
+            Deck(7, 142f, -4f); Step();   // 12 m aft of it on the deck
+            Assert.NotEqual(instance, w.Repo.GetComponentRO<LocomotionChannel>(w.Unit).ActionInstanceId);
+
+            static unsafe Vector3 Issued(World w)
+            {
+                ref readonly var ch = ref w.Repo.GetComponentRO<LocomotionChannel>(w.Unit);
+                fixed (byte* src = ch.Params) return ((Fdp.Toolkit.Navigation.Executors.MoveAboardParams*)src)->Local;
+            }
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3627</c> — the under-fire reflex's own cover search (<c>UnderFire.CoverNear</c>) obeys the same rule: a standing craft's point is taken only when no
+        /// static point is in reach, even a farther one. 🔴 Red-proof: the two ranked by distance alone ⇒ the craft's nearer point.
+        /// </summary>
+        [Fact]
+        public void CE3627_TheReflexsCoverSearch_TakesAStandingCraftsPointOnlyWhenNothingElseIsNear()
+        {
+            var w = new World();
+            var assets = Fdp.Toolkit.Terrain.TerrainAssets.ForFolder(System.IO.Path.Combine(
+                Fdp.Toolkit.Orchestration.ContentLayout.TerrainAssets(Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!), "bt-range"));
+            w.Repo.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("""{"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[-500,-500,500,500],"groundZ":0},"features":[]}""", "c9", assets));
+            var craft = w.Repo.CreateEntity();
+            w.Repo.AddComponent(craft, new Fdp.Toolkit.Terrain.FramedBuilding { Template = new FixedString32("lcm-well") });
+            w.Repo.AddComponent(craft, new SimTransform { Position = new Vector3(20f, 0f, 0f), Rotation = Quaternion.Identity });
+            var wall = new CoverPoint { PositionX = -25f, PositionY = 0f, DirectionX = 1f, Quality = 1f };
+            w.Repo.SetSingletonManaged<ICoverProvider>(new ManualCoverProvider(new[] { wall }));
+            var at = Vector3.Zero;
+
+            Assert.True(UnderFire.CoverNear(w.Repo, w.Unit, at, 40f, out var cover, out _));
+            Assert.Equal(-25f, cover.X);
+            w.Repo.SetSingletonManaged<ICoverProvider>(new ManualCoverProvider(System.Array.Empty<CoverPoint>()));
+            Assert.True(UnderFire.CoverNear(w.Repo, w.Unit, at, 40f, out cover, out _));
+            Assert.True(cover.X > 5f, $"the craft's: {cover}");
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-8326</c> — suppressors of one squad take firing positions APART: the first man's pick is the best-ranked point and he CLAIMS it
         /// (<c>CoverClaim</c>, PeekAndFire's mechanism); the second man, whose search ranks that SAME point first, skips it (within
         /// <see cref="DefencePlan.DispersalMetres"/> of a squad-mate's live claim) and takes the next point 6 m away. 📐 live village-street-fight:

@@ -519,6 +519,8 @@ namespace Hrot.AI.Behaviors.Brains
         public static bool CoverNear(EntityRepository world, Entity self, Vector3 at, float radius, out Vector3 cover, out Vector2 facing)
             => CoverNear(world, self, at, radius, 1f, out cover, out facing);
 
+        [ThreadStatic] private static System.Collections.Generic.List<CoverPoint>? _frameCover;   // ⭐ CE-3627 — per thread, reused
+
         /// <summary>⭐ <c>CE-2270</c> — the same, counting points from <paramref name="minMetres"/> out (0: the cover he is already at, the
         /// stress's "in cover"; 1: somewhere to go).</summary>
         public static bool CoverNear(EntityRepository world, Entity self, Vector3 at, float radius, float minMetres, out Vector3 cover, out Vector2 facing)
@@ -530,22 +532,30 @@ namespace Hrot.AI.Behaviors.Brains
             if (provider == null) return false;
             Span<CoverPoint> points = stackalloc CoverPoint[radius > CrawlCoverMetres ? 64 : 16];
             int n = provider.GetCoverPointsInRadius(new Vector2(at.X, at.Y), radius, points);
+            // ⭐ CE-3627 — and the moving buildings' points (his own deck's; a standing other's only if nothing else is near)
+            var framed = _frameCover ??= new System.Collections.Generic.List<CoverPoint>();
+            framed.Clear();
+            int own = FrameCover.Append(world, self, new Vector2(at.X, at.Y), radius, CoverKind.Cover, framed);
             bool threatKnown = NearestThreat(world, self, at, out var threat);
             float best = float.MaxValue;
-            for (int i = 0; i < n; i++)
+            bool lastResort = true;
+            for (int k = 0; k < n + framed.Count; k++)
             {
-                var p = new Vector3(points[i].PositionX, points[i].PositionY, points[i].PositionZ);
+                var point = k < n ? points[k] : framed[k - n];
+                bool resort = point.FrameId != 0 && point.FrameId != own;
+                var p = new Vector3(point.PositionX, point.PositionY, point.PositionZ);
                 var off = Flat(p - at);
                 float d = off.Length();
-                if (d < minMetres || d >= best) continue;
+                if (d < minMetres || (resort && !lastResort) || (resort == lastResort && d >= best)) continue;
                 if (threatKnown)
                 {
                     var toThreat = Flat(threat - p);
-                    if (toThreat.X * points[i].DirectionX + toThreat.Y * points[i].DirectionY <= 0f) continue;   // it covers the other way
+                    if (toThreat.X * point.DirectionX + toThreat.Y * point.DirectionY <= 0f) continue;   // it covers the other way
                 }
                 best = d;
+                lastResort = resort;
                 cover = p;
-                facing = new Vector2(points[i].DirectionX, points[i].DirectionY);
+                facing = new Vector2(point.DirectionX, point.DirectionY);
             }
             return best < float.MaxValue;
         }

@@ -4,7 +4,7 @@ namespace Fdp.Toolkit.Spatial.Eqs
 {
     /// <summary>
     /// Represents a single static cover node in the environment.
-    /// Strictly unmanaged (28 bytes) so the generator can use stackalloc.
+    /// Strictly unmanaged (32 bytes) so the generator can use stackalloc.
     ///
     /// <para>Since the 3D Cognitive Spatial Awareness promotion (P3D-204) the node carries a
     /// world-space altitude (<see cref="PositionZ"/>, Sim Z-up) so cover under a bridge and on
@@ -34,9 +34,13 @@ namespace Fdp.Toolkit.Spatial.Eqs
         /// byte, so the struct stays 28 bytes. 📄 docs/DESIGN_Building_Interiors.md §3l C4.</summary>
         public CoverKind Kind;
 
-        // Explicit padding to reach 28 bytes and maintain 4-byte alignment
+        // Explicit padding to maintain 4-byte alignment
         // (6 floats = 24 + 1-byte stance + 1-byte kind + 2 bytes padding).
         private ushort _pad1;
+
+        /// <summary>⭐ <c>CE-3627</c> (C9; 📄 docs/designs/underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md §7.12) — the framed entity (its network id) this point rides on;
+        /// 0 = the world. ⭐ Appended, so the struct is 32 bytes; nothing stores or sends it (it lives in the cover query's own buffers).</summary>
+        public int FrameId;
     }
 
     /// <summary>⭐ Stage 7a — what a <see cref="CoverPoint"/> is for. 📄 docs/DESIGN_Building_Interiors.md §3l C4.</summary>
