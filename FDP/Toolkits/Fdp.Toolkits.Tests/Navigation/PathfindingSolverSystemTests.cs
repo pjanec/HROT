@@ -415,6 +415,45 @@ namespace Fdp.Toolkit.Navigation.Tests
             Assert.False(carInto.IsReachable);               // it never drives INTO the water
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-3812</c> (§9d) — A MOVE WHOLLY ABOARD STAYS ABOARD: a man standing in the landing craft's well over the sea, against its gunwale (off the eroded deck
+        /// mesh), moved 0.75 m in the well is planned ON THE FRAME — never a world path through the bank into the sea (📌 nv-board-from-deep-water: a man walked off
+        /// 60 s after boarding). Both ways (from and to the gunwale). A goal past the open bow is still not the frame's. 🔴 Red-proof: the floor rule dropped ⇒ a
+        /// bank leg.
+        /// </summary>
+        [Fact]
+        public void CE3812_AMoveWhollyAboard_IsPlannedOnTheFrame_NeverThroughTheBank()
+        {
+            var assets = Fdp.Toolkit.Terrain.TerrainAssets.ForFolder(System.IO.Path.Combine(
+                Fdp.Toolkit.Orchestration.ContentLayout.TerrainAssets(Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!), "bt-range"));
+            var t = Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("""{"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[-100,-100,100,100],"groundZ":-2},"features":[""" +
+                """{"type":"Feature","properties":{"kind":"surface","surface":"water","water":"sea","level":0,"label":"sea 0"},"geometry":{"type":"Polygon","coordinates":[[[-40,-40],[40,-40],[40,20],[-40,20],[-40,-40]]]}}]}""", "sea", assets);
+            _world.RegisterComponent<Fdp.Toolkit.Terrain.FramedBuilding>();
+            _world.RegisterComponent<SimTransform>();
+            _world.RegisterComponent<Fdp.Toolkit.Terrain.DoorState>();
+            _world.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainObjectKey>();
+            _world.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainWorld>();
+            _world.SetSingletonManaged(t);
+            var craft = _world.CreateEntity();
+            _world.AddComponent(craft, new Fdp.Toolkit.Terrain.FramedBuilding { Template = new FixedString32("lcm-well") });
+            _world.AddComponent(craft, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+            var pool = new TrajectoryPoolManager();
+            var solver = new PathfindingSolverSystem(default, pool, new ShoreNavmesh()) { FrameNavmeshes = new Fdp.Toolkit.Navigation.Recast.RecastFrameNavmeshes() };
+            const int Person = (int)NavLayerMask.Infantry | (int)NavLayerSelection.LadderModifier;
+            var gunwale = new Vector3(-0.1f, 2.22f, 0.27f); var inWell = new Vector3(-0.05f, 1.47f, 0.27f);
+            int n = 0;
+            foreach (var (from, to) in new[] { (gunwale, inWell), (inWell, gunwale), (inWell, inWell + new Vector3(2f, -1f, 0f)) })
+            {
+                var r = RunSolverPipeline(solver, PathfindingBatchHelper.RequestPath(_world, entityIndex: 20 + n++, from: from, to: to, navLayerMask: Person));
+                Assert.True(r.IsReachable && pool.IsFrameTrajectory(r.RouteHandle, out var on) && on == craft, $"{from} -> {to}: not planned on the craft");
+                Assert.True(pool.TryGetTrajectory(r.RouteHandle, out var traj));
+                for (int k = 0; k < traj.Waypoints.Length; k++) Assert.True(traj.Waypoints[k].Position.Y < 3f, $"{from} -> {to}: a leg goes to the bank ({traj.Waypoints[k].Position})");
+            }
+            var past = RunSolverPipeline(solver, PathfindingBatchHelper.RequestPath(_world, entityIndex: 30, from: inWell, to: new Vector3(8.2f, 0f, 0.27f), navLayerMask: Person));
+            Assert.False(past.IsReachable && pool.IsFrameTrajectory(past.RouteHandle, out _), "past the open bow is not aboard");
+            pool.Dispose();
+        }
+
         /// <summary>The tile sequence a navmesh reports.</summary>
         private sealed class SequencedNavmesh : INavmeshProvider, INavmeshTileVersions
         {
