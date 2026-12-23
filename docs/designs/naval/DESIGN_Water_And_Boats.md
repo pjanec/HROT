@@ -220,6 +220,7 @@ is synthetic; the generator is the source (`hrot-terrain-synth --preset coast --
 | ROADS | a tertiary road behind the beach (y −150, west of the river), a lane down to the beach, a lane to the quay | vehicles ashore |
 | trees | lone trees on a lattice on the hills | cover, looks |
 | ⚠ the river's MOUTH | where the river meets the sea, both bodies' beds rise to their shores ⇒ a shallow BAR at the mouth (a real river has one) | ✅ `nv-boat-aground` can use it; ⚠ a boat entering the river must cross it |
+| the COVE, east of the quay (CE-13123; behaviors, reviewed by terrain `2026-12-23`) | a spit (x 620–900), a basin, a headland (x ≥ 950) and a dog-leg passage (x 900–950): the gunboat's firing-pass ground (Small Boat Raids SR-10). **Property:** a man at `CoveTarget`, even standing, is seen from no water 300 m or more away, and is seen from the basin; a small craft paths in from the open sea. The spit's root runs on up into the cliff (without it a notch at the shoreline showed him 532 m west). Rails: `CoastTerrainTests.CE13123_TheCovesBack_IsSeenFromNoWater300mAway_OnlyFromInTheCove`, `…CE13123_ASmallCraft_PathsFromTheOpenSea_ThroughThePassage_IntoTheCove`. ⚠ Gotcha: a point given to the station EQS UNDER the ground makes the sight trace ignore the line — every station then looks clear | `sr-gun-run` |
 
 ## 4. The water surface and the hull
 
