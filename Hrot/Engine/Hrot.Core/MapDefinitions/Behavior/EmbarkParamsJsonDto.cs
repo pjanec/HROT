@@ -139,7 +139,7 @@ namespace Hrot.Map.Definitions.Behavior
 
         /// <summary>⭐ CE-13165 (Airborne §11.14) — SEVERAL vehicles instead of <see cref="Vehicle"/>: the squad splits in order, one group per vehicle (by fire team in a
         /// composed squad); in each the first man who is not the leader drives, the next mans the gun; done when every man is aboard one of them. Appended.</summary>
-        [JsonPropertyName("vehicles"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        [JsonPropertyName("vehicles")]   // ⛔ no [JsonIgnore]: the scenario load's reference walk skips an ignored member (EntityRefRemap: JsonIgnored), and the GUIDs stayed unresolved
         public EntityLink[]? Vehicles;
     }
 
@@ -239,7 +239,7 @@ namespace Hrot.Map.Definitions.Behavior
         public float TimeoutSeconds;
 
         /// <summary>⭐ CE-13164 (Airborne §11.14) — dropped vehicles to rally at instead of a point: man i round vehicle i mod n once both are down; done when none is still rigged. Appended.</summary>
-        [JsonPropertyName("vehicles"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        [JsonPropertyName("vehicles")]   // ⛔ no [JsonIgnore]: the scenario load's reference walk skips an ignored member (EntityRefRemap: JsonIgnored), and the GUIDs stayed unresolved
         public Fdp.Toolkit.Replication.EntityLink[]? Vehicles;
     }
 
