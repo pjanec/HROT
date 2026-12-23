@@ -952,6 +952,8 @@ sequenceDiagram
 |---|---|---|
 | the stack's spacing | the EXIT interval (one man per second at the aircraft's ~35 m/s ⇒ ~35 m apart along the track), kept by equal canopies on one route | AB-5 asked for 30 m behind / 15 m above per place; ⏳ an offset ON the route is aero's to add (their note) — the scenario's 15 m row judges whether the exit spacing alone holds |
 | the landing points | the route's last waypoint for all; the ring round it after landing (the play's assembling) | ⏳ own spots 15 m apart need the per-man offset (aero) |
+| given while riding *(aero, `2026-12-23`)* | `SquadSopConditions.Riding` is false while the squad's task, running or paused, is `CanopyTeamFlight` | first flight: the SOP's `SquadRide` paused the order from the first instant and nobody jumped |
+| given with the scenario *(aero, `2026-12-23`)* | waits up to 5 s for its route and for a man aboard | both arrive after the order's first tick, and the play fails for good without a carrier |
 | the release | `ReleasePoint.For(the FIRST waypoint)` for every man, the leg the aircraft's track at plan time (AB-8) | the stick play's own law |
 | ⛔ parallel | the play writes its own state; each man's FollowRoute is an ORDER | the parallel rule |
 
