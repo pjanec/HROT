@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-23 (R-18000 folded in: the tutorial lane fixes the gaps it finds; T11's blockers built) · 2026-12-23 (queue B moved ship → drone → the new tutorial lane, user) · 2026-12-23 (first version — coordinator; R-4434)
+updated: 2026-12-23 (§2e reserve added — handed out overnight by the coordinator's hourly check) · 2026-12-23 (R-18000 folded in: the tutorial lane fixes the gaps it finds; T11's blockers built) · 2026-12-23 (queue B moved ship → drone → the new tutorial lane, user) · 2026-12-23 (first version — coordinator; R-4434)
 build-state: READY-TO-WALK — two walkers in parallel: queue A (ui), queue B (the new `tutorial` lane — moved ship → drone → tutorial `2026-12-23`, user); the queue tables in §2 are the live state
 current-answer: §2 the two queues (what to walk next, and its state) · §3 the outline of each tutorial · §1 what "done" means
 stale-below: nothing
@@ -84,6 +84,23 @@ answer-key folders, takes ids from its own block, and edits only its own table b
 | **T3 re-walk** — the Bradley and the Apache attack a technical in the open ([House Defence §7](TUTORIAL_Editor_House_Defence.md)); answer key `tut-3-live-orders` | behaviors **CE-4992** (the Apache never hits) | CE-13175 |
 | **T5** vehicle duel · **T6** tank platoon · **T7** convoy ambush ([House Defence §1](TUTORIAL_Editor_House_Defence.md)) | T5: a first walk (CE-2232 unmeasured) · T6, T7: behaviors **CE-4993** (vehicle-unit tactics) | — |
 | **M3–M6** ([Modern Front §2](TUTORIAL_Modern_Front.md)) | their layers MF-3…MF-6 | — |
+
+### 2e. Reserve — handed out by the coordinator's hourly check when a walker goes idle *(user, `2026-12-23`: "giving them more tutorial work if they finish and go idle")*
+
+⭐ When a walker's queue is empty, the coordinator dispatches the next reserve row that fits its theme (ui: the ground, buildings and their tools ·
+tutorial: what moves, flies and floats), else simply the next row — a HANDOFF naming the row, a tracker id from the coordinator's block, an answer
+key `tut-<id>-<name>`. ⚠ The model scenarios are where the stage is copied from; their state is checked by the walker at the start (§1).
+
+| order | tutorial | teaches (edited in the UI) | model scenarios | theme | dispatched |
+|---|---|---|---|---|---|
+| R1 | **M3 Soldiers vs drones in a trench** | the drone threat placed over a defended trench; the sky-watcher and the MG gunner; who may fire at what | `front-hold-fire` · `front-trench-assault-under-drone` · `front-jammer-burst` | tutorial | — |
+| R2 | **T13 Bridging** | an AVLB lays a bridge over a ditch; engineers build a floating bridge; a column crosses | `bl-assault-crossing` · `bl-floating-bridge` | ui | — |
+| R3 | **T5 Vehicle duel** *(House Defence §1)* | a Bradley and an ATGM technical placed in the streets; shoot and scoot with no order | `ua-tank-corner` · `ua-technical-scoot` (first walk measures CE-2232) | tutorial | — |
+| R4 | **T14 Buildings that break** | a window shot out, a wall breached, a tank through a garage | `gw-shoot-the-window` · `bd-destruction` · `sc-tank-through-garage` | ui | — |
+| R5 | **T15 The sortie** | a runway drawn as a terrain feature, an HQ sends a sortie, it diverts and lands | `af-hq-sortie` · `af-divert` | tutorial | — |
+| R6 | **T16 Fighting aboard** | a gunboat's two guns on two targets, men walking its deck, a river ambush | `gb-two-guns-two-targets` · `gb-deck-walk` · `sr-river-ambush` | tutorial | — |
+| R7 | **T17 Moving rooms** | a lift and a train that carry men; boarding and riding | `mb-lift-ride` · `mb-train` | ui | — |
+| R8 | **T18 One unit, many squads** | a platoon placed as one aggregate unit that splits into squads and merges back | `agg-platoon-splits-into-squads` · `agg-merge-back` | either | — |
 
 ### 2d. Done
 
