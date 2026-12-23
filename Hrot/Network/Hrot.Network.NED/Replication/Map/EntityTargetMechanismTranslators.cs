@@ -228,7 +228,9 @@ namespace Hrot.Map.Common.Replication.Ingress
         private const long OrdinalValue = (long)EDescriptorType.dtTargetSchedule;
         private readonly DdsReader<EntityTargetSchedule>? _reader;
         private readonly NetworkEntityMap _entityMap;
+        [Fdp.Core.ProtocolCache("samples waiting for their entity, forgotten at a world replacement")]
         private readonly Dictionary<int, EntityTargetSchedule> _pending = new();
+        [Fdp.Core.ProtocolCache("the plan applied per network id, forgotten at a world replacement (ids are reused)")]
         private readonly Dictionary<int, EntityTargetSchedule> _appliedPlans = new();   // the last plan applied per target: a changed plan restarts the mechanism
 
         public string TopicName { get; } = CycloneDDS.Schema.DdsTopicName.Of<EntityTargetSchedule>();
@@ -246,8 +248,12 @@ namespace Hrot.Map.Common.Replication.Ingress
 
         public int DiscardIngress() { _pending.Clear(); _appliedPlans.Clear(); return _reader.DiscardAll(); }
 
+        private int _epoch;
+
         public void PollIngress(IEntityCommandBuffer cmd, ISimulationView view)
         {
+            // ⭐ CE-3803 — a replaced world reuses network ids: the last world's waiting and applied plans are not this one's
+            if (Fdp.Toolkit.Replication.Services.WorldEpoch.Moved(view, ref _epoch)) { _pending.Clear(); _appliedPlans.Clear(); }
             if (_reader is not null)
             {
                 using var loan = _reader.Take();
@@ -264,6 +270,7 @@ namespace Hrot.Map.Common.Replication.Ingress
             foreach (var id in _applied) _pending.Remove(id);
         }
 
+        [Fdp.Core.FrameScratch("cleared before each apply pass")]
         private readonly List<int> _applied = new();
 
         /// <summary>Applies one sample (the test seam); false while the entity is not built yet.</summary>

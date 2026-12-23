@@ -109,6 +109,7 @@ namespace Fdp.Toolkit.Terrain
 
         [Fdp.Core.FrameScratch("the lead cars of trains with a destroyed car, cleared and rebuilt at the top of every tick")]
         private readonly HashSet<Entity> _wrecked = new();
+        [Fdp.Core.FrameScratch("set at the top of every run")]
         private bool _health;
 
         /// <summary>The first car of <paramref name="car"/>'s train (itself when it leads).</summary>
@@ -311,7 +312,7 @@ namespace Fdp.Toolkit.Terrain
             repo.SetComponent(car, st);
         }
 
-        private float _lastDt = 1f / 60f;
+        private const float _lastDt = 1f / 60f;   // ⚠ the trailing car's velocity step: a fixed 1/60, never this tick's dt
 
         // ── the plan: stops and doors, found once ────────────────────────────────────────────────
 

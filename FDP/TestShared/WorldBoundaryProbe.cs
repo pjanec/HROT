@@ -141,7 +141,9 @@ namespace Fdp.TestShared
                     int token = BitConverter.ToInt32(il, i);
                     try
                     {
-                        var target = method.Module.ResolveMethod(token);
+                        // ⭐ CE-3803 — a method of a GENERIC type or method needs its arguments to resolve its tokens: without them every call read as none (the 12 drone-state egress translators)
+                        var target = method.Module.ResolveMethod(token, method.DeclaringType?.IsGenericType == true ? method.DeclaringType.GetGenericArguments() : null,
+                                                                 method.IsGenericMethod ? method.GetGenericArguments() : null);
                         if (match(target)) return true;
                     }
                     catch (ArgumentException) { }
