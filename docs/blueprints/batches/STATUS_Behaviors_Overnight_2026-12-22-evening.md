@@ -22,4 +22,6 @@ current-answer: the table
 | CE-13157 S4 re-run | ✅ every feature row of ab-haho-team passes after aero's SquadRide fix; ⏳ only the 15 m spacing rows — the per-man route offset asked of aero ([note](NOTE_Behaviors_To_Aero_Canopy_Stack_Offset.md)) |
 | heavy drop, live | `19f31dd113`: the probe found the `vehicles` GUIDs unresolved (a `[JsonIgnore]` hid them from the load's reference walk) — fixed + rail; F4 reworded (the Landed phase lasts 2 s). Re-run in flight |
 | ⭐ heavy drop DONE | `ab-c130-heavy-drop-raid` PASSES every row (1057 s run): F4 194 s · F5 266 / 301 s · F6 301 s · F7 424 / 426 s · F8 427 s · F9 549 s. CE-13164 / CE-13165 closed |
+| ⭐ CE-13157 DONE | ab-haho-team PASS (497 s) · ab-halo-team PASS (274 s) · ua-airborne-drop PASS — on the merged tree |
+| CE-13120 / CE-13121 the gunboat | ✅ built `628c1f7a79` (SupportAsset.Gunboat, BoatSupportByFire, FindGunboatStation + OnWaterTest); rail red-proved; `sr-call-for-fire` written, to run |
 
