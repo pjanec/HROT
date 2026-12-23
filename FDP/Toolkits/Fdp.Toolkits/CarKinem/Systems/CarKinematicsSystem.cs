@@ -341,6 +341,14 @@ namespace CarKinem.Systems
             if (fwd2D.LengthSquared() < 0.0001f) fwd2D = Vector2.UnitX;
             else fwd2D = Vector2.Normalize(fwd2D);
 
+            // ⭐ CE-13161 (HD-5) — a vehicle still lashed to its airdrop platform stands where it landed, whoever drives it
+            if (@params.Class != VehicleClass.Pedestrian && Fdp.Toolkit.Motion.CargoRig.Holds(repo, entity))
+            {
+                state.Speed = 0f;
+                if (vel.Linear != Vector3.Zero) { vel.Linear = Vector3.Zero; repo.SetComponent(entity, vel); }
+                return;
+            }
+
             // ⭐ AQ93 R-4023 — SUMO drives this body: TrafficShadowFollowSystem writes its pose from the shadow car. Nothing to integrate.
             if (nav.Mode == KinematicsMode.Traffic) return;
 

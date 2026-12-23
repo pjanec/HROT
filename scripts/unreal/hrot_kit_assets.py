@@ -43,16 +43,30 @@ def import_texture(png):
     return tex
 
 
-def instance(i, tex, base):
+def masked_material():
+    """M_HrotTexturedMasked: the texture's alpha cuts (a net, a canopy frame) - glTF alphaMode MASK / BLEND"""
+    path = "/Game/Hrot/M_HrotTexturedMasked"
+    if EAL.does_asset_exist(path): return unreal.load_asset(path)
+    m = AT.create_asset("M_HrotTexturedMasked", "/Game/Hrot", unreal.Material, unreal.MaterialFactoryNew())
+    m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
+    t = MEL.create_material_expression(m, unreal.MaterialExpressionTextureSampleParameter2D, -400, 0); t.set_editor_property("parameter_name", "Tex")
+    MEL.connect_material_property(t, "RGB", unreal.MaterialProperty.MP_BASE_COLOR); MEL.connect_material_property(t, "A", unreal.MaterialProperty.MP_OPACITY_MASK)
+    r = MEL.create_material_expression(m, unreal.MaterialExpressionScalarParameter, -400, 250); r.set_editor_property("parameter_name", "Roughness"); r.set_editor_property("default_value", 0.75)
+    MEL.connect_material_property(r, "", unreal.MaterialProperty.MP_ROUGHNESS)
+    MEL.recompile_material(m); EAL.save_loaded_asset(m); return m
+
+
+def instance(i, tex, base, look=None):
     name = f"MI_{JOB['name']}_Mat{i}"; path = f"{DEST}/{name}"
     mi = unreal.load_asset(path) if EAL.does_asset_exist(path) else AT.create_asset(name, DEST, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
     if isinstance(tex, list):   # a flat colour (no texture in the glTF)
         MEL.set_material_instance_parent(mi, unreal.load_asset("/Game/Hrot/Paint/M_HrotPaint"))
         MEL.set_material_instance_vector_parameter_value(mi, "Color", unreal.LinearColor(tex[0], tex[1], tex[2], 1))
     else:
-        MEL.set_material_instance_parent(mi, base)
+        masked = (look or {}).get("alpha") in ("MASK", "BLEND")
+        MEL.set_material_instance_parent(mi, masked_material() if masked else base)
         MEL.set_material_instance_texture_parameter_value(mi, "Tex", tex)
-    two = bool(JOB.get("twoSided", False))
+    two = bool((look or {}).get("twoSided", JOB.get("twoSided", False)))   # the glTF's doubleSided wins (measured: the truck's box walls vanished one-sided)
     o = mi.get_editor_property("base_property_overrides"); o.set_editor_property("override_two_sided", two); o.set_editor_property("two_sided", two)
     mi.set_editor_property("base_property_overrides", o)
     MEL.update_material_instance(mi); EAL.save_loaded_asset(mi)
@@ -66,7 +80,7 @@ def main():
     mats = {}
     for i, m in META["materials"].items():
         i = int(i)
-        mats[i] = instance(i, import_texture(os.path.join(JOB["dir"], m["tex"])) if "tex" in m else m["color"], base)
+        mats[i] = instance(i, import_texture(os.path.join(JOB["dir"], m["tex"])) if "tex" in m else m["color"], base, m)
     log(f"{len(mats)} textured materials")
     for part, p in META["parts"].items():
         e = {"name": f"SM_{JOB['name']}_{part}", "file": p["file"]}

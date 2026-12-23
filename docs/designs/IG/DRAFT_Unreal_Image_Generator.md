@@ -1366,6 +1366,30 @@ world's buildings), which would have drawn the C-130's floor at the map origin.*
 | canopies, seat, ropes | `hrot_parachutes.py` (OBJ) → `hrot_parachute_assets.py` (`/Game/Hrot/Airborne`, flat paint, fabric and lines two-sided); `TickDescent` runs the guide's three formulas: the canopy at his shoulders in his body frame scaled (opening, opening, 1), sinking with the collapse, the fallen sheet from collapse 0.5; the seat while Ejection + Exit; a rope per anchor down to the first static surface, the coil when ≥ 0.2 m is spare. ⏳ the seat's rocket flame, the empty seat tumbling (optional) |
 | ⏳ | pictures of each; the descent vectors (`descent-vectors-v1.json`) not yet run against our port |
 
+## ⭐ U-50 The user's downloaded models — converted, credited, wired in *(unreal-ig, `2026-12-23`; build-state: BUILT, live ⏳)*
+
+🔒 User: *"are they usable instead of our existing usually much more ugly models?"* · *"please keep importing what you can"*. Sketchfab CC-BY downloads
+(credits: HrotUnreal `THIRD_PARTY.md`); ⛔ NonCommercial ones refused (Doberman, Buffalo, stylized Chicken, Jaws).
+
+| tool | does |
+|---|---|
+| `hrot_gltf_kit.py` | a glTF vehicle → kit parts in HROT's frame (node regexes, box cuts for a gun / rotor / door leaf, the real length, the origin under the middle); keeps each material's `doubleSided` and alpha cut-out (📐 measured: imported one-sided, the truck's box wall vanished) |
+| `hrot_kit_assets.py` | the parts + base-colour textures into `/Game/Hrot/Vehicles/<name>`; two-sided / masked instances as the glTF says |
+| `hrot_gltf_clips.py` | a rigged animal: one chained take cut into named clips (pose strips found the cuts), the meshes merged into ONE body, scaled and centred IN THE FILE (⚠ a scaled actor would shrink its riders) |
+| `hrot_vehicle_kit.py` | + `"gear"` parts, + rotor parents (`MAIN_ROTOR` / `TAIL_ROTOR` in hull space; the actor places them about the hub) and pivots / rates |
+
+| HROT | drawn as now | moving parts |
+|---|---|---|
+| T-72 (1.1.222.1) | `DA_Tank_T72` (T72M1, DustyMojito) | turret, gun |
+| box truck 1053 | `DA_Truck_Box` (Truck, ROY), 11.6 m | two rear door leaves (the first opening) — ship asked to fit 1053 (CE-12045) |
+| AH-64 (+ the flame AH-64 by prefix) | `DA_Air_AH64` (AH-64D, M. M. Arrafi) | main + tail rotor |
+| F-16, A-10, any aircraft | `DA_Air_F16D` (F-16D Block 60, M. M. Arrafi) | — |
+| horse / dog / cattle | `DA_Animal_Horse` (rider seats) / `_Dog` / `_Cow` | clips: gallop, walk, idle, graze / run, idle, walk / idle, rest, attack, death |
+| ⏳ UH-60 | still `DA_Air_UH60`; `DA_Air_UH60b` built | its seats, door guns and rope anchors to port first; tail rotor not cut |
+| ⏳ | M1 Abrams, Leopard 2, T-62, Patriot, C-RAM, TRM radar, CH-47, MH-6, Comanche, Cessna, carriers, train carriages | not yet converted |
+
+Gaps: no horse death (only Horse2 has one, its mesh broken), no cow walk, no dog death.
+
 ## ⭐ Filming terrains — `demo-city-green`: parks, paths and greenery as HROT data *(unreal-ig, `2026-12-11`; build-state: BUILT)*
 
 🔒 User, `2026-12-11`: *"the test ones use little minimalistic terrain, which looks ugly and empty as there is no vegetation, no grass, lots of flat

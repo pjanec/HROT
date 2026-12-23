@@ -93,6 +93,8 @@ namespace Fdp.Toolkit.Motion
         [MarshalAs(UnmanagedType.I1)] public bool Dropping;
         public Angle Pitch;
         public Angle Roll;
+        /// <summary>⭐ CE-13154 — a canopy that dropped its remaining waypoints (<see cref="NavigationPhase.RouteCut"/>); its <see cref="NextStop"/> is the waypoint it flies to.</summary>
+        [MarshalAs(UnmanagedType.I1)] public bool Cut;
         /// <summary>⭐ Air Ops slice 4 — a plane's circle after its route's end (<see cref="FixedWingModel"/>).</summary>
         public Vector2 OrbitCenter;
         public float OrbitAngle;

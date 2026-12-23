@@ -1,0 +1,448 @@
+{
+  "$doc": "docs/designs/airborne/DESIGN_Airborne_Insertion.md \u00a710.7 S5 - red until CE-13157 (behaviors)",
+  "runFor": 520,
+  "golden": false,
+  "anchors": {
+    "apart": {
+      "on": "far",
+      "who": "Operator 4",
+      "from": "Operator 3",
+      "m": 20
+    },
+    "firstDown": {
+      "on": "field",
+      "who": "*Operator",
+      "path": "Descent.Phase",
+      "op": "==",
+      "value": "Landed"
+    }
+  },
+  "expect": [
+    {
+      "name": "F Operator 1's canopy is open at 900 m or above",
+      "on": "field",
+      "who": "Operator 1",
+      "path": "Descent.Phase",
+      "op": "==",
+      "value": "Canopy",
+      "also": [
+        {
+          "path": "SimTransform.Position.2",
+          "op": ">=",
+          "value": 1000
+        }
+      ]
+    },
+    {
+      "name": "F Operator 2's canopy is open at 900 m or above",
+      "on": "field",
+      "who": "Operator 2",
+      "path": "Descent.Phase",
+      "op": "==",
+      "value": "Canopy",
+      "also": [
+        {
+          "path": "SimTransform.Position.2",
+          "op": ">=",
+          "value": 1000
+        }
+      ]
+    },
+    {
+      "name": "F Operator 3's canopy is open at 900 m or above",
+      "on": "field",
+      "who": "Operator 3",
+      "path": "Descent.Phase",
+      "op": "==",
+      "value": "Canopy",
+      "also": [
+        {
+          "path": "SimTransform.Position.2",
+          "op": ">=",
+          "value": 1000
+        }
+      ]
+    },
+    {
+      "name": "F Operator 4's canopy is open at 900 m or above",
+      "on": "field",
+      "who": "Operator 4",
+      "path": "Descent.Phase",
+      "op": "==",
+      "value": "Canopy",
+      "also": [
+        {
+          "path": "SimTransform.Position.2",
+          "op": ">=",
+          "value": 1000
+        }
+      ]
+    },
+    {
+      "name": "F Operator 1 passes waypoint 1",
+      "on": "near",
+      "who": "Operator 1",
+      "point": [
+        2000,
+        700
+      ],
+      "within": 100
+    },
+    {
+      "name": "F Operator 1 lands within 60 m of the landing point",
+      "on": "field",
+      "who": "Operator 1",
+      "path": "Descent.Phase",
+      "op": "==",
+      "value": "Landed",
+      "also": [
+        {
+          "path": "SimTransform.Position.0",
+          "op": ">",
+          "value": 2440
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": "<",
+          "value": 2560
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": ">",
+          "value": 640
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": "<",
+          "value": 760
+        }
+      ],
+      "before": 430
+    },
+    {
+      "name": "R Operator 1 never sinks faster than 8 m/s in the last 50 m",
+      "never": {
+        "on": "field",
+        "who": "Operator 1",
+        "path": "SimVelocity.Linear.2",
+        "op": "<",
+        "value": -8,
+        "also": [
+          {
+            "path": "SimTransform.Position.2",
+            "op": "<",
+            "value": 150
+          },
+          {
+            "path": "SimTransform.Position.2",
+            "op": ">",
+            "value": 101
+          }
+        ]
+      }
+    },
+    {
+      "name": "R Operator 1 is never lost",
+      "never": {
+        "on": "field",
+        "who": "Operator 1",
+        "path": "Health.Current",
+        "op": "<=",
+        "value": 0
+      }
+    },
+    {
+      "name": "R Operator 1 and Operator 2 are never closer than 15 m in the air",
+      "never": {
+        "on": "close",
+        "who": "Operator 1",
+        "from": "Operator 2",
+        "m": 15
+      },
+      "after": "apart",
+      "before": "firstDown"
+    },
+    {
+      "name": "R Operator 1 and Operator 3 are never closer than 15 m in the air",
+      "never": {
+        "on": "close",
+        "who": "Operator 1",
+        "from": "Operator 3",
+        "m": 15
+      },
+      "after": "apart",
+      "before": "firstDown"
+    },
+    {
+      "name": "R Operator 1 and Operator 4 are never closer than 15 m in the air",
+      "never": {
+        "on": "close",
+        "who": "Operator 1",
+        "from": "Operator 4",
+        "m": 15
+      },
+      "after": "apart",
+      "before": "firstDown"
+    },
+    {
+      "name": "F Operator 2 passes waypoint 1",
+      "on": "near",
+      "who": "Operator 2",
+      "point": [
+        2000,
+        700
+      ],
+      "within": 100
+    },
+    {
+      "name": "F Operator 2 lands within 60 m of the landing point",
+      "on": "field",
+      "who": "Operator 2",
+      "path": "Descent.Phase",
+      "op": "==",
+      "value": "Landed",
+      "also": [
+        {
+          "path": "SimTransform.Position.0",
+          "op": ">",
+          "value": 2440
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": "<",
+          "value": 2560
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": ">",
+          "value": 640
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": "<",
+          "value": 760
+        }
+      ],
+      "before": 430
+    },
+    {
+      "name": "R Operator 2 never sinks faster than 8 m/s in the last 50 m",
+      "never": {
+        "on": "field",
+        "who": "Operator 2",
+        "path": "SimVelocity.Linear.2",
+        "op": "<",
+        "value": -8,
+        "also": [
+          {
+            "path": "SimTransform.Position.2",
+            "op": "<",
+            "value": 150
+          },
+          {
+            "path": "SimTransform.Position.2",
+            "op": ">",
+            "value": 101
+          }
+        ]
+      }
+    },
+    {
+      "name": "R Operator 2 is never lost",
+      "never": {
+        "on": "field",
+        "who": "Operator 2",
+        "path": "Health.Current",
+        "op": "<=",
+        "value": 0
+      }
+    },
+    {
+      "name": "R Operator 2 and Operator 3 are never closer than 15 m in the air",
+      "never": {
+        "on": "close",
+        "who": "Operator 2",
+        "from": "Operator 3",
+        "m": 15
+      },
+      "after": "apart",
+      "before": "firstDown"
+    },
+    {
+      "name": "R Operator 2 and Operator 4 are never closer than 15 m in the air",
+      "never": {
+        "on": "close",
+        "who": "Operator 2",
+        "from": "Operator 4",
+        "m": 15
+      },
+      "after": "apart",
+      "before": "firstDown"
+    },
+    {
+      "name": "F Operator 3 passes waypoint 1",
+      "on": "near",
+      "who": "Operator 3",
+      "point": [
+        2000,
+        700
+      ],
+      "within": 100
+    },
+    {
+      "name": "F Operator 3 lands within 60 m of the landing point",
+      "on": "field",
+      "who": "Operator 3",
+      "path": "Descent.Phase",
+      "op": "==",
+      "value": "Landed",
+      "also": [
+        {
+          "path": "SimTransform.Position.0",
+          "op": ">",
+          "value": 2440
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": "<",
+          "value": 2560
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": ">",
+          "value": 640
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": "<",
+          "value": 760
+        }
+      ],
+      "before": 430
+    },
+    {
+      "name": "R Operator 3 never sinks faster than 8 m/s in the last 50 m",
+      "never": {
+        "on": "field",
+        "who": "Operator 3",
+        "path": "SimVelocity.Linear.2",
+        "op": "<",
+        "value": -8,
+        "also": [
+          {
+            "path": "SimTransform.Position.2",
+            "op": "<",
+            "value": 150
+          },
+          {
+            "path": "SimTransform.Position.2",
+            "op": ">",
+            "value": 101
+          }
+        ]
+      }
+    },
+    {
+      "name": "R Operator 3 is never lost",
+      "never": {
+        "on": "field",
+        "who": "Operator 3",
+        "path": "Health.Current",
+        "op": "<=",
+        "value": 0
+      }
+    },
+    {
+      "name": "R Operator 3 and Operator 4 are never closer than 15 m in the air",
+      "never": {
+        "on": "close",
+        "who": "Operator 3",
+        "from": "Operator 4",
+        "m": 15
+      },
+      "after": "apart",
+      "before": "firstDown"
+    },
+    {
+      "name": "F Operator 4 passes waypoint 1",
+      "on": "near",
+      "who": "Operator 4",
+      "point": [
+        2000,
+        700
+      ],
+      "within": 100
+    },
+    {
+      "name": "F Operator 4 lands within 60 m of the landing point",
+      "on": "field",
+      "who": "Operator 4",
+      "path": "Descent.Phase",
+      "op": "==",
+      "value": "Landed",
+      "also": [
+        {
+          "path": "SimTransform.Position.0",
+          "op": ">",
+          "value": 2440
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": "<",
+          "value": 2560
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": ">",
+          "value": 640
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": "<",
+          "value": 760
+        }
+      ],
+      "before": 430
+    },
+    {
+      "name": "R Operator 4 never sinks faster than 8 m/s in the last 50 m",
+      "never": {
+        "on": "field",
+        "who": "Operator 4",
+        "path": "SimVelocity.Linear.2",
+        "op": "<",
+        "value": -8,
+        "also": [
+          {
+            "path": "SimTransform.Position.2",
+            "op": "<",
+            "value": 150
+          },
+          {
+            "path": "SimTransform.Position.2",
+            "op": ">",
+            "value": 101
+          }
+        ]
+      }
+    },
+    {
+      "name": "R Operator 4 is never lost",
+      "never": {
+        "on": "field",
+        "who": "Operator 4",
+        "path": "Health.Current",
+        "op": "<=",
+        "value": 0
+      }
+    },
+    {
+      "name": "F the team is assembled",
+      "on": "bunched",
+      "who": "*Operator",
+      "m": 20,
+      "after": "F Operator 4 lands within 60 m of the landing point",
+      "before": 520
+    }
+  ]
+}

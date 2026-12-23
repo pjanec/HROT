@@ -1702,6 +1702,10 @@ namespace Fdp.Core
         /// ⚠ The backend block (434–449) is full; 486 measured free in backend, behaviors, ui and coordinator 2026-11-15.</summary>
         public const int ChargeTimer = 486;
 
+        /// <summary><c>CargoRig</c> — ⭐ CE-13161 (docs/designs/airborne/DESIGN_Airborne_Insertion.md §11.12): a vehicle rigged for an airdrop, recorded, saved, replicated (<c>dtCargoRig</c> 279).
+        /// ⚠ 501 measured free on coordinator, behaviors, ui, terrain, backend, unreal-ig and aero 2026-12-23. ⛔ After it only 504, 509 and 510 are left below MAX_COMPONENT_TYPES (512).</summary>
+        public const int CargoRig = 501;
+
         // ⭐ R-4276 / CE-4616 (docs/designs/aggregate-units/DESIGN_Stochastic_Units_And_Resolution.md §23) — the stochastic unit's
         //   contract, fixed by coordinator 2026-11-16 for the three exp/agg lanes; measured free on every lane (no constant, no [ComponentId]).
         /// <summary><c>AggregateUnit</c> — a unit's resolution, echelon, formation and state (§22). Reserved for exp/agg-backend.</summary>
