@@ -1,0 +1,43 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 - CE-5077 (docs/designs/vehicle-tactics/DESIGN_Vehicle_Collisions.md \u00a74): vv-dozer-pushes-car",
+ "runFor": 40,
+ "golden": false,
+ "expect": [
+  {
+   "name": "the pickup is pushed at least 5 m north",
+   "on": "field",
+   "who": "Car",
+   "path": "SimTransform.Position.1",
+   "op": ">=",
+   "value": 155,
+   "atEnd": true
+  },
+  {
+   "name": "the pickup is never inside the dozer (centres closer than their half lengths)",
+   "never": {
+    "on": "close",
+    "who": "Dozer",
+    "from": "Car",
+    "m": 5.5
+   }
+  },
+  {
+   "name": "the pickup is hurt by the push",
+   "on": "field",
+   "who": "Car",
+   "path": "Health.Current",
+   "op": "<",
+   "value": 1000,
+   "atEnd": true
+  },
+  {
+   "name": "the dozer is not damaged",
+   "on": "field",
+   "who": "Dozer",
+   "path": "Health.Current",
+   "op": ">=",
+   "value": 1000,
+   "atEnd": true
+  }
+ ]
+}

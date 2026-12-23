@@ -83,7 +83,7 @@ namespace Fdp.Toolkit.Combat.Systems
         /// </summary>
         public static float NonLethalFloor(EntityRepository repo, Entity entity, in Health health, HitEffect effect)
         {
-            if (effect is HitEffect.Kinetic or HitEffect.Impact) return 0f;   // ⭐ CE-1967 — a vehicle's impact is lethal force, not a baton
+            if (effect is HitEffect.Kinetic or HitEffect.Impact or HitEffect.Crush) return 0f;   // ⭐ CE-1967 — a vehicle's impact is lethal force, not a baton
             float line = repo.IsComponentTypeRegistered<InjuryThresholds>() && repo.HasComponent<InjuryThresholds>(entity)
                 ? repo.GetComponentRO<InjuryThresholds>(entity).IncapacitatedBelow * health.Max
                 : 0.01f * health.Max;
@@ -153,7 +153,9 @@ namespace Fdp.Toolkit.Combat.Systems
                 // ⭐⭐ CE-4670 (vehicle appearance VA-7, VA-S1) — HOW it was destroyed, decided ONCE, by this owner, on the hit that kills it: the part it
                 //   landed on against the type's stowage (DestructionKinds, the one rule). A person stays None; HealthStateSinceSystem clears it when it lives again.
                 if (wasAlive && health.Current <= 0f && health.Destruction == DestructionKind.None)
-                    health.Destruction = DestructionKinds.Decide(Fdp.Toolkit.Physics.BodyParts.BodyZones.Of(repo, targetEntity), evt.HasBodyPart != 0, evt.BodyPart);
+                    health.Destruction = evt.Effect == HitEffect.Crush && DestructionKinds.Decide(Fdp.Toolkit.Physics.BodyParts.BodyZones.Of(repo, targetEntity), false, 0) != DestructionKind.None
+                        ? DestructionKind.Crushed   // ⭐ CE-5079 (VC-2) — driven over by a heavy hull: flat (a person stays None)
+                        : DestructionKinds.Decide(Fdp.Toolkit.Physics.BodyParts.BodyZones.Of(repo, targetEntity), evt.HasBodyPart != 0, evt.BodyPart);
 
                 // ⭐⭐ CE-3219 (civilians B-1, CV-6 ⓑ) — the hit's non-lethal effect is STORED beside Health by the same owner (never derived
                 //   from Health, rule I1): until when the man is knocked down, irritated, stunned. Replicated as dtEffectState.

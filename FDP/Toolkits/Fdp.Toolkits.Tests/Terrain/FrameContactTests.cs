@@ -217,5 +217,56 @@ namespace Fdp.Toolkit.Terrain.Tests
             Tick();
             Assert.Equal(5.5f, At(load).X, 2);
         }
+    
+        // ── CE-5078…5080 vehicle against vehicle ────────────────────────────────────────────────
+
+        private static readonly Fdp.Core.DISEntityType DozerDis = new() { Kind = 1, Domain = 1, Country = 225, Category = 3, Subcategory = 22 };
+
+        /// <summary>
+        /// ⭐ CE-5079 / CE-5080 (DESIGN_Vehicle_Collisions §1, R-5072) — THE RULE, from the mover's contact-breach.json row: a tank (or IFV) drives over a WHEELED vehicle of at
+        /// most 3.5 t; a bulldozer pushes a vehicle of at most 25 t; everything else stops. 🔴 Red-proof: the crush column ignored ⇒ the tank stops at the pickup.
+        /// </summary>
+        [Fact]
+        public void CE5079_TheRule_TankCrushesALightCar_DozerPushes_TheRestStop()
+        {
+            var t = ContactBreachTable.Shared;
+            Assert.Equal(FrameContacts.VehicleContact.Crush, FrameContacts.Decide(t, true, 41000f, default, false, otherWheeled: true, otherKg: 2100f));   // T-72 → pickup
+            Assert.Equal(FrameContacts.VehicleContact.Crush, FrameContacts.Decide(t, true, 27000f, default, false, otherWheeled: true, otherKg: 2400f));   // Bradley → HMMWV
+            Assert.Equal(FrameContacts.VehicleContact.Stop, FrameContacts.Decide(t, true, 41000f, default, false, otherWheeled: true, otherKg: 8000f));    // a lorry is too heavy
+            Assert.Equal(FrameContacts.VehicleContact.Stop, FrameContacts.Decide(t, true, 41000f, default, false, otherWheeled: false, otherKg: 2000f));   // only a WHEELED one is flattened
+            Assert.Equal(FrameContacts.VehicleContact.Push, FrameContacts.Decide(t, true, 49000f, DozerDis, false, otherWheeled: true, otherKg: 2100f));   // D9 → pickup
+            Assert.Equal(FrameContacts.VehicleContact.Stop, FrameContacts.Decide(t, true, 49000f, DozerDis, false, otherWheeled: false, otherKg: 41000f)); // D9 → T-72
+            Assert.Equal(FrameContacts.VehicleContact.Stop, FrameContacts.Decide(t, false, 2100f, default, true, otherWheeled: true, otherKg: 2400f));     // a ramming pickup
+            Assert.Equal(FrameContacts.VehicleContact.Stop, FrameContacts.Decide(t, true, 41000f, default, false, otherWheeled: true, otherKg: 0f));       // mass unknown: never crushed
+        }
+
+        /// <summary>
+        /// ⭐ CE-5078 (VC-1) — a car driven INTO another HROT car is put back where it stood (it stops; its speed zeroed), both are hurt ONCE, the other is not moved; a car that
+        /// already overlapped one (spawned so) is never frozen by it. 🔴 Red-proof: no put-back ⇒ the car ends inside the other.
+        /// </summary>
+        [Fact]
+        public void CE5078_ACarDrivenIntoAnother_StopsWhereItStood_BothHurt()
+        {
+            var a = Jeep(new Vector3(30f, 20f, 0f));
+            var b = Jeep(new Vector3(36f, 20f, 0f));
+            Tick();
+            _w.SetComponent(a, new SimTransform { Position = new Vector3(31f, 20f, 0f), Rotation = Quaternion.Identity });   // 31 + 2.25 < 36 − 2.25: clear
+            Tick();
+            Assert.Equal(31f, At(a).X, 3);
+            _w.SetComponent(a, new SimTransform { Position = new Vector3(32.5f, 20f, 0f), Rotation = Quaternion.Identity });  // into it
+            Tick();
+            Assert.Equal(31f, At(a).X, 3);   // put back
+            Assert.Equal(36f, At(b).X, 3);   // never moved
+            Assert.Single(_hits, h => h.HitEntity == a && h.Source == b);
+            Assert.Single(_hits, h => h.HitEntity == b && h.Source == a);
+            Assert.Equal(1, _carry.Contacts.VehicleStops);
+
+            var c = Jeep(new Vector3(50f, 20f, 0f));
+            var d = Jeep(new Vector3(52f, 20f, 0f));   // spawned overlapping
+            Tick();
+            _w.SetComponent(c, new SimTransform { Position = new Vector3(49f, 20f, 0f), Rotation = Quaternion.Identity });
+            Tick();
+            Assert.Equal(49f, At(c).X, 3);   // free to drive out of it
+        }
     }
 }

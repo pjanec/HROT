@@ -33,6 +33,12 @@ namespace Fdp.Toolkit.Combat
         /// while (<see cref="EffectState.BurningUntil"/>); the Health owner's <c>BurnSystem</c> burns him each second meanwhile. Appended (a wire byte).
         /// </summary>
         Burning = 6,
+
+        /// <summary>
+        /// ⭐ <c>CE-5079</c> (VC-2; docs/designs/vehicle-tactics/DESIGN_Vehicle_Collisions.md §1, R-5072) — a heavy hull drove OVER a light vehicle: a lethal blow
+        /// (never floored); the Health owner marks the vehicle it kills <see cref="DestructionKind.Crushed"/>. Appended: rides the wire as a byte.
+        /// </summary>
+        Crush = 7,
     }
 
     /// <summary>
