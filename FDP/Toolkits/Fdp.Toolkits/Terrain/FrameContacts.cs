@@ -128,6 +128,17 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>Ticks a vehicle was pushed by a blade on this node.</summary>
         public int VehiclePushes { get; private set; }
 
+        /// <summary>
+        /// ⭐ CE-5078 — an HROT vehicle HANDED TO SUMO (its intent or its kinematics in <c>Traffic</c> mode): SUMO moves it and brakes it for the HROT bodies it is told of, so it is
+        /// SUMO's (user <c>2026-12-23</c>: <i>"the vehicles controlled by HROT, not those from Sumo, should not overlap"</i>). 📐 Putting it back fought SUMO's positions:
+        /// <c>va-dozer-breach-wall</c>'s car never passed the cut. ⚠ The same two-field test as <c>Hrot.Traffic.TrafficBodies.HandedToSumo</c>, which this assembly cannot reach.
+        /// </summary>
+        public static bool SumoDrives(EntityRepository repo, Entity e)
+            => (repo.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.NavigationIntent>() && repo.HasComponent<Fdp.Toolkit.Navigation.NavigationIntent>(e)
+                && repo.GetComponentRO<Fdp.Toolkit.Navigation.NavigationIntent>(e).Mode == Fdp.Toolkit.Navigation.NavigationMode.Traffic)
+               || (repo.IsComponentTypeRegistered<global::CarKinem.Core.NavState>() && repo.HasComponent<global::CarKinem.Core.NavState>(e)
+                   && repo.GetComponentRO<global::CarKinem.Core.NavState>(e).Mode == global::CarKinem.Core.KinematicsMode.Traffic);
+
         /// <summary>A crushed hulk (destroyed, <see cref="DestructionKind.Crushed"/>) is flat: no hull meets it.</summary>
         public static bool Flat(EntityRepository repo, Entity e)
             => repo.HasComponent<Health>(e) && repo.GetComponentRO<Health>(e) is { Current: <= 0f, Destruction: DestructionKind.Crushed };
@@ -284,6 +295,7 @@ namespace Fdp.Toolkit.Terrain
                 if (cls is not (LocomotionClass.Wheeled or LocomotionClass.Tracked or LocomotionClass.Amphibious or LocomotionClass.Surface)) continue;
                 if (repo.HasComponent<FramedBuilding>(e)) continue;                                   // frame against frame: later (vehicle against vehicle)
                 if (repo.HasComponentByTypeId(e, GlobalComponentIds.TrafficCar)) continue;             // a SUMO car is SUMO's, not an HROT body
+                if (SumoDrives(repo, e)) continue;                                                     // ⭐ CE-5078 — nor is an HROT car while SUMO drives it (va-dozer-breach-wall)
                 if (embarked && repo.HasComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(e)) continue;   // carried in another vehicle
                 if (!Fdp.Toolkit.Diagnostics.Gizmos.EntityFootprint.HullDimensions(repo, e, out float len, out float wid)) continue;
                 if (Flat(repo, e)) continue;                                                           // ⭐ CE-5079 — a crushed hulk is flat: met by nothing
