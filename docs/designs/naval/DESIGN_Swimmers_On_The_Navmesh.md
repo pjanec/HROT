@@ -7,6 +7,7 @@ stale-below: § HISTORY at the end (revisions 1 and 2 — superseded by the revi
 known-rot: none
 known-conflict: DESIGN_Water_And_Boats.md §9d (CE-3736 "the splice") — this design REPLACES the splice for the near-shore band; until built, §9d is the as-built
 related-designs:
+  - DESIGN_Open_Sea_Navigation.md — terrain's: open-sea SHIPS (deeper than the Ship class) off the navmesh, a deep-water grid, berths as route waypoints; its OS-R8 calls THIS design's open-water detour (§8.2 ④, owner backend) — one steering for swimmers and ships
   - ../motion-models/DESIGN_Motion_Domains.md — §5l applies THIS principle to amphibious vehicles (one mesh over ground + water, the water a priced area)
   - DESIGN_Water_And_Boats.md — OWNS the water (one network, CE-13127), the swim rule (Swim, CE-13095), the splice (§9d, CE-3736), boats' layers (§9g)
   - DESIGN_Vehicles_With_Decks.md — OWNS a vehicle's layout, its ramp, boarding by the ramp (CE-3738, CE-3801)
@@ -252,7 +253,7 @@ toward where he is going, round any hull in the way.
 | ① **outside the band** | a request whose START (or END) is in the water and does NOT project onto the infantry mesh within `BankSearchM` of it is outside the band |
 | ② **the answer** | start outside, end inside: a straight `OpenSea` leg to the ENTRY POINT — the point on his line to the goal that lies `InnerMarginM` (10 m) INSIDE the band (so his next request starts in the band, never at its edge) — then the band's normal plan. End outside, start inside: the mirror (the band plan to its exit point, then the leg out). BOTH outside (re-boarding a ship at sea, swimming between two ships): ONE straight leg start → goal |
 | ③ **marking** | every open-sea waypoint `Surface = Water` (R4); ⛔ no new traversal kind |
-| ④ **the hull detour — on EVERY swum leg** *(band and open sea alike: the carve only cuts slow ships, so a fast boat in the band needs it too)* | in the walker's step: if the straight line from him to his next waypoint crosses a vessel's box padded by his radius (0.3 m) + `HullPadM` (1 m), he swims to the box's corner on the side he chose, then on; the side is chosen ONCE — the corner nearer his line — and KEPT (`SwimDetour`) until his line to the waypoint clears the box. ⛔ No side flip while the box still blocks (the hysteresis) |
+| ④ **the hull detour — ONE open-water steering, `OpenWaterSteer`** *(shared: the swimmer's step calls it on EVERY swum leg — band and open sea alike, the carve only cuts slow ships; terrain's open-sea SHIPS call it from `NavalMotionSystem`, CE-5088, their OS-R8; ⛔ never a second copy)* | in the walker's step: if the straight line from him to his next waypoint crosses a vessel's box padded by his radius (0.3 m) + `HullPadM` (1 m), he (or the ship) heads for the box's corner on the side chosen, then on; the side is chosen ONCE — the corner nearer the line — and KEPT (`OpenWaterDetour`, on the mover's own entity) until the line to the waypoint clears the box. Inputs: the mover's position, radius, next waypoint, `VesselBoxes`, its own `OpenWaterDetour`, the vessel to skip (⑤); output: the heading. A ship passes its half-beam as its radius and skips its OWN box. ⛔ No side flip while the box still blocks (the hysteresis) |
 | ⑤ **the goal vessel** | a vessel whose padded box contains his `FinalDestination` is never detoured round — its ramp or ladder is ON it. The same test as R5's "the hull a request is ordered to board" |
 | ⑥ **moving goals** | the Embark node's re-walk (`RewalkMetres`) re-issues the move when the boarding point moves; each re-issue re-plans ② — nothing new |
 | ⑦ **the boxes** | `VesselBoxes`: a per-view table filled IN PLACE in the walker phase's serial pre-pass from the tick-start view, by the `VehicleCover` rule (one filler, two callers), vessels only (a box over the water). 0 B in a steady frame |
@@ -280,26 +281,36 @@ classDiagram
       NEW - per view, filled in place
       boxes of vessels over water
     }
-    class SwimDetour {
+    class OpenWaterDetour {
       NEW - unmanaged, recorded, own entity
       Vessel : EntityRef
       Side : sbyte
     }
+    class OpenWaterSteer {
+      NEW - static, the ONE open-water detour
+      Heading(pos, radius, next, boxes, ref detour, skip)
+    }
+    class NavalMotionSystem {
+      terrain CE-5088 - open-sea ships
+    }
     class CarKinematicsSystem {
       existing - walker step
-      hull detour on swum legs NEW
+      calls OpenWaterSteer on swum legs NEW
     }
     class EmbarkNodes {
       existing - re-walk on a moved point
     }
     PathfindingSolverSystem --> OpenSea
     VesselBoxes --> VehicleCover : the one rule
-    CarKinematicsSystem --> VesselBoxes : reads, tick-start
-    CarKinematicsSystem --> SwimDetour : writes its own
+    CarKinematicsSystem --> OpenWaterSteer
+    NavalMotionSystem --> OpenWaterSteer : terrain OS-R8
+    OpenWaterSteer --> VesselBoxes : reads, tick-start
+    OpenWaterSteer --> OpenWaterDetour : the caller's own
     EmbarkNodes ..> PathfindingSolverSystem : re-issues the move
 ```
-*What the picture shows that prose hid: the open sea adds no planner of its own — a static helper beside the existing bank splice — and the only state is
-one small component on the swimmer himself; the boxes come from the rule vehicle cover already uses.*
+*What the picture shows that prose hid: the open sea adds no planner of its own — a static helper beside the existing bank splice; the detour is ONE static
+function that swimmers and terrain's open-sea ships both call, its only state a small component on the mover itself; the boxes come from the rule vehicle
+cover already uses.*
 
 ```mermaid
 sequenceDiagram
@@ -331,7 +342,9 @@ graph TD
     PRE[walker phase serial pre-pass - every tick] -->|fills| VB[VesselBoxes - per view, in place]
     CK[CarKinematicsSystem - Muscle, every tick, per entity] --> TP
     CK --> VB
-    CK -->|own entity| SD[SwimDetour]
+    CK -->|OpenWaterSteer, own entity| SD[OpenWaterDetour]
+    NM[NavalMotionSystem - terrain CE-5088, open-sea ships] -->|OpenWaterSteer, own entity| SD
+    NM --> VB
 ```
 *Who runs what each tick: the pre-pass fills the boxes once; each swimmer reads them and writes only his own detour state (the parallel rule).*
 
