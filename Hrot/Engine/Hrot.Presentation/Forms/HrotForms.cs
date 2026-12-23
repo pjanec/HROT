@@ -29,6 +29,7 @@ public static class HrotForms
             FormCatalogue.Register(CrewAndCargo);
             FormCatalogue.Register(DeviceForm.Decl);   // ⭐ SD-S5e (D-175) — a device's links, stacking and what it controls
             FormCatalogue.Register(Shape);
+            FormCatalogue.Register(Weather);   // ⭐ CE-6602
             FormCatalogue.Register(Scenario);
         }
     }
@@ -255,7 +256,7 @@ public static class HrotForms
             {
                 // ⭐ U-23 part 5 — the make-playable toggle (was the Playable tab's): an owner-side add / remove, the ONE op (PlayableOps)
                 Label = "Playable", Kind = FieldKind.Toggle,
-                Has = (w, e) => w.IsComponentTypeRegistered<Hrot.Common.Playable>(),
+                Has = (w, e) => w.IsComponentTypeRegistered<Hrot.Common.Playable>() && IsActor(w, e),   // ⭐ CE-6592 ⑨ — not a map graphic
                 ReadNumber = (w, e) => w.HasComponent<Hrot.Common.Playable>(e) ? 1 : 0,   // derived: the PRESENCE of the component — no attribute reads that
                 Apply = (w, e, v, _) => PlayableOps.SetPlayable(w, e, v != 0) ? null : "not available",
             },
@@ -361,6 +362,7 @@ public static class HrotForms
             new FormList
             {
                 Label = "Knows about", RowLabels = SeedWords,
+                Has = IsActor,   // ⭐ CE-6592 ⑨ — not a map graphic
                 Fill = FillSeeds,
                 Footer = SeedsFooter,
                 AddLabel = "Add...",
@@ -385,6 +387,7 @@ public static class HrotForms
             new FormList
             {
                 Label = "Commander",
+                Has = IsActor,   // ⭐ CE-6592 ⑨ — not a map graphic
                 Fill = FillCommander,
                 Footer = (w, e) => CommanderOf(w, e).IsNull ? "no commander" : null,
                 RemoveLabel = "Detach",
@@ -473,7 +476,15 @@ public static class HrotForms
     }
 
     /// <summary>⭐ CE-4973 (LC-47) — a soldier's rows (his weapon, what is in hand, aboard, carried, carries, second man) are not a UNIT's (a squad, a platoon: <see cref="UnitFacts.IsUnit"/>).</summary>
-    private static bool IsMan(EntityRepository w, Entity e) => !UnitFacts.IsUnit(w, e);
+    private static bool IsMan(EntityRepository w, Entity e) => !UnitFacts.IsUnit(w, e) && !IsGraphic(w, e);
+
+    /// <summary>⭐ CE-6592 ⑨ (ui; found walking tutorial T12) — a MAP GRAPHIC (a route, an area, a minefield, a weather region — <see cref="Fdp.Toolkit.Perception.MapGraphic"/>,
+    /// the ONE marker <see cref="Fdp.Toolkit.Perception.PhysicalPresence.IsHidden"/> reads) is not an actor: it boards nothing, knows nothing, answers to no commander, is not
+    /// playable. 📌 A weather region's Unit tab offered Board…, Knows about, Commander…, Carried by… — every actor row.</summary>
+    private static bool IsGraphic(EntityRepository w, Entity e)
+        => w.IsComponentTypeRegistered<Fdp.Toolkit.Perception.MapGraphic>() && w.HasComponent<Fdp.Toolkit.Perception.MapGraphic>(e);
+
+    private static bool IsActor(EntityRepository w, Entity e) => !IsGraphic(w, e);
 
     private static bool IsPersonCarrier(EntityRepository w, Entity v)
         => w.IsAlive(v) && w.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.PersonCarrier>() && w.HasComponent<Fdp.Toolkit.Behavior.Components.PersonCarrier>(v);
@@ -762,7 +773,6 @@ public static class HrotForms
 
     private static bool HasSpawn(EntityRepository w, Entity e) => w.IsComponentTypeRegistered<Hrot.Common.SpawnArea>() && w.HasComponent<Hrot.Common.SpawnArea>(e);
     private static bool HasWeather(EntityRepository w, Entity e) => w.IsComponentTypeRegistered<Fdp.Toolkit.Weather.WeatherConditions>() && w.HasComponent<Fdp.Toolkit.Weather.WeatherConditions>(e);
-    private static ref readonly Fdp.Toolkit.Weather.WeatherConditions Weather(EntityRepository w, Entity e) => ref w.GetComponentRO<Fdp.Toolkit.Weather.WeatherConditions>(e);
 
     private static readonly string[] Precipitations = { "None", "Drizzle", "Rain", "Snow", "Sleet", "Hail" };   // Weather.PrecipitationKind
 
@@ -862,15 +872,16 @@ public static class HrotForms
     }
 
     /// <summary>
-    /// ⭐ D5 — the <b>Shape</b> form (§3): offered for a spawn area or a weather region. Spawn area: side, facing. Weather region: the authored scalars of
-    /// <c>WeatherConditions</c> (the global weather's form is the Scenario form's). ⏳ Not yet: kind / name / point count / length (read-only), a route's legs
-    /// (CE-4284, a list — not a scalar attribute), the wind levels and cloud layers (lists, not attributes yet).
+    /// ⭐ D5 — the <b>Shape</b> form (§3): offered for a spawn area — side, facing. ⏳ Not yet: kind / name / point count / length (read-only), a route's legs
+    /// (CE-4284, a list — not a scalar attribute).
+    /// ⭐ CE-6602 (ui; found walking tutorial T12) — a weather region's weather moved to its own <see cref="Weather"/> tab: on <i>Shape</i> nobody looking for the
+    /// fog found it (the walk concluded it could not be set at all).
     /// </summary>
     public static readonly FormDecl Shape = new()
     {
         Id = "form.shape", Title = "Shape", Order = 30,
-        Offers = (w, e) => HasSpawn(w, e) || HasWeather(w, e),
-        Fields = Join(new[]
+        Offers = HasSpawn,
+        Fields = new[]
         {
             new FormField
             {
@@ -878,9 +889,20 @@ public static class HrotForms
                 ChoiceValue = SideChoiceValue,
             },
             new FormField { Label = "Facing", Attribute = "SpawnArea.FacingDeg", Min = 0, Max = 360 },
-            // the region's weather: the ONE weather row set (WeatherRows), shared with the Scenario form
-        }, WeatherRows()),
-        After = Hrot.UI.Common.Weather.WeatherLayersEditor.Draw,   // ⭐ CE-4346 — a weather region's levels / layers: the same editor as the global weather (nothing drawn for a spawn area)
+        },
+    };
+
+    /// <summary>
+    /// ⭐ CE-6602 (ui; found walking tutorial T12; Weather &amp; Time §7 E-3) — the <b>Weather</b> form: a weather region's authored <c>WeatherConditions</c> —
+    /// the ONE weather row set (<see cref="WeatherRows"/>) and the ONE levels / layers editor, both shared with the Scenario form's Global weather (ruling 9:
+    /// the same fields, not a second editor). Was the second half of the Shape form.
+    /// </summary>
+    public static readonly FormDecl Weather = new()
+    {
+        Id = "form.weather", Title = "Weather", Order = 31,
+        Offers = HasWeather,
+        Fields = WeatherRows(),
+        After = Hrot.UI.Common.Weather.WeatherLayersEditor.Draw,   // ⭐ CE-4346 — the region's levels / layers: the same editor as the global weather
     };
 
     /// <summary>The authored weather scalars as form rows — ONE set, used by the Shape form (a weather region) and the Scenario form (the global weather).</summary>
