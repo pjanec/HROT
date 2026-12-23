@@ -1372,6 +1372,7 @@ public sealed class MenuOrdersTests : IDisposable
         Assert.Contains(Item(GlobalActionIds.Rotate), b);
         Assert.Contains(Item(GlobalActionIds.Delete), b);
         Assert.DoesNotContain(Item(GlobalActionIds.EditOverlay), b);
+        Assert.DoesNotContain(Item(GlobalActionIds.AddRuleForArea), b);   // no area to enter
         var d = ContextMenuProjectorGizmo.MenuJsonFor(_w, ditch);
         Assert.Contains(Item(GlobalActionIds.EditOverlay), d);
         Assert.DoesNotContain(Item(GlobalActionIds.Rotate), d);

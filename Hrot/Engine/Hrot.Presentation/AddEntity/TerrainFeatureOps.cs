@@ -43,6 +43,19 @@ public static class TerrainFeatureOps
            && world.GetComponentRO<TerrainFeature>(e).Kind is not (0 or TerrainFeature.Ground) && FeatureExpander.IsKnown(world.GetComponentRO<TerrainFeature>(e).Kind);
 
     /// <summary>
+    /// ⭐⭐ CE-6593 (found walking tutorial M1 — DESIGN_Threaded_Simulation_Presentation D-9: <i>"the UI writes simulated state ONLY as commands into S"</i>) — THE one write of a placed terrain feature from the UI: ONE edit
+    /// step (<see cref="EditSteps"/>; on a threaded node the bracket is forwarded to S in order with the write), the write itself run on the world that OWNS the feature (<see cref="Fdp.Core.Threading.SimJobs.Run(EntityRepository, Action{EntityRepository}, string)"/> —
+    /// posted to the sim thread when threaded, now otherwise). 📐 Measured live on the threaded editor: a typed heading, a depth, a material written straight into the presentation world was put back by the next
+    /// staging pull — every terrain Details edit was lost. Every op of this class and of <see cref="GroundFeatureOps"/> writes through here.
+    /// </summary>
+    internal static void Write(EntityRepository world, Entity e, string label, Action<EntityRepository, Entity> write)
+    {
+        EditSteps.Begin(world, label);
+        try { Fdp.Core.Threading.SimJobs.Run(world, sim => { if (sim.IsAlive(e)) write(sim, e); }, label); }
+        finally { EditSteps.End(world); }
+    }
+
+    /// <summary>
     /// ⭐ CE-5017 (docs/DESIGN_Terrain_Editor_UX.md §5 TE-9) — <paramref name="op"/> over every one of <paramref name="entities"/> as ONE edit step (the per-entity ops' own steps nest inside —
     /// <c>WorldUndoRecorder</c>: only the outermost bracket is the step). Returns how many it changed.
     /// </summary>
@@ -106,15 +119,14 @@ public static class TerrainFeatureOps
         var f = world.GetComponentRO<TerrainFeature>(e);
         var family = FamilyOf(f.Kind);
         if (family is null || f.Kind == kind || System.Array.IndexOf(family, kind) < 0) return false;
-        EditSteps.Begin(world, "Change terrain kind");
-        try
+        byte from = f.Kind; bool resetWall = family == WallKinds;
+        Write(world, e, "Change terrain kind", (w, x) =>
         {
-            ref var w = ref world.GetComponentRW<TerrainFeature>(e);
-            w.Kind = kind;
-            if (family == WallKinds) { w.Template = default; w.Pad = 0f; }
-        }
-        finally { EditSteps.End(world); }
-        RenameIfDefault(world, e, f.Kind, kind);
+            ref var t = ref w.GetComponentRW<TerrainFeature>(x);
+            t.Kind = kind;
+            if (resetWall) { t.Template = default; t.Pad = 0f; }
+            RenameIfDefault(w, x, from, kind);
+        });
         return true;
     }
 
@@ -133,9 +145,7 @@ public static class TerrainFeatureOps
         var f = world.GetComponentRO<TerrainFeature>(e);
         if (System.Array.IndexOf(WallKinds, f.Kind) < 0 || f.Template.ToString() == material) return false;
         if (material.Length > 0 && !TerrainMaterialLibrary.Shared.TryGet(material, out _)) return false;
-        EditSteps.Begin(world, "Set material");
-        try { world.GetComponentRW<TerrainFeature>(e).Template = new FixedString32(material); }
-        finally { EditSteps.End(world); }
+        Write(world, e, "Set material", (w, x) => w.GetComponentRW<TerrainFeature>(x).Template = new FixedString32(material));
         return true;
     }
 
@@ -145,9 +155,7 @@ public static class TerrainFeatureOps
         if (!IsEditable(world, e)) return false;
         var f = world.GetComponentRO<TerrainFeature>(e);
         if (f.Kind != TerrainFeature.Wood || IsBurnt(f) == burnt) return false;
-        EditSteps.Begin(world, "Set wood look");
-        try { world.GetComponentRW<TerrainFeature>(e).Template = burnt ? new FixedString32(FeatureExpander.BurntLook) : default; }
-        finally { EditSteps.End(world); }
+        Write(world, e, "Set wood look", (w, x) => w.GetComponentRW<TerrainFeature>(x).Template = burnt ? new FixedString32(FeatureExpander.BurntLook) : default);
         return true;
     }
 
@@ -172,9 +180,7 @@ public static class TerrainFeatureOps
         if (!IsEditable(world, e)) return false;
         var f = world.GetComponentRO<TerrainFeature>(e);
         if (!PadInRange(f.Kind, value) || f.Pad == value) return false;
-        EditSteps.Begin(world, f.Kind switch { TerrainFeature.Row => "Set tree spacing", TerrainFeature.Group => "Set tree count", TerrainFeature.Wood or TerrainFeature.Scatter => "Set density", TerrainFeature.Runway => "Set runway width", _ => "Set height" });
-        try { world.GetComponentRW<TerrainFeature>(e).Pad = value; }
-        finally { EditSteps.End(world); }
+        Write(world, e, f.Kind switch { TerrainFeature.Row => "Set tree spacing", TerrainFeature.Group => "Set tree count", TerrainFeature.Wood or TerrainFeature.Scatter => "Set density", TerrainFeature.Runway => "Set runway width", _ => "Set height" }, (w, x) => w.GetComponentRW<TerrainFeature>(x).Pad = value);
         return true;
     }
 
@@ -184,9 +190,7 @@ public static class TerrainFeatureOps
         if (!IsEditable(world, e) || string.IsNullOrEmpty(recipe)) return false;
         var f = world.GetComponentRO<TerrainFeature>(e);
         if (f.Kind != TerrainFeature.Scatter || f.Template.ToString() == recipe) return false;
-        EditSteps.Begin(world, "Set scatter recipe");
-        try { world.GetComponentRW<TerrainFeature>(e).Template = new FixedString32(recipe); }
-        finally { EditSteps.End(world); }
+        Write(world, e, "Set scatter recipe", (w, x) => w.GetComponentRW<TerrainFeature>(x).Template = new FixedString32(recipe));
         return true;
     }
 
@@ -199,9 +203,7 @@ public static class TerrainFeatureOps
         if (!IsEditable(world, e)) return false;
         var f = world.GetComponentRO<TerrainFeature>(e);
         if (!HasSeed(f.Kind) || f.Seed == seed) return false;
-        EditSteps.Begin(world, "Set seed");
-        try { world.GetComponentRW<TerrainFeature>(e).Seed = seed; }
-        finally { EditSteps.End(world); }
+        Write(world, e, "Set seed", (w, x) => w.GetComponentRW<TerrainFeature>(x).Seed = seed);
         return true;
     }
 
@@ -216,6 +218,18 @@ public static class TerrainFeatureOps
     /// <summary>Whether the kind is a single item with a heading (a tree, a clutter item, a house).</summary>
     public static bool HasHeading(byte kind) => kind is TerrainFeature.Tree or TerrainFeature.Clutter or TerrainFeature.House;
 
+    /// <summary>
+    /// ⭐ CE-6591 (DESIGN_Terrain_Editor_UX §5a TE-20 ③) — THE heading write of a placed terrain feature, shared by this tab's <see cref="SetHeading"/> (a tree, a clutter item, a house) and
+    /// <see cref="GroundFeatureOps.SetHeading"/> (a point earthwork): <see cref="TerrainFeature.HeadingDeg"/> (what the bake reads) and the transform's yaw (what the map reads; feature heading = yaw − 90°,
+    /// <see cref="TerrainBirth.HeadingOf"/>), ONE step on the owning world (<see cref="Write"/>).
+    /// </summary>
+    internal static void WriteHeading(EntityRepository world, Entity e, float degrees, string label)
+        => Write(world, e, label, (w, x) =>
+        {
+            w.GetComponentRW<TerrainFeature>(x).HeadingDeg = degrees;
+            if (w.HasComponent<SimTransform>(x)) w.GetComponentRW<SimTransform>(x).Rotation = SimMath.FromYaw((degrees + 90f) * MathF.PI / 180f);
+        });
+
     /// <summary>Sets the heading (degrees, normalised to 0…360) — one edit step; refused for a kind with none or no change.</summary>
     public static bool SetHeading(EntityRepository world, Entity e, float degrees)
     {
@@ -223,9 +237,7 @@ public static class TerrainFeatureOps
         var f = world.GetComponentRO<TerrainFeature>(e);
         degrees = ((degrees % 360f) + 360f) % 360f;
         if (!HasHeading(f.Kind) || f.HeadingDeg == degrees) return false;
-        EditSteps.Begin(world, "Set heading");
-        try { world.GetComponentRW<TerrainFeature>(e).HeadingDeg = degrees; }
-        finally { EditSteps.End(world); }
+        WriteHeading(world, e, degrees, "Set heading");
         return true;
     }
 }
