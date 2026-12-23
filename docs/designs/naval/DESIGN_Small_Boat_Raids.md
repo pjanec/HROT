@@ -285,6 +285,40 @@ assumption) to "fires on a depth gunner while the RHIBs run in, before 300 s" (R
 
 Rails: `ShipToShoreTests.CE13124_AWavesEmptyBoats_HoldOffshore_400mOffTheBeach_NotBackAboard`. Scenario: `sr-ship-raid-quiet` F5.
 
+## 7d. SR-10 — the FIRING PASS *(behaviors, `2026-12-23`; build-state: BUILT — `sr-gun-run` passes; CE-13123)*
+
+```mermaid
+stateDiagram-v2
+    Ask: 0 ask a station (FindGunboatStation, 300-1000 m)
+    Go: 1 go there
+    Hold: 2 hold, guns bearing
+    AskPass: 3 ask the pass water (FindGunRunWater, 40-300 m)
+    Pass: 4 run a leg at full speed
+    TurnOut: turn out 20 m to seaward
+    [*] --> Ask
+    Ask --> Go: a station
+    Ask --> AskPass: the FIRST ask finds none
+    Go --> Hold
+    Hold --> Ask: 60 s or hit
+    AskPass --> Pass: A nearest the boat, B farthest from A (run >= 80 m)
+    AskPass --> [*]: none - Failure (no water sees it)
+    Pass --> TurnOut: an end reached (10 m, braking in)
+    TurnOut --> Pass: then the other end
+    Pass --> [*]: 4 legs failed in a row - Failure
+```
+*Caption:* what the picture shows that prose hid — the pass is a second branch of the SAME behaviour (`BoatSupportByFire`), entered only from the first ask; it never returns to station-keeping, and the run ends only on the behaviour's own time.
+
+| decision | reason |
+|---|---|
+| ⭐ the pass lives in `BoatSupportByFire` (stages 3–4), not a new behaviour | the trigger IS the support-by-fire's own failed ask; ⛔ a second behaviour would duplicate its ask, time and shift (ruling 9) |
+| ⭐ the water comes from the EQS (`FindGunRunWater`: rings 40–300 m round the target, on water, seeing it, nearest the boat first) | the brain never reads the water (R-2037); the same template shape as the station's |
+| ⭐ the ends: A the answer nearest the boat, B the answer farthest from A (`PickPass`); the legs at full speed (0 = the boat's top) | the run spans the water that sees the target; ⚠ the EQS keeps 16 answers, nearest the boat first, so a long reach can give a short run |
+| ⭐ at each end it BRAKES IN (10 m arrival — the hull's own braking) and TURNS OUT through a point 20 m off the end, square to the run, AWAY from the target (`LegTarget`), then runs back | 📐 `sr-gun-run`, first build (25 m arrival, straight back): it reached the cove's closed west end at 12 m/s, turned the short way — toward the beach — and ran aground at (1677, 801). The Swift (13 m/s, 12°/s, 1 m/s²) turns a ~60 m circle at full speed; a coxswain in confined water slows into the turn and turns away from the shore he fires at |
+| a leg that fails (a turn-out point on land) is skipped; 4 failing in a row end the behaviour (Failure) | 📐 the first build re-issued the leg EVERY TICK once aground |
+| its gunners fire for themselves as it passes (`FireFromSeat`) | as in the duel and at a station: the boat steers, the gunners fire |
+
+Rails: `ShipToShoreTests.CE13123_AFiringPass_RunsFromTheWaterNearestTheBoat_ToTheFarEnd_NeverAShortRun`. Scenario: `sr-gun-run`.
+
 ## 8. Scenarios — written FIRST *(scenarios/demos/naval/, the `coast` terrain; R = realism, strict; F = feature; outcomes as bands)*
 
 | scenario | what | rows |
@@ -313,7 +347,7 @@ Rails: `ShipToShoreTests.CE13124_AWavesEmptyBoats_HoldOffshore_400mOffTheBeach_N
 | **CE-13120** | behaviors | SR-7 `SupportAsset.Gunboat` answering FireSupport | — |
 | **CE-13121** | behaviors | SR-8 `VehicleSupportByFire` for boats: a station on water, repositioning | CE-13117 |
 | **CE-13122** | behaviors | SR-9 landing fires and the shift | CE-13121 |
-| **CE-13123** | behaviors | SR-10 the firing pass — ⛔ **BLOCKED `2026-12-23` on a test ground**: the trigger is `BoatSupportByFire`'s first ask finding no station (no water point 300–1000 m out sees the target), and `coast` has no such spot that a close pass DOES see — the 1 : 40 beach is seen from everywhere, the 15.7 m cliff (x ≥ 1200) hides a prone man from everywhere. ⭐ Lean: a COVE / re-entrant on `coast` (terrain) — a target seen only from abreast of it, close in | CE-13117, a cove |
+| **CE-13123** | behaviors | SR-10 the firing pass — ✅ **BUILT `2026-12-23`** (§7d): `BoatSupportByFire`'s first ask finding no station turns to a pass on the water near the target that sees it (`FindGunRunWater`), braking into each end and turning out to seaward; the test ground is the `coast` COVE (terrain cross-lane edit, `NOTE_Behaviors_To_Terrain_Coast_Cove`). `sr-gun-run` PASS 5/5. Was ⛔ BLOCKED on a test ground (no spot on `coast` that only a close pass sees) | CE-13117, the cove |
 | **CE-13124** | behaviors | SR-11 / SR-12 contact afloat, escort, holding | CE-13117, CE-13115 |
 
 ⭐ **Order for the raid path:** CE-13125 + CE-13126 (scenarios) → CE-13127…CE-13130 + CE-13107 (terrain: paths, beaching) + CE-13118 / CE-13116 (types) + CE-13115 (afloat ≠ on the ground) →
