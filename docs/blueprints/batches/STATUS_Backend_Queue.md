@@ -151,3 +151,8 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 - filed for others: CE-3797 (behaviors), CE-3804…3808, CE-3809 (terrain).
 - ⏭ next: CE-3800 (a swimmer turned from a full craft walks back to the bank), CE-3801 (a ramp from deeper water), CE-3799 (allocation rails at base), CE-3627, CE-3725, CE-3732, CE-3734, CE-3760.
 - worker: fresh Sonnet worker from CE-3800 (the old one's context ~860k).
+
+### `2026-12-23` afternoon
+- ✅ CE-3799 (allocation rails' window), CE-3810 (the watchdog + the user's "Crawl to it." — nv-deck-cover R4 passes), CE-3811 (mb-c130-board: the para doors), CE-3801 (a man climbs onto the ramp's lip from deep water, `nv-board-from-deep-water`), CE-3812 (a man aboard stays aboard), CE-3725 / CE-3732 / CE-3760 / CE-3764 / CE-3627.
+- ⏭ next: CE-3813 (the keep-aboard flag on the scale-out wire), CE-3734 (the split-cluster crossing stance, intermittent), CE-3800 (parked: needs a craft-aware swim rule).
+

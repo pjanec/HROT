@@ -44,6 +44,7 @@ namespace Fdp.Toolkit.Navigation.Executors
             intent.TargetSpeed      = p.Speed;
             intent.ArrivalRadius    = p.ArrivalRadius;
             intent.ReverseAllowed   = 0;
+            intent.OrderedOffDeck   = MoveToExecutor.OrderedOffDeckOf(world, entity);   // ⭐ CE-3814 — never left over from an earlier move
             intent.Flags            = 0;
             intent.MaxReplans       = 0;
             intent.RouteHandle      = 0;

@@ -81,6 +81,27 @@ namespace Hrot.Map.Common.Replication.Egress
             _localNodeId  = (Fdp.Core.NodeId)(localNodeId);
         }
 
+        /// <summary>The wire sample of one intent (⭐ the one mapping; its inverse is the ingress translator's <c>FromWire</c>).</summary>
+        internal static Hrot.NED.Descriptors.NavigationIntent ToWire(int entityId, in EcsNavigationIntent intent)
+            => new()
+            {
+                EntityId         = entityId,
+                IntentId         = intent.IntentId,
+                Mode             = MapMode(intent.Mode),
+                FinalDestination = Hrot.Map.Common.Replication.Utils.EnuWire.ToWire(intent.FinalDestination),
+                TargetSpeed      = intent.TargetSpeed,
+                ArrivalRadius    = intent.ArrivalRadius,
+                RouteHandle      = intent.RouteHandle,
+                LayerMask        = intent.LayerMask,
+                BackendForce     = intent.BackendForce,
+                Flags            = intent.Flags,
+                MaxReplans       = intent.MaxReplans,
+                ReverseAllowed   = intent.ReverseAllowed,
+                RouteEntityId    = intent.RouteEntityId,   // ⭐ CE-2171
+                RunwayEnd        = Hrot.Map.Common.Replication.Utils.EnuWire.ToWire(intent.RunwayEnd),   // ⭐ CE-13136
+                OrderedOffDeck   = intent.OrderedOffDeck,   // ⭐ CE-3814
+            };
+
         /// <summary>No ingress for this translator.</summary>
         public void PollIngress(IEntityCommandBuffer cmd, ISimulationView view) { }
 
@@ -151,23 +172,7 @@ namespace Hrot.Map.Common.Replication.Egress
                 ref readonly var netId = ref view.GetComponentRO<NetworkIdentity>(entity);
 
                 // ⭐ AQ107 B — the 3D destination (local ENU, Z up — P3D-304) goes onto the wire as it is: a copy.
-                _instances.Write(netId.Value, new Hrot.NED.Descriptors.NavigationIntent
-                {
-                    EntityId         = netId.Value,
-                    IntentId         = intent.IntentId,
-                    Mode             = MapMode(intent.Mode),
-                    FinalDestination = Hrot.Map.Common.Replication.Utils.EnuWire.ToWire(intent.FinalDestination),
-                    TargetSpeed      = intent.TargetSpeed,
-                    ArrivalRadius    = intent.ArrivalRadius,
-                    RouteHandle      = intent.RouteHandle,
-                    LayerMask        = intent.LayerMask,
-                    BackendForce     = intent.BackendForce,
-                    Flags            = intent.Flags,
-                    MaxReplans       = intent.MaxReplans,
-                    ReverseAllowed   = intent.ReverseAllowed,
-                    RouteEntityId    = intent.RouteEntityId,   // ⭐ CE-2171
-                    RunwayEnd        = Hrot.Map.Common.Replication.Utils.EnuWire.ToWire(intent.RunwayEnd),   // ⭐ CE-13136
-                });
+                _instances.Write(netId.Value, ToWire((int)netId.Value, in intent));
 
                 SentSampleCount++;
                 // Record the published IntentId so the same command is not resent next frame.
