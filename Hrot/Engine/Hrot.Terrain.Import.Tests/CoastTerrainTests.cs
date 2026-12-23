@@ -120,4 +120,79 @@ public sealed class CoastTerrainTests : IDisposable
         Assert.True(End(sea, P(CoastSynth.TarnCentre.X, CoastSynth.TarnCentre.Y)) > 100f, "no water joins the tarn");
         Assert.True(End(sea, P(CoastSynth.RiverX(50), 50)) > 100f, "the ford (0.6 m) closes the upper river to a small craft");
     }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-13123</c> (§3b, Small Boat Raids SR-10) — the COVE's one property: a man at <see cref="CoastSynth.CoveTarget"/> is seen from NO water
+    /// 300 m or more away (the gunboat's stand-off ring) — not even standing — and IS seen from water in the basin. Sight is the terrain's own rule
+    /// (<c>TerrainWorld.SegmentBlocked</c>), an eye 2 m and 5.5 m over the water (a boat's deck and its highest gunner), the man's standing body
+    /// points; water with any depth on a 4 m grid out to 1 200 m (the lagoon's island is inside its water body but dry, depth 0).
+    /// 🔴 Red-proof: the spit and the headland lowered to the water (<c>CoastSynth.CoveTop</c> 0) ⇒ far water sees him ⇒ red; and as first built
+    /// (the spit's root ending at the shoreline) a notch showed his head to water 532 m west.
+    /// </summary>
+    [Fact]
+    public async Task CE13123_TheCovesBack_IsSeenFromNoWater300mAway_OnlyFromInTheCove()
+    {
+        var w = await World();
+        var water = TerrainWater.Of(w);
+        var (tx, ty) = CoastSynth.CoveTarget;
+        var at = L(tx, ty);
+        float ground = w.GroundHeightAt(at.X, at.Y);
+        Assert.InRange(ground, 2.5f, 3.7f);   // on the rock shelf, above the water
+        float[] eyes = { 2f, 5.5f }, aims = { 0.2f, 0.9f, 1.7f };
+        int far = 0, farSeen = 0, inBasinSeen = 0;
+        string farWorst = "";
+        for (double x = tx - 1200; x <= tx + 1200; x += 4)
+            for (double y = ty - 1200; y <= ty + 1200; y += 4)
+            {
+                double dist = Math.Sqrt((x - tx) * (x - tx) + (y - ty) * (y - ty));
+                if (dist > 1200 || x < CoastSynth.MinX || x > CoastSynth.MaxX || y < CoastSynth.MinY || y > CoastSynth.MaxY) continue;
+                var p = L(x, y);
+                if (!water.Contains(p) || !(water.DepthAt(w, p) > 0.2f)) continue;
+                bool basin = x > CoastSynth.CoveSpitFromX + 30 && x < CoastSynth.CoveSpitToX && y > CoastSynth.CoveSpitNearY;
+                if (dist >= 300) far++;
+                else if (!basin) continue;
+                float level = water.LevelAt(w, p);
+                bool seen = false;
+                for (int k = 0; k < eyes.Length && !seen; k++)
+                    for (int a = 0; a < aims.Length && !seen; a++)
+                        seen = !w.SegmentBlocked(new Vector3(p, level + eyes[k]), new Vector3(at, ground + aims[a]));
+                if (!seen) continue;
+                if (dist < 300) inBasinSeen++;
+                else if (farSeen++ == 0) farWorst = FormattableString.Invariant($"input ({x:0}, {y:0}), {dist:0} m");
+            }
+        Assert.True(far > 6000, $"only {far} water samples 300 m or more away — the sweep measured nothing");
+        Assert.True(farSeen == 0, $"{farSeen} water samples 300 m or more away see the cove's back, e.g. {farWorst}");
+        Assert.True(inBasinSeen > 0, "no water in the basin sees the cove's back — no firing pass could find him");
+    }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-13123</c> (§3b) — a boat can get INTO the cove: on the small craft's layer a path runs from the open sea through the passage
+    /// (input x 900…950, between the spit's end and the headland) into the basin, to water near the cove's back — the firing pass's ground.
+    /// 🔴 Red-proof: the headland brought to 2 m off the spit's end (<c>CoastSynth.CoveHeadFromX</c> 902) ⇒ the passage closes ⇒ no path ⇒ red.
+    /// </summary>
+    [Fact]
+    public async Task CE13123_ASmallCraft_PathsFromTheOpenSea_ThroughThePassage_IntoTheCove()
+    {
+        var w = await World();
+        var water = TerrainWater.Of(w);
+        var nav = new RecastNavmeshFactory { TileCache = null, Layers = NavLayerMask.Naval }.Build(w)!;
+        Vector3 P(double x, double y) { var p = L(x, y); return new Vector3(p, water.LevelAt(w, p)); }
+        var sea = P(800, -600);
+        var back = P(CoastSynth.CoveTarget.X, CoastSynth.CoveTarget.Y - 15);   // water below the man at the back
+        var wp = new NavWaypoint[512];
+        int n = nav.PlanPath(sea, back, wp, (uint)NavLayerMask.Naval);
+        Assert.True(n > 1, "no small-craft path from the open sea into the cove");
+        float shortBy = Vector2.Distance(new Vector2(wp[n - 1].Position.X, wp[n - 1].Position.Y), new Vector2(back.X, back.Y));
+        Assert.True(shortBy < 3f, FormattableString.Invariant($"the path ends {shortBy:0.0} m short of the cove's back"));
+
+        // where it crosses the spit's line it is in the passage
+        float line = L(0, (CoastSynth.CoveSpitNearY + CoastSynth.CoveSpitFarY) / 2).Y;
+        float crossX = float.NaN;
+        for (int i = 0; i + 1 < n && float.IsNaN(crossX); i++)
+        {
+            Vector3 a = wp[i].Position, b = wp[i + 1].Position;
+            if (a.Y < line && b.Y >= line) crossX = a.X + (b.X - a.X) * (line - a.Y) / (b.Y - a.Y) + (float)CoastSynth.MinX;
+        }
+        Assert.InRange(crossX, (float)CoastSynth.CoveSpitToX, (float)CoastSynth.CoveHeadFromX);
+    }
 }
