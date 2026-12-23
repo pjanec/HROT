@@ -5,6 +5,7 @@ build-state: DESIGN (scenarios first: OS-0)
 current-answer: §1 the rules · §2 the diagrams · §4 tasks · §5 scenarios
 stale-below: nothing
 related-designs:
+  - ../../DESIGN_Terrain_World.md — §9 / §9a OWNS the world model: the sea is its OUTER GROUND, land its INSETS; the deep-water grid (OS-R2) is §9a's CoarseRouteGrid for a ship
   - DESIGN_Swimmers_On_The_Navmesh.md — OWNS the shore band (300 m of water in the infantry mesh) and R6 "the open sea is STEERED" for a SWIMMER (S-5); this design applies the same principle to SHIPS and proposes ONE shared open-water steering (the hull detour)
   - DESIGN_Water_And_Boats.md — OWNS the water network and the boats' navmesh layers (§9g: Naval 1.5 m, Ship 4 m); those stay for small craft and ships near shore; this design takes the hulls deeper than the Ship class off the navmesh
   - DESIGN_Vehicles_With_Decks.md — OWNS a vessel's layout, its ramp and boarding by the ramp; this design only brings an open-sea ship to a berth and holds it there
