@@ -30,7 +30,7 @@ Scope FROZEN at `6766bf1445` on `coordinator` (handoff rule); later documents ar
 **B1 — T8a The APC drop-off** (CE-13171, answer key `tut-8a-apc-dropoff`) — 🔨 STARTED `2026-12-23` at `152eae0f`
 (branch created from `coordinator` `b3a489f2`, merged `coordinator` `152eae0f`).
 ⭐ Step 1 (the walk's tooling) — the editor runs headless on 8121; `scenario.new` opens the picker. Three gaps found, **two BUILT**: CE-18000 (a miss names the open windows) and CE-18002 (the picker publishes itself as a panel). ⏳ CE-18003 (a row's activate path) is what still blocks clicking a row; CE-18001 (a UI screenshot) stays P3.
-Next per PLAN §3.5: measure the four editor questions — where *Put aboard* lives · whether the route offers
+⭐ **`2026-12-23`: the walk is UNBLOCKED** — the scenario is created through the UI (CE-18005). Next per PLAN §3.5: measure the four editor questions — where *Put aboard* lives · whether the route offers
 *Hold: Unload* · how the squad's order after the ride is given · whether the carrier can be told to withdraw after the drop.
 
 ## 1a. Lane checks (the hourly firing, `trig_01TqUFTuQnjwZ26s1o8du1hp`)
@@ -74,6 +74,7 @@ Next per PLAN §3.5: measure the four editor questions — where *Put aboard* li
 | CE-18002 | P2 | tutorial | ✅ BUILT `3932b367` — the open picker publishes itself as the panel `asset_picker` (window name, title, tree rows, listed count). A walker can READ a dialog |
 | CE-18003 | P2 | tutorial | ✅ BUILT `4c97e4d0` — a row's DISPLAY LABEL is not its widget id (an entry is `Selectable("##sel")` inside `PushID(entry.Id)`; a folder is keyed by its full path) ⇒ a walker can read the rows but cannot click one. Lean: publish each row's ACTIVATE PATH |
 | CE-18004 | P2 | tutorial | ✅ BUILT `aaf2fdaf` — rows and buttons publish their rects (and a folder's chevron X); the real buttons are OK / Cancel, not the guessable names. Activating a tree row is not CLICKING it — a folder opens by its chevron or a double-click, and `igActivateItemByID` is a nav activation. ⇒ `/ui/imgui/*` can press a button but cannot work a TREE (every picker, the ORBAT, the asset browser). Lean: publish each row's RECT and click it with `/ui/input` |
+| CE-18005 | P2 | tutorial | ✅ BUILT `921e51c7` — the save-as naming dialog was open and unnameable; one factory now registers it. ⭐ **The T8a walk creates `tut-8a-apc-dropoff` through the UI alone** |
 
 ## 4. Per-tutorial report
 
