@@ -722,7 +722,7 @@ everything.
 ⭐ **Size of the change:** moderate, not a rewrite — `TerrainDefinition` + its parser, `TerrainWorld`'s ground and extent,
 the mesh builder, the navmesh bake loop, the route planner's open-ground leg, and the map's terrain layer drawing per inset.
 
-## 9a. ⭐ THE COARSE WORLD AND ITS INSETS — what §9 needs for a LARGE SEA (and coarse land), measured *(terrain, `2026-12-23`; DESIGN — S8…S12 are leans for the user)*
+## 9a. ⭐ THE COARSE WORLD AND ITS INSETS — what §9 needs for a LARGE SEA (and coarse land), measured *(terrain, `2026-12-23`; ✅ S8…S12 APPROVED by the user the same day, R-5073 — "leans approved")*
 
 🔒 User `2026-12-23`: *"large sea is the right way. i think different mechanism needed for large coarse "world" (usually sea) than for high resolution insets (land).
 Likely similar idea could be used for coarse land and high resolution land inset inside. This seems to lead to the existing "terrain zones" idea which is waiting for
@@ -775,8 +775,7 @@ ONE grid kind per mobility class; and only three engine parts change (the import
 | a sparse grid works here | ✅ `FrameEntityGrid.cs` | ✅ CE-2411 |
 | sparse grids cost no more on dense land | ⛔ **not measured** — a hashed lookup per cell vs an array index; measure on `stechovice-battle` before S9 is built | — |
 
-⭐ **Build order (each measured on `opensea` and kept green on every shipped terrain):** CE-4011 the outer ground → CE-4012 insets → S8 the import (then `opensea`
-imports) → S11 the boats' layers per inset → S10 the coarse route (Open-Sea CE-5085 / CE-5086 become its first user) → S9 the grids (after the user's decision).
+⭐ **Build order (each measured on `opensea` and kept green on every shipped terrain):** ⭐ S10 the coarse route FIRST, over today's single terrain (backend's swimmer S-5 needs it — NOTE_Terrain_To_Backend_One_Coarse_Route; Open-Sea CE-5085 / CE-5086 are it) → CE-4011 the outer ground → CE-4012 insets → S8 the import (then `opensea` imports) → S11 the boats' layers per inset → S9 the sparse grids.
 
 ## 10. ⭐ THE 2-D MAP DRAWS THE TERRAIN AS A RETAINED LAYER — `CE-1227` *(ui, `2026-10-20`; build-state: BUILT, see the as-built note; ruling R-1013)*
 
