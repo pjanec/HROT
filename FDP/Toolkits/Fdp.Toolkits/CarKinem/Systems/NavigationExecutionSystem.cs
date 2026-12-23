@@ -395,7 +395,8 @@ namespace CarKinem.Systems
                 //   6 s behind a broken truck with the shadow still driving — and every re-issue then lost the new shadow.
                 if (repo.HasComponent<NavState>(entity) && (repo.GetComponent<NavState>(entity).IsBlocked != 0 || repo.GetComponent<NavState>(entity).Mode == KinematicsMode.Traffic)
                     || frustration.RecoverDir != 0 || frustration.YieldingToAnimal != 0   // ⭐ CE-3457 — standing for an animal in the way
-                    || OnACrossing(repo, entity))   // ⭐ CE-3721 (DESIGN_Link_Traversal §5) — climbing a ladder / a trench wall is the move going on, not stuck
+                    || OnACrossing(repo, entity)   // ⭐ CE-3721 (DESIGN_Link_Traversal §5) — climbing a ladder / a trench wall is the move going on, not stuck
+                    || Fdp.Toolkit.Combat.Effects.IsDown(repo, entity))   // ⭐ CE-3810 — knocked down or stunned he lies still (the walker's own gate): waiting for him to get up is not stuck
                 {
                     if (frustration.Ticks != 0 || frustration.NoProgressSeconds != 0f)
                     {

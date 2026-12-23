@@ -6,6 +6,18 @@ related-designs:
 # DECISIONS — backend (newest at the top)
 
 
+
+## CE-3810 — a WOUNDED man's dash to cover across open deck: allowed, or must he crawl? · `2026-12-23` · ✅ **DECIDED `2026-12-23` by the user: A — CRAWL** (*"Crawl to it."*): R4 stays strict; a man under fire whose way to cover would keep him up in sight longer than a rush (3–5 s) goes prone and crawls
+
+**The measured case** (`nv-deck-cover`, after the watchdog fix `63d752f20f`): under PKM fire from the beach, the sailor is KNOCKED DOWN by a hit (CE-2571's shock) ~5–13 s, gets up WOUNDED (1.8 m/s instead of 3), and crosses ~10 m of open weather deck CROUCHED in the gunner's sight to the cover point on the deck's far side — > 3 s upright-or-crouched in sight ⇒ the realism row R4 ("never upright in the gunner's sight for 3 s") FAILS at 17.25 s.
+
+| option | |
+|---|---|
+| **A — keep R4 strict; a wounded man under fire CRAWLS (prone) to cover when the dash would exceed a rush (3–5 s)** (⭐ lean) | the infantry rush rule ("I'm up — he sees me — I'm down": 3–5 s) is exactly what R4 encodes; a wounded man is slower, so he should go prone sooner, not be excused. Cost: the under-fire mover must pick crawl over dash by the time in sight (behaviour code — `UnderFireMoveSystem`, partly behaviors') |
+| B — R4 allows one dash up to ~5–6 s for a man getting up after a hit | cheaper (a row change), but it rewards the unrealistic case R-3130 forbids bending a row for |
+
+⇒ skipped until decided; CE-3810 stays open with the watchdog half fixed.
+
 ## CE-3792 — how a man who steps off a ramp clears a vehicle's exit lane · `2026-12-22` · ✅ **DECIDED `2026-12-22` by the user: A** (*"agreed with the side step for 3792"*)
 
 **The question:** a man leaving over a ramp is set down at its foot (`VehicleOpeningsCatalog.RampFootLocal`: the lip + 0.6 m, lanes ±0.3 × width) and stays there; a vehicle

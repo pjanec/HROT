@@ -37,5 +37,40 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.Equal(middle, only);
             Assert.Empty(VehicleCabins.DoorsOf(Of("swift-deck")));   // a deck: the pilot house has no door of the vehicle's
         }
+
+        /// <summary>
+        /// ⭐⭐ <c>mb-c130-board</c> (CE-13159's para doors) — a cabin door whose vehicle opening serves no seat role is not a way in or out: the C-130's two para doors
+        /// leave it with none (men use the ramp), a bus keeps its two. 🔴 Red-proof: the role test dropped ⇒ the loadmaster's doors are the para doors again.
+        /// </summary>
+        [Fact]
+        public void CE13159_ARolelessCabinDoorIsNoWayInOrOut()
+        {
+            using var repo = new Fdp.Core.EntityRepository();
+            repo.RegisterComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>();
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            Fdp.Core.Entity Typed(int type, params Fdp.Toolkit.Behavior.Components.SeatRole[] roles)
+            {
+                var t = new Fdp.Interfaces.TkbTemplate("t" + type, type);
+                var dto = new Fdp.Toolkit.Tkb.Domain.VehicleOpeningsDto();
+                foreach (int id in new[] { 0, 1, 2, 3 })
+                {
+                    var o = new Fdp.Toolkit.Tkb.Domain.OpeningDto { Id = (byte)id, Kind = Fdp.Toolkit.Tkb.Domain.OpeningKind.Door };
+                    foreach (var r in roles) o.Roles.Add(r);
+                    dto.Openings.Add(o);
+                }
+                t.AddDescriptor(dto);
+                db.Register(t);
+                var e = repo.CreateEntity();
+                repo.AddComponent(e, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)type });
+                return e;
+            }
+            var bus = Typed(9001, Fdp.Toolkit.Behavior.Components.SeatRole.Passenger);
+            var hercules = Typed(9002);   // no role on any door
+            repo.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+
+            Assert.Equal(2, VehicleCabins.DoorsOf(repo, bus, Of("bus-saloon")).Length);
+            Assert.Equal(2, VehicleCabins.DoorsOf(Of("c130-hold")).Length);   // the layout has them
+            Assert.Empty(VehicleCabins.DoorsOf(repo, hercules, Of("c130-hold")));
+        }
     }
 }

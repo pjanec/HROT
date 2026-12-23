@@ -90,7 +90,7 @@ namespace Hrot.AI.Behaviors.Brains
             var local = world.GetComponentRO<Fdp.Toolkit.Terrain.Aboard>(self).Local;
             var fire = FireFrom(world, self, vehicle);
             bool stands = Stands(world, vehicle);
-            bool mayGo = stands && VehicleCabins.NearestDoor(cabin, local, fire, out var door)
+            bool mayGo = stands && VehicleCabins.NearestDoor(VehicleCabins.DoorsOf(world, vehicle, cabin), local, fire, out var door)
                          && now - ws.Down >= FloorSeconds + PerMetreSeconds * Vector2.Distance(new Vector2(local.X, local.Y), new Vector2(door.Inside.X, door.Inside.Y));
             if (!mayGo)
             {
