@@ -3728,7 +3728,7 @@ void UHrotDpsWorld::DefaultLife()
 	// U-18k — HROT's military vehicle types on the French pack (user: "use them, replace stand-ins"), by DIS prefix; a job's own entry
 	// wins. Green = HROT's own side's look; the desert Leclerc stands for the opposing tank (the T-72) so the two sides differ.
 	auto AddDis = [this, &Kit](const TCHAR* Dis, const TCHAR* Name) { if (!KitsByDis.Contains(Dis)) KitsByDis.Add(Dis, Kit(Name)); };
-	AddDis(TEXT("1.1.225.1"), TEXT("DA_FR_Leclerc_Green"));   // M1 Abrams, M67 flame tank (was the Sherman)
+	AddDis(TEXT("1.1.225.1"), TEXT("DA_Tank_M1"));            // M1 Abrams, M67 flame tank: the M1 Abrams (Sketchfab, CC-BY - U-50; was the green Leclerc)
 	AddDis(TEXT("1.1.222.1"), TEXT("DA_Tank_T72"));           // T-72: the T-72M1 (Sketchfab, DustyMojito, CC-BY - U-50; was the Leclerc)
 	AddDis(TEXT("1.1.225.2"), TEXT("DA_FR_VBCI_Green"));      // M2 Bradley IFV (was a box)
 	// HMMWV (was the armoured truck). live 2026-12-11: drawn with TWO guns - the VBL body's own roof MG and HROT's ring weapon (its own entity, drawn by
