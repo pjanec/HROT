@@ -133,7 +133,10 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>⭐ <c>CE-13017</c> — how far past his fighting position (m, flat) a man is sent when the march begins: over the lip, onto the ground beside it.</summary>
         public const float OutMetres = 2.5f;
         /// <summary>⭐ <c>CE-13017</c> — the march waits this long at most (s) for its men to be out of their fighting positions before it takes its lead.</summary>
-        public const float OutSeconds = 12f;
+        public const float OutSeconds = 18f;
+        /// <summary>⭐ <c>CE-13017</c> — a man still in his fighting position this long after the out orders went is sent again (s): his first climb was blocked
+        /// by a mate still in the trench, or failed, and the runner held him (CE-2537). 📐 front-trench-exit: four of nine were held in their bays that way.</summary>
+        public const float OutResendSeconds = 3f;
 
         /// <summary>
         /// ⭐⭐ <c>CE-13017</c> (R-4406; 📄 Trench Fighting — leaving is a SQUAD act) — when a march begins, every man of it standing in a fighting position is sent OUT
@@ -157,12 +160,19 @@ namespace Hrot.AI.Behaviors.Brains
         }
 
         /// <summary>⭐ <c>CE-13017</c> — where a man in a fighting position climbs out to: <see cref="OutMetres"/> past it over the lip that faces the objective.</summary>
-        public static Vector3 OutPoint(Vector3 objective, in FightingPositionOccupant hole)
+        public static Vector3 OutPoint(Vector3 objective, in FightingPositionOccupant hole, int slot = 0)
         {
             var dir = Vector2.Normalize(hole.LipFacing);
             if (dir.X * (objective.X - hole.At.X) + dir.Y * (objective.Y - hole.At.Y) < 0f) dir = -dir;   // the lip toward the objective
-            return new Vector3(hole.At.X + dir.X * OutMetres, hole.At.Y + dir.Y * OutMetres, hole.At.Z + hole.Depth);
+            // ⭐ each man his own spot along the lip (slot 0 straight over, then left, right, … OutSpacingMetres apart): 📐 front-trench-exit — two men stood
+            //   in ONE bay, were sent to ONE point, and blocked each other's climb for 45 s
+            int k = (slot + 1) / 2;
+            float side = (slot % 2 == 1 ? -1f : 1f) * k * OutSpacingMetres;
+            return new Vector3(hole.At.X + dir.X * OutMetres - dir.Y * side, hole.At.Y + dir.Y * OutMetres + dir.X * side, hole.At.Z + hole.Depth);
         }
+
+        /// <summary>⭐ <c>CE-13017</c> — men climbing out land this far apart along the lip (m).</summary>
+        public const float OutSpacingMetres = 1.5f;
 
         /// <summary>⭐ <c>CE-13017</c> — a man the march sent out (<see cref="MarchMemory.OutMask"/>) still stands in a fighting position.</summary>
         private static bool AnyStillIn(ref MarchMemory march, in SquadPlayContext ctx)
@@ -179,7 +189,11 @@ namespace Hrot.AI.Behaviors.Brains
             float t = (float)(ctx.Now - ws.StartedAt);
             if (march.OutMask != 0)
             {
-                if (t < OutSeconds && AnyStillIn(ref march, in ctx)) return;   // ⭐ CE-13017 — the squad climbs out together, then marches
+                if (t < OutSeconds && AnyStillIn(ref march, in ctx))   // ⭐ CE-13017 — the squad climbs out together, then marches
+                {
+                    if (t - march.OutSentAt >= OutResendSeconds) { march.OutSentAt = t; ws.Reissue = 1; }   // the ones still in try again
+                    return;
+                }
                 march.OutMask = 0;
             }
             int lead = march.LeadPlusOne - 1;
@@ -306,7 +320,7 @@ namespace Hrot.AI.Behaviors.Brains
             {
                 // ⭐ CE-13017 — out of the trench first: a man in a fighting position climbs out over the lip; the others wait for him
                 if (member < 16 && (ws.March.OutMask & (1 << member)) != 0 && ctx.Live(member, out var inHole) && ctx.World.HasComponent<FightingPositionOccupant>(inHole))
-                    return new MemberOrder { Kind = MemberOrderKind.AdvanceTo, Point = OutPoint(p.Objective, ctx.World.GetComponentRO<FightingPositionOccupant>(inHole)),
+                    return new MemberOrder { Kind = MemberOrderKind.AdvanceTo, Point = OutPoint(p.Objective, ctx.World.GetComponentRO<FightingPositionOccupant>(inHole), member % 3),
                                              Speed = p.Speed, ArrivalRadius = 1f, RoleId = SquadMarchManeuver.RoleFollower };
                 return new MemberOrder { Kind = MemberOrderKind.Hold, Speed = p.Speed, RoleId = SquadMarchManeuver.RoleFollower };
             }

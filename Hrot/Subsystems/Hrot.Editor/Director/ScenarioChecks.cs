@@ -778,7 +778,8 @@ namespace Hrot.Editor.Director
             };
         }
 
-        private static UiAction? UiActionOf(JsonNode n, string where, List<string> problems)
+        /// <summary>A scenario's <c>ui</c> do-row parsed; ⭐ CE-6585 — also the parser of <c>POST /ui/input</c>'s <c>mapClick</c> / <c>mapView</c> body (one grammar for both).</summary>
+        internal static UiAction? UiActionOf(JsonNode n, string where, List<string> problems)
         {
             if (n is not JsonObject o) { problems.Add($"{where}: ui is an object"); return null; }
             foreach (var (k, _) in o) if (k is not ("hud" or "hudKey" or "key" or "click" or "mapClick" or "mapView" or "button" or "menu" or "imgui" or "command" or "type" or "enter")) problems.Add($"{where}: ui: unknown key '{k}'");

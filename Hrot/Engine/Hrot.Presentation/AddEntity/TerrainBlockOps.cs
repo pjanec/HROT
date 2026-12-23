@@ -15,9 +15,7 @@ public static class TerrainBlockOps
     public static bool Rotate(EntityRepository world, Entity e)
     {
         if (!IsBlock(world, e)) return false;
-        EditSteps.Begin(world, "Rotate block");
-        try { ref var b = ref world.GetComponentRW<TerrainBlock>(e); b.HeadingDeg = (b.HeadingDeg + 90f) % 360f; }
-        finally { EditSteps.End(world); }
+        TerrainFeatureOps.Write(world, e, "Rotate block", (w, x) => { ref var b = ref w.GetComponentRW<TerrainBlock>(x); b.HeadingDeg = (b.HeadingDeg + 90f) % 360f; });   // ⭐ CE-6593 — on the owning world
         return true;
     }
 
@@ -25,9 +23,7 @@ public static class TerrainBlockOps
     public static bool SetSeed(EntityRepository world, Entity e, uint seed)
     {
         if (!IsBlock(world, e) || world.GetComponentRO<TerrainBlock>(e).Seed == seed) return false;
-        EditSteps.Begin(world, "Set block seed");
-        try { ref var b = ref world.GetComponentRW<TerrainBlock>(e); b.Seed = seed; }
-        finally { EditSteps.End(world); }
+        TerrainFeatureOps.Write(world, e, "Set block seed", (w, x) => w.GetComponentRW<TerrainBlock>(x).Seed = seed);   // ⭐ CE-6593
         return true;
     }
 
@@ -38,9 +34,7 @@ public static class TerrainBlockOps
         byte fit = world.GetComponentRO<TerrainBlock>(e).Fit;
         byte next = on ? (byte)(fit | bit) : (byte)(fit & ~bit);
         if (next == fit) return false;
-        EditSteps.Begin(world, on ? "Fit block to the site" : "Do not fit block to the site");
-        try { ref var b = ref world.GetComponentRW<TerrainBlock>(e); b.Fit = next; }
-        finally { EditSteps.End(world); }
+        TerrainFeatureOps.Write(world, e, on ? "Fit block to the site" : "Do not fit block to the site", (w, x) => w.GetComponentRW<TerrainBlock>(x).Fit = next);   // ⭐ CE-6593
         return true;
     }
 }

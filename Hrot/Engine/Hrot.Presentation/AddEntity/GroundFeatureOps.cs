@@ -21,9 +21,7 @@ public static class GroundFeatureOps
         var f = world.GetComponentRO<TerrainFeature>(e);
         if (f.Template.ToString() == mode && f.Pad == value) return false;
         GroundShapes.ModeOf(mode, "the Details mode");   // ⛔ an unknown mode is refused here, not at the save
-        EditSteps.Begin(world, "Change ground mode");
-        try { ref var w = ref world.GetComponentRW<TerrainFeature>(e); w.Template = new FixedString32(mode); w.Pad = value; }
-        finally { EditSteps.End(world); }
+        TerrainFeatureOps.Write(world, e, "Change ground mode", (w, x) => { ref var t = ref w.GetComponentRW<TerrainFeature>(x); t.Template = new FixedString32(mode); t.Pad = value; });   // ⭐ CE-6593 — on the owning world
         return true;
     }
 
@@ -35,9 +33,25 @@ public static class GroundFeatureOps
         string mode = f.Template.ToString() ?? "";
         bool ok = mode == "level" ? MathF.Abs(value) < 10000f : DitchPresets.Of(mode) is not null ? value == 0f || (value >= 0.1f && value <= 20f) : value >= 0.1f && value <= 50f;
         if (!ok || f.Pad == value) return false;
-        EditSteps.Begin(world, "Set ground height");
-        try { ref var w = ref world.GetComponentRW<TerrainFeature>(e); w.Pad = value; }
-        finally { EditSteps.End(world); }
+        TerrainFeatureOps.Write(world, e, "Set ground height", (w, x) => w.GetComponentRW<TerrainFeature>(x).Pad = value);   // ⭐ CE-6593 — on the owning world
+        return true;
+    }
+
+    /// <summary>
+    /// ⭐ <c>CE-6591</c> (docs/DESIGN_Terrain_Editor_UX.md §5a TE-20 ③) — turns a placed POINT earthwork (<see cref="Hrot.Map.Common.Components.PointEarthwork"/>) to <paramref name="headingDeg"/>
+    /// (0 = north, counter-clockwise — the placement drag's convention, <see cref="TerrainBirth.HeadingOf"/>): ONE edit step writing BOTH homes of the heading — <see cref="TerrainFeature.HeadingDeg"/>
+    /// (what the expander bakes: the door, the open end) and the transform's yaw (what the form and the map symbol read). The Rotate gizmo's release and the Details form's Heading field
+    /// both call this. Refused (false) for anything else, a non-finite angle, or no change.
+    /// </summary>
+    public static bool SetHeading(EntityRepository world, Entity e, float headingDeg)
+    {
+        if (!float.IsFinite(headingDeg) || !Hrot.Map.Common.Components.PointEarthwork.Is(world, e) || !world.HasComponent<SimTransform>(e)) return false;
+        float h = headingDeg % 360f; if (h < 0f) h += 360f;
+        h = MathF.Round(h * 1000f) / 1000f;
+        if (h >= 360f) h = 0f;
+        var tf = world.GetComponentRO<SimTransform>(e);
+        if (world.GetComponentRO<TerrainFeature>(e).HeadingDeg == h && MathF.Abs(TerrainBirth.HeadingOf(tf.Rotation) - h) < 0.01f) return false;
+        TerrainFeatureOps.WriteHeading(world, e, h, "Turn earthwork");   // ⭐ the ONE heading write (shared with the Terrain tab), on the owning world (CE-6593)
         return true;
     }
 }

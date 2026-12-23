@@ -1296,8 +1296,17 @@ namespace Fdp.Core
         internal bool HasUnmanagedComponent<T>(Entity entity) where T : unmanaged
         {
             if (AccessTrace.On) AccessTrace.RecordE<T>(TraceKind.Has, TraceId, entity.Index);
+            // ⭐ CE-13176 / R-4435 (DESIGN_Parallel_Simulation.md §18.2d) — EXISTENCE answers from the same world as the VALUE.
+            //   The routing is GetUnmanagedComponentRO's, branch for branch; without it the guard asked the LIVE world while the
+            //   read took the LAST-TICK copy, so a component another entity gained mid-tick passed the guard and the read threw.
+            if (ParallelReadCheck.AnyPhase && ParallelReadCheck.Active && ParallelReadCheck.IsOther(entity.Index))
+                return ParallelReadCheck.OtherHasUnmanaged<T>(this, entity);
             return HasUnmanagedCore<T>(entity);
         }
+
+        /// <summary>⭐ CE-13176 — live existence of an unmanaged <typeparamref name="T"/>, with no trace hook and no phase routing
+        /// (the counterpart of <see cref="LiveUnmanagedRO{T}"/>): what the non-phase path would answer.</summary>
+        internal bool LiveHasUnmanaged<T>(Entity entity) where T : unmanaged => HasUnmanagedCore<T>(entity);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private bool HasUnmanagedCore<T>(Entity entity) where T : unmanaged
@@ -1572,8 +1581,15 @@ namespace Fdp.Core
         public bool HasManagedComponent<T>(Entity entity) where T : class
         {
             if (AccessTrace.On) AccessTrace.RecordE<T>(TraceKind.Has, TraceId, entity.Index);
+            // ⭐ CE-13176 / R-4435 (§18.2d) — the managed twin: OtherManagedRO's routing, branch for branch.
+            if (ParallelReadCheck.AnyPhase && ParallelReadCheck.Active && ParallelReadCheck.IsOther(entity.Index))
+                return ParallelReadCheck.OtherHasManaged<T>(this, entity);
             return HasManagedCore<T>(entity);
         }
+
+        /// <summary>⭐ CE-13176 — live existence of a managed <typeparamref name="T"/>, with no trace hook and no phase routing
+        /// (the counterpart of <see cref="LiveManagedRefRO{T}"/>).</summary>
+        internal bool LiveHasManaged<T>(Entity entity) where T : class => HasManagedCore<T>(entity);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private bool HasManagedCore<T>(Entity entity) where T : class

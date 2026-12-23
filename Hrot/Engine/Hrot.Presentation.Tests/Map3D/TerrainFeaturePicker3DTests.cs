@@ -77,4 +77,28 @@ public sealed class TerrainFeaturePicker3DTests : IDisposable
         Assert.True(TerrainFeaturePicker3D.RayCylinder(new Vector3(46, 50, 26), d, new Vector2(50, 50), 2.4f, 0f, 10f, out t));
         Assert.Equal(10f, new Vector3(46, 50, 26).Z + d.Z * t, 2);
     }
+
+    /// <summary>
+    /// ⭐ <c>CE-6591</c> (docs/DESIGN_Terrain_Editor_UX.md §5a TE-20 ①) — a placed POINT earthwork (a Ground feature of one vertex — a bunker) is picked in 3-D by its own volume, answering its entity (the
+    /// right-click then opens ITS menu, not the ground's); only while the Terrain toolbar is open; a line earthwork is not (Edit Shape's handles pick it). 🔴 Red-proof (compiles): the earthwork branch in
+    /// <c>Refresh</c> removed ⇒ the bunker row goes red.
+    /// </summary>
+    [Fact]
+    public void CE6591_APlacedPointEarthwork_IsPickedByItsVolume_WhileTheToolbarIsOpen()
+    {
+        _w.RegisterManagedComponent<Hrot.Map.Common.Components.EditablePolyline>();
+        var e = _w.CreateEntity();
+        _w.AddComponent(e, new SimTransform { Position = new Vector3(120, 120, 2), Rotation = Quaternion.Identity });
+        _w.AddComponent(e, new NetworkIdentity(92));
+        _w.AddComponent(e, new TerrainFeature { Kind = TerrainFeature.Ground, Template = new Fdp.Core.FixedString32("bunker") });
+        _w.AddComponent(e, new EntityGuid(Guid.Parse("c3000000-0000-4000-8000-000000000004")));
+        _w.SetManagedComponent(e, new Hrot.Map.Common.Components.EditablePolyline { Points = new[] { Vector2.Zero } });
+        var picker = new TerrainFeaturePicker3D(() => _w);
+        var o = new Vector3(100f, 100f, 30f); var d = Vector3.Normalize(new Vector3(120f, 120f, 3f) - o);   // obliquely at the bunker's roof
+        Assert.False(picker.TryPick(o, d, 500f, out _));                                                    // locked: nothing
+        TerrainLock.SetOpen(_w, true);
+        Assert.True(picker.TryPick(o, d, 500f, out var hit));
+        Assert.Equal(92, hit.NetworkId);
+        Assert.Equal(PickKind.Entity, hit.Kind);
+    }
 }

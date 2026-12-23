@@ -145,6 +145,11 @@ public static class TerrainBirth
         else if (p.Kind == TerrainPickKind.Feature && tkbType == TkbEntityTypes.TerrainFeature && FeatureOf(spec) is { } f && !components.Exists(c => c is TerrainFeature))
             components.Add(new TerrainFeature { Kind = f.Kind, Template = new FixedString32(f.Template), HeadingDeg = f.Shape == TerrainShape.Point ? (HeadingOf(rotation) + extraHeadingDeg) % 360f : 0f, Seed = seed ?? NewSeed() });
         else return;
+        // ⭐ CE-6586 (the M1 walk, R-4434) — a POINT earthwork (foxhole, dugout, side dugout, bunker, buried room, underground post) is a Ground feature, a kind that carries a shape: the engine
+        //   reads its EditablePolyline (LiveOverlay, the overlay compiler) and left one placed without it out of the terrain — no hole, and the save's terrain overlay failed to compile.
+        //   ⭐ The data model every authored scenario has: ONE vertex at the entity's own position.
+        if (FeatureOf(spec) is { Shape: TerrainShape.Point } pt && FeatureExpander.NeedsShape(pt.Kind) && !components.Exists(c => c is Hrot.Map.Common.Components.EditablePolyline))
+            components.Add(new Hrot.Map.Common.Components.EditablePolyline { Points = new List<System.Numerics.Vector2> { System.Numerics.Vector2.Zero } });
         if (!components.Exists(c => c is EntityInfo))
             components.Add(new EntityInfo { Name = new FixedString64(p.Kind == TerrainPickKind.Feature && FeatureOf(spec) is { } ff ? FeatureName(ff) : TerrainPickCatalog.Title(p.Id)), ForceId = ForceId.Neutral });
     }

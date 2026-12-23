@@ -669,6 +669,16 @@ namespace CarKinem.Systems
                 progressTangent = null;
             }
 
+            // ⭐⭐ CE-3801 (Water_And_Boats §9d) — and ONTO it from the water: where the lowered ramp's lip is above a wading man (or he is out of his depth), he climbs onto
+            //   it by the ONE over-the-side crossing, then walks up.
+            if (_climbs && @params.Class == VehicleClass.Pedestrian && !down && targetSpeed > 0f && _frames != null && _frames.Count > 0
+                && TryBeginRampClimb(repo, entity, tf.Position, targetPos))
+            {
+                vel.Linear = Vector3.Zero;
+                repo.SetComponent(entity, vel);
+                return;
+            }
+
             // ⭐⭐ CE-3195 (R-3003, docs/DESIGN_Weapon_Layers.md W-14b–e) — an AIMED person (his weapon brain's replicated WeaponPosture)
             //   turns his body to the aim — snapping beyond his twist, smoothly inside it — and moves along his way independently of
             //   it (sidestep, back-pedal), instead of walking where he faces. 📌 He used to fire at a target behind his back.
@@ -1106,6 +1116,46 @@ namespace CarKinem.Systems
             return true;
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-3801</c> (📄 docs/designs/naval/DESIGN_Water_And_Boats.md §9d) — A MAN IN THE WATER AT A LOWERED RAMP'S LIP, going aboard over it, CLIMBS onto it when he cannot
+        /// just walk up: the lip is more than a step (<see cref="Fdp.Toolkit.Terrain.TerrainWorld.StepHeight"/>) above his feet, or he is out of his depth (swimming). The
+        /// crossing is <see cref="Fdp.Toolkit.Navigation.TraversalKind.OverSide"/> (the one water-to-craft climb) from where he is to just inside the lip on the ramp; his own
+        /// step then walks up. His way is "over the ramp" when the point he is heading for lies inward of the lip and no wider than the ramp. Own entity only; 0 B.
+        /// </summary>
+        private bool TryBeginRampClimb(EntityRepository repo, Entity entity, Vector3 at, Vector2 target)
+        {
+            if (_water is not { Any: true } water || (_health && !Fdp.Toolkit.Combat.Injury.IsInTheFight(repo, entity))) return false;
+            var p = new Vector2(at.X, at.Y);
+            if (!water.Contains(p) || at.Z > water.LevelAt(_terrainWorld!, p) + RampClimbDryM) return false;   // dry: the walker's step takes a ramp as it is
+            if (repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.Aboard>() && repo.HasComponent<Fdp.Toolkit.Terrain.Aboard>(entity)) return false;
+            for (int i = 0; i < _frames!.Count; i++)
+            {
+                ref readonly var f = ref _frames[i];
+                if (f.RampDown == 0 || f.RampSin < 0.2f || !f.BoxHolds(at, 2f)) continue;
+                float lip = f.RampLength * f.RampSin, half = f.RampWidth * 0.5f;
+                var me = f.ToLocal(at);
+                float along = f.RampAlong(me), side = f.RampSide(me);
+                if (along > lip + Fdp.Toolkit.Navigation.LinkTraversals.StartReachM || along < lip - RampClimbUnderM || MathF.Abs(side) > half) continue;   // from in FRONT of the lip: from under the slab the climb would rise through it
+                var goal = f.ToLocal(new Vector3(target, at.Z));
+                if (f.RampAlong(goal) >= along - 0.2f || f.RampAlong(goal) > lip || MathF.Abs(f.RampSide(goal)) > half + 0.5f) continue;   // his way does not lead up it
+                if (f.RampFloorAt(me, out float on) && MathF.Abs(me.Z - on) <= AboardFloorTolerance * 3f) continue;   // already on it (a climb just ended: he walks on)
+                float lipZ = f.ToWorld(f.RampHinge + f.RampLength * f.RampOut(f.RampSin, f.RampCos)).Z;
+                if (lipZ - at.Z <= Fdp.Toolkit.Terrain.TerrainWorld.StepHeight && !Fdp.Toolkit.Terrain.Swim.Deep(_terrainWorld!, water, p)) return false;   // he walks up
+                float s = MathF.Max(lip - RampClimbInM, 0.1f);
+                float across = Math.Clamp(side, -(half - RampClimbInM), half - RampClimbInM);
+                var onto = f.RampHinge + new Vector3(f.RampDirX, f.RampDirY, 0f) * s + f.RampAcross * across;
+                onto.Z = f.RampHinge.Z + s / f.RampSin * f.RampCos;
+                if (Fdp.Toolkit.Navigation.LinkTraversals.Begin(Fdp.Toolkit.Navigation.TraversalKind.OverSide, at, f.ToWorld(onto), 0, 0f) is not { } crossing) return false;
+                if (t_ctx is { } c) c.Commands.AddComponent(entity, in crossing);
+                else repo.AddComponent(entity, crossing);
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>⭐ CE-3801 — how far in from a ramp's lip (and from its sides) a man climbing onto it ends (m); how far in under the lip he may start (m — beyond it the climb would rise through the slab); and the height over the water above which he is dry (m).</summary>
+        public const float RampClimbInM = 0.45f, RampClimbUnderM = 0.15f, RampClimbDryM = 0.3f;
+
         /// <summary>⭐ CE-3762 — true when the floor at <paramref name="z"/> lies more than <see cref="Fdp.Toolkit.Terrain.Swim.DeepM"/> under the water's surface here.</summary>
         private bool Submerged(Vector2 at, float z)
         {
@@ -1278,6 +1328,9 @@ namespace CarKinem.Systems
             if (done)
             {
                 EndClimb(repo, entity, c.Kind, success: true);
+                // ⭐ CE-3801 — a climb onto a frame's floor: aboard the SAME tick it ends (else for one tick he is neither climbing nor aboard, and an idle ramp closes under him)
+                if (c.Kind == Fdp.Toolkit.Navigation.TraversalKind.OverSide && _aboard && _frames != null)
+                    MarkAboard(repo, entity, tf.Position, MathF.Atan2(facing.Y, facing.X));
                 if (nav.Mode == KinematicsMode.CustomTrajectory && nav.TrajectoryId == c.TrajectoryId && nav.ProgressS < c.ProgressAtEnd)
                 {
                     nav.ProgressS = c.ProgressAtEnd;   // A3 — the same move goes on from the link's far end

@@ -256,3 +256,71 @@ namespace Fdp.Toolkit.Behavior.Tests
         }
     }
 }
+
+namespace Fdp.Toolkit.Behavior.Tests.OrderLinks
+{
+    /// <summary>⭐ <c>CE-2600</c> — an order's params as the ingress resolves them (a link field, as <c>PlatformConvoy</c>'s Lead).</summary>
+    public sealed class LeadOrderDto
+    {
+        public Fdp.Toolkit.Replication.EntityLink Lead;
+        public int Rank;
+    }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-2600</c> (user-approved `2026-12-23`) — the behaviour ingress, where EVERY order route ends, resolves an order's authored links against the live
+    /// world before the behaviour starts: <c>"@Key"</c> → the keyed unit's network id; a key that names nothing REFUSES the order (with the reason); JSON with
+    /// no reference form is not walked. 📐 <c>sr-river-transit</c>: <c>{"Lead":"@swift"}</c> from the API reached <c>PlatformConvoy</c> as id 0.
+    /// 🔴 Red-proof: <c>ResolveLinks</c> returning at once ⇒ the key stays unresolved.
+    /// </summary>
+    public sealed class OrderLinksAtTheIngressTests
+    {
+        private static (Fdp.Core.EntityRepository World, Fdp.Toolkit.Behavior.Systems.BehaviorIngressSystem Ingress) Setup()
+        {
+            var w = new Fdp.Core.EntityRepository();
+            w.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
+            w.RegisterComponent<Fdp.Toolkit.Scenario.RefKey>();
+            var swift = w.CreateEntity();
+            w.AddComponent(swift, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = 1000 });
+            w.AddComponent(swift, new Fdp.Toolkit.Scenario.RefKey("swift"));
+            var registry = new Fdp.Toolkit.Behavior.BehaviorRegistry();
+            registry.Register("Follow", new Fdp.Toolkit.Behavior.BehaviorDefinition
+            {
+                Name = "Follow", BrainTier = Fdp.Toolkit.Behavior.BehaviorConstants.BrainTierBlueprint, JsonParamsDtoType = typeof(LeadOrderDto),
+            });
+            return (w, new Fdp.Toolkit.Behavior.Systems.BehaviorIngressSystem(registry));
+        }
+
+        [Fact]
+        public void CE2600_AnOrdersKey_IsResolvedToTheKeyedUnit_ItsFormKept()
+        {
+            var (w, ingress) = Setup();
+            string? json = "{\"Lead\":\"@swift\",\"Rank\":1}";
+            Assert.True(ingress.ResolveLinks(w, "Follow", ref json, out var why), why);
+            Assert.Contains("1000", json);
+            Assert.Contains("@swift", json);   // the authored form kept beside its answer
+        }
+
+        [Fact]
+        public void CE2600_AKeyThatNamesNothing_RefusesTheOrder_WithTheReason()
+        {
+            var (w, ingress) = Setup();
+            string? json = "{\"Lead\":\"@nobody\",\"Rank\":1}";
+            Assert.False(ingress.ResolveLinks(w, "Follow", ref json, out var why));
+            Assert.Contains("nobody", why);
+        }
+
+        [Fact]
+        public void CE2600_AnOrderWithNoReferenceForm_IsNotWalked()
+        {
+            var (w, ingress) = Setup();
+            string? json = "{\"Lead\":1000,\"Rank\":1}";
+            string? before = json;
+            Assert.True(ingress.ResolveLinks(w, "Follow", ref json, out _));
+            Assert.Same(before, json);
+            Assert.False(Fdp.Toolkit.Behavior.Systems.BehaviorIngressSystem.MayHoldReference(json));
+            Assert.True(Fdp.Toolkit.Behavior.Systems.BehaviorIngressSystem.MayHoldReference("{\"Lead\":\"5c0f0000-0000-4000-8000-000000000410\"}"));
+            Assert.True(Fdp.Toolkit.Behavior.Systems.BehaviorIngressSystem.MayHoldReference("{\"Lead\":\"@swift\"}"));
+            Assert.False(Fdp.Toolkit.Behavior.Systems.BehaviorIngressSystem.MayHoldReference("{\"Name\":\"a-b-c\"}"));
+        }
+    }
+}

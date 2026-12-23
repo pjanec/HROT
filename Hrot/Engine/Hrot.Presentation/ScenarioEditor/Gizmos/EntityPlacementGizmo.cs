@@ -86,6 +86,8 @@ namespace Hrot.ScenarioEditor.Gizmos
 
         /// <summary>⭐ CE-6565 — the last placing click was made with Ctrl: the commit leaves it where clicked.</summary>
         public bool ClickedFree { get; private set; }
+        /// <summary>⭐ CE-6596 — the world this placement draws in (its live terrain is what a ladder snaps to), once the gizmo has drawn.</summary>
+        public EntityRepository? Repo => _repo;
 
         /// <summary>⭐ CE-6565 — the host handed this tool the wall snap (a forwarding rail).</summary>
         internal bool HasWallSnap => _wallSnap is not null;

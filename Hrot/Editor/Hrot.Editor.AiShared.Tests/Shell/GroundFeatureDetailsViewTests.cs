@@ -95,6 +95,86 @@ public sealed class GroundFeatureDetailsViewTests
     }
 
     /// <summary>
+    /// ⭐ <c>CE-6591</c> (docs/DESIGN_Terrain_Editor_UX.md §5a TE-20 ③ ④) — a placed POINT earthwork turns through ONE op, in ONE undo step, writing BOTH homes of its heading (the feature the bake reads,
+    /// the transform the map reads); a line earthwork is refused (lines turn by their points, TE-15); the form's bearing (0 = north, clockwise) and the feature's heading (counter-clockwise) convert both ways.
+    /// 🔴 Red-proof (compiles): <c>SetHeading</c> not writing the transform ⇒ the HeadingOf row goes red.
+    /// </summary>
+    [Fact]
+    public void CE6591_APointEarthwork_TurnsInOneStep_BothHomesOfItsHeading()
+    {
+        var w = World();
+        var bunker = Shape(w, "bunker", 0f, 7, new Vector2(5f, 5f), "Bunker", Vector2.Zero);
+        w.SetComponent(bunker, new SimTransform { Position = new Vector3(5f, 5f, 2f), Rotation = Fdp.Core.SimMath.FromYaw(MathF.PI / 2f) });   // heading 0: as placed facing north
+        var ditch = Shape(w, "ditch", 0f, 8, Vector2.Zero, "Ditch", new Vector2(-10f, 0f), new Vector2(10f, 0f));
+        Assert.True(PointEarthwork.Is(w, bunker));
+        Assert.False(PointEarthwork.Is(w, ditch));
+
+        var rec = new Recorder(); EditSteps.Install(w, rec);
+        Assert.True(GroundFeatureOps.SetHeading(w, bunker, 180f));
+        Assert.Equal(180f, w.GetComponentRO<TerrainFeature>(bunker).HeadingDeg);
+        Assert.Equal(180f, TerrainBirth.HeadingOf(w.GetComponentRO<SimTransform>(bunker).Rotation), 2);
+        Assert.False(GroundFeatureOps.SetHeading(w, bunker, 540f));    // the same heading: no step
+        Assert.False(GroundFeatureOps.SetHeading(w, ditch, 90f));      // a line turns by its points
+        Assert.False(GroundFeatureOps.SetHeading(w, bunker, float.NaN));
+        Assert.Equal(new[] { "begin Turn earthwork", "end" }, rec.Log);
+
+        Assert.Equal(270f, GroundFeatureDetailsView.BearingOf(90f));   // a door turned a quarter counter-clockwise faces west
+        Assert.Equal(90f, GroundFeatureDetailsView.HeadingOfBearing(270f));
+        Assert.Equal(0f, GroundFeatureDetailsView.BearingOf(0f));
+        Assert.Equal(180f, GroundFeatureDetailsView.BearingOf(180f));
+
+        // ⭐ CE-6592 — the bunker's Earth row names its own roof (it read "under ≥ 1 m of earth", against its 0.7 m roof); the buried kinds keep their cover
+        Assert.DoesNotContain("1 m of earth", GroundFeatureDetailsView.EarthOf("bunker"));
+        Assert.Contains("roof", GroundFeatureDetailsView.EarthOf("bunker"));
+        Assert.Equal("under ≥ 1 m of earth", GroundFeatureDetailsView.EarthOf("side-dugout"));
+    }
+
+    /// <summary>
+    /// ⭐ <c>CE-6594</c> (DESIGN_Terrain_Editor_UX §5a TE-20 ④; found walking tutorial M1) — a bunker's heading TYPED in the real Ground tab, as a person does it: a click on the
+    /// Heading field, Ctrl+A, <c>90</c>, Enter ⇒ the door faces east (feature heading 270, counter-clockwise). 📐 Measured live: the field snapped back to its old value (three
+    /// tries); with the reload keyed on the stored value it commits (live: 180 → 270). ⚠ NOT a discriminating rail: the old reload (<c>|| !ImGui.IsAnyItemActive()</c>) also passes
+    /// here — this harness reports the commit on the Enter frame, the live editor did not. It pins the gesture; the live walk is the evidence for the fix.
+    /// </summary>
+    [SkippableFact]
+    public void CE6594_ABunkersHeading_TypedInTheGroundTab_TurnsIt()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        var w = World();
+        var bunker = Shape(w, "bunker", 0f, 7, new Vector2(5f, 5f), "Bunker", Vector2.Zero);
+        w.SetComponent(bunker, new SimTransform { Position = new Vector3(5f, 5f, 2f), Rotation = Fdp.Core.SimMath.FromYaw(MathF.PI / 2f) });   // heading 0: north
+        var ctx = Flat();
+        var view = new GroundFeatureDetailsView(() => w, () => ctx);
+        using var frame = UiFrameHarness.Begin(460, 520);
+        new EditorFontService().Initialize(1f, 1f);
+        void Step(Action<ImGuiIOPtr>? input = null, int n = 1)
+        {
+            for (int i = 0; i < n; i++) frame.Step(() =>
+            {
+                input?.Invoke(ImGui.GetIO());
+                ImGui.SetNextWindowPos(new Vector2(10, 10)); ImGui.SetNextWindowSize(new Vector2(440, 480));
+                ImGui.Begin("Details — Ground##ce6594");
+                view.Draw(Context(bunker), "rail");
+                ImGui.End();
+            });
+        }
+        static void Pos(ImGuiIOPtr io, float x, float y) { io.AddMousePosEvent(x, y); Raylib_cs.Raylib.SetMousePosition((int)Math.Round(x), (int)Math.Round(y)); }
+        void Key(ImGuiKey k) { Step(io => io.AddKeyEvent(k, true)); Step(io => io.AddKeyEvent(k, false), 2); }
+        Step(null, 6);
+        Assert.True(view.Rects.TryGetValue("heading", out var r), "the Heading field");
+        float x = (r.Min.X + r.Max.X) * 0.5f, y = (r.Min.Y + r.Max.Y) * 0.5f;
+        Step(io => Pos(io, x, y), 2);
+        Step(io => { Pos(io, x, y); io.AddMouseButtonEvent(0, true); });
+        Step(io => { Pos(io, x, y); io.AddMouseButtonEvent(0, false); }, 2);
+        Step(io => { io.AddKeyEvent(ImGuiKey.ModCtrl, true); io.AddKeyEvent(ImGuiKey.A, true); });
+        Step(io => { io.AddKeyEvent(ImGuiKey.A, false); io.AddKeyEvent(ImGuiKey.ModCtrl, false); }, 2);
+        Step(io => { io.AddInputCharacter('9'); io.AddInputCharacter('0'); }, 1); Step(null, 2);
+        Key(ImGuiKey.Enter);
+        Step(null, 3);
+        Assert.Equal(270f, w.GetComponentRO<TerrainFeature>(bunker).HeadingDeg);   // bearing 90 (east) = heading 270
+        Assert.Equal(270f, TerrainBirth.HeadingOf(w.GetComponentRO<SimTransform>(bunker).Rotation), 1);
+    }
+
+    /// <summary>
     /// ⭐ <c>CE-3715</c> / <c>CE-13020</c> (NOTE_Backend_To_Ui_Underground_Details_And_Buried_Pick, …_Dugout_Details_Presets) — the form of every template: a ground patch its Modes; a ditch, an anti-tank ditch, a foxhole and a DUGOUT the
     /// Preset row (the foxhole's and the dugout's a click, not a line); a side dugout, a tunnel, an underground post and a buried room the READ-ONLY form — never a Mode or Preset button.
     /// 🔴 Red-proof: one buried kind mapped back to <c>Modes</c> ⇒ this fails.
@@ -112,6 +192,7 @@ public sealed class GroundFeatureDetailsViewTests
     [InlineData("underground-post", GroundFeatureDetailsView.FormShape.Underground, true)]
     [InlineData("underground-post-zigzag", GroundFeatureDetailsView.FormShape.Underground, true)]
     [InlineData("buried-room", GroundFeatureDetailsView.FormShape.Underground, true)]
+    [InlineData("bunker", GroundFeatureDetailsView.FormShape.Underground, true)]   // ⭐ CE-6588 — it got the shaping form (the M1 walk)
     public void CE3715_EveryTemplate_GetsItsForm_NoBuriedKindANormalGroundPatch(string template, GroundFeatureDetailsView.FormShape shape, bool point)
     {
         Assert.Equal(shape, GroundFeatureDetailsView.ShapeOf(template));

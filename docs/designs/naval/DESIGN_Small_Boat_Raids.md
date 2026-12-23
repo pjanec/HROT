@@ -7,6 +7,7 @@ stale-below: nothing
 known-rot: none
 known-conflict: none
 related-designs:
+  - ../vehicle-tactics/DESIGN_Road_Convoy.md — the column follow (C-4) that the river column reuses (§6, boats)
   - DESIGN_Fighting_Aboard.md — the boat-versus-BOAT duel (this design's SR-10 / SR-11 are boat-versus-shore)
   - DESIGN_Water_And_Boats.md — §10 OWNS the landing plan this design runs at raid scale (the ship's stock, waves, the landing table, `AmphibiousAssault`, §10.9 the review); §9b the as-built `NavalMotionModel` this design adds paths to; §9d over the side and wading
   - DESIGN_Vehicles_With_Decks.md — OWNS how a boat carries men (decks, seats, the ramp opening)
@@ -279,7 +280,7 @@ assumption) to "fires on a depth gunner while the RHIBs run in, before 300 s" (R
 | a ship nearer than 400 + 60 m ⇒ the holding point is its launch point (the boats go back aboard, `ShipToShore.TryRecover`) | the stock return of W&B §10.9 R-6 stays for a close ship; it does not fire at a holding point far from the ship |
 | ⭐ each boat its own spot there: slot 0 on the point, then left, right, … 15 m apart across the run-in (`BoatWaveBehavior.HoldingSpot`) | 📐 the probe (`2026-12-23`): both RHIBs parked on ONE point (300, 317) — two hulls in one place |
 | ⭐ SR-11 contact afloat: `sr-river-ambush` PASSES on the existing machinery (the gunners return fire at 1.2 s; the move goes on — never still in the reach; the lagoon at 79 s) | ⚠ measured with an ambush that did not stop the boat; an EMPTY boat that is HIT still takes `BasicVehicleSop`'s "Hit → fight from cover" row (the push-through row needs troops aboard, CE-2307) — ⏳ a boat afloat should push through too: a row of its own when a run shows it stopping |
-| ⛔ **BLOCKED — the river COLUMN (SR-12's transit half)**: the one "drive the lead's path" is `CarKinem` `ConvoySystems` (road vehicles, `PlatformConvoy`); a boat follower is moved by `NavalMotionModel` (terrain). ⭐ Lean: extend the convoy follow to naval motion (the follower pure-pursues the lead's path, as `NavalMotionModel` already follows a planned path) — ⛔ not a boat-only breadcrumb follow in a behaviour (ruling 9). Cross-lane (terrain); decision recorded, not built | `sr-river-transit`'s lead row waits for it |
+| ⭐ **BUILT `2026-12-23` — the river COLUMN (SR-12's transit half)**, the user approving the lean: the road convoy's follow serves boats (`PlatformConvoy` per boat, the gunboat rank 0) — the lead's trail and each follower's place, gap and speed from `ConvoyLeadSystem` / `ConvoyFollowSystem`, the boat steered there by `NavalMotionModel.Column`; a boat lead capped while its column stretches (📄 [Road Convoy §6](../vehicle-tactics/DESIGN_Road_Convoy.md)). ⛔ Not a boat-only follow. Cross-lane edits (toolkit CarKinem + Motion) | `sr-river-transit` PASS 6/6: the Swift in the lagoon 100 s, the speedboats 102 / 104 s, none in the channel first, none aground, never within 4 m. ⭐ the followers name the lead `"@swift"` (a `RefKey`) — resolved at the behaviour ingress since CE-2600 (`2026-12-23`; before it only the mission path resolved an order's links, and the followers had to carry the lead's network id) |
 | ⏳ the extraction call | a later slice |
 
 Rails: `ShipToShoreTests.CE13124_AWavesEmptyBoats_HoldOffshore_400mOffTheBeach_NotBackAboard`. Scenario: `sr-ship-raid-quiet` F5.

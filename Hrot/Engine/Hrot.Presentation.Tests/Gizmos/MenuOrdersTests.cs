@@ -1346,4 +1346,36 @@ public sealed class MenuOrdersTests : IDisposable
         hostReason = "loading";
         Assert.Equal("loading", add.SuspendedReason);
     }
+
+    /// <summary>
+    /// ⭐ <c>CE-6591</c> (docs/DESIGN_Terrain_Editor_UX.md §5a TE-20 ②) — a placed POINT earthwork's map menu offers <i>Rotate</i> and <i>Delete</i> and no <i>Edit Shape</i>; a line earthwork (a ditch)
+    /// keeps <i>Edit Shape</i> and gets no <i>Rotate</i> (lines turn by their points, TE-15). 🔴 Red-proof (compiles): Rotate's Offer back to Unit-only (the Area target dropped) ⇒ the bunker row goes red.
+    /// </summary>
+    [Fact]
+    public void CE6591_APointEarthwork_IsOfferedRotateAndDelete_NotEditShape_ALineTheOtherWay()
+    {
+        _w.RegisterComponent<Fdp.Toolkit.Terrain.TerrainFeature>();
+        _w.RegisterManagedComponent<Hrot.Map.Common.Components.EditablePolyline>();
+        Entity Feature(int id, string template, params Vector2[] pts)
+        {
+            var e = Add(id);
+            _w.AddComponent(e, new Fdp.Toolkit.Terrain.TerrainFeature { Kind = Fdp.Toolkit.Terrain.TerrainFeature.Ground, Template = new FixedString32(template) });
+            _w.SetManagedComponent(e, new Hrot.Map.Common.Components.EditablePolyline { Points = pts });
+            return e;
+        }
+        var bunker = Feature(301, "bunker", Vector2.Zero);
+        var ditch = Feature(302, "ditch", new Vector2(-10, 0), new Vector2(10, 0));
+        string Item(int id) => $"\"id\":{id},";
+        Assert.DoesNotContain(Item(GlobalActionIds.Rotate), ContextMenuProjectorGizmo.MenuJsonFor(_w, bunker));   // the Terrain toolbar closed: placed terrain offers nothing (R-5036)
+        Fdp.Toolkit.Terrain.TerrainLock.SetOpen(_w, true);
+        var b = ContextMenuProjectorGizmo.MenuJsonFor(_w, bunker);
+        Assert.Contains(Item(GlobalActionIds.Rotate), b);
+        Assert.Contains(Item(GlobalActionIds.Delete), b);
+        Assert.DoesNotContain(Item(GlobalActionIds.EditOverlay), b);
+        Assert.DoesNotContain(Item(GlobalActionIds.AddRuleForArea), b);   // no area to enter
+        var d = ContextMenuProjectorGizmo.MenuJsonFor(_w, ditch);
+        Assert.Contains(Item(GlobalActionIds.EditOverlay), d);
+        Assert.DoesNotContain(Item(GlobalActionIds.Rotate), d);
+        Assert.Contains(Item(GlobalActionIds.Delete), d);
+    }
 }

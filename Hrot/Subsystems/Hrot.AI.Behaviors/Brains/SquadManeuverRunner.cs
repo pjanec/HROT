@@ -325,6 +325,8 @@ namespace Hrot.AI.Behaviors.Brains
         public uint Reorders;
         /// <summary>⭐ <c>CE-13017</c> — roster slots (bit i) sent OUT of their fighting position over the lip when the march began; the lead is taken once none is still in one.</summary>
         public ushort OutMask;
+        /// <summary>⭐ <c>CE-13017</c> — when the out orders were last re-sent (s since the march began).</summary>
+        public float OutSentAt;
     }
 
     /// <summary>⭐ <c>CE-2123</c> — what a play sees each tick.</summary>

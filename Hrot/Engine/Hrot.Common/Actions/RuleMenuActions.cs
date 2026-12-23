@@ -25,7 +25,9 @@ namespace Hrot.Common.Actions
         {
             DeclareRule(catalogue);
             catalogue.Declare(new ActionDecl(GlobalActionIds.AddRuleAboutUnit, "Add rule about this unit…", ActionGroup.Edit, Order, ActionTarget.Unit) { Modes = ActionModes.InEdit });
-            catalogue.Declare(new ActionDecl(GlobalActionIds.AddRuleForArea, "When someone enters this area…", ActionGroup.Edit, Order, ActionTarget.Area) { Modes = ActionModes.InEdit });
+            catalogue.Declare(new ActionDecl(GlobalActionIds.AddRuleForArea, "When someone enters this area…", ActionGroup.Edit, Order, ActionTarget.Area) { Modes = ActionModes.InEdit,
+                // ⭐ CE-6591 (DESIGN_Terrain_Editor_UX §5a TE-20 ②) — a placed POINT earthwork is an Area target (its one-vertex shape) but has no area to enter: not offered (measured on a bunker's menu)
+                Offer = ctx => ctx.PointEarthwork ? null : new ContextMenuItemDto { Id = GlobalActionIds.AddRuleForArea, Label = "When someone enters this area…" } });
         }
 
         private static ContextMenuItemDto Row(int id, string label) => new() { Id = id, Label = label };

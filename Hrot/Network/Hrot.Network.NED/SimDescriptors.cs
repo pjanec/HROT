@@ -2004,6 +2004,8 @@ namespace Hrot.NED.Descriptors
         public int RouteEntityId;
         /// <summary>⭐ CE-13136 / CE-13137 (DESIGN_Airfields_And_Runways §16c; APPENDED) — the threshold a take-off starts at or a landing crosses, local ENU metres: it names the runway and its end. (0, 0, 0) = none named.</summary>
         public Vec3d RunwayEnd;
+        /// <summary>⭐ CE-3814 (APPENDED) — 1 = this move was ordered by a superior / operator: a man aboard a craft may leave its deck for the water. 0 = keep aboard.</summary>
+        public byte OrderedOffDeck;
     }
 
     /// <summary>
@@ -2189,6 +2191,9 @@ namespace Hrot.NED.Descriptors
         /// <summary>⭐ CE-3200 — the vehicle's turn radius (m; 0 = do not round the corners), so a solver on another node rounds them
         /// as the in-process one does (CE-3029, Navigation v2 §5.2b). Appended.</summary>
         public float          TurnRadius;
+        /// <summary>⭐ <c>CE-3813</c> — 1: the mover stands aboard a craft and nobody ordered this move, so the solver never takes him overboard into the water
+        /// (<c>PathfindingRequestEvent.KeepAboard</c>, CE-3812), on whichever node it runs. Appended.</summary>
+        public byte           KeepAboard;
     }
 
     /// <summary>Batched path requests published by a Brain node toward the Navigation Solver.</summary>

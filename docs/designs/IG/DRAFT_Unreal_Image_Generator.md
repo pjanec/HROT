@@ -1369,7 +1369,7 @@ world's buildings), which would have drawn the C-130's floor at the map origin.*
 ## ⭐ U-50 The user's downloaded models — converted, credited, wired in *(unreal-ig, `2026-12-23`; build-state: BUILT, live ⏳)*
 
 🔒 User: *"are they usable instead of our existing usually much more ugly models?"* · *"please keep importing what you can"*. Sketchfab CC-BY downloads
-(credits: HrotUnreal `THIRD_PARTY.md`); ⛔ NonCommercial ones refused (Doberman, Buffalo, stylized Chicken, Jaws).
+(credits: HrotUnreal `THIRD_PARTY.md`). ⭐ CC-BY-NC models ARE usable (user `2026-12-23`: *"This is really just a demonstrator … The only real customer is the internal customer in my company"*) - kept under `/Game/Hrot/Animals/NC` and marked NC in `THIRD_PARTY.md` so they can be dropped in one step; ⛔ NoDerivatives ones still refused (Doberman: converting is a derivative). ⛔ HISTORY: NC was refused until then (my caution, not a ruling).
 
 | tool | does |
 |---|---|
@@ -1384,11 +1384,17 @@ world's buildings), which would have drawn the C-130's floor at the map origin.*
 | box truck 1053 | `DA_Truck_Box` (Truck, ROY), 11.6 m | two rear door leaves (the first opening) — ship asked to fit 1053 (CE-12045) |
 | AH-64 (+ the flame AH-64 by prefix) | `DA_Air_AH64` (AH-64D, M. M. Arrafi) | main + tail rotor |
 | F-16, A-10, any aircraft | `DA_Air_F16D` (F-16D Block 60, M. M. Arrafi) | — |
-| horse / dog / cattle | `DA_Animal_Horse` (rider seats) / `_Dog` / `_Cow` | clips: gallop, walk, idle, graze / run, idle, walk / idle, rest, attack, death |
+| horse / dog / ~~cattle~~ | `DA_Animal_Horse` (rider seats) / `_Dog` / `_Cow` (⛔ cattle no longer: it cannot walk - kept for a walking cow's return) | clips: gallop, walk, idle, graze / run, idle, walk / idle, rest, attack, death |
+| poultry (`2026-12-23`) | `DA_Animal_Chicken` (stylized chicken, AnimalMesh 3D, CC-BY-NC), 0.4 m (was the crow ×1.6) | walk (also for run), pecking idle, sitting (rest); ⚠ no death clip ⇒ a dead chicken shows its idle |
+| cattle (`2026-12-23`, user: *"use the buffalo in place of the cow … Maybe later I will find a cow which is animating"*) | `DA_Animal_Buffalo` (stylized buffalo, AnimalMesh 3D, CC-BY-NC), 3.0 m long, 1.6 m high | idle, walk, run, lying (rest), attack, death - and 13 more clips imported (shot, fall, get up, jump, hoof scrape …) |
 | UH-60 (all three variants, 1.2.225.21) | `DA_Air_UH60b` (UH-60, Hurricane) | its own open cabin door: four riders a side on the sill (40 cm apart, legs out), the door gunner forward of them with the roof MG at his lap (seats 8 / 10 aim it), the gunner window glass cut; main rotor cut; fast-rope ropes come from HROT's `RopeAnchors` (no kit data). ⚠ tail rotor not cut |
 | ⚠ fixed 2026-12-23 | every converted model was MIRRORED | the converters wrote OBJ y = −HROT y, but Unreal's OBJ import flips y itself: a model's left came out on its right. Both writers (`hrot_gltf_kit.py`, `hrot_c130_gltf.py`) now write y as it is, and every kit was re-imported; the truck's door hinges and the Apache's tail-rotor pivot moved sides with it |
 | M1 Abrams, M67 (1.1.225.1) | `DA_Tank_M1` (M1 Abrams, Artem Goyko) | turret, gun cut from one mesh |
-| ⏳ | Leopard 2, T-62, Patriot, C-RAM, TRM radar, CH-47, MH-6, Comanche, Cessna, carriers, train carriages | not yet converted |
+| kits, no HROT type yet | `DA_Tank_Leopard2` (Leopard 2 Revolution) · `DA_Tank_T62` (T-62A) · `DA_Air_CH47` · `DA_Air_MH6` (all Muhamad Mirza Arrafi) | tanks: turret / gun cut; CH-47: two counter-rotating rotors (the aft one on the tail-rotor slot, its axis vertical) with the parked drooped blades cut WITH them; MH-6: turned 135° in its file (`--yaw`), length from the fuselage (`measureBelow`), its see-through glass drawn as a dark pane. ⏳ mapping waits for HROT types |
+| kits, no HROT type yet | `DA_IFV_Jaguar` (turret / gun) · `DA_Air_RAH66` Comanche (main rotor; its blades cut by an `outside` radius - they lie over the spine) · `DA_SAM_PatriotLauncher` · `DA_SAM_PatriotTruck` (launcher + MAN truck) · `DA_Truck_TrmRadar` (radar up) · `DA_Air_Cessna172` (Sousinho; the rest Muhamad Mirza Arrafi) | static apart from the named parts; ⚠ the Comanche's fenestron fan is not cut (buried in the tail), the Cessna's propeller does not turn |
+| ⭐ the USS Enterprise (CVN-65), `2026-12-23` | `Boats/DA_Ship_CVN65` (Muhamad Mirza Arrafi), 342.3 m; the boats' frame (mid-length, the hull's centre line - the model's is 3.45 m off its bounds' middle - the water line = the boot-topping band's middle, keel −11.0); flight deck z +19.54, flat; under `Boats/` ⇒ a wake | 📄 [the deck for HROT's moving building](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Carrier_Deck.md); ⏳ HROT's type + DIS; the four lifts drawn fixed; no hangar inside |
+| ⭐ asked `2026-12-23` | HROT types + DIS for the ten kits above | 📄 [NOTE_UnrealIg_To_Backend_New_Vehicle_Models.md](../../blueprints/batches/NOTE_UnrealIg_To_Backend_New_Vehicle_Models.md) |
+| ⏳ | C-RAM (stands on its end in its file - needs a pitch turn), the Kiev carrier, train carriages | not yet converted |
 
 Gaps: no horse death (only Horse2 has one, its mesh broken), no cow walk, no dog death.
 
