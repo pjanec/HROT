@@ -19,9 +19,9 @@ related-designs:
 | # | question | answer |
 |---|---|---|
 | **①** | **where does *Put aboard* live — the carrier's form or the squad's?** | ⭐⭐ **the CARRIER's.** Select the carrier ▸ **Details ▸ Crew & cargo ▸ Seats ▸ *Put aboard…*** (and *Take off* to empty a seat). 📐 Measured live: with the carrier selected the Details offers `Unit · Crew & cargo · Brain · Orders · Components`; with the SQUAD selected it offers `Unit · Brain · Orders · Components` — ⛔ **no Crew & cargo**. The form is declared for anything with a `PassengerBuffer` that is not a person (`HrotForms.CrewAndCargo`), and its Seats list is `AddLabel = "Put aboard..."`, `RemoveLabel = "Take off"`. ⛔ It is **not** on either unit's right-click menu (CE-18009) |
-| ② | does the route offer *Hold: Unload*? | ⏳ not yet walked |
-| ③ | how is the squad's order after the ride given? | ⏳ not yet walked |
-| ④ | can the carrier be told to withdraw after the drop? | ⏳ not yet walked |
+| **②** | **does the route offer *Hold: Unload*?** | ⭐ **Yes — it is a WAYPOINT property, not an order field.** 📐 `GET /panels/editor_waypoint_editor` publishes `kind`, `hold`, `holdSeconds`, `holdUnit`; the wire descriptor names the vocabulary — *"Hold on a Ground waypoint (`Fdp.Toolkit.Navigation.RouteHold`: 0 None, 1 **Seconds**, 2 **Unload**, 3 **Pickup**)"* (`MapDescriptors.cs:131`). ⛔ It is **not** on the order: neither **Move** (Location · Speed · ArrivalRadius · RoadUse · Lights) nor **Convoy** (Destination · Lead · Rank · Gap · Mode · Priority · Speed · Route · Lights) has an unload field. ⏳ **Owed:** confirm live that the editor's waypoint form OFFERS *Unload* in its combo (the panel publishes the current value, not the choices) |
+| **③** | **how is the squad's order after the ride given?** | ⭐ **As one of the squad's own orders — `Defend` is the one PLAN §3.5 names.** 📐 `GET /orders?entityId=1509` (the squad): **Attack · BreakContact · Defend · Hold · Move**. ⚠ *Clear building* is **not** an order in that list — if the tutorial wants it, it is a play or a task, not an order, and that needs its own measurement |
+| **④** | **can the carrier be told to withdraw after the drop?** | ⚠ **Not as an order — and the asymmetry is the finding.** 📐 `GET /orders?entityId=1508` (the carrier): **Attack · Convoy · Hold · Move** — ⛔ no *Withdraw*, and ⛔ **no `BreakContact`, which the SQUAD has**. ⇒ a carrier's withdrawal has to be authored as a second **Move** leg (or a **Convoy** route) back out. ⏳ Whether that is the intent, or a gap, is CE-18011 |
 
 ## 2. The takes — what is walked so far
 
