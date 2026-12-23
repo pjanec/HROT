@@ -170,6 +170,7 @@ public static class VisualFamilies
         ["DroneTeamPost"] = VisualFamily.DroneTeamPost,  // ⭐ CE-3781 — 5.1.*.30.201 (TKB 8828)
         ["PatrolCraft"] = VisualFamily.PatrolCraft, ["LandingCraft"] = VisualFamily.LandingCraft, ["Motorboat"] = VisualFamily.Motorboat,   // ⭐ CE-3781 — the four boats (TKB 124…127)
         ["AssaultBoat"] = VisualFamily.AssaultRhib, ["SmallShip"] = VisualFamily.SmallShip,   // ⭐ CE-6579 — the raid's two boats
+        ["AircraftCarrier"] = VisualFamily.SmallShip,   // ⭐ CE-3818 (backend; a cross-lane one-line edit) — the carrier: the nearest existing family until it has its own
         ["Cattle"] = VisualFamily.Cattle, ["Sheep"] = VisualFamily.Sheep, ["Horse"] = VisualFamily.Horse, ["Dog"] = VisualFamily.Dog, ["Cat"] = VisualFamily.Cat,
         ["Bird"] = VisualFamily.Bird, ["Poultry"] = VisualFamily.Poultry, ["Pig"] = VisualFamily.Pig, ["Goat"] = VisualFamily.Goat, ["Rabbit"] = VisualFamily.Rabbit, ["Dragon"] = VisualFamily.Dragon,
     };

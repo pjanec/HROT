@@ -175,6 +175,7 @@ namespace Hrot.Core.Tkb
             yield return C("Motorboat", "Private Motorboat", "1.3.*.84");      // the speedboat
             yield return C("AssaultBoat", "Assault Boat", "1.3.*.18");         // ⭐ CE-13118 — the Assault RHIB
             yield return C("SmallShip", "Small Ship", "1.3.*.16");             // ⭐ CE-13116 — the raid's small ship
+            yield return C("AircraftCarrier", "Carrier", "1.3.*.1");           // ⭐ CE-3818 — CVN-65
 
             // Land platforms: groups, then categories
             yield return C("Armor", "Armor", "1.1.*.1,2");

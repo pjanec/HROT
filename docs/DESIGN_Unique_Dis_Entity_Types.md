@@ -536,3 +536,5 @@ copy is generated from the same file — three rails hold it (below).
 ## 11. Later rows *(`2026-12-23`, CE-3816)*
 
 Ten types for unreal-ig's models, TKB 133–138 and 415–418, with SISO v37 rows (one HROT-local: the TRM radar truck `1.1.71.28.200`). The list is in [the reply to unreal-ig](blueprints/batches/NOTE_Backend_To_UnrealIg_New_Vehicle_Types.md); the source of truth is `BuiltInDisTypes`.
+
+The carrier, TKB 139: `1.3.225.1.2.1.0` (SISO CVN 65 Enterprise), CE-3818.

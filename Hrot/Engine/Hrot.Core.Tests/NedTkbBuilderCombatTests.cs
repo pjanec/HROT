@@ -921,6 +921,26 @@ namespace Hrot.Map.Common.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-3818</c> (NOTE_UnrealIg_To_Backend_Carrier_Deck) — the AIRCRAFT CARRIER: DIS SISO CVN 65 Enterprise; the hull a round meets (342.3 × 43.3, draught 11.0, up to the flight deck
+        /// +19.54), moving on the water on the SHIPS' navmesh class, carrying the flight-deck layout. 🔴 Red-proof: the deck layout not added ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE3818_TheCarrier_ItsHullBox_AndItsFlightDeck()
+        {
+            var t = BuildDatabase().GetByType(TkbEntityTypes.Ship_Carrier)!;
+            Assert.Equal("1.3.225.1.2.1.0", t.DisType.ToString());
+            Assert.Equal(LocomotionClass.Surface, t.GetDescriptor<LocomotionDto>()!.Class);
+            var g = t.GetDescriptor<BodyGeometryDto>()!;
+            var h = t.GetDescriptor<HullParamsDto>()!;
+            Assert.Equal((342.3f, 43.3f), (g.Length, g.Width));
+            Assert.Equal(19.54f, g.BodyCentreZ + g.Height * 0.5f, 2);
+            Assert.Equal(11.0f, g.Height * 0.5f - g.BodyCentreZ, 2);
+            Assert.Equal(11.0f, h.DraughtM);
+            Assert.Equal(Fdp.Toolkit.Navigation.NavLayerMask.Ship, Fdp.Toolkit.Navigation.NavalClasses.LayerFor(h.DraughtM));
+            Assert.Equal("cvn65-flight-deck", t.GetDescriptor<Fdp.Toolkit.Terrain.DeckLayoutDto>()!.Template);
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-13118</c> / <c>CE-13116</c> (Small_Boat_Raids SR-2, SR-4) — the RAID's two craft: the ASSAULT RHIB (a surface platform, its own DIS, locomotion Surface, ~25 m/s, draught 0.6
         /// as its body's) carries a coxswain, a bow GUNNER whose seat works a CREWED 7.62 mm pintle MG (<c>WeaponSystem_PintleMg</c>: NeedsOperator, a machine gun) and NINE troop seats — one squad —
         /// within the passenger buffer; the SMALL SHIP is ~60 m with a 3 m draught. 🔴 Red-proof: a troop seat dropped ⇒ 8.

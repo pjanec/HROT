@@ -590,3 +590,20 @@ only), `HealthApplicationSystem.cs:141-146` (a Catastrophic zone past its thresh
 | D-3 | "rides with" widened to standing aboard (H-2) | ✅ yes | touches four shared rules (fire, sight, avoidance, crush) — each gets a rail; behaviour lane informed (squads in vehicles) |
 | D-4 | the layout comes from the TYPE only (H-1), never per scenario | ✅ yes | no wire, every node identical by construction; a scenario cannot give a jeep a deck |
 | D-5 | slice order A → B1 → B2 → B3 → B4 → B5 | ✅ | A is small and useful alone; B2/B4 are the edge cases the user expected, each proven by rails before a scenario |
+
+## 8. AS BUILT — a carrier's flight deck *(`2026-12-23`, backend, CE-3818; no new machinery)*
+
+`assets/buildings/cvn65-flight-deck.building.json` on TKB 139 (`Gen.DeckLayout`), the same frame machinery as the small ship's decks. The as-built numbers for the IG are in
+[NOTE_Backend_To_UnrealIg_Carrier_Deck](../../blueprints/batches/NOTE_Backend_To_UnrealIg_Carrier_Deck.md).
+
+| point | measured |
+|---|---|
+| polygon footprint and floor | ✅ a template takes any simple polygon (33 points, concave); no rectangles needed |
+| size | 342 × 85 m: expansion ~50 ms; frame navmesh bake ~1 s cold, 256 tiles (60 fine) on a 362 × 362 m scratch world; 40 cover points |
+| edge without a rail | the floor and navmesh end at the outline; men planned by `pathsAboard` stayed on |
+| island | walls only (merged, lid at +50); men detour round it (red-proved: walls removed ⇒ a man walks through where it stands) |
+| ⛔ parked aircraft | does NOT ride: nothing marks an air-domain body `Aboard` (only the walk / drive step and the put-down systems do). A UH-60 on the deck stayed at its world point, in the air once the ship had left. Open: aircraft parking (CE-13150 area) |
+| ⚠ ship paths | the ships' navmesh class is baked for 4 m draught and 6 m from the bank (`NavalClasses`); a carrier draws 11 m and is 43 m wide, so a planned route can ground it. Not changed |
+| ⚠ not tested | collisions of small craft with the carrier's hull below the deck (the layout has no pieces there) |
+
+Proof: scenario `demos/naval/nv-carrier-deck`; rails `FrameReaderTests.CE3818_*`, `NedTkbBuilderCombatTests.CE3818_*`.

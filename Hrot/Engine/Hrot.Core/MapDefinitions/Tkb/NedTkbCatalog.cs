@@ -2627,6 +2627,33 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithBehavior(TkbEntityTypes.Boat_AssaultRhib)
                 .WithDisType(TkbEntityTypes.Boat_AssaultRhib, Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Boat_AssaultRhib));
 
+            // ── ⭐⭐ CE-3818 the AIRCRAFT CARRIER (USS Enterprise, CVN-65; NOTE_UnrealIg_To_Backend_Carrier_Deck): 342.3 × 43.3 at the water line, draught 11.0, the hull up to the
+            //    flight deck at +19.54 — the body a round meets (the island, mast and overhanging deck are not in it; the island stands on the deck as template walls). A bridge
+            //    crew of two in the island. ⚠ Design values (speed ~30 kn, a ~750 m turn, no weapons); the DRAUGHT puts it on the ships' navmesh class ──
+            builder.DefineVehicle(TkbEntityTypes.Ship_Carrier, "Aircraft carrier (CVN-65)")
+                .WithVisual(TkbEntityTypes.Ship_Carrier, v => { v.SymbolCode = "SFSPCLCV-------"; v.ColorHex = "#6B7075"; v.ShowLabel = true; })
+                .WithHull(TkbEntityTypes.Ship_Carrier, new Fdp.Toolkit.Tkb.Domain.HullParamsDto { MaxSpeedMps = 15.5f, TurnRateDeg = 1.2f, AccelMps2 = 0.15f, DraughtM = 11.0f })
+                .WithBodyGeometry(TkbEntityTypes.Ship_Carrier, Hull(342.3f, 43.3f, 11.0f, 19.54f))
+                .WithCombat(TkbEntityTypes.Ship_Carrier, c =>
+                {
+                    c.ArmorFront = 40; c.ArmorSide = 60; c.ArmorRear = 40; c.ArmorTop = 40;   // ⚠ design: a thick steel hull and flight deck
+                    c.MaxHealth = 60000; c.BlastSusceptibility = 0.1f; c.EyeHeight = 45f; c.SensorRange = 15000; c.RadarRange = 40000;
+                })
+                .WithCarrier(TkbEntityTypes.Ship_Carrier, new CarrierDefDto
+                {
+                    Exposure = Fdp.Toolkit.Behavior.Components.PassengerExposure.Enclosed,
+                    Seats =
+                    {
+                        Seat(Fdp.Toolkit.Behavior.Components.SeatRole.Driver, -44f, 27f, 40f, Fdp.Toolkit.Tkb.Domain.SeatPose.Stand, startWith: TkbEntityTypes.Infantry_Rifleman),      // the island's bridge (Seat() negates y ⇒ HROT y −27, starboard)
+                        Seat(Fdp.Toolkit.Behavior.Components.SeatRole.Commander, -42f, 27f, 40f, Fdp.Toolkit.Tkb.Domain.SeatPose.Stand, startWith: TkbEntityTypes.Infantry_Officer),
+                    },
+                })
+                .WithSignatures(TkbEntityTypes.Ship_Carrier, Heard(BoatEngineRange * 4f, SoundSourceClass.WheeledEngine))
+                .WithFaction(TkbEntityTypes.Ship_Carrier, 1)
+                .WithBehavior(TkbEntityTypes.Ship_Carrier)
+                .WithDisType(TkbEntityTypes.Ship_Carrier, Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Ship_Carrier));
+            tkbDb.GetByType(TkbEntityTypes.Ship_Carrier)!.AddDescriptor(new Fdp.Toolkit.Terrain.DeckLayoutDto { Template = "cvn65-flight-deck" });
+
             // ── ⭐ CE-13116 (Small_Boat_Raids SR-4) the SMALL SHIP: 60 × 9.5, draught 3.0, mast top 16; a bridge crew of two; the raid's RHIBs are its STOCK (CE-13109, behaviors' generic
             //    carrier stock) launched beside the hull — ⚠ design values; the IG's model is CE-13119 ──
             builder.DefineVehicle(TkbEntityTypes.Ship_Small, "Small ship (patrol / support)")

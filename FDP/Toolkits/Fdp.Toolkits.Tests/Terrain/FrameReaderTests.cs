@@ -18,6 +18,24 @@ namespace Fdp.Toolkit.Terrain.Tests
     /// </summary>
     public class FrameReaderTests
     {
+        /// <summary>
+        /// ⭐⭐ <c>CE-3818</c> — the carrier's FLIGHT DECK (<c>cvn65-flight-deck</c>): the floor is at +19.54 over the whole outline and ends at its edge (no floor beyond it); the ISLAND's walls
+        /// block a line through it while the deck beside it is clear; men aboard get paths (pathsAboard). 🔴 Red-proof: the island walls dropped ⇒ the line is clear.
+        /// </summary>
+        [Fact]
+        public void CE3818_TheCarriersFlightDeck_EndsAtItsEdge_AndItsIslandBlocks()
+        {
+            var deck = FramePieces.Of(Assets(), "cvn65-flight-deck");
+            Assert.True(deck.PathsAboard);
+            foreach (var (x, y, on) in new[] { (-160f, 0f, true), (150f, 0f, true), (0f, 30f, true), (0f, -30f, true), (-44f, -5f, true), (0f, 44f, false), (0f, -41f, false), (165f, 0f, false), (-175f, 0f, false) })
+            {
+                var floor = deck.Local.SurfaceZ(x, y, 19.6f);
+                Assert.True(on == (System.MathF.Abs(floor - 19.54f) < 0.01f), $"({x}, {y}): floor {floor}");
+            }
+            Assert.True(deck.Local.SegmentBlocked(new System.Numerics.Vector3(-60f, -27f, 21f), new System.Numerics.Vector3(-28f, -27f, 21f)), "through the island");
+            Assert.False(deck.Local.SegmentBlocked(new System.Numerics.Vector3(-60f, -15f, 21f), new System.Numerics.Vector3(-28f, -15f, 21f)), "beside the island");
+        }
+
         private static TerrainAssets Assets() => TerrainAssets.ForFolder(Path.Combine(ContentLayout.TerrainAssets(ContentLayout.TryFindSourceTree()!), "bt-range"));
 
         /// <summary>A flat 0 m world with no building (its template folder is bt-range's, so the shared templates resolve).</summary>

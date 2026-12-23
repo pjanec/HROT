@@ -86,6 +86,8 @@ namespace Hrot.Map.Common
         /// <summary>⭐ <c>CE-13116</c> (Small_Boat_Raids SR-4) — the SMALL SHIP: a ~60 m patrol / support vessel, draught ~3 m, that carries the raid's RHIBs (its stock: CE-13109, behaviors).
         /// ⛔ A permanent wire value (132 measured free on every origin branch, 2026-12-22).</summary>
         public const long Ship_Small = 132;
+        /// <summary>⭐ CE-3818 — the aircraft carrier (USS Enterprise, CVN-65): its flight deck is a moving building (<c>cvn65-flight-deck</c>). A permanent wire value.</summary>
+        public const long Ship_Carrier = 139;
         /// <summary>⭐ <c>CE-13090</c> (docs/designs/modern-front/DESIGN_Drone_War_Behaviours.md §14.11 DW-31) — the DRONE LAUNCHER TRUCK: an HMMWV carrying a stock of
         /// autonomous FPVs (<c>Gen.DroneStock</c>), released beside it when it stands. DIS 1.1.225.6.1.18 extra 201. ⛔ A permanent wire value (128 measured free on every
         /// origin branch's TkbEntityTypes.cs, 2026-12-21).</summary>
