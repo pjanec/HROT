@@ -64,7 +64,7 @@ answer-key folders, takes ids from its own block, and edits only its own table b
 
 | order | tutorial | answer key | rests on (all ✅ `2026-12-23`) | tracker | state |
 |---|---|---|---|---|---|
-| A1 | **M1 Dig in** — §3.2 | `tut-m1-ground` | `front-trench-move` · `front-foxhole-vs-rifle` · `front-trench-occupy` (4 / 4 after CE-2599) · `front-dugout-vs-bomber` · `front-bunker` | CE-13168 | 📋 next |
+| A1 | **M1 Dig in** — §3.2 | `tut-m1-ground` | `front-trench-move` · `front-foxhole-vs-rifle` · `front-trench-occupy` (4 / 4 after CE-2599) · `front-dugout-vs-bomber` · `front-bunker` | CE-13168 | 🔨 ui, started `2026-12-23` |
 | A2 | **T9 Underground** — §3.3 | `tut-9-underground` | `ug-tunnel-under-river` · `lt-tunnel-shaft-exit` · `lt-placed-ladder` · `lt-ladder-roof` · `ug-fpv-into-dugout` | CE-13169 | 📋 |
 | A3 | **T12 Mines and weather** — §3.4 | `tut-12-mines-and-weather` | `mf-clear-lane-and-cross` · `mf-recon-and-mark` · `mf-strike-and-halt` · `ua-weather-regions` | CE-13170 | 📋 |
 

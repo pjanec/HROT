@@ -2269,6 +2269,21 @@ public sealed class ScenarioChecksTests
         Assert.Contains(noWindow, p => p.Contains("windowed", StringComparison.Ordinal));   // a mapClick drives the real UI too
     }
 
+    /// <summary>⭐ CE-6585 (the tutorial walk, R-4434) — <c>POST /ui/input</c>'s <c>mapClick</c> / <c>mapView</c> body is parsed by the do-row's OWN parser (<see cref="ChecksJson.UiActionOf"/>): the same
+    /// world point, height, button and pose, and the same named problems. 🔴 Red-proof (compiles): <c>UiActionOf</c>'s mapClick height dropped (<c>WorldZ = null</c>) ⇒ the first row goes red.</summary>
+    [Fact]
+    public void CE6585_APostUiInputMapBody_ParsesThroughTheDoRowGrammar()
+    {
+        var problems = new List<string>();
+        var click = ChecksJson.UiActionOf(System.Text.Json.Nodes.JsonNode.Parse("""{"mapClick":{"at":[620,100,1.5],"button":"right"}}""")!, "body", problems)!;
+        Assert.Equal(("mapClick", 620f, 100f, (float?)1.5f, "right"), (click.Kind, click.WorldX, click.WorldY, click.WorldZ, click.MapButton));
+        var view = ChecksJson.UiActionOf(System.Text.Json.Nodes.JsonNode.Parse("""{"mapView":{"lookAt":[620,100],"distance":120,"pitchDeg":-45}}""")!, "body", problems)!;
+        Assert.Equal(new MapViewPose(620f, 100f, 0f, 120f, -45f, null), view.Pose);
+        Assert.Empty(problems);
+        ChecksJson.UiActionOf(System.Text.Json.Nodes.JsonNode.Parse("""{"mapClick":{"at":[1]}}""")!, "body", problems);
+        Assert.Contains(problems, p => p.StartsWith("body: ui: mapClick is", StringComparison.Ordinal));
+    }
+
     /// <summary>⭐ A do-row lands N RENDERED frames after another row (<c>"after": "<row>", "frames": N</c>), on any action kind — a product review freezes the sim time, so no <c>at</c> can follow it. Parses with its two fields; every
     /// mistake is named; and the executor applies it on its frame whatever the sim time does (here the time never moves).
     /// 🔴 Red-proof (compiles): the frame count off by one (lands a frame early) ⇒ the "not yet" row goes red.</summary>

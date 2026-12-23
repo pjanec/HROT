@@ -66,6 +66,15 @@ namespace Hrot.Editor.DebugApi
         {
             if (NoWindow() is { } no) return no;
             if (body is null) return UiFail(400, "A body: {key:'P'} · {keyDown:'Shift'} · {keyUp:'Shift'} · {click:{x,y,button}} · {move:{x,y}} · {wheel:1} · {text:'abc'} · {events:[…]}.");
+            // ⭐ CE-6585 — a WORLD point and the 3-D camera pose (the tutorial walk, R-4434): a person reads the point under the cursor in the status bar and steers the
+            //   camera by eye; an agent cannot, so it names the world point / the pose — the SAME rows (and parser) a scenario's ui do-row has, the SAME handlers they run
+            if (body is JsonObject bo && (bo.ContainsKey("mapClick") || bo.ContainsKey("mapView")))
+            {
+                var problems = new System.Collections.Generic.List<string>();
+                var ui = Hrot.Editor.Director.ChecksJson.UiActionOf(bo, "body", problems);
+                if (ui is null || problems.Count > 0) return UiFail(400, string.Join("; ", problems));
+                return ui.Kind == "mapClick" ? MapClickAt(ui) : MapViewAt(ui);
+            }
             var f = WindowInput.Current;
             int queued = 0, delay = 0;
             if (body["events"] is JsonArray events)
@@ -113,7 +122,7 @@ namespace Hrot.Editor.DebugApi
             if (e["wheel"] is JsonValue w && w.TryGetValue<float>(out var notches))
             { f.Enqueue(new SyntheticInput(SyntheticInputKind.Wheel, Wheel: notches, Delay: delay)); queued++; return null; }
             if (e["text"]?.GetValue<string>() is { } text) { f.Type(text, delay); queued += text.Length; return null; }
-            return "An event is one of: key · keyDown · keyUp · click · drag · buttonDown · buttonUp · move · wheel · text.";
+            return "An event is one of: key · keyDown · keyUp · click · drag · buttonDown · buttonUp · move · wheel · text (and, alone, mapClick · mapView).";
         }
 
         private static Vector2? Point(JsonObject o)
