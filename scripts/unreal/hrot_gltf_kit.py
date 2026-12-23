@@ -1,6 +1,6 @@
 """hrot_gltf_kit.py - U-50 (user 2026-12-22: "are they usable instead of our existing usually much more ugly models?" ... "please keep importing what you
 can"): a downloaded glTF vehicle (Sketchfab, CC-BY) turned into the IG's vehicle-kit PARTS - OBJ per part in HROT's frame (x forward, y left, z up,
-metres -> cm; Unreal's y = -y), the ground at z 0, the origin under the hull's middle - plus its base-colour textures and a json of the pivots.
+metres -> cm, written as it is: Unreal's OBJ import flips y itself), the ground at z 0, the origin under the hull's middle - plus its base-colour textures and a json of the pivots.
 
     python scripts/unreal/hrot_gltf_kit.py --gltf <scene.gltf> --out <dir> --name T72 --length 9.53 --forward +z --spec '<json>'
 
@@ -91,14 +91,14 @@ def main():
         with open(os.path.join(a.out, fn), "w", encoding="ascii") as o:
             o.write("# hrot_gltf_kit.py\n")
             for mat, H, U, I in L:
-                for x, y, z in H: o.write(f"v {x * 100:.3f} {-y * 100:.3f} {z * 100:.3f}\n")
+                for x, y, z in H: o.write(f"v {x * 100:.3f} {y * 100:.3f} {z * 100:.3f}\n")   # ⚠ measured 2026-12-23: Unreal's OBJ import flips y itself (Unreal y = -OBJ y): writing -y MIRRORED every model
                 for u, w in U: o.write(f"vt {u:.5f} {1 - w:.5f}\n")
                 groups.setdefault(mat, []).append((vb, I)); vb += len(H)
                 if len(I): P_all.append(H[np.unique(I)])
             for mat, lst in groups.items():
                 o.write(f"g Mat{mat}\nusemtl Mat{mat}\n")
                 for b, I in lst:
-                    for t in I: o.write(f"f {b + t[0] + 1}/{b + t[0] + 1} {b + t[2] + 1}/{b + t[2] + 1} {b + t[1] + 1}/{b + t[1] + 1}\n")
+                    for t in I: o.write(f"f {b + t[0] + 1}/{b + t[0] + 1} {b + t[1] + 1}/{b + t[1] + 1} {b + t[2] + 1}/{b + t[2] + 1}\n")   # HROT's frame is right-handed like OBJ: the glTF winding as it is
         P = np.vstack(P_all); n_tris = int(sum(len(I) for _, _, _, I in L))
         out["parts"][part] = {"file": fn, "tris": n_tris, "min": P.min(0).round(3).tolist(), "max": P.max(0).round(3).tolist(), "materials": sorted(groups)}
         print(f"{part}: {n_tris} triangles, x {P[:, 0].min():.2f}..{P[:, 0].max():.2f} y {P[:, 1].min():.2f}..{P[:, 1].max():.2f} z {P[:, 2].min():.2f}..{P[:, 2].max():.2f}")
