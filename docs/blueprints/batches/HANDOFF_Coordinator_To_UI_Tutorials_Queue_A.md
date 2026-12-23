@@ -4,14 +4,14 @@ updated: 2026-12-23
 current-answer: whole file
 related-designs:
   - docs/presentation/PLAN_Tutorials.md — OWNS the queues, the outlines (§3) and what "done" means (§1); THIS file only dispatches queue A
-  - docs/blueprints/batches/HANDOFF_Coordinator_To_Ship_Tutorials_Queue_B.md — the second walker, in parallel
+  - docs/blueprints/batches/HANDOFF_Coordinator_To_Drone_Tutorials_Queue_B.md — the second walker, in parallel
 -->
 # HANDOFF coordinator → ui: walk tutorial queue A (M1 · T9 · T12)
 
 Dispatched at `6766bf1445` on `coordinator`. ⭐ Your scope is FROZEN at that sha; later documents are FYI only.
 
 🔒 User, `2026-12-23` (R-4434): *"let's do one by one by ui lane. Or if it's possible to use 2 lanes at once, it would help as well."* — you walk
-queue A; the **ship** lane walks queue B at the same time ([its handoff](HANDOFF_Coordinator_To_Ship_Tutorials_Queue_B.md)).
+queue A; the **drone** lane walks queue B at the same time ([its handoff](HANDOFF_Coordinator_To_Drone_Tutorials_Queue_B.md); re-dispatched from ship `2026-12-23`).
 
 ## Do
 
