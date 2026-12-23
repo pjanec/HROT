@@ -15,9 +15,31 @@ related-designs:
 
 ✅ **DECIDED `2026-12-23` by the user — A: move them.** 🔒 User: *"Yes to all three"* (on the three leans as put). ⇒ drone moves the far civilians genuinely beyond rifle audibility, re-captures the goldens with the §7 repeat-proof and re-runs. ⚠ Carrying out A on `ua-civ-contagion` is NOT a nudge — ALL its civilians are 30–86 m and the demo is about fear spreading through a CROWD, so pushing four of them 1.5 km away would destroy the thing under test; the second option (a quieter weapon) is used there if moving breaks the crowd, and whichever is done is reported.
 
-**Status: ✅ ANSWERED — in progress.**
+**Status: ⛔ STOPPED — THE APPROVED OPTION IS NOT POSSIBLE (R-106: stop the ITEM, never the batch). Needs a new choice.**
 
-### What I measured
+### ⛔ Why A cannot be carried out — measured after the approval
+
+| | |
+|---|---|
+| ⭐ **the terrain is far smaller than a rifle is loud** | `ua-civ-routine-alarm` and `ua-civ-contagion` both run on **`test-town`**, whose entire authored world spans **x 40…365, y 40…380 — about 325 × 340 m** (`assets/terrain/test-town/test-town.world.geojson`, 12 features; `terrain.json` declares no larger extent). A rifle carries **1500 m**. ⇒ there is **nowhere on this map** to put a civilian out of earshot — "beyond hearing" is unreachable by moving, by a factor of about four |
+| ⛔ **and option C has nothing to offer** | the catalogue holds no quiet firearm: `RifleShotRange` 1500 · `RpgShotRange` 1500 · `RpgBurstRange` 800 · `Mortar81ReportRange` 5000. The quietest sources at all are `CarEngineRange` 80 and footsteps |
+| ⛔ **`ua-civ-contagion` could not take A even on a big map** | its 15 civilians are a LINE 36–143 m long and the demo tests fear spreading neighbour to neighbour; moving four of them 1.5 km away removes them from the crowd instead of making them distant members. Bridging 1500 m at ~8 m spacing would need ~190 civilians |
+
+### ⚠ And one of its PASSING rows is now a false green
+
+`ua-civ-contagion` is 4 / 5: *"at least three of the far end are frightened (**caught from the crowd**)"* **passes**. But with every civilian inside 143 m of a 1500 m shot, the far end can be frightened **by the sound**, not by contagion. **The failing row was the guard that made the passing row mean anything.** ⇒ simply deleting *"at least four never hear anything"* would bless a false green — the worst available outcome.
+
+### The remaining options (a NEW choice is needed)
+
+| # | option | cost / consequence |
+|---|---|---|
+| **E** ⭐ **my new lean — put the far civilians behind BUILDINGS and let R-2143's wall attenuation silence them** | it is the mechanism the same ruling introduced (*"realistic attenuation through walls … each wall, slab, closed door and pane takes its `materials.json` soundDb × the sound's band"*), it keeps both demos on `test-town` and keeps the crowd intact. ⚠ **Unmeasured**: whether the town's buildings give enough dB at 150–260 m. One probe run settles it |
+| **F** | move both demos to a terrain ≥ 3 km across and keep the geometry | honest, but it changes what the demos look like and costs new terrain work |
+| **G** | re-scope the rows to a GRADED response — *the far civilians hear but do not panic; the near ones panic* — which is realistic on a 340 m town | keeps the demos as they are, ⛔ but retires the "cannot hear ⇒ stays calm" branch entirely, and contagion would need a different guard |
+
+🔒 **Lean: E, with F as the fallback if the walls do not give enough.** ⛔ I did not pick one unilaterally: the approval was for A, and A's premise measured false.
+
+### What I measured (original)
 
 Both fail in a **PLAIN** run (no parallel flags) ⇒ independent of ship's CE-13176:
 
