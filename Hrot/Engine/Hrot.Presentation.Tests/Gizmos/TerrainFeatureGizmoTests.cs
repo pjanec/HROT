@@ -85,6 +85,25 @@ public sealed class TerrainFeatureGizmoTests : IDisposable
         Assert.Equal(3, Lines(woods).Length);                                          // an AREA closes
     }
 
+    /// <summary>
+    /// ⭐ CE-6591 (docs/DESIGN_Terrain_Editor_UX.md §5a TE-20 ⓪) — every placed POINT earthwork (a Ground feature of one vertex) is a handle dot with ONE pick box carrying its id — a bunker, a side
+    /// dugout, an underground post as well as a foxhole. 📐 Measured live (the M1 walk): a bunker drew NOTHING (it fell to the line branch, which needs two points), so it could not be clicked or
+    /// right-clicked on the map. 🔴 Red-proof (compiles): the <c>PointEarthwork.Is</c> term removed from the dot's condition ⇒ the bunker has no pick ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE6591_EveryPointEarthwork_IsAHandleDotWithItsPickBox()
+    {
+        TerrainLock.SetOpen(_w, true);
+        var gizmo = new TerrainFeatureGizmo();
+        foreach (var (template, net) in new[] { ("bunker", 51), ("side-dugout", 52), ("underground-post-zigzag", 53), ("foxhole", 54) })
+        {
+            var e = Feature(TerrainFeature.Ground, new Vector2(net, net), net, template: template, relative: new[] { Vector2.Zero });
+            var b = new DebugPrimitiveBuffer(); gizmo.Draw(_w, e, b);
+            Assert.True(Picks(b).Length == 1, template + ": no pick box");
+            Assert.Equal(net, (int)Picks(b)[0].BoxAnchorId);
+        }
+    }
+
     /// <summary>SELECTED ⇒ the outline is solid blue and thicker; the dot gets a blue ring. 🔴 Red-proof: ignore <c>IsSelected</c> ⇒ stays dashed ⇒ red.</summary>
     [Fact]
     public void ASelectedFeature_IsSolidBlue()

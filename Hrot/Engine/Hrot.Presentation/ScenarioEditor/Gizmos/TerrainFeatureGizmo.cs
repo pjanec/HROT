@@ -87,7 +87,10 @@ namespace Hrot.ScenarioEditor.Gizmos
             }
 
             bool hasLine = view.HasManagedComponent<EditablePolyline>(entity);
-            if (TerrainFeatureLook.IsPoint(f.Kind, template) || !hasLine)
+            // ⭐ CE-6591 (DESIGN_Terrain_Editor_UX §5a TE-20 ⓪) — EVERY point earthwork (a Ground feature of one vertex: a bunker, a side dugout, a buried room, an underground post) is a handle dot:
+            //   ⛔ was: only foxhole / dugout / crater by template, so the room kinds fell to the line branch below, which draws nothing under two points — no dot, NO PICK BOX, so nothing on
+            //   the map could be clicked, selected or right-clicked for them
+            if (TerrainFeatureLook.IsPoint(f.Kind, template) || !hasLine || Hrot.Map.Common.Components.PointEarthwork.Is(view, entity))
             {
                 // a handle dot: filled in the family colour, a dark ring (blue when selected), a white centre; the pick box is the dot's own
                 var c = new Vector3(at.X, at.Y, 0f);
