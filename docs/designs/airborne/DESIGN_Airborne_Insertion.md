@@ -1071,7 +1071,7 @@ sequenceDiagram
 | **CE-13165** | H6 — the plan on a body-less platoon HQ above squad Alpha; boarding by fire team with the driver / gunner roles and a give-up; the drive by the built `PlatoonConvoy` | F6–F9, R3 | behaviors |
 | **CE-13166** | H7 — the cargo canopies drawn: the editor (`DescentDraw`) and the IG (`CargoDrop` on the wire) | a frame rail; a NOTE back from unreal-ig | ui + unreal-ig |
 
-### 11.10 CE-13166 (H7), the editor half — what `DescentDraw` draws for a `CargoDrop` *(ui `2026-12-22`; mockup only — the build waits on CE-13161)*
+### 11.10 CE-13166 (H7), the editor half — what `DescentDraw` draws for a `CargoDrop` *(ui; ✅ BUILT `2026-12-23` — as built below)*
 
 📄 Mockup: [`cargo-canopies.svg`](cargo-canopies.svg) (`scripts/gen-cargo-canopies-mockup.py`).
 
@@ -1084,3 +1084,63 @@ sequenceDiagram
 | platform | 5.6 × 2.8 × 0.35 m under a HMMWV (4.6 × 2.2 m), with its honeycomb; sized from the carried vehicle's box, so a larger load gets a larger one |
 | skirt height | 20 m above the deck |
 | phases | as the personnel canopy: they grow from streamers while deploying, and collapse onto the ground behind the platform on landing |
+
+### 11.11 CE-13159 (H0) — the C-130 flies *(`aero`, `2026-12-22`; build-state: BUILT, rail `CE13159_…`)*
+
+| point | as built | why |
+|---|---|---|
+| flight | fixed wing: stall 50, cruise 150, bank 30°, climb 9 m/s, Vr 58, approach 65; the run-in's 67 m/s is 1.3 × its stall | public figures, rounded; ⚠ a mid-weight aircraft's runs |
+| brain | `PlaneSop` (Airfields §19), the dispenser its only mount | it goes home like the other planes |
+| seats | the twelve backend declared (CE-3622), now with PLACES: four along the left wall ahead of the platforms, eight on the flight-deck platform | 📐 two HMMWVs (4.6 m each) fill the hold from x −5.6 to 4.1 of its 6.5: the men cannot get past them, so the vehicles MUST leave first (R-3's order) |
+| para doors | the hold template's openings 2 (left) and 3 (right), middle x −4.55, 0.9 m wide, 2.1 m high; exits `RopeAnchors` 0 / 1 just outside them | ⚠ PROVISIONAL. The NOTE's x −7.9 was for the hold before CE-12042: the hinge is now at x −5.6, so −7.9 is behind the aircraft's floor. unreal-ig's measurements replace it |
+| ⛔ the doors have NO seat role | the NOTE asked for `Passenger` | a role opens its door for everyone who boards or leaves; parked, the sill is 1 m up. The drop opens them (CE-13163) |
+
+### 11.12 CE-13161 (H2) — the cargo descent and `CargoRig` *(`aero`, `2026-12-23`; build-state: BUILT, rails `CE13161_…`)*
+
+```mermaid
+classDiagram
+  class CargoRig { <<NEW component, recorded, saved, dtCargoRig 279>> sink · rating · failed canopies · de-rig time and progress · touchdown speed }
+  class CargoDrop { <<NEW>> Start · the extraction, the canopies, the touchdown }
+  class CargoRigSystem { <<NEW, on the motion node>> two men within 5 m free it }
+  class Descent { <<existing, grows>> Kind CargoDrop }
+  class ParachuteModel { <<existing>> hands a CargoDrop over }
+  class CarKinematicsSystem { <<existing, grows>> a rigged vehicle stands still }
+  ParachuteModel --> CargoDrop
+  CargoDrop --> Descent
+  CargoDrop --> CargoRig : the touchdown
+  CargoRigSystem --> CargoRig : the progress
+  CarKinematicsSystem ..> CargoRig
+```
+*What it shows: one component with one writer, the node that moves the vehicle; the brains only read it.*
+
+```mermaid
+stateDiagram-v2
+  [*] --> Exit : released - its place in the hold is remembered
+  Exit --> Deploying : clear of the ramp's lip, or its aircraft is gone
+  Deploying --> Canopy : 4 s
+  Canopy --> Landed : 8 m/s under three canopies
+  Landed --> Rigged : 2 s - a vehicle again, but it cannot move
+  Rigged --> Free : two men beside it for its de-rig time
+```
+
+| decision | reason |
+|---|---|
+| the de-rig runs on the motion node, not in the vehicle's brain (⛔ §11.8 B6) | one writer for the whole component and no message between brain and motion; ⇒ behaviors' CE-13164 only waits for `DeRigged01` = 1 |
+| above the platform's 8.5 m/s: at least half its health (it will not drive), all of it at 1.5 × | A7 asked for a named rule |
+| two canopies sink at 9.8 m/s, one at 13.9, none at 60 | the drag is the canopies' area; R1 can fail (C) |
+| a load's place in the hold is kept in `Descent.Target` | a load means to land nowhere; measured each frame against a moving aircraft it slipped out in 0.1 s (the rail's first run) |
+| ⚠ component ids: `CargoRig` took 501; only 504, 509 and 510 are left of 512 | the next lanes need a bigger table: for the coordinator |
+
+**As built** (`DescentDraw.CargoCanopies` / `CargoPlatform` pure; `EntityBodyLayer3D.DrawCargoDrop` places them):
+
+| descent / rig | drawn |
+|---|---|
+| `Exit` (on its rollers down the hold) | the platform only — the canopies are packed |
+| `Deploying` | the three grow from streamers over `CargoDrop.OpenSeconds` (4 s) |
+| `Canopy` | open, as the table above |
+| `Landed` | they collapse behind the platform over 1.2 s, the lines and confluence coming down with them; gone when the descent is removed (`LandingSeconds` 2 s) |
+| no descent, `CargoRig` touched down and not freed | the platform stays under it |
+| freed (`DeRigged01` 1), or never dropped | nothing |
+| `CargoRig.FailedCanopies` | the last N stay streamers |
+
+⭐ Drawn before the screen-size band, so the canopies show when the vehicle is a few pixels; 0 B per steady frame. Rails: `Map3DFrameRail.CE13166_ACargoDrop_…` (red-proved), `Map3DTests.CE13166_CargoCanopies_…`.

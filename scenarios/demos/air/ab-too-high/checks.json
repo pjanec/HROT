@@ -1,5 +1,5 @@
 {
-  "$doc": "docs/designs/airborne/DESIGN_Airborne_Insertion.md \u00a710.7 S3",
+  "$doc": "docs/designs/airborne/DESIGN_Airborne_Insertion.md \u00a710.7 S3; the spiral passed before CE-13155 - the last row is what the pattern adds",
   "runFor": 300,
   "golden": false,
   "anchors": {
@@ -9,6 +9,20 @@
       "path": "Descent.Phase",
       "op": "==",
       "value": "Canopy"
+    },
+    "final": {
+      "on": "field",
+      "who": "Jumper",
+      "path": "SimTransform.Position.2",
+      "op": "<",
+      "value": 140
+    },
+    "down": {
+      "on": "field",
+      "who": "Jumper",
+      "path": "Descent.Phase",
+      "op": "==",
+      "value": "Landed"
     }
   },
   "expect": [
@@ -69,6 +83,18 @@
         }
       ],
       "before": 300
+    },
+    {
+      "name": "F on final he faces the wind (within 30 deg)",
+      "never": {
+        "on": "bearing",
+        "who": "Jumper",
+        "of": "Upwind marker",
+        "min": 30,
+        "max": 180
+      },
+      "after": "final",
+      "before": "down"
     },
     {
       "name": "R Jumper never sinks faster than 8 m/s in the last 50 m",

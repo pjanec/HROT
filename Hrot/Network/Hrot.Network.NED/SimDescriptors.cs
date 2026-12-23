@@ -2581,6 +2581,22 @@ namespace Hrot.NED.Descriptors
         public float Remaining01;
     }
 
+    // ⭐ CE-13161 — a vehicle RIGGED for an airdrop (CargoRig), the MUSCLE group's (the node that moves it), applied on every other node: the brains wait for it, the map and the IG draw it. Keyed by the vehicle's network id. On change. Ordinal 279.
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityCargoRig
+    {
+        [DdsKey]
+        public int EntityId;
+        public float SinkMps;
+        public float RatedMps;
+        public float DeRigSeconds;
+        public float DeRigged01;
+        public float TouchdownMps;
+        public byte FailedCanopies;
+    }
+
     /// <summary>⭐ CE-2510 — one row of <see cref="EntityMalfunctionReactions"/>, field for field the judge's 40-byte <c>MalfunctionReaction</c>.</summary>
     [DdsStruct]
     public partial struct DdsMalfunctionReaction

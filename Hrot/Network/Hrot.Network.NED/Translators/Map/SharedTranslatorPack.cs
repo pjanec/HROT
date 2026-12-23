@@ -327,6 +327,8 @@ namespace Hrot.Map.Common.Translators
             yield return new FlightSegmentIngressTranslator(participant, localNodeId);
             yield return new EntityDescentEgressTranslator(participant);                  // ⭐ airborne B-1 — a man coming down
             yield return new EntityDescentIngressTranslator(participant, entityMap);
+            yield return new Hrot.Map.Common.Replication.Egress.EntityCargoRigEgressTranslator(participant);   // ⭐ CE-13161 — a dropped vehicle's rig
+            yield return new Hrot.Map.Common.Replication.Ingress.EntityCargoRigIngressTranslator(participant, entityMap);
             // ⭐ CE-3110 I-2b (R-224) — a vehicle's passenger list (its owner → every node; each derives the passenger's side).
             yield return new EntityPassengersEgressTranslator(participant);
             yield return new EntityPassengersIngressTranslator(participant, entityMap);

@@ -104,6 +104,7 @@ def write(name, text, ents, checks, w=None):
     af.write(name, text, ents, checks, w)
 
 
+INTO_WIND = {"name": "F on final he faces the wind (within 30 deg)", "never": {"on": "bearing", "who": "Jumper", "of": "Upwind marker", "min": 30, "max": 180}, "after": "final", "before": "down"}
 DOC = "docs/designs/airborne/DESIGN_Airborne_Insertion.md §10.7 "
 
 
@@ -117,7 +118,7 @@ def s1():
           {"$doc": DOC + "S1", "runFor": 520, "golden": False,
            "anchors": {"final": field("Jumper", Z, "<", GROUND + 40), "down": field("Jumper", PHASE, "==", "Landed")},
            "expect": passes("Jumper", r) + [lands("Jumper", r[-1], 20, 520),
-                     {"name": "F on final he faces the wind (within 30 deg)", "never": {"on": "bearing", "who": "Jumper", "of": "Upwind marker", "min": 30, "max": 180}, "after": "final", "before": "down"},
+                     INTO_WIND,
                      soft("Jumper"), alive("Jumper")] + in_zone("Jumper", r[-1])}, wind(270, 3))
 
 
@@ -139,13 +140,14 @@ def s3():
     r = [(2400, 700)]
     high = [also(Z, ">", GROUND + 300)]
     write("ab-too-high",
-          "What: a jumper is released 800 m up, only 400 m from his landing point: far too high for it (S3, CE-13155). Judge: he spirals (at least one full turn) above 300 m, then flies his pattern and lands within 20 m of the point.",
-          solo(s, at, agl, r),
-          {"$doc": DOC + "S3", "runFor": 300, "golden": False, "anchors": {"canopy": field("Jumper", PHASE, "==", "Canopy")},
+          "What: a jumper is released 800 m up, only 400 m from his landing point: far too high for it (S3, CE-13155). Judge: he spirals (at least one full turn) above 300 m, then flies his pattern and lands within 20 m of the point, facing the wind.",
+          {**solo(s, at, agl, r), **windsock(s, (-3000, 700))},
+          {"$doc": DOC + "S3; the spiral passed before CE-13155 - the last row is what the pattern adds", "runFor": 300, "golden": False,
+           "anchors": {"canopy": field("Jumper", PHASE, "==", "Canopy"), "final": field("Jumper", Z, "<", GROUND + 40), "down": field("Jumper", PHASE, "==", "Landed")},
            "expect": [{"name": "F half round, still above 300 m", "on": "heading", "who": "Jumper", "since": "canopy", "op": ">", "value": 160, "after": "canopy"},
                       {"name": "F and round again to where he started", "on": "heading", "who": "Jumper", "since": "canopy", "op": "<", "value": 20, "after": "F half round, still above 300 m"},
                       {"name": "F he is still above 300 m after that turn", **field("Jumper", Z, ">", GROUND + 300), "after": "F and round again to where he started"},
-                      lands("Jumper", r[-1], 20, 300), soft("Jumper"), alive("Jumper")]}, wind(270, 2))
+                      lands("Jumper", r[-1], 20, 300), INTO_WIND, soft("Jumper"), alive("Jumper")]}, wind(270, 3))
 
 
 TEAM = ["Operator 1", "Operator 2", "Operator 3", "Operator 4"]

@@ -1,5 +1,5 @@
 {
- "$comment": "CE-3621 (docs/designs/underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md stage E, E3) - the C-130H's (type 402) CARGO HOLD and FLIGHT DECK, carried by the aircraft (Gen.DeckLayout -> FramedBuilding): the hold 12.1 x 3.2 m (the model's cargo floor, x -5.6 to +6.5; the real C-130H's is 12.3 m), ONE storey 3.2 m high along the whole hull (x -5.6 to +9.5), its floor 1.65 m BELOW the aircraft's origin, which is its CENTRE OF GRAVITY (the catalog's ReferencePoint, 2.7 m above the ground parked, so the floor is 1.05 m up); in the nose the FLIGHT DECK PLATFORM (a landing, x +6.5 to +9.5) 1.1 m above the cargo floor (z -0.55; 1.1 leaves the 2.1 m the navmesh needs under the roof), up a short stair on the left from x +4.0; fitted to unreal-ig's new model (CE-12042); the hold's REAR is OPEN: the cargo RAMP closes it \u2014 the aircraft's shaped ramp opening (CE-3785: hinged at the aft floor edge, opening aft, 3.2 m long so closed it reaches the roof), a wall up, a floor to the ground down, as the LCM's bow ramp (CE-3749); \u26d4 was a frame door (CE-3609). The hull walls are the aircraft's (hull-* materials: a round through them hits the aircraft, CE-3750). pathsAboard: the hold is a closed hull, so men aboard get paths on its navmesh (CE-3620). Local metres in the AIRCRAFT's frame (x forward, origin at its centre of gravity; the hold lies mostly aft of it).",
+ "$comment": "CE-3621 (docs/designs/underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md stage E, E3) - the C-130H's (type 402) CARGO HOLD and FLIGHT DECK, carried by the aircraft (Gen.DeckLayout -> FramedBuilding): the hold 12.1 x 3.2 m (the model's cargo floor, x -5.6 to +6.5; the real C-130H's is 12.3 m), ONE storey 3.2 m high along the whole hull (x -5.6 to +9.5), its floor 1.65 m BELOW the aircraft's origin, which is its CENTRE OF GRAVITY (the catalog's ReferencePoint, 2.7 m above the ground parked, so the floor is 1.05 m up); in the nose the FLIGHT DECK PLATFORM (a landing, x +6.5 to +9.5) 1.1 m above the cargo floor (z -0.55; 1.1 leaves the 2.1 m the navmesh needs under the roof), up a short stair on the left from x +4.0; fitted to unreal-ig's new model (CE-12042); the hold's REAR is OPEN: the cargo RAMP closes it \u2014 the aircraft's shaped ramp opening (CE-3785: hinged at the aft floor edge, opening aft, 3.2 m long so closed it reaches the roof), a wall up, a floor to the ground down, as the LCM's bow ramp (CE-3749); \u26d4 was a frame door (CE-3609). The hull walls are the aircraft's (hull-* materials: a round through them hits the aircraft, CE-3750). pathsAboard: the hold is a closed hull, so men aboard get paths on its navmesh (CE-3620). Local metres in the AIRCRAFT's frame (x forward, origin at its centre of gravity; the hold lies mostly aft of it). CE-13159: the two PARA DOORS (openings 2 left, 3 right), 0.9 m wide, their middle 1.05 m forward of the ramp's hinge (x -4.55); 2.1 m high because the infantry navmesh needs it (the real door is 1.83 m). PROVISIONAL: unreal-ig measures its model's doors.",
  "name": "c130-hold",
  "material": "steel-plate",
  "roof": "flat",
@@ -59,7 +59,18 @@
      ],
      "thickness": 0.12,
      "material": "hull-side",
-     "merged": true
+     "merged": true,
+     "openings": [
+      {
+       "kind": "door",
+       "at": 0.6,
+       "width": 0.9,
+       "headZ": 2.1,
+       "doorId": "para_right",
+       "opening": 3,
+       "initial": "closed"
+      }
+     ]
     },
     {
      "from": [
@@ -72,7 +83,18 @@
      ],
      "thickness": 0.12,
      "material": "hull-side",
-     "merged": true
+     "merged": true,
+     "openings": [
+      {
+       "kind": "door",
+       "at": 13.6,
+       "width": 0.9,
+       "headZ": 2.1,
+       "doorId": "para_left",
+       "opening": 2,
+       "initial": "closed"
+      }
+     ]
     },
     {
      "from": [
