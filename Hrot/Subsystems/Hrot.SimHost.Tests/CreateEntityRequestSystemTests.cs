@@ -993,7 +993,7 @@ namespace Hrot.SimHost.Tests
 
             Assert.Equal(3,   // ⭐ WS-4 — the parent, the children, and the seat presets (W-I)
                 System.Text.RegularExpressions.Regex.Matches(
-                code, @"SpawnHeight\s*=\s*pending\.Request\.SpawnHeight").Count);
+                code, @"SpawnHeight\s*=\s*(heightGiven\s*\?\s*null\s*:\s*)?pending\.Request\.SpawnHeight").Count);   // ⭐ CE-6604 — a man in a trench bay is born at the boards' height as given
         }
 
         [Fact]
@@ -1618,7 +1618,7 @@ namespace Hrot.SimHost.Tests
         // ── ⭐⭐ CE-4953 (DESIGN_Add_Entity_Picker §2k) — a composite placed WITH ITS MEN ───────────────────────────────────────────────
 
         private static List<SpawnEntityCommand> PlaceUnit(long unitType, bool withMembers, bool isScenarioLoad, float headingDeg, out int unitId, string name = "Squad 1",
-            Fdp.Toolkit.Terrain.TerrainWorld? terrain = null)
+            Fdp.Toolkit.Terrain.TerrainWorld? terrain = null, Fdp.Toolkit.NetworkSpawning.SpawnHeight? spawnHeight = null)
         {
             var tkb    = Hrot.Map.Common.HrotEnvironment.CreateTkb();
             var repo   = CreateWorld();
@@ -1627,7 +1627,7 @@ namespace Hrot.SimHost.Tests
             source.Enqueue(new EntityCreationRequest
             {
                 RequestId = Guid.NewGuid(), OwnerAppInstanceId = LocalNodeId, TkbType = (Fdp.Core.TkbTypeId)(unitType), DisType = ValidDisType,
-                WithMembers = withMembers, IsScenarioLoad = isScenarioLoad,
+                WithMembers = withMembers, IsScenarioLoad = isScenarioLoad, SpawnHeight = spawnHeight,
                 InitialComponents = new List<object>
                 {
                     new EntityInfo { Name = name, ForceId = ForceId.Friend },
@@ -1706,8 +1706,11 @@ namespace Hrot.SimHost.Tests
             var trench = new Fdp.Toolkit.Terrain.GroundShape(Fdp.Toolkit.Terrain.GroundShapeMode.V,
                 new[] { new System.Numerics.Vector2(70f, 200f), new System.Numerics.Vector2(130f, 200f) }, 4f, 0, "trench") { Obstacle = true };
             var world = new Fdp.Toolkit.Terrain.TerrainWorld { GroundShapes = new[] { trench } };
-            var men = PlaceUnit(Hrot.Map.Common.TkbEntityTypes.Unit_InfantrySquad, withMembers: true, isScenarioLoad: false, headingDeg: 0f, out _, terrain: world).Skip(1).ToList();
+            var men = PlaceUnit(Hrot.Map.Common.TkbEntityTypes.Unit_InfantrySquad, withMembers: true, isScenarioLoad: false, headingDeg: 0f, out _, terrain: world,
+                spawnHeight: Fdp.Toolkit.NetworkSpawning.SpawnHeight.OnGround).Skip(1).ToList();
             Assert.Equal(9, men.Count);
+            // ⭐ the bay's height is the boards', born AS GIVEN: 📐 live, the placement's "on the ground" request resolved every man to the V's floor (z −2)
+            Assert.All(men, m => Assert.Null(m.SpawnHeight));
             var xs = new List<float>();
             foreach (var m in men)
             {
