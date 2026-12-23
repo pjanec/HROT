@@ -113,7 +113,7 @@ bool FHrotLiveFixAircraftTest::RunTest(const FString&)
 	UHrotDpsWorld* W = NewObject<UHrotDpsWorld>(GetTransientPackage());
 	W->DefaultLife();
 	const TMap<FString, FString> Want = { { TEXT("1.2.225.20"), TEXT("DA_Air_AH64") }, { TEXT("1.2.225.2"), TEXT("DA_Air_F16D") }, { TEXT("1.2.225.1"), TEXT("DA_Air_F16D") },
-		{ TEXT("1.2.222.1"), TEXT("DA_Air_F22") }, { TEXT("1.2.225.4"), TEXT("DA_Air_AC130") }, { TEXT("1.2.225.21"), TEXT("DA_Air_UH60") },
+		{ TEXT("1.2.222.1"), TEXT("DA_Air_F22") }, { TEXT("1.2.225.4"), TEXT("DA_Air_AC130") }, { TEXT("1.2.225.21"), TEXT("DA_Air_UH60b") },
 		{ FString::Printf(TEXT("1.2.0.%d.%d"), HrotDisCodes::AirCategory::AttackHelicopter, HrotDisCodes::Hrot::DragonSub), TEXT("DA_Dragon") } };   // HROT's dragon (TKB 411) by its DIS class (CE-6557: 20.199, was 20.99)
 	for (const TPair<FString, FString>& P : Want)
 	{

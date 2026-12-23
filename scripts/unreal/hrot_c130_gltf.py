@@ -107,13 +107,13 @@ class Obj:
     def write(self, fn):
         with open(fn, "w", encoding="ascii") as o:
             o.write("# hrot_c130_gltf.py\n")
-            for x, y, z in self.v: o.write(f"v {x * 100:.3f} {-y * 100:.3f} {z * 100:.3f}\n")   # HROT y left -> Unreal y right
+            for x, y, z in self.v: o.write(f"v {x * 100:.3f} {y * 100:.3f} {z * 100:.3f}\n")   # ⚠ Unreal's OBJ import flips y itself (measured 2026-12-23: writing -y mirrored the model)
             for u, w in self.vt: o.write(f"vt {u:.5f} {w:.5f}\n")
-            for x, y, z in self.vn: o.write(f"vn {x:.4f} {-y:.4f} {z:.4f}\n")
+            for x, y, z in self.vn: o.write(f"vn {x:.4f} {y:.4f} {z:.4f}\n")
             for mat in sorted(self.f):
                 o.write(f"g Mat{mat}\nusemtl Mat{mat}\n")
                 for (a, b, c), n in self.f[mat]:   # the y mirror flips the handedness: c, b keeps the faces outward
-                    o.write(f"f {a + 1}/{a + 1}/{n} {c + 1}/{c + 1}/{n} {b + 1}/{b + 1}/{n}\n")
+                    o.write(f"f {a + 1}/{a + 1}/{n} {b + 1}/{b + 1}/{n} {c + 1}/{c + 1}/{n}\n")
 
     def count(self): return sum(len(v) for v in self.f.values())
 
