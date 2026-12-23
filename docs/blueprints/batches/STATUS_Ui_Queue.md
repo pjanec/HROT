@@ -10,7 +10,7 @@ self-wake-up: `ui self-wake-up` (trig_01GvCYzQ23HCAw1cumGaHcRB, hourly at :15, i
 
 ## 1. Now
 
-⏳ **`2026-12-22`** — [HANDOFF heavy drop](HANDOFF_Coordinator_To_UI_Heavy_Drop.md) CE-13166 (the cargo canopies in `DescentDraw`): mockup `ed07ff1f9f`; aero's CE-13161 landed (`02e7886b32`) ⇒ the build IN WORK.
+⏳ **`2026-12-22`** — [HANDOFF heavy drop](HANDOFF_Coordinator_To_UI_Heavy_Drop.md) CE-13166 (the cargo canopies in `DescentDraw`): mockup `ed07ff1f9f`; the editor half BUILT `d146ca6922` ([NOTE → unreal-ig](NOTE_Ui_To_UnrealIg_Cargo_Canopies.md)); the scenario waits on aero's CE-13163 (`AirDrop`). Idle — waiting for a handoff.
 
 ✅ **DONE `2026-12-22`** — CE-13144 CLOSED: the plane's Home runway tab + the pad snap sets it `49c271760f` ([NOTE from behaviors](NOTE_Behaviors_To_Ui_HomeRunway_Built.md)); backend's [NOTE](NOTE_Backend_To_Ui_C130_Door_And_Boat_Families.md) checked. Idle — waiting for a handoff.
 
