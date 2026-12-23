@@ -1,9 +1,9 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-23 (revision 2 — the review's B1–B4 / M1–M9 resolved; user: "accept the leans, revise the design")
-build-state: DESIGN (the second review §7: three blockers; two decisions wait on the user)
-current-answer: §7 the SECOND review (read first) — then §1 rev 2, §3, §5; §6 the first review
-stale-below: § HISTORY at the end (revision 1 — superseded by the review)
+updated: 2026-12-23 (revision 3 — the second review resolved; user: "yes, write revision 3, accepted both your leans")
+build-state: PER TASK (§5) — S-0, S-1, S-2, S-6 READY-TO-BUILD; S-3 (the carve) and S-5 (open sea) DESIGN until S-0 reports
+current-answer: §1 (REVISION 3), §3, §5 — §6 / §7 the two reviews and how each finding is resolved
+stale-below: § HISTORY at the end (revisions 1 and 2 — superseded by the reviews)
 known-rot: none
 known-conflict: DESIGN_Water_And_Boats.md §9d (CE-3736 "the splice") — this design REPLACES the splice for the near-shore band; until built, §9d is the as-built
 related-designs:
@@ -18,7 +18,249 @@ related-designs:
 boats, like speedboats, we will not carve anything at all"* · *"it doesn't work well for open sea … If the people go to the water in the open sea, this is
 usually because they fell down from a ship or the ship sank. And then they basically behave like a small ship"* · *"yes, write the design"*.
 
-## 1. The decision *(revision 2 — after the independent review, §6; 🔒 user `2026-12-23`: "accept the leans, revise the design")*
+## 1. The decision *(revision 3 — after TWO independent reviews, §6 / §7; 🔒 user `2026-12-23`: "yes, write revision 3, accepted both your leans about the swimmers and ship carving")*
+
+| ⭐ the rule | resolves |
+|---|---|
+| **R1 — ONE infantry mesh holds the water of the shore band** (`BandM` 300 m from polygon edges that border LAND — never the map edge). Source = `WaterTileTriangles(world, 0)` (the water surface the boats' layers already use, `RecastNavmeshFactory.cs:225-232`) CLIPPED to the band, wherever the depth is > 0 (a bed above the level is ground, `TerrainWater.cs:106`), fed as a SECOND geometry to the INFANTRY bake only. Areas by depth, stamped by TRIANGLE CLIPPING (the minefield precedent, `NavDoorways.cs:187-235` — not convex volumes): `ShallowArea` ≤ 0.5 m · `WadeArea` 0.5–1.2 m · `SwimArea` > 1.2 m; a minefield under water is a COMPOSITE id (the `MinefieldWoodsArea` precedent, `NavDoorways.cs:165`). ⭐ Shared with amphibians (Motion_Domains §5l A-1) — the same source | B1, M6, M8, N12, N13 |
+| **R1a — the prices are the gait's speeds**: walk 1.5 m/s ⇒ shallow ×1, wade 1.0 ⇒ ×1.5, swim 0.7 ⇒ ×2.1 (`HumanGait.cs:76`, `Swim.cs`) — derived, not a deterrent; whether a man MAY enter water is R3's job, not the price's | N11 |
+| **R2 — a steep bank is a LINK, both ways**: where a band edge borders land more than the infantry step (0.4 m) above the water level, a `ShoreLink` pair is baked — climb OUT (the `OverSide` climb, CE-3735) and drop IN — every `ShoreLinkSpacingM` (5 m) along the steep edge, in `JumpAndClimbLinks` (`RecastNavmeshFactory.cs:61`), carrying their OWN flag `NavPolyFlags.Shore` (not `Climb`, which is closed to men without `ClimbModifier`, `ClimbLinks.cs:11`) | B2 |
+| **R3 — water is CLOSED unless the move MAY SWIM**: a new intent bit **`NavigationIntent.MaySwim`** (beside `OrderedOffDeck`, the same padding / DDS append path), set by the brain ONLY when ① the order is an explicit SWIM / FORD order, ② the move is an embark onto a vessel in the water, ③ the goal is IN the water, or ④ the man is in the water now (set by the request builder from his position) — ⛔ never derived from the order's origin (a mission-plan platoon takes the bridge). The filter's water include is its OWN field, `WithWater()`, which also opens `NavPolyFlags.Shore`, and COMPOSES with `WithClimb` / `WithJump` / `WithLinks` (the link flags become a set, not one overwritten value, `NavDoorways.cs:556-569`). ⛔ EQS (`NavmeshReachableTest.cs:43`), placement (`PlacementSolverSystem.cs:135`), cover and `KeepAboard` (CE-3812) never open water | B3, M4, m2, N1, N6, N9 |
+| **R4 — the path marks the water**: a waypoint where the path enters any water area carries `NavWaypoint.SurfaceType.Water` (exists, `NavigationComponents.cs:197-209`; ⛔ not a new `TraversalKind` — `OffMeshLinkDetectionSystem.cs:102-106` reads any non-Walk kind as a link); the walker's entry rule (CE-4695, `CarKinematicsSystem.cs:1627-1641`) passes a step whose leg is marked Water — shallow, wade or swim | B4 |
+| **R5 — a slow vessel is CUT from the band's mesh on its OWN sim-time loop**: `HullCarveSystem` samples, at sim ticks k·`CarveRefreshS` (20 s), the QUANTISED replicated pose of every vessel in the band under `CarveSpeedMps` (1.0 m/s) — identical on every node — and cuts its hull's WALLS (a framed vessel: its template's shell pieces MINUS its openings — ramp, doors; an unframed one: its TKB body box), swept AFT and ABEAM only by its velocity × the refresh, ⛔ never ahead of the bow, and ⛔ never the hull a request is ordered to board (that request's filter ignores its own goal's cut — a per-request exclusion, not a re-bake). It REUSES the obstacle pipeline's COLLECTION code but ⛔ not its world bake (that bake is whole-world, every 2 s for a mover, wall-clock live — `StaticObstacleBake.cs:84, :106, :256-259`). HOW the mesh takes the cut is S-0: Detour's tile cache (it mutates in place — must be wrapped to meet R-218) or copy-on-write into a new `DtNavMesh` (its whole-mesh assembly cost to be MEASURED). A man whose step is refused at a hull for > 2 s re-plans (the stuck ⇒ re-plan rule) | M1, M2, M3, N2, N4 |
+| **R6 — the open sea is STEERED**: the solver answers a start OUTSIDE the band (his snap within the search extents fails, with an inner margin of 10 m so he is never re-answered at the edge) with a two-point `OpenSea` path to the band's entry point (the band-edge point nearest his line to the goal); there the normal re-plan asks again. In the step, an `OpenSea` leg that crosses a vessel's body box (EVERY vessel — TKB size × pose, not only framed ones, `FramedBuildings.cs:304-313` holds frames only) turns via the box's nearer corner, padded by his radius, keeping that side until clear — ⛔ except the vessel he is ordered to board (the ladder / ramp is ON it); poses from the tick-start table | M7, N3, N7, N8 |
+| **R7 — the CE-3736 splice is retired INSIDE the band only**; it stays for a VEHICLE starting on a deck over water (CE-3753) and outside the band until R6 is built | M5 |
+| **R8 — a wide channel** (> 600 m): an unordered request finds no path (R3); one that MAY swim is answered by R6 | archipelago |
+
+⭐ **Who may swim, in one line**: an order to swim or ford, a boarding in the water, a goal in the water, or a man already in it — nothing else, whoever gave the order.
+
+| the proven solution for this problem class | adopt / adapt / reject |
+|---|---|
+| ONE navmesh per agent size; terrain kinds as AREAS; a query filter that includes / excludes / prices them (Recast / Detour) | ⭐ ADOPT — R1, R3 (woods, trenches, minefields already work this way) |
+| moving obstacles as Detour TILE-CACHE obstacles | ⭐ EVALUATE (S-0) — it mutates the mesh in place, so it is ADAPTED behind a snapshot wrapper (R-218), or REJECTED for copy-on-write |
+| reactive avoidance (RVO) round large obstacles | ⛔ REJECT — point neighbours (`RVOAvoidance.cs:42`) |
+| a permission derived from WHO ordered | ⛔ REJECT (review 2, N1) — permission comes from WHAT was ordered |
+
+| the lean rests on | code | design |
+|---|---|---|
+| `OrderedOffDeck` is every Superior / Operator move | ✅ `MoveToExecutor.cs:89-92`, `NavigationComponents.cs:348-354` | ✅ Water_And_Boats §5: swim only when ordered TO SWIM |
+| the water surface is already a bake source | ✅ `RecastNavmeshFactory.cs:225-232` | ✅ §9g |
+| non-convex areas need triangle clipping | ✅ `NavDoorways.cs:187-235` (minefields) | ✅ CE-4624 |
+| `SurfaceType.Water` exists on a waypoint | ✅ `NavigationComponents.cs:197-209` | ⛔ none |
+| the obstacle bake is whole-world, wall-clock live | ✅ `StaticObstacleBake.cs:84, :106, :256-259`, `TerrainResidency.cs:719-734` | ✅ R-244 |
+| the tile cache meets R-218 behind a wrapper; copy-on-write's assembly cost | ⛔ not measured — S-0 | ⛔ none |
+
+## 2. INVENTORY *(`2026-12-23`)*
+
+📐 `scripts/cbm.sh search_graph` (re-indexed `2026-12-23`): `PathfindingSolverSystem` 39 nodes · `DoorAwareQueryFilter` 11 · `HullClearance` 13 — ⛔ but `^Swim$` **0** and
+`NavalMotionSystem` **0**: the graph does NOT index `Terrain/Swim.cs` / `Motion/NavalMotion.cs` (the same gap Water_And_Boats §9g's inventory records for the
+water classes) ⇒ those rows are **grep only**; `check_index_coverage` is not available through the CLI, so no absence claim here is exhaustive.
+
+| query | found |
+|---|---|
+| grep `Swim\|swim` (production, Fdp.Toolkits + Behaviors) | `Terrain/Swim.cs` (THE swim rule: `DeepM` 1.2, `SpeedMps` 0.7, `WadeDepthM` 0.5) · `Terrain/WaterSurface.cs` · `PathfindingSolverSystem.cs` (the splice, `:262-276`, `BankSearchM` 150) · `CarKinematicsSystem.cs` (applies the swim in the step) · `Embarkation.cs` (over the side) · `NavLayerSelection.cs` · `LinkTraversal.cs` (OverSide) · `FleeExecutor.cs`, `PathRequests.cs`, `NavigationComponents.cs` |
+| grep `Water` in `RecastNavmeshFactory.cs` | the infantry layer is baked from the ground mesh with the water CUT (`TerrainWorldMesh`; Water_And_Boats §3a); `Naval` / `Ship` from `WaterTileTriangles(world, draught)` (`:225-232`) |
+| the layers, `RecastNavmeshBaker.cs:60-112` | infantry r 0.3 h 1.8 · vehicle r 1.8 · naval r 2.5 · ship r 6.0 — a mesh is one mover size |
+| area costs, `NavDoorways.cs:505-560` (`DoorAwareQueryFilter`) | ✅ per-area cost already: woods ×1.5 / ×4 / closed, trenches (+ the heuristic scale), minefields by side — ⭐ `SwimArea` is one more |
+| dynamic change, `NavTileCache.cs:30-50` | a store of baked TILE BYTES + the touched-tile rebuild (craters, breaches) — ⛔ no Detour runtime obstacles anywhere |
+| vessel avoidance, `NavalMotion.cs` | ⛔ none — a boat plans once on its layer (`:397`, `:511`) and follows |
+
+| ➕ revision 2 (from the review) | `StaticObstacleBake.cs:322-342, :488-496` (the obstacle pipeline, parked vehicles as kit boxes) · `TerrainResidency.cs:683-716` (the bake, `StepLanding`) · `NavDoorways.cs:556-569` (`WithJump`, `WithClimb`, `WithLinks`) · `RecastNavmeshFactory.cs:61, :207, :211` (`JumpAndClimbLinks`; infantry + vehicles baked in one call) · `NavmeshReachableTest.cs:43` (EQS) · `PlacementSolverSystem.cs:135` · `CarKinematicsSystem.cs:1627-1641` (CE-4695) · `TerrainWorldMesh.cs:367-385, :460` (the water cut) · `TerrainWater.cs:40-45` (the level) · DotRecast 2026.1.3: `Detour`, `Detour.Crowd`, `Recast`, `Core` referenced; `Detour.TileCache` NOT |
+
+## 3. Diagrams *(revision 3)*
+
+```mermaid
+classDiagram
+    class NavigationIntent {
+      existing - replicated
+      OrderedOffDeck CE-3814
+      MaySwim NEW
+    }
+    class MoveToExecutor {
+      existing - the brain writes the intent
+      MaySwimOf NEW
+    }
+    class WaterTileTriangles {
+      existing - the water surface
+    }
+    class BandWater {
+      NEW - the band clip, depth gt 0, infantry bake only
+      Shallow Wade Swim areas by triangle clipping
+    }
+    class ShoreLinks {
+      NEW - steep edges, out and in
+      NavPolyFlags.Shore
+    }
+    class DoorAwareQueryFilter {
+      existing
+      WithWater NEW - own include field
+      link flags a SET NEW
+    }
+    class PathfindingSolverSystem {
+      existing
+      water waypoints SurfaceType.Water
+      OpenSea answer NEW
+    }
+    class CarKinematicsSystem {
+      existing - walker step
+      entry rule passes Water legs
+      OpenSea hull detour NEW
+      stuck then replan NEW
+    }
+    class HullCarveSystem {
+      NEW - own sim-time loop, quantised poses
+      reuses the obstacle COLLECTION code
+    }
+    class NavmeshCut {
+      S-0 decides
+    }
+    MoveToExecutor --> NavigationIntent : writes MaySwim
+    BandWater --> WaterTileTriangles : reuses
+    PathfindingSolverSystem --> DoorAwareQueryFilter : default or WithWater
+    PathfindingSolverSystem ..> NavigationIntent : reads MaySwim
+    HullCarveSystem --> NavmeshCut
+    CarKinematicsSystem ..> PathfindingSolverSystem : follows its legs
+```
+*What the picture shows that prose hid: the permission is written ONCE, by the brain, on the replicated intent — every node that plans reads the same bit;
+the bake reuses the boats' water source; the carve is its own loop beside the obstacle pipeline, never inside its world bake.*
+
+```mermaid
+sequenceDiagram
+    participant B as Brain (MoveToExecutor)
+    participant P as PathfindingSolverSystem
+    participant F as DoorAwareQueryFilter
+    participant W as Walker step
+    B->>P: mission-plan move across a river, MaySwim 0
+    P->>F: default (water closed)
+    F-->>P: the bridge
+    B->>P: ford order, MaySwim 1
+    P->>F: WithWater (Shore links open)
+    F-->>P: bank, drop-in link, Wade, Swim, climb-out link, bank
+    P-->>W: legs, Water marked
+    W->>W: entry rule passes the Water leg
+    B->>P: board the LCM in the water, MaySwim 1, goal = its ramp foot
+    P->>F: WithWater, ignore the goal hull's cut
+    F-->>P: round the hull to the ramp
+```
+*Three moves, one planner: WHAT was ordered opens the water; a boarding never meets its own hull's cut.*
+
+```mermaid
+graph TD
+    LOAD[terrain load - RecastNavmeshFactory] -->|infantry: ground + BandWater + ShoreLinks| PROV[INavmeshProvider snapshot]
+    HC[HullCarveSystem - Simulation phase, serial pre-pass, every node, k x 20 s SIM] -->|quantised vessel poses| CUT[NavmeshCut - S-0]
+    CUT -->|new snapshot R-218| PROV
+    OB[StaticObstacleBakeSystem - unchanged: sight / cover / drawing] -.->|collection code shared, not its bake| HC
+    PS[PathfindingSolverSystem - per request, the path node] --> PROV
+    MT[MoveToExecutor - Brain] -->|NavigationIntent.MaySwim, replicated| PS
+    CK[CarKinematicsSystem - Muscle, every frame] -->|OpenSea detour: poses from the tick-start table| CK
+    classDef dead fill:#fdd,stroke:#c00
+    SPL[CE-3736 splice]:::dead -.->|vehicles on decks + outside the band only| PS
+```
+*Who runs what, where: the brain writes the permission; the carve is a serial pre-pass on its own sim clock, identical on every node; the obstacle bake keeps
+serving sight and cover untouched; the walker's detour reads only tick-start data.*
+
+## 4. Measurements and the design values *(`2026-12-23`; `coast` 2 × 2 km, 24 m tiles, 4-core cloud VM, Debug build; a scratch test, not committed)*
+
+### ① The cost of the planned carving — ⚠ revision 3: the per-tile bake (≈ 5 ms) is measured; the WHOLE-MESH assembly a copy-on-write needs is NOT (review 2, M2) ⇒ "a 20 s refresh is affordable" is UNPROVEN until S-0 (a 60 × 10 m and a 17 × 5 m hull)
+| hull | tiles rebaked | ⭐ planned cost — bake only those tiles and swap them |
+|---|---|---|
+| 60 × 10 m | ≈ 6 | **≈ 30 ms** *(estimate: 6 × ≈ 5 ms, the average infantry tile bake, thread time)* |
+| 17 × 5 m (LCM) | ≈ 4 | **≈ 20 ms** *(estimate, same basis)* |
+
+- ⚠ The swap of only the touched tiles is **not built, so not measured**. S-2 must build it: today's rebuild path (`RecastNavmeshFactory.BuildWithKeys` with a dirty
+  region) costs the whole map whatever the box — measured **4.3 s / 1.07 GB** per run with the water layers, **1.6 s / 26 MB** for the infantry layer alone (median of 10, warm).
+- ⇒ `CarveRefreshS` = 20 s is affordable for the planned carve; it is not for today's path reused as it is.
+
+### ② The shore band — **a design value: `BandM` = 300 m**
+- **Why** (realism, user `2026-12-23`: the design says what we want, not what today's scenarios do): a soldier without his pack can swim a few hundred metres; farther out is the
+  open-sea / man-overboard case (S-3); a channel up to 600 m wide is crossed in one search.
+- **Cost on `coast`:** 0.664 km² of water; the band touches 1 308 tiles, **1 106 of them new** to the infantry layer (today 4 476 ⇒ +25 % tiles to bake and hold).
+
+### ③ The planned ×3 swim price and the A* heuristic (`CircleSearch.RunAStar`, `DoorAwareQueryFilter`)
+- The heuristic is `straight distance × 0.999 × HeuristicScale`; it never over-estimates while every metre costs **at least** `HeuristicScale`.
+- **×3 keeps it admissible**, start in the water and goal on land or the reverse: land costs ≥ 1 and water 3. No scaling is needed. The trench rule does not transfer
+  because it is not needed: a trench is priced 0.7, below 1, so only there is the heuristic scaled down.
+- ⚠ The estimate is looser over water, so a long crossing expands more nodes against the cap of 20 000 (`MaxSearchIterations`). **Not measured** (no swim area exists yet) —
+  S-1's rail reads the expansion count on a 600 m crossing.
+
+## 5. Tasks *(revision 3; per-task build state; ids allocated when built)*
+
+| # | state | what | proof |
+|---|---|---|---|
+| **S-0** | ✅ READY | SPIKE: reference `DotRecast.Detour.TileCache`; bake `coast`'s infantry layer through it (mixed fine 0.15 / coarse 0.3 m cells; seed / prefill tiles); add / move / remove a 60 m box; measure update time + allocation; does a published snapshot stay immutable behind a wrapper (R-218) and identical on two nodes? AND measure copy-on-write into a new `DtNavMesh` (the whole-mesh assembly). ⇒ choose `NavmeshCut` | a verdict in §4 with numbers; no production change |
+| **S-1** | ✅ READY | R1 + R1a + R3 + **R4 together** (shipping water without the entry pass regresses ordered moves — review 2, N5): `BandWater`, the three areas by triangle clipping, `MaySwim` (brain + DDS append), `WithWater` as its own field, link flags as a set, the `Water` waypoint mark and the entry pass | rails: a mission-plan move takes the bridge, a ford order swims; EQS / placement / cover never in water; the vehicle layer has no water; a goal in water opens it (an SOP embark to a boat in the band still works); a bed above the level is ground; the 600 m crossing's expansions vs the 20 000 cap |
+| **S-2** | ✅ READY | R2: `ShoreLinks` both ways, `NavPolyFlags.Shore` | rails: a swimmer reaches a 1.5 m quay by the climb-out; an ordered man drops in off it; a SOP man uses neither; link count on `coast` reported |
+| **S-3** | ⏳ DESIGN | R5: `HullCarveSystem` + `NavmeshCut` as S-0 chose; walls minus openings, swept aft / abeam, the goal hull ignored per request; stuck ⇒ re-plan | rails: round a carved LCM to its ramp; the carve follows a slow ship; `stepped-hash.py --threads 1,4,8` equal; sight / cover unchanged |
+| **S-5** | ⏳ DESIGN | R6: `OpenSea`, the inner margin, the hull detour with hysteresis, the goal-vessel exception | rails: a man overboard 30 m off a ship's beam re-boards by its ladder; a man 1 km out reaches the shore without oscillating at the band |
+| **S-6** | ✅ READY (after S-1) | R7: the splice retired inside the band, the vehicle branch kept | rails: CE-3753's jeep in the well drives off; `KeepAboard` still refuses a path into the water |
+
+**Scenarios — each with `expect` rows before it is built (R-4277), realism strict (R-3130):**
+
+| scenario | F (outcome) | R (realism — strict) |
+|---|---|---|
+| `nv-swim-round-the-hull` (CE-3800) | aboard by the ramp | never on land on the way; never through the hull |
+| `nv-archipelago` | a FORD order crosses two channels via the middle island | a mission-plan move never enters the water (takes the bridge) |
+| `nv-man-overboard` | from open sea to the shore / back aboard by the ladder | never through a hull; no back-and-forth at the band (position never reverses > 5 m in 10 s) |
+| `nv-quay-climb` | up a 1.5 m quay by the climb | never through the quay wall |
+| `nv-unordered-no-swim` | a squad's mission-plan move reaches the far bank by the bridge | nobody in the water |
+| ⭐ regressions kept | `nv-board-speedboat`, `nv-board-and-stand`, `nv-board-from-deep-water`, `nv-wade-ashore`, `nv-boat-sinks` | unchanged rows |
+
+## 6. Independent review `2026-12-23` — ✅ resolved by revision 2 (user: "accept the leans, revise the design"): B1→R1 · B2→R2 · B3→R3 · B4→R4 · M1/M2/M3→R5 + S-0 · M4→R3 · M5→R7 · M6/M8→R1 · M7→R6 · M9→§5 scenarios · m1→S-1 rail · m2→R3 · m3→§1 claim table, §2, §3
+
+A fresh reviewer (not shown the author's reasoning) checked every claim against the code. ✅ Verified true: the A* heuristic stays admissible at ×3
+(`CircleSearch.cs:122`, `NavDoorways.cs:606`), the splice's place, the layer parameters, boats plan once. ⭐ The core idea holds. The lead re-checked B2 and B4
+in the code (`TerrainWater.cs:40-45`, `RecastNavmeshBaker.cs:76`; `CarKinematicsSystem.cs:1627-1641`).
+
+| # | finding | evidence | fix (⭐ = needs the user's decision) — ✅ RESOLVED in revision 2 by |
+|---|---|---|---|
+| **B1** | the SHALLOWS are a gap: the ground mesh cuts every water polygon whatever its depth; S-1 bakes only water deeper than 0.5 m ⇒ no mesh between land and the swim area on a gentle beach | `TerrainWorldMesh.cs:460, :367-385` | bake ALL water inside the band, in three priced bands: ≤ 0.5 m ×1, wading 0.5–1.2 m ×2, swimming ×3 |
+| **B2** | the BANK STEP: a water level is its lowest bank − 0.15 m, the infantry climb is 0.4 m ⇒ the swim area joins land only where the bank is within ~0.55 m — rivers on a slope, quays: disconnected | `TerrainWater.cs:40-45`, `RecastNavmeshBaker.cs:76`; Water_And_Boats §5 (a steep bank gets a climb / ladder) | ⭐ shore CLIMB links through `JumpAndClimbLinks` (CE-13037) where the bank is steep, or landings only at low banks — lean: climb links (realism: a man hauls himself up a quay) |
+| **B3** | swimming open to EVERY infantry query: a land-to-land path may swim a river when ×3 beats the detour; EQS cover candidates and placements in the water | `NavmeshReachableTest.cs:43`, `PlacementSolverSystem.cs:135`; Water_And_Boats §5 + CE-4695: no swimming unless ordered | ⭐ `SwimArea` CLOSED in the default filter, OPENED by a `WithSwim()` variant (the `WithLinks` / `WithClimb` pattern, `NavDoorways.cs`) for a man already in the water, an ordered move, `OrderedOffDeck` — lean: yes |
+| **B4** | the walker REFUSES the first step into water unless the move ENDS in water ⇒ an island-hopping or river-crossing path stops at the first shore | `CarKinematicsSystem.cs:1627-1641` (CE-4695) | a path entering a swim area carries a Swim traversal waypoint; the entry rule passes such a leg. A task + rail |
+| **M1** | `HullCarver` DUPLICATES the existing obstacle bake (`StaticObstacleBakeSystem` / `TerrainResidency.BakeObstacles`: parked vehicles as kit boxes, dirty-region rebake, deterministic landing) | `StaticObstacleBake.cs:322-342, :493`, `TerrainResidency.cs:683-716` | the carve becomes a NAVMESH-ONLY input to that pipeline (it also feeds sight / cover — a hull carve must not); sim-time clock, deterministic landing (stepped-hash 1/4/8) |
+| **M2** | the tile SWAP breaks R-218 (one data object never in two meshes); copy-on-write needs a new `DtNavMesh`; ≈30 ms excludes it; Detour's own answer (`DtTileCache` box obstacles) never considered — a missing "proven solution" row | `DotRecastNavmeshProvider.cs:398-417` | ⭐ measure the copy-on-write AND evaluate `DtTileCache` obstacles before READY-TO-BUILD — lean: evaluate the tile cache first (the proven solution) |
+| M3 | a moving hull's carve is up to 20 s stale; `CarveSpeedMps` has no value; the frame trace stops him without a replan ⇒ he wedges | `CarKinematicsSystem.cs:1676` | carve the box swept by velocity × `CarveRefreshS`; a value for `CarveSpeedMps`; a stuck ⇒ replan rule |
+| M4 | an unordered man on a deck can still be planned into the water (the off-frame end goes to the world mesh, his start snaps to swim water) | `PathfindingSolverSystem.cs:258, :420-425` | `KeepAboard` uses the filter WITHOUT `SwimArea` (B3's switch) + a rail |
+| M5 | retiring the splice breaks CE-3753 (a VEHICLE starting on a deck in the well) | `PathfindingSolverSystem.cs:266-273` | S-4 keeps the vehicle branch + a rail |
+| M6 | nothing keeps water triangles out of the VEHICLE layer (baked from one source with infantry); new tile keys make the importer's seed tiles miss ⇒ the 1,106 tiles bake at load | `RecastNavmeshFactory.cs:211` | infantry-only water input; cost the load bake |
+| M7 | the sea → band handoff has no owner: who computes the entry point, what triggers the replan at the band, the solver's answer for a start outside the band, `HullDetour` hysteresis, `HullDetour` reading poses prepared before the parallel phase | — | into the diagrams + tasks |
+| M8 | "the shore" undefined: a sea clipped at the map edge would grow a band along the border | — | shore = polygon edges that border LAND only |
+| M9 | missing scenarios: the archipelago, a man overboard reaching shore, a steep bank, "an unordered man does not swim"; S-4's "faster" is a timing row, not realism (R-3130) | — | add them as realism rows |
+| m1–m3 | the 20,000-expansion cap may end a 600 m crossing in open water (unmeasured) · the gap rule names "a superior's order" with no field (only `OrderedOffDeck`) · no claim table, an INVENTORY that missed CE-4695 / the obstacle bake / EQS / placement / `WithLinks`, `CarKinematicsSystem` not in the class diagram, the module diagram without registrar / phase / nodes, a Debug-build estimate | | fold in the next revision |
+
+## 7. Second independent review `2026-12-23` (revision 2) — ✅ resolved by REVISION 3 (user: "yes, write revision 3, accepted both your leans"): B1→R1 · B2→R2 · B3/m2/N1/N6→R3 (`MaySwim`) · B4→R4 · M1/M2/M3/N2/N4→R5 (own sim-time loop) · M6/N12/N13→R1 · M7/N3/N7/N8→R6 · M9→§5 scenarios with rows · N5→S-1 · N9→R3 · N10→§5 per-task state · N11→R1a · N14→linked · m3→§2 / §3
+
+A fresh reviewer re-checked revision 2. The lead re-checked the decisive claim in the code: `OrderedOffDeck` is 1 for EVERY Superior / Operator-origin
+behaviour (`MoveToExecutor.cs:89-92`) — every mission-plan move — and its own doc says only "may leave its deck" (`NavigationComponents.cs:348-354`).
+
+| first-review finding | verdict on rev 2 | why |
+|---|---|---|
+| B1 shallows | PARTLY | depth areas cannot be stamped as convex volumes (`RecastNavmeshBaker.cs:464-468`; minefields needed triangle clipping, `NavDoorways.cs:187-235`); "one area per span" vs a beach minefield (`:158`) |
+| B2 bank step | PARTLY | only the climb OUT is specified, not the way IN off a steep bank; link spacing / flag unstated; the `Climb` flag is closed to men without `ClimbModifier` (`ClimbLinks.cs:11`) |
+| **B3 who may swim** | **NOT** | `OrderedOffDeck` ≠ "ordered to swim": mission-plan platoons would swim rivers (Water_And_Boats §5 :268 says ordered TO SWIM) |
+| B4 entry step | PARTLY | a new `TraversalKind` collides with `OffMeshLinkDetectionSystem.cs:102-106`; `NavWaypoint.SurfaceType.Water` exists (`NavigationComponents.cs:209`); shallow entry needs the pass too |
+| M1 / M2 / M3 | PARTLY | the obstacle pipeline collects static obstacles, makes ONE world for nav + sight + cover + drawing (`TerrainResidency.cs:719-734`); `DtTileCache` mutates in place (against R-218) ⇒ copy-on-write likely, and its whole-mesh assembly is not in §4①'s 30 ms; the stuck ⇒ re-plan rule was dropped |
+| M4, M5, M8, m1 | RESOLVED (M4 inherits B3's wrong flag) | |
+| M6, M7, M9, m3 | PARTLY | per-layer geometry uncosted, seed tiles miss for all touched tiles; band-edge oscillation; scenarios without `expect` rows, no beach-boarding regression; module diagram without registrars / phases |
+| m2 | NOT | the same wrong flag |
+
+| new | severity | finding | fix (⭐ = the user decides) |
+|---|---|---|---|
+| N1 | **blocker** | the swim permission rides the wrong signal (B3) | ⭐ a new intent bit **`MaySwim`**, set ONLY by an explicit swim / ford order, an embark onto a vessel in water, or a goal in the water — never derived from the order's origin; `nv-unordered-no-swim` also covers a MISSION-PLAN move (takes the bridge) |
+| N2 | **blocker** | the SWEPT carve eats an LCM's bow-ramp approach (the swath runs ahead of the bow); a kit box carves the ramp's foot | carve the hull's WALLS (the frame's pieces) minus its openings, never the hull being boarded (the goal's frame), sweep aft and abeam only |
+| N3 | **blocker** | the open-sea hull detour never lets a man reach the hull he is ordered to board (the ladder is ON it) | the goal's hull is excluded from the detour and the carve; a rail: re-boarding via the ladder |
+| N4 | major | a moving hull changes the obstacle signature every frame ⇒ the pipeline re-bakes the WHOLE world every 2 s (`StaticObstacleBake.cs:106, :256-259`), on the wall clock in live mode (R-244); "derived from replicated poses" is not deterministic | ⭐ the navmesh carve gets its OWN sim-time loop (quantised poses at k·20 s), sharing the obstacle COLLECTION code — not the pipeline's world bake |
+| N5 | major | S-1 alone regresses ordered moves (the walker refuses the entry until S-4) | S-4 merged into S-1 |
+| N6 | major | an SOP-origin embark to a boat in the band becomes unreachable (today the splice serves any goal in water, `PathfindingSolverSystem.cs:275`) | a goal in water sets `MaySwim` (N1); CE-3801's `nv-board-speedboat` in the regression set |
+| N7 | major | R6 oscillates at the band's eroded edge | "inside" = a snap within the search extents, plus an inner margin |
+| N8 | major | R6's hull set undefined — `FramePoses` holds only framed vehicles (`FramedBuildings.cs:304-313`) | name the source: every vessel's body box (TKB size + pose), not only frames |
+| N9 | major | `_linkFlags` is one value each `With*` overwrites (`NavDoorways.cs:556-569`) — a climber who may swim needs water + Climb + Ladder | water as its own include field; shore links their own flag, opened by `WithWater` |
+| N10 | major | "READY" overstated: S-3 / S-5 hang on `NavmeshCut` | per-task state: S-0, S-2, S-4 ready after N1 / N5; S-3, S-5 DESIGN until S-0 reports (S-0 also covers mixed fine/coarse tiles and seed tiles) |
+| N11–N14 | minor | the prices are not "the gait's speeds" (walk 1.5 / wade 1.0 / swim 0.7 ⇒ ×1 / ×1.5 / ×2.1) — say ×3 is a deliberate deterrent or derive it · `BandWaterSource` should BE `WaterTileTriangles(world, 0)` clipped to the band (shared with amphibians, Motion_Domains §5l) · a flat surface below a raised bed unmeasured · Buried_And_Moving does not link back | fold in revision 3 |
+
+## ⛔ HISTORY — revisions 1 and 2 (superseded by the reviews; do not quote)
+
+### rev 2 — §1 *(revision 2 — after the independent review, §6; 🔒 user `2026-12-23`: "accept the leans, revise the design")*
 
 | ⭐ the rule | resolves |
 |---|---|
@@ -49,24 +291,7 @@ usually because they fell down from a ship or the ship sank. And then they basic
 | parked vehicles already go through the obstacle bake | ✅ `StaticObstacleBake.cs:488-496` | ✅ CE-11119 |
 | the tile cache meets R-218 and determinism | ⛔ not measured — S-0 | ⛔ none |
 
-## 2. INVENTORY *(`2026-12-23`)*
-
-📐 `scripts/cbm.sh search_graph` (re-indexed `2026-12-23`): `PathfindingSolverSystem` 39 nodes · `DoorAwareQueryFilter` 11 · `HullClearance` 13 — ⛔ but `^Swim$` **0** and
-`NavalMotionSystem` **0**: the graph does NOT index `Terrain/Swim.cs` / `Motion/NavalMotion.cs` (the same gap Water_And_Boats §9g's inventory records for the
-water classes) ⇒ those rows are **grep only**; `check_index_coverage` is not available through the CLI, so no absence claim here is exhaustive.
-
-| query | found |
-|---|---|
-| grep `Swim\|swim` (production, Fdp.Toolkits + Behaviors) | `Terrain/Swim.cs` (THE swim rule: `DeepM` 1.2, `SpeedMps` 0.7, `WadeDepthM` 0.5) · `Terrain/WaterSurface.cs` · `PathfindingSolverSystem.cs` (the splice, `:262-276`, `BankSearchM` 150) · `CarKinematicsSystem.cs` (applies the swim in the step) · `Embarkation.cs` (over the side) · `NavLayerSelection.cs` · `LinkTraversal.cs` (OverSide) · `FleeExecutor.cs`, `PathRequests.cs`, `NavigationComponents.cs` |
-| grep `Water` in `RecastNavmeshFactory.cs` | the infantry layer is baked from the ground mesh with the water CUT (`TerrainWorldMesh`; Water_And_Boats §3a); `Naval` / `Ship` from `WaterTileTriangles(world, draught)` (`:225-232`) |
-| the layers, `RecastNavmeshBaker.cs:60-112` | infantry r 0.3 h 1.8 · vehicle r 1.8 · naval r 2.5 · ship r 6.0 — a mesh is one mover size |
-| area costs, `NavDoorways.cs:505-560` (`DoorAwareQueryFilter`) | ✅ per-area cost already: woods ×1.5 / ×4 / closed, trenches (+ the heuristic scale), minefields by side — ⭐ `SwimArea` is one more |
-| dynamic change, `NavTileCache.cs:30-50` | a store of baked TILE BYTES + the touched-tile rebuild (craters, breaches) — ⛔ no Detour runtime obstacles anywhere |
-| vessel avoidance, `NavalMotion.cs` | ⛔ none — a boat plans once on its layer (`:397`, `:511`) and follows |
-
-| ➕ revision 2 (from the review) | `StaticObstacleBake.cs:322-342, :488-496` (the obstacle pipeline, parked vehicles as kit boxes) · `TerrainResidency.cs:683-716` (the bake, `StepLanding`) · `NavDoorways.cs:556-569` (`WithJump`, `WithClimb`, `WithLinks`) · `RecastNavmeshFactory.cs:61, :207, :211` (`JumpAndClimbLinks`; infantry + vehicles baked in one call) · `NavmeshReachableTest.cs:43` (EQS) · `PlacementSolverSystem.cs:135` · `CarKinematicsSystem.cs:1627-1641` (CE-4695) · `TerrainWorldMesh.cs:367-385, :460` (the water cut) · `TerrainWater.cs:40-45` (the level) · DotRecast 2026.1.3: `Detour`, `Detour.Crowd`, `Recast`, `Core` referenced; `Detour.TileCache` NOT |
-
-## 3. Diagrams *(revision 2)*
+### rev 2 — §3 *(revision 2)*
 
 ```mermaid
 classDiagram
@@ -160,31 +385,7 @@ graph TD
 *Who runs it and where: the bake at load; the carve inside the obstacle pipeline that already lands deterministically on every node; the solver per request;
 the hull detour inside the walker's step, reading only data prepared before the parallel phase.*
 
-## 4. Measurements and the design values *(`2026-12-23`; `coast` 2 × 2 km, 24 m tiles, 4-core cloud VM, Debug build; a scratch test, not committed)*
-
-### ① The cost of the planned carving (a 60 × 10 m and a 17 × 5 m hull)
-| hull | tiles rebaked | ⭐ planned cost — bake only those tiles and swap them |
-|---|---|---|
-| 60 × 10 m | ≈ 6 | **≈ 30 ms** *(estimate: 6 × ≈ 5 ms, the average infantry tile bake, thread time)* |
-| 17 × 5 m (LCM) | ≈ 4 | **≈ 20 ms** *(estimate, same basis)* |
-
-- ⚠ The swap of only the touched tiles is **not built, so not measured**. S-2 must build it: today's rebuild path (`RecastNavmeshFactory.BuildWithKeys` with a dirty
-  region) costs the whole map whatever the box — measured **4.3 s / 1.07 GB** per run with the water layers, **1.6 s / 26 MB** for the infantry layer alone (median of 10, warm).
-- ⇒ `CarveRefreshS` = 20 s is affordable for the planned carve; it is not for today's path reused as it is.
-
-### ② The shore band — **a design value: `BandM` = 300 m**
-- **Why** (realism, user `2026-12-23`: the design says what we want, not what today's scenarios do): a soldier without his pack can swim a few hundred metres; farther out is the
-  open-sea / man-overboard case (S-3); a channel up to 600 m wide is crossed in one search.
-- **Cost on `coast`:** 0.664 km² of water; the band touches 1 308 tiles, **1 106 of them new** to the infantry layer (today 4 476 ⇒ +25 % tiles to bake and hold).
-
-### ③ The planned ×3 swim price and the A* heuristic (`CircleSearch.RunAStar`, `DoorAwareQueryFilter`)
-- The heuristic is `straight distance × 0.999 × HeuristicScale`; it never over-estimates while every metre costs **at least** `HeuristicScale`.
-- **×3 keeps it admissible**, start in the water and goal on land or the reverse: land costs ≥ 1 and water 3. No scaling is needed. The trench rule does not transfer
-  because it is not needed: a trench is priced 0.7, below 1, so only there is the heuristic scaled down.
-- ⚠ The estimate is looser over water, so a long crossing expands more nodes against the cap of 20 000 (`MaxSearchIterations`). **Not measured** (no swim area exists yet) —
-  S-1's rail reads the expansion count on a 600 m crossing.
-
-## 5. Tasks *(revision 2; ids allocated when built — S-0 FIRST)*
+### rev 2 — §5 *(revision 2; ids allocated when built — S-0 FIRST)*
 
 | # | what | proof |
 |---|---|---|
@@ -200,60 +401,8 @@ the hull detour inside the walker's step, reading only data prepared before the 
 (an ordered man crosses two channels over the middle island; a SOP move does not swim) · `nv-man-overboard` (open sea to the shore) · `nv-quay-climb`
 (a steep bank by the climb, never through the wall) · `nv-unordered-no-swim` (a squad's SOP move takes the bridge). ⛔ No timing row stands in for realism.
 
-## 6. Independent review `2026-12-23` — ✅ resolved by revision 2 (user: "accept the leans, revise the design"): B1→R1 · B2→R2 · B3→R3 · B4→R4 · M1/M2/M3→R5 + S-0 · M4→R3 · M5→R7 · M6/M8→R1 · M7→R6 · M9→§5 scenarios · m1→S-1 rail · m2→R3 · m3→§1 claim table, §2, §3
 
-A fresh reviewer (not shown the author's reasoning) checked every claim against the code. ✅ Verified true: the A* heuristic stays admissible at ×3
-(`CircleSearch.cs:122`, `NavDoorways.cs:606`), the splice's place, the layer parameters, boats plan once. ⭐ The core idea holds. The lead re-checked B2 and B4
-in the code (`TerrainWater.cs:40-45`, `RecastNavmeshBaker.cs:76`; `CarKinematicsSystem.cs:1627-1641`).
-
-| # | finding | evidence | fix (⭐ = needs the user's decision) — ✅ RESOLVED in revision 2 by |
-|---|---|---|---|
-| **B1** | the SHALLOWS are a gap: the ground mesh cuts every water polygon whatever its depth; S-1 bakes only water deeper than 0.5 m ⇒ no mesh between land and the swim area on a gentle beach | `TerrainWorldMesh.cs:460, :367-385` | bake ALL water inside the band, in three priced bands: ≤ 0.5 m ×1, wading 0.5–1.2 m ×2, swimming ×3 |
-| **B2** | the BANK STEP: a water level is its lowest bank − 0.15 m, the infantry climb is 0.4 m ⇒ the swim area joins land only where the bank is within ~0.55 m — rivers on a slope, quays: disconnected | `TerrainWater.cs:40-45`, `RecastNavmeshBaker.cs:76`; Water_And_Boats §5 (a steep bank gets a climb / ladder) | ⭐ shore CLIMB links through `JumpAndClimbLinks` (CE-13037) where the bank is steep, or landings only at low banks — lean: climb links (realism: a man hauls himself up a quay) |
-| **B3** | swimming open to EVERY infantry query: a land-to-land path may swim a river when ×3 beats the detour; EQS cover candidates and placements in the water | `NavmeshReachableTest.cs:43`, `PlacementSolverSystem.cs:135`; Water_And_Boats §5 + CE-4695: no swimming unless ordered | ⭐ `SwimArea` CLOSED in the default filter, OPENED by a `WithSwim()` variant (the `WithLinks` / `WithClimb` pattern, `NavDoorways.cs`) for a man already in the water, an ordered move, `OrderedOffDeck` — lean: yes |
-| **B4** | the walker REFUSES the first step into water unless the move ENDS in water ⇒ an island-hopping or river-crossing path stops at the first shore | `CarKinematicsSystem.cs:1627-1641` (CE-4695) | a path entering a swim area carries a Swim traversal waypoint; the entry rule passes such a leg. A task + rail |
-| **M1** | `HullCarver` DUPLICATES the existing obstacle bake (`StaticObstacleBakeSystem` / `TerrainResidency.BakeObstacles`: parked vehicles as kit boxes, dirty-region rebake, deterministic landing) | `StaticObstacleBake.cs:322-342, :493`, `TerrainResidency.cs:683-716` | the carve becomes a NAVMESH-ONLY input to that pipeline (it also feeds sight / cover — a hull carve must not); sim-time clock, deterministic landing (stepped-hash 1/4/8) |
-| **M2** | the tile SWAP breaks R-218 (one data object never in two meshes); copy-on-write needs a new `DtNavMesh`; ≈30 ms excludes it; Detour's own answer (`DtTileCache` box obstacles) never considered — a missing "proven solution" row | `DotRecastNavmeshProvider.cs:398-417` | ⭐ measure the copy-on-write AND evaluate `DtTileCache` obstacles before READY-TO-BUILD — lean: evaluate the tile cache first (the proven solution) |
-| M3 | a moving hull's carve is up to 20 s stale; `CarveSpeedMps` has no value; the frame trace stops him without a replan ⇒ he wedges | `CarKinematicsSystem.cs:1676` | carve the box swept by velocity × `CarveRefreshS`; a value for `CarveSpeedMps`; a stuck ⇒ replan rule |
-| M4 | an unordered man on a deck can still be planned into the water (the off-frame end goes to the world mesh, his start snaps to swim water) | `PathfindingSolverSystem.cs:258, :420-425` | `KeepAboard` uses the filter WITHOUT `SwimArea` (B3's switch) + a rail |
-| M5 | retiring the splice breaks CE-3753 (a VEHICLE starting on a deck in the well) | `PathfindingSolverSystem.cs:266-273` | S-4 keeps the vehicle branch + a rail |
-| M6 | nothing keeps water triangles out of the VEHICLE layer (baked from one source with infantry); new tile keys make the importer's seed tiles miss ⇒ the 1,106 tiles bake at load | `RecastNavmeshFactory.cs:211` | infantry-only water input; cost the load bake |
-| M7 | the sea → band handoff has no owner: who computes the entry point, what triggers the replan at the band, the solver's answer for a start outside the band, `HullDetour` hysteresis, `HullDetour` reading poses prepared before the parallel phase | — | into the diagrams + tasks |
-| M8 | "the shore" undefined: a sea clipped at the map edge would grow a band along the border | — | shore = polygon edges that border LAND only |
-| M9 | missing scenarios: the archipelago, a man overboard reaching shore, a steep bank, "an unordered man does not swim"; S-4's "faster" is a timing row, not realism (R-3130) | — | add them as realism rows |
-| m1–m3 | the 20,000-expansion cap may end a 600 m crossing in open water (unmeasured) · the gap rule names "a superior's order" with no field (only `OrderedOffDeck`) · no claim table, an INVENTORY that missed CE-4695 / the obstacle bake / EQS / placement / `WithLinks`, `CarKinematicsSystem` not in the class diagram, the module diagram without registrar / phase / nodes, a Debug-build estimate | | fold in the next revision |
-
-## 7. Second independent review `2026-12-23` (revision 2) — ⛔ buildable after fixes; B3 is NOT resolved
-
-A fresh reviewer re-checked revision 2. The lead re-checked the decisive claim in the code: `OrderedOffDeck` is 1 for EVERY Superior / Operator-origin
-behaviour (`MoveToExecutor.cs:89-92`) — every mission-plan move — and its own doc says only "may leave its deck" (`NavigationComponents.cs:348-354`).
-
-| first-review finding | verdict on rev 2 | why |
-|---|---|---|
-| B1 shallows | PARTLY | depth areas cannot be stamped as convex volumes (`RecastNavmeshBaker.cs:464-468`; minefields needed triangle clipping, `NavDoorways.cs:187-235`); "one area per span" vs a beach minefield (`:158`) |
-| B2 bank step | PARTLY | only the climb OUT is specified, not the way IN off a steep bank; link spacing / flag unstated; the `Climb` flag is closed to men without `ClimbModifier` (`ClimbLinks.cs:11`) |
-| **B3 who may swim** | **NOT** | `OrderedOffDeck` ≠ "ordered to swim": mission-plan platoons would swim rivers (Water_And_Boats §5 :268 says ordered TO SWIM) |
-| B4 entry step | PARTLY | a new `TraversalKind` collides with `OffMeshLinkDetectionSystem.cs:102-106`; `NavWaypoint.SurfaceType.Water` exists (`NavigationComponents.cs:209`); shallow entry needs the pass too |
-| M1 / M2 / M3 | PARTLY | the obstacle pipeline collects static obstacles, makes ONE world for nav + sight + cover + drawing (`TerrainResidency.cs:719-734`); `DtTileCache` mutates in place (against R-218) ⇒ copy-on-write likely, and its whole-mesh assembly is not in §4①'s 30 ms; the stuck ⇒ re-plan rule was dropped |
-| M4, M5, M8, m1 | RESOLVED (M4 inherits B3's wrong flag) | |
-| M6, M7, M9, m3 | PARTLY | per-layer geometry uncosted, seed tiles miss for all touched tiles; band-edge oscillation; scenarios without `expect` rows, no beach-boarding regression; module diagram without registrars / phases |
-| m2 | NOT | the same wrong flag |
-
-| new | severity | finding | fix (⭐ = the user decides) |
-|---|---|---|---|
-| N1 | **blocker** | the swim permission rides the wrong signal (B3) | ⭐ a new intent bit **`MaySwim`**, set ONLY by an explicit swim / ford order, an embark onto a vessel in water, or a goal in the water — never derived from the order's origin; `nv-unordered-no-swim` also covers a MISSION-PLAN move (takes the bridge) |
-| N2 | **blocker** | the SWEPT carve eats an LCM's bow-ramp approach (the swath runs ahead of the bow); a kit box carves the ramp's foot | carve the hull's WALLS (the frame's pieces) minus its openings, never the hull being boarded (the goal's frame), sweep aft and abeam only |
-| N3 | **blocker** | the open-sea hull detour never lets a man reach the hull he is ordered to board (the ladder is ON it) | the goal's hull is excluded from the detour and the carve; a rail: re-boarding via the ladder |
-| N4 | major | a moving hull changes the obstacle signature every frame ⇒ the pipeline re-bakes the WHOLE world every 2 s (`StaticObstacleBake.cs:106, :256-259`), on the wall clock in live mode (R-244); "derived from replicated poses" is not deterministic | ⭐ the navmesh carve gets its OWN sim-time loop (quantised poses at k·20 s), sharing the obstacle COLLECTION code — not the pipeline's world bake |
-| N5 | major | S-1 alone regresses ordered moves (the walker refuses the entry until S-4) | S-4 merged into S-1 |
-| N6 | major | an SOP-origin embark to a boat in the band becomes unreachable (today the splice serves any goal in water, `PathfindingSolverSystem.cs:275`) | a goal in water sets `MaySwim` (N1); CE-3801's `nv-board-speedboat` in the regression set |
-| N7 | major | R6 oscillates at the band's eroded edge | "inside" = a snap within the search extents, plus an inner margin |
-| N8 | major | R6's hull set undefined — `FramePoses` holds only framed vehicles (`FramedBuildings.cs:304-313`) | name the source: every vessel's body box (TKB size + pose), not only frames |
-| N9 | major | `_linkFlags` is one value each `With*` overwrites (`NavDoorways.cs:556-569`) — a climber who may swim needs water + Climb + Ladder | water as its own include field; shore links their own flag, opened by `WithWater` |
-| N10 | major | "READY" overstated: S-3 / S-5 hang on `NavmeshCut` | per-task state: S-0, S-2, S-4 ready after N1 / N5; S-3, S-5 DESIGN until S-0 reports (S-0 also covers mixed fine/coarse tiles and seed tiles) |
-| N11–N14 | minor | the prices are not "the gait's speeds" (walk 1.5 / wade 1.0 / swim 0.7 ⇒ ×1 / ×1.5 / ×2.1) — say ×3 is a deliberate deterrent or derive it · `BandWaterSource` should BE `WaterTileTriangles(world, 0)` clipped to the band (shared with amphibians, Motion_Domains §5l) · a flat surface below a raised bed unmeasured · Buried_And_Moving does not link back | fold in revision 3 |
-
-## ⛔ HISTORY — revision 1 (superseded by the review; do not quote)
+### revision 1
 
 ### rev 1 — §1
 

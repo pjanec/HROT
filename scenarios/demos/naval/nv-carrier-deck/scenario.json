@@ -1,0 +1,144 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "coast",
+    "description": "What: On coast's deep sea the aircraft carrier (CVN-65, type 139) is ordered at 2 s to sail 350 m east at 4 m/s. Four deck hands stand on its flight deck aft of the island; at 8 s each is ordered to a place forward of the island on the starboard side (MoveToLocation on the ship): the straight way crosses the island, so they walk round it while the ship sails under them. Judge: (F1) each man reaches his place before 60 s; (F2) the carrier has sailed more than 250 m; (F3) all four are aboard at the end. (R) nobody is ever in the water, passes through the island, or walks off the deck. Fail: a man left behind, in the sea, or through the island. CE-3818."
+  },
+  "entities": {
+    "c1303818-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          1250.0,
+          220.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 139
+      },
+      "EntityInfo": {
+        "Name": "Carrier",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 60000,
+        "Max": 60000
+      }
+    },
+    "c1303818-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          1170.0,
+          196.0,
+          19.54
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Deck hand 1",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      }
+    },
+    "c1303818-0000-4000-8000-000000000003": {
+      "SimTransform": {
+        "Position": [
+          1170.0,
+          192.0,
+          19.54
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Deck hand 2",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      }
+    },
+    "c1303818-0000-4000-8000-000000000004": {
+      "SimTransform": {
+        "Position": [
+          1166.0,
+          194.0,
+          19.54
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Deck hand 3",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      }
+    },
+    "c1303818-0000-4000-8000-000000000005": {
+      "SimTransform": {
+        "Position": [
+          1166.0,
+          189.0,
+          19.54
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Deck hand 4",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      }
+    }
+  }
+}
