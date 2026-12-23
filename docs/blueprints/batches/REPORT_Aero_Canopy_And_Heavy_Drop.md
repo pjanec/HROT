@@ -12,7 +12,7 @@ All of aero's rows are done. Design, as built: [Airborne §10.9, §10.10, §11.1
 
 | | |
 |---|---|
-| ⚠ AB-5's stack | 45 m above and 30 m beside the man ahead, landing spots 30 m apart; approved were 15 m above, 30 m behind, 15 m apart. **The user has not ruled on it** |
+| ⚠ AB-5's stack | 45 m above and 30 m beside the man ahead, landing spots 30 m apart; approved were 15 m above, 30 m behind, 15 m apart. ✅ Ruled `2026-12-23`: as built (R-14000) |
 | an aircraft collided with its own load | a released vehicle, then the gun on its roof, was no rider any more while still inside the hold: `DroneImpactSystem.LetGo` |
 | a squad's `SquadRide` reaction held a team jump back the whole flight | `SquadSopConditions.Riding` stands aside for `CanopyTeamFlight` (behaviors' file) |
 | the C-130 was destroyed at 0 s on a cluster | its own hold's walls are terrain, and a cluster's first step is longer than the hold: aircraft now ask the terrain as themselves |
@@ -35,4 +35,13 @@ All of aero's rows are done. Design, as built: [Airborne §10.9, §10.10, §11.1
 | 1 / 4 / 8 threads, same world | equal: `ab-canopy-route`, `ab-c130-static-line`, `af-heli-park`; `ab-halo-team` before the stack change | ⚠ `af-sortie` differed once in all four runs, at one thread too; not reproduced in 10 later pairs of runs, 3 of them at full length. Cause unknown |
 | cluster (`--mode all`) | pass: `ab-canopy-route`, `ab-haho-team`, `ab-c130-heavy-drop-raid` (every row, drop to house) · red: `ab-c130-static-line`, 2 rows | the 2 rows are finer than the cluster's sampling (CE-14001). Not run on a cluster: S2, S3, S5, S7 |
 
-Ids allocated: CE-14001, CE-14002.
+## Final check on the merged code *(all lanes, `2026-12-23` 10:00 UTC)*
+
+| | |
+|---|---|
+| editor scenarios | 10 / 10: the raid, `ab-c130-static-line`, both teams, `ab-canopy-route`, `ab-route-shot-at`, `af-sortie`, `af-divert`, `af-heli-park`, `ua-shootdown-eject` |
+| suites | toolkit motion and frames 248 / 0 · SimHost squads, air, ownership 572 / 0 · NED 211 / 0 |
+| `Hrot.Editor.Tests`, offered behaviours and scenario checks | 130 / 1 after the golden's refresh (only additions). The red, `CE6558_…`: behaviors' `BoatSupportByFire` names an unknown class |
+| 1 / 4 / 8 threads | `af-sortie` equal. `ab-halo-team`: one of four runs differed, 12 later runs equal → CE-14003, unexplained |
+
+Ids allocated: CE-14001, CE-14002, CE-14003.
