@@ -703,6 +703,11 @@ namespace Hrot.Common.Systems
             string slotPrefix, int depth)
         {
             var members = Hrot.Map.Definitions.Tkb.CompositeMembers.Of(composition, unitName, _unitOf ??= Hrot.Map.Definitions.Tkb.CompositeMembers.UnitsIn(_tkbDb));
+            // ⭐ CE-6604 (ui; found walking tutorial T9; DESIGN_Add_Entity_Picker §2k K-7) — a unit placed IN A TRENCH takes its bays: the trench's fighting positions (the ONE derivation),
+            //   nearest the click, on the bank it faces, each man on the boards facing that lip. 📌 A squad dropped into an east–west trench kept its north–south formation: 2 of 9 men
+            //   on the boards, 7 on the surface beside it, and the V is closed to them from there. Men past the bays (and a unit not in a trench) keep the formation offsets.
+            var bays = depth == 0 ? TrenchBays(repo, unitAt, CountMen(members)) : null;
+            int bay = 0;
             for (int mi = 0; mi < members.Count; mi++)
             {
                 var man = members[mi];
@@ -712,6 +717,11 @@ namespace Hrot.Common.Systems
                 {
                     var rotated = System.Numerics.Vector3.Transform(man.Offset, (System.Numerics.Quaternion)ut.Rotation);
                     at = new SimTransform { Position = ut.Position + rotated, Rotation = ut.Rotation };
+                    if (bays != null && man.Composition is null && bay < bays.Count)
+                    {
+                        var b = bays[bay++];
+                        at = new SimTransform { Position = b.At, Rotation = System.Numerics.Quaternion.CreateFromAxisAngle(System.Numerics.Vector3.UnitZ, MathF.Atan2(b.LipFacing.Y, b.LipFacing.X)) };
+                    }
                 }
                 int id = _idAllocator.AllocateId();
                 string slot = $"{slotPrefix}member:{mi}";
@@ -725,6 +735,32 @@ namespace Hrot.Common.Systems
         }
 
         private System.Func<Fdp.Core.TkbTypeId, Hrot.Map.Definitions.Tkb.TkbCompositionDef?>? _unitOf;
+
+        /// <summary>⭐ CE-6604 — the bays of the trench <paramref name="unitAt"/> stands in (within a V's half width of its line, <see cref="Fdp.Toolkit.Terrain.FightingPositions.TryBoardPoint"/>),
+        /// at most <paramref name="men"/>, within <see cref="TrenchBayReach"/> m, facing the bank the unit faces; null when there is no terrain or the unit is not in a trench. Cold (a placement).</summary>
+        internal static System.Collections.Generic.List<Fdp.Toolkit.Terrain.FightingPosition>? TrenchBays(EntityRepository repo, SimTransform? unitAt, int men)
+        {
+            if (unitAt is not { } ut || men <= 0 || !repo.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>()) return null;
+            var world = repo.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>();
+            var at = new System.Numerics.Vector2(ut.Position.X, ut.Position.Y);
+            if (world is null || !Fdp.Toolkit.Terrain.FightingPositions.TryBoardPoint(world, at, out _)) return null;
+            var all = new System.Collections.Generic.List<Fdp.Toolkit.Terrain.FightingPosition>();
+            Fdp.Toolkit.Terrain.FightingPositions.Of(world, all);
+            var f = System.Numerics.Vector3.Transform(System.Numerics.Vector3.UnitX, (System.Numerics.Quaternion)ut.Rotation);   // the unit's forward (identity faces +X: PlacementSession.FacingNorth turns it to +Y)
+            var bays = new System.Collections.Generic.List<Fdp.Toolkit.Terrain.FightingPosition>();
+            Fdp.Toolkit.Terrain.FightingPositions.NearestFacing(all, at, System.Numerics.Vector2.Normalize(new System.Numerics.Vector2(f.X, f.Y) + new System.Numerics.Vector2(1e-6f, 0f)), TrenchBayReach, men, bays);
+            return bays.Count > 0 ? bays : null;
+        }
+
+        /// <summary>⭐ CE-6604 — how far from the click a placed unit's men take bays (m): a squad's frontage and then some; past it they keep the formation.</summary>
+        internal const float TrenchBayReach = 30f;
+
+        private static int CountMen(System.Collections.Generic.IReadOnlyList<Hrot.Map.Definitions.Tkb.CompositeMember> members)
+        {
+            int n = 0;
+            for (int i = 0; i < members.Count; i++) if (members[i].Composition is null) n++;
+            return n;
+        }
 
         /// <summary>CE-4953 — the placed unit's name (the request's own <c>EntityInfo</c>, else its template's), the stem of its men's names.</summary>
         private static string ParentNameOf(List<object>? components, TkbTemplate template)

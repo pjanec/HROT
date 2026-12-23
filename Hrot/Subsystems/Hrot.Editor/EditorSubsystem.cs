@@ -4713,18 +4713,8 @@ namespace Hrot.Editor
             {
                 if (_editorLogic == null || _newAssetServices == null) return;
 
-                var currentName = _editorLogic.LoadedScenarioName ?? "";
-                // Extract leaf name (e.g. "folder/my_scenario" → "my_scenario").
-                int lastSlash = currentName.LastIndexOf('/');
-                string initialName = lastSlash >= 0 ? currentName.Substring(lastSlash + 1) : currentName;
-
-                var fp = new Hrot.Editor.AiShared.Browser.FolderPickerState(
-                    Hrot.Editor.AiShared.Browser.AssetFolderDerivation.KnownSubfolders(
-                        catalog.All, Hrot.Editor.AiShared.AssetKind.Scenario, baseFolderFor));
-
-                var req = BuildSaveAsRequest(
-                    Hrot.Editor.AiShared.AssetKind.Scenario, "Save Scenario As",
-                    initialName, "", "Save", fp);
+                // ⭐ CE-6592 ② — the ONE scenario Save-As request (shared with a CGF node): opens in the scenario's own folder, its leaf as the name
+                var req = Hrot.Editor.AiShared.Browser.AssetSaveAsRequests.ForScenario(catalog, _editorLogic.LoadedScenarioName);
                 if (asRecipe) req = Hrot.Editor.AiShared.Recipes.RecipeFiles.AsScenarioRecipeRequest(req);
 
                 _saveAsBrowser?.Open(req, result =>

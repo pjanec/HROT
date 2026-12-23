@@ -80,6 +80,7 @@ public sealed class OrdersTab : IDetailsViewInstance
     /// ("not available on this station") on a host without one, instead of missing.</summary>
     public bool WouldTakeAPlan(Entity entity)
         => _world() is { } w && w.IsAlive(entity) && w.HasComponent<NetworkIdentity>(entity)
+           && !Hrot.Presentation.Forms.EntityFacts.IsMapGraphic(w, entity)   // ⭐ CE-6592 ⑨ — a minefield / area / route takes no plan (its DIS type may still match an order's mask)
            && Hrot.Common.Orders.OrderMenu.OfferedFor(w.GetDisType(entity)).Count > 0;
 
     public IReadOnlyList<OrdersTaskRow> RowsFor(Entity entity)

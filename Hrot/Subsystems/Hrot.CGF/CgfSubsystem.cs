@@ -2173,18 +2173,8 @@ public sealed class CgfSubsystem : ISubsystem, Hrot.Training.Station.IProvidesTr
     {
         if (_saveAsBrowser == null || _scenarioSession == null) return;
 
-        var currentName = _scenarioSession.LoadedScenarioName ?? "";
-        int lastSlash   = currentName.LastIndexOf('/');
-        string initialName = lastSlash >= 0 ? currentName.Substring(lastSlash + 1) : currentName;
-
-        var folderPicker = new Hrot.Editor.AiShared.Browser.FolderPickerState(
-            Hrot.Editor.AiShared.Browser.AssetFolderDerivation.KnownSubfolders(
-                catalog.All, Hrot.Editor.AiShared.AssetKind.Scenario,
-                Hrot.Editor.AiShared.Browser.AssetSaveAsRequests.DefaultBaseFolderFor));
-
-        var request = Hrot.Editor.AiShared.Browser.AssetSaveAsRequests.Build(
-            catalog, Hrot.Editor.AiShared.AssetKind.Scenario, "Save Scenario As",
-            initialName, "", "Save", folderPicker);
+        // ⭐ CE-6592 ② — the ONE scenario Save-As request (shared with the editor): opens in the scenario's own folder, its leaf as the name
+        var request = Hrot.Editor.AiShared.Browser.AssetSaveAsRequests.ForScenario(catalog, _scenarioSession.LoadedScenarioName);
         if (asRecipe) request = Hrot.Editor.AiShared.Recipes.RecipeFiles.AsScenarioRecipeRequest(request);   // ⭐ B-9 N3 — Replace? asks about the recipe
 
         _saveAsBrowser.Open(request, result =>

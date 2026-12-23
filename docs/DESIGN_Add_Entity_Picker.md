@@ -1142,6 +1142,39 @@ Rails: `CreateEntityRequestSystemTests.CE4980_*` (a platoon = 1 + 3 + 27, each m
 a company = 1 + 3 + 9 + 81 with distinct ids and GUIDs; no flag ⇒ empty) · `CompositeMembersTests` (names, spacing, `MenIn`, the depth stop) ·
 `AddEntityActionTests.CE4980_APlatoonsMenFact_CountsTheMenOfItsSquads`. One undo step: measured live (§ walk-6 report).
 
+### 2k.4 A unit placed IN A TRENCH takes its bays *(ui, `2026-12-23`; CE-6604, found walking tutorial T9, R-4436; build-state: BUILT)*
+
+📌 **Measured (T9 answer key):** a squad dropped *with its men* into an east–west trench kept K-3's north–south formation — 2 of 9 men (the
+team leaders, on the click's line) on the boards, 7 on the surface beside the trench, where the V is closed to them (backend's CE-6598
+reply: the navmesh routes them round over the surface). ⇒ *placing a squad in a trench* did not put it in the trench.
+
+| ⭐ decision K-7 | built | why / rejected |
+|---|---|---|
+| **where the men go** | the trench's **fighting positions** — `FightingPositions.Of`, THE one derivation (a bay every 2.5 m on the boards, facing each bank) the brains' EQS and the occupancy system read | ⛔ a single file along the trench line (a second, unrealistic model of a trench); ⛔ moving the men after the spawn (an edit on top of a wrong birth) |
+| **which bays** | `FightingPositions.NearestFacing`: the bank the unit FACES (its placement heading, `LipFacing · forward > 0`; facing along the trench ⇒ the bank on its left), nearest the click first, within 30 m, one man each; each man faces his lip | readable and what a defender does — line the trench facing the enemy |
+| **when** | step 5b, `SpawnMembers`, depth 0, when the creating world holds a `TerrainWorld` and the click stands in a V (`FightingPositions.TryBoardPoint`) | ⭐ the one creation tail every host passes ⇒ the editor, a CGF node and the HTTP placement all agree by construction. Men past the bays, a unit in the open and a scenario load keep K-3 / the file |
+
+```mermaid
+sequenceDiagram
+  participant P as Placement (any host)
+  participant C as CreateEntityRequestSystem
+  participant F as FightingPositions
+  P->>C: EntityCreationRequest (WithMembers, the click, heading)
+  C->>F: TryBoardPoint(terrain, click)?
+  alt the click is in a V trench
+    C->>F: Of(terrain) then NearestFacing(click, forward, 30 m, men)
+    F-->>C: bays, nearest first, on the bank ahead
+    C->>C: man i at bay i, facing its lip (past the bays: K-3 offset)
+  else in the open / no terrain
+    C->>C: K-3 offsets turned by the heading
+  end
+  C-->>P: SpawnEntityCommand per man
+```
+*Caption:* the one branch the trench adds is inside the creation tail, so no host can lay a trench squad out differently.
+
+Rail `CreateEntityRequestSystemTests.CE6604_ASquadPlacedInATrench_TakesItsBays_FacingTheBankItFaces` (9 men on the line, 2.5 m apart, facing
+north, the nine nearest bays; the same squad off the trench keeps K-3) — red-proved (`TrenchBays` skipped ⇒ red).
+
 ### 2j.1 Every type shows a picture — photo, symbol or glyph, never a bare tile *(ui, `2026-12-13`; CE-4967, handoff W-2; build-state: BUILT)*
 
 📐 **Recount `2026-12-13` (built-in TKB, `HrotEnvironment.RegisterBuiltInTkb`; the TKB the editor loads from files adds more — those go through the same rail):** the picker offers **144** entries (133 types + 11 map graphics); the atlas held 94 of them; **50 had no picture.**

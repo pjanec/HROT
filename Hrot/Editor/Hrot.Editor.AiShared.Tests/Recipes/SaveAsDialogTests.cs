@@ -833,6 +833,25 @@ public sealed class SaveAsDialogTests
         }
     }
 
+    /// <summary>
+    /// ⭐ CE-6592 ② (ui; tutorials T9 / T12) — <i>Save Scenario As</i> on a scenario opened from <c>tutorials/</c> opens IN <c>tutorials</c> with its leaf as the name (both hosts build it
+    /// through <c>AssetSaveAsRequests.ForScenario</c>); a root scenario opens at the root. 📌 Before: the destination was always <c>""</c> (the library root).
+    /// 🔴 Red-proof (compiles): <c>ForScenario</c> passing <c>""</c> as the destination ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE6592_SaveScenarioAs_OpensInTheScenariosOwnFolder()
+    {
+        var catalog = new StubCatalog();
+        var r = AssetSaveAsRequests.ForScenario(catalog, "tutorials/tut-12-mines-and-weather");
+        Assert.Equal("tutorials", r.InitialDestination);
+        Assert.Equal("tut-12-mines-and-weather", r.InitialName);
+        var root = AssetSaveAsRequests.ForScenario(catalog, "city-battle");
+        Assert.Equal("", root.InitialDestination);
+        Assert.Equal("city-battle", root.InitialName);
+        Assert.Equal(("a/b", "c"), AssetSaveAsRequests.SplitScenarioName("/a/b/c"));
+        Assert.Equal(("", ""), AssetSaveAsRequests.SplitScenarioName(null));
+    }
+
     private sealed class StubCatalog : Hrot.Editor.AiShared.Catalog.IAssetCatalog
     {
         private readonly IReadOnlyList<IEditableAsset> _all;

@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-10-16
+updated: 2026-12-23 (CE-6602: a weather region's own Weather tab, §7.4)
 build-state: BUILDING — S1-0 and S1 BUILT 2026-10-16 (§6.1, §6.2; S1's editor UI handed to ui). ⭐ S2 DESIGNED and APPROVED 2026-10-19 (§8, R-3017) — READY-TO-BUILD. S3–S4 not started. READY-TO-BUILD was approved by 🔒 user, 2026-10-16: W-1, W-2, the clock (C-1…C-4), humidity and precipitation approved ("approved, write the weather design with W-1 W-2 too, humidity and precipitation of course yes, no day rate"); ruling R-3012. Programme CE-3216.
 current-answer: §1 the model · §2 the diagrams · §3 decisions · §4 the derived quantities · §5 slices and rails · §6 AS BUILT (what the code does, slice by slice) · §8 S2 perception design (leans, awaiting the user). §0 is the measured ground.
 stale-below: nothing.
@@ -386,7 +386,8 @@ interface with eight implementers · *adding WeatherConditions in the spawn syst
 Region) · `TheZonesViewIsOfferedOnTheMapBackgroundTests.CE1161_*` · `TheScenarioEnvironmentViewTests` ×4 (the production catalogue, the
 predicate, the typed start time, the empty click) · `WeatherRegionsDemoTests.CE1159_*` (the file through the PRODUCTION serializer:
 both regions outlined, dusk, clear / fog / blended). Each red-proved.
-⚠ **Not built:** a friendlier weather form (E-3: the inspector edits it today); the 3-D frame screenshots inside each region (the demo
+⭐ **E-3 as built (`2026-12-23`, ui, CE-6602):** a weather region's Details carry a **Weather** tab (`HrotForms.Weather`, `form.weather`) — the ONE weather row set (`WeatherRows`: Temperature … Fog top · Fog visibility · Edge fade) and the ONE levels / layers editor (`WeatherLayersEditor`), both shared with the Scenario tab's *Global weather*. ⛔ SUPERSEDED: the region's weather rode the second half of the *Shape* form (`form.shape`, CE-4346) — a walker looking for the fog never opened *Shape* and concluded it could not be set (tutorial T12). *Shape* now serves a spawn area only. Rail `TheUnitFormDrawsTests.CE6602_…` (red-proved twice). A map graphic (the region) also loses the Unit tab's actor rows (CE-6592 ⑨).
+⚠ **Not built:** the 3-D frame screenshots inside each region (the demo
 is ready for them; left for the user's live look).
 
 
