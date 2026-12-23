@@ -6890,6 +6890,23 @@ unify, including the order, the better."*
 | `ReportInbox` left out of the fused set | ✅ the Brain's `StaffInboxSystem` covers it in one world (as the editor) |
 
 
+### ⭐ Golden re-capture log — `2026-12-23`, `CE-3732` (backend)
+
+`CE-6569` (ui, `3147475edd`, `2026-12-22`) had already re-captured the other lanes' drift, **including the move of `SubEntityCleanupSystem` from module `NedReplication`
+to `Global`** that CE-3732 called unexplained. ⭐ That move is INTENDED: `CE-4982` (`e8b6bcb62e`, D6a above) moved it into the shared creation pack so the offline
+editor runs it too; same phase (`PostSimulation`), on every host, one owner (the NED module stopped registering it).
+This re-capture is purely additive (no row removed, order kept):
+
+| row (hosts) | commit | feature |
+|---|---|---|
+| system `AirfieldUseSystem` (editor, server-fused, cgf) | `2b35bb5e7b` | CE-13141 airfields |
+| system `ShipToShoreSystem` (editor, server-fused, cgf) | `c8aec79b70` | CE-13111 ship to shore |
+| system `CargoRigSystem` (editor, server-fused, simhost); translators `dtCargoRig` (all networked); type `CargoRig` | `02e7886b32` | CE-13161 airdrop rig |
+| system `TrackMotionSystem` (editor, server-fused, simhost) | `b8217aa795` | CE-3613/3614 tracks |
+| types `Track`, `TrackState`, `TrackCoupling` (all) | `d5b31863ad` | CE-3618 stage D |
+| type `StowedAboard`, translators `EntityStowedAboard` (all networked) | `087bdaef56` | CE-13110 stowed squad |
+| type `HomeRunway` (all) | `bc08cf891c` | CE-13141 |
+
 ## ⭐⭐⭐ §4.1ah — **`CE-4815`: TRAINING JOINS THE SEAMS — one `TrainingComposition`, one `TrainingStationCore`, one `TrainingStationBundle` for the editor AND the CGF brain node** `build-state: BUILT` *(`2026-12-03`, ui; 🔒 R-4310; design [trainee §19a.6](designs/training/DESIGN_Trainee_Training_And_Assessment.md))*
 
 > 🔒 **User, `2026-12-02`:** *"we always keep and try to maintain the direction that the bootstrap process is unified and shared … The CGF and the editor should largely share the bootstrap, including the registration of these two"*
