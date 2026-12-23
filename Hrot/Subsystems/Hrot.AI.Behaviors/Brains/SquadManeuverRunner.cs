@@ -323,6 +323,8 @@ namespace Hrot.AI.Behaviors.Brains
         public fixed float FileUntil[UnitRoster.Capacity];
         /// <summary>Re-orders sent from <c>Update</c> (a diagnostic: the path-request cost).</summary>
         public uint Reorders;
+        /// <summary>⭐ <c>CE-13017</c> — roster slots (bit i) sent OUT of their fighting position over the lip when the march began; the lead is taken once none is still in one.</summary>
+        public ushort OutMask;
     }
 
     /// <summary>⭐ <c>CE-2123</c> — what a play sees each tick.</summary>

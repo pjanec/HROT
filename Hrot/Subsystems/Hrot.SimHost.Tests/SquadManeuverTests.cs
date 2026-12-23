@@ -310,6 +310,34 @@ namespace Hrot.SimHost.Tests
             Assert.True(march.NearEnoughMetres <= p.SearchRadius + SquadDefendPlay.ArrivedMetres + 0.01f);
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-13017</c> (R-4406, leaving is a squad act) — a march begun with men in fighting positions first sends EACH of them over the lip that faces the
+        /// objective, 2.5 m onto the ground beside it, all at once; the man not in one holds (no slot yet); once they are out the march takes its lead and orders him.
+        /// 📐 front-trench-exit: the wedge gave the men in their bays slots on the trench floor; four were still in them 35 s after the order. 🔴 Red-proof: no
+        /// <c>SendOut</c> ⇒ the bay men get wedge slots at once.
+        /// </summary>
+        [Fact]
+        public void CE13017_AMarchFromATrench_SendsItsMenOutOverTheLipFirst_ThenMarches()
+        {
+            var s = new Squad(members: 3);
+            if (!s.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.FightingPositionOccupant>()) s.Repo.RegisterComponent<Fdp.Toolkit.Terrain.FightingPositionOccupant>();
+            Vector3 at0 = s.At(s.Members[0]), at1 = s.At(s.Members[1]);
+            s.Repo.AddComponent(s.Members[0], new Fdp.Toolkit.Terrain.FightingPositionOccupant { At = at0, LipFacing = new Vector2(0f, -1f), Depth = 1f });   // faces away: the other lip
+            s.Repo.AddComponent(s.Members[1], new Fdp.Toolkit.Terrain.FightingPositionOccupant { At = at1, LipFacing = new Vector2(0f, 1f), Depth = 1f });
+            s.Order("{\"Objective\":[0,100,0],\"Shape\":1,\"MaxLagMetres\":50}", BehaviorNames.SquadMarch);
+            for (int i = 0; i < 3; i++) s.Tick();
+            var o = s.LastOrders();
+            Assert.Equal(BehaviorNames.AdvanceTo, o[s.Members[0]].Intent);
+            Assert.Equal(at0.Y + SquadMarchPlay.OutMetres, o[s.Members[0]].Objective.Y, 1);   // over the NORTH lip, toward the objective
+            Assert.Equal(at0.X, o[s.Members[0]].Objective.X, 1);
+            Assert.Equal(at1.Y + SquadMarchPlay.OutMetres, o[s.Members[1]].Objective.Y, 1);
+            Assert.Equal(BehaviorNames.CombatPosture, o[s.Members[2]].Intent);   // he waits for them: no slot before the men are out of the trench
+            s.Repo.RemoveComponent<Fdp.Toolkit.Terrain.FightingPositionOccupant>(s.Members[0]);
+            s.Repo.RemoveComponent<Fdp.Toolkit.Terrain.FightingPositionOccupant>(s.Members[1]);
+            for (int i = 0; i < 3; i++) s.Tick();
+            Assert.Equal(BehaviorNames.AdvanceTo, s.LastOrders()[s.Members[2]].Intent);   // out of the trench: the march takes its lead and gives the slots
+        }
+
         [Fact]
         public void CE507_BoundingOverwatch_OneElementMovesWhileTheOtherCovers_ThenTheyLeapfrog_ToTheObjective()
         {
