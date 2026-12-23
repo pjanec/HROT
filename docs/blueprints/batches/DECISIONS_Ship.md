@@ -90,6 +90,31 @@ Data = newData; Size = newSize; Capacity = newCapacity;          // :297-299 pub
 
 ⭐ **My lean: A** — it is the only one that keeps the hot path free (the engine's whole reason for a lock-free reserve) and removes the window rather than narrowing it. ⚠ **What would flip it:** if `Swap`'s merge turns out to allocate per frame in the steady state, A trades a rare data loss for GC pressure every frame, which the hot-path rule forbids — that must be measured (`GC.GetAllocatedBytesForCurrentThread()` across a steady frame) before A is built.
 
+### ⭐ Sizing the overflow blocks (user's question, `2026-12-23`) — and it makes option A SMALLER than it sounds
+
+⭐⭐ **With a block list, "not big enough" is not a failure mode — it is one extra allocation.** The race comes from COPYING live data and retiring the old pointer (`:290-295`); a block list never does that, so an existing block keeps a stable address for the whole frame and a writer's resolved `(block, offset)` stays valid whatever else happens. A full block is simply followed by another.
+
+⇒ sizing trades **memory against allocation count**, never correctness:
+
+| | cost |
+|---|---|
+| **too small** | more blocks, more allocations **during warm-up only**, more fragments to merge |
+| **too big** | wasted memory × the number of streams — there is one stream per event TYPE and most see a handful of events a frame (today it is already 1024 × 2 buffers × every type) |
+
+⭐ **Keep the blocks across frames** — reset them as `Clear()` already does (`:302-304`: `Count = 0`, capacity retained). Each stream then reaches its high-water mark after a few frames and **the steady state allocates zero**, which is what the hot-path rule demands.
+
+⭐ **Use GEOMETRIC blocks** — block *k* holds `base · 2^k`. Index → block is a leading-zero-count: O(1), no division, no search. From 1024, block 10 covers ~1M events in one frame, so a **fixed 32-entry block table never resizes either** — which disposes of "what if the table overflows".
+
+⭐⭐ **The reframing that matters: the current code ALREADY doubles** (`:122`, `Capacity * 2`). The growth policy is not the problem. ⇒ option A is not "rewrite as a block list" — it is **keep the old block instead of copying it away, and chain it**: same capacities, same doubling, one less `memcpy`.
+
+⚠ **The one critical section left:** two writers may both find block *k+1* missing. Publish-once — `Interlocked.CompareExchange` the pointer into the table, the loser frees its block and uses the winner's. The fast path (block exists) stays lock-free, and with doubling this happens ~log times per stream per lifetime.
+
+### ⛔⛔ A SECOND HOLE OF THE SAME FAMILY, found while checking the above — unverified, and it predates any fix
+
+I claimed the merge at `Swap` is safe because `Swap` is single-threaded. 📐 Checking: **`Swap` (`:152-163`) takes `_lock` — and the FAST PATH never takes that lock.** So `Swap` is no more protected from a live fast-path writer than `Resize` is, and `Clear()` resetting `Count` (`:162`, `:304`) under one would corrupt just as surely: a writer between `:94` and `:99` would write into what has just become the READ buffer.
+
+⇒ ⭐ **the quiescence assumption is already baked into today's code**, not introduced by option A. ⛔ But nobody has verified it — it rests on the kernel's phase ordering, and it must be confirmed there **before either option is built**. ⚠ If writers CAN be live at `Swap`, that is a second defect sitting in the current code right now, and it is the more serious of the two because `Clear()` zeroes `Count`.
+
 ⛔ **Not fixed here, deliberately:** this is backend's engine, the blast radius is every event publish in the simulation, and the right fix is a measured one.
 
 ### A second, smaller finding beside it — filed as `CE-16012`
