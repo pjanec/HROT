@@ -46,6 +46,33 @@ namespace CarKinem.Tests.Systems
             return sb.ToString();
         }
 
+        /// <summary>⭐ <c>CE-16015</c> — the riders' lift table after a same-terrain reload: the car count is unchanged, the cars are new entities.
+        /// 🔴 Red-proof: the epoch check dropped ⇒ the table still names the old car.</summary>
+        [Fact]
+        public void CE16015_TheLiftTable_ForgetsTheOldWorldsCars()
+        {
+            using var repo = new EntityRepository();
+            repo.RegisterComponent<SimTransform>(); repo.RegisterComponent<Track>();
+            var world = WithLift();
+            Entity Add()
+            {
+                var e = repo.CreateEntity();
+                repo.AddComponent(e, new SimTransform { Position = CarAt, Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI) });
+                repo.AddComponent(e, new Track { Kind = TrackKind.Vertical, Speed = 1.5f });
+                return e;
+            }
+            var old = Add();
+            var table = new Fdp.Toolkit.Navigation.LiftRide.Table();
+            table.Refresh(repo, world);
+            Assert.Equal(old, Assert.Single(table.Cars).Entity);
+            repo.DestroyEntity(old);
+            repo.CreateEntity();   // takes the old slot
+            var fresh = Add();
+            Fdp.Toolkit.Replication.Services.WorldEpoch.Restored(repo);
+            table.Refresh(repo, world);
+            Assert.Equal(fresh, Assert.Single(table.Cars).Entity);
+        }
+
         /// <summary>
         /// ⭐ D3 ① ② — the placed car bakes a LIFT link between the landings of every pair of its three stops (three links); a person's path from the ground floor to the top floor
         /// takes one; without the permission (an animal's mask) there is no way up — this house has no stairs. 🔴 Red-proof: the lift cars not read by the link builder ⇒ no link, no route.

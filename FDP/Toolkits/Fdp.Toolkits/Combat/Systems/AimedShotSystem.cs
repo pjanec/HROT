@@ -33,6 +33,7 @@ namespace Fdp.Toolkit.Combat.Systems
         public const double TraceSeconds = 1.5;
 
         private readonly List<Entity> _open = new();
+        private int _epoch;   // ⭐ CE-16015
         private readonly List<Entity> _figures = new();                 // ⭐ E-1 — the one buffer Engagement.Figures fills (grown, never shrunk: a steady frame allocates nothing)
         private readonly List<int> _claimed = new();                    // ⭐ E-1 (EF-3) — the marks a strike took this tick (man index << 16 | seq): two rounds on one man in one tick never share one
         private readonly Func<EntityRepository, Entity, Entity>? _deviceOf;   // a rail's stand-in for the weapon → man → rifle device chain
@@ -55,6 +56,13 @@ namespace Fdp.Toolkit.Combat.Systems
         {
             if (Fdp.Toolkit.Replay.ReplayState.IsActive(view)) return;
             if (view is not EntityRepository repo || !repo.IsComponentTypeRegistered<AimedShot>() || !repo.IsComponentTypeRegistered<ScoringTarget>()) return;
+            // ⭐ CE-16015 — a replaced world (a load, an in-place restore): the open records are the WORLD's, not last run's list — rebuilt from it
+            if (Fdp.Toolkit.Replication.Services.WorldEpoch.Moved(view, ref _epoch))
+            {
+                _open.Clear();
+                foreach (var e in repo.Query().With<AimedShot>().Build())
+                    if (repo.GetComponentRO<AimedShot>(e).Open != 0) _open.Add(e);
+            }
             var fires = repo.Bus.IsRegistered<WeaponFireNotification>() ? repo.ReadEvents<WeaponFireNotification>() : default;
             var strikes = repo.Bus.IsRegistered<DetonationNotification>() ? repo.ReadEvents<DetonationNotification>() : default;
             if (fires.Length == 0 && strikes.Length == 0 && _open.Count == 0) return;   // nothing flies, nothing open: free
