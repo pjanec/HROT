@@ -8427,6 +8427,8 @@ namespace Hrot.SimHost.Tests
             var jumps = new List<double>();
             var outAt = new Dictionary<Entity, double>();
             var flies = new HashSet<Entity>();
+            var lands = new List<Vector3>();
+            float Lateral(Vector3 at) => at.Y - first.Y;
             double t = 0;
             int seen = 0;
             Fbt.NodeStatus? result = null;
@@ -8443,6 +8445,7 @@ namespace Hrot.SimHost.Tests
                         var exit = ExitOf(o);
                         Assert.True(Embarkation.Disembark(s.Repo, o.Entity, heli, Fdp.Toolkit.Motion.ExitKind.JumpOut, exit.AnchorIndex, exit.Landing));
                         jumps.Add(t);
+                        lands.Add(exit.Landing);
                         outAt[o.Entity] = t;
                     }
                     else if (o.IntentId == BehaviorNames.FollowRoute)
@@ -8464,6 +8467,7 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(Fbt.NodeStatus.Success, result);
             Assert.Equal(4, jumps.Count);
             for (int i = 1; i < 4; i++) Assert.True(jumps[i] - jumps[i - 1] >= 0.75, $"jump {i} only {jumps[i] - jumps[i - 1]:0.00} s after the last");
+            for (int i = 0; i < 4; i++) Assert.Equal((i - 1.5f) * 30f, Lateral(lands[i]), 1);             // ★ each beside the first waypoint, 30 m from the next man
             Assert.Equal(4, flies.Count);                                                               // ★ every man told to fly the route
             Assert.All(s.Members, m => Assert.InRange(Vector2.Distance(new Vector2(s.At(m).X, s.At(m).Y), new Vector2(last.X, last.Y)), 0f, 12f));   // ★ assembled at the landing point
         }

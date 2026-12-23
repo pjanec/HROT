@@ -40,7 +40,7 @@ ents = {
                   task(1, "AirborneJump", {}),
                   task(2, "AssembleAfterDrop", {"vehicles": HUM, "timeoutSeconds": 600}),
                   task(3, "SquadEmbark", {"vehicles": HUM, "timeoutSeconds": 180}),
-                  task(4, "PlatoonConvoy", {"Destination": [*STOP, GROUND], "Speed": 12}),
+                  task(4, "PlatoonConvoy", {"Route": gid(0x60), "Speed": 12}),
                   task(5, "SquadDismount", {}),
                   task(6, "ClearBuilding", {"Building": [*HOUSE, GROUND], "Speed": 2})]}}},
     ALPHA: {**aboard((0, 0, 0)), "TkbIdentity": {"TkbType": 302}, "EntityInfo": {"Name": "Alpha", "ForceId": "Friend"}, "Sop": {"Name": "BasicSquadSop", "Params": {}, "Origin": "Superior"},
@@ -56,6 +56,11 @@ for i, m in enumerate(MEN):
 for i, r in enumerate(RED):
     ents[r] = {"SimTransform": {"Position": [HOUSE[0] - 2 + 4 * i, HOUSE[1], GROUND], "Rotation": af.yaw(180)}, "Health": {"Current": 100, "Max": 100}, "TkbIdentity": {"TkbType": 2003},
                "EntityInfo": {"Name": f"Defender {i + 1}", "ForceId": "Hostile"}}
+
+# behaviors' edit (CE-13165): PlatoonConvoy follows a route
+ents[gid(0x60)] = af.route([{"X": x, "Y": DZ[1], "Z": GROUND, "TargetSpeed": 12} for x in (DZ[0], 2800, STOP[0])])
+ents[gid(0x60)]["SimTransform"]["Position"][2] = GROUND
+ents[gid(0x60)]["EntityInfo"]["Name"] = "Drive to the house"
 
 
 def leaves(who):
@@ -93,7 +98,8 @@ for h in ("HMMWV 1", "HMMWV 2"):
         {"name": f"F7 {h} stops at the dismount point", "on": "near", "who": h, "point": list(STOP), "within": 30, "for": 5, "before": 800},
     ]
 expect += [
-    in_box("*Alpha ", DZ, 300, "F4 all nine land within 300 m of the drop-zone point", 300, quantifier="all"),
+    # one row a man: "Landed" lasts only his landing time, and the first is on his feet before the last (13 s later) is down
+    *(in_box(f"Alpha {i}", DZ, 300, f"F4 Alpha {i} lands within 300 m of the drop-zone point", 300) for i in range(1, 10)),
     {"name": "F6 all nine are aboard the HMMWVs", "on": "embark", "who": "*Alpha ", "is": True, "quantifier": "all", "after": "F5 HMMWV 2 is de-rigged", "before": 650},
     {"name": "F8 all nine have dismounted at the dismount point", "on": "embark", "who": "*Alpha ", "is": False, "quantifier": "all", "after": "F7 HMMWV 2 stops at the dismount point", "before": 860},
     {"name": "F9 they enter the house", "on": "near", "who": "*Alpha ", "point": list(HOUSE), "within": 8, "after": "F8 all nine have dismounted at the dismount point"},

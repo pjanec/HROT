@@ -339,9 +339,9 @@
       "before": 800
     },
     {
-      "name": "F4 all nine land within 300 m of the drop-zone point",
+      "name": "F4 Alpha 1 lands within 300 m of the drop-zone point",
       "on": "field",
-      "who": "*Alpha ",
+      "who": "Alpha 1",
       "path": "Descent.Phase",
       "op": "==",
       "value": "Landed",
@@ -367,8 +367,255 @@
           "value": 1000
         }
       ],
-      "before": 300,
-      "quantifier": "all"
+      "before": 300
+    },
+    {
+      "name": "F4 Alpha 2 lands within 300 m of the drop-zone point",
+      "on": "field",
+      "who": "Alpha 2",
+      "path": "Descent.Phase",
+      "op": "==",
+      "value": "Landed",
+      "also": [
+        {
+          "path": "SimTransform.Position.0",
+          "op": ">",
+          "value": 2100
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": "<",
+          "value": 2700
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": ">",
+          "value": 400
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": "<",
+          "value": 1000
+        }
+      ],
+      "before": 300
+    },
+    {
+      "name": "F4 Alpha 3 lands within 300 m of the drop-zone point",
+      "on": "field",
+      "who": "Alpha 3",
+      "path": "Descent.Phase",
+      "op": "==",
+      "value": "Landed",
+      "also": [
+        {
+          "path": "SimTransform.Position.0",
+          "op": ">",
+          "value": 2100
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": "<",
+          "value": 2700
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": ">",
+          "value": 400
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": "<",
+          "value": 1000
+        }
+      ],
+      "before": 300
+    },
+    {
+      "name": "F4 Alpha 4 lands within 300 m of the drop-zone point",
+      "on": "field",
+      "who": "Alpha 4",
+      "path": "Descent.Phase",
+      "op": "==",
+      "value": "Landed",
+      "also": [
+        {
+          "path": "SimTransform.Position.0",
+          "op": ">",
+          "value": 2100
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": "<",
+          "value": 2700
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": ">",
+          "value": 400
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": "<",
+          "value": 1000
+        }
+      ],
+      "before": 300
+    },
+    {
+      "name": "F4 Alpha 5 lands within 300 m of the drop-zone point",
+      "on": "field",
+      "who": "Alpha 5",
+      "path": "Descent.Phase",
+      "op": "==",
+      "value": "Landed",
+      "also": [
+        {
+          "path": "SimTransform.Position.0",
+          "op": ">",
+          "value": 2100
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": "<",
+          "value": 2700
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": ">",
+          "value": 400
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": "<",
+          "value": 1000
+        }
+      ],
+      "before": 300
+    },
+    {
+      "name": "F4 Alpha 6 lands within 300 m of the drop-zone point",
+      "on": "field",
+      "who": "Alpha 6",
+      "path": "Descent.Phase",
+      "op": "==",
+      "value": "Landed",
+      "also": [
+        {
+          "path": "SimTransform.Position.0",
+          "op": ">",
+          "value": 2100
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": "<",
+          "value": 2700
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": ">",
+          "value": 400
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": "<",
+          "value": 1000
+        }
+      ],
+      "before": 300
+    },
+    {
+      "name": "F4 Alpha 7 lands within 300 m of the drop-zone point",
+      "on": "field",
+      "who": "Alpha 7",
+      "path": "Descent.Phase",
+      "op": "==",
+      "value": "Landed",
+      "also": [
+        {
+          "path": "SimTransform.Position.0",
+          "op": ">",
+          "value": 2100
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": "<",
+          "value": 2700
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": ">",
+          "value": 400
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": "<",
+          "value": 1000
+        }
+      ],
+      "before": 300
+    },
+    {
+      "name": "F4 Alpha 8 lands within 300 m of the drop-zone point",
+      "on": "field",
+      "who": "Alpha 8",
+      "path": "Descent.Phase",
+      "op": "==",
+      "value": "Landed",
+      "also": [
+        {
+          "path": "SimTransform.Position.0",
+          "op": ">",
+          "value": 2100
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": "<",
+          "value": 2700
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": ">",
+          "value": 400
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": "<",
+          "value": 1000
+        }
+      ],
+      "before": 300
+    },
+    {
+      "name": "F4 Alpha 9 lands within 300 m of the drop-zone point",
+      "on": "field",
+      "who": "Alpha 9",
+      "path": "Descent.Phase",
+      "op": "==",
+      "value": "Landed",
+      "also": [
+        {
+          "path": "SimTransform.Position.0",
+          "op": ">",
+          "value": 2100
+        },
+        {
+          "path": "SimTransform.Position.0",
+          "op": "<",
+          "value": 2700
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": ">",
+          "value": 400
+        },
+        {
+          "path": "SimTransform.Position.1",
+          "op": "<",
+          "value": 1000
+        }
+      ],
+      "before": 300
     },
     {
       "name": "F6 all nine are aboard the HMMWVs",

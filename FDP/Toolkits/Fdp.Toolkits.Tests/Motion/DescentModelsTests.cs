@@ -397,6 +397,18 @@ namespace Fdp.Toolkit.Tests.Motion
             Assert.True(Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(1000, 0)) <= 20f, $"landed at {at}");
         }
 
+        /// <summary>⭐ <c>CE-13157</c> — a man of a team jumped for a point beside the first waypoint: he keeps that offset to the end and lands beside the landing point; an aim point far from the route's start is no lane. 🔴 Red-proof: no lane ⇒ he lands ON the point.</summary>
+        [Theory, InlineData(400f, 45f, 45f), InlineData(1500f, 0f, 0f)]
+        public void CE13157_AManOfATeam_FliesTheRouteInHisLane(float aimX, float aimY, float landsAtY)
+        {
+            var man = RouteJumper(1500f, new(400, 0, 0), new(1500, 0, 0));
+            _w.GetComponentRW<Descent>(man).Target = new Vector3(aimX, aimY, 0f);
+            for (int i = 0; i < 30 * 700 && _w.GetComponent<Descent>(man).Phase != DescentPhase.Landed; i++) Step(1f / 30f);
+            var at = (Vector3)_w.GetComponent<SimTransform>(man).Position;
+            Assert.Equal(DescentPhase.Landed, _w.GetComponent<Descent>(man).Phase);
+            Assert.True(Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(1500, landsAtY)) <= 15f, $"landed at {at}");
+        }
+
         /// <summary>⭐ <c>CE-13154</c> (S7) — a man killed under his canopy is not steered: he comes down where it takes him, at its own sink. 🔴 Red-proof: the check dropped ⇒ a dead man lands on his point.</summary>
         [Fact]
         public void CE13154_AKilledJumper_IsNoLongerSteered()

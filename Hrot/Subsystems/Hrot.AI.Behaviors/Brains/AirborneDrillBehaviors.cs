@@ -366,6 +366,8 @@ namespace Hrot.AI.Behaviors.Brains
         public const float MinGapShare = 0.8f;
         /// <summary>The free-fall team's landing ring (m).</summary>
         public const float TeamRingMetres = 5f;
+        /// <summary>⭐ CE-13157 — a team on one canopy route: its men fly this far apart, side by side (m).</summary>
+        public const float LaneMetres = 30f;
         /// <summary>The first landing point lies this far INTO the leg beyond the point whose release is its start (m).</summary>
         public const float LeadInMetres = 5f;
 
@@ -446,7 +448,13 @@ namespace Hrot.AI.Behaviors.Brains
                     var chute = ParachuteModel.Of(world, m, CanopyKind.NoCanopy);
                     bool team = chute.Canopy == CanopyKind.RamAir;
                     var land = start2 + along * (team ? lead : lead + p.Slot[i] * spacing);
-                    if (p.RouteNid != 0) land = new Vector2(p.RouteFirst.X, p.RouteFirst.Y);   // ⭐ CE-13157 — every man aimed at the route's first waypoint
+                    if (p.RouteNid != 0)
+                    {
+                        // ⭐ CE-13157 — every man aimed at the route's first waypoint, each at his own place beside it: he keeps that offset down the whole route (ParachuteModel.Lane)
+                        var way = new Vector2(p.RouteLast.X - p.RouteFirst.X, p.RouteLast.Y - p.RouteFirst.Y);
+                        way = way.LengthSquared() < 1f ? along : Vector2.Normalize(way);
+                        land = new Vector2(p.RouteFirst.X, p.RouteFirst.Y) + new Vector2(-way.Y, way.X) * ((p.Slot[i] - 0.5f * (count - 1)) * LaneMetres);
+                    }
                     else if (team)
                     {
                         double a = 2.0 * Math.PI * p.Slot[i] / count;
