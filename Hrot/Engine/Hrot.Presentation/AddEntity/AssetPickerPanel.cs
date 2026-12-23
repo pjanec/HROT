@@ -37,14 +37,21 @@ public static class AssetPickerPanel
         if (string.IsNullOrEmpty(name))
         {
             PanelSnapshot.Register(new AssetPickerPanelViewModel(PanelIdLiteral, PanelKindLiteral, false, null, null, 0, false,
-                new List<AssetPickerRow>()));
+                new List<AssetPickerRow>(), new List<AssetPickerButton>()));
             return;
         }
 
         var rows = new List<AssetPickerRow>();
-        foreach (var r in pickers.TreeRows()) rows.Add(new AssetPickerRow(r.IsFolder, r.Label, r.Depth, r.ActivateScope, r.ActivateLabel));
+        foreach (var r in pickers.TreeRows())
+            rows.Add(new AssetPickerRow(r.IsFolder, r.Label, r.Depth, r.ActivateScope, r.ActivateLabel,
+                r.Rect.X, r.Rect.Y, r.Rect.Z, r.Rect.W,
+                r.IsFolder ? r.ToggleX : 0f, (r.Rect.Y + r.Rect.W) * 0.5f));
+        var buttons = new List<AssetPickerButton>();
+        foreach (var b in pickers.Buttons())
+            buttons.Add(new AssetPickerButton(b.Label, b.ActivateLabel, b.Enabled,
+                b.Rect.X, b.Rect.Y, b.Rect.Z, b.Rect.W));
         PanelSnapshot.Register(new AssetPickerPanelViewModel(
-            PanelIdLiteral, PanelKindLiteral, true, name, pickers.OpenTitle, pickers.ListedCount, pickers.ShowHidden, rows));
+            PanelIdLiteral, PanelKindLiteral, true, name, pickers.OpenTitle, pickers.ListedCount, pickers.ShowHidden, rows, buttons));
     }
 }
 
@@ -56,7 +63,16 @@ public static class AssetPickerPanel
 /// <param name="ActivateLabel">⭐⭐ The widget's own label (<c>##row</c> / <c>##sel</c>). ⇒ click the row with
 /// <c>POST /ui/imgui/activate {segments:[windowName, activateScope, activateLabel]}</c> — ⚠ <c>segments</c>, not <c>path</c>, because a
 /// scope may contain <c>/</c> and the path grammar splits on it.</param>
-public readonly record struct AssetPickerRow(bool IsFolder, string Label, int Depth, string ActivateScope, string ActivateLabel);
+/// <param name="X">The row's left edge in window pixels, as last drawn.</param>
+/// <param name="Y">Its top edge.</param>
+/// <param name="X2">Its right edge.</param>
+/// <param name="Y2">Its bottom edge.</param>
+/// <param name="ToggleX">⭐⭐ CE-18004 — a FOLDER's chevron centre X (0 for an entry): <c>POST /ui/input {click:{x:toggleX, y:centreY}}</c>
+/// opens or closes it. ⛔ <c>activate</c> cannot: the node is <c>OpenOnArrow</c> and its open state moves on an arrow click or a
+/// double-click, neither of which a nav activation is (measured, CE-18004).</param>
+/// <param name="CentreY">The row's vertical centre — the y to click for either the chevron or the row itself.</param>
+public readonly record struct AssetPickerRow(bool IsFolder, string Label, int Depth, string ActivateScope, string ActivateLabel,
+    float X, float Y, float X2, float Y2, float ToggleX, float CentreY);
 
 /// <summary>⭐⭐ CE-18002 — what the open picker is showing, as data.</summary>
 /// <param name="PanelId">The declared literal <c>asset_picker</c> (one picker is open at a time per host).</param>
@@ -67,6 +83,9 @@ public readonly record struct AssetPickerRow(bool IsFolder, string Label, int De
 /// <param name="ListedCount">How many entries the current filter lists (⚠ not the row count: folders are rows too).</param>
 /// <param name="ShowHidden">The hide tick's state (a task picker's <i>Show tests and demos</i>).</param>
 /// <param name="Rows">The tree rows as last drawn; empty when closed or when the layout is not the tree.</param>
+/// <param name="Buttons">⭐⭐ CE-18004 — the footer buttons as last drawn. ⛔ Without these a caller cannot press <i>Create</i>: an
+/// action's ImGui label is <c>"{Label}##act_{Id}"</c>, which no caller could guess, and <c>activate</c> cannot tell a wrong label
+/// from a right one (measured: <c>Create</c>, <c>Create##create</c>, <c>OK</c> and <c>Open</c> all "resolved" and none pressed).</param>
 public sealed record AssetPickerPanelViewModel(
     string PanelId,
     string PanelKind,
@@ -75,8 +94,19 @@ public sealed record AssetPickerPanelViewModel(
     string? Title,
     int ListedCount,
     bool ShowHidden,
-    IReadOnlyList<AssetPickerRow> Rows) : IPanelViewModel
+    IReadOnlyList<AssetPickerRow> Rows,
+    IReadOnlyList<AssetPickerButton> Buttons) : IPanelViewModel
 {
     /// <summary>⭐ The whole public shape, camelCase, through the shared serialiser — ⛔ never a formatted blob.</summary>
     public System.Text.Json.Nodes.JsonNode Dump() => PanelDump.Of(this);
 }
+
+/// <summary>⭐ CE-18004 — a footer button of the open picker: what it reads, how to press it, whether it is enabled, and where it is.</summary>
+/// <param name="Label">What a PERSON reads.</param>
+/// <param name="ActivateLabel">⭐ The full ImGui label for <c>POST /ui/imgui/activate {segments:[windowName, activateLabel]}</c>.</param>
+/// <param name="Enabled">⛔ False ⇒ pressing it does nothing; the picker greys it with a reason.</param>
+/// <param name="X">Left edge in window pixels.</param>
+/// <param name="Y">Top edge.</param>
+/// <param name="X2">Right edge.</param>
+/// <param name="Y2">Bottom edge.</param>
+public readonly record struct AssetPickerButton(string Label, string ActivateLabel, bool Enabled, float X, float Y, float X2, float Y2);

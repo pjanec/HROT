@@ -90,7 +90,19 @@ internal sealed class PickerState
     /// <summary>Keyboard focus index into <see cref="VisualRows"/> (Tree layout only).</summary>
     public int TreeFocusRow;
 
-    internal readonly record struct TreeRow(bool IsFolder, string FolderPath, int FilteredIndex, int Depth);
+    /// <summary>
+    /// One drawn row. ⭐⭐ CE-18003 / CE-18004 (docs/DESIGN_Simulated_User_Input.md §7.2a) — it also records WHERE it was drawn, so an
+    /// agent can CLICK it exactly where a person does. ⛔ A nav activation cannot open a tree folder (it opens on its chevron or a
+    /// double-click), so the rectangle, not the widget id, is what makes a tree drivable.
+    /// </summary>
+    /// <param name="IsFolder">A folder row rather than a leaf entry.</param>
+    /// <param name="FolderPath">A folder's full path (its PushID scope); empty for a leaf.</param>
+    /// <param name="FilteredIndex">A leaf's index into <see cref="Filtered"/>; -1 for a folder.</param>
+    /// <param name="Depth">Indent level, 0 at the root.</param>
+    /// <param name="Rect">The row's rectangle in window pixels: min X, min Y, max X, max Y. Zero when it was not measured.</param>
+    /// <param name="ToggleX">⭐ A folder's chevron centre X (its own slot, left of the icon) — clicking here opens or closes it.</param>
+    internal readonly record struct TreeRow(bool IsFolder, string FolderPath, int FilteredIndex, int Depth,
+        System.Numerics.Vector4 Rect = default, float ToggleX = 0f);
 
     // ── Scroll ───────────────────────────────────────────────────────────────
     /// <summary>One-shot flag: set by keyboard navigation, consumed by the next

@@ -161,4 +161,7 @@ public sealed class PickerRegistry : IPickerRegistry
 
     /// <summary>⭐ CE-18000 — the open picker's visible title, or null when none is open.</summary>
     public string? OpenTitle => _window.OpenTitle;
+
+    /// <summary>⭐ CE-18004 — the open picker's footer buttons as last drawn (label, full ImGui label, enabled, rect); empty when closed.</summary>
+    public IReadOnlyList<PickerWindow.PickerButton> Buttons() => _window.Buttons();
 }
