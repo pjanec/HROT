@@ -305,10 +305,21 @@ namespace Hrot.AI.Behaviors.Brains
                     continue;
                 }
                 if ((s.Home & bit) != 0 || !Beached(world, boat) || AirHolds.AnyLiveAboard(world, boat)) continue;
-                CommandOrders.Assign(world, self, boat, BehaviorNames.MoveToLocation, MoveJson(p.Home), newOrder: true);
+                CommandOrders.Assign(world, self, boat, BehaviorNames.MoveToLocation, MoveJson(HoldingSpot(p.Lane, p.Home, i)), newOrder: true);
                 s.Home |= bit;
             }
             return any || roster.Count == 0 ? NodeStatus.Running : NodeStatus.Success;
+        }
+
+        /// <summary>⭐ <c>CE-13124</c> — roster slot <paramref name="slot"/>'s own spot at the holding point: side by side across the run-in,
+        /// <see cref="DroneStrikeGroups.BoatSpacingM"/> apart (slot 0 on the point, then left, right, …) — ⛔ two hulls never park on one point.</summary>
+        public static Vector3 HoldingSpot(Vector3 lane, Vector3 home, int slot)
+        {
+            float dx = home.X - lane.X, dy = home.Y - lane.Y, len = MathF.Sqrt(dx * dx + dy * dy);
+            if (slot == 0 || len < 1e-3f) return home;
+            int k = (slot + 1) / 2;
+            float s = (slot % 2 == 1 ? -1f : 1f) * k * DroneStrikeGroups.BoatSpacingM / len;
+            return new Vector3(home.X - dy * s, home.Y + dx * s, home.Z);
         }
 
         /// <summary>The boat has beached on the lane (CE-13107: it holds <see cref="NavigationPhase.Unloading"/> with its bow on the bed).</summary>
