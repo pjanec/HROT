@@ -226,7 +226,7 @@ from the air phase, which is exactly the shape the per-entity rule governs: it w
 | `CarrySystem` needs no change | ✅ `CarrySystem.cs` `[UpdateAfter(AirMotionSystem)]`, `[UpdateAfter(DescentLandingSystem)]`; its summary names "the air bodies, a landing" | ✅ Buried & Moving §7.3 / §7.9 (by depth, after every mover) — it was DESIGNED for this |
 | a deck cannot be a terrain runway | ✅ `Airfields.cs:126` reads `q.World.Runways`; Airfields §16a: `FeatureExpander` grades the ground under the strip | ✅ Airfields §13 (R-4431): the runway *stays* a terrain feature — so a deck runway must be a different owner, not a terrain feature |
 | `FlightGround` is the one "on the ground" rule, with 8 callers | ✅ `scripts/find.sh FlightGround` | ✅ its own summary, CE-2436 AU-5: *"the ONE answer"* |
-| a parked aircraft would otherwise be an air contact | ⛔ **inferred** from `AirContacts.cs:23` (`IsAir` = not `OnTheGround`) — ⚠ not run on a deck yet | ⛔ searched Air Operations, Airfields, Vehicles With Decks: none found. **This is SA-R2's whole reason and it is the one row to measure first in slice A** |
+| a parked aircraft would otherwise be an air contact | ✅ **MEASURED `2026-12-23`, and it is NARROWER than this row claimed — see §11** | ⛔ searched Air Operations, Airfields, Vehicles With Decks: none found. ✅ Now railed: `FlightGroundTests.CE14005_*` |
 | the ship's velocity is available to `Airfields.IntoWind` | ⛔ **not measured** — `IntoWind` takes `EntityRepository` and two points (`Airfields.cs:134`), so the ship entity must be reachable there | ⛔ none found. Load-bearing only for C, not for A or B |
 
 🔒 **No ⛔-assumed row is load-bearing for slice A.** The two assumed rows decide SA-R2's urgency and C's shape, and both are named as the first thing
@@ -349,3 +349,46 @@ any cached spatial answer can be. The brain must read a framed result through th
 
 ⇒ **These four rows land in slice B**, not A — ① and ② are genuine defects of the existing terrain code that a deck merely exposes, so ① is worth
 fixing on its own merits whatever happens to the carrier.
+
+## 11. AS-BUILT — CE-14005, and what the measurement CORRECTED *(`2026-12-23`, aero)*
+
+⭐⭐ **The measurement made the claim narrower and more useful than §3 SA-R2 assumed.** SA-R2 said "a parked aircraft on a deck is an air contact".
+📐 Measured against `FlightGround.OnTheGround`, which is true when **either** the model put it down (`Airborne == 0`) **or** it is within
+`GroundClearanceM` of the ground and still:
+
+| the airframe | before | why |
+|---|---|---|
+| one its own model LANDED on the deck (`TouchDown` → `SetAirborne(…, 0)`) | ✅ already fine | the `Airborne == 0` arm answers first and never looks at a height |
+| ⭐ one PLACED on the deck — a scenario, the editor, a spawn | 🔴 **flying, 6 m up** | it reads `Airborne` **1** (the translator's default; *"only a flying order lands them"*, CE-2436's own comment) and the height arm asked the BARE TERRAIN |
+
+⇒ 🔒 **The defect is the PLACED case only — which is exactly CE-3819's** (*"a UH-60 **placed** on the carrier's flight deck"*) and exactly what the
+`nv-carrier-deck` scenario does. ⭐ That is worth writing down because it also says **why the bug was never seen at an airfield**: on the ground the
+two arms agree, and only a deck separates them.
+
+### 11.1 The fix
+
+⭐ **One line.** `FlightGround.OnTheGround` asks `world.SurfaceZ(at.X, at.Y, at.Z)` instead of `world.GroundHeightAt(at.X, at.Y)`.
+⭐⭐ **No plumbing was needed: the query it already held could answer.** `WorldQuery.Of` returns a `TerrainWorldQuery` whose `Doors` carry the
+frame poses (`TerrainWorldQuery.cs:68` → `World.SurfaceZ(x, y, zHint, Doors)`), so the deck was one call away the whole time. ⛔ The function asked
+was wrong; nothing was missing.
+
+### 11.2 Measured on the way — two things worth keeping
+
+1. ⭐ **`frame-platform`'s deck IS the frame's origin** (local z 0 — `FramedBuildings` `baseZ: 0`, as Vehicles With Decks S2 records). The rail's own
+   fixture guard caught this: a first draft asserted the deck was *above* the frame origin and failed with *"was 6"*. ⚠ A deck layout's floor is at
+   z 0 unless the template lifts it — **which is S2's open point for a boat whose origin is its water line**, and it will bite slice B's framed
+   runway the same way.
+2. ⚠ **A behaviour change outside the carrier, stated so nobody is surprised:** a flyer resting on a **roof** is now "on the ground" too, so it is no
+   longer an air contact. That is the same question answered consistently (and `AirMotionSystem:222` already uses `HighestSurface` for rope holds),
+   but it is a change, and the gate below is what says whether anything relied on the old answer.
+
+### 11.3 Gates
+
+| gate | command | result |
+|---|---|---|
+| the new rail | `dotnet test … --filter FullyQualifiedName~FlightGroundTests` *(`--no-build`)* | **2 / 2 passed** (CE-14005's new one + CE-2436's existing one) |
+| 🔴 red-proof | the one line reverted to `GroundHeightAt`, file touched, test project rebuilt | **CE-14005 RED, CE-2436 still green** — the mutation reddens exactly the new claim and nothing else |
+| the touched project | `dotnet test FDP/Toolkits/Fdp.Toolkits.Tests --no-build` | *(below — run after the restore the fresh VM needed)* |
+
+⚠ **The fresh VM had never restored `Fdp.Toolkits.Tests`** (`project.assets.json` missing) — the third stale-binary trap, hit and handled before any
+test was believed.
