@@ -10,7 +10,7 @@ related-designs:
 # STATUS — ship, the old-bug sweep (52 rows)
 
 ## 1. Now
-**RUNNING — 41 of 52 rows dispositioned.** Merged `coordinator behaviors backend ui terrain aero unreal-ig drone unsafe` into `ship`; all 52 claimed and pushed before any code (rule ②).
+**RUNNING — 42 of 52 rows dispositioned.** Merged `coordinator behaviors backend ui terrain aero unreal-ig drone unsafe` into `ship`; all 52 claimed and pushed before any code (rule ②).
 
 | disposition | n |
 |---|---|
@@ -19,8 +19,8 @@ related-designs:
 | ⏭ **SKIPPED** — needs a decision, or blocked by a named dependency / another lane | **8** |
 | ✏ **RE-DESCRIBED** — fails differently now (2 of them also skipped) | **5** |
 | ⚠ **NOT REPRODUCIBLE on this VM** — the row's own condition needs SUMO, an imported terrain, or a split cluster | **3** |
-| ❌ still valid (3 of them test-infrastructure rows that need the machine to themselves) | **4** |
-| TODO | **11** |
+| ❌ still valid (4 of them test-infrastructure rows that need the machine to themselves) | **5** |
+| TODO | **10** |
 
 ⭐ **The find of the sweep: `CE-2061` is a REAL event-loss race**, not the "possible race seen once" the row described — reproduced 76 times in 20 000 rounds. Its fix is a hot-path change in backend's engine ⇒ `DECISIONS_Ship.md`.
 
@@ -62,7 +62,7 @@ state: TODO / IN PROGRESS / ✅ CLOSED (still valid? no — evidence) / 🔧 FIX
 | 25 | CE-11012 | 🔧 FIXED `b6995b6d95` (stale test) — ⚠ MY MEASUREMENT WAS INCOMPLETE | the census list was **five** entries short, not one: the rail stops at the FIRST mismatch, so the vehicle smoke grenade hid the Mk-77 firebomb, flamethrower fuel, flame tank fuel and dragon fire. Every one has a designed explicit `WarheadDto` (CE-4670 VA-S5/VA-9 · CE-3487 FL-3 · CE-4635 FL-1 · CE-3486 FL-2 · CE-4634 D-1 — Mk-77 verified at `MunitionTkbCatalog.cs:196-198`), each mounted on a built-in suite. No smoke munition is now missing. Gate `xvfb-run -a … --filter ~EffectTests` → **65 passed / 0 failed** |
 | 26 | CE-11062 | ✅ CLOSED | `EditorCapabilitiesTests.ResolvedSet_ProducesTheSameSystemSequencesAsTheHandWrittenBlock` is NOT among that run's 16 reds |
 | 27 | CE-6544 | ⚠ PARTLY VALID | same run: of the four the row named, `CE4865_ASmokeObscurant…` is still red; `ADeadJet_FallsWithFire…` is not. Two reds the row never named are also there: `CE4388_TheCachedWireSphere…`, `CE4582_TheCardsHideBehindTheRidge…` ⇒ RE-DESCRIBE |
-| 28 | CE-6550 | TODO | |
+| 28 | CE-6550 | ❌ STILL VALID — and it ACCOUNTS FOR the 16 editor reds this sweep saw | the row is a LIST of pre-existing reds; my full runs reproduce it almost exactly. ⭐ **`Hrot.Editor.Tests`: the row says 17 at base / 16 at tip, and my full run found 16 — every name the row spells out is in my list** (`CE4350_EveryBuiltInType_IsOfferedExactlyTheGoldenList` · `TheClusterHostsGetTheLiveVerifyDriver_…` · `CE1412_…` · `CE1430_…` · `E2_ATerrainWithNoSource_…` · `CE1446B2_…` · `Flow_Death_Continue_OneAttemptTwoLives_…` · `TheOneSpawnAdapterConstructionHandsItTheArbiter` · `NoNewInlineNetworkIdLookupAppears` · `BothHostsResolveTheSameKeyForScenario` · `EveryClaimedPerspectiveResolvesAnIconKey(cgf)` · `TheRadioModelHasAnIconForEveryCgfEntry` · `BothHostsShareTheScenarioName`). ⇒ **those 16 are this row, pre-existing, and NOT caused by anything in this sweep** — which discharges the gate contract's row 4 for them. ⭐ **One line of the row is now FIXED by this sweep**: its `Hrot.Network.NED.Tests` entry `TheEntityKeyedSetIsExactlyTheProtocolsEntityKeyedRows` is green (CE-3523, `6d4a75d22d`). ⏳ Not re-measured here: its `Hrot.Editor.AiShared.Tests` three and its two `Hrot.Presentation.Tests` frame rails (`ColourIconsFrameRail.Icons_EveryKeyAnswers_…`, `LabelFirstFormsFrameRail.NoProductionWidgetCarriesAVisibleLabel_…`) — the full Presentation run found 12 reds whose names were lost to a truncating capture, since fixed in the runner |
 | 29 | CE-11118 | TODO | |
 | 30 | CE-518 | TODO | |
 | 31 | CE-3570 | 🔧 FIXED `b2cf76c1ec` | `FeatureElements.cs` `BoundaryLine`'s `"wall"` arm now passes `WallThicknessOf(TerrainMaterialLibrary.DefaultMaterial)` instead of `0f`, so a block's concrete wall is 0.4 m like the same wall as a feature; fence and hedge unchanged. New rail `FeatureKindsTests.CE3570_ABlockElementsWall_IsAsThickAsTheSameWallFeature`, red-proved (expected 0.4, actual 0). Measured by the worker: a block CANNOT author any other wall material, so nothing bigger was hiding. Gates: `~FeatureKinds` 29/0 · `~ContactBreach` 6/0 · `~BuildingBreach` 38/0 · `~BlockRecipe` 6/0 · `~BlockOperationsTests` under `xvfb-run -a` **8/0** (the row's own rail). As-built folded into `DESIGN_Breachable_Obstacle_Walls.md` beside CE-11069 |
