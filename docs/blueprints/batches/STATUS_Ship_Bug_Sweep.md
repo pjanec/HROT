@@ -118,5 +118,32 @@ state: TODO / IN PROGRESS / ✅ CLOSED (still valid? no — evidence) / 🔧 FIX
 - **`CE-16010`** — five `Fdp.Toolkits.Tests` ReplayBrowser Federation rails red run alone (`TransientMasterBuilderTests` ×4, `BinaryMergerTests.Oracle_…`); the merge yields no entity. Found by the CE-3509 sweep, not its cause.
 - **`CE-16009`** — a block element's unknown wall material silently becomes a hedge (`FeatureElements.cs:234-238`'s `_ => hedge` arm; latent, no shipped recipe hits it). Found by the worker while fixing CE-3570.
 
-## 5. Gates (rule 8)
-- pending
+## 5. Gates (rule 8) — run AFTER re-merging every lane, at `a8d33bd4e4`+
+
+**Base for every "pre-existing" claim below: `150bef8ea8`** (the claim commit, before any code of this sweep).
+
+| # | gate | `--no-build` | result |
+|---|---|---|---|
+| 1 | `dotnet build HROT.sln -v q` — **after** merging `coordinator behaviors backend ui terrain aero unreal-ig drone unsafe` | n/a | ✅ **0 errors**, 275 warnings, 2 m 36 s |
+| 2 | `Hrot.Editor.Tests --filter ~TheShippedScenarioSeedCarriesBothNames` (CE-4106) | ✅ | **5 / 0 / 0** |
+| 3 | `Hrot.Core.Tests --filter ~NedTkbBuilderCombatTests` (CE-3481, CE-3482) | ✅ | **74 / 0 / 0** |
+| 4 | `Hrot.Presentation.Tests --filter ~EffectTests` (CE-11012), `xvfb-run -a` | ✅ | **65 / 0 / 0** |
+| 5 | `Fdp.Core.Tests --filter ~EveryEnvReadIsRegisteredTests` (CE-4762) | ✅ | **5 / 0 / 0** |
+| 6 | `Fdp.Toolkits.Tests --filter ~FeatureKinds` (CE-3570) | ✅ | **29 / 0 / 0** |
+| 7 | `Hrot.Presentation.Tests --filter ~BlockOperationsTests` (CE-3570, the row's own rail), `xvfb-run -a` | ✅ | **8 / 0 / 0** |
+| 8 | `Fdp.Toolkits.Tests --filter ~S8_FrustrationWatchdog` (CE-5049) | ✅ | **11 / 0 / 0** — and **11 / 0** again under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1` |
+| 9 | `Hrot.Animation.Network.Integration.Tests` whole (CE-3308) | ✅ | **8 / 0 / 0** |
+| 10 | `Hrot.Network.NED.Tests` whole (CE-3523, CE-16011) | ✅ | **211 / 0 / 0** |
+| 11 | `Hrot.SystemTests --filter ~PreviewLeavesNoTraceRails` (CE-394, T3) | ✅ | **1 / 0 / 0** |
+| 12 | `python3 scripts/protocol-doc-check.py` | n/a | ✅ **OK** — 206 topic types, 149 ordinals (was FAIL, 4 problems) |
+| 13 | `python3 scripts/ned-wire-inventory.py --check` | n/a | ✅ **OK** — 191 in code, 192 rows, 1 retired (was FAIL) |
+| 14 | `python3 scripts/tracker-counts.py --check` | n/a | ✅ **OK** — 4639 rows |
+
+**417 tests, 0 failed, across 10 suites.** Working tree clean after every run; no golden moved; no new skip.
+
+⭐ **A merge artefact the new checker caught at once:** `behaviors` and `ship` both documented `dtAboard` 275 in the same hours (CE-3611 / CE-3523). Git resolved the ordinal line but kept BOTH inventory rows, and `ned-wire-inventory.py --check` reported `DUPLICATE`. Behaviours' row was kept (it cites the owning design and the QoS) and mine removed — ⭐ exactly the job `CE-16011` taught those scripts to do, on its first day.
+
+⚠ **Reds reported in this sweep and NOT caused by it**, each named with its evidence in §2: the 16 `Hrot.Editor.Tests` reds are `CE-6550`'s own list (every name it spells out is in my run); the `Hrot.ClusterRunner.Integration.Tests` aborts and the `Hrot.SimHost.Tests` 45-minute timeout are `CE-518` / `CE-1046` / `CE-4006` reproducing. ⛔ None of the 10 fixes touches those areas.
+
+## 6. Quarantine
+No test was marked `[FlakyFact]` by this sweep. **`CE-2061` was deliberately NOT quarantined**: its test never went red under load (50/50), so a flaky mark would be false — the defect is real and the rail is blind to it, which is written into the row instead.
