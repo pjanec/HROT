@@ -1,13 +1,62 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-22
-current-answer: CE-4018 (the SUMO blob bandwidth), CE-3509 (the test-only component-id range is full) and CE-9011 (a junction node's place in an imported road graph) are OPEN; the box truck is decided
+current-answer: CE-2061 (a REAL event-loss race in NativeEventStream - the biggest open item), CE-4018 (the SUMO blob bandwidth), CE-3509 (the test-only component-id range is full) and CE-9011 (a junction node's place in an imported road graph) are OPEN; the box truck is decided
 stale-below: nothing
 related-designs:
   - NOTE_UnrealIg_To_Ship_Bus_And_Truck_Models.md — the measured models this question comes from
   - ../../designs/naval/DESIGN_Vehicles_With_Decks.md §3b — the box truck's layout (CE-3756)
 -->
 # DECISIONS — ship
+
+## ⭐⭐ `CE-2061` — **IT IS A REAL RACE, AND IT LOSES EVENTS.** How should `NativeEventStream` grow? · `2026-12-23` · ⏳ OPEN, needs a decision (backend / `Fdp.Core`)
+
+🔴 **The row said *"failed ONCE under load … a possible race"*. It is not a possible race — it is a certain one, and it is now reproduced.** The fix is a HOT-PATH change in the engine's event bus (CLAUDE.md's no-allocation rule governs that file), so this lane will not make it alone.
+
+### The window, from the code
+
+`FDP/Engine/Fdp.Core/NativeEventStream.cs` — `Write` (`:90-103`) is lock-free:
+```csharp
+int index = Interlocked.Increment(ref _writeBuffer.Count) - 1;   // :94  reserve
+if (index < _writeBuffer.Capacity)                               // :97  read Capacity
+{ _writeBuffer.Data[index] = evt; return; }                      // :99  read Data, then store
+```
+and the resize (`:280-300`) runs under a lock **that the fast path never takes**:
+```csharp
+int validCount = Math.Min(Count, Capacity);
+System.Buffer.MemoryCopy(Data, newData, newSize, copySize);      // :290  copy
+_graveyard.Add(((IntPtr)Data, Size));                            // :295  retire
+Data = newData; Size = newSize; Capacity = newCapacity;          // :297-299 publish
+```
+⇒ a writer that has already passed `:97` and loaded the old `Data`, but has not yet stored at `:99`, can store into the **retired** buffer after the copy has passed its slot. The new buffer keeps a **zeroed** slot, and `Count` still counts it. ⚠ `Data` / `Capacity` / `Count` are plain fields, so there is no ordering guarantee either — a writer can pair a new `Data` with an old `Capacity`, or the reverse.
+
+⭐ **That is exactly the failure shape the row recorded**: the length stays right, so the test reds as *"Duplicate detected: 0"*, never as a short count. ⭐ The graveyard means it is data loss, **not** a use-after-free.
+
+### Measured
+
+| check | result |
+|---|---|
+| the row's own test, 50 runs, 4 busy loops on 4 cores | ⚠ **50 green** — the default capacity is 1024, so a run resizes about twice |
+| a scratch probe: `NativeEventStream<int>`, capacity **4**, 16 writers × 200 events, 20 000 rounds, Release | 🔴 **76 rounds lost events, 77 events in all** |
+
+⇒ ⛔ **the existing rail cannot catch this** and a green run is not evidence. Whatever the fix, its rail must construct the stream with a tiny capacity and loop.
+
+### The options
+
+| option | cost | what it gives |
+|---|---|---|
+| **A — never copy a live buffer: overflow into extra fixed BLOCKS during the frame, merged into one contiguous buffer at `Swap`** (which is single-threaded) | a block list and a merge; `GetPendingBytes` (`:207`) also wants contiguous data, so it merges too | ⭐ the fast path keeps its single `Interlocked` and still takes no lock — ⛔ no new per-write cost on the hot path |
+| **B — make the fast path take the lock** | 🔴 a lock on EVERY publish, in a per-frame path | correct, and the one thing the design exists to avoid |
+| **C — version the buffer: re-read `Data`/`Capacity` after the store and retry if they moved** | a second read and a retry loop per write; the fields must go `volatile` | cheap, ⚠ subtle, and still a copy of a live buffer |
+
+⭐ **My lean: A** — it is the only one that keeps the hot path free (the engine's whole reason for a lock-free reserve) and removes the window rather than narrowing it. ⚠ **What would flip it:** if `Swap`'s merge turns out to allocate per frame in the steady state, A trades a rare data loss for GC pressure every frame, which the hot-path rule forbids — that must be measured (`GC.GetAllocatedBytesForCurrentThread()` across a steady frame) before A is built.
+
+⛔ **Not fixed here, deliberately:** this is backend's engine, the blast radius is every event publish in the simulation, and the right fix is a measured one.
+
+### A second, smaller finding beside it — filed as `CE-16012`
+
+`FDP/Engine/Fdp.Core/UntypedNativeEventStream.cs:41-63` `WriteRaw` has **no synchronisation at all** — a plain `_currentCount + 1`, and a resize that **frees the old buffer immediately** (`:59`) instead of retiring it. Concurrently that is a lost update AND a use-after-free. ⚠ **Severity is low today**: its only caller is `FdpEventBus.PublishRaw` (`:249-254`), documented *"Used by EntityCommandBuffer playback"*, and only for an event type registered without a generic type; the typed stream's `WriteRaw` (`NativeEventStream.cs:81`) just forwards to `Write`.
+
 
 ## `CE-4018` (the SUMO blob topics are fixed 64 KB arrays) — only the BANDWIDTH half is left, and its cost was never measured · `2026-12-23` · ⏳ OPEN, needs a decision
 
