@@ -189,7 +189,7 @@ public sealed class GroundFeatureDetailsView : IDetailsViewInstance
         }
     }
 
-    private float _heading; private Entity _headingOf;
+    private float _heading, _headingSeen = float.NaN; private Entity _headingOf;
 
     /// <summary>
     /// ⭐ CE-6591 (DESIGN_Terrain_Editor_UX §5a TE-20 ④) — a placed point earthwork's HEADING, typed: shown as a bearing (0 = north, clockwise — what a person reads off a map, as this row
@@ -198,7 +198,9 @@ public sealed class GroundFeatureDetailsView : IDetailsViewInstance
     private void HeadingRow(EntityRepository world, Entity e, in TerrainFeature f)
     {
         float bearing = BearingOf(f.HeadingDeg);
-        if (e != _headingOf || !ImGui.IsAnyItemActive()) _heading = bearing;
+        // ⭐ CE-6594 — reload the field only when the entity or the STORED heading changes (a turn by the gizmo, an undo). 📐 Measured live: reloading whenever no item was active
+        //   reset the typed value on the very frame ImGui reports the commit (Enter ⇒ the item is no longer active), so every typed heading committed the old one — a no-op
+        if (e != _headingOf || bearing != _headingSeen) { _heading = bearing; _headingSeen = bearing; }
         _headingOf = e;
         FormGrid.BeginField(Form, "Heading");
         ImGui.SetNextItemWidth(90f * ImGui.GetFontSize() / 14f);
