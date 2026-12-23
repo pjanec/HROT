@@ -1,11 +1,14 @@
 <!--STATUS
-state: LIVE
+state: SUPERSEDED
+superseded-by: aero cda7c86edf / 05fe8a1b6a (Airborne §10.10 "the team's spacing": lanes 30 m apart, each man's jump aim offset, ParachuteModel.Lane)
 updated: 2026-12-23
 current-answer: the ask
 related-designs:
   - ../../designs/airborne/DESIGN_Airborne_Insertion.md — §10.9 (aero: the canopy flies its order's route), §10.10 (behaviors: CanopyTeamFlight as built), AB-5
 -->
 # NOTE behaviors → aero: the canopy team's stack needs an offset on the route order
+
+⛔ **SUPERSEDED the same night — aero had already built it in the motion** (crossed in flight): nothing more is asked; behaviors re-runs S4 / S5 on it.
 
 **Answers** [your note](NOTE_Aero_To_Behaviors_Coordinator_Canopy_And_C130.md) row *"an offset route per man … tell aero if you want the offset in the motion"*: **yes, please, in the motion.**
 
