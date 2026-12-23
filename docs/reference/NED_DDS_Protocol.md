@@ -378,6 +378,7 @@ are in §Concepts 8 and 9; "Keyed" names the key *concept* only. Roots scanned: 
 | Full name | Kind | Keyed | QoS | Assembly | Role |
 |---|---|---|---|---|---|
 | `Hrot.NED.Descriptors.DescriptorOptimisticLock` | descriptor | yes: entity id + descriptor type | SA | Hrot.Network.NED | Version sidecar for optimistic descriptor updates |
+| `Hrot.NED.Descriptors.EntityAboard` | descriptor | yes: entity id | S | Hrot.Network.NED | Which MOVING BUILDING a body stands in and where (`dtAboard` 275, CE-3611): `Active` (1 in the frame, 0 left it), `FrameId` (the frame's network id), `LocalX/Y/Z`, `LocalYaw` — the node that moves it → every node; on boarding, leaving, or a 5 cm / 2° change in the frame, never per tick |
 | `Hrot.NED.Descriptors.EntityAmbience` | descriptor | yes: entity id | S | Hrot.Network.NED | One ambience layer (CE-11034, R-11014): `Kind` — a dotted NAME from the one list (`battle.distant`, `alarm.airraid`; never a sample; a renderer plays its nearest known ancestor), `Intensity` 0…1, `Radius` m (a positioned layer; the position is the entity's own `WorldPos`, none = heard everywhere), `Until` sim time s (0 = until removed). The instance is DISPOSED when the layer ends. 📄 designs/audio/DESIGN_Ambience.md |
 | `Hrot.NED.Descriptors.EntityAreaEffectCloud` | descriptor | yes: entity id | S | Hrot.Network.NED | Gas or smoke cloud description (+ who threw it and who threw it first: `CreatorNetworkId`, `OriginalCreatorNetworkId`, CE-4155) |
 | `Hrot.NED.Descriptors.EntityCombatProficiency` | descriptor | yes: entity id | S | Hrot.Network.NED | Soldier's combat proficiency values |
@@ -454,6 +455,8 @@ are in §Concepts 8 and 9; "Keyed" names the key *concept* only. Roots scanned: 
 | `Hrot.NED.Descriptors.EntityAirframeCondition` | descriptor | yes: entity id | S | Hrot.Network.NED | An aircraft's physical condition (CE-2509): thrust factor, yaw drift, gust - Brain group, the drone's pilot writes it from its motor-failure / gust rows; the muscle's motion model applies it (it never reads the malfunction registry) |
 | `Hrot.NED.Descriptors.EntityMalfunctionReactions` | descriptor | yes: entity id | S | Hrot.Network.NED | The trainee's REACTIONS to an entity's malfunctions (CE-2510): eight flat `DdsMalfunctionReaction` rows (row id, verdict, seconds, reacted at, the clock's start, the anchors, the standard) - Brain group, the drone's pilot tick judges them; the measure and the debrief read them. On change |
 | `Hrot.NED.Descriptors.FlightSegmentWire` | record | no: origin node + sequence (`OriginNode`, `RecordSeq`) | S | Hrot.Network.NED | A drone's SEALED flight segment (CE-2515, drone design §9.6): up to 64 points (time since the first take-off, ground x / y, height above ground, battery %, link %, phase, event bits take-off · touchdown · link lost / back · malfunction start / end · GPS lost / back) as parallel lists, the drone named by its network id. Keyed state, TransientLocal; published ONCE when the drone's brain seals it (a full segment, a touchdown, the exercise leaving Running), never changed after; every other node builds a copy by key and never sends it on (the `AimedShotRecordWire` pattern). The current, unsealed log has no topic |
+| `Hrot.NED.Descriptors.AimedShotRecordWire` | record | no: origin node + sequence (`OriginNode`, `RecordSeq`) | S | Hrot.Network.NED | A CLOSED `AimedShot` record (`dtAimedShotRecord` 251, CE-3519): sent once, when it closes, by the node that made it; references travel as network ids; the receiver builds a local copy by key |
+| `Hrot.NED.Descriptors.EngagementFigureRowWire` | record | no: origin node + sequence (`OriginNode`, `RowSeq`) | S | Hrot.Network.NED | An `EngagementFigure` ROW (`dtEngagementFigureRow` 252, CE-3519): the figure's network id, site, name, kind, no-shoot, first seen / down times, episode, tracking ring, exposure windows and path ring — sent when it changes (created, seen, down) by the node that made it; the receiver builds a local copy by key |
 | `Hrot.NED.Descriptors.EntityLaserPointing` | descriptor | yes: entity id | S | Hrot.Network.NED | A device's laser as its logic points it (CE-3538, devices LS-14): on, band, power, direction (device frame), request seq, pulse code - Brain group, the device's own logic writes it; the muscle traces the beam from it (LaserSpotSystem). Whole component, on change. Ordinal 264 |
 | `Hrot.NED.Descriptors.EntityDevicePose` | descriptor | yes: entity id | S | Hrot.Network.NED | Where a device points relative to its mount (CE-3538, D-48): orientation, offset, optic field of view - Brain group, the device writes it from its operator's look; the muscle's beam leaves along it. Whole component, on change. Ordinal 265 |
 | `Hrot.NED.Descriptors.EntityLaserSpot` | descriptor | yes: entity id | S | Hrot.Network.NED | Where a device's laser lands (CE-3538, LS-14): up to 4 points (point, range, strength, the body hit as its network id, part), the request seq it answers, preview - Muscle group (applied to a device by its descriptor, R7-8), written ON THE DEVICE by LaserSpotSystem; the device's brain reads its range. Whole component, on change. Ordinal 266 |
@@ -697,7 +700,7 @@ or its number differs.
 | 140 | `dtRoundImpact` | `Hrot.NED.Messages.RoundImpact` |  |
 | 141 | `dtOperatorUseStatus` | `Hrot.NED.Descriptors.EntityOperatorUseStatus` |  |
 | 142 | `dtEffectState` | `Hrot.NED.Descriptors.EntityEffectState` |  |
-| 143 | `dtGesture` | `Hrot.NED.Descriptors.EntityGesture` |  |
+| 143 | `dtGesture` | `Hrot.NED.Descriptors.EntityGesture` | ⛔ RETIRED (CE-4628 §10c): the gesture's byte now rides the person's other descriptor (`SimDescriptors.cs:1412`); row kept so the ordinal is never reused |
 | 144 | `dtAreaEffectCloud` | `Hrot.NED.Descriptors.EntityAreaEffectCloud` |  |
 | 145 | `dtHostileAct` | `Hrot.NED.Descriptors.EntityHostileAct` |  |
 | 146 | `dtSquadReport` | `Hrot.NED.Messages.SquadReport` |  |
@@ -753,6 +756,8 @@ or its number differs.
 | 248 | `dtFireControl` | `Hrot.NED.Descriptors.EntityFireControl` |  |
 | 249 | `dtGuidedFlight` | `Hrot.NED.Descriptors.EntityGuidedFlight` |  |
 | 250 | `dtTargetMechanism` | `Hrot.NED.Descriptors.EntityTargetMechanism` |  |
+| 251 | `dtAimedShotRecord` | `Hrot.NED.Descriptors.AimedShotRecordWire` | CE-3519: a closed shot record as keyed state (origin node + sequence), the Muscle → the brain |
+| 252 | `dtEngagementFigureRow` | `Hrot.NED.Descriptors.EngagementFigureRowWire` | CE-3519: an engagement-figure row, sent on change by the node that made it |
 | 256 | `dtRemoteControl` | `Hrot.NED.Descriptors.EntityRemoteControl` |  |
 | 257 | `dtDroneLink` | `Hrot.NED.Descriptors.EntityDroneLink` |  |
 | 258 | `dtDroneBattery` | `Hrot.NED.Descriptors.EntityDroneBattery` |  |
@@ -772,7 +777,7 @@ or its number differs.
 | 272 | `dtRadioLink` | `Hrot.NED.Descriptors.EntityRadioLink` | CE-13077: a drone's radio, the Muscle → every node |
 | 273 | `dtDroneHqLink` | `Hrot.NED.Descriptors.EntityDroneHqLink` | CE-13088: which drone HQ a drone belongs to, the Brain → every node |
 | 274 | `dtDroneStock` | `Hrot.NED.Descriptors.EntityDroneStock` | CE-13088: a drone HQ's live stock, the Brain → every node |
-| 275 | `dtAboard` | `Hrot.NED.Descriptors.EntityAboard` | CE-3611: which moving building a body stands in and where, the node that moves it → every node |
+| 275 | `dtAboard` | `Hrot.NED.Descriptors.EntityAboard` | CE-3611: the moving building a body stands in and its place there, the Muscle → every node |
 | 276 | `dtAirWatch` | `Hrot.NED.Descriptors.EntityAirWatch` | CE-13030: the sky-watcher's mark, the Brain → the perception node |
 | 277 | `dtFibreOpticShare` | `Hrot.NED.Descriptors.EntityFibreOpticShare` | CE-6569: the scenario's fibre-optic share, the Brain → every node |
 | 278 | `dtStowedAboard` | `Hrot.NED.Descriptors.EntityStowedAboard` | CE-13110: the ship a squad's men are still aboard, the Brain → every node |

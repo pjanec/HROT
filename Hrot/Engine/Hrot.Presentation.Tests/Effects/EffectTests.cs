@@ -1146,7 +1146,10 @@ public sealed partial class EffectTests
                                             TkbEntityTypes.Munition_Arrow, TkbEntityTypes.Munition_CrossbowBolt,   // ⭐ CE-1955 — the bows' rounds (CE-4649): their warhead carries the Sticks flag
                                             TkbEntityTypes.Munition_RadarSamMissile,   // ⭐ CE-4617 — the radar SAM's proximity-fused library warhead (a new type on a new mount; backend's B-2 left this list one short)
                                             TkbEntityTypes.Munition_MalyutkaMissile, TkbEntityTypes.Munition_Gbu12Bomb, TkbEntityTypes.Munition_SpikeMissile,   // SD-S4b / SD-S6b / SD-S4d - new munitions on new mounts (no existing number moved)
-                                            TkbEntityTypes.Munition_ExplosiveCharge };   // ⭐ CE-3233 B-11b — the charge 618's 8 kg round (a new type on a new mount)   // ⭐ CE-3219 part 3 — the launcher man's gas grenades (a new type on a new mount); ⭐ CE-3223 — the security forces' non-lethal rounds (new types on new mounts)
+                                            TkbEntityTypes.Munition_ExplosiveCharge,   // ⭐ CE-3233 B-11b — the charge 618's 8 kg round (a new type on a new mount)   // ⭐ CE-3219 part 3 — the launcher man's gas grenades (a new type on a new mount); ⭐ CE-3223 — the security forces' non-lethal rounds (new types on new mounts)
+                                            TkbEntityTypes.Munition_VehicleSmokeGrenade,   // ⭐ CE-11012 — CE-4670 VA-S5/VA-9's screening round (a new munition on a new mount): no combat number moved
+                                            TkbEntityTypes.Munition_Mk77Firebomb, TkbEntityTypes.Munition_FlameFuel,   // ⭐ CE-11012 — the incendiaries (CE-3487 FL-3, CE-4635 FL-1,
+                                            TkbEntityTypes.Munition_TankFlameFuel, TkbEntityTypes.Munition_DragonFire };   // CE-3486 FL-2, CE-4634 D-1): new munitions on new mounts
         int mounts = 0, tracerMixed = 0;
         foreach (var t in tkb.GetAll())
         {

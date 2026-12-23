@@ -385,52 +385,50 @@ public sealed class NetworkedAnimationScenarios : IClassFixture<AnimationNetwork
             "Walk MontageEndedEvent must be received before Run MontageEndedEvent");
     }
 
-    // ── Scenario 7: Footstep cadence observed on Brain bus ────────────────────
+    // ── Scenario 7: Footsteps stay on the Muscle ──────────────────────────────
 
     /// <summary>
-    /// S7 (networked): Footstep AnimNotifyEvents from Muscle are replicated to Brain bus.
+    /// S7 (networked): a footstep is Muscle-local. <c>FootstepEvent</c> is the ONE notify of the family that never crosses to the Brain — cosmetic (footstep
+    /// audio on the Muscle), frequent (every footfall of every character) and with no Brain consumer. 📄 <c>.dev/_DONE/anim-ctrl/DD-3_EventCatalog_AnimationNotify_v1_3.md</c>
+    /// (the propagation table); the catalogue's <c>PropagatesAcrossNodes = false</c>, <c>BP2017</c>. A keyframe marker of kind <c>Footstep</c> publishes a
+    /// <c>FootstepEvent</c> only (DD-1 §11).
+    /// <para>⛔ <c>CE-3308</c>: this scenario asserted the opposite (footstep <c>AnimNotifyEvent</c>s on the Brain bus), from before the emitter told the kinds apart.</para>
     ///
-    /// Network assertions:
-    /// - At least 3 AnimNotifyEvents with Footstep_Left or Footstep_Right on Brain bus.
-    /// - All events Target == brainEntity.
-    /// - All events MontageId == WalkMontageId.
+    /// Assertions: the Muscle bus carries the walk's 3 footsteps; the Brain bus carries no <c>FootstepEvent</c> and no <c>AnimNotifyEvent</c> with a footstep marker.
     /// </summary>
     [Fact]
-    public void Networked_Locomotion_BrainSeesFootstepEvents()
+    public void Networked_Locomotion_FootstepsStayOnTheMuscle_TheBrainNeverSeesThem()
     {
         var brainEntity = _fix.SpawnPairedHumanoid(NetId);
         _fix.PumpFrame();
 
         AnimationTestHelpers.IssuePlayMontage(brainEntity, TestData.WalkMontageId, _fix.BrainWorld);
 
-        var accumulatedFootsteps = new List<AnimNotifyEvent>();
+        int muscleFootsteps = 0, brainFootsteps = 0, brainFootstepNotifies = 0;
+        void Count()
+        {
+            muscleFootsteps += _fix.MuscleWorld.Bus.Read<FootstepEvent>().Length;
+            brainFootsteps += _fix.BrainWorld.Bus.Read<FootstepEvent>().Length;
+            foreach (ref readonly var e in _fix.BrainWorld.Bus.Read<AnimNotifyEvent>())
+                if (e.MarkerHash == TestData.FootstepLeftMarkerHash || e.MarkerHash == TestData.FootstepRightMarkerHash)
+                    brainFootstepNotifies++;
+        }
+
         _fix.PumpUntil(
             () =>
             {
-                foreach (ref readonly var e in _fix.BrainWorld.Bus.Read<AnimNotifyEvent>())
-                {
-                    if (e.Target == brainEntity
-                        && (e.MarkerHash == TestData.FootstepLeftMarkerHash
-                            || e.MarkerHash == TestData.FootstepRightMarkerHash))
-                    {
-                        accumulatedFootsteps.Add(e);
-                    }
-                }
-                // Walk completes at ~0.5s (30 frames); check for success after accumulating footsteps
+                Count();
                 return _fix.BrainWorld.GetComponentRO<AnimationChannelStatus>(brainEntity).Status == NodeStatus.Success;
             },
             maxFrames: 50 + RoundTripBuffer,
-            conditionName: "Walk montage completes with footsteps replicated to Brain");
+            conditionName: "Walk montage completes on the Brain");
 
-        // Brain-side assertion on footstep count (Walk has 3 markers at 0.1, 0.25, 0.4s)
-        Assert.True(accumulatedFootsteps.Count >= 3,
-            $"Expected >= 3 footstep events on Brain bus, got {accumulatedFootsteps.Count}");
+        // anything still in flight to the Brain arrives within a round trip
+        for (int i = 0; i < RoundTripBuffer; i++) { _fix.PumpFrame(); Count(); }
 
-        foreach (var evt in accumulatedFootsteps)
-        {
-            Assert.Equal(brainEntity, evt.Target);
-            Assert.Equal(TestData.WalkMontageId, evt.MontageId);
-        }
+        Assert.True(muscleFootsteps >= 3, $"Expected >= 3 footsteps on the Muscle bus (the walk's 3 markers), got {muscleFootsteps}");
+        Assert.Equal(0, brainFootsteps);
+        Assert.Equal(0, brainFootstepNotifies);
     }
 
     // ── Scenario 8: LookAt acquire/release status transitions on Brain side ───
