@@ -894,19 +894,19 @@ namespace Hrot.Map.Common.Tests
         }
 
         /// <summary>
-        /// ⭐⭐ <c>CE-3816</c> (NOTE_UnrealIg_To_Backend_New_Vehicle_Models) — the TEN vehicles unreal-ig has models for: each exists with the DIS reported to it, the note's box, its seats and its
+        /// ⭐⭐ <c>CE-3816</c> (NOTE_UnrealIg_To_Backend_New_Vehicle_Models) — the TEN vehicles unreal-ig has models for: each exists with the DIS reported to it, its BODY box (what a round meets), its seats and its
         /// weapons (existing catalog rounds only). 🔴 Red-proof: the CH-47's twelfth seat dropped ⇒ red.
         /// </summary>
         [Theory]
-        [InlineData(TkbEntityTypes.Tank_Leopard2, "1.1.78.1.2.0.0", 9.67f, 3.95f, 3.97f, 0, "120mm_M256,7.62mm_coax,smoke_discharger")]
-        [InlineData(TkbEntityTypes.Tank_T62A, "1.1.222.1.4.1.0", 9.34f, 3.25f, 4.32f, 0, "125mm_2A46,7.62mm_coax")]
-        [InlineData(TkbEntityTypes.Afv_Jaguar, "1.1.71.2.17.0.0", 8.5f, 3.5f, 3.0f, 0, "25mm_M242,TOW_ATGM,7.62mm_coax,smoke_discharger")]
-        [InlineData(TkbEntityTypes.AirDefence_PatriotTrailer, "1.1.225.28.2.2.2", 10.4f, 5.7f, 7.1f, 0, "RadarSam_Launcher")]
-        [InlineData(TkbEntityTypes.AirDefence_PatriotTruck, "1.1.78.28.4.2.2", 15.2f, 6.9f, 7.5f, 0, "RadarSam_Launcher")]
-        [InlineData(TkbEntityTypes.Radar_TrmTruck, "1.1.71.28.200.0.0", 10.0f, 5.8f, 8.3f, 0, "")]
-        [InlineData(TkbEntityTypes.Heli_CH47, "1.2.225.23.1.1.0", 22.5f, 15.4f, 5.6f, 12, "Flare / chaff dispenser")]
-        [InlineData(TkbEntityTypes.Heli_MH6, "1.2.225.25.4.1.0", 9.8f, 8.2f, 3.3f, 6, "Flare / chaff dispenser")]
-        [InlineData(TkbEntityTypes.Heli_RAH66, "1.2.225.20.4.0.0", 14.6f, 11.9f, 4.3f, 0, "20mm_XM301_chin,Hydra-70 pod,Flare / chaff dispenser")]
+        [InlineData(TkbEntityTypes.Tank_Leopard2, "1.1.78.1.2.0.0", 7.72f, 3.95f, 2.64f, 0, "120mm_M256,7.62mm_coax,smoke_discharger")]
+        [InlineData(TkbEntityTypes.Tank_T62A, "1.1.222.1.4.1.0", 6.63f, 3.25f, 2.40f, 0, "125mm_2A46,7.62mm_coax")]
+        [InlineData(TkbEntityTypes.Afv_Jaguar, "1.1.71.2.17.0.0", 7.3f, 3.5f, 3.0f, 0, "25mm_M242,TOW_ATGM,7.62mm_coax,smoke_discharger")]
+        [InlineData(TkbEntityTypes.AirDefence_PatriotTrailer, "1.1.225.28.2.2.2", 10.4f, 2.87f, 3.96f, 0, "RadarSam_Launcher")]
+        [InlineData(TkbEntityTypes.AirDefence_PatriotTruck, "1.1.78.28.4.2.2", 15.2f, 2.9f, 4.0f, 0, "RadarSam_Launcher")]
+        [InlineData(TkbEntityTypes.Radar_TrmTruck, "1.1.71.28.200.0.0", 9.14f, 2.48f, 3.24f, 0, "")]
+        [InlineData(TkbEntityTypes.Heli_CH47, "1.2.225.23.1.1.0", 18.0f, 15.4f, 5.6f, 12, "Flare / chaff dispenser")]
+        [InlineData(TkbEntityTypes.Heli_MH6, "1.2.225.25.4.1.0", 8.5f, 8.2f, 3.3f, 6, "Flare / chaff dispenser")]
+        [InlineData(TkbEntityTypes.Heli_RAH66, "1.2.225.20.4.0.0", 15.3f, 11.9f, 4.3f, 0, "20mm_XM301_chin,Hydra-70 pod,Flare / chaff dispenser")]
         [InlineData(TkbEntityTypes.Plane_Cessna172, "1.2.225.85.11.1.0", 8.28f, 10.31f, 3.08f, 3, "")]
         public void CE3816_TheIgModelVehicles_ExistWithTheirDisSizeSeatsAndWeapons(long type, string dis, float length, float width, float height, int seats, string weapons)
         {

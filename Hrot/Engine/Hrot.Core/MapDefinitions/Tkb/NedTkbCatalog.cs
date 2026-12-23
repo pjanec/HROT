@@ -2712,14 +2712,18 @@ namespace Hrot.Map.Definitions.Tkb
         /// the TEN vehicles unreal-ig has models for, each a copy of its nearest existing type: the two tanks (M1 / T-72), the Jaguar (an armoured car), the two Patriot launchers
         /// and the TRM radar truck (the radar SAM), the CH-47 and MH-6 (the UH-60), the RAH-66 (the AH-64) and the Cessna 172 (the C-130's flight, civil). Sizes, pivots and muzzles
         /// are the note's (its frame: the origin on the ground under the middle, so the aircraft are GroundCentre-referenced). Weapons are existing catalog rounds; all other
-        /// numbers are design values. ⚠ The note's boxes include gun, antennas and blades, so HROT's hit boxes are the model's overall box.
+        /// numbers are design values.
+        /// <para>⭐ The box is the BODY a round meets, not the note's overall size (which counts gun barrel, antennas, masts and outriggers): ground vehicles = hull length, width over the
+        /// running gear, height to the turret / body roof (public figures). Aircraft follow their kit's convention (the UH-60's, the F-16's): WIDTH = rotor diameter or wing span —
+        /// the kit's fuselage is a fraction of it (0.14 utility, 0.07 attack helicopter) and blades never collide — and a helicopter's LENGTH is chosen so the colliding parts
+        /// (0.86 of the box) span the note's fuselage length.</para>
         /// </summary>
         private static void DefineIgModelVehicles(NedTkbBuilder builder, TkbDatabase tkbDb)
         {
-            static Fdp.Toolkit.Tkb.Domain.BodyGeometryDto OnGround(float length, float width, float height) => new()
+            static Fdp.Toolkit.Tkb.Domain.BodyGeometryDto OnGround(float length, float width, float height, float centreX = 0f) => new()
             {
                 ReferencePoint = Fdp.Toolkit.Tkb.Domain.ReferencePointKind.GroundCentre,
-                Length = length, Width = width, Height = height, BodyCentreZ = height * 0.5f,
+                Length = length, Width = width, Height = height, BodyCentreX = centreX, BodyCentreZ = height * 0.5f,
             };
 
             // ── the LEOPARD 2 — the M1's figures and weapons (the Rh-120 fires the same 120 mm rounds), the note's size and pivots ──
@@ -2728,7 +2732,7 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithVisual(TkbEntityTypes.Tank_Leopard2, v => { v.SymbolCode = "SFGPUCIZ-------"; v.ColorHex = "#4B5A3A"; v.Scale = 1.2f; v.ShowLabel = true; })
                 .WithPhysics(TkbEntityTypes.Tank_Leopard2, p =>
                 {
-                    p.Mass = 62_000; p.Length = 9.67f; p.Width = 3.95f; p.Height = 3.97f;
+                    p.Mass = 62_000; p.Length = 7.72f; p.Width = 3.95f; p.Height = 2.64f;
                     p.MaxSpeed = 20f; p.MaxSpeedRev = 12f; p.Acceleration = 2.5f; p.TurnRate = 15f;
                     p.Mobility = TerrainMobility.Tracked;
                 })
@@ -2761,7 +2765,7 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithVisual(TkbEntityTypes.Tank_T62A, v => { v.SymbolCode = "SHGPUCIZ-------"; v.ColorHex = "#8B0000"; v.Scale = 1.1f; v.ShowLabel = true; })
                 .WithPhysics(TkbEntityTypes.Tank_T62A, p =>
                 {
-                    p.Mass = 40_000; p.Length = 9.34f; p.Width = 3.25f; p.Height = 4.32f;
+                    p.Mass = 40_000; p.Length = 6.63f; p.Width = 3.25f; p.Height = 2.40f;
                     p.MaxSpeed = 14f; p.MaxSpeedRev = 3f; p.Acceleration = 1.5f; p.TurnRate = 12f;
                     p.Mobility = TerrainMobility.Tracked;
                 })
@@ -2793,7 +2797,7 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithVisual(TkbEntityTypes.Afv_Jaguar, v => { v.SymbolCode = "SFGPUCR--------"; v.ColorHex = "#6B6248"; v.Scale = 1.0f; v.ShowLabel = true; })
                 .WithPhysics(TkbEntityTypes.Afv_Jaguar, p =>
                 {
-                    p.Mass = 25_000; p.Length = 8.5f; p.Width = 3.5f; p.Height = 3.0f;
+                    p.Mass = 25_000; p.Length = 7.3f; p.Width = 3.5f; p.Height = 3.0f;
                     p.MaxSpeed = 25f; p.MaxSpeedRev = 8f; p.Acceleration = 3f; p.TurnRate = 20f;
                     p.Mobility = TerrainMobility.Wheeled;
                 })
@@ -2852,14 +2856,14 @@ namespace Hrot.Map.Definitions.Tkb
             builder
                 .DefineVehicle(TkbEntityTypes.AirDefence_PatriotTrailer, "Patriot launcher (trailer)")
                 .WithVisual(TkbEntityTypes.AirDefence_PatriotTrailer, v => { v.SymbolCode = "SFGPUCDM-------"; v.ColorHex = "#5A5E3A"; v.ShowLabel = true; })
-                .WithBodyGeometry(TkbEntityTypes.AirDefence_PatriotTrailer, OnGround(10.4f, 5.7f, 7.1f));   // ⛔ no kinematics: a trailer does not drive
+                .WithBodyGeometry(TkbEntityTypes.AirDefence_PatriotTrailer, OnGround(10.4f, 2.87f, 3.96f));   // ⛔ no kinematics: a trailer does not drive
             PatriotLauncher(TkbEntityTypes.AirDefence_PatriotTrailer, turretX: -1f, turretZ: 2.5f);
             builder
                 .DefineVehicle(TkbEntityTypes.AirDefence_PatriotTruck, "Patriot launcher (MAN truck)")
                 .WithVisual(TkbEntityTypes.AirDefence_PatriotTruck, v => { v.SymbolCode = "SFGPUCDM-------"; v.ColorHex = "#5A5E3A"; v.ShowLabel = true; })
                 .WithPhysics(TkbEntityTypes.AirDefence_PatriotTruck, p =>
                 {
-                    p.Mass = 33_000; p.Length = 15.2f; p.Width = 6.9f; p.Height = 7.5f;
+                    p.Mass = 33_000; p.Length = 15.2f; p.Width = 2.9f; p.Height = 4.0f;
                     p.MaxSpeed = 20f; p.Acceleration = 1.2f; p.TurnRate = 12f; p.Mobility = TerrainMobility.Wheeled;
                 });
             PatriotLauncher(TkbEntityTypes.AirDefence_PatriotTruck, turretX: -3f, turretZ: 3.0f);
@@ -2870,7 +2874,7 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithVisual(TkbEntityTypes.Radar_TrmTruck, v => { v.SymbolCode = "SFGPUUSR-------"; v.ColorHex = "#5A5E3A"; v.ShowLabel = true; })
                 .WithPhysics(TkbEntityTypes.Radar_TrmTruck, p =>
                 {
-                    p.Mass = 18_000; p.Length = 10.0f; p.Width = 5.8f; p.Height = 8.3f;
+                    p.Mass = 18_000; p.Length = 9.14f; p.Width = 2.48f; p.Height = 3.24f;
                     p.MaxSpeed = 20f; p.Acceleration = 1.5f; p.TurnRate = 15f; p.Mobility = TerrainMobility.Wheeled;
                 })
                 .WithCombat(TkbEntityTypes.Radar_TrmTruck, c =>
@@ -2885,7 +2889,8 @@ namespace Hrot.Map.Definitions.Tkb
             // ── the CH-47 CHINOOK — the flying UH-60's figures, heavier; twelve passengers (the buffer's width) inside, a rear ramp ──
             static Fdp.Toolkit.Tkb.Domain.GroundContactPoint Skid(string name, float x, float y)
                 => new() { Name = name, X = x, Y = y, Z = 0f, Kind = Fdp.Toolkit.Tkb.Domain.GroundContactKind.Skid };
-            var ch47 = OnGround(22.5f, 15.4f, 5.6f);
+            var ch47 = OnGround(18.0f, 15.4f, 5.6f, centreX: 1.26f);   // length: the kit's colliding parts are 0.86 of the box ⇒ the 15.5 m fuselage
+            //   centreX: the kit's fuselage sits 0.07 of the box aft of its middle: centred on the origin
             ch47.GroundContacts.Add(Wheel("front left",  3.0f,  1.7f, 0f, 0.35f, 0.8f, retractable: false));
             ch47.GroundContacts.Add(Wheel("front right", 3.0f, -1.7f, 0f, 0.35f, 0.8f, retractable: false));
             ch47.GroundContacts.Add(Wheel("rear left",  -4.0f,  1.7f, 0f, 0.35f, 0.8f, retractable: false));
@@ -2920,7 +2925,7 @@ namespace Hrot.Map.Definitions.Tkb
             });
 
             // ── the MH-6 LITTLE BIRD — the UH-60 made small and nimble, on skids; six riders on the outboard benches (the doors-off UH-60's way), unarmed ──
-            var mh6 = OnGround(9.8f, 8.2f, 3.3f);
+            var mh6 = OnGround(8.5f, 8.2f, 3.3f, centreX: 0.6f);   // 0.86 × 8.5 = the 7.3 m fuselage
             mh6.GroundContacts.Add(Skid("skid left front",   1.2f,  0.95f));
             mh6.GroundContacts.Add(Skid("skid left rear",   -0.8f,  0.95f));
             mh6.GroundContacts.Add(Skid("skid right front",  1.2f, -0.95f));
@@ -2949,7 +2954,7 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithRadarCrossSection(TkbEntityTypes.Heli_MH6, 1.5f);
 
             // ── the RAH-66 COMANCHE — the AH-64's airframe code with its own box, a chin 20 mm (the M61's HEI stands for the XM301) and the rocket pod ──
-            var comanche = OnGround(14.6f, 11.9f, 4.3f);
+            var comanche = OnGround(15.3f, 11.9f, 4.3f);   // 0.86 × 15.3 = the 13.2 m fuselage
             comanche.GroundContacts.Add(Wheel("main left",  2.0f,  1.1f, 0f, 0.3f, 0.7f, retractable: true));
             comanche.GroundContacts.Add(Wheel("main right", 2.0f, -1.1f, 0f, 0.3f, 0.7f, retractable: true));
             comanche.GroundContacts.Add(Wheel("tail",      -6.0f,  0f,   0f, 0.18f, 0.5f, retractable: true));
