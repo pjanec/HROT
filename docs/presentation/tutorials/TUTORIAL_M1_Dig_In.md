@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-23 (first walk — ui; CE-13168) — ⚠ DRAFT: §3 (the answer key verdict) pending the realism comparison
+updated: 2026-12-23 (first walk — ui; CE-13168)
 current-answer: §1 the takes · §2 what the walk found · §3 the answer key
 stale-below: nothing
 known-rot: none
@@ -53,3 +53,20 @@ Walked through the editor UI only (`POST /ui/input`, the 3-D map, `city-battle`'
 
 ⚠ **Not walked: M1's slope steps** ([Modern Front §3](../TUTORIAL_Modern_Front.md) steps 3–4: a rifleman up a hill flank, a tank and a technical on ~25°). The
 plan's outline for queue A1 (PLAN §3.2) is the trench; the slope part is the next M1 take, on a stage with a hill.
+
+## 3. The answer key — `scenarios/tutorials/tut-m1-ground` ⚠
+
+Saved from the editor (File ▸ Save As `tutorials/tut-m1-ground`), copied into git with its `checks.json` (runFor 180, anchor `redFires`).
+`scripts/scenario-regression.sh tut-m1-ground` at `eb06975f`+ (1058 s wall):
+
+| row | kind | result |
+|---|---|---|
+| (1) ≥ 6 Squad 1 men in fighting positions within 60 s | outcome | ✅ 45.25 s |
+| (2) the defence fires from the trench | outcome | ✅ 1.98 s |
+| (3) once the enemy fires, no defender upright in enemy sight 5 s | ⭐ realism | ⛔ t 7 s — *Squad 1 B Automatic Rifleman*, walking to the trench under fire |
+| (4) the enemy fires back | outcome | ✅ 2 s |
+
+⚠ **Verdict: ⚠ — a realism red owned by behaviors, [CE-6595](../../blueprints/Blueprint_Issues_Tracker.md)** ([NOTE](../../blueprints/batches/NOTE_Ui_To_Behaviors_Upright_Under_Fire_Into_The_Trench.md)).
+The same row PASSES on `front-trench-occupy` at `974712eb` (the squad in at 27 s); M1 starts ~4 m further back with a dugout on the path, so the
+walk under fire is longer — the gap is the behaviour (a man moving to his position under fire stays upright), not this scenario. ⛔ The scenario is not
+bent to pass (R-3130). **Golden: none** until row (3) is green; then `golden: {every: 10}`.
