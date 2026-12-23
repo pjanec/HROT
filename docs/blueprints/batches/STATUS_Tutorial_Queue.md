@@ -46,6 +46,24 @@ Scope FROZEN at `6766bf1445` on `coordinator` (handoff rule); later documents ar
 
 ⭐⭐ **Lead for editor question ① (*where does Put aboard live?*): the map's right-click menu carries `Embark…`.** ⚠ **Not yet an answer** — it was measured on a TERRAIN object (the entity at that point has `TerrainObjectKey` / `DoorState` / `ScenarioIgnoreTag`), not on a carrier or a squad, and **every item read `enabled: true` on it**, `Embark…` included. ⛔ Two things to settle before this goes in a tutorial: whether `Embark…` is offered on the SQUAD or on the CARRIER, and whether a terrain door should really offer *Embark…*, *Rotate* and *Add rule about this unit…* at all (a candidate defect, ⛔ not filed until measured on a real unit).
 
+## 1e. ⭐ WHERE I AM — read this first on a resume *(`2026-12-23` 22:05)*
+
+**IN PROGRESS: CE-18007** — injected clicks do not reach the *Open Asset* picker, so the walk cannot re-open `tut-8a-apc-dropoff`.
+⭐ **Ruled OUT, measured:** the selection (the panel now publishes `chosenId` / `focusedRow` — the entry IS chosen) · the scenario file
+(valid on disk) · the loader (`POST /scenario/load/edit` reaches `PlayReady`) · a global coordinate offset (the same published-rect click
+DID work in the *New Scenario* picker, CE-18005).
+⭐ **Next test, not yet run:** what owns the picker's own pixels. `ImGuiElements.PanelOver(pos)` answers it and is already used by the
+`mapClick` refusal — ⚠ but only for WORLD points, and the three I tried projected onto open map, not onto the picker. ⇒ **the cheap next
+step is a tiny read-only route or rail that asks `PanelOver` for an arbitrary PIXEL**; then clicking a covered pixel can refuse with the
+covering window's name instead of failing silently. ⭐ The second hypothesis to test in the same pass: the Start perspective with no
+scenario (clicks worked) vs the Scenario perspective with a loaded world (clicks do not).
+
+⭐ **Workaround for the walk meanwhile:** build the scenario fresh each run (`scenario.new` works end to end, CE-18005) rather than
+re-opening it — the harness already does load-or-create, so make it prefer CREATE with a unique name until CE-18007 closes.
+
+**NEXT, unblocked, in order:** ① the owed frame-harness rail for the CE-18004 rects (no editor needed) · ② T8a's four editor questions
+once a scenario is open · ③ B4/T11 re-check (backend's CE-3737 / CE-3739 read BUILT).
+
 ## 1a. Lane checks (the hourly firing, `trig_01TqUFTuQnjwZ26s1o8du1hp`)
 
 | when | what it found | what I did |
