@@ -1,3 +1,4 @@
+using Hrot.Map.Definitions.Behavior;
 using System;
 using System.Linq;
 using System.Numerics;
@@ -318,6 +319,30 @@ namespace Hrot.SimHost.Tests
             var plays = _w.Bus.ReadManaged<AssignBehaviorEvent>().ToArray();
             Assert.Equal("{\"Target\":1}", plays.Single(p => p.Entity == g1).JsonParams);
             Assert.Equal("{\"Target\":2}", plays.Single(p => p.Entity == g2).JsonParams);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13122</c> (📌 sr-raid-opposed) — a BOAT WAVE's group settles with an inert SOP (a unit of boats has no infantry squad SOP: the default one reacted to a beach sentry and
+        /// gave the RHIBs a man's orders); a drone strike group gets none. 🔴 Red-proof: the wave test dropped ⇒ no SOP for the wave ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13122_ABoatWavesGroup_SettlesWithAnInertSop_ADroneGroupWithNone()
+        {
+            if (!_w.Bus.IsRegisteredManaged<AssignSopEvent>()) _w.Bus.RegisterManaged<AssignSopEvent>();
+            var post = Post();
+            var sys = new DroneStrikeGroupSystem();
+            var stock = Stock(post);
+            DroneStrikeGroups.Launch(_w, post, 7001, null, ref stock, "Raider Ship W1", new[] { "Raider Ship W1 RHIB 1" }, new[] { Fpv }, null, "BoatWave", "{}");
+            Assert.True(DroneStrikeGroups.Request(_w, post, new[] { (Fpv, 1) }, "DroneStrike", "{\"Target\":1}"));
+            foreach (var r in Asked()) Create(r);
+            _w.Bus.SwapBuffers();
+            sys.Execute(_w, 0.1f);
+            _w.Bus.SwapBuffers();
+            var sops = _w.Bus.ReadManaged<AssignSopEvent>().ToArray();
+            var wave = sops.Single();                                                                   // ★ one: the wave's, never the drone group's
+            Assert.Equal(BehaviorNames.InertSop, wave.BehaviorName);
+            Assert.Equal("Raider Ship W1", (string)_w.GetComponentRO<EntityInfo>(wave.Entity).Name);
+            Assert.Equal(BehaviorOrigin.Superior, wave.Origin);
         }
 
         /// <summary>⭐ DW-29 — drones that never came within the wait go back into the stock (the ones that did are not counted twice).</summary>
