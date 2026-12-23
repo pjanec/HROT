@@ -34,7 +34,7 @@ namespace Hrot.AI.Behaviors.Brains
         public static bool HasDoors(EntityRepository world, Entity vehicle, out FramePieces cabin)
         {
             cabin = VehicleCabins.Of(world, vehicle)!;
-            return cabin != null && VehicleCabins.DoorsOf(cabin).Length > 0;
+            return cabin != null && VehicleCabins.DoorsOf(world, vehicle, cabin).Length > 0;   // ⭐ a role-less door (para doors) is not a way in or out
         }
 
         /// <summary>The vehicle he is in — seated or standing — or null.</summary>
@@ -62,7 +62,7 @@ namespace Hrot.AI.Behaviors.Brains
             if (VehicleCabins.StandsIn(world, self) == vehicle) return Sit(ref p, self, world, vehicle, cabin);
             if (!world.HasComponent<SimTransform>(vehicle)) return NodeStatus.Failure;
             var local = VehicleCabins.ToLocal(world, vehicle, world.GetComponentRO<SimTransform>(self).Position);
-            if (!VehicleCabins.NearestDoor(cabin, local, Vector2.Zero, out var door)) return NodeStatus.Failure;
+            if (!VehicleCabins.NearestDoor(VehicleCabins.DoorsOf(world, vehicle, cabin), local, Vector2.Zero, out var door)) return NodeStatus.Failure;
             float speed = p.Speed > 0f ? p.Speed : EmbarkNodes.DefaultSpeed;
             float toOutside = Flat(local, door.Outside);
             if (toOutside > NearDoorM || !Standing(world, vehicle))
@@ -113,7 +113,7 @@ namespace Hrot.AI.Behaviors.Brains
         {
             if (world.HasComponent<IsEmbarkedTag>(self)) return Rise(ref p, self, world);
             var local = world.GetComponentRO<Aboard>(self).Local;
-            if (!VehicleCabins.NearestDoor(cabin, local, fire, out var door)) return NodeStatus.Failure;
+            if (!VehicleCabins.NearestDoor(VehicleCabins.DoorsOf(world, vehicle, cabin), local, fire, out var door)) return NodeStatus.Failure;
             bool open = Standing(world, vehicle) && Opened(world, self, vehicle, in door);
             bool inDoorway = ClearThrough(in door, local, door.Inside, door.Outside, VehicleCabins.InsideM, VehicleCabins.OutsideM);
             if (!open || !inDoorway) return Walk(world, self, vehicle, door.Inside, AislePace) == NodeStatus.Failure ? NodeStatus.Failure : NodeStatus.Running;

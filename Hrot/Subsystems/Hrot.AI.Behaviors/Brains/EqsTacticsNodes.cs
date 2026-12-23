@@ -576,9 +576,8 @@ namespace Hrot.AI.Behaviors.Brains
                 var issued = *(Fdp.Toolkit.Navigation.Executors.MoveAboardParams*)walking.Params;
                 if (!reposition || Vector3.Distance(issued.Local, local) < p.MinRepositionMetres) return;
             }
-            StanceRequest.Set(world, self, StanceId.Crouched, UnderFire.DropBlendSeconds);
             LocomotionMoveTo.WalkAboard(world, self, (int)world.GetComponentRO<Fdp.Toolkit.Replication.Components.NetworkIdentity>(deck).Value, local,
-                                        System.MathF.Max(p.Speed, UnderFire.RushSpeed), p.ArrivalRadius);
+                                        System.MathF.Max(p.Speed, UnderFire.RushSpeed), p.ArrivalRadius, toCover: true);
             ws.Goal = best;
             ws.Moving = 1;
         }

@@ -50,13 +50,37 @@ namespace Fdp.Toolkit.Behavior
             return list.ToArray();
         });
 
+        private static readonly ConditionalWeakTable<Fdp.Toolkit.Tkb.Domain.OpeningDto[], CabinDoor[]> s_usable = new();
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13159</c> follow-up (mb-c130-board) — the doors of <paramref name="vehicle"/>'s cabin a man GETS IN AND OUT BY: its cabin doors whose vehicle opening serves a
+        /// seat role. ⛔ A door with no role (the C-130's para doors: only the drop opens them, their sill a metre up) is not a way in or out — 📌 the loadmaster walked to
+        /// one that nothing would open, and the ramp was never lowered. A type with no openings data keeps every cabin door.
+        /// </summary>
+        public static CabinDoor[] DoorsOf(EntityRepository repo, Entity vehicle, FramePieces cabin)
+        {
+            var all = DoorsOf(cabin);
+            if (all.Length == 0 || !Fdp.Toolkit.Combat.CombatTkb.TryGetTemplate(repo, vehicle, out var type)) return all;
+            var openings = VehicleOpeningsCatalog.Of(type);
+            if (openings.Length == 0) return all;
+            if (s_usable.TryGetValue(openings, out var usable)) return usable;   // one type, one template: keyed by the type's openings
+            var list = new List<CabinDoor>();
+            foreach (var d in all)
+                for (int i = 0; i < openings.Length; i++)
+                    if (openings[i].Id == d.Opening) { if (openings[i].Roles.Count > 0) list.Add(d); break; }
+            return s_usable.GetValue(openings, _ => list.ToArray());
+        }
+
         /// <summary>The door nearest <paramref name="local"/> (a place in the vehicle's frame), <paramref name="notBeside"/> a wall's side to avoid (a direction in the frame the fire comes from; zero = any).
         /// False when it has none.</summary>
         public static bool NearestDoor(FramePieces cabin, Vector3 local, Vector2 notBeside, out CabinDoor door)
+            => NearestDoor(DoorsOf(cabin), local, notBeside, out door);
+
+        /// <summary>⭐ CE-3810 follow-up (mb-c130-board) — as above, over <paramref name="doors"/> (a type's own: <see cref="DoorsOf(EntityRepository, Entity, FramePieces)"/>).</summary>
+        public static bool NearestDoor(CabinDoor[] doors, Vector3 local, Vector2 notBeside, out CabinDoor door)
         {
             door = default;
             float best = float.MaxValue;
-            var doors = DoorsOf(cabin);
             for (int i = 0; i < doors.Length; i++)
             {
                 float d = Vector2.Distance(new Vector2(local.X, local.Y), new Vector2(doors[i].Inside.X, doors[i].Inside.Y));
