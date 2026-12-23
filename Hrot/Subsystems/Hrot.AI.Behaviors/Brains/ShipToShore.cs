@@ -284,14 +284,16 @@ namespace Hrot.AI.Behaviors.Brains
     public struct AmphibiousAssaultState
     {
         public byte Asked;
+        /// <summary>The squads (roster slots) sent inland to the beach exit.</summary>
+        public byte Inland;
         public SimInstant AskedAt, Since;
     }
 
     /// <summary>
     /// ⭐⭐ <c>CE-13112</c> (W&amp;B §10.11, NV-21, A5; first slice) — <c>AmphibiousAssault</c>, the landing force's top commander's task: it asks its superior (the ship,
     /// D-1) for a <see cref="RequestKind.Lift"/> to the lane — again every <see cref="ReaskSeconds"/> while a squad of it is still stowed (short stock: the wave waits for
-    /// boats) — and is Running until every squad under it is out of its boat (Success), or <see cref="DefaultGiveUpSeconds"/> pass (Failure, the plan's Failed path).
-    /// ⏳ the landing table (waves, H-hour), the beach-exit line (R-4) — later.
+    /// boats) — and is Running until every squad under it is out of its boat and at its beach EXIT, sent there as it gets out (Success), or <see cref="DefaultGiveUpSeconds"/> pass (Failure, the plan's Failed path).
+    /// ⏳ the landing table (waves, H-hour) — later; the beach exit is a point ExitMetres past the lane per squad (R-4, first slice).
     /// <para>⭐ Parallel: it writes only its own state and its own report queue; its squads' marker and men are reads.</para>
     /// </summary>
     public static class AmphibiousAssaultBehavior
@@ -337,8 +339,76 @@ namespace Hrot.AI.Behaviors.Brains
                 st.AskedAt = now;
             }
             st.Asked = 1;
-            if (!stowed && Ashore(world, self)) return NodeStatus.Success;
+            // ⭐ R-4 (the review, user-approved) — OFF THE BEACH: a squad out of its boat is sent inland to the beach EXIT (ExitMetres past the lane along the
+            //   run-in, the squads side by side). 📐 sr-ship-raid-quiet, first run: every man got out and then stood in the shallows at the waterline with
+            //   nothing to do — a beach is the worst place to stay
+            var run = RunIn(world, self, p.Lane);
+            var across = new Vector3(-run.Y, run.X, 0f);
+            bool allAtExit = true;
+            ref readonly var roster = ref world.GetComponentRO<UnitRoster>(self);
+            int squads = 0;
+            for (int i = 0; i < roster.Count && i < 8; i++)
+            {
+                var squad = roster.SubordinateEntities[i];
+                if (squad.IsNull || !world.IsAlive(squad) || !world.HasComponent<UnitRoster>(squad)) continue;
+                squads++;
+                var exit = p.Lane + run * ExitMetres + across * ((i - (roster.Count - 1) * 0.5f) * ExitSpacingMetres);
+                byte bit = (byte)(1 << i);
+                if ((st.Inland & bit) == 0)
+                {
+                    allAtExit = false;
+                    if (!world.HasComponent<StowedAboard>(squad) && Out(world, squad))
+                    {
+                        SquadManeuverRunner.Move(world, self, squad, exit, 0f, ExitArrivalMetres);
+                        st.Inland |= bit;
+                    }
+                    continue;
+                }
+                if (!Near(world, squad, exit, ExitArrivalMetres * 2f)) allAtExit = false;
+            }
+            if (!stowed && squads > 0 && allAtExit) return NodeStatus.Success;
             return t - (double)st.Since >= p.GiveUpSeconds ? NodeStatus.Failure : NodeStatus.Running;
+        }
+
+        /// <summary>How far past the lane's beach point (m) the beach exit lies, how far apart the squads' exits are, and how near counts as there.</summary>
+        public const float ExitMetres = 40f, ExitSpacingMetres = 15f, ExitArrivalMetres = 8f;
+
+        /// <summary>The run-in direction (flat): from the ship (the landing force's superior, D-1) to the lane; +Y when there is no ship.</summary>
+        public static Vector3 RunIn(EntityRepository world, Entity self, Vector3 lane)
+        {
+            var ship = world.HasComponent<UnitSubordinate>(self) ? world.GetComponentRO<UnitSubordinate>(self).Commander : Entity.Null;
+            if (ship.IsNull || !world.IsAlive(ship) || !world.HasComponent<SimTransform>(ship)) return Vector3.UnitY;
+            var d = lane - (Vector3)world.GetComponentRO<SimTransform>(ship).Position;
+            d.Z = 0f;
+            return d.LengthSquared() < 1f ? Vector3.UnitY : Vector3.Normalize(d);
+        }
+
+        /// <summary>The squad has its men (at least one in the fight) and none of them rides in a boat.</summary>
+        public static bool Out(EntityRepository world, Entity squad)
+        {
+            ref readonly var men = ref world.GetComponentRO<UnitRoster>(squad);
+            int live = 0;
+            for (int k = 0; k < men.Count; k++)
+            {
+                var m = men.SubordinateEntities[k];
+                if (m.IsNull || !world.IsAlive(m) || !Fdp.Toolkit.Combat.Injury.IsInTheFight(world, m)) continue;
+                if (!AirHolds.CarrierOf(world, m).IsNull) return false;
+                live++;
+            }
+            return live > 0;
+        }
+
+        /// <summary>Every live man of the squad within <paramref name="metres"/> (flat) of <paramref name="at"/>.</summary>
+        public static bool Near(EntityRepository world, Entity squad, Vector3 at, float metres)
+        {
+            ref readonly var men = ref world.GetComponentRO<UnitRoster>(squad);
+            for (int k = 0; k < men.Count; k++)
+            {
+                var m = men.SubordinateEntities[k];
+                if (m.IsNull || !world.IsAlive(m) || !Fdp.Toolkit.Combat.Injury.IsInTheFight(world, m) || !world.HasComponent<SimTransform>(m)) continue;
+                if (ShipToShore.Flat(world.GetComponentRO<SimTransform>(m).Position, at) > metres) return false;
+            }
+            return true;
         }
 
         /// <summary>A squad under <paramref name="self"/> still stowed aboard a ship.</summary>
@@ -354,27 +424,6 @@ namespace Hrot.AI.Behaviors.Brains
             return false;
         }
 
-        /// <summary>Every squad under <paramref name="self"/> has its men (at least one alive) and none of them rides in a boat.</summary>
-        public static bool Ashore(EntityRepository world, Entity self)
-        {
-            ref readonly var roster = ref world.GetComponentRO<UnitRoster>(self);
-            for (int i = 0; i < roster.Count; i++)
-            {
-                var squad = roster.SubordinateEntities[i];
-                if (squad.IsNull || !world.IsAlive(squad) || !world.HasComponent<UnitRoster>(squad)) continue;
-                ref readonly var men = ref world.GetComponentRO<UnitRoster>(squad);
-                int live = 0;
-                for (int k = 0; k < men.Count; k++)
-                {
-                    var m = men.SubordinateEntities[k];
-                    if (m.IsNull || !world.IsAlive(m) || !Fdp.Toolkit.Combat.Injury.IsInTheFight(world, m)) continue;
-                    if (!AirHolds.CarrierOf(world, m).IsNull) return false;
-                    live++;
-                }
-                if (live == 0) return false;   // not created yet (or all lost — the give-up decides)
-            }
-            return true;
-        }
     }
 
     /// <summary>

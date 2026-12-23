@@ -1110,3 +1110,15 @@ here); the boats' motion is the SimHost's, as for every boat.*
 | a boat goes home when no live man rides as a passenger; back within 60 m of the launch point ⇒ removed, stock + 1; a damaged boat is not taken back | NV-18, R-6 |
 | `AmphibiousAssault` ⇒ Success when every subordinate squad is launched and no man of it is embarked; Failure after `GiveUpSeconds` (600) | A5 (first slice: no beach-exit line yet, R-4 ⏳) |
 | ⛔ parallel | the system is serial; the platoon's play writes only its own report queue |
+
+🔨 **As built (`2026-12-22`, `c8aec79b70` + the beach exit)** — where it differs from the table above, and why:
+- **the ship's side is a SYSTEM, not a task** (`ShipToShoreSystem`, CGF, serial): every ship with a carrier stock and a picture answers its Lifts — no task to author on
+  the ship; the writes (its stock, its picture, the squads' marker, the creation) are serial ones.
+- **one launch path**: `DroneStrikeGroups.Launch` (split out of `Request`, the drone path unchanged) creates the wave group and its boats; the group's settle, give-up and
+  dissolve are the strike groups' (`DroneStrikeGroupSystem`; `IsWaveName` beside `IsStrikeGroupName`).
+- **the wave's number** is the ship's launch count + 1 (unique and the same on every node; not consecutive per wave).
+- **the launch point** is 45 m AHEAD of the ship (`DroneHqDto.LaunchForwardM`); ⏳ beside the hull (B2).
+- **`CarriedLoad` lives in `Hrot.Core`** (same namespace) — behaviors does not reference `Hrot.Common`.
+- ⭐ **OFF THE BEACH (R-4, first slice)**: 📐 the first run of `sr-ship-raid-quiet` — F1 F2 R1 F4 passed, but every man got out and STOOD IN THE SHALLOWS at the
+  waterline, his brain doing nothing. ⇒ `AmphibiousAssault` sends each squad that is out of its boat to its BEACH EXIT — 40 m past the lane along the run-in (ship →
+  lane), the squads 15 m apart — and is done when every squad is there.
