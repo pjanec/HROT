@@ -49,7 +49,7 @@ public class EventToEffectSystem : IEcsModuleSystem
         var detonations = view.ReadEvents<DetonationNotification>();
         foreach (ref readonly var evt in detonations)
         {
-            SpawnExplosion(cmd, evt.HitX, evt.HitY);
+            if (!evt.IsInnerPart) SpawnExplosion(cmd, evt.HitX, evt.HitY);   // ⭐ CE-3802
         }
 
         // Tracers from WeaponFireNotification (published by FireProcessingSystem locally

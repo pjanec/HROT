@@ -120,7 +120,7 @@ namespace Fdp.Toolkit.Aggregate
             for (int i = 0; i < events.Length; i++)
             {
                 ref readonly var evt = ref events[i];
-                if (evt.Ammo == 0) continue;
+                if (evt.Ammo == 0 || evt.IsInnerPart) continue;   // ⭐ CE-3802
                 var (w, _, _) = Fdp.Toolkit.Tkb.Parameters.ParameterResolver.Warhead(db, evt.Ammo);
                 if (w == null || !w.HasAreaEffect) continue;
                 StochasticAreaSink.Apply(repo, new Vector3(evt.HitX, evt.HitY, evt.HitZ),
