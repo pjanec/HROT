@@ -1422,6 +1422,21 @@ namespace Hrot.Editor.Tests.Adapters
             Assert.Equal(lon, picked.Longitude, 9);
         }
 
+        /// <summary>⭐ CE-6597 (found walking tutorial T9) — a location picked on the 3-D map keeps the click's HEIGHT (a roof at 8 m), and a 2-D click stays at 0: a Move picked on a roof
+        /// goes to the roof. 📐 Measured live: the destination came back (705, 44, 0) and the man would walk to the ground floor. 🔴 Red-proof (compiles): the adapter back on the 2-D picker ⇒ z 0 ⇒ red.</summary>
+        [Fact]
+        public async Task CE6597_PickLocalAsync_KeepsTheClicksHeight()
+        {
+            var manager = MakeManager();
+            var adapter = new CanvasMapPickAdapter(_canvas, globalGizmoManager: manager);
+            var roof = adapter.PickLocalAsync();
+            SimulateLeftClick(manager, 705f, 44f, 8f);
+            Assert.Equal(new Fdp.Core.WorldPoint(705f, 44f, 8f), await roof);
+            var flat = adapter.PickLocalAsync();
+            SimulateLeftClick(manager, 10f, 20f);
+            Assert.Equal(new Fdp.Core.WorldPoint(10f, 20f, 0f), await flat);
+        }
+
         /// <summary>⭐ CE-4206 R1 (F2) — the broker over an adapter that holds a repository carries the live reference scope (names, GUIDs, keys for the link
         /// leaves); without a repository it carries none; an explicit scope wins. Red-proof: <c>CanvasMapPickAdapter.References</c> returning null ⇒ red.</summary>
         [Fact]
@@ -1542,7 +1557,7 @@ namespace Hrot.Editor.Tests.Adapters
 
 
 
-        private static void SimulateLeftClick(GlobalGizmoManager manager, float x = 0f, float y = 0f)
+        private static void SimulateLeftClick(GlobalGizmoManager manager, float x = 0f, float y = 0f, float z = 0f)
         {
             using var repo = new EntityRepository();
             repo.RegisterEvent<GizmoDragUpdateEvent>();
@@ -1552,7 +1567,7 @@ namespace Hrot.Editor.Tests.Adapters
             {
                 Button    = Fdp.Toolkit.Diagnostics.Gizmos.Interaction.MapMouseButton.Left,
                 IsPressed = false,
-                WorldPos  = new System.Numerics.Vector3(x, y, 0f),
+                WorldPos  = new System.Numerics.Vector3(x, y, z),
             });
             repo.Bus.SwapBuffers();
             manager.Execute(repo, 0f);

@@ -79,7 +79,7 @@ namespace Hrot.ScenarioEditor.Gizmos
         private (string First, string? Second) _hint = (MultiPlacementHint, null);
 
         // ⭐ CE-6565 — a placed LADDER's ghost snaps live by the click's own rule (LadderBirth.Ghost); Ctrl held = free
-        private readonly Func<Vector2, (Vector2 At, float Yaw)?>? _wallSnap;
+        private readonly Func<Vector3, (Vector2 At, float Yaw)?>? _wallSnap;   // ⭐ CE-6596 — the 3-D cursor: a pick on a roof stands the ladder outside
         private readonly Func<EntityRepository?, Vector2, Hrot.UI.Common.AddEntity.RunwayParking.ParkSpot?>? _parkSnap;   // ⭐ CE-13144 — a plane's parking spot (it is then PARKED)
         private EntityRepository? _repo;
         private bool _ctrlHeld;
@@ -161,7 +161,7 @@ namespace Hrot.ScenarioEditor.Gizmos
             string?                    displayName           = null,
             Func<Hrot.Common.Macros.MacroPreviewResult?>? macroPreview = null,
             Hrot.UI.Common.AddEntity.TerrainPlacement? terrain = null,
-            Func<Vector2, (Vector2 At, float Yaw)?>? wallSnap = null, Func<EntityRepository?, Vector2, Hrot.UI.Common.AddEntity.RunwayParking.ParkSpot?>? parkSnap = null)
+            Func<Vector3, (Vector2 At, float Yaw)?>? wallSnap = null, Func<EntityRepository?, Vector2, Hrot.UI.Common.AddEntity.RunwayParking.ParkSpot?>? parkSnap = null)
         {
             _wallSnap              = wallSnap;
             _parkSnap              = parkSnap;
@@ -198,7 +198,7 @@ namespace Hrot.ScenarioEditor.Gizmos
             if (in3D && _session.HasChoice && !float.IsNaN(_session.LevelZ)) ghostAt = new Vector3(ghostAt.X, ghostAt.Y, _session.LevelZ);
             // ⭐ CE-6565 — a ladder's ghost stands where the click will put it: on the wall line, facing the wall (Ctrl: free)
             SnappedYaw = null;
-            if (_wallSnap is not null && !_ctrlHeld && _wallSnap(new Vector2(ghostAt.X, ghostAt.Y)) is { } snapped)
+            if (_wallSnap is not null && !_ctrlHeld && _wallSnap(ghostAt) is { } snapped)
             {
                 ghostAt = new Vector3(snapped.At.X, snapped.At.Y, ghostAt.Z);
                 dragYaw = SnappedYaw = snapped.Yaw;
