@@ -503,8 +503,13 @@ same motion: up from the water over an edge, crouched, hands busy, 3 s) to a poi
 so he walks up unaided only to ≈ 0.55 m of water; nothing changes there or on dry ground. He is `Aboard` the SAME tick the climb ends. ⭐ Found by the scenario and fixed with it:
 the arbiter (`VehicleOpeningsSystem`) counts a man mid-climb as on the ramp (no raise, and a ramp that began closing under him goes down again); `DeckNodes`' ramp foot moved from
 0.3 m INSIDE the lip to 0.35 m outside it (cross-lane, behaviors' file) — the ramp lowering came down over a waiting man. ✅ Rails `FrameReaderTests.CE3801_…` (0.3 … 1.4 m),
-`VehicleOpeningsTests.CE3801_…`; scenario `demos/naval/nv-board-from-deep-water`. ⚠ Not covered: the crossing is not carried with a craft that moves during its 3 s; a man already UNDER the
-lip does not climb (he would rise through the slab). ⚠ The men still come by way of the beach (CE-3800), and an idle SOP move from aboard can walk one off again (CE-3812).
+`VehicleOpeningsTests.CE3801_…`; scenario `demos/naval/nv-board-from-deep-water` (4 rows pass `2026-12-23`; the other 17 `nv-*` scenarios pass too). ⚠ Not covered: the crossing is not carried with a craft that moves during its 3 s; a man already UNDER the
+lip does not climb (he would rise through the slab). ⚠ The men still come by way of the beach (CE-3800). ~~An idle SOP move from aboard could walk one off again~~ — fixed, CE-3812 (below).
+
+⭐ **AS BUILT — CE-3812 (backend `2026-12-23`): a move wholly aboard stays aboard.** The frame planner (`PathfindingSolverSystem.SolveOnFrame`) took a world move only when
+both ends lay within 0.35 m of the deck MESH, which is eroded by a man's radius: a man against a gunwale is off it, so his 0.75 m step was planned by the world, spliced through
+the bank (CE-3736) and he swam ashore. Now both ends on that frame's own FLOOR is enough (Detour snaps them onto the mesh); a goal past the open bow is still not the frame's
+(CE-3785). ✅ Rail `PathfindingSolverSystemTests.CE3812_…`; `nv-board-from-deep-water` R3–R5 (never in the water after boarding), 220 s.
 
 ⭐ Found by its scenario and fixed (`NavalMotion`): a hull PUT on a beach (bow on the bed, never run there by an order) could not back off — it now starts such an
 order by refloating astern, and a hull already on the bed may always move toward deeper water. ⚠ A beach ORDER still stops with the bow at draught depth
