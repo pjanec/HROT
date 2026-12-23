@@ -4904,7 +4904,7 @@ namespace Hrot.Editor
 
             // BATCH-42 (MTB2-T8b): capture icon provider + init Save-As browser dialog.
             _iconProvider = adapterBundle.IconProvider;
-            _saveAsBrowser = new NodeEditor.UI.Dialogs.SaveAsBrowserDialog();
+            _saveAsBrowser = Hrot.UI.Common.AddEntity.SaveAsBrowsers.Create();   // ⭐ CE-18005 — the one factory, so the dialog is nameable on every host
 
             // Null-safe guard: _assetPickRouter may be null in bare-ctor tests.
             var assetPickerLauncher = _assetPickRouter != null
