@@ -133,6 +133,17 @@ namespace Fdp.Toolkit.Behavior.Systems
             Fdp.Core.ParallelReadCheck.DeclareUnmanaged<Hrot.MuscleCharacter.Animation.Components.StanceIntent>();
             // ⭐ CE-3568 — LogicalStance.Of reads the target's StanceStatus.ProneBlocked (a refused prone is a crouched man): written by the muscle's own stance systems, never in this phase ⇒ a tick-start read
             Fdp.Core.ParallelReadCheck.DeclareUnmanaged<Hrot.MuscleCharacter.Animation.Components.StanceStatus>();
+            // ⭐⭐ CE-8334 (drone, the old-bug sweep; found by AimAndFireExecutorTests.CE2166_ThroughTheDispatcher_A10SecondCooldown_FiresEvery10Seconds
+            //   under HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1) — this phase reads the TARGET's SimTransform in ELEVEN places
+            //   (AimAndFireExecutor: the seat arc :770, the aim point :408, the min range :805, the napalm gate :818, the release cue :830,
+            //   the range :883, the station arc :950, the friend-in-the-burst :1053, the bomb release :323) and declared it NOWHERE.
+            //   ⚠ The declared set is GLOBAL (ParallelReadCheck.cs:148), so in a full run BrainReads.Declare() (BrainReads.cs:22) happened to
+            //   declare it and these reads were served from the tick-start view by luck of registration order; a host that runs the weapon
+            //   phase without the brain's declaration threw. That is exactly the defect BrainReads.cs:54 records in the other direction
+            //   (WeaponState declared only by THIS phase, read undeclared by the brain's) — a phase declares what IT reads.
+            //   ⭐ Tick-start, not stable: SimTransform is written by the walkers / physics, and the brain already reads it a tick old, so
+            //   this keeps production behaviour exactly as it is today and only stops the phase depending on another's declaration.
+            Fdp.Core.ParallelReadCheck.DeclareUnmanaged<SimTransform>();
             s_declared = true;
         }
         [Fdp.Core.WorldDerived("static declare-once latch")]
