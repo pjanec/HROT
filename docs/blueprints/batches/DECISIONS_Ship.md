@@ -107,9 +107,16 @@ Data = newData; Size = newSize; Capacity = newCapacity;          // :297-299 pub
 
 ⚠ **What it costs:** buffers become **types × lanes**, so a lane's buffer must be **lazily allocated** (created when that lane first writes that type) with a **small base** — today's 1024 default would be ruinous multiplied out. Writers off a kernel worker (UI, loader, network ingress) need a slot: `CurrentLane` already returns **0** outside a phase, the natural serial slot. ⚠ The merge at `Swap` **stays** — `GetPendingBytes` still wants contiguous bytes; lanes remove the locking, not the merge.
 
-⛔ **D does NOT fix the `Swap` hole either** — if a writer can be live while `Swap` resets `Count`, per-lane buffers corrupt exactly as the shared one does. ⇒ **settle that question first**, before choosing between designs; it may be the more serious defect.
+✅ **THE `Swap` WORRY WAS WRONG — settled by reading the call sites** (user pushed back, `2026-12-23`). `ModuleHostKernel.cs:748-750` makes the event swap **step 3 of a numbered SERIAL frame** — *"// 3. EVENT SWAP (Critical: Make Input events visible)"* — between step 2 (live command-buffer playback, `:735-745`) and step 4 (sync & capture). No per-entity phase is live across it. ⇒ the lock in `Swap` is belt-and-braces on the serial path, **not** evidence that a concurrent swap happens. ⚠ I read the LOCK as a signal and inferred a hazard instead of reading WHO CALLS IT — a principle where a `file:line` should have been. ⭐ **The race itself is untouched by this**: it is writer-vs-writer INSIDE a phase (A in the fast path, B growing) and never involves `Swap`.
 
-⭐⭐ **REVISED LEAN: D.** ⚠ A stays as the fallback if lanes turn out to cost too much memory across every event type, or if a consumer is found to depend on the global order.
+⭐⭐⭐ **AND OPTION D ALREADY EXISTS IN THIS ENGINE — FOR COMMANDS.** `EntityRepository.View.cs:13`:
+```csharp
+internal readonly ThreadLocal<EntityCommandBuffer> _perThreadCommandBuffer =
+    new(() => new EntityCommandBuffer(), trackAllValues: true);
+```
+played back at that same serial point (`:41-47`, *"Call at the sync phase"*), with `:35-37` routing a per-entity phase to **the batch's** buffer, *"merged in batch order"* (N-11 / CE-4473). ⇒ ⭐ **D is a conversion to the house pattern, not a new design** — events are the outlier that kept a shared buffer with an `Interlocked` reservation, while COMMANDS have worked this way all along. It also supplies working answers to the two costs I raised: lazy per-thread allocation (`ThreadLocal` + `trackAllValues`) and a deterministic merge order (batch order, already solved). ⭐ And the merge is simpler than stated above: the drain point is **serial**, so concatenating lanes needs no synchronisation at all.
+
+⭐⭐⭐ **REVISED LEAN: D, and now with a precedent in the repo to copy.** ⚠ A stays as the fallback only if lanes cost too much memory across every event type, or if a consumer is found to depend on the global order. ⭐ The first step is not a design question any more: read `EntityCommandBuffer`'s per-thread drain and do for `NativeEventStream` what N-11 already did for commands.
 
 ⛔ **SUPERSEDED, kept for the reasoning:** ⭐ **My lean: A** — it is the only one that keeps the hot path free (the engine's whole reason for a lock-free reserve) and removes the window rather than narrowing it. ⚠ **What would flip it:** if `Swap`'s merge turns out to allocate per frame in the steady state, A trades a rare data loss for GC pressure every frame, which the hot-path rule forbids — that must be measured (`GC.GetAllocatedBytesForCurrentThread()` across a steady frame) before A is built.
 
