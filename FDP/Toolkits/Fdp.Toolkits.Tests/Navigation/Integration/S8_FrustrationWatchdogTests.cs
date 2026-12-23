@@ -115,11 +115,14 @@ namespace Fdp.Toolkit.Navigation.Tests.Integration
         /// </summary>
         /// ⭐ <c>CE-3721</c> — …but a man ON A CROSSING (a <see cref="LinkTraversal"/>: a 12 s ladder, slow and with no path progress) is the move going on:
         /// he is left alone. 🔴 Red-proof: the crossing not exempted ⇒ FailedBlocked mid-ladder (📌 <c>lt-ladder-roof</c>: his brain then walked him back down).
+        /// ⭐ <c>CE-3810</c> — nor is a man KNOCKED DOWN by a hit: he lies still, and his move goes on when he gets up. 🔴 Red-proof: the knock-down not exempted ⇒
+        /// FailedBlocked while he lies (📌 <c>nv-deck-cover</c>: two walks to cover failed so, and he stayed in the open).
         [Theory]
         [InlineData(0f, true, false)]
         [InlineData(0.3f, false, false)]
         [InlineData(0f, false, true)]
-        public void CE2304_AWalkerWhoMovesButMakesNoProgress_EndsHisMove_FailedBlocked(float progressPerSecond, bool fails, bool onALadder = false)
+        [InlineData(0f, false, false, true)]
+        public void CE2304_AWalkerWhoMovesButMakesNoProgress_EndsHisMove_FailedBlocked(float progressPerSecond, bool fails, bool onALadder = false, bool knockedDown = false)
         {
             using var repo = new EntityRepository();
             repo.RegisterComponent<NavigationIntent>();
@@ -140,6 +143,13 @@ namespace Fdp.Toolkit.Navigation.Tests.Integration
             {
                 repo.RegisterComponent<LinkTraversal>();
                 repo.AddComponent(e, new LinkTraversal { Kind = TraversalKind.Ladder, Phase = 1, Duration = 12f });
+            }
+
+            if (knockedDown)
+            {
+                repo.RegisterComponent<Fdp.Toolkit.Combat.EffectState>();
+                repo.AddComponent(e, new Fdp.Toolkit.Combat.EffectState { KnockedDownUntil = (SimInstant)100.0 });
+                repo.SetComponent(e, new SimVelocity());   // he lies still
             }
 
             var watchdog = new NavigationExecutionSystem();
